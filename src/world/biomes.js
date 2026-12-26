@@ -10,11 +10,12 @@ export const BIOMES = [
   { id: 'forest',   name: 'Bosque',          color: '#3f8a34' },
   { id: 'hills',    name: 'Colinas',         color: '#7d8c4b' },
   { id: 'mountain', name: 'Montaña',         color: '#7b7f87' },
-  { id: 'snow',     name: 'Nieve',           color: '#f2f4f7' },
+  { id: 'snow',     name: 'Cumbre nevada',   color: '#f2f4f7' },
   { id: 'cherry',   name: 'Cerezal',         color: '#7fb356', tag: '#eba6c0' },
   { id: 'desert',   name: 'Desierto',        color: '#dca764' },   // no sale de la altura y la humedad: lo pone classify (terrain.js)
   { id: 'waste',    name: 'Tierra radiactiva', color: '#8d8672', tag: '#b9c43c' },   // la deja la bomba gigante (radiation.js); debajo sigue el bioma de antes (map.under)
   { id: 'jungle',   name: 'Selva',           color: '#2c7348', tag: '#1f6a4c' },   // también la pone classify (jungle.js)
+  { id: 'frost',    name: 'Tierra nevada',   color: '#dfe9f2', tag: '#b9d2e6' },   // también la pone classify (frost.js)
 ];
 export const B = Object.fromEntries(BIOMES.map((b, i) => [b.id, i]));
 export const FIRST_LAND = B.beach;

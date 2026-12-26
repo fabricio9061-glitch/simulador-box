@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-26, con la v365 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-26, con la v368 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -24,11 +24,11 @@ Todo lo demás pedido hasta el 26 de diciembre está publicado. Lo que sigue son
 - El programa de Windows: falta que diga si abre bien y conserva los mundos.
 - Marca registrada de "Wildmote": comprobarla antes de Steam.
 - ¿Ya se ve bien el lugar de reunión, sin el cuadrado negro? (v296, sin respuesta)
-- ¿Saca también el límite por estación al soltar ranas, insectos y golondrinas? (v284, sin respuesta)
 - ¿Las mariposas y los demás bichos también se tienen que ahogar en el agua, como las moscas? (v292, sin respuesta)
 
 ## Ya decidido, no volver a preguntar
 
+- Sin estaciones (v368). Con eso se fue también el límite por estación al soltar ranas, insectos y golondrinas.
 - Los aldeanos pueden irse por su cuenta a fundar otro pueblo, siempre, sin una opción para apagarlo (v311).
 - Nombre: Wildmote. Ícono: la fogata.
 - Peces, tiburones, ballena y tortuga marina se ven desde arriba al nadar; el cocodrilo también (v283).
@@ -43,6 +43,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - Los aldeanos que buscan un lugar seguro (v352): si se van cuando corresponde, o les falta o les sobra miedo. Se probó en las semillas 2026, 11 y 777 con grupos de 1 a 8, al pie del volcán, entre lobos y con osos en el camino, y cuatro o cinco días sin peligro especial. No se probó con un pueblo ya grande, con varios reinos a la vez ni un año entero. En dos pruebas intermedias murió gente en el viaje por jabalíes; desde que se defienden por el camino, las muertes bajaron, pero viajar sigue teniendo su riesgo.
 - Los gestos de juntar (v351): si le gustan. Se vieron en el juego con naranjas, cerezas, cocos, dátiles, bananas, bayas, menta y miel; girasoles, tunas y las demás hierbas usan los mismos gestos, pero no se los miró en una partida. De lejos (zoom menor a 2,5) solo se ve la bolsa, no el gesto.
 - Las fichas (v365): si ahora se entiende qué come y qué piensa cada animal. Se compararon las de todas las especies con lo que hacían, 3 días con 6 aldeanos en las semillas 2026, 11 y 777. La serpiente dejó de cazar gallinas grandes: falta ver un año entero.
+- La tierra nevada y el juego sin estaciones (v368): si le gusta cómo se ve, su tamaño y cuánto frío hace; y si quiere animales polares (oso polar, pingüinos, focas, zorro ártico), que se ofrecieron. Probado: 25 días (un año entero) en las semillas 2026, 11 y 777 con 8 aldeanos, sin errores: quedaron 7, 6 y 8 personas; un pueblo adentro de la nieve por 5 días (los 8 vivos); una partida guardada en invierno. En la semilla 11 cazaron a todos los conejos en ese año (en la versión anterior quedaban 7, con casi las mismas muertes): mirar si se repite. Falta probar: un año entero con el pueblo en la nieve, un incendio ahí y un celular de verdad.
 - Los animales de la selva (v364): si le gustan los loros, los tucanes, los perezosos y las pirañas, y si son muchos o pocos. Se jugó 10 días sin gente y 5 días con 8 aldeanos en las semillas 2026, 11 y 777: nacieron loros, tucanes y perezosos en las tres. Falta un año entero, ver a las pirañas morder a alguien, un pueblo adentro de la selva y un celular de verdad.
 - La selva (v361): si le gusta cómo se ve, su tamaño y qué tan cerrada es. Se jugó 10 días con 8 aldeanos en las semillas 2026, 11 y 777: vivos los 8 en las tres, y ninguna especie se quedó sin ejemplares. Se miró en primavera de cerca y de lejos, en celular simulado, y en invierno adelantando el reloj. El pincel, la ficha de la ceiba y guardar y cargar se probaron. Falta un año entero, un pueblo adentro de la selva, un incendio ahí y un celular de verdad.
 - Las ruinas y el refugio (v360): si le gusta cuánto duran (choza 11 días, castillo más de un mes) y que un sin techo pueda quedarse con una casa abandonada. Se probó en las semillas 2026, 11 y 777, con fuego, bomba, lobos, tornado y tormenta provocados. Falta ver un año entero, un muelle en ruinas en el agua y el celular.
@@ -100,7 +101,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - El salto de los peces (v294): si ahora le gusta. Se miraron las cinco especies cuadro por cuadro, puestas a saltar a propósito.
 - La altura (v290, redibujada en la v293): si ahora se entiende qué es pared y qué es cuesta, si hay pocas o muchas y si le gusta que solo la cabra trepe. En 10 días en las semillas 2026, 11 y 777 no se perdió ninguna especie y nadie quedó encerrado; cada tanto alguno cruza un filo como salida de emergencia (`grid.eth.paredonCruzado`). Algún animal chico todavía puede pisar el borde de un paredón. El cono del volcán sigue sin pisarse, como antes. Mientras se pinta terreno, las cuestas se recalculan dos veces por segundo (unos 0,1 s en la nube cada vez): falta sentirlo en el celular.
 - Cómo se ven quemarse (v284): si le gusta el tamaño de las llamas y que el que se salva quede chamuscado un día y medio. Las llamas de un animal no dan luz de noche.
-- Soltar donde quieras (v284): si le parece bien cuánto aguantan en la lava (en un charco ancho mueren todos los que caminan; de un hilo angosto pueden salir quemados). Se probó cada opción de Vida en lava, mar adentro, orilla, lago, cumbre y cono, y 3 días en las semillas 2026, 11 y 777. Siguen sin poder soltarse por la estación: insectos y ranas en invierno, golondrinas en otoño e invierno. Falta que diga si también quiere eso.
+- Soltar donde quieras (v284): si le parece bien cuánto aguantan en la lava (en un charco ancho mueren todos los que caminan; de un hilo angosto pueden salir quemados). Se probó cada opción de Vida en lava, mar adentro, orilla, lago, cumbre y cono, y 3 días en las semillas 2026, 11 y 777. Falta que diga si también quiere eso.
 - El cocodrilo desde arriba, otra vez (v283): si así gira y nada bien, con las patas más pegadas. Desde la v299 va a la deriva sin parar.
 - La lava quema a todos (v281): si le parece bien cuánto aguantan. Se probó poniendo cada especie en la punta, al lado y adentro de la lava, y un día de juego en las semillas 2026, 11 y 777; falta verlo en erupciones que salgan solas en una partida larga. Con incendios quedan las cuentas viejas de `fire-life.js`: los monos arriba de un árbol y las casillas con casas se tratan distinto que con la lava.
 - Velocidad del juego y de los shaders, de cerca, de lejos y a x10 (v221, v227).

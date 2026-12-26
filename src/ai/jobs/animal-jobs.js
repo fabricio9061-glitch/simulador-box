@@ -22,7 +22,7 @@ import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lav
 import { gale } from '../../world/tornado.js';
 import { noteDanger } from '../../world/danger.js';
 import { floatText, burst } from '../../core/fx.js';
-import { BEAR_JOBS, bearDen, bearSleepsIn, enterBearDen, fits } from '../../world/bear-den.js';
+import { BEAR_JOBS, bearSleepsIn, enterBearDen, fits } from '../../world/bear-den.js';
 import { CAVE_JOBS } from '../../world/bear-cave.js';
 import { waterFor, RIPE, RIPE_R, rootNear, nearRange } from '../utility.js';
 import { scentTrail, nextScent, NOSE } from '../smell.js';
@@ -126,11 +126,8 @@ const flames = (grid, path) => (path ?? []).reduce((n, [x, y]) => n + (grid.fire
 const arrived = (ctx, e) => ctx.w.get(e, 'Mover').path.length === 0;
 const rng01 = ctx => (ctx.rng ?? Math.random)();
 // Los bichos que caza el ratón de campo (los que caminan por el suelo), y cómo se ve en su ficha.
-// Las semillas del pasto según la estación: en primavera casi no hay (el pasto está tierno, todavía sin semillas); en
-// verano maduran y en otoño caen al suelo, y en invierno quedan pocas (comidas, enterradas o podridas). Por eso el ratón
-// de campo guarda en otoño, y en invierno vive de su despensa: así pasa en la naturaleza (sobreviven al invierno según
-// cuánta semilla hubo en otoño, y casi nunca crían en invierno).
-const SEED_YIELD = [0.7, 1, 1.15, 0.45];
+// Cuánto lo llenan al ratón de campo las semillas del pasto, contra lo que llena el pasto a los demás.
+const SEED_YIELD = 0.85;
 
 const MOUSE_BUGS = new Set(['cricket', 'caterpillar', 'hopper']);
 const BUG_HUNT = { cricket: 'Cazando un grillo', caterpillar: 'Va por una oruga', hopper: 'Cazando un saltamontes' };
@@ -206,7 +203,7 @@ export const JOBS = {
       if (bk) { job.spot = bk; job.byKill = true; job.going = (bk[0] !== x || bk[1] !== y) && goTo(ctx, e, bk[0], bk[1], { maxNodes: 900 }); return; }
       if (sp.den && goToDen(ctx, e, job, x, y, bearSleepsIn(ctx, e))) return;   // osos: a su osera, si la tienen a mano y conviene
       if ((isBurrower(w.get(e, 'Species').id) || sleepsInDen(ctx, e)) && goToBurrow(ctx, e, job, x, y)) return;   // conejos y ratones: a su madriguera (si no tienen, duermen bajo una mata)
-      const hs = !w.has(e, 'Livestock') ? huddleSpot(w, e, grid) : null;   // en invierno, los de manada duermen apiñados (ai/herd.js)
+      const hs = !w.has(e, 'Livestock') ? huddleSpot(w, e, grid) : null;   // en la tierra nevada, los de manada duermen apiñados (ai/herd.js)
       if (hs) { job.spot = hs; job.huddle = true; job.going = (hs[0] !== x || hs[1] !== y) && goTo(ctx, e, hs[0], hs[1], { maxNodes: 300 }); return; }
       const good = i => sp.shelter === 'tree' ? grid.tree[i] : sp.shelter === 'bush' ? grid.bush[i] || grid.tree[i] : isWood(grid.map.bio[i]) || grid.tree[i];
       // Cada uno busca su lugar: si al pie de ese árbol ya duerme (o va a dormir) otro, prefiere el de al lado.
@@ -388,33 +385,6 @@ export const JOBS = {
     },
   },
 
-  // Hibernar (osos): camina hasta la osera que se cavó y duerme adentro todo el invierno, gastando muy poco. Sin osera, al pie de un árbol.
-  Hibernate: {
-    label: 'Buscando dónde pasar el invierno',
-    start(ctx, e, job) {
-      ctx.w.get(e, 'Mover').path.length = 0; job.t = 0;
-      const [x, y] = tileOf(ctx.w.get(e, 'Position'));
-      if (!SPECIES[ctx.w.get(e, 'Species').id].den) job.going = false;   // la serpiente hiberna donde está, bajo tierra
-      else if (!goToDen(ctx, e, job, x, y, bearDen(ctx.w, ctx.grid, e))) {   // no llegó a cavarse una: al reparo del árbol más cercano
-        let best = null, bd = 9;
-        for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) {
-          const d = Math.hypot(dx, dy);
-          if (d < bd && ctx.grid.inside(x + dx, y + dy) && ctx.grid.tree[(y + dy) * ctx.grid.w + x + dx] && ctx.grid.passable(x + dx, y + dy + 1)) { bd = d; best = [x + dx, y + dy + 1]; }
-        }
-        job.going = !!best && goTo(ctx, e, best[0], best[1], { maxNodes: 600 });
-      }
-      if (!SPECIES[ctx.w.get(e, 'Species').id].den) job.label = 'Hibernando en su pozo';
-    },
-    step(ctx, e, job) {
-      const b = ctx.w.get(e, 'Brain');
-      if (job.going && !arrived(ctx, e) && ++job.t < 1500) return 'RUNNING';
-      if (!b.hibernating) { ctx.w.get(e, 'Mover').path.length = 0; b.asleep = true; b.hibernating = true; job.label = SPECIES[ctx.w.get(e, 'Species').id].den ? 'Hibernando a la intemperie' : 'Hibernando'; enterDen(ctx, e, job); }
-      if (!b.inDen && ctx.tick % 700 === e % 700 && fits(bearDen(ctx.w, ctx.grid, e))) return 'DONE';   // tiene osera pero no llegó (un fuego lo corrió): prueba de nuevo
-      return 'RUNNING';
-    },
-    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; b.hibernating = false; b.inDen = false; b.den = null; },
-  },
-
   Flee: {
     label: 'Huyendo',
     start(ctx, e, job) {
@@ -521,9 +491,9 @@ export const JOBS = {
         const b = bugToPeck(grid, x + 0.5, y + 0.5, 6);
         if (b) { job.bug = b; job.label = 'Picoteando bichos'; job.ok = goTo(ctx, e, Math.floor(b.x), Math.floor(b.y), { maxNodes: 300 }); if (job.ok) return; job.bug = null; }
       }
-      if (sp.seeds && !w.has(e, 'Livestock')) {                         // el ratón de campo también caza bichos: más en primavera y verano (hay
-        const warm = (grid.season ?? 0) <= 1, mi = mindOf(w, e);        // pocas semillas y muchos bichos), y más el curioso y el valiente
-        if (rng() < (warm ? 0.4 : 0.12) * (0.6 + 0.4 * mi.bold + 0.3 * mi.curious)) {
+      if (sp.seeds && !w.has(e, 'Livestock')) {                         // el ratón de campo también caza bichos, más el curioso y el valiente
+        const mi = mindOf(w, e);
+        if (rng() < 0.28 * (0.6 + 0.4 * mi.bold + 0.3 * mi.curious)) {
           const b = bugToPeck(grid, x + 0.5, y + 0.5, 4, MOUSE_BUGS);
           if (b) { job.bug = b; job.label = BUG_HUNT[b.k] ?? 'Cazando un bicho'; job.ok = goTo(ctx, e, Math.floor(b.x), Math.floor(b.y), { maxNodes: 200 }); if (job.ok) return; job.bug = null; }
         }
@@ -617,14 +587,14 @@ export const JOBS = {
       }
       if (!job.noted && grid.grass[i] > 0.5) { job.noted = true; remember(b, 'food', x, y, ctx.tick, 0.4, 'pasto'); }   // buen pasto: se acuerda
       const k = sp.bite ?? 1, bite = Math.min(grid.grass[i], 0.006 * k);   // los chicos comen poco pasto y se llenan igual
-      const seedy = sp.seeds ? SEED_YIELD[grid.season ?? 0] : 1;          // al ratón lo que le da de comer son las semillas
+      const seedy = sp.seeds ? SEED_YIELD : 1;          // al ratón lo que le da de comer son las semillas
       grid.grass[i] -= bite; n.hunger = Math.min(1, n.hunger + bite * 0.4 / k * seedy);   // arranca, pisa y desperdicia más de lo que traga: el lugar queda al ras
       if (sp.greenWater) n.thirst = Math.min(1, (n.thirst ?? 1) + bite * 0.4 / k * sp.greenWater);   // ratones y conejos: el agua la sacan del pasto verde y del rocío
       if (ctx.rng() < 0.5) {                                             // mientras mastica da un paso y corta un poco al lado: la mancha comida no es un cuadrado
         const j = i + (ctx.rng() < 0.5 ? (ctx.rng() < 0.5 ? 1 : -1) : (ctx.rng() < 0.5 ? grid.w : -grid.w));
         if (j >= 0 && j < grid.grass.length) grid.grass[j] = Math.max(0, grid.grass[j] - bite * 0.6);
       }
-      job.label = (grid.season ?? 0) === 2 && n.hunger > 0.85 && !w.has(e, 'Livestock') ? 'Engordando para el invierno' : sp.seeds ? ((grid.season ?? 0) === 3 ? 'Buscando las pocas semillas que quedan en el pasto' : (grid.season ?? 0) === 0 ? 'Comiendo brotes y las pocas semillas del pasto' : 'Comiendo semillas del pasto') : w.get(e, 'Species').id === 'chicken' ? 'Picoteando semillas y brotes entre el pasto' : 'Pastando';
+      job.label = sp.seeds ? 'Comiendo semillas del pasto' : w.get(e, 'Species').id === 'chicken' ? 'Picoteando semillas y brotes entre el pasto' : 'Pastando';
       grazeFlower(grid, i, ctx.rng);                                          // a veces se comen una flor con el pasto
       if (n.hunger >= 0.97) return 'DONE';
       return grid.grass[i] < 0.03 ? 'DONE' : 'RUNNING';     // se acabó aquí: volver a pensar
@@ -830,7 +800,7 @@ export const JOBS = {
     },
   },
 
-  // Refugio: con lluvia o nieve, o al mediodía de verano, los que no tienen hambre se quedan bajo un árbol, una mata o en el bosque.
+  // Refugio: con lluvia o nieve, o al mediodía de un día de calor, los que no tienen hambre se quedan bajo un árbol, una mata o en el bosque.
   Shelter: {
     label: 'Buscando refugio',
     start(ctx, e, job) {
@@ -1009,7 +979,7 @@ export const JOBS = {
     },
   },
 
-  // Celo (otoño): dos machos se miden, chocan astas o cuernos unas cuantas veces y el más débil se retira vencido.
+  // Celo: dos machos se miden, chocan astas o cuernos unas cuantas veces y el más débil se retira vencido.
   Rut: {
     label: 'Desafiando a otro macho',
     start(ctx, e, job) {
@@ -1357,7 +1327,7 @@ function enterBurrow(ctx, e, job) {
 }
 function enterDen(ctx, e, job) {
   const o = job.den != null && enterBearDen(ctx, e, job.den);            // si no llegó, duerme afuera
-  if (o) job.label = `${ctx.w.get(e, 'Brain').hibernating ? 'Hibernando' : 'Durmiendo'} en su ${o.cave != null ? o.name.replace(/^./, c => c.toLowerCase()) : `osera ${o.name}`}`;
+  if (o) job.label = `Durmiendo en su ${o.cave != null ? o.name.replace(/^./, c => c.toLowerCase()) : `osera ${o.name}`}`;
 }
 
 // Después de cada mordida: si cayó, el cazador aprende que esa presa le sale; si sigue viva, a lo mejor se da vuelta y

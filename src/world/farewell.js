@@ -8,6 +8,7 @@
 // · La despedida: van los que lo querían, y la del rey junta a todo el pueblo. Después duele un poco menos.
 // Mientras alguien lo tiene envuelto, no es comida para nadie: su carne se guarda en fare.meat y vuelve si lo abandonan.
 import { solidAt } from './drawn-room.js';
+import { coldFor } from './frost.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
@@ -156,9 +157,9 @@ export function riteOf(ctx, e, c) {
   const wet = grid.weather === 'rain' || grid.weather === 'snow';
   let s = 0.15 + 0.3 * hash(e, 11, 53) + Math.max(-0.25, Math.min(0.25, (seen.burn - seen.bury) * 0.1)), why = 'es lo que siempre vio hacer';
   if (HOW[c.cause]?.[2]) { s += 0.45; why = 'para que no se contagie nadie'; }
-  else if ((grid.season ?? 0) === 3) { s += 0.3; why = 'la tierra está helada y no se puede cavar'; }
+  else if (coldFor(w, grid, e)) { s += 0.3; why = 'la tierra está helada y no se puede cavar'; }
   if (heads(c.who)) s -= 0.15;
-  return wood >= WOOD && !wet && s > 0.6 ? { kind: 'burn', why } : { kind: 'bury', why: HOW[c.cause]?.[2] || (grid.season ?? 0) === 3 ? (wet ? 'con esta agua no prende el fuego' : wood < WOOD ? 'falta leña para una pira' : 'quiere tener dónde ir a visitarlo') : 'quiere tener dónde ir a visitarlo' };
+  return wood >= WOOD && !wet && s > 0.6 ? { kind: 'burn', why } : { kind: 'bury', why: HOW[c.cause]?.[2] || coldFor(w, grid, e) ? (wet ? 'con esta agua no prende el fuego' : wood < WOOD ? 'falta leña para una pira' : 'quiere tener dónde ir a visitarlo') : 'quiere tener dónde ir a visitarlo' };
 }
 // Dónde: todos juntos, en un lugar tranquilo a la salida del pueblo. El que murió lejos queda cerca de donde cayó.
 export function graveSite(ctx, dead, here = false) {

@@ -1,7 +1,7 @@
 // Lo que los animales y la gente le hacen al suelo: hormigueros, madrigueras, oseras, pozos con huevos, nidos de pasto y caminos.
 // No son dibujos apoyados encima. Cada uno dice, punto por punto, cuánto levanta el terreno y qué queda a la vista (tierra, hueco,
 // paja...), y lo pinta ground.js con los mismos tonos, el mismo grano y la misma luz que el resto del suelo. Por eso el lomo de una
-// osera es el pasto de ahí que se levanta, y en invierno lo tapa la misma nieve.
+// osera es el pasto de ahí que se levanta, y en la tierra nevada lo tapa la misma nieve.
 // Un hueco nuevo en el suelo se agrega en gather(): una clave, una firma (si cambia, se repinta) y su forma.
 import { hash } from '../core/rng.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -10,7 +10,7 @@ import { burrowLook } from '../world/warren.js';
 import { TILE } from './terrain-render.js';
 import { vnoise, lerpArr } from './noise.js';
 import { ORE, ORE_HITS } from '../world/ores.js';
-import { craterAge } from '../world/bombs.js?v=367';
+import { craterAge } from '../world/bombs.js?v=368';
 
 const G = 8;                                               // puntos por casilla (GX de ground.js)
 export const M = { NONE: 0, EARTH: 1, WET: 2, HOLE: 3, STRAW: 4, ROOT: 5, BONE: 6, DIRT: 7, TRAIL: 8, STONE: 9, PEBBLE: 10, TURF: 11,
@@ -31,9 +31,7 @@ function den(o) {
     const b = rx ? (u / rx) ** 2 + (v / ry) ** 2 + n1 * 0.32 : 9;
     if (v > 0 && hh) {
       const m = Math.abs(u / hw) ** 2.4 + (v / hh) ** 2 + n1 * 0.25;
-      if (white && o.shut) {                                         // en invierno la nieve tapa la entrada y deja un respiradero
-        if (((u - 1) / 1.7) ** 2 + ((v - hh * 0.55) / 1.4) ** 2 < 1) return say(M.HOLE, 0);
-      } else {
+      {
         const lip = hh + 0.6 - v;                                    // raíces que cuelgan del borde de arriba
         if (o.roots && m < 1.6 && lip > -1 && hash(X, 3, sd + 3) < 0.26 && lip < 1 + hash(X, 4, sd + 3) * hh * 0.55) return say(M.ROOT, lip < 1 ? 1 : 0);
         if (m < 1) return o.straw && v < 1.5 ? say(M.STRAW, 2.5 + h * 3) : say(M.HOLE, v < 1 ? 2 : m > 0.66 ? 1 : 0);
@@ -226,15 +224,15 @@ export function gather(grid, tick) {
   }
   for (const o of grid.bearDens ?? []) {
     if (o.cave != null) continue;                                    // es una cueva de piedra: el paredón ya es de la sierra
-    const st = o.dmg > 0.75 ? 4 : o.prog >= 1 ? 3 : o.prog > 0.5 ? 2 : o.prog > 0.18 ? 1 : 0, sd = seed(o.x, o.y), fresh = tick - (o.used ?? 0) < 1200 || st < 3, bed = o.bed > 0.4, shut = grid.season === 3 && st === 3;
-    const p = { cx: o.x * G + 4, foot: o.y * G + 7, sd, side: sd % 2 ? 2 : -2, fresh, straw: bed, shut, roots: st > 1 };
+    const st = o.dmg > 0.75 ? 4 : o.prog >= 1 ? 3 : o.prog > 0.5 ? 2 : o.prog > 0.18 ? 1 : 0, sd = seed(o.x, o.y), fresh = tick - (o.used ?? 0) < 1200 || st < 3, bed = o.bed > 0.4;
+    const p = { cx: o.x * G + 4, foot: o.y * G + 7, sd, side: sd % 2 ? 2 : -2, fresh, straw: bed, roots: st > 1 };
     if (st === 0) Object.assign(p, { fx: 5, fy: 2.4, claws: true });
     else if (st === 1) Object.assign(p, { rx: 9, ry: 4.6, hw: 4.2, hh: 2.6, fx: 8, fy: 3, roots: false });
     else if (st === 2) Object.assign(p, { rx: 11.5, ry: 8.5, hw: 3.8, hh: 4.8, fx: 10, fy: 3.8, turf: 0.62 });
     else if (st === 3) Object.assign(p, { rx: 14.5, ry: 11.5, hw: 4.6, hh: 6.6, fx: 8.5, fy: 3, turf: 0.86 });
     else Object.assign(p, { rx: 13, ry: 6.5, hw: 3, hh: 1.8, fx: 7, fy: 2.4, turf: 0.72 });
     const fq = Math.floor((o.fill ?? 0) * 4); if (fq && p.hh) Object.assign(p, { hh: p.hh * (1 - fq / 4), hw: p.hw * (1 - fq / 8), fresh: true, straw: false, shut: false, roots: false });
-    add('den' + o.id, `${st}${fresh}${bed}${shut}${fq}`, den, p, [19, 19, 14, 8]);
+    add('den' + o.id, `${st}${fresh}${bed}${fq}`, den, p, [19, 19, 14, 8]);
   }
   for (const f of grid.filled ?? []) {                                // una boca que taparon: tierra apisonada, y el pasto que la va cubriendo
     const age = Math.floor((tick - f.at) / TICKS_PER_DAY * 2), k = { mouse: 0.7, fox: 1.4, bear: 1.9 }[f.k] ?? 1, left = 1 - age / 11;
@@ -251,12 +249,6 @@ export function gather(grid, tick) {
   for (const c of grid.craters ?? []) {
     const old = Math.floor(craterAge(c, tick) * 8) / 8, R = c.r * G * (1 - old * 0.3), filled = new Set(c.fill.map(i => ((i / W) | 0) * 4096 + i % W));
     add(`crt${c.seed}|${c.at}`, `${old}|${c.fill.length}`, crater, { cx: Math.round(c.x * G), foot: Math.round(c.y * G), R, old, filled, sd: c.seed }, [R * 2.1, R * 2.1, R * 1.6, R * 1.6]);
-  }
-  const w = grid._w;
-  if (w && grid.season === 3) for (const e of w.query('Brain', 'Species', 'Position')) {   // la serpiente que hiberna: el pozo donde se metió
-    if (w.get(e, 'Species').id !== 'snake' || !w.get(e, 'Brain').hibernating) continue;
-    const q = w.get(e, 'Position'), x = Math.round(q.x * G), y = Math.round((q.y + 0.35) * G), sd = seed(q.x, q.y);
-    add(`sna${e}`, '', den, { cx: x, foot: y + 1, sd, side: 1, rx: 6.4, ry: 5, hw: 3.8, hh: 3.8, fx: 5.4, fy: 2.4, fresh: true }, [11, 11, 8, 7]);
   }
   const cs = grid.critterState;
   for (const n of cs?.tortNests ?? []) add(`tor${n.x},${n.y}`, '', cache, { cx: n.x * G, foot: n.y * G, rx: 3.4, ry: 1.9, sd: seed(n.x, n.y) }, [6, 6, 4, 4]);

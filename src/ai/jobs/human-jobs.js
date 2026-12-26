@@ -1,4 +1,5 @@
-// Tareas de las necesidades de los aldeanos: tomar agua, lavarse o bañarse, divertirse y calentarse en invierno.
+// Tareas de las necesidades de los aldeanos: tomar agua, lavarse o bañarse, divertirse y calentarse.
+import { coldFor } from '../../world/frost.js';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { lifeStage } from '../../entities/spawn.js';
@@ -11,7 +12,7 @@ import { gossip } from '../human-mind.js';
 import { waterFor } from '../utility.js';
 import { wellOf, fireOf } from '../../world/human-needs.js';
 import { plazaFire, plazaSeat, seatTile, tavernOf } from '../../world/commons.js';
-import { byTheFire, tellerNear } from '../../world/together.js?v=367';
+import { byTheFire, tellerNear } from '../../world/together.js?v=368';
 import { countOf, take } from '../../entities/inventory.js';
 
 const goTo = (ctx, e, tx, ty, opts) => {
@@ -64,11 +65,11 @@ export const HUMAN_JOBS = {
     },
   },
 
-  // Higiene: en primavera y verano prefieren bañarse en un lago; si no, se lavan en el pozo (o en casa).
+  // Higiene: prefieren bañarse en un lago (donde no hace frío); si no, se lavan en el pozo (o en casa).
   Bathe: {
     label: 'Yendo a lavarse',
     start(ctx, e, job) {
-      const warm = (ctx.grid.season ?? 0) === 0 || (ctx.grid.season ?? 0) === 1;
+      const warm = !coldFor(ctx.w, ctx.grid, e);
       job.t = 0;
       job.ok = goToWater(ctx, e, job, waterSource(ctx, e, warm));
       if (!job.ok) {                                                       // sin agua cerca: se lava en casa con lo que tenga
@@ -117,7 +118,7 @@ export const HUMAN_JOBS = {
         return;
       }
       const fire = fireOf(w, ctx.village), plaza = plazaFire(w, ctx.village), tav = tavernOf(w, ctx.village);
-      const evening = hour >= 17.5 && hour < 23, rain = ctx.grid.weather === 'rain', cold = (ctx.grid.season ?? 0) === 3;
+      const evening = hour >= 17.5 && hour < 23, rain = ctx.grid.weather === 'rain', cold = coldFor(w, ctx.grid, e);
       const tq = tav != null ? w.get(tav, 'Position') : null, near = tq && Math.hypot(tq.x - w.get(e, 'Position').x, tq.y - w.get(e, 'Position').y) < 24;
       if (near && evening && !invited && (rain || !plaza || rng() < (cold ? 0.6 : 0.45))) {   // a la taberna: siempre si llueve
         job.kind = 'tavern'; job.tav = tav;
@@ -223,7 +224,7 @@ export const HUMAN_JOBS = {
     end(ctx, e) { const b = ctx.w.get(e, 'Brain'); ctx.w.get(e, 'Mover').run = false; b.chatWith = null; if (b.inTavern) { b.inside = false; b.inTavern = false; } },
   },
 
-  // Frío en invierno: a casa si el hogar está encendido, si no al fuego del campamento o del almacén.
+  // Frío en la tierra nevada: a casa si el hogar está encendido, si no al fuego del campamento o del almacén.
   WarmUp: {
     label: 'Buscando calor',
     start(ctx, e, job) {

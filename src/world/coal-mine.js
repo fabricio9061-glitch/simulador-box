@@ -6,8 +6,8 @@
 //   queda agotada y clausurada, y hay que buscar otra ladera.
 // · Quien manda decide cuándo hace falta (coalGoal) y dónde (mineSite); quién va y cuándo, cada aldeano (mineScore, desde ai/utility.js).
 //   Cómo lo hacen: ai/jobs/coal-jobs.js.
-// · Para qué sirve: en la herrería, un fuego más fuerte saca dos herramientas del mismo hierro (coalForge); en invierno, uno calienta lo que
-//   dos leños (winter.js).
+// · Para qué sirve: en la herrería, un fuego más fuerte saca dos herramientas del mismo hierro (coalForge); en la tierra nevada, uno calienta lo que
+//   dos leños (hearth.js).
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { ORE, ORE_HITS } from './ores.js';
@@ -112,7 +112,7 @@ export function mineSite(grid, village) {
   return null;
 }
 
-// Cuánto carbón quieren tener guardado: para la fragua y para las casas en invierno.
+// Cuánto carbón quieren tener guardado: para la fragua y para las casas de la tierra nevada.
 export function coalGoal(w, village) {
   const forge = village.smithy != null && w.has(village.smithy, 'Structure') ? 6 : 0;
   return forge + Math.min(24, (village.huts?.length ?? 0) * 3);
@@ -162,7 +162,7 @@ export function mineScore(ctx, e, { job, store, room, inv }) {
   if (m.prog < 1) return on || (m.wood > m.prog * MINE_WOOD + 0.01) || countOf(store, 'wood') + countOf(inv, 'wood') > 0 && room > 0 ? 0.3 + Math.min(0.2, (ctx.tick - (m.since ?? ctx.tick)) / TPD * 0.08) : 0;
   const have = countOf(store, 'coal'), goal = coalGoal(w, village);
   if (!on && (room < COAL_LOAD || (inv && total(inv) > inv.cap / 2) || have >= goal)) return 0;
-  const cold = (village.plan?.left ?? 99) <= 8;                              // se viene el invierno
+  const cold = !!village.plan?.cold;                                        // hay casas en la tierra nevada
   return have <= goal * 0.4 || cold ? 0.32 : 0.22;                            // 0,32: apenas antes que talar (0,31), que calienta menos
 }
 // Con carbón en el almacén la fragua calienta más: del mismo hierro salen dos. null si no hay con qué.
@@ -177,7 +177,7 @@ export function mineCard(w, grid, m, townName, name) {
   const now = m.closed ? 'Agotada y clausurada' : m.prog < 1 ? `La están abriendo (${Math.floor(m.prog * 100)}%)` : inside.length ? `Adentro: ${who(inside)}` : 'Sin nadie adentro';
   const text = m.closed ? 'Ya no queda carbón en esta ladera. Le cruzaron unas tablas para que nadie se meta.'
     : m.prog < 1 ? `Cavan la entrada al pie de la montaña y la sostienen con puntales de madera (${Math.floor(m.wood)} de ${MINE_WOOD}).`
-    : 'Los aldeanos entran con sus picos y siguen la veta negra que asoma en la ladera. El carbón va a la herrería, donde del mismo hierro salen dos herramientas, y en invierno calienta las casas: uno rinde como dos leños.';
+    : 'Los aldeanos entran con sus picos y siguen la veta negra que asoma en la ladera. El carbón va a la herrería, donde del mismo hierro salen dos herramientas, y en la tierra nevada calienta las casas: uno rinde como dos leños.';
   return { title: `Mina ${m.name}`, act: `${townName ? `De ${townName} · ` : ''}${now}`,
     body: `<p>${text}</p>${m.prog >= 1 ? `<p>Dio ${got} de carbón${m.closed ? '' : ` y ${left === 1 ? 'queda' : 'quedan'} ${left}. Lo que se saca no vuelve`}.</p>` : ''}`,
     bars: m.closed ? [] : m.prog < 1 ? [['Obra', m.prog, '#c98f56']] : [['Carbón', left / Math.max(1, left + got), '#8a8a9a', left]] };

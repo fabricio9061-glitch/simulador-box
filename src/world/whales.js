@@ -5,14 +5,14 @@
 //   es un individuo con su mente y su vida. Respira aire: aguanta un rato abajo y sube a soplar varias veces seguidas. Come
 //   krill filtrándolo: nada despacio con la boca abierta a través del enjambre y las barbas lo cuelan; se llena con cerca de
 //   una tonelada (un millón de krill) y lo que traga de más lo guarda como grasa. Descansa flotando en la superficie, salta fuera del agua y golpea con la cola, y llama a las otras
-//   con un «uuup». Primavera y verano: comen y se cortejan. A fin del otoño las que no esperan cría se van a pasar el
-//   invierno a aguas lejanas; las preñadas se acercan a la costa abrigada y en invierno tienen su ballenita, que mama de la
-//   grasa de la madre (ella casi no come en todo el invierno) y la sigue pegada a un costado. Los tiburones, con mucha
+//   con un «uuup». Comen y se cortejan;
+//   las preñadas se acercan a la costa abrigada y ahí tienen su ballenita, que mama de la
+//   grasa de la madre (ella casi no come esos días) y la sigue pegada a un costado. Los tiburones, con mucha
 //   hambre, pueden atacar a una ballenita: la madre la defiende a coletazos. Fuera del mar (en tierra o en agua dulce)
 //   una ballena queda varada: es la misma ballena, se muere aplastada por su peso si no vuelve al agua.
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { SEASON_DAYS } from './seasons.js';
+import { PHASE_DAYS } from './climate.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { die, attacked } from './critter-mind.js';
@@ -25,7 +25,7 @@ import { tileI, seaWetAt, openSpot, edgeOf } from './sea.js';
 import { parSnap } from './pond-life.js';
 import { krillTick, krillDay, initKrill, krillInfo, krillNear, biteOf, scatter, kgOf, mmOf, seedSwarm, kgText, howMany } from './krill.js';
 
-const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
+const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
 const W_V = 0.02, W_FEED = 0.011;                                        // velocidades (casillas por tick)
 const PER_KG = 1 / 1000, FAT_KG = 1 / 6000, GULP = 6;                    // la panza llena de una ballena: una tonelada; lo de más, grasa; kilos por bocanada
 const roomKg = o => Math.max(0, 0.97 - (o.vf ?? 1)) / PER_KG + Math.max(0, 1 - (o.fat ?? 0)) / FAT_KG;   // lo que le entra: lo que le falta a la panza y a la grasa
@@ -145,15 +145,15 @@ export function whaleStep(grid, rng, o, tick, env) {
   // el aire: abajo se gasta, arriba se recupera (respirando)
   if (o.dp > 0.25) o.air = Math.max(0, o.air - (o.young ? 1 / 420 : 1 / 760));
   if (o.air <= 0) { o.vh = Math.max(0, (o.vh ?? 1) - 0.004); o.dp = Math.max(0, o.dp - 0.02); }   // se ahoga: sube como sea
-  // la grasa: si come de más la guarda; con hambre vive de ella (la madre que amamanta, todo el invierno)
+  // la grasa: si come de más la guarda; con hambre vive de ella (la madre que amamanta, casi todo el tiempo)
   if (tick % 20 === 0 && (o.vf ?? 1) < 0.35 && (o.fat ?? 0) > 0.02) { o.fat -= 0.0024; fed(o, 0.012); }
   if (o.s === 'breach') return breach(grid, o, tick);
   if (o.s === 'slap') { coast(grid, o); if (--o.t <= 0) o.s = 'swim'; else if (o.t % 22 === 0) splash(env, o, true); return; }
   if (o.s === 'blow') return blow(grid, rng, o, tick, env);
   if (o.s === 'south') return;
   if (mom) return calfStep(grid, rng, o, mom, tick, env);
-  if (o.s === 'leave') {                                                 // se va a pasar el invierno lejos: al borde del mapa y afuera
-    if (swimVia(grid, o, o.tx, o.ty, W_V * 1.4, tick) || Math.hypot(o.tx - o.x, o.ty - o.y) < 1.5) { o.away = true; o.s = 'south'; o.x = -60; o.y = -60; o.prey = null; env.news?.('Una ballena se fue a pasar el invierno a aguas lejanas'); }
+  if (o.s === 'leave') {                                                 // se va lejos: al borde del mapa y afuera
+    if (swimVia(grid, o, o.tx, o.ty, W_V * 1.4, tick) || Math.hypot(o.tx - o.x, o.ty - o.y) < 1.5) { o.away = true; o.s = 'south'; o.x = -60; o.y = -60; o.prey = null; env.news?.('Una ballena se fue a aguas lejanas'); }
     o.dp += (0.15 - o.dp) * 0.02;
     return;
   }
@@ -187,8 +187,8 @@ export function whaleStep(grid, rng, o, tick, env) {
 }
 
 function think(grid, rng, o, tick, env) {
-  const season = env.season, adult = !o.young, sw = swarmFor(grid, env, o, tick);
-  const winterSoon = season === 3 || (season === 2 && env.sd >= 4);
+  const adult = !o.young, sw = swarmFor(grid, env, o, tick);
+  const due = env.phase === 3 || (env.phase === 2 && env.sd >= 4);     // le falta poco para parir
   const mother = grid.critters.some(c => c.k === 'whale' && c.young && c.mom === o && !c.gone);
   const calfHungry = mother && grid.critters.some(c => c.k === 'whale' && c.young && c.mom === o && !c.gone && (c.vf ?? 1) < 0.75);
   const kin = grid.critters.filter(c => c.k === 'whale' && c !== o && !c.gone && !c.away);
@@ -196,22 +196,21 @@ function think(grid, rng, o, tick, env) {
   // La madre con cría evita a los machos que andan cortejando (la cría se cansa y la pueden separar): agua baja y tranquila.
   const wary = mother && kin.some(c => !c.young && c.sex === 'M' && c.court && Math.hypot(c.x - o.x, c.y - o.y) < 12);
   o.wary = wary;
-  const mate = adult && (season === 0 || season === 1) && !o.preg && !mother && (o.vf ?? 1) > 0.5 && (o.restUntil ?? 0) < tick
+  const mate = adult && env.phase <= 1 && !o.preg && !mother && (o.vf ?? 1) > 0.5 && (o.restUntil ?? 0) < tick
     ? kin.find(c => !c.young && c.sex !== o.sex && !c.preg && (c.restUntil ?? 0) < tick && !grid.critters.some(k => k.mom === c && !k.gone) && Math.hypot(c.x - o.x, c.y - o.y) < 30) : null;
   const extra = {
     Breathe: o.air < 0.6 ? (1 - o.air) ** 2 * 4 + (o.air < 0.25 ? 3 : 0) : 0,
     Court: mate ? 0.55 + (o.sex === 'M' ? 0.2 : 0) : 0,
     Hide: wary ? 1.0 : 0,                                                // madre con cría: se aparta de los grupos de machos
     Nurse: calfHungry ? 1.2 : 0,
-    Migrate: adult && winterSoon && !o.preg && !mother ? 1.4 + (season === 3 ? 1 : 0) : 0,
-    Calve: o.preg && winterSoon ? 1.1 : 0,
+    Calve: o.preg && due ? 1.1 : 0,
     Call: near > 18 ? 0.22 + (1 - (o.mi?.[3] ?? 0.5)) * -0.1 + (o.mi?.[3] ?? 0.5) * 0.3 : 0,
     Play: (o.young ? 0.25 : 0.06) + (o.mi?.[4] ?? 0.5) * 0.1,
   };
   const can = ['Eat', 'Rest', 'Explore', 'Social', 'Play', ...WANT_EXTRA];
   const want = decide(o, tick, rng, {
     can, food: sw ? Math.min(1, sw.kg / 1500) : 0, night: false, alone: near > 12 ? Math.min(1, near / 40) : 0, extra,
-    scale: { Eat: (roomKg(o) < 40 ? 0 : 1) * (season === 2 ? 1.25 : 1) * ((o.fat ?? 0.5) < 0.4 ? 1.3 : 1) * (season !== 3 && (o.fat ?? 0.5) < 0.75 ? 1.25 : 1) * (sw ? 1 : 0.6), Rest: o.preg || mother ? 1.2 : 1 },
+    scale: { Eat: (roomKg(o) < 40 ? 0 : 1) * ((o.fat ?? 0.5) < 0.4 ? 1.3 : 1) * ((o.fat ?? 0.5) < 0.75 ? 1.25 : 1) * (sw ? 1 : 0.6), Rest: o.preg || mother ? 1.2 : 1 },
   });
   o.court = null; o.wantDp = 0.35; o.t = 160 + Math.floor(rng() * 160);
   if (want === 'Breathe') { o.wantDp = 0; o.s = 'blow'; o.n = 3 + Math.floor(rng() * 4); o.t = 30; return; }
@@ -452,7 +451,7 @@ export function seaTick(grid, rng, list, tick, env) {
 // Una vez por día: el krill pone larvas y crece, nacen las ballenitas, los que se fueron vuelven, y llega lo que falta.
 export function seaLifeDay(grid, rng, list, tick, env) {
   if (!seaOf(grid)) return null;
-  const cs = env.cs, season = env.season, sd = env.sd;
+  const cs = env.cs;
   let news = krillDay(grid, rng, list, tick, env);                      // las puestas del krill (krill.js)
   // ballenas
   const whales = list.filter(c => c.k === 'whale' && !c.gone);
@@ -461,19 +460,19 @@ export function seaLifeDay(grid, rng, list, tick, env) {
     if (c.young && (c.sz ?? 1) < 1) c.sz = r2(Math.min(1, (c.sz ?? 1) + 0.03 * Math.max(0.3, c.vf ?? 0.5)));
     if (c.young && c.born != null && tick - c.born > YEAR) { c.young = false; c.mom = null; c.s = 'swim'; c.t = 0; news ??= 'Una ballenita ya es grande: deja a su madre y se va sola por el mar'; }
   }
-  for (const f of whales) if (f.preg && !f.away && (season === 3 || tick - f.preg > YEAR * 0.85)) {   // invierno: nace la ballenita
+  for (const f of whales) if (f.preg && !f.away && (env.phase === 3 || tick - f.preg > YEAR * 0.85)) {   // nace la ballenita
     const calf = newWhale(rng() < 0.5 ? 'M' : 'F', f.x - (f.hx ?? 1) * 1.2, f.y + 0.6, rng, { young: true, mom: f, sz: 0.38, born: tick, fat: 0.3, vf: 0.8, ...(f._par ? { par: f._par } : {}) });
     list.push(calf); f.preg = null; f.restUntil = tick + YEAR * 2;
     news ??= 'Nació una ballenita en el agua tranquila de la costa: mama de la madre y la sigue pegada a su costado';
   }
-  if (season === 0 && sd <= 2) for (const c of whales) if (c.away && rng() < 0.6) {   // primavera: vuelven las que se fueron
+  for (const c of whales) if (c.away && rng() < 0.6) {                   // vuelven las que se habían ido (partidas viejas)
     const e = edgeOf(grid, rng() * grid.w, rng() * grid.h); if (!e) continue;
     c.away = false; c.s = 'swim'; c.x = e[0]; c.y = e[1]; c.t = 0; c.dp = 0.2;
     const p = openSpot(grid, rng, 8); if (p) { c.tx = p[0]; c.ty = p[1]; }
     news ??= 'Volvieron las ballenas al mar abierto: vienen a comer krill';
   }
   const here = whales.filter(c => !c.young && !c.away), all = whales.filter(c => !c.young);
-  if (season !== 3 && tick - (cs.whaleIn ?? -1e9) > 8 * DAY && (all.filter(c => c.sex === 'M').length < 2 || all.filter(c => c.sex === 'F').length < 2)) {   // al menos dos parejas: llega una de mar afuera
+  if (tick - (cs.whaleIn ?? -1e9) > 8 * DAY && (all.filter(c => c.sex === 'M').length < 2 || all.filter(c => c.sex === 'F').length < 2)) {   // al menos dos parejas: llega una de mar afuera
     const sex = all.filter(c => c.sex === 'F').length < 2 ? 'F' : 'M', e = edgeOf(grid, rng() * grid.w, rng() * grid.h);
     if (e) { cs.whaleIn = tick; const w = newWhale(sex, e[0], e[1], rng, { born: tick - Math.floor((6 + rng() * 20) * YEAR), dp: 0.2 }); const p = openSpot(grid, rng, 8); if (p) { w.tx = p[0]; w.ty = p[1]; } list.push(w); news ??= 'Llegó una ballena desde mar afuera'; }
   }
@@ -517,21 +516,20 @@ export const WHALE_DOING = {
   swim: 'nadando despacio', feed: 'colando krill con la boca abierta: las barbas lo dejan adentro y el agua sale', blow: 'en la superficie, soplando: el chorro en V es el aire que sale caliente',
   belly: 'descansando panza arriba en la superficie: así su cría no mama por un rato', spy: 'asomando la cabeza fuera del agua, parada, para mirar alrededor',
   rest: 'flotando quieta en la superficie, descansando como un tronco', nurse: 'quieta cerca de la superficie: la ballenita mama', breach: '¡saltó fuera del agua!',
-  slap: 'golpeando el agua con la cola', leave: 'yéndose a pasar el invierno a aguas lejanas', suckle: 'mamando de la madre', beached: '¡varada fuera del agua!', south: 'lejos, en aguas lejanas',
+  slap: 'golpeando el agua con la cola', leave: 'yéndose a aguas lejanas', suckle: 'mamando de la madre', beached: '¡varada fuera del agua!', south: 'lejos, en aguas lejanas',
 };
 export function seaInfo(grid, c) {
   if (c.k === 'krill') return krillInfo(grid, c);
   if (c.k === 'whale') {
     const name = c.young ? 'Ballenita' : 'Ballena franca austral';
     let doing = WHALE_DOING[c.s] ?? 'nadando';
-    if (c.s === 'swim' && c.want === 'Migrate') doing = 'preparándose para irse a pasar el invierno lejos';
     if (c.s === 'swim' && c.want === 'Calve') doing = 'yendo al agua tranquila de la costa a tener su cría';
     if (c.s === 'swim' && c.want === 'Court') doing = 'cortejando: nadan juntos, se rozan y dan vueltas';
     if (c.s === 'swim' && c.dp > 0.5) doing = 'buceando en lo hondo';
     if (c.s === 'beached') doing = c.fresh ? '¡en agua dulce, varada!' : '¡varada fuera del agua!';
-    const mom = c.young ? (c.mom && !c.mom.gone ? 'Sigue pegada al costado de su madre y mama de su leche (que sale de la grasa de la madre)' : 'Se quedó sin madre: se las arregla sola') : c.preg ? 'Espera una cría: en invierno se acerca a la costa abrigada a tenerla' : '';
+    const mom = c.young ? (c.mom && !c.mom.gone ? 'Sigue pegada al costado de su madre y mama de su leche (que sale de la grasa de la madre)' : 'Se quedó sin madre: se las arregla sola') : c.preg ? 'Espera una cría: cuando le toca, se acerca a la costa abrigada a tenerla' : '';
     const ateTxt = c.young && c.mom ? '' : (c.kgDay ?? 0) >= 1 ? `Hoy lleva comidos ${kgText(c.kgDay)} de krill · ` : c.kgYest ? `Ayer comió ${kgText(c.kgYest)} de krill · ` : '';
-    return `<strong>${name}</strong>${doing} · ${mom ? mom + ' · ' : ''}${ateTxt}Respira aire: aguanta un rato abajo y sube a soplar. Come krill (y nada más): lo cuela con las barbas, y se llena con cerca de una tonelada (un millón de krill). Lo que le sobra lo guarda como grasa para el invierno. En invierno la mayoría se va a aguas lejanas; las madres tienen la cría cerca de la costa`;
+    return `<strong>${name}</strong>${doing} · ${mom ? mom + ' · ' : ''}${ateTxt}Respira aire: aguanta un rato abajo y sube a soplar. Come krill (y nada más): lo cuela con las barbas, y se llena con cerca de una tonelada (un millón de krill). Lo que le sobra lo guarda como grasa para cuando falta. Las madres tienen la cría cerca de la costa`;
   }
   return null;
 }

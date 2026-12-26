@@ -10,12 +10,12 @@ import { Engine } from './engine.js';
 import { Player } from './player.js';
 import { callOf } from './voices.js';
 import * as fx from '../core/fx.js';                                    // entero: si el navegador todavía guarda el fx.js viejo, sin heard, el juego abre igual
-import { settings } from '../core/settings.js?v=367';
+import { settings } from '../core/settings.js?v=368';
 import { B, FIRST_LAND, isWood } from '../world/biomes.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dozing } from '../world/critter-mind.js';
-import { snowCover } from '../world/seasons.js';
+import { phaseOf } from '../world/climate.js';
 import { windAt } from '../world/scent.js';
 import { hash } from '../core/rng.js';
 
@@ -44,7 +44,8 @@ const SAID_BY = [
 const BURST = { wood: ['', 0], stone: ['', 0], soil: ['dig', 5], grass: ['cut', 5], leaf: ['rustle', 5], splash: ['splash', 6], foam: ['pour', 4], steam: ['sizzle', 6], feather: ['flap', 5], heal: ['', 0] };   // hachazos y martillazos van con el dibujo del brazo (work)
 const TOOL = { Chop: ['chop', 11], Mine: ['pick', 11], MineIron: ['pick', 11], MineGold: ['pick', 11], MineObsidian: ['pick', 11], MineCoal: ['pick', 8], Build: ['hammer', 11], Upgrade: ['hammer', 11], Mend: ['hammer', 11], LendHand: ['hammer', 11], Craft: ['hammer', 10] };
 const BUSY = { FillDen: ['dig', 1.2, 7], Milk: ['milk', 1.1, 3], Shear: ['cut', 1.3, 4], Forage: ['rustle', 2.6, 4], PickFruit: ['rustle', 2.6, 4], PlantOrchard: ['rustle', 3, 4], Farm: ['rustle', 3, 4], EatStored: ['munch', 1.6, 3], DrinkWater: ['sip', 1.6, 3], Drink: ['sip', 1.8, 4], Graze: ['munch', 3.4, 3.4], EatBerries: ['munch', 2.4, 3.4], Browse: ['munch', 2.6, 3.4], Bathe: ['splash', 1.8, 5], Uproot: ['knock', 1.2, 7], Caravan: ['coin', 9, 4] };
-const SEASON_TUNES = ['brote', 'siesta', 'hojas', 'nieve'];
+const DAY_TUNES = ['brote', 'siesta', 'hojas', 'isla'];                    // en la tierra nevada, 'nieve'
+let snow = 0;                                                              // cuánta tierra nevada hay en pantalla
 const heard = fx.heard ?? [];
 const pickOf = l => l[Math.floor(Math.random() * l.length)], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -108,7 +109,7 @@ export function createSound(tilePx) {
   function moodE(e, id, b) {
     const w = S.world, job = b.job?.type, n = w.get(e, 'Needs'), [every, loud] = HABIT[id] ?? [40, 6];
     if (b.inDen || b.inside || b.burrow != null) return null;
-    if (b.asleep || b.hibernating) return ['sleep', 5, loud * 0.35];
+    if (b.asleep) return ['sleep', 5, loud * 0.35];
     const young = lifeStage(w, e) === 'young', hp = w.get(e, 'Health');
     if (job === 'Flee' || job === 'FleeFire') return ['alarm', 7, loud * 1.4];
     if (job === 'Hunt' || job === 'Track' || job === 'LieLow') return null;               // al acecho, ni un ruido
@@ -117,7 +118,7 @@ export function createSound(tilePx) {
     if (job === 'Mate') return ['love', 5, loud * 1.4];
     if (young && (n?.hunger ?? 1) < 0.5) return ['baby', 9, loud * 0.9];
     if (young && job === 'Play') return ['happy', 9, loud * 0.8];
-    if (id === 'deer' && S.season === 2 && w.get(e, 'Sex')?.sex === 'M' && !young) return ['love', 34, 16];   // la brama del otoño
+    if (id === 'deer' && phaseOf(S.clock.tick) === 2 && w.get(e, 'Sex')?.sex === 'M' && !young) return ['love', 34, 16];   // la brama: una vez por año
     if (w.has(e, 'Livestock') && (n?.hunger ?? 1) < 0.45) return ['call', 10, loud];                          // en el corral, con hambre, reclaman
     if ((n?.social ?? 1) < 0.4) return ['call', every * 0.5, loud];
     return [id === 'wolf' ? 'angry' : 'call', S.night && !SPECIES[id].nocturnal ? every * 3 : every, id === 'wolf' ? 5 : loud];   // el aullido lo decide la manada (llega como texto)
@@ -200,24 +201,24 @@ export function createSound(tilePx) {
       if (s.x != null) s.d += Math.hypot(p.x - s.x, p.y - s.y); s.x = p.x; s.y = p.y;
       const sc = SPECIES[s.id]?.scale ?? 1; if (sc < 0.6) continue;
       if (s.d < (s.id === 'human' ? 0.32 : 0.36 * sc) * (mv.run ? 1.5 : 1)) continue; s.d = 0;
-      const i = Math.floor(p.y) * S.grid.w + Math.floor(p.x), bio = S.map.bio[i], v = bio < FIRST_LAND ? 4 : S.snow > 0.4 ? 2 : bio === B.beach || bio === B.desert || bio === B.waste ? 1 : bio === B.mountain || S.grid.road?.[i] ? 3 : 0;
+      const i = Math.floor(p.y) * S.grid.w + Math.floor(p.x), bio = S.map.bio[i], v = bio < FIRST_LAND ? 4 : bio === B.frost ? 2 : bio === B.beach || bio === B.desert || bio === B.waste ? 1 : bio === B.mountain || S.grid.road?.[i] ? 3 : 0;
       foley(mv.run && HOOF.has(s.id) ? 'hoof' : 'steps', p.x, p.y, mv.run ? 4.5 : 2.6, { v, gain: 0.6, wait: 0.05 });
     }
   }
 
   // ---- el lugar: mar, viento, lluvia, fuego, volcán ----
   function beds(t) {
-    const { grid, map, clock } = S, NX = 13, NY = 9, W = map.W, H = map.H; let sea = 0, wood = 0, rock = 0, n = 0; const shore = [], lake = [];
+    const { grid, map, clock } = S, NX = 13, NY = 9, W = map.W, H = map.H; let sea = 0, wood = 0, rock = 0, cold = 0, n = 0; const shore = [], lake = [];
     for (let j = 0; j < NY; j++) for (let k = 0; k < NX; k++) {
       const x = Math.round(V.x + (k / (NX - 1) * 2 - 1) * V.hw), y = Math.round(V.y + (j / (NY - 1) * 2 - 1) * V.hh); n++;
       if (x < 0 || y < 0 || x >= W || y >= H) { sea++; continue; }
       const i = y * W + x, b = map.bio[i], lk = grid.lakeId?.[i] >= 0;
       if (lk) { if (!grid.lakeWet || grid.lakeWet[i]) lake.push([x, y]); } else if (b < FIRST_LAND) { sea++; if (b === B.shallow) shore.push([x, y]); }
-      if (isWood(b) || grid.tree?.[i]) wood++; if (b === B.hills || b === B.mountain || b === B.snow) rock++;
+      if (b === B.frost) cold++; if (isWood(b) || grid.tree?.[i]) wood++; if (b === B.hills || b === B.mountain || b === B.snow) rock++;
     }
-    sea /= n; wood /= n; rock /= n;
-    const low = S.home ? 0 : S.quiet ? 0.35 : 1, near = clamp(14 / V.h, 0.25, 1), wd = grid.wind ?? windAt(grid, clock.tick), storm = grid.storm && clock.tick >= grid.storm.from && clock.tick < grid.storm.until, high = clamp(V.half / 90, 0, 1), wet = grid.weather === 'rain' && !S.snowing;
-    S.snow = snowCover(clock.tick); eng.snow.frequency.setTargetAtTime(18000 - 14500 * S.snow, eng.now, 0.8);
+    sea /= n; wood /= n; rock /= n; cold /= n;
+    const low = S.home ? 0 : S.quiet ? 0.35 : 1, near = clamp(14 / V.h, 0.25, 1), wd = grid.wind ?? windAt(grid, clock.tick), storm = grid.storm && clock.tick >= grid.storm.from && clock.tick < grid.storm.until, high = clamp(V.half / 90, 0, 1), wet = grid.weather === 'rain' && cold < 0.5;
+    S.snow = snow = clamp(cold * 1.6 - 0.2, 0, 1); eng.snow.frequency.setTargetAtTime(18000 - 14500 * S.snow, eng.now, 0.8);
     const frozen = S.snow > 0.6;
     eng.loop('sea', low * Math.sqrt(sea) * (0.16 + 0.3 * near + wd.s * 0.12));
     let gust = 0; for (const T of grid.tornados ?? []) gust = Math.max(gust, clamp(1.5 - Math.hypot(T.x - V.x, T.y - V.y) / (V.half + 8), 0, 1));   // el rugido del tornado
@@ -247,7 +248,7 @@ export function createSound(tilePx) {
     else if (danger) { want = ['peligro']; urgent = true; gap = 4; }
     else {
       const h = S.clock.hour, party = !S.quiet && eng.loops.get('fire')?.want > 0.06 && [...S.world.query('Person', 'Brain')].some(e => ['dance', 'fire'].includes(S.world.get(e, 'Brain').job?.kind));
-      want = party ? ['fogon'] : S.night ? ['luna'] : [SEASON_TUNES[S.season], SEASON_TUNES[S.season], 'isla'];
+      want = party ? ['fogon'] : S.night ? ['luna'] : snow > 0.5 ? ['nieve'] : DAY_TUNES;
       if (!party && h > 18 && h < 21 && S.world.query('Person').next?.().value != null) want = ['luna', 'fogon'];
       urgent = tune.id === 'peligro';                                    // pasó el peligro: esa se corta; las demás terminan tranquilas
     }
@@ -270,8 +271,8 @@ export function createSound(tilePx) {
       if (!eng.on) { heard.length = 0; return; }
       const t = sec(), z = tilePx * s.cam.z; S = s;
       V.hw = s.vw / z / 2; V.hh = s.vh / z / 2; V.half = Math.max(V.hw, V.hh); V.x = (s.vw / 2 - s.cam.x) / z; V.y = (s.vh / 2 - s.cam.y) / z; V.h = Math.max(2.2, V.half * 0.55);
-      S.quiet = s.menu || !s.clock.speed; S.night = s.clock.isNight; S.season = s.grid.season ?? 0; S.snow = snowCover(s.clock.tick); S.snowing = s.grid.weather === 'snow';
-      const h = s.clock.hour; S.crickets = (h < 6 || h > 19.5) && S.season !== 3 && s.grid.weather !== 'rain';
+      S.quiet = s.menu || !s.clock.speed; S.night = s.clock.isNight; S.snow = snow;
+      const h = s.clock.hour; S.crickets = (h < 6 || h > 19.5) && snow < 0.5 && s.grid.weather !== 'rain';
       if (s.grid !== isle) { isle = s.grid; heard.length = 0; }          // mundo nuevo: lo que pasó mientras se armaba no se oye
       events();   // en el menú principal y al crear un mundo suena solo la música: la isla de atrás es un fondo
       if (s.grid.bolt && s.grid.bolt !== bolt && !S.quiet) { const i = s.grid.bolt.i, x = i % s.map.W, p = clamp((x - V.x) / V.hw, -1, 1); eng.play({ t: 'foley', id: 'thunder', v: 1 }, { gain: 0.95, pan: p * 0.5, bus: 'nature', must: true, late: 2 }); } bolt = s.grid.bolt;

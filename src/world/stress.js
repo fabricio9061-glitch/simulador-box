@@ -3,7 +3,7 @@ import { ate as tasteAte } from '../ai/diet.js';
 import { noteHumanMeal } from '../ai/social.js';
 import { friendsOf, foesOf } from './social.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { seasonIndex } from './seasons.js';
+import { coldFor } from './frost.js';
 import { lifeStage } from '../entities/spawn.js';
 import { temperOf } from './society.js';
 import { nameOf } from './family.js';
@@ -45,7 +45,7 @@ function startBreak(w, e, m, rng, tick, village) {
   const b = w.get(e, 'Brain'); if (b) b.nextThink = tick;                           // deja lo que estaba haciendo ya mismo
 }
 
-export function stressSystem(w, village, rng, tick) {
+export function stressSystem(w, grid, village, rng, tick) {
   if (tick % STEP) return;
   for (const e of w.query('Person', 'Health')) {
     const m = moodOf(w, e);
@@ -69,7 +69,7 @@ export function stressSystem(w, village, rng, tick) {
     if (brain?.asleep) {
       const inBed = (job?.type === 'Rest' || job?.type === 'SickBed') && job.going;
       if (inBed) rate -= 0.3;
-      else if (job?.type === 'Rest') { const cold = seasonIndex(tick) === 3; rate += cold ? 0.9 : 0.45; why.push(cold ? 'duerme a la intemperie en pleno invierno' : 'duerme en el suelo'); }
+      else if (job?.type === 'Rest') { const cold = coldFor(w, grid, e); rate += cold ? 0.9 : 0.45; why.push(cold ? 'duerme a la intemperie en la nieve' : 'duerme en el suelo'); }
     }
     const grief = w.get(e, 'Grief');
     if (grief) { rate += grief.rel === 'pareja' || grief.rel === 'padre' ? 0.5 : 0.3; why.push(`perdió a ${grief.of}`); }

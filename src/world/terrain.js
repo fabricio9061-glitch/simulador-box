@@ -4,6 +4,7 @@ import { BIOMES, B, FIRST_LAND, biomeAt } from './biomes.js';
 import { placeVolcanoes } from './volcano.js';
 import { placeDesert, layDesert } from './desert.js';
 import { placeJungle } from './jungle.js';
+import { placeFrost } from './frost.js';
 
 export const SIZES = [[96, 72], [160, 120], [240, 180]];
 
@@ -34,6 +35,7 @@ export function generateTerrain({ seed, sea, shape, size }) {
   carveLakes(map, sea);
   placeDesert(map, sea);
   placeJungle(map, sea);
+  placeFrost(map, sea);
   classify(map, sea);
   map.groves = placeGroves(map);                                       // el cerezal va sobre la pradera y el bosque que ya hay
   classify(map, sea);
@@ -88,10 +90,10 @@ export function classify(map, sea) {
 }
 
 // map.painted: por casilla, el bioma que se puso con el pincel (0: ninguno; PLAIN: el que toque por altura y humedad, sin cerezal).
-// El desierto y la selva con que nace la isla también están acá (desert.js, jungle.js). No tapa la playa, la montaña ni el agua. Se guarda con la partida.
+// El desierto, la selva y la nieve con que nace la isla también están acá (desert.js, jungle.js, frost.js). No tapa la playa, la montaña ni el agua. Se guarda con la partida.
 export const RAD_PAINTED = 255;                                           // en map.rad: la pintó quien juega, dura hasta que la saque
 const PLAIN = 255, PAINTABLE = new Set([B.savanna, B.meadow, B.forest, B.hills]);
-// Pincel circular: kind = 'raise' | 'lower' | 'wet' | 'dry', o el id de un bioma que se pinta ('cherry', 'jungle', 'desert', 'waste').
+// Pincel circular: kind = 'raise' | 'lower' | 'wet' | 'dry', o el id de un bioma que se pinta ('cherry', 'jungle', 'frost', 'desert', 'waste').
 export function brush(map, tx, ty, radius, kind) {
   const amt = { raise: 0.035, lower: -0.035 }[kind], sick = kind === 'waste', paint = sick ? 0 : B[kind];
   if (sick) { map.rad ??= new Uint8Array(map.W * map.H); map.radDays ??= new Uint8Array(map.W * map.H); }

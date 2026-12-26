@@ -4,6 +4,7 @@ import { B, BIOMES } from './biomes.js';
 import { hash } from '../core/rng.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { thicket, REGROWTH } from './jungle.js';
+import { stand } from './frost.js';
 
 // Árboles del mapa: cuál crece en cada bioma, cuáles se talaron y cuándo vuelven a crecer.
 // Devuelve [forma, follaje] o null. r, r2 y r3 son números al azar fijos de la casilla; r3 dice cuáles de esos árboles son frutales
@@ -22,6 +23,7 @@ function woodFor(b, r, r2) {
   if (b === B.forest) return r < 0.55 ? (r2 < 0.55 ? ['oak', 'green'] : r2 < 0.85 ? ['birch', 'birch'] : ['oak', 'autumn']) : null;
   if (b === B.cherry) return r < 0.4 ? (r2 < 0.88 ? KIND.cherry : r2 < 0.95 ? ['birch', 'birch'] : ['oak', 'green']) : null;   // cerezos con claros, y algún otro mezclado
   if (b === B.jungle) return r < 0.6 ? (r2 < 0.15 ? KIND.ceiba : r2 < 0.72 ? KIND.mahogany : KIND.fern) : null;   // ceibas que asoman, la bóveda de caobas y helechos gigantes a la sombra
+  if (b === B.frost) return r < 0.34 ? (r2 < 0.86 ? ['pine', 'pine'] : ['birch', 'birch']) : null;   // pinos, y algún abedul pelado
   if (b === B.meadow) return r < 0.06 ? (r2 < 0.6 ? ['oak', 'green'] : r2 < 0.8 ? ['birch', 'birch'] : ['bush', 'green']) : null;
   if (b === B.savanna) return r < 0.07 ? (r2 < 0.5 ? ['acacia', 'acacia'] : r2 < 0.75 ? ['oak', 'autumn'] : ['oak', 'gold']) : null;
   if (b === B.hills) return r < 0.22 ? (r2 < 0.75 ? ['pine', 'pine'] : ['oak', 'autumn']) : null;
@@ -39,7 +41,7 @@ const dry = t => t && (DEAD[t[0]] ?? DEAD.oak);
 export function wildTreeKind(map, i) {
   return map.rad?.[i] ? dry(livingTree(map, i, map.under?.[i] ?? B.meadow)) : livingTree(map, i, map.bio[i]);
 }
-const livingTree = (map, i, bio) => map.oasis?.[i] ? (hash(i % map.W, (i / map.W) | 0, map.seed + 5) < (map.oasis[i] === 2 ? 0.3 : 0.12) ? KIND.date : null) : treeFor(bio, hash(i % map.W, (i / map.W) | 0, map.seed + 5) / (bio === B.jungle ? thicket(map, i) : 1), hash(i % map.W, (i / map.W) | 0, map.seed + 6), hash(i % map.W, (i / map.W) | 0, map.seed + 9));
+const livingTree = (map, i, bio) => map.oasis?.[i] ? (hash(i % map.W, (i / map.W) | 0, map.seed + 5) < (map.oasis[i] === 2 ? 0.3 : 0.12) ? KIND.date : null) : treeFor(bio, hash(i % map.W, (i / map.W) | 0, map.seed + 5) / (bio === B.jungle ? thicket(map, i) : bio === B.frost ? stand(map, i) : 1), hash(i % map.W, (i / map.W) | 0, map.seed + 6), hash(i % map.W, (i / map.W) | 0, map.seed + 9));
 
 // Árboles que plantan los aldeanos (fuera del pueblo): forma y follaje fijos por tipo. Del 5 al 13, los frutales del monte; después, los de la selva.
 export const PLANTED = [null, ['oak', 'green'], ['birch', 'birch'], ['pine', 'pine'], ['oak', 'autumn'], KIND.apple, KIND.cherry, KIND.orange, KIND.walnut, KIND.olive, KIND.banana, KIND.palm, KIND.saguaro, KIND.date, KIND.mahogany, KIND.ceiba];
@@ -124,7 +126,7 @@ export function stumpsIn(grid, v, tick) {
 const bushNear = (grid, i) => [0, -1, 1, -grid.w].some(d => grid.bush?.[i + d]);
 // Tierra donde agarra una planta: ni roca, ni pegada a una piedra o a una mata, ni tapando una cueva.
 export const plantable = (grid, x, y) => grid.inside(x, y) && !grid.map.rad?.[y * grid.w + x] && !grid.craterAt?.[y * grid.w + x] && grid.terrainPassable(x, y) && !nearDen(grid, x, y, 3) && !onRock(grid, x, y) && !onStone(grid, y * grid.w + x) && !onShore(grid, y * grid.w + x) && !bushNear(grid, y * grid.w + x);
-const PLANT_FOR = { [B.forest]: [1, 2], [B.meadow]: [1, 4], [B.savanna]: [4], [B.hills]: [3], [B.cherry]: [1, 2], [B.jungle]: [14, 14, 15] };
+const PLANT_FOR = { [B.forest]: [1, 2], [B.meadow]: [1, 4], [B.savanna]: [4], [B.hills]: [3], [B.cherry]: [1, 2], [B.jungle]: [14, 14, 15], [B.frost]: [3] };
 // Lugar para plantar un árbol: fuera del pueblo, en el anillo de afuera, en tierra libre.
 export function plantSpot(grid, v, rng) {
   const [cx, cy] = v.center, R = v.coreR ?? 10, W = grid.w;

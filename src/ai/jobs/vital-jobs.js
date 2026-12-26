@@ -11,7 +11,6 @@ import { dangerAt } from '../mind.js';
 import { shelterAt } from '../../world/animal-life.js';
 import { vitalOf, senescence } from '../vitality.js';
 import { waterFor } from '../utility.js';
-import { hot } from '../herd.js';
 import { TICKS_PER_DAY } from '../../core/time.js';
 import { kindred } from '../../data/cerdoli.js';
 

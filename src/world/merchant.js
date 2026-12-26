@@ -7,7 +7,7 @@ import { ITEM_NAMES } from './build.js';
 
 // Mercaderes ambulantes: cada tantos días llega uno con su carreta y se queda medio día junto al almacén.
 // Trae cosas que la isla no da fácil (hierro, hachas, picos, semillas) y algo de comida. El líder negocia:
-// ve qué le falta a la aldea (comida para el invierno, leña, piedra para la meta, herramientas) y ofrece lo que sobra.
+// ve qué le falta a la aldea (comida guardada, leña, piedra para la meta, herramientas) y ofrece lo que sobra.
 // Cada cosa tiene un valor que sube si escasea. El mercader pide un margen; el líder regatea según su carácter:
 // el justo pide un precio razonable, el generoso paga lo que le piden, el tirano aprieta (y a veces el mercader se va
 // ofendido y tarda más en volver). Cada trato bueno mejora la confianza y el margen baja la próxima vez.

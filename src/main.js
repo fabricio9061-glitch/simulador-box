@@ -1,55 +1,56 @@
 import { bloodText } from './data/cerdoli.js';                      // primero: suma el cerdolí a las tablas que leen los demás
 import { killText, carcassText } from './ai/larder.js';
 import { critName } from './world/remains.js';
-import { drawClouds } from './render/clouds.js?v=367';
-import { setPanel, cardTap, forgetTip, firstLine, bar, stat, ico, tag, sec, res, tileOf } from './ui/card.js?v=367';
-import { cap, points, head, row, rows, split, chips, facts, pole, nerves, gene, ageBar, wantBars, planSteps, foodMenu, recallIcon, recalls, few, thingIcon, foodIcon, foodName } from './ui/card-bits.js?v=367';
-import { cardIcon } from './ui/icons-card.js?v=367';
-import { treePic, bushPic, plantPic, cavePic, markPic } from './ui/card-pics.js?v=367';
-import { iconURL, iconCanvas } from './ui/icons.js?v=367';
-import { landIcon, landCanvas } from './ui/icons-land.js?v=367';
-import { townIcon } from './ui/icons-town.js?v=367';
-import { ruinPic } from './render/ruins.js?v=367';
+import { drawClouds } from './render/clouds.js?v=368';
+import { setPanel, cardTap, forgetTip, firstLine, bar, stat, ico, tag, sec, res, tileOf } from './ui/card.js?v=368';
+import { cap, points, head, row, rows, split, chips, facts, pole, nerves, gene, ageBar, wantBars, planSteps, foodMenu, recallIcon, recalls, few, thingIcon, foodIcon, foodName } from './ui/card-bits.js?v=368';
+import { cardIcon } from './ui/icons-card.js?v=368';
+import { treePic, bushPic, plantPic, cavePic, markPic } from './ui/card-pics.js?v=368';
+import { iconURL, iconCanvas } from './ui/icons.js?v=368';
+import { landIcon, landCanvas } from './ui/icons-land.js?v=368';
+import { townIcon } from './ui/icons-town.js?v=368';
+import { ruinPic } from './render/ruins.js?v=368';
 import { lessonsText } from './ai/learning.js';
 import { relationsText } from './ai/relations.js';
 import { humanMindText } from './ai/human-mind.js';
 import { critterEthText } from './ai/critter-ethology.js';
 import { bodyText } from './ai/body.js';
-import { iconHD, fitIcon } from './ui/icons-hd.js?v=367';
-import { lifeIcon } from './ui/icons-life.js?v=367';
+import { iconHD, fitIcon } from './ui/icons-hd.js?v=368';
+import { lifeIcon } from './ui/icons-life.js?v=368';
 import { dreamSystem, dreamText } from './world/dreams.js';
 import { merchantSystem } from './world/merchant.js';
 import { goalSystem, goalText } from './world/goals.js';
 import { socialSystem, bondsText } from './world/social.js';
 import { teachSystem, skillsText } from './world/skills.js';
-import { hearthSystem } from './world/winter.js';
+import { hearthSystem } from './world/hearth.js';
 import { dangerSystem } from './world/danger.js';
 import { World } from './core/ecs.js';
-import { weatherSystem, snowCover, SEASONS, seasonIndex, growMul } from './world/seasons.js';
+import { weatherSystem, growMul, phaseOf } from './world/climate.js';
+import { coldAt, coldFor, frostTile, freeze } from './world/frost.js';
 import { drawWeather, drawStorm, drawNightLights } from './render/weather.js';
-import { drawPetals } from './render/petals.js?v=367';
-import { drawBurnt, drawFires } from './render/fire.js?v=367';
+import { drawPetals } from './render/petals.js?v=368';
+import { drawBurnt, drawFires } from './render/fire.js?v=368';
 import { fireSystem } from './world/fire.js';
-import { clearRuinAt, nextTownId, reviveGhost, ruinSystem, ruinText } from './world/ruins.js?v=367';
+import { clearRuinAt, nextTownId, reviveGhost, ruinSystem, ruinText } from './world/ruins.js?v=368';
 import { clearCone, clearConeOfBeings, volcanoSystem, ashSystem, evacSystem, addVolcano, nearestVolcano, triggerEruption, lavaAt, CONE_R } from './world/volcano.js';
-import { drawVolcanoes, drawCraters } from './render/volcano.js?v=367';
-import { drawLava } from './render/lava.js?v=367';
+import { drawVolcanoes, drawCraters } from './render/volcano.js?v=368';
+import { drawLava } from './render/lava.js?v=368';
 import { initOres, ORE, ORE_NAME, ORE_ITEM, ORE_HITS } from './world/ores.js';
 import { isSierra as canDig, quarryLeft, QUARRY_LOADS } from './world/quarry.js';
 import { onRock, onCave } from './world/ground.js';
 import { initCaves, caveAt } from './world/caves.js';
 import { layCoal, mineSystem, mineUpkeep, mineCard } from './world/coal-mine.js';
-import { minePic } from './render/mine.js?v=367';
+import { minePic } from './render/mine.js?v=368';
 import { tidyGround } from './world/spacing.js';
 import { insectSystem, canFlower, initFlowers, initHives, initAnthills, plantFlowers, placeHive, placeAnthill, releaseBugs, hiveAt, hiveText, hiveSeen, anthillAt, anthillText, HONEY_MAX, BEES_MAX, ANTS_MAX, KEPT_MAX, flowerText, bugAt, bugNear, bugInfo, bugCounts } from './world/insects.js';
 import { animalLifeSystem, lifeText, social } from './world/animal-life.js';
 import { humanNeedsSystem, wellSystem, needsText } from './world/human-needs.js';
 import { commonsSystem, canPlaza } from './world/commons.js';
-import { drawHerbs, herbSeen } from './render/herbs.js?v=367';
+import { drawHerbs, herbSeen } from './render/herbs.js?v=368';
 import { initHarvest, growCacti, harvestSystem, plantOf, fruitLevel } from './world/harvest.js';
 import { PLANTS, CROPS, GOODS, GOOD_NAMES, GOOD_ONE, GOOD_FOOD_LIST, FRUIT_SHAPES } from './data/harvest.js';
-import { drawFlowers, flowerSeen } from './render/flowers.js?v=367';
-import { drawHivesFar, drawBugs } from './render/insects.js?v=367';
+import { drawFlowers, flowerSeen } from './render/flowers.js?v=368';
+import { drawHivesFar, drawBugs } from './render/insects.js?v=368';
 import { burrowAt } from './world/burrows.js';
 import { warrenSystem, warrenText, burrowCard } from './world/warren.js';
 import { denText } from './world/fox-den.js';
@@ -60,11 +61,11 @@ import { whaleText } from './world/whales.js';
 import { shoalText } from './world/pond-life.js';
 import { duckText } from './world/critters.js';
 import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter, releaseFish, releasePiranhas, nearestLand } from './world/critters.js';
-import { releaseBats, releaseSmall } from './world/release-more.js?v=367';
-import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js?v=367';
+import { releaseBats, releaseSmall } from './world/release-more.js?v=368';
+import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js?v=368';
 import { planktonMean } from './world/plankton.js';
-import { drawAlgae } from './render/algae.js?v=367';
-import { lilyAt, lilyPic } from './render/lilies.js?v=367';
+import { drawAlgae } from './render/algae.js?v=368';
+import { lilyAt, lilyPic } from './render/lilies.js?v=368';
 import { lilyInfo } from './world/lilies.js';
 import { brainWants, critterWants, feelings } from './ai/wants.js';
 import { thoughtE, thoughtP, thoughtC, planText, mapText, driftText } from './ai/inner.js';
@@ -73,9 +74,9 @@ import { foodIn } from './ai/jobs/villager-jobs.js';
 import { lakeSystem, lakeAt, lakeState, fishCap, wateredLand } from './world/lakes.js';
 import { tasksSystem, taskName } from './world/tasks.js';
 import { planPens } from './world/ranch.js';
-import { drawMind, drawCritterMind, drawMindPins, setWind } from './render/mind-overlay.js?v=367';
+import { drawMind, drawCritterMind, drawMindPins, setWind } from './render/mind-overlay.js?v=368';
 import { feelingsSystem, feltText, critterFelt } from './world/feelings.js';
-import { statesOf, stateURL } from './render/status-icons.js?v=367';
+import { statesOf, stateURL } from './render/status-icons.js?v=368';
 import { smellSystem, smellText, NOSE, noseWord } from './ai/smell.js';
 import { drawScentLayer, drawWindBadge } from './render/scent-layer.js';
 import { windAt, windText } from './world/scent.js';
@@ -90,7 +91,7 @@ import { findPath } from './ai/pathfinding.js';
 import { SPECIES } from './data/species.js';
 import { spawnAnimal, displayName, lifeStage } from './entities/spawn.js';
 import { reproductionSystem, hatchSystem } from './systems/reproduction.js';
-import { drawChart, chartIndex, GROUPS } from './render/chart.js?v=367';
+import { drawChart, chartIndex, GROUPS } from './render/chart.js?v=368';
 import { FOODWEB, CAUSE } from './data/foodweb.js';
 import { foodWord, waterWord, restWord } from './ai/need-words.js';
 import { needsSystem } from './systems/needs.js';
@@ -106,15 +107,15 @@ import { farmSystem, zoneFarm, FARM, expandFarms, GROW_DAYS, ROT_DAYS, cropHurt 
 import { treeSystem, plantTrees, treeAt, SAPLING_TICKS, ROT_TICKS } from './world/trees.js';
 import { housingSystem, canHut, LEVELS } from './world/housing.js';
 import { familySystem, childrenOf, nameOf } from './world/family.js';
-import { ordersSystem } from './world/orders.js?v=367';
-import { councilSystem } from './world/together.js?v=367';
-import { basketText } from './world/basket.js?v=367';
-import { arrowSystem, gearText } from './world/bow.js?v=367';
-import { drawArrows } from './render/arrows.js?v=367';
-import { bruiseSystem } from './world/brawl.js?v=367';
-import { societySystem, temperLabel } from './world/society.js?v=367';
-import { revoltSystem, incite, wantsOut, loyaltyWord } from './world/revolt.js?v=367';
-import { TOWN_NAMES, setRealms, freeStrangers, foundRealm, townsOf, capitalsOf, isCapital, realmId, realmName, rankLabel, crownSystem } from './world/realm.js?v=367';
+import { ordersSystem } from './world/orders.js?v=368';
+import { councilSystem } from './world/together.js?v=368';
+import { basketText } from './world/basket.js?v=368';
+import { arrowSystem, gearText } from './world/bow.js?v=368';
+import { drawArrows } from './render/arrows.js?v=368';
+import { bruiseSystem } from './world/brawl.js?v=368';
+import { societySystem, temperLabel } from './world/society.js?v=368';
+import { revoltSystem, incite, wantsOut, loyaltyWord } from './world/revolt.js?v=368';
+import { TOWN_NAMES, setRealms, freeStrangers, foundRealm, townsOf, capitalsOf, isCapital, realmId, realmName, rankLabel, crownSystem } from './world/realm.js?v=368';
 import { workshopSystem, spoilSystem } from './world/workshops.js';
 import { canPile, makePile, removePileAt } from './world/stockpile.js';
 import { farewellSystem, tombText, howText, relText } from './world/farewell.js';
@@ -128,11 +129,11 @@ import { roadSystem, roadCounts } from './world/roads.js';
 import { townSystem } from './world/town.js';
 import { streetSystem } from './world/townplan.js';
 import { troubleSystem } from './world/den-trouble.js';
-import { settlerSystem, leaveText } from './world/settlers.js?v=367';
-import { encroachSystem } from './world/encroach.js?v=367';
-import { claimSystem, claimText, grudgeText, THE } from './world/claims.js?v=367';
-import { needSystem, needText, settleWars } from './world/royal-needs.js?v=367';
-import { drawMarksFar } from './render/landmarks.js?v=367';
+import { settlerSystem, leaveText } from './world/settlers.js?v=368';
+import { encroachSystem } from './world/encroach.js?v=368';
+import { claimSystem, claimText, grudgeText, THE } from './world/claims.js?v=368';
+import { needSystem, needText, settleWars } from './world/royal-needs.js?v=368';
+import { drawMarksFar } from './render/landmarks.js?v=368';
 import { tradeSystem } from './world/trade.js';
 import { diplomacySystem, playerOrder, relation, STATES } from './world/diplomacy.js';
 import { foundRivals, allVillages, scoped, territorySystem, territoryRadius, paintFactions, FACTIONS, factionOf, villageById } from './world/kingdoms.js';
@@ -145,55 +146,55 @@ import { dietText, dietOf, idOf } from './ai/diet.js';
 import { socialTick, humanTasteText } from './ai/social.js';
 import { terrainChanged, ecsSwim } from './world/flood.js';
 import { ecsOut, landedOn } from './world/anywhere.js';
-import { grabbable, lift, carry, letGo, airTick, strike, toggleRain } from './world/powers.js?v=367';
+import { grabbable, lift, carry, letGo, airTick, strike, toggleRain } from './world/powers.js?v=368';
 import { newTornado, tornadoTick } from './world/tornado.js';
 import { tipBalance, balanceTick, balancing, endBalance } from './world/balance.js';
-import { safePlaceSystem } from './world/safe-place.js?v=367';
-import { drop, bombsTick } from './world/bombs.js?v=367';
-import { drawWasteLife } from './render/waste-life.js?v=367';
-import { wasteLife, WILD_NAME } from './world/waste-life.js?v=367';
-import { radText } from './world/mutants.js?v=367';
-import { markOf, marked } from './render/marks.js?v=367';
-import { radiationSystem, witherPainted, exodus } from './world/radiation.js?v=367';
-import { drawFalling, drawBlasts, drawGlow, quake } from './render/blasts.js?v=367';
-import { drawTornadoes, drawBolt, drawHand, drawBalance } from './render/powers.js?v=367';
+import { safePlaceSystem } from './world/safe-place.js?v=368';
+import { drop, bombsTick } from './world/bombs.js?v=368';
+import { drawWasteLife } from './render/waste-life.js?v=368';
+import { wasteLife, WILD_NAME } from './world/waste-life.js?v=368';
+import { radText } from './world/mutants.js?v=368';
+import { markOf, marked } from './render/marks.js?v=368';
+import { radiationSystem, witherPainted, exodus } from './world/radiation.js?v=368';
+import { drawFalling, drawBlasts, drawGlow, quake } from './render/blasts.js?v=368';
+import { drawTornadoes, drawBolt, drawHand, drawBalance } from './render/powers.js?v=368';
 import { bareRock } from './world/bare-rock.js';
 import { spaceBushes } from './world/plant-room.js';
 import { spaceFlowers } from './world/flower-room.js';
 import { noOverlap, overlaps } from './world/no-overlap.js';
 import { sowSunflowers } from './world/sunflowers.js';
-import { deathSystem } from './systems/death.js?v=367';
-import { TILE } from './render/terrain-render.js?v=367';
-import { farTrees, bushSum } from './render/plants-far.js?v=367';
-import { drawEntities, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=367';
-import { drawOres } from './render/ores.js?v=367';
+import { deathSystem } from './systems/death.js?v=368';
+import { TILE } from './render/terrain-render.js?v=368';
+import { farTrees, bushSum } from './render/plants-far.js?v=368';
+import { drawEntities, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=368';
+import { drawOres } from './render/ores.js?v=368';
 import { raiseHeights, offWalls } from './world/height.js';
 import { onFoot } from './world/solid.js';
-import { syncGround, syncFields, syncDigs, digOf, rockSprite, groundCanvas, snowCanvas } from './render/ground.js?v=367';
-import { drawNests } from './render/nests.js?v=367';
-import { drawDigPick, rockPatch, fieldPatch } from './render/diggings.js?v=367';
-import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=367';
-import { drawGrass } from './render/grass.js?v=367';
+import { syncGround, syncFields, syncDigs, digOf, rockSprite, groundCanvas, snowCanvas } from './render/ground.js?v=368';
+import { drawNests } from './render/nests.js?v=368';
+import { drawDigPick, rockPatch, fieldPatch } from './render/diggings.js?v=368';
+import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=368';
+import { drawGrass } from './render/grass.js?v=368';
 import { beam, burst, floatText } from './core/fx.js';
 import { HD_Z } from './render/hd.js';
-import { humanFrame } from './render/rig-human.js?v=367';
-import { dressed } from './render/realm-cloth.js?v=367';
-import { beastFrame } from './render/beasts.js?v=367';
+import { humanFrame } from './render/rig-human.js?v=368';
+import { dressed } from './render/realm-cloth.js?v=368';
+import { beastFrame } from './render/beasts.js?v=368';
 import { Camera } from './render/camera.js';
-import { Shaders } from './render/shaders.js?v=367';
-import { GpuPainter } from './render/gpu.js?v=367';
-import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=367';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
+import { Shaders } from './render/shaders.js?v=368';
+import { GpuPainter } from './render/gpu.js?v=368';
+import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=368';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
 import { serialize, deserialize } from './core/save.js';
-import * as worlds from './core/worlds.js?v=367';
-import { settings, setSetting } from './core/settings.js?v=367';
-import { createSound } from './audio/life.js?v=367';
-import { buildMenu } from './ui/menu.js?v=367';
-import { check as checkFeats } from './world/feats.js?v=367';
-import * as feats from './core/achievements.js?v=367';
-import { medal } from './ui/medals.js?v=367';
+import * as worlds from './core/worlds.js?v=368';
+import { settings, setSetting } from './core/settings.js?v=368';
+import { createSound } from './audio/life.js?v=368';
+import { buildMenu } from './ui/menu.js?v=368';
+import { check as checkFeats } from './world/feats.js?v=368';
+import * as feats from './core/achievements.js?v=368';
+import { medal } from './ui/medals.js?v=368';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 367;
+export const VERSION = 368;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
@@ -255,7 +256,7 @@ function populate() {
   const g = Math.max(2, Math.round(2 * scale));
   for (const [id, biomes] of [['cow', [B.meadow, B.savanna]], ['sheep', [B.hills, B.meadow]], ['chicken', [B.savanna, B.meadow]],
     ['rabbit', [B.meadow, B.savanna, B.forest, B.cherry]], ['wolf', [B.forest, B.hills]], ['fox', [B.forest, B.meadow, B.cherry]], ['bear', [B.hills, B.mountain, B.forest]],
-    ['deer', [B.forest, B.meadow, B.cherry, B.jungle]], ['goat', [B.hills, B.mountain]], ['boar', [B.forest, B.jungle]], ['pig', [B.meadow, B.forest, B.cherry]], ['mouse', [B.meadow, B.savanna, B.forest, B.cherry, B.desert, B.jungle]], ['snake', [B.desert, B.jungle, B.savanna, B.meadow, B.hills]]])
+    ['deer', [B.forest, B.meadow, B.cherry, B.jungle, B.frost]], ['goat', [B.hills, B.mountain]], ['boar', [B.forest, B.jungle]], ['pig', [B.meadow, B.forest, B.cherry]], ['mouse', [B.meadow, B.savanna, B.forest, B.cherry, B.desert, B.jungle]], ['snake', [B.desert, B.jungle, B.savanna, B.meadow, B.hills]]])
     herd(id, ['wolf', 'fox', 'bear', 'snake'].includes(id) ? 2 : id === 'mouse' ? 6 : 4, biomes, ['wolf', 'fox', 'bear', 'snake'].includes(id) ? 2 : id === 'mouse' ? g + 1 : g);   // presas: manadas de 2 parejas
 }
 // La cantidad de fauna es con cuántos animales empieza la isla (no hay topes: después los frena lo que viven). Si el
@@ -390,7 +391,7 @@ function leaderText() {
   const news = (village.log ?? []).slice(-3).reverse().map(n => `<dt>Día ${n.day}</dt><dd>${n.text}</dd>`).join('');
   let soldiers = 0; for (const e of world.query('Soldier', 'Health')) soldiers++;
   const bk = village.barracks != null && world.has(village.barracks, 'Structure');
-  const pl = village.plan, winterRow = pl ? `<dt>Invierno</dt><dd>${pl.left ? `en ${pl.left} días` : 'ahora'} · comida ${pl.food}/${pl.foodNeed} · leña ${pl.wood}/${pl.woodNeed}${village.cold ? ` · <b style="color:#e05d5d">${village.cold} con frío</b>` : ''}</dd>` : '';
+  const pl = village.plan, winterRow = pl?.cold ? `<dt>Frío</dt><dd>leña ${pl.wood}/${pl.woodNeed}${village.cold ? ` · <b style="color:#e05d5d">${village.cold} con frío</b>` : ''}</dd>` : '';
   const goalRow = goalText(village) ? `<dt>Meta</dt><dd>${goalText(village)}</dd>` : '';
   return `${goalRow}${winterRow}<dt>${l != null && world.has(l, 'Leader') ? cap(rankLabel(world, l)) : 'Líder'}</dt><dd>${who}</dd><dt>Ejército</dt><dd>${soldiers} ${soldiers === 1 ? 'soldado' : 'soldados'} · ${bk ? 'con cuartel' : 'sin cuartel'}</dd><dt>Aprobación</dt><dd>${bar(ap / 100, ap >= 50 ? '#5fae3e' : ap >= 25 ? '#f2c94c' : '#e05d5d')} ${ap}%</dd>${news}`;
 }
@@ -538,13 +539,13 @@ function simulate() {
   if (village) villageSystems(tick, towns);
   ranchSystem(world, grid, tick);
   roadSystem(grid, tick);
-  needsSystem(world, grid.weather === 'rain', grid.season ?? 0, grid, clock.isNight);
+  needsSystem(world, grid.weather === 'rain', grid, clock.isNight);
   vitalitySystem(sim);                                           // estrés, heridas, enfermedades y vejez de los animales (ai/vitality.js)
   { const rn = rankSystem(world, tick, floatText); if (rn) note(rn); }   // se cruzan los de un grupo: ceden o se miden (ai/rank.js)
   { const mn = movingSystem(world, grid, rng, tick); if (mn) note(mn); }   // los que se mudan porque donde viven no hay comida o agua (ai/moving.js)
   animalLifeSystem(world, grid, rng, tick, clock.isNight);     // compañía, grasa, crías amenazadas y aullidos
   feelingsSystem(world, tick);                                  // lo que siente cada uno (world/feelings.js)
-  humanNeedsSystem(world, grid, towns, tick);                   // aldeanos: higiene, diversión y calor en invierno
+  humanNeedsSystem(world, grid, towns, tick);                   // aldeanos: higiene, diversión y calor
   wellSystem(world, grid, towns, tick);                         // cada aldea cava su pozo
   commonsSystem(world, grid, towns, tick, rng);                 // el fogón de la plaza, las colmenas del colmenar
   agingSystem(world);
@@ -570,7 +571,7 @@ function popSample(tick) {
   for (const e of world.query('Species', 'Health')) { const id = world.get(e, 'Species').id; if (id in n) n[id]++; }
   const k = critterCounts(grid), b = bugCounts(grid);
   const tot = o => Object.values(o ?? {}).reduce((a, b) => a + b, 0);
-  return { d: Math.floor(tick / TICKS_PER_DAY), s: grid.season ?? 0, b: tot(stats.births), x: tot(stats.deaths), ...n, duck: k.duck + k.duckling, frog: k.frog, owl: k.owl, eagle: k.eagle, vulture: k.vulture, heron: k.heron, shark: k.shark, swallow: k.swallow,
+  return { d: Math.floor(tick / TICKS_PER_DAY), b: tot(stats.births), x: tot(stats.deaths), ...n, duck: k.duck + k.duckling, frog: k.frog, owl: k.owl, eagle: k.eagle, vulture: k.vulture, heron: k.heron, shark: k.shark, swallow: k.swallow,
     bat: k.bat, anteater: k.anteater, hopper: b.hopper, cricket: b.cricket, butterfly: b.butterfly, caterpillar: b.caterpillar, fly: b.fly,
     hives: (grid.hives ?? []).length, anthills: (grid.anthills ?? []).length,
     turtle: k.turtle, tortoise: k.tortoise, crab: k.crab, monkey: k.monkey, parrot: k.parrot, toucan: k.toucan, sloth: k.sloth, piranha: k.piranha, jaguar: k.jaguar, caiman: k.caiman, whale: k.whale, krill: Math.round(k.krill * 10) / 10, plankton: Math.round(planktonMean(grid) * 100),
@@ -579,7 +580,6 @@ function popSample(tick) {
 // El resumen: cuadros de arriba, el gráfico (población por grupo o nacimientos y muertes día por día), quién cazó a quién
 // y la fauna en secciones plegables por grupo (como la ficha de los animales).
 const chartState = { group: 'tame', hide: new Set(), at: null, view: 'pop', open: new Set(['kills', 'tame']) };
-const SEASON_NAMES = ['primavera', 'verano', 'otoño', 'invierno'];
 const NOT_ANIMAL = new Set(['human', 'seafish', 'plankton', 'krill']);
 const animalsIn = row => GROUPS.reduce((n, g) => n + g.series.reduce((m, [k]) => m + (NOT_ANIMAL.has(k) ? 0 : row[k] ?? 0), 0), 0);   // lo mismo que el total de arriba
 const speciesIn = row => FAUNA_LIST.filter(([k]) => k !== 'human' && k !== 'hives' && k !== 'anthills' && (row[k] ?? 0) > 0).length;
@@ -631,7 +631,7 @@ function drawPop() {
   const i = chartState.at ?? h.length - 1, row = h[i] ?? now, ago = h[Math.max(0, h.length - 1 - 4)];   // un punto cada 6 horas: 4 atrás es un día
   const put = (id, html) => { const el = $(id); if (el._h !== html) { el._h = html; el.innerHTML = html; } };   // sin rehacer los botones si no cambió nada
   const days = perDay(h), today = days.at(-1)?.d === now.d ? days.at(-1) : null;
-  $('sumWhen').textContent = `Día ${now.d + 1} · ${SEASON_NAMES[now.s ?? 0]}`;
+  $('sumWhen').textContent = `Día ${now.d + 1}`;
   const all = animalsIn(now), sp = speciesIn(now);
   put('sumTiles', `<div title="Animales e insectos en el mundo"><b>${all}</b><span>animales</span>${delta(all, animalsIn(ago), ' hoy')}</div>`
     + `<div class="born" title="Nacimientos desde el principio"><b>${now.b}</b><span>nacieron</span>${today ? delta(today.b, 0, ' hoy') : '<em></em>'}</div>`
@@ -643,7 +643,7 @@ function drawPop() {
     put('chartGroup', GROUPS.map(x => `<button data-g="${x.id}" aria-pressed="${x.id === g.id}">${x.label}</button>`).join(''));
     const was = chartState.at == null ? ago : row;
     put('chartLegend', g.series.map(([k, name, col]) => `<button class="leg${chartState.hide.has(k) ? ' off' : ''}" data-k="${k}"><i style="background:${col}"></i>${name} <b>${fmtN(row[k])}</b>${chartState.at == null ? delta(row[k] ?? 0, was[k] ?? 0) : ''}</button>`).join(''));
-    $('chartWhen').textContent = chartState.at != null && row.d != null ? `Día ${row.d + 1} · ${SEASON_NAMES[row.s ?? 0]}` : '';
+    $('chartWhen').textContent = chartState.at != null && row.d != null ? `Día ${row.d + 1}` : '';
     drawChart($('chart'), h.length < 2 ? [now, now] : h, chartState);
   } else {
     const show = days.slice(-14), top = Math.max(1, ...show.map(o => o.b)), topX = Math.max(1, ...show.map(o => o.x));
@@ -721,7 +721,7 @@ function villageSystems(tick, towns) {
     if (gone) { (v.log ??= []).push({ day: clock.day, text: gone }); territorySystem(grid, village, tick, true); }
     const flee = safePlaceSystem(sw, world, grid, village, v, rng, tick);   // si el lugar es muy peligroso, buscan otro
     if (flee) { (v.log ??= []).push({ day: clock.day, text: flee.text }); if (v !== village) toast(flee.text); if (flee.moved) { territorySystem(grid, village, tick, true); noOverlap(grid, world, tick); } }
-    const coldNews = hearthSystem(sw, grid, v, tick);                // invierno: cada casa quema leña; sin leña hay frío
+    const coldNews = hearthSystem(sw, grid, v, tick);                // en la tierra nevada cada casa quema leña; sin leña hay frío
     if (coldNews) (v.log ??= []).push({ day: clock.day, text: coldNews });
     goalSystem(sw, grid, v, tick);                                // metas del líder, por pasos
     dreamSystem(sw, v, tick);                                     // gustos y sueños de cada uno
@@ -737,7 +737,7 @@ function villageSystems(tick, towns) {
     const sw = scoped(world, v.id ?? 0);
     diseaseSystem(sw, v, rng, tick);
     healerSystem(sw, v, tick);
-    stressSystem(sw, v, rng, tick);
+    stressSystem(sw, grid, v, rng, tick);
     townSystem(sw, grid, v, tick, village);
     streetSystem(sw, grid, v, tick);
     if (tick % TICKS_PER_DAY === TICKS_PER_DAY / 2 && v.auto !== false) expandFarms(grid, v, popByVillage[v.id ?? 0] ?? 0);   // campos de trigo alrededor
@@ -837,18 +837,17 @@ function paintWorld() {
   syncDigs(grid); syncFields(grid);
   land(groundCanvas());                                 // arena, pastos y sierra
   drawGrass(ctx, grid, cam, vw, vh, now);              // pasto del alto que tiene de verdad: corto donde pastan, alto donde no
-  const snowy = snowCover(clock.tick);                 // invierno: manto de nieve sobre la tierra
-  if (snowy > 0) { ctx.globalAlpha = snowy; land(snowCanvas()); ctx.globalAlpha = 1; }
+  const white = snowCanvas(); if (white) land(white);                       // el manto de la tierra nevada
   drawWaterBody(ctx, cam, vw, vh); drawWaterMotion(ctx, cam, now, vw, vh);   // mar y lagos: la orilla corta el pasto y la nieve, y el lago que bajó deja barro
   drawBurnt(ctx, grid, cam, TILE, vw, vh);
   drawVolcanoes(ctx, grid, cam, now, vw, vh, clock.darkness(), thing?.k === 'volcano' ? thing.o : null);     // conos, roca volcánica y ceniza
   drawLava(ctx, grid, cam, now, vw, vh);
   drawCraters(ctx, grid, cam, now, vw, vh, clock.darkness());
-  if (cam.z < HD_Z) drawOres(ctx, grid, cam, now, vw, vh, snowy);            // de cerca se ordenan con árboles y animales (drawEntities)
-  drawNests(ctx, cam, vw, vh, snowy, now);
-  drawFlowers(ctx, grid, cam, vw, vh, snowy, now, thing?.k === 'herb' ? thing.i : -1); drawHerbs(ctx, grid, cam, vw, vh, snowy, now, thing?.k === 'herb' ? thing.i : -1);   // matas útiles y fruta caída
+  if (cam.z < HD_Z) drawOres(ctx, grid, cam, now, vw, vh);            // de cerca se ordenan con árboles y animales (drawEntities)
+  drawNests(ctx, cam, vw, vh, now);
+  drawFlowers(ctx, grid, cam, vw, vh, now, thing?.k === 'herb' ? thing.i : -1); drawHerbs(ctx, grid, cam, vw, vh, now, thing?.k === 'herb' ? thing.i : -1);   // matas útiles y fruta caída
   if (thing?.k === 'anthill') drawDigPick(ctx, cam, digOf(`ant${thing.o.x},${thing.o.y}`)); else if (thing?.k === 'burrow') drawDigPick(ctx, cam, digOf('bur' + thing.o.id)); else if (thing?.k === 'ore') drawDigPick(ctx, cam, digOf('ore' + thing.i)); else if (thing?.k === 'sierra') drawDigPick(ctx, cam, (thing.w ??= rockPatch(grid, thing.i)));   // hormigueros, madrigueras y nidos son parte del suelo: solo falta el borde del elegido
-  drawWasteLife(ctx, grid, cam, vw, vh, snowy, now);                        // hongos, setas y ajenjo de la tierra radiactiva
+  drawWasteLife(ctx, grid, cam, vw, vh, now);                        // hongos, setas y ajenjo de la tierra radiactiva
   drawAlgae(ctx, grid, cam, vw, vh, now);                                   // algas en el agua bajita de la orilla
   drawBugs(ctx, grid, cam, vw, vh, now, clock.darkness(), 'ground', thing?.k === 'bug' ? thing.o : null);   // hormigas, saltamontes y mariposas posadas: a ras del suelo
   drawCritters(ctx, grid, cam, vw, vh, now, clock.darkness(), 'ground', thing);   // patos en el agua, ranas en la orilla, peces y ondas
@@ -881,7 +880,7 @@ function paintWorld() {
   drawFalling(ctx, grid, cam, TILE, vw, vh, now, clock.tick + clock.alpha); drawBlasts(ctx, grid, cam, TILE, vw, vh, now);
   drawBeams(ctx, cam, now, vh);
   if (settings.clouds) drawClouds(ctx, cam, now, map.W * TILE, map.H * TILE, map.seed ?? 0, vw, vh);
-  drawWeather(ctx, vw, vh, now, grid.season ?? 0, grid.weather);
+  drawWeather(ctx, vw, vh, now, grid, cam);
   drawStorm(ctx, grid, cam, TILE, vw, vh, now, clock.tick);
   const dark = clock.darkness();                       // noche: velo azul oscuro
   if (fx) {
@@ -968,11 +967,11 @@ const MEANS = {
   nrg: 'lo descansado que está. Cuando baja mucho busca dónde descansar o dormir.',
   water: 'qué tan bien tomó agua. Cuando baja va a buscar agua; sin agua pierde salud.',
   pals: 'qué tan cerca se siente de los suyos. Si baja, sale a buscar a su grupo y se pone nervioso.',
-  fat: 'la grasa que guardó para el invierno o para cuando falte comida. Sube cuando come de más y la gasta cuando pasa hambre.',
+  fat: 'la grasa que guardó para cuando falte comida o haga frío. Sube cuando come de más y la gasta cuando pasa hambre.',
   life: 'lo que le queda de vida: los insectos viven pocos días.',
   clean: 'qué tan limpio anda. Se lava en el pozo o en un lago; sucio, se enferma más fácil.',
   fun: 'cuánto disfruta. Sube con charlas, juegos, fiestas y la taberna; baja de tanto trabajar.',
-  warm: 'qué tan abrigado está. En invierno se calienta junto al fuego o en su casa, y un abrigo le ayuda.' };
+  warm: 'qué tan abrigado está. En la tierra nevada pasa frío: se calienta junto al fuego o en su casa, y un abrigo le ayuda.' };
 const livingTiles = (list, means = MEANS) => list.filter(Boolean).map(t => ({ ...tileOf(t), means: means[t[0]] }));
 // Los cuadros que comparten todos los seres vivos: salud, comida, energía y agua, con la palabra que dice cómo está.
 const LIFE = {
@@ -1037,12 +1036,12 @@ function personPanel(el, e) {
   const h = world.get(e, 'Health'), n = world.get(e, 'Needs'), a = world.get(e, 'Age'), fam = world.get(e, 'Family');
   const young = lifeStage(world, e) === 'young', male = world.get(e, 'Sex').sex === 'M';
   const who = male ? (young ? 'Niño' : 'Hombre') : (young ? 'Niña' : 'Mujer'), sol = world.get(e, 'Soldier'), mood = world.get(e, 'Mood');
-  const ga = (m, f) => male ? m : f, tick = clock.tick, brain = world.get(e, 'Brain'), felt = feltText(brain, !male), winter = (grid.season ?? 0) === 3;
+  const ga = (m, f) => male ? m : f, tick = clock.tick, brain = world.get(e, 'Brain'), felt = feltText(brain, !male), chilly = coldFor(world, grid, e) || (n?.warm ?? 1) < 0.98;
   const tags = [world.has(e, 'Leader') && tag(`${cap(rankLabel(world, e))}${townNote(e)}`, 'gold', world.get(e, 'Leader').rank === 'gov' ? 'star' : 'crown'), sol && tag(rankOf(sol), '', 'sword'),
     world.has(e, 'Pregnancy') && tag('Embarazada', 'pink'), world.has(e, 'Healer') && tag(ga('Sanador', 'Sanadora'), 'green', 'heal'),
     ...stateTags(e, ga, { asleep: brain.asleep, felt })];
   const inv = world.get(e, 'Inventory'), hut = world.get(e, 'Home')?.hut, home = hut != null && world.has(hut, 'Structure') ? world.get(hut, 'Structure').name : village && world.get(village.storage, 'Structure')?.kind === 'stash' ? 'la intemperie' : 'el campamento';
-  const stress = mood?.stress ?? 0, calm = stress < 0.25 ? ga('Tranquilo', 'Tranquila') : stress < 0.5 ? ga('Algo nervioso', 'Algo nerviosa') : stress < 0.75 ? ga('Nervioso', 'Nerviosa') : ga('Muy nervioso', 'Muy nerviosa'), because = stressText(mood), lack = needsText(n, winter, !male);
+  const stress = mood?.stress ?? 0, calm = stress < 0.25 ? ga('Tranquilo', 'Tranquila') : stress < 0.5 ? ga('Algo nervioso', 'Algo nerviosa') : stress < 0.75 ? ga('Nervioso', 'Nerviosa') : ga('Muy nervioso', 'Muy nerviosa'), because = stressText(mood), lack = needsText(n, !male);
   const say = thoughtP(world, e, tick), plan = planText(brain, tick), wants = brainWants(brain), leave = leaveText(world, e, tick), crown = kingView(e), learnt = lessonsText(brain, tick), mem = memorySummary(brain, tick), smell = smellText(brain, world.get(e, 'Position').x, world.get(e, 'Position').y, tick), sight = Math.round(sightOf(world, e));
   const bonds = bondsText(world, e, nameOf), skills = skillsText(world, e), known = humanMindText(world, e, tick), drift = driftText(brain, !male), dream = dreamText(world, e), days = t => Math.floor(t / TICKS_PER_DAY);
   humanTasteText(brain);                                               // le arma los gustos la primera vez
@@ -1054,7 +1053,7 @@ function personPanel(el, e) {
     tiles: livingTiles([LIFE.hp(h.hp / h.max, ga), LIFE.food(n.hunger, ga), LIFE.nrg(n.energy, ga, brain.asleep), LIFE.water(n.thirst ?? 1, ga),
       ['clean', 'Higiene', n.clean ?? 1, '#8ad0c8', v => v >= 0.7 ? ga('Limpio', 'Limpia') : v >= 0.45 ? 'Con polvo' : ga('Sucio', 'Sucia')],
       ['fun', 'Diversión', n.fun ?? 1, '#f29ac0', v => v >= 0.7 ? ga('Contento', 'Contenta') : v >= 0.45 ? 'Normal' : ga('Aburrido', 'Aburrida')],
-      winter ? ['warm', 'Calor', n.warm ?? 1, (n.warm ?? 1) < 0.35 ? '#7ab0ff' : '#f2a65a', v => v >= 0.7 ? ga('Abrigado', 'Abrigada') : v >= 0.45 ? 'Con frío' : ga('Helado', 'Helada')] : null]),
+      chilly ? ['warm', 'Calor', n.warm ?? 1, (n.warm ?? 1) < 0.35 ? '#7ab0ff' : '#f2a65a', v => v >= 0.7 ? ga('Abrigado', 'Abrigada') : v >= 0.45 ? 'Con frío' : ga('Helado', 'Helada')] : null]),
     secs: [
       mood || lack ? sec('animo', 'Cómo se siente', felt ? `${felt.word}: ${felt.why}` : `${calm}${stress >= 0.25 && because && because !== 'Tranquilo' ? ` · ${because.replace(/^Le estresa: /, '')}` : ''}`, `${feltRow(felt)}${mood ? nerves(stress, ga) : ''}${because && because !== 'Tranquilo' ? row('tense', because.replace(/^Le estresa: /, ''), because.startsWith('Le estresa') ? ga('Lo pone nervioso:', 'La pone nerviosa:') : '') : ''}${lack ? row('danger', lack) : ''}` || row('calm', 'Todo en orden'), felt ? stateURL(felt.k) : stress >= 0.5 ? 'tense' : 'calm') : null,
       thinkSec({ say, plan, wants, learnt, more: [leave, crown].filter(Boolean).map(t => rows('crown', t)).join('') }),
@@ -1075,7 +1074,7 @@ function apiaryCard(e, st, img) {
   const honey = Math.floor(cols.reduce((a, h) => a + h.honey, 0)), bees = cols.reduce((a, h) => a + h.bees, 0);
   return { img, title: st.name, sub: cols.length ? `${cols.length} de 3 canastos con abejas` : 'Canastos vacíos: espera un enjambre',
     act: cols.length ? `${honey} de miel en las colmenas · unas ${(Math.round(bees * 2) * 1000).toLocaleString('es')} abejas` : 'Sin abejas por ahora',
-    body: `${cols.map(h => `<p>${hiveText(h)}</p>`).join('')}<p>Las abejas juntan néctar de las flores de alrededor y lo hacen miel. El apicultor ahúma los canastos (así pican poco) y saca lo que sobra: en otoño les deja casi todo para el invierno, y en invierno no se toca. Si una colmena se pone fuerte, enjambra y el apicultor guarda el enjambre en un canasto vacío. Los osos vienen por la miel.</p>` };
+    body: `${cols.map(h => `<p>${hiveText(h)}</p>`).join('')}<p>Las abejas juntan néctar de las flores de alrededor y lo hacen miel. El apicultor ahúma los canastos (así pican poco) y saca solo lo que sobra. Si una colmena se pone fuerte, enjambra y el apicultor guarda el enjambre en un canasto vacío. Los osos vienen por la miel.</p>` };
 }
 function plazaCard(e, st, img) {
   const q = world.get(e, 'Position'), v = villageById(village, st.village ?? 0), wood = v?.storage != null ? countOf(world.get(v.storage, 'Inventory'), 'wood') : 0;
@@ -1083,7 +1082,7 @@ function plazaCard(e, st, img) {
   for (const o of world.query('Person', 'Position')) { const p = world.get(o, 'Position'); if (Math.abs(p.x - q.x) < 3 && Math.abs(p.y - q.y) < 3) around++; }
   return { img, title: st.name, sub: 'Empedrada, con el fogón en el medio',
     act: st.lit ? `Fogón prendido · ${around ? `${around} ${around === 1 ? 'persona' : 'personas'} alrededor` : 'todavía no llegó nadie'}` : grid.weather === 'rain' ? 'Fogón apagado por la lluvia' : 'Fogón apagado · lo prenden al atardecer',
-    body: `<p>Al atardecer prenden el fogón con leña del almacén (un leño cada tres horas; quedan ${wood}) y la gente se junta a charlar, contar historias, cantar y bailar en ronda. En invierno también lo prenden de día para calentarse. La lluvia lo apaga: entonces van a la taberna, si hay.</p>` };
+    body: `<p>Al atardecer prenden el fogón con leña del almacén (un leño cada tres horas; quedan ${wood}) y la gente se junta a charlar, contar historias, cantar y bailar en ronda. En la tierra nevada también lo prenden de día para calentarse. La lluvia lo apaga: entonces van a la taberna, si hay.</p>` };
 }
 function tavernCard(e, st, img) {
   const inv = world.get(e, 'Inventory');
@@ -1091,7 +1090,7 @@ function tavernCard(e, st, img) {
   for (const o of world.query('Person', 'Brain')) { const b = world.get(o, 'Brain'); if (b.inTavern && b.job?.tav === e) inside++; }
   return { img, title: st.name, sub: inside ? `${inside} ${inside === 1 ? 'persona adentro' : 'personas adentro'}` : 'Vacía por ahora',
     act: `${countOf(inv, 'mead')} de hidromiel · ${countOf(inv, 'beer')} de cerveza`,
-    body: `<p>De noche los aldeanos vienen a tomar algo, charlar y cantar: es donde más se divierten y se hacen amigos. En la taberna hacen hidromiel con 3 de miel (salen 4) y cerveza con 6 de trigo (salen 4). Adentro arde la chimenea: en invierno es un buen lugar para calentarse, y cuando llueve vienen todos acá.</p>` };
+    body: `<p>De noche los aldeanos vienen a tomar algo, charlar y cantar: es donde más se divierten y se hacen amigos. En la taberna hacen hidromiel con 3 de miel (salen 4) y cerveza con 6 de trigo (salen 4). Adentro arde la chimenea: en la tierra nevada es un buen lugar para calentarse, y cuando llueve vienen todos acá.</p>` };
 }
 // Un cuerpo: de qué murió, cuánta carne le queda y cuánto falta para que se pudra.
 function deadCard(c, name, img) {
@@ -1151,11 +1150,11 @@ function showPanel() {
     else if (st.kind !== 'hut') {                                 // cuartel, molino, herrería
       const what = { barracks: 'Los soldados entrenan aquí y se hacen sus lanzas.', mill: 'Muele 3 de trigo y hace 2 panes: la comida que más llena.',
         smithy: 'Forja hachas y picos (talar y picar casi el doble de rápido), azadas de hierro para arar más rápido y las espadas de los soldados. Con carbón de una mina, del mismo hierro salen dos herramientas.',
-        press: 'Prensa 4 aceitunas o 5 semillas de girasol y saca 2 de aceite. Llena tanto como el pan y no se echa a perder: sirve para pasar el invierno.',
+        press: 'Prensa 4 aceitunas o 5 semillas de girasol y saca 2 de aceite. Llena tanto como el pan y no se echa a perder: sirve para cuando falta comida.',
         healer: `Los sanadores tratan aquí a los enfermos de gripe y a los mordidos con infección; los enfermos vienen a guardar cama. Con el remedio justo curan mejor: manzanilla o menta para la gripe, aloe o vendas de algodón para las heridas.${village?.cured ? ` Ya curaron así ${village.cured} ${village.cured === 1 ? 'vez' : 'veces'}.` : ''} ${healthText()}`,
         memorial: tombText(st),
         pile: 'Los aldeanos dejan aquí lo que juntan si les queda más cerca que el almacén. Cuenta como parte del almacén. Se quita con Borrar.',
-        well: 'El pozo de la aldea: aquí vienen a tomar agua y a lavarse. En primavera y verano, si hay un lago cerca, prefieren bañarse ahí.',
+        well: 'El pozo de la aldea: aquí vienen a tomar agua y a lavarse. Si hay un lago cerca, prefieren bañarse ahí.',
         dock: `Aquí se arman balsas (6 de madera) y botes de pesca (12 de madera y 2 de lana). ${boatsText()}` }[st.kind] ?? '';
       setPanel(el, { img, title: st.name, act: st.why ? `Lo pusieron acá: ${st.why}` : null, body: `<p>${what}</p>` });
     }
@@ -1226,7 +1225,7 @@ function frame(now) {
   const step = now - last;
   const ticks = menu.isOpen && !(menu.atHome && wild) ? 0 : clock.advance(now - last);   // con el menú abierto el mundo espera (el de muestra, sin partida, sí vive)
   last = now;
-  if (terrainDirty) { terrainDirty = false; const dry = tool.brush === 'raise' ? landTiles() : 0; classify(map, params.sea); if (dry) { feats.did('tierra', landTiles() - dry); lookFeats(); } map.version = (map.version ?? 0) + 1; heightsDue = true; syncGround(map, params.sea, grid); plantTrees(grid); terrainChanged(grid, world); bareRock(grid); growCacti(grid); if (tool.brush === 'waste') witherPainted(grid); noOverlap(grid, world, clock.tick); hoverAgain?.(); showStats(); }
+  if (terrainDirty) { terrainDirty = false; const dry = tool.brush === 'raise' ? landTiles() : 0; classify(map, params.sea); if (dry) { feats.did('tierra', landTiles() - dry); lookFeats(); } map.version = (map.version ?? 0) + 1; heightsDue = true; syncGround(map, params.sea, grid); plantTrees(grid); terrainChanged(grid, world); bareRock(grid); growCacti(grid); if (tool.brush === 'waste') witherPainted(grid); if (tool.brush === 'frost') freeze(grid); noOverlap(grid, world, clock.tick); hoverAgain?.(); showStats(); }
   if (heightsDue && now - heightsAt > 500) { heightsDue = false; heightsAt = now; raiseHeights(grid, params.sea); syncGround(map, params.sea, grid); }   // las cuestas y paredones, a lo sumo dos veces por segundo mientras se pinta
   // Cada sistema ve cada tick (los que corren cada N ticks no se saltean). Si el equipo no llega (x10 en un mundo lleno), se
   // deja para después en vez de trabar la pantalla: el mundo avanza un poco más lento, pero se mueve parejo.
@@ -1234,8 +1233,8 @@ function frame(now) {
   simming = true;
   for (let i = 0; i < ticks; i++) { clock.step(); simulate(); if (performance.now() - t0 > SIM_MS) break; }
   simming = false;
-  setText('clockTxt', clock.label()); setText('seasonTxt', SEASONS[seasonIndex(clock.tick)].name);
-  const wx = grid?.weather === 'rain' || grid?.weather === 'snow' ? grid.weather : '';   // lluvia o nieve: icono pixel junto al reloj
+  setText('clockTxt', clock.label()); setText('seasonTxt', grid?.weather === 'rain' ? 'Llueve' : grid?.hot ? 'Hace calor' : 'Despejado');
+  const wx = grid?.weather === 'rain' ? 'rain' : '';   // lluvia: icono pixel junto al reloj
   if ($('wx').dataset.w !== wx) { $('wx').dataset.w = wx; $('wx').hidden = !wx; if (wx) { $('wx').src = iconURL(wx); $('wx').title = wx === 'rain' ? 'Lluvia' : 'Nieve'; } }
   showFeat(step);
   if (now - uiTimer > 200) { uiTimer = now; checkNews(); showPanel(); showPopulation(); if (!$('summary').hidden) drawPop(); }
@@ -1489,7 +1488,6 @@ function bugTool(sx, sy, first) {
   if (tool.bug === 'flowers') {
     const n = plantFlowers(grid, tx, ty, 2);
     if (first && !n && !grid.flower[ty * grid.w + tx]) toast('Ahí no crecen flores: van en praderas, sabanas, colinas y claros del bosque, lejos de caminos, campos y casas');
-    else if (first && (grid.season ?? 0) === 3) toast('Flores plantadas: florecen cuando llegue la primavera');
     return;
   }
   if (!first) return;
@@ -1511,7 +1509,6 @@ function bugTool(sx, sy, first) {
   }
   if (tool.bug === 'bat') { toast(releaseBats(grid, tx, ty)); return; }
   const NAMES = { butterfly: 'mariposas', hopper: 'saltamontes', cricket: 'grillos', caterpillar: 'orugas', fly: 'moscas' };
-  if ((grid.season ?? 0) === 3) { toast(`En invierno no hay ${NAMES[tool.bug]}: vuelven en primavera`); return; }
   if (tool.bug === 'cricket' || tool.bug === 'caterpillar' || tool.bug === 'fly') toast(releaseSmall(grid, tool.bug, tx, ty, clock.tick));
   else releaseBugs(grid, tool.bug, tx, ty, clock.tick);
 }
@@ -1651,7 +1648,7 @@ function clutchCard(t) {
     body: '<p>Una masa de huevitos transparentes con un punto negro, pegada a las plantas de la orilla. Los padres no los cuidan. De cada puesta salen muchos renacuajos; los patos y los peces se comen buena parte.</p>' };
   if (t.kind === 'roe') { const fish = ['carpa', 'trucha', 'sardina', 'caballa', 'lisa', 'piraña'][o.sp ?? 0];
     return { img: pic2('fish'), title: `Huevos de ${fish}`, act: `En el fondo${lake ? ` del ${lake}` : ''}`, tiles: [res('egg', 'Huevos', null, '#f0e4c4', Math.round(o.n ?? 0), 'cuántos quedan, más o menos.')],
-      body: '<p>Los peces desovan una vez por año, al empezar la primavera, en el agua bajita con plantas. De ahí salen los alevines; los patos y otros peces se comen muchos huevos.</p>' }; }
+      body: '<p>Los peces desovan una vez por año, en el agua bajita con plantas. De ahí salen los alevines; los patos y otros peces se comen muchos huevos.</p>' }; }
   return null;
 }
 function thingAt(sx, sy) {
@@ -1701,13 +1698,13 @@ const ORE_CARD = {
   [ORE.IRON]: ['#b07c62', 'Las franjas rojizas son óxido de hierro. Con el hierro la herrería hace hachas, picos y azadas que duran más.', 'La veta es limitada: cuando se termina, hay que buscar otra.'],
   [ORE.GOLD]: ['#e2b94c', 'Un hilo de oro que corre junto al cuarzo. Los aldeanos lo guardan como tesoro y lo usan para comerciar.', 'Hay muy poco en la isla y no se repone.'],
   [ORE.OBSIDIAN]: ['#8f80c0', 'Vidrio negro que se forma cuando la lava se enfría de golpe. Tiene un filo muy bueno para herramientas.', 'Se termina, y solo aparece más si el volcán vuelve a echar lava.'],
-  [ORE.COAL]: ['#6a6a78', 'Franjas negras de carbón, restos de bosques de hace millones de años. Para sacarlo los aldeanos abren una mina al pie de la montaña. Sirve para la herrería y para calentar las casas en invierno.', 'Cuando se termina no vuelve.'],
+  [ORE.COAL]: ['#6a6a78', 'Franjas negras de carbón, restos de bosques de hace millones de años. Para sacarlo los aldeanos abren una mina al pie de la montaña. Sirve para la herrería y para calentar las casas donde hace frío.', 'Cuando se termina no vuelve.'],
 };
 const ownerLine = i => { const n = claimText(grid, village, i); return !village || !grid.claim ? '' : `<p>${n ? `Es de <b>${n}</b>. Si alguien de otro reino viene a sacarla, se ofenden.` : 'No es de nadie: la marca el primero que la trabaje.'}</p>`; };
 function markCard(t) {
   const o = [...(grid.mojones ?? new Map()).values()].find(q => q.m === t.o); if (!o) return null;
   const v = villageById(village, o.v);
-  return { img: markPic(grid.terrColors?.[o.v] ?? '#d23a4a', snowCover(clock.tick) > 0.5), title: 'Mojón', act: `Marca una veta de ${factionOf(v).name}`, body: '<p>Un montón de piedras con una tira del color del reino. Lo levanta quien encuentra hierro, oro u obsidiana en tierra de nadie, para que los demás sepan que esa veta ya tiene dueño.</p><p>Si dejan de trabajarla o la veta se termina, el mojón se cae.</p>' };
+  return { img: markPic(grid.terrColors?.[o.v] ?? '#d23a4a', coldAt(grid, o.x, o.y)), title: 'Mojón', act: `Marca una veta de ${factionOf(v).name}`, body: '<p>Un montón de piedras con una tira del color del reino. Lo levanta quien encuentra hierro, oro u obsidiana en tierra de nadie, para que los demás sepan que esa veta ya tiene dueño.</p><p>Si dejan de trabajarla o la veta se termina, el mojón se cae.</p>' };
 }
 function oreCard(i) {
   const k = grid.ore[i]; if (!k) return null;
@@ -1738,7 +1735,7 @@ function treeHit(wx, wy) {
     const i = ty * grid.w + tx, kind = treeAt(grid, i);
     if (grid.bush?.[i] && grid.grassMax?.(i) !== 0 && Math.abs(wx - tx - 0.5) < 0.6 && wy > ty - 0.2 && wy < ty + 1) return { k: 'bush', i, d: Math.hypot(wx - tx - 0.5, wy - ty - 0.4) };
     if (!grid.tree[i] && !grid.farm[i] && plantOf(grid, i)) {        // matas y girasoles: justo lo que ocupa su dibujo, y nada si no se ve
-      const b = herbSeen(grid, i, snowCover(clock.tick)) ?? flowerSeen(grid, i, snowCover(clock.tick));
+      const b = herbSeen(grid, i) ?? flowerSeen(grid, i);
       if (b && wx > b.x0 - pad && wx < b.x1 + pad && wy > b.y0 - pad && wy < b.y1 + pad) { const d = Math.hypot(wx - (b.x0 + b.x1) / 2, wy - (b.y0 + b.y1) / 2); if (!herb || d < herb.d) herb = { k: 'herb', i, ty, d }; }
     }
     if (!kind) continue;
@@ -1761,7 +1758,7 @@ const woodTile = () => res('wood', 'Madera', null, '#b07a45', RESOURCES.wood.amo
 const regrow = (left, all) => res('life', 'Días que faltan', 1 - left / all, '#8fd45f', Math.max(1, Math.round(left / TICKS_PER_DAY)), 'hasta que vuelva a haber un árbol grande.');
 function herbCard(i) {
   const p = grid.tree[i] ? null : plantOf(grid, i); if (!p) return null;
-  return withTiles({ img: plantPic(grid, i, clock.tick), title: p.name, act: GOT(i) ? `Tiene ${GOT(i)}` : (grid.season ?? 0) === 3 ? 'Descansa hasta que vuelva el calor' : 'Nada para juntar ahora: está creciendo', body: `${plantText(p)}<p>${grid.herb[i] ? 'Se cosecha sin arrancarla y vuelve a crecer de la raíz. Los aldeanos también la plantan cerca del pueblo.' : 'Crece solo en la pradera. Con las semillas, los aldeanos también lo siembran en el campo.'}</p>` }, plantBar(i));
+  return withTiles({ img: plantPic(grid, i, clock.tick), title: p.name, act: GOT(i) ? `Tiene ${GOT(i)}` : frostTile(grid, i) ? 'Con este frío no crece' : 'Nada para juntar ahora: está creciendo', body: `${plantText(p)}<p>${grid.herb[i] ? 'Se cosecha sin arrancarla y vuelve a crecer de la raíz. Los aldeanos también la plantan cerca del pueblo.' : 'Crece solo en la pradera. Con las semillas, los aldeanos también lo siembran en el campo.'}</p>` }, plantBar(i));
 }
 const REGROW = 8 * TICKS_PER_DAY;                                       // lo que tarda un árbol talado (world/trees.js)
 function treeCard(i) {
@@ -1773,7 +1770,7 @@ function treeCard(i) {
     if (fp) return withTiles({ img, title: name, act: fire ? '¡Se está quemando!' : `${GOT(i) ? `Tiene ${GOT(i)}` : 'Sin fruta ahora'} · ${grid.planted?.[i] ? 'lo plantaron los aldeanos' : 'silvestre'}`,
       body: `${plantText(fp)}<p>Los aldeanos cosechan lo que falta en el almacén y guardan algunas para plantar más.${fp.item === 'olive' ? '' : ' La que se cae al pie la comen ciervos, jabalíes, osos, zorros, ratones y tortugas; los monos se trepan a comer las blandas.'}${hive ? ` Tiene un panal colgado (${hive.name}).` : ''}</p>` }, [...plantBar(i), woodTile()]);
     return { img, tiles: [woodTile()], title: name, act: fire ? '¡Se está quemando!' : grid.planted?.[i] ? 'Lo plantaron los aldeanos' : 'Silvestre',
-      body: `<p>${{ oak: 'Árbol de hoja ancha que cambia de color en otoño y pierde las hojas en invierno.', birch: 'Tronco blanco y hojas finas que tiemblan con el viento.', pine: 'Siempre verde: aguanta el frío y la nieve de las lomas.', acacia: 'Copa ancha y plana que da sombra en la sabana seca.', palm: 'Crece en la arena, cerca del mar.', mesquite: 'Árbol bajo del desierto. Sus raíces bajan muchísimo hasta encontrar agua, y a su sombra crecen los cactus chicos.' }[kind[0]] ?? ''} Talado da 4 de madera; el tocón rebrota solo si no lo arrancan.${hive ? ` Tiene un panal colgado (${hive.name}).` : ''} Los pájaros se posan en él, los monos trepan y los animales buscan su sombra.</p>` };
+      body: `<p>${{ oak: 'Árbol de hoja ancha, de copa redonda y buena sombra.', birch: 'Tronco blanco y hojas finas que tiemblan con el viento. En la tierra nevada queda pelado.', pine: 'Siempre verde: aguanta el frío y la nieve. En la tierra nevada es casi el único árbol.', acacia: 'Copa ancha y plana que da sombra en la sabana seca.', palm: 'Crece en la arena, cerca del mar.', mesquite: 'Árbol bajo del desierto. Sus raíces bajan muchísimo hasta encontrar agua, y a su sombra crecen los cactus chicos.' }[kind[0]] ?? ''} Talado da 4 de madera; el tocón rebrota solo si no lo arrancan.${hive ? ` Tiene un panal colgado (${hive.name}).` : ''} Los pájaros se posan en él, los monos trepan y los animales buscan su sombra.</p>` };
   }
   if (grid.snag?.[i] && left > ROT_TICKS) return { img, tiles: [regrow(left, REGROW)], title: `${name} quemado`, act: 'Carbonizado, todavía en pie', body: `<p>El fuego le quemó las hojas y la corteza. Va a caerse y pudrirse; en unos ${days(left)} brota uno nuevo de la tierra quemada, que queda fértil.</p>` };
   if (grid.snag?.[i]) return { img, tiles: [regrow(left, REGROW)], title: `Tronco quemado de ${name.toLowerCase()}`, act: `Brota uno nuevo en ${days(left - SAPLING_TICKS)}`, body: '<p>Lo que quedó del árbol quemado, tirado en la ceniza. Se va deshaciendo hasta que brota un arbolito.</p>' };
@@ -1794,7 +1791,7 @@ function farmCard(i) {
   const crop = CROPS[grid.crop?.[i] ?? 0], other = st >= FARM.SOWN && crop.id !== 'wheat';
   const mul = growMul(grid), days = d => d < 1 ? 'menos de un día' : `unos ${Math.round(d)} días`;
   const act = st === FARM.ZONED ? 'Marcado: falta ararlo' : st === FARM.TILLED ? 'Arado: falta sembrarlo'
-    : st === FARM.SOWN ? `${g < 0.1 ? 'Recién sembrado' : g < 0.3 ? 'Brotando' : g < 0.55 ? 'Matas chicas' : g < 0.8 ? (other ? 'Creciendo' : 'Trigo verde') : other ? 'Por madurar' : 'Espigando'} · ${Math.round(g * 100)}% · ${mul > 0 ? `cosecha en ${days((1 - g) * GROW_DAYS / mul)}` : 'en invierno no crece'}`
+    : st === FARM.SOWN ? `${g < 0.1 ? 'Recién sembrado' : g < 0.3 ? 'Brotando' : g < 0.55 ? 'Matas chicas' : g < 0.8 ? (other ? 'Creciendo' : 'Trigo verde') : other ? 'Por madurar' : 'Espigando'} · ${Math.round(g * 100)}% · ${mul > 0 ? `cosecha en ${days((1 - g) * GROW_DAYS / mul)}` : 'con este frío no crece'}`
     : g > ROT_DAYS * 0.6 ? `¡Se está pasando! Se pierde en ${days(ROT_DAYS - g)}` : 'Maduro: listo para cosechar';
   let hurt = 0; for (const j of seen) hurt += cropHurt(grid, j);
   const pests = hurt / Math.max(1, n) > 0.02 ? ` · comido por plagas ${Math.round(cropHurt(grid, i) * 100)}%` : '';
@@ -1803,7 +1800,7 @@ function farmCard(i) {
     : `<p>Esta parte es de <b>${named(mine)}</b>. El campo está repartido: ${[...own].sort((a, b) => b[1] - a[1]).map(([o, k]) => `${named(o)} ${k}`).join(', ')}. Cada pueblo trabaja solo su lado.</p>`;
   const eaten = hurt / Math.max(1, n);
   return { img: landIcon('farm'), tiles: [res('plant', st === FARM.RIPE ? 'Maduro' : 'Crecido', st === FARM.RIPE ? 1 : st === FARM.SOWN ? g : 0, '#8fd45f', null, 'cuánto creció la casilla que tocaste.'), res('home', 'Casillas', null, '#c89a5a', n, 'el tamaño de todo el campo.'), eaten > 0.02 ? res('bug', 'Plagas', eaten, '#e07a5a', null, 'cuánto del campo se comieron los bichos y los animales.', 'Comido', eaten > 0.2) : null], title: other ? `Campo de ${crop.name}` : 'Campo de trigo', act: act + pests,
-    body: whose + (other ? `<p>${crop.id === 'sunflower' ? 'Los granjeros guardan semillas de los girasoles y las vuelven a sembrar. Cada casilla da 5 semillas, y con 5 la prensa hace 2 de aceite.' : 'Cada casilla da 4 de algodón, que ya trae las semillas adentro. Sirve para tejer abrigos y para las vendas del sanador.'} Se siembra solo cuando el pan está asegurado. Crece en unos ${GROW_DAYS} días y en invierno se detiene. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días.</p>` : `<p>Los granjeros lo aran, lo siembran y lo cosechan: cada casilla da 5 de trigo (para el molino y el ganado) y 2 semillas. Crece en unos ${GROW_DAYS} días, más rápido en primavera, con lluvia y en la pradera; en invierno se detiene. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días. Ratones, conejos, gallinas sueltas, saltamontes y orugas se comen los brotes y las espigas: si se comen toda una casilla, hay que volver a sembrarla.</p>`) };
+    body: whose + (other ? `<p>${crop.id === 'sunflower' ? 'Los granjeros guardan semillas de los girasoles y las vuelven a sembrar. Cada casilla da 5 semillas, y con 5 la prensa hace 2 de aceite.' : 'Cada casilla da 4 de algodón, que ya trae las semillas adentro. Sirve para tejer abrigos y para las vendas del sanador.'} Se siembra solo cuando el pan está asegurado. Crece en unos ${GROW_DAYS} días. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días.</p>` : `<p>Los granjeros lo aran, lo siembran y lo cosechan: cada casilla da 5 de trigo (para el molino y el ganado) y 2 semillas. Crece en unos ${GROW_DAYS} días, más rápido con lluvia y en la pradera. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días. Ratones, conejos, gallinas sueltas, saltamontes y orugas se comen los brotes y las espigas: si se comen toda una casilla, hay que volver a sembrarla.</p>`) };
 }
 // Ficha de un pez que nada bajo el agua. Cada pez es parte de la población de su lago (o del mar): la ficha dice cuántos
 // quedan, de qué viven y quién se los come.
@@ -1812,7 +1809,7 @@ const SEA_FISH_KINDS = [['Sardina', 'algas'], ['Caballa', 'sardinas'], ['Lisa', 
 function fishCard(f) {
   const L = f.L, sea = !!L.sea, cs = grid.critterState, hour = (clock.tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
   const [name, eats] = (sea ? SEA_FISH_KINDS : LAKE_FISH)[Math.floor(hash(f.tx, f.ty, sea ? 64 : L.id + 65) * 3)];
-  const sex = hash(f.tx + f.k, f.ty, 66) < 0.5 ? 'Macho' : 'Hembra', season = grid.season ?? 0;
+  const sex = hash(f.tx + f.k, f.ty, 66) < 0.5 ? 'Macho' : 'Hembra';
   const act = f.jump ? 'Saltó fuera del agua y vuelve a caer: a la mañana temprano y al atardecer se los ve saltar' : hour < 5 || hour > 21 ? 'Quieto cerca del fondo: de noche descansa' : (hour < 8 || hour > 17) ? 'Comiendo: al amanecer y al atardecer comen más, cerca de la superficie' : f.n > 1 ? 'Nada con su cardumen' : 'Nada despacio entre las plantas del fondo';
   if (sea) {
     const pct = Math.round((cs?.seaFish ?? 0.85) * 100);
@@ -1821,9 +1818,9 @@ function fishCard(f) {
       [res('fish', 'Peces en la costa', pct / 100, pct < 30 ? '#e07a5a' : '#6ab0e0', null, 'cuántos hay cerca de la costa, contra los que entran.', 'Peces', pct < 30)]);
   }
   const cap = Math.max(1, fishCap(L)), n = Math.floor(L.fish ?? 0);
-  const when = season === 0 ? 'Es primavera: época de desove' : season === 3 ? (L.level < 35 ? 'Invierno con el lago bajo: el hielo los asfixia' : 'Invierno: comen poco y esperan') : season === 1 ? 'Verano: los alevines crecen' : 'Otoño: engordan antes del frío';
+  const when = ['Época de desove', 'Los alevines crecen', 'Engordan', 'Comen y descansan'][phaseOf(clock.tick)];
   return withTiles({ img: lifeIcon('fish') ?? iconURL('fish') ?? null, title: name, sub: `${sex} · ${L.name} · ${n} ${n === 1 ? 'pez' : 'peces'}`, act: `${act} · ${when}`,
-    body: `<p>Come ${eats}. Los peces de este lago nacen de los que hay: desovan en primavera (las carpas, otra vez en verano si sobra lugar), y nacen más si hay renacuajos para comer y lugar en el lago. Se los comen las águilas y los pescan los aldeanos; si el lago se seca, mueren todos; si se pescan todos, queda vacío para siempre.</p>` },
+    body: `<p>Come ${eats}. Los peces de este lago nacen de los que hay: desovan una vez por año (las carpas, dos si sobra lugar), y nacen más si hay renacuajos para comer y lugar en el lago. Se los comen las águilas y los pescan los aldeanos; si el lago se seca, mueren todos; si se pescan todos, queda vacío para siempre.</p>` },
     [res('fish', 'Peces en el lago', n / cap, n < cap * 0.3 ? '#e07a5a' : '#6ab0e0', n, `los que hay ahora. En este lago entran ${cap}.`, 'Peces', n < cap * 0.3), res('water', 'Agua', L.level / 100, '#5a9ad8', null, 'qué tan lleno está el lago.', 'Agua', L.level < 35)]);
 }
 // Las cuevas, oseras y madrigueras arman su texto en world/: un párrafo de qué es y otros «Título: detalle», que acá van cada uno a su sección.
@@ -1920,7 +1917,7 @@ function thingCard(t) {
     const c = burrowCard(world, grid, o, clock.tick, e => displayName(world, e));
     return { img: icons[o.sp ?? 'rabbit'], ...denParts(c) };
   }
-  if (t.k === 'anthill') return !grid.anthills?.includes(o) ? null : withTiles({ img: pic('anthill'), title: o.name, act: anthillText(o).replace(/^<b>.*?<\/b> \((.*)\)$/s, '$1'), body: '<p>Las obreras hacen filas hasta la comida (cadáveres, bayas, néctar, semillas) y la llevan al nido. Si lo pisan, pican. En verano, si están fuertes, sale una reina alada a fundar otro hormiguero.</p>' }, [res('bug', 'Hormigas', o.ants / ANTS_MAX, '#c0703a', null, 'qué tan lleno está el hormiguero.'), res('food', 'Comida', o.food / 30, '#f2c94c', Math.round(o.food), 'lo que juntaron y guardan adentro.')]);
+  if (t.k === 'anthill') return !grid.anthills?.includes(o) ? null : withTiles({ img: pic('anthill'), title: o.name, act: anthillText(o).replace(/^<b>.*?<\/b> \((.*)\)$/s, '$1'), body: '<p>Las obreras hacen filas hasta la comida (cadáveres, bayas, néctar, semillas) y la llevan al nido. Si lo pisan, pican. Una vez por año, si están fuertes, sale una reina alada a fundar otro hormiguero.</p>' }, [res('bug', 'Hormigas', o.ants / ANTS_MAX, '#c0703a', null, 'qué tan lleno está el hormiguero.'), res('food', 'Comida', o.food / 30, '#f2c94c', Math.round(o.food), 'lo que juntaron y guardan adentro.')]);
   if (t.k === 'osera') {
     if (!grid.bearDens?.includes(o)) return null;
     const c = bearDenCard(world, grid, o, clock.tick, e => displayName(world, e));
@@ -1935,7 +1932,7 @@ function thingCard(t) {
   if (t.k === 'cave') {
     const bear = caveBears(world, grid, t.i, clock.tick), bats = caveBats(grid, t.i), many = `${bats} ${bats === 1 ? 'murciélago' : 'murciélagos'}`;
     return { img: cavePic(grid, t.i, clock.tick), tiles: [res('bat', 'Murciélagos', null, '#b49ad8', bats, 'los que viven colgados del techo.'), bear.bed != null ? res('bed', 'Cama', bear.bed, '#d8b860', null, 'el pasto y las hojas que juntó el oso para dormir.') : null], secs: denSecs(bear.body), title: o.name, act: [bear.act, bats ? `${bear.act ? '' : bats === 1 ? 'Vive ' : 'Viven '}${many}` : ''].filter(Boolean).join(' · ') || 'Vacía',
-      body: `<p>Una cueva honda en la roca. ${!bats ? 'Todavía no se instaló ningún murciélago.' : (grid.season ?? 0) === 3 ? `Sus ${many} hibernan colgados del techo.` : 'De día sus murciélagos duermen colgados del techo; al anochecer salen a cazar moscas, mariposas, grillos y saltamontes, y vuelven antes del alba.'}</p>` };
+      body: `<p>Una cueva honda en la roca. ${!bats ? 'Todavía no se instaló ningún murciélago.' : 'De día sus murciélagos duermen colgados del techo; al anochecer salen a cazar moscas, mariposas, grillos y saltamontes, y vuelven antes del alba.'}</p>` };
   }
   if (t.k === 'ore') return oreCard(t.i);
   if (t.k === 'mojon') return markCard(t);
@@ -1946,9 +1943,9 @@ function thingCard(t) {
   if (t.k === 'lily') {
     const l = lilyInfo(grid, o, clock.tick), many = (n, a, b) => `${n} ${n === 1 ? a : b}`; if (!l.leaves) return null;
     return { img: lilyPic(), tiles: [res('plant', 'Hojas', null, '#8fd45f', l.leaves, 'las que flotan ahora.'), res('flower', 'Flores', null, '#f0a8c8', l.flowers, 'se abren de día y se cierran de noche.')], title: 'Nenúfares', act: `${many(l.leaves, 'hoja', 'hojas')}${l.flowers ? ` · ${many(l.flowers, 'flor', 'flores')}${l.open ? '' : ' (cerradas hasta la mañana)'}` : l.faded ? ' · se le secan con el frío' : ''}${l.frogs ? ` · ${many(l.frogs, 'rana posada', 'ranas posadas')}` : ''}`,
-      body: `<p>Tiene la raíz en el barro del fondo, donde el agua es baja, y las hojas flotan. Las ranas se suben a descansar, a cantar y a cazar lo que vuela sobre el agua.</p><p>Crece en primavera y verano. En invierno las hojas se pudren y queda la raíz, que rebrota. Los patos llevan las semillas de un lago a otro.</p>` };
+      body: `<p>Tiene la raíz en el barro del fondo, donde el agua es baja, y las hojas flotan. Las ranas se suben a descansar, a cantar y a cazar lo que vuela sobre el agua.</p><p>Crece todo el año. Los patos llevan las semillas de un lago a otro.</p>` };
   }
-  if (t.k === 'bush') { const n = Math.floor(grid.berries[t.i] ?? 0); return withTiles({ img: bushPic(grid, t.i), title: 'Arbusto de bayas', act: n ? `${n} ${n === 1 ? 'racimo maduro' : 'racimos maduros'}` : 'Sin bayas ahora: vuelven a madurar', body: '<p>Las comen los aldeanos, cerdos, jabalíes, ciervos, osos, zorros, monos, gallinas, conejos, ratones, tortugas de tierra y hormigas. Maduran de a poco y en invierno se frenan: solo quedan las que nadie comió.</p>' }, [res('fruit', 'Bayas', (grid.berries[t.i] ?? 0) / BERRY_MAX, '#d8485a', n, `los racimos maduros. Lleno tiene ${BERRY_MAX}.`)]); }
+  if (t.k === 'bush') { const n = Math.floor(grid.berries[t.i] ?? 0); return withTiles({ img: bushPic(grid, t.i), title: 'Arbusto de bayas', act: n ? `${n} ${n === 1 ? 'racimo maduro' : 'racimos maduros'}` : 'Sin bayas ahora: vuelven a madurar', body: '<p>Las comen los aldeanos, cerdos, jabalíes, ciervos, osos, zorros, monos, gallinas, conejos, ratones, tortugas de tierra y hormigas. Maduran de a poco.</p>' }, [res('fruit', 'Bayas', (grid.berries[t.i] ?? 0) / BERRY_MAX, '#d8485a', n, `los racimos maduros. Lleno tiene ${BERRY_MAX}.`)]); }
   if (t.k === 'volcano') {
     const st = { dormant: 'Dormido', rumbling: 'Retumba: se viene una erupción', erupting: '¡En erupción!' }[o.state] ?? '';
     return { img: pic('volcano') ?? landIcon('volcano'), tiles: [res('fire', 'Erupciones', null, '#f2803a', o.eruptions ?? 0, 'las que hizo desde que está en el mundo.')], title: o.name, act: st,
@@ -2101,7 +2098,7 @@ function toast(text, ms = 2200) {
 // ---- logros ----
 // El mundo se mira cada 12 segundos de juego (y al soltar, levantar tierra o despertar un volcán). Los carteles salen de a uno.
 const NOT_FREED = new Set(['hive', 'anthill']);                 // un panal o un hormiguero no es un ser
-const ALL_KINDS = GROUPS.filter(g => g.id !== 'small').flatMap(g => g.series.map(q => q[0])).filter(k => k !== 'human' && k !== 'plankton' && k !== 'cerdoli');   // los insectos faltan todos los inviernos y el cerdolí solo está si hubo una cruza: no cuentan
+const ALL_KINDS = GROUPS.filter(g => g.id !== 'small').flatMap(g => g.series.map(q => q[0])).filter(k => k !== 'human' && k !== 'plankton' && k !== 'cerdoli');   // los insectos van y vienen y el cerdolí solo está si hubo una cruza: no cuentan
 let featQueue = [], featLeft = 0;                                       // cuánto le queda al cartel, en milisegundos (contados de a cuadros: si el juego se traba, no se pierde)
 function lookFeats() {
   if (!playing) return;                                                  // el mundo de muestra del menú no gana nada
@@ -2130,7 +2127,7 @@ function worldInfo() {
   const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
   g.drawImage(groundCanvas(), 0, 0, 160, 120); if (waterBody()) g.drawImage(waterBody(), 0, 0, 160, 120); if (treeLayer) g.drawImage(treeLayer, 0, 0, 160, 120);
   const people = count('human');
-  return { day: clock.day, season: SEASONS[seasonIndex(clock.tick)].name, people, animals: animalsIn(popSample(clock.tick)), thumb: c.toDataURL('image/jpeg', 0.8) };
+  return { day: clock.day, people, animals: animalsIn(popSample(clock.tick)), thumb: c.toDataURL('image/jpeg', 0.8) };
 }
 async function saveGame(kind = 'manual', closing = false) {
   if (!playing) return false;
@@ -2240,7 +2237,7 @@ function applySetting(k) {
   else if (k === 'mute' || k.startsWith('vol')) { sound.volumes(); if (k !== 'mute') sound.sample(k); }   // y suena algo, para escuchar cómo quedó
 }
 const menu = buildMenu($('menu'), {
-  version: VERSION, current: () => params, clockText: () => `${clock.label()} · ${SEASONS[seasonIndex(clock.tick)].name}`, landText: () => landText,
+  version: VERSION, current: () => params, clockText: () => clock.label(), landText: () => landText,
   shaders: { get on() { return shadersOn; }, get slow() { return !shadersOn && slowPref(); }, toggle: () => toggleShaders(), reset: () => { try { localStorage.removeItem('simuladorbox.shaders'); } catch {} setShaders(true); } },
   desk, fullscreen: desk ? { can: true, get on() { return desk.pantallaCompleta(); }, toggle: desk.cambiarPantalla } : { can: !!document.fullscreenEnabled, get on() { return !!document.fullscreenElement; }, toggle: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('El navegador no dejó poner pantalla completa')) },
   onSetting: applySetting, onVolume: () => sound.volumes(), onResume: () => menu.close(), onSave: () => saveGame(), onExport: exportGame, onImport: () => $('importFile').click(),

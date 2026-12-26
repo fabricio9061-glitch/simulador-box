@@ -1,6 +1,6 @@
-// Flores e insectos. Las flores silvestres florecen según la estación y dan néctar. Los panales cuelgan de los árboles:
+// Flores e insectos. Las flores silvestres florecen por tandas, cada especie a su tiempo, y dan néctar. Los panales cuelgan de los árboles:
 // sus abejas salen de día a juntar néctar, polinizan (nacen flores nuevas) y lo vuelven miel; la colonia crece, enjambra
-// cuando está fuerte y pasa el invierno comiendo lo guardado (si no le alcanza, se debilita o muere). Las mariposas van
+// cuando está fuerte y come de lo guardado (si no le alcanza, se debilita o muere). Las mariposas van
 // de flor en flor; las moscas zumban sobre los cadáveres (que se pudren antes) y el ganado; los saltamontes comen pasto,
 // saltan si alguien se acerca y las gallinas se los comen. Los osos asaltan panales y los aldeanos sacan miel.
 // Los insectos son livianos (no son entidades), pero nacen de huevos que ponen sus padres (ver insect-life.js) y se
@@ -17,7 +17,6 @@ import { B, FIRST_LAND } from './biomes.js';
 import { hash } from '../core/rng.js';
 import { valueNoise } from './noise.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { SEASON_DAYS } from './seasons.js';
 import { treeAt } from './trees.js';
 import { atRock } from './bare-rock.js';
 import { FARM } from './farm.js';
@@ -31,17 +30,17 @@ import { flowerClash, isTall } from './flower-room.js';
 import { plantTall, crowded } from './sunflowers.js';
 import { remember, bestMemory, dangerAt } from '../ai/mind.js';
 
-// bloom: cuánto florece en primavera, verano, otoño, invierno.
+// bloom: cuánto florece, en promedio (0 a 1).
 export const FLOWERS = [null,
-  { id: 'poppy', name: 'amapolas', bloom: [0.7, 1, 0.15, 0], biomes: [B.meadow, B.savanna] },
-  { id: 'daisy', name: 'margaritas', bloom: [1, 0.8, 0.4, 0], biomes: [B.meadow, B.hills, B.forest, B.cherry] },
-  { id: 'dandelion', name: 'dientes de león', bloom: [1, 0.6, 0.3, 0], biomes: [B.meadow, B.savanna, B.hills] },
-  { id: 'lavender', name: 'lavandas', bloom: [0.2, 1, 0.5, 0], biomes: [B.savanna, B.hills] },
-  { id: 'sunflower', name: 'girasoles', bloom: [0, 1, 0.7, 0], biomes: [B.savanna, B.meadow] },
-  { id: 'bluebell', name: 'campanillas', bloom: [1, 0.4, 0, 0], biomes: [B.forest, B.cherry] },
-  { id: 'heather', name: 'brezos', bloom: [0, 0.6, 1, 0], biomes: [B.hills] },
-  { id: 'marigold', name: 'flores del desierto', bloom: [1, 0.35, 0.4, 0], biomes: [B.desert], thirsty: true },   // esperan la lluvia para abrirse todas juntas
-  { id: 'heliconia', name: 'heliconias', bloom: [1, 1, 0.9, 0.6], biomes: [B.jungle] },
+  { id: 'poppy', name: 'amapolas', bloom: 0.6, biomes: [B.meadow, B.savanna] },
+  { id: 'daisy', name: 'margaritas', bloom: 0.75, biomes: [B.meadow, B.hills, B.forest, B.cherry] },
+  { id: 'dandelion', name: 'dientes de león', bloom: 0.65, biomes: [B.meadow, B.savanna, B.hills] },
+  { id: 'lavender', name: 'lavandas', bloom: 0.6, biomes: [B.savanna, B.hills] },
+  { id: 'sunflower', name: 'girasoles', bloom: 0.6, biomes: [B.savanna, B.meadow] },
+  { id: 'bluebell', name: 'campanillas', bloom: 0.55, biomes: [B.forest, B.cherry] },
+  { id: 'heather', name: 'brezos', bloom: 0.55, biomes: [B.hills] },
+  { id: 'marigold', name: 'flores del desierto', bloom: 0.6, biomes: [B.desert], thirsty: true },   // esperan la lluvia para abrirse todas juntas
+  { id: 'heliconia', name: 'heliconias', bloom: 0.9, biomes: [B.jungle] },
 ];
 const BY_BIOME = {};
 FLOWERS.forEach((f, k) => { if (f) for (const b of f.biomes) (BY_BIOME[b] ??= []).push(k); });
@@ -63,13 +62,14 @@ export const BUTTERFLIES = [
 const BROAD = new Set(['oak', 'birch', 'acacia', 'apple', 'cherry', 'orange', 'walnut', 'olive', 'mesquite']);                    // los panales cuelgan de árboles de hoja, no de pinos ni palmeras
 
 const hourOf = tick => (tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
-// Cuánto florece hoy una especie: el último día y medio de cada estación se va pareciendo a la siguiente.
+// Cuánto florece hoy una especie: van por tandas de 9 días, cada una a su tiempo, así siempre hay alguna en flor.
+const WAVE = 9;
 export function bloomOf(grid, kind) {
   const F = FLOWERS[kind];
   if (!F) return 0;
-  const s = grid.season ?? 0, d = ((grid.tickNow ?? 0) / TICKS_PER_DAY) % SEASON_DAYS, f = Math.max(0, (d - (SEASON_DAYS - 1.5)) / 1.5);
+  const turn = 1 + 0.65 * Math.sin(((grid.tickNow ?? 0) / TICKS_PER_DAY / WAVE + kind * 0.37) * 6.283);
   const wet = !F.thirsty || grid.weather === 'rain' || (grid.dryDays ?? 0) < 3 ? 1 : 0.3;
-  return wet * (F.bloom[s] + (F.bloom[(s + 1) % 4] - F.bloom[s]) * f);
+  return wet * Math.min(1, F.bloom * turn);
 }
 export function canFlower(grid, i, kind) {
   if (!FLOWERS[kind]?.biomes.includes(grid.map.bio[i])) return false;
@@ -213,12 +213,9 @@ export function hiveNear(grid, x, y, maxDist, minHoney = 2) {
   for (const h of grid.hives ?? []) { const d = Math.hypot(h.x - x, h.y - y); if (d < bd && h.honey >= minHoney && !h.dead) { bd = d; best = h; } }
   return best;
 }
-// Cuánta miel se puede sacar sin dejar a la colonia sin reservas: en otoño se le deja casi todo para el invierno, y en invierno nada.
+// Cuánta miel se puede sacar sin dejar a la colonia sin reservas.
 export function honeyToTake(grid, h) {
-  const s = grid.season ?? 0;
-  if (s === 3) return 0;
-  const keep = s === 2 ? 9 : 3;
-  return Math.max(0, Math.min(h.kept ? 8 : 5, Math.floor(h.honey - keep)));
+  return Math.max(0, Math.min(h.kept ? 8 : 5, Math.floor(h.honey - 4)));
 }
 // Panal para cosechar (aldeanos): con miel de sobra, que nadie esté cosechando y que no se haya cosechado hace poco.
 export function hiveForHarvest(grid, x, y, maxDist, tick, self) {
@@ -267,8 +264,7 @@ export function flowerText(grid, i) {
   const k = grid.flower?.[i];
   if (!k) return '';
   const b = bloomOf(grid, k), F = FLOWERS[k];
-  if ((grid.season ?? 0) === 3) return ` · ${F.name} (dormidas bajo el invierno)`;
-  return b < 0.05 ? ` · ${F.name} (sin flor en esta estación)` : ` · ${F.name} en flor (néctar ${grid.nectar[i]}%)`;
+  return b < 0.05 ? ` · ${F.name} (todavía sin flor)` : ` · ${F.name} en flor (néctar ${grid.nectar[i]}%)`;
 }
 
 // ---- insectos ----
@@ -415,7 +411,6 @@ function butterflyStep(grid, rng, b, tick, active) {
 }
 
 function hopperStep(grid, rng, b, tick, day) {
-  if ((grid.season ?? 0) === 3 && rng() < 0.002) { die(b, 'frío'); return; }   // el frío los mata (quedan los huevos bajo tierra)
   if (tick > b.dies) { die(b, 'vejez'); return; }
   if (b.s === 'hop') {
     b.p += 1 / b.dur;
@@ -431,19 +426,18 @@ function hopperStep(grid, rng, b, tick, day) {
   }
   if (--b.t <= 0) hop(grid, rng, b, null);
 }
-// Oruga: se arrastra despacio comiendo hojas y pasto; a los días se encierra en su capullo y sale mariposa
-// (en primavera y verano; si llega el frío antes, se muere).
+// Oruga: se arrastra despacio comiendo hojas y pasto; a los días se encierra en su capullo y sale mariposa.
 function caterpillarStep(grid, rng, b, tick) {
   if (tick > b.dies) {
     b.gone = true;
-    if ((grid.season ?? 0) <= 2 && rng() < 0.7) {                       // sale del capullo: la misma, con su carácter y lo que aprendió
+    if (rng() < 0.7) {                       // sale del capullo: la misma, con su carácter y lo que aprendió
       const bf = MAKE.butterfly(b.x, b.y, b.c, tick, rng);
       if (b.mi) { bf.mi = b.mi; bf.mem = b.mem; bf.sex = b.sex; }
       (grid.bugs ??= []).push(bf);
-    } else if (b._H) { b._H.hp = 0; b._H.cause = 'frío'; }               // no llegó a salir
+    } else if (b._H) { b._H.hp = 0; b._H.cause = 'vejez'; }              // no llegó a salir
     return;
   }
-  if (tick > b.dies - 0.8 * TICKS_PER_DAY && (grid.season ?? 0) <= 2) { b.s = 'pupa'; b.tx = null; return; }   // en el capullo, colgado de un tallo: ni come ni se mueve
+  if (tick > b.dies - 0.8 * TICKS_PER_DAY) { b.s = 'pupa'; b.tx = null; return; }   // en el capullo, colgado de un tallo: ni come ni se mueve
   if (--b.t <= 0) {
     const a = rng() * 6.283, tx = b.x + Math.cos(a) * 0.5, ty = b.y + Math.sin(a) * 0.35;
     if (grid.inside(Math.floor(tx), Math.floor(ty)) && grassy(grid, Math.floor(ty) * grid.w + Math.floor(tx))) { b.tx = tx; b.ty = ty; b.face = Math.sign(tx - b.x) || 1; }
@@ -452,7 +446,7 @@ function caterpillarStep(grid, rng, b, tick) {
   if (b.tx != null) { const dx = b.tx - b.x, dy = b.ty - b.y, d = Math.hypot(dx, dy); if (d > 0.004) { b.x += dx / d * 0.004; b.y += dy / d * 0.004; } else b.tx = null; }
   const i = tileOfB(grid, b); grid.grass[i] = Math.max(0, grid.grass[i] - 0.0001);
 }
-// Los grillos cantan de noche en verano y otoño: un «cri-cri» de vez en cuando, de alguno que esté cerca de otros.
+// Los grillos cantan de noche: un «cri-cri» de vez en cuando, de alguno que esté cerca de otros.
 function chirp(grid, rng, bugs, tick) {
   const cs = bugs.filter(b => b.k === 'cricket' && b.s === 'sit');
   if (!cs.length || rng() > 0.5) return;
@@ -515,10 +509,10 @@ export function insectSystem(w, grid, rng, tick) {
   if (!grid.hives) initHives(grid, rng);
   if (!grid.anthills) initAnthills(grid);
   const bugs = grid.bugs ??= [];
-  const season = grid.season ?? 0, hour = hourOf(tick), wet = grid.weather === 'rain' || grid.weather === 'snow';
-  const beeTime = season !== 3 && !wet && hour >= 7 && hour < 19.5;
-  const butterTime = season !== 3 && !wet && hour >= 8 && hour < 18.5;
-  const flyEnv = { season, hour, wet, rain: grid.weather === 'rain' };
+  const hour = hourOf(tick), wet = grid.weather === 'rain' || grid.weather === 'snow';
+  const beeTime = !wet && hour >= 7 && hour < 19.5;
+  const butterTime = !wet && hour >= 8 && hour < 18.5;
+  const flyEnv = { hour, wet, rain: grid.weather === 'rain' };
   const hopDay = hour >= 6 && hour < 20 && !wet;
   let news = null;
   if (tick % 25 === 0) flowerPass(grid, rng, tick);
@@ -542,7 +536,7 @@ export function insectSystem(w, grid, rng, tick) {
     else if (b.k === 'cricket') hopperStep(grid, rng, b, tick, !hopDay && !wet);   // el grillo come y salta de noche
     else hopperStep(grid, rng, b, tick, hopDay);
   }
-  if (!hopDay && !wet && season !== 3 && tick % 40 === 0) chirp(grid, rng, bugs, tick);
+  if (!hopDay && !wet && tick % 40 === 0) chirp(grid, rng, bugs, tick);
   if (tick % 10 === 0) driftStep(grid, tick);
   if (tick % 10 === 0) reactions(w, grid, rng, bugs, tick);
   if (tick % 50 === 0) {
@@ -550,14 +544,14 @@ export function insectSystem(w, grid, rng, tick) {
     keepBees(grid, bugs, tick);
     bugLifeStep(grid, rng, tick, MAKE);
     flyLife(w, grid, rng, tick, flyEnv);
-    keepAnts(w, grid, rng, bugs, tick, season !== 3 && !wet && hour >= 6 && hour < 21);
+    keepAnts(w, grid, rng, bugs, tick, !wet && hour >= 6 && hour < 21);
   }
   if (tick % 20 === 7 && grid.farm) for (const b of bugs) {                    // saltamontes y orugas se comen los cultivos
     if (b.gone || (b.k !== 'hopper' && b.k !== 'caterpillar') || b.s === 'hop') continue;
     nibbleCrop(grid, Math.floor(b.y) * grid.w + Math.floor(b.x), b.k === 'hopper' ? 0.01 : 0.008);
   }
-  if (tick % TICKS_PER_DAY === 2) news = colonyDay(grid, rng, tick, season) ?? news;
-  if (tick % TICKS_PER_DAY === 3) news = antDay(grid, rng, tick, season) ?? news;
+  if (tick % TICKS_PER_DAY === 2) news = colonyDay(grid, rng, tick) ?? news;
+  if (tick % TICKS_PER_DAY === 3) news = antDay(grid, rng, tick) ?? news;
   if (bugs.some(b => b.gone)) {
     for (const b of bugs) if (b.gone && !b.pooled) release(w, b);
     grid.bugs = bugs.filter(b => !b.gone);
@@ -603,32 +597,22 @@ function hiveCare(grid, rng, tick) {
     else news = `Talaron el árbol ${the(h.name, 'de')} y las abejas se dispersaron`;
   }
   if (grid.hives.some(h => h.dead)) grid.hives = grid.hives.filter(h => !h.dead);
-  if (tick % 500 === 0 && (grid.season ?? 0) < 3) for (const i of grid.bloomSample ?? []) {   // semillas que se lleva el viento (más los dientes de león)
+  if (tick % 500 === 0) for (const i of grid.bloomSample ?? []) {   // semillas que se lleva el viento (más los dientes de león)
     const k = grid.flower[i];
     if (k && rng() < (k === 3 ? 0.06 : 0.012)) seedFlower(grid, rng, i % grid.w, (i / grid.w) | 0, k, 4);
   }
   return news;
 }
 
-// Una vez por día: la colonia crece con miel y flores, enjambra si está fuerte, y en invierno come lo guardado.
-function colonyDay(grid, rng, tick, season) {
+// Una vez por día: la colonia crece con miel y flores, come de lo guardado y enjambra si está fuerte.
+function colonyDay(grid, rng, tick) {
   let news = null;
-  if (grid.flowerSeason !== season) {                                   // llegó el invierno: se secan parte de las flores
-    if (season === 3 && grid.flowerSeason != null) for (let i = 0; i < grid.flower.length; i++) if (grid.flower[i] && rng() < 0.2) { grid.flower[i] = 0; grid.nectar[i] = 0; }
-    grid.flowerSeason = season;
-  }
   for (const h of [...grid.hives]) {
-    bindHive(grid, h); h._cause = season === 3 ? 'frío' : 'hambre';
-    if (season === 3) {
-      h.honey -= 0.07 * h.bees;
-      if (h.honey < 0) { h.honey = 0; h.bees -= 3; }
-    } else {
-      h.honey = Math.max(0, h.honey - 0.02 * h.bees);
-      if (h.honey >= 1) h.bees = Math.min(BEES_MAX, h.bees + (season === 0 ? 2 : 1));
-      else h.bees -= 1;
-    }
+    bindHive(grid, h); h._cause = 'hambre';
+    h.honey = Math.max(0, h.honey - 0.03 * h.bees);
+    if (h.honey >= 1) h.bees = Math.min(BEES_MAX, h.bees + 1); else h.bees -= 1;
     h.lean = h.honey < 1 ? (h.lean ?? 0) + 1 : 0;                        // días sin miel guardada
-    if (season < 3 && !h.kept && h.lean >= 2 && h.bees >= 5) {            // la colonia entera abandona el panal vacío (las exploradoras buscaron un árbol con más flores)
+    if (!h.kept && h.lean >= 2 && h.bees >= 5) {            // la colonia entera abandona el panal vacío (las exploradoras buscaron un árbol con más flores)
       const to = hiveSpot(grid, rng, h.x, h.y, 12, 45);
       if (to && flowersAround(grid, to[0], to[1], 5) > flowersAround(grid, h.x, h.y, 5) + 2) {
         const n = newHive(grid, to[0], to[1], rng, 0, 0), from = the(h.name, 'de'); bindHive(grid, h); bindHive(grid, n);
@@ -637,8 +621,8 @@ function colonyDay(grid, rng, tick, season) {
         news = `Las abejas ${from} se quedaron sin flores ni miel: la colonia entera se mudó a otro árbol`; continue;
       }
     }
-    if (h.bees <= 0) { h.dead = true; news = season === 3 ? `${cap(the(h.name, 'a'))} no le alcanzó la miel para el invierno: la colonia murió` : `Se apagó la colonia ${the(h.name, 'de')}`; continue; }
-    if (season < 2 && h.bees >= 26 && h.honey >= 8 && rng() < 0.15 && grid.hives.length < Math.round(grid.w * grid.h / 1500)) {    // enjambre: la mitad se va con la reina vieja a otro árbol
+    if (h.bees <= 0) { h.dead = true; news = `Se apagó la colonia ${the(h.name, 'de')}`; continue; }
+    if (h.bees >= 26 && h.honey >= 8 && rng() < 0.08 && grid.hives.length < Math.round(grid.w * grid.h / 1500)) {    // enjambre: la mitad se va con la reina vieja a otro árbol
       const ap = emptySkep(grid, h.x, h.y, h.kept ? 2 : 22);             // el apicultor lo junta en un canasto vacío del colmenar
       if (ap) {
         const n = keepColony(grid, ap, 0, 1), [sx, sy, sz] = entrance(grid, h);
@@ -708,7 +692,7 @@ function reactions(w, grid, rng, bugs, tick) {
         die(b, 'gallina'); const n = w.get(e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.05);
         threat = null; break;
       }
-      // El ratón de campo también come bichos (sobre todo en primavera y verano, cuando hay pocas semillas): el grillo o la oruga
+      // El ratón de campo también come bichos (sobre todo cuando hay pocas semillas): el grillo o la oruga
       // que tiene al lado, de un manotazo. Para un ratón, un grillo es casi media comida del día.
       if (eid === 'mouse' && !fly && !w.get(e, 'Brain')?.asleep && d < 0.8 && b.s !== 'hop' && (w.get(e, 'Needs')?.hunger ?? 1) < 0.9
         && rng() < (b.tired ? 0.8 : b.k === 'caterpillar' ? 0.6 : 0.35) * (saw ? 0.6 : 1.4) && pounceOn(w, grid, e, b.x, b.y, tick)) {
@@ -762,7 +746,7 @@ export function bugNear(grid, x, y, r = 0.7) {
 function butterflyDoing(grid, b) {
   const k = b.f >= 0 ? grid.flower[b.f] : 0, fl = k ? `${/^(dientes|girasoles|brezos)/.test(FLOWERS[k].name) ? 'los' : 'las'} ${FLOWERS[k].name}` : '';
   const h = hourOf(grid.tickNow ?? 0), wet = grid.weather === 'rain' || grid.weather === 'snow';
-  const why = (grid.season ?? 0) === 3 ? 'con este frío no vuela' : wet ? 'con la lluvia no vuela' : h >= 18.5 || h < 5 ? 'de noche no vuela'
+  const why = wet ? 'con la lluvia no vuela' : h >= 18.5 || h < 5 ? 'de noche no vuela'
     : h < 8 ? 'espera que el sol la caliente para volar' : '';
   if (b.tired) return 'rendida: descansa en el suelo hasta recuperarse';
   if (b.s === 'sit') return why ? `posada${fl ? ` en ${fl}` : ''} con las alas cerradas: ${why}` : fl ? `tomando néctar en ${fl}` : b.srch ? 'descansando al sol: por acá no encontró flores' : 'posada, tomando sol';
@@ -795,8 +779,8 @@ export function releaseBugs(grid, kind, x, y, tick, rng = Math.random) {
 
 // ---- hormigas ----
 // Cada hormiguero manda una fila de obreras hasta la comida que encontró (un cadáver, una mata con bayas, flores con néctar
-// o semillas por ahí) y la trae al nido: el camino se ve como una hilera que va y viene. Con comida la colonia crece; en
-// invierno se encierran y viven de lo guardado; en verano, si están fuertes, sale una reina alada a fundar otro hormiguero.
+// o semillas por ahí) y la trae al nido: el camino se ve como una hilera que va y viene. Con comida la colonia crece y, una vez por año,
+// si están fuertes, sale una reina alada a fundar otro hormiguero.
 const ANT_NAMES = ['Hormiguero del Claro', 'Hormiguero Rojo', 'Hormiguero Grande', 'Hormiguero de la Loma', 'Hormiguero del Sendero', 'Hormiguero Viejo',
   'Hormiguero del Prado', 'Hormiguero Arenoso', 'Hormiguero Escondido', 'Hormiguero Negro', 'Hormiguero del Arroyo', 'Hormiguero Bajo', 'Hormiguero del Roble', 'Hormiguero Ruidoso'];
 const FOOD_OF = { carcass: 'carne de un cadáver', berries: 'bayas', nectar: 'néctar', seeds: 'semillas' };
@@ -897,7 +881,7 @@ function antStep(w, grid, rng, b, tick) {
   const wave = Math.sin(b.p * d * 2.2 + a.x * 1.3) * 0.16 + b.off + b.dir * 0.04;   // la hilera serpentea y las que vuelven van al costado
   b.x = mx + dx * b.p - dy / d * wave; b.y = my + dy * b.p + dx / d * wave; b.z = 0;
 }
-// Cada pocas horas: a dónde van las filas y cuántas hormigas andan afuera (de noche, con lluvia o en invierno, ninguna).
+// Cada pocas horas: a dónde van las filas y cuántas hormigas andan afuera (de noche o con lluvia, ninguna).
 function keepAnts(w, grid, rng, bugs, tick, active) {
   const by = new Map();
   for (const b of bugs) if (b.k === 'ant' && b.s === 'walk' && !b.gone) { const l = by.get(b.a) ?? []; l.push(b); by.set(b.a, l); }
@@ -925,17 +909,17 @@ export function antEaten(a, n, cause = 'oso hormiguero') {
   if (a.ants <= 0) { a.dead = true; a.eaten = true; return true; }
   return false;
 }
-// Una vez por día: comen de lo guardado, crecen, mueren de hambre, y en verano sale el vuelo nupcial.
-function antDay(grid, rng, tick, season) {
+// Una vez por día: comen de lo guardado, crecen, mueren de hambre, y de vez en cuando sale el vuelo nupcial.
+function antDay(grid, rng, tick) {
   let news = null;
   for (const a of grid.anthills) {
     const i = a.y * grid.w + a.x;
     if (!antSoil(grid, i)) { a.dead = true; continue; }   // le construyeron, araron o inundaron encima
-    bindAnthill(grid, a); a._cause = season === 3 ? 'frío' : 'hambre';
-    a.food -= a.ants * (season === 3 ? 0.004 : 0.012);
-    if (a.food < 0) { a.food = 0; a.ants -= 3; } else if (season !== 3 && a.food >= 0.5 + a.ants * 0.05) a.ants = Math.min(ANTS_MAX, a.ants + 2);
+    bindAnthill(grid, a); a._cause = 'hambre';
+    a.food -= a.ants * 0.011;
+    if (a.food < 0) { a.food = 0; a.ants -= 3; } else if (a.food >= 0.5 + a.ants * 0.05) a.ants = Math.min(ANTS_MAX, a.ants + 2);
     if (a.ants <= 0) { a.dead = true; continue; }
-    a.lean = a.food <= 0 && season < 3 ? (a.lean ?? 0) + 1 : 0;
+    a.lean = a.food <= 0 ? (a.lean ?? 0) + 1 : 0;
     if (a.lean >= 2 && a.ants >= 6) {                                     // sin semillas alrededor: las obreras cargan a la reina y a las crías y hacen otro hormiguero
       const near = (x, y) => { let s = 0; for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) if (grid.inside(x + dx, y + dy)) s += grid.grass[(y + dy) * grid.w + x + dx] ?? 0; return s; };
       let to = null, bs = near(a.x, a.y) + 4;
@@ -949,7 +933,7 @@ function antDay(grid, rng, tick, season) {
         news = `Las hormigas del ${a.name} no encontraban comida: se mudaron todas y cavaron otro hormiguero`; continue;
       }
     }
-    if (season === 1 && a.ants >= 24 && a.food >= 3 && rng() < 0.4 && grid.anthills.length < Math.round(grid.w * grid.h / 900)) {
+    if (a.ants >= 24 && a.food >= 3 && rng() < 0.1 && grid.anthills.length < Math.round(grid.w * grid.h / 900)) {
       for (let k = 0; k < 6; k++) {
         const ang = rng() * 6.283, r = 4 + rng() * 10, x = Math.round(a.x + Math.cos(ang) * r), y = Math.round(a.y + Math.sin(ang) * r);
         if (!antSpot(grid, x, y) || !clearing(grid, x, y) || grid.anthills.some(o => Math.hypot(o.x - x, o.y - y) < 5)) continue;

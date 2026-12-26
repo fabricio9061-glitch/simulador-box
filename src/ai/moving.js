@@ -109,7 +109,6 @@ function crocPath(grid, o, goal) {
 export function crocLeaves(grid, rng, o, L, tick, env) {
   if ((tick + Math.floor((o.ph ?? 0) * 100)) % 100) return false;
   const gone = !L.tiles.some(i => grid.lakeWet[i]), dry = gone || drying(grid, L);
-  if (!dry && env.season === 3) return false;                            // en el frío no come ni se mueve
   const go = restless(o, 100, dry);
   if (!gone) {
     if (!go || !['float', 'bask'].includes(o.s) || o.prey || o.nest && !o.nest.done) return false;
@@ -182,14 +181,14 @@ export function newHomeFlight(grid, rng, o, tick, pick, dist, what) {
 // ---- los animales grandes ----
 // Cada 100 ticks cada uno siente cómo viene la mano en su querencia.
 const kidsAtNest = (w, e) => { for (const k of w.query('Family', 'Brain')) { const f = w.get(k, 'Family'); if ((f.mother === e || f.father === e) && (w.get(k, 'Brain').kit || w.get(k, 'Brain').cub)) return true; } return false; };
-const tied = (w, e, b) => !!(b.hibernating || b.nest || b.clutch || b.kit || b.cub) || w.has(e, 'Clutch') || kidsAtNest(w, e);
+const tied = (w, e, b) => !!(b.nest || b.clutch || b.kit || b.cub) || w.has(e, 'Clutch') || kidsAtNest(w, e);
 export function movingSystem(w, grid, rng, tick) {
   const out = grid.moveNews ?? null; grid.moveNews = null;
   if (tick % 100 !== 63) return out;
   for (const e of w.query('Species', 'Brain', 'Needs', 'Position')) {
     if (w.has(e, 'Person') || w.has(e, 'Livestock') || w.has(e, 'Carcass')) continue;
     const b = w.get(e, 'Brain'), sp = SPECIES[w.get(e, 'Species').id], n = w.get(e, 'Needs'), p = w.get(e, 'Position');
-    if (!sp?.hungerDays || b.hibernating) continue;
+    if (!sp?.hungerDays ) continue;
     const food = Math.min(n.hunger, (n.thirst ?? 1) + 0.15);
     if (b.mv) {
       const d = Math.hypot(p.x - b.mv.x, p.y - b.mv.y);

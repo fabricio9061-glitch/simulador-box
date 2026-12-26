@@ -8,7 +8,7 @@
 //   serpiente: se traga la presa entera y se queda quieta haciendo la digestión.
 //   jaguar: arrastra la presa a un lugar tapado del monte y vuelve a comer dos o tres días, descansando cerca.
 //   cocodrilo: lo lleva al agua, come de a poco y se queda cerca cuidándolo; vuelve a comer de nuevo.
-//   águila y búho: lo que no terminan lo dejan y vuelven (el búho guarda presas en una rama, sobre todo en invierno).
+//   águila y búho: lo que no terminan lo dejan y vuelven (el búho guarda presas en una rama).
 //   tiburón: vuelve a morder lo que mató mientras flote.
 // Lo que queda tapado dura más (no le da el sol ni lo encuentran las moscas) y los buitres no lo ven desde arriba; los que
 // cazan con la nariz lo encuentran solo de más cerca. Cualquiera puede robarlo: el dueño, si está cerca, lo defiende

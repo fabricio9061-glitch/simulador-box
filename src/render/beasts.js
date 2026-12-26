@@ -2,11 +2,11 @@
 // cerdo y oso. Cada uno con sus medidas, su andar, sus posturas, su cabeza y su color (el de sus genes), y lo que hace en
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=367';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=367';
-import { motion, bake, now, blink, clamp } from './rig-kit.js?v=367';
-import { babyScaled, chickPal } from './young.js?v=367';
-import { activity } from './rig.js?v=367';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=368';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=368';
+import { motion, bake, now, blink, clamp } from './rig-kit.js?v=368';
+import { babyScaled, chickPal } from './young.js?v=368';
+import { activity } from './rig.js?v=368';
 import { SPECIES } from '../data/species.js';
 
 const CREAM = '#f1ead8';
@@ -397,7 +397,7 @@ export function beastBody(e, o) {
   if ((mode === 'stand' || mode === 'walk' || mode === 'graze') && t >= (s.swishAt ?? 0)) { Bd.swish = (Math.random() - 0.5) * (sp === 'cow' ? 2 : 1.2); s.swishAt = t + 2 + Math.random() * 6; }
   if (sp === 'pig' && Math.sin(t * 13 + s.q * 9) > 0.3) Bd.swish = 0.4;  // el cerdo no para de mover la colita
   // Frío y calor (ai/herd.js): el que no transpira (lobo, zorro, oso, cerdo, jabalí, gallina) jadea con la boca abierta al
-  // sol del verano; sin los suyos y con nieve, tiembla; el chancho embarrado queda marrón un rato.
+  // sol fuerte; sin los suyos y con nieve, tiembla; el chancho embarrado queda marrón un rato.
   if (V?.pant && (mode === 'stand' || mode === 'walk' || mode === 'lie')) gape = Math.max(gape, sp === 'chicken' ? 0.5 : 0.45 + Math.max(0, Math.sin(t * 13 + s.q * 5)) * 0.2);
   const shiver = Math.max(ill && (ill.k === 'fiebre' || ill.k === 'infeccion') && sick > 0.35 ? sick : 0, V?.cold ? 0.6 : 0);
   const roll = act === 'dust' || (o.brain?.job?.type === 'Wallow' && !o.mover?.path.length);

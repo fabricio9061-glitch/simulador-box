@@ -4,6 +4,7 @@
 // · Con casa, se duerme en casa: al que lo venció el sueño en el camino se echa, junta fuerzas y termina de llegar.
 import { findPath } from './pathfinding.js';
 import { tileOf } from './senses.js';
+import { coldFor } from '../world/frost.js';
 
 const DRAIN = 0.0045;                                                    // energía que gasta caminar una casilla
 const NEAR = 3;                                                          // a esta distancia del medio de la casa ya está en la puerta
@@ -19,7 +20,7 @@ export const beside = (w, e, h) => h != null && w.has(h, 'Structure') && gapTo(w
 export const atHome = (w, e) => beside(w, e, homeOf(w, e));
 const onTrek = (ctx, e) => !!ctx.village?.trek?.go && ctx.village.trek.members.includes(e);   // se está mudando: no desanda el viaje para volver a la casa vieja
 
-const freezing = ctx => (ctx.grid.season ?? 0) === 3;                     // en invierno, dormir afuera mata: llega a casa aunque sea arrastrándose
+const freezing = (ctx, e) => coldFor(ctx.w, ctx.grid, e);                // en la tierra nevada, dormir afuera mata: llega a casa aunque sea arrastrándose
 
 // ¿Todavía le falta dormir? (el que está dormido)
 export const sleepy = (n, night) => n.energy < (night ? FULL : NAP);
@@ -51,7 +52,7 @@ export function headHome(ctx, e, spare = 0.12) {
   const [x, y] = tileOf(w.get(e, 'Position')), [hx, hy] = tileOf(w.get(h, 'Position'));
   const path = findPath(ctx.grid, x, y, hx, hy, { adjacent: true, maxNodes: 20000 });
   if (!path && !atHome(w, e)) { b.noRouteHomeUntil = tick + 400; return false; }   // no repetir la búsqueda enseguida
-  if (path && !freezing(ctx) && path.length * DRAIN > w.get(e, 'Needs').energy + spare) return false;   // está demasiado lejos: primero duerme acá
+  if (path && !freezing(ctx, e) && path.length * DRAIN > w.get(e, 'Needs').energy + spare) return false;   // está demasiado lejos: primero duerme acá
   m.path = path ?? [];
   return true;
 }
@@ -62,7 +63,7 @@ export function walkHome(ctx, e, job) {
     if (atHome(w, e)) return 'in';
     return (job.tries = (job.tries ?? 0) + 1) <= 3 && headHome(ctx, e) ? 'go' : 'drop';   // algo le cortó el paso: busca otro camino
   }
-  if (w.get(e, 'Needs').energy <= 0.01 && m.path.length > 30 && !freezing(ctx)) { m.path = []; return 'drop'; }
+  if (w.get(e, 'Needs').energy <= 0.01 && m.path.length > 30 && !freezing(ctx, e)) { m.path = []; return 'drop'; }
   const s = job.seen;
   if (!s || Math.hypot(p.x - s[0], p.y - s[1]) > 0.6) job.seen = [p.x, p.y, tick];
   else if (tick - s[2] > 150) { m.path = []; job.seen = null; return atHome(w, e) ? 'in' : 'go'; }   // hace rato que no avanza

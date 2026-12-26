@@ -1,16 +1,14 @@
 // Agua dinámica: los lagos y estanques del interior tienen agua dulce que se gasta y se repone.
 // Con un "bote de pintura" (flood fill) se juntan las casillas de agua conectadas en cuerpos de agua.
 // El que toca el borde del mapa (o es enorme) es el mar: agua salada que nadie bebe y que no cambia.
-// Los demás son lagos: su nivel (0-100 %) baja cuando beben los animales y con el sol, y sube con la lluvia
-// y el deshielo. Al bajar, el lago se achica desde la orilla hacia el centro y puede quedar seco.
+// Los demás son lagos: su nivel (0-100 %) baja cuando beben los animales y con el sol, y sube con la lluvia. Al bajar, el lago se achica desde la orilla hacia el centro y puede quedar seco.
 import { FIRST_LAND } from './biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { seasonIndex, snowCover, SEASON_DAYS } from './seasons.js';
 import { hash } from '../core/rng.js';
 
 const UNITS_PER_TILE = 80;                               // tragos que guarda cada casilla de lago llena (un lago es mucha agua: beber lo baja apenas)
-const EVAP = [0.03, 0.08, 0.03, 0];                     // % por hora en día despejado: primavera, verano, otoño, invierno (el agua baja de a poco, semanas)
-const RAIN = 0.25, SNOW = 0.05, MELT = 0.4;             // % por hora que suma la lluvia, la nieve y el deshielo
+const EVAP = 0.035, HOT = 0.06;                          // % por hora en un día despejado y en uno de calor (el agua baja de a poco, semanas)
+const RAIN = 0.25;                                       // % por hora que suma la lluvia
 const SPRING_IN = 0.035;                                 // % por hora que repone una vertiente (más cuanto más bajo está el lago)
 const NAMES = ['Claro', 'Sereno', 'Azul', 'del Ciervo', 'Hondo', 'de los Juncos', 'Espejo', 'Verde', 'de la Garza', 'Quieto', 'del Sauce', 'Escondido'];
 
@@ -34,7 +32,7 @@ export function initLakes(grid) {
     }
     const sea = border || tiles.length > N * 0.06;
     const fishMax = sea ? 0 : Math.min(30, Math.round(tiles.length * 0.2));   // peces que caben en el lago (pond-life.js: cada uno es un pez de verdad)
-    const spring = !sea && (tiles.length >= 40 || hash(tiles[0], 7, map.seed) < 0.35 || (map.oasis && tiles.some(i => map.oasis[i + 1] || map.oasis[i - 1] || map.oasis[i + W] || map.oasis[i - W])));   // ¿tiene vertiente? los charcos sin vertiente se secan en verano
+    const spring = !sea && (tiles.length >= 40 || hash(tiles[0], 7, map.seed) < 0.35 || (map.oasis && tiles.some(i => map.oasis[i + 1] || map.oasis[i - 1] || map.oasis[i + W] || map.oasis[i - W])));   // ¿tiene vertiente? los charcos sin vertiente se secan en una seca
     lakes.push({ id: k, sea, tiles, size: tiles.length, level: 100, maxRank: 0, shown: -1, fishMax, fish: fishMax, spring,
       name: sea ? 'Mar' : `${tiles.length < 30 ? 'Estanque' : 'Lago'} ${NAMES[Math.floor(hash(tiles[0], tiles.length, map.seed) * NAMES.length)]}` });
   }
@@ -100,7 +98,7 @@ export function drinkableNear(grid, x, y) {
   }
   return null;
 }
-// Los lagos grandes (y algunos estanques) tienen vertientes: en verano bajan y se ve la orilla de barro, pero nunca se secan
+// Los lagos grandes (y algunos estanques) tienen vertientes: en una seca bajan y se ve la orilla de barro, pero nunca se secan
 // del todo (el anillo más hondo siempre tiene agua). Los estanques sin vertiente viven de la lluvia: en una seca se secan.
 export const springMin = L => L.sea || !L.spring ? 0 : 2 + 16 / Math.max(1, L.maxRank);
 // Beber un trago: baja el nivel según el tamaño del lago.
@@ -144,19 +142,17 @@ export function nearestWater(grid, x, y, maxDist = 80, avoid = null) {
   return best;
 }
 
-// Una vez por hora: evaporación según la estación, lluvia y nieve que llenan, deshielo al empezar la primavera.
+// Una vez por hora: el sol evapora y la lluvia llena.
 export function lakeSystem(grid, tick) {
   if (!grid.lakes || grid.lakesFor !== (grid.map.version ?? 0)) initLakes(grid);
   if (tick % 100) return null;
-  const s = seasonIndex(tick), melt = s === 0 && snowCover(tick) > 0 && snowCover(tick) < 1 ? MELT : 0;
   let news = null;
   for (const L of grid.lakes) {
     if (L.sea) continue;
     const before = L.level;
-    let d = melt;
+    let d = 0;
     if (grid.weather === 'rain') d += RAIN;
-    else if (grid.weather === 'snow') d += SNOW;
-    else d -= EVAP[s] * (1 + 2.5 / Math.sqrt(L.size));                  // los estanques chicos se secan antes
+    else d -= (grid.hot ? HOT : EVAP) * (1 + 2.5 / Math.sqrt(L.size));                  // los estanques chicos se secan antes
     if (L.spring && L.level < 100) d += SPRING_IN * (0.4 + (1 - L.level / 100));   // la vertiente lo va llenando sola
     L.level = Math.max(springMin(L), Math.min(100, L.level + d));
     refresh(grid, L);
@@ -167,9 +163,8 @@ export function lakeSystem(grid, tick) {
   return news;
 }
 
-// Peces del lago: una población de verdad. Desovan una vez al año, en primavera (más alevines si hay lugar y renacuajos
-// para comer); el resto del año mueren algunos de viejos o comidos, y en invierno, si el lago es bajito y se congela casi
-// entero, muere una parte. Si el lago baja, entran menos. Con menos de 2 no hay cría: si se pescan todos, queda vacío.
+// Peces del lago: una población de verdad. Desovan una vez al año, en su época (más alevines si hay lugar y renacuajos
+// para comer); el resto del año mueren algunos de viejos o comidos. Si el lago baja, entran menos. Con menos de 2 no hay cría: si se pescan todos, queda vacío.
 export const fishCap = L => Math.round(L.fishMax * Math.min(1, L.level / 100 + 0.1));
 function fishGrow(grid, L) {                                            // los peces, uno por uno, viven en pond-life.js
   return null;

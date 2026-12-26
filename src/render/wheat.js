@@ -7,8 +7,8 @@
 import { FARM } from '../world/farm.js';
 import { hash } from '../core/rng.js';
 import { vnoise } from './noise.js';
-import { half } from './plants.js?v=367';
-import { plowAt } from './ground.js?v=367';
+import { half } from './plants.js?v=368';
+import { plowAt } from './ground.js?v=368';
 
 export const PHASES = 6;
 const FW = 32, FH = 32, MX = 8, UP = 18;                 // cuadro de cada franja, margen a los costados y lugar arriba para las espigas
@@ -36,7 +36,7 @@ function look(q) {
   const ear = b.ear && (a.ear || t > 0.4) ? mix(a.ear ?? b.ear, b.ear) : null;
   return (looks[n] = { h: a.h + (b.h - a.h) * t, pal: mix(a.pal, b.pal), ear });
 }
-const SEED = pack(hex('#e0cd9a')), SNOW = [pack(hex('#cfdaed')), pack(hex('#f6f9fd'))], SHADE = ((92 << 24) | (34 << 16) | (24 << 8) | 34) >>> 0;
+const SEED = pack(hex('#e0cd9a')), SHADE = ((92 << 24) | (34 << 16) | (24 << 8) | 34) >>> 0;
 
 // ---- qué hay sembrado ----
 let grid = null, map = null, sown = null, age = null, W = 0, H = 0;
@@ -51,9 +51,9 @@ export function syncWheat(g) {
 }
 const at = (a, x, y) => x < 0 || y < 0 || x >= W || y >= H ? 0 : a[y * W + x];
 const hurt = i => Math.min(5, Math.round((grid.cropHurt?.get(i) ?? 0) * 5));
-// Un número que cambia cuando cambia algo que se ve en la casilla: su edad, la de las vecinas, la forma del campo, los mordiscos y la nieve.
+// Un número que cambia cuando cambia algo que se ve en la casilla: su edad, la de las vecinas, la forma del campo y los mordiscos.
 function stateOf(i) {
-  const x = i % W, y = (i / W) | 0; let k = grid.season === 3 ? 7 : 3;
+  const x = i % W, y = (i / W) | 0; let k = 3;
   for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) {
     const s = at(sown, x + a, y + b);
     k = Math.imul(k, 31) + (s ? 2 + Math.round(at(age, x + a, y + b) * 14) : 0) | 0;
@@ -87,7 +87,7 @@ function plantsOf(tx, ty) {
 }
 
 function paint(c, tx, ty) {
-  const ctx = c.getContext('2d'), w = c.width, img = ctx.createImageData(w, c.height), px = new Uint32Array(img.data.buffer), all = plantsOf(tx, ty), snow = grid.season === 3;
+  const ctx = c.getContext('2d'), w = c.width, img = ctx.createImageData(w, c.height), px = new Uint32Array(img.data.buffer), all = plantsOf(tx, ty);
   for (let row = 0; row < 2; row++) for (let ph = 0; ph < PHASES; ph++) {
     const put = (x, y, col, under) => { const u = x + MX, v = y + UP - (row ? 8 : -5); if (u < 0 || u >= FW || v < 0 || v >= FH) return; const o = (row * FH + v) * w + ph * FW + u; if (!under || !px[o]) px[o] = col; };
     for (const p of all) {
@@ -112,8 +112,7 @@ function paint(c, tx, ty) {
         const ex = p.x + lean(h) + (old ? 1 : 0), ey = p.y - h - (old ? 0 : 2), len = p.r < 0.35 ? 3 : 4, lit = p.sun > 0.35 ? 1 : p.sun < -0.45 ? -1 : 0, E = L.ear;   // la espiga: granos con luz a la izquierda
         for (let q = 0; q < len; q++) { put(ex, ey + q, E[clamp((q < 2 ? 2 : 1) + Math.min(0, lit), 0, 2)]); if (q || p.k > 0.5) put(ex + 1, ey + q, E[clamp((q % 2 ? 0 : 1) + Math.max(0, lit), 0, 2)]); }
         if (!old && p.k > 0.45) put(ex + (bend > 1 ? 1 : 0), ey - 1, E[1]);
-        if (snow && p.k > 0.72) { put(ex, ey, SNOW[1]); put(ex + 1, ey + 1, SNOW[0]); }
-      } else if (snow && p.k > 0.8) put(p.x + lean(h - 1), p.y - h + 1, SNOW[1]);
+      }
     }
   }
   ctx.putImageData(img, 0, 0);

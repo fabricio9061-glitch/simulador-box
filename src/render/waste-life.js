@@ -2,8 +2,8 @@
 // escala de los demás sprites, 16 puntos por casilla, con luz de arriba a la izquierda. Los árboles nuevos están en plants.js.
 import { TILE } from './terrain-render.js';
 import { HD_Z } from './hd.js';
-import { half } from './plants.js?v=367';
-import { windAt } from './grass.js?v=367';
+import { half } from './plants.js?v=368';
+import { windAt } from './grass.js?v=368';
 import { vnoise } from './noise.js';
 import { hash } from '../core/rng.js';
 import { WILD } from '../world/trees.js';
@@ -45,14 +45,14 @@ function tile(kind, v, fr) {
   memo.set(key, c);
   return c;
 }
-export function drawWasteLife(ctx, grid, cam, vw, vh, snowy, now) {
+export function drawWasteLife(ctx, grid, cam, vw, vh, now) {
   const { wild, rad } = grid.map;
   if (!wild || !rad || cam.z < 1.1) return;
   const t = TILE * cam.z, S = t / 16, hd = cam.z >= HD_Z * 0.8, W = grid.w;
   const x0 = Math.max(0, Math.floor(-cam.x / t) - 1), x1 = Math.min(W - 1, Math.ceil((vw - cam.x) / t)), y0 = Math.max(0, Math.floor(-cam.y / t) - 1), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t) + 1);
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
     const i = ty * W + tx, k = wild[i];
-    if (!k || k >= WILD.birch || !rad[i] || grid.built[i] || grid.farm[i] || grid.craterAt?.[i] || (snowy > 0.5 && k !== WILD.worm)) continue;
+    if (!k || k >= WILD.birch || !rad[i] || grid.built[i] || grid.farm[i] || grid.craterAt?.[i]) continue;
     const im = tile(k, Math.floor(hash(tx, ty, 173) * 6), k === WILD.worm && hd ? windAt(tx, ty, now / 1000) : 1), dx = Math.round((hash(tx, ty, 174) - 0.5) * 13), dy = Math.round((hash(tx, ty, 175) - 0.5) * 13);
     ctx.drawImage(hd ? im : half(im), cam.x + tx * t + dx * S, cam.y + ty * t + (dy - UP) * S, t, t + UP * S);
   }

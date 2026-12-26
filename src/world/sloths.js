@@ -5,7 +5,7 @@
 //   más los cazan el jaguar y los demás.
 // · Nadan bien, mejor de lo que caminan. Andan solos. La hembra tiene una cría, que viaja abrazada a su panza casi un año.
 import { TICKS_PER_DAY } from '../core/time.js';
-import { SEASON_DAYS } from './seasons.js';
+import { PHASE_DAYS } from './climate.js';
 import { B } from './biomes.js';
 import { fed } from './vitals.js';
 import { EAT_TREE, monkeyTree, treeNear, trunkAt, routeBranch, trek, browseTree } from './monkeys.js';
@@ -16,7 +16,7 @@ import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { dangerAt } from '../ai/mind.js';
 
-const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
+const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
 const ARMS = 0.009, CRAWL = 0.006, NEXT = 1.9;                           // por las ramas, por el suelo, y hasta qué árbol llega estirando los brazos
 export const newSloth = (sex, x, y, rng, extra = {}) => ({ k: 'sloth', x, y, z: 0, s: 'hang', t: 60 + Math.floor(rng() * 200), face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, tree: -1, ...extra });
 const slothTree = (grid, i) => i >= grid.w * 3 && monkeyTree(grid, i) && treeAt(grid, i)?.[0] !== 'banana';   // el bananero es una hierba: no lo aguanta
@@ -69,7 +69,7 @@ export function slothStep(w, grid, rng, o, tick, env) {
     return;
   }
   if (o.s === 'eat') {
-    if (tick % 40 === 0) { if (browseTree(grid, o.tree, tick, env.season)) { fed(o, 0.03); o.fr = 'leaf'; } else { o.bare = tick + DAY / 2; o.t = 1; } }
+    if (tick % 40 === 0) { if (browseTree(grid, o.tree, tick)) { fed(o, 0.03); o.fr = 'leaf'; } else { o.bare = tick + DAY / 2; o.t = 1; } }
     if (--o.t > 0) return;
     o.fr = null; o.s = 'hang'; o.t = 80 + Math.floor(rng() * 160); return;
   }
@@ -85,7 +85,7 @@ export function slothStep(w, grid, rng, o, tick, env) {
     if (at) { o.via = [[x, y + 0.04, o.z], [x, y + 0.04, 0]]; o.tx = x + at[0]; o.ty = y + at[1]; o.tz = 0; o.s = 'down'; o.goal = null; return; }
   }
   const bare = tick < (o.bare ?? 0), move = bare || (o.vf ?? 1) < 0.35;
-  const want = decide(o, tick, rng, { can: [...(bare ? [] : ['Eat']), 'Rest', 'Sleep', ...(move ? ['Explore'] : []), 'Groom'], food: bare ? 0 : EAT_TREE[env.season], extra: { Sleep: 0.42 + (1 - (o.ve ?? 1)) * 0.6 + (env.hour > 9 && env.hour < 16 ? 0.12 : 0), ...(move ? { Explore: 0.5 + (1 - (o.vf ?? 1)) } : {}) } });
+  const want = decide(o, tick, rng, { can: [...(bare ? [] : ['Eat']), 'Rest', 'Sleep', ...(move ? ['Explore'] : []), 'Groom'], food: bare ? 0 : EAT_TREE, extra: { Sleep: 0.42 + (1 - (o.ve ?? 1)) * 0.6 + (env.hour > 9 && env.hour < 16 ? 0.12 : 0), ...(move ? { Explore: 0.5 + (1 - (o.vf ?? 1)) } : {}) } });
   if (want === 'Eat') { o.s = 'eat'; o.t = 200 + Math.floor(rng() * 300); return; }
   if (want === 'Sleep') { o.s = 'sleep'; o.t = 500 + Math.floor(rng() * 700); return; }
   if (want === 'Explore' && goTo(grid, o, nextTree(grid, rng, o, 5, tick))) return;
@@ -108,7 +108,7 @@ export function slothDay(grid, rng, list, tick, env, cs) {
     c.mom = null; c.young = false; c.x = m.x; c.y = m.y; c.z = m.z; c.tree = m.tree;
     if (!goTo(grid, c, i)) { c.s = 'hang'; c.t = 100; } news ??= 'Un perezoso joven se soltó de su madre y se fue a otro árbol';
   }
-  if (env.season === 0 && env.sd === 3) for (const f of all) {
+  if (env.phase === 0 && env.sd === 3) for (const f of all) {
     if (f.sex !== 'F' || f.young || f.bredYear === env.year || f.z < 0.3 || (f.vf ?? 0) < 0.45 || breedBlockC(f) || tick - (f.born ?? 0) < YEAR * 2 || all.some(c => c.mom === f)) continue;
     f.bredYear = env.year;
     if (!all.some(m => m.sex === 'M' && !m.young) || all.length >= slothRoom(grid)) continue;

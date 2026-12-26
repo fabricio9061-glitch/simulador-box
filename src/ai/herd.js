@@ -10,9 +10,11 @@
 // · Elegir pareja: la hembra elige. No acepta a un macho enfermo, muy rengo o mucho peor que otro que tiene a la vista
 //   (el más grande, sano, el que ganó las peleas de celo). Y no se cruzan parientes cercanos (madre, padre, hermanos):
 //   se reconocen.
-// · Frío y calor: al mediodía de verano todos buscan sombra; los lobos, los zorros y los osos jadean con la boca abierta;
+// · Frío y calor: al mediodía de un día de calor todos buscan sombra; los lobos, los zorros y los osos jadean con la boca abierta;
 //   el jabalí y el chancho, que no transpiran, se revuelcan en el barro de la orilla (y el barro además les saca los
-//   bichos). En las noches de invierno los de manada duermen apiñados (gastan menos) y el que queda solo con la nieve tiembla.
+//   bichos). En la tierra nevada los de manada duermen apiñados (gastan menos) y el que queda solo con la nieve tiembla.
+import { hotNow } from '../world/climate.js';
+import { HARDY, coldFor } from '../world/frost.js';
 import { blazing } from '../world/desert.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -256,23 +258,20 @@ export function flankTarget(w, e, t, side) {
 export { PACK_HELP };
 
 // ---- frío y calor ----
-// ¿Hace calor ahora? (mediodía de verano)
-export const hot = (grid, hour) => (grid.season ?? 0) === 1 && hour >= 11 && hour < 16.5;
-export const cold = grid => (grid.season ?? 0) === 3 || grid.weather === 'snow';
 const PANT = new Set(['wolf', 'fox', 'bear', 'boar', 'pig', 'cerdoli', 'chicken']);
 // ¿Jadea? Con calor y al sol (o después de correr con calor). Para dibujar.
 export function panting(w, e, grid, hour) {
   const at = w.get(e, 'Position');
-  if (!(hot(grid, hour) || blazing(grid, at.x, at.y, hour)) || !PANT.has(w.get(e, 'Species').id)) return false;
+  if (!(hotNow(grid, hour) || blazing(grid, at.x, at.y, hour)) || !PANT.has(w.get(e, 'Species').id)) return false;
   const b = w.get(e, 'Brain'), p = w.get(e, 'Position');
   if (b?.mudUntil > (grid.tickNow ?? 0)) return false;
   const i = Math.floor(p.y) * grid.w + Math.floor(p.x);
   return !(grid.tree?.[i] || grid.bush?.[i]) || w.get(e, 'Mover')?.run;
 }
-// Dónde dormir apiñado: al lado de uno de los suyos que ya duerme (o va a dormir), en invierno.
+// Dónde dormir apiñado: al lado de uno de los suyos que ya duerme (o va a dormir), en la tierra nevada.
 export function huddleSpot(w, e, grid) {
   const sp = SPECIES[w.get(e, 'Species').id];
-  if (!groupy(sp) || !cold(grid)) return null;
+  if (!groupy(sp) || !coldFor(w, grid, e)) return null;
   const p = w.get(e, 'Position');
   let best = null, bd = 7;
   for (const o of groupOf(w, e, 7)) {
@@ -293,8 +292,8 @@ export function huddled(w, e) {
 }
 // ¿Tiembla de frío? Despierto, quieto, con nieve, y sin los suyos cerca.
 export function shivering(w, e, grid) {
-  if (grid.weather !== 'snow' || w.get(e, 'Brain')?.asleep) return false;
+  if (grid.weather !== 'rain' || !coldFor(w, grid, e) || w.get(e, 'Brain')?.asleep) return false;
   const sp = SPECIES[w.get(e, 'Species').id];
-  return !sp.hibernates && (!groupy(sp) || (w.get(e, 'Needs')?.social ?? 1) < 0.4) && (w.get(e, 'Needs')?.fat ?? 0) < 0.4;
+  return !HARDY.has(w.get(e, 'Species').id) && (!groupy(sp) || (w.get(e, 'Needs')?.social ?? 1) < 0.4) && (w.get(e, 'Needs')?.fat ?? 0) < 0.4;
 }
 export const clamp01 = v => clamp(v, 0, 1);

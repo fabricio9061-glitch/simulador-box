@@ -1,5 +1,5 @@
 import { TICKS_PER_DAY } from '../core/time.js';
-import { growMul } from './seasons.js';
+import { growMul } from './climate.js';
 import { B } from './biomes.js';
 import { ashMul } from './volcano.js';
 import { treeAt } from './trees.js';
@@ -87,7 +87,7 @@ export function planStartingFarm(grid, center, taken) {
 }
 
 // Los pueblos que crecen solos eligen un buen lugar para sembrar y lo agrandan de a 20 casillas por día, todo junto (townplan.js),
-// hasta tener campo de sobra para pasar el invierno.
+// hasta tener campo de sobra para cuando falte.
 export function expandFarms(grid, village, people) {
   const vid = village.id ?? 0;
   let have = 0;

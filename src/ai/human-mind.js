@@ -17,20 +17,20 @@ import { SKILLS, practice, skill } from '../world/skills.js';
 import { nameOf } from '../world/family.js';
 import { remember, mindOf } from './mind.js';
 import { GOOD_FOODS } from '../data/harvest.js';
-import { basketThought } from '../world/basket.js?v=367';
-import { expelScore } from '../world/claims.js?v=367';
-import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=367';
-import { shelterScore, shelterThought } from '../world/shelter.js?v=367';
-import { mendWish, toMend } from '../world/ruins.js?v=367';
-import { orderScores, ordersThought, ordersText } from '../world/orders.js?v=367';
-import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=367';
-import { bowScores, bowThought } from './jobs/bow-jobs.js?v=367';
+import { basketThought } from '../world/basket.js?v=368';
+import { expelScore } from '../world/claims.js?v=368';
+import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=368';
+import { shelterScore, shelterThought } from '../world/shelter.js?v=368';
+import { mendWish, toMend } from '../world/ruins.js?v=368';
+import { orderScores, ordersThought, ordersText } from '../world/orders.js?v=368';
+import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=368';
+import { bowScores, bowThought } from './jobs/bow-jobs.js?v=368';
 import { settleScore } from './jobs/settle-jobs.js';
 import { fillThought, fillText } from './jobs/fill-jobs.js';
 import { farewellThought } from '../world/farewell.js';
-import { placeThought } from '../world/safe-place.js?v=367';
+import { placeThought } from '../world/safe-place.js?v=368';
 import { coalThought } from './jobs/coal-jobs.js';
-import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=367';
+import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=368';
 
 const TPD = TICKS_PER_DAY;
 const VALUE = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // cuánto llena cada cosa (como FOODS)
@@ -169,13 +169,13 @@ export function gossip(ctx, e, o) {
 // ---- planes del día ----
 // Desde ai/inner.js (makePlan): con poca comida guardada, elige qué le rinde más y arma el día alrededor de eso.
 export function dayPlan(ctx, e, S, mk, h) {
-  const { w } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), season = ctx.grid.season ?? 0;
+  const { w } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs');
   if (h < 7.5 || h > 15 || w.has(e, 'Soldier') || w.has(e, 'Sick')) return null;
   const opt = Object.keys(FOOD_JOBS).filter(k => S[k] >= 0.25 && S[k] < 1).sort((a, c) => (b.hum?.y[c]?.v ?? 0.05) - (b.hum?.y[a]?.v ?? 0.05) || S[c] - S[a]);
   if (!opt.length) return null;
   const k = opt[0], known = (b.hum?.y[k]?.n ?? 0) >= 2;
   return mk([(n.thirst ?? 1) < 0.6 && 'DrinkWater', k, 'Haul', n.hunger < 0.7 && 'EatStored'],
-    `${season === 2 ? 'Se viene el invierno: ' : 'Queda poca comida guardada: '}${FOOD_JOBS[k]}${known ? ', que es lo que mejor le rinde,' : ''} y llevarlo al almacén`, 0.2);
+    `Queda poca comida guardada: ${FOOD_JOBS[k]}${known ? ', que es lo que mejor le rinde,' : ''} y llevarlo al almacén`, 0.2);
 }
 
 // ---- en palabras ----

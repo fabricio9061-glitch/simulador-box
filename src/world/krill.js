@@ -6,7 +6,7 @@
 // · Comen plancton de verdad (plankton.js: lo que comen se gasta). Crecen solo al mudar el caparazón, cada dos o tres
 //   semanas: si comieron bien, el caparazón nuevo es más grande; si pasaron hambre, ¡se achican! (el krill aguanta más de
 //   200 días sin comer así). Llegan a 6 cm y 2 gramos, y viven unos 5 o 6 años.
-// · En primavera y verano las hembras maduras (desde 3,5 cm, con dos o tres años) que tienen un macho maduro en su
+// · Medio año (phase 0 y 1) las hembras maduras (desde 3,5 cm, con dos o tres años) que tienen un macho maduro en su
 //   enjambre ponen de 6.000 a 10.000 huevos cada vez, varias veces por temporada. Los huevos se hunden a lo hondo, nacen
 //   a la semana y las larvas suben hacia la luz unas tres semanas (sin comer, con la yema). De cada puesta sobrevive
 //   poquísimo: es lo normal en el mar.
@@ -18,7 +18,7 @@
 //   individuo no le queda ninguno de sus n, se murió. También se mueren de a poco por otros bichos del mar, de hambre
 //   y de viejos.
 import { TICKS_PER_DAY } from '../core/time.js';
-import { SEASON_DAYS } from './seasons.js';
+import { PHASE_DAYS } from './climate.js';
 import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
 import { ate } from '../ai/diet.js';
@@ -26,7 +26,7 @@ import { farAt, planktonAt, eatPlankton, richerNear } from './plankton.js';
 import { parSnap } from './pond-life.js';
 import { DEEP, tileI, seaWetAt, openSpot, edgeOf } from './sea.js';
 
-const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
+const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
 const RDAY = YEAR / 365;                                                 // un día de verdad, en ticks (el año del juego dura 24 días)
 const K_V = 0.012;                                                       // lo que nada (casillas por tick)
 export const SPLIT = 70;                                                 // individuos: más que esto y el enjambre se parte
@@ -49,7 +49,7 @@ export function stageOf(c, tick) {
   return mm < 15 ? 'larva' : mm < 35 ? 'juv' : 'adult';
 }
 const eats = (c, tick) => (c.up ?? -1) <= tick;                          // los huevos y las larvas recién nacidas viven de la yema
-const moltGap = (c, rng, season) => Math.round((mmOf(c) < 15 ? 8 + rng() * 6 : 13 + rng() * 7) * RDAY * (season === 3 ? 1.6 : 1));   // cada 2 o 3 semanas (en el agua fría, más)
+const moltGap = (c, rng) => Math.round((mmOf(c) < 15 ? 8 + rng() * 6 : 13 + rng() * 7) * RDAY);   // cada 2 o 3 semanas
 // Lo que crece en una muda bien comido (mm): las larvas de a poco, los jóvenes rápido y los grandes cada vez menos.
 const growMax = mm => mm < 15 ? 1 : Math.max(0.15, 2.4 * (1 - mm / 60));
 // Para leer: «120 mil», «un millón de», «2,5 millones de», «3 mil millones de».
@@ -95,11 +95,11 @@ function fromCloud(c, rng, tick) {
 function molt(c, tick, rng, env) {
   const score = c.fc ? c.fs / c.fc : (c.vf ?? 0.6), mm = mmOf(c);
   c.fs = 0; c.fc = 0;
-  let dl = score >= 0.5 ? growMax(mm) * Math.min(1, (score - 0.5) / 0.3) * (c.gravid ? 0.3 : 1) * (env.season === 3 ? 0.3 : 1) : -0.8 * (0.5 - score) / 0.5;
+  let dl = score >= 0.5 ? growMax(mm) * Math.min(1, (score - 0.5) / 0.3) * (c.gravid ? 0.3 : 1) : -0.8 * (0.5 - score) / 0.5;
   dl = Math.round(dl * 100) / 100;
   c.mm = Math.round(Math.max(1, Math.min(62, mm + dl)) * 100) / 100;
   c.dl = dl; c.molts = (c.molts ?? 0) + 1; c.moltAt = tick; c.gravid = false;
-  c.mt = tick + moltGap(c, rng, env.season);
+  c.mt = tick + moltGap(c, rng);
   c.young = c.mm < 15;
 }
 // Se mueren de a poco (los comen pingüinos, focas, calamares y otros bichos que no están en el mapa): con hambre, más.
@@ -129,7 +129,7 @@ function krillStep(grid, rng, c, tick, env, bySw) {
   const stage = stageOf(c, tick), feeding = eats(c, tick);
   if ((tick + (c.e ?? 0)) % 600 === 0) { thin(c, rng, stage, 600 / DAY); if (c.gone) return; }
   if (!feeding) c.vf = Math.max(c.vf ?? 0.8, 0.8);                       // todavía vive de la yema del huevo
-  else if (tick >= (c.mt ?? 0)) { if (c.mt == null) c.mt = tick + moltGap(c, rng, env.season); else molt(c, tick, rng, env); }
+  else if (tick >= (c.mt ?? 0)) { if (c.mt == null) c.mt = tick + moltGap(c, rng); else molt(c, tick, rng, env); }
   const night = env.hour >= 19 || env.hour < 6;
   // A qué profundidad va: el huevo se hunde; la larva que nace sube despacio hacia la luz; la larva que come, a media
   // agua; los jóvenes y los grandes suben de noche y bajan de día.
@@ -165,9 +165,9 @@ function krillStep(grid, rng, c, tick, env, bySw) {
   c.fs = (c.fs ?? 0) + (c.vf ?? 0.6); c.fc = (c.fc ?? 0) + 1;            // (cómo viene comiendo, para la muda)
   if ((c.ve ?? 1) < 0.12) { c.s = 'sink'; c.rest = 'tired'; c.t = 200; return; }   // rendido: para de nadar y se deja hundir a descansar
   c.s = 'swim';
-  const amt = KRILL_BITE * FEED_BURST * kgOf(c) / 100 * (stage === 'larva' ? 2 : 1) * (env.season === 3 ? 0.3 : 1);   // (las larvas comen más para su peso; en invierno casi nada)
+  const amt = KRILL_BITE * FEED_BURST * kgOf(c) / 100 * (stage === 'larva' ? 2 : 1);   // (las larvas comen más para su peso)
   if (eatPlankton(grid, c.x, c.y, amt)) {                                // (si en su lugar no alcanza para todos los que representa, se queda con hambre)
-    c.s = 'graze'; c.gotAt = tick; c.gut = Math.min(1, c.gut + GUT_BITE * (env.season === 3 ? 0.3 : 1));   // (lo que de verdad comió: en invierno, poquito)
+    c.s = 'graze'; c.gotAt = tick; c.gut = Math.min(1, c.gut + GUT_BITE);   // (lo que de verdad comió)
     if (tick - (c.ateAt ?? -1e9) > 600) { c.ateAt = tick; ate(c, 'plancton', true, 0.2); }
     if (c.gut >= 1) { c.s = 'sink'; c.rest = 'full'; }                   // con la panza llena: deja de nadar y se hunde mientras digiere
   }
@@ -255,14 +255,14 @@ export function fishEatsKrill(grid, f, rng, name) {
 }
 
 // ---------------------------------------------------------------- una vez por día
-// Las puestas: en cada enjambre, cada dos días de primavera y verano, las hembras maduras bien comidas que tienen un
+// Las puestas: en cada enjambre, cada dos días durante medio año, las hembras maduras bien comidas que tienen un
 // macho maduro cerca ponen sus huevos. Los de esa puesta forman dos individuos nuevos (las hembritas y los machitos).
 export function krillDay(grid, rng, list, tick, env) {
-  const cs = env.cs, season = env.season, sd = env.sd;
+  const cs = env.cs;
   const krill = list.filter(c => c.k === 'krill' && !c.gone);
   let news = null, broods = 0, kgAll = 0, eggsAll = 0;
   for (const c of krill) if (eats(c, tick)) kgAll += kgOf(c);
-  const spawning = (season === 0 && sd >= 2) || season === 1;
+  const spawning = (env.phase === 0 && env.sd >= 2) || env.phase === 1;
   let room = MAX_SI - krill.length;
   if (spawning) {
     const bySw = new Map();
@@ -286,9 +286,9 @@ export function krillDay(grid, rng, list, tick, env) {
       S.broodAt = tick; room -= 2; broods++; eggsAll += eggs;
     }
   }
-  if (broods && !cs.toldKrill?.[season]) { (cs.toldKrill ??= {})[season] = true; news = season === 0 ? `Floreció el plancton y el krill empezó a poner huevos: ${howMany(eggsAll)} huevos que se hunden a lo hondo` : `Las hembras de krill pusieron ${howMany(eggsAll)} huevos en ${broods} enjambres`; }
+  if (broods && !cs.toldKrill?.[env.phase]) { (cs.toldKrill ??= {})[env.phase] = true; news = env.phase === 0 ? `Floreció el plancton y el krill empezó a poner huevos: ${howMany(eggsAll)} huevos que se hunden a lo hondo` : `Las hembras de krill pusieron ${howMany(eggsAll)} huevos en ${broods} enjambres`; }
   // si casi no queda krill, la corriente trae un enjambre de mar afuera (el mar es más grande que el mapa)
-  if (kgAll < 10000 && season !== 3 && room > 30) {
+  if (kgAll < 10000 && room > 30) {
     const e = edgeOf(grid, grid.w * Math.floor(rng() * 2), grid.h * rng());
     if (e) { seedSwarm(grid, rng, list, cs, e[0], e[1], 24, tick); news ??= 'La corriente trajo un enjambre de krill desde mar afuera'; }
   }
@@ -318,6 +318,6 @@ export function krillInfo(grid, c) {
     return `<strong>${name}</strong>${doing} · ${who}${eaten}. ${p}Los huevos se hunden muy hondo, nacen a la semana y las larvitas suben hacia la luz unas tres semanas sin comer; casi todos se los comen en el camino${sw}`;
   }
   const molt = c.moltAt != null ? `Mudó el caparazón hace ${ageText(Math.max(1, tick - c.moltAt))}${c.dl ? (c.dl > 0 ? ` y creció ${cmText(c.dl)}` : ` y se achicó ${cmText(-c.dl)} porque venía pasando hambre`) : ''}. ` : '';
-  const mature = st === 'adult' ? (F ? (c.gravid ? 'Hace poco puso huevos. ' : c.broods ? `Ya puso huevos ${c.broods === 1 ? 'una vez' : `${c.broods} veces`}. ` : 'Ya puede poner huevos en primavera y verano. ') : 'Ya está maduro: en primavera y verano le pasa su semen a las hembras. ') : 'Todavía no madura: el krill se reproduce desde los 3,5 cm, a los dos o tres años. ';
+  const mature = st === 'adult' ? (F ? (c.gravid ? 'Hace poco puso huevos. ' : c.broods ? `Ya puso huevos ${c.broods === 1 ? 'una vez' : `${c.broods} veces`}. ` : 'Ya puede poner huevos. ') : 'Ya está maduro: en la época de cría le pasa su semen a las hembras. ') : 'Todavía no madura: el krill se reproduce desde los 3,5 cm, a los dos o tres años. ';
   return `<strong>${name}</strong>${doing} · ${cmText(mm)} de largo · ${ageText(c.age ?? 0)} · ${who}${eaten}. ${molt}${mature}Muda cada dos o tres semanas: si comió bien crece, y si pasó hambre se achica (aguanta así más de 200 días sin comer). De día baja a lo hondo y de noche sube a comer. Lo comen las ballenas, las sardinas y las caballas${sw}`;
 }

@@ -22,6 +22,8 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Los aldeanos construyen todo ellos. No hay pestaña Construir.
 - Los lagos son siempre de agua dulce y con peces limitados. El mar es salado y siempre tiene peces.
 - **Hay desierto, con cactus, y se pone desde Terreno** (25 dic: "agrega el bioma desierto con captus", y pidió mirar cómo son los de verdad). Por eso no es solo arena: tiene pedregal, barro partido, oasis y plantas que guardan agua.
+- **No hay estaciones** (26 dic: "Yo quitaría las estaciones"). El tiempo es templado todo el año. No vuelvas a poner invierno, hibernación ni migraciones. Que cada especie siga criando una vez por año, y que haya días de lluvia y de calor, lo decidimos nosotros (v367).
+- **Hay tierra nevada, y se pone desde Terreno** (26 dic: "Bioma de nieve"). Es el único lugar con frío y con nieve. Qué crece ahí, qué animales la aguantan y que la gente necesite leña y abrigo lo decidimos nosotros mirando la taiga y la tundra (v368).
 - **La selva tiene sus animales: loros, tucanes, perezosos y pirañas** (26 dic: "Si agrégalos y pirañas"). Cómo se portan lo decidimos nosotros mirando a los de verdad: las pirañas son sobre todo carroñeras y no atacan porque sí (v364).
 - **Hay selva, y se pone desde Terreno** (26 dic: "Agrega un bioma de selva o jungla no sé si es lo mismo"). Es un solo bioma: la jungla es la parte más cerrada de la selva. Que esté siempre verde y sin nieve, y qué crece ahí, lo decidimos nosotros mirando cómo son las de verdad (v361).
 - **Los cerezos tienen su propio bioma** (25 dic: "los cerezos no deberían tener su propio bioma?"). Se le propuso hacer bosquecitos mezclados, como en la vida real, y contestó "No me gusta lo realista". Lo tomamos solo para este tema: lo demás sigue buscando parecerse a la realidad.
@@ -38,7 +40,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - **Hay muchas plantas que dan recursos** (25 dic: "la idea es que puedan recolectar recursos"; "otros árboles, etc."; "algodón, algunos medicinales"): frutales, olivos, algodón y plantas medicinales. Los aldeanos las cosechan, las usan (aceite, abrigo, remedios) y las **replantan**. Los que nombró son ejemplos: se pueden sumar otras que tengan sentido en la isla.
 - **Nada parado donde no va** (25 dic, sobre una captura: el bananero "está en medio del agua"; "¿la casa está sobre el cultivo?"; "¿la piedra está sobre el cultivo?"): ni árboles en el agua, ni piedras o edificios tapando un cultivo. Tampoco en una escena armada para una captura.
 - **Los recursos se agotan** (25 dic: "Las rocas y los recursos, minerales y frutas son recursos que se pueden agotar"): lo que se saca, baja. La roca y el mineral no vuelven; lo vivo, como la fruta, vuelve en su época (esto último es como lo entendimos, no lo dijo él). Y se tienen que poder tocar. Hecho en la v303 (tocarlos) y la v305 (que la montaña se agote).
-- **Los aldeanos abren minas y sacan carbón** (25 dic: "que los aldeanos construyan minas y extraigan carbon"). Para qué sirve el carbón (herrería y calor en invierno) y que la veta se termine lo decidimos nosotros. La mina entra en el pie de la montaña: es la única obra que toca la roca.
+- **Los aldeanos abren minas y sacan carbón** (25 dic: "que los aldeanos construyan minas y extraigan carbon"). Para qué sirve el carbón (herrería y calor en la tierra nevada) y que la veta se termine lo decidimos nosotros. La mina entra en el pie de la montaña: es la única obra que toca la roca.
 - **La altura cuenta** (25 dic: "subir a la montaña cuesta y hay zonas por las cuales el animal no podría subir, tendría que rodear"): los paredones que se ven no se cruzan, se suben por las cuestas o se rodean, y subir frena y cansa. Lo que se ve es lo que frena: ni paredes invisibles ni paredones que se atraviesan. Y se tiene que entender a simple vista qué es pared, qué es cuesta y qué está más alto, también de noche (25 dic: "está bajando por lo que se ve que es una pendiente").
 - **Nada de textos flotando sobre el mapa** (25 dic: "demasiado texto en pantalla, será mejor quitarlos todos porque ya hay sonidos"). Lo que dice o le pasa a alguien se oye; lo importante va en los avisos y en la ficha. `floatText` sigue existiendo, pero solo suena.
 - **Nada de carteles de peligro en el mapa** (26 dic, con una captura de los triángulos rojos: "Esas señales de peligro yo no las quiero ver"): los aldeanos recuerdan los lugares peligrosos, pero no se dibujan (v350).
@@ -61,7 +63,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 ## Los aldeanos
 
 - Se reparten las tareas según lo que falta; no hay oficios fijos.
-- Su inteligencia tiene que subir hasta "un 10": piensan antes de construir, recuerdan peligros, planean el invierno, aprenden, se ayudan.
+- Su inteligencia tiene que subir hasta "un 10": piensan antes de construir, recuerdan peligros, guardan comida y leña para cuando falte, aprenden, se ayudan.
 - Tienen que verse del mismo estilo que los animales (no cabezones).
 - **No caminan para adelante mirando para atrás** (26 dic, con una captura: "no pueden hacer eso el cuello de un humano no funciona así"): la cabeza gira como mucho hasta el hombro, y al caminar es solo un vistazo. Cuánto dura lo decidimos nosotros (v359).
 

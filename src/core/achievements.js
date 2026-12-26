@@ -5,7 +5,7 @@
 // que muestra el Resumen. Los `id` no se cambian: son los que después se cargan en Steam.
 //
 // test(f) recibe los hechos del mundo (world/feats.js) y contesta sí o no, o un número si el logro lleva cuenta (`goal`).
-const YEAR = 24;                                                        // días (cuatro estaciones de seis)
+const YEAR = 24;                                                        // días que dura un año
 export const GROUPS = [['wild', 'Vida salvaje'], ['people', 'La gente'], ['realm', 'Pueblo y reino'], ['god', 'Tu mano'], ['secret', 'Secretos']];
 // tier: 1 bronce, 2 plata, 3 oro.
 export const LIST = [
@@ -18,7 +18,7 @@ export const LIST = [
   { id: 'cerdoli', group: 'wild', tier: 2, name: 'Ni cerdo ni jabalí', text: 'Que un jabalí y un cerdo tengan cría: el cerdolí', test: f => f.eth.cruza > 0 },
   { id: 'ballenita', group: 'wild', tier: 2, name: 'La más grande', text: 'Que nazca una ballena', test: f => f.births.whale > 0 },
   { id: 'duelo', group: 'wild', tier: 3, name: 'Duelo en la orilla', text: 'Que un jaguar cace un cocodrilo', test: f => f.deathsOf.caiman?.jaguar > 0 },
-  { id: 'anio', group: 'wild', tier: 1, name: 'Cuatro estaciones', text: `Que un mundo cumpla un año (${YEAR} días)`, goal: YEAR, test: f => f.days },
+  { id: 'anio', group: 'wild', tier: 1, name: 'Un año entero', text: `Que un mundo cumpla un año (${YEAR} días)`, goal: YEAR, test: f => f.days },
   { id: 'cinco', group: 'wild', tier: 3, name: 'Paciencia', text: 'Que un mundo cumpla 5 años', goal: YEAR * 5, test: f => f.days },
   { id: 'todas', group: 'wild', tier: 3, name: 'No falta nadie', text: 'Tener vivas todas las especies después de un año', test: f => f.days >= YEAR && f.missing === 0 },
 
@@ -30,7 +30,7 @@ export const LIST = [
   { id: 'rebano', group: 'people', tier: 1, name: 'Buen pastor', text: 'Que la gente críe 10 animales en sus corrales', goal: 10, test: f => f.livestock },
   { id: 'oficio', group: 'people', tier: 1, name: 'Manos expertas', text: 'Que alguien llegue a ser experto en su oficio', test: f => f.expert },
   { id: 'suenos', group: 'people', tier: 2, name: 'Sueños cumplidos', text: 'Que los aldeanos vivos hayan cumplido 10 sueños', goal: 10, test: f => f.dreams },
-  { id: 'invierno', group: 'people', tier: 2, name: 'Pasó el invierno', text: 'Pasar un invierno entero con 8 personas sin que nadie muera de hambre ni de frío', test: f => f.goodWinter },
+  { id: 'invierno', group: 'people', tier: 2, name: 'Gente de la nieve', text: 'Que un pueblo de 5 personas pase 6 días en la tierra nevada sin que nadie muera de hambre ni de frío', test: f => f.goodWinter },
 
   { id: 'veinte', group: 'realm', tier: 1, name: 'Pueblo chico', text: 'Llegar a 20 habitantes', goal: 20, test: f => f.people },
   { id: 'sesenta', group: 'realm', tier: 3, name: 'Pueblo grande', text: 'Llegar a 60 habitantes', goal: 60, test: f => f.people },

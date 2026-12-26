@@ -3,7 +3,7 @@
 // · Alrededor del agua dulce hay oasis: ahí la tierra es fértil (map.oasis), crece pasto y palmeras de dátiles, y se puede sembrar.
 // · Lo demás es arena, pedregal y barro partido, casi sin pasto. Lo que vive ahí guarda agua: el cactus gigante, el nopal, la
 //   biznaga, el mezquite de raíz honda, y las flores que esperan la lluvia.
-// · Con sol se pierde más agua (dryAir) y el mediodía quema casi todo el año, no solo en verano (blazing).
+// · Con sol se pierde más agua (dryAir) y el mediodía quema casi todos los días, no solo los de calor (blazing).
 import { B, FIRST_LAND, biomeAt } from './biomes.js';
 import { fbm, valueNoise } from './noise.js';
 import { hash } from '../core/rng.js';
@@ -64,9 +64,9 @@ export function layDesert(map) {
 export const inDesert = (grid, x, y) => grid.map.bio[Math.floor(y) * grid.w + Math.floor(x)] === B.desert;
 export const inOasis = (map, i) => map.oasis?.[i] > 0;
 // Cuánto más rápido se pierde el agua del cuerpo: el aire del desierto seca, sobre todo con sol. Con lluvia, no.
-export const dryAir = (grid, x, y, night) => (grid.weather === 'rain' || !inDesert(grid, x, y) ? 1 : night ? 1.1 : grid.season === 1 ? 1.5 : 1.3);
-// En el desierto el mediodía quema de primavera a otoño.
-export const blazing = (grid, x, y, hour) => (grid.season ?? 0) !== 3 && grid.weather !== 'rain' && hour >= 11 && hour < 16.5 && inDesert(grid, x, y);
+export const dryAir = (grid, x, y, night) => (grid.weather === 'rain' || !inDesert(grid, x, y) ? 1 : night ? 1.1 : grid.hot ? 1.5 : 1.3);
+// En el desierto el mediodía quema siempre.
+export const blazing = (grid, x, y, hour) => grid.weather !== 'rain' && hour >= 11 && hour < 16.5 && inDesert(grid, x, y);
 
 // Las matas del desierto (nopal y biznaga) aparecen con él y se van con él: al crear el mundo y cuando se pinta terreno.
 const CACTI = ['nopal', 'barrel'];

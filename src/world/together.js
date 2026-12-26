@@ -21,8 +21,8 @@ import { SKILLS, skill, practice } from './skills.js';
 import { fireOf } from './human-needs.js';
 import { bigKind, KINDS } from './build.js';
 import { feel } from './feelings.js';
-import { humOf, kin, gap, fit, tally } from './brawl.js?v=367';
-import { temperOf } from './society.js?v=367';
+import { humOf, kin, gap, fit, tally } from './brawl.js?v=368';
+import { temperOf } from './society.js?v=368';
 
 const TPD = TICKS_PER_DAY;
 const grown = (w, e) => lifeStage(w, e) !== 'young';
@@ -92,7 +92,7 @@ const ASK = { casa: 'levantar casas', comida: 'juntar comida', lena: 'juntar le�
 const NEED = { casa: 'que falta techo', comida: 'que la comida no alcanza', lena: 'que falta leña para el frío' };
 export function worries(w, grid, v, e) {
   const n = w.get(e, 'Needs'), m = mindOf(w, e), hut = w.get(e, 'Home')?.hut, st = hut != null && w.has(hut, 'Structure') ? w.get(hut, 'Structure') : null;
-  const store = v.storage != null ? w.get(v.storage, 'Inventory') : null, cold = (grid.season ?? 0) >= 2, wary = 0.8 + m.nervous * 0.4;
+  const store = v.storage != null ? w.get(v.storage, 'Inventory') : null, cold = !!v.plan?.cold, wary = 0.8 + m.nervous * 0.4;
   return {
     casa: (!st ? 0.6 : st.owners.length > st.beds ? 0.35 : 0) * wary + (w.get(e, 'Person').dream === 'casa' ? 0.12 : 0),
     comida: (Math.max(0, 0.6 - n.hunger) * 0.9 + (v.lowFood ?? 0) * 0.3) * wary,

@@ -3,9 +3,9 @@
 import { readPixels } from '../render/read-pixels.js';
 import { vnoise } from '../render/noise.js';
 import { hash } from '../core/rng.js';
-import { half, treeFrame } from '../render/plants.js?v=367';
-import { houseFrame } from '../render/houses.js?v=367';
-import { GOD_ART } from './icons-god.js?v=367';
+import { half, treeFrame } from '../render/plants.js?v=368';
+import { houseFrame } from '../render/houses.js?v=368';
+import { GOD_ART } from './icons-god.js?v=368';
 
 const N = 40, hx = s => s.split(' ').map(c => '#' + c);
 const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');
@@ -63,6 +63,10 @@ const ART = {
   jungle(p) {                                                               // una ceiba que asoma, un helecho gigante y un bananero
     clod(p, hx('1c4a3a 245c40 2c7348 3a8650 549c56 7cba64'));
     p.put(tree('ceiba', 'ceiba', 0), 7, -1); p.put(tree('fern', 'fern', 1), 0, 9); p.put(tree('banana', 'banana', 1), 22, 10);
+  },
+  frost(p) {                                                                // tierra helada con el manto encima, dos pinos nevados y un abedul pelado
+    clod(p, hx('8e9ec2 b0bfdd cfdaed e6edf7 f1f6fc fbfdff'));
+    p.put(tree('birch', 'bare', 1), 22, 2); p.put(tree('pine', 'pine*', 0), 2, -2); p.put(tree('pine', 'pine*', 1), 13, 7);
   },
   dry(p) {
     clod(p, SAND, { top: (x, y, u, v) => (cracks(x, y) ? [EARTH, 2.4] : null) }); p.put(tree('acacia', 'dry', 1), 3, 7); sun(p, 31, 8, 4);

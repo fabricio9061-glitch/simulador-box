@@ -4,8 +4,8 @@
 // También la cueva del cangrejo, que necesita un grano más fino que el del suelo.
 import { TILE } from './terrain-render.js';
 import { hash } from '../core/rng.js';
-import { digEntries, GX } from './ground.js?v=367';
-import { washAt, washOver, inWater } from './water.js?v=367';
+import { digEntries, GX } from './ground.js?v=368';
+import { washAt, washOver, inWater } from './water.js?v=368';
 
 const TONES = ['#4a3c2a', '#665232', '#867040', '#a68e50', '#c4ac66', '#dcc884', '#efe2ac'], MUD = ['#4e3a2c', '#664c36', '#7e6044'], GREEN = ['#5f7d3a', '#7f9c48'];
 function paint(p) {
@@ -107,7 +107,7 @@ function floodHole(w, key, now) {
   }
   return s.cv;
 }
-export function drawNests(ctx, cam, vw, vh, snowy = 0, now = 0) {
+export function drawNests(ctx, cam, vw, vh, now = 0) {
   const s = TILE * cam.z / GX;
   for (const [key, w] of digEntries()) {
     if (!w.p.nest && !w.p.crab) continue;
@@ -115,8 +115,6 @@ export function drawNests(ctx, cam, vw, vh, snowy = 0, now = 0) {
     if (x < -40 * s || y < -40 * s || x > vw + 40 * s || y > vh + 40 * s) continue;
     w.pic ??= p.crab ? ashore(paintCrabHole(p), p) : paint(p);
     const c = p.crab && cam.z >= 2 ? floodHole(w, key, now) : w.pic, k = s / (p.crab ? 3 : 2);
-    ctx.globalAlpha = 1 - snowy * 0.45;                                      // la nieve lo empolva
     ctx.drawImage(c, x - c.width / 2 * k, y - c.height / 2 * k, c.width * k, c.height * k);
-    ctx.globalAlpha = 1;
   }
 }

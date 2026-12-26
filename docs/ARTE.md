@@ -69,6 +69,7 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, u
 | Playa | `#e8d58a` | Montaña | `#7b7f87` |
 | Sabana | `#b9c35b` | Nieve | `#f2f4f7` |
 | Desierto | `#dca764` | Tierra radiactiva | `#8d8672` |
+| Tierra nevada en el mapa | `#dfe9f2` | Tierra nevada en la leyenda (`tag`) | `#b9d2e6` |
 | Selva (suelo) | `#2c7348` | Selva en la leyenda y la vista previa (`tag`) | `#1f6a4c` |
 | Cerezal (pasto) | `#7fb356` | Cerezal en la leyenda y la vista previa (`tag`) | `#eba6c0` |
 
@@ -90,8 +91,7 @@ Seis tonos por suelo, sacados del color del bioma con `hueShade`: el cuarto es e
 | Tierra húmeda | `#604834` `#7a5e40` `#92734e` `#a8885e` |
 | Peladar seco | `#8e804a` `#a08e56` `#b09c62` `#c0ac72` |
 | Hojarasca | `#564428` `#7a582c` `#9c7032` `#b88e42` |
-| Pétalos en el suelo (primavera) | `#be7e8e` `#d89aac` `#ecb6c6` `#f8d4de` |
-| Hojas caídas de cerezo (otoño) | `#70302c` `#963e2e` `#ba5634` `#d67a46` |
+| Pétalos en el suelo del cerezal | `#be7e8e` `#d89aac` `#ecb6c6` `#f8d4de` |
 | Tierra arada (`TILL`, mezclada con el color del bioma) | `#3e2624` `#543528` `#6c462c` `#845936` `#9c6e44` `#b88a5a` |
 
 ![Suelo antes y ahora, v239](img/suelo-antes-y-ahora.jpg)
@@ -109,7 +109,7 @@ Seis tonos por suelo, sacados del color del bioma con `hueShade`: el cuarto es e
 - **Los surcos** van cada 4 puntos, apenas torcidos y con terrones: muy lisos parecen tablas de madera.
 - **Los pétalos del suelo salen de cada cerezo en pie** (`syncPetals`): amontonados bajo las copas y sueltos en el borde. Los que caen por el aire son de `render/petals.js`.
 
-![Un cerezal en primavera, v309](img/cerezal.jpg)
+![Un cerezal, v309](img/cerezal.jpg)
 
 - **Nada de flores ni comida dibujadas en el suelo:** las flores de verdad las pone `drawFlowers`.
 
@@ -126,24 +126,26 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 | Follaje | Tonos |
 |---|---|
-| Roble, verano | `#1d3f38` `#28583a` `#377839` `#50963f` `#76b54b` `#a9d267` |
-| Roble, otoño | `#5a2b34` `#85402e` `#b25d2c` `#d6822f` `#eea844` `#fad076` |
+| Roble | `#1d3f38` `#28583a` `#377839` `#50963f` `#76b54b` `#a9d267` |
 | Pino | `#142e34` `#1b433c` `#265a42` `#36734a` `#53905a` `#82b276` |
 | Corteza | `#33242c` `#50352f` `#745038` `#987048` `#bc9462` |
 
 ![Árboles antes y ahora, v243](img/arboles-antes-y-ahora.jpg)
 
 - **El desierto** (`desertAt` en `ground.js`): arena con dunas de lomo claro y caída en sombra, pedregal y barro partido, en siete tonos sacados del color del bioma. No cuaja la nieve, tampoco en el oasis (`warmAt`).
-- **El cactus gigante** (`drawSaguaro`) es un cilindro con costillas y espinas salteadas, apenas más claras que el verde: en filas parejas y blancas parecían una trama. Se arruga cuando hace días que no llueve, florece en primavera y no se mueve con el viento. La flor de la punta va suelta; una franja blanca corrida se leía como nieve.
+- **El cactus gigante** (`drawSaguaro`) es un cilindro con costillas y espinas salteadas, apenas más claras que el verde: en filas parejas y blancas parecían una trama. Se arruga cuando hace días que no llueve y no se mueve con el viento. La flor de la punta va suelta; una franja blanca corrida se leía como nieve.
 
 ![El desierto](img/desierto.jpg)
 
 - **La selva** (v361): el verde más oscuro y azulado del mapa. Se lee por pisos: la ceiba, más clara y más alta, asoma sobre la caoba oscura; debajo, helechos gigantes y bananeros. Las lianas (`lianas`) nacen del borde de abajo de la copa. En el piso van helechos y hojas anchas en vez de pasto (`tile` en `grass.js`).
 
 ![La selva](img/selva.jpg)
+- **La tierra nevada** (v368): el manto usa los cinco tonos de la nieve, con sombras lilas, y deja ver algún claro de tierra helada y briznas secas. Pinos nevados (`pine*`) en manchones, separados por llanos blancos, y pocos abedules pelados (`bare`) para que no sea todo igual. Los cortes bajitos del terreno se pintan de nieve en sombra: en negro parecían basura tirada. Los copos son de 3 o 4 píxeles y caen solo sobre la nieve.
+
+![La tierra nevada](img/nieve.jpg)
 
 - **La copa son bochas de penachos**, no una mancha con ruido: cada penacho tiene lomo claro y base oscura, y se dibujan de arriba hacia abajo (`crown`). La bocha de adelante le hace sombra a la de atrás.
-- **El color sigue a la estación** (`foliage`): claro en primavera, hondo en verano, cada árbol con su tono en otoño, ramas peladas con nieve en invierno. En primavera y verano no hay árboles naranjas.
+- **El color sigue al bioma** (`foliage` con `lookOf`), no a la época: verde en casi todos, en flor los cerezos del cerezal, y con nieve o pelados en la tierra nevada. No hay árboles naranjas.
 - **Las ramitas de un píxel no llevan borde** (`p.fine`): con borde se empastan.
 - **La fruta cuelga y se cuenta** (`hang`, v300): el dibujo muestra cuánta tiene de verdad ese árbol (`fruitLevel`, de 0 a 3) y cambia cuando la juntan. Va repartida por la copa, de 2x2 (una sola las olivas y las cerezas) con una luz arriba a la izquierda. Los colores de cada fruta están en `src/data/harvest.js`.
 - **Cada frutal se reconoce sin fruta:** el olivo es gris verdoso y de tronco torcido, el bananero es un tallo de vainas pardas con hojas anchas, rajadas, que se arquean (`drawBanana`; al dueño no le gustó el primero, verde claro y sin sombra: "no concuerda con los sprites de otros árboles"), el naranjo tiene la copa redonda y oscura.
@@ -183,7 +185,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 - **Nubes** (`clouds.js`): muchos copos redondos; la altura y la luz de cada punto son las del copo más alto. Seis tonos, de `#8a9ac2` a `#fffdf6`, con el grano del suelo y el borde medio transparente. Todas las sombras van debajo de todas las nubes.
 - **Algas** (`algae.js`): crecen en manchones por ruido, no por casilla. Apagadas y a medio transparentar: opacas parecían arbolitos parados en el mar. En el mar no van donde rompe la ola. Cada mata entra entera en el agua pintada (`placeIn`, con `inWater`), con un punto libre hasta la tierra (v313).
-- **Nenúfares** (`lilies.js`, v308): 32 puntos por casilla, como la rana que se les para encima. Hoja ovalada (alto 0,66 del ancho) con su tajo, nervios, canto claro arriba y sombra corta en el agua. Seis tonos, de `#1d4a40` a `#a4ca6a`; en otoño, otros seis amarillos y pardos. Tres de cada cuatro brotan pegadas a otra: repartidas parejo parecían puntitos.
+- **Nenúfares** (`lilies.js`, v308): 32 puntos por casilla, como la rana que se les para encima. Hoja ovalada (alto 0,66 del ancho) con su tajo, nervios, canto claro arriba y sombra corta en el agua. Seis tonos, de `#1d4a40` a `#a4ca6a`. Tres de cada cuatro brotan pegadas a otra: repartidas parejo parecían puntitos.
 
 ![Nenúfares con una rana, v308](img/nenufares.jpg)
 
@@ -220,7 +222,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 ![Nidos y perezosos, antes y desde la v366](img/en-los-arboles.jpg)
 
-- Tres capas, todas con los puntos del mismo árbol (`pixelsOf`): el **hueco** (sus hojas, a 0,6 o 0,72 de luz), el nido o el animal, y las **hojas de adelante**, en penachos con luz arriba y sombra abajo. Como son sus propios puntos en su lugar, siempre combinan, también en otoño y con nieve.
+- Tres capas, todas con los puntos del mismo árbol (`pixelsOf`): el **hueco** (sus hojas, a 0,6 o 0,72 de luz), el nido o el animal, y las **hojas de adelante**, en penachos con luz arriba y sombra abajo. Como son sus propios puntos en su lugar, siempre combinan, también con nieve.
 - Las hojas no van sobre la cara ni el cuerpo del que está quieto, ni sobre los huevos: se tiene que ver qué hay.
 - La rama del perezoso (`boughIn`, v367) va en los puntos del árbol: sale del tronco, se curva, se afina y la tapan las hojas. Un palo derecho, aunque tuviera la corteza y las puntas tapadas, no le gustó ("no está bien integrada a los árboles"). La del jaguar también lleva la corteza de su árbol (`barkTones`).
 
@@ -250,7 +252,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 - La tierra radiactiva es ceniza `#8d8672` partida en placas, con musgo `#949c3e`. Los árboles son los que había, secos y color óxido. Nada de verde flúor: lo que brilla son pocas motas, de noche.
 - Lo que le crece (v339, `src/render/waste-life.js`): costra negra fina y cortada (si es maciza parece un animal echado), setas, hojarasca óxido y ajenjo gris verdoso de 2 a 5 tallos de distinto alto, corridos de la grilla (parejos parecen una cerca). Las hojas `sickly` son ralas y amarillentas; el pino `forked` no tiene punta.
 - Las marcas de los animales (v339, `src/render/marks.js`) son una mezcla sobre el dibujo terminado: manchas blancas, oscuro, blanco entero, pelado. No hay que dibujar cada especie de nuevo.
-- `snag` es el árbol pelado sin nieve; `bare` lleva nieve y es solo para el invierno.
+- `snag` es el árbol pelado sin nieve; `bare` lleva nieve y es solo para la tierra nevada.
 
 ### El ícono del juego (v269)
 
@@ -369,7 +371,7 @@ Cómo se dibujan (v252, `render/build-kit.js`):
 - Techos, paredes y piedras tienen piezas de ancho desparejo, y la junta se marca donde hace falta. Nada de grillas parejas ni rayas de punta a punta.
 - Paja: capas de 6 puntos con el borde de abajo roto y en sombra. Tejas: medias cañas con la punta redonda. Piedra de campo: cantos redondeados sin hileras. Sillar (castillo y murallas): bloques largos con la junta apenas más oscura.
 - Frente con luz arriba a la izquierda, costado dos tonos más oscuro, sombra del alero de 3 filas, pie húmedo. El borde (`framed`) es el tono oscuro de la parte que toca, y al pie no lleva: la casa sale del suelo.
-- Lo que da al cielo se pinta con `roof` o se marca con `sky`: ahí se junta la nieve en invierno (4 pasos, según `snowCover`).
+- Lo que da al cielo se pinta con `roof` o se marca con `sky`: ahí se junta la nieve si la casilla es de tierra nevada (`coldAt`).
 - Las murallas y cercas se unen entre casillas: hiladas, sogas y travesaños caen siempre en las mismas filas, y la piedra que cruza lleva el mismo tono a los dos lados.
 - De lejos, el mismo dibujo a la mitad (`half`), nunca otro.
 
@@ -417,6 +419,6 @@ El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redo
 Cómo se agrega un sprite y qué puede hacer la placa de video: "Cómo llega un sprite a la pantalla", en [ARQUITECTURA.md](ARQUITECTURA.md).
 
 1. Miralo en el juego, no suelto: zoom normal, de cerca, de lejos.
-2. En tierra y en agua, de día y de noche, en invierno con nieve, con y sin shaders.
+2. En tierra y en agua, de día y de noche, en la tierra nevada, con y sin shaders.
 3. Al lado de otras especies y edificios: tamaño, estilo y que nada se encime.
 4. Elegido (borde amarillo), cría, viejo, dormido y muerto, si es un ser vivo.

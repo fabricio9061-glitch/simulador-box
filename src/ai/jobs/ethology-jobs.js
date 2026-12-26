@@ -224,7 +224,7 @@ export const ETHOLOGY_JOBS = {
     end(ctx, e, job) {
       const { w, grid, tick } = ctx, M = mem(ctx, e), male = w.get(e, 'Sex')?.sex === 'M', bear = w.get(e, 'Species').id === 'bear';
       if (!job.at) { M.rub = tick + 400; return; }
-      M.rub = days(ctx, 0.6, 1.1) + (bear && !male ? Math.round(1.3 * TPD) : 0) - (bear && (grid.season ?? 0) === 0 ? Math.round(0.35 * TPD) : 0);   // el macho casi el triple; más en primavera
+      M.rub = days(ctx, 0.6, 1.1) + (bear && !male ? Math.round(1.3 * TPD) : 0);   // el macho casi el triple
       relax(w, e, 0.12);
       if (!bear) { w.get(e, 'Brain').mudUntil = tick; return; }
       const L = (grid.rubs ??= []), r = rubAt(grid, job.tree), rec = { i: job.tree, e, sex: w.get(e, 'Sex')?.sex, at: tick, n: (r?.n ?? 0) + 1 };
@@ -267,8 +267,8 @@ export const ETHOLOGY_JOBS = {
   Browse: {
     label: 'Va a comer hojas de un árbol',
     start(ctx, e, job) {
-      const { w, grid, tick } = ctx, [x, y] = tileOf(w.get(e, 'Position')), s = grid.season ?? 0;
-      const i = treeBy(grid, x, y, 6, q => leavesLeft(grid, q, tick, s) > 0.1);
+      const { w, grid, tick } = ctx, [x, y] = tileOf(w.get(e, 'Position'));
+      const i = treeBy(grid, x, y, 6, q => leavesLeft(grid, q, tick) > 0.1);
       job.tree = i; job.t = 0;
       job.ok = i >= 0 && goTo(ctx, e, i % grid.w, (i / grid.w) | 0, { adjacent: true, maxNodes: 700 });
     },
@@ -281,7 +281,7 @@ export const ETHOLOGY_JOBS = {
       if (!job.at) { job.at = true; count(grid, goat ? 'cabraHojas' : 'ciervoHojas'); }
       job.label = goat ? (w.get(e, 'Sex')?.sex === 'F' ? 'Parada' : 'Parado') + ' en dos patas, come las hojas de arriba' : 'Ramoneando hojas de las ramas bajas';
       if (++job.t % 10 === 0) {
-        if (!grid.tree[job.tree] || !takeLeaves(grid, job.tree, tick, grid.season ?? 0, 0.02)) return 'DONE';   // no quedan hojas a su alcance
+        if (!grid.tree[job.tree] || !takeLeaves(grid, job.tree, tick, 0.02)) return 'DONE';   // no quedan hojas a su alcance
         n.hunger = Math.min(1, n.hunger + 0.02);
       }
       return n.hunger >= 0.97 ? 'DONE' : 'RUNNING';

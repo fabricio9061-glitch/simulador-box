@@ -3,11 +3,11 @@
 // del mundo (componente 'Critter') con la misma mente que los animales grandes (critter-mind.js); su cuerpo y lo que
 // hace viven en el mundo (critter-store.js; grid.critters es una vista) y se guardan con la partida. Ninguna aparece de la nada: el mundo arranca con algunas y
 // después todas nacen de sus padres (los nacimientos, la cría y los territorios están en critter-life.js).
-// Patos: en otoño se van al sur en bandada en V y en primavera vuelven los que aguantaron el viaje (con los patitos ya
+// Patos: si se les seca el lago se van en bandada en V, y después vuelven los que aguantaron el viaje (con los patitos ya
 //   grandes); crían patitos que los siguen en fila, comen con la cola para arriba, duermen en el agua o en la orilla
 //   (donde un zorro los puede agarrar) y se espantan de la gente.
 // Ranas: en la orilla de los lagos; de noche y con lluvia croan, cazan moscas con la lengua y se tiran al agua si alguien
-//   se acerca. En invierno hibernan en el barro; en primavera ponen huevos y los renacuajos salen ranitas en verano.
+//   se acerca. Ponen huevos una vez por año y los renacuajos salen ranitas.
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
@@ -19,7 +19,7 @@ import { fireRun } from './fire-life.js';
 import { lavaRun } from './lava-life.js';
 import { galeRun } from './tornado.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { SEASON_DAYS } from './seasons.js';
+import { PHASE_DAYS, phaseOf } from './climate.js';
 import { SPECIES } from '../data/species.js';
 import { floatText, burst } from '../core/fx.js';
 import { hash } from '../core/rng.js';
@@ -193,15 +193,15 @@ export function critterSystem(w, grid, rng, tick) {
   if (grid._w !== w) Object.defineProperty(grid, '_w', { value: w, writable: true, configurable: true, enumerable: false });
   const list = grid.critters;
   const cs = grid.critterState ??= newCritterState();
-  const season = grid.season ?? 0, hour = hourOf(tick), day = Math.floor(tick / TICKS_PER_DAY), sd = day % SEASON_DAYS;
-  const year = Math.floor(day / (SEASON_DAYS * 4)), wet = grid.weather === 'rain' || grid.weather === 'snow';
+  const phase = phaseOf(tick), hour = hourOf(tick), day = Math.floor(tick / TICKS_PER_DAY), sd = day % PHASE_DAYS;
+  const year = Math.floor(day / (PHASE_DAYS * 4)), wet = grid.weather === 'rain' || grid.weather === 'snow';
   if (cs.year !== year) { cs.year = year; cs.arrived = {}; cs.departed = {}; cs.bred = {}; cs.told = {}; }
   const env = {
-    hour, season, sd, wet, year, tick,
+    hour, phase, sd, wet, year, tick,
     night: hour >= 20.5 || hour < 5.5,
     owlNight: hour >= 19.3 || hour < 5.7,
-    batTime: season !== 3 && !wet && (hour >= 19.6 || hour < 5.2),
-    frogSing: (season <= 1 || (season === 2 && sd < 2)) && (hour >= 19.5 || hour < 5 || grid.weather === 'rain'),
+    batTime: !wet && (hour >= 19.6 || hour < 5.2),
+    frogSing: (hour >= 19.5 || hour < 5 || grid.weather === 'rain'),
     centers: cs.centers ?? new Map(),
   };
   env.w = w;
@@ -304,13 +304,13 @@ export function critterSystem(w, grid, rng, tick) {
 const newDuck = (L, x, y, sex, rng, extra = {}) => ({ k: 'duck', L: L.id, x, y, z: 0, s: 'idle', t: 20 + Math.floor(rng() * 60), sex, face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, ph: rng() * 6, ...extra });
 
 // ---- la pareja y el lugar en la bandada (salen de lo que cada pato ve y recuerda: ai/rank.js) ----
-// Como el pato de verdad (el ánade real): las parejas se forman en otoño e invierno, dentro de la bandada. Los machos se
+// Como el pato de verdad (el ánade real): las parejas se forman antes de la época de cría, dentro de la bandada. Los machos se
 // lucen y la hembra elige: se fija en lo que ve (bien comido, sano, el que le gana a los otros). Desde ahí el macho anda
 // pegado a ella y la cuida. En la bandada los que están en pareja les ganan el lugar a los solos (se defienden de a dos).
 const uidD = o => o.uid ??= 1 + Math.floor(Math.random() * 2 ** 30);
 const freeDuck = o => !o.mate || o.mate.gone || o.mate.away;
 function duckPairing(grid, rng, d, tick, env) {
-  if (d.sex !== 'F' || d.young || !freeDuck(d) || (env.season !== 2 && env.season !== 3 && !(env.season === 0 && env.sd === 0)) || rng() > 0.05) return;
+  if (d.sex !== 'F' || d.young || !freeDuck(d) || (env.phase < 2 && !(env.phase === 0 && env.sd === 0)) || rng() > 0.05) return;
   let best = null, bs = 0;
   for (const m of grid.critters) {
     if (m.k !== 'duck' || m.sex !== 'M' || m.young || m.gone || m.L !== d.L || !freeDuck(m) || Math.hypot(m.x - d.x, m.y - d.y) > 4) continue;
@@ -346,7 +346,7 @@ export function duckText(grid, d, tick) {
   const out = [];
   if (w + l) out.push(`en la bandada le gana el lugar a ${w === 0 ? 'ninguno' : w === 1 ? 'uno' : w} y le cede a ${l === 0 ? 'ninguno' : l === 1 ? 'uno' : l}`);
   if (!freeDuck(d) && d.sex === 'M') out.push('anda pegado a su pareja y la cuida');
-  else if (freeDuck(d) && (grid.season === 2 || grid.season === 3)) out.push(d.sex === 'F' ? 'todavía no eligió pareja' : 'se luce para que lo elija una hembra');
+  else if (freeDuck(d) && phaseOf(tick) >= 2) out.push(d.sex === 'F' ? 'todavía no eligió pareja' : 'se luce para que lo elija una hembra');
   return out.join(' · ');
 }
 function duckStep(grid, rng, d, tick, env) {
@@ -740,8 +740,8 @@ function flockStep(grid, rng, f) {
     m.face = lead.face; m.hx = hx; m.hy = hy;
   }
   if (f.mode === 'out') {
-    if (lead.y > grid.h + 8 || lead.y < -8 || lead.x < -8 || lead.x > grid.w + 8) {   // se fueron al sur: ahí pasan el invierno
-      for (const m of live) goSouth(m, m.home ?? f.from ?? -1);            // los mismos patos pasan el invierno en el sur (fuera del mapa)
+    if (lead.y > grid.h + 8 || lead.y < -8 || lead.x < -8 || lead.x > grid.w + 8) {   // se fueron de la isla
+      for (const m of live) goSouth(m, m.home ?? f.from ?? -1);            // los mismos patos esperan fuera del mapa
       f.done = true;
     }
     return;
@@ -758,13 +758,12 @@ function flockStep(grid, rng, f) {
   f.done = true;
 }
 
-// Cada 50 ticks: partidas al sur, regresos en primavera y lagos que se secan. Ningún pato aparece de la nada:
-// vuelven los que se fueron en otoño (menos los que no aguantaron el viaje), con los patitos de ese año ya grandes.
+// Cada 50 ticks: lagos que se secan (los patos se mudan) y regreso de los que se fueron. Ningún pato aparece de la nada:
+// vuelven los que se fueron (menos los que no aguantaron el viaje).
 function keepDucks(grid, rng, list, tick, env, cs) {
-  const { season, sd, hour } = env;
+  const { phase, hour } = env;
   const byLake = new Map(), centers = new Map();
   for (const d of list) if (d.k === 'duck' && !d.gone && !d.flock && !d.away) { const l = byLake.get(d.L); if (l) l.push(d); else byLake.set(d.L, [d]); }
-  const leaving = (season === 2 && sd >= 3) || season === 3;
   let news = null;
   for (const L of grid.lakes) {
     const ducks = byLake.get(L.id) ?? [];
@@ -784,29 +783,23 @@ function keepDucks(grid, rng, list, tick, env, cs) {
       news = `Los patos dejaron el ${L.name}: se está secando`;
       continue;
     }
-    if (leaving && hour >= 8 + (L.id % 6)) {                            // otoño: se juntan y se van volando al sur
-      const go = ducks.filter(d => d.s !== 'fly');
-      if (!go.length) continue;
-      launchFlock(grid, rng, go, 'out', go[0].x + (rng() - 0.5) * 16, grid.h + 12, null);
-      if (!cs.told.gone) { cs.told.gone = true; news = `Los patos ${ofL(L)} se fueron volando al sur: vuelven en primavera los que aguanten el viaje`; }
-    }
   }
   cs.centers = centers;
-  if (season === 0 && (cs.south?.length || list.some(d => d.k === 'duck' && d.away && !d.gone))) news = ducksBack(grid, rng, list, env, cs) ?? news;
-  for (const d of list) if (d.k === 'duck' && d.young && season >= 2) { d.young = false; d.mom = d.lead = null; delete d.adopted; delete d.alone; d.sex ??= rng() < 0.5 ? 'M' : 'F'; d.home = d.L; }   // los patitos ya crecieron
+  if ((cs.south?.length || list.some(d => d.k === 'duck' && d.away && !d.gone))) news = ducksBack(grid, rng, list, env, cs) ?? news;
+  for (const d of list) if (d.k === 'duck' && d.young && phase >= 2) { d.young = false; d.mom = d.lead = null; delete d.adopted; delete d.alone; d.sex ??= rng() < 0.5 ? 'M' : 'F'; d.home = d.L; }   // los patitos ya crecieron
   return news;
 }
-// Primavera: vuelven del sur, escalonados, los que se fueron (~1 de cada 5 no aguanta el viaje: cazadores, tormentas,
+// Vuelven, escalonados, los que se fueron (~1 de cada 5 no aguanta el viaje: cazadores, tormentas,
 // cansancio). Cada uno a su lago; si el lago ya no sirve o está lleno, los que sobran eligen otro: así se pueblan lagos nuevos.
-// Un ave que migra no desaparece: se va del mapa (away) con su carácter, su memoria y su edad, y en primavera vuelve ella.
+// Un ave que migra no desaparece: se va del mapa (away) con su carácter, su memoria y su edad, y después vuelve ella.
 export function goSouth(m, home) { m.flock = null; m.away = true; m.s = 'south'; m.home = home; m.L = -1; m.x = -60; m.y = -60; m.z = 0; m.prey = null; m.young = false; }
 function ducksBack(grid, rng, list, env, cs) {
-  const { sd, hour } = env, byHome = new Map();
+  const { hour } = env, byHome = new Map();
   for (const d of list) if (d.k === 'duck' && d.away && !d.gone) { const l = byHome.get(d.home) ?? []; l.push(d); byHome.set(d.home, l); }
   for (const b of cs.south) { const l = byHome.get(b.L); if (l) l.push(b); else byHome.set(b.L, [b]); }   // (partidas viejas: los que se fueron sin cuerpo)
   let news = null;
   for (const [lid, group] of byHome) {
-    if (sd === 0 && hour < 9 + (((lid % 5) + 5) % 5)) continue;          // no llegan todos a la misma hora
+    if (hour < 9 + (((lid % 5) + 5) % 5)) continue;                       // no llegan todos a la misma hora
     cs.south = cs.south.filter(b => !group.includes(b));
     const back = group.filter(b => { if (rng() < 0.82) return true; if (b.k) die(b, 'viaje al sur'); return false; });   // el viaje es largo: cazadores, tormentas, cansancio
     cs.lostSouth = (cs.lostSouth ?? 0) + group.length - back.length;
@@ -857,10 +850,10 @@ export function spawnDucks(grid, rng, list, L, n) {
     if (p) list.push(newDuck(L, p[0], p[1], k % 2 ? 'F' : 'M', rng));
   }
 }
-// Una vez por día: en primavera nacen los patitos; algunos no llegan a grandes (lucios, zorros, garzas).
+// Una vez por día: en la época de cría nacen los patitos; algunos no llegan a grandes (lucios, zorros, garzas).
 export const hunterName = (w, e) => ({ fox: 'zorro', wolf: 'lobo', bear: 'oso', snake: 'serpiente' })[w?.get(e, 'Species')?.id] ?? 'cazado';   // quién lo cazó (para la cadena alimentaria)
 function duckDay(grid, rng, list, env, cs) {
-  const spring = env.season === 0 && env.sd >= 1, early = env.season === 1 && env.sd <= 2;
+  const spring = env.phase === 0 && env.sd >= 1, early = env.phase === 1 && env.sd <= 2;   // la época de poner, y los primeros días después
   if (!spring && !early) return null;
   let born = 0, again = 0;
   const lakes = [];
@@ -914,8 +907,7 @@ function duckDay(grid, rng, list, env, cs) {
 function frogStep(grid, rng, f, tick, env) {
   const L = grid.lakes[f.L];
   if (!L || L.sea) { f.gone = true; return; }
-  if (f.s === 'hib') {                                                  // hibernando en el barro del fondo: en primavera despierta
-    if (env.season === 3) return;
+  if (f.s === 'hib') {                                                  // partidas de cuando hibernaban: despierta
     const ring = ringOf(grid, L).tiles;
     if (!ring.length) return;
     [f.x, f.y] = pointIn(grid, ring[Math.floor(rng() * ring.length)], rng);
@@ -923,9 +915,8 @@ function frogStep(grid, rng, f, tick, env) {
     f.s = 'sit'; f.z = 0; f.t = 60 + Math.floor(rng() * 200); if (w) f.face = w[0] >= f.x ? 1 : -1;
     return;
   }
-  if (f.s === 'under') {                                                // abajo del agua (o hibernando en el barro)
+  if (f.s === 'under') {                                                // abajo del agua
     if (--f.t > 0) return;
-    if (env.season === 3) { f.s = 'hib'; return; }                    // se entierra en el barro hasta la primavera
     if (f.leave) { f.gone = true; return; }
     const tar = env.pond?.get(L.id)?.fish.find(q => q.sp === 1 && !q.gone && (q.sz ?? 1) >= 1 && (q.vf ?? 1) < 0.6 && Math.hypot(q.x - f.x, q.y - f.y) < 4);
     if (tar && rng() < (f.young ? 0.06 : 0.015)) {                        // una trucha grande la estaba esperando abajo
@@ -961,13 +952,13 @@ function frogStep(grid, rng, f, tick, env) {
     else { f.s = 'sit'; f.t = hungry(f) || f.srch || (f.dispU ?? 0) > tick ? 15 + Math.floor(rng() * 25) : 60 + Math.floor(rng() * 180); }
     return;
   }
-  if (f.pad != null && !padStands(grid, f.pad, tick)) {                // se quedó sin hoja: se pudrió en otoño, o bajó el agua
+  if (f.pad != null && !padStands(grid, f.pad, tick)) {                // se quedó sin hoja: se secó, o bajó el agua
     f.pad = null; f.sing = false;
     if (grid.lakeWet?.[tileI(grid, f.x, f.y)]) { f.s = 'under'; f.t = 60; addRing(grid, f.x, f.y); return; }
   }
   if (--f.t > 0) return;                                               // cantando (o al acecho) no se mueve
   f.sing = false;
-  if (f.leave || env.season === 3) { f.trip = null; dive(grid, rng, f); return; }
+  if (f.leave) { f.trip = null; dive(grid, rng, f); return; }
   if ((f.dispU ?? 0) > tick && frogDisperse(grid, rng, f, tick, env)) return;   // ranita que se fue de su laguna: sigue su camino
   if (f.trip && frogTrip(grid, rng, f, L, tick, env)) return;          // de recorrida tierra adentro, buscando bichos
   // La que pasa hambre días seguidos en su laguna, o ve que se seca, se va (las jóvenes, antes; la grande aguanta más): no sabe dónde
@@ -975,7 +966,7 @@ function frogStep(grid, rng, f, tick, env) {
   if ((f.vf ?? 1) < 0.45) f.lean ??= tick; else if ((f.vf ?? 1) > 0.6) f.lean = undefined;
   if ((f.vf ?? 1) > 0.8) f.srch = false;
   const dry = drying(grid, L), patient = TICKS_PER_DAY * (f.young ? 1.2 : 2.6 + mindOfC(f).nervous - mindOfC(f).curious);
-  const wb = (dry && rng() < 0.05) || (f.young ? env.season === 1 || env.season === 2 : true) && f.lean != null && tick - f.lean > patient ? waterBeside(grid, f.x, f.y) : null;
+  const wb = (dry && rng() < 0.05) || f.lean != null && tick - f.lean > patient ? waterBeside(grid, f.x, f.y) : null;
   if (wb) {
     frogLeaves(f, L, Math.atan2(f.y - wb[1], f.x - wb[0]) + (rng() - 0.5) * 2, tick, grid, dry);
     if (frogDisperse(grid, rng, f, tick, env)) return;
@@ -1071,7 +1062,7 @@ function frogLeaves(f, L, a, tick, grid, dry = true) {
   tallyMove(grid, 'ranaSeVa');
 }
 function frogDisperse(grid, rng, f, tick, env) {
-  if (env.season === 3 || f.leave) { f.dispU = 0; return false; }
+  if (f.leave) { f.dispU = 0; return false; }
   const w = waterBeside(grid, f.x, f.y);
   if (w) {
     const li = grid.lakeId?.[tileI(grid, w[0], w[1])], L2 = li >= 0 ? grid.lakes[li] : null;
@@ -1454,7 +1445,7 @@ function toPerch(grid, rng, o, small = null) {
 // dos primeras cuevas); después cada uno vive, caza, cría o se muere de hambre por su cuenta.
 export const colony = (c, k) => (k < 2 ? 4 : 0);
 // Cada cueva tiene su colonia: murciélagos de verdad, cada uno con su vida, que de día duermen colgados adentro (roost),
-// en invierno hibernan (hib) y al anochecer salen a cazar. Al principio (o en partidas viejas) se crean los que dice la cueva.
+// al anochecer salen a cazar. Al principio (o en partidas viejas) se crean los que dice la cueva.
 function seedCaves(grid, rng, list, tick, cs) {
   const caves = grid.caves ?? [];
   if (!caves.length) return;
@@ -1473,7 +1464,7 @@ function seedCaves(grid, rng, list, tick, cs) {
 }
 export function newBat(grid, k, rng, extra = {}) {
   const c = grid.caves[k];
-  return { k: 'bat', sex: rng() < 0.5 ? 'M' : 'F', cave: k, x: c.x + 0.5, y: c.y + 0.55, z: 0.5, zt: 1.5, s: (grid.season ?? 0) === 3 ? 'hib' : 'roost', t: 0, vx: 0, vy: 0, cx: c.x + 0.5, cy: c.y + 0.5, face: 1, ph: rng() * 6, ...extra };
+  return { k: 'bat', sex: rng() < 0.5 ? 'M' : 'F', cave: k, x: c.x + 0.5, y: c.y + 0.55, z: 0.5, zt: 1.5, s: 'roost', t: 0, vx: 0, vy: 0, cx: c.x + 0.5, cy: c.y + 0.5, face: 1, ph: rng() * 6, ...extra };
 }
 export const batHidden = c => c.k === 'bat' && (c.s === 'roost' || c.s === 'hib');   // adentro de la cueva: no se ven
 // Noches y noches sin bichos: se va a dormir a otra cueva, donde cace mejor (los de verdad cambian de refugio según la comida).
@@ -1490,10 +1481,9 @@ function batLeaves(grid, rng, b, env) {
 function batStep(grid, rng, b, env) {
   const c = grid.caves?.[b.cave];
   if (!c) { b.gone = true; return; }
-  if (b.s === 'hib') { if ((grid.season ?? 0) !== 3) b.s = 'roost'; return; }   // hibernando: casi no gasta (despierta en primavera)
+  if (b.s === 'hib') b.s = 'roost';                                    // partidas de cuando había invierno
   if (b.s === 'roost') {                                                 // colgado en la cueva
     b.x = c.x + 0.5; b.y = c.y + 0.55; b.z = 0.5;
-    if ((grid.season ?? 0) === 3) { b.s = 'hib'; return; }
     if (b.young && b.mom && !b.mom.gone) { b.vf = Math.max(b.vf ?? 1, b.mom.vf ?? 1); return; }   // la cría toma leche de la madre
     if (env.tick % 100 === 31 && !b.young && batLeaves(grid, rng, b, env)) return;
     const turn = Math.floor(((b.ph ?? 0) * 997 % 1) * 60);                          // cada uno sale a su hora (unos antes, otros después)
@@ -1775,7 +1765,7 @@ function bodyDist(c, x, y) {
 export function critterNear(grid, x, y, r = 0.8) {
   let best = null, bd = r;
   for (const c of grid.critters ?? []) {
-    if (c.k === 'ring' || c.gone || (c.k === 'crab' && c.s === 'hib') || batHidden(c)) continue;   // los escondidos también se pueden tocar (menos el cangrejo enterrado en invierno)
+    if (c.k === 'ring' || c.gone || (c.k === 'crab' && c.s === 'hib') || batHidden(c)) continue;   // los escondidos también se pueden tocar
     if (c.k === 'whale' || (c.k === 'stranded' && c.what === 'whale')) { const d = bodyDist(c, x, y) * 0.5; if (d < bd) { bd = d; best = c; } continue; }   // la ballena: todo el cuerpo
     if (c.k === 'shark' || (c.k === 'caiman' && !c.young && c.s !== 'bask' && c.s !== 'nest' && tileI(grid, c.x, c.y) >= 0 && grid.lakeWet?.[tileI(grid, c.x, c.y)])) {   // largos y vistos desde arriba: se los toca en cualquier parte del cuerpo
       const hx = c.hx ?? c.face ?? 1, hy = c.hy ?? 0, dx = x - c.x, dy = y - c.y, k = clamp(dx * hx + dy * hy, -1, 1), d = Math.hypot(dx - hx * k, dy - hy * k) + 0.05; if (d < bd) { bd = d; best = c; } continue;
@@ -1810,19 +1800,19 @@ function infoText(grid, best) {
     const name = best.young ? 'Patito' : best.sex === 'F' ? 'Pata' : 'Pato';
     const doing = best.flock ? (best.flock.mode === 'out' ? 'migrando al sur en bandada' : `llegando en bandada al ${lake}`)
       : best.s === 'go' ? (best.trek != null ? 'llevando a sus patitos caminando en fila a otra laguna, donde hay más comida' : best.then === 'brood' ? 'volviendo al nido a empollar' : best.then === 'rest' ? 'yendo a dormir a la orilla' : best.then === 'forage' ? 'saliendo a comer a la orilla' : 'volviendo al agua') : best.young ? (best.own ? 'se apartó a picotear algo por su cuenta' : best.peep > (grid.tickNow ?? 0) - 80 ? '¡vuelve apurado con su madre, piando!' : 'nadando cerca de su madre') : DUCK_DOING[best.s] ?? 'nadando';
-    const tip = best.young ? 'Sigue a su madre y aprende mirándola qué comer, pero tiene su carácter: el curioso se aparta a picotear, el valiente se aleja más y, cuando se ve lejos o se asusta, vuelve piando. En otoño ya vuela con los grandes' : 'Come algas, renacuajos, carpitas, huevos de peces, ranitas y bichos del suelo (hormigas, grillos, saltamontes y orugas). En primavera la pata hace el nido en tierra, cerca del agua, y empolla sus huevos. Se asusta si alguien se acerca; en otoño migra al sur';
+    const tip = best.young ? 'Sigue a su madre y aprende mirándola qué comer, pero tiene su carácter: el curioso se aparta a picotear, el valiente se aleja más y, cuando se ve lejos o se asusta, vuelve piando. Cuando crece ya vuela con los grandes' : 'Come algas, renacuajos, carpitas, huevos de peces, ranitas y bichos del suelo (hormigas, grillos, saltamontes y orugas). Una vez por año la pata hace el nido en tierra, cerca del agua, y empolla sus huevos. Se asusta si alguien se acerca';
     return `<strong>${name}${best.young ? '' : L?.sea ? ' de mar' : ' silvestre'}</strong>${best.flock ? doing : `${L?.sea ? 'En la costa' : `En el ${lake}`} · ${doing}`} · ${tip}`;
   }
   if (best.k === 'frog') {
     const away = !waterBeside(grid, best.x, best.y);
     const gone = (best.dispU ?? 0) > (grid.tickNow ?? 0);
-    const doing = gone ? 'se fue de su laguna, donde no encontraba qué comer: busca otra, cazando bichos por el camino' : best.s === 'under' ? ((best.vf ?? 1) < 0.5 ? 'abajo del agua un momento: con hambre sale enseguida a buscar bichos' : 'en el fondo del agua, quieta entre las plantas: espera que se vaya el peligro') : best.s === 'hib' ? 'hibernando enterrada en el barro del fondo: despierta en primavera'
+    const doing = gone ? 'se fue de su laguna, donde no encontraba qué comer: busca otra, cazando bichos por el camino' : best.s === 'under' ? ((best.vf ?? 1) < 0.5 ? 'abajo del agua un momento: con hambre sale enseguida a buscar bichos' : 'en el fondo del agua, quieta entre las plantas: espera que se vaya el peligro')
       : best.srch ? 'recorre la orilla buscando bichos: tiene hambre y por acá no ve ninguno' : best.s === 'sit' ? (best.sing ? 'croando para llamar a las hembras' : best.pad != null ? 'parada en un nenúfar, al acecho' : away ? 'lejos del agua, buscando bichos para comer' : 'quieta en la orilla, acechando insectos')
       : best.s === 'hop' ? (hungry(best) ? 'saltando tras un bicho: tiene hambre' : best.toPad != null ? 'saltando a un nenúfar' : 'saltando por la orilla') : '¡saltando al agua!';
-    return `<strong>${best.young ? 'Ranita' : 'Rana'}</strong>${gone ? 'Lejos del agua' : `Orilla del ${lake}`} · ${doing} · Caza moscas, mariposas, grillos y saltamontes con la lengua; si alguien se acerca, se tira al agua. En invierno hiberna en el barro`;
+    return `<strong>${best.young ? 'Ranita' : 'Rana'}</strong>${gone ? 'Lejos del agua' : `Orilla del ${lake}`} · ${doing} · Caza moscas, mariposas, grillos y saltamontes con la lengua; si alguien se acerca, se tira al agua.`;
   }
   if (best.k === 'owl') {
-    if (best.young && best.nest) return '<strong>Pichón de búho</strong>en un nido viejo de ramas que dejó otra ave: espera que los padres le traigan ratones · Los búhos no arman nidos: usan los que encuentran. Aprende a volar en verano';
+    if (best.young && best.nest) return '<strong>Pichón de búho</strong>en un nido viejo de ramas que dejó otra ave: espera que los padres le traigan ratones · Los búhos no arman nidos: usan los que encuentran. Aprende a volar en unos días';
     const doing = best.sit ? `echada sobre sus huevos (${best.eggs.n}): el macho le trae la comida` : { roost: 'durmiendo en su árbol, al lado del nido', bring: 'llevando comida al nido', perch: 'posado en una rama, mirando y escuchando', swoop: 'bajando en picada sobre una presa', eat: 'comiendo lo que cazó', cache: 'volando a comer lo que guardó la noche anterior', fly: 'volando sin hacer ruido', quarter: 'volando bajo sobre el campo, escuchando si se mueve un ratón', home: 'volviendo a su árbol' }[best.s] ?? '';
     const ATE = { mouse: 'un ratón', rabbit: 'un conejo', bat: 'un murciélago', frog: 'una rana' };
     const own = grid._w ? killText(grid._w, best, best.x, best.y, grid.tickNow ?? 0) : '';
@@ -1830,7 +1820,7 @@ function infoText(grid, best) {
   }
   if (best.k === 'bat') {
     const c = grid.caves?.[best.cave];
-    return `<strong>Murciélago</strong>De la ${c?.name ?? 'cueva'} · ${best.s === 'home' ? 'volviendo a la cueva' : best.prey ? '¡persiguiendo un bicho que oyó!' : 'volando en la oscuridad: oye el eco de sus chillidos para encontrar moscas, mariposas, grillos y saltamontes'}${best.ate ? ` (atrapó ${best.ate} esta noche)` : ''} · Salen al anochecer; en invierno hibernan colgados en la cueva`;
+    return `<strong>Murciélago</strong>De la ${c?.name ?? 'cueva'} · ${best.s === 'home' ? 'volviendo a la cueva' : best.prey ? '¡persiguiendo un bicho que oyó!' : 'volando en la oscuridad: oye el eco de sus chillidos para encontrar moscas, mariposas, grillos y saltamontes'}${best.ate ? ` (atrapó ${best.ate} esta noche)` : ''} · Salen al anochecer; de día duermen colgados en la cueva`;
   }
   if (best.k === 'eagle') {
     const doing = best.sit ? `echada sobre sus huevos (${best.eggs.n}): el macho le trae la comida` : { nest: 'en su nido, arriba de un árbol', bring: 'llevando comida al nido', soar: 'planeando en círculos, mirando el suelo', dive: '¡bajando en picada sobre una presa!', eat: 'comiendo lo que cazó', climb: 'subiendo', lift: 'subiendo con una tortuga en las garras, para soltarla sobre las piedras', drop: 'mirando si se partió el caparazón', home: 'volviendo al nido' }[best.s] ?? 'planeando';
@@ -2000,7 +1990,6 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
     return 'Un buitre: vuela a un risco de la montaña y de día planea buscando cadáveres para comer';
   }
   if (kind === 'swallow') {
-    if ((grid.season ?? 0) >= 2) return 'Las golondrinas pasan el otoño y el invierno en el sur: vuelven en primavera';
     if (!releaseSwallows(grid, w, rng, list, x, y)) return 'Las golondrinas no encontraron dónde hacer el nido';
     return 'Llegó una pareja de golondrinas: hace su nido de barro bajo un alero (o en las rocas) y caza moscas, mariposas, abejas y saltamontes al vuelo';
   }
@@ -2037,7 +2026,7 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
     const land = bd >= 1.5;                                             // lejos de la playa: aparecen donde se tocó y van solos hasta la arena
     for (let k = 0; k < 4; k++) {
       const j = bt.filter(i => Math.hypot(i % grid.w - best % grid.w, ((i / grid.w) | 0) - ((best / grid.w) | 0)) < 4);
-      const c = newCrab(grid, j[Math.floor(rng() * j.length)] ?? best, rng, { s: 'pick', t: 30, sex: k % 2 ? 'F' : 'M', born: (grid.tickNow ?? 0) - TICKS_PER_DAY * SEASON_DAYS * 4 });
+      const c = newCrab(grid, j[Math.floor(rng() * j.length)] ?? best, rng, { s: 'pick', t: 30, sex: k % 2 ? 'F' : 'M', born: (grid.tickNow ?? 0) - TICKS_PER_DAY * PHASE_DAYS * 4 });
       if (land) { c.x = x + 0.2 + rng() * 0.6; c.y = y + 0.3 + rng() * 0.6; c.s = 'home'; c.v = 0.05; c.out = 1; }
       list.push(c);
     }
@@ -2051,20 +2040,20 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
     if (at < 0) return 'Las tortugas marinas nadan en el mar, cerca de la costa';
     const land = at !== y * grid.w + x;                                 // lejos de la costa: aparecen donde se tocó y van solas hasta ahí
     for (const sex of ['F', 'M']) {
-      const t = newTurtle(grid, at % grid.w + 0.5 + (sex === 'M' ? 0.8 : 0), ((at / grid.w) | 0) + 0.5, sex, rng, { born: (grid.tickNow ?? 0) - TICKS_PER_DAY * SEASON_DAYS * 4 * 6, lastNest: -9 });
+      const t = newTurtle(grid, at % grid.w + 0.5 + (sex === 'M' ? 0.8 : 0), ((at / grid.w) | 0) + 0.5, sex, rng, { born: (grid.tickNow ?? 0) - TICKS_PER_DAY * PHASE_DAYS * 4 * 6, lastNest: -9 });
       if (land) { t.tx = t.x; t.ty = t.y; t.x = x + 0.5 + (sex === 'M' ? 0.9 : 0); t.y = y + 0.6; t.face = t.tx >= t.x ? 1 : -1; t.s = 'back'; t.v = 0.012; t.out = 1; }
       list.push(t);
     }
     if (land && swam) return seaWet(grid, x + 0.5, y + 0.5) ? 'Una pareja de tortugas marinas mar adentro: nadan hacia la costa' : `Una pareja de tortugas marinas${many.replace(': nadan hacia la orilla', ' dulce: van a buscar el mar')}`;
-    if (land) return 'Una pareja de tortugas marinas: se arrastran hasta el mar. En verano, de noche, la hembra vuelve a la playa a poner sus huevos';
-    return beachOf(grid).tiles.length ? 'Una pareja de tortugas marinas: en verano, de noche, la hembra sale a la playa a poner sus huevos' : 'Una pareja de tortugas marinas... pero no hay playa de arena donde poner los huevos';
+    if (land) return 'Una pareja de tortugas marinas: se arrastran hasta el mar. Cada dos o tres años, de noche, la hembra vuelve a la playa a poner sus huevos';
+    return beachOf(grid).tiles.length ? 'Una pareja de tortugas marinas: cada dos o tres años, de noche, la hembra sale a la playa a poner sus huevos' : 'Una pareja de tortugas marinas... pero no hay playa de arena donde poner los huevos';
   }
   if (kind === 'caiman') {
     const on = landedOn(grid, x, y), txt = releaseCaiman(grid, rng, list, x, y);
     return on === 'lava' ? 'Un cocodrilo. ¡Cayó en la lava!' : seaWet(grid, x + 0.5, y + 0.5) ? 'Un cocodrilo en el mar: nada hasta el agua dulce más cercana' : txt;
   }
   if (kind === 'jaguar') {
-    list.push(newJaguar(rng, x + 0.5, y + 0.6, { out: 1, born: (grid.tickNow ?? 0) - TICKS_PER_DAY * SEASON_DAYS * 4 * 3 }));
+    list.push(newJaguar(rng, x + 0.5, y + 0.6, { out: 1, born: (grid.tickNow ?? 0) - TICKS_PER_DAY * PHASE_DAYS * 4 * 3 }));
     return 'Un jaguar: de día descansa en una rama y al atardecer sale a cazar monos, ciervos, jabalíes y conejos' + swam;
   }
   if (kind === 'monkey') {                                              // un mono: aparece en el piso y camina hasta los árboles
@@ -2090,7 +2079,7 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
     }
     const mates = mk.filter(c => c.troop === T.id && !c.young), males = mates.filter(c => c.sex === 'M').length;
     const sex = mates.length ? (males <= mates.length - males ? 'M' : 'F') : (rng() < 0.5 ? 'M' : 'F');   // equilibra la tropa
-    const m = newMonkey(rng, T.id, x + 0.5, y + 0.6, 0, { out: 1, sex, born: (grid.tickNow ?? 0) - TICKS_PER_DAY * SEASON_DAYS * 4 * 3 });
+    const m = newMonkey(rng, T.id, x + 0.5, y + 0.6, 0, { out: 1, sex, born: (grid.tickNow ?? 0) - TICKS_PER_DAY * PHASE_DAYS * 4 * 3 });
     m.s = 'walk'; m.goal = home; m.tx = home % grid.w + 0.5; m.ty = ((home / grid.w) | 0) + 0.7; m.tz = 0; m.face = m.tx >= m.x ? 1 : -1;
     list.push(m);
     const who = sex === 'F' ? 'Una mona' : 'Un mono';
@@ -2148,7 +2137,7 @@ export function releaseFish(grid, x, y, rng = Math.random) {
     }
     const cap = fishCap(L);
     const full = L.fish >= cap, n = full ? 3 : Math.min(6, Math.ceil(cap - L.fish)); addPondFish(grid, L, x + 0.5, y + 0.5, n, rng);
-    return `${n === 1 ? 'Un pez nuevo' : `${n} peces nuevos`} en el ${L.name}: ${full ? 'ya había muchos, así que la comida no va a alcanzar para todos' : 'en primavera ponen huevos y la población crece'}`;
+    return `${n === 1 ? 'Un pez nuevo' : `${n} peces nuevos`} en el ${L.name}: ${full ? 'ya había muchos, así que la comida no va a alcanzar para todos' : 'si hay macho y hembra, ponen huevos y la población crece'}`;
   }
   let L = null, bd = 1e9;                                               // son peces de verdad, de los del lago más cercano, coleteando
   for (const l of grid.lakes ?? []) for (const j of l.tiles ?? []) { const d = Math.hypot(j % grid.w - x, ((j / grid.w) | 0) - y); if (d < bd) { bd = d; L = l; } }
@@ -2163,7 +2152,6 @@ export function releaseFish(grid, x, y, rng = Math.random) {
 export function releaseCritters(grid, kind, x, y, rng = Math.random) {
   const list = grid.critters ??= [];
   grid.critterState ??= newCritterState();
-  if ((grid.season ?? 0) === 3 && kind === 'frog') return 'En invierno las ranas hibernan en el barro: despiertan en primavera';
   const okWater = i => { const k = grid.lakeId?.[i] ?? -1; return k >= 0 && grid.lakeWet[i] && (kind === 'duck' ? !grid.lakes[k].sea || coastOf(grid, grid.lakes[k]).set.has(i) : !grid.lakes[k].sea); };
   let L = null, at = null;
   const R = Math.max(grid.w, grid.h);
@@ -2242,7 +2230,7 @@ function eaglePrey(grid, env, e) {
     const d = fearCost(e, tid, env.tick) * Math.hypot(p.x - e.x, p.y - e.y) * (1.3 - huntSkill(e, p.id)) / like;   // lo que mejor le sale cazar y lo que más le gusta
     if (d < bd) { bd = d; best = p; }
   }
-  if (!best && hungry && w) for (const q of w.query('Carcass', 'Position')) {   // con hambre baja a la carroña (en invierno es lo que más come)
+  if (!best && hungry && w) for (const q of w.query('Carcass', 'Position')) {   // con hambre baja a la carroña (cuando falta caza es lo que más come)
     if (w.get(q, 'Carcass').meat <= 3 || blockedFrom(e, q, env.tick) || (!seenFromSky(w.get(q, 'Carcass')) && e.kill?.kid !== w.get(q, 'Carcass').kid)) continue;   // tapada: no la ve (salvo la suya)
     const p = w.get(q, 'Position'), d = Math.hypot(p.x - e.x, p.y - e.y);
     if (d < bd) { bd = d; best = { q, id: 'carrion', x: p.x, y: p.y }; }
@@ -2284,7 +2272,7 @@ function eagleStep(grid, rng, o, tick, env) {
     const taken = new Set(grid.critters.filter(c => c.k === 'eagle' && !c.gone && c !== o && c !== o.mate).map(c => c.home));
     newHomeFlight(grid, rng, o, tick, (x, y) => { const h = nearTree(grid, x, y); return taken.has(h) ? -1 : h; }, 48, 'aguilaSeMuda');
   }
-  const day = Math.floor(tick / TICKS_PER_DAY), up = env.hour >= 7 && env.hour < 18.3 && (!env.wet || (o.vf ?? 1) < 0.6);   // con lluvia o nieve espera en el nido, pero el hambre la saca igual
+  const day = Math.floor(tick / TICKS_PER_DAY), up = env.hour >= 7 && env.hour < 18.3 && (!env.wet || (o.vf ?? 1) < 0.6);   // con lluvia espera en el nido, pero el hambre la saca igual
   if (o.day !== day) { o.day = day; o.fed = 0; }
   if (o.s === 'nest') {
     if (up && rng() < 0.01) { o.s = 'soar'; [o.cx, o.cy] = perchOf(grid, o.home, o.sex === 'F'); o.t = 300 + Math.floor(rng() * 500); }
@@ -2528,9 +2516,9 @@ function sharkStep(grid, rng, o, tick, cs) {
     const p = waterNear(grid, L, o.x, o.y, (o.vf ?? 1) < 0.5 ? 22 : 8, rng);   // con hambre se va lejos a buscar otro lugar
     if (p && swimClear(grid, o.x, o.y, p[0], p[1])) { o.tx = p[0]; o.ty = p[1]; }
     o._fish = null; o.t = 150 + Math.floor(rng() * 200);
-    const season = grid.season ?? 0, mate = !o.young && season === 0 && (o.vf ?? 1) > 0.45 && o.bredYear !== cs?.year
+    const mate = !o.young && phaseOf(tick) === 0 && (o.vf ?? 1) > 0.45 && o.bredYear !== cs?.year
       ? grid.critters.find(c => c.k === 'shark' && !c.gone && !c.young && c.sex !== o.sex && c.L === o.L && c.s !== 'beached') : null;
-    if (mate) {                                                          // primavera: busca a su pareja por el mar (la sigue de cerca)
+    if (mate) {                                                          // época de cría: busca a su pareja por el mar (la sigue de cerca)
       const q = Math.hypot(mate.x - o.x, mate.y - o.y) > 2.5 ? waterNear(grid, L, mate.x + (rng() - 0.5) * 2, mate.y + (rng() - 0.5) * 2, 4, rng) : null;
       if (q) { o.tx = q[0]; o.ty = q[1]; o.t = 120; o.court = mate.uid ?? true; }
       else if (Math.hypot(mate.x - o.x, mate.y - o.y) <= 2.5) { o.met = tick; if (o.sex === 'M') say(grid, 'sharkmate', tick, 2400, o.x, o.y - 0.8, 'Dos tiburones nadan juntos: es la época de cría', '#cfe8ff'); }

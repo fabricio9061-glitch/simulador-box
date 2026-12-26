@@ -2,12 +2,13 @@
 // tallo fino, la lavanda en espigas, la campanilla colgando, el brezo en mata baja, el girasol alto y mirando al sol. Se ven
 // las etapas (hojas, pimpollos, en flor, semillas) y se mecen con las mismas ráfagas que el pasto. Cada flor que se ve es una
 // casilla con flores de verdad (grid.flower): de ahí sacan néctar las abejas y las mariposas.
+import { frostTile } from '../world/frost.js';
 import { TILE } from './terrain-render.js';
 import { HD_Z } from './hd.js';
-import { half } from './plants.js?v=367';
-import { windAt } from './grass.js?v=367';
-import { dugAt } from './ground.js?v=367';
-import { onCliff } from './mountain.js?v=367';
+import { half } from './plants.js?v=368';
+import { windAt } from './grass.js?v=368';
+import { dugAt } from './ground.js?v=368';
+import { onCliff } from './mountain.js?v=368';
 import { hash } from '../core/rng.js';
 import { FLOWERS, bloomOf } from '../world/insects.js';
 import { isTall } from '../world/flower-room.js';
@@ -65,29 +66,29 @@ function flowerTile(kind, stage, variant, fr) {
   memo.set(key, c); return c;
 }
 
-// Flores del suelo. snowy: cuánta nieve hay (bajo la nieve no se ven).
-const stageOf = (k, b, season) => (FLOWERS[k].id === 'dandelion' && season === 2 ? 3 : b > 0.5 ? 2 : b > 0.15 ? 1 : 0);
+// Flores del suelo. En la nieve no se ven. Uno de cada tres dientes de león ya es un pompón.
+const stageOf = (k, b, i) => (FLOWERS[k].id === 'dandelion' && i % 3 === 0 ? 3 : b > 0.5 ? 2 : b > 0.15 ? 1 : 0);
 const artOf = (grid, i, k, stage, fr) => { const tx = i % grid.w, ty = (i / grid.w) | 0, seed = grid.map.seed ?? 0;
   const v = Math.floor(hash(tx, ty, seed + 831) * 9), b = rimOf(flowerTile(k, stage, v, 1)), dx0 = Math.round((hash(tx, ty, seed + 832) - 0.5) * (isTall(k) ? 2 : 8)), dy0 = Math.round((hash(tx, ty, seed + 833) - 0.5) * 6);
   const [dx, dy] = isTall(k) ? [dx0, dy0] : nudge(grid, i, dx0, dy0, { x0: b.x0, x1: b.x1, y0: b.y0 - UP });
   return { img: flowerTile(k, stage, v, fr), dx, dy: dy - UP }; };   // corridas de a poco, que no se note la cuadrícula
-const hidden = (grid, i) => dugAt(i) || onCliff(grid.map, i);
+const hidden = (grid, i) => dugAt(i) || frostTile(grid, i) || onCliff(grid.map, i);
 // Qué parte del mapa ocupa el dibujo de la flor, en casillas (para tocarla). null: ahora no se ve.
-export function flowerSeen(grid, i, snowy) {
-  const k = grid.flower?.[i], season = grid.season ?? 0; if (!k || snowy > 0.5 || season === 3 || hidden(grid, i)) return null;
-  const a = artOf(grid, i, k, stageOf(k, bloomOf(grid, k), season), 1), b = rimOf(a.img), tx = i % grid.w, ty = (i / grid.w) | 0;
+export function flowerSeen(grid, i) {
+  const k = grid.flower?.[i]; if (!k || hidden(grid, i)) return null;
+  const a = artOf(grid, i, k, stageOf(k, bloomOf(grid, k), i), 1), b = rimOf(a.img), tx = i % grid.w, ty = (i / grid.w) | 0;
   return { x0: tx + (a.dx + b.x0) / 16, x1: tx + (a.dx + b.x1) / 16, y0: ty + (a.dy + b.y0) / 16, y1: ty + (a.dy + b.y1) / 16 };
 }
-export const flowerPic = (grid, i) => { const k = grid.flower?.[i]; return k ? artOf(grid, i, k, stageOf(k, bloomOf(grid, k), grid.season ?? 0), 1).img : null; };   // para el retrato de su ficha
-const shown = (grid, cam, snowy) => !!grid.flower && cam.z >= 1.1 && snowy <= 0.5 && (grid.season ?? 0) !== 3;
+export const flowerPic = (grid, i) => { const k = grid.flower?.[i]; return k ? artOf(grid, i, k, stageOf(k, bloomOf(grid, k), i), 1).img : null; };   // para el retrato de su ficha
+const shown = (grid, cam) => !!grid.flower && cam.z >= 1.1;
 const inView = (grid, cam, vw, vh) => { const t = TILE * cam.z; return [Math.max(0, Math.floor(-cam.x / t)), Math.max(0, Math.floor(-cam.y / t)), Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t)), Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t))]; };
 // Los girasoles, de cerca, se ordenan con animales, árboles y casas (entity-render.js): el que pasa por atrás queda detrás del tallo.
-export function tallItems(grid, cam, vw, vh, snowy, list) {
-  if (!shown(grid, cam, snowy)) return;
-  const [x0, y0, x1, y1] = inView(grid, cam, vw, vh), season = grid.season ?? 0;
+export function tallItems(grid, cam, vw, vh, list) {
+  if (!shown(grid, cam)) return;
+  const [x0, y0, x1, y1] = inView(grid, cam, vw, vh);
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
     const i = ty * grid.w + tx, k = grid.flower[i];
-    if (isTall(k) && !hidden(grid, i)) list.push({ tall: i, x: tx, y: ty + 0.55 + artOf(grid, i, k, stageOf(k, bloomOf(grid, k), season), 1).dy / 16 + UP / 16 });
+    if (isTall(k) && !hidden(grid, i)) list.push({ tall: i, x: tx, y: ty + 0.55 + artOf(grid, i, k, stageOf(k, bloomOf(grid, k), i), 1).dy / 16 + UP / 16 });
   }
 }
 function put(ctx, grid, cam, i, k, stage, hd, now, isPicked) {
@@ -96,14 +97,14 @@ function put(ctx, grid, cam, i, k, stage, hd, now, isPicked) {
   ctx.drawImage(hd || isPicked ? img : half(img), x, y, t, t + UP * S);       // de lejos, la misma a la mitad
   if (isPicked) { const r = rimOf(img).c; ctx.drawImage(r, x - S, y - S, r.width * S, r.height * S); }
 }
-export function drawTall(ctx, grid, cam, i, now, isPicked) { const k = grid.flower[i]; if (k) put(ctx, grid, cam, i, k, stageOf(k, bloomOf(grid, k), grid.season ?? 0), true, now, isPicked); }
-export function drawFlowers(ctx, grid, cam, vw, vh, snowy, now = 0, picked = -1) {
-  if (!shown(grid, cam, snowy)) return;
-  const hd = cam.z >= HD_Z * 0.8, season = grid.season ?? 0, [x0, y0, x1, y1] = inView(grid, cam, vw, vh);
+export function drawTall(ctx, grid, cam, i, now, isPicked) { const k = grid.flower[i]; if (k) put(ctx, grid, cam, i, k, stageOf(k, bloomOf(grid, k), i), true, now, isPicked); }
+export function drawFlowers(ctx, grid, cam, vw, vh, now = 0, picked = -1) {
+  if (!shown(grid, cam)) return;
+  const hd = cam.z >= HD_Z * 0.8, [x0, y0, x1, y1] = inView(grid, cam, vw, vh);
   const bloom = FLOWERS.map((f, k) => (f ? bloomOf(grid, k) : 0));
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
     const i = ty * grid.w + tx, k = grid.flower[i]; if (!k || hidden(grid, i) || (cam.z >= HD_Z && isTall(k))) continue;
-    const stage = stageOf(k, bloom[k], season);
+    const stage = stageOf(k, bloom[k], i);
     if (!hd && stage < 2 && i !== picked) continue;
     put(ctx, grid, cam, i, k, stage, hd, now, i === picked);
   }

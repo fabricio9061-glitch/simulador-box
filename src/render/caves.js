@@ -7,10 +7,10 @@ import { vnoise } from './noise.js';
 import { outlined } from './sprites.js';
 import { hash } from '../core/rng.js';
 import { RGB } from '../world/biomes.js';
-import { footBiome } from './mountain.js?v=367';
-import { snowCover } from '../world/seasons.js';
+import { footBiome } from './mountain.js?v=368';
+import { coldAt } from '../world/frost.js';
 import { caveSeed } from '../world/caves.js';
-import { drawSleepers } from './bear-den.js?v=367';
+import { drawSleepers } from './bear-den.js?v=368';
 
 const ROCK = [[43, 41, 53], [58, 56, 68], [78, 76, 87], [102, 100, 108], [129, 126, 130], [157, 152, 150]], DEEP = [[17, 15, 21], [25, 22, 30], [36, 33, 42], [50, 47, 58]];
 const DIRT = [[150, 124, 86], [128, 103, 70], [106, 84, 58]], SNOW = [[244, 247, 252], [222, 230, 244]], STRAW = [[206, 178, 104], [176, 144, 78], [150, 108, 56]];
@@ -74,11 +74,8 @@ function caveSprite(c, grid, snow, bed = false) {
 // who: { zz: cuántos osos duermen adentro }.
 export function drawCave(ctx, cam, grid, it, sel = false, who = null, timeMs = 0) {
   const c = grid.caves[it.cave], S = TILE * cam.z / 16;
-  const x = cam.x + (c.x + 0.5) * TILE * cam.z - CX * S, y = cam.y + (c.y + 1) * TILE * cam.z - (FOOT + 1) * S, white = snowCover(grid.tickNow ?? 0), bed = (grid.bearDens ?? []).some(o => o.cave === it.cave && o.bed > 0.4), sp = caveSprite(c, grid, white > 0.5, bed);
+  const x = cam.x + (c.x + 0.5) * TILE * cam.z - CX * S, y = cam.y + (c.y + 1) * TILE * cam.z - (FOOT + 1) * S, bed = (grid.bearDens ?? []).some(o => o.cave === it.cave && o.bed > 0.4), sp = caveSprite(c, grid, coldAt(grid, c.x, c.y + 1), bed);
   if (sel) ctx.drawImage(outlined(sp, '#f2c94c'), x - S, y - S, (W + 2) * S, (H + 2) * S);   // elegida: borde amarillo
-  else if (white > 0 && white < 1) {                                       // la nieve se junta de a poco
-    ctx.drawImage(caveSprite(c, grid, false, bed), x, y, W * S, H * S);
-    ctx.globalAlpha = white; ctx.drawImage(caveSprite(c, grid, true, bed), x, y, W * S, H * S); ctx.globalAlpha = 1;
-  } else ctx.drawImage(sp, x, y, W * S, H * S);
-  if (who?.zz) drawSleepers(ctx, grid, cam.x + (c.x + 0.5) * TILE * cam.z, y + (FOOT + 1) * S, S, timeMs);
+  else ctx.drawImage(sp, x, y, W * S, H * S);
+  if (who?.zz) drawSleepers(ctx, cam, grid, cam.x + (c.x + 0.5) * TILE * cam.z, y + (FOOT + 1) * S, S, timeMs);
 }

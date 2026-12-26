@@ -33,7 +33,7 @@ import { social, suckling, shelterReason, rivalNear, playmateNear, shelterAt } f
 import { warrenOptions, safeInside, refuge, isBurrower } from '../world/warren.js';
 import { scentTrail } from './smell.js';
 import { vitalScores, elderWater } from './vitality.js';
-import { hot } from './herd.js';
+import { hotNow, phaseOf } from '../world/climate.js';
 import { KEEP, myKill } from './larder.js';
 import { contesting, waiting } from './spoils.js';
 import { ethologyScores } from './ethology.js';
@@ -121,7 +121,6 @@ function options(ctx, e) {
   if (w.get(e, 'Livestock')?.led) return { Led: 5 };          // domada y en camino al corral
   const eatJob = sp.diet === 'grass' ? 'Graze' : 'Hunt';
   const eating = w.get(e, 'Brain').job?.type === eatJob;
-  const fatten = (ctx.grid.season ?? 0) === 2 && !w.has(e, 'Livestock');   // otoño: comen de más para juntar grasa
   const milk = suckling(w, e);                                  // cría que todavía mama: los cachorros no cazan
   const smell = nearRange(sp, n);                               // lo que tiene a la vista; más lejos, solo si lo huele (Track)
   const kill = KEEP[w.get(e, 'Species').id] && !milk ? nearKill(w, e, ctx.tick) : null;   // se acuerda de su presa (ai/larder.js)
@@ -131,13 +130,12 @@ function options(ctx, e) {
     ...common(ctx, e, sp),
     ...animalLife(ctx, e, sp, n, restTime, milk),
     // empieza a comer con hambre; una vez comiendo, sigue hasta llenarse
-    [eatJob]: !foodVisible ? 0 : n.hunger < (eating ? 0.97 : sp.diet === 'grass' ? (fatten ? 0.93 : 0.85) : kill ? 0.8 : (fatten ? 0.75 : 0.6)) ? need(n.hunger) * 1.6 + 0.2 + (kill ? 0.2 : 0) : 0,   // (su presa guardada: vuelve a comer antes de que le apriete el hambre)
+    [eatJob]: !foodVisible ? 0 : n.hunger < (eating ? 0.97 : sp.diet === 'grass' ? 0.85 : kill ? 0.8 : 0.6) ? need(n.hunger) * 1.6 + 0.2 + (kill ? 0.2 : 0) : 0,   // (su presa guardada: vuelve a comer antes de que le apriete el hambre)
     // Energía dinámica: duermen cuando se cansan, a cualquier hora. Siesta en grupo si un vecino de la manada ya duerme.
     // Rendido (energía casi 0): se desploma a dormir aunque lo persigan.
     Sleep: n.energy < 0.04 ? 3 : n.energy < 0.1 ? 1.7 : n.energy < napAt ? 1 + (napAt - n.energy)
       : w.get(e, 'Brain').job?.type === 'Sleep' ? (n.energy < 0.98 ? 0.9 : 0)
       : sp.herd && n.energy < 0.6 && herdAsleep(w, e) ? 0.8 : 0,
-    Hibernate: sp.hibernates && hibernating(ctx, e) ? 3 : 0,
     // Huele una presa (o carroña) que no ve: sigue el rastro con la nariz al suelo (ai/smell.js)
     Track: sp.diet !== 'meat' || milk || foodVisible || !scentTrail(w.get(e, 'Brain'), ctx.tick) ? 0
       : n.hunger < (w.get(e, 'Brain').job?.type === 'Track' ? 0.85 : 0.6) ? need(n.hunger) * 1.55 + 0.22 : 0,   // rastrea cuando el hambre ya aprieta
@@ -145,8 +143,8 @@ function options(ctx, e) {
     // Miel (osos): con hambre va al panal que conoce más cerca y se la come aunque lo piquen.
     RaidHive: sp.honey && lifeStage(w, e) !== 'young' && n.hunger < (w.get(e, 'Brain').job?.type === 'RaidHive' ? 0.95 : 0.75) && (w.get(e, 'Brain').job?.type === 'RaidHive' || hiveNear(ctx.grid, w.get(e, 'Position').x, w.get(e, 'Position').y, 30, 3)) ? need(n.hunger) * 1.6 + 0.35 : 0,
     EatBerries: !sp.berries ? 0 : sp.diet === 'grass'
-      ? (n.hunger < (w.get(e, 'Brain').job?.type === 'EatBerries' ? 0.95 : fatten ? 0.93 : 0.85) && ripeNear(ctx, e) ? need(n.hunger) * 1.6 + 0.24 : 0)   // ciervo y jabalí: si pasan cerca de una mata con frutos, los prefieren al pasto
-      : n.hunger < (w.get(e, 'Brain').job?.type === 'EatBerries' ? 0.95 : fatten ? 0.85 : 0.6) && !preyNear(w, e, smell, ctx.tick) ? need(n.hunger) * 1.6 + 0.25 : 0,
+      ? (n.hunger < (w.get(e, 'Brain').job?.type === 'EatBerries' ? 0.95 : 0.85) && ripeNear(ctx, e) ? need(n.hunger) * 1.6 + 0.24 : 0)   // ciervo y jabalí: si pasan cerca de una mata con frutos, los prefieren al pasto
+      : n.hunger < (w.get(e, 'Brain').job?.type === 'EatBerries' ? 0.95 : 0.6) && !preyNear(w, e, smell, ctx.tick) ? need(n.hunger) * 1.6 + 0.25 : 0,
     // Omnívoros (cerdo, jabalí): con hambre, si ven huevos, un nido de pato o un animal muerto, van; un bicho del suelo, casi nunca.
     Root: !(sp.omni || sp.eatsEggs) || milk || w.has(e, 'Livestock') && w.get(e, 'Livestock').penned ? 0 : n.hunger < (w.get(e, 'Brain').job?.type === 'Root' ? 0.95 : 0.7) && rootNear(ctx, e) ? need(n.hunger) * 1.6 + 0.32 : 0,
     // Sed: con sed busca la orilla con agua más cercana (el mar es salado: no sirve). Bebiendo, sigue hasta saciarse.
@@ -290,14 +288,14 @@ function animalLife(ctx, e, sp, n, restTime, milk) {
   const why = sp.shelter && wild ? shelterReason(grid, ctx.clock.hour, w.get(e, 'Position')) : null;
   o.Shelter = why && n.hunger > 0.55 && (n.thirst ?? 1) > 0.5 && n.energy > 0.15 ? (job === 'Shelter' ? 0.42 : why === 'calor' && sp.diet !== 'grass' ? 0.36 : 0.32) : 0;   // con calor, todos a la sombra (el cazador, a echarse)
   // El jabalí y el chancho no transpiran: con calor se revuelcan en el barro de la orilla (ai/jobs/vital-jobs.js: Wallow).
-  o.Wallow = sp.wallows && wild && hot(grid, ctx.clock.hour) && n.hunger > 0.4 && (n.thirst ?? 1) > 0.25 && (job === 'Wallow' || tick >= (b.mudUntil ?? 0) && tick >= (b.wallowAt ?? 0)) ? (job === 'Wallow' ? 0.6 : 0.46) : 0;
+  o.Wallow = sp.wallows && wild && hotNow(grid, ctx.clock.hour) && n.hunger > 0.4 && (n.thirst ?? 1) > 0.25 && (job === 'Wallow' || tick >= (b.mudUntil ?? 0) && tick >= (b.wallowAt ?? 0)) ? (job === 'Wallow' ? 0.6 : 0.46) : 0;
   // Las crías juegan entre ellas cuando están comidas y descansadas.
   o.Play = stage === 'young' && !restTime && n.energy > 0.45 && n.hunger > 0.5 && tick >= (b.playAt ?? 0)
     ? (b.playWith != null && tick < (b.playUntil ?? 0) ? 0.5 : job === 'Play' || playmateNear(w, e) != null ? 0.22 * (0.6 + 0.8 * mind.active) : 0) : 0;
-  // Celo en otoño: los machos adultos se desafían.
+  // Celo, una vez por año: los machos adultos se desafían.
   if (sp.rut && wild) {
     const challenged = b.rutFoe && tick < b.rutFoe.until && w.has(b.rutFoe.foe, 'Health');
-    const ready = (grid.season ?? 0) === 2 && w.get(e, 'Sex').sex === 'M' && stage === 'adult' && hp.hp > hp.max * 0.6 && n.energy > 0.3 && n.hunger > 0.4 && tick >= (b.rutUntil ?? 0);
+    const ready = phaseOf(tick) === 2 && w.get(e, 'Sex').sex === 'M' && stage === 'adult' && hp.hp > hp.max * 0.6 && n.energy > 0.3 && n.hunger > 0.4 && tick >= (b.rutUntil ?? 0);
     o.Rut = challenged ? 1.6 : job === 'Rut' ? 0.5 : ready && rivalNear(w, e, tick) != null ? 0.45 * (0.6 + 0.8 * mind.bold) : 0;
   }
   // Tranquilo y comido: se echa un rato (los rumiantes, a rumiar). El perezoso, más seguido.
@@ -323,14 +321,6 @@ function curioScore(ctx, e, sp, n, mind) {
 
 // ¿Hay alguien de su especie durmiendo a menos de 5 casillas?
 const herdAsleep = (w, e) => { const id = w.get(e, 'Species').id; return !!nearest(w, e, 5, o => kindred(w.get(o, 'Species').id, id) && w.get(o, 'Brain')?.asleep && !w.has(o, 'Person')); };
-
-// El oso hiberna en invierno si juntó grasa en otoño (o está bien comido); si se queda sin reservas, despierta a buscar comida.
-export const hibernating = (ctx, e) => {
-  if ((ctx.grid.season ?? 0) !== 3) return false;
-  const n = ctx.w.get(e, 'Needs'), fat = n.fat ?? 0;
-  const dry = n.thirst ?? 1;                                           // antes de encuevarse toma agua; si se secó del todo, sale a tomar
-  return ctx.w.get(e, 'Brain').hibernating ? (n.hunger > 0.15 || fat > 0.02) && dry > 0.05 : (n.hunger > 0.5 || fat > 0.25) && dry > 0.35;
-};
 
 // Opciones que comparten todas las especies: seguir a la madre, aparearse, huir, pasear.
 // Fuego: los niños y los animales huyen apenas lo ven cerca; los adultos solo si están pegados a las llamas
@@ -440,7 +430,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
   const people = home?.storage != null ? (ctx.villagers ?? 6) : 1;
   const adult = lifeStage(w, e) !== 'young';
   const hungry = n.hunger < (job === 'EatStored' ? 0.95 : 0.55);
-  const lowStock = stored < people * ((ctx.grid.season ?? 0) === 2 ? 18 : 8) || (ctx.village?.plan?.urgency ?? 0) > 0.3;   // reserva: 8 comidas por aldeano, más en otoño, y lo que pide el plan de invierno
+  const lowStock = stored < people * 8 || (ctx.village?.plan?.urgency ?? 0) > 0.3;   // reserva: 8 comidas por aldeano, y lo que pide la cuenta del líder
   const p = w.get(e, 'Position');
   const vid = ctx.village?.id ?? 0, tile = adult && carriedAll < (inv?.cap ?? 8) && job !== 'Farm' ? findFarmWork(ctx, e, Math.floor(p.x), Math.floor(p.y), countOf(store, 'seeds') > 0) : -1;
   const ripe = adult && ((tile >= 0 && ctx.grid.farm[tile] === FARM.RIPE) || ctx.grid.farmList.some(i => ctx.grid.farm[i] === FARM.RIPE && Math.max(0, ctx.grid.terr?.[i] ?? 0) === vid));   // lo maduro del vecino no cuenta, salvo que se anime a ir por eso
@@ -449,7 +439,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
   const room = inv ? inv.cap - carriedAll : 0, busy = job === 'Chop' || job === 'Mine' || job === 'MineIron' || job === 'MineGold' || job === 'MineObsidian' || job === 'MineCoal';
   const want = item => demand(ctx.grid, item, ctx.village) - countOf(store, item) - countOf(inv, item);
   const smithy = ctx.village?.smithy != null, rich = ctx.village?.huts?.length >= 4;
-  const plan = ctx.village?.plan, gt = goalTask(ctx.village), reserve = { wood: 10 + (plan && plan.left <= 12 ? plan.woodNeed : 0) + (gt === 'logger' ? 6 : 0), stone: 6 + (gt === 'miner' ? 20 : 0), iron: smithy ? 8 : 0, gold: rich ? 10 : 0, obsidian: 6 };
+  const plan = ctx.village?.plan, gt = goalTask(ctx.village), reserve = { wood: 10 + (plan?.woodNeed ?? 0) + (gt === 'logger' ? 6 : 0), stone: 6 + (gt === 'miner' ? 20 : 0), iron: smithy ? 8 : 0, gold: rich ? 10 : 0, obsidian: 6 };
   const order = ctx.village?.order; if (order && reserve[order.item] != null && order.until > ctx.tick) reserve[order.item] += 9;   // un encargo: otro pueblo lo pidió (world/royal-needs.js)   // obsidiana para tallar hachas y picos   // hierro para la herrería, oro como tesoro
   const urged = item => (order?.item === item && order.until > ctx.tick) || (ctx.village?.urge?.item === item && ctx.village.urge.until > ctx.tick);
   const gatherScore = (item, me) => !adult || (room < 3 && job !== me) || (job !== me && noneLeft(ctx.village, item, ctx.tick)) ? 0
@@ -491,7 +481,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     PickFruit: !adult || !inv ? 0 : pickScore(ctx, e, { job, n, store, people, stored, carried, room, lowStock }),
     PlantOrchard: adult && room >= 1 && (job === 'PlantOrchard' || (ctx.village?.orchardPlan && ctx.village.orchardBy == null && home?.storage != null)) && !(hungry && stored === 0) ? 0.3 : 0,   // un frutal nuevo de lo que ya juntaron
     Farm: !farmJob ? 0 : ripe && hungry && stored === 0 && carried === 0 ? 1.3 : ripe && lowStock ? 0.6 : 0.34,   // cosechar lo maduro antes que pasar hambre                             // la granja va antes que recolectar si no falta comida
-    // Miel de un panal silvestre: se ahúma y se saca lo que sobra (en otoño se les deja para el invierno).
+    // Miel de un panal silvestre: se ahúma y se saca lo que sobra.
     Honey: adult && room >= 3 && (job === 'Honey' || (ctx.grid.hives?.length && hiveForHarvest(ctx.grid, p.x, p.y, 30, ctx.tick, e))) ? (lowStock ? 0.3 : 0.17) : 0,
     Haul: carriedAll >= (inv?.cap ?? 8) ? 0.6 : carriedAll > 0 && job !== 'Forage' && job !== 'Farm' && !['PickFruit', 'PlantOrchard', 'Honey', 'Build', 'Upgrade', 'Craft', 'FishShore', 'FishBoat', 'Tame', 'Feed', 'Fodder', 'Milk', 'Shear', 'CollectEgg', 'Butcher', 'HuntGame'].includes(job) && !busy ? 0.25 : 0,
     HuntGame: huntScore(ctx, e, { adult, busy, job, stored, carried, hunger: n.hunger, lowStock, people, store, room }),   // cazar: más cuanto menos comida hay (world/hunting.js)
@@ -524,11 +514,11 @@ function humanNeeds(ctx, e, n, job, adult) {
     Bathe: clean < (job === 'Bathe' ? 0.98 : 0.3) && n.hunger > 0.3 ? need(clean) * 0.9 + 0.22 : 0,
     Leisure: job === 'Leisure' ? (fun < 0.97 || b.job.kind === 'fire' ? 0.5 : 0) : invited && fun < 0.9 ? 0.55
       : fun < 0.3 ? need(fun) * 1.2 + 0.25 : evening && fun < (lit ? 0.95 : 0.8) ? (busy ? 0.15 : 0.62) : !adult && fun < 0.7 ? 0.32 : 0,
-    WarmUp: (grid.season ?? 0) === 3 && warm < (job === 'WarmUp' ? 0.95 : 0.35) ? need(warm) * 1.6 + 0.4 : 0,
+    WarmUp: warm < (job === 'WarmUp' ? 0.95 : 0.35) ? need(warm) * 1.6 + 0.4 : 0,
   };
 }
 
-const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Hunt', 'Defend', 'Stand', 'Protect', 'Threaten', 'Charge', 'LeadAway', 'Rescue', 'Evacuate', 'Sleep', 'DrinkWater', 'Drink', 'DenHide', 'DenFood', 'DenStay', 'BearCub', 'BearNurse', 'BearDuel', 'Contest', 'Scraps', 'Hibernate']);
+const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Hunt', 'Defend', 'Stand', 'Protect', 'Threaten', 'Charge', 'LeadAway', 'Rescue', 'Evacuate', 'Sleep', 'DrinkWater', 'Drink', 'DenHide', 'DenFood', 'DenStay', 'BearCub', 'BearNurse', 'BearDuel', 'Contest', 'Scraps']);
 export function think(ctx, e) {
   const brain = ctx.w.get(e, 'Brain'), scores = options(ctx, e);
   for (const [job, until] of Object.entries(brain.cooldown ?? {})) if (ctx.tick < until) scores[job] = 0;

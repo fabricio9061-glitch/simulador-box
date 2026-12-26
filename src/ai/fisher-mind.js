@@ -4,6 +4,7 @@
 //   el prudente y el que piensa en los demás aflojan antes; el atrevido, más tarde; con hambre de verdad, casi todos pescan.
 // · El recuerdo envejece: a los días supone que ya hay más, vuelve a mirar y ahí decide de nuevo.
 // · Al chico lo devuelve al agua, para que crezca y ponga huevos. Y se lo cuenta a los demás (charla, human-mind.js).
+import { phaseOf } from '../world/climate.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lakeAt } from '../world/lakes.js';
 import { skill } from '../world/skills.js';
@@ -55,7 +56,7 @@ export function lakeShare(b, L, tick) {
 export function restBelow(ctx, e) {
   const { w, village } = ctx, m = mindOf(w, e), hunger = w.get(e, 'Needs')?.hunger ?? 1;
   let k = 0.5 + (m.nervous - 0.5) * 0.25 + (m.social - 0.5) * 0.25 - (m.bold - 0.5) * 0.3 + skill(w, e, 'fish') * 0.15;
-  if ((ctx.grid.season ?? 0) === 0) k += 0.06;                            // en primavera desovan: los deja más tranquilos
+  if (phaseOf(ctx.tick) === 0) k += 0.06;                                 // en esos días desovan: los deja más tranquilos
   if (village?.lowFood === 2) k -= 0.08;
   if (hunger < 0.2) k -= 0.2;                                             // con la panza vacía se piensa menos en mañana
   return clamp(k, 0.22, 0.85);

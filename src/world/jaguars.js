@@ -1,8 +1,8 @@
 // Jaguar: el gran felino del bosque. Vive solo, cada uno en su zona. De día descansa estirado en una rama; al
 // atardecer, de noche y temprano a la mañana sale a cazar: acecha despacio y salta encima de la presa. Caza monos (en el
 // suelo, o dormidos en los árboles, porque trepa), ciervos, jabalíes, conejos y tortugas que salen a la playa. Lo que deja
-// lo aprovechan los buitres. Los monos lo ven y dan la alarma. La hembra tiene una o dos crías por año en primavera, si
-// comió bien y hay un macho en la isla; las crías la siguen hasta la primavera siguiente.
+// lo aprovechan los buitres. Los monos lo ven y dan la alarma. La hembra tiene una o dos crías por año, si
+// comió bien y hay un macho en la isla; las crías la siguen casi un año.
 import { mouthTo, meatAt } from './bite.js';
 import { crackOdds, hide } from './tortoises.js';
 import { breedBlockC } from '../ai/vitality.js';
@@ -10,7 +10,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { SPECIES } from '../data/species.js';
 import { preyIn } from '../data/foodweb.js';
 import { taste, ate, mealFrac } from '../ai/diet.js';
-import { SEASON_DAYS } from './seasons.js';
+import { PHASE_DAYS } from './climate.js';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
@@ -33,7 +33,7 @@ import { contest, rivalOf, bond } from '../ai/relations.js';
 import { scentTrail, nextScent, NOSE } from '../ai/smell.js';
 import { claim, myKill, biteC, cover, killText } from '../ai/larder.js';
 
-const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
+const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
 const ODDS = { anteater: 0.35, caiman: 0.3, fox: 0.35, person: 0.3, monkey: 0.3, sleeping: 0.2, sloth: 0.55, hanging: 0.35, parrot: 0.25, toucan: 0.25, turtle: 0.6, tortoise: 0.3, deer: 0.3, boar: 0.25, pig: 0.4, cerdoli: 0.3, rabbit: 0.5 };
 const NAME = { monkey: 'un mono', sleeping: 'un mono dormido en un árbol', sloth: 'un perezoso que había bajado del árbol', hanging: 'un perezoso colgado de un árbol', parrot: 'un loro', toucan: 'un tucán', turtle: 'una tortuga marina en la playa', tortoise: 'una tortuga de tierra: le quebró el caparazón con los dientes', deer: 'un ciervo', boar: 'un jabalí', pig: 'un cerdo', cerdoli: 'un cerdolí', rabbit: 'un conejo', carrion: 'carroña', person: 'a una persona', anteater: 'un oso hormiguero', caiman: 'un cocodrilo en la orilla', fox: 'un zorro' };
 const ECS_PREY = new Set(preyIn('jaguar', Object.keys(SPECIES)).filter(b => b !== 'human'));   // de la cadena alimentaria (foodweb.js)
@@ -71,7 +71,7 @@ function restTree(grid, rng, x, y, r) {
   return best;
 }
 // El cerezal es más ralo que el bosque: cada árbol suyo cuenta un poco más, así da el mismo lugar por casilla.
-export const jaguarRoom = grid => { let n = 0; const { bio } = grid.map; for (let i = 0; i < bio.length; i += 7) if (isWood(bio[i]) && grid.tree[i]) n += bio[i] === B.cherry ? 1.35 : 1; return clamp(Math.floor(n * 7 / 700), 0, 4); };
+export const jaguarRoom = grid => { let n = 0; const { bio } = grid.map; for (let i = 0; i < bio.length; i += 7) if (isWood(bio[i]) && grid.tree[i]) n += bio[i] === B.cherry ? 1.35 : 1; return clamp(Math.floor(n * 7 / 550), 0, 4); };
 export function newJaguar(rng, x, y, extra = {}) {
   return { k: 'jaguar', x, y, z: 0, s: 'walk', t: 0, face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, sex: rng() < 0.5 ? 'M' : 'F', tx: x, ty: y, tz: 0, hx: x, hy: y, ...extra };
 }
@@ -445,15 +445,15 @@ function rivals(grid, rng, o, tick, env) {
 export function jaguarDay(w, grid, rng, list, tick, env, cs) {
   const all = list.filter(c => c.k === 'jaguar' && !c.gone);
   if (!all.length) return null;
-  const { season, sd } = env;
+  const { phase, sd } = env;
   let news = null;
-  if (season === 0 && sd === 0) for (const c of all) if (c.young && c.mom && tick - (c.born ?? tick) > YEAR * 0.8) {
+  if (phase === 0 && sd === 0) for (const c of all) if (c.young && c.mom && tick - (c.born ?? tick) > YEAR * 0.8) {
     c.mom = null; c.young = false; c.s = 'walk'; c.t = 0; if (c.z < 0.3) letGo(c);   // si está en una rama, baja solo
     const far = all.filter(o => !o.young && o !== c);
     c.hx = c.x + (rng() - 0.5) * 50; c.hy = c.y + (rng() - 0.5) * 50;     // se va a buscar su propia zona
     if (far.length) news ??= 'El cachorro de jaguar ya es grande: dejó a su madre y se fue a buscar su propia zona';
   }
-  if (season === 0 && sd === 3) for (const f of all) {
+  if (phase === 0 && sd === 3) for (const f of all) {
     if (f.sex !== 'F' || f.young || f.bredYear === env.year || tick - (f.born ?? 0) < YEAR * 2) continue;
     f.bredYear = env.year;
     const adults = all.filter(c => !c.young).length;
@@ -482,7 +482,7 @@ export function initJaguars(grid, rng, list, tick, env, cs) {
 }
 
 export function jaguarInfo(grid, c) {
-  if (c.young) return `<strong>Cachorro de jaguar</strong>${c.mom ? 'siguiendo a su madre' : 'solo'} · Aprende a cazar mirando a su madre; a la primavera siguiente se va a buscar su propia zona`;
+  if (c.young) return `<strong>Cachorro de jaguar</strong>${c.mom ? 'siguiendo a su madre' : 'solo'} · Aprende a cazar mirando a su madre; cuando cumple casi un año se va a buscar su propia zona`;
   const doing = { rake: c.t > 150 ? 'yendo a un árbol a dejar su marca' : 'rasguñando un árbol: marca su zona', rest: 'descansando estirado en una rama', climb: c.cp === 'go' ? 'yendo a un árbol para trepar' : 'trepando a un árbol, abrazado al tronco', down: 'bajando del árbol de cola, agarrado al tronco', walk: 'recorriendo su zona, en silencio', stalk: '¡acechando una presa, agachado!', pounce: '¡saltando sobre la presa!', eat: 'comiendo lo que cazó' }[c.s] ?? 'en el bosque';
   const ATE = { monkey: 'un mono', sleeping: 'un mono', sloth: 'un perezoso', hanging: 'un perezoso', parrot: 'un loro', toucan: 'un tucán', turtle: 'una tortuga', tortoise: 'una tortuga de tierra', deer: 'un ciervo', boar: 'un jabalí', pig: 'un cerdo', cerdoli: 'un cerdolí', rabbit: 'un conejo', carrion: 'los restos de un animal muerto' };
   const w = grid._w, own = w ? killText(w, c, c.x, c.y, grid.tickNow ?? 0, c.sex === 'F') : '';
