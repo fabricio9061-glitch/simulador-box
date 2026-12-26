@@ -105,7 +105,7 @@ export function wellSystem(w, grid, villages, tick) {
       if ((grid.anthills ?? []).some(a => !a.dead && Math.abs(a.x - x) < 3 && Math.abs(a.y - y) < 3)) by += 6;
       const score = d + by + (dy > 0 ? 0 : 3);                               // mejor delante (al sur) del almacén, en la plaza
       if (d < 3.5 || score >= best) continue;
-      if (!canPile(grid, x, y) || grid.tree?.[y * grid.w + x] || !openAround(grid, x, y) || rockIn(grid, x, y, [-1, 1, -2, 0]) || oreUnder(grid, x, y) || !clearOf(grid, big, x, y)) continue;
+      if ((grid.saveSpots ?? []).some(q => Math.abs(q[0] - x) < 3 && Math.abs(q[1] - y) < 3) || !canPile(grid, x, y) || grid.tree?.[y * grid.w + x] || !openAround(grid, x, y) || rockIn(grid, x, y, [-1, 1, -2, 0]) || oreUnder(grid, x, y) || !clearOf(grid, big, x, y)) continue;
       at = [x, y]; best = score;
     }
     if (!at) continue;

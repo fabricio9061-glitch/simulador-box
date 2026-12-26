@@ -17,20 +17,20 @@ import { SKILLS, practice, skill } from '../world/skills.js';
 import { nameOf } from '../world/family.js';
 import { remember, mindOf } from './mind.js';
 import { GOOD_FOODS } from '../data/harvest.js';
-import { basketThought } from '../world/basket.js?v=362';
-import { expelScore } from '../world/claims.js?v=362';
-import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=362';
-import { shelterScore, shelterThought } from '../world/shelter.js?v=362';
-import { toMend } from '../world/ruins.js?v=362';
-import { orderScores, ordersThought, ordersText } from '../world/orders.js?v=362';
-import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=362';
-import { bowScores, bowThought } from './jobs/bow-jobs.js?v=362';
+import { basketThought } from '../world/basket.js?v=363';
+import { expelScore } from '../world/claims.js?v=363';
+import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=363';
+import { shelterScore, shelterThought } from '../world/shelter.js?v=363';
+import { mendWish, toMend } from '../world/ruins.js?v=363';
+import { orderScores, ordersThought, ordersText } from '../world/orders.js?v=363';
+import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=363';
+import { bowScores, bowThought } from './jobs/bow-jobs.js?v=363';
 import { settleScore } from './jobs/settle-jobs.js';
 import { fillThought, fillText } from './jobs/fill-jobs.js';
 import { farewellThought } from '../world/farewell.js';
-import { placeThought } from '../world/safe-place.js?v=362';
+import { placeThought } from '../world/safe-place.js?v=363';
 import { coalThought } from './jobs/coal-jobs.js';
-import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=362';
+import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=363';
 
 const TPD = TICKS_PER_DAY;
 const VALUE = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // cuánto llena cada cosa (como FOODS)
@@ -88,7 +88,7 @@ export function humanMindScores(ctx, e, o) {
     return;
   }
   if (!fine) return;
-  if (job === 'Mend') o.Mend = 1; else if (tick >= (H.mendAt ?? 0) && hour >= 6.5 && hour < 20) { H.mendAt = tick + 90 + e % 30; if (toMend(ctx, e)) o.Mend = w.get(e, 'Home')?.hut != null ? 0.45 : 0.75 + 0.3 * mindOf(w, e).curious; }   // arreglar su casa chamuscada, o una abandonada si no tiene techo
+  if (job === 'Mend') o.Mend = 1; else if (tick >= (H.mendAt ?? 0) && hour >= 6.5 && hour < 20) { H.mendAt = tick + 90 + e % 30; const T = toMend(ctx, e); if (T) o.Mend = mendWish(w, e, T); }   // arreglar su casa, una abandonada si no tiene techo, o un edificio que al pueblo le falta
   orderScores(ctx, e, o, job);                                           // el líder pide, y se enoja o no si le dicen que no (world/orders.js)
   togetherScores(ctx, e, o, job);                                        // dar una mano, ir a la reunión, hacer las paces (world/together.js)
   if (job === 'BringFood') o.BringFood = 1; else if (tick >= (H.careAt ?? 0)) {

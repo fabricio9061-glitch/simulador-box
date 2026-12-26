@@ -5,10 +5,11 @@
 // · Las cercas, murallas y empalizadas son casillas: lo que queda de cada una está en grid.stubs: { i, k, how, at }.
 // · Una casa que el fuego alcanzó y se apagó a tiempo queda chamuscada (st.char, 0 a 1) hasta que su dueño la arregla (la tarea Mend).
 import { TICKS_PER_DAY } from '../core/time.js';
-import { BUILD, bigKind, demolish } from './build.js';
-
+import { BUILD, KINDS, bigKind, demolish } from './build.js';
+import { countOf } from '../entities/inventory.js';
+import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { realmId, joinRealm } from './realm.js?v=362';
+import { realmId, joinRealm } from './realm.js?v=363';
 import { LEVELS } from './housing.js';
 import { burst } from '../core/fx.js';
 
@@ -73,6 +74,7 @@ function die(w, grid, root, v, tick) {
     for (const t of mine) if (t !== heir) joinRealm(root, t, heir);
     (heir.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text: `${name} quedó vacío: la capital del reino pasa a ser ${factionOf(heir).name}` });
   }
+  if (v.center) (grid.ghosts ??= []).push({ name, x: v.center[0], y: v.center[1], at: tick });   // se acuerdan de dónde estaba: otros lo pueden levantar de nuevo
   if (grid.terr) for (let i = 0; i < grid.terr.length; i++) if (grid.terr[i] === id) grid.terr[i] = -1;
   grid.terrKey = null; grid.lastTown = Math.max(grid.lastTown ?? 0, id);
   // el pueblo que lleva la lista (root) puede ser justo este: la toma otro, con la crónica
@@ -106,6 +108,7 @@ export function ruinSystem(w, grid, root, rng, tick) {
     if (was < RUBBLE && st.wear >= RUBBLE) { if (stood) { grid.blocked[i] = 0; const p = w.get(e, 'Position'); for (let k = 0; k < 4; k++) burst(p.x + rng() * 2 - 1, p.y - rng(), 'dust'); } grid.buildVersion++; }
     if (st.wear >= 1) clear(w, grid, e, i, stood);
   }
+  grid.saveSpots = ruins.filter(e => w.has(e, 'Structure') && savable(w.get(e, 'Structure'))).map(e => { const p = w.get(e, 'Position'); return [Math.floor(p.x), Math.floor(p.y)]; });   // lo que todavía se salva: las obras nuevas no van encima
   for (const D of grid.deserted ?? []) {                                  // las cercas se pudren, las murallas se desmoronan y el campo se vuelve pasto
     const days = (tick - D.at) / TPD;
     D.tiles = D.tiles.filter(i => {
@@ -138,31 +141,81 @@ function clear(w, grid, e, i, free) {
 export const nextTownId = (grid, root) => Math.max(grid.lastTown ?? 0, ...allVillages(root).map(t => t.id ?? 0)) + 1;   // cuenta también los que ya no existen: el número no se repite
 
 // ---- arreglar ---- (la tarea Mend, ai/jobs/ruin-jobs.js)
-// Qué arreglaría: su casa chamuscada o, si no tiene techo, una casa abandonada que todavía aguante. { hut, wood, old } o null.
-export function toMend(ctx, e) {
-  const { w, village: v } = ctx; if (!v || !w.has(v.storage, 'Inventory')) return null;
-  const h = w.get(e, 'Home')?.hut, busy = o => [...w.query('Person', 'Brain')].some(x => x !== e && w.get(x, 'Brain').job?.type === 'Mend' && w.get(x, 'Brain').job.hut === o);
-  const wood = w.get(v.storage, 'Inventory').items?.wood ?? 0;
-  if (h != null && w.has(h, 'Structure')) { const st = w.get(h, 'Structure'); return st.char > 0.06 && wood >= 1 && !busy(h) ? { hut: h, wood: st.char > 0.4 ? 2 : 1 } : null; }
-  if (wood < 3 || !v.center) return null;
-  const p = w.get(e, 'Position'); let best = null, bd = 24;
-  for (const o of w.query('Structure', 'Position')) {
-    const st = w.get(o, 'Structure'); if (st.kind !== 'ruin' || st.was !== 'hut' || st.how !== 'old' || st.wear > 0.55 || st.left === (v.id ?? 0)) continue;   // de la que se fueron por peligrosa, no
-    const q = w.get(o, 'Position'); if (Math.hypot(q.x - v.center[0], q.y - v.center[1]) > 26) continue;
-    const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd && !busy(o)) { bd = d; best = o; }
-  }
-  return best == null ? null : { hut: best, wood: 3, old: true };
+// Mientras no sean escombros, los restos se pueden levantar: cuesta menos que hacerlo nuevo, y más cuanto más deshecho está. El castillo y el almacén no:
+// esos los arma cada pueblo en su centro.
+const REPAIR = { hut: BUILD.HUT, mill: BUILD.MILL, smithy: BUILD.SMITHY, healer: BUILD.HEALER, granary: BUILD.GRANARY, barracks: BUILD.BARRACKS, apiary: BUILD.APIARY, plaza: BUILD.PLAZA, tavern: BUILD.TAVERN, press: BUILD.PRESS, dock: BUILD.DOCK, well: 0 };
+const SAVE = 0.66, FULL = [6, 6, 11, 16];                                 // hasta qué desgaste se salva; lo que costó una casa de cada nivel, en madera
+export const savable = st => st.kind === 'ruin' && REPAIR[st.was] != null && st.wear < SAVE;
+export function repairCost(st) {
+  const K = KINDS[REPAIR[st.was]], full = st.was === 'hut' ? FULL[st.level ?? 1] : K?.need ?? 8, item = st.was === 'hut' ? 'wood' : K?.item ?? 'stone';
+  return { item, n: Math.max(2, Math.ceil(full * (0.3 + st.wear * 0.7))) };
 }
+const own = (w, v, was) => v[was] != null && w.has(v[was], 'Structure');
+// Qué arreglaría: su casa chamuscada; si no tiene techo, una casa que todavía se salve; y si no, un edificio que al pueblo le falta.
+// { hut, item, n, old, was } o null.
+export function toMend(ctx, e) {
+  const { w, grid, village: v } = ctx; if (!v || !w.has(v.storage, 'Inventory')) return null;
+  const h = w.get(e, 'Home')?.hut, housed = h != null && w.has(h, 'Structure'), inv = w.get(v.storage, 'Inventory');
+  const busy = o => [...w.query('Person', 'Brain')].some(x => x !== e && w.get(x, 'Brain').job?.type === 'Mend' && w.get(x, 'Brain').job.hut === o);
+  if (housed) { const st = w.get(h, 'Structure'); if (st.char > 0.06) { const n = st.char > 0.4 ? 2 : 1; return countOf(inv, 'wood') >= n && !busy(h) ? { hut: h, item: 'wood', n } : null; } }
+  if (!v.center) return null;
+  const p = w.get(e, 'Position'), people = [...w.query('Person', 'Home')].filter(o => (w.get(o, 'Home').village ?? 0) === (v.id ?? 0)).length; let best = null, bd = 40;
+  for (const o of w.query('Structure', 'Position')) {
+    const st = w.get(o, 'Structure'); if (!savable(st) || st.left === (v.id ?? 0)) continue;   // de la que se fueron por peligrosa, no
+    const q = w.get(o, 'Position'), i = tileOf(w, grid, o); if (Math.hypot(q.x - v.center[0], q.y - v.center[1]) > 26 || grid.plan[i]) continue;
+    if (grid.terr && (grid.terr[i] ?? -1) >= 0 && grid.terr[i] !== (v.id ?? 0)) continue;                          // está en tierra de otro pueblo
+    if (st.was === 'hut' ? housed : people < 3 || own(w, v, st.was)) continue;                                       // casa, el que no tiene; lo demás, uno por pueblo
+    const c = repairCost(st); if (countOf(inv, c.item) < c.n) continue;
+    const d = Math.hypot(q.x - p.x, q.y - p.y) + (st.was === 'hut' ? 0 : housed ? 0 : 15); if (d < bd && !busy(o)) { bd = d; best = { hut: o, item: c.item, n: c.n, old: true, was: st.was }; }
+  }
+  return best;
+}
+// Las ganas de hacerlo. Un techo para uno, muchas; un edificio del pueblo, según lo suyo: al que construye y al curioso les tira más.
+export function mendWish(w, e, T) {
+  const m = mindOf(w, e);
+  if (!T.old) return 0.45;
+  return T.was === 'hut' ? 0.75 + 0.3 * m.curious : 0.45 + 0.25 * m.active + 0.15 * m.curious + (w.get(e, 'Brain').task === 'builder' ? 0.3 : 0);
+}
+const THE = { hut: 'una casa', mill: 'el molino', smithy: 'la herrería', healer: 'la casa de sanación', granary: 'el granero', barracks: 'el cuartel', apiary: 'el colmenar', plaza: 'la plaza', tavern: 'la taberna', press: 'la prensa de aceite', dock: 'el muelle', well: 'el pozo' };
+export const theRuin = was => THE[was] ?? 'un edificio';
 export function mended(ctx, e, hut) {
-  const { w, grid, village: v, tick } = ctx, st = w.get(hut, 'Structure');
+  const { w, grid, village: v, tick } = ctx, st = w.get(hut, 'Structure'), id = v.id ?? 0;
   if (st.kind !== 'ruin') { st.char = 0; return 'casa'; }
-  const L = LEVELS[st.level] ?? LEVELS[1], p = w.get(hut, 'Position'), n = w.create(), i = tileOf(w, grid, hut);
-  w.add(n, 'Position', { x: p.x, y: p.y, face: 1 });
-  w.add(n, 'Structure', { kind: 'hut', name: L.name, beds: L.beds, level: st.level, owners: [e], village: v.id ?? 0 });
-  w.destroy(hut); w.get(e, 'Home').hut = n; if (!v.huts.includes(n)) v.huts.push(n);
-  grid.blocked[i] = 1; grid.buildVersion++;
-  (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text: `${w.get(e, 'Person').name} arregló una casa abandonada${st.town && st.town !== factionOf(v).name ? ` de ${st.town}` : ''} y se quedó a vivir` });
+  const p = { ...w.get(hut, 'Position') }, i = tileOf(w, grid, hut), from = st.town && st.town !== factionOf(v).name ? ` de ${st.town}` : '', who = w.get(e, 'Person').name;
+  w.destroy(hut); grid.buildVersion++;
+  if (st.was === 'hut') {
+    const L = LEVELS[st.level] ?? LEVELS[1], n = w.create();
+    w.add(n, 'Position', { x: p.x, y: p.y, face: 1 });
+    w.add(n, 'Structure', { kind: 'hut', name: L.name, beds: L.beds, level: st.level, owners: [e], village: id });
+    w.get(e, 'Home').hut = n; if (!v.huts.includes(n)) v.huts.push(n);
+    grid.blocked[i] = 1;
+  } else if (st.was === 'well') {
+    const n = w.create(); w.add(n, 'Position', { x: p.x, y: p.y, face: 1 }); w.add(n, 'Structure', { kind: 'well', name: 'Pozo', owners: [], beds: 0, village: id });
+    grid.blocked[i] = 1; v.well = n;
+  } else {                                                                // como una obra recién terminada: la recibe housing.js, que sabe armar cada edificio
+    grid.blocked[i] = 0; grid.built[i] = REPAIR[st.was]; grid.planOwner[i] = id; (grid.newHuts ??= []).push(i);
+  }
+  const how = st.how === 'old' ? 'abandonad' : 'destruid', F = /^(la|una) /.test(theRuin(st.was)) ? 'a' : 'o';
+  (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text: st.was === 'hut' ? `${who} arregló una casa ${how}a${from} y se quedó a vivir` : `${who} arregló ${theRuin(st.was)} ${how}${F}${from}: ya se puede usar` });
   return 'vieja';
+}
+
+// ---- volver a levantar una aldea ----
+// Las aldeas vacías que todavía valen la pena: con dos construcciones que se salven, o más, y sin que otro pueblo haya tomado el lugar. { name, x, y, n }
+export function ghostTowns(w, grid, root) {
+  if (!grid.ghosts?.length) return [];
+  const left = [...w.query('Structure', 'Position')].filter(o => savable(w.get(o, 'Structure'))).map(o => w.get(o, 'Position'));
+  return grid.ghosts.filter(g => !allVillages(root).some(t => t.center && Math.hypot(t.center[0] - g.x, t.center[1] - g.y) < 24) && !((grid.terr?.[g.y * grid.w + g.x] ?? -1) >= 0))
+    .map(g => ({ ...g, n: left.filter(p => Math.hypot(p.x - g.x, p.y - g.y) < 20).length })).filter(g => g.n >= 2);
+}
+// Se instalaron ahí: el lugar recupera su nombre. Devuelve el nombre o null.
+export function reviveGhost(w, grid, root, at) {
+  const g = grid.ghosts?.find(q => Math.hypot(q.x - at[0], q.y - at[1]) < 14); if (!g) return null;
+  grid.ghosts = grid.ghosts.filter(q => q !== g);
+  for (const o of [...w.query('Structure', 'Position')]) {                 // lo que quedaba del campamento o del almacén lo usan para armar el suyo
+    const st = w.get(o, 'Structure'), p = w.get(o, 'Position'); if (st.kind === 'ruin' && ['camp', 'storage'].includes(st.was) && Math.hypot(p.x - g.x, p.y - g.y) < 6) clear(w, grid, o, tileOf(w, grid, o), st.how === 'old' && st.wear < RUBBLE);
+  }
+  return allVillages(root).some(t => factionOf(t).name === g.name) ? null : g.name;
 }
 
 // ---- para la ficha ----
@@ -172,6 +225,6 @@ export function ruinText(st, tick) {
   const state = st.wear >= RUBBLE ? 'en ruinas' : st.how === 'fire' ? (F ? 'quemada' : 'quemado') : st.how !== 'old' ? (F ? 'destruida' : 'destruido') : F ? 'abandonada' : 'abandonado';
   const act = { fire: 'Se incendió', blast: 'La destruyó una explosión', wind: 'La volteó el viento', old: st.town ? `Era de ${st.town}, que se quedó sin gente` : 'Ya no vive nadie' }[st.how];
   const left = Math.max(1, Math.ceil((1 - st.wear) * lasts(st)));
-  return { title: `${name} ${state}`, act, body: `<p>${d < 1 ? 'Pasó hoy.' : `Hace ${d} ${d === 1 ? 'día' : 'días'}.`} ${st.how === 'old' && st.wear < 0.55 && st.was === 'hut' ? 'Todavía aguanta: alguien sin techo la puede arreglar y quedarse a vivir. ' : ''}Sin nadie que la cuide se va cayendo; la lluvia la apura. En unos ${left} ${left === 1 ? 'día' : 'días'} no va a quedar nada.</p>`, wear: st.wear };
+  return { title: `${name} ${state}`, act, body: `<p>${d < 1 ? 'Pasó hoy.' : `Hace ${d} ${d === 1 ? 'día' : 'días'}.`} ${savable(st) ? (st.was === 'hut' ? 'Todavía se salva: alguien sin techo la puede arreglar y quedarse a vivir. ' : `Todavía se salva: si a un pueblo cercano le hace falta, ${F ? 'la' : 'lo'} puede arreglar. `) : ''}Sin nadie que la cuide se va cayendo; la lluvia la apura. En unos ${left} ${left === 1 ? 'día' : 'días'} no va a quedar nada.</p>`, wear: st.wear };
 }
 
