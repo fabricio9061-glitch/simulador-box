@@ -3,12 +3,14 @@
 // · Cuerda: de algodón hilado, de tiras de cuero o, si no hay otra cosa, de corteza trenzada. Sirve para el arco y para la red.
 // · Bow { uses, arrows }: se tira desde lejos, antes de que la presa se dé cuenta, y también para espantar un lobo sin acercarse.
 //   Las flechas vuelan de verdad (grid.arrows). La que erra queda clavada en el suelo: quien pasa con un arco la levanta, o se pierde.
+// · Rod { uses }: caña de pescar, un palo largo y un hilo (la misma cuerda). Sin caña ni red no se pesca, ni en la orilla ni en barco.
+//   Se hace en el almacén; si no hay ninguna, el que quiere pescar se la hace con una rama y corteza (villager-jobs.js, getTackle).
 // · Net { uses }: en la orilla saca el doble de peces que la caña.
 import { countOf, take } from '../entities/inventory.js';
 import { floatText, burst } from '../core/fx.js';
-import { tally } from './brawl.js?v=355';
+import { tally } from './brawl.js?v=357';
 
-export const KNIFE_USES = 25, BOW_USES = 45, NET_USES = 14, QUIVER = 8, RANGE = 6.2;
+export const KNIFE_USES = 25, BOW_USES = 45, NET_USES = 14, ROD_USES = 20, QUIVER = 8, RANGE = 6.2;
 export const bowReady = (w, e) => { const b = w.get(e, 'Bow'); return !!b && b.uses > 0 && b.arrows > 0; };
 export const hasKnife = (w, e) => (w.get(e, 'Knife')?.uses ?? 0) > 0;
 // ¿Hay algo en el almacén que le vendría bien para cazar?
@@ -23,12 +25,24 @@ export function gearUp(w, e, store) {
   if (!w.has(e, 'Bow') && countOf(store, 'arrow') >= 3 && take(store, 'bow', 1)) w.add(e, 'Bow', { uses: BOW_USES, arrows: 0 });
   const b = w.get(e, 'Bow'); if (b && b.arrows < QUIVER) b.arrows += take(store, 'arrow', Math.min(QUIVER - b.arrows, countOf(store, 'arrow')));
 }
-// La red la usa quien pesca: se la lleva cuando pasa por el almacén.
+// ---- con qué pescar ----
+export const hasTackle = (w, e) => w.has(e, 'Rod') || w.has(e, 'Net');
+// Agarra una caña (o una red) de donde haya. true si ya tiene con qué.
+export function takeTackle(w, e, from) {
+  if (hasTackle(w, e)) return true;
+  if (from && take(from, 'rod', 1)) w.add(e, 'Rod', { uses: ROD_USES });
+  else if (from && take(from, 'net', 1)) w.add(e, 'Net', { uses: NET_USES });
+  return hasTackle(w, e);
+}
+// La red la usa quien pesca: se la lleva cuando pasa por el almacén. Y si no tiene nada, una caña.
 export function takeNet(w, e, store) {
-  if (!w.has(e, 'Net') && w.get(e, 'Brain')?.task === 'fisher' && store && take(store, 'net', 1)) w.add(e, 'Net', { uses: NET_USES });
+  if (w.get(e, 'Brain')?.task !== 'fisher' || !store) return;
+  if (!w.has(e, 'Net') && take(store, 'net', 1)) w.add(e, 'Net', { uses: NET_USES });
+  takeTackle(w, e, store);
 }
 export function castNet(w, e) {
-  const n = w.get(e, 'Net'); if (!n) return 2;
+  const n = w.get(e, 'Net');
+  if (!n) { const r = w.get(e, 'Rod'); if (r && --r.uses <= 0) w.remove(e, 'Rod'); return 2; }   // la caña se gasta: se quiebra la punta o se corta el hilo
   if (--n.uses <= 0) w.remove(e, 'Net');
   return 4;
 }
@@ -36,6 +50,22 @@ export const wearKnife = (w, e) => { const k = w.get(e, 'Knife'); if (k && --k.u
 
 // ---- qué hace falta fabricar ---- (desde world/workshops.js)
 export const KNIVES = { knife: 'stone', bknife: 'bones', oknife: 'obsidian' }, ARROWS = { arrows: 'stone', barrows: 'bones', oarrows: 'obsidian', warrows: 'wood' };
+// Una caña por pescador, y siempre una para el que se anime. Va antes que las lanzas: con hambre es lo primero que da de comer.
+export function wantedRod(w, village, store, adults) {
+  let rods = countOf(store, 'rod') + countOf(store, 'net'), cord = 0, fishers = 0;
+  for (const e of w.query('Person', 'Home')) {
+    if ((w.get(e, 'Home').village ?? 0) !== (village.id ?? 0)) continue;
+    const inv = w.get(e, 'Inventory'), b = w.get(e, 'Brain'), r = b?.job?.type === 'Craft' ? b.job.recipe : null;
+    if (hasTackle(w, e)) rods++;
+    rods += countOf(inv, 'rod') + countOf(inv, 'net') + (r === 'rod' || r === 'net' ? 1 : 0); cord += countOf(inv, 'cord') + (/^[hb]?cord$/.test(r ?? '') ? 1 : 0);
+    if (b?.task === 'fisher') fishers++;
+  }
+  if (rods >= Math.max(1, Math.min(fishers, Math.ceil(adults / 4)))) return null;
+  const has = (k, m = 1) => countOf(store, k) >= m;
+  if (has('cord') && has('wood')) return 'rod';
+  if (cord || !has('wood')) return null;                                 // el hilo ya viene en camino
+  return has('cotton', 2) ? 'cord' : has('hide') ? 'hcord' : has('wood', 5) ? 'bcord' : null;   // el hilo: de algodón, de cuero o de corteza trenzada
+}
 export function wantedGear(w, village, store, adults) {
   const n = { knife: countOf(store, 'knife'), bow: countOf(store, 'bow'), arrow: countOf(store, 'arrow'), net: countOf(store, 'net'), cord: countOf(store, 'cord') };
   let fishers = 0;
@@ -103,6 +133,6 @@ export function arrowSystem(w, grid, tick) {
   }
 }
 export function gearText(w, e) {
-  const k = w.get(e, 'Knife'), b = w.get(e, 'Bow'), n = w.get(e, 'Net');
-  return [k && `Tiene un cuchillo (${k.uses} usos)`, b && `Lleva un arco con ${b.arrows} ${b.arrows === 1 ? 'flecha' : 'flechas'}`, n && 'Pesca con una red'].filter(Boolean);
+  const k = w.get(e, 'Knife'), b = w.get(e, 'Bow'), n = w.get(e, 'Net'), r = w.get(e, 'Rod');
+  return [k && `Tiene un cuchillo (${k.uses} usos)`, b && `Lleva un arco con ${b.arrows} ${b.arrows === 1 ? 'flecha' : 'flechas'}`, n && 'Pesca con una red', r && `Tiene una caña de pescar (${r.uses} usos)`].filter(Boolean);
 }

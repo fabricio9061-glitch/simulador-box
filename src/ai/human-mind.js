@@ -17,15 +17,16 @@ import { SKILLS, practice, skill } from '../world/skills.js';
 import { nameOf } from '../world/family.js';
 import { remember, mindOf } from './mind.js';
 import { GOOD_FOODS } from '../data/harvest.js';
-import { basketThought } from '../world/basket.js?v=355';
-import { expelScore } from '../world/claims.js?v=355';
-import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=355';
-import { bowScores, bowThought } from './jobs/bow-jobs.js?v=355';
+import { basketThought } from '../world/basket.js?v=357';
+import { expelScore } from '../world/claims.js?v=357';
+import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=357';
+import { bowScores, bowThought } from './jobs/bow-jobs.js?v=357';
 import { settleScore } from './jobs/settle-jobs.js';
 import { fillThought, fillText } from './jobs/fill-jobs.js';
 import { farewellThought } from '../world/farewell.js';
-import { placeThought } from '../world/safe-place.js?v=355';
+import { placeThought } from '../world/safe-place.js?v=357';
 import { coalThought } from './jobs/coal-jobs.js';
+import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=357';
 
 const TPD = TICKS_PER_DAY;
 const VALUE = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // cuánto llena cada cosa (como FOODS)
@@ -61,6 +62,7 @@ export function bestYield(b) {
 // ---- las ganas ----
 export function humanMindScores(ctx, e, o) {
   const { w, tick, grid } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), H = humOf(b), job = b.job?.type, stage = lifeStage(w, e), hour = ctx.clock.hour;
+  if (stage !== 'young') glanceAtWater(ctx, e, b);                       // al pasar mira cuántos peces hay (fisher-mind.js)
   // Comida: prefiere lo que le viene rindiendo a él. Lo que hace días que no prueba vuelve a parecerle normal.
   const ys = Object.entries(H.y).filter(([, q]) => q.n >= 2);
   if (ys.length >= 2) {
@@ -144,6 +146,7 @@ export function gossip(ctx, e, o) {
   const say = (what, txt) => { H.toldAt = tick + 150; O.heard = { from: e, what, at: tick }; const p = w.get(e, 'Position'); floatText(p.x, p.y - 1.3, txt, '#f4e6c8', 'people'); tally(grid, 'cuenta'); return true; };
   const danger = (b.mem?.danger ?? []).filter(d => tick - d.at < 3 * TPD && !(ob.mem?.danger ?? []).some(x => Math.hypot(x.x - d.x, x.y - d.y) < 5)).sort((a, c) => c.at - a.at)[0];
   if (danger) { remember(ob, 'danger', danger.x, danger.y, tick, 0.7 * trust, danger.k); return say({ t: 'danger', k: danger.k ?? null }, '¡Cuidado por allá!'); }
+  const dry = lakeNews(ctx, e, o, trust); if (dry) return say({ t: 'lake', k: dry }, 'Quedan pocos peces...');
   const best = bestYield(b);
   if (best && (O.y[best.k]?.n ?? 0) < H.y[best.k].n) {                    // el que probó menos escucha al que sabe
     const q = O.y[best.k];
@@ -181,7 +184,7 @@ export function humanThought(w, e, tick, fem) {
   const pt = placeThought(w, e, tick); if (pt) return pt;
   const y = b.yielded;
   if (y && tick - y.at < 1200) return y.to != null && w.has(y.to, 'Person') ? `Bajé las armas y ${who(y.to)} me dejó ir. Quiero volver a casa.` : 'Bajé las armas: no quiero morir acá.';
-  const ft = fillThought(w, e, tick) || coalThought(w, e); if (ft) return ft;
+  const ft = fillThought(w, e, tick) || coalThought(w, e) || fishThought(w, e, tick); if (ft) return ft;
   if (H?.comfortedBy != null && tick - (H.comfortedAt ?? -1e9) < 200) return `${who(H.comfortedBy)} se quedó conmigo: me siento menos sol${fem ? 'a' : 'o'}.`;
   if (j && FOOD_JOBS[j.type]) {
     const best = bestYield(b);
@@ -197,10 +200,11 @@ export function humanMindText(w, e, tick) {
   if (best) out.push(`Por experiencia sabe que lo que más le rinde es ${FOOD_JOBS[best.k]}${best.worst !== best.k ? ` y lo que menos, ${FOOD_JOBS[best.worst]}` : ''}.`);
   if (H.heard && tick - H.heard.at < 2 * TPD && w.has(H.heard.from, 'Person')) {
     const q = H.heard.what;
-    out.push(`${nameOf(w, H.heard.from)} le contó ${q.t === 'danger' ? 'de un lugar peligroso' : q.t === 'food' ? `que conviene ${FOOD_JOBS[q.k]}` : `cómo se hace mejor lo de ${SKILLS[q.k].name}`}.`);
+    out.push(`${nameOf(w, H.heard.from)} le contó ${q.t === 'danger' ? 'de un lugar peligroso' : q.t === 'lake' ? `que en el ${q.k} quedan pocos peces` : q.t === 'food' ? `que conviene ${FOOD_JOBS[q.k]}` : `cómo se hace mejor lo de ${SKILLS[q.k].name}`}.`);
   }
   const ft = fillText(w, e, tick); if (ft) out.push(ft);
   const bt = brawlText(w, e, tick); if (bt) out.push(bt);
+  const pt = fishText(w, e, tick); if (pt) out.push(pt);
   if (H.parted) out.push(`Se metió a separar una pelea ${H.parted === 1 ? 'una vez' : `${H.parted} veces`}.`);
   if (H.gave) out.push(`Le llevó comida a alguien que no podía ${H.gave === 1 ? 'una vez' : `${H.gave} veces`}.`);
   const th = Object.keys(H.thanks ?? {}).filter(o => w.has(+o, 'Person') && w.has(+o, 'Health')); if (th.length) out.push(`No se olvida de que ${th.slice(0, 2).map(o => nameOf(w, +o)).join(' y ')} ${th.length > 1 ? 'le dieron' : 'le dio'} una mano.`);

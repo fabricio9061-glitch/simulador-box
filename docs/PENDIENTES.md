@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-26, con la v356 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-26, con la v357 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -41,6 +41,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - Las cestas (v353): si le gusta cómo se ven, y si son muchas o pocas. Se probó de 3 a 5 días con 10 aldeanos en 2026, 11 y 777: a los 3 días la mitad ya tiene una (en 777, con jabalíes encima, una o dos). Que se rompan después de 30 viajes pesados se probó por separado, no en una partida larga.
 - Los aldeanos que buscan un lugar seguro (v352): si se van cuando corresponde, o les falta o les sobra miedo. Se probó en las semillas 2026, 11 y 777 con grupos de 1 a 8, al pie del volcán, entre lobos y con osos en el camino, y cuatro o cinco días sin peligro especial. No se probó con un pueblo ya grande, con varios reinos a la vez ni un año entero. En dos pruebas intermedias murió gente en el viaje por jabalíes; desde que se defienden por el camino, las muertes bajaron, pero viajar sigue teniendo su riesgo.
 - Los gestos de juntar (v351): si le gustan. Se vieron en el juego con naranjas, cerezas, cocos, dátiles, bananas, bayas, menta y miel; girasoles, tunas y las demás hierbas usan los mismos gestos, pero no se los miró en una partida. De lejos (zoom menor a 2,5) solo se ve la bolsa, no el gesto.
+- La pesca con caña y los lagos (v357): si le gusta cuánto cuidan los peces y cómo se ve hacer la caña. Se probó 27 días con 12 aldeanos en las semillas 2026, 11 y 777. En la 2026 los lagos aguantaron el año; en la 11 y la 777 varios lagos chicos igual quedaron vacíos o casi, sobre todo por las garzas y los cocodrilos, y un lago sin pareja no se repuebla solo. Cuánto cuidan es `restBelow` (`src/ai/fisher-mind.js`); cada cuánto ponen las carpas, `BATCH` (`src/world/pond-life.js`). Una partida de la v355 con peces flotando se abrió sin ellos. Falta ver pescar en barco en un lago.
 - Los monos y la fruta (v348): si le gusta cómo se ve y si comen mucho o poco. Se probó 10 días en las semillas 2026 (dos veces), 11 y 777: comieron cerezas, naranjas, bananas y manzanas, y no se murió ninguno. Con aldeanos que cosechan los mismos árboles y en invierno no se probó. La nuez y el coco no los comen del árbol, porque son duros.
 - Madres en su medida (v354): si así le parecen bien o todavía le sobran o le faltan ataques. Se probó con encuentros armados en 8 especies y 10 días en las semillas 2026, 11 y 777 con 12 aldeanos.
 - Jabalíes que avisan antes de embestir (v356): si así le parecen bien. Se probó 10 días en 2026, 11 y 777: ninguna muerte por jabalí.
