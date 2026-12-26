@@ -122,7 +122,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - La piraña es un `pfish` con `sp: 5` (`PIRANHA`). Al agregar una especie de pez hay que alargar `TOPS`, `FISHES`, `FISH_LEN` (critters.js), la lista de largos de `dead.js`, `FISH_SP` y `FISH_ID`.
 - La cría del perezoso no se dibuja aparte: la madre la lleva en `c._kid`.
 
-### El clima y la tierra nevada (`world/climate.js` y `world/frost.js`, v367)
+### El clima y la tierra nevada (`world/climate.js` y `world/frost.js`, v368)
 
 - No hay `grid.season`. `grid.weather` es `'rain'` o `'clear'`, y `grid.hot` marca un día de calor. Las crías usan `phaseOf(tick)` (0 a 3), un almanaque que no se ve.
 - El frío depende del **lugar**: `coldAt(grid, x, y)` y `coldFor(w, grid, e)`. Nieva donde `snowingAt`: hay lluvia y la casilla es de `B.frost`.

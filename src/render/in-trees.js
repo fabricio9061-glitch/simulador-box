@@ -9,9 +9,9 @@ import { TILE } from './terrain-render.js';
 import { hash } from '../core/rng.js';
 import { vnoise } from './noise.js';
 import { hueShade } from './pixel-light.js';
-import { pixelsOf, treeFrame, barkTones, isBare, VARIANTS } from './plants.js?v=367';
-import { nestsNow, drawNest, nestKey, KIND } from './bird-nests.js?v=367';
-import * as CRITTERS from './critters.js?v=367';
+import { pixelsOf, treeFrame, barkTones, isBare, VARIANTS } from './plants.js?v=368';
+import { nestsNow, drawNest, nestKey, KIND } from './bird-nests.js?v=368';
+import * as CRITTERS from './critters.js?v=368';
 
 const shade = (c, k) => { const [r, g, b] = hueShade(c & 255, (c >>> 8) & 255, (c >>> 16) & 255, k, 0.7); return (0xff000000 | (b << 16) | (g << 8) | r) >>> 0; };
 const canvasOf = (px, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer), w, h), 0, 0); return c; };
@@ -58,18 +58,23 @@ function gap(img, cx, cy, rx, ry, k) {
   }
   return canvasOf(o, w + 2, h + 2);
 }
-// La rama de donde cuelga el perezoso: sale del tronco, con la corteza de ese árbol, y se afina hacia la punta. thick: 1 si lo grueso va a la izquierda.
-const BOUGHS = new Map();
-function boughArt(len, thick, bark, name) {
-  const key = `${len}|${thick}|${name}`; let c = BOUGHS.get(key); if (c) return c;
-  const h = 9, o = new Uint32Array(len * h), put = (x, y, v) => { if (x >= 0 && x < len && y >= 0 && y < h) o[y * len + x] = v; };
-  for (let x = 0; x < len; x++) {
-    const f = thick > 0 ? x / len : 1 - (x + 1) / len, W = f < 0.3 ? 3 : f < 0.86 ? 2 : 1, y = 4 + (f < 0.12 ? 1 : 0) - (f > 0.9 ? 1 : 0);
-    for (let q = 0; q < W; q++) put(x, y + q, bark[q === 0 ? (hash(x >> 1, 3, len) < 0.25 ? 2 : 3) : q === W - 1 ? 1 : 2]);
-    put(x, y + W, bark[0]);
+// La rama de donde cuelga el perezoso (v367). Nace en la horqueta del tronco, sube curvándose por adentro de la copa, se afina, pasa por
+// arriba de él y termina cayendo entre las hojas. Va en los mismos puntos que el árbol, con su corteza a la sombra. (X, Y): de dónde se
+// agarra. Devuelve su dibujo y por dónde la tapan las hojas: solo se ve donde cuelga él, y el resto queda adentro de la copa.
+function boughIn(img, bark, X, Y) {
+  const { w, h } = pixelsOf(img), mid = w / 2, side = X < mid ? -1 : 1, y0 = Math.max(h * 0.66, Y + 5), o = new Uint32Array((w + 2) * (h + 2)), dim = bark.map(c => shade(c, 0.86));
+  const put = (x, y, c) => { if (x >= 0 && y >= 0 && x < w && y < h) o[(y + 1) * (w + 2) + x + 1] = c; };
+  const A = [mid, y0], B = [mid - side * 2, Y + (y0 - Y) * 0.35], C = [X - side * 5.5, Y + 0.6], D = [X, Y - 1.4], E = [X + side * 5.5, Y - 0.2], F = [X + side * 10, Y + 3.4];
+  const curve = (p, q, r, t) => [0, 1].map(k => p[k] * (1 - t) ** 2 + 2 * q[k] * t * (1 - t) + r[k] * t * t), at = t => (t < 0.5 ? curve(A, B, C, t * 2) : curve(C, D, E, (t - 0.5) * 2.6)), end = t => curve(E, [X + side * 8, Y + 0.8], F, t), pts = [];
+  for (let t = 0; t < 0.884; t += 0.004) pts.push([...at(t), 3.4 - t * 1.9]);
+  for (let t = 0; t <= 1; t += 0.05) pts.push([...end(t), 1.7 - t * 0.8]);
+  for (const pass of [0, 1]) for (const [k, [x, y, W]] of pts.entries()) {
+    const n = pts[Math.min(pts.length - 1, k + 3)], p = pts[Math.max(0, k - 3)], steep = Math.abs(n[1] - p[1]) > Math.abs(n[0] - p[0]), T = Math.max(1, Math.round(W)), a = Math.round(x - (steep ? T / 2 : 0)), b = Math.round(y);
+    if (!pass) { put(steep ? a + T : a, steep ? b : b + T, dim[0]); continue; }   // la sombra de abajo
+    for (let q = 0; q < T; q++) put(a + (steep ? q : 0), b + (steep ? 0 : q), dim[T === 1 ? 2 : q === 0 ? (hash(a >> 1, b >> 2, 5) < 0.3 ? 2 : 3) : q === T - 1 ? 1 : 2]);
   }
-  for (const f of [0.34, 0.78]) { const x = Math.round((thick > 0 ? f : 1 - f) * len); for (let q = 1; q < 4; q++) put(x + thick * (q >> 1), 4 - q, bark[q > 2 ? 3 : 2]); }   // ramitas
-  BOUGHS.set(key, c = canvasOf(o, len, h)); return c;
+  const on = (t, dy = 0) => { const [x, y] = at(t); return [x, y + dy]; };
+  return { art: canvasOf(o, w + 2, h + 2), tufts: [...[0, 0.07, 0.14, 0.21, 0.28, 0.35].map((t, k) => [...on(t), 3.3 - k * 0.22]), [X - side * 7.2, Y + 1.2, 2.7], [X + side * 0.3, Y - 2.2, 1.5], [X + side * 7.6, Y + 0.6, 2.8], [F[0], F[1] + 0.8, 2.6]] };
 }
 
 // Lugar que ocupa cada uno: medio ancho, alto para arriba y para abajo de donde se agarra (en puntos del árbol).
@@ -121,11 +126,9 @@ export function drawGuests(ctx, grid, cam, vw, vh, g, timeMs, put, lean) {
     }
     if (rest > 0 && (c.k === 'toucan' || c.k === 'monkey') && !bare) tufts.push([two(a) + (hash(two(a), 5, 3) < 0.5 ? -1 : 1), two(b) + 1, 1.7]);   // unas hojas le tapan las patas
     c._bough = c.k === 'sloth' && !c.climb && c.s !== 'poo';
-    if (c._bough) {                                                          // su rama: del tronco hasta un poco más allá de él
-      const mid = img.width / 2 - 1, side = a < mid ? -1 : 1, from = side > 0 ? Math.min(mid - 2, a - 7) : a - 8, to = side > 0 ? a + 8 : Math.max(mid + 2, a + 7), len = Math.max(10, Q(to - from));
-      const art = boughArt(len, side, bark, it.k[0] + (bare ? '-' : '')), [ox, oy] = [cam.x + lean(b) + ((c.rx ?? c.x) - (a - from) / 16) * t, cam.y + ((c.ry ?? c.y) - (c.rz ?? c.z)) * t - 5.6 * u];
-      ctx.drawImage(art, Math.round(ox), Math.round(oy), Math.ceil(len * u), Math.ceil(9 * u));
-      tufts.push([two(from) + 1, two(b) - 1], [two(to) - 1, two(b) - 1]);
+    if (c._bough) {                                                          // su rama
+      const X = Math.round(a / 3) * 3, Y = Q(b), r = memo(img, `b${X},${Y}`, () => boughIn(img, bark, X, Y));
+      ctx.globalAlpha = Math.max(fa, 0.75); put(r.art); ctx.globalAlpha = 1; tufts.push(...r.tufts);
     }
   }
   for (const [i, n] of g.nests.entries()) drawNest(ctx, moved(nests[i][1]), vw, vh, n, false);

@@ -140,7 +140,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 - **La selva** (v361): el verde más oscuro y azulado del mapa. Se lee por pisos: la ceiba, más clara y más alta, asoma sobre la caoba oscura; debajo, helechos gigantes y bananeros. Las lianas (`lianas`) nacen del borde de abajo de la copa. En el piso van helechos y hojas anchas en vez de pasto (`tile` en `grass.js`).
 
 ![La selva](img/selva.jpg)
-- **La tierra nevada** (v367): el manto usa los cinco tonos de la nieve, con sombras lilas, y deja ver algún claro de tierra helada y briznas secas. Pinos nevados (`pine*`) en manchones, separados por llanos blancos, y pocos abedules pelados (`bare`) para que no sea todo igual. Los cortes bajitos del terreno se pintan de nieve en sombra: en negro parecían basura tirada. Los copos son de 3 o 4 píxeles y caen solo sobre la nieve.
+- **La tierra nevada** (v368): el manto usa los cinco tonos de la nieve, con sombras lilas, y deja ver algún claro de tierra helada y briznas secas. Pinos nevados (`pine*`) en manchones, separados por llanos blancos, y pocos abedules pelados (`bare`) para que no sea todo igual. Los cortes bajitos del terreno se pintan de nieve en sombra: en negro parecían basura tirada. Los copos son de 3 o 4 píxeles y caen solo sobre la nieve.
 
 ![La tierra nevada](img/nieve.jpg)
 
@@ -224,7 +224,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 - Tres capas, todas con los puntos del mismo árbol (`pixelsOf`): el **hueco** (sus hojas, a 0,6 o 0,72 de luz), el nido o el animal, y las **hojas de adelante**, en penachos con luz arriba y sombra abajo. Como son sus propios puntos en su lugar, siempre combinan, también con nieve.
 - Las hojas no van sobre la cara ni el cuerpo del que está quieto, ni sobre los huevos: se tiene que ver qué hay.
-- La rama del perezoso y la del jaguar llevan la corteza del árbol (`barkTones`).
+- La rama del perezoso (`boughIn`, v367) va en los puntos del árbol: sale del tronco, se curva, se afina y la tapan las hojas. Un palo derecho, aunque tuviera la corteza y las puntas tapadas, no le gustó ("no está bien integrada a los árboles"). La del jaguar también lleva la corteza de su árbol (`barkTones`).
 
 ### Lo que cavan, juntan y pisan (`src/render/diggings.js`)
 
