@@ -12,9 +12,9 @@ import { hostilesNear } from '../../world/military.js';
 import { die, scared } from '../../world/critter-mind.js';
 import { mindOf, aName } from '../mind.js';
 import { shootable, arrowed } from '../stand.js';
-import { QUIVER, RANGE, aim, arrowDamage, bowOdds, bowReady, shotLands, stuckNear, wearKnife } from '../../world/bow.js?v=352';
-import { abroadText, tookAbroad, trackAbroad } from '../../world/claims.js?v=352';
-import { humOf, tally } from '../../world/brawl.js?v=352';
+import { QUIVER, RANGE, aim, arrowDamage, bowOdds, bowReady, shotLands, stuckNear, wearKnife } from '../../world/bow.js?v=353';
+import { abroadText, tookAbroad, trackAbroad } from '../../world/claims.js?v=353';
+import { humOf, tally } from '../../world/brawl.js?v=353';
 
 const SAFE = 2.6;                                                         // más cerca que esto ya no tira: corre
 const at = (w, e) => w.get(e, 'Position'), far = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
@@ -25,7 +25,8 @@ function foeInRange(ctx, e) {
   const { w, tick } = ctx, p = at(w, e), t = threatNear(w, e), L = hostilesNear(w, ctx.village, tick).concat(shootable(w, tick));
   if (t?.e != null && w.has(t.e, 'Health') && ['wolf', 'bear'].includes(w.get(t.e, 'Species')?.id)) L.push(t.e);
   let best = null, bd = RANGE + 0.8;
-  for (const h of L) { if (!w.has(h, 'Health') || w.has(h, 'Carcass')) continue; const d = far(p, at(w, h)); if (d < SAFE) return null; if (d < bd) { bd = d; best = h; } }   // con uno encima no hay tiro que valga
+  for (const h of L) { if (!w.has(h, 'Health') || !w.has(h, 'Position') || w.has(h, 'Carcass')) continue; const d = far(p, at(w, h));   // (la lista es de hace un momento)
+    if (d < SAFE) return null; if (d < bd) { bd = d; best = h; } }   // con uno encima no hay tiro que valga
   return best;
 }
 // Un pato para la olla: adulto, sin huevos, y solo si queda pareja en ese lago y muchos en la isla. Uno por día y por pueblo.

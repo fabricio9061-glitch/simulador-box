@@ -5,7 +5,8 @@
 //   La comida del fondo (larvas, mosquitos, caracolitos) sale del propio lago: más en verano, casi nada en invierno, y se
 //   reparte entre todos, así que un lago con demasiados peces pasa hambre y se equilibra solo.
 // · Desove: en primavera cada hembra grande pone sus huevos en el agua baja de la orilla (se ven); a los dos días salen
-//   los alevines, hijos de esa madre y de un macho del lago.
+//   los alevines, hijos de esa madre y de un macho del lago. La carpa pone por tandas mientras el agua está tibia: si en el
+//   lago sobra lugar (porque lo pescaron o se los comieron), vuelve a poner hasta el fin del verano. La trucha, una vez al año.
 // · Renacuajos: de cada puesta de ranas salen renacuajos (uno por uno, que se pueden tocar), que comen la lama del fondo,
 //   escapan de los peces y los patos, echan patas y, si sobreviven, salen del agua convertidos en ranitas.
 // · Si el lago se seca, mueren los peces y los renacuajos; si se congela un lago bajito, muere una parte.
@@ -40,6 +41,7 @@ export const TAD_LEGS = 3 * DAY;                                         // desd
 const FOOD_TILE = [0.045, 0.05, 0.03, 0.01];                             // comida del fondo que da cada casilla por día (primavera..invierno)
 const FOOD_CAP = 0.4;
 const BITE = 0.05;
+const BATCH = 4 * DAY;                                                   // lo que tarda una carpa en tener lista otra tanda de huevos
 export const LEAP = { n: 14, v: 0.065, z: 0.6 };                         // el salto: ticks, casillas por tick y altura (el dibujo sigue la misma curva: render/fish-leap.js)
 
 export const isPond = c => c.k === 'pfish' || c.k === 'tadpole';
@@ -281,13 +283,15 @@ export function pondDay(grid, rng, list, tick, env, cs) {
       if ((c.sz ?? 1) < 1) c.sz = Math.min(1, (c.sz ?? 1) + (season === 3 ? 0.01 : 0.07) * Math.max(0.2, c.vf ?? 0.5));   // crece si come
       if (c.young && c.sz >= 0.75) c.young = false;
     }
-    // desove: una vez por año, al empezar la primavera
-    if (season === 0 && sd >= 1 && sd <= 2 && !cs.bred['p' + L.id]) {
+    // desove: al empezar la primavera, y las carpas otra vez cada tanto hasta el fin del verano si hay lugar
+    const first = season === 0 && sd >= 1 && sd <= 2 && !cs.bred['p' + L.id], again = !first && (season === 1 || (season === 0 && sd > 2));
+    if (first || again) {
       const adults = here.filter(c => c.k === 'pfish' && !c.young && (c.sz ?? 1) >= 0.8);
-      const crowd = here.filter(c => c.k === 'pfish').length / Math.max(2, L.fishMax), fed0 = Math.min(1, (food[L.id] ?? 0) / Math.max(1, wet * FOOD_CAP));
-      const many = Math.max(0, Math.min(1, 1.5 - crowd)) * (0.4 + 0.6 * fed0);   // lago lleno o sin comida: ponen pocos huevos (o ninguno)
+      const crowd = here.reduce((s, c) => s + (c.k === 'pfish' ? c.sz ?? 1 : 0), 0) / Math.max(2, L.fishMax), fed0 = Math.min(1, (food[L.id] ?? 0) / Math.max(1, wet * FOOD_CAP));
+      const many = Math.max(0, Math.min(1, first ? 1.5 - crowd : 1.3 - crowd * 1.2)) * (0.4 + 0.6 * fed0);   // lago lleno o sin comida: ponen pocos huevos (o ninguno)
       let laid = 0;
       for (const m of adults) {
+        if (again && (m.sp || tick - (m.laid ?? -1e9) < BATCH)) continue;
         if (m.sex !== 'F' || (m.vf ?? 0.6) < 0.35 || breedBlockC(m)) continue;
         const dad = adults.find(o => o.sex === 'M' && o.sp === m.sp);
         if (!dad) continue;
@@ -296,9 +300,9 @@ export function pondDay(grid, rng, list, tick, env, cs) {
         const [a, b] = FISH_SP[m.sp ?? 0].fry, n = Math.round((a + Math.floor(rng() * b)) * many);
         if (n < 1) continue;
         (roe[L.id] ??= []).push({ x: at[0], y: at[1], at: tick, sp: m.sp ?? 0, n, par: [snap(m), snap(dad)] });
-        laid++;
+        m.laid = tick; laid++;
       }
-      if (laid) { cs.bred['p' + L.id] = true; if (L.size >= 12) news ??= `Los peces del ${L.name} desovaron: se ven sus huevos en el agua baja de la orilla`; }
+      if (laid) { if (first) cs.bred['p' + L.id] = true; if (first && L.size >= 12) news ??= `Los peces del ${L.name} desovaron: se ven sus huevos en el agua baja de la orilla`; }
     }
     // nacen: los alevines de los huevos de peces y los renacuajos de las puestas de ranas (a los dos días)
     if (roe[L.id]?.length) {
@@ -392,17 +396,23 @@ export function initPond(grid, rng, list, cs) {
     for (let k = 0; k < n; k++) {
       const p = anyWet(grid, L, rng, false); if (!p) break;
       const sz = 0.45 + rng() * 0.55;
-      list.push(newPondFish(L, p[0], p[1], k < preds ? 1 : 0, rng() < 0.5 ? 'M' : 'F', rng, { sz, young: sz < 0.75 }));
+      list.push(newPondFish(L, p[0], p[1], k < preds ? 1 : 0, (k < preds ? k : k - preds) % 2 ? 'M' : 'F', rng, { sz, young: sz < 0.75 }));
     }
   }
   cs.tad = {};                                                           // los renacuajos ya no son una cuenta: son individuos
 }
-// Pescar en un lago (aldeanos, águilas): se lleva a uno de los peces de verdad, el más cercano y grande.
-export function takePondFish(grid, L, x, y, cause, n = 1) {
-  const fish = (grid.critters ?? []).filter(c => c.k === 'pfish' && !c.gone && c.L === L.id && (c.sz ?? 1) >= 0.5 && (!L.sea || Math.hypot(c.x - x, c.y - y) < 6));   // en el mar: de los que andan cerca
-  fish.sort((a, b) => Math.hypot(a.x - x, a.y - y) - (b.sz ?? 1) * 3 - (Math.hypot(b.x - x, b.y - y) - (a.sz ?? 1) * 3));
-  let k = 0;
-  for (const c of fish) { if (k >= n) break; die(c, cause); k++; }
+// Pescar (aldeanos): se lleva a uno de los peces de verdad, el que anda más cerca del anzuelo (a igual distancia, el más grande).
+// reach: desde dónde viene un pez a morder. spare(c): true si lo devuelve al agua (se va, asustado).
+export function takePondFish(grid, L, x, y, cause, n = 1, { reach = Infinity, spare = null } = {}) {
+  const fish = (grid.critters ?? []).filter(c => c.k === 'pfish' && !c.gone && c.L === L.id && (c.sz ?? 1) >= 0.5 && Math.hypot(c.x - x, c.y - y) < (L.sea ? Math.min(6, reach) : reach));   // en el mar: de los que andan cerca
+  const bite = c => Math.hypot(c.x - x, c.y - y) - (c.sz ?? 1);
+  fish.sort((a, b) => bite(a) - bite(b));
+  let k = 0, tries = 0;
+  for (const c of fish) {
+    if (tries++ >= n) break;
+    if (spare?.(c)) { const a = Math.atan2(c.y - y, c.x - x); c.s = 'flee'; c.prey = null; c.t = 50; c.tx = c.x + Math.cos(a) * 1.5; c.ty = c.y + Math.sin(a) * 1.5; burst(x, y, 'splash'); continue; }
+    die(c, cause); k++;
+  }
   L.fish = Math.max(0, (L.fish ?? 0) - k);
   if (k) burst(x, y, 'splash');
   return k;
@@ -434,7 +444,7 @@ export function pondInfo(grid, c) {
   const name = (c.sz ?? 1) < 0.5 ? `Alevín de ${sp.name.toLowerCase()}` : sp.name;
   const ATE = { tadpole: 'un renacuajo', alevín: 'un alevín', carpa: 'una carpa', mosca: 'una mosca que cayó al agua' };
   const doing = c.s === 'eat' ? (c.ate ? `tragándose ${ATE[c.ate] ?? 'algo'}` : 'picando algas del fondo') : c.s === 'chase' ? `${c.prey?.k === 'fly' ? '¡subiendo a comer ' : '¡persiguiendo '}${c.prey?.k === 'fly' ? 'una mosca que cayó al agua' : c.prey?.k === 'tadpole' ? 'un renacuajo' : 'un pez más chico'}!` : c.s === 'flee' ? '¡escapando de un pez grande!' : c.s === 'rest' ? 'quieto cerca del fondo: de noche descansa' : (c.sz ?? 1) < 0.5 ? 'nadando en el agua baja, donde los grandes no llegan' : 'nadando despacio';
-  return `<strong>${name}</strong>${lake} · ${doing} · Come ${sp.eats}. ${sp.pred ? 'Es la que mantiene a raya a las carpas.' : 'Si hay demasiados peces, la comida del fondo no alcanza y pasan hambre.'} En primavera las hembras ponen huevos en la orilla`;
+  return `<strong>${name}</strong>${lake} · ${doing} · Come ${sp.eats}. ${sp.pred ? 'Es la que mantiene a raya a las carpas.' : 'Si hay demasiados peces, la comida del fondo no alcanza y pasan hambre.'} ${sp.pred ? 'En primavera las hembras ponen huevos en la orilla' : 'Las hembras ponen huevos en la orilla en primavera, y otra vez en verano si en el lago sobra lugar'}`;
 }
 
 // Para la ficha: cómo va en su cardumen (nadie lo manda: va adelante el que tiene hambre y sabe dónde comer).

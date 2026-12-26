@@ -6,7 +6,7 @@ import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dockSite } from './fishing.js';
 import { wantedHoe } from './hoe.js';
-import { wantedGear } from './bow.js?v=352';
+import { wantedGear, wantedRod } from './bow.js?v=353';
 import { commonsWant, tavernOf, drinksIn } from './commons.js';
 
 // Talleres: el molino hace pan con trigo; la prensa, aceite con aceitunas o semillas de girasol; la herrería hace hachas, picos y espadas.
@@ -47,6 +47,7 @@ export const RECIPES = {
   barrows: { at: 'storage', label: 'Haciendo flechas con punta de hueso y plumas', cost: { wood: 1, feather: 1, bones: 1 }, out: { arrow: 6 }, ticks: 120 },
   oarrows: { at: 'storage', label: 'Haciendo flechas con punta de obsidiana y plumas', cost: { wood: 1, feather: 1, obsidian: 1 }, out: { arrow: 6 }, ticks: 130 },
   warrows: { at: 'storage', label: 'Haciendo flechas de madera endurecida al fuego', cost: { wood: 2, feather: 1 }, out: { arrow: 5 }, ticks: 110 },
+  rod: { at: 'storage', label: 'Haciendo una caña de pescar: un palo y un hilo', cost: { wood: 1, cord: 1 }, out: { rod: 1 }, ticks: 100 },
   net: { at: 'storage', label: 'Tejiendo una red de pesca', cost: { cord: 3 }, out: { net: 1 }, ticks: 170 },
   // Abrigos para el invierno: se cosen con aguja de hueso. El de plumón (cuero relleno de plumas) es el más caliente.
   coat: { at: 'storage', label: 'Cosiendo un abrigo de cuero con aguja de hueso', cost: { hide: 2, bones: 1 }, out: { coat: 1 }, ticks: 160 },
@@ -105,6 +106,8 @@ export function wantedRecipe(w, village, store, adults) {
     if (boats < (village.docks?.length ?? 1) && countOf(store, 'wood') >= 12 && countOf(store, 'wool') >= 2) return 'boat';
     if (!cargo && has(w, village.port) && village.seaTrade && countOf(store, 'wood') >= 18) return 'cargo';   // barco de carga si hay con quién comerciar por mar
   }
+  const rod = wantedRod(w, village, store, adults);                      // sin caña no se pesca
+  if (rod) return rod;
   let spears = countOf(store, 'spear');                                  // lanzas de caza: una cada cuatro adultos
   for (const e of w.query('Person', 'Home')) {                          // las que tienen en la mano, las que llevan y las que están tallando
     if ((w.get(e, 'Home').village ?? 0) !== (village.id ?? 0)) continue;
