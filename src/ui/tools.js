@@ -111,11 +111,11 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { iconURL } from './icons.js?v=374';
-import { townIcon } from './icons-town.js?v=374';
-import { landIcon } from './icons-land.js?v=374';
-import { iconHD } from './icons-hd.js?v=374';
-import { lifeIcon } from './icons-life.js?v=374';
+import { iconURL } from './icons.js?v=375';
+import { townIcon } from './icons-town.js?v=375';
+import { landIcon } from './icons-land.js?v=375';
+import { iconHD } from './icons-hd.js?v=375';
+import { lifeIcon } from './icons-life.js?v=375';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -324,7 +324,7 @@ export function buildPanel(el, ui) {
     else if (b.dataset.v) { ui.viewButtons.find(v => v.id === b.dataset.v).onClick(); el.querySelectorAll('[data-v]').forEach(q => q.setAttribute('aria-pressed', !!ui.viewButtons.find(v => v.id === q.dataset.v).on?.())); }
     else if ('drop' in b.dataset) pick('move');
     else if (b.dataset.sarr) { const t = $('.tiles.many'); t.scrollBy({ left: b.dataset.sarr * t.clientWidth * 0.8, behavior: 'smooth' }); }
-    if ((b.dataset.t || b.dataset.v) && tab && PHONE.matches && (b.dataset.v || tool.id !== 'move')) openTab(null);   // celular: al elegir algo del cajón, se cierra y queda el mapa libre (el puntito del dock dice de qué pestaña es)
+    if ((b.dataset.t || b.dataset.v) && tab && PHONE.matches && (b.dataset.v ? !ui.viewButtons.find(v => v.id === b.dataset.v).stay : tool.id !== 'move')) openTab(null);   // celular: al elegir algo del cajón, se cierra y queda el mapa libre (el puntito del dock dice de qué pestaña es). Los que se tocan varias veces seguidas (stay) lo dejan abierto
   });
   new ResizeObserver(() => { document.body.style.setProperty('--barh', el.offsetHeight + 'px'); syncStrip(); }).observe(el);   // la ficha y el cartel terminan donde empieza la barra
   // La manija del cajón se arrastra (arriba lo agranda, abajo lo cierra); un toque lo agranda o lo achica.
