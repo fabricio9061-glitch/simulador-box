@@ -5,15 +5,15 @@
 // village.eyeing: de quién quiere tierra y hasta cuándo. village.grabs: las obras que hizo del otro lado y todavía no terminó.
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf, territorySystem } from './kingdoms.js';
-import { realmId } from './realm.js?v=349';
-import { temperOf } from './society.js?v=349';
+import { realmId } from './realm.js?v=351';
+import { temperOf } from './society.js?v=351';
 import { nameOf } from './family.js';
 import { mindOf } from '../ai/mind.js';
 import { BUILD, KINDS, demolish } from './build.js';
 import { put } from '../entities/inventory.js';
 import { canHut, hutSite, spacious } from './housing.js';
 import { chooseSite, landField } from './townplan.js';
-import { log, offend } from './claims.js?v=349';
+import { log, offend } from './claims.js?v=351';
 
 const TPD = TICKS_PER_DAY, NEAR = 5, SHY = 8 * TPD, REST = 4 * TPD;      // NEAR: cuánto se mete como mucho; SHY: lo que dura el escarmiento; REST: entre una casa y la otra
 const WALLS = new Set([BUILD.PALISADE, BUILD.WALL, BUILD.GATE]);

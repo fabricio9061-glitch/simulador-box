@@ -3,6 +3,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 // Memoria de peligros: cuando un aldeano ve o sufre un ataque de un lobo o un oso, la aldea recuerda ese lugar
 // unos días. Mientras tanto, para juntar bayas, talar o pescar eligen otros lugares si los hay, y los niños
 // que andan cerca vuelven corriendo a casa. Cuantas más veces pasó algo ahí, más tiempo lo recuerdan.
+// En el mapa no se dibuja nada: al dueño no le gustaban los carteles rojos (v350).
 const RADIUS = 7, MAX = 24;
 
 export function noteDanger(grid, x, y, kind, tick, hurt = false) {
