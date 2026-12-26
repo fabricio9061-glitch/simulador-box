@@ -5,11 +5,11 @@
 // 2) La superficie: el oleaje de mar abierto y la red de luz que baila sobre el fondo. Son dibujos que se repiten sin costura.
 // 3) La rompiente: cada ola del mar viene de afuera, se encrespa, rompe en espuma, sube por la arena y se retira. En los
 //    lagos no hay olas: el agua apenas lame la orilla. Se calcula solo en la franja de la costa que está en pantalla.
-import { TILE, aroundMap } from './terrain-render.js?v=349';
+import { TILE, aroundMap } from './terrain-render.js?v=355';
 import { FIRST_LAND } from '../world/biomes.js';
 import { hash } from '../core/rng.js';
 import { bayer } from './noise.js';
-import { noiseAt, plateAt } from './lava-texture.js?v=349';
+import { noiseAt, plateAt } from './lava-texture.js?v=355';
 
 const TX = 8, P = 256, FRAMES = 24, STEP = 140;    // puntos por casilla, lado de los dibujos que se repiten, cuadros y ms por cuadro
 const BAND = 22, WASH = 7;                         // hasta dónde llega la rompiente: puntos mar adentro y tierra adentro
