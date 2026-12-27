@@ -5,10 +5,10 @@
 import { frostTile } from '../world/frost.js';
 import { TILE } from './terrain-render.js';
 import { HD_Z } from './hd.js';
-import { half } from './plants.js?v=387';
-import { windAt } from './grass.js?v=387';
-import { dugAt } from './ground.js?v=387';
-import { onCliff } from './mountain.js?v=387';
+import { half } from './plants.js?v=388';
+import { windAt } from './grass.js?v=388';
+import { dugAt } from './ground.js?v=388';
+import { onCliff } from './mountain.js?v=388';
 import { hash } from '../core/rng.js';
 import { FLOWERS, bloomOf } from '../world/insects.js';
 import { isTall } from '../world/flower-room.js';
