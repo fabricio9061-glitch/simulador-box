@@ -525,6 +525,8 @@ No hay archivos de audio: cada sonido se calcula una vez en un hilo aparte (`wor
 
 `node herramientas/revisar.mjs` abre el juego entero, simula y saca capturas; las opciones están al principio del archivo. Pide Playwright, que no es parte del juego (el repositorio no tiene `package.json`): `npm i --no-save playwright && npx playwright install chromium`, sin subir `node_modules`.
 
+`herramientas/prueba.html` mide el rendimiento en el aparato donde se abre, y `node herramientas/rendimiento.mjs` la corre en PC y celulares simulados. Abre el juego en un cuadro con memoria propia, así que no toca los mundos guardados. Usa `__sb`, `spawnAnimal` y `makeRng`: si cambian de nombre, hay que tocarla. Ningún navegador da la temperatura: el calor se deduce de que el mismo trabajo empiece a tardar más.
+
 En la consola del navegador, `__sb` da acceso a todo: `world`, `grid`, `village`, `clock`, `cam`, `map`, `stats`, `simulate(ticks)`, `summon(x, y)` (un aldeano), `select(entidad, cosa)` y `paint(x, y, radio, tipo)`. `grid.eth` cuenta cuántas veces pasó cada conducta: sirve para encontrar las que nunca se disparan.
 
 `?jugar` en la dirección entra directo a un mundo, sin el menú.

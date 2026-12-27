@@ -21,6 +21,11 @@ De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
 
 - **Escarabajos, hechos en la v422.** Medido ocho días en las semillas 2026, 11 y 777: quedan de 7 a 15 escarabajos. Cuántas larvas comen depende de si las moscas ponen en tierra firme: en unas partidas 27 a 51 en ocho días, en otras ninguna, y ahí viven de carne. A las de un cadáver metido en el agua no llegan. En la semilla 11 las moscas bajan a unas 10 con o sin escarabajos (también con la v421 sola): mirar eso en el freno de las moscas. Falta: un año entero, un pueblo con mucha gente, un celular real, y que el dueño diga si le gusta cuántos hay.
 
+- **Optimizar para todos los aparatos, a medias** (27 dic: "pongas a prueba la GPU a ver hasta cuánto puede aguantar sin calentarse es para optimizar el juego en todos los dispositivos"; pidió hacerlo después de los animales). Rama `claude/project-thread-dqs8ks`. Hecho: la prueba (`herramientas/prueba.html` para un aparato de verdad, `herramientas/rendimiento.mjs` para simularlos). Falta: correrla con todos los animales puestos, medir en un celular y una PC de verdad, y optimizar. Lo que se ve en el código y en el ensayo con la v424, sin corregir todavía:
+  - El dibujo no tiene tope de cuadros: en una pantalla de 120 Hz se dibuja el doble que en una de 60. También sigue dibujando a pleno en pausa y con el menú abierto. Es lo primero a mirar por el calor.
+  - Lo que más pesa en el procesador al dibujar de cerca es el agua (`swellFrame`, `paintBody`, `syncWater`) y pintar el suelo; bajar la nitidez casi no lo alivia.
+  - La simulación cuesta tanto como para notarse: en la nube, unos 12 ms por paso, y hay 10 pasos por segundo a x1. Con 1000 animales grandes de más pasa de 100 ms y ya no llega a x1. El gasto está repartido entre muchos sistemas.
+
 Lo que sigue son ideas ya habladas, sin empezar:
 
 - **Más objetos, en otra versión:** escudo (madera y cuero) y espada de hierro para los soldados; barro cocido de la orilla para vasijas que guardan más comida y para ladrillos.
