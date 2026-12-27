@@ -99,6 +99,7 @@ export const TOOLS = [
   { id: 'hopper', label: 'Saltamontes', color: '#6aa83a', cat: 'life', role: 'small', bug: 'hopper' },
   { id: 'cricket', label: 'Grillos', color: '#5a3a22', cat: 'life', role: 'small', bug: 'cricket' },
   { id: 'fly', label: 'Moscas', color: '#3a3a40', cat: 'life', role: 'small', bug: 'fly' },
+  { id: 'maggot', label: 'Larvas de mosca', color: '#ecdfb4', cat: 'life', role: 'small', bug: 'maggot' },
   { id: 'caterpillar', label: 'Orugas', color: '#7ab83a', cat: 'life', role: 'small', bug: 'caterpillar' },
   { id: 'anthill', label: 'Hormiguero', color: '#b08a5a', cat: 'life', role: 'small', bug: 'anthill' },
 ];
@@ -177,6 +178,7 @@ const TIPS = {
   cerdoli: 'Cerdolíes: la cruza de jabalí y cerdo. Nacen solos si un jabalí y un cerdo se encuentran; andan más cerca de los pueblos y hozan los campos',
   flowers: 'Flores silvestres: dan néctar a las abejas y las mariposas, que las polinizan',
   hive: 'Panal en un árbol de hoja: sus abejas juntan néctar y hacen miel. Los osos la roban y los aldeanos la cosechan',
+  maggot: 'Larvas de mosca: en una laguna comen algas y en tierra, la carne de los cadáveres; las que no se come nadie se hacen moscas',
   butterfly: 'Mariposas: revolotean de flor en flor tomando néctar',
   hopper: 'Saltamontes: comen pasto y saltan si alguien se acerca. Las gallinas y las ranas se los comen',
   duck: 'Patos: nadan en lagos, estanques y en el mar cerca de la costa; crían en agua dulce',

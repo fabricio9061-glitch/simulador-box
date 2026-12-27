@@ -25,6 +25,17 @@ export const flyFrame = (fly, up) => rows('fly' + fly + up, !fly ? ['vww...', 'g
 // la que cayó al agua: alas abiertas, pegadas a la superficie; se sacuden al patalear. dead: panza arriba, con las patas encogidas
 export const wetFlyFrame = (up, dead) => rows('wetfly' + (dead ? 'x' : up), dead ? ['..k.k.k..', 'vwgggGrwv', '.vw...wv.'] : up ? ['ww.....ww', '.vw...wv.', '..gGGGR..', '..kgggrr.'] : ['.........', 'vww...wwv', '..gGGGR..', '...gggrr.'], FLY);
 
+// larva de mosca en la carne: blanca, gordita, sin patas; la onda le corre por el lomo. big: ya casi crecida
+const GRUB = { a: '#fbf4dc', b: '#ecdfb4', c: '#cdb884', d: '#a08a5a', h: '#6a4a30' };
+export const grubFrame = (w, big) => rows('grub' + w + big, big ? [['..aa....', 'aabbaab.', 'bcbbcbbh', '.ccdccd.'], ['....aa..', '.abaabb.', 'bbcbbcbh', '.cdccdc.']][w] : [['.aa..', 'bbbbh', '.cc..'], ['..aa.', 'bbbbh', '..cc.']][w], GRUB);
+// la que vive en el agua: cuelga cabeza abajo de la superficie y se dobla para un lado y para el otro
+const WRIG = { h: '#54492c', a: '#8d8152', b: '#6f6540', t: '#c9c08c' };
+export const wrigglerFrame = w => rows('wrig' + w, [['.t..', '..a.', '..b.', '.a..', 'bab.', '.hh.', '.hh.'], ['.t..', '.a..', '.b..', '.a..', 'bab.', '.hh.', '.hh.'], ['.t..', 'a...', 'b...', '.a..', 'bab.', '.hh.', '.hh.']][w], WRIG);
+// pupa: en tierra, un barrilito marrón con anillos; en el agua, una coma gorda
+export const grubPupaFrame = wet => rows('grubpupa' + (wet ? 1 : 0), wet ? ['t.t..', '.hhh.', 'hbbhh', 'hbh.a', '.h.ab', '...b.'] : ['.oppo.', 'oqpqpo', 'rprprr', '.rrrr.'], { ...WRIG, o: '#a8642e', p: '#c8843e', q: '#e2a860', r: '#7a4420' });
+// huevos de mosca: granitos de arroz amontonados
+export const flyEggFrame = wet => rows('flyegg' + (wet ? 1 : 0), wet ? ['..dada.', 'dadadad', '.adada.'] : ['.ab.ba.', 'abaabab', '.babba.'], { a: '#fffbea', b: '#e2d6b0', d: '#5c5236' });
+
 // reina de las hormigas con alas (el vuelo nupcial)
 export const queenFrame = up => rows('queen' + up, up ? ['..vw....', '..vww...', '.AAaBbBa', 'aAAA.k.k'] : ['........', 'vwww....', '.AAaBbBa', 'aAAA.k.k'], { A: '#6a3c26', a: '#44241a', B: '#7c4a30', b: '#56301f', k: '#33190f', w: WING, v: WING2 });
 

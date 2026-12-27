@@ -195,6 +195,7 @@ function bugDown(b) {
   else if (b.k === 'fly') { b.s = 'buzz'; b.t = 0; b.perch = null; b.z = 0.2; }
   else if (b.k === 'bee') { b.s = 'back'; b.z = 0.15; }
   else if (b.k === 'ant') { b.s = 'lost'; b.sc = null; b.carry = false; }  // vuelve caminando a su hormiguero (insects.js)
+  else if (b.k === 'maggot') { if (b.s === 'pupa') return; b.wet = null; b.home = null; }   // cae en el agua o en tierra, y sigue desde ahí (maggots.js)
   else { b.s = b.k === 'caterpillar' ? 'crawl' : 'sit'; b.p = 0; b.t = 20; b.out = 1; }
 }
 
