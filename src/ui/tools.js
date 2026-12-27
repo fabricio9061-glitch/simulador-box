@@ -154,11 +154,12 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { iconURL } from './icons.js?v=460';
-import { townIcon } from './icons-town.js?v=460';
-import { landIcon } from './icons-land.js?v=460';
-import { iconHD } from './icons-hd.js?v=460';
-import { lifeIcon } from './icons-life.js?v=460';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=461';
+import { iconURL } from './icons.js?v=461';
+import { townIcon } from './icons-town.js?v=461';
+import { landIcon } from './icons-land.js?v=461';
+import { iconHD } from './icons-hd.js?v=461';
+import { lifeIcon } from './icons-life.js?v=461';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -294,12 +295,12 @@ export function buildPanel(el, ui) {
     $('.dock').innerHTML = docks().map(id => `<button class="dk" role="tab" data-c="${id}" data-tip="${TAB_TIP[id]}" aria-label="${label(id)}"><img src="${TAB_ICON[id] ? landIcon(TAB_ICON[id]) ?? townIcon(TAB_ICON[id]) : ui.icons.cow}" alt=""><span>${label(id)}</span></button>`).join('');
     sync();
   };
-  // Velocidad: pausa y x1 / x3 / x10, siempre a la vista junto al reloj.
+  // Velocidad: pausa, x1 / x3 / x10 y Máx, siempre a la vista junto al reloj.
   const sp = ui.speedEl;
-  sp.innerHTML = ui.speeds.map(s => `<button class="spd" data-s="${s}" ${s ? `title="Velocidad x${s}"` : 'id="pauseBtn" title="Pausa (espacio)"'} aria-label="${s ? 'Velocidad x' + s : 'Pausa'}">${s ? 'x' + s : `<img src="${iconURL('pause')}" alt="">`}</button>`).join('') + '<button class="spd cyc" data-cyc></button>';   // .cyc: en el celular, un solo botón que va pasando por las velocidades
+  sp.innerHTML = ui.speeds.map(s => `<button class="spd" data-s="${s}" ${s ? `title="${s === MAX_SPEED ? 'Máx: lo más rápido que pueda tu aparato. Se dibuja menos, pero nadie se saltea nada' : `Velocidad x${s}`}"` : 'id="pauseBtn" title="Pausa (espacio)"'} aria-label="${s ? 'Velocidad ' + paceName(s) : 'Pausa'}">${s ? paceName(s) : `<img src="${iconURL('pause')}" alt="">`}</button>`).join('') + '<button class="spd cyc" data-cyc></button>';   // .cyc: en el celular, un solo botón que va pasando por las velocidades
   const syncSpeed = () => {
     sp.querySelectorAll('[data-s]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.s === speed));
-    const c = sp.querySelector('.cyc'); c.textContent = 'x' + (speed || lastSpeed); c.setAttribute('aria-pressed', speed > 0); c.setAttribute('aria-label', `Velocidad x${speed || lastSpeed}: tocá para cambiarla`);
+    const c = sp.querySelector('.cyc'); c.textContent = paceName(speed || lastSpeed); c.setAttribute('aria-pressed', speed > 0); c.setAttribute('aria-label', `Velocidad ${paceName(speed || lastSpeed)}: tocá para cambiarla`);
     const p = sp.querySelector('#pauseBtn img'); p.src = iconURL(speed ? 'pause' : 'play'); sp.querySelector('#pauseBtn').title = speed ? 'Pausa (espacio)' : 'Seguir (espacio)';
   };
   const setSpeed = s => { speed = s; if (s) lastSpeed = s; ui.onSpeed(s); syncSpeed(); };

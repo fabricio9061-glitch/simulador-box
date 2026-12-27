@@ -1,4 +1,4 @@
-// El calor y el frío de cada lugar, y lo que siente cada cuerpo. Lo pidió el dueño (v460): los animales sienten frío o calor según el bioma,
+// El calor y el frío de cada lugar, y lo que siente cada cuerpo. Lo pidió el dueño (v461): los animales sienten frío o calor según el bioma,
 // salen a buscar comida a otros y vuelven al suyo, y todo eso sale de su mente. Son tres pasos:
 // 1. El lugar: degreesAt da los grados de una casilla según su bioma, la hora, la lluvia, los días de calor y la sombra.
 // 2. El cuerpo: o.cal (en la criatura, o en el Brain de los grandes) va de a poco hacia lo que ese lugar le hace a los de su especie, de -1
@@ -10,7 +10,7 @@
 // Los reptiles van aparte (cold-blood.js) y los insectos también (bug-cold.js).
 import { B, FIRST_LAND } from './biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=460';
+import { hourOf } from '../core/calendar.js?v=461';
 
 // ---- el lugar ----
 // [grados de todo el día, cuánto sube a la tarde y baja a la madrugada]. El desierto, sin nubes ni plantas, es el que más cambia.
