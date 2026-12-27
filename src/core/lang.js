@@ -112,6 +112,7 @@ function byParts(s, depth) {
 function solve(s, depth = 0) {
   if (!s || !L.test(s)) return [zhDots(s), 0];
   const had = cache.get(s); if (had) return had;
+  const of = /^(\d+) de (\d+)$/.exec(s); if (of) return [of[1] + (lang === 'zh' ? '/' : lang === 'en' ? ' of ' : ' de ') + of[2], 0];   // «12 de 80»: en chino, el orden de siempre daría vuelta la cuenta
   const m = /^([\s·,;:.)»(«"“¡¿]*)([\s\S]*?)([\s·,;:.(«)»"”]*)$/.exec(s);
   let r = null;
   for (const [a, k, z] of [['', s, ''], [m[1], m[2], m[3]]]) {

@@ -78,3 +78,18 @@ export function textos() {
   add('index.html', 0, fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8').replace(/<(style|script)[\s\S]*?<\/\1>/g, '').replace(/<!--[\s\S]*?-->/g, ''));
   return all;
 }
+
+const IDIOMAS = ['en', 'pt', 'zh'];
+const leer = async id => (await import(pathToFileURL(path.join(RAIZ, `src/idiomas/${id}.js`)))).default;
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const all = textos(), i = process.argv.indexOf('--faltan'), uno = i > 0 ? process.argv[i + 1] : null;
+  if (uno) {
+    const d = await leer(uno);
+    for (const [k, donde] of all) if (!(k in d)) console.log(`${donde[0]}\t${JSON.stringify(k)}`);
+  } else if (process.argv.includes('--sobran')) {
+    for (const k in await leer('en')) if (!all.has(k)) console.log(JSON.stringify(k));
+  } else {
+    console.log(`${all.size} textos en el juego (algunos son nombres internos o colores, y no se traducen)`);
+    for (const id of IDIOMAS) { const d = await leer(id); console.log(`${id}: ${Object.keys(d).length} traducidos, faltan ${[...all.keys()].filter(k => !(k in d)).length}`); }
+  }
+}
