@@ -196,7 +196,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - **La costa fría** (`world/cold-shore.js`, v370): `coldShore(grid)` dice qué orilla de mar toca la nieve (`land`), lo de atrás (`back`) y a cuántas casillas está cada agua (`far`). La usan `seals.js`, `penguins.js` y `polar-bears.js`, que se llaman desde `critters.js`. Si la orilla con nieve es poca, cuenta la que está a 7 casillas o menos.
 - La colonia es `critterState.penguinHome` y sus nidos `critterState.penguinNests`; cada pingüino guarda el suyo en `nid`. Dónde pescó cada uno va en `wx`, `wy`, `wt`.
 - **Trampa:** los pingüinos se morían de hambre con el mar lleno de peces, porque los peces nuevos salían en cualquier costa. `seaDay` ahora repone aparte los de la costa fría (`coldFish`), sin contar las lisas, que a un pingüino no le entran.
-- **La sangre fría de los reptiles** (`world/cold-blood.js`, v442): `coldBloodSystem` corre cada 10 ticks, antes de `vitalsSystem`, y lleva el calor (`warm`, de 0 a 1) hacia el del lugar (`heatAt`): sol, sombra, lluvia, noche según el bioma, agua, madriguera, nieve o mar helado. Vive en la criatura o, en las serpientes, en su `Brain`. Debajo de `COLD` tienen frío; debajo de `NUMB` se acumula `chill` y mueren de `frío`. Cada especie lo usa con `pace` (andar), `thrift` (hambre) e `isCold` (qué decide). Un reptil nuevo: una línea en `KIND`, `pace` en su paso y salir a buscar sol si `isCold`. **Cuidado:** en la nieve tomar sol tiene que ser un rato corto o ir después de `homeward`; si no, se queda ahí hasta la noche y se muere. Los de la isla de hielo no tienen camino de vuelta.
+- **La sangre fría de los reptiles** (`world/cold-blood.js`, v442): `coldBloodSystem` corre cada 10 ticks, antes de `vitalsSystem`, y lleva el calor (`warm`, de 0 a 1) hacia el del lugar (`heatAt`): sol, sombra, lluvia, noche según el bioma, agua, madriguera, nieve o mar helado. Vive en la criatura o, en las serpientes, en su `Brain`. Debajo de `COLD` tienen frío; debajo de `NUMB` se acumula `chill` y mueren de `frío`. Cada especie lo usa con `pace` (andar), `thrift` (hambre) e `isCold` (qué decide). Un reptil nuevo: una línea en `KIND`, `pace` en su paso y salir a buscar sol si `isCold`. **Cuidado:** en la nieve tomar sol tiene que ser un rato corto o ir después de `homeward`; si no, se queda ahí hasta la noche y se muere. Los de la isla de hielo se van nadando (`world/ice-exit.js`), pero más de la mitad no llega a la primera mañana.
 - **Los insectos y el frío** (`world/bug-cold.js`, v371): `bugChill` corre antes del paso de cada especie y sube `b.cold` (0 a 1) mientras el bicho está en la nieve. Desde `NUMB` no se mueve y en 1 muere de `frío`. Para elegir dónde vive o nace un insecto, mirá `coldTile`.
 - `placeFrost` evita el desierto, la selva y los bosques grandes: si le saca mucho monte, no arranca la pareja de jaguares (`jaguarRoom`).
 
@@ -292,6 +292,14 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - El adoptado tiene el componente `Pet` (nombre, casa, quién lo adoptó, si entra). `petSystem` lo cuida cuando la familia se muda o muere. Un animal con `Brain.inside` no se dibuja y nadie lo puede cazar.
 - Las sobras están en `grid.scraps` y no se guardan.
 - De dónde sale: perros de pueblo (pmc.ncbi.nlm.nih.gov/articles/PMC7070567, arxiv.org/pdf/2512.09493), trato en 124 sociedades (pmc.ncbi.nlm.nih.gov/articles/PMC10042878), gatos (nationalgeographic.com/animals/article/how-cats-and-people-grew-to-love-each-other, merckvetmanual.com/behavior/behavior-of-cats/social-behavior-of-cats).
+
+### Volver de la isla de hielo (`world/ice-exit.js`, v480)
+
+- `wayBack(grid)` es cuánto falta hasta la tierra firme desde cada casilla de la isla y del mar (se rehace si cambia el terreno). Para volver se baja por esa cuenta; sirve para cualquier otro que tenga que salir del mar abierto hacia la isla principal.
+- Los animales grandes usan la tarea `SwimHome` (`go`, `look`, `swim`) y los chicos `iceExitStep`, antes de `critterSwim`. Cuánto nada cada especie está en `SWIM`; una nueva sin línea ahí usa `V`, y si es una criatura chica hay que sumarla a `SMALL`.
+- **Trampa: al guardar se pierden la tarea y `Mover.swim`.** `Brain.crossing` (grandes) e `iced` (chicos) dicen que estaba cruzando: `rescueStranded` no los toca y retoman desde donde estaban. Otro animal que cruce mar abierto necesita lo mismo, o al abrir la partida vuelve a la orilla de la que salió.
+- La cría no se tira hasta que su madre está en el agua, y la madre no se va sin ella salvo a la quinta vez que no llega.
+- De dónde sale: alces (sciencenorway.no), elefantes, perezosos y erizos (a-z-animals.com).
 
 ### Nutrias (`data/otters.js`, `ai/otters.js`, `world/otter-swim.js`, v397)
 
