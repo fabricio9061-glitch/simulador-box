@@ -70,6 +70,7 @@ export const FOODWEB = {
   jaguar: { name: 'Jaguar', level: 4, eats: ['deer', 'elephant', 'boar', 'rabbit', 'pig', 'fox', 'monkey', 'sloth', 'parrot', 'toucan', 'turtle', 'tortoise', 'anteater', 'caiman', 'human', 'carroña'] },
   polar: { name: 'Oso polar', level: 4, eats: ['seal', 'penguin', 'carroña'] },   // espera a las focas en el borde del agua
   caiman: { name: 'Cocodrilo', level: 4, eats: ['carpa', 'trucha', 'piranha', 'pezsol', 'bagre', 'frog', 'tadpole', 'cricket', 'duck', 'monkey', 'sloth', 'parrot', 'toucan', 'caiman', 'human', 'rabbit', 'deer', 'elephant', 'pig', 'boar', 'sheep', 'goat', 'mouse', 'fox', 'chicken'] },   // el cocodrilo de verdad come sobre todo peces y bichos; aves, de vez en cuando
+  orca: { name: 'Orca', level: 5, eats: ['seal', 'penguin', 'sardina', 'caballa', 'lisa', 'mero', 'pezloro', 'lenguado', 'shark'] },   // en familia; a la foca de un iceberg la bajan con una ola (world/orcas.js)
   shark: { name: 'Tiburón', level: 4, eats: ['sardina', 'lisa', 'caballa', 'pezloro', 'mero', 'lenguado', 'globo', 'duck', 'turtle', 'seal', 'penguin', 'whale', 'human', 'deer', 'cow', 'sheep', 'goat', 'pig', 'boar', 'rabbit', 'fox', 'monkey', 'jaguar', 'anteater', 'wolf', 'bear'] },   // todo lo que entra al mar
   eagle: { name: 'Águila', level: 4, eats: ['rabbit', 'mouse', 'chicken', 'snake', 'duck', 'frog', 'crab', 'turtle', 'tortoise', 'monkey', 'sloth', 'parrot', 'toucan', 'penguin', 'owl', 'caiman', 'carpa', 'trucha', 'piranha', 'pezsol', 'bagre', 'sardina', 'lisa', 'caballa', 'pezloro', 'carroña'] },
   human: { name: 'Persona', level: 5, eats: ['cultivos', 'bayas', 'miel', 'cow', 'sheep', 'goat', 'pig', 'chicken', 'deer', 'boar', 'rabbit', 'carpa', 'trucha', 'piranha', 'pezsol', 'bagre', 'sardina', 'lisa', 'caballa', 'pezloro', 'lenguado', 'mero', 'whale'] },
@@ -80,7 +81,7 @@ export const FOODWEB = {
 
 // Cómo aparece cada depredador como causa de muerte (stats.deathsOf): sirve para comprobar que la tabla se cumple.
 export const CAUSE = {
-  lobo: 'wolf', oso: 'bear', foca: 'seal', pingüino: 'penguin', 'oso polar': 'polar', zorro: 'fox', serpiente: 'snake', jaguar: 'jaguar', cocodrilo: 'caiman', tiburón: 'shark',
+  lobo: 'wolf', oso: 'bear', foca: 'seal', pingüino: 'penguin', 'oso polar': 'polar', zorro: 'fox', serpiente: 'snake', jaguar: 'jaguar', cocodrilo: 'caiman', tiburón: 'shark', orca: 'orca',
   águila: 'eagle', búho: 'owl', buitre: 'vulture', garza: 'heron', golondrina: 'swallow', murciélago: 'bat', rana: 'frog', pato: 'duck',
   gallina: 'chicken', trucha: 'trucha', carpa: 'carpa', caballa: 'caballa', lenguado: 'lenguado', mero: 'mero', 'pez sol': 'pezsol', bagre: 'bagre', 'pez globo': 'globo', tortuga: 'turtle', 'oso hormiguero': 'anteater', cazado: 'human',
   tucán: 'toucan', piraña: 'piranha', pirañas: 'piranha', carneada: 'human', soldados: 'human', mono: 'monkey', ballena: 'whale', cangrejo: 'crab', jabalí: 'boar', cerdo: 'pig',

@@ -8,6 +8,7 @@
 // El meteorito trae hierro: queda una veta en el medio, y de ahí lo pueden picar.
 // La bomba gigante, además, deja la tierra radiactiva (radiation.js).
 // El dibujo está en render/blasts.js (lo que cae y la explosión) y render/diggings.js (el cráter). grid.blasts es solo para eso y el sonido.
+import { bergsOf, hitBerg, radius } from './icebergs.js';
 import { leaveNest } from './fish-ways.js';
 import { leaveRuin, stub } from './ruins.js?v=379';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -108,7 +109,7 @@ function hurtAll(w, grid, rng, tick, x, y, S, kind, count) {
     c.vh = Math.max(0, (c.vh ?? 1) - k); singe(c, tick, Math.min(0.9, k), wetAt(grid, tileAt(grid, c.x, c.y)) ? 0 : 30);   // en el agua no arde
     if (c.vh <= 0) { die(c, S.cause); count.dead++; continue; }
     if (c.mi) scared(c, x, y, tick, null, 1);
-    if (k > 0.12 && c.k !== 'whale' && c.k !== 'shark' && c.k !== 'krill' && !(c.s === 'carried')) push({ c }, c, d);
+    if (k > 0.12 && c.k !== 'whale' && c.k !== 'shark' && c.k !== 'orca' && c.k !== 'krill' && !(c.s === 'carried')) push({ c }, c, d);
   }
   for (const b of grid.bugs ?? []) if (!b.gone && b.s !== 'in' && Math.hypot(b.x - x, b.y - y) < R * 0.75) die(b, S.cause);
   if (grid.lakes) {                                                       // los peces que no se ven: los que estaban en esa parte del agua
@@ -153,6 +154,7 @@ function wreck(w, grid, rng, tick, x, y, S, kind, wet, res) {
   for (const a of grid.anthills ?? []) if (!a.dead && at(a, S.hole * 1.2)) a.dead = true;
   for (const o of grid.bearDens ?? []) if (o.cave == null && at(o, S.hole * 1.5)) o.dmg = 1;
   wreckNests(w, grid, tick, x, y, S, wet);
+  for (const b of [...bergsOf(grid)]) if (at(b, S.r * 0.6 + radius(b))) hitBerg(grid, b, Math.random, tick, at(b, S.hole + radius(b)) ? 0.7 : 0.25);   // el hielo se parte
 }
 // Los nidos. Los de afuera (huevos entre el pasto) los rompe el golpe aunque estén un poco lejos; los enterrados y la cueva del
 // cangrejo, que es pura arena, se desmoronan cerca. El que se salva se queda sin nido y lo hace de nuevo en otro lado.

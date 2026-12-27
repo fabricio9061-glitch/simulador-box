@@ -98,9 +98,9 @@ export function pondTick(grid, list, cs) {
   const by = new Map();
   for (const c of list) {
     if (c.gone) continue;
-    if (c.k === 'pfish' || c.k === 'tadpole' || (c.k === 'duck' && !c.flock) || c.k === 'frog' || c.k === 'shark') {
+    if (c.k === 'pfish' || c.k === 'tadpole' || (c.k === 'duck' && !c.flock) || c.k === 'frog' || c.k === 'shark' || c.k === 'orca') {
       let p = by.get(c.L); if (!p) by.set(c.L, p = { fish: [], tad: [], ducks: [], sharks: [], frogs: 0 });
-      if (c.k === 'frog') p.frogs++; else (c.k === 'shark' ? p.sharks : c.k === 'pfish' ? p.fish : c.k === 'tadpole' ? p.tad : p.ducks).push(c);
+      if (c.k === 'frog') p.frogs++; else (c.k === 'shark' || c.k === 'orca' ? p.sharks : c.k === 'pfish' ? p.fish : c.k === 'tadpole' ? p.tad : p.ducks).push(c);
     }
   }
   for (const p of by.values()) { p.hunted = new Map(); for (const o of p.fish) if (o.prey && !p.hunted.has(o.prey)) p.hunted.set(o.prey, o); }   // a quién persigue cada cazador (para que la presa lo note sin mirar a todos)

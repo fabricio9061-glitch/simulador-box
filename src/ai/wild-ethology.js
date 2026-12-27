@@ -275,6 +275,16 @@ export function wildThought(c, tick) {
       if (c.bury) return 'Quieto en la arena: no me ven. Cuando pase algo chico, salto.';
       if (tick - (c.froze ?? -1e9) < 60) return 'Algo asustó a otro de los míos: me quedo duro, que no me vean.';
       return (c.tight ?? 0) > tick ? 'Hay peligro en el agua: nado bien pegado a los demás.' : '';
+    case 'orca':
+      if (c.wash) return c.s === 'spy' ? 'Ahí arriba hay una foca. La veo. ¡Vengan!' : 'Todas juntas, en fila: la ola la va a bajar del hielo.';
+      if (c.s === 'rest') return 'Descanso al lado de las mías. Subimos a respirar todas a la vez.';
+      if (c.s === 'spy') return 'Saco la cabeza para mirar qué hay arriba del hielo.';
+      if (c.s === 'hunt') return c.prey?.c?.k === 'pfish' ? 'Un coletazo, y a comer los que queden mareados.' : 'No la dejen llegar al hielo.';
+      return c.young && c.mom ? 'Voy pegada a mamá.' : '';
+    case 'seal': case 'penguin':
+      if (c.s === 'flee' && c.safe) return '¡Al hielo, rápido! Ahí arriba no me alcanzan.';
+      if (c.ice && tick - (c.peril ?? -1e9) < 240) return 'Siguen ahí abajo. Yo de acá no me muevo.';
+      return c.ice ? (c.k === 'seal' ? 'Acá arriba estoy tranquila: en el agua hay cosas con dientes.' : 'Miro bien el agua antes de tirarme.') : '';
     case 'whale':
       if (c.s === 'belly') return 'Me pongo panza arriba para descansar: así mi cría no mama por un rato.';
       if (c.s === 'spy') return 'Saco la cabeza del agua, parada, para mirar qué hay alrededor.';

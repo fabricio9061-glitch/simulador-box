@@ -13,7 +13,7 @@ export const muzzleOf = (w, e) => (MUZZLE[w.get(e, 'Species')?.id] ?? 0.4) * (w.
 // Los animales grandes se dibujan con los pies un poco más abajo que su posición; las criaturas chicas, justo en ella.
 export const FEET = 0.35;
 // La comida: { x, y } es dónde se la ve apoyada en el suelo; r, cuánto ocupa a cada lado.
-const HALF = { cow: 0.5, bear: 0.5, deer: 0.45, wolf: 0.42, boar: 0.34, pig: 0.34, cerdoli: 0.34, human: 0.4, sheep: 0.32, goat: 0.3, jaguar: 0.45, polar: 0.55, seal: 0.5, caiman: 0.6, anteater: 0.4, whale: 2.6, elephant: 0.95, turtle: 0.35, fox: 0.28, snake: 0.25 };
+const HALF = { cow: 0.5, bear: 0.5, deer: 0.45, wolf: 0.42, boar: 0.34, pig: 0.34, cerdoli: 0.34, human: 0.4, sheep: 0.32, goat: 0.3, jaguar: 0.45, polar: 0.55, seal: 0.5, caiman: 0.6, anteater: 0.4, whale: 2.6, orca: 1.2, elephant: 0.95, turtle: 0.35, fox: 0.28, snake: 0.25 };
 export function bodyFood(w, t) {
   const q = w.get(t, 'Position'), car = w.get(t, 'Carcass'), id = w.get(t, 'Species')?.id ?? car?.crit?.k ?? car?.id;
   return { x: q.x, y: q.y + (car?.crit ? 0 : FEET), r: (HALF[id] ?? 0.12) * 0.45 };   // la boca entra hasta la panza, no se queda en el borde

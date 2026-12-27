@@ -37,7 +37,7 @@ function facts({ world: w, grid, village, stats, params, clock, missing }) {
     expert: () => { for (const e of w.query('Skills', 'Person')) if (Object.values(w.get(e, 'Skills')).some(v => v >= 0.6)) return true; return false; },
     dreams: () => { let n = 0; for (const e of w.query('Person', 'Health')) n += w.get(e, 'Person').dreamsDone ?? 0; return n; },
     grandchild: () => { const up = e => { const q = e != null && w.get(e, 'Family'); return q ? [q.mother, q.father].filter(o => o != null) : []; }; for (const e of w.query('Person', 'Health')) if (up(e).some(o => up(o).length)) return true; return false; },
-    beached: () => (grid.critters ?? []).some(c => (c.k === 'shark' || c.k === 'whale') && c.s === 'beached' && !c.gone),
+    beached: () => (grid.critters ?? []).some(c => (c.k === 'shark' || c.k === 'whale' || c.k === 'orca') && c.s === 'beached' && !c.gone),
     missing,
   };
   for (const [k, get] of Object.entries(lazy)) Object.defineProperty(f, k, { get: once(k, get) });

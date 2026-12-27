@@ -76,12 +76,12 @@ export function lift(w, grid, o) {
 }
 // Lo que dice al sentirse en el aire (se oye, no se escribe).
 const CRY = { cow: '¡Muu!', elephant: '¡Pruuuh!', sheep: '¡Bee!', goat: '¡Bee!', pig: '¡Oinc!', cerdoli: '¡Oinc!', boar: '¡Oinc!', deer: '¡Fff!', chicken: '¡Coo!', rabbit: '¡Iii!', mouse: '¡Ii!', wolf: '¡Grrr!', fox: '¡Grrr!', bear: '¡GRA!', snake: '¡Sss!', human: '¡Ay!',
-  seal: '¡Arf!', penguin: '¡Jaaa!', polar: '¡GRAAA!', duck: '¡Cuac!', frog: 'croac', monkey: '¡Kek!', parrot: '¡Raaac!', toucan: '¡Croc!', sloth: '¡Iii!', jaguar: '¡Rrraa!', caiman: '¡Jjjss!', heron: '¡Craaa!', vulture: '¡Craaa!', eagle: '¡Kiii!', owl: '¡Uh-uuh!', bat: '¡Tsii!', swallow: '¡Tsii!', whale: '¡Uuuup!' };
+  seal: '¡Arf!', penguin: '¡Jaaa!', polar: '¡GRAAA!', duck: '¡Cuac!', frog: 'croac', monkey: '¡Kek!', parrot: '¡Raaac!', toucan: '¡Croc!', sloth: '¡Iii!', jaguar: '¡Rrraa!', caiman: '¡Jjjss!', heron: '¡Craaa!', vulture: '¡Craaa!', eagle: '¡Kiii!', owl: '¡Uh-uuh!', bat: '¡Tsii!', swallow: '¡Tsii!', whale: '¡Uuuup!', orca: '¡Iiii!' };
 function yelp(w, o, p) { const t = CRY[o.e != null ? w.get(o.e, 'Species').id : (o.c ?? o.b).k]; if (t) floatText(p.x, p.y - (o.e != null ? 1 : 0.7), t); }
 
 // La mano está en (x, y) del mapa: el ser cuelga de ella. Va por cuadro de pantalla, no por tick: también con el juego en pausa.
 // Queda más abajo cuanto más alto es (LOW): los dedos lo toman del lomo o de la cabeza, sin taparlo.
-const LOW = { seal: 0.4, penguin: 0.5, polar: 0.75, frog: 0.2, tadpole: 0.1, pfish: 0.2, crab: 0.27, owl: 0.55, eagle: 0.62, vulture: 0.65, heron: 0.9, monkey: 0.65, sloth: 0.55, parrot: 0.5, toucan: 0.5, jaguar: 0.58, anteater: 0.55, whale: 1.3, shark: 0.55 };
+const LOW = { seal: 0.4, penguin: 0.5, polar: 0.75, frog: 0.2, tadpole: 0.1, pfish: 0.2, crab: 0.27, owl: 0.55, eagle: 0.62, vulture: 0.65, heron: 0.9, monkey: 0.65, sloth: 0.55, parrot: 0.5, toucan: 0.5, jaguar: 0.58, anteater: 0.55, whale: 1.3, shark: 0.55, orca: 0.8 };
 const lowOf = (w, o) => {
   if (o.b) return 0.15;
   if (o.c) return (LOW[o.c.k] ?? 0.38) * (o.c.young ? 0.6 : 1);
@@ -107,7 +107,7 @@ export function letGo(w, grid, o, paused = false) {
 }
 
 // ---- volar y caer ----
-const massOf = (w, o) => (o.e != null ? (SPECIES[w.get(o.e, 'Species').id].scale ?? 1) * (w.has(o.e, 'Age') && lifeStage(w, o.e) === 'young' ? 0.5 : 1) : o.b ? 0.02 : ({ polar: 1.2, seal: 0.7, jaguar: 0.9, caiman: 0.9, shark: 1.2, turtle: 0.8, anteater: 0.6 }[o.c.k] ?? 0.25) * (o.c.young ? 0.4 : 1));
+const massOf = (w, o) => (o.e != null ? (SPECIES[w.get(o.e, 'Species').id].scale ?? 1) * (w.has(o.e, 'Age') && lifeStage(w, o.e) === 'young' ? 0.5 : 1) : o.b ? 0.02 : ({ orca: 3, polar: 1.2, seal: 0.7, jaguar: 0.9, caiman: 0.9, shark: 1.2, turtle: 0.8, anteater: 0.6 }[o.c.k] ?? 0.25) * (o.c.young ? 0.4 : 1));
 
 // Un paso de todos los que están en el aire. held: a quién tiene la mano ahora (si el estado dice 'mano' y no es ese, cae).
 export function airTick(w, grid, rng, tick, held = null) {
@@ -242,6 +242,7 @@ function settle(grid, c, i, wet, tick) {
       c.L = p[2].id; c.s = 'fly'; c.tx = p[0]; c.ty = p[1]; c.tz = 0; c.next = 'wade'; c.z = 0.1; return;
     }
     case 'shark': c.landed = !here?.sea; c.out = 0; c.backUntil = 0; c.fresh = !!here && !here.sea; if (here?.sea) { c.L = here.id; c.s = 'swim'; } return;
+    case 'orca': c.wash = false; c.prey = null; c.s = 'swim'; c.dp = 0; c.t = 0; c.out = 0; return;
     case 'whale': c.s = 'swim'; c.dp = 0; c.t = 0; return;
     case 'turtle': {
       if (c.young) { c.s = 'run'; c.goal = null; return; }

@@ -1,7 +1,8 @@
 // Osos polares: viven solos en la costa fría y comen focas. Cómo son los de verdad, y qué se tomó de ahí:
 // · Cazan esperando: se quedan quietos al borde del agua, a veces horas, hasta que una foca se asoma. También se arriman agachados a las que
 //   descansan en la orilla. Las dos cosas casi siempre salen mal: por eso duermen o descansan la mayor parte del día, para no gastar.
-// · Nadan muy bien. También comen pájaros, huevos y animales muertos; una ballena en la playa los alimenta por mucho tiempo.
+// · Nadan muy bien, y usan los icebergs como otra orilla: se suben a esperar o a descansar (los del sureste de Groenlandia viven así casi todo el año).
+//   También comen pájaros, huevos y animales muertos; una ballena en la playa los alimenta por mucho tiempo.
 // · La hembra tiene uno o dos cachorros, que la siguen dos años y aprenden mirándola. Los adultos se evitan.
 import { TICKS_PER_DAY } from '../core/time.js';
 import { PHASE_DAYS } from './climate.js';
@@ -17,7 +18,7 @@ import { fightBack } from '../ai/fight.js';
 import { blockedFrom } from '../ai/spoils.js';
 import { bond } from '../ai/relations.js';
 import { claim, myKill, biteC, killText } from '../ai/larder.js';
-import { coldShore, seaAt, amble, goTo, seaBy, canStep, ENOUGH } from './cold-shore.js';
+import { coldShore, seaAt, amble, goTo, seaBy, canStep, iceNear, iceOf, hopStep, ENOUGH } from './cold-shore.js';
 import { sealAshore, isPup } from './seals.js';
 
 const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
@@ -47,6 +48,8 @@ function carrion(w, grid, o, tick) {
   return best;
 }
 export function polarStep(w, grid, rng, o, tick, env) {
+  hopStep(grid, o, 0.12);
+  if ((o.s === 'wait' || o.s === 'rest') && !o.young && seaAt(grid, o.x, o.y)) { o.s = 'walk'; o.t = 0; o.tx = o.x; o.ty = o.y; }   // se le deshizo el hielo debajo: a nadar
   if (o.young && o.mom) {
     const m = o.mom;
     if (m.gone) { o.mom = null; if (tick - (o.born ?? tick) < YEAR * 0.7) { die(o, 'huérfano'); return; } o.young = false; }
@@ -90,6 +93,8 @@ function think(w, grid, rng, o, tick, env, idle) {
     if (p) { o.prey = p; o.s = 'stalk'; o.t = 1100; return; }
     if (o.go === 'edge' && !idle) return;
     const near = land.map(i => ({ x: i % grid.w + 0.5, y: ((i / grid.w) | 0) + 0.55 })).map(q => ({ ...q, d: gap(q, o) + rng() * 9 })).sort((a, b) => a.d - b.d)[0];   // a esperar en el borde
+    const berg = rng() < 0.45 ? iceNear(grid, rng, o, 16, (b, x, y) => grid.critters.some(c => c.k === 'seal' && !c.gone && Math.hypot(c.x - x, c.y - y) < 5) ? 6 : 0) : null;
+    if (berg) { o.go = 'edge'; o.tx = berg.x; o.ty = berg.y; o.t = 1500; return; }              // o arriba de un iceberg: es otro borde donde esperar
     if (near) { o.go = 'edge'; o.tx = near.x; o.ty = near.y; o.t = 1500; return; }
   }
   if (!idle) return;
@@ -179,7 +184,9 @@ export function releasePolar(grid, x, y, rng, tick) {
 export function polarDoing(grid, c) {
   if (seaAt(grid, c.x, c.y)) return 'nadando por el mar helado';
   if (c.young && c.mom) return c.s === 'eat' ? 'comiendo de lo que cazó su madre' : c.s === 'rest' ? 'mirando lo que hace su madre' : 'siguiendo a su madre';
-  const f = c.sex === 'F'; return { wait: `${f ? 'quieta' : 'quieto'} al borde del agua, esperando que se asome una foca`, stalk: `${f ? 'agachada' : 'agachado'}, arrimándose despacio`, pounce: '¡saltando sobre su presa!', eat: 'comiendo', took: 'con una foca que acaba de cazar', scav: 'siguiendo el olor de un animal muerto', rest: `${f ? 'echada' : 'echado'}: descansa mucho para no gastar energía` }[c.s] ?? (c.go === 'edge' ? 'yendo al borde del agua a esperar focas' : 'caminando por la costa');
+  const f = c.sex === 'F';
+  if (iceOf(grid, c) && (c.s === 'wait' || c.s === 'rest')) return c.s === 'wait' ? `${f ? 'quieta' : 'quieto'} en el borde de un iceberg, esperando que se asome una foca` : `${f ? 'echada' : 'echado'} arriba de un iceberg`;
+  return { wait: `${f ? 'quieta' : 'quieto'} al borde del agua, esperando que se asome una foca`, stalk: `${f ? 'agachada' : 'agachado'}, arrimándose despacio`, pounce: '¡saltando sobre su presa!', eat: 'comiendo', took: 'con una foca que acaba de cazar', scav: 'siguiendo el olor de un animal muerto', rest: `${f ? 'echada' : 'echado'}: descansa mucho para no gastar energía` }[c.s] ?? (c.go === 'edge' ? 'yendo al borde del agua a esperar focas' : 'caminando por la costa');
 }
 export function polarInfo(grid, c) {
   const own = grid._w ? killText(grid._w, c, c.x, c.y, grid.tickNow ?? 0, c.sex === 'F') : '';

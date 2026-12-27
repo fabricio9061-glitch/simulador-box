@@ -10,7 +10,7 @@ import { die } from './critter-mind.js';
 import { dropQuarry } from './quarry.js';
 
 const LAND = new Set(['sloth', 'jaguar', 'monkey', 'anteater', 'crab', 'tortoise']);      // se mojan y nadan hasta la orilla
-const WATER = new Set(['pfish', 'tadpole', 'shark', 'duck', 'caiman', 'turtle', 'frog']);   // tienen lago (o mar) propio
+const WATER = new Set(['pfish', 'tadpole', 'shark', 'orca', 'duck', 'caiman', 'turtle', 'frog']);   // tienen lago (o mar) propio
 
 export function terrainChanged(grid, world, tick = grid.tickNow ?? 0) {
   const { w, h } = grid, bio = grid.map.bio, N = w * h;
@@ -44,8 +44,8 @@ export function terrainChanged(grid, world, tick = grid.tickNow ?? 0) {
   for (const c of grid.critters ?? []) {
     if (c.gone || c.L == null || !WATER.has(c.k)) continue;
     const i = Math.floor(c.y) * w + Math.floor(c.x), here = grid.lakeId[i];
-    if (here >= 0 && (c.k !== 'shark' || grid.lakes[here].sea)) c.L = here;
-    else if (c.k === 'shark') { if (sea) c.L = sea.id; }
+    if (here >= 0 && ((c.k !== 'shark' && c.k !== 'orca') || grid.lakes[here].sea)) c.L = here;
+    else if (c.k === 'shark' || c.k === 'orca') { if (sea) c.L = sea.id; }
     else if (remap.has(c.L)) c.L = remap.get(c.L);
     else c.L = here >= 0 ? here : (grid.lakes.length ? nearestLake(grid, c.x, c.y) : -1);
   }

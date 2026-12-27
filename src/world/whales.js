@@ -103,7 +103,7 @@ function steer(grid, o, tx, ty, tick) {
   if (tick - (o.wpAt ?? -1e9) < 30 && o.wpT === Math.round(tx) * 10007 + Math.round(ty)) return [o.wpx, o.wpy];
   o.wpAt = tick; o.wpT = Math.round(tx) * 10007 + Math.round(ty);
   let p = [tx, ty];
-  if (!clearLine(grid, o.x, o.y, tx, ty, o.young)) {
+  if (!clearLine(grid, o.x, o.y, tx, ty, o.young || o.slim)) {
     const f = distField(grid, tx, ty, tick);
     if (f) {
       const cx = Math.floor(o.x / CELL), cy = Math.floor(o.y / CELL);
@@ -118,6 +118,7 @@ function steer(grid, o, tx, ty, tick) {
   return p;
 }
 // Nada hacia (tx, ty) por el agua; true cuando llegó (o la costa no la deja seguir).
+export const seaWay = steer;
 function swimVia(grid, o, tx, ty, v, tick) {
   const [wx, wy] = steer(grid, o, tx, ty, tick);
   const r = swimTo(grid, o, wx, wy, v);
