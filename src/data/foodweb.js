@@ -54,7 +54,7 @@ export const FOODWEB = {
   bagre: { name: 'Bagre', level: 2, eats: ['carroña', 'algas', 'huevas', 'tadpole', 'alevines', 'carpa', 'pezsol', 'maggot', 'nymph'], kind: 'pfish', sp: 11 },   // de noche, a los bigotazos por el fondo
   anteater: { name: 'Oso hormiguero', level: 2, eats: ['ant', 'termite'] },
   chameleon: { name: 'Camaleón', level: 2, eats: ['fly', 'cricket', 'hopper', 'caterpillar', 'butterfly', 'spider', 'beetle', 'dragonfly', 'bee', 'ant', 'termite'] },
-  hedgehog: { name: 'Erizo africano', level: 2, eats: ['cricket', 'hopper', 'beetle', 'spider', 'caterpillar', 'maggot', 'isoca', 'torito', 'scorpion', 'termite', 'ant'] },
+  hedgehog: { name: 'Erizo africano', level: 2, eats: ['cricket', 'hopper', 'beetle', 'spider', 'caterpillar', 'maggot', 'isoca', 'torito', 'scorpion', 'termite', 'ant', 'frutos', 'bayas'] },
   mole: { name: 'Topo de nariz estrellada', level: 2, eats: ['isoca', 'torito', 'maggot', 'nymph', 'cricket', 'beetle', 'spider', 'caterpillar', 'tadpole', 'ant', 'termite'] },
   scorpion: { name: 'Escorpión', level: 2, eats: ['cricket', 'hopper', 'caterpillar', 'ant', 'termite', 'fly', 'butterfly', 'spider', 'scorpion', 'beetle'] },   // al acecho, de noche; con hambre, también a otros más chicos
   spider: { name: 'Araña', level: 2, eats: ['fly', 'butterfly', 'hopper', 'cricket', 'bee', 'dragonfly', 'termite', 'ant', 'spider'], bug: true },   // lo que cae en su tela; la hembra a veces se come al macho

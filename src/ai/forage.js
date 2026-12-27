@@ -37,6 +37,7 @@ export const PLANT_FOOD = {
   wolf: { bush: true, fall: set(LOW), give: 0.05 },
   ratel: { bush: true, fall: set(SOFT, CACTUS), give: 0.08 },
   meerkat: { bush: true, fall: set(SOFT, CACTUS), give: 0.06, take: 0.5 },
+  hedgehog: { bush: true, fall: set(SOFT), give: 0.06, take: 0.25 },
   dog: { bush: true, fall: set(LOW, 'banana'), give: 0.06 },
 };
 const JUICY = new Set(['apple', 'cherry', 'orange', 'pitaya', 'tuna']);   // la fruta jugosa también saca la sed

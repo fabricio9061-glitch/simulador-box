@@ -44,7 +44,7 @@ function face(x, y, a, t, c, ear, mouth, back = 1) {                            
 }
 export function hedgehogBody(c, s, t, o) {
   const W = 56, H = 44, ox = 25, oy = 38, kid = !!c.young && (c.sz ?? 1) < 0.5, C = kid ? QK : Q, S = c.dead ? 'walk' : c.s, r1 = v => Math.round(v * 2) / 2;
-  const row = stepOn(s, 7), walk = S === 'walk' || S === 'chase', beat = Math.floor(t * 7), shut = S === 'curl' || S === 'den' || S === 'pup', huff = S === 'curl' && c.huff && (c._now ?? 0) - c.huff < 40;
+  const row = stepOn(s, 7), walk = S === 'walk' || S === 'chase' || S === 'nibble', beat = Math.floor(t * 7), shut = S === 'curl' || S === 'den' || S === 'pup', huff = S === 'curl' && c.huff && (c._now ?? 0) - c.huff < 40;
   const breath = r1(Math.sin(t * (S === 'den' ? 1.1 : 2.4) + s.ph) * 0.6), nod = r1(S === 'still' ? Math.sin(t * 2.2 + s.q * 7) * 2.2 : walk ? 1.4 + Math.sin(t * 5 + s.q) * 0.9 : S === 'eat' ? 2.4 + Math.sin(t * 11) * 0.8 : 0), twitch = Math.floor(t * 9) % 3 === 0 ? 0.5 : 0;
   const peek = S === 'curl' && c.t < 34 ? clamp((34 - c.t) / 26, 0, 1) : 0, foam = S === 'froth' ? Math.min(14, 2 + Math.floor((190 - (c.t ?? 0)) / 13)) : 0, hop = huff ? (beat % 2) * 2 : 0;
   c._blink = !c.dead && frac(t * 0.21 + s.q) < 0.03;
@@ -71,7 +71,7 @@ export function hedgehogBody(c, s, t, o) {
       coat(ox - 0.8, by + 1.6, 11, 9, 0.9, lift, C, 3, 0);
       face(hx, hy, 0.12 + nod * 0.13 + twitch * 0.1, t, c, true, S === 'eat');
       for (let k = 0; k < 5; k++) quill(ox + 7.2 + k * 0.3, by - 3.4 + k * 1.1, S === 'court' && c.sex === 'F' ? 0.6 : -0.5, -0.9, 3, C, 0.6);   // el flequillo de púas de la frente
-      if (S === 'eat') { const X = Math.round(hx + 7), Y = oy - 1, col = c.ate === 'scorpion' ? '#c89a4a' : c.ate === 'isoca' || c.ate === 'maggot' ? '#f0e4c4' : c.ate === 'caterpillar' ? '#7aa84a' : '#4a3424'; R(X - 1, Y - 1, 4, 2, col); px(X + 3, Y - 2, col); }
+      if (S === 'eat') { const X = Math.round(hx + 7), Y = oy - 1, col = c.ate === 'scorpion' ? '#c89a4a' : c.ate === 'isoca' || c.ate === 'maggot' ? '#f0e4c4' : c.ate === 'caterpillar' ? '#7aa84a' : c.ate === 'frutos' || c.ate === 'bayas' ? '#c8443c' : '#4a3424'; R(X - 1, Y - 1, 4, 2, col); px(X + 3, Y - 2, col); }
     }
     leg(-5, 0, true); leg(5, 0.5, true);
   }, RIM);
