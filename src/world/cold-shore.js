@@ -11,6 +11,8 @@ import { die } from './critter-mind.js';
 import { burst } from '../core/fx.js';
 import { bergAt, bergsOf, bergById, firm, spotOn, radius } from './icebergs.js';
 import { findPath } from '../ai/pathfinding.js';
+import { icyTile } from './ice-sea.js';
+import { seaWetAt } from './sea.js';
 
 export const NEAR = 7, SNOWY = 1;                                                   // hasta cuántas casillas de la nieve la orilla es fría
 const FAR = 26;                                                          // hasta dónde se alejan nadando
@@ -18,12 +20,13 @@ export const ENOUGH = 10;                                                // casi
 const at = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) ? Y * grid.w + X : -1; };
 
 // land: las casillas de tierra que tocan el mar cerca de la nieve. back: las de atrás, a pocos pasos del agua. far: cuántas casillas de mar
-// hay desde cada una hasta esa orilla (255: lejos), para volver nadando siempre por el agua.
+// hay desde cada una hasta esa orilla (255: lejos), para volver nadando siempre por el agua. ice: las casillas del mar helado (ice-sea.js).
+// chill: a cuántas casillas de él queda cada una. size: cuánto lugar frío hay en total, contando la costa y el hielo.
 export function coldShore(grid) {
   const v = `${grid.map.version ?? 0}:${grid.buildVersion ?? 0}:${grid.lakesFor ?? 0}:${grid.craterAt ? grid.craters.length : 0}`;
   if (grid._cold?.v === v) return grid._cold;
   const { w, h } = grid, N = w * h, { bio } = grid.map, sea = grid.lakes?.find(L => L.sea) ?? null;
-  const cold = new Uint8Array(N).fill(255), land = [], back = [], far = new Uint8Array(N).fill(255);
+  const cold = new Uint8Array(N).fill(255), land = [], back = [], far = new Uint8Array(N).fill(255), ice = [], chill = new Uint8Array(N).fill(255);
   const flood = (dist, from, max, ok) => {                               // cuántos pasos hay desde esas casillas
     let ring = from; for (const i of from) dist[i] = 0;
     for (let d = 1; d <= max && ring.length; d++) {
@@ -37,7 +40,7 @@ export function coldShore(grid) {
     }
   };
   if (sea) {
-    const snow = []; for (let i = 0; i < N; i++) if (bio[i] === B.frost) snow.push(i);
+    const snow = []; for (let i = 0; i < N; i++) { if (bio[i] === B.frost) snow.push(i); else if (grid.lakeId[i] === sea.id && icyTile(grid.map, i)) { ice.push(i); snow.push(i); } }
     flood(cold, snow, NEAR, () => true);
     const open = i => grid.passable(i % w, (i / w) | 0, false) && !grid.built[i] && !grid.tree[i] && !grid.blocked?.[i] && !grid.craterAt?.[i], wetBy = [];
     for (const lim of [SNOWY, NEAR]) { if (land.length >= 16) break; land.length = back.length = wetBy.length = 0; for (let i = 0; i < N; i++) {
@@ -49,9 +52,11 @@ export function coldShore(grid) {
       }
       if (n === 1) land.push(i); else if (n <= 3) back.push(i);
     } }                                                                  // la orilla con nieve; si es poca, también la de al lado
-    flood(far, wetBy, FAR + 14, j => grid.lakeId[j] === sea.id && !!grid.lakeWet[j]);
+    const wet = j => grid.lakeId[j] === sea.id && !!grid.lakeWet[j];
+    flood(far, wetBy, FAR + 14, wet); flood(chill, ice, 40, wet);
+    const apart = ice.filter(i => far[i] === 255); if (apart.length) flood(far, apart, FAR + 14, j => wet(j) && far[j] === 255);   // un mar helado lejos de toda costa fría: el hielo es la casa
   }
-  return (grid._cold = { v, sea, land, back, far, set: new Set(land) });
+  return (grid._cold = { v, sea, land, back, far, ice, chill, size: land.length + Math.min(60, Math.round(ice.length / 8)), set: new Set(land) });
 }
 // Arriba de un iceberg no hay mar: es piso (icebergs.js).
 export const seaAt = (grid, x, y) => { if (bergAt(grid, x, y)) return false; const i = at(grid, x, y), L = i >= 0 && grid.lakeWet?.[i] ? grid.lakes[grid.lakeId[i]] : null; return !!L?.sea; };
@@ -121,6 +126,7 @@ export function refuge(grid, rng, o, from) {
 export const lurking = (w, grid, o, tick, r = 9) => menaces(w ?? grid._w, grid, tick).some(m => m.wet && Math.hypot(m.x - o.x, m.y - o.y) < r);
 // Salió del agua de un salto, o se tiró: el arco del salto (o.z). Los pingüinos toman carrera desde abajo y saltan parados arriba del hielo.
 export function hopStep(grid, o, high) {
+  if (o.under) { o.ice = undefined; o.hop = 0; o.z = 0; return; }        // pasa por abajo, no se sube
   const ice = bergAt(grid, o.x, o.y)?.id ?? 0;
   if ((o.ice ?? 0) !== ice) { if (!o.aloft) { o.hop = 16; burst(o.x, o.y, 'splash'); } o.ice = ice || undefined; }
   if (o.hop > 0) { o.hop--; o.z = Math.sin(o.hop / 16 * Math.PI) * high; if (!o.hop) o.z = 0; }
@@ -135,17 +141,32 @@ export function seaBy(grid, x, y, r = 3) {
   return best;
 }
 // Lo que hay para pescar desde donde está: el pez que más le tienta, o un enjambre de krill. { c, id, d } o null.
+// Bajo el hielo también hay mar: para pescar, focas y pingüinos bucean por debajo (o.under) y salen por el borde.
+const seaUnder = (grid, x, y) => seaWetAt(grid, x, y);
+function diveLine(grid, x0, y0, x1, y1) {
+  const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.6);
+  for (let k = 1; k <= n; k++) if (!seaUnder(grid, x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n)) return false;
+  return true;
+}
+// Está abajo de un hielo. Si ya no persigue nada, busca el borde más cercano para respirar: true mientras tanto.
+export function surfacing(grid, o, v) {
+  const b = bergAt(grid, o.x, o.y, 1.02);
+  if (!b || !seaUnder(grid, o.x, o.y)) { o.under = undefined; return false; }
+  if (!o.under || o.fish) return false;
+  const a = Math.atan2(o.y - b.y, o.x - b.x), d = b.r * 1.5;
+  glideTo(o, b.x + Math.cos(a) * d, b.y + Math.sin(a) * d, v, 0.2, (x, y) => seaUnder(grid, x, y)); return true;
+}
 export function catchNear(grid, o, r, skip = -1) {
   const { sea } = coldShore(grid); let best = null, bd = r;
   if (!sea) return null;
   for (const c of grid.critters) {
     if (c.k !== 'pfish' || c.gone || c.L !== sea.id || c.sp === skip || Math.abs(c.x - o.x) > r || Math.abs(c.y - o.y) > r) continue;
     const id = FISH_ID[c.sp ?? 0], d = Math.hypot(c.x - o.x, c.y - o.y) / Math.max(0.2, taste(o, id));
-    if (d < bd && swimLine(grid, o.x, o.y, c.x, c.y)) { bd = d; best = { c, id, d }; }
+    if (d < bd && diveLine(grid, o.x, o.y, c.x, c.y)) { bd = d; best = { c, id, d }; }
   }
   for (const c of krillNear(grid, o.x, o.y, Math.min(r, 7))) {
     const d = (1 + Math.hypot(c.x - o.x, c.y - o.y)) / Math.max(0.2, taste(o, 'krill'));
-    if (d < bd && swimLine(grid, o.x, o.y, c.x, c.y)) { bd = d; best = { c, id: 'krill', d }; }
+    if (d < bd && diveLine(grid, o.x, o.y, c.x, c.y)) { bd = d; best = { c, id: 'krill', d }; }
   }
   return best;
 }
@@ -171,8 +192,8 @@ export function searchSpot(grid, rng, o, kind, tick) {
 // Persigue lo que eligió (o.fish). Devuelve null si sigue, 'got' si lo atrapó o 'lost'.
 export function chaseFish(grid, rng, o, { v, reach, odds, cause, kg }, tick) {
   const f = o.fish;
-  if (!f || f.gone || --o.t <= 0 || !seaAt(grid, o.x, o.y)) { o.fish = null; return 'lost'; }
-  glideTo(o, f.x, f.y, v, 0.14, (x, y) => seaAt(grid, x, y));
+  if (!f || f.gone || --o.t <= 0 || !seaUnder(grid, o.x, o.y)) { o.fish = null; return 'lost'; }
+  glideTo(o, f.x, f.y, v, 0.14, (x, y) => seaUnder(grid, x, y)); if (bergAt(grid, o.x, o.y)) o.under = 1;
   if (Math.hypot(f.x - o.x, f.y - o.y) > reach) return null;
   o.fish = null;
   if (f.k === 'krill') {                                                 // bocados de un enjambre

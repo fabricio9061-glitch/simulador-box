@@ -21,8 +21,8 @@ import { SKILLS, skill, practice } from './skills.js';
 import { fireOf } from './human-needs.js';
 import { bigKind, KINDS } from './build.js';
 import { feel } from './feelings.js';
-import { humOf, kin, gap, fit, tally } from './brawl.js?v=392';
-import { temperOf } from './society.js?v=392';
+import { humOf, kin, gap, fit, tally } from './brawl.js?v=393';
+import { temperOf } from './society.js?v=393';
 
 const TPD = TICKS_PER_DAY;
 const grown = (w, e) => lifeStage(w, e) !== 'young';

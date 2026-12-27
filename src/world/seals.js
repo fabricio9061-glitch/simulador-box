@@ -15,7 +15,7 @@ import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { dangerAt } from '../ai/mind.js';
 import { bond } from '../ai/relations.js';
-import { coldShore, seaAt, amble, goTo, swimSpot, landingNear, seaBy, catchNear, chaseFish, menaces, iceNear, iceOf, refuge, lurking, hopStep, ENOUGH } from './cold-shore.js';
+import { coldShore, seaAt, amble, goTo, swimSpot, landingNear, seaBy, catchNear, chaseFish, menaces, iceNear, iceOf, refuge, lurking, hopStep, surfacing, ENOUGH } from './cold-shore.js';
 
 const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
 const NURSE = 1.6 * DAY, MOLT = 3 * DAY, GROWN = 0.7 * YEAR;            // hasta cuándo mama, cuándo se pone gris y cuándo es grande
@@ -23,7 +23,7 @@ const CRAWL = 0.011, RUSH = 0.028, CRUISE = 0.034, HUNT = 0.062;
 const FISHING = { v: HUNT, reach: 0.5, odds: 0.5, cause: 'foca', kg: 2.5 };
 export const newSeal = (sex, x, y, rng, extra = {}) => ({ k: 'seal', x, y, z: 0, s: 'swim', t: 0, face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, sex, ph: rng() * 6, tx: x, ty: y, sz: 1, ...extra });
 export const isPup = (c, tick) => c.k === 'seal' && c.young && tick - (c.born ?? 0) < MOLT;
-export const sealRoom = grid => Math.max(4, Math.min(12, Math.round(coldShore(grid).land.length / 7)));
+export const sealRoom = grid => Math.max(4, Math.min(16, Math.round(coldShore(grid).size / 7)));
 export const sealAshore = c => c.s === 'rest' || c.s === 'crawl' || c.s === 'nurse' || c.s === 'pup';
 
 function toSea(grid, o, s = 'back') {
@@ -32,6 +32,10 @@ function toSea(grid, o, s = 'back') {
   const l = landingNear(grid, Math.random, o, 99); if (l) { o.tx = l.x; o.ty = l.y; }                      // tierra adentro: a la orilla
 }
 function pupStep(grid, o, tick) {                                        // la cría blanca: quieta en la orilla, llamando a su madre
+  if (seaAt(grid, o.x, o.y)) {                                           // se le deshizo el hielo debajo: chapotea hasta el que tenga más cerca, o hasta la orilla
+    if (o.up2 == null || tick > o.up2.t) { const p = iceNear(grid, Math.random, o, 20) ?? landingNear(grid, Math.random, o, 40); o.up2 = p ? { x: p.x, y: p.y, t: tick + 400 } : { x: o.x, y: o.y, t: tick + 200 }; }
+    goTo(grid, o, o.up2.x, o.up2.y, CRAWL, CRUISE * 0.6);
+  } else o.up2 = null;
   const m = o.mom, age = tick - (o.born ?? tick);
   if (m && (m.gone || age > NURSE)) o.mom = null;                        // la madre se va: ya no vuelve
   o.sz = Math.min(0.62, 0.36 + age / MOLT * 0.26);
@@ -41,8 +45,8 @@ function pupStep(grid, o, tick) {                                        // la c
   toSea(grid, o); o.t = 0;                                               // mudó el pelo: al agua
 }
 export function sealStep(w, grid, rng, o, tick, env) {
-  hopStep(grid, o, 0.22);
-  const wet = seaAt(grid, o.x, o.y), pup = o.s === 'pup';
+  hopStep(grid, o, 0.22); if (surfacing(grid, o, CRUISE)) return;
+  const wet = !!o.under || seaAt(grid, o.x, o.y), pup = o.s === 'pup';
   if ((tick + (o.e ?? 0)) % 10 === 0 && o.s !== 'flee' && alarm(w, grid, rng, o, tick, env, wet)) return;
   if (pup) { pupStep(grid, o, tick); return; }
   if (o.s === 'flee') {                                                  // al agua, y después un rato lejos de la orilla
@@ -138,37 +142,37 @@ export function sealDay(grid, rng, list, tick, env, cs) {
     list.push(newSeal(rng() < 0.5 ? 'M' : 'F', f.x - 0.7 * (f.face ?? 1), f.y + 0.06, rng, { s: 'pup', young: true, mom: f, born: tick, vf: 0.7, sz: 0.36, face: f.face }));
     f.s = 'nurse'; f.t = 900; f.face = -(f.face ?? 1); news ??= 'Nació una foquita blanca en la orilla helada';
   }
-  const { land } = coldShore(grid), F = grown.some(c => c.sex === 'F');
-  if (land.length >= ENOUGH && (!F || !males.length) && tick - (cs.sealIn ?? -1e9) > 5 * DAY) {
+  const { size } = coldShore(grid), F = grown.some(c => c.sex === 'F');
+  if (size >= ENOUGH && (!F || !males.length) && tick - (cs.sealIn ?? -1e9) > 5 * DAY) {
     cs.sealIn = tick; putIn(grid, rng, list, tick, !F && !males.length ? 4 : 2, F ? 'M' : males.length ? 'F' : null);
     news ??= 'Llegaron focas nadando a la costa helada';
   }
   return news;
 }
 function putIn(grid, rng, list, tick, n, sex = null, ashore = false) {
-  const { land } = coldShore(grid), first = land[Math.floor(rng() * land.length)], near = land.filter(i => Math.hypot(i % grid.w - first % grid.w, ((i / grid.w) | 0) - ((first / grid.w) | 0)) < 9);
+  const C = coldShore(grid), land = C.land.length >= ENOUGH ? C.land : C.ice, first = land[Math.floor(rng() * land.length)], near = land.filter(i => Math.hypot(i % grid.w - first % grid.w, ((i / grid.w) | 0) - ((first / grid.w) | 0)) < 9);
   for (let k = 0; k < n; k++) {
-    const i = near[Math.floor(rng() * near.length)], x = i % grid.w + 0.5, y = ((i / grid.w) | 0) + 0.55, p = seaBy(grid, x, y, 3), dry = ashore && k % 3 === 0;
+    const i = near[Math.floor(rng() * near.length)], x = i % grid.w + 0.5, y = ((i / grid.w) | 0) + 0.55, p = seaBy(grid, x, y, 3), dry = ashore && k % 3 === 0 && land === C.land;
     if (!p && !dry) continue;
     list.push(newSeal(sex ?? (k % 3 === 1 ? 'M' : 'F'), dry ? x : p[0], dry ? y : p[1], rng, { s: dry ? 'rest' : 'swim', t: dry ? Math.floor(rng() * 600) : 0, born: tick - Math.floor((2 + rng() * 6) * YEAR) }));
   }
 }
 export function initSeals(grid, rng, list, tick) {
-  if (coldShore(grid).land.length >= ENOUGH) putIn(grid, rng, list, tick, Math.round(sealRoom(grid) * 0.8), null, true);
+  if (coldShore(grid).size >= ENOUGH) putIn(grid, rng, list, tick, Math.round(sealRoom(grid) * 0.8), null, true);
 }
 export function releaseSeal(grid, x, y, rng, tick) {
   const near = grid.critters.filter(c => c.k === 'seal' && !c.gone && !c.young), sex = near.filter(c => c.sex === 'F').length <= near.filter(c => c.sex === 'M').length ? 'F' : 'M';
   if (!grid.lakes?.some(L => L.sea)) return 'Las focas viven en el mar: en este mapa no hay mar';
   const o = newSeal(sex, x + 0.5, y + 0.5, rng, { vf: 0.8, born: tick - Math.floor(3 * YEAR) }), wet = seaAt(grid, o.x, o.y);
   if (!wet) { o.s = 'rest'; o.t = 40; } grid.critters.push(o);
-  return coldShore(grid).land.length < ENOUGH ? 'Una foca: le gusta el frío, y en esta isla no hay costa nevada donde salir a descansar' : wet ? 'Una foca en el mar: pesca, y sale a descansar a la costa nevada' : 'Una foca: en tierra se arrastra, va a buscar el mar';
+  return coldShore(grid).size < ENOUGH ? 'Una foca: le gusta el frío, y en esta isla no hay costa nevada ni mar helado donde salir a descansar' : wet ? 'Una foca en el mar: pesca, y sale a descansar a la costa nevada o al hielo' : 'Una foca: en tierra se arrastra, va a buscar el mar';
 }
 
 // ---- la ficha ----
 export function sealDoing(c, tick) {
   if (c.fish) return 'persiguiendo un pez bajo el agua';
   if ((c.nap ?? 0) > tick) return 'flotando dormida, con la nariz afuera';
-  return { swim: 'nadando cerca de la costa', out: 'volviendo a la orilla', crawl: 'arrastrándose por la orilla', rest: c.ice ? (tick - (c.peril ?? -1e9) < 240 ? 'arriba de un iceberg: abajo andan las orcas y no se tira' : 'descansando arriba de un iceberg') : 'descansando en la orilla', nurse: 'dándole la teta a su cría', back: 'arrastrándose hacia el agua', flee: c.safe ? '¡escapando! Busca un hielo o la orilla donde treparse' : '¡escapando!',
+  return { swim: 'nadando cerca de la costa', out: 'volviendo a la orilla', crawl: 'arrastrándose por la orilla', rest: c.ice ? (tick - (c.peril ?? -1e9) < 240 ? 'arriba del hielo: abajo andan las orcas y no se tira' : 'descansando arriba del hielo') : 'descansando en la orilla', nurse: 'dándole la teta a su cría', back: 'arrastrándose hacia el agua', flee: c.safe ? '¡escapando! Busca un hielo o la orilla donde treparse' : '¡escapando!',
     pup: c.mom ? 'en la orilla, esperando a su madre' : 'sola en la orilla: vive de la grasa que juntó hasta que le crezca el pelo gris' }[c.s] ?? 'en la costa';
 }
 export const sealInfo = (grid, c) => `<strong>${isPup(c, grid.tickNow ?? 0) ? 'Foquita blanca' : c.young ? 'Foca joven' : 'Foca'}</strong>${sealDoing(c, grid.tickNow ?? 0)} · Come peces y krill. En el agua es veloz y en tierra se arrastra, así que descansa pegada al mar y se tira ante cualquier peligro. Tiene una cría por año, que nace blanca. La cazan el oso polar, la orca y el tiburón. Para salvarse de los del agua se trepa a un iceberg`;

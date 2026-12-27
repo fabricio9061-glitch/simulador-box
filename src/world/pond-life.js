@@ -431,7 +431,7 @@ function seaCoast(grid, L) {
   return c;
 }
 // El mar helado es el más rico: ahí hay más peces (de eso viven las focas y los pingüinos).
-const coldFish = (grid, L) => { const c = coldShore(grid); return c.sea === L && c.land.length >= ENOUGH ? Math.min(40, Math.round(c.land.length * 0.6)) : 0; };
+const coldFish = (grid, L) => { const c = coldShore(grid); return c.sea === L && c.size >= ENOUGH ? Math.min(56, Math.round(c.size * 0.6)) : 0; };
 export const seaTarget = (grid, L) => Math.round(seaBase(grid, L) + coldFish(grid, L));
 // Un cardumen que llega: todos de la misma especie, juntos.
 function school(grid, rng, list, L, i, sp, k, tick, kids = 0) {

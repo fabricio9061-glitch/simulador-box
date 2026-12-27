@@ -10,9 +10,10 @@ import { Engine } from './engine.js';
 import { Player } from './player.js';
 import { callOf } from './voices.js';
 import * as fx from '../core/fx.js';                                    // entero: si el navegador todavía guarda el fx.js viejo, sin heard, el juego abre igual
-import { settings } from '../core/settings.js?v=392';
+import { settings } from '../core/settings.js?v=393';
 import { B, FIRST_LAND, isWood } from '../world/biomes.js';
 import { SPECIES } from '../data/species.js';
+import { icyTile } from '../world/ice-sea.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dozing } from '../world/critter-mind.js';
 import { phaseOf } from '../world/climate.js';
@@ -217,7 +218,7 @@ export function createSound(tilePx) {
       if (x < 0 || y < 0 || x >= W || y >= H) { sea++; continue; }
       const i = y * W + x, b = map.bio[i], lk = grid.lakeId?.[i] >= 0;
       if (lk) { if (!grid.lakeWet || grid.lakeWet[i]) lake.push([x, y]); } else if (b < FIRST_LAND) { sea++; if (b === B.shallow) shore.push([x, y]); }
-      if (b === B.frost) cold++; if (isWood(b) || grid.tree?.[i]) wood++; if (b === B.hills || b === B.mountain || b === B.snow) rock++;
+      if (b === B.frost || icyTile(map, i)) cold++; if (isWood(b) || grid.tree?.[i]) wood++; if (b === B.hills || b === B.mountain || b === B.snow) rock++;
     }
     sea /= n; wood /= n; rock /= n; cold /= n;
     const low = S.home ? 0 : S.quiet ? 0.35 : 1, near = clamp(14 / V.h, 0.25, 1), wd = grid.wind ?? windAt(grid, clock.tick), storm = grid.storm && clock.tick >= grid.storm.from && clock.tick < grid.storm.until, high = clamp(V.half / 90, 0, 1), wet = grid.weather === 'rain' && cold < 0.5;

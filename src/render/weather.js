@@ -1,6 +1,7 @@
 // Clima en pantalla: la lluvia y, sobre la tierra nevada, los copos que caen (el manto de nieve está en ground.js).
 import { coldAt } from '../world/frost.js';
-import { lampLit } from '../world/lamps.js?v=392';
+import { icyAt } from '../world/ice-sea.js';
+import { lampLit } from '../world/lamps.js?v=393';
 import { TILE } from './terrain-render.js';
 import { hash } from '../core/rng.js';
 import { outlined } from './sprites.js';
@@ -9,7 +10,7 @@ import { burst } from '../core/fx.js';
 // Lluvia: rayitas en diagonal. En la tierra nevada, copos de 3 o 4 píxeles que bajan oscilando. Se calculan del reloj, sin estado.
 export function drawWeather(ctx, vw, vh, t, grid, cam) {
   if (grid.weather !== 'rain') return;
-  const T = TILE * cam.z, cold = (x, y) => { const X = Math.floor((x - cam.x) / T), Y = Math.floor((y - cam.y) / T); return X >= 0 && Y >= 0 && X < grid.w && Y < grid.h && coldAt(grid, X, Y); };
+  const T = TILE * cam.z, cold = (x, y) => { const X = Math.floor((x - cam.x) / T), Y = Math.floor((y - cam.y) / T); return X >= 0 && Y >= 0 && X < grid.w && Y < grid.h && (coldAt(grid, X, Y) || icyAt(grid, X, Y)); };
   ctx.fillStyle = 'rgba(20,30,55,0.16)'; ctx.fillRect(0, 0, vw, vh);
   ctx.strokeStyle = 'rgba(200,220,255,0.55)'; ctx.lineWidth = 1; ctx.beginPath();
   let n = Math.round(vw * vh / 5000);
