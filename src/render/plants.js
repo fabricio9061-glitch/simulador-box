@@ -78,9 +78,9 @@ const shadeMemo = new Map();
 const shade = (c, k) => { const key = c * 4 + (k > 0.55 ? 1 : 0); let o = shadeMemo.get(key); if (o === undefined) { const [r, g, b] = hueShade(c & 255, (c >>> 8) & 255, (c >>> 16) & 255, k, 0.7); shadeMemo.set(key, o = (0xff000000 | (b << 16) | (g << 8) | r) >>> 0); } return o; };
 // Borde suave: hacia la luz apenas más oscuro que la hoja, hacia abajo y la derecha en sombra. Lo translúcido (ceniza) no lleva.
 function rimmed(p) {
-  const o = pic(p.w + 2, p.h + 2), solid = (x, y) => { const c = y < (p.fine ?? 0) ? 0 : p.at(x, y); return c >>> 24 > 200 ? c : 0; };   // p.fine: hasta esa fila son ramitas finas, que con borde se empastan
+  const o = pic(p.w + 2, p.h + 2), solid = (x, y) => { const c = y < (p.fine ?? 0) || y > (p.sink ?? 99) ? 0 : p.at(x, y); return c >>> 24 > 200 ? c : 0; };   // p.fine: hasta esa fila son ramitas finas, que con borde se empastan. p.sink: desde esa fila ya es suelo, y el suelo no lleva borde
   for (let y = -1; y <= p.h; y++) for (let x = -1; x <= p.w; x++) {
-    const c = p.at(x, y); if (c >>> 24 > 200) { o.put(x + 1, y + 1, c); continue; }
+    const c = p.at(x, y); if (c >>> 24 > 200 || y > (p.sink ?? 99)) { o.put(x + 1, y + 1, c); continue; }
     const d = solid(x, y + 1), r = solid(x + 1, y), q = d || r || solid(x, y - 1) || solid(x - 1, y);
     o.put(x + 1, y + 1, q ? shade(q, d || r ? 0.62 : 0.48) : c);
   }
@@ -364,17 +364,32 @@ function drawBaobab(p, rnd, pal, bark, v, bare, snow) {
   crown(p, tips.map(([x, y], k) => [x, y, 6.4 - (k + v) % 2, 3.4]), pal, rnd, { tuft: 'small', gap: 2.4, top: 2, bottom: 26 });
 }
 // Termitero: una torre de barro con contrafuertes y puntas, comida por la lluvia. De 0 a 3, los grandes; de 4 a 7, los que recién empiezan.
-const CLAY = P('46302e 684436 875c42 a67852 c49a6c dcbc90');
+const CLAY = P('46302e 684436 875c42 a67852 c49a6c dcbc90'), HOLE = P('1c1016 2c1a1c'), LOAM = P('604834 7a5e40 92734e a8885e'), STRAWS = P('a08a3c c4ac4e e2cc6c');
+const SPIRES = [[[14, 27, 6.4], [8.5, 15, 4.4], [19.5, 18, 4.6], [14, 9, 9]], [[12, 24, 6], [18, 29, 5.2], [7, 12, 4], [14, 8, 9.4]], [[15, 30, 6], [9, 20, 5], [21, 12, 4], [14, 8, 9.2]], [[13, 21, 7], [19, 23, 4.6], [7.5, 17, 4.2], [14, 9, 9.4]]];
+// Las bocas de cada torre, [x, y]: agujeros chicos y desparejos, a distintas alturas (dos grandes e iguales parecían la puerta y la ventana de
+// una casita). Las dos primeras están abajo y la tercera arriba. Por ahí entran y salen las termitas (termites.js).
+export const termiteHoles = v => v > 3 ? [[13, 30]] : [[[8, 28], [18, 30], [14, 17], [20, 23], [12, 23]], [[11, 29], [19, 26], [17, 14], [8, 25], [13, 20]], [[8, 26], [17, 30], [15, 15], [20, 26], [12, 21]], [[10, 30], [18, 25], [14, 19], [8, 23], [21, 21]]][v % 4];
 export const termiteFrame = (v, pick = false) => frame(`M|${v}`, pick, () => {
   const p = pic(28, 36), young = v > 3, k = v % 4, foot = 33;
-  const spires = young ? [[14, 11, 5.4], [9.5, 6, 3.6]] : [[[14, 27, 6.4], [8.5, 15, 4.4], [19.5, 18, 4.6], [14, 9, 9]], [[12, 24, 6], [18, 29, 5.2], [7, 12, 4], [14, 8, 9.4]], [[15, 30, 6], [9, 20, 5], [21, 12, 4], [14, 8, 9.2]], [[13, 21, 7], [19, 23, 4.6], [7.5, 17, 4.2], [14, 9, 9.4]]][k];
+  const spires = young ? [[14, 11, 5.4], [9.5, 6, 3.6]] : SPIRES[k];
+  const base = x => foot - Math.round(2.6 * Math.min(1, Math.abs(x - 13.5) / (young ? 6 : 10)) ** 2);   // el pie es redondo: no termina en una línea recta
   const edge = (x, y) => { let b = null; for (const [cx, h, r] of spires) { const f = (foot - y) / h; if (f < 0 || f > 1) continue; const w = r * (1 - f ** 1.7) ** 0.8 * (0.9 + nz(cx | 0, y >> 1, k + 5) * 0.25) + 0.4, u = (x + 0.5 - cx - Math.sin(y / 5 + cx) * 0.7) / w; if (Math.abs(u) < 1) { const s = 1 - u * u + (1 - f) * 0.1; if (!b || s > b[2]) b = [u, f, s]; } } return b; };
+  const top = foot - spires[0][1];
   for (let y = 0; y <= foot; y++) for (let x = 0; x < 28; x++) {
-    const e = edge(x, y); if (!e) continue;
-    const t = 3.1 - e[0] * 1.7 + (e[1] - 0.5) * 0.9 + (nz(x >> 1, y, k + 11) - 0.5) * 1.5 - (nz(x, y >> 2, k + 13) < 0.16 ? 1.2 : 0) - (y > foot - 2 ? 0.8 : 0);
-    p.put(x, y, CLAY[Math.max(0, Math.min(5, Math.round(t)))]);
+    const e = edge(x, y); if (!e || y > base(x)) continue;
+    const wet = !young && y < top + 5 + nz(x >> 1, 3, k) * 3 ? 1.3 : 0;     // la punta, recién hecha: el barro todavía mojado es más oscuro
+    const t = 3.1 - e[0] * 1.7 + (e[1] - 0.5) * 0.9 + (nz(x >> 1, y, k + 11) - 0.5) * 1.5 - (nz(x, y >> 2, k + 13) < 0.16 ? 1.2 : 0) - (y > base(x) - 2 ? 0.8 : 0) - wet;
+    const q = Math.max(0, Math.min(5, Math.round(t))), low = (y - base(x) + 9) / 9;   // low: 0 donde termina la torre, 1 en el suelo
+    if (low > 0.62 && nz(x, y, k + 21) < (low - 0.62) * 1.7) continue;        // el pie se deshace en terrones: abajo se ve la tierra del suelo (diggings.js)
+    p.put(x, y, low > 0 && nz(x, y, k + 23) < low * 1.5 ? LOAM[Math.min(3, q)] : CLAY[q]);   // y va tomando el color de esa tierra
   }
-  for (const [x, y] of young ? [[13, 29]] : [[12, 26], [17, 21], [9, 29]]) { p.put(x, y, CLAY[0]); p.put(x + 1, y, CLAY[0]); p.put(x, y + 1, CLAY[1]); }   // las bocas por donde respira
+  p.sink = foot - 9;
+  termiteHoles(v).forEach(([x, y], q) => {                                // las bocas: el hueco hondo y, abajo, el labio que agarra luz
+    const H = q < 2 ? [[0, 0, 0], [1, 0, 0], [0, -1, 0], [1, -1, 0], [q ? 0 : 1, -2, 1], [q ? 2 : -1, 0, 1]] : [[0, 0, 0], [1, 0, 1], [0, -1, 1]];
+    for (const [i, j, c] of H) p.put(x + i, y + j, HOLE[c]);
+    for (let i = 0; i < 2; i++) p.put(x + i, y + 1, CLAY[4 - i]);
+  });
+  for (const [x, h, d] of young ? [[6, 3, -1], [20, 2, 1]] : [[2, 4, -1], [4, 3, 0], [6, 2, 1], [21, 3, -1], [23, 4, 1], [25, 2, 1]]) for (let j = 0; j < h; j++) p.put(x + (j > 1 ? d : 0), base(x) + 1 - j, STRAWS[Math.min(2, j)]);   // el pasto le crece contra el pie
   return p;
 });
 // Helecho gigante: tronco fino, oscuro y peludo, y arriba una corona chata de plumas que se arquean, con un brote enroscado en el medio.
