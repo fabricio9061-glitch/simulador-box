@@ -230,6 +230,7 @@ function bubbles(r, n, f) { return series(n, () => r.in(0.04, 0.13), () => { con
 const FALL = { howl: 'call', love: 'call', angry: 'alarm', alarm: 'call', hurt: 'alarm', baby: 'call', happy: 'call' };
 V.cobra = V.boa = V.snake;
 V.viper = { call: (I, r) => hiss({ dur: 0.7, amp: spread(0.7, [0, 1, 0.3, 1, 0.3, 0.9, 0]), bands: [[3200, 1, 1], [6400, 1, 0.7]] }, r), angry: (I, r) => hiss({ dur: 1.3, amp: spread(1.3, [0, 1, 0.2, 1, 0.2, 1, 0.2, 1, 0]), bands: [[3000, 1, 1], [6200, 1, 0.8]] }, r) };   // raspa las escamas entre sí
+V.otter = { call: (I, r) => series(2, () => r.in(0.12, 0.2), () => [squeal(I, r, 2600, 0.13)]), alarm: (I, r) => squeal(I, r, 3100, 0.2), angry: (I, r) => hiss({ dur: 0.6, amp: spread(0.6, [0, 1, 0.6, 0]), bands: [[3600, 1, 1], [6400, 1, 0.7]] }, r) };   // silbidos cortos y agudos; enojada, un bufido
 export function hasVoice(id, call) { return !!V[id]?.[call]; }
 // ¿Qué llamado hace de verdad esta especie cuando se le pide este?
 export function callOf(id, call) { const s = V[id]; if (!s) return null; let c = call; for (let i = 0; i < 3 && c && !s[c]; i++) c = FALL[c]; return s[c] ? c : s.call && call !== 'sleep' ? 'call' : null; }

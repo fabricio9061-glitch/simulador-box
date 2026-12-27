@@ -1,5 +1,5 @@
 import { SPECIES } from '../data/species.js';
-import { SNAKES } from '../data/snake-kinds.js?v=396';
+import { SNAKES } from '../data/snake-kinds.js?v=397';
 import { canBreed } from '../systems/reproduction.js';
 import { GAME, huntingNow } from '../world/hunting.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -213,8 +213,8 @@ export function hideWhy(w, o, tick) {
   return solo && fear < 0.5 ? 'solo' : 'susto';
 }
 export const hidden = (w, o, tick) => hideWhy(w, o, tick) != null;
-// Las gallinas duermen trepadas a una rama: de noche ni el zorro ni la serpiente las alcanzan.
-const roosting = (w, o) => w.get(o, 'Brain')?.perched != null || w.get(o, 'Brain')?.asleep && SPECIES[w.get(o, 'Species').id].roosts && !w.has(o, 'Livestock');
+// Las gallinas duermen trepadas a una rama: de noche ni el zorro ni la serpiente las alcanzan. Tampoco se agarra desde tierra a la nutria que está nadando (sw).
+const roosting = (w, o) => w.get(o, 'Brain')?.sw != null || w.get(o, 'Brain')?.perched != null || w.get(o, 'Brain')?.asleep && SPECIES[w.get(o, 'Species').id].roosts && !w.has(o, 'Livestock');
 // Cada cazador elige con sus gustos (los suyos, los que copió de la madre y de los de su manada): la presa que le gusta
 // la busca aunque esté un poco más lejos.
 export const preyNear = (w, e, r, tick) => {

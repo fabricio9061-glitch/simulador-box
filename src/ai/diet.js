@@ -8,7 +8,7 @@ import { preyLabel } from '../data/prey-age.js';
 
 // Kilos de comida que da cada presa (más o menos, lo que se come de verdad) y lo que necesita comer cada cazador por día.
 export const KG = {
-  elephant: 1500, ratel: 9, meerkat: 0.7, aardvark: 45, cow: 250, deer: 60, boar: 50, pig: 45, cerdoli: 48, sheep: 35, goat: 30, human: 55, caiman: 20, monkey: 7, anteater: 25, turtle: 40, tortoise: 4,
+  elephant: 1500, ratel: 9, meerkat: 0.7, otter: 8, aardvark: 45, cow: 250, deer: 60, boar: 50, pig: 45, cerdoli: 48, sheep: 35, goat: 30, human: 55, caiman: 20, monkey: 7, anteater: 25, turtle: 40, tortoise: 4,
   shark: 90, orca: 1200, parrot: 1, toucan: 0.6, sloth: 5, seal: 55, penguin: 6, polar: 200, piranha: 0.4, fox: 5, heron: 2, rabbit: 1.5, chicken: 1.5, duck: 1, owl: 1, snake: 1, viper: 0.3, cobra: 2, boa: 10, mouse: 0.03, frog: 0.08, bat: 0.03, swallow: 0.02, scorpion: 0.01, crab: 0.2,
   carpa: 0.15, trucha: 1.5, sardina: 0.05, caballa: 0.4, lisa: 0.8, pezloro: 0.9, globo: 0.4, lenguado: 0.7, mero: 4, pezsol: 0.12, bagre: 1.4, tadpole: 0.005, cricket: 0.002, hopper: 0.002, bee: 0.001,
   butterfly: 0.001, fly: 0.0005, caterpillar: 0.002, ant: 0.0002, krill: 0.0005, whale: 900,
