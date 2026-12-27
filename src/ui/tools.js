@@ -65,7 +65,6 @@ export const TOOLS = [
   { id: 'meerkat', label: 'Suricata', color: '#b89a6e', cat: 'life', role: 'wild', spawn: 'meerkat' },
   { id: 'hedgehog', label: 'Erizos africanos', color: '#c7ab84', cat: 'life', role: 'wild', bug: 'hedgehog' },
   { id: 'mole', label: 'Topos nariz de estrella', color: '#4a3c3a', cat: 'life', role: 'wild', bug: 'mole' },
-  { id: 'otter', label: 'Nutria', color: '#6b4a34', cat: 'life', role: 'wild', spawn: 'otter' },
   { id: 'monkey', label: 'Monos', color: '#8a5a32', cat: 'life', role: 'wild', bug: 'monkey' },
   { id: 'sloth', label: 'Perezoso', color: '#9a8a6a', cat: 'life', role: 'wild', bug: 'sloth' },
   { id: 'bat', label: 'Murciélagos', color: '#6a5446', cat: 'life', role: 'wild', bug: 'bat' },
@@ -93,6 +92,7 @@ export const TOOLS = [
   { id: 'orca', label: 'Orca', color: '#1c2229', cat: 'life', role: 'water', bug: 'orca' },
   { id: 'whale', label: 'Ballena', color: '#2e3842', cat: 'life', role: 'water', bug: 'whale' },
   { id: 'seal', label: 'Focas', color: '#a8b0b8', cat: 'life', role: 'water', bug: 'seal' },
+  { id: 'otter', label: 'Nutria', color: '#6b4a34', cat: 'life', role: 'water', spawn: 'otter' },
   { id: 'seaotter', label: 'Nutria marina', color: '#5a4032', cat: 'life', role: 'water', bug: 'seaotter' },
   { id: 'urchin', label: 'Erizos de mar', color: '#6a3f86', cat: 'life', role: 'water', bug: 'urchin' },
   { id: 'clam', label: 'Almejas', color: '#cdbb98', cat: 'life', role: 'water', bug: 'clam' },
@@ -158,12 +158,12 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=467';
-import { iconURL } from './icons.js?v=467';
-import { townIcon } from './icons-town.js?v=467';
-import { landIcon } from './icons-land.js?v=467';
-import { iconHD } from './icons-hd.js?v=467';
-import { lifeIcon } from './icons-life.js?v=467';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=468';
+import { iconURL } from './icons.js?v=468';
+import { townIcon } from './icons-town.js?v=468';
+import { landIcon } from './icons-land.js?v=468';
+import { iconHD } from './icons-hd.js?v=468';
+import { lifeIcon } from './icons-life.js?v=468';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
