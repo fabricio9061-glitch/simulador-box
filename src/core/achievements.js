@@ -5,7 +5,7 @@
 // que muestra el Resumen. Los `id` no se cambian: son los que después se cargan en Steam.
 //
 // test(f) recibe los hechos del mundo (world/feats.js) y contesta sí o no, o un número si el logro lleva cuenta (`goal`).
-import { YEAR_DAYS } from './calendar.js?v=464';
+import { YEAR_DAYS } from './calendar.js?v=465';
 export const GROUPS = [['wild', 'Vida salvaje'], ['lands', 'Cada tierra'], ['people', 'La gente'], ['realm', 'Pueblo y reino'], ['god', 'Tu mano'], ['secret', 'Secretos']];
 export const LANDS = ['cherry', 'jungle', 'savanna', 'desert', 'frost', 'icesea'];   // los pinceles que ponen un bioma
 // tier: 1 bronce, 2 plata, 3 oro.

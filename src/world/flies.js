@@ -37,7 +37,7 @@ function room(w, grid) {
 // Cuántas larvas caben en un lugar: un cadáver según la carne que tiene; la orilla de una laguna según su largo.
 function roomAt(w, grid, h) {
   if (h?.t === 'carcass') return w.has(h.e, 'Carcass') ? meatRoom(w.get(h.e, 'Carcass').meat) : 0;
-  if (h?.t === 'shore') { const L = grid.lakes?.[h.L]; return L && !L.sea && L.level > 8 ? Math.max(10, Math.min(36, ringOf(grid, L).tiles.length / 2)) : 0; }
+  if (h?.t === 'shore') { const L = grid.lakes?.[h.L]; return L && !L.sea && L.level > 8 ? Math.max(14, Math.min(46, ringOf(grid, L).tiles.length / 1.6)) : 0; }
   return 0;
 }
 const homeKey = h => (h?.t === 'shore' ? 'L' + h.L : h?.t === 'carcass' ? 'c' + h.e : null);
@@ -144,8 +144,9 @@ export function flyStep(w, grid, rng, b, tick, env) {
     settle(grid, b, tick, rng, overWater(grid, b) ? null : pos, move);   // si la agarra sobre el agua, al reparo más cercano; si no, cerca de su lugar (fly-water.js)
     return;
   }
-  // Sin una nubecita con quien volar, pasa casi todo el rato posada en el pasto: ahí no la ven ni las ranas ni los que cazan volando.
-  if (shore && b.lone && (b.vf ?? 1) > 0.5 && !overWater(grid, b) && (tick + Math.floor(b.ph * 1000)) % 240 < 170) { settle(grid, b, tick, rng, pos, move); return; }
+  // Sin una nubecita con quien volar, pasa casi todo el rato posada en el pasto: ahí no la ven ni las ranas ni los que cazan volando, y las
+  // golondrinas y los murciélagos no cruzan media isla por unas pocas sueltas: de lejos solo se nota la nubecita.
+  if (shore && b.lone && (b.vf ?? 1) > 0.5 && !overWater(grid, b) && (tick + Math.floor(b.ph * 1000)) % 240 < 205) { settle(grid, b, tick, rng, pos, move); return; }
   if (b.s === 'rest') b.s = 'buzz';
   b.perch = null;
   if ((b.ve ?? 1) < 0.12 && overWater(grid, b)) {                         // siente que no le da el cuerpo para seguir sobre el agua: se va a la orilla
@@ -197,12 +198,12 @@ export function flyLife(w, grid, rng, tick, env) {
   for (const b of grubs) { const k = homeKey(b.home); if (k) larvae.set(k, (larvae.get(k) ?? 0) + 1); }
   for (const e of eggs) if (!e.done) { const k = homeKey(e.home); if (k) larvae.set(k, (larvae.get(k) ?? 0) + e.n); }
   const mob = new Map(); for (const b of flies) if (b.home?.t === 'shore') mob.set(b.home.L, (mob.get(b.home.L) ?? 0) + 1);
-  for (const b of flies) b.lone = b.home?.t === 'shore' && mob.get(b.home.L) < 9;
+  for (const b of flies) b.lone = b.home?.t === 'shore' && mob.get(b.home.L) < 14;
   const snap = o => (o?.mi ? { e: o.e, mi: o.mi, gen: o.gen ?? 0 } : null);
   for (const b of flies) {
-    if (b.sex !== 'F' || tick - b.born < DAY * 0.5) continue;
+    if (b.sex !== 'F' || tick - b.born < DAY * 0.3) continue;
     if (!b.sp) {                                                         // se aparea una vez, con un macho de la misma nubecita, y guarda el esperma
-      if (!b.home || rng() > 0.2) continue;
+      if (!b.home || rng() > 0.4) continue;
       let dad = null; for (const o of flies) if (o.sex === 'M' && o.home && homeKey(o.home) === homeKey(b.home) && Math.hypot(o.x - b.x, o.y - b.y) < 8) { dad = o; break; }
       if (dad) { b.sp = snap(dad) ?? { e: -1 }; continue; }
       let to = null, td = 60;                                            // acá no hay ningún macho: huele dónde están los demás y se va con ellos
@@ -223,10 +224,10 @@ export function flyLife(w, grid, rng, tick, env) {
       if (L) { const at = shoreSpot(grid, rng, L, b.home.x, b.home.y, 8); if (at) b.lay = at; }
     } else if (no(b.home)) { wait(); continue; }
     const home = b.lay ?? b.home;
-    const n = 12 + Math.floor(rng() * 14);
+    const n = 16 + Math.floor(rng() * 16);
     eggs.push({ x: home.t === 'shore' ? home.x : b.x, y: home.t === 'shore' ? home.y : (homePos(w, grid, home)?.[1] ?? b.y) + BODY - 0.05, n, home: home.t === 'shore' ? { ...home } : { t: home.t, e: home.e }, at: tick + Math.floor((0.2 + rng() * 0.2) * DAY), par: [snap(b), b.sp?.mi ? b.sp : snap(b)].filter(Boolean) });
     const k = homeKey(home); if (k) larvae.set(k, (larvae.get(k) ?? 0) + n);
-    b.layAt = tick + Math.floor(0.8 * DAY); b.vf -= 0.15; b.lay = null; b.moved = 0; b.layWhy = null;
+    b.layAt = tick + Math.floor(0.65 * DAY); b.vf -= 0.15; b.lay = null; b.moved = 0; b.layWhy = null;
   }
   if (!flies.length && !eggs.length && !bugs.some(b => b.k === 'maggot' && !b.gone) && tick - (bl.flyCame ?? -1e9) > 2 * DAY) {   // no queda ninguna: llegan algunas de los campos de alrededor
     bl.flyCame = tick;
