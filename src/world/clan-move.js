@@ -24,9 +24,11 @@ export function clanFood(w, e, food) {
   const g = gang(w, e); if (!g.length) return food;
   return Math.min(food, 0.5 * food + 0.5 * g.reduce((s, o) => s + (w.get(o, 'Needs')?.hunger ?? 1), 0) / g.length);
 }
+// Las madrigueras donde ya viven otras suricatas y queda lugar.
+const lived = (w, grid, not, tick) => (grid.burrows ?? []).filter(o => { if (o.sp !== 'meerkat' || o.id === not) return false; const n = residents(w, o.id, tick).home.length; return n > 0 && n < 14; });
 // Adónde: un lugar de los que le gustan a su especie, a un buen rato de camino, al que se pueda llegar a pie. Tira para donde recuerda haber comido.
 const LIKE = { home: 1, ok: 0.55, far: -1, bad: -3 };
-function pickGoal(w, grid, rng, e) {
+function pickGoal(w, grid, rng, e, tick) {
   const b = brain(w, e), p = w.get(e, 'Position'), x = Math.floor(p.x), y = Math.floor(p.y), old = burrowById(grid, b.warren) ?? p, L = [];
   for (let k = 0; k < 60; k++) {
     const a = rng() * 6.283, r = FAR + 4 + rng() * 22, X = Math.round(old.x + Math.cos(a) * r), Y = Math.round(old.y + Math.sin(a) * r);
@@ -35,6 +37,8 @@ function pickGoal(w, grid, rng, e) {
     const known = (b.mem?.food ?? []).some(m => Math.hypot(m.x - X, m.y - Y) < 12);
     L.push([near / 49 + (known ? 0.4 : 0) + 0.25 * rng() - dangerAt(b, X, Y) * 0.5 - Math.hypot(X - x, Y - y) * 0.006, X, Y]);
   }
+  const alone = !gang(w, e).length;                                      // la que se quedó sola busca compañía antes que nada
+  for (const o of lived(w, grid, b.warren, tick)) { const d = Math.hypot(o.x - x, o.y - y); if (d < 60 && (alone || Math.hypot(o.x - old.x, o.y - old.y) > 14)) L.push([(alone ? 2 : 0.9) - d * 0.012, o.x, o.y]); }
   L.sort((u, v) => v[0] - u[0]);
   for (const [s, X, Y] of L.slice(0, 5)) if (s > 0 && findPath(grid, x, y, X, Y, { maxNodes: 6000 })) return [X, Y];
   return null;
@@ -51,7 +55,7 @@ export const goodHour = (w, e, tick) => { const h = tick % TICKS_PER_DAY / TICKS
 // Se puso en marcha: cada uno decide si va con ella.
 export function callClan(w, grid, rng, e, tick) {
   if (!inClan(w, e)) return;
-  const goal = pickGoal(w, grid, rng, e); if (goal) { const p = w.get(e, 'Position'), m = brain(w, e).mv; m.goal = goal; m.a = Math.round(Math.atan2(goal[1] - p.y, goal[0] - p.x) * 100) / 100; }
+  const goal = pickGoal(w, grid, rng, e, tick); if (goal) { const p = w.get(e, 'Position'), m = brain(w, e).mv; m.goal = goal; m.a = Math.round(Math.atan2(goal[1] - p.y, goal[0] - p.x) * 100) / 100; }
   if (!leads(w, e)) return;
   for (const o of gang(w, e)) {
     const b = brain(w, o); if (b.kit || b.mv || lifeStage(w, o) === 'young' || apart(w, e, o) > 30) continue;   // la cría va con su madre
@@ -89,6 +93,8 @@ function emptyDen(w, grid, p, not, tick) {
 export function settleClan(w, grid, rng, e, tick, d) {
   if (!inClan(w, e)) return false;
   const b = brain(w, e), p = w.get(e, 'Position'), was = burrowById(grid, b.warren);
+  const pals = lived(w, grid, was?.id, tick).filter(o => Math.hypot(o.x - p.x, o.y - p.y) < 18).sort((u, v) => Math.hypot(u.x - p.x, u.y - p.y) - Math.hypot(v.x - p.x, v.y - p.y))[0];
+  if (pals) { b.warren = pals.id; b.home = [pals.x, pals.y]; tallyMove(grid, 'suricataSeSuma'); return true; }   // acá ya hay otras: vive con ellas
   if (was && (d <= FAR || Math.hypot(was.x - p.x, was.y - p.y) <= FAR)) return true;        // quedaron cerca: siguen en la suya
   let den = emptyDen(w, grid, p, was?.id, tick);
   if (den) { Object.assign(den, { was: den.was ?? den.sp, sp: 'meerkat', camp: false }); tallyMove(grid, 'suricataReusaMadriguera'); }
