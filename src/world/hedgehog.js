@@ -111,7 +111,11 @@ function sniff(grid, o, tick) {
   return best;
 }
 // Sin bichos a mano y con hambre: la fruta caída o una mata con bayas que tenga cerca.
-const fruitSpot = (grid, i) => ({ x: i % grid.w + 0.5, y: ((i / grid.w) | 0) + 0.78, r: grid.bush[i] ? 0.26 : 0.1 });
+// En una mata se para adelante, al pie, para no quedar metido entre las hojas; si ahí no hay lugar, bien al costado.
+function fruitSpot(grid, i) {
+  const x = i % grid.w + 0.5, y = (i / grid.w) | 0; if (!grid.bush[i]) return { x, y: y + 0.78, r: 0.1 };
+  return openSpot(grid, x - 0.35, y + 1.1, ME) && openSpot(grid, x + 0.35, y + 1.1, ME) ? { x, y: y + 1.1, r: 0.1 } : { x, y: y + 0.96, r: 0.5 };
+}
 function toFruit(grid, o, tick) {
   const vf = o.vf ?? 1; if (vf > 0.6) return false;
   const i = findFruit(grid, 'hedgehog', o, o.x, o.y, 5 + (1 - vf) * 11, tick); if (i < 0) return false;
