@@ -790,7 +790,7 @@ const ANT_NAMES = ['Hormiguero del Claro', 'Hormiguero Rojo', 'Hormiguero Grande
 const TERMITE_NAMES = ['Termitero del Llano', 'Termitero Rojo', 'Termitero Alto', 'Termitero de las Acacias', 'Termitero Viejo', 'Termitero Torcido', 'Termitero del Baobab', 'Termitero Solo', 'Termitero del Pastizal', 'Termitero de Barro', 'Termitero de la Sombra', 'Termitero Grande'];
 const FOOD_OF = { carcass: 'carne de un cadáver', berries: 'bayas', nectar: 'néctar', seeds: 'semillas' };
 export const ANTS_MAX = 40;
-export const anthillAt = (grid, x, y) => (grid.anthills ?? []).find(a => a.x === x && a.y === y) ?? null;
+export const anthillAt = (grid, x, y) => (grid.anthills ?? []).find(a => a.x === x && a.y === y) ?? (grid.anthills ?? []).find(a => a.x === x && a.y === y + 1 && !a.dead && isTermite(grid, a)) ?? null;   // la torre del termitero tapa también la casilla de atrás
 const mound = a => [a.x + 0.5, a.y + 0.55];
 function newAnthill(grid, x, y, ants, food) {
   const used = new Set((grid.anthills ?? []).map(a => a.name));

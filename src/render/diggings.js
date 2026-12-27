@@ -10,7 +10,8 @@ import { burrowLook } from '../world/warren.js';
 import { TILE } from './terrain-render.js';
 import { vnoise, lerpArr } from './noise.js';
 import { ORE, ORE_HITS } from '../world/ores.js';
-import { craterAge } from '../world/bombs.js?v=380';
+import { isTermite } from '../world/savanna.js';
+import { craterAge } from '../world/bombs.js?v=385';
 
 const G = 8;                                               // puntos por casilla (GX de ground.js)
 export const M = { NONE: 0, EARTH: 1, WET: 2, HOLE: 3, STRAW: 4, ROOT: 5, BONE: 6, DIRT: 7, TRAIL: 8, STONE: 9, PEBBLE: 10, TURF: 11,
@@ -70,6 +71,24 @@ function anthill({ cx, foot, sd }) {
     for (const [px, py, len, k] of paths) {
       const w = v - 1, d = u * px + w * py, s = Math.abs(u * py - w * px + (vnoise(d / 3, k, sd + 6) - 0.5) * 2);
       if (d > 2.5 && d < len && s < 0.55 && h + 0.5 < 1.1 - d / len) return say(M.TRAIL, 2.6 + h * 2, false);
+    }
+  };
+}
+// El suelo de un termitero: la falda de tierra que la lluvia fue bajando de la torre. Se levanta apenas, se abre en terrones y se pierde
+// entre el pasto igual que el hormiguero, con las sendas por donde salen a buscar paja. La torre (termites.js) se apoya acá y se deshace en ella.
+function termitary({ cx, foot, sd, k }) {
+  const turn = hash(9, 1, sd) * 6;
+  const paths = [0, 1, 2, 3].map(q => { const a = turn + (q + hash(q, 1, sd) * 0.8) * 1.57; return [Math.cos(a), Math.sin(a) * 0.62, 11 + hash(q, 2, sd) * 6, q]; });
+  return (X, Y) => {
+    const u = (X + 0.5 - cx) / k, v = (foot - Y - 0.5) / k, n1 = vnoise(X / 2.6, Y / 2.1, sd) - 0.5, h = hash(X, Y, sd + 2) - 0.5;
+    const shade = ((u - 4.5) / 7.5) ** 2 + ((v - 1.2) / 2.2) ** 2 + n1 * 0.4 < 1;                                         // la sombra de la torre, hacia el este
+    const far = Math.hypot(u / 8.4, (v - 0.8) / 3.7) + n1 * 0.5;
+    if (far < 0.8 || (far < 1.1 && h + 0.5 < (1.1 - far) * 3)) return say(M.EARTH | UP, 2.5 - u / 8.4 * 0.9 - (shade ? 1.1 : 0) + (v < -1.4 ? -0.6 : 0.2) + n1 * 0.9 + h * 0.9);
+    if (far < 1.9 && h + 0.5 < (1.9 - far) * 0.75) return say(M.EARTH, 2.3 + h * 1.8, false);
+    if (shade) { out.lift = -1.2; out.body = false; }
+    for (const [px, py, len, q] of paths) {
+      const w = v - 0.8, d = u * px + w * py, s = Math.abs(u * py - w * px + (vnoise(d / 3, q, sd + 6) - 0.5) * 2.4);
+      if (d > 5 && d < len && s < 0.6 && h + 0.5 < 1.15 - d / len) return say(M.TRAIL, 2.6 + h * 2, false);
     }
   };
 }
@@ -213,7 +232,11 @@ export function gather(grid, tick) {
     add('ore' + i, `${kind}${wear}${rocky}`, kind === ORE.OBSIDIAN ? shards : crop, { ...oreFoot(x, y, s), kind, wear, rocky, sd: seed(x, y) }, [14, 14, 16, 7]);
   }
   if (grid.quarry) for (let i = 0; i < grid.quarry.length; i++) if (grid.quarry[i] && !grid.ore?.[i] && onRock(grid, i % W, (i / W) | 0)) list.push(quarryDig(grid, i));
-  for (const a of grid.anthills ?? []) if (!a.dead) add(`ant${a.x},${a.y}`, '', anthill, { cx: a.x * G + 4.5, foot: a.y * G + 7, sd: seed(a.x, a.y) }, [10, 10, 7, 7]);
+  for (const a of grid.anthills ?? []) {
+    if (a.dead) continue;
+    const T = isTermite(grid, a), k = a.ants < 12 ? 0.6 : 1, p = { cx: a.x * G + (T ? 4 : 4.5), foot: a.y * G + (T ? 6 : 7), sd: seed(a.x, a.y), k };
+    T ? add(`ant${a.x},${a.y}`, `T${k}`, termitary, p, [18, 18, 12, 12]) : add(`ant${a.x},${a.y}`, '', anthill, p, [10, 10, 7, 7]);
+  }
   for (const b of grid.burrows ?? []) {
     const L = burrowLook(b, tick), k = L.mouse ? 0.58 : L.fox ? 1.45 : 1, st = L.stage, sd = seed(b.x, b.y), p = { cx: b.x * G + 4, foot: b.y * G + 5.5, sd, side: (sd % 2 ? 1 : -1) * k, fresh: L.fresh || st < 3, broken: L.broken, fed: L.fed };
     if (st === 0) Object.assign(p, { hw: 1.4 * k, hh: 1 * k, fx: 3.6 * k, fy: 1.7 * k });

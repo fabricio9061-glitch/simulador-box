@@ -141,6 +141,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 ![La selva](img/selva.jpg)
 - **La sabana** (v374): el ocre dorado, entre el verde de la pradera y el naranja del desierto. El pasto es el más alto de todos (11 píxeles) y se lee como un solo manto; los árboles van sueltos, de copa oscura y chata. El baobab es liso y grisáceo, más ancho abajo que arriba; el termitero (28x36), del marrón de la tierra, nunca naranja: si no, compite con los animales.
+- **Lo que sale de la tierra se integra al suelo** (v383, pedido del dueño por los termiteros): el pie no lleva borde ni línea recta (`p.sink` en `plants.js`), toma el color de la tierra de ahí, se deshace en terrones sobre una falda pintada por el suelo (`termitary` en `diggings.js`) y la sombra también la pinta el suelo. Las bocas, chicas y desparejas: dos grandes parecían la puerta y la ventana de una casita.
 - **La tierra nevada** (v368): el manto usa los cinco tonos de la nieve, con sombras lilas, y deja ver algún claro de tierra helada y briznas secas. Pinos nevados (`pine*`) en manchones, separados por llanos blancos, y pocos abedules pelados (`bare`) para que no sea todo igual. Los cortes bajitos del terreno se pintan de nieve en sombra: en negro parecían basura tirada. Los copos son de 3 o 4 píxeles y caen solo sobre la nieve.
 
 ![La tierra nevada](img/nieve.jpg)
@@ -298,8 +299,10 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - **Alas** (`render/feathers.js`): cobertoras claras arriba, remeras largas y oscuras abajo, la punta más oscura. Plegada (`wingFold`), abierta (`wingOpen`: las puntas se separan como dedos en águila y buitre), de piel con dedos (`wingSkin`, murciélago) y la cola en abanico (`tailFan`).
 - **Pichones:** cuerpo de plumón (`flesh` con pelaje suave), cabeza grande, pico corto.
 - **Loro, tucán y perezoso** (`render/jungle-birds-body.js`, `sloth-body.js`, v364): el loro, rojo con franja amarilla y azul en el ala, cara blanca y cola larga que cuelga bajo la rama; el tucán, negro con garganta crema, aro celeste en el ojo y pico naranja de punta negra; el perezoso, pardo con pintas verdes de algas y antifaz oscuro, colgado de una rama que se dibuja con él. La piraña es ancha, oscura y de panza colorada.
+- **La orca** (v385): `orcaAbove` en `from-above.js` (nadando, 60 puntos) y `orcaDraw` en `rig-water.js` (de costado: saltando, asomada, varada). Negro azulado, nunca negro puro; la mancha del ojo y la montura gris se tiñen menos que el lomo para que se reconozca bajo el agua. La aleta del lomo sale para arriba de la pantalla cuando asoma: el doble de alta en el macho grande.
+- **El iceberg** (`render/icebergs.js`, v385): se pinta una vez, a 32 puntos por casilla, y se vuelve a pintar cuando se achicó. La tapa nevada va en su lugar exacto del mapa (ahí pisan los animales); abajo, la pared de hielo azul que mira al sur, la línea de espuma y un borde verde azulado de lo que sigue hundido. El pico va siempre atrás, para no tapar a nadie. Orden: los que nadan, el hielo, la ola y arriba los que están parados.
 - **El pelaje de invierno** (`hue` en `render/beasts.js`, v380): blanco apenas frío con sombras gris azuladas y borde gris, para que se despegue de la nieve. Cambia por partes: patas, hocico, orejas, flancos y al final el lomo, con manchas blancas a medio mudar.
-- **Elefante** (`render/beasts.js`, v377): el doble de grande que los demás, gris con sombra azulada, patas de columna con uñas claras, oreja en abanico y colmillos crema. La trompa es una cadena que cambia de pose (cuelga, pasta, sube a la rama, se ducha, saluda). La cría va de 0,42 a 0,78 del tamaño, sin colmillos. El adulto duerme parado; la cría, echada.
+- **Elefante** (`render/beasts.js`, v377): el doble de grande que los demás, gris con sombra azulada, patas de columna con uñas claras (`pillar` en `render/body.js`, v381: el anca tiene el mismo tono que el flanco y no lleva borde ni sombra arriba; al dueño le parecieron feas las primeras, despegadas del cuerpo), oreja en abanico y colmillos crema. La trompa es una cadena que cambia de pose (cuelga, pasta, sube a la rama, se ducha, saluda). La cría va de 0,42 a 0,78 del tamaño, sin colmillos. El adulto duerme parado; la cría, echada.
 - **Foca, pingüino y oso polar** (`render/cold-bodies.js`, v370): la foca, gris con manchas y panza clara, echada como una almohada con la cola levantada, y la cría blanca y peluda; el pingüino, negro y blanco con pico y patas naranjas, chico (0,62), y el pichón gris de plumón; el oso polar, el más grande (1,15), marfil con sombras lilas para que no se pierda en la nieve. En el agua se ven desde arriba y teñidos (`sealAbove`, `penguinAbove`). Los nidos son un anillo de piedritas (`drawPebbles`).
 - **Peces saltando o en la orilla** (`render/fish-leap.js`, v294): los colores de `TOPS` sin teñir, la panza de `FISHES`, sin contorno, al píxel fino de los que nadan. La columna se apoya en la curva del vuelo (`LEAP` en `pond-life.js`), así que el cuerpo se dobla solo; lo que está bajo la superficie se pinta teñido.
 - **Pez de costado con contorno** (`render/fish.js`): cada especie en `FISHES` (lomo, costado, panza, aletas, dibujo). La misma pintura queda varada, flota muerta y es el ícono.
@@ -390,6 +393,13 @@ Cómo se dibujan (v252, `render/build-kit.js`):
 ![Construcciones antes y ahora](img/construcciones-antes-y-ahora.jpg)
 
 El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redonda con fogón y aire entre las casas.
+
+### Corrales (v382, `bend` en `src/render/walls.js`)
+
+![Un corral, antes y desde la v382](img/corrales.jpg)
+
+- La cerca ocupa casillas en escalera, pero se dibuja como una línea: en cada esquina va de un lado de la casilla al otro por una curva, y en los tramos inclinados el cruce entre casillas se corre (`crossing`) para que quede derecha. Contra una puerta o una muralla cruza por el medio.
+- Un poste por casilla y dos travesaños, con los mismos tonos que la cerca derecha.
 
 ### Ruinas (v360, `src/render/ruins.js`)
 

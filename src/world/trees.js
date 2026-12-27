@@ -98,8 +98,8 @@ export function treeSystem(grid, tick) {
     const t = grid.treeCutUntil[i];
     if (!t) continue;
     if (t > tick) { const r = t - tick; if ((r <= SAPLING_TICKS && r > SAPLING_TICKS - HALF_DAY) || (r <= ROT_TICKS && r > ROT_TICKS - HALF_DAY)) grid.treeVersion++; continue; }   // asoma el brote / se pudre el tocón
-    if (grid.farm[i] || grid.built[i] || grid.plan[i] || hidesHome(grid, i)) continue;
     if (grid.pen?.[i] >= 0) { grid.treeCutUntil[i] = 0; grid.cleared[i] = 1; grid.planted[i] = 0; continue; }   // dentro de un corral no vuelve a crecer
+    if (grid.farm[i] || grid.built[i] || grid.plan[i] || hidesHome(grid, i)) continue;
     if ((grid.map.rad?.[i] && !(grid.map.wild?.[i] >= WILD.birch)) || grid.craterAt?.[i]) { grid.treeCutUntil[i] = tick + SAPLING_TICKS + HALF_DAY; continue; }   // en tierra envenenada o en un cráter no brota nada: espera
     grid.treeCutUntil[i] = 0; if (grid.snag) grid.snag[i] = 0;
     if (treeAt(grid, i) && !onShore(grid, i)) { grid.tree[i] = 1; grid.treeVersion++; }

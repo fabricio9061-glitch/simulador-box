@@ -49,10 +49,11 @@ export function foundRivals(w, grid, rng, village, count = 2) {
 export const territoryRadius = v => Math.min(48, 12 + (v.huts?.length ?? 0) * 1.6);   // crece con cada vivienda
 const standing = (grid, v) => {                                        // lo que ya está en pie: cuando se termina una obra o un tramo de muralla, la frontera se rehace
   const ring = v.wallTiles ?? [], up = ring.reduce((n, i) => n + (grid.built[i] ? 1 : 0), 0);
-  return `${buildingsOf(grid, v).filter(b => b[3] != null).length}/${ring.length ? Math.floor(up / ring.length * 10) : 0}`;
+  return `${(grid.pens ?? []).map(p => p.gate)}/${buildingsOf(grid, v).filter(b => b[3] != null).length}/${ring.length ? Math.floor(up / ring.length * 10) : 0}`;
 };
 export function territorySystem(grid, village, tick, force = false, redo = false) {      // redo: aunque la clave sea la misma (una casa nueva del otro lado, encroach.js)
-  if (!force && tick % 600) return;
+  if (!force && tick % 600 && grid.terrPens === grid.pens) return;      // apenas se cierra (o se rompe) un corral, sin esperar (ranch.js arma otra lista)
+  grid.terrPens = grid.pens;
   const towns = allVillages(village), key = towns.map(v => `${v.id ?? 0}:${v.center}:${territoryRadius(v)}:${v.wallMask?.length ?? 0}:${standing(grid, v)}:${v.realm ?? ''}:${factionOf(v).color}`).join('|') + `|${grid.map.version ?? 0}|${Math.floor(tick / 3600)}`;
   if (grid.terr && grid.terrKey === key && !redo) return;                      // no cambió nada: la cuenta es larga
   grid.terrKey = key;

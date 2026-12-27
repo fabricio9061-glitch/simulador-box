@@ -303,6 +303,16 @@ export function claimLand(grid, villages, radius) {
     else for (const i of ring) around(i, 3, 0.2);                                 // a medio hacer: solo los tramos levantados
     if (w) for (const [x, y, , e] of buildingsOf(grid, v)) if (e != null) { around(y * W + x, 4, 0.1); homes.set(y * W + x, id); }   // sin entidad es una obra: todavía no da tierra
   }
+  for (const p of grid.pens ?? []) {                                         // un corral cerrado es del pueblo que tiene más cerca: queda entero adentro, con el camino para llegar (v382)
+    const x = p.gate % W, y = (p.gate / W) | 0, far = v => Math.hypot(v.center[0] - x, v.center[1] - y), v = villages.filter(o => o.center && far(o) < 40).sort((a, b) => far(a) - far(b))[0];
+    if (!v) continue;
+    const id = v.id ?? 0, R = radius(v), around = (i, r, d) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const tx = i % W + dx, ty = ((i / W) | 0) + dy; if (dx * dx + dy * dy <= r * r + 1 && grid.inside(tx, ty) && solidLand(grid, tx, ty)) give(ty * W + tx, id, d + Math.hypot(dx, dy) * 0.01); } };
+    for (const i of p.tiles) around(i, 4, 0.1);
+    homes.set(p.gate, id);
+    const { D, prev } = landField(grid, v.center, 60, id);
+    let i = [1, -1, W, -W].map(d => p.gate + d).filter(j => grid.pen?.[j] !== p.id).sort((a, b) => D[a] - D[b])[0];
+    for (let k = 0; k < 90 && i >= 0 && D[i] > R; k++) { around(i, 3, 0.2); i = prev[i]; }
+  }
   for (let pass = 0; pass < 3; pass++) {                                     // sin dientes ni islitas: cada casilla sigue a la mayoría de sus vecinas de tierra
     const next = terr.slice();
     for (let y = 1; y < grid.h - 1; y++) for (let x = 1; x < W - 1; x++) {

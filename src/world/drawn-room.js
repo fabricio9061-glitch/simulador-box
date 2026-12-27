@@ -2,6 +2,7 @@
 // o se corre pregunta acá (covered). La otra mitad, que acomoda lo que ya quedó mal, está en no-overlap.js.
 // (No importa casi nada a propósito: lo usan trees.js, plant-room.js, flower-room.js y spacing.js, y así no hay ciclos.)
 import { fireSpot } from './camp-fire.js';
+import { penYard } from './pen-yard.js';
 
 // [x0, x1, y0, y1] en casillas alrededor del pie. Son las medidas del dibujo de verdad (entity-render.js), sin aire de más.
 const HOUSE = [-2, 2, -3, 1], TINY = [0, 0, -1, 0], MINE = [-2, 2, -1, 1];
@@ -33,7 +34,7 @@ export function refreshCovered(grid, list) {
 export const covered = (grid, i) => !!grid.drawnOver?.has(i);
 // ¿Un nido con el centro en (x, y) quedaría metido debajo de una carpa, una casa o un fuego? Mide poco más de una casilla.
 export const nestCovered = (grid, x, y) => [-0.6, 0, 0.6].some(a => [-0.6, 0, 0.3].some(b => covered(grid, Math.floor(y + b) * grid.w + Math.floor(x + a))));
-// ¿Un árbol acá taparía una construcción, por estar debajo o justo adelante?
-export const hidesHome = (grid, i) => covered(grid, i) || !!grid.drawnFront?.has(i);
+// ¿Un árbol acá taparía una construcción o la cerca de un corral, por estar debajo o justo adelante?
+export const hidesHome = (grid, i) => covered(grid, i) || !!grid.drawnFront?.has(i) || !!penYard(grid)?.has(i);
 // ¿Hay acá algo macizo, que un yuyo de la casilla de al lado no puede pisar? Tronco, tocón, piedra, mata o edificio.
 export const solidAt = (grid, i) => !!(grid.tree[i] || grid.treeCutUntil?.[i] > (grid.tickNow ?? 0) || grid.ore?.[i] || grid.bush[i] || covered(grid, i));
