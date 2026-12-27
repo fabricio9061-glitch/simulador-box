@@ -28,6 +28,7 @@ import { flooded } from './nests.js?v=441';
 import { drawFishNests, fishMarks } from './fish-nests.js?v=441';
 import { lookOf, fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=441';
 import { swimChain, paintSwimmer } from './swimmers.js?v=441';
+import { owns } from './pointed.js?v=441';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -263,7 +264,7 @@ function rider(ctx, grid, c, x, y, S, bs, face, tilt, timeMs, RIG) {
   const k = c.carry;
   if (k) for (const b of grid.critters) if (b.mom === c && b.young && !b.gone) {
     b.look = c.look; b.rx = c.rx; b.ry = c.ry; b.rz = c.rz;
-    const r = critterRig(b, c.rx, c.ry, c.rz, timeMs, RIG);
+    const r = critterRig(b, c.rx, c.ry, c.rz, timeMs, RIG); owns('critter', b);
     ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (face < 0) ctx.scale(-1, 1); if (tilt) ctx.rotate(tilt);
     ctx.translate((k.x - 1) * S, (k.y - 1) * S); ctx.rotate(k.a);
     ctx.drawImage(r.img, Math.round(-(r.ax + 1) * bs), Math.round(-(r.ay + 1) * bs), Math.ceil(r.img.width * bs), Math.ceil(r.img.height * bs));
@@ -276,6 +277,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
   let S = SB;
   const lit = [];                                                         // los que arden: sus llamas de adelante van al final
   for (const c of list) {
+    owns('critter', c);
     sear.k = 0; sear.mark = c.mut || c.scar || c.dose > 0 ? markOf(c.k, c.mut, c.scar, c.vt?.ill) : null; sear.who = c;
     if (all && layer === 'air') { if (hosted.has(c)) continue; if (c._bough) c._bough = false; }   // ya se dibujó con su árbol (in-trees.js)
     if (layer === 'ground' && pace.hold && all && sortedCritter(grid, c)) continue;   // la dibuja drawEntities cuando le toca
@@ -290,7 +292,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
     S = SB * (SIZE[c.k] ?? 1); RIG.size = S * 32 / t;                     // cada especie a su tamaño de verdad, al lado de las otras
     if (c.aloft) c.rx = null;                                             // en el aire va pegado a la mano, sin suavizar
     if ((c.k === 'crab' && (c.s === 'hole' || c.s === 'hib')) || (c.k === 'scorpion' && tucked(c))) { c.rx = null; continue; }
-    if (c.k === 'mole' && inEarth(c)) { tunnelled(ctx, c, cam, t, S, timeMs, vw, vh); c.rx = null; continue; }   // bajo tierra: solo se ve levantarse el suelo
+    if (c.k === 'mole' && inEarth(c)) { owns('critter', c, true); tunnelled(ctx, c, cam, t, S, timeMs, vw, vh); c.rx = null; continue; }   // bajo tierra: solo se ve levantarse el suelo
     if (c.k === 'duck' && c.s === 'under' && (c.ut ?? 0) - (c.t ?? 0) >= 8) {   // zambullido: bajo el agua se ve apenas su sombra, y las burbujas
       c.rx = null;
       const x = cam.x + c.x * t, y = cam.y + c.y * t;
@@ -425,6 +427,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
       putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y + 3 * S, S, c.dir ?? 1, 0, Math.round((c.p - 0.5) * 1.4 * 10) / 10);
     }
   }
+  owns(null);
   sear.k = 0; sear.mark = null; sear.who = null;
   for (const [x, y, w, h, u, seed] of lit) flamesFront(ctx, x, y, w, h, u, timeMs, seed);
 }
@@ -789,6 +792,7 @@ function drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt = 16) {
   });
   drawFishNests(ctx, grid, cam, t, vw, vh, timeMs);                     // los nidos y los huevos de los peces, uno por uno (fish-nests.js)
   for (const c of grid.critters ?? []) {
+    owns(null);
     if (c.gone) continue;
     if (c.k === 'duck' && c.eggs > 0 && c.nx != null) {                  // el nido de la pata: pasto seco y plumón, con los huevos
       const x0 = snap(cam.x + c.nx * t), y0 = snap(cam.y + c.ny * t);
@@ -802,6 +806,7 @@ function drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt = 16) {
       continue;
     }
     if (c.k !== 'pfish' && c.k !== 'tadpole') continue;
+    owns('critter', c);
     { const q = glide(c, c.x, c.y); c.rx = q.rx; c.ry = q.ry; }   // parejo de un paso al otro, sin tironcitos
     if (c.k === 'pfish' && c.aloft) continue;                             // en el aire: lo dibuja drawEach
     if (c.hide > 0) continue;                                             // está en el aire (saltó)

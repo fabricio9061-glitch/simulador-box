@@ -6,6 +6,7 @@
 // De quién es cada uno: si la copa de otro árbol de más adelante lo taparía casi entero, se lo dibuja entre las hojas de ese. Así
 // siempre se ve y siempre está metido en la copa que uno tiene a la vista.
 import { TILE } from './terrain-render.js?v=441';
+import { owns, COVER } from './pointed.js?v=441';
 import { hash } from '../core/rng.js';
 import { vnoise } from './noise.js';
 import { hueShade } from './pixel-light.js?v=441';
@@ -134,5 +135,5 @@ export function drawGuests(ctx, grid, cam, vw, vh, g, timeMs, put, lean) {
   for (const [i, n] of g.nests.entries()) drawNest(ctx, moved(nests[i][1]), vw, vh, n, false);
   for (const c of g.who) CRITTERS.drawCritters(ctx, grid, moved(spot(it, c.x, c.y - c.z)[1]), vw, vh, timeMs, 0, 'air', null, c);
   for (const [i, n] of g.nests.entries()) drawNest(ctx, moved(nests[i][1]), vw, vh, n, true);
-  leaves(memo(img, 'l' + [nests, clear, tufts].map(l => l.map(v => v.map(Math.round).join()).join(';')).join('|'), () => leavesOver(img, nests, clear, tufts, bare)));
+  owns(COVER); leaves(memo(img, 'l' + [nests, clear, tufts].map(l => l.map(v => v.map(Math.round).join()).join(';')).join('|'), () => leavesOver(img, nests, clear, tufts, bare))); owns(null);
 }
