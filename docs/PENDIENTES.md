@@ -10,8 +10,8 @@
 
 1. **Comida y hambre de todos los animales: a medias**, en la rama `claude/project-thread-ouyfmp`. El detalle está más abajo, en «Qué come cada animal» y «Suricatas».
 2. **Idiomas: a medias**, en la rama `claude/project-thread-lnjg1u`. Inglés, portugués de Brasil y chino simplificado; esos tres los eligió la IA y el dueño los puede cambiar.
-3. **Leones en la sabana: a medias.** Al escribir esto su rama todavía no estaba subida; buscala entre las más nuevas.
-4. **Pulpos en la costa, que cacen cangrejos y almejas: a medias.** Igual que los leones: buscá su rama. De los cazadores que se le ofrecieron, el dueño eligió «Leones, Pulpos» (27 dic) y dejó afuera las hienas.
+3. **Leones en la sabana: a medias**, en la rama `claude/project-thread-tnrnjx`.
+4. **Pulpos en la costa, que cacen cangrejos y almejas: a medias**, en la rama `claude/project-thread-mmdhzs`. De los cazadores que se le ofrecieron, el dueño eligió «Leones, Pulpos» (27 dic) y dejó afuera las hienas.
 5. **Equilibrio de especies**, recién cuando estén publicados los cuatro anteriores: casi desaparecen los topos, quedan pocas suricatas y sobran cangrejos. Es la etapa 4 de «El tiempo del mundo», más abajo.
 6. **Historial del mundo** (etapa 5): sin empezar.
 7. **Optimización y rendimiento** (etapa 6): cuando el dueño pegue los resultados de `herramientas/prueba.html` medidos en sus aparatos.
