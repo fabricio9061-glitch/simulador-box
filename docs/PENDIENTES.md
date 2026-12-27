@@ -58,6 +58,7 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
+- La nieve completa al abrir (v400): si ya no la ve aparecer de a pedazos, sobre todo en el celular. Probado en 2026, 11 y 777: el primer cuadro ya la tiene entera, y tarda de 0,1 a 0,3 segundos en la nube.
 - La ficha de los reinos (v378): si se entiende y si le falta algo. Se probó con cuatro reinos, 3 días en las semillas 2026, 11 y 777, en PC y en celular simulado, y guardando y abriendo la partida. La guerra, la alianza, el permiso y el encargo se armaron a mano; las caravanas salieron solas. Sin ver: una rebelión en la ficha, muchos reinos juntos (más de cuatro) y un celular de verdad.
 - Los corrales (v382): si le gusta la forma y hasta dónde se corre la zona (si el corral queda lejos, la zona se estira como un brazo hasta él). Probado en las semillas 2026, 11 y 777, con corrales nuevos, uno hecho por los aldeanos solos y partidas de antes, de 2 a 3 días. Falta: un pueblo con muralla alrededor de un corral nuevo, dos reinos que se disputen el lugar de uno, un año entero y un celular de verdad.
 - El menú ordenado (v399): si le gusta qué quedó en cada sección. Probado en PC y en celular simulado (parado, chico y acostado), con y sin aldeas. Falta un celular de verdad.
