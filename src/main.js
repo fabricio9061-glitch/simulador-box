@@ -120,7 +120,7 @@ import { NORTHERN, bornAt, rateAt, livesText } from './world/habitat.js';
 import { isTermite } from './world/savanna.js';
 import { releaseSwarm } from './world/swarms.js';
 import { releaseTermites } from './world/termites.js';
-import { hiveFolk, antFolk, termiteFolk, burrowFolk, bearFolk, caveFolk, nestFolk, nestsInTree, webFolk, clutchFolk, DIGGER, many } from './world/dwellers.js';
+import { hiveFolk, antFolk, termiteFolk, burrowFolk, bearFolk, caveFolk, nestFolk, nestsInTree, webFolk, clutchFolk, octoFolk, DIGGER, many } from './world/dwellers.js';
 import { nestSeen, drawNestPick } from './render/nest-pick.js?v=475';
 import { termiteLook } from './render/termites.js';
 import { termiteFrame } from './render/plants.js?v=475';
@@ -445,7 +445,7 @@ function bugsText() {
   return `<dt>Flores e insectos</dt><dd>${grid.blooming ?? 0} flores abiertas de ${grid.flowerCount ?? 0} · ${hives.length} panales (${honey} de miel)${kept ? ` · ${kept} ${kept === 1 ? 'colmena' : 'colmenas'} en colmenares` : ''} · ${(grid.anthills ?? []).filter(a => !isTermite(grid, a)).length} hormigueros · ${(grid.anthills ?? []).filter(a => isTermite(grid, a)).length} termiteros · ${c.butterfly} mariposas · ${c.caterpillar} orugas · ${c.hopper} saltamontes · ${c.cricket} grillos · ${c.fly} moscas y ${c.maggot} larvas · ${c.beetle} escarabajos · ${c.spider} arañas · ${c.dragonfly} libélulas y ${c.nymph} crías · ${c.torito} bichos toritos y ${c.isoca} isocas</dd>`
     + `<dt>Lagos y noche</dt><dd>${k.duck} patos${k.duckling ? ` y ${k.duckling} patitos` : ''} · ${k.frog} ranas · ${k.owl} búhos · ${k.bat} murciélagos en ${k.colonies} cuevas</dd>`
     + `<dt>Cazadores</dt><dd>${k.eagle} águilas · ${k.vulture} buitres · ${k.heron} garzas · ${k.shark} tiburones · ${k.whale} ballenas${k.calf ? ` (${k.calf} ballenitas)` : ''} · ${k.orca} orcas · ${String(Math.round(k.krill * 10) / 10).replace('.', ',')} t de krill · ${k.swallow} golondrinas · ${k.anteater} osos hormigueros · ${k.scorpion} escorpiones · ${k.mole} topos · ${k.hedgehog} erizos · ${k.chameleon} camaleones · ${grid.burrows?.length ?? 0} madrigueras</dd>`
-    + `<dt>Costa y bosque</dt><dd>${k.turtle} tortugas marinas${k.hatchling ? ` (y ${k.hatchling} tortuguitas corriendo al mar)` : ''} · ${(grid.critterState?.turtleNests ?? []).length} nidos · ${k.crab} cangrejos · ${k.seaotter} nutrias marinas · ${k.urchin} erizos de mar · ${k.clam} almejas · ${k.coral} corales · ${k.tortoise} tortugas de tierra · ${k.monkey} monos en ${(grid.critterState?.troops ?? []).length} tropas · ${k.jaguar} jaguares</dd>`
+    + `<dt>Costa y bosque</dt><dd>${k.turtle} tortugas marinas${k.hatchling ? ` (y ${k.hatchling} tortuguitas corriendo al mar)` : ''} · ${(grid.critterState?.turtleNests ?? []).length} nidos · ${k.crab} cangrejos · ${k.seaotter} nutrias marinas · ${k.octopus} pulpos · ${k.urchin} erizos de mar · ${k.clam} almejas · ${k.coral} corales · ${k.tortoise} tortugas de tierra · ${k.monkey} monos en ${(grid.critterState?.troops ?? []).length} tropas · ${k.jaguar} jaguares</dd>`
     + `<dt>Selva</dt><dd>${k.parrot} loros · ${k.toucan} tucanes · ${k.sloth} perezosos · ${k.piranha} pirañas</dd>`
     + `<dt>Nieve</dt><dd>${k.seal} focas · ${k.penguin} pingüinos (${(grid.critterState?.penguinNests ?? []).length} nidos) · ${k.polar} osos polares · ${bergsOf(grid).filter(isBerg).length} icebergs · ${bergsOf(grid).filter(b => b.flat).length} placas de hielo</dd>`;
 }
@@ -729,7 +729,7 @@ function popSample(tick) {
   return { d: Math.floor(tick / TICKS_PER_DAY), b: tot(stats.births), x: tot(stats.deaths), ...n, duck: k.duck + k.duckling, frog: k.frog, owl: k.owl, eagle: k.eagle, vulture: k.vulture, heron: k.heron, shark: k.shark, swallow: k.swallow,
     bat: k.bat, anteater: k.anteater, hopper: b.hopper, cricket: b.cricket, butterfly: b.butterfly, caterpillar: b.caterpillar, fly: b.fly, maggot: b.maggot, beetle: b.beetle, spider: b.spider, dragonfly: b.dragonfly, nymph: b.nymph, torito: b.torito, isoca: b.isoca, worm: b.worm,
     hives: (grid.hives ?? []).length, anthills: (grid.anthills ?? []).length,
-    turtle: k.turtle, tortoise: k.tortoise, scorpion: k.scorpion, mole: k.mole, hedgehog: k.hedgehog, chameleon: k.chameleon, crab: k.crab, monkey: k.monkey, parrot: k.parrot, toucan: k.toucan, sloth: k.sloth, seal: k.seal, seaotter: k.seaotter, urchin: k.urchin, clam: k.clam, coral: k.coral, penguin: k.penguin, polar: k.polar, piranha: k.piranha, jaguar: k.jaguar, caiman: k.caiman, whale: k.whale, orca: k.orca, krill: Math.round(k.krill * 10) / 10, plankton: Math.round(planktonMean(grid) * 100),
+    turtle: k.turtle, tortoise: k.tortoise, scorpion: k.scorpion, mole: k.mole, hedgehog: k.hedgehog, chameleon: k.chameleon, crab: k.crab, monkey: k.monkey, parrot: k.parrot, toucan: k.toucan, sloth: k.sloth, seal: k.seal, seaotter: k.seaotter, octopus: k.octopus, urchin: k.urchin, clam: k.clam, coral: k.coral, penguin: k.penguin, polar: k.polar, piranha: k.piranha, jaguar: k.jaguar, caiman: k.caiman, whale: k.whale, orca: k.orca, krill: Math.round(k.krill * 10) / 10, plankton: Math.round(planktonMean(grid) * 100),
     fish: Math.round((grid.lakes ?? []).reduce((t, L) => t + (L.sea ? 0 : L.fish ?? 0), 0)), seapez: ft.big + ft.kid, fry: fts.reduce((n, q) => n + q.kid, 0), roe: fts.reduce((n, q) => n + q.egg, 0) };
 }
 // El resumen: cuadros de arriba, el gráfico (población por grupo o nacimientos y muertes día por día), quién cazó a quién
@@ -1138,7 +1138,7 @@ function insideSec(h, skip = []) {
 const inOut = F => [F.inn ? `${F.inn} ${F.here ?? 'adentro'}` : '', F.out ? `${F.out} afuera` : ''].filter(Boolean).join(' y ');
 const homeCount = (F, what) => [F.n ? `${many(F.n, ...what)}: ${inOut(F)}` : '', F.eggs ? many(F.eggs, 'huevo', 'huevos') : ''].filter(Boolean).join(' · ');
 const beingBtn = c => { if (typeof c === 'number') return `<button class="kin" data-id="${c}"><img src="${animalPic(c)}" alt="">${displayName(world, c)}</button>`;
-  const id = c.k === 'pfish' ? FISH_ID[c.sp ?? 0] : c.k, name = c.k === 'pfish' ? FISH_SP[c.sp ?? 0].name : c.k === 'spider' ? 'Ver la araña' : c.young ? 'Pichón' : c.sex === 'M' ? 'Macho' : 'Hembra'; return c.e == null ? '' : `<button class="kin" data-being="${c.e}"><img src="${lifeIcon(id) ?? iconHD(id) ?? iconURL(id) ?? ''}" alt="">${name}</button>`; };
+  const id = c.k === 'pfish' ? FISH_ID[c.sp ?? 0] : c.k, name = c.k === 'pfish' ? FISH_SP[c.sp ?? 0].name : c.k === 'spider' ? 'Ver la araña' : c.young ? (c.k === 'octopus' ? 'Pulpito' : 'Pichón') : c.sex === 'M' ? 'Macho' : 'Hembra'; return c.e == null ? '' : `<button class="kin" data-being="${c.e}"><img src="${lifeIcon(id) ?? iconHD(id) ?? iconURL(id) ?? ''}" alt="">${name}</button>`; };
 function livesSec(F, what, extra = '') {
   if (!F || !(F.n || F.eggs || F.guests.length)) return null;
   const btns = l => (l.length ? `<div class="gen">${l.slice(0, 24).map(beingBtn).join('')}</div>` : '');
@@ -1762,7 +1762,7 @@ function bugTool(sx, sy, first) {
   if (tool.bug === 'duck' || tool.bug === 'frog') { toast(releaseCritters(grid, tool.bug, tx, ty)); return; }
   const burns = { shark: '¡Un tiburón en la lava!', whale: '¡Una ballena en la lava!', orca: '¡Una orca en la lava!', krill: '¡Krill en la lava!' }[tool.bug];   // no caminan: no tienen cómo salir
   if (burns && landedOn(grid, tx, ty) === 'lava') { releaseHunter(grid, tool.bug, tx, ty, Math.random, world); toast(`${burns} No tiene cómo salir`); return; }
-  if (['owl', 'eagle', 'vulture', 'heron', 'swallow', 'shark', 'anteater', 'tortoise', 'turtle', 'crab', 'scorpion', 'mole', 'hedgehog', 'chameleon', 'monkey', 'parrot', 'toucan', 'sloth', 'seal', 'seaotter', 'urchin', 'clam', 'coral', 'penguin', 'polar', 'jaguar', 'caiman', 'whale', 'orca', 'krill'].includes(tool.bug)) { toast(releaseHunter(grid, tool.bug, tx, ty, Math.random, world)); return; }
+  if (['owl', 'eagle', 'vulture', 'heron', 'swallow', 'shark', 'anteater', 'tortoise', 'turtle', 'crab', 'scorpion', 'mole', 'hedgehog', 'chameleon', 'monkey', 'parrot', 'toucan', 'sloth', 'seal', 'seaotter', 'octopus', 'urchin', 'clam', 'coral', 'penguin', 'polar', 'jaguar', 'caiman', 'whale', 'orca', 'krill'].includes(tool.bug)) { toast(releaseHunter(grid, tool.bug, tx, ty, Math.random, world)); return; }
   if (tool.bug === 'hive') {
     const h = placeHive(grid, tx, ty);
     toast(h?.flew ? `El enjambre vuela hasta el árbol de hoja más cercano y arma ahí el ${h.name}` : h ? `Nuevo panal: el ${h.name}. De día sus abejas salen a buscar flores` : 'Los panales cuelgan de árboles de hoja (robles, abedules, acacias): en este mapa no queda ninguno libre');
@@ -1937,6 +1937,14 @@ function nestCard(t) {
 function treeHomes(i, hive) {
   return [...nestsInTree(grid, i).map(({ s, F }, n) => { const r = livesSec(F, ['ave', 'aves']); if (!r) return null; r[0] = 'viven' + n; r[1] = NEST_CARD[s.kind][0]; r[4] = birdPic(s.kind); return r; }), hive ? (r => { if (r) { r[0] = 'vivenpanal'; r[1] = hive.name; r[4] = birdPic('hive'); } return r; })(livesSec(hiveFolk(hive, clock.tick), ['abeja', 'abejas'])) : null];
 }
+// La cueva de un pulpo, en el fondo de la costa.
+function octoDenCard(d) {
+  if (!grid.critterState?.octoDens?.includes(d)) return null;
+  const F = octoFolk(grid, d), crabs = d.mid.filter(m => m[0]).length, clams = d.mid.length - crabs, left = [crabs ? many(crabs, 'cangrejo', 'cangrejos') : '', clams ? many(clams, 'almeja', 'almejas') : ''].filter(Boolean).join(' y ');
+  return withTiles({ img: birdPic('octopus'), title: 'Cueva de pulpo', act: homeCount(F, ['pulpo', 'pulpos']) || 'Vacía ahora',
+    body: `<p>Un hueco que el pulpo cavó en la arena del fondo, con piedras que fue a buscar de a una para tapar la puerta. ${left ? `Al lado quedaron los restos de ${left} que comió.` : 'Todavía no hay restos de comida al lado.'}</p>${d.eggs ? '<p>La madre colgó los huevos del techo. Los limpia, les tira agua fresca y no come hasta que nacen.</p>' : F.n ? '' : '<p>Si nadie la ocupa, a los pocos días se llena de arena.</p>'}` },
+  [res('home', 'Cavada', d.dig, '#c89a5a', null, 'cuánto le falta para estar terminada.'), res('rock', 'Piedras', null, '#a0a8b0', d.st, 'las que tapan la puerta.'), d.eggs ? res('egg', 'Huevos', null, '#f0e4c4', d.eggs, 'los que todavía no nacieron.') : null], [livesSec(F, ['pulpo', 'pulpos'])]);
+}
 function clutchCard(t) {
   const o = t.o, now = clock.tick, days = at => { const d = (at - now) / TICKS_PER_DAY; return d <= 0 ? 'ya están naciendo' : d < 1 ? 'nacen en menos de un día' : `nacen en unos ${Math.round(d)} días`; };
   const eggs = (n, from, to) => [res('egg', 'Huevos', null, '#f0e4c4', n, 'cuántos quedan en el nido.'), res('life', 'Empollado', (now - from) / Math.max(1, to - from), '#f2c94c', null, 'cuánto avanzaron. Al llegar a 100% nacen.')];
@@ -1976,6 +1984,7 @@ function thingAt(sx, sy, px) {
   const ah = (grid.anthills ?? []).find(a => !a.dead && near(a.x + 0.5, a.y + 0.55, 0.8)); if (ah) return { k: 'anthill', o: ah };
   { const q = cam.z >= HD_Z * 0.8 && webNear(grid, wx, wy, r); if (q) return { k: 'web', o: q }; }   // la tela de una araña
   if (cam.z >= HD_Z) { const n = nestSeen(grid, wx, wy, Math.max(0.42, Math.min(r, 0.6))); if (n) return n; }   // nidos de aves y de pingüinos
+  { const d = (grid.critterState?.octoDens ?? []).find(d => near(d.x, d.y, 0.42)); if (d) return { k: 'octoden', o: d }; }   // la cueva de un pulpo
   { const cl = clutchAt(wx, wy, Math.max(0.4, r)); if (cl) return cl; }   // nidos y puestas: patos, tortugas, cocodrilos, ranas y peces
   let eg = null, ed = Math.max(0.4, r);                                      // huevos en el nido
   for (const e of world.query('Egg', 'Position')) { const p = world.get(e, 'Position'), d = Math.hypot(p.x - wx, p.y - wy); if (d < ed) { ed = d; eg = e; } }
@@ -2183,7 +2192,7 @@ function thingCard(t) {
   };
   // La ficha de un ser vivo: cuadros de necesidades y secciones plegables (cómo está, qué piensa,
   // su grupo, qué come, cómo es, sus sentidos, su vida y qué es).
-  const AQUA_K = new Set(['duck', 'frog', 'caiman', 'crab', 'shark', 'whale', 'orca', 'krill', 'pfish', 'tadpole', 'turtle', 'heron', 'seaotter', 'urchin', 'clam', 'coral']);
+  const AQUA_K = new Set(['duck', 'frog', 'caiman', 'crab', 'shark', 'whale', 'orca', 'krill', 'pfish', 'tadpole', 'turtle', 'heron', 'seaotter', 'octopus', 'urchin', 'clam', 'coral']);
   const board = (c, o, kid) => {
     if (!c || !o.mi) return c;
     const fem = o.sex === 'F', ga = (m, f) => fem ? f : m, days = t => Math.floor(t / TICKS_PER_DAY), tick = clock.tick;
@@ -2221,7 +2230,7 @@ function thingCard(t) {
   if (t.k === 'critter' && o.k === 'fish' && grid.lakes?.[o.L]) return fishCard({ L: grid.lakes[o.L], tx: Math.floor(o.x), ty: Math.floor(o.y), k: 0, n: 1, jump: true });   // el que salta es uno de los peces del lago (o del mar)
   if (t.k === 'critter' && !o.gone && grid.critters?.includes(o)) {
     const img = pic(o.k === 'coral' && o.s !== 'drift' ? `coral${o.f}${o.tint ?? 0}` : o.k === 'pfish' ? FISH_ID[o.sp ?? 0] : o.k === 'tadpole' ? 'frog' : o.k === 'stranded' ? o.what : o.k);
-    const kid = o.k === 'beetle' ? 'larva' : o.k === 'swallow' || o.k === 'owl' || o.k === 'eagle' || o.k === 'vulture' || o.k === 'heron' || o.k === 'parrot' || o.k === 'toucan' || o.k === 'penguin' ? 'pichón' : o.k === 'polar' ? 'osito' : o.k === 'duck' ? 'patito' : o.k === 'frog' ? 'ranita' : o.k === 'turtle' || o.k === 'tortoise' ? 'tortuguita' : o.k === 'crab' ? 'cangrejito' : o.k === 'urchin' ? 'ericito' : o.k === 'clam' ? 'almejita' : o.k === 'coral' ? (o.s === 'drift' ? 'cría' : 'colonia joven') : o.k === 'scorpion' ? 'escorpioncito' : o.k === 'monkey' ? 'monito' : o.k === 'jaguar' ? 'cachorro' : o.k === 'pfish' ? 'alevín' : o.k === 'tadpole' ? 'renacuajo' : o.k === 'whale' ? 'ballenita' : o.k === 'krill' ? 'larva' : 'cría';
+    const kid = o.k === 'beetle' ? 'larva' : o.k === 'swallow' || o.k === 'owl' || o.k === 'eagle' || o.k === 'vulture' || o.k === 'heron' || o.k === 'parrot' || o.k === 'toucan' || o.k === 'penguin' ? 'pichón' : o.k === 'polar' ? 'osito' : o.k === 'duck' ? 'patito' : o.k === 'frog' ? 'ranita' : o.k === 'turtle' || o.k === 'tortoise' ? 'tortuguita' : o.k === 'crab' ? 'cangrejito' : o.k === 'octopus' ? 'pulpito' : o.k === 'urchin' ? 'ericito' : o.k === 'clam' ? 'almejita' : o.k === 'coral' ? (o.s === 'drift' ? 'cría' : 'colonia joven') : o.k === 'scorpion' ? 'escorpioncito' : o.k === 'monkey' ? 'monito' : o.k === 'jaguar' ? 'cachorro' : o.k === 'pfish' ? 'alevín' : o.k === 'tadpole' ? 'renacuajo' : o.k === 'whale' ? 'ballenita' : o.k === 'krill' ? 'larva' : 'cría';
     if (o.mi) return board(card(critterInfo(grid, o), img), o, kid);
     return withSex(withTiles(card(critterInfo(grid, o), img), vitalTiles(o)), o.sex, kid);
   }
@@ -2234,6 +2243,7 @@ function thingCard(t) {
   if (t.k === 'web') return o.gone || !grid.webs?.includes(o) ? null : webCard(o, pic('spider'));
   if (t.k === 'clutch') return clutchCard(t);
   if (t.k === 'nest') return nestCard(t);
+  if (t.k === 'octoden') return octoDenCard(o);
   if (t.k === 'berg') return bergCard(o);
   if (t.k === 'egg') {
     if (!world.has(t.e, 'Egg')) return null;

@@ -67,7 +67,7 @@ export const LEAP = { n: 14, v: 0.065, z: 0.6 };                         // el s
 export const isPond = c => c.k === 'pfish' || c.k === 'tadpole';
 export const newPondFish = (L, x, y, sp, sex, rng, extra = {}) => ({ k: 'pfish', L: L.id, x, y, z: 0, s: 'swim', t: 0, sp, sz: 0.8, sex, face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, tx: x, ty: y, ph: rng() * 6, ...extra });
 export const newTadpole = (L, x, y, sex, rng, extra = {}) => ({ k: 'tadpole', L: L.id, x, y, z: 0, s: 'swim', t: 0, sex, young: true, face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, tx: x, ty: y, ph: rng() * 6, ...extra });
-const len = c => c.k === 'tadpole' ? 0.22 : FISH_SP[c.sp ?? 0].len * (c.sz ?? 1);   // largo del cuerpo (en «tamaños de pez»)
+const len = c => c.k === 'tadpole' ? 0.22 : c.k === 'octopus' ? 0.8 * (c.sz ?? 1) : FISH_SP[c.sp ?? 0].len * (c.sz ?? 1);   // largo del cuerpo (en «tamaños de pez»)
 
 const tileI = (grid, x, y) => { const tx = Math.floor(x), ty = Math.floor(y); return grid.inside(tx, ty) ? ty * grid.w + tx : -1; };
 export const wetIn = (grid, L, x, y) => { const i = tileI(grid, x, y); return i >= 0 && grid.lakeWet[i] && grid.lakeId[i] === L.id; };
@@ -102,9 +102,9 @@ export function pondTick(grid, list, cs) {
   const by = new Map();
   for (const c of list) {
     if (c.gone) continue;
-    if (c.k === 'pfish' || c.k === 'tadpole' || (c.k === 'duck' && !c.flock) || c.k === 'frog' || c.k === 'shark' || c.k === 'orca') {
+    if (c.k === 'pfish' || c.k === 'tadpole' || (c.k === 'duck' && !c.flock) || c.k === 'frog' || c.k === 'shark' || c.k === 'orca' || c.k === 'octopus') {
       let p = by.get(c.L); if (!p) by.set(c.L, p = { fish: [], tad: [], ducks: [], sharks: [], frogs: 0 });
-      if (c.k === 'frog') p.frogs++; else (c.k === 'shark' || c.k === 'orca' ? p.sharks : c.k === 'pfish' ? p.fish : c.k === 'tadpole' ? p.tad : p.ducks).push(c);
+      if (c.k === 'octopus') { if (c.s !== 'den' && c.s !== 'brood' && !c.cam && c.s !== 'land' && c.s !== 'leap') (p.octo ??= []).push(c); } else if (c.k === 'frog') p.frogs++; else (c.k === 'shark' || c.k === 'orca' ? p.sharks : c.k === 'pfish' ? p.fish : c.k === 'tadpole' ? p.tad : p.ducks).push(c);
     }
   }
   for (const p of by.values()) { p.hunted = new Map(); for (const o of p.fish) if (o.prey && !p.hunted.has(o.prey)) p.hunted.set(o.prey, o); }   // a quién persigue cada cazador (para que la presa lo note sin mirar a todos)
@@ -176,7 +176,7 @@ export function pondStep(grid, rng, c, tick, env) {
   if (c.s === 'flee') { if (swim(grid, L, c, c.tx, c.ty, 0.05, true) || --c.t <= 0) c.s = 'swim'; return; }
   if (c.s === 'chase') {
     const p = c.prey;
-    if (!p || p.gone || (p.s === 'float' || p.dead ? !wetIn(grid, L, p.x, p.y) : p.L !== c.L || (p.k === 'fly')) || (p.k === 'frog' && p.s !== 'under') || --c.t <= 0) { c.prey = null; c.s = 'swim'; c.t = 30; return; }
+    if (!p || p.gone || (p.s === 'float' || p.dead ? !wetIn(grid, L, p.x, p.y) : p.L !== c.L || (p.k === 'fly')) || (p.k === 'frog' && p.s !== 'under') || (p.k === 'octopus' && (p.s === 'den' || p.s === 'brood' || p.cam)) || --c.t <= 0) { c.prey = null; c.s = 'swim'; c.t = 30; return; }
     if (big >= 0.45 && p.k !== 'frog' && p.k !== 'fly' && !isGrub(p) && refuge(grid, p)) { c.prey = null; c.s = 'swim'; c.t = 40; return; }   // se metió entre las plantas de la orilla: ahí el grande no entra
     if (!swim(grid, L, c, p.x, p.y, sp.pred ? 0.05 : 0.03, true) && Math.hypot(p.x - c.x, p.y - c.y) > 0.25) return;
     if (p.k === 'fly') {                                                 // la sorbe de la superficie, de un chupón
@@ -191,7 +191,7 @@ export function pondStep(grid, rng, c, tick, env) {
     if (rng() < (sp.pred ? 0.4 : 0.5)) {                                 // lo atrapó
       die(p, sp.name.toLowerCase()); fed(c, p.k === 'tadpole' ? 0.2 : p.k === 'frog' ? 0.45 : 0.25 + len(p) * 0.8);
       if (p.k === 'frog') floatText(p.x, p.y - 0.6, '¡Una trucha se comió una rana!', '#cfe8ff');
-      c.s = 'eat'; c.t = 40; c.prey = null; c.ate = p.k === 'tadpole' ? 'tadpole' : p.k === 'frog' ? 'rana' : (p.sz ?? 1) > 0.5 ? FISH_ID[p.sp ?? 0] : 'alevín';
+      c.s = 'eat'; c.t = 40; c.prey = null; c.ate = p.k === 'tadpole' ? 'tadpole' : p.k === 'frog' ? 'rana' : p.k === 'octopus' ? 'octopus' : (p.sz ?? 1) > 0.5 ? FISH_ID[p.sp ?? 0] : 'alevín';
       if (env.rings) env.rings.push([c.x, c.y]);
     } else { c.prey = null; c.s = 'swim'; c.t = 60; }                    // se le escapó
     return;
@@ -214,6 +214,7 @@ export function pondStep(grid, rng, c, tick, env) {
         if (d < bd) { bd = d; prey = o; }
       }
     }
+    if (c.sp === MERO && (c.vf ?? 1) < 0.7) for (const o of P.octo ?? []) { const d = Math.hypot(o.x - c.x, o.y - c.y); if (len(o) * 1.6 < big && d < bd) { bd = d; prey = o; } }   // el pulpo que anda suelto por el fondo
     if (!prey) { const g = wriggler(grid, P, c, L); if (g) { prey = g; bd = Math.hypot(g.x - c.x, g.y - c.y); } }
     if (top) { prey = top; bd = Math.min(3.5, Math.hypot(top.x - c.x, top.y - c.y)); }   // comida fácil: primero esa
     for (const o of P.fish) {
@@ -597,9 +598,9 @@ export function pondInfo(grid, c) {
     return `<strong>${who}</strong>pez de mar · ${doing} · Come ${sp.eats}${here}. Las hembras sueltan sus huevos transparentes en el agua y a los dos días nacen los alevines. Se los comen los tiburones, las caballas y las águilas, y los pescan los aldeanos. Si quedan pocos, llegan más del mar abierto: si se pesca mucho, por un tiempo llegan menos`;
   }
   const name = (c.sz ?? 1) < 0.5 ? `Alevín de ${sp.name.toLowerCase()}` : sp.name;
-  const ATE = { huevas: 'un huevo de pez', pezsol: 'un pez sol', trucha: 'una trucha', piranha: 'una piraña', bagre: 'un bagre', tadpole: 'un renacuajo', alevín: 'un alevín', carpa: 'una carpa', mosca: 'una mosca que cayó al agua', larva: 'una larva de mosca', ninfa: 'una cría de libélula', carroña: 'un pedacito de carroña', mordisco: 'lo que arrancó de un mordisco' };
+  const ATE = { octopus: 'un pulpo', huevas: 'un huevo de pez', pezsol: 'un pez sol', trucha: 'una trucha', piranha: 'una piraña', bagre: 'un bagre', tadpole: 'un renacuajo', alevín: 'un alevín', carpa: 'una carpa', mosca: 'una mosca que cayó al agua', larva: 'una larva de mosca', ninfa: 'una cría de libélula', carroña: 'un pedacito de carroña', mordisco: 'lo que arrancó de un mordisco' };
   const pir = c.sp === PIRANHA, own = pir ? (c.s === 'pick' ? 'limpiando con las demás un animal que se murió en el agua' : c.s === 'nip' ? (c.why0 === 'nest' ? '¡va a morder al que se acercó a su nido!' : c.why0 === 'low' ? '¡va a morder! El lago está bajo y anda apretada' : '¡va a morder: está muerta de hambre!') : (c.nestBy ?? 0) > (grid.tickNow ?? 0) && c.s === 'swim' ? 'cuidando los huevos de su nido' : null) : own2 ?? (c.s === 'pick' ? 'comiendo de un animal que se murió en el agua' : null);
-  const doing = fordText(grid, c) ?? own ?? (c.s === 'eat' ? (c.ate ? `tragándose ${ATE[c.ate] ?? 'algo'}` : 'picando algas del fondo') : c.s === 'chase' ? `${c.prey?.k === 'fly' ? '¡subiendo a comer ' : '¡persiguiendo '}${c.prey?.k === 'fly' ? 'una mosca que cayó al agua' : c.prey?.k === 'maggot' ? 'una larva de mosca' : c.prey?.k === 'nymph' ? 'una cría de libélula' : c.prey?.k === 'tadpole' ? 'un renacuajo' : 'un pez más chico'}!` : c.s === 'flee' ? '¡escapando de un pez grande!' : c.s === 'rest' ? 'quieto cerca del fondo: de noche descansa' : (c.sz ?? 1) < 0.5 ? 'nadando en el agua baja, donde los grandes no llegan' : pir ? 'nadando con su cardumen' : 'nadando despacio');
+  const doing = fordText(grid, c) ?? own ?? (c.s === 'eat' ? (c.ate ? `tragándose ${ATE[c.ate] ?? 'algo'}` : 'picando algas del fondo') : c.s === 'chase' ? `${c.prey?.k === 'fly' ? '¡subiendo a comer ' : '¡persiguiendo '}${c.prey?.k === 'fly' ? 'una mosca que cayó al agua' : c.prey?.k === 'maggot' ? 'una larva de mosca' : c.prey?.k === 'nymph' ? 'una cría de libélula' : c.prey?.k === 'tadpole' ? 'un renacuajo' : c.prey?.k === 'octopus' ? 'un pulpo' : 'un pez más chico'}!` : c.s === 'flee' ? '¡escapando de un pez grande!' : c.s === 'rest' ? 'quieto cerca del fondo: de noche descansa' : (c.sz ?? 1) < 0.5 ? 'nadando en el agua baja, donde los grandes no llegan' : pir ? 'nadando con su cardumen' : 'nadando despacio');
   if (pir) return `<strong>${name}</strong>${lake} · ${doing} · Come ${sp.eats}. Anda en cardumen para cuidarse, no para cazar. A alguien vivo casi nunca lo muerde: solo si está muerta de hambre, si el lago baja mucho o si se le acercan al nido, que cuida el macho. Se la comen el cocodrilo, la garza, el águila y la trucha, y la pescan los aldeanos`;
   if (aboutWays(c)) return `<strong>${name}</strong>${lake} · ${doing} · Come ${sp.eats}. ${aboutWays(c)}${here}`;
   return `<strong>${name}</strong>${lake} · ${doing} · Come ${sp.eats}${here}. ${sp.pred ? 'Es la que mantiene a raya a las carpas.' : 'Si hay demasiados peces, la comida del fondo no alcanza y pasan hambre.'} ${sp.pred ? 'Una vez por año las hembras ponen huevos en la orilla' : 'Las hembras ponen huevos en la orilla una vez por año, y otra vez si en el lago sobra lugar'}`;

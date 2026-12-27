@@ -250,6 +250,10 @@ const FALL = { howl: 'call', love: 'call', angry: 'alarm', alarm: 'call', hurt: 
 V.cobra = V.boa = V.snake;
 V.viper = { call: (I, r) => hiss({ dur: 0.7, amp: spread(0.7, [0, 1, 0.3, 1, 0.3, 0.9, 0]), bands: [[3200, 1, 1], [6400, 1, 0.7]] }, r), angry: (I, r) => hiss({ dur: 1.3, amp: spread(1.3, [0, 1, 0.2, 1, 0.2, 1, 0.2, 1, 0]), bands: [[3000, 1, 1], [6200, 1, 0.8]] }, r) };   // raspa las escamas entre sí
 V.otter = { call: (I, r) => series(2, () => r.in(0.12, 0.2), () => [squeal(I, r, 2600, 0.13)]), alarm: (I, r) => squeal(I, r, 3100, 0.2), angry: (I, r) => hiss({ dur: 0.6, amp: spread(0.6, [0, 1, 0.6, 0]), bands: [[3600, 1, 1], [6400, 1, 0.7]] }, r) };   // silbidos cortos y agudos; enojada, un bufido
+V.octopus = {   // no tiene voz: se oyen el chorro de agua, un burbujeo y las ventosas al despegarse
+  call: (I, r) => series(3 + Math.floor(r() * 3), () => r.in(0.05, 0.16), () => [tone({ dur: 0.05, f0: [[0, r.in(260, 420)], [0.05, r.in(620, 900)]], amp: env(0.05, 0.004, 0.03), harm: [1, 0.2] }, r)]),
+  alarm: (I, r) => hiss({ dur: 0.45, amp: spread(0.45, [0, 1, 0.5, 0.2, 0]), bands: [[520, 1.2, 1], [1300, 1.4, 0.6]] }, r),
+};
 V.seaotter = { call: (I, r) => series(2, () => r.in(0.2, 0.4), () => [squeal(I, r, 1900, 0.32)]), alarm: (I, r) => squeal(I, r, 2500, 0.45), angry: V.otter.angry, baby: (I, r) => series(3, () => r.in(0.25, 0.5), () => [squeal(I, r, 3000, 0.4)]) };   // más grave y largo que el de la otra nutria; la cría sola llama con un grito agudo
 export function hasVoice(id, call) { return !!V[id]?.[call]; }
 // ¿Qué llamado hace de verdad esta especie cuando se le pide este?
