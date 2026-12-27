@@ -27,6 +27,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { nearestWater } from '../world/lakes.js';
 import { rateAt, rate, outOfPlace, startHome, endHome, goingHome, trail, homeThought, rateLake, lakesFor, kindId } from '../world/habitat.js';
 import { coldAt } from '../world/frost.js';
+import { inClan, clanFood, callClan, followClan, guideOf, settleClan, towardGoal, arrivedClan, goodHour } from '../world/clan-move.js?v=447';
 
 const DAY = TICKS_PER_DAY, LOW = 0.45, FULL = 0.65;
 const r2 = v => Math.round(v * 100) / 100;
@@ -218,27 +219,30 @@ export function movingSystem(w, grid, rng, tick) {
     if (w.has(e, 'Person') || w.has(e, 'Livestock') || w.has(e, 'Carcass')) continue;
     const b = w.get(e, 'Brain'), sp = SPECIES[w.get(e, 'Species').id], n = w.get(e, 'Needs'), p = w.get(e, 'Position');
     if (!sp?.hungerDays ) continue;
-    const food = Math.min(n.hunger, (n.thirst ?? 1) + 0.15);
+    const food = clanFood(w, e, Math.min(n.hunger, (n.thirst ?? 1) + 0.15));
     if (goingHome(b)) continue;                                           // va para su bioma: de eso se ocupa strays
     if (b.mv) {
+      if (followClan(w, grid, e, tick)) continue;                         // la suricata que va con su grupo: se queda donde se queda la que guía
       const d = Math.hypot(p.x - b.mv.x, p.y - b.mv.y);
-      if (n.hunger > FULL && (n.thirst ?? 1) > 0.4 && (d > 12 || tick - b.mv.at > 2 * DAY)) {   // acá se come bien: se queda
+      if (arrivedClan(b, p)) { settleClan(w, grid, rng, e, tick, d); b.settled2 = tick; tallyMove(grid, 'seInstala'); b.mv = null; b.lean = 0; continue; }   // llegaron adonde iban
+      if (!b.mv.goal && n.hunger > FULL && (n.thirst ?? 1) > 0.4 && (d > 12 || tick - b.mv.at > 2 * DAY)) {   // acá se come bien: se queda
         if (d > 12) {
           b.home = [Math.floor(p.x), Math.floor(p.y)]; b.settled2 = tick; tallyMove(grid, 'seInstala');
           if (rateAt(grid, w.get(e, 'Species').id, p.x, p.y, b.likes) === 'far') b.likes = grid.map.bio[b.home[1] * grid.w + b.home[0]];   // no es su bioma, pero acá encontró comida: lo toma como propio
-          if (b.warren != null && d > 24 && sp.burrow) { b.moveOut = b.warren; b.moveWhy = 'porque allá ya no había qué comer'; }
+          if (settleClan(w, grid, rng, e, tick, d)) { /* eligió dónde va a vivir el grupo */ }
+          else if (b.warren != null && d > 24 && sp.burrow) { b.moveOut = b.warren; b.moveWhy = 'porque allá ya no había qué comer'; }
         }
         b.mv = null; b.lean = 0;
       } else if (tick - b.mv.at > 6 * DAY) { b.mv = null; b.lean = 0; }
       continue;
     }
-    const small = sp.maxHp <= 20;                                         // conejo, ratón, gallina: lejos de su cueva o su grupo los cazan, así que aguantan mucho más antes de irse
+    const small = sp.maxHp <= 20 && !inClan(w, e);                                         // conejo, ratón, gallina: lejos de su cueva o su grupo los cazan, así que aguantan mucho más antes de irse
     b.lean = r3(feel(b.lean ?? 0, food, 100 / DAY, false, small ? 0.25 : LOW));
     if (lifeStage(w, e) === 'young') continue;                            // la cría va con su madre
     const wait = sp.hungerDays * (sp.seeds ? 0.55 : small ? 0.3 : 0.2) * patience(mindOf(w, e));
-    if (b.lean < wait || tied(w, e, b)) continue;
+    if (b.lean < wait || tied(w, e, b) || !goodHour(w, e, tick)) continue;
     const l = sp.herd || sp.pack ? leaderOf(w, e, tick) : null;
-    if (l != null && l !== e && b.lean < wait * 2 && soloWish(w, e) < 0.7) continue;   // sigue a la que guía: que decida ella (salvo que ya no dé más)
+    if (l != null && l !== e && b.lean < wait * 2 && soloWish(w, e) < 0.7 && !(inClan(w, e) && food < 0.2)) continue;   // sigue a la que guía: que decida ella (salvo que ya no dé más)
     let a = null;
     if (sp.herd) for (const o of w.query('Species', 'Brain', 'Position')) {   // si otro de los suyos ya salió, va para el mismo lado
       const m = w.get(o, 'Brain').mv; if (!m || o === e || w.get(o, 'Species').id !== w.get(e, 'Species').id) continue;
@@ -246,7 +250,7 @@ export function movingSystem(w, grid, rng, tick) {
     }
     const [hx, hy] = b.home ?? [p.x, p.y], far = a == null ? (b.mem?.food ?? []).filter(m => Math.hypot(m.x - hx, m.y - hy) > 16).sort((u, v) => v.at - u.at)[0] : null;
     b.mv = { a: r2(a ?? (far ? Math.atan2(far.y - p.y, far.x - p.x) : rng() * 6.283)), at: tick, x: r2(p.x), y: r2(p.y), dry: (n.thirst ?? 1) + 0.15 < n.hunger ? 1 : 0, mem: far ? 1 : 0 };
-    b.lean = 0; b.settled2 = null; tallyMove(grid, 'seVa_' + w.get(e, 'Species').id);
+    b.lean = 0; b.settled2 = null; tallyMove(grid, 'seVa_' + w.get(e, 'Species').id); callClan(w, grid, rng, e, tick);
   }
   return out;
 }
@@ -259,6 +263,11 @@ export function onwardSpot(ctx, e, x, y) {
     if (l == null || l === e || !w.get(l, 'Brain')?.mv) return null;
     const q = w.get(l, 'Position'); return grid.nearbyTile(rng, Math.round(q.x), Math.round(q.y), 3);
   }
+  const g = guideOf(w, b);
+  if (g != null && w.get(g, 'Brain').mv) {                               // va con su grupo: si quedó atrás la alcanza; si no, busca comida ahí mismo
+    const q = w.get(g, 'Position'); return Math.hypot(q.x - x, q.y - y) > 5 ? grid.nearbyTile(rng, Math.round(q.x), Math.round(q.y), 3) : null;
+  }
+  const to = towardGoal(w, grid, b, x, y); if (to) return to;
   if (goingHome(b)) {                                                    // por el camino que lleva a su bioma
     const t = trail(grid, kindId(w.get(e, 'Species').id, w.get(e, 'Brain').likes), x, y, 14); if (!t?.length) return null;
     return t[Math.max(0, t.length - 1 - 5 * ((b.mv.miss ?? 0) % 3))];

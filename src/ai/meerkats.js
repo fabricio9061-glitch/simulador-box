@@ -82,21 +82,31 @@ function unearth(grid, x, y, tick, rng, eater) {
   m.set(y * grid.w + x, tick);
   if (m.size > 4000) for (const [i, at] of m) if (tick - at > REST) m.delete(i);
   const sc = smellScorpion(grid, x + 0.5, y + 0.5, 1.6);
-  if (sc && (sc.s !== 'hole' || rng() < 0.35)) { die(sc, eater); return { name: 'un escorpión', v: 0.14, sting: true }; }   // la cueva es honda: muchas veces no llegan al fondo
+  if (sc && (sc.s !== 'hole' || rng() < 0.35)) { die(sc, eater); return { name: 'un escorpión', v: eater === 'suricata' ? 0.32 : 0.14, sting: true }; }   // la cueva es honda: muchas veces no llegan al fondo
   const bug = smellIsoca(grid, x + 0.5, y + 0.5, 1.3, tick);
   if (!bug || rng() > 0.8) return null;                                     // la galería es honda: a veces no llega
-  die(bug, eater); return isocaMeal(bug);
+  die(bug, eater); const meal = isocaMeal(bug); if (eater === 'suricata') meal.v = Math.min(0.5, meal.v * 1.3); return meal;   // pesa menos de un kilo: una isoca gorda le llena media panza
+}
+// Camina con la nariz contra el suelo: si en el camino huele algo, o ve un bicho grande, va para ahí en vez de seguir de largo.
+function sniff(ctx, e, job) {
+  const { w, grid, tick, rng } = ctx, p = w.get(e, 'Position'), b = w.get(e, 'Brain');
+  const bug = bugToPeck(grid, p.x, p.y, 5, MEATY);
+  if (bug && dangerAt(b, bug.x, bug.y) < 0.5 && goTo(ctx, e, Math.floor(bug.x), Math.floor(bug.y), { maxNodes: 200 })) { job.bug = bug; job.scent = true; job.label = 'Corre atrás de un bicho'; return; }
+  const g = smellIsoca(grid, p.x, p.y, 5, tick);
+  if (!g || soil(grid, Math.floor(g.x), Math.floor(g.y), tick) < 0.1 || dangerAt(b, g.x, g.y) > 0.5) return;
+  if (!goTo(ctx, e, Math.floor(g.x), Math.floor(g.y), { maxNodes: 200 })) return;
+  job.spot = [Math.floor(g.x), Math.floor(g.y)]; job.long = 34 + rng() * 26; job.scent = true; job.label = 'Olió algo bajo la tierra';
 }
 // Escarbar buscando comida. La usan la suricata y el tejón de la miel (ai/ratel.js), que mueve mucha más tierra.
 export const GRUB = {
   label: 'Busca comida bajo tierra',
   start(ctx, e, job) {
     const { w, grid, tick, rng } = ctx, p = w.get(e, 'Position'), b = w.get(e, 'Brain'), [x, y] = tileOf(p), kat = isMeerkat(w, e);
-    Object.assign(job, { t: 0, eat: 0, bug: null, food: null, ok: false, holes: job.holes ?? 0 });
+    Object.assign(job, { t: 0, eat: 0, bug: null, scent: false, food: null, ok: false, holes: job.holes ?? 0 });
     const hun = w.get(e, 'Needs').hunger, bug = (kat && hun < 0.7 ? bugToPeck(grid, p.x, p.y, hun < 0.4 ? 12 : 8, MEATY) : null) ?? bugToPeck(grid, p.x, p.y, kat ? 4 : 2.5);   // con hambre, la suricata va más lejos por un bicho grande
     if (bug && !((bug.k === 'ant' || bug.k === 'termite') && hun < 0.6 && !(kat && bug.k === 'termite')) && rng() < 0.8 && goTo(ctx, e, Math.floor(bug.x), Math.floor(bug.y), { maxNodes: 200 })) { job.bug = bug; job.ok = true; job.label = 'Corre atrás de un bicho'; return; }
     const trip = onwardSpot(ctx, e, x, y);                                // se muda porque acá no hay qué comer (moving.js), o va detrás de la que guía: ya no da vueltas a su madriguera
-    const own = kat && !trip ? burrowById(grid, b.warren) : null, pals = kat ? gang(w, e, 12) : [];
+    const own = kat && !trip && !b.mv ? burrowById(grid, b.warren) : null, pals = kat ? gang(w, e, 12) : [];
     let best = null, bs = 0.12;
     for (let k = 0; k < 26; k++) {
       const r = k < 14 ? 1 + rng() * 4 : 4 + rng() * 7, a = rng() * 6.283, tx = Math.round(x + Math.cos(a) * r), ty = Math.round(y + Math.sin(a) * r), s0 = soil(grid, tx, ty, tick);
@@ -121,7 +131,8 @@ export const GRUB = {
     }
     if (!best) return;
     job.spot = best; job.ok = goTo(ctx, e, best[0], best[1], { maxNodes: 500 }); job.label = job.trip ? 'Se va a buscar un lugar con más comida' : kat ? 'Camina oliendo la tierra' : 'Anda con la nariz pegada al suelo'; job.trip = false;
-    job.long = kat ? 34 + rng() * 26 : 50 + rng() * 40;
+    job.long = kat ? (smellIsoca(grid, best[0] + 0.5, best[1] + 0.5, 1.3, tick) ? 34 + rng() * 26 : 12 + rng() * 10) : 50 + rng() * 40;   // si ahí no huele a nada, prueba con unas pocas paladas y sigue
+    job.nose = 0;
   },
   step(ctx, e, job) {
     if (!job.ok) return 'FAIL';
@@ -138,12 +149,13 @@ export const GRUB = {
     if (job.bug) {
       if (job.bug.gone) { job.bug = null; return 'DONE'; }
       const d = dist(job.bug, p);
-      if (d < 0.8) { const k = job.bug.k; die(job.bug, kat ? 'suricata' : 'tejón'); job.food = { name: BUG[k] ?? 'un bicho', v: k === 'ant' ? 0.02 : k === 'termite' ? 0.03 : kat ? 0.15 : 0.08 }; job.bug = null; job.eat = 14; job.label = `Se come ${job.food.name}`; return 'RUNNING'; }
+      if (d < 0.8) { const k = job.bug.k; die(job.bug, kat ? 'suricata' : 'tejón'); job.food = { name: BUG[k] ?? 'un bicho', v: k === 'ant' ? 0.02 : k === 'termite' ? (kat ? 0.06 : 0.03) : !kat ? 0.08 : k === 'torito' ? 0.4 : k === 'isoca' ? 0.3 : k === 'fly' || k === 'maggot' ? 0.1 : 0.22 }; job.bug = null; job.eat = 14; job.label = `Se come ${job.food.name}`; return 'RUNNING'; }
       if (walking(ctx, e)) return 'RUNNING';
       if (++job.t > 4 || d > 6 || !goTo(ctx, e, Math.floor(job.bug.x), Math.floor(job.bug.y), { maxNodes: 200 })) return 'DONE';
       return 'RUNNING';
     }
-    if (walking(ctx, e)) return 'RUNNING';
+    if (walking(ctx, e)) { if (kat && !job.scent && ++job.nose % 15 === 0) sniff(ctx, e, job); return 'RUNNING'; }
+    job.scent = false;
     if (++job.t % 9 === 0) burst(p.x + (p.face ?? 1) * 0.3, p.y, 'soil', rng);
     job.label = 'Escarba buscando bichos';
     if (kat && job.t % 24 > 18) job.scan = true; else job.scan = false;    // cada tanto saca la cabeza y mira
@@ -212,7 +224,7 @@ const snakeBy = (w, e, r) => {
 export function meerkatScores(ctx, e, o) {
   const { w, grid, tick, clock } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), M = memoOf(b), job = b.job?.type, adult = grown(w, e), m = mindOf(w, e); let own = burrowById(grid, b.warren);
   if (b.kit || o.FleeFire > 0) return;
-  if (own && b.mv) { const q = w.get(e, 'Position'); if (Math.hypot(own.x - q.x, own.y - q.y) > 20) { own = null; o.HoleUp = 0; } }   // de mudanza no vuelve a dormir a la vieja
+  if (own && b.mv) { const q = w.get(e, 'Position'); if (Math.hypot(own.x - q.x, own.y - q.y) > 10) { own = null; o.HoleUp = 0; } }   // de mudanza no vuelve a dormir a la vieja
   const night = clock.isNight, hour = clock.hour, pals = gang(w, e, 14), p = w.get(e, 'Position');
   // Se metió alguien en la madriguera: cada una decide si lo deja o lo echa (ai/lodgers.js).
   if (own && hideable(own) && lodgerScores(ctx, e, own, o)) return;
