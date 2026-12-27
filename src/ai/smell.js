@@ -11,7 +11,7 @@
 //   hambre sigue el rastro de gotita en gotita, de lo viejo a lo fresco, hasta tener la presa a la vista (ai/jobs: Track).
 // · En el cuerpo: levanta el hocico al aire hacia donde viene el olor; siguiendo un rastro, va con la nariz al suelo.
 import { SPECIES } from '../data/species.js';
-import { cada } from '../data/snake-kinds.js?v=463';
+import { cada } from '../data/snake-kinds.js?v=464';
 import { FOODWEB, FISH_ID } from '../data/foodweb.js';
 import { remember, strength, aName, OTHER, alarmFresh, mindOf } from './mind.js';
 import { fearOf } from './learning.js';
@@ -28,14 +28,14 @@ import { lyingLow } from './ethology.js';
 // Hasta dónde huele (casillas, con un olor fuerte y sin viento). 0: no huele (o no le sirve).
 export const NOSE = {
   dog: 14, cat: 8, meerkat: 8, ratel: 13, otter: 11, aardvark: 15, bear: 14, wolf: 13, boar: 11, fox: 11, pig: 9, cerdoli: 10, deer: 9, moose: 13, goat: 7, snake: 6, ...cada(6), rabbit: 6, mouse: 6, cow: 6, elephant: 18, sheep: 6, chicken: 1.5, human: 2.5,
-  parrot: 1, toucan: 1.2, sloth: 3, seal: 7, penguin: 6, polar: 9, anteater: 10, jaguar: 8, caiman: 6, monkey: 3, scorpion: 1, chameleon: 0.6, hedgehog: 2.5, mole: 1, crab: 3, turtle: 2.5, tortoise: 4, bat: 2, duck: 1.5, frog: 1.2, heron: 1.2, owl: 1, eagle: 1, swallow: 1, vulture: 18, whale: 0.1, orca: 0.1,
+  parrot: 1, toucan: 1.2, sloth: 3, seal: 7, seaotter: 4, urchin: 0.3, clam: 0.3, penguin: 6, polar: 9, anteater: 10, jaguar: 8, caiman: 6, monkey: 3, scorpion: 1, chameleon: 0.6, hedgehog: 2.5, mole: 1, crab: 3, turtle: 2.5, tortoise: 4, bat: 2, duck: 1.5, frog: 1.2, heron: 1.2, owl: 1, eagle: 1, swallow: 1, vulture: 18, whale: 0.1, orca: 0.1,
 };
 const ONLY = { vulture: [CARRION, SMOKE] };                              // el buitre: la carroña (y el humo)
 const WORDS = [[16, 'huele muchísimo'], [10, 'huele muy bien'], [6, 'huele bien'], [2.5, 'huele poco'], [0.1, 'casi no huele']];
 export const noseWord = r => (WORDS.find(([v]) => r >= v) ?? [0, 'no huele'])[1];
 
 // Qué tan fuerte es su olor (los grandes huelen más fuerte).
-const CRIT_S = { polar: 1, seal: 0.5, penguin: 0.3, parrot: 0.4, toucan: 0.4, sloth: 0.35, scorpion: 0.15, chameleon: 0.15, hedgehog: 0.3, mole: 0.35, crab: 0.35, frog: 0.35, duck: 0.45, monkey: 0.6, jaguar: 0.85, anteater: 0.7, turtle: 0.5, tortoise: 0.3, caiman: 0.8, owl: 0.45, eagle: 0.5, vulture: 0.5,
+const CRIT_S = { polar: 1, seal: 0.5, seaotter: 0.35, urchin: 0.05, clam: 0.05, penguin: 0.3, parrot: 0.4, toucan: 0.4, sloth: 0.35, scorpion: 0.15, chameleon: 0.15, hedgehog: 0.3, mole: 0.35, crab: 0.35, frog: 0.35, duck: 0.45, monkey: 0.6, jaguar: 0.85, anteater: 0.7, turtle: 0.5, tortoise: 0.3, caiman: 0.8, owl: 0.45, eagle: 0.5, vulture: 0.5,
   heron: 0.45, swallow: 0.25, bat: 0.3, pfish: 0.3, tadpole: 0.12, shark: 0.6, orca: 0.8, stranded: 0.5, whale: 0.9, krill: 0.04 };
 const BUG_S = { ant: 0.22, termite: 0.18, bee: 0.12, butterfly: 0.1, fly: 0.1, hopper: 0.12, cricket: 0.12, caterpillar: 0.12, maggot: 0.05, beetle: 0.08, spider: 0.08, dragonfly: 0.08, nymph: 0.05, isoca: 0.06, torito: 0.1 };
 // Los que marcan su territorio (orina, raspones en los árboles): olor fuerte que dura días.

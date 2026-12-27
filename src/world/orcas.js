@@ -8,7 +8,7 @@
 //   veces la foca se vuelve a trepar y la dejan.
 // La ola: cs.wash = { bg (iceberg), c (la foca), who (las que están), st, at, n (olas), dx, dy, wave }. No se guarda: al cargar, la piensan de nuevo.
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=463';
+import { YEAR } from '../core/calendar.js?v=464';
 import { burst } from '../core/fx.js';
 import { FISH_ID } from '../data/foodweb.js';
 import { fed } from './vitals.js';
@@ -22,13 +22,14 @@ import { seaOf, farAt } from './plankton.js';
 import { seaWetAt, openSpot, edgeOf, tileI } from './sea.js';
 import { seaWay } from './whales.js';
 import { coldShore, seaAt } from './cold-shore.js';
-import { bergAt, bergById, radius, rim, hitBerg, depthIn, ICE_KINDS } from './icebergs.js?v=463';
+import { bergAt, bergById, radius, rim, hitBerg, depthIn, ICE_KINDS } from './icebergs.js?v=464';
 import { sealScare, isPup } from './seals.js';
+import { seaOtterScare } from './sea-otters.js';
 import { penguinScare } from './penguins.js';
 
 const DAY = TICKS_PER_DAY, CARRY = 1.4 * YEAR, GROWN = 5 * YEAR;
 const CRUISE = 0.03, CHASE = 0.07, RUSH = 0.085;
-const ODDS = { seal: 0.34, penguin: 0.3, shark: 0.3, fish: 0.75 }, FILL = 70;   // cuántos kilos llenan a una
+const ODDS = { seal: 0.34, seaotter: 0.24, penguin: 0.3, shark: 0.3, fish: 0.75 }, FILL = 70;   // cuántos kilos llenan a una
 const FISH = new Set(['sardina', 'caballa', 'lisa', 'mero', 'pezloro', 'lenguado']);
 export const newOrca = (sex, x, y, rng, extra = {}) => ({ k: 'orca', x, y, z: 0, dp: 0.3, air: 0.6 + rng() * 0.4, s: 'swim', t: 0, sex, face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, tx: x, ty: y, ph: rng() * 6, sz: 1, slim: true, ...extra });
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -137,24 +138,24 @@ function guideStep(grid, rng, o, pod, tick, env) {
 function scout(grid, rng, o) {
   let best = null, bs = -1e9;
   for (const c of grid.critters) {
-    if (c.gone || (c.k !== 'pfish' && c.k !== 'seal' && c.k !== 'penguin') || rng() > (c.k === 'pfish' ? 0.2 : 0.5) || !seaWetAt(grid, c.x, c.y)) continue;
+    if (c.gone || (c.k !== 'pfish' && c.k !== 'seal' && c.k !== 'seaotter' && c.k !== 'penguin') || rng() > (c.k === 'pfish' ? 0.2 : 0.5) || !seaWetAt(grid, c.x, c.y)) continue;
     if (c.k === 'pfish' && !FISH.has(FISH_ID[c.sp])) continue;
-    const s = (c.k === 'pfish' ? 0 : 9) * taste(o, c.k === 'pfish' ? FISH_ID[c.sp] : c.k) - gap(c, o) * 0.5 + rng() * 14; if (s > bs) { bs = s; best = c; }
+    const s = (c.k === 'pfish' ? 0 : c.k === 'seaotter' ? 3 : 9) * taste(o, c.k === 'pfish' ? FISH_ID[c.sp] : c.k) - gap(c, o) * 0.5 + rng() * 14; if (s > bs) { bs = s; best = c; }
   }
   return best;
 }
 const plenty = (grid, k, n) => { let m = 0; for (const c of grid.critters) if (c.k === k && !c.gone && ++m >= n) return true; return false; };
 // La presa que más conviene. ice: también la foca de un iceberg (para la ola hace falta la familia).
 function target(grid, o, r, env, ice) {
-  const cs = env.cs, tick = env.tick, many = { seal: plenty(grid, 'seal', 4), penguin: plenty(grid, 'penguin', 5), shark: plenty(grid, 'shark', 3) };
+  const cs = env.cs, tick = env.tick, many = { seal: plenty(grid, 'seal', 4), seaotter: plenty(grid, 'seaotter', 5), penguin: plenty(grid, 'penguin', 5), shark: plenty(grid, 'shark', 3) };
   let best = null, bd = r;
   for (const c of grid.critters) {
-    if (c.gone || c.aloft || Math.abs(c.x - o.x) > r || Math.abs(c.y - o.y) > r) continue;
+    if (c.gone || c.aloft || c.s === 'belly' || Math.abs(c.x - o.x) > r || Math.abs(c.y - o.y) > r) continue;
     const id = c.k === 'pfish' ? FISH_ID[c.sp ?? 0] : c.k, fish = c.k === 'pfish'; let berg = null;
     if (fish ? !FISH.has(id) || (c.sz ?? 1) < 0.4 : !many[id]) continue;     // si quedan pocas, no las encuentra: se van a pescar
     if (!fish && !c.under && !seaAt(grid, c.x, c.y)) { berg = ice && c.k === 'seal' && !isPup(c, tick) && !cs.wash && tick > (cs.washNo ?? 0) ? bergAt(grid, c.x, c.y) : null; if (!berg) continue; }
     else if (!seaWetAt(grid, c.x, c.y)) continue;
-    const meal = fish ? 0.7 : c.k === 'shark' ? 0.55 : c.k === 'seal' ? 2.6 : 1.5, d = gap(c, o) / Math.max(0.1, taste(o, id) * meal * (0.6 + huntSkill(o, fish ? 'fish' : id, ODDS[fish ? 'fish' : id]))) * (berg ? 0.45 : 1);
+    const meal = fish ? 0.7 : c.k === 'shark' ? 0.55 : c.k === 'seal' ? 2.6 : c.k === 'seaotter' ? 0.8 : 1.5, d = gap(c, o) / Math.max(0.1, taste(o, id) * meal * (0.6 + huntSkill(o, fish ? 'fish' : id, ODDS[fish ? 'fish' : id]))) * (berg ? 0.45 : 1);
     if (d < bd) { bd = d; best = { c, id, berg }; }
   }
   return best;
@@ -179,7 +180,7 @@ function hunt(w, grid, rng, o, lead, pod, tick, env) {
   o.cool = tick + 32; env.splash?.(c.x, c.y, true); burst(c.x, c.y, 'splash');
   if (rng() < odds) { feast(grid, o, c, id, pod, tick); return; }
   attacked(c, o.x, o.y, tick, 'orca');
-  if (c.k === 'seal') sealScare(grid, rng, c, { x: o.x, y: o.y, k: 'orca' }, tick); else if (c.k === 'penguin') penguinScare(grid, rng, c, { x: o.x, y: o.y, k: 'orca' }, tick);
+  if (c.k === 'seal') sealScare(grid, rng, c, { x: o.x, y: o.y, k: 'orca' }, tick); else if (c.k === 'seaotter') seaOtterScare(grid, rng, c, { x: o.x, y: o.y, k: 'orca' }, tick); else if (c.k === 'penguin') penguinScare(grid, rng, c, { x: o.x, y: o.y, k: 'orca' }, tick);
 }
 // Al cardumen: un coletazo, y se come a los que quedan mareados.
 function shoal(grid, rng, o, f, tick) {
@@ -344,7 +345,7 @@ export function releaseOrca(grid, x, y, rng, tick) {
 // ---------------------------------------------------------------- la ficha
 export function orcaDoing(c, W = null) {
   if (c.s === 'wash' || (c.wash && c.s === 'spy')) return c.s === 'spy' ? 'parada en el agua, con la cabeza afuera: mira a la foca que está arriba del hielo' : { look: 'rodeando un iceberg donde hay una foca', line: 'poniéndose en fila con las otras para hacer la ola', rush: 'nadando rápido con las otras: ¡levantan una ola contra el hielo!' }[W?.st] ?? 'cazando con su familia';
-  if (c.s === 'hunt') return { seal: '¡persiguiendo una foca!', penguin: '¡persiguiendo un pingüino!', shark: '¡persiguiendo un tiburón!' }[c.prey?.id] ?? 'persiguiendo peces';
+  if (c.s === 'hunt') return { seal: '¡persiguiendo una foca!', seaotter: '¡persiguiendo una nutria marina!', penguin: '¡persiguiendo un pingüino!', shark: '¡persiguiendo un tiburón!' }[c.prey?.id] ?? 'persiguiendo peces';
   return { swim: c.young && c.mom ? 'nadando pegada a su madre' : c.dp < 0.1 ? 'en la superficie, soplando' : 'viajando con su familia', rest: 'durmiendo en fila con las otras: nadan despacito, todas juntas', spy: 'asomando la cabeza fuera del agua, parada, para mirar', breach: '¡saltando fuera del agua!', slap: 'golpeando el agua con la cola', beached: c.fresh ? '¡varada en agua dulce!' : '¡varada fuera del agua!' }[c.s] ?? 'nadando';
 }
 export const orcaInfo = (grid, c) => `<strong>${c.young ? 'Cría de orca' : 'Orca'}</strong>${orcaDoing(c, grid.critterState?.wash)}${c.preg != null ? ' · Espera una cría: la panza dura casi un año y medio' : ''} · Come peces, focas y pingüinos, y a veces un tiburón. A la foca que está arriba de un iceberg la bajan entre varias, con una ola. Respira aire y vive toda la vida con su madre. ${c.sex === 'M' ? 'El macho grande tiene la aleta del lomo muy alta' : 'La familia la guía la hembra más vieja'}`;
