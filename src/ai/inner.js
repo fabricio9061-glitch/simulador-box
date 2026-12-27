@@ -22,6 +22,7 @@ import { TRAITS } from '../systems/genetics.js';
 import { clamp } from '../core/math.js';
 import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
+import { dareOf, dareSay } from './dare.js';
 import { strength, dangerAt, bestMemory, alarmFresh, mindOf, aName, alertAnimals } from './mind.js';
 // (un búho que vio u oyó por su cuenta: al.saw, ver sensedRaptor en ai/mind.js)
 const SAW_FLEE = { loom: k => `¡Una sombra se me viene encima: ${aName(k)}! ¡A la cueva!`, land: k => `Vi ${aName(k)} posarse cerca. Me voy a la cueva.`, pass: k => `Vi ${aName(k)} pasar volando bajo. Me voy a la cueva.`, hoot: k => `Oí ulular ${aName(k)}. Me voy a la cueva.` };
@@ -389,6 +390,7 @@ export function huntedWellE(w, e, tick) { driftE(w, e, 'bold', 0.01, 'le fue bie
 const lc = s => s ? s[0].toLowerCase() + s.slice(1) : '';
 const up = s => s ? s[0].toUpperCase() + s.slice(1) : '';
 // Lo que le ve hacer al cazador que vigila (ai/senses.js: intentOf).
+const DARING = new Set(['Drink', 'Graze', 'EatBerries', 'EatBranch', 'Browse', 'Grub', 'Root']);
 const WATCHING = new Set(['Graze', 'EatBerries', 'Drink', 'Root', 'Loaf', 'Wander', 'Regroup']);
 function doingText(w, o, i) {
   if (i === 'come') return 'comiendo lo que cazó';
@@ -424,6 +426,11 @@ export function thoughtE(w, e, tick) {
   if (ft) return ft;
   const vt = cur !== 'Flee' && cur !== 'FleeFire' && cur !== 'Protect' ? vitalThought(w, e, tick, fem) : '';   // enfermo, rengo, viejo, con los nervios de punta
   if (vt) return vt;
+  // Con miedo y todo: se está muriendo de sed o de hambre y va igual (ai/dare.js).
+  if (DARING.has(cur) && dareOf(w, e) > 0.3) {
+    const p = w.get(e, 'Position'), q = cur === 'Drink' && b.water?.t ? b.water.t : [p.x, p.y], dn = b.aware && tick < b.aware.until ? b.aware : dangerNear(b, q[0], q[1], tick, 6);
+    if (dn?.k) return `Sé que ${aName(dn.k)} anda por acá y tengo miedo, pero ${dareSay(n)}: me arriesgo.`;
+  }
   const et = petThought(w, e, tick) || ethologyThought(w, e, tick, fem) || elephantThought(w, e) || meerkatThought(w, e) || ratelThought(w, e) || aardvarkThought(w, e) || otterThought(w, e, tick) || mooseThought(w, e) || snakeThought(w, e, tick);                           // lo propio de su especie (ai/ethology.js)
   if (et) return et;
   if (cur === 'Wander' || b.settled2 != null && tick - b.settled2 < 900 && cur !== 'Flee' && cur !== 'FleeFire') { const mt = moveThought(b, tick, fem); if (mt) return mt; }   // se muda, o recién encontró lugar

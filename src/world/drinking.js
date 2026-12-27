@@ -6,6 +6,8 @@
 import { nearestWater, drinkableNear, drink, lakeAt } from './lakes.js';
 import { groundVia } from './ground-path.js';
 import { bestMemory, dangerAt } from '../ai/mind.js';
+import { dareFor } from '../ai/dare.js';
+import { mindOfC } from './critter-mind.js';
 
 const THIRSTY = 0.42;
 // Cómo va a tomar agua cada una: velocidad, cuánto se aleja a buscarla, cuándo (y desde qué estado) y cómo se la ve
@@ -71,7 +73,8 @@ export function drinkStep(grid, rng, o, tick, env) {
     // Va a la orilla más cercana, menos donde la asustaron (salvo que tenga mucha sed: ahí el miedo pasa a segundo plano).
     // Si no encuentra ninguna cerca, va a la aguada que recuerda, aunque quede lejos.
     const desperate = (o.vw ?? 1) < 0.25, r = T.r * (desperate ? 2.5 : 1);
-    const fear = (o.vw ?? 1) > 0.35 ? (o.mem?.danger ?? []).find(m => dangerAt(o, m.x, m.y, tick) > 0.8) : null;
+    // Cada una se anima en su momento: la valiente antes (ai/dare.js).
+    const dare = dareFor(o.vw ?? 1, mindOfC(o)), fear = dare < 0.6 ? (o.mem?.danger ?? []).find(m => dangerAt(o, m.x, m.y, tick) * (1 - dare) > 0.6) : null;
     const bad = o.dkBad && tick < o.dkBad.until ? o.dkBad : fear ?? null;
     let p = nearestWater(grid, Math.floor(o.x), Math.floor(o.y), r, bad);   // con mucha sed busca más lejos
     const known = !p && bestMemory(o, 'water', o.x, o.y, r * 2.5, tick);

@@ -53,6 +53,7 @@ import { mousing } from './ethology-jobs.js';
 import { closeIn, closeTo, bodyFood, spotFood, bushFood, treeFood, biteReach, lunge, FEET } from '../reach.js';
 import { remember1v1 } from '../rank.js';
 import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, bestMemory, aName, RUMINANT, vigilance, sawText, strength } from '../mind.js';
+import { HASTY, thirstDare } from '../dare.js';
 import { crossable, kindred } from '../../data/cerdoli.js';
 import { alonePlace, soloWish, LONER } from '../temper.js';
 import { engage, jolt } from '../../world/melee.js?v=458';
@@ -272,9 +273,12 @@ export const JOBS = {
       if (!L) { const b = w.get(e, 'Brain'); b.water = null; forget(b, 'water', x, y); return 'FAIL'; }   // el agua bajó: buscar la orilla nueva
       job.label = `Tomando agua en el ${L.name}`;
       if (!job.noted) { job.noted = true; remember(w.get(e, 'Brain'), 'water', x, y, ctx.tick, 1); }   // su aguada
-      const sip = 0.012;
+      // Sabe que ahí hay peligro (o lo está viendo) y vino igual porque no aguantaba más: toma apurado y se va apenas le alcanza.
+      if (job.hasty == null) { const b = w.get(e, 'Brain'); job.hasty = !w.has(e, 'Person') && (!!b.aware || thirstDare(w, e) > 0 && dangerAt(b, x, y, ctx.tick) > 0.4); }
+      if (job.hasty) job.label = `Toma apurad${w.get(e, 'Sex')?.sex === 'F' ? 'a' : 'o'} en el ${L.name}, mirando para todos lados`;
+      const sip = job.hasty ? 0.02 : 0.012;
       n.thirst = Math.min(1, (n.thirst ?? 1) + sip); drink(grid, L, sip);
-      return n.thirst >= 0.99 ? 'DONE' : 'RUNNING';
+      return n.thirst >= (job.hasty ? HASTY : 0.99) ? 'DONE' : 'RUNNING';
     },
   },
 

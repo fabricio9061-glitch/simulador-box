@@ -1,5 +1,6 @@
 import { dislike } from '../world/habitat.js';
 import { standScore } from './stand.js';
+import { dareOf, thirstDare } from './dare.js';
 import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=458';
 import { temperScores, nightClock, soloWish } from './temper.js';
 import { digNestScore } from './jobs/dig-nest.js';
@@ -245,7 +246,8 @@ function drinkScore(ctx, e, t) {
   if (!drinking && wt == null) return 0;                               // no sabe de agua: sigue paseando (más lejos) a ver si encuentra
   if (wt && t >= 0.22 && !ctx.w.has(e, 'Person')) {                    // ahí vio un cocodrilo (o un lobo): con sed, pero espera
     const dn = dangerNear(brain, wt[0], wt[1], ctx.tick, 6);
-    if (dn && dangerAt(brain, wt[0], wt[1], ctx.tick) > 0.5) { brain.waitWhy = { k: dn.k ?? null, at: ctx.tick }; return (need(t) * 1.8 + 0.3) * 0.3; }
+    const fear = Math.min(1.2, dangerAt(brain, wt[0], wt[1], ctx.tick));
+    if (dn && fear * (1 - thirstDare(ctx.w, e)) > 0.5) { brain.waitWhy = { k: dn.k ?? null, at: ctx.tick }; return (need(t) * 1.8 + 0.3) * 0.3; }
   }
   if (brain.waitWhy && !drinking) brain.waitWhy = null;
   return t < 0.15 ? 2.5 : need(t) * 1.8 + 0.3;                        // muerto de sed: el agua antes que la caza
@@ -414,20 +416,24 @@ function common(ctx, e, sp) {
   let flee = 0, alert = 0;
   const person = w.has(e, 'Person');
   if (!((sp.prey && !hurt) || w.get(e, 'Livestock')?.penned || safeInside(ctx.grid, w.get(e, 'Brain'), ctx.tick))) {     // un lobo herido huye de los soldados; bajo tierra, a salvo
-    const t = threatNear(w, e), starving = !person && (w.get(e, 'Needs')?.hunger ?? 1) < 0.25;   // muerto de hambre se arriesga: solo huye si lo tiene encima
+    // Muerto de hambre o de sed se arriesga, cada uno según su carácter (ai/dare.js): deja que el cazador se arrime más y no
+    // pierde el rato vigilando. Con el cazador encima, corre siempre.
+    const t = threatNear(w, e), dare = person ? 0 : dareOf(w, e);
     // La clueca no se mueve: echada sobre el nido, chata y callada, confía en que no la vean (levantarse la delataría a
     // ella y a los huevos). Sale disparada recién cuando el cazador la tiene encima o se le viene derecho.
     const sit = !person && sitting(w, e);
     if (person) flee = scaredOf(w, e, t, ctx.tick) ? 2 : 0;
     else if (sit && t) { if (t.d <= 1.3 || (t.seen && charging(w, t.e, e) && t.d < 2.2)) flee = 2; }
     else if (t) {                                                       // según lo que lo ve hacer: huye, se pone alerta o lo vigila de reojo
-      const r = t.seen && charging(w, t.e, e) ? 'flee' : reactTo(w, e, t, fleeDistance(w, e) * (starving ? 0.45 : 1), ctx.tick);
-      if (r === 'flee') flee = 2; else if (r === 'alert' && !starving) alert = 1.3;
+      const fd = fleeDistance(w, e) * (1 - 0.7 * dare), rush = t.seen && charging(w, t.e, e);
+      const r = rush && (dare < 0.4 || t.d < fd * 1.8) ? 'flee' : reactTo(w, e, rush ? { ...t, intent: 'viene' } : t, fd, ctx.tick);
+      if (r === 'flee') flee = dare > 0 && t.seen && t.d < 2.5 ? 3.2 : 2;   // lo tiene encima: ni la sed más grande lo deja ahí parado
+      else if (r === 'alert' && dare < 0.6) alert = 1.3 * (1 - dare);
     }
     else if (sit) { /* oye la alarma de los demás y se aplasta más contra el nido */ }
     else {
       const b = w.get(e, 'Brain'), al = alarmNow(w, e, b, ctx.tick), p = w.get(e, 'Position');
-      if (al && !al.checked && !starving && Math.hypot(al.x - p.x, al.y - p.y) < 12) {   // (si ya miró bien y no vio nada, sigue con lo suyo)
+      if (al && !al.checked && (al.panic || dare < 0.45) && Math.hypot(al.x - p.x, al.y - p.y) < 12) {   // (si ya miró bien y no vio nada, sigue con lo suyo)
         const m = mindOf(w, e), r = alarmReaction(w, e, al, b.job?.type);   // cada aviso pide otra cosa: esconderse del águila, salir del agua...
         if (r === 'flee') flee = 1.9;
         else if (r === 'alert') alert = 1.2;
@@ -444,7 +450,7 @@ function common(ctx, e, sp) {
   // Escondido en la cueva después de un susto: se queda el rato que decidió antes de asomarse a mirar si el cazador sigue
   // ahí (ver Flee). Lo saca antes solo el hambre o la sed de verdad, el parto o las crías que lloran de hambre.
   const hid = w.get(e, 'Brain').job, nn = w.get(e, 'Needs');
-  if (hid?.type === 'Flee' && hid.hideUntil != null && ctx.tick < hid.hideUntil && (nn?.hunger ?? 1) >= 0.25 && (nn?.thirst ?? 1) >= 0.25) flee = Math.max(flee, 1.1);
+  if (hid?.type === 'Flee' && hid.hideUntil != null && ctx.tick < hid.hideUntil && (w.has(e, 'Person') || dareOf(w, e) < 0.35)) flee = Math.max(flee, 1.1);
   return {
     Follow: follow,
     Mate: mate,

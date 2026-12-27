@@ -317,7 +317,7 @@ export function temperScores(ctx, e, o) {
   o.Threaten = d < 10 ? Math.max(0, wantsWarn(I)) : 0;
   o.Charge = d < 9 && !penned && !(!isE(F) && (F.z ?? 0) > 0.9) ? Math.max(0, wantsHit(I, m)) : 0;
   // Con el estómago vacío no se pasa el día haciendo guardia: si nadie va por su cría, avisa mucho menos y se va a comer. Sin comer no hay leche.
-  const gut = I.why === 'caza' || I.why === 'dolor' ? 1 : clamp(((w.get(e, 'Needs')?.hunger ?? 1) - 0.05) / 0.3, 0.25, 1);
+  const gut = I.why === 'caza' || I.why === 'dolor' ? 1 : clamp((Math.min(w.get(e, 'Needs')?.hunger ?? 1, w.get(e, 'Needs')?.thirst ?? 1) - 0.05) / 0.3, 0.25, 1);
   o.Threaten *= gut; if (patient(I)) o.Charge *= gut;
   // Le pesa más el miedo: ni avisa ni pelea, se va despacio y se lleva a la cría.
   if (!penned && I.fear > I.v && I.v > 0.2 && d < 8 && (I.kid != null || T.irrit > 0.3 || I.why === 'rencor')) o.LeadAway = (0.8 + 0.5 * Math.min(1, I.fear)) * gut;
