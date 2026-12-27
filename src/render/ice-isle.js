@@ -6,7 +6,7 @@ import { tuft } from './flesh.js?v=423';
 import { isleTile } from '../world/ice-isle.js';
 import { SNOW, WALL, DEEP, FOAM, Q } from './icebergs.js?v=423';
 
-const PAD = 2, OVER = 4, CLIFF = 15;                                     // casillas de margen, las de arriba para los picos, y el alto de la pared
+const PAD = 2, OVER = 4, CLIFF = 15, M = 8;                                     // casillas de margen, las de arriba para los picos, y el alto de la pared
 let seen = null, version = -1, isles = [];
 // Las islas del mapa, cada una con sus casillas. key: su forma, para no volver a pintar la que sigue igual.
 function find(map) {
@@ -62,7 +62,17 @@ function paint(map, I) {
   }
   for (const p of [...map.peaks ?? []].sort((a, b) => a.y - b.y)) if (p.x > I.x0 && p.x < I.x0 + I.w && p.y > I.y0 && p.y < I.y0 + I.h) peak(px, W, T, (p.x - I.x0) * Q, (p.y - I.y0) * Q, p.w * Q, p.h * Q, p.s);
   g.putImageData(img, 0, 0);
-  return cv;
+  // Lo que se ve en cada octavo de casilla: 1 la tapa, 2 la pared, 0 el agua. El dibujo no sigue el borde de las casillas (shore-hop.js).
+  const mw = I.w * M, m = new Uint8Array(mw * I.h * M), step = Q / M;
+  for (let y = 0; y < I.h * M; y++) for (let x = 0; x < mw; x++) {
+    const X = Math.floor((x + 0.5) * step), Y = Math.floor((y + 0.5) * step); if (at(X, Y) > CUT) { m[y * mw + x] = 1; continue; }
+    for (let k = 1; k <= CLIFF + 2; k++) if (at(X, Y - k) > CUT) { m[y * mw + x] = 2; break; }
+  }
+  I.mask = m; return cv;
+}
+export function iceSeen(map, x, y) {
+  if (seen === map) for (const I of isles) if (I.mask && x >= I.x0 && y >= I.y0 && x < I.x0 + I.w && y < I.y0 + I.h) return I.mask[Math.floor((y - I.y0) * M) * I.w * M + Math.floor((x - I.x0) * M)];
+  return 0;
 }
 // Un pico: varias agujas juntas, con la cara del sol blanca y la otra celeste, y la nieve amontonada al pie.
 function peak(px, W, T, cx, foot, w, top, s) {
@@ -84,7 +94,7 @@ export function drawIsles(ctx, grid, cam, vw, vh) {
   const { map } = grid;
   if (seen !== map || version !== map.version) {
     const was = seen === map ? isles : []; seen = map; version = map.version; isles = find(map);
-    for (const I of isles) I.cv = was.find(o => o.key === I.key)?.cv ?? null;
+    for (const I of isles) { const o = was.find(o => o.key === I.key); I.cv = o?.cv ?? null; I.mask = o?.mask ?? null; }
   }
   const t = TILE * cam.z; ctx.imageSmoothingEnabled = false;
   for (const I of isles) {
