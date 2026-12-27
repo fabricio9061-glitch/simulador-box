@@ -4,7 +4,7 @@ import { lifeStage } from '../entities/spawn.js';
 
 // Familias de la aldea: nombres, parejas, padres e hijos, duelo.
 export const NAMES = {
-  M: ['Tomás', 'Mateo', 'Bruno', 'Iván', 'Joaquín', 'Lucas', 'Santi', 'Nico', 'Emilio', 'Gael', 'Ramiro', 'Ciro', 'Dante', 'Hugo', 'León', 'Marcos', 'Pablo', 'Rafael', 'Simón', 'Teo', 'Abel', 'Félix', 'Gonzalo', 'Julián', 'Andrés', 'Bautista', 'Darío', 'Elías', 'Fermín', 'Germán', 'Lautaro', 'Martín', 'Óscar', 'Quique', 'Renzo', 'Valentín'],
+  M: ['Tomás', 'Mateo', 'Bruno', 'Iván', 'Joaquín', 'Lucas', 'Santi', 'Nico', 'Emilio', 'Gael', 'Ramiro', 'Ciro', 'Dante', 'Hugo', 'Leonel', 'Marcos', 'Pablo', 'Rafael', 'Simón', 'Teo', 'Abel', 'Félix', 'Gonzalo', 'Julián', 'Andrés', 'Bautista', 'Darío', 'Elías', 'Fermín', 'Germán', 'Lautaro', 'Martín', 'Óscar', 'Quique', 'Renzo', 'Valentín'],
   F: ['Lucía', 'Ana', 'Rosa', 'Mía', 'Elena', 'Clara', 'Julia', 'Sofía', 'Inés', 'Paula', 'Marta', 'Vera', 'Alma', 'Lola', 'Nora', 'Olivia', 'Rocío', 'Sara', 'Abril', 'Carmen', 'Delia', 'Emma', 'Flor', 'Irene', 'Bianca', 'Celia', 'Dalia', 'Eva', 'Gala', 'Luna', 'Malena', 'Nina', 'Pilar', 'Renata', 'Tania', 'Zoe'],
 };
 export const GRIEF_DAYS = 3;
