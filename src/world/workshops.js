@@ -6,8 +6,8 @@ import { countOf, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dockSite, fishes } from './fishing.js';
 import { wantedHoe } from './hoe.js';
-import { wantsBasket } from './basket.js?v=451';
-import { wantedGear, wantedRod } from './bow.js?v=451';
+import { wantsBasket } from './basket.js?v=454';
+import { wantedGear, wantedRod } from './bow.js?v=454';
 import { wantedPottery, potsKeep, breakPots } from './pottery.js';
 import { commonsWant, tavernOf, drinksIn } from './commons.js';
 
@@ -31,7 +31,7 @@ export const RECIPES = {
   pick: { at: 'smithy', label: 'Forjando un pico', cost: { iron: 1, wood: 1 }, out: { pick: 1 }, ticks: 160 },
   oaxe: { at: 'storage', label: 'Tallando un hacha de obsidiana', cost: { obsidian: 1, wood: 1 }, out: { axe: 1 }, ticks: 140 },   // sin herrería: filo de vidrio volcánico
   opick: { at: 'storage', label: 'Tallando un pico de obsidiana', cost: { obsidian: 1, wood: 1 }, out: { pick: 1 }, ticks: 140 },
-  spick: { at: 'storage', label: 'Haciendo un pico: una piedra dura con punta, atada a un palo', cost: { stone: 1, wood: 1 }, out: { spick: 1 }, ticks: 130 },   // el de todos los días, antes de tener herrería (v429)
+  spick: { at: 'storage', label: 'Haciendo un pico: una piedra dura con punta, atada a un palo', cost: { stone: 1, wood: 1 }, out: { spick: 1 }, ticks: 130 },   // el de todos los días, antes de tener herrería (v454)
   saxe: { at: 'storage', label: 'Haciendo un hacha: una piedra afilada atada a un palo', cost: { stone: 1, wood: 1 }, out: { saxe: 1 }, ticks: 130 },
   hoe: { at: 'storage', label: 'Haciendo una azada: una piedra afilada atada a un palo', cost: { wood: 1, stone: 1 }, out: { hoe: 1 }, ticks: 120 },   // para arar
   bhoe: { at: 'storage', label: 'Haciendo una azada con un omóplato y un palo', cost: { wood: 1, bones: 1 }, out: { bhoe: 1 }, ticks: 110 },
@@ -105,7 +105,7 @@ const has = (w, e) => e != null && w.has(e, 'Structure');
 // Qué receta conviene hacer ahora (o null): pan si falta comida buena, herramientas hasta tener una cada dos adultos.
 export function wantedRecipe(w, village, store, adults) {
   if (!store) return null;
-  if (w.get(village.storage, 'Structure')?.kind === 'stash') return null;   // recién llegados: la madera es para el campamento, no para cañas ni lanzas (v435)
+  if (w.get(village.storage, 'Structure')?.kind === 'stash') return null;   // recién llegados: la madera es para el campamento, no para cañas ni lanzas (v454)
   const O = village.order;                                             // lo que otro pueblo encargó se aparta: no se gasta en el taller (royal-needs.js)
   if (O && countOf(store, O.item) > 0) store = { ...store, items: { ...store.items, [O.item]: Math.max(0, countOf(store, O.item) - 8) } };
   const hoe = wantedHoe(w, village, store, adults, has(w, village.smithy));   // sin azada no se ara

@@ -1,6 +1,6 @@
 import { dislike } from '../world/habitat.js';
 import { standScore } from './stand.js';
-import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=451';
+import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=454';
 import { temperScores, nightClock, soloWish } from './temper.js';
 import { digNestScore } from './jobs/dig-nest.js';
 import { FARM } from '../world/farm.js';
@@ -21,19 +21,19 @@ import { findHarvest, plantOf } from '../world/harvest.js';
 import { foodIn, findFarmWork, gleanSpot, findPlan, wildCowNear, openEscort } from './jobs/villager-jobs.js';
 import { huntScore } from '../world/hunting.js';
 import { demand } from '../world/build.js';
-import { noneLeft, stoneStock, ironStock } from '../world/quarry.js?v=451';
+import { noneLeft, stoneStock, ironStock } from '../world/quarry.js?v=454';
 import { mineScore } from '../world/coal-mine.js';
 import { fishes } from '../world/fishing.js';
 import { WHALER_COST } from '../data/harvest.js';
-import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=451';
-import { workFactor } from '../world/society.js?v=451';
+import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=454';
+import { workFactor } from '../world/society.js?v=454';
 import { hostilesNear, yielded } from '../world/military.js';
 import { succorScore } from '../world/succor.js';
 import { clayScore } from '../world/pottery.js';
 import { nextArm } from '../world/shield.js';
-import { wantedRecipe, hasTool, toolsIn, TOOL_FOR } from '../world/workshops.js?v=451';
+import { wantedRecipe, hasTool, toolsIn, TOOL_FOR } from '../world/workshops.js?v=454';
 import { nearestWater, drinkableNear } from '../world/lakes.js';
-import { scaredOf } from '../world/shelter.js?v=451';
+import { scaredOf } from '../world/shelter.js?v=454';
 import { applyTask } from '../world/tasks.js';
 import { goalTask } from '../world/goals.js';
 import { hiveNear, hiveForHarvest } from '../world/insects.js';
@@ -49,17 +49,17 @@ import { ethologyScores } from './ethology.js';
 import { elephantScores } from './elephants.js';
 import { meerkatScores } from './meerkats.js';
 import { ratelScores } from './ratel.js';
-import { petScores, isPet } from './pets.js?v=451';
-import { petPeopleScores } from './jobs/pet-jobs.js?v=451';
+import { petScores, isPet } from './pets.js?v=454';
+import { petPeopleScores } from './jobs/pet-jobs.js?v=454';
 import { aardvarkScores } from './aardvarks.js';
-import { otterScores } from './otters.js?v=451';
-import { mooseScores } from './moose.js?v=451';
-import { snakeScores } from './snakes.js?v=451';
+import { otterScores } from './otters.js?v=454';
+import { mooseScores } from './moose.js?v=454';
+import { snakeScores } from './snakes.js?v=454';
 import { denScores } from '../world/fox-den.js';
 import { bearScores } from '../world/bear-den.js';
 import { humanMindScores } from './human-mind.js';
 import { bedtime, sleepy } from './bedtime.js';
-import { offHours, watchScore } from '../world/watch.js?v=451';
+import { offHours, watchScore } from '../world/watch.js?v=454';
 import { fillScore } from '../world/den-trouble.js';
 import { buryScore, farewellScore } from '../world/farewell.js';
 import { kindred } from '../data/cerdoli.js';
@@ -401,7 +401,7 @@ function common(ctx, e, sp) {
   }
   const male = w.get(e, 'Sex').sex === 'M', hp = w.get(e, 'Health'), hurt = hp && hp.hp < hp.max * 0.65;
   const beaten = (w.get(e, 'Brain').beatenUntil ?? 0) > ctx.tick;        // perdió la pelea de celo: no se aparea por un día
-  const urge = w.has(e, 'Person') ? (ctx.clock?.isNight ? 0.7 : 0.35) : sp.urge ?? 0.35;   // las personas, sobre todo de noche en su casa, antes de dormirse: el trabajo les ganaba siempre (v435)
+  const urge = w.has(e, 'Person') ? (ctx.clock?.isNight ? 0.7 : 0.35) : sp.urge ?? 0.35;   // las personas, sobre todo de noche en su casa, antes de dormirse: el trabajo les ganaba siempre (v454)
   // (el ratón y el conejo en celo insisten más: su especie trae su propio número)
   const mate = male && w.get(e, 'Brain').job?.type !== 'Mate' ? (!beaten && canBreed(w, e, ctx.tick) && mateNear(w, e, ctx.tick) ? urge : 0)
     : w.get(e, 'Brain').job?.type === 'Mate' ? urge : 0;

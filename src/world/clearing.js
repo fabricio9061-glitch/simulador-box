@@ -38,7 +38,7 @@ export function clutterIn(w, grid, v) {
     if (grid.farm[i] !== 1 || !dirty(grid, i)) continue;                         // campo marcado y sin arar
     if (Math.hypot(i % grid.w - cx, ((i / grid.w) | 0) - cy) < R + 16) till.push(i);
   }
-  // Del campo, solo lo que van a arar pronto: despejar los cuarenta árboles de una vez dejaba las casas sin hacer (v435).
+  // Del campo, solo lo que van a arar pronto: despejar los cuarenta árboles de una vez dejaba las casas sin hacer (v454).
   const far = i => Math.hypot(i % grid.w - cx, ((i / grid.w) | 0) - cy);
   const works = block.size; till.sort((a, b) => far(a) - far(b)).slice(0, SOON).forEach(i => block.add(i));
   for (const e of w.query('Structure', 'Position')) {

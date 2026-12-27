@@ -19,7 +19,7 @@ import { remember } from './mind.js';
 import { tortoiseThought, tortoiseText } from '../world/tortoises.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { chameleonThought } from '../world/chameleons.js';
-import { freezing } from '../world/cold-blood.js?v=451';
+import { freezing } from '../world/cold-blood.js?v=454';
 import { hedgehogThought } from '../world/hedgehog.js';
 import { moleThought } from '../world/star-mole.js';
 import { scorpionThought } from '../world/scorpions.js';
@@ -275,6 +275,8 @@ export function wildThought(c, tick) {
       if (tick - (c.readT ?? -1e9) < 250) return c.readSex === c.sex ? 'Estas marcas son de otro: mejor corro mi zona para otro lado.' : 'Estas marcas son de un jaguar que me interesa: anda por acá.';
       return c.young && c.wetPlay > tick ? '¡Agua! Chapoteo en la orilla mientras mamá descansa.' : '';
     case 'pfish':
+      if (c.s === 'ford') return (c.vf ?? 1) < 0.5 ? 'Acá no hay para comer. El agua corre para allá: me voy con ella.' : 'Se abrió un paso. ¿A dónde irá?';
+      if (c.s === 'flop' && c.ri) return 'Se fue el agua y me quedé en el camino...';
       if (c.s === 'court') return 'Ese macho hizo un buen nido: ahí pongo mis huevos.';
       if ((c.puff ?? 0) > tick) return '¡Me inflo! A ver quién se traga esto.';
       if (c.s === 'shoo') return '¡Fuera! Acá están mis huevos.';

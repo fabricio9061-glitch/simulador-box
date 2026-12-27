@@ -117,7 +117,7 @@ export function expandFarms(grid, village, people) {
   const vid = village.id ?? 0;
   let have = 0, raw = 0;
   for (const i of grid.farmList) if (fieldOwner(grid, i) === vid) { have++; if (grid.farm[i] === FARM.ZONED) raw++; }
-  if (have >= Math.min(260, 12 + people * 4) || raw >= 10) return false;   // primero aran lo que ya marcaron (v435)
+  if (have >= Math.min(260, 12 + people * 4) || raw >= 10) return false;   // primero aran lo que ya marcaron (v454)
   const cells = growField(grid, village, 20);
   for (const [x, y] of cells) zoneFarm(grid, x, y, vid);
   return cells.length > 0;
