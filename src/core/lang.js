@@ -35,6 +35,8 @@ export function clave(s) {
 const L = /\p{L}/u, WORD = /\p{L}+/gu, SUFFIX = /^\p{L}{0,4}$/u;
 const flip = s => { const c = s[0], u = c.toUpperCase(); return (u === c ? c.toLowerCase() : u) + s.slice(1); };
 const capital = s => s && s[0].toUpperCase() + s.slice(1);
+const small = s => (!s || /^(I\b|\p{Lu}{2})/u.test(s) ? s : s[0].toLowerCase() + s.slice(1));
+const likeFirst = (key, out) => (!L.test(key[0]) ? out : key[0] === key[0].toUpperCase() ? capital(out) : small(out));   // la mayúscula del comienzo es la del original
 
 function index(d) {
   dict = new Map(Object.entries(d)); byWord = new Map(); loose = [];
@@ -119,10 +121,10 @@ function solve(s, depth = 0) {
     const key = k.replace(/\s+/g, ' ');
     if (names.has(key)) q = [k, 0];
     else if (dict.has(key)) q = [dict.get(key), 0];
-    else if (dict.has(flip(key)) && !names.has(flip(key))) { const v = dict.get(flip(key)); q = [flip(key)[0] === key[0].toLowerCase() ? capital(v) : v, 0]; }
+    else if (dict.has(flip(key)) && !names.has(flip(key))) q = [likeFirst(key, dict.get(flip(key))), 0];
     else if (depth < 7) {
       q = byTemplate(key, depth);
-      if (!q || q[1] > 0) { const f = byTemplate(flip(key), depth); if (f && (!q || f[1] < q[1])) q = [L.test(key[0]) && key[0] === key[0].toUpperCase() ? capital(f[0]) : f[0], f[1]]; }
+      if (!q || q[1] > 0) { const f = byTemplate(flip(key), depth); if (f && (!q || f[1] < q[1])) q = [likeFirst(key, f[0]), f[1]]; }
       if (!q || q[1] > 0) { const p = byParts(k, depth); if (p && (!q || p[1] < q[1])) q = p; }
     }
     if (!q || q[1] >= weigh(k)) q = [k, weigh(k)];
