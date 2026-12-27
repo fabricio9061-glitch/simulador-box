@@ -46,15 +46,16 @@ export const FOODWEB = {
   toucan: { name: 'Tucán', level: 2, eats: ['frutos', 'semillas', 'bayas', 'huevos', 'caterpillar', 'cricket', 'hopper', 'heron', 'parrot'] },   // roba huevos y pichones de los nidos solos
   piranha: { name: 'Piraña', level: 2, eats: ['carroña', 'algas', 'carpa', 'tadpole', 'fly'], kind: 'pfish', sp: 5 },   // sobre todo limpia lo que se murió en el agua
   anteater: { name: 'Oso hormiguero', level: 2, eats: ['ant'] },
+  scorpion: { name: 'Escorpión', level: 2, eats: ['cricket', 'hopper', 'caterpillar', 'ant', 'fly', 'butterfly', 'scorpion'] },   // al acecho, de noche; con hambre, también a otros más chicos
   crab: { name: 'Cangrejo', level: 2, eats: ['algas', 'turtle', 'carroña'] },   // las tortuguitas recién nacidas
   turtle: { name: 'Tortuga marina', level: 2, eats: ['algas', 'sardina', 'lisa'] },
   whale: { name: 'Ballena', level: 2, eats: ['krill'] },   // la más grande come de lo más chico: cuela krill con las barbas (a la cría la puede atacar un tiburón; a la grande solo le hacen frente las personas, en un barco ballenero)
   penguin: { name: 'Pingüino', level: 3, eats: ['sardina', 'caballa', 'krill'] },
   // 3 · cazadores medianos
   seal: { name: 'Foca', level: 3, eats: ['sardina', 'caballa', 'lisa', 'krill'] },
-  fox: { name: 'Zorro', level: 3, eats: ['rabbit', 'chicken', 'mouse', 'frog', 'duck', 'crab', 'turtle', 'tortoise', 'huevos', 'bayas', 'snake'] },   // a la víbora la caza a veces (y se arriesga a que lo pique)
+  fox: { name: 'Zorro', level: 3, eats: ['rabbit', 'chicken', 'mouse', 'frog', 'duck', 'crab', 'scorpion', 'turtle', 'tortoise', 'huevos', 'bayas', 'snake'] },   // a la víbora la caza a veces (y se arriesga a que lo pique)
   snake: { name: 'Serpiente', level: 3, eats: ['mouse', 'rabbit', 'chicken', 'frog', 'duck', 'crab', 'tortoise', 'huevos'] },   // a una persona la muerde solo para defenderse
-  owl: { name: 'Búho', level: 3, eats: ['mouse', 'rabbit', 'frog', 'bat', 'swallow', 'cricket', 'hopper'] },
+  owl: { name: 'Búho', level: 3, eats: ['mouse', 'rabbit', 'frog', 'bat', 'swallow', 'cricket', 'hopper', 'scorpion'] },
   heron: { name: 'Garza', level: 3, eats: ['frog', 'tadpole', 'carpa', 'trucha', 'piranha'] },   // la cazadora de ranas: las prefiere; si no hay, un pez de la orilla
   trucha: { name: 'Trucha', level: 3, eats: ['carpa', 'piranha', 'tadpole', 'frog', 'fly', 'trucha', 'duck'], kind: 'pfish', sp: 1 },
   caballa: { name: 'Caballa', level: 3, eats: ['sardina', 'krill'], kind: 'pfish', sp: 3 },
@@ -77,7 +78,7 @@ export const CAUSE = {
   lobo: 'wolf', oso: 'bear', foca: 'seal', pingüino: 'penguin', 'oso polar': 'polar', zorro: 'fox', serpiente: 'snake', jaguar: 'jaguar', cocodrilo: 'caiman', tiburón: 'shark',
   águila: 'eagle', búho: 'owl', buitre: 'vulture', garza: 'heron', golondrina: 'swallow', murciélago: 'bat', rana: 'frog', pato: 'duck',
   gallina: 'chicken', trucha: 'trucha', carpa: 'carpa', caballa: 'caballa', tortuga: 'turtle', 'oso hormiguero': 'anteater', cazado: 'human',
-  tucán: 'toucan', piraña: 'piranha', pirañas: 'piranha', carneada: 'human', soldados: 'human', mono: 'monkey', ballena: 'whale', cangrejo: 'crab', jabalí: 'boar', cerdo: 'pig',
+  tucán: 'toucan', piraña: 'piranha', pirañas: 'piranha', carneada: 'human', soldados: 'human', mono: 'monkey', ballena: 'whale', cangrejo: 'crab', escorpión: 'scorpion', jabalí: 'boar', cerdo: 'pig',
 };
 
 // Las que come solo de chicas (pichones, tortuguitas): data/prey-age.js.
