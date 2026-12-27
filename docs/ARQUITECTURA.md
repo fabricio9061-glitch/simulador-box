@@ -268,7 +268,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - La madriguera que deja vacía la heredan otros: `emptyHole` en `world/warren.js` y `pickDen` en `world/fox-den.js`. Pasa a ser de la especie nueva, con `was: 'aardvark'` para que se siga dibujando grande.
 - **Trampa:** el que se escondió por un susto (`Flee`) volvía a esperar mientras viera al cazador, aunque estuviera echado a diez casillas, y pasaba el día sin comer. Ahora solo espera si está cerca.
 
-### Lo que vive bajo la tierra (`world/toritos.js`, vNNN)
+### Lo que vive bajo la tierra (`world/toritos.js`, v423)
 
 - La isoca (`k: 'isoca'`) y el bicho torito (`k: 'torito'`) son el mismo objeto de `grid.bugs`: cambia de `k` al salir de la cámara (`hatch`) y conserva carácter y memoria. `hx, hy` es su galería.
 - **Quien está enterrado (`buried`) no se ve, no se toca y no se picotea**; si tiene montoncito (`mound`) se dibuja y se puede elegir. Quien busque bichos en `grid.bugs` por la superficie tiene que saltear a los enterrados.
