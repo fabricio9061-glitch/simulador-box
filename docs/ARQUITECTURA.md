@@ -534,6 +534,8 @@ No hay archivos de audio: cada sonido se calcula una vez en un hilo aparte (`wor
 
 `node herramientas/revisar.mjs` abre el juego entero, simula y saca capturas; las opciones están al principio del archivo. Pide Playwright, que no es parte del juego (el repositorio no tiene `package.json`): `npm i --no-save playwright && npx playwright install chromium`, sin subir `node_modules`.
 
+`herramientas/prueba.html` mide el rendimiento en el aparato donde se abre, y `node herramientas/rendimiento.mjs` la corre en PC y celulares simulados. Abre el juego en un cuadro con memoria propia, así que no toca los mundos guardados. Usa `__sb`, `spawnAnimal` y `makeRng`: si cambian de nombre, hay que tocarla. Ningún navegador da la temperatura: el calor se deduce de que el mismo trabajo empiece a tardar más.
+
 En la consola del navegador, `__sb` da acceso a todo: `world`, `grid`, `village`, `clock`, `cam`, `map`, `stats`, `simulate(ticks)`, `summon(x, y)` (un aldeano), `select(entidad, cosa)` y `paint(x, y, radio, tipo)`. `grid.eth` cuenta cuántas veces pasó cada conducta: sirve para encontrar las que nunca se disparan.
 
 `?jugar` en la dirección entra directo a un mundo, sin el menú.
@@ -583,6 +585,10 @@ La pantalla de carga está escrita en `index.html` (no espera a ningún módulo)
 - **Dibujo:** `cam`, `viewW` y `viewH` están en píxeles de página; `canvas.width`, en píxeles del aparato.
 - **Velocidad:** evitá por cuadro miles de `fillRect` chicos, textos como clave dentro de cada casilla, capas enteras tapadas por otras, `clip('evenodd')` y `backdrop-filter`. Guardá el dibujo en un lienzo chico.
 - **La placa cuenta los repintados.** `gpu.js` envuelve los métodos de `CanvasRenderingContext2D` para saber qué lienzo cambió. Si algún día se pinta un lienzo por otro camino (WebGL, `transferFromImageBitmap`), sumale uno a `lienzo.gpuV` a mano.
+- **Cuántos cuadros se dibujan** (v440, `skipFrame` y `wantFps` en `main.js`): el juego mide el ritmo de la pantalla y saltea cuadros enteros hasta el tope de Opciones (`settings.fps`; 0 es sin tope). En pausa y sin tocar, 30; con el menú abierto, 15. Nada debe suponer 60 dibujos por segundo: usá el tiempo.
+- **Lo que está fuera de la pantalla no se calcula** (v440): `inView` en `entity-render.js`, `inSight` en `render/critters.js` y `groundView` en `ground.js` (el suelo de afuera se repinta de a poco). `drawnAt` solo tiene a los que están a la vista. Un dibujo mucho más grande que un elefante o una ballena tiene que agrandar ese margen.
+- **Recorrer a todos los animales grandes** desde la mente de cada uno: usá `roll(w)` (`core/roll.js`), no `query('Position', 'Species')`.
+- **Los primeros segundos engañan al medir:** los 24 cuadros del oleaje, las nubes y los sprites se hacen una sola vez. Dibujá unos 400 cuadros antes de anotar.
 - **Medir velocidad en la nube:** sin placa, WebGL lo imita el procesador y el cuadro entero tarda más con la placa que sin ella. Lo que vale es el tiempo del código del juego (`performance.now()` alrededor de `__sb.draw()`), no los cuadros por segundo.
 - **Shaders en pruebas sin placa de video:** se apagan solos por lentos, salvo que `localStorage['simuladorbox.shaders']` sea `'1'`.
 - **Partidas viejas:** tienen que seguir abriendo. Si cambia un nombre o un dato guardado, convertilo al cargar (`core/save.js`).

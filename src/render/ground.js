@@ -15,15 +15,15 @@
 import { hash } from '../core/rng.js';
 import { B, BIOMES, RGB, FIRST_LAND } from '../world/biomes.js';
 import { vnoise as grid2, lerpArr } from './noise.js';
-import { noiseAt } from './lava-texture.js?v=439';
-import { hueShade } from './pixel-light.js?v=439';
-import { coneShape, coneSeed } from './volcano.js?v=439';
+import { noiseAt } from './lava-texture.js?v=440';
+import { hueShade } from './pixel-light.js?v=440';
+import { coneShape, coneSeed } from './volcano.js?v=440';
 import { FARM } from '../world/farm.js';
 import { treeAt } from '../world/trees.js';
 import { slopeAt, RAMP_R } from '../world/height.js';
 import { onRock } from '../world/ground.js';
-import { gather, digAt, roadsIn, cropOf, seamAt, seamTone, M as DIG, UP } from './diggings.js?v=439';
-import { GX, rockMass, rockHeight, snowMass, nearRock, footBiome, stepOf, tallAt, dropChips, caveWalls } from './mountain.js?v=439';
+import { gather, digAt, roadsIn, cropOf, seamAt, seamTone, M as DIG, UP } from './diggings.js?v=440';
+import { GX, rockMass, rockHeight, snowMass, nearRock, footBiome, stepOf, tallAt, dropChips, caveWalls } from './mountain.js?v=440';
 
 export { GX };
 const PAD_ROCK = 26;                                           // puntos de más que se calculan alrededor: lo más alto que puede ser un paredón
@@ -193,15 +193,25 @@ function syncPetals(grid) {
   for (let i = 0; i < W * H; i++) if (shed[i] !== (was?.[i] ?? 0)) stale.add(i);
 }
 // Repinta casillas sueltas, juntando las vecinas en un solo pedazo. Con un tope de tiempo: lo que falte va en el cuadro que sigue.
+// Lo que está a la vista, enseguida; lo de afuera se junta y va de a poco (casi siempre cambia otra vez antes de que alguien lo mire).
+let sight = null, asideAt = 0;
+export function groundView(cam, vw, vh, tile) { const z = tile * cam.z; sight = [-cam.x / z - 3, -cam.y / z - 3, (vw - cam.x) / z + 3, (vh - cam.y) / z + 3]; }
+const seen = i => { const x = i % W, y = (i / W) | 0; return !sight || (x >= sight[0] && y >= sight[1] && x <= sight[2] && y <= sight[3]); };
+const frostNear = (x0, y0, x1, y1) => { for (let y = Math.max(0, y0 - 5); y <= Math.min(H - 1, y1 + 5); y++) for (let x = Math.max(0, x0 - 5); x <= Math.min(W - 1, x1 + 5); x++) if (soil[y * W + x] === B.frost || map.bio[y * W + x] === B.frost) return true; return false; };
 function repaint(set, white) {
+  if (!set.size) return;
+  let first = -1; for (const i of set) if (seen(i)) { first = i; break; }
+  if (first < 0) { const now = performance.now(); if (now - asideAt < 400) return; asideAt = now; }
   for (const end = performance.now() + 5; set.size;) {
-    const i = set.values().next().value, ox = i % W, oy = (i / W) | 0; let x0 = ox, y0 = oy, x1 = ox, y1 = oy;
+    const i = first >= 0 ? first : set.values().next().value, ox = i % W, oy = (i / W) | 0; let x0 = ox, y0 = oy, x1 = ox, y1 = oy;
     for (const j of set) { const x = j % W, y = (j / W) | 0; if (Math.abs(x - ox) < 7 && Math.abs(y - oy) < 7) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); set.delete(j); } }
     x0 = Math.max(0, x0 - 2); y0 = Math.max(0, y0 - 2); x1 = Math.min(W - 1, x1 + 2); y1 = Math.min(H - 1, y1 + 2);
     let rock = false; for (let y = Math.max(0, y0 - 2); y <= Math.min(H - 1, y1 + 2) && !rock; y++) for (let x = Math.max(0, x0 - 2); x <= Math.min(W - 1, x1 + 2); x++) if (nearRock(map, x, y)) { rock = true; break; }
     rock ||= crags.some(c => c.x > x0 - 4 && c.x < x1 + 5 && c.y > y0 - 1 && c.y < y1 + 6);
-    paint(x0, y0, x1, y1, white, rock ? PAD_ROCK : 12);         // lejos de la sierra no hay paredones: alcanza con mirar poco alrededor
-    if (performance.now() > end) break;
+    if (!white || frostNear(x0, y0, x1, y1)) paint(x0, y0, x1, y1, white, rock ? PAD_ROCK : 12);         // lejos de la sierra no hay paredones: alcanza con mirar poco alrededor
+    if (first < 0 || performance.now() > end) break;
+    first = -1; for (const j of set) if (seen(j)) { first = j; break; }
+    if (first < 0) break;
   }
 }
 

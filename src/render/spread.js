@@ -11,6 +11,7 @@ export function slots(n) {
   return out;
 }
 
+const NONE = [];
 const clamp = v => Math.max(-1.2, Math.min(1.2, v));
 // items: los que están quietos. pos(it) → [u, v]: dónde se ve (u: a lo ancho, v: a lo alto de la pantalla, en casillas).
 // size(it) → [ancho, alto] de su dibujo. key(it): un número fijo de cada uno, para que el orden no cambie entre cuadros.
@@ -19,11 +20,11 @@ const clamp = v => Math.max(-1.2, Math.min(1.2, v));
 export function spreadOut(items, pos, size, key) {
   const n = items.length, P = items.map(pos), S = items.map(size), off = items.map(() => [0, 0]);
   const order = items.map((_, i) => i).sort((a, b) => key(items[a]) - key(items[b]));
-  const cells = new Map(), cellOf = i => `${Math.floor(P[i][0])},${Math.floor(P[i][1])}`;
+  const cells = new Map(), cellOf = i => Math.floor(P[i][0]) + Math.floor(P[i][1]) * 65536;
   for (const i of order) { const k = cellOf(i); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(i); }
   const near = (i, f) => {
     const cx = Math.floor(P[i][0]), cy = Math.floor(P[i][1]);
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const j of cells.get(`${cx + dx},${cy + dy}`) ?? []) if (j !== i) f(j);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const j of cells.get(cx + dx + (cy + dy) * 65536) ?? NONE) if (j !== i) f(j);
   };
   // 1) en el mismo punto (más cerca que media figura): en filas
   const group = new Array(n).fill(-1), groups = [];

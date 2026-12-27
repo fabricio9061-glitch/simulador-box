@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wildmote · Prueba de rendimiento</title>
+<!--
+  Mide cuánto trabajo le da el juego a ESTE aparato y si con los minutos el aparato se frena por calor. No cambia el juego:
+  lo abre adentro de un cuadro, con una memoria aparte (no toca los mundos ni las opciones de quien juega).
+
+  Qué mide de verdad:
+   · dibujo: lo que tarda un cuadro completo, esperando a que la placa de video termine (se le pide un píxel de vuelta).
+   · mundo: lo que tarda un paso de la simulación (hay 10 por segundo a x1).
+   · cuadros por segundo y, si el navegador lo deja, batería.
+  Qué NO puede medir: la temperatura. Ningún navegador la da. El calor se deduce: con el mismo trabajo, si el dibujo o el
+  mundo tardan 20 % más que en el primer minuto, el aparato bajó su velocidad, y eso lo hace casi siempre por calor.
+
+  Para usarla desde un programa (herramientas/rendimiento.mjs): ?auto=escalera o ?auto=calor&minutos=10&tope=30, y el
+  resultado queda en window.resultado. &placa=1 obliga a usar la placa aunque sea de imitación. &hueco=1 no le deja pintar nada a la placa: sirve
+  donde es de imitación, para medir solo el procesador. &semilla=777 cambia la isla.
+-->
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #141d18; color: #eef3e4; font: 15px/1.45 Inter, system-ui, sans-serif; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+  #velo { position: fixed; inset: 0; }
+  #caja { position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(460px, calc(100% - 24px)); max-height: 75%; overflow: auto; padding: 14px 16px; border-radius: 14px; background: rgba(20,29,24,.95); border: 1px solid rgba(214,232,196,.16); }
+  h1 { margin: 0 0 4px; font-size: 17px; }
+  p { margin: 4px 0 10px; color: #a9b79e; }
+  .fila { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { flex: 1 1 130px; min-height: 44px; border: 1px solid rgba(214,232,196,.16); border-radius: 10px; background: #24332a; color: #eef3e4; font: inherit; }
+  button.si { background: #e7b35a; color: #2b1d05; border-color: transparent; }
+  pre { margin: 8px 0; white-space: pre-wrap; font: 12px/1.45 ui-monospace, monospace; user-select: text; -webkit-user-select: text; }
+  [hidden] { display: none !important; }
+</style>
+<div id="lugar"></div><div id="velo"></div>
+<div id="caja">
+  <h1 id="tit">Prueba de rendimiento</h1>
+  <p id="txt">Mide cuánto aguanta este aparato. Tus mundos guardados no se tocan. Dejá la pantalla prendida y no cambies de aplicación.</p>
+  <div class="fila" id="botones">
+    <button class="si" data-auto="escalera">Cuánto aguanta (2 min)</button>
+    <button data-auto="calor" data-tope="60">Calor, a 60 cuadros (10 min)</button>
+    <button data-auto="calor" data-tope="30">Calor, a 30 cuadros (10 min)</button>
+  </div>
+  <pre id="sale" hidden></pre>
+  <div class="fila" id="fin" hidden><button class="si" id="copiar">Copiar resultado</button><button id="otra">Otra prueba</button></div>
+</div>
+<script type="module">
+const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
+const espera = ms => new Promise(ok => setTimeout(ok, ms));
+const medio = l => { const o = [...l].sort((a, b) => a - b); return o.length ? o[o.length >> 1] : 0; };
+const alto = l => { const o = [...l].sort((a, b) => a - b); return o.length ? o[Math.min(o.length - 1, Math.floor(o.length * 0.95))] : 0; };
+const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
+const di = t => { $('txt').textContent = t; };
+
+let J = null, sb = null, gl = null, tope = 0, cuadros = [], trabajo = [], animales = null, paseo = false, oculto = false;
+document.addEventListener('visibilitychange', () => { if (document.hidden) oculto = true; });
+
+// Corre adentro del cuadro, antes que el juego: memoria aparte y un rAF que se puede medir y frenar.
+function previo(semilla) {
+  const m = new Map([['simuladorbox.shaders', '1'], ['simuladorbox.opciones', JSON.stringify({ quality: 'high', fps: 0, autosave: 0, mute: true })]]);
+  const caja = { getItem: k => m.get(k) ?? null, setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); }, clear: () => m.clear(), key: i => [...m.keys()][i] ?? null, get length() { return m.size; } };
+  Object.defineProperty(window, 'localStorage', { value: caja });
+  Object.defineProperty(window, 'indexedDB', { value: { open() { throw new Error('la prueba no guarda'); } } });
+  window.claude = { hot: { data: { seed: semilla } } };
+  const pedir = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = f => pedir(function paso(t) { if (parent.saltear(t)) pedir(paso); else parent.medir(t, () => f(t)); });
+}
+let ultimo = 0;
+window.saltear = t => { if (!tope) return false; if (t - ultimo < 1000 / tope - 2) return true; ultimo = t; return false; };
+window.medir = (t, f) => { const a = performance.now(); f(); trabajo.push(performance.now() - a); cuadros.push(t); };
+
+async function abrir() {
+  di('Abriendo el juego…');
+  const base = new URL('../', location.href).href, html = await (await fetch(base + 'index.html', { cache: 'no-cache' })).text();
+  const f = document.createElement('iframe');
+  f.srcdoc = html.replace(/<head>|(<meta charset[^>]*>)/i, s => `${s}<base href="${base}"><script>(${previo})(${+(q.get('semilla') ?? 2026)})<\/script>`);
+  $('lugar').replaceChildren(f); J = f.contentWindow;
+  for (let i = 0; !f.contentWindow.__sb?.playing; i++) { if (i > 600) throw new Error('el juego no abrió'); await espera(100); }
+  J = f.contentWindow; sb = J.__sb;
+  if (q.get('placa')) sb.sprites(true);
+  gl = J.document.getElementById('gl').getContext('webgl2');
+  if (q.get('hueco')) gl.drawArrays = gl.drawArraysInstanced = () => {};
+  animales = await J.eval(`Promise.all([import('${base}src/entities/spawn.js'), import('${base}src/core/rng.js')])`);
+  await espera(1500);
+}
+const vivos = () => ({ grandes: [...sb.world.query('Species', 'Health')].length, chicos: sb.grid.critters.length, bichos: sb.grid.bugs?.length ?? 0 });
+
+// Suma animales de muchas especies en tierra firme, siempre los mismos y en los mismos lugares.
+const MEZCLA = ['cow', 'sheep', 'deer', 'rabbit', 'pig', 'chicken', 'goat', 'boar'];
+let azar = null;
+function sumar(n) {
+  azar ??= animales[1].makeRng(99);
+  const { map: m, grid: g } = sb, tierra = [];
+  for (let y = 0; y < m.H; y++) for (let x = 0; x < m.W; x++) if (g.passable(x, y)) tierra.push([x, y]);
+  for (let i = 0; i < n; i++) { const [x, y] = tierra[(i * 7919 + 131) % tierra.length]; animales[0].spawnAnimal(sb.world, azar, MEZCLA[i % MEZCLA.length], x, y, { ageFrac: 0.3 }); }
+}
+function mirar(z, dx = 0) {
+  const s = J.document.querySelector('.stage'), c = sb.cam, m = sb.map;
+  if (!z) z = Math.max(s.clientWidth / (m.W * 6), s.clientHeight / (m.H * 6));
+  c.z = z; c.x = s.clientWidth / 2 - (m.W / 2 + dx) * 6 * z; c.y = s.clientHeight / 2 - m.H / 2 * 6 * z;
+}
+// Puntos de dibujo por punto de la página, como si el aparato tuviera otra pantalla.
+function nitidez(v) { Object.defineProperty(J, 'devicePixelRatio', { value: v, configurable: true }); sb.sprites(!!sb.gpu); }
+const luces = () => J.localStorage.getItem('simuladorbox.shaders') !== '0';
+function shaders(on) { if (luces() !== on) J.dispatchEvent(new J.KeyboardEvent('keydown', { key: 'l', bubbles: true })); return luces() === on; }
+
+// Un cuadro completo, hasta que la placa termina. procesador: lo que tarda el código del juego en armarlo.
+const punto = new Uint8Array(4);
+const ctx2 = () => J.document.getElementById('cv').getContext('2d');
+function cierre() { if (gl && !J.document.getElementById('gl').hidden) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, punto); else ctx2()?.getImageData(0, 0, 1, 1); }
+function sondaDibujo(n = 12) {
+  const todo = [], cpu = [];
+  sb.draw(); cierre();
+  const t0 = performance.now();                                       // en un aparato lento, menos muestras (cinco como mínimo)
+  for (let i = 0; i < n && (i < 5 || performance.now() - t0 < 1500); i++) { const a = performance.now(); sb.draw(); const b = performance.now(); cierre(); cpu.push(b - a); todo.push(performance.now() - a); }
+  const g = sb.gpu;
+  return { dibujo: r1(medio(todo)), procesador: r1(medio(cpu)), peor: r1(alto(todo)), ...(g ? { sprites: g.quads, llamadas: g.calls, copias: g.uploads } : {}) };
+}
+function sondaMundo(n = 40) {
+  const l = [], t0 = performance.now(); for (let i = 0; i < n && (i < 10 || performance.now() - t0 < 2500); i++) { const a = performance.now(); sb.simulate(1); l.push(performance.now() - a); }
+  return { paso: r2(l.reduce((a, b) => a + b, 0) / l.length), peorPaso: r1(alto(l)) };
+}
+async function ritmo(ms) {
+  cuadros = []; trabajo = []; await espera(ms);
+  const n = cuadros.length - 1, dt = cuadros.slice(1).map((t, i) => t - cuadros[i]);
+  return n < 2 ? { cps: 0 } : { cps: r1(n * 1000 / (cuadros[n] - cuadros[0])), peorCuadro: r1(alto(dt)), ocupado: Math.round(trabajo.reduce((a, b) => a + b, 0) / (cuadros[n] - cuadros[0]) * 100) };
+}
+async function aparato() {
+  const x = gl?.getExtension('WEBGL_debug_renderer_info');
+  return { version: J.document.querySelector('script[type=module][src*="main.js"]')?.src.match(/v=(\d+)/)?.[1], pantalla: `${innerWidth}x${innerHeight}`, puntos: J.devicePixelRatio, nucleos: navigator.hardwareConcurrency, memoria: navigator.deviceMemory ?? null, placa: gl ? gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER) : 'sin placa', dibuja: sb.gpu ? 'placa' : 'lienzo 2D', navegador: navigator.userAgent };
+}
+
+// 1) Cuánto aguanta: con la misma isla, primero la calidad y después cada vez más animales.
+async function escalera() {
+  const real = J.devicePixelRatio || 1, sale = { prueba: 'escalera', aparato: await aparato(), libre: null, calidad: [], animales: [] };
+  sb.simulate(300); mirar(3); sb.clock.speed = 1; await espera(1500);
+  di('Midiendo el ritmo de la pantalla…'); sale.libre = await ritmo(4000);
+  sb.clock.speed = 0;
+  for (const [nombre, z] of [['lejos', 0], ['medio', 3], ['cerca', 6]]) for (const luz of [true, false]) for (const p of [...new Set([Math.min(2, real), 1.5, 1])].filter(v => v <= real)) {
+    di(`Calidad: ${nombre}, ${luz ? 'con' : 'sin'} shaders, nitidez ${p}`);
+    if (!shaders(luz)) continue; nitidez(p); mirar(z); await espera(700);
+    sale.calidad.push({ vista: nombre, shaders: luz, nitidez: p, ...sondaDibujo() });
+  }
+  nitidez(real); shaders(true);
+  let puestos = 0;
+  for (const total of [0, 100, 250, 500, 1000]) {
+    di(`Animales de más: ${total}`); sumar(total - puestos); puestos = total;
+    sb.clock.speed = 0; const mundo = sondaMundo();
+    mirar(3); await espera(700); const medio3 = sondaDibujo(); mirar(0); await espera(700); const lejos = sondaDibujo();
+    mirar(3); sb.clock.speed = 1; await espera(500); const x1 = await ritmo(3000); sb.clock.speed = 0;
+    sale.animales.push({ deMas: total, vivos: vivos(), mundo, medio: medio3, lejos, x1 });
+    if (mundo.paso > 100 || medio3.dibujo > 200) break;                 // ya no llega ni a la velocidad normal: más animales no dice nada
+  }
+  return sale;
+}
+
+// 2) Calor: el mismo trabajo durante minutos. Si empieza a tardar más, el aparato se frenó.
+async function calor(minutos, t) {
+  const sale = { prueba: 'calor', tope: t || 'sin tope', aparato: await aparato(), serie: [], frenoAlMinuto: null }, bat = await navigator.getBattery?.().catch(() => null);
+  sumar(250); sb.simulate(300); mirar(3); tope = t; sb.clock.speed = 1; await espera(2000);
+  const b0 = bat?.level, t0 = performance.now(), fin = t0 + minutos * 60000; oculto = false;
+  const cam = setInterval(() => mirar(3, 14 * Math.sin((performance.now() - t0) / 9000)), 16);   // la vista pasea, como quien mira la isla
+  while (performance.now() < fin && !oculto) {
+    const min = (performance.now() - t0) / 60000;
+    di(`Minuto ${Math.floor(min)} de ${minutos}. Dejá la pantalla prendida.`);
+    const r = await ritmo(Math.min(9000, Math.max(1500, fin - performance.now())));
+    const d = sondaDibujo(8);
+    sale.serie.push({ min: r2(min), ...r, dibujo: d.dibujo, procesador: d.procesador, cuenta: r2(cuentaFija()) });
+  }
+  clearInterval(cam); tope = 0; sb.clock.speed = 0;
+  const base = k => medio(sale.serie.filter(s => s.min < 1).map(s => s[k]));
+  const d0 = base('dibujo'), c0 = base('cuenta');
+  for (let i = 2; i < sale.serie.length; i++) {                         // tres medidas seguidas, para no confundir un tropezón con calor
+    const l = sale.serie.slice(i - 2, i + 1);
+    if (l[0].min >= 1 && (l.every(s => s.dibujo > d0 * 1.2) || l.every(s => s.cuenta > c0 * 1.2))) { sale.frenoAlMinuto = r1(l[0].min); break; }
+  }
+  if (oculto) sale.cortada = 'se cambió de aplicación o se apagó la pantalla';
+  if (bat && !bat.charging) sale.bateria = `${Math.round(b0 * 100)} % a ${Math.round(bat.level * 100)} %`;
+  return sale;
+}
+// Siempre la misma cuenta, ajena al juego: si tarda más, lo que cambió es el aparato y no la isla.
+let resto = 0;
+function cuentaFija() { const a = performance.now(); let x = 1; for (let i = 0; i < 2e6; i++) x = (x * 1103515245 + 12345) & 0x7fffffff; resto = x; return performance.now() - a; }
+
+function resumen(s) {
+  const l = [`Wildmote v${s.aparato.version} · ${s.aparato.pantalla} x${s.aparato.puntos} · ${s.aparato.placa} · ${s.aparato.dibuja}`];
+  if (s.prueba === 'escalera') {
+    l.push(`Ritmo: ${s.libre.cps} cuadros por segundo`, '', 'Un cuadro (ms), por calidad:');
+    for (const c of s.calidad) l.push(`${c.vista} ${c.shaders ? 'con' : 'sin'} shaders x${c.nitidez}: ${c.dibujo} (procesador ${c.procesador})`);
+    l.push('', 'Con más animales:');
+    for (const a of s.animales) l.push(`+${a.deMas}: dibujo ${a.medio.dibujo}, mundo ${a.mundo.paso}, ${a.x1.cps} cps`);
+  } else {
+    l.push(`Tope: ${s.tope}`, s.frenoAlMinuto != null ? `Se frenó al minuto ${s.frenoAlMinuto}` : 'No se frenó', ...(s.bateria ? [`Batería: ${s.bateria}`] : []), ...(s.cortada ? [`Cortada: ${s.cortada}`] : []), '');
+    for (const p of s.serie.filter((_, i) => i % 5 === 0)) l.push(`min ${p.min}: ${p.cps} cps, dibujo ${p.dibujo}, cuenta ${p.cuenta}`);
+  }
+  return l.join('\n');
+}
+async function correr(cual, t = 0, minutos = 10) {
+  $('botones').hidden = true; let luz = null;
+  try {
+    luz = await navigator.wakeLock?.request('screen').catch(() => null);
+    await abrir();
+    const s = cual === 'calor' ? await calor(minutos, t) : await escalera();
+    s.texto = resumen(s); $('tit').textContent = 'Listo'; di('Copiá el resultado y pegalo en el chat.');
+    $('sale').textContent = s.texto; $('sale').hidden = $('fin').hidden = false; window.resultado = s;
+  } catch (e) { di('No se pudo medir: ' + e.message); $('fin').hidden = false; window.resultado = { error: e.stack }; }
+  luz?.release?.();
+}
+$('copiar').onclick = async () => { try { await navigator.clipboard.writeText($('sale').textContent); $('copiar').textContent = 'Copiado'; } catch { getSelection().selectAllChildren($('sale')); } };
+$('otra').onclick = () => { location.href = location.pathname; };
+for (const b of document.querySelectorAll('[data-auto]')) b.onclick = () => correr(b.dataset.auto, +b.dataset.tope || 0);
+if (q.get('auto')) correr(q.get('auto'), +(q.get('tope') ?? 0), +(q.get('minutos') ?? 10));
+</script>
+</html>

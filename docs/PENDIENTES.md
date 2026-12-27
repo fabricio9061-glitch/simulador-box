@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v439 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v440 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -18,6 +18,11 @@ De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
 - **Cuidado con las moscas:** cada cazador nuevo las baja. Con las libélulas y el hambre de la v418 hay que volver a medirlas (8 días sin aldeanos: entre 38 y 170 moscas y entre 70 y 280 larvas) y que no se extingan ni pasen hambre ranas, murciélagos y golondrinas.
 
 - **Escarabajos, hechos en la v422.** Medido ocho días en las semillas 2026, 11 y 777: quedan de 7 a 15 escarabajos. Cuántas larvas comen depende de si las moscas ponen en tierra firme: en unas partidas 27 a 51 en ocho días, en otras ninguna, y ahí viven de carne. A las de un cadáver metido en el agua no llegan. En la semilla 11 las moscas bajan a unas 10 con o sin escarabajos (también con la v421 sola): mirar eso en el freno de las moscas. Falta: un año entero, un pueblo con mucha gente, un celular real, y que el dueño diga si le gusta cuántos hay.
+
+- **Optimizar para todos los aparatos: falta medir la placa de video en un aparato de verdad** (27 dic: "pongas a prueba la GPU a ver hasta cuánto puede aguantar sin calentarse es para optimizar el juego en todos los dispositivos"). Hecho en la v440: tope de 60 cuadros, menos en pausa y con el menú, no calcular lo que está fuera de la pantalla, y buscar vecinos más rápido. La prueba está en https://fabricio9061-glitch.github.io/simulador-box/herramientas/prueba.html: el dueño la corre en su celular y en su PC y pega el resultado. Con eso decidir:
+  - si el celular se frena a 60 cuadros y no a 30, bajar solo a 30 cuando se detecte;
+  - si pesan los shaders o la nitidez (comparar las líneas de calidad), bajarlos de fábrica en los aparatos chicos.
+  - Con 500 animales grandes de más, lo que más pesa en la simulación sigue siendo `aiSystem`, y en el dibujo, `drawEntities`.
 
 Lo que sigue son ideas ya habladas, sin empezar:
 

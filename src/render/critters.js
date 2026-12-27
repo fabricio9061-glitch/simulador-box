@@ -4,46 +4,46 @@
 // layer 'air': lo que vuela o está posado en lo alto (patos en vuelo, búhos, murciélagos), encima de todo.
 import { isPup } from '../world/seals.js';
 import { tucked } from '../world/scorpions.js';
-import { drawTwig, drawTongue } from './chameleon-body.js?v=439';
-import { drawBeds } from './hedgehog-body.js?v=439';
-import { tunnelled, drawHills, moleWater, SOAK } from './mole-body.js?v=439';
+import { drawTwig, drawTongue } from './chameleon-body.js?v=440';
+import { drawBeds } from './hedgehog-body.js?v=440';
+import { tunnelled, drawHills, moleWater, SOAK } from './mole-body.js?v=440';
 import { inEarth } from '../world/star-mole.js';
 import { trunkAt } from '../world/monkeys.js';
-import { markOf } from './marks.js?v=439';
+import { markOf } from './marks.js?v=440';
 import { spreadOut } from './spread.js';
-import { TILE } from './terrain-render.js?v=439';
+import { TILE } from './terrain-render.js?v=440';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { depthAt } from './water.js?v=439';
-import { critterRig, putRig, putSunk, sear, KID } from './critter-rig.js?v=439';
-import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=439';
+import { depthAt } from './water.js?v=440';
+import { critterRig, putRig, putSunk, sear, KID } from './critter-rig.js?v=440';
+import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=440';
 import { searNow } from '../world/sear.js';
 import { trunkOf } from '../world/cat-climb.js';
 import { treeAt } from '../world/trees.js';
-import { barkTones } from './plants.js?v=439';
-import { fishFrame } from './fish.js?v=439';
-import { drawLeap, drawFlop } from './fish-leap.js?v=439';
-import { flooded } from './nests.js?v=439';
-import { drawFishNests, fishMarks } from './fish-nests.js?v=439';
-import { lookOf, fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=439';
-import { swimChain, paintSwimmer } from './swimmers.js?v=439';
+import { barkTones } from './plants.js?v=440';
+import { fishFrame } from './fish.js?v=440';
+import { drawLeap, drawFlop } from './fish-leap.js?v=440';
+import { flooded } from './nests.js?v=440';
+import { drawFishNests, fishMarks } from './fish-nests.js?v=440';
+import { lookOf, fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=440';
+import { swimChain, paintSwimmer } from './swimmers.js?v=440';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TAD_LEGS, LEAP, FISH_SP } from '../world/pond-life.js';
-import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=439';
+import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=440';
 import { perchOf } from '../world/critters.js';
 import { cliffPerch } from '../world/vultures.js';
-import { drawLilies } from './lilies.js?v=439';
+import { drawLilies } from './lilies.js?v=440';
 import { padBy } from '../world/lilies.js';
-import { drawOrca } from './orca.js?v=439';
-import { drawBergs } from './icebergs.js?v=439';
-import { drawIsles } from './ice-isle.js?v=439';
-import { footing } from './shore-hop.js?v=439';
+import { drawOrca } from './orca.js?v=440';
+import { drawBergs } from './icebergs.js?v=440';
+import { drawIsles } from './ice-isle.js?v=440';
+import { footing } from './shore-hop.js?v=440';
 import { isleAt } from '../world/ice-isle.js';
-import { onIce } from '../world/icebergs.js?v=439';
-import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=439';
+import { onIce } from '../world/icebergs.js?v=440';
+import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=440';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
 // La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.
@@ -132,12 +132,15 @@ function tuckIn(grid, kids) {
   });
 }
 const SUNK = 1.5;
-function spreadStill(grid, list, timeMs) {
-  const still = [], broods = new Map();
+// ¿Puede verse? Con lugar de sobra para el más grande, el que vuela alto y el que tiene al lado. A los que no, ni se los calcula.
+const inSight = (cam, t, vw, vh, x, y, z) => { const X = cam.x + x * t, Y = cam.y + y * t, m = 60 + 4 * t; return X > -m && X < vw + m && Y < vh + m && Y - z * t > -m; };
+function spreadStill(grid, list, timeMs, cam, vw, vh) {
+  const still = [], broods = new Map(), t = TILE * cam.z;
   for (const c of list) {
     const z = c.z ?? 0;
     if (c._lx == null || Math.abs(c.x - c._lx) + Math.abs(c.y - c._ly) + Math.abs(z - c._lz) > 0.002) c._mt = timeMs;   // se movió
     c._lx = c.x; c._ly = c.y; c._lz = z; c.ox = c.oy = c.oz = 0;
+    if (!inSight(cam, t, vw, vh, c.x, c.y, z)) continue;
     if (c.k === 'frog' && c.s === 'under') continue;                       // bajo el agua cada una ya eligió su lugar (world/frog-pool.js): correrla la sacaba al barro
     if (c.gone || (c.k === 'bat' && (c.s === 'roost' || c.s === 'hib')) || c.k === 'ring' || c.k === 'fish' || c.k === 'pfish' || c.k === 'tadpole' || c.k === 'krill' || c.k === 'whale' || c.k === 'orca' || ((c.k === 'monkey' || c.k === 'anteater' || c.k === 'sloth') && c.mom) || ((c.k === 'parrot' || c.k === 'toucan') && c.nest) || (c.k === 'crab' && (c.s === 'hole' || c.s === 'hib')) || (c.k === 'scorpion' && tucked(c))) continue;
     if (inNest(grid, c)) { const k = c.k + (c.home ?? c.nest); if (!broods.has(k)) broods.set(k, []); broods.get(k).push(c); continue; }
@@ -219,7 +222,7 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
   RIG.fps = far ? 8 : S >= 1.5 ? 30 : 15; RIG.tick = grid.tickNow ?? 0;
   const k = 1 - Math.exp(-dt / 70);
   ctx.imageSmoothingEnabled = false;
-  if (layer === 'ground') spreadStill(grid, list, timeMs);                     // los que duermen o descansan juntos, uno al lado del otro
+  if (layer === 'ground') spreadStill(grid, list, timeMs, cam, vw, vh);     // los que duermen o descansan juntos, uno al lado del otro
   if (layer === 'ground' && !far) for (const c of list) if (c.k === 'ring') drawRing(ctx, c, cam, t, S, timeMs);
   if (layer === 'air' && !far) drawBirdNests(ctx, grid, cam, vw, vh, false, nestMid, hosted);   // nidos (antes que los pájaros)
   if (layer === 'ground' && !far) drawShoreMarks(ctx, grid, cam, t, S, vw, vh, timeMs);
@@ -246,6 +249,11 @@ export function inTree(grid, c) {
 const isJungle = c => c.k === 'parrot' || c.k === 'toucan';
 // Las que andan por tierra firme se dibujan de cerca junto con árboles, piedras, casas y animales, de atrás para adelante.
 const pace = { k: 1, hold: false, dark: 0 };
+export function sortedNear(grid, c, cam, vw, vh) {                         // la que toca dibujar en ese orden, si está a la vista
+  if (!SORTED.has(c.k)) return false;
+  if (!inSight(cam, TILE * cam.z, vw, vh, c.x, c.y, c.z ?? 0)) { c.rx = null; return false; }
+  return sortedCritter(grid, c);
+}
 export const sortedCritter = (grid, c) => !c.gone && (!(c.z > 0.12) || c.k === 'chameleon') && c.cp == null && !c.climb && SORTED.has(c.k) && !(c.k === 'owl' && c.s === 'roost') && !(c.young && c.mom && c.k !== 'jaguar' && c.k !== 'polar' && c.k !== 'seal') && !onCrop(grid, c)
   && grid.passable(Math.floor(c.x), Math.floor(c.y));
 const SORTED = new Set(['seal', 'penguin', 'polar', 'sloth', 'duck', 'frog', 'heron', 'tortoise', 'turtle', 'anteater', 'crab', 'scorpion', 'mole', 'hedgehog', 'chameleon', 'monkey', 'jaguar', 'caiman', 'owl', 'eagle', 'vulture']);
@@ -278,6 +286,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
     }
     if (c.k === 'ring' || c.gone || c.k === 'pfish' || c.k === 'tadpole' || c.k === 'krill' || (c.k === 'bat' && (c.s === 'roost' || c.s === 'hib')) || isAir(c) !== (layer === 'air')) continue;   // los del agua, bajo el agua (drawSpawn)
     if (layer !== 'air' && (layer === 'farm') !== onCrop(grid, c)) continue;   // en el huerto: se dibuja después del trigo (encima de las plantas)
+    if (!inSight(cam, t, vw, vh, c.x, c.y, c.z ?? 0)) { c.rx = null; continue; }
     S = SB * (SIZE[c.k] ?? 1); RIG.size = S * 32 / t;                     // cada especie a su tamaño de verdad, al lado de las otras
     if (c.aloft) c.rx = null;                                             // en el aire va pegado a la mano, sin suavizar
     if ((c.k === 'crab' && (c.s === 'hole' || c.s === 'hib')) || (c.k === 'scorpion' && tucked(c))) { c.rx = null; continue; }
