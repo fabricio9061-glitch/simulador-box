@@ -4,7 +4,7 @@
 // · cuerpo chato y alto, casco en la cabeza, crestita en el lomo, patas de pinza y la cola enroscada;
 // · los ojos son torrecitas que miran cada una por su lado; al apuntar quedan fijas en el bicho;
 // · la lengua y la rama donde está agarrado se dibujan aparte (drawTongue y drawTwig), porque salen del cuadro.
-import { bake, clamp, frac, line, px, R, stepOn } from './rig-kit.js?v=454';
+import { bake, clamp, frac, line, px, R, stepOn } from './rig-kit.js?v=455';
 import { hash } from '../core/rng.js';
 import { BIOMES } from '../world/biomes.js';
 

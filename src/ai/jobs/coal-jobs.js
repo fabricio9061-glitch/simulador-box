@@ -8,17 +8,14 @@ import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { practice, pace } from '../../world/skills.js';
 import { nameOf } from '../../world/family.js';
-import { takeTool, toolSpeed, wearTool } from '../../world/workshops.js?v=454';
+import { goForTool, toolStep } from './tool-trip.js?v=455';
+import { takeTool, toolSpeed, wearTool } from '../../world/workshops.js?v=455';
 import { MINE_WOOD, COAL_LOAD, mineOf, mineById, mineNote, digCoal, isOpen, clearFront } from '../../world/coal-mine.js';
 
 const DIG = 900, LOAD = 110, SHIFT = 3;                      // trabajo de abrirla (pasos de uno solo); lo que lleva cada carga; cargas por vez
 const goTo = (ctx, e, x, y, opts) => { const [a, b] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, a, b, x, y, { gates: true, maxNodes: 9000, ...opts }); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const walking = (ctx, e) => ctx.w.get(e, 'Mover').path.length > 0;
 const room = inv => Math.max(0, (inv.cap ?? 8) - total(inv));
-// Toma un pico del almacén, si hay y no tiene uno.
-function takePick(ctx, e, store) {
-  takeTool(ctx.w, e, store, 'pick');
-}
 const speed = (ctx, e) => pace(ctx.w, e, 'mine') * toolSpeed(ctx.w, e, 'pick');
 function wearPick(ctx, e) { wearTool(ctx.w, e, 'pick'); }
 const out = (ctx, e, m) => { const b = ctx.w.get(e, 'Brain'), p = ctx.w.get(e, 'Position'); if (!b.inside) return; b.inside = false; p.x = m.x + 0.5; p.y = m.y + 1.2; p.dir = 'down'; };
@@ -34,17 +31,22 @@ export const COAL_JOBS = {
       if (m.prog < 1 && m.wood < MINE_WOOD && countOf(inv, 'wood') < 1 && countOf(store, 'wood') > 0 && room(inv) > 0) {
         job.phase = 'wood'; job.label = 'Buscando madera para los puntales de la mina';
         job.ok = goTo(ctx, e, ...tileOf(w.get(st, 'Position')), { adjacent: true });
-      } else { takePick(ctx, e, store); job.ok = toMouth(ctx, e, job, m); }
+      } else if (!goForTool(ctx, e, job, 'pick', m.y * grid.w + m.x)) job.ok = toMouth(ctx, e, job, m);
       if (!job.ok) (w.get(e, 'Brain').cooldown ??= {}).MineCoal = ctx.tick + 600;
     },
     step(ctx, e, job) {
       const { w, grid, tick, rng, village } = ctx, m = mineById(grid, job.mine), inv = w.get(e, 'Inventory');
       if (!job.ok || !m || m.closed) return 'FAIL';
+      if (job.phase === 'tool') {
+        const r = toolStep(ctx, e, job); if (r !== 'READY') return r;
+        job.label = this.label;
+        return toMouth(ctx, e, job, m) ? 'RUNNING' : 'FAIL';
+      }
       if (walking(ctx, e)) return 'RUNNING';
       if (job.phase === 'wood') {
         const st = w.get(e, 'Home')?.storage, store = st != null ? w.get(st, 'Inventory') : null, n = store ? take(store, 'wood', Math.min(room(inv), Math.ceil(MINE_WOOD - m.wood))) : 0;
         if (!n) return 'FAIL';
-        put(inv, 'wood', n); takePick(ctx, e, store);
+        put(inv, 'wood', n); takeTool(w, e, store, 'pick', village);         // ya está en el almacén: de paso, el pico
         job.label = 'Llevando puntales a la mina';
         return toMouth(ctx, e, job, m) ? 'RUNNING' : 'FAIL';
       }

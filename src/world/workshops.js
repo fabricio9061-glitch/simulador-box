@@ -2,12 +2,12 @@ import { BUILD, placePlan } from './build.js';
 import { GOOD_SPOIL, GOOD_NAMES, WHALER_COST } from '../data/harvest.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hutSite } from './housing.js';
-import { countOf, take } from '../entities/inventory.js';
+import { countOf, put, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dockSite, fishes } from './fishing.js';
 import { wantedHoe } from './hoe.js';
-import { wantsBasket } from './basket.js?v=454';
-import { wantedGear, wantedRod } from './bow.js?v=454';
+import { wantsBasket } from './basket.js?v=455';
+import { wantedGear, wantedRod } from './bow.js?v=455';
 import { wantedPottery, potsKeep, breakPots } from './pottery.js';
 import { commonsWant, tavernOf, drinksIn } from './commons.js';
 
@@ -82,11 +82,24 @@ const STONE_TOOL = { pick: 'spick', axe: 'saxe' }, STONE_USES = 8, STONE_SPEED =
 export const hasTool = (w, e, kind) => w.get(e, 'Tool')?.kind === kind;
 export const toolSpeed = (w, e, kind) => { const t = w.get(e, 'Tool'); return t?.kind !== kind ? 1 : t.stone ? STONE_SPEED : TOOL_SPEED; };
 export const toolsIn = (store, kind) => countOf(store, kind) + countOf(store, STONE_TOOL[kind]);
-// Pasa por el almacén a buscar con qué trabajar: la buena primero, y si no hay, la de piedra.
-export function takeTool(w, e, store, kind) {
-  if (!store || hasTool(w, e, kind)) return;
-  if (take(store, kind, 1)) w.add(e, 'Tool', { kind, uses: TOOL_USES });
-  else if (take(store, STONE_TOOL[kind], 1)) w.add(e, 'Tool', { kind, uses: STONE_USES, stone: true });
+// Agarra con qué trabajar de donde está parado: la buena primero, y si no hay, la de piedra. Hay que haber llegado hasta ahí
+// (ai/jobs/tool-trip.js). Lo que tenía en la mano queda guardado en back; las usadas recuerdan lo que les queda (v.toolWear).
+export function takeTool(w, e, from, kind, v, back = from) {
+  if (!from || hasTool(w, e, kind)) return false;
+  const item = [kind, STONE_TOOL[kind]].find(k => countOf(from, k) > 0);
+  if (!item || !take(from, item, 1)) return false;
+  const old = w.get(e, 'Tool'), stone = item !== kind;
+  if (old && back) {
+    const k = old.stone ? STONE_TOOL[old.kind] : old.kind; put(back, k, 1);
+    if (v && old.uses < (old.stone ? STONE_USES : TOOL_USES)) ((v.toolWear ??= {})[k] ??= []).push(old.uses);
+  }
+  const uses = v?.toolWear?.[item]?.pop() ?? (stone ? STONE_USES : TOOL_USES);
+  w.add(e, 'Tool', stone ? { kind, uses, stone: true } : { kind, uses });
+  return true;
+}
+export function toolText(w, e) {
+  const t = w.get(e, 'Tool');
+  return t ? `Tiene un ${t.kind === 'axe' ? 'hacha' : 'pico'}${t.stone ? ' de piedra' : ''} (${t.uses} ${t.uses === 1 ? 'uso' : 'usos'})` : '';
 }
 export function wearTool(w, e, kind) { const t = w.get(e, 'Tool'); if (t?.kind === kind && --t.uses <= 0) w.remove(e, 'Tool'); }
 
