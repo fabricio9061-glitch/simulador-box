@@ -1,10 +1,22 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v472 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v474 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-**Empezá por acá, en este orden** (25 dic 2026, con la v347 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
+**Empezá por acá, en este orden** (27 dic 2026, con la v474 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
+
+**Antes de tocar nada, mirá las ramas `claude/` sin unir más recientes y los pull requests abiertos** (`git fetch origin` y `git branch -r --no-merged origin/main --sort=-committerdate`). Lo que dice «a medias» está ahí, no en `main`, y cada rama lleva sus notas en su propio `docs/PENDIENTES.md`. No lo empieces de cero. Si algo ya figura en el README, está publicado: borralo de acá.
+
+1. **Comida y hambre de todos los animales: a medias**, en la rama `claude/project-thread-ouyfmp`. El detalle está más abajo, en «Qué come cada animal» y «Suricatas».
+2. **Idiomas: a medias**, en la rama `claude/project-thread-lnjg1u`. Inglés, portugués de Brasil y chino simplificado; esos tres los eligió la IA y el dueño los puede cambiar.
+3. **Leones en la sabana: a medias**, en la rama `claude/project-thread-tnrnjx`.
+4. **Pulpos en la costa, que cacen cangrejos y almejas: a medias**, en la rama `claude/project-thread-mmdhzs`. De los cazadores que se le ofrecieron, el dueño eligió «Leones, Pulpos» (27 dic) y dejó afuera las hienas.
+5. **Equilibrio de especies**, recién cuando estén publicados los cuatro anteriores: casi desaparecen los topos, quedan pocas suricatas y sobran cangrejos. Es la etapa 4 de «El tiempo del mundo», más abajo.
+6. **Historial del mundo** (etapa 5): sin empezar.
+7. **Optimización y rendimiento** (etapa 6): cuando el dueño pegue los resultados de `herramientas/prueba.html` medidos en sus aparatos.
+8. **Los animales de tierra que se sueltan en la isla de hielo no saben volver nadando**: hoy solo vuelve la nutria (`LeaveIce` en `src/ai/otters.js`, v474).
+9. **Lo demás de este archivo.**
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
@@ -116,6 +128,8 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - Los alces (v407): si le gusta cómo se ven y si son muchos o pocos (cuatro grandes y una cría por isla con nieve). Probado: día y medio sin gente en 2026, 11 y 777 (pasan de dos tercios a tres cuartos del tiempo en la nieve, sin hambre ni muertes), lobos encima de uno, la brama con dos preñeces, una partida vieja, y medio día con 8 aldeanos en la 11. Falta: ver nacer una cría, un año entero, que la gente los cace y un celular de verdad.
 - Las crías sueltas (v403): si ahora le parecen naturales los cocodrilitos, y también los cachorros de jaguar y de oso polar. Medido un día en 2026, 11 y 777, con crías puestas a propósito: los cocodrilitos copiaban el movimiento de la madre entre el 65 y el 82 % del tiempo que ella nadaba, y ahora cerca del 10 %; los ositos polares, del 70 al 35 %; los de jaguar cambian menos (del 45 a entre el 20 y el 45 %). Probado también: nidadas de cinco durante tres días (ninguno murió ni pasó hambre), la mudanza a otra laguna y guardar y abrir. Falta: un año entero (que crezcan y se vayan solos) y un celular de verdad.
 - **Nutrias marinas (v464):** trece días sin aldeanos en 2026, 11 y 777 (con la v456 de base): quedaron de 6 a 10, con crías nuevas; en total murieron 3 de hambre y varias por orcas y tiburones. Erizos y almejas se quedan cerca de 50 de cada uno. Falta ver: más de un año entero, que un pueblo costero las espante o las cace, el robo de comida visto en pantalla y cómo suenan. Los aldeanos no juntan almejas ni erizos.
+- **Guaridas en el hielo (v474):** puestas a propósito en la isla de hielo en 2026, 11 y 777 (nutrias, conejos, zorros, tejones, cerdos hormigueros, ratones, suricatas y osos), nadie cavó ahí en un día y medio, y las 12 nutrias volvieron a tierra. Los otros animales de tierra no saben volver nadando: si quien juega los suelta ahí, se quedan. Falta ver una partida guardada de verdad con guaridas en el hielo.
+- **La sal de las nutrias (v473):** seis días sin aldeanos en 2026, 11 y 777: ninguna murió de hambre ni de sed (una, por el jaguar, igual que antes) y pescan lo mismo. Como nacen en lagunas, casi no se llenan de sal: se las ve ir a lavarse sobre todo si se las suelta en la costa (dos días en las tres islas: fueron 6 veces y salieron limpias 5; otras se limpiaron pescando en lo dulce o con lluvia). Sin nada de agua dulce, dos días, siguieron vivas y sanas. Falta ver: más de un año entero.
 - Las nutrias (v397): si le gusta cómo se ven y si son muchas o pocas (cuatro por isla). Probado: seis días con 8 aldeanos en 2026, 11 y 777, soltarlas desde el menú en tierra, en un pueblo, en una laguna, en el mar y en la lava, y armar el guardado. En la v405 se corrigió la madre que no comía: probado casi cuatro días con crías en 2026, 11 y 777, sin muertes por hambre (una llegó a quedarse sin nada un rato y se repuso). Falta: guardar mientras nada, un año entero y un celular de verdad.
 - Las serpientes (v394): si le gusta cómo se ven y si son muchas o pocas (cuatro de cada una, solo donde está su bioma). Probado: seis días con 8 aldeanos en 2026, 11 y 777 (siguen casi todas, sin hambre), soltarlas desde el menú en tierra, en un pueblo, en una laguna, en el mar y en la lava, poner huevos y nacer (apurando el tiempo), guardar y cargar. Falta: ver a la boa apretar de cerca en el juego, un año entero, una partida vieja con sus serpientes y un celular de verdad.
 - El cerdo hormiguero (v390): si le gusta cómo se ve y si son muchos o pocos (cuatro por isla). Probado: seis días con 8 aldeanos en 2026, 11 y 777 (siguen los cuatro y los termiteros no se acaban) y soltarlo desde el menú en tierra, en un pueblo, en una laguna, en el mar y en la lava. Falta: un nacimiento, un año entero y un celular de verdad.

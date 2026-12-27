@@ -1178,13 +1178,14 @@ const LIFE = {
 // El ánimo y el cuerpo (estrés, heridas, enfermedades, vejez): igual para todos los animales (ai/vitality.js).
 // Los estados de un ser vivo, en etiquetas debajo del nombre: la salud, el ánimo y si duerme (igual para gente, animales y bichos; en el mapa
 // no se dibuja nada sobre la cabeza). Un estado nuevo se suma acá: tag(texto, color, stateURL(dibujo)). Si no le pasa nada, dice que está tranquilo.
-function stateTags(e, ga, { cold = null, heat = null, asleep = false, venom = 0, rad = false, felt = null } = {}) {
+function stateTags(e, ga, { cold = null, heat = null, asleep = false, venom = 0, rad = false, felt = null, salt = 0 } = {}) {
   const tick = clock.tick, get = c => e != null ? world.get(e, c) : null, sick = get('Sick'), mood = get('Mood'), g = get('Grief'), v = e != null ? vitalOf(world, e) : null, stress = mood?.stress ?? v?.stress ?? 0, out = [];
   if (sick) out.push(tag(`${ga('Enfermo', 'Enferma')}: ${sickLabel(sick)}${sick.treatedUntil > tick ? ' · tratado' : ''}`, 'red', stateURL(statesOf(sick, null, tick)[0])));
   if (v?.ill) out.push(tag(`${ga('Enfermo', 'Enferma')}: ${illName(v.ill)}`, 'red', stateURL('infeccion')));
   if (v?.injury) out.push(tag(ga('Lastimado', 'Lastimada'), 'red', stateURL('herido')));
   if (cold && heatTag(cold)) out.push(tag(heatTag(cold), freezing(cold) ? 'red' : 'blue', cardIcon('warm')));
   if (heat && heatTagOf(heat)) out.push(tag(...heatTagOf(heat), cardIcon('warm')));
+  if (salt > 0.35) out.push(tag('Con sal en el pelo', 'blue', cardIcon('water')));
   if (venom > 0.5) out.push(tag(ga('Envenenado', 'Envenenada'), 'red', cardIcon('blood')));
   if (get('Bruise')) out.push(tag(`${ga('Golpeado', 'Golpeada')}: tiene moretones`, 'red', stateURL('herido')));
   if (rad) out.push(tag('Secuela de la radiación', '', stateURL('radiacion')));
@@ -1396,7 +1397,7 @@ function showPanel() {
   const mind = mindOf(world, e), words = traitWords(mind, female), brain = world.get(e, 'Brain'), felt = feltText(brain, female), mem = memorySummary(brain, clock.tick);
   const traits = (words.length ? words : [female ? 'tranquila y pareja' : 'tranquilo y parejo']).join(', ');
   const days = t => Math.floor(t / TICKS_PER_DAY), ga = (m, f) => female ? f : m;
-  tags.unshift(...stateTags(e, ga, { cold: coldBlooded(spId) ? brain : null, heat: warmBlooded(spId) ? brain : null, asleep: brain.asleep, venom: h.venom, rad: g.mut || h.scar > 0, felt }));
+  tags.unshift(...stateTags(e, ga, { cold: coldBlooded(spId) ? brain : null, heat: warmBlooded(spId) ? brain : null, asleep: brain.asleep, venom: h.venom, rad: g.mut || h.scar > 0, felt, salt: brain.eth?.salt }));
   const tired = n.energy < (sp.napAt ?? 0.3);
   const stateLine = (h.venom ?? 0) > 0.5 ? `${ga('Envenenado', 'Envenenada')} · ${ga('lo', 'la')} picó ${biterName(h.venomBy)}: el veneno le sigue doliendo un rato` : brain.asleep ? 'Se despierta con la energía llena o si oye peligro' : tired ? `${ga('Cansado', 'Cansada')} · busca dónde echarse a dormir` : '';
   // Los cuadros: cada necesidad con un número, una palabra que dice si está bien o mal, y qué significa al tocarla.
