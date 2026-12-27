@@ -14,6 +14,7 @@ import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { coreRadius } from './trees.js';
 import { vowOf } from './together.js?v=434';
 import { clutterIn } from './clearing.js';
+import { pensOf } from './ranch.js?v=434';
 
 export const TASKS = {
   farmer: { name: 'Granjero', nameF: 'Granjera', jobs: ['Farm', 'Craft', 'PlantOrchard'] },
@@ -42,7 +43,7 @@ function needs(w, grid, v, tick) {
   v.toTill = till;                                              // tierra marcada sin arar: hacen falta azadas (world/hoe.js)
   const plans = grid.planList.filter(i => grid.planOwner[i] === vid).length + (v.upgrading != null ? 3 : 0);
   const want = (item, reserve) => Math.max(0, demand(grid, item, v) + reserve - countOf(store, item));
-  const livestock = [...w.query('Livestock')].length, pens = grid.pens?.length ?? 0, room = grid.ranch?.room;
+  const mine = pensOf(grid, v), livestock = mine.reduce((a, p) => a + p.cows, 0), pens = mine.length, room = mine.some(p => p.cows < p.cap);   // los corrales de este pueblo
   const people = Math.max(1, [...w.query('Person')].length), food = foodIn(store);
   const plan = v.plan, urg = plan?.urgency ?? 0, firewood = plan?.woodGap ?? 0;   // leña para las casas de la tierra nevada
   const dig = mineOf(grid, v);                                 // la mina de carbón

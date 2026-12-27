@@ -395,7 +395,8 @@ function common(ctx, e, sp) {
   }
   const male = w.get(e, 'Sex').sex === 'M', hp = w.get(e, 'Health'), hurt = hp && hp.hp < hp.max * 0.65;
   const beaten = (w.get(e, 'Brain').beatenUntil ?? 0) > ctx.tick;        // perdió la pelea de celo: no se aparea por un día
-  const urge = sp.urge ?? 0.35;                                           // las ganas de aparearse (el ratón y el conejo en celo insisten más)
+  const urge = w.has(e, 'Person') ? (ctx.clock?.isNight ? 0.7 : 0.35) : sp.urge ?? 0.35;   // las personas, sobre todo de noche en su casa, antes de dormirse: el trabajo les ganaba siempre (v435)
+  // (el ratón y el conejo en celo insisten más: su especie trae su propio número)
   const mate = male && w.get(e, 'Brain').job?.type !== 'Mate' ? (!beaten && canBreed(w, e, ctx.tick) && mateNear(w, e, ctx.tick) ? urge : 0)
     : w.get(e, 'Brain').job?.type === 'Mate' ? urge : 0;
   // Peligro: los aldeanos huyen apenas lo ven. Los animales lo miran (alerta) y salen corriendo si se acerca más de lo
@@ -469,8 +470,9 @@ function villagerOptions(ctx, e, sp, n, restTime) {
   if (ctx.village?.wantWhaler) for (const k in WHALER_COST) if (reserve[k] != null) reserve[k] = Math.max(reserve[k], WHALER_COST[k] + 4);   // juntan para el barco ballenero
   const order = ctx.village?.order; if (order && reserve[order.item] != null && order.until > ctx.tick) reserve[order.item] += 9;   // un encargo: otro pueblo lo pidió (world/royal-needs.js)   // obsidiana para tallar hachas y picos   // hierro para la herrería, oro como tesoro
   const urged = item => (order?.item === item && order.until > ctx.tick) || (ctx.village?.urge?.item === item && ctx.village.urge.until > ctx.tick);
+  const camping = home?.storage != null && w.get(home.storage, 'Structure')?.kind === 'stash' && countOf(store, 'wood') + countOf(inv, 'wood') < 8;   // sin campamento no hay casas: esa madera es lo primero
   const gatherScore = (item, me) => !adult || (room < 3 && job !== me) || (job !== me && noneLeft(ctx.village, item, ctx.tick)) ? 0
-    : want(item) > 0 || (urged(item) && countOf(store, item) < reserve[item]) ? 0.31 : countOf(store, item) < reserve[item] ? (item === 'iron' || item === 'obsidian' ? 0.15 : 0.1) : 0;
+    : camping && item === 'wood' ? 0.5 : want(item) > 0 || (urged(item) && countOf(store, item) < reserve[item]) ? 0.31 : countOf(store, item) < reserve[item] ? (item === 'iron' || item === 'obsidian' ? 0.15 : 0.1) : 0;
   const buildJob = adult && (job === 'Build' || (ctx.grid.planList.length > 0
     && findPlan(ctx, e, Math.floor(p.x), Math.floor(p.y), inv, store) >= 0));
   // Ganadería: domar si hay lugar en un corral, dar de comer, ordeñar y carnear.

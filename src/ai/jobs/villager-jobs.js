@@ -54,7 +54,7 @@ import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreig
 import { RECIPES, TOOL_FOR, TOOL_USES, TOOL_SPEED, wantedRecipe } from '../../world/workshops.js';
 import { WEAPONS, attackOf, defenseOf, hostilesNear, GUARD_RADIUS, giveUp, yielded } from '../../world/military.js';
 import { inTown, sendOff, stillFoe, struckBy, warWith } from '../../world/invaders.js?v=434';
-import { KINDS, ITEM_NAMES, RESOURCES, findResource, finishPlan, bigKind, BUILD } from '../../world/build.js';
+import { KINDS, ITEM_NAMES, RESOURCES, findResource, finishPlan, bigKind, demand, BUILD } from '../../world/build.js';
 
 export const FOODS = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // grasa: llena mucho y no se echa a perder
 const EAT_ORDER = ['fish', 'meat', 'milk', 'egg', 'cherry', 'banana', 'bread', 'pitaya', 'tuna', 'berries', 'orange', 'apple', 'coconut', 'biznaga', 'walnut', 'date', 'honey', 'oil', 'fat', 'wheat'];   // primero lo que se echa a perder; el trigo queda para las vacas   // cuánto quita el hambre cada unidad
@@ -124,6 +124,11 @@ function findCropAcross(ctx, e, x, y) {
 }
 
 const STRETCH = new Set([BUILD.PALISADE, BUILD.WALL]);
+const RUN = new Set([...STRETCH, BUILD.FENCE]);                       // lo que se levanta de corrido, tramo por tramo: llevan material para varios (la cerca del corral se traía de a una tabla, v435)
+// Lo que quedó a medio hacer: si a alguien lo llaman a comer o lo corre un lobo, el próximo sigue desde ahí y no empieza de nuevo.
+const half = grid => (grid.halfDone ??= new Map());
+const resume = (grid, i, kind, ticks) => { const h = half(grid).get(i); return h?.kind === kind ? Math.min(ticks, Math.max(1, Math.round(h.part * ticks))) : ticks; };
+const leaveOff = (grid, i, kind, left, ticks) => { if (left > 0 && left < ticks) half(grid).set(i, { kind, part: left / ticks }); else half(grid).delete(i); };
 // El plano igual más cercano a pocos pasos de la casilla recién terminada.
 function nextStretch({ grid, village }, e, i, kind) {
   const W = grid.w, x = i % W, y = (i / W) | 0;
@@ -206,7 +211,18 @@ const gather = item => ({
     tookAbroad(ctx, e, job);
     const at = toMark(ctx.grid, ctx.village, job.tile, ore, ctx.tick);
     if (at && goTo(ctx, e, at[0], at[1], { adjacent: true, maxNodes: 1500 })) { job.mark = { at, k: ore, left: 70 }; job.label = 'Levantando un mojón para marcar la veta'; return 'RUNNING'; }
-    return 'DONE';
+    return this.another(ctx, e, job) ? 'RUNNING' : 'DONE';
+  },
+  // Si le queda lugar en la bolsa y todavía hace falta, sigue con otro que tenga cerca: antes volvía al pueblo con un solo árbol (v435).
+  another(ctx, e, job) {
+    const { w, grid, tick, village } = ctx, inv = w.get(e, 'Inventory'), st = w.get(e, 'Home')?.storage, n = RESOURCES[item].amount;
+    if (job.abroad || st == null || inv.cap - Object.values(inv.items).reduce((a, k) => a + k, 0) < n || w.get(e, 'Needs').hunger < 0.4 || ctx.clock?.isNight) return false;
+    if (countOf(w.get(st, 'Inventory'), item) + countOf(inv, item) >= demand(grid, item, village) + (item === 'wood' ? 12 : 6)) return false;
+    const [x, y] = posOf(w, e), t = findResource(grid, item, x, y, tick, 12, respect(ctx, e, item));
+    if (t < 0 || !goTo(ctx, e, t % grid.w, (t / grid.w) | 0, { adjacent: true, maxNodes: 1500 })) return false;
+    grid.usedUntil[t] = tick + 400; job.tile = t; job.done = false;
+    job.left = Math.round(RESOURCES[item].ticks * pace(w, e, item === 'wood' ? 'wood' : 'mine') * (w.get(e, 'Tool')?.kind === TOOL_FOR[item] ? TOOL_SPEED : 1));
+    return true;
   },
   end(ctx, e, job) { if (job.tile >= 0 && !job.done) ctx.grid.usedUntil[job.tile] = 0; ctx.grid.escortReq?.delete(e); },
 });
@@ -712,7 +728,7 @@ export const VILLAGER_JOBS = {
       let best = -1, bd = Infinity;
       for (let k = 0; k < list.length; k++) {
         const i = list[k];
-        if (res.has(i) || !dirty(grid, i) || (grid.tree[i] && grid.usedUntil[i] > ctx.tick)) continue;
+        if (res.has(i) || !dirty(grid, i) || (grid.tree[i] && grid.usedUntil[i] > ctx.tick) || (grid.noWay?.get(i) ?? 0) > ctx.tick) continue;
         const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y) * (k < nb ? 0.5 : 1);   // lo que frena una obra, primero
         if (d < bd) { bd = d; best = i; }
       }
@@ -722,8 +738,10 @@ export const VILLAGER_JOBS = {
       job.what = grid.tree[best] ? 'tree' : grid.bush?.[best] ? 'bush' : 'stump';
       job.phase = 'dig';
       job.left = job.what === 'tree' ? Math.round(90 * pace(w, e, 'wood') * (w.get(e, 'Tool')?.kind === 'axe' ? TOOL_SPEED : 1)) : job.what === 'bush' ? 35 : 45;
+      job.full = job.left; job.left = resume(grid, best, job.what, job.full);
       job.label = job.what === 'tree' ? 'Talando un árbol para despejar el terreno' : job.what === 'bush' ? 'Sacando un arbusto para despejar el terreno' : 'Arrancando un tocón';
       job.ok = goTo(ctx, e, best % grid.w, (best / grid.w) | 0, { adjacent: true, maxNodes: 4000 });
+      if (!job.ok) (grid.noWay ??= new Map()).set(best, ctx.tick + TICKS_PER_DAY / 8);   // desde acá no se llega: por un rato prueban con otra, y no con la misma una y otra vez
     },
     step(ctx, e, job) {
       const { grid } = ctx;
@@ -734,7 +752,7 @@ export const VILLAGER_JOBS = {
         if (job.left % 15 === 0) burst(mx, my, job.what === 'bush' ? 'leaf' : 'wood', ctx.rng);
         if (--job.left > 0) return 'RUNNING';
         const i = job.tile;
-        grid.stumpReserved?.delete(i);
+        grid.stumpReserved?.delete(i); half(grid).delete(i);
         if (job.what === 'bush') {
           const b = Math.floor(grid.berries[i] ?? 0);
           grid.bush[i] = 0; grid.berries[i] = 0; const k = grid.bushList.indexOf(i); if (k >= 0) grid.bushList.splice(k, 1);
@@ -756,7 +774,7 @@ export const VILLAGER_JOBS = {
       if (!grid.tree[job.tile] && !grid.treeCutUntil[job.tile] && !grid.built[job.tile] && !grid.plan[job.tile] && !grid.farm[job.tile]) { plantTree(grid, job.tile, ctx.tick, ctx.rng); burst(mx, my, 'leaf', ctx.rng); }
       return 'DONE';
     },
-    end(ctx, e, job) { if (job.phase === 'dig' && job.tile >= 0) ctx.grid.stumpReserved?.delete(job.tile); },
+    end(ctx, e, job) { if (job.phase === 'dig' && job.tile >= 0) { ctx.grid.stumpReserved?.delete(job.tile); if (dirty(ctx.grid, job.tile)) leaveOff(ctx.grid, job.tile, job.what, job.left, job.full); } },
   },
   Mine: gather('stone'),
   MineIron: gather('iron'),
@@ -777,7 +795,7 @@ export const VILLAGER_JOBS = {
       job.kind = grid.plan[job.tile];
       job.phase = missing > countOf(inv, k.item) && store ? 'fetch' : 'go';
       job.ok = job.phase === 'fetch' ? goTo(ctx, e, ...posOf(w, job.st), { adjacent: true, maxNodes: 4000 }) : this.toSite(ctx, e, job);
-      job.left = Math.round(k.ticks * pace(w, e, 'build'));
+      job.full = Math.round(k.ticks * pace(w, e, 'build')); job.left = resume(grid, job.tile, job.kind, job.full);
       if (job.ok && grabAt(ctx.village, job.tile)) goAbroad(ctx, job, job.tile, 'land');
     },
     toSite(ctx, e, job) {
@@ -796,7 +814,7 @@ export const VILLAGER_JOBS = {
       const inv = w.get(e, 'Inventory');
       if (job.phase === 'fetch') {
         const missing = k.need - grid.planHave[i] - countOf(inv, k.item);
-        const store = w.get(job.st, 'Inventory'), room = inv.cap - Object.values(inv.items).reduce((a, n) => a + n, 0), more = STRETCH.has(job.kind) ? k.need * 4 : 0;
+        const store = w.get(job.st, 'Inventory'), room = inv.cap - Object.values(inv.items).reduce((a, n) => a + n, 0), more = RUN.has(job.kind) ? k.need * (job.kind === BUILD.FENCE ? 7 : 4) : 0;
         put(inv, k.item, take(store, k.item, Math.max(0, missing, Math.min(missing + more, room))));   // para la muralla llevan material para varios tramos
         job.phase = 'go';
         job.ok = this.toSite(ctx, e, job);
@@ -806,21 +824,24 @@ export const VILLAGER_JOBS = {
       if (grid.planHave[i] < k.need) return 'FAIL';                    // faltó material
       if (job.left % 30 === 0) burst(...tileMid(grid, i, 0.8), 'dust', ctx.rng);   // polvo de obra
       if (--job.left > 0) return 'RUNNING';
-      finishPlan(grid, i);
+      finishPlan(grid, i); half(grid).delete(i);
       practice(ctx, e, 'build', bigKind(job.kind) ? 0.06 : 0.015);
       if (bigKind(job.kind)) { raised(ctx, e, `${k.art} ${name}`); burst(...tileMid(grid, i, 0.5), 'dust', ctx.rng); burst(...tileMid(grid, i, 0.2), 'dust', ctx.rng); floatText(...tileMid(grid, i, -0.6), '¡Terminado!', '#f2c94c'); }
       if (job.kind !== 3 && job.kind !== BUILD.ROAD) evict(w, grid, i);
-      if (STRETCH.has(job.kind) && (job.done = (job.done ?? 0) + 1) < 5 && countOf(inv, k.item) >= k.need) {   // le queda material: sigue con el tramo de al lado
+      if (RUN.has(job.kind) && (job.done = (job.done ?? 0) + 1) < 8 && countOf(inv, k.item) >= k.need) {   // le queda material: sigue con el tramo de al lado
         const n = nextStretch(ctx, e, i, job.kind);
         if (n >= 0) {
-          grid.planReserved.delete(i); grid.planReserved.set(n, e); job.tile = n; job.left = Math.round(k.ticks * pace(w, e, 'build'));
+          grid.planReserved.delete(i); grid.planReserved.set(n, e); job.tile = n; job.left = job.full = Math.round(k.ticks * pace(w, e, 'build'));
           job.ok = this.toSite(ctx, e, job);
           return 'RUNNING';
         }
       }
       return 'DONE';
     },
-    end(ctx, e, job) { if (job.tile >= 0 && ctx.grid.planReserved.get(job.tile) === e) ctx.grid.planReserved.delete(job.tile); },
+    end(ctx, e, job) {
+      if (job.tile >= 0 && ctx.grid.planReserved.get(job.tile) === e) ctx.grid.planReserved.delete(job.tile);
+      if (job.tile >= 0 && ctx.grid.plan[job.tile] === job.kind) leaveOff(ctx.grid, job.tile, job.kind, job.left, job.full);
+    },
   },
 
   // Mejorar una vivienda: traer del almacén lo que falta, entregarlo y trabajar en la obra.
