@@ -12,6 +12,11 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
+**Isla de hielo, a medias en la rama `claude/isla-de-hielo`** (27 dic, sobre la captura del mar helado: "Quedo bonito pero esperaba mas bien una isla aparte de aisberg"). Leído así: una isla grande de hielo, separada de la costa y rodeada de mar helado, donde vivan los osos polares, las focas y los pingüinos, que siguen yendo y viniendo a nado de la nieve. La rama sale de la v396 y todavía dice `VERSION = 396`.
+   - **Hecho:** `world/ice-isle.js` (dónde va, picos que no se pisan), `render/ice-isle.js` (el dibujo, a 32 puntos por casilla como los icebergs), el mar helado alrededor de ella, sin árboles, pasto ni piedras, los tres animales arrancan ahí, y el pincel «Isla de hielo» con su icono. Abre y corre en 2026, 11 y 777.
+   - **Sin mirar:** el último retoque (más grande, a 9 casillas de la costa si entra, picos más altos y con más contraste, charcos menos cuadrados, y sin rompiente alrededor en `water.js`). En la captura de antes los picos se confundían con la nieve.
+   - **Falta:** probar el pincel, y que saque los icebergs que queden debajo; guardar y volver a abrir; que los aldeanos no intenten fundar un pueblo ahí; celular; 10 días en 2026, 11 y 777 (que nadie pase hambre ni quede trabado contra los picos); README, ARTE, ARQUITECTURA y REGLAS; número de versión y publicar.
+
 De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
 
 1. **Nutrias** (26 dic: "investigalas bien comportamientos etc busca en google"). Páginas para empezar, todavía sin leer: animaldiversity.org/accounts/Lutra_lutra, wildlifeonline.me.uk (European otter) y discoverwildlife.com (otters of the world).
