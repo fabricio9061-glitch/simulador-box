@@ -9,7 +9,7 @@
 // · A la serpiente no le escapan: la rodean con la cola parada y le bufan hasta que se va.
 // · A la mañana salen a la puerta y se paran a tomar sol de frente, con la panza oscura al calor.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { isSnake } from '../data/snake-kinds.js?v=456';
+import { isSnake } from '../data/snake-kinds.js?v=461';
 import { floatText, burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { hash } from '../core/rng.js';
@@ -22,10 +22,10 @@ import { smellIsoca, isocaMeal } from '../world/toritos.js';
 import { onwardSpot } from './moving.js';
 import { die } from '../world/critter-mind.js';
 import { findPath } from './pathfinding.js';
-import { tileOf } from './senses.js';
+import { tileOf, threatNear } from './senses.js';
 import { mindOf, dangerAt, remember, bestMemory } from './mind.js';
 import { memoOf, count } from './ethology.js';
-import { lodgerScores, lodgingIn } from './lodgers.js?v=456';
+import { lodgerScores, lodgingIn } from './lodgers.js?v=461';
 
 export const isMeerkat = (w, e) => w.get(e, 'Species')?.id === 'meerkat';
 const grown = (w, e) => lifeStage(w, e) !== 'young';
@@ -103,7 +103,7 @@ export const GRUB = {
   start(ctx, e, job) {
     const { w, grid, tick, rng } = ctx, p = w.get(e, 'Position'), b = w.get(e, 'Brain'), [x, y] = tileOf(p), kat = isMeerkat(w, e);
     Object.assign(job, { t: 0, eat: 0, bug: null, scent: false, food: null, ok: false, holes: job.holes ?? 0 });
-    const hun = w.get(e, 'Needs').hunger, bug = (kat && hun < 0.7 ? bugToPeck(grid, p.x, p.y, hun < 0.4 ? 12 : 8, MEATY) : null) ?? bugToPeck(grid, p.x, p.y, kat ? 4 : 2.5);   // con hambre, la suricata va más lejos por un bicho grande
+    const hun = w.get(e, 'Needs').hunger, bug = (kat && hun < 0.7 ? bugToPeck(grid, p.x, p.y, hun < 0.25 ? 17 : hun < 0.5 ? 12 : 8, MEATY) : null) ?? bugToPeck(grid, p.x, p.y, kat ? 4 : 2.5);   // con hambre, la suricata va más lejos por un bicho grande
     if (bug && !((bug.k === 'ant' || bug.k === 'termite') && hun < 0.6 && !(kat && bug.k === 'termite')) && rng() < 0.8 && goTo(ctx, e, Math.floor(bug.x), Math.floor(bug.y), { maxNodes: 200 })) { job.bug = bug; job.ok = true; job.label = 'Corre atrás de un bicho'; return; }
     const trip = onwardSpot(ctx, e, x, y);                                // se muda porque acá no hay qué comer (moving.js), o va detrás de la que guía: ya no da vueltas a su madriguera
     const own = kat && !trip && !b.mv ? burrowById(grid, b.warren) : null, pals = kat ? gang(w, e, 12) : [];
@@ -229,14 +229,22 @@ export function meerkatScores(ctx, e, o) {
   // Se metió alguien en la madriguera: cada una decide si lo deja o lo echa (ai/lodgers.js).
   if (own && hideable(own) && lodgerScores(ctx, e, own, o)) return;
   // De noche, todos adentro: no salen hasta que hay sol.
-  if ((night || hour < 7.2 || hour > 18.6) && own && hideable(own)) {
+  // La que se está muriendo de hambre y ya descansó no espera al sol: sale con la primera luz y se queda hasta que oscurece del todo.
+  const starved = n.hunger < 0.12 && n.energy > 0.35 && hour >= 5 && hour < 20.5;
+  if ((night || hour < 7.2 || hour > 18.6) && !starved && own && hideable(own)) {
     for (const k of ['Grub', 'Wander', 'Play', 'Investigate', 'Loaf', 'Regroup', 'Mate']) o[k] = 0;
-    if (n.hunger > 0.08) o.HoleUp = Math.max(o.HoleUp ?? 0, 1.15); if (o.Sleep > 0) o.Sleep = Math.max(o.Sleep, 1.3);
+    o.HoleUp = Math.max(o.HoleUp ?? 0, 1.15); if (o.Sleep > 0) o.Sleep = Math.max(o.Sleep, 1.3);
     return;
   }
+  // De día viven comiendo: las de verdad buscan de cinco a ocho horas, bicho por bicho. Acá esperaban a tener mucha hambre, comían una hora y media
+  // y se les iba el día. El susto tampoco las tiene encerradas con la panza a medias.
+  if (n.hunger < 0.65 && !b.inDen || n.hunger < 0.55) o.HoleUp = 0;
+  if (n.hunger < 0.85 && o.Grub > 0 && !(o.Flee > 0)) o.Grub = Math.max(o.Grub, 0.5 + (0.8 - n.hunger) * 0.9);
   // Una serpiente: si hay con quién, van todos.
-  const sn = tick >= (M.mobAt ?? 0) && !b.asleep && !b.inDen ? snakeBy(w, e, job === 'Mob' ? 9 : 6.5) : null, near = sn == null ? [] : pals.filter(x => grown(w, x) && dist(w.get(x, 'Position'), p) < 12);
+  const sn = tick >= (M.mobAt ?? 0) && n.hunger > 0.1 && !b.asleep && !b.inDen ? snakeBy(w, e, job === 'Mob' ? 9 : 6.5) : null, near = sn == null ? [] : pals.filter(x => grown(w, x) && dist(w.get(x, 'Position'), p) < 12);
   if (sn != null && adult && near.length >= 1) { o.Mob = 2.3; o.Flee = 0; o.Alert = 0; o.Hunt = 0; M.snake = sn; return; }
+  // Con hambre no corre a la madriguera por uno que pasa lejos: se para, lo mira y sigue comiendo. Se les iba la quinta parte del día en corridas.
+  if (o.Flee > 0 && n.hunger < 0.5 && !b.inDen) { const t = threatNear(w, e); if (!t || t.d > 6) { o.Flee = 0; o.Alert = Math.min(o.Alert ?? 0, 0.5); } }
   if (o.Flee > 0) return;
   if (!adult) { if (n.hunger < 0.8) o.Follow = Math.max(o.Follow ?? 0, 0.3); return; }
   const fine = n.hunger > 0.45 && n.energy > 0.25;

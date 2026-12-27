@@ -1,3 +1,4 @@
+import { TICKS_PER_DAY } from '../core/time.js';
 import { foundVillage } from './village.js';
 import { claimLand, buildingsOf } from './townplan.js';
 
@@ -58,7 +59,7 @@ export function territorySystem(grid, village, tick, force = false, redo = false
   if (tick % 10 === 0 && grid._cw) up = placed(grid);
   if (!force && tick % 600 && grid.terrPens === grid.pens && up === (grid.terrUp ?? up)) return;      // apenas se cierra (o se rompe) un corral o se termina un edificio, sin esperar (ranch.js arma otra lista)
   grid.terrPens = grid.pens; grid.terrUp = up;
-  const towns = allVillages(village), key = towns.map(v => `${v.id ?? 0}:${v.center}:${territoryRadius(v)}:${v.wallMask?.length ?? 0}:${standing(grid, v)}:${v.realm ?? ''}:${factionOf(v).color}`).join('|') + `|${grid.map.version ?? 0}|${Math.floor(tick / 3600)}`;
+  const towns = allVillages(village), key = towns.map(v => `${v.id ?? 0}:${v.center}:${territoryRadius(v)}:${v.wallMask?.length ?? 0}:${standing(grid, v)}:${v.realm ?? ''}:${factionOf(v).color}`).join('|') + `|${grid.map.version ?? 0}|${Math.floor(tick / TICKS_PER_DAY)}`;
   if (grid.terr && grid.terrKey === key && !redo) return;                      // no cambió nada: la cuenta es larga
   grid.terrKey = key;
   const terr = claimLand(grid, towns, territoryRadius), old = grid.terr;

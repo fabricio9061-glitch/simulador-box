@@ -12,7 +12,7 @@
 //   una ballena queda varada: es la misma ballena, se muere aplastada por su peso si no vuelve al agua.
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PHASE_DAYS } from './climate.js';
+import { PD, YEAR } from '../core/calendar.js?v=461';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { die, attacked } from './critter-mind.js';
@@ -25,7 +25,7 @@ import { tileI, seaWetAt, openSpot, edgeOf } from './sea.js';
 import { parSnap } from './pond-life.js';
 import { krillTick, krillDay, initKrill, krillInfo, krillNear, biteOf, scatter, kgOf, mmOf, seedSwarm, kgText, howMany } from './krill.js';
 
-const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
+const DAY = TICKS_PER_DAY;
 const W_V = 0.02, W_FEED = 0.011;                                        // velocidades (casillas por tick)
 const PER_KG = 1 / 1000, FAT_KG = 1 / 6000, GULP = 6;                    // la panza llena de una ballena: una tonelada; lo de más, grasa; kilos por bocanada
 const roomKg = o => Math.max(0, 0.97 - (o.vf ?? 1)) / PER_KG + Math.max(0, 1 - (o.fat ?? 0)) / FAT_KG;   // lo que le entra: lo que le falta a la panza y a la grasa
@@ -233,7 +233,7 @@ export function whaleStep(grid, rng, o, tick, env) {
 
 function think(grid, rng, o, tick, env) {
   const adult = !o.young, sw = swarmFor(grid, env, o, tick);
-  const due = env.phase === 3 || (env.phase === 2 && env.sd >= 4);     // le falta poco para parir
+  const due = env.phase === 3 || (env.phase === 2 && env.sd >= PD[4]);     // le falta poco para parir
   const mother = grid.critters.some(c => c.k === 'whale' && c.young && c.mom === o && !c.gone);
   const calfHungry = mother && grid.critters.some(c => c.k === 'whale' && c.young && c.mom === o && !c.gone && (c.vf ?? 1) < 0.75);
   const kin = grid.critters.filter(c => c.k === 'whale' && c !== o && !c.gone && !c.away);

@@ -12,7 +12,7 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
-import { PHASE_DAYS, phaseOf } from './climate.js';
+import { YEAR, phaseOf } from '../core/calendar.js?v=461';
 import { fed } from './vitals.js';
 import { lineDry, groundVia } from './ground-path.js';
 import { bornAt, goingHome, homeward, rateAt } from './habitat.js';
@@ -30,7 +30,7 @@ import { ate } from '../ai/diet.js';
 import { eats } from '../data/foodweb.js';
 import { openSpot, openNear, openRoute } from './open-spot.js';
 
-const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
+const DAY = TICKS_PER_DAY;
 const WALK = 0.016, TROT = 0.036, CARRY = 2.4 * DAY, NURSE = 2 * DAY, LEAVE = 4 * DAY, ALONE = 3.2;   // preñez, cuánto maman, cuándo se van, y a qué distancia ya le molesta otro erizo
 const BITE = { cricket: 0.2, hopper: 0.18, beetle: 0.22, spider: 0.15, caterpillar: 0.2, maggot: 0.1, termite: 0.05, ant: 0.03 };
 const NAME = { isoca: 'una isoca', torito: 'un bicho torito', maggot: 'una larva', cricket: 'un grillo', hopper: 'un saltamontes', beetle: 'un escarabajo', spider: 'una araña', caterpillar: 'una oruga', ant: 'una hormiga', termite: 'una termita', scorpion: 'un escorpión' };

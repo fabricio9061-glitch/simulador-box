@@ -10,13 +10,13 @@ import { Engine } from './engine.js';
 import { Player } from './player.js';
 import { callOf } from './voices.js';
 import * as fx from '../core/fx.js';                                    // entero: si el navegador todavía guarda el fx.js viejo, sin heard, el juego abre igual
-import { settings } from '../core/settings.js?v=456';
+import { settings } from '../core/settings.js?v=461';
 import { B, FIRST_LAND, isWood } from '../world/biomes.js';
 import { SPECIES } from '../data/species.js';
 import { icyTile } from '../world/ice-sea.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dozing } from '../world/critter-mind.js';
-import { phaseOf } from '../world/climate.js';
+import { phaseOf } from '../core/calendar.js?v=461';
 import { windAt } from '../world/scent.js';
 import { hash } from '../core/rng.js';
 
@@ -278,7 +278,7 @@ export function createSound(tilePx) {
       if (!eng.on) { heard.length = 0; return; }
       const t = sec(), z = tilePx * s.cam.z; S = s;
       V.hw = s.vw / z / 2; V.hh = s.vh / z / 2; V.half = Math.max(V.hw, V.hh); V.x = (s.vw / 2 - s.cam.x) / z; V.y = (s.vh / 2 - s.cam.y) / z; V.h = Math.max(2.2, V.half * 0.55);
-      S.quiet = s.menu || !s.clock.speed; S.night = s.clock.isNight; S.snow = snow;
+      S.quiet = s.menu || !s.clock.speed || s.clock.speed > 10; S.night = s.clock.isNight; S.snow = snow;
       const h = s.clock.hour; S.crickets = (h < 6 || h > 19.5) && snow < 0.5 && s.grid.weather !== 'rain';
       if (s.grid !== isle) { isle = s.grid; heard.length = 0; }          // mundo nuevo: lo que pasó mientras se armaba no se oye
       events();   // en el menú principal y al crear un mundo suena solo la música: la isla de atrás es un fondo

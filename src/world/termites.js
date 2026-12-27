@@ -9,6 +9,7 @@
 // · Después de una lluvia, al anochecer, salen volando las que nacieron con alas. Bajan, pierden las alas, la hembra llama, el macho la sigue y
 //   juntos cavan un termitero nuevo. Casi todas mueren en el intento: se las come medio mundo.
 // Nadie les dice qué hacer: cada una pesa sola lo que falta en la casa, el sol, su cansancio, su carácter y el miedo (urges), y lo deja en b.why.
+import { hourOf } from '../core/calendar.js?v=461';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { B } from './biomes.js';
 import { bindColony, enter, kill } from './colony-members.js';
@@ -26,7 +27,6 @@ const GROW = 1.2 * TPD, KEEP = 50;                                       // lo q
 const EAT = 0.012;                                                      // comida que gasta un día de hambre
 const rnd = Math.random, pick = l => l[Math.floor(rnd() * l.length)];
 const tally = (grid, k) => { const e = grid.eth ??= {}; e[k] = (e[k] ?? 0) + 1; };
-const hourOf = tick => (tick % TPD) / TPD * 24;
 const ROYAL = new Set(['queen', 'king']);
 const LIVES = { queen: [420, 120], king: [420, 120], worker: [12, 6], soldier: [13, 6], alate: [9, 3] };   // en días de juego (el año tiene 24)
 const lifeFor = role => { const [a, b] = LIVES[role] ?? LIVES.worker; return Math.round((a + rnd() * b) * TPD); };

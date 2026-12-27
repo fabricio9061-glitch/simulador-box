@@ -6,13 +6,13 @@
 // por año, que viaja colgada del lomo de la madre hasta el año siguiente. Si hay poca comida,
 // los flacos pasan hambre. Si la tropa crece mucho, algunos jóvenes se van a formar otra en otro bosque.
 import { rateAt, outOfPlace, goalOf, goingHome } from './habitat.js';
-import { SNAKES } from '../data/snake-kinds.js?v=456';
+import { SNAKES } from '../data/snake-kinds.js?v=461';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { plantOf, eatFallen, fallenNear } from './harvest.js';
 import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PHASE_DAYS } from './climate.js';
+import { PD, YEAR } from '../core/calendar.js?v=461';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
@@ -28,7 +28,7 @@ import { palOf, groomStep, startGroom, crackStep } from '../ai/critter-ethology.
 import { alertAnimals, bestMemory, dangerAt, remember, forget } from '../ai/mind.js';
 import { encounter, view, standing, metRecently, winsText } from '../ai/rank.js';
 
-const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
+const DAY = TICKS_PER_DAY;
 const TROOP_MAX = 14;
 const NAMES = ['del Río', 'del Barranco', 'de la Higuera', 'del Claro', 'de las Lianas', 'del Cerro', 'Grande', 'del Sauce', 'Vieja', 'del Arroyo'];
 export const EAT_TREE = 0.75;                                                // cuánta fruta y brote hay en los árboles
@@ -512,11 +512,11 @@ export function monkeyDay(w, grid, rng, list, tick, env, cs) {
   if (!all.length) return null;
   const { phase, sd } = env;
   let news = null;
-  if (phase === 0 && sd === 0) for (const c of all) if (c.young && c.mom && tick - (c.born ?? tick) > YEAR * 0.8) {   // ya grandes: se bajan del lomo
+  if (phase === 0 && sd === PD[0]) for (const c of all) if (c.young && c.mom && tick - (c.born ?? tick) > YEAR * 0.8) {   // ya grandes: se bajan del lomo
     c.mom = null; c.young = false; c.s = 'tree'; c.t = 0; news ??= 'Las crías de los monos del año pasado ya se largan solas por los árboles';
   }
   const room = monkeyRoom(grid);
-  if (phase === 0 && sd === 2) for (const f of all) {                  // nacimientos
+  if (phase === 0 && sd === PD[2]) for (const f of all) {                  // nacimientos
     if (f.sex !== 'F' || f.young || f.bredYear === env.year || tick - (f.born ?? 0) < YEAR * 2) continue;
     f.bredYear = env.year;
     const mates = all.some(m => m.sex === 'M' && !m.young && m.troop === f.troop), troop = all.filter(c => c.troop === f.troop).length;
@@ -525,7 +525,7 @@ export function monkeyDay(w, grid, rng, list, tick, env, cs) {
     list.push(newMonkey(rng, f.troop, f.x, f.y, f.z + 0.28, { young: true, mom: f, born: tick, vf: 0.8, s: 'ride' }));
     news ??= 'Nació un monito: viaja colgado del lomo de su madre';
   }
-  if (phase === 2 && sd === 2) for (const T of cs.troops ?? []) {      // la tropa se parte: unos jóvenes se van a otro bosque
+  if (phase === 2 && sd === PD[2]) for (const T of cs.troops ?? []) {      // la tropa se parte: unos jóvenes se van a otro bosque
     const mem = all.filter(c => c.troop === T.id && !c.mom);
     if (mem.length <= TROOP_MAX) continue;
     const spot = forestSample(grid, rng, 600).find(i => (cs.troops ?? []).every(o => Math.hypot(i % grid.w - o.hx, ((i / grid.w) | 0) - o.hy) > 25));

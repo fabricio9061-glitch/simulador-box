@@ -23,14 +23,14 @@ import { goTo, walking, soil, emptied } from './meerkats.js';
 
 export const isAardvark = (w, e) => w.get(e, 'Species')?.id === 'aardvark';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const NOSE = 16, LEAVE = 12, AGAIN = 0.8 * TPD;                           // hasta dónde huele un termitero; con cuántas termitas lo deja; cuándo vuelve
+const NOSE = 16, LEAVE = 5, AGAIN = 0.8 * TPD;                           // hasta dónde huele un termitero; con cuántas termitas lo deja; cuándo vuelve
 const name = a => a.name ?? 'hormiguero';
 
 // El termitero al que le conviene ir: los que huele y los que recuerda. Al que abrió hace poco no vuelve.
 function pickMound(grid, b, M, p, tick) {
   let best = null, bs = -1e9;
   for (const a of grid.anthills ?? []) {
-    if (a.dead || a.ants < LEAVE + 4 || tick - (M.opened?.[`${a.x},${a.y}`] ?? -1e9) < AGAIN) continue;
+    if (a.dead || a.ants < LEAVE + 3 || tick - (M.opened?.[`${a.x},${a.y}`] ?? -1e9) < AGAIN) continue;
     const d = Math.hypot(a.x - p.x, a.y - p.y), known = b.mem?.food?.some(m => Math.abs(m.x - a.x) < 3 && Math.abs(m.y - a.y) < 3);
     if (d > (known ? 45 : NOSE)) continue;
     const s = Math.min(1, a.ants / 40) + (isTermite(grid, a) ? 0.6 : 0) - d * 0.05 - dangerAt(b, a.x, a.y);
@@ -91,6 +91,7 @@ export const AARDVARK_JOBS = {
       if (walking(ctx, e)) return 'RUNNING';
       const { w, grid, tick, rng } = ctx, p = w.get(e, 'Position'), n = w.get(e, 'Needs'), b = w.get(e, 'Brain'), M = memoOf(b), a = job.hill;
       job.t++;
+      if (a && job.t === 1 && tick - (a.open ?? -1e9) < 600) { job.t = 61; job.eat = true; }   // el boquete de recién sigue abierto (lo interrumpió un susto): vuelve a meter la lengua
       if (!a) {                                                           // cava un hoyo corto donde olió algo: una isoca, o las hormigas que andan por ahí
         job.label = 'Cava donde olió algo'; if (job.t % 10 === 0) burst(p.x + (p.face ?? 1) * 0.4, p.y, 'soil', rng);
         if (job.t < job.long) return 'RUNNING';
@@ -103,17 +104,21 @@ export const AARDVARK_JOBS = {
       if (Math.hypot(a.x + 0.5 - p.x, a.y + 0.5 - p.y) > 2.2) return 'FAIL';
       p.face = a.x + 0.5 >= p.x ? 1 : -1;
       if (job.t < 60) { job.eat = false; job.label = isTermite(grid, a) ? 'Le abre un costado al termitero con las garras' : 'Abre el hormiguero con las garras'; if (job.t % 9 === 0) burst(a.x + 0.5 - p.face * 0.3, a.y + 0.7, 'soil', rng); return 'RUNNING'; }
-      if (job.t === 60) { a.open = tick; a.side = -p.face; a.hole = 1; (M.opened ??= {})[`${a.x},${a.y}`] = tick; count(grid, 'cerdoAbreTermitero'); remember(b, 'food', a.x, a.y, tick, 1, 'termitas'); for (const k in M.opened) if (tick - M.opened[k] > 3 * TPD) delete M.opened[k]; }
+      if (job.t === 60) { a.open = tick; a.side = -p.face; a.hole = 1; count(grid, 'cerdoAbreTermitero'); remember(b, 'food', a.x, a.y, tick, 1, 'termitas'); }
       job.eat = true; job.label = isTermite(grid, a) ? 'Mete la lengua larga y saca termitas' : 'Mete la lengua larga y saca hormigas';
       if (job.t % 18 === 0) {
         a.alarm = tick + 90; n.hunger = Math.min(1, n.hunger + 0.055); job.bites++;
         for (const g of grid.bugs ?? []) if ((g.k === 'ant' || g.k === 'termite') && g.a === a && !g.gone && Math.hypot(g.x - p.x, g.y - p.y) < 1.3 && rng() < 0.2) die(g, 'cerdo hormiguero');
-        if (rng() < 0.4) antEaten(a, 1, 'cerdo hormiguero');              // de los miles que hay, cada lengüetazo saca unas pocas
-        if (a.ants <= LEAVE || job.bites > 7 + mindOf(w, e).active * 4 || n.hunger > 0.97) { count(grid, 'cerdoDejaTermitero'); return 'DONE'; }   // los soldados pican: se va antes de acabarlo
+        if (rng() < 0.2) antEaten(a, 1, 'cerdo hormiguero');              // de los miles que hay, cada lengüetazo saca unas pocas: al otro día la colonia ya se repuso
+        if (a.ants <= LEAVE || job.bites > Math.min(a.ants, 7 + mindOf(w, e).active * 4) || n.hunger > 0.97) { count(grid, 'cerdoDejaTermitero'); return 'DONE'; }   // los soldados pican: se va antes de acabarlo
       }
       return 'RUNNING';
     },
-    end(ctx, e, job) { if (!job.ok) memoOf(ctx.w.get(e, 'Brain')).moundAt = ctx.tick + 50; },
+    end(ctx, e, job) {
+      const M = memoOf(ctx.w.get(e, 'Brain')), a = job.hill;
+      if (a && job.bites > 2) { (M.opened ??= {})[`${a.x},${a.y}`] = ctx.tick; for (const k in M.opened) if (ctx.tick - M.opened[k] > 3 * TPD) delete M.opened[k]; }   // comió de verdad: a este lo deja descansar. Si lo corrieron sin probar bocado, puede volver
+      if (!job.ok) M.moundAt = ctx.tick + 50;
+    },
   },
   PeekOut: {
     label: 'Asoma la nariz y escucha antes de salir',

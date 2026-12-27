@@ -15,13 +15,13 @@ import { glideTo } from './steer.js';
 import { smellsNest } from '../ai/jobs/dig-nest.js';
 import { mouthTo, meatAt, pounceOn } from './bite.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PHASE_DAYS } from './climate.js';
+import { PD, YEAR } from '../core/calendar.js?v=461';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { coldAt } from './frost.js';
 import { icyAt } from './ice-sea.js';
-import { NUMB, freezing, isCold, pace, warmOf } from './cold-blood.js?v=456';
+import { NUMB, freezing, isCold, pace, warmOf } from './cold-blood.js?v=461';
 import { B } from './biomes.js';
 import { clamp, coastOf, waterNear, hunterName } from './critters.js';
 import { fightBack } from '../ai/fight.js';
@@ -33,7 +33,7 @@ import { FISH_ID, eats } from '../data/foodweb.js';
 import { ate, mealFrac } from '../ai/diet.js';
 import { waveWant, waveStep, sandBall, baskWant, tally } from '../ai/wild-ethology.js';
 
-const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
+const DAY = TICKS_PER_DAY;
 const NEST_DAYS = 8;                                                    // días que tardan los huevos en nacer
 const RAIDERS = new Set(['fox', 'boar', 'cerdoli', 'cobra', 'bear', 'wolf']);     // los que desentierran nidos de tortuga
 
@@ -382,13 +382,13 @@ export function shoreDay(w, grid, rng, list, tick, env, cs) {
   for (const n of cs.turtleNests ?? []) n.hot = clamp((n.hot ?? 0.5) + (grid.weather === 'clear' ? 0.05 : grid.weather === 'rain' ? -0.12 : -0.03), 0.1, 0.9);   // el sol calienta la arena y la lluvia la enfría: eso decide el sexo
   // cangrejos
   const crabs = list.filter(c => c.k === 'crab' && !c.gone), room = crabRoom(grid);
-  if (phase === 1 && sd === 0) for (const c of crabs) if (c.young && tick - (c.born ?? 0) > YEAR * 0.6) c.young = false;
-  if (phase === 1 && sd === 3 && !cs.bred.crab) {
+  if (phase === 1 && sd === PD[0]) for (const c of crabs) if (c.young && tick - (c.born ?? 0) > YEAR * 0.6) c.young = false;
+  if (phase === 1 && sd === PD[3] && !cs.bred.crab) {
     cs.bred.crab = true;
     const moms = crabs.filter(c => c.sex === 'F' && !c.young && (c.vf ?? 0.6) > 0.35), F = moms.length;
     if (F && crabs.some(c => c.sex === 'M' && !c.young)) { cs.crabLarvae = (cs.crabLarvae ?? 0) + moms.reduce((a, c) => a + (c.mateY === year ? 7 : 5), 0); news = `Las cangrejas soltaron sus huevos en el mar: las larvas viajan con la corriente y en unos días vuelven a la playa`; }
   }
-  if (phase === 2 && sd === 1 && (cs.crabLarvae ?? 0) > 0) {
+  if (phase === 2 && sd === PD[1] && (cs.crabLarvae ?? 0) > 0) {
     const n = Math.max(0, Math.min(Math.round(cs.crabLarvae * 0.35), room - crabs.length));
     cs.crabLarvae = 0;
     let made = 0;
@@ -400,7 +400,7 @@ export function shoreDay(w, grid, rng, list, tick, env, cs) {
     if (made >= 2) news = `Salieron del mar ${made} cangrejitos: son las crías de las cangrejas de la playa`;
   }
   // tortugas: las que nacieron acá vuelven de grandes a los cuatro años
-  if (phase === 0 && sd === 0 && !cs.bred.turtle) {
+  if (phase === 0 && sd === PD[0] && !cs.bred.turtle) {
     cs.bred.turtle = true;
     const youth = cs.turtleYouth ??= [];
     for (const q of youth) q.n *= 0.7;                                   // en el mar abierto casi todas mueren
