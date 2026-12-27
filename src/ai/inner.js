@@ -10,6 +10,7 @@
 //   distinto según el aviso, aunque lo dé otra especie. Los de manada se llaman para juntarse.
 // · Una frase en primera persona con lo que piensa ahora, para la ficha.
 import { termiteThought } from '../world/termites.js';
+import { dragonThought } from '../world/dragonflies.js';
 import { maggotThought } from '../world/maggots.js';
 import { coldBugThought } from '../world/bug-cold.js';
 import { SPECIES } from '../data/species.js';
@@ -592,6 +593,7 @@ export function thoughtC(c, tick, top) {
   if (c.k === 'termite' && !c.cold) { const tt = termiteThought(c, tick); if (tt) return tt; }
   const cold = c.cold && coldBugThought(c); if (cold) return cold;
   if (c.k === 'maggot') return maggotThought(c);
+  if (c.k === 'dragonfly' || c.k === 'nymph') { const t = dragonThought(c, tick); if (t) return t; }
   if (c.k === 'fly' && c.dryAt > tick) return 'Casi me ahogo. Me seco las alas antes de volar.';
   if (c.k === 'fly' && c.perch) return c.s === 'rest' ? 'Acá estoy seca y a resguardo: espero.' : c.rainAt != null ? 'Llueve: una gota me tira al suelo. Me voy abajo de unas hojas.' : 'Se hace de noche: busco un lugar seco donde posarme.';
   if (c.k === 'fly' && c.layWhy === 'wait' && c.layAt > tick) return 'Donde como ya hay demasiadas larvas y no alcanza la comida: me guardo los huevos.';

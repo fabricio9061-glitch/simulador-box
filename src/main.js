@@ -411,7 +411,7 @@ function showPopulation() {
 function bugsText() {
   const c = bugCounts(grid), hives = (grid.hives ?? []).filter(h => !h.kept), kept = (grid.hives ?? []).length - hives.length, honey = Math.floor(hives.reduce((a, h) => a + h.honey, 0));
   const k = critterCounts(grid);
-  return `<dt>Flores e insectos</dt><dd>${grid.blooming ?? 0} flores abiertas de ${grid.flowerCount ?? 0} · ${hives.length} panales (${honey} de miel)${kept ? ` · ${kept} ${kept === 1 ? 'colmena' : 'colmenas'} en colmenares` : ''} · ${(grid.anthills ?? []).filter(a => !isTermite(grid, a)).length} hormigueros · ${(grid.anthills ?? []).filter(a => isTermite(grid, a)).length} termiteros · ${c.butterfly} mariposas · ${c.caterpillar} orugas · ${c.hopper} saltamontes · ${c.cricket} grillos · ${c.fly} moscas y ${c.maggot} larvas</dd>`
+  return `<dt>Flores e insectos</dt><dd>${grid.blooming ?? 0} flores abiertas de ${grid.flowerCount ?? 0} · ${hives.length} panales (${honey} de miel)${kept ? ` · ${kept} ${kept === 1 ? 'colmena' : 'colmenas'} en colmenares` : ''} · ${(grid.anthills ?? []).filter(a => !isTermite(grid, a)).length} hormigueros · ${(grid.anthills ?? []).filter(a => isTermite(grid, a)).length} termiteros · ${c.butterfly} mariposas · ${c.caterpillar} orugas · ${c.hopper} saltamontes · ${c.cricket} grillos · ${c.fly} moscas y ${c.maggot} larvas · ${c.dragonfly} libélulas y ${c.nymph} crías</dd>`
     + `<dt>Lagos y noche</dt><dd>${k.duck} patos${k.duckling ? ` y ${k.duckling} patitos` : ''} · ${k.frog} ranas · ${k.owl} búhos · ${k.bat} murciélagos en ${k.colonies} cuevas</dd>`
     + `<dt>Cazadores</dt><dd>${k.eagle} águilas · ${k.vulture} buitres · ${k.heron} garzas · ${k.shark} tiburones · ${k.whale} ballenas${k.calf ? ` (${k.calf} ballenitas)` : ''} · ${k.orca} orcas · ${String(Math.round(k.krill * 10) / 10).replace('.', ',')} t de krill · ${k.swallow} golondrinas · ${k.anteater} osos hormigueros · ${k.scorpion} escorpiones · ${grid.burrows?.length ?? 0} madrigueras</dd>`
     + `<dt>Costa y bosque</dt><dd>${k.turtle} tortugas marinas${k.hatchling ? ` (y ${k.hatchling} tortuguitas corriendo al mar)` : ''} · ${(grid.critterState?.turtleNests ?? []).length} nidos · ${k.crab} cangrejos · ${k.tortoise} tortugas de tierra · ${k.monkey} monos en ${(grid.critterState?.troops ?? []).length} tropas · ${k.jaguar} jaguares</dd>`
@@ -688,7 +688,7 @@ function popSample(tick) {
   const k = critterCounts(grid), b = bugCounts(grid), fts = (grid.lakes ?? []).map(L => fishTally(grid, L)), ft = fts[(grid.lakes ?? []).findIndex(L => L.sea)] ?? { big: 0, kid: 0 };
   const tot = o => Object.values(o ?? {}).reduce((a, b) => a + b, 0);
   return { d: Math.floor(tick / TICKS_PER_DAY), b: tot(stats.births), x: tot(stats.deaths), ...n, duck: k.duck + k.duckling, frog: k.frog, owl: k.owl, eagle: k.eagle, vulture: k.vulture, heron: k.heron, shark: k.shark, swallow: k.swallow,
-    bat: k.bat, anteater: k.anteater, hopper: b.hopper, cricket: b.cricket, butterfly: b.butterfly, caterpillar: b.caterpillar, fly: b.fly, maggot: b.maggot,
+    bat: k.bat, anteater: k.anteater, hopper: b.hopper, cricket: b.cricket, butterfly: b.butterfly, caterpillar: b.caterpillar, fly: b.fly, maggot: b.maggot, dragonfly: b.dragonfly, nymph: b.nymph,
     hives: (grid.hives ?? []).length, anthills: (grid.anthills ?? []).length,
     turtle: k.turtle, tortoise: k.tortoise, scorpion: k.scorpion, crab: k.crab, monkey: k.monkey, parrot: k.parrot, toucan: k.toucan, sloth: k.sloth, seal: k.seal, penguin: k.penguin, polar: k.polar, piranha: k.piranha, jaguar: k.jaguar, caiman: k.caiman, whale: k.whale, orca: k.orca, krill: Math.round(k.krill * 10) / 10, plankton: Math.round(planktonMean(grid) * 100),
     fish: Math.round((grid.lakes ?? []).reduce((t, L) => t + (L.sea ? 0 : L.fish ?? 0), 0)), seapez: ft.big + ft.kid, fry: fts.reduce((n, q) => n + q.kid, 0), roe: fts.reduce((n, q) => n + q.egg, 0) };
@@ -1666,7 +1666,7 @@ function bugTool(sx, sy, first) {
   }
   if (tool.bug === 'bat') { toast(releaseBats(grid, tx, ty)); return; }
   const NAMES = { butterfly: 'mariposas', hopper: 'saltamontes', cricket: 'grillos', caterpillar: 'orugas', fly: 'moscas', maggot: 'larvas de mosca' };
-  if (tool.bug === 'cricket' || tool.bug === 'caterpillar' || tool.bug === 'fly' || tool.bug === 'maggot') toast(releaseSmall(grid, tool.bug, tx, ty, clock.tick));
+  if (tool.bug === 'cricket' || tool.bug === 'caterpillar' || tool.bug === 'fly' || tool.bug === 'maggot' || tool.bug === 'dragonfly' || tool.bug === 'nymph') toast(releaseSmall(grid, tool.bug, tx, ty, clock.tick));
   else releaseBugs(grid, tool.bug, tx, ty, clock.tick);
 }
 function spawnAt(sx, sy) {

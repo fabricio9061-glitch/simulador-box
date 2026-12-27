@@ -24,7 +24,7 @@ const NIGH = 1.6;                                                       // hasta
 
 export const newMaggot = (x, y, tick, rng, home, extra = {}) => ({ k: 'maggot', x, y, z: 0, s: home?.t === 'shore' ? 'hang' : 'crawl', wet: home?.t === 'shore', L: home?.t === 'shore' ? home.L : undefined,
   home, g: 0, young: true, sex: rng() < 0.5 ? 'M' : 'F', born: tick, dies: tick + 6 * DAY, ph: rng() * 6, face: rng() < 0.5 ? -1 : 1, t: Math.floor(rng() * 40), ...extra });
-export const inWaterBug = b => b.k === 'maggot' && !!b.wet;             // la que está bajo el agua: el pico de la gallina o la lengua de la rana no llegan
+export const inWaterBug = b => (b.k === 'maggot' || b.k === 'nymph') && !!b.wet;             // la que está bajo el agua: el pico de la gallina o la lengua de la rana no llegan
 
 // Cuántas larvas alimenta un cadáver o la orilla de una laguna. La hembra prueba antes de poner: si ya está lleno, no pone ahí.
 export const meatRoom = meat => Math.min(40, 5 + meat * 1.5);
