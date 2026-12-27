@@ -1,10 +1,10 @@
 // Íconos 32x24 de las especies que no tienen el arte grande de hd-animals.js (mono, cocodrilo, aves, bichos...),
 // dibujados con el mismo estilo que la vaca, el zorro o el ciervo: de costado mirando a la derecha, colores planos con una
 // sombra (las patas de atrás más oscuras), sin contorno, ojo de 2x2 con brillo y apoyados abajo (fila 22-23).
-import { fitIcon } from './icons-hd.js?v=447';
-import { landIcon } from './icons-land.js?v=447';
-import { NATURE_ART } from './icons-nature.js?v=447';
-import { portrait } from '../render/portrait.js?v=447';
+import { fitIcon } from './icons-hd.js?v=448';
+import { landIcon } from './icons-land.js?v=448';
+import { NATURE_ART } from './icons-nature.js?v=448';
+import { portrait } from '../render/portrait.js?v=448';
 
 const K = '#1c1612', WHITE = '#f4f1ea';
 const eye = (R, x, y) => { R(x, y, 2, 2, K); R(x, y, 1, 1, '#ffffff'); };
@@ -217,10 +217,16 @@ export function lifeCanvas(id) {
   f((a, b, w, h, col) => { x.fillStyle = col; x.fillRect(a, b, w, h); });
   return c;
 }
+// Los muy largos, enteros, quedaban como una rayita: se muestra esta parte de adelante.
+const FRONT = { caiman: 0.6 };
+const front = (c, part) => {
+  const o = document.createElement('canvas'), w = o.width = Math.round(c.width * part); o.height = c.height;
+  o.getContext('2d').drawImage(c, c.width - w, 0, w, c.height, 0, 0, w, c.height); return o;
+};
 // Ícono listo para el menú (misma escala y encuadre que los demás).
 export function lifeIcon(id) {
   if (NATURE_ART[id]) return landIcon(id);                                // hormiguero, termitero, panal y flores: un terrón de isla, como los de Terreno
-  if (!cache.has(id)) { const c = portrait(id) ?? lifeCanvas(id);   // si se la puede retratar, su cuerpo del mapa
+  if (!cache.has(id)) { let c = portrait(id) ?? lifeCanvas(id); if (c && FRONT[id]) c = front(c, FRONT[id]);   // si se la puede retratar, su cuerpo del mapa
     cache.set(id, c ? fitIcon(c, 20, k => portrait(id, k)) : null); }
   return cache.get(id);
 }

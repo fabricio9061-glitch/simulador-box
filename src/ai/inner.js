@@ -42,20 +42,21 @@ import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
 import { spoilsThought } from './spoils.js';
 import { standThought } from './stand.js';
-import { repelThought } from '../world/invaders.js?v=447';
-import { watchThought } from '../world/watch.js?v=447';
+import { repelThought } from '../world/invaders.js?v=448';
+import { watchThought } from '../world/watch.js?v=448';
 import { temperThought, soloWish, LONER } from './temper.js';
 import { vitalThought } from './vitality.js';
 import { dayPlan, humanThought } from './human-mind.js';
 import { ethologyThought } from './ethology.js';
 import { elephantThought } from './elephants.js';
 import { meerkatThought } from './meerkats.js';
+import { lodgerThought } from './lodgers.js?v=448';
 import { ratelThought } from './ratel.js';
 import { aardvarkThought } from './aardvarks.js';
-import { petThought } from './pets.js?v=447';
-import { otterThought } from './otters.js?v=447';
-import { mooseThought } from './moose.js?v=447';
-import { snakeThought } from './snakes.js?v=447';
+import { petThought } from './pets.js?v=448';
+import { otterThought } from './otters.js?v=448';
+import { mooseThought } from './moose.js?v=448';
+import { snakeThought } from './snakes.js?v=448';
 import { critterEthThought } from './critter-ethology.js';
 import { moveThought } from './moving.js';
 import { kindred } from '../data/cerdoli.js';
@@ -407,6 +408,8 @@ export function thoughtE(w, e, tick) {
   if (!b) return '';
   const od = oddPlace(w.get(e, 'Mover'));
   if (od) return od;
+  const lt = lodgerThought(w, e, tick);                          // se metió alguien en su madriguera, o se metió él en la de otros
+  if (lt) return lt;
   const fem = w.get(e, 'Sex')?.sex === 'F', cur = b.job?.type, n = w.get(e, 'Needs') ?? {}, al = alarmFresh(b, tick, 200);
   const wt = cur !== 'Flee' && cur !== 'FleeFire' ? denThought(w, e) || bearDenThought(w, gridNow(), e) || warrenThought(w, e, tick) : '';   // madriguera, despensa, nido (world/warren.js)
   if (wt) return wt;
