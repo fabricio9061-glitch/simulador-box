@@ -46,6 +46,8 @@ body{background:#121a16;color:var(--ink);font:14px/1.4 Inter,system-ui,-apple-sy
 #clockTxt{font:500 15px var(--px);color:var(--ink)}
 #season{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--mute)}
 #wx{width:16px;height:16px;image-rendering:pixelated}
+#hourTxt{white-space:pre}
+#hourLow{display:none;font:500 12px var(--px);color:var(--ink)}
 #paceTxt{color:var(--acc);white-space:nowrap;font-variant-numeric:tabular-nums}
 #paceTxt::before{content:"va a "}
 #paceTxt:empty{display:none}
@@ -446,6 +448,7 @@ button,select,input{touch-action:manipulation}
 @media (max-width:700px),(max-height:520px){
   .spd[data-s]:not(#pauseBtn){display:none}
   .spd.cyc{display:grid}
+  #hourTxt{display:none}#hourLow{display:inline}                    /* año y día arriba, la hora abajo: en un renglón tapaba el botón de velocidad */
   #paceTxt::before{content:none}
   #season:has(#paceTxt:not(:empty)) #seasonTxt{display:none}   /* no entran los dos: queda el dibujo del tiempo y la velocidad real */
   .spd{min-width:42px;height:36px;font-size:14px}
@@ -489,6 +492,19 @@ button,select,input{touch-action:manipulation}
   .pop .count,.pop.folded .count{display:none}
   .pop .count.c3,.pop .count.total,.pop.folded .count.c3,.pop.folded .count.total{display:inline-flex}
   .pop .count .lbl{display:none!important}
+}
+/* Celulares angostos (360 px): el reloj con año y el censo entran apretando un poco; en los de 320, el total de animales queda en el Resumen. */
+@media (max-width:385px) and (min-height:521px){
+  .top{gap:6px;padding-left:8px}
+  #clockTxt{font-size:12px}
+  #seasonTxt{display:none}
+  .spd{min-width:36px}
+  #popbar{padding-left:4px}
+  .pop .count{margin-right:4px;gap:2px}
+  .pop .btn.icon{min-width:34px}
+}
+@media (max-width:345px) and (min-height:521px){
+  .pop .count.total,.pop.folded .count.total{display:none}
 }
 @media (max-height:520px){
   .dk{width:66px;height:48px}
@@ -790,7 +806,7 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
   <canvas id="top2d" hidden></canvas>
 
   <header class="glass top">
-    <span id="clock"><span id="clockTxt">Día 1 · 06:00</span><span id="season"><span id="seasonTxt">Despejado</span><img id="wx" alt="" hidden><span id="paceTxt" title="La velocidad real: tu aparato no llega a la que pediste, y el mundo va a la que puede"></span></span></span>
+    <span id="clock"><span id="clockTxt"><span id="dateTxt">Año 1 · Día 1</span><span id="hourTxt"> · 06:00</span></span><span id="season"><b id="hourLow">06:00</b><span id="seasonTxt">Despejado</span><img id="wx" alt="" hidden><span id="paceTxt" title="La velocidad real: tu aparato no llega a la que pediste, y el mundo va a la que puede"></span></span></span>
     <div class="speed" id="speed" role="group" aria-label="Velocidad"></div>
     <button class="btn icon" id="uiBtn" aria-pressed="false" aria-label="Interfaz mínima" title="Interfaz mínima: solo el mundo (H)"><img alt="" data-icon="minimal"></button>
   </header>
