@@ -132,19 +132,22 @@ const near = (ctx, e, b, r = 1.5) => { const p = ctx.w.get(e, 'Position'); retur
 let who = { tick: -1, w: null, m: new Map() };
 export function residents(w, id, tick) {
   if (who.tick !== tick || who.w !== w) {
-    const m = new Map();
+    const m = new Map(), nurse = new Map();
     for (const e of w.query('Brain', 'Species')) {
       const b = w.get(e, 'Brain');
       if (b.warren == null && b.burrow == null) continue;
       const add = (k, key) => { if (k == null) return; let r = m.get(k); if (!r) m.set(k, r = { home: [], inside: [], kits: [] }); if (!r[key].includes(e)) r[key].push(e); };
       const id = w.get(e, 'Species').id;
-      if (w.has(e, 'Health') && (isBurrower(id) || id === 'fox')) { add(b.warren, 'home'); if (b.kit) add(b.warren, 'kits'); }
+      if (w.has(e, 'Health') && (isBurrower(id) || id === 'fox')) { add(b.warren, 'home'); if (b.kit) { add(b.warren, 'kits'); const mom = w.get(e, 'Family')?.mother; if (mom != null) nurse.set(mom, b.warren); } }
       if (b.inDen && b.burrow != null) add(b.burrow, 'inside');
     }
-    who = { tick, w, m };
+    who = { tick, w, m, nurse };
   }
   return who.m.get(id) ?? { home: [], inside: [], kits: [] };
 }
+
+// En qué madriguera tiene a sus crías (las que todavía no salen), o null. La madre no se muda mientras tanto, y si quedó viviendo en otra vuelve igual a darles de mamar.
+export function kitDen(w, e, tick) { residents(w, -1, tick); return who.nurse.get(e) ?? null; }
 
 // ---------------- el carácter previsor ----------------
 // Cuánto piensa en los días malos: los cautelosos y hogareños guardan más; los inquietos y curiosos viven al día. Suma lo
@@ -242,6 +245,7 @@ export function warrenOptions(ctx, e, sp, n, restTime, milk, o) {
       else { for (const k of Object.keys(o)) o[k] = 0; o.StayIn = 4; return; }
     }
     if (stage === 'young' || w.get(e, 'Livestock')) return;
+    const cradle = w.get(e, 'Sex')?.sex === 'F' ? kitDen(w, e, tick) : null; if (cradle != null) { b.moveOut = null; if (own?.id !== cradle && burrowById(grid, cradle)) b.warren = cradle; }
     const f = foresight(w, e), adult = true, fright = b.fledAt != null && tick - b.fledAt < 600;
     // La ratona sin lugar para su nido (junto a su cueva huele una y otra vez las marcas de otra que cría): después de
     // medio día así, en época de criar, se va a cavar la suya más allá, donde no huela a otra con cría.
@@ -264,6 +268,7 @@ export function warrenOptions(ctx, e, sp, n, restTime, milk, o) {
       dig = 0.16 + 0.24 * f + (w.has(e, 'Pregnancy') ? 0.35 : 0) + (fright ? 0.12 : 0);
     } else if (residents(w, own.id, tick).home.length > K.crowd && own.owner !== e) dig = 0.15 + 0.2 * f;   // la cueva de la madre ya no da abasto: se independiza
     else if (done(own) && (own.rooms ?? 0) < 2 && larderTotal(own) > capOf(own) * 0.85) dig = 0.12 + 0.2 * f;   // la despensa no da abasto: otra cámara
+    if (cradle != null && own && done(own) && own.dmg <= 0.3 && job !== 'Dig') dig = 0;   // con crías adentro no se va a cavar otra
     const roofless = !own || !hideable(own);                             // no tiene dónde meterse: lo primero es cavar
     if (roofless && job !== 'Dig') dig += 0.25;
     if (coldFor(w, grid, e)) dig *= 0.6;                                 // tierra helada
@@ -432,7 +437,7 @@ export const WARREN_JOBS = {
       let own = burrowById(grid, b.warren);
       if (b.moveOut && own && own.id === b.moveOut) { own = null; }
       const fix2 = own && (!done(own) || own.dmg > 0.3 || ((own.rooms ?? 0) < 2 && larderTotal(own) > capOf(own) * 0.85));
-      const mine = own && (own.owner === e || !done(own) || own.dmg > 0.3 || fix2) && residents(w, own.id, tick).home.length <= KIND[id].crowd + 1;
+      const mine = own && (own.owner === e || !done(own) || own.dmg > 0.3 || fix2) && (kitDen(w, e, tick) === own.id || residents(w, own.id, tick).home.length <= KIND[id].crowd + 1);   // las crías no la echan de su propia cueva
       if (own && mine) { job.id = own.id; job.ok = goTo(ctx, e, own.x, own.y, { maxNodes: 800 }); job.label = !done(own) ? 'Va a seguir cavando su madriguera' : own.dmg > 0.3 ? 'Va a arreglar la entrada' : 'Va a cavar otra cámara'; return; }
       if (!own && !b.moveOut) {                                          // ¿se suma a la de un vecino? el sociable sí; el arisco cava la suya
         const p = w.get(e, 'Position'), m = mindOf(w, e), K = KIND[id];
@@ -637,7 +642,7 @@ export const WARREN_JOBS = {
     label: 'Va a amamantar a sus crías',
     start(ctx, e, job) {
       const own = burrowById(ctx.grid, ctx.w.get(e, 'Brain').warren);
-      job.id = own?.id; job.ok = !!own && goTo(ctx, e, own.x, own.y, { maxNodes: 1200 });
+      job.id = own?.id; job.ok = !!own && goTo(ctx, e, own.x, own.y, { maxNodes: own.sp === 'otter' ? 5000 : 1200 });
     },
     step(ctx, e, job) {
       if (!job.ok) return 'FAIL';

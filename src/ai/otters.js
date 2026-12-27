@@ -15,8 +15,8 @@ import { lifeStage } from '../entities/spawn.js';
 import { suckling } from '../world/animal-life.js';
 import { die } from '../world/critter-mind.js';
 import { dislike } from '../world/habitat.js';
-import { burrowById } from '../world/warren.js';
 import { shores, waterWay, clearWater, wetAt, dipIn, dipOut, paddle, along, cross } from '../world/otter-swim.js?v=402';
+import { burrowById, kitDen } from '../world/warren.js';
 import { threatNear } from './senses.js';
 import { mindOf, dangerAt, remember } from './mind.js';
 import { memoOf, count } from './ethology.js';
@@ -33,18 +33,29 @@ export function* otters(w) { for (const e of w.query('Species', 'Health', 'Brain
 const ready = (w, k) => !w.get(k, 'Brain').kit && !memoOf(w.get(k, 'Brain')).swims && w.get(k, 'Age').ticks > 2.5 * TPD;   // ya caminan bien y todavía no saben nadar
 const kidsOf = (w, e) => [...otters(w)].filter(o => w.get(o, 'Family')?.mother === e && !grown(w, o));
 
+// Dónde la esperan sus crías: la guarida, si todavía no salen, o el lugar donde quedó la que no sabe nadar.
+function nursery({ w, grid, tick }, e) {
+  if (!grown(w, e) || w.get(e, 'Sex')?.sex !== 'F') return null;
+  const o = burrowById(grid, kitDen(w, e, tick)); if (o) return o;
+  const k = kidsOf(w, e).find(k => !swimsWell(w, k)); return k != null ? w.get(k, 'Position') : null;
+}
 // ---- a qué orilla ir ----
 // La que le queda cerca, no la que la asustó ni la que tiene un agua donde hace poco no encontró nada.
 function pickShore(ctx, e, { away = null, near = null, r = 40, pesca = false } = {}) {
-  const { w, grid, tick } = ctx, p = near ?? w.get(e, 'Position'), b = w.get(e, 'Brain'), M = memoOf(b); let best = null, bs = -1e9;
+  const { w, grid, tick } = ctx, p = near ?? w.get(e, 'Position'), b = w.get(e, 'Brain'), M = memoOf(b), gut = pesca ? Math.max(0, 0.45 - w.get(e, 'Needs').hunger) / 0.45 : 0; let best = null, bs = -1e9;   // gut: cuánto le aprieta el hambre
+  const nest = nursery(ctx, e);                                            // con crías, no se va lejos: tiene que volver a darles de mamar
   const fish = pesca ? (grid.critters ?? []).filter(c => c.k === 'pfish' && !c.gone && EATS.has(FISH_ID[c.sp ?? 0]) && Math.abs(c.x - p.x) < 16 && Math.abs(c.y - p.y) < 16) : [];   // los que alcanza a ver u oír saltar
   for (const s of shores(grid)) {
     const d = Math.hypot(s.x + 0.5 - p.x, s.y + 0.5 - p.y); if (d > r || tick < (M.noWay?.[`${s.x},${s.y}`] ?? 0)) continue;
-    const k = -d - (tick < (M.dry?.[s.lake] ?? 0) ? 25 : 0) - dangerAt(b, s.x, s.y) * 8 - dislike(grid, 'otter', p.x, p.y, s.x, s.y) * 40 + (away ? Math.min(8, Math.hypot(s.wx - away.x, s.wy - away.y)) * 0.8 : 0) - (M.jaws && tick < M.jaws.until && Math.hypot(s.x - M.jaws.x, s.y - M.jaws.y) < 10 ? 30 : 0) + (fish.length ? Math.min(5, fish.reduce((n, c) => n + (Math.abs(c.x - s.wx) < 5 && Math.abs(c.y - s.wy) < 5), 0)) * 2.4 : 0) + (pesca && M.good?.some(g => Math.hypot(g[0] - s.x, g[1] - s.y) < 6) ? 6 : 0) + ((s.x * 7 + s.y * 13 + Math.floor(tick / 600)) % 5) * 0.5;
+    const k = -d - (nest ? Math.max(0, Math.hypot(s.x - nest.x, s.y - nest.y) - 8) * (0.9 - 0.5 * gut) : 0) - (tick < (M.dry?.[s.lake] ?? 0) ? 25 + 40 * gut : 0) - (pesca ? pool(grid, s.lake) : 0) - dangerAt(b, s.x, s.y) * 8 - dislike(grid, 'otter', p.x, p.y, s.x, s.y) * 40 + (away ? Math.min(8, Math.hypot(s.wx - away.x, s.wy - away.y)) * 0.8 : 0) - (M.jaws && tick < M.jaws.until && Math.hypot(s.x - M.jaws.x, s.y - M.jaws.y) < 10 ? 30 : 0) + (fish.length ? Math.min(5, fish.reduce((n, c) => n + (Math.abs(c.x - s.wx) < 5 && Math.abs(c.y - s.wy) < 5), 0)) * 2.4 : 0) + (pesca && M.good?.some(g => Math.hypot(g[0] - s.x, g[1] - s.y) < 6) ? 6 + 24 * gut : 0) + ((s.x * 7 + s.y * 13 + Math.floor(tick / 600)) % 5) * 0.5;
     if (k > bs) { bs = k; best = s; }
   }
   return best;
 }
+// Un charco da poco: de lejos ya se ve que es chico, y en la vida real casi no paran ahí. Cuánto le quita a las ganas de ir.
+const pool = (grid, l) => { const L = grid.lakes?.[l]; return !L || L.sea ? 0 : 12 * Math.max(0, 1 - L.tiles.length / 40); };
+// Cuántas vueltas da antes de convencerse de que ahí no hay nada: un charco lo recorre enseguida; con hambre no insiste donde no vio ni un pez.
+const patience = (grid, l, hunger) => { const L = grid.lakes?.[l], n = !L || L.sea ? 9 : Math.min(9, 1 + Math.ceil(L.tiles.length / 14)); return hunger < 0.35 ? Math.min(n, 4) : n; };
 function toShore(ctx, e, job, opt) {
   const s = pickShore(ctx, e, opt), M = memoOf(ctx.w.get(e, 'Brain')); Object.assign(job, { t: 0, shore: s, phase: 'go', ok: false });
   if (!s) return;
@@ -114,6 +125,7 @@ export function otterScores(ctx, e, o) {
   if (b.kit || o.FleeFire > 0) return;
   const adult = grown(w, e), able = swimsWell(w, e);
   if (job === 'DiveAway') { o.DiveAway = 6; return; }
+  if (o.Flee > 0 && n.hunger < 0.35 && !b.sw) { const t = threatNear(w, e); if (!t || t.d > 5) { o.Flee = 0; o.Alert = Math.min(o.Alert ?? 0, 0.5); } }   // con hambre no se queda encerrada por uno que anda lejos: sale igual, y en el agua no la agarra
   if (o.Flee > 0) {                                                       // al agua, si la tiene más cerca que al que la corre
     if (b.sw) { o.Flee = 0; o.Alert = 0; return; }                        // ya está adentro: desde la orilla no la agarran
     if (able && tick > (M.diveAt ?? 0)) { const t = threatNear(w, e), s = t && pickShore(ctx, e, { away: w.get(t.e, 'Position'), r: 10 }); if (s) o.DiveAway = o.Flee + 0.8; }
@@ -121,6 +133,7 @@ export function otterScores(ctx, e, o) {
   }
   if (b.sw) { o[job] = 3; o.Alert = 0; o.Sleep = 0; o.Drink = 0; return; }   // en el medio del agua termina lo que hacía
   if (M.lesson && tick < M.lesson.until) { o.SwimLesson = 3; return; }
+  if (job === 'Fish' && b.job.phase === 'bank' && b.job.meal) { for (const k in o) o[k] = 0; b.hold = null; o.Fish = 3; return; }   // con el pescado en las manos termina de comer: si una cría la llamaba para mamar lo dejaba tirado, y no comía nunca
   const h = clock.hour, active = clock.isNight || h < 10 || h >= 16, own = burrowById(grid, b.warren), hungry = n.hunger < 0.45;
   if (active) { o.HoleUp = 0; o.Shelter = 0; } else if (own && !hungry) for (const k of ['Wander', 'Play', 'Investigate', 'Loaf', 'Regroup']) o[k] = 0;
   o.Play = 0;                                                             // juega a su manera
@@ -128,7 +141,11 @@ export function otterScores(ctx, e, o) {
   const go = tick > (M.fishAt ?? 0), out = active || hungry || !own;
   o.Fish = job === 'Fish' ? Math.max(0.8, eat) : eat > 0 && go && out && !suckling(w, e) ? eat : 0;
   if (b.wetAt != null && tick - b.wetAt < 500) o.Groom = job === 'Groom' ? 1 : n.hunger > 0.3 ? 0.75 : 0;
-  if (adult && w.get(e, 'Sex')?.sex === 'F' && tick > (M.teachAt ?? 0)) { const k = kidsOf(w, e).filter(k => ready(w, k)); if (k.length) o.SwimLesson = job === 'SwimLesson' ? 1.6 : 1.1; }
+  if (adult && w.get(e, 'Sex')?.sex === 'F' && tick > (M.teachAt ?? 0)) { const k = kidsOf(w, e).filter(k => ready(w, k) && dist(w.get(k, 'Position'), w.get(e, 'Position')) < 12); if (k.length) o.SwimLesson = job === 'SwimLesson' ? 1.6 : 1.1; }
+  if (adult && w.get(e, 'Sex')?.sex === 'F' && n.hunger > 0.2 && tick > (M.seekAt ?? 0)) {   // una cría le quedó lejos (la corrieron, o se perdió): la va a buscar
+    const p = w.get(e, 'Position'), far = kidsOf(w, e).find(k => !w.get(k, 'Brain').kit && dist(w.get(k, 'Position'), p) > (job === 'FindKid' ? 2 : 13));
+    if (far != null) { o.FindKid = (job === 'FindKid' ? 1.5 : w.get(far, 'Needs').hunger < 0.6 ? 1.35 : 0.95) * Math.min(1, 0.5 + n.hunger); M.far = far; }
+  }
   if (!active || n.energy < 0.3) return;
   if (adult) o.Spraint = job === 'Spraint' ? 0.7 : tick > (M.markAt ?? 0) && n.hunger > 0.4 ? 0.42 : 0;
   const m = mindOf(w, e), call = M.join && tick < M.join.until && w.has(M.join.e, 'Health');
@@ -178,10 +195,25 @@ export const OTTER_JOBS = {
       job.t++; s.under = job.t % 130 > 28; job.label = s.under ? 'Busca peces bajo el agua' : 'Sube a respirar';
       if (tick % 6 === 0) { const f = preyIn(grid, s, grown(w, e) ? 7 : 5); if (f) { job.fish = f; job.phase = 'chase'; job.t = 0; return 'RUNNING'; } }
       if (!job.to || paddle(ctx, e, job.to[0], job.to[1], CRUISE)) { job.to = roam(ctx, s); job.legs = (job.legs ?? 0) + 1; }
-      if (!job.to || job.legs > 9 || job.miss > 7) { if (!job.got) { const D = M.dry ??= {}; D[grid.lakeId[Math.floor(s.y) * grid.w + Math.floor(s.x)]] = tick + 0.6 * TPD; M.fishAt = tick + 120; count(grid, 'nutriaDejaElAgua'); } job.phase = 'out'; }
+      const L = grid.lakeId[Math.floor(s.y) * grid.w + Math.floor(s.x)];
+      if (!job.to || job.legs > (job.miss ? 9 : patience(grid, L, n.hunger)) || job.miss > 7) { if (!job.got) { const D = M.dry ??= {}; D[L] = tick + 0.6 * TPD; M.fishAt = tick + (n.hunger < 0.35 ? 0 : 120); count(grid, 'nutriaDejaElAgua'); } job.phase = 'out'; }
       return 'RUNNING';
     },
     end: leaveWater,
+  },
+  // Buscar a la cría que quedó lejos, llamándola con el silbido.
+  FindKid: {
+    label: 'Busca a su cría',
+    start(ctx, e, job) { job.kid = memoOf(ctx.w.get(e, 'Brain')).far; job.t = 0; job.at = 0; },
+    step(ctx, e, job) {
+      const { w, tick, grid } = ctx, M = memoOf(w.get(e, 'Brain')), q = w.has(job.kid, 'Health') ? w.get(job.kid, 'Position') : null, p = w.get(e, 'Position');
+      if (!q || ++job.t > 1600) { M.seekAt = tick + 200; return 'FAIL'; }
+      if (dist(p, q) < 2) { w.get(job.kid, 'Brain').nextThink = tick; count(grid, 'nutriaEncuentraCria'); return 'DONE'; }
+      if (job.t % 90 === 1) floatText(p.x, p.y - 0.8, '¡Fiii!', '#d8e8f0');
+      if (tick < job.at && walking(ctx, e)) return 'RUNNING';
+      job.at = tick + 50; if (!goTo(ctx, e, Math.floor(q.x), Math.floor(q.y), { adjacent: true, maxNodes: 5000 })) { M.seekAt = tick + 400; return 'FAIL'; }
+      return 'RUNNING';
+    },
   },
   // Al salir: se sacude, se revuelca en el pasto y se peina.
   Groom: {
@@ -348,6 +380,7 @@ export function otterThought(w, e, tick) {
     case 'WaterPlay': return j.met ? '¡A que no me agarrás!' : 'Porque sí. Porque es lindo.';
     case 'DiveAway': return j.phase === 'hide' ? 'Quieta. Solo la nariz afuera.' : '¡Al agua, al agua!';
     case 'SwimLesson': return j.kid ? j.phase === 'float' ? j.t < 110 ? '¡Mamá! ¡Está fría y no hay piso!' : '¡Floto! ¡Miren, floto!' : 'Yo ahí no me meto...' : 'Dale, que no pasa nada. Yo estoy acá.';
+    case 'FindKid': return '¿Dónde te metiste? ¡Fiii! ¡Contestame!';
     case 'HoleUp': return 'A dormir a la guarida. Salgo cuando baje el sol.';
   }
   return '';

@@ -29,10 +29,10 @@ export const memoOf = b => (b.eth ??= {});                          // lo que ca
 export const count = (grid, k) => { const c = (grid.eth ??= {}); c[k] = (c[k] ?? 0) + 1; };   // cuántas veces pasó cada cosa en la isla
 
 // ---- la cría escondida ----
-const HIDE_DAYS = { deer: 2, goat: 1, boar: 1.2, pig: 1.2, cerdoli: 1.2};         // el cervato, unos días; el cabrito, uno; los jabatos, en el nido
+const HIDE_DAYS = { otter: 2.5, deer: 2, goat: 1, boar: 1.2, pig: 1.2, cerdoli: 1.2};         // el cervato, unos días; el cabrito, uno; los jabatos, en el nido
 export const hidingYoung = (w, e) => {
   const d = HIDE_DAYS[w.get(e, 'Species')?.id];
-  if (!d || w.has(e, 'Livestock') || !((w.get(e, 'Age')?.ticks ?? 1e9) < d * TPD)) return false;
+  if (!d || w.has(e, 'Livestock') || w.get(e, 'Brain')?.kit || !((w.get(e, 'Age')?.ticks ?? 1e9) < d * TPD)) return false;
   const m = w.get(e, 'Family')?.mother;
   return m != null && w.has(m, 'Health') && ((HIDE_DAYS[w.get(e, 'Species').id] && !SPECIES[w.get(e, 'Species').id].wallows) || !!w.get(m, 'Brain')?.farrow);
 };

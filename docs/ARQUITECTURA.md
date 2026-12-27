@@ -214,6 +214,8 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - `shores(grid)` es la lista de orillas; `pickShore` elige por distancia, peces que ve, recuerdos buenos y malos y bioma.
 - Las marcas de la orilla están en `grid.spraints` (no se guardan: duran tres días). Al cargar una partida, la que estaba nadando sale a la orilla.
 - La guarida es una madriguera más (`KIND.otter` en `world/warren.js`), pero exige agua al lado.
+- `kitDen(w, e, tick)` (`world/warren.js`) dice en qué madriguera están las crías de una madre; mientras tenga, no se muda. `FindKid` va a buscar a la que quedó lejos.
+- **Trampa:** la cría que mama le pone `Brain.hold` a la madre, y eso corta lo que esté haciendo. Una comida que dura varios pasos tiene que ganarle (en `otterScores`, la fase `bank`), o la madre nunca termina de comer.
 
 ### Serpientes (`data/snake-kinds.js`, `data/snakes.js`, `ai/snakes.js`, v394)
 
