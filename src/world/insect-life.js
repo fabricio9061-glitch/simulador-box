@@ -4,6 +4,7 @@
 // · Mariposas: la hembra pone huevos en las flores; al día sale la oruga, que come, hace el capullo y sale mariposa.
 // · Moscas: crían en los cadáveres y en el estiércol del ganado.
 // Si a una especie se la comen toda (o el pasto y las flores no alcanzan), desaparece de la isla.
+import { hourOf } from '../core/calendar.js?v=458';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { packFlyHome } from './flies.js';
 import { packDragon } from './dragonflies.js';
@@ -57,7 +58,7 @@ function seed(grid, rng, tick, h) {
 export function bugLifeStep(grid, rng, tick, h) {
   const bl = grid.bugLife ??= newBugLife(), bugs = grid.bugs;
   if (!bl.init) { if (grid.grassyCount == null || !grid.grassSample?.length) return; seed(grid, rng, tick, h); }   // espera a saber dónde hay pasto y flores
-  const hour = (tick % DAY) / DAY * 24;
+  const hour = hourOf(tick);
   const have = { hopper: 0, cricket: 0, butterfly: 0, caterpillar: 0 };
   for (const b of bugs) if (have[b.k] != null && !b.gone) have[b.k]++;
   const room = bugRoom(grid);

@@ -5,6 +5,7 @@
 // saltan si alguien se acerca y las gallinas se los comen. Los osos asaltan panales y los aldeanos sacan miel.
 // Los insectos son livianos (no son entidades), pero nacen de huevos que ponen sus padres (ver insect-life.js) y se
 // guardan con la partida, igual que flores, panales y hormigueros.
+import { hourOf } from '../core/calendar.js?v=458';
 import { maggotStep, maggotLife, maggotText, inWaterBug, antTakes, looseGrub } from './maggots.js';
 import { beetleStep, beetleLife, beetleText, beetleScare, buriedBeetle, beetleAloft } from './beetles.js';
 import { webCatch, spiderStep, spiderSense, spiderLife, tearWebs, spiderInfo, inOpen } from './spiders.js';
@@ -71,7 +72,6 @@ export const BUTTERFLIES = [
 ];
 const BROAD = new Set(['oak', 'birch', 'acacia', 'apple', 'cherry', 'orange', 'walnut', 'olive', 'mesquite']);                    // los panales cuelgan de árboles de hoja, no de pinos ni palmeras
 
-const hourOf = tick => (tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
 // Cuánto florece hoy una especie: van por tandas de 9 días, cada una a su tiempo, así siempre hay alguna en flor.
 const WAVE = 9;
 export function bloomOf(grid, kind) {

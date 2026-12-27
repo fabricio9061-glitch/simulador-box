@@ -13,13 +13,14 @@
 // · Peces: cuando uno se asusta, los de su especie que están cerca lo notan: unos se quedan duros, otros salen disparados, y se juntan.
 // · Ballena: la madre descansa panza arriba para que la cría no mame un rato; y cada tanto asoma la cabeza, parada, a mirar.
 // Lo que aprende cada uno queda en él, con la partida.
+import { YEAR } from '../core/calendar.js?v=458';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
 import { tortoiseThought, tortoiseText } from '../world/tortoises.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { chameleonThought } from '../world/chameleons.js';
-import { freezing } from '../world/cold-blood.js?v=457';
+import { freezing } from '../world/cold-blood.js?v=458';
 import { hedgehogThought } from '../world/hedgehog.js';
 import { moleThought } from '../world/star-mole.js';
 import { scorpionThought } from '../world/scorpions.js';
@@ -39,7 +40,7 @@ export function waveWant(grid, rng, o, tick, env) {
   o.waveAt = tick + 250;
   return false;
 }
-const might = o => (o.vh ?? 1) * 0.5 + (o.vf ?? 0.7) * 0.2 + mindOfC(o).bold * 0.4 + Math.min(3, (o.age ?? 0) / (TPD * 24)) * 0.1;
+const might = o => (o.vh ?? 1) * 0.5 + (o.vf ?? 0.7) * 0.2 + mindOfC(o).bold * 0.4 + Math.min(3, (o.age ?? 0) / YEAR) * 0.1;
 // Parado al lado de la cueva, sube y baja la pinza. true: terminó.
 export function waveStep(grid, rng, o, tick, env) {
   if (--o.t <= 0) { o.waveAt = tick + 500 + Math.floor(rng() * 700); return true; }
@@ -128,7 +129,6 @@ export function heronRival(grid, o, tick) {
 }
 
 // ---------------------------------------------------------------- tiburón
-const YEAR = TPD * 24;
 export const sharkSize = o => (o.young ? 0.5 : 1) + Math.min(6, (o.age ?? 0) / YEAR) * 0.06 + (o.sex === 'F' ? 0.12 : 0) + ((o.ph ?? 0) % 1) * 0.15;
 // En la ballena muerta: ¿hay uno más grande comiendo? Entonces espera su turno. (Muerto de hambre se mete igual.)
 export function sharkBoss(grid, o, body) {

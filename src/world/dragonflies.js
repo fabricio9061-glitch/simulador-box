@@ -8,6 +8,7 @@
 // · El macho maduro se queda con un pedazo de orilla y corre a los otros machos. La hembra elige: si acepta, van unidos a poner los huevos
 //   en las plantas de su orilla, y él la cuida mientras pone.
 // Se las comen: de crías, los peces y los patos; de adultas, las ranas, las golondrinas y las gallinas (posadas).
+import { hourOf, HOUR } from '../core/calendar.js?v=458';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die, mindOfC, scared } from './critter-mind.js';
@@ -28,7 +29,6 @@ const POST = 3;                                                           // rad
 const SEE = 4.5, FAST = 0.24, CRUISE = 0.09;
 const MEAL = { fly: 0.3, butterfly: 0.35, bee: 0.25, termite: 0.15 }, FOOD = { maggot: 0.18, tadpole: 0.35, pfish: 0.35, nymph: 0.45 };
 const NAME = { fly: 'una mosca', butterfly: 'una mariposa', bee: 'una abeja', termite: 'una termita con alas', maggot: 'una larva de mosca', tadpole: 'un renacuajo', pfish: 'un pececito', nymph: 'una cría de libélula más chica' };
-const hourOf = tick => (tick % DAY) / DAY * 24;
 const sexOf = rng => (rng() < 0.5 ? 'M' : 'F');
 const good = L => !!L && !L.sea && L.level > 8;
 
@@ -370,7 +370,7 @@ const r2 = v => (v == null ? undefined : Math.round(v * 100) / 100), at = p => (
 export const packDragon = b => (b.k === 'nymph'
   ? { g: r2(b.g), s: b.s === 'split' || b.s === 'climb' ? b.s : 'lurk', wet: b.wet, L: b.L, sz: r2(b.sz), up: b.up ?? undefined, z: r2(b.z), to: b.s === 'climb' ? b.to : undefined, ate: b.ate, ateN: b.ateN, off: b.off || undefined }
   : { s: b.dryAt ? 'dry' : 'fly', sz: r2(b.sz), ripe: b.ripe, dryAt: b.dryAt ?? undefined, post: at(b.post), wins: b.wins, lostAt: b.lostAt, sp: b.sp ? { ...b.sp } : undefined, ate: b.ate ?? undefined, ateN: b.ateN });
-const hrs = t => { const h = Math.max(1, Math.round(t / DAY * 24)); return h === 1 ? 'una hora' : `${h} horas`; };
+const hrs = t => { const h = Math.max(1, Math.round(t / HOUR)); return h === 1 ? 'una hora' : `${h} horas`; };
 export function dragonText(grid, b, tick) {
   const last = b.ateN ? ` · Ya cazó ${b.ateN}${b.ate ? `; lo último, ${NAME[b.ate]}` : ''}` : '';
   if (b.k === 'nymph') {

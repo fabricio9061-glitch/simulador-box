@@ -18,11 +18,11 @@
 import { learnFear, wariness, teach } from '../ai/learning.js';
 import { TRAITS } from '../systems/genetics.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PHASE_DAYS } from './climate.js';
+import { YEAR } from '../core/calendar.js?v=458';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { remember, dangerAt, strength, tidyMemory, noiseOf } from '../ai/mind.js';
-import { radBorn } from './mutants.js?v=457';
+import { radBorn } from './mutants.js?v=458';
 import { survivedC } from '../ai/inner.js';
 
 // Sentidos de cada una: vista (casillas), oído (cuánto más lejos que lo normal), medio ángulo de vista, y si vive de noche.
@@ -98,7 +98,6 @@ function parentsOf(c, list) {
   return [f, m];
 }
 // ---- vida ----
-const YEAR = PHASE_DAYS * 4 * TICKS_PER_DAY;
 // Cuántos años vive cada una (más o menos: cada individuo, lo suyo).
 const LIFE = { seal: [18, 5], penguin: [11, 4], polar: [15, 4], parrot: [20, 6], toucan: [9, 3], sloth: [12, 4], heron: [8, 4], tortoise: [40, 15], owl: [4.8, 2.4], eagle: [6.4, 3.2], vulture: [8, 4], shark: [6.4, 3.2], anteater: [4.8, 2.4], swallow: [3.2, 1.6], monkey: [9, 3], jaguar: [10, 3], caiman: [25, 6],
   scorpion: [5, 2], chameleon: [2, 0.6], hedgehog: [5, 1.5], mole: [3, 1], crab: [2.6, 0.8], turtle: [14, 4], duck: [4, 2], frog: [3, 1.5], bat: [4, 2], pfish: [3, 2], tadpole: [1, 0.2],
@@ -144,7 +143,7 @@ export function nature(c) { if (!c.mi) { const seed = Math.floor(Math.random() *
 export function adopt(w, c, list, tick) {
   if (c.e == null || (w.get(c.e, 'Critter') !== c && w.has(c.e, 'Critter'))) c.e = w.create();   // (si el número quedó tomado, uno nuevo)
   if (!w.has(c.e, 'Critter')) w.add(c.e, 'Critter', c);
-  const fresh = !c.mi && (!!c.par || (c.young && (c.born == null || tick - c.born < 2 * 3600)));
+  const fresh = !c.mi && (!!c.par || (c.young && (c.born == null || tick - c.born < 2 * TICKS_PER_DAY)));
   const ps = fresh ? parentsOf(c, list) : null;
   lifeOf(w, c, tick, ps);
   if (c.mi) return;

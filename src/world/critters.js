@@ -11,8 +11,8 @@
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
-import { strandedWhaleText } from './whaling.js?v=457';
-import { isSnake } from '../data/snake-kinds.js?v=457';
+import { strandedWhaleText } from './whaling.js?v=458';
+import { isSnake } from '../data/snake-kinds.js?v=458';
 import { mouthTo, meatAt, pounceOn, toNest, bringStep } from './bite.js';
 import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
 import { chorus, chorusPull, frogSuitor, hearBuzz, sharkBoss, tally } from '../ai/wild-ethology.js';
@@ -21,7 +21,7 @@ import { fireRun } from './fire-life.js';
 import { lavaRun } from './lava-life.js';
 import { galeRun } from './tornado.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PHASE_DAYS, phaseOf } from './climate.js';
+import { PD, hourOf, YEAR, YEAR_DAYS, PHASE_DAYS, phaseOf } from '../core/calendar.js?v=458';
 import { SPECIES } from '../data/species.js';
 import { floatText, burst } from '../core/fx.js';
 import { hash } from '../core/rng.js';
@@ -49,7 +49,7 @@ import { jungleBirdStep, jungleBirdDay, jungleBirdReact, initJungleBirds, releas
 import { sealStep, sealDay, sealScare, initSeals, releaseSeal, sealInfo } from './seals.js';
 import { penguinStep, penguinDay, penguinNestTick, penguinScare, initPenguins, releasePenguin, penguinInfo } from './penguins.js';
 import { orcaTick, orcaDay, initOrcas, releaseOrca, orcaInfo } from './orcas.js';
-import { bergTick, bergDay, initBergs } from './icebergs.js?v=457';
+import { bergTick, bergDay, initBergs } from './icebergs.js?v=458';
 import { polarStep, polarDay, polarScare, initPolars, releasePolar, polarInfo } from './polar-bears.js';
 import { buriedBeetle, beetleAloft } from './beetles.js';
 import { chameleonStep, chameleonDay, chameleonReact, chameleonScare, initChameleons, releaseChameleon, chameleonInfo } from './chameleons.js';
@@ -97,7 +97,6 @@ import { initLilies, lilyDay, padsNear, padStands } from './lilies.js';
 import { crowdedOut, hasRoom, scentOfWater, divePoint } from './frog-pool.js';
 const DRINK_NAME = { parrot: 'Loro', toucan: 'Tucán', monkey: 'Mono', tortoise: 'Tortuga de tierra', jaguar: 'Jaguar', anteater: 'Oso hormiguero', owl: 'Búho', eagle: 'Águila', vulture: 'Buitre', swallow: 'Golondrina', bat: 'Murciélago' };
 
-const hourOf = tick => (tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const tileI = (grid, x, y) => { const tx = Math.floor(x), ty = Math.floor(y); return grid.inside(tx, ty) ? ty * grid.w + tx : -1; };
 // Costa del mar: casillas de mar a 3 o menos de tierra. Ahí nadan los patos de mar (no se van mar adentro) y saltan los peces.
@@ -216,7 +215,7 @@ export function critterSystem(w, grid, rng, tick) {
   const list = grid.critters;
   const cs = grid.critterState ??= newCritterState();
   const phase = phaseOf(tick), hour = hourOf(tick), day = Math.floor(tick / TICKS_PER_DAY), sd = day % PHASE_DAYS;
-  const year = Math.floor(day / (PHASE_DAYS * 4)), wet = grid.weather === 'rain' || grid.weather === 'snow';
+  const year = Math.floor(day / YEAR_DAYS), wet = grid.weather === 'rain' || grid.weather === 'snow';
   if (cs.year !== year) { cs.year = year; cs.arrived = {}; cs.departed = {}; cs.bred = {}; cs.told = {}; }
   const env = {
     hour, phase, sd, wet, year, tick,
@@ -355,7 +354,7 @@ const newDuck = (L, x, y, sex, rng, extra = {}) => ({ k: 'duck', L: L.id, x, y, 
 const uidD = o => o.uid ??= 1 + Math.floor(Math.random() * 2 ** 30);
 const freeDuck = o => !o.mate || o.mate.gone || o.mate.away;
 function duckPairing(grid, rng, d, tick, env) {
-  if (d.sex !== 'F' || d.young || !freeDuck(d) || (env.phase < 2 && !(env.phase === 0 && env.sd === 0)) || rng() > 0.05) return;
+  if (d.sex !== 'F' || d.young || !freeDuck(d) || (env.phase < 2 && !(env.phase === 0 && env.sd === PD[0])) || rng() > 0.05) return;
   let best = null, bs = 0;
   for (const m of grid.critters) {
     if (m.k !== 'duck' || m.sex !== 'M' || m.young || m.gone || m.L !== d.L || !freeDuck(m) || Math.hypot(m.x - d.x, m.y - d.y) > 4) continue;
@@ -899,7 +898,7 @@ export function spawnDucks(grid, rng, list, L, n) {
 // Una vez por día: en la época de cría nacen los patitos; algunos no llegan a grandes (lucios, zorros, garzas).
 export const hunterName = (w, e) => ({ dog: 'perro', cat: 'gato', fox: 'zorro', wolf: 'lobo', bear: 'oso', snake: 'culebra', viper: 'víbora cornuda', cobra: 'cobra', boa: 'boa', ratel: 'tejón', meerkat: 'suricata' })[w?.get(e, 'Species')?.id] ?? 'cazado';   // quién lo cazó (para la cadena alimentaria)
 function duckDay(grid, rng, list, env, cs) {
-  const spring = env.phase === 0 && env.sd >= 1, early = env.phase === 1 && env.sd <= 2;   // la época de poner, y los primeros días después
+  const spring = env.phase === 0 && env.sd >= PD[1], early = env.phase === 1 && env.sd <= PD[2];   // la época de poner, y los primeros días después
   if (!spring && !early) return null;
   let born = 0, again = 0;
   const lakes = [];
@@ -911,7 +910,7 @@ function duckDay(grid, rng, list, env, cs) {
     const L = grid.lakes[m.L];
     if (!L || !livable(L)) continue;
     if (env.tick - m.lost.at < (m.lost.stage > 0.5 ? 1.5 : 0.5) * TICKS_PER_DAY) continue;
-    const chance = spring ? (env.sd <= 3 ? 0.9 : 0.7) : 0.25;
+    const chance = spring ? (env.sd <= PD[3] ? 0.9 : 0.7) : 0.25;
     if ((m.tries ?? 1) >= 4 || (m.vf ?? 1) < 0.35 || breedBlockC(m) || rng() > chance) { if (!spring || (m.tries ?? 1) >= 4) m.lost = null; continue; }
     const males = list.filter(o => o.k === 'duck' && o.sex === 'M' && o.L === m.L && !o.young && !o.flock && !o.gone);
     if (!males.length) continue;                                         // sin un macho no hay huevos fecundados
@@ -2129,7 +2128,7 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
     const land = bd >= 1.5;                                             // lejos de la playa: aparecen donde se tocó y van solos hasta la arena
     for (let k = 0; k < 4; k++) {
       const j = bt.filter(i => Math.hypot(i % grid.w - best % grid.w, ((i / grid.w) | 0) - ((best / grid.w) | 0)) < 4);
-      const c = newCrab(grid, j[Math.floor(rng() * j.length)] ?? best, rng, { s: 'pick', t: 30, sex: k % 2 ? 'F' : 'M', born: (grid.tickNow ?? 0) - TICKS_PER_DAY * PHASE_DAYS * 4 });
+      const c = newCrab(grid, j[Math.floor(rng() * j.length)] ?? best, rng, { s: 'pick', t: 30, sex: k % 2 ? 'F' : 'M', born: (grid.tickNow ?? 0) - YEAR });
       if (land) { c.x = x + 0.2 + rng() * 0.6; c.y = y + 0.3 + rng() * 0.6; c.s = 'home'; c.v = 0.05; c.out = 1; }
       list.push(c);
     }
@@ -2143,7 +2142,7 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
     if (at < 0) return 'Las tortugas marinas nadan en el mar, cerca de la costa';
     const land = at !== y * grid.w + x;                                 // lejos de la costa: aparecen donde se tocó y van solas hasta ahí
     for (const sex of ['F', 'M']) {
-      const t = newTurtle(grid, at % grid.w + 0.5 + (sex === 'M' ? 0.8 : 0), ((at / grid.w) | 0) + 0.5, sex, rng, { born: (grid.tickNow ?? 0) - TICKS_PER_DAY * PHASE_DAYS * 4 * 6, lastNest: -9 });
+      const t = newTurtle(grid, at % grid.w + 0.5 + (sex === 'M' ? 0.8 : 0), ((at / grid.w) | 0) + 0.5, sex, rng, { born: (grid.tickNow ?? 0) - YEAR * 6, lastNest: -9 });
       if (land) { t.tx = t.x; t.ty = t.y; t.x = x + 0.5 + (sex === 'M' ? 0.9 : 0); t.y = y + 0.6; t.face = t.tx >= t.x ? 1 : -1; t.s = 'back'; t.v = 0.012; t.out = 1; }
       list.push(t);
     }
@@ -2156,7 +2155,7 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
     return on === 'lava' ? 'Un cocodrilo. ¡Cayó en la lava!' : seaWet(grid, x + 0.5, y + 0.5) ? 'Un cocodrilo en el mar: nada hasta el agua dulce más cercana' : txt;
   }
   if (kind === 'jaguar') {
-    list.push(newJaguar(rng, x + 0.5, y + 0.6, { out: 1, born: (grid.tickNow ?? 0) - TICKS_PER_DAY * PHASE_DAYS * 4 * 3 }));
+    list.push(newJaguar(rng, x + 0.5, y + 0.6, { out: 1, born: (grid.tickNow ?? 0) - YEAR * 3 }));
     return 'Un jaguar: de día descansa en una rama y al atardecer sale a cazar monos, ciervos, jabalíes y conejos' + swam;
   }
   if (kind === 'monkey') {                                              // un mono: aparece en el piso y camina hasta los árboles
@@ -2182,7 +2181,7 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
     }
     const mates = mk.filter(c => c.troop === T.id && !c.young), males = mates.filter(c => c.sex === 'M').length;
     const sex = mates.length ? (males <= mates.length - males ? 'M' : 'F') : (rng() < 0.5 ? 'M' : 'F');   // equilibra la tropa
-    const m = newMonkey(rng, T.id, x + 0.5, y + 0.6, 0, { out: 1, sex, born: (grid.tickNow ?? 0) - TICKS_PER_DAY * PHASE_DAYS * 4 * 3 });
+    const m = newMonkey(rng, T.id, x + 0.5, y + 0.6, 0, { out: 1, sex, born: (grid.tickNow ?? 0) - YEAR * 3 });
     m.s = 'walk'; m.goal = home; m.tx = home % grid.w + 0.5; m.ty = ((home / grid.w) | 0) + 0.7; m.tz = 0; m.face = m.tx >= m.x ? 1 : -1;
     list.push(m);
     const who = sex === 'F' ? 'Una mona' : 'Un mono';

@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v457 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v458 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -12,6 +12,13 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
+- **El tiempo del mundo** (27 dic, aprobado; una versión por etapa). El dueño eligió año de 8 días, día de 6 minutos y velocidad «Máx». Medido antes de empezar (tres semillas, 24 días): con el día de 4 minutos los pueblos pasan hambre; con el año de 8 días y las épocas de cría corregidas les va igual o mejor que hoy.
+  1. Todo el tiempo en `core/calendar.js`: hecho (v458).
+  2. Velocidad «Máx» que casi no dibuja, y la velocidad real junto al reloj.
+  3. Año de 8 días (`PHASE_DAYS = 2`), reloj «Año · Día · Hora», y convertir las partidas viejas: a las especies que viven en años (`LIFE` en `critter-mind.js`) hay que pasarles la edad a la misma etapa de vida, y los contadores de año (`bredYear`, `lastNest`, `turtleYouth`...) al número nuevo. Las aves rapaces: que los pichones lleguen a irse del nido (`RAPTOR`).
+  4. Equilibrio: las especies que desaparecen (ver el punto de abajo) y las que ahora crían más seguido.
+  5. Historial permanente y un resumen de lo que pasó mientras iba rápido.
+  6. Optimizar criaturas chicas, animales e insectos; después ver si vale la pena un Web Worker.
 - **Animales que se mueren de hambre** (27 dic). A medias en la rama `claude/hambre-de-los-grandes`: sale de la v454 y solo toca `src/ai/elephants.js`, sin probar y sin número de versión. Medido 32 días sin gente en 2026, 11 y 777 (con la v453 y el cambio de los elefantes puesto): murieron con el hambre en cero 8 nutrias, 7 cerdos hormigueros, 2 serpientes y una cría de elefante.
   - **Elefantes, escrito sin comprobar:** en la 11 (v453) murieron dos que pasaban el día yendo al agua y huyendo de las abejas. La sospecha es un panal cerca del agua y los árboles, porque `LeaveBees` les gana a todas las demás tareas; no se siguió paso a paso. En la rama, con mucha sed o hambre se arriman igual (`shy`). Con eso terminaron 9 elefantes en cada isla, pero no se corrió la misma medición sin el cambio. Falta comparar y pasar `herramientas/revisar.mjs`.
   - **Nutrias, causa encontrada, sin código:** en la 777 hay dos caimanes en el lago donde pescan (cerca de 116,80). `Fish` (`src/ai/otters.js`) las saca del agua si ven uno a menos de 3 casillas, y vuelven enseguida al mismo lago: el recuerdo de buena pesca (`M.good`, hasta +30) anula el rechazo por el caimán (`M.jaws`, −30). Además, al escapar sueltan el pez ya cazado (`job.meal = null`) y se pierde. Idea: que se lleven el pez, que `M.good` no valga cerca de un caimán y que elijan otra orilla u otra agua.

@@ -22,10 +22,10 @@ import { taste, ate, mealFrac } from '../ai/diet.js';
 import { armedOf, strikeBack } from './armed.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PHASE_DAYS } from './climate.js';
+import { PD, YEAR } from '../core/calendar.js?v=458';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
-import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=457';
+import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=458';
 import { FIRST_LAND } from './biomes.js';
 import { die, mindOfC } from './critter-mind.js';
 import { hidden, guarded } from '../ai/senses.js';
@@ -38,7 +38,7 @@ import { contest, rivalOf, bond, defend } from '../ai/relations.js';
 import { crocLeaves, crocTrek, settle } from '../ai/moving.js';
 import { claim, myKill, biteC, fillOf, cover, killText } from '../ai/larder.js';
 
-const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
+const DAY = TICKS_PER_DAY;
 const ECS_PREY = new Set(preyIn('caiman', Object.keys(SPECIES)).filter(b => b !== 'human'));   // (a una persona, aparte: más abajo)   // de la cadena alimentaria (foodweb.js)
 const ODDS = { human: 0.4, caiman: 0.3, duck: 0.35, frog: 0.45, pfish: 0.25, monkey: 0.3, parrot: 0.25, toucan: 0.25, sloth: 0.5, anteater: 0.25, rabbit: 0.4, mouse: 0.5, deer: 0.3, elephant: 0.08, pig: 0.35, cerdoli: 0.28, boar: 0.2, sheep: 0.35, goat: 0.3, fox: 0.3, chicken: 0.45 };
 export const CAIMAN_ATE = { human: 'a una persona', caiman: 'un cocodrilito ajeno', duck: 'un pato', frog: 'una rana', pfish: 'un pez', monkey: 'un mono', parrot: 'un loro', toucan: 'un tucán', sloth: 'un perezoso', anteater: 'un oso hormiguero', rabbit: 'un conejo', mouse: 'un ratón', deer: 'un ciervo', elephant: 'una cría de elefante', pig: 'un cerdo', cerdoli: 'un cerdolí', boar: 'un jabalí', sheep: 'una oveja', goat: 'una cabra', fox: 'un zorro', chicken: 'una gallina', carrion: 'carroña' };
@@ -389,7 +389,7 @@ export function caimanDay(grid, rng, list, tick, env, cs) {
   const all = list.filter(c => c.k === 'caiman' && !c.gone);
   let news = null;
   for (const c of all) if (c.young && !c.mom && tick - (c.born ?? tick) > YEAR * 1.5) c.young = false;   // a los dos años ya es grande
-  if (env.phase === 1 && env.sd >= 1 && env.sd <= 3) for (const f of all) {   // una vez por año: la hembra hace el nido (si un día no puede, lo intenta otro)
+  if (env.phase === 1 && env.sd >= PD[1] && env.sd <= PD[3]) for (const f of all) {   // una vez por año: la hembra hace el nido (si un día no puede, lo intenta otro)
     if (f.sex !== 'F' || f.young || f.nest || f.bredYear === env.year || tick - (f.born ?? 0) < YEAR * 2) continue;
     const L = grid.lakes[f.L];
     if (!L || (f.vf ?? 0.6) < 0.5 || breedBlockC(f) || !all.some(m => m.sex === 'M' && !m.young && m.L === f.L)) continue;

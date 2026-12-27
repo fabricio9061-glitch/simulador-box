@@ -10,7 +10,7 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
-import { PHASE_DAYS, phaseOf } from './climate.js';
+import { YEAR, phaseOf } from '../core/calendar.js?v=458';
 import { fed } from './vitals.js';
 import { groundVia } from './ground-path.js';
 import { bornAt, goingHome, homeward, rateAt } from './habitat.js';
@@ -27,7 +27,7 @@ import { remember } from '../ai/mind.js';
 import { ate } from '../ai/diet.js';
 import { eats } from '../data/foodweb.js';
 
-const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
+const DAY = TICKS_PER_DAY;
 const GO = { tunnel: 0.022, dash: 0.05, walk: 0.02, swim: 0.032 };
 const CARRY = 3 * DAY, NURSE = 2.2 * DAY, HILLS = 7, HILL_LIFE = 3 * DAY;   // la preñez, cuánto tarda en irse la cría, cuántos montoncitos tiene cada uno y cuánto duran
 const BITE = { maggot: 0.12, cricket: 0.22, beetle: 0.25, spider: 0.15, caterpillar: 0.2, ant: 0.04, termite: 0.06, nymph: 0.22 };

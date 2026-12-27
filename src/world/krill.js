@@ -18,7 +18,7 @@
 //   individuo no le queda ninguno de sus n, se murió. También se mueren de a poco por otros bichos del mar, de hambre
 //   y de viejos.
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PHASE_DAYS } from './climate.js';
+import { PD, YEAR } from '../core/calendar.js?v=458';
 import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
 import { ate } from '../ai/diet.js';
@@ -27,7 +27,7 @@ import { parSnap } from './pond-life.js';
 import { DEEP, tileI, seaWetAt, openSpot, edgeOf } from './sea.js';
 import { icyAt, icyTile } from './ice-sea.js';
 
-const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
+const DAY = TICKS_PER_DAY;
 const RDAY = YEAR / 365;                                                 // un día de verdad, en ticks (el año del juego dura 24 días)
 const K_V = 0.012;                                                       // lo que nada (casillas por tick)
 export const SPLIT = 70;                                                 // individuos: más que esto y el enjambre se parte
@@ -263,7 +263,7 @@ export function krillDay(grid, rng, list, tick, env) {
   const krill = list.filter(c => c.k === 'krill' && !c.gone);
   let news = null, broods = 0, kgAll = 0, eggsAll = 0;
   for (const c of krill) if (eats(c, tick)) kgAll += kgOf(c);
-  const spawning = (env.phase === 0 && env.sd >= 2) || env.phase === 1;
+  const spawning = (env.phase === 0 && env.sd >= PD[2]) || env.phase === 1;
   let room = MAX_SI - krill.length;
   if (spawning) {
     const bySw = new Map();

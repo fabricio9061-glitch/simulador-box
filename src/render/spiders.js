@@ -1,11 +1,12 @@
 // Las telas de araña y lo que hay en ellas: la dueña, el macho que la corteja, las crías amontonadas, la bolsa de huevos y las presas
 // envueltas (world/spiders.js). Van en el orden de quienes caminan, para que el que pasa adelante las tape. La araña que anda por el suelo o
 // vuela con su hilo la dibuja insects.js, con spiderBody. La tela está a 32 píxeles por casilla, como los demás insectos.
-import { owns } from './pointed.js?v=457';
-import { TILE } from './terrain-render.js?v=457';
+import { hourOf } from '../core/calendar.js?v=458';
+import { owns } from './pointed.js?v=458';
+import { TILE } from './terrain-render.js?v=458';
 import { outlined } from './sprites.js';
 import { hash } from '../core/rng.js';
-import { spiderFrame, sacFrame, packetFrame } from './bug-frames.js?v=457';
+import { spiderFrame, sacFrame, packetFrame } from './bug-frames.js?v=458';
 import { bulk } from '../world/spiders.js';
 
 const PICK = '#f2c94c', P = 32;
@@ -81,7 +82,7 @@ export function drawWeb(ctx, cam, grid, q, now, picked) {
   if (q.built > 0) {
     const part = Math.floor(q.built * 24), torn = Math.round(q.tear * 6), pick = picked?.k === 'web' && picked.o === q;
     ctx.drawImage(threads(q, part, torn, pick), Math.round(x - CX * u + jig), Math.round(y - CY * u), Math.ceil(CW * u), Math.ceil(CH * u));
-    const hour = tick % 3600 / 150; if (q.built >= 1 && hour > 5 && hour < 8.5) dew(ctx, q, x + jig, y, u, now);
+    const hour = hourOf(tick); if (q.built >= 1 && hour > 5 && hour < 8.5) dew(ctx, q, x + jig, y, u, now);
   }
   const stamp = (img, dx, dz, s) => ctx.drawImage(img, Math.round(x + dx * t - img.width * s / 2 + jig), Math.round(y - dz * t - img.height * s / 2), Math.ceil(img.width * s), Math.ceil(img.height * s));
   for (const p of q.prey) stamp(packetFrame(p.k === 'hopper' || p.k === 'cricket' || p.k === 'butterfly' || p.k === 'dragonfly' || p.k === 'spider'), p.dx, p.dz, u * 0.8);

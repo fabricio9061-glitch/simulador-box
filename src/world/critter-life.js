@@ -11,7 +11,7 @@ import { INCUBATE, atNest, waitsFood } from './brood.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { packDrink } from './drinking.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PHASE_DAYS } from './climate.js';
+import { PD, YEAR } from '../core/calendar.js?v=458';
 import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
 import {
@@ -22,7 +22,7 @@ import { cliffHome, cliffPerch } from './vultures.js';
 import { settlePair } from './swallows.js';
 import { die } from './critter-mind.js';
 
-export const YEAR = PHASE_DAYS * 4 * TICKS_PER_DAY;
+export { YEAR };
 export const newCritterState = () => ({
   init: false, year: -1, said: {}, batOut: {}, trees: 0, treesAt: -1e9, flocks: [],
   south: [],          // patos que se fueron de la isla (partidas viejas): { sex, L (su lago) }
@@ -251,13 +251,13 @@ function frogDay(grid, rng, list, tick, env, cs) {
   for (const L of grid.lakes) {
     if (L.sea) continue;
     const frogs = byLake.get(L.id) ?? [];
-    if (phase === 0 && sd === 0 && !cs.bred['fw' + L.id]) {
+    if (phase === 0 && sd === PD[0] && !cs.bred['fw' + L.id]) {
       cs.bred['fw' + L.id] = true;
       for (const f of frogs) {
         if (f.young) f.young = false;                                      // las ranitas del año pasado ya son grandes
       }
     }
-    if (phase === 0 && sd >= 1 && sd <= 3 && !cs.bred['f' + L.id] && frogLake(L)) {
+    if (phase === 0 && sd >= PD[1] && sd <= PD[3] && !cs.bred['f' + L.id] && frogLake(L)) {
       const adults = frogs.filter(f => !f.gone && !f.young && f.s !== 'hib');
       const moms = adults.filter(f => f.sex === 'F' && (f.vf ?? 0.6) > 0.3);
       if (moms.length && adults.some(f => f.sex === 'M')) {
@@ -352,7 +352,7 @@ function raptorDay(grid, rng, list, tick, env, cs, kind) {
     for (let k = 0; k < n; k++) list.push(raptor(kind, f.home, rng() < 0.5 ? 'M' : 'F', grid, rng, tick, { young: true, nest: true, vf: 0.85 }));
     f.eggs = null; f.sit = false; if (n) news ??= CHICKS[kind](n);
   }
-  if (phase === 0 && sd === R.lay) for (const f of birds) {
+  if (phase === 0 && sd === PD[R.lay]) for (const f of birds) {
     if (f.sex !== 'F' || f.young || !f.mate || f.floater || f.bredYear === env.year || breedBlockC(f)) continue;
     f.bredYear = env.year;
     const food = ((f.vf ?? 0.6) + (f.mate.vf ?? 0.6)) / 2;
@@ -366,8 +366,8 @@ function raptorDay(grid, rng, list, tick, env, cs, kind) {
     f.eggs = { n, at: tick, home: f.home };
     news ??= LAID[kind](n);
   }
-  if (phase === R.fledge[0] && sd >= R.fledge[1]) for (const c of birds) if (c.young && c.nest) c.nest = false;   // ya vuelan
-  if (phase === R.leave[0] && sd >= R.leave[1]) for (const c of birds) if (c.young && !c.nest) {
+  if (phase === R.fledge[0] && sd >= PD[R.fledge[1]]) for (const c of birds) if (c.young && c.nest) c.nest = false;   // ya vuelan
+  if (phase === R.leave[0] && sd >= PD[R.leave[1]]) for (const c of birds) if (c.young && !c.nest) {
     c.young = false;
     const h = kind === 'owl' ? owlSpot(grid, rng, homeXY(grid, c.home), c) : freeHome(grid, rng, kind, homeXY(grid, c.home));
     if (h >= 0) c.home = h;
@@ -398,8 +398,8 @@ function sharkDay(grid, rng, list, tick, env, cs) {
     }
   }
   if (!sharks.length) return null;
-  if (env.phase === 0 && env.sd === 0) for (const c of sharks) if (c.young && tick - (c.born ?? 0) > YEAR * 0.75) c.young = false;
-  if (env.phase !== 0 || env.sd !== 2 || !sharks.some(c => c.sex === 'M' && !c.young)) return null;
+  if (env.phase === 0 && env.sd === PD[0]) for (const c of sharks) if (c.young && tick - (c.born ?? 0) > YEAR * 0.75) c.young = false;
+  if (env.phase !== 0 || env.sd !== PD[2] || !sharks.some(c => c.sex === 'M' && !c.young)) return null;
   let born = 0;
   for (const f of sharks) {
     if (f.sex !== 'F' || f.young || f.bredYear === env.year) continue;
@@ -419,11 +419,11 @@ function anteaterDay(grid, rng, list, tick, env) {
   const all = list.filter(c => c.k === 'anteater' && !c.gone);
   if (!all.length) return null;
   let news = null;
-  if (env.phase === 2 && env.sd >= 3) for (const c of all) if (c.young && c.mom) {
+  if (env.phase === 2 && env.sd >= PD[3]) for (const c of all) if (c.young && c.mom) {
     c.young = false; c.mom = null; c.z = 0; c.s = 'walk'; c.t = 0; c.born ??= tick;
     news ??= 'La cría del oso hormiguero ya es grande: se bajó del lomo de su madre y se fue por su cuenta';
   }
-  if (env.phase === 0 && env.sd === 3) for (const f of all) {
+  if (env.phase === 0 && env.sd === PD[3]) for (const f of all) {
     if (f.sex !== 'F' || f.young || f.bredYear === env.year) continue;
     f.bredYear = env.year;
     if ((f.vf ?? 0.6) < 0.45 || breedBlockC(f) || all.some(c => c.mom === f)) continue;
@@ -447,7 +447,7 @@ export function batDay(grid, rng, env, cs) {
   for (const b of bats) if (b.young && phase >= 2) { b.young = false; b.mom = null; }   // la cría ya vuela sola
   caves.forEach((c, k) => {
     const here = bats.filter(b => b.cave === k);
-    if (phase === 1 && sd >= 1 && !cs.bred['b' + k]) {                    // una vez por año, cada hembra bien comida tiene una cría
+    if (phase === 1 && sd >= PD[1] && !cs.bred['b' + k]) {                    // una vez por año, cada hembra bien comida tiene una cría
       cs.bred['b' + k] = true;
       const dads = here.filter(b => b.sex === 'M' && !b.young);
       let pups = 0;
