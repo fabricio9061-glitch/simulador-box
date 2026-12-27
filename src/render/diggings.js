@@ -7,11 +7,12 @@ import { hash } from '../core/rng.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { onRock } from '../world/ground.js';
 import { burrowLook } from '../world/warren.js';
-import { TILE } from './terrain-render.js?v=418';
+import { TILE } from './terrain-render.js?v=419';
 import { vnoise, lerpArr } from './noise.js';
 import { ORE, ORE_HITS } from '../world/ores.js';
 import { isTermite } from '../world/savanna.js';
-import { craterAge } from '../world/bombs.js?v=418';
+import { craterAge } from '../world/bombs.js?v=419';
+import { crackAge, canCrack } from '../world/quake.js?v=419';
 
 const G = 8;                                               // puntos por casilla (GX de ground.js)
 export const M = { NONE: 0, EARTH: 1, WET: 2, HOLE: 3, STRAW: 4, ROOT: 5, BONE: 6, DIRT: 7, TRAIL: 8, STONE: 9, PEBBLE: 10, TURF: 11,
@@ -133,6 +134,25 @@ function crater({ cx, foot, R, old, sd, filled }) {
     const reach = 1.3 + (vnoise(Math.cos(a) * 5 + 20, Math.sin(a) * 5 + 20, sd + 3) - 0.25) * 1.1 * (1 - old);     // las lenguas de tierra que voló
     if (r < reach && n2 + 0.5 > (r - 1.1) * 0.9) return say(M.EARTH, 2.6 + n2 * 1.8 - sun * 0.5, false);
     if (r < 1.34 && sun > 0) out.lift = -1.1 * soft;                                                              // su sombra, hacia abajo a la derecha
+  };
+}
+// Una grieta del terremoto: el suelo abierto en una línea quebrada, ancha en el medio y fina en las puntas. Adentro, el hueco negro y la
+// pared de tierra del lado que mira a la luz; afuera, terrones. old: de 0 (nueva) a 1 (tapada). shut: casillas donde ya hicieron algo encima.
+function crack({ line, old, sd, shut }) {
+  const n = line.length - 1, wide = 2.5 * (1 - old * 0.8);
+  return (X, Y) => {
+    if (shut.has((Y >> 3) * 4096 + (X >> 3))) return;
+    const x = X + 0.5 + (vnoise(X / 3, Y / 3, sd) - 0.5) * 2.6, y = Y + 0.5 + (vnoise(X / 3, Y / 3, sd + 1) - 0.5) * 2.6;
+    let d = 99, along = 0, side = 0;
+    for (let k = 0; k < n; k++) {
+      const [ax, ay] = line[k], dx = line[k + 1][0] - ax, dy = line[k + 1][1] - ay, u = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))), ox = x - ax - dx * u, oy = y - ay - dy * u, e = Math.hypot(ox, oy);
+      if (e < d) { d = e; along = (k + u) / n; side = ox * 0.6 + oy * 0.8; }
+    }
+    if (d > 7) return;
+    const w = wide * (0.25 + 0.75 * Math.sin(Math.PI * Math.min(1, along * 0.86 + 0.14))) + (vnoise(X / 2.2, Y / 2, sd + 2) - 0.5) * 0.7, h = hash(X, Y, sd + 3) - 0.5;
+    if (d < w) return old > 0.55 ? say(M.WET, 1.4 + h) : say(M.HOLE, d > w - 1 && side < 0 ? 0 : side > w * 0.35 ? 2 : 1);
+    if (d < w + 1.2) return say(M.EARTH | UP, side > 0 ? 3.9 + h : 1.7 + h);                          // el borde partido: claro el que mira a la luz
+    if (d < w + 3.4 && h + 0.5 < (w + 3.4 - d) * 0.2 * (1 - old)) return say(M.EARTH, 2.6 + h * 2, false);
   };
 }
 // La obsidiana: lascas de vidrio negro paradas, que quedaron donde se enfrió la lava.
@@ -272,6 +292,14 @@ export function gather(grid, tick) {
   for (const c of grid.craters ?? []) {
     const old = Math.floor(craterAge(c, tick) * 8) / 8, R = c.r * G * (1 - old * 0.3), filled = new Set(c.fill.map(i => ((i / W) | 0) * 4096 + i % W));
     add(`crt${c.seed}|${c.at}`, `${old}|${c.fill.length}`, crater, { cx: Math.round(c.x * G), foot: Math.round(c.y * G), R, old, filled, sd: c.seed }, [R * 2.1, R * 2.1, R * 1.6, R * 1.6]);
+  }
+  for (const c of grid.cracks ?? []) {
+    const old = Math.floor(crackAge(c, tick) * 6) / 6, line = c.pts.map(([x, y]) => [x * G, y * G]), xs = line.map(q => q[0]), ys = line.map(q => q[1]), shut = new Set();
+    if (old >= 1) continue;
+    const x0 = Math.min(...xs) - 9, x1 = Math.max(...xs) + 9, y0 = Math.min(...ys) - 9, y1 = Math.max(...ys) + 9;
+    for (let ty = Math.floor(y0 / G); ty <= y1 / G; ty++) for (let tx = Math.floor(x0 / G); tx <= x1 / G; tx++) if (!grid.inside(tx, ty) || !canCrack(grid, ty * W + tx)) shut.add(ty * 4096 + tx);
+    let sig = 0; for (const v of shut) sig = (sig * 31 + v) % 1000003;
+    list.push({ key: `crk${c.seed}|${c.at}|${c.pts[0]}`, sig: `${old}|${sig}`, make: crack, p: { line, old, shut, sd: c.seed }, x0: Math.floor(x0), x1: Math.ceil(x1), y0: Math.floor(y0), y1: Math.ceil(y1) });
   }
   const cs = grid.critterState;
   for (const n of cs?.tortNests ?? []) add(`tor${n.x},${n.y}`, '', cache, { cx: n.x * G, foot: n.y * G, rx: 3.4, ry: 1.9, sd: seed(n.x, n.y) }, [6, 6, 4, 4]);

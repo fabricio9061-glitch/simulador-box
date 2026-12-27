@@ -31,9 +31,10 @@ import { windAt } from './scent.js';
 import { SPECIES } from '../data/species.js';
 
 const WALK = 0.016, SILK = 0.028, NEAR = 3;                             // cuánto camina por tick en el suelo y por la seda; a cuánto quiere tener a otra
-const FOOD = { fly: 0.24, butterfly: 0.36, bee: 0.34, hopper: 0.42, cricket: 0.4, termite: 0.12, ant: 0.06, spider: 0.35 };
-const STRONG = { fly: 0.0008, butterfly: 0.004, bee: 0.0022, hopper: 0.007, cricket: 0.006, termite: 0.0004, ant: 0.0004, spider: 0.01 };   // por tick, que se suelte
-const SEEN = { fly: 0.85, butterfly: 0.55, bee: 0.4, hopper: 0.8, cricket: 0.85, termite: 0.9, ant: 0.9, spider: 0.5 };   // que no vea los hilos y choque
+const FOOD = { fly: 0.24, butterfly: 0.36, bee: 0.34, dragonfly: 0.45, hopper: 0.42, cricket: 0.4, termite: 0.12, ant: 0.06, spider: 0.35 };
+const STRONG = { fly: 0.0008, butterfly: 0.004, bee: 0.0022, dragonfly: 0.008, hopper: 0.007, cricket: 0.006, termite: 0.0004, ant: 0.0004, spider: 0.01 };   // por tick, que se suelte
+const SEEN = { fly: 0.85, butterfly: 0.55, bee: 0.4, dragonfly: 0.2, hopper: 0.8, cricket: 0.85, termite: 0.9, ant: 0.9, spider: 0.5 };   // que no vea los hilos y choque
+const DART = new Set(['fly', 'hunt', 'duel', 'court']);                    // la libélula, volando suelta (la pareja unida, no)
 const HOLLOW = new Set(['mouse', 'chicken', 'rabbit', 'snake', 'cobra', 'viper', 'boa']);   // pasan por abajo sin romperla
 const treeJitter = (x, y) => (hash(x, y, 77) - 0.5) * 5 / 16;             // el corrimiento del árbol al dibujarlo (insects.js)
 const tally = (grid, k) => { const e = grid.eth ??= {}; e[k] = (e[k] ?? 0) + 1; };
@@ -129,7 +130,7 @@ function webMap(grid, tick) {
 export function webCatch(grid, rng, b, tick) {
   if (b.net != null) return struggle(grid, rng, b, tick);
   if (!grid.webs?.length || STRONG[b.k] == null || b.s === 'in' || b.s === 'float') return false;
-  const air = b.k === 'hopper' || b.k === 'cricket' ? b.s === 'hop' : b.k === 'ant' || b.k === 'termite' ? b.s === 'wing' : b.k === 'spider' ? b.s === 'drift' : (b.z ?? 0) > 0.08;
+  const air = b.k === 'hopper' || b.k === 'cricket' ? b.s === 'hop' : b.k === 'ant' || b.k === 'termite' ? b.s === 'wing' : b.k === 'spider' ? b.s === 'drift' : b.k === 'dragonfly' ? DART.has(b.s) : (b.z ?? 0) > 0.08;
   if (!air) return false;
   const l = webMap(grid, tick).get(Math.floor(b.y) * grid.w + Math.floor(b.x)); if (!l) { b.by = undefined; return false; }
   const q = l.find(q => !q.gone && Math.abs(b.y - q.y) < 0.5 && Math.hypot(b.x - q.x, (b.z ?? 0) - q.z) < q.r + 0.1);
@@ -137,10 +138,11 @@ export function webCatch(grid, rng, b, tick) {
   if (b.by === q.id) return false;                                       // ya la esquivó: hasta que salga de ahí no vuelve a chocar
   b.by = q.id;
   if (rng() > SEEN[b.k] * (1 - q.tear * 0.8) * (q.built < 1 ? 0.6 : 1) || (b.k === 'spider' && q.own === b.sid)) return false;
+  if (b.k === 'dragonfly') { b.s = 'fly'; b.prey = b.foe = null; }
   b.net = q.id; b.ns = b.s; b.y = q.y; b.netAt = tick; q.got = tick; q.tear = Math.min(1, q.tear + (b.k === 'hopper' ? 0.14 : 0.05)); q.shake = tick + 60;
   return true;
 }
-function free(b) { b.net = undefined; b.by = undefined; b.wrap = undefined; if (b.k === 'fly') { b.s = 'buzz'; b.t = 0; } else if (b.k === 'butterfly') { b.s = 'fly'; b.alt = 0.9; b.tx = b.x + 2; b.ty = b.y + 1; b.f = -1; } else if (b.k === 'bee') b.s = 'back'; else if (b.k === 'spider') { b.s = 'rest'; b.z = 0; b.t = 20; } else if (b.k === 'hopper' || b.k === 'cricket') { b.s = 'sit'; b.z = 0; b.t = 30; } else b.s = b.ns ?? b.s; }
+function free(b) { b.net = undefined; b.by = undefined; b.wrap = undefined; if (b.k === 'fly') { b.s = 'buzz'; b.t = 0; } else if (b.k === 'butterfly') { b.s = 'fly'; b.alt = 0.9; b.tx = b.x + 2; b.ty = b.y + 1; b.f = -1; } else if (b.k === 'dragonfly') { b.s = 'fly'; b.t = 0; b.to = null; } else if (b.k === 'bee') b.s = 'back'; else if (b.k === 'spider') { b.s = 'rest'; b.z = 0; b.t = 20; } else if (b.k === 'hopper' || b.k === 'cricket') { b.s = 'sit'; b.z = 0; b.t = 30; } else b.s = b.ns ?? b.s; }
 export { free as unstick };
 function struggle(grid, rng, b, tick) {
   const q = (grid.webs ?? []).find(o => o.id === b.net && !o.gone);
@@ -492,7 +494,7 @@ export const packSpider = b => { const o = { z: r2(b.z ?? 0), st: ['ball', 'drif
 export const unpackSpider = b => ({ ...b, s: b.st ?? 'rest', st: undefined, px: undefined, pz: undefined, z: b.st === 'rest' ? 0 : b.z ?? 0 });
 
 // ---- en palabras ----
-const NAMES = { fly: ['mosca', 'moscas'], butterfly: ['mariposa', 'mariposas'], bee: ['abeja', 'abejas'], hopper: ['saltamontes', 'saltamontes'], cricket: ['grillo', 'grillos'], termite: ['termita', 'termitas'], ant: ['hormiga con alas', 'hormigas con alas'], spider: ['araña', 'arañas'] };
+const NAMES = { fly: ['mosca', 'moscas'], butterfly: ['mariposa', 'mariposas'], bee: ['abeja', 'abejas'], dragonfly: ['libélula', 'libélulas'], hopper: ['saltamontes', 'saltamontes'], cricket: ['grillo', 'grillos'], termite: ['termita', 'termitas'], ant: ['hormiga con alas', 'hormigas con alas'], spider: ['araña', 'arañas'] };
 const count = l => { const n = {}; for (const p of l) n[p.k] = (n[p.k] ?? 0) + 1; return Object.entries(n).map(([k, v]) => `${v} ${NAMES[k]?.[v === 1 ? 0 : 1] ?? k}`).join(', '); };
 const doing = (b, q, tick) => {
   if (b.net != null) return '¡quedó pegada en la tela de otra!';

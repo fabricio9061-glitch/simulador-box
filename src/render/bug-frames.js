@@ -33,6 +33,14 @@ const WRIG = { h: '#54492c', a: '#8d8152', b: '#6f6540', t: '#c9c08c' };
 export const wrigglerFrame = w => rows('wrig' + w, [['.t..', '..a.', '..b.', '.a..', 'bab.', '.hh.', '.hh.'], ['.t..', '.a..', '.b..', '.a..', 'bab.', '.hh.', '.hh.'], ['.t..', 'a...', 'b...', '.a..', 'bab.', '.hh.', '.hh.']][w], WRIG);
 // pupa: en tierra, un barrilito marrón con anillos; en el agua, una coma gorda
 export const grubPupaFrame = wet => rows('grubpupa' + (wet ? 1 : 0), wet ? ['t.t..', '.hhh.', 'hbbhh', 'hbh.a', '.h.ab', '...b.'] : ['.oppo.', 'oqpqpo', 'rprprr', '.rrrr.'], { ...WRIG, o: '#a8642e', p: '#c8843e', q: '#e2a860', r: '#7a4420' });
+// libélula de costado, con las cuatro alas abiertas (dos para arriba y dos para abajo). up 1: alas altas; 0: a media altura; 2: posada, alas tendidas
+const DRAGON = { M: { a: '#2f7fb4', b: '#5fc0e4', c: '#1f4f78', T: '#5a9a4a', t: '#3c7034' }, F: { a: '#a8803a', b: '#d8b060', c: '#6a4a24', T: '#7a9a48', t: '#566e32' }, new: { a: '#d8ccA8', b: '#efe6cc', c: '#a89a78', T: '#d0d0a8', t: '#a8a880' } };
+export const dragonFrame = (who, up) => rows('dragon' + who + up, [
+  ['..............', '......ww.ww...', '.......vw.vw..', 'cabcabcatTTEe.', '.......wv.wv..', '......ww.ww...', '..............'],
+  ['.....w...w....', '.....vw..vw...', '......vw.vw...', 'cabcabcatTTEe.', '......wv.wv...', '.....wv..wv...', '.....w...w....'],
+  ['..............', '....www.ww....', '......vvwvv...', 'cabcabcatTTEe.', '......wvwwv...', '.....k..k.k...', '..............']][up], { ...DRAGON[who], E: '#7a3a2a', e: '#c8694a', k: '#2a221c', w: WING, v: WING2 });
+// la cría: chata y parda, con tres pares de patas y la cola en punta. st 0: quieta; 1: camina; 2: la mandíbula afuera
+export const nymphFrame = st => rows('nymph' + st, [['............', '..bcbbTTt...', 'cbababTTthe.', '..cbbcTTt...', '...k.k.k....'], ['............', '..bcbbTTt...', 'cbababTTthe.', '..cbbcTTt...', '..k.k.k.....'], ['............', '..bcbbTTt...', 'cbababTThejj', '..cbbcTTt..j', '...k.k.k....']][st], { a: '#a08a54', b: '#7e6a3e', c: '#55462a', T: '#8c7a48', t: '#6a5a34', h: '#76643a', e: '#1c1612', j: '#d8c48a', k: '#463a22' });
 // huevos de mosca: granitos de arroz amontonados
 export const flyEggFrame = wet => rows('flyegg' + (wet ? 1 : 0), wet ? ['..dada.', 'dadadad', '.adada.'] : ['.ab.ba.', 'abaabab', '.babba.'], { a: '#fffbea', b: '#e2d6b0', d: '#5c5236' });
 

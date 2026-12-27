@@ -1,7 +1,7 @@
 // Rendido: cualquier bicho (y criatura chica) que se queda sin energía deja de hacer lo suyo y se posa en el suelo a
 // descansar hasta recuperarse. Mientras tanto está quieto y a la vista: la gallina, el pato o la rana que pasa cerca lo
 // puede atrapar (insects.js: reactions y bugToPeck).
-const DOWN = { fly: 'rest', butterfly: 'sit', hopper: 'sit', cricket: 'sit' };   // cómo se ve posado cada uno
+const DOWN = { fly: 'rest', dragonfly: 'rest', butterfly: 'sit', hopper: 'sit', cricket: 'sit' };   // cómo se ve posado cada uno
 const TIRED_AT = 0.05, RESTED_AT = 0.45;
 const land = (grid, x, y) => grid.inside(Math.floor(x), Math.floor(y)) && !grid.lakeWet?.[Math.floor(y) * grid.w + Math.floor(x)] && (grid.terrainPassable?.(Math.floor(x), Math.floor(y)) ?? true);
 // Devuelve true si está rendido (y ya se ocupó de él): el paso normal de su especie no corre.

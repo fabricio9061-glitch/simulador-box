@@ -259,6 +259,12 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 - Las marcas de los animales (v339, `src/render/marks.js`) son una mezcla sobre el dibujo terminado: manchas blancas, oscuro, blanco entero, pelado. No hay que dibujar cada especie de nuevo.
 - `snag` es el árbol pelado sin nieve; `bare` lleva nieve y es solo para la tierra nevada.
 
+### Fuego, lava, agua y grietas (v416, `src/render/pours.js`)
+
+- El chorro de lava es una columna que ondula: borde naranja, medio amarillo y gotas casi blancas que bajan por adentro. El punto es el del suelo.
+- El chaparrón sale de una nube con volumen, en rayitas de tres celestes, y oscurece el suelo donde moja; se seca de a poco.
+- La grieta es un hueco del terreno (`crack` en `diggings.js`), no una raya negra: ancha en el medio y fina en las puntas, hueco negro, un borde con luz y terrones afuera. Con los días se angosta y se tapa.
+
 ### El ícono del juego (v269)
 
 ![Ícono](../assets/icono/icono-192.png)
@@ -362,6 +368,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 
 - **Las termitas** (v414, `termiteBody` en `render/termites.js`): la obrera pálida, de panza gorda y cabeza ámbar; el soldado más largo, con la cabeza grande color óxido y las mandíbulas afuera; las que fundan, marrones, con alas mientras vuelan. Se ve lo que llevan: una brizna o una bolita de barro. En la pared se dibujan de espaldas.
 - **Las arañas y sus telas** (v419, `render/spiders.js`; cuadros en `bug-frames.js`): vista de atrás, cabeza abajo, panza redonda con la cruz clara y patas con anillos, en cuatro colores (naranja, marrón, amarilla, rosada); el macho, flaco y de patas largas; la recién nacida, un puntito amarillo. La tela se dibuja sola con `q.ties`, siempre atada a un tronco o a una mata, nunca al aire: hilos claros y transparentes, espiral pareja, agujeros donde se rompió y rocío al amanecer. Las presas, bultitos de seda blanca; los huevos, una bolsita amarilla contra el tronco.
+- **Las libélulas** (v418, `dragonFrame` y `nymphFrame` en `bug-frames.js`): el macho azul y la hembra verdosa, con cuatro alas de vidrio que titilan al volar y quedan abiertas al posarse. La cría es barro oliva, con tres puntas en la cola, y crece de tamaño. La piel vacía queda pegada al tallo. En el menú, el retrato de `bug-portraits.js`.
 - **Las larvas de mosca** (v412, `grubFrame`, `wrigglerFrame` y `grubPupaFrame` en `bug-frames.js`): en la carne, blancas y gorditas, con la onda que les corre por el lomo; se dibujan encima del cuerpo, no antes. En el agua cuelgan cabeza abajo, color barro y algo transparentes, y se doblan al nadar. Crecen de tamaño según lo que comieron. La pupa es un barrilito marrón con anillos.
 
 ## Aldeanos (v248)

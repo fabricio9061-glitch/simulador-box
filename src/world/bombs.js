@@ -8,10 +8,10 @@
 // El meteorito trae hierro: queda una veta en el medio, y de ahí lo pueden picar.
 // La bomba gigante, además, deja la tierra radiactiva (radiation.js).
 // El dibujo está en render/blasts.js (lo que cae y la explosión) y render/diggings.js (el cráter). grid.blasts es solo para eso y el sonido.
-import { blastIce, breakIsle } from './ice-break.js?v=418';
+import { blastIce, breakIsle } from './ice-break.js?v=419';
 import { isleAt } from './ice-isle.js';
 import { leaveNest } from './fish-ways.js';
-import { leaveRuin, stub } from './ruins.js?v=418';
+import { leaveRuin, stub } from './ruins.js?v=419';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
@@ -26,8 +26,8 @@ import { remember } from '../ai/mind.js';
 import { GOOD_NAMES } from '../data/harvest.js';
 import { onRock, onCave } from './ground.js';
 import { tileAt, wetAt } from './anywhere.js';
-import { fling } from './powers.js?v=418';
-import { irradiate, giveDose } from './radiation.js?v=418';
+import { fling } from './powers.js?v=419';
+import { irradiate, giveDose } from './radiation.js?v=419';
 
 // r: hasta dónde llega el golpe; hole: radio del cráter; fall: ticks que tarda en llegar; fire: cuánto prende en el borde.
 export const BOMBS = {
@@ -184,7 +184,7 @@ function wreckNests(w, grid, tick, x, y, S, wet) {
   for (const o of grid.burrows ?? []) if (near(o.x + 0.5, o.y + 0.5, S.hole * 1.5)) o.dmg = Math.max(o.dmg ?? 0, 0.6);   // al borde: la boca se derrumba y hay que arreglarla
 }
 // El centro: no queda nada de lo que había. (Las madrigueras las cierra warren.js al ver el cráter.)
-function scour(grid, i) {
+export function scour(grid, i) {
   demolish(grid, i % grid.w, (i / grid.w) | 0);
   if (grid.tree[i]) { grid.tree[i] = 0; grid.treeVersion++; }
   if (grid.treeCutUntil[i]) { grid.treeCutUntil[i] = 0; if (grid.snag) grid.snag[i] = 0; }
@@ -204,12 +204,12 @@ function rob(w, s, tick, q, S, res) {
   for (const k of ['wood', 'wheat', 'berries', 'seeds', 'bread', 'hide', 'wool', 'meat', ...Object.keys(GOOD_NAMES)]) { const n = inv?.items?.[k] ?? 0; if (n >= 2) inv.items[k] -= Math.ceil(n * 0.5); }
   res.news.push(`${S.the} alcanzó ${s.st.hall ? 'el castillo' : s.st.kind === 'camp' ? 'el campamento' : 'el almacén'}: se perdió la mitad de lo guardado`);
 }
-function topple(w, grid, s, S, big, res) {
+export function topple(w, grid, s, S, big, res, how = 'blast') {
   const { st, ax, ay } = s, who = st.owners?.length ?? 0, i = ay * grid.w + ax;
   for (const e of w.query('Person', 'Brain')) { const b = w.get(e, 'Brain'); if (b.inside && (st.owners?.includes(e) || b.job?.tav === s.e)) { b.inside = false; b.inTavern = false; } }
   if (st.kind === 'plaza') for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (grid.inside(ax + dx, ay + dy) && grid.built[(ay + dy) * grid.w + ax + dx] === BUILD.PLAZA) demolish(grid, ax + dx, ay + dy);
   for (let k = 0; k < 4; k++) { burst(ax + Math.random(), ay - k * 0.5, 'wood'); burst(ax + Math.random(), ay - k * 0.4, 'dust'); }
-  leaveRuin(w, grid, s.e, 'blast', grid.tickNow ?? 0); w.destroy(s.e); grid.blocked[i] = 0; grid.buildVersion++; res.destroyed = true;
+  leaveRuin(w, grid, s.e, how, grid.tickNow ?? 0); w.destroy(s.e); grid.blocked[i] = 0; grid.buildVersion++; res.destroyed = true;
   res.homes = (res.homes ?? 0) + (st.kind === 'hut' ? 1 : 0); res.fell = (res.fell ?? 0) + 1; res.roofless = (res.roofless ?? 0) + who;
   if (!big && REBUILD[st.kind] != null) placePlan(grid, ax, ay, REBUILD[st.kind], st.village ?? Math.max(0, grid.terr?.[i] ?? 0));   // la aldea la vuelve a levantar
 }

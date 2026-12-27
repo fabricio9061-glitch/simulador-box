@@ -17,6 +17,11 @@ export const TOOLS = [
   { id: 'bolt', label: 'Rayo', color: '#f8d766', cat: 'god', god: 'bolt' },
   { id: 'tornado', label: 'Tornado', color: '#98806a', cat: 'god', god: 'tornado' },
   { id: 'rain', label: 'Lluvia', color: '#66728a', cat: 'god', god: 'rain' },
+  { id: 'sun', label: 'Sol', color: '#f2b43c', cat: 'god', god: 'sun' },
+  { id: 'water', label: 'Agua', color: '#6cabd0', cat: 'god', god: 'water' },
+  { id: 'fire', label: 'Fuego', color: '#ee8e3a', cat: 'god', god: 'fire' },
+  { id: 'lava', label: 'Lava', color: '#e2542a', cat: 'god', god: 'lava' },
+  { id: 'quake', label: 'Terremoto', color: '#8a6646', cat: 'god', god: 'quake' },
   { id: 'balance', label: 'Balanza', color: '#ecbb42', cat: 'god', god: 'balance' },
   { id: 'dynamite', label: 'Dinamita', color: '#c0483a', cat: 'god', god: 'dynamite' },
   { id: 'bomb', label: 'Bomba', color: '#4a5266', cat: 'god', god: 'bomb' },
@@ -103,6 +108,8 @@ export const TOOLS = [
   { id: 'fly', label: 'Moscas', color: '#3a3a40', cat: 'life', role: 'small', bug: 'fly' },
   { id: 'spider', label: 'Arañas', color: '#a8642e', cat: 'life', role: 'small', bug: 'spider' },
   { id: 'maggot', label: 'Larvas de mosca', color: '#ecdfb4', cat: 'life', role: 'small', bug: 'maggot' },
+  { id: 'dragonfly', label: 'Libélulas', color: '#3fa8c8', cat: 'life', role: 'small', bug: 'dragonfly' },
+  { id: 'nymph', label: 'Crías de libélula', color: '#8a7a4a', cat: 'life', role: 'small', bug: 'nymph' },
   { id: 'caterpillar', label: 'Orugas', color: '#7ab83a', cat: 'life', role: 'small', bug: 'caterpillar' },
   { id: 'anthill', label: 'Hormiguero', color: '#b08a5a', cat: 'life', role: 'nature', bug: 'anthill' },
   { id: 'termite', label: 'Termitas', color: '#c0702c', cat: 'life', role: 'small', bug: 'termite' },
@@ -130,11 +137,11 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { iconURL } from './icons.js?v=418';
-import { townIcon } from './icons-town.js?v=418';
-import { landIcon } from './icons-land.js?v=418';
-import { iconHD } from './icons-hd.js?v=418';
-import { lifeIcon } from './icons-life.js?v=418';
+import { iconURL } from './icons.js?v=419';
+import { townIcon } from './icons-town.js?v=419';
+import { landIcon } from './icons-land.js?v=419';
+import { iconHD } from './icons-hd.js?v=419';
+import { lifeIcon } from './icons-life.js?v=419';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -144,6 +151,9 @@ const TIPS = {
   lower: 'Hunde el terreno para hacer lagos y mar', wet: 'Más humedad: crecen pasto y bosque', dry: 'Seca el suelo: el bosque pasa a pradera y a sabana',
   hand: 'Agarrá a cualquier criatura, llevala por el aire y soltala donde quieras', bolt: 'Cae un rayo donde toques: quema, prende fuego y espanta a todos los de alrededor',
   tornado: 'Un tornado que deambula: levanta criaturas por el aire, arranca árboles y voltea lo que es de madera', rain: 'Hace llover en todo el mundo (en la tierra nevada, nevar). Usala de nuevo para despejar',
+  sun: 'Lo contrario de la lluvia: despeja y trae un día de sol fuerte en todo el mundo. Bajan las lagunas, el pasto crece menos y el fuego corre más. Usalo de nuevo para que afloje',
+  water: 'Un chaparrón donde toques: apaga incendios, enfría la lava, riega los campos y llena las lagunas', fire: 'Una bola de fuego: prende lo que toque y se propaga si hay con qué. Se apaga con Agua o con lluvia',
+  lava: 'Un chorro de lava que corre cuesta abajo, quema y se hace roca. En el mar, echando varias, asoma tierra nueva', quake: 'Tiembla la tierra: se abren grietas, caen casas, muros y árboles, y todos corren. La piedra cae antes que la madera',
   balance: 'Se lleva a la mitad de todos los que viven, elegidos al azar: personas, animales e insectos. No se puede deshacer',
   dynamite: 'Dinamita con la mecha prendida: explota a los pocos segundos y deja un pozo', bomb: 'Una bomba que cae del cielo: voltea árboles y casas, y deja un cráter',
   nuke: 'Arrasa todo alrededor y deja la tierra radiactiva: enferma al que se queda, y sana de a poco desde el borde. Con Bosque se limpia',
@@ -187,6 +197,8 @@ const TIPS = {
   flowers: 'Flores silvestres: dan néctar a las abejas y las mariposas, que las polinizan',
   hive: 'Panal en un árbol de hoja: sus abejas juntan néctar y hacen miel. Los osos la roban y los aldeanos la cosechan',
   spider: 'Arañas: cada una teje su tela entre dos plantas y no deja que otra se arrime; comen lo que queda pegado',
+  dragonfly: 'Libélulas: cazan moscas, mariposas y abejas en el aire. Cada macho defiende un pedazo de orilla, y ponen sus huevos en el agua',
+  nymph: 'Crías de libélula: viven bajo el agua dulce, comen larvas de mosca y una noche salen a volar',
   maggot: 'Larvas de mosca: en una laguna comen algas y en tierra, la carne de los cadáveres; las que no se come nadie se hacen moscas',
   butterfly: 'Mariposas: revolotean de flor en flor tomando néctar',
   hopper: 'Saltamontes: comen pasto y saltan si alguien se acerca. Las gallinas y las ranas se los comen',
@@ -223,7 +235,7 @@ const TIPS = {
 };
 const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}${t.id === 'human' ? ' key' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
 const TAB_ICON = { move: 'move', terrain: 'raise', build: 'fence', life: null, civ: 'hall', god: 'divine', view: 'view' };
-const TAB_TIP = { move: 'Mové la cámara y tocá aldeanos, animales o edificios para ver su ficha', terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, mar helado, sequía, desierto y tierra radiactiva', god: 'Agarrar criaturas con la mano, rayos, tornados, lluvia, la balanza, bombas, meteoritos y volcanes',
+const TAB_TIP = { move: 'Mové la cámara y tocá aldeanos, animales o edificios para ver su ficha', terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, mar helado, sequía, desierto y tierra radiactiva', god: 'Agarrar criaturas con la mano, rayos, tornados, lluvia, sol, agua, fuego, lava, terremotos, la balanza, bombas, meteoritos y volcanes',
   build: 'Granjas, chozas, cercas, muros y más', life: 'Todas las especies juntas: filtrá por lo que hacen o buscá por nombre', civ: 'Las aldeas, los reinos y los planos de lo que construyen',
   view: 'Cámara, resumen, olores, carteles, shaders e interfaz mínima' };
 // Pestañas de botones (ui.viewButtons, según su cat) y no de herramientas, con su renglón de arriba.

@@ -12,7 +12,7 @@ const RAIN = 0.25, HOT = 0.3;                         // de cada cien días: 25 
 
 // ¿Es un día de calor? Se nota al mediodía: los animales buscan sombra y, si hace rato que no llueve, puede haber incendios.
 export const hotNow = (grid, hour) => !!grid.hot && hour >= 11 && hour < 16.5;
-const wetMul = grid => (grid.weather === 'rain' ? 1.3 : 1);
+const wetMul = grid => (grid.weather === 'rain' ? 1.3 : grid.sun ? 0.7 : 1);   // sun: el sol fuerte de Divinidad (sun.js)
 // Multiplicadores para los sistemas de crecimiento.
 export const growMul = wetMul, grassMul = grid => 0.95 * wetMul(grid);
 
@@ -21,6 +21,8 @@ export function weatherSystem(grid, rng, tick) {
   if (tick % 100) return null;
   let news = null;
   if (grid.weather === 'snow') grid.weather = 'rain';                   // partidas de cuando había invierno
+  if (grid.sun && tick >= grid.sun) grid.sun = null;
+  if (grid.sun) { if (tick % TICKS_PER_DAY === TICKS_PER_DAY / 4) grid.dryDays = (grid.dryDays ?? 0) + 1; return null; }   // el sol fuerte: hoy no se sortea
   if (tick % TICKS_PER_DAY === TICKS_PER_DAY / 4 || grid.weather == null) {
     const prev = grid.weather;
     grid.weather = rng() < RAIN ? 'rain' : 'clear';
