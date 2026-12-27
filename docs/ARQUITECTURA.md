@@ -181,6 +181,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Las placas son icebergs con `flat`: están en la misma lista, `bergAt` las cuenta como piso, y dan un paso cada 4 ticks. `freezeSea` pone las que faltan, `floeRoom` dice cuántas. Para contar solo icebergs, `isBerg`.
 - `bergAt` busca en pedazos de 8x8 (`nearBy`), porque se lo llama miles de veces por tick.
 - **Bucear:** el que pesca pasa por debajo del hielo (`o.under`) y `surfacing` lo saca por el borde. **Trampa:** sin eso el hielo les corta el paso a los peces y los pingüinos se mueren de hambre. Si agregás algo que mire si una foca está arriba del hielo, descartá `c.under`.
+- **La comida de ahí** (v396): `iceShare` en `plankton.js` hace ricas las celdas con hielo, y el krill va solo hacia el plancton (`deepAt` lo deja arrimarse más a la costa si hay hielo). El que sale a buscar lejos usa `searchSpot(..., true)` y `diveTo` (`o.dive`): pasa por debajo de las placas sin subirse.
 
 ### Los de la nieve (`world/winter-coat.js`, v380)
 

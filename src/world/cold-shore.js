@@ -148,11 +148,16 @@ function diveLine(grid, x0, y0, x1, y1) {
   for (let k = 1; k <= n; k++) if (!seaUnder(grid, x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n)) return false;
   return true;
 }
-// Está abajo de un hielo. Si ya no persigue nada, busca el borde más cercano para respirar: true mientras tanto.
+// Un tramo largo nadando en busca de comida: lo que haya de hielo en el medio lo pasa por abajo (o.dive).
+export function diveTo(grid, o, tx, ty, v) {
+  const r = glideTo(o, tx, ty, v, 0.1, (x, y) => seaUnder(grid, x, y)); if (bergAt(grid, o.x, o.y)) o.under = 1;
+  return r;
+}
+// Está abajo de un hielo. Si ya no persigue nada ni va de paso, busca el borde más cercano para respirar: true mientras tanto.
 export function surfacing(grid, o, v) {
   const b = bergAt(grid, o.x, o.y, 1.02);
   if (!b || !seaUnder(grid, o.x, o.y)) { o.under = undefined; return false; }
-  if (!o.under || o.fish) return false;
+  if (!o.under || o.fish || (o.dive && o.s === 'swim')) return false;
   const a = Math.atan2(o.y - b.y, o.x - b.x), d = b.r * 1.5;
   glideTo(o, b.x + Math.cos(a) * d, b.y + Math.sin(a) * d, v, 0.2, (x, y) => seaUnder(grid, x, y)); return true;
 }
@@ -172,7 +177,7 @@ export function catchNear(grid, o, r, skip = -1) {
 }
 // Hacia dónde nada el que busca comida y no ve nada: a donde pescó la última vez, a donde pescó uno que volvió lleno, o derecho para adelante a ver
 // qué hay más allá. Un tramo largo por vez, sin salir de las aguas de la costa fría.
-export function searchSpot(grid, rng, o, kind, tick) {
+export function searchSpot(grid, rng, o, kind, tick, dive = false) {   // dive: puede pasar por abajo del hielo
   const { far } = coldShore(grid);
   if (o.wx != null && (Math.hypot(o.wx - o.x, o.wy - o.y) < 4 || tick - o.wt > 5400)) o.wx = o.wy = o.wt = null;   // ya llegó y no hay nada, o hace mucho
   if (o.wx == null && tick - (o.askT ?? -9e9) > 600) {                    // sigue a uno que anduvo con suerte
@@ -183,7 +188,7 @@ export function searchSpot(grid, rng, o, kind, tick) {
   let best = null, top = -1e9;
   for (let k = 0; k < 14; k++) {
     const a = rng() * Math.PI * 2, r = 5 + rng() * 8, x = o.x + Math.cos(a) * r, y = o.y + Math.sin(a) * r, i = at(grid, x, y);
-    if (i < 0 || far[i] < 1 || far[i] > FAR || !swimLine(grid, o.x, o.y, x, y)) continue;
+    if (i < 0 || far[i] < 1 || far[i] > FAR || !seaAt(grid, x, y) || !(dive ? diveLine : swimLine)(grid, o.x, o.y, x, y)) continue;
     const s = o.wx != null ? -Math.hypot(o.wx - x, o.wy - y) : (Math.cos(a) * (o.hx ?? 1) + Math.sin(a) * (o.hy ?? 0)) * r - Math.max(0, far[i] - 10) * 0.8 + rng() * 2;
     if (s > top) { top = s; best = [x, y]; }
   }

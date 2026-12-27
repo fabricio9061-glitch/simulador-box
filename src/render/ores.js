@@ -2,11 +2,11 @@
 // luz que la sierra y las cuevas. Acá se vuelve a poner ese mismo recorte en el orden de quienes caminan, para que el que pasa por detrás
 // quede tapado, y va el destello del oro y de la obsidiana.
 import { coldAt } from '../world/frost.js';
-import { TILE } from './terrain-render.js?v=395';
+import { TILE } from './terrain-render.js?v=397';
 import { hash } from '../core/rng.js';
 import { ORE } from '../world/ores.js';
-import { digOf, rockSprite, underRock, GX } from './ground.js?v=395';
-import { oreFoot, digAt } from './diggings.js?v=395';
+import { digOf, rockSprite, underRock, GX } from './ground.js?v=397';
+import { oreFoot, digAt } from './diggings.js?v=397';
 
 // Las piedras a la vista, para ordenarlas con árboles, animales y casas: lo que pasa por detrás queda tapado (entity-render.js).
 export function oreItems(grid, cam, vw, vh, list) {

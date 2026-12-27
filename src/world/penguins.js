@@ -16,7 +16,7 @@ import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { dangerAt } from '../ai/mind.js';
 import { bond } from '../ai/relations.js';
-import { coldShore, seaAt, amble, goTo, swimSpot, landingNear, seaBy, catchNear, chaseFish, searchSpot, menaces, iceNear, iceOf, refuge, lurking, hopStep, surfacing, ENOUGH } from './cold-shore.js';
+import { coldShore, seaAt, amble, goTo, swimSpot, landingNear, seaBy, catchNear, chaseFish, searchSpot, diveTo, menaces, iceNear, iceOf, refuge, lurking, hopStep, surfacing, ENOUGH } from './cold-shore.js';
 
 const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
 const HATCH = 2.3 * DAY, GUARD = 1.4 * DAY, FLEDGE = 5 * DAY, CHILL = 0.35 * DAY;   // los huevos nacen, los dejan en la guardería, van al mar; cuánto aguantan sin nadie encima
@@ -88,7 +88,7 @@ function think(grid, rng, o, N, tick, env, cs) {
   }
   const kid = N && hunger > 0.4 ? kidsOf(grid, N).find(c => (c.vf ?? 1) < 0.7) : null;
   if (kid) { walk(o, kid.x + 0.35 * (o.x < kid.x ? -1 : 1), kid.y, 'feed'); return; }
-  const stones = N && season && !N.eggs && N.st < STONES;
+  const stones = N && season && !N.eggs && N.st < STONES && hunger > 0.7;   // con hambre, primero a pescar
   const want = decide(o, tick, rng, { can: ['Eat', 'Rest', 'Sleep', 'Groom', 'Social', ...(stones ? ['Forage'] : [])], night: env.night, food: env.night ? 0 : 0.6, alone: 0.5,
     extra: { ...(env.night && hunger > 0.15 ? { Eat: 0 } : {}), ...(stones ? { Forage: env.night ? 0 : 0.55 } : {}) } });
   if (want === 'Eat') { toSea(grid, rng, o); return; }
@@ -142,7 +142,8 @@ function atSea(grid, rng, o, N, tick, env, cs, wet) {
   }
   o.s = 'swim'; o.since ??= tick;
   if (o.fish) { const r = chaseFish(grid, rng, o, FISHING, tick); if (!r) return; o.t = 0; }
-  if (!amble(grid, o, o.tx, o.ty, WALK, CRUISE, 0.1) && --o.t > 0) { if (tick % 40 === 0 && (o.vf ?? 1) < 0.94) hunt(grid, o, 5); return; }
+  if (!(o.dive ? diveTo(grid, o, o.tx, o.ty, CRUISE) : amble(grid, o, o.tx, o.ty, WALK, CRUISE, 0.1)) && --o.t > 0) { if (tick % 40 === 0 && (o.vf ?? 1) < 0.94) hunt(grid, o, 5); return; }
+  o.dive = false;
   const C = colony(grid, cs), full = (o.vf ?? 1) > 0.9, home = C && (full || (env.hour > 17.5 && (o.vf ?? 1) > 0.3) || (env.night && (o.vf ?? 1) > 0.2) || (tick - o.since > DAY * 0.7 && (o.vf ?? 1) > 0.45));
   if (home) {
     const to = N ?? C;
@@ -151,7 +152,8 @@ function atSea(grid, rng, o, N, tick, env, cs, wet) {
   }
   if ((o.vf ?? 1) < 0.94 && hunt(grid, o, (o.vf ?? 1) < 0.5 ? 22 : 10)) return;
   if ((o.vf ?? 1) > 0.6 && rng() < (C ? 0.12 : env.night ? 0.8 : 0.35)) { const up = iceNear(grid, rng, o, 8); if (up) { walk(o, up.x, up.y, 'ice', 500); return; } }   // un rato arriba de un iceberg
-  const p = ((o.vf ?? 1) < 0.8 ? searchSpot(grid, rng, o, 'penguin', tick) : null) ?? swimSpot(grid, rng, o, 7, null) ?? seaBy(grid, o.x, o.y, 3);
+  const far = (o.vf ?? 1) < 0.8 ? searchSpot(grid, rng, o, 'penguin', tick, true) : null; o.dive = !!far;   // con hambre va lejos, y el hielo lo pasa por abajo
+  const p = far ?? swimSpot(grid, rng, o, 7, null) ?? seaBy(grid, o.x, o.y, 3);
   if (p) { [o.tx, o.ty] = p; o.t = 360; }
 }
 function hunt(grid, o, r) { const f = catchNear(grid, o, r, 4); if (!f) return false; o.fish = f.c; o.t = 220; return true; }   // la lisa grande no le entra

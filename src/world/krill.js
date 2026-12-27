@@ -25,6 +25,7 @@ import { ate } from '../ai/diet.js';
 import { farAt, planktonAt, eatPlankton, richerNear } from './plankton.js';
 import { parSnap } from './pond-life.js';
 import { DEEP, tileI, seaWetAt, openSpot, edgeOf } from './sea.js';
+import { icyAt, icyTile } from './ice-sea.js';
 
 const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
 const RDAY = YEAR / 365;                                                 // un día de verdad, en ticks (el año del juego dura 24 días)
@@ -188,13 +189,13 @@ function swarmTick(grid, rng, list, tick, env) {                        // (list
     const cx = s.sx / s.n, cy = s.sy / s.n;
     if (Math.hypot(cx - s.x, cy - s.y) > 4) { s.x = cx; s.y = cy; }   // el centro es donde están (no un punto mágico)
     if (--s.t <= 0) {                                                    // ¿quedarse o correrse? según el plancton de acá y el de al lado
-      const here = planktonAt(grid, s.x, s.y), r = richerNear(grid, s.x, s.y, 2), shallow = farAt(grid, s.x, s.y) < DEEP;
-      if (!shallow && r && r[2] > here + 0.05 && farAt(grid, r[0], r[1]) >= DEEP) { s.tx = r[0] + (rng() - 0.5) * 2; s.ty = r[1] + (rng() - 0.5) * 2; }
+      const here = planktonAt(grid, s.x, s.y), r = richerNear(grid, s.x, s.y, 2), shallow = farAt(grid, s.x, s.y) < deepAt(grid, s.x, s.y);
+      if (!shallow && r && r[2] > here + 0.05 && farAt(grid, r[0], r[1]) >= deepAt(grid, r[0], r[1])) { s.tx = r[0] + (rng() - 0.5) * 2; s.ty = r[1] + (rng() - 0.5) * 2; }
       else { const p = openSpot(grid, rng, DEEP + 2, [s.x, s.y], shallow ? 10 : 3); if (p) { s.tx = p[0]; s.ty = p[1]; } }   // (cerca de la costa: se va mar adentro)
       s.t = 150 + Math.floor(rng() * 200);
     }
     const dx = s.tx - s.x, dy = s.ty - s.y, d = Math.hypot(dx, dy), v = 0.008;
-    if (d > v) { const nx = s.x + dx / d * v, ny = s.y + dy / d * v, f = farAt(grid, nx, ny); if (seaWetAt(grid, nx, ny) && (f >= DEEP || f > farAt(grid, s.x, s.y))) { s.x = nx; s.y = ny; } else s.t = 0; }
+    if (d > v) { const nx = s.x + dx / d * v, ny = s.y + dy / d * v, f = farAt(grid, nx, ny); if (seaWetAt(grid, nx, ny) && (f >= deepAt(grid, nx, ny) || f > farAt(grid, s.x, s.y))) { s.x = nx; s.y = ny; } else s.t = 0; }
   }
   if (tick % 200 === 0) {                                                // muy grande: se parte; dos chicos que se cruzan: se juntan
     for (const s of [...K.sw]) if (s.n > SPLIT) {
@@ -294,8 +295,12 @@ export function krillDay(grid, rng, list, tick, env) {
   }
   return news;
 }
+// Hasta dónde se arrima a la costa: abajo del hielo, que le da comida y reparo, mucho más.
+const deepAt = (grid, x, y) => (icyAt(grid, x, y) ? 3 : DEEP);
 export function initKrill(grid, rng, list, tick, cs) {
-  for (let k = 0; k < 10; k++) { const p = openSpot(grid, rng, DEEP + 3); if (p) seedSwarm(grid, rng, list, cs, p[0], p[1], 22 + Math.floor(rng() * 10), tick); }
+  const sea = grid.lakes?.find(L => L.sea), ice = (sea?.tiles ?? []).filter(i => icyTile(grid.map, i) && farAt(grid, i % grid.w, (i / grid.w) | 0) >= 4);
+  // tres enjambres arrancan en el mar helado, si hay
+  for (let k = 0; k < 10; k++) { const i = k < 3 && ice.length ? ice[Math.floor(rng() * ice.length)] : -1, p = i >= 0 ? [i % grid.w + 0.5, ((i / grid.w) | 0) + 0.5] : openSpot(grid, rng, DEEP + 3); if (p) seedSwarm(grid, rng, list, cs, p[0], p[1], 22 + Math.floor(rng() * 10), tick); }
 }
 
 // ---------------------------------------------------------------- la ficha
