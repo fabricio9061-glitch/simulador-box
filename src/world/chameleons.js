@@ -34,7 +34,7 @@ import { ate } from '../ai/diet.js';
 import { eats } from '../data/foodweb.js';
 
 const DAY = TICKS_PER_DAY;
-const CREEP = 0.011, CLIMB = 0.008, REACH = 1.4, CARRY = 2 * DAY, HATCH = 7 * DAY, GROW = 9 * DAY;   // REACH: hasta dónde llega la lengua
+const CREEP = 0.011, CLIMB = 0.008, REACH = 1.4, CARRY = 2 * DAY, HATCH = 0.3 * YEAR, GROW = 0.375 * YEAR;   // REACH: hasta dónde llega la lengua
 const BITE = { fly: 0.14, cricket: 0.3, hopper: 0.28, caterpillar: 0.26, butterfly: 0.22, spider: 0.18, beetle: 0.22, dragonfly: 0.26, bee: 0.12, ant: 0.05, termite: 0.06 };
 const NAME = { fly: 'una mosca', cricket: 'un grillo', hopper: 'un saltamontes', caterpillar: 'una oruga', butterfly: 'una mariposa', spider: 'una araña', beetle: 'un escarabajo', dragonfly: 'una libélula', bee: 'una abeja', ant: 'una hormiga', termite: 'una termita' };
 

@@ -10,6 +10,7 @@
 import { solidAt } from './drawn-room.js';
 import { coldFor } from './frost.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
+import { dayParts } from '../core/calendar.js?v=461';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf, remember } from '../ai/mind.js';
@@ -243,7 +244,7 @@ export function makeTomb(ctx, dead) {
   const E = (grid.eth ??= {}); E['tumba_' + f.kind] = (E['tumba_' + f.kind] ?? 0) + 1;
   return m;
 }
-export const tombText = st => { const fem = st.fem, how = howText(st.cause, fem); return `Acá ${st.rite === 'burn' ? 'están las cenizas de' : 'descansa'} ${titleOf(st)}${st.of}: ${how} el día ${st.day}. ${st.went > 1 ? `Vinieron ${st.went} a despedirl${fem ? 'a' : 'o'}` : st.by ? `L${fem ? 'a' : 'o'} despidió ${st.by}` : `L${fem ? 'a' : 'o'} recuerda su pueblo`}, y los suyos vuelven a visitarl${fem ? 'a' : 'o'}.`; };
+export const tombText = st => { const fem = st.fem, how = howText(st.cause, fem); return `Acá ${st.rite === 'burn' ? 'están las cenizas de' : 'descansa'} ${titleOf(st)}${st.of}: ${how} el día ${dayParts(st.day).day} del año ${dayParts(st.day).year}. ${st.went > 1 ? `Vinieron ${st.went} a despedirl${fem ? 'a' : 'o'}` : st.by ? `L${fem ? 'a' : 'o'} despidió ${st.by}` : `L${fem ? 'a' : 'o'} recuerda su pueblo`}, y los suyos vuelven a visitarl${fem ? 'a' : 'o'}.`; };
 
 // ---- en palabras ----
 export function farewellThought(w, e, tick) {

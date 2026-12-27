@@ -2,6 +2,7 @@
 // Este módulo solo dibuja y avisa; lo que pasa con la partida lo hace main.js con lo que recibe en `ui`.
 import { iconURL } from './icons.js?v=461';
 import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=461';
+import { dayText } from '../core/calendar.js?v=461';
 import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress } from '../core/achievements.js?v=461';
 import { medal } from './medals.js?v=461';
 import { list, get, newest, nameFor } from '../core/worlds.js?v=461';
@@ -23,7 +24,7 @@ export function ago(iso) {
   const d = Math.round(m / 1440); return d === 1 ? 'ayer' : `hace ${d} días`;
 }
 const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
-const facts = s => [`Día ${s.day}`, s.people ? plural(s.people, 'aldeano', 'aldeanos') : '', s.animals != null ? plural(s.animals, 'animal', 'animales') : ''].filter(Boolean).join(' · ');
+const facts = s => [dayText(s.day), s.people ? plural(s.people, 'aldeano', 'aldeanos') : '', s.animals != null ? plural(s.animals, 'animal', 'animales') : ''].filter(Boolean).join(' · ');
 
 export function buildMenu(el, ui) {
   let screen = null, base = null, tab = 'gfx', draft = null, sure = null, drawT = 0;
@@ -48,8 +49,8 @@ export function buildMenu(el, ui) {
       const w = ui.current(), back = get(w.id)?.manual;
       return `<section class="mcard small" role="dialog" aria-label="Pausa"><header><h2>${esc(w.name)}</h2><small>${ui.clockText()}</small></header><div class="mbody mlist">
         ${big('resume', 'Seguir jugando', '', true)}
-        ${big('save', 'Guardar', back ? `Último: día ${back.day}, ${ago(back.savedAt)}` : 'Deja un punto al que podés volver')}
-        ${back ? (sure === 'restore' ? ask('restore', `¿Volver al día ${back.day}? Se pierde lo que pasó después.`, 'Volver') : big('sure:restore', 'Volver a lo guardado', `Día ${back.day}`)) : ''}
+        ${big('save', 'Guardar', back ? `Último: ${dayText(back.day).toLowerCase()}, ${ago(back.savedAt)}` : 'Deja un punto al que podés volver')}
+        ${back ? (sure === 'restore' ? ask('restore', `¿Volver al ${dayText(back.day).toLowerCase()}? Se pierde lo que pasó después.`, 'Volver') : big('sure:restore', 'Volver a lo guardado', dayText(back.day))) : ''}
         ${big('feats', 'Logros', `${count()} de ${total}`)}
         ${big('options', 'Opciones')}
         ${big('export', 'Descargar una copia', 'Un archivo para llevar a otro equipo')}
@@ -79,7 +80,7 @@ export function buildMenu(el, ui) {
       const bar = (n, of) => `<span class="mbar"><i style="width:${Math.round(n / of * 100)}%"></i></span>`;
       const one = a => {
         const g = feats.got[a.id], hidden = a.group === 'secret' && !g, n = progress(a);
-        const foot = g ? `<em>${esc(g.world)}${g.world ? ' · ' : ''}día ${g.day}</em>` : a.goal ? `${bar(n, a.goal)}<em>${n} de ${a.goal}</em>` : '';
+        const foot = g ? `<em>${esc(g.world)}${g.world ? ' · ' : ''}${dayText(g.day).toLowerCase()}</em>` : a.goal ? `${bar(n, a.goal)}<em>${n} de ${a.goal}</em>` : '';
         return `<li class="${g ? 'won' : ''}"><img src="${medal(a, !!g)}" alt=""><div><b>${hidden ? 'Secreto' : a.name}</b><p>${hidden ? 'Se descubre cuando pasa' : a.text}</p>${foot ? `<div class="mfoot">${foot}</div>` : ''}</div></li>`;
       };
       return card('Logros', `<div class="mall"><b>${count()} de ${total}</b>${bar(count(), total)}</div>${FEAT_GROUPS.map(([id, name]) => {

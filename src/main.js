@@ -1,4 +1,5 @@
-import { phaseOf, hourOf } from './core/calendar.js?v=461';
+import { phaseOf, hourOf, YEAR, dateText, dayText, ageText } from './core/calendar.js?v=461';
+import { livesYears } from './core/year-change.js?v=461';
 import { bloodText } from './data/cerdoli.js';                      // primero: suma el cerdolí a las tablas que leen los demás
 import { SNAKES, biterName, isSnake } from './data/snake-kinds.js?v=461';
 import './data/diggers.js';
@@ -520,7 +521,7 @@ function leaderText() {
   if (!village) return '';
   const l = village.leader, ap = Math.round((village.approval ?? 0.6) * 100);
   const who = l != null && world.has(l, 'Person') ? `${nameOf(world, l)} (${temperLabel(world, l)})` : 'ninguno';
-  const news = (village.log ?? []).slice(-3).reverse().map(n => `<dt>Día ${n.day}</dt><dd>${n.text}</dd>`).join('');
+  const news = (village.log ?? []).slice(-3).reverse().map(n => `<dt>${dayText(n.day)}</dt><dd>${n.text}</dd>`).join('');
   let soldiers = 0; for (const e of world.query('Soldier', 'Health')) soldiers++;
   const bk = village.barracks != null && world.has(village.barracks, 'Structure');
   const pl = village.plan, winterRow = pl?.cold ? `<dt>Frío</dt><dd>leña ${pl.wood}/${pl.woodNeed}${village.cold ? ` · <b style="color:#e05d5d">${village.cold} con frío</b>` : ''}</dd>` : '';
@@ -549,7 +550,7 @@ function chronicleSystem() {
 function chronicleText() {
   const list = village?.chronicle ?? [];
   if (!list.length) return '';
-  const rows = list.slice(-12).reverse().map(n => `<li><b>Día ${n.day}</b> · ${n.text}${/Valdoro|Pinoalto|Rocanegra/.test(n.text) ? '' : ` <small>(${n.who})</small>`}</li>`).join('');
+  const rows = list.slice(-12).reverse().map(n => `<li><b>${dayText(n.day)}</b> · ${n.text}${/Valdoro|Pinoalto|Rocanegra/.test(n.text) ? '' : ` <small>(${n.who})</small>`}</li>`).join('');
   return `<dt class="kd">Crónica de los reinos</dt><dd class="kd"><ul class="chron">${rows}</ul></dd>`;
 }
 const boatsText = () => {
@@ -1454,7 +1455,7 @@ function frame(now) {
   simming = false;
   if (runs) pace.measure(t0);
   if (now - paceAt > 700 || !runs) { paceAt = now; setText('paceTxt', runs ? pace.text(clock.speed) : ''); }
-  setText('clockTxt', clock.label()); setText('seasonTxt', grid?.weather === 'rain' ? 'Llueve' : grid?.sun && !clock.isNight ? 'Sol fuerte' : grid?.hot ? 'Hace calor' : 'Despejado');
+  setText('clockTxt', dateText(clock.tick)); setText('seasonTxt', grid?.weather === 'rain' ? 'Llueve' : grid?.sun && !clock.isNight ? 'Sol fuerte' : grid?.hot ? 'Hace calor' : 'Despejado');
   const wx = grid?.weather === 'rain' ? 'rain' : grid?.sun && !clock.isNight ? 'sun' : '';   // lluvia o sol fuerte: icono pixel junto al reloj
   if ($('wx').dataset.w !== wx) { $('wx').dataset.w = wx; $('wx').hidden = !wx; if (wx) { $('wx').src = wx === 'sun' ? landIcon(wx) : iconURL(wx); $('wx').title = wx === 'rain' ? 'Lluvia' : 'Sol fuerte'; } }
   showFeat(step);
@@ -2170,9 +2171,9 @@ function thingCard(t) {
     if (!c || !o.mi) return c;
     const fem = o.sex === 'F', ga = (m, f) => fem ? f : m, days = t => Math.floor(t / TICKS_PER_DAY), tick = clock.tick;
     const m = mindOfC(o), words = traitWords(m, fem), mem = memorySummary(o, tick), S = sensesOf(o);
-    const age = o.age != null ? days(o.age) : o.born != null ? Math.max(0, days(tick - o.born)) : null;
+    const years = livesYears(o), age = o.age != null ? days(o.age) : o.born != null ? Math.max(0, days(tick - o.born)) : null;
     const sexW = o.sex ? (o.sex === 'M' ? 'Macho' : 'Hembra') : null, stage = kid ? (o.young ? kid : ga('adulto', 'adulta')) : null;
-    c.sub = [sexW, stage, age != null ? `${age} ${age === 1 ? 'día' : 'días'}` : null, o.age != null ? `generación ${o.gen ?? 0}` : null, c.sub].filter(Boolean).join(' · ');
+    c.sub = [sexW, stage, age != null ? years ? ageText(o.age ?? tick - o.born) : `${age} ${age === 1 ? 'día' : 'días'}` : null, o.age != null ? `generación ${o.gen ?? 0}` : null, c.sub].filter(Boolean).join(' · ');
     if (o.k === 'krill' && o.n) c.sub += ` · vale por ${Math.round(o.n).toLocaleString('es')} krill`;
     const asleep = dozing(o), felt = asleep ? null : critterFelt(o, fem, clock.tick);
     c.tiles = livingTiles([LIFE.hp(o.vh ?? 1, ga), LIFE.food(o.vf ?? 1, ga), LIFE.nrg(o.ve ?? 1, ga, asleep), AQUA_K.has(o.k) ? null : LIFE.water(o.vw ?? 1, ga), o.k === 'whale' ? LIFE.fat(o.fat ?? 0, ga) : null, coldBlooded(o.k) && !(o.k === 'turtle' && o.young) ? heatTile(o, ga) : null,
@@ -2190,8 +2191,8 @@ function thingCard(t) {
       homeSec(o.k, o, o),
       sec('como', 'Cómo es', (words.length ? words : [ga('tranquilo y parejo', 'tranquila y pareja')]).join(', '), poles(m, ga) + driftRows(driftText(o, fem))),
       sensesSec({ sight, front: S.hunter, night: clock.isNight && !S.noct, ear: Math.round(hearC(o)), nose: NOSE[o.k], mem, extra: noseLine(o, o.k, o), map: mapList(o, o, o.k) }),
-      o.age != null ? sec('vida', 'Su vida', `${days(o.age)} de ${days(o.agemax)} días · ${kidsText(o.fam?.[3]).toLowerCase()}`,
-        `${ageBar(days(o.age), days(o.agemax))}${row('egg', kidsText(o.fam?.[3]))}${o.k === 'krill' && o.n ? row('pals', `Vale por ${Math.round(o.n).toLocaleString('es')} krill`) : ''}
+      o.age != null ? sec('vida', 'Su vida', `${years ? `${ageText(o.age)} de ${Math.round(o.agemax / YEAR)}` : `${days(o.age)} de ${days(o.agemax)} días`} · ${kidsText(o.fam?.[3]).toLowerCase()}`,
+        `${years ? ageBar(o.age, o.agemax, ageText(o.age), `los ${Math.round(o.agemax / YEAR)}`) : ageBar(days(o.age), days(o.agemax))}${row('egg', kidsText(o.fam?.[3]))}${o.k === 'krill' && o.n ? row('pals', `Vale por ${Math.round(o.n).toLocaleString('es')} krill`) : ''}
         ${o.k === 'krill' ? rows('info', 'Un enjambre de krill son miles de bichitos iguales. Cada uno de estos representa a muchos, que nacen, comen y mueren juntos. Cuando una ballena o una sardina come, le saca unos cuantos.') : ''}`) : null,
       desc ? sec('es', 'Qué es', firstLine(c.body), points(c.body)) : null,
     ];
@@ -2444,7 +2445,7 @@ function worldInfo() {
 async function saveGame(kind = 'manual', closing = false) {
   if (!playing) return false;
   endBalance(world, grid);                                             // no se guarda un mundo a medio pesar
-  const label = clock.label(), ok = await worlds.save(kind, snapshot(), worldInfo(), closing);
+  const label = dateText(clock.tick), ok = await worlds.save(kind, snapshot(), worldInfo(), closing);
   if (kind === 'manual') toast(ok ? `Partida guardada · ${label}` : `No se pudo guardar en ${PLACE}: usá Descargar una copia`, ok ? 2200 : 5000);
   return ok;
 }
@@ -2487,7 +2488,7 @@ function loadGame(data, quiet = false) {
     clearRoofs(grid, world);
     noOverlap(grid, world, clock.tick);                                       // lo que había quedado encimado, de antes de la v324
     if (village) territorySystem(grid, village, clock.tick, true);            // si algo se corrió de lugar, la frontera va con él
-    if (!quiet) toast(`Partida cargada · ${clock.label()}${moved ? '. Lo que estaba sobre cuevas, montaña o agua se movió a otro lugar' : ''}`);
+    if (!quiet) toast(`Partida cargada · ${dateText(clock.tick)}${moved ? '. Lo que estaba sobre cuevas, montaña o agua se movió a otro lugar' : ''}`);
     return true;
   } catch (err) { toast('No se pudo cargar: ' + err.message, 4000); return false; }
 }
@@ -2551,7 +2552,7 @@ function applySetting(k) {
   else if (k === 'mute' || k.startsWith('vol')) { sound.volumes(); if (k !== 'mute') sound.sample(k); }   // y suena algo, para escuchar cómo quedó
 }
 const menu = buildMenu($('menu'), {
-  version: VERSION, current: () => params, clockText: () => clock.label(), landText: () => landText,
+  version: VERSION, current: () => params, clockText: () => dateText(clock.tick), landText: () => landText,
   shaders: { get on() { return shadersOn; }, get slow() { return !shadersOn && slowPref(); }, toggle: () => toggleShaders(), reset: () => { try { localStorage.removeItem('simuladorbox.shaders'); } catch {} setShaders(true); } },
   desk, fullscreen: desk ? { can: true, get on() { return desk.pantallaCompleta(); }, toggle: desk.cambiarPantalla } : { can: !!document.fullscreenEnabled, get on() { return !!document.fullscreenElement; }, toggle: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('El navegador no dejó poner pantalla completa')) },
   onSetting: applySetting, onVolume: () => sound.volumes(), onResume: () => menu.close(), onSave: () => saveGame(), onExport: exportGame, onImport: () => $('importFile').click(),

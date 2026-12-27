@@ -47,7 +47,7 @@ export const nerves = (v, ga) => `<div class="pole nerves"><span class="${v < 0.
 // Un gen contra el promedio de su especie (la raya del medio es 100%).
 export const gene = (name, v) => `<div class="gene"><span>${name}</span><i><u style="${v >= 1 ? `left:50%;width:${pct(unit(v - 1) / 1.2)}` : `right:50%;width:${pct(unit(1 - v) / 1.2)}`};background:${v >= 1 ? '#8fd45f' : '#e8a45a'}"></u></i><b>${pct(v)}</b></div>`;
 // Lo vivido contra lo que puede vivir.
-export const ageBar = (now, max) => `<div class="agebar"><i><u style="width:${pct(unit(now / Math.max(1, max)))}"></u></i><span><b>${now} ${now === 1 ? 'día' : 'días'}</b><em>vive hasta ${max}</em></span></div>`;
+export const ageBar = (now, max, text = `${now} ${now === 1 ? 'día' : 'días'}`, end = max) => `<div class="agebar"><i><u style="width:${pct(unit(now / Math.max(1, max)))}"></u></i><span><b>${text}</b><em>vive hasta ${end}</em></span></div>`;
 
 // «paseando 40% · comiendo 30%»: una barra por cada gana, la primera es la que gana.
 export function wantBars(text) {
