@@ -28,7 +28,7 @@ SPECIES.aardvark = {
 FOODWEB.aardvark = { name: 'Cerdo hormiguero', level: 2, eats: ['ant', 'termite'] };
 CAUSE['cerdo hormiguero'] = 'aardvark';
 FOODWEB.meerkat = { name: 'Suricata', level: 2, eats: ['cricket', 'beetle', 'caterpillar', 'hopper', 'ant', 'termite', 'scorpion', 'huevos', 'bayas'] };
-FOODWEB.ratel = { name: 'Tejón de la miel', level: 3, eats: ['mouse', 'snake', 'rabbit', 'caterpillar', 'cricket', 'scorpion', 'huevos', 'miel', 'bayas'] };
+FOODWEB.ratel = { name: 'Tejón de la miel', level: 3, eats: ['mouse', 'hedgehog', 'snake', 'rabbit', 'caterpillar', 'cricket', 'scorpion', 'huevos', 'miel', 'bayas'] };
 CAUSE.suricata = 'meerkat'; CAUSE.tejón = 'ratel'; CAUSE['tejón de la miel'] = 'ratel';
 // A la suricata la cazan desde el aire el águila, y por tierra el zorro; la serpiente se mete en la madriguera por las crías.
 for (const [id, list] of [['fox', 'prey'], ['snake', 'preyYoung']]) { SPECIES[id][list].push('meerkat'); FOODWEB[id].eats.push('meerkat'); }
