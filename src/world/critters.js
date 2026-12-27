@@ -11,8 +11,8 @@
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
-import { strandedWhaleText } from './whaling.js?v=393';
-import { isSnake } from '../data/snake-kinds.js?v=393';
+import { strandedWhaleText } from './whaling.js?v=394';
+import { isSnake } from '../data/snake-kinds.js?v=394';
 import { mouthTo, meatAt, pounceOn, toNest, bringStep } from './bite.js';
 import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
 import { chorus, chorusPull, frogSuitor, hearBuzz, sharkBoss, tally } from '../ai/wild-ethology.js';
@@ -234,11 +234,11 @@ export function critterSystem(w, grid, rng, tick) {
   if (!cs.heronInit) { initHerons(grid, rng, list, tick); cs.heronInit = true; }
   if (!cs.tortoiseInit) { initTortoises(grid, rng, list, tick); cs.tortoiseInit = true; }   // tortugas de tierra (también en partidas viejas)
   if (!cs.jungleInit) { if (!wasInit) { initJungleBirds(grid, rng, list, tick); initSloths(grid, rng, list, tick); } cs.jungleInit = true; }   // loros, tucanes y perezosos: en una isla nueva con selva; en una partida vieja llegan solos si hay selva
-  if (!cs.coldInit) { if (!wasInit) { initSeals(grid, rng, list, tick); initPenguins(grid, rng, list, tick, cs); initPolars(grid, rng, list, tick); } cs.coldInit = true; }   // focas, pingüinos y osos polares: en una isla nueva con costa nevada; en una partida vieja llegan nadando
+  if (!cs.coldInit) { if (!wasInit) { grid._cold = null; initBergs(grid, rng, tick, cs); initSeals(grid, rng, list, tick); initPenguins(grid, rng, list, tick, cs); initPolars(grid, rng, list, tick); } cs.coldInit = true; }   // focas, pingüinos y osos polares: en una isla nueva con costa nevada; en una partida vieja llegan nadando
   if (!cs.scorpionInit) { if (!wasInit) initScorpions(grid, rng, list, tick); cs.scorpionInit = true; }   // escorpiones: en una isla nueva con desierto; en una partida vieja llegan solos
   if (!cs.piranhaInit) { if (!wasInit) { const L = piranhaLake(grid, B.jungle); if (L) addPondFish(grid, L, L.tiles[0] % grid.w, (L.tiles[0] / grid.w) | 0, Math.max(8, Math.min(14, Math.round(L.size * 0.12))), rng, PIRANHA); } cs.piranhaInit = true; }
   if (!cs.whaleInit) { initSeaLife(grid, rng, list, tick, cs); cs.whaleInit = true; }   // krill y ballenas en el mar abierto (también en partidas viejas)   // garzas en las lagunas con ranas (también en partidas viejas)   // cocodrilos en los lagos grandes (también en partidas viejas)
-  if (!cs.orcaInit) { if (wasInit) grid._cold = null; initBergs(grid, rng, tick, cs); initOrcas(grid, rng, list, tick, cs); cs.orcaInit = true; }   // orcas e icebergs (también en partidas viejas)
+  if (!cs.orcaInit) { if (wasInit) grid._cold = null; if (!cs.bergs) initBergs(grid, rng, tick, cs); initOrcas(grid, rng, list, tick, cs); cs.orcaInit = true; }   // orcas e icebergs (también en partidas viejas)
   bergTick(w, grid, rng, tick, cs);                                     // los icebergs se mueven, y con ellos los que tienen encima
   news = mindTick(w, list, tick) ?? news;                              // cada una: entidad con su carácter, sentidos, memoria y vida
   env.pond = pondTick(grid, list, cs); env.cs = cs;                   // quién nada en cada lago (para cazar y para huir)

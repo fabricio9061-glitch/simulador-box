@@ -3,9 +3,9 @@
 import { readPixels } from '../render/read-pixels.js';
 import { vnoise } from '../render/noise.js';
 import { hash } from '../core/rng.js';
-import { half, treeFrame, termiteFrame } from '../render/plants.js?v=393';
-import { houseFrame } from '../render/houses.js?v=393';
-import { GOD_ART } from './icons-god.js?v=393';
+import { half, treeFrame, termiteFrame } from '../render/plants.js?v=394';
+import { houseFrame } from '../render/houses.js?v=394';
+import { GOD_ART } from './icons-god.js?v=394';
 
 const N = 40, hx = s => s.split(' ').map(c => '#' + c);
 const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');
@@ -71,6 +71,19 @@ const ART = {
   frost(p) {                                                                // tierra helada con el manto encima, dos pinos nevados y un abedul pelado
     clod(p, hx('8e9ec2 b0bfdd cfdaed e6edf7 f1f6fc fbfdff'));
     p.put(tree('birch', 'bare', 1), 22, 2); p.put(tree('pine', 'pine*', 0), 2, -2); p.put(tree('pine', 'pine*', 1), 13, 7);
+  },
+  icesea(p) {                                                               // agua helada con placas chatas y un iceberg
+    const S = hx('8e9ec2 b0bfdd cfdaed e6edf7 f6f9fd'), I = hx('4f8fbe 6fb0d6 93cbe6 b9e1f1 dcf2fa'), W = hx('1d3d5c 2a577a 33678a 40799a 5490ae 74aec4');
+    clod(p, W, { side: I });
+    for (const [cx, cy, rx, ry] of [[9, 27, 5.5, 2.6], [28, 31, 7, 2.6], [32, 24, 3.6, 1.7], [17, 33, 3, 1.3]]) p.each((x, y) => {
+      const e = 1 - ((x + 0.5 - cx) / rx) ** 2; if (e <= 0) return null; const h = ry * Math.sqrt(e), v = y + 0.5 - cy;
+      return Math.abs(v) <= h ? [S, 3.4 - (x - cx) / rx + (vnoise(x / 2, y, 17) - 0.5) * 2] : v > h && v < h + 1.6 ? [I, 1.6] : null;
+    });
+    p.each((x, y) => {                                                      // el iceberg: la cara del sol blanca, la otra celeste
+      const u = (x + 0.5 - 19) / 9, top = 27 - 21 * Math.max(0, 1 - Math.abs(u + 0.15) ** 0.85) - (Math.abs(u - 0.55) < 0.25 ? 3 : 0) + (vnoise(x / 2, 3, 19) - 0.5) * 3, foot = 27 + 2 * Math.sqrt(Math.max(0, 1 - u * u));
+      if (Math.abs(u) >= 1 || y < top || y > foot) return null;
+      return u < -0.12 + (y - 14) * 0.015 ? [S, 4 - (vnoise(x / 2, y / 2, 20) > 0.62 ? 1.4 : 0)] : [I, 2 + (vnoise(x / 1.6, y / 4, 21) - 0.5) * 3 + (y - top < 1.2 ? 2 : 0) - (foot - y < 1.5 ? 1 : 0)];
+    });
   },
   dry(p) {
     clod(p, SAND, { top: (x, y, u, v) => (cracks(x, y) ? [EARTH, 2.4] : null) }); p.put(tree('acacia', 'dry', 1), 3, 7); sun(p, 31, 8, 4);

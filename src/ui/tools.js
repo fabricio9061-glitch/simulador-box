@@ -7,6 +7,7 @@ export const TOOLS = [
   { id: 'cherry', label: 'Cerezos', color: '#eba6c0', cat: 'terrain', brush: 'cherry' },
   { id: 'jungle', label: 'Selva', color: '#2c7348', cat: 'terrain', brush: 'jungle' },
   { id: 'frost', label: 'Nieve', color: '#dfe9f2', cat: 'terrain', brush: 'frost' },
+  { id: 'icesea', label: 'Mar helado', color: '#8fc4d8', cat: 'terrain', brush: 'icesea' },
   { id: 'savanna', label: 'Sabana', color: '#c9b95a', cat: 'terrain', brush: 'savanna' },
   { id: 'dry',   label: 'Sequía',   color: '#b9c35b', cat: 'terrain', brush: 'dry' },
   { id: 'desert', label: 'Desierto', color: '#dca764', cat: 'terrain', brush: 'desert' },
@@ -121,11 +122,11 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { iconURL } from './icons.js?v=393';
-import { townIcon } from './icons-town.js?v=393';
-import { landIcon } from './icons-land.js?v=393';
-import { iconHD } from './icons-hd.js?v=393';
-import { lifeIcon } from './icons-life.js?v=393';
+import { iconURL } from './icons.js?v=394';
+import { townIcon } from './icons-town.js?v=394';
+import { landIcon } from './icons-land.js?v=394';
+import { iconHD } from './icons-hd.js?v=394';
+import { lifeIcon } from './icons-life.js?v=394';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -140,6 +141,7 @@ const TIPS = {
   nuke: 'Arrasa todo alrededor y deja la tierra radiactiva: enferma al que se queda, y sana de a poco desde el borde. Con Bosque se limpia',
   meteor: 'Cae prendido fuego, abre un cráter y deja una veta de hierro en el medio', shower: 'Una docena de meteoritos chicos, uno atrás del otro, alrededor de donde toques',
   frost: 'Pone tierra nevada: suelo blanco, pinos separados y frío. Ahí no crecen los cultivos y la gente necesita abrigo y leña. Con Bosque se saca',
+  icesea: 'Congela el mar: placas de hielo y muchos icebergs flotando, donde viven osos polares, focas y pingüinos. Solo va sobre el mar. Con Bosque se saca',
   jungle: 'Pone selva: ceibas gigantes, lianas, helechos y bananeros, siempre verde. Con Bosque se saca',
   savanna: 'Pone sabana: pasto alto y dorado, acacias, baobabs y termiteros. Con Bosque se saca',
   desert: 'Pone desierto: dunas, cactus y calor. Alrededor de un lago nace un oasis. Con Bosque se saca',
@@ -207,7 +209,7 @@ const TIPS = {
 };
 const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}${t.id === 'human' ? ' key' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
 const TAB_ICON = { move: 'move', terrain: 'raise', build: 'fence', life: null, god: 'divine', view: 'view' };
-const TAB_TIP = { move: 'Mové la cámara y tocá aldeanos, animales o edificios para ver su ficha', terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, sequía, desierto y tierra radiactiva', god: 'Agarrar criaturas con la mano, rayos, tornados, lluvia, la balanza, bombas, meteoritos y volcanes',
+const TAB_TIP = { move: 'Mové la cámara y tocá aldeanos, animales o edificios para ver su ficha', terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, mar helado, sequía, desierto y tierra radiactiva', god: 'Agarrar criaturas con la mano, rayos, tornados, lluvia, la balanza, bombas, meteoritos y volcanes',
   build: 'Granjas, chozas, cercas, muros y más', life: 'Todas las especies juntas: filtrá por lo que hacen o buscá por nombre', view: 'Cámara, aldea, resumen, reinos, olores, planos e interfaz mínima' };
 const BRUSHES = [1, 3, 6, 10];
 const PHONE = matchMedia('(max-width:700px),(max-height:520px)');   // celular (vertical u horizontal)

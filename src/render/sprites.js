@@ -1,5 +1,5 @@
 import { animalFrame } from './hd-animals.js';
-import { isSnake } from '../data/snake-kinds.js?v=393';
+import { isSnake } from '../data/snake-kinds.js?v=394';
 import { readPixels } from './read-pixels.js';
 import { outlineOf, rimOf } from './pixel-light.js';
 // Sprites pixel art de 16x12 mirando a la derecha, armados con letras.

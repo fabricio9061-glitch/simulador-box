@@ -3,8 +3,8 @@
 // el agua que le lame el borde; y lo que sigue por debajo, que se ve verde azulado a través del agua.
 import { TILE } from './terrain-render.js';
 import { hash } from '../core/rng.js';
-import { rgba } from './rig.js?v=393';
-import { tuft } from './flesh.js?v=393';
+import { rgba } from './rig.js?v=394';
+import { tuft } from './flesh.js?v=394';
 import { bergsOf, radius, rim, firm } from '../world/icebergs.js';
 
 const Q = 32, KEPT = new Map();                                          // puntos por casilla
@@ -13,7 +13,7 @@ const veil = (hex, a) => ((rgba(hex) & 0xffffff) | (Math.round(a * 255) << 24)) 
 const DEEP = ['#3f9fb4', '#58bcc8', '#7fd6d8'].map(h => [0.2, 0.34, 0.5, 0.62].map(a => veil(h, a))), FOAM = veil('#eaf8ff', 0.85);
 
 function paint(b, picked) {
-  const R = radius(b), big = firm(b), H = big ? Math.round(6 + Math.min(8, R * 2.6)) : 2, half = Math.ceil((R * 1.32 + 0.3) * Q), up = Math.ceil(R * 1.32 * b.q * Q) + (big ? 46 : 6), W = half * 2, T = up + Math.ceil((R * 1.32 * b.q + 0.35) * Q) + H + 4;
+  const R = radius(b), big = firm(b), H = b.flat ? 3 : big ? Math.round(6 + Math.min(8, R * 2.6)) : 2, half = Math.ceil((R * 1.32 + 0.3) * Q), up = Math.ceil(R * 1.32 * b.q * Q) + (b.flat ? 6 : big ? 84 : 6), W = half * 2, T = up + Math.ceil((R * 1.32 * b.q + 0.35) * Q) + H + 4;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = T;
   const g = cv.getContext('2d'), img = g.createImageData(W, T), px = new Uint32Array(img.data.buffer), s = b.sd * 40;
   const D = new Float32Array(W * T);                                     // qué tan adentro del hielo cae cada punto, con el borde quebrado como un pedazo roto
@@ -28,6 +28,12 @@ function paint(b, picked) {
       let k = 3 + (n > 0.3 ? 1 : 0) - (n < -0.34 ? 1 : 0); const edge = at(x, y + 2) > 1 || at(x + 2, y + 1) > 1, sun = at(x - 2, y - 2) > 1;
       if (sun) k = 4; else if (edge) k = 4; else if (at(x, y + 5) > 1) k = Math.min(k, 3);
       const cr = Math.abs(tuft(x * 0.045 + s, y * 0.08 - 7)); if (big && cr < 0.018 && d < 0.86 && !edge) k = 1; else if (big && cr < 0.045 && d < 0.88) k = Math.min(k, 2);   // las grietas
+      if (b.flat) {                                                      // la placa: nieve pareja, con cordones donde chocó con otra y charcos celestes
+        const r = Math.abs(tuft(x * 0.05 + s * 1.7, y * 0.075 + 4)), r2 = Math.abs(tuft(x * 0.05 + s * 1.7, (y + 2) * 0.075 + 4)), pond = tuft(x * 0.06 - s, y * 0.1 + 11);
+        k = edge || sun ? 4 : n > 0.12 ? 4 : n < -0.4 ? 2 : 3;
+        if (d < 0.8 && pond > 0.5) { px[i] = WALL[pond > 0.56 ? 3 : 4]; continue; }
+        if (d < 0.9 && r < 0.03) k = 4; else if (d < 0.9 && r2 < 0.035) k = 1;
+      }
       px[i] = SNOW[k]; continue;
     }
     let h = 0; for (let k = 1; k <= H; k++) if (at(x, y - k) <= 1) { h = k; break; }
@@ -37,14 +43,14 @@ function paint(b, picked) {
     const e = at(x, y - H) - 1, w = 0.07 + (R > 1 ? 0.16 : 0.1) + n * 0.1;  // lo de abajo del agua: se pierde hacia lo hondo
     if (e < 0.02 && f > -0.25) px[i] = FOAM; else if (e < w) { const u = e / w; px[i] = DEEP[f > 0.2 ? 2 : n > 0 ? 1 : 0][Math.max(0, 3 - Math.floor(u * 4))]; }
   }
-  if (big && R > 1.05) ridge(b, px, W, T, half, up, R, s);
+  if (big && !b.flat && R > 1.05) ridge(b, px, W, T, half, up, R, s);
   if (picked) { const src = px.slice(), solid = (x, y) => x >= 0 && y >= 0 && x < W && y < T && src[y * W + x] >>> 24 === 255; for (let y = 0; y < T; y++) for (let x = 0; x < W; x++) if (!solid(x, y) && (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1))) px[y * W + x] = PICK; }
   g.putImageData(img, 0, 0);
   return { cv, ax: half, ay: up, key: b.m };
 }
 // El pico del fondo: una loma de hielo con facetas. La cara que mira al sol es blanca y la otra celeste.
 function ridge(b, px, W, T, half, up, R, s) {
-  const w = R * (0.42 + hash(Math.floor(s), 1, 5) * 0.16) * Q, base = up - R * b.q * 0.52 * Q, top = Math.min(46, 12 + R * 13), c = (hash(Math.floor(s), 2, 5) - 0.5) * R * 0.4 * Q, m = (hash(Math.floor(s), 3, 5) - 0.5) * 0.5;
+  const w = R * (0.56 + hash(Math.floor(s), 1, 5) * 0.18) * Q, base = up - R * b.q * 0.52 * Q, top = Math.min(84, 14 + R * 25), c = (hash(Math.floor(s), 2, 5) - 0.5) * R * 0.4 * Q, m = (hash(Math.floor(s), 3, 5) - 0.5) * 0.5;
   for (let x = -Math.ceil(w); x <= w; x++) {
     const u = x / w, a = Math.max(0, 1 - Math.abs(u - m) / (u < m ? 1 + m : 1 - m)), bump = Math.max(0, 1 - Math.abs(u + 0.55 * Math.sign(m || 1)) / 0.4) * 0.55, h = Math.round(top * Math.max(a ** 1.25, bump) + tuft(x * 0.3 + s, 2) * 2.5 * a), foot = base + Math.sqrt(Math.max(0, 1 - u * u)) * 4;
     for (let k = -1; k < h; k++) {
@@ -63,7 +69,7 @@ export function drawBergs(ctx, grid, cam, vw, vh, timeMs, pick = null) {
     const x = cam.x + b.x * t, y = cam.y + b.y * t, r = (b.r * 1.5 + 1.3) * t;
     if (x < -r || y < -r || x > vw + r || y > vh + r) continue;
     const id = b.id + (pick === b ? 'p' : ''); let k = KEPT.get(id);
-    if (!k || Math.abs(k.key - b.m) > 0.025 || k.sd !== b.sd) { k = paint(b, pick === b); k.sd = b.sd; KEPT.set(id, k); }
+    if (!k || Math.abs(k.key - b.m) > (b.flat ? 0.06 : 0.025) || k.sd !== b.sd) { k = paint(b, pick === b); k.sd = b.sd; KEPT.set(id, k); }
     const tilt = b.rock > 0 ? Math.sin(timeMs / 230) * b.rock * 0.055 : 0, w = Math.ceil(k.cv.width * P), h = Math.ceil(k.cv.height * P);
     if (!tilt) { ctx.drawImage(k.cv, Math.round(x - k.ax * P), Math.round(y - k.ay * P), w, h); continue; }
     ctx.save(); ctx.translate(Math.round(x), Math.round(y + Math.sin(timeMs / 310) * b.rock * 2 * P)); ctx.rotate(tilt); ctx.drawImage(k.cv, Math.round(-k.ax * P), Math.round(-k.ay * P), w, h); ctx.restore();   // se bambolea
