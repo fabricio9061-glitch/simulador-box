@@ -1,4 +1,4 @@
-// Qué hay debajo del puntero (v442). Se elige lo que está DIBUJADO ahí, punto por punto, y no lo que tiene su centro cerca: el topo que
+// Qué hay debajo del puntero (v444). Se elige lo que está DIBUJADO ahí, punto por punto, y no lo que tiene su centro cerca: el topo que
 // va bajo tierra o el que quedó tapado por un árbol no se tocan, porque no se ven.
 //
 // Cómo funciona: al tocar, main.js vuelve a pasar el dibujo de los seres, pero con un pincel de mentira (Spy) que no pinta la pantalla.

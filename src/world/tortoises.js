@@ -1,5 +1,5 @@
 // Tortugas de tierra: viven despacio y muchos años. Cada una es un individuo con su propia mente, como cualquier criatura.
-// · Son de sangre fría: su calor (o.warm) sube al sol y baja de noche y con la lluvia, y con frío caminan más lento. Por
+// · Son de sangre fría (cold-blood.js): su calor (o.warm) sube al sol y baja de noche y con la lluvia, y con frío caminan más lento. Por
 //   eso a la mañana salen a tomar sol antes de ir a comer, y en el mediodía de los días de calor se meten abajo de una mata.
 // · Pastan: el pasto que comen es el de su casilla y se gasta; las bayas salen del arbusto. Casi toda el agua la sacan de
 //   ahí, y cuando no alcanza caminan hasta una laguna (drinking.js).
@@ -12,7 +12,7 @@
 //   calor de la tierra decide si nacen hembras o machos. Los zorros, los jabalíes y las serpientes desentierran nidos,
 //   sobre todo las primeras noches, cuando todavía se huelen.
 import { homeward, goingHome, dislike, rate, WORTH } from './habitat.js';
-import { SNAKES, isSnake } from '../data/snake-kinds.js?v=441';
+import { SNAKES, isSnake } from '../data/snake-kinds.js?v=444';
 import { restless, setOff, settle, leg, tallyMove } from '../ai/moving.js';
 import { smellsNest } from '../ai/jobs/dig-nest.js';
 import { pounceOn } from './bite.js';
@@ -21,6 +21,8 @@ import { PHASE_DAYS } from './climate.js';
 import { floatText, burst } from '../core/fx.js';
 import { B, isWood } from './biomes.js';
 import { fed } from './vitals.js';
+import { coldAt } from './frost.js';
+import { freezing, heatSay, isCold, offSnow, pace } from './cold-blood.js?v=444';
 import { clamp, hunterName, nearestLand } from './critters.js';
 import { scared, attacked, die, notices, fleeScale, mindOfC } from './critter-mind.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
@@ -64,7 +66,7 @@ function goTo(grid, o, x, y) {
 }
 // Un paso hacia donde iba: true si llegó (o si algo le cortó el camino).
 function stride(grid, o, v, tick) {
-  v *= (0.45 + 0.55 * (o.warm ?? 0.5)) * (o.sk ?? 1) * (0.6 + 0.4 * (o.sz ?? 1));   // con frío, renga o chiquita: más despacio
+  v *= pace(o) * (o.sk ?? 1) * (0.6 + 0.4 * (o.sz ?? 1));   // con frío, renga o chiquita: más despacio
   const p = o.via?.length ? o.via[0] : null, tx = p ? p[0] : o.tx, ty = p ? p[1] : o.ty;
   const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
   if (d <= v) { o.x = tx; o.y = ty; if (p) { o.via.shift(); return false; } return true; }
@@ -87,13 +89,12 @@ function pick(grid, rng, x, y, r, n, score) {
 }
 const LONG = 0.24;                                                         // medio largo del caparazón
 const shade = (grid, x, y) => shelterAt(grid, Math.floor(x), Math.floor(y));
-const underBush = (grid, rng, o, r = 6) => pick(grid, rng, o.x, o.y, r, 40, (i, x, y) => (grid.built?.[i] || !dryTile(grid, x, y, LONG, 0.1) ? 0 : Math.max(0, shelterAt(grid, x, y) - 0.3)));
+const underBush = (grid, rng, o, r = 6) => pick(grid, rng, o.x, o.y, r, 40, (i, x, y) => (grid.built?.[i] || (coldAt(grid, x, y) && !coldAt(grid, o.x, o.y)) || !dryTile(grid, x, y, LONG, 0.1) ? 0 : Math.max(0, shelterAt(grid, x, y) - 0.3)));
 // El lugar seco más cercano, si está donde la moja el agua (null: ya está en seco).
 const toDry = (grid, o) => { const p = dryBody(grid, o.x, o.y, LONG) ? null : dryNear(grid, o.x, o.y, LONG, (x, y) => grid.passable(x, y, false), 6, 0); return p && [p[0] + 0.5, p[1] + 0.5]; };
 
 // ---- cada tick ----
 export function tortoiseStep(grid, rng, o, tick, env) {
-  if ((tick + Math.floor(o.ph * 10)) % 20 === 0) bodyHeat(grid, o, env);
   switch (o.s) {
     case 'carried': if (!o.by || o.by.gone || o.by.load !== o) { o.by = null; o.s = 'fall'; o.vz = 0; } return;   // en las garras del águila: la mueve ella
     case 'fall': fall(grid, rng, o, tick, env); return;
@@ -104,7 +105,7 @@ export function tortoiseStep(grid, rng, o, tick, env) {
       return;
   }
   const dark = env.hour < 6.5 || env.hour >= 19.5;
-  if (o.s === 'sleep') { if (!dark && env.hour >= 6.5 + (o.ph % 1)) { o.s = env.wet ? 'walk' : 'bask'; o.t = 500; } return; }
+  if (o.s === 'sleep') { if (!dark && env.hour >= 6.5 + (o.ph % 1)) { o.s = env.wet ? 'walk' : 'bask'; o.t = coldAt(grid, o.x, o.y) ? 120 : 500; } return; }
   if (dark && o.s !== 'bed' && o.s !== 'dig') {                          // de noche duerme abajo de una mata, o donde esté
     const wet = toDry(grid, o), p = !wet && shade(grid, o.x, o.y) >= 0.6 ? null : underBush(grid, rng, o, 6) ?? wet;
     if (p && goTo(grid, o, p[0], p[1])) o.s = 'bed'; else o.s = 'sleep';
@@ -143,11 +144,6 @@ export function tortoiseStep(grid, rng, o, tick, env) {
   if (o.t > 0) { o.t--; return; }
   think(grid, rng, o, tick, env);
 }
-function bodyHeat(grid, o, env) {
-  const sun = env.hour > 6.5 && env.hour < 18.5 && !env.wet, sh = shade(grid, o.x, o.y) >= 0.6, hot = grid.hot ? 1.3 : 1;
-  const d = sun ? (o.s === 'bask' ? 0.035 : sh ? 0.002 : 0.012) * hot : env.wet ? -0.012 : -0.006;
-  o.warm = clamp((o.warm ?? 0.5) + d, 0.1, 1);
-}
 function arrive(grid, rng, o, n, tick, env) {
   if (n === 'graze') { o.s = 'graze'; o.t = 260 + Math.floor(rng() * 300); o.gz = 1; return true; }
   if (n === 'eat') { if (((grid.bush[o.bush] ? grid.berries : grid.fallen)?.[o.bush] ?? 0) < 0.3) return false; o.s = 'eat'; o.t = 300; o.face = o.bush % grid.w + 0.5 >= o.x ? 1 : -1; return true; }
@@ -172,7 +168,8 @@ function think(grid, rng, o, tick, env) {
     if (shade(grid, o.x, o.y) >= 0.6) { o.s = 'rest'; o.t = 300; tally(grid, 'tortugaSombra'); return; }
     const p = underBush(grid, rng, o); if (p && goTo(grid, o, p[0], p[1])) { o.next = 'rest'; return; }
   }
-  if ((o.warm ?? 1) < 0.35 && !env.wet && hour < 15) { o.s = 'bask'; o.t = 400; return; }
+  if (isCold(o)) { const p = offSnow(grid, o.x, o.y); if (p && goTo(grid, o, p[0], p[1])) { o.t = 0; return; } }   // a dos pasos del pasto: sale de la nieve
+  if (isCold(o) && !env.wet && hour > 6.6 && hour < 17) { o.s = 'bask'; o.t = coldAt(grid, o.x, o.y) ? 120 : 400; tally(grid, 'tortugaBuscaSol'); return; }   // (en la nieve, un rato corto: lo primero es irse)
   let bush = -1, bd = 7;                                                // un arbusto con bayas, o fruta caída, a la vista
   for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
     const j = tile(grid, o.x + dx, o.y + dy); if (j < 0 || ((grid.bush[j] ? grid.berries : grid.fallen)?.[j] ?? 0) < 1) continue;
@@ -433,7 +430,7 @@ const DOING = {
 export function tortoiseInfo(grid, c) {
   const baby = (c.sz ?? 1) < 0.45, to = c.s === 'walk' ? { graze: 'caminando hacia un pasto mejor', eat: 'caminando hacia un arbusto con bayas', rest: 'buscando la sombra', dig: 'buscando tierra pelada al sol para enterrar sus huevos' }[c.next] : null;
   const shade2 = c.s === 'rest' && grid.hot ? 'a la sombra, esperando que baje el sol' : null;
-  const warm = c.s === 'hib' ? '' : (c.warm ?? 1) < 0.35 ? ' · está fría: camina más lento' : '';
+  const warm = c.s === 'hib' ? '' : freezing(c) ? ' · se está helando: si no sale de la nieve, se muere' : isCold(c) ? ' · está fría: camina más lento' : '';
   return `<strong>${baby ? 'Tortuguita de tierra' : c.young ? 'Tortuga de tierra joven' : 'Tortuga de tierra'}</strong>${to ?? shade2 ?? DOING[c.s] ?? 'caminando despacio'}${warm} · Come pasto y bayas y vive muchísimos años. ${baby ? 'Nadie la cuida: nació sola y su caparazón todavía es blando, así que la buscan zorros, serpientes y águilas' : 'Adentro del caparazón, el zorro y el lobo no pueden hacerle nada; el jaguar lo quiebra con los dientes y el águila levanta a las medianas y las suelta sobre las piedras'}`;
 }
 export function tortoiseText(c) {
@@ -447,6 +444,7 @@ export function tortoiseText(c) {
   return out.join(' · ');
 }
 export function tortoiseThought(c) {
+  if (freezing(c) && c.s !== 'sleep') return heatSay(c);
   switch (c.s) {
     case 'bask': return 'Me duelen las patas de frío. Me quedo al sol y después voy a comer.';
     case 'shell': return 'Acá adentro no me toca nadie. Espero.';

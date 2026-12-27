@@ -14,7 +14,7 @@
 // · Lo que cada uno aprende: si pasó hambre con la despensa vacía, desde ahí guarda más; las crías
 //   salen con la costumbre de la madre. Si se la asaltaron, puede mudarse a otra parte.
 import { dislike } from './habitat.js';
-import { isSnake } from '../data/snake-kinds.js?v=441';
+import { isSnake } from '../data/snake-kinds.js?v=444';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
@@ -171,6 +171,9 @@ export function siteScore(grid, w, e, x, y, sp, tick = 0) {
   for (const o of list(grid)) if (Math.hypot(o.x - x, o.y - y) < (o.sp === 'fox' && sp !== 'fox' ? gap + 4 : gap)) return -1;   // al lado de los zorros, no
   if ((grid.anthills ?? []).some(a => Math.hypot(a.x - x, a.y - y) < 2)) return -1;
   if ((grid.bearDens ?? []).some(o => Math.hypot(o.x - x, o.y - y) < 4)) return -1;   // en la puerta de un oso, no
+  for (const q of w.query('Structure', 'Position')) {                      // en medio del campamento o del almacén de la gente, tampoco: lo taparía
+    const c = w.get(q, 'Position'); if (['stash', 'camp', 'storage'].includes(w.get(q, 'Structure').kind) && Math.abs(c.x - x) < 4 && Math.abs(c.y - y) < 4) return -1;
+  }
   let s = 1, cover = 0, water = 0;
   for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {   // cerca de matas o árboles (para esconderse) y lejos del agua (se inunda)
     const tx = x + dx, ty = y + dy;

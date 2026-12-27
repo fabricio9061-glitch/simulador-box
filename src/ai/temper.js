@@ -39,7 +39,7 @@ import { inHeat, rutting, eggsOf } from '../systems/reproduction.js';
 import { remember1v1, view } from './rank.js';
 import { findPath } from './pathfinding.js';
 import { defenseOf } from '../world/military.js';
-import { engage, jolt } from '../world/melee.js?v=441';
+import { engage, jolt } from '../world/melee.js?v=444';
 import { count } from './ethology.js';
 
 // Cómo viene de fábrica cada especie (después, cada uno con su carácter). care: cuánto le importa la cría; dad: lo que
