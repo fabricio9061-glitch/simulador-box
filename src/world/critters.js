@@ -11,8 +11,8 @@
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
-import { strandedWhaleText } from './whaling.js?v=408';
-import { isSnake } from '../data/snake-kinds.js?v=408';
+import { strandedWhaleText } from './whaling.js?v=409';
+import { isSnake } from '../data/snake-kinds.js?v=409';
 import { mouthTo, meatAt, pounceOn, toNest, bringStep } from './bite.js';
 import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
 import { chorus, chorusPull, frogSuitor, hearBuzz, sharkBoss, tally } from '../ai/wild-ethology.js';
@@ -47,7 +47,7 @@ import { jungleBirdStep, jungleBirdDay, jungleBirdReact, initJungleBirds, releas
 import { sealStep, sealDay, sealScare, initSeals, releaseSeal, sealInfo } from './seals.js';
 import { penguinStep, penguinDay, penguinNestTick, penguinScare, initPenguins, releasePenguin, penguinInfo } from './penguins.js';
 import { orcaTick, orcaDay, initOrcas, releaseOrca, orcaInfo } from './orcas.js';
-import { bergTick, bergDay, initBergs } from './icebergs.js?v=408';
+import { bergTick, bergDay, initBergs } from './icebergs.js?v=409';
 import { polarStep, polarDay, polarScare, initPolars, releasePolar, polarInfo } from './polar-bears.js';
 import { scorpionStep, scorpionDay, scorpionReact, scorpionScare, initScorpions, releaseScorpion, scorpionInfo, tucked } from './scorpions.js';
 import { slothStep, slothDay, slothScare, initSloths, releaseSloth, slothInfo } from './sloths.js';
@@ -87,6 +87,7 @@ import { snapFlies, flyInReach, noteDip, isBare, elsewhere, flyTo } from './duck
 import { rateLake, rateAt, dislike, homeward, goingHome, trail, startHome, endHome, nearestHome, outOfPlace, rate, WORTH } from './habitat.js';
 import { lineDry } from './ground-path.js';
 import { initLilies, lilyDay, padsNear, padStands } from './lilies.js';
+import { crowdedOut, hasRoom, scentOfWater, divePoint } from './frog-pool.js';
 const DRINK_NAME = { parrot: 'Loro', toucan: 'Tucán', monkey: 'Mono', tortoise: 'Tortuga de tierra', jaguar: 'Jaguar', anteater: 'Oso hormiguero', owl: 'Búho', eagle: 'Águila', vulture: 'Buitre', swallow: 'Golondrina', bat: 'Murciélago' };
 
 const hourOf = tick => (tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
@@ -998,6 +999,11 @@ function frogStep(grid, rng, f, tick, env) {
     frogLeaves(f, L, Math.atan2(f.y - wb[1], f.x - wb[0]) + (rng() - 0.5) * 2, tick, grid, dry);
     if (frogDisperse(grid, rng, f, tick, env)) return;
   }
+  if (crowdedOut(grid, rng, f, L, tick)) {                              // el charco quedó chico para tantas: esta se busca otro (frog-pool.js)
+    const o = waterBeside(grid, f.x, f.y) ?? [f.x - f.face, f.y];
+    frogLeaves(f, L, Math.atan2(f.y - o[1], f.x - o[0]) + (rng() - 0.5) * 2, tick, grid, dry); f.dispFull = 1;
+    if (frogDisperse(grid, rng, f, tick, env)) return;
+  }
   const song = frogSuitor(grid, f, tick, env);                          // la hembra va hacia el que mejor canta
   if (song) {
     const d = Math.hypot(song.x - f.x, song.y - f.y), s = Math.min(1.7, Math.max(0.4, d - 0.6)), a = Math.atan2(song.y - f.y, song.x - f.x);
@@ -1085,7 +1091,7 @@ function frogSearch(grid, rng, f, L, tick) {
 // fresco de la mañana y la tarde, y caza lo que ve por el camino. Con el sol fuerte se queda quieta en el pasto. Si da
 // con otra laguna de agua dulce, se queda a vivir ahí; si en unos días no encuentra ninguna, vuelve a la suya.
 function frogLeaves(f, L, a, tick, grid, dry = true) {
-  f.dispA = a; f.dispU = tick + TICKS_PER_DAY * 2; f.dispFrom = L.id; f.dispTry = 0; f.srch = false; f.trip = null; f.dispDry = dry ? 1 : 0;
+  f.dispA = a; f.dispU = tick + TICKS_PER_DAY * 2; f.dispFrom = L.id; f.dispTry = 0; f.srch = false; f.trip = null; f.dispDry = dry ? 1 : 0; f.dispFull = 0;
   tallyMove(grid, 'ranaSeVa');
 }
 function frogDisperse(grid, rng, f, tick, env) {
@@ -1094,18 +1100,20 @@ function frogDisperse(grid, rng, f, tick, env) {
   if (away && tick - f.mv.at > 8 * TICKS_PER_DAY) f.mv = null;
   if (w) {
     const li = grid.lakeId?.[tileI(grid, w[0], w[1])], L2 = li >= 0 ? grid.lakes[li] : null;
-    if (L2 && !L2.sea && L2.id !== f.dispFrom && !(away && rateLake(grid, 'frog', L2) === 'bad')) {
+    if (L2 && !L2.sea && L2.id !== f.dispFrom && hasRoom(grid, f, L2, tick) && rateLake(grid, 'frog', L2) !== 'bad') {
       if (away) endHome(grid, f, 'frog');
       f.L = L2.id; f.dispU = 0; f.lean = tick; f.inland = false; f.found = tick; return false; }   // ¡llegó a otra laguna!
   }
   if (huntAround(grid, f, 2.5)) { f.t = 20 + Math.floor(rng() * 30); return true; }   // vio un bicho: lo caza
   if (!away && !(env.night || env.wet || env.hour < 9 || env.hour >= 17) && (f.vf ?? 1) > 0.3) { f.t = 80 + Math.floor(rng() * 120); return true; }
   if (tick > f.dispU) {                                                 // anduvo un buen rato sin encontrar nada: prueba para otro lado, o se vuelve
-    if ((f.dispTry ?? 0) >= 2) { f.dispU = 0; return false; }
+    const own = grid.lakes[f.L];
+    if ((f.dispTry ?? 0) >= 2 && (!f.dispFull || (f.vf ?? 1) < 0.35 || !own || hasRoom(grid, f, own, tick))) { f.dispU = 0; return false; }   // (si la suya sigue llena, no vuelve: sigue buscando)
     f.dispTry = (f.dispTry ?? 0) + 1; f.dispU = tick + TICKS_PER_DAY; f.dispA += (rng() < 0.5 ? -1 : 1) * (1 + rng());
   }
   const t = away ? trail(grid, 'frog', f.x, f.y, 3) : null;               // va para una laguna sin nieve: por el camino que lleva
   if (t?.length) f.dispA = Math.atan2(t[t.length - 1][1] + 0.5 - f.y, t[t.length - 1][0] + 0.5 - f.x);
+  else if (!away) { const a = scentOfWater(grid, f, tick); if (a != null && rng() < 0.7) f.dispA = a; }   // huele agua u oye cantar: va para allá (a veces rodea)
   for (let k = 0; k < 6; k++) {
     const a = f.dispA + (rng() - 0.5) * (away ? k * 0.9 : 0.6 + k * 0.6), st = 1.4 + rng() * 0.8, x = f.x + Math.cos(a) * st, y = f.y + Math.sin(a) * st;
     if (!grid.inside(Math.floor(x), Math.floor(y)) || !grid.terrainPassable(Math.floor(x), Math.floor(y))) continue;
@@ -1181,7 +1189,9 @@ function hopTo(f, x, y, hz, s, pad = null) {                              // pad
 function dive(grid, rng, f) {
   const w = f.pad != null ? [f.x, f.y + 0.25] : waterBeside(grid, f.x, f.y);   // del nenúfar se tira ahí nomás
   if (!w) { const L = grid.lakes[f.L]; if (!(L && frogBack(grid, f, L))) { f.s = 'sit'; f.t = 20; } return; }   // lejos del agua: primero vuelve a la orilla
-  hopTo(f, w[0] + (rng() - 0.5) * 0.4, w[1] + (rng() - 0.5) * 0.3, 0.35, 'dive');
+  const at = f.pad != null ? w : divePoint(grid, rng, f);
+  if (!at) { f.s = 'sit'; f.t = 20 + Math.floor(rng() * 30); return; }   // abajo no entra otra: se queda agachada en el barro
+  hopTo(f, at[0], at[1], 0.35, 'dive');
 }
 // Croar: de noche y con lluvia. Un "croac" por lago cada tanto (las ranas que cantan inflan el buche en el dibujo).
 function croaks(grid, rng, list, tick, env) {
@@ -1847,7 +1857,7 @@ function infoText(grid, best) {
   if (best.k === 'frog') {
     const away = !waterBeside(grid, best.x, best.y);
     const gone = (best.dispU ?? 0) > (grid.tickNow ?? 0);
-    const doing = gone ? 'se fue de su laguna, donde no encontraba qué comer: busca otra, cazando bichos por el camino' : best.s === 'under' ? ((best.vf ?? 1) < 0.5 ? 'abajo del agua un momento: con hambre sale enseguida a buscar bichos' : 'en el fondo del agua, quieta entre las plantas: espera que se vaya el peligro')
+    const doing = gone ? best.dispFull ? 'se fue porque en su charco ya no entraban todas: busca otra agua, guiándose por el olor y por el canto de otras ranas' : 'se fue de su laguna, donde no encontraba qué comer: busca otra, cazando bichos por el camino' : best.s === 'under' ? ((best.vf ?? 1) < 0.5 ? 'abajo del agua un momento: con hambre sale enseguida a buscar bichos' : 'en el fondo del agua, quieta entre las plantas: espera que se vaya el peligro')
       : best.srch ? 'recorre la orilla buscando bichos: tiene hambre y por acá no ve ninguno' : best.s === 'sit' ? (best.sing ? 'croando para llamar a las hembras' : best.pad != null ? 'parada en un nenúfar, al acecho' : away ? 'lejos del agua, buscando bichos para comer' : 'quieta en la orilla, acechando insectos')
       : best.s === 'hop' ? (hungry(best) ? 'saltando tras un bicho: tiene hambre' : best.toPad != null ? 'saltando a un nenúfar' : 'saltando por la orilla') : '¡saltando al agua!';
     return `<strong>${best.young ? 'Ranita' : 'Rana'}</strong>${gone ? 'Lejos del agua' : `Orilla del ${lake}`} · ${doing} · Caza moscas, mariposas, grillos y saltamontes con la lengua; si alguien se acerca, se tira al agua.`;
