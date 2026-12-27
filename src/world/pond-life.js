@@ -121,12 +121,13 @@ function riser(P, c, L) {
 }
 // La larva de mosca más cerca que siente. Las comen la carpa, el pez sol, la piraña y el bagre, y los alevines de cualquiera. Las nota porque se
 // mueven: la que cuelga quieta pasa casi siempre de largo. Entre las plantas de la orilla los grandes no entran.
+// Cuando quedan pocas en la laguna los peces pierden la costumbre de buscarlas y solo notan las que tienen encima.
 const GRUB = new Set([0, PIRANHA, SOL, BAGRE]);
 function wriggler(grid, P, c, L, r = 1.6) {
   if (!P?.grubs || L.sea || (c.vf ?? 1) >= 0.97 || (c.k === 'pfish' && len(c) >= 0.45 && !GRUB.has(c.sp ?? 0))) return null;
-  let best = null, bd = r; const big = c.k === 'pfish' && len(c) >= 0.45;
-  for (const o of P.grubs) { if (o.gone) continue; const d = Math.hypot(o.x - c.x, o.y - c.y) * (o.s === 'hang' || o.s === 'pupa' ? 1.8 : 1); if (d >= bd || (big && L.maxRank > 1 && rankOf(grid, L, tileI(grid, o.x, o.y)) <= 1)) continue; { bd = d; best = o; } }
-  return best;
+  let best = null, bd = r, n = 0; const big = c.k === 'pfish' && len(c) >= 0.45;
+  for (const o of P.grubs) { if (o.gone) continue; if (o.L === c.L) n++; const d = Math.hypot(o.x - c.x, o.y - c.y) * (o.s === 'hang' || o.s === 'pupa' ? 1.8 : 1); if (d >= bd || (big && L.maxRank > 1 && rankOf(grid, L, tileI(grid, o.x, o.y)) <= 1)) continue; bd = d; best = o; }
+  return n < 12 && bd > r * 0.4 ? null : best;
 }
 // ---- cada pez y cada renacuajo ----
 export function pondStep(grid, rng, c, tick, env) {

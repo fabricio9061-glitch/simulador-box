@@ -1038,11 +1038,11 @@ const FROG_BITE = { maggot: 0.04, fly: 0.045, ant: 0.015, butterfly: 0.06, cater
 // Hasta dónde ve una rana un bicho que se mueve (casillas): más lejos no sabe que está.
 const FROG_SEE = 6;
 // Qué bichos persigue: los que andan bajo (no los que vuelan alto) y, con hambre, hasta hormigas (las ranitas comen muchas).
-const frogFood = (f, b) => b.k !== 'bee' && !(b.k === 'maggot' && (b.wet || b.s === 'pupa')) && (b.z ?? 0) <= 1 && (b.k !== 'ant' || (f.vf ?? 1) < 0.5);
+const frogFood = (f, b) => b.k !== 'bee' && !(b.k === 'fly' && b.s === 'rest') && !(b.k === 'maggot' && (b.wet || b.s === 'pupa')) && (b.z ?? 0) <= 1 && (b.k !== 'ant' || (f.vf ?? 1) < 0.5);
 // Al acecho en el pasto: ¿hay un bicho cerca para ir a atraparlo? (se acerca de un salto; la lengua lo hace en reactions)
 function huntAround(grid, f, r) {
   let best = null, bd = r;
-  for (const b of grid.bugs ?? []) { if (b.gone || b.k === 'bee' || (b.z ?? 0) > 1.2 || (b.k === 'maggot' && (b.wet || b.s === 'pupa'))) continue; const d = Math.hypot(b.x - f.x, b.y - f.y); if (d < bd) { bd = d; best = b; } }
+  for (const b of grid.bugs ?? []) { if (b.gone || b.k === 'bee' || (b.k === 'fly' && b.s === 'rest') || (b.z ?? 0) > 1.2 || (b.k === 'maggot' && (b.wet || b.s === 'pupa'))) continue; const d = Math.hypot(b.x - f.x, b.y - f.y); if (d < bd) { bd = d; best = b; } }
   if (!best) return false;
   if (bd > 0.9) { const a = Math.atan2(best.y - f.y, best.x - f.x), s = Math.min(1.6, bd - 0.5), x = f.x + Math.cos(a) * s, y = f.y + Math.sin(a) * s; if (grid.inside(Math.floor(x), Math.floor(y)) && grid.terrainPassable(Math.floor(x), Math.floor(y))) hopTo(f, x, y, 0.3, 'hop'); }
   return true;
@@ -1554,7 +1554,7 @@ function batStep(grid, rng, b, env) {
   }
   if (--b.t <= 0 && rng() < 0.25) {                                    // de vez en cuando decide con su propia cabeza qué hace
     let bug = null, bd = 5;
-    for (const q of grid.bugs ?? []) if (!q.gone && q.s !== 'sit' && (q.k === 'fly' || q.k === 'butterfly' || q.k === 'hopper' || q.k === 'cricket')) { const d = Math.hypot(q.x - b.x, q.y - b.y); if (d < bd) { bd = d; bug = q; } }
+    for (const q of grid.bugs ?? []) if (!q.gone && q.s !== 'sit' && ((q.k === 'fly' && q.s !== 'rest') || q.k === 'butterfly' || q.k === 'hopper' || q.k === 'cricket')) { const d = Math.hypot(q.x - b.x, q.y - b.y); if (d < bd) { bd = d; bug = q; } }
     if (!bug && (b.vf ?? 1) < 0.9 && rng() < 0.5 && hearBuzz(grid, b, env.tick)) { b.t = 0; }   // otro está cazando por allá
     else if (!bug && (b.vf ?? 1) < 0.8) {                                    // acá no hay nada: se va a donde zumban los bichos (la orilla de una laguna)
       let fd = (b.vf ?? 1) < 0.5 ? 70 : 30, fx = null, fy = null;
@@ -1716,7 +1716,7 @@ function reactions(w, grid, rng, list, tick, env) {
   for (const b of list) {
     if (b.k !== 'bat' || b.s !== 'out') continue;
     const l = prey.get(Math.floor(b.y) * grid.w + Math.floor(b.x));
-    const m = l?.find(x => x.k === 'fly' && !x.gone);
+    const m = l?.find(x => x.k === 'fly' && !x.gone && x.s !== 'rest');
     if (m && (b.vf ?? 1) < 0.95) { die(m, 'murciélago'); fed(b, 0.1); b.ate = (b.ate ?? 0) + 1; const cv = grid.caves?.[b.cave]; if (cv) cv.food = (cv.food ?? 0) + 1; }   // lo que comió cuenta para su colonia
   }
   const seen = (c, r, ok) => {                                          // el peligro más cercano que la criatura vio u oyó

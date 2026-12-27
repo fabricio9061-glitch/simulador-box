@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v408 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v410 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -26,6 +26,9 @@ De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
    - Los gatos llegaron solos a los pueblos, detrás de los ratones del grano (nationalgeographic.com/animals/article/how-cats-and-people-grew-to-love-each-other). Cazan solos, sobre todo al amanecer y al anochecer, duermen o descansan más de la mitad del día, saludan frotándose, y se acostumbran a la gente si la conocen entre las 2 y las 7 semanas (merckvetmanual.com/behavior/behavior-of-cats/social-behavior-of-cats).
    **Diseño:** especies `dog` y `cat` con dieta `meat` (el gato caza ratones), fuera de `herd`, `WILD` y `LIVES` para que nunca aparezcan solas. Cada animal recuerda a cada persona (le dio de comer, lo acarició, lo echó). Tareas del animal: pedir comida, saludar, seguir a su persona, ladrarle a los cazadores (perro), dormir en la casa. Tareas de la gente: acariciar, dar de comer si sobra, echarlo, adoptarlo. Adoptar lo decide un adulto con casa que ya lo conoce, su pareja puede decir que no, y el animal también tiene que confiar; deja nombre, collar, texto en las fichas y duelo si muere. Si entra o no a la casa lo decide la familia (`Brain.inside`, como en `Rest`). Las tareas de la gente se suman en `ai/human-mind.js`; las tablas donde hay que agregar un animal nuevo se ven buscando `otter` en `src`.
 
+- **Libélulas y arañas** (27 dic, las citas en REGLAS, «Demasiadas moscas»). La primera parte, las larvas de mosca, está en la v410. Falta, en este orden y una por versión:
+  - **Libélulas:** cazan de día junto al agua, casi nunca fallan; machos que defienden su pedazo de orilla; la pareja va unida a poner los huevos en las plantas del agua. La cría vive bajo el agua, acecha quieta y come larvas de mosca, renacuajos recién nacidos y crías de libélula más chicas. Sale de noche trepando un tallo, deja la piel vacía y se seca las alas unas horas. Se las comen peces, ranas, aves y arañas (nps.gov, animaldiversity.org «Anax junius», hgic.clemson.edu).
+  - **Arañas de jardín:** tela que atrapa a los que vuelan, espera en el centro, envuelve y muerde. Se pelean por las telas y gana la más pesada; el macho no hace tela, busca a la hembra por el olor de la seda y a veces ella se lo come. Cuida la bolsa de huevos hasta morirse; las crías nacen todas juntas, se dispersan y se comen entre sí solo con hambre. No se encontró ninguna fuente de madres que coman a sus crías (britishspiders.org.uk, uwm.edu/field-station, PMC4610219).
 - **Termitas con vida y mente propias, y soltarlas desde Vida** (27 dic: "las termitas no tienen vida?", "todo tenga vida propia y mente propia recuerda"; buscó "ter" en Vida y no salió nada). **A medias en la rama `claude/termitas-con-vida`**: solo dos archivos nuevos, sin conectar y sin probar nunca en el juego. El juego publicado sigue como antes.
   - **Qué se encontró en la v396:** un termitero es un hormiguero común. Las que salen lejos son individuos, pero son hormigas (`k: 'ant'`), con ficha de hormiga. Las que se ven en la torre son solo dibujo (`drawWorkers` en `src/render/termites.js`). Las de adentro existen (`colony-members.js`), pero no comen ni piensan mientras están ahí, y al guardar queda solo la cantidad: al abrir la partida se crean otras. Eso último también les pasa a las hormigas y a las abejas.
   - **Qué hay en la rama:** `src/world/termites.js` (reina, rey, obreras, soldados, crías y las que vuelan; cada una pesa qué hacer, `urges`; comen, cuidan, traen pasto de verdad, arreglan la torre, se defienden, vuelan después de la lluvia y fundan en pareja; guardado `packMounds`/`packLoose`; textos de la ficha) y `src/world/termite-tower.js` (forma y bocas de la torre, para sacarlas de `render/`).
@@ -58,7 +61,7 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
-@@PEND@@
+- Larvas de mosca (v410): que no trabe el celular con cientos de larvas a la vez en una isla de muchos días.
 - Cancelar proyectos (v408): si cancelan mucho o poco. Probado: 8 días con 10 aldeanos en 2026, 11 y 777 (ninguna o una obra cancelada por pueblo, y siguen creciendo) y partidas de la v398 con un campo lejano, que lo dejan en unos dos días. Falta: un pueblo grande, varios reinos, un año entero, la mudanza de un pueblo con muralla y un celular de verdad. En la 2026 una tumba quedó encimada con un campo (28,53): mirar si se repite.
 - El dibujo de los huevos de pez en el Resumen (v406): si le gusta. Se miró en PC y en celular simulado; los dibujos de todas las demás tarjetas de fauna están.
 - La nieve completa al abrir (v400): si ya no la ve aparecer de a pedazos, sobre todo en el celular. Probado en 2026, 11 y 777: el primer cuadro ya la tiene entera, y tarda de 0,1 a 0,3 segundos en la nube.

@@ -144,6 +144,8 @@ export function flyStep(w, grid, rng, b, tick, env) {
     settle(grid, b, tick, rng, overWater(grid, b) ? null : pos, move);   // si la agarra sobre el agua, al reparo más cercano; si no, cerca de su lugar (fly-water.js)
     return;
   }
+  // Sin una nubecita con quien volar, pasa casi todo el rato posada en el pasto: ahí no la ven ni las ranas ni los que cazan volando.
+  if (shore && b.lone && (b.vf ?? 1) > 0.5 && !overWater(grid, b) && (tick + Math.floor(b.ph * 1000)) % 240 < 170) { settle(grid, b, tick, rng, pos, move); return; }
   if (b.s === 'rest') b.s = 'buzz';
   b.perch = null;
   if ((b.ve ?? 1) < 0.12 && overWater(grid, b)) {                         // siente que no le da el cuerpo para seguir sobre el agua: se va a la orilla
@@ -193,6 +195,8 @@ export function flyLife(w, grid, rng, tick, env) {
   const larvae = new Map(), grubs = bugs.filter(b => b.k === 'maggot' && !b.gone && b.s !== 'pupa');   // huevos y larvas que ya hay en cada lugar
   for (const b of grubs) { const k = homeKey(b.home); if (k) larvae.set(k, (larvae.get(k) ?? 0) + 1); }
   for (const e of eggs) if (!e.done) { const k = homeKey(e.home); if (k) larvae.set(k, (larvae.get(k) ?? 0) + e.n); }
+  const mob = new Map(); for (const b of flies) if (b.home?.t === 'shore') mob.set(b.home.L, (mob.get(b.home.L) ?? 0) + 1);
+  for (const b of flies) b.lone = b.home?.t === 'shore' && mob.get(b.home.L) < 9;
   const snap = o => (o?.mi ? { e: o.e, mi: o.mi, gen: o.gen ?? 0 } : null);
   for (const b of flies) {
     if (b.sex !== 'F' || tick - b.born < DAY * 0.5) continue;
