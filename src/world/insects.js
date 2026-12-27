@@ -5,7 +5,7 @@
 // saltan si alguien se acerca y las gallinas se los comen. Los osos asaltan panales y los aldeanos sacan miel.
 // Los insectos son livianos (no son entidades), pero nacen de huevos que ponen sus padres (ver insect-life.js) y se
 // guardan con la partida, igual que flores, panales y hormigueros.
-import { hourOf } from '../core/calendar.js?v=463';
+import { hourOf } from '../core/calendar.js?v=464';
 import { maggotStep, maggotLife, maggotText, inWaterBug, antTakes, looseGrub } from './maggots.js';
 import { beetleStep, beetleLife, beetleText, beetleScare, buriedBeetle, beetleAloft } from './beetles.js';
 import { webCatch, spiderStep, spiderSense, spiderLife, tearWebs, spiderInfo, inOpen } from './spiders.js';
@@ -725,7 +725,7 @@ function reactions(w, grid, rng, bugs, tick) {
     const fly = b.k === 'butterfly' || b.k === 'fly' || b.k === 'dragonfly';
     if ((b.k !== 'hopper' && b.k !== 'cricket' && b.k !== 'caterpillar' && !((b.k === 'isoca' || b.k === 'torito') && !buried(b) && b.s !== 'fly') && !((b.k === 'maggot' || b.k === 'nymph') && !b.wet) && !(b.k === 'beetle' && !buriedBeetle(b) && !beetleAloft(b)) && !(fly && grounded(b))) || b.gone) continue;
     const bx = b.x | 0, by = b.y | 0;
-    const still = b.k === 'beetle' ? (b.s === 'play' ? 0.1 : b.young ? 0.8 : 0.4) : 1;   // el caparazón duro se le resbala del pico; el que se hace el muerto casi no llama la atención
+    const still = b.k === 'beetle' ? (b.s === 'play' ? 0.1 : b.young ? 0.8 : 0.4) : b.lone && b.k === 'fly' && b.s === 'rest' && !b.tired ? 0.25 : 1;   // el caparazón duro se le resbala del pico; el que se hace el muerto casi no llama la atención, y la mosca sola, quieta entre el pasto, tampoco
     let threat = null, who = null, td = 1.3 * (b.mi ? fleeScale(b, tick) : 1);   // el miedoso salta antes; el valiente deja que se acerquen
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const e of near.get((by + dy) * grid.w + bx + dx) ?? []) {
       const p = w.get(e, 'Position'), d = Math.hypot(p.x - b.x, p.y - b.y);
