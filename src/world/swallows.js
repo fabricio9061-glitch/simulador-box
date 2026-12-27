@@ -1,14 +1,15 @@
 // Golondrinas. Viven en la isla todo el año. Cada pareja hace su nido de barro bajo el alero de una casa
 // (si no hay casas, en las rocas de la sierra o en un árbol grande) y el nido queda ahí: al año siguiente vuelven al mismo.
-// De día cazan al vuelo mariposas, moscas y saltamontes cerca del nido; al atardecer (o con lluvia) vuelven a dormir en
-// él. Una vez por año, si comieron bien, nacen de 2 a 4 pichones que asoman el pico pidiendo comida y los padres
+// De día cazan al vuelo mariposas, moscas y saltamontes cerca del nido; al atardecer vuelven a dormir en él. Con lluvia esperan en el
+// nido mientras aguanten, y con hambre salen de a ratos (braves): vuelan bajito y arrancan al pasar los bichos que se escondieron en las
+// hojas y el pasto, o los que flotan en el agua. Se mojan, y vuelven al nido a secarse. Una vez por año, si comieron bien, nacen de 2 a 4 pichones que asoman el pico pidiendo comida y los padres
 // les llevan bichos; a los dos días ya vuelan. (En partidas viejas pueden quedar algunas de viaje: vuelven las que aguantaron el
 // viaje (más los pichones de ese año): no aparecen de la nada.
 import { mapArea } from './area.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
-import { die } from './critter-mind.js';
+import { die, mindOfC } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
 import { mobStep } from '../ai/critter-ethology.js';
 import { B, isWood } from './biomes.js';
@@ -100,6 +101,15 @@ export function settlePair(grid, w, rng, list, at = null, here = null, pair = nu
   return true;
 }
 
+// ¿Sale a buscar comida aunque llueva? Lo decide cada una: la valiente antes, la nerviosa recién cuando el hambre aprieta, y antes todavía
+// si en el nido hay pichones que piden. No sale empapada; si ya salió, sigue hasta que comió bien o se mojó demasiado (de verdad cazan
+// así con mal tiempo: bajo, sobre el agua y contra las plantas, y picotean lo que está posado).
+const SOAK = 1 / 420, DRYING = 1 / 260;                                 // por tick: cuánto se moja afuera y cuánto se seca en el nido
+function braves(o, hungryKid) {
+  const m = mindOfC(o), soak = o.soak ?? 0, out = o.s === 'fly', limit = 0.5 + m.bold * 0.15 - m.nervous * 0.15 + (hungryKid ? 0.2 : 0);
+  return out ? soak < 1 && ((o.vf ?? 1) < 0.85 || !!o.bug) : soak < 0.15 && (o.vf ?? 1) < limit;
+}
+
 // Cada 50 ticks: duermen en el nido y crían una vez por año.
 export function keepSwallows(grid, w, rng, list, env, cs) {
   const { phase, sd, hour, tick } = env, birds = list.filter(c => c.k === 'swallow' && !c.gone && !c.away);
@@ -128,8 +138,9 @@ export function keepSwallows(grid, w, rng, list, env, cs) {
     }
     if (pairs) news = `Llegaron ${pairs * 2} golondrinas: arreglan sus nidos de barro bajo los aleros`;
   }
-  const day = hour >= 6.5 && hour < 19 && !env.wet;
+  const light = hour >= 6.5 && hour < 19, wantFood = env.wet && light ? new Set(birds.filter(b => b.young && b.inNest && (b.vf ?? 1) < 0.6).map(b => b.nest)) : null;
   for (const b of birds) {
+    const day = light && (!env.wet || braves(b, wantFood.has(b.nest)));
     if (b.s === 'leave' || b.s === 'come') continue;
     if (b.young && b.inNest) continue;
     if (!day && b.s !== 'roost' && b.s !== 'home') { b.s = 'home'; b.prey = null; }
@@ -158,12 +169,17 @@ export function keepSwallows(grid, w, rng, list, env, cs) {
     n.eggs = chicks; n.laid = tick;
     news ??= `Una golondrina puso ${chicks === 1 ? 'un huevo' : `${chicks} huevos`} en su nido de barro`;
   }
-  for (const b of birds) if (b.young && b.inNest && tick - (b.born ?? tick) > TICKS_PER_DAY * 2 && day) { b.inNest = false; b.s = 'fly'; b.tx = b.x; b.ty = b.y + 2; b.tz = 1.2; }   // ya vuelan
+  for (const b of birds) if (b.young && b.inNest && tick - (b.born ?? tick) > TICKS_PER_DAY * 2 && light && !env.wet) { b.inNest = false; b.s = 'fly'; b.tx = b.x; b.ty = b.y + 2; b.tz = 1.2; }   // ya vuelan
   return news;
 }
 
+// Lo que se puede arrancar al pasar cuando llueve: moscas y mariposas posadas en las hojas o el pasto, y las que cayeron al agua. A las
+// moscas que quedaron casi solas (lone, flies.js) no las encuentra: si no, se acabarían.
+const hiding = b => (b.k === 'fly' && !b.lone && (b.s === 'rest' || b.s === 'float' || b.s === 'buzz')) || (b.k === 'butterfly');
+
 export function swallowStep(grid, rng, o, env, cs) {
   const n = nestOf(grid, o);
+  if (o.s === 'fly' && env.wet) o.soak = Math.min(1, (o.soak ?? 0) + SOAK); else if (o.soak) o.soak = Math.max(0, o.soak - DRYING);
   if (o.s === 'leave') {
     if (fly3(o, o.tx, o.ty, 4, 0.2) || o.y > grid.h + 6) { o.away = true; o.s = 'south'; o.x = -60; o.y = -60; o.z = 0; o.prey = null; o.inNest = false; }   // la misma golondrina, fuera del mapa
     return;
@@ -174,7 +190,7 @@ export function swallowStep(grid, rng, o, env, cs) {
   if (o.s === 'home') { const [x, y, z] = seat(n, o); if (fly3(o, x, y, z, 0.18)) { o.s = 'roost'; n.built = true; o.face = o.sex === 'F' ? 1 : -1; } return; }
   if (o.s === 'roost') { [o.x, o.y, o.z] = seat(n, o); return; }
   if (mobStep(grid, rng, o, n, env.tick, fly3)) return;   // un águila cerca de los nidos: entre todas la corren
-  if (o.prey && (o.prey.gone || (o.prey.s === 'sit' && o.prey.k !== 'butterfly'))) o.prey = null;
+  if (o.prey && (o.prey.gone || o.prey.net != null || (!env.wet && o.prey.s === 'sit' && o.prey.k !== 'butterfly'))) o.prey = null;
   if (o.bug) {                                                           // con el bicho en el pico, derecho al nido
     const kids = grid.critters.filter(c => c.k === 'swallow' && c.young && c.inNest && c.nest === o.nest && !c.gone);
     if (!kids.length) { o.bug = false; return; }
@@ -185,7 +201,7 @@ export function swallowStep(grid, rng, o, env, cs) {
   if (o.prey) {
     const p = o.prey;
     if (fly3(o, p.x, p.y, Math.max(0.15, p.z ?? 0.3), 0.19)) {
-      if (rng() < 0.55) {
+      if (rng() < (env.wet ? 0.4 : 0.55)) {                              // con lluvia se le escapan más
         die(p, 'golondrina'); fed(o, 0.3); o.ate = (o.ate ?? 0) + 1;
         const chick = grid.critters.find(c => c.k === 'swallow' && c.young && c.inNest && c.nest === o.nest && !c.gone && (c.vf ?? 1) < 0.9);
         if (chick) o.bug = true;                                          // le lleva el bicho al pichón
@@ -196,20 +212,20 @@ export function swallowStep(grid, rng, o, env, cs) {
     return;
   }
   if (fly3(o, o.tx, o.ty, o.tz, 0.17) || --o.t <= 0) {                // vuelo en curvas rápidas, sin alejarse mucho del nido
-    o.tx = o.x + (rng() - 0.5) * 9; o.ty = o.y + (rng() - 0.5) * 7; o.tz = 0.6 + rng() * 1.8; o.t = 30 + Math.floor(rng() * 40);
+    o.tx = o.x + (rng() - 0.5) * 9; o.ty = o.y + (rng() - 0.5) * 7; o.tz = env.wet ? 0.3 + rng() * 0.4 : 0.6 + rng() * 1.8; o.t = 30 + Math.floor(rng() * 40);
     if (Math.hypot(o.tx - n.x, o.ty - n.y) > 14) { o.tx = n.x + (rng() - 0.5) * 10; o.ty = n.y + 1 + (rng() - 0.5) * 8; }
     if (!grid.inside(Math.floor(o.tx), Math.floor(o.ty))) { o.tx = n.x; o.ty = n.y + 1; }
     const chick = grid.critters.some(c => c.k === 'swallow' && c.young && c.inNest && c.nest === o.nest && !c.gone);
     const want = decide(o, env.tick, rng, { can: ['Hunt', 'Explore'], prey: 1, huntBelow: 0.95, extra: chick ? { Hunt: 1.3 } : {} });   // lleno y sin pichones: vuela por gusto
     let bd = want === 'Hunt' ? 6 : 0;
     for (const b of grid.bugs ?? []) {
-      if (b.gone || b.net != null || !(b.k === 'butterfly' || (b.k === 'spider' && b.s === 'drift') || (b.k === 'fly' && b.s !== 'rest') || (b.k === 'bee' && b.s !== 'sit') || (b.k === 'dragonfly' && b.s === 'fly' && rng() < 0.15) || (b.k === 'hopper' && b.s === 'hop') || (b.k === 'termite' && b.s === 'wing'))) continue;   // también abejas en vuelo
+      if (b.gone || b.net != null || !(env.wet && hiding(b)) && !(b.k === 'butterfly' || (b.k === 'spider' && b.s === 'drift') || (b.k === 'fly' && b.s !== 'rest') || (b.k === 'bee' && b.s !== 'sit') || (b.k === 'dragonfly' && b.s === 'fly' && rng() < 0.15) || (b.k === 'hopper' && b.s === 'hop') || (b.k === 'termite' && b.s === 'wing'))) continue;   // también abejas en vuelo
       const d = Math.hypot(b.x - o.x, b.y - o.y);
       if (d < bd && rng() < 0.6) { bd = d; o.prey = b; }
     }
     if (!o.prey && want === 'Hunt' && (o.vf ?? 1) < 0.65) {             // acá no hay: se va a cazar sobre el agua o el ganado, donde zumban las moscas
       let fd = 35, fx = null, fy = null;
-      for (const b of grid.bugs ?? []) if (!b.gone && b.k === 'fly' && b.s !== 'rest' && b.net == null) { const d = Math.hypot(b.x - o.x, b.y - o.y); if (d < fd) { fd = d; fx = b.x; fy = b.y; } }
+      for (const b of grid.bugs ?? []) if (!b.gone && b.net == null && (env.wet ? hiding(b) : b.k === 'fly' && b.s !== 'rest')) { const d = Math.hypot(b.x - o.x, b.y - o.y); if (d < fd) { fd = d; fx = b.x; fy = b.y; } }
       if (fx != null) { o.tx = fx; o.ty = fy; o.tz = 0.8; o.t = 60; }
     }
   }
@@ -228,6 +244,6 @@ export function releaseSwallows(grid, w, rng, list, x, y) {
 }
 export function swallowText(grid, b) {
   const n = nestOf(grid, b), where = n?.on === 'eave' ? 'bajo el alero de una casa' : n?.on === 'tree2' ? 'en la horqueta de un árbol' : 'bajo el saliente de un peñasco';
-  const doing = b.young && b.inNest ? `pichón en el nido ${where}: pide comida con el pico abierto` : b.s === 'roost' ? `durmiendo en su nido de barro ${where}` : b.s === 'home' ? 'volviendo al nido' : b.s === 'leave' ? 'migrando al sur' : b.s === 'come' ? 'llegando del sur' : b.ate ? `cazando al vuelo: atrapó ${b.ate} bichos` : 'volando bajo y rápido';
+  const doing = b.young && b.inNest ? `pichón en el nido ${where}: pide comida con el pico abierto` : b.s === 'roost' && grid.weather === 'rain' && b.soak > 0.1 ? 'secándose en su nido' : b.s === 'roost' ? `durmiendo en su nido de barro ${where}` : b.s === 'home' ? 'volviendo al nido' : b.s === 'fly' && grid.weather === 'rain' ? 'cazando bajo la lluvia, bajito: arranca los bichos escondidos en las hojas, y después vuelve a secarse' : b.s === 'leave' ? 'migrando al sur' : b.s === 'come' ? 'llegando del sur' : b.ate ? `cazando al vuelo: atrapó ${b.ate} bichos` : 'volando bajo y rápido';
   return `<strong>${b.young ? 'Golondrina joven' : 'Golondrina'}</strong>${doing} · Caza mariposas, moscas y saltamontes en el aire; hace su nido de barro ${where}, y cría una vez por año`;
 }

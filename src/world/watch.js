@@ -14,7 +14,7 @@ import { floatText } from '../core/fx.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf, aName, perceives, remember } from '../ai/mind.js';
 import { fearFor, idOf, aliveX, keyOf, byKey } from '../ai/temper.js';
-import { inTown, warWith } from './invaders.js?v=440';
+import { inTown, warWith } from './invaders.js?v=442';
 import { nameOf } from './family.js';
 
 const HOUR = TICKS_PER_DAY / 24, REACH = 5, SIGHT = 11, STEPS = 28;     // REACH: hasta cuántas casillas afuera de la frontera le importa lo que se acerca; STEPS: en cuántos tramos se parte la vuelta

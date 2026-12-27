@@ -13,11 +13,11 @@
 // · Oveja: reconoce caras, también de personas: le teme a la que cazó a una de las suyas. (Nature 35102669)
 // · Gallo: canta antes de que amanezca, primero el que manda (srep11683), y llama a las gallinas cuando encuentra comida.
 // · Gallina: se baña en tierra. · Conejo: pega saltos de contento. · Conejo y ratón: se lavan la cara y las orejas.
-// · Serpiente: de mañana se estira al sol; caliente es más rápida y digiere mejor.
+// · Serpiente: de mañana, o si tiene frío, se estira al sol; caliente es más rápida y digiere mejor (world/cold-blood.js).
 import { SPECIES } from '../data/species.js';
-import { isSnake } from '../data/snake-kinds.js?v=440';
+import { isSnake } from '../data/snake-kinds.js?v=442';
 import { goingHome } from '../world/habitat.js';
-import { isCold, warmOf } from '../world/cold-blood.js?v=440';
+import { isCold, warmOf } from '../world/cold-blood.js?v=442';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from './mind.js';

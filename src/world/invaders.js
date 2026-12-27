@@ -12,14 +12,14 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { floatText, burst } from '../core/fx.js';
-import { blowNow, engage, jolt } from './melee.js?v=440';
+import { blowNow, engage, jolt } from './melee.js?v=442';
 import { mindOf } from '../ai/mind.js';
 import { armedOf } from './armed.js';
 import { attackOf, giveUp, yielded, hostilesNear } from './military.js';
 import { nameOf } from './family.js';
 import { factionOf } from './kingdoms.js';
 import { opinion } from './social.js';
-import { spotted } from './watch.js?v=440';
+import { spotted } from './watch.js?v=442';
 
 const FRESH = 150, CORE = 18, HOUR = TICKS_PER_DAY / 24;                 // cuánto dura un golpe en la memoria, y hasta dónde llega el pueblo sin mirar la frontera
 const at = (w, e) => w.get(e, 'Position'), far = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
