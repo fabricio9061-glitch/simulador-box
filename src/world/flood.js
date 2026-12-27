@@ -9,7 +9,7 @@ import { floatText, burst } from '../core/fx.js';
 import { die } from './critter-mind.js';
 import { dropQuarry } from './quarry.js';
 
-const LAND = new Set(['sloth', 'jaguar', 'monkey', 'anteater', 'crab', 'scorpion', 'tortoise']);      // se mojan y nadan hasta la orilla
+const LAND = new Set(['sloth', 'jaguar', 'monkey', 'anteater', 'crab', 'scorpion', 'mole', 'tortoise']);      // se mojan y nadan hasta la orilla
 const WATER = new Set(['pfish', 'tadpole', 'shark', 'orca', 'duck', 'caiman', 'turtle', 'frog']);   // tienen lago (o mar) propio
 
 export function terrainChanged(grid, world, tick = grid.tickNow ?? 0) {
@@ -83,7 +83,7 @@ function shoreDir(grid, x, y) {
   return null;
 }
 export function critterSwim(grid, c, tick) {
-  if (!LAND.has(c.k) || (c.z ?? 0) > 0.3 || c.mom) return false;
+  if (!LAND.has(c.k) || (c.z ?? 0) > 0.3 || c.mom || c.stroke) return false;
   const i = Math.floor(c.y) * grid.w + Math.floor(c.x);
   if (!inWater(grid, i)) { if (c.swim) { c.swim = 0; burst(c.x, c.y, 'splash'); } return false; }
   if (c.k === 'crab' && c.s === 'hib') return false;

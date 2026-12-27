@@ -16,7 +16,7 @@ import { cliffPerch } from './vultures.js';
 const WATER_OK = new Set(['duck', 'frog', 'caiman', 'turtle', 'heron', 'crab']);
 const SWIMMERS = new Set(['pfish', 'tadpole', 'fish', 'shark', 'ring', 'stranded', 'krill', 'whale', 'orca']);   // no caminan: fuera del agua solo coletean
 const BIRDS = new Set(['parrot', 'toucan', 'owl', 'eagle', 'vulture', 'heron', 'swallow']);
-const SPD = { polar: 0.1, seal: 0.025, penguin: 0.03, duck: 0.08, heron: 0.08, jaguar: 0.13, monkey: 0.11, sloth: 0.02, parrot: 0.09, toucan: 0.08, anteater: 0.07, frog: 0.08, scorpion: 0.05, crab: 0.05, turtle: 0.03, tortoise: 0.022, caiman: 0.06 };
+const SPD = { polar: 0.1, seal: 0.025, penguin: 0.03, duck: 0.08, heron: 0.08, jaguar: 0.13, monkey: 0.11, sloth: 0.02, parrot: 0.09, toucan: 0.08, anteater: 0.07, frog: 0.08, scorpion: 0.05, mole: 0.05, crab: 0.05, turtle: 0.03, tortoise: 0.022, caiman: 0.06 };
 const N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
 const HOT = 0.02, REACH = 260;
 
@@ -90,7 +90,7 @@ function start(c) {
   if (BIRDS.has(c.k)) return;
   if (c.cp != null) letGo(c);                                             // el jaguar se suelta del tronco
   c.via = null; c.prey = null; c.hill = null; c.climb = false; c.t = 0;
-  const s = { monkey: 'forage', sloth: 'lost', parrot: 'fly', toucan: 'fly', frog: 'sit', anteater: 'walk', jaguar: 'walk', polar: 'walk', seal: 'back', penguin: 'stand', tortoise: 'walk', scorpion: 'walk', crab: 'walk' }[c.k];
+  const s = { monkey: 'forage', sloth: 'lost', parrot: 'fly', toucan: 'fly', frog: 'sit', anteater: 'walk', jaguar: 'walk', polar: 'walk', seal: 'back', penguin: 'stand', tortoise: 'walk', scorpion: 'walk', mole: 'walk', crab: 'walk' }[c.k];
   if (s) c.s = s;                                                         // se despierta y larga lo que hacía
 }
 function calm(grid, c) {

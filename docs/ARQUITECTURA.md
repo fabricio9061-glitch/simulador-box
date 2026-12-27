@@ -50,6 +50,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Las arañas, sus telas y lo que queda pegado | `world/spiders.js`, `render/spiders.js` |
 | La libélula y su cría | `world/dragonflies.js` |
 | Hormigas y abejas sin nido, buscando casa | `world/swarms.js` |
+| El topo de nariz estrellada: galerías, montoncitos, nadar, crías | `world/star-mole.js` (`deep`: está bajo tierra, así que ni se lo ve ni se lo caza ni choca con nada; `stroke`: nada porque quiere, `flood.js` no lo lleva a la orilla; `hills`: sus montoncitos, de a tres números) y `render/mole-body.js` |
 | La isoca y el bicho torito, bajo tierra | `world/toritos.js` |
 | Qué madrigueras molestan, quién quiere taparlas y cómo lo hacen | `world/den-trouble.js` (`harm` en cada madriguera u osera, `brain.hole`, `village.holeParty`), `ai/jobs/fill-jobs.js` (FillDen). La boca tapada es `grid.filled` |
 | Defender la comida, esperar las sobras | `ai/spoils.js` |

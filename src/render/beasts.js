@@ -2,13 +2,13 @@
 // cerdo y oso. Cada uno con sus medidas, su andar, sus posturas, su cabeza y su color (el de sus genes), y lo que hace en
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=427';
-import { isSnake } from '../data/snake-kinds.js?v=427';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=427';
-import { motion, bake, now, blink, clamp } from './rig-kit.js?v=427';
-import { babyScaled, chickPal } from './young.js?v=427';
-import { activity } from './rig.js?v=427';
-import { snakeCanvas } from './snake-body.js?v=427';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=429';
+import { isSnake } from '../data/snake-kinds.js?v=429';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=429';
+import { motion, bake, now, blink, clamp } from './rig-kit.js?v=429';
+import { babyScaled, chickPal } from './young.js?v=429';
+import { activity } from './rig.js?v=429';
+import { snakeCanvas } from './snake-body.js?v=429';
 import { SPECIES } from '../data/species.js';
 
 const CREAM = '#f1ead8';
