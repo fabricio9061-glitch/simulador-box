@@ -46,6 +46,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Arrimarse a la comida antes de morder | `ai/reach.js` (animales grandes y aldeanos), `world/bite.js` (criaturas chicas y comida al nido) |
 | La mosca con la lluvia y el agua (y qué flota para los peces) | `world/fly-water.js` |
 | La larva de mosca, en la carne y en el agua | `world/maggots.js` |
+| El escarabajo que caza larvas y huevos de mosca | `world/beetles.js` |
 | Qué madrigueras molestan, quién quiere taparlas y cómo lo hacen | `world/den-trouble.js` (`harm` en cada madriguera u osera, `brain.hole`, `village.holeParty`), `ai/jobs/fill-jobs.js` (FillDen). La boca tapada es `grid.filled` |
 | Defender la comida, esperar las sobras | `ai/spoils.js` |
 | El genio: enojo, miedo, rencor y costumbre; la madre que defiende a su cría, el jabalí bravo, los duelos entre machos | `ai/temper.js` (v347). `brain.ire` es lo que siente ahora y por quién (no se guarda en la partida); `brain.folk`, lo que recuerda de cada persona o animal. Los grandes lo resuelven con las tareas `Threaten`, `Charge` y `LeadAway`; las criaturas chicas, con `c.wrath` en `temperStep`. Cuánto le importa la cría a cada especie y cuánto le molesta que se le arrimen está en `TEMPER` |
@@ -262,6 +263,14 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - **Que no se extingan:** cuando en una laguna quedan menos de 12 larvas los peces solo notan las que tienen encima, y cuando quedan menos de 9 moscas (`lone`) pasan casi todo el rato posadas en el pasto (`rest`). Una mosca posada no la buscan ni las ranas ni los que cazan volando: quien agregue un cazador tiene que respetarlo.
 - Cualquier función que recorra `grid.bugs` buscando comida tiene que saltear las que están bajo el agua (`inWaterBug`).
 
+### Los escarabajos (`world/beetles.js`, v418)
+
+- Es un insecto de `grid.bugs` (`k: 'beetle'`); la cría lleva `young` y `g` (cuánto creció) y al salir de la pupa es el mismo objeto. Los huevos están en `grid.bugLife.beetleEggs`.
+- `think()` pesa sus ganas (hambre, descanso, explorar, pareja, poner) cada unos 40 ticks y `arrive()` hace lo que fue a hacer. `b.goal` dice a qué va y `b.why`, sus ganas para la ficha.
+- **La comida llega a los saltos:** puede pasar días sin una larva en tierra. Por eso enterrado casi no gasta (`SLOW` en `vitals.js`) y con hambre come algo de carne. Si gasta más, se mueren todos en cuatro días.
+- `smells()` arma una sola vez cada 20 ticks la lista de cadáveres con sus larvas, para todos.
+- Quien busque bichos para comer tiene que saltear los enterrados (`buriedBeetle`) y tener en cuenta los que vuelan (`beetleAloft`) y los que se hacen el muerto (`s: 'play'`).
+
 ### Los elefantes (`ai/elephants.js`, v377)
 
 - Es un animal grande común (ECS, `data/species.js`): lo suyo son cinco trabajos (`EatBranch`, `TrunkBath`, `Greet`, `Vigil`, `LeaveBees`) y sus ganas (`elephantScores`), enganchados en `ai/utility.js` y `systems/ai.js`.
@@ -380,6 +389,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - El tornado (`src/world/tornado.js`, `grid.tornados`) y el susto del rayo (`grid.boom`) espantan por `gale`: los animales grandes y la gente con la tarea `FleeFire` (`hazardNear` en `volcano.js`), las criaturas chicas con `galeRun`. Nada de eso se guarda en la partida.
 - La mano sigue al puntero en cada cuadro (`holdStep` en `main.js`), también en pausa. El dibujo del embudo, del rayo y de la mano está en `src/render/powers.js`.
 
+- **El sol fuerte** (v417, `src/world/sun.js`): `grid.sun` es el tick hasta el que dura; no se guarda, como el resto del tiempo. Mientras está, `weatherSystem` no sortea nada y `grid.hot` queda en verdadero. La lluvia de Divinidad lo apaga. El dibujo es `src/render/sun.js`.
 - **La balanza** (v332, `src/world/balance.js`): elige a todos al tocar y la onda (`grid.balance`) los va alcanzando. Causa de muerte `balanza`: no deja cuerpo (`death.js`, `remains.js`). Una criatura nueva que viva fuera de `grid.critters`, `grid.bugs`, los nidos o las entidades con `Health` hay que sumarla en `everyone`. No se guarda: `endBalance` la termina antes de guardar.
 
 ### Bombas, meteoritos y radiación (v325)
@@ -394,6 +404,13 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - `src/world/mutants.js` (v339): `genes.mut` (en los bichos chicos, `c.mut`) es la marca de nacimiento y se hereda; `scar` es la secuela del que estuvo muy enfermo (ve menos, puede quedar estéril). La gente no lleva marcas.
 - En el dibujo del suelo, un tono NaN deja la casilla transparente: cuidado con elevar un número negativo (así quedó un agujerito en los cráteres de la v325 a la v330).
 - `src/render/blasts.js`: lo que cae, la explosión (`grid.blasts`, en tiempo real), el temblor y las motas de noche.
+
+### Fuego, lava, agua y terremoto de Divinidad (v416)
+
+- `src/world/elements.js`: `pour` pone un chorro en `grid.pours` (va por ticks y no se guarda) y `poursTick` lo hace caer. Al tocar el suelo es el fuego de `fire.js` y la lava de `volcano.js`: no hay un segundo sistema. En el agua sube `map.elev`, y si asoma tierra devuelve `land` para que `main.js` vuelva a clasificar el mapa.
+- `src/world/quake.js`: `grid.quakes` dura unos segundos y no se guarda; `grid.cracks` (las grietas) sí. `canCrack` decide dónde se abre el suelo y también cuándo dejar de dibujarla si construyen encima. La causa de muerte es `terremoto`.
+- `src/render/pours.js` dibuja los chorros, el suelo mojado y el temblor (`tremor`, quieto en pausa y con movimiento reducido). Las grietas son la forma `crack` de `diggings.js`.
+- `evacSystem` (`volcano.js`) también saca a la gente cuando la lava no viene de un volcán (`evac.spill`).
 
 ### Cómo llega un sprite a la pantalla
 

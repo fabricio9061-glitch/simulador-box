@@ -8,7 +8,7 @@ import { hash } from '../core/rng.js';
 
 const UNITS_PER_TILE = 80;                               // tragos que guarda cada casilla de lago llena (un lago es mucha agua: beber lo baja apenas)
 const EVAP = 0.035, HOT = 0.06;                          // % por hora en un día despejado y en uno de calor (el agua baja de a poco, semanas)
-const RAIN = 0.25;                                       // % por hora que suma la lluvia
+const RAIN = 0.25, SUN = 0.2;                            // % por hora que suma la lluvia, y que saca el sol fuerte de Divinidad
 const SPRING_IN = 0.035;                                 // % por hora que repone una vertiente (más cuanto más bajo está el lago)
 const NAMES = ['Claro', 'Sereno', 'Azul', 'del Ciervo', 'Hondo', 'de los Juncos', 'Espejo', 'Verde', 'de la Garza', 'Quieto', 'del Sauce', 'Escondido'];
 
@@ -153,7 +153,7 @@ export function lakeSystem(grid, tick) {
     const before = L.level;
     let d = 0;
     if (grid.weather === 'rain') d += RAIN;
-    else d -= (grid.hot ? HOT : EVAP) * (1 + 2.5 / Math.sqrt(L.size));                  // los estanques chicos se secan antes
+    else d -= (grid.sun ? SUN : grid.hot ? HOT : EVAP) * (1 + 2.5 / Math.sqrt(L.size));                  // los estanques chicos se secan antes
     if (L.spring && L.level < 100) d += SPRING_IN * (0.4 + (1 - L.level / 100));   // la vertiente lo va llenando sola
     L.level = Math.max(springMin(L), Math.min(100, L.level + d));
     refresh(grid, L);

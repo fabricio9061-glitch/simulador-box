@@ -8,7 +8,7 @@
 // sigue su vida desde ahí, sea donde sea: del agua sale nadando, de la lava corriendo, los peces coletean.
 // La lista grid.aloft no se guarda; al abrir una partida se arma de nuevo con los que quedaron en el aire, y caen.
 import { SPECIES } from '../data/species.js';
-import { cada } from '../data/snake-kinds.js?v=415';
+import { cada } from '../data/snake-kinds.js?v=417';
 import { FIRST_LAND } from './biomes.js';
 import { lifeStage } from '../entities/spawn.js';
 import { landedOn, tileAt, wetAt } from './anywhere.js';
@@ -318,6 +318,6 @@ export function strike(w, grid, rng, tick, x, y) {
 export function toggleRain(grid) {
   const on = grid.weather === 'rain';
   grid.weather = on ? 'clear' : 'rain';
-  grid.storm = null; if (!on) grid.dryDays = 0;
+  grid.storm = null; if (!on) { grid.dryDays = 0; grid.sun = null; grid.hot = false; }
   return grid.weather;
 }

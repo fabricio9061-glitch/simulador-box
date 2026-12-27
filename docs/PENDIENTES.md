@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v415 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v418 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -32,6 +32,8 @@ De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
     - Territoriales: se pelean por las telas y gana la más pesada. El macho no hace tela, busca a la hembra por el olor de la seda y a veces ella se lo come; los grandes se salvan más.
     - Cuida la bolsa de huevos hasta morirse. Las crías nacen todas juntas, quedan en una bola cerca de una semana y se dispersan. Entre hermanas se comen solo con hambre. No se encontró ninguna fuente de madres que coman a sus crías: contárselo al dueño.
   - **Cuidado con las moscas:** ahora quedan entre 50 y 210 (11 días, 8 aldeanos, semillas 2026, 11 y 777; antes pasaban de mil). Cada cazador nuevo las baja: volver a medir y que no se extingan ni pasen hambre ranas, murciélagos y golondrinas.
+
+- **Escarabajos, hechos en la v418.** Medido nueve días en las semillas 2026, 11 y 777: quedan de 6 a 11 escarabajos y entre 55 y 190 moscas. Falta: un año entero, un pueblo con mucha gente, un celular real, y que el dueño diga si le gusta cuántos hay. Las hormigas y las gallinas contra las larvas de tierra, y los demás frenos del agua, van en la lista de insectos.
 
 Lo que sigue son ideas ya habladas, sin empezar:
 
@@ -131,6 +133,8 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - Los reinos compiten por recursos (v319, rama `claude/project-thread-dxttud`, publicada): si le gusta y si hay pocos o muchos conflictos. Se vio, preparando el caso en la semilla 11: robo visto, reclamo y pelea; veta marcada con mojón; trato por hierro cumplido; pueblo nuevo fundado junto a la veta; guerra por hierro con saqueo; y guerra que termina en paz. Una partida guardada de la v318 abre bien. **Falta comprobar:** que el que gana la guerra quede con permiso para sacar en la tierra del vencido (`settleWars`, está escrito y nunca se vio pasar), que alguien se vaya cuando lo echan sin pelear, partidas de muchos días después de juntarlo con la v318 (antes se jugaron 8 a 10 días en 2026, 11 y 777; después, 2 días en 2026 y 777), el mojón en invierno y en el celular, y el rendimiento con muchos pueblos.
 - El desierto (v312): si le gusta cómo se ve, su tamaño y si hay pocos o muchos cactus. Se compararon 14 a 24 días en siete semillas, con y sin desierto: quedan parecidas las poblaciones, salvo los conejos (78 contra 145 en total; hay menos pradera). En las dos versiones algún mundo pierde las gallinas o los búhos dentro del año. Un pueblo adentro se miró 3 días. Todavía no tiene animales propios (camello, escorpión, lagartija): los que hay entran y salen.
 - La balanza (v332): si le gusta cómo se ve, el nombre y que elija la mitad de cada especie por separado. Se probó tocando el mapa en PC (semilla 2026) y en celular simulado (777), y mirando la onda en la 11: quedó la mitad justa de cada especie, y el mundo siguió 3 días sin errores. No se escuchó el sonido.
+- Sol (v417): si es lo que quería como contrario de la lluvia, si seca mucho o poco y si le gustan los rayos. Se probó con dos días seguidos de sol en 2026, 11 y 777 y en celular simulado. Falta un celular de verdad.
+- Fuego, lava, terremoto y agua (v416): si le gusta cómo se ven y su fuerza (el terremoto tira más o menos una de cada tres casas cercanas). Se probaron en un pueblo, en el campo y en el mar en las semillas 2026, 11 y 777, con 3 a 5 días de vida antes y uno después (en 2026, también 10), y en celular simulado. No se escucharon los sonidos ni se probó en un celular de verdad.
 - Divinidad (v310): si le gustan los poderes, su fuerza y los dibujos, y si la mano es cómoda con el dedo. Se levantó cada especie y se la soltó en tierra, lago, mar y roca; se probó con ratón, en celular simulado, y 3 días con tornados y rayos en las semillas 2026, 11 y 777. No se escucharon los sonidos (el trueno, el viento del tornado y el grito del que levantan), solo se comprobó que se piden. El krill y las crías que van a cuestas no se agarran sueltos (la cría viene con su madre).
 - El bioma de cerezos (v309): si le gusta el tamaño y la cantidad, y si quiere que el rosa dure más que la primavera. Se miró en las cuatro estaciones en la semilla 11, y se contaron 12 días con 6 aldeanos en las semillas 2026, 11 y 777, contra la versión anterior: gente y animales, parecidos. No se jugó un año entero con aldeanos.
 - Los nenúfares (v308): si le gustan y si hay pocos o muchos. En 6 días de primavera en las semillas 2026, 11 y 777 las ranas pasaron entre 13 y 26 % del tiempo posadas y quedaron 22 en total (23 sin nenúfares). El otoño y el invierno se miraron adelantando el reloj, no jugando hasta ahí. No se miró un segundo año entero.

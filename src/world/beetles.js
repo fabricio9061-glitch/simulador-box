@@ -14,6 +14,7 @@ import { openNear } from './open-spot.js';
 import { coldTile } from './bug-cold.js';
 import { tileAt, wetAt } from './anywhere.js';
 import { BODY } from './maggots.js';
+import { nearWater, dryBody } from './waterline.js';
 import { tallyMove } from '../ai/moving.js';
 
 const DAY = TICKS_PER_DAY, EVERY = 20, THINK = 40;
@@ -29,7 +30,8 @@ export const buriedBeetle = b => b.k === 'beetle' && (b.s === 'under' || b.s ===
 export const beetleAloft = b => b.k === 'beetle' && (b.z ?? 0) > 0.3;
 
 const dry = (grid, x, y) => { const i = tileAt(grid, x, y); return i >= 0 && !wetAt(grid, i) && grid.terrainPassable(i % grid.w, (i / grid.w) | 0); };
-const good = (grid, x, y) => dry(grid, x, y) && !coldTile(grid, x, y);
+const shown = (grid, x, y) => !nearWater(grid, Math.floor(x), Math.floor(y)) || dryBody(grid, x, y, 0.22);   // la orilla dibujada se mete en las casillas de tierra: donde se ve agua, no pisa (waterline.js)
+const good = (grid, x, y) => dry(grid, x, y) && shown(grid, x, y) && !coldTile(grid, x, y);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const raining = grid => grid.weather === 'rain' || grid.weather === 'snow';
 const preyLarva = b => b.k === 'maggot' && !b.gone && !b.wet && !b.aloft && b.wet != null;
@@ -56,7 +58,7 @@ function walk(grid, b, x, y, v) {
   if (Math.abs(dx) > 0.02) b.face = dx > 0 ? 1 : -1;
   if (d <= v) { b.x = x; b.y = y; return true; }
   const nx = b.x + dx / d * v, ny = b.y + dy / d * v;
-  if (!dry(grid, nx, ny)) return null;                                   // agua, una pared o la lava: por ahí no
+  if (!dry(grid, nx, ny) || (!shown(grid, nx, ny) && shown(grid, b.x, b.y))) return null;                                   // agua, una pared o la lava: por ahí no
   b.x = nx; b.y = ny; return false;
 }
 function go(b, s, goal, x, y) { b.s = s; b.goal = goal; b.tx = x; b.ty = y; b.prey = null; b.t = THINK; }
@@ -84,7 +86,7 @@ function think(w, grid, rng, b, tick) {
   const m = mindOfC(b), hour = (tick % DAY) / DAY * 24, night = hour < 6.5 || hour >= 19, hunger = 1 - (b.vf ?? 1), kid = !!b.young;
   const meat = smells(w, grid, tick);
   let grub = null, gd = SEE * (b.s === 'under' ? 0.6 : 1);
-  for (const o of grid.bugs) if (preyLarva(o)) { const d = dist(o, b); if (d < gd) { gd = d; grub = o; } }
+  for (const o of grid.bugs) if (preyLarva(o)) { const d = dist(o, b); if (d < gd && good(grid, o.x, o.y)) { gd = d; grub = o; } }
   let place = null, ps = 0;                                              // la carroña que más le conviene: larvas, cerca, y no donde lo asustaron
   for (const p of meat) {
     const d = Math.hypot(p.x - b.x, p.y - b.y); if (d > (kid ? 6 : SMELL)) continue;
