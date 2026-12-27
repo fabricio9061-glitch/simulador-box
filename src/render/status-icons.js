@@ -4,7 +4,7 @@
 // anda perdido; la salud es una cosa que se reconoce (termómetro, bicho verde, trébol, cruz de hojas, venda).
 // Luz de arriba a la izquierda y borde del color de cada parte, nunca negro.
 // Un estado nuevo: su dibujo en ART (hasta 13x13, sin el borde, que se pone solo) y quién lo lleva, en statesOf.
-import { hueShadeHex } from './pixel-light.js?v=444';
+import { hueShadeHex } from './pixel-light.js?v=445';
 
 const PAL = {
   // nube: gris, azul y roja, de la sombra a la luz
