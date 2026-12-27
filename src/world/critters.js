@@ -11,8 +11,8 @@
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
-import { strandedWhaleText } from './whaling.js?v=419';
-import { isSnake } from '../data/snake-kinds.js?v=419';
+import { strandedWhaleText } from './whaling.js?v=420';
+import { isSnake } from '../data/snake-kinds.js?v=420';
 import { mouthTo, meatAt, pounceOn, toNest, bringStep } from './bite.js';
 import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
 import { chorus, chorusPull, frogSuitor, hearBuzz, sharkBoss, tally } from '../ai/wild-ethology.js';
@@ -25,6 +25,7 @@ import { PHASE_DAYS, phaseOf } from './climate.js';
 import { SPECIES } from '../data/species.js';
 import { floatText, burst } from '../core/fx.js';
 import { hash } from '../core/rng.js';
+import { inOpen as spiderOut } from './spiders.js';
 import { treeJitter, bugToPeck, antEaten } from './insects.js';
 import { fed, hungry } from './vitals.js';
 import { treeAt } from './trees.js';
@@ -47,7 +48,7 @@ import { jungleBirdStep, jungleBirdDay, jungleBirdReact, initJungleBirds, releas
 import { sealStep, sealDay, sealScare, initSeals, releaseSeal, sealInfo } from './seals.js';
 import { penguinStep, penguinDay, penguinNestTick, penguinScare, initPenguins, releasePenguin, penguinInfo } from './penguins.js';
 import { orcaTick, orcaDay, initOrcas, releaseOrca, orcaInfo } from './orcas.js';
-import { bergTick, bergDay, initBergs } from './icebergs.js?v=419';
+import { bergTick, bergDay, initBergs } from './icebergs.js?v=420';
 import { polarStep, polarDay, polarScare, initPolars, releasePolar, polarInfo } from './polar-bears.js';
 import { scorpionStep, scorpionDay, scorpionReact, scorpionScare, initScorpions, releaseScorpion, scorpionInfo, tucked } from './scorpions.js';
 import { slothStep, slothDay, slothScare, initSloths, releaseSloth, slothInfo } from './sloths.js';
@@ -1040,15 +1041,16 @@ function frogStep(grid, rng, f, tick, env) {
   f.t = 50 + Math.floor(rng() * 150);                                  // quieta en la orilla, al acecho
 }
 // Cuánto llena cada bicho a una rana: una mosca es poquito (hacen falta 6 a 30 para una comida); un saltamontes, más.
-const FROG_BITE = { dragonfly: 0.14, nymph: 0.08, maggot: 0.04, fly: 0.045, ant: 0.015, termite: 0.03, butterfly: 0.06, caterpillar: 0.08, hopper: 0.1, cricket: 0.1 };
+const FROG_BITE = { dragonfly: 0.14, nymph: 0.08, maggot: 0.04, spider: 0.05, fly: 0.045, ant: 0.015, termite: 0.03, butterfly: 0.06, caterpillar: 0.08, hopper: 0.1, cricket: 0.1 };
 // Hasta dónde ve una rana un bicho que se mueve (casillas): más lejos no sabe que está.
 const FROG_SEE = 6;
 // Qué bichos persigue: los que andan bajo (no los que vuelan alto) y, con hambre, hasta hormigas (las ranitas comen muchas).
-const frogFood = (f, b) => b.k !== 'bee' && !(b.k === 'fly' && b.s === 'rest') && !((b.k === 'maggot' || b.k === 'nymph') && (b.wet || b.s === 'pupa')) && b.s !== 'hunt' && (b.z ?? 0) <= 1 && (b.k !== 'ant' || (f.vf ?? 1) < 0.5);
+const webbed = b => b.net != null || (b.k === 'spider' && !spiderOut(b));   // pegado en una tela, o la araña en la suya: la lengua no llega
+const frogFood = (f, b) => b.k !== 'bee' && !webbed(b) && !(b.k === 'fly' && b.s === 'rest') && !((b.k === 'maggot' || b.k === 'nymph') && (b.wet || b.s === 'pupa')) && b.s !== 'hunt' && (b.z ?? 0) <= 1 && (b.k !== 'ant' || (f.vf ?? 1) < 0.5);
 // Al acecho en el pasto: ¿hay un bicho cerca para ir a atraparlo? (se acerca de un salto; la lengua lo hace en reactions)
 function huntAround(grid, f, r) {
   let best = null, bd = r;
-  for (const b of grid.bugs ?? []) { if (b.gone || b.k === 'bee' || (b.k === 'fly' && b.s === 'rest') || (b.z ?? 0) > 1.2 || ((b.k === 'maggot' || b.k === 'nymph') && (b.wet || b.s === 'pupa'))) continue; const d = Math.hypot(b.x - f.x, b.y - f.y); if (d < bd) { bd = d; best = b; } }
+  for (const b of grid.bugs ?? []) { if (b.gone || b.k === 'bee' || webbed(b) || (b.k === 'fly' && b.s === 'rest') || (b.z ?? 0) > 1.2 || ((b.k === 'maggot' || b.k === 'nymph') && (b.wet || b.s === 'pupa'))) continue; const d = Math.hypot(b.x - f.x, b.y - f.y); if (d < bd) { bd = d; best = b; } }
   if (!best) return false;
   if (bd > 0.9) { const a = Math.atan2(best.y - f.y, best.x - f.x), s = Math.min(1.6, bd - 0.5), x = f.x + Math.cos(a) * s, y = f.y + Math.sin(a) * s; if (grid.inside(Math.floor(x), Math.floor(y)) && grid.terrainPassable(Math.floor(x), Math.floor(y))) hopTo(f, x, y, 0.3, 'hop'); }
   return true;
@@ -1365,7 +1367,7 @@ function owlStep(grid, rng, o, tick, env) {
   if (!prey && keen) for (const c of grid.critters) if (c.k === 'scorpion' && !c.gone && !tucked(c)) {   // un escorpión que salió de noche: lo oye caminar por la arena
     const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < 9 && d < bd && rng() < 0.35) { bd = d; prey = c; }
   }
-  if (!prey) for (const b of grid.bugs ?? []) if ((b.k === 'cricket' || b.k === 'hopper') && !b.gone && (b.z ?? 0) < 0.5) {   // si no, un grillo o un saltamontes de verdad
+  if (!prey) for (const b of grid.bugs ?? []) if ((b.k === 'cricket' || b.k === 'hopper') && !b.gone && b.net == null && (b.z ?? 0) < 0.5) {   // si no, un grillo o un saltamontes de verdad
     const d = Math.hypot(b.x - o.x, b.y - o.y); if (d < 10 && d < bd + 3) { bd = d; prey = b; }
   }
   if (prey) { tx = prey.x; ty = prey.y; }
@@ -1564,11 +1566,11 @@ function batStep(grid, rng, b, env) {
   }
   if (--b.t <= 0 && rng() < 0.25) {                                    // de vez en cuando decide con su propia cabeza qué hace
     let bug = null, bd = 5;
-    for (const q of grid.bugs ?? []) if (!q.gone && q.s !== 'sit' && ((q.k === 'fly' && q.s !== 'rest') || q.k === 'butterfly' || q.k === 'hopper' || q.k === 'cricket' || (q.k === 'termite' && q.s === 'wing'))) { const d = Math.hypot(q.x - b.x, q.y - b.y); if (d < bd) { bd = d; bug = q; } }
+    for (const q of grid.bugs ?? []) if (!q.gone && q.net == null && q.s !== 'sit' && ((q.k === 'fly' && q.s !== 'rest') || q.k === 'butterfly' || q.k === 'hopper' || q.k === 'cricket' || (q.k === 'termite' && q.s === 'wing'))) { const d = Math.hypot(q.x - b.x, q.y - b.y); if (d < bd) { bd = d; bug = q; } }
     if (!bug && (b.vf ?? 1) < 0.9 && rng() < 0.5 && hearBuzz(grid, b, env.tick)) { b.t = 0; }   // otro está cazando por allá
     else if (!bug && (b.vf ?? 1) < 0.8) {                                    // acá no hay nada: se va a donde zumban los bichos (la orilla de una laguna)
       let fd = (b.vf ?? 1) < 0.5 ? 70 : 30, fx = null, fy = null;
-      for (const q of grid.bugs ?? []) if (!q.gone && q.k === 'fly' && q.s !== 'rest') { const d = Math.hypot(q.x - b.x, q.y - b.y); if (d < fd) { fd = d; fx = q.x; fy = q.y; } }
+      for (const q of grid.bugs ?? []) if (!q.gone && q.k === 'fly' && q.s !== 'rest' && q.net == null) { const d = Math.hypot(q.x - b.x, q.y - b.y); if (d < fd) { fd = d; fx = q.x; fy = q.y; } }
       if (fx != null) { b.cx = fx; b.cy = fy; }
     }
     const want = decide(b, env.tick, rng, { can: ['Hunt', 'Explore', 'Rest'], prey: bug ? 1 : 0, night: false, huntBelow: 0.95, extra: (b.vf ?? 1) > 0.9 ? { Rest: 0.35 } : {} });
@@ -1670,7 +1672,7 @@ function reactions(w, grid, rng, list, tick, env) {
   // Ranas: se tiran al agua si alguien se acerca; con la lengua atrapan moscas y saltamontes.
   const prey = new Map();
   for (const b of grid.bugs ?? []) {
-    if (b.gone || ((b.k === 'maggot' || b.k === 'nymph') && (b.wet || b.s === 'pupa')) || (b.k === 'dragonfly' && (b.s === 'rest' || (b.s !== 'dry' && rng() > 0.04))) || (b.k === 'butterfly' && b.s !== 'sit' && b.z > 0.7) || (b.k === 'ant' && b.s === 'wing') || (b.k === 'termite' && b.z > 0.7) || b.k === 'bee') continue;   // la mariposa que vuela bajo también
+    if (b.gone || webbed(b) || ((b.k === 'maggot' || b.k === 'nymph') && (b.wet || b.s === 'pupa')) || (b.k === 'dragonfly' && (b.s === 'rest' || (b.s !== 'dry' && rng() > 0.04))) || (b.k === 'butterfly' && b.s !== 'sit' && b.z > 0.7) || (b.k === 'ant' && b.s === 'wing') || (b.k === 'termite' && b.z > 0.7) || b.k === 'bee') continue;   // la mariposa que vuela bajo también
     const k = Math.floor(b.y) * grid.w + Math.floor(b.x), l = prey.get(k); if (l) l.push(b); else prey.set(k, [b]);
   }
   const herons = list.filter(o => o.k === 'heron' && !o.gone && !o.young && (o.s === 'walk' || o.s === 'wade' || o.s === 'strike' || o.s === 'stir' || o.s === 'bait'));
@@ -1726,7 +1728,7 @@ function reactions(w, grid, rng, list, tick, env) {
   for (const b of list) {
     if (b.k !== 'bat' || b.s !== 'out') continue;
     const l = prey.get(Math.floor(b.y) * grid.w + Math.floor(b.x));
-    const m = l?.find(x => x.k === 'fly' && !x.gone && x.s !== 'rest');
+    const m = l?.find(x => x.k === 'fly' && !x.gone && x.s !== 'rest' && x.net == null);
     if (m && (b.vf ?? 1) < 0.95) { die(m, 'murciélago'); fed(b, 0.1); b.ate = (b.ate ?? 0) + 1; const cv = grid.caves?.[b.cave]; if (cv) cv.food = (cv.food ?? 0) + 1; }   // lo que comió cuenta para su colonia
   }
   const seen = (c, r, ok) => {                                          // el peligro más cercano que la criatura vio u oyó

@@ -6,7 +6,7 @@
 // por año, que viaja colgada del lomo de la madre hasta el año siguiente. Si hay poca comida,
 // los flacos pasan hambre. Si la tropa crece mucho, algunos jóvenes se van a formar otra en otro bosque.
 import { rateAt, outOfPlace, goalOf, goingHome } from './habitat.js';
-import { SNAKES } from '../data/snake-kinds.js?v=419';
+import { SNAKES } from '../data/snake-kinds.js?v=420';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { plantOf, eatFallen, fallenNear } from './harvest.js';
 import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';
@@ -396,7 +396,7 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
       const f = (o.vf ?? 1) <= FULL ? [i, i - grid.w].find(j => (grid.fallen?.[j] ?? 0) >= BITE && softFruit(plantOf(grid, j))) : null;   // la fruta que se cayó al pie
       if ((grid.berries[i] ?? 0) >= 0.3) { grid.berries[i] -= 0.3; fed(o, 0.07); o.fr = 'berries'; }
       else if (f != null) { eatFallen(grid, f, BITE); fed(o, 0.03); o.fr = plantOf(grid, f).item; const n = (grid.monkeyAte ??= {}); n.piso = Math.round(((n.piso ?? 0) + BITE) * 10) / 10; if (o.t < 25) o.t = 25; }
-      for (const b of grid.bugs ?? []) if (!b.gone && (b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar') && Math.abs(b.x - o.x) < 1.2 && Math.abs(b.y - o.y) < 1.2 && rng() < 0.3) { o.face = b.x >= o.x ? 1 : -1; o.x = b.x - o.face * 0.18; o.y = b.y; die(b, 'mono'); fed(o, 0.06); break; }
+      for (const b of grid.bugs ?? []) if (!b.gone && (b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar' || b.k === 'spider') && Math.abs(b.x - o.x) < 1.2 && Math.abs(b.y - o.y) < 1.2 && rng() < 0.3) { o.face = b.x >= o.x ? 1 : -1; o.x = b.x - o.face * 0.18; o.y = b.y; die(b, 'mono'); fed(o, 0.06); break; }
     }
     if (wantsDrink(o, env) && (o.dkNo ?? 0) < tick) return;               // bajó a tomar agua: no se vuelve a subir antes de salir hacia la orilla
     if (--o.t <= 0 || Math.hypot(o.x - T.x, o.y - T.y) > 10) {

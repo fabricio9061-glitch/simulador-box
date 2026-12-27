@@ -12,6 +12,7 @@
 import { termiteThought } from '../world/termites.js';
 import { dragonThought } from '../world/dragonflies.js';
 import { maggotThought } from '../world/maggots.js';
+import { spiderThought } from '../world/spiders.js';
 import { coldBugThought } from '../world/bug-cold.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -39,7 +40,7 @@ import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
 import { spoilsThought } from './spoils.js';
 import { standThought } from './stand.js';
-import { repelThought } from '../world/invaders.js?v=419';
+import { repelThought } from '../world/invaders.js?v=420';
 import { temperThought, soloWish, LONER } from './temper.js';
 import { vitalThought } from './vitality.js';
 import { dayPlan, humanThought } from './human-mind.js';
@@ -48,9 +49,9 @@ import { elephantThought } from './elephants.js';
 import { meerkatThought } from './meerkats.js';
 import { ratelThought } from './ratel.js';
 import { aardvarkThought } from './aardvarks.js';
-import { otterThought } from './otters.js?v=419';
-import { mooseThought } from './moose.js?v=419';
-import { snakeThought } from './snakes.js?v=419';
+import { otterThought } from './otters.js?v=420';
+import { mooseThought } from './moose.js?v=420';
+import { snakeThought } from './snakes.js?v=420';
 import { critterEthThought } from './critter-ethology.js';
 import { moveThought } from './moving.js';
 import { kindred } from '../data/cerdoli.js';
@@ -593,6 +594,8 @@ export function thoughtC(c, tick, top) {
   if (c.k === 'termite' && !c.cold) { const tt = termiteThought(c, tick); if (tt) return tt; }
   const cold = c.cold && coldBugThought(c); if (cold) return cold;
   if (c.k === 'maggot') return maggotThought(c);
+  if (c.k === 'spider') return spiderThought(c, tick);
+  if (c.net != null) return c.wrap ? 'No me puedo mover: me envolvió en seda.' : '¡Estoy pegado! Pataleo, pero no me suelto.';
   if (c.k === 'dragonfly' || c.k === 'nymph') { const t = dragonThought(c, tick); if (t) return t; }
   if (c.k === 'fly' && c.dryAt > tick) return 'Casi me ahogo. Me seco las alas antes de volar.';
   if (c.k === 'fly' && c.perch) return c.s === 'rest' ? 'Acá estoy seca y a resguardo: espero.' : c.rainAt != null ? 'Llueve: una gota me tira al suelo. Me voy abajo de unas hojas.' : 'Se hace de noche: busco un lugar seco donde posarme.';

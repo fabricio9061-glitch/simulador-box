@@ -6,6 +6,7 @@
 // Los insectos son livianos (no son entidades), pero nacen de huevos que ponen sus padres (ver insect-life.js) y se
 // guardan con la partida, igual que flores, panales y hormigueros.
 import { maggotStep, maggotLife, maggotText, inWaterBug, antTakes, looseGrub } from './maggots.js';
+import { webCatch, spiderStep, spiderSense, spiderLife, tearWebs, spiderInfo, inOpen } from './spiders.js';
 import { nymphStep, dragonStep, dragonLife, dragonText, spook } from './dragonflies.js';
 import { swarmStep, swarmInfo, swarmFed, crown, unpackSwarms } from './swarms.js';
 import { isTermite, TERMITE_GAP } from './savanna.js';
@@ -469,7 +470,7 @@ const grounded = b => (b.s === 'sit' || b.s === 'rest' || b.s === 'float' || b.t
 export function bugToPeck(grid, x, y, r, only = null) {
   let best = null, bd = r;
   for (const b of grid.bugs ?? []) {
-    if (b.gone || inWaterBug(b) || (only && !only.has(b.k)) || !(PECKABLE.has(b.k) || (b.k === 'ant' && b.s !== 'wing') || (b.k === 'termite' && (b.z ?? 0) < 0.3) || ((b.k === 'butterfly' || b.k === 'fly' || b.k === 'dragonfly') && grounded(b)) || (b.k === 'nymph' && !b.wet))) continue;   // la mariposa y la mosca, solo posadas en el suelo
+    if (b.gone || inWaterBug(b) || (only && !only.has(b.k)) || b.net != null || !(PECKABLE.has(b.k) || inOpen(b) || (b.k === 'ant' && b.s !== 'wing') || (b.k === 'termite' && (b.z ?? 0) < 0.3) || ((b.k === 'butterfly' || b.k === 'fly' || b.k === 'dragonfly') && grounded(b)) || (b.k === 'nymph' && !b.wet))) continue;   // la mariposa y la mosca, solo posadas en el suelo
     const d = Math.hypot(b.x - x, b.y - y);
     if (d < bd) { bd = d; best = b; }
   }
@@ -521,6 +522,7 @@ export function insectSystem(w, grid, rng, tick) {
   const beeTime = !wet && hour >= 7 && hour < 19.5;
   const butterTime = !wet && hour >= 8 && hour < 18.5;
   const flyEnv = { hour, wet, rain: grid.weather === 'rain' };
+  const spiderEnv = { hour, wet, night: hour < 6 || hour >= 20 };
   const hopDay = hour >= 6 && hour < 20 && !wet;
   let news = null;
   if (tick % 25 === 0) flowerPass(grid, rng, tick);
@@ -533,11 +535,13 @@ export function insectSystem(w, grid, rng, tick) {
   for (const b of bugs) {
     if (b.gone) continue;
     if (b.aloft) continue;                                              // en la mano del jugador o en un tornado (powers.js)
+    if (webCatch(grid, rng, b, tick)) continue;                         // pegado en una tela de araña (spiders.js)
     if (b.k === 'maggot') { maggotStep(w, grid, rng, b, tick); continue; }   // la larva de mosca (maggots.js)
     if (b.k === 'nymph') { nymphStep(w, grid, rng, b, tick); continue; }     // la cría de libélula (dragonflies.js)
     if (bugOut(grid, b)) continue;                                      // cayó al agua: patalea hasta la orilla (anywhere.js)
     if (b.k === 'fly' && b.s === 'float') { floatStep(grid, b, tick, rng); continue; }   // atrapada en el agua (fly-water.js)
     if (bugChill(grid, b, tick)) { if (b.k === 'fly' && !b.gone) fallIn(grid, b); continue; }   // en la nieve se entumece (bug-cold.js)
+    if (b.k === 'spider') { spiderStep(w, grid, rng, b, tick, spiderEnv); continue; }   // descansa quieta en su tela (spiders.js)
     if (!(b.k === 'dragonfly' && b.s === 'dry') && tiredRest(b, grid)) { if (b.k === 'fly') fallIn(grid, b); continue; }   // sin energía: posado en el suelo, descansando (tired.js)
     if (b.sw) swarmStep(grid, rng, b, tick, b.k === 'bee' ? beeTime : !wet && hour >= 6 && hour < 21);   // sin nido todavía (swarms.js)
     else if (b.k === 'bee') beeStep(grid, rng, b, tick, beeTime && !coldTile(grid, b.hv.x, b.hv.y));   // con el panal en la nieve no salen: se dan calor adentro
@@ -561,6 +565,7 @@ export function insectSystem(w, grid, rng, tick) {
     keepBees(grid, bugs, tick);
     bugLifeStep(grid, rng, tick, MAKE);
     flyLife(w, grid, rng, tick, flyEnv);
+    spiderLife(grid, rng, tick);
     dragonLife(grid, rng, tick);
     keepAnts(w, grid, rng, bugs, tick, !wet && hour >= 6 && hour < 21);
     keepTermites(w, grid, tick);
@@ -696,10 +701,18 @@ function reactions(w, grid, rng, bugs, tick) {
     const p = w.get(e, 'Position'), k = (p.y | 0) * grid.w + (p.x | 0), l = near.get(k);
     if (l) l.push(e); else near.set(k, [e]);
   }
+  tearWebs(w, grid, near, tick);
   const flyCount = new Map();
   for (const b of bugs) {
     if (b.k === 'termite' && !b.gone) { termiteSense(w, grid, b, near, tick, night); continue; }
-    if (b.s === 'float') continue;                                       // atrapada en el agua: no puede levantar vuelo
+    if (b.k === 'spider') {
+      if (!b.gone) spiderSense(w, grid, rng, b, near, tick, night, (e, id, d) => {   // en el suelo, la gallina y el ratón se la comen
+        if ((id !== 'chicken' && id !== 'mouse') || w.get(e, 'Brain')?.asleep || d > 0.85 || rng() > 0.4 || (id === 'mouse' && (w.get(e, 'Needs')?.hunger ?? 1) > 0.9) || !pounceOn(w, grid, e, b.x, b.y, tick)) return false;
+        die(b, id === 'mouse' ? 'ratón' : 'gallina'); const n = w.get(e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + (id === 'mouse' ? 0.12 : 0.05)); return true;
+      });
+      continue;
+    }
+    if (b.s === 'float' || b.net != null) continue;                      // atrapada en el agua: no puede levantar vuelo
     if (b.k === 'fly' && b.home?.t === 'carcass' && !b.gone) flyCount.set(b.home.e, (flyCount.get(b.home.e) ?? 0) + 1);
     else if (b.k === 'maggot' && b.home?.t === 'carcass' && !b.gone && b.s === 'crawl') flyCount.set(b.home.e, (flyCount.get(b.home.e) ?? 0) + 0.3);
     const fly = b.k === 'butterfly' || b.k === 'fly' || b.k === 'dragonfly';
@@ -780,7 +793,9 @@ function butterflyDoing(grid, b) {
   return fl ? `volando a ${fl}` : b.srch ? 'buscando flores' : 'revoloteando';
 }
 export function bugInfo(grid, best) {
+  if (best.net != null && best.k !== 'spider') return bugInfo(grid, { ...best, net: null }).replace(/<\/strong>.*?( · |; |$)/, `</strong>${best.wrap ? 'envuelto en seda por una araña' : '¡pegado en una tela de araña! Patalea para soltarse'}$1`);
   if (best.k === 'termite') return termiteInfo(grid, best);
+  if (best.k === 'spider') return spiderInfo(grid, best);
   if (best.sw) return swarmInfo(best);
   if (best.k === 'bee') return `<strong>Abeja obrera</strong>${DOING.bee[best.s] ?? ''} · Vive en ${the(best.hv.name)}: junta néctar de las flores para hacer miel; si molestan el panal, pica`;
   if (best.k === 'butterfly') return `<strong>${BUTTERFLIES[best.c].name}</strong>${butterflyDoing(grid, best)} · Toma néctar y de paso poliniza las flores. Vive pocos días; posada, la cazan las ranas, los patos, las gallinas y las golondrinas`;
@@ -794,7 +809,7 @@ export function bugInfo(grid, best) {
   return `<strong>Saltamontes${best.young ? ' (ninfa)' : ''}</strong>${isNumb(best) ? coldBug(best) : DOING.hopper[best.s]}${isNumb(best) ? '' : ' · si alguien se acerca, salta lejos'}; las gallinas y las ranas se los comen`;
 }
 export function bugCounts(grid) {
-  const c = { bee: 0, butterfly: 0, fly: 0, hopper: 0, ant: 0, termite: 0, cricket: 0, caterpillar: 0, maggot: 0, dragonfly: 0, nymph: 0 };
+  const c = { bee: 0, butterfly: 0, fly: 0, hopper: 0, ant: 0, termite: 0, cricket: 0, caterpillar: 0, maggot: 0, spider: 0, dragonfly: 0, nymph: 0 };
   for (const b of grid.bugs ?? []) c[b.k]++;
   return c;
 }

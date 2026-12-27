@@ -82,3 +82,20 @@ const HALF = ['.........aa', '........a..', '..LLWWGGg..', 'LLlWWwGGeG.', 'lwwww
 const LONG = ['.........aa', '........a..', '....WWGGg..', '..LLWwGGeG.', 'LLllwgggGg.', 'l...bbbd.d.', 'r..........'];
 export const hopperFrame = (young, leg) => rows('hop' + (young ? 1 : 0) + leg, [FOLD, HALF, LONG][leg], young ? HOPY : HOP);
 export const cricketFrame = (leg, sing) => rows('cri' + leg + sing, sing ? [sing > 1 ? '..WWw....aa' : '.........aa', sing > 1 ? '...Lww..a..' : '..WWWw..a..', ...FOLD.slice(2)] : [FOLD, HALF, LONG][leg], CRI);
+
+// araña de jardín vista de atrás, cabeza abajo como espera en su tela: panza redonda con la cruz blanca y patas con anillos. side: la misma,
+// de costado, para caminar. c: de qué color salió; el macho, flaco y de patas largas.
+const SPI = [['#f0a45a', '#cc7434', '#93481f'], ['#c89868', '#9a6840', '#643e26'], ['#dcc260', '#ab8c38', '#725a24'], ['#cfa08e', '#a06656', '#693c36']];
+const SPF = [['.l........l.', '..l.hOOo.l..', 'l..lhWOol..l', '.l.hWWWOo.l.', '..lhOWOool..', '...OOWOoo...', '...oOOood...', '.lllkTTklll.', 'l..mkTTkm..l', '..m..kk..m..', '.l..l..l..l.', '.l.l....l.l.'],
+  ['..l......l..', '..l.hOOo.l..', '.l.lhWOol.l.', 'l..hWWWOo..l', '.l.hOWOoo.l.', '..lOOWOool..', '...oOOood...', '.lllkTTklll.', '.l.mkTTkm.l.', 'l.m..kk..m.l', '..l..ll..l..', '..l.l..l.l..']];
+const SPM = [['.l........l.', '..l......l..', 'l..l.hO.l..l', '.l.lhWOol.l.', '..l.OWOo.l..', '....oOod....', '.lllkTTklll.', 'l..mkTTkm..l', '.m..mkkm..m.', 'l...k..k...l', '..ll....ll..'],
+  ['..l......l..', '..l......l..', '.l.l.hO.l.l.', 'l..lhWOol..l', '.l..OWOo..l.', '....oOod....', '.lllkTTklll.', '.l.mkTTkm.l.', 'l.m.mkkm.m.l', '..l.k..k.l..', '.l.l....l.l.']];
+export function spiderFrame(c, step, sex, side = false) {
+  const [O, o, d] = SPI[c % SPI.length], key = `spi${c % SPI.length}${step}${sex}${side ? 's' : ''}`; let f = (sex === 'M' ? SPM : SPF)[step];
+  if (side) { const H = f.length, W = f[0].length; f = Array.from({ length: W }, (_, y) => Array.from({ length: H }, (_, x) => f[x][W - 1 - y]).join('')); }   // acostada: la cabeza para la derecha
+  return rows(key, f, { h: '#ffd9a0', O, o, d, W: '#fff6e2', l: '#8a5a38', m: '#d8a870', k: '#5c3a26', T: '#a87a50' });
+}
+// la bolsa de huevos: seda amarilla esponjosa
+export const sacFrame = () => rows('spisac', ['..aab...', '.aabbbc.', 'aabbabcc', 'abbabbcd', 'bbabbccd', '.bbcccd.', '..ccdd..'], { a: '#fff3b8', b: '#f0d47c', c: '#d0a850', d: '#9a7434' });
+// una presa envuelta en seda
+export const packetFrame = big => rows('spipk' + (big ? 1 : 0), big ? ['..aaab..', '.aabaabc', 'aabaabcc', '.bbccdd.'] : ['.aab.', 'aabbc', '.bcd.'], { a: '#fbfbff', b: '#dfe4ee', c: '#b4bccd', d: '#858ea4' });
