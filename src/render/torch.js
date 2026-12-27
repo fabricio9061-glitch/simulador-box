@@ -1,5 +1,6 @@
 // La antorcha del que está de guardia de noche: el palo en la mano libre, la llama que titila y la luz que echa alrededor.
-import { torchOf } from '../world/watch.js?v=458';
+import { hourOf } from '../core/calendar.js?v=459';
+import { torchOf } from '../world/watch.js?v=459';
 
 const FLAMES = [                                                          // cuatro cuadros; o: borde, n: naranja, y: amarillo, w: el centro
   ['..o..', '.on..', '.nyo.', 'onyn.', '.nwn.', '..n..'],
@@ -9,7 +10,6 @@ const FLAMES = [                                                          // cua
 ];
 const COL = { o: '#c8431c', n: '#f0832a', y: '#ffc94a', w: '#fff0b0' };
 const spots = new Map();                                                  // dónde se dibujó cada una (el que camina va entre un tick y el otro)
-const hourOf = tick => (tick % 3600) / 150;
 
 export const hasTorch = (w, e, tick) => torchOf(w, e, hourOf(tick));
 // (cx, by): los pies; s: lo que mide un punto del cuerpo; k: 1 de cerca, 0,5 de lejos.

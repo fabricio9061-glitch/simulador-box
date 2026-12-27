@@ -6,7 +6,7 @@
 // · Nadan bien, mejor de lo que caminan. Andan solos. La hembra tiene una cría, que viaja abrazada a su panza casi un año.
 import { farFrom, rateAt, trail } from './habitat.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PHASE_DAYS } from './climate.js';
+import { PD, YEAR } from '../core/calendar.js?v=459';
 import { B } from './biomes.js';
 import { fed } from './vitals.js';
 import { EAT_TREE, monkeyTree, treeNear, trunkAt, routeBranch, trek, browseTree } from './monkeys.js';
@@ -17,7 +17,7 @@ import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { dangerAt } from '../ai/mind.js';
 
-const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
+const DAY = TICKS_PER_DAY;
 const ARMS = 0.009, CRAWL = 0.006, NEXT = 1.9;                           // por las ramas, por el suelo, y hasta qué árbol llega estirando los brazos
 export const newSloth = (sex, x, y, rng, extra = {}) => ({ k: 'sloth', x, y, z: 0, s: 'hang', t: 60 + Math.floor(rng() * 200), face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, tree: -1, ...extra });
 const slothTree = (grid, i) => i >= grid.w * 3 && monkeyTree(grid, i) && treeAt(grid, i)?.[0] !== 'banana';   // el bananero es una hierba: no lo aguanta
@@ -127,7 +127,7 @@ export function slothDay(grid, rng, list, tick, env, cs) {
     c.mom = null; c.young = false; c.x = m.x; c.y = m.y; c.z = m.z; c.tree = m.tree;
     if (!goTo(grid, c, i)) { c.s = 'hang'; c.t = 100; } news ??= 'Un perezoso joven se soltó de su madre y se fue a otro árbol';
   }
-  if (env.phase === 0 && env.sd === 3) for (const f of all) {
+  if (env.phase === 0 && env.sd === PD[3]) for (const f of all) {
     if (f.sex !== 'F' || f.young || f.bredYear === env.year || f.z < 0.3 || (f.vf ?? 0) < 0.45 || breedBlockC(f) || tick - (f.born ?? 0) < YEAR * 2 || all.some(c => c.mom === f)) continue;
     f.bredYear = env.year;
     if (!all.some(m => m.sex === 'M' && !m.young) || all.length >= slothRoom(grid)) continue;

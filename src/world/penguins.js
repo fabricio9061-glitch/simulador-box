@@ -7,7 +7,7 @@
 // · En el agua los cazan las orcas y los tiburones: toman velocidad y saltan arriba de un iceberg. Antes de volver a tirarse miran un buen rato.
 // Los de verdad y los osos polares viven en polos opuestos y nunca se ven; en esta isla sí.
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PHASE_DAYS } from './climate.js';
+import { PD, YEAR } from '../core/calendar.js?v=459';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { frostTile } from './frost.js';
@@ -19,7 +19,7 @@ import { dangerAt } from '../ai/mind.js';
 import { bond } from '../ai/relations.js';
 import { coldShore, seaAt, amble, goTo, swimSpot, landingNear, seaBy, catchNear, chaseFish, searchSpot, diveTo, menaces, iceNear, iceOf, refuge, lurking, hopStep, surfacing, setOut, voyage, sideOf, tripLabel, ENOUGH } from './cold-shore.js';
 
-const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
+const DAY = TICKS_PER_DAY;
 const HATCH = 2.3 * DAY, GUARD = 1.4 * DAY, FLEDGE = 5 * DAY, CHILL = 0.35 * DAY;   // los huevos nacen, los dejan en la guardería, van al mar; cuánto aguantan sin nadie encima
 const WALK = 0.013, SLIDE = 0.03, CRUISE = 0.036, HUNT = 0.06, STONES = 9;
 const FISHING = { v: HUNT, reach: 0.4, odds: 0.45, cause: 'pingüino', kg: 0.6 };
@@ -80,7 +80,7 @@ function toSea(grid, rng, o) {
 function think(grid, rng, o, N, tick, env, cs) {
   const berg = iceOf(grid, o);
   if (berg && (lurking(null, grid, o, tick) || rng() < 0.45 && (o.vf ?? 1) > 0.3)) { o.s = 'stand'; o.t = 120 + Math.floor(rng() * 160); if (rng() < 0.4) o.face = -(o.face ?? 1); return; }   // arriba del hielo: mira el agua antes de tirarse
-  const C = colony(grid, cs), hunger = o.vf ?? 1, season = (env.phase === 3 && env.sd >= 3) || (env.phase === 0 && env.sd < 4);
+  const C = colony(grid, cs), hunger = o.vf ?? 1, season = (env.phase === 3 && env.sd >= PD[3]) || (env.phase === 0 && env.sd < PD[4]);
   if (N && gap(o, N) < 1.2) {
     const kids = kidsOf(grid, N), small = kids.some(c => tick - (c.born ?? 0) < GUARD);
     const hungryKid = hunger > 0.4 && kids.find(c => (c.vf ?? 1) < 0.75);
@@ -210,7 +210,7 @@ export function penguinDay(grid, rng, list, tick, env, cs) {
       if (p) { cs.penguinId = (cs.penguinId ?? 0) + 1; L.push({ id: cs.penguinId, x: p[0], y: p[1], st: 1, eggs: 0, at: 0, cool: 0 }); f.nid = f.mate.nid = cs.penguinId; }
     }
   }
-  if (env.phase === 0 && env.sd >= 2 && env.sd <= 4) for (const f of grown) {
+  if (env.phase === 0 && env.sd >= PD[2] && env.sd <= PD[4]) for (const f of grown) {
     const N = nestOf(cs, f); if (f.sex !== 'F' || !f.mate || !N || N.eggs || N.st < 3 || f.bredYear === env.year || (f.vf ?? 0) < 0.4 || breedBlockC(f) || gap(f, N) > 6 || seaAt(grid, f.x, f.y)) continue;
     if (all.length >= penguinRoom(grid) + 4) break;
     f.bredYear = env.year; N.eggs = 2; N.at = tick; f.go = null; sit(f, N); news ??= 'Los pingüinos pusieron huevos: los padres los empollan por turnos';

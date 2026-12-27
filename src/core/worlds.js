@@ -1,7 +1,8 @@
 // Los mundos guardados: en el navegador (IndexedDB) o, en el programa de Windows, en archivos (escritorio/partidas.cjs). Cada mundo tiene su propio lugar, con hasta dos copias: la
 // automática (`auto`) y la que se guarda a mano (`manual`, para poder volver a ese momento). Antes iban en localStorage,
 // que tiene 5 MB para todo: con dos copias de un mundo crecido ya no entraba y el guardado fallaba sin avisar.
-import { KEYS, fetchSaved, toText } from './save.js?v=458';
+import { TICKS_PER_DAY } from './time.js';
+import { KEYS, fetchSaved, toText } from './save.js?v=459';
 
 const RESCUE = 'simuladorbox.rescate';                                 // copia de último momento, al cerrar la página
 const cache = new Map();                                               // fichas: { id, name, seed, size, start, auto, manual }
@@ -79,7 +80,7 @@ async function moveOld() {
     if (!data?.params) continue;
     const p = data.params, twin = `${p.seed}/${p.size}/${p.shape}`;
     p.id = same[twin] ??= p.id ?? newId(); p.name ??= nameFor(p.seed);
-    const w = card(data, { [kind]: { day: Math.floor(data.tick / 3600) + 1, savedAt: data.savedAt ?? new Date().toISOString() } });
+    const w = card(data, { [kind]: { day: Math.floor(data.tick / TICKS_PER_DAY) + 1, savedAt: data.savedAt ?? new Date().toISOString() } });
     if (await write(w, kind, JSON.stringify(data))) try { localStorage.removeItem(key); } catch {}
   }
 }

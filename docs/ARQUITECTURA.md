@@ -22,7 +22,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 ## Ideas centrales
 
-- **Tiempo:** 10 ticks por segundo a x1; un día son 3600 ticks (6 minutos). El año dura 24 días y no hay estaciones (`world/climate.js`): solo cuenta para la edad y la época de cría (`phaseOf`).
+- **Tiempo:** 10 ticks por segundo a x1; un día son 3600 ticks (6 minutos). El año dura 24 días y no hay estaciones: solo cuenta para la edad y la época de cría. Todo sale de `core/time.js` y `core/calendar.js` (`YEAR`, `YEAR_DAYS`, `HOUR`, `phaseOf`, `hourOf`): no escribas 24, 3600 ni 150 a mano, `revisar.mjs` lo marca como error. Una época de cría se compara con `PD[n]` (n va en sextos de la tanda) y no con un día suelto, que en un año más corto no llega nunca. Lo que dura una acción del cuerpo va en pasos y no depende del calendario.
 - **ECS** (`core/ecs.js`): la entidad es un número y los componentes son datos (`Position`, `Needs`, `Health`, `Species`...).
 - **`grid`** guarda lo que es del mapa: pasto, árboles, lagos, fuego, madrigueras.
 - **Animales grandes y aldeanos:** `ai/utility.js` puntúa las ganas y elige una tarea; las tareas están en `ai/jobs/`.
@@ -594,6 +594,7 @@ La pantalla de carga está escrita en `index.html` (no espera a ningún módulo)
 
 ## Trampas conocidas
 
+- **Comprobar que un cambio no altera el mundo:** dos islas nuevas con la misma semilla no salen iguales paso a paso (durante la carga se usa `Math.random`). Cargá la misma partida en las dos versiones, poné un `Math.random` con semilla después de cargar y compará `__sb.snapshot()` cada tanto: ahí sí tienen que dar idénticas.
 - **Quien está adentro de un edificio** (`world/indoors.js`, v430): `Brain.inside` solo no alcanza para esconder a alguien. `roofOver` dice en qué edificio está; si no hay ninguno, se lo dibuja. Una tarea nueva que meta a alguien adentro deja el edificio en el job (`hut`, `bed` o `tav`). El elegido no es una excepción: se marca su techo.
 - **Qué se elige al tocar** (`pickAt` en `main.js` y `render/pointed.js`, v444): `paintBeings` vuelve a pasar el dibujo de los seres con un pincel de mentira y cada punto queda a nombre del último que lo pintó. Un ser o edificio nuevo tiene que llamar a `owns(tipo, quién)` antes de pintarse, o no se lo puede tocar; lo que tapa usa `owns(COVER)`. Lo quieto (madrigueras, árboles, piedras) lo busca `thingAt`, donde gana el primero que contesta: el orden es de adelante hacia atrás. Lo que es puro suelo (hielo, campo, montaña, volcán) va último, en `groundAt`. Para algo grande no uses un círculo alrededor del centro: preguntá por su silueta (`coneAt`).
 - **Quién come de cada cuerpo.** `ai/spoils.js` arma cada 6 ticks la mesa de cada cadáver mirando la tarea o el estado de cada uno. Una especie nueva que coma de un cuerpo tiene que sumarse a `tables`, a `HEFT` (cuánto impone) y a `WIDE`, y saltear con `blockedFrom` los cuerpos que ya dejó. Las disputas viven en `grid.spoils` y no se guardan; `c.spo` es solo la postura para el dibujo. `grid.eth.comida*` cuenta cuántas veces pasó cada cosa. Los tiburones van aparte (`sharkStep`: se turnan por tamaño).

@@ -7,6 +7,7 @@
 //   arrastra el barco hasta cansarse y puede cortar la soga o golpear el barco. Al costado sacan la grasa y la derriten a bordo.
 // · Cuidan que no se acaben: cuentan las que vieron estos días. No tocan crías, madres con cría ni preñadas, y tienen que quedar dos parejas.
 // Lo que hace la ballena está en whales.js; los gestos de la gente, en ai/jobs/whale-jobs.js.
+import { hourOf } from '../core/calendar.js?v=459';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst } from '../core/fx.js';
 import { countOf, put } from '../entities/inventory.js';
@@ -19,14 +20,13 @@ import { openSpot, seaWetAt } from './sea.js';
 import { shipScare } from './whales.js';
 import { die } from './critter-mind.js';
 import { skill } from './skills.js';
-import { respect } from './claims.js?v=458';
+import { respect } from './claims.js?v=459';
 
 const BLUB = 45, BONES = 10, FRESH = 3 * TPD;                             // grasa y huesos de una ballena adulta; hasta cuándo sirve la carne para la gente
 const SEEN = 12 * TPD, EYES = 16, LOOKOUT = 21;                          // cuánto se acuerdan de una ballena; desde dónde la ven en tierra y desde el palo del barco
 const CREW_MIN = 3, CREW_MAX = 4, OUT = Math.round(TPD * 1.2);
 const say = (v, tick, text) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text }); if (v.log.length > 30) v.log.shift(); };
 const tally = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };
-const hourOf = tick => (tick % TPD) / TPD * 24;
 const has = (w, e) => e != null && w.has(e, 'Structure');
 const uidOf = o => o.uid ??= 1 + Math.floor(Math.random() * 2 ** 30);
 

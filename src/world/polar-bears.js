@@ -6,7 +6,7 @@
 // · La hembra tiene uno o dos cachorros, que la siguen dos años y aprenden mirándola. Los adultos se evitan.
 import { tagAlong } from '../ai/tag-along.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PHASE_DAYS } from './climate.js';
+import { PD, YEAR } from '../core/calendar.js?v=459';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { mouthTo, meatAt } from './bite.js';
@@ -22,7 +22,7 @@ import { claim, myKill, biteC, killText } from '../ai/larder.js';
 import { coldShore, seaAt, amble, goTo, seaBy, canStep, iceNear, iceOf, hopStep, setOut, voyage, tripLabel, ENOUGH } from './cold-shore.js';
 import { sealAshore, isPup } from './seals.js';
 
-const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
+const DAY = TICKS_PER_DAY;
 const WALK = 0.018, SNEAK = 0.012, RUSH = 0.085, SWIM = 0.03, ODDS = { seal: 0.28, pup: 0.75, surface: 0.32, penguin: 0.14, chick: 0.4 };
 export const newPolar = (sex, x, y, rng, extra = {}) => ({ k: 'polar', x, y, z: 0, s: 'walk', t: 0, face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, sex, ph: rng() * 6, tx: x, ty: y, ...extra });
 export const polarRoom = grid => { const n = coldShore(grid).size; return n < 20 ? 1 : n < 60 ? 2 : n < 100 ? 3 : 4; };
@@ -161,7 +161,7 @@ export function polarDay(grid, rng, list, tick, env, cs) {
   const all = list.filter(c => c.k === 'polar' && !c.gone); let news = null;
   for (const c of all) if (c.young && (!c.mom || tick - (c.born ?? 0) > YEAR * 1.6)) { c.mom = null; c.young = false; c.sz = 1; c.s = 'walk'; c.t = 0; news ??= 'Un oso polar joven dejó a su madre y se fue a vivir solo'; }
   const grown = all.filter(c => !c.young), males = grown.filter(c => c.sex === 'M');
-  if (env.phase === 0 && env.sd === 1) for (const f of grown) {
+  if (env.phase === 0 && env.sd === PD[1]) for (const f of grown) {
     if (f.sex !== 'F' || f.bredYear === env.year || !males.length || (f.vf ?? 0) < 0.45 || breedBlockC(f) || tick - (f.born ?? 0) < YEAR * 2 || all.some(c => c.mom === f)) continue;
     f.bredYear = env.year; if (grown.length > polarRoom(grid) + 1) continue;
     const n = rng() < 0.55 ? 2 : 1; bond(f, males.sort((a, b) => gap(a, f) - gap(b, f))[0], tick);

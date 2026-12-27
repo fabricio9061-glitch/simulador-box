@@ -3,9 +3,9 @@
 // Acá lo decide ella (ai/moving.js), sintiendo su hambre y la de los suyos. Los demás eligen: el sociable y el que tiene hambre la siguen; el que
 // está bien comido o cuidando crías se puede quedar, y si después le falta comida se irá por su cuenta.
 // Donde vuelven a comer bien se quedan: en una madriguera vacía, si hay una cerca, o empezando otra entre todos.
+import { hourOf } from '../core/calendar.js?v=459';
 import { leads, gang } from '../ai/meerkats.js';
 import { mindOf, dangerAt } from '../ai/mind.js';
-import { TICKS_PER_DAY } from '../core/time.js';
 import { tallyMove } from '../ai/moving.js';
 import { findPath } from '../ai/pathfinding.js';
 import { rate } from './habitat.js';
@@ -51,7 +51,7 @@ export function towardGoal(w, grid, b, x, y) {
 }
 export const arrivedClan = (b, p) => !!b.mv?.goal && Math.hypot(b.mv.goal[0] - p.x, b.mv.goal[1] - p.y) < 4;
 // Un viaje largo se empieza de mañana: hay que llegar antes de que oscurezca. La que ya no da más sale aunque sea de tarde.
-export const goodHour = (w, e, tick) => { const h = tick % TICKS_PER_DAY / TICKS_PER_DAY * 24; return !inClan(w, e) || (h > 7.4 && h < ((w.get(e, 'Needs')?.hunger ?? 1) < 0.2 ? 16 : 13.5)); };
+export const goodHour = (w, e, tick) => { const h = hourOf(tick); return !inClan(w, e) || (h > 7.4 && h < ((w.get(e, 'Needs')?.hunger ?? 1) < 0.2 ? 16 : 13.5)); };
 // Se puso en marcha: cada uno decide si va con ella.
 export function callClan(w, grid, rng, e, tick) {
   if (!inClan(w, e)) return;

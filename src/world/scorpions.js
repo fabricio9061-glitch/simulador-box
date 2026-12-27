@@ -10,7 +10,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
 import { B } from './biomes.js';
-import { PHASE_DAYS } from './climate.js';
+import { YEAR } from '../core/calendar.js?v=459';
 import { fed } from './vitals.js';
 import { lineDry, groundVia } from './ground-path.js';
 import { bornAt, goingHome, homeward, rateAt } from './habitat.js';
@@ -26,7 +26,7 @@ import { ate } from '../ai/diet.js';
 import { eats } from '../data/foodweb.js';
 import { openSpot, openNear, openRoute } from './open-spot.js';
 
-const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
+const DAY = TICKS_PER_DAY;
 const WALK = 0.012, RUN = 0.045, DIG = 260, FEEL = 2.6, RIDE = 2 * DAY, CARRY = 3 * DAY, ENOUGH = 60;   // FEEL: hasta dónde siente temblar la arena
 const BITE = { cricket: 0.35, hopper: 0.3, caterpillar: 0.3, butterfly: 0.15, fly: 0.1, beetle: 0.2, ant: 0.07, termite: 0.08, spider: 0.15 };
 const NAME = { cricket: 'un grillo', hopper: 'un saltamontes', caterpillar: 'una oruga', butterfly: 'una mariposa', fly: 'una mosca', beetle: 'un escarabajo', ant: 'una hormiga', termite: 'una termita', spider: 'una araña', scorpion: 'un escorpión más chico' };

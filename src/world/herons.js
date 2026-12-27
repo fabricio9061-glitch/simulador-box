@@ -10,7 +10,7 @@ import { rateLake, lakesFor } from './habitat.js';
 import { toNest, bringStep } from './bite.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PHASE_DAYS } from './climate.js';
+import { PD, YEAR } from '../core/calendar.js?v=459';
 import { fed } from './vitals.js';
 import { frogLake, ringOf, waterBeside, fly3, perchOf } from './critters.js';
 import { die, attacked } from './critter-mind.js';
@@ -20,7 +20,6 @@ import { hasNestlings } from './critter-life.js';
 import { waterDepth, wadeClear, wadeSpot, WADE_MAX } from './wading.js';
 import { heronTrick, trickStep, heronRival, alarmCue } from '../ai/wild-ethology.js';
 
-const YEAR = PHASE_DAYS * 4 * TICKS_PER_DAY;
 const STEP_V = 0.012, FLY_V = 0.07;
 // Cada una con sus gustos: casi todas prefieren las ranas; alguna, los renacuajos.
 const tasteOf = rng => { const r = v => Math.round(v * 100) / 100, fav = rng() < 0.8 ? 'frog' : 'tadpole'; return { fav, like: { frog: r(fav === 'frog' ? 1.6 : 1.1 + rng() * 0.2), tadpole: r(fav === 'tadpole' ? 1.6 : 1 + rng() * 0.2), carpa: r(0.6 + rng() * 0.3), trucha: r(0.5 + rng() * 0.3) }, tried: {} }; };
@@ -231,7 +230,7 @@ export function heronDay(grid, rng, list, tick, env, cs) {
   let news = null;
   if (!lakes.length) return null;
   // Primavera: las parejas bien comidas ponen 2 o 3 huevos en el nido del árbol; a los 4 días nacen los pichones.
-  if (env.phase === 0 && env.sd === 1 && !cs.bred?.heron) {
+  if (env.phase === 0 && env.sd === PD[1] && !cs.bred?.heron) {
     (cs.bred ??= {}).heron = true;
     for (const f of herons) {
       if (f.sex !== 'F' || f.young || (f.vf ?? 0) < 0.45 || breedBlockC(f) || f.home == null || f.home < 0) continue;
@@ -247,8 +246,8 @@ export function heronDay(grid, rng, list, tick, env, cs) {
     f.eggs = null; news ??= 'Nacieron pichones de garza en el nido: los padres les traen ranitas y renacuajos';
   }
   // Los pichones dejan el nido, y los jóvenes buscan su propia laguna.
-  if (env.phase === 2 && env.sd === 0) for (const c of herons) if (c.young && c.nest) { c.nest = false; c.s = 'wade'; c.z = 0; const p = shoreSpot(grid, grid.lakes[c.L] ?? lakes[0], rng); if (p) { c.x = p[0]; c.y = p[1]; } }
-  if (env.phase === 2 && env.sd === 4) for (const c of herons) if (c.young && !c.nest) { c.young = false; const to = pickLake(grid, list, c); if (to) goLake(grid, c, to, rng); }
+  if (env.phase === 2 && env.sd === PD[0]) for (const c of herons) if (c.young && c.nest) { c.nest = false; c.s = 'wade'; c.z = 0; const p = shoreSpot(grid, grid.lakes[c.L] ?? lakes[0], rng); if (p) { c.x = p[0]; c.y = p[1]; } }
+  if (env.phase === 2 && env.sd === PD[4]) for (const c of herons) if (c.young && !c.nest) { c.young = false; const to = pickLake(grid, list, c); if (to) goLake(grid, c, to, rng); }
   // Ninguna garza (o falta un sexo): llega una desde otra laguna lejana (no hay extinciones).
   const adults = herons.filter(c => !c.young);
   const lastIn = cs.heronIn ?? -1e9;

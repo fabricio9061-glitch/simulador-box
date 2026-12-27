@@ -9,8 +9,9 @@
 // · Hacer las paces (sorryFor, MakeUp): después de una pelea, el que lo siente va a buscar al otro. El otro perdona o no.
 // De dónde sale: los «bees» de los colonos (Canadian Encyclopedia), la charla junto al fuego de los ju/'hoansi (Wiessner 2014), los cuentos y la
 // cooperación entre los agta (Smith 2017) y cómo aflojan las tensiones los pueblos que crecen (Dunbar 2022).
+import { hourOf } from '../core/calendar.js?v=459';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { SNAKES } from '../data/snake-kinds.js?v=458';
+import { SNAKES } from '../data/snake-kinds.js?v=459';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { SPECIES } from '../data/species.js';
@@ -22,8 +23,8 @@ import { SKILLS, skill, practice } from './skills.js';
 import { fireOf } from './human-needs.js';
 import { bigKind, KINDS } from './build.js';
 import { feel } from './feelings.js';
-import { humOf, kin, gap, fit, tally } from './brawl.js?v=458';
-import { temperOf } from './society.js?v=458';
+import { humOf, kin, gap, fit, tally } from './brawl.js?v=459';
+import { temperOf } from './society.js?v=459';
 
 const TPD = TICKS_PER_DAY;
 const grown = (w, e) => lifeStage(w, e) !== 'young';
@@ -127,7 +128,7 @@ export function councilSystem(w, grid, v, tick) {
 }
 // Alguien no se lo aguanta más y llama a los otros. No hace falta que sea quien manda.
 function call(w, grid, v, tick) {
-  const h = (tick % TPD) / TPD * 24;
+  const h = hourOf(tick);
   if (h < 16 || h > 18.5 || grid.weather === 'rain' || v.evac || v.raid || v.trek?.go || tick < (v.councilAt ?? 0)) return;
   const L = [...w.query('Person', 'Health', 'Brain', 'Home')].filter(e => grown(w, e)); if (L.length < 3) return;
   let best = null, bs = 0.62;

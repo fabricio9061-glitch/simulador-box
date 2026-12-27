@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v458 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v459 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -12,6 +12,13 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
+- **El tiempo del mundo** (27 dic, aprobado; una versión por etapa). El dueño eligió año de 8 días, día de 6 minutos y velocidad «Máx». Medido antes de empezar (tres semillas, 24 días): con el día de 4 minutos los pueblos pasan hambre; con el año de 8 días y las épocas de cría corregidas les va igual o mejor que hoy.
+  1. Todo el tiempo en `core/calendar.js`: hecho (v459).
+  2. Velocidad «Máx» que casi no dibuja, y la velocidad real junto al reloj.
+  3. Año de 8 días (`PHASE_DAYS = 2`), reloj «Año · Día · Hora», y convertir las partidas viejas: a las especies que viven en años (`LIFE` en `critter-mind.js`) hay que pasarles la edad a la misma etapa de vida, y los contadores de año (`bredYear`, `lastNest`, `turtleYouth`...) al número nuevo. Las aves rapaces: que los pichones lleguen a irse del nido (`RAPTOR`).
+  4. Equilibrio: las especies que desaparecen (ver el punto de abajo) y las que ahora crían más seguido.
+  5. Historial permanente y un resumen de lo que pasó mientras iba rápido.
+  6. Optimizar criaturas chicas, animales e insectos; después ver si vale la pena un Web Worker.
 - **Arriesgarse cuando la sed o el hambre aprietan** (27 dic: "tienen miedo a tomar agua porque hay cocodrilos pero si no toman agua mueren igual los animales deberian entender eso igual al comer deben arriesgarse"). El miedo tiene que pesar cada vez menos cuanto más cerca está de morirse, y cada uno lo decide según su carácter. Vale para todos, para tomar y para comer.
 - **Qué come cada animal** (27 dic: "los elefantes solo comen pasto ?" y "hay muchos animales buscando comida cuando hay muchos arboles frutales etc"). Revisar la dieta de todos contra la vida real, sobre todo quiénes tendrían que comer frutos, hojas y arbustos y hoy no los ven o no los usan. El elefante no come de las matas ni de los frutales (solo el baobab) y busca ramas a 8 casillas nada más.
 - **Suricatas que se mueren de hambre:** lo único que quedó de la v458. En 18 días sin aldeanos en 2026, 11 y 777 murieron 6, 1 y 5 (antes, 1, 4 y 6). Pasan solo un 8 % del día buscando comida, cuando las de verdad pasan de cinco a ocho horas: se les va en corridas, serpientes, tomar agua y dormir. Hacia el día 12 además quedan pocas isocas cerca. `herramientas/medir-fauna.mjs` guarda cada tarea.
