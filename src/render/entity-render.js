@@ -1,65 +1,65 @@
 import { MOLTS, coatColor } from '../world/winter-coat.js';
 import { B } from '../world/biomes.js';
-import { markOf, marked } from './marks.js?v=414';
+import { markOf, marked } from './marks.js?v=418';
 import { wetAt as inWater } from '../world/anywhere.js';
-import { SWING } from '../world/brawl.js?v=414';
+import { SWING } from '../world/brawl.js?v=418';
 import { vnoise, bayer } from './noise.js';
 import { spreadOut } from './spread.js';
 import { halfLong } from '../world/bodies-apart.js';
-import { drawCave } from './caves.js?v=414';
-import { drawMine } from './mine.js?v=414';
-import { drawOtter, otterCatch } from './otter-art.js?v=414';
-import { drawBearDen } from './bear-den.js?v=414';
+import { drawCave } from './caves.js?v=418';
+import { drawMine } from './mine.js?v=418';
+import { drawOtter, otterCatch } from './otter-art.js?v=418';
+import { drawBearDen } from './bear-den.js?v=418';
 import { fruitLevel } from '../world/harvest.js';
-import { settings } from '../core/settings.js?v=414';
-import { drawBorders } from './borders.js?v=414';
-import { drawWallPiece, GROUND } from './walls.js?v=414';
-import { drawFields, cropItems, drawCrop } from './farms.js?v=414';
+import { settings } from '../core/settings.js?v=418';
+import { drawBorders } from './borders.js?v=418';
+import { drawWallPiece, GROUND } from './walls.js?v=418';
+import { drawFields, cropItems, drawCrop } from './farms.js?v=418';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { drawHoneyDrip } from './insects.js?v=414';
-import { TILE } from './terrain-render.js?v=414';
+import { drawHoneyDrip } from './insects.js?v=418';
+import { TILE } from './terrain-render.js?v=418';
 import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
-import { isSnake } from '../data/snake-kinds.js?v=414';
+import { isSnake } from '../data/snake-kinds.js?v=418';
 import { lifeStage } from '../entities/spawn.js';
 import { particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
-import { animalRig, walkPhase, rigSweep } from './rig.js?v=414';
-import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=414';
+import { animalRig, walkPhase, rigSweep } from './rig.js?v=418';
+import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=418';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
-import { foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=414';
+import { foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=418';
 import { GOOD_COLOR } from '../data/harvest.js';
-import { humanRig, humanFar } from './rig-human.js?v=414';
-import { dressed } from './realm-cloth.js?v=414';
-import { drawFlag } from './flags.js?v=414';
+import { humanRig, humanFar } from './rig-human.js?v=418';
+import { dressed } from './realm-cloth.js?v=418';
+import { drawFlag } from './flags.js?v=418';
 import { pxOval, HD_Z, BODY, BODY_FAR } from './hd.js';
-import { framed } from './build-kit.js?v=414';
-import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=414';
+import { framed } from './build-kit.js?v=418';
+import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=418';
 import { heads } from '../world/farewell.js';
-import { shroudFrame, graveFrame, pyreFrame, pyreFire, tombFrame } from './tombs.js?v=414';
+import { shroudFrame, graveFrame, pyreFrame, pyreFire, tombFrame } from './tombs.js?v=418';
 
-import { drawPot, drawSkiff, drawRope, drawHeat } from './whaling-art.js?v=414';
-import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, pileFrame, pileGround } from './yard.js?v=414';
-import { ruinFrame, ruinPier, ruinPlaza, scorchedHouse, stubFrame } from './ruins.js?v=414';
-import { stubLeft } from '../world/ruins.js?v=414';
+import { drawPot, drawSkiff, drawRope, drawHeat } from './whaling-art.js?v=418';
+import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, pileFrame, pileGround } from './yard.js?v=418';
+import { ruinFrame, ruinPier, ruinPlaza, scorchedHouse, stubFrame } from './ruins.js?v=418';
+import { stubLeft } from '../world/ruins.js?v=418';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
 import { fireSpot } from '../world/camp-fire.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { hash } from '../core/rng.js';
-import { drawDead, heapFrame, bloody } from './dead.js?v=414';
-import { tallItems, drawTall } from './flowers.js?v=414';
+import { drawDead, heapFrame, bloody } from './dead.js?v=418';
+import { tallItems, drawTall } from './flowers.js?v=418';
 import { termiteItems, drawTermite } from './termites.js';
-import { cactusItems, drawCactus } from './herbs.js?v=414';
-import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=414';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=414';
+import { cactusItems, drawCactus } from './herbs.js?v=418';
+import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=418';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=418';
 import { searNow } from '../world/sear.js';
-import { markItems, drawMark } from './landmarks.js?v=414';
+import { markItems, drawMark } from './landmarks.js?v=418';
 import { lookOf, coldAt } from '../world/frost.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
-import * as CRITTERS from './critters.js?v=414';
-import { treeGuests, drawGuests } from './in-trees.js?v=414';
+import * as CRITTERS from './critters.js?v=418';
+import { treeGuests, drawGuests } from './in-trees.js?v=418';
 import { spriteFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
@@ -133,6 +133,11 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     if (sx < -20 || sy < -20 || sx > vw + 20 || sy > vh + 20) continue;
     const cracked = g.fertile && grid?.tickNow && g.hatchAt - grid.tickNow < TICKS_HALF_DAY;   // a punto de nacer: grieta
     ctx.drawImage(eggSprite(cracked, isSnake(g.species)), Math.round(sx - 3.5 * S), Math.round(sy - 3 * S), Math.ceil(7 * S), Math.ceil(5 * S));
+  }
+  for (const s of grid?.scraps ?? []) {                                      // las sobras que le tiraron a un perro o a un gato (ai/pets.js): un hueso o una cabeza de pescado
+    const sx = cam.x + s.x * TILE * cam.z, sy = cam.y + s.y * TILE * cam.z, u = Math.max(1, Math.round(TILE * cam.z / 16 * BODY));
+    if (sx < -20 || sy < -20 || sx > vw + 20 || sy > vh + 20) continue;
+    ctx.save(); ctx.translate(Math.round(sx), Math.round(sy)); ctx.scale(u, u); drawScrap(ctx, s.k === 'tuna' ? 'fish' : s.k); ctx.restore();
   }
   const list = [...w.query('Position', 'Species'), ...w.query('Position', 'Structure'), ...w.query('Position', 'Boat')];
   list.push(...bushItems);
@@ -436,6 +441,11 @@ function drawFire(ctx, p, x, bottom, S, t, e) {
   if (t - (fireAt.get(e) ?? 0) > 260) { fireAt.set(e, t); burst(p.x - 0.55, p.y - 0.6, Math.random() < 0.6 ? 'ember' : 'smoke'); }
 }
 // Huevo en su nidito de paja (7x5): cáscara crema con sombra a la derecha y contorno oscuro, como el resto del arte.
+const SCRAP = { meat: ['.w...w.', 'wmmwwwo', '.o...o.'], fish: ['..b....', 'bebo.o.', 'bbwwwwb', '.b.o.ob'], bread: ['..tt...', '.ttTt..', '.TTTb.t'] }, SCRAP_C = { t: '#d9a45c', T: '#b87a3a', w: '#f1ead8', o: '#c8bca0', m: '#b8584a', b: '#8aa0b0', e: '#1d1712' };
+function drawScrap(ctx, kind) {
+  ctx.fillStyle = 'rgba(30,25,20,0.25)'; ctx.fillRect(-3, 2, 7, 1);
+  (SCRAP[kind] ?? SCRAP.meat).forEach((r, y) => { for (let x = 0; x < r.length; x++) if (SCRAP_C[r[x]]) { ctx.fillStyle = SCRAP_C[r[x]]; ctx.fillRect(x - 3, y - 2, 1, 1); } });
+}
 const eggMemo = new Map();
 function eggSprite(cracked, soft = false) {                                // soft: los de serpiente, alargados, de cáscara blanda y sin nido, medio tapados de tierra
   const key = `${cracked}${soft}`; if (eggMemo.has(key)) return eggMemo.get(key);
@@ -642,6 +652,7 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
   else if (job?.type === 'Brawl' && !next) doing = job.phase === 'fight' ? 'guard' : job.act ?? null;
   else if (job?.type === 'PartFight' || job?.type === 'Shoot' || job?.type === 'ShootBird') doing = next ? null : job.act ?? null;
   if (!next && job?.act === 'twine') { doing = 'twine'; p.dir = 'side'; }  // trenza el hilo
+  if (doing === 'pat' || job?.type === 'PetShoo') p.dir = 'side';
   if (doing === 'bow') workAt = Math.min(0.99, Math.max(0, tk - job.aimAt) / 12.5);          // 0,8: la suelta
   const picks = !next && pluckAct(job);
   if (picks) {                                                             // el gesto va con cada fruta que sale; a mucha velocidad, con el reloj
@@ -675,6 +686,8 @@ function workAct(w, e, job) {
   if (job.type === 'Craft' && job.recipe === 'whaleoil') return 'stir';
   if (job.type === 'Flense' || job.type === 'WhaleHunt') return job.act ?? null;
   if (job.type === 'Farm') return job.work === 'till' && job.phase !== 'fetch' && w.has(e, 'Hoe') ? 'hoe-' + w.get(e, 'Hoe').kind : null;
+  if (job.type === 'PetPat' || job.type === 'PetAdopt' || job.type === 'PetFeed') return job.pat || job.food ? 'pat' : null;   // con un perro o un gato (ai/jobs/pet-jobs.js)
+  if (job.type === 'PetShoo') return job.wave ? 'shake' : null;
   if (job.type === 'Mourn') return 'grieve';
   if (job.type === 'Leisure' || job.type === 'Council' || job.type === 'MakeUp' || job.type === 'Command' || job.type === 'Punish') return job.act ?? null;
   if (job.type === 'LendHand' || job.type === 'Mend') return job.hit ? 'hammer' : null;

@@ -10,7 +10,7 @@
 // · la cola es una cadena con física de resorte: se queda atrás al arrancar, se balancea con el paso y espanta las moscas.
 // Cada animal tiene sus propios tiempos al azar, así que nunca hay dos que se muevan igual ni uno que repita lo mismo.
 import { paintRig, restPose, HEAD_DOWN, RIG_W, RIG_H, RIG_OX, RIG_OY, SHUT, GLINT } from './hd-animals.js';
-import { isSnake } from '../data/snake-kinds.js?v=414';
+import { isSnake } from '../data/snake-kinds.js?v=418';
 import { paintSmall, hasSmall } from './small-animals.js';
 import { tickNow } from '../ai/mind.js';
 
@@ -48,6 +48,8 @@ const SP = {
   cerdoli: { walk: [TROT, 4, 1], run: [GALLOP, 6, 2], breath: 2.7, nerv: 0.6, tail: 'chain', a0: Math.PI, wiggle: true },
   bear: { walk: [AMBLE, 5, 1], run: [GALLOP, 7, 2], breath: 3.6, nerv: 0.2 },
   meerkat: { walk: [TROT, 4, 1], run: [GALLOP, 6, 2], breath: 1.1, nerv: 1, tail: 'chain', a0: 2.6 },
+  dog: { walk: [TROT, 4, 1], run: [GALLOP, 8, 2], breath: 2, nerv: 0.5, tail: 'chain', a0: 3.8, ears: true },
+  cat: { walk: [WALK, 4, 1], run: [GALLOP, 7, 2], breath: 1.8, nerv: 0.5, tail: 'chain', a0: 3.4, ears: true },
   otter: { walk: [TROT, 4, 1], run: [GALLOP, 7, 2], breath: 2.2, nerv: 0.7, tail: 'chain', a0: 2.9 },
   aardvark: { walk: [WALK, 5, 1], run: [GALLOP, 8, 2], breath: 2.4, nerv: 0.7, tail: 'chain', a0: 2.8, ears: true },
   ratel: { walk: [TROT, 4, 1], run: [GALLOP, 6, 2], breath: 2.2, nerv: 0.4, tail: 'chain', a0: 2.6 },
@@ -85,6 +87,12 @@ const OWN = {
   RutPit: (sp, j) => j.lie ? 'lie' : j.t < 110 ? 'scrape' : j.t < 150 ? 'idle' : 'air',
   OpenMound: (sp, j, mv) => mv ? (j.hill ? null : 'sniff') : j.eat ? 'lap' : 'dig',   // el cerdo hormiguero (ai/aardvarks.js)
   Fish: (sp, j, mv) => mv ? null : j.meal ? 'tear' : j.phase === 'look' ? 'alert' : null,   // la nutria (ai/otters.js)
+  PetBark: (sp, j, mv) => mv ? null : 'bark',                            // el perro y el gato (ai/pets.js)
+  PetHiss: () => 'arch',
+  PetScrap: (sp, j, mv) => mv ? null : j.eat ? 'tear' : 'sniff',
+  PetBeg: (sp, j, mv) => mv ? null : j.sit ? 'sit' : 'idle',
+  PetGreet: (sp, j, mv) => mv ? null : j.glad ? 'glad' : 'idle',
+  PetNear: (sp, j, mv, b) => mv ? null : b.resting ? 'lie' : sp === 'cat' && j.lie ? 'wash' : 'idle',
   Groom: (sp, j, mv) => mv ? null : j.t < 90 ? 'dust' : 'lick',
   Spraint: (sp, j, mv) => mv ? 'sniff' : j.sat ? 'lie' : 'sniff',
   HoodUp: () => 'hood',                                                  // las serpientes (ai/snakes.js)
@@ -108,7 +116,7 @@ const OWN = {
   Tidbit: (sp, j, mv) => mv ? null : j.came ? 'alert' : 'peck',
   Wash: () => 'wash',
   Binky: (sp, j) => j.pz > 0.05 ? 'leap' : 'idle',
-  Hold: (sp, j, mv, b) => mv ? null : b.hold?.label === 'Se deja lamer' ? 'idle' : b.hold?.label === 'Come lo que le trajeron' || b.hold?.label === 'Come lo que atrapó' ? 'feed' : null,
+  Hold: (sp, j, mv, b) => mv ? null : b.hold?.label === 'Se deja acariciar' ? 'glad' : b.hold?.label === 'Se deja lamer' ? 'idle' : b.hold?.label === 'Come lo que le trajeron' || b.hold?.label === 'Come lo que atrapó' ? 'feed' : null,
 };
 const AIR_OK = new Set(['Wander', 'Graze', 'Alert', 'Loaf', 'Investigate', 'Drink', 'EatBerries', 'Track', 'Hold', 'Regroup', 'Follow']);
 // Qué está haciendo, según su tarea (lo que se ve: no es lo mismo pastar que huir).

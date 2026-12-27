@@ -14,13 +14,6 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 
 De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
 
-1. **Perros y gatos** (26 dic). No aparecen en ningún bioma: solo se sacan del menú. Antes, investigar cómo se comportan los animales domésticos con la gente y cómo la gente trata a los perros y a los gatos, y contarle al dueño lo que se encontró en pocas líneas, con las fuentes. Una familia de aldeanos decide por su cuenta tener una mascota, y pueden dejarla entrar a la casa.
-   **Estado: sin código, solo investigado y diseñado** (27 dic; no hay rama; va último, después de libélulas, arañas y la búsqueda de seres que son un número). Lo que falta contarle al dueño, con las fuentes:
-   - En los pueblos, muchos perros no son de nadie en particular: comen sobras y piden, descansan cerca de la gente, la siguen y ladran a los extraños (pmc.ncbi.nlm.nih.gov/articles/PMC7070567). Se acercan más por comida que por caricias, aunque las caricias los vuelven más cariñosos (arxiv.org/pdf/2512.09493).
-   - Cuidado y maltrato suelen ir juntos: donde los perros cumplen más tareas, los cuidan más; al pastor es al que mejor tratan, y al guardián casi no lo maltratan, pero a menudo duerme afuera (124 sociedades: pmc.ncbi.nlm.nih.gov/articles/PMC10042878).
-   - Los gatos llegaron solos a los pueblos, detrás de los ratones del grano (nationalgeographic.com/animals/article/how-cats-and-people-grew-to-love-each-other). Cazan solos, sobre todo al amanecer y al anochecer, duermen o descansan más de la mitad del día, saludan frotándose, y se acostumbran a la gente si la conocen entre las 2 y las 7 semanas (merckvetmanual.com/behavior/behavior-of-cats/social-behavior-of-cats).
-   **Diseño:** especies `dog` y `cat` con dieta `meat` (el gato caza ratones), fuera de `herd`, `WILD` y `LIVES` para que nunca aparezcan solas. Cada animal recuerda a cada persona (le dio de comer, lo acarició, lo echó). Tareas del animal: pedir comida, saludar, seguir a su persona, ladrarle a los cazadores (perro), dormir en la casa. Tareas de la gente: acariciar, dar de comer si sobra, echarlo, adoptarlo. Adoptar lo decide un adulto con casa que ya lo conoce, su pareja puede decir que no, y el animal también tiene que confiar; deja nombre, collar, texto en las fichas y duelo si muere. Si entra o no a la casa lo decide la familia (`Brain.inside`, como en `Rest`). Las tareas de la gente se suman en `ai/human-mind.js`; las tablas donde hay que agregar un animal nuevo se ven buscando `otter` en `src`.
-
 3. **Buscar otros seres que sean solo dibujo o solo un número, y contarle al dueño cuáles son.** Empezado, sin contárselo todavía. Hasta ahora: las hormigas y las abejas que están adentro del nido se guardan como una cantidad, y al abrir la partida se crean otras. Por mirar: el punto amarillo que titila de noche (¿luciérnagas?): quién lo dibuja y si es alguien.
 - **Libélulas y arañas** (27 dic, las citas en REGLAS, «Demasiadas moscas»). La primera parte, las larvas de mosca, está hecha en la v412. **Libélulas y arañas: sin código y sin rama, solo investigadas** (se pausó por el límite de uso). En este orden, una por versión. Sirve de modelo `world/maggots.js` y la lista «Agregar una especie» de ARQUITECTURA.
   - **Libélulas** (nps.gov, animaldiversity.org «Anax junius», hgic.clemson.edu, discoverwildlife.com):
@@ -56,6 +49,8 @@ Lo que sigue son ideas ya habladas, sin empezar:
 - Reinos: cada grupo puesto lejos funda el suyo (v298); un reino puede tener varios pueblos, que se rebelan solos o porque los provoca el jugador (v267 a v277).
 
 ## Sin probar en aparatos de verdad
+
+- **Perros y gatos (vNNN):** no se vio nacer una camada en un pueblo ni un año entero con mascotas; tampoco si con muchos gatos el pueblo se queda sin ratones. Decisiones nuestras, sin confirmar por el dueño: una familia tiene como mucho un perro y un gato, los jaguares y los lobos cazan a los sueltos, y los cachorros que nacen no son de nadie hasta que alguien los adopta.
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
