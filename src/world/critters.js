@@ -11,8 +11,8 @@
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
-import { strandedWhaleText } from './whaling.js?v=470';
-import { isSnake } from '../data/snake-kinds.js?v=470';
+import { strandedWhaleText } from './whaling.js?v=471';
+import { isSnake } from '../data/snake-kinds.js?v=471';
 import { mouthTo, meatAt, pounceOn, toNest, bringStep } from './bite.js';
 import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
 import { chorus, chorusPull, frogSuitor, hearBuzz, sharkBoss, tally } from '../ai/wild-ethology.js';
@@ -21,7 +21,7 @@ import { fireRun } from './fire-life.js';
 import { lavaRun } from './lava-life.js';
 import { galeRun } from './tornado.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, hourOf, YEAR, YEAR_DAYS, PHASE_DAYS, phaseOf } from '../core/calendar.js?v=470';
+import { PD, hourOf, YEAR, YEAR_DAYS, PHASE_DAYS, phaseOf } from '../core/calendar.js?v=471';
 import { SPECIES } from '../data/species.js';
 import { floatText, burst } from '../core/fx.js';
 import { hash } from '../core/rng.js';
@@ -47,12 +47,12 @@ import { caimanStep, caimanDay, initCaimans, caimanInfo, releaseCaiman } from '.
 import { monkeyStep, monkeyDay, monkeyReact, monkeyScare, initMonkeys, monkeyInfo, troopsTick, newMonkey } from './monkeys.js';
 import { jungleBirdStep, jungleBirdDay, jungleBirdReact, initJungleBirds, releaseJungleBird, jungleBirdInfo, birdScare, isJungleBird } from './jungle-birds.js';
 import { seaOtterStep, seaOtterTick, seaOtterDay, seaOtterScare, initSeaOtters, releaseSeaOtter, seaOtterInfo } from './sea-otters.js';
-import { coralStep, coralDay, coralBones, coralScare, initCorals, releaseCoral, coralInfo, isCoral } from './corals.js?v=470';
+import { coralStep, coralDay, coralBones, coralScare, initCorals, releaseCoral, coralInfo, isCoral } from './corals.js?v=471';
 import { shellStep, shellDay, shellScare, initShells, releaseShell, shellInfo, isShell } from './shellfish.js';
 import { sealStep, sealDay, sealScare, initSeals, releaseSeal, sealInfo } from './seals.js';
 import { penguinStep, penguinDay, penguinNestTick, penguinScare, initPenguins, releasePenguin, penguinInfo } from './penguins.js';
 import { orcaTick, orcaDay, initOrcas, releaseOrca, orcaInfo } from './orcas.js';
-import { bergTick, bergDay, initBergs } from './icebergs.js?v=470';
+import { bergTick, bergDay, initBergs } from './icebergs.js?v=471';
 import { polarStep, polarDay, polarScare, initPolars, releasePolar, polarInfo } from './polar-bears.js';
 import { buriedBeetle, beetleAloft } from './beetles.js';
 import { chameleonStep, chameleonDay, chameleonReact, chameleonScare, initChameleons, releaseChameleon, chameleonInfo } from './chameleons.js';
@@ -843,7 +843,7 @@ function keepDucks(grid, rng, list, tick, env, cs) {
   }
   cs.centers = centers;
   if ((cs.south?.length || list.some(d => d.k === 'duck' && d.away && !d.gone))) news = ducksBack(grid, rng, list, env, cs) ?? news;
-  for (const d of list) if (d.k === 'duck' && d.young && phase >= 2) { d.young = false; d.mom = d.lead = null; delete d.adopted; delete d.alone; d.sex ??= rng() < 0.5 ? 'M' : 'F'; d.home = d.L; }   // los patitos ya crecieron
+  for (const d of list) if (d.k === 'duck' && d.young && phase >= 2 && tick - (d.born ?? 0) > 1.5 * TICKS_PER_DAY) { d.young = false; d.mom = d.lead = null; delete d.adopted; delete d.alone; d.sex ??= rng() < 0.5 ? 'M' : 'F'; d.home = d.L; }   // los patitos ya crecieron
   return news;
 }
 // Vuelven, escalonados, los que se fueron (~1 de cada 5 no aguanta el viaje: cazadores, tormentas,
@@ -1538,7 +1538,7 @@ function seedCaves(grid, rng, list, tick, cs) {
     if (!init[k]) {
       init[k] = true;
       const n = Math.max(0, (c.bats ?? colony(c, k)) - (have.get(k) ?? 0));
-      for (let i = 0; i < n; i++) list.push(newBat(grid, k, rng, { born: tick - Math.floor(rng() * 2 * 4 * 6 * TICKS_PER_DAY) }));
+      for (let i = 0; i < n; i++) list.push(newBat(grid, k, rng, { born: tick - Math.floor(rng() * 2 * YEAR) }));
       have.set(k, (have.get(k) ?? 0) + n);
     }
     c.bats = have.get(k) ?? 0;                                           // (la cuenta para la ficha: los que viven ahí)

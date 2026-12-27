@@ -20,7 +20,7 @@
 // que lo dejen en paz; al que anda en lo suyo y no se le viene encima lo aguanta más cerca. Y la que sabe que no puede con el otro no se tira a pegarle.
 // No están los que en la vida real no cuidan a la cría o la esconden y se van: conejos, ratones, serpientes, tortugas,
 // ranas, cangrejos y peces.
-import { phaseOf } from '../core/calendar.js?v=470';
+import { phaseOf, YEAR } from '../core/calendar.js?v=471';
 import { SPECIES } from '../data/species.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -40,7 +40,7 @@ import { remember1v1, view } from './rank.js';
 import { findPath } from './pathfinding.js';
 import { defenseOf } from '../world/military.js';
 import { guardHit } from '../world/shield.js';
-import { engage, jolt } from '../world/melee.js?v=470';
+import { engage, jolt } from '../world/melee.js?v=471';
 import { count } from './ethology.js';
 
 // Cómo viene de fábrica cada especie (después, cada uno con su carácter). care: cuánto le importa la cría; dad: lo que
@@ -250,7 +250,7 @@ function feel(w, grid, x, tick) {
 const busyWith = b => b.job?.type === 'Threaten' || b.job?.type === 'Charge' || b.job?.type === 'LeadAway';
 function freshness(w, k, tick) {                                          // la recién nacida lo desvela; la grandota, ya no tanto
   if (k.egg) return 0.85;
-  const f = isE(k) ? (w.get(k, 'Age')?.ticks ?? 0) / ((SPECIES[idOf(w, k)].adultDays ?? 10) * TICKS_PER_DAY) : (tick - (k.born ?? tick)) / (6 * TICKS_PER_DAY);
+  const f = isE(k) ? (w.get(k, 'Age')?.ticks ?? 0) / ((SPECIES[idOf(w, k)].adultDays ?? 10) * TICKS_PER_DAY) : (tick - (k.born ?? tick)) / (YEAR / 4);
   return 1.2 - 0.55 * clamp(f, 0, 1);
 }
 // Otro macho: le molesta tenerlo cerca; mucho más si hay una hembra en celo. Al que ya le ganó no lo quiere ni ver.

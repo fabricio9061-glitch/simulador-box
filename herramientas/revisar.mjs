@@ -2,7 +2,7 @@
 // simula unos días y saca capturas. Necesita Node y Playwright (npm i playwright, fuera del repositorio si se puede).
 //
 //   node herramientas/revisar.mjs                              carga, simula medio día y saca una captura
-//   node herramientas/revisar.mjs --semilla 777 --dias 24      un año entero (24 días) en otra isla
+//   node herramientas/revisar.mjs --semilla 777 --dias 8       un año entero (8 días) en otra isla
 //   node herramientas/revisar.mjs --aldeanos 8 --zoom 4        con aldeanos y la cámara más cerca
 //   node herramientas/revisar.mjs --en 80,55 --zoom 6          mirando una casilla
 //   node herramientas/revisar.mjs --celular                    con pantalla de celular
