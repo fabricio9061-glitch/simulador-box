@@ -1,8 +1,8 @@
 // Los íconos de las secciones de la ficha y de lo que va adentro: 9x9 puntos que se ven al doble (18x18), la misma familia que las
 // marcas del mapa (render/mind-icons.js). Sin contorno negro: cada forma con su luz arriba a la izquierda y su sombra abajo.
 // Uno nuevo: su dibujo en ICONS, con los colores de PAL. Si acá no está, se busca entre los de las marcas.
-import { mindIcon, MIND_ICONS } from '../render/mind-icons.js?v=444';
-import { hueShadeHex } from '../render/pixel-light.js?v=444';
+import { mindIcon, MIND_ICONS } from '../render/mind-icons.js?v=451';
+import { hueShadeHex } from '../render/pixel-light.js?v=451';
 
 const PAL = {
   y: '#fbe08a', o: '#efbe4c', O: '#b98228',               // oro
@@ -21,6 +21,7 @@ const ICONS = {
   star: ['....y....', '....y....', '...yyo...', 'yyyyyoooo', '.yyyyooO.', '..yyooO..', '..yyooO..', '.yyO.OoO.', '.yO...OO.'],
   life: ['.mmmmnnN.', '..i...I..', '..iyyoI..', '...iyI...', '....o....', '...i.I...', '..i.o.I..', '..iyooI..', '.mnnnnNN.'],
   book: ['.........', '.www.wss.', 'wwwwswsss', 'wSSwsSSss', 'wwwwswsss', 'wSSwsSSss', 'wwwwswsss', 'EewwswsEE', '.EEEEEEE.'],
+  shield: ['..mmmmn..', '.mnnnnnN.', 'mnnNnNnnN', 'mnnNnNnnN', 'mnnNiInnN', 'nnnNIJnnN', 'nnnNnNnnN', '.nnNnNNN.', '..NNNNN..'],   // redondo, de tablas, con el umbo de hierro
   sword: ['.......ii', '......iiI', '.....iiI.', '....iiI..', 'o..iiI...', '.oiiI....', '..oI.....', '.nNoo....', 'nN..o....'],
   home: ['....e....', '...eeE...', '..eeeEE..', '.eeeeEEE.', 'eeeeeEEEF', '.wwwwwss.', '.wwnnwss.', '.wwnNwss.', '.wwnNsss.'],
   chest: ['.........', '.mmmmnnn.', 'mmmmnnnnN', 'mnnnnnnNN', 'NNNyyNNNN', 'mnnyOnnnN', 'mnnnnnnNN', 'nnnnnnNNN', '.........'],
@@ -42,6 +43,8 @@ const ICONS = {
   milk: ['..wwwss..', '..SSSSS..', '...wwS...', '..wwwwS..', '.wwwwwsS.', '.wwwwwsS.', '.wwwwssS.', '.wwwsssS.', '..SSSSS..'],
   log: ['.........', '..mmmmnn.', '.ymmmnnnN', 'yOymnnnnN', 'yyymnnnNN', 'yOynnnNNN', '.yynNNNN.', '.........', '.........'],
   rock: ['.........', '...iiI...', '..iiiIII.', '.iiiIIIIJ', '.iiIIIIJJ', 'iiIIIIJJJ', 'iIIIIJJJJ', '.JJJJJJJ.', '.........'],
+  pot: ['..heeE...', '..eFFF...', '...eE....', '..heEE...', '.heeeEE..', '.heeEEF..', '.eeeEEF..', '..eEEF...', '..EEFF...'],
+  brick: ['.........', '.hhhhhhh.', '.eeFeeeF.', '.EEFEEEF.', '.eFeeeFe.', '.EFEEEFE.', '.eeFeeeF.', '.EEFEEEF.', '.........'],
   sack: ['...nn....', '..mNNn...', '...mn....', '..mmmn...', '.mmmmnn..', 'mmmmnnnN.', 'mmmnnnnN.', 'mmnnnnNN.', '.nnnNNN..'],
   tuft: ['.........', '..www.ws.', '.wwwwwsss', 'wwwwwwsss', 'wwwwwssSs', '.wwwwsssS', 'wwwsssSS.', '.sssSSS..', '.........'],
   gene: ['e.....b..', '.e...bb..', '..eabB...', '...eB....', '..bBe....', '.bB..e...', 'bB....e..', '.bB..eE..', '..bBeE...'],

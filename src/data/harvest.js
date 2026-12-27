@@ -17,6 +17,7 @@ export const GOODS = {
   tuna: { name: 'tunas', one: 'tuna', food: 0.1, spoil: 0.07, value: 0.7, color: '#d8447a' },
   biznaga: { name: 'frutos de biznaga', one: 'fruto de biznaga', food: 0.06, spoil: 0.03, value: 0.6, color: '#eccb4a' },
   date: { name: 'dátiles', one: 'dátil', food: 0.16, spoil: 0.005, value: 1.3, color: '#c07a34' },
+  baobab: { name: 'frutos de baobab', one: 'fruto de baobab', food: 0.2, spoil: 0, value: 1.3, color: '#a89a5c' },   // la pulpa ya viene seca adentro de la cáscara: no se echa a perder
   oil: { name: 'aceite', one: 'aceite', food: 0.3, spoil: 0, value: 2.4, color: '#d8c23c' },
   blubber: { name: 'grasa de ballena', one: 'grasa de ballena', spoil: 0.03, value: 0.8, color: '#f0d9c4' },   // no se come: se derrite en una olla y da aceite (world/whaling.js)
   olive: { name: 'aceitunas', one: 'aceituna', spoil: 0.04, value: 0.7, color: '#8a9a44' },
@@ -65,6 +66,8 @@ export const PLANTS = [null,
     when: 'Las tunas maduran de a poco', about: 'Cactus de pencas chatas, que son tallos: guardan agua y hacen el trabajo de las hojas, que se volvieron espinas.', use: 'Las tunas se comen peladas. Las que caen las aprovechan los animales, que así también toman agua.' },
   { id: 'barrel', herb: 6, name: 'Biznaga', art: 'la', item: 'biznaga', max: 3, grow: 0.22, fall: 0.04, start: 1, wild: [], land: [B.desert], verb: 'Juntando frutos de biznaga', drops: true,
     when: 'Sus frutos amarillos aguantan meses en la planta', about: 'Cactus redondo como un barril, con costillas y espinas ganchudas. Florece en una corona, arriba.', use: 'Los frutos son chicos y ácidos, pero están cuando no hay otra cosa.' },
+  { id: 'baobab', tree: 17, name: 'Baobab', art: 'el', item: 'baobab', max: 10, grow: 0.35, fall: 0.06, start: 4, verb: 'Bajando frutos de baobab',
+    when: 'Sus frutos cuelgan de un cabo largo hasta que el viento los tira', about: 'Vive cientos de años y guarda agua en el tronco. Abre sus flores blancas de noche.', use: 'Adentro de la cáscara dura hay una pulpa seca y ácida, que llena y no se echa a perder. Los elefantes lo sacuden para que caigan los frutos.' },
 ];
 export const PLANT_OF = Object.fromEntries(PLANTS.map((p, k) => [p?.id, k]).slice(1));          // nombre corto -> número
 export const HERB_K = [0, ...PLANTS.filter(p => p?.herb).map(p => PLANT_OF[p.id])];               // grid.herb -> número en PLANTS

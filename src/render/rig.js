@@ -10,7 +10,7 @@
 // · la cola es una cadena con física de resorte: se queda atrás al arrancar, se balancea con el paso y espanta las moscas.
 // Cada animal tiene sus propios tiempos al azar, así que nunca hay dos que se muevan igual ni uno que repita lo mismo.
 import { paintRig, restPose, HEAD_DOWN, RIG_W, RIG_H, RIG_OX, RIG_OY, SHUT, GLINT } from './hd-animals.js';
-import { isSnake } from '../data/snake-kinds.js?v=444';
+import { isSnake } from '../data/snake-kinds.js?v=451';
 import { paintSmall, hasSmall } from './small-animals.js';
 import { tickNow } from '../ai/mind.js';
 
@@ -110,6 +110,7 @@ const OWN = {
   Babysit: (sp, j, mv) => mv ? null : j.sit ? 'lie' : 'tall',
   SunBath: (sp, j, mv) => mv ? null : 'tall',
   Mob: (sp, j, mv) => mv && !j.close ? null : 'mob',
+  Oust: (sp, j, mv) => mv ? null : 'mob',                                 // en la puerta, después de echar a un intruso (ai/lodgers.js)
   GivePup: (sp, j, mv) => mv ? null : 'feed',
   FaceOff: (sp, j, mv) => mv ? null : 'snarl',
   TrunkBath: (sp, j, mv) => mv ? null : 'spray',

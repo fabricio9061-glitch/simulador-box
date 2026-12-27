@@ -278,9 +278,9 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 .tile.locked{opacity:.45;filter:grayscale(.7)}
 .tile.locked::after{content:'';position:absolute;top:1px;right:1px;width:16px;height:16px;background:var(--lock) center/contain no-repeat;image-rendering:pixelated}
 .empty{font-size:12px;color:var(--mute);padding:6px 2px}
-.bsz{width:30px;height:30px;border-radius:8px;border:1px solid transparent;background:var(--soft);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.bsz{width:44px;height:30px;padding:0;border-radius:8px;border:1px solid var(--acc);background:var(--soft);color:var(--ink);display:grid;place-items:center;cursor:pointer}
 .bsz i{display:block;border-radius:50%;background:currentColor}
-.bsz[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);box-shadow:0 0 0 3px var(--acc-soft)}
+.bsz:hover{background:var(--soft2)}.bsz:active{transform:scale(.94)}.bsz i{background:#fff;transition:width 120ms,height 120ms}
 .flab{flex:none;font-size:12px;color:var(--mute);white-space:nowrap}
 
 /* menú radial (clic derecho) */
@@ -467,7 +467,7 @@ button,select,input{touch-action:manipulation}
   .tile img{width:50px;height:50px;margin:-9px 0 -1px}
   .tile span{font-size:10.5px;letter-spacing:-.01em}
   .bsz{width:40px;height:40px}
-  .held .hb .bsz{width:36px;height:40px}
+  .held .hb .bsz{width:44px;height:40px}
   body.holding{--dockH:calc(var(--sb) + 130px)}
   body.holding .panel{display:none}                                 /* con algo en la mano, la ficha espera a que lo dejes */
   /* teclado abierto: el cajón se apoya en él */
@@ -712,7 +712,7 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
 @keyframes nope{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
 /* Todas las pestañas usan la misma barra: manija, un renglón arriba (buscar, pincel, una ayuda o los colores del mapa) y una fila que
    se desliza. .big: dibujos que llenan todo el cuadro (Terreno, Civilizaciones, Divinidad, Ver); se achican para medir lo mismo que las especies. */
-/* v234 — PC: el mismo menú bajo que en el celular. Una barra pegada al borde de abajo, con las especies en una sola fila que se
+/* v234 — PC: el mismo menú bajo que en el celular. Una barra pegada al borde de abajo, con las especies en una tira que se
    desliza (rueda, flechas o la manija para verlas todas). --barh es el alto real de la barra (lo mide ui/tools.js). */
 .sarr{display:none}.strip{display:contents}
 @media (min-width:701px) and (min-height:521px){
@@ -750,6 +750,32 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
   body:has(.drawer:not([hidden])) .tip{bottom:calc(var(--barh,62px)/var(--ui,1) + 12px)}
   body:has(.drawer:not([hidden])):has(#summary:not([hidden])) .tip{display:none}
 }
+/* v446 — Las fichas van en dos filas y por grupos, con un separador entre uno y otro, en todas las pestañas y con el mismo alto (--th).
+   El nombre va al lado del dibujo; en Vida → Todas (.bare) solo el dibujo. Agrandado: cada grupo con su título y los nombres abajo. */
+:root{--th:42px}
+.tiles.many.packs{display:flex;align-items:flex-start;gap:0;padding-top:4px;padding-bottom:4px}
+.pack{flex:none;display:grid;grid-template-rows:repeat(2,var(--th));grid-auto-flow:column;grid-auto-columns:max-content;gap:4px}
+.pack+.pack{margin-left:9px;padding-left:9px;border-left:2px solid var(--line)}
+.pn{display:none}
+.tiles.many.packs .tile{flex-direction:row;justify-content:flex-start;width:auto;min-width:0;height:var(--th);min-height:0;padding:0 10px 0 5px;gap:6px}
+.tiles.many.packs .tile img{flex:none;width:38px;height:38px;margin:0}
+.tiles.many.packs.big .tile img{width:32px;height:32px}
+.tiles.many.packs .tile span{font-size:12px;white-space:nowrap}
+.tiles.many.packs.bare .tile{width:46px;padding:0;justify-content:center}
+.tiles.many.packs.bare .tile img{width:46px;height:46px;margin-top:-4px}   /* los dibujos traen aire arriba */
+.tiles.many.packs.bare .tile span{display:none}
+.tiles.many.packs.bare .tile.key{grid-row:span 2;flex-direction:column;width:62px;height:auto;gap:2px}
+.tiles.many.packs.bare .tile.key img{width:50px;height:50px}
+.tiles.many.packs.bare .tile.key span{display:block;font-size:11px}
+.sarr{height:calc(var(--th)*2 + 4px)}
+.drawer.tall .tiles.many.packs{display:block}
+.drawer.tall .tiles.many.packs .pack{grid-template:none;grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px}
+.drawer.tall .pack+.pack{margin:10px 0 0;padding:8px 0 0;border-left:0;border-top:2px solid var(--line)}
+.drawer.tall .pn{display:block;grid-column:1/-1;font:600 12px Inter,sans-serif;color:var(--mute)}
+.drawer.tall .tiles.many.packs .tile,.drawer.tall .tiles.many.packs.bare .tile.key{grid-row:auto;flex-direction:column;justify-content:flex-start;width:auto;height:auto;min-height:62px;padding:3px 2px 6px;gap:1px}
+.drawer.tall .tiles.many.packs .tile :is(img,.key img){width:42px;height:42px}
+.drawer.tall .tiles.many.packs .tile span{display:block;font-size:11px;white-space:normal}
+@media (max-height:520px){:root{--th:38px}.tiles.many.packs .tile img,.tiles.many.packs.bare .tile img{width:36px;height:36px}}
 </style>
 </head>
 <body class="loading">
@@ -809,6 +835,6 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
 </main>
 <div class="menu" id="menu" data-screen="load"><div class="mhome"><div class="mtitle"><h1>Wild<em>mote</em></h1></div><div class="mload" id="mload" role="status"><span>Cargando…</span><i></i></div></div></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
-<script type="module" src="src/main.js?v=444" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
+<script type="module" src="src/main.js?v=451" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
 </body>
 </html>

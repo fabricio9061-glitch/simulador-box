@@ -247,6 +247,9 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Suricatas: `leads` dice quién manda (la hembra más vieja) y `systems/reproduction.js` solo deja criar a esa. Tareas propias: `Sentinel` (sube a un termitero con `job.pz`), `SunBath`, `Babysit`, `GivePup` y `Mob`.
 - Tejón: `FaceOff` lo planta frente a un cazador grande; el olor hace que el otro se retire.
 - Las madrigueras son las de `world/warren.js`, con `cap: 0` en `KIND`: no guardan comida, así que con lluvia o de noche aguantan adentro con más hambre que un conejo.
+- **Intrusos (`ai/lodgers.js`, v447):** conejos, ratones, nutrias, cerdos hormigueros y tejones metidos en una madriguera de suricatas. Cada una calcula su `annoyance` y opina en `b.lodge` (`tolera`, `vigila` o `echa`; no se guarda); la que echa hace la tarea `Oust`. El echado guarda `b.ousted` (un día). `unwelcome` y `notToSleep` son los filtros que usan `refuge` y `nearestBurrow` para elegir dónde meterse.
+- **Trampa:** `lodgers.js` y `warren.js` se importan entre sí. Anda porque solo se usan adentro de funciones; no uses uno en el arranque del otro.
+- **Trampa:** sin armarlo a mano casi no se ve: en diez días en 2026, 11 y 777 no entró ningún animal a una madriguera de suricatas. Para probarlo, poné un conejo en la boca con la tarea `Flee` y `burrow` con el id de esa madriguera.
 - **Trampa:** si el tejón tiene a la suricata como presa, el grupo se pasa el día escondido. Por eso no está en su lista.
 
 ### Perros y gatos (`data/pets.js`, `ai/pets.js`, `ai/jobs/pet-jobs.js`, v421)
@@ -458,6 +461,10 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 ### Bombas, meteoritos y radiación (v325)
 
 - `src/world/bombs.js`: `drop` pone algo en `grid.falling` (va por ticks y no se guarda); al llegar, `explode` lastima, voltea, prende y abre un cráter en `grid.craters` (se guarda). `BOMBS` tiene el tamaño de cada una. `grid.boom` lleva su radio (`r`) y su clase (`k`) para `gale`.
+- `src/world/succor.js` (v451): la ayuda entre pueblos del mismo reino. `village.smoke` es hasta cuándo se ve el humo y `brain.succor` lo que decidió cada guardia. La tarea `Succor` usa por dentro la de `Defend`, con el pueblo atacado como `ctx.village`. Trampa: `Defend` termina apenas el enemigo huye; si `start` vuelve a elegir a uno que ya huye, el guardia empieza y termina en cada tick y no hace nada más.
+- `src/world/fox-move.js` (v449): la mudanza de los zorros. `brain.fuss` es la inquietud de la madre, `brain.moving` la madriguera que deja y `brain.held`, en el cachorro, quién lo lleva. Para llegar a un cachorro no esperes a que se vacíe el camino: su casilla está ocupada; alcanza con estar cerca.
+- `src/world/pottery.js` (v448): barro cocido. `potterySystem` decide cada 200 ticks qué falta y qué ya se secó (`village.clay`), porque `wantedRecipe` no recibe el tick; `DigClay` está en `ai/jobs/clay-jobs.js` y los pocitos en `grid.clayPits`. Una casa de ladrillo es de nivel 3 con `st.brick`: para dibujarla o nombrarla usá `houseLook` y `upgradeOf`, no `LEVELS[st.level]`.
+- `src/world/shield.js` (v445): el escudo. Todo golpe nuevo contra una persona tiene que pasar por `guardHit`, que descuenta lo que para. `nextArm` dice qué le falta hacerse a un soldado.
 - `src/world/mine-fall.js` (v443): `mineFall` derrumba una mina de carbón (bomba y terremoto). Baja `m.prog` y `m.wood`, así que la reabre el mismo trabajo `MineCoal`; `m.fell` dice que fue un derrumbe y no una mina nueva.
 - **Los nidos los rompe `wreckNests`** (v341, `bombs.js`): cada especie guarda el suyo en otro lado (`c.home`, `c.nx`, `c.nest`, `c.eggs`, `critterState.*Nests`, entidades `Egg`), así que un nido nuevo hay que sumarlo ahí. El cangrejo sin cueva tiene `home` en `null` y `site` es donde va a cavar.
 - `grid.craterAt` marca las casillas de cráter: sin pasto, sin carbón encima y sin plantas. Si alguien construye o ara ahí, esa parte queda rellenada (`fill`). El dibujo es la forma `crater` de `diggings.js`.

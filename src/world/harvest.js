@@ -109,7 +109,7 @@ export function fallenNear(grid, x, y, r, min = 1) {
 }
 
 // ---- lo que decide un aldeano ----
-const FOOD_GOAL = { pitaya: 1.5, tuna: 1.5, biznaga: 0.5, date: 2.5, cherry: 1, banana: 1.5, apple: 2.5, orange: 2, coconut: 1.5, walnut: 2.5 };
+const FOOD_GOAL = { pitaya: 1.5, tuna: 1.5, biznaga: 0.5, date: 2.5, cherry: 1, banana: 1.5, apple: 2.5, orange: 2, coconut: 1.5, walnut: 2.5, baobab: 2 };
 // Cuánto le falta de esto a la aldea (0 a 1): fruta según cuánta gente hay, y un poco de lo demás para el aceite, la ropa y los remedios.
 export function wantOf(store, item, people) {
   const goal = FOOD_GOAL[item] ? 4 + FOOD_GOAL[item] * people : item === 'olive' || item === 'sunseed' ? 12 + people : item === 'cotton' ? 6 + people * 0.5 : 4 + people * 0.25;

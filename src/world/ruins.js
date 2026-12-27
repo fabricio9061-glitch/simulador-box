@@ -4,12 +4,13 @@
 //   ('old', 'fire', 'blast' o 'wind'); wear, cuánto se deshizo (0 a 1). Con 1 desaparece. El dibujo sale de esos datos (render/ruins.js).
 // · Las cercas, murallas y empalizadas son casillas: lo que queda de cada una está en grid.stubs: { i, k, how, at }.
 // · Una casa que el fuego alcanzó y se apagó a tiempo queda chamuscada (st.char, 0 a 1) hasta que su dueño la arregla (la tarea Mend).
+import { BRICK_HOUSE } from './pottery.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { BUILD, KINDS, bigKind, demolish } from './build.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { realmId, joinRealm } from './realm.js?v=444';
+import { realmId, joinRealm } from './realm.js?v=451';
 import { LEVELS } from './housing.js';
 import { burst } from '../core/fx.js';
 
@@ -30,7 +31,7 @@ export function leaveRuin(w, grid, e, how, tick, town = null) {
   for (const o of [...w.query('Structure', 'Position')]) if (o !== e && w.get(o, 'Structure').kind === 'ruin' && tileOf(w, grid, o) === i) w.destroy(o);
   const wear = Math.min(0.95, Math.max(START[how], again ? st.wear + 0.3 : (st.char ?? 0) * 0.3)), r = w.create();
   w.add(r, 'Position', { x: p.x, y: p.y, face: 1 });
-  w.add(r, 'Structure', { kind: 'ruin', name: st.name ?? 'Edificio', was, level: st.level ?? 1, color: st.color ?? grid.terrColors?.[st.village ?? 0] ?? null, how, wear, since: tick, village: -1, town: town ?? st.town ?? null, seed: i % 97 });
+  w.add(r, 'Structure', { kind: 'ruin', name: st.name ?? 'Edificio', was, level: st.level ?? 1, ...(st.brick && { brick: 1 }), color: st.color ?? grid.terrColors?.[st.village ?? 0] ?? null, how, wear, since: tick, village: -1, town: town ?? st.town ?? null, seed: i % 97 });
   grid.blocked[i] = how === 'old' && !FLAT.has(was) ? 1 : 0; grid.buildVersion++;
   return r;
 }
@@ -186,7 +187,7 @@ export function mended(ctx, e, hut) {
   if (st.was === 'hut') {
     const L = LEVELS[st.level] ?? LEVELS[1], n = w.create();
     w.add(n, 'Position', { x: p.x, y: p.y, face: 1 });
-    w.add(n, 'Structure', { kind: 'hut', name: L.name, beds: L.beds, level: st.level, owners: [e], village: id });
+    w.add(n, 'Structure', { kind: 'hut', name: st.brick ? BRICK_HOUSE.name : L.name, beds: L.beds, level: st.level, ...(st.brick && { brick: 1 }), owners: [e], village: id });
     w.get(e, 'Home').hut = n; if (!v.huts.includes(n)) v.huts.push(n);
     grid.blocked[i] = 1;
   } else if (st.was === 'well') {
@@ -222,7 +223,7 @@ export function reviveGhost(w, grid, root, at) {
 // ---- para la ficha ----
 const WAS = { hut: ['', 'Choza', 'Casa de madera', 'Casa de piedra'], hall: 'Castillo', storage: 'Almacén', camp: 'Campamento', barracks: 'Cuartel', mill: 'Molino', smithy: 'Herrería', healer: 'Casa de sanación', granary: 'Granero', apiary: 'Colmenar', tavern: 'Taberna', press: 'Prensa de aceite', plaza: 'Plaza', well: 'Pozo', dock: 'Muelle' };
 export function ruinText(st, tick) {
-  const name = st.was === 'hut' ? WAS.hut[st.level ?? 1] : WAS[st.was] ?? st.name, F = /^(Choza|Casa|Herrería|Taberna|Prensa|Plaza)/.test(name), d = Math.floor((tick - st.since) / TPD);
+  const name = st.brick ? BRICK_HOUSE.name : st.was === 'hut' ? WAS.hut[st.level ?? 1] : WAS[st.was] ?? st.name, F = /^(Choza|Casa|Herrería|Taberna|Prensa|Plaza)/.test(name), d = Math.floor((tick - st.since) / TPD);
   const state = st.wear >= RUBBLE ? 'en ruinas' : st.how === 'fire' ? (F ? 'quemada' : 'quemado') : st.how !== 'old' ? (F ? 'destruida' : 'destruido') : F ? 'abandonada' : 'abandonado';
   const act = { fire: 'Se incendió', blast: 'La destruyó una explosión', wind: 'La volteó el viento', old: st.town ? `Era de ${st.town}, que se quedó sin gente` : 'Ya no vive nadie' }[st.how];
   const left = Math.max(1, Math.ceil((1 - st.wear) * lasts(st)));

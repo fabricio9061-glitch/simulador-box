@@ -24,6 +24,8 @@ import { count } from '../ai/ethology.js';
 import { troubleText } from './den-trouble.js';
 import { burrowById, residents, siteScore, bolt, note, hideable, done, NAMES } from './warren.js';
 
+import { fussOver, awayFrom, readyToMove, MOVE_JOBS } from './fox-move.js';
+
 export const CUB_IN = 2, CUB_HOME = 5, CUB_MEAT = 1.1;             // días adentro; días que vive en la madriguera; desde cuándo come carne
 const DIG_DAYS = 0.9, SMALL = 12, PILE = 8, CUB_MEAL = 3;           // SMALL: la presa más grande que lleva en la boca (carne); PILE: cuánto dejan junto a la boca
 const need = v => (1 - v) ** 2;
@@ -105,7 +107,13 @@ export function denScores(ctx, e, o) {
   if (!home) return;
   b.home = [home.x, home.y];                                              // mientras cría, su querencia es la madriguera
   if (o.Flee > 0 || o.FleeFire > 0 || o.Protect > 0 || o.Threaten > 0.9 || o.Charge > 0.9) return;
-  const fem = w.get(e, 'Sex')?.sex === 'F', kits = cubs.some(c => w.get(c, 'Brain').kit);
+  const fem = w.get(e, 'Sex')?.sex === 'F';
+  if (fem) {                                                              // si no se siente segura, los muda (world/fox-move.js)
+    fussOver(ctx, e, home, cubs, menace(ctx, home));
+    if (job === 'DenMove' || readyToMove(ctx, e, cubs) && thirst > 0.15) o.DenMove = 1.7;
+    else if (b.moving && fine && n.energy > 0.2) o.DenDig = job === 'DenDig' ? 1.05 : 0.9;   // primero, la nueva
+  }
+  const kits = cubs.some(c => w.get(c, 'Brain').kit);
   const hungry = Math.min(...cubs.map(c => w.get(c, 'Needs').hunger)), age = Math.max(...cubs.map(c => ageOf(w, c))), pile = meatIn(w, pileOf(w, home));
   // Lo que está junto a la boca es para los cachorros (y para la madre mientras les da la leche): el padre no lo toca salvo que se muera de hambre.
   if (n.hunger > (fem ? kits ? 0.6 : 0.45 : 0.2)) b.denSkip = home.id;
@@ -132,6 +140,7 @@ function cubScores(ctx, e, o, own, b, n, job) {
   const { w, tick } = ctx, age = ageOf(w, e), f = w.get(e, 'Family');
   const mom = f?.mother != null && w.has(f.mother, 'Health') ? f.mother : null, dad = f?.father != null && w.has(f.father, 'Health') ? f.father : null;
   const alone = mom == null && dad == null;
+  if (b.held != null) { for (const k of Object.keys(o)) o[k] = 0; o.DenCarried = 5; return; }   // en la boca de la madre
   if (b.kit) {
     if (age < CUB_IN && !(alone && age > CUB_MEAT && n.hunger < 0.3)) { for (const k of Object.keys(o)) o[k] = 0; o.DenStay = 4; return; }
     b.kit = false; leave(b);
@@ -166,7 +175,7 @@ export function sleepsInDen(ctx, e) {
 function pickDen(ctx, e) {
   const { w, grid, tick, rng } = ctx, p = w.get(e, 'Position'), b = w.get(e, 'Brain'), m = mindOf(w, e);
   let best = null, bs = 0.3;
-  const take = (s, v) => { if (s > bs) { bs = s; best = v; } };
+  const take = (s, v) => { if (s > bs && awayFrom(grid, b, v.x, v.y)) { bs = s; best = v; } };
   for (const o of grid.burrows ?? []) {
     const d = Math.hypot(o.x - p.x, o.y - p.y), R = residents(w, o.id, tick);
     if (o.sp === 'fox') { if (d < 30 && !R.home.length && o.prog > 0.3) take(3 - d * 0.05 - dangerAt(b, o.x, o.y) * 2, { x: o.x, y: o.y, id: o.id }); continue; }
@@ -175,7 +184,7 @@ function pickDen(ctx, e) {
     take(2.5 + 1.2 * (1 - m.active) - d * 0.06 - dangerAt(b, o.x, o.y) * 2, { x: o.x, y: o.y, id: o.id });   // la perezosa prefiere agrandar una hecha
   }
   for (let k = 0; k < 50; k++) {
-    const a = rng() * 6.283, r = 2 + rng() * 10, x = Math.round(p.x + Math.cos(a) * r), y = Math.round(p.y + Math.sin(a) * r), s = siteScore(grid, w, e, x, y, 'fox', tick);
+    const a = rng() * 6.283, r = (b.moving ? 8 : 2) + rng() * 10, x = Math.round(p.x + Math.cos(a) * r), y = Math.round(p.y + Math.sin(a) * r), s = siteScore(grid, w, e, x, y, 'fox', tick);
     if (s <= 0) continue;
     let shut = 0;                                                         // con la boca despejada: se entra y se sale sin tropezar con un tronco ni una mata
     for (const [dx, dy] of [[-1, 0], [1, 0], [0, 1], [-1, 1], [1, 1], [0, 2]]) if (grid.inside(x + dx, y + dy) && (grid.tree[(y + dy) * grid.w + x + dx] || grid.bush[(y + dy) * grid.w + x + dx])) shut += 0.5;
@@ -202,10 +211,11 @@ function evict(ctx, e, o) {
 const PREY = { rabbit: 'un conejo', chicken: 'una gallina', mouse: 'un ratón', snake: 'una culebra', duck: 'un pato', frog: 'una rana' };
 // ---------------- las tareas ----------------
 export const DEN_JOBS = {
+  ...MOVE_JOBS((w, e, tick) => denCubs(w, e, tick)),
   DenDig: {
     label: 'Buscando dónde hacer su madriguera',
     start(ctx, e, job) {
-      const own = foxDen(ctx.grid, ctx.w.get(e, 'Brain')), t = own ?? pickDen(ctx, e);
+      const b = ctx.w.get(e, 'Brain'), old = foxDen(ctx.grid, b), own = old && old.id === b.moving?.from ? null : old, t = own ?? pickDen(ctx, e);   // la que deja no cuenta
       job.t = 0; job.site = t && { x: t.x, y: t.y, id: t.id };
       job.ok = !!t && goTo(ctx, e, t.x, t.y, { maxNodes: 2500 });
       job.label = own ? 'Va a seguir cavando su madriguera' : t?.id != null ? 'Va a revisar una madriguera para sus crías' : 'Va a cavar una madriguera para sus crías';
@@ -406,10 +416,12 @@ export function denThought(w, e) {
   if (!isFox(w, e)) return '';
   const b = w.get(e, 'Brain');
   switch (b.job?.type) {
-    case 'DenDig': return b.warren == null ? 'Vienen mis crías: necesito un lugar tapado y seco para tenerlas.' : 'Cavo para mis crías: tiene que ser honda, que no entre nadie.';
+    case 'DenDig': return b.moving ? `${FEAR[b.moving.why] ? `Anduvo ${FEAR[b.moving.why]} por la puerta` : 'Ya no es segura'}: necesito otra madriguera.` : b.warren == null ? 'Vienen mis crías: necesito un lugar tapado y seco para tenerlas.' : 'Cavo para mis crías: tiene que ser honda, que no entre nadie.';
     case 'DenNest': return 'Ya vienen. Acá abajo nadie nos encuentra.';
     case 'DenTend': return w.get(e, 'Sex')?.sex === 'F' ? 'Mis cachorros tienen hambre: me quedo con ellos.' : 'Vengo con la panza llena: esto es para los cachorros.';
     case 'DenFood': return 'Esto no me lo como: es para mis cachorros.';
+    case 'DenMove': return 'Acá ya nos encontraron. Los llevo a otro lado, de a uno.';
+    case 'DenCarried': return 'Mamá me lleva. Me quedo quietito.';
     case 'DenStay': return b.asleep ? 'Zzz... amontonado con mis hermanos.' : '¿Cuándo vuelven? Tengo hambre.';
     case 'DenRoam': return 'Miro el mundo, pero sin alejarme de la entrada.';
     case 'DenEat': return '¡Trajeron comida! Antes de que me la saquen mis hermanos...';

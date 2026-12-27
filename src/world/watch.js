@@ -14,7 +14,7 @@ import { floatText } from '../core/fx.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf, aName, perceives, remember } from '../ai/mind.js';
 import { fearFor, idOf, aliveX, keyOf, byKey } from '../ai/temper.js';
-import { inTown, warWith } from './invaders.js?v=444';
+import { inTown, warWith } from './invaders.js?v=451';
 import { nameOf } from './family.js';
 
 const HOUR = TICKS_PER_DAY / 24, REACH = 5, SIGHT = 11, STEPS = 28;     // REACH: hasta cuántas casillas afuera de la frontera le importa lo que se acerca; STEPS: en cuántos tramos se parte la vuelta
@@ -45,7 +45,7 @@ export const nightWatch = (w, e) => w.has(e, 'Soldier') && w.get(e, 'Brain')?.wa
 export const offHours = (w, e, clock) => nightWatch(w, e) ? clock.hour >= 6 && clock.hour < 15 : clock.isNight;
 export const bedHour = (w, e, clock) => nightWatch(w, e) ? clock.hour >= 6.5 && clock.hour < 13 : clock.hour >= 21.5 || clock.hour < 5;
 // Lleva una antorcha: de noche, haciendo la ronda, y si tiene que pelear no la suelta.
-export const torchOf = (w, e, hour) => { const b = w.get(e, 'Brain'); const j = b?.job?.type; return (j === 'Watch' || ((j === 'Defend' || j === 'Stand') && nightWatch(w, e))) && !b.inside && !b.asleep && (hour >= 19.3 || hour < 5.8); };
+export const torchOf = (w, e, hour) => { const b = w.get(e, 'Brain'); const j = b?.job?.type; return (j === 'Watch' || ((j === 'Defend' || j === 'Succor' || j === 'Stand') && nightWatch(w, e))) && !b.inside && !b.asleep && (hour >= 19.3 || hour < 5.8); };
 export const watchName = (w, e) => { const t = w.has(e, 'Soldier') && w.get(e, 'Brain')?.watch?.turn; return !t ? null : t === 'night' ? 'Guardia de noche' : 'Guardia de día'; };
 
 // Cuántas ganas tiene de hacer la ronda ahora (tarea Watch).

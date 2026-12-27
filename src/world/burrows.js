@@ -8,11 +8,12 @@ const GOOD = new Set([B.meadow, B.savanna, B.hills, B.forest, B.cherry, B.desert
 
 export const burrowList = grid => (grid.burrows ??= []);
 // La madriguera más cercana a (x, y) dentro de r casillas: índice o -1.
-export function nearestBurrow(grid, x, y, r = 12, minProg = 1) {
+export function nearestBurrow(grid, x, y, r = 12, minProg = 1, skip = null) {
   let best = -1, bd = r;
   const now = grid.tickNow ?? 0;
   burrowList(grid).forEach((b, k) => {
     if (b.sp === 'fox' || (b.prog ?? 1) < minProg || (b.raid?.until ?? 0) > now) return;   // la de los zorros, poco cavada o con un zorro en la puerta: no sirve
+    if (skip?.(b)) return;                                                 // esa no la quiere (lo echaron, o es la casa de otros: ai/lodgers.js)
     const d = Math.hypot(b.x - x, b.y - y); if (d < bd) { bd = d; best = k; }
   });
   return best;

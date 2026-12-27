@@ -1,5 +1,5 @@
 // Tareas de los aldeanos: recolectar bayas, llevarlas al almacén, comer y dormir en su choza.
-import { raised } from '../../world/together.js?v=444';
+import { raised } from '../../world/together.js?v=451';
 import { GOOD_FOODS, GOOD_ONE, GOOD_COLOR, PLANTS, CROPS, REMEDY_TEXT } from '../../data/harvest.js';
 import { findHarvest, plantOf, plantIt, cropFor, remedyFor } from '../../world/harvest.js';
 import { closeIn, besideLive, bodyFood, bushFood, treeFood, spotFood } from '../reach.js';
@@ -12,15 +12,16 @@ import { SPECIES } from '../../data/species.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { fieldOwner, FARM, farmWork } from '../../world/farm.js';
 import { cutTree, plantSpot, plantTree, uprootStump } from '../../world/trees.js';
-import { dirty, planClear } from '../../world/clearing.js?v=444';
-import { penWithRoom, penOf } from '../../world/ranch.js?v=444';
+import { dirty, planClear } from '../../world/clearing.js?v=451';
+import { penWithRoom, penOf } from '../../world/ranch.js?v=451';
 import { lifeStage, displayName } from '../../entities/spawn.js';
-import { LEVELS, upgradeMissing, finishUpgrade } from '../../world/housing.js';
+import { upgradeMissing, finishUpgrade } from '../../world/housing.js';
+import { potteryOut, upgradeOf } from '../../world/pottery.js';
 import { BOATS, fishes, shoreSpot, seaSpot, waterNav, makeBoat, rescueStranded, dockWater, berthAt, seaRoute, takeFish } from '../../world/fishing.js';
 import { floatText as fxText, burst } from '../../core/fx.js';
 const floatText = (x, y, text, color) => fxText(x, y, text, color, 'people');   // textos de la gente: se ven con cualquier zoom
 import { childInFire } from '../utility.js';
-import { dropScrap } from '../pets.js?v=444';
+import { dropScrap } from '../pets.js?v=451';
 import { headHome, walkHome, beside, homeOf } from '../bedtime.js';
 import { dangerAt } from '../../world/danger.js';
 import { practice, pace, skill } from '../../world/skills.js';
@@ -33,15 +34,15 @@ import { patientFor, DISEASES } from '../../world/disease.js';
 import { BREAKS, ate, moodOf } from '../../world/stress.js';
 import { factionOf } from '../../world/kingdoms.js';
 import { closeDeal, LOAD } from '../../world/trade.js';
-import { blow, swing, wrong, rageArm, rampage } from '../../world/brawl.js?v=444';
+import { blow, swing, wrong, rageArm, rampage } from '../../world/brawl.js?v=451';
 import { mindOf } from '../mind.js';
-import { RANGE, bowReady, canShoot, wantsGear, gearUp, takeNet, castNet, hasTackle, takeTackle, ROD_USES, hasKnife, wearKnife, aim, shotLands, bowOdds, arrowDamage, pullArrows } from '../../world/bow.js?v=444';
+import { RANGE, bowReady, canShoot, wantsGear, gearUp, takeNet, castNet, hasTackle, takeTackle, ROD_USES, hasKnife, wearKnife, aim, shotLands, bowOdds, arrowDamage, pullArrows } from '../../world/bow.js?v=451';
 import { nearestFire } from '../../world/fire.js';
 import { mineOre } from '../../world/ores.js';
 import { coalForge } from '../../world/coal-mine.js';
-import { digQuarry, foundNone, tookSome, stoneStock } from '../../world/quarry.js?v=444';
+import { digQuarry, foundNone, tookSome, stoneStock } from '../../world/quarry.js?v=451';
 import { HOES, hoeOf, canTill, takeHoe, returnHoe, keepMadeHoe } from '../../world/hoe.js';
-import { grabBasket, unloaded, keepBasket } from '../../world/basket.js?v=444';
+import { grabBasket, unloaded, keepBasket } from '../../world/basket.js?v=451';
 import { hiveForHarvest, honeyToTake, stirHive } from '../../world/insects.js';
 const tileMid = (grid, i, dy = 0.4) => [i % grid.w + 0.5, ((i / grid.w) | 0) + dy];
 const ITEM_COLOR = { mead: '#f2b632', beer: '#e8c070', honey: '#f2b632', wood: '#e2b77a', stone: '#d5d9e0', wheat: '#f2d27a', milk: '#f4f1ea', wool: '#f4f1ea', fish: '#9fd7ff', bread: '#f2c94c', ...GOOD_COLOR };
@@ -49,18 +50,19 @@ const ONE = { axe: 'hacha', pick: 'pico', saxe: 'hacha de piedra', spick: 'pico 
 const nItem = (n, k) => `${n} ${(n === 1 && ONE[k]) || ITEM_NAMES[k] || k}`;
 const PLURAL = { hueso: 'huesos', pluma: 'plumas', abrigo: 'abrigos' };
 const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) || ITEM_NAMES[item] || item}`, ITEM_COLOR[item]);
-import { grabAt } from '../../world/encroach.js?v=444';
-import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=444';
-import { RECIPES, TOOL_FOR, takeTool, toolSpeed, wearTool, wantedRecipe } from '../../world/workshops.js?v=444';
-import { WEAPONS, attackOf, defenseOf, hostilesNear, GUARD_RADIUS, giveUp, yielded } from '../../world/military.js';
-import { pickUp, toss, tossLands } from '../../world/spear.js?v=444';
-import { armKind, armReach, blowNow, engage, jolt } from '../../world/melee.js?v=444';
-import { inTown, sendOff, stillFoe, struckBy, warWith } from '../../world/invaders.js?v=444';
-import { offHours } from '../../world/watch.js?v=444';
+import { grabAt } from '../../world/encroach.js?v=451';
+import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=451';
+import { RECIPES, TOOL_FOR, takeTool, toolSpeed, wearTool, wantedRecipe } from '../../world/workshops.js?v=451';
+import { guardHit, nextArm, SHIELD } from '../../world/shield.js';
+import { attackOf, defenseOf, hostilesNear, GUARD_RADIUS, giveUp, yielded } from '../../world/military.js';
+import { pickUp, toss, tossLands } from '../../world/spear.js?v=451';
+import { armKind, armReach, blowNow, engage, jolt } from '../../world/melee.js?v=451';
+import { inTown, sendOff, stillFoe, struckBy, warWith } from '../../world/invaders.js?v=451';
+import { offHours } from '../../world/watch.js?v=451';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, finishPlan, bigKind, demand, BUILD } from '../../world/build.js';
 
 export const FOODS = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // grasa: llena mucho y no se echa a perder
-const EAT_ORDER = ['fish', 'meat', 'milk', 'egg', 'cherry', 'banana', 'bread', 'pitaya', 'tuna', 'berries', 'orange', 'apple', 'coconut', 'biznaga', 'walnut', 'date', 'honey', 'oil', 'fat', 'wheat'];   // primero lo que se echa a perder; el trigo queda para las vacas   // cuánto quita el hambre cada unidad
+const EAT_ORDER = ['fish', 'meat', 'milk', 'egg', 'cherry', 'banana', 'bread', 'pitaya', 'tuna', 'berries', 'orange', 'apple', 'coconut', 'biznaga', 'baobab', 'walnut', 'date', 'honey', 'oil', 'fat', 'wheat'];   // primero lo que se echa a perder; el trigo queda para las vacas   // cuánto quita el hambre cada unidad
 const WORK_TICKS = { till: 40, sow: 20, harvest: 30 };
 const SHEAF = 7;                                                                 // lo que da una casilla de trigo: 5 de grano y 2 semillas
 // Vacía la bolsa en el almacén.
@@ -356,7 +358,7 @@ import { wounded, chasedMe, handled } from '../temper.js';
 import { foodValue } from '../human-mind.js';
 import { lakeAt } from '../../world/lakes.js';
 import { treeAt } from '../../world/trees.js';
-import { REACH, sparing, willFish, catchPlan, noBite } from '../fisher-mind.js?v=444';
+import { REACH, sparing, willFish, catchPlan, noBite } from '../fisher-mind.js?v=451';
 const HAY_LOAD = 4.5;                                                    // cuánto pasto carga de una vez (en casillas de pasto)
 const tallGrass = (grid, x, y) => { let s = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (grid.inside(x + dx, y + dy)) s += grid.grass[(y + dy) * grid.w + x + dx]; return Math.min(3.5, s); };
 // Para pescar hace falta una caña (o una red). true si ya la tiene. Si no: la que haya en el almacén; y si no hay, se la hace él
@@ -896,7 +898,7 @@ export const VILLAGER_JOBS = {
       if (!job.ok) return 'FAIL';
       const { w, grid } = ctx, st = w.get(job.hut, 'Structure');
       if (!st?.upgrade) return 'DONE';
-      const lv = LEVELS[st.upgrade.to];
+      const lv = upgradeOf(st);
       job.label = job.phase === 'fetch' ? `Buscando material para la ${lv.name.toLowerCase()}` : `Construyendo una ${lv.name.toLowerCase()}`;
       if (!arrived(ctx, e)) return 'RUNNING';
       const inv = w.get(e, 'Inventory');
@@ -1443,11 +1445,11 @@ export const VILLAGER_JOBS = {
       if (!job.ok) return 'FAIL';
       if (!arrived(ctx, e)) return 'RUNNING';
       const r = RECIPES[job.recipe];
-      if (job.left % 30 === 0) burst(...posF(ctx.w, e), r.at === 'smithy' ? 'spark' : r.at === 'tavern' ? 'foam' : 'dust', ctx.rng);
+      if (job.left % 30 === 0) burst(...posF(ctx.w, e), r.at === 'smithy' ? 'spark' : job.recipe === 'pot' || job.recipe === 'brick' ? (job.left % 60 ? 'smoke' : 'ember') : r.at === 'tavern' ? 'foam' : 'dust', ctx.rng);
       if (--job.left > 0) return 'RUNNING';
       if (r.boat) { if (makeBoat(ctx.w, ctx.grid, ctx.village[r.at], r.boat)) floatText(...posF(ctx.w, e), `¡${BOATS[r.boat].name}!`, '#f2c94c'); }
       else for (const [k, n0] of Object.entries(r.out)) {
-        const n = n0 * (job.twice ? 2 : 1);
+        const n = potteryOut(ctx.village ?? {}, k, n0 * (job.twice ? 2 : 1), ctx.tick, ctx.rng);
         const at = ctx.village?.[r.at], into = r.into && at != null && ctx.w.has(at, 'Inventory') ? ctx.w.get(at, 'Inventory') : ctx.w.get(e, 'Inventory');   // la bebida queda en las barricas de la taberna
         const kept = keepMadeHoe(ctx.w, e, k) || keepBasket(ctx.w, e, k, ctx.grid) || (k === 'rod' && keepRod(ctx.w, e)) ? 1 : 0; if (n > kept) put(into, k, n - kept);                    // la azada, la cesta o la caña recién hecha se la queda
         const [x, y] = posF(ctx.w, e); plus(x, y - 1, n, k);
@@ -1467,7 +1469,8 @@ export const VILLAGER_JOBS = {
     start(ctx, e, job) {
       const { w } = ctx, p = w.get(e, 'Position');
       let best = null, bd = Infinity;
-      for (const h of hostilesNear(w, ctx.village, ctx.tick, ctx.grid)) { const q = w.get(h, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; best = h; } }
+      for (const h of hostilesNear(w, ctx.village, ctx.tick, ctx.grid)) { const hb = w.get(h, 'Brain'); if (hb?.job?.type === 'Flee' || (hb?.retreat && ctx.tick < hb.retreat.until)) continue;   // al que ya se va no lo corre: si no, terminaba y volvía a empezar sin parar
+        const q = w.get(h, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; best = h; } }
       job.target = best; job.repathAt = 0; job.nextHit = 0; job.giveUpAt = ctx.tick + 900;
     },
     step(ctx, e, job) {
@@ -1487,7 +1490,7 @@ export const VILLAGER_JOBS = {
       if (blowNow(ctx, e, job, near === 'there', 15) !== 'hit') return 'RUNNING';
       const h = w.get(t, 'Health'), civil = person && (!war || !w.has(t, 'Soldier'));
       const dmg = civil ? Math.min(attackOf(s), Math.max(0, h.hp - h.max * 0.3)) : attackOf(s) * (person ? 1 - defenseOf(w.get(t, 'Soldier')) : 0.8 + 0.4 * ctx.rng()) * (tb?.asleep ? 1.5 : 1);   // a uno dormido, sorprendido, le pega mejor; a un civil lo echa, no lo mata
-      h.hp -= dmg; h.cause = person ? 'guerra' : 'soldados'; s.xp += 1; burst(q.x, q.y - 0.3, 'dust', ctx.rng); floatText(q.x, q.y - 0.9, '¡Zas!', '#ffb070'); jolt(ctx, t, e);
+      h.hp -= person ? guardHit(w, t, w.get(e, 'Position'), dmg, tick, ctx.rng) : dmg; h.cause = person ? 'guerra' : 'soldados'; s.xp += 1; burst(q.x, q.y - 0.3, 'dust', ctx.rng); floatText(q.x, q.y - 0.9, '¡Zas!', '#ffb070'); jolt(ctx, t, e);
       if (person && !war && sendOff(ctx, e, t)) { job.label = `Echó a ${nameOf(w, t)}`; return 'DONE'; }
       if (civil && h.hp <= h.max * 0.3 + 0.01) { job.label = `Echó a ${nameOf(w, t)}`; return 'DONE'; }
       if (h.hp <= 0) { s.kills++; s.xp += 10; return 'DONE'; }
@@ -1541,25 +1544,22 @@ export const VILLAGER_JOBS = {
     },
   },
 
-  // Armarse: con material del almacén se hace una lanza (o una espada si ya tiene experiencia) en el cuartel.
+  // Armarse: con material del almacén se hace una lanza y un escudo en el cuartel, y una espada en la herrería si ya tiene experiencia.
   ArmUp: {
     label: 'Haciendo su arma',
     start(ctx, e, job) {
-      const { w } = ctx, s = w.get(e, 'Soldier'), st = w.get(e, 'Home')?.storage;
-      job.weapon = !s?.weapon ? 'lanza' : s.weapon === 'lanza' && s.xp >= WEAPONS.espada.xp && ctx.village?.smithy != null ? 'espada' : null;
-      const b = job.weapon === 'espada' ? ctx.village.smithy : ctx.village?.barracks;        // la espada se forja en la herrería
-      const store = st != null ? w.get(st, 'Inventory') : null;
-      job.ok = job.weapon && b != null && w.has(b, 'Structure') && store && Object.entries(WEAPONS[job.weapon].cost).every(([k, n]) => countOf(store, k) >= n);
-      if (!job.ok) return;
-      for (const [k, n] of Object.entries(WEAPONS[job.weapon].cost)) take(store, k, n);   // lo toma del almacén
-      job.ok = goTo(ctx, e, ...posOf(w, b), { adjacent: true, maxNodes: 4000 });
-      job.left = 150; job.label = `Haciendo una ${job.weapon}`;
+      const { w } = ctx, arm = nextArm(w, e, ctx.village);                  // la lanza, el escudo o la espada (world/shield.js)
+      job.ok = !!arm; if (!arm) return;
+      const store = w.get(w.get(e, 'Home').storage, 'Inventory'); job.weapon = arm.what;
+      for (const [k, n] of Object.entries(arm.cost)) take(store, k, n);     // lo toma del almacén
+      job.ok = goTo(ctx, e, ...posOf(w, arm.at), { adjacent: true, maxNodes: 4000 });
+      job.left = 150; job.label = arm.what === 'escudo' ? 'Haciendo un escudo de madera y cuero' : `Haciendo una ${arm.what}`;
     },
     step(ctx, e, job) {
       if (!job.ok) return 'FAIL';
       if (!arrived(ctx, e)) return 'RUNNING';
       if (--job.left > 0) return 'RUNNING';
-      const s = ctx.w.get(e, 'Soldier'); if (s) s.weapon = job.weapon;
+      const s = ctx.w.get(e, 'Soldier'); if (s) { if (job.weapon === 'escudo') s.shield = SHIELD.lasts; else s.weapon = job.weapon; }
       return 'DONE';
     },
   },
@@ -1724,7 +1724,7 @@ export const VILLAGER_JOBS = {
       const p = w.get(e, 'Position'), enemy = job.tv.id ?? 0;
       let foe = null, fd = 2.6; job.act = false;                   // enemigo cerca: va y pelea
       for (const o of w.query('Person', 'Health', 'Home')) {
-        if ((w.get(o, 'Home').village ?? 0) !== enemy || (job.skip?.o === o && tick < job.skip.until)) continue;
+        if (((w.get(o, 'Home').village ?? 0) !== enemy && w.get(o, 'Brain')?.job?.type !== 'Succor') || (w.get(o, 'Home').village ?? 0) === (village.id ?? 0) || (job.skip?.o === o && tick < job.skip.until)) continue;
         const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y) - (o === job.foe ? 0.8 : 0);   // no cambia de rival a cada paso
         if (d < fd && !w.get(o, 'Brain')?.inside && !yielded(w, o, tick) && (w.has(o, 'Soldier') || w.get(o, 'Health').hp > w.get(o, 'Health').max * 0.3)) { fd = d; foe = o; }
       }
@@ -1738,7 +1738,7 @@ export const VILLAGER_JOBS = {
         else if (near === 'no' || ++job.chase > 45) { job.skip = { o: foe, until: tick + 100 }; return 'RUNNING'; }   // no lo alcanza: sigue su camino
         if (blowNow(ctx, e, job, near === 'there', 16) !== 'hit') return 'RUNNING';
         const h = w.get(foe, 'Health'), fs = w.get(foe, 'Soldier'), [fx, fy] = posF(w, foe);
-        h.hp -= fs ? attackOf(s) * (1 - defenseOf(fs)) : Math.min(attackOf(s), Math.max(0, h.hp - h.max * 0.25)); h.cause = 'guerra'; struckBy(w, e, foe, tick);   // a los civiles los deja malheridos
+        h.hp -= fs ? guardHit(w, foe, w.get(e, 'Position'), attackOf(s) * (1 - defenseOf(fs)), tick, ctx.rng) : Math.min(attackOf(s), Math.max(0, h.hp - h.max * 0.25)); h.cause = 'guerra'; struckBy(w, e, foe, tick);   // a los civiles los deja malheridos
         s.xp += 1; burst(fx, fy - 0.4, 'dust', ctx.rng); jolt(ctx, foe, e);
         if (h.hp <= 0) { s.kills++; s.xp += 10; floatText(fx, fy, '¡Caído!', '#ff8a7a'); }
         else if (fs) giveUp(w, foe, e, tick);

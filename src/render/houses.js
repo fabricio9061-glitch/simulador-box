@@ -2,13 +2,13 @@
 // arriba, y el techo con volumen y un alero que da sombra. Las piezas y los materiales están en build-kit.js.
 // Medidas que usan otros archivos y no cambian: casas y talleres 64x64, castillo 96x96, el pie en la fila 58 (88 en el castillo).
 import { SKEP_MOUTHS } from '../world/commons.js';
-import { Art, M, dye, made, nz, thatch, shakes, tiles, rubble, ashlar, plaster, planks, logs, walls, gable, gableEnd, tower, cone, door, win, flowers, sideWin, footing, chimney, crate, barrel, sack, blaze } from './build-kit.js?v=444';
+import { Art, M, dye, made, nz, thatch, shakes, tiles, rubble, ashlar, plaster, planks, logs, walls, gable, gableEnd, tower, cone, door, win, flowers, sideWin, footing, chimney, crate, barrel, sack, blaze } from './build-kit.js?v=451';
 import { vnoise } from './noise.js';
 
-export const CHIMNEY = { 2: [36, 9], 3: [35, 7] };                             // boca de cada chimenea en el dibujo (para el humo)
+export const CHIMNEY = { 2: [36, 9], 3: [35, 7], '3b': [35, 7] };                        // boca de cada chimenea en el dibujo (para el humo)
 export const SMITHY_CHIMNEY = [38, 11], TAVERN_CHIMNEY = [37, 10];
 const PINK = dye('#e06a94'), LILAC = dye('#a878cc'), RED = dye('#d2404a'), YELLOW = M.gold, GREEN = dye('#5c8450'), BLUE = dye('#4a7494'), HONEY = dye('#e0a030');
-const wood = shakes(4, 5, 2), slate = shakes(3, 5, 6), board = planks(4, 5), block = ashlar(5, 8);
+const wood = shakes(4, 5, 2), slate = shakes(3, 5, 6), board = planks(4, 5), block = ashlar(5, 8), bricks = ashlar(3, 5, 23);
 const log = (a, x, y, u, v, k) => logs(a, x, y, u, v, k), lime = (a, x, y, u, v, k) => plaster(a, x, y, u, v, k);
 // Esquina de troncos: las puntas cortadas, una sí y una no.
 const butts = (a, x, top, base) => { for (let y = top; y < base - 2; y += 4) { a.box(x, y, 3, 3, M.rope, 3); a.put(x, y, M.rope, 4); a.put(x + 1, y + 1, M.rope, 1.8); a.box(x, y + 2, 3, 1, M.rope, 1.8); } };
@@ -60,9 +60,24 @@ const HOUSE = {
     gable(a, g, tiles, M.tile, { sag: 0 });
     chimney(a, 35, 7, 5, 13);
   },
+  // 3b casa de ladrillo: las paredes enteras de ladrillo cocido, con las esquinas y los dinteles de piedra clara, y techo de tejuelas.
+  '3b'(a) {
+    const g = { fx0: 7, fx1: 43, top: 33, base: 58, dx: 12, dy: -5, H: 18 }, face = (b, x, y, u, v, k) => bricks(b, x, y, u, v, k, M.brick);
+    walls(a, g, face); gableEnd(a, g, face);
+    footing(a, g, 2);
+    for (let y = 33; y < 56; y += 4) for (const [x, s] of [[7, 0], [40, 1]]) { const w = (y >> 2) % 2 ? 3 : 2; a.box(s ? 43 - w : x, y, w, 3, M.stone, 3.8 - s * 0.6); a.box(s ? 43 - w : x, y + 3, w, 1, M.stone, 2.2); }   // las esquinas trabadas
+    a.box(9, 44, 31, 1, M.brick, 4.4); a.box(9, 45, 31, 1, M.brick, 1.6);     // la hilada que separa los dos pisos
+    win(a, 27, 37, 5, 4); win(a, 15, 37, 5, 4); for (const x of [26, 14]) a.box(x, 35, 7, 1, M.stone, 4);
+    door(a, 19, 47, 58, 9, M.wood, { arch: true, k: 2.8 });
+    for (let i = -1; i < 10; i++) a.box(19 + i, 46 - (i < 0 || i > 8 ? 0 : i < 2 || i > 6 ? 2 : 3), 1, 2, M.stone, 4.2 - (i & 1) * 0.9);   // el arco
+    win(a, 33, 48, 5, 5, { shut: GREEN, box: [YELLOW, M.white] }); win(a, 11, 48, 4, 5);
+    sideWin(a, g, 4, 36, 5, 4); sideWin(a, g, 4, 47);
+    gable(a, g, wood, M.shingle, { sag: 0 });
+    chimney(a, 35, 7, 5, 13, M.brick);
+  },
 };
 export const houseArt = level => { const a = new Art(64, 64); (HOUSE[level] ?? HOUSE[1])(a); return a; };   // sin terminar: ruins.js la rompe o la quema antes de pasarla a dibujo
-export const houseFrame = (level, snow = 0) => made(`H|${level}|${snow}`, () => houseArt(level).done(snow, level));
+export const houseFrame = (level, snow = 0) => made(`H|${level}|${snow}`, () => houseArt(level).done(snow, parseInt(level, 10)));
 
 // Escudo y paño con el color de la aldea.
 function shield(a, x, y, r) { [8, 8, 8, 8, 7, 6, 4, 2].forEach((w, j) => { const l = x + ((8 - w) >> 1); a.box(l - 1, y + j, w + 2, 1, M.iron, j ? 1.6 : 3.6); for (let i = 0; i < w; i++) a.put(l + i, y + j, r, 4 - i / 7 * 2 - j * 0.1); }); a.box(x + 3, y + 1, 2, 5, M.gold, 3.4); a.box(x + 2, y + 2, 4, 1, M.gold, 4); }
