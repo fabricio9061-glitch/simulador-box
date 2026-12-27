@@ -7,11 +7,11 @@ import { hash } from '../core/rng.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { onRock } from '../world/ground.js';
 import { burrowLook } from '../world/warren.js';
-import { TILE } from './terrain-render.js?v=406';
+import { TILE } from './terrain-render.js?v=407';
 import { vnoise, lerpArr } from './noise.js';
 import { ORE, ORE_HITS } from '../world/ores.js';
 import { isTermite } from '../world/savanna.js';
-import { craterAge } from '../world/bombs.js?v=406';
+import { craterAge } from '../world/bombs.js?v=407';
 
 const G = 8;                                               // puntos por casilla (GX de ground.js)
 export const M = { NONE: 0, EARTH: 1, WET: 2, HOLE: 3, STRAW: 4, ROOT: 5, BONE: 6, DIRT: 7, TRAIL: 8, STONE: 9, PEBBLE: 10, TURF: 11,
