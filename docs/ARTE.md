@@ -306,6 +306,8 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 
 ![El mar helado](img/mar-helado.jpg)
 
+- **Hielo rajado** (`b.crk` en `render/icebergs.js`, v400): grietas torcidas que cruzan la tapa, del azul más oscuro de la pared con un canto celeste al lado. Al romperse saltan astillas blancas y celestes (`ice` en `core/fx.js`).
+
 - **El pelaje de invierno** (`hue` en `render/beasts.js`, v380): blanco apenas frío con sombras gris azuladas y borde gris, para que se despegue de la nieve. Cambia por partes: patas, hocico, orejas, flancos y al final el lomo, con manchas blancas a medio mudar.
 - **Nutria** (`B.otter` en `render/beasts.js` y `otterAbove` en `render/from-above.js`, v397): en tierra, larga y baja, lomo pardo, garganta y panza crema, cola gruesa que se afina. En el agua se la ve desde arriba y más oscura, casi negra; sumergida va teñida y con burbujas detrás, asomada tiene la cabeza seca, remos cortos y una estela en V (`render/otter-art.js`).
 - **Serpientes** (`snakeBody` y la tabla `SNAKE` en `render/beasts.js`, v394): el mismo cuerpo con distinto largo, grosor, colores y manchas. Culebra verde oliva con collar amarillo; víbora corta y gorda, color arena, con cuernitos; cobra parda, fina, con el capuchón abierto al pararse; boa larga, con manchas de silla de montar y cola rojiza. Enroscadas se dibujan anillo por anillo, no como un bulto.

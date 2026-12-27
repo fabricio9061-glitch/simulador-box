@@ -19,6 +19,7 @@ const KINDS = {
   soil: { colors: ['#7a5230', '#5e3d22'], n: 3, up: 1.6, life: 450 },
   grass: { colors: ['#8fcf4a', '#5e9e34', '#c8d86a'], n: 5, up: 1.4, life: 550 },
   splash: { colors: ['#e8f4ff', '#9fd7ff'], n: 5, up: 2, life: 500 },
+  ice: { colors: ['#f6f9fd', '#dcf2fa', '#93cbe6', '#6fb0d6'], n: 9, up: 3, life: 900, size: 1.7, spread: 1.9 },   // astillas de hielo
   ember: { colors: ['#f2c94c', '#f2a65a', '#ff6b3a'], n: 2, up: 0.9, life: 900, g: -0.4 },
   smoke: { colors: ['rgba(200,200,210,0.6)', 'rgba(160,160,175,0.5)'], n: 1, up: 0.5, life: 1800, g: -0.25, size: 2.2 },
   soot: { colors: ['rgba(52,46,50,0.8)', 'rgba(74,66,68,0.7)', 'rgba(38,32,38,0.8)'], n: 1, up: 0.9, life: 1700, g: -0.4, size: 3.4 },   // el humo negro de un cuerpo que se quema
