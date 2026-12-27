@@ -185,9 +185,16 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - **Bucear:** el que pesca pasa por debajo del hielo (`o.under`) y `surfacing` lo saca por el borde. **Trampa:** sin eso el hielo les corta el paso a los peces y los pingüinos se mueren de hambre. Si agregás algo que mire si una foca está arriba del hielo, descartá `c.under`.
 - **La comida de ahí** (v396): `iceShare` en `plankton.js` hace ricas las celdas con hielo, y el krill va solo hacia el plancton (`deepAt` lo deja arrimarse más a la costa si hay hielo). El que sale a buscar lejos usa `searchSpot(..., true)` y `diveTo` (`o.dive`): pasa por debajo de las placas sin subirse.
 
+### Alces (`data/moose.js`, `ai/moose.js`, v407)
+
+- Solo la nieve es su casa (`LIVES.moose`), y no está en `NORTHERN`. Sobre la nieve nunca va a tomar agua: `EatSnow`.
+- `StandGround` reemplaza a `Flee` según `stands`, que decide una vez por susto. Usa `fightBack`, y al final manda a retirarse a toda la manada.
+- La brama es `RutPit`: deja `eth.call` en los alces que la oyen, y ellos contestan con `AnswerCall`. El apareamiento y la pelea de astas son los comunes (`Mate`, `Rut`).
+- `params.moose` marca que la isla ya los tuvo. Sin esa marca, `snowChange` (`main.js`) los trae al abrir una partida vieja con nieve.
+
 ### Los de la nieve (`world/winter-coat.js`, v380)
 
-- `NORTHERN` (`world/habitat.js`) son los que también viven en la nieve: `populate` pone ahí la primera manada. El que nació en la nieve lleva `brain.likes = B.frost`, y `kindId` lo trata como otra raza (`'deer~'`) para elegir adónde ir: su casa es la nieve y vuelve sola a ella.
+- `NORTHERN` (`world/habitat.js`) son los que también viven en la nieve: `populate` pone ahí la primera manada. El que nació en la nieve lleva `brain.likes = B.frost`, y `kindId` lo trata como otra raza (`'wolf~'`) para elegir adónde ir: su casa es la nieve y vuelve sola a ella.
 - El pelaje es el componente `Fur { white }` (0 a 1), solo en zorros y conejos (`MOLTS`). Lo mueve `animalLifeSystem`.
 - El color se pasa al dibujo como `'#rrggbb~n'` (n de 1 a 8), y lo entiende `hue` en `render/beasts.js`. Si leés `genes.color` para dibujar un zorro o un conejo, pasalo antes por `coatColor`.
 - `showsUp` dice cuánto se lo ve: lo usa `preyNear` en `ai/senses.js`.

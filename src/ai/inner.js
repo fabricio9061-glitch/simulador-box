@@ -44,8 +44,9 @@ import { elephantThought } from './elephants.js';
 import { meerkatThought } from './meerkats.js';
 import { ratelThought } from './ratel.js';
 import { aardvarkThought } from './aardvarks.js';
-import { otterThought } from './otters.js?v=406';
-import { snakeThought } from './snakes.js?v=406';
+import { otterThought } from './otters.js?v=407';
+import { mooseThought } from './moose.js?v=407';
+import { snakeThought } from './snakes.js?v=407';
 import { critterEthThought } from './critter-ethology.js';
 import { moveThought } from './moving.js';
 import { kindred } from '../data/cerdoli.js';
@@ -96,6 +97,7 @@ const CALLS = {
   meerkat: { air: ['¡Uiiit! ¡Uiiit!', 16], ground: ['¡Uac, uac, uac!', 16], water: ['¡Uac!', 9] },
   elephant: { ground: ['¡Pruuuh!', 18], water: ['¡Pruuuh!', 18], air: ['Rrrmm...', 12] },
   deer: { air: ['¡Fff!', 8], ground: ['¡Fff! ¡Fff!', 9], water: ['¡Fff-uuh!', 9] },
+  moose: { air: ['¡Bruuf!', 9], ground: ['¡Bruuf! ¡Bruuf!', 10], water: ['¡Bruuuf!', 10] },
   goat: { air: ['¡Meé!', 7], ground: ['¡Beee!', 8], water: ['¡Me-eé!', 8] },
   sheep: { air: ['¡Bé!', 6], ground: ['¡Beee!', 7], water: ['¡Be-eé!', 7] },
   cow: { air: ['¡Mu!', 6], ground: ['¡Muuu!', 8], water: ['¡Muu-uu!', 8] },
@@ -128,7 +130,7 @@ export function shout(w, tick, x, y, by, kind, R = 8) {
 }
 
 // ---------------- llamados para juntarse ----------------
-const RALLY = { meerkat: 'Prrr... prrr...', elephant: 'Rrrmm...', cow: '¡Muuu-uu!', sheep: '¡Beee-ee!', goat: '¡Meee!', deer: '¡Mmh-mmh!', chicken: '¡Cloc, cloc!', pig: '¡Oinc-oinc!', cerdoli: '¡Oinc-oinc!', boar: '¡Groinc!', rabbit: null };
+const RALLY = { meerkat: 'Prrr... prrr...', elephant: 'Rrrmm...', cow: '¡Muuu-uu!', sheep: '¡Beee-ee!', goat: '¡Meee!', deer: '¡Mmh-mmh!', moose: '¡Unnh... unnh!', chicken: '¡Cloc, cloc!', pig: '¡Oinc-oinc!', cerdoli: '¡Oinc-oinc!', boar: '¡Groinc!', rabbit: null };
 // Cada 40 ticks: el que quedó solo, o el que acaba de pasar un susto, llama a los suyos; los que lo oyen se acercan.
 export function rallyTick(ctx) {
   const { w, tick, rng } = ctx;
@@ -157,7 +159,7 @@ export function rallyTick(ctx) {
 
 // ---------------- planes de varios pasos ----------------
 const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Protect', 'Threaten', 'Charge', 'LeadAway', 'Defend', 'Stand', 'Rescue', 'Evacuate', 'Hold']);
-const PL_OF = { meerkat: 'las suricatas', sheep: 'las ovejas', goat: 'las cabras', deer: 'los ciervos', cow: 'las vacas', elephant: 'los elefantes', boar: 'los jabalíes', pig: 'los cerdos', cerdoli: 'los cerdolíes', chicken: 'las gallinas' };
+const PL_OF = { meerkat: 'las suricatas', sheep: 'las ovejas', goat: 'las cabras', deer: 'los ciervos', moose: 'los alces', cow: 'las vacas', elephant: 'los elefantes', boar: 'los jabalíes', pig: 'los cerdos', cerdoli: 'los cerdolíes', chicken: 'las gallinas' };
 const STEP = {
   PickFruit: 'cosechar los frutales',
   Drink: 'tomar agua', DrinkWater: 'tomar agua', Graze: 'comer', EatBerries: 'comer bayas', Root: 'hozar algo', EatStored: 'comer algo',
@@ -410,7 +412,7 @@ export function thoughtE(w, e, tick) {
   if (ft) return ft;
   const vt = cur !== 'Flee' && cur !== 'FleeFire' && cur !== 'Protect' ? vitalThought(w, e, tick, fem) : '';   // enfermo, rengo, viejo, con los nervios de punta
   if (vt) return vt;
-  const et = ethologyThought(w, e, tick, fem) || elephantThought(w, e) || meerkatThought(w, e) || ratelThought(w, e) || aardvarkThought(w, e) || otterThought(w, e, tick) || snakeThought(w, e, tick);                           // lo propio de su especie (ai/ethology.js)
+  const et = ethologyThought(w, e, tick, fem) || elephantThought(w, e) || meerkatThought(w, e) || ratelThought(w, e) || aardvarkThought(w, e) || otterThought(w, e, tick) || mooseThought(w, e) || snakeThought(w, e, tick);                           // lo propio de su especie (ai/ethology.js)
   if (et) return et;
   if (cur === 'Wander' || b.settled2 != null && tick - b.settled2 < 900 && cur !== 'Flee' && cur !== 'FleeFire') { const mt = moveThought(b, tick, fem); if (mt) return mt; }   // se muda, o recién encontró lugar
   const ht = herdThought(b, cur, tick, fem);                             // manada, caza en equipo, pareja, barro (ai/herd.js)
