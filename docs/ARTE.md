@@ -141,6 +141,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 ![La selva](img/selva.jpg)
 - **La sabana** (v374): el ocre dorado, entre el verde de la pradera y el naranja del desierto. El pasto es el más alto de todos (11 píxeles) y se lee como un solo manto; los árboles van sueltos, de copa oscura y chata. El baobab es liso y grisáceo, más ancho abajo que arriba; el termitero (28x36), del marrón de la tierra, nunca naranja: si no, compite con los animales.
+- **Lo que sale de la tierra se integra al suelo** (v383, pedido del dueño por los termiteros): el pie no lleva borde ni línea recta (`p.sink` en `plants.js`), toma el color de la tierra de ahí, se deshace en terrones sobre una falda pintada por el suelo (`termitary` en `diggings.js`) y la sombra también la pinta el suelo. Las bocas, chicas y desparejas: dos grandes parecían la puerta y la ventana de una casita.
 - **La tierra nevada** (v368): el manto usa los cinco tonos de la nieve, con sombras lilas, y deja ver algún claro de tierra helada y briznas secas. Pinos nevados (`pine*`) en manchones, separados por llanos blancos, y pocos abedules pelados (`bare`) para que no sea todo igual. Los cortes bajitos del terreno se pintan de nieve en sombra: en negro parecían basura tirada. Los copos son de 3 o 4 píxeles y caen solo sobre la nieve.
 
 ![La tierra nevada](img/nieve.jpg)
