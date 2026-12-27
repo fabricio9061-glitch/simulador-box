@@ -150,9 +150,9 @@ export function sealDay(grid, rng, list, tick, env, cs) {
   return news;
 }
 function putIn(grid, rng, list, tick, n, sex = null, ashore = false) {
-  const C = coldShore(grid), land = C.land.length >= ENOUGH ? C.land : C.ice, first = land[Math.floor(rng() * land.length)], near = land.filter(i => Math.hypot(i % grid.w - first % grid.w, ((i / grid.w) | 0) - ((first / grid.w) | 0)) < 9);
+  const C = coldShore(grid), land = C.isle.length > 8 ? C.isle : C.land.length >= ENOUGH ? C.land : C.ice, first = land[Math.floor(rng() * land.length)], near = land.filter(i => Math.hypot(i % grid.w - first % grid.w, ((i / grid.w) | 0) - ((first / grid.w) | 0)) < 9);
   for (let k = 0; k < n; k++) {
-    const i = near[Math.floor(rng() * near.length)], x = i % grid.w + 0.5, y = ((i / grid.w) | 0) + 0.55, p = seaBy(grid, x, y, 3), dry = ashore && k % 3 === 0 && land === C.land;
+    const i = near[Math.floor(rng() * near.length)], x = i % grid.w + 0.5, y = ((i / grid.w) | 0) + 0.55, p = seaBy(grid, x, y, 3), dry = ashore && k % 3 === 0 && land !== C.ice;
     if (!p && !dry) continue;
     list.push(newSeal(sex ?? (k % 3 === 1 ? 'M' : 'F'), dry ? x : p[0], dry ? y : p[1], rng, { s: dry ? 'rest' : 'swim', t: dry ? Math.floor(rng() * 600) : 0, born: tick - Math.floor((2 + rng() * 6) * YEAR) }));
   }

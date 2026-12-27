@@ -24,7 +24,9 @@ import { humanMindText } from './ai/human-mind.js';
 import { critterEthText } from './ai/critter-ethology.js';
 import { bodyText } from './ai/body.js';
 import { bergAt, bergInfo, bergsOf, isBerg, freezeSea } from './world/icebergs.js?v=408';
+import { mapArea } from './world/area.js';
 import { icyTile } from './world/ice-sea.js';
+import { isleTile } from './world/ice-isle.js';
 import { iconHD, fitIcon } from './ui/icons-hd.js?v=408';
 import { lifeIcon } from './ui/icons-life.js?v=408';
 import { dreamSystem, dreamText } from './world/dreams.js';
@@ -257,9 +259,9 @@ function welcome() {
 function populate() {
   const wet = wateredLand(grid);
   const spot = id => bornAt(grid, rng, id, wet && (i => wet[i])) ?? grid.randomTile(rng);   // adentro del bioma de su especie (world/habitat.js)
-  const snowy = map.bio.reduce((n, b) => n + (b === B.frost), 0) > 250;
+  const snowy = map.bio.reduce((n, b, i) => n + (b === B.frost && !isleTile(map, i)), 0) > 250;
   // Los del norte: la primera manada nace en la tierra nevada (si hay bastante) y las demás, afuera.
-  const spotN = (id, k) => (snowy && NORTHERN.has(id) ? bornAt(grid, rng, id, i => (!wet || wet[i]) && (map.bio[i] === B.frost) === (k === 0)) : null) ?? spot(id);
+  const spotN = (id, k) => (snowy && NORTHERN.has(id) ? bornAt(grid, rng, id, i => (!wet || wet[i]) && (map.bio[i] === B.frost) === (k === 0) && !isleTile(map, i)) : null) ?? spot(id);
   const herd = (id, n, groups) => {
     for (let k = 0; k < groups; k++) {
       const c = spotN(id, k);
@@ -272,7 +274,7 @@ function populate() {
       }
     }
   };
-  const scale = map.W * map.H / (160 * 120) * (params.fauna ?? 1);   // la cantidad de fauna: con cuántos empieza la isla
+  const scale = mapArea(map.W, map.H) / (160 * 120) * (params.fauna ?? 1);   // la cantidad de fauna: con cuántos empieza la isla
   // Los cazadores empiezan con 2 parejas; las presas, con varias manadas de 2 parejas cada una (tiene que haber muchas
   // más presas que cazadores para que se mantengan sin que lleguen animales de afuera). Con más fauna, más grupos.
   const g = Math.max(2, Math.round(2 * scale));
@@ -1558,7 +1560,7 @@ function showInfo(sx, sy) {
       $('info').innerHTML = ib ? `<strong>${I.flat ? 'Placa de hielo' : 'Iceberg'}</strong>${I.up ? `Arriba hay ${I.up}` : I.flat ? 'Flotando en el mar helado' : I.stuck ? 'Encallado: tocó fondo' : 'Flotando a la deriva'}${I.split ? ' · Rajado por una explosión' : ''}${I.flat ? '' : ` · Le queda el ${I.left}% del hielo`}` : lk.sea ? `<strong>${icyTile(map, i) ? 'Mar helado' : 'Mar'}</strong>Agua salada · No potable · Peces de la costa: ${tallyText(ft)}` :
         `<strong>${lk.name}</strong>${st === 'seco' ? 'Seco · lecho de barro' : `Agua dulce · Nivel ${Math.round(lk.level)}% · Potable · ${ft && (ft.big || ft.kid || ft.egg) ? `Peces: ${tallyText(ft)}` : 'sin peces'}`}${dry && st !== 'seco' ? ' · orilla seca' : ''}${grid.weather === 'rain' && st !== 'seco' ? ' · subiendo con la lluvia' : ''}${lk.spring ? (lk.level < 30 ? ' · lo alimentan vertientes: no se seca del todo' : '') : ' · sin vertiente: vive de la lluvia, en una seca se seca'}`;
     } else
-    $('info').innerHTML = `<strong>${ah && isTermite(grid, ah) ? ah.name : map.oasis?.[i] ? 'Oasis' : BIOMES[map.bio[i]].name}</strong>${h >= 0 ? 'Altura ' + h + ' m' : 'Profundidad ' + -h + ' m'}${grass}${ore}${cave}${bees}${volcText}${farm}${build}${pen}`;
+    $('info').innerHTML = `<strong>${ah && isTermite(grid, ah) ? ah.name : map.oasis?.[i] ? 'Oasis' : isleTile(map, i) ? 'Isla de hielo' : BIOMES[map.bio[i]].name}</strong>${h >= 0 ? 'Altura ' + h + ' m' : 'Profundidad ' + -h + ' m'}${grass}${ore}${cave}${bees}${volcText}${farm}${build}${pen}`;
     flashInfo();
   }
 }
@@ -1586,7 +1588,16 @@ const landTiles = () => { let n = 0; for (const b of map.bio) if (b >= FIRST_LAN
 const newLand = k => (feats.LANDS.includes(k) && k !== 'icesea' && !feats.state.did['pinta_' + k] ? () => map.bio.reduce((n, b) => n + (b === B[k]), 0) : null);
 const painted = k => { feats.did('pinta_' + k); lookFeats(); };
 const iceTiles = () => map.painted?.reduce((n, b) => n + (b === B.icesea), 0) ?? 0;
-function paintAt(sx, sy) { const [tx, ty] = tileAt(sx, sy), ice = tool.brush === 'icesea' && !feats.state.did.pinta_icesea ? iceTiles() : -1; brush(map, tx, ty, brushSize, tool.brush); if (ice >= 0 && iceTiles() > ice) painted('icesea'); terrainDirty = true; sound.brush(tool.brush); if (tool.brush === 'icesea' && performance.now() > dryAt) { const L = grid.lakes?.[grid.lakeId?.[ty * map.W + tx]]; if (!L?.sea) { dryAt = performance.now() + 3000; toast(L ? 'Ese es un lago de agua dulce: el mar helado va en el mar' : 'El mar helado va en el mar: tocá el agua salada'); } } }
+function paintAt(sx, sy) {
+  const [tx, ty] = tileAt(sx, sy), i = ty * map.W + tx, pond = grid.lakes?.[grid.lakeId?.[i]], ice = tool.brush === 'icesea' && !feats.state.did.pinta_icesea ? iceTiles() : -1;
+  if (tool.brush !== 'iceisle' || !pond || pond.sea) brush(map, tx, ty, brushSize, tool.brush, params.sea);
+  if (ice >= 0 && iceTiles() > ice) painted('icesea');
+  terrainDirty = true; sound.brush(tool.brush);
+  if ((tool.brush === 'icesea' || (tool.brush === 'iceisle' && !isleTile(map, i))) && performance.now() > dryAt && !pond?.sea) {
+    dryAt = performance.now() + 3000; const it = tool.brush === 'icesea' ? 'el mar helado' : 'la isla de hielo';
+    toast(pond ? `Ese es un lago de agua dulce: ${it} va en el mar` : `${it[0].toUpperCase()}${it.slice(1)} va en el mar: tocá el agua salada`);
+  }
+}
 // Marca casillas de granja con el tamaño del pincel; los aldeanos las aran, siembran y cosechan.
 function zoneAt(sx, sy) {
   const [tx, ty] = tileAt(sx, sy), r = Math.max(0, brushSize - 1);

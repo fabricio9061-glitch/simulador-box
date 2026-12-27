@@ -17,6 +17,7 @@ export const BIOMES = [
   { id: 'jungle',   name: 'Selva',           color: '#2c7348', tag: '#1f6a4c' },   // también la pone classify (jungle.js)
   { id: 'frost',    name: 'Tierra nevada',   color: '#dfe9f2', tag: '#b9d2e6' },   // también la pone classify (frost.js)
   { id: 'icesea',   name: 'Mar helado',      color: '#8fc4d8', water: true },   // nunca está en map.bio: es mar, marcado en map.painted (ice-sea.js)
+  { id: 'iceisle',  name: 'Isla de hielo',   color: '#eef5fb', tag: '#a8d3ea' },   // tampoco: es tierra nevada, marcada en map.painted (ice-isle.js)
 ];
 export const B = Object.fromEntries(BIOMES.map((b, i) => [b.id, i]));
 export const FIRST_LAND = B.beach;

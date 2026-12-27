@@ -8,6 +8,7 @@
 import { TILE, aroundMap } from './terrain-render.js?v=408';
 import { FIRST_LAND } from '../world/biomes.js';
 import { icyTile } from '../world/ice-sea.js';
+import { isleTile } from '../world/ice-isle.js';
 import { hash } from '../core/rng.js';
 import { bayer } from './noise.js';
 import { noiseAt, plateAt } from './lava-texture.js?v=408';
@@ -60,8 +61,8 @@ export function syncWater(m, sea, grid) {
   }
   let x0 = fresh ? 0 : W, y0 = fresh ? 0 : H, x1 = fresh ? W - 1 : -1, y1 = fresh ? H - 1 : -1;
   for (let i = 0; i < N; i++) {
-    const land = m.bio[i] >= FIRST_LAND, L = id && id[i] >= 0 ? grid.lakes[id[i]] : null, c = land || (L && !wet[i]) ? 1 : L && !L.sea ? 2 : 0;   // 0 mar, 1 tierra o barro, 2 lago
-    const mud = c === 1 && !land ? 1 : 0, ic = c === 0 && icyTile(m, i) ? 1 : 0;
+    const land = m.bio[i] >= FIRST_LAND && !isleTile(m, i), L = id && id[i] >= 0 ? grid.lakes[id[i]] : null, ice = isleTile(m, i), c = ice ? 0 : land || (L && !wet[i]) ? 1 : L && !L.sea ? 2 : 0;   // 0 mar, 1 tierra o barro, 2 lago
+    const mud = c === 1 && !land ? 1 : 0, ic = c === 0 && (ice || icyTile(m, i)) ? 1 : 0;   // la isla de hielo flota: para el agua es mar, sin playa ni rompiente
     if (c === code[i] && ic === icy[i] && m.elev[i] === elev[i] && mud === dry[i]) continue;
     code[i] = c; dry[i] = mud; icy[i] = ic; elev[i] = m.elev[i];
     const x = i % W, y = (i / W) | 0;

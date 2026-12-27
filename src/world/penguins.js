@@ -11,6 +11,7 @@ import { PHASE_DAYS } from './climate.js';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { frostTile } from './frost.js';
+import { isleTile } from './ice-isle.js';
 import { scared, notices, fleeScale, mindOfC } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
@@ -30,7 +31,7 @@ const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // El lugar de la colonia: donde hay más orilla fría junta, mejor con nieve. Se elige una vez; si lo pierden (casas, agua), otro.
 function colony(grid, cs) {
-  const { land, back, v } = coldShore(grid), C = cs.penguinHome, all = [...land, ...back], count = (x, y) => { let n = 0; for (const i of all) if (Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y) < 4.5) n += frostTile(grid, i) ? 1.4 : 1; return n; };
+  const { land, back, v } = coldShore(grid), C = cs.penguinHome, all = [...land, ...back], count = (x, y) => { let n = 0; for (const i of all) if (Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y) < 4.5) n += isleTile(grid.map, i) ? 2 : frostTile(grid, i) ? 1.4 : 1; return n; };
   if (C && cs.penguinFor === v) return C;
   cs.penguinFor = v;
   if (C && count(C.x, C.y) >= 6) return C;

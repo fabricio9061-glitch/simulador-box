@@ -8,6 +8,7 @@
 //   Cómo lo hacen: ai/jobs/coal-jobs.js.
 // · Para qué sirve: en la herrería, un fuego más fuerte saca dos herramientas del mismo hierro (coalForge); en la tierra nevada, uno calienta lo que
 //   dos leños (hearth.js).
+import { mapArea } from './area.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { ORE, ORE_HITS } from './ores.js';
@@ -70,7 +71,7 @@ export function clearFront(grid, m, tick) {
 export function layCoal(grid) {
   if (grid.coalLaid || !grid.ore) return 0;
   grid.coalLaid = 1;
-  const W = grid.w, seed = grid.map.seed ?? 1, want = Math.max(4, Math.round(W * grid.h / 19200 * 8)), spots = [], cand = [];
+  const W = grid.w, seed = grid.map.seed ?? 1, want = Math.max(4, Math.round(mapArea(W, grid.h) / 19200 * 8)), spots = [], cand = [];
   for (let y = 6; y < grid.h - 5; y++) for (let x = 5; x < W - 5; x++) if (mouthFits(grid, x, y)) cand.push([x, y, hash(x, y, seed + 931)]);
   cand.sort((a, b) => a[2] - b[2]);
   const beside = i => [1, -1, W, -W].some(d => grid.ore[i + d]);
