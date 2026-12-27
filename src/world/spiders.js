@@ -129,7 +129,7 @@ function webMap(grid, tick) {
 // Cada tick, cada bicho suelto. true: está pegado en una tela y su propio paso no corre.
 export function webCatch(grid, rng, b, tick) {
   if (b.net != null) return struggle(grid, rng, b, tick);
-  if (!grid.webs?.length || STRONG[b.k] == null || b.s === 'in' || b.s === 'float') return false;
+  if (!grid.webs?.length || STRONG[b.k] == null || b.s === 'in' || b.s === 'float' || b.sw) return false;   // (el enjambre que busca casa va todo junto y no cae)
   const air = b.k === 'hopper' || b.k === 'cricket' ? b.s === 'hop' : b.k === 'ant' || b.k === 'termite' ? b.s === 'wing' : b.k === 'spider' ? b.s === 'drift' : b.k === 'dragonfly' ? DART.has(b.s) : (b.z ?? 0) > 0.08;
   if (!air) return false;
   const l = webMap(grid, tick).get(Math.floor(b.y) * grid.w + Math.floor(b.x)); if (!l) { b.by = undefined; return false; }

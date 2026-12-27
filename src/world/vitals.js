@@ -26,12 +26,12 @@ const MODES = {
   frog: o => [false, o.s === 'sit' || o.s === 'under'],
   owl: o => [false, o.s === 'roost' || o.s === 'perch'],
   bat: o => [false, o.s === 'roost' || o.s === 'home'],   // comen lo que cazan al vuelo (critters.js); colgados descansan
-  bee: o => [o.s === 'sip' || (o.hv?.honey ?? 0) >= 1, o.s === 'in'],          // comen de la miel del panal mientras haya
+  bee: o => [o.s === 'sip' || (o.sw ? o.full : (o.hv?.honey ?? 0) >= 1), o.s === 'in' || o.s === 'huddle'],          // comen de la miel del panal mientras haya
   butterfly: (o, g) => [o.s === 'sit' && sip(o, g), o.s === 'sit'],
   hopper: (o, g) => [o.s === 'sit' && graze(o, g, 0.004), o.s === 'sit'],
   cricket: (o, g) => [o.s === 'sit' && graze(o, g, 0.003), o.s === 'sit'],
   caterpillar: (o, g) => [o.s === 'pupa' || graze(o, g, 0.004), true],
-  ant: o => [!!o.carry || (o.a?.food ?? 0) > 0.3, o.s === 'walk' && !o.carry && (o.p ?? 1) < 0.05],   // comen de lo que guarda el hormiguero
+  ant: o => [!!o.carry || (o.sw ? o.full : (o.a?.food ?? 0) > 0.3), o.s === 'huddle' || o.s === 'walk' && !o.carry && (o.p ?? 1) < 0.05],   // comen de lo que guarda el hormiguero
   termite: o => [false, o.s === 'guard' && !o.path?.length],              // come el pasto que corta, y lo guardado cuando está adentro (termites.js)
   spider: o => [false, ['hub', 'nook', 'rest', 'guard', 'eat', 'ball', 'drift', 'court', 'mate'].includes(o.s)],   // come en su tela (spiders.js)
   dragonfly: o => [false, o.s === 'rest' || o.s === 'sit' || o.s === 'dry' || o.s === 'wheel'], nymph: () => [false, true],   // cazan de verdad (dragonflies.js)
