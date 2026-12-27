@@ -9,7 +9,7 @@
 // · A la serpiente no le escapan: la rodean con la cola parada y le bufan hasta que se va.
 // · A la mañana salen a la puerta y se paran a tomar sol de frente, con la panza oscura al calor.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { isSnake } from '../data/snake-kinds.js?v=422';
+import { isSnake } from '../data/snake-kinds.js?v=423';
 import { floatText, burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { hash } from '../core/rng.js';
@@ -18,10 +18,11 @@ import { onRock } from '../world/ground.js';
 import { isTermite } from '../world/savanna.js';
 import { burrowById, residents, hideable } from '../world/warren.js';
 import { bugToPeck } from '../world/insects.js';
+import { smellIsoca, isocaMeal } from '../world/toritos.js';
 import { die } from '../world/critter-mind.js';
 import { findPath } from './pathfinding.js';
 import { tileOf } from './senses.js';
-import { mindOf, dangerAt } from './mind.js';
+import { mindOf, dangerAt, remember, bestMemory } from './mind.js';
 import { memoOf, count } from './ethology.js';
 
 export const isMeerkat = (w, e) => w.get(e, 'Species')?.id === 'meerkat';
@@ -64,7 +65,6 @@ export function soil(grid, x, y, tick) {
   if (grid.built?.[i] || grid.farm?.[i]) return 0;
   return (RICH[grid.map.bio[i]] ?? 0.4) * (at == null ? 1 : Math.min(1, Math.max(0, (tick - at) / REST))) * (grid.weather === 'rain' ? 1.2 : 1);
 }
-const FINDS = [['una larva gorda', 0.2], ['un escarabajo', 0.17], ['un ciempiés', 0.18], ['un grillo topo', 0.17], ['unas larvas de termita', 0.16]];
 export const emptied = (grid, x, y, tick) => { dugOf(grid).set(y * grid.w + x, tick); };   // la dejó vacía otro (ai/aardvarks.js)
 const DEEP = 3;
 // Un escorpión de verdad (world/scorpions.js) caminando cerca o metido en su cueva: lo encuentran por el olor, que desde el fondo de la
@@ -74,17 +74,16 @@ function smellScorpion(grid, x, y, r) {
   for (const c of grid.critters ?? []) if (c.k === 'scorpion' && !c.gone && c.s !== 'ride') { const d = Math.hypot(c.x - x, c.y - y) * (c.s === 'hole' ? DEEP : 1); if (d < bd) { bd = d; best = c; } }
   return best;
 }
-// Qué sale del pozo. En el desierto el escorpión que aparece es uno de los que viven ahí; en la sabana hay otros, chicos, que no se ven.
+// Qué sale del pozo. Nada aparece de la nada: es una isoca o un bicho torito que vivía ahí abajo (world/toritos.js), o un escorpión del lugar.
 function unearth(grid, x, y, tick, rng, eater) {
   const s = soil(grid, x, y, tick), m = dugOf(grid);
   m.set(y * grid.w + x, tick);
   if (m.size > 4000) for (const [i, at] of m) if (tick - at > REST) m.delete(i);
   const sc = smellScorpion(grid, x + 0.5, y + 0.5, 1.6);
   if (sc && (sc.s !== 'hole' || rng() < 0.35)) { die(sc, eater); return { name: 'un escorpión', v: 0.14, sting: true }; }   // la cueva es honda: muchas veces no llegan al fondo
-  if (rng() > 0.25 + 0.6 * s) return null;
-  if (grid.map.bio[y * grid.w + x] === B.savanna && rng() < 0.12) return { name: 'un escorpión', v: 0.14, sting: true };
-  const [name, v] = FINDS[Math.floor(rng() * FINDS.length)];
-  return { name, v };
+  const bug = smellIsoca(grid, x + 0.5, y + 0.5, 1.3, tick);
+  if (!bug || rng() > 0.8) return null;                                     // la galería es honda: a veces no llega
+  die(bug, eater); return isocaMeal(bug);
 }
 // Escarbar buscando comida. La usan la suricata y el tejón de la miel (ai/ratel.js), que mueve mucha más tierra.
 export const GRUB = {
@@ -106,6 +105,16 @@ export const GRUB = {
     }
     const sc = rng() < 0.3 ? smellScorpion(grid, p.x, p.y, kat ? 6 : 8) : null;   // huele un escorpión: va derecho a sacarlo
     if (sc && !own || sc && Math.hypot(sc.x - own.x, sc.y - own.y) < 20) best = [Math.floor(sc.x), Math.floor(sc.y)];
+    else {
+      const low = w.get(e, 'Needs').hunger < 0.4, home = (X, Y) => !own || Math.hypot(X - own.x, Y - own.y) < (low ? 34 : 22);
+      const g = smellIsoca(grid, p.x, p.y, (kat ? 7 : 8) + (low ? 5 : 0), tick);   // huele una isoca bajo la tierra
+      if (g && grid.passable(Math.floor(g.x), Math.floor(g.y)) && dangerAt(b, g.x, g.y) < 0.5 && home(g.x, g.y)) best = [Math.floor(g.x), Math.floor(g.y)];
+      else {                                                              // acá no queda nada: camina más lejos, primero a donde ya encontró
+        const m = bestMemory(b, 'food', p.x, p.y, 24, tick); let far = m && Math.hypot(m.x - p.x, m.y - p.y) > 5 && home(m.x, m.y) ? [Math.floor(m.x), Math.floor(m.y)] : null;
+        for (let k = 0; k < 10 && !far; k++) { const a = rng() * 6.283, r = 7 + rng() * 6, X = Math.floor(p.x + Math.cos(a) * r), Y = Math.floor(p.y + Math.sin(a) * r); if (home(X, Y) && soil(grid, X, Y, tick) > 0.3 && dangerAt(b, X, Y) < 0.3) far = [X, Y]; }
+        if (far) best = far;
+      }
+    }
     if (!best) return;
     job.spot = best; job.ok = goTo(ctx, e, best[0], best[1], { maxNodes: 500 }); job.label = kat ? 'Camina oliendo la tierra' : 'Anda con la nariz pegada al suelo';
     job.long = kat ? 34 + rng() * 26 : 50 + rng() * 40;
@@ -136,6 +145,7 @@ export const GRUB = {
     if (kat && job.t % 24 > 18) job.scan = true; else job.scan = false;    // cada tanto saca la cabeza y mira
     if (job.t < job.long) return 'RUNNING';
     job.food = unearth(grid, job.spot[0], job.spot[1], tick, rng, kat ? 'suricata' : 'tejón');
+    if (job.food) remember(w.get(e, 'Brain'), 'food', p.x, p.y, tick, 0.5);
     if (!job.food) { if (++job.holes > 7) return 'DONE'; this.start(ctx, e, job); return job.ok ? 'RUNNING' : 'DONE'; }
     if (job.food.sting) { count(grid, kat ? 'suricataEscorpion' : 'tejonEscorpion'); job.label = kat ? 'Le arranca el aguijón a un escorpión' : 'Se come un escorpión, con aguijón y todo'; job.eat = 34; }   // el veneno no les hace casi nada
     else { job.label = `Se come ${job.food.name}`; job.eat = 18; }
@@ -143,7 +153,7 @@ export const GRUB = {
   },
   end(ctx, e, job) { if (!job.ok) memoOf(ctx.w.get(e, 'Brain')).grubAt = ctx.tick + 60; },
 };
-const BUG = { cricket: 'un grillo', hopper: 'un saltamontes', caterpillar: 'una oruga', ant: 'una hormiga', termite: 'una termita', butterfly: 'una mariposa', fly: 'una mosca', maggot: 'una larva', beetle: 'un escarabajo', dragonfly: 'una libélula', nymph: 'una cría de libélula' };
+const BUG = { cricket: 'un grillo', hopper: 'un saltamontes', caterpillar: 'una oruga', ant: 'una hormiga', termite: 'una termita', butterfly: 'una mariposa', fly: 'una mosca', maggot: 'una larva', beetle: 'un escarabajo', dragonfly: 'una libélula', nymph: 'una cría de libélula', isoca: 'una isoca', torito: 'un bicho torito' };
 
 // ---- darles de comer a las crías y enseñarles ----
 const begging = (w, o) => isMeerkat(w, o) && !grown(w, o) && !w.get(o, 'Brain').kit && !w.get(o, 'Brain').asleep && (w.get(o, 'Needs')?.hunger ?? 1) < 0.85;

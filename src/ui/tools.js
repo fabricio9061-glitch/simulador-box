@@ -113,6 +113,8 @@ export const TOOLS = [
   { id: 'beetle', label: 'Escarabajos', color: '#2c2a38', cat: 'life', role: 'small', bug: 'beetle' },
   { id: 'dragonfly', label: 'Libélulas', color: '#3fa8c8', cat: 'life', role: 'small', bug: 'dragonfly' },
   { id: 'nymph', label: 'Crías de libélula', color: '#8a7a4a', cat: 'life', role: 'small', bug: 'nymph' },
+  { id: 'torito', label: 'Bichos toritos', color: '#3a2a22', cat: 'life', role: 'small', bug: 'torito' },
+  { id: 'isoca', label: 'Isocas', color: '#e8dcc0', cat: 'life', role: 'small', bug: 'isoca' },
   { id: 'caterpillar', label: 'Orugas', color: '#7ab83a', cat: 'life', role: 'small', bug: 'caterpillar' },
   { id: 'anthill', label: 'Hormiguero', color: '#b08a5a', cat: 'life', role: 'nature', bug: 'anthill' },
   { id: 'ant', label: 'Hormigas', color: '#40221a', cat: 'life', role: 'small', bug: 'ant' },
@@ -142,11 +144,11 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { iconURL } from './icons.js?v=422';
-import { townIcon } from './icons-town.js?v=422';
-import { landIcon } from './icons-land.js?v=422';
-import { iconHD } from './icons-hd.js?v=422';
-import { lifeIcon } from './icons-life.js?v=422';
+import { iconURL } from './icons.js?v=423';
+import { townIcon } from './icons-town.js?v=423';
+import { landIcon } from './icons-land.js?v=423';
+import { iconHD } from './icons-hd.js?v=423';
+import { lifeIcon } from './icons-life.js?v=423';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -205,6 +207,8 @@ const TIPS = {
   hive: 'Panal en un árbol de hoja: sus abejas juntan néctar y hacen miel. Los osos la roban y los aldeanos la cosechan',
   spider: 'Arañas: cada una teje su tela entre dos plantas y no deja que otra se arrime; comen lo que queda pegado',
   dragonfly: 'Libélulas: cazan moscas, mariposas y abejas en el aire. Cada macho defiende un pedazo de orilla, y ponen sus huevos en el agua',
+  torito: 'Bichos toritos: salen al atardecer; los machos se empujan con el cuerno y las hembras cavan un nido con paja',
+  isoca: 'Isocas: las larvas del bicho torito. Viven bajo tierra, comen raíces y de noche suben a comer pasto',
   nymph: 'Crías de libélula: viven bajo el agua dulce, comen larvas de mosca y una noche salen a volar',
   maggot: 'Larvas de mosca: en una laguna comen algas y en tierra, la carne de los cadáveres; las que no se come nadie se hacen moscas',
   beetle: 'Escarabajos: huelen la carroña y vuelan hasta ahí a comerse las larvas y los huevos de mosca. De día se entierran, y si los asustan se hacen los muertos',

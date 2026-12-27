@@ -19,7 +19,7 @@ export const FOODWEB = {
   deer: { name: 'Ciervo', level: 1, eats: ['pasto', 'hojas', 'bayas'] },
   elephant: { name: 'Elefante', level: 1, eats: ['pasto', 'hojas'] },
   rabbit: { name: 'Conejo', level: 1, eats: ['pasto', 'cultivos', 'bayas'] },
-  mouse: { name: 'Ratón', level: 1, eats: ['semillas', 'cultivos', 'bayas', 'cricket', 'caterpillar', 'hopper', 'maggot', 'beetle', 'spider'] },   // el ratón de campo: semillas, frutos y bichos
+  mouse: { name: 'Ratón', level: 1, eats: ['semillas', 'isoca', 'cultivos', 'bayas', 'cricket', 'caterpillar', 'hopper', 'maggot', 'beetle', 'spider'] },   // el ratón de campo: semillas, frutos y bichos
   pig: { name: 'Cerdo', level: 1, eats: ['pasto', 'bayas', 'cultivos', 'huevos', 'carroña', 'caterpillar', 'cricket'] },   // come de todo (bichos: casi nunca)
   boar: { name: 'Jabalí', level: 1, eats: ['pasto', 'bayas', 'cultivos', 'huevos', 'carroña', 'caterpillar', 'cricket'] },   // come de todo, como el cerdo (bichos: casi nunca)
   tadpole: { name: 'Renacuajo', level: 1, eats: ['algas', 'maggot'] },
@@ -37,9 +37,9 @@ export const FOODWEB = {
   termite: { name: 'Termita', level: 1, eats: ['pasto'], bug: true },
   ant: { name: 'Hormiga', level: 1, eats: ['semillas', 'carroña', 'bayas', 'maggot'], bug: true },
   // 2 · comen bichos o presas chicas
-  chicken: { name: 'Gallina', level: 2, eats: ['semillas', 'cultivos', 'butterfly', 'fly', 'dragonfly', 'ant', 'termite', 'hopper', 'cricket', 'caterpillar', 'bayas', 'maggot', 'beetle', 'spider'] },   // la mosca, cuando está posada
+  chicken: { name: 'Gallina', level: 2, eats: ['semillas', 'isoca', 'torito', 'cultivos', 'butterfly', 'fly', 'dragonfly', 'ant', 'termite', 'hopper', 'cricket', 'caterpillar', 'bayas', 'maggot', 'beetle', 'spider'] },   // la mosca, cuando está posada
   duck: { name: 'Pato', level: 2, eats: ['algas', 'tadpole', 'carpa', 'pezsol', 'huevas', 'frog', 'fly', 'ant', 'hopper', 'cricket', 'caterpillar', 'maggot', 'beetle', 'spider', 'nymph'] },
-  frog: { name: 'Rana', level: 2, eats: ['fly', 'butterfly', 'caterpillar', 'hopper', 'cricket', 'ant', 'termite', 'bee', 'dragonfly', 'maggot', 'beetle', 'spider'] },
+  frog: { name: 'Rana', level: 2, eats: ['fly', 'isoca', 'torito', 'butterfly', 'caterpillar', 'hopper', 'cricket', 'ant', 'termite', 'bee', 'dragonfly', 'maggot', 'beetle', 'spider'] },
   swallow: { name: 'Golondrina', level: 2, eats: ['fly', 'butterfly', 'bee', 'dragonfly', 'hopper', 'spider'] },
   bat: { name: 'Murciélago', level: 2, eats: ['fly', 'butterfly', 'hopper', 'cricket', 'beetle'] },
   monkey: { name: 'Mono', level: 2, eats: ['frutos', 'hojas', 'bayas', 'caterpillar', 'cricket', 'hopper', 'spider'] },
@@ -81,6 +81,8 @@ export const FOODWEB = {
   beetle: { name: 'Escarabajo', level: 2, eats: ['maggot', 'carroña', 'beetle'], bug: true },   // caza las larvas y los huevos de mosca de los cadáveres; con hambre, a las crías de los suyos
   vulture: { name: 'Buitre', level: 4, eats: ['carroña'], scavenger: true },
   dragonfly: { name: 'Libélula', level: 2, eats: ['fly', 'butterfly', 'bee', 'termite'], bug: true },
+  isoca: { name: 'Isoca', level: 1, eats: ['pasto'], bug: true },          // larva del bicho torito, bajo tierra (world/toritos.js)
+  torito: { name: 'Bicho torito', level: 1, eats: ['pasto'], bug: true },   // comió de chico: de adulto vive de eso
   nymph: { name: 'Cría de libélula', level: 2, eats: ['maggot', 'tadpole', 'alevines', 'nymph'], bug: true },   // bajo el agua dulce (world/dragonflies.js)
   maggot: { name: 'Larva de mosca', level: 1, eats: ['carroña', 'algas'], bug: true, scavenger: true },   // en la carne o en el agua de la orilla
   fly: { name: 'Mosca', level: 1, eats: ['carroña', 'nectar', 'pasto', 'sangre'], bug: true, scavenger: true },

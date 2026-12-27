@@ -50,6 +50,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Las arañas, sus telas y lo que queda pegado | `world/spiders.js`, `render/spiders.js` |
 | La libélula y su cría | `world/dragonflies.js` |
 | Hormigas y abejas sin nido, buscando casa | `world/swarms.js` |
+| La isoca y el bicho torito, bajo tierra | `world/toritos.js` |
 | Qué madrigueras molestan, quién quiere taparlas y cómo lo hacen | `world/den-trouble.js` (`harm` en cada madriguera u osera, `brain.hole`, `village.holeParty`), `ai/jobs/fill-jobs.js` (FillDen). La boca tapada es `grid.filled` |
 | Defender la comida, esperar las sobras | `ai/spoils.js` |
 | El genio: enojo, miedo, rencor y costumbre; la madre que defiende a su cría, el jabalí bravo, los duelos entre machos | `ai/temper.js` (v347). `brain.ire` es lo que siente ahora y por quién (no se guarda en la partida); `brain.folk`, lo que recuerda de cada persona o animal. Los grandes lo resuelven con las tareas `Threaten`, `Charge` y `LeadAway`; las criaturas chicas, con `c.wrath` en `temperStep`. Cuánto le importa la cría a cada especie y cuánto le molesta que se le arrimen está en `TEMPER` |
@@ -266,6 +267,14 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - `PeekOut` es el rato en la boca antes de salir; `DigIn`, enterrarse (hace una madriguera a medias con `foundWarren`) o pararse en dos patas.
 - La madriguera que deja vacía la heredan otros: `emptyHole` en `world/warren.js` y `pickDen` en `world/fox-den.js`. Pasa a ser de la especie nueva, con `was: 'aardvark'` para que se siga dibujando grande.
 - **Trampa:** el que se escondió por un susto (`Flee`) volvía a esperar mientras viera al cazador, aunque estuviera echado a diez casillas, y pasaba el día sin comer. Ahora solo espera si está cerca.
+
+### Lo que vive bajo la tierra (`world/toritos.js`, v423)
+
+- La isoca (`k: 'isoca'`) y el bicho torito (`k: 'torito'`) son el mismo objeto de `grid.bugs`: cambia de `k` al salir de la cámara (`hatch`) y conserva carácter y memoria. `hx, hy` es su galería.
+- **Quien está enterrado (`buried`) no se ve, no se toca y no se picotea**; si tiene montoncito (`mound`) se dibuja y se puede elegir. Quien busque bichos en `grid.bugs` por la superficie tiene que saltear a los enterrados.
+- Los que cavan las huelen con `smellIsoca`. De un pozo solo sale alguien que vivía ahí (`unearth` en `ai/meerkats.js`): no vuelvas a poner comida inventada.
+- Las frenan la comida (se reparten las raíces de alrededor), el hongo (`moho`, más contagio cuanto más juntas) y los que cavan. No hay tope. Si quedan menos de 8, llegan hembras volando.
+- **Trampa:** `node --check archivo.js` no avisa de un nombre repetido en un módulo. Usá `node --input-type=module --check < archivo.js`.
 
 ### Hormigas y abejas sin nido (`world/swarms.js`, v419)
 

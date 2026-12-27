@@ -41,6 +41,14 @@ export const dragonFrame = (who, up) => rows('dragon' + who + up, [
   ['..............', '....www.ww....', '......vvwvv...', 'cabcabcatTTEe.', '......wvwwv...', '.....k..k.k...', '..............']][up], { ...DRAGON[who], E: '#7a3a2a', e: '#c8694a', k: '#2a221c', w: WING, v: WING2 });
 // la cría: chata y parda, con tres pares de patas y la cola en punta. st 0: quieta; 1: camina; 2: la mandíbula afuera
 export const nymphFrame = st => rows('nymph' + st, [['............', '..bcbbTTt...', 'cbababTTthe.', '..cbbcTTt...', '...k.k.k....'], ['............', '..bcbbTTt...', 'cbababTTthe.', '..cbbcTTt...', '..k.k.k.....'], ['............', '..bcbbTTt...', 'cbababTThejj', '..cbbcTTt..j', '...k.k.k....']][st], { a: '#a08a54', b: '#7e6a3e', c: '#55462a', T: '#8c7a48', t: '#6a5a34', h: '#76643a', e: '#1c1612', j: '#d8c48a', k: '#463a22' });
+// isoca: gorda, blanca, doblada en C, con la cabeza marrón y la cola oscura de la tierra que tragó. st 0 y 1: se arrastra; 2: enroscada
+const ISOCA = { a: '#fffaea', b: '#efe2c2', c: '#cdb98e', d: '#8d8378', h: '#a85a28', H: '#6e3414', k: '#8a5a34' };
+export const isocaFrame = st => rows('isoca' + st, [['..aabb....', '.dabbabhh.', 'ddcbcbcHhk', '.dc.kk.k..'], ['...aabb...', '.daabbbhh.', 'ddccbcbHhk', '..ck.kk...'], ['..abba..', '.bbccbb.', 'dd....hh', 'dd...Hhk', '.dc..k..']][st], ISOCA);
+// bicho torito de costado: negro lustroso, y el macho con el cuerno largo que se curva para atrás y el corto del lomo. st 0 y 1: patas; 2: el lomo abierto, volando
+const TORO = { k: '#17100e', a: '#3a2620', b: '#5e4034', c: '#a07a62', f: '#7a4a30', w: WING, v: WING2 };
+export const toritoFrame = (sex, st) => rows('torito' + sex + st, (sex === 'M'
+  ? [['...........k.', '........k..kk', '..abbb.ka..k.', '.abcbbakaa.k.', 'kaabbakkaaak.', '.kkkkkkkkkk..', '.f..f..f.....'], ['...........k.', '........k..kk', '..abbb.ka..k.', '.abcbbakaa.k.', 'kaabbakkaaak.', '.kkkkkkkkkk..', '..f..f..f....']]
+  : [['...........', '..abbb.aa..', '.abcbbakba.', 'kaabbakkaak', '.kkkkkkkkk.', '.f..f..f...'], ['...........', '..abbb.aa..', '.abcbbakba.', 'kaabbakkaak', '.kkkkkkkkk.', '..f..f..f..'], ['..vww......', '.vwwwb.aa..', '..babbakba.', '.fbabbkkaak', '...ffkkkkk.', '...........']])[st], TORO);
 // huevos de mosca: granitos de arroz amontonados
 export const flyEggFrame = wet => rows('flyegg' + (wet ? 1 : 0), wet ? ['..dada.', 'dadadad', '.adada.'] : ['.ab.ba.', 'abaabab', '.babba.'], { a: '#fffbea', b: '#e2d6b0', d: '#5c5236' });
 

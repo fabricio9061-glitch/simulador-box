@@ -1,11 +1,12 @@
 // Dibujo de panales e insectos (las flores, en flowers.js; los hormigueros son parte del suelo, en diggings.js), a la misma escala de píxel que el resto del arte (16 píxeles por casilla).
 // Los insectos se ven solo de cerca.
 import { isTall } from '../world/flower-room.js';
-import { TILE } from './terrain-render.js?v=422';
+import { TILE } from './terrain-render.js?v=423';
 import { HD_Z } from './hd.js';
 import { outlined } from './sprites.js';
-import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame, dragonFrame, nymphFrame } from './bug-frames.js?v=422';
-import { withWeb, spiderBody } from './spiders.js?v=422';
+import { mound, buried } from '../world/toritos.js';
+import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame, dragonFrame, nymphFrame, isocaFrame, toritoFrame } from './bug-frames.js?v=423';
+import { withWeb, spiderBody } from './spiders.js?v=423';
 import { termiteBody } from './termites.js';
 import { onWall } from '../world/termites.js';
 import { FLOWERS, BUTTERFLIES, HIVE_AT, bloomOf } from '../world/insects.js';
@@ -35,7 +36,7 @@ export function drawHivesFar(ctx, grid, cam) {
 const lastMs = { ground: 0, air: 0 };
 const onMeat = b => b.k === 'maggot' && !b.wet && b.s === 'crawl' && b.home?.t === 'carcass';   // encima del cuerpo: va después de dibujarlo
 const beetleOn = (b, grid) => b.k === 'beetle' && b.z <= 0.08 && (b.s === 'hunt' || b.s === 'eat' || b.s === 'walk' || b.s === 'rest' || b.s === 'play') && (grid.beetleNose?.list ?? []).some(p => Math.abs(p.x - b.x) < 0.9 && Math.abs(p.y - b.y) < 0.6);   // el escarabajo que camina por el cadáver
-const onGround = (b, grid) => (b.k === 'beetle' && (b.z ?? 0) <= 0.08 && !beetleOn(b, grid)) || b.s === 'float' || b.k === 'nymph' || (b.k === 'dragonfly' && (b.s === 'sit' || b.s === 'rest' || b.s === 'dry')) || (b.k === 'spider' && (b.z ?? 0) < 0.1) || ((b.k === 'maggot' && !onMeat(b)) || (b.k === 'ant' || b.k === 'termite') && b.s !== 'wing') || b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar' || (b.k === 'butterfly' && b.s === 'sit' && !isTall(grid.flower?.[b.f]));   // la posada en un girasol va encima: el girasol se dibuja con los árboles
+const onGround = (b, grid) => (b.k === 'beetle' && (b.z ?? 0) <= 0.08 && !beetleOn(b, grid)) || b.k === 'isoca' || (b.k === 'torito' && b.s !== 'fly') || b.s === 'float' || b.k === 'nymph' || (b.k === 'dragonfly' && (b.s === 'sit' || b.s === 'rest' || b.s === 'dry')) || (b.k === 'spider' && (b.z ?? 0) < 0.1) || ((b.k === 'maggot' && !onMeat(b)) || (b.k === 'ant' || b.k === 'termite') && b.s !== 'wing') || b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar' || (b.k === 'butterfly' && b.s === 'sit' && !isTall(grid.flower?.[b.f]));   // la posada en un girasol va encima: el girasol se dibuja con los árboles
 // Orugas: de qué colores según la mariposa que van a ser (monarca, blanca de la col, azul, ...).
 const LARVA = [['#f2e8c8', '#1a1a1a', '#f2c230'], ['#8cc850', '#5a9a30', '#f2e070'], ['#7ab0a0', '#4a7a6a', '#e8f2ff'], ['#c8a060', '#8a6a3a', '#f2e8c8']];
 // pick: el insecto elegido por el jugador, que se dibuja con un borde amarillo alrededor (como todas las criaturas).
@@ -146,6 +147,20 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     else show(nymphFrame(b.s === 'strike' ? 2 : go ? Math.floor(frac((b._d ?? 0) / 0.12) * 2) : 0), x, y + S, b.face ?? 1, s);
     ctx.globalAlpha = a;
   }
+  // el montoncito de tierra con su agujero, que delata a la que vive abajo; y la isoca o el bicho torito cuando están afuera
+  function hill(x, y, s) {
+    for (const [dx, dy, w, c] of [[-4, 0, 8, '#4e3826'], [-4.5, -1, 9, '#6e5036'], [-3.5, -2, 7, '#8a6846'], [-2, -3, 4, '#a5825a']]) R(x + dx * s, y + dy * s, w * s, s, c);
+    R(x - 1.2 * s, y - 2.2 * s, 2.6 * s, 1.4 * s, '#1e140e'); R(x + 2.6 * s, y - 0.4 * s, s, s, '#a5825a'); R(x - 5.6 * s, y + 0.4 * s, s, s, '#6e5036');
+  }
+  function digger(b, x, y) {
+    if (mound(b) && b.hx != null) hill(cam.x + b.hx * t, cam.y + b.hy * t, S * (b.k === 'torito' ? 0.75 : 0.4 + 0.25 * b.g));
+    if (buried(b)) return;
+    const s = S * 0.8 * (b.sz ?? 1), foot = Math.floor(frac((b._d ?? 0) / 0.12) * 2);
+    if (b.k === 'isoca') { show(isocaFrame(foot), x, y + S, b.face ?? 1, S * (0.35 + 0.4 * (b.g ?? 0)) * (b.sz ?? 1)); return; }
+    const air = b.s === 'fly'; if (air && !over) { ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(Math.round(x - u), Math.round(y), 2 * u, u); }
+    show(toritoFrame(b.sex, air ? 2 : foot), x, y - (b.rz ?? 0) * t + S, b.face ?? 1, s, b.s === 'still' ? 0 : b.s === 'push' ? -0.12 : 0);
+    if (b.load) { const f = b.face ?? 1; for (let q = 0; q < 4; q++) R(x + f * (4 + q * 1.2) * s, y - (2 + (q % 2)) * s, 1.4 * s, 0.7 * s, q % 2 ? '#d8bc6a' : '#b8964a'); }
+  }
   function one(b) {
     if (b.k === 'ant' && b.s !== 'wing') {                                // hormiga: dos puntitos oscuros (sin sombra ni suavizado: van pegadas al suelo)
       const x = cam.x + b.x * t, y = cam.y + b.y * t, s = S * (b.role === 'queen' ? 1.35 : 0.9);
@@ -166,6 +181,7 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     if (sx < -20 || sx > vw + 20 || gy < -40 || gy > vh + 40) return;
     if (b.s === 'float') return wet(b, sx, gy);
     if (b.k === 'maggot') return grub(b, sx, gy);
+    if (b.k === 'isoca' || b.k === 'torito') return digger(b, sx, gy);
     if (b.k === 'beetle' && b.rz <= 0.08) return beetle(b, sx, gy);
     if (b.k === 'nymph') return nymph(b, sx, gy);
     const flying = b.rz > 0.08, ph = timeMs / 1000 * 6 + (b.ph ?? 0);

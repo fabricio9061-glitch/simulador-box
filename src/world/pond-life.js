@@ -2,7 +2,7 @@
 // su familia. Lo que se ve en el lago es lo que hay: la ficha del lago cuenta los mismos peces que nadan.
 // · Peces: carpas (chicas: comen larvas y mosquitos del agua, huevos de peces y renacuajos) y, en los lagos grandes,
 //   truchas (cazadoras: comen carpas, alevines, renacuajos). Los grandes se comen a los chicos. Crecen si comen.
-//   La comida del fondo (larvas, mosquitos, caracolitos) sale del propio lago: y se
+//   La comida del fondo (algas) sale del propio lago: y se
 //   reparte entre todos, así que un lago con demasiados peces pasa hambre y se equilibra solo.
 // · Desove: una vez por año cada hembra grande pone sus huevos en el agua baja de la orilla (se ven); a los dos días salen
 //   los alevines, hijos de esa madre y de un macho del lago. La carpa pone por tandas mientras el agua está tibia: si en el

@@ -7,6 +7,7 @@ import { releaseSpiders } from './spiders.js';
 // (Módulo aparte para que una versión vieja guardada en caché de critters.js o insects.js no rompa el juego.)
 import { caveBats } from './critters.js';
 import { BUTTERFLIES } from './insects.js';
+import { releaseToritos } from './toritos.js';
 import { newBugLife } from './insect-life.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 
@@ -26,6 +27,7 @@ export function releaseSmall(grid, kind, x, y, tick, rng = Math.random) {
   if (kind === 'fly') { grid.bugs ??= []; return releaseFlies(grid, x, y, tick, rng); }
   if (kind === 'spider') return releaseSpiders(grid, x, y, tick, rng);
   if (kind === 'dragonfly' || kind === 'nymph') return releaseDragonflies(grid, kind, x, y, tick, rng);
+  if (kind === 'isoca' || kind === 'torito') return releaseToritos(grid, kind, x, y, tick, rng);
   if (kind === 'maggot') return releaseMaggots(grid, x, y, tick, rng);
   if (kind === 'beetle') return releaseBeetles(grid, x, y, tick, rng);
   const bugs = grid.bugs ??= [];
