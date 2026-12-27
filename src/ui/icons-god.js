@@ -8,6 +8,7 @@ const STORM = hx('3a4258 4c5670 66728a 8792a4 aeb6c0 d2d6d6'), DUST = hx('5e4c48
 
 const RED = hx('6a2434 93303a b8443c d6644a ec9268 f8bf94'), PAPER = hx('8a6446 b58e60 dcbd88 f4e2b4'), STEEL = hx('272c40 384056 4e5870 6c778e 929db0 c2cad4'), BAND = hx('8a4a26 b8702c dc9a38 f2c456 fbe28c fff3c0');
 const MAGMA = hx('6e1c18 a42a16 d84a18 f47c24 ffb444 ffe48a fff8dc'), AQUA = hx('1f4a7a 2f6ea4 4a96c8 78bfe0 b4e0f0 f0fbff'), DIRT = hx('241a20 3e2a28 6e4e38 a68258 d0b080');
+const PARCHED = hx('8a6a42 a88450 c4a262 d8ba78 e8d092 f4e4b0');
 const FIRE = hx('5e2a3a 963c36 cc5c32 ee8e3a fac65a fff0b0'), ROCK = hx('2e2630 4a3a3e 6a5450 8e7466 b49a84'), SICK = hx('5c5a4c 78745e 8d8672 a8a45a c0c45c');
 
 // Un dedo (o la palma): cápsula de (x0, y0) a (x1, y1) con radio r0 a r1, con la luz arriba a la izquierda.
@@ -104,6 +105,11 @@ export const GOD_ART = {
     });
     for (const [x, y, r] of [[13, 33, 3], [25, 33, 3.2], [19, 34, 3.4]]) limb(p, DUST, x, y, x, y, r, r, 3.4);
     for (const [x, y] of [[33, 20], [8, 24], [30, 27]]) { p.dot(x, y, GRASS, 1); p.dot(x + 1, y, GRASS, 3); }
+  },
+  sun(p, { clod }) {                                                       // el sol con sus rayos sobre un terrón seco y rajado
+    clod(p, PARCHED, { cy: 33, ry: 4.6, deep: 3, top: (x, y, u, v) => { const k = Math.abs(Math.sin(x * 0.55 + Math.sin(y * 1.3) * 1.4)); return k < 0.2 && Math.hypot(u, v) < 0.85 ? [DIRT, 2.2] : null; } });
+    for (let k = 0; k < 8; k++) { const a = k * 0.785 + 0.39, c = Math.cos(a), s = Math.sin(a), far = k % 2 ? 14 : 15.6; limb(p, LIGHT, 20 + c * 11.4, 14.5 + s * 11.4, 20 + c * far, 14.5 + s * far * 0.92, 1.7, 0.7, 1.7); }
+    limb(p, LIGHT, 20, 14.5, 20, 14.5, 8.6, 8.6, 2.5);
   },
   water(p, { clod }) {                                                     // tres gotas que caen y el charco que dejan
     clod(p, undefined, { cy: 32, ry: 5.4, deep: 3, top: (x, y, u, v) => { const r = Math.hypot(u / 0.66, v / 0.6) + (vnoise(x / 3, y / 2, 4) - 0.5) * 0.3; return r < 1 ? [AQUA, r > 0.8 ? 4 : 1.6 + (vnoise(x / 3, y / 1.2, 6) > 0.6 ? 1.6 : 0)] : null; } });
