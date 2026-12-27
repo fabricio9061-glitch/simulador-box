@@ -12,6 +12,10 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
+**Los reptiles son de sangre fría** (27 dic, por los camaleones): "los camaleones son de sangre fria ojo", "Puede morir de frio no?", "realmente todos los rectiles". Que el calor les suba al sol y les baje de noche, con lluvia y en la nieve; que con frío anden lentos y busquen el sol, y que en la nieve puedan morir. Va para camaleones, serpientes, tortugas de tierra y de mar, cocodrilos y cualquier otro reptil.
+- Empezado en la rama `claude/project-thread-8gaok7` (sin número en `main`; ahí dice v440): los camaleones completos en `src/world/chameleons.js` (`heat`, `warmOf`, `COLD`, `FROZEN`) y su gasto de comida en `src/world/vitals.js`. **Sin terminar de probar:** falta ver que uno en la nieve muera de verdad y que nadie muera de frío fuera de ella, y correr varios días en 2026, 11 y 777 mirando que no pasen hambre. Traele lo último del `main` y renumerá.
+- Falta todo en los demás. Las tortugas de tierra ya tienen su calor (`o.warm` en `tortoises.js`) y las serpientes se calientan al sol (`warmUntil`, `ethology.js` y `ethology-jobs.js`), pero ninguna muere de frío. Conviene pasar el calor a un archivo común en vez de copiarlo en cada una.
+
 De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
 
 3. **Buscar otros seres que sean solo dibujo o solo un número: hecho.** Eran dos: las hormigas y abejas de adentro del nido (v419) y lo que las suricatas, los tejones y los cerdos hormigueros sacaban de los pozos (v423, `world/toritos.js`). El punto amarillo que titila de noche son los ojos de los búhos (`drawCritterGlow`): son de alguien. El krill va por superindividuos, como pidió el dueño.
