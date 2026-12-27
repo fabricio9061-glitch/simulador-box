@@ -3,9 +3,9 @@
 // número y palabra (tocar uno lo explica) y las secciones plegables: dibujo, nombre y resumen entero, sin cortar. Lo de adentro se arma con ui/card-bits.js. main.js solo dice qué va en cada parte:
 //   { img, title, sub, top, tags, act, tiles, secs }   (top: una fila propia debajo del nombre, como las banderas de los reinos)
 //     (body: texto suelto, que pasa a ser la sección «Qué es»)
-import { iconURL } from './icons.js?v=444';
-import { cardIcon } from './icons-card.js?v=444';
-import { points } from './card-bits.js?v=444';
+import { iconURL } from './icons.js?v=445';
+import { cardIcon } from './icons-card.js?v=445';
+import { points } from './card-bits.js?v=445';
 
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const pct = v => `${Math.round(v * 100)}%`, unit = v => Math.max(0, Math.min(1, v || 0));
@@ -53,6 +53,7 @@ const SHAPE = {
   meat: '<path d="M14 4a6 6 0 0 1 4 10c-3 3-6 2-9 5M14 4c-5 0-6 4-7 7-1 2-1 3-1 5l3 3M6 16l-3 1 2 1 1 3 1-3"/>',
   bat: '<path d="M12 9l-2-3v4C7 8 4 8 2 10c2 0 3 2 3 4 2-1 4 0 5 2l2 3 2-3c1-2 3-3 5-2 0-2 1-4 3-4-2-2-5-2-8 0V6z"/>',
   flower: '<circle cx="12" cy="12" r="2.5"/><path d="M12 9.5c-4-7 4-7 0 0zM12 14.5c-4 7 4 7 0 0zM9.5 12c-7-4-7 4 0 0zM14.5 12c7-4 7 4 0 0z"/>',
+  shield: '<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM12 8v8M8 12h8"/>',
   sword: '<path d="M20 4 9 15M20 4v4L11 17M20 4h-4L7 13M5 13l6 6M8 16l-5 5"/>',
   fire: '<path d="M12 22c-4 0-7-3-7-7 0-3 2-4 3-7 1 1 2 2 2 3 1-3 1-6 4-9 0 5 5 7 5 13 0 4-3 7-7 7z"/>',
 };
