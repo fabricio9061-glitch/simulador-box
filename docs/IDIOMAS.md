@@ -1,0 +1,17 @@
+# Idiomas
+
+El código y las partidas guardadas están en español. La traducción se hace recién al mostrar.
+
+- `src/core/lang.js`: el motor. Un `MutationObserver` traduce cada texto de la página (y `title`, `aria-label`, `placeholder`, `alt`). Lo que se escribe con `fillText` en el canvas tiene que pasar por `tr()`. En español no corre nada.
+- `src/idiomas/en.js`, `pt.js`, `zh.js`: los diccionarios. Cada línea es el texto en español **tal como está en el código**, con `{0}`, `{1}` en lugar de lo que se completa, y su traducción. Si un texto cambia en el código, cambia también su línea.
+- `herramientas/idiomas.mjs`: saca los textos del código (`textos()`).
+- El idioma se elige en Opciones → Partida (`settings.lang`).
+- **Trampa:** todos los archivos tienen que importar `lang.js` con el mismo `?v=N`; si no, se carga dos veces y una copia queda sin idioma.
+
+No se traducen: colores, nombres internos de biomas, nombres de personas ni onomatopeyas («¡Cuac!»).
+
+## Palabras ya elegidas (inglés / portugués / chino)
+
+aldeano villager/aldeão/村民 · pueblo village/vila/村庄 · aldea village/aldeia/村子 · almacén storehouse/armazém/仓库 · fogata campfire/fogueira/篝火 · fogón hearth/fogueira/火塘 · choza hut/cabana/小屋 · madriguera burrow/toca/洞 · cuartel barracks/quartel/兵营 · herrería smithy/ferraria/铁匠铺 · ayuntamiento town hall/prefeitura/市政厅 · molino mill/moinho/磨坊 · granero granary/celeiro/粮仓 · casa de sanación healing house/casa de cura/医馆 · taberna tavern/taverna/酒馆 · muelle dock/cais/码头 · corral pen/curral/畜栏 · colmenar apiary/apiário/养蜂场 · panal hive/colmeia/蜂巢 · hormiguero anthill/formigueiro/蚁丘 · termitero termite mound/cupinzeiro/白蚁丘 · isoca grub/coró/蛴螬 · bicho torito rhinoceros beetle/besouro-rinoceronte/独角仙 · tejón de la miel honey badger/ratel/蜜獾 · cerdo hormiguero aardvark/porco-formigueiro/土豚 · cerdolí boar-pig/javaporco/杂交野猪 · jaguar jaguar/onça/美洲豹 · tortuga de tierra tortoise/jabuti/陆龟 · tortuga marina sea turtle/tartaruga-marinha/海龟 · nutria marina sea otter/lontra-marinha/海獭 · suricata meerkat/suricato/狐獴 · garza heron/garça/苍鹭 · bayas berries/frutinhas/浆果 · pasto grass/pasto/草 · casilla tile/casa/格 · azada hoe/enxada/锄 · pico pick/picareta/镐 · selva jungle/selva/雨林 · cerezal cherry grove/cerejal/樱花林.
+
+El portugués es de Brasil y trata de «você»; el chino usa 你 y puntuación ancha; en inglés, los animales son «it» y las personas «they».
