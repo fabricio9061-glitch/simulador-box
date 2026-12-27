@@ -21,7 +21,7 @@ function row(kind, side = kind) {
 }
 const small = c => half(framed(c));
 const ART = {
-  hut: () => small(houseFrame(1)), hut2: () => small(houseFrame(2)), hut3: () => small(houseFrame(3)),
+  hut: () => small(houseFrame(1)), hut2: () => small(houseFrame(2)), hut3: () => small(houseFrame(3)), hut3b: () => small(houseFrame('3b')),
   hall: color => small(hallFrame(color)), camp: () => small(campFrame(0)), well: () => small(wellFrame()), memorial: () => framed(tombFrame({ rite: 'bury', seed: 1 })),
   pile: () => framed(pileFrame(2, 2, 1)), stash: () => ART.pile(),
   plaza: () => half(stack(80, 80, [plazaFrame(), 0, 0], [firePitFrame(true, 0), 24, 18])),

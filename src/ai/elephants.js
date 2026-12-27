@@ -20,6 +20,7 @@ import { mindOf } from './mind.js';
 import { closeIn, treeFood } from './reach.js';
 import { groupOf, kin } from './herd.js';
 import { vitalOf } from './vitality.js';
+import { plantOf } from '../world/harvest.js';
 import { memoOf, count, treeBy, leavesLeft, takeLeaves } from './ethology.js';
 
 const BEES = 4, NEAR_TREE = 8, NEAR_DEAD = 14;
@@ -110,6 +111,14 @@ export const ELEPHANT_JOBS = {
         if (!grid.tree[job.tree]) return 'DONE';
         job.label = job.t < 160 ? 'Baja las ramas con la trompa y se las come' : 'Pela la corteza con los colmillos';
         if (job.t % 26 === 8) burst(at.x, at.y - 2.2, 'leaf', rng);
+        if (plantOf(grid, job.tree)?.item === 'baobab' && (grid.fruit[job.tree] >= 1 || grid.fallen[job.tree] >= 1)) {   // tiene frutos: lo sacude y se come los que caen, con cáscara y todo
+          job.label = 'Sacude el baobab y se come los frutos que caen';
+          if (++job.t % 45) return 'RUNNING';
+          const T = job.tree;
+          if (grid.fruit[T] >= 1) { const k = Math.min(2, Math.floor(grid.fruit[T])); grid.fruit[T] -= k; grid.fallen[T] = Math.min(6, grid.fallen[T] + k); burst(at.x, at.y - 2.2, 'leaf', rng); burst(at.x, at.y, 'dust', rng); }
+          if (grid.fallen[T] >= 1) { grid.fallen[T] -= 1; n.hunger = Math.min(1, n.hunger + 0.04); if (!job.baobab) { job.baobab = 1; count(grid, 'elefanteBaobab'); } }
+          return n.hunger >= 0.97 ? 'DONE' : 'RUNNING';
+        }
         if (++job.t % 10 === 0) {
           const left = takeLeaves(grid, job.tree, tick, 0.03);
           if (left) n.hunger = Math.min(1, n.hunger + 0.025);

@@ -44,6 +44,8 @@ import { shroudFrame, graveFrame, pyreFrame, pyreFire, tombFrame } from './tombs
 
 import { drawPot, drawSkiff, drawRope, drawHeat } from './whaling-art.js?v=451';
 import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, pileFrame, pileGround } from './yard.js?v=451';
+import { potsFrame } from './pots.js?v=451';
+import { houseLook } from '../world/pottery.js';
 import { ruinFrame, ruinPier, ruinPlaza, scorchedHouse, stubFrame } from './ruins.js?v=451';
 import { stubLeft } from '../world/ruins.js?v=451';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
@@ -272,6 +274,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       ctx.fillStyle = 'rgba(0,0,0,0.2)';
       pxOval(ctx, cx, by - 2 * S, 30 * S, 5 * S, S);
       ctx.drawImage(build(campFrame(f, snowy), cam.z, e === selected), cx - 32 * S, by - 46 * S, 64 * S, 48 * S);
+      drawPots(ctx, cam, w.get(e, 'Inventory'), cx + 4 * S, by - 10 * S, S, snowy);
       if (st.color) drawPennant(ctx, cx + 6 * S, by - 40 * S, S * 0.9, st.color, timeMs);
       if (st.merchantUntil > (grid?.tickNow ?? 0)) ctx.drawImage(build(cartFrame(snowy), cam.z), cx + 30 * S, by - 30 * S, 40 * S, 32 * S);   // mercader de visita
       if (timeMs - (fireAt.get(e) ?? 0) > 260) { fireAt.set(e, timeMs); burst(p.x - 1.25, p.y - 1.4, Math.random() < 0.6 ? 'ember' : 'smoke'); }
@@ -281,8 +284,8 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       const S = TILE * cam.z / 16, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.9) * TILE * cam.z;
       ctx.fillStyle = 'rgba(0,0,0,0.22)';
       ctx.beginPath(); ctx.moveTo(cx - 26 * S, by - 4 * S); ctx.lineTo(cx + 28 * S, by - 4 * S); ctx.lineTo(cx + 36 * S, by + 4 * S); ctx.lineTo(cx - 18 * S, by + 4 * S); ctx.fill();
-      ctx.drawImage(build(st.char > 0.06 ? scorchedHouse(st.level ?? 1, st.char, snowy) : houseFrame(st.level ?? 1, snowy), cam.z, e === selected), cx - 33 * S, by - 62 * S, 66 * S, 66 * S);
-      const ch = CHIMNEY[st.level ?? 1], hour = ((grid?.tickNow ?? 0) % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
+      ctx.drawImage(build(st.char > 0.06 ? scorchedHouse(houseLook(st), st.char, snowy) : houseFrame(houseLook(st), snowy), cam.z, e === selected), cx - 33 * S, by - 62 * S, 66 * S, 66 * S);
+      const ch = CHIMNEY[houseLook(st)], hour = ((grid?.tickNow ?? 0) % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
       if (ch && st.owners?.length && (st.lit || (hour >= 6 && hour < 7.5) || (hour >= 18 && hour < 21)) && timeMs - (fireAt.get(e) ?? 0) > 450) {   // humo: hogar prendido o cocinando
         fireAt.set(e, timeMs);
         burst(p.x + (-33 + ch[0] * 66 / 64) / 16, p.y + 0.9 + (-62 + ch[1] * 66 / 64) / 16, 'smoke');
@@ -303,6 +306,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
         const hour = ((grid?.tickNow ?? 0) % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
         if (hour >= 17 || hour < 1 || snowy) { fireAt.set(e, timeMs); burst(p.x + (-33 + TAVERN_CHIMNEY[0] * 66 / 64) / 16, p.y + 0.9 + (-62 + TAVERN_CHIMNEY[1] * 66 / 64) / 16, 'smoke'); }
       }
+      if (st.kind === 'storage') drawPots(ctx, cam, w.get(e, 'Inventory'), cx - 25 * S, by - 9 * S, S, snowy);
       if (st.color && st.kind === 'storage') drawPennant(ctx, cx + 30 * S, by - 4 * S, PIXEL * cam.z * 0.9, st.color, timeMs);
       if (st.kind === 'storage' && st.merchantUntil > (grid?.tickNow ?? 0)) ctx.drawImage(build(cartFrame(snowy), cam.z), cx + 34 * S, by - 30 * S, 40 * S, 32 * S);
       continue;
@@ -324,7 +328,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     // y una vaca el largo de un cuarto de casa). Crías y especies chicas se achican en el dibujo, no en el píxel.
     const shrink = (!young ? 1 : SPECIES[species].grows ? kidSize(w.get(e, 'Age').ticks / (SPECIES[species].adultDays * TICKS_PER_DAY)) : 0.65) * (SPECIES[species].scale ?? 1), scale = PIXEL * cam.z * (hd ? 0.5 * BODY : BODY_FAR);
     const phase = (e * 977) % 3000;                                           // cada animal con su propio ritmo
-    const air = mover?.aloft, high = air ? (air.lz + (air.z - air.lz) * Math.min(1, alpha)) * TILE * cam.z : 0;   // lo levantaron (world/powers.js): su sombra queda en el suelo
+    const air = mover?.aloft, high = air ? (air.lz + (air.z - air.lz) * Math.min(1, alpha)) * TILE * cam.z : brain?.held != null ? 0.2 * TILE * cam.z : 0;   // un cachorro cuelga de la boca de la madre (world/fox-move.js); a otros lo levantaron (world/powers.js): su sombra queda en el suelo
     const cx = cam.x + p.x * TILE * cam.z, floor = cam.y + p.y * TILE * cam.z + 0.35 * TILE * cam.z, by = floor - high;
     if (cx < -100 || cx > cssW + 100 || by < -60 || by > cssH + 160) continue;   // fuera de la pantalla: no se dibuja (ni se anima)
     if (carcass?.wrap) {                                                       // envuelto, en la camilla o en la pira
@@ -651,8 +655,13 @@ function bagOf(job, inv, basket) {
   if (item && n >= 1) return { item, n: n < 3 ? 1 : n < 6 ? 2 : 3 };
   return pluckAct(job) && job.item !== 'banana' && job.type !== 'Honey' && job.act !== 'branch' ? { item: job.item ?? 'berries', n: 0 } : null;
 }
+// Las vasijas y los ladrillos que hay guardados, al pie del edificio (render/pots.js).
+function drawPots(ctx, cam, inv, x, y, S, snowy) {
+  const I = inv?.items; if (!I || !(I.pot || I.rawpot || I.brick)) return;
+  ctx.drawImage(build(potsFrame(I.pot ?? 0, I.rawpot ?? 0, I.brick ?? 0, snowy), cam.z), x, y, 26 * S, 14 * S);
+}
 // Cómo se junta cada cosa: estirándose hasta la rama, a la altura de las manos, agachado, con una vara, o cortando el tallo.
-const HOW = { coconut: 'pole', date: 'pole', pitaya: 'pole', banana: 'hack', sunseed: 'pluck', tuna: 'pluck', cotton: 'stoop', chamomile: 'stoop', mint: 'stoop', aloe: 'stoop', biznaga: 'stoop' };
+const HOW = { coconut: 'pole', baobab: 'pole', date: 'pole', pitaya: 'pole', banana: 'hack', sunseed: 'pluck', tuna: 'pluck', cotton: 'stoop', chamomile: 'stoop', mint: 'stoop', aloe: 'stoop', biznaga: 'stoop' };
 function pluckAct(job) {
   if (job?.type === 'PickFruit') return job.next ? HOW[job.item] ?? 'reach' : null;
   if (job?.type === 'Forage') return job.next ? 'pluck' : null;
@@ -698,14 +707,17 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
     const at = x => { x = Math.min(Wd - 1.001, Math.max(0, x - 0.5)); const i = Math.floor(x), f = x - i; return E[yy * Wd + i] * (1 - f) + E[yy * Wd + Math.min(Wd - 1, i + 1)] * f; };
     slope = (at(rx + 0.6) - at(rx - 0.6)) / 1.2 * 5.5 * face;
   }
-  return humanRig(p, { x: rx, y: ry, t: timeMs / 1000, look, sex, dir: mover?.aloft ? 'down' : p.dir ?? 'down', held: !!mover?.aloft, act: mover?.aloft ? null : doing, workAt, bruise: !!B, woven: doing === 'weave' ? Math.max(0, Math.min(3, Math.floor((1 - job.left / 150) * 4))) : null, reel: (!!B && tk >= B.at && tk - B.at < 6) || (brain?.reel != null && tk >= brain.reel && tk - brain.reel < 5), pluck: picks ? { item: job.item ?? (job.hv ? 'honey' : 'berries'), got: job.got > 0, ate: !!job.ate } : null, bow: w.has(e, 'Bow'), block: brain?.guard != null && tk >= brain.guard && tk - brain.guard < 8, run: !!mover?.run, young, old: lifeStage(w, e) === 'old',
+  return humanRig(p, { x: rx, y: ry, t: timeMs / 1000, look, sex, dir: mover?.aloft ? 'down' : p.dir ?? 'down', held: !!mover?.aloft, act: mover?.aloft ? null : doing, workAt, bruise: !!B, woven: doing === 'weave' ? Math.max(0, Math.min(3, Math.floor((1 - job.left / 150) * 4))) : doing === 'mold' || doing === 'moldbrick' ? Math.max(0, Math.min(1, 1 - job.left / 160)) : null, reel: (!!B && tk >= B.at && tk - B.at < 6) || (brain?.reel != null && tk >= brain.reel && tk - brain.reel < 5), pluck: picks ? { item: job.item ?? (job.hv ? 'honey' : 'berries'), got: job.got > 0, ate: !!job.ate } : null, bow: w.has(e, 'Bow'), block: brain?.guard != null && tk >= brain.guard && tk - brain.guard < 8, run: !!mover?.run, young, old: lifeStage(w, e) === 'old',
     tired, tense: mood?.stress ?? 0, lookAt, slope, pick: picked, seed: (e * 0.6180339) % 1, fps: 30, spear: spear && !wear.load, sneak: !!mover?.sneak && !mover?.run, ...wear });
 }
 // Aldeano 32x32: mira hacia donde camina (4 direcciones) y anima el trabajo (talar, picar, martillar).
 // Lo que tiene en la mano de verdad: sin hacha ni pico golpea con una piedra, y al arar se ve su azada.
 const toolAct = (w, e, act) => { const k = w.get(e, 'Tool')?.kind; return act === 'chop' ? (k === 'axe' ? 'chop' : 'rock') : k === 'pick' ? 'pick' : 'rock'; };
+const CLAY_ACT = { rawpot: 'mold', rawbrick: 'moldbrick', pot: 'kiln', brick: 'kiln' };   // barro cocido (world/pottery.js)
 function workAct(w, e, job) {
   if (job.type === 'Craft' && job.recipe === 'basket') return 'weave';
+  if (job.type === 'Craft' && CLAY_ACT[job.recipe]) return CLAY_ACT[job.recipe];
+  if (job.type === 'DigClay') return job.phase !== 'dig' ? null : w.has(e, 'Hoe') ? 'hoe-' + w.get(e, 'Hoe').kind : 'pat';
   if (job.type === 'Craft' && job.recipe === 'whaleoil') return 'stir';
   if (job.type === 'Flense' || job.type === 'WhaleHunt') return job.act ?? null;
   if (job.type === 'Farm') return job.work === 'till' && job.phase !== 'fetch' && w.has(e, 'Hoe') ? 'hoe-' + w.get(e, 'Hoe').kind : null;
@@ -716,7 +728,7 @@ function workAct(w, e, job) {
   if (job.type === 'Leisure' || job.type === 'Council' || job.type === 'MakeUp' || job.type === 'Command' || job.type === 'Punish') return job.act ?? null;
   if (job.type === 'LendHand' || job.type === 'Mend') return job.hit ? 'hammer' : null;
   if (job.type === 'SeeDead' || job.type === 'Bury' || job.type === 'Farewell') return job.act ?? null;
-  if (job.type === 'Defend' || job.type === 'Raid') { const arm = w.get(e, 'Soldier')?.weapon; return !job.act ? null : arm === 'lanza' ? 'thrust' : arm === 'espada' ? 'slash' : 'guard'; }   // peleando de verdad, no parado al lado
+  if (job.type === 'Defend' || job.type === 'Succor' || job.type === 'Raid') { const arm = w.get(e, 'Soldier')?.weapon; return !job.act ? null : arm === 'lanza' ? 'thrust' : arm === 'espada' ? 'slash' : 'guard'; }   // peleando de verdad, no parado al lado
   if (job.type === 'Stand' || job.type === 'Repel') return job.a === 0 ? 'guard' : !job.act ? null : w.get(e, 'Soldier')?.weapon === 'lanza' || (w.get(e, 'Spear')?.uses ?? 0) > 0 && !w.get(e, 'Soldier')?.weapon ? 'thrust' : w.get(e, 'Soldier')?.weapon === 'espada' ? 'slash' : toolAct(w, e, 'chop');   // contra un animal, con lo que tenga (ai/stand.js)
   if (job.type === 'Breakdown') return job.lands ? 'guard' : null;
   if (job.type === 'FillDen') return job.act ?? (job.phase === 'fill' || job.phase === 'noise' ? (w.has(e, 'Hoe') ? 'hoe-' + w.get(e, 'Hoe').kind : 'rock') : null);
@@ -725,7 +737,7 @@ function workAct(w, e, job) {
   const act = MINES.has(job.type) ? 'pick' : ACT[job.type] ?? null;
   return act === 'chop' || act === 'pick' ? toolAct(w, e, act) : act;
 }
-const FIGHTS = new Set(['Defend', 'Raid', 'Stand', 'Repel', 'HuntGame', 'FillDen']), ARMED = act => act === 'thrust' || act === 'slash' || act === 'chop' || act === 'rock' || act === 'pick';
+const FIGHTS = new Set(['Defend', 'Succor', 'Raid', 'Stand', 'Repel', 'HuntGame', 'FillDen']), ARMED = act => act === 'thrust' || act === 'slash' || act === 'chop' || act === 'rock' || act === 'pick';
 const MINES = new Set(['Mine', 'MineIron', 'MineGold', 'MineObsidian']);   // (MineCoal: adentro no se ve; golpea solo mientras abren la boca)
 const ACT = { Chop: 'chop', Mine: 'pick', Build: 'hammer', Upgrade: 'hammer', Craft: 'hammer' };
 // Hacia dónde mira un aldeano visto de lejos, según a dónde camina.

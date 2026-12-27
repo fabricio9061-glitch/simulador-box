@@ -42,6 +42,8 @@ const ICONS = {
   milk: ['..wwwss..', '..SSSSS..', '...wwS...', '..wwwwS..', '.wwwwwsS.', '.wwwwwsS.', '.wwwwssS.', '.wwwsssS.', '..SSSSS..'],
   log: ['.........', '..mmmmnn.', '.ymmmnnnN', 'yOymnnnnN', 'yyymnnnNN', 'yOynnnNNN', '.yynNNNN.', '.........', '.........'],
   rock: ['.........', '...iiI...', '..iiiIII.', '.iiiIIIIJ', '.iiIIIIJJ', 'iiIIIIJJJ', 'iIIIIJJJJ', '.JJJJJJJ.', '.........'],
+  pot: ['..heeE...', '..eFFF...', '...eE....', '..heEE...', '.heeeEE..', '.heeEEF..', '.eeeEEF..', '..eEEF...', '..EEFF...'],
+  brick: ['.........', '.hhhhhhh.', '.eeFeeeF.', '.EEFEEEF.', '.eFeeeFe.', '.EFEEEFE.', '.eeFeeeF.', '.EEFEEEF.', '.........'],
   sack: ['...nn....', '..mNNn...', '...mn....', '..mmmn...', '.mmmmnn..', 'mmmmnnnN.', 'mmmnnnnN.', 'mmnnnnNN.', '.nnnNNN..'],
   tuft: ['.........', '..www.ws.', '.wwwwwsss', 'wwwwwwsss', 'wwwwwssSs', '.wwwwsssS', 'wwwsssSS.', '.sssSSS..', '.........'],
   gene: ['e.....b..', '.e...bb..', '..eabB...', '...eB....', '..bBe....', '.bB..e...', 'bB....e..', '.bB..eE..', '..bBeE...'],

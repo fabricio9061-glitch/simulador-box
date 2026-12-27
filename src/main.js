@@ -153,6 +153,8 @@ import { stressSystem, stressText, BREAKS } from './world/stress.js';
 import { initFish, fishSystem, boatSystem, canDock, rescueStranded, BOATS } from './world/fishing.js';
 import { techSystem, isUnlocked, TECH } from './world/tech.js';
 import { shieldLeft } from './world/shield.js';
+import { potterySystem, silt, upgradeOf, houseLook } from './world/pottery.js';
+import { smokeSystem } from './world/succor.js';
 import { militarySystem, rankOf, attackOf, WEAPONS } from './world/military.js';
 import { buildSystem, placePlan, demolish, KINDS, ITEM_NAMES, RESOURCES, bigKind, BUILD } from './world/build.js';
 import { roadSystem, roadCounts } from './world/roads.js';
@@ -668,6 +670,7 @@ function simulate() {
   warrenSystem(sim, note);                                      // madrigueras: inundación, fuego, despensa que se pudre, abandono
   bearDenSystem(sim, note);                                     // las oseras: se inundan, se hunden, quedan sin dueño
   treeSystem(grid, tick);
+  silt(grid, tick);                                             // el agua vuelve a llenar los pocitos de barro
   noOverlap(grid, world, tick, false);                          // si se levantó algo nuevo, lo que tapaba se corre
   fishSystem(grid, tick);
   buildSystem(grid, tick);
@@ -849,8 +852,10 @@ function villageSystems(tick, towns) {
     familySystem(sw, tick);
     societySystem(sw, v, tick, village, grid);
     militarySystem(sw, grid, v, tick);
+    smokeSystem(world, grid, towns, v, tick);                     // el pueblo atacado pide ayuda con humo (succor.js)
     workshopSystem(sw, grid, v, tick);
     mineSystem(sw, grid, v, tick);                                // la mina de carbón
+    potterySystem(sw, grid, v, tick);                             // vasijas y ladrillos de barro (pottery.js)
     const spoil = spoilSystem(sw, v, tick);                       // la comida guardada se echa a perder de a poco
     if (spoil) (v.log ??= []).push({ day: clock.day, text: spoil });
     const evac = evacSystem(sw, grid, v, tick);                    // volcán cerca: evacuar y volver
@@ -1300,12 +1305,12 @@ function showPanel() {
     return;
   }
   if (st) {
-    const img = townIcon(st.hall ? 'hall' : st.kind === 'hut' && st.level > 1 ? 'hut' + st.level : st.kind, st.hall || st.kind === 'barracks' ? st.color ?? grid.terrColors?.[st.village ?? 0] : undefined);
+    const img = townIcon(st.hall ? 'hall' : st.kind === 'hut' && st.level > 1 ? 'hut' + houseLook(st) : st.kind, st.hall || st.kind === 'barracks' ? st.color ?? grid.terrColors?.[st.village ?? 0] : undefined);
     if (st.kind === 'storage' || st.kind === 'camp') {
       const inv = world.get(selected, 'Inventory');
       const v = villageById(village, st.village ?? 0), people = popByVillage[st.village ?? 0] ?? villagers;
       const have = k => countOf(inv, k), held = ks => ks.filter(have).sort((a, b) => have(b) - have(a)), list = ks => thingChips(held(ks), have), sum = ks => few(held(ks).map(k => `${have(k)} ${ITEM_NAMES[k]}`)), food = foodIn(inv), meals = Math.max(8, (people || 1) * 8), hunt = village?.huntStats;
-      const eat = ['berries', 'bread', 'wheat', 'meat', 'fish', 'milk', 'egg', 'honey', 'fat', ...GOOD_FOOD_LIST], tools2 = ['axe', 'pick', 'ihoe', 'hoe', 'bhoe', 'whoe', 'knife', 'spear', 'bow', 'arrow', 'net', 'rod', 'basket', 'cord', 'coat'], stuff = ['wood', 'stone', 'iron', 'coal', 'gold', 'obsidian', 'hide', 'bones', 'feather', 'wool', 'seeds', ...Object.keys(GOODS).filter(k => !GOOD_FOOD_LIST.includes(k))];
+      const eat = ['berries', 'bread', 'wheat', 'meat', 'fish', 'milk', 'egg', 'honey', 'fat', ...GOOD_FOOD_LIST], tools2 = ['axe', 'pick', 'ihoe', 'hoe', 'bhoe', 'whoe', 'knife', 'spear', 'bow', 'arrow', 'net', 'rod', 'basket', 'pot', 'cord', 'coat'], stuff = ['wood', 'stone', 'iron', 'coal', 'gold', 'obsidian', 'clay', 'rawpot', 'rawbrick', 'brick', 'hide', 'bones', 'feather', 'wool', 'seeds', ...Object.keys(GOODS).filter(k => !GOOD_FOOD_LIST.includes(k))];
       setPanel(el, { img, title: st.name, sub: people ? `Comen de acá ${people} ${people === 1 ? 'persona' : 'personas'}` : null, act: `${have('berries')} bayas · ${have('wheat')} trigo · ${have('milk')} leche · ${have('meat')} carne`,
         tiles: [res('food', 'Comida', food / meals, '#f2c94c', Math.round(food), 'lo que hay para comer. La barra se llena cuando alcanza para varios días de todo el pueblo.', 'Comida', food < meals * 0.25), res('wood', 'Madera', have('wood') / 40, '#b07a45', have('wood'), 'para casas, herramientas y leña.'), res('stone', 'Piedra', have('stone') / 30, '#9aa0a8', have('stone'), 'para casas de piedra, caminos y murallas.')],
         secs: [
@@ -1331,7 +1336,7 @@ function showPanel() {
       setPanel(el, { img, title: st.name, act: st.why ? `Lo pusieron acá: ${st.why}` : null, secs: [insideSec(selected)], body: `<p>${what}</p>` });
     }
     else {
-      const up = st.upgrade, lv = up && LEVELS[up.to], level = st.level ?? 1, n = st.owners.length;
+      const up = st.upgrade, lv = upgradeOf(st), level = st.level ?? 1, n = st.owners.length;
       setPanel(el, { img, title: st.name, sub: `Casa de nivel ${level}${st.char > 0.06 ? " · chamuscada" : ""}${lampLit(st, clock.tick) ? ' · con la lámpara de aceite prendida' : ''}`, act: up ? `Mejorando a ${lv.name.toLowerCase()} · ${Object.entries(lv.cost).map(([k, n]) => `${up.have[k] ?? 0}/${n} ${ITEM_NAMES[k]}`).join(', ')}` : `${n} ${n === 1 ? 'habitante' : 'habitantes'} · ${st.beds} camas de adulto`,
         tiles: [res('pals', 'Ocupada', n / Math.max(1, st.beds + 2), '#8fd45f', n, `cuántos viven acá. Hay ${st.beds} camas de adulto y lugar para los hijos.`, n === 1 ? 'Habitante' : 'Habitantes'), res('star', 'Nivel', level / 3, '#f2c94c', level, 'qué tan buena es la casa. Llega hasta 3: más grande y más abrigada.'), up ? res('build', 'Obra', up.work / lv.ticks, '#e8a45a', null, `cuánto falta para que sea ${lv.name.toLowerCase()}.`) : null],
         secs: [sec('viven', 'Viven', st.owners.map(o => nameOf(world, o)).join(', ') || 'Vacía', n ? `<div class="gen">${st.owners.map(o => kin(o)).join('')}</div>` : row('home', 'Todavía no vive nadie')), insideSec(selected, st.owners)] });

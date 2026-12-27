@@ -165,7 +165,7 @@ const bj = k => BEAR_JOBS[k] ?? CAVE_JOBS[k];
 const BJ = k => ({ get label() { return bj(k).label; }, start: (...a) => bj(k).start?.(...a), step: (...a) => bj(k).step(...a), end: (...a) => bj(k).end?.(...a) });   // la osera de los osos
 
 export const JOBS = {
-  ...Object.fromEntries(['DenDig', 'DenNest', 'DenTend', 'DenFood', 'DenStay', 'DenRoam', 'DenEat', 'DenHide'].map(k => [k, DJ(k)])),
+  ...Object.fromEntries(['DenDig', 'DenMove', 'DenCarried', 'DenNest', 'DenTend', 'DenFood', 'DenStay', 'DenRoam', 'DenEat', 'DenHide'].map(k => [k, DJ(k)])),
   ...Object.fromEntries(['BearDig', 'BearBed', 'BearNurse', 'BearCub', 'BearCave', 'BearDuel'].map(k => [k, BJ(k)])),
   ...DIG_NEST_JOBS,                                                    // los huevos de tortuga enterrados (dig-nest.js)
   ...SPOILS_JOBS,                                                       // defender la comida, esperar las sobras (ai/spoils.js)

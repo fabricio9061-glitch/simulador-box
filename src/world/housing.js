@@ -1,3 +1,4 @@
+import { upgradeOf, BRICK_HOUSE } from './pottery.js';
 import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { BUILD, placePlan, bigKind } from './build.js';
 import { FARM } from './farm.js';
@@ -23,11 +24,12 @@ export const LEVELS = {
 export function upgradeMissing(st) {
   const up = st.upgrade, out = {};
   if (!up) return out;
-  for (const [k, n] of Object.entries(LEVELS[up.to].cost)) if (n - (up.have[k] ?? 0) > 0) out[k] = n - (up.have[k] ?? 0);
+  for (const [k, n] of Object.entries(upgradeOf(st).cost)) if (n - (up.have[k] ?? 0) > 0) out[k] = n - (up.have[k] ?? 0);
   return out;
 }
 export function finishUpgrade(w, village, hut) {
-  const st = w.get(hut, 'Structure'), lv = LEVELS[st.upgrade.to];
+  const st = w.get(hut, 'Structure'), lv = upgradeOf(st);
+  if (st.upgrade.brick) st.brick = 1;
   st.level = st.upgrade.to; st.beds = lv.beds; st.name = lv.name;
   delete st.upgrade; village.upgrading = null; village.upgradeNeed = null; village.upgradeBy = null;
 }
@@ -140,6 +142,7 @@ function planUpgrade(w, grid, village, tick) {
   if (best == null) return;
   const st = w.get(best, 'Structure');
   st.upgrade = { to: (st.level ?? 1) + 1, have: {}, work: 0 };
+  if (st.upgrade.to === 3 && ((store?.items.brick ?? 0) >= BRICK_HOUSE.cost.brick || (village.clay?.near?.length && (store?.items.stone ?? 0) < LEVELS[3].cost.stone))) st.upgrade.brick = 1;   // con ladrillos, si ya los tienen o si les falta piedra
   grid.nextUpgradeAt = tick + 2 * TICKS_PER_DAY;
   village.upgrading = best; village.upgradeNeed = upgradeMissing(st);
 }

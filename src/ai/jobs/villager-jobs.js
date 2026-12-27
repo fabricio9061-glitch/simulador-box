@@ -15,7 +15,8 @@ import { cutTree, plantSpot, plantTree, uprootStump } from '../../world/trees.js
 import { dirty, planClear } from '../../world/clearing.js';
 import { penWithRoom, penOf } from '../../world/ranch.js';
 import { lifeStage, displayName } from '../../entities/spawn.js';
-import { LEVELS, upgradeMissing, finishUpgrade } from '../../world/housing.js';
+import { upgradeMissing, finishUpgrade } from '../../world/housing.js';
+import { potteryOut, upgradeOf } from '../../world/pottery.js';
 import { BOATS, fishes, shoreSpot, seaSpot, waterNav, makeBoat, rescueStranded, dockWater, berthAt, seaRoute, takeFish } from '../../world/fishing.js';
 import { floatText as fxText, burst } from '../../core/fx.js';
 const floatText = (x, y, text, color) => fxText(x, y, text, color, 'people');   // textos de la gente: se ven con cualquier zoom
@@ -61,7 +62,7 @@ import { offHours } from '../../world/watch.js?v=451';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, finishPlan, bigKind, BUILD } from '../../world/build.js';
 
 export const FOODS = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // grasa: llena mucho y no se echa a perder
-const EAT_ORDER = ['fish', 'meat', 'milk', 'egg', 'cherry', 'banana', 'bread', 'pitaya', 'tuna', 'berries', 'orange', 'apple', 'coconut', 'biznaga', 'walnut', 'date', 'honey', 'oil', 'fat', 'wheat'];   // primero lo que se echa a perder; el trigo queda para las vacas   // cuánto quita el hambre cada unidad
+const EAT_ORDER = ['fish', 'meat', 'milk', 'egg', 'cherry', 'banana', 'bread', 'pitaya', 'tuna', 'berries', 'orange', 'apple', 'coconut', 'biznaga', 'baobab', 'walnut', 'date', 'honey', 'oil', 'fat', 'wheat'];   // primero lo que se echa a perder; el trigo queda para las vacas   // cuánto quita el hambre cada unidad
 const WORK_TICKS = { till: 40, sow: 20, harvest: 30 };
 const WORK_LABEL = { till: 'Arando', sow: 'Sembrando', harvest: 'Cosechando' };
 
@@ -857,7 +858,7 @@ export const VILLAGER_JOBS = {
       if (!job.ok) return 'FAIL';
       const { w, grid } = ctx, st = w.get(job.hut, 'Structure');
       if (!st?.upgrade) return 'DONE';
-      const lv = LEVELS[st.upgrade.to];
+      const lv = upgradeOf(st);
       job.label = job.phase === 'fetch' ? `Buscando material para la ${lv.name.toLowerCase()}` : `Construyendo una ${lv.name.toLowerCase()}`;
       if (!arrived(ctx, e)) return 'RUNNING';
       const inv = w.get(e, 'Inventory');
@@ -1356,11 +1357,11 @@ export const VILLAGER_JOBS = {
       if (!job.ok) return 'FAIL';
       if (!arrived(ctx, e)) return 'RUNNING';
       const r = RECIPES[job.recipe];
-      if (job.left % 30 === 0) burst(...posF(ctx.w, e), r.at === 'smithy' ? 'spark' : r.at === 'tavern' ? 'foam' : 'dust', ctx.rng);
+      if (job.left % 30 === 0) burst(...posF(ctx.w, e), r.at === 'smithy' ? 'spark' : job.recipe === 'pot' || job.recipe === 'brick' ? (job.left % 60 ? 'smoke' : 'ember') : r.at === 'tavern' ? 'foam' : 'dust', ctx.rng);
       if (--job.left > 0) return 'RUNNING';
       if (r.boat) { if (makeBoat(ctx.w, ctx.grid, ctx.village[r.at], r.boat)) floatText(...posF(ctx.w, e), `¡${BOATS[r.boat].name}!`, '#f2c94c'); }
       else for (const [k, n0] of Object.entries(r.out)) {
-        const n = n0 * (job.twice ? 2 : 1);
+        const n = potteryOut(ctx.village ?? {}, k, n0 * (job.twice ? 2 : 1), ctx.tick, ctx.rng);
         const at = ctx.village?.[r.at], into = r.into && at != null && ctx.w.has(at, 'Inventory') ? ctx.w.get(at, 'Inventory') : ctx.w.get(e, 'Inventory');   // la bebida queda en las barricas de la taberna
         const kept = keepMadeHoe(ctx.w, e, k) || keepBasket(ctx.w, e, k, ctx.grid) || (k === 'rod' && keepRod(ctx.w, e)) ? 1 : 0; if (n > kept) put(into, k, n - kept);                    // la azada, la cesta o la caña recién hecha se la queda
         const [x, y] = posF(ctx.w, e); plus(x, y - 1, n, k);
@@ -1380,7 +1381,8 @@ export const VILLAGER_JOBS = {
     start(ctx, e, job) {
       const { w } = ctx, p = w.get(e, 'Position');
       let best = null, bd = Infinity;
-      for (const h of hostilesNear(w, ctx.village, ctx.tick, ctx.grid)) { const q = w.get(h, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; best = h; } }
+      for (const h of hostilesNear(w, ctx.village, ctx.tick, ctx.grid)) { const hb = w.get(h, 'Brain'); if (hb?.job?.type === 'Flee' || (hb?.retreat && ctx.tick < hb.retreat.until)) continue;   // al que ya se va no lo corre: si no, terminaba y volvía a empezar sin parar
+        const q = w.get(h, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; best = h; } }
       job.target = best; job.repathAt = 0; job.nextHit = 0; job.giveUpAt = ctx.tick + 900;
     },
     step(ctx, e, job) {
@@ -1634,7 +1636,7 @@ export const VILLAGER_JOBS = {
       const p = w.get(e, 'Position'), enemy = job.tv.id ?? 0;
       let foe = null, fd = 2.6; job.act = false;                   // enemigo cerca: va y pelea
       for (const o of w.query('Person', 'Health', 'Home')) {
-        if ((w.get(o, 'Home').village ?? 0) !== enemy || (job.skip?.o === o && tick < job.skip.until)) continue;
+        if (((w.get(o, 'Home').village ?? 0) !== enemy && w.get(o, 'Brain')?.job?.type !== 'Succor') || (w.get(o, 'Home').village ?? 0) === (village.id ?? 0) || (job.skip?.o === o && tick < job.skip.until)) continue;
         const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y) - (o === job.foe ? 0.8 : 0);   // no cambia de rival a cada paso
         if (d < fd && !w.get(o, 'Brain')?.inside && !yielded(w, o, tick) && (w.has(o, 'Soldier') || w.get(o, 'Health').hp > w.get(o, 'Health').max * 0.3)) { fd = d; foe = o; }
       }

@@ -37,7 +37,7 @@ const KINDS = {
   parrot: { v: 0.075, r: 26, clutch: [2, 1], hatch: 3, fledge: [1, 4], leave: [0, 0], in: 'parrotIn', one: 'un loro', f: 'una lora' },
   toucan: { v: 0.055, r: 14, clutch: [2, 2], hatch: 2, fledge: [1, 2], leave: [2, 2], in: 'toucanIn', one: 'un tucán', f: 'una tucana' },
 };
-const HARD = new Set(['walnut', 'coconut']);
+const HARD = new Set(['walnut', 'coconut', 'baobab']);
 const FULL = 0.97, BITE = 0.2;
 const NO_PERCH = new Set(['saguaro', 'fern']), NO_HOLE = new Set(['saguaro', 'fern', 'banana', 'palm', 'date', 'mesquite']);
 const kindAt = (grid, i) => treeAt(grid, i)?.[0];
@@ -390,7 +390,7 @@ const FOOD = { seed: 'semillas y brotes', egg: 'un huevo que robó de un nido', 
 export function jungleBirdDoing(c) {
   const parrot = c.k === 'parrot';
   if (c.sit) return `en el hueco del árbol, dándoles calor a ${c.eggs?.n ?? 'sus'} huevos: el macho le trae la comida`;
-  if (c.fr && (c.s === 'eat' || c.s === 'bush' || c.s === 'perch')) return HARD.has(c.fr) ? `partiendo ${c.fr === 'walnut' ? 'una nuez' : 'un coco'} con el pico` : `comiendo ${GOOD_NAMES[c.fr] ?? FOOD[c.fr] ?? 'fruta'}`;
+  if (c.fr && (c.s === 'eat' || c.s === 'bush' || c.s === 'perch')) return HARD.has(c.fr) ? `partiendo ${c.fr === 'walnut' ? 'una nuez' : c.fr === 'baobab' ? 'un fruto de baobab' : 'un coco'} con el pico` : `comiendo ${GOOD_NAMES[c.fr] ?? FOOD[c.fr] ?? 'fruta'}`;
   return { nest: 'asomado al hueco del árbol, esperando que los padres le traigan comida', roost: 'durmiendo en una rama', bring: 'llevando comida al hueco del árbol', eat: 'buscando qué comer en el árbol', flee: '¡escapando a los gritos!', home: 'volviendo al hueco del árbol',
     fly: c.hop ? 'saltando de rama en rama' : c.next === 'raid' ? 'yendo hacia un nido sin cuidar' : c.next === 'bush' ? 'bajando a una mata con bayas' : parrot && c.mate && c.mate.s === 'fly' ? 'volando al lado de su pareja' : 'volando a otro árbol',
     bug: 'en el suelo, buscando bichos', bush: 'en el suelo, dando saltitos', perch: c.groomAt ? 'acomodándose las plumas con el pico' : 'posado en una rama, mirando alrededor' }[c.s] ?? 'en los árboles';

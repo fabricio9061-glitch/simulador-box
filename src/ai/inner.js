@@ -559,6 +559,7 @@ export function thoughtP(w, e, tick) {
     case 'Rescue': return '¡Hay un chico en el fuego! Lo saco.';
     case 'Expel': return 'Eso es nuestro: voy a decirle que se vaya.';
     case 'Defend': return '¡A defender la aldea!';
+    case 'Succor': return b.job.sub ? '¡No están solos!' : b.job.quiet ? 'Parece que ya pasó. Me quedo un rato, por las dudas.' : '¡Hay humo en lo de los nuestros! ¡Allá voy!';
     case 'Watch': return watchThought(w, e);
     case 'Repel': return repelThought(w, e);
     case 'Stand': return standThought(w, e) ?? '¡Acá no pasa!';
