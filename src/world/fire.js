@@ -92,8 +92,10 @@ function lightning(grid, rng, tick) {
 function hearth(w, grid, rng, tick) {
   if (!w || tick % TICKS_PER_DAY !== Math.floor(TICKS_PER_DAY * 0.75) || !grid.hot || grid.weather !== 'clear') return null;
   const huts = [...structures(w, grid)].filter(([, s]) => s.st.kind === 'hut' && !s.fireproof);
-  if (huts.length < 4 || rng() > 0.025 * Math.min(6, huts.length / 2)) return null;
-  const [i, s] = huts[Math.floor(rng() * huts.length)];
+  const many = {}; for (const [, s] of huts) many[s.st.village ?? 0] = (many[s.st.village ?? 0] ?? 0) + 1;
+  const packed = huts.filter(([, s]) => many[s.st.village ?? 0] >= 6);            // en un pueblo recién armado cada uno cuida su fuego: antes una chispa al tercer día se llevaba todas las casas
+  if (!packed.length || rng() > 0.025 * Math.min(6, packed.length / 2)) return null;
+  const [i, s] = packed[Math.floor(rng() * packed.length)];
   return ignite(grid, i, tick, 'house') ? s.st : null;
 }
 

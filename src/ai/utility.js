@@ -459,7 +459,8 @@ function villagerOptions(ctx, e, sp, n, restTime) {
   const stored = foodIn(store);
   const people = home?.storage != null ? (ctx.villagers ?? 6) : 1;
   const adult = lifeStage(w, e) !== 'young';
-  const hungry = n.hunger < (job === 'EatStored' ? 0.95 : 0.55);
+  const supper = ctx.clock.hour >= 17 && ctx.clock.hour < 21.5 && stored > people * 2 && n.hunger < 0.8;   // cenan antes de dormir, si alcanza: el que se acostaba a medio comer amanecía con hambre y sin ganas de nada
+  const hungry = n.hunger < (job === 'EatStored' ? 0.95 : supper ? 0.8 : 0.55);
   const lowStock = stored < people * 12 || (ctx.village?.plan?.urgency ?? 0) > 0.3;   // reserva: 12 comidas por aldeano (la primera cosecha tarda más de una semana), y lo que pide la cuenta del líder
   const p = w.get(e, 'Position');
   const vid = ctx.village?.id ?? 0, tile = adult && carriedAll < (inv?.cap ?? 8) && job !== 'Farm' ? findFarmWork(ctx, e, Math.floor(p.x), Math.floor(p.y), countOf(store, 'seeds') + countOf(inv, 'seeds') > 0) : -1;
@@ -512,7 +513,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     Build: !buildJob ? 0 : home && (home.hut == null || !w.has(home.hut, 'Structure')) && ctx.grid.planList.some(i => ctx.grid.plan[i] === 4) ? 0.6 : ctx.grid.planList.some(i => ctx.grid.plan[i] === 4 && ctx.grid.planOwner[i] === vid) ? 0.5 : 0.33,   // sin techo: primero levantar la casa
     Upgrade: adult && (job === 'Upgrade' || (ctx.village?.upgrading != null && (ctx.village?.upgradeBy == null || ctx.village?.upgradeBy === e)
       && Object.entries(ctx.village?.upgradeNeed ?? {}).every(([k, n]) => countOf(store, k) + countOf(inv, k) >= n))) ? 0.32 : 0,
-    EatStored: hungry && (carried > 0 || stored > 0) ? need(n.hunger) * 1.6 + 0.25 : 0,
+    EatStored: hungry && (carried > 0 || stored > 0) ? Math.max(need(n.hunger) * 1.6 + 0.25, supper ? 0.65 : 0) : 0,
     Forage: !adult || (inv && total(inv) >= inv.cap) ? 0 : (hungry && stored === 0 && carried === 0) ? 1.2 : lowStock ? 0.36 : 0.05,
     PickFruit: !adult || !inv ? 0 : pickScore(ctx, e, { job, n, store, people, stored, carried, room, lowStock }),
     PlantOrchard: adult && room >= 1 && (job === 'PlantOrchard' || (ctx.village?.orchardPlan && ctx.village.orchardBy == null && home?.storage != null)) && !(hungry && stored === 0) ? 0.3 : 0,   // un frutal nuevo de lo que ya juntaron
