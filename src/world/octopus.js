@@ -93,7 +93,7 @@ function think(w, grid, rng, o, tick, env) {
   if (o.spent && d) { home(grid, o, d); o.t = 400; return; }                // ya nacieron: no come más y se queda ahí
   if (o.den != null && !d) o.den = null;                                   // se la llevó una bomba, o quedó en seco
   if (o.mv && !d && vf > 0.55) { settle(o, tick); count(grid, 'pulpoSeInstala'); }
-  if (!d && !o.mv && vf > 0.3) { const n = pickDen(grid, rng, o, o.lost ? 22 : 10); if (n) { o.den = n.id; o.lost = 0; go(o, n.x, n.y, 'den'); return; } o.lost = 1; }
+  if (!d && !o.mv && vf > 0.3) { const n = pickDen(grid, rng, o, o.noDen ? 22 : 10); if (n) { o.den = n.id; o.noDen = 0; go(o, n.x, n.y, 'den'); return; } o.noDen = 1; }
   if (o.due && tick >= o.due && d && d.dig >= 1 && !(d.eggs > 0)) { if (gap(o, d) < 0.25) lay(grid, rng, o, d, tick); else home(grid, o, d); return; }
   let bride = null;
   if (o.sex === 'M' && !o.young && tick - (o.born ?? 0) > ADULT && tick > (o.wooed ?? 0) && vf > 0.35) for (const f of others(grid, o)) if (ready(f, tick) && gap(f, o) < 14 && (!bride || gap(f, o) < gap(bride, o))) bride = f;
@@ -112,7 +112,12 @@ function think(w, grid, rng, o, tick, env) {
   if (want === 'Sleep' || want === 'Rest') { if (d) { home(grid, o, d); if (o.s === 'den') o.t = 300 + Math.floor(rng() * 500); return; } still(o, 250 + Math.floor(rng() * 300)); return; }
   if (o.mv && march(grid, rng, o, tick)) return;
   const near = d ?? o, p = place(grid, rng, o, 7, (i, x, y) => (icy(grid, x, y) ? -9 : -Math.max(0, Math.hypot(near.x - x, near.y - y) - 8) * 0.4 + rng()));
-  if (p) go(o, p[0], p[1], 'poke'); else still(o, 160);
+  if (p) go(o, p[0], p[1], 'poke'); else if (!seekBed(grid, o)) still(o, 160);
+}
+// Lejos de todo fondo conocido (lo soltaron mar adentro): nada hasta la costa más cercana.
+function seekBed(grid, o) {
+  let at = null, bd = 1e9; for (const i of warm(grid)) { const x = i % grid.w + 0.5, y = ((i / grid.w) | 0) + 0.5, d = Math.hypot(x - o.x, y - o.y); if (d < bd) { bd = d; at = [x, y]; } }
+  return !!at && bd > 1 && go(o, at[0], at[1], 'poke', 9000);
 }
 // Se va de acá: por la costa, para el lado que eligió, hasta donde haya qué comer.
 function march(grid, rng, o, tick) {
@@ -365,7 +370,7 @@ export function releaseOctopus(grid, x, y, rng, tick) {
 const THING = { crab: 'un cangrejo', clam: 'una almeja', octopus: 'otro pulpo' };
 export const eggAge = (d, tick) => Math.max(0, Math.min(1, (tick - d.at) / BROOD));
 export function octopusDoing(c, tick = 0) {
-  if (c.s === 'den') return c.spent ? 'en su cueva, sin fuerzas: ya cuidó a sus crías' : c.want === 'Sleep' || c.want === 'Rest' ? 'durmiendo en su cueva: mientras sueña cambia de color' : 'asomado a la puerta de su cueva';
+  if (c.s === 'den') return c.spent ? 'en su cueva, sin fuerzas: ya cuidó a sus crías' : c.want === 'Sleep' || c.want === 'Rest' ? 'durmiendo en su cueva: mientras sueña cambia de color' : 'mirando desde la puerta de su cueva';
   if (c.s === 'go') return c.meal ? `llevando ${THING[c.meal]} a su cueva` : c.stone ? 'llevando una piedra para la puerta de su cueva' : c.then === 'stone' ? 'buscando una piedra para su cueva' : c.mv ? 'mudándose: busca otra costa con comida' : c.jet ? 'nadando a chorro' : c.then === 'den' ? 'volviendo a su cueva' : 'gateando por el fondo';
   if (c.s === 'stalk') return c.prey?.k === 'crab' ? 'acechando a un cangrejo de la orilla' : c.prey?.k === 'octopus' ? 'persiguiendo a un pulpo más chico' : 'yendo hacia una almeja';
   if (c.s === 'eat') return c.meal === 'clam' ? (c.drill ? 'haciéndole un agujerito a una almeja que no pudo abrir' : 'abriendo una almeja con las ventosas') : `comiéndose ${THING[c.meal] ?? 'lo que cazó'}`;

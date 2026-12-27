@@ -9,6 +9,7 @@ import { bearDen, insideDen } from './bear-den.js';
 import { caveDen } from './bear-cave.js';
 import { folkOf, moundFolk } from './termites.js';
 import { ownerOf } from './spiders.js';
+import { ownerOfDen, inDen } from './octopus.js?v=474';
 
 export const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
 const live = (w, e) => e != null && w.has(e, 'Health') && w.has(e, 'Species');
@@ -83,6 +84,11 @@ export function nestsInTree(grid, i) {
 export function webFolk(grid, q) {
   const o = ownerOf(grid, q), kids = (grid.bugs ?? []).filter(b => b.k === 'spider' && b.s === 'ball' && !b.gone && b.by0 === q.y && Math.hypot(b.bx - q.x, b.bz - q.z) < q.r + 0.6 && b !== o), all = [...(o ? [o] : []), ...kids], eggs = q.sac?.n ?? 0;
   return pack(all, all.length, [o ? ['crown', o.sex === 'M' ? 'Araña macho' : 'Araña hembra', o.sex === 'M' ? 'El dueño de la tela' : 'La dueña de la tela'] : null, kids.length ? ['heart', many(kids.length, 'cría', 'crías'), 'Recién nacidas, todas juntas'] : null, eggs ? ['egg', many(eggs, 'huevo', 'huevos'), 'En la bolsa de seda'] : null], { eggs, who: o ? [o] : [], here: 'acá' });
+}
+// ---- la cueva del pulpo: vive uno solo ----
+export function octoFolk(grid, d) {
+  const o = ownerOfDen(grid, d), inn = o && inDen(o) ? 1 : 0;
+  return pack(o ? [o] : [], inn, [o ? ['crown', o.young ? 'Pulpito' : o.sex === 'M' ? 'Pulpo macho' : 'Pulpo hembra', d.eggs ? 'Cuida sus huevos' : inn ? 'Está adentro' : 'Salió, y vuelve a su cueva'] : null, d.eggs ? ['egg', many(d.eggs, 'huevo', 'huevos'), 'Colgados del techo'] : null], { eggs: d.eggs, who: o ? [o] : [] });
 }
 // ---- los nidos de huevos que alguien cuida: la pata, la cocodrila, el pez macho ----
 export function clutchFolk(parent, near, eggs, title) {
