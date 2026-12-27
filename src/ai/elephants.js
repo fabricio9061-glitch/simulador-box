@@ -36,10 +36,12 @@ const goTo = (ctx, e, tx, ty, opts) => {
 const walking = (ctx, e) => ctx.w.get(e, 'Mover').path.length > 0;
 const calmDown = (w, e, k) => { const v = vitalOf(w, e); if (v) { v.stress = Math.max(0, v.stress - k); v.chronic = Math.max(0, v.chronic - k * 0.3); } };
 const beesNear = (grid, x, y, r = BEES) => (grid.hives ?? []).find(h => !h.dead && Math.hypot(h.x + 0.5 - x, h.y + 0.5 - y) < r) ?? null;
+// De cuán lejos las esquiva: con mucha sed o hambre se arrima igual (los cercos de panales de verdad fallan más en los años de sequía).
+const shy = n => { const k = Math.min(n.thirst ?? 1, n.hunger); return k < 0.2 ? 0 : k < 0.4 ? 1.6 : BEES; };
 // Un árbol al que ir a comer: con hojas, sin abejas y que no sea del pueblo.
 const leafy = (ctx, e) => {
   const { w, grid, tick } = ctx, [x, y] = tileOf(w.get(e, 'Position')), no = memoOf(w.get(e, 'Brain')).noTree;
-  return treeBy(grid, x, y, NEAR_TREE, (i, tx, ty) => i !== no && leavesLeft(grid, i, tick) > 0.1 && !beesNear(grid, tx, ty));
+  return treeBy(grid, x, y, NEAR_TREE, (i, tx, ty) => i !== no && leavesLeft(grid, i, tick) > 0.1 && !beesNear(grid, tx, ty, shy(w.get(e, 'Needs'))));
 };
 // ¿Lo puede voltear? El baobab y la ceiba son demasiado gordos; el que está pegado a una casa o a un corral, no.
 function canPush(grid, i) {
@@ -73,7 +75,7 @@ export function elephantScores(ctx, e, o) {
   const { w, grid, tick, clock } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), M = memoOf(b), job = b.job?.type, p = w.get(e, 'Position'), adult = big(w, e);
   if (o.FleeFire > 0) return;
   if (adult && o.Flee > 0) { o.Flee = 0; o.Alert = Math.max(o.Alert ?? 0, 0.6); }   // al grande no lo caza nadie: lo mira de frente (y si se arrima a la cría, ai/temper.js)
-  if (job === 'LeaveBees' || (!b.asleep && beesNear(grid, p.x, p.y))) { o.LeaveBees = 2.2; return; }
+  if (job === 'LeaveBees' || (!b.asleep && beesNear(grid, p.x, p.y, shy(n)))) { o.LeaveBees = 2.2; return; }
   if (o.Flee > 0 || o.Protect > 0 || o.Threaten > 0.9 || o.Charge > 0.9 || o.Alert > 1) return;
   const thirst = n.thirst ?? 1, fine = n.hunger > 0.3 && thirst > 0.3 && n.energy > 0.12, m = mindOf(w, e);
   if (tick % 5 === 0 || M.dead == null || !w.has(M.dead, 'Carcass')) M.dead = lost(w, e, M, tick);
