@@ -9,7 +9,7 @@
 // · A la tortuga marina el agua helada la deja dura: no puede nadar y flota a la deriva. Si llega a agua templada, se recupera (NOAA).
 // Fuera de la nieve y del mar helado nadie baja de 0,2: una noche común los deja lentos, pero no mata. Debajo de NUMB se están helando (chill).
 import { TICKS_PER_DAY } from '../core/time.js';
-import { isSnake } from '../data/snake-kinds.js?v=448';
+import { isSnake } from '../data/snake-kinds.js?v=449';
 import { B } from './biomes.js';
 import { coldAt } from './frost.js';
 import { icyAt } from './ice-sea.js';
