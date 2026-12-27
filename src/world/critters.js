@@ -264,7 +264,7 @@ export function critterSystem(w, grid, rng, tick) {
   env.notice = (c, x, y) => { escaped(grid, rng, c, { x, y, k: 'caiman' }, tick, 0.4); if (c.k === 'duck') shout(w, tick, c.x, c.y, c.k, 'caiman', 6); };   // vio al cocodrilo acercarse: se va y avisa   // ¡un cocodrilo! (aviso de peligro en el agua)
   env.say = (key, x, y, text, color) => say(grid, key, tick, 1200, x, y, text, color); env.news = t => { env._news ??= t; };
   seaOtterTick(env); env.divers = list.filter(c => c.k === 'seaotter' && c.s === 'dive' && !c.gone);   // las que andan por el fondo: los erizos y las almejas las sienten
-  env.fishBy = c => (env.pond.get(grid.lakes.find(L => L.sea)?.id)?.fish ?? []).filter(o => o.sp === 2 && !o.gone && Math.abs(o.x - c.x) < 0.5 && Math.abs(o.y - c.y) < 0.5);   // sardinas al lado de una cría de coral
+  env.fishBy = c => (env.pond.get(grid.lakes.find(L => L.sea)?.id)?.fish ?? []).filter(o => o.sp === 2 && !o.gone && Math.abs(o.x - c.x) < 0.9 && Math.abs(o.y - c.y) < 0.9);   // sardinas al lado de una cría de coral
   piranhaTick(w, grid, tick, env);                                      // lo que flota y los que nadan en los lagos con pirañas
   troopsTick(grid, rng, tick, env);
   for (const f of cs.flocks) flockStep(grid, rng, f);

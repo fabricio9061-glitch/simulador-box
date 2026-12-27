@@ -40,7 +40,7 @@ export const CORAL = [
 export const isCoral = c => c.k === 'coral';
 export const fixed = c => c.k === 'coral' && c.s !== 'drift' && c.s !== 'dry';
 export const coralR = c => CORAL[c.f].r * (c.sz ?? 1);
-const ADULT = 0.4, count = (grid, k, n = 1) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + n; };
+const ADULT = 0.4, TINY = 0.3, count = (grid, k, n = 1) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + n; };
 const r3 = v => Math.round(v * 1000) / 1000;
 export function newCoral(f, x, y, rng, extra = {}) {
   return { k: 'coral', f, x, y, z: 0, s: 'sun', t: Math.floor(rng() * 200), face: 1, ph: rng() * 6, sex: f === ESTRELLA ? (rng() < 0.5 ? 'M' : 'F') : 'H', sz: 0.8, alg: 0.95, weed: 0, heat: 0, sore: 0, arm: 0, tint: Math.floor(rng() * 3), cl: 1 + Math.floor(rng() * 1e8), tol: r3(0.8 + rng() * 0.4), ...extra };
@@ -102,7 +102,7 @@ export function coralStep(w, grid, rng, c, tick, env) {
   const lit = sun * c.alg * (1 - 0.75 * c.weed) * (c.s === 'hide' ? 0.6 : c.s === 'sun' ? 1.1 : 1); c.lit = (c.lit ?? 0) + lit;
   if (lit > 0 && (c.vf ?? 1) < 0.99) fed(c, 0.0029 * lit);
   // las algas de afuera crecen sobre él, más si hay pradera al lado o si está débil
-  const green = algaeOf(grid, seaBed(grid)?.sea); c.weed = Math.min(1, c.weed + 0.00026 * green * (weedAt(grid, c.x, c.y) ? 1.7 : 0.7) * (c.alg < 0.3 ? 2 : 1));
+  const green = algaeOf(grid, seaBed(grid)?.sea); c.weed = Math.min(1, c.weed + 0.00026 * green * (weedAt(grid, c.x, c.y) ? 1.7 : 0.7) * (c.alg < 0.3 ? 2 : 1) * (c.sz < TINY ? 12 : 1));   // a los recién pegados las algas los tapan enseguida: de cada diez llegan pocos
   if (c.weed > 0.75) hurt(c, (c.weed - 0.75) * 0.05, 'tapado de algas');
   c.sore = Math.max(0, c.sore - 0.0018);
   if ((tick + (c.e ?? 0)) % 200 < STEP) c.dim = coralsNear(grid, c.x, c.y, 1.6, o => o !== c && o.f === MESA && o.sz > c.sz * 1.15 && Math.hypot(o.x - c.x, o.y - c.y) < coralR(o) * 1.05).length ? 0.45 : 1;   // abajo de una mesa hay sombra
@@ -128,7 +128,7 @@ function hurt(c, v, cause) { c.vh = Math.max(0, (c.vh ?? 1) - v); if (c.vh <= 0)
 function act(grid, rng, c, tick, K, sun) {
   if (c.s === 'feed') {                                                    // el plancton sube de noche: de día pesca poco
     if ((c.vf ?? 1) < 0.99 && rng() < (sun > 0.05 ? 0.35 : 1) && eatPlankton(grid, c.x, c.y, 0.0002)) { fed(c, 0.0014 * K.net * (1 - 0.6 * c.weed)); c.got = tick; }
-  } else if (c.s === 'clean') { c.weed = Math.max(0, c.weed - 0.0035); c.vf = Math.max(0, (c.vf ?? 1) - 0.0004); if (c.weed < 0.03) c.t = 0; }
+  } else if (c.s === 'clean') { c.weed = Math.max(0, c.weed - 0.0035 * Math.min(1, c.sz * 2.5)); c.vf = Math.max(0, (c.vf ?? 1) - 0.0004); if (c.weed < 0.03) c.t = 0; }
   else if (c.s === 'spar') {
     const o = rivalOf(grid, c); if (!o) { c.t = 0; return; }
     c.arm = Math.min(1, (c.arm ?? 0) + 0.012); c.foe = [r3(o.x), r3(o.y)]; c.vf = Math.max(0, (c.vf ?? 1) - 0.0005);
@@ -205,7 +205,7 @@ export function coralDay(grid, rng, list, tick, cs) {
   for (const c of sown) {
     if (c.f === ESTRELLA && c.sex !== 'F') continue;
     const m = sown.filter(o => o !== c && o.f === c.f && o.cl !== c.cl && (c.f !== ESTRELLA || o.sex === 'M') && Math.hypot(o.x - c.x, o.y - c.y) < 16); if (!m.length) { count(grid, 'coralSinPareja'); continue; }
-    for (let n = 1 + Math.floor(rng() * 3); n > 0; n--) {
+    for (let n = 1 + Math.floor(rng() * 2); n > 0; n--) {
       const o = m[Math.floor(rng() * m.length)], x = c.x + (rng() - 0.5) * 0.8, y = c.y + (rng() - 0.5) * 0.8;
       list.push(newCoral(c.f, x, y, rng, { s: 'drift', kid: 1, young: true, born: tick, sz: 0.06, alg: 0.2, vf: 1, par: [c, o], tint: rng() < 0.5 ? c.tint : o.tint, tol: r3(Math.max(0.5, Math.min(1.8, (c.tol + o.tol) / 2 + (rng() + rng() - 1) * 0.12))) })); born++;
     }
@@ -241,6 +241,7 @@ export function reefBite(grid, rng, c, tick, loro) {
 // El erizo que pasa al lado le come las algas de encima. true si comió.
 export function urchinClean(grid, o) {
   const c = coralsNear(grid, o.x, o.y, 1.3, q => q.weed > 0.05 && Math.hypot(q.x - o.x, q.y - o.y) < coralR(q) + 0.35)[0]; if (!c) return false;
+  if (c.sz < 0.2 && hash(grid.tickNow ?? 0, o.e ?? 0, 3) < 0.05) { die(c, 'erizo de mar'); fresh(grid); return true; }   // al raspar, a veces se lleva una cría recién pegada
   c.weed = Math.max(0, c.weed - 0.06 * (o.sz ?? 1)); count(grid, 'erizoLimpiaCoral'); return true;
 }
 export const weedyCoral = (grid, x, y) => coralsNear(grid, x, y, 1.6, q => q.weed > 0.12 && Math.hypot(q.x - x, q.y - y) < coralR(q) + 0.4).length > 0;
