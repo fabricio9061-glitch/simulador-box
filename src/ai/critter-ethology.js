@@ -7,8 +7,9 @@
 // · Abeja: la que encontró flores baila en el panal y las que la siguen salen derecho para allá.
 // · Hormigas: unas pocas exploran; la que encuentra comida deja rastro y cada una que vuelve cargada lo refuerza.
 // Lo que aprende cada una queda en ella (c.nut, c.pals, c.told...), con la partida.
+import { afraid, kidThought } from '../world/croc-kids.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { SNAKES } from '../data/snake-kinds.js?v=402';
+import { SNAKES } from '../data/snake-kinds.js?v=403';
 import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
 import { fed } from '../world/vitals.js';
@@ -230,7 +231,7 @@ function step(o, x, y, v) {
 export function hatchlingCry(grid, o, m, tick) {                        // se quedó sola lejos, o vio algo que le da miedo: chilla
   if (o.inMouth) return true;
   if (!o.wetOnce && tick - (o.born ?? 0) < TPD * 0.6) { if (tick % 90 === (o.uid ?? 0) % 90) floatText(o.x, o.y - 0.4, '¡ñeu!', '#e0f0b0'); return true; }   // espera en el nido
-  const scared = (o.look?.until ?? 0) > tick + 20 || (o.mem?.danger ?? []).some(d => tick - d.at < 30);
+  const scared = afraid(o, tick);
   if (scared && gap(o, m) > 1.8 && !(o.cry > tick)) { o.cry = tick + 200; tally(grid, 'cocodriloLlama'); floatText(o.x, o.y - 0.4, '¡ñeu ñeu!', '#ffe0a0'); }
   return false;
 }
@@ -253,6 +254,7 @@ export function critterEthThought(c, tick) {
     if (c.ferry === 'cry') return '¡Chilla una de mis crías! Voy.';
     if (c.inMouth) return 'Mamá me lleva en la boca al agua.';
     if (c.cry > tick) return '¡Mamá! ¡Mamá!';
+    const kid = kidThought(c); if (kid) return kid;                      // el cocodrilito, en lo suyo (world/croc-kids.js)
   }
   if (c.k === 'bee') {
     if (c.s === 'in' && tick - (c.danced ?? -1e9) < 80) return 'Bailo para mostrarles a las otras dónde están las flores que encontré.';

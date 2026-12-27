@@ -3,6 +3,7 @@
 // suelo, o dormidos en los árboles, porque trepa), ciervos, jabalíes, conejos y tortugas que salen a la playa. Lo que deja
 // lo aprovechan los buitres. Los monos lo ven y dan la alarma. La hembra tiene una o dos crías por año, si
 // comió bien y hay un macho en la isla; las crías la siguen casi un año.
+import { tagAlong } from '../ai/tag-along.js';
 import { homeward, dislike } from './habitat.js';
 import { mindOfC } from './critter-mind.js';
 import { lineDry } from './ground-path.js';
@@ -234,11 +235,8 @@ function cubStep(grid, rng, o, m, tick) {
   }
   if (o.lie && o.s === 'rest' && o.cool > 0 && d < 1.5) return;          // se despereza un momento antes de seguirla
   o.lie = false;
-  // la madre camina: un punto detrás de ella, a su lado de siempre, a una distancia que cambia sola
-  const keep = o.keep ?? (o.keep = 0.8 + rng() * 0.9);
-  if (rng() < 0.002) o.keep = 0.7 + rng() * 1.2;
-  const tx = m.x - (m.face ?? 1) * keep, ty = m.y + 0.25 * side;
-  const td = Math.hypot(tx - o.x, ty - o.y);
+  // la madre camina: va por donde ella pisó, a su propio paso (ai/tag-along.js)
+  const T = tagAlong(o, m, tick, rng, 0.016, { max: 0.07 });
   if (o.goal) {                                                         // algo le llamó la atención: va a olerlo
     if (d > 4.5 || go(o.goal[0], o.goal[1], 0, o.wetGo ? 0.03 : 0.016) || --o.goal[3] <= 0) { if (splashStart(grid, o, tick)) return; o.goal = null; o.sniff = 40 + Math.floor(rng() * 80); }
     o.s = 'walk'; return;
@@ -250,9 +248,8 @@ function cubStep(grid, rng, o, m, tick) {
     else { const a = rng() * Math.PI * 2; o.goal = [o.x + Math.cos(a) * 0.8, o.y + Math.sin(a) * 0.5, 0, 140]; }
     return;
   }
-  if (td < 0.35) { o.s = 'play'; if (rng() < 0.004 && d < 2) { const a = rng() * Math.PI * 2; o.goal = [o.x + Math.cos(a) * 0.9, o.y + Math.sin(a) * 0.6, 0, 120]; } return; }
-  const v = Math.min(0.07, 0.016 + Math.max(0, td - 0.6) * 0.02);       // cuanto más lejos, más rápido: camina, trota, corre
-  go(tx, ty, 0, v); o.s = 'walk';
+  if (!T.go) { o.s = 'play'; if (rng() < 0.004 && d < 2) { const a = rng() * Math.PI * 2; o.goal = [o.x + Math.cos(a) * 0.9, o.y + Math.sin(a) * 0.6, 0, 120]; } return; }
+  go(T.tx, T.ty, 0, T.v); o.s = 'walk';
 }
 
 export function jaguarStep(w, grid, rng, o, tick, env) {
