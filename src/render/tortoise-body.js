@@ -4,12 +4,12 @@
 // · Patas para arriba: la cúpula en el suelo se hamaca, las patas buscan de dónde agarrarse y estira el cuello para hacer palanca.
 // · Enterrada: un montón de tierra con apenas un poco de caparazón a la vista.
 // La tortuguita recién nacida tiene la cabeza grande, el caparazón más redondo y las placas más claras.
-import { newBody, stepBody, bodyKey, px, R, voval, flesh } from './body.js?v=465';
-import { bake, now, blink, origin, put, clamp } from './rig-kit.js?v=465';
-import { tones } from './pixel-light.js?v=465';
-import { tuft } from './flesh.js?v=465';
-import { carapace, K } from './carapace.js?v=465';
-import { lookOf } from './bodies.js?v=465';
+import { newBody, stepBody, bodyKey, px, R, voval, flesh } from './body.js?v=466';
+import { bake, now, blink, origin, put, clamp } from './rig-kit.js?v=466';
+import { tones } from './pixel-light.js?v=466';
+import { tuft } from './flesh.js?v=466';
+import { carapace, K } from './carapace.js?v=466';
+import { lookOf } from './bodies.js?v=466';
 
 const COL = { base: '#a8925c', back: '#7f6c42', belly: '#c4b07a', far: '#6e5e3e', scale: '#d8b45c', claw: '#e8dcb4', beak: '#5c4a30',
   plate: '#ecbc58', shell: '#a06a2c', seam: '#5a3a20', edge: '#d49c42', edgeD: '#7c5024', plastron: '#e0c684', plastronD: '#8c6a3a' };
@@ -104,7 +104,7 @@ export function tortoiseBody(c, s, t, o) {
 function onBack(who, s, t, c, G, baby) {
   if (who.dead) return { img: bake(s, 'dead', W, HH, () => { origin(OX, OY); paintBack(c, G, 0, 0.6, 0.6, true, baby); origin(0, 0); }), ax: OX, ay: OY, k: K };   // muerta: floja, con la cabeza caída (dead.js)
   const try1 = now(s, 'heave', t, 0.4, 2.2, 1.4), rock = try1 >= 0 ? Math.sin(try1 * Math.PI * 3) * 0.34 : Math.sin(t * 1.3 + s.q * 5) * 0.05, kick = try1 >= 0 ? 7 : 2.2;
-  const a = Math.round(rock * 24) / 24, ph = Math.round(t * kick * 2) / 2, reach = try1 >= 0 ? 1 : 0, sh = blink(s, t, 3, 8);
+  const a = Math.round((rock + (who.tip ?? 0) * 1.25) * 24) / 24, ph = Math.round(t * kick * 2) / 2, reach = try1 >= 0 ? 1 : 0, sh = blink(s, t, 3, 8);
   const img = bake(s, `f${a},${ph % 13},${reach},${sh}`, W, HH, () => { origin(OX, OY); paintBack(c, G, a, ph, reach, sh, baby); origin(0, 0); });
   return { img, ax: OX, ay: OY, k: K };
 }

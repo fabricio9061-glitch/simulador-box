@@ -19,11 +19,11 @@ import { dareOfC } from '../ai/dare.js';
 import { learnFear, wariness, teach } from '../ai/learning.js';
 import { TRAITS } from '../systems/genetics.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=465';
+import { YEAR } from '../core/calendar.js?v=466';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { remember, dangerAt, strength, tidyMemory, noiseOf } from '../ai/mind.js';
-import { radBorn } from './mutants.js?v=465';
+import { radBorn } from './mutants.js?v=466';
 import { survivedC } from '../ai/inner.js';
 
 // Sentidos de cada una: vista (casillas), oído (cuánto más lejos que lo normal), medio ángulo de vista, y si vive de noche.
@@ -149,7 +149,7 @@ export function adopt(w, c, list, tick) {
   const ps = fresh ? parentsOf(c, list) : null;
   lifeOf(w, c, tick, ps);
   if (c.mi) return;
-  if (fresh && c.born != null) lifeLog.births.push(c.k);
+  if (fresh && c.born != null && !c.first) lifeLog.births.push(c.k);   // first: ya venía con la isla, no nació acá
   const seed = c.e * 7919 + (++seq);
   c.mi = ps ? inheritMi(ps[0].mi, ps[1].mi, seed) : randomMi(seed);
   if (ps) radBorn(c, ps);                                                 // las secuelas de la radiación

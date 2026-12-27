@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v465 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v466 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -39,6 +39,8 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
   - Se pelean por el lugar con tentáculos largos que pican y con sustancias que frenan al vecino. Las algas los tapan: los erizos de mar, al comerlas, les hacen lugar.
   - La mayoría larga huevos todos juntos, unos días después de una luna llena de verano; las crías viajan hasta dos semanas y se pegan a algo duro, lejos de las algas. Pegadas, ya no se mueven.
   - Para empezar: `world/sea-bed.js` (`seaBed`, `weedAt`), `world/shellfish.js` como modelo de un ser del fondo con crías a la deriva, y `drawShells` en `render/sea-otter-body.js` para pintarlos bajo el agua.
+
+- **Logros de los corales:** cuando los corales estén en `main`, sumarles los suyos (los demás de lo nuevo salieron en la v466).
 
 De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
 
@@ -234,6 +236,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - Minerales en la roca (v262): los de la v259 no le gustaron ("siguen sin verse bien integrados"). Falta su palabra sobre los nuevos. Los nidos de pasto sí le gustaron; el nido feo era el de las aves (v271).
 - Defender la comida (v255): si la espera, las amenazas y las peleas le parecen naturales, o quiere más o menos peleas. Todos los encuentros salen solos en las simulaciones; las capturas de cerca son de encuentros armados a propósito.
 - Logros (v280): si le gustan la lista, los nombres y las medallas; los eligió la IA, él solo pidió "agregar logros". Falta ver ganarse solos, en una partida larga: 60 habitantes, muralla de piedra terminada, corona que pasa a quien hereda y nieto (se comprobaron armando la situación a mano). El de 3 pueblos no se comprobó de ninguna forma. En 24 a 32 días de juego se ganaron solos unos 17. Si alguno sale muy pronto o nunca, se ajusta el número en `LIST` de `src/core/achievements.js`.
+- **Logros de todo lo nuevo (v466):** la lista, los nombres y las medallas los eligió la IA: falta que diga si le gustan. Medido con 12 aldeanos en 2026, 11 y 777: los de nutrias marinas, erizos, almejas y tomar agua con miedo se ganan solos en los primeros seis días, salvo «¡Era mía!» (el robo de comida, probado armando la situación) y «Jardineras del mar» (cerca del día 12). Las tortugas casi no se dan vuelta solas (una vez cada 12 días o menos). Falta ver ganarse en una partida sin ayuda: mascota, ladrido, vasijas, ladrillo, escudo, hermanos, puntales, torre, zorritos y alcecito; y un celular de verdad.
 - **Logros nuevos (v398, pedido del 26 dic: "Hay que hacer nuevos logros"):** están terminados y publicados, sin rama a medias. La lista, los nombres y las medallas los eligió la IA: falta que diga si le gustan. En 10 días de juego, en las semillas 2026 y 11 con 14 aldeanos, se ganaron solos 27 y 29 (viejos y nuevos). No se vieron ganarse: madre con dientes, orca y tiburón, paces, tumba, lago que descansa, mina, ruina arreglada, lámparas, ballenero, alianza, paz, tierra sanada, 50 seres soltados, culebra que se hace la muerta y ballena que corta la soga. El del pelaje blanco se corrigió después de esa prueba (se ganaba el primer día, porque los que nacen en la nieve ya son blancos) y tampoco se vio ganarse. Los de la mano, el meteorito, la balanza y los pinceles se probaron tocando el mapa. Para seguir: partida larga y, si alguno sale muy pronto o nunca, ajustarlo en `LIST` de `src/core/achievements.js`.
 - Los logros se guardan en cada aparato: no pasan solos del celular a la PC ni van en "Descargar una copia".
 - El ícono nuevo (v269): verlo en un iPhone de verdad. El atajo viejo no cambia solo, hay que agregarlo de nuevo. El nombre nuevo, Wildmote (v273): antes de Steam hay que buscar si es marca registrada; solo se miró que no hubiera otro juego en la web.

@@ -10,7 +10,7 @@ import { ate, mealFrac, taste } from '../ai/diet.js';
 import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
 import { burst } from '../core/fx.js';
-import { bergAt, bergsOf, bergById, firm, spotOn, radius } from './icebergs.js?v=465';
+import { bergAt, bergsOf, bergById, firm, spotOn, radius } from './icebergs.js?v=466';
 import { findPath } from '../ai/pathfinding.js';
 import { icyTile } from './ice-sea.js';
 import { isleTile } from './ice-isle.js';
@@ -113,7 +113,7 @@ export function voyage(grid, rng, o, tick, v, under) {
     const p = seaWetAt(grid, o.x, o.y) ? null : seaBy(grid, o.x, o.y, 6); if (!p || goTo(grid, o, p[0], p[1], v * 0.45, v) === 'lost') return stop();
     return true;
   }
-  if (D[i] <= 3) return stop();
+  if (D[i] <= 3) { const E = (grid.eth ??= {}); E.cruzaElMar = (E.cruzaElMar ?? 0) + 1; return stop(); }   // llegó a la otra costa
   if (!o.tripTo || Math.hypot(o.tripTo[0] - o.x, o.tripTo[1] - o.y) < 0.8 || tick > o.tripTo[2]) {
     let j = i; for (let k = 0; k < 6; k++) { let b = j; for (const q of [j - 1, j + 1, j - grid.w, j + grid.w, j - grid.w - 1, j - grid.w + 1, j + grid.w - 1, j + grid.w + 1]) if (D[q] < D[b] || (D[q] === D[b] && b !== j && rng() < 0.4)) b = q; if (b === j) break; j = b; }
     o.tripTo = [j % grid.w + 0.3 + rng() * 0.4, ((j / grid.w) | 0) + 0.3 + rng() * 0.4, tick + 500];
