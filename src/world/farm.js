@@ -8,6 +8,7 @@ import { growField } from './townplan.js';
 
 // Estados de una casilla de granja.
 export const FARM = { NONE: 0, ZONED: 1, TILLED: 2, SOWN: 3, RIPE: 4 };
+const HEAL = 0.12;                                                       // cuánto rebrota por día una casilla mordida que todavía crece
 export const GROW_DAYS = 8;           // de semilla a cosecha
 export const ROT_DAYS = 3;            // maduro sin cosechar, se pierde
 const GROW_SPEED = { [B.meadow]: 1.15, [B.savanna]: 0.8, [B.beach]: 0.5, [B.hills]: 0.85, [B.forest]: 0.9, [B.cherry]: 1, [B.jungle]: 0.6 };
@@ -86,6 +87,7 @@ export function farmSystem(grid, tick) {
     }
     if (grid.cropHurt?.has(i) && grid.farm[i] !== FARM.SOWN && grid.farm[i] !== FARM.RIPE) grid.cropHurt.delete(i);   // cosechado o perdido: arranca de cero
     if (grid.farm[i] === FARM.SOWN) {
+      const bit = grid.cropHurt?.get(i); if (bit > 0) { const v = bit - HEAL * 20 / TICKS_PER_DAY; if (v > 0) grid.cropHurt.set(i, v); else grid.cropHurt.delete(i); }   // el brote mordido rebrota
       grid.growth[i] += step * (GROW_SPEED[grid.map.bio[i]] ?? 1) * ashMul(grid, i);   // ceniza: casi no crece; después, tierra fértil
       if (grid.growth[i] >= 1) { grid.farm[i] = FARM.RIPE; grid.growth[i] = 0; }
     } else if (grid.farm[i] === FARM.RIPE) {
