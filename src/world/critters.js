@@ -11,7 +11,8 @@
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
-import { strandedWhaleText } from './whaling.js?v=393';
+import { strandedWhaleText } from './whaling.js?v=394';
+import { isSnake } from '../data/snake-kinds.js?v=394';
 import { mouthTo, meatAt, pounceOn, toNest, bringStep } from './bite.js';
 import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
 import { chorus, chorusPull, frogSuitor, hearBuzz, sharkBoss, tally } from '../ai/wild-ethology.js';
@@ -873,7 +874,7 @@ export function spawnDucks(grid, rng, list, L, n) {
   }
 }
 // Una vez por día: en la época de cría nacen los patitos; algunos no llegan a grandes (lucios, zorros, garzas).
-export const hunterName = (w, e) => ({ fox: 'zorro', wolf: 'lobo', bear: 'oso', snake: 'serpiente', ratel: 'tejón', meerkat: 'suricata' })[w?.get(e, 'Species')?.id] ?? 'cazado';   // quién lo cazó (para la cadena alimentaria)
+export const hunterName = (w, e) => ({ fox: 'zorro', wolf: 'lobo', bear: 'oso', snake: 'culebra', viper: 'víbora cornuda', cobra: 'cobra', boa: 'boa', ratel: 'tejón', meerkat: 'suricata' })[w?.get(e, 'Species')?.id] ?? 'cazado';   // quién lo cazó (para la cadena alimentaria)
 function duckDay(grid, rng, list, env, cs) {
   const spring = env.phase === 0 && env.sd >= 1, early = env.phase === 1 && env.sd <= 2;   // la época de poner, y los primeros días después
   if (!spring && !early) return null;
@@ -1676,13 +1677,13 @@ function reactions(w, grid, rng, list, tick, env) {
       }
     }
     if ((tick + f.e) % 10 === 0) {                                     // una serpiente o un zorro al acecho: si no lo vio a tiempo, la atrapa
-      const h = closest(f.x, f.y, 1.3, o => (o.id === 'snake' || o.id === 'fox') && !o.asleep);
+      const h = closest(f.x, f.y, 1.3, o => (isSnake(o.id) && o.id !== 'viper' || o.id === 'fox') && !o.asleep);
       if (h) {
-        const away = !waterBeside(grid, f.x, f.y), saw = notices(w, f, h.o, h.d, env.night) && h.o.id !== 'snake';   // la serpiente quieta en el pasto casi no se ve
+        const away = !waterBeside(grid, f.x, f.y), saw = notices(w, f, h.o, h.d, env.night) && !isSnake(h.o.id);   // la serpiente quieta en el pasto casi no se ve
         if (rng() < (saw ? 0.08 : 0.3) * (away ? 1.6 : 0.7) && pounceOn(w, grid, h.o.e, f.x, f.y, tick, 25)) {
-          die(f, h.o.id === 'snake' ? 'serpiente' : 'zorro'); burst(f.x, f.y, 'dust');
+          die(f, hunterName(w, h.o.e)); burst(f.x, f.y, 'dust');
           const nd = w.get(h.o.e, 'Needs'); if (nd) nd.hunger = Math.min(1, nd.hunger + 0.2);
-          say(grid, 'frogeaten', tick, 2400, f.x, f.y - 0.6, h.o.id === 'snake' ? '¡Una serpiente atrapó una rana!' : '¡Un zorro atrapó una rana!', '#ffd890');
+          say(grid, 'frogeaten', tick, 2400, f.x, f.y - 0.6, isSnake(h.o.id) ? '¡Una serpiente atrapó una rana!' : '¡Un zorro atrapó una rana!', '#ffd890');
           continue;
         }
         if (saw || h.o.id === 'fox') attacked(f, h.o.x, h.o.y, tick, h.o.id);   // se salvó: le va a tener miedo
@@ -2253,7 +2254,7 @@ export function eagleHome(grid, rng, taken) {
 // Presas al alcance del águila: lo que ve desde el aire (patos que no vuelan, animales chicos afuera). No sabe cuántos hay
 // de cada uno en la isla: elige entre lo que ve, según lo que le gusta y lo que le viene saliendo bien. Si una presa se le
 // escapa una y otra vez, la deja de lado y prueba con otra; lo que escasea, de por sí lo ve poco.
-const EAGLE_PREY = new Set(['meerkat', 'mouse', 'rabbit', 'chicken', 'snake']);
+const EAGLE_PREY = new Set(['meerkat', 'mouse', 'rabbit', 'chicken', 'snake', 'viper', 'cobra']);
 function eaglePrey(grid, env, e) {
   const out = [];
   for (const c of grid.critters) {
@@ -2304,7 +2305,7 @@ function eaglePrey(grid, env, e) {
   }
   return best;
 }
-const EAGLE_ATE = { meerkat: 'una suricata', penguin: 'un pichón de pingüino', parrot: 'un loro', toucan: 'un tucán', sloth: 'un perezoso', caiman: 'un cocodrilito', owl: 'un búho', frog: 'una rana', duck: 'un pato', mouse: 'un ratón', rabbit: 'un conejo', chicken: 'una gallina salvaje', snake: 'una serpiente', fish: 'un pez', crab: 'un cangrejo', hatchling: 'una tortuguita', tortoise: 'una tortuga de tierra', monkey: 'un mono', carrion: 'carroña' };
+const EAGLE_ATE = { meerkat: 'una suricata', penguin: 'un pichón de pingüino', parrot: 'un loro', toucan: 'un tucán', sloth: 'un perezoso', caiman: 'un cocodrilito', owl: 'un búho', frog: 'una rana', duck: 'un pato', mouse: 'un ratón', rabbit: 'un conejo', chicken: 'una gallina salvaje', snake: 'una culebra', viper: 'una víbora', cobra: 'una cobra', fish: 'un pez', crab: 'un cangrejo', hatchling: 'una tortuguita', tortoise: 'una tortuga de tierra', monkey: 'un mono', carrion: 'carroña' };
 // Las piedras más cercanas (para soltar ahí a la tortuga), o null.
 function rockNear(grid, x, y, r) {
   let best = null, bd = r;

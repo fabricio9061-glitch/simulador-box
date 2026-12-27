@@ -1,4 +1,5 @@
 import { animalFrame } from './hd-animals.js';
+import { isSnake } from '../data/snake-kinds.js?v=394';
 import { readPixels } from './read-pixels.js';
 import { outlineOf, rimOf } from './pixel-light.js';
 // Sprites pixel art de 16x12 mirando a la derecha, armados con letras.
@@ -188,7 +189,7 @@ function palette(species, look) {
       f: mix(color, '#000000', 0.45), K: '#2a2020', A: mix(color, '#000000', 0.3), D: mix(color, '#000000', 0.35) };
   }
   if (species === 'sheep') return { L: color, S: mix(color, '#000000', 0.15), W: '#3a3430', A: '#3a3430', E: '#f4f1ea', e: '#3a3430', x: '#5a2020', N: '#2a2422', M: '#4a4440', f: '#2e2a28', w: '#3a3430', K: '#1e1a18' };
-  if (species === 'snake') return { W: color, L: mix(color, '#ffffff', 0.3), w: mix(color, '#000000', 0.28), S: mix(color, '#000000', 0.5), M: mix(color, '#f0e0a0', 0.55),
+  if (isSnake(species)) return { W: color, L: mix(color, '#ffffff', 0.3), w: mix(color, '#000000', 0.28), S: mix(color, '#000000', 0.5), M: mix(color, '#f0e0a0', 0.55),
     D: '#1a1418', E: '#e8c040', e: mix(color, '#000000', 0.5), x: '#5a2020', N: '#d23a4a', T: color, K: '#2a2020', A: color, f: color, H: color, h: color, n: color, U: color };
   if (species === 'chicken') return { W: color, w: mix(color, '#000000', 0.2), T: mix(color, '#000000', 0.35), H: '#d23a3a', E: '#1a1418', e: mix(color, '#000000', 0.4), x: '#5a2020', N: '#e8b23a', D: '#d23a3a', K: '#e8b23a' };
   return {

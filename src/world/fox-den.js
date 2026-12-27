@@ -199,7 +199,7 @@ function evict(ctx, e, o) {
   note(o, tick, 'Una zorra se la quedó: echó a los conejos y la agranda'); count(ctx.grid, 'zorraAgranda');
 }
 
-const PREY = { rabbit: 'un conejo', chicken: 'una gallina', mouse: 'un ratón', snake: 'una serpiente', duck: 'un pato', frog: 'una rana' };
+const PREY = { rabbit: 'un conejo', chicken: 'una gallina', mouse: 'un ratón', snake: 'una culebra', duck: 'un pato', frog: 'una rana' };
 // ---------------- las tareas ----------------
 export const DEN_JOBS = {
   DenDig: {

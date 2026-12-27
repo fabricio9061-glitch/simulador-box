@@ -26,7 +26,7 @@ export const titleOf = W => (W.rank === 'king' ? (W.fem ? 'la reina ' : 'el rey 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const townOf = (w, e) => w.get(e, 'Home')?.village ?? 0;
 // Qué fue de cada uno. scare: cuánto asusta una muerte así; ill: se contagia.
-const HOW = { lobo: [0.75, 'lo mató un lobo'], oso: [0.8, 'lo mató un oso'], zorro: [0.4, 'lo atacó un zorro'], jaguar: [0.8, 'lo mató un jaguar'], cocodrilo: [0.8, 'lo agarró un cocodrilo'], serpiente: [0.6, 'lo picó una serpiente'],
+const HOW = { lobo: [0.75, 'lo mató un lobo'], oso: [0.8, 'lo mató un oso'], zorro: [0.4, 'lo atacó un zorro'], jaguar: [0.8, 'lo mató un jaguar'], cocodrilo: [0.8, 'lo agarró un cocodrilo'], serpiente: [0.6, 'lo picó una serpiente'], cobra: [0.6, 'lo picó una cobra'], 'víbora cornuda': [0.6, 'lo picó una víbora'],
   guerra: [0.55, 'cayó en la guerra'], soldados: [0.55, 'cayó en la guerra'], rayo: [0.7, 'le cayó un rayo'], fuego: [0.6, 'murió en el fuego'], lava: [0.7, 'lo alcanzó la lava'], explosión: [0.7, 'murió en una explosión'], meteorito: [0.8, 'le cayó un meteorito'],
   enfermedad: [0.4, 'se lo llevó una enfermedad', 1], gripe: [0.4, 'se lo llevó la gripe', 1], infección: [0.4, 'se lo llevó una infección', 1], infeccion: [0.4, 'se lo llevó una infección', 1], radiación: [0.6, 'lo mató la radiación', 1],
   hambre: [0.35, 'murió de hambre'], sed: [0.35, 'murió de sed'], frío: [0.35, 'murió de frío'], vejez: [0.05, 'murió de viejo'], edad: [0.05, 'murió de viejo'], ahogado: [0.45, 'se ahogó'], ahogada: [0.45, 'se ahogó'],

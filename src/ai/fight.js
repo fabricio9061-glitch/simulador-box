@@ -17,6 +17,7 @@ import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, remember, aName, perceives } from './mind.js';
 import { mindOfC, die, dozing } from '../world/critter-mind.js';
+import { isSnake, VENOMOUS, biterName } from '../data/snake-kinds.js?v=394';
 import { fearOf, learnHurt, kindsName } from './learning.js';
 import { driftE, driftC } from './inner.js';
 import { kindred } from '../data/cerdoli.js';
@@ -27,7 +28,7 @@ export const DEFENSE = {
   wolf: { hit: 11, did: 'me mordió', ally: 0.6 },
   fox: { hit: 5, did: 'me mordió' },
   bear: { hit: 26, did: 'me dio un zarpazo' },
-  snake: { hit: 3, did: 'me picó', venom: 14 },
+  snake: { hit: 0.8, did: 'me mordió' }, viper: { hit: 3, did: 'me picó', venom: 12 }, cobra: { hit: 4, did: 'me picó', venom: 20 }, boa: { hit: 7, did: 'me mordió y no me soltaba' },
   boar: { hit: 13, did: 'me clavó los colmillos', ally: 0.5 },
   pig: { hit: 6, did: 'me mordió', ally: 0.4, male: 10, maleDid: 'me clavó los colmillos' },   // el cerdo que se hace salvaje echa colmillos
   cerdoli: { hit: 9, did: 'me mordió', ally: 0.45, male: 12, maleDid: 'me clavó los colmillos' },
@@ -213,23 +214,22 @@ export function snakeGuard(w, rng, tick) {
   if (tick % 10) return;
   let snakes = null;
   for (const e of w.query('Species', 'Position', 'Brain')) {
-    if (w.get(e, 'Species').id !== 'snake' || w.has(e, 'Carcass')) continue;
+    if (!VENOMOUS.has(w.get(e, 'Species').id) || w.has(e, 'Carcass')) continue;
     const b = w.get(e, 'Brain');
     if (b.asleep || b.inDen) continue;
     (snakes ??= []).push(e);
   }
   if (!snakes) return;
-  const prey = SPECIES.snake.prey ?? [];
   let ground = null;                                                     // las criaturas que andan por el suelo
   for (const c of G?.critters ?? []) if (GROUND.has(c.k) && !c.gone && (c.z ?? 0) < 0.3 && !dozing(c)) (ground ??= []).push(c);
   for (const s of snakes) {
-    const p = w.get(s, 'Position'), sm = mindOf(w, s);
+    const p = w.get(s, 'Position'), sm = mindOf(w, s), sid = w.get(s, 'Species').id, prey = SPECIES[sid].prey ?? [];
     for (const o of w.query('Species', 'Position', 'Mover', 'Health')) {
       if (o === s) continue;
       const q = w.get(o, 'Position');
       if (Math.abs(q.x - p.x) > 1.1 || Math.abs(q.y - p.y) > 1.1) continue;
       const id = w.get(o, 'Species').id, mv = w.get(o, 'Mover');
-      if (id === 'snake' || prey.includes(id) || ((SPECIES.snake.preyYoung ?? []).includes(id) && lifeStage(w, o) === 'young') || w.has(o, 'Person') || w.has(o, 'Carcass') || w.get(o, 'Livestock')?.penned || w.get(o, 'Brain')?.asleep || !mv.path?.length) continue;
+      if (isSnake(id) || prey.includes(id) || ((SPECIES[sid].preyYoung ?? []).includes(id) && lifeStage(w, o) === 'young') || w.has(o, 'Person') || w.has(o, 'Carcass') || w.get(o, 'Livestock')?.penned || w.get(o, 'Brain')?.asleep || !mv.path?.length) continue;
       const d = Math.hypot(q.x - p.x, q.y - p.y), saw = w.get(o, 'Brain') && perceives(w, o, s, d, p);
       if (rng() >= 0.06 * (0.6 + sm.nervous) * (mv.run ? 1.5 : 1) * (saw ? 0.3 : 1)) continue;
       stepBite(w, rng, tick, s, o, q);
@@ -243,17 +243,17 @@ export function snakeGuard(w, rng, tick) {
   }
 }
 function stepBite(w, rng, tick, s, o, q) {
-  const id = idF(w, o), size = sizeF(w, s), D = DEFENSE.snake;
-  const dead = hurtF(w, o, D.hit * size, 'serpiente') || poisonF(w, o, D.venom * size);
+  const id = idF(w, o), size = sizeF(w, s), kind = w.get(s, 'Species').id, D = DEFENSE[kind], by = SPECIES[kind].name.toLowerCase();
+  const dead = hurtF(w, o, D.hit * size, by) || poisonF(w, o, D.venom * size, by);
   const L = learnerF(w, o), sp = w.get(s, 'Position');
   if (L && !dead) {
-    learnHurt(L, 'snake', 0.55, tick, true);
-    L.fight = { k: 'snake', at: tick, role: 'stepped' };
-    remember(L, 'danger', Math.floor(sp.x), Math.floor(sp.y), tick, 1.2, 'snake');
+    learnHurt(L, kind, 0.55, tick, true);
+    L.fight = { k: kind, at: tick, role: 'stepped' };
+    remember(L, 'danger', Math.floor(sp.x), Math.floor(sp.y), tick, 1.2, kind);
     if (isE(o)) { const b = w.get(o, 'Brain'); if (b) b.retreat = { x: sp.x, y: sp.y, until: tick + 120 }; }   // pega un salto y se aleja
   }
   const sb = w.get(s, 'Brain'); if (sb) sb.fight = { k: id, at: tick, role: 'warn' };
-  floatText(q.x, q.y - 1.1, dead ? `¡Una serpiente mató ${aName(id).replace(/^un /, 'a un ').replace(/^una /, 'a una ')}!` : '¡Lo picó una serpiente!', '#c8e07a');
+  floatText(q.x, q.y - 1.1, dead ? `¡${cap(biterName(by))} mató ${aName(id).replace(/^un /, 'a un ').replace(/^una /, 'a una ')}!` : `¡Lo picó ${biterName(by)}!`, '#c8e07a');
   note(`pisó:${id}`, r => { if (dead) r.dead++; });
   // El grande y valiente a veces le devuelve el golpe (un zarpazo, una pisada): la víbora también se juega la vida.
   if (!dead && rng() < 0.35 * mindF(w, o).bold) {
@@ -277,11 +277,11 @@ export function stepSting(w, rng, tick, s, o) {
 const g = (fem, m, f) => fem ? f : m;
 // calm: está tranquilo (paseando, descansando): también le viene a la cabeza la presa que dejó pasar por miedo.
 export function fightThought(L, tick, fem, venom = 0, calm = false, by = 'serpiente') {
-  if (venom > 0.5) return `Me picó ${by === 'escorpión' ? 'un escorpión' : 'una serpiente'}: me duele todo el cuerpo. Me quedo ${g(fem, 'quieto', 'quieta')} hasta que se me pase.`;
+  if (venom > 0.5) return `Me picó ${biterName(by)}: me duele todo el cuerpo. Me quedo ${g(fem, 'quieto', 'quieta')} hasta que se me pase.`;
   const f = L?.fight;
   if (!f || tick - f.at > 300) {
     const p = L?.passed, la = /^una /.test(aName(p?.k ?? '')) ? 'la' : 'lo';
-    return calm && p && tick - p.at < 120 ? `Vi ${aName(p.k)}, pero ${kindsName(p.k)} ${p.k === 'snake' || p.k === 'scorpion' ? 'pican' : 'se defienden fuerte'}: ${la} dejo pasar.` : null;
+    return calm && p && tick - p.at < 120 ? `Vi ${aName(p.k)}, pero ${kindsName(p.k)} ${VENOMOUS.has(p.k) || p.k === 'scorpion' ? 'pican' : 'se defienden fuerte'}: ${la} dejo pasar.` : null;
   }
   const k = aName(f.k), K = cap(k), them = kindsName(f.k);
   switch (f.role) {
@@ -289,7 +289,7 @@ export function fightThought(L, tick, fem, venom = 0, calm = false, by = 'serpie
       ? `¡${K} se defendió: ${f.did}! Me voy ${g(fem, 'herido', 'herida')}. Con ${them} no me meto más, salvo que me esté muriendo de hambre.`
       : `¡${K} se defiende: ${f.did}! Pero no ${/^una /.test(k) ? 'la' : 'lo'} suelto.`;
     case 'def': return f.won ? `¡${K} me quiso cazar y ${f.allies ? 'entre todos lo hicimos huir' : 'lo hice huir'}!` : null;
-    case 'stepped': return f.k === 'scorpion' ? `¡Me picó un escorpión que no vi en la arena! Ahora miro dónde piso.` : `¡Me picó una serpiente que no vi entre el pasto! Ahora, si veo una, me aparto.`;
+    case 'stepped': return f.k === 'scorpion' ? `¡Me picó un escorpión que no vi en la arena! Ahora miro dónde piso.` : `¡Me picó ${aName(L.fight.k)} que no vi! Ahora, si veo una, me aparto.`;
     case 'warn': return `${K} casi me pisa: le piqué para que se fuera.`;
     case 'hit': return `¡${K} me pisó y ${f.did}! Me voy a esconder.`;
     case 'stomp': return `¡Me picó ${k}, pero me di vuelta y ${f.won ? 'la eché' : 'le devolví el golpe'}!`;

@@ -5,10 +5,10 @@ import { mindOf } from '../mind.js';
 import { TICKS_PER_DAY } from '../../core/time.js';
 import { burst } from '../../core/fx.js';
 import { nameOf } from '../../world/family.js';
-import { force } from '../../world/claims.js?v=393';
-import { blow, gap, humOf, swing } from '../../world/brawl.js?v=393';
-import { temperOf } from '../../world/society.js?v=393';
-import { ASKS, commanded, mercy, plead, settled, shields, toCommand } from '../../world/orders.js?v=393';
+import { force } from '../../world/claims.js?v=394';
+import { blow, gap, humOf, swing } from '../../world/brawl.js?v=394';
+import { temperOf } from '../../world/society.js?v=394';
+import { ASKS, commanded, mercy, plead, settled, shields, toCommand } from '../../world/orders.js?v=394';
 
 const at = (w, e) => w.get(e, 'Position');
 const face = (w, e, o) => { const p = at(w, e), q = at(w, o); p.dir = 'side'; if (Math.abs(q.x - p.x) > 0.1) p.face = q.x > p.x ? 1 : -1; };

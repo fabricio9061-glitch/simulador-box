@@ -15,6 +15,7 @@
 // · Gallina: se baña en tierra. · Conejo: pega saltos de contento. · Conejo y ratón: se lavan la cara y las orejas.
 // · Serpiente: de mañana se estira al sol; caliente es más rápida y digiere mejor.
 import { SPECIES } from '../data/species.js';
+import { isSnake } from '../data/snake-kinds.js?v=394';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from './mind.js';
@@ -192,7 +193,7 @@ export function ethologyScores(ctx, e, o) {
       }
       break;
     }
-    case 'snake':
+    case 'snake': case 'cobra':
       if (!wet && hour >= 7 && hour < 11 && (b.warmUntil ?? 0) < tick && n.hunger > 0.12 && (n.thirst ?? 1) > 0.2) o.Bask = job === 'Bask' ? 1.4 : 1.25;   // primero entrar en calor
       break;
     case 'rabbit': case 'mouse':
@@ -295,6 +296,6 @@ export function ethologyText(w, e, tick) {
   if (M.fedN) out.push(`Les dio de comer a los cachorros ${M.fedN === 1 ? 'una vez' : `${M.fedN} veces`}.`);
   if (id === 'fox' && M.jumps) out.push(`Saltó sobre ${M.jumps === 1 ? 'un ratón' : `${M.jumps} ratones`} que oyó: ${M.hits ? `agarró ${M.hits}` : 'no agarró ninguno'}.`);
   if (M.fooled) out.push(M.fooled >= 3 ? 'Aprendió que la pata que arrastra un ala está fingiendo: ya no la sigue.' : `Una pata que fingía un ala rota ${a_(fem, 'lo', 'la')} engañó ${M.fooled === 1 ? 'una vez' : `${M.fooled} veces`}.`);
-  if (id === 'snake' && (b.warmUntil ?? 0) > tick) out.push('Está tibia del sol: anda más rápido y digiere mejor.');
+  if (isSnake(id) && (b.warmUntil ?? 0) > tick) out.push('Está tibia del sol: anda más rápido y digiere mejor.');
   return out.join(' ');
 }

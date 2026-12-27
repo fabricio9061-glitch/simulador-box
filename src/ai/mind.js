@@ -11,6 +11,7 @@
 //   Las crías aprenden de la madre (nacen sabiendo lo que ella sabe, un poco más borroso).
 // · Caprichos: unas ganas propias que cambian de a poco (hoy pasea más, mañana se echa a rumiar).
 import { SPECIES } from '../data/species.js';
+import { SNAKES } from '../data/snake-kinds.js?v=394';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
@@ -55,7 +56,7 @@ export function traitWords(mind, female, max = 3) {
 
 // Qué tan atento vive cada especie (la gallina, el conejo y el ciervo levantan la cabeza mucho más que la vaca o el oso);
 // el carácter lo mueve para un lado o para el otro.
-const VIGIL = { meerkat: 0.95, aardvark: 0.6, ratel: 0.2, cow: 0.25, sheep: 0.5, chicken: 0.8, wolf: 0.4, fox: 0.7, rabbit: 1, mouse: 1, snake: 0.3, deer: 0.9, goat: 0.6, boar: 0.5, pig: 0.3, cerdoli: 0.4, elephant: 0.3, bear: 0.2 };
+const VIGIL = { meerkat: 0.95, aardvark: 0.6, ratel: 0.2, cow: 0.25, sheep: 0.5, chicken: 0.8, wolf: 0.4, fox: 0.7, rabbit: 1, mouse: 1, snake: 0.3, viper: 0.2, cobra: 0.5, boa: 0.2, deer: 0.9, goat: 0.6, boar: 0.5, pig: 0.3, cerdoli: 0.4, elephant: 0.3, bear: 0.2 };
 export const vigilance = (w, e) => clamp((VIGIL[w.get(e, 'Species').id] ?? 0.5) + (mindOf(w, e).nervous - 0.5) * 0.6 + stressOf(w, e) * 0.45, 0, 1);   // con los nervios de punta, levanta más la cabeza (y come menos)
 
 // ---- sentidos ----
@@ -108,6 +109,7 @@ export function perceives(w, e, o, d, q = w.get(o, 'Position')) {
   let r = osp.stealth ? sp.sight * (0.85 + 0.3 * mind.nervous) * osp.stealth * (night && !sp.nocturnal ? 0.7 : 1) : sightOf(w, e, mind);
   if (!osp.stealth && oj?.type === 'Hunt' && !w.get(o, 'Mover')?.run) r *= 0.8;   // agazapado
   else if (w.get(o, 'Mover')?.sneak && !w.get(o, 'Mover').run) r *= 0.7 - 0.2 * (w.get(o, 'Skills')?.hunt ?? 0);   // cazador agachado entre el pasto (el que sabe, se ve menos)
+  if (w.get(o, 'Brain')?.buried) r *= 0.12; else if (w.get(o, 'Brain')?.perched != null) r *= 0.5;   // la víbora bajo la arena, la boa en su rama (ai/snakes.js)
   if (d > r) return 0;
   if (d < 1.3) return 1;                                                // pegado: se da cuenta igual
   const p = w.get(e, 'Position');
@@ -283,7 +285,7 @@ export function applyWhims(scores, e, tick, rng) {
 }
 
 // Artículo y nombre de una especie ("un lobo", "una serpiente").
-const FEM = new Set(['seal', 'snake', 'cow', 'sheep', 'chicken', 'goat', 'frog', 'turtle', 'tortoise', 'swallow', 'whale', 'orca', 'heron', 'piranha']);   // vaca, oveja, gallina, cabra, serpiente, rana...
+const FEM = new Set(['seal', ...SNAKES, 'cow', 'sheep', 'chicken', 'goat', 'frog', 'turtle', 'tortoise', 'swallow', 'whale', 'orca', 'heron', 'piranha']);   // vaca, oveja, gallina, cabra, serpiente, rana...
 // Las criaturas chicas (patos, monos, ranas...) no están en SPECIES: sus nombres.
 export const OTHER = { orca: 'orca', seal: 'foca', penguin: 'pingüino', polar: 'oso polar', parrot: 'loro', toucan: 'tucán', sloth: 'perezoso', piranha: 'piraña', heron: 'garza', caiman: 'cocodrilo', duck: 'pato', frog: 'rana', scorpion: 'escorpión', crab: 'cangrejo', turtle: 'tortuga marina', tortoise: 'tortuga de tierra', monkey: 'mono', swallow: 'golondrina', owl: 'búho', eagle: 'águila', vulture: 'buitre', jaguar: 'jaguar', shark: 'tiburón', whale: 'ballena', krill: 'krill', bat: 'murciélago', anteater: 'oso hormiguero', boat: 'bote' };
 export const aName = id => id === 'human' ? 'un aldeano' : `${FEM.has(id) ? 'una' : 'un'} ${SPECIES[id]?.name.toLowerCase() ?? OTHER[id] ?? 'animal'}`;
