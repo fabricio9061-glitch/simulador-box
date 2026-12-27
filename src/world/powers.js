@@ -8,7 +8,7 @@
 // sigue su vida desde ahí, sea donde sea: del agua sale nadando, de la lava corriendo, los peces coletean.
 // La lista grid.aloft no se guarda; al abrir una partida se arma de nuevo con los que quedaron en el aire, y caen.
 import { SPECIES } from '../data/species.js';
-import { cada } from '../data/snake-kinds.js?v=421';
+import { cada } from '../data/snake-kinds.js?v=422';
 import { FIRST_LAND } from './biomes.js';
 import { lifeStage } from '../entities/spawn.js';
 import { landedOn, tileAt, wetAt } from './anywhere.js';
@@ -201,6 +201,7 @@ function bugDown(b) {
   else if (b.k === 'nymph') { if (b.s === 'split') return; b.wet = null; b.prey = null; }
   else if (b.k === 'dragonfly') { b.z = 0.3; b.vx = b.vy = 0; b.t = 0; b.to = b.prey = b.foe = b.perch = null; if (b.s !== 'dry') b.s = 'fly'; }   // si era un macho, vuelve a su orilla
   else if (b.k === 'maggot') { if (b.s === 'pupa') return; b.wet = null; b.home = null; }   // cae en el agua o en tierra, y sigue desde ahí (maggots.js)
+  else if (b.k === 'beetle') { if (b.s === 'pupa') return; b.s = 'rest'; b.goal = b.prey = null; b.tx = b.ty = undefined; b.t = 20; b.out = 1; }   // se queda un momento quieto y sigue con lo suyo (beetles.js)
   else { b.s = b.k === 'caterpillar' ? 'crawl' : 'sit'; b.p = 0; b.t = 20; b.out = 1; }
 }
 

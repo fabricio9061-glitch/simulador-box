@@ -6,7 +6,7 @@
 import { hash } from '../core/rng.js';
 
 const NEW = 0.4, KEEP = 0.4, KINDS = [['spots', 0.52], ['dark', 0.76], ['small', 0.94], ['white', 1]];
-const PLAIN = new Set(['bee', 'ant', 'termite', 'fly', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'maggot', 'spider', 'dragonfly', 'nymph', 'krill', 'whale']);   // de estos no se notaría
+const PLAIN = new Set(['bee', 'ant', 'termite', 'fly', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'maggot', 'beetle', 'spider', 'dragonfly', 'nymph', 'krill', 'whale']);   // de estos no se notaría
 let seq = 0;
 const roll = s => hash(++seq, s, 87);
 // Cuánto pesa en las crías lo que juntó un padre: 0 a 1.

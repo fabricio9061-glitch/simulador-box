@@ -1,6 +1,7 @@
 import { releaseFlies } from './flies.js';
 import { releaseDragonflies } from './dragonflies.js';
 import { releaseMaggots } from './maggots.js';
+import { releaseBeetles } from './beetles.js';
 import { releaseSpiders } from './spiders.js';
 // Vida → Murciélagos, Grillos, Orugas y Moscas: soltarlos donde se toca, como a los demás.
 // (Módulo aparte para que una versión vieja guardada en caché de critters.js o insects.js no rompa el juego.)
@@ -26,6 +27,7 @@ export function releaseSmall(grid, kind, x, y, tick, rng = Math.random) {
   if (kind === 'spider') return releaseSpiders(grid, x, y, tick, rng);
   if (kind === 'dragonfly' || kind === 'nymph') return releaseDragonflies(grid, kind, x, y, tick, rng);
   if (kind === 'maggot') return releaseMaggots(grid, x, y, tick, rng);
+  if (kind === 'beetle') return releaseBeetles(grid, x, y, tick, rng);
   const bugs = grid.bugs ??= [];
   for (let k = 0; k < 4; k++) {
     const bx = x + 0.5 + (rng() - 0.5) * 2, by = y + 0.5 + (rng() - 0.5) * 2, face = rng() < 0.5 ? -1 : 1;
