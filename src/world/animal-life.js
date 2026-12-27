@@ -13,6 +13,7 @@ import { NORTHERN } from './habitat.js';
 import { MOLTS, molt } from './winter-coat.js';
 import { hotNow } from './climate.js';
 import { kindred } from '../data/cerdoli.js';
+import { foreign } from '../ai/pride.js';
 import { TEMPER, provoke, soloWish } from '../ai/temper.js';
 
 // Especies que viven en grupo: les hace falta la compañía de los suyos. Los lobos, de su manada.
@@ -124,7 +125,7 @@ export const CONTACT = { lion: 60, meerkat: 20, elephant: 70, wolf: 45, deer: 20
 export function nearestGroup(w, e) {
   const id = w.get(e, 'Species').id, p = w.get(e, 'Position'), mates = [], R = CONTACT[id] ?? 18;
   for (const o of w.query('Species', 'Position', 'Health')) {
-    if (o === e || !kindred(w.get(o, 'Species').id, id) || w.get(o, 'Livestock')?.penned) continue;
+    if (o === e || !kindred(w.get(o, 'Species').id, id) || w.get(o, 'Livestock')?.penned || foreign(w, e, o)) continue;
     const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
     if (d < R) mates.push([q.x, q.y, d]);
   }
@@ -202,7 +203,7 @@ export function suckling(w, e) {
   const sp = SPECIES[w.get(e, 'Species').id], a = w.get(e, 'Age');
   if (sp.eggs || !a || w.has(e, 'Person')) return false;
   const mom = w.get(e, 'Family')?.mother;
-  return mom != null && w.has(mom, 'Health') && a.ticks < sp.adultDays * TICKS_PER_DAY * (sp.diet === 'meat' ? 0.6 : 0.45);
+  return mom != null && w.has(mom, 'Health') && a.ticks < sp.adultDays * TICKS_PER_DAY * (sp.wean ?? (sp.diet === 'meat' ? 0.6 : 0.45));
 }
 
 // Texto de las necesidades nuevas para la ficha del animal.

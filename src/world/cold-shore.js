@@ -261,7 +261,7 @@ export function menaces(w, grid, tick) {
   const out = [];
   if (w) for (const e of w.query('Species', 'Position')) {
     const id = w.get(e, 'Species').id;
-    if ((id !== 'human' && id !== 'wolf' && id !== 'bear' && id !== 'fox') || w.has(e, 'Carcass')) continue;
+    if ((id !== 'human' && id !== 'wolf' && id !== 'lion' && id !== 'bear' && id !== 'fox') || w.has(e, 'Carcass')) continue;
     const b = w.get(e, 'Brain'); if (b?.asleep || b?.inside || b?.inDen) continue;
     const p = w.get(e, 'Position'); out.push({ x: p.x, y: p.y, e, k: id });
   }

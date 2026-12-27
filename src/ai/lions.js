@@ -380,7 +380,7 @@ export function lionThought(w, e) {
     case 'TailPlay': return 'Esa cola se mueve... ¡es mía!';
     case 'LionDuel': return M.pride != null ? 'Este lugar tiene dueño. Que venga a sacármelo.' : 'Si le gano, la manada es mía.';
     case 'OustCub': return 'Esa cría es del que estaba antes.';
-    case 'Hunt': return j.tired ? 'Corrí todo lo que pude. Se me fue.' : j.pack && !b.job.eat ? '' : '';
+    case 'Hunt': return j.tired ? 'Corrí todo lo que pude. Se me fue.' : '';
   }
   return '';
 }

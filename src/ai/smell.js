@@ -24,6 +24,7 @@ import { smellAir } from './body.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TERRITORY, NEST_ZONE, noteMark } from './territory.js';
 import { lyingLow } from './ethology.js';
+import { samePride } from './pride.js';
 
 // Hasta dónde huele (casillas, con un olor fuerte y sin viento). 0: no huele (o no le sirve).
 export const NOSE = {
@@ -171,6 +172,7 @@ function rivalMark(w, me, fam, o, id) {
   if (w.get(o, 'Species')?.id !== id) return false;
   const ms = w.get(me, 'Sex')?.sex, os = w.get(o, 'Sex')?.sex;
   if (ms && os && ms !== os) return false;
+  if (id === 'lion' && samePride(w, me, o)) return false;                // la de su compañero de manada tampoco
   const f = w.get(o, 'Family');
   return !(f && (f.mother === me || f.father === me || o === fam?.father || (fam?.mother != null && f.mother === fam.mother)));
 }

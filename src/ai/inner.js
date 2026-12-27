@@ -57,6 +57,7 @@ import { aardvarkThought } from './aardvarks.js';
 import { petThought } from './pets.js?v=474';
 import { otterThought } from './otters.js?v=474';
 import { mooseThought } from './moose.js?v=474';
+import { lionThought } from './lions.js?v=474';
 import { snakeThought } from './snakes.js?v=474';
 import { critterEthThought } from './critter-ethology.js';
 import { moveThought } from './moving.js';
@@ -172,7 +173,7 @@ export function rallyTick(ctx) {
 
 // ---------------- planes de varios pasos ----------------
 const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Protect', 'Threaten', 'Charge', 'LeadAway', 'Defend', 'Stand', 'Rescue', 'Evacuate', 'Hold']);
-const PL_OF = { meerkat: 'las suricatas', sheep: 'las ovejas', goat: 'las cabras', deer: 'los ciervos', moose: 'los alces', cow: 'las vacas', elephant: 'los elefantes', boar: 'los jabalíes', pig: 'los cerdos', cerdoli: 'los cerdolíes', chicken: 'las gallinas' };
+const PL_OF = { meerkat: 'las suricatas', sheep: 'las ovejas', goat: 'las cabras', deer: 'los ciervos', moose: 'los alces', lion: 'los leones', cow: 'las vacas', elephant: 'los elefantes', boar: 'los jabalíes', pig: 'los cerdos', cerdoli: 'los cerdolíes', chicken: 'las gallinas' };
 const STEP = {
   PickFruit: 'cosechar los frutales',
   Drink: 'tomar agua', DrinkWater: 'tomar agua', Graze: 'comer', EatBerries: 'comer bayas', Root: 'hozar algo', EatStored: 'comer algo',
@@ -436,7 +437,7 @@ export function thoughtE(w, e, tick) {
   const G = gridNow(), at = w.get(e, 'Position');                // salió de su bioma a comer: sabe que no es su lugar y piensa volver (world/body-heat.js)
   const out = G && at && !w.has(e, 'Livestock') && !b.mv ? awayThought(b, rateAt(G, w.get(e, 'Species').id, at.x, at.y, b.likes), cur, n.hunger ?? 1) : '';
   if (out) return out;
-  const et = petThought(w, e, tick) || ethologyThought(w, e, tick, fem) || elephantThought(w, e) || meerkatThought(w, e) || ratelThought(w, e) || aardvarkThought(w, e) || otterThought(w, e, tick) || mooseThought(w, e) || snakeThought(w, e, tick);                           // lo propio de su especie (ai/ethology.js)
+  const et = petThought(w, e, tick) || ethologyThought(w, e, tick, fem) || elephantThought(w, e) || meerkatThought(w, e) || ratelThought(w, e) || aardvarkThought(w, e) || otterThought(w, e, tick) || mooseThought(w, e) || lionThought(w, e) || snakeThought(w, e, tick);                           // lo propio de su especie (ai/ethology.js)
   if (et) return et;
   if (cur === 'Wander' || b.settled2 != null && tick - b.settled2 < 900 && cur !== 'Flee' && cur !== 'FleeFire') { const mt = moveThought(b, tick, fem); if (mt) return mt; }   // se muda, o recién encontró lugar
   const ht = herdThought(b, cur, tick, fem);                             // manada, caza en equipo, pareja, barro (ai/herd.js)

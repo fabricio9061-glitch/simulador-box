@@ -23,6 +23,7 @@ import { DEFENSE, BODY, hurtF } from './fight.js';
 import { KEEP, claim, forgetKill } from './larder.js';
 import { bodyFood, FEET } from './reach.js';
 import { kin } from './herd.js';
+import { samePride } from './pride.js';
 import { findPath } from './pathfinding.js';
 
 // Cuánto impone cada uno (un lobo solo contra un oso no tiene chance; cuatro lobos, sí).
@@ -57,7 +58,7 @@ function friends(w, a, b) {
   const id = idOf(w, a);
   if (id !== idOf(w, b)) return false;
   if (COLONY.has(id)) return true;
-  if (isE(a)) return kin(w, a, b) || parents(w, a, b);
+  if (isE(a)) return kin(w, a, b) || parents(w, a, b) || id === 'lion' && samePride(w, a, b);
   return a.mom === b || b.mom === a || (a.mom && a.mom === b.mom) || a.mate === b || b.mate === a;
 }
 // ¿Tienen cachorros juntos? (la pareja de zorros)

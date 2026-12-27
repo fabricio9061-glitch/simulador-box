@@ -627,11 +627,12 @@ export const JOBS = {
     start(ctx, e, job) {
       const sp = SPECIES[ctx.w.get(e, 'Species').id];
       const smell = nearRange(sp, ctx.w.get(e, 'Needs'));
+      job.ran = 0; job.tired = false;
       const own = myKill(ctx.w, ctx.w.get(e, 'Brain'), ctx.tick), p0 = ctx.w.get(e, 'Position');   // se acuerda de dónde dejó su presa: vuelve a comer ahí
       const c = own && Math.hypot(own.x - p0.x, own.y - p0.y) < 45 ? { e: own.e } : carcassNear(ctx.w, e, smell);
       job.target = c ? c.e : preyNear(ctx.w, e, smell, ctx.tick)?.e;
       if (c && own && c.e === own.e) { job.back = true; job.label = own.car.hid ? 'Vuelve a su presa escondida' : 'Vuelve a comer de su presa'; }
-      job.repathAt = 0; job.giveUpAt = ctx.tick + Math.round(250 + 200 * mindOf(ctx.w, e).bold); job.nextBite = 0; job.egg = null;   // el valiente insiste más
+      job.repathAt = 0; job.giveUpAt = ctx.tick + Math.round((sp.rush ? 550 : 250) + 200 * mindOf(ctx.w, e).bold); job.nextBite = 0; job.egg = null;   // el valiente insiste más
       const egg = !c && sp.eatsEggs ? eggNear(ctx.w, e, smell) : null;  // un nido con huevos: presa fácil
       if (egg && (job.target == null || rng01(ctx) < 0.5)) { job.egg = egg.e; job.target = null; job.label = 'Buscando huevos'; }
       // Caza en manada (ai/herd.js): lo llamó uno de los suyos, o sale él y arrastra a los que andan cerca.
@@ -724,6 +725,10 @@ export const JOBS = {
         return 'RUNNING';
       }
       if (!carcass && ctx.tick > job.giveUpAt) { learnHunt(w.get(e, 'Brain'), w.get(t, 'Species')?.id, false); return 'FAIL'; }   // se escapó (y aprende)
+      if (!carcass && sp0.sprint && mover.run && ++job.ran > sp0.sprint) {   // el león corre rápido, pero muy poco: se cansa y la deja
+        job.tired = true; job.label = 'Se cansó de correr'; mover.path.length = 0; mover.run = false; count(ctx.grid, 'leonSeCansa');
+        learnHunt(w.get(e, 'Brain'), w.get(t, 'Species')?.id, false); (w.get(e, 'Brain').cooldown ??= {}).Hunt = ctx.tick + 250; return 'FAIL';
+      }
       if (!carcass && !job.spotSeen && d > 2.2 && spotted(ctx, e, t, job)) return 'FAIL';   // lo vieron venir: desiste
       if (!carcass && d < 8 && ctx.tick >= (job.bunchAt ?? 0)) {        // la manada se apiñó: le cuesta elegir una
         job.bunchAt = ctx.tick + 20;
@@ -746,7 +751,7 @@ export const JOBS = {
           if (!ctx.grid.passable(fx, fy) || !goTo(ctx, e, fx, fy, { maxNodes: 1200 })) { const [tx, ty] = tileOf(q); if (!goTo(ctx, e, tx, ty, { adjacent: true, maxNodes: 1500 })) return 'FAIL'; }
           job.repathAt = ctx.tick + 12;
         }
-        mover.run = d < 9;
+        mover.run = d < (sp0.rush ?? 9);
         job.label = 'Se abre por el costado para cortarle el paso';
         return 'RUNNING';
       }
@@ -755,8 +760,8 @@ export const JOBS = {
         if (!goTo(ctx, e, tx, ty, { adjacent: true, maxNodes: 1500 })) return 'FAIL';
         job.repathAt = ctx.tick + 15;
       }
-      mover.run = !carcass && d < (sp0.stealth ? 2.5 : 7 + 4 * mindOf(w, e).bold);   // acecha despacio y se lanza (el valiente, de más lejos); la serpiente, casi encima
-      job.label = carcass ? (job.back ? (carcass.hid ? 'Vuelve a su presa escondida' : 'Vuelve a comer de su presa') : 'Va a comer') : sp0.stealth ? 'Acechando' : role === 'chase' ? 'Corre detrás de la presa; los suyos la rodean' : job.odd ?? 'Cazando';
+      mover.run = !carcass && d < (sp0.stealth ? 2.5 : sp0.rush ? sp0.rush - 1 + 2 * mindOf(w, e).bold : 7 + 4 * mindOf(w, e).bold);   // acecha despacio y se lanza (el valiente, de más lejos); la serpiente, casi encima
+      job.label = carcass ? (job.back ? (carcass.hid ? 'Vuelve a su presa escondida' : 'Vuelve a comer de su presa') : 'Va a comer') : sp0.stealth || sp0.rush && !mover.run ? 'Acechando' : role === 'chase' ? 'Corre detrás de la presa; los suyos la rodean' : job.odd ?? 'Cazando';
       return 'RUNNING';
     },
     end(ctx, e) { ctx.w.get(e, 'Mover').run = false; },
@@ -875,7 +880,7 @@ export const JOBS = {
         const c = CONTACT_CALL[w.get(e, 'Species').id], p = w.get(e, 'Position');
         if (c && tick >= (b.callAt ?? 0)) { floatText(p.x, p.y - 1.1, c, '#e8e0c8'); b.callAt = tick + 260; }
       } else b.unheard = null;
-      if (call) job.label = call.by && call.by !== 'wolf' ? (call.why === 'comida' ? 'Va adonde la llama el gallo: encontró comida' : call.why === 'susto' ? 'Acude al llamado de los suyos después del susto' : 'Acude al llamado de los suyos') : 'Acude al aullido de la manada';
+      if (call) job.label = call.by === 'lion' ? (call.why === 'comida' ? 'Va a comer: los suyos cazaron algo' : 'Va hacia el rugido de los suyos') : call.by && call.by !== 'wolf' ? (call.why === 'comida' ? 'Va adonde la llama el gallo: encontró comida' : call.why === 'susto' ? 'Acude al llamado de los suyos después del susto' : 'Acude al llamado de los suyos') : 'Acude al aullido de la manada';
       job.ok = !!t && goTo(ctx, e, t[0], t[1], { adjacent: true, maxNodes: 3000 });
     },
     step(ctx, e, job) {

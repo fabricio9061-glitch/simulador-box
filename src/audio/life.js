@@ -34,6 +34,7 @@ const SAID = [
   [/^¡Guau, guau/, 'dog', 'alarm'], [/^¡Guau/, 'dog', 'call'], [/^¡?Miau/, 'cat', 'call'], [/^Prrr/, 'cat|meerkat', 'happy'], [/^¡Jssss/, 'cat', 'angry'],
   [/^¡(Uac|Uiiit)/, 'meerkat', 'alarm'], [/^pip\.\.\./, 'meerkat', 'call'], [/^Prrr\.\.\./, 'meerkat', 'happy'], [/^¡Jjj! ¡Jjj/, 'meerkat', 'angry'], [/^¡Jrrr/, 'ratel', 'angry'], [/^¡Fiii/, 'otter', 'call'], [/^¡Fsss/, 'otter', 'angry'], [/^¡Mmmrrr/, 'aardvark', 'angry'],
   [/^¡Pruu/, 'elephant', 'alarm'], [/^Rrrmm/, 'elephant', 'call'],
+  [/^¡Rroaar/, 'lion', 'angry'], [/^¡Rroooa/, 'lion', 'call'], [/^¡Rrou/, 'lion', 'happy'], [/^¡Rrr!/, 'lion', 'alarm'],
   [/^¡Auuu/, 'wolf', 'howl'], [/^¡Kikirik/, 'chicken', 'crow'], [/^¡Kiii! ¡Kiii/, 'chicken', 'alarm'], [/^¡Coo|^¡Co-c/, 'chicken', 'alarm'], [/^Coc/, 'chicken', 'call'], [/^¡Cloc|^¡Cocor/, 'chicken', 'happy'],
   [/^¡?Muu|^¡Mu!/, 'cow', 'call'], [/^¡?[Bb][eé]+/, 'sheep|goat', 'call'], [/^¡?Me[eé-]/, 'goat', 'call'], [/^¡Fff/, 'deer', 'alarm'], [/^¡Bruu/, 'moose', 'alarm'], [/^¡?Unnh/, 'moose', 'call'], [/^I+u*\.\.\.|^¡Mmh/, 'deer', 'call'], [/^¡Pum, pum!|^¡Pum!/, 'rabbit', 'alarm'], [/^¡Ii+!/, 'mouse', 'alarm'],
   [/^¡Oinc|^Oinc|^¡Gro|^¡Grrr-oinc|^Grru/, 'pig|boar|cerdoli', 'call'], [/^¡GRA/, 'bear', 'angry'], [/^¡Grrr/, 'wolf|fox|bear|dog', 'angry'], [/^¡Rrraa/, 'jaguar', 'angry'], [/^¡Jjjss/, 'caiman', 'angry'], [/^¡Sss/, 'snake|viper|cobra|boa', 'angry'], [/^¡Cuac/, 'duck', 'call'], [/^¡p[ií]o/i, 'duck|swallow|chicken', 'baby'], [/^croac|^croaaa/, 'frog', 'call'],

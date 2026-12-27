@@ -38,7 +38,7 @@ function trim(src) {                                                    // el di
   if (x1 < 0) return src;
   const [c, g] = make(x1 - x0 + 1, y1 - y0 + 1); g.drawImage(src, -x0, -y0); return c;
 }
-const COL = { bear: '#6b4a2e', rabbit: '#b59a7a', wolf: '#8d9299', fox: '#d9772b', deer: '#a8703f', moose: '#5a4030', cow: '#c98b5a', sheep: '#eeeae0', cerdoli: '#7a5d4c', goat: SPECIES.goat.colors[0], elephant: SPECIES.elephant.colors[0], meerkat: SPECIES.meerkat.colors[0], otter: SPECIES.otter.colors[0], dog: SPECIES.dog.colors[0], cat: SPECIES.cat.colors[0], snake: SPECIES.snake.colors[0], boa: SPECIES.boa.colors[0] };
+const COL = { lion: '#cfa05c', bear: '#6b4a2e', rabbit: '#b59a7a', wolf: '#8d9299', fox: '#d9772b', deer: '#a8703f', moose: '#5a4030', cow: '#c98b5a', sheep: '#eeeae0', cerdoli: '#7a5d4c', goat: SPECIES.goat.colors[0], elephant: SPECIES.elephant.colors[0], meerkat: SPECIES.meerkat.colors[0], otter: SPECIES.otter.colors[0], dog: SPECIES.dog.colors[0], cat: SPECIES.cat.colors[0], snake: SPECIES.snake.colors[0], boa: SPECIES.boa.colors[0] };
 const beast = (id, sex = 'M', young = false, color = COL[id]) => beastFrame(id, { sex, color, young, q: 0.37, shrink: (young ? 0.65 : 1) * (SPECIES[id].scale ?? 1) });
 const who = (color, sex = 'M', o = {}) => humanFrame({ color, hair: o.hair ?? '#5a3a22', skin: '#d9a47a' }, sex, o);
 const RED = '#c0504d', BLUE = '#4a78a8', GREEN = '#5a8a4a', OCHRE = '#c8963c';
@@ -79,6 +79,7 @@ const ART = {
   topo: () => [[portrait('mole'), 24, 39, 0, 1]], torito: () => [[half(portrait('isoca')), 14, 41], [portrait('torito'), 27, 36]], libelula: () => [[portrait('dragonfly'), 24, 27], [half(portrait('nymph')), 24, 41]],
   tela: () => [[web(), 24, 41], [half(portrait('spider')), 24, 32]], colores: () => [[portrait('chameleon'), 15, 34], [tinted(portrait('chameleon'), '#e8a02c'), 33, 40, 1]], zorritos: () => [[beast('fox', 'F'), 19, 36], [beast('fox', 'M', true), 36, 41, 1]],
   crecida: () => [[portrait('trucha'), 17, 33], [portrait('carpa'), 30, 41]], nadadora: () => [[beast('otter', 'F', true), 24, 37, 0, 1]],
+  rugido: () => [[beast('lion'), 24, 40, 0, 1]], leoncito: () => [[beast('lion', 'F'), 17, 38], [beast('lion', 'M', true), 35, 42, 1]],
   alcecito: () => [[beast('moose', 'M', true), 24, 41, 0, 1]], planta: () => [[beast('moose'), 16, 39], [half(beast('wolf')), 37, 40, 1]], cruce: () => [[lifeCanvas('iceberg'), 34, 32, 0, 1], [portrait('penguin'), 15, 40]],
   puas: () => [[portrait('hedgehog'), 24, 38]], torre: () => [[landCanvas('mound'), 24, 44, 0, 1]], baobab: () => [[half(treeFrame('baobab', 'baobab', 0)), 34, 37], [half(beast('elephant')), 15, 40]],
   clan: () => [[beast('meerkat', 'F'), 12, 37], [beast('meerkat'), 24, 35], [beast('meerkat', 'M', true), 36, 39, 1]], mascota: () => [[beast('dog'), 17, 38], [beast('cat', 'F', false, '#8a8a92'), 32, 42, 1]], ladrido: () => [[beast('dog'), 17, 40], [half(beast('wolf')), 37, 34]],
