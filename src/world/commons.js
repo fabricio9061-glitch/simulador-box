@@ -11,6 +11,7 @@ import { FARM } from './farm.js';
 import { findPath } from '../ai/pathfinding.js';
 import { canHut, spacious, hutSite } from './housing.js';
 import { canSettle } from './ground.js';
+import { shunned } from './shunned.js';
 import { coldFor } from './frost.js';
 import { keepColony, releaseKept, flowersAround, plantFlowers } from './insects.js';
 
@@ -237,10 +238,10 @@ function someoneNear(w, p, r) {
 export function commonsWant(w, grid, village, store, adults, pending) {
   const huts = village.huts?.length ?? 0;
   if (!plazaOf(w, village) && !pending(BUILD.PLAZA) && huts >= 3 && countOf(store, 'stone') >= 8) {
-    const s = plazaSite(w, grid, village.center); if (s) return [BUILD.PLAZA, s];
+    const s = plazaSite(w, grid, village.center); if (s && !shunned(village, ...s, 5, grid.tickNow ?? 0)) return [BUILD.PLAZA, s];
   }
   if (!alive(w, village.apiary) && !pending(BUILD.APIARY) && huts >= 4 && countOf(store, 'wood') >= 8 && flowersNear(grid, village.center) >= 8) {
-    const s = apiarySite(grid, village.center); if (s) return [BUILD.APIARY, s];
+    const s = apiarySite(grid, village.center); if (s && !shunned(village, ...s, 5, grid.tickNow ?? 0)) return [BUILD.APIARY, s];
   }
   if (!tavernOf(w, village) && !pending(BUILD.TAVERN) && huts >= 6 && adults >= 8 && countOf(store, 'wood') >= 14 && (alive(w, village.apiary) || countOf(store, 'wheat') >= 30)) {
     const s = tavernSite(grid, village); if (s) return [BUILD.TAVERN, s];

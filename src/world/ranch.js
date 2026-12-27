@@ -5,6 +5,7 @@ import { SPECIES } from '../data/species.js';
 import { layEgg } from '../systems/reproduction.js';
 import { fitPen, penGate, penTiles } from './pen-shape.js';
 import { fellYard, penYard } from './pen-yard.js';
+import { shunned } from './shunned.js';
 import { landField, wallMask, buildingsOf, behindDen } from './townplan.js';
 
 export const KEEP_CHICKENS = 8;   // con menos gallinas que esto, los huevos fecundados se dejan empollar
@@ -136,7 +137,7 @@ export function planPens(w, grid, village, tick, adults) {
   const { D } = landField(grid, village.center, 40, village.id ?? 0), mask = wallMask(grid, village), homes = buildingsOf(grid, village), G = grid.w, spots = [];
   for (let oy = cy - 30; oy <= cy + 30; oy++) for (let ox = cx - 30; ox <= cx + 30; ox++) {   // cerca caminando, con pasto, sin comerse el campo ni la calle
     const mx = ox, my = oy, d = grid.inside(mx, my) ? D[my * G + mx] : Infinity;
-    if (d === Infinity || d < 7) continue;
+    if (d === Infinity || d < 7 || shunned(village, mx, my, 9, tick)) continue;
     let s = d + (mask && !mask[my * G + mx] ? 8 : 0) + (grid.terr && grid.terr[my * G + mx] !== vid ? 10 : 0) + behindDen(grid, village.center, mx, my), home = Infinity;
     for (const [x, y, kind] of homes) { const g = Math.max(Math.abs(x - mx), Math.abs(y - my)); home = Math.min(home, g); if (kind === 'hut' && g < 7) s += (7 - g) * 3; }   // el olor, lejos de las camas
     if (home > 10) s += (home - 10) * 2;
