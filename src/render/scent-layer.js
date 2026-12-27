@@ -2,7 +2,7 @@
 // Rojo: los cazadores · verde: los que comen plantas (y los bichos) · azul: la gente · violeta: carroña ·
 // ámbar: marcas de territorio · amarillo: nidos con huevos y hormigueros · gris: humo.
 // Se pinta sobre un lienzo chico (2 píxeles por casilla) que se rehace 4 veces por segundo y se estira suave sobre el mapa.
-import { TILE } from './terrain-render.js?v=470';
+import { TILE } from './terrain-render.js?v=471';
 import { FOODWEB } from '../data/foodweb.js';
 import { eachScent, windText, MARK, CARRION, SMOKE, NEST, HEAT } from '../world/scent.js';
 

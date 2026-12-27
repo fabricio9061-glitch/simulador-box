@@ -41,9 +41,9 @@ function islets(grid, list) {
     s.islet = small.get(i);
   }
 }
-// Dónde puede vivir una al empezar la isla: orillas de su bioma, de aguas grandes; primero las dulces.
+// Dónde puede vivir una al empezar la isla: orillas de su bioma, de aguas grandes; primero las dulces, y con vertiente (sin ella no tienen peces: initPond).
 export function otterHomes(grid) {
-  const big = s => { const L = grid.lakes?.[s.lake]; return L && (L.sea ? 1 : L.tiles.length >= 30 ? 2 : 0); };
+  const big = s => { const L = grid.lakes?.[s.lake]; return L && (L.sea ? 1 : L.spring && L.tiles.length >= 30 ? 2 : 0); };
   return shores(grid).filter(s => big(s) && rateAt(grid, 'otter', s.x, s.y) === 'home' && !grid.tree[s.y * grid.w + s.x] && !grid.bush?.[s.y * grid.w + s.x])
     .map(s => ({ ...s, k: -big(s) + hash(s.x, s.y, (grid.map.seed ?? 1) + 61) * 0.9 })).sort((a, b) => a.k - b.k);
 }
