@@ -11,8 +11,8 @@
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
-import { strandedWhaleText } from './whaling.js?v=403';
-import { isSnake } from '../data/snake-kinds.js?v=403';
+import { strandedWhaleText } from './whaling.js?v=404';
+import { isSnake } from '../data/snake-kinds.js?v=404';
 import { mouthTo, meatAt, pounceOn, toNest, bringStep } from './bite.js';
 import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
 import { chorus, chorusPull, frogSuitor, hearBuzz, sharkBoss, tally } from '../ai/wild-ethology.js';
@@ -47,7 +47,7 @@ import { jungleBirdStep, jungleBirdDay, jungleBirdReact, initJungleBirds, releas
 import { sealStep, sealDay, sealScare, initSeals, releaseSeal, sealInfo } from './seals.js';
 import { penguinStep, penguinDay, penguinNestTick, penguinScare, initPenguins, releasePenguin, penguinInfo } from './penguins.js';
 import { orcaTick, orcaDay, initOrcas, releaseOrca, orcaInfo } from './orcas.js';
-import { bergTick, bergDay, initBergs, releaseBerg } from './icebergs.js?v=403';
+import { bergTick, bergDay, initBergs } from './icebergs.js?v=404';
 import { polarStep, polarDay, polarScare, initPolars, releasePolar, polarInfo } from './polar-bears.js';
 import { scorpionStep, scorpionDay, scorpionReact, scorpionScare, initScorpions, releaseScorpion, scorpionInfo, tucked } from './scorpions.js';
 import { slothStep, slothDay, slothScare, initSloths, releaseSloth, slothInfo } from './sloths.js';
@@ -2010,7 +2010,6 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
   if (kind === 'seal') return releaseSeal(grid, x, y, rng, grid.tickNow ?? 0);
   if (kind === 'penguin') return releasePenguin(grid, x, y, rng, grid.tickNow ?? 0);
   if (kind === 'orca') return releaseOrca(grid, x, y, rng, grid.tickNow ?? 0);
-  if (kind === 'iceberg') return releaseBerg(grid, x + 0.5, y + 0.5, rng, grid.tickNow ?? 0);
   if (kind === 'polar') return releasePolar(grid, x, y, rng, grid.tickNow ?? 0);
   if (kind === 'sloth') return releaseSloth(grid, x, y, rng, grid.tickNow ?? 0);
   if (kind === 'heron') return releaseHeron(grid, list, x, y, rng, grid.tickNow ?? 0);

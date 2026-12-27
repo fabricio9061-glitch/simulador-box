@@ -133,20 +133,6 @@ export function initBergs(grid, rng, tick, cs) {
   for (let k = bergRoom(grid); k > 0; k--) { const b = calve(grid, rng, tick, cs, 0.5 + rng() * 0.5, true); if (b) crumbs(grid, b, rng, tick, cs, 2); }
   freezeSea(grid, rng, tick, cs, 99, true);
 }
-// Suelta uno donde se toca (Vida: Iceberg).
-export function releaseBerg(grid, x, y, rng, tick) {
-  const cs = grid.critterState; cs.bergs ??= [];
-  if (!seaWetAt(grid, x, y)) return 'Un iceberg flota en el mar: tocá el agua salada';
-  if (bergs(cs) >= 26) return 'Ya hay muchos icebergs: esperá a que se derrita alguno';
-  for (const r of [2.6, 2.1, 1.6, 1.2]) for (let k = 0; k < 14; k++) {
-    const d = k * 0.25, a = rng() * Math.PI * 2, b = make(cs, x + Math.cos(a) * d, y + Math.sin(a) * d, r * (0.9 + rng() * 0.2), 1, rng, tick);
-    if (!fits(grid, b, b.x, b.y)) continue;
-    b.rock = 1; cs.bergs.push(b); crumbs(grid, b, rng, tick, cs, 3); burst(b.x, b.y, 'splash');
-    const C = coldShore(grid), i = tileI(grid, b.x, b.y), far = Math.min(C.far[i] ?? 255, C.chill[i] ?? 255);
-    return far > 30 ? 'Un iceberg: acá el agua no es tan fría y se va a derretir en pocos días' : 'Un iceberg: lo lleva la corriente, y ahí se suben las focas, los pingüinos y los osos polares';
-  }
-  return 'Ahí el agua es muy baja para un iceberg: casi todo el hielo va por debajo';
-}
 // Un golpe (la ola de las orcas): se sacude y pierde hielo.
 export function hitBerg(grid, b, rng, tick, much) {
   b.rock = 1; b.m = Math.max(0.02, b.m - much); if (much > 0.05) crumbs(grid, b, rng, tick, grid.critterState, 2);
