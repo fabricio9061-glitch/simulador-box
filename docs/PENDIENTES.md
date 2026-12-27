@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v429 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v430 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -47,6 +47,7 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
+- El que está adentro (v430): si le gusta que se marque la casa y elegirlo desde su ficha. Probado: 6 días con 8 aldeanos en 2026, 11 y 777 (en la 11 no llegaron a hacer casas), y armando a mano al enfermo, la taberna, la mascota y la mina. Falta: un celular de verdad.
 - Perros y gatos (v421): si le gusta cómo se ven y cómo los tratan. Probado: 14 días con 12 aldeanos, tres perros y tres gatos en 2026, 11 y 777 (cuatro adopciones, una pareja que dijo que no, camadas de los dos), y soltarlos en tierra, pueblo, laguna, mar y lava. Falta: un año entero, y si con muchos gatos el pueblo se queda sin ratones (en la 11 se acabaron los ratones y los conejos; los gatos comieron cinco). Decisiones nuestras, sin confirmar: una familia tiene como mucho un perro y un gato, el lobo y el jaguar cazan a los sueltos, y los cachorros no son de nadie hasta que alguien los adopta.
 - Arañas (v420): si le gusta cómo se ven, cuántas hay (de 10 a 90, según nazcan crías) y si las peleas y el macho comido se notan. Probado: quince días en 2026, 11 y 777 (con 6 aldeanos en la última): hay nietas de las primeras en las tres, y las moscas quedan parecidas a sin arañas. Guardar y abrir, soltarlas desde Vida, pantalla de celular simulada. Falta: un año entero y un celular de verdad.
 - **Golondrinas y lluvia:** cuando llueve dos o tres días seguidos no salen del nido y pasan hambre, también sin arañas (semilla 777, día 8 al 12; en una corrida se murieron). Sin arreglar.
