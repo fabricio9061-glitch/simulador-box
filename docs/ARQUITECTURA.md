@@ -174,7 +174,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - El color se pasa al dibujo como `'#rrggbb~n'` (n de 1 a 8), y lo entiende `hue` en `render/beasts.js`. Si leés `genes.color` para dibujar un zorro o un conejo, pasalo antes por `coatColor`.
 - `showsUp` dice cuánto se lo ve: lo usa `preyNear` en `ai/senses.js`.
 
-### Los escorpiones (`world/scorpions.js`, v383)
+### Los escorpiones (`world/scorpions.js`, v385)
 
 - Son criaturas de `grid.critters` (`k: 'scorpion'`). `s` dice en qué anda: `hole` (en su cueva), `walk`, `wait` (al acecho), `dash`, `eat`, `dig`, `dance`, `rear` (amenaza), `under` y `ride` (cría en el lomo de la madre). `tucked(o)` es verdadero cuando no se lo ve por su cuenta: usalo antes de dibujarlo, cazarlo o tocarlo.
 - La cueva se dibuja en `render/diggings.js`, como la del cangrejo.
