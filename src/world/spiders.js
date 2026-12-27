@@ -175,7 +175,7 @@ function smellHer(grid, b) {
 // La tela ajena que más le tienta de las que tiene cerca: la llena de presas, o la que quedó sola.
 function prize(grid, b) {
   let best = null, bs = -9;
-  for (const o of grid.webs ?? []) { const d = Math.hypot(o.x - b.x, o.y - b.y); if (o.gone || o.built < 0.5 || o.sac || d > 8) continue; const s = Math.min(4, o.caught) * 0.25 + (o.own == null ? 1.5 : 0) - d * 0.05; if (s > bs) { bs = s; best = o; } }
+  for (const o of grid.webs ?? []) { const d = Math.hypot(o.x - b.x, o.y - b.y); if (o.gone || o.built < 0.5 || o.sac || d > 8 || o.id === b.quit) continue; const s = Math.min(4, o.caught) * 0.25 + (o.own == null ? 1.5 : 0) - d * 0.05; if (s > bs) { bs = s; best = o; } }
   return best;
 }
 // Desde su tela siente que otra camina cerca: tira de los hilos y la corre. El macho que viene a cortejar no cuenta, ni una mucho más grande.
@@ -216,7 +216,7 @@ function act(grid, rng, b, want, tick, env) {
     else if (want === 'Eat') b.s = 'eat';
     else if (want === 'Weave') { b.s = 'spin'; if (q.built >= 1 || q.tear > 0.3) { eat(b, 0.012 + Math.min(0.05, q.dust * (b.g < 0.7 ? 1 : 0.4))); if (q.dust > 0.02) tally(grid, 'aranaPolen'); q.built = 0; q.dust = 0; q.tear = 0; for (const o of stuckIn(grid, q)) free(o); if (rng() < 0.5) q.prey = []; } }   // primero se come la gastada
     else if (want === 'Lay') { b.s = 'lay'; b.t = 220; [b.px, b.pz] = hangSac(q); } else if (want === 'Guard') { b.s = 'guard'; [b.px, b.pz] = hangSac(q); b.px += (q.x - b.px) * 0.3; }
-    else { if (want === 'Move') { tally(grid, 'aranaSeMuda'); remember(b, 'danger', q.x, q.y, tick, 0.4); } leaveWeb(grid, b); b.s = 'climb'; }   // se va: baja por el tronco
+    else { if (want === 'Move') { tally(grid, 'aranaSeMuda'); remember(b, 'danger', q.x, q.y, tick, 0.4); b.quit = q.id; } leaveWeb(grid, b); b.s = 'climb'; }   // se va: baja por el tronco
     return;
   }
   if (want === 'Call') {
@@ -489,7 +489,7 @@ export function releaseSpiders(grid, x, y, tick, rng = Math.random) {
 export function spiderDown(b) { b.web = null; b.go = null; b.guard = undefined; b.net = undefined; b.s = 'rest'; b.z = 0; b.t = 20; b.out = 1; }   // la soltaron de la mano o de un tornado
 
 // ---- guardar ----
-const SAVED = ['sid', 'g', 'sz', 'web', 'mated', 'dad', 'layAt', 'guard', 'brood', 'bx', 'bz', 'by0', 'out1', 'kills', 'spun', 'won', 'wed', 'scares', 'beaten', 'no', 'vw', 've'];
+const SAVED = ['sid', 'g', 'sz', 'web', 'mated', 'dad', 'layAt', 'guard', 'brood', 'bx', 'bz', 'by0', 'out1', 'kills', 'spun', 'won', 'wed', 'scares', 'beaten', 'no', 'quit', 'vw', 've'];
 export const packSpider = b => { const o = { z: r2(b.z ?? 0), st: ['ball', 'drift'].includes(b.s) ? b.s : b.web != null ? 'hub' : 'rest' }; for (const k of SAVED) if (b[k] != null) o[k] = b[k]; return o; };
 export const unpackSpider = b => ({ ...b, s: b.st ?? 'rest', st: undefined, px: undefined, pz: undefined, z: b.st === 'rest' ? 0 : b.z ?? 0 });
 
