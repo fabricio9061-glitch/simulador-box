@@ -1,4 +1,4 @@
-// Ir caminando al almacén a buscar el hacha o el pico (v455). Nadie agarra una herramienta de lejos: se decide al empezar
+// Ir caminando al almacén a buscar el hacha o el pico (v456). Nadie agarra una herramienta de lejos: se decide al empezar
 // el trabajo, se camina hasta el almacén y recién ahí se la toma. Si no queda ninguna, trabaja con una piedra, como siempre.
 // · Cada uno piensa si le conviene la vuelta: al perezoso, al cansado o al que tiene hambre le pesa más. Si no va, golpea con una piedra.
 // · El que lleva una en la bolsa (recién hecha) la usa sin caminar.
@@ -6,7 +6,7 @@
 import { findPath } from '../pathfinding.js';
 import { mindOf } from '../mind.js';
 import { tileOf } from '../senses.js';
-import { hasTool, takeTool, toolsIn } from '../../world/workshops.js?v=455';
+import { hasTool, takeTool, toolsIn } from '../../world/workshops.js?v=456';
 
 const FAR = 45;                                                       // casillas de más que camina por una herramienta: le sirve para muchos golpes
 const NAME = { axe: 'un hacha', pick: 'un pico' };

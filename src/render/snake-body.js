@@ -2,9 +2,9 @@
 // El cuerpo es una cadena que pasa por donde pasó la cabeza: las curvas quedan quietas contra el suelo y el cuerpo se desliza por ellas,
 // también cuando dobla, sube o baja. La víbora cornuda anda de costado, levantando el cuerpo en lazos; la boa va casi derecha y despacio.
 // Acá se arma la postura (los puntos del cuerpo) y se pinta: escamas, dibujo del lomo de cada una, cabeza con sus ojos, lengua y capuchón.
-import { px, put, bake, clamp } from './rig-kit.js?v=455';
-import { mix, shade } from './body.js?v=455';
-import { tones, dimOf } from './pixel-light.js?v=455';
+import { px, put, bake, clamp } from './rig-kit.js?v=456';
+import { mix, shade } from './body.js?v=456';
+import { tones, dimOf } from './pixel-light.js?v=456';
 import { SPECIES } from '../data/species.js';
 
 export const K = 2;                                                       // puntos finos por píxel de los demás animales
@@ -260,13 +260,12 @@ export function snakeCanvas(s, act, o) {
   const q = S.map(p => Object.assign([p[0] + w / 2, p[1] + h - drop, p[2], p[3], p[4]], { step: seg })); q.r0 = r; size(q, sp, r);
   const img = bake(s, key, w, h, () => {
     s.shadow = { pts: q, w, h };
-    if (coil) for (let x = 2; x < w - 2; x++) { const y = Math.round(h - drop + 1 + Math.sin(x * 0.13) * 1.2); for (let n = 0; n < 5; n++) px(x, y + n, ['#b0845a', '#a87c4a', '#8a6238', '#74502e', '#5e4024'][n]); }   // la rama
     const nape = q.nape = Math.max(1, Math.round(q.hl * 0.8 / seg)), reared = hood > 0.25;
     paintChain(q, w, h, sp, P, { flip: belly, from: nape });
     if (reared) { headSide(q[nape][0], q[nape][1], q.hw, 1, P, { gape: bite, tongue }); return; }
     headOn(q, w, h, sp, P, { shut: asleep, flip: belly, gape: bite || belly, tongue });
   });
-  img.k = K; img.drop = drop; img.shade = coil ? null : s.shadow;
+  img.k = K; img.drop = drop; img.shade = coil ? null : s.shadow;   // la rama la dibuja su árbol (in-trees.js)
   return img;
 }
 // Hundida en la arena, esperando: se ven los ojos, los cuernitos y la nariz.
