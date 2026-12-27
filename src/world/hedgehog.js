@@ -12,9 +12,10 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
-import { YEAR, phaseOf } from '../core/calendar.js?v=473';
+import { YEAR, phaseOf } from '../core/calendar.js?v=474';
 import { fed } from './vitals.js';
 import { lineDry, groundVia } from './ground-path.js';
+import { icy } from './ice-isle.js';
 import { bornAt, goingHome, homeward, rateAt } from './habitat.js';
 import { die, mindOfC, notices, scared } from './critter-mind.js';
 import { hunterName } from './critters.js';
@@ -42,7 +43,7 @@ const tileOf = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); ret
 const doorOf = (grid, i) => [i % grid.w + 0.5, ((i / grid.w) | 0) + 0.7];
 const soil = (grid, i) => i >= 0 && grid.passable(i % grid.w, (i / grid.w) | 0, false) && !grid.built[i] && !grid.tree[i] && !grid.blocked?.[i] && !grid.farm?.[i] && !grid.road?.[i] && !grid.lakeWet?.[i] && !grid.brook?.[i];
 const ME = [0.24, 0.32, 0.03];
-const roomy = (grid, i) => soil(grid, i) && openSpot(grid, ...doorOf(grid, i), ME);
+const roomy = (grid, i) => soil(grid, i) && !icy(grid, i) && openSpot(grid, ...doorOf(grid, i), ME);
 const others = (grid, o) => (grid.critters ?? []).filter(c => c !== o && c.k === 'hedgehog' && !c.gone);
 const outside = env => (env.hour >= 18.6 || env.hour < 6) && !(env.wet && env.hour > 5);
 // ¿Se queda durmiendo varios días? Con frío (invierno) y con la panza llena; el hambre lo despierta.

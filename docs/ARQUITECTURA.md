@@ -288,6 +288,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 - Un animal grande que entra al agua porque quiere lleva `Mover.stroke` (así `flood.js` no lo arrastra a la orilla) y un cuerpo de nado en `Brain.sw`, que es lo que mueve `steer.js`. `dipIn`, `paddle`, `along`, `cross` y `dipOut` sirven para cualquier otro que haya que hacer nadar. Con `Brain.sw` no lo agarran desde tierra (`senses.js`).
 - `shores(grid)` es la lista de orillas; `pickShore` elige por distancia, peces que ve, recuerdos buenos y malos y bioma.
+- En la isla de hielo no se cava: todo el que elija dónde hacer cueva o nido en el suelo tiene que preguntar `icy(grid, i)` (`world/ice-isle.js`), porque ahí `map.bio` dice tierra nevada. La nutria que quedó en ella se va con `LeaveIce`.
 - La sal del pelo es `memoOf(brain).salt` (0 a 1, se guarda): `soak` la suma en el mar y la saca en lo dulce; `Rinse` es ir a lavarse, y `freshFor` recuerda qué tan lejos queda la dulce más cercana (`null`: no conoce ninguna).
 - Las marcas de la orilla están en `grid.spraints` (no se guardan: duran tres días). Al cargar una partida, la que estaba nadando sale a la orilla.
 - La guarida es una madriguera más (`KIND.otter` en `world/warren.js`), pero exige agua al lado.
