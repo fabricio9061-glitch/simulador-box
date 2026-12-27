@@ -8,6 +8,8 @@ import { lifeStage } from '../entities/spawn.js';
 import { floatText } from '../core/fx.js';
 import { B, isWood } from './biomes.js';
 import { HARDY, coldAt } from './frost.js';
+import { NORTHERN } from './habitat.js';
+import { MOLTS, molt } from './winter-coat.js';
 import { hotNow } from './climate.js';
 import { kindred } from '../data/cerdoli.js';
 import { TEMPER, provoke, soloWish } from '../ai/temper.js';
@@ -31,6 +33,8 @@ export function animalLifeSystem(w, grid, rng, tick, isNight) {
     const sp = SPECIES[id], R = SOCIAL_R(sp);
     for (const e of list) {
       const n = w.get(e, 'Needs'), p = w.get(e, 'Position'), penned = w.get(e, 'Livestock')?.penned;
+      if (NORTHERN.has(id) && !penned) { const b = w.get(e, 'Brain'); if (b && b.likes == null && w.get(e, 'Age')?.ticks < 3000 && coldAt(grid, p.x, p.y)) b.likes = B.frost; }   // nació en la nieve: es de ahí
+      if (MOLTS.has(id)) molt(w, grid, e, 20);                  // en la nieve se va poniendo blanco (world/winter-coat.js)
       if (social(sp)) {                                         // compañía: se llena junto a los suyos y baja de a poco estando solo
         let near = 0;
         if (penned) near = 2;                                   // en el corral siempre hay alguien

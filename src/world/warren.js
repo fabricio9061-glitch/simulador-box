@@ -13,6 +13,7 @@
 //   se mete por el túnel. El jabalí y el cerdo suelto huelen la despensa bajo tierra: hozan hasta abrirla y se la comen. El agua inunda la madriguera; el fuego quema el pasto guardado cerca de la boca.
 // · Lo que cada uno aprende: si pasó hambre con la despensa vacía, desde ahí guarda más; las crías
 //   salen con la costumbre de la madre. Si se la asaltaron, puede mudarse a otra parte.
+import { dislike } from './habitat.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
@@ -190,7 +191,7 @@ function pickSite(ctx, e, sp) {
     if (s < 0) continue;
     if (ev) { const d = Math.hypot(x - ev.x, y - ev.y); if (d < gap) continue; s += Math.min(1, d / 20) - (farmNear(grid, x, y) ? 0.9 : 0); }
     if (away) s += Math.min(2, Math.hypot(x - away.x, y - away.y) / 6);
-    s -= Math.hypot(x - p.x, y - p.y) * 0.05;
+    s -= Math.hypot(x - p.x, y - p.y) * 0.05 + 4 * dislike(grid, sp, p.x, p.y, x, y, b.likes);   // el de la nieve cava en la nieve
     if (s > bs) { bs = s; best = [x, y]; }
   }
   return best;
