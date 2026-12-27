@@ -8,9 +8,9 @@
 // El meteorito trae hierro: queda una veta en el medio, y de ahí lo pueden picar.
 // La bomba gigante, además, deja la tierra radiactiva (radiation.js).
 // El dibujo está en render/blasts.js (lo que cae y la explosión) y render/diggings.js (el cráter). grid.blasts es solo para eso y el sonido.
-import { blastIce } from './ice-break.js?v=406';
+import { blastIce } from './ice-break.js?v=408';
 import { leaveNest } from './fish-ways.js';
-import { leaveRuin, stub } from './ruins.js?v=406';
+import { leaveRuin, stub } from './ruins.js?v=408';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
@@ -25,8 +25,8 @@ import { remember } from '../ai/mind.js';
 import { GOOD_NAMES } from '../data/harvest.js';
 import { onRock, onCave } from './ground.js';
 import { tileAt, wetAt } from './anywhere.js';
-import { fling } from './powers.js?v=406';
-import { irradiate, giveDose } from './radiation.js?v=406';
+import { fling } from './powers.js?v=408';
+import { irradiate, giveDose } from './radiation.js?v=408';
 
 // r: hasta dónde llega el golpe; hole: radio del cráter; fall: ticks que tarda en llegar; fire: cuánto prende en el borde.
 export const BOMBS = {

@@ -43,7 +43,7 @@ export function rankOf(w, e) {
   let r = (g?.size ?? 1) * (0.6 + 0.4 * h.hp / h.max) * (1 - 0.5 * sen) * (1 - 0.45 * (v?.injury?.sev ?? 0)) * (1 - 0.35 * (v?.ill?.sev ?? 0));
   if (MATRIARCH.has(id)) r *= 1 + 0.8 * Math.min(1, a.ticks / a.max / 0.6);
   if (id === 'chicken' && male) r *= 1.6;
-  if (male && (id === 'deer' || id === 'goat' || id === 'boar' || id === 'cerdoli' || id === 'elephant')) r *= 1.25;   // astas, cuernos y colmillos
+  if (male && (id === 'deer' || id === 'moose' || id === 'goat' || id === 'boar' || id === 'cerdoli' || id === 'elephant')) r *= 1.25;   // astas, cuernos y colmillos
   return r;
 }
 // Cuánto sabe del lugar: las aguadas y los pastos que recuerda (cada uno, lo que vivió; los viejos, más y más lejos).
@@ -62,7 +62,7 @@ export function groupOf(w, e, r = 10) {
 }
 // Dos del mismo grupo se cruzan comiendo o en el mismo lugar: cada uno decide si cede o se mide (ai/rank.js).
 // Cada 20 ticks, de a pares. Devuelve una noticia si el de abajo le ganó el lugar al que mandaba.
-const STYLE = { meerkat: '¡Empujón!', chicken: '¡Pic!', cow: '¡Cabezazo!', elephant: '¡Empujón!', goat: '¡Topetazo!', sheep: '¡Topetazo!', deer: '¡Choque de astas!', boar: '¡Empujón!', pig: '¡Empujón!', cerdoli: '¡Empujón!', wolf: '¡Grrr!', rabbit: '¡Pum!', mouse: '¡Iii!' };
+const STYLE = { meerkat: '¡Empujón!', chicken: '¡Pic!', cow: '¡Cabezazo!', elephant: '¡Empujón!', goat: '¡Topetazo!', sheep: '¡Topetazo!', deer: '¡Choque de astas!', moose: '¡Choque de astas!', boar: '¡Empujón!', pig: '¡Empujón!', cerdoli: '¡Empujón!', wolf: '¡Grrr!', rabbit: '¡Pum!', mouse: '¡Iii!' };
 const BUSY = new Set(['Graze', 'Root', 'EatBerries', 'Drink', 'Loaf', 'Wander', 'Regroup']);
 export function rankSystem(w, tick, floatText) {
   if (tick % 20 !== 7) return null;

@@ -12,7 +12,7 @@ import { hash } from '../core/rng.js';
 
 const LOW = new Set([B.savanna, B.meadow, B.forest, B.hills]);
 export const DAMP = 0.2;                              // cuánto se propaga el fuego, contra 1 en los demás biomas
-export const HARDY = new Set(['wolf', 'bear', 'deer', 'fox', 'rabbit', 'mouse', 'goat', 'boar', 'sheep']);
+export const HARDY = new Set(['wolf', 'bear', 'deer', 'moose', 'fox', 'rabbit', 'mouse', 'goat', 'boar', 'sheep']);
 
 // Cómo se ven las plantas en cada bioma: 3, con nieve o peladas; 0, en flor; 1, verdes. En cada lugar es siempre igual: no hay estaciones.
 export const lookOf = bio => (bio === B.frost ? 3 : bio === B.cherry ? 0 : 1);
