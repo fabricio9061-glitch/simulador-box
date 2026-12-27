@@ -1,6 +1,7 @@
 // Las telas de araña y lo que hay en ellas: la dueña, el macho que la corteja, las crías amontonadas, la bolsa de huevos y las presas
 // envueltas (world/spiders.js). Van en el orden de quienes caminan, para que el que pasa adelante las tape. La araña que anda por el suelo o
 // vuela con su hilo la dibuja insects.js, con spiderBody. La tela está a 32 píxeles por casilla, como los demás insectos.
+import { owns } from './pointed.js?v=444';
 import { TILE } from './terrain-render.js?v=444';
 import { outlined } from './sprites.js';
 import { hash } from '../core/rng.js';
@@ -91,10 +92,12 @@ export function drawWeb(ctx, cam, grid, q, now, picked) {
   if (q.sac) stamp(sacFrame(), q.sac.dx, q.sac.dz, u * 0.95);
   for (const b of grid.bugs ?? []) {
     if (b.gone) continue;
+    owns('bug', b);
     if (b.wrap && b.net === q.id) { stamp(packetFrame(b.k !== 'fly'), b.x - q.x, b.z - q.z, u * 0.8); continue; }
     if (!withWeb(b) || home(b) !== q.id) continue;
     smooth(b, now); const bx = cam.x + b.rx * t + jig, by = cam.y + (b.ry - b.rz) * t;
     if (b.s === 'drop') { ctx.fillStyle = 'rgba(238,244,252,0.5)'; ctx.fillRect(Math.round(bx), Math.round(y), Math.max(1, Math.round(u * 0.6)), Math.max(0, Math.round(by - y))); }
     spiderBody(ctx, b, bx, by, u, now, true, picked?.k === 'bug' && picked.o === b);
   }
+  owns(null);
 }

@@ -175,8 +175,9 @@ export function coalForge(store, r) {
 // ---- la ficha ----
 export function mineCard(w, grid, m, townName, name) {
   const crew = minersOf(w, m), inside = crew.filter(e => w.get(e, 'Brain').inside), left = coalLeft(grid, m) * COAL_LOAD, got = (m.got ?? 0) * COAL_LOAD, who = l => l.map(name).join(', ').replace(/, ([^,]*)$/, ' y $1');
-  const now = m.closed ? 'Agotada y clausurada' : m.prog < 1 ? `La están abriendo (${Math.floor(m.prog * 100)}%)` : inside.length ? `Adentro: ${who(inside)}` : 'Sin nadie adentro';
+  const now = m.closed ? 'Agotada y clausurada' : m.prog < 1 ? `${m.fell ? 'Se vino abajo: la están apuntalando' : 'La están abriendo'} (${Math.floor(m.prog * 100)}%)` : inside.length ? `Adentro: ${who(inside)}` : 'Sin nadie adentro';
   const text = m.closed ? 'Ya no queda carbón en esta ladera. Le cruzaron unas tablas para que nadie se meta.'
+    : m.prog < 1 && m.fell ? `Se cayeron los puntales y la entrada quedó tapada. El carbón sigue adentro: hay que sacar los escombros y poner madera nueva (${Math.floor(m.wood)} de ${MINE_WOOD}).`
     : m.prog < 1 ? `Cavan la entrada al pie de la montaña y la sostienen con puntales de madera (${Math.floor(m.wood)} de ${MINE_WOOD}).`
     : 'Los aldeanos entran con sus picos y siguen la veta negra que asoma en la ladera. El carbón va a la herrería, donde del mismo hierro salen dos herramientas, y en la tierra nevada calienta las casas: uno rinde como dos leños.';
   return { title: `Mina ${m.name}`, act: `${townName ? `De ${townName} · ` : ''}${now}`,

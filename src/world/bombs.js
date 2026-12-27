@@ -8,6 +8,7 @@
 // El meteorito trae hierro: queda una veta en el medio, y de ahí lo pueden picar.
 // La bomba gigante, además, deja la tierra radiactiva (radiation.js).
 // El dibujo está en render/blasts.js (lo que cae y la explosión) y render/diggings.js (el cráter). grid.blasts es solo para eso y el sonido.
+import { mineFall } from './mine-fall.js';
 import { blastIce, breakIsle } from './ice-break.js?v=444';
 import { isleAt } from './ice-isle.js';
 import { leaveNest } from './fish-ways.js';
@@ -155,6 +156,10 @@ function wreck(w, grid, rng, tick, x, y, S, kind, wet, res) {
   for (const h of grid.hives ?? []) if (!h.dead && !h.kept && at(h, R * 0.7)) h.dead = true;
   for (const a of grid.anthills ?? []) if (!a.dead && at(a, S.hole * 1.2)) a.dead = true;
   for (const o of grid.bearDens ?? []) if (o.cave == null && at(o, S.hole * 1.5)) o.dmg = 1;
+  if (!wet) for (const m of [...grid.coalMines ?? []]) {                  // la boca de una mina de carbón: se hunde o se le caen los puntales
+    const d = Math.hypot(m.x + 0.5 - x, m.y + 0.5 - y), said = d < R ? mineFall(w, grid, m, 1.1 * (1 - d / R), tick, S.the, { gone: d < S.hole + 0.5 }) : null;
+    if (said) res.news.push(said);
+  }
   wreckNests(w, grid, tick, x, y, S, wet);
   res.ice = (res.ice ?? 0) + blastIce(grid, rng, tick, x, y, S);
 }

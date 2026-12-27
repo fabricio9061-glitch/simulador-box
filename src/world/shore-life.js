@@ -19,6 +19,9 @@ import { PHASE_DAYS } from './climate.js';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
+import { coldAt } from './frost.js';
+import { icyAt } from './ice-sea.js';
+import { NUMB, freezing, isCold, pace, warmOf } from './cold-blood.js?v=444';
 import { B } from './biomes.js';
 import { clamp, coastOf, waterNear, hunterName } from './critters.js';
 import { fightBack } from '../ai/fight.js';
@@ -35,6 +38,7 @@ const NEST_DAYS = 8;                                                    // días
 const RAIDERS = new Set(['fox', 'boar', 'cerdoli', 'cobra', 'bear', 'wolf']);     // los que desentierran nidos de tortuga
 
 function move(c, tx, ty, v) {
+  if (c.k === 'turtle' && !c.young) v *= pace(c);                        // con frío se arrastra más lento (cold-blood.js)
   v *= c.sk ?? 1;                                                        // rengo, enfermo o viejo: más lento (ai/vitality.js)
   const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
   if (d <= v) { c.x = tx; c.y = ty; return true; }
@@ -43,7 +47,7 @@ function move(c, tx, ty, v) {
   return false;
 }
 // La tortuga marina en el agua: gira con las aletas, de a poco (steer.js).
-const paddle = (grid, o, tx, ty, v) => glideTo(o, tx, ty, v, 0.07, (x, y) => { const i = Math.floor(y) * grid.w + Math.floor(x); return !!grid.lakeWet?.[i]; });
+const paddle = (grid, o, tx, ty, v) => glideTo(o, tx, ty, v * (warmOf(o) < NUMB ? 0.15 : pace(o)), 0.07, (x, y) => { const i = Math.floor(y) * grid.w + Math.floor(x); return !!grid.lakeWet?.[i]; });
 function say(grid, key, tick, wait, x, y, text, color = '#f4e8c8') {
   const cs = grid.critterState, at = cs.said[key] ?? -1e9;
   if (tick < at) return;
@@ -235,6 +239,15 @@ export function newTurtle(grid, x, y, sex, rng, extra = {}) {
   const sea = beachOf(grid).sea;
   return { k: 'turtle', L: sea?.id ?? 0, x, y, z: 0, s: 'swim', t: 0, face: 1, ph: rng() * 6, tx: x, ty: y, hx: 1, hy: 0, sex, ...extra };
 }
+// El agua de mar sin hielo más cercana.
+function warmSea(grid, sea, x, y) {
+  let best = null, bd = 1e9;
+  for (let b = -40; b <= 40; b += 2) for (let a = -40; a <= 40; a += 2) {
+    const d = Math.hypot(a, b), X = Math.floor(x + a), Y = Math.floor(y + b); if (d >= bd || !grid.inside(X, Y)) continue;
+    const i = Y * grid.w + X; if (grid.lakeWet?.[i] && grid.lakeId[i] === sea.id && !icyAt(grid, X, Y)) { bd = d; best = [X + 0.5, Y + 0.5]; }
+  }
+  return best;
+}
 const turtleNight = env => env.hour >= 21 || env.hour < 4;
 function hatchlingLost(grid, h, by = 'cazado') { die(h, by); }
 export function turtleStep(w, grid, rng, o, tick, env) {
@@ -267,9 +280,14 @@ export function turtleStep(w, grid, rng, o, tick, env) {
           if (p) { o.s = 'out'; o.tx = p[0]; o.ty = p[1]; o.nx = x + 0.5; o.ny = y + 0.55; o.nestYear = env.year; return; }
         }
       }
-      if (tick % 50 === 0 && baskWant(grid, rng, o, tick, env)) {          // a tomar sol en la arena mojada más cercana
+      if (tick % 100 === 0 && icyAt(grid, o.x, o.y)) {                      // agua helada: nada hacia la templada más cercana, mientras le respondan las aletas
+        const p = warmSea(grid, sea, o.x, o.y); if (p) { if (!o.flee) tally(grid, 'tortugaEscapaDelHielo'); o.flee = true; o.want = 'Explore'; o.fish = null; o.nap = 0; o.tx = p[0]; o.ty = p[1]; o.t = 900; }
+      } else if (o.flee && !icyAt(grid, o.x, o.y)) { o.flee = false; o.t = 0; }
+      if (o.flee) { paddle(grid, o, o.tx, o.ty, 0.012); return; }
+      const chilly = isCold(o) && !env.wet && env.hour > 8 && env.hour < 15;
+      if (tick % 50 === 0 && (chilly || baskWant(grid, rng, o, tick, env))) {          // a tomar sol en la arena mojada más cercana
         let i = -1, bd = 26;
-        for (const j of b.wet) { const d = Math.hypot(j % grid.w + 0.5 - o.x, ((j / grid.w) | 0) + 0.5 - o.y); if (d < bd) { bd = d; i = j; } }
+        for (const j of b.wet) { const d = Math.hypot(j % grid.w + 0.5 - o.x, ((j / grid.w) | 0) + 0.5 - o.y); if (d < bd && !coldAt(grid, j % grid.w, (j / grid.w) | 0)) { bd = d; i = j; } }
         if (i >= 0) {
           const [x, y] = tileXY(grid, i), p = seaNear(grid, x + 0.5, y + 0.5, 4);
           if (p) { o.s = 'out'; o.sun = true; o.nap = 0; o.tx = p[0]; o.ty = p[1]; o.nx = x + 0.5; o.ny = y + 0.55; return; }
@@ -295,7 +313,7 @@ export function turtleStep(w, grid, rng, o, tick, env) {
         const want = decide(o, tick, rng, { can: ['Graze', 'Rest', 'Explore', ...(fish ? ['Hunt'] : [])], food: algaeOf(grid, sea) > 0.05 ? 1 : 0, prey: fish ? 1 - fd / 3 : 0, huntBelow: 0.75 });   // algas de la costa y algún pez
         if (want === 'Hunt' && fish) { o.fish = fish; o.tx = fish.x; o.ty = fish.y; o.t = 200; return; }
         const p = waterNear(grid, sea, o.x, o.y, want === 'Explore' ? 10 : want === 'Graze' ? 2 : 0.5, rng);
-        if (p) { o.tx = p[0]; o.ty = p[1]; }
+        if (p && !icyAt(grid, p[0], p[1])) { o.tx = p[0]; o.ty = p[1]; }   // al hielo no se mete sola
         o.t = 200 + Math.floor(rng() * 300);
         if (want === 'Rest' && env.night) { o.nap = tick + o.t; tally(grid, 'tortugaDuerme'); }   // de noche duerme en el fondo; cuando se despierta, sube a respirar
         else if (want === 'Rest' || rng() < 0.2) o.up = tick + (want === 'Rest' ? 240 : 60);   // sube a respirar (y a descansar flotando)
@@ -465,7 +483,7 @@ export function shoreInfo(grid, c) {
   if (c.k === 'turtle' && c.young) return `<strong>Tortuguita</strong>Recién nacida · ¡corriendo hacia el mar! · Nacen de noche y van hacia el brillo del agua. Los cangrejos, los zorros y las águilas se comen muchas; las que llegan pasan años en el mar abierto y pocas vuelven, ya grandes, a esta misma playa`;
   if (c.k === 'turtle') {
     const doing = { bask: 'tomando sol en la arena', swim: (c.nap ?? 0) > (grid.tickNow ?? 0) ? 'durmiendo quieta bajo el agua' : (c.up ?? 0) > (grid.tickNow ?? 0) ? 'asomando la cabeza para respirar' : 'nadando despacio cerca de la costa', out: c.sun ? 'nadando hacia la playa para tomar sol' : 'nadando hacia la playa para poner sus huevos', crawl: c.sun ? 'arrastrándose por la arena para tomar sol' : 'arrastrándose por la arena, buscando dónde cavar', dig: 'cavando el nido con las aletas de atrás y poniendo los huevos', back: 'volviendo al mar después de poner' }[c.s] ?? 'nadando';
-    return `<strong>Tortuga marina</strong>En el mar · ${doing} · Come algas y peces chicos (sardinas y lisas); vive muchos años. De noche, las hembras salen a enterrar unos 100 huevos en la playa (no todos los años). Los tiburones grandes a veces las cazan`;
+    return `<strong>Tortuga marina</strong>En el mar · ${c.flee ? warmOf(c) < NUMB ? 'dura de frío, flotando a la deriva' : 'escapando del agua helada' : doing}${freezing(c) ? ' · Se está helando: si no llega a agua templada, se muere' : isCold(c) ? ' · Tiene frío: nada lento' : ''} · Come algas y peces chicos (sardinas y lisas); vive muchos años. De noche, las hembras salen a enterrar unos 100 huevos en la playa (no todos los años). Los tiburones grandes a veces las cazan`;
   }
   return null;
 }

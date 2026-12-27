@@ -63,8 +63,8 @@ export const COAL_JOBS = {
         if (++job.t % 24 === 0) burst(m.x + 0.5 + (rng() - 0.5) * 0.6, m.y + 0.8, 'stone', rng);
         if (job.t % 120 === 0) { practice(ctx, e, 'mine', 0.02); wearPick(ctx, e); }
         if (m.prog >= 1) {
-          mineNote(m, tick, `${nameOf(w, e)} terminó de abrirla`);
-          (village.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text: `Terminaron de abrir la mina ${m.name}: ya se puede sacar carbón` });
+          const again = !!m.fell; m.fell = null; mineNote(m, tick, `${nameOf(w, e)} terminó de ${again ? 'apuntalarla' : 'abrirla'}`);
+          (village.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text: again ? `Apuntalaron otra vez la mina ${m.name}: ya se puede entrar` : `Terminaron de abrir la mina ${m.name}: ya se puede sacar carbón` });
           return 'DONE';
         }
         return job.t > 500 ? 'DONE' : 'RUNNING';

@@ -26,6 +26,7 @@ import { soloWish } from './temper.js';
 import { lifeStage } from '../entities/spawn.js';
 import { nearestWater } from '../world/lakes.js';
 import { rateAt, rate, outOfPlace, startHome, endHome, goingHome, trail, homeThought, rateLake, lakesFor, kindId } from '../world/habitat.js';
+import { coldAt } from '../world/frost.js';
 
 const DAY = TICKS_PER_DAY, LOW = 0.45, FULL = 0.65;
 const r2 = v => Math.round(v * 100) / 100;
@@ -137,7 +138,7 @@ export function crocTrek(grid, rng, o, tick, env, move) {
   const m = o.mv, here = lakeOf(grid, o.x, o.y), i = Math.floor(o.y) * grid.w + Math.floor(o.x);
   if (here && !here.sea && here.id !== m.from && grid.lakeWet[i] && wetTiles(grid, here) >= 20) return here;
   if (tick % 40 === 0 && nearestWater(grid, o.x, o.y, 2)) o.vw = 1;      // un charco en el camino: toma
-  o.rest = !env.wet && env.hour >= 9.5 && env.hour < 17 && (o.vw ?? 1) > 0.25 && tick - m.at > 200 && !here;   // al sol se recalienta: se echa hasta la tarde
+  o.rest = !env.wet && env.hour >= 9.5 && env.hour < 17 && (o.vw ?? 1) > 0.25 && tick - m.at > 200 && !here && !coldAt(grid, o.x, o.y);   // al sol se recalienta: se echa hasta la tarde
   if (o.rest) return null;
   if (m.see && !o.via?.length) { m.see = 0; o.tx = o.x; o.ty = o.y; }   // recién cargada la partida: vuelve a buscar el camino
   const p = o.via?.[0];
