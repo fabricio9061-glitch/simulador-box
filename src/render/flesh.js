@@ -4,8 +4,8 @@
 // · El pelaje no es una textura encima: es un ruido grueso pegado al cuerpo (camina con él) que corre el borde entre un tono
 //   y otro y despareja la silueta, así el corte entre luz y sombra cae en mechones y no en una raya.
 // · Una parte que está adelante (la pata, la cabeza) le hace sombra a la que tiene atrás: se separan sin dibujar una línea.
-import { R, put, peek, line } from './rig-kit.js?v=414';
-import { tones, dimOf } from './pixel-light.js?v=414';
+import { R, put, peek, line, lens, fine } from './rig-kit.js?v=415';
+import { tones, dimOf } from './pixel-light.js?v=415';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // Ruido suave en dos dimensiones, -1 a 1, siempre el mismo.
@@ -24,6 +24,10 @@ const level = lit => (lit > 0.98 ? 5 : lit > 0.62 ? 4 : lit > -0.02 ? 3 : lit > 
 // cuenta el largo), bias (más clara o más oscura), plain (un solo color), seam (le hace sombra a lo de atrás) }
 let MASK = [];
 export function flesh(S, col, o = {}) {
+  if (lens() > 1) {
+    fine(k => flesh(S.map(p => [p[0] * k, p[1] * k, p[2] * k]), col, { ...o, u: (o.u ?? 0) * k, fur: o.fur && { ...o.fur, e: (o.fur.e ?? 0) * k, s: (o.fur.s ?? 2.2) * k }, spots: o.spots?.map(p => [p[0] * k, p[1], p[2] * k * k, p[3]]) }));
+    return;
+  }
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   const fur = o.fur, edge = fur?.e ?? 0, amp = fur?.n ?? 0.16, fs = 1 / (fur?.s ?? 2.2), u0 = o.u ?? 0, bias = (o.bias ?? 0) + (col.bias ?? 0);
   for (const [x, y, r] of S) { const q = r + edge; x0 = Math.min(x0, x - q); x1 = Math.max(x1, x + q); y0 = Math.min(y0, y - q); y1 = Math.max(y1, y + q); }
@@ -73,6 +77,7 @@ function shadeAround(top = -99) {
 }
 // Óvalo con luz (la cabeza, el hocico, un ala).
 export function voval(cx, cy, rx, ry, c, o) {
+  if (lens() > 1) { fine(k => voval(cx * k, cy * k, rx * k, ry * k, c, o)); return; }
   const T = typeof c === 'string' ? tones(c) : null, C = T ? null : c, B = T ?? tones(C.base), K = C?.back ? tones(C.back) : B, Y = C?.belly ? tones(C.belly) : B, bias = o?.bias ?? 0;
   if (o?.seam) MASK = [];
   for (let j = Math.floor(cy - ry); j <= Math.ceil(cy + ry); j++) for (let i = Math.floor(cx - rx); i <= Math.ceil(cx + rx); i++) {
@@ -90,6 +95,7 @@ export function voval(cx, cy, rx, ry, c, o) {
 // así una pata fina no parpadea al moverse. Adelante le da la luz, atrás queda en sombra. dim: tonos que baja (la pata del
 // otro lado). seam: le hace sombra al cuerpo, desde la fila top para abajo (más arriba se funde con él).
 export function limb(x0, y0, x1, y1, w0, w1, c, dim = 0, seam = false, top = -99, bush = 0) {
+  if (lens() > 1) { fine(k => limb(x0 * k, y0 * k, x1 * k, y1 * k, Math.max(w0, 1) * k, Math.max(w1, 1) * k, c, dim, seam, top * k, bush)); return; }
   if (w0 <= 1.2 && w1 <= 1.2) { line(x0, y0, x1, y1, c, 1); return; }
   const T = tones(c), dx = x1 - x0, dy = y1 - y0, up = Math.abs(dy) >= Math.abs(dx);
   if (seam) MASK = [];
