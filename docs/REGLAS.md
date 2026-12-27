@@ -102,6 +102,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 
 - Cada especie, con **conductas propias** de su especie real; no reflejos iguales para todas.
 - Cada uno tiene gustos, carácter heredado, memoria, relaciones y aprende de lo que le pasa y de mirar a otros. Las crías aprenden de la madre pero deciden solas.
+- **Ninguna cría va pegada a su madre** (27 dic, por los cocodrilitos: "siguen a su madre de una manera no natural es como que lo siguen a todas partes pense que eso lo habiamos arreglado tambien general"): anda cerca, en lo suyo, y se acerca cuando quiere. Vale para toda especie nueva. Las ballenitas y las crías de orca sí nadan al costado, y los patitos en fila, porque así son de verdad; eso lo decidimos nosotros (v399).
 - **Para comer hay que estar pegado a la comida** (2026-12-24: "los animales comen sin estar cerca de su presa"). Vale para todas las especies, chicas y grandes, y para los aldeanos: primero llega, la toca con la boca y recién ahí come. Lo que se lleva a las crías viaja con el padre.
 - **Los monos comen bananas y otras frutas** (25 dic: "el mono tambien puede comer bananas y otros frutos pero no lo hace"): van a buscarlas, no las comen de casualidad, y se ve qué tienen en la mano (v348).
 - **El cocodrilo come en el agua** (2026-12-25, con una captura de una cabra tirada lejos del lago: "¿no se supone que llevan sus alimentos al agua?"): arrastra hasta el lago lo que caza en la orilla, y nunca la deja tirada en tierra si puede llevarla (v316).

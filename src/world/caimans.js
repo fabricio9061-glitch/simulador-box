@@ -11,6 +11,7 @@ import { logTo } from './steer.js';
 import { mouthTo, mouthOf, meatAt, afloat } from './bite.js';
 import { FEET } from '../ai/reach.js';
 import { haulStart, haulStep, fetchStart, fetchStep } from './croc-haul.js';
+import { crocKid, crocKidTrek, brood, kidDoing } from './croc-kids.js';
 import { ferryStep, hatchlingCry } from '../ai/critter-ethology.js';
 import { tally } from '../ai/wild-ethology.js';
 import { breedBlockC } from '../ai/vitality.js';
@@ -161,7 +162,7 @@ function nearWet(grid, L, x, y) {                                       // el ag
 export function caimanStep(w, grid, rng, o, tick, env) {
   G = grid;
   const L = grid.lakes[o.L];
-  if (o.young && o.mom && !o.mom.gone && o.mom.mv && o.mom.s === 'trek') { followMom(grid, o, o.mom); return; }   // su madre se muda: la siguen en fila
+  if (o.young && o.mom && !o.mom.gone && o.mom.mv && o.mom.s === 'trek') { crocKidTrek(o, o.mom, tick, rng, move); return; }   // su madre se muda: van detrás
   if (o.mv && o.s === 'trek') {                                         // se va a otra laguna por tierra (ai/moving.js)
     const to = crocTrek(grid, rng, o, tick, env, move);
     if (to) {
@@ -186,7 +187,7 @@ export function caimanStep(w, grid, rng, o, tick, env) {
   }
   if (!L || L.sea) { o.gone = true; return; }
   if (!(o.young && o.mom && !o.mom.gone) && crocLeaves(grid, rng, o, L, tick, env)) return;   // muchos días de hambre, o el agua que se va: busca otra laguna
-  if (o.young && o.mom && !o.mom.gone) { youngStep(grid, rng, o, o.mom, L, tick); return; }
+  if (o.young && o.mom && !o.mom.gone) { youngStep(grid, rng, o, o.mom, L, tick, env); return; }
   if (o.young && o.mom?.gone) { o.mom = null; o.inMouth = false; }
   if (o.sex === 'F' && !o.young && ferryStep(grid, o, tick, false, (x, y) => nearWet(grid, L, x, y))) { if (o.s === 'nest' || o.s === 'bask') o.s = 'climb', o.tx = o.x, o.ty = o.y; return; }   // lleva a los recién nacidos al agua, acude si chillan
   const wet = wetIn(grid, L, o.x, o.y), sunny = !env.wet && env.hour >= 9 && env.hour < 16.5;
@@ -320,9 +321,16 @@ export function caimanStep(w, grid, rng, o, tick, env) {
   // flota a la deriva o se va a esperar a una orilla donde suelen tomar agua
   const goal = want === 'Explore' && (o.vf ?? 1) < 0.85 ? drinkSpot(w, grid, L, o, rng) : null;
   if (!goal && !own && o.t > 0 && !arrived) return;         // sigue en lo que estaba: no cambia de rumbo a cada rato
-  const s = goal ?? (own && want !== 'Explore' ? waterSpot(grid, L, own.x, own.y, 2.5, rng) : null) ?? onward(grid, L, o, want === 'Explore' ? 7 : 3.5, rng);   // con presa guardada, flota al lado
+  const s = goal ?? (own && want !== 'Explore' ? waterSpot(grid, L, own.x, own.y, 2.5, rng) : null) ?? nursery(grid, L, o, rng) ?? onward(grid, L, o, want === 'Explore' ? 7 : 3.5, rng);   // con presa guardada, flota al lado
   if (s) { o.tx = s[0]; o.ty = s[1]; }
   o.t = 300 + Math.floor(rng() * 500);
+}
+// Con crías: da vueltas cerca de donde están, si llega por agua.
+function nursery(grid, L, o, rng) {
+  const b = o.sex === 'F' ? brood(o, grid._cayoung?.l.filter(c => c.mom === o && !c.gone)) : null, s = b && waterSpot(grid, L, b.x, b.y, 2.4, rng);
+  if (!s) return null;
+  for (let k = 1; k < 12; k++) if (!wetIn(grid, L, o.x + (s[0] - o.x) * k / 12, o.y + (s[1] - o.y) * k / 12)) return null;
+  return s;
 }
 // Paseando: de unos cuantos lugares, el que le queda más de frente. Así va a la deriva sin parar, en curvas largas.
 function onward(grid, L, o, r, rng) {
@@ -367,35 +375,11 @@ function drinkSpot(w, grid, L, o, rng) {
 function scaryBank(w, b, env) {                                         // gente o fieras cerca: no sale
   return env.near(b, 4).some(c => c.k === 'jaguar') || (w && [...w.query('Person', 'Position')].some(e => { const p = w.get(e, 'Position'); return Math.hypot(p.x - b.x, p.y - b.y) < 5; }));
 }
-// La madre se muda: los cocodrilitos la siguen por tierra, en fila detrás de su cola.
-function followMom(grid, o, m) {
-  o.inMouth = false; o.s = 'walk';
-  const n = o.side ?? (o.side = (Math.random() - 0.5) * 2.4), back = 0.9 + Math.abs(n) * 0.7;
-  const tx = m.x - (m.hx ?? m.face ?? 1) * back - (m.hy ?? 0) * n * 0.2, ty = m.y - (m.hy ?? 0) * back + (m.hx ?? 1) * n * 0.2, d = Math.hypot(tx - o.x, ty - o.y);
-  if (d > 0.25) move(o, tx, ty, d > 3 ? 0.03 : 0.017);
-}
-// Los cocodrilitos se quedan cerca de la madre: flotan a su lado, se suben a la orilla con ella, cazan bichitos y ranitas.
-function youngStep(grid, rng, o, m, L, tick) {
+// Los cocodrilitos: cada uno en lo suyo, cerca de la madre (croc-kids.js).
+function youngStep(grid, rng, o, m, L, tick, env) {
   if (tick - (o.born ?? tick) > YEAR * 0.75) { o.mom = null; return; }  // ya se las arregla solo
   if (hatchlingCry(grid, o, m, tick)) { o.s = o.inMouth ? 'float' : 'bask'; return; }   // en la boca de la madre, o esperándola en el nido
-  const side = o.side ?? (o.side = (rng() - 0.5) * 2.4), tx = m.x + side, ty = m.y + 0.5 + Math.abs(side) * 0.2;
-  const d = Math.hypot(tx - o.x, ty - o.y);
-  o.s = m.s === 'bask' || m.s === 'nest' ? 'bask' : wetIn(grid, L, o.x, o.y) ? 'float' : 'walk';
-  const f = m.s === 'eat' && m.meal != null && (o.vf ?? 1) < 0.9 ? meatAt(grid._w, m.meal) : null;
-  if (f && Math.hypot(f.x - o.x, f.y - o.y) < 5) mouthTo(o, { ...f, y: f.y + 0.1 + (side > 0 ? 0.12 : 0) }, 0.02);   // la madre está comiendo: se arrima a la presa
-  else if (d > 0.2) move(o, tx, ty, d > 3 ? 0.04 : 0.012);
-  if (tick % 30 === 0 && (o.vf ?? 1) < 0.9) {                           // caza de verdad lo que tiene al lado: renacuajos, alevines, ranitas, bichos del suelo
-    let best = null, bd = 1.3;                                           // (se le tira encima: mide media casilla)
-    for (const c of grid.critters) {
-      if (c.gone || !((c.k === 'tadpole') || (c.k === 'pfish' && (c.sz ?? 1) < 0.45) || (c.k === 'frog' && c.young))) continue;
-      const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < bd) { bd = d; best = c; }
-    }
-    if (!best) for (const b of grid.bugs ?? []) { if (b.gone || (b.z ?? 0) > 0.6 || b.k === 'bee') continue; const d = Math.hypot(b.x - o.x, b.y - o.y); if (d < bd) { bd = d; best = b; } }
-    if (best && rng() < 0.4) { mouthTo(o, { x: best.x, y: best.y }, 2); die(best, 'cocodrilo'); fed(o, best.k === 'frog' ? 0.25 : best.k === 'pfish' ? 0.2 : best.k === 'tadpole' ? 0.12 : 0.06); }
-    else if (m.meal != null && m.s === 'eat') {                          // o come de la presa de la madre
-      const c = grid._w?.get(m.meal, 'Carcass'); if (c && c.meat > 0.3) { const f = meatAt(grid._w, m.meal); if (Math.hypot(f.x - o.x, f.y - o.y) < 0.45 + f.r) { c.meat -= 0.3; fed(o, 0.08); } }
-    }
-  }
+  crocKid(grid, rng, o, m, L, tick, env, move);
 }
 
 // Una vez por día: nidos (una vez por año), nacimientos, crecer.
@@ -462,7 +446,7 @@ export function releaseCaiman(grid, rng, list, x, y) {
 }
 
 export function caimanInfo(grid, c) {
-  if (c.young) return `<strong>Cocodrilito</strong>${c.mom ? 'cerca de su madre' : 'solo'} · Come renacuajos, carpitas, ranitas y bichos que pasan cerca (grillos, saltamontes, moscas). Se queda cerca de la madre hasta que se las arregla solo; las garzas y las truchas se comen a muchos`;
+  if (c.young) return `<strong>Cocodrilito</strong>${kidDoing(c)} · Come renacuajos, carpitas, ranitas y bichos que pasan cerca (grillos, saltamontes, moscas). Se queda cerca de la madre hasta que se las arregla solo; las garzas y las truchas se comen a muchos`;
   const doing = { float: 'flotando quieto, con solo los ojos afuera', stalk: '¡acechando una presa, sumergido!', lunge: '¡saliendo de golpe del agua!', eat: 'comiendo lo que cazó', drag: 'llevándose la presa al agua, para comerla ahí', fetch: 'saliendo a buscar la presa que dejó en tierra', bask: 'tomando sol en la orilla, con la boca abierta', climb: 'saliendo a la orilla a tomar sol', slide: 'tirándose al agua', hib: 'pasando el frío en el fondo del agua', nest: 'cuidando su nido en la orilla', trek: c.rest ? 'echado en tierra hasta que baje el sol, camino a otra laguna' : c.mv ? 'caminando por tierra a buscar otra laguna' : 'caminando por tierra hasta el agua' }[c.s] ?? 'en el agua';
   const own = grid._w ? killText(grid._w, c, c.x, c.y, grid.tickNow ?? 0, c.sex === 'F') : '';
   return `<strong>Cocodrilo</strong>${c.toKill ? 'nadando de vuelta a su presa, a comer de nuevo' : c.s === 'eat' && c.ate ? `comiéndose ${CAIMAN_ATE[c.ate] ?? 'su presa'}` : doing}${own ? ` · ${own}` : ''} · Caza al acecho: patos, ranas, peces y los animales que bajan a tomar agua. Con sol sale a calentarse a la orilla. La hembra cuida el nido y a los cocodrilitos`;
