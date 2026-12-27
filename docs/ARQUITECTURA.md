@@ -144,7 +144,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - No hay `grid.season`. `grid.weather` es `'rain'` o `'clear'`, y `grid.hot` marca un día de calor. Las crías usan `phaseOf(tick)` (0 a 3), un almanaque que no se ve.
 - El frío depende del **lugar**: `coldAt(grid, x, y)` y `coldFor(w, grid, e)`. Nieva donde `snowingAt`: hay lluvia y la casilla es de `B.frost`.
 - `lookOf(bio)` dice cómo se ve una planta: 3 en la nieve, 0 en el cerezal (en flor), 1 en lo demás. Todo lo que se dibuja con nieve (techos, cuevas, piedras, tocones) mira su propia casilla, no algo global.
-- El manto es `snowCanvas` (`ground.js`): pinta solo `B.frost`, y devuelve `null` si la isla no tiene. Al abrir una isla lo pinta entero `snowAll`, que solo mira la parte nevada (v399).
+- El manto es `snowCanvas` (`ground.js`): pinta solo `B.frost`, y devuelve `null` si la isla no tiene. Al abrir una isla lo pinta entero `snowAll`, que solo mira la parte nevada (v400).
 - `B.snow` es otra cosa: la cumbre nevada de la montaña, que no se puede pisar.
 - `hearth.js` calcula la leña y la comida que necesita un pueblo; la leña solo cuenta para las casas que están en la nieve.
 - Las partidas de antes traen animales en `'hib'`, `hibernating` o de viaje: cada sistema los despierta en su primer paso. No borres esas líneas.
