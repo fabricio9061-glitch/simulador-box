@@ -7,16 +7,17 @@ import { hash } from '../core/rng.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { onRock } from '../world/ground.js';
 import { burrowLook } from '../world/warren.js';
-import { TILE } from './terrain-render.js?v=452';
+import { TILE } from './terrain-render.js?v=453';
 import { vnoise, lerpArr } from './noise.js';
 import { ORE, ORE_HITS } from '../world/ores.js';
 import { isTermite } from '../world/savanna.js';
-import { craterAge } from '../world/bombs.js?v=452';
-import { crackAge, canCrack } from '../world/quake.js?v=452';
+import { craterAge } from '../world/bombs.js?v=453';
+import { crackAge, canCrack } from '../world/quake.js?v=453';
 
 const G = 8;                                               // puntos por casilla (GX de ground.js)
 export const M = { NONE: 0, EARTH: 1, WET: 2, HOLE: 3, STRAW: 4, ROOT: 5, BONE: 6, DIRT: 7, TRAIL: 8, STONE: 9, PEBBLE: 10, TURF: 11,
-  RUST: 12, QUARTZ: 13, GOLD: 14, GLASS: 15, COAL: 16 };      // de RUST en adelante: minerales
+  RUST: 12, QUARTZ: 13, GOLD: 14, GLASS: 15, COAL: 16,      // de RUST a COAL: minerales
+  BROOK: 17 };                                            // agua que corre por el pasto
 export const UP = 32;                                     // se suma al material de lo que está levantado: el pasto de alrededor no le cuelga encima
 // Lo que contesta cada forma en un punto: m, el material; t, el tono (2,5 es el del medio); lift, cuánta luz gana o pierde el suelo de
 // siempre porque ahí se levanta; body, si es parte de la cosa (para el borde amarillo).
@@ -164,6 +165,23 @@ function crack({ line, old, sd, shut }) {
     if (d < w + 3.4 && h + 0.5 < (w + 3.4 - d) * 0.2 * (1 - old)) return say(M.EARTH, 2.6 + h * 2, false);
   };
 }
+// El agua que desborda entre dos lagos (world/fish-cross.js): una lámina finita que busca lo bajo, con el pasto asomando y un borde de barro.
+function brook({ line, w, sd }) {
+  const n = line.length - 1, wide = 1.4 + w * 3;
+  return (X, Y) => {
+    const x = X + 0.5 + (vnoise(X / 5, Y / 5, sd) - 0.5) * 6, y = Y + 0.5 + (vnoise(X / 5, Y / 5, sd + 1) - 0.5) * 5;
+    let d = 99;
+    for (let k = 0; k < n; k++) {
+      const [ax, ay] = line[k], dx = line[k + 1][0] - ax, dy = line[k + 1][1] - ay, u = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+      d = Math.min(d, Math.hypot(x - ax - dx * u, (y - ay - dy * u) * 1.15));
+    }
+    if (d > wide + 3) return;
+    const h = hash(X, Y, sd + 3), k = wide + (vnoise(X / 2.6, Y / 2.2, sd + 2) - 0.5) * 2.4;
+    if (d < k) return h > 0.93 && d > k * 0.45 ? undefined : say(M.BROOK, d > k - 1 ? 1 : vnoise(X / 5, Y / 1.4, sd + 5) > 0.7 ? 4 : 2 + (d < k * 0.5 ? 0 : 1));   // alguna mata de pasto queda afuera
+    if (d < k + 1.2) return say(M.WET, 1.8 + h, false);
+    if (h < (k + 3 - d) * 0.12) return say(M.WET, 2.4 + h, false);
+  };
+}
 // La obsidiana: lascas de vidrio negro paradas, que quedaron donde se enfrió la lava.
 function shards({ cx, foot, wear, sd }) {
   const r = k => hash(sd, k, 21), side = r(1) > 0.5 ? 1 : -1, big = (0.82 + r(2) * 0.36) * (1 - wear * 0.14);
@@ -299,6 +317,10 @@ export function gather(grid, tick) {
     add(`sow${b.x},${b.y}`, `${n}|${gone}`, bed, { nest: true, cx: b.x * G + 4, foot: b.y * G + 5.5, rx: 4 + n * 0.55, ry: 2.9 + n * 0.36, thin: gone, sd: seed(b.x, b.y) }, [12, 12, 9, 9]);
   }
   for (const q of grid.clayPits ?? []) add(`cly${q.x},${q.y}`, q.n, clayPit, { cx: q.x * G + 4, foot: q.y * G + 4, sd: seed(q.x, q.y), rx: 2.4 + q.n * 0.5, ry: 1.6 + q.n * 0.4 }, [7, 7, 5, 5]);   // de donde sacaron barro (world/pottery.js)
+  for (const r of grid.rills ?? []) {                                  // la crecida que junta dos lagos (world/fish-cross.js)
+    const wq = Math.ceil(r.w * 5) / 5, line = r.path.map(i => [i % W * G + 4, ((i / W) | 0) * G + 4]), xs = line.map(q => q[0]), ys = line.map(q => q[1]);
+    list.push({ key: `ril${r.a}-${r.b}`, sig: `${wq}|${r.path.length}|${r.path[1]}`, make: brook, p: { line, w: wq, sd: r.a * 31 + r.b }, x0: Math.min(...xs) - 11, x1: Math.max(...xs) + 11, y0: Math.min(...ys) - 11, y1: Math.max(...ys) + 11 });
+  }
   for (const c of grid.craters ?? []) {
     const old = Math.floor(craterAge(c, tick) * 8) / 8, R = c.r * G * (1 - old * 0.3), filled = new Set(c.fill.map(i => ((i / W) | 0) * 4096 + i % W));
     add(`crt${c.seed}|${c.at}`, `${old}|${c.fill.length}`, crater, { cx: Math.round(c.x * G), foot: Math.round(c.y * G), R, old, filled, sd: c.seed }, [R * 2.1, R * 2.1, R * 1.6, R * 1.6]);
