@@ -53,6 +53,7 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
+- Ranas y charcos (v409): si ahora le parecen bien repartidas y si le gusta el charco. Probado con 10 ranas puestas en una laguna casi seca, de 2 a 4 días en 2026, 11 y 777: quedan una o dos en el charco y las demás viajan o se instalan en otras lagunas, sin muertes por hambre (alguna la cazan). Falta: una sequía que llegue sola, su partida, un año entero y un celular de verdad.
 - Cancelar proyectos (v408): si cancelan mucho o poco. Probado: 8 días con 10 aldeanos en 2026, 11 y 777 (ninguna o una obra cancelada por pueblo, y siguen creciendo) y partidas de la v398 con un campo lejano, que lo dejan en unos dos días. Falta: un pueblo grande, varios reinos, un año entero, la mudanza de un pueblo con muralla y un celular de verdad. En la 2026 una tumba quedó encimada con un campo (28,53): mirar si se repite.
 - El dibujo de los huevos de pez en el Resumen (v406): si le gusta. Se miró en PC y en celular simulado; los dibujos de todas las demás tarjetas de fauna están.
 - La nieve completa al abrir (v400): si ya no la ve aparecer de a pedazos, sobre todo en el celular. Probado en 2026, 11 y 777: el primer cuadro ya la tiene entera, y tarda de 0,1 a 0,3 segundos en la nube.
