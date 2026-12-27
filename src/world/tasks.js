@@ -5,7 +5,7 @@ import { skill, TASK_SKILL } from './skills.js';
 // y reparte a sus adultos entre las tareas en proporción. No son oficios fijos: cada pocas horas se vuelve a
 // repartir, y quien no tiene nada que hacer en su tarea ayuda en lo que haya.
 import { fieldOwner, FARM } from './farm.js';
-import { demand } from './build.js';
+import { BUILD, demand } from './build.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mineOf, coalGoal } from './coal-mine.js';
@@ -21,7 +21,7 @@ import { pensOf } from './ranch.js?v=444';
 export const TASKS = {
   farmer: { name: 'Granjero', nameF: 'Granjera', jobs: ['Farm', 'Craft', 'PlantOrchard'] },
   herder: { name: 'Pastor', nameF: 'Pastora', jobs: ['Tame', 'Feed', 'Fodder', 'Milk', 'Shear', 'CollectEgg', 'Butcher'] },
-  builder: { name: 'Constructor', nameF: 'Constructora', jobs: ['Build', 'Upgrade', 'Uproot'] },
+  builder: { name: 'Constructor', nameF: 'Constructora', jobs: ['Build', 'Upgrade', 'Uproot', 'Chop'] },
   logger: { name: 'Leñador', nameF: 'Leñadora', jobs: ['Chop', 'Uproot'] },
   miner: { name: 'Minero', nameF: 'Minera', jobs: ['Mine', 'MineIron', 'MineGold', 'MineObsidian', 'MineCoal'] },
   fisher: { name: 'Pescador', nameF: 'Pescadora', jobs: ['FishShore', 'FishBoat'] },
@@ -47,6 +47,7 @@ function needs(w, grid, v, tick) {
   v.toSow = sow;                                               // tierra arada sin sembrar: hacen falta semillas
   v.hoeWood = till && !hoesIn(store) && ![...w.query('Person', 'Hoe')].length ? (countOf(store, 'stone') + countOf(store, 'bones') ? 1 : 2) : 0;   // la madera que las obras dejan en el almacén para la primera azada
   v.toTill = till;                                              // tierra marcada sin arar: hacen falta azadas (world/hoe.js)
+  const homes = grid.planList.filter(i => grid.planOwner[i] === vid && grid.plan[i] === BUILD.HUT).length;   // una casa marcada no espera a que sobre gente
   const plans = grid.planList.filter(i => grid.planOwner[i] === vid).length + (v.upgrading != null ? 3 : 0);
   const want = (item, reserve) => Math.max(0, demand(grid, item, v) + reserve - countOf(store, item));
   const mine = pensOf(grid, v), livestock = mine.reduce((a, p) => a + p.cows, 0), pens = mine.length, room = mine.some(p => p.cows < p.cap);   // los corrales de este pueblo
@@ -57,7 +58,7 @@ function needs(w, grid, v, tick) {
   return {
     farmer: (Math.min(4, fields / 5) + (v.sowGap > 0 ? 1.5 : 0)) * (1 + urg * 0.3),
     herder: pens ? Math.min(3, (room ? 1.2 : 0.4) + livestock / 5) : 0,   // corral con lugar: hay que llenarlo
-    builder: Math.min(4, plans / 3 + (v.clutterBlock ?? 0) / 6),
+    builder: Math.min(4, plans / 3 + homes * 1.2 + (v.clutterBlock ?? 0) / 6),
     logger: Math.min(3.5, 0.3 + want('wood', 10 + firewood) / 8),
     miner: Math.min(2, (dig ? (dig.prog < 1 ? 0.8 : countOf(store, 'coal') < coalGoal(w, v) ? 0.6 : 0) : 0) + want('stone', stoneStock(v)) / 8 + (grid.oreList?.length && !noneLeft(v, 'iron', tick) ? want('iron', ironStock(v)) / 8 : 0) + [v.order, v.urge].filter(q => q && q.until > tick && ['stone', 'iron', 'gold', 'obsidian'].includes(q.item)).length * 0.8),
     fisher: grid.fish ? (food < people * 8 ? 1.2 : 0.4) + urg * 0.6 : 0,

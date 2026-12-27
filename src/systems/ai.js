@@ -40,6 +40,16 @@ import { headingDry, leaveWetBed } from '../ai/dry-bed.js';
 
 export const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...ELEPHANT_JOBS, ...MEERKAT_JOBS, ...RATEL_JOBS, ...AARDVARK_JOBS, ...OTTER_JOBS, ...PET_JOBS, ...PET_PEOPLE_JOBS, ...MOOSE_JOBS, ...SNAKE_JOBS, ...MIND_JOBS, ...WATCH_JOBS, ...SETTLE_JOBS, ...CLAIM_JOBS, ...FILL_JOBS, ...COAL_JOBS, ...WHALE_JOBS, ...FAREWELL_JOBS, ...BRAWL_JOBS, ...BOW_JOBS, ...TOGETHER_JOBS, ...RUIN_JOBS, ...ORDER_JOBS, ...TEMPER_JOBS, ...STAND_JOBS, ...REPEL_JOBS };
 
+// Lo que alguien apartó para trabajarlo (un plano, una casilla, una mata, un tocón) se libera si ya no está en eso. El que se moría en medio de la
+// tarea lo dejaba apartado para siempre: un solo tocón así tuvo una casa diez días marcada y sin hacer.
+function freeReserved(w, grid) {
+  for (const k of ['planReserved', 'farmReserved', 'bushReserved', 'pickReserved']) for (const [i, e] of grid[k] ?? []) if (!w.has(e, 'Health') || !w.get(e, 'Brain')?.job) grid[k].delete(i);
+  if (!grid.stumpReserved?.size) return;
+  const live = new Set();
+  for (const e of w.query('Person', 'Brain')) { const j = w.get(e, 'Brain').job; if (j?.type === 'Uproot' && w.has(e, 'Health')) live.add(j.tile); }
+  for (const i of grid.stumpReserved) if (!live.has(i)) grid.stumpReserved.delete(i);
+}
+
 // Cada animal piensa cada ~1-2 s de juego y avanza un paso de su tarea cada tick.
 export function aiSystem(ctx) {
   const { w, tick, rng } = ctx;
@@ -50,6 +60,7 @@ export function aiSystem(ctx) {
   snakeGuard(w, rng, tick);                                       // la víbora pica al que la pisa
   spoilsTick(w, ctx.grid, rng, tick);                             // cada uno defiende su comida (ai/spoils.js)
   temperTick(w, ctx.grid, tick, ctx.clock?.isNight);              // el enojo y el miedo de cada uno (ai/temper.js)
+  if (tick % 600 === 300) freeReserved(w, ctx.grid);
   if (tick % 40 === 0) rallyTick(ctx);                            // los de manada se llaman para juntarse
   if (tick % 300 === 150) driftTick(ctx);                         // el carácter cambia de a poco con la vida (ai/inner.js)
   for (const e of [...w.query('Brain')]) {

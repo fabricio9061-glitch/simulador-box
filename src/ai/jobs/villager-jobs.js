@@ -799,7 +799,7 @@ export const VILLAGER_JOBS = {
         uprootStump(grid, i);
         put(inv, 'wood', wood); plus(mx, my - 0.5, wood, 'wood');
         const spot = ctx.village?.center ? plantSpot(grid, ctx.village, ctx.rng) : -1;
-        if (spot < 0 || ctx.rng() < 0.5) return 'DONE';                // a veces lo replanta afuera
+        if (spot < 0 || ctx.village.clutterBlock > 1 || ctx.rng() < 0.5) return 'DONE';   // a veces lo replanta afuera, si no hay una obra esperando el lugar
         job.phase = 'plant'; job.tile = spot; job.left = 25; job.label = 'Plantando un árbol fuera del pueblo';
         job.ok = goTo(ctx, e, spot % grid.w, (spot / grid.w) | 0, { adjacent: true, maxNodes: 4000 });
         return job.ok ? 'RUNNING' : 'DONE';
@@ -1784,6 +1784,7 @@ export const VILLAGER_JOBS = {
     step(ctx, e, job) {
       const { w, grid, village, tick } = ctx, c = village?.caravan, inv = w.get(e, 'Inventory');
       if (!job.ok || !c || c.trader !== e) return 'FAIL';
+      if (w.get(e, 'Needs').hunger < 0.5) { const k = Object.keys(job.food ?? {}).find(q => job.food[q] > 0); if (k) { job.food[k]--; ate(w, e, k); w.get(e, 'Needs').hunger += FOODS[k]; } }   // come de lo que llevó
       const U = factionOf(job.u).name, ship = c.sea?.ship, bt = ship != null ? w.get(ship, 'Boat') : null;
       const hold = bt ? (bt.hold ??= { items: {}, cap: 2 * LOAD }) : inv;
       const deal = () => {
@@ -1798,6 +1799,10 @@ export const VILLAGER_JOBS = {
         if (!arrived(ctx, e)) return 'RUNNING';
         const st = w.get(village.storage, 'Inventory');
         for (const k of Object.keys(inv.items)) put(st, k, take(inv, k, countOf(inv, k)));   // deja lo que traía
+        const n = w.get(e, 'Needs'), rations = k => k !== c.give && countOf(st, k) > 0;   // come bien antes de salir y lleva para el viaje: iban con lo puesto y volvían muertos de hambre
+        for (const k of EAT_ORDER.filter(rations)) while (n.hunger < 0.9 && take(st, k, 1)) { ate(w, e, k); n.hunger = Math.min(1, n.hunger + FOODS[k]); }
+        job.food = {}; let left = 6;
+        for (const k of [...EAT_ORDER].reverse().filter(rations)) { const q = left > 0 ? take(st, k, left) : 0; if (q) { job.food[k] = q; left -= q; } }   // lo que más dura
         put(hold, c.give, take(st, c.give, c.load ?? LOAD));
         if (bt) {                                                    // al muelle, a subir al barco
           bt.crew = e; job.phase = 'dock'; job.label = `Llevando ${countOf(hold, c.give)} de ${ITEM_NAMES[c.give]} al barco de carga`;
@@ -1849,6 +1854,7 @@ export const VILLAGER_JOBS = {
     },
     end(ctx, e, job) {
       const { w, grid, village } = ctx, ship = village?.caravan?.sea?.ship;
+      for (const k in job.food ?? {}) if (w.has(e, 'Inventory')) put(w.get(e, 'Inventory'), k, job.food[k]);   // lo que sobró del viaje sigue siendo suyo
       if (ship == null || !w.has(ship, 'Boat')) return;
       const bt = w.get(ship, 'Boat');
       if (bt.crew === e && job.phase !== 'back') bt.crew = null;

@@ -2,8 +2,9 @@
 // lo alcanzan. No es una orden ni le conviene siempre: cada uno mira si la casa le queda cerca, si el peligro está en el camino, y pesa su carácter.
 // El miedoso se mete aunque solo haya oído el grito y tarda en salir; el valiente sigue afuera. También los hace entrar una tormenta eléctrica.
 import { TICKS_PER_DAY } from '../core/time.js';
+import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
-import { threatNear } from '../ai/senses.js';
+import { reactTo, threatNear } from '../ai/senses.js';
 import { homeOf } from '../ai/bedtime.js';
 import { invaderNear } from './invaders.js?v=444';
 
@@ -15,10 +16,16 @@ export function homeUnsafe(w, grid, h) {
   const near = (o, r) => Math.hypot(o.x - q.x, o.y - q.y) < r, stone = (w.get(h, 'Structure').level ?? 1) >= 3;
   return (grid.falling ?? []).some(f => near(f, 9)) || (!stone && (grid.tornados ?? []).some(T => near(T, 7)));   // la de piedra aguanta el tornado
 }
+// ¿Hay que correr de ese animal? Un grande mira lo que hace, igual que las presas: del que viene derecho o acecha se escapa de lejos; al que come,
+// descansa o pasa de largo lo vigila y sigue con lo suyo. Los chicos corren siempre, y el nervioso le da más distancia.
+export function scaredOf(w, e, t, tick) {
+  if (!t || lifeStage(w, e) === 'young') return !!t;
+  return reactTo(w, e, t, 7.5 + mindOf(w, e).nervous * 4, tick) === 'flee';
+}
 // Qué lo hace entrar: { why, x, y } o null.
 function scare(ctx, e, b, m) {
   const { w, grid, tick } = ctx, t = threatNear(w, e), p = at(w, e);
-  if (t) { const q = at(w, t.e); return { why: 'peligro', x: q.x, y: q.y }; }
+  if (scaredOf(w, e, t, tick)) { const q = at(w, t.e); return { why: 'peligro', x: q.x, y: q.y }; }
   const foe = invaderNear(ctx, e, 9); if (foe != null) { const q = at(w, foe); return { why: 'peligro', x: q.x, y: q.y }; }   // gente de otro reino que vino a atacar
   if ((b.alertUntil ?? 0) > tick && b.alertAt && (m.nervous - m.bold > 0 || w.has(e, 'Pregnancy'))) return { why: 'grito', x: b.alertAt[0], y: b.alertAt[1] };
   const T = (grid.tornados ?? []).find(o => Math.hypot(o.x - p.x, o.y - p.y) < 16); if (T) return { why: 'tornado', x: T.x, y: T.y };
