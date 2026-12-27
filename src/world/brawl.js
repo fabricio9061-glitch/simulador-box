@@ -83,6 +83,7 @@ export function beef(ctx, e) {
 // ---- las ganas ---- (desde ai/human-mind.js)
 export function brawlScores(ctx, e, o, job) {
   const { w, tick, grid } = ctx, b = w.get(e, 'Brain'), H = humOf(b);
+  if (b.retreat) o.Retreat = tick < b.retreat.until ? 2.4 : 0;            // le están pegando y no se anima: se aleja corriendo
   if (job === 'Brawl') { o.Brawl = 1.7; return; }
   if (b.brawl && tick > b.brawl.until) b.brawl = null;
   if (b.brawl) { o.Brawl = 1.7; return; }                                 // lo encararon, o ya se decidió

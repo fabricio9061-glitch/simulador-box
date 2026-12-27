@@ -220,7 +220,7 @@ import { Camera } from './render/camera.js';
 import { Shaders } from './render/shaders.js?v=436';
 import { GpuPainter } from './render/gpu.js?v=436';
 import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=436';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
-import { serialize, deserialize } from './core/save.js';
+import { serialize, deserialize, toText } from './core/save.js?v=436';
 import * as worlds from './core/worlds.js?v=436';
 import { settings, setSetting } from './core/settings.js?v=436';
 import { createSound } from './audio/life.js?v=436';
@@ -2406,7 +2406,7 @@ function loadGame(data, quiet = false) {
   } catch (err) { toast('No se pudo cargar: ' + err.message, 4000); return false; }
 }
 function exportGame() {
-  const blob = new Blob([JSON.stringify(snapshot())], { type: 'application/json' });
+  const blob = new Blob([toText(snapshot())], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = `wildmote-${params.seed}-dia${clock.day}.json`;
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);

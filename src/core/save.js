@@ -76,10 +76,37 @@ export function deserialize(save, World) {
   return { params: save.params, tick: save.tick, map, world, applyGrid, stats: save.stats, village: save.village };
 }
 
+// La partida en texto. Si algo del mundo quedó apuntando a un animal vivo que a su vez apunta de vuelta (una pareja), JSON no
+// puede escribirlo y se perdía el guardado entero, sin aviso (v434). Se saca solo ese dato y se guarda todo lo demás.
+export function toText(data) {
+  try { return JSON.stringify(data); } catch (err) {
+    if (!(err instanceof TypeError)) throw err;
+    const cut = loops(data);
+    console.warn('Guardado: se sacaron vueltas en', [...cut.values()].flatMap(m => [...m.values()]).slice(0, 5));
+    return JSON.stringify(data, function (k, v) { return cut.get(this)?.has(k) ? undefined : v; });
+  }
+}
+// Los datos que cierran una vuelta: Map(objeto -> Map(clave -> camino)). Pasa una sola vez por cada objeto.
+function loops(root) {
+  const open = new Set(), done = new Set(), cut = new Map();
+  const walk = (o, path) => {
+    open.add(o);
+    for (const k of Object.keys(o)) {
+      const v = o[k];
+      if (!v || typeof v !== 'object' || ArrayBuffer.isView(v) || done.has(v)) continue;
+      if (open.has(v)) (cut.get(o) ?? cut.set(o, new Map()).get(o)).set(k, `${path}.${k}`);
+      else walk(v, `${path}.${k}`);
+    }
+    open.delete(o); done.add(o);
+  };
+  walk(root, '');
+  return cut;
+}
+
 // Guardado en el navegador (solo para quien juega en este navegador). Puede fallar: modo privado, sin espacio.
 export const KEYS = { manual: 'simuladorbox.partida', auto: 'simuladorbox.auto' };
 export function store(key, data) {
-  try { localStorage.setItem(key, JSON.stringify(data)); return true; } catch { return false; }
+  try { localStorage.setItem(key, toText(data)); return true; } catch { return false; }
 }
 export function fetchSaved(key) {
   try { const s = localStorage.getItem(key); return s ? JSON.parse(s) : null; } catch { return null; }

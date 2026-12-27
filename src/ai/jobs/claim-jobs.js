@@ -8,6 +8,7 @@ import { nameOf } from '../../world/family.js';
 import { factionOf } from '../../world/kingdoms.js';
 import { bond } from '../../world/social.js';
 import { mindOf } from '../mind.js';
+import { jolt, squareUp, toeToToe } from '../../world/melee.js?v=436';
 import { dropSite, grabAt } from '../../world/encroach.js?v=436';
 import { blow, swing } from '../../world/brawl.js?v=436';
 import { SOME, THE, force, log, offend, sentAway } from '../../world/claims.js?v=436';
@@ -26,10 +27,11 @@ export const CLAIM_JOBS = {
       if (!job.ok || !w.has(o, 'Health') || ++job.t > 600) return 'FAIL';
       const ob = w.get(o, 'Brain'), A = ob.job?.abroad, p = spotOf(w, e), q = spotOf(w, o), d = Math.hypot(p.x - q.x, p.y - q.y);
       if (!A) return 'DONE';                                              // ya se fue
-      if (d > 1.5) {
+      if (d > (job.beside ? 2.4 : 1.5)) {
         if (!m.path.length || tick >= (job.repathAt ?? 0)) {
           const [x, y] = tileOf(p), [tx, ty] = tileOf(q), path = findPath(grid, x, y, tx, ty, { adjacent: true, maxNodes: 5000 });
           if (!path) return 'FAIL';
+          if (!path.length && d <= 2.4) job.beside = true;                // en la casilla de al lado, en diagonal: ya está; lo que falta lo camina squareUp
           m.path = path; job.repathAt = tick + 25;
           if (!path.length && (job.stuck = (job.stuck ?? 0) + 1) > 8) return 'FAIL';
         }
@@ -47,11 +49,12 @@ export const CLAIM_JOBS = {
         job.label = `Peleando con ${nameOf(w, o)} por ${over(A.item)}`; job.next = tick + 6; job.hits = 0;
         (grid.eth ??= {}).peleaPorTierra = (grid.eth.peleaPorTierra ?? 0) + 1;
       }
+      squareUp(ctx, e, o); squareUp(ctx, o, e); if (!toeToToe(w, e, o)) { job.next = Math.max(job.next, tick + 5); return 'RUNNING'; }   // frente a frente, al alcance del puño
       if (tick === job.next - 4) { job.turn = rng() < force(w, e) / (force(w, e) + force(w, o)) ? o : e; swing(w, job.turn === o ? e : o, tick); }   // quién recibe la próxima: el otro ya levanta el puño
       if (tick < job.next) return 'RUNNING';
       job.next = tick + 22; job.hits++;
       const hit = job.turn ?? o, at = spotOf(w, hit);
-      blow(w, hit === o ? e : o, hit, tick, 0.09); job[hit] = (job[hit] ?? 0) + 1;
+      blow(w, hit === o ? e : o, hit, tick, 0.09); jolt(ctx, hit, hit === o ? e : o); job[hit] = (job[hit] ?? 0) + 1;
       burst(at.x, at.y - 0.5, 'dust', rng); floatText(at.x, at.y - 1, '¡Pum!', '#ff8a7a');
       if ((job[o] ?? 0) >= 3) { this.leave(ctx, e, o, true); return 'DONE'; }
       if ((job[e] ?? 0) >= 3) {                                           // no pudo con él
