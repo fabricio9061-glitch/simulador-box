@@ -1,6 +1,6 @@
 import { dislike } from '../world/habitat.js';
 import { standScore } from './stand.js';
-import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=440';
+import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=444';
 import { temperScores, nightClock, soloWish } from './temper.js';
 import { digNestScore } from './jobs/dig-nest.js';
 import { FARM } from '../world/farm.js';
@@ -21,14 +21,14 @@ import { findHarvest, plantOf } from '../world/harvest.js';
 import { foodIn, findFarmWork, gleanSpot, findPlan, wildCowNear, openEscort } from './jobs/villager-jobs.js';
 import { huntScore } from '../world/hunting.js';
 import { demand } from '../world/build.js';
-import { noneLeft, stoneStock, ironStock } from '../world/quarry.js?v=440';
+import { noneLeft, stoneStock, ironStock } from '../world/quarry.js?v=444';
 import { mineScore } from '../world/coal-mine.js';
 import { fishes } from '../world/fishing.js';
 import { WHALER_COST } from '../data/harvest.js';
-import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=440';
-import { workFactor } from '../world/society.js?v=440';
+import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=444';
+import { workFactor } from '../world/society.js?v=444';
 import { hostilesNear, WEAPONS, yielded } from '../world/military.js';
-import { wantedRecipe, hasTool, toolsIn, TOOL_FOR } from '../world/workshops.js?v=440';
+import { wantedRecipe, hasTool, toolsIn, TOOL_FOR } from '../world/workshops.js?v=444';
 import { nearestWater, drinkableNear } from '../world/lakes.js';
 import { applyTask } from '../world/tasks.js';
 import { goalTask } from '../world/goals.js';
@@ -45,17 +45,17 @@ import { ethologyScores } from './ethology.js';
 import { elephantScores } from './elephants.js';
 import { meerkatScores } from './meerkats.js';
 import { ratelScores } from './ratel.js';
-import { petScores, isPet } from './pets.js?v=440';
-import { petPeopleScores } from './jobs/pet-jobs.js?v=440';
+import { petScores, isPet } from './pets.js?v=444';
+import { petPeopleScores } from './jobs/pet-jobs.js?v=444';
 import { aardvarkScores } from './aardvarks.js';
-import { otterScores } from './otters.js?v=440';
-import { mooseScores } from './moose.js?v=440';
-import { snakeScores } from './snakes.js?v=440';
+import { otterScores } from './otters.js?v=444';
+import { mooseScores } from './moose.js?v=444';
+import { snakeScores } from './snakes.js?v=444';
 import { denScores } from '../world/fox-den.js';
 import { bearScores } from '../world/bear-den.js';
 import { humanMindScores } from './human-mind.js';
 import { bedtime, sleepy } from './bedtime.js';
-import { offHours, watchScore } from '../world/watch.js?v=440';
+import { offHours, watchScore } from '../world/watch.js?v=444';
 import { fillScore } from '../world/den-trouble.js';
 import { buryScore, farewellScore } from '../world/farewell.js';
 import { kindred } from '../data/cerdoli.js';
@@ -459,7 +459,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
   const people = home?.storage != null ? (ctx.villagers ?? 6) : 1;
   const adult = lifeStage(w, e) !== 'young';
   const hungry = n.hunger < (job === 'EatStored' ? 0.95 : 0.55);
-  const lowStock = stored < people * 8 || (ctx.village?.plan?.urgency ?? 0) > 0.3;   // reserva: 8 comidas por aldeano, y lo que pide la cuenta del líder
+  const lowStock = stored < people * 12 || (ctx.village?.plan?.urgency ?? 0) > 0.3;   // reserva: 12 comidas por aldeano (la primera cosecha tarda más de una semana), y lo que pide la cuenta del líder
   const p = w.get(e, 'Position');
   const vid = ctx.village?.id ?? 0, tile = adult && carriedAll < (inv?.cap ?? 8) && job !== 'Farm' ? findFarmWork(ctx, e, Math.floor(p.x), Math.floor(p.y), countOf(store, 'seeds') + countOf(inv, 'seeds') > 0) : -1;
   const ripe = adult && ((tile >= 0 && ctx.grid.farm[tile] === FARM.RIPE) || ctx.grid.farmList.some(i => ctx.grid.farm[i] === FARM.RIPE && Math.max(0, ctx.grid.terr?.[i] ?? 0) === vid));   // lo maduro del vecino no cuenta, salvo que se anime a ir por eso
@@ -547,7 +547,7 @@ function humanNeeds(ctx, e, n, job, adult) {
     DrinkWater: thirst < (job === 'DrinkWater' ? 0.98 : 0.45) ? (thirst < 0.15 ? 2.4 : need(thirst) * 1.8 + 0.3) : 0,
     Bathe: clean < (job === 'Bathe' ? 0.98 : 0.3) && n.hunger > 0.3 ? need(clean) * 0.9 + 0.22 : 0,
     Leisure: job === 'Leisure' ? (fun < 0.97 || b.job.kind === 'fire' ? 0.5 : 0) : invited && fun < 0.9 ? 0.55
-      : fun < 0.3 ? need(fun) * 1.2 + 0.25 : evening && fun < (lit ? 0.95 : 0.8) ? (busy ? 0.15 : 0.62) : !adult && fun < 0.7 ? 0.32 : 0,
+      : fun < 0.3 ? (need(fun) * 1.2 + 0.25) * (busy && n.hunger < 0.45 ? 0.6 : 1) : evening && fun < (lit ? 0.95 : 0.8) ? (busy ? 0.15 : 0.62) : !adult && fun < 0.7 ? 0.32 : 0,
     WarmUp: warm < (job === 'WarmUp' ? 0.95 : 0.35) ? need(warm) * 1.6 + 0.4 : 0,
   };
 }

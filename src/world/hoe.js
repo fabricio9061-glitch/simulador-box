@@ -46,7 +46,7 @@ export function wantedHoe(w, v, store, adults, smithy) {
   if (smithy && countOf(store, 'iron') >= 1 && wood >= 1) return 'ihoe';
   if (countOf(store, 'stone') >= 1 && wood >= 1) return 'hoe';
   if (countOf(store, 'bones') >= 1 && wood >= 1) return 'bhoe';
-  return wood >= 4 ? 'whoe' : null;
+  return wood >= 2 ? 'whoe' : null;
 }
 // Quien la hace se la queda en la mano si no tenía.
 export function keepMadeHoe(w, e, kind) {

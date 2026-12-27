@@ -13,10 +13,10 @@ import { orchardPlan } from './harvest.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { coreRadius } from './trees.js';
 import { hoesIn } from './hoe.js';
-import { vowOf } from './together.js?v=440';
-import { stoneStock, ironStock, noneLeft } from './quarry.js?v=440';
-import { clutterIn } from './clearing.js?v=440';
-import { pensOf } from './ranch.js?v=440';
+import { vowOf } from './together.js?v=444';
+import { stoneStock, ironStock, noneLeft } from './quarry.js?v=444';
+import { clutterIn } from './clearing.js?v=444';
+import { pensOf } from './ranch.js?v=444';
 
 export const TASKS = {
   farmer: { name: 'Granjero', nameF: 'Granjera', jobs: ['Farm', 'Craft', 'PlantOrchard'] },
@@ -45,7 +45,7 @@ function needs(w, grid, v, tick) {
     if (f >= FARM.SOWN) sown++;
   }
   v.toSow = sow;                                               // tierra arada sin sembrar: hacen falta semillas
-  v.hoeWood = till && !hoesIn(store) && ![...w.query('Person', 'Hoe')].length ? (countOf(store, 'stone') + countOf(store, 'bones') ? 1 : 4) : 0;   // la madera que las obras dejan en el almacén para la primera azada
+  v.hoeWood = till && !hoesIn(store) && ![...w.query('Person', 'Hoe')].length ? (countOf(store, 'stone') + countOf(store, 'bones') ? 1 : 2) : 0;   // la madera que las obras dejan en el almacén para la primera azada
   v.toTill = till;                                              // tierra marcada sin arar: hacen falta azadas (world/hoe.js)
   const plans = grid.planList.filter(i => grid.planOwner[i] === vid).length + (v.upgrading != null ? 3 : 0);
   const want = (item, reserve) => Math.max(0, demand(grid, item, v) + reserve - countOf(store, item));

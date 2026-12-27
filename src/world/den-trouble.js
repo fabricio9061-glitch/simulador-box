@@ -105,7 +105,7 @@ export function fillScore(ctx, e, o) {
     const d = holeById(grid, P);
     return d && !P.go && !P.done && P.members.length < P.need + 1 && !w.has(e, 'Pregnancy') && viewOf(ctx, e, P, d, tick).go ? CALL[P.k] : 0;
   }
-  if (tick < (v.holeAt ?? 0)) return 0;
+  if (tick < (v.holeAt ?? 0) || v.lowFood === 2) return 0;               // sin comida en el almacén, tapar ratoneras puede esperar
   for (const h of v.holes) { const d = holeById(grid, h); if (d && !(w.has(e, 'Pregnancy') && h.k === 'bear') && viewOf(ctx, e, h, d, tick).go) return CALL[h.k] + Math.min(0.1, h.harm / ENOUGH[h.k] * 0.02); }
   return 0;
 }

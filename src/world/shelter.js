@@ -5,7 +5,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { mindOf } from '../ai/mind.js';
 import { threatNear } from '../ai/senses.js';
 import { homeOf } from '../ai/bedtime.js';
-import { invaderNear } from './invaders.js?v=440';
+import { invaderNear } from './invaders.js?v=444';
 
 const at = (w, e) => w.get(e, 'Position'), gap = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
 // ¿La casa se quema, o está por caerle algo encima? Ahí no se queda nadie.
@@ -33,11 +33,13 @@ export function shelterScore(ctx, e, o) {
   const m = mindOf(w, e), inside = j?.type === 'TakeCover' && b.inside;
   if (inside) {                                                           // ya está adentro: espera a que se calme, salvo que no dé más de hambre o sed
     if (n.hunger < 0.1 || (n.thirst ?? 1) < 0.1) return;
-    if (tick < j.until || scare(ctx, e, b, m)) { o.TakeCover = 2.3; o.Flee = 0; o.Hide = 0; }
+    const s = tick < j.until ? null : scare(ctx, e, b, m), q = at(w, h);
+    // Pasado el susto espía por la puerta: si el animal no está cerca de la casa, o si solo oyó otro grito, sale a hacer lo suyo.
+    if (tick < j.until || (s && (s.why === 'grito' ? tick < j.until + calmFor(w, e) : s.why !== 'peligro' || Math.hypot(s.x - q.x, s.y - q.y) < 7))) { o.TakeCover = 2.3; o.Flee = 0; o.Hide = 0; }
     return;
   }
   if (b.asleep || w.has(e, 'Soldier') || (o.FleeFire ?? 0) > 0 || tick < (b.shutAt ?? 0)) return;
-  const s = scare(ctx, e, b, m); if (!s) return;
+  const s = scare(ctx, e, b, m); if (!s || (s.why === 'grito' && tick < (b.heardOut ?? 0))) return;   // el que ya se encerró por un grito y no pasó nada no se encierra por el siguiente
   const p = at(w, e), q = at(w, h), d = gap(p, q);
   if (d > REACH[s.why] + (m.nervous - 0.5) * 6) return;
   if (s.x != null && s.why !== 'tormenta' && Math.hypot(s.x - q.x, s.y - q.y) < Math.max(1.5, d * 0.9)) return;   // el peligro llega antes a la puerta: para ese lado no
