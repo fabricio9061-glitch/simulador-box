@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v403 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v406 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -58,6 +58,7 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
+- El dibujo de los huevos de pez en el Resumen (v406): si le gusta. Se miró en PC y en celular simulado; los dibujos de todas las demás tarjetas de fauna están.
 - La nieve completa al abrir (v400): si ya no la ve aparecer de a pedazos, sobre todo en el celular. Probado en 2026, 11 y 777: el primer cuadro ya la tiene entera, y tarda de 0,1 a 0,3 segundos en la nube.
 - La ficha de los reinos (v378): si se entiende y si le falta algo. Se probó con cuatro reinos, 3 días en las semillas 2026, 11 y 777, en PC y en celular simulado, y guardando y abriendo la partida. La guerra, la alianza, el permiso y el encargo se armaron a mano; las caravanas salieron solas. Sin ver: una rebelión en la ficha, muchos reinos juntos (más de cuatro) y un celular de verdad.
 - Los corrales (v382): si le gusta la forma y hasta dónde se corre la zona (si el corral queda lejos, la zona se estira como un brazo hasta él). Probado en las semillas 2026, 11 y 777, con corrales nuevos, uno hecho por los aldeanos solos y partidas de antes, de 2 a 3 días. Falta: un pueblo con muralla alrededor de un corral nuevo, dos reinos que se disputen el lugar de uno, un año entero y un celular de verdad.
