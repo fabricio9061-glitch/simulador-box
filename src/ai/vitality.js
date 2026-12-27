@@ -76,7 +76,7 @@ export const ILLS = {
 // El jaguar también se agarra la sarna (como los felinos de verdad, aunque menos que el zorro).
 ILLS.sarna.sp.push('jaguar', 'seal'); ILLS.sarna.sev.jaguar = 0.8; ILLS.sarna.sev.seal = 0.7;
 // Lo que no deja una pata lastimada (lo demás —mordidas, cornadas, garras, lanzas— sí).
-const NO_WOUND = new Set(['hambre', 'sed', 'serpiente', 'fuego', 'vejez', 'picaduras', 'frío', 'agotamiento', 'tos y fiebre', 'sarna', 'mixomatosis', 'infección', 'radiación', 'explosión']);
+const NO_WOUND = new Set(['hambre', 'sed', 'serpiente', 'escorpión', 'fuego', 'vejez', 'picaduras', 'frío', 'agotamiento', 'tos y fiebre', 'sarna', 'mixomatosis', 'infección', 'radiación', 'explosión']);
 const LEGS = ['trasera lejana', 'trasera', 'delantera lejana', 'delantera'];
 // La parte lastimada, en palabras: la pata (los de cuatro patas), el ala (las aves y los murciélagos) o una aleta.
 const limbOf = j => j.limb === 'ala' ? `el ala ${j.leg % 2 ? 'derecha' : 'izquierda'}` : j.limb === 'aleta' ? 'una aleta' : `la pata ${LEGS[j.leg]}`;

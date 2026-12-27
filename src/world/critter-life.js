@@ -476,7 +476,7 @@ export function batDay(grid, rng, env, cs) {
 // cosas que cambian (la presa, el hormiguero) no se guarda y la criatura vuelve a decidir. Las bandadas en vuelo
 // se guardan ya llegadas (o ya en el sur), y los murciélagos que andan afuera vuelven a su colonia.
 const DROP = new Set(['flock', 'prey', 'preyE', 'hill', 'last', 'skip', 'lick', 'rx', 'ry', 'rz', 'eyes', 'meal', 'slot', 'ox', 'oy', 'oz', '_lx', '_ly', '_lz', '_mt', '_cx', '_cy', '_fish']);
-const REFS = ['mom', 'lead', 'mate'];
+const REFS = ['mom', 'lead', 'mate', 'mate2', 'bride'];
 export function packCritters(grid) {
   const cs = grid.critterState;
   if (!cs) return null;
@@ -522,7 +522,7 @@ export function packCritters(grid) {
     packDrink(c, o);
     return o;
   });
-  const keepCs = ['lily', 'lilyId', 'year', 'seaFish', 'tad', 'arrived', 'departed', 'bred', 'told', 'lostSouth', 'trees', 'swInit', 'shoreInit', 'crabLarvae', 'turtleNests', 'turtleYouth', 'spawn', 'troops', 'troopNext', 'jaguarInit', 'food', 'roe', 'pondInit', 'lakeMore', 'relSea', 'relLake', 'caimanInit', 'seaInit', 'seaAlgae', 'sharkIn', 'batInit', 'batSupply', 'arrived2', 'heronInit', 'heronIn', 'jungleInit', 'parrotIn', 'toucanIn', 'slothIn', 'coldInit', 'sealIn', 'penguinIn', 'polarIn', 'penguinHome', 'penguinNests', 'penguinId', 'piranhaInit', 'tortoiseInit', 'tortNests', 'tortIn', 'whaleInit', 'whaleIn', 'krill', 'plank', 'toldKrill'];
+  const keepCs = ['lily', 'lilyId', 'year', 'seaFish', 'tad', 'arrived', 'departed', 'bred', 'told', 'lostSouth', 'trees', 'swInit', 'shoreInit', 'crabLarvae', 'turtleNests', 'turtleYouth', 'spawn', 'troops', 'troopNext', 'jaguarInit', 'food', 'roe', 'pondInit', 'lakeMore', 'relSea', 'relLake', 'caimanInit', 'seaInit', 'seaAlgae', 'sharkIn', 'batInit', 'batSupply', 'arrived2', 'heronInit', 'heronIn', 'jungleInit', 'parrotIn', 'toucanIn', 'slothIn', 'scorpionInit', 'scorpionIn', 'coldInit', 'sealIn', 'penguinIn', 'polarIn', 'penguinHome', 'penguinNests', 'penguinId', 'piranhaInit', 'tortoiseInit', 'tortNests', 'tortIn', 'whaleInit', 'whaleIn', 'krill', 'plank', 'toldKrill'];
   return { v: 1, list, cs: { ...Object.fromEntries(keepCs.map(k => [k, cs[k]])), south, swSouth } };
 }
 export function unpackCritters(grid, data) {

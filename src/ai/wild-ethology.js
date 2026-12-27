@@ -18,6 +18,7 @@ import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
 import { tortoiseThought, tortoiseText } from '../world/tortoises.js';
 import { mindOfC } from '../world/critter-mind.js';
+import { scorpionThought } from '../world/scorpions.js';
 
 const TPD = TICKS_PER_DAY;
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -238,6 +239,7 @@ export function alarmCue(grid, fish, c, foe, tick, rng, name) {
 // ---------------------------------------------------------------- en palabras
 export function wildThought(c, tick) {
   switch (c.k) {
+    case 'scorpion': return scorpionThought(c);
     case 'crab':
       if (c.home == null) return c.s === 'pick' ? 'Esta arena está firme: me hago una cueva nueva.' : 'Me quedé sin cueva: busco arena sana para cavar otra.';
       if (c.s === 'wave') return 'Levanto la pinza grande y la muevo: que las cangrejas vean mi cueva y los otros machos no se arrimen.';

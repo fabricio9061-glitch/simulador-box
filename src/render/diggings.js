@@ -11,7 +11,7 @@ import { TILE } from './terrain-render.js';
 import { vnoise, lerpArr } from './noise.js';
 import { ORE, ORE_HITS } from '../world/ores.js';
 import { isTermite } from '../world/savanna.js';
-import { craterAge } from '../world/bombs.js?v=384';
+import { craterAge } from '../world/bombs.js?v=385';
 
 const G = 8;                                               // puntos por casilla (GX de ground.js)
 export const M = { NONE: 0, EARTH: 1, WET: 2, HOLE: 3, STRAW: 4, ROOT: 5, BONE: 6, DIRT: 7, TRAIL: 8, STONE: 9, PEBBLE: 10, TURF: 11,
@@ -220,7 +220,7 @@ export function fieldPatch(grid, tiles, up = 0) {
 // ---- qué hay en el suelo de este mundo ----
 // Dónde pisa cada piedra, apenas corrida de su casilla (world/solid.js y ores.js usan el mismo corrimiento).
 export const oreFoot = (x, y, s) => ({ cx: x * G + 4 + Math.round((hash(x, y, s + 78) - 0.5) * 6) / 2, foot: y * G + 7 + Math.round((hash(x, y, s + 80) - 0.5) * 7) / 2 });
-const NESTY = c => (c.k === 'caiman' && c.nest && !c.nest.done) || (c.k === 'duck' && c.eggs > 0 && c.nx != null) || (c.k === 'crab' && c.home != null);
+const NESTY = c => (c.k === 'caiman' && c.nest && !c.nest.done) || (c.k === 'duck' && c.eggs > 0 && c.nx != null) || (c.k === 'crab' && c.home != null) || (c.k === 'scorpion' && (c.home ?? c.site) != null && (c.home != null || c.dug > 0.1));
 export function gather(grid, tick) {
   const list = [], W = grid.w;
   const add = (key, sig, make, p, [l, r, up, down]) => list.push({ key, sig: `${sig}|${p.cx}|${p.foot}`, make, p, x0: Math.floor(p.cx - l), x1: Math.ceil(p.cx + r), y0: Math.floor(p.foot - up), y1: Math.ceil(p.foot + down) });
@@ -279,6 +279,7 @@ export function gather(grid, tick) {
   for (const c of grid.critters ?? []) {
     if (c.gone || !NESTY(c)) continue;
     if (c.k === 'crab') { const x = c.home % W, y = (c.home / W) | 0, wet = i => !!grid.lakeWet?.[i]; add(`cra${c.home}`, c.plug ? 1 : 0, crabHole, { crab: true, side: wet(c.home + 1) || wet(c.home + 1 + W) ? -1 : wet(c.home - 1) || wet(c.home - 1 + W) ? 1 : 0, plug: !!c.plug, cx: x * G + 4, foot: y * G + 5, sd: seed(x, y) }, [5, 5, 4, 4]); }
+    else if (c.k === 'scorpion') { const i = c.home ?? c.site, x = i % W, y = (i / W) | 0, st = c.home != null ? 3 : Math.floor(c.dug * 3); add(`sco${i}`, `${st}${c.young ? 'j' : ''}`, crabHole, { sting: true, st, kid: !!c.young, cx: x * G + 4, foot: y * G + 5, sd: seed(x, y) }, [5, 5, 4, 4]); }
     else if (c.k === 'duck') add(`duc${c.nx},${c.ny}`, '', bed, { nest: true, cx: c.nx * G, foot: c.ny * G - 1, rx: 4.4, ry: 3, sd: seed(c.nx, c.ny) }, [8, 8, 6, 6]);
     else add(`cai${c.nest.x},${c.nest.y}`, '', bed, { nest: true, cx: c.nest.x * G, foot: c.nest.y * G - 1, rx: 6, ry: 4, heap: true, sd: seed(c.nest.x, c.nest.y) }, [10, 10, 8, 8]);
   }

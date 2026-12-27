@@ -4,7 +4,7 @@
 // y voltea lo que es de madera; la piedra aguanta. La aldea vuelve a trazar lo que perdió.
 // gale: el tornado (o el lugar donde acaba de caer un rayo) más cercano; galeRun: las criaturas chicas se alejan de él. Los
 // animales grandes y la gente usan su tarea de siempre para huir del fuego (hazardNear, en volcano.js).
-import { RUBBLE, leaveRuin, stub } from './ruins.js?v=384';
+import { RUBBLE, leaveRuin, stub } from './ruins.js?v=385';
 import { BUILD, placePlan } from './build.js';
 import { FARM } from './farm.js';
 import { cutTree } from './trees.js';
@@ -100,7 +100,7 @@ export function gale(grid, x, y, r) {
   }
   return best && { x: best.x, y: best.y, d: bd, bolt: !fall && best === b && !b.k, k: fall ? 'cae' : best === b ? b.k : null };
 }
-const SPD = { polar: 0.1, seal: 0.025, penguin: 0.03, jaguar: 0.13, monkey: 0.11, sloth: 0.02, parrot: 0.11, toucan: 0.1, anteater: 0.07, frog: 0.08, crab: 0.05, turtle: 0.03, tortoise: 0.022, caiman: 0.06, duck: 0.08, heron: 0.09, eagle: 0.12, owl: 0.11, vulture: 0.11, swallow: 0.15, bat: 0.12 };
+const SPD = { polar: 0.1, seal: 0.025, penguin: 0.03, jaguar: 0.13, monkey: 0.11, sloth: 0.02, parrot: 0.11, toucan: 0.1, anteater: 0.07, frog: 0.08, scorpion: 0.045, crab: 0.05, turtle: 0.03, tortoise: 0.022, caiman: 0.06, duck: 0.08, heron: 0.09, eagle: 0.12, owl: 0.11, vulture: 0.11, swallow: 0.15, bat: 0.12 };
 const SWIMS = new Set(['duck', 'frog', 'caiman', 'turtle', 'heron', 'crab']);   // también escapan por el agua
 const DIRS = Array.from({ length: 12 }, (_, k) => [Math.cos(k / 12 * Math.PI * 2), Math.sin(k / 12 * Math.PI * 2)]);
 // Devuelve true si la criatura usó este paso en alejarse.

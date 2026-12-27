@@ -31,7 +31,7 @@ export function needsSystem(w, rainNow = false, grid = null, night = false) {
     const hp = w.get(e, 'Health');
     if (hp.venom > 0) {                                                   // lo picó una víbora: el veneno le duele un rato (ai/fight.js)
       const d = Math.min(hp.venom, 0.03 + hp.venom * 0.004);
-      hp.venom = hp.venom - d < 0.05 ? 0 : hp.venom - d; hp.hp -= d; hp.cause = 'serpiente';
+      hp.venom = hp.venom - d < 0.05 ? 0 : hp.venom - d; hp.hp -= d; hp.cause = hp.venomBy ?? 'serpiente';
     }
     if (n.thirst === 0) { hp.hp -= hp.max / (1.5 * TICKS_PER_DAY); hp.cause = 'sed'; }
     else if (n.hunger === 0) { hp.hp -= hp.max / TICKS_PER_DAY; hp.cause = 'hambre'; }        // muere en 1 día sin comer
