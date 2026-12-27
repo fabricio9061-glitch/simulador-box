@@ -21,6 +21,7 @@ import { die, mindOfC, notices, scared } from './critter-mind.js';
 import { hunterName } from './critters.js';
 import { tucked } from './scorpions.js';
 import { smellIsoca, isocaMeal } from './toritos.js';
+import { smellWorm, wormMeal } from './worms.js';
 import { pounceOn, mouthTo } from './bite.js';
 import { findFruit, biteFruit, fruitName, juicy } from '../ai/forage.js';
 import { plantOf } from './harvest.js';
@@ -36,8 +37,8 @@ import { openSpot, openNear, openRoute } from './open-spot.js';
 const DAY = TICKS_PER_DAY;
 const WALK = 0.016, TROT = 0.036, CARRY = 2.4 * DAY, NURSE = 2 * DAY, LEAVE = 4 * DAY, ALONE = 3.2;   // preñez, cuánto maman, cuándo se van, y a qué distancia ya le molesta otro erizo
 const BITE = { cricket: 0.2, hopper: 0.18, beetle: 0.22, spider: 0.15, caterpillar: 0.2, maggot: 0.1, termite: 0.05, ant: 0.03 };
-const NAME = { isoca: 'una isoca', torito: 'un bicho torito', maggot: 'una larva', cricket: 'un grillo', hopper: 'un saltamontes', beetle: 'un escarabajo', spider: 'una araña', caterpillar: 'una oruga', ant: 'una hormiga', termite: 'una termita', scorpion: 'un escorpión' };
-const NEW = { cricket: 'un grillo', hopper: 'un saltamontes', beetle: 'un escarabajo', spider: 'una araña', scorpion: 'un escorpión', isoca: 'una isoca', torito: 'un bicho torito', caterpillar: 'una oruga' };
+const NAME = { worm: 'una lombriz', isoca: 'una isoca', torito: 'un bicho torito', maggot: 'una larva', cricket: 'un grillo', hopper: 'un saltamontes', beetle: 'un escarabajo', spider: 'una araña', caterpillar: 'una oruga', ant: 'una hormiga', termite: 'una termita', scorpion: 'un escorpión' };
+const NEW = { worm: 'una lombriz', cricket: 'un grillo', hopper: 'un saltamontes', beetle: 'un escarabajo', spider: 'una araña', scorpion: 'un escorpión', isoca: 'una isoca', torito: 'un bicho torito', caterpillar: 'una oruga' };
 
 export const newHedgehog = (sex, x, y, rng, extra = {}) => ({ k: 'hedgehog', x, y, z: 0, s: 'still', t: 20, face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, sz: 0.9 + rng() * 0.2, home: null, knows: [], tx: x, ty: y, ...extra });
 export const balled = c => c.s === 'curl' || c.s === 'den' || c.s === 'pup';   // hecho una bola
@@ -104,6 +105,7 @@ function sniff(grid, o, tick) {
   }
   const iso = smellIsoca(grid, o.x, o.y, Math.min(bd, 2.4), tick);         // las que están a poca profundidad las huele y las desentierra
   if (iso && lineDry(grid, o.x, o.y, iso.x, iso.y)) { best = iso; bd = Math.hypot(iso.x - o.x, iso.y - o.y); }
+  const worm = smellWorm(grid, o.x, o.y, Math.min(bd, r), tick); if (worm && lineDry(grid, o.x, o.y, worm.x, worm.y)) { best = worm; bd = Math.hypot(worm.x - o.x, worm.y - o.y); }   // la que asomó a buscar hojas
   for (const c of grid.critters ?? []) if (c.k === 'scorpion' && !c.gone && !tucked(c) && !o.young) { const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < bd && lineDry(grid, o.x, o.y, c.x, c.y)) { bd = d; best = c; } }
   return best;
 }
@@ -128,7 +130,7 @@ function seize(w, grid, rng, o, b, tick) {
   const iso = b.k === 'isoca' || b.k === 'torito'; o.prey = null; o.face = b.x >= o.x ? 1 : -1;
   if (!iso && rng() > (b.k === 'hopper' || b.k === 'cricket' ? 0.55 : 0.85)) { o.lost = b; halt(o, 25); return; }
   if (b.k === 'scorpion') { fightBack(w, rng, tick, o, b, { cornered: true }); if (o.gone) return; }   // lo pica, y casi no le hace nada (TOUGH, en ai/fight.js)
-  const v = iso ? isocaMeal(b).v : b.k === 'scorpion' ? 0.35 : BITE[b.k];
+  const v = b.k === 'worm' ? wormMeal(b) * 0.9 : iso ? isocaMeal(b).v : b.k === 'scorpion' ? 0.35 : BITE[b.k];
   die(b, 'erizo'); if (iso) burst(b.x, b.y, 'soil', rng);
   o.meal = v; o.ate = b.k; o.caught = (o.caught ?? 0) + 1; ate(o, b.k, true, v); tallyMove(grid, iso ? 'erizoIsoca' : 'erizoCaza');
   if (o.mem) remember(o, 'food', Math.floor(o.x), Math.floor(o.y), tick, 0.5);

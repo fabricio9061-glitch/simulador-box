@@ -61,7 +61,7 @@ export const setWind = wd => { WIND = wd; };
 const PLANT = { pasto: ['grass', 'Buen pasto acá'], bayas: ['berry', 'Comió bayas acá'], miel: ['honey', 'Miel acá'], campo: ['wheat', 'Comió del campo acá'],
   hojas: ['leaf', 'Comió hojas acá'], raices: ['leaf', 'Comió raíces acá'], frutos: ['berry', 'Comió frutos acá'], semillas: ['wheat', 'Semillas acá'], nectar: ['flower', 'Néctar acá'], algas: ['leaf', 'Algas acá'], cultivos: ['wheat', 'Comió del campo acá'], huevos: ['meat', 'Comió huevos acá'], alevines: ['fish', 'Comió alevines acá'],
   'carroña': ['meat', 'Comió carroña acá'], escondite: ['meat', 'Escondió su presa acá'], despensa: ['wheat', 'Su despensa'] };
-const BUG = new Set(['bee', 'butterfly', 'ant', 'termite', 'fly', 'maggot', 'dragonfly', 'nymph', 'isoca', 'torito', 'cricket', 'caterpillar', 'hopper', 'spider', 'firefly', 'mosquito', 'beetle']);
+const BUG = new Set(['bee', 'butterfly', 'ant', 'termite', 'fly', 'maggot', 'dragonfly', 'nymph', 'isoca', 'torito', 'worm', 'cricket', 'caterpillar', 'hopper', 'spider', 'firefly', 'mosquito', 'beetle']);
 const BUGS = { has: k => BUG.has(k) || !!FOODWEB[k]?.bug };
 // (un pez: lo que pescó un pato, una garza, un cocodrilo...)
 function foodLook(k) {

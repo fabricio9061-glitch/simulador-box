@@ -16,6 +16,7 @@ import { groundVia } from './ground-path.js';
 import { bornAt, goingHome, homeward, rateAt } from './habitat.js';
 import { die, mindOfC, scared } from './critter-mind.js';
 import { smellIsoca, isocaMeal } from './toritos.js';
+import { smellWorm, wormMeal } from './worms.js';
 import { steer } from './steer.js';
 import { openSpot } from './open-spot.js';
 import { hunterName } from './critters.js';
@@ -31,7 +32,7 @@ const DAY = TICKS_PER_DAY;
 const GO = { tunnel: 0.022, dash: 0.05, walk: 0.02, swim: 0.032 };
 const CARRY = 3 * DAY, NURSE = 2.2 * DAY, HILLS = 7, HILL_LIFE = 3 * DAY;   // la preñez, cuánto tarda en irse la cría, cuántos montoncitos tiene cada uno y cuánto duran
 const BITE = { maggot: 0.12, cricket: 0.22, beetle: 0.25, spider: 0.15, caterpillar: 0.2, ant: 0.04, termite: 0.06, nymph: 0.22 };
-const NAME = { isoca: 'una isoca', torito: 'un bicho torito', maggot: 'una larva', cricket: 'un grillo', beetle: 'un escarabajo', spider: 'una araña', caterpillar: 'una oruga', ant: 'una hormiga', termite: 'una termita', nymph: 'una cría de libélula', tadpole: 'un renacuajo' };
+const NAME = { worm: 'una lombriz', isoca: 'una isoca', torito: 'un bicho torito', maggot: 'una larva', cricket: 'un grillo', beetle: 'un escarabajo', spider: 'una araña', caterpillar: 'una oruga', ant: 'una hormiga', termite: 'una termita', nymph: 'una cría de libélula', tadpole: 'un renacuajo' };
 
 export const newMole = (sex, x, y, rng, extra = {}) => ({ k: 'mole', x, y, z: 0, s: 'under', deep: true, t: 0, face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, sz: 0.9 + rng() * 0.2, home: null, hills: [], tx: x, ty: y, ...extra });
 const r1 = v => Math.round(v * 10) / 10;
@@ -106,7 +107,8 @@ function makeHome(grid, rng, o) {
 // Lo que siente adelante: las isocas las huele y las toca a través de la tierra; lo de arriba, solo si le pasa encima.
 function feel(grid, o, tick) {
   const vf = o.vf ?? 1; if (vf > 0.93) return null;
-  const r = 3 + (1 - vf) * 5, iso = smellIsoca(grid, o.x, o.y, r, tick);
+  const r = 3 + (1 - vf) * 5, worm = smellWorm(grid, o.x, o.y, r, tick, true), grub = smellIsoca(grid, o.x, o.y, r, tick);
+  const iso = worm && (!grub || Math.hypot(worm.x - o.x, worm.y - o.y) < Math.hypot(grub.x - o.x, grub.y - o.y) + 0.6) ? worm : grub;   // la mitad de lo que come son lombrices
   let best = iso && straight(grid, o.x, o.y, iso.x, iso.y) ? iso : null, bd = best ? Math.hypot(iso.x - o.x, iso.y - o.y) : r;
   for (const b of grid.bugs ?? []) {
     if (!BITE[b.k] || b.gone || b.k === 'nymph' || (b.z ?? 0) > 0.1 || b.net != null || b.s === 'wing' || b.s === 'fly') continue;
@@ -116,13 +118,13 @@ function feel(grid, o, tick) {
   return best;
 }
 function seize(grid, rng, o, b, tick) {
-  const iso = b.k === 'isoca' || b.k === 'torito', v = iso ? isocaMeal(b).v * 1.4 : b.k === 'tadpole' ? 0.2 : BITE[b.k];
+  const iso = b.k === 'isoca' || b.k === 'torito', v = iso ? isocaMeal(b).v * 1.4 : b.k === 'worm' ? wormMeal(b) * 1.2 : b.k === 'tadpole' ? 0.2 : BITE[b.k];
   o.prey = null; o.quarry = 0;
-  if (!iso && b.k !== 'maggot' && rng() > 0.7) { rest(o, 20); return; }     // se le escapó
-  die(b, 'topo'); o.meal = v; o.ate = b.k; o.caught = (o.caught ?? 0) + 1; ate(o, b.k, true, v); tallyMove(grid, b.k === 'isoca' ? 'topoIsoca' : 'topoCaza');
+  if (!iso && b.k !== 'maggot' && b.k !== 'worm' && rng() > 0.7) { rest(o, 20); return; }     // se le escapó
+  die(b, 'topo'); o.meal = v; o.ate = b.k; o.caught = (o.caught ?? 0) + 1; ate(o, b.k, true, v); tallyMove(grid, b.k === 'isoca' ? 'topoIsoca' : b.k === 'worm' ? 'topoLombriz' : 'topoCaza');
   if (o.mem) remember(o, 'food', Math.floor(o.x), Math.floor(o.y), tick, 0.5);
   o.t = 12 + Math.round(v * 60);                                          // es de los que más rápido comen
-  if (!(b.k === 'isoca' && b.g > 0.4 && rng() < 0.4 && comeUp(grid, rng, o, tick, 'eat'))) { o.s = 'eat'; o.deep = true; }   // la gorda a veces la saca afuera
+  if (!((b.k === 'isoca' || b.k === 'worm') && b.g > 0.4 && rng() < 0.4 && comeUp(grid, rng, o, tick, 'eat'))) { o.s = 'eat'; o.deep = true; }   // la gorda a veces la saca afuera
 }
 
 // ---- en el agua ----
@@ -334,7 +336,7 @@ export function moleDay(grid, rng, list, tick, env, cs) {
 export function releaseMole(grid, x, y, rng, tick, swam = '') {
   const near = others(grid, null).filter(c => !c.young), sex = near.filter(c => c.sex === 'F').length < near.filter(c => c.sex === 'M').length ? 'F' : 'M';
   grid.critters.push(newMole(sex, x + 0.5, y + 0.6, rng, { s: 'up', deep: false, t: 60, out: 1, born: tick - Math.floor(0.6 * YEAR) }));
-  return `Soltaste ${sex === 'F' ? 'una hembra' : 'un macho'} de topo de nariz estrellada: cava su nido cerca del agua y come isocas${swam}`;
+  return `Soltaste ${sex === 'F' ? 'una hembra' : 'un macho'} de topo de nariz estrellada: cava su nido cerca del agua y come lombrices e isocas${swam}`;
 }
 // Dónde hay tierra removida, para dibujarla: [x, y, cuándo, ¿es el nido?] de cada montoncito.
 export function moleHills(grid) {
@@ -354,7 +356,7 @@ export function moleDoing(o) {
 }
 export function moleInfo(grid, o) {
   const kids = o.kids ? ` · Cría a ${o.kids === 1 ? 'una' : o.kids}` : o.preg != null ? ' · Está preñada' : o.mate && !o.mate.gone ? ' · Tiene pareja esta primavera' : '';
-  return `<strong>${o.young ? 'Topo de nariz estrellada joven' : 'Topo de nariz estrellada'}</strong>${o.mom ? 'Con su madre' : o.home != null ? 'Con nido propio' : 'Todavía sin nido'} · ${o.swim ? 'nadando hacia la orilla' : moleDoing(o)}${kids} · Casi no ve: toca todo con los 22 dedos de la nariz. Vive bajo tierra cerca del agua, anda de día y de noche, y come isocas y otras larvas${o.caught ? ` · Atrapó ${o.caught} ${o.caught === 1 ? 'presa' : 'presas'}` : ''}`;
+  return `<strong>${o.young ? 'Topo de nariz estrellada joven' : 'Topo de nariz estrellada'}</strong>${o.mom ? 'Con su madre' : o.home != null ? 'Con nido propio' : 'Todavía sin nido'} · ${o.swim ? 'nadando hacia la orilla' : moleDoing(o)}${kids} · Casi no ve: toca todo con los 22 dedos de la nariz. Vive bajo tierra cerca del agua, anda de día y de noche, y come sobre todo lombrices, isocas y otras larvas${o.caught ? ` · Atrapó ${o.caught} ${o.caught === 1 ? 'presa' : 'presas'}` : ''}`;
 }
 export function moleThought(o) {
   if (o.s === 'pup') return '¿Ya vuelve mamá?';

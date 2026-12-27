@@ -9,6 +9,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { packFlyHome } from './flies.js';
 import { packDragon } from './dragonflies.js';
 import { packTorito } from './toritos.js';
+import { packWorm } from './worms.js';
 import { packMaggot } from './maggots.js';
 import { packBeetle, packBeetleEggs } from './beetles.js';
 import { packSpider, unpackSpider } from './spiders.js';
@@ -111,17 +112,17 @@ export function bugLifeStep(grid, rng, tick, h) {
 export const flyEaten = grid => { if (grid.bugLife) grid.bugLife.flies = Math.max(0, grid.bugLife.flies - 0.3); };
 
 // Para guardar la partida: los insectos sueltos que viven varios días, los huevos y las moscas.
-const KEEP = new Set(['hopper', 'cricket', 'butterfly', 'caterpillar', 'fly', 'maggot', 'beetle', 'spider', 'dragonfly', 'nymph', 'isoca', 'torito']);
+const KEEP = new Set(['hopper', 'cricket', 'butterfly', 'caterpillar', 'fly', 'maggot', 'beetle', 'spider', 'dragonfly', 'nymph', 'isoca', 'torito', 'worm']);
 export function packBugs(grid) {
   const r = v => Math.round(v * 100) / 100;
   return {
     life: grid.bugLife ? { ...grid.bugLife, eggs: grid.bugLife.eggs.map(e => ({ ...e, x: r(e.x), y: r(e.y) })), flyEggs: (grid.bugLife.flyEggs ?? []).map(e => ({ ...e, x: r(e.x), y: r(e.y), home: e.home.t === 'shore' ? e.home : { t: 'carcass', e: -1 } })), beetleEggs: packBeetleEggs(grid.bugLife.beetleEggs) } : null,
     list: (grid.bugs ?? []).filter(b => KEEP.has(b.k) && !b.gone).map(b => ({ k: b.k, x: r(b.x), y: r(b.y), sex: b.sex, young: b.young || undefined, born: b.born, dies: b.dies, c: b.c, laid: b.laid || undefined, layAt: b.layAt,
-      mi: b.mi, mem: b.mem && JSON.parse(JSON.stringify(b.mem)), age: b.age, agemax: b.agemax, vf: b.vf, vh: b.vh, home: b.k === 'fly' ? packFlyHome(b.home) : undefined, wt: b.s === 'float' ? b.wt : undefined, cold: b.cold ? Math.round(b.cold * 1000) / 1000 : undefined, sp: b.k === 'fly' && b.sp ? { ...b.sp } : undefined, ...(b.k === 'maggot' ? packMaggot(b) : b.k === 'beetle' ? packBeetle(b) : b.k === 'spider' ? packSpider(b) : b.k === 'dragonfly' || b.k === 'nymph' ? packDragon(b) : b.k === 'isoca' || b.k === 'torito' ? packTorito(b) : null) })),   // sp: el esperma que guarda la hembra   // su carácter, lo que recuerda y su edad
+      mi: b.mi, mem: b.mem && JSON.parse(JSON.stringify(b.mem)), age: b.age, agemax: b.agemax, vf: b.vf, vh: b.vh, home: b.k === 'fly' ? packFlyHome(b.home) : undefined, wt: b.s === 'float' ? b.wt : undefined, cold: b.cold ? Math.round(b.cold * 1000) / 1000 : undefined, sp: b.k === 'fly' && b.sp ? { ...b.sp } : undefined, ...(b.k === 'maggot' ? packMaggot(b) : b.k === 'beetle' ? packBeetle(b) : b.k === 'spider' ? packSpider(b) : b.k === 'dragonfly' || b.k === 'nymph' ? packDragon(b) : b.k === 'isoca' || b.k === 'torito' ? packTorito(b) : b.k === 'worm' ? packWorm(b) : null) })),   // sp: el esperma que guarda la hembra   // su carácter, lo que recuerda y su edad
   };
 }
 export function unpackBugs(grid, data) {
   if (!data) return;
   grid.bugLife = data.life ? { ...newBugLife(), ...data.life } : null;
-  grid.bugs = (data.list ?? []).map(b => (b.k === 'spider' ? unpackSpider({ ...b, t: 20, face: 1, ph: Math.random() * 6 }) : { ...b, z: b.k === 'nymph' ? b.z ?? 0 : b.k === 'dragonfly' ? 0.4 : b.k === 'butterfly' ? 0.12 : b.wt != null ? 0 : b.k === 'fly' ? 0.4 : 0, s: b.k === 'maggot' ? b.s ?? 'crawl' : b.k === 'beetle' ? b.s ?? 'under' : b.k === 'nymph' || b.k === 'dragonfly' || b.k === 'isoca' || b.k === 'torito' ? b.s : b.k === 'caterpillar' ? 'crawl' : b.wt != null ? 'float' : b.k === 'fly' ? 'buzz' : 'sit', t: 20, f: -1, face: 1, ph: Math.random() * 6 }));
+  grid.bugs = (data.list ?? []).map(b => (b.k === 'spider' ? unpackSpider({ ...b, t: 20, face: 1, ph: Math.random() * 6 }) : { ...b, z: b.k === 'nymph' ? b.z ?? 0 : b.k === 'dragonfly' ? 0.4 : b.k === 'butterfly' ? 0.12 : b.wt != null ? 0 : b.k === 'fly' ? 0.4 : 0, s: b.k === 'maggot' ? b.s ?? 'crawl' : b.k === 'beetle' ? b.s ?? 'under' : b.k === 'nymph' || b.k === 'dragonfly' || b.k === 'isoca' || b.k === 'torito' || b.k === 'worm' ? b.s : b.k === 'caterpillar' ? 'crawl' : b.wt != null ? 'float' : b.k === 'fly' ? 'buzz' : 'sit', t: 20, f: -1, face: 1, ph: Math.random() * 6 }));
 }

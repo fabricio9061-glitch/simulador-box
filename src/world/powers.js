@@ -203,6 +203,7 @@ function bugDown(b) {
   else if (b.k === 'ant') { b.s = 'lost'; b.sc = null; b.carry = false; }  // vuelve caminando a su hormiguero (insects.js)
   else if (b.k === 'spider') spiderDown(b);
   else if (b.k === 'isoca') { b.hx = b.hy = null; if (b.s !== 'egg' && b.s !== 'pupa') { b.s = 'under'; b.t = 40; } }   // se vuelve a enterrar donde cayó (toritos.js)
+  else if (b.k === 'worm') { b.hx = b.x; b.hy = b.y; b.pal = null; b.leaf = false; if (b.s !== 'egg') { b.s = 'under'; b.t = 40; } }
   else if (b.k === 'torito') { b.s = 'still'; b.t = 40; b.to = b.foe = null; b.load = false; }
   else if (b.k === 'nymph') { if (b.s === 'split') return; b.wet = null; b.prey = null; }
   else if (b.k === 'dragonfly') { b.z = 0.3; b.vx = b.vy = 0; b.t = 0; b.to = b.prey = b.foe = b.perch = null; if (b.s !== 'dry') b.s = 'fly'; }   // si era un macho, vuelve a su orilla

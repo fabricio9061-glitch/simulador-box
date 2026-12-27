@@ -58,6 +58,7 @@ import { aardvarkScores } from './aardvarks.js';
 import { otterScores } from './otters.js?v=473';
 import { mooseScores } from './moose.js?v=473';
 import { PLANT_FOOD, fruitFor } from './forage.js';
+import { smellWorm } from '../world/worms.js';
 import { snakeScores } from './snakes.js?v=473';
 import { denScores } from '../world/fox-den.js';
 import { bearScores } from '../world/bear-den.js';
@@ -622,6 +623,8 @@ export function rootNear(ctx, e, full = false) {
     if (g.gone || (g.z ?? 0) > 0.2 || !(g.k === 'caterpillar' || g.k === 'cricket' || g.k === 'hopper')) continue;
     if (Math.hypot(g.x - p.x, g.y - p.y) < 2.5) { best = { kind: 'bug', b: g }; break; }
   }
+  // hozar es eso: da vuelta la tierra con el hocico y saca la lombriz que sintió ahí abajo
+  if (!best && omni && ctx.rng && w.get(e, 'Needs').hunger < 0.8 && (full || ctx.rng() < 0.12)) { const o = smellWorm(grid, p.x, p.y, 3, ctx.tick, true); if (o && o.s !== 'deep') best = { kind: 'bug', b: o }; }
   b.root = !!best; b.rootAt = ctx.tick + 60;
   return full ? best : !!best;
 }

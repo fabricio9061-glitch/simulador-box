@@ -9,6 +9,7 @@ import { hourOf } from '../core/calendar.js?v=473';
 import { maggotStep, maggotLife, maggotText, inWaterBug, antTakes, looseGrub } from './maggots.js';
 import { beetleStep, beetleLife, beetleText, beetleScare, buriedBeetle, beetleAloft } from './beetles.js';
 import { webCatch, spiderStep, spiderSense, spiderLife, tearWebs, spiderInfo, inOpen } from './spiders.js';
+import { wormStep, wormLife, wormText, wormDuck, wormIn, casts } from './worms.js';
 import { isocaStep, toritoStep, toritoLife, toritoText, buried, mound as hasHill, duck } from './toritos.js';
 import { nymphStep, dragonStep, dragonLife, dragonText, spook } from './dragonflies.js';
 import { swarmStep, swarmInfo, swarmFed, crown, unpackSwarms } from './swarms.js';
@@ -472,7 +473,7 @@ const grounded = b => (b.s === 'sit' || b.s === 'rest' || b.s === 'float' || b.t
 export function bugToPeck(grid, x, y, r, only = null) {
   let best = null, bd = r;
   for (const b of grid.bugs ?? []) {
-    if (b.gone || inWaterBug(b) || buriedBeetle(b) || beetleAloft(b) || (b.k === 'beetle' && b.s === 'play') || (only && !only.has(b.k)) || b.net != null || !(PECKABLE.has(b.k) || inOpen(b) || (b.k === 'ant' && b.s !== 'wing') || (b.k === 'termite' && (b.z ?? 0) < 0.3) || ((b.k === 'butterfly' || b.k === 'fly' || b.k === 'dragonfly') && grounded(b)) || (b.k === 'nymph' && !b.wet) || ((b.k === 'isoca' || b.k === 'torito') && !buried(b) && b.s !== 'fly'))) continue;   // la mariposa y la mosca, solo posadas en el suelo
+    if (b.gone || inWaterBug(b) || buriedBeetle(b) || beetleAloft(b) || (b.k === 'beetle' && b.s === 'play') || (only && !only.has(b.k)) || b.net != null || !(PECKABLE.has(b.k) || inOpen(b) || (b.k === 'ant' && b.s !== 'wing') || (b.k === 'termite' && (b.z ?? 0) < 0.3) || ((b.k === 'butterfly' || b.k === 'fly' || b.k === 'dragonfly') && grounded(b)) || (b.k === 'nymph' && !b.wet) || ((b.k === 'isoca' || b.k === 'torito') && !buried(b) && b.s !== 'fly') || (b.k === 'worm' && !wormIn(b)))) continue;   // la mariposa y la mosca, solo posadas en el suelo
     const d = Math.hypot(b.x - x, b.y - y);
     if (d < bd) { bd = d; best = b; }
   }
@@ -541,6 +542,7 @@ export function insectSystem(w, grid, rng, tick) {
     if (b.k === 'maggot') { maggotStep(w, grid, rng, b, tick); continue; }   // la larva de mosca (maggots.js)
     if (b.k === 'isoca') { isocaStep(grid, rng, b, tick); continue; }        // bajo tierra (toritos.js)
     if (b.k === 'torito') { if (buried(b) || !bugOut(grid, b)) toritoStep(grid, rng, b, tick); continue; }
+    if (b.k === 'worm') { wormStep(grid, rng, b, tick); continue; }          // en su galería (worms.js)
     if (b.k === 'nymph') { nymphStep(w, grid, rng, b, tick); continue; }     // la cría de libélula (dragonflies.js)
     if (bugOut(grid, b)) continue;                                      // cayó al agua: patalea hasta la orilla (anywhere.js)
     if (b.k === 'fly' && b.s === 'float') { floatStep(grid, b, tick, rng); continue; }   // atrapada en el agua (fly-water.js)
@@ -574,6 +576,7 @@ export function insectSystem(w, grid, rng, tick) {
     spiderLife(grid, rng, tick);
     dragonLife(grid, rng, tick);
     toritoLife(grid, rng, tick);
+    wormLife(grid, rng, tick);
     keepAnts(w, grid, rng, bugs, tick, !wet && hour >= 6 && hour < 21);
     keepTermites(w, grid, tick);
   }
@@ -723,7 +726,7 @@ function reactions(w, grid, rng, bugs, tick) {
     if (b.k === 'fly' && b.home?.t === 'carcass' && !b.gone) flyCount.set(b.home.e, (flyCount.get(b.home.e) ?? 0) + 1);
     else if (b.k === 'maggot' && b.home?.t === 'carcass' && !b.gone && b.s === 'crawl') flyCount.set(b.home.e, (flyCount.get(b.home.e) ?? 0) + 0.3);
     const fly = b.k === 'butterfly' || b.k === 'fly' || b.k === 'dragonfly';
-    if ((b.k !== 'hopper' && b.k !== 'cricket' && b.k !== 'caterpillar' && !((b.k === 'isoca' || b.k === 'torito') && !buried(b) && b.s !== 'fly') && !((b.k === 'maggot' || b.k === 'nymph') && !b.wet) && !(b.k === 'beetle' && !buriedBeetle(b) && !beetleAloft(b)) && !(fly && grounded(b))) || b.gone) continue;
+    if ((b.k !== 'hopper' && b.k !== 'cricket' && b.k !== 'caterpillar' && !((b.k === 'isoca' || b.k === 'torito') && !buried(b) && b.s !== 'fly') && !(b.k === 'worm' && !wormIn(b)) && !((b.k === 'maggot' || b.k === 'nymph') && !b.wet) && !(b.k === 'beetle' && !buriedBeetle(b) && !beetleAloft(b)) && !(fly && grounded(b))) || b.gone) continue;
     const bx = b.x | 0, by = b.y | 0;
     const still = b.k === 'beetle' ? (b.s === 'play' ? 0.1 : b.young ? 0.8 : 0.4) : b.lone && b.k === 'fly' && b.s === 'rest' && !b.tired ? 0.25 : 1;   // el caparazón duro se le resbala del pico; el que se hace el muerto casi no llama la atención, y la mosca sola, quieta entre el pasto, tampoco
     let threat = null, who = null, td = 1.3 * (b.mi ? fleeScale(b, tick) : 1);   // el miedoso salta antes; el valiente deja que se acerquen
@@ -753,6 +756,7 @@ function reactions(w, grid, rng, bugs, tick) {
     else if (!b.gone && threat && b.k === 'fly') { b.s = 'buzz'; b.t = 0; }   // la mosca posada levanta vuelo
     else if (!b.gone && threat && b.k === 'dragonfly') spook(b, threat);
     else if (!b.gone && threat && (b.k === 'isoca' || b.k === 'torito')) duck(b, threat, tick);
+    else if (!b.gone && threat && b.k === 'worm') wormDuck(b, threat, tick);
     else if (!b.gone && threat && fly) { b.s = 'fly'; b.alt = 0.9; b.tx = b.x + (b.x - threat.x) * 4; b.ty = b.y + (b.y - threat.y) * 4; b.f = -1; }   // la mariposa levanta vuelo
     else if (!b.gone && threat && b.s === 'sit' && b.k !== 'caterpillar') hop(grid, rng, b, threat);   // la oruga no puede escapar
   }
@@ -784,7 +788,7 @@ export const bugAt = (grid, x, y, r = 0.7) => { const b = bugNear(grid, x, y, r)
 export function bugNear(grid, x, y, r = 0.7) {
   let best = null, bd = r;
   for (const b of grid.bugs ?? []) {
-    if (b.gone || (b.k === 'bee' && b.s === 'in') || (buried(b) && !hasHill(b))) continue;
+    if (b.gone || (b.k === 'bee' && b.s === 'in') || (buried(b) && !hasHill(b)) || (b.k === 'worm' && wormIn(b) && !casts(b))) continue;
     const d = Math.hypot(b.x - x, b.y - b.z - y);
     if (b.k === 'termite' && b.a && d > 0.2) continue;                   // al tocar la torre se elige la torre, salvo que el dedo caiga justo en una
     if (d < bd) { bd = d; best = b; }
@@ -812,6 +816,7 @@ export function bugInfo(grid, best) {
   if (best.k === 'ant') return best.s === 'wing' ? `<strong>Reina alada</strong>Vuelo nupcial: sale del ${best.a.name} a fundar un hormiguero nuevo`
     : `<strong>Hormiga obrera</strong>Del ${best.a.name} · ${best.s === 'swarm' ? '¡defendiendo el hormiguero!' : best.sc ? (best.sc.back ? (best.grub ? 'cazó una larva de mosca y la lleva al nido' : best.sc.found ? 'encontró comida: vuelve dejando rastro' : 'vuelve al nido sin nada') : best.sc.grub ? 'sintió una larva de mosca: va a buscarla' : 'explorando sola, buscando comida') : best.carry ? `llevando ${best.grub ? FOOD_OF.grub : FOOD_OF[best.a.target?.kind] ?? 'comida'} al hormiguero` : best.a.target ? `yendo a buscar ${FOOD_OF[best.a.target.kind]}` : 'explorando'}`;
   if (best.k === 'fly') return `<strong>Mosca</strong>${best.s !== 'float' && coldBug(best) ? coldBug(best) : best.s === 'float' ? '¡cayó al agua! Tiene las alas pegadas a la superficie y patalea para llegar a la orilla' : best.dryAt > (grid.tickNow ?? 0) ? 'salió del agua: se está secando las alas' : best.s === 'rest' ? (grid.weather === 'rain' ? 'escondida de la lluvia' : 'posada, quieta') : best.perch ? 'volando a esconderse' : best.home?.t === 'carcass' ? 'sobre un cadáver: come la carne y pone ahí sus huevos' : best.home?.t === 'herd' ? 'alrededor del ganado: le chupa el sudor y la sangre' : best.home?.t === 'shore' ? (best.why && Math.hypot(best.home.x - best.x, best.home.y - best.y) > 3 ? `volando a otra laguna a poner sus huevos: ${best.why === 'full' ? 'el agua de donde estaba ya tiene demasiadas larvas' : 'en el agua de donde estaba no quedan algas para las larvas'}` : best.sex === 'F' && best.sp ? 'en la nubecita de la orilla: ya se apareó y pone sus huevos en el agua, donde las larvas comen algas' : 'en la nubecita de la orilla: sus larvas crecen en el agua comiendo algas') : 'buscando dónde comer'} · Vive pocos días. La cazan las ranas, las golondrinas y los murciélagos; si cae al agua, se la comen los peces`;
+  if (best.k === 'worm') return wormText(best);
   if (best.k === 'isoca' || best.k === 'torito') return toritoText(grid, best, grid.tickNow ?? 0);
   if (best.k === 'dragonfly' || best.k === 'nymph') return coldBug(best) && best.k === 'dragonfly' ? `<strong>Libélula</strong>${coldBug(best)}` : dragonText(grid, best, grid.tickNow ?? 0);
   if (best.k === 'maggot') return maggotText(best, grid.tickNow ?? 0);
@@ -821,7 +826,7 @@ export function bugInfo(grid, best) {
   return `<strong>Saltamontes${best.young ? ' (ninfa)' : ''}</strong>${isNumb(best) ? coldBug(best) : DOING.hopper[best.s]}${isNumb(best) ? '' : ' · si alguien se acerca, salta lejos'}; las gallinas y las ranas se los comen`;
 }
 export function bugCounts(grid) {
-  const c = { bee: 0, butterfly: 0, fly: 0, hopper: 0, ant: 0, termite: 0, cricket: 0, caterpillar: 0, maggot: 0, beetle: 0, spider: 0, dragonfly: 0, nymph: 0, isoca: 0, torito: 0 };
+  const c = { bee: 0, butterfly: 0, fly: 0, hopper: 0, ant: 0, termite: 0, cricket: 0, caterpillar: 0, maggot: 0, beetle: 0, spider: 0, dragonfly: 0, nymph: 0, isoca: 0, torito: 0, worm: 0 };
   for (const b of grid.bugs ?? []) c[b.k]++;
   return c;
 }

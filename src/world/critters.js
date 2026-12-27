@@ -1070,7 +1070,7 @@ function frogStep(grid, rng, f, tick, env) {
 // El escarabajo enterrado no se ve, y el que se hace el muerto no se mueve: la rana caza lo que se mueve.
 const quietBeetle = b => buriedBeetle(b) || (b.k === 'beetle' && b.s === 'play');
 // Cuánto llena cada bicho a una rana: una mosca es poquito (hacen falta 6 a 30 para una comida); un saltamontes, más.
-const FROG_BITE = { isoca: 0.1, torito: 0.1, dragonfly: 0.14, nymph: 0.08, maggot: 0.04, beetle: 0.06, spider: 0.05, fly: 0.045, ant: 0.015, termite: 0.03, butterfly: 0.06, caterpillar: 0.08, hopper: 0.1, cricket: 0.1 };
+const FROG_BITE = { worm: 0.12, isoca: 0.1, torito: 0.1, dragonfly: 0.14, nymph: 0.08, maggot: 0.04, beetle: 0.06, spider: 0.05, fly: 0.045, ant: 0.015, termite: 0.03, butterfly: 0.06, caterpillar: 0.08, hopper: 0.1, cricket: 0.1 };
 // Hasta dónde ve una rana un bicho que se mueve (casillas): más lejos no sabe que está.
 const FROG_SEE = 6;
 // Qué bichos persigue: los que andan bajo (no los que vuelan alto) y, con hambre, hasta hormigas (las ranitas comen muchas).

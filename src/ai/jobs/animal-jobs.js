@@ -294,7 +294,7 @@ export const JOBS = {
     start(ctx, e, job) {
       const t = rootNear(ctx, e, true);
       job.t = t; job.repathAt = 0; job.giveUpAt = ctx.tick + 400;
-      job.label = !t ? 'Buscando comida' : t.kind === 'bug' ? 'Atrapa un bicho del suelo' : t.kind === 'egg' ? 'Buscando huevos' : t.kind === 'nest' ? 'Va al nido de una pata' : 'Va a comer un animal muerto';
+      job.label = !t ? 'Buscando comida' : t.kind === 'bug' ? (t.b.k === 'worm' ? 'Hoza la tierra: olió una lombriz' : 'Atrapa un bicho del suelo') : t.kind === 'egg' ? 'Buscando huevos' : t.kind === 'nest' ? 'Va al nido de una pata' : 'Va a comer un animal muerto';
     },
     step(ctx, e, job) {
       const { w } = ctx, p = w.get(e, 'Position'), n = w.get(e, 'Needs'), t = job.t;
@@ -306,7 +306,7 @@ export const JOBS = {
       if (job.near || closeTo(w, e, food, 1.6)) {
         const r = closeIn(ctx, e, food, job);                            // hasta tenerlo en el hocico
         if (r !== 'there') return r === 'no' || ctx.tick > job.giveUpAt ? 'FAIL' : 'RUNNING';
-        if (t.kind === 'bug') { if (t.b.gone) return 'FAIL'; die(t.b, SPECIES[w.get(e, 'Species').id].name.toLowerCase()); n.hunger = Math.min(1, n.hunger + 0.02); }
+        if (t.kind === 'bug') { if (t.b.gone) return 'FAIL'; die(t.b, SPECIES[w.get(e, 'Species').id].name.toLowerCase()); n.hunger = Math.min(1, n.hunger + (t.b.k === 'worm' ? 0.04 : 0.02)); if (t.b.k === 'worm') { burst(t.b.x, t.b.y, 'soil', ctx.rng); count(ctx.grid, 'hozaLombriz'); } }
         else if (t.kind === 'egg') {
           if (henOnEggs(ctx, e, t.e) === 'quit') return 'FAIL';           // la clueca lo echó a picotazos
           w.destroy(t.e); n.hunger = Math.min(1, n.hunger + 0.2); floatText(x, y - 0.6, '¡Se comió un huevo!', '#f2e8c8');

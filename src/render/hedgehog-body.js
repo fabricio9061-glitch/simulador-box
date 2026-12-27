@@ -71,7 +71,7 @@ export function hedgehogBody(c, s, t, o) {
       coat(ox - 0.8, by + 1.6, 11, 9, 0.9, lift, C, 3, 0);
       face(hx, hy, 0.12 + nod * 0.13 + twitch * 0.1, t, c, true, S === 'eat');
       for (let k = 0; k < 5; k++) quill(ox + 7.2 + k * 0.3, by - 3.4 + k * 1.1, S === 'court' && c.sex === 'F' ? 0.6 : -0.5, -0.9, 3, C, 0.6);   // el flequillo de púas de la frente
-      if (S === 'eat') { const X = Math.round(hx + 7), Y = oy - 1, col = c.ate === 'scorpion' ? '#c89a4a' : c.ate === 'isoca' || c.ate === 'maggot' ? '#f0e4c4' : c.ate === 'caterpillar' ? '#7aa84a' : c.ate === 'frutos' || c.ate === 'bayas' ? '#c8443c' : '#4a3424'; R(X - 1, Y - 1, 4, 2, col); px(X + 3, Y - 2, col); }
+      if (S === 'eat') { const X = Math.round(hx + 7), Y = oy - 1, col = c.ate === 'scorpion' ? '#c89a4a' : c.ate === 'isoca' || c.ate === 'maggot' ? '#f0e4c4' : c.ate === 'caterpillar' ? '#7aa84a' : c.ate === 'frutos' || c.ate === 'bayas' ? '#c8443c' : c.ate === 'worm' ? '#d08478' : '#4a3424'; R(X - 1, Y - 1, 4, 2, col); px(X + 3, Y - 2, col); }
     }
     leg(-5, 0, true); leg(5, 0.5, true);
   }, RIM);

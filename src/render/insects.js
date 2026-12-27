@@ -6,6 +6,7 @@ import { TILE } from './terrain-render.js?v=473';
 import { HD_Z } from './hd.js';
 import { outlined } from './sprites.js';
 import { mound, buried } from '../world/toritos.js';
+import { wormIn, casts } from '../world/worms.js';
 import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame, dragonFrame, nymphFrame, isocaFrame, toritoFrame } from './bug-frames.js?v=473';
 import { withWeb, spiderBody } from './spiders.js?v=473';
 import { termiteBody } from './termites.js';
@@ -37,7 +38,7 @@ export function drawHivesFar(ctx, grid, cam) {
 const lastMs = { ground: 0, air: 0 };
 const onMeat = b => b.k === 'maggot' && !b.wet && b.s === 'crawl' && b.home?.t === 'carcass';   // encima del cuerpo: va después de dibujarlo
 const beetleOn = (b, grid) => b.k === 'beetle' && b.z <= 0.08 && (b.s === 'hunt' || b.s === 'eat' || b.s === 'walk' || b.s === 'rest' || b.s === 'play') && (grid.beetleNose?.list ?? []).some(p => Math.abs(p.x - b.x) < 0.9 && Math.abs(p.y - b.y) < 0.6);   // el escarabajo que camina por el cadáver
-const onGround = (b, grid) => (b.k === 'beetle' && (b.z ?? 0) <= 0.08 && !beetleOn(b, grid)) || b.k === 'isoca' || (b.k === 'torito' && b.s !== 'fly') || b.s === 'float' || b.k === 'nymph' || (b.k === 'dragonfly' && (b.s === 'sit' || b.s === 'rest' || b.s === 'dry')) || (b.k === 'spider' && (b.z ?? 0) < 0.1) || ((b.k === 'maggot' && !onMeat(b)) || (b.k === 'ant' || b.k === 'termite') && b.s !== 'wing') || b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar' || (b.k === 'butterfly' && b.s === 'sit' && !isTall(grid.flower?.[b.f]));   // la posada en un girasol va encima: el girasol se dibuja con los árboles
+const onGround = (b, grid) => (b.k === 'beetle' && (b.z ?? 0) <= 0.08 && !beetleOn(b, grid)) || b.k === 'isoca' || b.k === 'worm' || (b.k === 'torito' && b.s !== 'fly') || b.s === 'float' || b.k === 'nymph' || (b.k === 'dragonfly' && (b.s === 'sit' || b.s === 'rest' || b.s === 'dry')) || (b.k === 'spider' && (b.z ?? 0) < 0.1) || ((b.k === 'maggot' && !onMeat(b)) || (b.k === 'ant' || b.k === 'termite') && b.s !== 'wing') || b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar' || (b.k === 'butterfly' && b.s === 'sit' && !isTall(grid.flower?.[b.f]));   // la posada en un girasol va encima: el girasol se dibuja con los árboles
 // Orugas: de qué colores según la mariposa que van a ser (monarca, blanca de la col, azul, ...).
 const LARVA = [['#f2e8c8', '#1a1a1a', '#f2c230'], ['#8cc850', '#5a9a30', '#f2e070'], ['#7ab0a0', '#4a7a6a', '#e8f2ff'], ['#c8a060', '#8a6a3a', '#f2e8c8']];
 // pick: el insecto elegido por el jugador, que se dibuja con un borde amarillo alrededor (como todas las criaturas).
@@ -163,6 +164,20 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     show(toritoFrame(b.sex, air ? 2 : foot), x, y - (b.rz ?? 0) * t + S, b.face ?? 1, s, b.s === 'still' ? 0 : b.s === 'push' ? -0.12 : 0);
     if (b.load) { const f = b.face ?? 1; for (let q = 0; q < 4; q++) R(x + f * (4 + q * 1.2) * s, y - (2 + (q % 2)) * s, 1.4 * s, 0.7 * s, q % 2 ? '#d8bc6a' : '#b8964a'); }
   }
+  // la lombriz: el cuerpo entero es una curva que sale de su agujero (la cola queda agarrada adentro) y se estira y se encoge
+  function worm(b, x, y) {
+    const hx = cam.x + (b.hx ?? b.x) * t, hy = cam.y + (b.hy ?? b.y) * t, s = S * 0.8;
+    if (casts(b)) for (const [dx, dy, w, c] of [[-1.8, 0.4, 3.6, '#4e3826'], [-1.4, -0.4, 2.8, '#6e5036'], [-0.6, -1.1, 1.4, '#8a6846']]) R(hx + dx * s, hy + dy * s, w * s, 0.9 * s, c);   // los montoncitos de tierra que tragó
+    if (wormIn(b)) return;
+    const loose = b.s === 'roam', f = b.face ?? 1, wave = timeMs / 260 + (b.ph ?? 0), long = (loose ? 9 + Math.sin(wave) * 1.4 : 0) * s * (0.4 + 0.6 * b.g) * (b.sz ?? 1);
+    const tx = loose ? x - f * long : hx, ty = loose ? y : hy, n = Math.max(3, Math.ceil(Math.hypot(x - tx, y - ty) / (0.7 * s))), fat = (0.9 + 0.5 * b.g) * s, L = Math.hypot(x - tx, y - ty) || 1, ox = -(y - ty) / L, oy = (x - tx) / L;
+    if (!over) for (let q = 0; q <= n; q++) { const u = q / n; R(tx + (x - tx) * u, ty + (y - ty) * u + fat * 0.7, fat, fat * 0.6, 'rgba(0,0,0,0.2)'); }
+    for (let q = 0; q <= n; q++) {
+      const u = q / n, k = Math.sin(u * 5.2 + wave) * (loose ? 1.1 : 0.7) * s * Math.sin(u * 3.1416), px = tx + (x - tx) * u + ox * k, py = ty + (y - ty) * u + oy * k, band = b.g >= 1 && u > 0.6 && u < 0.76;   // el anillo claro y ancho de la que ya es grande
+      const w = fat * (band ? 1.2 : q === n ? 0.75 : 1); R(px - w / 2, py - w / 2, w, w, band ? '#f0b49c' : q === n ? '#a85e54' : q % 2 ? '#d08478' : '#bc6e64'); R(px - w / 2, py - w / 2, w * 0.5, Math.max(1, w * 0.35), band ? '#ffd6c2' : '#e8a698');
+    }
+    if (b.leaf) { R(x - f * s, y - 1.6 * s, 2.8 * s, 1.5 * s, '#a87c34'); R(x - f * s + 0.4 * s, y - 1.2 * s, 2 * s, 0.4 * s, '#d0a450'); }
+  }
   function one(b) {
     if (b.k === 'ant' && b.s !== 'wing') {                                // hormiga: dos puntitos oscuros (sin sombra ni suavizado: van pegadas al suelo)
       const x = cam.x + b.x * t, y = cam.y + b.y * t, s = S * (b.role === 'queen' ? 1.35 : 0.9);
@@ -184,6 +199,7 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     if (b.s === 'float') return wet(b, sx, gy);
     if (b.k === 'maggot') return grub(b, sx, gy);
     if (b.k === 'isoca' || b.k === 'torito') return digger(b, sx, gy);
+    if (b.k === 'worm') return worm(b, sx, gy);
     if (b.k === 'beetle' && b.rz <= 0.08) return beetle(b, sx, gy);
     if (b.k === 'nymph') return nymph(b, sx, gy);
     const flying = b.rz > 0.08, ph = timeMs / 1000 * 6 + (b.ph ?? 0);

@@ -12,6 +12,7 @@
 import { termiteThought } from '../world/termites.js';
 import { dragonThought } from '../world/dragonflies.js';
 import { toritoThought } from '../world/toritos.js';
+import { wormThought } from '../world/worms.js';
 import { maggotThought } from '../world/maggots.js';
 import { beetleThought } from '../world/beetles.js';
 import { spiderThought } from '../world/spiders.js';
@@ -621,6 +622,7 @@ export function thoughtC(c, tick, top) {
   if (c.k === 'spider') return spiderThought(c, tick);
   if (c.net != null) return c.wrap ? 'No me puedo mover: me envolvió en seda.' : '¡Estoy pegado! Pataleo, pero no me suelto.';
   if (c.k === 'isoca' || c.k === 'torito') return toritoThought(c);
+  if (c.k === 'worm') return wormThought(c);
   if (c.k === 'dragonfly' || c.k === 'nymph') { const t = dragonThought(c, tick); if (t) return t; }
   if (c.k === 'fly' && c.dryAt > tick) return 'Casi me ahogo. Me seco las alas antes de volar.';
   if (c.k === 'fly' && c.perch) return c.s === 'rest' ? 'Acá estoy seca y a resguardo: espero.' : c.rainAt != null ? 'Llueve: una gota me tira al suelo. Me voy abajo de unas hojas.' : 'Se hace de noche: busco un lugar seco donde posarme.';

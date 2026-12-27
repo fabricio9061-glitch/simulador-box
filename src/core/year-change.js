@@ -6,7 +6,7 @@
 import { TICKS_PER_DAY } from './time.js';
 import { OLD_YEAR_DAYS, YEAR, YEAR_DAYS } from './calendar.js?v=473';
 
-const IN_DAYS = new Set(['bee', 'ant', 'termite', 'fly', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'maggot', 'beetle', 'spider', 'dragonfly', 'nymph', 'isoca', 'torito', 'stranded', 'ring', 'fish']);
+const IN_DAYS = new Set(['bee', 'ant', 'termite', 'fly', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'maggot', 'beetle', 'spider', 'dragonfly', 'nymph', 'isoca', 'torito', 'worm', 'stranded', 'ring', 'fish']);
 const COUNTERS = ['bredYear', 'lastNest', 'nestYear', 'laidY', 'mateY', 'pickY', 'spawned'];   // «en qué año crió por última vez»: el número del año
 const LONG = new Set(['orca', 'whale', 'seaotter', 'urchin', 'clam']);    // sus embarazos y puestas sí van en años
 
