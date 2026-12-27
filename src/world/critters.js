@@ -63,6 +63,7 @@ import { kindsName } from '../ai/learning.js';
 import { drinkStep, drinkText } from './drinking.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
 import { bindCritters, sweepCritters } from './critter-store.js';
+import { floodSystem, swallowRoe, dropRoe } from './fish-cross.js';
 import { pondTick, pondStep, pondDay, initPond, initSea, pondInfo, isPond, takePondFish, addPondFish, parSnap, newPondFish } from './pond-life.js';
 import { leaveRemains } from './remains.js';
 import { mindTick, release, notices, fleeScale, scared, attacked, witnessed, hasMind, attend, dozing, sightC, die, mindOfC } from './critter-mind.js';
@@ -250,6 +251,7 @@ export function critterSystem(w, grid, rng, tick) {
   if (!cs.orcaInit) { if (wasInit) grid._cold = null; if (!cs.bergs) initBergs(grid, rng, tick, cs); initOrcas(grid, rng, list, tick, cs); cs.orcaInit = true; }   // orcas e icebergs (también en partidas viejas)
   bergTick(w, grid, rng, tick, cs);                                     // los icebergs se mueven, y con ellos los que tienen encima
   news = mindTick(w, list, tick) ?? news;                              // cada una: entidad con su carácter, sentidos, memoria y vida
+  floodSystem(grid, tick);                                          // el agua que desborda y junta dos lagos (fish-cross.js)
   env.pond = pondTick(grid, list, cs); env.cs = cs;                   // quién nada en cada lago (para cazar y para huir)
   env.ring = L => ringOf(grid, L).tiles; env.frogs = L => env.pond.get(L.id)?.frogs ?? 0; env.room = L => frogRoom(grid, L);
   env.near = (p, r) => list.filter(c => !c.gone && Math.abs(c.x - p.x) < r && Math.abs(c.y - p.y) < r);   // las criaturas cerca de un punto
@@ -396,7 +398,7 @@ function duckStep(grid, rng, d, tick, env) {
   if (!Number.isFinite(d.x) || !Number.isFinite(d.y)) { d.gone = true; return; }   // un pato perdido de una partida vieja
   const here = duckWater(grid, d.x, d.y);
   d.land = !here && d.z < 0.05;
-  if (here) d.L = here.id;
+  if (here) { d.L = here.id; dropRoe(grid, d, here, tick); }
   if (d.s === 'under') { underStep(grid, rng, d); return; }            // zambullido: escapando del águila bajo el agua
   if (d.young) { duckling(grid, d, env); return; }
   const L = grid.lakes[d.L];
@@ -558,7 +560,7 @@ function dabbleCatch(grid, rng, d, tick, env, L) {
     return;
   }
   const roe = env.cs?.roe?.[L.id]?.find(r => Math.hypot(r.x - d.x, r.y - d.y) < 1);
-  if (roe && roe.n > 0 && rng() < 0.5 && snapTo(grid, d, roe.x, roe.y)) { roe.n--; fed(d, 0.1); d.caught = 'roe'; return; }
+  if (roe && roe.n > 0 && rng() < 0.5 && snapTo(grid, d, roe.x, roe.y)) { roe.n--; swallowRoe(d, roe, tick, rng); fed(d, 0.1); d.caught = 'roe'; return; }
   d.caught = null;
   const f = env.cs?.food?.[L.id] ?? 0;
   if (f > 0.05) { env.cs.food[L.id] = f - 0.05; d.caught = 'algas'; }   // algas y bichitos del fondo

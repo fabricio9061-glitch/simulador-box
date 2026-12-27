@@ -64,6 +64,7 @@ const sandyB = b => b === B.beach || b === B.desert, P = {
   red: ROCK.map((c, t) => pack(burnt(c, t))), redder: ROCK.map((c, t) => pack(mix(burnt(c, t), [150, 78, 54].map(q => Math.min(255, q * (0.42 + t * 0.15))), 0.4))), old: ROCK.map(c => pack(old(c))),
   soil: SOIL.map(r => r.map(pack)), earth: EARTH.map(pack), dust: DUST.map(pack), litter: LITTER.map(pack), petal: PETAL.map(pack), rock: ROCK.map(pack), snow: SNOW.map(pack),
   till: SOIL.map((r, b) => TILL.map((c, t) => pack(mix(c, r[t], sandyB(b) ? 0.42 : b === B.savanna ? 0.24 : 0.1)))),   // cada campo tira al color de su tierra
+  brook: ['#5f9fa8', '#79b6ba', '#64a7b3', '#569bb0', '#a6d8da'].map(c => pack([1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)))),   // la crecida: agua baja, clara
   dig: SOIL.map((r, b) => HEAP.map((c, t) => pack(mix(c, r[t], sandyB(b) ? 0.45 : 0.12)))), wet: SOIL.map((r, b) => HEAP.map((c, t) => pack(mix(c.map((v, j) => v * [0.8, 0.76, 0.76][j]), r[t], sandyB(b) ? 0.4 : 0.06)))),
   turf: SOIL.map((r, b) => ramp(RGB[b === B.beach ? B.savanna : b] ?? r[3], [0.5, 0.62, 0.75, 0.87, 0.97, 1.06, 1.17, 1.3]).map(pack)),   // el pasto de un lomo: más sombra y más luz que el llano
   trail: SOIL.map(r => HEAP.map((c, t) => pack(mix(c, r[t], 0.42)))), hole: HOLE.map(pack), scree: ROCK.map(c => pack(mix(c, [142, 112, 82].map(v => v * (0.3 + (c[0] / 186) * 0.95)), 0.55))), cobble: ROCK.map(c => pack(mix(c, [158, 138, 104], 0.24))), straw: STRAW.map(pack), root: ROOT.map(pack), bone: BONE.map(pack),
@@ -591,6 +592,7 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
       px[out] = P.till[k][clamp(Math.round(t), 0, 5)]; continue;
     }
     const d = mat[o] & 31, raised = mat[o] & UP;
+    if (d === DIG.BROOK) { px[out] = P.brook[clamp(Math.round(tone[o]), 0, 4)]; continue; }
     if (d && L > 0.57) {
       if (white) {                                                       // la nieve lo tapa; quedan el hueco y la tierra más pisada
         const bare = d === DIG.HOLE || d === DIG.ROOT || (d === DIG.TURF ? 0.95 : d === DIG.STRAW ? 0.62 : d === DIG.TRAIL ? 0.5 : d >= DIG.DIRT ? 0.42 : d === DIG.WET ? 0.55 : 0.68) < vnoise(X / 3, Y / 2.4, s + 113) + (fine - 0.5) * 0.3;
