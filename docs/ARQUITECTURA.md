@@ -330,6 +330,12 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Un momento nuevo desde otro sistema: `feel(w, e, 'orgullo', 'terminó su casa', tick, cuántoDura)`. Una emoción nueva: `FEELS` y su dibujo en `ART` de `render/status-icons.js`.
 - Es para mostrar: hoy ninguna decisión lee `brain.emo`. Lo que mueve a cada uno sigue siendo su carácter, sus necesidades, el estrés y el duelo.
 
+### Ranas y charcos (`world/frog-pool.js`, v409)
+
+- `poolRoom` dice para cuántas alcanza el agua que queda; `crowdedOut`, si esta se va; `scentOfWater`, hacia dónde (lagunas con lugar a 26 casillas o menos). El viaje es el de siempre (`dispU`, en `critters.js`), con `dispFull` puesto. `divePoint` elige un lugar libre del agua que se ve, con el cuerpo entero adentro.
+- `openUp` (`world/puddle.js`) agranda el agua de un charco de una casilla. Lo suman igual `syncWater` (el dibujo) y `softAt` de `waterline.js`: si cambia uno solo, los animales se paran donde no es.
+- **Trampa:** `spreadStill` corre el dibujo de los que están quietos juntos. A las que están bajo el agua no: las sacaba al barro.
+
 ### Nenúfares (v308)
 
 - `world/lilies.js`: cada mata está en `critterState.lily` (lugar, tamaño) y se guarda. Las hojas salen del número de la mata y no se guardan; `lilyPads` da las que hay ahora (agua, época y tamaño de la mata).

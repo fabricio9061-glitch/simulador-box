@@ -5,12 +5,13 @@
 // 2) La superficie: el oleaje de mar abierto y la red de luz que baila sobre el fondo. Son dibujos que se repiten sin costura.
 // 3) La rompiente: cada ola del mar viene de afuera, se encrespa, rompe en espuma, sube por la arena y se retira. En los
 //    lagos no hay olas: el agua apenas lame la orilla. Se calcula solo en la franja de la costa que está en pantalla.
-import { TILE, aroundMap } from './terrain-render.js?v=409';
+import { TILE, aroundMap } from './terrain-render.js?v=410';
 import { FIRST_LAND } from '../world/biomes.js';
 import { icyTile } from '../world/ice-sea.js';
+import { openUp } from '../world/puddle.js';
 import { hash } from '../core/rng.js';
 import { bayer } from './noise.js';
-import { noiseAt, plateAt } from './lava-texture.js?v=409';
+import { noiseAt, plateAt } from './lava-texture.js?v=410';
 
 const TX = 8, P = 256, FRAMES = 24, STEP = 140;    // puntos por casilla, lado de los dibujos que se repiten, cuadros y ms por cuadro
 const BAND = 22, WASH = 7;                         // hasta dónde llega la rompiente: puntos mar adentro y tierra adentro
@@ -77,7 +78,7 @@ export function syncWater(m, sea, grid) {
       const j = clamp(y + b, 0, H - 1) * W + clamp(x + a, 0, W - 1), w = (a ? 1 : 2) * (b ? 1 : 2);
       s += w * (code[j] === 1 ? 1 : 0); k += w; if (code[j] === 2) lk++; else if (!code[j]) sw++;
     }
-    soft[i] = 0.5 * (code[i] === 1 ? 1 : 0) + 0.5 * s / k;                // redondea sin borrar charcos ni islotes de una casilla
+    soft[i] = 0.5 * (code[i] === 1 ? 1 : 0) + 0.5 * s / k - (code[i] === 2 ? openUp(s) : 0);                // redondea sin borrar charcos ni islotes de una casilla
     lake[i] = code[i] === 2 || (code[i] === 1 && (lk > sw || near(dry, x, y))) ? 1 : 0;
     for (let b = -5; b <= 5; b += 2) for (let a = -5; a <= 5; a += 2) { const X = x + a, Y = y + b; on++; if (X < 0 || Y < 0 || X >= W || Y >= H || !code[Y * W + X]) op++; }
     open[i] = clamp((op / on - 0.25) / 0.45, 0, 1);                       // bahía cerrada: olitas; costa abierta: olas grandes
