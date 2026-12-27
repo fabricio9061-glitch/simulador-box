@@ -182,6 +182,8 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 ### Los escorpiones (`world/scorpions.js`, v385)
 
+- Dónde paran y cavan lo decide `openSpot` (`world/open-spot.js`, v389): cuenta el dibujo entero de piedras, matas, troncos y hormigueros, no solo la huella de `solid.js`. `openRoute`, al lado, busca un camino que las rodee. Sirven para cualquier bicho chico. Al sacar capturas, no los acomodes a mano: usá lugares que ellos eligieron.
+- Los nopales y las biznagas son macizos (`CACTUS` en `solid.js`) y de cerca se dibujan en el orden de los que caminan (`cactusItems` en `render/herbs.js`).
 - Son criaturas de `grid.critters` (`k: 'scorpion'`). `s` dice en qué anda: `hole` (en su cueva), `walk`, `wait` (al acecho), `dash`, `eat`, `dig`, `dance`, `rear` (amenaza), `under` y `ride` (cría en el lomo de la madre). `tucked(o)` es verdadero cuando no se lo ve por su cuenta: usalo antes de dibujarlo, cazarlo o tocarlo.
 - La cueva se dibuja en `render/diggings.js`, como la del cangrejo.
 - La picadura es `stepSting` en `ai/fight.js`: nunca saca más de un quinto de la vida. `Health.venomBy` dice de quién es el veneno; si un animal nuevo envenena, pasalo ahí o la ficha va a culpar a una serpiente.
