@@ -1,28 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v474 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
-
-## A medias: los leones (rama `claude/project-thread-tnrnjx`, 27 dic 2026)
-
-El dueño eligió sumar «Leones, Pulpos» (los pulpos van aparte; las hienas quedaron afuera). **Esta rama no se puede unir todavía: no se probó nada, ni siquiera que el juego abra, y el león no está enganchado ni dibujado.** Parte de la v474.
-
-**Lo investigado** (San Diego Zoo Wildlife Alliance, [comportamiento](https://ielc.libguides.com/sdzg/factsheets/lions/behavior) y [reproducción](https://ielc.libguides.com/sdzg/factsheets/lions/reproduction); Lion Center de Minnesota, [vida en grupo](https://lioncenter.umn.edu/our-work/lion-research/evolution-group-living) y [leones y gente](https://lioncenter.umn.edu/our-work/managing-human-lion-conflict)): descansan 20 a 21 horas por día y andan del atardecer a la mañana; caminan a 3-4 km/h y corren a 45-60, pero solo 100 a 200 metros; el rugido se oye a 5 km; manadas de 3 a 10 leonas con 2 o 3 machos, que duran 2 o 3 años; más de un cuarto de las crías muere por machos invasores y las madres las defienden; preñez de 110 días, 2 o 3 crías escondidas de 4 a 8 semanas, después todas juntas y maman de cualquiera; prueban la carne al mes y se destetan antes del año; los machos se van a los 2 o 3 años; cazan juntos sobre todo lo grande; atacan ganado y contra gente armada suelen perder.
-
-**Hecho (escrito, sin correr):**
-- `src/data/lion.js`: la especie, su lugar en la cadena alimentaria y las causas de muerte. `main.js` ya lo importa.
-- `src/ai/pride.js`: de qué manada es cada uno (`Brain.eth.pride`; los machos sueltos, `band`).
-- `src/ai/lions.js`: la mente (`lionScores`, `LION_JOBS`, `lionThought`, `lionText`): siesta juntos, rugido, volver con los suyos, macho errante, duelo por la manada, saludo, parto apartado, mamar de otra leona, jugar con la cola, crías ajenas y defensa de las madres, llamar a comer.
-- El león agregado a las tablas sueltas de unos 35 archivos de `src/ai`, `src/world`, `src/render` y `src/audio` (peligros, fuerza, marcas, clima, hábitat, `HIDE_DAYS`, gráfico). `git diff origin/main` las muestra todas.
-
-**Falta, en este orden:**
-1. Enganchar la mente: importar y llamar a `lionScores` en `ai/utility.js` (junto a `mooseScores`, y sumar los trabajos nuevos a INERTIA), `LION_JOBS` en `systems/ai.js`, `lionThought` y los gritos en `ai/inner.js`, `lionText` en `socialText` de `ai/herd.js`. Revisar que no haya importaciones en círculo.
-2. Usar `pride.js`: `groupOf`, `recruit`, `refuses` y `disperseSpot` en `herd.js` (para el león, `disperseSpot` devuelve null; no llamar a nadie para una presa chica), `nearestGroup` en `world/animal-life.js`, `friends` en `spoils.js` y `rivalMark` en `smell.js`.
-3. Que se usen los campos nuevos de la especie: `rush` y `sprint` en Hunt (`ai/jobs/animal-jobs.js`: camina, corre recién a menos de 5 casillas y a los 110 ticks de correr la deja) y `wean` en `suckling` (`world/animal-life.js`). En `tooBig` (`ai/senses.js`), la cría de elefante solo con 3 leones o más.
-4. Textos: `diet.js` (KG, NEED), `learning.js` (nombres), Regroup (hoy dice «gallo» cuando llama un león) y las tablas de `inner.js`, `powers.js` y `menaces` en `cold-shore.js`.
-5. Dibujo: `B.lion` en `render/beasts.js` (partir de `B.bear` y `B.cat`: patas gruesas, oreja redonda, cola larga con borla oscura). La melena, solo en el macho grande, en `over` (cuello y pecho) y en `behind` de la cabeza; la cría, con manchas suaves (`spotsOf`). Posturas de los trabajos nuevos en `OWN` y medidas en `SP`, en `render/rig.js`: PrideRest y LionLair echados, Roar con la cabeza en alto y la boca abierta (`crow`), HeadRub `touch`, TailPlay `leap`, LionDuel `snarl` y `bite`.
-6. Voz en `audio/voices.js` y los textos «¡Rroaar!», «¡Rroooar!», «¡Rrou!» en `audio/life.js`. Botón y descripción en `ui/tools.js`; ícono en `main.js`.
-7. Que aparezcan: en `main.js`, dos machos grandes sin parentesco, tres leonas (dos o más sin parentesco) y dos crías, solo si hay sabana; y en las partidas viejas sin `params.lion`.
-8. Probar las semillas 2026, 11 y 777 varios días: que no desaparezcan ni sean plaga, y que no acaben con las crías de elefante, las vacas ni las suricatas. Forzar un duelo y un león muerto para ver el dibujo. Después, traer `main`, tomar el número siguiente y completar este registro. La cantidad final la ajusta el trabajo de equilibrio de especies.
+Última revisión: 2026-12-27, con la v475 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -32,9 +10,8 @@ El dueño eligió sumar «Leones, Pulpos» (los pulpos van aparte; las hienas qu
 
 1. **Comida y hambre de todos los animales: a medias**, en la rama `claude/project-thread-ouyfmp`. El detalle está más abajo, en «Qué come cada animal» y «Suricatas».
 2. **Idiomas: a medias**, en la rama `claude/project-thread-lnjg1u`. Inglés, portugués de Brasil y chino simplificado; esos tres los eligió la IA y el dueño los puede cambiar.
-3. **Leones en la sabana: a medias**, en la rama `claude/project-thread-tnrnjx`.
-4. **Pulpos en la costa, que cacen cangrejos y almejas: a medias**, en la rama `claude/project-thread-mmdhzs`. De los cazadores que se le ofrecieron, el dueño eligió «Leones, Pulpos» (27 dic) y dejó afuera las hienas.
-5. **Equilibrio de especies**, recién cuando estén publicados los cuatro anteriores: casi desaparecen los topos, quedan pocas suricatas y sobran cangrejos. Es la etapa 4 de «El tiempo del mundo», más abajo.
+3. **Pulpos en la costa, que cacen cangrejos y almejas: a medias**, en la rama `claude/project-thread-mmdhzs`. De los cazadores que se le ofrecieron, el dueño eligió «Leones, Pulpos» (27 dic) y dejó afuera las hienas.
+4. **Equilibrio de especies**, recién cuando estén publicados los cuatro anteriores: casi desaparecen los topos, quedan pocas suricatas y sobran cangrejos. Es la etapa 4 de «El tiempo del mundo», más abajo.
 6. **Historial del mundo** (etapa 5): sin empezar.
 7. **Optimización y rendimiento** (etapa 6): cuando el dueño pegue los resultados de `herramientas/prueba.html` medidos en sus aparatos.
 8. **Los animales de tierra que se sueltan en la isla de hielo no saben volver nadando**: hoy solo vuelve la nutria (`LeaveIce` en `src/ai/otters.js`, v474).
@@ -105,6 +82,7 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
+- Leones (v475): si le gustan el dibujo, cuántos son y cuánto duermen. Los números de la manada los eligió la IA. Probado sin aldeanos en 2026, 11 y 777, tres días en cada una: siguen los siete, ninguno pasó hambre y no acabaron con ninguna presa; forzados, un duelo entre machos, un león muerto, guardar y abrir, y una partida de antes. **Falta medir:** un año entero o más (que nazcan crías, que los machos jóvenes se vayan y que la manada no desaparezca ni sea plaga), un parto, las crías ajenas que echa el macho nuevo, leones con aldeanos cerca, y verlos nadar.
 - **Pantalla de mundo nuevo (v470):** se vio en navegadores simulados (PC, notebook, celular parado y acostado). Falta en un celular de verdad: si mover «Forma» va fluido (cada cambio rehace la isla) y cómo queda con el teclado abierto.
 - Filtro de calor (v462): si le gustan los colores. Probado: en PC (2026) de día, de noche, de lejos y de cerca, y en pantalla de celular simulada (777), solo de lejos y de día. De noche se ve oscuro, como el resto del mapa: si molesta, pintarlo después de la noche. Falta un celular de verdad y tocar una casilla para ver los grados ahí.
 - Calor y frío en el cuerpo (v461): si le parece que los alces ya vuelven a la nieve lo bastante rápido. Probado: diez días sin gente en 2026, 11 y 777 antes de unir la v458 y cuatro después (los cinco alces vivos en las tres), día y medio con 8 aldeanos en la 11, un alce puesto en la sabana (volvió a la nieve en unas diez horas), guardar y abrir, y una partida vieja. Los grados de cada especie, salvo los del alce, son nuestros. Falta: un año entero y mirar una por una las que más salen de su bioma (cabra, jaguar, lobo, suricata en la 777).

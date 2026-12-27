@@ -245,6 +245,13 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - La brama es `RutPit`: deja `eth.call` en los alces que la oyen, y ellos contestan con `AnswerCall`. El apareamiento y la pelea de astas son los comunes (`Mate`, `Rut`).
 - `params.moose` marca que la isla ya los tuvo. Sin esa marca, `snowChange` (`main.js`) los trae al abrir una partida vieja con nieve.
 
+### Leones (`data/lion.js`, `ai/lions.js`, `ai/pride.js`, v475)
+
+- La manada está en la mente de cada uno: `Brain.eth.pride`. Los machos sueltos que andan juntos comparten `eth.band`. `foreign(w, a, b)` dice si son de manadas distintas; `herd.js`, `animal-life.js`, `spoils.js`, `smell.js` y `senses.js` lo usan para que un león ajeno no cuente como compañero.
+- `pride.js` no importa nada a propósito. `lions.js` y `herd.js` se importan entre sí: usalos solo adentro de funciones.
+- `rush` y `sprint` (campos de la especie, los lee `Hunt`): a cuántas casillas recién corre, y cuántos ticks aguanta corriendo. `wean`: hasta qué parte de la infancia mama.
+- `params.lion` marca que la isla ya los tuvo. Sin esa marca, `lions()` (`main.js`) los trae al abrir una partida vieja con sabana.
+
 ### Los de la nieve (`world/winter-coat.js`, v380)
 
 - `NORTHERN` (`world/habitat.js`) son los que también viven en la nieve: `populate` pone ahí la primera manada. El que nació en la nieve lleva `brain.likes = B.frost`, y `kindId` lo trata como otra raza (`'wolf~'`) para elegir adónde ir: su casa es la nieve y vuelve sola a ella.
