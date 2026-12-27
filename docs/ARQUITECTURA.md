@@ -44,7 +44,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Estrés, heridas, enfermedad, vejez | `ai/vitality.js` |
 | Conductas propias de especies grandes | `ai/ethology.js`, `ai/jobs/ethology-jobs.js` |
 | Conductas propias de las chicas | `ai/critter-ethology.js`, `ai/wild-ethology.js` |
-| Qué come de las plantas cada animal grande (bayas, fruta caída, fruta de la rama, hojas) | `ai/forage.js` (v473): `PLANT_FOOD` es la única tabla. `fruitFor` elige la mata o el árbol, `pickings` dice qué hay para él ahí y `biteFruit` lo descuenta. Las tareas son `EatBerries` (`ai/jobs/animal-jobs.js`) y `Browse` (hojas; `leafBy` en `ai/ethology.js`). Un animal nuevo que coma fruta se agrega solo en esa tabla y en `data/foodweb.js` |
+| Qué come de las plantas cada animal grande (bayas, fruta caída, fruta de la rama, hojas) | `ai/forage.js` (vNN): `PLANT_FOOD` es la única tabla. `fruitFor` elige la mata o el árbol, `pickings` dice qué hay para él ahí y `biteFruit` lo descuenta. Las tareas son `EatBerries` (`ai/jobs/animal-jobs.js`) y `Browse` (hojas; `leafBy` en `ai/ethology.js`). Un animal nuevo que coma fruta se agrega solo en esa tabla y en `data/foodweb.js` |
 | Arrimarse a la comida antes de morder | `ai/reach.js` (animales grandes y aldeanos), `world/bite.js` (criaturas chicas y comida al nido) |
 | La mosca con la lluvia y el agua (y qué flota para los peces) | `world/fly-water.js` |
 | La larva de mosca, en la carne y en el agua | `world/maggots.js` |
@@ -317,8 +317,9 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - **Quien está enterrado (`buried`) no se ve, no se toca y no se picotea**; si tiene montoncito (`mound`) se dibuja y se puede elegir. Quien busque bichos en `grid.bugs` por la superficie tiene que saltear a los enterrados.
 - Cuántas hay: `START` (120) al nacer la isla, un nido por hembra y nada de huevos donde ya hay muchas. `bl.torFew` marca que a una partida vieja ya se le sacó el sobrante.
 - **Trampa de la mudanza:** el viaje (`b.mv`, `ai/moving.js`) solo lo sigue quien pide `onwardSpot`. El paseo común lo hace; un trabajo propio de buscar comida (`Grub`, `OpenMound`) tiene que pedirlo también, y no volver a la madriguera vieja mientras `b.mv` esté puesto. Las criaturas chicas llaman a `restless` y `setOff` por su cuenta.
-- Los que cavan las huelen con `smellIsoca`. De un pozo solo sale alguien que vivía ahí (`unearth` en `ai/meerkats.js`), o una raíz, que sale del pasto de esa casilla (`bulb`): no vuelvas a poner comida inventada.
+- Los que cavan las huelen con `smellIsoca`. De un pozo solo sale alguien que vivía ahí (`unearth` en `ai/meerkats.js`): no vuelvas a poner comida inventada, tampoco raíces.
 - Las frenan la comida (se reparten las raíces de alrededor), el hongo (`moho`, más contagio cuanto más juntas) y los que cavan. No hay tope. Si quedan menos de 3, llegan hembras volando.
+- **Lombrices (`world/worms.js`, vNN):** `k: 'worm'` en `grid.bugs`, `hx, hy` es su galería. Con `wormIn` está enterrada: no se ve ni se picotea. El topo la siente bajo tierra (`smellWorm` con `under`); los demás, solo si asoma. `MANY` es con cuántas vecinas dejan de poner.
 - **Trampa:** `node --check archivo.js` no avisa de un nombre repetido en un módulo. Usá `node --input-type=module --check < archivo.js`.
 
 ### Hormigas y abejas sin nido (`world/swarms.js`, v419)

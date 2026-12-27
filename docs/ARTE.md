@@ -501,3 +501,5 @@ Cómo se agrega un sprite y qué puede hacer la placa de video: "Cómo llega un 
 2. En tierra y en agua, de día y de noche, en la tierra nevada, con y sin shaders.
 3. Al lado de otras especies y edificios: tamaño, estilo y que nada se encime.
 4. Elegido (borde amarillo), cría, viejo, dormido y muerto, si es un ser vivo.
+
+- **Lombriz (vNN, `render/insects.js`):** un hilo curvo rosado que se estira y se encoge, con un anillo claro si es adulta y la cola metida en su agujero. Al lado quedan montoncitos de tierra.
