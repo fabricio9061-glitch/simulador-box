@@ -3,9 +3,9 @@
 // · la estrella son once dedos rosados de cada lado del hocico, vistos de costado: cada uno tiembla por su cuenta y todos se abren al tantear;
 // · asomado se lo ve de la panza para arriba, con las manos en el borde; comiendo, se lleva la isoca a la nariz;
 // · bajo tierra no se lo dibuja: se ve el lomo de tierra que levanta al cavar (tunnelled) y los montoncitos que va dejando (drawHills).
-import { voval } from './flesh.js?v=436';
-import { bake, clamp, frac, line, px, R, stepOn } from './rig-kit.js?v=436';
-import { TILE } from './terrain-render.js?v=436';
+import { voval } from './flesh.js?v=437';
+import { bake, clamp, frac, line, px, R, stepOn } from './rig-kit.js?v=437';
+import { TILE } from './terrain-render.js?v=437';
 import { hash } from '../core/rng.js';
 import { moleHills } from '../world/star-mole.js';
 
@@ -54,9 +54,10 @@ export function moleBody(c, s, t, o) {
       if (big) paw(X, Y, false, near); else { R(Math.round(X) - 1, Math.round(Y) - 1, 4, 1, near ? PINK : PINKD); px(Math.round(X) + 3, Math.round(Y) - 1, CLAW); }
     };
     leg(-6, 0.5, false, false); leg(7, 0, false, true);
-    voval(ox - 1.5, oy - 6 - bob, 10.6, 5.6, C); voval(ox + 7.6, oy - 5.6 - bob, 6.4, 4.4, C, { seam: true });
+    const hi = swim ? 2.6 : 0;                                            // nadando lleva la cabeza y la estrella afuera del agua
+    voval(ox - 1.5, oy - 6 - bob, 10.6, 5.6, C); voval(ox + 7.6, oy - 5.6 - bob - hi, 6.4, 4.4, C, { seam: true });
     for (let k = 0; k < 7; k++) px(ox - 9 + k * 2 + (k % 2), Math.round(oy - 9 - bob + hash(k, 1, 4) * 3), hash(k, 2, 4) > 0.5 ? C.back : C.belly);   // el pelo, aterciopelado
-    const nx = ox + 14.6, ny = oy - 4.8 - bob + look * 0.35; line(ox + 12, oy - 5 - bob, nx + 0.6, ny, '#8a5c5a', 3); px(ox + 10, Math.round(oy - 7 - bob), '#0c0808');
+    const nx = ox + 14.6, ny = oy - 4.8 - bob - hi * 1.4 + look * 0.35 * (swim ? 0.4 : 1); line(ox + 12, oy - 5 - bob - hi, nx + 0.6, ny, '#8a5c5a', 3); px(ox + 10, Math.round(oy - 7 - bob - hi), '#0c0808');
     leg(-7, 0, true, false); leg(5, 0.5, true, true);
     star(nx + 1.2, ny, 0.12 + look * 0.06, t, feel, s.q);
   }, RIM);
@@ -85,6 +86,17 @@ export function drawHills(ctx, grid, cam, vw, vh) {
     const x = cam.x + X * t, y = cam.y + Y * t; if (x < -t || y < -t || x > vw + t || y > vh + t) continue;
     const c = pile(Math.floor(hash(X * 10, Y * 10, 3) * 5), clamp(Math.floor((now - at) / 2200), 0, 5)); ctx.drawImage(c, Math.round(x - 17 * p * 0.8), Math.round(y - 16 * p * 0.8), Math.round(c.width * p * 0.8), Math.round(c.height * p * 0.8));
   }
+}
+// Nadando: el agua le llega a la mitad del cuerpo. Antes del cuerpo va la mancha oscura de lo hundido; después, la espuma del borde,
+// la ola que empuja con la nariz y la estela en V, que se abre y se apaga hacia atrás. (x, y): la línea del agua.
+export const SOAK = 5;                                                     // cuántos puntos del cuerpo quedan abajo
+export function moleWater(ctx, x, y, S, face, timeMs, front) {
+  const u = Math.max(1, Math.round(S)), beat = Math.floor(timeMs / 170), dot = (f, v, n, col, a) => { ctx.globalAlpha = a; ctx.fillStyle = col; ctx.fillRect(Math.round(x + face * f * S - (face < 0 ? n * u : 0)), Math.round(y + v * S), n * u, u); };
+  if (!front) { for (let j = 0; j < 6; j++) dot(-13 + j * 1.3, 0.5 + j, Math.round(26 - j * 3), '#12304e', 0.3 - j * 0.035); ctx.globalAlpha = 1; return; }
+  for (let k = 0; k < 9; k++) if ((k + beat) % 4) dot(-11 + k * 2.7, Math.sin(k * 0.9 + beat * 0.8) * 0.6, 2, '#d8f0f6', 0.75);   // donde el pelo corta el agua
+  for (let k = 0; k < 4; k++) dot(15.5 + k * 0.9 - (beat % 2), -1.4 + k * 1.1, 2, '#e8f8fc', 0.6 - k * 0.09);
+  for (const d of [-1, 1]) for (let k = 0; k < 8; k++) if ((k + beat) % 3) dot(-12 - k * 2.4, d * (1.4 + k * 0.85) + 0.5, 2, '#cfeaf4', 0.55 * (1 - k / 8.5));
+  ctx.globalAlpha = 1;
 }
 // Cavando cerca de la superficie: el pasto se levanta en un lomo que avanza con el topo y atrás se va asentando.
 export function tunnelled(ctx, c, cam, t, S, timeMs, vw, vh) {
