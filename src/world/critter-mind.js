@@ -43,7 +43,7 @@ export const SENSES = {
   bee: { sight: 3, hear: 0.5, fov: 3 }, butterfly: { sight: 3, hear: 0.4, fov: 3 }, fly: { sight: 2.5, hear: 0.5, fov: 3.1 },
   hopper: { sight: 2.2, hear: 0.6, fov: 2.9 }, cricket: { sight: 1.6, hear: 0.8, fov: 2.9, noct: true }, ant: { sight: 1, hear: 0.5, fov: 3 }, termite: { sight: 0.3, hear: 0.9, fov: 3, noct: true },
   caterpillar: { sight: 0.8, hear: 0.3, fov: 3 }, maggot: { sight: 0.4, hear: 0.3, fov: 3 }, spider: { sight: 0.6, hear: 0.9, fov: 3.1, noct: true, hunter: true },   // (casi no ve: siente temblar los hilos)
-  dragonfly: { sight: 5, hear: 0.3, fov: 3.1, hunter: true }, nymph: { sight: 1.2, hear: 1, fov: 2.4, hunter: true },   // la libélula ve casi todo alrededor
+  dragonfly: { sight: 5, hear: 0.3, fov: 3.1, hunter: true }, nymph: { sight: 1.2, hear: 1, fov: 2.4, hunter: true }, isoca: { sight: 0.2, hear: 0.9, fov: 3 }, torito: { sight: 1, hear: 0.7, fov: 2.8, noct: true },   // la libélula ve casi todo alrededor
   // Peces y renacuajos: ven poco en el agua turbia, pero sienten el movimiento del agua con la línea del costado.
   pfish: { sight: 3, hear: 1.6, fov: 2.8 }, tadpole: { sight: 1.2, hear: 0.9, fov: 3 },
 };
@@ -104,7 +104,7 @@ const LIFE = { seal: [18, 5], penguin: [11, 4], polar: [15, 4], parrot: [20, 6],
   scorpion: [5, 2], crab: [2.6, 0.8], turtle: [14, 4], duck: [4, 2], frog: [3, 1.5], bat: [4, 2], pfish: [3, 2], tadpole: [1, 0.2],
   bee: [0.3, 0.15], ant: [0.35, 0.2], fly: [0.1, 0.05], whale: [60, 20], orca: [58, 16], krill: [5, 1.5] };   // (el krill vive 5 o 6 años)   // los otros insectos traen su fecha (dies) de cuando nacen
 export const lifeLog = { births: [], deaths: [] };
-const BUGS = new Set(['bee', 'ant', 'termite', 'fly', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'maggot', 'spider', 'dragonfly', 'nymph']);                       // para las estadísticas del mundo (main.js)
+const BUGS = new Set(['bee', 'ant', 'termite', 'fly', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'maggot', 'spider', 'dragonfly', 'nymph', 'isoca', 'torito']);                       // para las estadísticas del mundo (main.js)
 // Los campos de siempre (vh salud, vf hambre, ve energía, vw sed, edad y familia) quedan como vistas de los componentes:
 // el código de cada especie sigue leyendo c.vf, pero el dato vive en la entidad. Se guardan con la partida igual que antes.
 function link(c, key, obj, f, def) {

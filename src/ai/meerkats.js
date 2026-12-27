@@ -18,6 +18,7 @@ import { onRock } from '../world/ground.js';
 import { isTermite } from '../world/savanna.js';
 import { burrowById, residents, hideable } from '../world/warren.js';
 import { bugToPeck } from '../world/insects.js';
+import { smellIsoca, isocaMeal } from '../world/toritos.js';
 import { die } from '../world/critter-mind.js';
 import { findPath } from './pathfinding.js';
 import { tileOf } from './senses.js';
@@ -64,7 +65,6 @@ export function soil(grid, x, y, tick) {
   if (grid.built?.[i] || grid.farm?.[i]) return 0;
   return (RICH[grid.map.bio[i]] ?? 0.4) * (at == null ? 1 : Math.min(1, Math.max(0, (tick - at) / REST))) * (grid.weather === 'rain' ? 1.2 : 1);
 }
-const FINDS = [['una larva gorda', 0.2], ['un escarabajo', 0.17], ['un ciempiés', 0.18], ['un grillo topo', 0.17], ['unas larvas de termita', 0.16]];
 export const emptied = (grid, x, y, tick) => { dugOf(grid).set(y * grid.w + x, tick); };   // la dejó vacía otro (ai/aardvarks.js)
 const DEEP = 3;
 // Un escorpión de verdad (world/scorpions.js) caminando cerca o metido en su cueva: lo encuentran por el olor, que desde el fondo de la
@@ -74,17 +74,16 @@ function smellScorpion(grid, x, y, r) {
   for (const c of grid.critters ?? []) if (c.k === 'scorpion' && !c.gone && c.s !== 'ride') { const d = Math.hypot(c.x - x, c.y - y) * (c.s === 'hole' ? DEEP : 1); if (d < bd) { bd = d; best = c; } }
   return best;
 }
-// Qué sale del pozo. En el desierto el escorpión que aparece es uno de los que viven ahí; en la sabana hay otros, chicos, que no se ven.
+// Qué sale del pozo. Nada aparece de la nada: es una isoca o un bicho torito que vivía ahí abajo (world/toritos.js), o un escorpión del lugar.
 function unearth(grid, x, y, tick, rng, eater) {
   const s = soil(grid, x, y, tick), m = dugOf(grid);
   m.set(y * grid.w + x, tick);
   if (m.size > 4000) for (const [i, at] of m) if (tick - at > REST) m.delete(i);
   const sc = smellScorpion(grid, x + 0.5, y + 0.5, 1.6);
   if (sc && (sc.s !== 'hole' || rng() < 0.35)) { die(sc, eater); return { name: 'un escorpión', v: 0.14, sting: true }; }   // la cueva es honda: muchas veces no llegan al fondo
-  if (rng() > 0.25 + 0.6 * s) return null;
-  if (grid.map.bio[y * grid.w + x] === B.savanna && rng() < 0.12) return { name: 'un escorpión', v: 0.14, sting: true };
-  const [name, v] = FINDS[Math.floor(rng() * FINDS.length)];
-  return { name, v };
+  const bug = smellIsoca(grid, x + 0.5, y + 0.5, 1.3, tick);
+  if (!bug || rng() > 0.8) return null;                                     // la galería es honda: a veces no llega
+  die(bug, eater); return isocaMeal(bug);
 }
 // Escarbar buscando comida. La usan la suricata y el tejón de la miel (ai/ratel.js), que mueve mucha más tierra.
 export const GRUB = {
@@ -106,6 +105,7 @@ export const GRUB = {
     }
     const sc = rng() < 0.3 ? smellScorpion(grid, p.x, p.y, kat ? 6 : 8) : null;   // huele un escorpión: va derecho a sacarlo
     if (sc && !own || sc && Math.hypot(sc.x - own.x, sc.y - own.y) < 20) best = [Math.floor(sc.x), Math.floor(sc.y)];
+    else { const g = rng() < 0.85 ? smellIsoca(grid, p.x, p.y, (kat ? 6 : 8) + (w.get(e, 'Needs').hunger < 0.4 ? 4 : 0), tick) : null; if (g && grid.passable(Math.floor(g.x), Math.floor(g.y)) && dangerAt(b, g.x, g.y) < 0.5 && (!own || Math.hypot(g.x - own.x, g.y - own.y) < 20)) best = [Math.floor(g.x), Math.floor(g.y)]; }   // huele una isoca bajo la tierra
     if (!best) return;
     job.spot = best; job.ok = goTo(ctx, e, best[0], best[1], { maxNodes: 500 }); job.label = kat ? 'Camina oliendo la tierra' : 'Anda con la nariz pegada al suelo';
     job.long = kat ? 34 + rng() * 26 : 50 + rng() * 40;
@@ -143,7 +143,7 @@ export const GRUB = {
   },
   end(ctx, e, job) { if (!job.ok) memoOf(ctx.w.get(e, 'Brain')).grubAt = ctx.tick + 60; },
 };
-const BUG = { cricket: 'un grillo', hopper: 'un saltamontes', caterpillar: 'una oruga', ant: 'una hormiga', termite: 'una termita', butterfly: 'una mariposa', fly: 'una mosca', maggot: 'una larva', dragonfly: 'una libélula', nymph: 'una cría de libélula' };
+const BUG = { cricket: 'un grillo', hopper: 'un saltamontes', caterpillar: 'una oruga', ant: 'una hormiga', termite: 'una termita', butterfly: 'una mariposa', fly: 'una mosca', maggot: 'una larva', dragonfly: 'una libélula', nymph: 'una cría de libélula', isoca: 'una isoca', torito: 'un bicho torito' };
 
 // ---- darles de comer a las crías y enseñarles ----
 const begging = (w, o) => isMeerkat(w, o) && !grown(w, o) && !w.get(o, 'Brain').kit && !w.get(o, 'Brain').asleep && (w.get(o, 'Needs')?.hunger ?? 1) < 0.85;

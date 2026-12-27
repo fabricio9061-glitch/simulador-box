@@ -435,8 +435,7 @@ function anteaterDay(grid, rng, list, tick, env) {
 }
 
 // ---- murciélagos: la colonia de cada cueva, al amanecer ----
-// Comen lo que atraparon a la vista y los insectos nocturnos que hay (polillas, mosquitos: se estiman con los grillos,
-// saltamontes y moscas del mapa). Si faltan, algunos se mueren; una vez por año nace una cría por hembra
+// Comen solo lo que atraparon, uno por uno (critters.js). Una vez por año nace una cría por hembra
 // sin comer y al despertar faltan algunos (más si llegaron flacos).
 const snapP = o => ({ e: o.e, mi: o.mi, gen: o.gen ?? 0 });
 export function batDay(grid, rng, env, cs) {

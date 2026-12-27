@@ -12,6 +12,7 @@ import { floatText, burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { isTermite } from '../world/savanna.js';
 import { antEaten } from '../world/insects.js';
+import { smellIsoca, isocaMeal } from '../world/toritos.js';
 import { die } from '../world/critter-mind.js';
 import { burrowById, foundWarren, hideable, residents, siteScore } from '../world/warren.js';
 import { tileOf, threatNear } from './senses.js';
@@ -78,6 +79,8 @@ export const AARDVARK_JOBS = {
         const r = 3 + rng() * 7, ang = h + (rng() - 0.5) * (k < 12 ? 1.8 : 6.2), tx = Math.round(x + Math.cos(ang) * r), ty = Math.round(y + Math.sin(ang) * r), s = soil(grid, tx, ty, tick) - dangerAt(b, tx, ty) * 0.6 + rng() * 0.2;
         if (s > bs) { bs = s; best = [tx, ty, ang]; }
       }
+      const g = rng() < 0.8 ? smellIsoca(grid, p.x, p.y, 9, tick) : null;   // de paso, una isoca
+      if (g && grid.passable(Math.floor(g.x), Math.floor(g.y)) && dangerAt(b, g.x, g.y) < 0.5) best = [Math.floor(g.x), Math.floor(g.y), Math.atan2(g.y - p.y, g.x - p.x)];
       if (!best) { M.way = rng() * 6.283; return; }
       M.way = best[2]; job.spot = best; job.ok = goTo(ctx, e, best[0], best[1], { maxNodes: 500 }); job.label = 'Camina con la nariz pegada al suelo'; job.long = 46 + rng() * 30;
     },
@@ -86,11 +89,12 @@ export const AARDVARK_JOBS = {
       if (walking(ctx, e)) return 'RUNNING';
       const { w, grid, tick, rng } = ctx, p = w.get(e, 'Position'), n = w.get(e, 'Needs'), b = w.get(e, 'Brain'), M = memoOf(b), a = job.hill;
       job.t++;
-      if (!a) {                                                           // cava un hoyo corto: hormigas del suelo
-        job.label = 'Cava buscando hormigas'; if (job.t % 10 === 0) burst(p.x + (p.face ?? 1) * 0.4, p.y, 'soil', rng);
+      if (!a) {                                                           // cava un hoyo corto donde olió algo: una isoca, o las hormigas que andan por ahí
+        job.label = 'Cava donde olió algo'; if (job.t % 10 === 0) burst(p.x + (p.face ?? 1) * 0.4, p.y, 'soil', rng);
         if (job.t < job.long) return 'RUNNING';
         const s = soil(grid, job.spot[0], job.spot[1], tick); emptied(grid, job.spot[0], job.spot[1], tick);
-        if (rng() < 0.25 + 0.6 * s) { n.hunger = Math.min(1, n.hunger + 0.075); job.eat = true; job.label = 'Lame hormigas del pozo'; if (job.t < job.long + 20) { job.long = job.t + 20; job.spot = [-9, -9]; return 'RUNNING'; } }
+        const g = smellIsoca(grid, job.spot[0] + 0.5, job.spot[1] + 0.5, 1.4, tick) ?? (grid.bugs ?? []).find(o => (o.k === 'ant' || o.k === 'termite') && !o.gone && (o.z ?? 0) < 0.3 && Math.hypot(o.x - p.x, o.y - p.y) < 1.8);
+        if (g && rng() < 0.4 + 0.5 * s) { const iso = g.k === 'isoca' || g.k === 'torito', M2 = iso ? isocaMeal(g) : { v: 0.03 }; die(g, 'cerdo hormiguero'); n.hunger = Math.min(1, n.hunger + M2.v * 0.7); job.eat = true; job.label = iso ? `Se come ${M2.name}` : 'Lame las hormigas del suelo'; if (job.t < job.long + 20) { job.long = job.t + 20; job.spot = [-9, -9]; return 'RUNNING'; } }
         return 'DONE';
       }
       if (a.dead) return 'DONE';

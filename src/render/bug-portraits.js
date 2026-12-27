@@ -170,6 +170,25 @@ function krill() {
   eye(31.4, 13, 1.6, '#1c1218'); line(33, 11, 36, 6.6, D); line(33, 12.4, 36, 11, D); line(34, 13, 36, 15.6, '#f4a894');
 }
 
+// La isoca, doblada en C: gorda, blanca, con la cabeza marrón y las seis patitas adelante.
+function isoca() {
+  const A = { base: '#f0e2c4', back: '#fffaec', belly: '#d2bd94' }, D = '#8a5a34';
+  flesh([[6.6, 21, 3.2], [7.4, 15.4, 4.4], [12, 10.6, 5], [18.6, 9.4, 5.2], [25, 11.6, 4.8]], A, { seam: true });
+  voval(6.8, 21.6, 3.2, 3.4, { base: '#a89a86', back: '#c4b69e', belly: '#7e7262' });                                                        // la cola, oscura de tierra
+  for (const [x0, y0, x1, y1] of [[7, 11, 11, 16.4], [11.6, 6.4, 13, 14.6], [16.6, 4.8, 16.8, 13.8], [21.6, 5.2, 20.6, 14]]) line(x0, y0, x1, y1, '#c9b48a');
+  for (const x of [19.4, 22.4, 25.4]) leg(x, 15, x + 1.6, 18.4, x - 0.6, 21.4, D);
+  voval(30.4, 14, 4, 4.2, { base: '#b0622c', back: '#d8894a', belly: '#7a3c18' }, { seam: true }); eye(32, 13, 1.2, '#1c1008'); line(32.6, 17, 35.4, 18.8, '#5a2a10', 2); line(33, 11, 36.4, 10, D);
+}
+// El bicho torito macho: negro lustroso, con el cuerno largo que se curva para atrás.
+function torito() {
+  const A = { base: '#3c2a24', back: '#6e5044', belly: '#1c1310' }, D = '#2a1c16';
+  for (const [x, k] of [[11, 7.6], [18, 17], [25, 26.6]]) leg(x, 20, k, 22.4, k - 1.4, 26, D);
+  flesh([[7.6, 16.4, 5.2], [13, 15, 6.6], [18.6, 15.4, 6]], A, { seam: true }); line(6, 14.6, 20, 11.8, '#1c1310'); line(9, 11.4, 15, 9.8, '#a88672');
+  flesh([[23, 15.6, 5.4], [27, 16.6, 4]], A, { seam: true }); line(22.4, 10.8, 25, 7, D, 2); line(25, 7, 27.6, 7.4, D, 2);
+  voval(31.4, 18, 3, 2.8, A, { seam: true }); eye(32.4, 17.2, 1.2, '#0c0806');
+  line(33, 16.6, 36, 12, '#4a342c', 2); line(36, 12, 35.6, 6.6, '#4a342c', 2); line(35.6, 6.6, 32.6, 3.6, '#6e5044', 2);
+}
+
 // Araña de jardín de arriba: la panza redonda con su cruz de pintas, la cabeza y ocho patas con anillos.
 function spider() {
   const L = '#a8683a', D = '#6a3c24';
@@ -184,5 +203,5 @@ function spider() {
   px(18, 24, '#1c100c'); px(21, 24, '#1c100c'); px(19, 25, '#fff4e0'); line(18, 25.6, 17.6, 28, '#94603a'); line(22, 25.6, 22.4, 28, '#94603a');
 }
 
-export const BUGS = { butterfly: () => butterfly(BUTTERFLIES[0]), hopper: () => hopper(HOP), cricket: () => hopper(CRI, true), fly, maggot, caterpillar, ant, termite, bee, dragonfly, nymph, krill, spider };
+export const BUGS = { butterfly: () => butterfly(BUTTERFLIES[0]), hopper: () => hopper(HOP), cricket: () => hopper(CRI, true), fly, maggot, caterpillar, ant, termite, bee, dragonfly, nymph, isoca, torito, krill, spider };
 export const bugPortrait = id => bake({ q: 0, t: 0 }, id, 41, 29, BUGS[id]);

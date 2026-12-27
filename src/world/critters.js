@@ -526,9 +526,9 @@ function snapTo(grid, d, x, y) {
   return true;
 }
 // Con la cabeza bajo el agua atrapa lo que ve cerca: un renacuajo, un alevín o un bocado de huevos de peces; si no hay
-// nada de eso, caracolitos y larvas del fondo (de los que viven también los peces: la misma comida del lago).
+// nada de eso, las algas del fondo (de las que viven también los peces: la misma comida del lago).
 function dabbleCatch(grid, rng, d, tick, env, L) {
-  if (L.sea) { d.caught = eatAlgae(grid, L, 0.05) ? 'sea' : null; return; }   // en el mar: algas, almejitas y bichos de la orilla
+  if (L.sea) { d.caught = eatAlgae(grid, L, 0.05) ? 'sea' : null; return; }   // en el mar: algas
   const P = env.pond?.get(L.id);
   let best = null, bd = 1.1;
   for (const o of P?.tad ?? []) { const q = Math.hypot(o.x - d.x, o.y - d.y); if (q < bd) { bd = q; best = o; } }
@@ -1041,7 +1041,7 @@ function frogStep(grid, rng, f, tick, env) {
   f.t = 50 + Math.floor(rng() * 150);                                  // quieta en la orilla, al acecho
 }
 // Cuánto llena cada bicho a una rana: una mosca es poquito (hacen falta 6 a 30 para una comida); un saltamontes, más.
-const FROG_BITE = { dragonfly: 0.14, nymph: 0.08, maggot: 0.04, spider: 0.05, fly: 0.045, ant: 0.015, termite: 0.03, butterfly: 0.06, caterpillar: 0.08, hopper: 0.1, cricket: 0.1 };
+const FROG_BITE = { isoca: 0.1, torito: 0.1, dragonfly: 0.14, nymph: 0.08, maggot: 0.04, spider: 0.05, fly: 0.045, ant: 0.015, termite: 0.03, butterfly: 0.06, caterpillar: 0.08, hopper: 0.1, cricket: 0.1 };
 // Hasta dónde ve una rana un bicho que se mueve (casillas): más lejos no sabe que está.
 const FROG_SEE = 6;
 // Qué bichos persigue: los que andan bajo (no los que vuelan alto) y, con hambre, hasta hormigas (las ranitas comen muchas).

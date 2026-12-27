@@ -11,7 +11,7 @@ export const KG = {
   elephant: 1500, ratel: 9, meerkat: 0.7, otter: 8, aardvark: 45, cow: 250, deer: 60, moose: 260, boar: 50, pig: 45, cerdoli: 48, sheep: 35, goat: 30, human: 55, caiman: 20, monkey: 7, anteater: 25, turtle: 40, tortoise: 4,
   shark: 90, orca: 1200, parrot: 1, toucan: 0.6, sloth: 5, seal: 55, penguin: 6, polar: 200, piranha: 0.4, fox: 5, heron: 2, rabbit: 1.5, chicken: 1.5, duck: 1, owl: 1, snake: 1, viper: 0.3, cobra: 2, boa: 10, mouse: 0.03, frog: 0.08, bat: 0.03, swallow: 0.02, scorpion: 0.01, crab: 0.2,
   carpa: 0.15, trucha: 1.5, sardina: 0.05, caballa: 0.4, lisa: 0.8, pezloro: 0.9, globo: 0.4, lenguado: 0.7, mero: 4, pezsol: 0.12, bagre: 1.4, tadpole: 0.005, cricket: 0.002, hopper: 0.002, bee: 0.001,
-  butterfly: 0.001, fly: 0.0005, maggot: 0.0005, spider: 0.001, dragonfly: 0.001, nymph: 0.001, caterpillar: 0.002, ant: 0.0002, termite: 0.0003, krill: 0.0005, whale: 900,
+  butterfly: 0.001, fly: 0.0005, maggot: 0.0005, spider: 0.001, dragonfly: 0.001, nymph: 0.001, isoca: 0.005, torito: 0.006, caterpillar: 0.002, ant: 0.0002, termite: 0.0003, krill: 0.0005, whale: 900,
 };
 export const NEED = { ratel: 0.6, orca: 42, scorpion: 0.003, seal: 0.6, penguin: 0.2, polar: 5, piranha: 0.04, toucan: 0.06, heron: 0.35, jaguar: 3, caiman: 1.2, shark: 8, eagle: 0.4, owl: 0.12, wolf: 3, bear: 6, fox: 0.5, snake: 0.05, viper: 0.03, cobra: 0.08, boa: 0.2, vulture: 0.6, trucha: 0.05, caballa: 0.04, lenguado: 0.03, mero: 0.12, pezsol: 0.01, bagre: 0.06, globo: 0.02, duck: 0.1, frog: 0.005, human: 1.5, turtle: 0.4 };
 // Qué parte del hambre le saca esa presa (1 = lo llena del todo): un pato no llena a un cocodrilo como un ciervo.
