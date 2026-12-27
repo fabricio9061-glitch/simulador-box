@@ -21,11 +21,11 @@ import { mindOf, dangerAt } from '../ai/mind.js';
 import { view, remember1v1 } from '../ai/rank.js';
 import { senescence } from '../ai/vitality.js';
 import { count } from '../ai/ethology.js';
-import { PHASE_DAYS } from './climate.js';
+import { YEAR } from '../core/calendar.js?v=461';
 import { caveForm } from './caves.js';
 import { denById, insideDen } from './bear-den.js';
 
-const REACH = 34, HIT = 24, TALK = 150, YEAR = PHASE_DAYS * 4 * TPD;   // hasta dónde conoce; vida por zarpazo; cuánto se miden antes de pelear
+const REACH = 34, HIT = 24, TALK = 150;   // hasta dónde conoce; vida por zarpazo; cuánto se miden antes de pelear
 export const caveId = k => `c${k}`;
 export const caveDen = (grid, k) => denById(grid, caveId(k));
 const nameOf = o => o.name.replace(/^./, c => c.toLowerCase());

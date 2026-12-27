@@ -6,10 +6,11 @@
 // · El calor lo cansa enseguida: se echa a la sombra.
 // · En la brama el macho cava un pozo con las patas, lo orina y se revuelca; brama, y la hembra contesta con un gemido y va. Los machos miden las astas.
 // · Contra los lobos, muchas veces no corre: se planta y patea con las patas de adelante. De los que se plantaron, los lobos no mataron a ninguno.
+import { phaseOf } from '../core/calendar.js?v=461';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
-import { hotNow, phaseOf } from '../world/climate.js';
+import { hotNow } from '../world/climate.js';
 import { drinkableNear } from '../world/lakes.js';
 import { dislike } from '../world/habitat.js';
 import { frostTile } from '../world/frost.js';
@@ -33,7 +34,8 @@ const kin = (w, a, b) => w.get(a, 'Family')?.mother === b || w.get(b, 'Family')?
 // Un árbol con ramitas a su altura: no el que está del otro lado de donde no le gusta estar, ni donde lo asustaron.
 function twigTree({ w, grid, tick }, e) {
   const [x, y] = tileOf(w.get(e, 'Position')), b = w.get(e, 'Brain'), no = memoOf(b).noTree;
-  return treeBy(grid, x, y, TREE, (i, tx, ty) => i !== no && leavesLeft(grid, i, tick) > 0.1 && dangerAt(b, tx, ty) < 0.5 && dislike(grid, 'moose', x, y, tx, ty, b.likes) < 0.5);
+  const good = most => treeBy(grid, x, y, TREE, (i, tx, ty) => i !== no && leavesLeft(grid, i, tick) > 0.1 && dangerAt(b, tx, ty) < 0.5 && dislike(grid, 'moose', x, y, tx, ty, b.likes) < most);
+  const near = good(0.1); return near >= 0 || w.get(e, 'Needs').hunger > 0.5 ? near : good(0.6);   // primero los de la nieve; recién con hambre sale a buscar afuera
 }
 // El otro alce grande que se le vino encima fuera de la brama.
 function crowding(w, e) {

@@ -4,10 +4,11 @@
 // · La rana: sentada con las ancas plegadas en Z. Para saltar, las patas de atrás se quedan pisando y el cuerpo se
 //   levanta: las patas se estiran solas (eso es el empujón); en el aire va estirada, las manos adelante; al caer apoya
 //   las manos primero y recoge las patas de golpe. Respira con la garganta y al croar infla el buche.
-import { newBody, stepBody, paintBody, bodyKey, mix, shade, px, R, line, voval, flesh, limb } from './body.js?v=458';
-import { tones } from './pixel-light.js?v=458';
-import { put, bake, now, blink, frac, clamp } from './rig-kit.js?v=458';
-import { lookOf } from './bodies.js?v=458';
+import { TICKS_PER_DAY } from '../core/time.js';
+import { newBody, stepBody, paintBody, bodyKey, mix, shade, px, R, line, voval, flesh, limb } from './body.js?v=461';
+import { tones } from './pixel-light.js?v=461';
+import { put, bake, now, blink, frac, clamp } from './rig-kit.js?v=461';
+import { lookOf } from './bodies.js?v=461';
 
 // ---------------------------------------------------------------- rana
 const F_COL = { base: '#6bb544', back: '#478f34', belly: '#eee0a8', far: '#3c7a2e', near: '#5ba53c', paw: '#86c456', farPaw: '#4a8a38', limb: '#5ba53c', limb2: '#6bb544',
@@ -60,7 +61,7 @@ export function frogBody(c, s, t) {
   B.shut = mode === 'hib' || (!air && blink(s, t, 2, 7));
   const W = 22, H = 16, ox = 11, oy = 14;
   const key = bodyKey(B) + (B.shut ? 1 : 0) + B.throat + B.sac;
-  const stub = c.young && (c.born == null || (c.age ?? 0) < 3 * 3600);    // la ranita recién salida del agua: con el muñón de la cola
+  const stub = c.young && (c.born == null || (c.age ?? 0) < 3 * TICKS_PER_DAY);    // la ranita recién salida del agua: con el muñón de la cola
   const img = bake(s, key + (stub ? 't' : ''), W, H, () => paintBody(B, s.P, ox, oy, stub ? { over: () => { const [hx, hy] = B.spine[0]; R(Math.round(hx - 3), Math.round(hy), 3, 1, F_COL.near); px(Math.round(hx - 4), Math.round(hy), F_COL.back); } } : null), F_COL.rim);
   return { img, ax: ox, ay: oy };
 }

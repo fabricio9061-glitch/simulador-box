@@ -37,29 +37,31 @@ import { denThought } from '../world/fox-den.js';
 import { bearDenThought } from '../world/bear-den.js';
 import { gridNow } from '../world/warren.js';
 import { inHeat, wellFed, broody, crowded } from '../systems/reproduction.js';
-import { phaseOf } from '../world/climate.js';
+import { phaseOf } from '../core/calendar.js?v=461';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking, firstBreeder, youngCrowded } from './territory.js';
 import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
 import { spoilsThought } from './spoils.js';
 import { standThought } from './stand.js';
-import { repelThought } from '../world/invaders.js?v=458';
-import { watchThought } from '../world/watch.js?v=458';
+import { repelThought } from '../world/invaders.js?v=461';
+import { watchThought } from '../world/watch.js?v=461';
 import { temperThought, soloWish, LONER } from './temper.js';
 import { vitalThought } from './vitality.js';
 import { dayPlan, humanThought } from './human-mind.js';
 import { ethologyThought } from './ethology.js';
 import { elephantThought } from './elephants.js';
 import { meerkatThought } from './meerkats.js';
-import { lodgerThought } from './lodgers.js?v=458';
+import { lodgerThought } from './lodgers.js?v=461';
 import { ratelThought } from './ratel.js';
 import { aardvarkThought } from './aardvarks.js';
-import { petThought } from './pets.js?v=458';
-import { otterThought } from './otters.js?v=458';
-import { mooseThought } from './moose.js?v=458';
-import { snakeThought } from './snakes.js?v=458';
+import { petThought } from './pets.js?v=461';
+import { otterThought } from './otters.js?v=461';
+import { mooseThought } from './moose.js?v=461';
+import { snakeThought } from './snakes.js?v=461';
 import { critterEthThought } from './critter-ethology.js';
 import { moveThought } from './moving.js';
+import { rateAt } from '../world/habitat.js';
+import { awayThought } from '../world/body-heat.js?v=461';
 import { kindred } from '../data/cerdoli.js';
 
 // Lo que piensa de su manada y del clima: la caza en equipo, la hembra que lo rechazó, el barro con calor, dormir apiñado.
@@ -431,6 +433,9 @@ export function thoughtE(w, e, tick) {
     const p = w.get(e, 'Position'), q = cur === 'Drink' && b.water?.t ? b.water.t : [p.x, p.y], dn = b.aware && tick < b.aware.until ? b.aware : dangerNear(b, q[0], q[1], tick, 6);
     if (dn?.k) return `Sé que ${aName(dn.k)} anda por acá y tengo miedo, pero ${dareSay(n)}: me arriesgo.`;
   }
+  const G = gridNow(), at = w.get(e, 'Position');                // salió de su bioma a comer: sabe que no es su lugar y piensa volver (world/body-heat.js)
+  const out = G && at && !w.has(e, 'Livestock') && !b.mv ? awayThought(b, rateAt(G, w.get(e, 'Species').id, at.x, at.y, b.likes), cur, n.hunger ?? 1) : '';
+  if (out) return out;
   const et = petThought(w, e, tick) || ethologyThought(w, e, tick, fem) || elephantThought(w, e) || meerkatThought(w, e) || ratelThought(w, e) || aardvarkThought(w, e) || otterThought(w, e, tick) || mooseThought(w, e) || snakeThought(w, e, tick);                           // lo propio de su especie (ai/ethology.js)
   if (et) return et;
   if (cur === 'Wander' || b.settled2 != null && tick - b.settled2 < 900 && cur !== 'Flee' && cur !== 'FleeFire') { const mt = moveThought(b, tick, fem); if (mt) return mt; }   // se muda, o recién encontró lugar

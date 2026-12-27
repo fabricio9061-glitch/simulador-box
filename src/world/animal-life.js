@@ -8,6 +8,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { floatText } from '../core/fx.js';
 import { B, isWood } from './biomes.js';
 import { HARDY, coldAt } from './frost.js';
+import { feltOf } from './body-heat.js?v=461';
 import { NORTHERN } from './habitat.js';
 import { MOLTS, molt } from './winter-coat.js';
 import { hotNow } from './climate.js';
@@ -54,9 +55,10 @@ export function animalLifeSystem(w, grid, rng, tick, isNight) {
         const use = Math.min(fat, 0.008);
         fat -= use; n.hunger = Math.min(1, n.hunger + use * 0.8);
       }
-      if (!penned && !HARDY.has(id) && coldAt(grid, p.x, p.y)) {   // en la tierra nevada, al que no es de ahí el frío le quema la grasa; sin grasa, el hambre aprieta
-        const cold = 0.00125;
-        if (fat > cold) fat -= cold; else { fat = 0; n.hunger = Math.max(0, n.hunger - 0.0008); }
+      const chill = penned ? 0 : !HARDY.has(id) && coldAt(grid, p.x, p.y) ? 1 : Math.max(0, -feltOf(w.get(e, 'Brain')) - 0.1);
+      if (chill) {                                                // en la tierra nevada, al que no es de ahí el frío le quema la grasa (y al que tiene frío en otro lado, un poco); sin grasa, el hambre aprieta
+        const cold = 0.00125 * chill;
+        if (fat > cold) fat -= cold; else { fat = 0; n.hunger = Math.max(0, n.hunger - 0.0008 * chill); }
       }
       n.fat = fat;
     }

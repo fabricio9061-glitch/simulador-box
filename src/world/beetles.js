@@ -6,6 +6,7 @@
 // · La hembra entierra unos pocos huevos junto a la carroña. La cría también caza larvas, se entierra, se hace pupa y sale escarabajo.
 //   Amontonados y con hambre, se comen a las crías más chicas de su especie.
 // Cada uno decide con lo que siente (hambre, sueño, miedo, ganas de pareja), su carácter y lo que recuerda: think(), más abajo.
+import { hourOf } from '../core/calendar.js?v=461';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die, mindOfC, scared } from './critter-mind.js';
@@ -84,7 +85,7 @@ const canFly = (grid, b) => !b.young && (b.ve ?? 1) > 0.2 && !raining(grid);
 // Cada tanto pesa lo que siente y hace lo que más ganas le da. b.why: sus ganas, para la ficha.
 const FEELS = { eat: 'Hunt', rest: 'Rest', look: 'Explore', mate: 'Court', lay: 'Lay' };
 function think(w, grid, rng, b, tick) {
-  const m = mindOfC(b), hour = (tick % DAY) / DAY * 24, night = hour < 6.5 || hour >= 19, hunger = 1 - (b.vf ?? 1), kid = !!b.young;
+  const m = mindOfC(b), hour = hourOf(tick), night = hour < 6.5 || hour >= 19, hunger = 1 - (b.vf ?? 1), kid = !!b.young;
   const meat = smells(w, grid, tick);
   let grub = null, gd = SEE * (b.s === 'under' ? 0.6 : 1);
   for (const o of grid.bugs) if (preyLarva(o)) { const d = dist(o, b); if (d < gd && good(grid, o.x, o.y)) { gd = d; grub = o; } }

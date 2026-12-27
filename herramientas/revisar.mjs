@@ -14,7 +14,7 @@
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { readFile, mkdir } from 'node:fs/promises';
+import { readFile, readdir, mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
@@ -38,6 +38,11 @@ await new Promise(ok => servidor.listen(0, '127.0.0.1', ok));
 const base = `http://127.0.0.1:${servidor.address().port}/`;
 
 const nav = await chromium.launch(), errores = [];
+// El largo del día y del año se escriben en un solo lugar (src/core/time.js y calendar.js): un 3600 o un 24 suelto se rompe si mañana cambian.
+const aMano = [/\b(tick|age|born|at|days?|Days)\b[^;,'"`]{0,20}[*/%<>] ?\(?(\d ?\* ?)?3600\b/, /\b(TPD|DAY|TICKS_PER_DAY) \* 24\)?[;,)]|\b24 \* (TPD|TICKS_PER_DAY)\b/, /YEAR = \d/, /phase.*\bsd (===|!==|[<>]=?) \d/];
+for (const f of await readdir(path.join(RAIZ, 'src'), { recursive: true })) if (f.endsWith('.js') && !/core.(time|calendar)\.js$/.test(f)) {
+  (await readFile(path.join(RAIZ, 'src', f), 'utf8')).split('\n').forEach((l, i) => { if (aMano.some(re => re.test(l.replace(/\/\/.*$/, '')))) errores.push(`Tiempo escrito a mano en src/${f}:${i + 1}`); });
+}
 const pag = await nav.newPage(celular ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 800 }, deviceScaleFactor: comparar ? 1 : 2 });
 pag.on('pageerror', e => errores.push(e.stack ?? String(e)));
 pag.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.location().url)) errores.push(`${m.text()} ${m.location().url}`); });
