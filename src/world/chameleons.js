@@ -1,7 +1,7 @@
-// Los camaleones: cambian de color según lo que les pasa por dentro (los pidió el dueño el 27 dic).
+// Los camaleones: toman el color de donde están (los pidió el dueño el 27 dic).
 // Cómo son los de verdad (Furcifer pardalis; animaldiversity.org y nationalgeographic.com), y qué se tomó de ahí:
-// · El color no es para copiar el fondo: es lo que sienten. En la piel tienen cristales que se separan cuando se excitan: tranquilos, verdes
-//   y azules; excitados, amarillos, naranjas y rojos. Con frío se oscurecen para juntar sol, y dormidos quedan pálidos.
+// · El color, en los de verdad, muestra más lo que sienten que el fondo. El dueño lo quiere acorde al suelo: así que toman el del suelo, la mata
+//   o la corteza (coverOf), más oscuro para juntar sol y más claro dormidos, y solo se encienden en los duelos y el cortejo.
 // · Viven de día, solos, cada uno en su mata o su árbol. Caminan muy despacio, hamacándose como una hoja, y al menor susto se quedan duros.
 // · Los ojos se mueven cada uno por su lado. Cuando ven un bicho apuntan los dos y disparan la lengua, larga como el cuerpo.
 // · Dos machos se encuentran y se inflan, se ponen de los colores más fuertes y se miden. El que pierde se apaga, marrón oscuro, y se va.
@@ -10,6 +10,7 @@
 // Decisiones del juego: un mes son dos días (el año tiene 24). De cada puesta se siguen solo las pocas crías que pasan los primeros días.
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
+import { BIOMES, FIRST_LAND } from './biomes.js';
 import { burst } from '../core/fx.js';
 import { PHASE_DAYS, phaseOf } from './climate.js';
 import { fed } from './vitals.js';
@@ -97,7 +98,16 @@ export function toneFor(o, env, tick) {
   if (o.young) return 'kid';
   return 'calm';
 }
-function paint(o, env, tick) { const n = toneFor(o, env, tick); if (n !== o.tone) { o.tone0 = o.tone; o.tone = n; o.toneAt = tick; o.shifts = (o.shifts ?? 0) + 1; } }
+// Sobre qué está, para tomarle el color: su mata, la corteza de su árbol, lo quemado o el suelo de ese bioma. En el agua queda como venía.
+export function coverOf(grid, o) {
+  if (o.at >= 0 && o.z > 0.3) return grid.bush?.[o.at] ? 'bush' : 'tree';
+  const i = tileOf(grid, o.x, o.y), b = i < 0 ? -1 : grid.map.bio[i]; if (b < FIRST_LAND) return o.on ?? 'meadow';
+  return (grid.burnt?.[i] ?? 0) > 40 ? 'ash' : BIOMES[b].id;
+}
+function paint(grid, o, env, tick) {
+  const n = toneFor(o, env, tick), on = tick - (o.toneAt ?? -1e9) > 80 || o.on == null ? coverOf(grid, o) : o.on; if (n === o.tone && on === o.on) return;   // cambia del todo antes de tomar otro suelo
+  o.tone0 = o.tone; o.on0 = o.on ?? on; o.tone = n; o.on = on; o.toneAt = tick; o.shifts = (o.shifts ?? 0) + 1;
+}
 
 // ---- cazar ----
 function spy(grid, o) {
@@ -164,7 +174,7 @@ function lay(grid, rng, o, tick) {
 
 // ---- cada tick ----
 export function chameleonStep(w, grid, rng, o, tick, env) {
-  paint(o, env, tick);
+  paint(grid, o, env, tick);
   const beat = (tick + Math.floor(o.ph * 100)) % 100;
   if (o.z > 0.03 && o.s !== 'down' && o.s !== 'up' && !holds(grid, o)) { o.at = -1; o.s = 'down'; o.goal = null; }   // le talaron o le quemaron la mata
   if (beat === 0 && !goingHome(o)) {
@@ -274,7 +284,9 @@ export function releaseChameleon(grid, x, y, rng, tick, swam = '') {
 }
 
 // ---- la ficha ----
-const COLOR = { calm: 'verde: está en calma', blaze: 'amarillo y rojo: está excitado', beaten: 'marrón oscuro: perdió un duelo', afraid: 'casi negro: tiene miedo', gravid: 'negra con rayas naranjas: está preñada y no quiere machos cerca', rosy: 'rosada: le gusta el macho', pale: 'pálido: está durmiendo', dusky: 'oscuro: está juntando el calor del sol', keen: 'verde brillante: vio un bicho', kid: 'gris amarronado, como todas las crías' };
+const PLACE = { bush: 'de su mata', tree: 'de la corteza', ash: 'de la ceniza', beach: 'de la arena', desert: 'de la arena', savanna: 'del pasto seco', frost: 'de la nieve', snow: 'de la nieve', mountain: 'de la roca', hills: 'de la colina', waste: 'de la tierra gris', forest: 'del suelo del bosque', jungle: 'del suelo de la selva' };
+const MOODS = { calm: '', kid: '', keen: ', un poco más vivo: vio un bicho', pale: ', más claro: está durmiendo', dusky: ', más oscuro: está juntando el calor del sol', afraid: ': tiene miedo y no quiere que lo vean', beaten: ', apagado: perdió un duelo', gravid: ', con rayas naranjas: está preñada y no quiere machos cerca' };
+const colorOf = o => o.tone === 'blaze' ? 'amarillo y rojo, para que lo vean' : o.tone === 'rosy' ? 'rosado: le gusta el macho' : `del color ${PLACE[o.on] ?? 'del pasto'}${MOODS[o.tone] ?? ''}`;
 export function chameleonDoing(o) {
   const a = o.sex === 'F' ? 'a' : 'o';
   if (o.s === 'eat') return `comiendo ${NAME[o.ate] ?? 'un bicho'}`;
@@ -282,8 +294,8 @@ export function chameleonDoing(o) {
   return { still: o.z > 0.3 ? `quiet${a} en su rama, mirando para dos lados a la vez` : `quiet${a} en el suelo`, up: 'trepando', down: 'bajando', aim: '¡apuntando a un bicho con los dos ojos!', tongue: '¡disparando la lengua!', display: 'inflado y a todo color, midiéndose con otro macho', court: o.sex === 'F' ? 'mirando a un macho que le muestra sus colores' : 'mostrándole sus colores a una hembra', dig: 'cavando un pozo para sus huevos', sleep: `dormid${a}, agarrad${a} con las patas y la cola`, bask: 'de costado al sol, calentándose' }[o.s] ?? 'en su rama';
 }
 export function chameleonInfo(grid, o) {
-  let col = COLOR[o.tone] ?? COLOR.calm; if (o.sex === 'F') col = col.replace(/^amarillo y rojo: está excitado/, 'amarilla y roja: está excitada').replace(/^pálido/, 'pálida').replace(/^oscuro/, 'oscura');
-  return `<strong>${o.young ? 'Camaleón joven' : 'Camaleón'}</strong>${o.swim ? 'Nadando hacia la orilla' : chameleonDoing(o).replace(/^./, m => m.toUpperCase())} · Ahora es ${col} · El color le cambia con lo que siente, no para copiar el fondo. Vive solo en las matas y los árboles, y caza insectos con la lengua${o.caught ? ` · Atrapó ${o.caught} ${o.caught === 1 ? 'presa' : 'presas'}` : ''}`;
+  const col = colorOf(o);
+  return `<strong>${o.young ? 'Camaleón joven' : 'Camaleón'}</strong>${o.swim ? 'Nadando hacia la orilla' : chameleonDoing(o).replace(/^./, m => m.toUpperCase())} · Ahora es ${col} · Toma el color de donde está parado, y solo se pone llamativo en un duelo o al buscar pareja. Vive solo en las matas y los árboles, y caza insectos con la lengua${o.caught ? ` · Atrapó ${o.caught} ${o.caught === 1 ? 'presa' : 'presas'}` : ''}`;
 }
 export function chameleonThought(o) {
   if (o.s === 'aim') return 'Quieto... los dos ojos ahí... ¡ya casi!';
@@ -294,6 +306,6 @@ export function chameleonThought(o) {
   if (o.s === 'bask') return 'Me pongo oscuro para que el sol me caliente más rápido.';
   if (o.tone === 'beaten') return 'Era más grande que yo. Me apago y me voy.';
   if (o.tone === 'afraid') return 'Si no me muevo, no estoy.';
-  if (o.tone === 'gravid' && o.s !== 'sleep') return 'Negra y naranja: que ningún macho se me acerque.';
+  if (o.tone === 'gravid' && o.s !== 'sleep') return 'Estas rayas naranjas dicen que ningún macho se me acerque.';
   return '';
 }
