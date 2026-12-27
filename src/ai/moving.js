@@ -25,10 +25,11 @@ import { leaderOf } from './herd.js';
 import { soloWish } from './temper.js';
 import { lifeStage } from '../entities/spawn.js';
 import { nearestWater } from '../world/lakes.js';
+import { isleAt } from '../world/ice-isle.js';
 import { rateAt, rate, outOfPlace, startHome, endHome, goingHome, trail, homeThought, rateLake, lakesFor, kindId } from '../world/habitat.js';
 import { coldAt } from '../world/frost.js';
-import { suits } from '../world/body-heat.js?v=473';
-import { inClan, clanFood, callClan, followClan, guideOf, settleClan, towardGoal, arrivedClan, goodHour } from '../world/clan-move.js?v=473';
+import { suits } from '../world/body-heat.js?v=474';
+import { inClan, clanFood, callClan, followClan, guideOf, settleClan, towardGoal, arrivedClan, goodHour } from '../world/clan-move.js?v=474';
 
 const DAY = TICKS_PER_DAY, LOW = 0.45, FULL = 0.65;
 const r2 = v => Math.round(v * 100) / 100;
@@ -226,7 +227,7 @@ export function movingSystem(w, grid, rng, tick) {
       if (followClan(w, grid, e, tick)) continue;                         // la suricata que va con su grupo: se queda donde se queda la que guía
       const d = Math.hypot(p.x - b.mv.x, p.y - b.mv.y);
       if (arrivedClan(b, p)) { settleClan(w, grid, rng, e, tick, d); b.settled2 = tick; tallyMove(grid, 'seInstala'); b.mv = null; b.lean = 0; continue; }   // llegaron adonde iban
-      if (!b.mv.goal && n.hunger > FULL && (n.thirst ?? 1) > 0.4 && (d > 12 || tick - b.mv.at > 2 * DAY)) {   // acá se come bien: se queda
+      if (!b.mv.goal && n.hunger > FULL && (n.thirst ?? 1) > 0.4 && (d > 12 || tick - b.mv.at > 2 * DAY) && !isleAt(grid, p.x, p.y)) {   // acá se come bien: se queda
         if (d > 12) {
           b.home = [Math.floor(p.x), Math.floor(p.y)]; b.settled2 = tick; tallyMove(grid, 'seInstala');
           const id = w.get(e, 'Species').id, bio = grid.map.bio[b.home[1] * grid.w + b.home[0]];

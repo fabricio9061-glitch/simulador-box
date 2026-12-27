@@ -14,7 +14,8 @@
 // · Lo que cada uno aprende: si pasó hambre con la despensa vacía, desde ahí guarda más; las crías
 //   salen con la costumbre de la madre. Si se la asaltaron, puede mudarse a otra parte.
 import { dislike } from './habitat.js';
-import { isSnake } from '../data/snake-kinds.js?v=473';
+import { icy } from './ice-isle.js';
+import { isSnake } from '../data/snake-kinds.js?v=474';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
@@ -30,7 +31,7 @@ import { floatText, burst } from '../core/fx.js';
 import { clamp } from '../core/math.js';
 import { denCard } from './fox-den.js';
 import { ateCrop, troubleText } from './den-trouble.js';
-import { unwelcome, lodgerLine, lodgerGrid } from '../ai/lodgers.js?v=473';
+import { unwelcome, lodgerLine, lodgerGrid } from '../ai/lodgers.js?v=474';
 import { NEST_ZONE, nestTaken, marksNear, firstBreeder } from '../ai/territory.js';
 
 // Cómo cava, guarda y cría cada especie. days: días de trabajo para terminar el túnel. carry: bocados que lleva en la
@@ -166,7 +167,7 @@ export function larderGoal(w, e, b) {
 export function siteScore(grid, w, e, x, y, sp, tick = 0) {
   if (!grid.inside(x, y) || !grid.passable(x, y)) return -1;
   const i = y * grid.w + x;
-  if (!GOOD.has(grid.map.bio[i]) || grid.brook?.[i] || grid.blocked[i] || grid.built[i] || grid.plan?.[i] || grid.farm?.[i] || grid.tree[i] || grid.road?.[i] || grid.bush?.[i]) return -1;
+  if (!GOOD.has(grid.map.bio[i]) || icy(grid, i) || grid.brook?.[i] || grid.blocked[i] || grid.built[i] || grid.plan?.[i] || grid.farm?.[i] || grid.tree[i] || grid.road?.[i] || grid.bush?.[i]) return -1;
   if ((grid.fire?.[i] ?? 0) > 0 || (grid.burnt?.[i] ?? 0) > 40) return -1;
   const gap = sp === 'mouse' ? 2.5 : 4;
   for (const o of list(grid)) if (Math.hypot(o.x - x, o.y - y) < (o.sp === 'fox' && sp !== 'fox' ? gap + 4 : gap)) return -1;   // al lado de los zorros, no
@@ -872,7 +873,7 @@ export function warrenSystem(ctx, news) {
     const o = l[k];
     fix(grid, o);
     const i = o.y * grid.w + o.x, R = residents(w, o.id, tick);
-    if (!grid.passable(o.x, o.y, false) || grid.brook?.[i] || grid.built[i] || grid.farm?.[i] || grid.road?.[i] || covered(grid, i) || grid.craterAt?.[i]) {   // agua, una obra o su dibujo, un campo, un camino o el cráter de una bomba
+    if (!grid.passable(o.x, o.y, false) || grid.brook?.[i] || grid.built[i] || grid.farm?.[i] || grid.road?.[i] || covered(grid, i) || grid.craterAt?.[i] || (icy(grid, i) && !R.kits.length)) {   // hielo (las de antes de la v474; si hay crías, cuando crezcan), agua, una obra o su dibujo, un campo, un camino o el cráter de una bomba
       const wet = !grid.passable(o.x, o.y, false) || !!grid.brook?.[i];   // también el agua que desborda entre dos lagos (brook.js)
       let drowned = 0;
       for (const v of new Set([...R.inside, ...R.kits])) {
