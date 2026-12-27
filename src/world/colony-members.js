@@ -4,7 +4,7 @@
 // vivas, adentro y afuera. Cuando la colonia crece nacen abejas u hormigas nuevas (hijas de la reina); cuando pasa
 // hambre o frío se mueren algunas de verdad (cuentan en las estadísticas, con su causa). Un enjambre que se muda se lleva
 // a las mismas abejas.
-import { lifeLog } from './critter-mind.js';
+import { lifeLog, nature } from './critter-mind.js';
 
 const alive = b => !b.gone || b.inside;
 const dead = b => b._H && b._H.hp <= 0;
@@ -40,11 +40,13 @@ export function count(home) {
 // Nacen n nuevas, adentro del nido (hijas de la reina: heredan algo del carácter de las que ya están).
 function born(grid, home, n) {
   const { make } = home._mk, tick = grid.tickNow ?? 0;
-  const mom = home._m.find(b => b.mi && !dead(b));
+  const mom = home._m.find(b => b.core && b.mi && !dead(b)) ?? home._m.find(b => b.mi && !dead(b));
   for (let i = 0; i < n; i++) {
     const b = make(home);
     Object.assign(b, { inside: true, gone: true, pooled: true, born: tick });
     if (mom) b.par = [{ e: mom.e, mi: mom.mi, gen: mom.gen ?? 0 }, { e: mom.e, mi: mom.mi, gen: mom.gen ?? 0 }];
+    if (mom && b.fam == null) b.fam = [mom.e ?? -1, mom.e ?? -1, (mom.gen ?? 0) + 1, 0];
+    nature(b);
     home._m.push(b); home.pool.push(b);
     lifeLog.births.push(b.k);
   }
@@ -67,11 +69,12 @@ export function kill(grid, home, b, cause) {
   if (wasIn && b._H) (grid.bugs ??= []).push(b);                        // así se registra su muerte como la de cualquiera
 }
 // Un enjambre o una mudanza: n de las mismas abejas pasan del nido viejo al nuevo (las de adentro).
-export function transfer(grid, from, to, n) {
+// La reina se va con ellas, salvo que stay diga que se queda (el vuelo nupcial de las hormigas).
+export function transfer(grid, from, to, n, stay = false) {
   if (!from._m || !to._m) return 0;
   const { owner } = to._mk;
   let moved = 0;
-  for (const b of from._m.filter(b => alive(b) && !dead(b) && b.inside)) {
+  for (const b of from._m.filter(b => alive(b) && !dead(b) && b.inside && !(stay && b.core)).sort((a, b) => (b.core ?? 0) - (a.core ?? 0))) {
     if (moved >= n) break;
     from.pool = from.pool.filter(o => o !== b); from._m = from._m.filter(o => o !== b);
     b[owner] = to; to._m.push(b); to.pool.push(b); moved++;
@@ -81,7 +84,9 @@ export function transfer(grid, from, to, n) {
 // Una sale del nido: es una de las de adentro (si no queda ninguna adentro, no sale nadie).
 export function leave(home, bugs, setup) {
   while (home.pool?.length) {
-    const b = home.pool.pop();
+    let i = home.pool.length - 1; while (i >= 0 && home.pool[i].core) i--;   // la reina no sale
+    if (i < 0) return null;
+    const [b] = home.pool.splice(i, 1);
     if (dead(b)) { b.inside = false; b.pooled = false; b.gone = true; bugs.push(b); continue; }
     b.inside = false; b.pooled = false; b.gone = false;
     Object.assign(b, setup());

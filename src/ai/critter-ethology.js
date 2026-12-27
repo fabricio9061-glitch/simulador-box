@@ -9,11 +9,12 @@
 // Lo que aprende cada una queda en ella (c.nut, c.pals, c.told...), con la partida.
 import { afraid, kidThought } from '../world/croc-kids.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { SNAKES } from '../data/snake-kinds.js?v=418';
+import { SNAKES } from '../data/snake-kinds.js?v=422';
 import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
 import { fed } from '../world/vitals.js';
 import { mindOfC } from '../world/critter-mind.js';
+import { swarmThought } from '../world/swarms.js';
 import { wildThought, wildText } from './wild-ethology.js';
 
 const TPD = TICKS_PER_DAY;
@@ -256,6 +257,7 @@ export function critterEthThought(c, tick) {
     if (c.cry > tick) return '¡Mamá! ¡Mamá!';
     const kid = kidThought(c); if (kid) return kid;                      // el cocodrilito, en lo suyo (world/croc-kids.js)
   }
+  if (c.sw) return swarmThought(c);
   if (c.k === 'bee') {
     if (c.s === 'in' && tick - (c.danced ?? -1e9) < 80) return 'Bailo para mostrarles a las otras dónde están las flores que encontré.';
     if (tick - (c.told ?? -1e9) < 400 && (c.s === 'go' || c.s === 'in')) return 'Seguí el baile de una compañera: ya sé para qué lado volar.';

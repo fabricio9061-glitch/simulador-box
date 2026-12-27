@@ -7,7 +7,7 @@
 // · Ninguno de los dos arma nido: usan un hueco en el tronco de un árbol grande. Ahí la hembra empolla y el macho le trae comida.
 // Cada uno es un individuo: su carácter, su memoria (dónde comió, dónde lo asustaron) y lo que decide (ai/critter-brain.js).
 import { rateAt, dislike, outOfPlace, nearestHome } from './habitat.js';
-import { SNAKES } from '../data/snake-kinds.js?v=418';
+import { SNAKES } from '../data/snake-kinds.js?v=422';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { PHASE_DAYS } from './climate.js';
 import { hash } from '../core/rng.js';
@@ -122,7 +122,7 @@ function peckTree(grid, o, tick) {
 // ---- el tucán busca bichos, bayas y nidos sin cuidar ----
 const bugNear = (grid, o, r) => {
   let best = null, bd = r;
-  for (const b of grid.bugs ?? []) if (!b.gone && (b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar') && (b.z ?? 0) < 0.3) { const d = Math.hypot(b.x - o.x, b.y - o.y); if (d < bd) { bd = d; best = b; } }
+  for (const b of grid.bugs ?? []) if (!b.gone && (b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar' || (b.k === 'spider' && b.g > 0.5)) && ((b.z ?? 0) < 0.3 || b.k === 'spider')) { const d = Math.hypot(b.x - o.x, b.y - o.y); if (d < bd) { bd = d; best = b; } }
   return best;
 };
 const eggsHere = c => (c.k === 'duck' ? c.eggs > 0 && c.nx != null && c.s !== 'brood' : c.eggs?.n > 0 && c.home >= 0 && !c.sit);

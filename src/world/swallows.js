@@ -203,13 +203,13 @@ export function swallowStep(grid, rng, o, env, cs) {
     const want = decide(o, env.tick, rng, { can: ['Hunt', 'Explore'], prey: 1, huntBelow: 0.95, extra: chick ? { Hunt: 1.3 } : {} });   // lleno y sin pichones: vuela por gusto
     let bd = want === 'Hunt' ? 6 : 0;
     for (const b of grid.bugs ?? []) {
-      if (b.gone || !(b.k === 'butterfly' || (b.k === 'fly' && b.s !== 'rest') || (b.k === 'bee' && b.s !== 'sit') || (b.k === 'dragonfly' && b.s === 'fly' && rng() < 0.15) || (b.k === 'hopper' && b.s === 'hop') || (b.k === 'termite' && b.s === 'wing'))) continue;   // también abejas en vuelo
+      if (b.gone || b.net != null || !(b.k === 'butterfly' || (b.k === 'spider' && b.s === 'drift') || (b.k === 'fly' && b.s !== 'rest') || (b.k === 'bee' && b.s !== 'sit') || (b.k === 'dragonfly' && b.s === 'fly' && rng() < 0.15) || (b.k === 'hopper' && b.s === 'hop') || (b.k === 'termite' && b.s === 'wing'))) continue;   // también abejas en vuelo
       const d = Math.hypot(b.x - o.x, b.y - o.y);
       if (d < bd && rng() < 0.6) { bd = d; o.prey = b; }
     }
     if (!o.prey && want === 'Hunt' && (o.vf ?? 1) < 0.65) {             // acá no hay: se va a cazar sobre el agua o el ganado, donde zumban las moscas
       let fd = 35, fx = null, fy = null;
-      for (const b of grid.bugs ?? []) if (!b.gone && b.k === 'fly' && b.s !== 'rest') { const d = Math.hypot(b.x - o.x, b.y - o.y); if (d < fd) { fd = d; fx = b.x; fy = b.y; } }
+      for (const b of grid.bugs ?? []) if (!b.gone && b.k === 'fly' && b.s !== 'rest' && b.net == null) { const d = Math.hypot(b.x - o.x, b.y - o.y); if (d < fd) { fd = d; fx = b.x; fy = b.y; } }
       if (fx != null) { o.tx = fx; o.ty = fy; o.tz = 0.8; o.t = 60; }
     }
   }

@@ -13,6 +13,7 @@ export const tiredSay = (v, fem, low = WORN) => v >= FULL ? null : v >= low ? `E
 
 // Las mismas ganas, dichas como las hace cada especie: el mono baja a una mata, no a la orilla; el buitre no caza.
 export const WANT_OF = {
+  Rest: { spider: 'esperar en el centro de su tela' }, Call: { spider: 'encontrar una hembra' },
   Forage: { penguin: 'juntar piedritas para el nido', monkey: 'bajar por bayas o fruta caída', toucan: 'bajar por bichos y bayas', crab: 'escarbar la arena mojada' },
   Graze: { tortoise: 'comer pasto', turtle: 'comer algas', tadpole: 'comer algas' },
   Hunt: { orca: 'cazar', scorpion: 'esperar a que pase un bicho', polar: 'cazar focas', vulture: 'buscar un animal muerto', toucan: 'robar un nido sin cuidar' },

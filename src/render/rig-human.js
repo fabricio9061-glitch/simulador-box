@@ -10,10 +10,10 @@
 // La pintura es la misma que la de los animales (flesh.js): seis tonos planos por tela, sombra fría y luz tibia de arriba.
 // La cabeza se diseña en píxeles finales (FACE). El peinado, la barba y la ropa salen de la semilla de cada uno (styleOf):
 // son siempre los mismos, de cerca, de lejos, dormido y en la ficha.
-import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=418';
-import { limb as taper } from './flesh.js?v=418';
-import { hueShadeHex } from './pixel-light.js?v=418';
-import { half } from './plants.js?v=418';
+import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=422';
+import { limb as taper } from './flesh.js?v=422';
+import { hueShadeHex } from './pixel-light.js?v=422';
+import { half } from './plants.js?v=422';
 import { hexMix } from './hd.js';
 import { GOOD_COLOR } from '../data/harvest.js';
 
@@ -356,6 +356,7 @@ function sideView(P, B, st, o, q) {
   if (SORROW.has(act)) sorrow(P, B, shX, shY, hx, hy, act, work, false);
   else if (HARVEST.has(act)) harvest(P, B, shX, shY, hipX, hipY, hx, hy, act, work, o.pluck);
   else if (act === 'punch' || act === 'guard' || act === 'shake') fists(P, B, shX, shY, act, work);
+  else if (act === 'pat') { armTo(P, B, shX, shY + 1, shX + 2, shY + B.arm, -1); const u = Math.sin(work * 2 * PI) * 1.6; armTo(P, B, shX, shY + 1, shX + B.arm * 0.75 + u, shY + B.arm * 0.7 - Math.abs(u) * 0.3); }   // en cuclillas, le pasa la mano por el lomo (ai/jobs/pet-jobs.js)
   else if (act === 'speak') speaking(P, B, shX, shY, work);
   else if (act === 'bow') drawnBow(P, B, shX, shY, work);
   else if (act === 'weave') weaving(P, B, shX, shY, work, o.woven);
@@ -392,8 +393,8 @@ function hairChain(P, st, H, crouch) {                                      // e
 function bun(P, x, y) { const C = P.face; R(x - 1, y, 2, 3, C.h); R(x, y - 1, 1, 5, C.h); R(x - 1, y, 2, 1, C.H); R(x - 1, y + 2, 2, 1, C.g); }
 const bunTop = (P, cx, y) => { R(cx - 2, y - 2, 4, 2, P.face.h); R(cx - 1, y - 2, 2, 1, P.face.H); };   // el rodete, visto de frente
 // Sin herramienta: arrodillado con la cara entre las manos (tiembla al llorar), parado con las manos juntas, o tapándose la nariz.
-const HARVEST = new Set(['reach', 'pluck', 'stoop', 'pole', 'hack', 'smoke']), KNEEL = new Set(['knife', 'grieve', 'stoop', 'weave']), LOOKUP = new Set(['reach', 'pole', 'smoke']);
-const STILL = new Set(['grieve', 'head', 'cover', 'guard', 'shake', 'speak', 'bow', 'weave', ...HARVEST].filter(a => a !== 'hack')), SORROW = new Set(['grieve', 'head', 'cover']);
+const HARVEST = new Set(['reach', 'pluck', 'stoop', 'pole', 'hack', 'smoke']), KNEEL = new Set(['pat', 'knife', 'grieve', 'stoop', 'weave']), LOOKUP = new Set(['reach', 'pole', 'smoke']);
+const STILL = new Set(['pat', 'grieve', 'head', 'cover', 'guard', 'shake', 'speak', 'bow', 'weave', ...HARVEST].filter(a => a !== 'hack')), SORROW = new Set(['grieve', 'head', 'cover']);
 function sorrow(P, B, shX, shY, hx, hy, act, work, back) {
   const sob = act === 'grieve' && work > 0.5 ? 1 : 0, face = act === 'grieve' ? [hx + 7, hy + 6 + sob] : [hx + 8, hy + 6];
   if (act === 'head') armTo(P, B, shX, shY + 1, shX + 3, shY + B.arm - 1, back ? -1 : 0);

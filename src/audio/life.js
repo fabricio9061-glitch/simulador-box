@@ -10,7 +10,7 @@ import { Engine } from './engine.js';
 import { Player } from './player.js';
 import { callOf } from './voices.js';
 import * as fx from '../core/fx.js';                                    // entero: si el navegador todavía guarda el fx.js viejo, sin heard, el juego abre igual
-import { settings } from '../core/settings.js?v=418';
+import { settings } from '../core/settings.js?v=422';
 import { B, FIRST_LAND, isWood } from '../world/biomes.js';
 import { SPECIES } from '../data/species.js';
 import { icyTile } from '../world/ice-sea.js';
@@ -22,7 +22,7 @@ import { hash } from '../core/rng.js';
 
 // [cada cuántos segundos llama, tranquilo y de cerca; a cuántas casillas se lo oye bien]
 const HABIT = {
-  meerkat: [16, 9], ratel: [45, 6], otter: [45, 6], aardvark: [55, 4], elephant: [34, 15], cow: [38, 11], sheep: [24, 9], goat: [26, 9], pig: [16, 6], cerdoli: [24, 6], boar: [30, 6], deer: [60, 8], moose: [70, 12], chicken: [13, 6], rabbit: [50, 2.5], mouse: [30, 2], fox: [55, 9], wolf: [70, 10], bear: [32, 9], snake: [35, 3], viper: [60, 3], cobra: [35, 4], boa: [60, 4], viper: [45, 3], cobra: [30, 4], boa: [60, 3],
+  dog: [40, 11], cat: [38, 5], meerkat: [16, 9], ratel: [45, 6], otter: [45, 6], aardvark: [55, 4], elephant: [34, 15], cow: [38, 11], sheep: [24, 9], goat: [26, 9], pig: [16, 6], cerdoli: [24, 6], boar: [30, 6], deer: [60, 8], moose: [70, 12], chicken: [13, 6], rabbit: [50, 2.5], mouse: [30, 2], fox: [55, 9], wolf: [70, 10], bear: [32, 9], snake: [35, 3], viper: [60, 3], cobra: [35, 4], boa: [60, 4], viper: [45, 3], cobra: [30, 4], boa: [60, 3],
   duck: [20, 8], frog: [60, 7], owl: [70, 14], eagle: [30, 16], vulture: [45, 6], heron: [40, 10], swallow: [9, 6], parrot: [16, 13], toucan: [24, 11], sloth: [80, 2], monkey: [22, 11], jaguar: [50, 13], polar: [70, 11], seal: [26, 11], penguin: [20, 9], anteater: [18, 3], bat: [9, 3], scorpion: [40, 1.5], crab: [16, 2], turtle: [25, 3], tortoise: [28, 2.5],
   shark: [14, 4], orca: [17, 15], caiman: [40, 11], whale: [22, 18], pfish: [16, 2], tadpole: [25, 1.2], krill: [30, 1.2], cricket: [2.6, 4], hopper: [12, 3], bee: [7, 2.6], fly: [14, 2], dragonfly: [10, 2], butterfly: [25, 1.2], ant: [25, 1.1], termite: [25, 1.1], caterpillar: [18, 1.1], beetle: [22, 1.3],
 };
@@ -31,11 +31,12 @@ const FLEEING = new Set(['flee', 'leave', 'angry', 'scatter']), EATING = new Set
 const HOOF = new Set(['cow', 'deer', 'moose', 'goat', 'boar', 'pig', 'cerdoli', 'sheep']);
 // Lo que dicen (floatText, en core/fx.js; no se escribe en el mapa): quién lo dice y cómo suena. El primero que coincide.
 const SAID = [
+  [/^¡Guau, guau/, 'dog', 'alarm'], [/^¡Guau/, 'dog', 'call'], [/^¡?Miau/, 'cat', 'call'], [/^Prrr/, 'cat|meerkat', 'happy'], [/^¡Jssss/, 'cat', 'angry'],
   [/^¡(Uac|Uiiit)/, 'meerkat', 'alarm'], [/^pip\.\.\./, 'meerkat', 'call'], [/^Prrr\.\.\./, 'meerkat', 'happy'], [/^¡Jjj! ¡Jjj/, 'meerkat', 'angry'], [/^¡Jrrr/, 'ratel', 'angry'], [/^¡Fiii/, 'otter', 'call'], [/^¡Fsss/, 'otter', 'angry'], [/^¡Mmmrrr/, 'aardvark', 'angry'],
   [/^¡Pruu/, 'elephant', 'alarm'], [/^Rrrmm/, 'elephant', 'call'],
   [/^¡Auuu/, 'wolf', 'howl'], [/^¡Kikirik/, 'chicken', 'crow'], [/^¡Kiii! ¡Kiii/, 'chicken', 'alarm'], [/^¡Coo|^¡Co-c/, 'chicken', 'alarm'], [/^Coc/, 'chicken', 'call'], [/^¡Cloc|^¡Cocor/, 'chicken', 'happy'],
   [/^¡?Muu|^¡Mu!/, 'cow', 'call'], [/^¡?[Bb][eé]+/, 'sheep|goat', 'call'], [/^¡?Me[eé-]/, 'goat', 'call'], [/^¡Fff/, 'deer', 'alarm'], [/^¡Bruu/, 'moose', 'alarm'], [/^¡?Unnh/, 'moose', 'call'], [/^I+u*\.\.\.|^¡Mmh/, 'deer', 'call'], [/^¡Pum, pum!|^¡Pum!/, 'rabbit', 'alarm'], [/^¡Ii+!/, 'mouse', 'alarm'],
-  [/^¡Oinc|^Oinc|^¡Gro|^¡Grrr-oinc|^Grru/, 'pig|boar|cerdoli', 'call'], [/^¡GRA/, 'bear', 'angry'], [/^¡Grrr/, 'wolf|fox|bear', 'angry'], [/^¡Rrraa/, 'jaguar', 'angry'], [/^¡Jjjss/, 'caiman', 'angry'], [/^¡Sss/, 'snake|viper|cobra|boa', 'angry'], [/^¡Cuac/, 'duck', 'call'], [/^¡p[ií]o/i, 'duck|swallow|chicken', 'baby'], [/^croac|^croaaa/, 'frog', 'call'],
+  [/^¡Oinc|^Oinc|^¡Gro|^¡Grrr-oinc|^Grru/, 'pig|boar|cerdoli', 'call'], [/^¡GRA/, 'bear', 'angry'], [/^¡Grrr/, 'wolf|fox|bear|dog', 'angry'], [/^¡Rrraa/, 'jaguar', 'angry'], [/^¡Jjjss/, 'caiman', 'angry'], [/^¡Sss/, 'snake|viper|cobra|boa', 'angry'], [/^¡Cuac/, 'duck', 'call'], [/^¡p[ií]o/i, 'duck|swallow|chicken', 'baby'], [/^croac|^croaaa/, 'frog', 'call'],
   [/^¡Uh-uuh|^uh-uuh/, 'owl', 'call'], [/^¡Kek|^¡Uh-uh/, 'monkey', 'alarm'], [/^¡Uuuh/, 'monkey', 'happy'], [/^¡Craaa/, 'heron|eagle|vulture', 'call'], [/^¡Kiii!/, 'eagle', 'call'], [/^¡Uuuup/, 'whale', 'call'], [/^¡Iiii!/, 'orca', 'call'], [/^¡Tsii/, 'bat|swallow', 'alarm'], [/^¡ñeu/, 'caiman', 'baby'], [/^cri-cri/, 'cricket', 'call'], [/^¡Bzzz/, 'bee', 'call'],
   [/^¡Raaa/, 'parrot', 'alarm'], [/^¡Croc/, 'toucan', 'alarm'],
   [/^¡(Clac|Topetazo|Cabezazo|Choque de astas)/, '*', 'antlers'], [/^¡Empuj/, '*', 'punch'], [/^¡Cayó en la orilla/, '*', 'splash'], [/^¡Toc/, '*', 'shell'],

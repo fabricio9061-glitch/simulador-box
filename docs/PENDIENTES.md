@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v419 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v422 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -14,23 +14,10 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 
 De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
 
-1. **Perros y gatos** (26 dic). No aparecen en ningún bioma: solo se sacan del menú. Antes, investigar cómo se comportan los animales domésticos con la gente y cómo la gente trata a los perros y a los gatos, y contarle al dueño lo que se encontró en pocas líneas, con las fuentes. Una familia de aldeanos decide por su cuenta tener una mascota, y pueden dejarla entrar a la casa.
-   **Estado: sin código, solo investigado y diseñado** (27 dic; no hay rama; va último, después de libélulas, arañas y la búsqueda de seres que son un número). Lo que falta contarle al dueño, con las fuentes:
-   - En los pueblos, muchos perros no son de nadie en particular: comen sobras y piden, descansan cerca de la gente, la siguen y ladran a los extraños (pmc.ncbi.nlm.nih.gov/articles/PMC7070567). Se acercan más por comida que por caricias, aunque las caricias los vuelven más cariñosos (arxiv.org/pdf/2512.09493).
-   - Cuidado y maltrato suelen ir juntos: donde los perros cumplen más tareas, los cuidan más; al pastor es al que mejor tratan, y al guardián casi no lo maltratan, pero a menudo duerme afuera (124 sociedades: pmc.ncbi.nlm.nih.gov/articles/PMC10042878).
-   - Los gatos llegaron solos a los pueblos, detrás de los ratones del grano (nationalgeographic.com/animals/article/how-cats-and-people-grew-to-love-each-other). Cazan solos, sobre todo al amanecer y al anochecer, duermen o descansan más de la mitad del día, saludan frotándose, y se acostumbran a la gente si la conocen entre las 2 y las 7 semanas (merckvetmanual.com/behavior/behavior-of-cats/social-behavior-of-cats).
-   **Diseño:** especies `dog` y `cat` con dieta `meat` (el gato caza ratones), fuera de `herd`, `WILD` y `LIVES` para que nunca aparezcan solas. Cada animal recuerda a cada persona (le dio de comer, lo acarició, lo echó). Tareas del animal: pedir comida, saludar, seguir a su persona, ladrarle a los cazadores (perro), dormir en la casa. Tareas de la gente: acariciar, dar de comer si sobra, echarlo, adoptarlo. Adoptar lo decide un adulto con casa que ya lo conoce, su pareja puede decir que no, y el animal también tiene que confiar; deja nombre, collar, texto en las fichas y duelo si muere. Si entra o no a la casa lo decide la familia (`Brain.inside`, como en `Rest`). Las tareas de la gente se suman en `ai/human-mind.js`; las tablas donde hay que agregar un animal nuevo se ven buscando `otter` en `src`.
+3. **Buscar otros seres que sean solo dibujo o solo un número, y contarle al dueño cuáles son.** Empezado, sin contárselo todavía. Hecho (v419): las hormigas y las abejas de adentro del nido se guardaban como una cantidad; ahora una por una. Por mirar: el punto amarillo que titila de noche (¿luciérnagas?): quién lo dibuja y si es alguien.
+- **Cuidado con las moscas:** cada cazador nuevo las baja. Con las libélulas y el hambre de la v418 hay que volver a medirlas (8 días sin aldeanos: entre 38 y 170 moscas y entre 70 y 280 larvas) y que no se extingan ni pasen hambre ranas, murciélagos y golondrinas.
 
-3. **Buscar otros seres que sean solo dibujo o solo un número, y contarle al dueño cuáles son.** Empezado, sin contárselo todavía. Hasta ahora: las hormigas y las abejas que están adentro del nido se guardan como una cantidad, y al abrir la partida se crean otras. Por mirar: el punto amarillo que titila de noche (¿luciérnagas?): quién lo dibuja y si es alguien.
-- **Hormiga y abeja sueltas desde Vida** (27 dic, la cita en REGLAS). Cada una con su vida, como las termitas sueltas (`releaseTermites`). Ids `ant` y `bee`: el retrato ya está en `bug-portraits.js`.
-- **Arañas** (27 dic, la cita en el mismo lugar). Las libélulas ya están (v418): sirve de modelo `world/dragonflies.js` y la lista «Agregar una especie» de ARQUITECTURA.
-  - **Arañas de jardín** (*Araneus diadematus*: britishspiders.org.uk, uwm.edu/field-station, Wikipedia; robo de telas: PMC4610219; hermanas que se comen: Wikipedia «Spider cannibalism»):
-    - La tela atrapa a los que vuelan. Espera cabeza abajo en el centro, o escondida con un hilo de señal; envuelve y muerde. Si la molestan sacude la tela o se tira con un hilo.
-    - Territoriales: se pelean por las telas y gana la más pesada. El macho no hace tela, busca a la hembra por el olor de la seda y a veces ella se lo come; los grandes se salvan más.
-    - Cuida la bolsa de huevos hasta morirse. Las crías nacen todas juntas, quedan en una bola cerca de una semana y se dispersan. Entre hermanas se comen solo con hambre. No se encontró ninguna fuente de madres que coman a sus crías: contárselo al dueño.
-  - **Cuidado con las moscas:** cada cazador nuevo las baja. Con las libélulas y el hambre de la v418 hay que volver a medirlas (8 días sin aldeanos: entre 38 y 170 moscas y entre 70 y 280 larvas) y que no se extingan ni pasen hambre ranas, murciélagos y golondrinas.
-
-- **Escarabajos, hechos en la v419.** Medido nueve días en las semillas 2026, 11 y 777: quedan de 6 a 11 escarabajos y entre 55 y 190 moscas. Falta: un año entero, un pueblo con mucha gente, un celular real, y que el dueño diga si le gusta cuántos hay. 
+- **Escarabajos, hechos en la v422.** Medido ocho días en las semillas 2026, 11 y 777: quedan de 7 a 15 escarabajos. Cuántas larvas comen depende de si las moscas ponen en tierra firme: en unas partidas 27 a 51 en ocho días, en otras ninguna, y ahí viven de carne. A las de un cadáver metido en el agua no llegan. En la semilla 11 las moscas bajan a unas 10 con o sin escarabajos (también con la v421 sola): mirar eso en el freno de las moscas. Falta: un año entero, un pueblo con mucha gente, un celular real, y que el dueño diga si le gusta cuántos hay.
 
 Lo que sigue son ideas ya habladas, sin empezar:
 
@@ -58,6 +45,10 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
+- Perros y gatos (v421): si le gusta cómo se ven y cómo los tratan. Probado: 14 días con 12 aldeanos, tres perros y tres gatos en 2026, 11 y 777 (cuatro adopciones, una pareja que dijo que no, camadas de los dos), y soltarlos en tierra, pueblo, laguna, mar y lava. Falta: un año entero, y si con muchos gatos el pueblo se queda sin ratones (en la 11 se acabaron los ratones y los conejos; los gatos comieron cinco). Decisiones nuestras, sin confirmar: una familia tiene como mucho un perro y un gato, el lobo y el jaguar cazan a los sueltos, y los cachorros no son de nadie hasta que alguien los adopta.
+- Arañas (v420): si le gusta cómo se ven, cuántas hay (de 10 a 90, según nazcan crías) y si las peleas y el macho comido se notan. Probado: quince días en 2026, 11 y 777 (con 6 aldeanos en la última): hay nietas de las primeras en las tres, y las moscas quedan parecidas a sin arañas. Guardar y abrir, soltarlas desde Vida, pantalla de celular simulada. Falta: un año entero y un celular de verdad.
+- **Golondrinas y lluvia:** cuando llueve dos o tres días seguidos no salen del nido y pasan hambre, también sin arañas (semilla 777, día 8 al 12; en una corrida se murieron). Sin arreglar.
+- Hormigas y abejas soltadas desde Vida (v419): si le gustan. Probado: en 2026, 11 y 777 fundaron nido en el primer día; guardar y abrir deja a las mismas; sin reina y soltadas en el agua. Falta: un enjambre en plena lluvia de varios días, una isla sin árboles libres para las abejas y un celular de verdad.
 - Libélulas y el freno a las larvas (v418): si le gustan y si en su partida las larvas bajan. Probado: 8 días en 2026, 11 y 777, y la isla 2026 con unas 1500 larvas y 450 moscas metidas de golpe (en 2026, a los dos días quedan 433 larvas y 687 moscas; antes, 531 y 889). No se pudo repetir su caso de 2730, no se sabe de qué salió. Falta: un año entero y un celular de verdad.
 - Termitas con vida (v414): si le gusta cómo se ven y se portan. Probado: dos días con 6 aldeanos en 2026, 11 y 777 (las colonias se mantienen entre 18 y 33 aunque se las comen osos y cerdos hormigueros, nadie pasa hambre, cierran los boquetes), y guardar y abrir (siguen siendo las mismas). Falta: un año entero y un celular de verdad.
 - La zona con todo lo construido (v413): si ya no ve nada afuera. Probado en 2026, 11 y 777 con un molino, un granero y una prensa puestos lejos a propósito: adentro al segundo de terminarlos y también al guardar y abrir. Falta su partida y un celular de verdad.

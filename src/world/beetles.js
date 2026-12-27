@@ -154,17 +154,17 @@ function arrive(w, grid, rng, b, tick) {
   }
   if (g === 'eggs') {
     const n = (grid.bugLife?.flyEggs ?? []).find(o => !o.done && o.home.t === 'carcass' && Math.hypot(o.x - b.x, o.y - b.y) < 1.2);
-    if (n && walk(grid, b, n.x, n.y, 0.3) != null && Math.hypot(n.x - b.x, n.y - b.y) < 0.25) { n.n--; if (n.n <= 0) n.done = true; return chew(b, 'huevos', tick); }
+    if (n && walk(grid, b, n.x, n.y, 0.3) != null && Math.hypot(n.x - b.x, n.y - b.y) < 0.25) { n.n--; if (n.n <= 0) n.done = true; return chew(grid, b, 'huevos', tick); }
     return lie(b, 'rest', n ? 1 : 15);
   }
   if (g === 'meat') {
     const p = smells(w, grid, tick).find(o => Math.hypot(o.x - b.x, o.y - b.y) < 0.7), c = p && w.get(p.e, 'Carcass');
-    if (c?.meat > 0.02) { c.meat = Math.max(0, c.meat - 0.003); return chew(b, 'carne', tick); }
+    if (c?.meat > 0.02) { c.meat = Math.max(0, c.meat - 0.003); return chew(grid, b, 'carne', tick); }
   }
   lie(b, 'rest', g === 'smell' || g === 'memory' ? 1 : 25);
 }
-function chew(b, what, tick) {
-  fed(b, BITE[what]); if (b.young) b.g = Math.min(1, (b.g ?? 0) + GROWS[what]);
+function chew(grid, b, what, tick) {
+  tallyMove(grid, 'escarabajo ' + what); fed(b, BITE[what]); if (b.young) b.g = Math.min(1, (b.g ?? 0) + GROWS[what]);
   lie(b, 'eat', what === 'huevos' ? 20 : 55); b.meal = what; b.ate = (b.ate ?? 0) + (what === 'larva' ? 1 : 0);
   if (what !== 'carne') remember(b, 'food', b.x, b.y, tick, 0.25);
 }
@@ -196,7 +196,7 @@ export function beetleStep(w, grid, rng, b, tick) {
     if (!p || p.gone || p.wet || p.aloft || --b.t <= 0 || dist(p, b) > 3) { lie(b, 'rest', 8); return; }
     const near = walk(grid, b, p.x, p.y, b.young ? 0.012 : 0.02);
     if (near == null) { lie(b, 'rest', 30); return; }
-    if (dist(p, b) < 0.12) { const kin = p.k === 'beetle'; die(p, 'escarabajo'); chew(b, kin ? 'cría' : 'larva', tick); }   // recién cuando la tiene en las mandíbulas
+    if (dist(p, b) < 0.12) { const kin = p.k === 'beetle'; die(p, 'escarabajo'); chew(grid, b, kin ? 'cría' : 'larva', tick); }   // recién cuando la tiene en las mandíbulas
     return;
   }
   if (b.s === 'walk' && b.tx != null) {

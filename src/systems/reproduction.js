@@ -4,7 +4,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { spawnAnimal, lifeStage } from '../entities/spawn.js';
 import { inherit } from './genetics.js';
 import { breedBlock, stressedMother } from '../ai/vitality.js';
-import { radGenes, lost, sterile } from '../world/mutants.js?v=418';
+import { radGenes, lost, sterile } from '../world/mutants.js?v=422';
 import { teachYoung } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
 import { KIND as WARREN, residents, burrowOf } from '../world/warren.js';
@@ -84,6 +84,11 @@ export function crowded(w, e, tick = 0) {
     if (n > WARREN[id].crowd + 1) return true;
     const o = w.get(e, 'Sex')?.sex === 'F' ? burrowOf(home) : null;
     return !!o && nestTaken(b, o.x, o.y, id, tick, w.get(e, 'Needs')?.cond ?? w.get(e, 'Needs')?.hunger ?? 1, firstBreeder(w, e));
+  }
+  if (id === 'dog' || id === 'cat') {                                     // ya hay muchos de los suyos alrededor: no se los puede bancar el pueblo
+    const p = w.get(e, 'Position'); let n = 0;
+    for (const o of w.query('Species', 'Health', 'Position')) if (o !== e && w.get(o, 'Species').id === id) { const q = w.get(o, 'Position'); if (Math.abs(q.x - p.x) < 14 && Math.abs(q.y - p.y) < 14 && ++n >= 5) return true; }
+    return false;
   }
   if (TERRITORY[id] && b && !w.has(e, 'Livestock')) return zoneTaken(b, id, tick) && (w.get(e, 'Needs')?.cond ?? w.get(e, 'Needs')?.hunger ?? 1) < 0.8;
   return false;

@@ -26,12 +26,12 @@ import { kin } from './herd.js';
 import { findPath } from './pathfinding.js';
 
 // Cuánto impone cada uno (un lobo solo contra un oso no tiene chance; cuatro lobos, sí).
-const HEFT = { ratel: 30, polar: 125, bear: 100, jaguar: 75, caiman: 75, boar: 40, wolf: 38, pig: 28, cerdoli: 34, eagle: 11, fox: 10, vulture: 8, snake: 6, viper: 4, cobra: 8, boa: 14, owl: 4, crab: 0.4 };
+const HEFT = { dog: 15, cat: 2.5, ratel: 30, polar: 125, bear: 100, jaguar: 75, caiman: 75, boar: 40, wolf: 38, pig: 28, cerdoli: 34, eagle: 11, fox: 10, vulture: 8, snake: 6, viper: 4, cobra: 8, boa: 14, owl: 4, crab: 0.4 };
 // Medio cuerpo, para plantarse frente a frente sin encimarse.
-const WIDE = { ratel: 0.42, polar: 0.85, bear: 0.75, jaguar: 0.68, caiman: 0.9, boar: 0.55, wolf: 0.6, pig: 0.52, cerdoli: 0.54, eagle: 0.42, fox: 0.45, vulture: 0.42, snake: 0.35, viper: 0.26, cobra: 0.38, boa: 0.5, owl: 0.25, crab: 0.15 };
-const ROAR = { ratel: '¡Jrrrrak!', polar: '¡GRAAA!', bear: '¡GRAAA!', jaguar: '¡Rrraaar!', caiman: '¡Jjjsss!', boar: '¡Grrr-oinc!', wolf: '¡Grrr!', pig: '¡Grrr-oinc!', cerdoli: '¡Grrr-oinc!', eagle: '¡Kiii!', fox: '¡Grrr!', vulture: '¡Craaa!', snake: '¡Sss!', viper: '¡Sss!', cobra: '¡Sss!', boa: '¡Sss!', owl: '¡Craaa!' };
+const WIDE = { dog: 0.5, cat: 0.3, ratel: 0.42, polar: 0.85, bear: 0.75, jaguar: 0.68, caiman: 0.9, boar: 0.55, wolf: 0.6, pig: 0.52, cerdoli: 0.54, eagle: 0.42, fox: 0.45, vulture: 0.42, snake: 0.35, viper: 0.26, cobra: 0.38, boa: 0.5, owl: 0.25, crab: 0.15 };
+const ROAR = { dog: '¡Grrr!', cat: '¡Jssss!', ratel: '¡Jrrrrak!', polar: '¡GRAAA!', bear: '¡GRAAA!', jaguar: '¡Rrraaar!', caiman: '¡Jjjsss!', boar: '¡Grrr-oinc!', wolf: '¡Grrr!', pig: '¡Grrr-oinc!', cerdoli: '¡Grrr-oinc!', eagle: '¡Kiii!', fox: '¡Grrr!', vulture: '¡Craaa!', snake: '¡Sss!', viper: '¡Sss!', cobra: '¡Sss!', boa: '¡Sss!', owl: '¡Craaa!' };
 const COLONY = new Set(['wolf', 'boar', 'pig', 'cerdoli', 'vulture', 'crab']);       // la manada, la piara, la colonia: comen todos juntos
-const WAITS = new Set(['wolf', 'fox', 'bear', 'boar', 'pig', 'cerdoli', 'jaguar']);  // los que se quedan cerca esperando las sobras (los que vuelan vuelven solos)
+const WAITS = new Set(['dog', 'cat', 'wolf', 'fox', 'bear', 'boar', 'pig', 'cerdoli', 'jaguar']);  // los que se quedan cerca esperando las sobras (los que vuelan vuelven solos)
 const SEE = 5.5, HOLD = 4;                                                // desde dónde se miden; hasta dónde la presa sigue siendo suya
 const COME = 160, TALK = 75, NERVE = 0.5;
 

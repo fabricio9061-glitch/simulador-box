@@ -44,7 +44,7 @@ import { count } from './ethology.js';
 // siente el padre; irrit: cuánto le molesta que se le metan en su lugar, con cría o sin ella; bluff: cuánto más que otras
 // amaga sin tocar (la osa, casi siempre).
 export const TEMPER = {
-  meerkat: { care: 0.5, dad: 0.4, irrit: 0.02 }, ratel: { care: 1, irrit: 0.6, bluff: 0.35 }, otter: { care: 1.1, irrit: 0.12 }, aardvark: { care: 0.5, irrit: 0.05 },
+  dog: { care: 0.7, irrit: 0.03 }, cat: { care: 0.7, irrit: 0.03 }, meerkat: { care: 0.5, dad: 0.4, irrit: 0.02 }, ratel: { care: 1, irrit: 0.6, bluff: 0.35 }, otter: { care: 1.1, irrit: 0.12 }, aardvark: { care: 0.5, irrit: 0.05 },
   boar: { care: 0.95, irrit: 0.7, duel: true }, cerdoli: { care: 0.9, irrit: 0.45, duel: true }, pig: { care: 0.8, irrit: 0.2, duel: true },
   bear: { care: 1, irrit: 0.35, bluff: 0.3 }, cow: { care: 0.8, irrit: 0.12 }, wolf: { care: 0.7, dad: 0.6, irrit: 0.1 }, fox: { care: 0.55, dad: 0.4, irrit: 0.05 },
   elephant: { care: 1, irrit: 0.18, bluff: 0.35 }, deer: { care: 0.45, irrit: 0.04 }, moose: { care: 1.15, irrit: 0.3, bluff: 0.25 }, goat: { care: 0.55, irrit: 0.1 }, sheep: { care: 0.4, irrit: 0.03 }, chicken: { care: 0.85, dad: 0.45, irrit: 0.1 },
@@ -52,8 +52,8 @@ export const TEMPER = {
   monkey: { care: 0.6, irrit: 0.05 }, owl: { care: 0.75, dad: 0.5, irrit: 0.05 }, eagle: { care: 0.8, dad: 0.6, irrit: 0.05 }, vulture: { care: 0.4, dad: 0.3, irrit: 0 }, heron: { care: 0.5, dad: 0.4, irrit: 0.05 }, parrot: { care: 0.6, dad: 0.5, irrit: 0.05 }, toucan: { care: 0.45, dad: 0.4, irrit: 0.05 },
 };
 // Lo que pesa cada uno en una pelea (la misma vara que ai/spoils.js).
-const HEFT = { ratel: 26, otter: 9, aardvark: 34, meerkat: 0.8, elephant: 450, polar: 125, seal: 30, penguin: 4, cow: 110, bear: 100, jaguar: 75, caiman: 75, boar: 40, wolf: 38, human: 36, deer: 36, moose: 115, cerdoli: 34, anteater: 30, pig: 28, goat: 18, sheep: 17, eagle: 11, fox: 10, vulture: 8, monkey: 7, snake: 6, viper: 4, cobra: 9, boa: 14, owl: 4, heron: 4, parrot: 2, toucan: 1.5, sloth: 6, duck: 1.6, chicken: 1.5 };
-const VOICE = { ratel: '¡Jrrrrak!', otter: '¡Fsss!', aardvark: '¡Mmmrrr!', meerkat: '¡Jjj! ¡Jjj!', boar: '¡Grrr-oinc!', cerdoli: '¡Grrr-oinc!', pig: '¡Grrr-oinc!', bear: '¡GRAAA!', cow: '¡Muuu!', elephant: '¡Pruuuh!', wolf: '¡Grrr!', fox: '¡Grrr!', deer: '¡Fff!', moose: '¡Bruuf!', goat: '¡Beee!', sheep: '¡Beee!', chicken: '¡Cooo-co-co!',
+const HEFT = { dog: 15, cat: 2.5, ratel: 26, otter: 9, aardvark: 34, meerkat: 0.8, elephant: 450, polar: 125, seal: 30, penguin: 4, cow: 110, bear: 100, jaguar: 75, caiman: 75, boar: 40, wolf: 38, human: 36, deer: 36, moose: 115, cerdoli: 34, anteater: 30, pig: 28, goat: 18, sheep: 17, eagle: 11, fox: 10, vulture: 8, monkey: 7, snake: 6, viper: 4, cobra: 9, boa: 14, owl: 4, heron: 4, parrot: 2, toucan: 1.5, sloth: 6, duck: 1.6, chicken: 1.5 };
+const VOICE = { dog: '¡Grrr!', cat: '¡Jssss!', ratel: '¡Jrrrrak!', otter: '¡Fsss!', aardvark: '¡Mmmrrr!', meerkat: '¡Jjj! ¡Jjj!', boar: '¡Grrr-oinc!', cerdoli: '¡Grrr-oinc!', pig: '¡Grrr-oinc!', bear: '¡GRAAA!', cow: '¡Muuu!', elephant: '¡Pruuuh!', wolf: '¡Grrr!', fox: '¡Grrr!', deer: '¡Fff!', moose: '¡Bruuf!', goat: '¡Beee!', sheep: '¡Beee!', chicken: '¡Cooo-co-co!',
   polar: '¡GRAAA!', jaguar: '¡Rrraaar!', caiman: '¡Jjjsss!', anteater: '¡Fff!', duck: '¡Cuac! ¡Cuac!', monkey: '¡Uh-uh-ah!', owl: '¡Craaa!', eagle: '¡Kiii!', vulture: '¡Craaa!', heron: '¡Craaa!', parrot: '¡Raaac!', toucan: '¡Croc!' };
 const SWINE = { pig: 0, cerdoli: 0.5, boar: 1 };
 const BIRDS = new Set(['parrot', 'toucan', 'owl', 'eagle', 'vulture', 'heron']);
@@ -188,7 +188,7 @@ function feel(w, grid, x, tick) {
   const sap = rival ? (phaseOf(tick) >= 2 ? 1.25 : 1.05) : 1;           // los machos, con más sangre en el ojo en su época
   let best = null, top = 0, why = null, kid = null, love = 0, gone = false;
   for (const o of V.list) {
-    if (o.k === keyOf(x)) continue;
+    if (o.k === keyOf(x) || (o.person && H.pet?.who[o.k]?.v > 0.05)) continue;   // (al que lo trata bien, el perro o el gato no le gruñe)
     const dx = o.p.x - p.x, dy = o.p.y - p.y; if (Math.abs(dx) > 13 || Math.abs(dy) > 13) continue;
     const same = !o.person && kindred(o.id, id), d = Math.hypot(dx, dy);
     if (same && !(rival && d < 9 && isE(o.x) && sexX(w, o.x) === 'M' && lifeStage(w, o.x) === 'adult' && !w.has(o.x, 'Livestock'))) continue;

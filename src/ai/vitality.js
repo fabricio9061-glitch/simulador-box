@@ -43,7 +43,7 @@ const DT = STEP / TICKS_PER_DAY;                          // en días
 // pulga, del pasto). grow / heal: cuánto empeora / mejora por día (la mejoría depende de que coma bien y esté tranquilo).
 // dmg: cuánta vida le saca por día cuando está grave (de 0,5 para arriba). imm: días que queda inmune después.
 export const ILLS = {
-  sarna: { name: 'sarna', sp: ['ratel', 'aardvark', 'otter', 'fox', 'wolf', 'bear', 'boar', 'cerdoli'], r: 1.4, touch: 0.03, wild: 0.004, grow: 0.07, heal: 0.1, dmg: 0.06, imm: 25, itch: true, hunger: 1.25,
+  sarna: { name: 'sarna', sp: ['dog', 'cat', 'ratel', 'aardvark', 'otter', 'fox', 'wolf', 'bear', 'boar', 'cerdoli'], r: 1.4, touch: 0.03, wild: 0.004, grow: 0.07, heal: 0.1, dmg: 0.06, imm: 25, itch: true, hunger: 1.25,
     sev: { fox: 1.4, wolf: 1, bear: 0.7, boar: 0.8, cerdoli: 0.8} },
   fiebre: { name: 'tos y fiebre', sp: ['cow', 'elephant', 'sheep', 'goat', 'deer', 'moose', 'pig', 'cerdoli', 'boar', 'chicken'], r: 2.2, touch: 0.005, wild: 0.0015, grow: 0.22, heal: 0.3, dmg: 0.22, imm: 20, cough: true, hunger: 1.1 },
   mixo: { name: 'mixomatosis', sp: ['rabbit'], r: 1.2, touch: 0.015, wild: 0.0008, grow: 0.16, heal: 0.12, dmg: 0.3, imm: 60, blind: true, hunger: 1.1 },

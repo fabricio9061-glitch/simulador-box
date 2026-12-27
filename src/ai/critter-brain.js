@@ -18,6 +18,7 @@ export const WANTS = {
   Eat: 'comer', Drink: 'tomar agua', Rest: 'descansar', Sleep: 'dormir', Hide: 'esconderse', Explore: 'explorar',
   Social: 'estar con los suyos', Hunt: 'cazar', Graze: 'comer del fondo', Forage: 'buscar comida en la orilla',
   Lay: 'poner huevos', Brood: 'empollar', Play: 'jugar', Groom: 'acicalarse', Call: 'cantar para las hembras',
+  Weave: 'tejer su tela', Steal: 'quedarse con la tela de otra', Move: 'buscar otro lugar', Lay: 'poner sus huevos', Guard: 'cuidar sus huevos',
   Breathe: 'subir a respirar', Court: 'cortejar', Nurse: 'darle de mamar a su cría', Migrate: 'irse lejos', Calve: 'ir a la costa a tener su cría',
 };
 const INERTIA = { Hunt: 0.35, Hide: 0.4, Brood: 0.6, Sleep: 0.4, Rest: 0.2, Eat: 0.25, Graze: 0.25, Forage: 0.25 };
