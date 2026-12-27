@@ -2,9 +2,9 @@
 import { CAUSE, FOODWEB } from '../data/foodweb.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { LIST, flush, has, state, win } from '../core/achievements.js?v=397';
+import { LIST, flush, has, state, win } from '../core/achievements.js?v=398';
 import { allVillages } from './kingdoms.js';
-import { isCapital, realmId, townsOf } from './realm.js?v=397';
+import { isCapital, realmId, townsOf } from './realm.js?v=398';
 import { BUILD } from './build.js';
 import { coldAt } from './frost.js';
 
@@ -22,6 +22,8 @@ function facts({ world: w, grid, village, stats, params, clock, missing }) {
     stored: (v, k) => (v.storage != null && w.get(v.storage, 'Inventory')?.items[k]) || 0,
     peopleOf: v => heads().get(v.id ?? 0) ?? 0,
     walled: v => { const t = v.wallTiles ?? []; return !!v.stoneWalls && t.length > 0 && t.filter(i => grid.built[i] === BUILD.WALL || grid.built[i] === BUILD.GATE).length >= t.length * 0.95; },   // algún tramo puede no tener lugar
+    has: k => { for (const _ of w.query(k, 'Person')) return true; return false; },
+    dealt: ok => own.some(v => Object.values(v.relations ?? {}).some(r => r.past?.some(ok))),   // lo que firmaron alguna vez (diplomacy.js)
     newKing: false, kings: [], goodWinter: false,
   };
   const heads = once('heads', () => { const m = new Map(); for (const e of w.query('Person', 'Health')) { const k = w.get(e, 'Home')?.village ?? 0; m.set(k, (m.get(k) ?? 0) + 1); } return m; });
@@ -38,6 +40,14 @@ function facts({ world: w, grid, village, stats, params, clock, missing }) {
     dreams: () => { let n = 0; for (const e of w.query('Person', 'Health')) n += w.get(e, 'Person').dreamsDone ?? 0; return n; },
     grandchild: () => { const up = e => { const q = e != null && w.get(e, 'Family'); return q ? [q.mother, q.father].filter(o => o != null) : []; }; for (const e of w.query('Person', 'Health')) if (up(e).some(o => up(o).length)) return true; return false; },
     beached: () => (grid.critters ?? []).some(c => (c.k === 'shark' || c.k === 'whale' || c.k === 'orca') && c.s === 'beached' && !c.gone),
+    whiteCoat: () => {                                                    // los que nacen en la nieve ya son blancos: solo vale el que antes se vio de otro color
+      const brown = mem.brown ??= {}; let yes = false;
+      for (const e of w.query('Fur')) { const c = w.get(e, 'Fur').white; if (c < 0.5) brown[e] = 1; else if (c >= 1 && brown[e]) yes = true; }
+      for (const e of Object.keys(brown)) if (!w.has(+e, 'Fur')) delete brown[e];
+      return yes;
+    },
+    mine: () => { const ids = new Set(own.map(v => v.id ?? 0)); return (grid.coalMines ?? []).some(m => m.prog >= 1 && ids.has(m.v)); },
+    whaler: () => { const ids = new Set(own.map(v => v.id ?? 0)); for (const b of w.query('Boat')) { const t = w.get(b, 'Boat'); if (t.kind === 'whaler' && ids.has(t.village ?? 0)) return true; } return false; },
     missing,
   };
   for (const [k, get] of Object.entries(lazy)) Object.defineProperty(f, k, { get: once(k, get) });

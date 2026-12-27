@@ -9,7 +9,7 @@ import { BUILD, KINDS, bigKind, demolish } from './build.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { realmId, joinRealm } from './realm.js?v=397';
+import { realmId, joinRealm } from './realm.js?v=398';
 import { LEVELS } from './housing.js';
 import { burst } from '../core/fx.js';
 
@@ -195,6 +195,7 @@ export function mended(ctx, e, hut) {
   } else {                                                                // como una obra recién terminada: la recibe housing.js, que sabe armar cada edificio
     grid.blocked[i] = 0; grid.built[i] = REPAIR[st.was]; grid.planOwner[i] = id; (grid.newHuts ??= []).push(i);
   }
+  (grid.eth ??= {}).arreglaRuina = (grid.eth.arreglaRuina ?? 0) + 1;
   const how = st.how === 'old' ? 'abandonad' : 'destruid', F = /^(la|una) /.test(theRuin(st.was)) ? 'a' : 'o';
   (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text: st.was === 'hut' ? `${who} arregló una casa ${how}a${from} y se quedó a vivir` : `${who} arregló ${theRuin(st.was)} ${how}${F}${from}: ya se puede usar` });
   return 'vieja';

@@ -4,18 +4,18 @@
 // Como en el Bosque Rojo de Chernóbil: los pinos se secan de pie y quedan color óxido, casi no crece pasto y no se puede sembrar. Los
 // seres juntan dosis mientras están ahí; con bastante se enferman (tos no: vómitos, debilidad), no crían, y el que se enfermó se
 // acuerda del lugar y no vuelve. Afuera la dosis baja sola. Un pueblo que quedó adentro se muda a tierra sana (exodus).
-import { leaveRuin } from './ruins.js?v=397';
+import { leaveRuin } from './ruins.js?v=398';
 import { factionOf } from './kingdoms.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { RAD_PAINTED } from './terrain.js';
-import { tough } from './mutants.js?v=397';
+import { tough } from './mutants.js?v=398';
 import { valueNoise } from './noise.js';
 import { demolish } from './build.js';
 import { tileAt } from './anywhere.js';
 import { infect } from '../ai/vitality.js';
 import { remember } from '../ai/mind.js';
 import { scared } from './critter-mind.js';
-import { chooseSite } from './settlers.js?v=397';
+import { chooseSite } from './settlers.js?v=398';
 
 export const RAD_DAYS = 48;
 const STEP = 20, HEAL = 2, ILL_AT = 0.45;                                 // HEAL: cada cuántos días se achica
@@ -55,7 +55,7 @@ export function radiationSystem(w, grid, tick) {
   if (tick % (HEAL * TICKS_PER_DAY) === 0) {
     let left = 0;
     for (let i = 0; i < rad.length; i++) if (rad[i]) { if (rad[i] !== RAD_PAINTED) rad[i] = Math.max(0, rad[i] - HEAL); if (rad[i]) left++; else land = true; }
-    if (!left) { grid.map.rad = null; return { news: ['La tierra radiactiva terminó de sanar'], land: true }; }
+    if (!left) { grid.map.rad = null; if (land) (grid.eth ??= {}).tierraSana = (grid.eth.tierraSana ?? 0) + 1; return { news: ['La tierra radiactiva terminó de sanar'], land: true }; }
   }
   const DT = STEP / TICKS_PER_DAY;
   for (const e of w.query('Health', 'Position', 'Species')) {
