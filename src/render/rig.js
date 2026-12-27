@@ -10,7 +10,7 @@
 // · la cola es una cadena con física de resorte: se queda atrás al arrancar, se balancea con el paso y espanta las moscas.
 // Cada animal tiene sus propios tiempos al azar, así que nunca hay dos que se muevan igual ni uno que repita lo mismo.
 import { paintRig, restPose, HEAD_DOWN, RIG_W, RIG_H, RIG_OX, RIG_OY, SHUT, GLINT } from './hd-animals.js';
-import { isSnake } from '../data/snake-kinds.js?v=395';
+import { isSnake } from '../data/snake-kinds.js?v=396';
 import { paintSmall, hasSmall } from './small-animals.js';
 import { tickNow } from '../ai/mind.js';
 
@@ -47,6 +47,7 @@ const SP = {
   cerdoli: { walk: [TROT, 4, 1], run: [GALLOP, 6, 2], breath: 2.7, nerv: 0.6, tail: 'chain', a0: Math.PI, wiggle: true },
   bear: { walk: [AMBLE, 5, 1], run: [GALLOP, 7, 2], breath: 3.6, nerv: 0.2 },
   meerkat: { walk: [TROT, 4, 1], run: [GALLOP, 6, 2], breath: 1.1, nerv: 1, tail: 'chain', a0: 2.6 },
+  otter: { walk: [TROT, 4, 1], run: [GALLOP, 7, 2], breath: 2.2, nerv: 0.7, tail: 'chain', a0: 2.9 },
   aardvark: { walk: [WALK, 5, 1], run: [GALLOP, 8, 2], breath: 2.4, nerv: 0.7, tail: 'chain', a0: 2.8, ears: true },
   ratel: { walk: [TROT, 4, 1], run: [GALLOP, 6, 2], breath: 2.2, nerv: 0.4, tail: 'chain', a0: 2.6 },
 };
@@ -76,6 +77,9 @@ const OWN = {
   DustBath: (sp, j, mv) => mv ? null : 'dust',
   EatBranch: (sp, j, mv) => mv ? null : j.push ? 'butt' : j.down ? 'graze' : 'reach',   // el elefante (ai/elephants.js)
   OpenMound: (sp, j, mv) => mv ? (j.hill ? null : 'sniff') : j.eat ? 'lap' : 'dig',   // el cerdo hormiguero (ai/aardvarks.js)
+  Fish: (sp, j, mv) => mv ? null : j.meal ? 'tear' : j.phase === 'look' ? 'alert' : null,   // la nutria (ai/otters.js)
+  Groom: (sp, j, mv) => mv ? null : j.t < 90 ? 'dust' : 'lick',
+  Spraint: (sp, j, mv) => mv ? 'sniff' : j.sat ? 'lie' : 'sniff',
   HoodUp: () => 'hood',                                                  // las serpientes (ai/snakes.js)
   BurySand: (sp, j, mv, b) => mv ? null : b.buried ? 'buried' : 'wriggle',
   Perch: (sp, j, mv, b) => mv ? null : b.perched != null ? 'coil' : 'climb',

@@ -206,6 +206,13 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Las madrigueras son las de `world/warren.js`, con `cap: 0` en `KIND`: no guardan comida, así que con lluvia o de noche aguantan adentro con más hambre que un conejo.
 - **Trampa:** si el tejón tiene a la suricata como presa, el grupo se pasa el día escondido. Por eso no está en su lista.
 
+### Nutrias (`data/otters.js`, `ai/otters.js`, `world/otter-swim.js`, v396)
+
+- Un animal grande que entra al agua porque quiere lleva `Mover.stroke` (así `flood.js` no lo arrastra a la orilla) y un cuerpo de nado en `Brain.sw`, que es lo que mueve `steer.js`. `dipIn`, `paddle`, `along`, `cross` y `dipOut` sirven para cualquier otro que haya que hacer nadar. Con `Brain.sw` no lo agarran desde tierra (`senses.js`).
+- `shores(grid)` es la lista de orillas; `pickShore` elige por distancia, peces que ve, recuerdos buenos y malos y bioma.
+- Las marcas de la orilla están en `grid.spraints` (no se guardan: duran tres días). Al cargar una partida, la que estaba nadando sale a la orilla.
+- La guarida es una madriguera más (`KIND.otter` en `world/warren.js`), pero exige agua al lado.
+
 ### Serpientes (`data/snake-kinds.js`, `data/snakes.js`, `ai/snakes.js`, v394)
 
 - La culebra conserva el id `snake` (por las partidas viejas). Las otras son `viper`, `cobra` y `boa`. **No preguntes `id === 'snake'`:** usá `isSnake(id)`, y `VENOMOUS` para el veneno. `cada(v)` llena una tabla para las tres nuevas.
