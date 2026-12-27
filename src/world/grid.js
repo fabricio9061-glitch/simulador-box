@@ -6,6 +6,7 @@ import { plantTrees } from './trees.js';
 import { initRoads, ROAD_MUL } from './roads.js';
 import { who } from './height.js';
 import { wasteGrass } from './waste-grass.js';
+import { isleTile } from './ice-isle.js';
 import { initVolcano, basaltGrass } from './volcano.js';
 
 // Costo de paso por bioma (Infinity = bloqueado). Lo leen A* y el movimiento.
@@ -28,13 +29,13 @@ export class Grid {
   constructor(map) {
     this.map = map; this.w = map.W; this.h = map.H;
     this.grass = new Float32Array(this.w * this.h);
-    for (let i = 0; i < this.grass.length; i++) this.grass[i] = GRASS_MAX[map.bio[i]];
+    for (let i = 0; i < this.grass.length; i++) this.grass[i] = isleTile(map, i) ? 0 : GRASS_MAX[map.bio[i]];
     // Arbustos de bayas: pocos en praderas, más en bosques. berries = bayas maduras (máx. BERRY_MAX).
     this.berries = new Float32Array(this.w * this.h);
     this.bushList = [];
     for (let i = 0; i < this.grass.length; i++) {
       const b = map.bio[i], r = hash(i % this.w, (i / this.w) | 0, map.seed + 4242);
-      if ((b === B.forest && r < 0.07) || (b === B.jungle && r < 0.035) || (b === B.frost && r < 0.02) || ((b === B.meadow || b === B.cherry) && r < 0.025)) { this.bushList.push(i); this.berries[i] = BERRY_MAX; }
+      if ((b === B.forest && r < 0.07) || (b === B.jungle && r < 0.035) || (b === B.frost && r < 0.02 && !isleTile(map, i)) || ((b === B.meadow || b === B.cherry) && r < 0.025)) { this.bushList.push(i); this.berries[i] = BERRY_MAX; }
     }
     this.bush = new Uint8Array(this.w * this.h);
     for (const i of this.bushList) this.bush[i] = 1;
@@ -52,7 +53,7 @@ export class Grid {
     const i = y * this.w + x;
     if (blocks(this, i, gates)) return Infinity;
     if (this.lava && this.lava[i] > 0.02) return Infinity;            // lava fundida: nadie la cruza
-    if (this.cone?.[i] === 1) return Infinity;                        // el cono del volcán: se lo rodea
+    if (this.cone?.[i] === 1 || this.map.peak?.[i]) return Infinity;                        // el cono del volcán: se lo rodea
     if (this.height?.cliff[i] && !who.climb) return Infinity;          // paredón, o una repisa sin cuesta (height.js)
     const c = COST[this.map.bio[i]];
     if (c === Infinity && this.lakeWet && this.lakeId[i] >= 0 && !this.lakeWet[i]) return 2;   // lecho de lago seco: barro
@@ -62,15 +63,15 @@ export class Grid {
   terrainPassable(x, y) {
     if (!this.inside(x, y)) return false;
     const i = y * this.w + x;
-    if ((this.lava && this.lava[i] > 0.02) || this.cone?.[i] === 1) return false;
+    if ((this.lava && this.lava[i] > 0.02) || this.cone?.[i] === 1 || this.map.peak?.[i]) return false;
     return COST[this.map.bio[i]] !== Infinity || (!!this.lakeWet && this.lakeId[i] >= 0 && !this.lakeWet[i]);
   }
-  grassMax(i) { return this.rocky?.[i] || this.craterAt?.[i] ? 0 : this.basalt?.[i] ? GRASS_MAX[this.map.bio[i]] * basaltGrass(this, i) : this.map.bio[i] === B.waste ? wasteGrass(this.map, i) : GRASS_MAX[this.map.bio[i]]; }
+  grassMax(i) { return isleTile(this.map, i) || this.rocky?.[i] || this.craterAt?.[i] ? 0 : this.basalt?.[i] ? GRASS_MAX[this.map.bio[i]] * basaltGrass(this, i) : this.map.bio[i] === B.waste ? wasteGrass(this.map, i) : GRASS_MAX[this.map.bio[i]]; }
   // Casilla transitable al azar cuyo bioma esté en la lista (o cualquiera si no hay lista).
   randomTile(rng, biomes = null, tries = 4000) {
     for (let k = 0; k < tries; k++) {
       const x = Math.floor(rng() * this.w), y = Math.floor(rng() * this.h);
-      if (!this.passable(x, y)) continue;
+      if (!this.passable(x, y) || isleTile(this.map, y * this.w + x)) continue;   // en la isla de hielo no nace nadie de tierra: no hay qué comer
       if (biomes && !biomes.includes(this.map.bio[y * this.w + x])) continue;
       return [x, y];
     }

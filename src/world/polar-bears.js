@@ -10,7 +10,7 @@ import { PHASE_DAYS } from './climate.js';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { mouthTo, meatAt } from './bite.js';
-import { die, attacked } from './critter-mind.js';
+import { die, attacked, mindOfC } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { ate, mealFrac, taste } from '../ai/diet.js';
@@ -19,7 +19,7 @@ import { fightBack } from '../ai/fight.js';
 import { blockedFrom } from '../ai/spoils.js';
 import { bond } from '../ai/relations.js';
 import { claim, myKill, biteC, killText } from '../ai/larder.js';
-import { coldShore, seaAt, amble, goTo, seaBy, canStep, iceNear, iceOf, hopStep, ENOUGH } from './cold-shore.js';
+import { coldShore, seaAt, amble, goTo, seaBy, canStep, iceNear, iceOf, hopStep, setOut, voyage, tripLabel, ENOUGH } from './cold-shore.js';
 import { sealAshore, isPup } from './seals.js';
 
 const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
@@ -81,6 +81,7 @@ export function polarStep(w, grid, rng, o, tick, env) {
     o.s = 'walk'; o.t = 0; learnHunt(o, 'surface', false); return;
   }
   if (o.s === 'rest') { if (--o.t > 0 && (o.vf ?? 1) > 0.15) return; o.s = 'walk'; o.t = 0; }
+  if (o.trip) { if (voyage(grid, rng, o, tick, SWIM, false)) return; o.t = 0; o.tx = o.x; o.ty = o.y; }
   const r = goTo(grid, o, o.tx, o.ty, WALK, SWIM);
   if (r === false && --o.t > 0) { if (tick % 60 !== 0 || (o.vf ?? 1) > 0.75) return; }
   if (r === true && o.go === 'edge') { o.go = null; const p = seaBy(grid, o.x, o.y, 2); if (p) { o.s = 'wait'; o.t = 700 + Math.floor(rng() * 1100); o.face = p[0] >= o.x ? 1 : -1; (grid.eth ??= {}).osoEspera = (grid.eth.osoEspera ?? 0) + 1; return; } }
@@ -100,6 +101,7 @@ function think(w, grid, rng, o, tick, env, idle) {
   }
   if (!idle) return;
   o.go = null;
+  if (want !== 'Rest' && want !== 'Sleep' && !grid.critters.some(c => c.mom === o && !c.gone && tick - (c.born ?? 0) < YEAR * 0.5) && setOut(grid, rng, o, tick, 0.03 + mindOfC(o).curious * 0.1)) return;   // a nado hasta la otra costa; con cachorros chicos, no: no aguantan tanto en el agua
   if ((want === 'Rest' || want === 'Sleep') && !seaAt(grid, o.x, o.y)) { o.s = 'rest'; o.t = 800 + Math.floor(rng() * 1400); return; }
   const other = grid.critters.find(c => c !== o && c.k === 'polar' && !c.gone && !c.young && c.mom !== o && gap(c, o) < 9);   // los grandes se evitan
   const floe = ice.length && rng() < (land.length ? 0.5 : 1) ? iceNear(grid, rng, o, land.length ? 14 : 40, b => rng() * 9 - Math.max(0, 14 - (other ? gap(b, other) : 14))) : null;
@@ -174,7 +176,7 @@ export function polarDay(grid, rng, list, tick, env, cs) {
   return news;
 }
 export function initPolars(grid, rng, list, tick) {
-  const C = coldShore(grid), land = C.land.length ? C.land : C.ice; if (C.size < ENOUGH) return;
+  const C = coldShore(grid), land = C.isle.length > 8 ? C.isle : C.land.length ? C.land : C.ice; if (C.size < ENOUGH) return;
   for (let k = 0; k < Math.min(2, polarRoom(grid)); k++) { const i = land[Math.floor((k + 0.3 + rng() * 0.4) / 2 * land.length)]; list.push(newPolar(k ? 'M' : 'F', i % grid.w + 0.5, ((i / grid.w) | 0) + 0.55, rng, { born: tick - Math.floor((2 + rng() * 4) * YEAR), vf: 0.85 })); }
 }
 export function releasePolar(grid, x, y, rng, tick) {
@@ -185,6 +187,7 @@ export function releasePolar(grid, x, y, rng, tick) {
 
 // ---- la ficha ----
 export function polarDoing(grid, c) {
+  if (c.trip && c.s === 'walk') return tripLabel(c);
   if (seaAt(grid, c.x, c.y)) return 'nadando por el mar helado';
   if (c.young && c.mom) return c.s === 'eat' ? 'comiendo de lo que cazó su madre' : c.s === 'rest' ? 'mirando lo que hace su madre' : c.dawdle > (grid.tickNow ?? 0) ? 'mirando algo que le llamó la atención' : 'siguiendo a su madre';
   const f = c.sex === 'F';

@@ -8,25 +8,25 @@
 // · la cabeza mira alrededor, parpadean, respiran, se rascan, se acicalan, y cada una con sus propios tiempos al azar:
 //   nunca hay dos que hagan lo mismo a la vez.
 // critterRig(c, x, y, z, ms) da el cuadro de la criatura (un lienzo con su borde) y dónde apoyarlo; putRig lo dibuja.
-import { motion } from './rig-kit.js?v=410';
-import { charred } from './burning.js?v=410';
-import { marked } from './marks.js?v=410';
-import { monkeyBody } from './primate.js?v=410';
-import { monkeyBaby } from './monkey-baby.js?v=410';
-import { anteaterBaby } from './anteater-baby.js?v=410';
-import { nestling } from './young.js?v=410';
-import { anteaterDraw } from './rig-beasts.js?v=410';
-import { frogBody, crabBody } from './shore-bodies.js?v=410';
-import { scorpionBody } from './scorpion-body.js?v=410';
-import { turtleBody } from './sea-turtle.js?v=410';
-import { tortoiseBody } from './tortoise-body.js?v=410';
-import { fishDraw, sharkDraw, orcaDraw, chickDraw, babyDraw } from './rig-water.js?v=410';
-import { jaguarBody, caimanBody, anteaterBody } from './bodies.js?v=410';
-import { heronDraw } from './rig-heron.js?v=410';
-import { parrotBody, toucanBody } from './jungle-birds-body.js?v=410';
-import { slothBody } from './sloth-body.js?v=410';
-import { sealBody, penguinBody, polarBody } from './cold-bodies.js?v=410';
-import { duckBody, raptorBody, owlFly, owlPerch, swallowBody, batBody } from './avian.js?v=410';
+import { motion } from './rig-kit.js?v=411';
+import { charred } from './burning.js?v=411';
+import { marked } from './marks.js?v=411';
+import { monkeyBody } from './primate.js?v=411';
+import { monkeyBaby } from './monkey-baby.js?v=411';
+import { anteaterBaby } from './anteater-baby.js?v=411';
+import { nestling } from './young.js?v=411';
+import { anteaterDraw } from './rig-beasts.js?v=411';
+import { frogBody, crabBody } from './shore-bodies.js?v=411';
+import { scorpionBody } from './scorpion-body.js?v=411';
+import { turtleBody } from './sea-turtle.js?v=411';
+import { tortoiseBody } from './tortoise-body.js?v=411';
+import { fishDraw, sharkDraw, orcaDraw, chickDraw, babyDraw } from './rig-water.js?v=411';
+import { jaguarBody, caimanBody, anteaterBody } from './bodies.js?v=411';
+import { heronDraw } from './rig-heron.js?v=411';
+import { parrotBody, toucanBody } from './jungle-birds-body.js?v=411';
+import { slothBody } from './sloth-body.js?v=411';
+import { sealBody, penguinBody, polarBody } from './cold-bodies.js?v=411';
+import { duckBody, raptorBody, owlFly, owlPerch, swallowBody, batBody } from './avian.js?v=411';
 
 const DRAW = { seal: sealBody, penguin: penguinBody, polar: polarBody, parrot: parrotBody, toucan: toucanBody, sloth: slothBody, monkey: (c, s, t, o) => (c.young && c.mom ? monkeyBaby : monkeyBody)(c, s, t, o), duck: duckBody, owl: (c, s, t, o) => c.young && c.nest ? nestling(c, s, t) : (c.s === 'perch' || c.s === 'eat' || c.s === 'roost' ? owlPerch(c, s, t, o) : owlFly(c, s, t)), eagle: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), vulture: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), heron: (c, s, t, o) => (c.young && c.nest ? nestling : heronDraw)(c, s, t, o),
   swallow: (c, s, t, o) => (c.young && c.inNest && c.s === 'roost' ? nestling : swallowBody)(c, s, t, o), fish: fishDraw, shark: sharkDraw, orca: orcaDraw, bat: batBody, jaguar: jaguarBody, anteater: (c, s, t, o) => (c.young && c.mom && c.mom.carry ? anteaterBaby : anteaterBody)(c, s, t, o), frog: frogBody, crab: crabBody, scorpion: scorpionBody, turtle: turtleBody, tortoise: tortoiseBody, caiman: caimanBody };

@@ -4,6 +4,7 @@
 // él. Una vez por año, si comieron bien, nacen de 2 a 4 pichones que asoman el pico pidiendo comida y los padres
 // les llevan bichos; a los dos días ya vuelan. (En partidas viejas pueden quedar algunas de viaje: vuelven las que aguantaron el
 // viaje (más los pichones de ese año): no aparecen de la nada.
+import { mapArea } from './area.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
@@ -108,7 +109,7 @@ export function keepSwallows(grid, w, rng, list, env, cs) {
   for (const b of birds) if (nests[b.nest]?.gone && b.s !== 'leave') { const n = nestSpot(grid, w, rng); if (n) { nests.push({ ...n, built: false }); b.nest = nests.length - 1; } }
   let news = null;
   if (cs.swInit == null) {                                              // el primer año: las que vienen del sur
-    cs.swInit = true; cs.swSouth = clamp(Math.round(grid.w * grid.h / 2400), 4, 12);
+    cs.swInit = true; cs.swSouth = clamp(Math.round(mapArea(grid.w, grid.h) / 2400), 4, 12);
   }
   // llegan las que venían en viaje, de a parejas
   const away = list.filter(c => c.k === 'swallow' && c.away && !c.gone);

@@ -42,7 +42,7 @@ const dry = t => t && (DEAD[t[0]] ?? DEAD.oak);
 export function wildTreeKind(map, i) {
   return map.rad?.[i] ? dry(livingTree(map, i, map.under?.[i] ?? B.meadow)) : livingTree(map, i, map.bio[i]);
 }
-const livingTree = (map, i, bio) => map.oasis?.[i] ? (hash(i % map.W, (i / map.W) | 0, map.seed + 5) < (map.oasis[i] === 2 ? 0.3 : 0.12) ? KIND.date : null) : treeFor(bio, hash(i % map.W, (i / map.W) | 0, map.seed + 5) / (bio === B.jungle ? thicket(map, i) : bio === B.frost ? stand(map, i) : bio === B.savanna ? clump(map, i) : 1), hash(i % map.W, (i / map.W) | 0, map.seed + 6), hash(i % map.W, (i / map.W) | 0, map.seed + 9));
+const livingTree = (map, i, bio) => map.painted?.[i] === B.iceisle ? null : map.oasis?.[i] ? (hash(i % map.W, (i / map.W) | 0, map.seed + 5) < (map.oasis[i] === 2 ? 0.3 : 0.12) ? KIND.date : null) : treeFor(bio, hash(i % map.W, (i / map.W) | 0, map.seed + 5) / (bio === B.jungle ? thicket(map, i) : bio === B.frost ? stand(map, i) : bio === B.savanna ? clump(map, i) : 1), hash(i % map.W, (i / map.W) | 0, map.seed + 6), hash(i % map.W, (i / map.W) | 0, map.seed + 9));
 
 // Árboles que plantan los aldeanos (fuera del pueblo): forma y follaje fijos por tipo. Del 5 al 13, los frutales del monte; después, los de la selva.
 export const PLANTED = [null, ['oak', 'green'], ['birch', 'birch'], ['pine', 'pine'], ['oak', 'autumn'], KIND.apple, KIND.cherry, KIND.orange, KIND.walnut, KIND.olive, KIND.banana, KIND.palm, KIND.saguaro, KIND.date, KIND.mahogany, KIND.ceiba, ['acacia', 'acacia'], KIND.baobab];

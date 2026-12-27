@@ -3,9 +3,9 @@
 import { readPixels } from '../render/read-pixels.js';
 import { vnoise } from '../render/noise.js';
 import { hash } from '../core/rng.js';
-import { half, treeFrame, termiteFrame } from '../render/plants.js?v=410';
-import { houseFrame } from '../render/houses.js?v=410';
-import { GOD_ART } from './icons-god.js?v=410';
+import { half, treeFrame, termiteFrame } from '../render/plants.js?v=411';
+import { houseFrame } from '../render/houses.js?v=411';
+import { GOD_ART } from './icons-god.js?v=411';
 
 const N = 40, hx = s => s.split(' ').map(c => '#' + c);
 const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');
@@ -83,6 +83,15 @@ const ART = {
       const u = (x + 0.5 - 19) / 9, top = 27 - 21 * Math.max(0, 1 - Math.abs(u + 0.15) ** 0.85) - (Math.abs(u - 0.55) < 0.25 ? 3 : 0) + (vnoise(x / 2, 3, 19) - 0.5) * 3, foot = 27 + 2 * Math.sqrt(Math.max(0, 1 - u * u));
       if (Math.abs(u) >= 1 || y < top || y > foot) return null;
       return u < -0.12 + (y - 14) * 0.015 ? [S, 4 - (vnoise(x / 2, y / 2, 20) > 0.62 ? 1.4 : 0)] : [I, 2 + (vnoise(x / 1.6, y / 4, 21) - 0.5) * 3 + (y - top < 1.2 ? 2 : 0) - (foot - y < 1.5 ? 1 : 0)];
+    });
+  },
+  iceisle(p) {                                                              // un bloque de hielo entero, con dos picos y las paredes azules
+    const S = hx('8e9ec2 b0bfdd cfdaed e6edf7 f6f9fd'), I = hx('4f8fbe 6fb0d6 93cbe6 b9e1f1 dcf2fa');
+    clod(p, S, { side: I });
+    for (const [cx, w, h, foot] of [[14, 9, 21, 24], [27, 7, 14, 25]]) p.each((x, y) => {
+      const u = (x + 0.5 - cx) / w, top = foot - h * Math.max(0, 1 - Math.abs(u + 0.1) ** 0.85) + (vnoise(x / 2, cx, 19) - 0.5) * 3, base = foot + 2.4 * Math.sqrt(Math.max(0, 1 - u * u));
+      if (Math.abs(u) >= 1 || y < top || y > base) return null;
+      return u < -0.08 + (y - foot + 11) * 0.015 ? [S, 4 - (vnoise(x / 2, y / 2, 20) > 0.62 ? 1.4 : 0)] : [I, 2 + (vnoise(x / 1.6, y / 4, 21) - 0.5) * 3 + (y - top < 1.2 ? 2 : 0) - (base - y < 1.5 ? 1 : 0)];
     });
   },
   dry(p) {

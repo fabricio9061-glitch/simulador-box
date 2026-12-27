@@ -81,14 +81,15 @@ const opened = (o, tick) => o.r * Math.sqrt(Math.max(0, (o.until - tick) / (o.un
 const thawed = (cs, x, y, tick) => !!cs.thaw?.some(o => Math.hypot(o.x - x, o.y - y) < opened(o, tick));
 const newId = cs => (cs.bergId = (cs.bergId ?? 0) + 1);
 export const make = (cs, x, y, r, m, rng, tick, o = {}) => ({ id: newId(cs), x, y, r, m, q: 0.66 + rng() * 0.14, sd: Math.round(rng() * 6283) / 1000, vx: 0, vy: 0, rock: 0, born: tick, ...o });
-export const bergRoom = grid => { const { land, ice } = coldShore(grid), n = land.length; return (n < ENOUGH ? 0 : Math.max(2, Math.min(6, 1 + Math.round(n / 16)))) + Math.min(16, Math.round(ice.length / 70)); };
-export const floeRoom = grid => Math.min(120, Math.round(coldShore(grid).ice.length / 14));
+export const bergRoom = grid => { const { land, ice, isle } = coldShore(grid), n = land.length; if (isle.length > 8) return 3; return (n < ENOUGH ? 0 : Math.max(2, Math.min(6, 1 + Math.round(n / 16)))) + Math.min(16, Math.round(ice.length / 70)); };
+// Placas, pocas: lo grande es la isla, no un montón de islitas (pedido del dueño). Sin isla (partidas viejas) hacen falta algunas más, que son el único piso.
+export const floeRoom = grid => { const { ice, isle } = coldShore(grid); return isle.length > 8 ? Math.min(16, Math.round(ice.length / 60)) : Math.min(48, Math.round(ice.length / 28)); };
 export const isBerg = b => !b.flat && firm(b);
 const bergs = cs => cs.bergs.filter(isBerg).length;
 
 // Se desprende uno de la costa nevada: aparece pegado a la orilla y se va para afuera.
 function calve(grid, rng, tick, cs, m = 1, far = false) {
-  const { land, sea, ice } = coldShore(grid); if (!sea) return null;
+  const C = coldShore(grid), { sea, ice } = C, land = C.isle.length > 8 ? C.isle : C.land; if (!sea) return null;   // si hay isla de hielo, solo de ella: a la costa no le aparece ninguno pegado
   if (ice.length && (!land.length || rng() < 0.6)) { const b = adrift(grid, rng, tick, cs, m); if (b) return b; }
   if (!land.length) return null;
   for (let k = 0; k < 90; k++) {
@@ -116,7 +117,7 @@ function adrift(grid, rng, tick, cs, m, flat = false) {
 export function freezeSea(grid, rng, tick, cs, max = 3, fresh = false, brush = false) {
   cs.bergs ??= []; let room = floeRoom(grid);
   if (cs.thaw?.length) { cs.thaw = cs.thaw.filter(o => o.until > tick); const { ice } = coldShore(grid); room = Math.round(room * (1 - ice.filter(i => thawed(cs, i % grid.w + 0.5, ((i / grid.w) | 0) + 0.5, tick)).length / (ice.length || 1))); }   // las que faltan por una bomba no se amontonan en otro lado
-  let n = cs.bergs.reduce((s, b) => s + (b.flat ? 1 : 0), 0); if (n >= room) return;
+  let n = cs.bergs.reduce((s, b) => s + (b.flat && !b.melt ? 1 : 0), 0); if (n >= room) { for (const b of cs.bergs) if (n > room + 1 && b.flat && !b.melt) { b.melt = 1; n--; } return; }   // sobran: se van derritiendo
   const bare = brush || (n < room * 0.4 && !cs.thaw?.length);                                  // lo acaban de poner: ya vienen algo crecidas, y con sus icebergs
   if (bare && !fresh && bergs(cs) < bergRoom(grid)) adrift(grid, rng, tick, cs, 0.6 + rng() * 0.4);
   for (let k = 0; k < max && n < room; k++) if (adrift(grid, rng, tick, cs, fresh ? 0.7 + rng() * 0.3 : bare ? 0.5 : 0.12, true)) n++;
@@ -125,7 +126,7 @@ export function freezeSea(grid, rng, tick, cs, max = 3, fresh = false, brush = f
 function crumbs(grid, b, rng, tick, cs, n) {
   for (let k = 0; k < n; k++) {
     const a = rng() * Math.PI * 2, d = radius(b) + 0.7 + rng() * 0.9, c = make(cs, b.x + Math.cos(a) * d, b.y + Math.sin(a) * d * b.q, 0.22 + rng() * 0.3, 1, rng, tick, { vx: Math.cos(a) * 0.004, vy: Math.sin(a) * 0.004 });
-    if (cs.bergs.reduce((s, o) => s + (o.flat || o.bit ? 0 : 1), 0) < 30 && fits(grid, c, c.x, c.y)) cs.bergs.push(c);
+    if (cs.bergs.reduce((s, o) => s + (o.flat || o.bit ? 0 : 1), 0) < (coldShore(grid).isle.length > 8 ? 8 : 24) && fits(grid, c, c.x, c.y)) cs.bergs.push(c);
   }
 }
 export function initBergs(grid, rng, tick, cs) {
@@ -149,7 +150,7 @@ export function bergTick(w, grid, rng, tick, cs) {
     if (b.flat && (tick + b.id) % 4) continue;                           // las placas son muchas y van despacio: cada una, un paso cada 4 ticks
     const i = tileI(grid, b.x, b.y), away = cold(i), big = firm(b), R = radius(b);
     if (b.bit) b.m -= 1.7 / DAY;                                         // las esquirlas se deshacen en medio día
-    else if (b.flat) b.m = C.chill[i] === 0 ? Math.min(1, b.m + 6.4 / DAY) : b.m - 5.6 / DAY;   // la placa crece en su mar y afuera se deshace en menos de un día
+    else if (b.flat) b.m = C.chill[i] === 0 && !b.melt ? Math.min(1, b.m + 6.4 / DAY) : b.m - 5.6 / DAY;   // la placa crece en su mar y afuera se deshace en menos de un día
     else b.m -= (away > 60 ? 3 : 1 + Math.max(0, away - 14) * 0.08) * (big ? C.chill[i] === 0 ? 0.6 : 1 : 9) / LIFE * (b.stuck > DAY ? 1.4 : 1);
     if (b.m <= 0.03 || i < 0 || !seaWetAt(grid, b.x, b.y)) { b.gone = gone = true; if (big) burst(b.x, b.y, 'splash'); continue; }
     if (big && !b.flat && tick % 400 === 0 && rng() < 0.05) crumbs(grid, b, rng, tick, cs, 1);
