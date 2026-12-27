@@ -1,16 +1,16 @@
 // Las medallas de los logros: un aro de bronce, plata u oro con una escena adentro, hecha con los dibujos del juego (el mismo animal, la misma
 // casa). Si una especie o un edificio se redibuja, su medalla cambia sola. Sin ganar, la misma medalla en gris; las secretas, con un candado.
 import { readPixels } from '../render/read-pixels.js';
-import { beastFrame } from '../render/beasts.js?v=394';
-import { humanFrame } from '../render/rig-human.js?v=394';
-import { portrait } from '../render/portrait.js?v=394';
-import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=394';
-import { boatArt } from '../render/yard.js?v=394';
+import { beastFrame } from '../render/beasts.js?v=395';
+import { humanFrame } from '../render/rig-human.js?v=395';
+import { portrait } from '../render/portrait.js?v=395';
+import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=395';
+import { boatArt } from '../render/yard.js?v=395';
 import { SPECIES } from '../data/species.js';
 import { hash } from '../core/rng.js';
-import { iconCanvas } from './icons.js?v=394';
-import { landCanvas } from './icons-land.js?v=394';
-import { townCanvas } from './icons-town.js?v=394';
+import { iconCanvas } from './icons.js?v=395';
+import { landCanvas } from './icons-land.js?v=395';
+import { townCanvas } from './icons-town.js?v=395';
 
 export const SIZE = 48;
 const hx = s => s.split(' ').map(c => '#' + c), { hypot, max, min, round } = Math;

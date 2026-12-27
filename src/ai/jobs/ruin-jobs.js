@@ -5,8 +5,8 @@ import { beside, homeOf } from '../bedtime.js';
 import { take } from '../../entities/inventory.js';
 import { practice } from '../../world/skills.js';
 import { burst } from '../../core/fx.js';
-import { calmFor, shelterWhy } from '../../world/shelter.js?v=394';
-import { mended, theRuin, toMend } from '../../world/ruins.js?v=394';
+import { calmFor, shelterWhy } from '../../world/shelter.js?v=395';
+import { mended, theRuin, toMend } from '../../world/ruins.js?v=395';
 
 const arrived = (w, e) => !w.get(e, 'Mover').path.length;
 const goBy = (ctx, e, to, maxNodes = 6000) => {
@@ -17,7 +17,7 @@ const goBy = (ctx, e, to, maxNodes = 6000) => {
 const IN = { peligro: 'Refugiándose en su casa', grito: 'Encerrándose en su casa por el grito', tornado: 'Refugiándose del tornado en su casa', tormenta: 'Esperando en casa a que pase la tormenta' };
 
 export const RUIN_JOBS = {
-  Shelter: {
+  TakeCover: {
     label: 'Corriendo a refugiarse en su casa',
     start(ctx, e, job) {
       const { w } = ctx; job.hut = homeOf(w, e); job.why = shelterWhy(ctx, e); job.t = 0; job.until = 0;

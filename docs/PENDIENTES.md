@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v394 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v395 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -14,9 +14,8 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 
 De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
 
-1. **Que los animales vuelvan a buscar refugio.** `RUIN_JOBS.Shelter` (refugiarse en la casa, de la gente) tiene el mismo nombre que `Shelter` en `animal-jobs.js` y la tapa en `systems/ai.js`: con lluvia, nieve o calor el animal elige refugiarse y la tarea falla. Encontrado en la v394.
-2. **Nutrias** (26 dic: "investigalas bien comportamientos etc busca en google"). Páginas para empezar, todavía sin leer: animaldiversity.org/accounts/Lutra_lutra, wildlifeonline.me.uk (European otter) y discoverwildlife.com (otters of the world).
-3. **Perros y gatos** (26 dic). No aparecen en ningún bioma: solo se sacan del menú. Antes, investigar cómo se comportan los animales domésticos con la gente y cómo la gente trata a los perros y a los gatos, y contarle al dueño lo que se encontró en pocas líneas, con las fuentes. Una familia de aldeanos decide por su cuenta tener una mascota, y pueden dejarla entrar a la casa.
+1. **Nutrias** (26 dic: "investigalas bien comportamientos etc busca en google"). Páginas para empezar, todavía sin leer: animaldiversity.org/accounts/Lutra_lutra, wildlifeonline.me.uk (European otter) y discoverwildlife.com (otters of the world).
+2. **Perros y gatos** (26 dic). No aparecen en ningún bioma: solo se sacan del menú. Antes, investigar cómo se comportan los animales domésticos con la gente y cómo la gente trata a los perros y a los gatos, y contarle al dueño lo que se encontró en pocas líneas, con las fuentes. Una familia de aldeanos decide por su cuenta tener una mascota, y pueden dejarla entrar a la casa.
 
 Lo que sigue son ideas ya habladas, sin empezar:
 
