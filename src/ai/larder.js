@@ -14,11 +14,12 @@
 // cazan con la nariz lo encuentran solo de más cerca. Cualquiera puede robarlo: el dueño, si está cerca, lo defiende
 // (ai/spoils.js).
 import { TICKS_PER_DAY } from '../core/time.js';
+import { cada } from '../data/snake-kinds.js?v=396';
 import { KG, NEED } from './diet.js';
 import { floatText, burst } from '../core/fx.js';
 import { SPECIES } from '../data/species.js';
 
-export const KEEP = { polar: 'stay', wolf: 'stay', bear: 'cover', fox: 'bury', snake: 'whole', jaguar: 'drag', caiman: 'stash', eagle: 'perch', owl: 'perch', shark: 'circle' };
+export const KEEP = { polar: 'stay', wolf: 'stay', bear: 'cover', fox: 'bury', snake: 'whole', ...cada('whole'), jaguar: 'drag', caiman: 'stash', eagle: 'perch', owl: 'perch', shark: 'circle' };
 const DAY = TICKS_PER_DAY;
 let seq = 1;
 const NAME = id => SPECIES[id]?.name?.toLowerCase() ?? ({ seal: 'foca', penguin: 'pingüino', polar: 'oso polar', jaguar: 'jaguar', caiman: 'cocodrilo', eagle: 'águila', owl: 'búho', shark: 'tiburón', orca: 'orca', vulture: 'buitre', duck: 'pato', monkey: 'mono', parrot: 'loro', toucan: 'tucán', sloth: 'perezoso', heron: 'garza', turtle: 'tortuga marina', tortoise: 'tortuga de tierra', anteater: 'oso hormiguero', frog: 'rana', scorpion: 'escorpión', crab: 'cangrejo', bat: 'murciélago', swallow: 'golondrina', person: 'aldeano', human: 'aldeano' }[id] ?? id);

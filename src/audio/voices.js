@@ -228,6 +228,8 @@ function buzz(I, r, f, dur, whine = 1) {                                  // las
 function bubbles(r, n, f) { return series(n, () => r.in(0.04, 0.13), () => { const d = r.in(0.05, 0.1), a = f * r.in(0.7, 1.5); return [tone({ dur: d, f0: [[0, a], [d, a * 1.7]], amp: env(d, 0.006, d * 0.7) }, r), r.in(0.5, 1)]; }); }
 
 const FALL = { howl: 'call', love: 'call', angry: 'alarm', alarm: 'call', hurt: 'alarm', baby: 'call', happy: 'call' };
+V.cobra = V.boa = V.snake;
+V.viper = { call: (I, r) => hiss({ dur: 0.7, amp: spread(0.7, [0, 1, 0.3, 1, 0.3, 0.9, 0]), bands: [[3200, 1, 1], [6400, 1, 0.7]] }, r), angry: (I, r) => hiss({ dur: 1.3, amp: spread(1.3, [0, 1, 0.2, 1, 0.2, 1, 0.2, 1, 0]), bands: [[3000, 1, 1], [6200, 1, 0.8]] }, r) };   // raspa las escamas entre sí
 export function hasVoice(id, call) { return !!V[id]?.[call]; }
 // ¿Qué llamado hace de verdad esta especie cuando se le pide este?
 export function callOf(id, call) { const s = V[id]; if (!s) return null; let c = call; for (let i = 0; i < 3 && c && !s[c]; i++) c = FALL[c]; return s[c] ? c : s.call && call !== 'sleep' ? 'call' : null; }

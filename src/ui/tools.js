@@ -51,7 +51,10 @@ export const TOOLS = [
   { id: 'rabbit', label: 'Conejo',  color: '#b59a7a', cat: 'life', role: 'wild', spawn: 'rabbit' },
   { id: 'mouse', label: 'Ratón',    color: '#8a7460', cat: 'life', role: 'wild', spawn: 'mouse' },
   { id: 'fox',   label: 'Zorro',    color: '#d9772b', cat: 'life', role: 'hunt', spawn: 'fox' },
-  { id: 'snake', label: 'Serpiente', color: '#7a5a30', cat: 'life', role: 'hunt', spawn: 'snake' },
+  { id: 'snake', label: 'Culebra', color: '#6f7a45', cat: 'life', role: 'hunt', spawn: 'snake' },
+  { id: 'viper', label: 'Víbora cornuda', color: '#c9a468', cat: 'life', role: 'hunt', spawn: 'viper' },
+  { id: 'cobra', label: 'Cobra', color: '#8a6a34', cat: 'life', role: 'hunt', spawn: 'cobra' },
+  { id: 'boa', label: 'Boa', color: '#b08a5c', cat: 'life', role: 'hunt', spawn: 'boa' },
   { id: 'deer',  label: 'Ciervo',   color: '#a8703f', cat: 'life', role: 'wild', spawn: 'deer' },
   { id: 'meerkat', label: 'Suricata', color: '#b89a6e', cat: 'life', role: 'wild', spawn: 'meerkat' },
   { id: 'ratel', label: 'Tejón de la miel', color: '#cfc8ba', cat: 'life', role: 'hunt', spawn: 'ratel' },
@@ -119,11 +122,11 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { iconURL } from './icons.js?v=393';
-import { townIcon } from './icons-town.js?v=393';
-import { landIcon } from './icons-land.js?v=393';
-import { iconHD } from './icons-hd.js?v=393';
-import { lifeIcon } from './icons-life.js?v=393';
+import { iconURL } from './icons.js?v=396';
+import { townIcon } from './icons-town.js?v=396';
+import { landIcon } from './icons-land.js?v=396';
+import { iconHD } from './icons-hd.js?v=396';
+import { lifeIcon } from './icons-life.js?v=396';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -158,7 +161,10 @@ const TIPS = {
   cow: 'Vacas y toros: se doman, dan leche', wolf: 'Lobos: cazan vacas, ovejas y conejos', sheep: 'Ovejas: dan lana', chicken: 'Gallinas: ponen huevos',
   rabbit: 'Conejos: se reproducen rápido; los cazan zorros, lobos, osos, serpientes y búhos', fox: 'Zorros: buenos cazadores de gallinas, patos, conejos y ratones',
   mouse: 'Ratones de campo: comen semillas y el trigo de los campos, y crían mucho. Los cazan zorros, serpientes y búhos',
-  snake: 'Serpientes: acechan quietas en el pasto y atacan de golpe a ratones, conejos y gallinas.', bear: 'Osos: fuertes; cada uno elige una cueva o cava su osera, donde duerme y tiene la cría; a veces dos pelean por la misma cueva', human: 'Aldeano: se suma a la aldea',
+  snake: 'Culebra: vive en la pradera y el bosque, nada muy bien y caza ranas y ratones. No tiene veneno: si la agarran, se hace la muerta',
+  viper: 'Víbora cornuda: vive en el desierto. Se entierra en la arena con los ojos y los cuernitos afuera, y espera a que pase un ratón. Es venenosa',
+  cobra: 'Cobra: vive en la sabana. Caza ratones y otras serpientes. Si alguien se le arrima, se para y abre el capuchón: es venenosa',
+  boa: 'Boa: vive en la selva, casi siempre enroscada en un árbol. No tiene veneno: atrapa a la presa y la aprieta', bear: 'Osos: fuertes; cada uno elige una cueva o cava su osera, donde duerme y tiene la cría; a veces dos pelean por la misma cueva', human: 'Aldeano: se suma a la aldea',
   deer: 'Ciervos: andan en manada por el bosque, pastan y comen bayas de las matas, y huyen rápido; los cazan lobos, osos y aldeanos', goat: 'Cabras: trepan colinas y montañas; se doman y dan leche',
   meerkat: 'Suricatas: viven en grupo en una madriguera. Mientras unas escarban, otra vigila parada en un lugar alto y avisa. Les enseñan a las crías a comer escorpiones',
   ratel: 'Tejón de la miel: anda solo, rompe panales, come serpientes y no le escapa a nadie. Se cava una cama nueva casi todas las noches',

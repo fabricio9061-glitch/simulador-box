@@ -1,4 +1,5 @@
 import { SPECIES } from '../data/species.js';
+import { SNAKES } from '../data/snake-kinds.js?v=396';
 import { canBreed } from '../systems/reproduction.js';
 import { GAME, huntingNow } from '../world/hunting.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -168,7 +169,7 @@ export function guarded(w, prey) {
 // los cazadores abundan, los que quedan son los que más saben esconderse.
 let G = null;
 export const senseGrid = grid => { G = grid; };
-const LOW = new Set(['meerkat', 'mouse', 'rabbit', 'snake', 'chicken']);
+const LOW = new Set(['meerkat', 'mouse', 'rabbit', ...SNAKES, 'chicken']);
 export const wary = (w, o, tick) => {
   const b = w.get(o, 'Brain'), p = w.get(o, 'Position');
   return b && p ? dangerAt(b, p.x, p.y, tick) + 0.8 * wariness(b, tick) : 0;
@@ -213,7 +214,7 @@ export function hideWhy(w, o, tick) {
 }
 export const hidden = (w, o, tick) => hideWhy(w, o, tick) != null;
 // Las gallinas duermen trepadas a una rama: de noche ni el zorro ni la serpiente las alcanzan.
-const roosting = (w, o) => w.get(o, 'Brain')?.asleep && SPECIES[w.get(o, 'Species').id].roosts && !w.has(o, 'Livestock');
+const roosting = (w, o) => w.get(o, 'Brain')?.perched != null || w.get(o, 'Brain')?.asleep && SPECIES[w.get(o, 'Species').id].roosts && !w.has(o, 'Livestock');
 // Cada cazador elige con sus gustos (los suyos, los que copió de la madre y de los de su manada): la presa que le gusta
 // la busca aunque esté un poco más lejos.
 export const preyNear = (w, e, r, tick) => {
@@ -269,7 +270,7 @@ export function eggNear(w, e, r) {
   const p = w.get(e, 'Position'), smelt = w.get(e, 'Brain')?.mem?.smell?.filter(m => m.k === 'huevos') ?? [];
   let best = null, bd = r;
   for (const g of w.query('Egg', 'Position')) {
-    if (w.get(g, 'Egg').penned) continue;
+    if (w.get(g, 'Egg').penned || w.get(g, 'Egg').species === w.get(e, 'Species').id) continue;
     const q = w.get(g, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
     if (d >= bd || (d > 3 && !smelt.some(m => Math.abs(m.x - q.x) <= 3 && Math.abs(m.y - q.y) <= 3))) continue;
     bd = d; best = g;

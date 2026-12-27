@@ -9,6 +9,7 @@
 // · A la serpiente no le escapan: la rodean con la cola parada y le bufan hasta que se va.
 // · A la mañana salen a la puerta y se paran a tomar sol de frente, con la panza oscura al calor.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
+import { isSnake } from '../data/snake-kinds.js?v=396';
 import { floatText, burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { hash } from '../core/rng.js';
@@ -188,7 +189,7 @@ function lookout(ctx, e, pals) {
 }
 const snakeBy = (w, e, r) => {
   const p = w.get(e, 'Position'); let best = null, bd = r;
-  for (const o of w.query('Species', 'Position', 'Health')) { if (w.get(o, 'Species').id !== 'snake' || w.get(o, 'Brain')?.asleep) continue; const d = dist(p, w.get(o, 'Position')); if (d < bd) { bd = d; best = o; } }
+  for (const o of w.query('Species', 'Position', 'Health')) { if (!isSnake(w.get(o, 'Species').id) || w.get(o, 'Brain')?.asleep || w.get(o, 'Brain')?.buried) continue; const d = dist(p, w.get(o, 'Position')); if (d < bd) { bd = d; best = o; } }
   return best;
 };
 

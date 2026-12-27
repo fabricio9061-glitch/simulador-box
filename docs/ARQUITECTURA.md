@@ -181,6 +181,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Las placas son icebergs con `flat`: están en la misma lista, `bergAt` las cuenta como piso, y dan un paso cada 4 ticks. `freezeSea` pone las que faltan, `floeRoom` dice cuántas. Para contar solo icebergs, `isBerg`.
 - `bergAt` busca en pedazos de 8x8 (`nearBy`), porque se lo llama miles de veces por tick.
 - **Bucear:** el que pesca pasa por debajo del hielo (`o.under`) y `surfacing` lo saca por el borde. **Trampa:** sin eso el hielo les corta el paso a los peces y los pingüinos se mueren de hambre. Si agregás algo que mire si una foca está arriba del hielo, descartá `c.under`.
+- **La comida de ahí** (v396): `iceShare` en `plankton.js` hace ricas las celdas con hielo, y el krill va solo hacia el plancton (`deepAt` lo deja arrimarse más a la costa si hay hielo). El que sale a buscar lejos usa `searchSpot(..., true)` y `diveTo` (`o.dive`): pasa por debajo de las placas sin subirse.
 
 ### Los de la nieve (`world/winter-coat.js`, v380)
 
@@ -205,6 +206,14 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Tejón: `FaceOff` lo planta frente a un cazador grande; el olor hace que el otro se retire.
 - Las madrigueras son las de `world/warren.js`, con `cap: 0` en `KIND`: no guardan comida, así que con lluvia o de noche aguantan adentro con más hambre que un conejo.
 - **Trampa:** si el tejón tiene a la suricata como presa, el grupo se pasa el día escondido. Por eso no está en su lista.
+
+### Serpientes (`data/snake-kinds.js`, `data/snakes.js`, `ai/snakes.js`, v394)
+
+- La culebra conserva el id `snake` (por las partidas viejas). Las otras son `viper`, `cobra` y `boa`. **No preguntes `id === 'snake'`:** usá `isSnake(id)`, y `VENOMOUS` para el veneno. `cada(v)` llena una tabla para las tres nuevas.
+- Marcas en `Brain`: `buried` (víbora bajo la arena), `perched` (árbol donde está la boa), `toLay` (huevos por poner). `Mover.stroke` es que nada por gusto: `flood.js` no la saca del agua.
+- `BurySand` y `Perch` esperan quietas; `lurk` avisa a `Hunt` cuando algo pasa cerca. La boa agarra en `Hunt` y sigue en `squeeze`. `eggLayer` en la especie hace que la preñez termine en `LayEggs`, en un lugar despejado (`openSpot`).
+- `ai/wants.js` saca los nombres de `JOBS`, en `systems/ai.js`: una tabla de tareas nueva se suma solo ahí. **Trampa:** dos tareas con el mismo nombre en tablas distintas se tapan. Pasó con `Shelter` (animales) y la de la gente, que desde la v395 es `TakeCover`.
+- **Trampa:** importar un módulo una vez con `?v=N` y otra sin nada lo carga dos veces, cada copia con su memoria. Todos los que lo importan van igual.
 
 ### Cerdo hormiguero (`ai/aardvarks.js`, `data/diggers.js`, v390)
 

@@ -7,18 +7,19 @@
 // patas. Tierra, pasto y ramas (el oso), hojas del monte (el jaguar); lo que enterró el zorro no se ve: queda la tierra removida.
 // El cuadro se pinta una sola vez y se guarda: un muerto no se mueve.
 import { readPixels } from './read-pixels.js';
-import * as KIT from './rig-kit.js?v=393';
-import * as BODY from './body.js?v=393';
-import * as BEASTS from './beasts.js?v=393';
-import * as BIG from './bodies.js?v=393';
-import * as PRI from './primate.js?v=393';
+import { isSnake } from '../data/snake-kinds.js?v=396';
+import * as KIT from './rig-kit.js?v=396';
+import * as BODY from './body.js?v=396';
+import * as BEASTS from './beasts.js?v=396';
+import * as BIG from './bodies.js?v=396';
+import * as PRI from './primate.js?v=396';
 import { FISH_SP } from '../world/pond-life.js';
-import { paintFish } from './fish.js?v=393';
-import * as AVI from './avian.js?v=393';
-import * as SHORE from './shore-bodies.js?v=393';
-import { critterRig } from './critter-rig.js?v=393';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=393';
-import { flesh, limb, voval, tuft } from './flesh.js?v=393';
+import { paintFish } from './fish.js?v=396';
+import * as AVI from './avian.js?v=396';
+import * as SHORE from './shore-bodies.js?v=396';
+import { critterRig } from './critter-rig.js?v=396';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=396';
+import { flesh, limb, voval, tuft } from './flesh.js?v=396';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 
@@ -66,7 +67,7 @@ const fade = (col, rot) => {                                              // sin
 };
 function bodyFor(o, st, rot, blood) {
   const id = o.species ?? o.k;
-  if (id === 'snake') return snake(o, st, rot, blood);
+  if (isSnake(id)) return snake(id, o, st, rot, blood);
   if (id === 'pfish') return fish(o, st, rot);
   const D = BEASTS.deadDef?.(id, o) ?? critDef(id, o);
   return D ? lying(D, o, st, rot, blood) : flipped(id, o, st, rot, blood);
@@ -146,13 +147,13 @@ function wounds(B, P, st, blood, y0, rm, hx, sx) {
   }
 }
 // La serpiente: floja, en una onda larga, con la panza clara para arriba en la mitad del cuerpo.
-function snake(o, st, rot, blood) {
+function snake(id, o, st, rot, blood) {
   const k = (o.shrink ?? 0.55) / 0.55, c = mix(o.color ?? '#7a5a30', '#6e6a54', [0.12, 0.3, 0.48][rot]), belly = mix(c, '#f0e0a0', 0.55), n = 20;
   return { w: 24 * k, h: 5, paint: () => {
     origin(GX, GY);
     const S = [];
     for (let i = 0; i <= n; i++) { const u = i / n; S.push([(-13 + 25 * u) * k, -2.5 + Math.sin(u * 7.5 + o.seed * 6) * 2 * k, i < 2 ? 0.6 : i < 5 ? 1.1 : 1.8]); }
-    const spot = mix(SPECIES.snake?.spot ?? '#d8c070', '#6e6a54', 0.25), dk = shade(c, 0.7), spots = [];
+    const spot = mix(SPECIES[id].spot ?? '#d8c070', '#6e6a54', 0.25), dk = shade(c, 0.7), spots = [];
     for (let u = 4; u < 34; u += 4.2) if (u < 10 || u > 21) spots.push([u, -0.4, 2.4, spot]);
     flesh(S.slice(0, 8), { base: c, belly, spot: dk }, { spots }); flesh(S.slice(12), { base: c, belly, spot: dk }, { spots });
     flesh(S.slice(7, 13), { base: belly }, { bias: 0.1 });                // el tramo que quedó panza arriba, con sus escudos

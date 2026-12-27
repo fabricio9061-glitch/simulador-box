@@ -2,16 +2,18 @@
 // · el cono de lo que ve (hasta dónde y hacia dónde mira) y el círculo de hasta dónde oye a alguien que corre;
 // · una línea hacia el peligro que está vigilando, o hacia donde sonó la alarma que oyó;
 // · los lugares que recuerda, cada uno con un cartelito pixel art (peligro, lo que comió ahí, agua); cuanto más fresco, más se ve.
-import { TILE } from './terrain-render.js';
+import { TILE } from './terrain-render.js?v=396';
+import { cada } from '../data/snake-kinds.js?v=396';
 import { SPECIES } from '../data/species.js';
 import { sightOf, fovOf, heading, strength, hearRange, alarmFresh, OTHER } from '../ai/mind.js';
 import { FOODWEB, PRODUCERS, FISH_ID } from '../data/foodweb.js';
-import { mindIcon } from './mind-icons.js';
+import { mindIcon } from './mind-icons.js?v=396';
 import { sightC, hearC, headingC, sensesOf, dozing } from '../world/critter-mind.js';
 import { NOSE, scentTrail } from '../ai/smell.js';
 import { reachAt } from '../world/scent.js';
 
 const KINDS = [['danger', '255,96,80'], ['food', '132,214,96'], ['water', '96,176,255'], ['smell', '206,170,246']];
+const TREMOR = 'Siente el suelo temblar hasta acá (oye poco)', TONGUE = 'Huele con la lengua hasta acá';
 const SMELL_COL = '206,170,246';
 
 export function drawMind(ctx, w, cam, e, alpha, tick) {
@@ -48,8 +50,8 @@ let EATER = null, NOSE_NOW = null, WIND = null, WORDS_NOW = null;
 // agua. El murciélago se guía por su eco. La víbora huele con la lengua, siente el suelo temblar y oye poco (por la
 // mandíbula). De las aves de la isla, la que usa el olfato es el buitre (huele la carroña); las demás se guían por la vista y el oído.
 const HEAR_TXT = { orca: 'Oye hasta acá: hace chasquidos y escucha el eco', whale: 'Oye hasta acá (bajo el agua el sonido llega lejos)', pfish: 'Siente y huele el agua hasta acá', shark: 'Siente y huele el agua hasta acá',
-  tadpole: 'Siente el agua moverse hasta acá', krill: 'Siente el agua moverse hasta acá', bat: 'Su eco le llega hasta acá', snake: 'Siente el suelo temblar hasta acá (oye poco)' };
-const NOSE_TXT = { snake: 'Huele con la lengua hasta acá', vulture: 'Huele la carroña hasta acá', whale: 'Huele el aire hasta acá (al respirar)' };
+  tadpole: 'Siente el agua moverse hasta acá', krill: 'Siente el agua moverse hasta acá', bat: 'Su eco le llega hasta acá', snake: TREMOR, ...cada(TREMOR) };
+const NOSE_TXT = { snake: TONGUE, ...cada(TONGUE), vulture: 'Huele la carroña hasta acá', whale: 'Huele el aire hasta acá (al respirar)' };
 const senseWords = k => [HEAR_TXT[k] ?? 'Oye hasta acá', NOSE_TXT[k] ?? 'Huele hasta acá'];
 const NOSE_MIN = 1.6;                                                    // menos que esto casi no huele: no se dibuja
 // El viento de ahora (lo pone main.js): para dibujar hasta dónde le llega el olor.

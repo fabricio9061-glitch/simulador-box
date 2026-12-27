@@ -14,6 +14,7 @@
 // · Lo que cada uno aprende: si pasó hambre con la despensa vacía, desde ahí guarda más; las crías
 //   salen con la costumbre de la madre. Si se la asaltaron, puede mudarse a otra parte.
 import { dislike } from './habitat.js';
+import { isSnake } from '../data/snake-kinds.js?v=396';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
@@ -320,7 +321,7 @@ export function warrenOptions(ctx, e, sp, n, restTime, milk, o) {
     return;
   }
   // Cazadores de madriguera: el zorro escarba, la serpiente se mete. Solo con hambre y si no ve otra presa.
-  if ((id === 'fox' || id === 'snake') && !milk && lifeStage(w, e) !== 'young' && !w.get(e, 'Livestock')) {
+  if ((id === 'fox' || isSnake(id) && id !== 'boa') && !milk && lifeStage(w, e) !== 'young' && !w.get(e, 'Livestock')) {
     const job = b.job?.type;
     if (job === 'RaidBurrow') { o.RaidBurrow = 0.9; return; }
     if (n.hunger > 0.55 || (o.Hunt ?? 0) > 0 || tick < (b.raidAt ?? 0)) { o.RaidBurrow = 0; return; }
@@ -385,7 +386,7 @@ export function warrenThought(w, e, tick) {
     case 'VisitKits': return 'Voy a amamantar a mis crías a la madriguera.';
     case 'StayIn': return 'Espero a mamá en el nido.';
     case 'HoleUp': { const y = b.job?.why; return y === 'frío' ? 'Afuera hiela: me quedo abajo, calentito.' : y === 'susto' ? 'Todavía tengo el susto: mejor me quedo adentro un rato.' : y === 'día' ? 'Es de día: duermo en el nido y salgo cuando oscurezca.' : y === 'ave' ? `Estos días anda ${kindName(b.job?.k ?? 'owl')} cazando por acá. Ya comí: me quedo adentro.` : 'Que pare de caer agua: acá abajo estoy seco.'; }
-    case 'RaidBurrow': { const me = w.get(e, 'Species').id; return me === 'snake' ? 'Huelo ratones en ese agujero: me meto por el túnel.' : me === 'boar' || me === 'pig' || me === 'cerdoli' ? 'Huelo comida guardada ahí abajo: hozo hasta encontrarla.' : 'Ahí abajo hay conejos: escarbo la entrada.'; }
+    case 'RaidBurrow': { const me = w.get(e, 'Species').id; return isSnake(me) ? 'Huelo ratones en ese agujero: me meto por el túnel.' : me === 'boar' || me === 'pig' || me === 'cerdoli' ? 'Huelo comida guardada ahí abajo: hozo hasta encontrarla.' : 'Ahí abajo hay conejos: escarbo la entrada.'; }
   }
   if (cur === 'Sleep' && b.inDen) return `Zzz... ${fem ? 'segura' : 'seguro'} en mi madriguera.`;
   return '';
@@ -702,7 +703,7 @@ export const WARREN_JOBS = {
       const t = raidTarget(ctx, e);
       job.id = t?.id; job.ok = !!t && goTo(ctx, e, t.x, t.y, { adjacent: ['fox', 'boar', 'pig', 'cerdoli'].includes(ctx.w.get(e, 'Species').id), maxNodes: 1500 });
       const me = ctx.w.get(e, 'Species').id;
-      job.snake = me === 'snake'; job.rooter = me === 'boar' || me === 'pig' || me === 'cerdoli'; job.t = 0;
+      job.snake = isSnake(me); job.rooter = me === 'boar' || me === 'pig' || me === 'cerdoli'; job.t = 0;
       if (t) job.label = job.snake ? 'Se acerca a una cueva de ratones' : job.rooter ? 'Huele una despensa bajo tierra' : 'Olfatea una madriguera';
     },
     step(ctx, e, job) {
@@ -721,7 +722,7 @@ export const WARREN_JOBS = {
       const sp = SPECIES[me], R = residents(w, o.id, tick), inside = R.inside.filter(x => x !== e && w.has(x, 'Health') && (sp.prey ?? []).includes(w.get(x, 'Species').id));
       if (!job.started) {
         job.started = true; o.raid = { by: me, until: tick + 400 };
-        note(o, tick, me === 'snake' ? 'Una serpiente se metió por el túnel' : 'Un zorro escarbó la entrada');
+        note(o, tick, isSnake(me) ? 'Una serpiente se metió por el túnel' : 'Un zorro escarbó la entrada');
         for (const v of inside) remember(w.get(v, 'Brain'), 'danger', o.x, o.y, tick, 1.5, me);
       }
       o.raid = { by: me, until: Math.max(o.raid?.until ?? 0, tick + 100) };   // mientras dure el asalto
@@ -747,7 +748,7 @@ export const WARREN_JOBS = {
         if (!v) {                                                           // se escaparon todos: no queda nada
           o.raid = { by: me, until: tick + 60 };
           if (!job.snake && o.dmg >= 1) { o.prog = 0.6; o.dmg = 0.5; spill(o, 0.3); note(o, tick, 'El zorro la dejó medio derrumbada y no atrapó a nadie'); }
-          else note(o, tick, `${me === 'snake' ? 'La serpiente' : 'El zorro'} se fue sin nada`);
+          else note(o, tick, `${isSnake(me) ? 'La serpiente' : 'El zorro'} se fue sin nada`);
           b.raidAt = tick + 1500; return 'DONE';
         }
         const h = w.get(v, 'Health'); h.hp = 0; h.cause = sp.name.toLowerCase();
@@ -755,9 +756,9 @@ export const WARREN_JOBS = {
         { const q = w.get(v, 'Position'); q.x = o.x + 0.5; q.y = o.y + 0.75 - FEET; w.get(v, 'Mover').path.length = 0; }
         job.prey = v;
         if (!job.snake) { o.prog = 0.6; o.dmg = 0.5; spill(o, 0.3); }
-        note(o, tick, `${me === 'snake' ? 'La serpiente' : 'El zorro'} atrapó ${w.get(v, 'Brain').kit ? 'una cría' : 'a uno que dormía'}`);
+        note(o, tick, `${isSnake(me) ? 'La serpiente' : 'El zorro'} atrapó ${w.get(v, 'Brain').kit ? 'una cría' : 'a uno que dormía'}`);
         remember(b, 'food', o.x, o.y, tick, 1, w.get(v, 'Species').id);
-        floatText(o.x + 0.5, o.y - 0.2, me === 'snake' ? '¡Sss!' : '¡Lo sacó!', '#f0d0a0');
+        floatText(o.x + 0.5, o.y - 0.2, isSnake(me) ? '¡Sss!' : '¡Lo sacó!', '#f0d0a0');
         return 'RUNNING';
       }
       const c = w.get(job.prey, 'Carcass');
@@ -924,7 +925,7 @@ export function burrowCard(w, grid, o, tick, nameOf) {
   const owner = o.owner != null && w.has(o.owner, 'Health') ? nameOf(o.owner) : null;
   let act;
   if (!done(o)) act = `A medio cavar (${Math.round(o.prog * 100)}%)${owner ? ` · la cava ${owner}` : ''}`;
-  else if (raiders.length) act = `¡Hay ${raiders.some(e => w.get(e, 'Species').id === 'snake') ? 'una serpiente' : 'alguien'} adentro del túnel!`;
+  else if (raiders.length) act = `¡Hay ${raiders.some(e => isSnake(w.get(e, 'Species').id)) ? 'una serpiente' : 'alguien'} adentro del túnel!`;
   else if (o.raid?.by === 'human' && o.raid.until > tick) act = o.fill ? `La están tapando con tierra (${Math.round(o.fill * 100)}%)` : 'Hay gente en la entrada';
   else if (o.raid && o.raid.until > tick) act = '¡Un zorro está escarbando la entrada!';
   else act = prey.length ? `${prey.length - kits.length > 0 ? `${prey.length - kits.length} adentro` : ''}${prey.length - kits.length > 0 && kits.length ? ' · ' : ''}${kits.length ? `${kits.length} ${kits.length === 1 ? 'cría' : 'crías'} en el nido` : ''}` : `Vacía ahora: los ${K.who} andan afuera`;

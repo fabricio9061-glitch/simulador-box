@@ -28,10 +28,10 @@ export function shelterScore(ctx, e, o) {
   const { w, grid, tick } = ctx, b = w.get(e, 'Brain'), j = b.job, h = homeOf(w, e), n = w.get(e, 'Needs');
   if (h == null || w.has(e, 'Carcass')) return;
   const S = w.get(h, 'Structure'); if (S.kind !== 'hut' || homeUnsafe(w, grid, h)) return;      // en llamas: que valga escapar
-  const m = mindOf(w, e), inside = j?.type === 'Shelter' && b.inside;
+  const m = mindOf(w, e), inside = j?.type === 'TakeCover' && b.inside;
   if (inside) {                                                           // ya está adentro: espera a que se calme, salvo que no dé más de hambre o sed
     if (n.hunger < 0.1 || (n.thirst ?? 1) < 0.1) return;
-    if (tick < j.until || scare(ctx, e, b, m)) { o.Shelter = 2.3; o.Flee = 0; o.Hide = 0; }
+    if (tick < j.until || scare(ctx, e, b, m)) { o.TakeCover = 2.3; o.Flee = 0; o.Hide = 0; }
     return;
   }
   if (b.asleep || w.has(e, 'Soldier') || (o.FleeFire ?? 0) > 0 || tick < (b.shutAt ?? 0)) return;
@@ -39,11 +39,11 @@ export function shelterScore(ctx, e, o) {
   const p = at(w, e), q = at(w, h), d = gap(p, q);
   if (d > REACH[s.why] + (m.nervous - 0.5) * 6) return;
   if (s.x != null && s.why !== 'tormenta' && Math.hypot(s.x - q.x, s.y - q.y) < Math.max(1.5, d * 0.9)) return;   // el peligro llega antes a la puerta: para ese lado no
-  o.Shelter = s.why === 'peligro' ? 2.2 - Math.max(0, m.bold - 0.7) : s.why === 'tornado' ? 2 : s.why === 'grito' ? 1.55 + m.nervous * 0.3 : 0.5 + (m.nervous - m.bold) * 0.5 + 0.25;
+  o.TakeCover = s.why === 'peligro' ? 2.2 - Math.max(0, m.bold - 0.7) : s.why === 'tornado' ? 2 : s.why === 'grito' ? 1.55 + m.nervous * 0.3 : 0.5 + (m.nervous - m.bold) * 0.5 + 0.25;
 }
 export const shelterWhy = (ctx, e) => scare(ctx, e, ctx.w.get(e, 'Brain'), mindOf(ctx.w, e))?.why ?? 'peligro';
 export const calmFor = (w, e) => Math.round(TICKS_PER_DAY * (0.02 + 0.06 * mindOf(w, e).nervous));   // cuánto espera adentro después del último susto
 export function shelterThought(w, e) {
-  const j = w.get(e, 'Brain').job; if (j?.type !== 'Shelter') return '';
+  const j = w.get(e, 'Brain').job; if (j?.type !== 'TakeCover') return '';
   return !w.get(e, 'Brain').inside ? 'A casa, rápido, y cierro la puerta.' : { peligro: 'Acá adentro no me alcanza. Espero a que se vaya.', grito: 'Escuché el grito. Yo de acá no salgo hasta que se calme.', tornado: 'Que aguante el techo...', tormenta: 'Con estos rayos, mejor bajo techo.' }[j.why];
 }
