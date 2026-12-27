@@ -16,5 +16,5 @@ export const WANT_OF = {
   Rest: { spider: 'esperar en el centro de su tela' }, Call: { spider: 'encontrar una hembra' },
   Forage: { penguin: 'juntar piedritas para el nido', monkey: 'bajar por bayas o fruta caída', toucan: 'bajar por bichos y bayas', crab: 'escarbar la arena mojada' },
   Graze: { tortoise: 'comer pasto', turtle: 'comer algas', tadpole: 'comer algas' },
-  Hunt: { orca: 'cazar', scorpion: 'esperar a que pase un bicho', mole: 'cavar en busca de isocas', polar: 'cazar focas', vulture: 'buscar un animal muerto', toucan: 'robar un nido sin cuidar' },
+  Hunt: { orca: 'cazar', scorpion: 'esperar a que pase un bicho', hedgehog: 'salir a olfatear bichos', mole: 'cavar en busca de isocas', polar: 'cazar focas', vulture: 'buscar un animal muerto', toucan: 'robar un nido sin cuidar' },
 };
