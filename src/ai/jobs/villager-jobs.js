@@ -54,6 +54,7 @@ import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreig
 import { RECIPES, TOOL_FOR, TOOL_USES, TOOL_SPEED, wantedRecipe } from '../../world/workshops.js';
 import { WEAPONS, attackOf, defenseOf, hostilesNear, GUARD_RADIUS, giveUp, yielded } from '../../world/military.js';
 import { inTown, sendOff, stillFoe, struckBy, warWith } from '../../world/invaders.js?v=428';
+import { offHours } from '../../world/watch.js?v=428';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, finishPlan, bigKind, BUILD } from '../../world/build.js';
 
 export const FOODS = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // grasa: llena mucho y no se echa a perder
@@ -1371,7 +1372,7 @@ export const VILLAGER_JOBS = {
       const p = w.get(e, 'Position'), q = w.get(t, 'Position'), mover = w.get(e, 'Mover');
       const [ax, ay] = tileOf(p), [bx, by] = tileOf(q), [cx, cy] = ctx.village.center, person = w.has(t, 'Person');
       const war = person && warWith(ctx.village, w.get(t, 'Home')?.village ?? 0); job.act = false;
-      if (person ? !stillFoe(ctx, t) || !inTown(ctx.grid, ctx.village, q, 5) : Math.hypot(q.x - cx, q.y - cy) > GUARD_RADIUS + 6) return 'DONE';     // se alejó de la aldea: no lo persigue
+      if (person ? !stillFoe(ctx, t) || !inTown(ctx.grid, ctx.village, q, 5) : Math.hypot(q.x - cx, q.y - cy) > GUARD_RADIUS + 6 && !inTown(ctx.grid, ctx.village, q, 4)) return 'DONE';     // se alejó de la aldea: no lo persigue
       if (w.get(t, 'Brain')?.job?.type === 'Flee') { job.label = person ? `Hizo huir a ${nameOf(w, t)}` : 'Ahuyentó a un lobo'; return 'DONE'; }   // huye herido: misión cumplida
       if (w.has(t, 'Person') && yielded(w, t, tick)) { job.label = `Dejó ir a ${nameOf(w, t)}, que se rindió`; return 'DONE'; }
       job.label = w.has(t, 'Person') ? `Peleando contra ${nameOf(w, t)}, ${war ? 'del reino enemigo' : 'que vino a pegarle a su gente'}` : `Peleando contra ${w.get(t, 'Sex')?.sex === 'F' ? 'una' : 'un'} ${displayName(w, t).toLowerCase()}`;
@@ -1836,7 +1837,7 @@ export const VILLAGER_JOBS = {
         brain.asleep = false; job.going = true; job.tries = 0; job.seen = null; job.label = 'Volviendo a su casa a dormir';
         return 'RUNNING';
       }
-      const sp = SPECIES[w.get(e, 'Species').id], restTime = sp.nocturnal ? !clock.isNight : clock.isNight;
+      const restTime = offHours(w, e, clock);
       return n.energy >= 0.98 && !restTime ? 'DONE' : n.energy >= 1 && n.hunger < 0.3 ? 'DONE' : 'RUNNING';
     },
     end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; b.inside = false; },

@@ -2,6 +2,7 @@
 import { coldAt } from '../world/frost.js';
 import { icyAt } from '../world/ice-sea.js';
 import { lampLit } from '../world/lamps.js?v=428';
+import { torchLights } from './torch.js?v=428';
 import { TILE } from './terrain-render.js?v=428';
 import { hash } from '../core/rng.js';
 import { outlined } from './sprites.js';
@@ -53,6 +54,12 @@ export function drawNightLights(ctx, w, cam, tilePx, vw, vh, dark, t, tick = 0) 
     if (x < -r || y < -r || x > vw + r || y > vh + r) continue;
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, `rgba(255,176,80,${0.32 * dark})`); g.addColorStop(0.5, `rgba(255,140,50,${0.12 * dark})`); g.addColorStop(1, 'rgba(255,120,40,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+  for (const o of torchLights(w, tick, t)) {                              // la antorcha del que está de guardia
+    const x = cam.x + o.x * tilePx * cam.z, y = cam.y + o.y * tilePx * cam.z, r = tilePx * cam.z * 2.4 * o.k; if (x < -r || y < -r || x > vw + r || y > vh + r) continue;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(255,170,70,${0.34 * dark})`); g.addColorStop(0.5, `rgba(255,130,45,${0.12 * dark})`); g.addColorStop(1, 'rgba(255,120,40,0)');
     ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
   }
   ctx.restore();

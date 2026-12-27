@@ -6,6 +6,7 @@ import { findPath } from './pathfinding.js';
 import { tileOf } from './senses.js';
 import { coldFor } from '../world/frost.js';
 import { underAttack } from '../world/invaders.js?v=428';
+import { bedHour, offHours } from '../world/watch.js?v=428';
 
 const DRAIN = 0.0045;                                                    // energía que gasta caminar una casilla
 const NEAR = 3;                                                          // a esta distancia del medio de la casa ya está en la puerta
@@ -30,9 +31,9 @@ export const sleepy = (n, night) => n.energy < (night ? FULL : NAP);
 export function bedtime(ctx, e, S) {
   if (!(S.Rest > 0)) return;
   const { w, clock } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), job = b.job?.type, asleep = job === 'Rest' && b.asleep, thirst = n.thirst ?? 1;
-  if (asleep) { if (b.inside && atHome(w, e)) S.Flee = 0; if (!sleepy(n, clock.isNight)) return; }   // con la puerta cerrada, el lobo queda afuera
+  if (asleep) { if (b.inside && atHome(w, e)) S.Flee = 0; if (!sleepy(n, offHours(w, e, clock))) return; }   // con la puerta cerrada, el lobo queda afuera
   else {
-    const h = homeOf(w, e), late = clock.hour >= 21.5 || clock.hour < 5;
+    const h = homeOf(w, e), late = bedHour(w, e, clock);                 // el que vela de noche duerme de mañana (world/watch.js)
     if (n.energy >= (late ? 0.75 : 0.15 + (h != null ? Math.min(0.2, gapTo(w, e, h) * DRAIN * 1.5) : 0))) return;
   }
   const hungry = n.hunger < (asleep ? 0.12 : 0.3), dry = thirst < (asleep ? 0.12 : 0.3), cold = !b.inside && (n.warm ?? 1) < 0.15;

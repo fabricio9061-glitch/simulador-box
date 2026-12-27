@@ -2,6 +2,7 @@
 // la luz del sol, el agua, las sombras de las nubes y la noche con luces. Si no hay WebGL2, el juego queda como estaba.
 // Todo se calcula por «píxel de arte» (16 por casilla de cerca, 6 de lejos), para que las luces sigan siendo pixel art.
 import { lampLit } from '../world/lamps.js?v=428';
+import { torchLights } from './torch.js?v=428';
 import { TILE } from './terrain-render.js?v=428';
 import { HD_Z } from './hd.js';
 import { FIRST_LAND } from '../world/biomes.js';
@@ -217,6 +218,7 @@ export class Shaders {
       const p = world.get(e, 'Position'), f = 1 + Math.sin(now / 300 + e) * 0.03 + Math.sin(now / 97 + e * 3) * 0.02;
       this.#light(p.x, p.y + 0.3, 3.6 * k * f, 0.62, 0.39, 0.17, 0, v);
     }
+    if (dark > 0.02) for (const t of torchLights(world, grid.tickNow ?? 0, now)) this.#light(t.x, t.y, 3.3 * t.k, 0.47, 0.28, 0.11, 0, v);   // el que está de guardia
     if (dark > 0.02 && grid.coalMines?.length) for (const e of world.query('Person', 'Brain')) {   // el farol de la mina con gente adentro
       const b = world.get(e, 'Brain'), m = b.inside && b.job?.type === 'MineCoal' && grid.coalMines.find(q => q.id === b.job.mine);
       if (m) this.#light(m.x + 0.5, m.y + 0.7, 2.2, 0.4, 0.25, 0.11, 0, v);
