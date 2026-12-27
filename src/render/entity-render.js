@@ -679,7 +679,8 @@ function workAct(w, e, job) {
   if (job.type === 'Leisure' || job.type === 'Council' || job.type === 'MakeUp' || job.type === 'Command' || job.type === 'Punish') return job.act ?? null;
   if (job.type === 'LendHand' || job.type === 'Mend') return job.hit ? 'hammer' : null;
   if (job.type === 'SeeDead' || job.type === 'Bury' || job.type === 'Farewell') return job.act ?? null;
-  if (job.type === 'Stand') return job.a === 0 ? 'guard' : !job.act ? null : w.get(e, 'Soldier')?.weapon === 'lanza' || (w.get(e, 'Spear')?.uses ?? 0) > 0 ? 'thrust' : toolAct(w, e, 'chop');   // contra un animal, con lo que tenga (ai/stand.js)
+  if (job.type === 'Defend' || job.type === 'Raid') { const arm = w.get(e, 'Soldier')?.weapon; return !job.act ? null : arm === 'lanza' ? 'thrust' : arm === 'espada' ? 'chop' : 'guard'; }   // peleando de verdad, no parado al lado
+  if (job.type === 'Stand' || job.type === 'Repel') return job.a === 0 ? 'guard' : !job.act ? null : w.get(e, 'Soldier')?.weapon === 'lanza' || (w.get(e, 'Spear')?.uses ?? 0) > 0 ? 'thrust' : toolAct(w, e, 'chop');   // contra un animal, con lo que tenga (ai/stand.js)
   if (job.type === 'FillDen') return job.act ?? (job.phase === 'fill' || job.phase === 'noise' ? (w.has(e, 'Hoe') ? 'hoe-' + w.get(e, 'Hoe').kind : 'rock') : null);
   if (job.type === 'Uproot') return job.phase === 'dig' ? toolAct(w, e, 'chop') : null;
   if (job.type === 'MineCoal') return job.phase === 'dig' ? toolAct(w, e, 'pick') : null;

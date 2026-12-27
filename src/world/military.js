@@ -3,7 +3,8 @@ import { lifeStage } from '../entities/spawn.js';
 import { BUILD, placePlan } from './build.js';
 import { hutSite } from './housing.js';
 import { nameOf } from './family.js';
-import { atWar, enemiesOf } from './diplomacy.js';
+import { enemiesOf } from './diplomacy.js';
+import { invaders } from './invaders.js?v=407';
 import { mindOf } from '../ai/mind.js';
 import { floatText } from '../core/fx.js';
 
@@ -34,7 +35,7 @@ export function giveUp(w, e, foe, tick) {
 }
 
 // Enemigos despiertos cerca de la aldea. Se calcula una vez cada 10 ticks.
-export function hostilesNear(w, village, tick = 0) {
+export function hostilesNear(w, village, tick = 0, grid = null) {
   if (!village?.center) return [];
   const c = village._hostiles;
   if (c && c.w === w && tick - c.tick < 10 && tick >= c.tick) return c.list.filter(e => w.has(e, 'Health'));
@@ -44,17 +45,7 @@ export function hostilesNear(w, village, tick = 0) {
     const p = w.get(e, 'Position');
     if (Math.hypot(p.x - cx, p.y - cy) < GUARD_RADIUS) list.push(e);
   }
-  if (village.relations) {                                       // en guerra: los enemigos que se meten en la aldea
-    const real = w.real ?? w;
-    for (const e of real.query('Person', 'Health', 'Position', 'Home')) {
-      if (!atWar(village, real.get(e, 'Home').village ?? 0)) continue;
-      const h = real.get(e, 'Health');
-      if (!real.has(e, 'Soldier') && h.hp < h.max * 0.35) continue;      // un civil malherido ya no es amenaza
-      if (yielded(real, e, tick)) continue;                              // ni un soldado que se rindió
-      const p = real.get(e, 'Position');
-      if (Math.hypot(p.x - cx, p.y - cy) < GUARD_RADIUS + 4) list.push(e);
-    }
-  }
+  list.push(...invaders(w, grid, village, tick));                 // y la gente de otro reino que vino a atacar (invaders.js)
   Object.defineProperty(village, '_hostiles', { value: { w, tick, list }, writable: true, enumerable: false, configurable: true });   // no se guarda
   return list;
 }
@@ -75,7 +66,7 @@ function log(village, tick, text) {
 
 export function militarySystem(w, grid, village, tick) {
   if (!village || tick % 300) return;
-  const threat = hostilesNear(w, village, tick).length;
+  const threat = hostilesNear(w, village, tick, grid).length;
   if (threat) village.threatUntil = tick + 2 * TICKS_PER_DAY;          // recuerda que hubo lobos
   const adults = [...w.query('Person', 'Health', 'Home')].filter(e => lifeStage(w, e) !== 'young');
   const soldiers = adults.filter(e => w.has(e, 'Soldier'));

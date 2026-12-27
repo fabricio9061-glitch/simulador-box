@@ -31,10 +31,11 @@ import { fightGrid, snakeGuard } from '../ai/fight.js';
 import { asWalker, asAnyone } from '../world/height.js';
 import { spoilsTick } from '../ai/spoils.js';
 import { STAND_JOBS } from '../ai/stand.js';
+import { REPEL_JOBS } from '../world/invaders.js?v=407';
 import { temperTick, TEMPER_JOBS } from '../ai/temper.js';
 import { headingDry, leaveWetBed } from '../ai/dry-bed.js';
 
-export const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...ELEPHANT_JOBS, ...MEERKAT_JOBS, ...RATEL_JOBS, ...AARDVARK_JOBS, ...OTTER_JOBS, ...MOOSE_JOBS, ...SNAKE_JOBS, ...MIND_JOBS, ...SETTLE_JOBS, ...CLAIM_JOBS, ...FILL_JOBS, ...COAL_JOBS, ...WHALE_JOBS, ...FAREWELL_JOBS, ...BRAWL_JOBS, ...BOW_JOBS, ...TOGETHER_JOBS, ...RUIN_JOBS, ...ORDER_JOBS, ...TEMPER_JOBS, ...STAND_JOBS };
+export const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...ELEPHANT_JOBS, ...MEERKAT_JOBS, ...RATEL_JOBS, ...AARDVARK_JOBS, ...OTTER_JOBS, ...MOOSE_JOBS, ...SNAKE_JOBS, ...MIND_JOBS, ...SETTLE_JOBS, ...CLAIM_JOBS, ...FILL_JOBS, ...COAL_JOBS, ...WHALE_JOBS, ...FAREWELL_JOBS, ...BRAWL_JOBS, ...BOW_JOBS, ...TOGETHER_JOBS, ...RUIN_JOBS, ...ORDER_JOBS, ...TEMPER_JOBS, ...STAND_JOBS, ...REPEL_JOBS };
 
 // Cada animal piensa cada ~1-2 s de juego y avanza un paso de su tarea cada tick.
 export function aiSystem(ctx) {
