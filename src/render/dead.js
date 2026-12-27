@@ -7,20 +7,20 @@
 // patas. Tierra, pasto y ramas (el oso), hojas del monte (el jaguar); lo que enterró el zorro no se ve: queda la tierra removida.
 // El cuadro se pinta una sola vez y se guarda: un muerto no se mueve.
 import { readPixels } from './read-pixels.js';
-import { isSnake } from '../data/snake-kinds.js?v=428';
-import * as KIT from './rig-kit.js?v=428';
-import * as BODY from './body.js?v=428';
-import * as BEASTS from './beasts.js?v=428';
-import * as BIG from './bodies.js?v=428';
-import * as PRI from './primate.js?v=428';
+import { isSnake } from '../data/snake-kinds.js?v=429';
+import * as KIT from './rig-kit.js?v=429';
+import * as BODY from './body.js?v=429';
+import * as BEASTS from './beasts.js?v=429';
+import * as BIG from './bodies.js?v=429';
+import * as PRI from './primate.js?v=429';
 import { FISH_SP } from '../world/pond-life.js';
-import { paintFish } from './fish.js?v=428';
-import * as AVI from './avian.js?v=428';
-import * as SHORE from './shore-bodies.js?v=428';
-import { critterRig } from './critter-rig.js?v=428';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=428';
-import { snakeDead } from './snake-body.js?v=428';
-import { flesh, limb, voval, tuft } from './flesh.js?v=428';
+import { paintFish } from './fish.js?v=429';
+import * as AVI from './avian.js?v=429';
+import * as SHORE from './shore-bodies.js?v=429';
+import { critterRig } from './critter-rig.js?v=429';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=429';
+import { snakeDead } from './snake-body.js?v=429';
+import { flesh, limb, voval, tuft } from './flesh.js?v=429';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 
@@ -151,11 +151,27 @@ function wounds(B, P, st, blood, y0, rm, hx, sx) {
 function snake(id, o, st, rot, blood) {
   const c = mix(o.color ?? SPECIES[id].colors[0], '#6e6a54', [0.12, 0.3, 0.48][rot]), k = o.shrink ?? 0.55, wide = Math.min(W - 14, 74 * k);
   return { w: wide, h: 12, k: 2, paint: () => {
-    const { S } = snakeDead(id, c, k, o.seed, W, H, GX, GY), at = f => S[Math.round(f * (S.length - 1))];
-    if (st) for (let f = 0.42 - st * 0.07; f < 0.42 + st * 0.09; f += 0.02) { const [x, y, r] = at(f); oval(x, y, r * 0.8, r * 0.7, st >= 4 ? '#3c2c2a' : MEATD); if (st < 4) oval(x, y + 0.4, r * 0.5, r * 0.4, MEAT); }
+    const { S } = snakeDead(id, c, k, o.seed, W, H, GX, GY, st >= 4), at = f => S[Math.round(f * (S.length - 1))];
+    if (st >= 4) { bones(S); return; }
+    if (st) for (let f = 0.42 - st * 0.07; f < 0.42 + st * 0.09; f += 0.02) { const [x, y, r] = at(f); oval(x, y, r * 0.8, r * 0.7, MEATD); oval(x, y + 0.4, r * 0.5, r * 0.4, MEAT); }
     if (st >= 2) for (let f = 0.42 - st * 0.065; f < 0.42 + st * 0.085; f += 0.035) { const [x, y, r] = at(f); line(x, y - r * 0.7, x + 0.6, y + r * 0.6, BONE, 1); }   // las costillas, a lo largo
     if (blood && st < 2) { const [x, y] = at(0.17); R(Math.round(x - 1), Math.round(y), 3, 2, MEAT); px(Math.round(x), Math.round(y + 1), MEATD); }
   } };
+}
+// Lo que queda de una serpiente: el espinazo entero, una costilla de cada lado por tramo y la calavera angosta con la mandíbula abierta.
+function bones(S) {
+  const n = S.length, way = i => { const a = S[Math.max(0, i - 1)], b = S[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+  let run = 9;
+  for (let i = 4; i < n * 0.86; i++) {
+    run += Math.hypot(S[i][0] - S[i - 1][0], S[i][1] - S[i - 1][1]); if (run < 2.6) continue; run = 0;
+    const [x, y, r] = S[i], [tx, ty] = way(i), L = Math.max(1.5, r * 1.15);
+    for (const d of [-1, 1]) line(x, y, x - ty * L * d + tx * 1.1, y + tx * L * d + ty * 1.1, d < 0 ? BONE : BONED, 1);
+  }
+  for (let i = 3; i < n; i++) line(S[i - 1][0], S[i - 1][1], S[i][0], S[i][1], i % 2 ? BONE : BONED, 1);
+  const [x, y] = S[2], [tx, ty] = way(2), q = Math.max(2.4, S.r0 * 1.25), P = (f, v) => [x - tx * f * q - ty * v * q, y - ty * f * q + tx * v * q];
+  for (const d of [-1, 1]) line(...P(0, 0.5 * d), ...P(1.9, 0.62 * d), BONED, 1);                     // las dos ramas de la mandíbula
+  oval(...P(0.4, 0), q * 0.62, q * 0.55, BONE); oval(...P(1.2, 0), q * 0.42, q * 0.38, BONE);
+  for (const d of [-1, 1]) { const [a, b] = P(0.75, 0.32 * d); px(Math.round(a), Math.round(b), '#3a2c28'); }
 }
 // Un pez: de costado, panza para arriba.
 function fish(o, st, rot) {

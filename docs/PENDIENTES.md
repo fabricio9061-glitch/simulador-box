@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v428 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v429 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -102,6 +102,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - Los íconos de estado (v335; desde la v342 solo en la ficha): si le gustan y si se entiende qué quiere decir cada uno.
 - Los reinos se disputan la fauna (v330): si le gusta y si pasa mucho o poco. Preparando el caso en las semillas 777, 2026 y 11 se vio cazar, pescar y llevarse un animal en tierra ajena, que los vean, el reclamo y la pelea, ganada por uno y por otro. Sin preparar nada, en 4 días de la semilla 777 se pelearon y terminaron en guerra por los animales; en la 11 solo se dieron cuenta de que la caza cercana era del vecino, y en la 2026 no pasó nada. Falta ver al rey empezar una guerra por la comida, el permiso del que la gana y la pesca en barco frente a la costa de otro.
 - Algo encimado, de a ratos (visto el 26 dic): en 2 de 9 corridas de `revisar.mjs` con aldeanos salió «mata y well» o «planta y hut» justo al terminar un edificio. Al repetirlas no volvió. No se buscó la causa.
+- Las serpientes muertas (v429; preguntó "Todas tienen sus sprites muertas quemadas y todo eso?"): si le gustan. Miradas las cuatro en una lámina: recién muerta, tres etapas de comida, huesos, quemada, ardiendo y flotando.
 - Las serpientes nuevas (v425): si le gustan ("No me gusta cómo se ven las serpientes" era por las de antes). Mirado de cerca y de lejos en 777, con una lámina de cada postura; falta un celular de verdad y verlas nadar.
 - Los saltos de pingüinos, focas y osos polares (v424): si ahora se los ve bien al entrar y salir. Mirado cuadro por cuadro en 2026, 11 y 777. Falta un celular de verdad.
 - La isla de hielo (v410): si le gusta el tamaño, lo lejos que queda y cuántos témpanos la rodean. Probado: 2026, 11 y 777 varios días sin gente (nadie pasa hambre, y focas, pingüinos y osos cruzan en los dos sentidos), bombas, el pincel, guardar y abrir, los tres tamaños de mapa y pantalla de celular simulada. Falta: un año entero, un pueblo con barcos y un celular de verdad (el mapa ahora es más ancho).
