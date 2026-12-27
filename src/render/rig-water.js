@@ -71,6 +71,35 @@ export function sharkDraw(c, s, t) {
   return { img, ax: SOX + 30, ay: SOY + 7 };
 }
 
+// ---- orca ----
+// De costado: negra arriba, la panza blanca que sube por el costado hacia la cola, la mancha del ojo y la montura gris. La cola se mueve de arriba abajo.
+const OR = { back: '#1f262e', base: '#242b33', belly: '#eff1ec', fin: '#222930', white: '#f4f5f0', gray: '#96a2ac', eye: '#0c0f13' }, OBW = 82, OBH = 44, ORY = 23, ORL = 60, OR_N = 14;
+const OR_R = i => { const u = i / (OR_N - 1); return u < 0.2 ? 3 + 5 * Math.sin(u / 0.2 * PI / 2) : u < 0.42 ? 8 + (u - 0.2) * 1.4 : Math.max(1.3, 8.3 * Math.max(0, 1 - (u - 0.42) / 0.58) ** 0.95); };
+export function orcaDraw(c, s, t) {
+  const dt = clamp(s.dt, 0, 0.05), bull = c.sex === 'M' && (c.sz ?? 1) > 0.8, dead = c.s === 'dead', up = c.s === 'spy' || c.s === 'breach';
+  s.sw = (s.sw ?? s.q * 10) + dt * (c.s === 'breach' ? 1.4 : c.s === 'beached' ? 0.5 : 0.7);
+  const amp = dead ? 0 : c.s === 'beached' ? 2.2 : up ? 1.2 : 2, seg = ORL / (OR_N - 1), nose = 16 + ORL, P = [];
+  for (let i = 0; i < OR_N; i++) { const u = i / (OR_N - 1); P.push([nose - i * seg, ORY + Math.sin(s.sw * 2 * PI - u * 3.4) * amp * u ** 1.9 - (u > 0.6 ? (u - 0.6) * 5 : 0)]); }
+  const img = bake(s, P.map(p => Math.round(p[1] * 2)).join() + (bull ? 'b' : '') + c.s[0], OBW, OBH, () => {
+    const [tx, ty] = P[OR_N - 1], T = tones(OR.fin), at = i => [P[i][0], P[i][1], OR_R(i)];
+    const fin = (ax, ay, bx, by, qx, qy, C = T) => { const n = Math.ceil(Math.hypot(qx - ax, qy - ay) * 2); for (let i = 0; i <= n; i++) { const f = i / n, x0 = ax + (qx - ax) * f, y0 = ay + (qy - ay) * f, x1 = bx + (qx - bx) * f, y1 = by + (qy - by) * f, m = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2)); for (let k = 0; k <= m; k++) put(x0 + (x1 - x0) * k / m, y0 + (y1 - y0) * k / m, C[k / m < 0.25 ? 4 : k / m > 0.75 ? 2 : 3]); } };
+    fin(tx + 3, ty - 1, tx - 1, ty + 1, tx - 12, ty - 3.5); fin(tx + 3, ty + 1, tx, ty, tx - 9, ty + 3);                 // la cola, acostada: se ve de canto
+    flesh(P.map((_, i) => at(i)), { base: OR.base, back: OR.back, belly: OR.back, backAt: -0.1, bellyAt: 0.9 }, { fur: { n: 0.06, e: 0, s: 5 } });
+    const W = tones(OR.white), G = tones(OR.gray), skin = (u, v, C, k = 3) => { const q = clamp(u, 0, 0.999) * (OR_N - 1), i = Math.floor(q), f = q - i, r = OR_R(i) * (1 - f) + OR_R(i + 1) * f; put(P[i][0] * (1 - f) + P[i + 1][0] * f, P[i][1] * (1 - f) + P[i + 1][1] * f + v * r, C[k]); };
+    for (let u = 0.03; u < 0.84; u += 0.006) {                            // el blanco: la garganta, la panza y la llama que sube por el costado
+      const lim = u < 0.1 ? 0.3 : u < 0.3 ? 0.42 + Math.sin((u - 0.1) / 0.2 * PI) * 0.1 : u < 0.52 ? 0.6 : u < 0.74 ? 0.6 - Math.sin((u - 0.52) / 0.22 * PI / 2) * 0.62 : 0.1 + (u - 0.74) * 8, end = u < 0.56 ? 0.96 : 0.96 - (u - 0.56) * 2.4;
+      for (let v = lim; v <= end; v += 0.05) skin(u, v, W, v > 0.8 ? 2 : v > 0.6 ? 3 : 4);
+    }
+    for (let u = 0.12; u < 0.24; u += 0.005) for (let v = -0.42; v < 0.08; v += 0.05) if (((u - 0.18) / 0.055) ** 2 + ((v + 0.16 + (u - 0.18) * 1.4) / 0.2) ** 2 < 1) skin(u, v, W, 4);   // la mancha del ojo
+    for (let u = 0.47; u < 0.64; u += 0.006) for (let v = -0.95; v < -0.3; v += 0.06) if (v < -0.42 - (u - 0.5) * 1.6 + 0.18 * Math.sin((u - 0.47) * 18)) skin(u, v, G, v < -0.8 ? 4 : 3);   // la montura
+    { const [x, y, r] = at(5), H = bull ? 16 : 8; if (bull) fin(x + 4, y - r + 1, x - 4.5, y - r + 1, x - 3, y - r - H); else { fin(x + 4, y - r + 1, x - 4, y - r + 1, x - 4, y - r - H * 0.8); fin(x - 1, y - r - H * 0.5, x - 4, y - r - H * 0.3, x - 6.5, y - r - H * 0.85); } }   // la aleta del lomo: altísima en el macho, curva en la hembra
+    { const [x, y] = at(3); const L = bull ? 13 : 10.5; for (let d = 0; d <= L; d += 0.4) { const f = d / L, h = 3.1 * Math.sin(PI * (0.24 + f * 0.7)); for (let j = -h; j <= h; j += 0.4) put(x - 1 - d * 0.62 + j * 0.78, y + 3 + d * 0.78 + j * 0.62, T[j > h * 0.4 ? 4 : j < -h * 0.4 ? 2 : 3]); } }   // la del pecho: una paleta
+    skin(0.105, -0.02, tones(OR.eye), 2); skin(0.12, -0.02, tones(OR.gray), 3);
+    for (let u = 0.004; u < 0.09; u += 0.006) skin(u, 0.24 + u * 0.8, tones(OR.eye), 2);                          // la boca
+  });
+  return { img, ax: 48, ay: ORY + 4, nose };
+}
+
 // ---- pichón de golondrina (en el nido) ----
 const CHW = 11, CHH = 9, COX = 2, COY = 2;
 const CH_HEAD = sub(SWCHICK2.a, 0, 6, 0, 2), CH_HEAD_SHUT = sub(SWCHICK2.b, 0, 6, 0, 2), CH_BODY = sub(SWCHICK2.a, 0, 6, 3, 4);

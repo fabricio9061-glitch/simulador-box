@@ -31,6 +31,9 @@ import { perchOf } from '../world/critters.js';
 import { cliffPerch } from '../world/vultures.js';
 import { drawLilies } from './lilies.js?v=380';
 import { padBy } from '../world/lilies.js';
+import { drawOrca } from './orca.js?v=380';
+import { drawBergs } from './icebergs.js?v=380';
+import { onIce } from '../world/icebergs.js';
 import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=380';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
@@ -126,7 +129,7 @@ function spreadStill(grid, list, timeMs) {
     const z = c.z ?? 0;
     if (c._lx == null || Math.abs(c.x - c._lx) + Math.abs(c.y - c._ly) + Math.abs(z - c._lz) > 0.002) c._mt = timeMs;   // se movió
     c._lx = c.x; c._ly = c.y; c._lz = z; c.ox = c.oy = c.oz = 0;
-    if (c.gone || (c.k === 'bat' && (c.s === 'roost' || c.s === 'hib')) || c.k === 'ring' || c.k === 'fish' || c.k === 'pfish' || c.k === 'tadpole' || c.k === 'krill' || c.k === 'whale' || ((c.k === 'monkey' || c.k === 'anteater' || c.k === 'sloth') && c.mom) || ((c.k === 'parrot' || c.k === 'toucan') && c.nest) || (c.k === 'crab' && (c.s === 'hole' || c.s === 'hib'))) continue;
+    if (c.gone || (c.k === 'bat' && (c.s === 'roost' || c.s === 'hib')) || c.k === 'ring' || c.k === 'fish' || c.k === 'pfish' || c.k === 'tadpole' || c.k === 'krill' || c.k === 'whale' || c.k === 'orca' || ((c.k === 'monkey' || c.k === 'anteater' || c.k === 'sloth') && c.mom) || ((c.k === 'parrot' || c.k === 'toucan') && c.nest) || (c.k === 'crab' && (c.s === 'hole' || c.s === 'hib'))) continue;
     if (inNest(grid, c)) { const k = c.k + (c.home ?? c.nest); if (!broods.has(k)) broods.set(k, []); broods.get(k).push(c); continue; }
     if (c.sit || (c.k === 'penguin' && (c.s === 'sit' || c.s === 'nest')) || (c.k === 'seal' && c.mom)) continue;                                                  // echada en el medio, sobre los huevos
     if (timeMs - c._mt > 400) still.push(c);                              // quieta hace un rato
@@ -143,7 +146,7 @@ const last = { ground: 0, air: 0, farm: 0 };
 const FAR = 1.4;
 // Tamaño de cada especie respecto del dibujo (mismo píxel que la vaca y el zorro): un cangrejo es del largo de un ratón,
 // una rana más chica que un pato, el pato más chico que un zorro, el jaguar más chico que una vaca.
-export const SIZE = { seal: 0.95, penguin: 0.62, polar: 1.15, parrot: 0.75, toucan: 0.75, sloth: 0.8, crab: 0.5, frog: 0.65, duck: 0.8, swallow: 0.75, monkey: 0.75, jaguar: 0.85, anteater: 0.75, turtle: 0.9, tortoise: 0.8, caiman: 0.95 };                                                          // de lejos, un poco más grandes (como los animales grandes)
+export const SIZE = { orca: 1.1, seal: 0.95, penguin: 0.62, polar: 1.15, parrot: 0.75, toucan: 0.75, sloth: 0.8, crab: 0.5, frog: 0.65, duck: 0.8, swallow: 0.75, monkey: 0.75, jaguar: 0.85, anteater: 0.75, turtle: 0.9, tortoise: 0.8, caiman: 0.95 };                                                          // de lejos, un poco más grandes (como los animales grandes)
 const RIG = { fps: 30, pick: null, tick: 0 };
 // Inclinación del cuerpo según la pendiente del terreno hacia donde mira (solo los que van por el suelo): en la subida la
 // cabeza va más alta que la cola. Cambia de a poco, como el cuerpo que se acomoda.
@@ -212,7 +215,11 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
   if (layer === 'ground' && !far) drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt);   // huevos y renacuajos de las ranas   // cuevas de cangrejo y nidos de tortuga
   lily();                                                                 // los nenúfares: arriba de los peces y debajo de los patos y las ranas
   pace.k = k; pace.hold = layer === 'ground' && cam.z >= HD_Z; pace.dark = dark;
-  drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k);
+  if (layer === 'ground' && grid.critterState?.bergs?.length) {           // primero los que nadan, después el hielo, y arriba los que están parados en él
+    const top = [], low = []; for (const c of list) (!c.gone && ((STANDS.has(c.k) && !(c.z > 0.3) && onIce(grid, c.x, c.y)) || c.s === 'spy' || c.s === 'breach') ? top : low).push(c);
+    top.sort((a, b) => a.y - b.y); drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, low, k, true);
+    drawBergs(ctx, grid, cam, vw, vh, timeMs, pick?.k === 'berg' ? pick.o : null); if (top.length) drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, top, k, true);
+  } else drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k);
   drawAfter(ctx, grid, cam, vw, vh, timeMs, layer, list, far, SB);
 }
 // Las que están quietas o andando por un árbol, que se dibujan entre sus hojas (in-trees.js). Volando, no.
@@ -244,8 +251,9 @@ function rider(ctx, grid, c, x, y, S, bs, face, tilt, timeMs, RIG) {
     ctx.restore();
   }
 }
-function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k) {
-  const far = cam.z < HD_Z * 0.8, t = TILE * cam.z, SB = t / 16 * BODY * (far ? FAR : 1), all = list === grid.critters;
+const STANDS = new Set(['seal', 'penguin', 'polar']);
+function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = false) {
+  const far = cam.z < HD_Z * 0.8, t = TILE * cam.z, SB = t / 16 * BODY * (far ? FAR : 1), all = whole || list === grid.critters;
   let S = SB;
   const lit = [];                                                         // los que arden: sus llamas de adelante van al final
   for (const c of list) {
@@ -303,6 +311,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k) {
     if (c.s === 'bring' && !far && (c.k === 'owl' || c.k === 'eagle')) drawCatch(ctx, x, y + (c.k === 'owl' ? 4 : 5) * S, S, c.ate, face);   // la presa, entre las garras
     burnStart(ctx, grid, c, x, y, S, timeMs, lit);                       // si se está quemando: las llamas de atrás y lo chamuscado
     if (c.k === 'whale' || (c.k === 'stranded' && c.what === 'whale')) drawWhale(ctx, c, x, !c.aloft && (c.s === 'beached' || c.k === 'stranded') ? gy : y, SB * 1.3, timeMs, c === PICKED, dark);
+    else if (c.k === 'orca') drawOrca(ctx, c, x, c.s === 'breach' ? gy : c.s === 'beached' ? gy : c.aloft ? y : gy, S, t, timeMs, RIG, c === PICKED);
     else if (c.k === 'duck') drawDuck(ctx, c, x, gy, y, S, t, timeMs);
     else if (c.k === 'frog') drawFrog(ctx, c, grid, cam, x, gy, y, S, t, timeMs);
     else if (c.k === 'owl') drawOwl(ctx, c, x, gy, y, S, timeMs, dark);
@@ -381,7 +390,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k) {
   for (const [x, y, w, h, u, seed] of lit) flamesFront(ctx, x, y, w, h, u, timeMs, seed);
 }
 // Ancho y alto del cuerpo, en puntos, para que las llamas le queden a medida.
-const BULK = { seal: [32, 10], penguin: [11, 21], polar: [36, 19], parrot: [8, 14], toucan: [10, 11], sloth: [18, 12], jaguar: [25, 13], caiman: [30, 8], anteater: [22, 12], monkey: [10, 13], turtle: [16, 7], tortoise: [15, 9], heron: [9, 17], eagle: [11, 12], vulture: [12, 13], duck: [10, 9], owl: [8, 11], crab: [10, 6], frog: [7, 5], bat: [8, 6], swallow: [6, 5], shark: [26, 9], whale: [40, 14] };
+const BULK = { orca: [50, 14], seal: [32, 10], penguin: [11, 21], polar: [36, 19], parrot: [8, 14], toucan: [10, 11], sloth: [18, 12], jaguar: [25, 13], caiman: [30, 8], anteater: [22, 12], monkey: [10, 13], turtle: [16, 7], tortoise: [15, 9], heron: [9, 17], eagle: [11, 12], vulture: [12, 13], duck: [10, 9], owl: [8, 11], crab: [10, 6], frog: [7, 5], bat: [8, 6], swallow: [6, 5], shark: [26, 9], whale: [40, 14] };
 function burnStart(ctx, grid, c, x, y, S, timeMs, lit) {
   const now = grid.tickNow ?? 0, k = searNow(c, now);
   if (!(k > 0)) return;
@@ -579,7 +588,8 @@ function drawTurtle(ctx, c, grid, cam, t, x, gy, y, S, timeMs) {
 // Los de la costa helada. En tierra, de costado (cold-bodies.js). En el mar, la foca y el pingüino se ven desde arriba, teñidos por el agua; al
 // oso le asoman el lomo y la cabeza.
 function drawCold(ctx, c, grid, x, gy, y, S, t, timeMs, tl) {
-  const face = c.face ?? 1, i = Math.floor(c.ry) * grid.w + Math.floor(c.rx), wet = !c.aloft && !!grid.lakeWet?.[i] && (grid.lakeId?.[i] ?? -1) >= 0;
+  const face = c.face ?? 1, i = Math.floor(c.ry) * grid.w + Math.floor(c.rx), ice = !c.aloft && onIce(grid, c.x, c.y), wet = !ice && !c.aloft && !!grid.lakeWet?.[i] && (grid.lakeId?.[i] ?? -1) >= 0;
+  if (ice) tl = 0;
   if (c.k === 'polar') {
     const kid = c.young ? 1 : 0;
     RIG.wet = wet; RIG.slope = Math.tan(tl); const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG); RIG.wet = false; RIG.slope = 0;

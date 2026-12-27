@@ -347,6 +347,39 @@ export function whaleAbove(c, x, y, ms, { U, pick, open = 0, belly = false, tint
   });
   return { img, ax: mid, ay: mid, blow: at(P, 0.225), tail: at(P, 1), P };
 }
+// La orca: negra, con las manchas blancas de los ojos y la montura gris detrás de la aleta. La aleta del lomo sale para arriba cuando asoma: en el
+// macho grande es altísima y derecha; en la hembra, baja y echada para atrás. La cola va acostada, como la de la ballena.
+// bull: macho grande; surf: cuánto asoma (0 … 1).
+const ORCA = { back: '#232a33', side: '#38424e', fin: '#1d242c', white: '#f1f3ee', gray: '#98a4ae' }, OL = 60, OD = 111;
+const OW = u => (u < 0.24 ? 2 + 5.6 * Math.sin(u / 0.24 * Math.PI / 2) ** 0.75 : u < 0.46 ? 7.6 : Math.max(1.4, 7.6 * Math.cos((u - 0.46) / 0.54 * Math.PI / 2) ** 0.85));
+export function orcaAbove(c, x, y, ms, { U, pick, tint = 0.3, surf = 0, bull = false, fps = 30 }) {
+  const fast = c.s === 'hunt' || (c.sv ?? 0) > 0.05, s = spine(c, x, y, ms, U, OL, 12, false, { turn: fast ? 3.4 : 1.5, wave: 0.2, trail: 1.4 }), P = s.P, mid = OD / 2;
+  s.pick = pick; s.t = ms / 1000; s.fps = fps; s.soft = 'deep';
+  s.beat = (s.beat ?? (c.ph ?? 0)) + (0.9 + Math.min(5, Math.hypot(s.vx, s.vy) * 1.6)) * Math.min(0.1, s.t - (s.bt2 ?? s.t)); s.bt2 = s.t;
+  const beat = Math.round(Math.sin(s.beat * 2) * 4) / 4, k = Math.round(tint * 8) / 8, out = Math.round(surf * 5) / 5;
+  const img = bake(s, `${P.map(p => `${Math.round(p[0] * 1.5)},${Math.round(p[1] * 1.5)}`).join()}|${beat}|${k}|${out}|${bull ? 1 : 0}`, OD, OD, () => {
+    origin(mid, mid);
+    const T = n => wet(ORCA[n], k * (n === 'white' ? 0.42 : n === 'gray' ? 0.8 : 1), n === 'white' ? 1 : 0.95), F = wet(ORCA.fin, Math.min(0.8, k + 0.08), 0.74), dry = u => (u > 0.12 && u < 0.72 ? out * 0.66 * Math.sin((u - 0.12) / 0.6 * Math.PI) ** 0.5 : 0);
+    const top = (n, u, v) => (Math.abs(v) < dry(u) ? tones(ORCA[n]) : T(n));
+    flukes(P, 9 + beat * 2.2, 11.5, F);
+    for (const sd of [-1, 1]) paddle(P, 0.27, OW(0.27) * 0.82, sd, bull ? 11.5 : 9.5, 0.85 + beat * 0.07, F);
+    hull(P, OL, OW, (u, v) => {
+      const V = Math.abs(v), n = tuft(u * 24, v * 3 + 2) * 0.05;
+      if (((u - 0.165) / 0.068) ** 2 + ((V - 0.62) / 0.25) ** 2 < 1) return top('white', u, v);                // la mancha blanca arriba del ojo
+      if (((u - 0.56) / 0.085) ** 2 + ((V - 0.3) / 0.3) ** 2 < 1 + n * 4 && V > 0.06 + (u - 0.5) * 0.6) return top('gray', u, v);   // la montura gris, detrás de la aleta
+      if (u > 0.6 && u < 0.78 && V > 0.84 - (u - 0.6) * 0.8) return T('white');                             // el blanco del costado, que apenas se ve desde arriba
+      return top(V > 0.74 + n ? 'side' : 'back', u, v);
+    });
+    { const [bx, by] = at(P, 0.215); put(bx, by, T('side')[1]); put(bx, by + 1, T('side')[4]); }                     // el orificio para soplar, uno solo
+    const H = (bull ? 15 : 7.5) * (0.25 + 0.75 * out), D = out > 0.3 ? tones(ORCA.fin) : wet(ORCA.fin, k * 0.8, 0.94);    // la aleta del lomo
+    for (let u = 0.385; u <= 0.52; u += 0.006) {
+      const [px, py, ax] = at(P, u), f = (u - 0.385) / 0.135, h = f < 0.55 ? H * (f / 0.55) ** 0.9 : H * (1 - (f - 0.55) / 0.45) ** 0.6, sh = bull ? 1 : 2.4;
+      for (let j = 0; j <= h; j += 0.5) put(px - ax * sh * (j / H), py - j, D[f < 0.2 ? 4 : f > 0.72 ? 2 : 3]);
+    }
+    origin(0, 0);
+  });
+  return { img, ax: mid, ay: mid, blow: at(P, 0.215), tail: at(P, 1), P };
+}
 // La cola de la ballena: dos medias lunas acostadas, con la muesca al medio.
 function flukes(P, len, span, T) {
   const [x, y, ax, ay] = at(P, 1);

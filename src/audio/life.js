@@ -23,7 +23,7 @@ import { hash } from '../core/rng.js';
 const HABIT = {
   elephant: [34, 15], cow: [38, 11], sheep: [24, 9], goat: [26, 9], pig: [16, 6], cerdoli: [24, 6], boar: [30, 6], deer: [60, 8], chicken: [13, 6], rabbit: [50, 2.5], mouse: [30, 2], fox: [55, 9], wolf: [70, 10], bear: [32, 9], snake: [35, 3],
   duck: [20, 8], frog: [60, 7], owl: [70, 14], eagle: [30, 16], vulture: [45, 6], heron: [40, 10], swallow: [9, 6], parrot: [16, 13], toucan: [24, 11], sloth: [80, 2], monkey: [22, 11], jaguar: [50, 13], polar: [70, 11], seal: [26, 11], penguin: [20, 9], anteater: [18, 3], bat: [9, 3], crab: [16, 2], turtle: [25, 3], tortoise: [28, 2.5],
-  shark: [14, 4], caiman: [40, 11], whale: [22, 18], pfish: [16, 2], tadpole: [25, 1.2], krill: [30, 1.2], cricket: [2.6, 4], hopper: [12, 3], bee: [7, 2.6], fly: [14, 2], butterfly: [25, 1.2], ant: [25, 1.1], caterpillar: [18, 1.1],
+  shark: [14, 4], orca: [17, 15], caiman: [40, 11], whale: [22, 18], pfish: [16, 2], tadpole: [25, 1.2], krill: [30, 1.2], cricket: [2.6, 4], hopper: [12, 3], bee: [7, 2.6], fly: [14, 2], butterfly: [25, 1.2], ant: [25, 1.1], caterpillar: [18, 1.1],
 };
 const LOUD = { howl: 34, crow: 24, alarm: 1.5, angry: 1.5, love: 1.5, hurt: 1.3, sleep: 0.35, baby: 0.9, happy: 0.8, blow: 0.8 };   // howl y crow: casillas; los demás multiplican
 const FLEEING = new Set(['flee', 'leave', 'angry', 'scatter']), EATING = new Set(['eat', 'graze', 'feed', 'sip', 'pick', 'dabble', 'forage']);
@@ -34,7 +34,7 @@ const SAID = [
   [/^¡Auuu/, 'wolf', 'howl'], [/^¡Kikirik/, 'chicken', 'crow'], [/^¡Kiii! ¡Kiii/, 'chicken', 'alarm'], [/^¡Coo|^¡Co-c/, 'chicken', 'alarm'], [/^Coc/, 'chicken', 'call'], [/^¡Cloc|^¡Cocor/, 'chicken', 'happy'],
   [/^¡?Muu|^¡Mu!/, 'cow', 'call'], [/^¡?[Bb][eé]+/, 'sheep|goat', 'call'], [/^¡?Me[eé-]/, 'goat', 'call'], [/^¡Fff/, 'deer', 'alarm'], [/^I+u*\.\.\.|^¡Mmh/, 'deer', 'call'], [/^¡Pum, pum!|^¡Pum!/, 'rabbit', 'alarm'], [/^¡Ii+!/, 'mouse', 'alarm'],
   [/^¡Oinc|^Oinc|^¡Gro|^¡Grrr-oinc|^Grru/, 'pig|boar|cerdoli', 'call'], [/^¡GRA/, 'bear', 'angry'], [/^¡Grrr/, 'wolf|fox|bear', 'angry'], [/^¡Rrraa/, 'jaguar', 'angry'], [/^¡Jjjss/, 'caiman', 'angry'], [/^¡Sss/, 'snake', 'angry'], [/^¡Cuac/, 'duck', 'call'], [/^¡p[ií]o/i, 'duck|swallow|chicken', 'baby'], [/^croac|^croaaa/, 'frog', 'call'],
-  [/^¡Uh-uuh|^uh-uuh/, 'owl', 'call'], [/^¡Kek|^¡Uh-uh/, 'monkey', 'alarm'], [/^¡Uuuh/, 'monkey', 'happy'], [/^¡Craaa/, 'heron|eagle|vulture', 'call'], [/^¡Kiii!/, 'eagle', 'call'], [/^¡Uuuup/, 'whale', 'call'], [/^¡Tsii/, 'bat|swallow', 'alarm'], [/^¡ñeu/, 'caiman', 'baby'], [/^cri-cri/, 'cricket', 'call'], [/^¡Bzzz/, 'bee', 'call'],
+  [/^¡Uh-uuh|^uh-uuh/, 'owl', 'call'], [/^¡Kek|^¡Uh-uh/, 'monkey', 'alarm'], [/^¡Uuuh/, 'monkey', 'happy'], [/^¡Craaa/, 'heron|eagle|vulture', 'call'], [/^¡Kiii!/, 'eagle', 'call'], [/^¡Uuuup/, 'whale', 'call'], [/^¡Iiii!/, 'orca', 'call'], [/^¡Tsii/, 'bat|swallow', 'alarm'], [/^¡ñeu/, 'caiman', 'baby'], [/^cri-cri/, 'cricket', 'call'], [/^¡Bzzz/, 'bee', 'call'],
   [/^¡Raaa/, 'parrot', 'alarm'], [/^¡Croc/, 'toucan', 'alarm'],
   [/^¡(Clac|Topetazo|Cabezazo|Choque de astas)/, '*', 'antlers'], [/^¡Empuj/, '*', 'punch'], [/^¡Cayó en la orilla/, '*', 'splash'], [/^¡Toc/, '*', 'shell'],
 ];
@@ -53,7 +53,7 @@ const pickOf = l => l[Math.floor(Math.random() * l.length)], clamp = (v, a, b) =
 export function createSound(tilePx) {
   const eng = new Engine(), tune = new Player(eng);
   let S = null, scanAt = 0, bedAt = 0, tuneAt = 0, greeted = null, thunderK = -1, bolt = null, waveAt = 0, lapAt = 0, boomAt = 0, creakAt = 0, brushAt = 0, budget = 0, danger = 0, failed = false, isle = null;
-  const last = new Map(), swing = new Map(), walkers = new Map(), gate = new Map(), blew = new WeakSet();   // last: cuándo habló cada uno; gate: que un mismo ruido no se amontone
+  const last = new Map(), swing = new Map(), walkers = new Map(), gate = new Map(), blew = new WeakSet(), puffed = new WeakMap();   // last: cuándo habló cada uno; gate: que un mismo ruido no se amontone
   const V = { x: 0, y: 0, half: 20, hw: 20, hh: 12, h: 10 };
   const sec = () => performance.now() / 1000;
 
@@ -155,6 +155,7 @@ export function createSound(tilePx) {
     if (c.under || c.dead || c.k === 'cricket' && !S.crickets) return null;
     if (dozing(c)) return c.k === 'jaguar' ? ['sleep', 5, 4] : null;
     if (c.k === 'whale') { if (c.s === 'blow') { if (!blew.has(c)) { blew.add(c); setTimeout(() => blew.delete(c), 5000); speak('whale', 'blow', { ...whoC(c), key: 'b' + c.e }, c.x, c.y, { loud: 16 }); } return null; } return ['call', every, loud]; }
+    if (c.k === 'orca') { if (c.spout != null && c.spout !== puffed.get(c)) { if (puffed.has(c)) speak('orca', 'blow', { ...whoC(c), key: 'b' + c.e }, c.x, c.y, { loud: 12 }); puffed.set(c, c.spout); return null; } return c.s === 'hunt' || c.s === 'wash' ? null : [Math.random() < 0.4 ? 'click' : 'call', every, loud]; }   // cazando no hacen ruido: la foca las oiría
     if (c.k === 'shark') return ['stalk', 'chase', 'lunge', 'strike'].includes(c.s) ? null : ['call', every, loud];
     if (c.k === 'frog' && !c.young) return FLEEING.has(c.s) ? ['alarm', 5, loud] : null;                    // el canto, por turnos, lo decide la laguna (llega como texto)
     if (c.k === 'fly' || c.k === 'bee') return c.s === 'sit' || c.s === 'rest' ? null : [c.angry ? 'call' : 'call', c.angry ? 2 : every, loud * (c.angry ? 1.8 : 1)];

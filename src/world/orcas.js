@@ -40,9 +40,22 @@ export function guide(pod) {
   const old = l => l.reduce((b, c) => (!b || (c.born ?? 0) < (b.born ?? 0) ? c : b), null);
   return old(pod.filter(c => c.sex === 'F' && !c.young && c.s !== 'beached')) ?? old(pod.filter(c => !c.young && c.s !== 'beached')) ?? old(pod);
 }
+// Un paso nadando. Si por ahí hay tierra, dobla hacia donde el agua es más abierta en vez de treparse a la playa.
+function glide(grid, o, tx, ty, v, R) {
+  const x0 = o.x, y0 = o.y, r = logTo(o, tx, ty, v, R, wetOk(grid));
+  if (seaWetAt(grid, o.x, o.y)) return r;
+  let best = null, bs = -1e9;
+  for (let k = 0; k < 12; k++) {
+    const a = k / 12 * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a); if (!seaWetAt(grid, x0 + dx * 0.3, y0 + dy * 0.3) || !seaWetAt(grid, x0 + dx, y0 + dy)) continue;
+    const s = farAt(grid, x0 + dx * 1.5, y0 + dy * 1.5) + (dx * (o.hx ?? 1) + dy * (o.hy ?? 0)) * 0.8; if (s > bs) { bs = s; best = [dx, dy]; }
+  }
+  o.x = x0; o.y = y0; o.sv = v * 0.5; if (!best) return false;
+  o.hx = best[0]; o.hy = best[1]; if (Math.abs(o.hx) > 0.2) o.face = o.hx > 0 ? 1 : -1; o.x += o.hx * v * 0.5; o.y += o.hy * v * 0.5; o.wpAt = -1e9;
+  return false;
+}
 // Nada hacia (tx, ty) rodeando la tierra. true: llegó.
 function go(grid, o, tx, ty, v, tick, R = v > 0.05 ? 0.7 : 1.4) {
-  const [wx, wy] = seaWay(grid, o, tx, ty, tick), r = logTo(o, wx, wy, v, R * (o.young ? 0.5 : 1), wetOk(grid));
+  const [wx, wy] = seaWay(grid, o, tx, ty, tick), r = glide(grid, o, wx, wy, v, R * (o.young ? 0.5 : 1));
   if (r && Math.hypot(tx - o.x, ty - o.y) > 1.2) { o.wpAt = -1e9; return false; }
   return r;
 }
@@ -55,6 +68,18 @@ export function orcaTick(w, grid, rng, list, tick, env) {
   const pods = new Map(); for (const c of all) { if (!pods.has(c.pod)) pods.set(c.pod, []); pods.get(c.pod).push(c); }
   if (env.cs.wash) washTick(grid, rng, tick, env);
   for (const pod of pods.values()) { const lead = guide(pod); for (const o of pod) if (!o.gone) step(w, grid, rng, o, lead, pod, tick, env); }
+  apart(grid, all);
+}
+// Nadan cerca, pero nunca una encima de la otra: la que quedó pegada se corre de costado, de a poco. (La cría sí va pegada a su madre.)
+function apart(grid, all) {
+  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+    const a = all[i], b = all[j]; if (a.gone || b.gone || a.s === 'beached' || b.s === 'beached' || a.z > 0.1 || b.z > 0.1) continue;
+    const dx = b.x - a.x, dy = b.y - a.y; if (Math.abs(dx) > 2.4 || Math.abs(dy) > 2.4) continue;
+    const kin = a.mom === b || b.mom === a, k = (a.sz + b.sz) / 2 * (kin ? 0.8 : 1), hx = a.hx ?? 1, hy = a.hy ?? 0, along = (dx * hx + dy * hy) / (2 * k), side = -dx * hy + dy * hx, q = Math.hypot(along, side / (0.95 * k));
+    if (q >= 1) continue;
+    const sd = Math.abs(side) < 0.02 ? ((a.e ?? 0) < (b.e ?? 1) ? 1 : -1) : Math.sign(side), v = (1 - q) * 0.045 * sd;
+    for (const [o, m] of [[a, -v], [b, v]]) { const x = o.x - hy * m, y = o.y + hx * m; if (seaWetAt(grid, x, y)) { o.x = x; o.y = y; } }
+  }
 }
 function breathe(o, lead, tick) {
   if (o.dp > 0.15) o.air = Math.max(0, o.air - 1 / (o.young ? 520 : 900)); else o.air = Math.min(1, o.air + 0.008);
@@ -83,7 +108,7 @@ function step(w, grid, rng, o, lead, pod, tick, env) {
   o.s = resting ? 'rest' : 'swim';
   const back = resting ? 0 : 0.7 * n, x = lead.x - lead.hx * back - lead.hy * sd * n * 1.15, y = lead.y - lead.hy * back + lead.hx * sd * n * 1.15, d = Math.hypot(x - o.x, y - o.y);
   const v = Math.min(0.062, (lead.sv ?? CRUISE) + Math.max(0, d - 0.35) * 0.02);
-  if (seaWetAt(grid, x, y) && d < 9) logTo(o, d < 0.7 ? x + lead.hx : x, d < 0.7 ? y + lead.hy : y, d < 0.7 ? (lead.sv ?? CRUISE) * (0.8 + d * 0.4) : v, 0.9, wetOk(grid)); else go(grid, o, lead.x - lead.hx, lead.y - lead.hy, v, tick);
+  if (seaWetAt(grid, x, y) && d < 9) glide(grid, o, d < 0.7 ? x + lead.hx : x, d < 0.7 ? y + lead.hy : y, d < 0.7 ? (lead.sv ?? CRUISE) * (0.8 + d * 0.4) : v, 0.9); else go(grid, o, lead.x - lead.hx, lead.y - lead.hy, v, tick);
   if ((tick + (o.e ?? 0) * 7) % 50) return;
   if (tick % 400 === 0) decide(o, tick, rng, { can: ['Hunt', 'Rest', 'Social', 'Play'], prey: 0.4, night: env.night, alone: Math.min(1, d / 10) });
   if (!resting && (o.vf ?? 1) < 0.72 && d < 12) { const p = target(grid, o, (o.vf ?? 1) < 0.4 ? 18 : 10, env, false); if (p) chase(o, p, 260); }
@@ -176,15 +201,15 @@ function feast(grid, o, c, id, pod, tick) {
 function calf(grid, rng, o, mom, tick) {
   if (mom.s === 'rest' || mom.s === 'swim') o.s = 'swim';
   const sd = (o.e ?? 1) % 2 ? 1 : -1, x = mom.x - mom.hx * 0.5 - mom.hy * sd * 0.75, y = mom.y - mom.hy * 0.5 + mom.hx * sd * 0.75, d = Math.hypot(x - o.x, y - o.y);
-  if (d < 5) logTo(o, d < 0.5 ? x + mom.hx * 0.6 : x, d < 0.5 ? y + mom.hy * 0.6 : y, d < 0.5 ? (mom.sv ?? CRUISE) * (0.7 + d) : Math.min(0.085, (mom.sv ?? CRUISE) + d * 0.02), 0.5, wetOk(grid)); else go(grid, o, mom.x, mom.y, 0.075, tick);
+  if (d < 5) glide(grid, o, d < 0.5 ? x + mom.hx * 0.6 : x, d < 0.5 ? y + mom.hy * 0.6 : y, d < 0.5 ? (mom.sv ?? CRUISE) * (0.7 + d) : Math.min(0.085, (mom.sv ?? CRUISE) + d * 0.02), 0.5); else go(grid, o, mom.x, mom.y, 0.075, tick);
   if (tick % 20 === 0 && d < 2 && (o.vf ?? 1) < 0.9 && (mom.vf ?? 1) > 0.2) { fed(o, 0.03); mom.vf -= 0.004; }   // mama
   if (d < 1.5 && mom.s === 'swim' && rng() < 0.0005) { o.s = 'breach'; o.jp = 0; }
 }
 function breach(grid, o) {
   o.jp = (o.jp ?? 0) + 1 / 62; o.dp = Math.max(0, o.dp - 0.04);
-  if (o.jp < 0.3) { logTo(o, o.x + o.hx * 3, o.y + o.hy * 3, 0.045, 1, wetOk(grid)); return; }
+  if (o.jp < 0.3) { glide(grid, o, o.x + o.hx * 3, o.y + o.hy * 3, 0.045, 1); return; }
   const p = (o.jp - 0.3) / 0.7; o.z = Math.sin(Math.min(1, p) * Math.PI) * 1.25 * o.sz;
-  logTo(o, o.x + o.hx * 3, o.y + o.hy * 3, 0.03, 1.4, wetOk(grid));
+  glide(grid, o, o.x + o.hx * 3, o.y + o.hy * 3, 0.03, 1.4);
   if (p >= 1) { o.z = 0; o.jp = 0; o.s = 'swim'; o.t = 0; grid.critters.push({ k: 'ring', x: o.x, y: o.y, z: 0, t: 0, life: 38, big: true }); burst(o.x, o.y, 'splash'); }
 }
 // Fuera del mar: queda varada, coletea hacia el agua si la tiene cerca y, si no llega, se muere.
