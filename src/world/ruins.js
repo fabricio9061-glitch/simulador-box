@@ -9,7 +9,7 @@ import { BUILD, KINDS, bigKind, demolish } from './build.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { realmId, joinRealm } from './realm.js?v=443';
+import { realmId, joinRealm } from './realm.js?v=444';
 import { LEVELS } from './housing.js';
 import { burst } from '../core/fx.js';
 

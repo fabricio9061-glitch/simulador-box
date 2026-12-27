@@ -1,6 +1,6 @@
 import { dislike } from '../world/habitat.js';
 import { standScore } from './stand.js';
-import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=443';
+import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=444';
 import { temperScores, nightClock, soloWish } from './temper.js';
 import { digNestScore } from './jobs/dig-nest.js';
 import { FARM } from '../world/farm.js';
@@ -25,9 +25,10 @@ import { noneLeft } from '../world/quarry.js';
 import { mineScore } from '../world/coal-mine.js';
 import { fishes } from '../world/fishing.js';
 import { WHALER_COST } from '../data/harvest.js';
-import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=443';
-import { workFactor } from '../world/society.js?v=443';
-import { hostilesNear, WEAPONS, yielded } from '../world/military.js';
+import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=444';
+import { workFactor } from '../world/society.js?v=444';
+import { hostilesNear, yielded } from '../world/military.js';
+import { nextArm } from '../world/shield.js';
 import { wantedRecipe } from '../world/workshops.js';
 import { nearestWater, drinkableNear } from '../world/lakes.js';
 import { applyTask } from '../world/tasks.js';
@@ -45,17 +46,17 @@ import { ethologyScores } from './ethology.js';
 import { elephantScores } from './elephants.js';
 import { meerkatScores } from './meerkats.js';
 import { ratelScores } from './ratel.js';
-import { petScores, isPet } from './pets.js?v=443';
-import { petPeopleScores } from './jobs/pet-jobs.js?v=443';
+import { petScores, isPet } from './pets.js?v=444';
+import { petPeopleScores } from './jobs/pet-jobs.js?v=444';
 import { aardvarkScores } from './aardvarks.js';
-import { otterScores } from './otters.js?v=443';
-import { mooseScores } from './moose.js?v=443';
-import { snakeScores } from './snakes.js?v=443';
+import { otterScores } from './otters.js?v=444';
+import { mooseScores } from './moose.js?v=444';
+import { snakeScores } from './snakes.js?v=444';
 import { denScores } from '../world/fox-den.js';
 import { bearScores } from '../world/bear-den.js';
 import { humanMindScores } from './human-mind.js';
 import { bedtime, sleepy } from './bedtime.js';
-import { offHours, watchScore } from '../world/watch.js?v=443';
+import { offHours, watchScore } from '../world/watch.js?v=444';
 import { fillScore } from '../world/den-trouble.js';
 import { buryScore, farewellScore } from '../world/farewell.js';
 import { kindred } from '../data/cerdoli.js';
@@ -101,8 +102,7 @@ function options(ctx, e) {
       o.Flee = hp.hp < hp.max * 0.3 ? o.Flee : 0;                 // no huye salvo muy herido
       o.Defend = threat ? guardScore(ctx, e, true) : 0;       // lobos, osos o gente de otro reino que vino a atacar (world/invaders.js)
       for (const k of WORK) if (o[k]) o[k] *= 0.3;
-      const canArm = b != null && (!sol.weapon || (sol.weapon === 'lanza' && sol.xp >= WEAPONS.espada.xp && ctx.village?.smithy != null));
-      o.ArmUp = canArm ? 0.4 : 0;
+      o.ArmUp = job === 'ArmUp' || nextArm(w, e, ctx.village) ? 0.4 : 0;
       o.Train = b != null && sol.xp < 120 ? (job === 'Train' ? 0.3 : 0.22) : 0;
       o.Watch = watchScore(ctx, e, n);                          // la guardia de noche y la ronda por la frontera (world/watch.js)
       o.Patrol = job === 'Patrol' ? 0.2 : 0.15;
