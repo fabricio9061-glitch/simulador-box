@@ -8,7 +8,7 @@ import { tileOf } from '../senses.js';
 import { closeIn, spotFood, FEET } from '../reach.js';
 import { mindOf, remember } from '../mind.js';
 import { SPECIES } from '../../data/species.js';
-import { isSnake, VENOMOUS } from '../../data/snake-kinds.js?v=397';
+import { isSnake, VENOMOUS } from '../../data/snake-kinds.js?v=398';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst, floatText } from '../../core/fx.js';
 import { countOf, take, put } from '../../entities/inventory.js';
@@ -21,8 +21,8 @@ import { HOES, hoeOf, takeHoe } from '../../world/hoe.js';
 import { hasSpear, hitChance, spearDamage, SPEAR_USES, partsOf, GAME } from '../../world/hunting.js';
 import { holeById, newParty, needed, viewOf, wantsHoe } from '../../world/den-trouble.js';
 
-const WORK = { meerkat: 300, ratel: 200, aardvark: 420, rabbit: 200, mouse: 110, fox: 280, bear: 800 };             // cuánta tierra hay que mover (pasos de uno solo)
-const NAME = { meerkat: 'una madriguera de suricatas', ratel: 'la madriguera de un tejón de la miel', aardvark: 'la madriguera de un cerdo hormiguero', rabbit: 'una madriguera de conejos', mouse: 'una ratonera', fox: 'una madriguera de zorros', bear: 'una osera' };
+const WORK = { meerkat: 300, ratel: 200, otter: 300, aardvark: 420, rabbit: 200, mouse: 110, fox: 280, bear: 800 };             // cuánta tierra hay que mover (pasos de uno solo)
+const NAME = { meerkat: 'una madriguera de suricatas', ratel: 'la madriguera de un tejón de la miel', otter: 'la guarida de una nutria', aardvark: 'la madriguera de un cerdo hormiguero', rabbit: 'una madriguera de conejos', mouse: 'una ratonera', fox: 'una madriguera de zorros', bear: 'una osera' };
 const REACH = 2.4;
 const goTo = (ctx, e, x, y, opts) => { const [a, b] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, a, b, x, y, { gates: true, maxNodes: 6000, ...opts }); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const walking = (ctx, e) => ctx.w.get(e, 'Mover').path.length > 0;
@@ -278,6 +278,6 @@ export function fillThought(w, e, tick) {
 export function fillText(w, e, tick) {
   const h = w.get(e, 'Brain')?.hole;
   if (!h || tick - h.at > TPD) return '';
-  const what = { meerkat: 'la madriguera de las suricatas', ratel: 'la madriguera del tejón', aardvark: 'la madriguera del cerdo hormiguero', rabbit: 'la madriguera de los conejos', mouse: 'la ratonera', fox: 'la madriguera del zorro', bear: 'la osera' }[h.k];
+  const what = { meerkat: 'la madriguera de las suricatas', ratel: 'la madriguera del tejón', otter: 'la guarida de la nutria', aardvark: 'la madriguera del cerdo hormiguero', rabbit: 'la madriguera de los conejos', mouse: 'la ratonera', fox: 'la madriguera del zorro', bear: 'la osera' }[h.k];
   return { bronca: `Quiere tapar ${what}.`, hambre: `Quiere tapar ${what}: falta comida.`, pena: `No quiere tapar ${what}: le dan pena los animales.`, crías: `No quiere tapar ${what}: hay crías adentro.`, miedo: `No se anima a ir a ${what}.` }[h.why];
 }

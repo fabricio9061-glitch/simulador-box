@@ -207,7 +207,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 ![Fichas con todas las secciones abiertas, v342](img/fichas-secciones.png)
 
-- **Medallas de los logros** (`ui/medals.js`, v280): 48x48, aro redondeado de bronce, plata u oro con seis tonos, y adentro un cielo de tres franjas, una lomita y los sprites del juego. Las que pasan en una tierra (nieve, sabana, desierto, selva, mar) llevan los colores de esa tierra (`LAND`, v397). Sin ganar, la misma medalla en los verdes grises del panel.
+- **Medallas de los logros** (`ui/medals.js`, v280): 48x48, aro redondeado de bronce, plata u oro con seis tonos, y adentro un cielo de tres franjas, una lomita y los sprites del juego. Las que pasan en una tierra (nieve, sabana, desierto, selva, mar) llevan los colores de esa tierra (`LAND`, v398). Sin ganar, la misma medalla en los verdes grises del panel.
 
 ### Nidos de aves (`src/render/bird-nests.js`, v271)
 
@@ -307,6 +307,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 ![El mar helado](img/mar-helado.jpg)
 
 - **El pelaje de invierno** (`hue` en `render/beasts.js`, v380): blanco apenas frío con sombras gris azuladas y borde gris, para que se despegue de la nieve. Cambia por partes: patas, hocico, orejas, flancos y al final el lomo, con manchas blancas a medio mudar.
+- **Nutria** (`B.otter` en `render/beasts.js` y `otterAbove` en `render/from-above.js`, v397): en tierra, larga y baja, lomo pardo, garganta y panza crema, cola gruesa que se afina. En el agua se la ve desde arriba y más oscura, casi negra; sumergida va teñida y con burbujas detrás, asomada tiene la cabeza seca, remos cortos y una estela en V (`render/otter-art.js`).
 - **Serpientes** (`snakeBody` y la tabla `SNAKE` en `render/beasts.js`, v394): el mismo cuerpo con distinto largo, grosor, colores y manchas. Culebra verde oliva con collar amarillo; víbora corta y gorda, color arena, con cuernitos; cobra parda, fina, con el capuchón abierto al pararse; boa larga, con manchas de silla de montar y cola rojiza. Enroscadas se dibujan anillo por anillo, no como un bulto.
 - **Huevos de serpiente** (`eggSprite(…, true)`): alargados, sin nido de paja, uno al lado del otro.
 - **Cerdo hormiguero** (`B.aardvark` en `render/beasts.js`, v390): lomo arqueado y ancas pesadas, cola gruesa que se afina, hocico largo de punta chata, orejas de conejo rosadas por dentro, piel entre gris y rosada con las patas más oscuras y uñas claras. Al comer, la lengua rosada entra y sale (`food: 'tongue'`).

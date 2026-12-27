@@ -2,12 +2,12 @@
 // cerdo y oso. Cada uno con sus medidas, su andar, sus posturas, su cabeza y su color (el de sus genes), y lo que hace en
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=397';
-import { isSnake } from '../data/snake-kinds.js?v=397';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=397';
-import { motion, bake, now, blink, clamp } from './rig-kit.js?v=397';
-import { babyScaled, chickPal } from './young.js?v=397';
-import { activity } from './rig.js?v=397';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=398';
+import { isSnake } from '../data/snake-kinds.js?v=398';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=398';
+import { motion, bake, now, blink, clamp } from './rig-kit.js?v=398';
+import { babyScaled, chickPal } from './young.js?v=398';
+import { activity } from './rig.js?v=398';
 import { SPECIES } from '../data/species.js';
 
 const CREAM = '#f1ead8';
@@ -400,6 +400,19 @@ B.aardvark = { W: 56, H: 38, hipX: -6.6, shX: 6.2, hipH: 9.4, shH: 7.8, r: [4.9,
   neckCol: { bellyAt: 0.4 },
   pal: (c, spot) => pal(c, { back: shade(c, 0.86), belly: mix(c, '#e8c8b4', 0.45), muzzle: mix(c, '#e0b8a8', 0.5), cheek: mix(c, '#e8d0bc', 0.4), near: mix(c, spot, 0.3), limb: mix(c, spot, 0.25), limb2: mix(c, spot, 0.6), far: mix(shade(c, 0.72), spot, 0.35), sock: mix(c, spot, 0.7), farSock: mix(shade(c, 0.7), spot, 0.7), paw: '#d8c8b0', farPaw: '#a09080', ear: mix(c, '#c08a7c', 0.35), inEar: '#d8a294', earFar: shade(c, 0.7), tip: mix(c, '#efe6d8', 0.6) }) };
 
+// nutria: larga y baja, la cabeza ancha y chata, orejas chiquitas, bigotes y una cola gruesa que se va afinando. En tierra anda agachada y a los saltos.
+const N_TAIL = { rest: [2.6, 2.65, 2.75, 2.85, 2.95, 3.05, 3.1], run: [2.8, 2.8, 2.85, 2.9, 2.95, 3, 3], up: [2.5, 2.6, 2.8, 3, 3.1, 3.15, 3.2], lie: [2.8, 3, 3.15, 3.2, 3.3, 3.4, 3.5], curl: [2.3, 1.5, 0.7, 0.25, 0.05, 0, 0] };
+B.otter = { W: 58, H: 32, hipX: -7.4, shX: 6.6, hipH: 5.8, shH: 5.4, r: [3.9, 3.9, 3.6, 3.3], bk: [0.1, 0.16, 0.06, 0.02], neck: [3, -1], neckR: 2.9, headR: 2.6, fur: { n: 0.08, e: 0.08, s: 1.6 },
+  legs: legs(-7.2, 6.6, { a: 2.2, c: 1.4, w: 3, w2: 2, paw: 3 }, { a: 2.1, c: 1.2, w: 3, w2: 2, paw: 3 }),
+  gaits: { walk: TROT(3.6, 1.2), run: GALLOP(9, 3) },
+  tail: { root: [-3.4, -0.3], n: 7, len: 2, w: [5, 4, 4, 3, 3, 2, 1], rest: N_TAIL.rest, k: 8, grav: 16 },
+  pose: { ...poses(N_TAIL, { head: [3.2, -0.6], walkHead: [3.8, 0.2], alertHead: [2.2, -3.4], gy: 7, gf: 0.86, sh: 0.62, sf: 0.52, up: 2.1, upx: [0.6, -7.4], hand: [3.2, 0.6], upHead: [2.4, -1.6] }) },
+  head: head({ sk: [2.7, 2.1], sn: [1.5, 0.6, 2.6, 2.4, 2], tip: 0.5, nose: '#1a1412', ear: null, eye: [1.3, -0.5], glint: '#d8d0c4',
+    mid: (B, P, x, y, a) => { const [dx, dy] = rot(a * 0.5, -1.6, -1.6); R(Math.round(x + dx - 0.5), Math.round(y + dy), 2, 2, P.col.inEar); px(Math.round(x + dx), Math.round(y + dy), P.col.back); },
+    extra: (B, P, x, y, a, tip) => { if (P.baby) return; const [dx, dy] = rot(a, -1.6, 0.9), X = Math.round(tip[0] + dx), Y = Math.round(tip[1] + dy); px(X, Y, '#d8c8b0'); px(X - 2, Y + 1, '#d8c8b0'); } }),   // el nacimiento de los bigotes, con los que siente a los peces
+  neckCol: { bellyAt: -0.15 },
+  pal: (c, spot) => pal(c, { back: shade(c, 0.86), belly: mix(c, spot, 0.75), bellyAt: 0.3, muzzle: mix(c, spot, 0.65), cheek: mix(c, spot, 0.75), near: c, far: shade(c, 0.7), limb: shade(c, 0.94), limb2: shade(c, 0.86), paw: shade(c, 0.72), farPaw: shade(c, 0.55), inEar: shade(c, 0.6), tailCol: shade(c, 0.92) }) };
+
 // tejón de la miel: bajo, ancho y chato, negro con un manto claro de la frente a la cola, patas cortas y fuertes con garras largas y
 // orejas que casi no se ven. Enojado, eriza el manto y para la cola.
 const Z_TAIL = { rest: [2.5, 2.6, 2.7, 2.8], run: [2.9, 2.9, 3, 3], up: [-2.0, -1.8, -1.7, -1.6], lie: [2.8, 3, 3.1, 3.2] };
@@ -495,7 +508,7 @@ export function beastBody(e, o) {
   s.pick = !!o.pick; s.fps = o.fps ?? 30;
   const Bd = s.body, act = activity(sp, o.brain, o.mover);
   let mode = MODE[act] ?? 'stand';
-  if (sp !== 'wolf' && sp !== 'fox' && sp !== 'bear' && sp !== 'ratel' && sp !== 'aardvark' && mode === 'eat') mode = 'browse';
+  if (sp !== 'wolf' && sp !== 'fox' && sp !== 'bear' && sp !== 'ratel' && sp !== 'aardvark' && sp !== 'otter' && mode === 'eat') mode = 'browse';
   if (o.wet && act !== 'drink') mode = 'swim';
   const face = o.face ?? 1;
   if (s.face !== face) { s.face = face; Bd.legs.forEach((L, i) => { L.plant = Bd.trk + P.legs[i].x; L.air = false; }); }   // se dio vuelta: pisa de nuevo

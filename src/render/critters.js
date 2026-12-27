@@ -4,38 +4,38 @@
 // layer 'air': lo que vuela o está posado en lo alto (patos en vuelo, búhos, murciélagos), encima de todo.
 import { isPup } from '../world/seals.js';
 import { tucked } from '../world/scorpions.js';
-import { markOf } from './marks.js?v=397';
+import { markOf } from './marks.js?v=398';
 import { spreadOut } from './spread.js';
-import { TILE } from './terrain-render.js?v=397';
+import { TILE } from './terrain-render.js?v=398';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { depthAt } from './water.js?v=397';
-import { critterRig, putRig, putSunk, sear, KID } from './critter-rig.js?v=397';
-import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=397';
+import { depthAt } from './water.js?v=398';
+import { critterRig, putRig, putSunk, sear, KID } from './critter-rig.js?v=398';
+import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=398';
 import { searNow } from '../world/sear.js';
 import { trunkOf } from '../world/cat-climb.js';
 import { treeAt } from '../world/trees.js';
-import { barkTones } from './plants.js?v=397';
-import { fishFrame } from './fish.js?v=397';
-import { drawLeap, drawFlop } from './fish-leap.js?v=397';
-import { flooded } from './nests.js?v=397';
-import { drawFishNests, fishMarks } from './fish-nests.js?v=397';
-import { lookOf, fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=397';
-import { swimChain, paintSwimmer } from './swimmers.js?v=397';
+import { barkTones } from './plants.js?v=398';
+import { fishFrame } from './fish.js?v=398';
+import { drawLeap, drawFlop } from './fish-leap.js?v=398';
+import { flooded } from './nests.js?v=398';
+import { drawFishNests, fishMarks } from './fish-nests.js?v=398';
+import { lookOf, fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=398';
+import { swimChain, paintSwimmer } from './swimmers.js?v=398';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TAD_LEGS, LEAP, FISH_SP } from '../world/pond-life.js';
-import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=397';
+import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=398';
 import { perchOf } from '../world/critters.js';
 import { cliffPerch } from '../world/vultures.js';
-import { drawLilies } from './lilies.js?v=397';
+import { drawLilies } from './lilies.js?v=398';
 import { padBy } from '../world/lilies.js';
-import { drawOrca } from './orca.js?v=397';
-import { drawBergs } from './icebergs.js?v=397';
+import { drawOrca } from './orca.js?v=398';
+import { drawBergs } from './icebergs.js?v=398';
 import { onIce } from '../world/icebergs.js';
-import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=397';
+import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=398';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
 // La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.
@@ -668,6 +668,10 @@ const along = (P, u) => { const n = P.length - 1, i = Math.min(n - 1, Math.floor
 function drawShoreMarks(ctx, grid, cam, t, S, vw, vh, t2 = 0) {
   const P = Math.max(1, Math.round(S));
   drawPebbles(ctx, grid, cam, t, S, vw, vh);
+  for (const m of grid.spraints ?? []) {                                 // las marcas de las nutrias: unos montoncitos oscuros con escamas de pescado
+    const x = Math.round(cam.x + m.x * t), y = Math.round(cam.y + (m.y + 0.3) * t); if (x < -20 || x > vw + 20 || y < -20 || y > vh + 20) continue;
+    ctx.fillStyle = '#4a4438'; ctx.fillRect(x - P, y - P, 3 * P, 2 * P); ctx.fillRect(x + P, y, 2 * P, P); ctx.fillStyle = '#6e6650'; ctx.fillRect(x - P, y - P, 2 * P, P); ctx.fillStyle = '#c4ccc8'; ctx.fillRect(x + P, y, P, P);
+  }
   for (const m of grid.claws ?? []) {                                    // los rasguños del jaguar en el tronco
     if (!grid.tree[m.i]) continue;
     const x = Math.round(cam.x + m.x * t), y = Math.round(cam.y + m.y * t);
