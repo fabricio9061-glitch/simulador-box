@@ -272,7 +272,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - **Al revés, si sobran:** con más de 20 en una laguna los peces miran más lejos y los grandes van a la orilla (`many` en `wriggler`). En tierra, la hormiga exploradora las siente a dos casillas (`antHunt`), y la fila que va a un cadáver se lleva larvas y huevos (`antTakes`).
 - Cualquier función que recorra `grid.bugs` buscando comida tiene que saltear las que están bajo el agua (`inWaterBug`).
 
-### Las arañas (`world/spiders.js`, v419)
+### Las arañas (`world/spiders.js`, v420)
 
 - La araña es un insecto más de `grid.bugs` (`k: 'spider'`), con mente propia (`mindOfC`, `decide`). Las telas están en `grid.webs` y se guardan tal cual, así que **no pueden tener referencias a objetos**: la dueña va por número (`web.own` es el `b.sid` de ella, `b.web` el `id` de la tela). La bolsa de huevos es `web.sac`.
 - `siteAt(x, y)` dice si en una casilla entra una tela, de dónde se ata (`at`, `ties`) y nada más: si cortan, queman o tapan la planta, `spiderLife` la vuelve a preguntar cada 50 ticks y la tela se cae.

@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v419 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v420 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -52,7 +52,7 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
-- Arañas (v419): si le gusta cómo se ven, cuántas hay (de 10 a 90, según nazcan crías) y si las peleas y el macho comido se notan. Probado: quince días en 2026, 11 y 777 (con 6 aldeanos en la última): hay nietas de las primeras en las tres, y las moscas quedan parecidas a sin arañas. Guardar y abrir, soltarlas desde Vida, pantalla de celular simulada. Falta: un año entero y un celular de verdad.
+- Arañas (v420): si le gusta cómo se ven, cuántas hay (de 10 a 90, según nazcan crías) y si las peleas y el macho comido se notan. Probado: quince días en 2026, 11 y 777 (con 6 aldeanos en la última): hay nietas de las primeras en las tres, y las moscas quedan parecidas a sin arañas. Guardar y abrir, soltarlas desde Vida, pantalla de celular simulada. Falta: un año entero y un celular de verdad.
 - **Golondrinas y lluvia:** cuando llueve dos o tres días seguidos no salen del nido y pasan hambre, también sin arañas (semilla 777, día 8 al 12; en una corrida se murieron). Sin arreglar.
 - Libélulas y el freno a las larvas (v418): si le gustan y si en su partida las larvas bajan. Probado: 8 días en 2026, 11 y 777, y la isla 2026 con unas 1500 larvas y 450 moscas metidas de golpe (en 2026, a los dos días quedan 433 larvas y 687 moscas; antes, 531 y 889). No se pudo repetir su caso de 2730, no se sabe de qué salió. Falta: un año entero y un celular de verdad.
 - Termitas con vida (v414): si le gusta cómo se ven y se portan. Probado: dos días con 6 aldeanos en 2026, 11 y 777 (las colonias se mantienen entre 18 y 33 aunque se las comen osos y cerdos hormigueros, nadie pasa hambre, cierran los boquetes), y guardar y abrir (siguen siendo las mismas). Falta: un año entero y un celular de verdad.
