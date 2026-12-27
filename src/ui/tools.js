@@ -8,6 +8,7 @@ export const TOOLS = [
   { id: 'jungle', label: 'Selva', color: '#2c7348', cat: 'terrain', brush: 'jungle' },
   { id: 'frost', label: 'Nieve', color: '#dfe9f2', cat: 'terrain', brush: 'frost' },
   { id: 'icesea', label: 'Mar helado', color: '#8fc4d8', cat: 'terrain', brush: 'icesea' },
+  { id: 'iceberg', label: 'Iceberg', color: '#bfe2f2', cat: 'terrain', bug: 'iceberg' },   // se pone de a uno, no se pinta. Va acá porque no es un ser vivo
   { id: 'savanna', label: 'Sabana', color: '#c9b95a', cat: 'terrain', brush: 'savanna' },
   { id: 'dry',   label: 'Sequía',   color: '#b9c35b', cat: 'terrain', brush: 'dry' },
   { id: 'desert', label: 'Desierto', color: '#dca764', cat: 'terrain', brush: 'desert' },
@@ -71,7 +72,7 @@ export const TOOLS = [
   { id: 'polar', label: 'Oso polar', color: '#f0ead8', cat: 'life', role: 'hunt', bug: 'polar' },
   { id: 'jaguar', label: 'Jaguar', color: '#e8a83a', cat: 'life', role: 'hunt', bug: 'jaguar' },
   { id: 'anteater', label: 'Oso hormiguero', color: '#7e6e5c', cat: 'life', role: 'wild', bug: 'anteater' },
-  { id: 'scorpion', label: 'Escorpiones', color: '#c9a04a', cat: 'life', role: 'wild', bug: 'scorpion' },
+  { id: 'scorpion', label: 'Escorpiones', color: '#c9a04a', cat: 'life', role: 'small', bug: 'scorpion' },
   { id: 'tortoise', label: 'Tortuga de tierra', color: '#c89a4a', cat: 'life', role: 'wild', bug: 'tortoise' },
   { id: 'seal', label: 'Focas', color: '#a8b0b8', cat: 'life', role: 'water', bug: 'seal' },
   { id: 'fish', label: 'Peces', color: '#7c8f86', cat: 'life', role: 'water', bug: 'fish' },
@@ -83,7 +84,6 @@ export const TOOLS = [
   { id: 'caiman', label: 'Cocodrilo', color: '#5a6a2a', cat: 'life', role: 'water', bug: 'caiman' },
   { id: 'shark', label: 'Tiburón', color: '#5f636b', cat: 'life', role: 'water', bug: 'shark' },
   { id: 'orca', label: 'Orca', color: '#1c2229', cat: 'life', role: 'water', bug: 'orca' },
-  { id: 'iceberg', label: 'Iceberg', color: '#bfe2f2', cat: 'life', role: 'water', bug: 'iceberg' },
   { id: 'whale', label: 'Ballena', color: '#2e3842', cat: 'life', role: 'water', bug: 'whale' },
   { id: 'krill', label: 'Krill', color: '#e88a7a', cat: 'life', role: 'water', bug: 'krill' },
   { id: 'owl', label: 'Búho', color: '#7a5230', cat: 'life', role: 'birds', bug: 'owl' },
@@ -117,17 +117,18 @@ export const CATS = [
   { id: 'terrain', label: 'Terreno', brush: true },
   { id: 'build', label: 'Construir', brush: true },
   { id: 'life', label: 'Vida' },
+  { id: 'civ', label: 'Civilizaciones' },
   { id: 'god', label: 'Divinidad' },
   { id: 'view', label: 'Ver' },
 ];
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { iconURL } from './icons.js?v=398';
-import { townIcon } from './icons-town.js?v=398';
-import { landIcon } from './icons-land.js?v=398';
-import { iconHD } from './icons-hd.js?v=398';
-import { lifeIcon } from './icons-life.js?v=398';
+import { iconURL } from './icons.js?v=399';
+import { townIcon } from './icons-town.js?v=399';
+import { landIcon } from './icons-land.js?v=399';
+import { iconHD } from './icons-hd.js?v=399';
+import { lifeIcon } from './icons-life.js?v=399';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -210,15 +211,18 @@ const TIPS = {
   anthill: 'Hormiguero: las hormigas hacen filas hasta la comida (cadáveres, bayas, néctar, semillas) y la llevan al nido. Si lo pisan, pican',
 };
 const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}${t.id === 'human' ? ' key' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
-const TAB_ICON = { move: 'move', terrain: 'raise', build: 'fence', life: null, god: 'divine', view: 'view' };
-const TAB_TIP = { move: 'Mové la cámara y tocá aldeanos, animales o edificios para ver su ficha', terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, mar helado, sequía, desierto y tierra radiactiva', god: 'Agarrar criaturas con la mano, rayos, tornados, lluvia, la balanza, bombas, meteoritos y volcanes',
-  build: 'Granjas, chozas, cercas, muros y más', life: 'Todas las especies juntas: filtrá por lo que hacen o buscá por nombre', view: 'Cámara, aldea, resumen, reinos, olores, planos e interfaz mínima' };
+const TAB_ICON = { move: 'move', terrain: 'raise', build: 'fence', life: null, civ: 'hall', god: 'divine', view: 'view' };
+const TAB_TIP = { move: 'Mové la cámara y tocá aldeanos, animales o edificios para ver su ficha', terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, mar helado, icebergs, sequía, desierto y tierra radiactiva', god: 'Agarrar criaturas con la mano, rayos, tornados, lluvia, la balanza, bombas, meteoritos y volcanes',
+  build: 'Granjas, chozas, cercas, muros y más', life: 'Todas las especies juntas: filtrá por lo que hacen o buscá por nombre', civ: 'Las aldeas, los reinos y los planos de lo que construyen',
+  view: 'Cámara, resumen, olores, carteles, shaders e interfaz mínima' };
+// Pestañas de botones (ui.viewButtons, según su cat) y no de herramientas, con su renglón de arriba.
+const BUTTONS = { civ: 'Mirá cómo les va a los pueblos', view: 'Elegí qué ver en el mapa' };
 const BRUSHES = [1, 3, 6, 10];
 const PHONE = matchMedia('(max-width:700px),(max-height:520px)');   // celular (vertical u horizontal)
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const ROLE_ORDER = Object.fromEntries(ROLES.map((r, i) => [r.id, i]));
 
-// Interfaz de herramientas: dock chico abajo al centro (Mover, Terreno, Vida, Divinidad, Ver) y un cajón con las fichas
+// Interfaz de herramientas: dock chico abajo al centro (Mover, Terreno, Vida, Civilizaciones, Divinidad, Ver) y un cajón con las fichas
 // que sube solo cuando se abre una pestaña. La velocidad va arriba, junto al reloj (ui.speedEl).
 // ui = { onPick(tool), icons, brushValue(), onBrush(v), speeds, speed, onSpeed(s), viewButtons, speedEl, infoEl }
 export function buildPanel(el, ui) {
@@ -226,7 +230,7 @@ export function buildPanel(el, ui) {
   const $ = s => el.querySelector(s);
   el.innerHTML = `<div class="drawer" id="drawer" hidden></div><div class="held" hidden></div><div class="dock" role="tablist"></div>`;
   let hidden = [];
-  const docks = () => ['move', 'terrain', 'build', 'life', 'god', 'view'].filter(id => !hidden.includes(id));
+  const docks = () => ['move', 'terrain', 'build', 'life', 'civ', 'god', 'view'].filter(id => !hidden.includes(id));
   const label = id => id === 'move' ? 'Mover' : CATS.find(c => c.id === id).label;
   const drawDock = () => {
     $('.dock').innerHTML = docks().map(id => `<button class="dk" role="tab" data-c="${id}" data-tip="${TAB_TIP[id]}" aria-label="${label(id)}"><img src="${TAB_ICON[id] ? landIcon(TAB_ICON[id]) ?? townIcon(TAB_ICON[id]) : ui.icons.cow}" alt=""><span>${label(id)}</span></button>`).join('');
@@ -253,7 +257,7 @@ export function buildPanel(el, ui) {
     const h = $('.held'), on = tool.id !== 'move' && !tab;
     if (on && h.dataset.for !== tool.id) {
       h.dataset.for = tool.id;
-      const brush = tool.brush || tool.zone, how = tool.cat === 'life' ? 'el mapa para soltar' : tool.id === 'hand' ? null : 'el mapa para usar';
+      const brush = tool.brush || tool.zone, how = tool.cat === 'life' || tool.bug ? 'el mapa para soltar' : tool.id === 'hand' ? null : 'el mapa para usar';
       h.innerHTML = `<img src="${art(tool, ui.icons)}" alt=""><span class="hn"><b>${tool.label}</b>${brush ? '' : `<small>${how ? `${TOUCH.matches ? 'Tocá' : 'Hacé clic en'} ${how}` : 'Agarrá una criatura y arrastrala'}</small>`}</span>${brush ? `<span class="hb">${brushes()}</span>` : ''}<button class="hx" data-drop aria-label="Dejar ${tool.label}" title="Dejar (Esc)">×</button>`;
       syncBrush();
     }
@@ -302,9 +306,9 @@ export function buildPanel(el, ui) {
       body = `<div class="filters"><label class="search"><svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true"><circle cx="5.5" cy="5.5" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 8.5l3 3" stroke="currentColor" stroke-width="1.6"/></svg><input id="find" placeholder="Buscar" enterkeyhint="search" autocomplete="off" autocorrect="off" aria-label="Buscar especie" value="${query}"></label>${
         ROLES.map(r => `<button class="fchip" data-r="${r.id}">${r.label}</button>`).join('')}</div>
         ${strip('', '')}<p class="empty" hidden>No hay ninguna especie con ese nombre</p>`;
-    } else if (id === 'view') {
-      body = `<div class="filters"><span class="flab">Elegí qué ver en el mapa</span></div>
-        ${strip(ui.viewButtons.map(v => `<button class="tile" data-v="${v.id}" aria-pressed="${!!v.on?.()}" aria-label="${v.label}" data-tip="${v.tip ?? ''}"><img src="${landIcon(v.icon) ?? iconURL(v.icon)}" alt=""><span>${v.label}</span></button>`).join(''))}`;
+    } else if (BUTTONS[id]) {
+      body = `<div class="filters"><span class="flab">${BUTTONS[id]}</span></div>
+        ${strip(ui.viewButtons.filter(v => (v.cat ?? 'view') === id).map(v => `<button class="tile" data-v="${v.id}" aria-pressed="${!!v.on?.()}" aria-label="${v.label}" data-tip="${v.tip ?? ''}"><img src="${landIcon(v.icon) ?? iconURL(v.icon)}" alt=""><span>${v.label}</span></button>`).join(''))}`;
     } else {
       const list = TOOLS.filter(t => t.cat === id);
       body = `<div class="filters">${CATS.find(c => c.id === id).brush ? `<span class="flab">Pincel</span>${brushes()}` : `<span class="flab">Elegí un poder y ${TOUCH.matches ? 'tocá' : 'hacé clic en'} el mapa</span>`}</div>
@@ -379,7 +383,7 @@ export function buildPanel(el, ui) {
     const b = e.target.closest('[data-tip]');
     if (!b || !info || e.pointerType !== 'mouse') return;
     if (saved == null) saved = info.innerHTML;
-    const name = b.getAttribute('aria-label') ?? '', kind = b.dataset.c ? 'Botón' : b.dataset.v ? 'Vista' : TOOLS.find(t => t.id === b.dataset.t)?.cat === 'life' ? 'Soltar en el mapa' : 'Herramienta';
+    const name = b.getAttribute('aria-label') ?? '', kind = b.dataset.c ? 'Botón' : b.dataset.v ? 'Vista' : (t => t?.cat === 'life' || t?.bug)(TOOLS.find(t => t.id === b.dataset.t)) ? 'Soltar en el mapa' : 'Herramienta';
     info.innerHTML = `<small>${kind}</small><strong>${name}</strong>${b.dataset.tip}`; info.classList.add('on');
   });
   el.addEventListener('pointerout', e => { if (saved != null && !e.relatedTarget?.closest?.('[data-tip]')) { info.innerHTML = saved; saved = null; } });
@@ -390,7 +394,7 @@ export function buildPanel(el, ui) {
     if (ids.includes(tab)) openTab(null);
     if (tool.cat && ids.includes(tool.cat)) pick('move');
   };
-  return { pick, setSpeed, close: () => openTab(null), get isOpen() { return !!tab; }, hideCats, isHidden: cat => hidden.includes(cat), get speed() { return speed; }, togglePause() { setSpeed(speed ? 0 : lastSpeed); }, refresh() { if (tab && tab !== 'view') openTab(tab); } };
+  return { pick, setSpeed, close: () => openTab(null), get isOpen() { return !!tab; }, hideCats, isHidden: cat => hidden.includes(cat), get speed() { return speed; }, togglePause() { setSpeed(speed ? 0 : lastSpeed); }, refresh() { if (tab && !BUTTONS[tab]) openTab(tab); } };
 }
 
 // Menú radial alrededor del cursor. Devuelve { open(x, y, target), close(), isOpen }.
