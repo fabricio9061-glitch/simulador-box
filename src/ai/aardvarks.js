@@ -13,6 +13,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { isTermite } from '../world/savanna.js';
 import { antEaten } from '../world/insects.js';
 import { smellIsoca, isocaMeal } from '../world/toritos.js';
+import { onwardSpot } from './moving.js';
 import { die } from '../world/critter-mind.js';
 import { burrowById, foundWarren, hideable, residents, siteScore } from '../world/warren.js';
 import { tileOf, threatNear } from './senses.js';
@@ -50,7 +51,7 @@ export function aardvarkScores(ctx, e, o) {
   }
   if (job === 'DigIn') { o.DigIn = 2; return; }
   // De día, adentro. Sale solo si tiene mucha hambre o sed.
-  if (!night && own && hideable(own) && n.hunger > 0.2 && (n.thirst ?? 1) > 0.2) {
+  if (!night && own && hideable(own) && !(b.mv && Math.hypot(own.x - w.get(e, 'Position').x, own.y - w.get(e, 'Position').y) > 30) && n.hunger > 0.2 && (n.thirst ?? 1) > 0.2) {
     for (const k of ['Wander', 'Play', 'Investigate', 'Loaf', 'Regroup']) o[k] = 0;
     o.HoleUp = Math.max(o.HoleUp ?? 0, 0.9);
     return;
@@ -74,6 +75,7 @@ export const AARDVARK_JOBS = {
       const { w, grid, tick, rng } = ctx, p = w.get(e, 'Position'), b = w.get(e, 'Brain'), M = memoOf(b), a = pickMound(grid, b, M, p, tick), [x, y] = tileOf(p);
       Object.assign(job, { t: 0, ok: false, hill: null, eat: false, bites: 0 });
       if (a && goTo(ctx, e, a.x, a.y, { adjacent: true, maxNodes: 2500 })) { job.hill = a; job.at = { x: a.x, y: a.y }; job.ok = true; job.label = isTermite(grid, a) ? 'Huele un termitero y va para allá' : 'Huele un hormiguero y va para allá'; return; }
+      const trip = onwardSpot(ctx, e, x, y); if (trip) M.way = Math.atan2(trip[1] - y, trip[0] - x);   // se muda porque acá no hay qué comer (moving.js)
       let best = null, bs = 0.1; const h = (M.way ??= rng() * 6.283);     // anda en zigzag, más o menos para el mismo lado
       for (let k = 0; k < 18; k++) {
         const r = 3 + rng() * 7, ang = h + (rng() - 0.5) * (k < 12 ? 1.8 : 6.2), tx = Math.round(x + Math.cos(ang) * r), ty = Math.round(y + Math.sin(ang) * r), s = soil(grid, tx, ty, tick) - dangerAt(b, tx, ty) * 0.6 + rng() * 0.2;
