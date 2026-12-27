@@ -20,7 +20,7 @@ import { tileOf } from '../ai/senses.js';
 import { mindOf, dangerAt } from '../ai/mind.js';
 import { marksNear } from '../ai/territory.js';
 import { count } from '../ai/ethology.js';
-import { YEAR_DAYS, phaseOf } from '../core/calendar.js?v=469';
+import { YEAR_DAYS, phaseOf } from '../core/calendar.js?v=473';
 import { B } from './biomes.js';
 import { chooseDen, duelOn, squatter, caveThought, caveNoText } from './bear-cave.js';
 import { troubleText } from './den-trouble.js';
@@ -73,7 +73,7 @@ export function digScore(ctx, e, x, y) {
   const { w, grid, tick } = ctx, W = grid.w, b = w.get(e, 'Brain');
   if (x < 4 || y < 4 || x >= W - 4 || y >= grid.h - 4) return -1;
   const i = y * W + x, taken = j => grid.blocked[j] || grid.built[j] || grid.plan?.[j] || grid.farm?.[j] || grid.road?.[j] || grid.ore?.[j] || grid.lava?.[j] || grid.basalt?.[j];
-  if (!SOIL.has(grid.map.bio[i]) || (grid.lakeId?.[i] ?? -1) >= 0 || !grid.passable(x, y) || !grid.passable(x, y + 1)) return -1;
+  if (!SOIL.has(grid.map.bio[i]) || (grid.lakeId?.[i] ?? -1) >= 0 || grid.brook?.[i] || !grid.passable(x, y) || !grid.passable(x, y + 1)) return -1;
   for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if (taken(i + dy * W + dx)) return -1;
   if (grid.tree[i] || grid.treeCutUntil?.[i] || grid.bush?.[i] || (grid.fire?.[i] ?? 0) > 0) return -1;
   if ((grid.caves ?? []).some(c => Math.abs(c.x - x) < 6 && Math.abs(c.y - y) < 6)) return -1;
@@ -322,10 +322,10 @@ export function bearDenSystem(ctx, news) {
   if (!l?.length || tick % 20) return;
   for (let k = l.length - 1; k >= 0; k--) {
     const o = l[k], i = o.y * grid.w + o.x, inside = insideDen(w, o.id);
-    const rock = o.cave != null, wet = !grid.passable(o.x, o.y, false), lava = grid.lava?.[i] > 0;
+    const rock = o.cave != null, wet = !grid.passable(o.x, o.y, false) || (!rock && !!grid.brook?.[i]), lava = grid.lava?.[i] > 0;
     if (wet || lava || grid.built[i] || grid.farm?.[i] || (!rock && grid.craterAt?.[i])) {   // el agua, la lava, una obra o el cráter de una bomba: los de adentro salen
       for (const e of inside) { const b = w.get(e, 'Brain'); leave(b); b.job = null; b.asleep = false; b.cub = false; b.outOnce = true; b.nextThink = tick; }
-      if (wet) { floatText(o.x + 0.5, o.y - 0.3, '¡Se inundó la osera!', '#a8d8ff'); news?.(`Se inundó la osera ${o.name}`); }
+      if (wet) { floatText(o.x + 0.5, o.y - 0.3, '¡Se inundó la osera!', '#a8d8ff'); news?.(`Se inundó y se rompió la osera ${o.name}`); }
       l.splice(k, 1); continue;
     }
     if (o.owner != null && (!w.has(o.owner, 'Health') || w.get(o.owner, 'Brain')?.osera !== o.id)) { o.owner = null; note(o, tick, 'Quedó sin dueño'); }

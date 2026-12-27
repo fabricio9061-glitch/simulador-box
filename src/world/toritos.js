@@ -9,8 +9,8 @@
 // · La hembra cava en tierra dura con pasto ralo, baja paja o bosta seca y pone unos catorce huevos (acá, un solo nido, de tres o cuatro
 //   si hay vecinas y de seis o siete en tierra vacía: el dueño pidió que se reproduzcan menos, y 120 al empezar cada isla).
 // · Los frenan el hambre, un hongo que se contagia de una a otra, y los que cavan: en el Uruguay, zorrillos y peludos.
-// Decisiones del juego: el año dura 24 días, así que la vida entera va en unos doce; y los machos se empujan con el cuerno en la boca de la galería.
-import { hourOf } from '../core/calendar.js?v=469';
+// Decisiones del juego: la vida entera va en unos doce días; y los machos se empujan con el cuerno en la boca de la galería.
+import { hourOf } from '../core/calendar.js?v=473';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die, mindOfC, scared } from './critter-mind.js';

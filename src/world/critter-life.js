@@ -11,7 +11,7 @@ import { INCUBATE, atNest, waitsFood } from './brood.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { packDrink } from './drinking.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=469';
+import { PD, YEAR } from '../core/calendar.js?v=473';
 import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
 import {
@@ -210,7 +210,7 @@ function arrivals(grid, rng, list, tick, env, cs) {
     for (let k = 0; k < 20; k++) {
       const r = 6 + rng() * 10, t = rng() * 6.283, x = Math.floor(a.x + Math.cos(t) * r), y = Math.floor(a.y + Math.sin(t) * r);
       if (!grid.inside(x, y) || !grid.terrainPassable(x, y) || grid.lakeId?.[y * grid.w + x] >= 0) continue;
-      list.push(newAnteater(grid, rng, x + 0.5, y + 0.5, { sex, born: tick - 30 * TICKS_PER_DAY, vf: 0.7 }));
+      list.push(newAnteater(grid, rng, x + 0.5, y + 0.5, { sex, born: tick - Math.floor(1.25 * YEAR), vf: 0.7 }));
       A[kind] = tick; return `Llegó ${sex === 'M' ? 'un oso hormiguero' : 'una osa hormiguera'} desde el monte: viene por los hormigueros`;
     }
   }
@@ -251,12 +251,7 @@ function frogDay(grid, rng, list, tick, env, cs) {
   for (const L of grid.lakes) {
     if (L.sea) continue;
     const frogs = byLake.get(L.id) ?? [];
-    if (phase === 0 && sd === PD[0] && !cs.bred['fw' + L.id]) {
-      cs.bred['fw' + L.id] = true;
-      for (const f of frogs) {
-        if (f.young) f.young = false;                                      // las ranitas del año pasado ya son grandes
-      }
-    }
+    for (const f of frogs) if (f.young && tick - (f.born ?? 0) > YEAR * 0.8) f.young = false;   // las ranitas del año pasado ya son grandes
     if (phase === 0 && sd >= PD[1] && sd <= PD[3] && !cs.bred['f' + L.id] && frogLake(L)) {
       const adults = frogs.filter(f => !f.gone && !f.young && f.s !== 'hib');
       const moms = adults.filter(f => f.sex === 'F' && (f.vf ?? 0.6) > 0.3);
@@ -293,9 +288,9 @@ function nearPond(grid, from, list) {
 // Búhos, águilas y buitres: forman pareja, crían una vez por año si comieron bien, los pichones dejan el nido a los pocos días
 // y más grandes se van a buscar su propio territorio.
 const RAPTOR = {
-  owl: { lay: 3, fledge: [1, 2], leave: [2, 3], max: 3, minFood: 0.35 },   // la lechuza pone más tarde, según lo que cazaron esas noches
-  eagle: { lay: 2, fledge: [1, 3], leave: [2, 3], max: 2, minFood: 0.45 },
-  vulture: { lay: 2, fledge: [1, 4], leave: [2, 4], max: 1, minFood: 0.45 },
+  owl: { lay: 3, fledge: 0.13, leave: 0.42, max: 3, minFood: 0.35 },   // la lechuza pone más tarde, según lo que cazaron esas noches
+  eagle: { lay: 2, fledge: 0.2, leave: 0.46, max: 2, minFood: 0.45 },
+  vulture: { lay: 2, fledge: 0.25, leave: 0.5, max: 1, minFood: 0.45 },
 };
 const CHICKS = {
   owl: n => `Nacieron ${n === 1 ? 'un pichón' : `${n} pichones`} de búho en un nido viejo de ramas: los padres les traen ratones de noche`,
@@ -366,8 +361,8 @@ function raptorDay(grid, rng, list, tick, env, cs, kind) {
     f.eggs = { n, at: tick, home: f.home };
     news ??= LAID[kind](n);
   }
-  if (phase === R.fledge[0] && sd >= PD[R.fledge[1]]) for (const c of birds) if (c.young && c.nest) c.nest = false;   // ya vuelan
-  if (phase === R.leave[0] && sd >= PD[R.leave[1]]) for (const c of birds) if (c.young && !c.nest) {
+  for (const c of birds) if (c.young && c.nest && tick - (c.born ?? 0) >= R.fledge * YEAR) c.nest = false;   // ya vuelan
+  for (const c of birds) if (c.young && !c.nest && tick - (c.born ?? 0) >= R.leave * YEAR) {
     c.young = false;
     const h = kind === 'owl' ? owlSpot(grid, rng, homeXY(grid, c.home), c) : freeHome(grid, rng, kind, homeXY(grid, c.home));
     if (h >= 0) c.home = h;

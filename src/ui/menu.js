@@ -1,14 +1,16 @@
 // Menús del juego: el principal (al abrir), el de pausa (engranaje o Esc), mundo nuevo, mis mundos y opciones.
 // Este módulo solo dibuja y avisa; lo que pasa con la partida lo hace main.js con lo que recibe en `ui`.
-import { iconURL } from './icons.js?v=469';
-import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=469';
-import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress } from '../core/achievements.js?v=469';
-import { medal } from './medals.js?v=469';
-import { list, get, newest, nameFor } from '../core/worlds.js?v=469';
-import { generateTerrain, classify } from '../world/terrain.js';
-import { RGB, TAG, FIRST_LAND } from '../world/biomes.js';
+import { iconURL } from './icons.js?v=473';
+import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=473';
+import { dayText } from '../core/calendar.js?v=473';
+import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress } from '../core/achievements.js?v=473';
+import { medal } from './medals.js?v=473';
+import { list, get, newest, nameFor } from '../core/worlds.js?v=473';
+import { makeIsland, floodIsland, drawIsland } from './island-map.js?v=473';
+import { startPic, PIC_W, PIC_H } from './start-pics.js?v=473';
 
 const TOUCH = matchMedia('(pointer:coarse)');
+const FULL = matchMedia('(max-width:700px),(max-height:520px)');              // en el celular los menús ocupan la pantalla entera
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);   // el nombre lo escribe quien juega, o viene en un archivo
 const SIZE = ['Pequeño', 'Mediano', 'Grande'];
 const FAUNA = [[0.4, 'Pocos'], [1, 'Normal'], [2, 'Muchos']];
@@ -23,7 +25,7 @@ export function ago(iso) {
   const d = Math.round(m / 1440); return d === 1 ? 'ayer' : `hace ${d} días`;
 }
 const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
-const facts = s => [`Día ${s.day}`, s.people ? plural(s.people, 'aldeano', 'aldeanos') : '', s.animals != null ? plural(s.animals, 'animal', 'animales') : ''].filter(Boolean).join(' · ');
+const facts = s => [dayText(s.day), s.people ? plural(s.people, 'aldeano', 'aldeanos') : '', s.animals != null ? plural(s.animals, 'animal', 'animales') : ''].filter(Boolean).join(' · ');
 
 export function buildMenu(el, ui) {
   let screen = null, base = null, tab = 'gfx', draft = null, sure = null, drawT = 0;
@@ -48,8 +50,8 @@ export function buildMenu(el, ui) {
       const w = ui.current(), back = get(w.id)?.manual;
       return `<section class="mcard small" role="dialog" aria-label="Pausa"><header><h2>${esc(w.name)}</h2><small>${ui.clockText()}</small></header><div class="mbody mlist">
         ${big('resume', 'Seguir jugando', '', true)}
-        ${big('save', 'Guardar', back ? `Último: día ${back.day}, ${ago(back.savedAt)}` : 'Deja un punto al que podés volver')}
-        ${back ? (sure === 'restore' ? ask('restore', `¿Volver al día ${back.day}? Se pierde lo que pasó después.`, 'Volver') : big('sure:restore', 'Volver a lo guardado', `Día ${back.day}`)) : ''}
+        ${big('save', 'Guardar', back ? `Último: ${dayText(back.day).toLowerCase()}, ${ago(back.savedAt)}` : 'Deja un punto al que podés volver')}
+        ${back ? (sure === 'restore' ? ask('restore', `¿Volver al ${dayText(back.day).toLowerCase()}? Se pierde lo que pasó después.`, 'Volver') : big('sure:restore', 'Volver a lo guardado', dayText(back.day))) : ''}
         ${big('feats', 'Logros', `${count()} de ${total}`)}
         ${big('options', 'Opciones')}
         ${big('export', 'Descargar una copia', 'Un archivo para llevar a otro equipo')}
@@ -57,15 +59,16 @@ export function buildMenu(el, ui) {
     },
     new() {
       const d = draft;
-      return card('Mundo nuevo', `<div class="mnew"><div class="mmap"><canvas id="mmap" width="480" height="360"></canvas><span id="mland"></span></div><div class="mform">
-        <label class="mfield"><span>Nombre</span><input id="mname" maxlength="28" value="${esc(d.name ?? '')}" placeholder="${nameFor(d.seed)}" autocomplete="off"></label>
-        <label class="mfield"><span>Semilla</span><span class="mseed"><input id="mseed" inputmode="numeric" maxlength="9" value="${d.seed}" autocomplete="off"><button data-go="dice" title="Otro mundo al azar"><img src="${iconURL('dice')}" alt="">Otro</button></span></label>
-        <div class="mfield"><span>Tamaño</span>${seg('d.size', d.size, SIZE.map((l, i) => [i, l]))}</div>
-        <label class="mfield"><span>Forma <b id="mshape">${shapeName(d.shape)}</b></span><input type="range" data-d="shape" min="0" max="100" value="${Math.round(d.shape * 100)}"></label>
-        <label class="mfield"><span>Nivel del mar <b id="msea">${Math.round(d.sea * 100)}%</b></span><input type="range" data-d="sea" min="30" max="65" value="${Math.round(d.sea * 100)}"></label>
-        <div class="mfield"><span>Animales al empezar</span>${seg('d.fauna', d.fauna, FAUNA)}</div>
-        </div><div class="mfield mstart"><span>Cómo empieza</span><div class="mpick">${START.map(([v, l, t]) => `<button data-set="d.start" data-val="${v}" aria-pressed="${v === d.start}"><b>${l}</b><small>${t}</small></button>`).join('')}</div></div></div>`,
-      `<button class="mbtn main" data-go="create"><b>Crear mundo</b></button>`, 'wide');
+      return card('Mundo nuevo', `<div class="mnew">
+        <div class="mmap"><canvas id="mmap" role="img" aria-label="Mapa de la isla"></canvas><span id="mland">Dibujando la isla…</span><div class="mroll"><button data-go="prev" title="Volver a la isla anterior" aria-label="Volver a la isla anterior"${d.past.length ? '' : ' hidden'}>‹</button><button data-go="dice"><img src="${iconURL('dice')}" alt="">Otra isla</button></div></div>
+        <div class="mwho"><label class="mfield"><span>Nombre</span><input id="mname" maxlength="28" value="${esc(d.name || nameFor(d.seed))}" placeholder="${nameFor(d.seed)}" autocomplete="off"></label>
+        <label class="mfield" title="El mismo número da siempre la misma isla"><span>Semilla</span><input id="mseed" inputmode="numeric" maxlength="9" value="${d.seed}" autocomplete="off"></label></div>
+        <div class="mform"><div class="mfield"><span>Tamaño</span>${seg('d.size', d.size, SIZE.map((l, i) => [i, l]))}</div>
+        <label class="mfield"><span>Forma <b id="mshape">${shapeName(d.shape)}</b></span><input type="range" data-d="shape" min="0" max="100" value="${Math.round(d.shape * 100)}"><small class="mends"><i>Una sola</i><i>Muchas chicas</i></small></label>
+        <label class="mfield"><span>Nivel del mar <b id="msea">${Math.round(d.sea * 100)}%</b></span><input type="range" data-d="sea" min="30" max="65" value="${Math.round(d.sea * 100)}"><small class="mends"><i>Más tierra</i><i>Más agua</i></small></label>
+        <div class="mfield"><span>Animales al empezar</span>${seg('d.fauna', d.fauna, FAUNA)}</div></div>
+        <div class="mfield mstart"><span>Cómo empieza</span><div class="mpick">${START.map(([v, l, t]) => `<button data-set="d.start" data-val="${v}" aria-pressed="${v === d.start}"><img src="${startPic(v)}" width="${PIC_W * 2}" height="${PIC_H * 2}" alt=""><span><b>${l}</b><small>${t}</small></span></button>`).join('')}</div></div></div>`,
+      `<button class="mbtn main" data-go="create"><b>Crear mundo</b></button>`, 'new');
     },
     worlds() {
       const all = list();
@@ -79,7 +82,7 @@ export function buildMenu(el, ui) {
       const bar = (n, of) => `<span class="mbar"><i style="width:${Math.round(n / of * 100)}%"></i></span>`;
       const one = a => {
         const g = feats.got[a.id], hidden = a.group === 'secret' && !g, n = progress(a);
-        const foot = g ? `<em>${esc(g.world)}${g.world ? ' · ' : ''}día ${g.day}</em>` : a.goal ? `${bar(n, a.goal)}<em>${n} de ${a.goal}</em>` : '';
+        const foot = g ? `<em>${esc(g.world)}${g.world ? ' · ' : ''}${dayText(g.day).toLowerCase()}</em>` : a.goal ? `${bar(n, a.goal)}<em>${n} de ${a.goal}</em>` : '';
         return `<li class="${g ? 'won' : ''}"><img src="${medal(a, !!g)}" alt=""><div><b>${hidden ? 'Secreto' : a.name}</b><p>${hidden ? 'Se descubre cuando pasa' : a.text}</p>${foot ? `<div class="mfoot">${foot}</div>` : ''}</div></li>`;
       };
       return card('Logros', `<div class="mall"><b>${count()} de ${total}</b>${bar(count(), total)}</div>${FEAT_GROUPS.map(([id, name]) => {
@@ -131,28 +134,35 @@ export function buildMenu(el, ui) {
   }
   const back = () => { sure = null; if (screen === base) { if (base === 'pause') ui.onResume(); } else show(base); };
 
-  // Vista previa del mundo nuevo: el mismo terreno que se va a crear, un cuadrito por casilla con luz desde arriba a la izquierda.
-  let shown = null;
+  // El mapa de la isla que se va a crear. onlySea: mientras se arrastra el nivel del mar solo sube o baja el agua, que es rápido; al soltar
+  // se rehace entera, porque las lagunas y los volcanes también dependen del mar y así el mapa es igual al mundo que se crea.
+  let shown = null, whole = false;
   function preview(onlySea) {
+    if (onlySea && drawT) return;
+    whole ||= !onlySea || !shown;
     clearTimeout(drawT);
     drawT = setTimeout(() => {
+      drawT = 0;
       const cv = el.querySelector('#mmap'); if (!cv) return;
-      const d = draft;
-      if (onlySea && shown) classify(shown, d.sea); else shown = generateTerrain(d);
-      const { W, H, bio, elev } = shown;
-      cv.width = W; cv.height = H;
-      const ctx = cv.getContext('2d'), im = ctx.createImageData(W, H); let land = 0;
-      for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
-        const isLand = bio[i] >= FIRST_LAND; land += isLand;
-        const k = isLand ? 1 + Math.max(-0.25, Math.min(0.25, (elev[i] - elev[Math.max(0, i - W - 1)]) * 9)) : 1;
-        for (let c = 0; c < 3; c++) im.data[i * 4 + c] = (TAG[bio[i]] ?? RGB[bio[i]])[c] * k;
-        im.data[i * 4 + 3] = 255;
-      }
-      ctx.putImageData(im, 0, 0);
-      el.querySelector('#mland').textContent = `${Math.round(land / (W * H) * 100)}% tierra`;
-    }, 60);
+      if (whole) shown = makeIsland(draft); else floodIsland(shown, draft.sea);
+      whole = false;
+      const { W, H } = shown, dpr = devicePixelRatio || 1, dot = Math.max(1, Math.round(dpr));
+      cv.style.aspectRatio = `${W} / ${H}`;
+      cv.width = Math.max(W, Math.round(cv.clientWidth * dpr / dot)); cv.height = Math.round(cv.width * H / W);
+      const f = drawIsland(cv, shown, draft.sea);
+      el.querySelector('#mland').textContent = [`${f.land}% tierra`, f.lakes && plural(f.lakes, 'laguna', 'lagunas'), f.volcanoes && plural(f.volcanoes, 'volcán', 'volcanes')].filter(Boolean).join(' · ');
+    }, onlySea ? 16 : 60);
   }
-  const freshDraft = () => ({ seed: Math.floor(Math.random() * 99999), sea: 0.45, shape: 0.25, size: 1, start: 'god', fauna: 1, name: '' });
+  window.addEventListener('resize', () => { if (screen === 'new' && shown) preview(true); });
+  // Otra semilla: cambia el mapa y también el nombre, si no lo escribió quien juega.
+  function setSeed(n, typed) {
+    draft.seed = n;
+    const name = el.querySelector('#mname'); name.placeholder = nameFor(n); if (!draft.name) name.value = nameFor(n);
+    if (!typed) el.querySelector('#mseed').value = n;
+    el.querySelector('[data-go=prev]').hidden = !draft.past.length;
+    preview();
+  }
+  const freshDraft = () => ({ seed: Math.floor(Math.random() * 99999), sea: 0.45, shape: 0.25, size: 1, start: 'god', fauna: 1, name: '', past: [] });   // past: las islas que ya salieron con el dado, para poder volver
 
   async function go(what) {
     const [act, arg] = what.split(':');
@@ -162,8 +172,9 @@ export function buildMenu(el, ui) {
     else if (act === 'back') back();
     else if (act === 'new') { draft = freshDraft(); show('new'); }
     else if (act === 'worlds' || act === 'options' || act === 'feats') show(act);
-    else if (act === 'dice') { draft.seed = Math.floor(Math.random() * 99999); el.querySelector('#mseed').value = draft.seed; el.querySelector('#mname').placeholder = nameFor(draft.seed); preview(); }
-    else if (act === 'create') ui.onCreate({ ...draft, name: draft.name.trim() || nameFor(draft.seed) });
+    else if (act === 'dice') { draft.past.push(draft.seed); setSeed(Math.floor(Math.random() * 99999)); }
+    else if (act === 'prev') { if (draft.past.length) setSeed(draft.past.pop()); if (!draft.past.length) el.querySelector('[data-go=dice]').focus({ preventScroll: true, focusVisible: false }); }
+    else if (act === 'create') { const { past, ...d } = draft; ui.onCreate({ ...d, name: d.name.trim() || nameFor(d.seed) }); }
     else if (act === 'continue') ui.onOpen(list()[0].id);
     else if (act === 'open') ui.onOpen(arg);
     else if (act === 'delete') { await ui.onDelete(arg); show(list().length ? 'worlds' : 'home'); }
@@ -200,13 +211,13 @@ export function buildMenu(el, ui) {
   el.addEventListener('input', e => {
     const t = e.target, text = (id, v) => { el.querySelector(id).textContent = v; };
     if (t.id === 'mname') draft.name = t.value;
-    else if (t.id === 'mseed') { draft.seed = parseInt(t.value, 10) || 0; el.querySelector('#mname').placeholder = nameFor(draft.seed); preview(); }
+    else if (t.id === 'mseed') setSeed(parseInt(t.value, 10) || 0, true);
     else if (t.id === 'mrename') { if (t.value.trim()) ui.onRename(t.value.trim()); }
     else if (t.dataset.d) { draft[t.dataset.d] = t.value / 100; t.dataset.d === 'sea' ? text('#msea', t.value + '%') : text('#mshape', shapeName(draft.shape)); preview(t.dataset.d === 'sea'); }
     else if (t.dataset.live) { ui.onSea(t.value / 100); text('#msea', t.value + '%'); el.classList.add('peek'); }   // mientras se mueve, el menú se corre a un lado y se ve la costa
     else if (t.dataset.opt) { setSetting(t.dataset.opt, +t.value); text(`[data-val-of="${t.dataset.opt}"]`, t.value + '%'); ui.onVolume(); }
   });
-  el.addEventListener('change', e => { el.classList.remove('peek'); if (e.target.dataset.opt) ui.onSetting(e.target.dataset.opt); });
+  el.addEventListener('change', e => { el.classList.remove('peek'); if (e.target.dataset.opt) ui.onSetting(e.target.dataset.opt); if (e.target.dataset.d === 'sea') preview(); });
   document.addEventListener('fullscreenchange', () => { if (screen === 'options') show('options', false); });
   // Con un menú abierto, las teclas son del menú: Esc vuelve y las flechas recorren los botones.
   window.addEventListener('keydown', e => {
@@ -228,5 +239,6 @@ export function buildMenu(el, ui) {
     wait() { show('wait'); },
     close() { base = null; show(null); },
     get isOpen() { return !!screen; }, get atHome() { return base === 'home'; },
+    get covers() { return screen === 'new' ? (FULL.matches ? 2 : 1) : 0; },   // 1: armando un mundo nuevo; 2: y además la pantalla tapa todo el fondo
   };
 }

@@ -5,7 +5,7 @@
 // que muestra el Resumen. Los `id` no se cambian: son los que después se cargan en Steam.
 //
 // test(f) recibe los hechos del mundo (world/feats.js) y contesta sí o no, o un número si el logro lleva cuenta (`goal`).
-import { YEAR_DAYS } from './calendar.js?v=469';
+import { YEAR_DAYS } from './calendar.js?v=473';
 export const GROUPS = [['wild', 'Vida salvaje'], ['lands', 'Cada tierra'], ['people', 'La gente'], ['realm', 'Pueblo y reino'], ['god', 'Tu mano'], ['secret', 'Secretos']];
 export const LANDS = ['cherry', 'jungle', 'savanna', 'desert', 'frost', 'icesea'];   // los pinceles que ponen un bioma
 // tier: 1 bronce, 2 plata, 3 oro.
@@ -19,9 +19,9 @@ export const LIST = [
   { id: 'cerdoli', group: 'wild', tier: 2, name: 'Ni cerdo ni jabalí', text: 'Que un jabalí y un cerdo tengan cría: el cerdolí', test: f => f.eth.cruza > 0 },
   { id: 'ballenita', group: 'wild', tier: 2, name: 'La más grande', text: 'Que nazca una ballena', test: f => f.births.whale > 0 },
   { id: 'duelo', group: 'wild', tier: 3, name: 'Duelo en la orilla', text: 'Que un jaguar cace un cocodrilo', test: f => f.deathsOf.caiman?.jaguar > 0 },
-  { id: 'anio', group: 'wild', tier: 1, name: 'Un año entero', text: `Que un mundo cumpla un año (${YEAR_DAYS} días)`, goal: YEAR_DAYS, test: f => f.days },
-  { id: 'cinco', group: 'wild', tier: 3, name: 'Paciencia', text: 'Que un mundo cumpla 5 años', goal: YEAR_DAYS * 5, test: f => f.days },
-  { id: 'todas', group: 'wild', tier: 3, name: 'No falta nadie', text: 'Tener vivas todas las especies después de un año', test: f => f.days >= YEAR_DAYS && f.missing === 0 },
+  { id: 'anio', group: 'wild', tier: 1, name: 'Mundo con historia', text: 'Que un mundo cumpla 3 años', goal: 3, test: f => Math.floor(f.days / YEAR_DAYS) },
+  { id: 'cinco', group: 'wild', tier: 3, name: 'Paciencia', text: 'Que un mundo cumpla 15 años', goal: 15, test: f => Math.floor(f.days / YEAR_DAYS) },
+  { id: 'todas', group: 'wild', tier: 3, name: 'No falta nadie', text: 'Tener vivas todas las especies después de 3 años', test: f => f.days >= YEAR_DAYS * 3 && f.missing === 0 },
   { id: 'mudanza', group: 'wild', tier: 1, name: 'A otra parte', text: 'Que un animal se vaya lejos porque le faltaba comida o agua, y se quede a vivir allá', test: f => f.eth.seInstala > 0 },
   { id: 'enboca', group: 'wild', tier: 1, name: 'Madre con dientes', text: 'Que un cocodrilo lleve a su cría en la boca hasta el agua', test: f => f.eth.cocodriloLleva > 0 },
   { id: 'panzaarriba', group: 'wild', tier: 2, name: 'Una mano amiga', text: 'Que una tortuga dé vuelta a otra que quedó patas arriba', test: f => f.eth.tortugaAyuda > 0 },

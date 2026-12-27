@@ -1,0 +1,11 @@
+import fs from 'node:fs';
+const R={};for(const f of fs.readdirSync('out').filter(f=>/^[A-Z]-\d+\.json$/.test(f)))R[f.slice(0,-5)]=JSON.parse(fs.readFileSync('out/'+f));
+const day=+process.argv[2]||99;const keys=Object.keys(R).sort((a,b)=>a.split('-')[1]-b.split('-')[1]||a.localeCompare(b));
+const at=k=>R[k].rows[Math.min(day,R[k].rows.length-1)];
+console.log('campo'.padEnd(11),keys.map(k=>k.padStart(8)).join(''));
+const line=(n,g)=>console.log(n.padEnd(11),keys.map(k=>String(g(k)).padStart(8)).join(''));
+line('dia',k=>at(k).d);line('ms',k=>{const r=R[k].rows.slice(1);return (r.reduce((a,b)=>a+b.ms,0)/r.length).toFixed(1)});line('peor',k=>Math.max(...R[k].rows.slice(1).map(r=>r.worst)));line('heap',k=>at(k).heap);line('err',k=>R[k].nerr);
+line('gente',k=>at(k).per.k+at(k).per.a);line('chicos',k=>at(k).per.k);line('hambre',k=>(at(k).per.hun/(at(k).per.k+at(k).per.a||1)).toFixed(2));for(const q of ['towns','food','huts','grass','ripe','sown'])line(q,k=>at(k)[q]);
+const sp=[...new Set(keys.flatMap(k=>[...Object.keys(R[k].rows[0].n),...Object.keys(at(k).n)]))].sort();
+for(const s of sp)line(s,k=>`${R[k].rows[0].n[s]??0}>${at(k).n[s]??0}`);
+for(const k of keys)console.log(k,'NAC',JSON.stringify(R[k].births).slice(0,900),'\n  MUE',JSON.stringify(R[k].deaths).slice(0,900));

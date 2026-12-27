@@ -1,9 +1,9 @@
 // Íconos de la sección «Nidos y flores», 40x40 como los de Terreno: lo que sale del suelo va en su terrón de isla.
 // El termitero y las flores son los mismos dibujos del mapa.
 import { vnoise } from '../render/noise.js';
-import { termiteFrame } from '../render/plants.js?v=469';
-import { flowerTile } from '../render/flowers.js?v=469';
-import { beeFrame } from '../render/bug-frames.js?v=469';
+import { termiteFrame } from '../render/plants.js?v=473';
+import { flowerTile } from '../render/flowers.js?v=473';
+import { beeFrame } from '../render/bug-frames.js?v=473';
 import { FLOWERS } from '../world/insects.js';
 
 const hx = s => s.split(' ').map(c => '#' + c);

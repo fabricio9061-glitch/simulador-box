@@ -14,7 +14,7 @@
 // · Lo que cada uno aprende: si pasó hambre con la despensa vacía, desde ahí guarda más; las crías
 //   salen con la costumbre de la madre. Si se la asaltaron, puede mudarse a otra parte.
 import { dislike } from './habitat.js';
-import { isSnake } from '../data/snake-kinds.js?v=469';
+import { isSnake } from '../data/snake-kinds.js?v=473';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
@@ -30,7 +30,7 @@ import { floatText, burst } from '../core/fx.js';
 import { clamp } from '../core/math.js';
 import { denCard } from './fox-den.js';
 import { ateCrop, troubleText } from './den-trouble.js';
-import { unwelcome, lodgerLine, lodgerGrid } from '../ai/lodgers.js?v=469';
+import { unwelcome, lodgerLine, lodgerGrid } from '../ai/lodgers.js?v=473';
 import { NEST_ZONE, nestTaken, marksNear, firstBreeder } from '../ai/territory.js';
 
 // Cómo cava, guarda y cría cada especie. days: días de trabajo para terminar el túnel. carry: bocados que lleva en la
@@ -166,7 +166,7 @@ export function larderGoal(w, e, b) {
 export function siteScore(grid, w, e, x, y, sp, tick = 0) {
   if (!grid.inside(x, y) || !grid.passable(x, y)) return -1;
   const i = y * grid.w + x;
-  if (!GOOD.has(grid.map.bio[i]) || grid.blocked[i] || grid.built[i] || grid.plan?.[i] || grid.farm?.[i] || grid.tree[i] || grid.road?.[i] || grid.bush?.[i]) return -1;
+  if (!GOOD.has(grid.map.bio[i]) || grid.brook?.[i] || grid.blocked[i] || grid.built[i] || grid.plan?.[i] || grid.farm?.[i] || grid.tree[i] || grid.road?.[i] || grid.bush?.[i]) return -1;
   if ((grid.fire?.[i] ?? 0) > 0 || (grid.burnt?.[i] ?? 0) > 40) return -1;
   const gap = sp === 'mouse' ? 2.5 : 4;
   for (const o of list(grid)) if (Math.hypot(o.x - x, o.y - y) < (o.sp === 'fox' && sp !== 'fox' ? gap + 4 : gap)) return -1;   // al lado de los zorros, no
@@ -226,7 +226,7 @@ function emptyHole(ctx, e, id) {
   return best;
 }
 // Una madriguera que ya estaba cuando empezó la isla (main.js: el grupo de suricatas).
-export const homeFits = (grid, x, y) => { const i = y * grid.w + x; if (!grid.inside(x, y) || !grid.passable(x, y) || !GOOD.has(grid.map.bio[i]) || grid.tree[i] || grid.bush?.[i] || grid.built?.[i]) return false;
+export const homeFits = (grid, x, y) => { const i = y * grid.w + x; if (!grid.inside(x, y) || !grid.passable(x, y) || !GOOD.has(grid.map.bio[i]) || grid.tree[i] || grid.bush?.[i] || grid.built?.[i] || grid.brook?.[i]) return false;
   for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (!grid.inside(x + dx, y + dy) || !grid.passable(x + dx, y + dy, false)) return false;
   return !(grid.anthills ?? []).some(a => Math.hypot(a.x - x, a.y - y) < 2) && !list(grid).some(o => Math.hypot(o.x - x, o.y - y) < 5); };
 export function foundWarren(grid, sp, x, y, tick) {
@@ -872,8 +872,8 @@ export function warrenSystem(ctx, news) {
     const o = l[k];
     fix(grid, o);
     const i = o.y * grid.w + o.x, R = residents(w, o.id, tick);
-    if (!grid.passable(o.x, o.y, false) || grid.built[i] || grid.farm?.[i] || grid.road?.[i] || covered(grid, i) || grid.craterAt?.[i]) {   // agua, una obra o su dibujo, un campo, un camino o el cráter de una bomba
-      const wet = !grid.passable(o.x, o.y, false);
+    if (!grid.passable(o.x, o.y, false) || grid.brook?.[i] || grid.built[i] || grid.farm?.[i] || grid.road?.[i] || covered(grid, i) || grid.craterAt?.[i]) {   // agua, una obra o su dibujo, un campo, un camino o el cráter de una bomba
+      const wet = !grid.passable(o.x, o.y, false) || !!grid.brook?.[i];   // también el agua que desborda entre dos lagos (brook.js)
       let drowned = 0;
       for (const v of new Set([...R.inside, ...R.kits])) {
         const vb = w.get(v, 'Brain'); if (!vb) continue;
@@ -882,8 +882,9 @@ export function warrenSystem(ctx, news) {
         vb.kit = false;
       }
       for (const v of R.home) { const vb = w.get(v, 'Brain'); if (vb) { remember(vb, 'danger', o.x, o.y, tick, wet ? 1 : 0.4, null); vb.warren = null; } }
+      if (wet) burst(o.x + 0.5, o.y + 0.5, 'splash');
       if (wet) floatText(o.x + 0.5, o.y - 0.3, drowned ? `Se inundó la ${nameOfKind(o.sp).toLowerCase()}: se ahogaron ${drowned} crías` : `¡Se inundó la ${nameOfKind(o.sp).toLowerCase()}!`, '#a8d8ff');
-      if (wet && news) news(`Se inundó la ${nameOfKind(o.sp).toLowerCase()} ${o.name}${larderTotal(o) >= 1 ? `: se perdió la despensa (${larderText(o)})` : ''}${drowned ? ` y se ahogaron ${drowned} crías` : ''}`);
+      if (wet && news) news(`Se inundó y se rompió la ${nameOfKind(o.sp).toLowerCase()} ${o.name}${larderTotal(o) >= 1 ? `: se perdió la despensa (${larderText(o)})` : ''}${drowned ? ` y se ahogaron ${drowned} crías` : ''}`);
       l.splice(k, 1); continue;
     }
     if ((grid.fire?.[i] ?? 0) > 0 && !o.burnAt) {                         // el fuego en la boca: el pasto guardado cerca de la entrada se quema

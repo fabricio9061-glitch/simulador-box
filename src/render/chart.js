@@ -1,3 +1,4 @@
+import { dayText } from '../core/calendar.js?v=473';
 // Gráfico de poblaciones del resumen: una línea por especie a lo largo del tiempo, para
 // ver los ciclos (suben los conejos, después los zorros; bajan los conejos, después los zorros). Se elige el grupo con
 // las pestañas; tocando o arrastrando sobre el gráfico se leen las cantidades de ese momento. Se adapta al ancho.
@@ -25,7 +26,7 @@ export function drawChart(canvas, history, state = {}) {
   ctx.strokeStyle = 'rgba(214,232,196,.18)'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(0, bot + 0.5); ctx.lineTo(PW, bot + 0.5); ctx.stroke();
   ctx.fillStyle = '#a9b79e'; ctx.font = '10px system-ui, sans-serif';
-  if (n >= 2 && history[0].d != null) { ctx.fillText(`día ${history[0].d + 1}`, 2, H - 2); const t = `día ${history.at(-1).d + 1}`; ctx.fillText(t, PW - ctx.measureText(t).width, H - 2); }
+  if (n >= 2 && history[0].d != null) { ctx.fillText(dayText(history[0].d + 1), 2, H - 2); const t = dayText(history.at(-1).d + 1); ctx.fillText(t, PW - ctx.measureText(t).width, H - 2); }
   if (!on.length) { ctx.fillText('Todavía no hay ninguno de este grupo', 8, top + 16); return; }
   const max = Math.max(4, ...on.flatMap(([k]) => history.map(h => h[k] ?? 0)));
   const Y = v => bot - 2 - v / max * (bot - top - 6);
