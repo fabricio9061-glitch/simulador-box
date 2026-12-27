@@ -424,7 +424,7 @@ function grass(x, y, w = 9) {                                              // un
   R(x - 3, y, 6, 1, '#d8b45a');
 }
 // ---- lo que juntan de los árboles, las matas y los panales ----
-const FRUIT = {}, BIG = { coconut: 4, apple: 3, orange: 3, pitaya: 3, tuna: 3, honey: 3 }, LONG = new Set(['mint', 'aloe', 'chamomile']);
+const FRUIT = {}, BIG = { coconut: 4, baobab: 3, apple: 3, orange: 3, pitaya: 3, tuna: 3, honey: 3 }, LONG = new Set(['mint', 'aloe', 'chamomile']);
 const STUFF = { wood: '#8a5a34', stone: '#9a98a0', iron: '#b0785a', gold: '#e8b83c', obsidian: '#54407c', coal: '#33323c', wheat: '#e0b84a', meat: '#b8473c', fish: '#8fb0c4', egg: '#f0e4cc', wool: '#ece6da', hide: '#a5744a', bones: '#ece3cf', feather: '#d8dce4', bread: '#c88a48', seeds: '#c8a868', milk: '#f4f1ea', fat: '#e8d8a0' };
 const tint = item => FRUIT[item] ??= ramp(GOOD_COLOR[item] ?? STUFF[item] ?? (item === 'honey' ? '#e8a92e' : '#c83248'));
 function fruit(item, x, y) {                                               // una sola, en la mano o cayendo

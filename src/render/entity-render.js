@@ -661,7 +661,7 @@ function drawPots(ctx, cam, inv, x, y, S, snowy) {
   ctx.drawImage(build(potsFrame(I.pot ?? 0, I.rawpot ?? 0, I.brick ?? 0, snowy), cam.z), x, y, 26 * S, 14 * S);
 }
 // Cómo se junta cada cosa: estirándose hasta la rama, a la altura de las manos, agachado, con una vara, o cortando el tallo.
-const HOW = { coconut: 'pole', date: 'pole', pitaya: 'pole', banana: 'hack', sunseed: 'pluck', tuna: 'pluck', cotton: 'stoop', chamomile: 'stoop', mint: 'stoop', aloe: 'stoop', biznaga: 'stoop' };
+const HOW = { coconut: 'pole', baobab: 'pole', date: 'pole', pitaya: 'pole', banana: 'hack', sunseed: 'pluck', tuna: 'pluck', cotton: 'stoop', chamomile: 'stoop', mint: 'stoop', aloe: 'stoop', biznaga: 'stoop' };
 function pluckAct(job) {
   if (job?.type === 'PickFruit') return job.next ? HOW[job.item] ?? 'reach' : null;
   if (job?.type === 'Forage') return job.next ? 'pluck' : null;
