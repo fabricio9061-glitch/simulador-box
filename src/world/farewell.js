@@ -168,7 +168,7 @@ export function graveSite(ctx, dead, here = false) {
   const good = (x, y, near) => {
     const R = king ? 2 : 1; for (let b = -R; b <= R; b++) for (let a = -R; a <= R; a++) if (!grid.inside(x + a, y + b) || solidAt(grid, (y + b) * grid.w + x + a)) return false;   // que la lápida no se encime con una piedra o un árbol
     if (!free(x, y) || !free(x, y + 1) || (king && (!free(x - 1, y) || !free(x + 1, y)))) return false;
-    for (const g of near) if (Math.abs(g[0] - x) < 2 + (king ? 1 : 0) && Math.abs(g[1] - y) < 3) return false;
+    for (const g of near) if (Math.abs(g[0] - x) < 2 + (king ? 1 : 0) && Math.abs(g[1] - y) < 2 + (king ? 1 : 0)) return false;
     for (const l of [grid.burrows, grid.bearDens, grid.caves]) for (const o of l ?? []) if (Math.hypot(o.x - x, o.y - y) < 4) return false;
     return true;
   };
@@ -182,7 +182,7 @@ export function graveSite(ctx, dead, here = false) {
       const x = c[0] + dx, y = c[1] + dy, d = Math.hypot(dx, dy);
       if (d < 9 || d > 26 || (base && Math.hypot(base[0] - x, base[1] - y) > 9) || !good(x, y, tombs)) continue;
       const town = built.reduce((m, b) => Math.min(m, Math.max(Math.abs(b[0] - x), Math.abs(b[1] - y))), 99); if (town < 5) continue;
-      let s = base ? Math.hypot(base[0] - x, base[1] - y) + ((x - base[0]) % 2 ? 1.5 : 0) + ((y - base[1]) % 3 ? 2 : 0) : Math.abs(d - 14) + Math.abs(town - 7) * 0.6 + Math.hypot(px - x, py - y) * 0.1;
+      let s = base ? Math.hypot(base[0] - x, base[1] - y) + ((x - base[0]) % 2 ? 1.5 : 0) + ((y - base[1]) % 2 ? 2 : 0) : Math.abs(d - 14) + Math.abs(town - 7) * 0.6 + Math.hypot(px - x, py - y) * 0.1;
       if (!base) for (let b = -4; b <= 4; b += 2) for (let a = -4; a <= 4; a += 2) if (!grid.inside(x + a, y + b) || !free(x + a, y + b)) s += 0.5;   // con lugar para los que vengan
       if ((grid.terr?.[y * grid.w + x] ?? v.id ?? 0) !== (v.id ?? 0)) s += 12;
       if (s < bs) { bs = s; best = [x, y]; }
