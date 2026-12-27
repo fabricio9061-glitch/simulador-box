@@ -288,6 +288,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 - Un animal grande que entra al agua porque quiere lleva `Mover.stroke` (así `flood.js` no lo arrastra a la orilla) y un cuerpo de nado en `Brain.sw`, que es lo que mueve `steer.js`. `dipIn`, `paddle`, `along`, `cross` y `dipOut` sirven para cualquier otro que haya que hacer nadar. Con `Brain.sw` no lo agarran desde tierra (`senses.js`).
 - `shores(grid)` es la lista de orillas; `pickShore` elige por distancia, peces que ve, recuerdos buenos y malos y bioma.
+- La sal del pelo es `memoOf(brain).salt` (0 a 1, se guarda): `soak` la suma en el mar y la saca en lo dulce; `Rinse` es ir a lavarse, y `freshFor` recuerda qué tan lejos queda la dulce más cercana (`null`: no conoce ninguna).
 - Las marcas de la orilla están en `grid.spraints` (no se guardan: duran tres días). Al cargar una partida, la que estaba nadando sale a la orilla.
 - La guarida es una madriguera más (`KIND.otter` en `world/warren.js`), pero exige agua al lado.
 - `kitDen(w, e, tick)` (`world/warren.js`) dice en qué madriguera están las crías de una madre; mientras tenga, no se muda. `FindKid` va a buscar a la que quedó lejos.
