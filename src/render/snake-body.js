@@ -2,19 +2,19 @@
 // El cuerpo es una cadena que pasa por donde pasó la cabeza: las curvas quedan quietas contra el suelo y el cuerpo se desliza por ellas,
 // también cuando dobla, sube o baja. La víbora cornuda anda de costado, levantando el cuerpo en lazos; la boa va casi derecha y despacio.
 // Acá se arma la postura (los puntos del cuerpo) y se pinta: escamas, dibujo del lomo de cada una, cabeza con sus ojos, lengua y capuchón.
-import { px, put, bake, clamp } from './rig-kit.js?v=426';
-import { mix, shade } from './body.js?v=426';
-import { tones, dimOf } from './pixel-light.js?v=426';
+import { px, put, bake, clamp } from './rig-kit.js?v=427';
+import { mix, shade } from './body.js?v=427';
+import { tones, dimOf } from './pixel-light.js?v=427';
 import { SPECIES } from '../data/species.js';
 
 export const K = 2;                                                       // puntos finos por píxel de los demás animales
 const TILE = 32 * K;                                                      // una casilla, en puntos finos
-// len: largo de la adulta; r: medio grosor; amp, wave: alto y largo de las curvas; neck, head, wedge: cuello, cabeza y qué triangular es; tail: qué parte es la cola en punta
+// len: largo de la adulta; r: medio grosor; amp, wave: alto y largo de las curvas; neck: el cuello; tail: qué parte es la cola en punta
 const FORM = {
-  snake: { len: 70, r: 2.5, amp: 4.8, wave: 27, neck: 0.8, head: 1.12, wedge: 0.15, tail: 0.3 },
-  viper: { len: 46, r: 3.4, amp: 6.5, wave: 24, neck: 0.6, head: 1.2, wedge: 0.7, tail: 0.18 },
-  cobra: { len: 88, r: 2.8, amp: 5.6, wave: 35, neck: 0.9, head: 1.12, wedge: 0.1, tail: 0.28 },
-  boa: { len: 118, r: 4.3, amp: 6.2, wave: 47, neck: 0.6, head: 1, wedge: 0.45, tail: 0.22 },
+  snake: { len: 70, r: 2.5, amp: 4.8, wave: 27, neck: 0.8, tail: 0.3 },
+  viper: { len: 46, r: 3.4, amp: 6.5, wave: 24, neck: 0.6, tail: 0.18 },
+  cobra: { len: 88, r: 2.8, amp: 5.6, wave: 35, neck: 0.9, tail: 0.28 },
+  boa: { len: 118, r: 4.3, amp: 6.2, wave: 47, neck: 0.6, tail: 0.22 },
 };
 const N = 48;                                                             // puntos del cuerpo, de la cabeza (0) a la cola
 const RED = '#c8303c';
@@ -35,9 +35,8 @@ function palette(sp, c) {
 function skin(sp, P, u, f, v) {
   const a = Math.abs(v), per = (len, off = 0) => { const q = (u + off) / len; return [Math.floor(q), q - Math.floor(q) - 0.5]; };
   if (sp === 'snake') {                                                   // oliva, el collar amarillo con su media luna negra, y dos hileras de puntos negros
-    if (u > 3.1 && u < 4.4) return a > 0.12 ? P.mark : P.base;
-    if (u >= 4.4 && u < 5.9) return P.dark;
-    if (u < 3.1) return P.back;
+    if (u < 5) return a > 0.12 ? P.mark : P.base;
+    if (u < 6.6) return P.dark;
     const [n, q] = per(1.7), [, z] = per(1.7, 0.85);
     if (a > 0.5 && a < 0.95 && Math.abs(q) < 0.2 + hash(n) * 0.08) return P.dark;
     if (a < 0.3 && Math.abs(z) < 0.15) return P.dark;
@@ -70,12 +69,12 @@ function skin(sp, P, u, f, v) {
 // ---- pintarla ----
 const BW = 152, OWN = new Int16Array(BW * BW), DD = new Float32Array(BW * BW), UU = new Float32Array(BW * BW), VV = new Float32Array(BW * BW), LIT = new Float32Array(BW * BW), RR = new Float32Array(BW * BW);
 // S: [x, y, medio grosor, alto sobre el suelo, cuánto muestra la panza (-1..1: de qué lado)] de la cabeza a la cola, ya en el lienzo de w × h.
-function paintChain(S, w, h, sp, P, { flip = false, plain = null } = {}) {
+function paintChain(S, w, h, sp, P, { flip = false, plain = null, from = 0 } = {}) {
   for (let j = 0; j < h; j++) OWN.fill(0, j * BW, j * BW + w);
   const n = S.length, L = [0], r0 = S.r0;
   for (let i = 1; i < n; i++) L.push(L[i - 1] + (S[i].step ?? Math.hypot(S[i][0] - S[i - 1][0], S[i][1] - S[i - 1][1])));
   const all = L[n - 1] || 1;
-  for (let i = n - 2; i >= 0; i--) {                                      // de la cola a la cabeza: lo de adelante pasa por arriba
+  for (let i = n - 2; i >= from; i--) {                                      // de la cola a la cabeza: lo de adelante pasa por arriba
     const A = S[i], B = S[i + 1], dx = B[0] - A[0], dy = B[1] - A[1], l2 = dx * dx + dy * dy || 1e-6, l = Math.sqrt(l2), R0 = Math.max(A[2], B[2]);
     const x0 = Math.max(0, Math.floor(Math.min(A[0], B[0]) - R0)), x1 = Math.min(w - 1, Math.ceil(Math.max(A[0], B[0]) + R0)), y0 = Math.max(0, Math.floor(Math.min(A[1], B[1]) - R0)), y1 = Math.min(h - 1, Math.ceil(Math.max(A[1], B[1]) + R0));
     for (let j = y0; j <= y1; j++) for (let k = x0; k <= x1; k++) {
@@ -92,7 +91,7 @@ function paintChain(S, w, h, sp, P, { flip = false, plain = null } = {}) {
   for (let j = 0; j < h; j++) for (let k = 0; k < w; k++) {
     const q = j * BW + k; if (!OWN[q]) continue;
     const A = S[OWN[q] - 1], u = UU[q], v = VV[q], r = RR[q], low = flip || (A[4] && v * A[4] > 0.02);
-    let T = plain ?? (low ? P.belly : skin(sp, P, u / r0, u / all, v)), lit = LIT[q];
+    let T = plain ?? (low ? (sp === 'cobra' && A[4] && u / r0 > 6.2 && u / r0 < 7.6 ? P.dark : P.belly) : skin(sp, P, u / r0, u / all, v)), lit = LIT[q];
     if (low) { if (Math.floor(u / 2) & 1) lit -= 0.4; }                  // los escudos anchos de la panza
     else if (!plain && Math.abs(v) < 0.8 && (Math.floor(u / 1.6 + 60) + Math.floor(v * r + 60)) % 3 === 0) lit += sp === 'viper' ? 0.2 : 0.3;   // el brillo de las escamas
     let lv = lit > 1.02 ? 5 : lit > 0.62 ? 4 : lit > -0.06 ? 3 : lit > -0.5 ? 2 : 1;
@@ -104,31 +103,83 @@ function paintChain(S, w, h, sp, P, { flip = false, plain = null } = {}) {
     put(k, j, c);
   }
 }
-function headOn(S, w, h, sp, P, o) {
-  const [x, y] = S[0], b = S[4], a = Math.atan2(y - b[1], x - b[0]), ca = Math.cos(a), sa = Math.sin(a), r = S.hr, at = (f, s) => [Math.floor(x + ca * f - sa * s), Math.floor(y + sa * f + ca * s)];
-  const F = FORM[sp];
-  for (const side of [-1, 1]) {                                           // los ojos, uno a cada lado; el que queda detrás de la cabeza no se ve
-    const [ex, ey] = at(-r * 0.95, side * r * (F.wedge > 0.4 ? 0.62 : 0.68)), back = Math.abs(ca) > 0.55 && side * ca < 0;
-    if (F.horns) { const [cx, cy] = at(-r * 1.25, side * r * 0.62); if (!o.flip) { put(cx, cy - 1, P.base[1]); put(cx, cy - 2, P.base[2]); put(cx, cy - 3, P.belly[3]); } }
-    if (o.flip) { if (!back) { px(ex, ey, '#4a4030'); px(ex + 1, ey + 1, '#4a4030'); px(ex + 1, ey, '#efe6c8'); } continue; }
-    if (o.shut) { if (!back) { px(ex, ey, '#2a2018'); px(ex + (ca > 0 ? -1 : 1), ey, '#2a2018'); } continue; }
-    if (back) { px(ex, ey, P.dark ? '#2a2018' : '#000000'); continue; }
-    const bx = ex + (ca > 0 ? -1 : 1); px(bx, ey, P.eye); if (sp === 'boa') px(bx, ey - 1, P.eye); px(ex, ey, '#120e0a');
-  }
-  if (o.gape) { const [mx, my] = at(r * 0.5, 0); px(mx, my, '#e8a0a0'); px(mx, my + 1, '#8a2830'); px(mx - Math.sign(ca), my + 1, '#8a2830'); }
-  if (o.tongue) {
-    for (let i = 0; i < 4; i++) { const [tx, ty] = at(r * 0.75 + i, 0); px(tx, ty, RED); }
-    for (const s of [-1, 1]) { const [tx, ty] = at(r * 0.75 + 4.6, s * 1.4); px(tx, ty, RED); }
-  }
+// ---- la cabeza ----
+// Tiene su propia forma, no es el final del cuerpo: medio ancho (1: la parte más ancha) de la punta del hocico (0) a la nuca (1).
+const HEAD = {
+  snake: { long: 3.1, w: 1.22, at: [[0, 0.5], [0.12, 0.74], [0.35, 0.92], [0.62, 1], [0.84, 0.94], [1, 0.72]], eye: 0.4 },
+  viper: { long: 3, w: 1.42, at: [[0, 0.42], [0.1, 0.58], [0.34, 0.7], [0.66, 1], [0.82, 0.95], [1, 0.45]], eye: 0.36, horns: true },   // punta de flecha: quijadas anchas y cuello fino
+  cobra: { long: 2.9, w: 1.25, at: [[0, 0.46], [0.08, 0.7], [0.2, 0.86], [0.4, 0.95], [0.66, 1], [0.86, 0.95], [1, 0.8]], eye: 0.34 },               // ancha, chata y de hocico redondo
+  boa: { long: 3.3, w: 1.08, at: [[0, 0.5], [0.08, 0.68], [0.3, 0.76], [0.64, 1], [0.84, 0.95], [1, 0.6]], eye: 0.3 },
+};
+const wide = (H, q) => { const A = H.at; let k = 1; while (k < A.length - 1 && A[k][0] < q) k++; const [q0, a] = A[k - 1], [q1, b] = A[k]; return a + (b - a) * clamp((q - q0) / (q1 - q0), 0, 1); };
+const levelOf = lit => (lit > 1.02 ? 5 : lit > 0.62 ? 4 : lit > -0.06 ? 3 : lit > -0.5 ? 2 : 1);
+// El dibujo de arriba de la cabeza: q del hocico a la nuca, v de -1 a 1 a lo ancho.
+function crown(sp, P, q, v) {
+  const a = Math.abs(v);
+  if (sp === 'viper') return q > 0.42 && a > 0.55 && a < 0.92 ? P.mark : a > 0.8 ? P.side : P.back;   // la raya del ojo a la quijada
+  if (sp === 'snake') return a > 0.72 ? P.side : P.back;
+  if (sp === 'cobra') return a > 0.8 ? P.side : a < 0.3 && q > 0.3 ? P.back : P.base;
+  return a < 0.16 || (a > 0.6 && a < 0.9 && q > 0.22) ? P.dark : a > 0.88 ? P.side : P.back;
 }
-FORM.viper.horns = true;
-
-// El grosor en cada punto: la punta del hocico, la cabeza, el cuello, el cuerpo y la cola que se afina. f de 0 (nariz) a 1; hl: qué parte es la cabeza.
+function headOn(S, w, h, sp, P, o) {
+  const H = HEAD[sp], W = Math.max(1.7, S.hw), L = S.hl, A = S[0], B = S[S.nape], C = S[S.nape + 3], l1 = Math.hypot(A[0] - B[0], A[1] - B[1]) || 1, l2 = Math.hypot(B[0] - C[0], B[1] - C[1]) || 1;
+  const a = Math.atan2((A[1] - B[1]) / l1 + (B[1] - C[1]) / l2 * 0.7, (A[0] - B[0]) / l1 + (B[0] - C[0]) / l2 * 0.7), ca = Math.cos(a), sa = Math.sin(a), x = B[0] + ca * L * 0.86, y = B[1] + sa * L * 0.86;   // sale derecha del cuello
+  for (let i = 0; i < S.nape; i++) { const q = 1 - i / S.nape; S[i][0] = B[0] + (x - B[0]) * q; S[i][1] = B[1] + (y - B[1]) * q; S[i][2] = W * wide(H, 1 - q); }   // (la sombra sigue a la cabeza)
+  const at = (f, s) => [Math.floor(x + ca * f - sa * s), Math.floor(y + sa * f + ca * s)];
+  if (o.gape) { for (const s of [-1, 0, 1]) { const [mx, my] = at(0.8, s * 1.2); px(mx, my, s ? '#8a2830' : '#e8a0a0'); } }
+  const R = L + W + 1;
+  for (let j = Math.max(0, Math.floor(y - R)); j <= Math.min(h - 1, y + R); j++) for (let i = Math.max(0, Math.floor(x - R)); i <= Math.min(w - 1, x + R); i++) {
+    const X = i + 0.5 - x, Y = j + 0.5 - y, q = -(X * ca + Y * sa) / L, s = -X * sa + Y * ca; if (q < 0 || q > 1) continue;
+    const m = wide(H, q) * W, v = s / m; if (Math.abs(v) > 1) continue;
+    const T = o.flip ? P.belly : crown(sp, P, q, v), lit = -ca * v * 0.72 + sa * v * 0.18 + Math.sqrt(1 - v * v) * 0.6 + (0.5 - Math.abs(q - 0.5)) * 0.3 - 0.12;
+    put(i, j, T[levelOf(lit)]);
+  }
+  const de = -L * H.eye, se = W * wide(H, H.eye);
+  for (const side of [-1, 1]) {                                           // los ojos, uno a cada lado; el que queda detrás de la cabeza asoma apenas
+    const [ex, ey] = at(de, side * se * 0.72), back = side * ca < -0.55, fx = Math.abs(ca) > 0.5 ? Math.sign(ca) : 0, fy = fx ? 0 : Math.sign(sa);
+    if (o.flip) { if (!back) { px(ex, ey, '#4a4030'); px(ex - 1, ey, '#efe6c8'); } continue; }
+    if (o.shut) { px(ex, ey, '#2a2018'); px(ex - fx, ey - fy, '#2a2018'); continue; }
+    px(ex - fx, ey - fy, P.eye); px(ex, ey, '#120e0a');
+    if (H.horns) {                                                         // los cuernitos, justo arriba del ojo: el de atrás asoma por el borde y el de adelante hace sombra
+      const [cx, cy] = at(de - 1, side * se * (back ? 0.95 : 0.5));
+      if (back) { put(cx, cy - 1, P.belly[2]); put(cx - fx, cy - 2, P.belly[3]); } else { put(cx, cy, P.mark[2]); put(cx - fx, cy - 1, P.belly[4]); put(cx - fx * 2, cy, P.mark[3]); }
+    }
+  }
+  if (!o.flip && L > 8) for (const s of [-1, 1]) { const [nx, ny] = at(-L * 0.09, s * W * 0.26); put(nx, ny, P.dark[1]); }   // la nariz
+  if (o.tongue) lick(at, 0.4);
+}
+function lick(at, from) {
+  for (let i = 0; i < 4; i++) { const [tx, ty] = at(from + i, 0); px(tx, ty, RED); }
+  for (const s of [-1, 1]) { const [tx, ty] = at(from + 4.6, s * 1.4); px(tx, ty, RED); }
+}
+// La cobra parada: la cabeza queda acostada arriba del capuchón, mirando al frente, y se la ve de costado. dir: 1 o -1.
+function headSide(x, y, W, dir, P, o) {
+  const L = Math.max(8, Math.round(W * 3.2)), up = Math.max(2, Math.round(W * 0.92)), dn = Math.max(2, Math.round(W * 0.7)), X = Math.round(x), Y = Math.round(y);
+  const p = (f, j, c) => put(X + (dir > 0 ? f : -f - 1), Y + j, c);
+  for (let f = 0; f < L; f++) {
+    const q = f / (L - 1), top = -Math.round(up * (q < 0.12 ? 0.7 : q < 0.6 ? 1 : 1 - (q - 0.6) * 1.1)), low = Math.round(dn * (q < 0.7 ? 1 : 1 - (q - 0.7) * 1.3)), mouth = o.gape ? 0 : 1;
+    const gap = o.gape && q > 0.45 ? Math.round((q - 0.45) * 5) : 0;
+    for (let j = top; j < low; j++) {
+      const lip = j >= mouth - 1, c = j < 0 && !lip ? (j === top ? P.back[4] : j === top + 1 ? P.base[4] : P.base[3]) : j === mouth && q > 0.3 && !o.gape ? P.dark[2] : lip && j < mouth ? P.side[3] : P.belly[j === low - 1 ? 2 : 3];
+      p(f, j >= mouth ? j + gap : j, c);
+    }
+    if (gap) for (let j = 0; j < gap; j++) p(f, mouth + j, j ? '#8a2830' : '#e8a0a0');
+  }
+  for (let f = 1; f < L * 0.62; f++) p(f, dn, P.belly[1]);                // la sombra de la quijada sobre la garganta
+  const e = Math.round(L * 0.6); p(e, -1, tonesOne('#120e0a')); p(e - 1, -1, tonesOne(P.eye)); p(e - 1, 0, P.dark[1]);   // el ojo, con la lágrima oscura abajo
+  p(L - 2, -1, P.dark[1]);
+  if (o.tongue) lick((f, s) => [X + dir * Math.round(L + f) - (dir > 0 ? 0 : 1), Y + 1 + Math.round(s)], 0);
+}
+const ONE = new Map(), tonesOne = c => { let v = ONE.get(c); if (v == null) ONE.set(c, v = tones(c)[3]); return v; };
+// El grosor en cada punto: el cuello, el cuerpo y la cola que se afina. f de 0 (nariz) a 1; hl: qué parte es la cabeza, que se pinta aparte.
 function girth(F, f, hl, meal) {
-  if (f < hl) { const q = f / hl; return F.head * (q < 0.12 ? 0.6 : q < 0.4 ? 0.6 + (0.4 + F.wedge * 0.05) * (q - 0.12) / 0.28 : q < 0.72 ? 1 + F.wedge * 0.14 : 1 + F.wedge * 0.14 - (q - 0.72) / 0.28 * (1 + F.wedge * 0.14 - F.neck / F.head)); }
+  if (f < hl) return F.neck * 0.9;
   const g = f - hl, up = Math.min(1, g / 0.24), t = f > 1 - F.tail ? (1 - f) / F.tail : 1;
   return (F.neck + (1 - F.neck) * up * (2 - up)) * (0.16 + 0.84 * Math.pow(t, 0.7)) + (meal ? meal * Math.exp(-(((f - 0.42) / 0.09) ** 2)) : 0);
 }
+
+// Cuánto mide la cabeza de una con ese grosor de cuerpo.
+function size(S, sp, r) { S.hw = r * HEAD[sp].w; S.hl = S.hw * HEAD[sp].long; }
 
 // ---- la postura ----
 // s: lo que recuerda (de motion, en rig-kit); act: qué hace (activity, en rig.js). Devuelve el lienzo. Con .k (puntos finos por píxel) y .drop (cuántos puntos sobresale por debajo de los pies).
@@ -206,11 +257,13 @@ export function snakeCanvas(s, act, o) {
   let x1 = 0, y0 = 0, y1 = 0; for (const p of S) { x1 = Math.max(x1, Math.abs(p[0]) + p[2]); y0 = Math.min(y0, p[1] - p[2]); y1 = Math.max(y1, p[1] + p[2]); }
   const w = Math.min(152, Math.ceil((x1 + 6) / 8) * 16), drop = Math.ceil((y1 + (coil ? 5 : 3)) / 6) * 6, h = Math.min(152, drop + Math.ceil((8 - y0) / 6) * 6);
   const key = [sp, c, act === 'pose' || coil || belly ? act : '', w, h, drop, tongue ? 1 : 0, asleep ? 1 : 0, bite ? 1 : 0, S.map(p => Math.round(p[0] * 1.5) + ',' + Math.round(p[1] * 1.5)).join(';')].join('|');
-  const q = S.map(p => Object.assign([p[0] + w / 2, p[1] + h - drop, p[2], p[3], p[4]], { step: seg })); q.r0 = r; q.hr = r * F.head;
+  const q = S.map(p => Object.assign([p[0] + w / 2, p[1] + h - drop, p[2], p[3], p[4]], { step: seg })); q.r0 = r; size(q, sp, r);
   const img = bake(s, key, w, h, () => {
     s.shadow = { pts: q, w, h };
     if (coil) for (let x = 2; x < w - 2; x++) { const y = Math.round(h - drop + 1 + Math.sin(x * 0.13) * 1.2); for (let n = 0; n < 5; n++) px(x, y + n, ['#b0845a', '#a87c4a', '#8a6238', '#74502e', '#5e4024'][n]); }   // la rama
-    paintChain(q, w, h, sp, P, { flip: belly });
+    const nape = q.nape = Math.max(1, Math.round(q.hl * 0.8 / seg)), reared = hood > 0.25;
+    paintChain(q, w, h, sp, P, { flip: belly, from: nape });
+    if (reared) { headSide(q[nape][0], q[nape][1], q.hw, 1, P, { gape: bite, tongue }); return; }
     headOn(q, w, h, sp, P, { shut: asleep, flip: belly, gape: bite || belly, tongue });
   });
   img.k = K; img.drop = drop; img.shade = coil ? null : s.shadow;
@@ -220,11 +273,12 @@ export function snakeCanvas(s, act, o) {
 function buried(s, t, sp, P, c, tongue) {
   const shut = Math.sin(t * 0.9 + s.q * 7) > 0.97, w = 64, h = 32, X = 34, Y = 18, sand = tones('#c9974f');
   const img = bake(s, `bajo|${c}|${shut}|${tongue}`, w, h, () => {
-    const pts = []; for (let i = 0; i < 8; i++) pts.push([X + 4 - i * 1.3, Y + 0.5, [1.6, 2.6, 3.4, 3.7, 3.6, 3.1, 2.3, 1.2][i], 0, 0]);
-    pts.r0 = 3.4; pts.hr = 3.7; paintChain(pts, w, h, sp, P);
-    for (let i = -7; i < 7; i++) { const y = Y + 3 + (hash(i + 9) > 0.5 ? 1 : 0); put(X + i, y, sand[3]); put(X + i, y + 1, sand[3]); if (hash(i + 30) > 0.6) put(X + i - 1, y - 1, sand[4]); }   // la arena le tapa los costados
-    for (const [x, y] of [[X, Y - 2], [X, Y + 2]]) { put(x - 1, y - 2, P.base[2]); put(x - 1, y - 3, P.belly[3]); px(x, y, shut ? '#5a4024' : '#120e0a'); if (!shut) px(x - 1, y, P.eye); }
-    if (tongue) { for (let i = 6; i < 10; i++) px(X + i, Y, RED); px(X + 10, Y - 1, RED); px(X + 10, Y + 1, RED); }
+    const pts = []; for (let i = 0; i < 8; i++) pts.push([X + 8 - i * 3.4, Y, 3, 0, 0]);
+    pts.nape = 4; size(pts, sp, 3.4); headOn(pts, w, h, sp, P, { shut, tongue });
+    for (let i = -8; i < 9; i++) {                                         // la arena le tapa la nuca y los costados
+      const y = Y + 3 + (hash(i + 9) > 0.5 ? 1 : 0), c = hash(i + 30); put(X + i, y, sand[3]); put(X + i, y + 1, sand[c > 0.7 ? 4 : 3]); if (c > 0.6) put(X + i, y - 1, sand[4]);
+      if (i < -3) for (let n = -3; n < 4; n++) if (n > -3 - (i + 8) * 0.3 || hash(i * 7 + n) > 0.5) put(X + i, Y + n, sand[hash(i * 5 + n) > 0.7 ? 4 : 3]);
+    }
   });
   img.k = K; img.drop = 10; img.shade = null; return img;
 }
@@ -243,8 +297,8 @@ export function snakeDead(sp, color, k0, seed, w, h, gx, gy) {
   const F = FORM[sp], k = k0 / (SPECIES[sp].scale ?? 1), len = Math.min(132, F.len * k), r = F.r * Math.pow(k, 0.7), hl = Math.min(0.2, r * 3.4 / len), P = palette(sp, color), n = N, S = [];
   const wide = Math.min(w - 14, len * 0.62), amp = Math.min(h / 2 - r - 2, Math.sqrt(Math.max(0, len * len - wide * wide)) / 7);
   for (let i = 0; i < n; i++) { const f = i / (n - 1), q = f * 10.5 + seed * 2; S.push(Object.assign([gx + wide / 2 - f * wide + Math.cos(q * 2) * 1.5, gy - h / 2 + 1 + Math.sin(q) * amp * (0.55 + 0.45 * Math.sin(f * 3)), Math.max(0.55, r * girth(F, f, hl)), 0, 0], { step: len / (n - 1) })); }
-  S.r0 = r; S.hr = r * F.head;
-  paintChain(S, w, h, sp, P);
+  S.r0 = r; size(S, sp, r);
+  S.nape = 3; paintChain(S, w, h, sp, P, { from: 3 });
   const mid = S.slice(17, 28); mid.r0 = r; paintChain(mid, w, h, sp, P, { flip: true });
   headOn(S, w, h, sp, P, { shut: true });
   return { S, wide, len };
