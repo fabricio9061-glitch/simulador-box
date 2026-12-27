@@ -638,3 +638,5 @@ La pantalla de carga está escrita en `index.html` (no espera a ningún módulo)
 - **Medir velocidad en la nube:** sin placa, WebGL lo imita el procesador y el cuadro entero tarda más con la placa que sin ella. Lo que vale es el tiempo del código del juego (`performance.now()` alrededor de `__sb.draw()`), no los cuadros por segundo.
 - **Shaders en pruebas sin placa de video:** se apagan solos por lentos, salvo que `localStorage['simuladorbox.shaders']` sea `'1'`.
 - **Partidas viejas:** tienen que seguir abriendo. Si cambia un nombre o un dato guardado, convertilo al cargar (`core/save.js`).
+
+- **Idiomas** (`src/core/lang.js`, `src/idiomas/`): todo se escribe en español y se traduce al mostrarlo. Lo que se dibuja con `fillText` pasa por `tr()`. Trampas: importar `lang.js` siempre con el mismo `?v=N`, y no volver a armar los moldes con expresiones regulares (varios huecos seguidos congelaban el juego). Detalle en [IDIOMAS.md](IDIOMAS.md).

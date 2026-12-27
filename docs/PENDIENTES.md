@@ -9,7 +9,6 @@
 **Antes de tocar nada, mirá las ramas `claude/` sin unir más recientes y los pull requests abiertos** (`git fetch origin` y `git branch -r --no-merged origin/main --sort=-committerdate`). Lo que dice «a medias» está ahí, no en `main`, y cada rama lleva sus notas en su propio `docs/PENDIENTES.md`. No lo empieces de cero. Si algo ya figura en el README, está publicado: borralo de acá.
 
 1. **Comida y hambre de todos los animales: a medias**, en la rama `claude/project-thread-ouyfmp`. El detalle está más abajo, en «Qué come cada animal» y «Suricatas».
-2. **Idiomas: a medias**, en la rama `claude/project-thread-lnjg1u`. Inglés, portugués de Brasil y chino simplificado; esos tres los eligió la IA y el dueño los puede cambiar.
 3. **Leones en la sabana: a medias**, en la rama `claude/project-thread-tnrnjx`.
 4. **Pulpos en la costa, que cacen cangrejos y almejas: a medias**, en la rama `claude/project-thread-mmdhzs`. De los cazadores que se le ofrecieron, el dueño eligió «Leones, Pulpos» (27 dic) y dejó afuera las hienas.
 5. **Equilibrio de especies**, recién cuando estén publicados los cuatro anteriores: casi desaparecen los topos, quedan pocas suricatas y sobran cangrejos. Es la etapa 4 de «El tiempo del mundo», más abajo.
@@ -301,4 +300,10 @@ Ninguna está pedida; sirven para proponer si el dueño pregunta qué sigue:
 
 - Que los pueblos que pone el jugador usen el comercio y la diplomacia que ya están programados (hoy se hacen con pueblos vecinos, apagados en Modo Dios).
 
-(Rama `claude/idiomas`, a medias: los tres idiomas cargados y el motor arreglado para que no congele; falta probar en pantalla, unir con main y publicar.)
+## Idiomas: qué falta probar (v475)
+
+- Inglés, portugués de Brasil y chino simplificado los eligió la IA; el dueño los puede cambiar. Antes de Steam conviene que los lea alguien que hable cada uno: son traducciones de la IA.
+- Se probaron unas 8.500 frases salidas de tres islas por 4 días. No se miraron en pantalla las fichas de pueblos grandes, reinos y guerras, ni todos los avisos: puede quedar alguna frase suelta en español. Se ven jugando con `?faltan` (`__faltan` en la consola).
+- Siguen en español los avisos propios del programa de Windows (`escritorio/principal.cjs`), los nombres de reinos y los sonidos («¡Cuac!»).
+- La comida de los animales, los leones y los pulpos se hicieron en paralelo: sus textos nuevos necesitan su línea en los tres diccionarios (`node herramientas/idiomas.mjs --faltan en`).
+- En español, «Le tiene miedo a nymph» y «Sabe que cazar cricket…» muestran el nombre interno del bicho: falta ponerle el nombre en español.

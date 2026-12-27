@@ -152,6 +152,8 @@ function solve(s, depth = 0) {
     }
     if ((!q || q[1] > 0) && depth < 7) {                                 // «los girasoles», «esa vaca»: el artículo aparte
       const art = /^(el|la|los|las|un|una|ese|esa|este|esta) (\p{Ll}[^.,:;·]*)$/iu.exec(key), r2 = art && ARTS[art[1].toLowerCase()][lang], rest = r2 != null && solve(art[2], depth + 1);
+      const num = /^(<?[\d.,]+) (\p{Ll}[^.,:;·]*)$/u.exec(key), what = num && solve(num[2], depth + 1);   // «45 bayas»
+      if (what?.[1] === 0) q = [num[1] + (lang === 'zh' ? '' : ' ') + what[0], 0];
       if (rest && rest[1] === 0) q = [likeFirst(key, (r2 === 'a ' && /^[aeiou]/i.test(rest[0]) ? 'an ' : r2) + rest[0]), 0];
     }
     if (!q || q[1] > weigh(k) * 0.5) q = [k, weigh(k)];                       // a medias es peor que en español

@@ -5,6 +5,9 @@ El código y las partidas guardadas están en español. La traducción se hace r
 - `src/core/lang.js`: el motor. Un `MutationObserver` traduce cada texto de la página (y `title`, `aria-label`, `placeholder`, `alt`). Lo que se escribe con `fillText` en el canvas tiene que pasar por `tr()`. En español no corre nada.
 - `src/idiomas/en.js`, `pt.js`, `zh.js`: los diccionarios. Cada línea es el texto en español **tal como está en el código**, con `{0}`, `{1}` en lugar de lo que se completa, y su traducción. Si un texto cambia en el código, cambia también su línea.
 - `herramientas/idiomas.mjs`: saca los textos del código (`textos()`).
+- `node herramientas/idiomas.mjs --faltan en` dice qué textos no tienen traducción y `--sobran` cuáles ya no están en el código (algunos «sobran» solo en apariencia: se arman al vuelo, como `la mató un lobo`).
+- Las fichas parten los textos largos: si la traducción tiene las mismas frases que el original, cada frase vale también sola. Una frase que quedaría a medias se deja en español.
+- Sin nada elegido va el idioma del navegador, o inglés si no está entre los nuestros. Quien ya había jugado sigue en español.
 - El idioma se elige en Opciones → Partida (`settings.lang`).
 - **Trampa:** todos los archivos tienen que importar `lang.js` con el mismo `?v=N`; si no, se carga dos veces y una copia queda sin idioma.
 
