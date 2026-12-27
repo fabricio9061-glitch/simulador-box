@@ -8,11 +8,12 @@
 // sigue su vida desde ahí, sea donde sea: del agua sale nadando, de la lava corriendo, los peces coletean.
 // La lista grid.aloft no se guarda; al abrir una partida se arma de nuevo con los que quedaron en el aire, y caen.
 import { SPECIES } from '../data/species.js';
-import { cada } from '../data/snake-kinds.js?v=420';
+import { cada } from '../data/snake-kinds.js?v=421';
 import { FIRST_LAND } from './biomes.js';
 import { lifeStage } from '../entities/spawn.js';
 import { landedOn, tileAt, wetAt } from './anywhere.js';
 import { die, scared } from './critter-mind.js';
+import { spiderDown } from './spiders.js';
 import { remember } from '../ai/mind.js';
 import { perchOf } from './critters.js';
 import { cliffPerch } from './vultures.js';
@@ -196,6 +197,7 @@ function bugDown(b) {
   else if (b.k === 'bee') { b.s = 'back'; b.z = 0.15; }
   else if (b.k === 'termite') { b.s = b.a ? 'lost' : 'court'; b.path = []; b.carry = null; b.pellet = false; b.t = 0; }   // si es de una colonia vuelve por el olor (termites.js)
   else if (b.k === 'ant') { b.s = 'lost'; b.sc = null; b.carry = false; }  // vuelve caminando a su hormiguero (insects.js)
+  else if (b.k === 'spider') spiderDown(b);
   else if (b.k === 'nymph') { if (b.s === 'split') return; b.wet = null; b.prey = null; }
   else if (b.k === 'dragonfly') { b.z = 0.3; b.vx = b.vy = 0; b.t = 0; b.to = b.prey = b.foe = b.perch = null; if (b.s !== 'dry') b.s = 'fly'; }   // si era un macho, vuelve a su orilla
   else if (b.k === 'maggot') { if (b.s === 'pupa') return; b.wet = null; b.home = null; }   // cae en el agua o en tierra, y sigue desde ahí (maggots.js)

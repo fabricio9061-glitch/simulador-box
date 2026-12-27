@@ -1,9 +1,9 @@
 // El retrato de los bichos para el menú, la ficha y los contadores. En el mapa miden de 5 a 12 puntos (bug-frames.js) y
 // agrandados se veían como cuadrados enormes al lado de los demás; acá están vistos de cerca, con el mismo punto, los
 // mismos seis tonos y el mismo borde que el escorpión o la vaca. Los colores son los que tienen en el mapa.
-import { voval, flesh, limb } from './flesh.js?v=420';
-import { bake, line, px, put } from './rig-kit.js?v=420';
-import { tones } from './pixel-light.js?v=420';
+import { voval, flesh, limb } from './flesh.js?v=421';
+import { bake, line, px, put } from './rig-kit.js?v=421';
+import { tones } from './pixel-light.js?v=421';
 import { BUTTERFLIES } from '../world/insects.js';
 
 // Pata de insecto: fémur que sube hasta la rodilla y tibia que baja al piso.
@@ -170,5 +170,19 @@ function krill() {
   eye(31.4, 13, 1.6, '#1c1218'); line(33, 11, 36, 6.6, D); line(33, 12.4, 36, 11, D); line(34, 13, 36, 15.6, '#f4a894');
 }
 
-export const BUGS = { butterfly: () => butterfly(BUTTERFLIES[0]), hopper: () => hopper(HOP), cricket: () => hopper(CRI, true), fly, maggot, caterpillar, ant, termite, bee, dragonfly, nymph, krill };
+// Araña de jardín de arriba: la panza redonda con su cruz de pintas, la cabeza y ocho patas con anillos.
+function spider() {
+  const L = '#a8683a', D = '#6a3c24';
+  for (const m of [-1, 1]) for (const [x0, y0, kx, ky, x1, y1] of [[2, 19, 9, 13.6, 13, 6], [2.6, 20, 12, 18, 17.4, 14], [2.6, 21.4, 11, 22.6, 15, 27], [1.8, 22.6, 6, 25, 6.6, 28]]) {
+    line(20 + m * x0, y0, 20 + m * kx, ky, L, 2); line(20 + m * kx, ky, 20 + m * x1, y1, D);
+    px(Math.round(20 + m * (x0 + kx) / 2), Math.round((y0 + ky) / 2), '#e0b07a'); px(Math.round(20 + m * (kx + x1) / 2), Math.round((ky + y1) / 2), '#e0b07a'); px(Math.round(20 + m * kx), Math.round(ky), '#e0b07a');
+  }
+  voval(20, 21.6, 3.6, 3.8, { base: '#94603a', back: '#b88050', belly: '#6e4228' }, { seam: true });
+  voval(20, 11, 7.4, 8.4, { base: '#cc7434', back: '#e8954c', belly: '#93481f', bellyAt: 0.5 }, { seam: true, fur: { n: 0.12, e: 0.4, s: 2 } });
+  for (const [x, y] of [[20, 5], [20, 6], [20, 7], [19, 8], [20, 8], [20, 9], [17, 9], [18, 9], [22, 9], [23, 9], [19, 9], [21, 9], [20, 10], [20, 11], [20, 13], [20, 15]]) px(x, y, '#fff6e2');   // la cruz
+  for (const m of [-1, 1]) for (const [u, y] of [[4, 11], [3, 13], [2, 15]]) px(20 + m * u, y, '#7a3a1c');
+  px(18, 24, '#1c100c'); px(21, 24, '#1c100c'); px(19, 25, '#fff4e0'); line(18, 25.6, 17.6, 28, '#94603a'); line(22, 25.6, 22.4, 28, '#94603a');
+}
+
+export const BUGS = { butterfly: () => butterfly(BUTTERFLIES[0]), hopper: () => hopper(HOP), cricket: () => hopper(CRI, true), fly, maggot, caterpillar, ant, termite, bee, dragonfly, nymph, krill, spider };
 export const bugPortrait = id => bake({ q: 0, t: 0 }, id, 41, 29, BUGS[id]);

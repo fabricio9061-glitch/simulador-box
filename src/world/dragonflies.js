@@ -199,7 +199,7 @@ export function dragonStep(w, grid, rng, b, tick, env) {
   if (b.s === 'court') return court(grid, rng, b, tick);
   if (b.s === 'hunt') {
     const p = b.prey;
-    if (!p || p.gone || !flying(p) || --b.t <= 0) { b.prey = null; b.s = 'fly'; b.t = 0; return; }
+    if (!p || p.gone || p.net != null || !flying(p) || --b.t <= 0) { b.prey = null; b.s = 'fly'; b.t = 0; return; }
     fly(b, p.x + (p.x - (p._lx ?? p.x)) * 2, p.y, p.z ?? 0.5, FAST, 0.05);   // apunta un poco adelante de donde está
     if (Math.hypot(p.x - b.x, p.y - b.y) > 0.25 || Math.abs((p.z ?? 0) - b.z) > 0.4) return;
     b.prey = null; b.s = 'fly'; b.t = 0;
@@ -221,7 +221,7 @@ function look(grid, rng, b, tick) {
   const hungry = (b.vf ?? 1), ripe = tick >= (b.ripe ?? 0);
   let prey = null, pd = SEE * (hungry < 0.4 ? 1.3 : 1), foe = null, fd = POST, girl = null, gd = 3.5;
   for (const o of grid.bugs) {
-    if (o === b || o.gone || o.aloft) continue;
+    if (o === b || o.gone || o.aloft || o.net != null) continue;             // (lo pegado en una tela es de la araña)
     const dx = o.x - b.x, dy = o.y - b.y; if (Math.abs(dx) > 6 || Math.abs(dy) > 6) continue;
     const d = Math.hypot(dx, dy);
     if (o.k === 'dragonfly') {

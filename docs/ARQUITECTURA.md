@@ -46,7 +46,9 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Arrimarse a la comida antes de morder | `ai/reach.js` (animales grandes y aldeanos), `world/bite.js` (criaturas chicas y comida al nido) |
 | La mosca con la lluvia y el agua (y qué flota para los peces) | `world/fly-water.js` |
 | La larva de mosca, en la carne y en el agua | `world/maggots.js` |
+| Las arañas, sus telas y lo que queda pegado | `world/spiders.js`, `render/spiders.js` |
 | La libélula y su cría | `world/dragonflies.js` |
+| Hormigas y abejas sin nido, buscando casa | `world/swarms.js` |
 | Qué madrigueras molestan, quién quiere taparlas y cómo lo hacen | `world/den-trouble.js` (`harm` en cada madriguera u osera, `brain.hole`, `village.holeParty`), `ai/jobs/fill-jobs.js` (FillDen). La boca tapada es `grid.filled` |
 | Defender la comida, esperar las sobras | `ai/spoils.js` |
 | El genio: enojo, miedo, rencor y costumbre; la madre que defiende a su cría, el jabalí bravo, los duelos entre machos | `ai/temper.js` (v347). `brain.ire` es lo que siente ahora y por quién (no se guarda en la partida); `brain.folk`, lo que recuerda de cada persona o animal. Los grandes lo resuelven con las tareas `Threaten`, `Charge` y `LeadAway`; las criaturas chicas, con `c.wrath` en `temperStep`. Cuánto le importa la cría a cada especie y cuánto le molesta que se le arrimen está en `TEMPER` |
@@ -231,7 +233,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Las madrigueras son las de `world/warren.js`, con `cap: 0` en `KIND`: no guardan comida, así que con lluvia o de noche aguantan adentro con más hambre que un conejo.
 - **Trampa:** si el tejón tiene a la suricata como presa, el grupo se pasa el día escondido. Por eso no está en su lista.
 
-### Perros y gatos (`data/pets.js`, `ai/pets.js`, `ai/jobs/pet-jobs.js`, v419)
+### Perros y gatos (`data/pets.js`, `ai/pets.js`, `ai/jobs/pet-jobs.js`, v421)
 
 - Solo salen del menú: no están en `WILD` ni en lo que se reparte al crear la isla.
 - **Lo que piensa el animal** (`ai/pets.js`): `Brain.pet.who[persona]` guarda cuánto confía en cada una (`v`, de -1 a 1) y por qué. Tareas: `PetBeg`, `PetScrap`, `PetGreet`, `PetNear`, `PetBed`, `PetBark` (perro) y `PetHiss` (gato). `Brain.pet.luck` es cómo le viene saliendo pedir: al que nadie le da, sale a cazar.
@@ -264,6 +266,12 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - La madriguera que deja vacía la heredan otros: `emptyHole` en `world/warren.js` y `pickDen` en `world/fox-den.js`. Pasa a ser de la especie nueva, con `was: 'aardvark'` para que se siga dibujando grande.
 - **Trampa:** el que se escondió por un susto (`Flee`) volvía a esperar mientras viera al cazador, aunque estuviera echado a diez casillas, y pasaba el día sin comer. Ahora solo espera si está cerca.
 
+### Hormigas y abejas sin nido (`world/swarms.js`, v419)
+
+- Las que se sueltan desde Vida comparten `b.sw` (el grupo: dónde esperan y adónde van). Mientras lo tienen, las mueve `swarmStep` y no el paso normal de su especie. Cada exploradora encuentra y valora su lugar (`b.fav`); la mudanza empieza cuando tres coinciden en el mismo sitio. Al fundar, son las mismas las que entran al nido.
+- Todo panal y hormiguero tiene reina (`role: 'queen'`, `core: 1`), que no sale (`crown`). **Las de adentro se guardan una por una** en `folk` (`packHives`, `packMounds`, `unfold`); las partidas viejas, que solo traen la cantidad, se completan al abrir.
+- **Trampa:** quien esté adentro sin haber salido nunca no tiene carácter hasta que `nature` se lo da. Sin eso, al abrir la partida nacía otro distinto.
+
 ### Las libélulas (`world/dragonflies.js`, v418)
 
 - La cría (`k: 'nymph'`, bajo el agua, en la laguna `L`) y la adulta (`k: 'dragonfly'`) son el mismo objeto de `grid.bugs`: al salir del agua cambia de `k` y conserva carácter, memoria y familia. `post` es la orilla del macho y `POST` su radio.
@@ -279,6 +287,18 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Al guardar, los cadáveres cambian de número: `rehome` vuelve a anotar las larvas y los huevos en la carne que tienen debajo. Sin eso no se contaban, y las moscas ponían otra tanda encima.
 - **Al revés, si sobran:** con más de 20 en una laguna los peces miran más lejos y los grandes van a la orilla (`many` en `wriggler`). En tierra, la hormiga exploradora las siente a dos casillas (`antHunt`), y la fila que va a un cadáver se lleva larvas y huevos (`antTakes`).
 - Cualquier función que recorra `grid.bugs` buscando comida tiene que saltear las que están bajo el agua (`inWaterBug`).
+
+### Las arañas (`world/spiders.js`, v420)
+
+- La araña es un insecto más de `grid.bugs` (`k: 'spider'`), con mente propia (`mindOfC`, `decide`). Las telas están en `grid.webs` y se guardan tal cual, así que **no pueden tener referencias a objetos**: la dueña va por número (`web.own` es el `b.sid` de ella, `b.web` el `id` de la tela). La bolsa de huevos es `web.sac`.
+- `siteAt(x, y)` dice si en una casilla entra una tela, de dónde se ata (`at`, `ties`) y nada más: si cortan, queman o tapan la planta, `spiderLife` la vuelve a preguntar cada 50 ticks y la tela se cae.
+- `webCatch` corre antes del paso de cada insecto. Si queda pegado (`b.net`), su propio paso no corre hasta que se suelta o ella lo envuelve (`b.wrap`). Solo cae el que vuela o salta: la mosca posada (`rest`) no, para que no se extingan. Al abrir una partida, los pegados quedan libres.
+- El territorio sale de tres lados: `chase` (desde su tela corre a la que camina cerca), `prize` y `duel` (la que no tiene tela va por la de otra si es valiente o tiene hambre; decide el peso, y la que cuida huevos pelea más) y `NEAR` (no teje pegada a otra).
+- Si quedan menos de cinco y ninguna bolsa, cada tres días el viento trae crías de otro lado (`spiderLife`).
+- `tearWebs`: un animal grande que pasa por ahí se lleva la tela por delante; los chicos y las víboras pasan por abajo (`HOLLOW`).
+- Comerse entre hermanas mira `vf` (hambre): por debajo de 0,3 en el ovillo y de 0,35 en el suelo. Con hambre no hay ninguna otra condición externa.
+- La dibuja su tela (`webItems`, en el orden de los que caminan); suelta, `insects.js`. De lejos (`cam.z < HD_Z`) no hay telas.
+- `grid.eth` lleva la cuenta de cada cosa que hacen (`telaRobada`, `aranaComeMacho`, `aranaHermana`...): sirve para medir.
 
 ### Los elefantes (`ai/elephants.js`, v377)
 

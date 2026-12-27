@@ -108,11 +108,14 @@ export const TOOLS = [
   { id: 'hopper', label: 'Saltamontes', color: '#6aa83a', cat: 'life', role: 'small', bug: 'hopper' },
   { id: 'cricket', label: 'Grillos', color: '#5a3a22', cat: 'life', role: 'small', bug: 'cricket' },
   { id: 'fly', label: 'Moscas', color: '#3a3a40', cat: 'life', role: 'small', bug: 'fly' },
+  { id: 'spider', label: 'Arañas', color: '#a8642e', cat: 'life', role: 'small', bug: 'spider' },
   { id: 'maggot', label: 'Larvas de mosca', color: '#ecdfb4', cat: 'life', role: 'small', bug: 'maggot' },
   { id: 'dragonfly', label: 'Libélulas', color: '#3fa8c8', cat: 'life', role: 'small', bug: 'dragonfly' },
   { id: 'nymph', label: 'Crías de libélula', color: '#8a7a4a', cat: 'life', role: 'small', bug: 'nymph' },
   { id: 'caterpillar', label: 'Orugas', color: '#7ab83a', cat: 'life', role: 'small', bug: 'caterpillar' },
   { id: 'anthill', label: 'Hormiguero', color: '#b08a5a', cat: 'life', role: 'nature', bug: 'anthill' },
+  { id: 'ant', label: 'Hormigas', color: '#40221a', cat: 'life', role: 'small', bug: 'ant' },
+  { id: 'bee', label: 'Abejas', color: '#e8b030', cat: 'life', role: 'small', bug: 'bee' },
   { id: 'termite', label: 'Termitas', color: '#c0702c', cat: 'life', role: 'small', bug: 'termite' },
   { id: 'mound', label: 'Termitero', color: '#a8583a', cat: 'life', role: 'nature', bug: 'mound' },
 ];
@@ -138,11 +141,11 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { iconURL } from './icons.js?v=420';
-import { townIcon } from './icons-town.js?v=420';
-import { landIcon } from './icons-land.js?v=420';
-import { iconHD } from './icons-hd.js?v=420';
-import { lifeIcon } from './icons-life.js?v=420';
+import { iconURL } from './icons.js?v=421';
+import { townIcon } from './icons-town.js?v=421';
+import { landIcon } from './icons-land.js?v=421';
+import { iconHD } from './icons-hd.js?v=421';
+import { lifeIcon } from './icons-life.js?v=421';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -199,6 +202,7 @@ const TIPS = {
   cerdoli: 'Cerdolíes: la cruza de jabalí y cerdo. Nacen solos si un jabalí y un cerdo se encuentran; andan más cerca de los pueblos y hozan los campos',
   flowers: 'Flores silvestres: dan néctar a las abejas y las mariposas, que las polinizan',
   hive: 'Panal en un árbol de hoja: sus abejas juntan néctar y hacen miel. Los osos la roban y los aldeanos la cosechan',
+  spider: 'Arañas: cada una teje su tela entre dos plantas y no deja que otra se arrime; comen lo que queda pegado',
   dragonfly: 'Libélulas: cazan moscas, mariposas y abejas en el aire. Cada macho defiende un pedazo de orilla, y ponen sus huevos en el agua',
   nymph: 'Crías de libélula: viven bajo el agua dulce, comen larvas de mosca y una noche salen a volar',
   maggot: 'Larvas de mosca: en una laguna comen algas y en tierra, la carne de los cadáveres; las que no se come nadie se hacen moscas',
@@ -232,6 +236,8 @@ const TIPS = {
   piranha: 'Pirañas: de agua dulce, en cardumen. Comen sobre todo lo que se muere en el agua; con hambre y poca agua pueden morder. En el mar no aguantan',
   monkey: 'Mono: aparece donde tocás y camina hasta los árboles; se une a la tropa más cercana. Comen frutas, brotes, bayas, grillos, saltamontes y orugas, y dan la alarma si ven un cazador',
   anthill: 'Hormiguero: las hormigas hacen filas hasta la comida (cadáveres, bayas, néctar, semillas) y la llevan al nido. Si lo pisan, pican',
+  ant: 'Hormigas: una reina con sus obreras, sin nido. Exploran, se ponen de acuerdo y cavan un hormiguero',
+  bee: 'Abejas: un enjambre con su reina. Se cuelga de una rama mientras las exploradoras buscan un árbol para el panal',
   termite: 'Termitas: una pareja que recién perdió las alas. Se buscan, cavan juntas y fundan un termitero, donde van a ser la reina y el rey',
   mound: 'Termitero: una torre de barro con su reina, su rey, obreras y soldados. Cortan pasto seco de noche, arreglan la torre y la defienden',
 };
