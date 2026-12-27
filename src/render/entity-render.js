@@ -1,68 +1,68 @@
 import { MOLTS, coatColor } from '../world/winter-coat.js';
 import { B } from '../world/biomes.js';
-import { markOf, marked } from './marks.js?v=431';
+import { markOf, marked } from './marks.js?v=432';
 import { wetAt as inWater } from '../world/anywhere.js';
-import { SWING } from '../world/brawl.js?v=431';
+import { SWING } from '../world/brawl.js?v=432';
 import { vnoise, bayer } from './noise.js';
 import { spreadOut } from './spread.js';
 import { halfLong } from '../world/bodies-apart.js';
-import { drawCave } from './caves.js?v=431';
-import { drawMine } from './mine.js?v=431';
-import { drawOtter, otterCatch } from './otter-art.js?v=431';
-import { drawBearDen } from './bear-den.js?v=431';
+import { drawCave } from './caves.js?v=432';
+import { drawMine } from './mine.js?v=432';
+import { drawOtter, otterCatch } from './otter-art.js?v=432';
+import { drawBearDen } from './bear-den.js?v=432';
 import { fruitLevel } from '../world/harvest.js';
-import { settings } from '../core/settings.js?v=431';
-import { drawBorders } from './borders.js?v=431';
-import { drawWallPiece, GROUND } from './walls.js?v=431';
-import { drawFields, cropItems, drawCrop } from './farms.js?v=431';
+import { settings } from '../core/settings.js?v=432';
+import { drawBorders } from './borders.js?v=432';
+import { drawWallPiece, GROUND } from './walls.js?v=432';
+import { drawFields, cropItems, drawCrop } from './farms.js?v=432';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { drawHoneyDrip } from './insects.js?v=431';
-import { TILE } from './terrain-render.js?v=431';
+import { drawHoneyDrip } from './insects.js?v=432';
+import { TILE } from './terrain-render.js?v=432';
 import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
-import { isSnake } from '../data/snake-kinds.js?v=431';
+import { isSnake } from '../data/snake-kinds.js?v=432';
 import { lifeStage } from '../entities/spawn.js';
 import { particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
-import { animalRig, walkPhase, rigSweep } from './rig.js?v=431';
-import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=431';
-import { snakeShadow } from './snake-body.js?v=431';
+import { animalRig, walkPhase, rigSweep } from './rig.js?v=432';
+import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=432';
+import { snakeShadow } from './snake-body.js?v=432';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
-import { foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=431';
+import { foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=432';
 import { GOOD_COLOR } from '../data/harvest.js';
-import { humanRig, humanFar } from './rig-human.js?v=431';
-import { dressed } from './realm-cloth.js?v=431';
-import { drawFlag } from './flags.js?v=431';
+import { humanRig, humanFar } from './rig-human.js?v=432';
+import { dressed } from './realm-cloth.js?v=432';
+import { drawFlag } from './flags.js?v=432';
 import { pxOval, HD_Z, BODY, BODY_FAR } from './hd.js';
-import { framed } from './build-kit.js?v=431';
-import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=431';
+import { framed } from './build-kit.js?v=432';
+import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=432';
 import { heads } from '../world/farewell.js';
-import { shroudFrame, graveFrame, pyreFrame, pyreFire, tombFrame } from './tombs.js?v=431';
+import { shroudFrame, graveFrame, pyreFrame, pyreFire, tombFrame } from './tombs.js?v=432';
 
-import { drawPot, drawSkiff, drawRope, drawHeat } from './whaling-art.js?v=431';
-import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, pileFrame, pileGround } from './yard.js?v=431';
-import { ruinFrame, ruinPier, ruinPlaza, scorchedHouse, stubFrame } from './ruins.js?v=431';
-import { stubLeft } from '../world/ruins.js?v=431';
+import { drawPot, drawSkiff, drawRope, drawHeat } from './whaling-art.js?v=432';
+import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, pileFrame, pileGround } from './yard.js?v=432';
+import { ruinFrame, ruinPier, ruinPlaza, scorchedHouse, stubFrame } from './ruins.js?v=432';
+import { stubLeft } from '../world/ruins.js?v=432';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
 import { fireSpot } from '../world/camp-fire.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { hash } from '../core/rng.js';
-import { drawDead, heapFrame, bloody } from './dead.js?v=431';
-import { tallItems, drawTall } from './flowers.js?v=431';
+import { drawDead, heapFrame, bloody } from './dead.js?v=432';
+import { tallItems, drawTall } from './flowers.js?v=432';
 import { termiteItems, drawTermite } from './termites.js';
-import { webItems, drawWeb } from './spiders.js?v=431';
-import { cactusItems, drawCactus } from './herbs.js?v=431';
-import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=431';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=431';
+import { webItems, drawWeb } from './spiders.js?v=432';
+import { cactusItems, drawCactus } from './herbs.js?v=432';
+import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=432';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=432';
 import { searNow } from '../world/sear.js';
-import { markItems, drawMark } from './landmarks.js?v=431';
+import { markItems, drawMark } from './landmarks.js?v=432';
 import { lookOf, coldAt } from '../world/frost.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
 import { roofOver, mineOver, indoors } from '../world/indoors.js';
-import * as CRITTERS from './critters.js?v=431';
-import { treeGuests, drawGuests } from './in-trees.js?v=431';
+import * as CRITTERS from './critters.js?v=432';
+import { treeGuests, drawGuests } from './in-trees.js?v=432';
 import { spriteFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
@@ -252,7 +252,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       if (st.merchantUntil > (grid?.tickNow ?? 0)) ctx.drawImage(build(cartFrame(snowy), cam.z), cx + 44 * S, by - 30 * S, 40 * S, 32 * S);   // mercader de visita
       if (st.kind === 'camp') {                                              // la fogata va al costado del castillo, en tierra firme
         const [fx, fy] = fireSpot(grid, p);
-        drawFire(ctx, p, cam.x + fx * TILE * cam.z, cam.y + fy * TILE * cam.z, S * 0.9, timeMs, e);
+        drawFire(ctx, fx, fy, cam.x + fx * TILE * cam.z, cam.y + fy * TILE * cam.z, S * 0.9, timeMs, e);
       }
       continue;
     }
@@ -444,10 +444,10 @@ function drawGraves(ctx, w, cam, grid, vw, vh) {
 }
 const BURNT = new Set(['lava', 'fuego', 'explosión', 'meteorito', 'rayo']);                               // de qué murió el que queda carbonizado
 const fireAt = new Map();
-function drawFire(ctx, p, x, bottom, S, t, e) {
+function drawFire(ctx, fx, fy, x, bottom, S, t, e) {                          // fx, fy: el lugar de la fogata en el mapa, de donde salen las chispas y el humo
   const f = Math.floor(t / 140) % 4;
   ctx.drawImage(build(bonfire(f), S * 16 / TILE), x - 17 * S, bottom - 32 * S, 34 * S, 34 * S);
-  if (t - (fireAt.get(e) ?? 0) > 260) { fireAt.set(e, t); burst(p.x - 0.55, p.y - 0.6, Math.random() < 0.6 ? 'ember' : 'smoke'); }
+  if (t - (fireAt.get(e) ?? 0) > 260) { fireAt.set(e, t); burst(fx, fy - 0.95, Math.random() < 0.6 ? 'ember' : 'smoke'); }
 }
 // Huevo en su nidito de paja (7x5): cáscara crema con sombra a la derecha y contorno oscuro, como el resto del arte.
 const SCRAP = { meat: ['.w...w.', 'wmmwwwo', '.o...o.'], fish: ['..b....', 'bebo.o.', 'bbwwwwb', '.b.o.ob'], bread: ['..tt...', '.ttTt..', '.TTTb.t'] }, SCRAP_C = { t: '#d9a45c', T: '#b87a3a', w: '#f1ead8', o: '#c8bca0', m: '#b8584a', b: '#8aa0b0', e: '#1d1712' };

@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v431 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v432 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -12,7 +12,7 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
-**Pedidos del 27 dic a la mañana, en este orden** (las isocas, la mudanza, las serpientes y el topo ya están, v425 a v431; faltan el erizo y los camaleones): "Agrega al tipo nariz de estrella que controle la población de isocas , erizo africano y camaleones que cambien de color" (el primero es el topo de nariz estrellada). Una versión cada uno.
+**Pedidos del 27 dic a la mañana, en este orden** (las isocas, la mudanza, las serpientes y el topo ya están, v425 a v432; faltan el erizo y los camaleones): "Agrega al tipo nariz de estrella que controle la población de isocas , erizo africano y camaleones que cambien de color" (el primero es el topo de nariz estrellada). Una versión cada uno.
 
 De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
 
@@ -51,7 +51,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - Perros y gatos (v421): si le gusta cómo se ven y cómo los tratan. Probado: 14 días con 12 aldeanos, tres perros y tres gatos en 2026, 11 y 777 (cuatro adopciones, una pareja que dijo que no, camadas de los dos), y soltarlos en tierra, pueblo, laguna, mar y lava. Falta: un año entero, y si con muchos gatos el pueblo se queda sin ratones (en la 11 se acabaron los ratones y los conejos; los gatos comieron cinco). Decisiones nuestras, sin confirmar: una familia tiene como mucho un perro y un gato, el lobo y el jaguar cazan a los sueltos, y los cachorros no son de nadie hasta que alguien los adopta.
 - Arañas (v420): si le gusta cómo se ven, cuántas hay (de 10 a 90, según nazcan crías) y si las peleas y el macho comido se notan. Probado: quince días en 2026, 11 y 777 (con 6 aldeanos en la última): hay nietas de las primeras en las tres, y las moscas quedan parecidas a sin arañas. Guardar y abrir, soltarlas desde Vida, pantalla de celular simulada. Falta: un año entero y un celular de verdad.
 - **Golondrinas y lluvia:** cuando llueve dos o tres días seguidos no salen del nido y pasan hambre, también sin arañas (semilla 777, día 8 al 12; en una corrida se murieron). Sin arreglar.
-- Topo de nariz estrellada (v431): si le gusta y si se lo ve lo suficiente, porque casi siempre está bajo tierra. Medido en 2026, 11 y 777 contra las mismas islas sin topos: al sexto día quedan 12 a 15 isocas en vez de 18 a 57, y 39 a 46 toritos en vez de 42 a 69; las suricatas quedan igual de comidas (algunas tienen hambre con topos o sin ellos). A los siete días hay entre 10 y 13 topos con las crías y murieron de hambre entre uno y cuatro por isla. Falta: un año entero y un celular de verdad.
+- Topo de nariz estrellada (v432): si le gusta y si se lo ve lo suficiente, porque casi siempre está bajo tierra. Medido en 2026, 11 y 777 contra las mismas islas sin topos: al sexto día quedan 12 a 15 isocas en vez de 18 a 57, y 39 a 46 toritos en vez de 42 a 69; las suricatas quedan igual de comidas (algunas tienen hambre con topos o sin ellos). A los siete días hay entre 10 y 13 topos con las crías y murieron de hambre entre uno y cuatro por isla. Falta: un año entero y un celular de verdad.
 - Isocas y mudanza (v426): si le gusta cuántas hay. Probado: de 6 a 7 días sin aldeanos en 2026, 11 y 777. De 120 isocas quedan entre 45 y 70 contando los adultos, las suricatas no bajan de golpe (9 al empezar, de 8 a 11 al final) y entre 4 y 6 salieron a mudarse a otro bioma. Falta: ver un año entero (que no se acaben ni se disparen), una partida vieja con cientos de isocas, y un celular de verdad.
 - Hormigas y abejas soltadas desde Vida (v419): si le gustan. Probado: en 2026, 11 y 777 fundaron nido en el primer día; guardar y abrir deja a las mismas; sin reina y soltadas en el agua. Falta: un enjambre en plena lluvia de varios días, una isla sin árboles libres para las abejas y un celular de verdad.
 - Libélulas y el freno a las larvas (v418): si le gustan y si en su partida las larvas bajan. Probado: 8 días en 2026, 11 y 777, y la isla 2026 con unas 1500 larvas y 450 moscas metidas de golpe (en 2026, a los dos días quedan 433 larvas y 687 moscas; antes, 531 y 889). No se pudo repetir su caso de 2730, no se sabe de qué salió. Falta: un año entero y un celular de verdad.
