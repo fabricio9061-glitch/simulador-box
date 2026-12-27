@@ -6,6 +6,7 @@ import './data/diggers.js';
 import './data/snakes.js';
 import './data/otters.js?v=474';
 import './data/moose.js?v=474';
+import './data/lion.js?v=474';
 import './data/pets.js?v=474';
 import { petSystem, petText } from './ai/pets.js?v=474';
 import { petPersonText } from './ai/jobs/pet-jobs.js?v=474';
@@ -389,7 +390,7 @@ function aardvarks(spot) {
 // La cantidad de fauna es con cuántos animales empieza la isla (no hay topes: después los frena lo que viven). Si el
 // jugador la baja en plena partida, se va de la isla la parte que sobra (primero los más viejos; siempre quedan 2
 // parejas). Si la sube, no aparece ninguno de la nada: crían solos, si encuentran comida.
-const WILD = new Set(['cow', 'sheep', 'chicken', 'rabbit', 'wolf', 'fox', 'bear', 'deer', 'moose', 'goat', 'boar', 'pig', 'cerdoli', 'elephant', 'meerkat', 'ratel', 'aardvark', 'otter', 'mouse', ...SNAKES]);
+const WILD = new Set(['lion', 'cow', 'sheep', 'chicken', 'rabbit', 'wolf', 'fox', 'bear', 'deer', 'moose', 'goat', 'boar', 'pig', 'cerdoli', 'elephant', 'meerkat', 'ratel', 'aardvark', 'otter', 'mouse', ...SNAKES]);
 function trimFauna(prev) {
   const share = 1 - (params.fauna ?? 1) / (prev || 1);
   if (!(share > 0)) { toast('Más fauna: la próxima isla empieza con más animales; en esta crían solos si encuentran comida', 3500); return; }
@@ -719,7 +720,7 @@ function simulate() {
 }
 const takenText = n => [[n.people, 'persona', 'personas'], [n.animals, 'animal', 'animales'], [n.bugs, 'insecto', 'insectos']].filter(q => q[0]).map(([k, one, many]) => `${k} ${k === 1 ? one : many}`).join(', ').replace(/, ([^,]*)$/, ' y $1');
 // Cuántos hay de cada especie ahora, para el gráfico de poblaciones.
-const ANIMALS = ['cow', 'wolf', 'sheep', 'chicken', 'rabbit', 'fox', 'bear', 'deer', 'moose', 'goat', 'boar', 'pig', 'cerdoli', 'elephant', 'meerkat', 'ratel', 'aardvark', 'otter', 'mouse', 'dog', 'cat', ...SNAKES, 'human'];
+const ANIMALS = ['lion', 'cow', 'wolf', 'sheep', 'chicken', 'rabbit', 'fox', 'bear', 'deer', 'moose', 'goat', 'boar', 'pig', 'cerdoli', 'elephant', 'meerkat', 'ratel', 'aardvark', 'otter', 'mouse', 'dog', 'cat', ...SNAKES, 'human'];
 function popSample(tick) {
   const n = Object.fromEntries(ANIMALS.map(k => [k, 0]));
   for (const e of world.query('Species', 'Health')) { const id = world.get(e, 'Species').id; if (id in n) n[id]++; }

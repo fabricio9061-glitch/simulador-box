@@ -42,7 +42,7 @@ export const TORT_NEST_DAYS = 7;                                         // día
 const GROWN = 2 * YEAR;                                                 // edad en que ya puede criar
 const WALK = 0.011, HURRY = 0.017;
 const RAIDERS = { fox: 'Un zorro', boar: 'Un jabalí', cerdoli: 'Un cerdolí', cobra: 'Una cobra', bear: 'Un oso' };   // los que desentierran nidos
-const HARMLESS = new Set(['fox', 'wolf', ...SNAKES, 'bear']);             // a una grande adentro del caparazón no le pueden hacer nada
+const HARMLESS = new Set(['lion', 'fox', 'wolf', ...SNAKES, 'bear']);             // a una grande adentro del caparazón no le pueden hacer nada
 
 export function newTortoise(rng, x, y, sex, extra = {}) {
   const big = Math.round((sex === 'F' ? 0.92 + rng() * 0.22 : 0.78 + rng() * 0.2) * 100) / 100;   // la hembra es más grande

@@ -2,6 +2,28 @@
 
 Última revisión: 2026-12-27, con la v472 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
+## A medias: los leones (rama `claude/project-thread-tnrnjx`, 27 dic 2026)
+
+El dueño eligió sumar «Leones, Pulpos» (los pulpos van aparte; las hienas quedaron afuera). **Esta rama no se puede unir todavía: no se probó nada, ni siquiera que el juego abra, y el león no está enganchado ni dibujado.** Parte de la v474.
+
+**Lo investigado** (San Diego Zoo Wildlife Alliance, [comportamiento](https://ielc.libguides.com/sdzg/factsheets/lions/behavior) y [reproducción](https://ielc.libguides.com/sdzg/factsheets/lions/reproduction); Lion Center de Minnesota, [vida en grupo](https://lioncenter.umn.edu/our-work/lion-research/evolution-group-living) y [leones y gente](https://lioncenter.umn.edu/our-work/managing-human-lion-conflict)): descansan 20 a 21 horas por día y andan del atardecer a la mañana; caminan a 3-4 km/h y corren a 45-60, pero solo 100 a 200 metros; el rugido se oye a 5 km; manadas de 3 a 10 leonas con 2 o 3 machos, que duran 2 o 3 años; más de un cuarto de las crías muere por machos invasores y las madres las defienden; preñez de 110 días, 2 o 3 crías escondidas de 4 a 8 semanas, después todas juntas y maman de cualquiera; prueban la carne al mes y se destetan antes del año; los machos se van a los 2 o 3 años; cazan juntos sobre todo lo grande; atacan ganado y contra gente armada suelen perder.
+
+**Hecho (escrito, sin correr):**
+- `src/data/lion.js`: la especie, su lugar en la cadena alimentaria y las causas de muerte. `main.js` ya lo importa.
+- `src/ai/pride.js`: de qué manada es cada uno (`Brain.eth.pride`; los machos sueltos, `band`).
+- `src/ai/lions.js`: la mente (`lionScores`, `LION_JOBS`, `lionThought`, `lionText`): siesta juntos, rugido, volver con los suyos, macho errante, duelo por la manada, saludo, parto apartado, mamar de otra leona, jugar con la cola, crías ajenas y defensa de las madres, llamar a comer.
+- El león agregado a las tablas sueltas de unos 35 archivos de `src/ai`, `src/world`, `src/render` y `src/audio` (peligros, fuerza, marcas, clima, hábitat, `HIDE_DAYS`, gráfico). `git diff origin/main` las muestra todas.
+
+**Falta, en este orden:**
+1. Enganchar la mente: importar y llamar a `lionScores` en `ai/utility.js` (junto a `mooseScores`, y sumar los trabajos nuevos a INERTIA), `LION_JOBS` en `systems/ai.js`, `lionThought` y los gritos en `ai/inner.js`, `lionText` en `socialText` de `ai/herd.js`. Revisar que no haya importaciones en círculo.
+2. Usar `pride.js`: `groupOf`, `recruit`, `refuses` y `disperseSpot` en `herd.js` (para el león, `disperseSpot` devuelve null; no llamar a nadie para una presa chica), `nearestGroup` en `world/animal-life.js`, `friends` en `spoils.js` y `rivalMark` en `smell.js`.
+3. Que se usen los campos nuevos de la especie: `rush` y `sprint` en Hunt (`ai/jobs/animal-jobs.js`: camina, corre recién a menos de 5 casillas y a los 110 ticks de correr la deja) y `wean` en `suckling` (`world/animal-life.js`). En `tooBig` (`ai/senses.js`), la cría de elefante solo con 3 leones o más.
+4. Textos: `diet.js` (KG, NEED), `learning.js` (nombres), Regroup (hoy dice «gallo» cuando llama un león) y las tablas de `inner.js`, `powers.js` y `menaces` en `cold-shore.js`.
+5. Dibujo: `B.lion` en `render/beasts.js` (partir de `B.bear` y `B.cat`: patas gruesas, oreja redonda, cola larga con borla oscura). La melena, solo en el macho grande, en `over` (cuello y pecho) y en `behind` de la cabeza; la cría, con manchas suaves (`spotsOf`). Posturas de los trabajos nuevos en `OWN` y medidas en `SP`, en `render/rig.js`: PrideRest y LionLair echados, Roar con la cabeza en alto y la boca abierta (`crow`), HeadRub `touch`, TailPlay `leap`, LionDuel `snarl` y `bite`.
+6. Voz en `audio/voices.js` y los textos «¡Rroaar!», «¡Rroooar!», «¡Rrou!» en `audio/life.js`. Botón y descripción en `ui/tools.js`; ícono en `main.js`.
+7. Que aparezcan: en `main.js`, dos machos grandes sin parentesco, tres leonas (dos o más sin parentesco) y dos crías, solo si hay sabana; y en las partidas viejas sin `params.lion`.
+8. Probar las semillas 2026, 11 y 777 varios días: que no desaparezcan ni sean plaga, y que no acaben con las crías de elefante, las vacas ni las suricatas. Forzar un duelo y un león muerto para ver el dibujo. Después, traer `main`, tomar el número siguiente y completar este registro. La cantidad final la ajusta el trabajo de equilibrio de especies.
+
 ## Pedidos del dueño sin hacer
 
 **Empezá por acá, en este orden** (25 dic 2026, con la v347 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.

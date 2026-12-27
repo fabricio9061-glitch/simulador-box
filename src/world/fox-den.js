@@ -69,7 +69,7 @@ function pileOf(w, o) {
 const meatIn = (w, pile) => pile.reduce((t, c) => t + w.get(c, 'Carcass').meat, 0);
 
 // Lo que hace correr adentro a un cachorro: los que se comen a un zorro, el águila y la gente, despiertos y a la vista.
-const SCARY = new Set(['wolf', 'bear', 'human']), SCARY_C = new Set(['jaguar', 'eagle', 'caiman']);
+const SCARY = new Set(['lion', 'wolf', 'bear', 'human']), SCARY_C = new Set(['jaguar', 'eagle', 'caiman']);
 const scares = new Map();
 function menace(ctx, o) {
   const { w, grid, tick } = ctx, c = scares.get(o.id);
@@ -411,7 +411,7 @@ function chew(w, c, n, bite) {
 }
 
 // ---------------- lo que piensa, la ficha ----------------
-const FEAR = { wolf: 'un lobo', bear: 'un oso', human: 'una persona', jaguar: 'un jaguar', eagle: 'un águila', caiman: 'un cocodrilo' };
+const FEAR = { lion: 'un león', wolf: 'un lobo', bear: 'un oso', human: 'una persona', jaguar: 'un jaguar', eagle: 'un águila', caiman: 'un cocodrilo' };
 export function denThought(w, e) {
   if (!isFox(w, e)) return '';
   const b = w.get(e, 'Brain');

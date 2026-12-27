@@ -19,7 +19,7 @@ import { inTown, warWith } from './invaders.js?v=474';
 import { nameOf } from './family.js';
 
 const REACH = 5, SIGHT = 11, STEPS = 28;     // REACH: hasta cuántas casillas afuera de la frontera le importa lo que se acerca; STEPS: en cuántos tramos se parte la vuelta
-const BEASTS = new Set(['wolf', 'bear']), PROWL = new Set(['jaguar', 'polar']);
+const BEASTS = new Set(['lion', 'wolf', 'bear']), PROWL = new Set(['jaguar', 'polar']);
 const at = (w, e) => w.get(e, 'Position'), far = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
 const townOf = (w, e) => w.get(e, 'Home')?.village ?? 0;
 const tally = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };

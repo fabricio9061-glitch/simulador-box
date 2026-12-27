@@ -908,7 +908,7 @@ export function spawnDucks(grid, rng, list, L, n) {
   }
 }
 // Una vez por día: en la época de cría nacen los patitos; algunos no llegan a grandes (lucios, zorros, garzas).
-export const hunterName = (w, e) => ({ dog: 'perro', cat: 'gato', fox: 'zorro', wolf: 'lobo', bear: 'oso', snake: 'culebra', viper: 'víbora cornuda', cobra: 'cobra', boa: 'boa', ratel: 'tejón', meerkat: 'suricata' })[w?.get(e, 'Species')?.id] ?? 'cazado';   // quién lo cazó (para la cadena alimentaria)
+export const hunterName = (w, e) => ({ lion: 'león', dog: 'perro', cat: 'gato', fox: 'zorro', wolf: 'lobo', bear: 'oso', snake: 'culebra', viper: 'víbora cornuda', cobra: 'cobra', boa: 'boa', ratel: 'tejón', meerkat: 'suricata' })[w?.get(e, 'Species')?.id] ?? 'cazado';   // quién lo cazó (para la cadena alimentaria)
 function duckDay(grid, rng, list, env, cs) {
   const spring = env.phase === 0 && env.sd >= PD[1], early = env.phase === 1 && env.sd <= PD[2];   // la época de poner, y los primeros días después
   if (!spring && !early) return null;

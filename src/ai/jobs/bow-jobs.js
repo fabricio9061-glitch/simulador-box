@@ -24,7 +24,7 @@ const go = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(at(ctx.w, e)), path
 // ---- a qué le tira ----
 function foeInRange(ctx, e) {
   const { w, tick } = ctx, p = at(w, e), t = threatNear(w, e), L = hostilesNear(w, ctx.village, tick, ctx.grid).concat(shootable(w, tick));
-  if (t?.e != null && w.has(t.e, 'Health') && ['wolf', 'bear'].includes(w.get(t.e, 'Species')?.id)) L.push(t.e);
+  if (t?.e != null && w.has(t.e, 'Health') && ['wolf', 'bear', 'lion'].includes(w.get(t.e, 'Species')?.id)) L.push(t.e);
   let best = null, bd = RANGE + 0.8;
   for (const h of L) { if (!w.has(h, 'Health') || !w.has(h, 'Position') || w.has(h, 'Carcass')) continue; const d = far(p, at(w, h));   // (la lista es de hace un momento)
     if (d < SAFE) return null; if (d < bd) { bd = d; best = h; } }   // con uno encima no hay tiro que valga

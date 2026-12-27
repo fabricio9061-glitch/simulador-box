@@ -93,7 +93,7 @@ export function browseTree(grid, t, tick) {
   m.set(t, used + 0.03);
   return true;
 }
-const DANGER = new Set(['fox', 'wolf', ...SNAKES, 'bear']);
+const DANGER = new Set(['lion', 'fox', 'wolf', ...SNAKES, 'bear']);
 
 function move(c, tx, ty, v) {
   v *= c.sk ?? 1;                                                        // rengo, enfermo o viejo: más lento (ai/vitality.js)
