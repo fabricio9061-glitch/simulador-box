@@ -22,6 +22,7 @@ import { TRAITS } from '../systems/genetics.js';
 import { clamp } from '../core/math.js';
 import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
+import { dareOf, dareSay } from './dare.js';
 import { strength, dangerAt, bestMemory, alarmFresh, mindOf, aName, alertAnimals } from './mind.js';
 // (un búho que vio u oyó por su cuenta: al.saw, ver sensedRaptor en ai/mind.js)
 const SAW_FLEE = { loom: k => `¡Una sombra se me viene encima: ${aName(k)}! ¡A la cueva!`, land: k => `Vi ${aName(k)} posarse cerca. Me voy a la cueva.`, pass: k => `Vi ${aName(k)} pasar volando bajo. Me voy a la cueva.`, hoot: k => `Oí ulular ${aName(k)}. Me voy a la cueva.` };
@@ -36,31 +37,31 @@ import { denThought } from '../world/fox-den.js';
 import { bearDenThought } from '../world/bear-den.js';
 import { gridNow } from '../world/warren.js';
 import { inHeat, wellFed, broody, crowded } from '../systems/reproduction.js';
-import { phaseOf } from '../core/calendar.js?v=462';
+import { phaseOf } from '../core/calendar.js?v=463';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking, firstBreeder, youngCrowded } from './territory.js';
 import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
 import { spoilsThought } from './spoils.js';
 import { standThought } from './stand.js';
-import { repelThought } from '../world/invaders.js?v=462';
-import { watchThought } from '../world/watch.js?v=462';
+import { repelThought } from '../world/invaders.js?v=463';
+import { watchThought } from '../world/watch.js?v=463';
 import { temperThought, soloWish, LONER } from './temper.js';
 import { vitalThought } from './vitality.js';
 import { dayPlan, humanThought } from './human-mind.js';
 import { ethologyThought } from './ethology.js';
 import { elephantThought } from './elephants.js';
 import { meerkatThought } from './meerkats.js';
-import { lodgerThought } from './lodgers.js?v=462';
+import { lodgerThought } from './lodgers.js?v=463';
 import { ratelThought } from './ratel.js';
 import { aardvarkThought } from './aardvarks.js';
-import { petThought } from './pets.js?v=462';
-import { otterThought } from './otters.js?v=462';
-import { mooseThought } from './moose.js?v=462';
-import { snakeThought } from './snakes.js?v=462';
+import { petThought } from './pets.js?v=463';
+import { otterThought } from './otters.js?v=463';
+import { mooseThought } from './moose.js?v=463';
+import { snakeThought } from './snakes.js?v=463';
 import { critterEthThought } from './critter-ethology.js';
 import { moveThought } from './moving.js';
 import { rateAt } from '../world/habitat.js';
-import { awayThought } from '../world/body-heat.js?v=462';
+import { awayThought } from '../world/body-heat.js?v=463';
 import { kindred } from '../data/cerdoli.js';
 
 // Lo que piensa de su manada y del clima: la caza en equipo, la hembra que lo rechazó, el barro con calor, dormir apiñado.
@@ -391,6 +392,7 @@ export function huntedWellE(w, e, tick) { driftE(w, e, 'bold', 0.01, 'le fue bie
 const lc = s => s ? s[0].toLowerCase() + s.slice(1) : '';
 const up = s => s ? s[0].toUpperCase() + s.slice(1) : '';
 // Lo que le ve hacer al cazador que vigila (ai/senses.js: intentOf).
+const DARING = new Set(['Drink', 'Graze', 'EatBerries', 'EatBranch', 'Browse', 'Grub', 'Root']);
 const WATCHING = new Set(['Graze', 'EatBerries', 'Drink', 'Root', 'Loaf', 'Wander', 'Regroup']);
 function doingText(w, o, i) {
   if (i === 'come') return 'comiendo lo que cazó';
@@ -426,6 +428,11 @@ export function thoughtE(w, e, tick) {
   if (ft) return ft;
   const vt = cur !== 'Flee' && cur !== 'FleeFire' && cur !== 'Protect' ? vitalThought(w, e, tick, fem) : '';   // enfermo, rengo, viejo, con los nervios de punta
   if (vt) return vt;
+  // Con miedo y todo: se está muriendo de sed o de hambre y va igual (ai/dare.js).
+  if (DARING.has(cur) && dareOf(w, e) > 0.3) {
+    const p = w.get(e, 'Position'), q = cur === 'Drink' && b.water?.t ? b.water.t : [p.x, p.y], dn = b.aware && tick < b.aware.until ? b.aware : dangerNear(b, q[0], q[1], tick, 6);
+    if (dn?.k) return `Sé que ${aName(dn.k)} anda por acá y tengo miedo, pero ${dareSay(n)}: me arriesgo.`;
+  }
   const G = gridNow(), at = w.get(e, 'Position');                // salió de su bioma a comer: sabe que no es su lugar y piensa volver (world/body-heat.js)
   const out = G && at && !w.has(e, 'Livestock') && !b.mv ? awayThought(b, rateAt(G, w.get(e, 'Species').id, at.x, at.y, b.likes), cur, n.hunger ?? 1) : '';
   if (out) return out;

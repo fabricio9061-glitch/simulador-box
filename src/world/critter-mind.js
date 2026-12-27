@@ -15,14 +15,15 @@
 //   vive cada especie: envejece con agingSystem y se muere de vieja) y familia (Family: madre, padre, generación y crías).
 //   Cuando se muere (de hambre, de sed, de vieja o cazada) cuenta en las estadísticas del mundo como cualquier animal,
 //   y cada nacimiento también.
+import { dareOfC } from '../ai/dare.js';
 import { learnFear, wariness, teach } from '../ai/learning.js';
 import { TRAITS } from '../systems/genetics.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=462';
+import { YEAR } from '../core/calendar.js?v=463';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { remember, dangerAt, strength, tidyMemory, noiseOf } from '../ai/mind.js';
-import { radBorn } from './mutants.js?v=462';
+import { radBorn } from './mutants.js?v=463';
 import { survivedC } from '../ai/inner.js';
 
 // Sentidos de cada una: vista (casillas), oído (cuánto más lejos que lo normal), medio ángulo de vista, y si vive de noche.
@@ -207,7 +208,7 @@ export function notices(w, c, o, d, night) {
 // y antes todavía donde ya lo asustaron.
 export function fleeScale(c, tick) {
   const m = mindOfC(c);
-  return (0.7 + 0.6 * (1 - m.bold)) * (1 + Math.min(0.5, dangerAt(c, c.x, c.y, tick) * 0.25)) * (1 + 0.6 * wariness(c, tick));   // y el que ya se salvó de uno, más
+  return (1 - 0.6 * dareOfC(c)) * (0.7 + 0.6 * (1 - m.bold)) * (1 + Math.min(0.5, dangerAt(c, c.x, c.y, tick) * 0.25)) * (1 + 0.6 * wariness(c, tick));   // y el que ya se salvó de uno, más
 }
 // Se asustó (o lo atacaron) por algo en (x, y): lo recuerda.
 export function scared(c, x, y, tick, k, w = 0.6) {

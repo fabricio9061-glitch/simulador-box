@@ -20,7 +20,7 @@
 // que lo dejen en paz; al que anda en lo suyo y no se le viene encima lo aguanta más cerca. Y la que sabe que no puede con el otro no se tira a pegarle.
 // No están los que en la vida real no cuidan a la cría o la esconden y se van: conejos, ratones, serpientes, tortugas,
 // ranas, cangrejos y peces.
-import { phaseOf } from '../core/calendar.js?v=462';
+import { phaseOf } from '../core/calendar.js?v=463';
 import { SPECIES } from '../data/species.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -40,7 +40,7 @@ import { remember1v1, view } from './rank.js';
 import { findPath } from './pathfinding.js';
 import { defenseOf } from '../world/military.js';
 import { guardHit } from '../world/shield.js';
-import { engage, jolt } from '../world/melee.js?v=462';
+import { engage, jolt } from '../world/melee.js?v=463';
 import { count } from './ethology.js';
 
 // Cómo viene de fábrica cada especie (después, cada uno con su carácter). care: cuánto le importa la cría; dad: lo que
@@ -317,7 +317,7 @@ export function temperScores(ctx, e, o) {
   o.Threaten = d < 10 ? Math.max(0, wantsWarn(I)) : 0;
   o.Charge = d < 9 && !penned && !(!isE(F) && (F.z ?? 0) > 0.9) ? Math.max(0, wantsHit(I, m)) : 0;
   // Con el estómago vacío no se pasa el día haciendo guardia: si nadie va por su cría, avisa mucho menos y se va a comer. Sin comer no hay leche.
-  const gut = I.why === 'caza' || I.why === 'dolor' ? 1 : clamp(((w.get(e, 'Needs')?.hunger ?? 1) - 0.05) / 0.3, 0.25, 1);
+  const gut = I.why === 'caza' || I.why === 'dolor' ? 1 : clamp((Math.min(w.get(e, 'Needs')?.hunger ?? 1, w.get(e, 'Needs')?.thirst ?? 1) - 0.05) / 0.3, 0.25, 1);
   o.Threaten *= gut; if (patient(I)) o.Charge *= gut;
   // Le pesa más el miedo: ni avisa ni pelea, se va despacio y se lleva a la cría.
   if (!penned && I.fear > I.v && I.v > 0.2 && d < 8 && (I.kid != null || T.irrit > 0.3 || I.why === 'rencor')) o.LeadAway = (0.8 + 0.5 * Math.min(1, I.fear)) * gut;

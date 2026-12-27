@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v462 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v463 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -24,9 +24,13 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
   4. Equilibrio: **sin empezar**. Las especies que desaparecen (hacia el día 48 en la 2026, ya antes del cambio, no quedaban gallinas, conejos, ratones ni elefantes) y las que ahora crían más seguido. Más semillas y más años.
   5. Historial: **sin empezar**. Un registro permanente de lo que pasó, con su año y su día, un resumen al salir de la velocidad rápida, y la opción de frenar o pausar en los sucesos grandes.
   6. Optimizar: **sin empezar**. Lo que más pesa: criaturas chicas (37 %), animales y personas (23 %) e insectos (12 %). Después, decidir si vale la pena un Web Worker.
-- **Arriesgarse cuando la sed o el hambre aprietan** (27 dic: "tienen miedo a tomar agua porque hay cocodrilos pero si no toman agua mueren igual los animales deberian entender eso igual al comer deben arriesgarse"). El miedo tiene que pesar cada vez menos cuanto más cerca está de morirse, y cada uno lo decide según su carácter. Vale para todos, para tomar y para comer.
-- **Qué come cada animal** (27 dic: "los elefantes solo comen pasto ?" y "hay muchos animales buscando comida cuando hay muchos arboles frutales etc"). Revisar la dieta de todos contra la vida real, sobre todo quiénes tendrían que comer frutos, hojas y arbustos y hoy no los ven o no los usan. El elefante no come de las matas ni de los frutales (solo el baobab) y busca ramas a 8 casillas nada más.
-- **Suricatas que se mueren de hambre:** lo único que quedó de la v458. En 18 días sin aldeanos en 2026, 11 y 777 murieron 6, 1 y 5 (antes, 1, 4 y 6). Pasan solo un 8 % del día buscando comida, cuando las de verdad pasan de cinco a ocho horas: se les va en corridas, serpientes, tomar agua y dormir. Hacia el día 12 además quedan pocas isocas cerca. `herramientas/medir-fauna.mjs` guarda cada tarea.
+- **Qué come cada animal: sin empezar a programar** (27 dic: "los elefantes solo comen pasto ?" y "hay muchos animales buscando comida cuando hay muchos arboles frutales etc"). Es lo próximo. Revisar la dieta de todos contra la vida real (buscar cada uno en la web antes), sobre todo quiénes tendrían que comer frutos, hojas y arbustos y hoy no los ven o no los usan. Lo que ya se miró en el código:
+  - Elefante: `NEAR_TREE = 8` en `ai/elephants.js` es hasta dónde busca ramas, y solo usa los frutos del baobab. Falta que coma de los frutales (`grid.fruit`, `grid.fallen`, `plantOf`) y de las matas, y que con hambre busque más lejos.
+  - Vaca, oveja, cabra y elefante no tienen `berries` en `data/species.js`; el conejo tampoco, aunque `data/foodweb.js` dice que come bayas. Ciervo, jabalí, cerdo, ratón, gallina, zorro y oso sí. La tarea es `EatBerries` (`ai/jobs/animal-jobs.js`) y para los que pastan solo cuenta lo que hay a 8 casillas (`ripeNear`, `ai/utility.js`).
+  - Al elegir dónde comer, restar `dislike(grid, id, x, y, tx, ty, b.likes)` (biomas, calor y frío).
+- **Suricatas que se mueren de hambre: sin resolver.** En 17 días sin aldeanos en 2026, 11 y 777 murieron 6, 1 y 5 con la v458, y 0, 7 y 3 con el cambio de la v463. Pasan solo un 8 % del día buscando comida, cuando las de verdad pasan de cinco a ocho horas: se les va en corridas, serpientes, tomar agua y dormir. Hacia el día 12 además quedan pocas isocas cerca. `herramientas/medir-fauna.mjs` guarda cada tarea.
+- **Animales rendidos que no llegan al agua** (visto al medir la v463, semilla 777). Una cerda y su cría pasaron su último día y medio yendo a tomar, cayendo dormidas en el camino y volviendo a salir, con el agua a unas 10 casillas y corridas por un cazador. También murieron de hambre dos lobos y tres nutrias. Fuera de las suricatas fueron 10 muertes por hambre en total, contra 3 en la medición de la v458; de sed, ninguna en las dos. Cada corrida da distinto, así que falta repetir para saber si es azar o si la v463 lo empeora.
+- **Arriesgarse (v463), lo que no se probó:** se midió 17 días en tres semillas antes de unirla con la v459 a la v462; después de unirla, solo la revisión corta. Con un lobo quieto al lado del agua se probó con cuatro ovejas. No se probó adrede con cocodrilos ni con las criaturas chicas. Los números están en `ai/dare.js`.
 
 De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
 
