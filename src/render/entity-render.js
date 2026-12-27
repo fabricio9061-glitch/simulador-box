@@ -3,6 +3,7 @@ import { B } from '../world/biomes.js';
 import { markOf, marked } from './marks.js?v=429';
 import { wetAt as inWater } from '../world/anywhere.js';
 import { SWING } from '../world/brawl.js?v=429';
+import { STRIKE } from '../world/melee.js?v=429';
 import { vnoise, bayer } from './noise.js';
 import { spreadOut } from './spread.js';
 import { halfLong } from '../world/bodies-apart.js';
@@ -655,6 +656,7 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
   let doing = act, workAt = null;                                       // workAt: en qué punto del gesto va, cuando lo marca la simulación y no el reloj
   const tk = (grid?.tickNow ?? 0) + (grid?.tickAlpha ?? 0), sw = brain?.swing, B = w.get(e, 'Bruise');
   if (sw != null && tk >= sw && tk - sw < SWING) { doing = 'punch'; workAt = (tk - sw) / SWING; }   // tiró una piña (world/brawl.js)
+  else if (doing && ARMED(doing) && FIGHTS.has(job?.type)) { const u = tk - (brain.strike ?? -99); workAt = u >= 0 && u < STRIKE ? u / STRIKE : 0; }   // con un arma: el golpe se ve justo cuando le llega (world/melee.js); mientras tanto, listo
   else if (job?.type === 'Brawl' && !next) doing = job.phase === 'fight' ? 'guard' : job.act ?? null;
   else if (job?.type === 'PartFight' || job?.type === 'Shoot' || job?.type === 'ShootBird') doing = next ? null : job.act ?? null;
   if (!next && job?.act === 'twine') { doing = 'twine'; p.dir = 'side'; }  // trenza el hilo
@@ -666,7 +668,7 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
     if (job.hv) p.face = Math.sign(job.hv.x + 0.5 - p.x) || p.face;
     if (job.per && picks !== 'hack' && (grid?.speed ?? 1) <= 3) workAt = Math.min(0.999, Math.max(0, 1 - (job.next - tk) / job.per));
   }
-  const spear = wear.lance || (w.get(e, 'Spear')?.uses ?? 0) > 0 || (job?.type === 'HuntGame' && w.has(e, 'Soldier'));
+  const spear = !job?.lance && (wear.lance || (w.get(e, 'Spear')?.uses ?? 0) > 0 || (job?.type === 'HuntGame' && w.has(e, 'Soldier')));
   if (act && job.tile >= 0 && W && job.type !== 'Brawl') p.face = Math.sign((job.tile % W) + 0.5 - p.x) || p.face;   // trabajando: de costado, mirando a la obra
   const face = p.face ?? 1, a = brain?.aware, tick = grid?.tickNow ?? 0;
   let lookAt = null;
@@ -681,7 +683,7 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
     const at = x => { x = Math.min(Wd - 1.001, Math.max(0, x - 0.5)); const i = Math.floor(x), f = x - i; return E[yy * Wd + i] * (1 - f) + E[yy * Wd + Math.min(Wd - 1, i + 1)] * f; };
     slope = (at(rx + 0.6) - at(rx - 0.6)) / 1.2 * 5.5 * face;
   }
-  return humanRig(p, { x: rx, y: ry, t: timeMs / 1000, look, sex, dir: mover?.aloft ? 'down' : p.dir ?? 'down', held: !!mover?.aloft, act: mover?.aloft ? null : doing, workAt, bruise: !!B, woven: doing === 'weave' ? Math.max(0, Math.min(3, Math.floor((1 - job.left / 150) * 4))) : null, reel: !!B && tk >= B.at && tk - B.at < 6, pluck: picks ? { item: job.item ?? (job.hv ? 'honey' : 'berries'), got: job.got > 0, ate: !!job.ate } : null, bow: w.has(e, 'Bow'), run: !!mover?.run, young, old: lifeStage(w, e) === 'old',
+  return humanRig(p, { x: rx, y: ry, t: timeMs / 1000, look, sex, dir: mover?.aloft ? 'down' : p.dir ?? 'down', held: !!mover?.aloft, act: mover?.aloft ? null : doing, workAt, bruise: !!B, woven: doing === 'weave' ? Math.max(0, Math.min(3, Math.floor((1 - job.left / 150) * 4))) : null, reel: (!!B && tk >= B.at && tk - B.at < 6) || (brain?.reel != null && tk >= brain.reel && tk - brain.reel < 5), pluck: picks ? { item: job.item ?? (job.hv ? 'honey' : 'berries'), got: job.got > 0, ate: !!job.ate } : null, bow: w.has(e, 'Bow'), run: !!mover?.run, young, old: lifeStage(w, e) === 'old',
     tired, tense: mood?.stress ?? 0, lookAt, slope, pick: picked, seed: (e * 0.6180339) % 1, fps: 30, spear: spear && !wear.load, sneak: !!mover?.sneak && !mover?.run, ...wear });
 }
 // Aldeano 32x32: mira hacia donde camina (4 direcciones) y anima el trabajo (talar, picar, martillar).
@@ -700,12 +702,14 @@ function workAct(w, e, job) {
   if (job.type === 'SeeDead' || job.type === 'Bury' || job.type === 'Farewell') return job.act ?? null;
   if (job.type === 'Defend' || job.type === 'Raid') { const arm = w.get(e, 'Soldier')?.weapon; return !job.act ? null : arm === 'lanza' ? 'thrust' : arm === 'espada' ? 'chop' : 'guard'; }   // peleando de verdad, no parado al lado
   if (job.type === 'Stand' || job.type === 'Repel') return job.a === 0 ? 'guard' : !job.act ? null : w.get(e, 'Soldier')?.weapon === 'lanza' || (w.get(e, 'Spear')?.uses ?? 0) > 0 ? 'thrust' : toolAct(w, e, 'chop');   // contra un animal, con lo que tenga (ai/stand.js)
+  if (job.type === 'Breakdown') return job.lands ? 'guard' : null;
   if (job.type === 'FillDen') return job.act ?? (job.phase === 'fill' || job.phase === 'noise' ? (w.has(e, 'Hoe') ? 'hoe-' + w.get(e, 'Hoe').kind : 'rock') : null);
   if (job.type === 'Uproot') return job.phase === 'dig' ? toolAct(w, e, 'chop') : null;
   if (job.type === 'MineCoal') return job.phase === 'dig' ? toolAct(w, e, 'pick') : null;
   const act = MINES.has(job.type) ? 'pick' : ACT[job.type] ?? null;
   return act === 'chop' || act === 'pick' ? toolAct(w, e, act) : act;
 }
+const FIGHTS = new Set(['Defend', 'Raid', 'Stand', 'Repel', 'HuntGame', 'FillDen']), ARMED = act => act === 'thrust' || act === 'chop' || act === 'rock' || act === 'pick';
 const MINES = new Set(['Mine', 'MineIron', 'MineGold', 'MineObsidian']);   // (MineCoal: adentro no se ve; golpea solo mientras abren la boca)
 const ACT = { Chop: 'chop', Mine: 'pick', Build: 'hammer', Upgrade: 'hammer', Craft: 'hammer' };
 // Hacia dónde mira un aldeano visto de lejos, según a dónde camina.

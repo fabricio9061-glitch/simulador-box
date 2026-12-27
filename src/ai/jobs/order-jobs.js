@@ -2,6 +2,7 @@
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
+import { jolt, squareUp, toeToToe } from '../../world/melee.js?v=429';
 import { TICKS_PER_DAY } from '../../core/time.js';
 import { burst } from '../../core/fx.js';
 import { nameOf } from '../../world/family.js';
@@ -65,10 +66,11 @@ export const ORDER_JOBS = {
       job.act = null;
       if (S.kind === 'exile' && S.answer !== 'stand') { settled(ctx, S, 'gone'); return 'DONE'; }
       if (S.answer === 'beg' && !S.asked) { S.asked = true; if (mercy(w, S)) { settled(ctx, S, 'spared'); return 'DONE'; } }
-      if (tick < (job.next ?? 0)) return 'RUNNING';                        // a los golpes
-      job.next = tick + 18; job.hits = (job.hits ?? 0) + 1; job.label = `Peleando con ${S.name}`;
-      const back = S.answer === 'stand' && rng() < force(w, o) / (force(w, e) + force(w, o)), p = at(w, back ? e : o);
-      swing(w, back ? o : e, tick); burst(p.x, p.y - 0.5, 'dust', rng);
+      squareUp(ctx, e, o); squareUp(ctx, o, e); if (!toeToToe(w, e, o)) { job.next = Math.max(job.next ?? 0, tick + 5); return 'RUNNING'; }   // frente a frente, al alcance del puño
+      if (job.mine == null) { if (tick < (job.next ?? 0)) return 'RUNNING'; job.mine = !(S.answer === 'stand' && rng() < force(w, o) / (force(w, e) + force(w, o))); job.lands = tick + 4; swing(w, job.mine ? e : o, tick); }   // a los golpes: la piña llega a mitad del gesto
+      if (tick < job.lands) return 'RUNNING';
+      const back = !job.mine; job.mine = null; job.next = tick + 14; job.hits = (job.hits ?? 0) + 1; job.label = `Peleando con ${S.name}`;
+      const p = at(w, back ? e : o); jolt(ctx, back ? e : o, back ? o : e); burst(p.x, p.y - 0.5, 'dust', rng);
       if (back) { blow(w, o, e, tick, 0.14); if (w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.5) { settled(ctx, S, 'beaten'); return 'DONE'; } return 'RUNNING'; }
       if (S.kind === 'exile') { blow(w, e, o, tick, 0.1); if ((job.won = (job.won ?? 0) + 1) >= 3) { settled(ctx, S, 'gone'); return 'DONE'; } return 'RUNNING'; }
       blow(w, e, o, tick, 0.25, 0); h.cause = 'ejecución';

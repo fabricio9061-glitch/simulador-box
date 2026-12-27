@@ -8,11 +8,10 @@ import { nameOf } from '../../world/family.js';
 import { bond } from '../../world/social.js';
 import { mindOf } from '../mind.js';
 import { force } from '../../world/claims.js?v=429';
-import { openWay } from '../../world/height.js';
-import { FEET } from '../../world/solid.js';
+import { NEAR, jolt, squareUp } from '../../world/melee.js?v=429';
 import { SWING, WHY, blow, fit, foodOn, filchFrom, gap, humOf, rage, swing, tally, toPart, wrong } from '../../world/brawl.js?v=429';
 
-const TPD = TICKS_PER_DAY, NEAR = 0.8;                                    // NEAR: a esa distancia se alcanzan con el puño
+const TPD = TICKS_PER_DAY;
 const posOf = (w, e) => w.get(e, 'Position');
 // Va hacia el otro; devuelve 'there' cuando lo tiene al lado, 'no' si no hay forma de llegar.
 function reach(ctx, e, job, o, near, run) {
@@ -27,16 +26,6 @@ function reach(ctx, e, job, o, near, run) {
   m.run = run;
   return 'going';
 }
-// Frente a frente, uno a cada lado, para que se los vea a los dos y las piñas lleguen. Cada uno da su pasito; nunca adonde no se puede pisar.
-function squareUp(ctx, e, o, want) {
-  const { w, grid } = ctx, p = posOf(w, e), q = posOf(w, o), side = p.x < q.x || (p.x === q.x && e < o) ? -1 : 1;
-  const tx = (p.x + q.x) / 2 + side * want / 2, ty = (p.y + q.y) / 2, dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
-  p.face = -side; p.dir = 'side';
-  if (d < 0.03) return;
-  const v = Math.min(0.05, d), x = p.x + dx / d * v, y = p.y + dy / d * v;
-  if (grid.passable(Math.floor(x), Math.floor(y)) && openWay(grid, p.x, p.y + FEET, x, y + FEET)) { p.x = x; p.y = y; }
-}
-const shove = (ctx, e, dir, k) => { const { w, grid } = ctx, p = posOf(w, e), x = p.x + dir * k; if (grid.passable(Math.floor(x), Math.floor(p.y)) && openWay(grid, p.x, p.y + FEET, x, p.y + FEET)) p.x = x; };
 const stress = (w, e, d) => { const m = w.get(e, 'Mood'); if (m) m.stress = Math.max(0, Math.min(0.97, m.stress + d)); };
 const log = (v, tick, text) => { if (!v) return; (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text }); if (v.log.length > 30) v.log.shift(); };
 const rowOf = (grid, a, b) => grid.brawls?.find(f => (f.a === a && (f.b === b || f.mad)) || (f.a === b && f.b === a && !f.mad));
@@ -115,7 +104,7 @@ export const BRAWL_JOBS = {
         const mine = force(w, e), his = force(w, o), p = posOf(w, e), q = posOf(w, o);
         if (rng() < 0.28 + 0.5 * mine / (mine + his)) {
           F.hurt += blow(w, e, o, tick, 0.035 + rng() * 0.035); F.next = Math.max(F.next, tick + 7);   // lo sacude
-          burst(q.x, q.y - 0.5, 'dust', rng); floatText(q.x, q.y - 1, '¡Pum!'); shove(ctx, o, Math.sign(q.x - p.x) || 1, 0.12);
+          burst(q.x, q.y - 0.5, 'dust', rng); floatText(q.x, q.y - 1, '¡Pum!'); jolt(ctx, o, e, 0.12);
           const oh = w.get(o, 'Health');
           if (F.hurt > F.will || oh.hp < oh.max * 0.4) {                   // no da más: afloja y se va
             const [a, b] = job.lead ? [e, o] : [o, e];
