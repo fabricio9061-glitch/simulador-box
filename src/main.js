@@ -5,7 +5,7 @@ import './data/diggers.js';
 import './data/snakes.js';
 import './data/otters.js?v=466';
 import './data/moose.js?v=466';
-import './data/pets.js?v=466';
+import { PET_NAMES } from './data/pets.js?v=466';
 import { petSystem, petText } from './ai/pets.js?v=466';
 import { petPersonText } from './ai/jobs/pet-jobs.js?v=466';
 import { killText, carcassText } from './ai/larder.js';
@@ -141,7 +141,7 @@ import { clearDens, clearRoofs } from './world/clear-dens.js';
 import { farmSystem, zoneFarm, fieldOwner, FARM, expandFarms, GROW_DAYS, ROT_DAYS, cropHurt } from './world/farm.js';
 import { treeSystem, plantTrees, treeAt, SAPLING_TICKS, ROT_TICKS } from './world/trees.js';
 import { housingSystem, canHut, LEVELS } from './world/housing.js';
-import { familySystem, childrenOf, nameOf } from './world/family.js';
+import { NAMES as PEOPLE, familySystem, childrenOf, nameOf } from './world/family.js';
 import { ordersSystem } from './world/orders.js?v=466';
 import { giveUpSystem, worksText } from './world/give-up.js?v=466';
 import { councilSystem } from './world/together.js?v=466';
@@ -237,6 +237,7 @@ import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=466';   // con v
 import { serialize, deserialize, toText } from './core/save.js?v=466';
 import * as worlds from './core/worlds.js?v=466';
 import { settings, setSetting } from './core/settings.js?v=466';
+import { setLang, tr, properNames } from './core/lang.js?v=466';
 import { createSound } from './audio/life.js?v=466';
 import { buildMenu } from './ui/menu.js?v=466';
 import { check as checkFeats } from './world/feats.js?v=466';
@@ -446,7 +447,7 @@ function bugsText() {
 // Contador que salta cuando sube o baja.
 function setCount(id, n) {
   const el = $(id);
-  if (el.textContent === String(n)) return;
+  if (el._t === String(n)) return; el._t = String(n);
   el.textContent = n;
   const box = el.parentElement; box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump');
 }
@@ -1443,7 +1444,7 @@ function skipFrame(now) {
   skipped = 0; return false;
 }
 let last = performance.now(), uiTimer = 0;
-const setText = (id, text) => { const el = $(id); if (el.textContent !== text) el.textContent = text; };   // solo si cambió: escribir lo mismo rehace la página
+const setText = (id, text) => { const el = $(id); if (el._t !== text) { el._t = text; el.textContent = text; } };   // solo si cambió: escribir lo mismo rehace la página
 function frame(now) {
   if (skipFrame(now)) { requestAnimationFrame(frame); return; }
   if (!menu.isOpen && clock.speed) watchSpeed(now - last);
@@ -2566,7 +2567,7 @@ const menu = buildMenu($('menu'), {
   version: VERSION, current: () => params, clockText: () => clock.label(), landText: () => landText,
   shaders: { get on() { return shadersOn; }, get slow() { return !shadersOn && slowPref(); }, toggle: () => toggleShaders(), reset: () => { try { localStorage.removeItem('simuladorbox.shaders'); } catch {} setShaders(true); } },
   desk, fullscreen: desk ? { can: true, get on() { return desk.pantallaCompleta(); }, toggle: desk.cambiarPantalla } : { can: !!document.fullscreenEnabled, get on() { return !!document.fullscreenElement; }, toggle: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('El navegador no dejó poner pantalla completa')) },
-  onSetting: applySetting, onVolume: () => sound.volumes(), onResume: () => menu.close(), onSave: () => saveGame(), onExport: exportGame, onImport: () => $('importFile').click(),
+  onSetting: applySetting, onLang: setLang, onVolume: () => sound.volumes(), onResume: () => menu.close(), onSave: () => saveGame(), onExport: exportGame, onImport: () => $('importFile').click(),
   onRestore: () => openWorld(params.id, 'manual'), onOpen: id => openWorld(id),
   onCreate: d => later(() => { Object.assign(params, d, { id: worlds.newId() }); clock.tick = TICKS_PER_DAY * 0.25; regenerate(); play(); welcome(); saveGame('auto'); }),
   onDelete: async id => { if (worldReady === id) worldReady = null; await worlds.remove(id); },
@@ -2679,6 +2680,8 @@ ro.observe(stage);
 window.claude?.hot?.snapshot?.(() => ({ ...params }));
 async function start(saved) {
   Object.assign(params, saved || {});
+  properNames([PEOPLE, ...Object.values(PET_NAMES)].flatMap(l => [...l.M, ...l.F]));
+  await setLang(settings.lang);
   resize();
   const direct = saved?.seed != null || new URLSearchParams(location.search).has('jugar');   // ?jugar (o recarga en caliente): sin pasar por el menú
   const opened = Promise.race([worlds.open(), new Promise((_, no) => setTimeout(no, 4000))]).catch(() => {});   // sin permiso para guardar se juega igual

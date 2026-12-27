@@ -1,6 +1,7 @@
 // La capa "Calor" (Ver → Calor): el mapa pintado por temperatura, de azul (helado) a rojo (ahogado de calor).
 // Usa los mismos grados que sienten los animales (degreesAt, en world/body-heat.js): cambia con la hora, la lluvia, el poder Sol y la sombra.
 // Se pinta sobre un lienzo chico (un píxel por casilla) que se rehace dos veces por segundo y se estira suave sobre el mapa.
+import { tr } from '../core/lang.js?v=466';
 import { TILE } from './terrain-render.js?v=466';
 import { degreesAt, degText } from '../world/body-heat.js?v=466';
 
@@ -41,7 +42,7 @@ export function drawHeatBadge(ctx, here, right, y) {
   ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(bx, my - 4, bar, 8, 4); ctx.fill();
   ctx.fillStyle = '#eef3e4'; ctx.fillText(a, x + 12, my + 0.5); ctx.fillText(b, bx + bar + 7, my + 0.5);
   if (here != null) {                                                    // una marca en la regla y, abajo, cuántos grados hay ahí
-    const px = bx + Math.max(0, Math.min(1, (here - COLD) / (HOT - COLD))) * bar, text = `Acá: ${degText(here)}`, tw = ctx.measureText(text).width + 24;
+    const px = bx + Math.max(0, Math.min(1, (here - COLD) / (HOT - COLD))) * bar, text = tr(`Acá: ${degText(here)}`), tw = ctx.measureText(text).width + 24;
     ctx.fillRect(Math.round(px) - 1, my - 7, 2, 14);
     ctx.fillStyle = 'rgba(20,29,24,0.92)'; ctx.beginPath(); ctx.roundRect(right - tw, y + hh + 6, tw, hh, 13); ctx.fill();
     ctx.fillStyle = '#eef3e4'; ctx.fillText(text, right - tw + 12, y + hh + 6 + hh / 2 + 0.5);

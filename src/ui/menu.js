@@ -1,6 +1,7 @@
 // Menús del juego: el principal (al abrir), el de pausa (engranaje o Esc), mundo nuevo, mis mundos y opciones.
 // Este módulo solo dibuja y avisa; lo que pasa con la partida lo hace main.js con lo que recibe en `ui`.
 import { iconURL } from './icons.js?v=466';
+import { LANGS, langNow } from '../core/lang.js?v=466';
 import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=466';
 import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress } from '../core/achievements.js?v=466';
 import { medal } from './medals.js?v=466';
@@ -99,7 +100,8 @@ export function buildMenu(el, ui) {
         sound: () => line('Sonido', TOUCH.matches ? 'Si no se oye nada, fijate que el teléfono no esté en silencio' : 'También con la tecla M', sw('sound', !s.mute))
           + [['volume', 'Volumen general', ''], ['volMusic', 'Música', 'Cambia con la hora, la estación y lo que pasa'], ['volNature', 'Ambiente', 'Mar, viento, lluvia, truenos, fuego y volcanes'], ['volLife', 'Animales y gente', 'Cada uno con su propia voz. Se oyen los que tenés cerca']]
             .map(([k, t, note]) => line(`${t} <b class="mval" data-val-of="${k}">${s[k]}%</b>`, note, `<input type="range" data-opt="${k}" min="0" max="100" step="5" value="${s[k]}" aria-label="${t}">`, true)).join(''),
-        game: () => line('Guardado automático', 'También se guarda al salir', seg('autosave', s.autosave, [[1, '1 min'], [2, '2 min'], [5, '5 min'], [0, 'Nunca']]), true)
+        game: () => line('Idioma', langNow() === 'es' ? '' : 'Language · 语言', `<div class="mseg" role="group" data-nolang>${LANGS.map(([v, l]) => `<button data-set="lang" data-val="${v}" lang="${v}" aria-pressed="${v === langNow()}">${l}</button>`).join('')}</div>`, true)
+          + line('Guardado automático', 'También se guarda al salir', seg('autosave', s.autosave, [[1, '1 min'], [2, '2 min'], [5, '5 min'], [0, 'Nunca']]), true)
           + (ui.desk ? line('Partidas en la compu', 'Un archivo por copia, para guardarlas donde quieras', '<button class="mb" data-go="folder">Abrir carpeta</button>') : '')
           + (inGame ? `<h3 class="msub">Este mundo</h3>
             <label class="mfield"><span>Nombre</span><input id="mrename" maxlength="28" value="${esc(w.name)}" autocomplete="off"></label>
@@ -175,7 +177,7 @@ export function buildMenu(el, ui) {
     else if (act === 'exit') ui.onExit();
     else if (act === 'quit') ui.desk.salir();
     else if (act === 'folder') ui.desk.abrirCarpeta();
-    else if (act === 'defaults') { for (const k in DEFAULTS) { setSetting(k, DEFAULTS[k]); ui.onSetting(k); } ui.shaders.reset(); show('options', false); }
+    else if (act === 'defaults') { for (const k in DEFAULTS) if (k !== 'lang') { setSetting(k, DEFAULTS[k]); ui.onSetting(k); } ui.shaders.reset(); show('options', false); }
   }
   const num = v => (v !== '' && !isNaN(v) ? +v : v);
   el.addEventListener('click', e => {
@@ -193,6 +195,7 @@ export function buildMenu(el, ui) {
     } else if (b.dataset.set) {
       const k = b.dataset.set, v = num(b.dataset.val);
       if (k.startsWith('d.')) { draft[k.slice(2)] = v; b.parentElement.querySelectorAll('button').forEach(q => q.setAttribute('aria-pressed', q === b)); if (k === 'd.size') preview(); return; }
+      if (k === 'lang') { setSetting(k, v); ui.onLang(v).then(() => { if (screen === 'options') show('options', false); }); return; }
       if (k === 'w.fauna') ui.onFauna(v); else { setSetting(k, v); ui.onSetting(k); }
       show('options', false); el.querySelector(`[data-set="${k}"][data-val="${b.dataset.val}"]`)?.focus({ preventScroll: true });
     }
