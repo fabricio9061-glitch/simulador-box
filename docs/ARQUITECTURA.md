@@ -58,7 +58,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 | Tema | Archivo |
 |---|---|
-| Suelo, arena, sierra, paredones de cuevas, ladera del volcán, tierra arada y manto de nieve | `ground.js` (`syncGround` rehace solo lo que cambió; `snowCanvas` pinta la nieve de a franjas; `syncFields` mira en cada cuadro qué campos cambiaron y repinta esas casillas) |
+| Suelo, arena, sierra, paredones de cuevas, ladera del volcán, tierra arada y manto de nieve | `ground.js` (`syncGround` rehace solo lo que cambió; `snowAll` pinta la nieve entera al abrir la isla y `snowCanvas`, de a franjas, lo que cambia después; `syncFields` mira en cada cuadro qué campos cambiaron y repinta esas casillas) |
 | Árboles, matas, brotes, tocones y quemados | `plants.js` (de lejos, la misma lámina a la mitad: `plants-far.js`) |
 | Hormigueros, madrigueras, oseras, nidos, caminos, piedras y minerales | `diggings.js` (la forma de cada uno; `gather` los junta), `ground.js` (los pinta; `syncDigs` mira qué cambió), `nests.js` (las briznas de los nidos de pasto) |
 | Los que se queman | `burning.js` (llamas, humo, chamuscado); cuánto y hasta cuándo, `world/sear.js` (`singe`: `sear` y `aflame` en `Health`, en la criatura o en el cadáver). Un peligro nuevo que queme llama a `singe` |
@@ -144,7 +144,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - No hay `grid.season`. `grid.weather` es `'rain'` o `'clear'`, y `grid.hot` marca un día de calor. Las crías usan `phaseOf(tick)` (0 a 3), un almanaque que no se ve.
 - El frío depende del **lugar**: `coldAt(grid, x, y)` y `coldFor(w, grid, e)`. Nieva donde `snowingAt`: hay lluvia y la casilla es de `B.frost`.
 - `lookOf(bio)` dice cómo se ve una planta: 3 en la nieve, 0 en el cerezal (en flor), 1 en lo demás. Todo lo que se dibuja con nieve (techos, cuevas, piedras, tocones) mira su propia casilla, no algo global.
-- El manto es `snowCanvas` (`ground.js`): pinta solo `B.frost`, y devuelve `null` si la isla no tiene.
+- El manto es `snowCanvas` (`ground.js`): pinta solo `B.frost`, y devuelve `null` si la isla no tiene. Al abrir una isla lo pinta entero `snowAll`, que solo mira la parte nevada (v399).
 - `B.snow` es otra cosa: la cumbre nevada de la montaña, que no se puede pisar.
 - `hearth.js` calcula la leña y la comida que necesita un pueblo; la leña solo cuenta para las casas que están en la nieve.
 - Las partidas de antes traen animales en `'hib'`, `hibernating` o de viaje: cada sistema los despierta en su primer paso. No borres esas líneas.
