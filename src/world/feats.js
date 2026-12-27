@@ -2,9 +2,9 @@
 import { CAUSE, FOODWEB } from '../data/foodweb.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { LIST, flush, has, state, win } from '../core/achievements.js?v=468';
+import { LIST, flush, has, state, win } from '../core/achievements.js?v=469';
 import { allVillages } from './kingdoms.js';
-import { isCapital, realmId, townsOf } from './realm.js?v=468';
+import { isCapital, realmId, townsOf } from './realm.js?v=469';
 import { BUILD } from './build.js';
 import { coldAt } from './frost.js';
 import { weedAt } from './sea-bed.js';
@@ -29,9 +29,9 @@ function facts({ world: w, grid, village, stats, params, clock, missing }) {
   };
   const heads = once('heads', () => { const m = new Map(); for (const e of w.query('Person', 'Health')) { const k = w.get(e, 'Home')?.village ?? 0; m.set(k, (m.get(k) ?? 0) + 1); } return m; });
   const lazy = {
-    born: () => sum(births) - (births.human ?? 0) - Object.keys(births).reduce((n, k) => n + (FOODWEB[k]?.bug || k === 'krill' || k === 'tadpole' || k === 'pfish' || k === 'urchin' || k === 'clam' ? births[k] : 0), 0),   // de insectos, peces, erizos de mar y almejas nacen cientos: no cuentan
+    born: () => sum(births) - (births.human ?? 0) - Object.keys(births).reduce((n, k) => n + (FOODWEB[k]?.bug || k === 'krill' || k === 'tadpole' || k === 'pfish' || k === 'urchin' || k === 'clam' || k === 'coral' ? births[k] : 0), 0),   // de insectos, peces, erizos de mar, almejas y corales nacen cientos: no cuentan
     hunted: () => Object.entries(stats.deaths ?? {}).reduce((n, [c, k]) => n + (CAUSE[c] && CAUSE[c] !== 'human' && c !== 'nutria marina' ? k : 0), 0),   // juntar almejas y erizos no es cazar
-    oldAge: () => Object.entries(of).reduce((n, [k, c]) => n + (k === 'human' || k === 'urchin' || k === 'clam' || FOODWEB[k]?.bug ? 0 : c.vejez ?? 0), 0),
+    oldAge: () => Object.entries(of).reduce((n, [k, c]) => n + (k === 'human' || k === 'urchin' || k === 'clam' || k === 'coral' || FOODWEB[k]?.bug ? 0 : c.vejez ?? 0), 0),
     stung: () => Object.values(of).some(c => c.picaduras > 0),
     sharkOnLand: () => Object.entries(of).some(([k, c]) => c.tiburón > 0 && ((SPECIES[k] && k !== 'human') || k === 'monkey' || k === 'jaguar' || k === 'anteater')),
     people: () => own.reduce((n, v) => n + f.peopleOf(v), 0),
