@@ -111,16 +111,18 @@ function sniff(grid, o, tick) {
   return best;
 }
 // Sin bichos a mano y con hambre: la fruta caída o una mata con bayas que tenga cerca.
+// openSpot no sirve acá: cuenta el dibujo de la misma planta, y pegado a la comida siempre da que no.
+const stands = (grid, x, y) => { const i = tileOf(grid, x, y); return i >= 0 && grid.passable(Math.floor(x), Math.floor(y), false) && !grid.rocky?.[i] && !grid.ore?.[i] && !grid.lakeWet?.[i]; };
 // En una mata se para adelante, al pie, para no quedar metido entre las hojas; si ahí no hay lugar, bien al costado.
 function fruitSpot(grid, i) {
   const x = i % grid.w + 0.5, y = (i / grid.w) | 0; if (!grid.bush[i]) return { x, y: y + 0.78, r: 0.1 };
-  return openSpot(grid, x - 0.35, y + 1.1, ME) && openSpot(grid, x + 0.35, y + 1.1, ME) ? { x, y: y + 1.1, r: 0.1 } : { x, y: y + 0.96, r: 0.5 };
+  return stands(grid, x - 0.35, y + 1.1) && stands(grid, x + 0.35, y + 1.1) ? { x, y: y + 1.1, r: 0.1 } : { x, y: y + 0.96, r: 0.5 };
 }
 function toFruit(grid, o, tick) {
   const vf = o.vf ?? 1; if (vf > 0.6) return false;
   const i = findFruit(grid, 'hedgehog', o, o.x, o.y, 5 + (1 - vf) * 11, tick); if (i < 0) return false;
   const f = fruitSpot(grid, i), side = o.x <= f.x ? -1 : 1;
-  for (const s of [side, -side]) { const x = f.x + s * (f.r + 0.2); if (openSpot(grid, x, f.y, ME) && goTo(grid, o, x, f.y, 'fruit')) { o.fruit = i; return true; } }
+  for (const s of [side, -side]) { const x = f.x + s * (f.r + 0.2); if (stands(grid, x, f.y) && goTo(grid, o, x, f.y, 'fruit')) { o.fruit = i; return true; } }
   o.noFruit = { i, until: tick + 1500 }; return false;
 }
 function nibble(grid, o, tick) {
