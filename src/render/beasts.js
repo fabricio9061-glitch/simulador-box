@@ -3,13 +3,13 @@
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
 import { tickNow } from '../ai/mind.js';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=469';
-import { isSnake } from '../data/snake-kinds.js?v=469';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=469';
-import { motion, bake, now, blink, clamp } from './rig-kit.js?v=469';
-import { babyScaled, chickPal } from './young.js?v=469';
-import { activity } from './rig.js?v=469';
-import { snakeCanvas } from './snake-body.js?v=469';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=470';
+import { isSnake } from '../data/snake-kinds.js?v=470';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=470';
+import { motion, bake, now, blink, clamp } from './rig-kit.js?v=470';
+import { babyScaled, chickPal } from './young.js?v=470';
+import { activity } from './rig.js?v=470';
+import { snakeCanvas } from './snake-body.js?v=470';
 import { SPECIES } from '../data/species.js';
 
 const CREAM = '#f1ead8';

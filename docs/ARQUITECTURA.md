@@ -581,6 +581,8 @@ En la consola del navegador, `__sb` da acceso a todo: `world`, `grid`, `village`
 
 La pantalla de carga está escrita en `index.html` (no espera a ningún módulo) y se ve mientras `body` tenga la clase `loading`; la saca `menu.js` al mostrar el menú o entrar a un mundo.
 
+**Mundo nuevo** (`ui/menu.js`, pantalla `new`): `draft` es el mundo que se está armando y `preview()` lo dibuja con `ui/island-map.js`. Las lagunas y los volcanes dependen del nivel del mar: mientras se arrastra solo se mueve el agua (`classify`), y al soltar se rehace la isla entera, para que el mapa sea igual al mundo que se crea. **Trampa:** `island-map.js` no se puede importar suelto en una página de prueba, por el ciclo de imports; hay que hacerlo con el juego abierto.
+
 ## Los logros
 
 - `core/achievements.js`: la lista (`LIST`) y lo ganado (`state`, en localStorage, clave `simuladorbox.logros`). No importa nada del mundo. Los `id` no se cambian: con ellos se pierden o se guardan las medallas, y son los que se van a cargar en Steam.
