@@ -1,12 +1,12 @@
 // Íconos de lo que se construye: el mismo dibujo que se ve en el mapa, a la mitad, para la ficha de cada edificio y para la pestaña
 // Construir. Si un edificio se redibuja, su ícono cambia solo.
-import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=394';
-import { tombFrame } from '../render/tombs.js?v=394';
-import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=394';
-import { wallArt } from '../render/walls.js?v=394';
-import { framed } from '../render/build-kit.js?v=394';
-import { half } from '../render/plants.js?v=394';
-import { fitIcon } from './icons-hd.js?v=394';
+import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=395';
+import { tombFrame } from '../render/tombs.js?v=395';
+import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=395';
+import { wallArt } from '../render/walls.js?v=395';
+import { framed } from '../render/build-kit.js?v=395';
+import { half } from '../render/plants.js?v=395';
+import { fitIcon } from './icons-hd.js?v=395';
 
 function stack(w, h, ...parts) {                                            // varios dibujos en un mismo lienzo
   const c = document.createElement('canvas'); c.width = w; c.height = h;

@@ -211,7 +211,8 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - La culebra conserva el id `snake` (por las partidas viejas). Las otras son `viper`, `cobra` y `boa`. **No preguntes `id === 'snake'`:** usá `isSnake(id)`, y `VENOMOUS` para el veneno. `cada(v)` llena una tabla para las tres nuevas.
 - Marcas en `Brain`: `buried` (víbora bajo la arena), `perched` (árbol donde está la boa), `toLay` (huevos por poner). `Mover.stroke` es que nada por gusto: `flood.js` no la saca del agua.
 - `BurySand` y `Perch` esperan quietas; `lurk` avisa a `Hunt` cuando algo pasa cerca. La boa agarra en `Hunt` y sigue en `squeeze`. `eggLayer` en la especie hace que la preñez termine en `LayEggs`, en un lugar despejado (`openSpot`).
-- `ai/wants.js` saca los nombres de `JOBS`, en `systems/ai.js`: una tabla de tareas nueva se suma solo ahí. **Trampa:** dos tareas con el mismo nombre en tablas distintas se tapan.
+- `ai/wants.js` saca los nombres de `JOBS`, en `systems/ai.js`: una tabla de tareas nueva se suma solo ahí. **Trampa:** dos tareas con el mismo nombre en tablas distintas se tapan. Pasó con `Shelter` (animales) y la de la gente, que desde la v395 es `TakeCover`.
+- **Trampa:** importar un módulo una vez con `?v=N` y otra sin nada lo carga dos veces, cada copia con su memoria. Todos los que lo importan van igual.
 
 ### Cerdo hormiguero (`ai/aardvarks.js`, `data/diggers.js`, v390)
 
