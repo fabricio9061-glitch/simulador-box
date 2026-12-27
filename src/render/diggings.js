@@ -11,7 +11,7 @@ import { TILE } from './terrain-render.js';
 import { vnoise, lerpArr } from './noise.js';
 import { ORE, ORE_HITS } from '../world/ores.js';
 import { isTermite } from '../world/savanna.js';
-import { craterAge } from '../world/bombs.js?v=387';
+import { craterAge } from '../world/bombs.js?v=389';
 
 const G = 8;                                               // puntos por casilla (GX de ground.js)
 export const M = { NONE: 0, EARTH: 1, WET: 2, HOLE: 3, STRAW: 4, ROOT: 5, BONE: 6, DIRT: 7, TRAIL: 8, STONE: 9, PEBBLE: 10, TURF: 11,
@@ -238,10 +238,10 @@ export function gather(grid, tick) {
     T ? add(`ant${a.x},${a.y}`, `T${k}`, termitary, p, [18, 18, 12, 12]) : add(`ant${a.x},${a.y}`, '', anthill, p, [10, 10, 7, 7]);
   }
   for (const b of grid.burrows ?? []) {
-    const L = burrowLook(b, tick), k = L.mouse ? 0.58 : L.fox ? 1.45 : 1, st = L.stage, sd = seed(b.x, b.y), p = { cx: b.x * G + 4, foot: b.y * G + 5.5, sd, side: (sd % 2 ? 1 : -1) * k, fresh: L.fresh || st < 3, broken: L.broken, fed: L.fed };
+    const L = burrowLook(b, tick), k = L.mouse ? 0.58 : L.fox || L.big ? 1.45 : 1, st = L.stage, sd = seed(b.x, b.y), p = { cx: b.x * G + 4, foot: b.y * G + 5.5, sd, side: (sd % 2 ? 1 : -1) * k, fresh: L.fresh || st < 3, broken: L.broken, fed: L.fed };
     if (st === 0) Object.assign(p, { hw: 1.4 * k, hh: 1 * k, fx: 3.6 * k, fy: 1.7 * k });
     else if (st === 1) Object.assign(p, { rx: 4.6 * k, ry: 3 * k, hw: 1.9 * k, hh: 1.6 * k, fx: 4.8 * k, fy: 1.9 * k });
-    else Object.assign(p, { rx: 6.8 * k, ry: 5.6 * k, hw: (L.broken ? 2.9 : 2.1) * k, hh: (L.broken ? 3.5 : 2.8) * k, fx: (L.broken ? 7.5 : 5.6) * k, fy: 2.4 * k, turf: st === 3 ? (L.fresh ? 0.6 : 0.8) : 0.25, roots: L.fox });
+    else Object.assign(p, { rx: 6.8 * k, ry: 5.6 * k, hw: (L.broken ? 2.9 : 2.1) * k, hh: (L.broken ? 3.5 : 2.8) * k, fx: (L.broken ? 7.5 : 5.6) * k, fy: 2.4 * k, turf: st === 3 ? (L.fresh ? 0.6 : 0.8) : 0.25, roots: L.fox || L.big });
     const fq = Math.floor((b.fill ?? 0) * 4); if (fq) Object.assign(p, { hh: p.hh * (1 - fq / 4), hw: p.hw * (1 - fq / 8), fresh: true, roots: false });   // la están tapando
     add('bur' + b.id, `${st}${L.fresh}${L.broken}${L.fed}${fq}`, den, p, [9 * k + 4, 9 * k + 4, 7 * k + 2, 5 * k + 2]);
   }

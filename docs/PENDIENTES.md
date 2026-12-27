@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v387 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v388 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -14,10 +14,9 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 
 De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
 
-1. **Cerdo hormiguero** (26 dic: dijo que sí). Es el que controla las termitas en la sabana africana; hoy lo hace el oso hormiguero. Es nocturno, abre los termiteros con las uñas y sus cuevas viejas las usan otros animales. Los termiteros están en `src/world/savanna.js`.
-2. **Varias especies de serpientes** (26 dic: "variedad de serpientes"). Hoy hay una sola (`SPECIES.snake`). Cada una en su bioma (tabla `LIVES`) y con su forma de cazar. Los escorpiones ya están (v385).
-3. **Nutrias** (26 dic: "investigalas bien comportamientos etc busca en google"). Páginas para empezar, todavía sin leer: animaldiversity.org/accounts/Lutra_lutra, wildlifeonline.me.uk (European otter) y discoverwildlife.com (otters of the world).
-4. **Perros y gatos** (26 dic). No aparecen en ningún bioma: solo se sacan del menú. Antes, investigar cómo se comportan los animales domésticos con la gente y cómo la gente trata a los perros y a los gatos, y contarle al dueño lo que se encontró en pocas líneas, con las fuentes. Una familia de aldeanos decide por su cuenta tener una mascota, y pueden dejarla entrar a la casa.
+1. **Varias especies de serpientes** (26 dic: "variedad de serpientes"). Hoy hay una sola (`SPECIES.snake`). Cada una en su bioma (tabla `LIVES`) y con su forma de cazar. Los escorpiones ya están (v385).
+2. **Nutrias** (26 dic: "investigalas bien comportamientos etc busca en google"). Páginas para empezar, todavía sin leer: animaldiversity.org/accounts/Lutra_lutra, wildlifeonline.me.uk (European otter) y discoverwildlife.com (otters of the world).
+3. **Perros y gatos** (26 dic). No aparecen en ningún bioma: solo se sacan del menú. Antes, investigar cómo se comportan los animales domésticos con la gente y cómo la gente trata a los perros y a los gatos, y contarle al dueño lo que se encontró en pocas líneas, con las fuentes. Una familia de aldeanos decide por su cuenta tener una mascota, y pueden dejarla entrar a la casa.
 
 Lo que sigue son ideas ya habladas, sin empezar:
 
@@ -53,7 +52,8 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - Los aldeanos que buscan un lugar seguro (v352): si se van cuando corresponde, o les falta o les sobra miedo. Se probó en las semillas 2026, 11 y 777 con grupos de 1 a 8, al pie del volcán, entre lobos y con osos en el camino, y cuatro o cinco días sin peligro especial. No se probó con un pueblo ya grande, con varios reinos a la vez ni un año entero. En dos pruebas intermedias murió gente en el viaje por jabalíes; desde que se defienden por el camino, las muertes bajaron, pero viajar sigue teniendo su riesgo.
 - Los gestos de juntar (v351): si le gustan. Se vieron en el juego con naranjas, cerezas, cocos, dátiles, bananas, bayas, menta y miel; girasoles, tunas y las demás hierbas usan los mismos gestos, pero no se los miró en una partida. De lejos (zoom menor a 2,5) solo se ve la bolsa, no el gesto.
 - Las fichas (v365): si ahora se entiende qué come y qué piensa cada animal. Se compararon las de todas las especies con lo que hacían, 3 días con 6 aldeanos en las semillas 2026, 11 y 777. La serpiente dejó de cazar gallinas grandes: falta ver un año entero.
-- Las suricatas y el tejón de la miel (v387): si le gusta cómo se ven y si son muchos o pocos (un grupo de 9 y 3 tejones por isla). Probado: un día sin gente en 2026, 11 y 777 (siguen todos, sanos), un parto con cuatro crías y su niñera, guardar y cargar, y medio día con `revisar.mjs`. Falta: verlos varios días con aldeanos, y la alarma por un águila o un zorro de cerca.
+- El cerdo hormiguero (v388): si le gusta cómo se ve y si son muchos o pocos (cuatro por isla). Probado: seis días con 8 aldeanos en 2026, 11 y 777 (siguen los cuatro y los termiteros no se acaban) y soltarlo desde el menú en tierra, en un pueblo, en una laguna, en el mar y en la lava. Falta: un nacimiento, un año entero y un celular de verdad.
+- Las suricatas, el tejón de la miel y los escorpiones (v385 y v387): si le gusta cómo se ven y si son muchos o pocos. Probado: seis días con 8 aldeanos al lado de la madriguera en 2026, 11 y 777, y soltarlos desde el menú en tierra, en un pueblo, en una laguna, en el mar y en la lava (todos salen solos). Las suricatas pasaban hambre y se corrigió en la v388. Falta: un año entero con gente y un celular de verdad.
 - Los escorpiones (v385): si le gusta cómo se ven, cuántos hay y si pican mucho o poco. Probado: un año entero sin gente en 2026, 11 y 777 (de 5 a 8 al empezar, de 8 a 16 al final, ninguno murió de hambre), medio día con 6 aldeanos en la 777, soltarlos en el desierto y en el agua, una picadura a una persona, guardar y cargar. En una partida vieja con desierto tendrían que llegar solos con los días: no se llegó a ver. Falta probar: un pueblo metido en el desierto, un desierto hecho con el pincel y un celular de verdad.
 - Los que viven en la nieve (v380): si le gusta cómo queda el pelaje blanco y si son muchos o pocos. Probado: 2 días sin gente en 2026, 11 y 777 (la mayoría pasa más de la mitad del tiempo en la nieve) y 1 día con 8 aldeanos en la 11. Falta probar: varias generaciones, un año entero y un celular de verdad.
 - Los elefantes (v377): si le gusta cómo se ven y cómo se portan. Probado: 2 días sin gente en 2026, 11 y 777 (siguen los 6, sanos), 1 día con 8 aldeanos en la 777, soltarlos en la nieve (vuelven a la sabana), un nacimiento, guardar y cargar, un jaguar al lado de una cría y una muerte en la familia. Falta probar: un año entero (si los árboles alcanzan cuando son muchos), aldeanos que los cacen y un celular de verdad.

@@ -46,6 +46,7 @@ const SP = {
   cerdoli: { walk: [TROT, 4, 1], run: [GALLOP, 6, 2], breath: 2.7, nerv: 0.6, tail: 'chain', a0: Math.PI, wiggle: true },
   bear: { walk: [AMBLE, 5, 1], run: [GALLOP, 7, 2], breath: 3.6, nerv: 0.2 },
   meerkat: { walk: [TROT, 4, 1], run: [GALLOP, 6, 2], breath: 1.1, nerv: 1, tail: 'chain', a0: 2.6 },
+  aardvark: { walk: [WALK, 5, 1], run: [GALLOP, 8, 2], breath: 2.4, nerv: 0.7, tail: 'chain', a0: 2.8, ears: true },
   ratel: { walk: [TROT, 4, 1], run: [GALLOP, 6, 2], breath: 2.2, nerv: 0.4, tail: 'chain', a0: 2.6 },
 };
 
@@ -73,6 +74,9 @@ const OWN = {
   Browse: (sp, j, mv) => mv ? null : sp === 'goat' ? 'rear' : 'reach',
   DustBath: (sp, j, mv) => mv ? null : 'dust',
   EatBranch: (sp, j, mv) => mv ? null : j.push ? 'butt' : j.down ? 'graze' : 'reach',   // el elefante (ai/elephants.js)
+  OpenMound: (sp, j, mv) => mv ? (j.hill ? null : 'sniff') : j.eat ? 'lap' : 'dig',   // el cerdo hormiguero (ai/aardvarks.js)
+  PeekOut: (sp, j, mv) => mv ? null : 'alert',
+  DigIn: (sp, j, mv) => mv ? null : j.up > 0 ? 'rear' : 'dig',
   Grub: (sp, j, mv) => mv ? null : j.eat ? 'tear' : j.t ? 'dig' : 'sniff',   // las que escarban (ai/meerkats.js, ai/ratel.js)
   Sentinel: (sp, j, mv) => mv ? null : 'tall',
   Babysit: (sp, j, mv) => mv ? null : j.sit ? 'lie' : 'tall',

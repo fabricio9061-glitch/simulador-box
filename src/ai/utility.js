@@ -24,7 +24,7 @@ import { noneLeft } from '../world/quarry.js';
 import { mineScore } from '../world/coal-mine.js';
 import { fishes } from '../world/fishing.js';
 import { WHALER_COST } from '../data/harvest.js';
-import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=387';
+import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=389';
 import { workFactor } from '../world/society.js';
 import { hostilesNear, WEAPONS, yielded } from '../world/military.js';
 import { wantedRecipe } from '../world/workshops.js';
@@ -44,6 +44,7 @@ import { ethologyScores } from './ethology.js';
 import { elephantScores } from './elephants.js';
 import { meerkatScores } from './meerkats.js';
 import { ratelScores } from './ratel.js';
+import { aardvarkScores } from './aardvarks.js';
 import { denScores } from '../world/fox-den.js';
 import { bearScores } from '../world/bear-den.js';
 import { humanMindScores } from './human-mind.js';
@@ -174,6 +175,7 @@ function options(ctx, e) {
   if (w.get(e, 'Species').id === 'elephant') elephantScores(ctx, e, o);   // ramas, ducha, familia y abejas (ai/elephants.js)
   if (w.get(e, 'Species').id === 'meerkat') meerkatScores(ctx, e, o);   // centinela, niñera, sol y serpientes (ai/meerkats.js)
   if (w.get(e, 'Species').id === 'ratel') ratelScores(ctx, e, o);       // escarba, cambia de cama y no le escapa a nadie (ai/ratel.js)
+  if (w.get(e, 'Species').id === 'aardvark') aardvarkScores(ctx, e, o);   // termiteros, madrigueras y enterrarse (ai/aardvarks.js)
   if (sp.roosts && !w.has(e, 'Livestock')) {
     if (o.Brood > 0) o.Sleep = n.energy < 0.04 ? 3 : 0;         // la clueca duerme sobre sus huevos (ver Brood): ni en su salida se echa en otro lado
     else if (ctx.clock.isNight && n.hunger > 0.1 && (n.thirst ?? 1) > 0.1) {   // la gallina no ve en la oscuridad: de noche no sale a picotear,

@@ -38,6 +38,8 @@ export const KIND = {
   // La suricata y el tejón de la miel no guardan comida (cap 0). Las suricatas comparten una sola, con muchas bocas; el tejón se cava una por noche.
   meerkat: { name: 'Madriguera', who: 'suricatas', kids: ['suricatita', 'suricatitas'], days: 0.6, carry: 0, foods: [], cap: 0, room: 0, crowd: 16, kitDays: 1.2, r: 11, join: 0.95, joinR: 26 },
   ratel: { name: 'Madriguera', who: 'tejones de la miel', kids: ['tejoncito', 'tejoncitos'], days: 0.06, carry: 0, foods: [], cap: 0, room: 0, crowd: 1, kitDays: 3, r: 9, join: 0 },
+  // El cerdo hormiguero se cava una grande cada pocos días; la que deja la usan los otros.
+  aardvark: { name: 'Madriguera', who: 'cerdos hormigueros', kids: ['cerdito hormiguero', 'cerditos hormigueros'], days: 0.12, carry: 0, foods: [], cap: 0, room: 0, crowd: 1, kitDays: 2.5, r: 10, join: 0 },
   rabbit: { name: 'Madriguera', who: 'conejos', days: 0.7, carry: 3, foods: ['grass', 'berries'], cap: 36, room: 18, crowd: 7, kitDays: 1.6, r: 9 },
   mouse: { name: 'Ratonera', who: 'ratones', days: 0.3, carry: 2, foods: ['wheat', 'seeds', 'berries'], cap: 20, room: 10, crowd: 6, kitDays: 0.8, r: 7 },
 };
@@ -200,6 +202,18 @@ function pickSite(ctx, e, sp) {
   return best;
 }
 
+// La madriguera que dejó vacía un cerdo hormiguero, cerca y sin nadie: la aprovechan los demás (y él mismo, si pasa de nuevo por ahí).
+function emptyHole(ctx, e, id) {
+  if (id === 'mouse') return null;                                       // al ratón le queda enorme
+  const { w, grid, tick } = ctx, p = w.get(e, 'Position'), b = w.get(e, 'Brain'); let best = null, bd = id === 'aardvark' ? 9 : 16;
+  for (const o of list(grid)) {
+    if (o.sp !== 'aardvark' || o.id === b.moveOut || o.id === b.warren || !hideable(o) || raided(o, tick) || dangerAt(b, o.x, o.y) > 0.6) continue;
+    const d = Math.hypot(o.x - p.x, o.y - p.y); if (d >= bd) continue;
+    const R = residents(w, o.id, tick); if (R.home.length || R.inside.length) continue;
+    bd = d; best = o;
+  }
+  return best;
+}
 // Una madriguera que ya estaba cuando empezó la isla (main.js: el grupo de suricatas).
 export const homeFits = (grid, x, y) => { const i = y * grid.w + x; if (!grid.inside(x, y) || !grid.passable(x, y) || !GOOD.has(grid.map.bio[i]) || grid.tree[i] || grid.bush?.[i] || grid.built?.[i]) return false;
   for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (!grid.inside(x + dx, y + dy) || !grid.passable(x + dx, y + dy, false)) return false;
@@ -434,6 +448,14 @@ export const WARREN_JOBS = {
           if (done(best)) job.ok = false;                                 // ya está hecha: nada que cavar
           return;
         }
+      }
+      const old = !b.evicted && emptyHole(ctx, e, id);                     // una grande que dejó un cerdo hormiguero: ya está hecha
+      if (old) {
+        Object.assign(old, { was: old.was ?? old.sp, sp: id, owner: e, camp: false, since: tick, used: tick }); b.warren = old.id; b.moveOut = null; b.moveWhy = null; b.home = [old.x, old.y];
+        note(old, tick, `${aName(e, w)} se quedó con la madriguera vacía de un cerdo hormiguero`); (grid.eth ??= {}).heredaMadriguera = (grid.eth.heredaMadriguera ?? 0) + 1;
+        job.id = old.id; job.ok = goTo(ctx, e, old.x, old.y, { maxNodes: 800 }); job.label = 'Va a una madriguera vacía que dejó un cerdo hormiguero';
+        if (done(old)) job.ok = false;
+        return;
       }
       const site = pickSite(ctx, e, id);
       if (!site) { job.ok = false; return; }
@@ -886,7 +908,7 @@ function lessons(ctx) {
 }
 // ¿Esta madriguera la ve alguien desde afuera de cerca? (para el dibujo: la tierra fresca de las que se están cavando).
 export function burrowLook(o, tick) {
-  return { stage: done(o) ? 3 : o.prog < 0.25 ? 0 : o.prog < 0.6 ? 1 : 2, broken: (o.dmg ?? 0) > 0.3, fresh: tick - (o.used ?? 0) < 300, full: done(o) && larderTotal(o) > capOf(o) * 0.5, mouse: o.sp === 'mouse', fox: o.sp === 'fox', fed: o.sp === 'fox' && (o.meals ?? 0) > 0 };
+  return { stage: done(o) ? 3 : o.prog < 0.25 ? 0 : o.prog < 0.6 ? 1 : 2, broken: (o.dmg ?? 0) > 0.3, fresh: tick - (o.used ?? 0) < 300, full: done(o) && larderTotal(o) > capOf(o) * 0.5, mouse: o.sp === 'mouse', big: (o.was ?? o.sp) === 'aardvark', fox: o.sp === 'fox', fed: o.sp === 'fox' && (o.meals ?? 0) > 0 };
 }
 
 // ---------------- la ficha de la madriguera ----------------
@@ -908,7 +930,7 @@ export function burrowCard(w, grid, o, tick, nameOf) {
   else act = prey.length ? `${prey.length - kits.length > 0 ? `${prey.length - kits.length} adentro` : ''}${prey.length - kits.length > 0 && kits.length ? ' · ' : ''}${kits.length ? `${kits.length} ${kits.length === 1 ? 'cría' : 'crías'} en el nido` : ''}` : `Vacía ahora: los ${K.who} andan afuera`;
   const folks = R.home.filter(e => w.has(e, 'Health') && !w.get(e, 'Brain')?.kit).map(nameOf);
   const food = larderText(o);
-  const body = `<p>${o.sp === 'meerkat' ? 'Una madriguera con varias bocas, donde duerme todo el grupo de suricatas y nacen las crías. De día siempre queda alguien cerca cuidando.' : o.sp === 'ratel' ? 'Un pozo que cavó un tejón de la miel para pasar la noche. Casi nunca duerme dos veces en el mismo; después lo aprovechan otros.' : o.sp === 'mouse' ? 'Un túnel angosto que cavaron los ratones de campo, con una cámara para el nido y otra para la despensa.' : 'Un túnel con montículo de tierra que cavaron los conejos: adentro hay un nido y una despensa.'} Se esconden acá del zorro y de las aves; adentro el fuego no los alcanza, pero el agua sí la inunda.</p>`
+  const body = `<p>${o.sp === 'meerkat' ? 'Una madriguera con varias bocas, donde duerme todo el grupo de suricatas y nacen las crías. De día siempre queda alguien cerca cuidando.' : o.sp === 'aardvark' ? 'Una madriguera ancha y honda que cavó un cerdo hormiguero. La usa unos días y se va a hacer otra; la vacía la aprovechan los demás animales.' : o.sp === 'ratel' ? 'Un pozo que cavó un tejón de la miel para pasar la noche. Casi nunca duerme dos veces en el mismo; después lo aprovechan otros.' : o.sp === 'mouse' ? 'Un túnel angosto que cavaron los ratones de campo, con una cámara para el nido y otra para la despensa.' : 'Un túnel con montículo de tierra que cavaron los conejos: adentro hay un nido y una despensa.'} Se esconden acá del zorro y de las aves; adentro el fuego no los alcanza, pero el agua sí la inunda.</p>`
     + `<p class="why">${done(o) ? !capOf(o) ? '' : `Despensa: ${food || 'vacía'} (entran ${capOf(o)} bocados${o.rooms ? `, con ${o.rooms} ${o.rooms === 1 ? 'cámara de más' : 'cámaras de más'}` : ''}).` : 'Todavía no tiene despensa: primero hay que terminar el túnel.'}${o.stored ? ` Llevaron ${Math.round(o.stored)} bocados en total y comieron ${Math.round(o.eaten ?? 0)}.` : ''}</p>`
     + (folks.length ? `<p class="why">Viven acá: ${folks.slice(0, 6).join(', ')}${folks.length > 6 ? ` y ${folks.length - 6} más` : ''}.</p>` : '')
     + troubleText(o, tick)
