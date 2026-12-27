@@ -14,7 +14,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { BIOMES, FIRST_LAND } from './biomes.js';
 import { coldAt } from './frost.js';
-import { COLD, canopy, freezing, heatSay, pace, warmOf } from './cold-blood.js?v=454';
+import { COLD, canopy, freezing, heatSay, pace, warmOf } from './cold-blood.js?v=455';
 import { burst } from '../core/fx.js';
 import { PHASE_DAYS, phaseOf } from './climate.js';
 import { fed } from './vitals.js';
@@ -23,6 +23,7 @@ import { goingHome, homeward, rateAt } from './habitat.js';
 import { die, mindOfC, notices, scared } from './critter-mind.js';
 import { hunterName } from './critters.js';
 import { trunkAt } from './monkeys.js';
+import { branchy, reachOf } from './boughs.js';
 import { openSpot } from './open-spot.js';
 import { pounceOn } from './bite.js';
 import { decide } from '../ai/critter-brain.js';
@@ -49,8 +50,8 @@ export function perchAt(grid, i) {
   if (i < 0 || grid.fire?.[i] || (grid.burnt?.[i] ?? 0) > 40) return null;
   const tx = i % grid.w, ty = (i / grid.w) | 0;
   if (grid.bush?.[i]) return [tx + 0.5, ty + 1.02, 0.5, 0.14];
-  if (!grid.tree[i]) return null;
-  const [x, y] = trunkAt(grid, i), side = (tx * 7 + ty * 13) % 2 ? 1 : -1; return [x + side * 0.34, y + 0.07, 0.62, 0.14, side];
+  if (!branchy(grid, i)) return null;
+  const [x, y] = trunkAt(grid, i), side = (tx * 7 + ty * 13) % 2 ? 1 : -1; return [x + side * reachOf(grid, i, 0.34), y + 0.07, 0.62, 0.14, side];
 }
 const holds = (grid, o) => o.at >= 0 && !!perchAt(grid, o.at);
 const taken = (grid, i, o) => others(grid, o).some(c => c.at === i || c.goal === i);

@@ -11,8 +11,8 @@
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
-import { strandedWhaleText } from './whaling.js?v=454';
-import { isSnake } from '../data/snake-kinds.js?v=454';
+import { strandedWhaleText } from './whaling.js?v=455';
+import { isSnake } from '../data/snake-kinds.js?v=455';
 import { mouthTo, meatAt, pounceOn, toNest, bringStep } from './bite.js';
 import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
 import { chorus, chorusPull, frogSuitor, hearBuzz, sharkBoss, tally } from '../ai/wild-ethology.js';
@@ -29,6 +29,7 @@ import { inOpen as spiderOut } from './spiders.js';
 import { treeJitter, bugToPeck, antEaten } from './insects.js';
 import { fed, hungry } from './vitals.js';
 import { treeAt } from './trees.js';
+import { perchFit, strong } from './boughs.js';
 import { nearestWater, drinkableNear, fishCap } from './lakes.js';
 import { FIRST_LAND, B } from './biomes.js';
 import { keepSwallows, swallowStep, releaseSwallows, swallowText, swNests } from './swallows.js';
@@ -48,7 +49,7 @@ import { jungleBirdStep, jungleBirdDay, jungleBirdReact, initJungleBirds, releas
 import { sealStep, sealDay, sealScare, initSeals, releaseSeal, sealInfo } from './seals.js';
 import { penguinStep, penguinDay, penguinNestTick, penguinScare, initPenguins, releasePenguin, penguinInfo } from './penguins.js';
 import { orcaTick, orcaDay, initOrcas, releaseOrca, orcaInfo } from './orcas.js';
-import { bergTick, bergDay, initBergs } from './icebergs.js?v=454';
+import { bergTick, bergDay, initBergs } from './icebergs.js?v=455';
 import { polarStep, polarDay, polarScare, initPolars, releasePolar, polarInfo } from './polar-bears.js';
 import { buriedBeetle, beetleAloft } from './beetles.js';
 import { chameleonStep, chameleonDay, chameleonReact, chameleonScare, initChameleons, releaseChameleon, chameleonInfo } from './chameleons.js';
@@ -1226,8 +1227,8 @@ function croaks(grid, rng, list, tick, env) {
 // ---- búhos ----
 const owlTree = (grid, i) => { const k = grid.tree[i] && !grid.fire?.[i] ? treeAt(grid, i)?.[0] : null; return !!k && k !== 'palm' && k !== 'date' && k !== 'saguaro' && k !== 'fern'; };
 export function perchOf(grid, i, alt = false) {                    // alt: el lugar de la pareja, del otro lado del tronco
-  const x = i % grid.w, y = (i / grid.w) | 0, side = (hash(x, y, 5) < 0.5 ? -0.3 : 0.28) * (alt ? -1 : 1);
-  return [x + 0.5 + treeJitter(x, y) + side, y + 0.95, treeAt(grid, i)?.[0] === 'ceiba' ? 2.6 : 1.9];   // la copa de la ceiba está más alta
+  const x = i % grid.w, y = (i / grid.w) | 0, side = (hash(x, y, 5) < 0.5 ? -0.3 : 0.28) * (alt ? -1 : 1), [z, near] = perchFit(grid, i);
+  return [x + 0.5 + treeJitter(x, y) + side * near, y + 0.95, z];
 }
 // Un árbol de bosque (con otros alrededor) cerca de (x, y), lejos de las casas.
 export function owlHome(grid, rng, x, y, r, taken) {
@@ -2289,7 +2290,7 @@ const EAGLE_BIO = new Set([B.hills, B.mountain]);                      // colina
 export function eagleHome(grid, rng, taken) {
   for (let k = 0; k < 120; k++) {
     const x = Math.floor(rng() * grid.w), y = 3 + Math.floor(rng() * (grid.h - 3)), i = y * grid.w + x;
-    if (!owlTree(grid, i) || taken.has(i)) continue;
+    if (!strong(grid, i) || taken.has(i)) continue;
     if ((!EAGLE_BIO.has(grid.map.bio[i]) && k < 70) || (k < 110 && WORTH[rate('eagle', grid.map.bio[i])] < 2)) continue;          // si no hay colinas con árboles, cualquier árbol alto
     let built = false;
     for (let dy = -4; dy <= 4 && !built; dy++) for (let dx = -4; dx <= 4; dx++) if (grid.inside(x + dx, y + dy) && grid.built[(y + dy) * grid.w + x + dx]) { built = true; break; }

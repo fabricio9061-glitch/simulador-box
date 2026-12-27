@@ -3,8 +3,8 @@
 //   los ánimos que se imponen: el duelo, el cortejo, la preñez. Al cambiar, el dibujo mezcla la de antes con la nueva durante unos segundos, y el cambio corre de la cabeza a la cola, como en los de verdad;
 // · cuerpo chato y alto, casco en la cabeza, crestita en el lomo, patas de pinza y la cola enroscada;
 // · los ojos son torrecitas que miran cada una por su lado; al apuntar quedan fijas en el bicho;
-// · la lengua y la rama donde está agarrado se dibujan aparte (drawTongue y drawTwig), porque salen del cuadro.
-import { bake, clamp, frac, line, px, R, stepOn } from './rig-kit.js?v=454';
+// · la lengua se dibuja aparte (drawTongue), porque sale del cuadro. La rama donde está agarrado es de su árbol (in-trees.js).
+import { bake, clamp, frac, line, px, R, stepOn } from './rig-kit.js?v=455';
 import { hash } from '../core/rng.js';
 import { BIOMES } from '../world/biomes.js';
 
@@ -73,11 +73,6 @@ const top = i < -5 ? -7.6 + (-5 - i) * 2.2 : i < 3 ? -7.6 + (i + 5) * 0.42 : -4.
     leg(-7, 0, true); leg(4.5, 0.5, true);
   }, hex(blend(P(0, 0.5), [16, 18, 18], 0.74)));
   return { img, ax: ox, ay: oy };
-}
-// La ramita donde se agarra cuando está en un árbol: sale del tronco (side: de qué lado) y pasa por debajo de las patas.
-export function drawTwig(ctx, x, y, S, side) {
-  const u = S; for (let i = -13; i <= 12; i++) { const X = x - side * -i * u, k = (i + 13) / 25, w = 3.4 - k * 2.2, Y = y + (1.4 - k * 2.2) * u + Math.sin(i * 0.5) * 0.4 * u; ctx.fillStyle = '#2a1c14'; ctx.fillRect(Math.round(X), Math.round(Y - u), Math.ceil(u), Math.ceil((w + 2) * u)); ctx.fillStyle = i % 5 ? '#6a4a34' : '#4c3426'; ctx.fillRect(Math.round(X), Math.round(Y), Math.ceil(u), Math.ceil(w * u)); ctx.fillStyle = '#94704e'; ctx.fillRect(Math.round(X), Math.round(Y), Math.ceil(u), Math.ceil(u)); }
-  for (const [i, h] of [[8, -4], [11, -2], [12, 1]]) { ctx.fillStyle = '#2f6a34'; ctx.fillRect(Math.round(x + side * i * u), Math.round(y + h * u), Math.ceil(4 * u), Math.ceil(2 * u)); ctx.fillStyle = '#6cae4c'; ctx.fillRect(Math.round(x + side * (i + 0.5) * u), Math.round(y + h * u), Math.ceil(3 * u), Math.ceil(u)); }
 }
 // La lengua: sale de golpe y vuelve con el bicho en la punta. (x, y): el pie del camaleón; (tx, ty): adónde apuntó.
 export function drawTongue(ctx, c, x, y, S, face, tx, ty) {
