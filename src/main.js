@@ -781,7 +781,7 @@ function drawPop() {
   const i = chartState.at ?? h.length - 1, row = h[i] ?? now, ago = h[Math.max(0, h.length - 1 - 4)];   // un punto cada 6 horas: 4 atrás es un día
   const put = (id, html) => { const el = $(id); if (el._h !== html) { el._h = html; el.innerHTML = html; } };   // sin rehacer los botones si no cambió nada
   const days = perDay(h), today = days.at(-1)?.d === now.d ? days.at(-1) : null;
-  $('sumWhen').textContent = `Día ${now.d + 1}`;
+  $('sumWhen').textContent = dayText(now.d + 1);
   const all = animalsIn(now), sp = speciesIn(now);
   put('sumTiles', `<div title="Animales e insectos en el mundo"><b>${all}</b><span>animales</span>${delta(all, animalsIn(ago), ' hoy')}</div>`
     + `<div class="born" title="Nacimientos desde el principio"><b>${now.b}</b><span>nacieron</span>${today ? delta(today.b, 0, ' hoy') : '<em></em>'}</div>`
@@ -793,12 +793,12 @@ function drawPop() {
     put('chartGroup', GROUPS.map(x => `<button data-g="${x.id}" aria-pressed="${x.id === g.id}">${x.label}</button>`).join(''));
     const was = chartState.at == null ? ago : row;
     put('chartLegend', g.series.map(([k, name, col]) => `<button class="leg${chartState.hide.has(k) ? ' off' : ''}" data-k="${k}"><i style="background:${col}"></i>${name} <b>${fmtN(row[k])}</b>${chartState.at == null ? delta(row[k] ?? 0, was[k] ?? 0) : ''}</button>`).join(''));
-    $('chartWhen').textContent = chartState.at != null && row.d != null ? `Día ${row.d + 1}` : '';
+    $('chartWhen').textContent = chartState.at != null && row.d != null ? dayText(row.d + 1) : '';
     drawChart($('chart'), h.length < 2 ? [now, now] : h, chartState);
   } else {
     const show = days.slice(-14), top = Math.max(1, ...show.map(o => o.b)), topX = Math.max(1, ...show.map(o => o.x));
-    put('lifeDays', show.map(o => `<div title="Día ${o.d + 1}: nacieron ${o.b}, murieron ${o.x}"><span class="b"><i style="height:${Math.round(o.b / top * 100)}%"></i></span><span class="z"></span><span class="m"><i style="height:${Math.round(o.x / topX * 100)}%"></i></span></div>`).join('') || '<p class="note">Todavía no pasó un día.</p>');
-    $('lifeFrom').textContent = show.length ? `día ${show[0].d + 1}` : ''; $('lifeTo').textContent = show.length > 1 ? `día ${show.at(-1).d + 1}` : '';
+    put('lifeDays', show.map(o => `<div title="${dayText(o.d + 1)}: nacieron ${o.b}, murieron ${o.x}"><span class="b"><i style="height:${Math.round(o.b / top * 100)}%"></i></span><span class="z"></span><span class="m"><i style="height:${Math.round(o.x / topX * 100)}%"></i></span></div>`).join('') || '<p class="note">Todavía no pasó un día.</p>');
+    $('lifeFrom').textContent = show.length ? dayText(show[0].d + 1) : ''; $('lifeTo').textContent = show.length > 1 ? dayText(show.at(-1).d + 1) : '';
   }
   // Quién cazó a quién y la fauna, en secciones plegables.
   const fold = (id, name, sum, body) => { const on = chartState.open.has(id); return `<div class="sfold${on ? ' open' : ''}"><button data-f="${id}" aria-expanded="${on}"><span class="fn">${name}</span><span class="fs">${sum}</span><span class="fa">${on ? '▾' : '▸'}</span></button>${on ? `<div class="fb">${body}</div>` : ''}</div>`; };
@@ -2257,7 +2257,7 @@ function thingCard(t) {
   if (t.k === 'mina') {
     if (!grid.coalMines?.includes(o)) return null;
     const v = villageById(village, o.v), c = mineCard(world, grid, o, v ? factionOf(v).name : '', e => nameOf(world, e));
-    const log = (o.log ?? []).map(l => `Día ${Math.floor(l.t / TICKS_PER_DAY) + 1}: ${l.txt}`);
+    const log = (o.log ?? []).map(l => `${dayText(l.t / TICKS_PER_DAY + 1)}: ${l.txt}`);
     return { img: minePic(o), title: c.title, act: c.act, tiles: c.bars.map(([l, q, color, num]) => l === 'Obra' ? res('build', l, q, color, null, 'cuánto llevan abierto de la entrada.') : res('stone', l, q, color, num, 'el que queda en la veta. Lo que se saca no vuelve.')), secs: [sec('historia', 'Historia', log[0], log.map(t => row('scroll', t)).join(''))], body: c.body };
   }
   if (t.k === 'cave') {
