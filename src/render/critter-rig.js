@@ -18,6 +18,7 @@ import { nestling } from './young.js?v=433';
 import { anteaterDraw } from './rig-beasts.js?v=433';
 import { frogBody, crabBody } from './shore-bodies.js?v=433';
 import { scorpionBody } from './scorpion-body.js?v=433';
+import { chameleonBody } from './chameleon-body.js?v=433';
 import { hedgehogBody } from './hedgehog-body.js?v=433';
 import { moleBody } from './mole-body.js?v=433';
 import { turtleBody } from './sea-turtle.js?v=433';
@@ -31,10 +32,10 @@ import { sealBody, penguinBody, polarBody } from './cold-bodies.js?v=433';
 import { duckBody, raptorBody, owlFly, owlPerch, swallowBody, batBody } from './avian.js?v=433';
 
 const DRAW = { seal: sealBody, penguin: penguinBody, polar: polarBody, parrot: parrotBody, toucan: toucanBody, sloth: slothBody, monkey: (c, s, t, o) => (c.young && c.mom ? monkeyBaby : monkeyBody)(c, s, t, o), duck: duckBody, owl: (c, s, t, o) => c.young && c.nest ? nestling(c, s, t) : (c.s === 'perch' || c.s === 'eat' || c.s === 'roost' ? owlPerch(c, s, t, o) : owlFly(c, s, t)), eagle: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), vulture: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), heron: (c, s, t, o) => (c.young && c.nest ? nestling : heronDraw)(c, s, t, o),
-  swallow: (c, s, t, o) => (c.young && c.inNest && c.s === 'roost' ? nestling : swallowBody)(c, s, t, o), fish: fishDraw, shark: sharkDraw, orca: orcaDraw, bat: batBody, jaguar: jaguarBody, anteater: (c, s, t, o) => (c.young && c.mom && c.mom.carry ? anteaterBaby : anteaterBody)(c, s, t, o), frog: frogBody, crab: crabBody, scorpion: scorpionBody, mole: moleBody, hedgehog: hedgehogBody, turtle: turtleBody, tortoise: tortoiseBody, caiman: caimanBody };
+  swallow: (c, s, t, o) => (c.young && c.inNest && c.s === 'roost' ? nestling : swallowBody)(c, s, t, o), fish: fishDraw, shark: sharkDraw, orca: orcaDraw, bat: batBody, jaguar: jaguarBody, anteater: (c, s, t, o) => (c.young && c.mom && c.mom.carry ? anteaterBaby : anteaterBody)(c, s, t, o), frog: frogBody, crab: crabBody, scorpion: scorpionBody, mole: moleBody, hedgehog: hedgehogBody, chameleon: chameleonBody, turtle: turtleBody, tortoise: tortoiseBody, caiman: caimanBody };
 // Cuánto más chica se dibuja la cría que el adulto, cuando camina sola.
 export const KID = { anteater: 0.7, monkey: 0.75, caiman: 0.42, turtle: 0.45, crab: 0.6 };
-const PACED = new Set(['polar', 'anteater', 'monkey', 'jaguar', 'caiman', 'duck', 'tortoise', 'turtle', 'crab', 'scorpion', 'mole', 'hedgehog', 'frog']);   // los que pisan con patas de verdad y cuentan los pasos en puntos de su dibujo
+const PACED = new Set(['polar', 'anteater', 'monkey', 'jaguar', 'caiman', 'duck', 'tortoise', 'turtle', 'crab', 'scorpion', 'mole', 'hedgehog', 'chameleon', 'frog']);   // los que pisan con patas de verdad y cuentan los pasos en puntos de su dibujo
 export const rigged = c => !!DRAW[c.k];
 
 // o: lo que la criatura no sabe de sí misma y el dibujo necesita (night: es de noche; wet: la tortuga está en el agua;

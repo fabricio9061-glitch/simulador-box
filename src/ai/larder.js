@@ -22,7 +22,7 @@ import { SPECIES } from '../data/species.js';
 export const KEEP = { polar: 'stay', wolf: 'stay', bear: 'cover', fox: 'bury', dog: 'bury', snake: 'whole', ...cada('whole'), jaguar: 'drag', caiman: 'stash', eagle: 'perch', owl: 'perch', shark: 'circle' };
 const DAY = TICKS_PER_DAY;
 let seq = 1;
-const NAME = id => SPECIES[id]?.name?.toLowerCase() ?? ({ seal: 'foca', penguin: 'pingüino', polar: 'oso polar', jaguar: 'jaguar', caiman: 'cocodrilo', eagle: 'águila', owl: 'búho', shark: 'tiburón', orca: 'orca', vulture: 'buitre', duck: 'pato', monkey: 'mono', parrot: 'loro', toucan: 'tucán', sloth: 'perezoso', heron: 'garza', turtle: 'tortuga marina', tortoise: 'tortuga de tierra', anteater: 'oso hormiguero', frog: 'rana', scorpion: 'escorpión', hedgehog: 'erizo', mole: 'topo', crab: 'cangrejo', bat: 'murciélago', swallow: 'golondrina', person: 'aldeano', human: 'aldeano' }[id] ?? id);
+const NAME = id => SPECIES[id]?.name?.toLowerCase() ?? ({ seal: 'foca', penguin: 'pingüino', polar: 'oso polar', jaguar: 'jaguar', caiman: 'cocodrilo', eagle: 'águila', owl: 'búho', shark: 'tiburón', orca: 'orca', vulture: 'buitre', duck: 'pato', monkey: 'mono', parrot: 'loro', toucan: 'tucán', sloth: 'perezoso', heron: 'garza', turtle: 'tortuga marina', tortoise: 'tortuga de tierra', anteater: 'oso hormiguero', frog: 'rana', scorpion: 'escorpión', chameleon: 'camaleón', hedgehog: 'erizo', mole: 'topo', crab: 'cangrejo', bat: 'murciélago', swallow: 'golondrina', person: 'aldeano', human: 'aldeano' }[id] ?? id);
 const A = id => ({ eagle: 'el águila', human: 'una persona' }[id] ?? `el ${NAME(id)}`);
 
 // El cadáver nuevo (systems/death.js): qué animal era y cuánta carne tenía al morir.
