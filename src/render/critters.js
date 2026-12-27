@@ -4,44 +4,46 @@
 // layer 'air': lo que vuela o está posado en lo alto (patos en vuelo, búhos, murciélagos), encima de todo.
 import { isPup } from '../world/seals.js';
 import { tucked } from '../world/scorpions.js';
-import { drawBeds } from './hedgehog-body.js?v=437';
-import { tunnelled, drawHills, moleWater, SOAK } from './mole-body.js?v=437';
+import { drawTwig, drawTongue } from './chameleon-body.js?v=438';
+import { drawBeds } from './hedgehog-body.js?v=438';
+import { tunnelled, drawHills, moleWater, SOAK } from './mole-body.js?v=438';
 import { inEarth } from '../world/star-mole.js';
-import { markOf } from './marks.js?v=437';
+import { trunkAt } from '../world/monkeys.js';
+import { markOf } from './marks.js?v=438';
 import { spreadOut } from './spread.js';
-import { TILE } from './terrain-render.js?v=437';
+import { TILE } from './terrain-render.js?v=438';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { depthAt } from './water.js?v=437';
-import { critterRig, putRig, putSunk, sear, KID } from './critter-rig.js?v=437';
-import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=437';
+import { depthAt } from './water.js?v=438';
+import { critterRig, putRig, putSunk, sear, KID } from './critter-rig.js?v=438';
+import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=438';
 import { searNow } from '../world/sear.js';
 import { trunkOf } from '../world/cat-climb.js';
 import { treeAt } from '../world/trees.js';
-import { barkTones } from './plants.js?v=437';
-import { fishFrame } from './fish.js?v=437';
-import { drawLeap, drawFlop } from './fish-leap.js?v=437';
-import { flooded } from './nests.js?v=437';
-import { drawFishNests, fishMarks } from './fish-nests.js?v=437';
-import { lookOf, fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=437';
-import { swimChain, paintSwimmer } from './swimmers.js?v=437';
+import { barkTones } from './plants.js?v=438';
+import { fishFrame } from './fish.js?v=438';
+import { drawLeap, drawFlop } from './fish-leap.js?v=438';
+import { flooded } from './nests.js?v=438';
+import { drawFishNests, fishMarks } from './fish-nests.js?v=438';
+import { lookOf, fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=438';
+import { swimChain, paintSwimmer } from './swimmers.js?v=438';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TAD_LEGS, LEAP, FISH_SP } from '../world/pond-life.js';
-import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=437';
+import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=438';
 import { perchOf } from '../world/critters.js';
 import { cliffPerch } from '../world/vultures.js';
-import { drawLilies } from './lilies.js?v=437';
+import { drawLilies } from './lilies.js?v=438';
 import { padBy } from '../world/lilies.js';
-import { drawOrca } from './orca.js?v=437';
-import { drawBergs } from './icebergs.js?v=437';
-import { drawIsles } from './ice-isle.js?v=437';
-import { footing } from './shore-hop.js?v=437';
+import { drawOrca } from './orca.js?v=438';
+import { drawBergs } from './icebergs.js?v=438';
+import { drawIsles } from './ice-isle.js?v=438';
+import { footing } from './shore-hop.js?v=438';
 import { isleAt } from '../world/ice-isle.js';
-import { onIce } from '../world/icebergs.js?v=437';
-import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=437';
+import { onIce } from '../world/icebergs.js?v=438';
+import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=438';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
 // La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.
@@ -115,8 +117,8 @@ let up = false;                                                              // 
 const shadow = (ctx, x, y, rx, ry, a = 0.2) => { if (up) return; ctx.fillStyle = `rgba(0,0,0,${a})`; pxOval(ctx, x, y, rx, ry); };
 
 // Cuánto ocupa cada una a lo ancho (en casillas), para acomodar a las que están quietas en el mismo lugar.
-const WIDE = { seal: 1.05, penguin: 0.42, polar: 1.25, parrot: 0.34, toucan: 0.4, sloth: 0.7, heron: 0.4, monkey: 0.34, owl: 0.32, eagle: 0.42, vulture: 0.4, duck: 0.46, frog: 0.36, swallow: 0.28, scorpion: 0.4, hedgehog: 0.42, mole: 0.42, crab: 0.42, turtle: 0.62, tortoise: 0.5, jaguar: 0.85, anteater: 0.95, stranded: 0.5, bat: 0.4, caiman: 1.3 };
-const TALL = { seal: 0.34, penguin: 0.5, polar: 0.6, parrot: 0.5, toucan: 0.4, sloth: 0.6, heron: 0.75, monkey: 0.42, owl: 0.4, eagle: 0.42, vulture: 0.42, duck: 0.28, frog: 0.24, swallow: 0.2, scorpion: 0.24, hedgehog: 0.36, mole: 0.24, crab: 0.22, turtle: 0.26, tortoise: 0.26, jaguar: 0.45, anteater: 0.42, stranded: 0.2, bat: 0.26, caiman: 0.3 };
+const WIDE = { seal: 1.05, penguin: 0.42, polar: 1.25, parrot: 0.34, toucan: 0.4, sloth: 0.7, heron: 0.4, monkey: 0.34, owl: 0.32, eagle: 0.42, vulture: 0.4, duck: 0.46, frog: 0.36, swallow: 0.28, scorpion: 0.4, chameleon: 0.42, hedgehog: 0.42, mole: 0.42, crab: 0.42, turtle: 0.62, tortoise: 0.5, jaguar: 0.85, anteater: 0.95, stranded: 0.5, bat: 0.4, caiman: 1.3 };
+const TALL = { seal: 0.34, penguin: 0.5, polar: 0.6, parrot: 0.5, toucan: 0.4, sloth: 0.6, heron: 0.75, monkey: 0.42, owl: 0.4, eagle: 0.42, vulture: 0.42, duck: 0.28, frog: 0.24, swallow: 0.2, scorpion: 0.24, chameleon: 0.4, hedgehog: 0.36, mole: 0.24, crab: 0.22, turtle: 0.26, tortoise: 0.26, jaguar: 0.45, anteater: 0.42, stranded: 0.2, bat: 0.26, caiman: 0.3 };
 // Los pichones de un nido: uno al lado del otro en el hueco, hundidos hasta que el borde de adelante les tapa las patas y la panza.
 const inNest = (grid, c) => c.young && (c.k === 'swallow' ? c.inNest && c.s === 'roost' && grid.swallowNests?.[c.nest] : c.nest && NESTS[c.k] && c.home >= 0);
 const atHome = c => c.k === 'owl' && c.s === 'roost' && !c.floater;       // el búho duerme al lado de su nido: se lo ve entero
@@ -154,11 +156,11 @@ const last = { ground: 0, air: 0, farm: 0 };
 const FAR = 1.4;
 // Tamaño de cada especie respecto del dibujo (mismo píxel que la vaca y el zorro): un cangrejo es del largo de un ratón,
 // una rana más chica que un pato, el pato más chico que un zorro, el jaguar más chico que una vaca.
-export const SIZE = { orca: 1.1, seal: 0.95, penguin: 0.62, polar: 1.15, parrot: 0.75, toucan: 0.75, sloth: 0.8, scorpion: 0.5, hedgehog: 0.6, mole: 0.62, crab: 0.5, frog: 0.65, duck: 0.8, swallow: 0.75, monkey: 0.75, jaguar: 0.85, anteater: 0.75, turtle: 0.9, tortoise: 0.8, caiman: 0.95 };                                                          // de lejos, un poco más grandes (como los animales grandes)
+export const SIZE = { orca: 1.1, seal: 0.95, penguin: 0.62, polar: 1.15, parrot: 0.75, toucan: 0.75, sloth: 0.8, scorpion: 0.5, chameleon: 0.6, hedgehog: 0.6, mole: 0.62, crab: 0.5, frog: 0.65, duck: 0.8, swallow: 0.75, monkey: 0.75, jaguar: 0.85, anteater: 0.75, turtle: 0.9, tortoise: 0.8, caiman: 0.95 };                                                          // de lejos, un poco más grandes (como los animales grandes)
 const RIG = { fps: 30, pick: null, tick: 0 };
 // Inclinación del cuerpo según la pendiente del terreno hacia donde mira (solo los que van por el suelo): en la subida la
 // cabeza va más alta que la cola. Cambia de a poco, como el cuerpo que se acomoda.
-const GROUND = new Set(['seal', 'polar', 'sloth', 'monkey', 'jaguar', 'anteater', 'crab', 'scorpion', 'mole', 'hedgehog', 'turtle', 'tortoise', 'duck', 'frog', 'caiman']);
+const GROUND = new Set(['seal', 'polar', 'sloth', 'monkey', 'jaguar', 'anteater', 'crab', 'scorpion', 'mole', 'hedgehog', 'chameleon', 'turtle', 'tortoise', 'duck', 'frog', 'caiman']);
 function lean(c, grid, face) {
   let a = 0;
   const E = grid.map?.elev;
@@ -244,9 +246,9 @@ export function inTree(grid, c) {
 const isJungle = c => c.k === 'parrot' || c.k === 'toucan';
 // Las que andan por tierra firme se dibujan de cerca junto con árboles, piedras, casas y animales, de atrás para adelante.
 const pace = { k: 1, hold: false, dark: 0 };
-export const sortedCritter = (grid, c) => !c.gone && !(c.z > 0.12) && c.cp == null && !c.climb && SORTED.has(c.k) && !(c.k === 'owl' && c.s === 'roost') && !(c.young && c.mom && c.k !== 'jaguar' && c.k !== 'polar' && c.k !== 'seal') && !onCrop(grid, c)
+export const sortedCritter = (grid, c) => !c.gone && (!(c.z > 0.12) || c.k === 'chameleon') && c.cp == null && !c.climb && SORTED.has(c.k) && !(c.k === 'owl' && c.s === 'roost') && !(c.young && c.mom && c.k !== 'jaguar' && c.k !== 'polar' && c.k !== 'seal') && !onCrop(grid, c)
   && grid.passable(Math.floor(c.x), Math.floor(c.y));
-const SORTED = new Set(['seal', 'penguin', 'polar', 'sloth', 'duck', 'frog', 'heron', 'tortoise', 'turtle', 'anteater', 'crab', 'scorpion', 'mole', 'hedgehog', 'monkey', 'jaguar', 'caiman', 'owl', 'eagle', 'vulture']);
+const SORTED = new Set(['seal', 'penguin', 'polar', 'sloth', 'duck', 'frog', 'heron', 'tortoise', 'turtle', 'anteater', 'crab', 'scorpion', 'mole', 'hedgehog', 'chameleon', 'monkey', 'jaguar', 'caiman', 'owl', 'eagle', 'vulture']);
 // La cría prendida del lomo de la madre (mono, oso hormiguero): se mueve, se gira y se acomoda con ella, porque se dibuja en
 // el lugar del lomo que la madre dejó en c.carry, no por su cuenta. S: tamaño de la madre; bs: el de la cría.
 function rider(ctx, grid, c, x, y, S, bs, face, tilt, timeMs, RIG) {
@@ -359,6 +361,11 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
       const s2 = S * grown(c); c._now = grid.tickNow ?? 0; RIG.size = s2 * 32 / t;
       shadow(ctx, x, gy, 8 * s2, 1.6 * s2, 0.2);
       putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, { ...RIG, night: pace.dark > 0.4 }), x, y, s2, face, 0, tl);
+    } else if (c.k === 'chameleon') {
+      const s2 = S * (0.4 + 0.6 * (c.sz ?? 1)); c._now = grid.tickNow ?? 0; c._stiff = c.frozen > c._now; RIG.size = s2 * 32 / t;
+      if (c.rz < 0.2) shadow(ctx, x, gy, 9 * s2, 1.8 * s2, 0.2); else if (c.at >= 0 && grid.tree[c.at]) drawTwig(ctx, x, y, S, c.x >= trunkAt(grid, c.at)[0] ? 1 : -1);
+      if (c.s === 'tongue') drawTongue(ctx, c, x, y, s2, face, cam.x + c.lx * t, cam.y + c.ly * t);
+      putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, s2, face, 0, c.rz < 0.1 ? tl : 0);
     } else if (c.k === 'hedgehog') {
       const s2 = S * (0.42 + 0.58 * (c.sz ?? 1)); c._now = grid.tickNow ?? 0; RIG.size = s2 * 32 / t;
       shadow(ctx, x, gy, 10 * s2, 2.4 * s2, 0.24);
@@ -414,7 +421,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
 }
 const grown = c => 0.5 + 0.5 * (c.sz ?? 1);                              // el escorpión joven, más chico; crece de a poco
 // Ancho y alto del cuerpo, en puntos, para que las llamas le queden a medida.
-const BULK = { orca: [50, 14], seal: [32, 10], penguin: [11, 21], polar: [36, 19], parrot: [8, 14], toucan: [10, 11], sloth: [18, 12], jaguar: [25, 13], caiman: [30, 8], anteater: [22, 12], monkey: [10, 13], turtle: [16, 7], tortoise: [15, 9], heron: [9, 17], eagle: [11, 12], vulture: [12, 13], duck: [10, 9], owl: [8, 11], scorpion: [12, 7], hedgehog: [12, 12], mole: [14, 8], crab: [10, 6], frog: [7, 5], bat: [8, 6], swallow: [6, 5], shark: [26, 9], whale: [40, 14] };
+const BULK = { orca: [50, 14], seal: [32, 10], penguin: [11, 21], polar: [36, 19], parrot: [8, 14], toucan: [10, 11], sloth: [18, 12], jaguar: [25, 13], caiman: [30, 8], anteater: [22, 12], monkey: [10, 13], turtle: [16, 7], tortoise: [15, 9], heron: [9, 17], eagle: [11, 12], vulture: [12, 13], duck: [10, 9], owl: [8, 11], scorpion: [12, 7], chameleon: [14, 12], hedgehog: [12, 12], mole: [14, 8], crab: [10, 6], frog: [7, 5], bat: [8, 6], swallow: [6, 5], shark: [26, 9], whale: [40, 14] };
 function burnStart(ctx, grid, c, x, y, S, timeMs, lit) {
   const now = grid.tickNow ?? 0, k = searNow(c, now);
   if (!(k > 0)) return;

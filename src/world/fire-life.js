@@ -11,7 +11,7 @@ import { burst } from '../core/fx.js';
 
 const WATER_OK = new Set(['duck', 'frog', 'caiman', 'turtle', 'heron', 'crab']);   // escapan metiéndose al agua
 const SWIMMERS = new Set(['pfish', 'tadpole', 'fish', 'shark', 'orca', 'ring', 'stranded']); // viven en el agua: no les llega
-const SPD = { polar: 0.1, seal: 0.025, penguin: 0.03, jaguar: 0.13, monkey: 0.11, sloth: 0.02, parrot: 0.1, toucan: 0.09, anteater: 0.07, frog: 0.08, scorpion: 0.045, hedgehog: 0.055, mole: 0.045, crab: 0.05, turtle: 0.03, tortoise: 0.022, caiman: 0.06, duck: 0.08, heron: 0.08 };
+const SPD = { polar: 0.1, seal: 0.025, penguin: 0.03, jaguar: 0.13, monkey: 0.11, sloth: 0.02, parrot: 0.1, toucan: 0.09, anteater: 0.07, frog: 0.08, scorpion: 0.045, chameleon: 0.035, hedgehog: 0.055, mole: 0.045, crab: 0.05, turtle: 0.03, tortoise: 0.022, caiman: 0.06, duck: 0.08, heron: 0.08 };
 const DIRS = Array.from({ length: 12 }, (_, k) => [Math.cos(k / 12 * Math.PI * 2), Math.sin(k / 12 * Math.PI * 2)]);
 
 function nearestFlame(grid, x, y, r) {
