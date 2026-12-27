@@ -19,7 +19,7 @@ import { remember } from './mind.js';
 import { tortoiseThought, tortoiseText } from '../world/tortoises.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { chameleonThought } from '../world/chameleons.js';
-import { freezing } from '../world/cold-blood.js?v=450';
+import { freezing } from '../world/cold-blood.js?v=451';
 import { hedgehogThought } from '../world/hedgehog.js';
 import { moleThought } from '../world/star-mole.js';
 import { scorpionThought } from '../world/scorpions.js';
