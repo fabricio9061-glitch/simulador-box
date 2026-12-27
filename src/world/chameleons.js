@@ -109,6 +109,10 @@ function spy(grid, o) {
   }
   return best;
 }
+function quarry(grid, o) {                                                // uno que ande por el suelo, a la vista
+  let best = null, bd = 5; for (const b of grid.bugs ?? []) if (BITE[b.k] >= 0.14 && b.k !== 'fly' && !b.gone && b.net == null && !(b.z > 0.3) && !(b.k === 'beetle' && b.s !== 'walk')) { const d = Math.hypot(b.x - o.x, b.y - o.y); if (d < bd && free(grid, b.x, b.y)) { bd = d; best = b; } }
+  return best;
+}
 function shoot(grid, rng, o, tick) {
   const b = o.prey, d = b && !b.gone ? Math.hypot(b.x - o.x, (b.y - (b.z ?? 0)) - (o.y - (o.z ?? 0))) : 9;
   if (d > REACH * 1.1) { o.prey = null; halt(o, 20); return; }
@@ -169,7 +173,7 @@ export function chameleonStep(w, grid, rng, o, tick, env) {
   }
   const day = sunny(env);
   switch (o.s) {
-    case 'down': o.z = Math.max(0, o.z - CLIMB); if (o.z > 0) return; { const p = o.goal != null ? perchAt(grid, o.goal) : null, y = o.y + 0.14; if (free(grid, o.x, y)) o.y = y; if (o.next === 'dig') { o.next = null; if (!digSpot(grid, rng, o)) halt(o, 60); return; } if (!p || !walkTo(grid, o, ...footOf(p), 'up')) { o.goal = null; halt(o, 30); } } return;
+    case 'down': o.z = Math.max(0, o.z - CLIMB); if (o.z > 0) return; { const p = o.goal != null ? perchAt(grid, o.goal) : null, y = o.y + 0.14; if (free(grid, o.x, y)) o.y = y; if (o.stalk) { const [a, b] = o.stalk; o.stalk = null; if (!walkTo(grid, o, a, b, 'on')) halt(o, 30); return; } if (o.next === 'dig') { o.next = null; if (!digSpot(grid, rng, o)) halt(o, 60); return; } if (!p || !walkTo(grid, o, ...footOf(p), 'up')) { o.goal = null; halt(o, 30); } } return;
     case 'up': { const p = perchAt(grid, o.at); if (!p) { o.at = -1; o.s = 'down'; return; } o.z = Math.min(p[2], o.z + CLIMB); o.x += clamp(p[0] - o.x, -0.01, 0.01); o.y += clamp(p[1] - o.y, -0.01, 0.01); if (o.z < p[2]) return; o.x = p[0]; o.y = p[1]; if (p[4]) o.face = p[4]; halt(o, 60 + Math.floor(rng() * 80)); return; }
     case 'walk': {
       if ((tick + Math.floor(o.ph * 10)) % 10 === 0 && day && o.next !== 'dig') { const b = spy(grid, o); if (b && (o.vf ?? 1) < 0.8) { o.keep = o.goal; o.prey = b; o.s = 'aim'; o.t = 26; return; } if (lookAround(grid, rng, o, env, tick)) return; }
@@ -212,6 +216,8 @@ function think(grid, rng, o, tick, env, day) {
   const bride = o.sex === 'M' && ready(o, env) ? findBride(grid, o, env, tick) : null, hungry = 1 - (o.vf ?? 1);
   const want = decide(o, tick, rng, { can: ['Rest', 'Hunt', 'Explore', ...(bride ? ['Court'] : [])], prey: 0.6, huntBelow: 0.9, extra: { Rest: 0.35 + (1 - (o.ve ?? 1)) * 0.6, Explore: 0.02 + hungry * 0.2, Hunt: hungry * 0.5, ...(bride ? { Court: 0.7 } : {}) } });
   if (want === 'Court') { if (leave(grid, o, pick(grid, rng, o, bride.x, bride.y, 2.4, tick))) return; o.no = bride.e; }
+  // Con hambre y un bicho a la vista, baja y se le acerca despacito, hasta que lo alcance la lengua.
+  if (want === 'Hunt' && hungry > 0.2) { const b = quarry(grid, o); if (b) { o.stalk = [b.x, b.y]; o.was = o.at; o.at = -1; o.goal = null; o.s = 'down'; tallyMove(grid, 'camaleonAcecha'); return; } }
   // Cazar es esperar: si hace rato que por acá no pasa nada, prueba en otra mata.
   if ((want === 'Hunt' && hungry > 0.25 && rng() < 0.45 + hungry * 0.5) || (want === 'Explore' && rng() < 0.6)) { if (leave(grid, o, pick(grid, rng, o, o.x, o.y, 5 + hungry * 6, tick))) return; }
   o.s = 'still'; o.t = 120 + Math.floor(rng() * 220);

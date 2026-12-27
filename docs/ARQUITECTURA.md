@@ -50,6 +50,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Las arañas, sus telas y lo que queda pegado | `world/spiders.js`, `render/spiders.js` |
 | La libélula y su cría | `world/dragonflies.js` |
 | Hormigas y abejas sin nido, buscando casa | `world/swarms.js` |
+| Los camaleones: el color según lo que sienten, la lengua, los duelos, los huevos | `world/chameleons.js` (`toneFor` decide el color; `at` es la mata o el árbol donde está; los pozos con huevos, en `critterState.chamNests`) y `render/chameleon-body.js`. Trepado, se ordena con los árboles aunque tenga altura (`sortedCritter`): si no, la mata lo tapa |
 | El erizo africano: la bola, la espuma, la ronda, las crías en fila | `world/hedgehog.js` (`balled`: está hecho una bola; las púas son su entrada en `DEFENSE`, y lo poco que le hace el veneno, en `TOUGH`, los dos en `ai/fight.js`) y `render/hedgehog-body.js` |
 | El topo de nariz estrellada: galerías, montoncitos, nadar, crías | `world/star-mole.js` (`deep`: está bajo tierra, así que ni se lo ve ni se lo caza ni choca con nada; `stroke`: nada porque quiere, `flood.js` no lo lleva a la orilla; `hills`: sus montoncitos, de a tres números) y `render/mole-body.js` |
 | La isoca y el bicho torito, bajo tierra | `world/toritos.js` |
