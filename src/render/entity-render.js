@@ -728,7 +728,7 @@ function workAct(w, e, job) {
   if (job.type === 'Leisure' || job.type === 'Council' || job.type === 'MakeUp' || job.type === 'Command' || job.type === 'Punish') return job.act ?? null;
   if (job.type === 'LendHand' || job.type === 'Mend') return job.hit ? 'hammer' : null;
   if (job.type === 'SeeDead' || job.type === 'Bury' || job.type === 'Farewell') return job.act ?? null;
-  if (job.type === 'Defend' || job.type === 'Raid') { const arm = w.get(e, 'Soldier')?.weapon; return !job.act ? null : arm === 'lanza' ? 'thrust' : arm === 'espada' ? 'slash' : 'guard'; }   // peleando de verdad, no parado al lado
+  if (job.type === 'Defend' || job.type === 'Succor' || job.type === 'Raid') { const arm = w.get(e, 'Soldier')?.weapon; return !job.act ? null : arm === 'lanza' ? 'thrust' : arm === 'espada' ? 'slash' : 'guard'; }   // peleando de verdad, no parado al lado
   if (job.type === 'Stand' || job.type === 'Repel') return job.a === 0 ? 'guard' : !job.act ? null : w.get(e, 'Soldier')?.weapon === 'lanza' || (w.get(e, 'Spear')?.uses ?? 0) > 0 && !w.get(e, 'Soldier')?.weapon ? 'thrust' : w.get(e, 'Soldier')?.weapon === 'espada' ? 'slash' : toolAct(w, e, 'chop');   // contra un animal, con lo que tenga (ai/stand.js)
   if (job.type === 'Breakdown') return job.lands ? 'guard' : null;
   if (job.type === 'FillDen') return job.act ?? (job.phase === 'fill' || job.phase === 'noise' ? (w.has(e, 'Hoe') ? 'hoe-' + w.get(e, 'Hoe').kind : 'rock') : null);
@@ -737,7 +737,7 @@ function workAct(w, e, job) {
   const act = MINES.has(job.type) ? 'pick' : ACT[job.type] ?? null;
   return act === 'chop' || act === 'pick' ? toolAct(w, e, act) : act;
 }
-const FIGHTS = new Set(['Defend', 'Raid', 'Stand', 'Repel', 'HuntGame', 'FillDen']), ARMED = act => act === 'thrust' || act === 'slash' || act === 'chop' || act === 'rock' || act === 'pick';
+const FIGHTS = new Set(['Defend', 'Succor', 'Raid', 'Stand', 'Repel', 'HuntGame', 'FillDen']), ARMED = act => act === 'thrust' || act === 'slash' || act === 'chop' || act === 'rock' || act === 'pick';
 const MINES = new Set(['Mine', 'MineIron', 'MineGold', 'MineObsidian']);   // (MineCoal: adentro no se ve; golpea solo mientras abren la boca)
 const ACT = { Chop: 'chop', Mine: 'pick', Build: 'hammer', Upgrade: 'hammer', Craft: 'hammer' };
 // Hacia dónde mira un aldeano visto de lejos, según a dónde camina.

@@ -1381,7 +1381,8 @@ export const VILLAGER_JOBS = {
     start(ctx, e, job) {
       const { w } = ctx, p = w.get(e, 'Position');
       let best = null, bd = Infinity;
-      for (const h of hostilesNear(w, ctx.village, ctx.tick, ctx.grid)) { const q = w.get(h, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; best = h; } }
+      for (const h of hostilesNear(w, ctx.village, ctx.tick, ctx.grid)) { const hb = w.get(h, 'Brain'); if (hb?.job?.type === 'Flee' || (hb?.retreat && ctx.tick < hb.retreat.until)) continue;   // al que ya se va no lo corre: si no, terminaba y volvía a empezar sin parar
+        const q = w.get(h, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; best = h; } }
       job.target = best; job.repathAt = 0; job.nextHit = 0; job.giveUpAt = ctx.tick + 900;
     },
     step(ctx, e, job) {
@@ -1635,7 +1636,7 @@ export const VILLAGER_JOBS = {
       const p = w.get(e, 'Position'), enemy = job.tv.id ?? 0;
       let foe = null, fd = 2.6; job.act = false;                   // enemigo cerca: va y pelea
       for (const o of w.query('Person', 'Health', 'Home')) {
-        if ((w.get(o, 'Home').village ?? 0) !== enemy || (job.skip?.o === o && tick < job.skip.until)) continue;
+        if (((w.get(o, 'Home').village ?? 0) !== enemy && w.get(o, 'Brain')?.job?.type !== 'Succor') || (w.get(o, 'Home').village ?? 0) === (village.id ?? 0) || (job.skip?.o === o && tick < job.skip.until)) continue;
         const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y) - (o === job.foe ? 0.8 : 0);   // no cambia de rival a cada paso
         if (d < fd && !w.get(o, 'Brain')?.inside && !yielded(w, o, tick) && (w.has(o, 'Soldier') || w.get(o, 'Health').hp > w.get(o, 'Health').max * 0.3)) { fd = d; foe = o; }
       }

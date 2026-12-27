@@ -28,6 +28,7 @@ import { WHALER_COST } from '../data/harvest.js';
 import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=450';
 import { workFactor } from '../world/society.js?v=450';
 import { hostilesNear, yielded } from '../world/military.js';
+import { succorScore } from '../world/succor.js';
 import { clayScore } from '../world/pottery.js';
 import { nextArm } from '../world/shield.js';
 import { wantedRecipe } from '../world/workshops.js';
@@ -77,7 +78,7 @@ const need = v => (1 - v) ** 2;           // 0 si está lleno, 1 si está vacío
 // si el hambre aprieta y no llevan nada encima (las bayas y la caza no dependen del almacén, que quedó cerca del volcán).
 const KEEP_EVAC = new Set(['FleeFire', 'Rescue', 'Flee', 'Follow', 'DrinkWater']);
 // Si se van a buscar un lugar más seguro (world/safe-place.js) no corre tanta prisa: por el camino escapan o se plantan ante un animal, y duermen si no dan más.
-const KEEP_TREK = new Set([...KEEP_EVAC, 'Stand', 'Defend', 'Repel', 'Hide']);
+const KEEP_TREK = new Set([...KEEP_EVAC, 'Stand', 'Defend', 'Succor', 'Repel', 'Hide']);
 function evacuating(ctx, e, o, n) {
   const { w } = ctx, carried = foodIn(w.get(e, 'Inventory')), hungry = n.hunger < 0.35, safe = ctx.village.evac.safe;
   const forage = o.Forage, rest = o.Rest;
@@ -102,6 +103,7 @@ function options(ctx, e) {
       const threat = hostilesNear(w, ctx.village, ctx.tick, ctx.grid).length > 0, b = ctx.village?.barracks;
       o.Flee = hp.hp < hp.max * 0.3 ? o.Flee : 0;                 // no huye salvo muy herido
       o.Defend = threat ? guardScore(ctx, e, true) : 0;       // lobos, osos o gente de otro reino que vino a atacar (world/invaders.js)
+      o.Succor = o.Defend > 0 ? 0 : succorScore(ctx, e);         // humo en un pueblo hermano (world/succor.js)
       for (const k of WORK) if (o[k]) o[k] *= 0.3;
       o.ArmUp = job === 'ArmUp' || nextArm(w, e, ctx.village) ? 0.4 : 0;
       o.Train = b != null && sol.xp < 120 ? (job === 'Train' ? 0.3 : 0.22) : 0;
@@ -552,7 +554,7 @@ function humanNeeds(ctx, e, n, job, adult) {
   };
 }
 
-const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Hunt', 'Defend', 'Stand', 'Protect', 'Threaten', 'Charge', 'LeadAway', 'Rescue', 'Evacuate', 'Sleep', 'DrinkWater', 'Drink', 'DenHide', 'DenFood', 'DenStay', 'BearCub', 'BearNurse', 'BearDuel', 'Contest', 'Scraps', 'Oust']);
+const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Hunt', 'Defend', 'Succor', 'Stand', 'Protect', 'Threaten', 'Charge', 'LeadAway', 'Rescue', 'Evacuate', 'Sleep', 'DrinkWater', 'Drink', 'DenHide', 'DenFood', 'DenStay', 'BearCub', 'BearNurse', 'BearDuel', 'Contest', 'Scraps', 'Oust']);
 // Las ganas de caminar: pocas, salvo que esté yendo a su bioma (world/habitat.js); de la nieve se va con apuro.
 const homePull = m => (m?.bio == null ? 0.08 : m.cold ? 1 : 0.55);
 export function think(ctx, e) {

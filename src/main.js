@@ -154,6 +154,7 @@ import { initFish, fishSystem, boatSystem, canDock, rescueStranded, BOATS } from
 import { techSystem, isUnlocked, TECH } from './world/tech.js';
 import { shieldLeft } from './world/shield.js';
 import { potterySystem, silt, upgradeOf, houseLook } from './world/pottery.js';
+import { smokeSystem } from './world/succor.js';
 import { militarySystem, rankOf, attackOf, WEAPONS } from './world/military.js';
 import { buildSystem, placePlan, demolish, KINDS, ITEM_NAMES, RESOURCES, bigKind, BUILD } from './world/build.js';
 import { roadSystem, roadCounts } from './world/roads.js';
@@ -851,6 +852,7 @@ function villageSystems(tick, towns) {
     familySystem(sw, tick);
     societySystem(sw, v, tick, village, grid);
     militarySystem(sw, grid, v, tick);
+    smokeSystem(world, grid, towns, v, tick);                     // el pueblo atacado pide ayuda con humo (succor.js)
     workshopSystem(sw, grid, v, tick);
     mineSystem(sw, grid, v, tick);                                // la mina de carbón
     potterySystem(sw, grid, v, tick);                             // vasijas y ladrillos de barro (pottery.js)
