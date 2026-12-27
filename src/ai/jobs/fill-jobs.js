@@ -8,7 +8,7 @@ import { tileOf } from '../senses.js';
 import { closeIn, spotFood, FEET } from '../reach.js';
 import { mindOf, remember } from '../mind.js';
 import { SPECIES } from '../../data/species.js';
-import { isSnake, VENOMOUS } from '../../data/snake-kinds.js?v=398';
+import { isSnake, VENOMOUS } from '../../data/snake-kinds.js?v=403';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst, floatText } from '../../core/fx.js';
 import { countOf, take, put } from '../../entities/inventory.js';

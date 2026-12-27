@@ -301,7 +301,7 @@ button,select,input{touch-action:manipulation}
 @media (pointer:coarse){
   .tip{opacity:0;transition:opacity 250ms}
   .tip.on{opacity:1}
-  .zoom{display:none!important}                                   /* se acerca con dos dedos; Ver todo y Aldea están en la pestaña Ver */
+  .zoom{display:none!important}                                   /* se acerca con dos dedos; Ver todo está en la pestaña Ver, y Aldeas, en Civilizaciones */
   .btn{min-height:40px}.btn.icon{min-width:40px}
   select{font-size:16px}
 }
@@ -500,8 +500,8 @@ button,select,input{touch-action:manipulation}
   :root{--dockH:calc(env(safe-area-inset-bottom,0px) + 58px)}
   body.holding{--dockH:calc(env(safe-area-inset-bottom,0px) + 108px)}
   .toolbar{left:0;right:0;bottom:0;width:auto;transform:none;gap:0;padding:0 var(--sr) env(safe-area-inset-bottom,0px) var(--sl);background:var(--glass-solid);border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.3);pointer-events:auto}
-  .dock{width:100%;max-width:420px;padding:3px 0;background:none;border:0;border-radius:0;box-shadow:none}
-  .dk{flex:1;width:auto;height:52px}
+  .dock{width:100%;max-width:420px;gap:0;padding:3px 0;background:none;border:0;border-radius:0;box-shadow:none}
+  .dk{flex:1 1 auto;width:auto;min-width:44px;padding:0 1px;height:52px}                /* cada botón, según su nombre: Civilizaciones es largo */
   .drawer,.drawer:has(.many){width:100%;max-width:none;max-height:none;padding:0;gap:4px;background:none;border:0;border-radius:0;box-shadow:none}
   .grab{height:16px;margin:0 0 -4px}
   .grab::before{top:6px}
@@ -531,7 +531,7 @@ button,select,input{touch-action:manipulation}
 @media (max-height:520px){
   :root,body.holding{--dockH:calc(env(safe-area-inset-bottom,0px) + 54px)}
   .toolbar,body.holding .toolbar{flex-direction:row;justify-content:center;align-items:center;gap:10px}
-  .dock{order:-1;flex:none;width:300px}
+  .dock{order:-1;flex:none;width:356px}
   .dk{height:48px}
   .drawer,.drawer:has(.many){flex:1;width:auto;padding:6px 0}
   .tiles,.tiles.many{margin-left:0;padding-left:0}
@@ -711,7 +711,7 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
 .tile.locked:active{animation:nope 260ms}
 @keyframes nope{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
 /* Todas las pestañas usan la misma barra: manija, un renglón arriba (buscar, pincel, una ayuda o los colores del mapa) y una fila que
-   se desliza. .big: dibujos que llenan todo el cuadro (Terreno, Divinidad, Ver); se achican para medir lo mismo que las especies. */
+   se desliza. .big: dibujos que llenan todo el cuadro (Terreno, Civilizaciones, Divinidad, Ver); se achican para medir lo mismo que las especies. */
 /* v234 — PC: el mismo menú bajo que en el celular. Una barra pegada al borde de abajo, con las especies en una sola fila que se
    desliza (rueda, flechas o la manija para verlas todas). --barh es el alto real de la barra (lo mide ui/tools.js). */
 .sarr{display:none}.strip{display:contents}
@@ -720,7 +720,7 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
   .toolbar:has(.many){left:0;right:0;width:100%;transform:none;border-width:1px 0 0}
   .dock,.held,.drawer{background:none;border:0;border-radius:0;box-shadow:none}
   .dock{padding:4px 0}
-  .dk{width:clamp(60px,6.2vw,76px);height:52px}
+  .dk{width:auto;min-width:clamp(60px,6.2vw,76px);padding:0 6px;height:52px}
   .dk:hover{transform:none}
   .held{padding:5px 0;border-bottom:1px solid var(--line)}
   .drawer:has(.many){flex-direction:column;align-items:stretch;gap:5px;width:100%;padding:0}
@@ -809,6 +809,6 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
 </main>
 <div class="menu" id="menu" data-screen="load"><div class="mhome"><div class="mtitle"><h1>Wild<em>mote</em></h1></div><div class="mload" id="mload" role="status"><span>Cargando…</span><i></i></div></div></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
-<script type="module" src="src/main.js?v=398" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
+<script type="module" src="src/main.js?v=403" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
 </body>
 </html>

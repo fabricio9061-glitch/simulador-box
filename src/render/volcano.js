@@ -1,15 +1,15 @@
 // Dibujo de los volcanes, con el mismo grano que el terreno de cerca (8 puntos por casilla y tramado):
 // el cono visto un poco de costado, la roca volcánica ya fría y la ceniza gris. La lava encendida está en render/lava.js.
 // Los bordes salen de mezclar las casillas vecinas (no de cuadrados), así quedan redondeados como la costa.
-import { TILE } from './terrain-render.js?v=398';
+import { TILE } from './terrain-render.js?v=403';
 import { hash } from '../core/rng.js';
 import { CONE_R, SKIRT, CONE_BASE, coneHalf } from '../world/volcano.js';
 import { burst } from '../core/fx.js';
 import { outlined } from './sprites.js';
 import { RGB, FIRST_LAND } from '../world/biomes.js';
 import { coldAt } from '../world/frost.js';
-import { footBiome } from './mountain.js?v=398';
-import { plateAt, noiseAt } from './lava-texture.js?v=398';
+import { footBiome } from './mountain.js?v=403';
+import { plateAt, noiseAt } from './lava-texture.js?v=403';
 
 const TX = 8;                                  // puntos por casilla (como el terreno de cerca)
 import { bayer, vnoise, bilerp } from './noise.js';
@@ -117,6 +117,10 @@ export function coneShape(dx, dy, sd) {
     shape.old = Math.max(shape.old, (1 - Math.abs(dx - mid) / Math.max(0.1, w)) * Math.min(1, (end - dy) * 2));
   }
   return shape;
+}
+// El volcán que se ve justo en ese punto (x, y en casillas), o null: la misma silueta que lleva el borde amarillo.
+export function coneAt(grid, x, y) {
+  return (grid.volcanoes ?? []).find(v => coneShape(x - v.x - 0.5, y - v.y - 0.5, coneSeed(grid, v)).up > 0.1) ?? null;
 }
 // El dibujo aparte es solo el cráter: el pozo y el borde de piedras quemadas. También guarda la silueta de toda la montaña, para
 // el borde amarillo cuando se la elige.
