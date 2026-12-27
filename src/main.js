@@ -43,7 +43,7 @@ import { drawBurnt, drawFires } from './render/fire.js?v=398';
 import { fireSystem } from './world/fire.js';
 import { clearRuinAt, nextTownId, reviveGhost, ruinSystem, ruinText } from './world/ruins.js?v=398';
 import { clearCone, clearConeOfBeings, volcanoSystem, ashSystem, evacSystem, addVolcano, nearestVolcano, triggerEruption, lavaAt, CONE_R } from './world/volcano.js';
-import { drawVolcanoes, drawCraters } from './render/volcano.js?v=398';
+import { drawVolcanoes, drawCraters, coneAt } from './render/volcano.js?v=398';
 import { drawLava } from './render/lava.js?v=398';
 import { initOres, ORE, ORE_NAME, ORE_ITEM, ORE_HITS } from './world/ores.js';
 import { isSierra as canDig, quarryLeft, QUARRY_LOADS } from './world/quarry.js';
@@ -1803,11 +1803,11 @@ function thingAt(sx, sy) {
   if (eg != null) return { k: 'egg', e: eg, d: ed };
   const bw = burrowAt(grid, wx, wy, Math.max(0.7, r)); if (bw) return { k: 'burrow', o: bw, d: Math.hypot(bw.x + 0.5 - wx, bw.y + 0.6 - wy) };
   { const od = bearDenAt(grid, wx, wy, Math.max(1.1, r)); if (od) return { k: 'osera', o: od, d: Math.hypot(od.x + 0.5 - wx, od.y + 0.35 - wy) }; }
+  { const tr = treeHit(wx, wy); if (tr) return tr; }                  // árboles, cactus, tocones, brotes, quemados y matas: se dibujan delante de la montaña, así que van antes que la mina, la cueva y el volcán
   const mn = (grid.coalMines ?? []).find(m => near(m.x + 0.5, m.y + 0.5, 1)); if (mn) return { k: 'mina', o: mn };
   const ck = (grid.caves ?? []).findIndex(c => near(c.x + 0.5, c.y + 0.2, 1.4)); if (ck >= 0) return { k: 'cave', o: grid.caves[ck], i: ck };
-  const vn = nearestVolcano(grid, wx, wy, CONE_R * 0.75); if (vn) return { k: 'volcano', o: vn };
-  { const tr = treeHit(wx, wy); if (tr) return tr; }
-  { const l = lilyAt(grid, wx, wy, Math.min(0.5, r * 0.3)); if (l) return { k: 'lily', o: l.c, d: l.d + 0.3 }; }                  // árboles, tocones, brotes, quemados y arbustos de bayas
+  { const v = coneAt(grid, wx, wy); if (v) return { k: 'volcano', o: v }; }   // solo donde se ve el volcán, no todo lo que tiene cerca
+  { const l = lilyAt(grid, wx, wy, Math.min(0.5, r * 0.3)); if (l) return { k: 'lily', o: l.c, d: l.d + 0.3 }; }
   { const o = oreNear(wx, wy, Math.min(r, 2.2)); if (o) return o; }   // de lejos la piedra es más chica que el dedo
   const fx = Math.floor(wx), fy = Math.floor(wy);                   // un campo de trigo (si no hay nada más cerca)
   if (grid.inside(fx, fy) && grid.farm?.[fy * grid.w + fx]) return { k: 'farm', i: fy * grid.w + fx };

@@ -118,6 +118,10 @@ export function coneShape(dx, dy, sd) {
   }
   return shape;
 }
+// El volcán que se ve justo en ese punto (x, y en casillas), o null: la misma silueta que lleva el borde amarillo.
+export function coneAt(grid, x, y) {
+  return (grid.volcanoes ?? []).find(v => coneShape(x - v.x - 0.5, y - v.y - 0.5, coneSeed(grid, v)).up > 0.1) ?? null;
+}
 // El dibujo aparte es solo el cráter: el pozo y el borde de piedras quemadas. También guarda la silueta de toda la montaña, para
 // el borde amarillo cuando se la elige.
 const cones = new Map();
