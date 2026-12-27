@@ -137,6 +137,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 
 - **Cada especie aparece en su bioma, y si está en otro camina hasta el mejor para ella** (26 dic: "cada especie debería aparecer en un bioma que le corresponda y igualmente pueden moverse luego a otro bioma si quieren"). No se mueren ni se entumecen por estar en la nieve: se van. Nada les prohíbe un bioma, y el jugador puede soltarlos donde quiera. Qué bioma le toca a cada una lo decidimos nosotros mirando cómo viven de verdad.
 - **De todo animal nuevo se busca antes en la web cómo se comporta de verdad**, y en el juego actúa así (26 dic: "vos busca el comportamiento de todo el google").
+- **Demasiadas moscas** (27 dic, con 1353 en su partida: "Necesitamos mas criaturas que controlen a las moscas"). Quiere que se controlen comiéndoselas, también de larvas: "Que los peces, los renacuajos y las libélulas jóvenes se las coman en el agua, antes de que vuelen", y que las larvas se vean "en tierra y agua como las orugas". Pidió además **libélulas junto al agua** ("ponen larvas en al agua tambien") y **arañas con telas** ("las arañas huevos"), territoriales entre ellas, con hembras que a veces se comen al macho. Las libélulas jóvenes comen larvas de mosca "porque mosquitos no hay".
 
 ## A dónde va
 

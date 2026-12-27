@@ -9,7 +9,7 @@
 // · A la serpiente no le escapan: la rodean con la cola parada y le bufan hasta que se va.
 // · A la mañana salen a la puerta y se paran a tomar sol de frente, con la panza oscura al calor.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { isSnake } from '../data/snake-kinds.js?v=411';
+import { isSnake } from '../data/snake-kinds.js?v=412';
 import { floatText, burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { hash } from '../core/rng.js';
@@ -143,7 +143,7 @@ export const GRUB = {
   },
   end(ctx, e, job) { if (!job.ok) memoOf(ctx.w.get(e, 'Brain')).grubAt = ctx.tick + 60; },
 };
-const BUG = { cricket: 'un grillo', hopper: 'un saltamontes', caterpillar: 'una oruga', ant: 'una hormiga', butterfly: 'una mariposa', fly: 'una mosca' };
+const BUG = { cricket: 'un grillo', hopper: 'un saltamontes', caterpillar: 'una oruga', ant: 'una hormiga', butterfly: 'una mariposa', fly: 'una mosca', maggot: 'una larva' };
 
 // ---- darles de comer a las crías y enseñarles ----
 const begging = (w, o) => isMeerkat(w, o) && !grown(w, o) && !w.get(o, 'Brain').kit && !w.get(o, 'Brain').asleep && (w.get(o, 'Needs')?.hunger ?? 1) < 0.85;

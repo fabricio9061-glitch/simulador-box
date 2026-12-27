@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v411 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v412 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -32,6 +32,16 @@ De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
    - **Probado antes de unirla:** un día en la 2026 y dos en 11 y 777: las colonias se mantienen o crecen, nadie pasa hambre, arreglan la torre, y el oso hormiguero y el cerdo hormiguero no las acaban. Una pareja soltada fundó un termitero, volaron después de la lluvia, y al guardar y abrir siguen siendo las mismas.
    - **Falta:** (1) en la ficha del termitero, la lista de quiénes viven (`moundFolk`) se corta en cada punto: ponerla en su propia sección con `secs: [sec(...)]` (`src/ui/card.js`) y `row` (`src/ui/card-bits.js`), como la ficha de la mina; (2) dice «N adentro» aunque algunas están afuera: que diga «N termitas»; (3) mirar los iconos y botones en Vida; (4) después de la unión no se volvió a probar: `revisar.mjs` en 2026, 11 y 777, y celular; (5) README, ARTE, ARQUITECTURA, REGLAS, número y publicar.
 3. **Buscar otros seres que sean solo dibujo o solo un número, y contarle al dueño cuáles son.** Empezado, sin contárselo todavía. Hasta ahora: las hormigas y las abejas que están adentro del nido se guardan como una cantidad, y al abrir la partida se crean otras. Por mirar: el punto amarillo que titila de noche (¿luciérnagas?): quién lo dibuja y si es alguien.
+- **Libélulas y arañas** (27 dic, las citas en REGLAS, «Demasiadas moscas»). La primera parte, las larvas de mosca, está hecha en la v412. **Libélulas y arañas: sin código y sin rama, solo investigadas** (se pausó por el límite de uso). En este orden, una por versión. Sirve de modelo `world/maggots.js` y la lista «Agregar una especie» de ARQUITECTURA.
+  - **Libélulas** (nps.gov, animaldiversity.org «Anax junius», hgic.clemson.edu, discoverwildlife.com):
+    - Adulta: vive cerca de un mes, caza de día junto al agua, en el aire, y acierta más de 9 de cada 10 veces. Come moscas, mariposas y abejas. El macho echa a los otros machos de su pedazo de orilla. La pareja va unida a poner los huevos en las plantas del agua, y tardan una semana o más en nacer.
+    - Cría: vive bajo el agua y sola, acecha quieta entre las plantas y dispara la mandíbula. Come larvas de mosca (pedido del dueño), renacuajos recién nacidos, pececitos y crías de libélula más chicas. Muda varias veces. Sale de noche o de madrugada trepando un tallo, deja la piel vacía y se seca las alas unas horas.
+    - Se las comen peces, ranas, aves y arañas.
+  - **Arañas de jardín** (*Araneus diadematus*: britishspiders.org.uk, uwm.edu/field-station, Wikipedia; robo de telas: PMC4610219; hermanas que se comen: Wikipedia «Spider cannibalism»):
+    - La tela atrapa a los que vuelan. Espera cabeza abajo en el centro, o escondida con un hilo de señal; envuelve y muerde. Si la molestan sacude la tela o se tira con un hilo.
+    - Territoriales: se pelean por las telas y gana la más pesada. El macho no hace tela, busca a la hembra por el olor de la seda y a veces ella se lo come; los grandes se salvan más.
+    - Cuida la bolsa de huevos hasta morirse. Las crías nacen todas juntas, quedan en una bola cerca de una semana y se dispersan. Entre hermanas se comen solo con hambre. No se encontró ninguna fuente de madres que coman a sus crías: contárselo al dueño.
+  - **Cuidado con las moscas:** ahora quedan entre 50 y 210 (11 días, 8 aldeanos, semillas 2026, 11 y 777; antes pasaban de mil). Cada cazador nuevo las baja: volver a medir y que no se extingan ni pasen hambre ranas, murciélagos y golondrinas.
 
 Lo que sigue son ideas ya habladas, sin empezar:
 
@@ -59,6 +69,7 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
+- Larvas de mosca (v412): que no trabe el celular con cientos de larvas a la vez en una isla de muchos días.
 - Ranas y charcos (v409): si ahora le parecen bien repartidas y si le gusta el charco. Probado con 10 ranas puestas en una laguna casi seca, de 2 a 4 días en 2026, 11 y 777: quedan una o dos en el charco y las demás viajan o se instalan en otras lagunas, sin muertes por hambre (alguna la cazan). Falta: una sequía que llegue sola, su partida, un año entero y un celular de verdad.
 - Cancelar proyectos (v408): si cancelan mucho o poco. Probado: 8 días con 10 aldeanos en 2026, 11 y 777 (ninguna o una obra cancelada por pueblo, y siguen creciendo) y partidas de la v398 con un campo lejano, que lo dejan en unos dos días. Falta: un pueblo grande, varios reinos, un año entero, la mudanza de un pueblo con muralla y un celular de verdad. En la 2026 una tumba quedó encimada con un campo (28,53): mirar si se repite.
 - Los guardias contra gente de otra aldea (v411): si ahora le parece que defienden bien. Probado en 2026, 11 y 777 con ataques armados a propósito: guerra con y sin guardias, guardias engripados o cansados, visita en paz y uno que viene a pegar sin guerra. Si los atacantes son más, todavía pueden ganar y saquear. Falta: una guerra que empiece sola en una partida larga, aldeas grandes con muralla, guardias de un pueblo hermano que vayan a ayudar (no está hecho) y un celular de verdad.

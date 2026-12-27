@@ -11,7 +11,9 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
 import { ringOf } from './critters.js';
-import { eatAlgae, algaeOf } from './algae.js';
+import { algaeOf } from './algae.js';
+import { newMaggot, meatRoom, BODY } from './maggots.js';
+import { spot } from './pond-life.js';
 import { coldTile } from './bug-cold.js';
 import { settle, takesCover, rainHit, shelter, overWater } from './fly-water.js';
 
@@ -34,8 +36,8 @@ function room(w, grid) {
 
 // Cuántas larvas caben en un lugar: un cadáver según la carne que tiene; la orilla de una laguna según su largo.
 function roomAt(w, grid, h) {
-  if (h?.t === 'carcass') return w.has(h.e, 'Carcass') && w.get(h.e, 'Carcass').meat > 5 ? 14 : 6;
-  if (h?.t === 'shore') { const L = grid.lakes?.[h.L]; return L && !L.sea && L.level > 8 ? Math.max(4, Math.min(80, ringOf(grid, L).tiles.length / 1.5)) : 0; }
+  if (h?.t === 'carcass') return w.has(h.e, 'Carcass') ? meatRoom(w.get(h.e, 'Carcass').meat) : 0;
+  if (h?.t === 'shore') { const L = grid.lakes?.[h.L]; return L && !L.sea && L.level > 8 ? Math.max(10, Math.min(36, ringOf(grid, L).tiles.length / 2)) : 0; }
   return 0;
 }
 const homeKey = h => (h?.t === 'shore' ? 'L' + h.L : h?.t === 'carcass' ? 'c' + h.e : null);
@@ -142,6 +144,8 @@ export function flyStep(w, grid, rng, b, tick, env) {
     settle(grid, b, tick, rng, overWater(grid, b) ? null : pos, move);   // si la agarra sobre el agua, al reparo más cercano; si no, cerca de su lugar (fly-water.js)
     return;
   }
+  // Sin una nubecita con quien volar, pasa casi todo el rato posada en el pasto: ahí no la ven ni las ranas ni los que cazan volando.
+  if (shore && b.lone && (b.vf ?? 1) > 0.5 && !overWater(grid, b) && (tick + Math.floor(b.ph * 1000)) % 240 < 170) { settle(grid, b, tick, rng, pos, move); return; }
   if (b.s === 'rest') b.s = 'buzz';
   b.perch = null;
   if ((b.ve ?? 1) < 0.12 && overWater(grid, b)) {                         // siente que no le da el cuerpo para seguir sobre el agua: se va a la orilla
@@ -168,7 +172,7 @@ export function flyStep(w, grid, rng, b, tick, env) {
 }
 
 // Cada 50 ticks: las hembras bien comidas ponen huevos donde comen (en la carne o en el agua de la orilla) y nacen las
-// moscas de los huevos que ya están listos. Si el lugar está lleno de moscas, sobreviven pocas larvas.
+// larvas de los huevos que ya están listos (cómo viven, en maggots.js). Si el lugar ya está lleno de larvas, no ponen ahí.
 export function flyLife(w, grid, rng, tick, env) {
   const bl = grid.bugLife, bugs = grid.bugs;
   if (!bl) return;
@@ -181,11 +185,18 @@ export function flyLife(w, grid, rng, tick, env) {
       if (!at) continue;
       bugs.push(newFly(at[0] + (rng() - 0.5) * 2, at[1] + (rng() - 0.5) * 2, tick, rng, h, { dies: tick + (1 + rng() * 6) * DAY }));
     }
+    for (let k = 0; k < n; k++) {                                        // y en el agua ya hay larvas de todas las edades: si no, por unos días no nacería ninguna
+      const L = (grid.lakes ?? [])[Math.floor(rng() * (grid.lakes?.length ?? 0))], h = L && !L.sea && L.level > 8 ? shoreSpot(grid, rng, L, rng() * grid.w, rng() * grid.h, 1e9) : null, p = h && !coldTile(grid, h.x, h.y) && spot(grid, L, rng, h.x, h.y, 1.3, true);
+      if (p) bugs.push(newMaggot(p[0], p[1], tick, rng, h, { g: rng() * 0.9 }));
+    }
     bl.flies = 0;
   }
   const flies = bugs.filter(b => b.k === 'fly' && !b.gone && b.s !== 'float');
-  const larvae = new Map();                                              // larvas que ya hay en cada lugar (huevos puestos que todavía no salieron)
+  const larvae = new Map(), grubs = bugs.filter(b => b.k === 'maggot' && !b.gone && b.s !== 'pupa');   // huevos y larvas que ya hay en cada lugar
+  for (const b of grubs) { const k = homeKey(b.home); if (k) larvae.set(k, (larvae.get(k) ?? 0) + 1); }
   for (const e of eggs) if (!e.done) { const k = homeKey(e.home); if (k) larvae.set(k, (larvae.get(k) ?? 0) + e.n); }
+  const mob = new Map(); for (const b of flies) if (b.home?.t === 'shore') mob.set(b.home.L, (mob.get(b.home.L) ?? 0) + 1);
+  for (const b of flies) b.lone = b.home?.t === 'shore' && mob.get(b.home.L) < 9;
   const snap = o => (o?.mi ? { e: o.e, mi: o.mi, gen: o.gen ?? 0 } : null);
   for (const b of flies) {
     if (b.sex !== 'F' || tick - b.born < DAY * 0.5) continue;
@@ -197,40 +208,39 @@ export function flyLife(w, grid, rng, tick, env) {
     }
     if ((b.vf ?? 0) < 0.45 || tick < (b.layAt ?? 0) || !b.home || b.home.t === 'herd') continue;   // (las del ganado van a poner a un cadáver o al agua)
     if (rng() > 0.12) continue;
+    const no = home => (larvae.get(homeKey(home)) ?? 0) >= roomAt(w, grid, home), wait = () => { b.layAt = tick + 300; b.moved = 0; b.layWhy = 'wait'; };   // ya está lleno: se guarda los huevos y prueba más tarde
     if (b.home.t === 'shore') {                                          // prueba el agua: ¿hay algas para las larvas? ¿ya está llena de larvas?
-      const L = grid.lakes?.[b.home.L], k = homeKey(b.home), full = (larvae.get(k) ?? 0) >= roomAt(w, grid, b.home) * 1.5;
+      const L = grid.lakes?.[b.home.L], full = no(b.home);
       if (L && (algaeOf(grid, L) < 0.1 || full) && (b.moved ?? 0) < 2 && Math.hypot(b.home.x - b.x, b.home.y - b.y) < 3) {
         const to = otherPond(grid, rng, b, L.id);
         if (to) { b.home = to; b.moved = (b.moved ?? 0) + 1; b.layAt = tick + 200; b.layWhy = full ? 'full' : 'bare'; continue; }   // se va a poner a otra laguna
       }
+      if (full || (L && algaeOf(grid, L) < 0.03)) { wait(); continue; }
       if (L) { const at = shoreSpot(grid, rng, L, b.home.x, b.home.y, 8); if (at) b.lay = at; }
-    }
+    } else if (no(b.home)) { wait(); continue; }
     const home = b.lay ?? b.home;
     const n = 10 + Math.floor(rng() * 12);
-    eggs.push({ x: home.t === 'shore' ? home.x : b.x, y: home.t === 'shore' ? home.y : b.y, n, home: home.t === 'shore' ? { ...home } : { t: home.t, e: home.e }, at: tick + Math.floor((0.7 + rng() * 0.6) * DAY), par: [snap(b), b.sp?.mi ? b.sp : snap(b)].filter(Boolean) });
+    eggs.push({ x: home.t === 'shore' ? home.x : b.x, y: home.t === 'shore' ? home.y : (homePos(w, grid, home)?.[1] ?? b.y) + BODY - 0.05, n, home: home.t === 'shore' ? { ...home } : { t: home.t, e: home.e }, at: tick + Math.floor((0.2 + rng() * 0.2) * DAY), par: [snap(b), b.sp?.mi ? b.sp : snap(b)].filter(Boolean) });
     const k = homeKey(home); if (k) larvae.set(k, (larvae.get(k) ?? 0) + n);
     b.layAt = tick + Math.floor(0.8 * DAY); b.vf -= 0.15; b.lay = null; b.moved = 0; b.layWhy = null;
   }
-  if (!flies.length && !eggs.length && tick - (bl.flyCame ?? -1e9) > 2 * DAY) {   // no queda ninguna: llegan algunas de los campos de alrededor
+  if (!flies.length && !eggs.length && !bugs.some(b => b.k === 'maggot' && !b.gone) && tick - (bl.flyCame ?? -1e9) > 2 * DAY) {   // no queda ninguna: llegan algunas de los campos de alrededor
     bl.flyCame = tick;
     for (let k = 0; k < 10; k++) { const p = { x: rng() * grid.w, y: rng() * grid.h }, h = findHome(w, grid, p, rng, 1e9), at = homePos(w, grid, h); if (at) bugs.push(newFly(at[0], at[1], tick, rng, h, { sex: k % 2 ? 'M' : 'F' })); }
   }
   if (!eggs.length) return;
-  const have = new Map();                                                // moscas que ya viven en cada lugar
-  for (const f of flies) { const k = homeKey(f.home); if (k) have.set(k, (have.get(k) ?? 0) + 1); }
   for (const e of eggs) {
     if (e.done || e.at > tick) continue;
     e.done = true;
     if (coldTile(grid, e.x, e.y)) continue;                              // en la nieve los huevos se hielan
-    let food = 1;                                                        // las larvas comen: la carne del cadáver o las algas del agua
-    if (e.home.t === 'carcass') { const c = w.has(e.home.e, 'Carcass') ? w.get(e.home.e, 'Carcass') : null; if (c) c.meat = Math.max(0, c.meat - e.n * 0.05); else food = 0.5; }   // se comieron la carne (o ya se pudrió y se enterraron como pupas)
-    else if (e.home.t === 'shore') { const L = grid.lakes?.[e.home.L]; food = L && eatAlgae(grid, L, e.n * 0.02) ? 1 : 0; }   // sin algas, las larvas se mueren de hambre
-    const k = homeKey(e.home), crowd = (have.get(k) ?? 0) / Math.max(1, roomAt(w, grid, e.home)), n = Math.round(e.n * food * Math.max(0, 1 - crowd * 0.8));   // si ese lugar ya está lleno de moscas, sobreviven pocas larvas (o ninguna)
-    if (k) have.set(k, (have.get(k) ?? 0) + n);
-    for (let q = 0; q < n; q++) {
-      const f = newFly(e.x + (rng() - 0.5) * 1.5, e.y + (rng() - 0.5), tick, rng, e.home.t !== 'shore' && !w.has(e.home.e, 'Position') ? null : { ...e.home });
-      if (e.par?.length) f.par = e.par;
-      bugs.push(f);
+    const L = e.home.t === 'shore' ? grid.lakes?.[e.home.L] : null;
+    if (e.home.t === 'shore' && !L) continue;
+    for (let q = 0; q < e.n; q++) {
+      let x = e.x + (rng() - 0.5) * 0.4, y = e.y + (rng() - 0.5) * 0.3;
+      if (L) { const p = spot(grid, L, rng, e.x, e.y, 1.3, true); if (!p) break; [x, y] = p; }   // (si el agua se retiró, se secaron)
+      const m = newMaggot(x, y, tick, rng, { ...e.home });
+      if (e.par?.length) m.par = e.par;
+      bugs.push(m);
     }
   }
   bl.flyEggs = eggs.filter(e => !e.done);

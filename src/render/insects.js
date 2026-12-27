@@ -1,10 +1,10 @@
 // Dibujo de panales e insectos (las flores, en flowers.js; los hormigueros son parte del suelo, en diggings.js), a la misma escala de píxel que el resto del arte (16 píxeles por casilla).
 // Los insectos se ven solo de cerca.
 import { isTall } from '../world/flower-room.js';
-import { TILE } from './terrain-render.js?v=411';
+import { TILE } from './terrain-render.js?v=412';
 import { HD_Z } from './hd.js';
 import { outlined } from './sprites.js';
-import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame } from './bug-frames.js?v=411';
+import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame } from './bug-frames.js?v=412';
 import { FLOWERS, BUTTERFLIES, HIVE_AT, bloomOf } from '../world/insects.js';
 
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -30,7 +30,8 @@ export function drawHivesFar(ctx, grid, cam) {
 // layer 'ground': los que van por el suelo (hormigas, saltamontes, mariposas posadas), antes que árboles y animales, que los tapan.
 // layer 'air': los que vuelan, encima de todo.
 const lastMs = { ground: 0, air: 0 };
-const onGround = (b, grid) => b.s === 'float' || (b.k === 'ant' && b.s !== 'wing') || b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar' || (b.k === 'butterfly' && b.s === 'sit' && !isTall(grid.flower?.[b.f]));   // la posada en un girasol va encima: el girasol se dibuja con los árboles
+const onMeat = b => b.k === 'maggot' && !b.wet && b.s === 'crawl' && b.home?.t === 'carcass';   // encima del cuerpo: va después de dibujarlo
+const onGround = (b, grid) => b.s === 'float' || (b.k === 'maggot' && !onMeat(b)) || (b.k === 'ant' && b.s !== 'wing') || b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar' || (b.k === 'butterfly' && b.s === 'sit' && !isTall(grid.flower?.[b.f]));   // la posada en un girasol va encima: el girasol se dibuja con los árboles
 // Orugas: de qué colores según la mariposa que van a ser (monarca, blanca de la col, azul, ...).
 const LARVA = [['#f2e8c8', '#1a1a1a', '#f2c230'], ['#8cc850', '#5a9a30', '#f2e070'], ['#7ab0a0', '#4a7a6a', '#e8f2ff'], ['#c8a060', '#8a6a3a', '#f2e8c8']];
 // pick: el insecto elegido por el jugador, que se dibuja con un borde amarillo alrededor (como todas las criaturas).
@@ -78,6 +79,11 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     }
     one(b);
   }
+  for (const e of grid.bugLife?.flyEggs ?? []) {                          // los huevos: en la carne o pegados en la orilla
+    if (e.done || (e.home.t === 'shore') !== (layer === 'ground')) continue;
+    const x = cam.x + e.x * t, y = cam.y + e.y * t; if (x < -20 || x > vw + 20 || y < -20 || y > vh + 20) continue;
+    show(flyEggFrame(e.home.t === 'shore'), x, y, 1, S * 0.6);
+  }
   if (layer === 'ground') for (const d of grid.drift ?? []) if (!d.gone) wet(d, cam.x + d.x * t, cam.y + d.y * t);
   // en el agua: el cuerpo aplastado contra la superficie y las onditas que hace al patalear (las que sienten los peces)
   function wet(b, x, y) {
@@ -92,6 +98,15 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     ctx.save(); if (b.dead) ctx.globalAlpha *= Math.min(0.85, Math.max(0, (b.until - (grid.tickNow ?? 0)) / 100));
     show(wetFlyFrame(kick ? Math.floor(timeMs / 70) % 2 : 0, b.dead), x + jig, y + bob, b.face ?? 1, S * 0.8);
     ctx.restore();
+  }
+  // larva de mosca: en la carne se arrastra a los empujones; en el agua cuelga de la superficie y nada a los latigazos
+  function grub(b, x, y) {
+    const g = b.g ?? 0, T = timeMs / 1000 + (b.ph ?? 0) * 3, a = ctx.globalAlpha;
+    if (!b.wet) { if (b.s === 'pupa') show(grubPupaFrame(false), x, y, b.face, S * 0.75); else show(grubFrame(Math.floor(T * 2.5) % 2, g > 0.45 ? 1 : 0), x, y - b.rz * t, b.face, S * (0.5 + 0.22 * g)); return; }
+    if (!over) ctx.globalAlpha = a * 0.85;                                // se ve a través del agua
+    if (b.s === 'pupa') show(grubPupaFrame(true), x, y + Math.round(Math.sin(T)) * 0.5 * S, b.face, S * 0.7);
+    else { const fast = b.s === 'dive' ? 14 : b.s === 'swim' ? 7 : 0; show(wrigglerFrame(fast ? [0, 1, 2, 1][Math.floor(T * fast) % 4] : Math.sin(T * 0.9) > 0.8 ? 0 : 1), x, y + 2 * S, b.face, S * (0.5 + 0.35 * g)); }
+    ctx.globalAlpha = a;
   }
   function one(b) {
     if (b.k === 'ant' && b.s !== 'wing') {                                // hormiga: dos puntitos oscuros (sin sombra ni suavizado: van pegadas al suelo)
@@ -112,6 +127,7 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     const sx = cam.x + b.rx * t, gy = cam.y + b.ry * t;
     if (sx < -20 || sx > vw + 20 || gy < -40 || gy > vh + 40) return;
     if (b.s === 'float') return wet(b, sx, gy);
+    if (b.k === 'maggot') return grub(b, sx, gy);
     const flying = b.rz > 0.08, ph = timeMs / 1000 * 6 + (b.ph ?? 0);
     let wx = 0, wz = 0;
     if (flying && b.k !== 'hopper' && b.k !== 'cricket') { wx = Math.sin(ph * 1.3) * 0.08; wz = Math.cos(ph * 1.7) * 0.05; }   // vuelo zigzagueante

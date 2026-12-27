@@ -6,8 +6,8 @@ import { floatText, burst } from '../../core/fx.js';
 import { put, take } from '../../entities/inventory.js';
 import { nameOf } from '../../world/family.js';
 import { practice } from '../../world/skills.js';
-import { foodOn, gap, humOf, tally } from '../../world/brawl.js?v=411';
-import { siteOf, lendTo, gaveHand, sorryFor, forgives, reconcile } from '../../world/together.js?v=411';
+import { foodOn, gap, humOf, tally } from '../../world/brawl.js?v=412';
+import { siteOf, lendTo, gaveHand, sorryFor, forgives, reconcile } from '../../world/together.js?v=412';
 
 const TPD = TICKS_PER_DAY;
 const arrived = (w, e) => !w.get(e, 'Mover').path.length;

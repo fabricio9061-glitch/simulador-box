@@ -2,12 +2,12 @@
 // · el cono de lo que ve (hasta dónde y hacia dónde mira) y el círculo de hasta dónde oye a alguien que corre;
 // · una línea hacia el peligro que está vigilando, o hacia donde sonó la alarma que oyó;
 // · los lugares que recuerda, cada uno con un cartelito pixel art (peligro, lo que comió ahí, agua); cuanto más fresco, más se ve.
-import { TILE } from './terrain-render.js?v=411';
-import { cada } from '../data/snake-kinds.js?v=411';
+import { TILE } from './terrain-render.js?v=412';
+import { cada } from '../data/snake-kinds.js?v=412';
 import { SPECIES } from '../data/species.js';
 import { sightOf, fovOf, heading, strength, hearRange, alarmFresh, OTHER } from '../ai/mind.js';
 import { FOODWEB, PRODUCERS, FISH_ID } from '../data/foodweb.js';
-import { mindIcon } from './mind-icons.js?v=411';
+import { mindIcon } from './mind-icons.js?v=412';
 import { sightC, hearC, headingC, sensesOf, dozing } from '../world/critter-mind.js';
 import { NOSE, scentTrail } from '../ai/smell.js';
 import { reachAt } from '../world/scent.js';
@@ -61,7 +61,7 @@ export const setWind = wd => { WIND = wd; };
 const PLANT = { pasto: ['grass', 'Buen pasto acá'], bayas: ['berry', 'Comió bayas acá'], miel: ['honey', 'Miel acá'], campo: ['wheat', 'Comió del campo acá'],
   hojas: ['leaf', 'Comió hojas acá'], frutos: ['berry', 'Comió frutos acá'], semillas: ['wheat', 'Semillas acá'], nectar: ['flower', 'Néctar acá'], algas: ['leaf', 'Algas acá'], cultivos: ['wheat', 'Comió del campo acá'], huevos: ['meat', 'Comió huevos acá'], alevines: ['fish', 'Comió alevines acá'],
   'carroña': ['meat', 'Comió carroña acá'], escondite: ['meat', 'Escondió su presa acá'], despensa: ['wheat', 'Su despensa'] };
-const BUG = new Set(['bee', 'butterfly', 'ant', 'fly', 'cricket', 'caterpillar', 'hopper', 'firefly', 'mosquito', 'beetle']);
+const BUG = new Set(['bee', 'butterfly', 'ant', 'fly', 'maggot', 'cricket', 'caterpillar', 'hopper', 'firefly', 'mosquito', 'beetle']);
 const BUGS = { has: k => BUG.has(k) || !!FOODWEB[k]?.bug };
 // (un pez: lo que pescó un pato, una garza, un cocodrilo...)
 function foodLook(k) {
