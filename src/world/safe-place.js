@@ -9,8 +9,8 @@ import { lifeStage } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf } from '../ai/mind.js';
 import { nameOf } from './family.js';
-import { chooseSite } from './settlers.js?v=424';
-import { settleAt } from './radiation.js?v=424';
+import { chooseSite } from './settlers.js?v=438';
+import { settleAt } from './radiation.js?v=438';
 import { campNear } from './ground.js';
 import { lavaNear } from './volcano.js';
 

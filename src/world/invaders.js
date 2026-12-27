@@ -12,13 +12,14 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { floatText, burst } from '../core/fx.js';
-import { findPath } from '../ai/pathfinding.js';
+import { blowNow, engage, jolt } from './melee.js?v=438';
 import { mindOf } from '../ai/mind.js';
 import { armedOf } from './armed.js';
-import { attackOf, giveUp, yielded } from './military.js';
+import { attackOf, giveUp, yielded, hostilesNear } from './military.js';
 import { nameOf } from './family.js';
 import { factionOf } from './kingdoms.js';
 import { opinion } from './social.js';
+import { spotted } from './watch.js?v=438';
 
 const FRESH = 150, CORE = 18, HOUR = TICKS_PER_DAY / 24;                 // cuánto dura un golpe en la memoria, y hasta dónde llega el pueblo sin mirar la frontera
 const at = (w, e) => w.get(e, 'Position'), far = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
@@ -66,7 +67,7 @@ export function invaders(w0, grid, village, tick) {
     if (!warWith(village, vid) || yielded(w, e, tick)) continue;
     const h = w.get(e, 'Health'), b = w.get(e, 'Brain');
     if ((!w.has(e, 'Soldier') && h.hp < h.max * 0.35) || b?.job?.type === 'Caravan') continue;   // un civil malherido ya no es amenaza
-    if (inTown(grid, village, at(w, e))) add(e);
+    if (inTown(grid, village, at(w, e), spotted(village, e, tick) ? 6 : 0)) add(e);   // al que ya vio venir el guardia de la frontera (watch.js) no hace falta esperarlo
   }
   Object.defineProperty(village, '_invaders', { value: { w, tick, list }, writable: true, enumerable: false, configurable: true });   // no se guarda
   return list;
@@ -96,11 +97,14 @@ function alarm(ctx, e, L) {
 }
 
 // ---- el guardia ----
+// Dormido no se entera de nada: lo despierta el grito del que está de guardia (o de cualquiera que los vea), un golpe, o que le pasen al lado.
+const roused = (ctx, e, b, L) => (b.alertUntil ?? 0) > ctx.tick || hitNow(b, ctx.tick) || L.concat(hostilesNear(ctx.w, ctx.village, ctx.tick, ctx.grid)).some(x => far(at(ctx.w, e), at(ctx.w, x)) < (b.inside ? 3 : 5));
 // Cuántas ganas tiene de salir a defender (tarea Defend). beasts: hay lobos u osos rondando.
 export function guardScore(ctx, e, beasts) {
   const { w, grid, tick, village } = ctx, h = w.get(e, 'Health'), b = w.get(e, 'Brain'), L = invaders(w, grid, village, tick);
-  if (h.hp < h.max * 0.3) return 0;
+  if (h.hp < h.max * 0.3 || (b.asleep && !roused(ctx, e, b, L))) return 0;
   if (!L.length) {                                                       // por un lobo no vuelve el que está lejos, marchando a la guerra
+    if (b.job?.type === 'Watch' && (b.alertUntil ?? 0) < tick && !hostilesNear(w, village, tick, grid).some(x => spotted(village, x, tick))) return 0;   // está de ronda: si la ve, primero la espanta (watch.js)
     const p = at(w, e), c = village?.center;
     return beasts && c && Math.hypot(p.x - c[0], p.y - c[1]) < 28 && !yielded(w, e, tick) ? 1.7 : 0;
   }
@@ -172,25 +176,17 @@ export const REPEL_JOBS = {
     step(ctx, e, job) {
       const { w, grid, tick, rng, village } = ctx, x = job.foe;
       if (x == null || !w.has(x, 'Health') || ++job.t > 700) return 'DONE';
-      const p = at(w, e), q = at(w, x), h = w.get(e, 'Health'), f = w.get(x, 'Health'), b = w.get(e, 'Brain'), mv = w.get(e, 'Mover'), war = warWith(village, townOf(w, x));
+      const q = at(w, x), h = w.get(e, 'Health'), f = w.get(x, 'Health'), b = w.get(e, 'Brain'), war = warWith(village, townOf(w, x));
       if (yielded(w, x, tick) || !stillFoe(ctx, x) || h.hp < h.max * 0.4 || !inTown(grid, village, q, 3)) return 'DONE';   // se rindió, se fue, o ya no puede más
       job.label = `${job.who != null && job.who !== e && w.has(job.who, 'Person') ? `Defiende a ${nameOf(w, job.who)} de` : 'Le hace frente a'} ${nameOf(w, x)}, ${job.a >= 1 ? 'con el arma en la mano' : job.a > 0 ? 'con la herramienta en la mano' : 'a las piñas'}`;
       job.act = false;
-      if (far(p, q) > 1.4) {
-        if (tick >= (job.pathAt ?? 0) || !mv.path.length) {
-          const path = findPath(grid, Math.floor(p.x), Math.floor(p.y), Math.floor(q.x), Math.floor(q.y), { adjacent: true, maxNodes: 1200 });
-          if (!path) { b.unreach = { x, until: tick + 120 }; return 'FAIL'; }
-          mv.path = path; job.pathAt = tick + 10;
-        }
-        mv.run = true; return 'RUNNING';
-      }
-      mv.path.length = 0; mv.run = false; job.act = true; p.dir = 'side'; if (Math.abs(q.x - p.x) > 0.1) p.face = q.x > p.x ? 1 : -1;
-      if (tick < job.next) return 'RUNNING';
-      job.next = tick + 22 + Math.floor(rng() * 8);
+      const near = engage(ctx, e, x, job, { maxNodes: 1200 });
+      if (near === 'no') { b.unreach = { x, until: tick + 120 }; return 'FAIL'; }
+      job.act = near === 'there';
+      if (blowNow(ctx, e, job, near === 'there', 22 + Math.floor(rng() * 8)) !== 'hit') return 'RUNNING';
       const dmg = (4 + 7 * Math.min(1.4, job.a)) * (0.7 + 0.6 * rng());
       f.hp = Math.min(f.hp, Math.max(f.max * 0.25, f.hp - dmg)); f.cause = 'pelea';   // lo corren entre todos, no lo matan
-      if (!job.a) b.swing = tick - 3;
-      burst(q.x, q.y - 0.5, 'dust', rng); floatText(q.x, q.y - 1, '¡Zas!', '#ffb070'); tally(grid, 'vecinoPega');
+      jolt(ctx, x, e); burst(q.x, q.y - 0.5, 'dust', rng); floatText(q.x, q.y - 1, '¡Zas!', '#ffb070'); tally(grid, 'vecinoPega');
       return giveUp(w, x, e, tick) || (!war && sendOff(ctx, e, x)) ? 'DONE' : 'RUNNING';
     },
     end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.repel = null; b.swing = null; ctx.w.get(e, 'Mover').run = false; },

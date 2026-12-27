@@ -1,7 +1,7 @@
 // Los mundos guardados: en el navegador (IndexedDB) o, en el programa de Windows, en archivos (escritorio/partidas.cjs). Cada mundo tiene su propio lugar, con hasta dos copias: la
 // automática (`auto`) y la que se guarda a mano (`manual`, para poder volver a ese momento). Antes iban en localStorage,
 // que tiene 5 MB para todo: con dos copias de un mundo crecido ya no entraba y el guardado fallaba sin avisar.
-import { KEYS, fetchSaved } from './save.js';
+import { KEYS, fetchSaved, toText } from './save.js?v=438';
 
 const RESCUE = 'simuladorbox.rescate';                                 // copia de último momento, al cerrar la página
 const cache = new Map();                                               // fichas: { id, name, seed, size, start, auto, manual }
@@ -46,7 +46,7 @@ const card = (data, info) => {
 // info = { day, people, animals, thumb }: lo que muestra la lista sin tener que abrir la partida.
 // closing: además deja una copia al instante, por si la página se cierra antes de que termine de escribir.
 export function save(kind, data, info, closing = false) {
-  const w = card(data, { [kind]: { ...info, savedAt: data.savedAt } }), json = JSON.stringify(data);
+  const w = card(data, { [kind]: { ...info, savedAt: data.savedAt } }), json = toText(data);
   if (closing && !disk) try { localStorage.setItem(RESCUE, JSON.stringify({ w: { ...w, auto: { ...w.auto, thumb: null } }, savedAt: data.savedAt, data: json })); } catch {}
   return write(w, kind, json);
 }

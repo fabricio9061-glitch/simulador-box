@@ -7,7 +7,8 @@
 // · Ninguno de los dos arma nido: usan un hueco en el tronco de un árbol grande. Ahí la hembra empolla y el macho le trae comida.
 // Cada uno es un individuo: su carácter, su memoria (dónde comió, dónde lo asustaron) y lo que decide (ai/critter-brain.js).
 import { rateAt, dislike, outOfPlace, nearestHome } from './habitat.js';
-import { SNAKES } from '../data/snake-kinds.js?v=424';
+import { SNAKES } from '../data/snake-kinds.js?v=438';
+import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { PHASE_DAYS } from './climate.js';
 import { hash } from '../core/rng.js';
@@ -218,12 +219,29 @@ function land(grid, o) {                                                 // no q
   if (o.z > 0.02) { o.z = Math.max(0, o.z - 0.05); return; }
   o.s = 'perch'; o.t = 400; o.on = null;
 }
+// Hace días que por acá no hay fruta: se va con su pareja a otro grupo de árboles, en el bioma que sea, y duerme allá (ai/moving.js).
+function moveAway(grid, rng, o, tick, dt) {
+  if (o.young || o.eggs || o.mate?.eggs || hasNestlings(grid, o)) return false;
+  if (o.mv) { if ((o.vf ?? 1) > 0.65) settle(o, tick); else if (tick - o.mv.at > 2 * TICKS_PER_DAY) o.mv = null; return false; }
+  if (!dt || !restless(o, dt)) return false;
+  const far = setOff(o, tick, rng);
+  for (let k = 0; k < 10; k++) {
+    const a = k < 1 ? o.mv.a : rng() * 6.283, r = 24 + rng() * 26, x = far && k < 2 ? far.x : o.x + Math.cos(a) * r, y = far && k < 2 ? far.y : o.y + Math.sin(a) * r;
+    if (x < 2 || y < 2 || x > grid.w - 3 || y > grid.h - 3) continue;
+    const t = treeNear(grid, rng, x, y, 6); if (t < 0 || rateAt(grid, o.k, t % grid.w, (t / grid.w) | 0, o.likes) === 'bad' || !flyTo(grid, o, t)) continue;
+    o.mv.a = Math.round(Math.atan2(((t / grid.w) | 0) - o.y, t % grid.w - o.x) * 100) / 100; o.home = t; o.likes = grid.map.bio[t];
+    if (o.mate && !o.mate.gone && !o.mate.young) { o.mate.home = t; o.mate.mv = { ...o.mv, with: 1 }; o.mate.lean = 0; o.mate.likes = o.likes; }
+    tallyMove(grid, o.k + 'SeMuda'); return true;
+  }
+  o.mv = null; return false;
+}
 function choose(w, grid, rng, o, tick, env) {
   const dt = Math.min(600, tick - (o.strayAt ?? tick)); o.strayAt = tick;
   if (!hasNestlings(grid, o) && !o.eggs && !o.mate?.eggs && outOfPlace(o, rateAt(grid, o.k, o.x, o.y, o.likes), grid.map.bio[Math.floor(o.y) * grid.w + Math.floor(o.x)], dt, mindOfC(o), o.vf ?? 1)) {   // fuera de la selva: vuela para allá (habitat.js)
     const g = nearestHome(grid, o.k, o.x, o.y); o.astray = undefined;
     if (g && flyTo(grid, o, treeNear(grid, rng, g[0], g[1], 8))) { if (!o.young) o.home = -1; const E = (grid.eth ??= {}); E['vuelve_' + o.k] = (E['vuelve_' + o.k] ?? 0) + 1; return; }
   }
+  if (moveAway(grid, rng, o, tick, dt)) return;
   const S = KINDS[o.k], vf = o.vf ?? 1, lack = 1 - vf, kids = hasNestlings(grid, o), keen = vf < FULL || kids;
   let fruit = keen ? fruitTree(grid, o, Math.min(S.r, 5 + lack * S.r + (kids ? 8 : 0)), tick) : -1;
   if (fruit < 0 && lack > 0.25) { const q = o.mem ? bestMemory(o, 'food', o.x, o.y, 40, tick) : null; if (q && Math.hypot(q.x - o.x, q.y - o.y) > 3) { const t = treeNear(grid, rng, q.x, q.y, 1.5); if (t >= 0 && t !== o.on) fruit = t; } }

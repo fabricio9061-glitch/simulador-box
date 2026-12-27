@@ -9,6 +9,8 @@
 //   murciélago: a otra cueva · mono: la tropa va detrás del guía a otro monte · cangrejo: cava su cueva en otra parte de la playa
 //   oso hormiguero, tortuga de tierra y los animales grandes: caminan con rumbo fijo; las manadas, detrás de la que guía
 //   el que está en un bioma que no es el suyo se vuelve a uno que le sirva (world/habitat.js): o.mv lleva bio, adónde va
+//   suricata, tejón de la miel, cerdo hormiguero: al salir a buscar comida (Grub, OpenMound) piden onwardSpot; si no, volvían siempre a su madriguera
+//   loro, tucán: la pareja vuela a otro grupo de árboles y duerme ahí (jungle-birds.js)
 //   abejas y hormigas: la colonia entera se va a otro árbol o hace otro hormiguero (insects.js)
 // (El búho, el pato, la garza, el jaguar, el tiburón y la mosca ya se mudaban por su cuenta. Los peces no pueden salir del agua.)
 //
@@ -40,7 +42,7 @@ function feel(lean, food, days, dry = false, low = LOW) {
 
 // ---- criaturas chicas ----
 // Cuántos días de hambre aguanta cada una en su lugar antes de pensar en irse (según lo que tarda en vaciarse su panza).
-const WAIT_C = { caiman: 2.4, frog: 1.4, eagle: 1.3, vulture: 2.2, bat: 0.7, monkey: 1, scorpion: 3, crab: 2, anteater: 0.8, tortoise: 2 };
+const WAIT_C = { caiman: 2.4, frog: 1.4, eagle: 1.3, vulture: 2.2, bat: 0.7, monkey: 1, scorpion: 3, chameleon: 1.6, hedgehog: 0.9, mole: 0.7, crab: 2, anteater: 0.8, tortoise: 2, parrot: 0.9, toucan: 0.9 };
 // ¿Ya no aguanta más acá? Se llama cada `every` ticks. dry: se está quedando sin agua.
 export function restless(o, every, dry = false) {
   o.lean = r3(feel(o.lean ?? 0, Math.min(o.vf ?? 1, o.k === 'caiman' || o.k === 'frog' ? 1 : (o.vw ?? 1) + 0.25), every / DAY, dry));

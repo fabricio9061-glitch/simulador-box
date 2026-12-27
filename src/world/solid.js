@@ -54,7 +54,7 @@ function bigShapes(grid, w) {
     else if (st.hall) add(box('house', p.x - 2.8, p.y - 1.2, p.x + 2.8, p.y + 1.15, e));
     else if (st.kind === 'pile' || st.kind === 'stash') add(ell('pile', p.x, p.y + 0.1, 0.42, 0.34));
     else if (st.kind === 'well') add(ell('well', p.x, p.y + 0.05, 0.55, 0.42));
-    else if (st.kind === 'memorial') add(ell('memorial', p.x, p.y + 0.35, 0.4, 0.2));
+    else if (st.kind === 'memorial') add(ell('memorial', p.x, p.y + 0.4, st.rank && st.rank !== 'gov' ? 0.45 : 0.25, 0.14));
     else if (st.kind === 'plaza') add(ell('fire', p.x, p.y + 0.3, 0.7, 0.35));
     else if (st.kind !== 'dock') add(box('house', p.x - 1.62, p.y - 1.05, p.x + 1.62, p.y + 0.82, e));
     if (st.hall && st.kind === 'camp') { const [fx, fy] = fireSpot(grid, p); add(ell('fire', fx, fy - 0.2, 0.55, 0.25)); }
@@ -151,9 +151,9 @@ export function spotBeside(grid, x, y, ox, oy) {
 }
 
 // ---- las criaturas chicas (patos, ranas, monos, jaguares...): cada una camina con su propio código; esto corrige su paso ----
-const R = { polar: 0.28, seal: 0.2, penguin: 0.09, parrot: 0.08, toucan: 0.08, sloth: 0.14, duck: 0.12, frog: 0.05, heron: 0.12, tortoise: 0.14, turtle: 0.16, anteater: 0.25, scorpion: 0.06, crab: 0.08, monkey: 0.12, jaguar: 0.28, caiman: 0.3, owl: 0.08, eagle: 0.12, vulture: 0.15, swallow: 0.05 };
+const R = { polar: 0.28, seal: 0.2, penguin: 0.09, parrot: 0.08, toucan: 0.08, sloth: 0.14, duck: 0.12, frog: 0.05, heron: 0.12, tortoise: 0.14, turtle: 0.16, anteater: 0.25, scorpion: 0.06, chameleon: 0.07, hedgehog: 0.1, mole: 0.07, crab: 0.08, monkey: 0.12, jaguar: 0.28, caiman: 0.3, owl: 0.08, eagle: 0.12, vulture: 0.15, swallow: 0.05 };
 const CLIMBS = new Set(['monkey', 'sloth', 'parrot', 'toucan', 'jaguar', 'owl', 'swallow']);
-export const walker = c => R[c.k] != null && !c.gone && !c.away && !(c.z > 0.12) && c.cp == null && !c.climb && !c.nest?.on;
+export const walker = c => R[c.k] != null && !c.gone && !c.deep && !c.stroke && !c.away && !(c.z > 0.12) && c.cp == null && !c.climb && !c.nest?.on;
 // Los paredones (height.js). Muchas van derecho a donde quieren: si en el medio hay uno, busca la vuelta por las cuestas y la sigue
 // (c.round) hasta pasarlo. Si no hay forma, después de un rato lo baja como puede.
 const NO_WALL = new Set(['parrot', 'toucan', 'owl', 'eagle', 'vulture', 'swallow', 'heron']);

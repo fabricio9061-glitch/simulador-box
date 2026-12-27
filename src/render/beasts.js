@@ -2,12 +2,14 @@
 // cerdo y oso. Cada uno con sus medidas, su andar, sus posturas, su cabeza y su color (el de sus genes), y lo que hace en
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=424';
-import { isSnake } from '../data/snake-kinds.js?v=424';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=424';
-import { motion, bake, now, blink, clamp } from './rig-kit.js?v=424';
-import { babyScaled, chickPal } from './young.js?v=424';
-import { activity } from './rig.js?v=424';
+import { tickNow } from '../ai/mind.js';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=438';
+import { isSnake } from '../data/snake-kinds.js?v=438';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=438';
+import { motion, bake, now, blink, clamp } from './rig-kit.js?v=438';
+import { babyScaled, chickPal } from './young.js?v=438';
+import { activity } from './rig.js?v=438';
+import { snakeCanvas } from './snake-body.js?v=438';
 import { SPECIES } from '../data/species.js';
 
 const CREAM = '#f1ead8';
@@ -571,6 +573,7 @@ export function beastBody(e, o) {
   if (sp === 'elephant') { if (mode === 'sleep' && !baby) mode = 'doze'; else if (act === 'touch' || act === 'spray' || act === 'dust') mode = 'stand'; }   // el grande duerme parado; la cría, echada
   let gape = 0, tear = 0;
   if (act === 'snarl') { gape = Math.sin(t * 7 + s.q * 5) > -0.3 ? 0.7 : 0.35; if (sp === 'bear') mode = 'alert'; }   // gruñe mostrando los dientes, sin tirar el mordisco todavía
+  else if (mode === 'bite' && o.brain?.job?.hitAt != null) gape = 1;          // el mordisco que llega
   else if (mode === 'bite') { if (t >= (s.lungeAt ?? 0)) { s.lungeU = t + 0.18; s.lungeAt = t + 0.35 + Math.random() * 0.6; } gape = t < s.lungeU ? 1 : 0.2; }
   else if (mode === 'eat') { tear = Math.max(0, Math.sin(t * 5 + s.q * 6)); gape = tear > 0.5 ? 0.6 : 0.2; }
   else if (mode === 'graze') tear = Math.sin(t * 7 + s.q * 4) > 0.5 ? 0.3 : 0;   // arranca el pasto a tirones
@@ -584,6 +587,7 @@ export function beastBody(e, o) {
   else if (mode === 'lick') gape = Math.sin(t * 6 + s.q * 4) > 0 ? 0.35 : 0;
   if ((sp === 'wolf' || sp === 'fox' || sp === 'dog') && (mode === 'run' || mode === 'flee')) gape = 0.35;   // jadea
   if (sp === 'bear' && act !== 'snarl' && mode === 'alert' && now(s, 'roar', t, 6, 14, 1.2) >= 0) gape = 1;
+  if (o.brain?.reel != null && tickNow() - o.brain.reel < 4 && tickNow() >= o.brain.reel) gape = 1;   // le acaban de pegar: abre la boca, dolorido (world/melee.js)
   // la mente manda: si vigila mientras pasta, levanta la cabeza
   const scan = o.brain?.job?.scan;
   if ((mode === 'graze' || mode === 'root') && scan) mode = 'alert';
@@ -656,101 +660,15 @@ function bald(Bd, Pc, n, q) {
 }
 
 // ---------------------------------------------------------------- serpiente
-// Sin patas: el cuerpo es una cadena que sigue el camino de la cabeza. Las curvas quedan quietas contra el suelo mientras
-// el cuerpo se desliza por ellas (como una serpiente de verdad); al acechar o enojarse levanta el cuello en S, lista para
-// tirar el mordisco; saca la lengua a ratos (más cuando huele presa); dormida, enroscada.
-// Cada una con su forma: cuántos eslabones, qué gorda, y su dibujo en el lomo.
-const SNAKE = {
-  snake: { n: 16, fat: 0.92, mark: 'bars' },
-  viper: { n: 13, fat: 1.3, mark: 'patches', horns: true, wedge: 1.25 },
-  cobra: { n: 18, fat: 1, mark: 'plain', hood: true },
-  boa: { n: 27, fat: 1.08, mark: 'saddles', wedge: 1.1 },
-};
-// Las manchas del lomo, a lo largo del cuerpo (u: desde la cola). len: su largo.
-function snakeMarks(sp, len, c, spot, dk) {
-  const m = SNAKE[sp].mark, out = [], g = Math.max(1, len / 23);
-  if (m === 'bars') { for (let u = 2; u < len - 4; u += 3) out.push([u, 0.15, 1.5, dk]); out.push([len - 2.2, -0.1, 1.9, spot], [len - 3.8, -0.1, 1.6, '#2a2a1c']); }   // las rayitas del costado y el collar amarillo y negro
-  else if (m === 'patches') for (let u = 2; u < len - 2; u += 3.6) out.push([u, -0.45, 2.2, spot]);
-  else if (m === 'plain') for (let u = 5; u < len - 5; u += 6) out.push([u, 0, 1.7, mix(c, dk, 0.55)]);
-  else for (let u = 2; u < len - 3; u += 5 * g) { out.push([u, -0.4, 3.3 * g, u < len * 0.28 ? '#7a3226' : spot]); out.push([u, -0.5, 1.4 * g, mix(c, '#e8d0a8', 0.45)]); }   // sillas de montar oscuras; en la cola, rojizas
-  return out;
-}
+// Sin patas y vista desde arriba: la postura y el dibujo están en snake-body.js.
 function snakeBody(e, o) {
-  const t = o.t / 1000, k = o.shrink ?? 1, sp = o.species ?? 'snake', F = SNAKE[sp], G = Math.max(k / 0.55, 0.6);
+  const t = o.t / 1000, sp = o.species ?? 'snake';
   let h = HOLD.get(e);
   if (!h) HOLD.set(e, h = { id: e });
   h.seen = t;
   const s = motion(h, o.x, o.y, 0, t);
   s.pick = !!o.pick; s.fps = o.fps ?? 30;
-  const act = activity(sp, o.brain, o.mover), asleep = act === 'sleep' || act === 'lie';
-  s.trk = (s.trk ?? 0) + Math.min(s.step, s.dt * 60);
-  const raise = act === 'hood' ? 2.1 : act === 'stalk' || act === 'bite' || act === 'snarl' || act === 'alert' || act === 'stare' || act === 'hes' || act === 'air' ? 1 : 0;   // (oliendo: la lengua más seguido)
-  s.rs = (s.rs ?? 0) + (raise - (s.rs ?? 0)) * Math.min(1, s.dt * 6);
-  if (act === 'bite' && t >= (s.lungeAt ?? 0)) { s.lungeU = t + 0.15; s.lungeAt = t + 0.4 + Math.random() * 0.8; }
-  const lunge = t < (s.lungeU ?? 0) ? 1 : 0;
-  if (t >= (s.tongueAt ?? 0)) { s.tongueU = t + 0.3 + Math.random() * 0.3; s.tongueAt = t + (1 + Math.random() * 3) / (raise ? 3 : 1); }
-  const belly0 = act === 'belly', tongue = belly0 || (!asleep && t < s.tongueU && Math.sin(t * 45) > -0.3);
-  const c = o.color ?? SPECIES[sp].colors[0], back = shade(c, 0.7), pale = mix(c, '#f0e0a0', 0.55), spot = SPECIES[sp].spot;
-  if (act === 'buried') {                                                // hundida en la arena: se ven los ojos y los cuernitos
-    const blink1 = Math.sin(t * 0.9 + (e % 7)) > 0.97, key = `bajo|${o.color}|${blink1}|${tongue}`, sand = '#c9974f';
-    return bake(s, key, 26, 12, () => {
-      const X = 12, Y = 9;
-      px(X, Y - 1, c); px(X + 1, Y - 1, c); px(X + 2, Y - 1, c); px(X + 3, Y, back); px(X - 1, Y, c); px(X, Y, c); px(X + 1, Y, c); px(X + 2, Y, c);
-      px(X, Y - 3, back); px(X, Y - 2, back); px(X + 2, Y - 3, back); px(X + 2, Y - 2, back);
-      if (!blink1) { px(X, Y - 1, '#f4d860'); px(X + 2, Y - 1, '#f4d860'); }
-      if (tongue) px(X + 4, Y, '#d23a4a');
-    }, '#cb9653');
-  }
-  const N = F.n, seg = 1.5 * G * (sp === 'viper' ? 1.12 : 1), len = seg * (N - 1), pts = [], coil = act === 'coil', squeeze = act === 'squeeze', rolled = coil || squeeze || asleep, side = sp === 'viper';
-  const moving = s.v > 0.02 || act === 'wriggle' || act === 'climb', tk = act === 'wriggle' ? t * 9 : act === 'climb' ? t * 6 : s.trk, fat = F.fat * Math.max(1, G * 0.85);
-  for (let i = 0; i < N; i++) {
-    const v = i / (N - 1), th = (v < 0.1 ? 2.6 : v < 0.24 ? 3 : v < 0.7 ? 3.7 : v < 0.84 ? 2.6 : v < 0.95 ? 1.6 : 0.8) * (i < 2 ? Math.min(fat, 1.15) : fat);
-    let x = len * 0.42 - i * seg, y;
-    if (rolled) { x = 0; y = 0; }                                         // enroscada: se dibuja por vueltas, más abajo
-    else if (belly0) { x *= 0.8; y = -th / 2 - Math.max(0, Math.sin(i * 0.8 + 1)) * 1.6; }   // floja, retorcida
-    else {
-      const w = Math.sin((x + tk) * (side ? 0.62 : 0.42 / Math.max(1, G * 0.8))) * (moving ? 1 : 0.4);
-      y = -th / 2 - Math.max(0, w) * (side && moving ? 3.2 : sp === 'boa' ? 2 : 1.2);        // la víbora de la arena anda de costado: levanta el cuerpo en lazos
-      if (side && moving) x = x * 0.78 + w * 1.6;
-      const up = act === 'hood' || s.rs > 1.05 ? 8 : 5;
-      if (i < up && s.rs > 0.02) { const u = (up - i) / up; y -= s.rs * u * u * 7 * Math.min(1.35, G); x -= s.rs * (1 - u) * 2 - lunge * 3 * u + Math.max(0, s.rs - 1) * i * -0.9; }   // el cuello en S
-    }
-    pts.push([x, y, th]);
-  }
-  const W = Math.ceil((len * 1.15 + 14) / 2) * 2, H = Math.ceil(22 * Math.max(1, G * 0.9)) + (F.hood ? 6 : 0), pulse = squeeze ? Math.round(Math.sin(t * 3) * 1.4) : asleep || coil ? (Math.sin(t * 1.1) > 0.6 ? 1 : 0) : 0, key = act.slice(0, 2) + pulse + pts.map(p => Math.round(p[0] * 2) + ',' + Math.round(p[1] * 2)).join(';') + (tongue ? 1 : 0) + (o.color ?? '');
-  const hood = F.hood && s.rs > 1.2 ? Math.min(1, (s.rs - 1.2) / 0.7) : 0;
-  return bake(s, key, W, H, () => {
-    if (rolled) {                                                         // las vueltas: cada una un anillo; primero el medio de atrás y después el de adelante, de abajo para arriba
-      const r = 1.95 * fat, base = H - r - (coil ? 2 : 0.4), R0 = (4.6 + fat * 1.2) * Math.max(1, G * 0.86) + pulse * 0.4, turns = squeeze ? 3 : sp === 'boa' ? 3 : 2, ring = snakeMarks(sp, 26, c, spot, back), dark = shade(c, 0.5);
-      if (coil) for (let x = 1; x < W - 1; x++) { const y = H - 3 + Math.round(Math.sin(x * 0.2) * 0.7); px(x, y - 1, '#a87c4a'); px(x, y, '#8a6238'); px(x, y + 1, '#5e4024'); }   // la rama
-      let top = base;
-      for (let q = 0; q < turns; q++) {
-        const R1 = squeeze ? R0 : R0 * (1 - q * 0.27), cy = base - q * r * (squeeze ? 1.45 : 1.05), arc = f => Array.from({ length: 9 }, (_, i) => { const a = f + i / 8 * Math.PI; return [W / 2 + Math.cos(a) * R1, cy - Math.sin(a) * R1 * 0.34, r * (sp === 'boa' && q === 0 ? 0.92 : 1)]; });
-        flesh(arc(0), { base: back, back, belly: c, bellyAt: 0.8 }, { fur: { n: 0.1, s: 1.6 } });
-        const f = arc(Math.PI); flesh(f, { base: c, back: c, belly: pale, bellyAt: 0.55, spot: back }, { spots: ring, seam: true, u: q * 9, fur: { n: 0.1, s: 1.6 } });
-        if (q) for (let i = 1; i < 8; i++) { const [x, y] = f[i]; px(Math.round(x), Math.round(y + r + 0.4), dark); px(Math.round(x) + 1, Math.round(y + r + 0.4), dark); }
-        top = cy;
-      }
-      if (coil) flesh([[W / 2 - R0 * 0.8, base + 1, r * 0.7], [W / 2 - R0 * 0.95, base + 4, r * 0.4]], { base: '#7a3226' }, {});   // la punta de la cola, colgando
-      pts[0][0] = R0 * (squeeze ? 0.5 : 0.35); pts[0][1] = top - H - r * (squeeze ? 0.9 : 0.55) + (coil ? 1 : 0);
-    }
-    // el cuerpo de una sola pieza, con su luz; en el lomo, el dibujo de cada una
-    const S = pts.slice().reverse().map(([x, y, th]) => [W / 2 + x, H + y - (coil ? 1 : 0), th / 2 + 0.15]);
-    if (belly0) flesh(S, { base: pale, back: pale, belly: c, bellyAt: 0.7, spot: back }, { spots: Array.from({ length: 6 }, (_, i) => [3 + i * len * 0.14, 0, 1.2, shade(pale, 0.72)]), fur: { n: 0.08, s: 1.6 } });
-    else if (!rolled) flesh(S, { base: c, back: c, belly: pale, bellyAt: 0.45, spot: back }, { spots: snakeMarks(sp, len, c, spot, back), fur: { n: 0.12, s: 1.6 } });
-    const [hx, hy] = pts[0], X = Math.round(W / 2 + hx), Y = Math.round(H + hy - (coil ? 1 : 0)), wd = (F.wedge ?? 1) * Math.min(1.35, Math.max(1, G * 0.85));
-    if (hood > 0) {                                                       // el capuchón: el cuello abierto, con sus dos rayas claras
-      const r = 1.6 + hood * 2.3;
-      flesh([[W / 2 + hx - 1, H + hy + 7, 1.8], [W / 2 + hx - 1, H + hy + 4, r], [W / 2 + hx - 0.6, H + hy + 1.4, r * 0.86], [W / 2 + hx, H + hy - 0.4, 1.7]], { base: c, back, belly: pale, bellyAt: 0.8 }, { seam: true });
-      for (const d of [2, 3, 5]) { px(X, Y + d, pale); if (hood > 0.6) px(X + 1, Y + d, pale); }
-      px(X - 2, Y + 3, spot); px(X + 2, Y + 3, spot);
-    }
-    flesh([[W / 2 + hx - 0.5, H + hy - (coil ? 1 : 0), 1.9 * wd], [W / 2 + hx + 2.2 * wd, H + hy + 0.3 - (coil ? 1 : 0), 1.3]], { base: belly0 ? pale : c, back: belly0 ? pale : back, belly: pale, bellyAt: 0.3 }, { seam: true });
-    if (sp === 'boa') { px(X - 1, Y, spot); px(X, Y, spot); px(X + 1, Y, spot); }   // la raya que le cruza el ojo
-    if (F.horns) { px(X, Y - 3, back); px(X, Y - 2, back); px(X + 1, Y - 3, back); }
-    px(X + 1, Y - 1, asleep || belly0 ? back : '#f0d050'); if (!asleep && !belly0) px(X + 2, Y - 1, '#1a1410');
-    if (tongue) { const q = Math.round(4 * wd); px(X + q, Y, '#d23a4a'); px(X + q + 1, Y - 1, '#d23a4a'); px(X + q + 1, Y + 1, '#d23a4a'); }
-  }, shade(c, 0.4));
+  return snakeCanvas(s, o.act ?? activity(sp, o.brain, o.mover), { ...o, species: sp });
 }
 
 // El mismo cuerpo, para cuando se muere (dead.js): sus medidas y sus colores.
@@ -775,7 +693,7 @@ export function beastFrame(sp, o = {}) {
   if (c) return c;
   if (STILLS.size > 700) STILLS.clear();
   if (isSnake(sp)) {
-    c = snakeBody({}, { species: sp, color: o.color, shrink: k, x: 0, y: 0, t: 0, pick: o.pick, brain: pose === 'lie' ? { asleep: true } : null });
+    c = snakeBody({}, { species: sp, color: o.color, shrink: k, x: 0, y: 0, t: 0, pick: o.pick, act: pose === 'lie' ? 'sleep' : pose === 'pose' ? 'pose' : 'stand' });
   } else {
     const D = deadDef(sp, { color: o.color, sex: o.sex, young: o.young, shrink: k, seed: q }), D0 = B[sp], P = { ...D, src: D }, Bd = newBody(P), step = pose === 'stepA' ? 0.1 : pose === 'stepB' ? 0.6 : 0, mode = pose === 'lie' ? 'lie' : step ? 'walk' : 'stand';
     Bd.ph = Bd.br = 0;
