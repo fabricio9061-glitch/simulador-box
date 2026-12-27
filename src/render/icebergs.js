@@ -7,10 +7,10 @@ import { rgba } from './rig.js?v=410';
 import { tuft } from './flesh.js?v=410';
 import { bergsOf, radius, rim, firm } from '../world/icebergs.js?v=410';
 
-const Q = 32, KEPT = new Map();                                          // puntos por casilla
-const SNOW = ['#8e9ec2', '#b0bfdd', '#cfdaed', '#e6edf7', '#f6f9fd'].map(rgba), WALL = ['#4f8fbe', '#6fb0d6', '#93cbe6', '#b9e1f1', '#dcf2fa'].map(rgba), PICK = rgba('#f2c94c');
+export const Q = 32; const KEPT = new Map();                                          // puntos por casilla
+export const SNOW = ['#8e9ec2', '#b0bfdd', '#cfdaed', '#e6edf7', '#f6f9fd'].map(rgba), WALL = ['#4f8fbe', '#6fb0d6', '#93cbe6', '#b9e1f1', '#dcf2fa'].map(rgba), PICK = rgba('#f2c94c');
 const veil = (hex, a) => ((rgba(hex) & 0xffffff) | (Math.round(a * 255) << 24)) >>> 0;
-const DEEP = ['#3f9fb4', '#58bcc8', '#7fd6d8'].map(h => [0.2, 0.34, 0.5, 0.62].map(a => veil(h, a))), FOAM = veil('#eaf8ff', 0.85);
+export const DEEP = ['#3f9fb4', '#58bcc8', '#7fd6d8'].map(h => [0.2, 0.34, 0.5, 0.62].map(a => veil(h, a))), FOAM = veil('#eaf8ff', 0.85);
 
 function paint(b, picked) {
   const R = radius(b), big = firm(b), H = b.flat ? 3 : big ? Math.round(6 + Math.min(8, R * 2.6)) : 2, half = Math.ceil((R * 1.32 + 0.3) * Q), up = Math.ceil(R * 1.32 * b.q * Q) + (b.flat ? 6 : big ? 84 : 6), W = half * 2, T = up + Math.ceil((R * 1.32 * b.q + 0.35) * Q) + H + 4;

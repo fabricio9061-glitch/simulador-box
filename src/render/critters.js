@@ -34,6 +34,8 @@ import { drawLilies } from './lilies.js?v=410';
 import { padBy } from '../world/lilies.js';
 import { drawOrca } from './orca.js?v=410';
 import { drawBergs } from './icebergs.js?v=410';
+import { drawIsles } from './ice-isle.js?v=410';
+import { isleAt } from '../world/ice-isle.js';
 import { onIce } from '../world/icebergs.js?v=410';
 import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=410';
 
@@ -130,6 +132,7 @@ function spreadStill(grid, list, timeMs) {
     const z = c.z ?? 0;
     if (c._lx == null || Math.abs(c.x - c._lx) + Math.abs(c.y - c._ly) + Math.abs(z - c._lz) > 0.002) c._mt = timeMs;   // se movió
     c._lx = c.x; c._ly = c.y; c._lz = z; c.ox = c.oy = c.oz = 0;
+    if (c.k === 'frog' && c.s === 'under') continue;                       // bajo el agua cada una ya eligió su lugar (world/frog-pool.js): correrla la sacaba al barro
     if (c.gone || (c.k === 'bat' && (c.s === 'roost' || c.s === 'hib')) || c.k === 'ring' || c.k === 'fish' || c.k === 'pfish' || c.k === 'tadpole' || c.k === 'krill' || c.k === 'whale' || c.k === 'orca' || ((c.k === 'monkey' || c.k === 'anteater' || c.k === 'sloth') && c.mom) || ((c.k === 'parrot' || c.k === 'toucan') && c.nest) || (c.k === 'crab' && (c.s === 'hole' || c.s === 'hib')) || (c.k === 'scorpion' && tucked(c))) continue;
     if (inNest(grid, c)) { const k = c.k + (c.home ?? c.nest); if (!broods.has(k)) broods.set(k, []); broods.get(k).push(c); continue; }
     if (c.sit || (c.k === 'penguin' && (c.s === 'sit' || c.s === 'nest')) || (c.k === 'seal' && c.mom)) continue;                                                  // echada en el medio, sobre los huevos
@@ -216,10 +219,10 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
   if (layer === 'ground' && !far) drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt);   // huevos y renacuajos de las ranas   // cuevas de cangrejo y nidos de tortuga
   lily();                                                                 // los nenúfares: arriba de los peces y debajo de los patos y las ranas
   pace.k = k; pace.hold = layer === 'ground' && cam.z >= HD_Z; pace.dark = dark;
-  if (layer === 'ground' && grid.critterState?.bergs?.length) {           // primero los que nadan, después el hielo, y arriba los que están parados en él
-    const top = [], low = []; for (const c of list) (!c.gone && ((STANDS.has(c.k) && !c.under && !(c.z > 0.3) && onIce(grid, c.x, c.y)) || c.s === 'spy' || c.s === 'breach') ? top : low).push(c);
+  if (layer === 'ground' && (grid.critterState?.bergs?.length || grid.map.peaks?.length)) {           // primero los que nadan, después el hielo, y arriba los que están parados en él
+    const top = [], low = []; for (const c of list) (!c.gone && ((STANDS.has(c.k) && !c.under && !(c.z > 0.3) && (onIce(grid, c.x, c.y) || isleAt(grid, c.x, c.y))) || c.s === 'spy' || c.s === 'breach') ? top : low).push(c);
     top.sort((a, b) => a.y - b.y); drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, low, k, true);
-    drawBergs(ctx, grid, cam, vw, vh, timeMs, pick?.k === 'berg' ? pick.o : null); if (top.length) drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, top, k, true);
+    drawIsles(ctx, grid, cam, vw, vh); drawBergs(ctx, grid, cam, vw, vh, timeMs, pick?.k === 'berg' ? pick.o : null); if (top.length) drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, top, k, true);
   } else drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k);
   drawAfter(ctx, grid, cam, vw, vh, timeMs, layer, list, far, SB);
 }

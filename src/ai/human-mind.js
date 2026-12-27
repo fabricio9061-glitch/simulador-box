@@ -29,6 +29,7 @@ import { bowScores, bowThought } from './jobs/bow-jobs.js?v=410';
 import { settleScore } from './jobs/settle-jobs.js';
 import { fillThought, fillText } from './jobs/fill-jobs.js';
 import { farewellThought } from '../world/farewell.js';
+import { quitThought } from '../world/give-up.js?v=410';
 import { placeThought } from '../world/safe-place.js?v=410';
 import { coalThought } from './jobs/coal-jobs.js';
 import { whaleThought } from './jobs/whale-jobs.js?v=410';
@@ -192,7 +193,7 @@ export function humanThought(w, e, tick, fem) {
   }
   const hp = w.get(e, 'Health'); if (hp?.venom > 0.5) return `¡Ay, cómo duele! Me picó ${hp.venomBy === 'escorpión' ? 'un escorpión: tengo que mirar dónde piso' : biterName(hp.venomBy)}.`;
   const ds = farewellThought(w, e, tick) || brawlThought(w, e, tick) || bowThought(w, e) || basketThought(w, e); if (ds) return ds;
-  const pt = placeThought(w, e, tick); if (pt) return pt;
+  const pt = placeThought(w, e, tick) || quitThought(w, e, tick); if (pt) return pt;
   const sh = shelterThought(w, e); if (sh) return sh;
   const od = ordersThought(w, e, tick); if (od) return od;
   const tg = togetherThought(w, e, tick); if (tg) return tg;

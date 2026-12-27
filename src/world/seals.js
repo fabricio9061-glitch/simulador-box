@@ -10,12 +10,12 @@ import { PHASE_DAYS } from './climate.js';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { frostTile } from './frost.js';
-import { scared, notices, fleeScale } from './critter-mind.js';
+import { scared, notices, fleeScale, mindOfC } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { dangerAt } from '../ai/mind.js';
 import { bond } from '../ai/relations.js';
-import { coldShore, seaAt, amble, goTo, swimSpot, landingNear, seaBy, catchNear, chaseFish, menaces, iceNear, iceOf, refuge, lurking, hopStep, surfacing, ENOUGH } from './cold-shore.js';
+import { coldShore, seaAt, amble, goTo, swimSpot, landingNear, seaBy, catchNear, chaseFish, menaces, iceNear, iceOf, refuge, lurking, hopStep, surfacing, setOut, voyage, tripLabel, ENOUGH } from './cold-shore.js';
 
 const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
 const NURSE = 1.6 * DAY, MOLT = 3 * DAY, GROWN = 0.7 * YEAR;            // hasta cuándo mama, cuándo se pone gris y cuándo es grande
@@ -77,6 +77,7 @@ export function sealStep(w, grid, rng, o, tick, env) {
   }
   // en el agua
   if (!wet) { toSea(grid, o); return; }
+  if (o.trip && !o.fish) { if (voyage(grid, rng, o, tick, CRUISE, true)) return; o.t = 0; }
   if (o.fish) { const r = chaseFish(grid, rng, o, FISHING, tick); if (!r) return; o.t = 0; o.up = tick + 50; }
   if ((o.nap ?? 0) > tick) return;                                       // flotando dormida, con la nariz afuera
   if (!amble(grid, o, o.tx, o.ty, CRAWL, CRUISE, 0.06) && --o.t > 0) {
@@ -84,6 +85,7 @@ export function sealStep(w, grid, rng, o, tick, env) {
     return;
   }
   const kid = nursling(grid, o), hungry = (o.vf ?? 1) < 0.75, tired = tick > (o.dryAt ?? 0);
+  if (!kid && setOut(grid, rng, o, tick, 0.02 + mindOfC(o).curious * 0.08)) return;   // a la isla de hielo, o de vuelta a la costa
   const want = decide(o, tick, rng, { can: ['Eat', 'Explore', ...(tired ? ['Rest', 'Sleep', 'Social'] : [])], night: env.night, food: 0.5, alone: 0.6, add: kid && tick - (o.fedKid ?? 0) > DAY * 0.25 ? { Rest: 0.9 } : { Rest: 0.12 } });
   if (want === 'Eat' && hunt(grid, o, hungry ? 16 : 9)) return;
   if (want === 'Rest' || want === 'Sleep' || want === 'Social') {
@@ -150,9 +152,9 @@ export function sealDay(grid, rng, list, tick, env, cs) {
   return news;
 }
 function putIn(grid, rng, list, tick, n, sex = null, ashore = false) {
-  const C = coldShore(grid), land = C.land.length >= ENOUGH ? C.land : C.ice, first = land[Math.floor(rng() * land.length)], near = land.filter(i => Math.hypot(i % grid.w - first % grid.w, ((i / grid.w) | 0) - ((first / grid.w) | 0)) < 9);
+  const C = coldShore(grid), land = C.isle.length > 8 ? C.isle : C.land.length >= ENOUGH ? C.land : C.ice, first = land[Math.floor(rng() * land.length)], near = land.filter(i => Math.hypot(i % grid.w - first % grid.w, ((i / grid.w) | 0) - ((first / grid.w) | 0)) < 9);
   for (let k = 0; k < n; k++) {
-    const i = near[Math.floor(rng() * near.length)], x = i % grid.w + 0.5, y = ((i / grid.w) | 0) + 0.55, p = seaBy(grid, x, y, 3), dry = ashore && k % 3 === 0 && land === C.land;
+    const i = near[Math.floor(rng() * near.length)], x = i % grid.w + 0.5, y = ((i / grid.w) | 0) + 0.55, p = seaBy(grid, x, y, 3), dry = ashore && k % 3 === 0 && land !== C.ice;
     if (!p && !dry) continue;
     list.push(newSeal(sex ?? (k % 3 === 1 ? 'M' : 'F'), dry ? x : p[0], dry ? y : p[1], rng, { s: dry ? 'rest' : 'swim', t: dry ? Math.floor(rng() * 600) : 0, born: tick - Math.floor((2 + rng() * 6) * YEAR) }));
   }
@@ -171,6 +173,7 @@ export function releaseSeal(grid, x, y, rng, tick) {
 // ---- la ficha ----
 export function sealDoing(c, tick) {
   if (c.fish) return 'persiguiendo un pez bajo el agua';
+  if (tripLabel(c) && c.s === 'swim') return tripLabel(c);
   if ((c.nap ?? 0) > tick) return 'flotando dormida, con la nariz afuera';
   return { swim: 'nadando cerca de la costa', out: 'volviendo a la orilla', crawl: 'arrastrándose por la orilla', rest: c.ice ? (tick - (c.peril ?? -1e9) < 240 ? 'arriba del hielo: abajo andan las orcas y no se tira' : 'descansando arriba del hielo') : 'descansando en la orilla', nurse: 'dándole la teta a su cría', back: 'arrastrándose hacia el agua', flee: c.safe ? '¡escapando! Busca un hielo o la orilla donde treparse' : '¡escapando!',
     pup: c.mom ? 'en la orilla, esperando a su madre' : 'sola en la orilla: vive de la grasa que juntó hasta que le crezca el pelo gris' }[c.s] ?? 'en la costa';

@@ -11,6 +11,7 @@ import { RAD_PAINTED } from './terrain.js';
 import { tough } from './mutants.js?v=410';
 import { valueNoise } from './noise.js';
 import { demolish } from './build.js';
+import { fieldOwner } from './farm.js';
 import { tileAt } from './anywhere.js';
 import { infect } from '../ai/vitality.js';
 import { remember } from '../ai/mind.js';
@@ -117,9 +118,11 @@ export function settleAt(w, grid, v, [x, y], tick, keep = 0.4) {          // kee
   for (let ty = Math.max(0, oy - 26); ty <= Math.min(grid.h - 1, oy + 26); ty++) for (let tx = Math.max(0, ox - 26); tx <= Math.min(W - 1, ox + 26); tx++) {   // campos, cercas y planos de antes
     const i = ty * W + tx; if ((grid.terr?.[i] ?? id) === id && (grid.built[i] || grid.plan[i] || grid.farm[i])) demolish(grid, tx, ty);
   }
+  for (const i of [...grid.farmList]) if (fieldOwner(grid, i) === id) demolish(grid, i % W, (i / W) | 0);   // y lo que tenían más lejos: si no, seguían con el campo de la aldea vieja
+  for (const i of [...grid.planList]) if (grid.planOwner[i] === id) demolish(grid, i % W, (i / W) | 0);
   const p = w.get(v.storage, 'Position'), st = w.get(v.storage, 'Structure'), inv = w.get(v.storage, 'Inventory');
   grid.blocked[oy * W + ox] = 0; p.x = x + 0.5; p.y = y + 0.5; if (st.kind !== 'stash') grid.blocked[y * W + x] = 1;
   if (st.kind === 'storage' || st.hall) { st.kind = 'camp'; st.name = 'Campamento'; delete st.hall; }
   for (const k of Object.keys(inv?.items ?? {})) inv.items[k] = Math.ceil(inv.items[k] * keep);
-  Object.assign(v, { center: [x, y], streets: null, noStreet: null, walled: false, founded: tick, moved: tick }); grid.buildVersion++;
+  Object.assign(v, { center: [x, y], streets: null, noStreet: null, walled: false, wallMask: null, wallTiles: [], gates: [], fields: [], works: {}, lastCrop: [], grabs: [], founded: tick, moved: tick }); grid.buildVersion++;
 }

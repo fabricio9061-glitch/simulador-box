@@ -109,6 +109,8 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Trampa: `grid.farmList` tiene los campos de todos los pueblos. Para contar o trabajar los de uno hay que usar `fieldOwner` (`farm.js`), no `grid.terr`: un campo puede estar en suelo de otro.
 - Trampa: en guerra, el roce de frontera y los robos no bajan la opinión; si no, dos vecinos no firman nunca la paz.
 - **La ficha «Reinos»** (v378): `realmTies` (`world/ties.js`) solo lee y junta, para un reino, el estado, los motivos y los tratos con cada uno de los demás; `ui/realm-card.js` arma la ficha y se abre con `thing = { k: 'realm', id }`. Un trato o un motivo nuevo de la diplomacia se suma en `tie`. Se guardan dos cosas para ella: `relations[id].past` (cambios de estado, en `setState`) y `village.deals` (cambios de caravanas, en `closeDeal`). `relations[b].taken` de a es lo que b sacó en la tierra de a.
+- **Cancelar una obra** (v408, `world/give-up.js`): `worksOf` junta las obras del pueblo (cada campo, edificio y corral; no las murallas ni lo que se hace en tierra ajena), `village.works` guarda cuándo se adelantó cada una por última vez, y `dislike` es lo que opina cada adulto. Para que cancelen más o menos se tocan `NO`, `IDLE` y los pesos de `dislike`. Los lugares descartados quedan 12 días en `village.shunned`: todo lo que elija dónde construir tiene que mirar `shunned` (`world/shunned.js`).
+- Trampa: al mudar un pueblo (`settleAt`, `radiation.js`) hay que vaciar todo lo que guarda lugares de la aldea vieja (`fields`, `wallMask`, `wallTiles`...). `fields` quedaba y seguían agrandando un campo a 30 casillas.
 - `world/settlers.js` son los que se van a fundar otro pueblo. `brain.leave` guarda las ganas de cada adulto (`w`, 0 a 1) y sus motivos; `leaveGoal` los junta, `party` arma el grupo, `chooseSite` elige el lugar y `settle` lo funda cuando llega el primero. El viaje es `village.trek` y lo caminan con la tarea `Settle` (`ai/jobs/settle-jobs.js`). Para que se vayan más o menos seguido se tocan los pesos de `leaveGoal` y `DECIDED`. Como mucho 10 pueblos en el mapa por esta vía. Reemplaza a las colonias viejas, que mudaban a la gente de golpe.
 - Trampa: `lavaNear` y `eruptingNear` devuelven una casilla o **-1**, que en un `if` cuenta como sí: hay que comparar con `>= 0`.
 - **La ficha es una sola** (v336). `main.js` arma `{ img, title, sub, tags, act, tiles, secs, body }` y `setPanel` de `ui/card.js` la dibuja. Cuadros: `livingTiles` para un ser vivo, `res(ícono, nombre, valor, color, número, qué significa)` para una cosa. Secciones: `sec(clave, nombre, resumen, html)`; `body` pasa a ser «Qué es». El retrato de árboles, matas, cuevas y mojones sale de su propio dibujo (`ui/card-pics.js`). Ya no existe `withBars`: una rama vieja que lo use tiene que pasar a `withTiles` con `res`.
@@ -184,6 +186,13 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - **Explosiones sobre el hielo** (`world/ice-break.js`, v401): `blastIce` compara la fuerza que llega (`iceForce`, sale de `BOMBS`) con el radio de cada pedazo y decide si se hace añicos, se parte (`split`), se raja (`b.crk`) o se sacude. `b.bit` son las esquirlas: no cuentan como placa ni como iceberg. `cs.thaw` son los lugares donde no se hiela por un tiempo (se guarda). **Trampa:** sin eso `freezeSea` repone en minutos lo que rompió la bomba. Para otro hielo, como una isla grande: `iceForce` da hasta dónde llega el golpe, `shed` tira las esquirlas y `openWater` deja el agua abierta; falta solo sacarle las casillas.
 - **Bucear:** el que pesca pasa por debajo del hielo (`o.under`) y `surfacing` lo saca por el borde. **Trampa:** sin eso el hielo les corta el paso a los peces y los pingüinos se mueren de hambre. Si agregás algo que mire si una foca está arriba del hielo, descartá `c.under`.
 - **La comida de ahí** (v396): `iceShare` en `plankton.js` hace ricas las celdas con hielo, y el krill va solo hacia el plancton (`deepAt` lo deja arrimarse más a la costa si hay hielo). El que sale a buscar lejos usa `searchSpot(..., true)` y `diveTo` (`o.dive`): pasa por debajo de las placas sin subirse.
+
+### La isla de hielo (`world/ice-isle.js`, `render/ice-isle.js`, v410)
+- Es tierra nevada en `map.bio` (`B.frost`) marcada en `map.painted` con `B.iceisle`: `isleTile(map, i)`. Así el frío y la costa fría funcionan solos. **Trampa:** todo lo que elige una casilla de nieve al azar (nacer, plantar, minerales) tiene que descartarla, porque ahí no hay qué comer; `bornAt` y `randomTile` ya lo hacen.
+- `widen` le agrega columnas de mar al mapa del lado de la nieve, antes de ubicarla: **el mapa ya no mide lo que dice `SIZES`** (el mediano pasa de 160 a 214 de ancho). La isla principal queda igual. Lo que calcula cuántos bichos, bosques o cuevas entran usa `mapArea(W, H)` (`world/area.js`), que no cuenta ese mar de más. Las partidas guardadas conservan su mapa.
+- **Los viajes** (`cold-shore.js`): `coldShore().way` tiene, para cada casilla de mar, a cuántas queda la isla y a cuántas la costa nevada. `setOut` decide si se va (`o.trip`) y `voyage` lo lleva bajando por esa distancia, siempre por el agua. Con hambre corta el viaje y pesca donde esté. El pingüino usa lo mismo para volver a su colonia.
+- `floeRoom` y `bergRoom` son bajos a propósito; si sobran placas (partidas viejas) se marcan `melt` y se derriten. Con isla, los icebergs se desprenden solo de ella.
+- `breakIsle` (`ice-break.js`): la bomba le saca casillas y pide rehacer el terreno. Los picos (`map.peaks`, no se pisan) se recalculan de la forma en `classify`: no se guardan.
 
 ### Alces (`data/moose.js`, `ai/moose.js`, v407)
 
@@ -318,6 +327,12 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - `emotionOf` (`world/feelings.js`) mira a uno y devuelve lo más fuerte que siente y por qué; `feelingsSystem` lo deja en `brain.emo` cada 10 ticks. `critterFelt` hace lo mismo con las criaturas chicas, en el momento de abrir la ficha.
 - Un momento nuevo desde otro sistema: `feel(w, e, 'orgullo', 'terminó su casa', tick, cuántoDura)`. Una emoción nueva: `FEELS` y su dibujo en `ART` de `render/status-icons.js`.
 - Es para mostrar: hoy ninguna decisión lee `brain.emo`. Lo que mueve a cada uno sigue siendo su carácter, sus necesidades, el estrés y el duelo.
+
+### Ranas y charcos (`world/frog-pool.js`, v409)
+
+- `poolRoom` dice para cuántas alcanza el agua que queda; `crowdedOut`, si esta se va; `scentOfWater`, hacia dónde (lagunas con lugar a 26 casillas o menos). El viaje es el de siempre (`dispU`, en `critters.js`), con `dispFull` puesto. `divePoint` elige un lugar libre del agua que se ve, con el cuerpo entero adentro.
+- `openUp` (`world/puddle.js`) agranda el agua de un charco de una casilla. Lo suman igual `syncWater` (el dibujo) y `softAt` de `waterline.js`: si cambia uno solo, los animales se paran donde no es.
+- **Trampa:** `spreadStill` corre el dibujo de los que están quietos juntos. A las que están bajo el agua no: las sacaba al barro.
 
 ### Nenúfares (v308)
 

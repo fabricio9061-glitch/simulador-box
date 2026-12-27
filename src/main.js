@@ -24,7 +24,9 @@ import { humanMindText } from './ai/human-mind.js';
 import { critterEthText } from './ai/critter-ethology.js';
 import { bodyText } from './ai/body.js';
 import { bergAt, bergInfo, bergsOf, isBerg, freezeSea } from './world/icebergs.js?v=410';
+import { mapArea } from './world/area.js';
 import { icyTile } from './world/ice-sea.js';
+import { isleTile } from './world/ice-isle.js';
 import { iconHD, fitIcon } from './ui/icons-hd.js?v=410';
 import { lifeIcon } from './ui/icons-life.js?v=410';
 import { dreamSystem, dreamText } from './world/dreams.js';
@@ -127,6 +129,7 @@ import { treeSystem, plantTrees, treeAt, SAPLING_TICKS, ROT_TICKS } from './worl
 import { housingSystem, canHut, LEVELS } from './world/housing.js';
 import { familySystem, childrenOf, nameOf } from './world/family.js';
 import { ordersSystem } from './world/orders.js?v=410';
+import { giveUpSystem, worksText } from './world/give-up.js?v=410';
 import { councilSystem } from './world/together.js?v=410';
 import { basketText } from './world/basket.js?v=410';
 import { arrowSystem, gearText } from './world/bow.js?v=410';
@@ -257,9 +260,9 @@ function welcome() {
 function populate() {
   const wet = wateredLand(grid);
   const spot = id => bornAt(grid, rng, id, wet && (i => wet[i])) ?? grid.randomTile(rng);   // adentro del bioma de su especie (world/habitat.js)
-  const snowy = map.bio.reduce((n, b) => n + (b === B.frost), 0) > 250;
+  const snowy = map.bio.reduce((n, b, i) => n + (b === B.frost && !isleTile(map, i)), 0) > 250;
   // Los del norte: la primera manada nace en la tierra nevada (si hay bastante) y las demás, afuera.
-  const spotN = (id, k) => (snowy && NORTHERN.has(id) ? bornAt(grid, rng, id, i => (!wet || wet[i]) && (map.bio[i] === B.frost) === (k === 0)) : null) ?? spot(id);
+  const spotN = (id, k) => (snowy && NORTHERN.has(id) ? bornAt(grid, rng, id, i => (!wet || wet[i]) && (map.bio[i] === B.frost) === (k === 0) && !isleTile(map, i)) : null) ?? spot(id);
   const herd = (id, n, groups) => {
     for (let k = 0; k < groups; k++) {
       const c = spotN(id, k);
@@ -272,7 +275,7 @@ function populate() {
       }
     }
   };
-  const scale = map.W * map.H / (160 * 120) * (params.fauna ?? 1);   // la cantidad de fauna: con cuántos empieza la isla
+  const scale = mapArea(map.W, map.H) / (160 * 120) * (params.fauna ?? 1);   // la cantidad de fauna: con cuántos empieza la isla
   // Los cazadores empiezan con 2 parejas; las presas, con varias manadas de 2 parejas cada una (tiene que haber muchas
   // más presas que cazadores para que se mantengan sin que lleguen animales de afuera). Con más fauna, más grupos.
   const g = Math.max(2, Math.round(2 * scale));
@@ -329,7 +332,7 @@ function mooses() {
   if (!map.bio.includes(B.frost)) return 0;
   const at = [];
   for (let k = 0; k < 80 && at.length < 4; k++) {
-    const c = bornAt(grid, rng, 'moose', i => map.bio[i] === B.frost); if (!c) break;
+    const c = bornAt(grid, rng, 'moose', i => map.bio[i] === B.frost && !isleTile(map, i)); if (!c) break;
     if (!at.every(a => Math.hypot(a[0] - c[0], a[1] - c[1]) > (k < 50 ? 11 : 4))) continue;
     at.push(c); const f = at.length % 2, e = spawnAnimal(world, rng, 'moose', c[0], c[1], { sex: f ? 'F' : 'M', ageFrac: 0.25 + rng() * 0.3 });
     if (at.length === 1) { const s = grid.nearbyTile(rng, c[0], c[1], 1) ?? c, k = spawnAnimal(world, rng, 'moose', s[0], s[1], { sex: rng() < 0.5 ? 'F' : 'M', ageFrac: 0.05 + rng() * 0.03 }); world.get(k, 'Family').mother = e; }
@@ -842,6 +845,8 @@ function villageSystems(tick, towns) {
     dreamSystem(sw, v, tick);                                     // gustos y sueños de cada uno
     for (const t of merchantSystem(sw, v, rng, tick) ?? []) (v.log ??= []).push({ day: clock.day, text: t });   // mercaderes ambulantes y regateo
     councilSystem(sw, grid, v, tick);                             // la reunión que llama el que anda preocupado (world/together.js)
+    const quit = giveUpSystem(sw, grid, v, tick);                 // las obras que nadie quiere hacer se dejan (world/give-up.js)
+    if (quit) (v.log ??= []).push({ day: clock.day, text: quit });
     tasksSystem(sw, grid, v, tick);
     troubleSystem(sw, grid, v, tick);                              // qué madrigueras les traen problemas
     const pen = planPens(sw, grid, v, tick, (popByVillage[v.id ?? 0] ?? 0));
@@ -1556,7 +1561,7 @@ function showInfo(sx, sy) {
       $('info').innerHTML = ib ? `<strong>${I.flat ? 'Placa de hielo' : 'Iceberg'}</strong>${I.up ? `Arriba hay ${I.up}` : I.flat ? 'Flotando en el mar helado' : I.stuck ? 'Encallado: tocó fondo' : 'Flotando a la deriva'}${I.split ? ' · Rajado por una explosión' : ''}${I.flat ? '' : ` · Le queda el ${I.left}% del hielo`}` : lk.sea ? `<strong>${icyTile(map, i) ? 'Mar helado' : 'Mar'}</strong>Agua salada · No potable · Peces de la costa: ${tallyText(ft)}` :
         `<strong>${lk.name}</strong>${st === 'seco' ? 'Seco · lecho de barro' : `Agua dulce · Nivel ${Math.round(lk.level)}% · Potable · ${ft && (ft.big || ft.kid || ft.egg) ? `Peces: ${tallyText(ft)}` : 'sin peces'}`}${dry && st !== 'seco' ? ' · orilla seca' : ''}${grid.weather === 'rain' && st !== 'seco' ? ' · subiendo con la lluvia' : ''}${lk.spring ? (lk.level < 30 ? ' · lo alimentan vertientes: no se seca del todo' : '') : ' · sin vertiente: vive de la lluvia, en una seca se seca'}`;
     } else
-    $('info').innerHTML = `<strong>${ah && isTermite(grid, ah) ? ah.name : map.oasis?.[i] ? 'Oasis' : BIOMES[map.bio[i]].name}</strong>${h >= 0 ? 'Altura ' + h + ' m' : 'Profundidad ' + -h + ' m'}${grass}${ore}${cave}${bees}${volcText}${farm}${build}${pen}`;
+    $('info').innerHTML = `<strong>${ah && isTermite(grid, ah) ? ah.name : map.oasis?.[i] ? 'Oasis' : isleTile(map, i) ? 'Isla de hielo' : BIOMES[map.bio[i]].name}</strong>${h >= 0 ? 'Altura ' + h + ' m' : 'Profundidad ' + -h + ' m'}${grass}${ore}${cave}${bees}${volcText}${farm}${build}${pen}`;
     flashInfo();
   }
 }
@@ -1584,7 +1589,16 @@ const landTiles = () => { let n = 0; for (const b of map.bio) if (b >= FIRST_LAN
 const newLand = k => (feats.LANDS.includes(k) && k !== 'icesea' && !feats.state.did['pinta_' + k] ? () => map.bio.reduce((n, b) => n + (b === B[k]), 0) : null);
 const painted = k => { feats.did('pinta_' + k); lookFeats(); };
 const iceTiles = () => map.painted?.reduce((n, b) => n + (b === B.icesea), 0) ?? 0;
-function paintAt(sx, sy) { const [tx, ty] = tileAt(sx, sy), ice = tool.brush === 'icesea' && !feats.state.did.pinta_icesea ? iceTiles() : -1; brush(map, tx, ty, brushSize, tool.brush); if (ice >= 0 && iceTiles() > ice) painted('icesea'); terrainDirty = true; sound.brush(tool.brush); if (tool.brush === 'icesea' && performance.now() > dryAt) { const L = grid.lakes?.[grid.lakeId?.[ty * map.W + tx]]; if (!L?.sea) { dryAt = performance.now() + 3000; toast(L ? 'Ese es un lago de agua dulce: el mar helado va en el mar' : 'El mar helado va en el mar: tocá el agua salada'); } } }
+function paintAt(sx, sy) {
+  const [tx, ty] = tileAt(sx, sy), i = ty * map.W + tx, pond = grid.lakes?.[grid.lakeId?.[i]], ice = tool.brush === 'icesea' && !feats.state.did.pinta_icesea ? iceTiles() : -1;
+  if (tool.brush !== 'iceisle' || !pond || pond.sea) brush(map, tx, ty, brushSize, tool.brush, params.sea);
+  if (ice >= 0 && iceTiles() > ice) painted('icesea');
+  terrainDirty = true; sound.brush(tool.brush);
+  if ((tool.brush === 'icesea' || (tool.brush === 'iceisle' && !isleTile(map, i))) && performance.now() > dryAt && !pond?.sea) {
+    dryAt = performance.now() + 3000; const it = tool.brush === 'icesea' ? 'el mar helado' : 'la isla de hielo';
+    toast(pond ? `Ese es un lago de agua dulce: ${it} va en el mar` : `${it[0].toUpperCase()}${it.slice(1)} va en el mar: tocá el agua salada`);
+  }
+}
 // Marca casillas de granja con el tamaño del pincel; los aldeanos las aran, siembran y cosechan.
 function zoneAt(sx, sy) {
   const [tx, ty] = tileAt(sx, sy), r = Math.max(0, brushSize - 1);
@@ -1953,7 +1967,7 @@ function farmCard(i) {
   let hurt = 0; for (const j of seen) hurt += cropHurt(grid, j);
   const pests = hurt / Math.max(1, n) > 0.02 ? ` · comido por plagas ${Math.round(cropHurt(grid, i) * 100)}%` : '';
   const named = o => factionOf(villageById(village, o)).name, mine = fieldOwner(grid, i), ground = grid.terr?.[i] ?? -1;
-  const whose = !village || !grid.terr ? '' : `<p>Es de <b>${named(mine)}</b>${ground >= 0 && ground !== mine ? `, en suelo de ${named(ground)}. Si lo terminan de arar, ese pedazo pasa a ser de ${named(mine)}` : ''}.</p>`;
+  const whose = !village || !grid.terr ? '' : `<p>Es de <b>${named(mine)}</b>${ground >= 0 && ground !== mine ? `, en suelo de ${named(ground)}. Si lo terminan de arar, ese pedazo pasa a ser de ${named(mine)}` : ''}.${st < FARM.SOWN && village ? ` ${worksText(grid, villageById(village, mine), i)}` : ''}</p>`;
   const eaten = hurt / Math.max(1, n);
   return { img: landIcon('farm'), tiles: [res('plant', st === FARM.RIPE ? 'Maduro' : 'Crecido', st === FARM.RIPE ? 1 : st === FARM.SOWN ? g : 0, '#8fd45f', null, 'cuánto creció la casilla que tocaste.'), res('home', 'Casillas', null, '#c89a5a', n, 'el tamaño de todo el campo.'), eaten > 0.02 ? res('bug', 'Plagas', eaten, '#e07a5a', null, 'cuánto del campo se comieron los bichos y los animales.', 'Comido', eaten > 0.2) : null], title: other ? `Campo de ${crop.name}` : 'Campo de trigo', act: act + pests,
     body: whose + (other ? `<p>${crop.id === 'sunflower' ? 'Los granjeros guardan semillas de los girasoles y las vuelven a sembrar. Cada casilla da 5 semillas, y con 5 la prensa hace 2 de aceite.' : 'Cada casilla da 4 de algodón, que ya trae las semillas adentro. Sirve para tejer abrigos y para las vendas del sanador.'} Se siembra solo cuando el pan está asegurado. Crece en unos ${GROW_DAYS} días. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días.</p>` : `<p>Los granjeros lo aran, lo siembran y lo cosechan: cada casilla da 5 de trigo (para el molino y el ganado) y 2 semillas. Crece en unos ${GROW_DAYS} días, más rápido con lluvia y en la pradera. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días. Ratones, conejos, gallinas sueltas, saltamontes y orugas se comen los brotes y las espigas: si se comen toda una casilla, hay que volver a sembrarla.</p>`) };
@@ -2544,7 +2558,7 @@ async function start(saved) {
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 // Para pruebas automáticas: acceso al estado y un atajo para simular rápido.
-window.__sb = { overlaps: () => overlaps(grid, world), god: (id, x, y) => (id === 'balance' ? tipBalance(world, grid, rng, x, y, clock.speed) : id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : BOMB_TOOLS.has(id) ? drop(grid, id, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => draw(), get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => summonVillager(x, y), params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind); terrainDirty = true; } };
+window.__sb = { overlaps: () => overlaps(grid, world), god: (id, x, y) => (id === 'balance' ? tipBalance(world, grid, rng, x, y, clock.speed) : id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : BOMB_TOOLS.has(id) ? drop(grid, id, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => draw(), get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => summonVillager(x, y), params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind, params.sea); terrainDirty = true; } };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics

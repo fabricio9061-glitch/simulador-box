@@ -5,6 +5,7 @@
 // oso hormiguero carga la suya en el lomo, las golondrinas crían en los aleros y cada cueva tiene su colonia de
 // murciélagos, que cría una vez por año y pasa hambre si faltan insectos. También mueren de viejos.
 // Este módulo también guarda y carga las criaturas con la partida (packCritters / unpackCritters).
+import { mapArea } from './area.js';
 import { lakesFor, rateLake, rateAt, bornAt, WORTH } from './habitat.js';
 import { INCUBATE, atNest, waitsFood } from './brood.js';
 import { breedBlockC } from '../ai/vitality.js';
@@ -136,7 +137,7 @@ export function initCritters(grid, rng, list, tick, env, cs) {
   }
   const owlPairs = cs.trees >= 60 ? clamp(Math.round(cs.trees / 600), 1, 4) : 0;
   for (let k = 0; k < owlPairs; k++) { const h = freeHome(grid, rng, 'owl'); if (h >= 0) pairAt(grid, rng, list, 'owl', h, adult); }
-  const eaglePairs = cs.trees >= 80 ? clamp(Math.round(grid.w * grid.h / 18000), 1, 2) : 0;
+  const eaglePairs = cs.trees >= 80 ? clamp(Math.round(mapArea(grid.w, grid.h) / 18000), 1, 2) : 0;
   for (let k = 0; k < eaglePairs; k++) { const h = freeHome(grid, rng, 'eagle'); if (h >= 0) pairAt(grid, rng, list, 'eagle', h, adult); }
   let rock = 0; for (let i = 0; i < grid.map.bio.length; i++) if (grid.map.bio[i] === 8) rock++;   // montaña: ahí anidan los buitres
   const vulturePairs = rock >= 40 ? clamp(Math.round(rock / 500), 1, 3) : 0;

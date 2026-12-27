@@ -2,6 +2,7 @@
 // de tierra pegadas al agua se mete hasta la mitad. Una casilla puede ser de tierra y aun así verse mojada.
 // Esto contesta lo mismo que ve el jugador, para que nadie se eche con el cuerpo en el agua.
 import { FIRST_LAND } from './biomes.js';
+import { openUp } from './puddle.js';
 import { noiseAt } from '../render/lava-texture.js?v=410';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -10,8 +11,9 @@ const land = (grid, x, y) => { const i = clamp(y, 0, grid.h - 1) * grid.w + clam
 function softAt(grid, x, y) {
   let s = 0;
   for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) s += (a ? 1 : 2) * (b ? 1 : 2) * land(grid, x + a, y + b);
-  return 0.5 * land(grid, x, y) + s / 32;
+  return 0.5 * land(grid, x, y) + s / 32 - (land(grid, x, y) ? 0 : puddle(grid, x, y, s));
 }
+const puddle = (grid, x, y, s) => { const k = grid.lakeId?.[clamp(y, 0, grid.h - 1) * grid.w + clamp(x, 0, grid.w - 1)] ?? -1; return k >= 0 && !grid.lakes[k].sea ? openUp(s) : 0; };
 // ¿Hay agua a menos de r casillas de esa? (para no hacer la cuenta tierra adentro)
 export function nearWater(grid, tx, ty, r = 2) {
   for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (!land(grid, tx + a, ty + b)) return true;

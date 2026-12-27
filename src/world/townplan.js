@@ -5,7 +5,8 @@
 import { MinHeap } from '../core/heap.js';
 import { B } from './biomes.js';
 import { BUILD, bigKind } from './build.js';
-import { FARM } from './farm.js';
+import { FARM, fieldOwner } from './farm.js';
+import { shunned } from './shunned.js';
 import { dangerAt } from './danger.js';
 import { canPlow, onCave, onRock } from './ground.js';
 
@@ -102,12 +103,12 @@ export function chooseSite(grid, village, kind, { fits, extra = [], land = null,
   const [cx, cy] = village.center, W = grid.w, { D } = land ?? landField(grid, village.center, 46, village.id ?? 0), towns = [...buildingsOf(grid, village), ...extra];
   const mask = wallMask(grid, village), wall = toBarrier(grid, 5), tick = grid.tickNow ?? 0, fields = village.fields ?? [], vid = village.id ?? 0;
   const huts = towns.filter(b => b[2] === 'hut'), mills = towns.filter(b => b[2] === 'mill'), plaza = towns.filter(b => b[2] === 'plaza');
-  const farms = grid.farmList.filter(i => (grid.terr?.[i] ?? vid) === vid).map(i => [i % W, (i / W) | 0]);
+  const farms = grid.farmList.filter(i => fieldOwner(grid, i) === vid).map(i => [i % W, (i / W) | 0]);
   const edge = huts.reduce((r, b) => Math.max(r, D[b[1] * W + b[0]] === Infinity ? 0 : D[b[1] * W + b[0]]), 8), out = [];
   const R = 34;
   for (let y = Math.max(0, cy - R); y <= Math.min(grid.h - 1, cy + R); y++) for (let x = Math.max(0, cx - R); x <= Math.min(W - 1, cx + R); x++) {
     const i = y * W + x, d = D[i];
-    if (d === Infinity || byCastle(x - cx, y - cy) || !grid.inside(x, y + 2) || !solidLand(grid, x, y + 1) || !solidLand(grid, x, y + 2)) continue;   // la puerta da al sur
+    if (d === Infinity || shunned(village, x, y, 6, tick) || byCastle(x - cx, y - cy) || !grid.inside(x, y + 2) || !solidLand(grid, x, y + 1) || !solidLand(grid, x, y + 2)) continue;   // la puerta da al sur
     if ([-1, 0, 1].some(a => [-1, 0, 1].some(b => grid.street?.[i + a * W + b] === 2)) || byWall(grid, x, y) || !fits(x, y)) continue;   // ni tapando un sendero
     let s = d + Math.max(0, d - Math.hypot(x - cx, y - cy) * 1.15 - 3) * 0.8, row = false, col = false, close = Infinity;
     for (const b of towns) {
@@ -175,7 +176,7 @@ export function chooseField(grid, village) {
   const vid = village.id ?? 0, shut = new Map(), taken = j => { let s = shut.get(j); if (s === undefined) shut.set(j, s = nearOthers(grid, j, vid)); return s; }, tight = grid.terr?.some(o => o >= 0 && o !== vid);
   let best = null, bs = Infinity;
   for (let y = cy - 30; y <= cy + 30; y += 2) for (let x = cx - 30; x <= cx + 30; x += 2) {
-    if (!grid.inside(x, y) || !(D[y * W + x] >= 9) || D[y * W + x] === Infinity || old.some(f => Math.hypot(f[0] - x, f[1] - y) < FIELD_R * 1.7) || near(homes, x, y) < 7) continue;
+    if (!grid.inside(x, y) || !(D[y * W + x] >= 9) || D[y * W + x] === Infinity || shunned(village, x, y, FIELD_R * 1.7, tick) || old.some(f => Math.hypot(f[0] - x, f[1] - y) < FIELD_R * 1.7) || near(homes, x, y) < 7) continue;
     let room = 0, rich = 0, water = 0, own = 0;
     for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) {
       const tx = x + dx, ty = y + dy, r = Math.hypot(dx, dy), j = ty * W + tx;
@@ -356,7 +357,7 @@ export function claimLand(grid, villages, radius) {
     if (part.length < 70 && near.size && !part.some(i => homes.get(i) === own)) { const o = [...near].sort((a, b) => b[1] - a[1])[0][0]; for (const i of part) terr[i] = o; }
   }
   for (const [i, id] of made) if (wall[i]) terr[i] = id;                       // al emparejar el borde no se pierde nada de lo hecho
-  for (const i of grid.farmList) if (terr[i] < 0) {                          // un campo viejo que quedó lejos sigue teniendo dueño
+  for (const i of grid.farmList) if (terr[i] < 0 && grid.farm[i] > 1) {       // un campo viejo que quedó lejos sigue teniendo dueño; marcado y sin arar no da tierra (v333)
     if (ids.has((grid.maker?.[i] ?? 0) - 1)) { terr[i] = grid.maker[i] - 1; continue; }
     let v = null, bd = 40; for (const o of villages) if (o.center) { const d = Math.hypot(o.center[0] - i % W, o.center[1] - ((i / W) | 0)); if (d < bd) { bd = d; v = o; } }
     if (v) terr[i] = v.id ?? 0;
