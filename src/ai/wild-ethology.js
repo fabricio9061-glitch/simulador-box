@@ -19,6 +19,7 @@ import { remember } from './mind.js';
 import { tortoiseThought, tortoiseText } from '../world/tortoises.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { chameleonThought } from '../world/chameleons.js';
+import { freezing } from '../world/cold-blood.js?v=442';
 import { hedgehogThought } from '../world/hedgehog.js';
 import { moleThought } from '../world/star-mole.js';
 import { scorpionThought } from '../world/scorpions.js';
@@ -254,6 +255,7 @@ export function wildThought(c, tick) {
       return '';
     case 'turtle':
       if (c.young) return '';
+      if (c.flee) return freezing(c) ? 'No siento las aletas. Floto y espero que la corriente me saque de acá.' : 'Esta agua está helada: nado para donde se siente más tibia.';
       if (c.s === 'bask') return 'Qué lindo está el sol: me quedo en la arena hasta entrar en calor.';
       if (c.sun && (c.s === 'out' || c.s === 'crawl')) return 'Salgo un rato a la playa a calentarme al sol.';
       return (c.nap ?? 0) > tick ? 'Duermo quieta bajo el agua. Cuando me falte el aire, subo.' : '';

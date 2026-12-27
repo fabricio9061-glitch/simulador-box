@@ -25,6 +25,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { PHASE_DAYS } from './climate.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
+import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=442';
 import { FIRST_LAND } from './biomes.js';
 import { die, mindOfC } from './critter-mind.js';
 import { hidden, guarded } from '../ai/senses.js';
@@ -53,6 +54,7 @@ export const caimanRoom = L => Math.max(2, Math.min(4, Math.floor(L.size / 90)))
 let G = null;                                                            // la grilla de este paso (caimanStep)
 const wetAt = (x, y) => !!G?.lakeWet?.[tileOf(G, x, y)];
 function move(c, tx, ty, v) {
+  if (v <= 0.04) v *= pace(c);                                           // con frío nada y camina más lento; el ataque sale igual (cold-blood.js)
   if (wetAt(c.x, c.y)) return logTo(c, tx, ty, v, (c.young ? 0.45 : 1) * (v > 0.04 ? 0.4 : 1.1), wetAt);
   v *= c.sk ?? 1;                                                        // rengo, enfermo o viejo: más lento (ai/vitality.js)
   const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
@@ -199,7 +201,7 @@ export function caimanStep(w, grid, rng, o, tick, env) {
       return;
     }
     case 'bask':                                                        // echado al sol en la orilla
-      if (--o.t > 0 && sunny && !o.fright) return;
+      if ((--o.t > 0 || warmOf(o) < 0.5) && sunny && !o.fright) return;  // el que salió con frío no vuelve hasta templarse
       o.fright = false; o.s = 'slide'; o.tx = o.wx ?? o.x; o.ty = o.wy ?? o.y; return;
     case 'climb':                                                       // sale del agua a la orilla
       if (move(o, o.tx, o.ty, 0.018)) { o.s = 'bask'; o.t = 600 + Math.floor(rng() * 1400); }
@@ -307,16 +309,16 @@ export function caimanStep(w, grid, rng, o, tick, env) {
       o.tx = own.x; o.ty = own.y; o.t = 200; o.toKill = true; return;
     }
   }
-  const hungry = (o.vf ?? 1) < 0.65;
+  const below = isCold(o) ? 0.35 : 0.65, hungry = (o.vf ?? 1) < below;   // con frío digiere mal: caza solo si tiene mucha hambre
   const p = hungry ? findPrey(w, grid, o, L, env, tick) : null;
   const want = decide(o, tick, rng, {
-    can: ['Hunt', 'Rest', 'Sleep', 'Explore'], prey: p ? 1 : 0, huntBelow: 0.65, night: !sunny && (env.hour >= 21 || env.hour < 5),
-    extra: { Rest: sunny ? 0.35 + (1 - mindOfC(o).active) * 0.2 : 0.08 },   // con sol, salir a calentarse
+    can: ['Hunt', 'Rest', 'Sleep', 'Explore'], prey: p ? 1 : 0, huntBelow: below, night: !sunny && (env.hour >= 21 || env.hour < 5),
+    extra: { Rest: sunny ? 0.35 + (1 - mindOfC(o).active) * 0.2 + Math.max(0, 0.65 - warmOf(o)) * 1.2 : 0.08 },   // con sol, salir a calentarse
   });
   if (want === 'Hunt' && p) { o.prey = p; o.s = 'stalk'; o.t = 600; return; }
-  if (want === 'Rest' && sunny && !o.young) {
+  if ((want === 'Rest' || isCold(o)) && sunny && !o.young) {
     const b = bankSpot(grid, L, o.x, o.y, rng);
-    if (b && !scaryBank(w, b, env)) { o.s = 'climb'; o.tx = b.x; o.ty = b.y; o.wx = b.wx; o.wy = b.wy; return; }
+    if (b && !scaryBank(w, b, env)) { if (isCold(o)) tally(grid, 'cocodriloBuscaSol'); o.s = 'climb'; o.tx = b.x; o.ty = b.y; o.wx = b.wx; o.wy = b.wy; return; }
   }
   // flota a la deriva o se va a esperar a una orilla donde suelen tomar agua
   const goal = want === 'Explore' && (o.vf ?? 1) < 0.85 ? drinkSpot(w, grid, L, o, rng) : null;
@@ -446,8 +448,9 @@ export function releaseCaiman(grid, rng, list, x, y) {
 }
 
 export function caimanInfo(grid, c) {
-  if (c.young) return `<strong>Cocodrilito</strong>${kidDoing(c)} · Come renacuajos, carpitas, ranitas y bichos que pasan cerca (grillos, saltamontes, moscas). Se queda cerca de la madre hasta que se las arregla solo; las garzas y las truchas se comen a muchos`;
+  const cold = freezing(c) ? ' · Se está helando: si no sale de la nieve, se muere' : isCold(c) ? ' · Tiene frío: anda lento y casi no caza' : '';
+  if (c.young) return `<strong>Cocodrilito</strong>${kidDoing(c)}${cold} · Come renacuajos, carpitas, ranitas y bichos que pasan cerca (grillos, saltamontes, moscas). Se queda cerca de la madre hasta que se las arregla solo; las garzas y las truchas se comen a muchos`;
   const doing = { float: 'flotando quieto, con solo los ojos afuera', stalk: '¡acechando una presa, sumergido!', lunge: '¡saliendo de golpe del agua!', eat: 'comiendo lo que cazó', drag: 'llevándose la presa al agua, para comerla ahí', fetch: 'saliendo a buscar la presa que dejó en tierra', bask: 'tomando sol en la orilla, con la boca abierta', climb: 'saliendo a la orilla a tomar sol', slide: 'tirándose al agua', hib: 'pasando el frío en el fondo del agua', nest: 'cuidando su nido en la orilla', trek: c.rest ? 'echado en tierra hasta que baje el sol, camino a otra laguna' : c.mv ? 'caminando por tierra a buscar otra laguna' : 'caminando por tierra hasta el agua' }[c.s] ?? 'en el agua';
   const own = grid._w ? killText(grid._w, c, c.x, c.y, grid.tickNow ?? 0, c.sex === 'F') : '';
-  return `<strong>Cocodrilo</strong>${c.toKill ? 'nadando de vuelta a su presa, a comer de nuevo' : c.s === 'eat' && c.ate ? `comiéndose ${CAIMAN_ATE[c.ate] ?? 'su presa'}` : doing}${own ? ` · ${own}` : ''} · Caza al acecho: patos, ranas, peces y los animales que bajan a tomar agua. Con sol sale a calentarse a la orilla. La hembra cuida el nido y a los cocodrilitos`;
+  return `<strong>Cocodrilo</strong>${c.toKill ? 'nadando de vuelta a su presa, a comer de nuevo' : c.s === 'eat' && c.ate ? `comiéndose ${CAIMAN_ATE[c.ate] ?? 'su presa'}` : doing}${own ? ` · ${own}` : ''}${cold} · Caza al acecho: patos, ranas, peces y los animales que bajan a tomar agua. Con sol sale a calentarse a la orilla. La hembra cuida el nido y a los cocodrilitos`;
 }
