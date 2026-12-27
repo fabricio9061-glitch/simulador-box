@@ -10,7 +10,7 @@ import { Engine } from './engine.js';
 import { Player } from './player.js';
 import { callOf } from './voices.js';
 import * as fx from '../core/fx.js';                                    // entero: si el navegador todavía guarda el fx.js viejo, sin heard, el juego abre igual
-import { settings } from '../core/settings.js?v=389';
+import { settings } from '../core/settings.js?v=390';
 import { B, FIRST_LAND, isWood } from '../world/biomes.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -21,7 +21,7 @@ import { hash } from '../core/rng.js';
 
 // [cada cuántos segundos llama, tranquilo y de cerca; a cuántas casillas se lo oye bien]
 const HABIT = {
-  meerkat: [16, 9], ratel: [45, 6], elephant: [34, 15], cow: [38, 11], sheep: [24, 9], goat: [26, 9], pig: [16, 6], cerdoli: [24, 6], boar: [30, 6], deer: [60, 8], chicken: [13, 6], rabbit: [50, 2.5], mouse: [30, 2], fox: [55, 9], wolf: [70, 10], bear: [32, 9], snake: [35, 3],
+  meerkat: [16, 9], ratel: [45, 6], aardvark: [55, 4], elephant: [34, 15], cow: [38, 11], sheep: [24, 9], goat: [26, 9], pig: [16, 6], cerdoli: [24, 6], boar: [30, 6], deer: [60, 8], chicken: [13, 6], rabbit: [50, 2.5], mouse: [30, 2], fox: [55, 9], wolf: [70, 10], bear: [32, 9], snake: [35, 3],
   duck: [20, 8], frog: [60, 7], owl: [70, 14], eagle: [30, 16], vulture: [45, 6], heron: [40, 10], swallow: [9, 6], parrot: [16, 13], toucan: [24, 11], sloth: [80, 2], monkey: [22, 11], jaguar: [50, 13], polar: [70, 11], seal: [26, 11], penguin: [20, 9], anteater: [18, 3], bat: [9, 3], scorpion: [40, 1.5], crab: [16, 2], turtle: [25, 3], tortoise: [28, 2.5],
   shark: [14, 4], orca: [17, 15], caiman: [40, 11], whale: [22, 18], pfish: [16, 2], tadpole: [25, 1.2], krill: [30, 1.2], cricket: [2.6, 4], hopper: [12, 3], bee: [7, 2.6], fly: [14, 2], butterfly: [25, 1.2], ant: [25, 1.1], caterpillar: [18, 1.1],
 };
@@ -30,7 +30,7 @@ const FLEEING = new Set(['flee', 'leave', 'angry', 'scatter']), EATING = new Set
 const HOOF = new Set(['cow', 'deer', 'goat', 'boar', 'pig', 'cerdoli', 'sheep']);
 // Lo que dicen (floatText, en core/fx.js; no se escribe en el mapa): quién lo dice y cómo suena. El primero que coincide.
 const SAID = [
-  [/^¡(Uac|Uiiit)/, 'meerkat', 'alarm'], [/^pip\.\.\./, 'meerkat', 'call'], [/^Prrr\.\.\./, 'meerkat', 'happy'], [/^¡Jjj! ¡Jjj/, 'meerkat', 'angry'], [/^¡Jrrr/, 'ratel', 'angry'],
+  [/^¡(Uac|Uiiit)/, 'meerkat', 'alarm'], [/^pip\.\.\./, 'meerkat', 'call'], [/^Prrr\.\.\./, 'meerkat', 'happy'], [/^¡Jjj! ¡Jjj/, 'meerkat', 'angry'], [/^¡Jrrr/, 'ratel', 'angry'], [/^¡Mmmrrr/, 'aardvark', 'angry'],
   [/^¡Pruu/, 'elephant', 'alarm'], [/^Rrrmm/, 'elephant', 'call'],
   [/^¡Auuu/, 'wolf', 'howl'], [/^¡Kikirik/, 'chicken', 'crow'], [/^¡Kiii! ¡Kiii/, 'chicken', 'alarm'], [/^¡Coo|^¡Co-c/, 'chicken', 'alarm'], [/^Coc/, 'chicken', 'call'], [/^¡Cloc|^¡Cocor/, 'chicken', 'happy'],
   [/^¡?Muu|^¡Mu!/, 'cow', 'call'], [/^¡?[Bb][eé]+/, 'sheep|goat', 'call'], [/^¡?Me[eé-]/, 'goat', 'call'], [/^¡Fff/, 'deer', 'alarm'], [/^I+u*\.\.\.|^¡Mmh/, 'deer', 'call'], [/^¡Pum, pum!|^¡Pum!/, 'rabbit', 'alarm'], [/^¡Ii+!/, 'mouse', 'alarm'],

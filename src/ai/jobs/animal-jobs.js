@@ -455,7 +455,8 @@ export const JOBS = {
       if (n.hunger < 0.3 && !burrowById(ctx.grid, job.burrow)?.larder) return 'DONE';
       const empty = !Object.values(burrowById(ctx.grid, job.burrow)?.larder ?? {}).some(v => v >= 1);
       if (n.hunger < 0.3 && empty) return 'DONE';                        // con hambre y sin despensa: sale igual, con cuidado
-      return threatNear(ctx.w, e) ? (job.hideUntil = ctx.tick + 120, b.inDen = true, 'RUNNING') : 'DONE';
+      const t = threatNear(ctx.w, e);                                    // sigue ahí cerca: se vuelve a meter. Lejos, o si ya esperó mucho, sale con un ojo encima: si no, un zorro echado a diez pasos los dejaba todo el día adentro sin comer
+      return t && t.d < ((job.peeks = (job.peeks ?? 0) + 1) > 4 ? 2.5 : 5.5) ? (job.hideUntil = ctx.tick + 120, b.inDen = true, 'RUNNING') : 'DONE';
     },
     end(ctx, e) { ctx.w.get(e, 'Mover').run = false; const b = ctx.w.get(e, 'Brain'); if (b.burrow != null) { b.inDen = false; b.burrow = null; b.asleep = false; } },
   },

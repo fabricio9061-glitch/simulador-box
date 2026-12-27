@@ -4,13 +4,13 @@ import { FOODWEB, PRODUCERS } from './foodweb.js';
 // el tucán roba pichones de garza, nunca una garza grande. Si un cazador nuevo no puede con el adulto, va acá.
 export const ONLY_YOUNG = {
   toucan: { heron: 'cría', parrot: 'cría' },                             // los pichones de los nidos solos
-  snake: { chicken: 'cría', tortoise: 'cría' },                          // una gallina grande no le entra
+  snake: { chicken: 'cría', tortoise: 'cría', meerkat: 'cría' },                          // una gallina grande no le entra
   fox: { turtle: 'cría', tortoise: 'cría' },                             // con el caparazón todavía blando
   crab: { turtle: 'cría' }, scorpion: { scorpion: 'chica' },
   eagle: { turtle: 'cría', penguin: 'cría', caiman: 'cría', tortoise: 'chica' },          // las tortugas grandes pesan demasiado
   shark: { whale: 'cría' },
   jaguar: { elephant: 'cría' },
-  ratel: { rabbit: 'cría' }, snake: { meerkat: 'cría' },                                          // con uno grande no puede nadie
+  ratel: { rabbit: 'cría' },                                          // con uno grande no puede nadie
   caiman: { caiman: 'cría', elephant: 'cría' },                                            // con mucha hambre, las ajenas
   duck: { carpa: 'chica', pezsol: 'chica' }, heron: { trucha: 'chica', piranha: 'chica' }, piranha: { carpa: 'chica', pezsol: 'chica' },
   bagre: { carpa: 'chica', pezsol: 'chica' }, mero: { caballa: 'chica', lisa: 'chica', pezloro: 'chica', lenguado: 'chica' },

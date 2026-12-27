@@ -22,7 +22,7 @@ const LIVES = {
   rabbit: ['meadow savanna cherry frost', 'forest hills'], mouse: ['meadow savanna forest cherry', 'desert jungle hills'],
   deer: ['forest cherry meadow frost', 'hills jungle savanna'], wolf: ['forest hills frost', 'cherry meadow savanna mountain'],
   fox: ['forest cherry meadow frost', 'hills savanna mountain'], bear: ['forest hills frost', 'mountain cherry meadow'],
-  meerkat: ['savanna desert', 'meadow hills'], ratel: ['savanna desert', 'meadow hills forest cherry jungle'],
+  aardvark: ['savanna', 'desert meadow hills'], meerkat: ['savanna desert', 'meadow hills'], ratel: ['savanna desert', 'meadow hills forest cherry jungle'],
   elephant: ['savanna', 'meadow forest cherry jungle desert hills'],
   snake: ['desert jungle savanna', 'meadow hills forest cherry'],
   // criaturas chicas
