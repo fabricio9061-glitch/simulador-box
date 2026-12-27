@@ -22,7 +22,7 @@ import { smellIsoca, isocaMeal } from '../world/toritos.js';
 import { die } from '../world/critter-mind.js';
 import { findPath } from './pathfinding.js';
 import { tileOf } from './senses.js';
-import { mindOf, dangerAt } from './mind.js';
+import { mindOf, dangerAt, remember, bestMemory } from './mind.js';
 import { memoOf, count } from './ethology.js';
 
 export const isMeerkat = (w, e) => w.get(e, 'Species')?.id === 'meerkat';
@@ -105,7 +105,16 @@ export const GRUB = {
     }
     const sc = rng() < 0.3 ? smellScorpion(grid, p.x, p.y, kat ? 6 : 8) : null;   // huele un escorpión: va derecho a sacarlo
     if (sc && !own || sc && Math.hypot(sc.x - own.x, sc.y - own.y) < 20) best = [Math.floor(sc.x), Math.floor(sc.y)];
-    else { const g = rng() < 0.85 ? smellIsoca(grid, p.x, p.y, (kat ? 6 : 8) + (w.get(e, 'Needs').hunger < 0.4 ? 4 : 0), tick) : null; if (g && grid.passable(Math.floor(g.x), Math.floor(g.y)) && dangerAt(b, g.x, g.y) < 0.5 && (!own || Math.hypot(g.x - own.x, g.y - own.y) < 20)) best = [Math.floor(g.x), Math.floor(g.y)]; }   // huele una isoca bajo la tierra
+    else {
+      const low = w.get(e, 'Needs').hunger < 0.4, home = (X, Y) => !own || Math.hypot(X - own.x, Y - own.y) < (low ? 26 : 20);
+      const g = smellIsoca(grid, p.x, p.y, (kat ? 7 : 8) + (low ? 4 : 0), tick);   // huele una isoca bajo la tierra
+      if (g && grid.passable(Math.floor(g.x), Math.floor(g.y)) && dangerAt(b, g.x, g.y) < 0.5 && home(g.x, g.y)) best = [Math.floor(g.x), Math.floor(g.y)];
+      else {                                                              // acá no queda nada: camina más lejos, primero a donde ya encontró
+        const m = bestMemory(b, 'food', p.x, p.y, 24, tick); let far = m && Math.hypot(m.x - p.x, m.y - p.y) > 5 && home(m.x, m.y) ? [Math.floor(m.x), Math.floor(m.y)] : null;
+        for (let k = 0; k < 10 && !far; k++) { const a = rng() * 6.283, r = 7 + rng() * 6, X = Math.floor(p.x + Math.cos(a) * r), Y = Math.floor(p.y + Math.sin(a) * r); if (home(X, Y) && soil(grid, X, Y, tick) > 0.3 && dangerAt(b, X, Y) < 0.3) far = [X, Y]; }
+        if (far) best = far;
+      }
+    }
     if (!best) return;
     job.spot = best; job.ok = goTo(ctx, e, best[0], best[1], { maxNodes: 500 }); job.label = kat ? 'Camina oliendo la tierra' : 'Anda con la nariz pegada al suelo';
     job.long = kat ? 34 + rng() * 26 : 50 + rng() * 40;
@@ -136,6 +145,7 @@ export const GRUB = {
     if (kat && job.t % 24 > 18) job.scan = true; else job.scan = false;    // cada tanto saca la cabeza y mira
     if (job.t < job.long) return 'RUNNING';
     job.food = unearth(grid, job.spot[0], job.spot[1], tick, rng, kat ? 'suricata' : 'tejón');
+    if (job.food) remember(w.get(e, 'Brain'), 'food', p.x, p.y, tick, 0.5);
     if (!job.food) { if (++job.holes > 7) return 'DONE'; this.start(ctx, e, job); return job.ok ? 'RUNNING' : 'DONE'; }
     if (job.food.sting) { count(grid, kat ? 'suricataEscorpion' : 'tejonEscorpion'); job.label = kat ? 'Le arranca el aguijón a un escorpión' : 'Se come un escorpión, con aguijón y todo'; job.eat = 34; }   // el veneno no les hace casi nada
     else { job.label = `Se come ${job.food.name}`; job.eat = 18; }

@@ -6,7 +6,7 @@
 //   alrededor sin alejarse. Al final se encierra en una cámara de tierra, no come más y se transforma.
 // · El adulto espera bajo tierra a que llueva y sale al atardecer o de madrugada. No come: vive de lo que juntó de chico. El macho es más
 //   grande, tiene un cuerno largo y no vuela. La hembra sí vuela: así llega a lugares nuevos.
-// · La hembra cava en tierra dura con pasto ralo, baja paja o bosta seca y pone unos catorce huevos.
+// · La hembra cava en tierra dura con pasto ralo, baja paja o bosta seca y pone unos catorce huevos (acá, repartidos en dos nidos).
 // · Los frenan el hambre, un hongo que se contagia de una a otra, y los que cavan: en el Uruguay, zorrillos y peludos.
 // Decisiones del juego: el año dura 24 días, así que la vida entera va en unos doce; y los machos se empujan con el cuerno en la boca de la galería.
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -20,7 +20,7 @@ import { burst } from '../core/fx.js';
 import { B } from './biomes.js';
 
 const DAY = TICKS_PER_DAY, DEEP = 0.45;                                   // a partir de cuánto creció vive en su galería, con el montoncito afuera
-const GROW = 5.5, ROOM = 0.8, STRAW = 0.022;                               // días para crecer comiendo bien; a qué distancia se molestan; lo que come del nido cada vez
+const GROW = 5.5, ROOM = 0.8, STRAW = 0.018;                               // días para crecer comiendo bien; a qué distancia se molestan; lo que come del nido cada vez
 const GO = { male: 0.028, female: 0.014, fly: 0.075, up: 0.006, dig: 0.0012 };
 const hourOf = tick => (tick % DAY) / DAY * 24;
 const dusk = h => (h >= 18.5 && h < 23) || (h >= 4 && h < 7), night = h => h >= 20 || h < 5.5;
@@ -62,12 +62,12 @@ function around(grid, x, y, r, tick) {
 export function smellIsoca(grid, x, y, r, tick) {
   let best = null, bd = r;
   for (const b of around(grid, x, y, r, tick)) {
-    if (b.s === 'egg' || b.aloft || (b.k === 'isoca' && b.g < 0.2)) continue;
+    if (b.s === 'egg' || b.aloft || (b.k === 'isoca' && b.g < 0.12)) continue;
     const d = Math.hypot(b.x - x, b.y - y) + (b.k === 'isoca' ? (1 - b.g) * 0.6 : 0); if (d < bd) { bd = d; best = b; }
   }
   return best;
 }
-export const isocaMeal = b => (b.k === 'torito' ? { name: `un bicho torito${b.sex === 'M' ? ' con cuerno y todo' : ''}`, v: 0.26 } : { name: b.s === 'pupa' ? 'una isoca encerrada en su cámara' : b.g > 0.6 ? 'una isoca gorda' : 'una isoca', v: 0.1 + b.g * 0.24 });
+export const isocaMeal = b => (b.k === 'torito' ? { name: `un bicho torito${b.sex === 'M' ? ' con cuerno y todo' : ''}`, v: 0.32 } : { name: b.s === 'pupa' ? 'una isoca encerrada en su cámara' : b.g > 0.6 ? 'una isoca gorda' : 'una isoca', v: 0.05 + b.g * 0.38 });
 
 function walkTo(b, x, y, v) {
   const dx = x - b.x, dy = y - b.y, d = Math.hypot(dx, dy); if (Math.abs(dx) > 0.01) b.face = dx > 0 ? 1 : -1;
@@ -102,10 +102,13 @@ export function isocaStep(grid, rng, b, tick) {
   // comer: primero la paja del nido, después raíces. Si hay muchas en el mismo lugar no alcanza
   const nest = b.g < 0.25 ? (grid.bugLife?.straw ?? []).find(q => q.n > 0 && Math.hypot(q.x - b.x, q.y - b.y) < 0.9) : null;
   let got = 0;
-  if (nest) { nest.n -= STRAW; got = 1; b.on = 'paja'; }
+  if (nest) {                                                             // la paja alcanza para unas pocas: las más fuertes comen primero y las otras se quedan con las sobras
+    const might = o => o.g + (o.sz ?? 1) * 0.15, strong = pals.filter(o => o.g < 0.25 && might(o) > might(b)).length;
+    got = strong < 5 ? 1 : 0.15; nest.n -= STRAW * got; b.on = 'paja';
+  }
   else { const big = pals.filter(o => o.g >= b.g - 0.1 && Math.hypot(o.x - b.x, o.y - b.y) < ROOM).length; got = b.g < 0.12 ? 0.15 : Math.min(1, roots(grid, b.x, b.y) * 2.2) / (1 + big); nip(grid, b.x, b.y, 0.004 * b.g); b.on = 'raíces'; }   // la recién nacida casi no puede con las raíces
   if ((b.vf ?? 1) < 0.95) fed(b, 0.05 * got);
-  if ((b.vf ?? 1) > 0.4) b.g = Math.min(1, b.g + 110 / (GROW * DAY) * Math.min(1, 0.3 + got) * (0.85 + m.active * 0.3));
+  if ((b.vf ?? 1) > 0.4) b.g = Math.min(1, b.g + 110 / (GROW * DAY) * Math.min(1, 0.3 + got) * (0.6 + m.active * 0.8));                                               // unas crecen mucho más rápido que otras
   if (b.g >= 1) {
     if ((b.vf ?? 1) < 0.5) return;
     b.s = 'pupa'; b.at = tick + Math.floor((1.1 + rng() * 0.6) * DAY); b.x = b.hx; b.y = b.hy; b.vf = 1; tallyMove(grid, 'isocaPupa'); return;
@@ -194,7 +197,7 @@ function nesting(grid, rng, b, tick) {
   if ((b.pile ?? 0) < 4 && dusk(hourOf(tick))) { b.s = 'haul'; b.load = false; b.t = 0; b.to = null; return; }
   if (!b.sp) { if (tick - b.at > 2 * DAY) { b.s = 'walk'; b.t = 1; } return; }   // nadie la encontró: prueba en otro lado
   if ((b.pile ?? 0) < 1) return;
-  const n = 11 + Math.floor(rng() * 6), par = [b.mi ? { e: b.e, mi: b.mi, gen: b.gen ?? 0 } : null, b.sp.mi ? b.sp : null].filter(Boolean);
+  const n = 6 + Math.floor(rng() * 3), par = [b.mi ? { e: b.e, mi: b.mi, gen: b.gen ?? 0 } : null, b.sp.mi ? b.sp : null].filter(Boolean);
   for (let k = 0; k < n; k++) { const e = newIsoca(b.hx + (rng() - 0.5) * 0.5, b.hy + (rng() - 0.5) * 0.4, tick, rng, { s: 'egg', at: tick + Math.floor((0.7 + rng() * 0.4) * DAY) }); if (par.length) e.par = [par[0], par[1] ?? par[0]]; grid.bugs.push(e); }
   (grid.bugLife.straw ??= []).push({ x: b.hx, y: b.hy, n: b.pile, until: tick + 6 * DAY });
   b.laid = (b.laid ?? 0) + 1; b.pile = 0; b.s = 'walk'; b.t = 1; b.sp = undefined; tallyMove(grid, 'toritoPone');
