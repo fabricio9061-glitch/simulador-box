@@ -14,7 +14,7 @@
 // · Lo que cada uno aprende: si pasó hambre con la despensa vacía, desde ahí guarda más; las crías
 //   salen con la costumbre de la madre. Si se la asaltaron, puede mudarse a otra parte.
 import { dislike } from './habitat.js';
-import { isSnake } from '../data/snake-kinds.js?v=447';
+import { isSnake } from '../data/snake-kinds.js?v=448';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
@@ -30,7 +30,7 @@ import { floatText, burst } from '../core/fx.js';
 import { clamp } from '../core/math.js';
 import { denCard } from './fox-den.js';
 import { ateCrop, troubleText } from './den-trouble.js';
-import { unwelcome, lodgerLine, lodgerGrid } from '../ai/lodgers.js?v=447';
+import { unwelcome, lodgerLine, lodgerGrid } from '../ai/lodgers.js?v=448';
 import { NEST_ZONE, nestTaken, marksNear, firstBreeder } from '../ai/territory.js';
 
 // Cómo cava, guarda y cría cada especie. days: días de trabajo para terminar el túnel. carry: bocados que lleva en la

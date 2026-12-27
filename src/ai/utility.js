@@ -1,6 +1,6 @@
 import { dislike } from '../world/habitat.js';
 import { standScore } from './stand.js';
-import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=447';
+import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=448';
 import { temperScores, nightClock, soloWish } from './temper.js';
 import { digNestScore } from './jobs/dig-nest.js';
 import { FARM } from '../world/farm.js';
@@ -25,9 +25,10 @@ import { noneLeft } from '../world/quarry.js';
 import { mineScore } from '../world/coal-mine.js';
 import { fishes } from '../world/fishing.js';
 import { WHALER_COST } from '../data/harvest.js';
-import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=447';
-import { workFactor } from '../world/society.js?v=447';
+import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=448';
+import { workFactor } from '../world/society.js?v=448';
 import { hostilesNear, yielded } from '../world/military.js';
+import { clayScore } from '../world/pottery.js';
 import { nextArm } from '../world/shield.js';
 import { wantedRecipe } from '../world/workshops.js';
 import { nearestWater, drinkableNear } from '../world/lakes.js';
@@ -46,22 +47,22 @@ import { ethologyScores } from './ethology.js';
 import { elephantScores } from './elephants.js';
 import { meerkatScores } from './meerkats.js';
 import { ratelScores } from './ratel.js';
-import { petScores, isPet } from './pets.js?v=447';
-import { petPeopleScores } from './jobs/pet-jobs.js?v=447';
+import { petScores, isPet } from './pets.js?v=448';
+import { petPeopleScores } from './jobs/pet-jobs.js?v=448';
 import { aardvarkScores } from './aardvarks.js';
-import { otterScores } from './otters.js?v=447';
-import { mooseScores } from './moose.js?v=447';
-import { snakeScores } from './snakes.js?v=447';
+import { otterScores } from './otters.js?v=448';
+import { mooseScores } from './moose.js?v=448';
+import { snakeScores } from './snakes.js?v=448';
 import { denScores } from '../world/fox-den.js';
 import { bearScores } from '../world/bear-den.js';
 import { humanMindScores } from './human-mind.js';
 import { bedtime, sleepy } from './bedtime.js';
-import { offHours, watchScore } from '../world/watch.js?v=447';
+import { offHours, watchScore } from '../world/watch.js?v=448';
 import { fillScore } from '../world/den-trouble.js';
 import { buryScore, farewellScore } from '../world/farewell.js';
 import { kindred } from '../data/cerdoli.js';
 
-const WORK = ['Honey', 'Uproot', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'PickFruit', 'PlantOrchard', 'Farm', 'Build', 'Chop', 'Mine', 'MineCoal', 'Tame', 'Feed', 'Fodder', 'Milk', 'Butcher', 'Haul', 'Flense', 'UnloadShip'];
+const WORK = ['Honey', 'Uproot', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'PickFruit', 'PlantOrchard', 'Farm', 'Build', 'Chop', 'Mine', 'MineCoal', 'DigClay', 'Tame', 'Feed', 'Fodder', 'Milk', 'Butcher', 'Haul', 'Flense', 'UnloadShip'];
 // Cuántos pescan desde la orilla ahora (se cuenta una vez por tick): no más de 1 de cada 4 aldeanos.
 let anglersAt = -1, anglers = 0;
 const anglerCount = (w, tick) => {
@@ -502,6 +503,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     MineGold: gatherScore('gold', 'MineGold') * (ctx.grid.oreList?.length ? 0.9 : 0),
     MineObsidian: (ctx.grid.obsidianCount ?? 0) > 0 ? gatherScore('obsidian', 'MineObsidian') : 0,   // obsidiana: solo donde se enfrió la lava
     MineCoal: adult && inv ? mineScore(ctx, e, { job, store, room, inv }) : 0,   // abrir la mina de carbón o bajar a trabajar
+    DigClay: adult && inv && (room >= 3 || job === 'DigClay') ? clayScore(ctx, e, { job, store, inv, lowStock }) : 0,   // barro de la orilla (world/pottery.js)
     Flense: adult && inv ? flenseScore(ctx, e, { job, store, room, people, lowStock }) : 0,   // la ballena que dejó el mar (world/whaling.js)
     WhaleHunt: adult && inv ? crewScore(ctx, e, { job, n }) : 0,
     UnloadShip: adult && inv ? unloadScore(ctx, e, { job, room }) : 0,

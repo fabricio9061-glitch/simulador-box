@@ -6,8 +6,9 @@ import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dockSite, fishes } from './fishing.js';
 import { wantedHoe } from './hoe.js';
-import { wantsBasket } from './basket.js?v=447';
-import { wantedGear, wantedRod } from './bow.js?v=447';
+import { wantsBasket } from './basket.js?v=448';
+import { wantedGear, wantedRod } from './bow.js?v=448';
+import { wantedPottery, potsKeep, breakPots } from './pottery.js';
 import { commonsWant, tavernOf, drinksIn } from './commons.js';
 
 // Talleres: el molino hace pan con trigo; la prensa, aceite con aceitunas o semillas de girasol; la herrería hace hachas, picos y espadas.
@@ -62,6 +63,11 @@ export const RECIPES = {
   cargo: { at: 'port', label: 'Construyendo un barco de carga', cost: { wood: 14 }, boat: 'cargo', ticks: 600 },
   whaler: { at: 'port', label: 'Construyendo un barco ballenero', cost: WHALER_COST, boat: 'whaler', ticks: 1100 },   // solo una civilización muy avanzada (world/whaling.js)
   whaleoil: { at: 'storage', label: 'Derritiendo grasa de ballena en una olla para sacar aceite', cost: { blubber: 3, wood: 1 }, out: { oil: 3 }, ticks: 170 },
+  // Barro cocido (world/pottery.js): se modela, se seca y se cuece. Queda en el almacén.
+  rawpot: { at: 'storage', label: 'Modelando una vasija de barro', cost: { clay: 3 }, out: { rawpot: 1 }, ticks: 170, into: true },
+  rawbrick: { at: 'storage', label: 'Moldeando ladrillos de barro', cost: { clay: 4 }, out: { rawbrick: 4 }, ticks: 150, into: true },
+  pot: { at: 'storage', label: 'Cociendo vasijas en una fogata tapada con leña', cost: { rawpot: 2, wood: 2 }, out: { pot: 2 }, ticks: 220, into: true },
+  brick: { at: 'storage', label: 'Cociendo ladrillos en una fogata tapada con leña', cost: { rawbrick: 4, wood: 2 }, out: { brick: 4 }, ticks: 220, into: true },
   // En la taberna: la bebida queda en sus barricas (into), no va al almacén.
   mead: { at: 'tavern', label: 'Haciendo hidromiel en la taberna', cost: { honey: 3 }, out: { mead: 4 }, ticks: 180, into: true },
   beer: { at: 'tavern', label: 'Haciendo cerveza en la taberna', cost: { wheat: 6 }, out: { beer: 4 }, ticks: 180, into: true },
@@ -129,6 +135,8 @@ export function wantedRecipe(w, village, store, adults) {
   if (wantsBasket(w, village, store)) return 'basket';                  // la pide el que ya no puede cargar más
   const gear = wantedGear(w, village, store, adults);                   // cuchillo, cuerda, arco, flechas, red
   if (gear) return gear;
+  const clay = wantedPottery(village, store);                            // vasijas para la comida y ladrillos para las casas
+  if (clay) return clay;
   let coats = countOf(store, 'coat');                                    // un abrigo por persona para el frío
   for (const e of w.query('Person', 'Home')) if ((w.get(e, 'Home').village ?? 0) === (village.id ?? 0)) {
     if (w.has(e, 'Coat')) coats++;
@@ -188,13 +196,14 @@ const SPOIL_NAME = { fish: 'pescado', meat: 'carne', milk: 'leche', berries: 'ba
 export function spoilSystem(w, village, tick) {
   if (!village || tick % TICKS_PER_DAY || village.storage == null) return null;
   const inv = w.get(village.storage, 'Inventory'); if (!inv) return null;
-  const keep = has(w, village.granary) ? 0.3 : 1, acc = (village.spoilAcc ??= {}), lost = [];
+  const keep = (has(w, village.granary) ? 0.3 : 1) * potsKeep(inv), acc = (village.spoilAcc ??= {}), lost = [];
   for (const [item, rate] of Object.entries(SPOIL)) {
     const n = inv.items[item] ?? 0; if (!n) continue;
     acc[item] = (acc[item] ?? 0) + n * rate * keep;
     const k = Math.min(n, Math.floor(acc[item])); acc[item] -= k;
     if (k > 0) { inv.items[item] = n - k; lost.push(`${k} de ${SPOIL_NAME[item]}`); village.spoiled = (village.spoiled ?? 0) + k; }
   }
+  breakPots(inv);
   const total = lost.reduce((a, t) => a + parseInt(t, 10), 0);
   return total >= 6 ? `Se echaron a perder ${lost.join(', ')} en el almacén` : null;
 }

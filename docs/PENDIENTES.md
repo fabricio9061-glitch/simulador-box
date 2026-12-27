@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v447 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v448 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -32,7 +32,7 @@ De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
 
 Lo que sigue son ideas ya habladas, sin empezar:
 
-- **Más objetos, en otra versión:** barro cocido de la orilla para vasijas que guardan más comida y para ladrillos.
+- **Barro cocido, hecho en la v448.** Medido con 8 aldeanos en 2026, 11 y 777, con el almacén lleno de comida y leña para verlo antes: en 2026 y 777 cocieron sus primeras 2 vasijas entre el día 2 y el 4; en la 11 iban por cavar el barro al día 3. Una casa de ladrillo la terminó un aldeano solo, con los ladrillos ya puestos en la obra. Falta ver: un pueblo que arranque sin ayuda, uno que junte los 8 ladrillos por su cuenta, y cuánta comida se salva en una partida larga.
 
 ## Preguntas abiertas para el dueño
 

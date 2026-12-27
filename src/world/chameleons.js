@@ -14,7 +14,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { BIOMES, FIRST_LAND } from './biomes.js';
 import { coldAt } from './frost.js';
-import { COLD, canopy, freezing, heatSay, pace, warmOf } from './cold-blood.js?v=447';
+import { COLD, canopy, freezing, heatSay, pace, warmOf } from './cold-blood.js?v=448';
 import { burst } from '../core/fx.js';
 import { PHASE_DAYS, phaseOf } from './climate.js';
 import { fed } from './vitals.js';

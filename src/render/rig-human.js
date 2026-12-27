@@ -10,10 +10,10 @@
 // La pintura es la misma que la de los animales (flesh.js): seis tonos planos por tela, sombra fría y luz tibia de arriba.
 // La cabeza se diseña en píxeles finales (FACE). El peinado, la barba y la ropa salen de la semilla de cada uno (styleOf):
 // son siempre los mismos, de cerca, de lejos, dormido y en la ficha.
-import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=447';
-import { limb as taper } from './flesh.js?v=447';
-import { hueShadeHex } from './pixel-light.js?v=447';
-import { half } from './plants.js?v=447';
+import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=448';
+import { limb as taper } from './flesh.js?v=448';
+import { hueShadeHex } from './pixel-light.js?v=448';
+import { half } from './plants.js?v=448';
 import { hexMix } from './hd.js';
 import { GOOD_COLOR } from '../data/harvest.js';
 
@@ -366,6 +366,8 @@ function sideView(P, B, st, o, q) {
   else if (act === 'thrust') thrust(P, B, shX, shY, work, up);
   else if (act === 'slash') slash(P, B, shX, shY, work, up);
   else if (act === 'knife') knife(P, B, shX, shY, work);
+  else if (act === 'mold' || act === 'moldbrick') molding(P, B, shX, shY, work, o.woven ?? 0.5, act === 'moldbrick');
+  else if (act === 'kiln') kiln(P, B, shX, shY, work);
   else if (act === 'stir') stir(P, B, shX, shY, work);
   else if (act === 'twine') twine(P, B, shX, shY, work);
   else if (act) tool(P, B, shX, shY, work, act);
@@ -397,8 +399,8 @@ function hairChain(P, st, H, crouch) {                                      // e
 function bun(P, x, y) { const C = P.face; R(x - 1, y, 2, 3, C.h); R(x, y - 1, 1, 5, C.h); R(x - 1, y, 2, 1, C.H); R(x - 1, y + 2, 2, 1, C.g); }
 const bunTop = (P, cx, y) => { R(cx - 2, y - 2, 4, 2, P.face.h); R(cx - 1, y - 2, 2, 1, P.face.H); };   // el rodete, visto de frente
 // Sin herramienta: arrodillado con la cara entre las manos (tiembla al llorar), parado con las manos juntas, o tapándose la nariz.
-const HARVEST = new Set(['reach', 'pluck', 'stoop', 'pole', 'hack', 'smoke']), KNEEL = new Set(['pat', 'knife', 'grieve', 'stoop', 'weave']), LOOKUP = new Set(['reach', 'pole', 'smoke']);
-const STILL = new Set(['pat', 'grieve', 'head', 'cover', 'guard', 'shake', 'speak', 'bow', 'weave', ...HARVEST].filter(a => a !== 'hack')), SORROW = new Set(['grieve', 'head', 'cover']);
+const HARVEST = new Set(['reach', 'pluck', 'stoop', 'pole', 'hack', 'smoke']), KNEEL = new Set(['pat', 'knife', 'grieve', 'stoop', 'weave', 'mold', 'moldbrick']), LOOKUP = new Set(['reach', 'pole', 'smoke']);
+const STILL = new Set(['pat', 'grieve', 'head', 'cover', 'guard', 'shake', 'speak', 'bow', 'weave', 'mold', 'moldbrick', 'kiln', ...HARVEST].filter(a => a !== 'hack')), SORROW = new Set(['grieve', 'head', 'cover']);
 function sorrow(P, B, shX, shY, hx, hy, act, work, back) {
   const sob = act === 'grieve' && work > 0.5 ? 1 : 0, face = act === 'grieve' ? [hx + 7, hy + 6 + sob] : [hx + 8, hy + 6];
   if (act === 'head') armTo(P, B, shX, shY + 1, shX + 3, shY + B.arm - 1, back ? -1 : 0);
@@ -594,6 +596,33 @@ function twine(P, B, shX, shY, work) {
   armTo(P, B, shX, shY + 1, x - 1, y + 1, -1);
   line(x - 1, y + 1, x + 2 + k, y - k + 1, '#c9a66a'); line(x - 1, y + 2, x - 2, y + 6, '#a8834a');
   armTo(P, B, shX, shY + 1, x + 2 + k, y - k + 1);
+}
+// Modela barro, arrodillado: la vasija sube entre las dos manos que la rodean (k: 0 a 1), o los ladrillos que salen del molde y quedan en fila.
+const CLAY = ['#3a2620', '#573a2c', '#74503a', '#92684a', '#b08660'];
+function molding(P, B, shX, shY, work, k, brick) {
+  const x = Math.round(shX + 7), y1 = Math.round(B.ank + 1), a = Math.sin(work * 2 * PI);
+  if (brick) {
+    armTo(P, B, shX, shY + 1, x - 1 + a, y1 - 3, -1);
+    for (let i = 0; i < Math.ceil(k * 4); i++) { const bx = x + (i % 2) * 5 + 3, by = y1 - (i >> 1) * 3 - 2; R(bx, by, 4, 3, CLAY[1]); R(bx, by, 4, 1, CLAY[3]); R(bx, by + 1, 3, 1, CLAY[2]); }
+    R(x - 2, y1 - 1, 4, 2, CLAY[2]); R(x - 2, y1 - 1, 4, 1, CLAY[4]);
+    armTo(P, B, shX, shY + 1, x + 1 + a, y1 - 3); return;
+  }
+  const h = 3 + Math.round(k * 6);
+  armTo(P, B, shX, shY + 1, x + 5, y1 - h * 0.6 + a, -1);
+  for (let j = 0; j < h; j++) { const v = h < 2 ? 1 : j / (h - 1), half = k > 0.6 && j < 2 ? 1.6 : 2 + 1.4 * Math.sin(Math.min(1, v + 0.15) * PI); for (let i = -3; i <= 3; i++) if (Math.abs(i) <= half) R(x + 2 + i, y1 - h + 1 + j, 1, 1, CLAY[i < -1 ? 4 : i < 1 ? 3 : i < 3 ? 2 : 1]); }
+  R(x + 1, y1 - h + 1, 3, 1, CLAY[0]);
+  armTo(P, B, shX, shY + 1, x - 1, y1 - h * 0.6 - a);
+}
+// Cuece las piezas: una fogata baja, tapada con leña, que acomoda con un palo largo.
+const COALS = ['#ff9a3c', '#ffd35e', '#e2582c'];
+function kiln(P, B, shX, shY, work) {
+  const a = work * 2 * PI, x = Math.round(shX + 9), y1 = Math.round(B.ank + 1), hx = shX + 5 + Math.cos(a), hy = shY + 5 + Math.sin(a) * 0.7, f = Math.floor(work * 6);
+  armTo(P, B, shX, shY + 1, hx - 3, hy + 1, -1);
+  for (let j = 0; j < 6; j++) { const w = 12 - j * 1.7; R(Math.round(x + 6 - w / 2), y1 - j, Math.round(w), 1, j % 2 ? '#4a3324' : '#6b4a32'); }
+  for (let i = 0; i < 6; i++) R(x + 1 + (i * 5 + f) % 10, y1 - (i * 3) % 5, 1, 1, COALS[(i + f) % 3]);
+  R(x + 4, y1 - 5, 2, 2, CLAY[3]); R(x + 7, y1 - 4, 2, 2, CLAY[3]);
+  line(hx - 3, hy - 1, x + 3 + Math.cos(a), y1 - 3, '#94704c', 1);
+  armTo(P, B, shX, shY + 1, hx, hy);
 }
 // Revuelve la olla: el palo largo adentro, y las dos manos que dan la vuelta.
 function stir(P, B, shX, shY, work) {
