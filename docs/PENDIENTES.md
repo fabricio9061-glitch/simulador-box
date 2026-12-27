@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v469 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v470 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -73,7 +73,7 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
-- **Pantalla de mundo nuevo (v469):** se vio en navegadores simulados (PC, notebook, celular parado y acostado). Falta en un celular de verdad: si mover «Forma» va fluido (cada cambio rehace la isla) y cómo queda con el teclado abierto.
+- **Pantalla de mundo nuevo (v470):** se vio en navegadores simulados (PC, notebook, celular parado y acostado). Falta en un celular de verdad: si mover «Forma» va fluido (cada cambio rehace la isla) y cómo queda con el teclado abierto.
 - Filtro de calor (v462): si le gustan los colores. Probado: en PC (2026) de día, de noche, de lejos y de cerca, y en pantalla de celular simulada (777), solo de lejos y de día. De noche se ve oscuro, como el resto del mapa: si molesta, pintarlo después de la noche. Falta un celular de verdad y tocar una casilla para ver los grados ahí.
 - Calor y frío en el cuerpo (v461): si le parece que los alces ya vuelven a la nieve lo bastante rápido. Probado: diez días sin gente en 2026, 11 y 777 antes de unir la v458 y cuatro después (los cinco alces vivos en las tres), día y medio con 8 aldeanos en la 11, un alce puesto en la sabana (volvió a la nieve en unas diez horas), guardar y abrir, y una partida vieja. Los grados de cada especie, salvo los del alce, son nuestros. Falta: un año entero y mirar una por una las que más salen de su bioma (cabra, jaguar, lobo, suricata en la 777).
 - Quiénes viven en cada nido (v457): si le alcanza con lo que dice y si se tocan bien los nidos de los árboles con el dedo. Probado en 2026, 11 y 777, con clics de verdad en los nidos de aves, en pantalla de celular simulada, con el colmenar y la madriguera de zorros armados a mano, y guardando y cargando. Recién cargada la partida, la sección de una colonia tarda un segundo de juego en aparecer (mientras, sale solo el total). Sin ver en el juego: el nido del caimán, los peces que cuidan la puesta y las golondrinas bajo un alero.
