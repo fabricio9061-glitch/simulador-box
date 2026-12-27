@@ -5,7 +5,7 @@
 // · Zorro: a fines del verano y en otoño casi siempre lleva fruta en la panza (PMC3024974).
 // · Oso: bayas, frutas y nueces; se para en dos patas y baja las ramas. · Lobo: en verano, bayas; a los lobitos también se las llevan (wildlife.org).
 // · Cabra: hojas y arbustos antes que pasto (Merck). · Vaca: pasto y, cuando escasea, hasta un tercio de hojas y arbustos (az1273).
-// · Alce: ramitas (ai/moose.js) y bayas. · Suricata: bichos; la fruta y las raíces, por el agua que tienen y cuando falta lo demás.
+// · Alce: ramitas (ai/moose.js) y bayas. · Suricata: bichos; la fruta, por el agua que tiene y cuando falta lo demás.
 // Nada sale de la nada: cada bocado se descuenta de la mata o del árbol, los mismos de los monos y los aldeanos (world/harvest.js).
 import { plantOf } from '../world/harvest.js';
 import { GOOD_NAMES } from '../data/harvest.js';

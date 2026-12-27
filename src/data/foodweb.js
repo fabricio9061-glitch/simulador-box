@@ -7,7 +7,7 @@
 // 'carroña' = cualquier cuerpo que quedó (también el de una persona).
 
 export const PRODUCERS = {
-  pasto: 'Pasto', hojas: 'Hojas y brotes', frutos: 'Frutos de los árboles', bayas: 'Bayas', raices: 'Raíces y bulbos', semillas: 'Semillas',
+  pasto: 'Pasto', hojas: 'Hojas y brotes', frutos: 'Frutos de los árboles', bayas: 'Bayas', semillas: 'Semillas',
   nectar: 'Néctar de las flores', algas: 'Algas', sol: 'Luz del sol', plancton: 'Plancton (algas microscópicas del mar)', miel: 'Miel de las colmenas', huevos: 'Huevos (de gallina y de pato)', cultivos: 'Cultivos', huevas: 'Huevas (huevos de peces)', alevines: 'Alevines (peces recién nacidos)', sangre: 'Sangre y sudor de los animales',
 };
 

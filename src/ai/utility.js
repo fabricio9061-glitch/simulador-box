@@ -228,10 +228,16 @@ function larderScore(ctx, e, n, kill) {
 // Las ganas de fruta: si hay algo que come a su alcance (cuanta más hambre, más lejos mira: ai/forage.js).
 function fruitScore(ctx, e, sp, n, smell) {
   const { w, tick } = ctx, id = w.get(e, 'Species').id, F = PLANT_FOOD[id], at = w.get(e, 'Brain').job?.type === 'EatBerries'; if (!F) return 0;
-  const v = need(n.hunger) * 1.6 + (F.extra ?? 0);
+  const v = need(n.hunger) * 1.6 + (F.extra ?? 0) - (at ? 0 : farFruit(ctx, e, sp));
   if (sp.diet === 'grass') return n.hunger < (at ? 0.95 : 0.85) && (at || fruitFor(ctx, e) >= 0) ? v + 0.24 : 0;   // los que pastan: la prefieren al pasto
   if (n.hunger >= (at ? 0.95 : id === 'bear' ? 0.75 : id === 'wolf' || sp.diet === 'dig' ? 0.45 : 0.6) || !at && fruitFor(ctx, e) < 0) return 0;
   return v + (sp.diet !== 'dig' && preyNear(w, e, smell, tick) ? 0.12 : 0.25);                    // con una presa a la vista, primero la caza; si se le escapa, no se queda con hambre al lado de un frutal
+}
+// Los chicos caminan poco y afuera del pasto los cazan: con comida bajo las patas, no cruzan medio campo por una fruta.
+function farFruit(ctx, e, sp) {
+  if (sp.diet !== 'grass' || (sp.scale ?? 1) > 0.5) return 0;
+  const { w, grid } = ctx, i = fruitFor(ctx, e), p = w.get(e, 'Position'); if (i < 0 || (grid.grass[Math.floor(p.y) * grid.w + Math.floor(p.x)] ?? 0) < 0.25) return 0;
+  return Math.max(0, Math.hypot(i % grid.w + 0.5 - p.x, ((i / grid.w) | 0) + 0.5 - p.y) - 4) * 0.02;
 }
 function drinkScore(ctx, e, t) {
   const brain = ctx.w.get(e, 'Brain'), drinking = brain.job?.type === 'Drink';

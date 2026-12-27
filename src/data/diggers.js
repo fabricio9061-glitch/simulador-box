@@ -27,7 +27,7 @@ SPECIES.aardvark = {
 };
 FOODWEB.aardvark = { name: 'Cerdo hormiguero', level: 2, eats: ['ant', 'termite'] };
 CAUSE['cerdo hormiguero'] = 'aardvark';
-FOODWEB.meerkat = { name: 'Suricata', level: 2, eats: ['beetle', 'isoca', 'torito', 'cricket', 'caterpillar', 'hopper', 'spider', 'maggot', 'termite', 'ant', 'fly', 'scorpion', 'huevos', 'raices', 'bayas', 'frutos'] };
+FOODWEB.meerkat = { name: 'Suricata', level: 2, eats: ['beetle', 'isoca', 'torito', 'cricket', 'caterpillar', 'hopper', 'spider', 'maggot', 'termite', 'ant', 'fly', 'scorpion', 'huevos', 'bayas', 'frutos'] };
 FOODWEB.ratel = { name: 'Tejón de la miel', level: 3, eats: ['mouse', 'hedgehog', 'snake', 'rabbit', 'caterpillar', 'cricket', 'scorpion', 'isoca', 'torito', 'huevos', 'miel', 'bayas', 'frutos'] };
 CAUSE.suricata = 'meerkat'; CAUSE.tejón = 'ratel'; CAUSE['tejón de la miel'] = 'ratel';
 // A la suricata la cazan desde el aire el águila, y por tierra el zorro; la serpiente se mete en la madriguera por las crías.
