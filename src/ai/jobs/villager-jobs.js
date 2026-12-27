@@ -52,7 +52,8 @@ const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) 
 import { grabAt } from '../../world/encroach.js?v=445';
 import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=445';
 import { RECIPES, TOOL_FOR, TOOL_USES, TOOL_SPEED, wantedRecipe } from '../../world/workshops.js';
-import { WEAPONS, attackOf, defenseOf, hostilesNear, GUARD_RADIUS, giveUp, yielded } from '../../world/military.js';
+import { guardHit, nextArm, SHIELD } from '../../world/shield.js';
+import { attackOf, defenseOf, hostilesNear, GUARD_RADIUS, giveUp, yielded } from '../../world/military.js';
 import { pickUp, toss, tossLands } from '../../world/spear.js?v=445';
 import { armKind, armReach, blowNow, engage, jolt } from '../../world/melee.js?v=445';
 import { inTown, sendOff, stillFoe, struckBy, warWith } from '../../world/invaders.js?v=445';
@@ -1399,7 +1400,7 @@ export const VILLAGER_JOBS = {
       if (blowNow(ctx, e, job, near === 'there', 15) !== 'hit') return 'RUNNING';
       const h = w.get(t, 'Health'), civil = person && (!war || !w.has(t, 'Soldier'));
       const dmg = civil ? Math.min(attackOf(s), Math.max(0, h.hp - h.max * 0.3)) : attackOf(s) * (person ? 1 - defenseOf(w.get(t, 'Soldier')) : 0.8 + 0.4 * ctx.rng()) * (tb?.asleep ? 1.5 : 1);   // a uno dormido, sorprendido, le pega mejor; a un civil lo echa, no lo mata
-      h.hp -= dmg; h.cause = person ? 'guerra' : 'soldados'; s.xp += 1; burst(q.x, q.y - 0.3, 'dust', ctx.rng); floatText(q.x, q.y - 0.9, '¡Zas!', '#ffb070'); jolt(ctx, t, e);
+      h.hp -= person ? guardHit(w, t, w.get(e, 'Position'), dmg, tick, ctx.rng) : dmg; h.cause = person ? 'guerra' : 'soldados'; s.xp += 1; burst(q.x, q.y - 0.3, 'dust', ctx.rng); floatText(q.x, q.y - 0.9, '¡Zas!', '#ffb070'); jolt(ctx, t, e);
       if (person && !war && sendOff(ctx, e, t)) { job.label = `Echó a ${nameOf(w, t)}`; return 'DONE'; }
       if (civil && h.hp <= h.max * 0.3 + 0.01) { job.label = `Echó a ${nameOf(w, t)}`; return 'DONE'; }
       if (h.hp <= 0) { s.kills++; s.xp += 10; return 'DONE'; }
@@ -1453,25 +1454,22 @@ export const VILLAGER_JOBS = {
     },
   },
 
-  // Armarse: con material del almacén se hace una lanza (o una espada si ya tiene experiencia) en el cuartel.
+  // Armarse: con material del almacén se hace una lanza y un escudo en el cuartel, y una espada en la herrería si ya tiene experiencia.
   ArmUp: {
     label: 'Haciendo su arma',
     start(ctx, e, job) {
-      const { w } = ctx, s = w.get(e, 'Soldier'), st = w.get(e, 'Home')?.storage;
-      job.weapon = !s?.weapon ? 'lanza' : s.weapon === 'lanza' && s.xp >= WEAPONS.espada.xp && ctx.village?.smithy != null ? 'espada' : null;
-      const b = job.weapon === 'espada' ? ctx.village.smithy : ctx.village?.barracks;        // la espada se forja en la herrería
-      const store = st != null ? w.get(st, 'Inventory') : null;
-      job.ok = job.weapon && b != null && w.has(b, 'Structure') && store && Object.entries(WEAPONS[job.weapon].cost).every(([k, n]) => countOf(store, k) >= n);
-      if (!job.ok) return;
-      for (const [k, n] of Object.entries(WEAPONS[job.weapon].cost)) take(store, k, n);   // lo toma del almacén
-      job.ok = goTo(ctx, e, ...posOf(w, b), { adjacent: true, maxNodes: 4000 });
-      job.left = 150; job.label = `Haciendo una ${job.weapon}`;
+      const { w } = ctx, arm = nextArm(w, e, ctx.village);                  // la lanza, el escudo o la espada (world/shield.js)
+      job.ok = !!arm; if (!arm) return;
+      const store = w.get(w.get(e, 'Home').storage, 'Inventory'); job.weapon = arm.what;
+      for (const [k, n] of Object.entries(arm.cost)) take(store, k, n);     // lo toma del almacén
+      job.ok = goTo(ctx, e, ...posOf(w, arm.at), { adjacent: true, maxNodes: 4000 });
+      job.left = 150; job.label = arm.what === 'escudo' ? 'Haciendo un escudo de madera y cuero' : `Haciendo una ${arm.what}`;
     },
     step(ctx, e, job) {
       if (!job.ok) return 'FAIL';
       if (!arrived(ctx, e)) return 'RUNNING';
       if (--job.left > 0) return 'RUNNING';
-      const s = ctx.w.get(e, 'Soldier'); if (s) s.weapon = job.weapon;
+      const s = ctx.w.get(e, 'Soldier'); if (s) { if (job.weapon === 'escudo') s.shield = SHIELD.lasts; else s.weapon = job.weapon; }
       return 'DONE';
     },
   },
@@ -1650,7 +1648,7 @@ export const VILLAGER_JOBS = {
         else if (near === 'no' || ++job.chase > 45) { job.skip = { o: foe, until: tick + 100 }; return 'RUNNING'; }   // no lo alcanza: sigue su camino
         if (blowNow(ctx, e, job, near === 'there', 16) !== 'hit') return 'RUNNING';
         const h = w.get(foe, 'Health'), fs = w.get(foe, 'Soldier'), [fx, fy] = posF(w, foe);
-        h.hp -= fs ? attackOf(s) * (1 - defenseOf(fs)) : Math.min(attackOf(s), Math.max(0, h.hp - h.max * 0.25)); h.cause = 'guerra'; struckBy(w, e, foe, tick);   // a los civiles los deja malheridos
+        h.hp -= fs ? guardHit(w, foe, w.get(e, 'Position'), attackOf(s) * (1 - defenseOf(fs)), tick, ctx.rng) : Math.min(attackOf(s), Math.max(0, h.hp - h.max * 0.25)); h.cause = 'guerra'; struckBy(w, e, foe, tick);   // a los civiles los deja malheridos
         s.xp += 1; burst(fx, fy - 0.4, 'dust', ctx.rng); jolt(ctx, foe, e);
         if (h.hp <= 0) { s.kills++; s.xp += 10; floatText(fx, fy, '¡Caído!', '#ff8a7a'); }
         else if (fs) giveUp(w, foe, e, tick);

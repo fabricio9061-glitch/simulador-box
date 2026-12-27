@@ -152,6 +152,7 @@ import { diseaseSystem, healerSystem, sickLabel } from './world/disease.js';
 import { stressSystem, stressText, BREAKS } from './world/stress.js';
 import { initFish, fishSystem, boatSystem, canDock, rescueStranded, BOATS } from './world/fishing.js';
 import { techSystem, isUnlocked, TECH } from './world/tech.js';
+import { shieldLeft } from './world/shield.js';
 import { militarySystem, rankOf, attackOf, WEAPONS } from './world/military.js';
 import { buildSystem, placePlan, demolish, KINDS, ITEM_NAMES, RESOURCES, bigKind, BUILD } from './world/build.js';
 import { roadSystem, roadCounts } from './world/roads.js';
@@ -1219,7 +1220,7 @@ function personPanel(el, e) {
       foods.list.length ? sec('come', 'Qué come', foods.fav ? `Lo que más le gusta: ${ITEM_NAMES[foods.fav]}` : few(foods.list.map(f => f[1])), chips(foods.list) + row('chest', 'Come lo que hay en el almacén, y busca primero lo que le gusta'), foods.fav ? thingIcon(foods.fav) : undefined) : null,
       sec('como', 'Cómo es', `${cap(temperLabel(world, e))}`, `${poles(mindOf(world, e), ga)}${dream ? head('Lo que quiere') + rows('star', dream) : ''}${driftRows(drift)}`, 'star'),
       sec('sabe', 'Qué sabe hacer', skills ? few(split(skills).map((t, i) => { const q = t.replace(/ \(\d+%\)/, ''); return i ? q.toLowerCase() : q; })) : known && split(known)[0], `${skillBars(skills)}${rows('book', known)}`),
-      sol ? sec('soldado', 'Soldado', `${rankOf(sol)} · ${sol.weapon ? WEAPONS[sol.weapon].name : 'sin arma'}`, facts([['sword', cap(sol.weapon ? WEAPONS[sol.weapon].name : 'ninguna'), 'arma'], ['danger', attackOf(sol), 'ataque'], ['star', sol.xp, 'experiencia'], ['meat', sol.kills, 'fieras']])) : null,
+      sol ? sec('soldado', 'Soldado', `${rankOf(sol)} · ${sol.weapon ? WEAPONS[sol.weapon].name : 'sin arma'}${sol.shield > 0 ? ' y escudo' : ''}`, facts([['sword', cap(sol.weapon ? WEAPONS[sol.weapon].name : 'ninguna'), 'arma'], ['danger', attackOf(sol), 'ataque'], ['shield', shieldLeft(sol), 'escudo'], ['star', sol.xp, 'experiencia'], ['meat', sol.kills, 'fieras']])) : null,
       sensesSec({ sight, front: true, night: clock.isNight, ear: Math.round(hearRange(world, e)), nose: NOSE.human, mem, extra: smell ? head('Ahora huele') + rows('nose', smell) : '', map: mapList(brain, world.get(e, 'Position'), 'human') }),
       sec('casa', 'Su casa', `Vive en ${home}`, `${row('home', home, 'Vive en')}${inv && Object.values(inv.items).some(n => n > 0) ? head('Lleva encima') + thingChips(Object.keys(inv.items).filter(k => inv.items[k] > 0), k => inv.items[k]) : row('sack', 'No lleva nada encima')}${gear ? rows('axe', gear) : ''}`),
     ],

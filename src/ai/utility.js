@@ -27,7 +27,8 @@ import { fishes } from '../world/fishing.js';
 import { WHALER_COST } from '../data/harvest.js';
 import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=445';
 import { workFactor } from '../world/society.js?v=445';
-import { hostilesNear, WEAPONS, yielded } from '../world/military.js';
+import { hostilesNear, yielded } from '../world/military.js';
+import { nextArm } from '../world/shield.js';
 import { wantedRecipe } from '../world/workshops.js';
 import { nearestWater, drinkableNear } from '../world/lakes.js';
 import { applyTask } from '../world/tasks.js';
@@ -101,8 +102,7 @@ function options(ctx, e) {
       o.Flee = hp.hp < hp.max * 0.3 ? o.Flee : 0;                 // no huye salvo muy herido
       o.Defend = threat ? guardScore(ctx, e, true) : 0;       // lobos, osos o gente de otro reino que vino a atacar (world/invaders.js)
       for (const k of WORK) if (o[k]) o[k] *= 0.3;
-      const canArm = b != null && (!sol.weapon || (sol.weapon === 'lanza' && sol.xp >= WEAPONS.espada.xp && ctx.village?.smithy != null));
-      o.ArmUp = canArm ? 0.4 : 0;
+      o.ArmUp = job === 'ArmUp' || nextArm(w, e, ctx.village) ? 0.4 : 0;
       o.Train = b != null && sol.xp < 120 ? (job === 'Train' ? 0.3 : 0.22) : 0;
       o.Watch = watchScore(ctx, e, n);                          // la guardia de noche y la ronda por la frontera (world/watch.js)
       o.Patrol = job === 'Patrol' ? 0.2 : 0.15;

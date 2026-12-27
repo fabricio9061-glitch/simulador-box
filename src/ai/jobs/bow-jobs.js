@@ -9,6 +9,7 @@ import { lifeStage } from '../../entities/spawn.js';
 import { nameOf } from '../../world/family.js';
 import { practice, skill } from '../../world/skills.js';
 import { hostilesNear } from '../../world/military.js';
+import { guardHit } from '../../world/shield.js';
 import { die, scared } from '../../world/critter-mind.js';
 import { mindOf, aName } from '../mind.js';
 import { shootable, arrowed } from '../stand.js';
@@ -110,7 +111,7 @@ export const BOW_JOBS = {
         const hit = shotLands(ctx, e, job, q.x, q.y); if (hit == null) return 'RUNNING';
         job.cd = tick + 12;
         if (hit) {
-          const h = w.get(o, 'Health'), civil = human && !w.has(o, 'Soldier'), dmg = arrowDamage(rng) * (human ? 0.6 : 1);
+          const h = w.get(o, 'Health'), civil = human && !w.has(o, 'Soldier'), dmg = guardHit(w, o, p, arrowDamage(rng) * (human ? 0.6 : 1), tick, rng);
           h.hp -= civil ? Math.min(dmg, Math.max(0, h.hp - h.max * 0.3)) : dmg; h.cause = human ? 'guerra' : 'cazado';
           practice(ctx, e, 'hunt', 0.02); tally(grid, human ? 'flechaEnGuerra' : 'flechaDefiende');
           if (!human && h.hp > 0) arrowed(w, grid, rng, e, o, dmg, tick);

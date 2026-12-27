@@ -21,6 +21,7 @@ const ICONS = {
   star: ['....y....', '....y....', '...yyo...', 'yyyyyoooo', '.yyyyooO.', '..yyooO..', '..yyooO..', '.yyO.OoO.', '.yO...OO.'],
   life: ['.mmmmnnN.', '..i...I..', '..iyyoI..', '...iyI...', '....o....', '...i.I...', '..i.o.I..', '..iyooI..', '.mnnnnNN.'],
   book: ['.........', '.www.wss.', 'wwwwswsss', 'wSSwsSSss', 'wwwwswsss', 'wSSwsSSss', 'wwwwswsss', 'EewwswsEE', '.EEEEEEE.'],
+  shield: ['..mmmmn..', '.mnnnnnN.', 'mnnNnNnnN', 'mnnNnNnnN', 'mnnNiInnN', 'nnnNIJnnN', 'nnnNnNnnN', '.nnNnNNN.', '..NNNNN..'],   // redondo, de tablas, con el umbo de hierro
   sword: ['.......ii', '......iiI', '.....iiI.', '....iiI..', 'o..iiI...', '.oiiI....', '..oI.....', '.nNoo....', 'nN..o....'],
   home: ['....e....', '...eeE...', '..eeeEE..', '.eeeeEEE.', 'eeeeeEEEF', '.wwwwwss.', '.wwnnwss.', '.wwnNwss.', '.wwnNsss.'],
   chest: ['.........', '.mmmmnnn.', 'mmmmnnnnN', 'mnnnnnnNN', 'NNNyyNNNN', 'mnnyOnnnN', 'mnnnnnnNN', 'nnnnnnNNN', '.........'],

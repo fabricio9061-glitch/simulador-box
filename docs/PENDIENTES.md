@@ -32,7 +32,7 @@ De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
 
 Lo que sigue son ideas ya habladas, sin empezar:
 
-- **Más objetos, en otra versión:** escudo (madera y cuero) y espada de hierro para los soldados; barro cocido de la orilla para vasijas que guardan más comida y para ladrillos.
+- **Más objetos, en otra versión:** barro cocido de la orilla para vasijas que guardan más comida y para ladrillos.
 
 ## Preguntas abiertas para el dueño
 
@@ -119,6 +119,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - Los íconos de estado (v335; desde la v342 solo en la ficha): si le gustan y si se entiende qué quiere decir cada uno.
 - Los reinos se disputan la fauna (v330): si le gusta y si pasa mucho o poco. Preparando el caso en las semillas 777, 2026 y 11 se vio cazar, pescar y llevarse un animal en tierra ajena, que los vean, el reclamo y la pelea, ganada por uno y por otro. Sin preparar nada, en 4 días de la semilla 777 se pelearon y terminaron en guerra por los animales; en la 11 solo se dieron cuenta de que la caza cercana era del vecino, y en la 2026 no pasó nada. Falta ver al rey empezar una guerra por la comida, el permiso del que la gana y la pesca en barco frente a la costa de otro.
 - Algo encimado, de a ratos (v443): lo que se pisa con un edificio nuevo se corre en medio segundo, y las flores en uno (antes, hasta 20 segundos). Medido en 2026, 11 y 777 con 8 aldeanos: ya no nacen madrigueras bajo el campamento ni el pozo. Falta un pueblo grande de muchos días.
+- El escudo y la espada (v445): si le gustan. Mirado en una lámina con cada postura y en una pelea contra un lobo; en la 11 un soldado se hizo solo la lanza y el escudo. Medido: de frente deja pasar cerca de la mitad del daño, de atrás no para nada, y aguanta unos 20 golpes. Falta una guerra larga entre dos pueblos, y ver en un pueblo que crece solo si el cuero alcanza para abrigos y escudos.
 - Minas que se derrumban (v443): si le gusta. Preparando el caso, la dinamita encima la borró, al lado la dejó a medio abrir y lastimó al de adentro, el terremoto también; en 2026 y 11 los aldeanos la apuntalaron solos y en la 777 iban en camino. Sin ver: una bomba gigante, y qué hace el pueblo cuando la pierde del todo (tiene que abrir otra).
 - Las serpientes muertas (v429; preguntó "Todas tienen sus sprites muertas quemadas y todo eso?"): si le gustan. Miradas las cuatro en una lámina: recién muerta, tres etapas de comida, huesos, quemada, ardiendo y flotando.
 - Las serpientes nuevas (v425): si le gustan ("No me gusta cómo se ven las serpientes" era por las de antes). Mirado de cerca y de lejos en 777, con una lámina de cada postura; falta un celular de verdad y verlas nadar.

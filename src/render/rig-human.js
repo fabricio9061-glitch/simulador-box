@@ -125,7 +125,7 @@ function build(young, old, F) {
 
 // o: { look, sex, dir ('side'|'down'|'up'), act ('chop'|'pick'|'hammer'|null), run, young, old, tired (0..1), tense (0..1),
 //      lookAt ({ dx, dy } hacia dónde mira, en casillas; null), slope (inclinación del suelo hacia adelante), t (s), pick, seed,
-//      helm, crown, sword (soldado y líder), load ('pack' fardo | 'grass' brazado de pasto | 'game' la caza, con feather y bones) }
+//      helm, crown, sword, shield (1 entero, 2 astillado; block: lo está levantando para parar un golpe), load ('pack' fardo | 'grass' brazado de pasto | 'game' la caza, con feather y bones) }
 // Algo le llama la atención a sus espaldas. Un cuello gira unos 80 grados para cada lado, nunca la media vuelta: la cabeza
 // llega hasta el hombro (se la ve de frente) y ahí se queda. Caminando es un vistazo corto y vuelve a
 // mirar por dónde va; parado, dura más. Trabajando no deja de mirar lo que hace (por eso humanRig no lo pide con act).
@@ -138,7 +138,7 @@ export function humanRig(key, o) {
   const s = motion(key, o.x, o.y, 0, o.t);
   s.pick = o.pick; s.fps = o.fps ?? 30;
   const st = styleOf(o), P = pal(o.look, o, o.lie === 'dead'), B = build(o.young, o.old, o.sex === 'F'), long = o.sex === 'F' && st.hair !== 'bun', side = o.dir === 'side' || !!o.act;
-  const who = [o.young ? 1 : 0, o.old ? 1 : 0, o.look.color, o.look.hair, o.look.skin, o.sex, st.id].join('|'), gear = [o.helm ? 1 : 0, +(o.crown ?? 0), o.sword ? 1 : 0, o.load ?? '', o.feather ? 1 : 0, o.bones ? 1 : 0, o.bruise ? 1 : 0, o.reel ? 1 : 0, o.bow ? 1 : 0, bagKey(o), o.pluck ? o.pluck.item + (o.pluck.got ? 1 : 0) + (o.pluck.ate ? 1 : 0) : ''].join('|');
+  const who = [o.young ? 1 : 0, o.old ? 1 : 0, o.look.color, o.look.hair, o.look.skin, o.sex, st.id].join('|'), gear = [o.helm ? 1 : 0, +(o.crown ?? 0), o.sword ? 1 : 0, o.load ?? '', o.feather ? 1 : 0, o.bones ? 1 : 0, o.bruise ? 1 : 0, o.reel ? 1 : 0, o.bow ? 1 : 0, +(o.shield ?? 0), o.shield && o.block ? 1 : 0, bagKey(o), o.pluck ? o.pluck.item + (o.pluck.got ? 1 : 0) + (o.pluck.ate ? 1 : 0) : ''].join('|');
   if (o.lie) {                                                        // acostado: dormido (respira) o muerto (quieto, pálido)
     const dead = o.lie === 'dead', breathe = dead ? 0 : Math.sin((o.t + (o.seed ?? 0) * 7) * 1.1) > 0.3 ? 1 : 0;
     return bake(s, ['lie', dead ? 1 : 0, breathe, who].join('|'), 32, 32, () => lieView(P, B, st, o, breathe));
@@ -157,7 +157,7 @@ export function humanRig(key, o) {
   const k2 = ph2 ? ph2.key : '';
   const k = [side ? 's' : o.dir, Math.round(frac(ph) * 16), moving ? (run ? 2 : 1) : 0, breathe, bl ? 1 : 0, o.act ?? '', Math.round(work * 24), Math.round((o.tired ?? 0) * 3), behind ? 1 : 0, Math.round(lookUp * 2),
     lk && !side ? Math.sign(Math.round(lk.dx * 2)) : 0, Math.round(slope * 10), o.spear ? 1 : 0, o.sneak ? 1 : 0, held, who, gear].join('|') + k2;
-  const big = !!o.spear || o.act === 'thrust' || !!o.act?.startsWith('hoe');                       // con lanza: lienzo más grande (la lanza es más larga que la persona)
+  const big = !!o.spear || o.act === 'thrust' || o.act === 'slash' || !!o.act?.startsWith('hoe');                       // con lanza: lienzo más grande (la lanza es más larga que la persona)
   const [ox, oy] = o.act === 'pole' ? [8, 40] : big || HARVEST.has(o.act) ? [8, 8] : [0, 0];       // la vara llega hasta la copa de una palmera
   return bake(s, k, 32 + ox * 2, 32 + oy, () => (ox && origin(ox, oy), side) ? sideView(P, B, st, o, { ph, moving, run, breathe, bl, work, act: o.act, tired: o.tired ?? 0, tense: o.tense ?? 0, behind, lookUp, slope, spear: o.spear, sneak: o.sneak && !o.act, phys: ph2 })
     : frontView(P, B, st, o, o.dir === 'up', { ph, moving, run, breathe, bl, held, tired: o.tired ?? 0, lookX: lk ? Math.sign(Math.round(lk.dx * 2)) : 0, lookUp, spear: o.spear }));
@@ -165,7 +165,7 @@ export function humanRig(key, o) {
 // El mismo cuerpo, quieto: para los íconos, la ficha y el mapa de lejos (a la mitad, humanFar). pose: stand | stepA | stepB | lie | dead.
 const STILLS = new Map();
 export function humanFrame(look, sex, o = {}) {
-  const key = [look.color, look.hair, look.skin, sex, o.dir ?? 'down', o.pose ?? 'stand', o.young ? 1 : 0, o.old ? 1 : 0, (o.seed ?? 0.37).toFixed(4), o.pick ? 1 : 0, o.helm ? 1 : 0, +(o.crown ?? 0), o.load ?? '', bagKey(o)].join('|');
+  const key = [look.color, look.hair, look.skin, sex, o.dir ?? 'down', o.pose ?? 'stand', o.young ? 1 : 0, o.old ? 1 : 0, (o.seed ?? 0.37).toFixed(4), o.pick ? 1 : 0, o.helm ? 1 : 0, +(o.crown ?? 0), o.sword ? 1 : 0, +(o.shield ?? 0), o.load ?? '', bagKey(o)].join('|');
   let c = STILLS.get(key);
   if (c) return c;
   if (STILLS.size > 900) STILLS.clear();
@@ -335,6 +335,8 @@ function sideView(P, B, st, o, q) {
   const nod = act === 'head' ? 1 : act === 'grieve' ? 2 : 0;
   const hx = shX - 4 + (nod ? 1 : 0) + (B.kid ? 1 : 0) + (q.tired > 0.66 ? 1 : 0) + Math.min(1, B.stoop) + Math.round(Ph.lag[0]) - (o.reel ? 2 : 0), hy = B.headY + nod + bob + crouch + (q.tired > 0.66 ? 1 : 0) + (B.stoop ? 1 : 0) + Math.round(Ph.lag[1]);
   if (o.load === 'pack') pack(shX - 4, shY);                                // el fardo del comerciante, a la espalda
+  const up = o.shield && (o.block || SHIELDED.has(act));                    // peleando, el escudo va adelante; si no, colgado a la espalda
+  if (o.shield && !up && !o.load) shieldEdge(shX - 4, shY + 5, -1, o.shield);
   if (o.bow && act !== 'bow' && !o.load) bowBack(shX - 3, shY + 3);         // el arco, a la espalda
   if (SORROW.has(act)) sorrow(P, B, shX, shY, hx, hy, act, work, true);
   if (!act) { const [ax, ay] = arm(true); armTo(P, B, shX, shY + 1, ax, ay, -1); }
@@ -352,6 +354,7 @@ function sideView(P, B, st, o, q) {
     else if (!o.bag.bunch) bag(o.bag, hipX - 3, hipY - 1, shX + 1, shY);
   }
   if (o.sword && !act) sword(hipX - 1, hipY - 1);
+  if (up) { const k = o.block ? 1 : 0, x = shX + 5 + k, y = shY + 4 - k * 3; armTo(P, B, shX, shY + 1, x - 1, y, -1); shieldEdge(x + 1, y, 1, o.shield); }
   if (o.load === 'game') game(shX - 5, shY - 2, o);
   if (SORROW.has(act)) sorrow(P, B, shX, shY, hx, hy, act, work, false);
   else if (HARVEST.has(act)) harvest(P, B, shX, shY, hipX, hipY, hx, hy, act, work, o.pluck);
@@ -360,7 +363,8 @@ function sideView(P, B, st, o, q) {
   else if (act === 'speak') speaking(P, B, shX, shY, work);
   else if (act === 'bow') drawnBow(P, B, shX, shY, work);
   else if (act === 'weave') weaving(P, B, shX, shY, work, o.woven);
-  else if (act === 'thrust') thrust(P, B, shX, shY, work);
+  else if (act === 'thrust') thrust(P, B, shX, shY, work, up);
+  else if (act === 'slash') slash(P, B, shX, shY, work, up);
   else if (act === 'knife') knife(P, B, shX, shY, work);
   else if (act === 'stir') stir(P, B, shX, shY, work);
   else if (act === 'twine') twine(P, B, shX, shY, work);
@@ -514,12 +518,14 @@ function sword(x, y) { line(x - 1, y, x - 5, y + 6, '#5e3d22', 2); line(x - 1, y
 
 // La herramienta en las dos manos: el ángulo sigue al golpe; la cabeza (hacha, pico o martillo) en la punta.
 function shaft(x0, y0, x1, y1) { line(x0, y0, x1, y1, SHAFT[2], 2); line(x0 - 0.5, y0 - 0.5, x1 - 0.5, y1 - 0.5, SHAFT[4], 1); }
+function swingAt(work, high) {
+  if (work < 0.55) { const u = work / 0.55; return 0.4 - (u * u * (3 - 2 * u)) * (high + 0.4); }   // levanta hasta atrás de la cabeza
+  if (work < 0.68) { const u = (work - 0.55) / 0.13; return -high + u * u * (high + 0.7); }        // baja de golpe (acelera)
+  return 0.7 - (work - 0.68) / 0.32 * 0.3;                                                        // y se queda un momento abajo
+}
 function tool(P, B, shX, shY, work, act) {
-  let a;
   const high = act === 'hammer' ? 1.5 : 2.5;                                                    // el martillo es corto: sube adelante de la cara, no encima de la cabeza
-  if (work < 0.55) { const u = work / 0.55; a = 0.4 - (u * u * (3 - 2 * u)) * (high + 0.4); }   // levanta hasta atrás de la cabeza
-  else if (work < 0.68) { const u = (work - 0.55) / 0.13; a = -high + u * u * (high + 0.7); }           // baja de golpe (acelera)
-  else a = 0.7 - (work - 0.68) / 0.32 * 0.3;                                                    // y se queda un momento abajo
+  const a = swingAt(work, high);
   const reach = B.arm, gx = shX + 1 + Math.cos(a) * reach * 0.8, gy = shY + 2 + Math.sin(a) * reach * 0.8;
   armTo(P, B, shX, shY + 1, gx, gy, -1);                                   // brazo de atrás
   const hoe = act.startsWith('hoe'), L = act === 'hammer' ? 7 : act === 'rock' ? 2 : hoe ? 12 : 10, c = Math.cos(a), s = Math.sin(a), ex = gx + c * L, ey = gy + s * L, nx = -s, ny = c;
@@ -545,12 +551,41 @@ function spearAt(x, y, a, fwd, back) {
   line(tx + c, ty + s, tx + c * 2, ty + s * 2, FLINT[3], 3); line(tx + c * 3, ty + s * 3, tx + c * 4, ty + s * 4, FLINT[5], 1); R(Math.round(tx + c * 1.5), Math.round(ty + s * 1.5), 1, 1, FLINT[5]);
 }
 // Lanzazo: lleva la lanza atrás a la altura del hombro (despacio) y la clava hacia adelante de golpe.
-function thrust(P, B, shX, shY, work) {
+function thrust(P, B, shX, shY, work, oneHand) {
   const u = work < 0.6 ? -(work / 0.6) * 3 : work < 0.72 ? -3 + ((work - 0.6) / 0.12) * 9 : 6 - (work - 0.72) / 0.28 * 6;
   const hx = shX + 3 + u, hy = shY + 2;
-  armTo(P, B, shX, shY + 1, hx - 4, hy + 1, -1);                          // brazo de atrás, sosteniendo
+  if (!oneHand) armTo(P, B, shX, shY + 1, hx - 4, hy + 1, -1);            // brazo de atrás, sosteniendo (o con el escudo)
   spearAt(hx, hy, 0.08, 11, 9);
-  armTo(P, B, shX, shY + 1, hx, hy); hand(P, hx - 4, hy + 1);
+  armTo(P, B, shX, shY + 1, hx, hy); if (!oneHand) hand(P, hx - 4, hy + 1);
+}
+// Espadazo: la levanta por atrás del hombro y la baja de golpe adelante. Con una mano; la otra lleva el escudo, o hace contrapeso.
+function slash(P, B, shX, shY, work, shield) {
+  const a = swingAt(work, 2.3), c = Math.cos(a), s = Math.sin(a), gx = shX + 1 + c * B.arm * 0.8, gy = shY + 2 + s * B.arm * 0.8, L = 11;
+  if (!shield) armTo(P, B, shX, shY + 1, shX - 3, shY + 5, -1);
+  line(gx + c, gy + s, gx + c * L, gy + s * L, STEEL[2], 2); line(gx + c * 2, gy + s * 2 - 0.5, gx + c * (L + 1), gy + s * (L + 1) - 0.5, STEEL[5], 1);
+  line(gx + c * 1.5 - s * 2, gy + s * 1.5 + c * 2, gx + c * 1.5 + s * 2, gy + s * 1.5 - c * 2, GOLD[3], 1); R(Math.round(gx - c * 2), Math.round(gy - s * 2), 1, 1, GOLD[4]);
+  armTo(P, B, shX, shY + 1, gx, gy);
+}
+// El escudo redondo de tablas, con el borde de cuero cosido y el umbo de hierro en el medio. De canto (de costado se lo ve finito) y de frente.
+// (x, y): el medio; d: hacia dónde da la cara; k: 1 entero, 2 astillado.
+const PLANK = ramp('#b07a42'), RIM = ramp('#7a4a30'), SHIELDED = new Set(['thrust', 'slash', 'guard']);
+function shieldEdge(x, y, d, k) {
+  x = Math.round(x); y = Math.round(y);
+  for (let j = -5; j <= 5; j++) {
+    const w = Math.abs(j) === 5 ? 1 : Math.abs(j) > 2 ? 2 : 3; if (k === 2 && (j === -5 || j === 2)) continue;
+    for (let i = 0; i < w; i++) R(x + d * i, y + j, 1, 1, i === w - 1 || Math.abs(j) > 3 ? RIM[j < -1 ? 4 : j > 2 ? 2 : 3] : PLANK[j < -1 ? 4 : j > 2 ? 2 : 3]);
+  }
+  R(x + d * 3, y - 1, 1, 3, STEEL[3]); R(x + d * 3, y - 1, 1, 1, STEEL[5]);
+}
+function shieldFace(x, y, k) {
+  x = Math.round(x); y = Math.round(y);
+  for (let j = -5; j < 5; j++) for (let i = -5; i < 5; i++) {
+    const r = Math.hypot(i + 0.5, j + 0.5); if (r > 5.1 || (k === 2 && i > 2 && j < -1 && r > 3.9)) continue;
+    const lit = j < -1 ? 1 : j > 2 ? -1 : 0;
+    R(x + i, y + j, 1, 1, r > 4 ? RIM[3 + lit] : i % 3 === 0 ? PLANK[1] : PLANK[3 + lit]);
+  }
+  if (k === 2) line(x - 3, y - 3, x - 1, y + 2, PLANK[0], 1);
+  R(x - 1, y - 1, 2, 2, STEEL[3]); R(x - 1, y - 1, 1, 1, STEEL[5]);
 }
 // Carnear: en cuclillas, el cuchillo de piedra va y viene cerca del suelo.
 // Trenza tiras de corteza: las dos manos adelante, que se juntan y se separan, con el hilo entre ellas y la punta colgando.
@@ -616,6 +651,7 @@ function frontView(P, B, st, o, back, q) {
   const kick = q.held;                                                     // por el aire: patalea con los brazos en alto
   const lift = kick ? [kick & 1 ? 3 : 0, kick & 1 ? 0 : 3] : [moving && sw > 0.2 ? Math.round(sw * (run ? 3 : 2)) : 0, moving && sw < -0.2 ? Math.round(-sw * (run ? 3 : 2)) : 0];
   const lw = kid ? 2 : 3, lx = [cx - lw - (kid ? 0 : 0), cx + (kid ? 0 : 0)];
+  if (o.shield && !back && !o.load) shieldFace(cx, B.sh + 5 + bob, o.shield);   // de frente asoma por los costados del cuerpo
   if (o.bow && !back && !o.load) bowBack(cx + tw / 2 + 1, B.sh + 1 + bob, true);
   if (o.load === 'pack' && !back) { R(cx - 5, B.sh - 2 + bob, 10, 3, MEAT[2]); R(cx - 5, B.sh - 2 + bob, 10, 1, MEAT[4]); }
   // piernas y botas: la que está en el aire muestra la suela más arriba
@@ -648,6 +684,7 @@ function frontView(P, B, st, o, back, q) {
     R(x, y + sl + 1, aw, aH - sl, P.skin[3]); R(i ? x + aw - 1 : x, y + sl + 1, 1, aH - sl, P.skin[2]); R(x, y + aH, aw, 1, P.skin[4]);
   }
   if (carry) { grass(cx, top + 6, 10); R(cx - 4, top + 6, 3, 2, P.skin[3]); R(cx + 1, top + 6, 3, 2, P.skin[3]); }
+  if (o.shield && back && !o.load) shieldFace(cx, top + 6, o.shield);
   if (o.bow && back && !o.load) {                                           // de espaldas: el arco cruzado, de un hombro a la cadera, y el carcaj
     for (let j = -7; j <= 7; j++) { const v = j / 7, k = (1 - v * v) * 2.4; R(Math.round(cx - 0.5 + j * 0.55 - k), Math.round(top + 5 + j * 0.8 + k * 0.6), 1, 1, BOWW[j < -1 ? 4 : 2]); }
     R(cx + 1, top + 1, 2, 7, P2[2]); R(cx + 1, top + 1, 1, 7, P2[3]); R(cx + 1, top - 1, 1, 2, '#f4f1ea'); R(cx + 2, top, 1, 1, '#c8503e');

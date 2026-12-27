@@ -12,6 +12,7 @@ const WJ = (k, label) => ({ label, start: (...a) => WARREN_JOBS[k].start?.(...a)
 import { DEN_JOBS, sleepsInDen } from '../../world/fox-den.js';
 import { findPath, escapePath } from '../pathfinding.js';
 import { armedOf, strikeBack } from '../../world/armed.js';
+import { guardHit } from '../../world/shield.js';
 import { ateCrop, attacked } from '../../world/den-trouble.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
@@ -695,7 +696,7 @@ export const JOBS = {
         if (ctx.tick >= job.nextBite) {                         // atacar
           const sp = SPECIES[w.get(e, 'Species').id], h = w.get(t, 'Health');
           const young = lifeStage(w, e) === 'young' ? 0.4 : 1;
-          h.hp -= sp.attack * w.get(e, 'Genes').size * young * (w.get(t, 'Brain')?.asleep ? 1.5 : 1) / (1 + armedOf(w, t));   // dormida, la presa es más vulnerable; armada, se cubre
+          h.hp -= guardHit(w, t, p, sp.attack * w.get(e, 'Genes').size * young * (w.get(t, 'Brain')?.asleep ? 1.5 : 1) / (1 + armedOf(w, t)), ctx.tick, ctx.rng);   // dormida, la presa es más vulnerable; armada, se cubre
           h.cause = sp.name.toLowerCase();   // 'lobo', 'zorro', 'oso', 'serpiente'
           if (w.has(t, 'Person')) {
             attacked(w, ctx.grid, e);
