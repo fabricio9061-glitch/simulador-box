@@ -356,7 +356,7 @@ export function claimLand(grid, villages, radius) {
     for (let k = 0; k < part.length; k++) for (const d of [1, -1, W, -W]) { const j = part[k] + d; if (j < 0 || j >= n || !wall[j]) continue; if (terr[j] !== own) near.set(terr[j], (near.get(terr[j]) ?? 0) + 1); else if (!seen[j]) { seen[j] = 1; part.push(j); } }
     if (part.length < 70 && near.size && !part.some(i => homes.get(i) === own)) { const o = [...near].sort((a, b) => b[1] - a[1])[0][0]; for (const i of part) terr[i] = o; }
   }
-  for (const [i, id] of made) if (wall[i]) terr[i] = id;                       // al emparejar el borde no se pierde nada de lo hecho
+  for (const [i, id] of made) if (wall[i] || grid.terrainPassable(i % W, (i / W) | 0)) terr[i] = id;                       // al emparejar el borde no se pierde nada de lo hecho
   for (const i of grid.farmList) if (terr[i] < 0 && grid.farm[i] > 1) {       // un campo viejo que quedó lejos sigue teniendo dueño; marcado y sin arar no da tierra (v333)
     if (ids.has((grid.maker?.[i] ?? 0) - 1)) { terr[i] = grid.maker[i] - 1; continue; }
     let v = null, bd = 40; for (const o of villages) if (o.center) { const d = Math.hypot(o.center[0] - i % W, o.center[1] - ((i / W) | 0)); if (d < bd) { bd = d; v = o; } }
