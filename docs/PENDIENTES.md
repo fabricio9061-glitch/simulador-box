@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v414 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v416 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -22,15 +22,11 @@ De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
    **Diseño:** especies `dog` y `cat` con dieta `meat` (el gato caza ratones), fuera de `herd`, `WILD` y `LIVES` para que nunca aparezcan solas. Cada animal recuerda a cada persona (le dio de comer, lo acarició, lo echó). Tareas del animal: pedir comida, saludar, seguir a su persona, ladrarle a los cazadores (perro), dormir en la casa. Tareas de la gente: acariciar, dar de comer si sobra, echarlo, adoptarlo. Adoptar lo decide un adulto con casa que ya lo conoce, su pareja puede decir que no, y el animal también tiene que confiar; deja nombre, collar, texto en las fichas y duelo si muere. Si entra o no a la casa lo decide la familia (`Brain.inside`, como en `Rest`). Las tareas de la gente se suman en `ai/human-mind.js`; las tablas donde hay que agregar un animal nuevo se ven buscando `otter` en `src`.
 
 3. **Buscar otros seres que sean solo dibujo o solo un número, y contarle al dueño cuáles son.** Empezado, sin contárselo todavía. Hasta ahora: las hormigas y las abejas que están adentro del nido se guardan como una cantidad, y al abrir la partida se crean otras. Por mirar: el punto amarillo que titila de noche (¿luciérnagas?): quién lo dibuja y si es alguien.
-- **Libélulas y arañas** (27 dic, las citas en REGLAS, «Demasiadas moscas»). La primera parte, las larvas de mosca, está hecha en la v412. **Libélulas y arañas: sin código y sin rama, solo investigadas** (se pausó por el límite de uso). En este orden, una por versión. Sirve de modelo `world/maggots.js` y la lista «Agregar una especie» de ARQUITECTURA.
+- **Libélulas** (27 dic, las citas en REGLAS, «Demasiadas moscas»). Las larvas de mosca están hechas en la v412 y las arañas en la v416. Sirve de modelo `world/maggots.js` y la lista «Agregar una especie» de ARQUITECTURA.
   - **Libélulas** (nps.gov, animaldiversity.org «Anax junius», hgic.clemson.edu, discoverwildlife.com):
     - Adulta: vive cerca de un mes, caza de día junto al agua, en el aire, y acierta más de 9 de cada 10 veces. Come moscas, mariposas y abejas. El macho echa a los otros machos de su pedazo de orilla. La pareja va unida a poner los huevos en las plantas del agua, y tardan una semana o más en nacer.
     - Cría: vive bajo el agua y sola, acecha quieta entre las plantas y dispara la mandíbula. Come larvas de mosca (pedido del dueño), renacuajos recién nacidos, pececitos y crías de libélula más chicas. Muda varias veces. Sale de noche o de madrugada trepando un tallo, deja la piel vacía y se seca las alas unas horas.
     - Se las comen peces, ranas, aves y arañas.
-  - **Arañas de jardín** (*Araneus diadematus*: britishspiders.org.uk, uwm.edu/field-station, Wikipedia; robo de telas: PMC4610219; hermanas que se comen: Wikipedia «Spider cannibalism»):
-    - La tela atrapa a los que vuelan. Espera cabeza abajo en el centro, o escondida con un hilo de señal; envuelve y muerde. Si la molestan sacude la tela o se tira con un hilo.
-    - Territoriales: se pelean por las telas y gana la más pesada. El macho no hace tela, busca a la hembra por el olor de la seda y a veces ella se lo come; los grandes se salvan más.
-    - Cuida la bolsa de huevos hasta morirse. Las crías nacen todas juntas, quedan en una bola cerca de una semana y se dispersan. Entre hermanas se comen solo con hambre. No se encontró ninguna fuente de madres que coman a sus crías: contárselo al dueño.
   - **Cuidado con las moscas:** ahora quedan entre 50 y 210 (11 días, 8 aldeanos, semillas 2026, 11 y 777; antes pasaban de mil). Cada cazador nuevo las baja: volver a medir y que no se extingan ni pasen hambre ranas, murciélagos y golondrinas.
 
 Lo que sigue son ideas ya habladas, sin empezar:
@@ -59,6 +55,7 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
+@@PEND@@
 - Termitas con vida (v414): si le gusta cómo se ven y se portan. Probado: dos días con 6 aldeanos en 2026, 11 y 777 (las colonias se mantienen entre 18 y 33 aunque se las comen osos y cerdos hormigueros, nadie pasa hambre, cierran los boquetes), y guardar y abrir (siguen siendo las mismas). Falta: un año entero y un celular de verdad.
 - La zona con todo lo construido (v413): si ya no ve nada afuera. Probado en 2026, 11 y 777 con un molino, un granero y una prensa puestos lejos a propósito: adentro al segundo de terminarlos y también al guardar y abrir. Falta su partida y un celular de verdad.
 - Larvas de mosca (v412): que no trabe el celular con cientos de larvas a la vez en una isla de muchos días.

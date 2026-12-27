@@ -239,10 +239,10 @@ export function spiderStep(w, grid, rng, b, tick, env) {
     case 'drift': return drift(grid, rng, b, tick);
     case 'drop': b.z = Math.max(0.02, b.z - 0.05); if (tick >= b.until) { if (q) { b.s = 'hub'; b.px = q.x; b.pz = q.z; b.t = 40; } else { b.s = 'rest'; b.t = 10; b.z = 0; } } return;   // y vuelve a subir por el hilo
     case 'climb': b.z = Math.max(0, b.z - 0.02); if (b.z <= 0) { b.s = 'rest'; b.t = 5; } return;
-    case 'rest': b.z = 0; if (--b.t <= 0) act(grid, rng, b, think(grid, rng, b, tick, env), tick, env); return;
+    case 'rest': b.z = 0; if (wetAt(grid, tileAt(grid, b.x, b.y))) return afloat(grid, rng, b, tick); b.wt = undefined; if (--b.t <= 0) act(grid, rng, b, think(grid, rng, b, tick, env), tick, env); return;
     case 'walk': return walk(grid, rng, b, tick, env);
     case 'court': return court(grid, rng, b, tick);
-    case 'mate': return;                                                 // los dos quietos: lo lleva ella (court)
+    case 'mate': if (tick > (b.until ?? 0) || !q) { b.s = 'hub'; b.px = q?.x; b.pz = q?.z; b.t = 20; } return;   // quieta mientras él se acerca (court); si no llegó, sigue con lo suyo
     case 'duel': return duel(grid, rng, b, tick);
   }
   if (!q) { b.s = 'climb'; return; }
@@ -270,6 +270,17 @@ export function spiderStep(w, grid, rng, b, tick, env) {
     default: step(b, b.px ?? q.x, q.y, b.pz ?? q.z, v);
   }
   if (--b.t <= 0) act(grid, rng, b, think(grid, rng, b, tick, env), tick, env);
+}
+// Cayó al agua: es tan liviana que no se hunde enseguida. La chica suelta un hilo y vuela; la grande patalea hasta la orilla, si llega.
+function afloat(grid, rng, b, tick) {
+  b.wt = (b.wt ?? 0) + 1;
+  if (b.g < 0.5 && b.wt > 60) { b.wt = undefined; b.s = 'drift'; b.t = 80 + Math.floor(rng() * 150); return; }
+  if (b.wt > 900) { die(b, 'ahogada'); return; }
+  if (b.wt % 40 === 1) {
+    b.shore = null; let bd = 99; const X = Math.floor(b.x), Y = Math.floor(b.y);
+    for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) { const d = Math.hypot(dx, dy); if (d < bd && grid.inside(X + dx, Y + dy) && !wetAt(grid, (Y + dy) * grid.w + X + dx) && grid.terrainPassable(X + dx, Y + dy)) { bd = d; b.shore = [X + dx + 0.5, Y + dy + 0.5]; } }
+  }
+  if (b.shore) step(b, b.shore[0], b.shore[1], 0, WALK * 0.7);
 }
 function walk(grid, rng, b, tick, env) {
   b.z = 0; const g = b.go, p = g?.path?.[0]; if (!p) { b.s = 'rest'; b.t = 5; return; }
@@ -477,7 +488,7 @@ const doing = (b, q, tick) => {
     case 'drift': return 'volando con el viento, colgada de un hilo';
     case 'drop': return 'se dejó caer de un hilo: espera que pase el peligro';
     case 'climb': return 'bajando por un hilo';
-    case 'rest': return 'quieta entre el pasto';
+    case 'rest': return b.wt ? '¡cayó al agua! Patalea para llegar a la orilla' : 'quieta entre el pasto';
     case 'walk': return b.go?.then === 'court' ? 'siguiendo el olor de la seda de una hembra' : b.go?.then === 'steal' ? 'yendo a la tela de otra: la quiere para ella' : b.go?.then === 'spin' ? 'yendo a donde va a tejer' : 'caminando, busca un lugar';
     case 'court': return b.close ? 'apareándose' : 'dándole tironcitos al hilo para que la hembra sepa que no es una mosca';
     case 'mate': return 'con un macho';

@@ -1,10 +1,10 @@
 // Las telas de araña y lo que hay en ellas: la dueña, el macho que la corteja, las crías amontonadas, la bolsa de huevos y las presas
 // envueltas (world/spiders.js). Van en el orden de quienes caminan, para que el que pasa adelante las tape. La araña que anda por el suelo o
 // vuela con su hilo la dibuja insects.js, con spiderBody. La tela está a 32 píxeles por casilla, como los demás insectos.
-import { TILE } from './terrain-render.js?v=414';
+import { TILE } from './terrain-render.js?v=415';
 import { outlined } from './sprites.js';
 import { hash } from '../core/rng.js';
-import { spiderFrame, sacFrame, packetFrame } from './bug-frames.js?v=414';
+import { spiderFrame, sacFrame, packetFrame } from './bug-frames.js?v=415';
 import { bulk } from '../world/spiders.js';
 
 const PICK = '#f2c94c', P = 32;
@@ -84,6 +84,10 @@ export function drawWeb(ctx, cam, grid, q, now, picked) {
   }
   const stamp = (img, dx, dz, s) => ctx.drawImage(img, Math.round(x + dx * t - img.width * s / 2 + jig), Math.round(y - dz * t - img.height * s / 2), Math.ceil(img.width * s), Math.ceil(img.height * s));
   for (const p of q.prey) stamp(packetFrame(p.k === 'hopper' || p.k === 'cricket' || p.k === 'butterfly' || p.k === 'spider'), p.dx, p.dz, u * 0.8);
+  if (q.sac && q.built < 0.3) for (let k = 0; k < 7; k++) {               // sin tela, la bolsa sigue agarrada con unas hebras
+    const a = k * 0.9 + q.id, X = x + q.sac.dx * t, Y = y - q.sac.dz * t; ctx.fillStyle = 'rgba(238,244,252,0.6)';
+    for (let r = 3; r < 7 + k % 3; r++) ctx.fillRect(Math.round(X + Math.cos(a) * r * u), Math.round(Y + Math.sin(a) * r * u), Math.ceil(u), Math.ceil(u));
+  }
   if (q.sac) stamp(sacFrame(), q.sac.dx, q.sac.dz, u * 0.95);
   for (const b of grid.bugs ?? []) {
     if (b.gone) continue;

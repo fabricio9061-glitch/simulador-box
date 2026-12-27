@@ -46,6 +46,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Arrimarse a la comida antes de morder | `ai/reach.js` (animales grandes y aldeanos), `world/bite.js` (criaturas chicas y comida al nido) |
 | La mosca con la lluvia y el agua (y qué flota para los peces) | `world/fly-water.js` |
 | La larva de mosca, en la carne y en el agua | `world/maggots.js` |
+| Las arañas, sus telas y lo que queda pegado | `world/spiders.js`, `render/spiders.js` |
 | Qué madrigueras molestan, quién quiere taparlas y cómo lo hacen | `world/den-trouble.js` (`harm` en cada madriguera u osera, `brain.hole`, `village.holeParty`), `ai/jobs/fill-jobs.js` (FillDen). La boca tapada es `grid.filled` |
 | Defender la comida, esperar las sobras | `ai/spoils.js` |
 | El genio: enojo, miedo, rencor y costumbre; la madre que defiende a su cría, el jabalí bravo, los duelos entre machos | `ai/temper.js` (v347). `brain.ire` es lo que siente ahora y por quién (no se guarda en la partida); `brain.folk`, lo que recuerda de cada persona o animal. Los grandes lo resuelven con las tareas `Threaten`, `Charge` y `LeadAway`; las criaturas chicas, con `c.wrath` en `temperStep`. Cuánto le importa la cría a cada especie y cuánto le molesta que se le arrimen está en `TEMPER` |
@@ -261,6 +262,16 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Los peces y los renacuajos las reciben por laguna en `P.grubs` (`pond-life.js`). La que cuelga quieta casi no se nota, y los peces grandes no entran al agua más baja. Si se afloja eso, se las comen todas y se quedan sin moscas las ranas, los murciélagos y las golondrinas.
 - **Que no se extingan:** cuando en una laguna quedan menos de 12 larvas los peces solo notan las que tienen encima, y cuando quedan menos de 9 moscas (`lone`) pasan casi todo el rato posadas en el pasto (`rest`). Una mosca posada no la buscan ni las ranas ni los que cazan volando: quien agregue un cazador tiene que respetarlo.
 - Cualquier función que recorra `grid.bugs` buscando comida tiene que saltear las que están bajo el agua (`inWaterBug`).
+
+### Las arañas (`world/spiders.js`, v416)
+
+- La araña es un insecto más de `grid.bugs` (`k: 'spider'`), con mente propia (`mindOfC`, `decide`). Las telas están en `grid.webs` y se guardan tal cual, así que **no pueden tener referencias a objetos**: la dueña va por número (`web.own` es el `b.sid` de ella, `b.web` el `id` de la tela). La bolsa de huevos es `web.sac`.
+- `siteAt(x, y)` dice si en una casilla entra una tela, de dónde se ata (`at`, `ties`) y nada más: si cortan, queman o tapan la planta, `spiderLife` la vuelve a preguntar cada 50 ticks y la tela se cae.
+- `webCatch` corre antes del paso de cada insecto. Si queda pegado (`b.net`), su propio paso no corre hasta que se suelta o ella lo envuelve (`b.wrap`). Solo cae el que vuela o salta: la mosca posada (`rest`) no, para que no se extingan. Al abrir una partida, los pegados quedan libres.
+- `tearWebs`: un animal grande que pasa por ahí se lleva la tela por delante; los chicos y las víboras pasan por abajo (`HOLLOW`).
+- Comerse entre hermanas mira `vf` (hambre): por debajo de 0,3 en el ovillo y de 0,35 en el suelo. Con hambre no hay ninguna otra condición externa.
+- La dibuja su tela (`webItems`, en el orden de los que caminan); suelta, `insects.js`. De lejos (`cam.z < HD_Z`) no hay telas.
+- `grid.eth` lleva la cuenta de cada cosa que hacen (`telaRobada`, `aranaComeMacho`, `aranaHermana`...): sirve para medir.
 
 ### Los elefantes (`ai/elephants.js`, v377)
 
