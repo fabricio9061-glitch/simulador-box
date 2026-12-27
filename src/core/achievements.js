@@ -48,7 +48,7 @@ export const LIST = [
   { id: 'arca', group: 'god', tier: 2, name: 'El arca', text: 'Soltá con tu mano 25 seres distintos', goal: 25, test: f => f.freed },
   { id: 'cero', group: 'god', tier: 2, name: 'De la nada', text: 'Llegar a 20 habitantes en un mundo que empezó desde cero', goal: 20, test: f => (f.start === 'zero' ? f.people : 0) },
 
-  { id: 'varado', group: 'secret', tier: 1, name: 'Fuera del agua', text: 'Un tiburón o una ballena quedó varado', test: f => f.beached },
+  { id: 'varado', group: 'secret', tier: 1, name: 'Fuera del agua', text: 'Un tiburón, una ballena o una orca quedó fuera del agua', test: f => f.beached },
   { id: 'actor', group: 'secret', tier: 1, name: 'Gran actuación', text: 'Una pata se hizo la herida y un zorro le creyó', test: f => f.eth.zorroEnganado > 0 },
   { id: 'panal', group: 'secret', tier: 1, name: 'No se toca', text: 'Las abejas mataron a quien molestó su panal', test: f => f.stung },
   { id: 'nadar', group: 'secret', tier: 2, name: 'Mal día para nadar', text: 'Un tiburón cazó a un animal de tierra', test: f => f.sharkOnLand },
