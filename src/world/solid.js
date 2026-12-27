@@ -54,7 +54,7 @@ function bigShapes(grid, w) {
     else if (st.hall) add(box('house', p.x - 2.8, p.y - 1.2, p.x + 2.8, p.y + 1.15, e));
     else if (st.kind === 'pile' || st.kind === 'stash') add(ell('pile', p.x, p.y + 0.1, 0.42, 0.34));
     else if (st.kind === 'well') add(ell('well', p.x, p.y + 0.05, 0.55, 0.42));
-    else if (st.kind === 'memorial') add(ell('memorial', p.x, p.y + 0.35, 0.4, 0.2));
+    else if (st.kind === 'memorial') add(ell('memorial', p.x, p.y + 0.4, st.rank && st.rank !== 'gov' ? 0.45 : 0.25, 0.14));
     else if (st.kind === 'plaza') add(ell('fire', p.x, p.y + 0.3, 0.7, 0.35));
     else if (st.kind !== 'dock') add(box('house', p.x - 1.62, p.y - 1.05, p.x + 1.62, p.y + 0.82, e));
     if (st.hall && st.kind === 'camp') { const [fx, fy] = fireSpot(grid, p); add(ell('fire', fx, fy - 0.2, 0.55, 0.25)); }
