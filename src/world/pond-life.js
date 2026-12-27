@@ -463,7 +463,7 @@ function seaDay(grid, rng, list, tick, cs, L, here, fresh = false) {
     if (fresh && miss < 4) miss = 4;                                      // en una isla nueva, dos parejas de cada una como mínimo
     while (miss >= 1 && left > 0) { const k = Math.min(Math.ceil(miss), M.n[0] + Math.floor(rng() * (M.n[1] + 1))); school(grid, rng, list, L, at[Math.floor(rng() * at.length)], sp, k, tick, fresh ? 0.25 : 0); miss -= k; left -= k; }
   }
-  let few = cold ? cold + 6 - fish.filter(c => (c.sp === 2 || c.sp === 3) && far[Math.floor(c.y) * grid.w + Math.floor(c.x)] <= 10).length : 0, more = fresh ? 1e9 : 14;   // y la costa helada, siempre llena de sardinas y caballas
+  let few = cold ? cold + 6 - fish.filter(c => (c.sp === 2 || c.sp === 3) && far[Math.floor(c.y) * grid.w + Math.floor(c.x)] <= 10).length : 0, more = fresh ? 1e9 : Math.max(14, Math.round(cold * 0.5));   // y la costa helada, siempre llena de sardinas y caballas
   while (few > 0 && more > 0 && icy.length) { const k = Math.min(few, 3 + Math.floor(rng() * 4)); school(grid, rng, list, L, icy[Math.floor(rng() * icy.length)], rng() < 0.75 ? 2 : 3, k, tick); few -= k; more -= k; }
   if (fresh) turnMale(list.filter(c => c.k === 'pfish' && c.L === L.id));
   return born >= 6 && !cs.told?.seaFry ? ((cs.told ??= {}).seaFry = 1, `Nacieron ${born} alevines en el mar: nadan juntos en el agua baja de la costa`) : null;
