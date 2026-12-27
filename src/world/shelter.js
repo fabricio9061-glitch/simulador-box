@@ -5,6 +5,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { mindOf } from '../ai/mind.js';
 import { threatNear } from '../ai/senses.js';
 import { homeOf } from '../ai/bedtime.js';
+import { invaderNear } from './invaders.js?v=411';
 
 const at = (w, e) => w.get(e, 'Position'), gap = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
 // ¿La casa se quema, o está por caerle algo encima? Ahí no se queda nadie.
@@ -18,6 +19,7 @@ export function homeUnsafe(w, grid, h) {
 function scare(ctx, e, b, m) {
   const { w, grid, tick } = ctx, t = threatNear(w, e), p = at(w, e);
   if (t) { const q = at(w, t.e); return { why: 'peligro', x: q.x, y: q.y }; }
+  const foe = invaderNear(ctx, e, 9); if (foe != null) { const q = at(w, foe); return { why: 'peligro', x: q.x, y: q.y }; }   // gente de otro reino que vino a atacar
   if ((b.alertUntil ?? 0) > tick && b.alertAt && (m.nervous - m.bold > 0 || w.has(e, 'Pregnancy'))) return { why: 'grito', x: b.alertAt[0], y: b.alertAt[1] };
   const T = (grid.tornados ?? []).find(o => Math.hypot(o.x - p.x, o.y - p.y) < 16); if (T) return { why: 'tornado', x: T.x, y: T.y };
   const s = grid.storm; if (s && tick >= s.from && tick < s.until && m.bold < 0.62) return { why: 'tormenta', x: null };
