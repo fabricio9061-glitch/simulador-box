@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v456 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v457 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -57,6 +57,7 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
+- Quiénes viven en cada nido (v457): si le alcanza con lo que dice y si se tocan bien los nidos de los árboles con el dedo. Probado en 2026, 11 y 777, con clics de verdad en los nidos de aves, en pantalla de celular simulada, con el colmenar y la madriguera de zorros armados a mano, y guardando y cargando. Recién cargada la partida, la sección de una colonia tarda un segundo de juego en aparecer (mientras, sale solo el total). Sin ver en el juego: el nido del caimán, los peces que cuidan la puesta y las golondrinas bajo un alero.
 - Ir a buscar el hacha y el pico (v456): si le gusta cuánto caminan por una herramienta. Probado en 2026, 11 y 777: nadie agarró una a más de dos casillas del almacén, y cada trabajo (talar, picar, despejar, carbón) armado a mano. En ocho días con 14 personas por isla, las casas quedaron parecidas a la v454 y nadie murió de hambre; murieron tres por osos o un elefante (antes, una), y no se sabe si es azar. Falta: una partida larga con muchos vecinos y pocas herramientas, y un celular de verdad.
 - Cada uno en su rama (v455): si le gusta cómo quedaron la boa, el jaguar y el camaleón. Probado: 4 días en 2026, 11 y 777 (las boas siempre en su rama), una boa puesta en un bananero como en una partida vieja (baja sola), de día, de noche y en la nieve, y casi todos los árboles. Falta: un año entero, una partida guardada de verdad, un celular, y ver a la boa cazar desde la rama.
 - Las aldeas que crecen (v454): si le gusta el ritmo. Medido 26 días en 2026, 11 y 777 (18, 18 y 14 personas al empezar): antes terminaban 12, 9 y 17, con 6 nacimientos y 15 muertes de hambre; ahora 26, 23 y 22, con 28 nacimientos y una muerte de hambre, de un chico enfermo que se volvía a dormir antes de llegar al almacén. Eso se arregló después, y se volvió a probar desde esa misma partida (vive) y 9 días más en las tres. En la 11, el pueblo más grande llega al día 26 con el almacén casi vacío, esperando la cosecha. Falta: que los pueblos chicos críen antes (los corrales llegan entre el día 12 y el 20, con pocos animales, y no en todos los pueblos), una partida de varios meses y un celular de verdad. Para medir: `node herramientas/medir-aldeas.mjs`.
