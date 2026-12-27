@@ -19,9 +19,9 @@ const LIVES = {
   cow: ['meadow savanna', ''], sheep: ['hills meadow', 'savanna mountain cherry'], goat: ['hills mountain', 'meadow savanna'],
   chicken: ['meadow savanna', 'forest cherry jungle hills'],               // la gallina silvestre vive en el borde del monte
   pig: ['forest meadow cherry', 'jungle savanna hills'], boar: ['forest jungle', 'cherry meadow hills'], cerdoli: ['forest cherry meadow', 'jungle hills savanna'],
-  rabbit: ['meadow savanna cherry', 'forest hills'], mouse: ['meadow savanna forest cherry', 'desert jungle hills'],
-  deer: ['forest cherry meadow', 'hills jungle savanna frost'], wolf: ['forest hills', 'cherry meadow savanna mountain frost'],
-  fox: ['forest cherry meadow', 'hills savanna mountain frost'], bear: ['forest hills', 'mountain cherry meadow frost'],
+  rabbit: ['meadow savanna cherry frost', 'forest hills'], mouse: ['meadow savanna forest cherry', 'desert jungle hills'],
+  deer: ['forest cherry meadow frost', 'hills jungle savanna'], wolf: ['forest hills frost', 'cherry meadow savanna mountain'],
+  fox: ['forest cherry meadow frost', 'hills savanna mountain'], bear: ['forest hills frost', 'mountain cherry meadow'],
   elephant: ['savanna', 'meadow forest cherry jungle desert hills'],
   snake: ['desert jungle savanna', 'meadow hills forest cherry'],
   // criaturas chicas
@@ -30,13 +30,18 @@ const LIVES = {
   monkey: ['jungle', 'forest cherry'], jaguar: ['jungle forest', 'cherry savanna'], sloth: ['jungle', ''], parrot: ['jungle', 'forest'], toucan: ['jungle', 'forest'],
   owl: ['forest cherry', 'jungle hills meadow savanna'], eagle: ['hills mountain', 'forest cherry meadow savanna jungle'],
 };
+// Estos viven tanto en el bosque como en la tierra nevada: una de sus manadas nace ahí (populate, en main.js).
+export const NORTHERN = new Set(['wolf', 'fox', 'bear', 'deer', 'rabbit']);
 const RANK = {};
 for (const [id, [home, ok]] of Object.entries(LIVES)) RANK[id] = { home: W(home), ok: ok ? W(ok) : [] };
+// El que nació en la nieve es de otra raza a la hora de elegir adónde ir: 'deer~' tiene la nieve por casa y lo demás le queda de paso.
+for (const id of NORTHERN) RANK[id + '~'] = { home: [B.frost], ok: [] };
+export const kindId = (id, likes) => (likes === B.frost && NORTHERN.has(id) ? id + '~' : id);
 export const homesOf = id => RANK[id]?.home ?? null;
 export const alsoOf = id => RANK[id]?.ok ?? [];
 
 export function rate(id, bio, likes = null) {
-  const R = RANK[id]; if (!R || bio < FIRST_LAND) return 'ok';           // el agua no cuenta: está de paso
+  const R = RANK[kindId(id, likes)]; if (!R || bio < FIRST_LAND) return 'ok';           // el agua no cuenta: está de paso
   if (R.home.includes(bio)) return 'home';
   if (R.ok.includes(bio) || bio === likes || bio === B.waste) return 'ok';
   return bio === B.frost ? 'bad' : 'far';
@@ -47,7 +52,14 @@ export const rateAt = (grid, id, x, y, likes = null) => { const i = tileOf(grid,
 // Cuánto menos le gusta ir de (x, y) a (tx, ty) por el bioma que hay allá: 0 si es igual o mejor que donde está. Lo restan los que
 // eligen adónde ir a comer o a pasear, así nadie vuelve a entrar en la nieve por un pasto si tiene otro.
 const DISLIKE = { home: 0, ok: 0.03, far: 0.2, bad: 1 };
-export const dislike = (grid, id, x, y, tx, ty, likes = null) => Math.max(0, DISLIKE[rateAt(grid, id, tx, ty, likes)] - DISLIKE[rateAt(grid, id, x, y, likes)]);
+// Al del bosque la nieve no lo mata, pero si puede no se mete.
+const SIDE = 0.35;
+export function sidePull(grid, id, x, y, tx, ty, likes) {
+  if (!NORTHERN.has(id) || likes === B.frost) return 0;                 // (al de la nieve ya se lo dice DISLIKE)
+  const i = tileOf(grid, x, y), j = tileOf(grid, tx, ty), to = j >= 0 && grid.map.bio[j] === B.frost;
+  return to && !(i >= 0 && grid.map.bio[i] === B.frost) ? SIDE : 0;
+}
+export const dislike = (grid, id, x, y, tx, ty, likes = null) => Math.max(0, DISLIKE[rateAt(grid, id, tx, ty, likes)] - DISLIKE[rateAt(grid, id, x, y, likes)]) + sidePull(grid, id, x, y, tx, ty, likes);
 
 // Adentro de una mancha, no en una puntita suelta ni en el borde: de las 25 casillas de alrededor, 15 son iguales de buenas.
 function inner(grid, id, i, r) {
@@ -150,15 +162,16 @@ export function nearestHome(grid, id, x, y) {
 // o: donde se guarda (Brain o la criatura). astray: de 0 a 1, cuánto le pesa. Devuelve true cuando decide irse.
 export function outOfPlace(o, r, bio, dt, m, food) {
   if (r === 'home' || r === 'ok') { if (o.astray) o.astray = Math.max(0, o.astray - dt / 600) || undefined; return false; }
-  const wait = (r === 'bad' ? 220 : bio === B.desert ? 0.4 * TICKS_PER_DAY : TICKS_PER_DAY) * (0.7 + 0.6 * (m?.curious ?? 0.5)) * (r === 'bad' ? 1 : food > 0.6 ? 1.3 : 0.7);
+  const north = o.likes === B.frost;                                     // salió de la nieve a comer o corriendo: vuelve en unas horas
+  const wait = (north ? 0.3 * TICKS_PER_DAY : r === 'bad' ? 220 : bio === B.desert ? 0.4 * TICKS_PER_DAY : TICKS_PER_DAY) * (0.7 + 0.6 * (m?.curious ?? 0.5)) * (r === 'bad' ? 1 : food > 0.6 ? 1.3 : 0.7);
   o.astray = Math.round(Math.min(1.2, (o.astray ?? 0) + dt / wait) * 1000) / 1000;
   if (o.astray < 1) return false;
-  if (r === 'far' && food > 0.7 && (m?.curious ?? 0.5) > 0.75) { o.likes = bio; o.astray = undefined; return false; }   // le gustó: se queda
+  if (r === 'far' && !north && food > 0.7 && (m?.curious ?? 0.5) > 0.75) { o.likes = bio; o.astray = undefined; return false; }   // le gustó: se queda
   return true;
 }
 const count = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };
 export function startHome(grid, o, id, x, y, tick) {
-  const g = goalOf(grid, id, x, y); if (!g || Math.hypot(g[0] - x, g[1] - y) < 2) { o.astray = undefined; return false; }   // no hay nada mejor adonde llegar
+  const g = goalOf(grid, kindId(id, o.likes), x, y); if (!g || Math.hypot(g[0] - x, g[1] - y) < 2) { o.astray = undefined; return false; }   // no hay nada mejor adonde llegar
   const i = g[1] * grid.w + g[0], here = grid.map.bio[tileOf(grid, x, y)];
   o.mv = { a: Math.round(Math.atan2(g[1] - y, g[0] - x) * 100) / 100, at: tick, x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, bio: byLake(id) ? -1 : grid.map.bio[i], from: here, cold: here === B.frost ? 1 : 0 };
   o.astray = undefined; o.lean = 0; count(grid, 'vuelve_' + id);
@@ -183,8 +196,9 @@ export function homeward(grid, o, m, tick, clear, n = 8) {
 const TO = { beach: 'la playa', savanna: 'la sabana', meadow: 'la pradera', forest: 'el bosque', hills: 'las colinas', mountain: 'la montaña', cherry: 'el cerezal', desert: 'el desierto', jungle: 'la selva', frost: 'la nieve', waste: 'otro lado' };
 const KEY = Object.fromEntries(Object.entries(B).map(([k, v]) => [v, k]));
 const toWhere = m => (m.bio === -1 ? 'otra laguna' : TO[KEY[m.bio]] ?? 'otro lado');
-export const homeLabel = m => `Este no es su lugar: va hacia ${toWhere(m)}`;
+export const homeLabel = m => m.bio === B.frost ? 'Vuelve a la nieve, que es su lugar' : `Este no es su lugar: va hacia ${toWhere(m)}`;
 export function homeThought(m) {
+  if (m.bio === B.frost) return 'Me alejé de la nieve. Vuelvo: allá es donde vivo.';
   const why = m.cold ? 'Acá hay nieve y hace mucho frío: esto no es para mí' : m.bio !== -1 && m.from === B.desert ? 'Acá es todo arena: esto no es para mí' : 'Este lugar no es para mí';
   return `${why}. Me voy para ${toWhere(m)}.`;
 }
@@ -195,6 +209,6 @@ export function livesText(grid, id, o, x, y) {
   const names = l => list(l.map(b => TO[KEY[b]])), r = rateAt(grid, id, x, y, o?.likes), b = grid.map.bio[tileOf(grid, x, y)];
   return {
     short: big(names(R.home)), home: byLake(id) ? `Lagunas y ríos de estas tierras: ${names(R.home)}` : big(names(R.home)), ok: R.ok.length ? big(names(R.ok)) : '',
-    now: o && goingHome(o) ? homeLabel(o.mv) : b === o?.likes && b >= FIRST_LAND ? `Se acostumbró a ${TO[KEY[b]]} y se quedó a vivir ahí` : r === 'bad' ? 'La nieve no es para su especie: en cuanto pueda se va' : r === 'far' ? `${big(TO[KEY[b]] ?? 'este lugar')} no es su lugar: no se va a quedar mucho` : '',
+    now: o && goingHome(o) ? homeLabel(o.mv) : NORTHERN.has(id) && o?.likes === B.frost ? 'Es de la nieve: se crió ahí y ahí vuelve' : b === o?.likes && b >= FIRST_LAND ? `Se acostumbró a ${TO[KEY[b]]} y se quedó a vivir ahí` : r === 'bad' ? 'La nieve no es para su especie: en cuanto pueda se va' : r === 'far' ? `${big(TO[KEY[b]] ?? 'este lugar')} no es su lugar: no se va a quedar mucho` : '',
   };
 }

@@ -165,6 +165,13 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Un **termitero** es un hormiguero común (`grid.anthills`) parado en sabana: lo dice `isTermite(grid, a)`, no se guarda nada. Cambian el nombre, la ficha, el dibujo (`render/termites.js`, ordenado con los que caminan) y la tierra de alrededor (`richSoil`). Todo lo que hace una hormiga vale para él.
 - En la sabana pintada sin termiteros llega una reina por día (`antDay`), hasta 10.
 
+### Los de la nieve (`world/winter-coat.js`, v380)
+
+- `NORTHERN` (`world/habitat.js`) son los que también viven en la nieve: `populate` pone ahí la primera manada. El que nació en la nieve lleva `brain.likes = B.frost`, y `kindId` lo trata como otra raza (`'deer~'`) para elegir adónde ir: su casa es la nieve y vuelve sola a ella.
+- El pelaje es el componente `Fur { white }` (0 a 1), solo en zorros y conejos (`MOLTS`). Lo mueve `animalLifeSystem`.
+- El color se pasa al dibujo como `'#rrggbb~n'` (n de 1 a 8), y lo entiende `hue` en `render/beasts.js`. Si leés `genes.color` para dibujar un zorro o un conejo, pasalo antes por `coatColor`.
+- `showsUp` dice cuánto se lo ve: lo usa `preyNear` en `ai/senses.js`.
+
 ### Los elefantes (`ai/elephants.js`, v377)
 
 - Es un animal grande común (ECS, `data/species.js`): lo suyo son cinco trabajos (`EatBranch`, `TrunkBath`, `Greet`, `Vigil`, `LeaveBees`) y sus ganas (`elephantScores`), enganchados en `ai/utility.js` y `systems/ai.js`.

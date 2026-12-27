@@ -8,8 +8,8 @@ import { burst } from '../core/fx.js';
 import { outlined } from './sprites.js';
 import { RGB, FIRST_LAND } from '../world/biomes.js';
 import { coldAt } from '../world/frost.js';
-import { footBiome } from './mountain.js?v=379';
-import { plateAt, noiseAt } from './lava-texture.js?v=379';
+import { footBiome } from './mountain.js?v=380';
+import { plateAt, noiseAt } from './lava-texture.js?v=380';
 
 const TX = 8;                                  // puntos por casilla (como el terreno de cerca)
 import { bayer, vnoise, bilerp } from './noise.js';
