@@ -9,7 +9,7 @@
 // treeFrame y compañía dan el cuadro ya con su borde (dos píxeles más de ancho y de alto); con pick, el borde amarillo.
 import { alike, readPixels } from './read-pixels.js';
 import { cv, nz } from './hd.js';
-import { hueShade } from './pixel-light.js?v=449';
+import { hueShade } from './pixel-light.js?v=450';
 import { outlined } from './sprites.js';
 import { HIVE_AT } from '../world/insects.js';
 import { termiteHoles } from '../world/termite-tower.js';
@@ -350,7 +350,7 @@ function drawCeiba(p, rnd, pal, bark, v) {
 // Baobab: un tronco gordísimo que guarda agua, liso y con pliegues, y arriba unas ramas cortas y retorcidas, como raíces dadas vuelta, con
 // manojos chicos de hojas en las puntas.
 const BAOBAB = [[[8, 17], [17, 9], [27, 7], [37, 12], [41, 20]], [[7, 14], [15, 7], [25, 10], [34, 6], [42, 16]], [[9, 12], [19, 6], [30, 9], [40, 13], [6, 21]]];
-function drawBaobab(p, rnd, pal, bark, v, bare, snow) {
+function drawBaobab(p, rnd, pal, bark, v, bare, snow, much = 0) {
   const y1 = 53, tips = BAOBAB[v % BAOBAB.length], fat = 13 + v % 3 * 1.5, half = y => fat * (0.62 + 0.42 * Math.sin(Math.min(1, (y - 18) / 24) * Math.PI * 0.62) + Math.max(0, (y - 45) / 8) ** 1.8 * 0.34) / 2;
   for (const [x, y] of tips) { const bx = 24 + (x - 24) * 0.3, a = Math.atan2(y - 23, x - bx); bough(p, rnd, bx, 24, a, Math.hypot(x - bx, y - 23), 3.4, 1, bark, 0.6, 0.02); }
   for (let y = 20; y <= y1; y++) {
@@ -363,6 +363,12 @@ function drawBaobab(p, rnd, pal, bark, v, bare, snow) {
   for (const [x, c] of [[13, 3], [17, 2], [30, 1], [35, 0]]) p.put(x, y1 + 1, bark[c]);
   if (bare) { p.fine = 20; if (snow) settleSnow(p, 0.5); return; }
   crown(p, tips.map(([x, y], k) => [x, y, 6.4 - (k + v) % 2, 3.4]), pal, rnd, { tuft: 'small', gap: 2.4, top: 2, bottom: 26 });
+  const POD = P('463c28 74683e a2945a ccc088');                            // los frutos: vainas aterciopeladas que cuelgan de un cabo largo
+  for (let k = 0; k < much * 2; k++) {
+    const [tx, ty] = tips[(k * 2 + v) % 5], x = tx + (k < 5 ? (k % 2 ? 2 : -3) : 0), y = ty + 3 + k % 3, L = 2 + k % 2;
+    for (let j = 0; j < L; j++) p.put(x + 1, y + j, bark[1]);
+    for (let j = 0; j < 5; j++) for (let i = j === 0 || j === 4 ? 1 : 0; i < (j === 0 || j === 4 ? 2 : 3); i++) p.put(x + i, y + L + j, POD[Math.max(0, 3 - i - (j > 3 ? 1 : 0))]);
+  }
 }
 // Termitero: una torre de barro con contrafuertes y puntas, comida por la lluvia. De 0 a 3, los grandes; de 4 a 7, los que recién empiezan.
 const CLAY = P('46302e 684436 875c42 a67852 c49a6c dcbc90'), HOLE = P('1c1016 2c1a1c'), LOAM = P('604834 7a5e40 92734e a8885e'), STRAWS = P('a08a3c c4ac4e e2cc6c');
@@ -466,7 +472,7 @@ function drawTreePic(shape, leaves, v, hive, much = 0) {
   if (shape === 'date') { const p = pic(32, 48); drawDate(p, rnd, pal, bark, v, much); return p; }
   if (shape === 'banana') { const p = pic(32, 48); drawBanana(p, rnd, pal, bark, snow, v, much); return p; }
   if (shape === 'ceiba') { const p = pic(48, 62); drawCeiba(p, rnd, pal, bark, v); return p; }
-  if (shape === 'baobab') { const p = pic(48, 56); drawBaobab(p, rnd, pal, bark, v, isBare(leaves), leaves === 'bare'); return p; }
+  if (shape === 'baobab') { const p = pic(48, 56); drawBaobab(p, rnd, pal, bark, v, isBare(leaves), leaves === 'bare', much); return p; }
   if (shape === 'fern') { const p = pic(32, 48); drawFern(p, rnd, pal, bark, v); return p; }
   if (shape === 'mahogany') {                                                // la caoba de la bóveda: copa cerrada y oscura, con lianas
     const p = pic(32, 48); trunk(p, rnd, 16, 27, 45, 4, 6.4, bark, 'scale'); bough(p, rnd, 14, 33, -2.3, 9, 2, 0, bark); bough(p, rnd, 17, 32, -0.85, 9, 2, 0, bark);

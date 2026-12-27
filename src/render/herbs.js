@@ -2,10 +2,10 @@
 // árboles. A la escala de los demás sprites: 16 píxeles por casilla, con luz de arriba a la izquierda y sombra al pie. Lo que se ve en
 // cada mata es lo que tiene de verdad (grid.fruit): los capullos abiertos, las flores o las hojas que todavía no juntaron.
 import { frostTile } from '../world/frost.js';
-import { TILE } from './terrain-render.js?v=449';
+import { TILE } from './terrain-render.js?v=450';
 import { HD_Z } from './hd.js';
-import { half } from './plants.js?v=449';
-import { windAt } from './grass.js?v=449';
+import { half } from './plants.js?v=450';
+import { windAt } from './grass.js?v=450';
 import { FARM } from '../world/farm.js';
 import { hash } from '../core/rng.js';
 import { plantOf, fruitLevel } from '../world/harvest.js';
@@ -104,7 +104,7 @@ export function drawRow(ctx, grid, i, row, x, y, t, fr, far = false) {
 }
 
 // ---- al ras del suelo: las matas silvestres o plantadas y la fruta caída ----
-const FALL = { apple: ['#e2553c', '#8a2434'], cherry: ['#d23a50', '#701634'], orange: ['#f2952e', '#a8521c'], walnut: ['#b08a52', '#5c4230'], banana: ['#ecca48', '#94701c'], coconut: ['#94704c', '#4a3228'], tuna: ['#d8447a', '#8a1e4a'], pitaya: ['#e24a5a', '#7a1a36'], biznaga: ['#f0cc50', '#a87824'], date: ['#c07a30', '#6e3a1e'] };
+const FALL = { apple: ['#e2553c', '#8a2434'], cherry: ['#d23a50', '#701634'], orange: ['#f2952e', '#a8521c'], walnut: ['#b08a52', '#5c4230'], banana: ['#ecca48', '#94701c'], coconut: ['#94704c', '#4a3228'], tuna: ['#d8447a', '#8a1e4a'], pitaya: ['#e24a5a', '#7a1a36'], biznaga: ['#f0cc50', '#a87824'], date: ['#c07a30', '#6e3a1e'], baobab: ['#a89a5c', '#5a4c30'] };
 // Cuál es el dibujo de una mata y cuánto está corrida de su casilla, en píxeles de arte. null: ahora no se ve.
 function herbArt(grid, i, fr) {
   const p = plantOf(grid, i), tx = i % grid.w, ty = (i / grid.w) | 0, seed = grid.map.seed ?? 0;
@@ -146,7 +146,7 @@ export function drawHerbs(ctx, grid, cam, vw, vh, now = 0, picked = -1) {
     const tx = i % W, ty = (i / W) | 0, x = cam.x + tx * t, y = cam.y + ty * t; if (x < -t || y < -t || x > vw + t || y > vh + 2 * t) continue;
     if (grid.tree[i] || (grid.fallen[i] >= 1 && FALL[plantOf(grid, i)?.item])) {
       const n = Math.floor(grid.fallen[i]), C = FALL[plantOf(grid, i)?.item]; if (!n || !C || !hd || frostTile(grid, i)) { if (grid.tree[i]) continue; } else {
-      const big = plantOf(grid, i).item === 'coconut' ? 3 : 2;
+      const big = plantOf(grid, i).item === 'coconut' || plantOf(grid, i).item === 'baobab' ? 3 : 2;
       for (let k = 0; k < n; k++) { const a = hash(tx + k, ty, 71) * 6.28, d = 5 + hash(tx, ty + k, 72) * 6, X = x + (8 + Math.round(Math.cos(a) * d)) * S, Y = y + (15 + Math.round(Math.sin(a) * d * 0.45)) * S; ctx.fillStyle = 'rgba(20,28,40,.3)'; ctx.fillRect(X, Y + (big - 1) * S, (big + 1) * S, S); ctx.fillStyle = C[1]; ctx.fillRect(X, Y, big * S, big * S); ctx.fillStyle = C[0]; ctx.fillRect(X, Y, (big - 1) * S, (big - 1) * S); }
       }
       if (grid.tree[i]) continue;

@@ -17,8 +17,8 @@ import { BUILD, KINDS, bigKind, demolish } from './build.js';
 import { dirty } from './clearing.js';
 import { dangerAt } from './danger.js';
 import { FIELD_R, chooseField, landField } from './townplan.js';
-import { grabAt } from './encroach.js?v=449';
-import { dreadAt } from './safe-place.js?v=449';
+import { grabAt } from './encroach.js?v=450';
+import { dreadAt } from './safe-place.js?v=450';
 
 const TPD = TICKS_PER_DAY, EVERY = 300, IDLE = 1.5 * TPD, FORGET = 12 * TPD, REST = TPD / 2, NO = 0.6;
 const PEN = new Set([BUILD.FENCE, BUILD.GATE]);
