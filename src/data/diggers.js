@@ -6,7 +6,7 @@ import { FOODWEB, CAUSE } from './foodweb.js';
 // Cómo viven está en ai/meerkats.js, ai/ratel.js y ai/aardvarks.js; la madriguera, en world/warren.js (KIND).
 SPECIES.meerkat = {
   name: 'Suricata', names: { M: 'Suricata', F: 'Suricata hembra', youngM: 'Suricatita', youngF: 'Suricatita' }, diet: 'dig', walk: 0.038, run: 0.12, scale: 0.56,
-  thirstDays: 7, hungerDays: 2.2, energyDays: 1, napAt: 0.25, alert: 0.6, shelter: 'bush', burrow: true, herd: true, eatsEggs: true, maxHp: 14, maxAgeDays: 75, adultDays: 8,   // el agua la saca de lo que come
+  thirstDays: 7, hungerDays: 2.7, energyDays: 1, napAt: 0.25, alert: 0.6, shelter: 'bush', burrow: true, herd: true, eatsEggs: true, maxHp: 14, maxAgeDays: 75, adultDays: 8,   // el agua la saca de lo que come
   nocturnal: false, sight: 12, meat: 3,                                  // ve muy lejos: el antifaz oscuro le saca el reflejo del sol
   gestationDays: 4, restAfterBirth: 1.2, litter: [3, 5], twinChance: 0, breedFed: 0.5, condNeeded: 0.55, urge: 0.6, mateRest: 0.2,
   colors: ['#b89a6e', '#a98a62', '#c4a87c'], spot: '#6a5238',
