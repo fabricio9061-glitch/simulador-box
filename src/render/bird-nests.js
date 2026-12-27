@@ -1,7 +1,7 @@
 // Nidos de las aves (y la presa que los padres les llevan), con el grano de sus cuerpos (32 puntos por casilla): el de ramas del águila, el del buitre y el de la garza, palito
 // por palito, y la copa de barro de la golondrina, bolita por bolita. Cada uno son dos dibujos: el de atrás (el hueco y el borde del
 // fondo) va antes que las aves y el de adelante después, así quedan metidas adentro. Sin contorno negro: el borde es su propia sombra.
-import { TILE } from './terrain-render.js?v=456';
+import { TILE } from './terrain-render.js?v=457';
 import { hash } from '../core/rng.js';
 import { vnoise } from './noise.js';
 import { holeOf, covered } from '../world/jungle-birds.js';
@@ -118,7 +118,7 @@ function here(grid, middle) {
     if (HOLE.has(c.k) && !c.gone && c.home >= 0 && grid.tree[c.home]) {   // el hueco de la pareja
       const key = 'h' + c.home, n = c.eggs?.n && c.eggs.home === c.home && !c.sit ? c.eggs.n : 0, o = by.get(key); if (o) { o[4] ||= n; continue; }
       if (!n && !c.nest && !c.sit && covered(grid, c.home)) continue;     // vacío y con otra copa adelante: no se ve
-      const [x, y, z] = holeOf(grid, c.home); by.set(key, [c.k, x, y - z, c.home % 5, n]); continue;
+      const [x, y, z] = holeOf(grid, c.home); by.set(key, [c.k, x, y - z, c.home % 5, n, true, c.home]); continue;
     }
     if (c.gone || !KIND[c.k] || c.home == null || c.home < 0 || (c.k === 'heron' && !c.eggs && !(c.young && c.nest)) || (c.k === 'owl' && (c.floater || (c.young && !c.nest)))) continue;
     if (c.k !== 'vulture' && !grid.tree[c.home]) continue;
@@ -127,10 +127,17 @@ function here(grid, middle) {
   }
   listOf = grid; listAt = now; return (list = [...by.values()]);
 }
-// Todos los nidos de ahora, también los de golondrina: [clase, x, y, número del dibujo, huevos, está en un árbol, en cuál].
+// Todos los nidos de ahora, también los de golondrina: [clase, x, y, número del dibujo, huevos, está en un árbol, en cuál, y el número en la lista si es de golondrina].
 export function nestsNow(grid, middle) {
-  const mud = (grid.swallowNests ?? []).filter(n => n.built && !n.gone).map(n => ['swallow', n.x, n.y - n.z - 1 / 32, Math.floor(hash(Math.floor(n.x * 7), Math.floor(n.y * 7), 3) * 5), n.eggs ?? 0, n.on === 'tree2', n.ti]);
+  const mud = (grid.swallowNests ?? []).map((n, j) => [n, j]).filter(([n]) => n.built && !n.gone).map(([n, j]) => ['swallow', n.x, n.y - n.z - 1 / 32, Math.floor(hash(Math.floor(n.x * 7), Math.floor(n.y * 7), 3) * 5), n.eggs ?? 0, n.on === 'tree2', n.ti, j]);
   return mud.length ? [...here(grid, middle), ...mud] : here(grid, middle);
+}
+// El dibujo entero de un nido (las dos capas juntas), para marcarlo cuando se lo elige.
+const whole = new Map();
+export function nestPic([kind, , , sd, eggs]) {
+  const key = `${kind}${sd}${eggs}`; let c = whole.get(key);
+  if (!c) { const a = art(kind, sd, eggs), img = document.createElement('canvas'); img.width = a.back.width; img.height = a.back.height; const x = img.getContext('2d'); x.drawImage(a.back, 0, 0); x.drawImage(a.front, 0, 0); whole.set(key, c = { img, ax: a.ax, ay: a.ay }); }
+  return c;
 }
 export const nestKey = n => `${n[0]}${n[1]},${n[2]}`;
 export function drawNest(ctx, cam, vw, vh, [kind, X, Y, sd, eggs], front) {

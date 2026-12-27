@@ -67,6 +67,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Oler y desenterrar nidos | `ai/jobs/dig-nest.js` |
 | Cuánto carga cada aldeano | `world/basket.js`: cambia `Inventory.cap` (8 o 16). Una tarea nueva mira `inv.cap`, nunca un 8 escrito a mano |
 | Ir al almacén a buscar el hacha o el pico | `ai/jobs/tool-trip.js` (v456): `goForTool` decide y sale (`job.phase === 'tool'`), `toolStep` llega y agarra. Un trabajo nuevo con hacha o pico usa estas dos: `takeTool` (`world/workshops.js`) no mira dónde está la persona, así que solo se llama cuando ya está en el almacén. `village.toolWear` guarda el desgaste de las devueltas |
+| Quiénes viven en un nido, panal, madriguera o cueva | `world/dwellers.js` (v457): solo cuenta, y devuelve lo mismo para todos. La sección la arma `livesSec`, en `main.js`. Un refugio nuevo se suma ahí. Los nidos de aves y pingüinos se tocan y se marcan en `render/nest-pick.js`. |
 | Aldeanos | `ai/human-mind.js`, `ai/bedtime.js` (el sueño: `bedtime` corre al final de `think` y pone por debajo de `Rest` lo que puede esperar; una tarea nueva que no pueda esperar va en su lista `URGENT`), `ai/jobs/villager-jobs.js`, `world/tasks.js`, `world/together.js` (lo que hacen entre todos) |
 
 ### Dónde está cada parte del dibujo
