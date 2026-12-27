@@ -55,6 +55,7 @@ import { ratelScores } from './ratel.js';
 import { petScores, isPet } from './pets.js?v=478';
 import { petPeopleScores } from './jobs/pet-jobs.js?v=478';
 import { aardvarkScores } from './aardvarks.js';
+import { iceExitScores } from '../world/ice-exit.js?v=478';
 import { otterScores } from './otters.js?v=478';
 import { mooseScores } from './moose.js?v=478';
 import { lionScores } from './lions.js?v=478';
@@ -200,6 +201,7 @@ function options(ctx, e) {
   if (w.get(e, 'Species').id === 'lion') lionScores(ctx, e, o);           // la manada, la siesta, el rugido y los duelos (ai/lions.js)
   if (w.get(e, 'Species').id === 'moose') mooseScores(ctx, e, o);         // ramitas, brama y plantarse ante los lobos (ai/moose.js)
   if (w.get(e, 'Species').id === 'aardvark') aardvarkScores(ctx, e, o);   // termiteros, madrigueras y enterrarse (ai/aardvarks.js)
+  iceExitScores(ctx, e, o);                                      // en la isla de hielo no hay qué comer: se va nadando (world/ice-exit.js)
   snakeScores(ctx, e, o);                                        // cada serpiente a su manera (ai/snakes.js)
   if (sp.roosts && !w.has(e, 'Livestock')) {
     if (o.Brood > 0) o.Sleep = n.energy < 0.04 ? 3 : 0;         // la clueca duerme sobre sus huevos (ver Brood): ni en su salida se echa en otro lado

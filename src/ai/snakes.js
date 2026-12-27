@@ -98,7 +98,8 @@ export function snakeScores(ctx, e, o) {
   const dry = !w.get(e, 'Mover')?.swim && !w.get(e, 'Mover')?.out, full = b.digest && tick < b.digest;
   if (job !== 'BurySand') b.buried = false;                               // (al cargar una partida las tareas empiezan de nuevo)
   if (job !== 'Perch') b.perched = null;
-  if (job !== 'SwimAcross' && w.get(e, 'Mover')?.stroke) w.get(e, 'Mover').stroke = false;
+  if (o.SwimHome > 0.9 && job === 'SwimHome') return;                    // se está yendo de la isla de hielo
+  if (job !== 'SwimAcross' && job !== 'SwimHome' && w.get(e, 'Mover')?.stroke) w.get(e, 'Mover').stroke = false;
   o.Follow = 0; o.Regroup = 0; o.Play = 0;                                             // nacen sabiendo todo: ninguna sigue a su madre
   if (isCold(b)) { o.Hunt = (o.Hunt ?? 0) * (n.hunger < 0.15 ? 0.8 : 0.4); o.Play = 0; }   // con frío casi no caza: gasta poco y espera el sol
   if (b.toLay) { o.LayEggs = o.Flee > 0 ? 0 : 2; }
