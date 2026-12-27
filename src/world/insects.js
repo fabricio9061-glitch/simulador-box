@@ -5,7 +5,7 @@
 // saltan si alguien se acerca y las gallinas se los comen. Los osos asaltan panales y los aldeanos sacan miel.
 // Los insectos son livianos (no son entidades), pero nacen de huevos que ponen sus padres (ver insect-life.js) y se
 // guardan con la partida, igual que flores, panales y hormigueros.
-import { hourOf } from '../core/calendar.js?v=471';
+import { hourOf } from '../core/calendar.js?v=472';
 import { maggotStep, maggotLife, maggotText, inWaterBug, antTakes, looseGrub } from './maggots.js';
 import { beetleStep, beetleLife, beetleText, beetleScare, buriedBeetle, beetleAloft } from './beetles.js';
 import { webCatch, spiderStep, spiderSense, spiderLife, tearWebs, spiderInfo, inOpen } from './spiders.js';
@@ -85,7 +85,7 @@ export function canFlower(grid, i, kind) {
   if (!FLOWERS[kind]?.biomes.includes(grid.map.bio[i])) return false;
   if (grid.caves && atRock(grid, i % grid.w, (i / grid.w) | 0)) return false;   // entre las piedras no: se ve la roca, aunque abajo sea pradera
   return !grid.tree[i] && !grid.bush[i] && !grid.farm[i] && !grid.built[i] && !grid.plan[i] && !grid.road?.[i] && !grid.blocked[i]
-    && !(grid.lava?.[i] > 0.02) && !grid.basalt?.[i] && !(grid.lakeId?.[i] >= 0) && !grid.fire?.[i] && !grid.cone?.[i] && !grid.ore?.[i] && !(grid.burnt?.[i] > 30) && !grid.herb?.[i]
+    && !(grid.lava?.[i] > 0.02) && !grid.basalt?.[i] && !(grid.lakeId?.[i] >= 0) && !grid.brook?.[i] && !grid.fire?.[i] && !grid.cone?.[i] && !grid.ore?.[i] && !(grid.burnt?.[i] > 30) && !grid.herb?.[i]
     && !flowerClash(grid, i, kind);
 }
 const kindFor = (grid, x, y) => {

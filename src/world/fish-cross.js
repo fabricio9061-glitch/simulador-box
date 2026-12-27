@@ -8,6 +8,7 @@
 //   (la primera y la última son agua) y cuánta agua llevan. En el pez: ri, cuál paso; rk, por qué casilla va; rd, hacia dónde.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { fishCap } from './lakes.js';
+import { brookSystem } from './brook.js';
 
 const REACH = 10, SOAK = 0.5, FULL = 97, OPEN = 0.4, SENSE = 7, HOLD = TPD / 4;
 const tally = (grid, k) => { const t = (grid.eth ??= {}); t[k] = (t[k] ?? 0) + 1; };
@@ -39,18 +40,19 @@ function ways(grid) {
   return out;
 }
 
-export function floodSystem(grid, tick) {
+export function floodSystem(grid, tick, w) {
   if (tick % 20 || !grid.lakes || !grid.lakeWet) return;
   const rain = grid.weather === 'rain';
   grid.soak = Math.max(0, Math.min(1, (grid.soak ?? 0) + (rain ? 20 / TPD : -20 / (TPD * 1.5))));
   const flood = rain && grid.soak > SOAK, R = grid.rills ??= [];
   if (flood && (tick % 600 === 0 || !R.length && tick % 100 === 0)) for (const n of ways(grid)) if (!R.some(r => r.a === n.a && r.b === n.b)) R.push(n);
-  if (!R.length) return;
+  if (!R.length) { if (grid.brook) brookSystem(grid, w, tick); return; }
   for (const r of R) {
     const ok = flood && [r.a, r.b].every(k => fresh(grid.lakes[k]) && grid.lakes[k].level > FULL - 3) && r.path.slice(1, -1).every(i => grid.passable(i % grid.w, (i / grid.w) | 0, false));
     r.w = Math.max(0, Math.min(1, r.w + (ok ? 20 / 500 : -20 / 1500)));   // sube en un rato y tarda más en irse
   }
   grid.rills = R.filter(r => r.w > 0);
+  brookSystem(grid, w, tick);                                             // se lleva las plantas y rompe las madrigueras que tapa (brook.js)
 }
 
 // ¿Este pez se va por la crecida? Lo piensa cada tanto, mientras nada (pond-life.js). true: salió.
