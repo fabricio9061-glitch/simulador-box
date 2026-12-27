@@ -368,9 +368,9 @@ const CLAY = P('46302e 684436 875c42 a67852 c49a6c dcbc90'), HOLE = P('1c1016 2c
 const SPIRES = [[[14, 27, 6.4], [8.5, 15, 4.4], [19.5, 18, 4.6], [14, 9, 9]], [[12, 24, 6], [18, 29, 5.2], [7, 12, 4], [14, 8, 9.4]], [[15, 30, 6], [9, 20, 5], [21, 12, 4], [14, 8, 9.2]], [[13, 21, 7], [19, 23, 4.6], [7.5, 17, 4.2], [14, 9, 9.4]]];
 // Las bocas de cada torre, [x, y]: agujeros chicos y desparejos, a distintas alturas (dos grandes e iguales parecían la puerta y la ventana de
 // una casita). Las dos primeras están abajo y la tercera arriba. Por ahí entran y salen las termitas (termites.js).
-export const termiteHoles = v => v > 3 ? [[13, 30]] : [[[8, 28], [18, 30], [14, 17], [20, 23], [12, 23]], [[11, 29], [19, 26], [17, 14], [8, 25], [13, 20]], [[8, 26], [17, 30], [15, 15], [20, 26], [12, 21]], [[10, 30], [18, 25], [14, 19], [8, 23], [21, 21]]][v % 4];
+export const termiteHoles = v => (v %= 8) > 3 ? [[13, 30]] : [[[8, 28], [18, 30], [14, 17], [20, 23], [12, 23]], [[11, 29], [19, 26], [17, 14], [8, 25], [13, 20]], [[8, 26], [17, 30], [15, 15], [20, 26], [12, 21]], [[10, 30], [18, 25], [14, 19], [8, 23], [21, 21]]][v % 4];
 export const termiteFrame = (v, pick = false) => frame(`M|${v}`, pick, () => {
-  const p = pic(28, 36), young = v > 3, k = v % 4, foot = 33;
+  const p = pic(28, 36), young = v % 8 > 3, k = v % 4, foot = 33, gash = v >> 3;
   const spires = young ? [[14, 11, 5.4], [9.5, 6, 3.6]] : SPIRES[k];
   const base = x => foot - Math.round(2.6 * Math.min(1, Math.abs(x - 13.5) / (young ? 6 : 10)) ** 2);   // el pie es redondo: no termina en una línea recta
   const edge = (x, y) => { let b = null; for (const [cx, h, r] of spires) { const f = (foot - y) / h; if (f < 0 || f > 1) continue; const w = r * (1 - f ** 1.7) ** 0.8 * (0.9 + nz(cx | 0, y >> 1, k + 5) * 0.25) + 0.4, u = (x + 0.5 - cx - Math.sin(y / 5 + cx) * 0.7) / w; if (Math.abs(u) < 1) { const s = 1 - u * u + (1 - f) * 0.1; if (!b || s > b[2]) b = [u, f, s]; } } return b; };
@@ -389,6 +389,14 @@ export const termiteFrame = (v, pick = false) => frame(`M|${v}`, pick, () => {
     for (const [i, j, c] of H) p.put(x + i, y + j, HOLE[c]);
     for (let i = 0; i < 2; i++) p.put(x + i, y + 1, CLAY[4 - i]);
   });
+  if (gash) {                                                             // el boquete que le abrió un cerdo hormiguero: hondo, con el barro roto alrededor y los terrones caídos al pie
+    const s = gash === 1 ? -1 : 1, cx = 13.5 + s * (young ? 3.5 : 6), cy = young ? 28 : 26, rx = young ? 2.4 : 3.6, ry = young ? 3 : 5;
+    for (let y = cy - 7; y < cy + 7; y++) for (let x = Math.floor(cx - 6); x < cx + 6; x++) {
+      const d = ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 + (nz(x, y, k + 31) - 0.5) * 0.7; if (!edge(x, y)) continue;
+      if (d < 0.75) p.put(x, y, HOLE[d < 0.4 ? 0 : 1]); else if (d < 1.35) p.put(x, y, CLAY[y > cy ? 5 : 4]);
+    }
+    for (let i = 0; i < (young ? 7 : 14); i++) { const x = Math.round(cx + s * nz(i, 1, k + 41) * 6 - s), y = foot - 1 + Math.round(nz(i, 2, k + 41) * 2.4 - 0.6); p.put(x, y, CLAY[2 + Math.floor(nz(i, 3, k + 41) * 4)]); }
+  }
   for (const [x, h, d] of young ? [[6, 3, -1], [20, 2, 1]] : [[2, 4, -1], [4, 3, 0], [6, 2, 1], [21, 3, -1], [23, 4, 1], [25, 2, 1]]) for (let j = 0; j < h; j++) p.put(x + (j > 1 ? d : 0), base(x) + 1 - j, STRAWS[Math.min(2, j)]);   // el pasto le crece contra el pie
   return p;
 });

@@ -84,7 +84,7 @@ function kit(R, P, K, pivot) {
 }
 
 // Dónde empieza la cabeza de cada uno (la columna que no baja al inclinarla).
-const PIVOT = { meerkat: 20, ratel: 22, elephant: 22, cow: 23, sheep: 22, chicken: 18, wolf: 21, fox: 21, rabbit: 18, mouse: 20, snake: 23, deer: 19, goat: 20, boar: 21, pig: 21, cerdoli: 21, bear: 22 };
+const PIVOT = { meerkat: 20, aardvark: 21, ratel: 22, elephant: 22, cow: 23, sheep: 22, chicken: 18, wolf: 21, fox: 21, rabbit: 18, mouse: 20, snake: 23, deer: 19, goat: 20, boar: 21, pig: 21, cerdoli: 21, bear: 22 };
 // Cabeza gacha para pastar, tomar agua, hozar o comer del suelo: [corrida adelante, corrida abajo, inclinación].
 export const HEAD_DOWN = { cow: [1, 6, 0.35], sheep: [1, 8, 0.3], chicken: [2, 10, 0.4], wolf: [1, 8, 0.3], fox: [1, 8, 0.3], rabbit: [1, 5, 0.3],
   mouse: [1, 3, 0.2], snake: [0, 0, 0], deer: [1, 8, 0.3], goat: [1, 5, 0.45], boar: [1, 6, 0.3], pig: [1, 6, 0.3], cerdoli: [1, 6, 0.3], bear: [1, 6, 0.3] };
@@ -337,4 +337,4 @@ export function animalFrame(species, sex, look, pose, blink = false, young = fal
 }
 // Un cuadro con la pose K (de rig.js): R(x, y, ancho, alto, color) recibe cada rectángulo en coordenadas del dibujo de 32x24.
 export const paintRig = (R, species, sex, look, K) => paint(R, species, sex, look, K);
-export const hasAnimalHD = s => ['meerkat', 'ratel', 'cow', 'elephant', 'sheep', 'chicken', 'wolf', 'fox', 'rabbit', 'bear', 'deer', 'goat', 'boar', 'pig', 'cerdoli', 'mouse', 'snake'].includes(s);
+export const hasAnimalHD = s => ['meerkat', 'ratel', 'aardvark', 'cow', 'elephant', 'sheep', 'chicken', 'wolf', 'fox', 'rabbit', 'bear', 'deer', 'goat', 'boar', 'pig', 'cerdoli', 'mouse', 'snake'].includes(s);

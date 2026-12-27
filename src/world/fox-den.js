@@ -170,6 +170,7 @@ function pickDen(ctx, e) {
   for (const o of grid.burrows ?? []) {
     const d = Math.hypot(o.x - p.x, o.y - p.y), R = residents(w, o.id, tick);
     if (o.sp === 'fox') { if (d < 30 && !R.home.length && o.prog > 0.3) take(3 - d * 0.05 - dangerAt(b, o.x, o.y) * 2, { x: o.x, y: o.y, id: o.id }); continue; }
+    if (o.sp === 'aardvark' && hideable(o) && d < 20 && !R.home.length && !R.inside.length) { take(3.2 - d * 0.05 - dangerAt(b, o.x, o.y) * 2, { x: o.x, y: o.y, id: o.id }); continue; }   // la que dejó un cerdo hormiguero ya es de su tamaño
     if (o.sp !== 'rabbit' || !done(o) || d > 14 || R.kits.length || (o.raid?.until ?? 0) > tick) continue;   // donde no hay gazapos
     take(2.5 + 1.2 * (1 - m.active) - d * 0.06 - dangerAt(b, o.x, o.y) * 2, { x: o.x, y: o.y, id: o.id });   // la perezosa prefiere agrandar una hecha
   }
@@ -192,7 +193,9 @@ function evict(ctx, e, o) {
     vb.warren = null; vb.kit = false; remember(vb, 'danger', o.x, o.y, tick, 1.2, 'fox');
     if (vb.job && (vb.job.id === o.id || vb.job.burrow === o.id)) { vb.job = null; vb.nextThink = tick; vb.inDen = false; vb.burrow = null; }
   }
+  const wide = o.sp === 'aardvark';
   Object.assign(o, { sp: 'fox', from: 'rabbit', owner: e, prog: 0.45, dmg: 0, rooms: 0, roomProg: 0, larder: {}, raid: null, stored: 0, eaten: 0 });
+  if (wide) { o.from = 'aardvark'; o.prog = 0.75; note(o, tick, 'Una zorra se quedó con la madriguera vacía de un cerdo hormiguero'); count(ctx.grid, 'heredaMadriguera'); return; }
   note(o, tick, 'Una zorra se la quedó: echó a los conejos y la agranda'); count(ctx.grid, 'zorraAgranda');
 }
 

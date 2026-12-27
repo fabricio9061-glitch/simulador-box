@@ -197,6 +197,13 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Las madrigueras son las de `world/warren.js`, con `cap: 0` en `KIND`: no guardan comida, así que con lluvia o de noche aguantan adentro con más hambre que un conejo.
 - **Trampa:** si el tejón tiene a la suricata como presa, el grupo se pasa el día escondido. Por eso no está en su lista.
 
+### Cerdo hormiguero (`ai/aardvarks.js`, `data/diggers.js`, v390)
+
+- `OpenMound` lo lleva al termitero que huele o recuerda; al abrirlo deja `a.open` (cuándo) y `a.side` (de qué lado) en el hormiguero. `termiteLook` suma 8 o 16 según el lado y `plants.js` pinta el boquete. Lo cierra `antDay`. Se va con 12 termitas o menos: si no, entre él y el oso hormiguero vacían la sabana.
+- `PeekOut` es el rato en la boca antes de salir; `DigIn`, enterrarse (hace una madriguera a medias con `foundWarren`) o pararse en dos patas.
+- La madriguera que deja vacía la heredan otros: `emptyHole` en `world/warren.js` y `pickDen` en `world/fox-den.js`. Pasa a ser de la especie nueva, con `was: 'aardvark'` para que se siga dibujando grande.
+- **Trampa:** el que se escondió por un susto (`Flee`) volvía a esperar mientras viera al cazador, aunque estuviera echado a diez casillas, y pasaba el día sin comer. Ahora solo espera si está cerca.
+
 ### Los elefantes (`ai/elephants.js`, v377)
 
 - Es un animal grande común (ECS, `data/species.js`): lo suyo son cinco trabajos (`EatBranch`, `TrunkBath`, `Greet`, `Vigil`, `LeaveBees`) y sus ganas (`elephantScores`), enganchados en `ai/utility.js` y `systems/ai.js`.
