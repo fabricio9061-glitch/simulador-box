@@ -263,7 +263,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - **Que no se extingan:** cuando en una laguna quedan menos de 12 larvas los peces solo notan las que tienen encima, y cuando quedan menos de 9 moscas (`lone`) pasan casi todo el rato posadas en el pasto (`rest`). Una mosca posada no la buscan ni las ranas ni los que cazan volando: quien agregue un cazador tiene que respetarlo.
 - Cualquier función que recorra `grid.bugs` buscando comida tiene que saltear las que están bajo el agua (`inWaterBug`).
 
-### Las arañas (`world/spiders.js`, v416)
+### Las arañas (`world/spiders.js`, v419)
 
 - La araña es un insecto más de `grid.bugs` (`k: 'spider'`), con mente propia (`mindOfC`, `decide`). Las telas están en `grid.webs` y se guardan tal cual, así que **no pueden tener referencias a objetos**: la dueña va por número (`web.own` es el `b.sid` de ella, `b.web` el `id` de la tela). La bolsa de huevos es `web.sac`.
 - `siteAt(x, y)` dice si en una casilla entra una tela, de dónde se ata (`at`, `ties`) y nada más: si cortan, queman o tapan la planta, `spiderLife` la vuelve a preguntar cada 50 ticks y la tela se cae.
