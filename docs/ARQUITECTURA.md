@@ -23,6 +23,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 ## Ideas centrales
 
 - **Tiempo:** 10 ticks por segundo a x1; un día son 3600 ticks (6 minutos). El año dura 24 días y no hay estaciones: solo cuenta para la edad y la época de cría. Todo sale de `core/time.js` y `core/calendar.js` (`YEAR`, `YEAR_DAYS`, `HOUR`, `phaseOf`, `hourOf`): no escribas 24, 3600 ni 150 a mano, `revisar.mjs` lo marca como error. Una época de cría se compara con `PD[n]` (n va en sextos de la tanda) y no con un día suelto, que en un año más corto no llega nunca. Lo que dura una acción del cuerpo va en pasos y no depende del calendario.
+- **Ritmo** (`core/pace.js`, v460): cada cuadro simula hasta `plan.ms` y después descansa o dibuja según el plan. x1 y x3 dibujan siempre; x10 dibuja menos solo si no llega; «Máx» (`MAX_SPEED`) casi no dibuja. Nunca junta ni saltea pasos. `pace.real` es la velocidad de verdad de los últimos segundos.
 - **ECS** (`core/ecs.js`): la entidad es un número y los componentes son datos (`Position`, `Needs`, `Health`, `Species`...).
 - **`grid`** guarda lo que es del mapa: pasto, árboles, lagos, fuego, madrigueras.
 - **Animales grandes y aldeanos:** `ai/utility.js` puntúa las ganas y elige una tarea; las tareas están en `ai/jobs/`.
