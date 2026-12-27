@@ -3,6 +3,7 @@ import { SNAKES, biterName, isSnake } from './data/snake-kinds.js?v=405';
 import './data/diggers.js';
 import './data/snakes.js';
 import './data/otters.js?v=405';
+import './data/moose.js?v=405';
 import { killText, carcassText } from './ai/larder.js';
 import { critName } from './world/remains.js';
 import { drawClouds } from './render/clouds.js?v=405';
@@ -276,7 +277,7 @@ function populate() {
   const g = Math.max(2, Math.round(2 * scale));
   for (const id of ['cow', 'sheep', 'chicken', 'rabbit', 'wolf', 'fox', 'bear', 'deer', 'goat', 'boar', 'pig', 'mouse'])
     herd(id, ['wolf', 'fox', 'bear'].includes(id) ? 2 : id === 'mouse' ? 6 : 4, ['wolf', 'fox', 'bear'].includes(id) ? 2 : id === 'mouse' ? g + 1 : g);   // presas: manadas de 2 parejas
-  elephants(spot); meerkats(spot); ratels(spot); aardvarks(spot); snakes(spot); otters();
+  elephants(spot); meerkats(spot); ratels(spot); aardvarks(spot); snakes(spot); otters(); mooses(); params.moose = 1;
   for (const e of world.query('Species', 'Health', 'Brain')) {
     const id = world.get(e, 'Species').id; if (!NORTHERN.has(id) || !coldFor(world, grid, e)) continue;
     world.get(e, 'Brain').likes = B.frost; if (MOLTS.has(id)) whiten(world, e);   // los que ya vivían en la nieve: son de ahí, y los que mudan, blancos
@@ -322,6 +323,23 @@ function snakes(spot) {
     }
   }
 }
+// Los alces: dos machos y dos hembras (una con su cría), cada uno por su lado, en la tierra nevada. Si la isla no tiene nieve, no aparecen.
+function mooses() {
+  if (!map.bio.includes(B.frost)) return 0;
+  const at = [];
+  for (let k = 0; k < 80 && at.length < 4; k++) {
+    const c = bornAt(grid, rng, 'moose', i => map.bio[i] === B.frost); if (!c) break;
+    if (!at.every(a => Math.hypot(a[0] - c[0], a[1] - c[1]) > (k < 50 ? 11 : 4))) continue;
+    at.push(c); const f = at.length % 2, e = spawnAnimal(world, rng, 'moose', c[0], c[1], { sex: f ? 'F' : 'M', ageFrac: 0.25 + rng() * 0.3 });
+    if (at.length === 1) { const s = grid.nearbyTile(rng, c[0], c[1], 1) ?? c, k = spawnAnimal(world, rng, 'moose', s[0], s[1], { sex: rng() < 0.5 ? 'F' : 'M', ageFrac: 0.05 + rng() * 0.03 }); world.get(k, 'Family').mother = e; }
+  }
+  return at.length;
+}
+// Partidas de antes de la v406: el oso y el ciervo que se habían criado en la nieve dejan de tenerla por casa (se van solos al bosque), y llegan los alces.
+function snowChange() {
+  for (const e of world.query('Species', 'Brain')) if (['bear', 'deer'].includes(world.get(e, 'Species').id) && world.get(e, 'Brain').likes === B.frost) world.get(e, 'Brain').likes = null;
+  mooses(); params.moose = 1;
+}
 // Las nutrias: dos parejas, cada una en la orilla de un agua distinta y con peces.
 function otters() {
   const used = [], homes = otterHomes(grid);
@@ -337,7 +355,7 @@ function aardvarks(spot) {
 // La cantidad de fauna es con cuántos animales empieza la isla (no hay topes: después los frena lo que viven). Si el
 // jugador la baja en plena partida, se va de la isla la parte que sobra (primero los más viejos; siempre quedan 2
 // parejas). Si la sube, no aparece ninguno de la nada: crían solos, si encuentran comida.
-const WILD = new Set(['cow', 'sheep', 'chicken', 'rabbit', 'wolf', 'fox', 'bear', 'deer', 'goat', 'boar', 'pig', 'cerdoli', 'elephant', 'meerkat', 'ratel', 'aardvark', 'otter', 'mouse', ...SNAKES]);
+const WILD = new Set(['cow', 'sheep', 'chicken', 'rabbit', 'wolf', 'fox', 'bear', 'deer', 'moose', 'goat', 'boar', 'pig', 'cerdoli', 'elephant', 'meerkat', 'ratel', 'aardvark', 'otter', 'mouse', ...SNAKES]);
 function trimFauna(prev) {
   const share = 1 - (params.fauna ?? 1) / (prev || 1);
   if (!(share > 0)) { toast('Más fauna: la próxima isla empieza con más animales; en esta crían solos si encuentran comida', 3500); return; }
@@ -659,7 +677,7 @@ function simulate() {
 }
 const takenText = n => [[n.people, 'persona', 'personas'], [n.animals, 'animal', 'animales'], [n.bugs, 'insecto', 'insectos']].filter(q => q[0]).map(([k, one, many]) => `${k} ${k === 1 ? one : many}`).join(', ').replace(/, ([^,]*)$/, ' y $1');
 // Cuántos hay de cada especie ahora, para el gráfico de poblaciones.
-const ANIMALS = ['cow', 'wolf', 'sheep', 'chicken', 'rabbit', 'fox', 'bear', 'deer', 'goat', 'boar', 'pig', 'cerdoli', 'elephant', 'meerkat', 'ratel', 'aardvark', 'otter', 'mouse', ...SNAKES, 'human'];
+const ANIMALS = ['cow', 'wolf', 'sheep', 'chicken', 'rabbit', 'fox', 'bear', 'deer', 'moose', 'goat', 'boar', 'pig', 'cerdoli', 'elephant', 'meerkat', 'ratel', 'aardvark', 'otter', 'mouse', ...SNAKES, 'human'];
 function popSample(tick) {
   const n = Object.fromEntries(ANIMALS.map(k => [k, 0]));
   for (const e of world.query('Species', 'Health')) { const id = world.get(e, 'Species').id; if (id in n) n[id]++; }
@@ -2195,7 +2213,7 @@ const icons = { cow: icon('cow', 'F', { color: '#c98b5a' }), wolf: icon('wolf', 
   human: icon('human', 'M', { color: '#c0504d', hair: '#5a3a22', skin: '#d9a47a' }),
   sheep: icon('sheep', 'F', { color: '#eeeae0' }), chicken: icon('chicken', 'F', { color: '#c8783a' }),
   rabbit: icon('rabbit', 'F', { color: '#b59a7a' }), fox: icon('fox', 'M', { color: '#d9772b' }), bear: icon('bear', 'M', { color: '#6b4a2e' }),
-  deer: icon('deer', 'M', { color: '#a8703f' }), goat: icon('goat', 'F', { color: '#e8e2d6' }), boar: icon('boar', 'M', { color: '#5a4434' }), pig: icon('pig', 'F', { color: '#f0b4a4' }), cerdoli: icon('cerdoli', 'M', { color: '#7a5d4c' }), elephant: icon('elephant', 'M', { color: '#8b8683' }), meerkat: icon('meerkat', 'F', { color: '#b89a6e' }), ratel: icon('ratel', 'M', { color: '#2a2422' }), otter: icon('otter', 'F', { color: '#6b4a34' }), aardvark: icon('aardvark', 'F', { color: '#b39a84' }),
+  deer: icon('deer', 'M', { color: '#a8703f' }), moose: icon('moose', 'M', { color: '#5a4030' }), goat: icon('goat', 'F', { color: '#e8e2d6' }), boar: icon('boar', 'M', { color: '#5a4434' }), pig: icon('pig', 'F', { color: '#f0b4a4' }), cerdoli: icon('cerdoli', 'M', { color: '#7a5d4c' }), elephant: icon('elephant', 'M', { color: '#8b8683' }), meerkat: icon('meerkat', 'F', { color: '#b89a6e' }), ratel: icon('ratel', 'M', { color: '#2a2422' }), otter: icon('otter', 'F', { color: '#6b4a34' }), aardvark: icon('aardvark', 'F', { color: '#b39a84' }),
   mouse: icon('mouse', 'M', { color: '#8a7460' }), snake: icon('snake', 'F', { color: '#6f7a45' }), viper: icon('viper', 'F', { color: '#c9a468' }), cobra: icon('cobra', 'F', { color: '#8a6a34' }), boa: icon('boa', 'F', { color: '#b08a5c' }) };
 const tools = buildPanel($('toolbar'), {
   icons, onPick: t => { tool = t; release(); handCursor(); },
@@ -2321,6 +2339,7 @@ function loadGame(data, quiet = false) {
     for (const e of [...world.query('Carcass')]) if (world.get(e, 'Carcass').cause === 'pescado') world.destroy(e);   // peces ya guardados en el almacén que seguían flotando, de antes de la v357
     rescueStranded(world, grid); offWalls(grid, world, (grid.critters ?? []).filter(onFoot));
     rng = makeRng(params.seed * 7919 + clock.tick);
+    if (!s.params?.moose) snowChange();                                       // la nieve cambió de dueños, de antes de la v406
     villagers = count('human');
     params.start = !village || village.godStart != null ? 'god' : village.auto === false ? 'zero' : 'village';
     seenLog = village?.log?.at(-1) ?? null; tools.refresh(); tools.hideCats(params.start === 'god' ? ['build'] : []);

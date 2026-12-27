@@ -37,6 +37,7 @@ export const DEFENSE = {
   aardvark: { hit: 12, did: 'se paró en dos patas y me clavó las garras' },
   elephant: { hit: 60, did: 'me tiró al suelo de un trompazo', ally: 0.7 },
   deer: { hit: 6, did: 'me pateó', male: 11, maleDid: 'me embistió con las astas' },
+  moose: { hit: 24, did: 'me dio una patada con la pata de adelante', male: 28, maleDid: 'me levantó con las astas' },
   goat: { hit: 4, did: 'me dio con los cuernos', male: 6 },
   sheep: { hit: 2.5, did: 'me topó', male: 4 },
   rabbit: { hit: 0.6, did: 'me pateó' },

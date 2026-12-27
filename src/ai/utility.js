@@ -46,6 +46,7 @@ import { meerkatScores } from './meerkats.js';
 import { ratelScores } from './ratel.js';
 import { aardvarkScores } from './aardvarks.js';
 import { otterScores } from './otters.js?v=405';
+import { mooseScores } from './moose.js?v=405';
 import { snakeScores } from './snakes.js?v=405';
 import { denScores } from '../world/fox-den.js';
 import { bearScores } from '../world/bear-den.js';
@@ -178,6 +179,7 @@ function options(ctx, e) {
   if (w.get(e, 'Species').id === 'meerkat') meerkatScores(ctx, e, o);   // centinela, niñera, sol y serpientes (ai/meerkats.js)
   if (w.get(e, 'Species').id === 'ratel') ratelScores(ctx, e, o);       // escarba, cambia de cama y no le escapa a nadie (ai/ratel.js)
   if (w.get(e, 'Species').id === 'otter') otterScores(ctx, e, o);         // pescar, jugar y enseñar a nadar (ai/otters.js)
+  if (w.get(e, 'Species').id === 'moose') mooseScores(ctx, e, o);         // ramitas, brama y plantarse ante los lobos (ai/moose.js)
   if (w.get(e, 'Species').id === 'aardvark') aardvarkScores(ctx, e, o);   // termiteros, madrigueras y enterrarse (ai/aardvarks.js)
   snakeScores(ctx, e, o);                                        // cada serpiente a su manera (ai/snakes.js)
   if (sp.roosts && !w.has(e, 'Livestock')) {

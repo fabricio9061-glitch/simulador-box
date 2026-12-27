@@ -205,6 +205,28 @@ B.deer = { W: 46, H: 34, hipX: -6.5, shX: 6.5, hipH: 11, shH: 11.5, r: [3.6, 3.1
   neckCol: { bellyAt: 0.62 },
   pal: c => pal(c, { back: shade(c, 0.8), belly: mix(c, CREAM, 0.72), bellyAt: 0.66, muzzle: mix(c, CREAM, 0.55), near: c, limb2: mix(c, CREAM, 0.12), sock: mix(c, '#5a4236', 0.35), farSock: shade(c, 0.55), paw: '#2e2424', spot: '#f8eccc', inEar: '#f0d8b8', ear: shade(c, 0.88) }),
   spotsOf: (q, sex, young) => (sex === 'M' && !young ? null : dots(q, 9)) };
+// alce: el más alto de todos, patas largas y claras, joroba en los hombros, hocico largo que cuelga y barba bajo la garganta; el macho con astas en pala. La cría, rojiza y sin pintas.
+const MO_TAIL = { rest: [1.8, 1.7], run: [1.9, 1.8], lie: [2.3, 2.3] };
+const ANTLER = ['....h....h', '.h..hh..hh', '.hh.hhh.hh', 'hhhhhhhhhh', 'dhhhhhhhh.', '.ddhhhhd..', '...dddd...'];
+B.moose = { W: 58, H: 42, hipX: -7, shX: 7, hipH: 14, shH: 15.2, r: [4.2, 4.2, 4.9, 5.4], bk: [0.02, 0, 0.06, 0.34], neck: [2.6, -2.2], neckR: 3, headR: 2.6,
+  legs: legs(-7, 7, { a: 5.1, c: 4.4, w: 2, w2: 2, m: 4.6 }, { a: 5.6, c: 4.6, w: 2, w2: 2, m: 4.6 }),
+  gaits: { walk: WALK(6), run: TROT(11, 2.6) },
+  tail: { root: [-3.6, -2.2], n: 2, len: 1.2, w: [2, 1], rest: MO_TAIL.rest, k: 12, grav: 25 },
+  pose: { ...poses(MO_TAIL, { head: [2.6, -0.4], walkHead: [3.2, 0.4], alertHead: [2.2, -2.4], sn: 0.42, gy: 18, df: 0.7 }), graze: { h: 0.96, f: 0.74, fx: [0, 3], head: [4, 18], snout: 1.3, ground: true }, reach: { h: 1, f: 1.05, head: [3.4, -4.2], snout: -0.25 } },
+  head: head({ sk: [2.4, 2.3], sn: [1.3, 0.7, 6.4, 3, 3.6], tip: 0.42, nose: '#1c1614', noseAt: [0.6, -0.4], ear: ['side', 3.8, 2], earAt: [-1.5, -1.2], eye: [1, -0.6], tall: true, glint: '#e8d8c0',
+    behind: (B, P, x, y) => palm(P, x + 1.4, y, true),
+    extra: (B, P, x, y, a) => {
+      if (!P.baby) { const [bx, by] = rot(a * 0.3, 0.8, 2.4), n = P.sex === 'M' ? 4 : 2, sw = Math.round(Math.sin((B.ph ?? 0) * 6.283)); line(x + bx, y + by, x + bx + sw * 0.5, y + by + n, P.col.beard, P.sex === 'M' ? 2 : 1); }   // la barba
+      palm(P, x - 1, y, false);
+    } }),
+  neckCol: { bellyAt: 0.8 },
+  pal: c => pal(c, { back: shade(c, 0.72), belly: shade(c, 0.86), muzzle: mix(c, '#a89078', 0.34), near: c, limb: shade(c, 0.96), limb2: mix(c, '#cbb79c', 0.62), sock: mix(c, '#d8c8b0', 0.68), far: shade(c, 0.66), farSock: mix(c, '#8a7a68', 0.5), paw: '#241c1a', farPaw: '#1c1614', hoof: true, ear: shade(c, 0.9), inEar: mix(c, '#c8a890', 0.5), beard: shade(c, 0.55), dark: shade(c, 0.45) }) };
+function palm(P, x, y, far) {                                             // el asta en pala: ancha, con las puntas para arriba y para adelante
+  if (P.sex !== 'M' || P.baby) return;
+  const h = far ? '#8a7050' : '#c8a878', d = far ? '#6a543a' : '#97794f', X = Math.round(x - (far ? 1 : 9)), Y = Math.round(y - 11);
+  line(x, y - 2, x + (far ? 2 : -2.4), y - 5, d, 1);
+  for (let r = 0; r < ANTLER.length; r++) for (let k = 0; k < 10; k++) { const ch = ANTLER[r][far ? k : 9 - k]; if (ch !== '.') px(X + k, Y + r, ch === 'h' ? (r < 3 ? shade(h, 1.12) : h) : d); }
+}
 function antler(P, x, y, s, c) {                                          // asta: un tronco que se arquea hacia adelante con sus puntas
   if (P.sex !== 'M' || P.baby) return;
   const L = shade(c, 1.2);
@@ -471,6 +493,7 @@ const WHITE = '#f4f5f4', SNOW_AT = { paw: 0, farPaw: 0, sock: 0, farSock: 0, lim
 const SNOW_TO = { back: '#ffffff', belly: '#dfe4ea', far: '#c3cad4', farPaw: '#b7bfca', farSock: '#bcc4ce', earFar: '#c3cad4', ear: '#e3e7eb', inEar: '#d9b9b8', paw: '#e2e6ea' };
 function hue(D0, sp, color, baby) {
   const [c, n] = (color ?? '#8a8a8c').split('~'); let col = D0.pal(c, SPECIES[sp]?.spot ?? '#2e2620');
+  if (baby && sp === 'moose') col = D0.pal(mix(color, '#b0683a', 0.6));     // la cría del alce, rojiza
   if (baby && sp === 'chicken') col = chickPal(col);                     // el pollito, amarillo
   if (!n) return col;
   const u = n / 8; col = { ...col };

@@ -16,7 +16,7 @@ import { coldTile } from './bug-cold.js';
 import { settle, takesCover, rainHit, shelter, overWater } from './fly-water.js';
 
 const DAY = TICKS_PER_DAY;
-const GRAZERS = new Set(['cow', 'elephant', 'sheep', 'goat', 'deer', 'boar', 'pig', 'cerdoli']);
+const GRAZERS = new Set(['cow', 'elephant', 'sheep', 'goat', 'deer', 'moose', 'boar', 'pig', 'cerdoli']);
 const sexOf = rng => (rng() < 0.5 ? 'M' : 'F');
 
 export function newFly(x, y, tick, rng, home = null, extra = {}) {
