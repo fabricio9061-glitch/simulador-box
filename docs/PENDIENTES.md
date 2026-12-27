@@ -1,10 +1,22 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v472 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v474 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-**Empezá por acá, en este orden** (25 dic 2026, con la v347 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
+**Empezá por acá, en este orden** (27 dic 2026, con la v474 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
+
+**Antes de tocar nada, mirá las ramas `claude/` sin unir más recientes y los pull requests abiertos** (`git fetch origin` y `git branch -r --no-merged origin/main --sort=-committerdate`). Lo que dice «a medias» está ahí, no en `main`, y cada rama lleva sus notas en su propio `docs/PENDIENTES.md`. No lo empieces de cero. Si algo ya figura en el README, está publicado: borralo de acá.
+
+1. **Comida y hambre de todos los animales: a medias**, en la rama `claude/project-thread-ouyfmp`. El detalle está más abajo, en «Qué come cada animal» y «Suricatas».
+2. **Idiomas: a medias**, en la rama `claude/project-thread-lnjg1u`. Inglés, portugués de Brasil y chino simplificado; esos tres los eligió la IA y el dueño los puede cambiar.
+3. **Leones en la sabana: a medias.** Al escribir esto su rama todavía no estaba subida; buscala entre las más nuevas.
+4. **Pulpos en la costa, que cacen cangrejos y almejas: a medias.** Igual que los leones: buscá su rama. De los cazadores que se le ofrecieron, el dueño eligió «Leones, Pulpos» (27 dic) y dejó afuera las hienas.
+5. **Equilibrio de especies**, recién cuando estén publicados los cuatro anteriores: casi desaparecen los topos, quedan pocas suricatas y sobran cangrejos. Es la etapa 4 de «El tiempo del mundo», más abajo.
+6. **Historial del mundo** (etapa 5): sin empezar.
+7. **Optimización y rendimiento** (etapa 6): cuando el dueño pegue los resultados de `herramientas/prueba.html` medidos en sus aparatos.
+8. **Los animales de tierra que se sueltan en la isla de hielo no saben volver nadando**: hoy solo vuelve la nutria (`LeaveIce` en `src/ai/otters.js`, v474).
+9. **Lo demás de este archivo.**
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
@@ -21,7 +33,7 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
   4. Equilibrio: **sin empezar**. Las especies que desaparecen (hacia el día 48 en la 2026, ya antes del cambio, no quedaban gallinas, conejos, ratones ni elefantes) y las que ahora crían más seguido. Más semillas y más años. Visto al medir la v471 (tres años, tres semillas): los topos de nariz estrellada se mueren de hambre en las tres (también con el año viejo), quedan 1 a 5 suricatas de 9, en la 11 desaparecieron conejos y gallinas, y en la 777 pingüinos y águilas bajan mucho. Suben los cangrejos (de 8 a 35), los patos en la 2026 (de 26 a 61) y los osos polares.
   5. Historial: **sin empezar**. Un registro permanente de lo que pasó, con su año y su día, un resumen al salir de la velocidad rápida, y la opción de frenar o pausar en los sucesos grandes.
   6. Optimizar: **sin empezar**. Lo que más pesa: criaturas chicas (37 %), animales y personas (23 %) e insectos (12 %). Después, decidir si vale la pena un Web Worker.
-- **Qué come cada animal: sin empezar a programar** (27 dic: "los elefantes solo comen pasto ?" y "hay muchos animales buscando comida cuando hay muchos arboles frutales etc"). Es lo próximo. Revisar la dieta de todos contra la vida real (buscar cada uno en la web antes), sobre todo quiénes tendrían que comer frutos, hojas y arbustos y hoy no los ven o no los usan. Lo que ya se miró en el código:
+- **Qué come cada animal: a medias, en la rama `claude/project-thread-ouyfmp`** (27 dic: "los elefantes solo comen pasto ?" y "hay muchos animales buscando comida cuando hay muchos arboles frutales etc"). Revisar la dieta de todos contra la vida real (buscar cada uno en la web antes), sobre todo quiénes tendrían que comer frutos, hojas y arbustos y hoy no los ven o no los usan. Lo que ya se miró en el código:
   - Elefante: `NEAR_TREE = 8` en `ai/elephants.js` es hasta dónde busca ramas, y solo usa los frutos del baobab. Falta que coma de los frutales (`grid.fruit`, `grid.fallen`, `plantOf`) y de las matas, y que con hambre busque más lejos.
   - Vaca, oveja, cabra y elefante no tienen `berries` en `data/species.js`; el conejo tampoco, aunque `data/foodweb.js` dice que come bayas. Ciervo, jabalí, cerdo, ratón, gallina, zorro y oso sí. La tarea es `EatBerries` (`ai/jobs/animal-jobs.js`) y para los que pastan solo cuenta lo que hay a 8 casillas (`ripeNear`, `ai/utility.js`).
   - Al elegir dónde comer, restar `dislike(grid, id, x, y, tx, ty, b.likes)` (biomas, calor y frío).
