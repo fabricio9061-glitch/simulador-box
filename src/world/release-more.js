@@ -1,4 +1,5 @@
 import { releaseFlies } from './flies.js';
+import { releaseDragonflies } from './dragonflies.js';
 import { releaseMaggots } from './maggots.js';
 import { releaseBeetles } from './beetles.js';
 // Vida → Murciélagos, Grillos, Orugas y Moscas: soltarlos donde se toca, como a los demás.
@@ -22,6 +23,7 @@ const sexOf = rng => rng() < 0.5 ? 'M' : 'F';
 // Grillos y orugas sueltos (4), o un enjambre de moscas que se suma a la cuenta de la isla.
 export function releaseSmall(grid, kind, x, y, tick, rng = Math.random) {
   if (kind === 'fly') { grid.bugs ??= []; return releaseFlies(grid, x, y, tick, rng); }
+  if (kind === 'dragonfly' || kind === 'nymph') return releaseDragonflies(grid, kind, x, y, tick, rng);
   if (kind === 'maggot') return releaseMaggots(grid, x, y, tick, rng);
   if (kind === 'beetle') return releaseBeetles(grid, x, y, tick, rng);
   const bugs = grid.bugs ??= [];

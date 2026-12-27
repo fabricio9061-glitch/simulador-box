@@ -119,7 +119,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 .ftiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .ftiles div{display:flex;flex-direction:column;gap:2px;padding:5px 6px;border-radius:9px;background:var(--soft);border:1px solid var(--line);min-width:0}
 .ftiles div.drop{border-color:rgba(242,201,76,.55)}
-.ftiles p{margin:0;display:flex;align-items:center;gap:5px;font:600 14px Inter,sans-serif;font-variant-numeric:tabular-nums}
+.ftiles p{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:0 5px;font:600 14px Inter,sans-serif;font-variant-numeric:tabular-nums}
 .ftiles img{width:22px;height:22px;image-rendering:pixelated;flex:none}
 .ftiles span{font-size:10.5px;line-height:1.2;color:var(--mute);overflow-wrap:anywhere}
 .chart-tabs{display:flex;gap:4px;flex-wrap:wrap}
@@ -809,6 +809,6 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
 </main>
 <div class="menu" id="menu" data-screen="load"><div class="mhome"><div class="mtitle"><h1>Wild<em>mote</em></h1></div><div class="mload" id="mload" role="status"><span>Cargando…</span><i></i></div></div></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
-<script type="module" src="src/main.js?v=417" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
+<script type="module" src="src/main.js?v=419" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
 </body>
 </html>

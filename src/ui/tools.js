@@ -108,6 +108,8 @@ export const TOOLS = [
   { id: 'fly', label: 'Moscas', color: '#3a3a40', cat: 'life', role: 'small', bug: 'fly' },
   { id: 'maggot', label: 'Larvas de mosca', color: '#ecdfb4', cat: 'life', role: 'small', bug: 'maggot' },
   { id: 'beetle', label: 'Escarabajos', color: '#2c2a38', cat: 'life', role: 'small', bug: 'beetle' },
+  { id: 'dragonfly', label: 'Libélulas', color: '#3fa8c8', cat: 'life', role: 'small', bug: 'dragonfly' },
+  { id: 'nymph', label: 'Crías de libélula', color: '#8a7a4a', cat: 'life', role: 'small', bug: 'nymph' },
   { id: 'caterpillar', label: 'Orugas', color: '#7ab83a', cat: 'life', role: 'small', bug: 'caterpillar' },
   { id: 'anthill', label: 'Hormiguero', color: '#b08a5a', cat: 'life', role: 'nature', bug: 'anthill' },
   { id: 'termite', label: 'Termitas', color: '#c0702c', cat: 'life', role: 'small', bug: 'termite' },
@@ -135,11 +137,11 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { iconURL } from './icons.js?v=417';
-import { townIcon } from './icons-town.js?v=417';
-import { landIcon } from './icons-land.js?v=417';
-import { iconHD } from './icons-hd.js?v=417';
-import { lifeIcon } from './icons-life.js?v=417';
+import { iconURL } from './icons.js?v=419';
+import { townIcon } from './icons-town.js?v=419';
+import { landIcon } from './icons-land.js?v=419';
+import { iconHD } from './icons-hd.js?v=419';
+import { lifeIcon } from './icons-life.js?v=419';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -194,6 +196,8 @@ const TIPS = {
   cerdoli: 'Cerdolíes: la cruza de jabalí y cerdo. Nacen solos si un jabalí y un cerdo se encuentran; andan más cerca de los pueblos y hozan los campos',
   flowers: 'Flores silvestres: dan néctar a las abejas y las mariposas, que las polinizan',
   hive: 'Panal en un árbol de hoja: sus abejas juntan néctar y hacen miel. Los osos la roban y los aldeanos la cosechan',
+  dragonfly: 'Libélulas: cazan moscas, mariposas y abejas en el aire. Cada macho defiende un pedazo de orilla, y ponen sus huevos en el agua',
+  nymph: 'Crías de libélula: viven bajo el agua dulce, comen larvas de mosca y una noche salen a volar',
   maggot: 'Larvas de mosca: en una laguna comen algas y en tierra, la carne de los cadáveres; las que no se come nadie se hacen moscas',
   beetle: 'Escarabajos: huelen la carroña y vuelan hasta ahí a comerse las larvas y los huevos de mosca. De día se entierran, y si los asustan se hacen los muertos',
   butterfly: 'Mariposas: revolotean de flor en flor tomando néctar',

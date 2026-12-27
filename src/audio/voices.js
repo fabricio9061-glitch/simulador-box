@@ -221,6 +221,7 @@ const V = {
   cricket: { call: (I, r) => { const w = who(I, 0.05); return series(3 + Math.floor(r() * 4), 0.19 * w.slow, () => [series(4, 0.012, i => [tone({ dur: 0.017, f0: 4550 * w.p, amp: env(0.017, 0.004, 0.008), harm: [1, 0.07] }, r), 0.55 + i * 0.15])]); } },
   hopper: { call: (I, r) => series(16, 0.022, i => [hiss({ dur: 0.02, amp: env(0.02, 0.004, 0.01), bands: [[7200, 1.6, 1], [10500, 2, 0.6]] }, r), Math.min(1, 0.4 + i * 0.08)]) },
   bee: { call: (I, r) => buzz(I, r, 232, 1.5) }, fly: { call: (I, r) => buzz(I, r, 196, 1.0, 1.5) },
+  dragonfly: { call: (I, r) => series(14, 0.03, i => [hiss({ dur: 0.022, amp: env(0.022, 0.004, 0.012), bands: [[r.in(1900, 2600), 1.4, 1], [5200, 1.2, 0.4]] }, r), 0.35 + 0.45 * Math.sin(i / 13 * Math.PI)]) },   // el aleteo seco, como papel
   butterfly: { call: (I, r) => series(6, 0.07, () => [hiss({ dur: 0.04, amp: env(0.04, 0.012, 0.02), bands: [[1500, 0.8, 1]] }, r)]) },
   beetle: { call: (I, r) => series(7, () => r.in(0.03, 0.09), () => [hiss({ dur: 0.012, amp: env(0.012, 0.002, 0.008), bands: [[r.in(2200, 3600), 1.8, 1]] }, r), r.in(0.4, 1)]) },   // las patas duras contra la tierra y las hojas
   ant: { call: (I, r) => series(26, () => r.in(0.01, 0.05), () => [hiss({ dur: 0.006, amp: env(0.006, 0.001, 0.004), bands: [[r.in(3000, 6500), 1.6, 1]] }, r), r.in(0.2, 0.9)]) },

@@ -51,7 +51,7 @@ export function bindTermites(grid, a) {
 const SAVED = ['e', 'role', 'sex', 'core', 'born', 'agemax', 'age', 'mi', 'vf', 'vh', 've', 'vw', 'fam', 'trips', 'mud', 'free', 'from'];
 const packOne = b => { const o = {}; for (const k of SAVED) if (b[k] != null) o[k] = typeof b[k] === 'number' ? Math.round(b[k] * 1000) / 1000 : b[k]; if (b.mem) o.mem = JSON.parse(JSON.stringify(b.mem)); return o; };
 // Lo que se guarda: cada termita con lo suyo, y las que andan volando o buscando pareja.
-export const packMounds = grid => grid.anthills?.map(a => (a.sp === 'termite' && a._m ? { ...a, folk: folkOf(a).map(packOne) } : a));
+export const packMounds = grid => grid.anthills?.map(a => (a.sp === 'termite' && a._m ? { ...a, folk: folkOf(a).map(packOne) } : a.target?.b ? { ...a, target: null } : a));
 export const packLoose = grid => (grid.looseTermites ?? []).concat((grid.bugs ?? []).filter(b => b.k === 'termite' && !b.a && !b.gone).map(b => ({ ...packOne(b), x: b.x, y: b.y, end: b.end })));
 function unpackLoose(grid) {
   for (const o of grid.looseTermites ?? []) (grid.bugs ??= []).push({ ...o, k: 'termite', a: null, s: 'court', z: 0, face: 1, ph: rnd() * 6 });
