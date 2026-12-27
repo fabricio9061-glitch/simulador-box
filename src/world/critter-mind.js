@@ -225,7 +225,7 @@ export function witnessed(c, k, tick) { learnFear(c, k, 0.1, tick); }
 // Lo que le llama la atención (lo que vio u oyó cerca): lo mira un rato. El dibujo lo sigue con la cabeza (render/rig-kit.js).
 export function attend(c, x, y, tick, d = 45) {
   if (!c.look || c.look.until < tick + 10) c.look = { x, y, until: tick + d };
-  if (c.k === 'duck' && c.s === 'dabble' && mindOfC(c).nervous > 0.35) { c.s = 'idle'; c.t = Math.max(c.t ?? 0, 15); }   // saca la cabeza del agua para mirar (el muy tranquilo sigue comiendo)
+  if (c.k === 'duck' && c.s === 'dabble' && mindOfC(c).nervous > ((c.vf ?? 1) < 0.35 ? 0.8 : 0.35)) { c.s = 'idle'; c.t = Math.max(c.t ?? 0, 15); }   // saca la cabeza del agua para mirar (el muy tranquilo sigue comiendo, y el que tiene mucha hambre también)
 }
 
 // ---- cada tick (desde critterSystem) ----
