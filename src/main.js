@@ -90,6 +90,7 @@ import { lilyInfo } from './world/lilies.js';
 import { brainWants, critterWants, feelings } from './ai/wants.js';
 import { thoughtE, thoughtP, thoughtC, planText, mapText, driftText } from './ai/inner.js';
 import { vitalsSystem, vitalsOf } from './world/vitals.js';
+import { HEAT_MEANS, coldBlooded, coldBloodSystem, freezing, heatTag, heatTile } from './world/cold-blood.js?v=440';
 import { foodIn } from './ai/jobs/villager-jobs.js';
 import { lakeSystem, lakeAt, lakeState, fishCap, wateredLand } from './world/lakes.js';
 import { tasksSystem, taskName } from './world/tasks.js';
@@ -655,6 +656,7 @@ function simulate() {
   if (bugNews) note(bugNews);
   socialTick(world, grid, tick);                                // aprenden unos de otros (lo que comen, a quién temerle)
   smellSystem(world, grid, tick);                               // olores: cada uno deja su rastro y huele lo que le trae el viento
+  coldBloodSystem(world, grid, tick);                           // el calor de los reptiles: el sol, la noche y la nieve (world/cold-blood.js)
   vitalsSystem(grid, tick);                                     // salud, hambre y energía de los bichos y las criaturas chicas
   const critterNews = critterSystem(world, grid, rng, tick);     // patos, ranas, búhos, murciélagos y peces que saltan
   if (critterNews) note(critterNews);
@@ -1128,11 +1130,12 @@ const LIFE = {
 // El ánimo y el cuerpo (estrés, heridas, enfermedades, vejez): igual para todos los animales (ai/vitality.js).
 // Los estados de un ser vivo, en etiquetas debajo del nombre: la salud, el ánimo y si duerme (igual para gente, animales y bichos; en el mapa
 // no se dibuja nada sobre la cabeza). Un estado nuevo se suma acá: tag(texto, color, stateURL(dibujo)). Si no le pasa nada, dice que está tranquilo.
-function stateTags(e, ga, { asleep = false, venom = 0, rad = false, felt = null } = {}) {
+function stateTags(e, ga, { cold = null, asleep = false, venom = 0, rad = false, felt = null } = {}) {
   const tick = clock.tick, get = c => e != null ? world.get(e, c) : null, sick = get('Sick'), mood = get('Mood'), g = get('Grief'), v = e != null ? vitalOf(world, e) : null, stress = mood?.stress ?? v?.stress ?? 0, out = [];
   if (sick) out.push(tag(`${ga('Enfermo', 'Enferma')}: ${sickLabel(sick)}${sick.treatedUntil > tick ? ' · tratado' : ''}`, 'red', stateURL(statesOf(sick, null, tick)[0])));
   if (v?.ill) out.push(tag(`${ga('Enfermo', 'Enferma')}: ${illName(v.ill)}`, 'red', stateURL('infeccion')));
   if (v?.injury) out.push(tag(ga('Lastimado', 'Lastimada'), 'red', stateURL('herido')));
+  if (cold && heatTag(cold)) out.push(tag(heatTag(cold), freezing(cold) ? 'red' : 'blue', cardIcon('warm')));
   if (venom > 0.5) out.push(tag(ga('Envenenado', 'Envenenada'), 'red', cardIcon('blood')));
   if (get('Bruise')) out.push(tag(`${ga('Golpeado', 'Golpeada')}: tiene moretones`, 'red', stateURL('herido')));
   if (rad) out.push(tag('Secuela de la radiación', '', stateURL('radiacion')));
@@ -1344,13 +1347,13 @@ function showPanel() {
   const mind = mindOf(world, e), words = traitWords(mind, female), brain = world.get(e, 'Brain'), felt = feltText(brain, female), mem = memorySummary(brain, clock.tick);
   const traits = (words.length ? words : [female ? 'tranquila y pareja' : 'tranquilo y parejo']).join(', ');
   const days = t => Math.floor(t / TICKS_PER_DAY), ga = (m, f) => female ? f : m;
-  tags.unshift(...stateTags(e, ga, { asleep: brain.asleep, venom: h.venom, rad: g.mut || h.scar > 0, felt }));
+  tags.unshift(...stateTags(e, ga, { cold: coldBlooded(spId) ? brain : null, asleep: brain.asleep, venom: h.venom, rad: g.mut || h.scar > 0, felt }));
   const tired = n.energy < (sp.napAt ?? 0.3);
   const stateLine = (h.venom ?? 0) > 0.5 ? `${ga('Envenenado', 'Envenenada')} · ${ga('lo', 'la')} picó ${biterName(h.venomBy)}: el veneno le sigue doliendo un rato` : brain.asleep ? 'Se despierta con la energía llena o si oye peligro' : tired ? `${ga('Cansado', 'Cansada')} · busca dónde echarse a dormir` : '';
   // Los cuadros: cada necesidad con un número, una palabra que dice si está bien o mal, y qué significa al tocarla.
   const tiles = livingTiles([LIFE.hp(h.hp / h.max, ga), LIFE.food(n.hunger, ga), LIFE.nrg(n.energy, ga, brain.asleep, sp.napAt), sp.thirstDays ? LIFE.water(n.thirst ?? 1, ga) : null,
-    social(sp) ? ['pals', 'Compañía', n.social ?? 1, (n.social ?? 1) < 0.45 ? '#e08a5d' : '#7ac08a', v => v >= 0.7 ? ga('Acompañado', 'Acompañada') : v >= 0.45 ? ga('Medio solo', 'Medio sola') : ga('Solo', 'Sola')] : null, LIFE.fat(n.fat ?? 0, ga)],
-  { ...MEANS, nrg: `lo descansado que está. Debajo del ${Math.round((sp.napAt ?? 0.3) * 100)}% busca dónde echarse a dormir.` });
+    social(sp) ? ['pals', 'Compañía', n.social ?? 1, (n.social ?? 1) < 0.45 ? '#e08a5d' : '#7ac08a', v => v >= 0.7 ? ga('Acompañado', 'Acompañada') : v >= 0.45 ? ga('Medio solo', 'Medio sola') : ga('Solo', 'Sola')] : null, LIFE.fat(n.fat ?? 0, ga), coldBlooded(spId) ? heatTile(brain, ga) : null],
+  { ...MEANS, warm: HEAT_MEANS, nrg: `lo descansado que está. Debajo del ${Math.round((sp.napAt ?? 0.3) * 100)}% busca dónde echarse a dormir.` });
   // Las secciones: una línea de resumen siempre a la vista; se abren al tocarlas (y se recuerda cuáles quedaron abiertas).
   const say = thoughtE(world, e, clock.tick), plan = planText(brain, clock.tick), wants = brainWants(brain), social2 = petText(world, e) || socialText(world, e, clock.tick), warren = warrenText(world, e, clock.tick) || denText(world, grid, e, clock.tick) || bearDenText(world, grid, e), own = killText(world, brain, world.get(e, 'Position').x, world.get(e, 'Position').y, clock.tick, female);
   const cue = brain.hes && clock.tick < brain.hes.until ? 'duda entre dos cosas' : brain.air ? 'levanta el hocico y huele el viento' : brain.job?.type === 'Track' ? 'va con la nariz al suelo, siguiendo el rastro' : '';
@@ -2092,9 +2095,9 @@ function thingCard(t) {
     c.sub = [sexW, stage, age != null ? `${age} ${age === 1 ? 'día' : 'días'}` : null, o.age != null ? `generación ${o.gen ?? 0}` : null, c.sub].filter(Boolean).join(' · ');
     if (o.k === 'krill' && o.n) c.sub += ` · vale por ${Math.round(o.n).toLocaleString('es')} krill`;
     const asleep = dozing(o), felt = asleep ? null : critterFelt(o, fem, clock.tick);
-    c.tiles = livingTiles([LIFE.hp(o.vh ?? 1, ga), LIFE.food(o.vf ?? 1, ga), LIFE.nrg(o.ve ?? 1, ga, asleep), AQUA_K.has(o.k) ? null : LIFE.water(o.vw ?? 1, ga), o.k === 'whale' ? LIFE.fat(o.fat ?? 0, ga) : null,
+    c.tiles = livingTiles([LIFE.hp(o.vh ?? 1, ga), LIFE.food(o.vf ?? 1, ga), LIFE.nrg(o.ve ?? 1, ga, asleep), AQUA_K.has(o.k) ? null : LIFE.water(o.vw ?? 1, ga), o.k === 'whale' ? LIFE.fat(o.fat ?? 0, ga) : null, coldBlooded(o.k) && !(o.k === 'turtle' && o.young) ? heatTile(o, ga) : null,
       o.dies ? ['life', 'Vida', (o.dies - tick) / Math.max(1, o.dies - (o.vb ?? o.born ?? tick)), '#8fd45f', v => v > 0.5 ? 'Joven' : v > 0.2 ? 'Madura' : 'Al final'] : null],
-    { ...MEANS, fat: 'la grasa que guardó: con eso aguanta los viajes largos sin comer y le da leche a su cría.' });
+    { ...MEANS, warm: HEAT_MEANS, fat: 'la grasa que guardó: con eso aguanta los viajes largos sin comer y le da leche a su cría.' });
     const top = (Array.isArray(o.why) ? o.why[0]?.[0] : null) ?? feelings(o, tick, clock.isNight)[0]?.[0], say = (hasBody(o) && vitalThought(world, o.e, tick, fem)) || thoughtC(o, tick, top);
     const plan = planText(o, tick), wants = critterWants(o, tick, clock.isNight), rel = [o.k ? troopText(grid, o, tick) || whaleText(grid, o, tick) || orcaText(grid, o) || shoalText(grid, o, tick) || duckText(grid, o, tick) : '', o.k ? relationsText(o, grid.critters, tick) : '', o.k ? critterEthText(o, tick, grid.critters) : ''].filter(Boolean).join(' · ');
     const sight = Math.round(sightC(o, clock.isNight)), desc = c.body ? c.body.replace(/<[^>]+>/g, '') : '';
@@ -2112,7 +2115,7 @@ function thingCard(t) {
         ${o.k === 'krill' ? rows('info', 'Un enjambre de krill son miles de bichitos iguales. Cada uno de estos representa a muchos, que nacen, comen y mueren juntos. Cuando una ballena o una sardina come, le saca unos cuantos.') : ''}`) : null,
       desc ? sec('es', 'Qué es', firstLine(c.body), points(c.body)) : null,
     ];
-    c.tags = [...stateTags(hasBody(o) ? o.e : null, ga, { asleep, rad: o.mut || o.scar > 0, felt }), c.tags].flat();
+    c.tags = [...stateTags(hasBody(o) ? o.e : null, ga, { cold: coldBlooded(o.k) && !(o.k === 'turtle' && o.young) ? o : null, asleep, rad: o.mut || o.scar > 0, felt }), c.tags].flat();
     c.body = null;
     return c;
   };

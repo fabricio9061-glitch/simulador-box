@@ -10,6 +10,7 @@
 import { afraid, kidThought } from '../world/croc-kids.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SNAKES } from '../data/snake-kinds.js?v=440';
+import { freezing, heatSay, isCold } from '../world/cold-blood.js?v=440';
 import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
 import { fed } from '../world/vitals.js';
@@ -255,6 +256,7 @@ export function critterEthThought(c, tick) {
     if (c.ferry === 'cry') return '¡Chilla una de mis crías! Voy.';
     if (c.inMouth) return 'Mamá me lleva en la boca al agua.';
     if (c.cry > tick) return '¡Mamá! ¡Mamá!';
+    if (freezing(c) || (isCold(c) && !['stalk', 'lunge', 'eat', 'drag', 'fetch'].includes(c.s))) return c.s === 'bask' ? 'Por fin un poco de sol. No me muevo hasta entrar en calor.' : heatSay(c);
     const kid = kidThought(c); if (kid) return kid;                      // el cocodrilito, en lo suyo (world/croc-kids.js)
   }
   if (c.sw) return swarmThought(c);

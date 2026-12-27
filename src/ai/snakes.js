@@ -22,6 +22,7 @@ import { mindOf, dangerAt, remember } from './mind.js';
 import { memoOf, count } from './ethology.js';
 import { die, mindOfC } from '../world/critter-mind.js';
 import { goTo, walking } from './meerkats.js';
+import { freezing, heatSay, isCold, pace } from '../world/cold-blood.js?v=440';
 
 const kindOf = (w, e) => w.get(e, 'Species')?.id;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -98,6 +99,7 @@ export function snakeScores(ctx, e, o) {
   if (job !== 'Perch') b.perched = null;
   if (job !== 'SwimAcross' && w.get(e, 'Mover')?.stroke) w.get(e, 'Mover').stroke = false;
   o.Follow = 0; o.Regroup = 0; o.Play = 0;                                             // nacen sabiendo todo: ninguna sigue a su madre
+  if (isCold(b)) { o.Hunt = (o.Hunt ?? 0) * (n.hunger < 0.15 ? 0.8 : 0.4); o.Play = 0; }   // con frío casi no caza: gasta poco y espera el sol
   if (b.toLay) { o.LayEggs = o.Flee > 0 ? 0 : 2; }
   if (id === 'snake') {
     if (job === 'PlayDead') { o.PlayDead = 6; return; }
@@ -105,8 +107,8 @@ export function snakeScores(ctx, e, o) {
     if (t && t.d < 2.4 && lifeStage(w, e) !== 'young') { M.dead = tick + 60; if (ctx.rng() < 0.66) o.PlayDead = 6; }   // dos de cada tres lo hacen
     if (o.Flee > 0) return;
     const eat = n.hunger < (job === 'FrogHunt' ? 0.9 : 0.75) && !full && tick > (M.frogAt ?? 0) && !(o.Hunt > 0);
-    o.FrogHunt = eat ? (1 - n.hunger) * 1.6 + 0.25 : 0;
-    o.SwimAcross = job === 'SwimAcross' ? (b.job.on ? 5 : 0.8) : dry && !night && !full && n.energy > 0.4 && tick > (M.swimAt ?? 0) ? 0.35 : 0;
+    o.FrogHunt = eat ? ((1 - n.hunger) * 1.6 + 0.25) * (isCold(b) ? 0.4 : 1) : 0;
+    o.SwimAcross = job === 'SwimAcross' ? (b.job.on ? 5 : 0.8) : dry && !night && !full && !isCold(b) && n.energy > 0.4 && tick > (M.swimAt ?? 0) ? 0.35 : 0;
   } else if (id === 'viper') {
     const under = b.buried, near = under && b.job?.near > tick;
     if (under && !(w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.6)) { o.Flee = 0; o.Alert = 0; if (!near) o.Hunt = 0; }   // confía en que no la ven, y no sale si la presa no está encima
@@ -276,7 +278,7 @@ export const SNAKE_JOBS = {
       job.label = 'Cruza el agua nadando'; job.t++; m.swim = 1;
       const dx = job.to[0] - p.x, dy = job.to[1] - p.y, d = Math.hypot(dx, dy); if (Math.abs(dx) > 0.1) p.face = dx > 0 ? 1 : -1;
       if (d < 0.08 || job.t > 900) { m.swim = 0; return 'DONE'; }
-      const v = Math.min(d, 0.036); p.x += dx / d * v; p.y += dy / d * v; return 'RUNNING';
+      const v = Math.min(d, 0.036 * pace(w.get(e, 'Brain'))); p.x += dx / d * v; p.y += dy / d * v; return 'RUNNING';
     },
     end(ctx, e, job) { const m = ctx.w.get(e, 'Mover'), p = ctx.w.get(e, 'Position'); m.stroke = false; if (job.on) m.swim = ctx.grid.passable(Math.floor(p.x), Math.floor(p.y)) ? 0 : 2; },   // si la cortan en el medio, sigue hasta la orilla más cercana (world/flood.js)
   },
@@ -329,7 +331,9 @@ export function squeeze(ctx, e, job) {
 export function snakeThought(w, e, tick) {
   const id = kindOf(w, e); if (!isSnake(id)) return '';
   const b = w.get(e, 'Brain'), j = b.job;
+  if (freezing(b)) return heatSay(b);
   switch (j?.type) {
+    case 'Bask': return isCold(b) ? 'Tengo el cuerpo duro de frío. Me estiro al sol y espero.' : 'Un poco más de sol y salgo a buscar comida.';
     case 'BurySand': return b.buried ? j.near > tick ? 'Ahí viene. Un poquito más cerca...' : 'Solo se me ven los ojos. Nadie sabe que estoy acá.' : j.dug ? 'Me hundo de a poquito...' : 'Quiero arena suelta, tibia.';
     case 'HoodUp': return '¡No te acerques! No quiero morderte, pero puedo.';
     case 'InHole': return b.inDen ? 'El que la cavó ya no vuelve. Duermo acá.' : 'Esa cueva parece vacía.';
