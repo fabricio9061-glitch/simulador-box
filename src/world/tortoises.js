@@ -242,10 +242,10 @@ function ram(grid, rng, o, tick, env) {
   if (--o.t > 0 || (o.uid ?? 0) > (c.uid ?? 0) && c.t > 0) return;
   const [win, lose] = contest(o, c, tick, rng);
   win.s = 'walk'; win.t = 40; win.tx = win.x; win.ty = win.y; win.mt = lose.mt = null; win.duels = (win.duels ?? 0) + 1;
-  if (rng() < 0.4) { turnOver(grid, lose, tick); lose.flipBy = 1; say(grid, 'tortflip', tick, 600, lose.x, lose.y - 0.8, '¡La dio vuelta!', '#ffd890'); }
+  if (rng() < 0.4) { turnOver(grid, lose, tick, env); lose.flipBy = 1; say(grid, 'tortflip', tick, 600, lose.x, lose.y - 0.8, '¡La dio vuelta!', '#ffd890'); }
   else { lose.s = 'walk'; lose.t = 0; const a = Math.atan2(lose.y - win.y, lose.x - win.x); if (!goTo(grid, lose, lose.x + Math.cos(a) * 6, lose.y + Math.sin(a) * 6)) { lose.tx = lose.x; lose.ty = lose.y; } }
 }
-function turnOver(grid, o, tick) { o.s = 'flip'; o.t = 0; o.tip = 0; o.via = null; o.next = null; o.pose = null; o.z = 0; o.flipAt = tick; tally(grid, 'tortugaPatasArriba'); }
+function turnOver(grid, o, tick, env) { o.s = 'flip'; o.t = 0; o.tip = 0; o.via = null; o.next = null; o.pose = null; o.z = 0; o.flipAt = tick; tally(grid, 'tortugaPatasArriba'); env.news('Una tortuga de tierra quedó patas arriba: la podés ayudar con la Mano'); }
 // Patas para arriba: estira el cuello, se hamaca y patalea hasta darse vuelta. Al rayo del sol, si tarda, se muere.
 function flipped(grid, rng, o, tick, env) {
   if (o.tip) { tipOver(o, 0.12); return; }                               // la está ayudando la mano de quien juega
@@ -302,7 +302,7 @@ function fall(grid, rng, o, tick, env) {
   o.vh = Math.max(0.05, (o.vh ?? 1) - 0.3 * high);
   if (e) attacked(o, o.x, o.y, tick, 'eagle');
   o.survived = (o.survived ?? 0) + 1;
-  if (rng() < 0.5) turnOver(grid, o, tick); else { o.s = 'shell'; o.t = 250; }
+  if (rng() < 0.5) turnOver(grid, o, tick, env); else { o.s = 'shell'; o.t = 250; }
   say(grid, 'tortsafe', tick, 300, o.x, o.y - 0.8, 'El caparazón aguantó el golpe', '#c8f0b0');
 }
 

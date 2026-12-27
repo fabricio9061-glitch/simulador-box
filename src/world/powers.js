@@ -192,6 +192,7 @@ function touchDown(w, grid, o, rng, tick) {
   if (o.b) { bugDown(o.b); return; }
   if (hurt) { p.vh = Math.max(0, (p.vh ?? 1) - hurt); if (p.vh <= 0) { die(p, 'caída'); return; } }
   settle(grid, p, i, wet, tick);
+  if (p.k === 'tortoise' && hit > SAFE && !wet && rng() < 0.5) { p.s = 'flip'; p.t = 0; p.tip = 0; p.flipAt = tick; (grid.eth ??= {}).tortugaPatasArriba = (grid.eth.tortugaPatasArriba ?? 0) + 1; }   // revoleada por un tornado o una explosión: la mitad de las veces cae sobre el lomo
 }
 function bugDown(b) {
   b.z = 0;
