@@ -33,6 +33,7 @@ export const DEFENSE = {
   cerdoli: { hit: 9, did: 'me mordió', ally: 0.45, male: 12, maleDid: 'me clavó los colmillos' },
   cow: { hit: 8, did: 'me embistió', ally: 0.4 },
   ratel: { hit: 13, did: 'me mordió y no me soltaba' },
+  aardvark: { hit: 12, did: 'se paró en dos patas y me clavó las garras' },
   elephant: { hit: 60, did: 'me tiró al suelo de un trompazo', ally: 0.7 },
   deer: { hit: 6, did: 'me pateó', male: 11, maleDid: 'me embistió con las astas' },
   goat: { hit: 4, did: 'me dio con los cuernos', male: 6 },

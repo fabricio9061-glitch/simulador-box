@@ -23,6 +23,7 @@ import { fightBack, stepSting } from '../ai/fight.js';
 import { restless, setOff, settle, leg, tallyMove } from '../ai/moving.js';
 import { ate } from '../ai/diet.js';
 import { eats } from '../data/foodweb.js';
+import { openSpot, openNear, openRoute } from './open-spot.js';
 
 const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
 const WALK = 0.012, RUN = 0.045, DIG = 260, FEEL = 2.6, RIDE = 2 * DAY, CARRY = 3 * DAY, ENOUGH = 60;   // FEEL: hasta dónde siente temblar la arena
@@ -35,6 +36,9 @@ const upAndAbout = env => (env.hour >= 18.3 || env.hour < 6.2) && !env.wet;
 const tileOf = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) ? Y * grid.w + X : -1; };
 const doorOf = (grid, i) => [i % grid.w + 0.5, ((i / grid.w) | 0) + 0.6];
 const soil = (grid, i) => i >= 0 && grid.passable(i % grid.w, (i / grid.w) | 0, false) && !grid.built[i] && !grid.tree[i] && !grid.blocked?.[i] && !grid.farm?.[i] && !grid.road?.[i] && !grid.lakeWet?.[i];
+// Parado, no se queda pegado a una piedra, un cactus ni un tronco: ME es lo que mide él, y DOOR, la boca de su cueva.
+const ME = [0.3, 0.42, 0.03], DOOR = [0.42, 0.25, 0.25];
+const roomy = (grid, i) => soil(grid, i) && openSpot(grid, ...doorOf(grid, i), DOOR);
 const others = (grid, o) => grid.critters.filter(c => c !== o && c.k === 'scorpion' && !c.gone);
 
 // ---- caminar ----
@@ -52,26 +56,28 @@ function step(grid, o, x, y, v) {
 }
 function goTo(grid, o, x, y, next, v = WALK) {
   o.via = null;
-  if (!lineDry(grid, o.x, o.y, x, y)) { const way = groundVia(grid, o.x, o.y, x, y, 1500); if (!way?.length) return false; o.via = way.map(p => [p[0], p[1]]); }
+  const round = openRoute(grid, o.x, o.y, x, y, ME, (a, b) => grid.passable(Math.floor(a), Math.floor(b), false));   // rodea piedras y cactus
+  if (round) { if (round.length > 1) o.via = round; } else if (!lineDry(grid, o.x, o.y, x, y)) { const way = groundVia(grid, o.x, o.y, x, y, 1500); if (!way?.length) return false; o.via = way.map(p => [p[0], p[1]]); }
   o.s = 'walk'; o.tx = x; o.ty = y; o.next = next; o.v = v; o.t = 1500; return true;
 }
 // Un lugar suelto a menos de r casillas de (cx, cy).
 function spot(grid, rng, o, cx, cy, r) {
-  for (let k = 0; k < 14; k++) {
+  for (let k = 0; k < 24; k++) {
     const x = cx + (rng() - 0.5) * 2 * r, y = cy + (rng() - 0.5) * 2 * r, i = tileOf(grid, x, y);
-    if (soil(grid, i) && rateAt(grid, 'scorpion', x, y, o.likes) !== 'bad' && lineDry(grid, o.x, o.y, x, y)) return [x, y];
+    if (soil(grid, i) && openSpot(grid, x, y, ME) && rateAt(grid, 'scorpion', x, y, o.likes) !== 'bad' && lineDry(grid, o.x, o.y, x, y)) return [x, y];
   }
   return null;
 }
 const lie = (o, t) => { o.s = 'wait'; o.t = t; o.next = null; o.via = null; o.tx = o.x; o.ty = o.y; };
+const clearing = (grid, o) => openNear(grid, o.x, o.y, ME, 3.5, (x, y) => soil(grid, tileOf(grid, x, y)));
 const fleeHome = (grid, o) => o.home != null && goTo(grid, o, ...doorOf(grid, o.home), 'home', RUN);
 
 // ---- la cueva ----
 function pickSite(grid, rng, o) {
   const all = others(grid, o); let best = null, bs = 1e9;
-  for (let k = 0; k < 24; k++) {
-    const x = Math.floor(o.x + (rng() - 0.5) * 12), y = Math.floor(o.y + (rng() - 0.5) * 12), i = tileOf(grid, x, y);
-    if (!soil(grid, i) || !lineDry(grid, o.x, o.y, x + 0.5, y + 0.6)) continue;
+  for (let k = 0; k < 40; k++) {
+    const x = Math.floor(o.x + (rng() - 0.5) * 14), y = Math.floor(o.y + (rng() - 0.5) * 14), i = tileOf(grid, x, y);
+    if (!roomy(grid, i) || !lineDry(grid, o.x, o.y, x + 0.5, y + 0.6)) continue;
     const near = all.some(c => { const h = c.home ?? c.site; return h != null && Math.hypot(h % grid.w - x, ((h / grid.w) | 0) - y) < 3; });   // cada uno vive solo
     const s = Math.hypot(x - o.x, y - o.y) + (near ? 12 : 0) + (rateAt(grid, 'scorpion', x, y, o.likes) === 'home' ? 0 : 5); if (s < bs) { bs = s; best = i; }
   }
@@ -105,6 +111,8 @@ function catchIt(grid, rng, o, b, tick) {
   const n = b.k === 'scorpion' ? 0.4 : BITE[b.k];
   o.prey = null; o.meal = Math.min(0.5, n / (0.4 + 0.6 * (o.sz ?? 1))); o.ate = b.k; o.stung = b.k === 'cricket' || b.k === 'hopper' || b.k === 'scorpion' ? tick : null;
   o.caught = (o.caught ?? 0) + 1; ate(o, b.k, true, n); tallyMove(grid, 'escorpionCaza');
+  const p = openSpot(grid, o.x, o.y, ME) ? null : clearing(grid, o);        // contra un cactus o una piedra: se lo lleva a un claro
+  if (p && goTo(grid, o, p[0], p[1], 'eat')) return;
   o.s = 'eat'; o.t = 60 + Math.round(n * 500);
 }
 
@@ -121,14 +129,17 @@ function meet(grid, rng, o, f, env, tick) {
   const side = [1, -1].find(k => grid.passable(Math.floor(o.x + k * 0.5), Math.floor(o.y), false)); if (!side) { lie(o, 60); return; }
   f.x = clamp(f.x, o.x - 0.6, o.x + 0.6); f.y = o.y;
   for (const [a, b] of [[o, f], [f, o]]) { a.s = 'dance'; a.t = 420; a.mate2 = b; a.via = null; a.next = null; a.prey = null; a.dir = side; }
+  o.floor = pairFits(grid, o, o.x, o.y) ? null : openNear(grid, o.x + side * 0.23, o.y, PAIR, 2, (x, y) => soil(grid, tileOf(grid, x, y)) && lineDry(grid, o.x, o.y, x, y));   // si acá no entran los dos, la lleva hasta un claro
 }
+const PAIR = [0.56, 0.42, 0.03], pairFits = (grid, o, x, y) => openSpot(grid, x + o.dir * 0.23, y, PAIR);
 // La danza: agarrados de las pinzas, el macho la lleva para adelante y para atrás hasta dar con el lugar.
 function dance(grid, o, env, tick) {
   const f = o.mate2;
   if (!f || f.gone || f.s !== 'dance' || f.mate2 !== o) { o.mate2 = null; lie(o, 40); return; }
   if (o.sex !== 'M') return;                                             // la mueve él
-  const v = Math.sin(o.t / 38) * 0.006, x = o.x + v, gap = 0.46 * o.dir;
-  if (grid.passable(Math.floor(x), Math.floor(o.y), false) && grid.passable(Math.floor(x + gap), Math.floor(o.y), false)) o.x = x;
+  const P = o.floor, gap = 0.46 * o.dir; let x = o.x + Math.sin(o.t / 38) * 0.006, y = o.y;
+  if (P) { const dx = P[0] - gap / 2 - o.x, dy = P[1] - o.y, d = Math.hypot(dx, dy); if (d < 0.02) o.floor = null; else { const v = Math.min(d, 0.012); x = o.x + dx / d * v; y = o.y + dy / d * v; } }
+  if (grid.passable(Math.floor(x), Math.floor(y), false) && grid.passable(Math.floor(x + gap), Math.floor(y), false) && (P || pairFits(grid, o, x, y))) { o.x = x; o.y = y; } else o.floor = null;
   o.face = o.dir; f.face = -o.dir; f.x += clamp(o.x + gap - f.x, -0.03, 0.03); f.y += clamp(o.y - f.y, -0.03, 0.03);
   o.tx = o.x; o.ty = o.y; f.tx = f.x; f.ty = f.y;
   if (--o.t > 0) return;
@@ -153,6 +164,7 @@ export function scorpionStep(w, grid, rng, o, tick, env) {
     o.x = m.x; o.y = m.y; o.face = m.face; o.s = 'ride'; o.vf = Math.max(o.vf ?? 0.9, 0.7); return;
   }
   if (o.home != null && !soil(grid, o.home)) { o.home = null; if (o.s === 'hole') lie(o, 1); }   // le taparon o le inundaron la cueva
+  if (o.home != null && o.s === 'wait' && (tick + Math.floor(o.ph * 100)) % 100 === 50 && !roomy(grid, o.home)) o.home = null;   // le creció algo encima de la boca: hace otra
   if (o.preg != null && tick - o.preg > CARRY && (o.s === 'hole' || o.s === 'wait')) giveBirth(grid, rng, o, tick);
   if ((tick + Math.floor(o.ph * 100)) % 100 === 0 && !goingHome(o)) {    // días sin comer: se va a otra parte
     if (o.mv) { if ((o.vf ?? 1) > 0.65) settle(o, tick); else if (tick - o.mv.at > 6 * DAY) o.mv = null; }
@@ -188,7 +200,7 @@ export function scorpionStep(w, grid, rng, o, tick, env) {
     }
     case 'under': if (up) lie(o, 1); return;                               // sin cueva y de día: aplastado contra la arena
     case 'walk': {
-      if ((tick + Math.floor(o.ph * 10)) % 10 === 0 && o.next !== 'home' && o.next !== 'dig' && o.next !== 'mate' && !goingHome(o)) { const b = feelPrey(grid, o); if (b) { chase(o, b); return; } }
+      if ((tick + Math.floor(o.ph * 10)) % 10 === 0 && o.next !== 'home' && o.next !== 'dig' && o.next !== 'mate' && o.next !== 'eat' && !goingHome(o)) { const b = feelPrey(grid, o); if (b) { chase(o, b); return; } }
       if (o.next === 'mate') {
         const f = o.bride; if (!f || f.gone || !willing(f, env, tick)) { o.bride = null; lie(o, 40); return; }
         if (Math.hypot(f.x - o.x, f.y - o.y) < 0.7) { o.bride = null; meet(grid, rng, o, f, env, tick); return; }
@@ -198,12 +210,14 @@ export function scorpionStep(w, grid, rng, o, tick, env) {
       if (r === 'wall' || --o.t <= 0) { if (o.next === 'home') o.home = null; o.site = null; lie(o, 30); return; }   // no hay por dónde volver: hará otra
       if (r !== true) return;
       const nx = o.next; o.next = null; o.v = null;
-      if (nx === 'home') { o.s = 'hole'; o.t = 100 + Math.floor(rng() * 250); } else if (nx === 'dig') o.s = 'dig'; else if (nx === 'settle') makeHome(grid, rng, o); else lie(o, nx === 'on' ? 10 : 150 + Math.floor(rng() * 250));
+      if (o.meal != null) { o.s = 'eat'; o.t = 60 + Math.round(o.meal * 400); } else if (nx === 'home') { o.s = 'hole'; o.t = 100 + Math.floor(rng() * 250); } else if (nx === 'dig') o.s = 'dig'; else if (nx === 'settle') makeHome(grid, rng, o); else lie(o, nx === 'on' ? 10 : 150 + Math.floor(rng() * 250));
       return;
     }
   }
   // quieto en la arena, atento a lo que tiembla
   if (o.s !== 'wait') lie(o, 40);
+  if (o.meal != null) { o.s = 'eat'; o.t = 60; return; }
+  if ((tick + Math.floor(o.ph * 10)) % 15 === 0 && !openSpot(grid, o.x, o.y, ME)) { const p = clearing(grid, o); if (p && goTo(grid, o, p[0], p[1], 'wait')) return; }
   if (up && (tick + Math.floor(o.ph * 10)) % 5 === 0) { const b = feelPrey(grid, o); if (b) { chase(o, b); return; } }
   if (--o.t > 0 && (up || o.home == null)) return;
   const way = homeward(grid, o, mindOfC(o), tick, (x, y) => lineDry(grid, o.x, o.y, x, y));   // en un lugar que no es para él: se va (habitat.js)
@@ -254,7 +268,7 @@ export function scorpionScare(grid, o, from) {
 const desertTiles = grid => { const v = grid.map.version ?? 0; if (grid._sands?.v !== v) { let n = 0; for (const b of grid.map.bio) if (b === B.desert) n++; Object.defineProperty(grid, '_sands', { value: { v, n }, writable: true, configurable: true, enumerable: false }); } return grid._sands.n; };
 export const scorpionRoom = grid => clamp(Math.round(desertTiles(grid) / 38), 6, 20);
 function putIn(grid, rng, list, tick, sex) {
-  const p = bornAt(grid, rng, 'scorpion', i => soil(grid, i)); if (!p) return false;
+  const p = bornAt(grid, rng, 'scorpion', i => roomy(grid, i)); if (!p) return false;
   list.push(newScorpion(sex, p[0] + 0.5, p[1] + 0.6, rng, { born: tick - Math.floor((1 + rng() * 2) * YEAR) })); return true;
 }
 export function initScorpions(grid, rng, list, tick) {

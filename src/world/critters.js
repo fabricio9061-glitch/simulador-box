@@ -11,7 +11,7 @@
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
-import { strandedWhaleText } from './whaling.js?v=387';
+import { strandedWhaleText } from './whaling.js?v=391';
 import { mouthTo, meatAt, pounceOn, toNest, bringStep } from './bite.js';
 import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
 import { chorus, chorusPull, frogSuitor, hearBuzz, sharkBoss, tally } from '../ai/wild-ethology.js';
@@ -876,7 +876,7 @@ export function spawnDucks(grid, rng, list, L, n) {
   }
 }
 // Una vez por día: en la época de cría nacen los patitos; algunos no llegan a grandes (lucios, zorros, garzas).
-export const hunterName = (w, e) => ({ fox: 'zorro', wolf: 'lobo', bear: 'oso', snake: 'serpiente' })[w?.get(e, 'Species')?.id] ?? 'cazado';   // quién lo cazó (para la cadena alimentaria)
+export const hunterName = (w, e) => ({ fox: 'zorro', wolf: 'lobo', bear: 'oso', snake: 'serpiente', ratel: 'tejón', meerkat: 'suricata' })[w?.get(e, 'Species')?.id] ?? 'cazado';   // quién lo cazó (para la cadena alimentaria)
 function duckDay(grid, rng, list, env, cs) {
   const spring = env.phase === 0 && env.sd >= 1, early = env.phase === 1 && env.sd <= 2;   // la época de poner, y los primeros días después
   if (!spring && !early) return null;

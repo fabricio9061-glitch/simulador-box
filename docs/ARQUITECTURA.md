@@ -103,7 +103,8 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - `world/encroach.js` es construir del otro lado de la frontera: `landHunger` son las ganas de quien manda (umbral 0,55), `landSite` elige el lugar (a 5 casillas de lo propio como mucho) y `village.grabs` anota las obras sin terminar. `claimLand` no le da tierra a ninguna obra (v333): `buildingsOf` devuelve también los planos, sin entidad, y ahí se saltean; terminada la casa, sí, y se rehace la frontera (`standing` en `kingdoms.js` avisa que algo se terminó). `territorySystem` anota en `grid.fieldsLost` los campos sembrados que cambian de reino y `claims.js` ofende al que los pierde. Para que pase más o menos se tocan los pesos de `landHunger`.
 - **Corrales** (v382): `world/pen-shape.js` hace las formas (`penShapes`), busca una que entre (`fitPen`), pone la puerta (`penGate`) y redondea los de partidas viejas (`roundPens`, al cargar y antes de la frontera). El anillo tiene que cerrarse por los lados, nunca solo en diagonal, y cada casilla tener dos vecinas: si no, se escapan los animales o el dibujo queda con nudos. `world/pen-yard.js` es el lugar donde no crecen árboles (lo mira `hidesHome`). `claimLand` le da al pueblo más cercano el corral cerrado y el camino hasta él.
 - Trampa: `detectPens` tomaba por otro corral el campo de afuera si lo cerraban el mar o la roca. De los dos lados de una puerta vale solo el más chico.
-- Trampa: `grid.farmList` tiene los campos de todos los pueblos. Para contar o trabajar los de uno hay que mirar `grid.terr`.
+- **Lo hecho da tierra** (v391): `grid.maker` guarda qué pueblo hizo lo que hay en cada casilla (su número más uno; 0, no se sabe). Lo ponen `zoneFarm` y `finishPlan`, y `claimLand` le da a ese pueblo la casilla y 2 más alrededor; los edificios, muelles, minas y frutales los saca de sus propias listas. Una obra nueva que ocupe el suelo tiene que pasar por ahí. `territorySystem` anota en `grid.landLost` la tierra ajena que cambió de reino por algo hecho, y `claims.js` (`loseLand`) ofende al que la pierde. Los campos que un líder manda hacer del otro lado (`startField`, en `encroach.js`) no dan nada hasta tener arada más de la mitad.
+- Trampa: `grid.farmList` tiene los campos de todos los pueblos. Para contar o trabajar los de uno hay que usar `fieldOwner` (`farm.js`), no `grid.terr`: un campo puede estar en suelo de otro.
 - Trampa: en guerra, el roce de frontera y los robos no bajan la opinión; si no, dos vecinos no firman nunca la paz.
 - **La ficha «Reinos»** (v378): `realmTies` (`world/ties.js`) solo lee y junta, para un reino, el estado, los motivos y los tratos con cada uno de los demás; `ui/realm-card.js` arma la ficha y se abre con `thing = { k: 'realm', id }`. Un trato o un motivo nuevo de la diplomacia se suma en `tie`. Se guardan dos cosas para ella: `relations[id].past` (cambios de estado, en `setState`) y `village.deals` (cambios de caravanas, en `closeDeal`). `relations[b].taken` de a es lo que b sacó en la tierra de a.
 - `world/settlers.js` son los que se van a fundar otro pueblo. `brain.leave` guarda las ganas de cada adulto (`w`, 0 a 1) y sus motivos; `leaveGoal` los junta, `party` arma el grupo, `chooseSite` elige el lugar y `settle` lo funda cuando llega el primero. El viaje es `village.trek` y lo caminan con la tarea `Settle` (`ai/jobs/settle-jobs.js`). Para que se vayan más o menos seguido se tocan los pesos de `leaveGoal` y `DECIDED`. Como mucho 10 pueblos en el mapa por esta vía. Reemplaza a las colonias viejas, que mudaban a la gente de golpe.
@@ -182,6 +183,8 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 ### Los escorpiones (`world/scorpions.js`, v385)
 
+- Dónde paran y cavan lo decide `openSpot` (`world/open-spot.js`, v389): cuenta el dibujo entero de piedras, matas, troncos y hormigueros, no solo la huella de `solid.js`. `openRoute`, al lado, busca un camino que las rodee. Sirven para cualquier bicho chico. Al sacar capturas, no los acomodes a mano: usá lugares que ellos eligieron.
+- Los nopales y las biznagas son macizos (`CACTUS` en `solid.js`) y de cerca se dibujan en el orden de los que caminan (`cactusItems` en `render/herbs.js`).
 - Son criaturas de `grid.critters` (`k: 'scorpion'`). `s` dice en qué anda: `hole` (en su cueva), `walk`, `wait` (al acecho), `dash`, `eat`, `dig`, `dance`, `rear` (amenaza), `under` y `ride` (cría en el lomo de la madre). `tucked(o)` es verdadero cuando no se lo ve por su cuenta: usalo antes de dibujarlo, cazarlo o tocarlo.
 - La cueva se dibuja en `render/diggings.js`, como la del cangrejo.
 - La picadura es `stepSting` en `ai/fight.js`: nunca saca más de un quinto de la vida. `Health.venomBy` dice de quién es el veneno; si un animal nuevo envenena, pasalo ahí o la ficha va a culpar a una serpiente.
@@ -194,6 +197,13 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Tejón: `FaceOff` lo planta frente a un cazador grande; el olor hace que el otro se retire.
 - Las madrigueras son las de `world/warren.js`, con `cap: 0` en `KIND`: no guardan comida, así que con lluvia o de noche aguantan adentro con más hambre que un conejo.
 - **Trampa:** si el tejón tiene a la suricata como presa, el grupo se pasa el día escondido. Por eso no está en su lista.
+
+### Cerdo hormiguero (`ai/aardvarks.js`, `data/diggers.js`, v390)
+
+- `OpenMound` lo lleva al termitero que huele o recuerda; al abrirlo deja `a.open` (cuándo) y `a.side` (de qué lado) en el hormiguero. `termiteLook` suma 8 o 16 según el lado y `plants.js` pinta el boquete. Lo cierra `antDay`. Se va con 12 termitas o menos: si no, entre él y el oso hormiguero vacían la sabana.
+- `PeekOut` es el rato en la boca antes de salir; `DigIn`, enterrarse (hace una madriguera a medias con `foundWarren`) o pararse en dos patas.
+- La madriguera que deja vacía la heredan otros: `emptyHole` en `world/warren.js` y `pickDen` en `world/fox-den.js`. Pasa a ser de la especie nueva, con `was: 'aardvark'` para que se siga dibujando grande.
+- **Trampa:** el que se escondió por un susto (`Flee`) volvía a esperar mientras viera al cazador, aunque estuviera echado a diez casillas, y pasaba el día sin comer. Ahora solo espera si está cerca.
 
 ### Los elefantes (`ai/elephants.js`, v377)
 

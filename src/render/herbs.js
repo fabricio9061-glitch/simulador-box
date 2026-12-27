@@ -4,13 +4,14 @@
 import { frostTile } from '../world/frost.js';
 import { TILE } from './terrain-render.js';
 import { HD_Z } from './hd.js';
-import { half } from './plants.js?v=387';
-import { windAt } from './grass.js?v=387';
+import { half } from './plants.js?v=391';
+import { windAt } from './grass.js?v=391';
 import { FARM } from '../world/farm.js';
 import { hash } from '../core/rng.js';
 import { plantOf, fruitLevel } from '../world/harvest.js';
 import { rimOf } from './pick-rim.js';
 import { nudge } from './apart.js';
+import { CACTUS } from '../world/solid.js';
 
 const UP = 14, GREEN = ['#22503a', '#35703c', '#52963f', '#84bc50', '#b6d870'], DRY = ['#4c3a30', '#6e5238', '#957444', '#b8985a', '#d6bc7c'];
 const memo = new Map(), kept = (k, f) => { let c = memo.get(k); if (!c) memo.set(k, c = f()); return c; };
@@ -120,6 +121,24 @@ export function herbSeen(grid, i) {
 }
 // Una mata sola, para el retrato de su ficha.
 export const herbPic = (grid, i) => herbArt(grid, i, 1)?.img ?? null;
+// De cerca los cactus van en el orden de quienes caminan (entity-render.js): el que pasa por detrás queda tapado y no parece subido.
+const tallCactus = (grid, cam, i) => cam.z >= HD_Z && CACTUS.has(grid.herb[i]) && !grid.tree[i];
+export function cactusItems(grid, cam, vw, vh, list) {
+  const t = TILE * cam.z, W = grid.w;
+  for (const i of grid.plantList ?? []) {
+    if (!tallCactus(grid, cam, i)) continue;
+    const tx = i % W, ty = (i / W) | 0, x = cam.x + tx * t, y = cam.y + ty * t; if (x < -t || y < -t || x > vw + t || y > vh + 2 * t) continue;
+    const a = herbArt(grid, i, 1); if (a) list.push({ cactus: i, x: tx, y: ty + (a.dy + 14) / 16 - 0.15, top: ty + (a.dy - UP + rimOf(a.img).y0) / 16 + 0.15 });
+  }
+}
+export function drawCactus(ctx, grid, cam, i, now, picked, fa) {
+  const t = TILE * cam.z, S = t / 16, tx = i % grid.w, ty = (i / grid.w) | 0, a = herbArt(grid, i, windAt(tx, ty, now / 1000)); if (!a) return;
+  ctx.globalAlpha = fa; putHerb(ctx, a, a.img, cam.x + tx * t + a.dx * S, cam.y + ty * t + (a.dy - UP) * S, t, S, picked); ctx.globalAlpha = 1;
+}
+function putHerb(ctx, a, img, X, Y, t, S, picked) {
+  ctx.drawImage(img, X, Y, t, t + UP * S);
+  if (picked) { const r = rimOf(a.img).c; ctx.drawImage(r, X - S, Y - S, r.width * S, r.height * S); }
+}
 export function drawHerbs(ctx, grid, cam, vw, vh, now = 0, picked = -1) {
   if (!grid.plantList || cam.z < 1.1) return;
   const t = TILE * cam.z, S = t / 16, hd = cam.z >= HD_Z * 0.8, W = grid.w;
@@ -132,9 +151,9 @@ export function drawHerbs(ctx, grid, cam, vw, vh, now = 0, picked = -1) {
       }
       if (grid.tree[i]) continue;
     }
+    if (tallCactus(grid, cam, i)) continue;
     const a = herbArt(grid, i, hd ? windAt(tx, ty, now / 1000) : 1); if (!a) continue;
     const X = x + a.dx * S, Y = y + (a.dy - UP) * S;
-    ctx.drawImage(hd || i === picked ? a.img : half(a.img), X, Y, t, t + UP * S);
-    if (i === picked) { const r = rimOf(a.img).c; ctx.drawImage(r, X - S, Y - S, r.width * S, r.height * S); }
+    putHerb(ctx, a, hd || i === picked ? a.img : half(a.img), X, Y, t, S, i === picked);
   }
 }

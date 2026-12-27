@@ -940,6 +940,7 @@ function antDay(grid, rng, tick) {
     const i = a.y * grid.w + a.x;
     if (!antSoil(grid, i)) { a.dead = true; continue; }   // le construyeron, araron o inundaron encima
     bindAnthill(grid, a); a._cause = 'hambre';
+    if (a.open != null && tick - a.open > 0.8 * TICKS_PER_DAY) { a.open = null; a.side = 0; }   // taparon el boquete (ai/aardvarks.js)
     a.food -= a.ants * 0.011;
     if (a.food < 0) { a.food = 0; a.ants -= 3; } else if (a.food >= 0.5 + a.ants * 0.05) a.ants = Math.min(ANTS_MAX, a.ants + 2);
     if (a.ants <= 0) { a.dead = true; continue; }

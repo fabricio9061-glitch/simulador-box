@@ -11,8 +11,8 @@
 // Lo que un reino hace cuando le falta algo (comerciar, fundar, pelear) está en royal-needs.js.
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { realmId, capitalOf } from './realm.js?v=387';
-import { temperOf } from './society.js?v=387';
+import { realmId, capitalOf } from './realm.js?v=391';
+import { temperOf } from './society.js?v=391';
 import { relation } from './diplomacy.js';
 import { bond } from './social.js';
 import { nameOf } from './family.js';
@@ -218,7 +218,7 @@ export function claimSystem(w, grid, root, rng, tick) {
     }
     if (see == null) continue;
     A.seen = see; tally(grid, 'loVieron');
-    offend(w, root, tv, v, A.item, A.doing ? 0.3 : 1); bond(w, see, e, -0.2, false);
+    offend(w, root, tv, v, A.item, A.doing ? 0.15 : 1); bond(w, see, e, -0.2, false);
     floatText(w.get(see, 'Position').x, w.get(see, 'Position').y - 1, '¡Eh! ¡Eso es nuestro!', '#ffb08a', 'human');
     if (once(tv, `${realmId(v)}${A.item}`, tick)) for (const t of [tv, v]) log(t, tick, `${nameOf(w, see)} vio a ${nameOf(w, e)}, de ${factionOf(v).name}, ${A.doing ?? doing(A.item)} en tierra de ${factionOf(tv).name}`);
     // el que se anima (o el soldado que esté cerca) va a echarlo

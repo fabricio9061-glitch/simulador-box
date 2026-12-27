@@ -3,9 +3,9 @@
 import { readPixels } from '../render/read-pixels.js';
 import { vnoise } from '../render/noise.js';
 import { hash } from '../core/rng.js';
-import { half, treeFrame, termiteFrame } from '../render/plants.js?v=387';
-import { houseFrame } from '../render/houses.js?v=387';
-import { GOD_ART } from './icons-god.js?v=387';
+import { half, treeFrame, termiteFrame } from '../render/plants.js?v=391';
+import { houseFrame } from '../render/houses.js?v=391';
+import { GOD_ART } from './icons-god.js?v=391';
 
 const N = 40, hx = s => s.split(' ').map(c => '#' + c);
 const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');
@@ -130,6 +130,19 @@ const ART = {
   plans(p) {                                                                // una choza trazada, transparente, como se ve en el mapa
     clod(p); p.x.globalAlpha = 0.6; p.put(half(houseFrame(1)), 4, 3); p.x.globalAlpha = 1;
     for (let i = 0; i < 30; i++) if (i % 5 < 3) for (const [x, y] of [[5 + i, 5], [5 + i, 34], [5, 5 + i], [34, 5 + i]]) for (const k of [0, 1]) p.dot(x + (x === 5 || x === 34 ? k * (x === 5 ? 1 : -1) : 0), y + (y === 5 || y === 34 ? k * (y === 5 ? 1 : -1) : 0), GOLD, 4 - k);
+  },
+  signs(p) {                                                                // dos carteles como los del mapa, clavados en el pasto
+    clod(p);
+    for (const [x0, y0, w, h, tip, pal] of [[13, 3, 23, 11, 29, GRASS], [4, 14, 25, 13, 15, hx('5e1f1a 8a2c24 b8402f e0503f f0705a ffb49a')]]) {
+      p.each((x, y) => {
+        const X = x - x0, Y = y - y0, corner = (X === 0 || X === w - 1) && (Y === 0 || Y === h - 1);
+        if (Y >= h && Y < h + 5) return Math.abs(x - tip) < h + 5 - Y ? [ROCK, 0] : null;                       // la puntita que baja al lugar
+        if (X < 0 || Y < 0 || X >= w || Y >= h || corner) return null;
+        if (Math.hypot(X - 5.5, Y - (h - 1) / 2) < 3.4) return [pal, 4.4 - (Y - 2) * 0.35];                     // el dibujito
+        if (X > 10 && X < w - 3 && (Y === (h >> 1) - 2 || (Y === (h >> 1) + 1 && X < w - 7))) return [PAPER, 4];  // los renglones
+        return [ROCK, Y === 0 ? 1.4 : 0];
+      });
+    }
   },
   realms(p) {                                                               // las banderas de dos reinos, frente a frente
     clod(p);
