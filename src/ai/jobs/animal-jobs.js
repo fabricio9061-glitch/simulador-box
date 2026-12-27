@@ -449,7 +449,7 @@ export const JOBS = {
       const b = ctx.w.get(e, 'Brain');
       if (job.hideUntil == null) {                                      // adentro: nadie lo alcanza; espera un rato y se asoma
         if (!enterBurrow(ctx, e, job)) return 'DONE';
-        job.hideUntil = ctx.tick + 150 + Math.floor(rng01(ctx) * 150); ctx.w.get(e, 'Mover').run = false;
+        job.hideUntil = ctx.tick + Math.round((150 + rng01(ctx) * 150) * (ctx.w.get(e, 'Species').id === 'meerkat' && ctx.w.get(e, 'Needs').hunger < 0.6 ? 0.45 : 1)); ctx.w.get(e, 'Mover').run = false;   // la suricata con hambre se asoma antes
         job.label = 'Escondido en la madriguera';
       }
       const n = ctx.w.get(e, 'Needs');
