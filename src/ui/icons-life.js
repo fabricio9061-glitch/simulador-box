@@ -1,8 +1,10 @@
 // Íconos 32x24 de las especies que no tienen el arte grande de hd-animals.js (mono, cocodrilo, aves, bichos...),
 // dibujados con el mismo estilo que la vaca, el zorro o el ciervo: de costado mirando a la derecha, colores planos con una
 // sombra (las patas de atrás más oscuras), sin contorno, ojo de 2x2 con brillo y apoyados abajo (fila 22-23).
-import { fitIcon } from './icons-hd.js?v=415';
-import { portrait } from '../render/portrait.js?v=415';
+import { fitIcon } from './icons-hd.js?v=416';
+import { landIcon } from './icons-land.js?v=416';
+import { NATURE_ART } from './icons-nature.js?v=416';
+import { portrait } from '../render/portrait.js?v=416';
 
 const K = '#1c1612', WHITE = '#f4f1ea';
 const eye = (R, x, y) => { R(x, y, 2, 2, K); R(x, y, 1, 1, '#ffffff'); };
@@ -136,13 +138,6 @@ const ART = {
     R(19, 11, 1, 1, '#0c0f12');
     R(22, 2, 1, 3, '#e8f0f6'); R(25, 2, 1, 3, '#e8f0f6'); R(21, 1, 1, 1, '#e8f0f6'); R(26, 1, 1, 1, '#e8f0f6');   // el soplido en V
   },
-  krill(R) {
-    const p = '#e88a7a', d = '#c0605a', e = '#1c1612';
-    for (let i = 0; i < 6; i++) R(6 + i * 3, 11 + Math.round(Math.sin(i * 0.6) * 1), 3, 4, i % 2 ? d : p);   // segmentos
-    R(24, 10, 4, 4, p); R(27, 10, 1, 1, e); R(28, 8, 4, 1, d); R(28, 13, 4, 1, d);    // cabeza, ojo y antenas
-    for (let i = 0; i < 5; i++) R(9 + i * 3, 15, 1, 3, d);                            // patitas
-    R(3, 10, 3, 2, d); R(3, 14, 3, 2, d);                                             // la colita
-  },
   owl(R) {
     const b = '#8a6038', d = '#5a3c20', l = '#d8bc8c', y = '#e8b840';
     R(4, 20, 24, 2, '#6e4826');                                                       // rama
@@ -189,51 +184,12 @@ const ART = {
     eye(R, 21, 9); R(26, 10, 2, 1, K);
     R(16, 17, 1, 1, K); R(19, 17, 1, 1, K);
   },
-  flowers(R) {
-    const st = '#3a7a2c', lf = '#5aa83c';
-    R(2, 21, 28, 2, lf); R(4, 20, 3, 1, lf); R(24, 20, 4, 1, lf);                      // pastito
-    R(8, 10, 1, 11, st); R(16, 6, 1, 15, st); R(24, 12, 1, 9, st);
-    R(9, 15, 3, 2, lf); R(13, 13, 3, 2, lf); R(17, 16, 3, 2, lf); R(21, 17, 3, 2, lf);
-    const bloom = (x, y, p, c) => { R(x - 1, y, 3, 1, p); R(x, y - 1, 1, 3, p); R(x - 2, y, 1, 1, p); R(x + 2, y, 1, 1, p); R(x, y - 2, 1, 1, p); R(x, y + 2, 1, 1, p); R(x, y, 1, 1, c); };
-    bloom(8, 8, '#e05a6a', '#f2d24a'); bloom(16, 4, WHITE, '#f2d24a'); bloom(24, 10, '#a86ad0', '#f2d24a');
-  },
   roe(R) {                                                                      // huevos de pez: un montoncito ámbar, con el ojo del que está por nacer (los colores de render/fish-nests.js)
     const egg = (x, y, b, l, d) => { R(x + 1, y, 4, 6, b); R(x, y + 1, 6, 4, b); R(x + 1, y + 5, 4, 1, d); R(x + 5, y + 2, 1, 3, d); R(x + 1, y + 1, 2, 1, l); R(x + 1, y + 2, 1, 1, l); R(x + 3, y + 3, 2, 2, K); };
     const am = ['#e8b858', '#fff0c0', '#b07c34'], na = ['#f0964a', '#ffd49a', '#b85e2c'];
     egg(11, 7, ...am); egg(16, 8, ...na);
     egg(7, 12, ...na); egg(13, 13, ...am); egg(19, 13, ...am);
     egg(10, 17, ...am); egg(16, 18, ...na);
-  },
-  hive(R) {
-    const h = '#e0b452', d = '#b8862a', bk = '#6e4826';
-    R(2, 2, 28, 3, bk); R(4, 1, 6, 1, bk);                                            // rama
-    R(15, 5, 2, 2, d);
-    blob(R, 10, 6, 12, 14, h);                                                        // panal colgando
-    for (const y of [9, 12, 15]) R(10, y, 12, 1, d);
-    R(12, 19, 8, 1, h); R(14, 20, 4, 1, h); R(15, 15, 2, 2, '#3a2410');
-    const bee = (x, y) => { R(x, y, 3, 2, '#f2c43a'); R(x + 1, y, 1, 2, K); R(x + 3, y, 1, 1, K); R(x, y - 1, 2, 1, '#dfe8f4'); };
-    bee(25, 10); bee(4, 14); bee(24, 17);
-  },
-  butterfly(R) {
-    const o = '#f08a24', l = '#f8b050', d = '#2a1a12', w = '#f4f1ea';
-    const up = [6, 8, 10, 10, 9, 8, 6], lo = [6, 7, 7, 6, 4];                          // ancho de cada fila del ala
-    for (const m of [-1, 1]) {                                                        // alas abiertas, vista de arriba
-      const row = (y, wd, c, from = 0) => R(m > 0 ? 17 + from : 15 - wd - from, y, wd, 1, c);
-      up.forEach((wd, i) => { row(4 + i, wd, i === 0 ? d : o); row(4 + i, 1, d, wd - 1); });
-      lo.forEach((wd, i) => { row(12 + i, wd, i === lo.length - 1 ? d : o); row(12 + i, 1, d, wd - 1); });
-      row(6, 4, l, 2); row(7, 5, l, 2); row(5, 2, d, 7); row(6, 1, w, 8); row(8, 1, w, 8);
-      row(14, 2, d, 4);
-    }
-    R(15, 5, 2, 12, d); R(14, 2, 1, 3, d); R(17, 2, 1, 3, d); R(13, 1, 1, 1, d); R(18, 1, 1, 1, d);
-  },
-  hopper(R) {
-    const g = '#6aa83a', d = '#3a7a2c', l = '#9ad45a';
-    blob(R, 8, 12, 16, 5, g); R(10, 11, 11, 3, d);                                     // cuerpo y alas
-    R(9, 8, 10, 3, l); R(8, 9, 2, 3, l);                                              // muslo grande
-    R(6, 10, 2, 9, d); R(4, 19, 5, 1, d);                                             // pata de atrás
-    blob(R, 22, 9, 6, 7, g); eye(R, 24, 10);
-    R(27, 7, 1, 2, d); R(28, 5, 1, 2, d); R(29, 3, 1, 2, d);                          // antena
-    R(20, 17, 1, 4, d); R(23, 16, 1, 5, d); R(16, 17, 1, 4, d);
   },
   bat(R) {
     const b = '#9a7c64', d = '#76604e', m = '#c0a488', f = '#4e3e34';
@@ -249,54 +205,6 @@ const ART = {
     R(14, 8, 1, 1, K); R(17, 8, 1, 1, K); R(15, 10, 2, 1, f);                         // ojitos y nariz
     R(14, 17, 1, 2, f); R(17, 17, 1, 2, f);                                           // patitas
   },
-  cricket(R) {
-    const b = '#7a5232', d = '#4e321e', l = '#a8744a';
-    blob(R, 8, 12, 15, 6, b); R(9, 11, 13, 3, d); R(9, 12, 12, 1, l);                  // cuerpo y alas plegadas
-    R(10, 9, 9, 3, l); R(9, 10, 2, 3, l);                                             // muslo
-    R(7, 11, 2, 8, d); R(5, 19, 5, 1, d);                                             // pata de atrás
-    R(4, 15, 4, 1, d); R(2, 16, 3, 1, d);                                             // cercos de la cola
-    blob(R, 22, 10, 6, 7, b); eye(R, 24, 11);
-    R(27, 9, 1, 1, d); R(26, 7, 1, 2, d); R(24, 5, 2, 1, d); R(21, 4, 3, 1, d); R(17, 3, 4, 1, d);   // antena larga hacia atrás
-    R(20, 18, 1, 4, d); R(24, 17, 1, 5, d); R(15, 18, 1, 4, d);
-  },
-  fly(R) {
-    const b = '#3a3a40', d = '#24242a', w = '#c8d6e4', ww = '#e4ecf4', e = '#b0443a';
-    blob(R, 6, 3, 12, 7, w); R(8, 4, 8, 2, ww); R(8, 7, 7, 1, '#a8b8c8');             // alas transparentes
-    blob(R, 8, 10, 14, 7, b); R(10, 11, 10, 2, '#4e4e56');                            // abdomen y tórax
-    for (const x of [11, 14, 17]) R(x, 10, 1, 7, d);                                  // rayas
-    blob(R, 21, 9, 7, 8, b); R(23, 10, 4, 4, e); R(24, 10, 1, 1, '#e07a6a');          // cabeza y ojo rojo grande
-    R(27, 14, 2, 2, d);
-    R(11, 17, 1, 4, d); R(15, 17, 1, 5, d); R(19, 17, 1, 4, d); R(10, 21, 2, 1, d); R(18, 21, 2, 1, d);
-  },
-  caterpillar(R) {
-    const g = '#7ab83a', d = '#4a8a2c', l = '#b8e070', y = '#f2d24a';
-    const seg = [[3, 14], [7, 12], [11, 11], [15, 11], [19, 12], [23, 11]];             // la oruga arqueada
-    seg.forEach(([x, top], i) => { blob(R, x, top, 6, 22 - top, g); R(x + 1, 21, 4, 1, d); R(x + 2, top + 2, 2, 2, i % 2 ? y : l); });
-    for (const [x] of seg.slice(0, 5)) R(x + 1, 22, 1, 1, d);                          // patitas
-    blob(R, 25, 9, 6, 8, '#8ac84a'); eye(R, 28, 11); R(26, 7, 1, 2, d); R(29, 7, 1, 2, d);
-  },
-  termite(R) {                                                                          // la obrera, grande, y un soldado atrás
-    const p = '#ecd8b0', l = '#fbf0d4', d = '#b89468', h = '#c0702c', r = '#8a3f1c';
-    blob(R, 2, 12, 12, 8, p); R(4, 13, 7, 2, l); for (const x of [5, 8, 11]) R(x, 13, 1, 6, d);
-    blob(R, 13, 13, 6, 6, p); blob(R, 18, 11, 8, 8, h); R(20, 12, 3, 1, '#e8a058'); eye(R, 22, 14);
-    R(26, 13, 2, 1, r); R(26, 17, 2, 1, r); R(24, 8, 1, 3, r); R(25, 7, 3, 1, r);
-    for (const x of [11, 15, 18]) { R(x, 19, 1, 3, d); R(x + 1, 21, 1, 1, d); }
-  },
-  mound(R) {
-    const b = '#8f6242', d = '#634029', l = '#b48a5e';
-    R(14, 2, 4, 3, b); R(12, 5, 7, 4, b); R(10, 9, 11, 5, b); R(8, 13, 15, 5, b); R(5, 18, 21, 4, b); R(20, 10, 3, 5, b); R(21, 8, 2, 3, b);
-    R(12, 5, 2, 4, l); R(10, 9, 2, 5, l); R(8, 13, 2, 5, l); R(5, 18, 3, 2, l); R(17, 3, 2, 6, d); R(19, 9, 2, 6, d); R(21, 15, 2, 5, d); R(24, 19, 2, 3, d);
-    R(14, 7, 2, 2, K); R(13, 14, 3, 2, K); R(10, 19, 3, 3, K); R(18, 18, 2, 2, K);
-  },
-  anthill(R) {
-    const b = '#b08a5a', d = '#8a6a44', l = '#c8a878';
-    R(14, 9, 4, 1, b); R(12, 10, 8, 1, b); R(10, 11, 12, 2, b); R(8, 13, 16, 2, b); R(6, 15, 20, 2, b); R(4, 17, 24, 3, b); R(2, 20, 28, 2, b);
-    R(18, 11, 4, 2, d); R(20, 13, 4, 2, d); R(22, 15, 4, 2, d); R(24, 17, 4, 3, d); R(26, 20, 4, 2, d);   // lado en sombra
-    R(11, 12, 3, 1, l); R(8, 15, 3, 1, l); R(6, 18, 3, 1, l);
-    R(15, 9, 2, 1, K);                                                                // entrada
-    const ant = (x, y) => { R(x, y, 1, 1, K); R(x + 2, y, 2, 1, K); R(x + 1, y, 1, 1, '#4a2a1a'); };
-    ant(13, 14); ant(18, 17); ant(9, 19); ant(26, 22);
-  },
 };
 
 const cache = new Map();
@@ -311,8 +219,9 @@ export function lifeCanvas(id) {
 }
 // Ícono listo para el menú (misma escala y encuadre que los demás).
 export function lifeIcon(id) {
+  if (NATURE_ART[id]) return landIcon(id);                                // hormiguero, termitero, panal y flores: un terrón de isla, como los de Terreno
   if (!cache.has(id)) { const c = portrait(id) ?? lifeCanvas(id);   // si se la puede retratar, su cuerpo del mapa
-    cache.set(id, c ? fitIcon(c) : null); }
+    cache.set(id, c ? fitIcon(c, 20, k => portrait(id, k)) : null); }
   return cache.get(id);
 }
 export const LIFE_ICONS = Object.keys(ART);

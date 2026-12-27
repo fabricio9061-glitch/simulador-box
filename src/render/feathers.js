@@ -1,13 +1,14 @@
 // Las plumas: el ala plegada sobre el flanco y el ala abierta en vuelo (las usa avian.js y rig-heron.js).
 // Como el pelaje de flesh.js, nada de rayas parejas: tres capas de plumas (las chicas del hombro, claras; las del medio; las
 // largas de vuelo, oscuras), cada una con su borde y apoyada sobre la siguiente. C: { cov, wing, tip, spec (el espejo del pato) }.
-import { put } from './rig-kit.js?v=415';
-import { tones } from './pixel-light.js?v=415';
+import { put, lens, fine } from './rig-kit.js?v=416';
+import { tones } from './pixel-light.js?v=416';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 // Ala plegada: del hombro (x0, y0) a la punta (x1, y1), h de alto en su parte más ancha.
 export function wingFold(x0, y0, x1, y1, h, C) {
+  if (lens() > 1) { fine(k => wingFold(x0 * k, y0 * k, x1 * k, y1 * k, h * k, C)); return; }
   const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, vs = ux > 0 ? 1 : -1;   // v: hacia abajo
   const cov = tones(C.cov ?? C.wing), mid = tones(C.wing), fly = tones(C.tip ?? C.wing), spec = C.spec && tones(C.spec);
   const X0 = Math.floor(Math.min(x0, x1) - h), X1 = Math.ceil(Math.max(x0, x1) + h), Y0 = Math.floor(Math.min(y0, y1) - h), Y1 = Math.ceil(Math.max(y0, y1) + h);

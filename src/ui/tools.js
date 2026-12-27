@@ -95,8 +95,8 @@ export const TOOLS = [
   { id: 'penguin', label: 'Pingüinos', color: '#2c3440', cat: 'life', role: 'birds', bug: 'penguin' },
   { id: 'toucan', label: 'Tucán', color: '#f08a24', cat: 'life', role: 'birds', bug: 'toucan' },
   { id: 'swallow', label: 'Golondrinas', color: '#2a6fb0', cat: 'life', role: 'birds', bug: 'swallow' },
-  { id: 'flowers', label: 'Flores', color: '#e070b8', cat: 'life', role: 'small', bug: 'flowers' },
-  { id: 'hive', label: 'Panal', color: '#d9a03a', cat: 'life', role: 'small', bug: 'hive' },
+  { id: 'flowers', label: 'Flores', color: '#e070b8', cat: 'life', role: 'nature', bug: 'flowers' },
+  { id: 'hive', label: 'Panal', color: '#d9a03a', cat: 'life', role: 'nature', bug: 'hive' },
   { id: 'butterfly', label: 'Mariposas', color: '#f08a24', cat: 'life', role: 'small', bug: 'butterfly' },
   { id: 'hopper', label: 'Saltamontes', color: '#6aa83a', cat: 'life', role: 'small', bug: 'hopper' },
   { id: 'cricket', label: 'Grillos', color: '#5a3a22', cat: 'life', role: 'small', bug: 'cricket' },
@@ -104,9 +104,9 @@ export const TOOLS = [
   { id: 'spider', label: 'Arañas', color: '#a8642e', cat: 'life', role: 'small', bug: 'spider' },
   { id: 'maggot', label: 'Larvas de mosca', color: '#ecdfb4', cat: 'life', role: 'small', bug: 'maggot' },
   { id: 'caterpillar', label: 'Orugas', color: '#7ab83a', cat: 'life', role: 'small', bug: 'caterpillar' },
-  { id: 'anthill', label: 'Hormiguero', color: '#b08a5a', cat: 'life', role: 'small', bug: 'anthill' },
+  { id: 'anthill', label: 'Hormiguero', color: '#b08a5a', cat: 'life', role: 'nature', bug: 'anthill' },
   { id: 'termite', label: 'Termitas', color: '#c0702c', cat: 'life', role: 'small', bug: 'termite' },
-  { id: 'mound', label: 'Termitero', color: '#a8583a', cat: 'life', role: 'small', bug: 'mound' },
+  { id: 'mound', label: 'Termitero', color: '#a8583a', cat: 'life', role: 'nature', bug: 'mound' },
 ];
 // Filtros de la pestaña Vida: por lo que hace cada especie, no por bioma (todas se ven juntas en "Todas").
 export const ROLES = [
@@ -117,6 +117,7 @@ export const ROLES = [
   { id: 'water', label: 'Agua' },
   { id: 'birds', label: 'Aves' },
   { id: 'small', label: 'Pequeños' },
+  { id: 'nature', label: 'Nidos y flores' },                    // no son animales: van solo en su sección (y al buscarlos)
 ];
 export const CATS = [
   { id: 'terrain', label: 'Terreno', brush: true },
@@ -129,11 +130,11 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { iconURL } from './icons.js?v=415';
-import { townIcon } from './icons-town.js?v=415';
-import { landIcon } from './icons-land.js?v=415';
-import { iconHD } from './icons-hd.js?v=415';
-import { lifeIcon } from './icons-life.js?v=415';
+import { iconURL } from './icons.js?v=416';
+import { townIcon } from './icons-town.js?v=416';
+import { landIcon } from './icons-land.js?v=416';
+import { iconHD } from './icons-hd.js?v=416';
+import { lifeIcon } from './icons-life.js?v=416';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -285,7 +286,7 @@ export function buildPanel(el, ui) {
   };
   const lifeTiles = () => {
     const q = norm(query.trim());
-    const list = TOOLS.filter(t => t.cat === 'life' && (q ? norm(t.label).includes(q) : role === 'all' || t.role === role))
+    const list = TOOLS.filter(t => t.cat === 'life' && (q ? norm(t.label).includes(q) : role === 'all' ? t.role !== 'nature' : t.role === role))
       .sort((a, b) => (a.id === 'human' ? -1 : b.id === 'human' ? 1 : ROLE_ORDER[a.role] - ROLE_ORDER[b.role]));
     return list.length ? list.map(t => tile(t, ui.icons, ui.lockOf?.(t.id))).join('') : '';
   };
