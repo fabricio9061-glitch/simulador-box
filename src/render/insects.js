@@ -5,6 +5,7 @@ import { TILE } from './terrain-render.js?v=414';
 import { HD_Z } from './hd.js';
 import { outlined } from './sprites.js';
 import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame } from './bug-frames.js?v=414';
+import { withWeb, spiderBody } from './spiders.js?v=414';
 import { termiteBody } from './termites.js';
 import { onWall } from '../world/termites.js';
 import { FLOWERS, BUTTERFLIES, HIVE_AT, bloomOf } from '../world/insects.js';
@@ -33,7 +34,7 @@ export function drawHivesFar(ctx, grid, cam) {
 // layer 'air': los que vuelan, encima de todo.
 const lastMs = { ground: 0, air: 0 };
 const onMeat = b => b.k === 'maggot' && !b.wet && b.s === 'crawl' && b.home?.t === 'carcass';   // encima del cuerpo: va después de dibujarlo
-const onGround = (b, grid) => b.s === 'float' || ((b.k === 'maggot' && !onMeat(b)) || (b.k === 'ant' || b.k === 'termite') && b.s !== 'wing') || b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar' || (b.k === 'butterfly' && b.s === 'sit' && !isTall(grid.flower?.[b.f]));   // la posada en un girasol va encima: el girasol se dibuja con los árboles
+const onGround = (b, grid) => b.s === 'float' || (b.k === 'spider' && (b.z ?? 0) < 0.1) || ((b.k === 'maggot' && !onMeat(b)) || (b.k === 'ant' || b.k === 'termite') && b.s !== 'wing') || b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar' || (b.k === 'butterfly' && b.s === 'sit' && !isTall(grid.flower?.[b.f]));   // la posada en un girasol va encima: el girasol se dibuja con los árboles
 // Orugas: de qué colores según la mariposa que van a ser (monarca, blanca de la col, azul, ...).
 const LARVA = [['#f2e8c8', '#1a1a1a', '#f2c230'], ['#8cc850', '#5a9a30', '#f2e070'], ['#7ab0a0', '#4a7a6a', '#e8f2ff'], ['#c8a060', '#8a6a3a', '#f2e8c8']];
 // pick: el insecto elegido por el jugador, que se dibuja con un borde amarillo alrededor (como todas las criaturas).
@@ -67,6 +68,7 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
   };
   for (const b of bugs) {
     if (b.k === 'bee' && b.s === 'in') { b.rx = null; continue; }
+    if (b.wrap || (withWeb(b) && cam.z >= HD_Z)) continue;                 // la araña en su tela y lo que ya envolvió: con la tela (spiders.js)
     if (onGround(b, grid) !== (layer === 'ground')) continue;
     if (b.k === 'termite' && onWall(b)) { b.rx = null; gait(b, dt); continue; }   // la que trepa la torre se dibuja con la torre (termites.js)
     if (!(b.k === 'ant' && b.s !== 'wing')) {
@@ -74,6 +76,7 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
       else { b.rx += (b.x - b.rx) * k; b.ry += (b.y - b.ry) * k; b.rz += (b.z - b.rz) * k; }
     }
     gait(b, dt);
+    if (b.k === 'spider') { strand(b); continue; }
     if (b === pick) {                                                     // elegido: primero la silueta en amarillo, corrida un píxel a cada lado
       over = PICK;
       if (b.k === 'caterpillar' || b.k === 'termite' || (b.k === 'ant' && b.s !== 'wing')) for (const [dx, dy] of AROUND) { ox = dx * u; oy = dy * u; one(b); }   // (los que se arman de a partes)
@@ -110,6 +113,13 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     if (b.s === 'pupa') show(grubPupaFrame(true), x, y + Math.round(Math.sin(T)) * 0.5 * S, b.face, S * 0.7);
     else { const fast = b.s === 'dive' ? 14 : b.s === 'swim' ? 7 : 0; show(wrigglerFrame(fast ? [0, 1, 2, 1][Math.floor(T * fast) % 4] : Math.sin(T * 0.9) > 0.8 ? 0 : 1), x, y + 2 * S, b.face, S * (0.5 + 0.35 * g)); }
     ctx.globalAlpha = a;
+  }
+  // la araña suelta: caminando, colgada de un hilo o volando con él
+  function strand(b) {
+    const x = cam.x + b.rx * t, y = cam.y + (b.ry - b.rz) * t; if (x < -30 || x > vw + 30 || y < -60 || y > vh + 30) return;
+    const w = Math.max(1, Math.round(S * 0.6)), up = b.rz > 0.05;
+    if (up && b.net == null) for (let q = 0, n = b.s === 'drift' ? 22 : 12; q < n; q++) { ctx.fillStyle = `rgba(240,245,252,${(0.55 * (1 - q / n)).toFixed(2)})`; ctx.fillRect(Math.round(x + (b.s === 'drift' ? (q * 0.7 + Math.sin(timeMs / 300 + q * 0.4)) * S * b.face : 0)), Math.round(y - q * 1.2 * S), w, Math.ceil(1.2 * S)); }
+    spiderBody(ctx, b, x, y - (up ? 0 : S * 1.5), S, timeMs, up && b.s !== 'drift', b === pick);
   }
   function one(b) {
     if (b.k === 'ant' && b.s !== 'wing') {                                // hormiga: dos puntitos oscuros (sin sombra ni suavizado: van pegadas al suelo)

@@ -9,7 +9,7 @@ import { remember } from '../ai/mind.js';
 import { die } from './critter-mind.js';
 
 const NUMBS = 380, DEAD = 1500, WARMS = 260;                              // ticks de frío hasta entumecerse, hasta morir, y cuánto tarda en sacárselo de encima
-const DOWN = { fly: 'rest', caterpillar: 'crawl' }, FLIES = { fly: 0.06, butterfly: 0.04 };
+const DOWN = { fly: 'rest', spider: 'rest', caterpillar: 'crawl' }, FLIES = { fly: 0.06, butterfly: 0.04 };
 export const NUMB = NUMBS / DEAD;                                         // b.cold va de 0 a 1: desde acá no se puede mover
 export const isNumb = b => (b.cold ?? 0) >= NUMB;
 export const coldTile = (grid, x, y) => grid.inside(Math.floor(x), Math.floor(y)) && coldAt(grid, x, y);

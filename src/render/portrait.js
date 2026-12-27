@@ -3,7 +3,7 @@
 import { critterRig } from './critter-rig.js?v=414';
 import { drawWhale } from './whale.js?v=414';
 import { half } from './plants.js?v=414';
-import { butterflyFrame, hopperFrame, cricketFrame, flyFrame, beeFrame, grubFrame } from './bug-frames.js?v=414';
+import { butterflyFrame, hopperFrame, cricketFrame, flyFrame, beeFrame, grubFrame, spiderFrame } from './bug-frames.js?v=414';
 import { FISH_ID } from '../data/foodweb.js';
 import { BUTTERFLIES } from '../world/insects.js';
 
@@ -16,7 +16,7 @@ const POSE = {
   fish: { p: 0.5 }, ...Object.fromEntries(FISH_ID.map((id, sp) => [id, { k: 'fish', p: 0.5, sp }])), frog: { s: 'idle' }, turtle: { s: 'walk' }, scorpion: { s: 'wait' }, crab: { s: 'chase' }, shark: { s: 'swim' }, orca: { s: 'swim' },
 };
 // Los insectos son de pocos píxeles: van al triple, enteros.
-const BUG = { butterfly: () => butterflyFrame(BUTTERFLIES[0], 3), hopper: () => hopperFrame(false, 0), cricket: () => cricketFrame(0, 0), fly: () => flyFrame(0, 0), bee: () => beeFrame(1), maggot: () => grubFrame(0, 1) };
+const BUG = { butterfly: () => butterflyFrame(BUTTERFLIES[0], 3), hopper: () => hopperFrame(false, 0), cricket: () => cricketFrame(0, 0), fly: () => flyFrame(0, 0), bee: () => beeFrame(1), maggot: () => grubFrame(0, 1), spider: () => spiderFrame(0, 0, 'F') };
 const big = (img, k) => { const c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(img, 0, 0, c.width, c.height); return c; };
 function whale() {
   const c = document.createElement('canvas'); c.width = 160; c.height = 80;

@@ -191,7 +191,7 @@ export function flyLife(w, grid, rng, tick, env) {
     }
     bl.flies = 0;
   }
-  const flies = bugs.filter(b => b.k === 'fly' && !b.gone && b.s !== 'float');
+  const flies = bugs.filter(b => b.k === 'fly' && !b.gone && b.s !== 'float' && b.net == null);
   const larvae = new Map(), grubs = bugs.filter(b => b.k === 'maggot' && !b.gone && b.s !== 'pupa');   // huevos y larvas que ya hay en cada lugar
   for (const b of grubs) { const k = homeKey(b.home); if (k) larvae.set(k, (larvae.get(k) ?? 0) + 1); }
   for (const e of eggs) if (!e.done) { const k = homeKey(e.home); if (k) larvae.set(k, (larvae.get(k) ?? 0) + e.n); }

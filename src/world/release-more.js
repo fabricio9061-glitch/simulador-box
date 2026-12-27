@@ -1,5 +1,6 @@
 import { releaseFlies } from './flies.js';
 import { releaseMaggots } from './maggots.js';
+import { releaseSpiders } from './spiders.js';
 // Vida → Murciélagos, Grillos, Orugas y Moscas: soltarlos donde se toca, como a los demás.
 // (Módulo aparte para que una versión vieja guardada en caché de critters.js o insects.js no rompa el juego.)
 import { caveBats } from './critters.js';
@@ -21,6 +22,7 @@ const sexOf = rng => rng() < 0.5 ? 'M' : 'F';
 // Grillos y orugas sueltos (4), o un enjambre de moscas que se suma a la cuenta de la isla.
 export function releaseSmall(grid, kind, x, y, tick, rng = Math.random) {
   if (kind === 'fly') { grid.bugs ??= []; return releaseFlies(grid, x, y, tick, rng); }
+  if (kind === 'spider') return releaseSpiders(grid, x, y, tick, rng);
   if (kind === 'maggot') return releaseMaggots(grid, x, y, tick, rng);
   const bugs = grid.bugs ??= [];
   for (let k = 0; k < 4; k++) {
