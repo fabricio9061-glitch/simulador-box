@@ -2,9 +2,9 @@
 // El cuerpo es una cadena que pasa por donde pasó la cabeza: las curvas quedan quietas contra el suelo y el cuerpo se desliza por ellas,
 // también cuando dobla, sube o baja. La víbora cornuda anda de costado, levantando el cuerpo en lazos; la boa va casi derecha y despacio.
 // Acá se arma la postura (los puntos del cuerpo) y se pinta: escamas, dibujo del lomo de cada una, cabeza con sus ojos, lengua y capuchón.
-import { px, put, bake, clamp } from './rig-kit.js?v=428';
-import { mix, shade } from './body.js?v=428';
-import { tones, dimOf } from './pixel-light.js?v=428';
+import { px, put, bake, clamp } from './rig-kit.js?v=429';
+import { mix, shade } from './body.js?v=429';
+import { tones, dimOf } from './pixel-light.js?v=429';
 import { SPECIES } from '../data/species.js';
 
 export const K = 2;                                                       // puntos finos por píxel de los demás animales
@@ -293,11 +293,13 @@ export function snakeShadow(img) {
   return e.c;
 }
 // Muerta: floja, en curvas sueltas, con un tramo que quedó panza arriba (dead.js). Pinta en el lienzo de w × h, con el pie en (gx, gy).
-export function snakeDead(sp, color, k0, seed, w, h, gx, gy) {
+export function snakeDead(sp, color, k0, seed, w, h, gx, gy, bare = false) {   // bare: solo dónde queda el cuerpo, sin pintarlo (para el esqueleto)
   const F = FORM[sp], k = k0 / (SPECIES[sp].scale ?? 1), len = Math.min(132, F.len * k), r = F.r * Math.pow(k, 0.7), hl = Math.min(0.2, r * 3.4 / len), P = palette(sp, color), n = N, S = [];
-  const wide = Math.min(w - 14, len * 0.62), amp = Math.min(h / 2 - r - 2, Math.sqrt(Math.max(0, len * len - wide * wide)) / 7);
-  for (let i = 0; i < n; i++) { const f = i / (n - 1), q = f * 10.5 + seed * 2; S.push(Object.assign([gx + wide / 2 - f * wide + Math.cos(q * 2) * 1.5, gy - h / 2 + 1 + Math.sin(q) * amp * (0.55 + 0.45 * Math.sin(f * 3)), Math.max(0.55, r * girth(F, f, hl)), 0, 0], { step: len / (n - 1) })); }
-  S.r0 = r; size(S, sp, r);
+  const wide = Math.min(w - 24, len * (sp === 'viper' ? 0.86 : 0.74)), amp = Math.min(h / 2 - r - 3, Math.sqrt(Math.max(0, len * len - wide * wide)) / 8.5);
+  for (let i = 0; i < n; i++) { const f = i / (n - 1), q = f * 10.5 + seed * 2; S.push(Object.assign([gx + wide / 2 - 3 - f * wide + Math.cos(q * 2) * 1.8, gy - h / 2 + 1 + Math.sin(q) * amp * (0.55 + 0.45 * Math.sin(f * 3)), Math.max(0.55, r * girth(F, f, hl)), 0, 0], { step: len / (n - 1) })); }
+  const low = Math.max(...S.map(q => q[1] + q[2])); for (const q of S) q[1] += gy - 1 - low;   // apoyada: lo más bajo del cuerpo toca el suelo
+  S.r0 = r; size(S, sp, r); if (sp === 'viper') { S.hw *= 0.88; S.hl *= 0.8; }
+  if (bare) return { S, wide, len };
   S.nape = 3; paintChain(S, w, h, sp, P, { from: 3 });
   const mid = S.slice(17, 28); mid.r0 = r; paintChain(mid, w, h, sp, P, { flip: true });
   headOn(S, w, h, sp, P, { shut: true });
