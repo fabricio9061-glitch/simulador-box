@@ -10,7 +10,7 @@ import { burst } from '../core/fx.js';
 import { findPath } from '../ai/pathfinding.js';
 import { tileOf } from '../ai/senses.js';
 import { mindOf } from '../ai/mind.js';
-import { invaders } from './invaders.js?v=450';
+import { invaders } from './invaders.js?v=451';
 import { yielded } from './military.js';
 import { sameRealm } from './realm.js';
 import { factionOf } from './kingdoms.js';
