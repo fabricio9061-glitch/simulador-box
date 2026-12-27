@@ -3,35 +3,35 @@
 // layer 'ground': lo que está en el agua o en la orilla (antes que árboles y animales, que lo tapan).
 // layer 'air': lo que vuela o está posado en lo alto (patos en vuelo, búhos, murciélagos), encima de todo.
 import { isPup } from '../world/seals.js';
-import { markOf } from './marks.js?v=381';
+import { markOf } from './marks.js?v=382';
 import { spreadOut } from './spread.js';
 import { TILE } from './terrain-render.js';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { depthAt } from './water.js?v=381';
-import { critterRig, putRig, putSunk, sear, KID } from './critter-rig.js?v=381';
-import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=381';
+import { depthAt } from './water.js?v=382';
+import { critterRig, putRig, putSunk, sear, KID } from './critter-rig.js?v=382';
+import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=382';
 import { searNow } from '../world/sear.js';
 import { trunkOf } from '../world/cat-climb.js';
 import { treeAt } from '../world/trees.js';
-import { barkTones } from './plants.js?v=381';
-import { fishFrame } from './fish.js?v=381';
-import { drawLeap, drawFlop } from './fish-leap.js?v=381';
-import { flooded } from './nests.js?v=381';
-import { drawFishNests, fishMarks } from './fish-nests.js?v=381';
-import { lookOf, fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=381';
-import { swimChain, paintSwimmer } from './swimmers.js?v=381';
+import { barkTones } from './plants.js?v=382';
+import { fishFrame } from './fish.js?v=382';
+import { drawLeap, drawFlop } from './fish-leap.js?v=382';
+import { flooded } from './nests.js?v=382';
+import { drawFishNests, fishMarks } from './fish-nests.js?v=382';
+import { lookOf, fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=382';
+import { swimChain, paintSwimmer } from './swimmers.js?v=382';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TAD_LEGS, LEAP, FISH_SP } from '../world/pond-life.js';
-import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=381';
+import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=382';
 import { perchOf } from '../world/critters.js';
 import { cliffPerch } from '../world/vultures.js';
-import { drawLilies } from './lilies.js?v=381';
+import { drawLilies } from './lilies.js?v=382';
 import { padBy } from '../world/lilies.js';
-import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=381';
+import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=382';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
 // La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.

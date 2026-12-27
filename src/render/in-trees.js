@@ -9,9 +9,9 @@ import { TILE } from './terrain-render.js';
 import { hash } from '../core/rng.js';
 import { vnoise } from './noise.js';
 import { hueShade } from './pixel-light.js';
-import { pixelsOf, treeFrame, barkTones, isBare, VARIANTS } from './plants.js?v=381';
-import { nestsNow, drawNest, nestKey, KIND } from './bird-nests.js?v=381';
-import * as CRITTERS from './critters.js?v=381';
+import { pixelsOf, treeFrame, barkTones, isBare, VARIANTS } from './plants.js?v=382';
+import { nestsNow, drawNest, nestKey, KIND } from './bird-nests.js?v=382';
+import * as CRITTERS from './critters.js?v=382';
 
 const shade = (c, k) => { const [r, g, b] = hueShade(c & 255, (c >>> 8) & 255, (c >>> 16) & 255, k, 0.7); return (0xff000000 | (b << 16) | (g << 8) | r) >>> 0; };
 const canvasOf = (px, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer), w, h), 0, 0); return c; };

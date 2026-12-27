@@ -2,11 +2,11 @@
 // cerdo y oso. Cada uno con sus medidas, su andar, sus posturas, su cabeza y su color (el de sus genes), y lo que hace en
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=381';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=381';
-import { motion, bake, now, blink, clamp } from './rig-kit.js?v=381';
-import { babyScaled, chickPal } from './young.js?v=381';
-import { activity } from './rig.js?v=381';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=382';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=382';
+import { motion, bake, now, blink, clamp } from './rig-kit.js?v=382';
+import { babyScaled, chickPal } from './young.js?v=382';
+import { activity } from './rig.js?v=382';
 import { SPECIES } from '../data/species.js';
 
 const CREAM = '#f1ead8';
@@ -285,8 +285,8 @@ B.polar = { ...B.bear, hipH: 10, r: [5.5, 5.3, 5, 4.6], bk: [0, 0, 0.02, 0.04], 
 const E_TAIL = { rest: [1.9, 1.7, 1.6, 1.55], run: [2.6, 2.5, 2.4, 2.4], lie: [2.6, 2.9, 3.1, 3.1], up: [-2.9, -2.8, 3.0, 2.8] };
 const EPOSE = poses(E_TAIL, { head: [2.2, -0.6], walkHead: [2.4, -0.2], sn: 0, alertHead: [2.2, -2], gy: 2 });
 const EHEAD = { ground: false, f: 1, fx: [0, 0], snout: 0 };             // no agacha la cabeza ni las manos: para eso está la trompa
-B.elephant = { big: true, W: 60, H: 34, hipX: -5.2, shX: 5.6, hipH: 10.8, shH: 11.2, r: [4.4, 4.8, 4.8, 4.6], bk: [0.1, -0.06, -0.04, 0.16], neck: [2.6, -2], neckR: 3.6, headR: 4, fur: { n: 0.12, e: 0, s: 2.6 },
-  legs: legs(-5.8, 5.6, { a: 3.95, c: 2, w: 3, w2: 6, paw: 7, m: 9 }, { a: 3.95, c: 2, w: 3, w2: 6, paw: 7, m: 8 }).map(L => ({ ...L, px: -1.5 })),
+B.elephant = { big: true, W: 60, H: 34, hipX: -5.2, shX: 5.6, hipH: 10.8, shH: 11.2, r: [3.8, 4.5, 4.6, 4.5], bk: [-0.04, 0.04, -0.02, 0.18], neck: [2.6, -2], neckR: 3.6, headR: 4, fur: { n: 0.12, e: 0, s: 2.6 },
+  legs: legs(-5.8, 5.6, { a: 3.95, c: 2, w: 3, w2: 6, paw: 7, m: 9 }, { a: 3.95, c: 2, w: 3, w2: 6, paw: 7, m: 8 }).map(L => ({ ...L, pillar: true, m: L.front ? 9.5 : 11 })),
   gaits: { walk: { duty: 0.7, offs: [0, 0.5, 0.2, 0.7], stride: 3.6, lift: 0.9, bob: 0.4 }, run: { duty: 0.55, offs: [0, 0.5, 0.2, 0.7], stride: 5.4, lift: 1.4, bob: 0.7 } },   // no galopa: corre caminando rápido
   tail: { root: [-4.2, -1.8], n: 4, len: 1.7, w: [1, 0.6, 0.6, 1], rest: E_TAIL.rest, k: 5, grav: 40, col: (i, n) => (i === n ? '#2e2a2c' : null) },
   pose: { ...EPOSE, ...Object.fromEntries(['graze', 'eat', 'drink', 'root', 'browse', 'reach', 'dig', 'butt', 'bite'].map(k => [k, { ...EPOSE[k], ...EHEAD, h: 1, head: k === 'reach' ? [2.2, -1.6] : k === 'butt' || k === 'bite' ? [3, 1] : [2.4, 0.2] }])),
@@ -321,7 +321,7 @@ function trunkAt(act, mode, t, s, still) {
 function elephantHead(B, P, x, y) {
   const c = P.col, q = (P.k ?? 1) ** 2 / 2, T = B.tk ?? [...TRUNK.hang, 2.5], open = T[4] / 6, kid = !!P.baby, m = P.sex === 'M';
   const bx = x + 6.2 * q, by = y + 1.6 * q, floor = -1.2 * q;              // la trompa nace adelante, entre los ojos y la boca
-  const erx = (4.6 + 3.4 * open) * q, ery = (7.6 + 1.2 * open) * q, ex = x - (4.4 + 2.2 * open) * q, ey = y + 1.6 * q;
+  const erx = (5.4 + 3.2 * open) * q, ery = (8.8 + 1 * open) * q, ex = x - (4.4 + 2.2 * open) * q, ey = y + 1.6 * q;
   if (open > 0.7) flesh([[x + 1 * q, y - 3 * q, 3 * q], [x + 2.5 * q - 6 * open * q, y - 8 * q, 3.4 * q]], { base: c.earFar }, { plain: true });   // la otra oreja, abierta, asoma por arriba
   const tusk = far => {                                                  // el colmillo sale al lado de la trompa y sube en curva
     if (kid) return;
