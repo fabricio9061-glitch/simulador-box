@@ -392,6 +392,13 @@ Cómo se dibujan (v252, `render/build-kit.js`):
 
 El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redonda con fogón y aire entre las casas.
 
+### Corrales (v382, `bend` en `src/render/walls.js`)
+
+![Un corral, antes y desde la v382](img/corrales.jpg)
+
+- La cerca ocupa casillas en escalera, pero se dibuja como una línea: en cada esquina va de un lado de la casilla al otro por una curva, y en los tramos inclinados el cruce entre casillas se corre (`crossing`) para que quede derecha. Contra una puerta o una muralla cruza por el medio.
+- Un poste por casilla y dos travesaños, con los mismos tonos que la cerca derecha.
+
 ### Ruinas (v360, `src/render/ruins.js`)
 
 - No se dibujan una por una: se toma el edificio entero antes de pasarlo a dibujo (`houseArt`, `buildingArt`, `hallArt`, `campArt`, `wellArt`) y se lo rompe. Un edificio nuevo tiene sus ruinas solo.
