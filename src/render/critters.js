@@ -217,7 +217,7 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
   lily();                                                                 // los nenúfares: arriba de los peces y debajo de los patos y las ranas
   pace.k = k; pace.hold = layer === 'ground' && cam.z >= HD_Z; pace.dark = dark;
   if (layer === 'ground' && grid.critterState?.bergs?.length) {           // primero los que nadan, después el hielo, y arriba los que están parados en él
-    const top = [], low = []; for (const c of list) (!c.gone && ((STANDS.has(c.k) && !(c.z > 0.3) && onIce(grid, c.x, c.y)) || c.s === 'spy' || c.s === 'breach') ? top : low).push(c);
+    const top = [], low = []; for (const c of list) (!c.gone && ((STANDS.has(c.k) && !c.under && !(c.z > 0.3) && onIce(grid, c.x, c.y)) || c.s === 'spy' || c.s === 'breach') ? top : low).push(c);
     top.sort((a, b) => a.y - b.y); drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, low, k, true);
     drawBergs(ctx, grid, cam, vw, vh, timeMs, pick?.k === 'berg' ? pick.o : null); if (top.length) drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, top, k, true);
   } else drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k);
@@ -594,7 +594,7 @@ function drawTurtle(ctx, c, grid, cam, t, x, gy, y, S, timeMs) {
 // Los de la costa helada. En tierra, de costado (cold-bodies.js). En el mar, la foca y el pingüino se ven desde arriba, teñidos por el agua; al
 // oso le asoman el lomo y la cabeza.
 function drawCold(ctx, c, grid, x, gy, y, S, t, timeMs, tl) {
-  const face = c.face ?? 1, i = Math.floor(c.ry) * grid.w + Math.floor(c.rx), ice = !c.aloft && onIce(grid, c.x, c.y), wet = !ice && !c.aloft && !!grid.lakeWet?.[i] && (grid.lakeId?.[i] ?? -1) >= 0;
+  const face = c.face ?? 1, i = Math.floor(c.ry) * grid.w + Math.floor(c.rx), ice = !c.aloft && !c.under && onIce(grid, c.x, c.y), wet = !ice && !c.aloft && !!grid.lakeWet?.[i] && (grid.lakeId?.[i] ?? -1) >= 0;
   if (ice) tl = 0;
   if (c.k === 'polar') {
     const kid = c.young ? 1 : 0;

@@ -152,7 +152,7 @@ function target(grid, o, r, env, ice) {
     if (c.gone || c.aloft || Math.abs(c.x - o.x) > r || Math.abs(c.y - o.y) > r) continue;
     const id = c.k === 'pfish' ? FISH_ID[c.sp ?? 0] : c.k, fish = c.k === 'pfish'; let berg = null;
     if (fish ? !FISH.has(id) || (c.sz ?? 1) < 0.4 : !many[id]) continue;     // si quedan pocas, no las encuentra: se van a pescar
-    if (!fish && !seaAt(grid, c.x, c.y)) { berg = ice && c.k === 'seal' && !isPup(c, tick) && !cs.wash && tick > (cs.washNo ?? 0) ? bergAt(grid, c.x, c.y) : null; if (!berg) continue; }
+    if (!fish && !c.under && !seaAt(grid, c.x, c.y)) { berg = ice && c.k === 'seal' && !isPup(c, tick) && !cs.wash && tick > (cs.washNo ?? 0) ? bergAt(grid, c.x, c.y) : null; if (!berg) continue; }
     else if (!seaWetAt(grid, c.x, c.y)) continue;
     const meal = fish ? 0.7 : c.k === 'shark' ? 0.55 : c.k === 'seal' ? 2.6 : 1.5, d = gap(c, o) / Math.max(0.1, taste(o, id) * meal * (0.6 + huntSkill(o, fish ? 'fish' : id, ODDS[fish ? 'fish' : id]))) * (berg ? 0.45 : 1);
     if (d < bd) { bd = d; best = { c, id, berg }; }
@@ -165,7 +165,7 @@ function hunt(w, grid, rng, o, lead, pod, tick, env) {
   const c = o.prey?.c, id = o.prey?.id;
   if (!c || c.gone || --o.t <= 0) { if (c && !c.gone) { learnHunt(o, c.k === 'pfish' ? 'fish' : id, false); ate(o, id, false); } quit(o); return; }
   const fish = c.k === 'pfish';
-  if (!fish && !seaAt(grid, c.x, c.y)) {                                  // se trepó: si es un iceberg y están todas, la ola
+  if (!fish && !c.under && !seaAt(grid, c.x, c.y)) {                                  // se trepó: si es un iceberg y están todas, la ola
     const b = c.k === 'seal' && !o.wash ? bergAt(grid, c.x, c.y) : null, pw = env.cs.wash; quit(o);
     if (b && !pw && tick > (env.cs.washNo ?? 0) && (lead.vf ?? 1) < 0.9) callWash(grid, o, c, b, pod, tick, env.cs);
     return;

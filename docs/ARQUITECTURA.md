@@ -173,6 +173,13 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - **La familia de orcas** es `pod` (un número); la guía sale de `guide()`. Las demás se acomodan a su costado y `apart` no las deja encimarse. La ola es `critterState.wash`, con sus etapas (`look`, `line`, `rush`, `catch`). No se guarda: al abrir, la piensan de nuevo.
 - **Trampa:** `logTo` (`steer.js`) sigue derecho cuando no puede doblar, aunque ahí haya tierra. Los que no pueden salir del agua tienen que revisar después del paso (`glide` en `orcas.js`).
 
+### El mar helado (`world/ice-sea.js`, vNNN)
+- **No está en `map.bio`.** Es mar marcado en `map.painted` con `B.icesea`; `bio` sigue diciendo hondo o bajito. Para saber si una casilla lo es: `icyTile(map, i)` (o `icyAt`, que además descarta los lagos). Un bioma de agua nuevo con número mayor que `FIRST_LAND` se tomaría por tierra en medio juego. Si se levanta tierra ahí, sale nevada (`classify`).
+- `coldShore` suma `ice` (sus casillas), `chill` (a cuántas queda cada una) y `size` (cuánto lugar frío hay en total). Los cupos de focas, osos y peces miran `size`; los nidos de pingüino, solo la costa.
+- Las placas son icebergs con `flat`: están en la misma lista, `bergAt` las cuenta como piso, y dan un paso cada 4 ticks. `freezeSea` pone las que faltan, `floeRoom` dice cuántas. Para contar solo icebergs, `isBerg`.
+- `bergAt` busca en pedazos de 8x8 (`nearBy`), porque se lo llama miles de veces por tick.
+- **Bucear:** el que pesca pasa por debajo del hielo (`o.under`) y `surfacing` lo saca por el borde. **Trampa:** sin eso el hielo les corta el paso a los peces y los pingüinos se mueren de hambre. Si agregás algo que mire si una foca está arriba del hielo, descartá `c.under`.
+
 ### Los de la nieve (`world/winter-coat.js`, v380)
 
 - `NORTHERN` (`world/habitat.js`) son los que también viven en la nieve: `populate` pone ahí la primera manada. El que nació en la nieve lleva `brain.likes = B.frost`, y `kindId` lo trata como otra raza (`'deer~'`) para elegir adónde ir: su casa es la nieve y vuelve sola a ella.

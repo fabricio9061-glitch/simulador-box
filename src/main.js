@@ -19,7 +19,8 @@ import { relationsText } from './ai/relations.js';
 import { humanMindText } from './ai/human-mind.js';
 import { critterEthText } from './ai/critter-ethology.js';
 import { bodyText } from './ai/body.js';
-import { bergAt, bergInfo, bergsOf, firm } from './world/icebergs.js';
+import { bergAt, bergInfo, bergsOf, isBerg, freezeSea } from './world/icebergs.js';
+import { icyTile } from './world/ice-sea.js';
 import { iconHD, fitIcon } from './ui/icons-hd.js?v=390';
 import { lifeIcon } from './ui/icons-life.js?v=390';
 import { dreamSystem, dreamText } from './world/dreams.js';
@@ -224,7 +225,7 @@ let map = null, world = null, grid = null, rng = null, stats = null, village = n
 let treesDrawn = -1, bushesDrawn = 0, treesAt = -1e9;
 let maxRes = 2;                                                         // píxeles de dibujo por píxel de la página, como mucho (baja sola si el juego anda lento)
 let heightsDue = false, heightsAt = -1e9;
-let tool = TOOLS[0], terrainDirty = false, dpr = 1, selected = null, thing = null, brushSize = 3;
+let tool = TOOLS[0], terrainDirty = false, dryAt = 0, dpr = 1, selected = null, thing = null, brushSize = 3;
 
 // ---- mundo ----
 function regenerate() {
@@ -371,7 +372,7 @@ function bugsText() {
     + `<dt>Cazadores</dt><dd>${k.eagle} águilas · ${k.vulture} buitres · ${k.heron} garzas · ${k.shark} tiburones · ${k.whale} ballenas${k.calf ? ` (${k.calf} ballenitas)` : ''} · ${k.orca} orcas · ${String(Math.round(k.krill * 10) / 10).replace('.', ',')} t de krill · ${k.swallow} golondrinas · ${k.anteater} osos hormigueros · ${k.scorpion} escorpiones · ${grid.burrows?.length ?? 0} madrigueras</dd>`
     + `<dt>Costa y bosque</dt><dd>${k.turtle} tortugas marinas${k.hatchling ? ` (y ${k.hatchling} tortuguitas corriendo al mar)` : ''} · ${(grid.critterState?.turtleNests ?? []).length} nidos · ${k.crab} cangrejos · ${k.tortoise} tortugas de tierra · ${k.monkey} monos en ${(grid.critterState?.troops ?? []).length} tropas · ${k.jaguar} jaguares</dd>`
     + `<dt>Selva</dt><dd>${k.parrot} loros · ${k.toucan} tucanes · ${k.sloth} perezosos · ${k.piranha} pirañas</dd>`
-    + `<dt>Nieve</dt><dd>${k.seal} focas · ${k.penguin} pingüinos (${(grid.critterState?.penguinNests ?? []).length} nidos) · ${k.polar} osos polares · ${bergsOf(grid).filter(firm).length} icebergs</dd>`;
+    + `<dt>Nieve</dt><dd>${k.seal} focas · ${k.penguin} pingüinos (${(grid.critterState?.penguinNests ?? []).length} nidos) · ${k.polar} osos polares · ${bergsOf(grid).filter(isBerg).length} icebergs · ${bergsOf(grid).filter(b => b.flat).length} placas de hielo</dd>`;
 }
 // Contador que salta cuando sube o baja.
 function setCount(id, n) {
@@ -1313,7 +1314,7 @@ function frame(now) {
   const step = now - last;
   const ticks = menu.isOpen && !(menu.atHome && wild) ? 0 : clock.advance(now - last);   // con el menú abierto el mundo espera (el de muestra, sin partida, sí vive)
   last = now;
-  if (terrainDirty) { terrainDirty = false; const dry = tool.brush === 'raise' ? landTiles() : 0; classify(map, params.sea); if (dry) { feats.did('tierra', landTiles() - dry); lookFeats(); } map.version = (map.version ?? 0) + 1; heightsDue = true; syncGround(map, params.sea, grid); plantTrees(grid); terrainChanged(grid, world); bareRock(grid); growCacti(grid); if (tool.brush === 'waste') witherPainted(grid); if (tool.brush === 'frost') freeze(grid); noOverlap(grid, world, clock.tick); hoverAgain?.(); showStats(); }
+  if (terrainDirty) { terrainDirty = false; const dry = tool.brush === 'raise' ? landTiles() : 0; classify(map, params.sea); if (dry) { feats.did('tierra', landTiles() - dry); lookFeats(); } map.version = (map.version ?? 0) + 1; heightsDue = true; syncGround(map, params.sea, grid); plantTrees(grid); terrainChanged(grid, world); bareRock(grid); growCacti(grid); if (tool.brush === 'waste') witherPainted(grid); if (tool.brush === 'frost') freeze(grid); if (tool.brush === 'icesea' && grid.critterState) freezeSea(grid, Math.random, clock.tick, grid.critterState, 4, false, true); noOverlap(grid, world, clock.tick); hoverAgain?.(); showStats(); }
   if (heightsDue && now - heightsAt > 500) { heightsDue = false; heightsAt = now; raiseHeights(grid, params.sea); syncGround(map, params.sea, grid); }   // las cuestas y paredones, a lo sumo dos veces por segundo mientras se pinta
   // Cada sistema ve cada tick (los que corren cada N ticks no se saltean). Si el equipo no llega (x10 en un mundo lleno), se
   // deja para después en vez de trabar la pantalla: el mundo avanza un poco más lento, pero se mueve parejo.
@@ -1510,7 +1511,7 @@ function showInfo(sx, sy) {
       const st = lakeState(lk), dry = !grid.lakeWet[i];
       const ft = lk.sea || lk.fish > 0 || grid.critterState?.roe?.[lk.id] ? fishTally(grid, lk) : null;   // cuántos peces: grandes, alevines y huevos
       const ib = lk.sea && bergAt(grid, ...worldAt(sx, sy)), I = ib && bergInfo(grid, ib);
-      $('info').innerHTML = ib ? `<strong>Iceberg</strong>${I.up ? `Arriba hay ${I.up}` : I.stuck ? 'Encallado: tocó fondo' : 'Flotando a la deriva'} · Le queda el ${I.left}% del hielo` : lk.sea ? `<strong>Mar</strong>Agua salada · No potable · Peces de la costa: ${tallyText(ft)}` :
+      $('info').innerHTML = ib ? `<strong>${I.flat ? 'Placa de hielo' : 'Iceberg'}</strong>${I.up ? `Arriba hay ${I.up}` : I.flat ? 'Flotando en el mar helado' : I.stuck ? 'Encallado: tocó fondo' : 'Flotando a la deriva'}${I.flat ? '' : ` · Le queda el ${I.left}% del hielo`}` : lk.sea ? `<strong>${icyTile(map, i) ? 'Mar helado' : 'Mar'}</strong>Agua salada · No potable · Peces de la costa: ${tallyText(ft)}` :
         `<strong>${lk.name}</strong>${st === 'seco' ? 'Seco · lecho de barro' : `Agua dulce · Nivel ${Math.round(lk.level)}% · Potable · ${ft && (ft.big || ft.kid || ft.egg) ? `Peces: ${tallyText(ft)}` : 'sin peces'}`}${dry && st !== 'seco' ? ' · orilla seca' : ''}${grid.weather === 'rain' && st !== 'seco' ? ' · subiendo con la lluvia' : ''}${lk.spring ? (lk.level < 30 ? ' · lo alimentan vertientes: no se seca del todo' : '') : ' · sin vertiente: vive de la lluvia, en una seca se seca'}`;
     } else
     $('info').innerHTML = `<strong>${ah && isTermite(grid, ah) ? ah.name : map.oasis?.[i] ? 'Oasis' : BIOMES[map.bio[i]].name}</strong>${h >= 0 ? 'Altura ' + h + ' m' : 'Profundidad ' + -h + ' m'}${grass}${ore}${cave}${bees}${volcText}${farm}${build}${pen}`;
@@ -1537,7 +1538,7 @@ stage.addEventListener('pointerup', e => {
 stage.addEventListener('pointercancel', e => { endTouch(e); release(); dropWaiting(); dragging = false; });
 stage.addEventListener('wheel', e => { if (e.target.closest('.summary, .toolbar, .panel')) return; e.preventDefault(); cam.zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.offsetX, e.offsetY); }, { passive: false });
 const landTiles = () => { let n = 0; for (const b of map.bio) if (b >= FIRST_LAND) n++; return n; };
-function paintAt(sx, sy) { const [tx, ty] = tileAt(sx, sy); brush(map, tx, ty, brushSize, tool.brush); terrainDirty = true; sound.brush(tool.brush); }
+function paintAt(sx, sy) { const [tx, ty] = tileAt(sx, sy); brush(map, tx, ty, brushSize, tool.brush); terrainDirty = true; sound.brush(tool.brush); if (tool.brush === 'icesea' && performance.now() > dryAt) { const L = grid.lakes?.[grid.lakeId?.[ty * map.W + tx]]; if (!L?.sea) { dryAt = performance.now() + 3000; toast(L ? 'Ese es un lago de agua dulce: el mar helado va en el mar' : 'El mar helado va en el mar: tocá el agua salada'); } } }
 // Marca casillas de granja con el tamaño del pincel; los aldeanos las aran, siembran y cosechan.
 function zoneAt(sx, sy) {
   const [tx, ty] = tileAt(sx, sy), r = Math.max(0, brushSize - 1);
@@ -1718,6 +1719,9 @@ function clutchAt(wx, wy, r) {
 function bergCard(b) {
   if (!bergsOf(grid).includes(b)) return null;
   const I = bergInfo(grid, b);
+  if (I.flat) return withTiles({ img: lifeIcon('iceberg'), title: 'Placa de hielo', act: I.up ? `Arriba hay ${I.up}` : 'Flotando en el mar helado',
+    body: '<p>Agua de mar congelada, con nieve arriba. Es chata y flota suelta entre las otras: el viento la empuja despacio. Mientras siga en el mar helado se vuelve a congelar; si queda afuera, se deshace.</p><p>Es la casa de las focas y los osos polares, que caminan y nadan de placa en placa. Los pingüinos se suben a descansar y a salvarse de las orcas. Todos van y vienen a la costa cuando quieren.</p>' },
+  [res('water', 'Hielo', I.left / 100, '#8fd0ee', null, 'cuánto creció. Al 100% ya es una placa entera.')]);
   return withTiles({ img: lifeIcon('iceberg'), title: 'Iceberg', act: I.up ? `Arriba hay ${I.up}` : I.stuck ? 'Encallado: tocó fondo' : 'Flotando a la deriva',
     body: `<p>Un pedazo que se desprendió de la costa helada ${I.days < 1 ? 'hoy' : I.days === 1 ? 'ayer' : `hace ${I.days} días`}. Casi todo el hielo está abajo del agua: lo que se ve es apenas la punta. Lo lleva la corriente y se derrite de a poco, más rápido cuanto más se aleja del frío.</p><p>Las focas y los pingüinos se suben a descansar y a salvarse de las orcas y los tiburones. Los osos polares, a esperar que se asome una foca.</p>` },
   [res('water', 'Hielo', I.left / 100, '#8fd0ee', null, 'cuánto le queda. Al final se derrite del todo.')]);

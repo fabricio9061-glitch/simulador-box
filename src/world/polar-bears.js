@@ -24,14 +24,14 @@ import { sealAshore, isPup } from './seals.js';
 const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
 const WALK = 0.018, SNEAK = 0.012, RUSH = 0.085, SWIM = 0.03, ODDS = { seal: 0.28, pup: 0.75, surface: 0.32, penguin: 0.14, chick: 0.4 };
 export const newPolar = (sex, x, y, rng, extra = {}) => ({ k: 'polar', x, y, z: 0, s: 'walk', t: 0, face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, sex, ph: rng() * 6, tx: x, ty: y, ...extra });
-export const polarRoom = grid => { const n = coldShore(grid).land.length; return n < 20 ? 1 : n < 60 ? 2 : 3; };
+export const polarRoom = grid => { const n = coldShore(grid).size; return n < 20 ? 1 : n < 60 ? 2 : n < 100 ? 3 : 4; };
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // La presa que le conviene: una foca en la orilla, una que asoma al lado del borde, o un pingüino distraído.
 function prey(grid, o, r, tick) {
   let best = null, bd = r;
   for (const c of grid.critters) {
-    if (c.gone || c.aloft || (c.k !== 'seal' && c.k !== 'penguin')) continue;
+    if (c.gone || c.aloft || c.under || (c.k !== 'seal' && c.k !== 'penguin')) continue;
     const d0 = gap(c, o); if (d0 > r) continue;
     let kind = null;
     if (c.k === 'seal') kind = isPup(c, tick) ? 'pup' : sealAshore(c) ? 'seal' : null;
@@ -86,14 +86,14 @@ export function polarStep(w, grid, rng, o, tick, env) {
   think(w, grid, rng, o, tick, env, r !== false || o.t <= 0);
 }
 function think(w, grid, rng, o, tick, env, idle) {
-  const hungry = (o.vf ?? 1) < 0.72, dead = (o.vf ?? 1) < 0.85 ? carrion(w, grid, o, tick) : null, p = hungry ? prey(grid, o, (o.vf ?? 1) < 0.35 ? 24 : 13, tick) : null, { land } = coldShore(grid);
-  const want = decide(o, tick, rng, { can: ['Rest', 'Sleep', 'Explore', ...(dead != null ? ['Eat'] : []), ...(hungry && (p || land.length) ? ['Hunt'] : [])], prey: p ? 1 : 0.45, food: dead != null ? 1 : 0, huntBelow: 0.72, night: env.night, add: { Rest: env.night ? 0.15 : 0.02, Explore: env.night ? -0.1 : 0.12 } });
+  const hungry = (o.vf ?? 1) < 0.72, dead = (o.vf ?? 1) < 0.85 ? carrion(w, grid, o, tick) : null, p = hungry ? prey(grid, o, (o.vf ?? 1) < 0.35 ? 24 : 13, tick) : null, { land, ice } = coldShore(grid);
+  const want = decide(o, tick, rng, { can: ['Rest', 'Sleep', 'Explore', ...(dead != null ? ['Eat'] : []), ...(hungry && (p || land.length || ice.length) ? ['Hunt'] : [])], prey: p ? 1 : 0.45, food: dead != null ? 1 : 0, huntBelow: 0.72, night: env.night, add: { Rest: env.night ? 0.15 : 0.02, Explore: env.night ? -0.1 : 0.12 } });
   if (want === 'Eat') { o.meal = dead; o.s = 'scav'; o.t = 2600; return; }
   if (want === 'Hunt') {
     if (p) { o.prey = p; o.s = 'stalk'; o.t = 1100; return; }
     if (o.go === 'edge' && !idle) return;
     const near = land.map(i => ({ x: i % grid.w + 0.5, y: ((i / grid.w) | 0) + 0.55 })).map(q => ({ ...q, d: gap(q, o) + rng() * 9 })).sort((a, b) => a.d - b.d)[0];   // a esperar en el borde
-    const berg = rng() < 0.45 ? iceNear(grid, rng, o, 16, (b, x, y) => grid.critters.some(c => c.k === 'seal' && !c.gone && Math.hypot(c.x - x, c.y - y) < 5) ? 6 : 0) : null;
+    const berg = rng() < (ice.length ? 0.7 : 0.45) ? iceNear(grid, rng, o, 16, (b, x, y) => grid.critters.some(c => c.k === 'seal' && !c.gone && Math.hypot(c.x - x, c.y - y) < 5) ? 6 : 0) : null;
     if (berg) { o.go = 'edge'; o.tx = berg.x; o.ty = berg.y; o.t = 1500; return; }              // o arriba de un iceberg: es otro borde donde esperar
     if (near) { o.go = 'edge'; o.tx = near.x; o.ty = near.y; o.t = 1500; return; }
   }
@@ -101,6 +101,8 @@ function think(w, grid, rng, o, tick, env, idle) {
   o.go = null;
   if ((want === 'Rest' || want === 'Sleep') && !seaAt(grid, o.x, o.y)) { o.s = 'rest'; o.t = 800 + Math.floor(rng() * 1400); return; }
   const other = grid.critters.find(c => c !== o && c.k === 'polar' && !c.gone && !c.young && c.mom !== o && gap(c, o) < 9);   // los grandes se evitan
+  const floe = ice.length && rng() < (land.length ? 0.5 : 1) ? iceNear(grid, rng, o, land.length ? 14 : 40, b => rng() * 9 - Math.max(0, 14 - (other ? gap(b, other) : 14))) : null;
+  if (floe) { o.tx = floe.x; o.ty = floe.y; o.t = 1500; return; }        // de placa en placa, por el mar helado
   const from = land.length ? land : null; let best = null, bs = 1e9;
   for (let k = 0; k < 16; k++) {
     const i = from ? from[Math.floor(rng() * from.length)] : -1, x = from ? i % grid.w + 0.5 + (rng() - 0.5) * 7 : o.x + (rng() - 0.5) * 24, y = from ? ((i / grid.w) | 0) + 0.5 + (rng() - 0.5) * 7 : o.y + (rng() - 0.5) * 24;
@@ -163,21 +165,21 @@ export function polarDay(grid, rng, list, tick, env, cs) {
     for (let k = 0; k < n; k++) list.push(newPolar(rng() < 0.5 ? 'M' : 'F', f.x - 0.5, f.y + (k ? 0.25 : -0.2), rng, { young: true, mom: f, born: tick, vf: 0.8, sz: 0.35, side: k ? 1 : -1 }));
     news ??= n === 2 ? 'Nacieron dos ositos polares: siguen a su madre a todos lados' : 'Nació un osito polar: sigue a su madre a todos lados';
   }
-  const { land } = coldShore(grid), F = grown.some(c => c.sex === 'F'), seals = list.filter(c => c.k === 'seal' && !c.gone).length;
-  if (land.length >= ENOUGH && seals >= 4 && (!F || !males.length) && grown.length < polarRoom(grid) && tick - (cs.polarIn ?? -1e9) > 6 * DAY) {
+  const C = coldShore(grid), land = C.land.length ? C.land : C.ice, F = grown.some(c => c.sex === 'F'), seals = list.filter(c => c.k === 'seal' && !c.gone).length;
+  if (C.size >= ENOUGH && seals >= 4 && (!F || !males.length) && grown.length < polarRoom(grid) && tick - (cs.polarIn ?? -1e9) > 6 * DAY) {
     cs.polarIn = tick; const i = land[Math.floor(rng() * land.length)], p = seaBy(grid, i % grid.w, (i / grid.w) | 0, 3) ?? [i % grid.w + 0.5, ((i / grid.w) | 0) + 0.5];
     list.push(newPolar(F ? 'M' : 'F', p[0], p[1], rng, { born: tick - Math.floor((2 + rng() * 4) * YEAR), vf: 0.7 })); news ??= 'Llegó nadando un oso polar a la costa helada';
   }
   return news;
 }
 export function initPolars(grid, rng, list, tick) {
-  const { land } = coldShore(grid); if (land.length < ENOUGH) return;
+  const C = coldShore(grid), land = C.land.length ? C.land : C.ice; if (C.size < ENOUGH) return;
   for (let k = 0; k < Math.min(2, polarRoom(grid)); k++) { const i = land[Math.floor((k + 0.3 + rng() * 0.4) / 2 * land.length)]; list.push(newPolar(k ? 'M' : 'F', i % grid.w + 0.5, ((i / grid.w) | 0) + 0.55, rng, { born: tick - Math.floor((2 + rng() * 4) * YEAR), vf: 0.85 })); }
 }
 export function releasePolar(grid, x, y, rng, tick) {
   const near = grid.critters.filter(c => c.k === 'polar' && !c.gone && !c.young), sex = near.filter(c => c.sex === 'F').length <= near.filter(c => c.sex === 'M').length ? 'F' : 'M';
   grid.critters.push(newPolar(sex, x + 0.5, y + 0.55, rng, { vf: 0.75, born: tick - Math.floor(3 * YEAR) }));
-  return coldShore(grid).land.length < ENOUGH ? 'Un oso polar: caza focas en la costa nevada, y en esta isla no hay. Va a comer lo que encuentre muerto' : `${sex === 'F' ? 'Una osa' : 'Un oso'} polar: espera quieto al borde del agua a que se asome una foca`.replace('osa polar: espera quieto', 'osa polar: espera quieta');
+  return coldShore(grid).size < ENOUGH ? 'Un oso polar: caza focas en la costa nevada y en el mar helado, y en esta isla no hay. Va a comer lo que encuentre muerto' : `${sex === 'F' ? 'Una osa' : 'Un oso'} polar: espera quieto al borde del agua a que se asome una foca`.replace('osa polar: espera quieto', 'osa polar: espera quieta');
 }
 
 // ---- la ficha ----
@@ -185,7 +187,7 @@ export function polarDoing(grid, c) {
   if (seaAt(grid, c.x, c.y)) return 'nadando por el mar helado';
   if (c.young && c.mom) return c.s === 'eat' ? 'comiendo de lo que cazó su madre' : c.s === 'rest' ? 'mirando lo que hace su madre' : 'siguiendo a su madre';
   const f = c.sex === 'F';
-  if (iceOf(grid, c) && (c.s === 'wait' || c.s === 'rest')) return c.s === 'wait' ? `${f ? 'quieta' : 'quieto'} en el borde de un iceberg, esperando que se asome una foca` : `${f ? 'echada' : 'echado'} arriba de un iceberg`;
+  if (iceOf(grid, c) && (c.s === 'wait' || c.s === 'rest')) return c.s === 'wait' ? `${f ? 'quieta' : 'quieto'} en el borde del hielo, esperando que se asome una foca` : `${f ? 'echada' : 'echado'} arriba del hielo`;
   return { wait: `${f ? 'quieta' : 'quieto'} al borde del agua, esperando que se asome una foca`, stalk: `${f ? 'agachada' : 'agachado'}, arrimándose despacio`, pounce: '¡saltando sobre su presa!', eat: 'comiendo', took: 'con una foca que acaba de cazar', scav: 'siguiendo el olor de un animal muerto', rest: `${f ? 'echada' : 'echado'}: descansa mucho para no gastar energía` }[c.s] ?? (c.go === 'edge' ? 'yendo al borde del agua a esperar focas' : 'caminando por la costa');
 }
 export function polarInfo(grid, c) {

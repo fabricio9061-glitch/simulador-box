@@ -69,6 +69,7 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, u
 | Playa | `#e8d58a` | Montaña | `#7b7f87` |
 | Sabana | `#b9c35b` | Nieve | `#f2f4f7` |
 | Desierto | `#dca764` | Tierra radiactiva | `#8d8672` |
+| Mar helado, de la orilla a lo hondo | `#cee2ea` a `#1e385e` (`ICE` en `water.js`) | Hielo suelto (`BRASH`) | `#70a0be` `#b0d0e2` `#d8eaf3` `#f2f8fc` |
 | Tierra nevada en el mapa | `#dfe9f2` | Tierra nevada en la vista previa (`tag`) | `#b9d2e6` |
 | Selva (suelo) | `#2c7348` | Selva en la vista previa (`tag`) | `#1f6a4c` |
 | Cerezal (pasto) | `#7fb356` | Cerezal en la vista previa (`tag`) | `#eba6c0` |
@@ -301,6 +302,10 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - **Loro, tucán y perezoso** (`render/jungle-birds-body.js`, `sloth-body.js`, v364): el loro, rojo con franja amarilla y azul en el ala, cara blanca y cola larga que cuelga bajo la rama; el tucán, negro con garganta crema, aro celeste en el ojo y pico naranja de punta negra; el perezoso, pardo con pintas verdes de algas y antifaz oscuro, colgado de una rama que se dibuja con él. La piraña es ancha, oscura y de panza colorada.
 - **La orca** (v386): `orcaAbove` en `from-above.js` (nadando, 60 puntos) y `orcaDraw` en `rig-water.js` (de costado: saltando, asomada, varada). Negro azulado, nunca negro puro; la mancha del ojo y la montura gris se tiñen menos que el lomo para que se reconozca bajo el agua. La aleta del lomo sale para arriba de la pantalla cuando asoma: el doble de alta en el macho grande.
 - **El iceberg** (`render/icebergs.js`, v386): se pinta una vez, a 32 puntos por casilla, y se vuelve a pintar cuando se achicó. La tapa nevada va en su lugar exacto del mapa (ahí pisan los animales); abajo, la pared de hielo azul que mira al sur, la línea de espuma y un borde verde azulado de lo que sigue hundido. El pico va siempre atrás, para no tapar a nadie. Orden: los que nadan, el hielo, la ola y arriba los que están parados.
+- **El mar helado** (vNNN): el agua es más gris y casi sin olas, con pedacitos de hielo en manchones y agua abierta en el medio (`water.js`, 8 puntos por casilla; parejos y chiquitos parecían papel picado). Encima flotan las **placas** (`b.flat` en `render/icebergs.js`): chatas, con lados rectos y esquinas, una pared de solo 3 puntos, cordones de hielo y charcos celestes. El pico de los icebergs es alto (hasta 84 puntos) para que no se confundan con ellas.
+
+![El mar helado](img/mar-helado.jpg)
+
 - **El pelaje de invierno** (`hue` en `render/beasts.js`, v380): blanco apenas frío con sombras gris azuladas y borde gris, para que se despegue de la nieve. Cambia por partes: patas, hocico, orejas, flancos y al final el lomo, con manchas blancas a medio mudar.
 - **Cerdo hormiguero** (`B.aardvark` en `render/beasts.js`, v390): lomo arqueado y ancas pesadas, cola gruesa que se afina, hocico largo de punta chata, orejas de conejo rosadas por dentro, piel entre gris y rosada con las patas más oscuras y uñas claras. Al comer, la lengua rosada entra y sale (`food: 'tongue'`).
 - **Escorpión** (`render/scorpion-body.js`, v385): color miel sobre la arena, ocho patas finas que pisan de a una, pinzas largas y la cola de cinco anillos curvada sobre el lomo con el aguijón oscuro. Las crías, más claras; de recién nacidas van en el lomo de la madre. De noche se pinta con otra paleta, verde azulada (`glow`): los de verdad brillan así con la luna, y con los colores de día se perdían en la arena oscura. Si se lo hace más gordo o con patas gruesas parece un oso. La cueva es una boca en medialuna con un montoncito de arena clara adelante (`paintScorpionHole` en `render/nests.js`).

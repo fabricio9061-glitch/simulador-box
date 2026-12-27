@@ -7,6 +7,7 @@
 //    lagos no hay olas: el agua apenas lame la orilla. Se calcula solo en la franja de la costa que está en pantalla.
 import { TILE, aroundMap } from './terrain-render.js?v=390';
 import { FIRST_LAND } from '../world/biomes.js';
+import { icyTile } from '../world/ice-sea.js';
 import { hash } from '../core/rng.js';
 import { bayer } from './noise.js';
 import { noiseAt, plateAt } from './lava-texture.js?v=390';
@@ -16,6 +17,7 @@ const BAND = 22, WASH = 7;                         // hasta dónde llega la romp
 // De la orilla a lo hondo. El mar es turquesa sobre la arena; el lago, más verdoso y oscuro.
 const SEA = [[158, 216, 196], [118, 201, 199], [82, 180, 201], [58, 156, 196], [46, 131, 184], [39, 108, 166], [33, 88, 146], [28, 71, 127], [24, 59, 110]];
 const LAKE = [[128, 184, 172], [94, 164, 172], [70, 144, 170], [54, 124, 160], [44, 105, 147], [36, 88, 130], [30, 74, 114]];
+const ICE = [[206, 226, 234], [160, 198, 218], [116, 164, 196], [84, 134, 174], [64, 110, 153], [51, 92, 136], [42, 77, 120], [36, 66, 106], [30, 56, 94]];   // el mar helado: más gris y más frío
 const rgba = (r, g, b, a = 255) => ((a << 24) | (b << 16) | (g << 8) | r) >>> 0;
 const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -25,12 +27,12 @@ const tones = ramp => [-1, 0, 1].map(l => Uint32Array.from({ length: ramp.length
   const a = ramp[k >> 1], b = ramp[(k + 1) >> 1], f = 1 + l * 0.055;
   return rgba(...a.map((v, i) => Math.round(clamp((v + b[i]) / 2 * f, 0, 255))));
 }));
-const T_SEA = tones(SEA), T_LAKE = tones(LAKE);
+const T_SEA = tones(SEA), T_LAKE = tones(LAKE), T_ICE = tones(ICE), BRASH = [[112, 160, 190], [176, 208, 226], [216, 234, 243], [242, 248, 252]].map(c => rgba(...c));   // y los pedacitos de hielo que flotan: canto en sombra, y de gris a blanco
 
 const MUD = [rgba(98, 74, 52), rgba(136, 106, 72), rgba(149, 118, 81), rgba(108, 82, 56)];   // húmedo, seco, seco claro, grieta
 
 let W = 0, H = 0, map = null, seaLvl = 0, verKey = '', stamp = 0;
-let code = null, dry = null, elev = null, soft = null, lake = null, open = null;      // por casilla: tierra o agua, ¿barro de lago que bajó?, altura, orilla suavizada, ¿lago?, qué tan abierto es el mar
+let code = null, dry = null, elev = null, soft = null, lake = null, open = null, icy = null;      // por casilla: tierra o agua, ¿barro de lago que bajó?, altura, orilla suavizada, ¿lago?, qué tan abierto es el mar
 let dist = null, band = null;                                             // por punto: distancia a la orilla (en cuartos; negativa = tierra). Por casilla: ¿tiene rompiente?
 let body = null, deepMask = null, lowMask = null;                         // cuerpo del agua, dónde hay oleaje y dónde se ve el fondo
 
@@ -52,16 +54,16 @@ export function syncWater(m, sea, grid) {
   verKey = key; map = m; seaLvl = sea; W = m.W; H = m.H;
   const N = W * H, id = grid.lakeId, wet = grid.lakeWet;
   if (fresh || code?.length !== N) {
-    code = new Uint8Array(N); dry = new Uint8Array(N); elev = new Float32Array(N); soft = new Float32Array(N); lake = new Uint8Array(N); open = new Float32Array(N); band = new Uint8Array(N);
+    code = new Uint8Array(N); dry = new Uint8Array(N); elev = new Float32Array(N); soft = new Float32Array(N); lake = new Uint8Array(N); open = new Float32Array(N); icy = new Uint8Array(N); band = new Uint8Array(N);
     dist = new Int8Array(N * TX * TX);
     body = canvasOf(W * TX, H * TX); deepMask = canvasOf(W * 2, H * 2); lowMask = canvasOf(W * 2, H * 2);
   }
   let x0 = fresh ? 0 : W, y0 = fresh ? 0 : H, x1 = fresh ? W - 1 : -1, y1 = fresh ? H - 1 : -1;
   for (let i = 0; i < N; i++) {
     const land = m.bio[i] >= FIRST_LAND, L = id && id[i] >= 0 ? grid.lakes[id[i]] : null, c = land || (L && !wet[i]) ? 1 : L && !L.sea ? 2 : 0;   // 0 mar, 1 tierra o barro, 2 lago
-    const mud = c === 1 && !land ? 1 : 0;
-    if (c === code[i] && m.elev[i] === elev[i] && mud === dry[i]) continue;
-    code[i] = c; dry[i] = mud; elev[i] = m.elev[i];
+    const mud = c === 1 && !land ? 1 : 0, ic = c === 0 && icyTile(m, i) ? 1 : 0;
+    if (c === code[i] && ic === icy[i] && m.elev[i] === elev[i] && mud === dry[i]) continue;
+    code[i] = c; dry[i] = mud; icy[i] = ic; elev[i] = m.elev[i];
     const x = i % W, y = (i / W) | 0;
     if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
   }
@@ -125,7 +127,7 @@ function paintBody(tx0, ty0, tx1, ty1) {
       }
       const fx = (X + 0.5) / TX, fy = (Y + 0.5) / TX, dep = clamp((seaLvl - lerpT(elev, fx, fy)) / 0.2, 0, 1);
       const rim = Math.min(X, Y, IW - 1 - X, H * TX - 1 - Y) / (TX * 7);   // hacia el borde del mapa, igual que el mar de afuera
-      const ramp = lk ? T_LAKE : T_SEA, top = ramp[0].length - 1;
+      const cold = lk ? 0 : lerpT(icy, fx, fy), ice = cold > 0 && cold + (n1 - 0.5) * 0.9 + dd * 0.12 > 0.5, ramp = lk ? T_LAKE : ice ? T_ICE : T_SEA, top = ramp[0].length - 1;
       let f;                                                               // tono, en medios pasos
       if (lk) f = 0.5 + Math.min(D * 0.36, 7) + dep * 4;
       else { f = 0.3 + Math.min(D * 0.27, 5.2) + dep * 12.5; if (rim < 1) f = f * rim + top * (1 - rim); }
@@ -143,13 +145,17 @@ function paintBody(tx0, ty0, tx1, ty1) {
       }
       if (!lit) { const g = noiseAt(X * 0.5 + 1.5, Y * 0.5 + 1.5) - n1; if (g > 0.075) lit = -1; else if (g < -0.075) lit = 1; }   // lomas y pozos del fondo, con la luz de arriba a la izquierda
       p[o] = ramp[lit + 1][clamp(Math.round(f), 0, top)];
+      if (cold > 0.3 && D > 3) {                                          // el hielo suelto entre las placas: en manchones, con agua abierta en el medio
+        const much = (noiseAt(X * 0.13 + 21, Y * 0.17 + 65) - 0.5) * 2.1 + cold * 0.36 - 0.05, q = plateAt(X * 0.95 + 11, Y * 1.3 + 40), id = q.id, in2 = 0.2 + id * 0.3;
+        if (id < much && q.crack > in2) { const lit = q.lit, foot = plateAt(X * 0.95 + 11, Y * 1.3 + 41.3).crack <= in2; p[o] = BRASH[foot ? 0 : lit > 0.6 ? 3 : lit > 0.35 ? 2 : 1]; }
+      }
     }
     band[i] = has;
     for (let q = 0; q < 4; q++) {                                          // dónde va cada dibujo de la superficie
       const a = q & 1, b = q >> 1, D = d[((ty - ty0) * TX + b * half + 2) * bw + (tx - tx0) * TX + a * half + 2], o = (((ty - ty0) * 2 + b) * lw + (tx - tx0) * 2 + a) * 4 + 3;
       const dep = clamp((seaLvl - elev[i]) / 0.2, 0, 1), rim = Math.min(tx, ty, W - 1 - tx, H - 1 - ty) / 6;
       if (D < 0) continue;
-      dm.data[o] = lk ? clamp((D - 4) / 14, 0, 1) * 105 : clamp((D - 10) / 26, 0, 1) * (110 + 145 * Math.max(dep, 1 - rim));
+      dm.data[o] = lk ? clamp((D - 4) / 14, 0, 1) * 105 : clamp((D - 10) / 26, 0, 1) * (110 + 145 * Math.max(dep, 1 - rim)) * (icy[i] ? 0.35 : 1);   // entre el hielo casi no hay olas
       lm.data[o] = clamp(D / 4, 0, 1) * clamp(1.15 - dep * 1.9 - (lk ? 0.35 : 0), 0, 1) * clamp(rim, 0, 1) * 255;
     }
   }
