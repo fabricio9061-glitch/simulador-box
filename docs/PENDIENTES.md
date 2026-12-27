@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v448 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v449 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -229,7 +229,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 
 - **Publicar en Steam** (meta del dueño, 2026-12-24). Hecho: el programa de Windows (v237) y los sprites en la placa de video (v240). Los logros están en el juego desde la v280; falta cargarlos en Steam (mismos `id`) y avisarle cuando se gana uno. Propuesto, sin respuesta: tutorial y guardado en la nube de Steam (la carpeta `partidas` ya está lista para eso). Lo que se paga, la cuenta de Steam y pasar el repositorio a privado los decide él. El `.exe` no está firmado: fuera de Steam, Windows muestra un aviso la primera vez.
 - **Hachas y picos:** el aldeano todavía los toma del almacén sin caminar hasta ahí (`src/ai/jobs/villager-jobs.js`). La azada y la lanza sí se van a buscar.
-- **Zorros:** que la madre mude a los cachorros en la boca cuando le molestan la madriguera (idea, no pedido).
+- **Zorra que muda a los cachorros, hecha en la v449.** Probado con una camada puesta a propósito en 2026, 11 y 777 y la madre asustada a mano: cava la nueva y los lleva de a uno, sin perder ninguno. Una de siete pruebas terminó sin mudanza y no se encontró por qué. Falta ver: cada cuánto se mudan solas en una partida larga y qué hace si ya son grandes (la siguen a pie).
 
 ## Para revisar
 
