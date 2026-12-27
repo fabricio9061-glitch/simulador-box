@@ -2,7 +2,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { BUILD } from './build.js';
 import { lifeStage } from '../entities/spawn.js';
-import { pensOf } from './ranch.js?v=478';
+import { pensOf } from './ranch.js?v=480';
 
 // Metas de la aldea: el líder no solo reacciona, se propone algo y lo va cumpliendo por pasos. Cada paso pone a más
 // gente en la tarea que hace falta (talar, minar, sembrar, construir, domar). Cuando un paso se cumple pasa al
