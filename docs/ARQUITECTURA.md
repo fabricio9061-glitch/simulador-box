@@ -197,6 +197,13 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Las madrigueras son las de `world/warren.js`, con `cap: 0` en `KIND`: no guardan comida, así que con lluvia o de noche aguantan adentro con más hambre que un conejo.
 - **Trampa:** si el tejón tiene a la suricata como presa, el grupo se pasa el día escondido. Por eso no está en su lista.
 
+### Serpientes (`data/snake-kinds.js`, `data/snakes.js`, `ai/snakes.js`, v391)
+
+- La culebra conserva el id `snake` (por las partidas viejas). Las otras son `viper`, `cobra` y `boa`. **No preguntes `id === 'snake'`:** usá `isSnake(id)`, y `VENOMOUS` para el veneno. `cada(v)` llena una tabla para las tres nuevas.
+- Marcas en `Brain`: `buried` (víbora bajo la arena), `perched` (árbol donde está la boa), `toLay` (huevos por poner). `Mover.stroke` es que nada por gusto: `flood.js` no la saca del agua.
+- `BurySand` y `Perch` esperan quietas; `lurk` avisa a `Hunt` cuando algo pasa cerca. La boa agarra en `Hunt` y sigue en `squeeze`. `eggLayer` en la especie hace que la preñez termine en `LayEggs`, en un lugar despejado (`openSpot`).
+- `ai/wants.js` saca los nombres de `JOBS`, en `systems/ai.js`: una tabla de tareas nueva se suma solo ahí. **Trampa:** dos tareas con el mismo nombre en tablas distintas se tapan.
+
 ### Cerdo hormiguero (`ai/aardvarks.js`, `data/diggers.js`, v390)
 
 - `OpenMound` lo lleva al termitero que huele o recuerda; al abrirlo deja `a.open` (cuándo) y `a.side` (de qué lado) en el hormiguero. `termiteLook` suma 8 o 16 según el lado y `plants.js` pinta el boquete. Lo cierra `antDay`. Se va con 12 termitas o menos: si no, entre él y el oso hormiguero vacían la sabana.

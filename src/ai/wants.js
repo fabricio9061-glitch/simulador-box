@@ -3,28 +3,12 @@
 // criaturas que deciden con ai/critter-brain.js, de c.why. Las que todavía siguen su rutina por estados (los bichos, la
 // garza, el tiburón...) muestran lo que les pide el cuerpo y el carácter en este momento: hambre, sed, cansancio, sueño,
 // miedo por lo que recuerdan, ganas de explorar o de estar con los suyos.
-import { JOBS as ANIMAL_JOBS } from './jobs/animal-jobs.js';
-import { VILLAGER_JOBS } from './jobs/villager-jobs.js';
-import { HUMAN_JOBS } from './jobs/human-jobs.js';
-import { VITAL_JOBS } from './jobs/vital-jobs.js';
-import { ETHOLOGY_JOBS } from './jobs/ethology-jobs.js';
-import { MIND_JOBS } from './jobs/mind-jobs.js';
-import { SETTLE_JOBS } from './jobs/settle-jobs.js';
-import { FILL_JOBS } from './jobs/fill-jobs.js';
-import { FAREWELL_JOBS } from './jobs/farewell-jobs.js';
-import { COAL_JOBS } from './jobs/coal-jobs.js';
-import { WHALE_JOBS } from './jobs/whale-jobs.js?v=390';
-import { TOGETHER_JOBS } from './jobs/together-jobs.js?v=390';
-import { RUIN_JOBS } from './jobs/ruin-jobs.js?v=390';
-import { ORDER_JOBS } from './jobs/order-jobs.js?v=390';
-import { TEMPER_JOBS } from './temper.js';
-import { STAND_JOBS } from './stand.js';
+import { JOBS } from '../systems/ai.js';                           // todas las tareas que hay, con su nombre
 import { WANTS } from './critter-brain.js';
 import { WANT_OF } from './need-words.js';
 import { mindOfC, sensesOf } from '../world/critter-mind.js';
 import { dangerAt } from './mind.js';
 
-const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...MIND_JOBS, ...SETTLE_JOBS, ...FILL_JOBS, ...COAL_JOBS, ...WHALE_JOBS, ...FAREWELL_JOBS, ...TOGETHER_JOBS, ...RUIN_JOBS, ...ORDER_JOBS, ...TEMPER_JOBS, ...STAND_JOBS };
 const pct = list => { const tot = list.reduce((t, [, s]) => t + Math.max(0, s), 0) || 1; return list.map(([k, s]) => [k, Math.round(Math.max(0, s) / tot * 100)]); };
 const lower = s => s ? s[0].toLowerCase() + s.slice(1) : s;
 // Animal grande o aldeano.

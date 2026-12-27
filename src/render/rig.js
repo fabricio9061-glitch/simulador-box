@@ -10,6 +10,7 @@
 // · la cola es una cadena con física de resorte: se queda atrás al arrancar, se balancea con el paso y espanta las moscas.
 // Cada animal tiene sus propios tiempos al azar, así que nunca hay dos que se muevan igual ni uno que repita lo mismo.
 import { paintRig, restPose, HEAD_DOWN, RIG_W, RIG_H, RIG_OX, RIG_OY, SHUT, GLINT } from './hd-animals.js';
+import { isSnake } from '../data/snake-kinds.js?v=392';
 import { paintSmall, hasSmall } from './small-animals.js';
 import { tickNow } from '../ai/mind.js';
 
@@ -37,7 +38,7 @@ const SP = {
   fox: { walk: [TROT, 4, 1], run: [GALLOP, 7, 2], breath: 2, nerv: 0.7, tail: 'chain', a0: 3.785, ears: true },
   rabbit: { hop: [10, 2], hopRun: [16, 4], breath: 0.9, nerv: 1, ears: true },
   mouse: { walk: [PAWS, 3, 1], run: [PAWS, 4, 1], breath: 0.7, nerv: 1, tail: 'chain', a0: Math.PI, ears: true },
-  snake: { breath: 3.5, nerv: 0.3 },
+  snake: { breath: 3.5, nerv: 0.3 }, viper: { breath: 4, nerv: 0.2 }, cobra: { breath: 3, nerv: 0.4 }, boa: { breath: 5, nerv: 0.1 },
   deer: { walk: [WALK, 6, 1], run: [GALLOP, 9, 3], breath: 2.4, nerv: 0.9, tail: 'flag', ears: true },
   goat: { walk: [WALK, 4, 1], run: [TROT, 6, 2], breath: 2.4, nerv: 0.6, tail: 'wag', ears: true },
   boar: { walk: [TROT, 4, 1], run: [GALLOP, 6, 2], breath: 2.6, nerv: 0.5, tail: 'chain', a0: Math.PI, wiggle: true },
@@ -55,7 +56,7 @@ const HOOVED = new Set(['elephant', 'boar', 'pig', 'cerdoli', 'cow', 'deer', 'go
 const OWN = {
   DigNest: (sp, j, mv) => mv ? null : j.eat ? 'tear' : j.t ? 'dig' : 'sniff',
   RaidBurrow: (sp, j, mv) => !mv && j.eat ? 'tear' : null,
-  Hunt: (sp, j) => j.leap ? 'leap' : j.listen ? 'listen' : null,
+  Hunt: (sp, j) => j.squeeze ? 'squeeze' : j.leap ? 'leap' : j.listen ? 'listen' : null,
   DenDig: (sp, j, mv) => mv ? null : 'dig',
   BearDig: (sp, j, mv) => mv ? null : j.id == null && j.sniff ? (j.sniff % 24 < 9 ? 'dig' : 'sniff') : 'dig',
   BearCave: (sp, j, mv) => mv ? null : 'sniff',
@@ -75,6 +76,11 @@ const OWN = {
   DustBath: (sp, j, mv) => mv ? null : 'dust',
   EatBranch: (sp, j, mv) => mv ? null : j.push ? 'butt' : j.down ? 'graze' : 'reach',   // el elefante (ai/elephants.js)
   OpenMound: (sp, j, mv) => mv ? (j.hill ? null : 'sniff') : j.eat ? 'lap' : 'dig',   // el cerdo hormiguero (ai/aardvarks.js)
+  HoodUp: () => 'hood',                                                  // las serpientes (ai/snakes.js)
+  BurySand: (sp, j, mv, b) => mv ? null : b.buried ? 'buried' : 'wriggle',
+  Perch: (sp, j, mv, b) => mv ? null : b.perched != null ? 'coil' : 'climb',
+  PlayDead: () => 'belly',
+  FrogHunt: (sp, j, mv) => mv ? 'stalk' : 'alert',
   PeekOut: (sp, j, mv) => mv ? null : 'alert',
   DigIn: (sp, j, mv) => mv ? null : j.up > 0 ? 'rear' : 'dig',
   Grub: (sp, j, mv) => mv ? null : j.eat ? 'tear' : j.t ? 'dig' : 'sniff',   // las que escarban (ai/meerkats.js, ai/ratel.js)
@@ -188,7 +194,7 @@ export function animalRig(e, o) {
     s.ph += Math.min(px / len, dt * 5);                                  // a toda velocidad (x10) no más de 5 saltos por segundo
     const u = frac(s.ph), air = u > 0.3 ? Math.sin(Math.PI * (u - 0.3) / 0.7) : 0;
     by = -Math.round(air * h * s.amp); K.reach = Math.round(air * s.amp * 2) / 2;
-  } else if (sp === 'snake') {                                           // la onda queda quieta contra el suelo mientras avanza
+  } else if (isSnake(sp)) {                                           // la onda queda quieta contra el suelo mientras avanza
     K.wave = Math.round(s.dist * 2) / 2;
   } else {
     const [G, stride, lift] = fast ? P.run : P.walk;
@@ -220,7 +226,7 @@ export function animalRig(e, o) {
     [tx, ty] = s.look;
   };
   switch (act) {
-    case 'sleep': ty = sp === 'snake' ? 0 : 1; break;
+    case 'sleep': ty = isSnake(sp) ? 0 : 1; break;
     case 'idle': lookAround(1, false); break;
     case 'alert': lookAround(2.5, true); break;
     case 'hes': tx = Math.floor(t * 1.6 + s.ph * 3) % 2 ? 1 : -1; ty = -1; if (P.ears && Math.floor(t * 1.6) % 2) { K.ex = -1; K.ey = 0; } break;   // mira a un lado y al otro
@@ -279,7 +285,7 @@ export function animalRig(e, o) {
     if (t < s.peckUntil && !moving) { [tx, ty, ts] = down; rate = 120; }
     if (s.amp > 0.3) tx += Math.round((1 - 2 * frac(2 * s.ph)) * s.amp);
   }
-  if (sp === 'snake') {                                                   // serpiente: saca la lengua, más cuando acecha
+  if (isSnake(sp)) {                                                   // serpiente: saca la lengua, más cuando acecha
     if (t >= s.tongueAt) { s.tongueUntil = t + rnd(0.3, 0.6); s.tongueAt = t + rnd(1, 4) / (act === 'stalk' || act === 'chase' || act === 'bite' ? 3 : 1); }
     K.tongue = !asleep && t < s.tongueUntil && Math.sin(t * 45) > -0.3;
     if (act === 'idle' || act === 'alert' || act === 'stare' || act === 'lie') { tx = 0; ty = Math.min(0, ty); }

@@ -8,6 +8,7 @@ import { tileOf } from '../senses.js';
 import { closeIn, spotFood, FEET } from '../reach.js';
 import { mindOf, remember } from '../mind.js';
 import { SPECIES } from '../../data/species.js';
+import { isSnake, VENOMOUS } from '../../data/snake-kinds.js?v=392';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst, floatText } from '../../core/fx.js';
 import { countOf, take, put } from '../../entities/inventory.js';
@@ -72,8 +73,8 @@ function flush(ctx, e, job, P, o, last) {
       (b.cooldown ??= {}).Sleep = tick + 300; b.cooldown.BearNurse = tick + 300;
     } else bolt(ctx, x, o, e);
     (P.beasts ??= []).push(x);
-    if (id === 'snake') {                                                 // había una víbora adentro: puede picar al que está agachado
-      if (rng() < 0.3) { const h = w.get(e, 'Health'); h.hp -= 3; h.venom = (h.venom ?? 0) + 14; h.venomBy = 'serpiente'; h.cause = 'serpiente'; floatText(me.x, me.y - 1, '¡Ay!', '#ff9a7a'); }
+    if (isSnake(id)) {                                                 // había una víbora adentro: puede picar al que está agachado
+      if (VENOMOUS.has(id) && rng() < 0.3) { const h = w.get(e, 'Health'); h.hp -= 3; h.venom = (h.venom ?? 0) + 14; h.venomBy = h.cause = SPECIES[id].name.toLowerCase(); floatText(me.x, me.y - 1, '¡Ay!', '#ff9a7a'); }
       runOff(w, x, me, tick); continue;
     }
     if (cubs.length ? rng() < 0.75 : id === 'bear' && rng() < mindOf(w, x).bold * 0.6) { if (turnOn(ctx, x, P, cubs[0])) { P.fight = tick; continue; } }

@@ -7,6 +7,7 @@
 // · Ninguno de los dos arma nido: usan un hueco en el tronco de un árbol grande. Ahí la hembra empolla y el macho le trae comida.
 // Cada uno es un individuo: su carácter, su memoria (dónde comió, dónde lo asustaron) y lo que decide (ai/critter-brain.js).
 import { rateAt, dislike, outOfPlace, nearestHome } from './habitat.js';
+import { SNAKES } from '../data/snake-kinds.js?v=392';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { PHASE_DAYS } from './climate.js';
 import { hash } from '../core/rng.js';
@@ -280,7 +281,7 @@ export function birdScare(grid, rng, o, from) {
   const a = Math.atan2(o.y - from.y, o.x - from.x) || rng() * 6.283;
   for (const r of [9, 6, 12, 3]) { const t = treeNear(grid, rng, o.x + Math.cos(a) * r, o.y + Math.sin(a) * r, 3); if (t >= 0 && t !== o.on && flyTo(grid, o, t)) { o.s = 'flee'; o.next = 'perch'; burst(o.x, o.y - o.z, 'feather'); return; } }
 }
-const HUNTERS = new Set(['fox', 'wolf', 'snake', 'bear']);
+const HUNTERS = new Set(['fox', 'wolf', ...SNAKES, 'bear']);
 // Cada 10 ticks: el que ve un cazador cerca (o una persona, si está abajo) se va, y el loro avisa a todos a los gritos.
 export function jungleBirdReact(w, grid, rng, list, tick, env, seen) {
   if (env.night) return;

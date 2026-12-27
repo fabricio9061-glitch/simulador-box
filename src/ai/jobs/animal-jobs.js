@@ -1,6 +1,7 @@
 // Tareas de los animales. Cada una es una pequeña máquina de estados:
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
 import { GOOD_NAMES } from '../../data/harvest.js';
+import { isSnake } from '../../data/snake-kinds.js?v=392';
 import { fallenNear, plantOf } from '../../world/harvest.js';
 import { openWay } from '../../world/height.js';
 import { nearestBurrow } from '../../world/burrows.js';
@@ -14,6 +15,7 @@ import { ateCrop, attacked } from '../../world/den-trouble.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
+import { squeeze } from '../snakes.js?v=392';
 import { canBreed, conceive, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
@@ -630,6 +632,7 @@ export const JOBS = {
       b.packHunt = null;
     },
     step(ctx, e, job) {
+      if (job.held != null) return squeeze(ctx, e, job);                  // la boa ya la tiene (ai/snakes.js)
       if (job.egg != null) return eatEgg(ctx, e, job);
       const { w } = ctx, t = job.target;
       if (t == null || !w.has(t, 'Position') || w.get(t, 'Livestock')?.penned || w.get(t, 'Brain')?.inDen || (w.has(t, 'Person') && w.get(t, 'Brain')?.inside && !w.has(t, 'Carcass'))) return 'FAIL';   // se metió en la madriguera, o entró a su casa
@@ -645,10 +648,11 @@ export const JOBS = {
         p.x += (q.x - p.x) / d * l; p.y += (q.y - p.y) / d * l; p.face = q.x >= p.x ? 1 : -1;   // se estira hasta la presa
         mover.path.length = 0;
         const h = w.get(t, 'Health');
-        h.hp -= sp0.attack * w.get(e, 'Genes').size * (w.get(t, 'Brain')?.asleep ? 1.5 : 1); h.cause = 'serpiente';
+        h.hp -= sp0.attack * w.get(e, 'Genes').size * (w.get(t, 'Brain')?.asleep ? 1.5 : 1); h.cause = sp0.name.toLowerCase();
         bitten(ctx, t, e, p);
         const r = struggle(ctx, e, t, q, h);                              // la presa se defiende (o cae)
         if (r) return r;
+        if (sp0.squeeze) { job.held = t; job.label = '¡La agarró!'; return 'RUNNING'; }
         job.nextBite = ctx.tick + 25; job.label = '¡Atacando!';
         if (rng01(ctx) < 0.4) floatText(p.x, p.y - 0.8, '¡Sss!', '#c8e07a');
         return 'RUNNING';
@@ -1152,7 +1156,7 @@ export const JOBS = {
       const { w, tick, rng } = ctx, id = w.get(e, 'Species').id;
       w.get(e, 'Mover').path.length = 0;
       job.until = tick + 200 + Math.floor(rng() * 300);
-      job.label = RUMINANT.has(id) ? 'Rumiando' : id === 'snake' ? (ctx.clock?.isNight ? 'Enroscada, quieta' : 'Enroscada al sol') : 'Descansando';
+      job.label = RUMINANT.has(id) ? 'Rumiando' : isSnake(id) ? (ctx.clock?.isNight ? 'Enroscada, quieta' : 'Enroscada al sol') : 'Descansando';
       w.get(e, 'Brain').resting = true;
     },
     step(ctx, e, job) { return ctx.tick >= job.until ? 'DONE' : 'RUNNING'; },
@@ -1278,7 +1282,7 @@ function henOnEggs(ctx, e, g) {
   remember(mb, 'danger', at.x, at.y, tick, 1, kind);
   const r = fightBack(w, rng, tick, e, mom, { cornered: true });
   const b = w.get(e, 'Brain'), tm = mindOf(w, e), starving = (w.get(e, 'Needs')?.hunger ?? 1) < 0.2;
-  const backs = r && !r.quit && kind === 'snake' && rng() < 0.65 - 0.45 * tm.bold - (starving ? 0.35 : 0);   // la víbora picoteada en la cabeza recula
+  const backs = r && !r.quit && isSnake(kind) && rng() < 0.65 - 0.45 * tm.bold - (starving ? 0.35 : 0);   // la víbora picoteada en la cabeza recula
   if (r?.quit || backs) {
     b.retreat = { x: q.x, y: q.y, until: tick + 200 }; (b.cooldown ??= {}).Root = tick + 600; (b.cooldown).Hunt = tick + 600;
     if (backs) { learnFear(b, 'chicken', 0.25, tick); floatText(q.x, q.y - 1.1, '¡La echó a picotazos!', '#ffb070'); }
@@ -1303,7 +1307,7 @@ function eatEgg(ctx, e, job) {
     const n = w.get(e, 'Needs'), sp = SPECIES[w.get(e, 'Species').id];
     n.hunger = Math.min(1, n.hunger + 2.5 / (sp.meal ?? 6));
     w.destroy(g);
-    floatText(q.x, q.y - 0.6, sp.name === 'Serpiente' ? '¡Se tragó un huevo!' : '¡Se comió un huevo!', '#f2e8c8');
+    floatText(q.x, q.y - 0.6, isSnake(w.get(e, 'Species').id) ? '¡Se tragó un huevo!' : '¡Se comió un huevo!', '#f2e8c8');
     burst(q.x, q.y, 'dust');
     return 'DONE';
   }

@@ -101,7 +101,7 @@ export const SPECIES = {
   },
   // Serpiente: acecha quieta entre el pasto, se acerca sin que la vean y ataca de golpe (no persigue). Come poco y rara vez.
   snake: {
-    name: 'Serpiente', names: { M: 'Serpiente', F: 'Serpiente', youngM: 'Culebrita', youngF: 'Culebrita' }, diet: 'meat', walk: 0.03, run: 0.07, scale: 0.55,
+    name: 'Culebra', names: { M: 'Culebra macho', F: 'Culebra', youngM: 'Culebrita', youngF: 'Culebrita' }, diet: 'meat', walk: 0.03, run: 0.07, scale: 0.55,
     thirstDays: 6, hungerDays: 8, energyDays: 0.8, napAt: 0.3, alert: 0.7, shelter: 'bush', maxHp: 22, maxAgeDays: 120, adultDays: 12,
     nocturnal: false, sight: 7, meat: 3, attack: 14, prey: ['mouse', 'rabbit'], preyYoung: ['chicken'], eatsEggs: true, stealth: 0.35, strike: 1.7, meal: 2,   // con una presa se llena; una gallina grande no le entra: solo pollitos y huevos
     gestationDays: 10, restAfterBirth: 1.4, litter: [2, 3], twinChance: 0, condNeeded: 0.55,   // una puesta por año, si viene comiendo bien (10 días de huevos + 14 de descanso)

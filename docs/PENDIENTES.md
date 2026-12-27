@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v390 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v391 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -14,7 +14,7 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 
 De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
 
-1. **Varias especies de serpientes** (26 dic: "variedad de serpientes"). Hoy hay una sola (`SPECIES.snake`). Cada una en su bioma (tabla `LIVES`) y con su forma de cazar. Los escorpiones ya están (v385).
+1. **Que los animales vuelvan a buscar refugio.** `RUIN_JOBS.Shelter` (refugiarse en la casa, de la gente) tiene el mismo nombre que `Shelter` en `animal-jobs.js` y la tapa en `systems/ai.js`: con lluvia, nieve o calor el animal elige refugiarse y la tarea falla. Encontrado en la v391.
 2. **Nutrias** (26 dic: "investigalas bien comportamientos etc busca en google"). Páginas para empezar, todavía sin leer: animaldiversity.org/accounts/Lutra_lutra, wildlifeonline.me.uk (European otter) y discoverwildlife.com (otters of the world).
 3. **Perros y gatos** (26 dic). No aparecen en ningún bioma: solo se sacan del menú. Antes, investigar cómo se comportan los animales domésticos con la gente y cómo la gente trata a los perros y a los gatos, y contarle al dueño lo que se encontró en pocas líneas, con las fuentes. Una familia de aldeanos decide por su cuenta tener una mascota, y pueden dejarla entrar a la casa.
 
@@ -52,6 +52,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - Los aldeanos que buscan un lugar seguro (v352): si se van cuando corresponde, o les falta o les sobra miedo. Se probó en las semillas 2026, 11 y 777 con grupos de 1 a 8, al pie del volcán, entre lobos y con osos en el camino, y cuatro o cinco días sin peligro especial. No se probó con un pueblo ya grande, con varios reinos a la vez ni un año entero. En dos pruebas intermedias murió gente en el viaje por jabalíes; desde que se defienden por el camino, las muertes bajaron, pero viajar sigue teniendo su riesgo.
 - Los gestos de juntar (v351): si le gustan. Se vieron en el juego con naranjas, cerezas, cocos, dátiles, bananas, bayas, menta y miel; girasoles, tunas y las demás hierbas usan los mismos gestos, pero no se los miró en una partida. De lejos (zoom menor a 2,5) solo se ve la bolsa, no el gesto.
 - Las fichas (v365): si ahora se entiende qué come y qué piensa cada animal. Se compararon las de todas las especies con lo que hacían, 3 días con 6 aldeanos en las semillas 2026, 11 y 777. La serpiente dejó de cazar gallinas grandes: falta ver un año entero.
+- Las serpientes (v391): si le gusta cómo se ven y si son muchas o pocas (cuatro de cada una, solo donde está su bioma). Probado: seis días con 8 aldeanos en 2026, 11 y 777 (siguen casi todas, sin hambre), soltarlas desde el menú en tierra, en un pueblo, en una laguna, en el mar y en la lava, poner huevos y nacer (apurando el tiempo), guardar y cargar. Falta: ver a la boa apretar de cerca en el juego, un año entero, una partida vieja con sus serpientes y un celular de verdad.
 - El cerdo hormiguero (v390): si le gusta cómo se ve y si son muchos o pocos (cuatro por isla). Probado: seis días con 8 aldeanos en 2026, 11 y 777 (siguen los cuatro y los termiteros no se acaban) y soltarlo desde el menú en tierra, en un pueblo, en una laguna, en el mar y en la lava. Falta: un nacimiento, un año entero y un celular de verdad.
 - Las suricatas, el tejón de la miel y los escorpiones (v385 y v387): si le gusta cómo se ven y si son muchos o pocos. Probado: seis días con 8 aldeanos al lado de la madriguera en 2026, 11 y 777, y soltarlos desde el menú en tierra, en un pueblo, en una laguna, en el mar y en la lava (todos salen solos). Las suricatas pasaban hambre y se corrigió en la v390. Falta: un año entero con gente y un celular de verdad.
 - Los escorpiones en lugares despejados (v389): si ya no ve ninguno encimado. Medido 2 días en 2026, 11 y 777: antes, entre un quinto y la mitad del tiempo quietos estaban pegados a una piedra, un cactus o un tronco; ahora, cerca del 1 %. Al caminar las rodean: pasan pegados a algo entre un 0 y un 11 % del tiempo (antes, casi la mitad), sobre todo donde está todo muy junto, y un escorpión asustado puede plantarse donde está. Probado también: 8 días en las tres (quedan de 9 a 18, medido antes del último ajuste de caminos; después, 5 días en 11 y 777) y 5 aldeanos juntando tunas. Falta: un año entero con tejones y suricatas.

@@ -4,7 +4,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { spawnAnimal, lifeStage } from '../entities/spawn.js';
 import { inherit } from './genetics.js';
 import { breedBlock, stressedMother } from '../ai/vitality.js';
-import { radGenes, lost, sterile } from '../world/mutants.js?v=390';
+import { radGenes, lost, sterile } from '../world/mutants.js?v=392';
 import { teachYoung } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
 import { KIND as WARREN, residents, burrowOf } from '../world/warren.js';
@@ -169,6 +169,11 @@ export function reproductionSystem(ctx, stats) {
     let n = sp.litter[0] + Math.floor(rng() * (sp.litter[1] - sp.litter[0] + 1));
     if (rng() < sp.twinChance) n++;
     if (id !== 'human') for (let k = n; k > 0; k--) if (lost(w.get(mom, 'Health'), k)) n--;   // madre con radiación: algunas no llegan a nacer
+    if (sp.eggLayer && w.has(mom, 'Brain')) {                               // la serpiente: ya tiene los huevos; busca dónde esconderlos (ai/snakes.js: LayEggs)
+      w.get(mom, 'Brain').toLay = { genes: Array.from({ length: n }, () => bear(w, mom, preg, sp, rng)), father: preg.fatherId ?? null };
+      w.remove(mom, 'Pregnancy'); rest(w, mom, tick, 1);
+      continue;
+    }
     if (sp.eggs && !w.has(mom, 'Livestock') && w.has(mom, 'Brain')) {      // la gallina silvestre: los huevos están listos; los va a poner en un nido escondido (Brood)
       if (sp.clutch) n = sp.clutch[0] + Math.floor(rng() * (sp.clutch[1] - sp.clutch[0] + 1));
       w.get(mom, 'Brain').clutch = { genes: Array.from({ length: n }, () => bear(w, mom, preg, sp, rng)), father: preg.fatherId ?? null, at: tick };

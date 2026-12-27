@@ -12,6 +12,7 @@
 //   calor de la tierra decide si nacen hembras o machos. Los zorros, los jabalíes y las serpientes desentierran nidos,
 //   sobre todo las primeras noches, cuando todavía se huelen.
 import { homeward, goingHome, dislike, rate, WORTH } from './habitat.js';
+import { SNAKES, isSnake } from '../data/snake-kinds.js?v=392';
 import { restless, setOff, settle, leg, tallyMove } from '../ai/moving.js';
 import { smellsNest } from '../ai/jobs/dig-nest.js';
 import { pounceOn } from './bite.js';
@@ -37,8 +38,8 @@ const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
 export const TORT_NEST_DAYS = 7;                                         // días que tardan los huevos en nacer
 const GROWN = 2 * YEAR;                                                 // edad en que ya puede criar
 const WALK = 0.011, HURRY = 0.017;
-const RAIDERS = { fox: 'Un zorro', boar: 'Un jabalí', cerdoli: 'Un cerdolí', snake: 'Una serpiente', bear: 'Un oso' };   // los que desentierran nidos
-const HARMLESS = new Set(['fox', 'wolf', 'snake', 'bear']);             // a una grande adentro del caparazón no le pueden hacer nada
+const RAIDERS = { fox: 'Un zorro', boar: 'Un jabalí', cerdoli: 'Un cerdolí', cobra: 'Una cobra', bear: 'Un oso' };   // los que desentierran nidos
+const HARMLESS = new Set(['fox', 'wolf', ...SNAKES, 'bear']);             // a una grande adentro del caparazón no le pueden hacer nada
 
 export function newTortoise(rng, x, y, sex, extra = {}) {
   const big = Math.round((sex === 'F' ? 0.92 + rng() * 0.22 : 0.78 + rng() * 0.2) * 100) / 100;   // la hembra es más grande
@@ -322,11 +323,11 @@ export function tortoiseReact(w, grid, rng, list, tick, env, closest) {
     const t = closest(c.x, c.y, r, o => (o.kind === 'person' || o.kind === 'hunter') && !o.asleep && !(c.used === o.id && tick < c.usedU));
     if (t && t.o.kind === 'hunter' && t.d < 1.1 && tick > (c.bitAt ?? 0)) {
       const id = t.o.id, n = w.get(t.o.e, 'Needs'), hungry = (n?.hunger ?? 1) < 0.75;
-      if (hungry && (id === 'fox' || id === 'snake') && soft > 0.45 && !(id === 'snake' && (c.sz ?? 1) > 0.3)) {   // una chiquita: el caparazón todavía es blando
+      if (hungry && (id === 'fox' || id === 'snake' || id === 'cobra') && soft > 0.45 && !(isSnake(id) && (c.sz ?? 1) > 0.3)) {   // una chiquita: el caparazón todavía es blando
         c.bitAt = tick + 40;
         if (rng() < 0.35 * soft * (c.s === 'shell' ? 0.7 : 1) && pounceOn(w, grid, t.o.e, c.x, c.y, tick, 40)) {
           die(c, hunterName(w, t.o.e)); burst(c.x, c.y, 'dust'); n.hunger = Math.min(1, n.hunger + (id === 'fox' ? 0.12 : 0.4));
-          say(grid, 'torteaten', tick, 1500, c.x, c.y - 0.6, id === 'fox' ? 'Un zorro se comió una tortuguita' : 'Una serpiente se tragó una tortuguita', '#ffd890');
+          say(grid, 'torteaten', tick, 1500, c.x, c.y - 0.6, id === 'fox' ? 'Un zorro se comió una tortuguita' : `Una ${id === 'cobra' ? 'cobra' : 'culebra'} se tragó una tortuguita`, '#ffd890');
           continue;
         }
         attacked(c, t.o.x, t.o.y, tick, id);
