@@ -1,11 +1,11 @@
 // Tareas de los animales. Cada una es una pequeña máquina de estados:
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
 import { GOOD_NAMES } from '../../data/harvest.js';
-import { isSnake } from '../../data/snake-kinds.js?v=460';
+import { isSnake } from '../../data/snake-kinds.js?v=461';
 import { fallenNear, plantOf } from '../../world/harvest.js';
 import { openWay } from '../../world/height.js';
 import { nearestBurrow } from '../../world/burrows.js';
-import { unwelcome, notToSleep } from '../lodgers.js?v=460';
+import { unwelcome, notToSleep } from '../lodgers.js?v=461';
 import { WARREN_JOBS, burrowById, hideable, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
 // Las tareas de la madriguera viven en world/warren.js; acá se enganchan (se buscan al usarlas, no al cargar).
 const WJ = (k, label) => ({ label, start: (...a) => WARREN_JOBS[k].start?.(...a), step: (...a) => WARREN_JOBS[k].step(...a), end: (...a) => WARREN_JOBS[k].end?.(...a) });
@@ -17,7 +17,7 @@ import { ateCrop, attacked } from '../../world/den-trouble.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
-import { squeeze } from '../snakes.js?v=460';
+import { squeeze } from '../snakes.js?v=461';
 import { canBreed, conceive, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
@@ -44,7 +44,7 @@ import { bugToPeck } from '../../world/insects.js';
 import { herdCenter, nearestGroup, coverAt, shelterReason, rivalNear, playmateNear, shelterAt } from '../../world/animal-life.js';
 import { fleeLabel, survivedE, huntedWellE, alarmClass } from '../inner.js';
 import { onwardSpot } from '../moving.js';
-import { rate, dislike, goingHome, homeLabel, NORTHERN, sidePull } from '../../world/habitat.js';
+import { rate, dislike, goingHome, homeLabel, NORTHERN, sidePull, homesick } from '../../world/habitat.js';
 import { frostTile } from '../../world/frost.js';
 import { yielders, yieldAt, recruit, huntersOn, flankTarget, PACK_HELP, followSpot, disperseSpot, refuses, huddleSpot } from '../herd.js';
 import { senescence } from '../vitality.js';
@@ -55,7 +55,7 @@ import { remember1v1 } from '../rank.js';
 import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, bestMemory, aName, RUMINANT, vigilance, sawText, strength } from '../mind.js';
 import { crossable, kindred } from '../../data/cerdoli.js';
 import { alonePlace, soloWish, LONER } from '../temper.js';
-import { engage, jolt } from '../../world/melee.js?v=460';
+import { engage, jolt } from '../../world/melee.js?v=461';
 // Lo que comen los del norte donde casi no hay pasto: el reno escarba con la mano para llegar al liquen, la liebre roe ramitas.
 const SNOW_FARE = { moose: 'Escarba la nieve y come ramitas tapadas', rabbit: 'Roe ramitas y brotes entre la nieve' };
 
@@ -337,7 +337,7 @@ export const JOBS = {
       let best = -1, bd = browse ? RIPE_R * 1.5 : 26;                       // ciervo y jabalí: solo una mata cercana y bien cargada
       for (const i of grid.bushList) {
         if (grid.berries[i] < (browse ? RIPE : 1)) continue;
-        const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y) + 20 * dislike(grid, ctx.w.get(e, 'Species').id, x, y, i % grid.w, (i / grid.w) | 0);
+        const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y) + 20 * dislike(grid, ctx.w.get(e, 'Species').id, x, y, i % grid.w, (i / grid.w) | 0, ctx.w.get(e, 'Brain').likes);
         if (d < bd) { bd = d; best = i; }
       }
       const f = fallenNear(grid, x, y, bd, browse ? RIPE : 1);              // o fruta caída al pie de un árbol, si queda más cerca
@@ -825,8 +825,9 @@ export const JOBS = {
       if (coverAt(grid, sp, x, y)) { job.here = true; return; }
       let best = null, bd = 9;
       for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) {
-        const tx = x + dx, ty = y + dy, d = Math.hypot(dx, dy);
-        if (d >= bd || !grid.passable(tx, ty) || !coverAt(grid, sp, tx, ty)) continue;
+        const tx = x + dx, ty = y + dy; if (!grid.passable(tx, ty) || !coverAt(grid, sp, tx, ty)) continue;
+        const d = Math.hypot(dx, dy) + (w.has(e, 'Livestock') ? 0 : 12 * dislike(grid, w.get(e, 'Species').id, x, y, tx, ty, w.get(e, 'Brain').likes));   // el reparo, en un lugar donde su cuerpo esté bien
+        if (d >= bd) continue;
         best = [tx, ty]; bd = d;
       }
       job.ok = !!best && goTo(ctx, e, best[0], best[1], { maxNodes: 500 });
@@ -1424,7 +1425,7 @@ function wanderSpot(ctx, e, job, x, y, nd, hungry) {
     const hd = Math.hypot(t[0] - b.home[0], t[1] - b.home[1]);
     if (!hungry && !c && hd > range && !w.has(e, 'Livestock')) s -= (hd - range) * 0.06;   // la querencia (el ganado vive en el corral)
     if (TERRITORY[id] && !hungry) s -= Math.min(4, marksNear(b, t[0], t[1], 5, ctx.tick)) * 0.25;   // ahí marcó un rival: es su zona, no se mete
-    if (!w.has(e, 'Livestock')) s -= { home: 0, ok: 0.1, far: 0.5, bad: 2 }[rate(id, grid.map.bio[t[1] * grid.w + t[0]], b.likes)] + 1.3 * sidePull(grid, id, x, y, t[0], t[1], b.likes);   // prefiere pasear por lo suyo (world/habitat.js)
+    if (!w.has(e, 'Livestock')) s -= { home: 0, ok: 0.1, far: 0.5, bad: 2 }[rate(id, grid.map.bio[t[1] * grid.w + t[0]], b.likes)] + 1.3 * sidePull(grid, id, x, y, t[0], t[1], b.likes) + homesick(grid, id, b, x, y, t[0], t[1]);   // prefiere pasear por lo suyo (world/habitat.js)
     if (s > bs) { bs = s; best = t; }
   }
   return best;
