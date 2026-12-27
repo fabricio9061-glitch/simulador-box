@@ -8,7 +8,7 @@
 // sigue su vida desde ahí, sea donde sea: del agua sale nadando, de la lava corriendo, los peces coletean.
 // La lista grid.aloft no se guarda; al abrir una partida se arma de nuevo con los que quedaron en el aire, y caen.
 import { SPECIES } from '../data/species.js';
-import { cada } from '../data/snake-kinds.js?v=466';
+import { cada } from '../data/snake-kinds.js?v=473';
 import { FIRST_LAND } from './biomes.js';
 import { lifeStage } from '../entities/spawn.js';
 import { landedOn, tileAt, wetAt } from './anywhere.js';
@@ -21,7 +21,7 @@ import { letGo as offTrunk } from './cat-climb.js';
 import { structures, fuelAt, ignite } from './fire.js';
 import { singe } from './sear.js';
 import { CORE, force } from './tornado.js';
-import { onItsFeet, tipOver } from './turtle-hand.js?v=466';
+import { onItsFeet, tipOver } from './turtle-hand.js?v=473';
 import { burst, floatText } from '../core/fx.js';
 
 export const HAND_Z = 0.95;                                             // a qué altura lo tiene la mano
@@ -84,7 +84,7 @@ function yelp(w, o, p) { const t = CRY[o.e != null ? w.get(o.e, 'Species').id : 
 
 // La mano está en (x, y) del mapa: el ser cuelga de ella. Va por cuadro de pantalla, no por tick: también con el juego en pausa.
 // Queda más abajo cuanto más alto es (LOW): los dedos lo toman del lomo o de la cabeza, sin taparlo.
-const LOW = { seal: 0.4, seaotter: 0.35, urchin: 0.2, clam: 0.15, penguin: 0.5, polar: 0.75, frog: 0.2, tadpole: 0.1, pfish: 0.2, scorpion: 0.2, chameleon: 0.3, hedgehog: 0.26, mole: 0.22, crab: 0.27, owl: 0.55, eagle: 0.62, vulture: 0.65, heron: 0.9, monkey: 0.65, sloth: 0.55, parrot: 0.5, toucan: 0.5, jaguar: 0.58, anteater: 0.55, whale: 1.3, shark: 0.55, orca: 0.8 };
+const LOW = { seal: 0.4, seaotter: 0.35, urchin: 0.2, coral: 0.3, clam: 0.15, penguin: 0.5, polar: 0.75, frog: 0.2, tadpole: 0.1, pfish: 0.2, scorpion: 0.2, chameleon: 0.3, hedgehog: 0.26, mole: 0.22, crab: 0.27, owl: 0.55, eagle: 0.62, vulture: 0.65, heron: 0.9, monkey: 0.65, sloth: 0.55, parrot: 0.5, toucan: 0.5, jaguar: 0.58, anteater: 0.55, whale: 1.3, shark: 0.55, orca: 0.8 };
 const lowOf = (w, o) => {
   if (o.b) return 0.15;
   if (o.c) return (LOW[o.c.k] ?? 0.38) * (o.c.young ? 0.6 : 1);
@@ -278,6 +278,7 @@ function settle(grid, c, i, wet, tick) {
     case 'crab': c.s = 'home'; c.v = 0.05; c.out = 1; return;
     case 'monkey': c.s = 'forage'; c.out = 1; return;
     case 'seaotter': c.way = null; c.with = null; c.meal = null; c.full = null; c.s = !wet || !here?.sea ? 'land' : c.mom ? 'wait' : 'float'; c.t = wet ? 40 : 0; return;
+    case 'coral': c.s = c.kid ? 'drift' : here?.sea ? 'hide' : 'dry'; c.t = here?.sea ? 160 : 0; c.tx = c.ty = null; return;   // en agua salada vuelve a prenderse
     case 'urchin': case 'clam': c.s = here?.sea ? 'hide' : 'dry'; c.t = here?.sea ? 100 : 0; return;
     case 'seal': c.fish = null; c.way = null; c.s = wet ? 'swim' : 'back'; c.t = 0; return;
     case 'penguin': c.fish = null; c.way = null; c.go = null; c.s = wet ? 'swim' : 'stand'; return;

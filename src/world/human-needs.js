@@ -39,8 +39,8 @@ export function humanNeedsSystem(w, grid, villages, tick) {
   }
 }
 
-// En la tierra nevada, el que no tiene abrigo se pone uno del almacén al pasar (dura unos dos años).
-const COAT_DAYS = 50;                    // (un año son 24 días)
+// En la tierra nevada, el que no tiene abrigo se pone uno del almacén al pasar (le dura unos 50 días).
+const COAT_DAYS = 50;
 function wearCoat(w, e, v, tick) {
   const c = w.get(e, 'Coat');
   if (c) { if (tick < c.until) return true; w.remove(e, 'Coat'); }

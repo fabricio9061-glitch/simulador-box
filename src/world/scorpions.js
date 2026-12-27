@@ -10,7 +10,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
 import { B } from './biomes.js';
-import { YEAR } from '../core/calendar.js?v=466';
+import { YEAR } from '../core/calendar.js?v=473';
 import { fed } from './vitals.js';
 import { lineDry, groundVia } from './ground-path.js';
 import { bornAt, goingHome, homeward, rateAt } from './habitat.js';
@@ -36,7 +36,7 @@ export const tucked = c => c.s === 'hole' || c.s === 'ride';             // aden
 const upAndAbout = env => (env.hour >= 18.3 || env.hour < 6.2) && !env.wet;
 const tileOf = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) ? Y * grid.w + X : -1; };
 const doorOf = (grid, i) => [i % grid.w + 0.5, ((i / grid.w) | 0) + 0.6];
-const soil = (grid, i) => i >= 0 && grid.passable(i % grid.w, (i / grid.w) | 0, false) && !grid.built[i] && !grid.tree[i] && !grid.blocked?.[i] && !grid.farm?.[i] && !grid.road?.[i] && !grid.lakeWet?.[i];
+const soil = (grid, i) => i >= 0 && grid.passable(i % grid.w, (i / grid.w) | 0, false) && !grid.built[i] && !grid.tree[i] && !grid.blocked?.[i] && !grid.farm?.[i] && !grid.road?.[i] && !grid.lakeWet?.[i] && !grid.brook?.[i];
 // Parado, no se queda pegado a una piedra, un cactus ni un tronco: ME es lo que mide él, y DOOR, la boca de su cueva.
 const ME = [0.3, 0.42, 0.03], DOOR = [0.42, 0.25, 0.25];
 const roomy = (grid, i) => soil(grid, i) && openSpot(grid, ...doorOf(grid, i), DOOR);

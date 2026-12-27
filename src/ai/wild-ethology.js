@@ -13,7 +13,8 @@
 // · Peces: cuando uno se asusta, los de su especie que están cerca lo notan: unos se quedan duros, otros salen disparados, y se juntan.
 // · Ballena: la madre descansa panza arriba para que la cría no mame un rato; y cada tanto asoma la cabeza, parada, a mirar.
 // Lo que aprende cada uno queda en él, con la partida.
-import { YEAR } from '../core/calendar.js?v=466';
+import { coralThought } from '../world/corals.js?v=473';
+import { YEAR } from '../core/calendar.js?v=473';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
@@ -21,7 +22,7 @@ import { seaOtterThought } from '../world/sea-otters.js';
 import { tortoiseThought, tortoiseText } from '../world/tortoises.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { chameleonThought } from '../world/chameleons.js';
-import { freezing } from '../world/cold-blood.js?v=466';
+import { freezing } from '../world/cold-blood.js?v=473';
 import { hedgehogThought } from '../world/hedgehog.js';
 import { moleThought } from '../world/star-mole.js';
 import { scorpionThought } from '../world/scorpions.js';
@@ -295,6 +296,7 @@ export function wildThought(c, tick) {
       if (c.s === 'hunt') return c.prey?.c?.k === 'pfish' ? 'Un coletazo, y a comer los que queden mareados.' : 'No la dejen llegar al hielo.';
       return c.young && c.mom ? 'Voy pegada a mamá.' : '';
     case 'seaotter': return seaOtterThought(c, tick);
+    case 'coral': return coralThought(c, tick);
     case 'urchin': return c.s === 'hide' ? 'Algo hizo sombra. Púas para arriba y quieto.' : c.s === 'dry' ? 'Me seco... ¿dónde está el mar?' : '';
     case 'clam': return c.s === 'hide' ? 'La arena tembló: cierro y me hundo.' : c.s === 'dry' ? 'Aprieto fuerte, que no se me vaya el agua de adentro.' : '';
     case 'seal': case 'penguin':

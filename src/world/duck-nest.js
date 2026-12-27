@@ -41,7 +41,7 @@ function walkable(grid, x0, y0, x1, y1) {
 // Lugar libre para juntar pasto y echarse: ni el lecho del lago, ni roca, ni encima de una mata, un hormiguero o el nido de otra.
 function roomFor(grid, m, x, y) {
   const tx = Math.floor(x), ty = Math.floor(y), i = ty * grid.w + tx;
-  if (!grid.passable(tx, ty, false) || grid.map.bio[i] < FIRST_LAND || (grid.lakeId?.[i] ?? -1) >= 0) return false;
+  if (!grid.passable(tx, ty, false) || grid.map.bio[i] < FIRST_LAND || (grid.lakeId?.[i] ?? -1) >= 0 || grid.brook?.[i]) return false;
   if (grid.tree[i] || grid.bush[i] || grid.built[i] || grid.blocked?.[i] || grid.farm?.[i] || grid.ore?.[i] || grid.herb?.[i] || onRock(grid, tx, ty) || nestCovered(grid, x, y)) return false;
   if (!dryBody(grid, x, y, HALF)) return false;
   const near = (o, r) => Math.abs(o.x - tx) <= r && Math.abs(o.y - ty) <= r;

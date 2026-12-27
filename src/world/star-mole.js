@@ -10,7 +10,7 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
-import { YEAR, phaseOf } from '../core/calendar.js?v=466';
+import { YEAR, phaseOf } from '../core/calendar.js?v=473';
 import { fed } from './vitals.js';
 import { groundVia } from './ground-path.js';
 import { bornAt, goingHome, homeward, rateAt } from './habitat.js';
@@ -38,7 +38,7 @@ const r1 = v => Math.round(v * 10) / 10;
 const tileOf = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) ? Y * grid.w + X : -1; };
 const doorOf = (grid, i) => [i % grid.w + 0.5, ((i / grid.w) | 0) + 0.6];
 // ¿Puede cavar por acá? Pasa por abajo de árboles y matas, pero no de piedras, casas ni caminos de piedra, y en el agua nada.
-const earthy = (grid, x, y) => { const i = tileOf(grid, x, y); return i >= 0 && grid.terrainPassable(Math.floor(x), Math.floor(y)) && !grid.lakeWet?.[i] && !grid.built[i] && !grid.ore?.[i] && !grid.rocky?.[i]; };
+const earthy = (grid, x, y) => { const i = tileOf(grid, x, y); return i >= 0 && grid.terrainPassable(Math.floor(x), Math.floor(y)) && !grid.lakeWet?.[i] && !grid.brook?.[i] && !grid.built[i] && !grid.ore?.[i] && !grid.rocky?.[i]; };
 const wetAt = (grid, x, y) => { const i = tileOf(grid, x, y); return i >= 0 && !!grid.lakeWet?.[i] && (grid.lakeId?.[i] ?? -1) >= 0 && !grid.lakes[grid.lakeId[i]].sea; };
 const ME = [0.35, 0.3, 0.1];
 const others = (grid, o) => (grid.critters ?? []).filter(c => c !== o && c.k === 'mole' && !c.gone);

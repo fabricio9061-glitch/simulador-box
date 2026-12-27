@@ -1,8 +1,8 @@
 // Las piezas con que se arman las secciones de la ficha (v342): lo que antes era un párrafo acá es un dibujo, un dato corto o una barra.
 // Todas devuelven HTML; ninguna mira el mundo. Cómo se pliegan las secciones: ui/card.js. Los dibujos: ui/icons-card.js.
-import { cardIcon } from './icons-card.js?v=466';
-import { lifeIcon } from './icons-life.js?v=466';
-import { iconHD } from './icons-hd.js?v=466';
+import { cardIcon } from './icons-card.js?v=473';
+import { lifeIcon } from './icons-life.js?v=473';
+import { iconHD } from './icons-hd.js?v=473';
 import { FOODWEB, PRODUCERS } from '../data/foodweb.js';
 import { ONLY_YOUNG, preyLabel } from '../data/prey-age.js';
 import { GOODS } from '../data/harvest.js';
@@ -47,7 +47,7 @@ export const nerves = (v, ga) => `<div class="pole nerves"><span class="${v < 0.
 // Un gen contra el promedio de su especie (la raya del medio es 100%).
 export const gene = (name, v) => `<div class="gene"><span>${name}</span><i><u style="${v >= 1 ? `left:50%;width:${pct(unit(v - 1) / 1.2)}` : `right:50%;width:${pct(unit(1 - v) / 1.2)}`};background:${v >= 1 ? '#8fd45f' : '#e8a45a'}"></u></i><b>${pct(v)}</b></div>`;
 // Lo vivido contra lo que puede vivir.
-export const ageBar = (now, max) => `<div class="agebar"><i><u style="width:${pct(unit(now / Math.max(1, max)))}"></u></i><span><b>${now} ${now === 1 ? 'día' : 'días'}</b><em>vive hasta ${max}</em></span></div>`;
+export const ageBar = (now, max, text = `${now} ${now === 1 ? 'día' : 'días'}`, end = max) => `<div class="agebar"><i><u style="width:${pct(unit(now / Math.max(1, max)))}"></u></i><span><b>${text}</b><em>vive hasta ${end}</em></span></div>`;
 
 // «paseando 40% · comiendo 30%»: una barra por cada gana, la primera es la que gana.
 export function wantBars(text) {
@@ -63,8 +63,8 @@ export function planSteps(text) {
 }
 
 // ---- comida y cosas guardadas ----
-const FOOD = { pasto: 'grass', raices: 'grass', hojas: 'leaf', frutos: 'fruit', bayas: 'berry', semillas: 'seed', nectar: 'flower', algas: 'algae', plancton: 'algae', miel: 'honey', huevos: 'egg', huevas: 'egg', alevines: 'fish', cultivos: 'wheat', sangre: 'blood', carroña: 'bone' };
-const SHORT = { frutos: 'Frutos', nectar: 'Néctar', plancton: 'Plancton', miel: 'Miel', huevos: 'Huevos', huevas: 'Huevos de peces', alevines: 'Alevines', sangre: 'Sangre', hojas: 'Hojas', raices: 'Raíces', carroña: 'Carroña' };
+const FOOD = { pasto: 'grass', sol: 'flower', raices: 'grass', hojas: 'leaf', frutos: 'fruit', bayas: 'berry', semillas: 'seed', nectar: 'flower', algas: 'algae', plancton: 'algae', miel: 'honey', huevos: 'egg', huevas: 'egg', alevines: 'fish', cultivos: 'wheat', sangre: 'blood', carroña: 'bone' };
+const SHORT = { sol: 'Luz del sol', frutos: 'Frutos', nectar: 'Néctar', plancton: 'Plancton', miel: 'Miel', huevos: 'Huevos', huevas: 'Huevos de peces', alevines: 'Alevines', sangre: 'Sangre', hojas: 'Hojas', raices: 'Raíces', carroña: 'Carroña' };
 const THINGS = { berries: ['berry'], bread: ['bread'], wheat: ['wheat'], meat: ['meat'], fish: ['fish'], milk: ['milk'], egg: ['egg'], honey: ['honey'], fat: ['sack', '#e8d8a0'], mead: ['milk', '#e8a83a'], beer: ['milk', '#d8b04a'], oil: ['milk', '#d8c23c'],
   wood: ['log'], stone: ['rock'], iron: ['rock', '#c08a6a'], coal: ['rock', '#4c4c5a'], gold: ['rock', '#f0c040'], obsidian: ['rock', '#6a4c9a'], clay: ['rock', '#8a5a40'], rawpot: ['pot', '#8a6048'], pot: ['pot', '#b86848'], rawbrick: ['brick', '#8a6048'], brick: ['brick', '#a85440'], hide: ['sack'], bones: ['bone'], feather: ['tuft', '#a8c8dc'], wool: ['tuft'], cotton: ['tuft'], seeds: ['seed'], sunseed: ['seed'],
   axe: ['axe'], pick: ['pick'], saxe: ['axe'], spick: ['pick'], ihoe: ['axe'], hoe: ['axe'], bhoe: ['axe'], whoe: ['axe'], spear: ['sword'], rod: ['log'], coat: ['sack', '#a8604a'], basket: ['sack', '#c08a4a'], chamomile: ['flower'], mint: ['leaf'], aloe: ['leaf'], walnut: ['seed'], coconut: ['fruit', '#b98a5a'], baobab: ['fruit', '#a89a5c'] };

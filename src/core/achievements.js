@@ -5,7 +5,7 @@
 // que muestra el Resumen. Los `id` no se cambian: son los que después se cargan en Steam.
 //
 // test(f) recibe los hechos del mundo (world/feats.js) y contesta sí o no, o un número si el logro lleva cuenta (`goal`).
-import { YEAR_DAYS } from './calendar.js?v=466';
+import { YEAR_DAYS } from './calendar.js?v=473';
 export const GROUPS = [['wild', 'Vida salvaje'], ['lands', 'Cada tierra'], ['people', 'La gente'], ['realm', 'Pueblo y reino'], ['god', 'Tu mano'], ['secret', 'Secretos']];
 export const LANDS = ['cherry', 'jungle', 'savanna', 'desert', 'frost', 'icesea'];   // los pinceles que ponen un bioma
 // tier: 1 bronce, 2 plata, 3 oro.
@@ -19,9 +19,9 @@ export const LIST = [
   { id: 'cerdoli', group: 'wild', tier: 2, name: 'Ni cerdo ni jabalí', text: 'Que un jabalí y un cerdo tengan cría: el cerdolí', test: f => f.eth.cruza > 0 },
   { id: 'ballenita', group: 'wild', tier: 2, name: 'La más grande', text: 'Que nazca una ballena', test: f => f.births.whale > 0 },
   { id: 'duelo', group: 'wild', tier: 3, name: 'Duelo en la orilla', text: 'Que un jaguar cace un cocodrilo', test: f => f.deathsOf.caiman?.jaguar > 0 },
-  { id: 'anio', group: 'wild', tier: 1, name: 'Un año entero', text: `Que un mundo cumpla un año (${YEAR_DAYS} días)`, goal: YEAR_DAYS, test: f => f.days },
-  { id: 'cinco', group: 'wild', tier: 3, name: 'Paciencia', text: 'Que un mundo cumpla 5 años', goal: YEAR_DAYS * 5, test: f => f.days },
-  { id: 'todas', group: 'wild', tier: 3, name: 'No falta nadie', text: 'Tener vivas todas las especies después de un año', test: f => f.days >= YEAR_DAYS && f.missing === 0 },
+  { id: 'anio', group: 'wild', tier: 1, name: 'Mundo con historia', text: 'Que un mundo cumpla 3 años', goal: 3, test: f => Math.floor(f.days / YEAR_DAYS) },
+  { id: 'cinco', group: 'wild', tier: 3, name: 'Paciencia', text: 'Que un mundo cumpla 15 años', goal: 15, test: f => Math.floor(f.days / YEAR_DAYS) },
+  { id: 'todas', group: 'wild', tier: 3, name: 'No falta nadie', text: 'Tener vivas todas las especies después de 3 años', test: f => f.days >= YEAR_DAYS * 3 && f.missing === 0 },
   { id: 'mudanza', group: 'wild', tier: 1, name: 'A otra parte', text: 'Que un animal se vaya lejos porque le faltaba comida o agua, y se quede a vivir allá', test: f => f.eth.seInstala > 0 },
   { id: 'enboca', group: 'wild', tier: 1, name: 'Madre con dientes', text: 'Que un cocodrilo lleve a su cría en la boca hasta el agua', test: f => f.eth.cocodriloLleva > 0 },
   { id: 'panzaarriba', group: 'wild', tier: 2, name: 'Una mano amiga', text: 'Que una tortuga dé vuelta a otra que quedó patas arriba', test: f => f.eth.tortugaAyuda > 0 },
@@ -42,6 +42,11 @@ export const LIST = [
   { id: 'corriente', group: 'wild', tier: 1, name: 'Adonde lleve el agua', text: 'Que una cría de erizo de mar o de almeja viaje con la corriente y se asiente en el fondo', test: f => f.eth.criaSeAsienta > 0 },
   { id: 'hondo', group: 'wild', tier: 1, name: 'Más abajo, más abajo', text: 'Que una almeja se salve de una nutria marina enterrándose más hondo', test: f => f.eth.marinaFalla > 0 },
   { id: 'coraje', group: 'wild', tier: 1, name: 'La sed puede más', text: 'Que un animal muerto de sed se anime a tomar agua aunque sepa que ahí hay peligro', test: f => f.eth.tomaConMiedo > 0 },
+  { id: 'limpieza', group: 'wild', tier: 1, name: 'Limpieza a domicilio', text: 'Que un erizo de mar o un pez loro le saque las algas de encima a un coral', test: f => f.eth.erizoLimpiaCoral > 0 || f.eth.loroLimpiaCoral > 0 },
+  { id: 'colonia', group: 'wild', tier: 2, name: 'Un lugar para siempre', text: 'Que una cría de coral encuentre dónde pegarse y forme su colonia', test: f => f.eth.coralNace > 0 },
+  { id: 'pedazo', group: 'wild', tier: 2, name: 'De una astilla', text: 'Que un pedazo que la tormenta le quebró a un coral forme otra colonia', test: f => f.eth.coralPedazo > 0 },
+  { id: 'nochecoral', group: 'wild', tier: 2, name: 'La gran noche', text: 'Que los corales larguen sus huevos, una sola noche por año', test: f => f.eth.coralPone > 0 },
+  { id: 'color', group: 'wild', tier: 3, name: 'Vuelve el color', text: 'Que un coral blanqueado por el calor se recupere', test: f => f.eth.coralSana > 0 },
 
   { id: 'pichon', group: 'lands', tier: 1, name: 'Nido de piedritas', text: 'Que nazca un pingüino', test: f => f.births.penguin > 0 },
   { id: 'hielo', group: 'lands', tier: 1, name: 'A salvo', text: 'Que una foca se salve subiéndose a un iceberg o a una placa de hielo', test: f => f.eth.focaSalvada > 0 },
@@ -135,6 +140,7 @@ export const LIST = [
   { id: 'cena', group: 'secret', tier: 1, name: 'Cena para uno', text: 'Una araña se comió al macho que la vino a ver', test: f => f.eth.aranaComeMacho > 0 },
   { id: 'espuma', group: 'secret', tier: 1, name: 'Perfume raro', text: 'Un erizo probó un sabor nuevo y se untó las púas con espuma', test: f => f.eth.erizoEspuma > 0 },
   { id: 'arrebato', group: 'secret', tier: 1, name: '¡Era mía!', text: 'Un macho de nutria marina le sacó la comida de las manos a una hembra', test: f => f.eth.marinaRoba > 0 },
+  { id: 'lentos', group: 'secret', tier: 1, name: 'Guerra en cámara lenta', text: 'Dos corales se pelearon por el lugar a puro tentáculo', test: f => f.eth.coralPelea > 0 },
 ];
 const BY_ID = Object.fromEntries(LIST.map(a => [a.id, a]));
 

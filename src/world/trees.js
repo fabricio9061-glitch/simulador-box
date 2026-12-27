@@ -126,7 +126,7 @@ export function stumpsIn(grid, v, tick) {
 // ¿Hay una mata de bayas que se pisaría con lo que se plante acá? (plant-room.js)
 const bushNear = (grid, i) => [0, -1, 1, -grid.w].some(d => grid.bush?.[i + d]);
 // Tierra donde agarra una planta: ni roca, ni pegada a una piedra o a una mata, ni tapando una cueva.
-export const plantable = (grid, x, y) => grid.inside(x, y) && !grid.map.rad?.[y * grid.w + x] && !grid.craterAt?.[y * grid.w + x] && grid.terrainPassable(x, y) && !nearDen(grid, x, y, 3) && !onRock(grid, x, y) && !onStone(grid, y * grid.w + x) && !onShore(grid, y * grid.w + x) && !bushNear(grid, y * grid.w + x);
+export const plantable = (grid, x, y) => grid.inside(x, y) && !grid.map.rad?.[y * grid.w + x] && !grid.craterAt?.[y * grid.w + x] && !grid.brook?.[y * grid.w + x] && grid.terrainPassable(x, y) && !nearDen(grid, x, y, 3) && !onRock(grid, x, y) && !onStone(grid, y * grid.w + x) && !onShore(grid, y * grid.w + x) && !bushNear(grid, y * grid.w + x);
 const PLANT_FOR = { [B.forest]: [1, 2], [B.meadow]: [1, 4], [B.savanna]: [16, 16, 16, 17], [B.hills]: [3], [B.cherry]: [1, 2], [B.jungle]: [14, 14, 15], [B.frost]: [3] };
 // Lugar para plantar un árbol: fuera del pueblo, en el anillo de afuera, en tierra libre.
 export function plantSpot(grid, v, rng) {
