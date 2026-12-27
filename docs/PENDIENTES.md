@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v459 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v460 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -14,7 +14,7 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 
 - **El tiempo del mundo** (27 dic, aprobado; una versión por etapa). El dueño eligió año de 8 días, día de 6 minutos y velocidad «Máx». Medido antes de empezar (tres semillas, 24 días): con el día de 4 minutos los pueblos pasan hambre; con el año de 8 días y las épocas de cría corregidas les va igual o mejor que hoy.
   1. Todo el tiempo en `core/calendar.js`: hecho (v459).
-  2. Velocidad «Máx» que casi no dibuja, y la velocidad real junto al reloj.
+  2. Velocidad «Máx» que casi no dibuja, y la velocidad real junto al reloj: hecho (v460). En la nube, el mismo mundo de 1.162 seres pasó de x2,8 a x4,1 pidiendo x10, y llega a x6,6 en «Máx». Falta verlo en un celular de verdad: a cuánto va y si se calienta con el descanso de `PLAN.maxPhone`.
   3. Año de 8 días (`PHASE_DAYS = 2`), reloj «Año · Día · Hora», y convertir las partidas viejas: a las especies que viven en años (`LIFE` en `critter-mind.js`) hay que pasarles la edad a la misma etapa de vida, y los contadores de año (`bredYear`, `lastNest`, `turtleYouth`...) al número nuevo. Las aves rapaces: que los pichones lleguen a irse del nido (`RAPTOR`).
   4. Equilibrio: las especies que desaparecen (ver el punto de abajo) y las que ahora crían más seguido.
   5. Historial permanente y un resumen de lo que pasó mientras iba rápido.
