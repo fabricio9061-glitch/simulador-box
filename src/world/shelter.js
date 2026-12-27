@@ -17,10 +17,11 @@ export function homeUnsafe(w, grid, h) {
   return (grid.falling ?? []).some(f => near(f, 9)) || (!stone && (grid.tornados ?? []).some(T => near(T, 7)));   // la de piedra aguanta el tornado
 }
 // ¿Hay que correr de ese animal? Un grande mira lo que hace, igual que las presas: del que viene derecho o acecha se escapa de lejos; al que come,
-// descansa o pasa de largo lo vigila y sigue con lo suyo. Los chicos corren siempre, y el nervioso le da más distancia.
+// descansa o pasa de largo lo vigila y sigue con lo suyo. Los chicos corren siempre (salvo muertos de hambre), y el nervioso le da más distancia.
 export function scaredOf(w, e, t, tick) {
-  if (!t || lifeStage(w, e) === 'young') return !!t;
-  return reactTo(w, e, t, 7.5 + mindOf(w, e).nervous * 4, tick) === 'flee';
+  const starving = (w.get(e, 'Needs')?.hunger ?? 1) < 0.25;               // muerto de hambre se arrima al almacén igual, aunque ande un lobo cerca (los chicos también)
+  if (!t || (lifeStage(w, e) === 'young' && !starving)) return !!t;
+  return reactTo(w, e, t, starving ? 4.5 : 7.5 + mindOf(w, e).nervous * 4, tick) === 'flee';
 }
 // Qué lo hace entrar: { why, x, y } o null.
 function scare(ctx, e, b, m) {
