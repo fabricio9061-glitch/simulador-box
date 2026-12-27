@@ -61,7 +61,7 @@ export function penGate(f, x, y, [cx, cy]) {
 }
 export const penTiles = (grid, f, x, y) => { const at = ([a, b]) => (y + b) * grid.w + x + a, inside = f.inside.map(at), ring = f.ring.map(at); return { inside, ring, yard: yardOf(grid.w, inside, ring) }; };
 
-// Al abrir una partida: los corrales de antes de la v377, todos de 7 por 6, toman una forma de las nuevas en el mismo lugar, con sus
+// Al abrir una partida: los corrales de antes de la v381, todos de 7 por 6, toman una forma de las nuevas en el mismo lugar, con sus
 // animales y sus huevos adentro. Si alrededor no hay lugar, al menos pierden las cuatro esquinas.
 export function roundPens(w, grid, villages) {
   detectPens(grid); grid.pensVersion = grid.buildVersion;

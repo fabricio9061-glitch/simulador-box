@@ -25,6 +25,7 @@ export function detectPens(grid) {
     if (grid.built[g] !== BUILD.GATE) continue;
     const gx = g % W, gy = (g / W) | 0;
     if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => grid.inside(gx + dx, gy + dy) && grid.built[(gy + dy) * W + gx + dx] === BUILD.FENCE)) continue;   // portón de muralla: el pueblo no es un corral
+    let inner = null;                                                        // de los dos lados de la puerta, el corral es el más chico: si afuera cierran el mar o la roca, eso es campo (v381)
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const sx = gx + dx, sy = gy + dy, s = sy * W + sx;
       if (!grid.inside(sx, sy) || seen[s] || wallish(s) || !grid.terrainPassable(sx, sy)) continue;
@@ -43,10 +44,12 @@ export function detectPens(grid) {
         if (tiles.length > MAX_PEN) { open = true; break; }
       }
       if (open) continue;
-      const id = grid.pens.length;
-      for (const i of tiles) grid.pen[i] = id;
-      grid.pens.push({ id, tiles, gate: g, cap: Math.max(1, Math.floor(tiles.length / TILES_PER_COW)), cows: 0 });
+      if (!inner || tiles.length < inner.length) inner = tiles;
     }
+    if (!inner) continue;
+    const id = grid.pens.length, tiles = inner;
+    for (const i of tiles) grid.pen[i] = id;
+    grid.pens.push({ id, tiles, gate: g, cap: Math.max(1, Math.floor(tiles.length / TILES_PER_COW)), cows: 0 });
   }
 }
 
