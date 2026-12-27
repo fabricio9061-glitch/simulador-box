@@ -233,6 +233,15 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Las madrigueras son las de `world/warren.js`, con `cap: 0` en `KIND`: no guardan comida, así que con lluvia o de noche aguantan adentro con más hambre que un conejo.
 - **Trampa:** si el tejón tiene a la suricata como presa, el grupo se pasa el día escondido. Por eso no está en su lista.
 
+### Perros y gatos (`data/pets.js`, `ai/pets.js`, `ai/jobs/pet-jobs.js`, v421)
+
+- Solo salen del menú: no están en `WILD` ni en lo que se reparte al crear la isla.
+- **Lo que piensa el animal** (`ai/pets.js`): `Brain.pet.who[persona]` guarda cuánto confía en cada una (`v`, de -1 a 1) y por qué. Tareas: `PetBeg`, `PetScrap`, `PetGreet`, `PetNear`, `PetBed`, `PetBark` (perro) y `PetHiss` (gato). `Brain.pet.luck` es cómo le viene saliendo pedir: al que nadie le da, sale a cazar.
+- **Lo que piensa la gente** (`ai/jobs/pet-jobs.js`): `likes` es el gusto de cada persona, que no cambia; `Brain.hum.pets[animal]` es cuánto se encariñó. Tareas: `PetPat`, `PetFeed`, `PetShoo` y `PetAdopt`. Acariciar es un impulso con azar y no una tarea que compite: si no, el trabajo siempre le gana.
+- El adoptado tiene el componente `Pet` (nombre, casa, quién lo adoptó, si entra). `petSystem` lo cuida cuando la familia se muda o muere. Un animal con `Brain.inside` no se dibuja y nadie lo puede cazar.
+- Las sobras están en `grid.scraps` y no se guardan.
+- De dónde sale: perros de pueblo (pmc.ncbi.nlm.nih.gov/articles/PMC7070567, arxiv.org/pdf/2512.09493), trato en 124 sociedades (pmc.ncbi.nlm.nih.gov/articles/PMC10042878), gatos (nationalgeographic.com/animals/article/how-cats-and-people-grew-to-love-each-other, merckvetmanual.com/behavior/behavior-of-cats/social-behavior-of-cats).
+
 ### Nutrias (`data/otters.js`, `ai/otters.js`, `world/otter-swim.js`, v397)
 
 - Un animal grande que entra al agua porque quiere lleva `Mover.stroke` (así `flood.js` no lo arrastra a la orilla) y un cuerpo de nado en `Brain.sw`, que es lo que mueve `steer.js`. `dipIn`, `paddle`, `along`, `cross` y `dipOut` sirven para cualquier otro que haya que hacer nadar. Con `Brain.sw` no lo agarran desde tierra (`senses.js`).

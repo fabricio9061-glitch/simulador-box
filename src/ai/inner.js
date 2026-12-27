@@ -40,7 +40,7 @@ import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
 import { spoilsThought } from './spoils.js';
 import { standThought } from './stand.js';
-import { repelThought } from '../world/invaders.js?v=420';
+import { repelThought } from '../world/invaders.js?v=421';
 import { temperThought, soloWish, LONER } from './temper.js';
 import { vitalThought } from './vitality.js';
 import { dayPlan, humanThought } from './human-mind.js';
@@ -49,9 +49,10 @@ import { elephantThought } from './elephants.js';
 import { meerkatThought } from './meerkats.js';
 import { ratelThought } from './ratel.js';
 import { aardvarkThought } from './aardvarks.js';
-import { otterThought } from './otters.js?v=420';
-import { mooseThought } from './moose.js?v=420';
-import { snakeThought } from './snakes.js?v=420';
+import { petThought } from './pets.js?v=421';
+import { otterThought } from './otters.js?v=421';
+import { mooseThought } from './moose.js?v=421';
+import { snakeThought } from './snakes.js?v=421';
 import { critterEthThought } from './critter-ethology.js';
 import { moveThought } from './moving.js';
 import { kindred } from '../data/cerdoli.js';
@@ -417,7 +418,7 @@ export function thoughtE(w, e, tick) {
   if (ft) return ft;
   const vt = cur !== 'Flee' && cur !== 'FleeFire' && cur !== 'Protect' ? vitalThought(w, e, tick, fem) : '';   // enfermo, rengo, viejo, con los nervios de punta
   if (vt) return vt;
-  const et = ethologyThought(w, e, tick, fem) || elephantThought(w, e) || meerkatThought(w, e) || ratelThought(w, e) || aardvarkThought(w, e) || otterThought(w, e, tick) || mooseThought(w, e) || snakeThought(w, e, tick);                           // lo propio de su especie (ai/ethology.js)
+  const et = petThought(w, e, tick) || ethologyThought(w, e, tick, fem) || elephantThought(w, e) || meerkatThought(w, e) || ratelThought(w, e) || aardvarkThought(w, e) || otterThought(w, e, tick) || mooseThought(w, e) || snakeThought(w, e, tick);                           // lo propio de su especie (ai/ethology.js)
   if (et) return et;
   if (cur === 'Wander' || b.settled2 != null && tick - b.settled2 < 900 && cur !== 'Flee' && cur !== 'FleeFire') { const mt = moveThought(b, tick, fem); if (mt) return mt; }   // se muda, o recién encontró lugar
   const ht = herdThought(b, cur, tick, fem);                             // manada, caza en equipo, pareja, barro (ai/herd.js)

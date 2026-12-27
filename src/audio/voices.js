@@ -52,6 +52,11 @@ function bark(I, r, f, dur, k, rough = 0.5) {
   const w = who(I, 0.12); f *= w.p * (I.young ? 1.6 : 1);
   return voice({ dur, f0: spread(dur, [f * 0.8, f * 1.25, f * 0.7]), amp: env(dur, 0.012, dur * 0.65), formants: F([[620, 180, 1], [1350, 260, 0.7], [2700, 420, 0.4]], k * w.v), tilt: 3200, rough: rough + w.rasp, breath: 0.3 }, r);
 }
+function mew(I, r, dur) {                                                 // miau: la boca se abre y se cierra
+  const w = who(I, 0.14), f = 520 * w.p * (I.young ? 1.7 : 1) * (I.sex === 'M' ? 0.88 : 1); dur *= w.slow;
+  return voice({ dur, f0: spread(dur, [f * 0.85, f * 1.25, f * 1.2, f * 0.8]), amp: [[0, 0], [dur * 0.15, 0.6], [dur * 0.4, 1], [dur * 0.75, 0.6], [dur, 0]],
+    formants: F([[[[0, 500], [dur * 0.4, 1050], [dur, 480]], 130, 1], [[[0, 2300], [dur * 0.4, 1900], [dur, 1100]], 200, 0.6], [3600, 400, 0.25]], w.v * (I.young ? 1.2 : 1)), tilt: 3000, breath: 0.08, rough: 0.05, vib: [6, 0.01] }, r);
+}
 function trumpet(I, r, dur) {                                             // el barrito: aire a presión por la trompa, áspero y brillante
   const w = who(I, 0.1), f = (I.young ? 620 : 370) * w.p;
   return voice({ dur, f0: spread(dur, [f * 0.8, f * 1.35, f * 1.5, f * 1.3, f * 0.9]), amp: spread(dur, [0, 0.9, 1, 0.85, 0]), formants: F([[850, 220, 1], [1900, 340, 0.8], [3300, 500, 0.5]], w.v), tilt: 6000, rough: 0.6 + w.rasp, jitter: 0.02, breath: 0.35, direct: 0.2 }, r);
@@ -123,6 +128,9 @@ const V = {
   meerkat: { call: (I, r) => chirps(I, r, 2, 1500, 0.09, 0.12), happy: (I, r) => chirps(I, r, 5, 900, 0.05, 0.03), baby: (I, r) => chirps(I, r, 5, 2300, 0.08, 0.05), angry: (I, r) => growl(I, r, 210, 0.4, 1.6),
     alarm: (I, r) => series(4, 0.09, () => [bark(I, r, 820, 0.09, 1.5, 0.3)]) },   // ladriditos cortos
   aardvark: { call: (I, r) => series(2, 0.2, () => [grunt(I, r, 120, 0.16, 0.7)]), angry: (I, r) => growl(I, r, 130, 0.6, 0.9), alarm: (I, r) => grunt(I, r, 110, 0.3, 1), hurt: (I, r) => squeal(I, r, 420, 0.6) },
+  dog: { call: (I, r) => series(1 + Math.floor(r() * 2), 0.16, () => [bark(I, r, 330, 0.17, 0.95, 0.35)]), alarm: (I, r) => series(3, 0.13, () => [bark(I, r, 380, 0.16, 0.95, 0.55)]), angry: (I, r) => growl(I, r, 95, 0.9, 1.1), hurt: (I, r) => squeal(I, r, 820, 0.35),
+    happy: (I, r) => series(2, 0.12, () => [bark(I, r, 430, 0.12, 1.05, 0.2)]), baby: (I, r) => squeal(I, r, 900, 0.25) },
+  cat: { call: (I, r) => mew(I, r, 0.62), baby: (I, r) => mew({ ...I, young: true }, r, 0.4), love: (I, r) => mew(I, r, 1.1), hurt: (I, r) => squeal(I, r, 780, 0.45), happy: (I, r) => growl(I, r, 27, 1.8, 1.5), angry: (I, r) => hiss({ dur: 0.8, amp: spread(0.8, [0, 1, 0.8, 0]), bands: [[3000, 1, 1], [6200, 1, 0.8]] }, r) },   // el maullido que abre y cierra la boca, el ronroneo y el bufido
   ratel: { call: (I, r) => series(3, 0.12, () => [grunt(I, r, 88, 0.12, 1.1)]), angry: (I, r) => growl(I, r, 105, 0.9, 1.15, { roar: 0.4 }), alarm: (I, r) => growl(I, r, 110, 0.5, 1.15), hurt: (I, r) => squeal(I, r, 600, 0.4) },
   elephant: {                                                            // ronca tan grave que casi no se oye; cuando se enoja, barrita
     call: (I, r) => mix([[0, growl(I, r, I.young ? 46 : 27, 2.6, 0.5)], [0.2, growl(I, r, I.young ? 60 : 34, 1.8, 0.55), 0.5]]), alarm: (I, r) => trumpet(I, r, 0.9), angry: (I, r) => mix([[0, trumpet(I, r, 1.3)], [1.35, growl(I, r, 40, 0.9, 0.5), 0.8]]),

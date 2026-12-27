@@ -66,6 +66,8 @@ export const TOOLS = [
   { id: 'meerkat', label: 'Suricata', color: '#b89a6e', cat: 'life', role: 'wild', spawn: 'meerkat' },
   { id: 'ratel', label: 'Tejón de la miel', color: '#cfc8ba', cat: 'life', role: 'hunt', spawn: 'ratel' },
   { id: 'otter', label: 'Nutria', color: '#6b4a34', cat: 'life', role: 'wild', spawn: 'otter' },
+  { id: 'dog', label: 'Perro', color: '#c08a52', cat: 'life', role: 'tame', spawn: 'dog' },
+  { id: 'cat', label: 'Gato', color: '#d98f45', cat: 'life', role: 'tame', spawn: 'cat' },
   { id: 'aardvark', label: 'Cerdo hormiguero', color: '#b39a84', cat: 'life', role: 'wild', spawn: 'aardvark' },
   { id: 'elephant', label: 'Elefante', color: '#8b8683', cat: 'life', role: 'wild', spawn: 'elephant' },
   { id: 'boar',  label: 'Jabalí',   color: '#5a4434', cat: 'life', role: 'wild', spawn: 'boar' },
@@ -139,11 +141,11 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { iconURL } from './icons.js?v=420';
-import { townIcon } from './icons-town.js?v=420';
-import { landIcon } from './icons-land.js?v=420';
-import { iconHD } from './icons-hd.js?v=420';
-import { lifeIcon } from './icons-life.js?v=420';
+import { iconURL } from './icons.js?v=421';
+import { townIcon } from './icons-town.js?v=421';
+import { landIcon } from './icons-land.js?v=421';
+import { iconHD } from './icons-hd.js?v=421';
+import { lifeIcon } from './icons-life.js?v=421';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -190,6 +192,8 @@ const TIPS = {
   deer: 'Ciervos: andan en manada por el bosque, pastan y comen bayas de las matas, y huyen rápido; los cazan lobos, osos y aldeanos', goat: 'Cabras: trepan colinas y montañas; se doman y dan leche',
   meerkat: 'Suricatas: viven en grupo en una madriguera. Mientras unas escarban, otra vigila parada en un lugar alto y avisa. Les enseñan a las crías a comer escorpiones',
   ratel: 'Tejón de la miel: anda solo, rompe panales, come serpientes y no le escapa a nadie. Se cava una cama nueva casi todas las noches',
+  dog: 'Perro: no vive solo en ningún lado, se suelta desde acá. Anda cerca de la gente, pide comida, avisa si viene un lobo o un zorro, y una familia puede adoptarlo',
+  cat: 'Gato: no vive solo en ningún lado, se suelta desde acá. Caza ratones, duerme mucho, elige a quién querer, y una familia puede adoptarlo',
   otter: 'Nutria: vive en la orilla de lagunas y del mar. Pesca buceando, come lo grande en tierra, juega en el agua y les enseña a nadar a sus crías',
   aardvark: 'Cerdo hormiguero: de noche abre los termiteros con las garras y come termitas con su lengua larga. Cada pocos días cava otra madriguera, y la vieja la usan los demás',
   elephant: 'Elefantes: las hembras viven en familia y siguen a la más vieja; los machos andan solos. Comen pasto y ramas, a veces voltean un árbol, y le tienen miedo a las abejas',

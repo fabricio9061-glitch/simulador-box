@@ -17,7 +17,7 @@ import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, remember, aName, perceives } from './mind.js';
 import { mindOfC, die, dozing } from '../world/critter-mind.js';
-import { isSnake, VENOMOUS, biterName } from '../data/snake-kinds.js?v=420';
+import { isSnake, VENOMOUS, biterName } from '../data/snake-kinds.js?v=421';
 import { fearOf, learnHurt, kindsName } from './learning.js';
 import { driftE, driftC } from './inner.js';
 import { kindred } from '../data/cerdoli.js';
@@ -26,7 +26,7 @@ import { kindred } from '../data/cerdoli.js';
 // ayudan los suyos (ally: la chance de que cada uno de los que están cerca se meta). male: el macho pega más fuerte.
 export const DEFENSE = {
   wolf: { hit: 11, did: 'me mordió', ally: 0.6 },
-  fox: { hit: 5, did: 'me mordió' },
+  fox: { hit: 5, did: 'me mordió' }, dog: { hit: 8, did: 'me mordió', ally: 0.4 }, cat: { hit: 2, did: 'me arañó' },
   bear: { hit: 26, did: 'me dio un zarpazo' },
   snake: { hit: 0.8, did: 'me mordió' }, viper: { hit: 3, did: 'me picó', venom: 12 }, cobra: { hit: 4, did: 'me picó', venom: 20 }, boa: { hit: 7, did: 'me mordió y no me soltaba' },
   boar: { hit: 13, did: 'me clavó los colmillos', ally: 0.5 },

@@ -1,6 +1,6 @@
 import { dislike } from '../world/habitat.js';
 import { standScore } from './stand.js';
-import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=420';
+import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=421';
 import { temperScores, nightClock, soloWish } from './temper.js';
 import { digNestScore } from './jobs/dig-nest.js';
 import { FARM } from '../world/farm.js';
@@ -25,8 +25,8 @@ import { noneLeft } from '../world/quarry.js';
 import { mineScore } from '../world/coal-mine.js';
 import { fishes } from '../world/fishing.js';
 import { WHALER_COST } from '../data/harvest.js';
-import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=420';
-import { workFactor } from '../world/society.js?v=420';
+import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=421';
+import { workFactor } from '../world/society.js?v=421';
 import { hostilesNear, WEAPONS, yielded } from '../world/military.js';
 import { wantedRecipe } from '../world/workshops.js';
 import { nearestWater, drinkableNear } from '../world/lakes.js';
@@ -45,10 +45,12 @@ import { ethologyScores } from './ethology.js';
 import { elephantScores } from './elephants.js';
 import { meerkatScores } from './meerkats.js';
 import { ratelScores } from './ratel.js';
+import { petScores, isPet } from './pets.js?v=421';
+import { petPeopleScores } from './jobs/pet-jobs.js?v=421';
 import { aardvarkScores } from './aardvarks.js';
-import { otterScores } from './otters.js?v=420';
-import { mooseScores } from './moose.js?v=420';
-import { snakeScores } from './snakes.js?v=420';
+import { otterScores } from './otters.js?v=421';
+import { mooseScores } from './moose.js?v=421';
+import { snakeScores } from './snakes.js?v=421';
 import { denScores } from '../world/fox-den.js';
 import { bearScores } from '../world/bear-den.js';
 import { humanMindScores } from './human-mind.js';
@@ -125,6 +127,7 @@ function options(ctx, e) {
     { const s = w.get(e, 'Brain').saw, j = w.get(e, 'Brain').job?.type;   // los muertos (world/farewell.js)
       o.SeeDead = o.Flee > 0 || o.FleeFire > 0 || o.Hide > 0 || o.Defend > 0 ? 0 : j === 'SeeDead' ? 1.5 : s && !s.done && ctx.tick - s.at < 200 ? 1.45 : 0;
       o.Bury = buryScore(ctx, e, o); o.Farewell = farewellScore(ctx, e, o); }
+    petPeopleScores(ctx, e, o);                                    // los perros y gatos del pueblo (ai/jobs/pet-jobs.js)
     o.FillDen = fillScore(ctx, e, o);                              // tapar la madriguera que les come el campo (world/den-trouble.js)
     o.Stand = standScore(ctx, e, o);                               // un animal embiste a alguien: se planta, ayuda o escapa (ai/stand.js)
     o.Repel = repelScore(ctx, e, o);                               // vinieron de otro reino a atacar: los vecinos que se animan ayudan a los guardias
@@ -181,6 +184,7 @@ function options(ctx, e) {
   if (w.get(e, 'Species').id === 'meerkat') meerkatScores(ctx, e, o);   // centinela, niñera, sol y serpientes (ai/meerkats.js)
   if (w.get(e, 'Species').id === 'ratel') ratelScores(ctx, e, o);       // escarba, cambia de cama y no le escapa a nadie (ai/ratel.js)
   if (w.get(e, 'Species').id === 'otter') otterScores(ctx, e, o);         // pescar, jugar y enseñar a nadar (ai/otters.js)
+  if (isPet(w.get(e, 'Species').id)) petScores(ctx, e, o);         // el perro y el gato con la gente (ai/pets.js)
   if (w.get(e, 'Species').id === 'moose') mooseScores(ctx, e, o);         // ramitas, brama y plantarse ante los lobos (ai/moose.js)
   if (w.get(e, 'Species').id === 'aardvark') aardvarkScores(ctx, e, o);   // termiteros, madrigueras y enterrarse (ai/aardvarks.js)
   snakeScores(ctx, e, o);                                        // cada serpiente a su manera (ai/snakes.js)
