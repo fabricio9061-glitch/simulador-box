@@ -106,8 +106,8 @@ export const GRUB = {
     const sc = rng() < 0.3 ? smellScorpion(grid, p.x, p.y, kat ? 6 : 8) : null;   // huele un escorpión: va derecho a sacarlo
     if (sc && !own || sc && Math.hypot(sc.x - own.x, sc.y - own.y) < 20) best = [Math.floor(sc.x), Math.floor(sc.y)];
     else {
-      const low = w.get(e, 'Needs').hunger < 0.4, home = (X, Y) => !own || Math.hypot(X - own.x, Y - own.y) < (low ? 26 : 20);
-      const g = smellIsoca(grid, p.x, p.y, (kat ? 7 : 8) + (low ? 4 : 0), tick);   // huele una isoca bajo la tierra
+      const low = w.get(e, 'Needs').hunger < 0.4, home = (X, Y) => !own || Math.hypot(X - own.x, Y - own.y) < (low ? 34 : 22);
+      const g = smellIsoca(grid, p.x, p.y, (kat ? 7 : 8) + (low ? 5 : 0), tick);   // huele una isoca bajo la tierra
       if (g && grid.passable(Math.floor(g.x), Math.floor(g.y)) && dangerAt(b, g.x, g.y) < 0.5 && home(g.x, g.y)) best = [Math.floor(g.x), Math.floor(g.y)];
       else {                                                              // acá no queda nada: camina más lejos, primero a donde ya encontró
         const m = bestMemory(b, 'food', p.x, p.y, 24, tick); let far = m && Math.hypot(m.x - p.x, m.y - p.y) > 5 && home(m.x, m.y) ? [Math.floor(m.x), Math.floor(m.y)] : null;
