@@ -57,6 +57,7 @@ import { petPeopleScores } from './jobs/pet-jobs.js?v=465';
 import { aardvarkScores } from './aardvarks.js';
 import { otterScores } from './otters.js?v=465';
 import { mooseScores } from './moose.js?v=465';
+import { PLANT_FOOD, fruitFor } from './forage.js';
 import { snakeScores } from './snakes.js?v=465';
 import { denScores } from '../world/fox-den.js';
 import { bearScores } from '../world/bear-den.js';
@@ -164,12 +165,9 @@ function options(ctx, e) {
     // Huele una presa (o carroña) que no ve: sigue el rastro con la nariz al suelo (ai/smell.js)
     Track: sp.diet !== 'meat' || milk || foodVisible || !scentTrail(w.get(e, 'Brain'), ctx.tick) ? 0
       : n.hunger < (w.get(e, 'Brain').job?.type === 'Track' ? 0.85 : 0.6) ? need(n.hunger) * 1.55 + 0.22 : 0,   // rastrea cuando el hambre ya aprieta
-    // El oso también come bayas: con hambre y sin presa a la vista, va a una mata con frutos.
     // Miel (osos): con hambre va al panal que conoce más cerca y se la come aunque lo piquen.
     RaidHive: sp.honey && lifeStage(w, e) !== 'young' && n.hunger < (w.get(e, 'Brain').job?.type === 'RaidHive' ? 0.95 : 0.75) && (w.get(e, 'Brain').job?.type === 'RaidHive' || hiveNear(ctx.grid, w.get(e, 'Position').x, w.get(e, 'Position').y, 30, 3)) ? need(n.hunger) * 1.6 + 0.35 : 0,
-    EatBerries: !sp.berries ? 0 : sp.diet === 'grass'
-      ? (n.hunger < (w.get(e, 'Brain').job?.type === 'EatBerries' ? 0.95 : 0.85) && ripeNear(ctx, e) ? need(n.hunger) * 1.6 + 0.24 : 0)   // ciervo y jabalí: si pasan cerca de una mata con frutos, los prefieren al pasto
-      : n.hunger < (w.get(e, 'Brain').job?.type === 'EatBerries' ? 0.95 : 0.6) && !preyNear(w, e, smell, ctx.tick) ? need(n.hunger) * 1.6 + 0.25 : 0,
+    EatBerries: milk ? 0 : fruitScore(ctx, e, sp, n, smell),       // bayas de las matas y fruta de los árboles (ai/forage.js)
     // Omnívoros (cerdo, jabalí): con hambre, si ven huevos, un nido de pato o un animal muerto, van; un bicho del suelo, casi nunca.
     Root: !(sp.omni || sp.eatsEggs) || milk || w.has(e, 'Livestock') && w.get(e, 'Livestock').penned ? 0 : n.hunger < (w.get(e, 'Brain').job?.type === 'Root' ? 0.95 : 0.7) && rootNear(ctx, e) ? need(n.hunger) * 1.6 + 0.32 : 0,
     // Sed: con sed busca la orilla con agua más cercana (el mar es salado: no sirve). Bebiendo, sigue hasta saciarse.
@@ -203,7 +201,7 @@ function options(ctx, e) {
   if (sp.roosts && !w.has(e, 'Livestock')) {
     if (o.Brood > 0) o.Sleep = n.energy < 0.04 ? 3 : 0;         // la clueca duerme sobre sus huevos (ver Brood): ni en su salida se echa en otro lado
     else if (ctx.clock.isNight && n.hunger > 0.1 && (n.thirst ?? 1) > 0.1) {   // la gallina no ve en la oscuridad: de noche no sale a picotear,
-      o.Graze = 0; o.Drink = 0;                                  // se sube a su rama a dormir
+      o.Graze = 0; o.Drink = 0; o.EatBerries = 0;                                  // se sube a su rama a dormir
       o.Sleep = Math.max(o.Sleep, 1.05);
     }
   }
@@ -226,20 +224,13 @@ function larderScore(ctx, e, n, kill) {
   if (d > 25 || tick - (b.kill?.at ?? tick) > 3 * TICKS_PER_DAY) return 0;
   return (cur ? 0.62 : 0.45) * (0.75 + 0.5 * bold) * (style === 'cover' ? 1.2 : 1) * Math.min(1, kill.car.meat / 6);
 }
-// ¿Hay una mata con frutos maduros, o fruta caída al pie de un árbol, a pocos pasos? (los que pastan no van lejos a buscarlos). Se mira cada tanto.
-export const RIPE = 2, RIPE_R = 8;
-function ripeNear(ctx, e) {
-  const b = ctx.w.get(e, 'Brain');
-  if (b.job?.type === 'EatBerries') return true;
-  if (b.ripeAt != null && ctx.tick < b.ripeAt) return b.ripe;
-  const { grid } = ctx, p = ctx.w.get(e, 'Position'), cx = Math.floor(p.x), cy = Math.floor(p.y);
-  let ok = false;
-  for (let dy = -RIPE_R; dy <= RIPE_R && !ok; dy++) for (let dx = -RIPE_R; dx <= RIPE_R; dx++) {
-    const x = cx + dx, y = cy + dy;
-    if (x >= 0 && y >= 0 && x < grid.w && y < grid.h && (grid.berries[y * grid.w + x] >= RIPE || grid.fallen?.[y * grid.w + x] >= RIPE)) { ok = true; break; }
-  }
-  b.ripe = ok; b.ripeAt = ctx.tick + 40;
-  return ok;
+// Las ganas de fruta: si hay algo que come a su alcance (cuanta más hambre, más lejos mira: ai/forage.js).
+function fruitScore(ctx, e, sp, n, smell) {
+  const { w, tick } = ctx, id = w.get(e, 'Species').id, F = PLANT_FOOD[id], at = w.get(e, 'Brain').job?.type === 'EatBerries'; if (!F) return 0;
+  const v = need(n.hunger) * 1.6 + (F.extra ?? 0);
+  if (sp.diet === 'grass') return n.hunger < (at ? 0.95 : 0.85) && (at || fruitFor(ctx, e) >= 0) ? v + 0.24 : 0;   // los que pastan: la prefieren al pasto
+  if (n.hunger >= (at ? 0.95 : id === 'bear' ? 0.75 : id === 'wolf' || sp.diet === 'dig' ? 0.45 : 0.6) || !at && fruitFor(ctx, e) < 0) return 0;
+  return v + (sp.diet !== 'dig' && preyNear(w, e, smell, tick) ? 0.12 : 0.25);                    // con una presa a la vista, primero la caza; si se le escapa, no se queda con hambre al lado de un frutal
 }
 function drinkScore(ctx, e, t) {
   const brain = ctx.w.get(e, 'Brain'), drinking = brain.job?.type === 'Drink';

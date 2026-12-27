@@ -10,7 +10,7 @@ SPECIES.moose = {
   gestationDays: 9, restAfterBirth: 1, litter: [1, 1], twinChance: 0.25, mateSeasons: [2], condNeeded: 0.5,   // una vez por año: la brama en el tercer cuarto y la cría al empezar el siguiente
   colors: ['#5a4030', '#4c3628', '#6a4c38'], spot: '#8a6a50',
 };
-FOODWEB.moose = { name: 'Alce', level: 1, eats: ['hojas', 'pasto', 'bayas'] };
+FOODWEB.moose = { name: 'Alce', level: 1, eats: ['hojas', 'pasto', 'bayas', 'frutos'] };
 CAUSE.alce = 'moose';
 // Al grande lo cazan los lobos en manada; el oso y el oso polar, solo a la cría.
 SPECIES.wolf.prey.push('moose'); FOODWEB.wolf.eats.push('moose');

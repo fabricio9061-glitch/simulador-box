@@ -1,0 +1,99 @@
+// Lo que cada animal grande come de las plantas, además del pasto: bayas de las matas, fruta caída, fruta que todavía cuelga y hojas.
+// Una sola tabla para todos. Lo que comen de verdad:
+// · Elefante: ramas, hojas, corteza y todos los frutos que alcanza con la trompa, hasta los de cáscara dura (ielc.libguides.com/sdzg).
+// · Ciervo y jabalí: son los que más fruta caída se llevan; el conejo le come la pulpa (PMC10914747).
+// · Zorro: a fines del verano y en otoño casi siempre lleva fruta en la panza (PMC3024974).
+// · Oso: bayas, frutas y nueces; se para en dos patas y baja las ramas. · Lobo: en verano, bayas; a los lobitos también se las llevan (wildlife.org).
+// · Cabra: hojas y arbustos antes que pasto (Merck). · Vaca: pasto y, cuando escasea, hasta un tercio de hojas y arbustos (az1273).
+// · Alce: ramitas (ai/moose.js) y bayas. · Suricata: bichos; la fruta y las raíces, por el agua que tienen y cuando falta lo demás.
+// Nada sale de la nada: cada bocado se descuenta de la mata o del árbol, los mismos de los monos y los aldeanos (world/harvest.js).
+import { plantOf } from '../world/harvest.js';
+import { GOOD_NAMES } from '../data/harvest.js';
+import { dislike } from '../world/habitat.js';
+import { SPECIES } from '../data/species.js';
+import { dangerAt, bestMemory, forget } from './mind.js';
+import { tileOf } from './senses.js';
+
+const SOFT = ['apple', 'cherry', 'orange', 'banana', 'date', 'pitaya'], CACTUS = ['tuna', 'biznaga'];
+const set = (...a) => new Set(a.flat());
+const LOW = ['apple', 'cherry', 'orange'];                               // frutales de ramas bajas; la palmera, el bananero y el cactus gigante quedan muy arriba
+// bush: come bayas de la mata · fall: la fruta del suelo · high: la que cuelga, si llega (left: qué parte deja, porque está más arriba) ·
+// give: cuánto lo llena cada fruta (al grande, poco) · take: cuánto muerde · leaf: ramonea árboles y matas · extra: cuánto las prefiere
+export const PLANT_FOOD = {
+  elephant: { bush: true, fall: set(SOFT, CACTUS, 'walnut', 'coconut', 'baobab'), high: set(SOFT, CACTUS, 'walnut', 'coconut', 'baobab'), left: 0, give: 0.04, extra: 0.1 },
+  moose: { bush: true, fall: set(LOW), high: set(LOW), left: 0.3, give: 0.05 },
+  cow: { bush: true, fall: set(SOFT, CACTUS), high: set(LOW, CACTUS), left: 0.5, give: 0.05, leaf: 'both' },
+  sheep: { bush: true, fall: set(SOFT), give: 0.07, leaf: 'bush' },
+  goat: { bush: true, fall: set(SOFT, CACTUS), high: set(LOW, CACTUS), left: 0.35, give: 0.07, leaf: 'both' },
+  deer: { bush: true, fall: set(SOFT, CACTUS), high: set(LOW, CACTUS), left: 0.5, give: 0.08, leaf: 'both' },
+  boar: { bush: true, fall: set(SOFT, CACTUS, 'walnut'), give: 0.08 },
+  pig: { bush: true, fall: set(SOFT, CACTUS, 'walnut'), give: 0.08 },
+  cerdoli: { bush: true, fall: set(SOFT, CACTUS, 'walnut'), give: 0.08 },
+  rabbit: { bush: true, fall: set(SOFT, CACTUS), give: 0.08, take: 0.5, leaf: 'bush' },
+  mouse: { bush: true, fall: set(SOFT, CACTUS, 'walnut'), give: 0.08, take: 0.25 },
+  chicken: { bush: true, fall: set(SOFT, CACTUS), give: 0.08, take: 0.5 },
+  bear: { bush: true, fall: set(SOFT, 'walnut'), high: set(LOW, 'walnut'), left: 0, give: 0.08 },
+  fox: { bush: true, fall: set(SOFT, CACTUS), give: 0.08 },
+  wolf: { bush: true, fall: set(LOW), give: 0.05 },
+  ratel: { bush: true, fall: set(SOFT, CACTUS), give: 0.08 },
+  meerkat: { bush: true, fall: set(SOFT, CACTUS), give: 0.06, take: 0.5 },
+  dog: { bush: true, fall: set(LOW, 'banana'), give: 0.06 },
+};
+const JUICY = new Set(['apple', 'cherry', 'orange', 'pitaya', 'tuna']);   // la fruta jugosa también saca la sed
+export const juicy = item => item == null || JUICY.has(item);
+
+// Hasta dónde sale a buscar: de paso, lo que tiene a unos pasos; cuanta más hambre, más lejos.
+export const fruitReach = (diet, hunger) => diet === 'grass' || diet === 'dig' ? (hunger < 0.3 ? 28 : hunger < 0.5 ? 20 : hunger < 0.65 ? 13 : 8) : hunger < 0.4 ? 32 : 26;
+// Qué hay para él en la casilla i: { n: cuánto, from: de dónde sale, item, high } o null.
+export function pickings(grid, id, i) {
+  const F = PLANT_FOOD[id]; if (!F || grid.fire?.[i]) return null;
+  if (grid.bush[i]) return F.bush && grid.berries[i] >= 1 ? { n: grid.berries[i], from: 'berries', item: null, high: false } : null;
+  const p = plantOf(grid, i); if (!p || !(p.tree ? grid.tree[i] : p.drops)) return null;
+  if (grid.fallen[i] >= 1 && F.fall.has(p.item)) return { n: grid.fallen[i], from: 'fallen', item: p.item, high: false };
+  const up = grid.fruit[i] - p.max * (F.left ?? 0);
+  return F.high?.has(p.item) && up >= 1 ? { n: up, from: 'fruit', item: p.item, high: true } : null;
+}
+// La mata o el árbol que más le conviene: cerca, cargado, sin malos recuerdos y sin meterse donde a su cuerpo le hace mal. -1 si no hay.
+export function findFruit(grid, id, b, x, y, r, tick) {
+  let best = -1, bd = r;
+  const no = b.noFruit, look = i => {
+    const tx = i % grid.w, ty = (i / grid.w) | 0, dx = tx - x, dy = ty - y;
+    if (dx > bd || dx < -bd || dy > bd || dy < -bd || no && no.i === i && tick < no.until) return;
+    let d = Math.hypot(dx, dy); if (d >= bd) return;
+    const f = pickings(grid, id, i); if (!f) return;
+    d += Math.max(0, 3 - f.n) + 20 * dislike(grid, id, x, y, tx, ty, b.likes) + dangerAt(b, tx, ty, tick) * 6;
+    if (d < bd) { bd = d; best = i; }
+  };
+  for (const i of grid.bushList) look(i);
+  for (const i of grid.plantList ?? []) look(i);
+  return best;
+}
+// Lo que ve, huele o recuerda este animal (se fija cada tanto: buscar cuesta). Devuelve la casilla o -1.
+const seen = new WeakMap();
+export function fruitFor(ctx, e, fresh = false) {
+  const { w, grid, tick } = ctx, b = w.get(e, 'Brain'), id = w.get(e, 'Species').id, h = w.get(e, 'Needs').hunger, c = seen.get(b);
+  if (!PLANT_FOOD[id]) return -1;
+  const penned = w.get(e, 'Livestock')?.penned, r = penned ? 5 : fruitReach(SPECIES[id].diet, h), [x, y] = tileOf(w.get(e, 'Position'));
+  if (!fresh && c && tick >= c.at && tick < c.until && r <= c.r && (c.i < 0 || pickings(grid, id, c.i))) return c.i;
+  let i = findFruit(grid, id, b, x, y, r, tick);
+  if (i < 0 && h < 0.5 && !penned) {                                     // a la vista no hay nada: el frutal o la mata donde comió otra vez
+    const m = bestMemory({ mem: { food: (b.mem?.food ?? []).filter(q => q.k === 'bayas' || q.k === 'frutos'), danger: b.mem?.danger } }, 'food', x, y, 45, tick);
+    if (m && Math.hypot(m.x - x, m.y - y) > 4) { i = findFruit(grid, id, b, m.x, m.y, 5, tick); if (i < 0) forget(b, 'food', m.x, m.y); }   // (ya no queda nada ahí: se le va de la cabeza)
+  }
+  seen.set(b, { i, r, at: tick, until: tick + (i < 0 ? 90 : 50) });
+  return i;
+}
+export const fruitName = item => item ? GOOD_NAMES[item] : 'bayas';
+// Un bocado de lo que hay en i. Devuelve cuánto lo llena, o 0 si ya no queda.
+export function biteFruit(grid, id, i) {
+  const f = pickings(grid, id, i), F = PLANT_FOOD[id]; if (!f) return 0;
+  const k = F.take ?? 1; grid[f.from][i] = Math.max(0, grid[f.from][i] - k);
+  return F.give;
+}
+// Para la ficha del árbol: quiénes comen su fruta.
+const MANY = { elephant: 'los elefantes', moose: 'los alces', cow: 'las vacas', sheep: 'las ovejas', goat: 'las cabras', deer: 'los ciervos', boar: 'los jabalíes', pig: 'los cerdos', rabbit: 'los conejos', mouse: 'los ratones', chicken: 'las gallinas', bear: 'los osos', fox: 'los zorros' };
+const list = a => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} y ${a.at(-1)}`;
+export function eatersText(p) {
+  const who = k => Object.keys(MANY).filter(id => PLANT_FOOD[id][k]?.has(p.item)).map(id => MANY[id]), high = who('high'), low = who('fall');
+  return `${high.length ? ` De las ramas la alcanzan ${list(high)}${['walnut', 'coconut', 'baobab'].includes(p.item) ? '' : ', y los monos se trepan a buscarla'}.` : ''}${low.length ? ` La que se cae la comen ${list(low)}.` : ''}`;
+}

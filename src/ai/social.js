@@ -125,7 +125,8 @@ function ecsMeal(w, e, b) {
   const j = b.job;
   if (!j || w.get(e, 'Mover')?.path.length) return null;
   if (j.type === 'Graze') return j.scan || j.bug ? null : j.crop ? 'cultivos' : SPECIES[w.get(e, 'Species').id]?.seeds ? 'semillas' : 'pasto';
-  if (j.type === 'EatBerries') return 'bayas';
+  if (j.type === 'EatBerries') return j.fruit ? 'frutos' : 'bayas';
+  if (j.type === 'Browse' || j.type === 'EatBranch' || j.type === 'Twigs') return 'hojas';
   if (j.type === 'RaidHive') return 'miel';
   if (j.type === 'Hunt' && j.target != null && w.has(j.target, 'Carcass')) return w.get(j.target, 'Carcass').human ? 'human' : w.get(j.target, 'Species')?.id ?? 'carroña';
   return null;

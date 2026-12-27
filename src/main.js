@@ -66,6 +66,7 @@ import { humanNeedsSystem, wellSystem, needsText } from './world/human-needs.js'
 import { commonsSystem, canPlaza } from './world/commons.js';
 import { drawHerbs, herbSeen } from './render/herbs.js?v=465';
 import { initHarvest, growCacti, harvestSystem, plantOf, fruitLevel } from './world/harvest.js';
+import { eatersText } from './ai/forage.js';
 import { PLANTS, CROPS, GOODS, GOOD_NAMES, GOOD_ONE, GOOD_FOOD_LIST, FRUIT_SHAPES } from './data/harvest.js';
 import { drawFlowers, flowerSeen } from './render/flowers.js?v=465';
 import { drawHivesFar, drawBugs } from './render/insects.js?v=465';
@@ -2079,7 +2080,7 @@ function treeCard(i) {
   if (grid.tree[i]) {
     const fire = grid.fire?.[i], fp = FRUIT_SHAPES.has(kind[0]) && plantOf(grid, i);
     if (fp) return withTiles({ img, title: name, act: fire ? '¡Se está quemando!' : `${GOT(i) ? `Tiene ${GOT(i)}` : 'Sin fruta ahora'} · ${grid.planted?.[i] ? 'lo plantaron los aldeanos' : 'silvestre'}`,
-      body: `${plantText(fp)}<p>Los aldeanos cosechan lo que falta en el almacén y guardan algunas para plantar más.${fp.item === 'olive' ? '' : ' La que se cae al pie la comen ciervos, jabalíes, osos, zorros, ratones y tortugas; los monos se trepan a comer las blandas.'}${hive ? ` Tiene un panal colgado (${hive.name}).` : ''}</p>` }, [...nestTile(i), ...plantBar(i), woodTile()], treeHomes(i, hive));
+      body: `${plantText(fp)}<p>Los aldeanos cosechan lo que falta en el almacén y guardan algunas para plantar más.${fp.item === 'olive' ? '' : `${eatersText(fp)}`}${hive ? ` Tiene un panal colgado (${hive.name}).` : ''}</p>` }, [...nestTile(i), ...plantBar(i), woodTile()], treeHomes(i, hive));
     return { img, tiles: [...nestTile(i), woodTile()], secs: treeHomes(i, hive), title: name, act: fire ? '¡Se está quemando!' : grid.planted?.[i] ? 'Lo plantaron los aldeanos' : 'Silvestre',
       body: `<p>${{ oak: 'Árbol de hoja ancha, de copa redonda y buena sombra.', birch: 'Tronco blanco y hojas finas que tiemblan con el viento. En la tierra nevada queda pelado.', pine: 'Siempre verde: aguanta el frío y la nieve. En la tierra nevada es casi el único árbol.', acacia: 'Copa ancha y plana que da sombra en la sabana seca.', palm: 'Crece en la arena, cerca del mar.', mesquite: 'Árbol bajo del desierto. Sus raíces bajan muchísimo hasta encontrar agua, y a su sombra crecen los cactus chicos.' }[kind[0]] ?? ''} Talado da 4 de madera; el tocón rebrota solo si no lo arrancan.${hive ? ` Tiene un panal colgado (${hive.name}).` : ''} Los pájaros se posan en él, los monos trepan y los animales buscan su sombra.</p>` };
   }
@@ -2270,7 +2271,7 @@ function thingCard(t) {
     return { img: lilyPic(), tiles: [res('plant', 'Hojas', null, '#8fd45f', l.leaves, 'las que flotan ahora.'), res('flower', 'Flores', null, '#f0a8c8', l.flowers, 'se abren de día y se cierran de noche.')], title: 'Nenúfares', act: `${many(l.leaves, 'hoja', 'hojas')}${l.flowers ? ` · ${many(l.flowers, 'flor', 'flores')}${l.open ? '' : ' (cerradas hasta la mañana)'}` : l.faded ? ' · se le secan con el frío' : ''}${l.frogs ? ` · ${many(l.frogs, 'rana posada', 'ranas posadas')}` : ''}`,
       body: `<p>Tiene la raíz en el barro del fondo, donde el agua es baja, y las hojas flotan. Las ranas se suben a descansar, a cantar y a cazar lo que vuela sobre el agua.</p><p>Crece todo el año. Los patos llevan las semillas de un lago a otro.</p>` };
   }
-  if (t.k === 'bush') { const n = Math.floor(grid.berries[t.i] ?? 0); return withTiles({ img: bushPic(grid, t.i), title: 'Arbusto de bayas', act: n ? `${n} ${n === 1 ? 'racimo maduro' : 'racimos maduros'}` : 'Sin bayas ahora: vuelven a madurar', body: '<p>Las comen los aldeanos, cerdos, jabalíes, ciervos, osos, zorros, monos, gallinas, conejos, ratones, tortugas de tierra y hormigas. Maduran de a poco.</p>' }, [res('fruit', 'Bayas', (grid.berries[t.i] ?? 0) / BERRY_MAX, '#d8485a', n, `los racimos maduros. Lleno tiene ${BERRY_MAX}.`)]); }
+  if (t.k === 'bush') { const n = Math.floor(grid.berries[t.i] ?? 0); return withTiles({ img: bushPic(grid, t.i), title: 'Arbusto de bayas', act: n ? `${n} ${n === 1 ? 'racimo maduro' : 'racimos maduros'}` : 'Sin bayas ahora: vuelven a madurar', body: '<p>Las bayas las comen los aldeanos, los monos, los osos, los zorros, los elefantes, los ciervos, los alces, los jabalíes, los animales de granja, los conejos, los ratones, las tortugas de tierra, las hormigas y, con hambre, hasta los lobos. Maduran de a poco. Las hojas las ramonean las cabras, los ciervos, las vacas, las ovejas y los conejos.</p>' }, [res('fruit', 'Bayas', (grid.berries[t.i] ?? 0) / BERRY_MAX, '#d8485a', n, `los racimos maduros. Lleno tiene ${BERRY_MAX}.`)]); }
   if (t.k === 'volcano') {
     const st = { dormant: 'Dormido', rumbling: 'Retumba: se viene una erupción', erupting: '¡En erupción!' }[o.state] ?? '';
     return { img: pic('volcano') ?? landIcon('volcano'), tiles: [res('fire', 'Erupciones', null, '#f2803a', o.eruptions ?? 0, 'las que hizo desde que está en el mundo.')], title: o.name, act: st,

@@ -87,6 +87,14 @@ function unearth(grid, x, y, tick, rng, eater) {
   if (!bug || rng() > 0.8) return null;                                     // la galería es honda: a veces no llega
   die(bug, eater); const meal = isocaMeal(bug); if (eater === 'suricata') meal.v = Math.min(0.5, meal.v * 1.3); return meal;   // pesa menos de un kilo: una isoca gorda le llena media panza
 }
+// En el pozo no había ningún bicho: con hambre roe una raíz o un bulbo, que además tienen agua (scienceinsights.org, dieta de la suricata).
+// Llenan poco, y la planta que estaba arriba se pierde.
+const BULB = { [B.savanna]: 0.12, [B.desert]: 0.02, [B.meadow]: 0.3 };
+function bulb({ grid }, x, y) {
+  const i = y * grid.w + x, min = BULB[grid.map.bio[i]]; if (min == null || (grid.grass[i] ?? 0) < min) return null;
+  grid.grass[i] = Math.max(0, grid.grass[i] - 0.25); count(grid, 'suricataRaiz');
+  return { name: 'una raíz tierna', v: 0.07, root: true };
+}
 // Camina con la nariz contra el suelo: si en el camino huele algo, o ve un bicho grande, va para ahí en vez de seguir de largo.
 function sniff(ctx, e, job) {
   const { w, grid, tick, rng } = ctx, p = w.get(e, 'Position'), b = w.get(e, 'Brain');
@@ -141,8 +149,8 @@ export const GRUB = {
     if (job.eat) {
       if (--job.eat > 0) return 'RUNNING';
       const pup = kat && job.food ? beggar(w, e) : null;
-      if (pup != null && n.hunger > 0.3) { job.give = pup; job.eat = 0; return feedPup(ctx, e, job, pup); }
-      n.hunger = Math.min(1, n.hunger + (job.food?.v ?? 0.05) * (kat ? 1 : 0.7)); job.food = null;
+      if (pup != null && n.hunger > 0.3 && !job.food.root) { job.give = pup; job.eat = 0; return feedPup(ctx, e, job, pup); }
+      n.hunger = Math.min(1, n.hunger + (job.food?.v ?? 0.05) * (kat ? 1 : 0.7)); if (job.food?.root) n.thirst = Math.min(1, (n.thirst ?? 1) + 0.05); job.food = null;
       if (n.hunger >= 0.97 || ++job.holes > 7) return 'DONE';
       this.start(ctx, e, job); return job.ok ? 'RUNNING' : 'DONE';
     }
@@ -161,7 +169,8 @@ export const GRUB = {
     if (kat && job.t % 24 > 18) job.scan = true; else job.scan = false;    // cada tanto saca la cabeza y mira
     if (job.t < job.long) return 'RUNNING';
     job.food = unearth(grid, job.spot[0], job.spot[1], tick, rng, kat ? 'suricata' : 'tejón');
-    if (job.food) remember(w.get(e, 'Brain'), 'food', p.x, p.y, tick, 0.5);
+    if (kat && !job.food && n.hunger < 0.6) job.food = bulb(ctx, job.spot[0], job.spot[1]);
+    if (job.food && !job.food.root) remember(w.get(e, 'Brain'), 'food', p.x, p.y, tick, 0.5);
     if (!job.food) { if (++job.holes > 7) return 'DONE'; this.start(ctx, e, job); return job.ok ? 'RUNNING' : 'DONE'; }
     if (job.food.sting) { count(grid, kat ? 'suricataEscorpion' : 'tejonEscorpion'); job.label = kat ? 'Le arranca el aguijón a un escorpión' : 'Se come un escorpión, con aguijón y todo'; job.eat = 34; }   // el veneno no les hace casi nada
     else { job.label = `Se come ${job.food.name}`; job.eat = 18; }
@@ -229,10 +238,10 @@ export function meerkatScores(ctx, e, o) {
   // Se metió alguien en la madriguera: cada una decide si lo deja o lo echa (ai/lodgers.js).
   if (own && hideable(own) && lodgerScores(ctx, e, own, o)) return;
   // De noche, todos adentro: no salen hasta que hay sol.
-  // La que se está muriendo de hambre y ya descansó no espera al sol: sale con la primera luz y se queda hasta que oscurece del todo.
-  const starved = n.hunger < 0.12 && n.energy > 0.35 && hour >= 5 && hour < 20.5;
+  // La que tiene hambre y ya descansó no espera al sol: sale con la primera luz y estira la tarde; la que se está muriendo, hasta que oscurece del todo.
+  const starved = (n.hunger < 0.12 && hour >= 5 && hour < 20.5 || n.hunger < 0.35 && hour >= 6 && hour < 19.7) && n.energy > 0.35;
   if ((night || hour < 7.2 || hour > 18.6) && !starved && own && hideable(own)) {
-    for (const k of ['Grub', 'Wander', 'Play', 'Investigate', 'Loaf', 'Regroup', 'Mate']) o[k] = 0;
+    for (const k of ['Grub', 'EatBerries', 'Wander', 'Play', 'Investigate', 'Loaf', 'Regroup', 'Mate']) o[k] = 0;
     o.HoleUp = Math.max(o.HoleUp ?? 0, 1.15); if (o.Sleep > 0) o.Sleep = Math.max(o.Sleep, 1.3);
     return;
   }
@@ -240,6 +249,7 @@ export function meerkatScores(ctx, e, o) {
   // y se les iba el día. El susto tampoco las tiene encerradas con la panza a medias.
   if (n.hunger < 0.65 && !b.inDen || n.hunger < 0.55) o.HoleUp = 0;
   if (n.hunger < 0.85 && o.Grub > 0 && !(o.Flee > 0)) o.Grub = Math.max(o.Grub, 0.5 + (0.8 - n.hunger) * 0.9);
+  if (o.EatBerries > 0) o.EatBerries = Math.max(o.EatBerries, (o.Grub ?? 0) + 0.04);   // el hambre aprieta y hay fruta a mano: la come, y de paso toma agua
   // Una serpiente: si hay con quién, van todos.
   const sn = tick >= (M.mobAt ?? 0) && n.hunger > 0.1 && !b.asleep && !b.inDen ? snakeBy(w, e, job === 'Mob' ? 9 : 6.5) : null, near = sn == null ? [] : pals.filter(x => grown(w, x) && dist(w.get(x, 'Position'), p) < 12);
   if (sn != null && adult && near.length >= 1) { o.Mob = 2.3; o.Flee = 0; o.Alert = 0; o.Hunt = 0; M.snake = sn; return; }
@@ -384,7 +394,7 @@ export function meerkatThought(w, e) {
   if (!isMeerkat(w, e)) return '';
   const b = w.get(e, 'Brain'), j = b.job;
   switch (j?.type) {
-    case 'Grub': return j.food?.sting ? 'Un escorpión. Le saco el aguijón de un mordisco y listo.' : j.eat ? 'Mmm, crujiente.' : 'Huelo algo acá abajo. Escarbo.';
+    case 'Grub': return j.food?.sting ? 'Un escorpión. Le saco el aguijón de un mordisco y listo.' : j.food?.root ? 'Acá no había ningún bicho. Esta raíz tiene agua: algo es algo.' : j.eat ? 'Mmm, crujiente.' : 'Huelo algo acá abajo. Escarbo.';
     case 'Sentinel': return j.up ? 'Desde acá veo todo. Si aparece algo, grito.' : 'Me toca vigilar: los demás comen tranquilos.';
     case 'Babysit': return 'Me quedo con las crías hasta que vuelvan los demás.';
     case 'SunBath': return 'Qué fría estuvo la noche. La panza al sol, y a trabajar.';

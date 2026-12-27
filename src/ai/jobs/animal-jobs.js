@@ -2,7 +2,7 @@
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
 import { GOOD_NAMES } from '../../data/harvest.js';
 import { isSnake } from '../../data/snake-kinds.js?v=465';
-import { fallenNear, plantOf } from '../../world/harvest.js';
+import { fruitFor, pickings, biteFruit, fruitName, juicy } from '../forage.js';
 import { openWay } from '../../world/height.js';
 import { nearestBurrow } from '../../world/burrows.js';
 import { unwelcome, notToSleep } from '../lodgers.js?v=465';
@@ -28,7 +28,7 @@ import { noteDanger } from '../../world/danger.js';
 import { floatText, burst } from '../../core/fx.js';
 import { BEAR_JOBS, bearSleepsIn, enterBearDen, fits } from '../../world/bear-den.js';
 import { CAVE_JOBS } from '../../world/bear-cave.js';
-import { waterFor, RIPE, RIPE_R, rootNear, nearRange } from '../utility.js';
+import { waterFor, rootNear, nearRange } from '../utility.js';
 import { scentTrail, nextScent, NOSE } from '../smell.js';
 import { hiveNear, stirHive, grazeFlower } from '../../world/insects.js';
 import { TICKS_PER_DAY } from '../../core/time.js';
@@ -165,6 +165,9 @@ const DJ = k => ({ get label() { return DEN_JOBS[k].label; }, start: (...a) => D
 const bj = k => BEAR_JOBS[k] ?? CAVE_JOBS[k];
 const BJ = k => ({ get label() { return bj(k).label; }, start: (...a) => bj(k).start?.(...a), step: (...a) => bj(k).step(...a), end: (...a) => bj(k).end?.(...a) });   // la osera de los osos
 
+const count = (grid, k) => { const c = (grid.eth ??= {}); c[k] = (c[k] ?? 0) + 1; };
+const noFruit = (ctx, e, i) => { ctx.w.get(e, 'Brain').noFruit = { i, until: ctx.tick + 500 }; };   // no llega (un cerco, un barranco): por un rato prueba con otra
+const ART = s => `${/^(cocos|dátiles|frutos)/.test(s) ? 'los' : 'las'} ${s}`;
 export const JOBS = {
   ...Object.fromEntries(['DenDig', 'DenMove', 'DenCarried', 'DenNest', 'DenTend', 'DenFood', 'DenStay', 'DenRoam', 'DenEat', 'DenHide'].map(k => [k, DJ(k)])),
   ...Object.fromEntries(['BearDig', 'BearBed', 'BearNurse', 'BearCub', 'BearCave', 'BearDuel'].map(k => [k, BJ(k)])),
@@ -282,7 +285,6 @@ export const JOBS = {
     },
   },
 
-  // Comer bayas de una mata (osos).
   // Cerdos y jabalíes comen de todo: sobre todo pasto, bayas y cultivos (eso lo hacen pastando y en las matas), y además
   // huevos (de gallina suelta o el nido de una pata), un animal muerto y, muy de vez en cuando, un bicho del suelo.
   Root: {
@@ -334,35 +336,32 @@ export const JOBS = {
       return 'RUNNING';
     },
   },
+  // Bayas de una mata, fruta caída al pie de un árbol o la que cuelga a su alcance: qué come cada uno está en ai/forage.js.
   EatBerries: {
-    label: 'Buscando bayas',
+    label: 'Busca fruta',
     start(ctx, e, job) {
-      const { grid } = ctx, [x, y] = tileOf(ctx.w.get(e, 'Position')), browse = SPECIES[ctx.w.get(e, 'Species').id].diet === 'grass';
-      let best = -1, bd = browse ? RIPE_R * 1.5 : 26;                       // ciervo y jabalí: solo una mata cercana y bien cargada
-      for (const i of grid.bushList) {
-        if (grid.berries[i] < (browse ? RIPE : 1)) continue;
-        const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y) + 20 * dislike(grid, ctx.w.get(e, 'Species').id, x, y, i % grid.w, (i / grid.w) | 0, ctx.w.get(e, 'Brain').likes);
-        if (d < bd) { bd = d; best = i; }
-      }
-      const f = fallenNear(grid, x, y, bd, browse ? RIPE : 1);              // o fruta caída al pie de un árbol, si queda más cerca
-      if (f >= 0) { best = f; job.fruit = plantOf(grid, f).item; }
-      job.bush = best; job.next = 0;
-      job.ok = best >= 0 && goTo(ctx, e, best % grid.w, (best / grid.w) | 0, { adjacent: true, maxNodes: 1500 });
+      const { grid, w } = ctx, id = w.get(e, 'Species').id, i = fruitFor(ctx, e, true), f = i < 0 ? null : pickings(grid, id, i);
+      job.bush = i; job.next = 0; job.fruit = f?.item ?? null; job.high = false;
+      job.ok = !!f && goTo(ctx, e, i % grid.w, (i / grid.w) | 0, { adjacent: true, maxNodes: 2500 });
+      if (f && !job.ok) noFruit(ctx, e, i);
+      if (job.ok) job.label = f.item ? `Va a comer ${fruitName(f.item)}` : 'Va a comer bayas';
     },
     step(ctx, e, job) {
       if (!job.ok) return 'FAIL';
       if (!arrived(ctx, e) && !job.near) return 'RUNNING';
-      const { grid, w, tick } = ctx, n = w.get(e, 'Needs'), at = closeIn(ctx, e, job.fruit ? treeFood(grid, job.bush) : bushFood(grid, job.bush), job);   // el hocico entre las ramas
-      if (at !== 'there') return at === 'no' ? 'FAIL' : 'RUNNING';
-      job.label = w.get(e, 'Species').id === 'chicken' ? (job.fruit ? 'Picoteando fruta caída' : 'Picoteando los frutos de la mata') : job.fruit ? `Comiendo ${GOOD_NAMES[job.fruit]} del suelo` : 'Comiendo bayas';
-      if (!job.noted) { job.noted = true; remember(w.get(e, 'Brain'), 'food', job.bush % grid.w, (job.bush / grid.w) | 0, tick, 0.8, job.fruit ? GOOD_NAMES[job.fruit] : 'bayas'); }
+      const { grid, w, tick, rng } = ctx, n = w.get(e, 'Needs'), id = w.get(e, 'Species').id, bush = !!grid.bush[job.bush], F = bush || !grid.tree[job.bush] ? bushFood(grid, job.bush) : treeFood(grid, job.bush), at = closeIn(ctx, e, F, job);   // el hocico entre las ramas
+      if (at === 'no') { noFruit(ctx, e, job.bush); return 'FAIL'; }
+      if (at !== 'there') return 'RUNNING';
+      const f = pickings(grid, id, job.bush); if (!f) return 'DONE';
+      const what = fruitName(f.item), big = id === 'elephant'; job.fruit = f.item; job.high = f.high && !!grid.tree[job.bush];
+      job.label = job.high ? (big ? `Sacude el árbol y se come ${ART(what)}` : id === 'bear' ? `En dos patas, baja la rama y come ${what}` : `Estira el cuello y come ${what} de la rama`)
+        : big ? `Junta ${what} con la trompa` : id === 'chicken' ? `Picotea ${what}` : f.from === 'fallen' ? `Come ${what} del suelo` : `Come ${what}`;
+      if (!job.noted) { job.noted = true; remember(w.get(e, 'Brain'), 'food', job.bush % grid.w, (job.bush / grid.w) | 0, tick, 0.8, f.item ? 'frutos' : 'bayas'); count(grid, `${id}Fruta`); if (big && f.item === 'baobab') count(grid, 'elefanteBaobab'); }
       if (tick < job.next) return 'RUNNING';
+      if (job.next && big && job.high && rng() < 0.4) { grid.fruit[job.bush] -= 1; grid.fallen[job.bush] = Math.min(6, grid.fallen[job.bush] + 1); burst(F.x, F.y - 2.2, 'leaf'); }   // con el sacudón cae alguna de más, que queda para otro
       job.next = tick + 15;
-      const sp = SPECIES[w.get(e, 'Species').id], k = Math.min(1, sp.bite ?? 1);   // el ratón come un poquito de cada mora y se llena igual
-      const from = job.fruit ? grid.fallen : grid.berries;
-      if (from[job.bush] < k) return 'DONE';
-      from[job.bush] -= k; n.hunger = Math.min(1, n.hunger + 0.08);
-      if (sp.greenWater) n.thirst = Math.min(1, (n.thirst ?? 1) + 0.04 * sp.greenWater);   // la fruta también moja
+      n.hunger = Math.min(1, n.hunger + biteFruit(grid, id, job.bush));
+      if (juicy(f.item)) n.thirst = Math.min(1, (n.thirst ?? 1) + 0.024);  // la fruta también moja
       return n.hunger >= 0.95 ? 'DONE' : 'RUNNING';
     },
   },

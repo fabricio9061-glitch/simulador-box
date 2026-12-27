@@ -30,12 +30,12 @@ export class Grid {
     this.map = map; this.w = map.W; this.h = map.H;
     this.grass = new Float32Array(this.w * this.h);
     for (let i = 0; i < this.grass.length; i++) this.grass[i] = isleTile(map, i) ? 0 : GRASS_MAX[map.bio[i]];
-    // Arbustos de bayas: pocos en praderas, más en bosques. berries = bayas maduras (máx. BERRY_MAX).
+    // Arbustos de bayas: pocos en praderas y en la sabana (ahí los comen elefantes, suricatas y monos), más en bosques. berries = bayas maduras (máx. BERRY_MAX).
     this.berries = new Float32Array(this.w * this.h);
     this.bushList = [];
     for (let i = 0; i < this.grass.length; i++) {
       const b = map.bio[i], r = hash(i % this.w, (i / this.w) | 0, map.seed + 4242);
-      if ((b === B.forest && r < 0.07) || (b === B.jungle && r < 0.035) || (b === B.frost && r < 0.02 && !isleTile(map, i)) || ((b === B.meadow || b === B.cherry) && r < 0.025)) { this.bushList.push(i); this.berries[i] = BERRY_MAX; }
+      if ((b === B.forest && r < 0.07) || (b === B.jungle && r < 0.035) || (b === B.savanna && r < 0.014) || (b === B.frost && r < 0.02 && !isleTile(map, i)) || ((b === B.meadow || b === B.cherry) && r < 0.025)) { this.bushList.push(i); this.berries[i] = BERRY_MAX; }
     }
     this.bush = new Uint8Array(this.w * this.h);
     for (const i of this.bushList) this.bush[i] = 1;
