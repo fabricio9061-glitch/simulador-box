@@ -6,7 +6,7 @@
 // · El calor lo cansa enseguida: se echa a la sombra.
 // · En la brama el macho cava un pozo con las patas, lo orina y se revuelca; brama, y la hembra contesta con un gemido y va. Los machos miden las astas.
 // · Contra los lobos, muchas veces no corre: se planta y patea con las patas de adelante. De los que se plantaron, los lobos no mataron a ninguno.
-import { phaseOf } from '../core/calendar.js?v=458';
+import { phaseOf } from '../core/calendar.js?v=459';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -49,6 +49,18 @@ function stands(ctx, e, M) {
   const m = mindOf(w, e), h = w.get(e, 'Health');
   const yes = h.hp > h.max * 0.35 && rng() < 0.3 + 0.45 * m.bold - 0.2 * m.nervous + (calfOf(w, e) != null ? 0.35 : 0);
   M.stood = { yes, until: tick + 500 }; return yes;
+}
+
+// El cazador que deja de insistir: se aleja, y por un rato no vuelve a cazar por ahí.
+function backOff(w, o, p, tick, rest) {
+  const b = w.get(o, 'Brain'); if (!b) return;
+  b.retreat = { x: p.x, y: p.y, until: tick + 220 }; b.packHunt = null; (b.cooldown ??= {}).Hunt = tick + rest; remember(b, 'danger', p.x, p.y, tick, 0.5, 'moose'); b.nextThink = tick;
+}
+// Cuántos de esos cazadores lo están rodeando, sin contar a los que ya se van.
+function packOn(w, a, p, tick) {
+  const id = w.get(a, 'Species').id; let n = 0;
+  for (const o of w.query('Species', 'Brain', 'Health')) if (w.get(o, 'Species').id === id && grown(w, o) && !(tick < (w.get(o, 'Brain').retreat?.until ?? 0)) && dist(w.get(o, 'Position'), p) < 10) n++;
+  return n;
 }
 
 export function mooseScores(ctx, e, o) {
@@ -149,10 +161,14 @@ export const MOOSE_JOBS = {
       const q = w.get(t.e, 'Position'), fb = w.get(t.e, 'Brain'), d = dist(p, q); p.face = q.x >= p.x ? 1 : -1;
       job.label = job.kick > 0 ? 'Patea con las patas de adelante' : '¡Se planta y no corre!';
       if (d < 1.9 && !job.kick) {
-        job.kick = 34; const r = fightBack(w, rng, tick, t.e, e, { cornered: true }); if (r) { job.hit++; count(grid, 'alcePatea'); burst(q.x, q.y, 'dust', rng); }
+        job.kick = 34; const r = fightBack(w, rng, tick, t.e, e, { cornered: true }); if (r) {
+          job.hit++; count(grid, 'alcePatea'); burst(q.x, q.y, 'dust', rng);
+          if (r.dead) return 'RUNNING';
+          if (r.quit) { backOff(w, t.e, p, tick, 900); count(grid, 'loboDesiste'); return 'RUNNING'; }   // le dolió y no quiere más: se va, y los demás deciden por su cuenta
+        }
       }
-      if (fb && (job.hit > 1 || job.t > 160 + 260 * mindOf(w, t.e).bold)) {   // se cansaron de esperar que corra
-        for (const o of w.query('Species', 'Brain', 'Health')) if (w.get(o, 'Species').id === w.get(t.e, 'Species').id && dist(w.get(o, 'Position'), p) < 9) { const ob = w.get(o, 'Brain'); ob.retreat = { x: p.x, y: p.y, until: tick + 220 }; ob.packHunt = null; (ob.cooldown ??= {}).Hunt = tick + 500; remember(ob, 'danger', p.x, p.y, tick, 0.5, 'moose'); ob.nextThink = tick; }
+      if (fb && (job.hit > 1 || job.t > (160 + 260 * mindOf(w, t.e).bold) * (packOn(w, t.e, p, tick) > 2 ? 1 : 0.35))) {   // se cansaron de esperar que corra; uno solo, o dos, enseguida: así no pueden con él
+        for (const o of w.query('Species', 'Brain', 'Health')) if (w.get(o, 'Species').id === w.get(t.e, 'Species').id && dist(w.get(o, 'Position'), p) < 9) backOff(w, o, p, tick, 500);
         count(grid, 'alceLosCansa'); return 'DONE';
       }
       return 'RUNNING';
