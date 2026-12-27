@@ -11,7 +11,7 @@
 //   zambulle con ella. Más grande, la sigue y aprende a bucear.
 // · Las cazan la orca y el tiburón, y el águila a la cría que quedó sola. Se salvan metiéndose en lo bajito, entre las algas.
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=474';
+import { YEAR } from '../core/calendar.js?v=475';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { scared, notices, fleeScale, mindOfC, die } from './critter-mind.js';
