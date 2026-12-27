@@ -11,8 +11,9 @@ import { countOf } from '../entities/inventory.js';
 import { mindOf } from '../ai/mind.js';
 import { opinion, bond, foesOf, FRIEND } from './social.js';
 import { nameOf } from './family.js';
-import { temperOf } from './society.js?v=411';
-import { force } from './claims.js?v=411';
+import { temperOf } from './society.js?v=412';
+import { force } from './claims.js?v=412';
+import { struckBy } from './invaders.js?v=412';
 import { GOOD_FOOD_LIST } from '../data/harvest.js';
 
 const TPD = TICKS_PER_DAY, BRUISE = 1.5 * TPD, KEEP = 3 * TPD;          // cuánto dura un moretón y cuánto le dura la bronca
@@ -29,7 +30,7 @@ export const kin = (w, a, b) => {
 export function fit(w, o) {
   const h = w.get(o, 'Health'), b = w.get(o, 'Brain');
   return !!h && w.has(o, 'Person') && !w.has(o, 'Carcass') && awake(b) && lifeStage(w, o) !== 'young' && !w.has(o, 'Pregnancy') && !(w.get(o, 'Sick')?.severity > 0.2)
-    && h.hp > h.max * 0.55 && !w.get(o, 'Mover')?.aloft && !w.get(o, 'Mood')?.break && !['FishBoat', 'WhaleHunt', 'Flee', 'FleeFire', 'Evacuate', 'Rescue', 'Raid', 'Defend', 'Caravan'].includes(b.job?.type);
+    && h.hp > h.max * 0.55 && !w.get(o, 'Mover')?.aloft && !w.get(o, 'Mood')?.break && !['FishBoat', 'WhaleHunt', 'Flee', 'FleeFire', 'Evacuate', 'Rescue', 'Raid', 'Defend', 'Repel', 'Caravan'].includes(b.job?.type);
 }
 
 // Dos caracteres que chocan: dos mandones, uno de mecha corta, uno que no para con otro que se toma todo con calma. Se conocen en el trato: cada rato
@@ -132,7 +133,7 @@ export function filchFrom(ctx, e) {
 export function blow(w, e, o, tick, k, floor = 0.3) {
   const h = w.get(o, 'Health'), was = h.hp;
   h.hp = Math.min(h.hp, Math.max(h.max * floor, h.hp - h.max * k)); h.cause = 'pelea';
-  w.add(o, 'Bruise', { until: tick + BRUISE, by: e, at: tick });
+  w.add(o, 'Bruise', { until: tick + BRUISE, by: e, at: tick }); struckBy(w, e, o, tick);
   return (was - h.hp) / h.max;
 }
 // Alguien fuera de sí le pega a otro (Breakdown): queda anotado para que lo vayan a agarrar.

@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v411 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v412 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -11,6 +11,12 @@
 > Seguí con este proyecto. Leé AGENTS.md y docs/ (REGLAS, ARTE, PENDIENTES, ARQUITECTURA) y hacé lo que está en "Pedidos del dueño sin hacer", en orden. Publicá cada versión terminada sin preguntarme.
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
+
+**Que todas las estructuras expandan la zona, a medias en la rama `claude/project-thread-jy0ons`** (27 dic: "todas las estructuras deberian expandir la zona", con una captura de un molino y un granero terminados que quedaron afuera de la frontera). Leído como las ya construidas: un plano o un campo sin arar siguen sin dar tierra (v333). La rama sale de la v408 y todavía dice `VERSION = 408`.
+   - **Causa más probable:** al abrir una partida, `loadGame` (`src/main.js`) calculaba la frontera antes de poner `grid._cw`, y `claimLand` no veía ningún edificio. La frontera quedaba así hasta la cuenta siguiente (cada 600 ticks, un minuto a x1, o más en pausa). Falta confirmar con el dueño que su captura era de una partida recién abierta.
+   - **Hecho:** `grid._cw = world` se pone antes de esa cuenta. Es el único cambio.
+   - **Probado:** solo la causa, en la semilla 777: la misma cuenta sin `_cw` deja una choza afuera (677 casillas) y con `_cw` no deja ninguna (760). Y sin cerrar el juego, 8 días con 16 aldeanos en 2026, 11 y 777: ninguna estructura quedó afuera (hubo chozas, cuartel, casa de sanación, pozo y campamento; no llegaron a hacer molino ni granero).
+   - **Falta:** guardar y volver a abrir una partida de verdad con molino y granero lejos del centro y mirar la frontera; `revisar.mjs`; capturas; README, REGLAS y ARQUITECTURA; número de versión y publicar. Si en una partida seguida todavía queda algo afuera, hay otra causa: mirar `claimLand` (`src/world/townplan.js`).
 
 De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
 
@@ -26,7 +32,7 @@ De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
    - **Probado antes de unirla:** un día en la 2026 y dos en 11 y 777: las colonias se mantienen o crecen, nadie pasa hambre, arreglan la torre, y el oso hormiguero y el cerdo hormiguero no las acaban. Una pareja soltada fundó un termitero, volaron después de la lluvia, y al guardar y abrir siguen siendo las mismas.
    - **Falta:** (1) en la ficha del termitero, la lista de quiénes viven (`moundFolk`) se corta en cada punto: ponerla en su propia sección con `secs: [sec(...)]` (`src/ui/card.js`) y `row` (`src/ui/card-bits.js`), como la ficha de la mina; (2) dice «N adentro» aunque algunas están afuera: que diga «N termitas»; (3) mirar los iconos y botones en Vida; (4) después de la unión no se volvió a probar: `revisar.mjs` en 2026, 11 y 777, y celular; (5) README, ARTE, ARQUITECTURA, REGLAS, número y publicar.
 3. **Buscar otros seres que sean solo dibujo o solo un número, y contarle al dueño cuáles son.** Empezado, sin contárselo todavía. Hasta ahora: las hormigas y las abejas que están adentro del nido se guardan como una cantidad, y al abrir la partida se crean otras. Por mirar: el punto amarillo que titila de noche (¿luciérnagas?): quién lo dibuja y si es alguien.
-- **Libélulas y arañas** (27 dic, las citas en REGLAS, «Demasiadas moscas»). La primera parte, las larvas de mosca, está hecha en la v411. **Libélulas y arañas: sin código y sin rama, solo investigadas** (se pausó por el límite de uso). En este orden, una por versión. Sirve de modelo `world/maggots.js` y la lista «Agregar una especie» de ARQUITECTURA.
+- **Libélulas y arañas** (27 dic, las citas en REGLAS, «Demasiadas moscas»). La primera parte, las larvas de mosca, está hecha en la v412. **Libélulas y arañas: sin código y sin rama, solo investigadas** (se pausó por el límite de uso). En este orden, una por versión. Sirve de modelo `world/maggots.js` y la lista «Agregar una especie» de ARQUITECTURA.
   - **Libélulas** (nps.gov, animaldiversity.org «Anax junius», hgic.clemson.edu, discoverwildlife.com):
     - Adulta: vive cerca de un mes, caza de día junto al agua, en el aire, y acierta más de 9 de cada 10 veces. Come moscas, mariposas y abejas. El macho echa a los otros machos de su pedazo de orilla. La pareja va unida a poner los huevos en las plantas del agua, y tardan una semana o más en nacer.
     - Cría: vive bajo el agua y sola, acecha quieta entre las plantas y dispara la mandíbula. Come larvas de mosca (pedido del dueño), renacuajos recién nacidos, pececitos y crías de libélula más chicas. Muda varias veces. Sale de noche o de madrugada trepando un tallo, deja la piel vacía y se seca las alas unas horas.
@@ -63,9 +69,10 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
-- Larvas de mosca (v411): que no trabe el celular con cientos de larvas a la vez en una isla de muchos días.
+- Larvas de mosca (v412): que no trabe el celular con cientos de larvas a la vez en una isla de muchos días.
 - Ranas y charcos (v409): si ahora le parecen bien repartidas y si le gusta el charco. Probado con 10 ranas puestas en una laguna casi seca, de 2 a 4 días en 2026, 11 y 777: quedan una o dos en el charco y las demás viajan o se instalan en otras lagunas, sin muertes por hambre (alguna la cazan). Falta: una sequía que llegue sola, su partida, un año entero y un celular de verdad.
 - Cancelar proyectos (v408): si cancelan mucho o poco. Probado: 8 días con 10 aldeanos en 2026, 11 y 777 (ninguna o una obra cancelada por pueblo, y siguen creciendo) y partidas de la v398 con un campo lejano, que lo dejan en unos dos días. Falta: un pueblo grande, varios reinos, un año entero, la mudanza de un pueblo con muralla y un celular de verdad. En la 2026 una tumba quedó encimada con un campo (28,53): mirar si se repite.
+- Los guardias contra gente de otra aldea (v411): si ahora le parece que defienden bien. Probado en 2026, 11 y 777 con ataques armados a propósito: guerra con y sin guardias, guardias engripados o cansados, visita en paz y uno que viene a pegar sin guerra. Si los atacantes son más, todavía pueden ganar y saquear. Falta: una guerra que empiece sola en una partida larga, aldeas grandes con muralla, guardias de un pueblo hermano que vayan a ayudar (no está hecho) y un celular de verdad.
 - El dibujo de los huevos de pez en el Resumen (v406): si le gusta. Se miró en PC y en celular simulado; los dibujos de todas las demás tarjetas de fauna están.
 - La nieve completa al abrir (v400): si ya no la ve aparecer de a pedazos, sobre todo en el celular. Probado en 2026, 11 y 777: el primer cuadro ya la tiene entera, y tarda de 0,1 a 0,3 segundos en la nube.
 - La ficha de los reinos (v378): si se entiende y si le falta algo. Se probó con cuatro reinos, 3 días en las semillas 2026, 11 y 777, en PC y en celular simulado, y guardando y abriendo la partida. La guerra, la alianza, el permiso y el encargo se armaron a mano; las caravanas salieron solas. Sin ver: una rebelión en la ficha, muchos reinos juntos (más de cuatro) y un celular de verdad.

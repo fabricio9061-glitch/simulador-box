@@ -37,6 +37,7 @@ import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
 import { spoilsThought } from './spoils.js';
 import { standThought } from './stand.js';
+import { repelThought } from '../world/invaders.js?v=412';
 import { temperThought, soloWish, LONER } from './temper.js';
 import { vitalThought } from './vitality.js';
 import { dayPlan, humanThought } from './human-mind.js';
@@ -45,9 +46,9 @@ import { elephantThought } from './elephants.js';
 import { meerkatThought } from './meerkats.js';
 import { ratelThought } from './ratel.js';
 import { aardvarkThought } from './aardvarks.js';
-import { otterThought } from './otters.js?v=411';
-import { mooseThought } from './moose.js?v=411';
-import { snakeThought } from './snakes.js?v=411';
+import { otterThought } from './otters.js?v=412';
+import { mooseThought } from './moose.js?v=412';
+import { snakeThought } from './snakes.js?v=412';
 import { critterEthThought } from './critter-ethology.js';
 import { moveThought } from './moving.js';
 import { kindred } from '../data/cerdoli.js';
@@ -548,6 +549,7 @@ export function thoughtP(w, e, tick) {
     case 'Rescue': return '¡Hay un chico en el fuego! Lo saco.';
     case 'Expel': return 'Eso es nuestro: voy a decirle que se vaya.';
     case 'Defend': return '¡A defender la aldea!';
+    case 'Repel': return repelThought(w, e);
     case 'Stand': return standThought(w, e) ?? '¡Acá no pasa!';
     case 'Mourn': return 'Extraño a quien se fue...';
   }
