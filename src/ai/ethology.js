@@ -13,9 +13,11 @@
 // · Oveja: reconoce caras, también de personas: le teme a la que cazó a una de las suyas. (Nature 35102669)
 // · Gallo: canta antes de que amanezca, primero el que manda (srep11683), y llama a las gallinas cuando encuentra comida.
 // · Gallina: se baña en tierra. · Conejo: pega saltos de contento. · Conejo y ratón: se lavan la cara y las orejas.
-// · Serpiente: de mañana se estira al sol; caliente es más rápida y digiere mejor.
+// · Serpiente: de mañana, o si tiene frío, se estira al sol; caliente es más rápida y digiere mejor (world/cold-blood.js).
 import { SPECIES } from '../data/species.js';
-import { isSnake } from '../data/snake-kinds.js?v=441';
+import { isSnake } from '../data/snake-kinds.js?v=442';
+import { goingHome } from '../world/habitat.js';
+import { isCold, warmOf } from '../world/cold-blood.js?v=442';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from './mind.js';
@@ -193,8 +195,10 @@ export function ethologyScores(ctx, e, o) {
       }
       break;
     }
-    case 'snake': case 'cobra':
-      if (!wet && hour >= 7 && hour < 11 && (b.warmUntil ?? 0) < tick && n.hunger > 0.12 && (n.thirst ?? 1) > 0.2) o.Bask = job === 'Bask' ? 1.4 : 1.25;   // primero entrar en calor
+    case 'snake': case 'cobra': case 'viper': case 'boa':
+      // Primero, entrar en calor: la culebra y la cobra, todas las mañanas; la víbora y la boa, que viven de noche, solo si se enfriaron.
+      if (!wet && hour >= 6.8 && hour < 17 && tick > (b.noSun ?? 0) && !goingHome(b) && n.hunger > 0.12 && (n.thirst ?? 1) > 0.2
+        && (job === 'Bask' ? warmOf(b) < 0.85 : isCold(b) || (hour < 11 && (id === 'snake' || id === 'cobra') && warmOf(b) < 0.7))) o.Bask = job === 'Bask' ? 1.4 : 1.25;
       break;
     case 'rabbit': case 'mouse':
       if (!calm || b.inDen) break;
@@ -251,8 +255,8 @@ function goodBite(ctx, e, x, y) {
 }
 export const findBite = goodBite;
 
-// La serpiente entibiada anda más rápido; la que no tomó sol, igual que siempre.
-export const warmth = (b, tick) => (b?.warmUntil ?? 0) > tick ? 1.12 : 1;
+// La serpiente entibiada anda más rápido, y la que tiene frío, a la mitad (world/cold-blood.js). Los demás, igual que siempre.
+export const warmth = b => (b?.warm == null ? 1 : 0.5 + 0.62 * b.warm);
 
 const a_ = (f, m, h) => f ? h : m;
 const M_ = (w, e) => memoOf(w.get(e, 'Brain'));
@@ -296,6 +300,6 @@ export function ethologyText(w, e, tick) {
   if (M.fedN) out.push(`Les dio de comer a los cachorros ${M.fedN === 1 ? 'una vez' : `${M.fedN} veces`}.`);
   if (id === 'fox' && M.jumps) out.push(`Saltó sobre ${M.jumps === 1 ? 'un ratón' : `${M.jumps} ratones`} que oyó: ${M.hits ? `agarró ${M.hits}` : 'no agarró ninguno'}.`);
   if (M.fooled) out.push(M.fooled >= 3 ? 'Aprendió que la pata que arrastra un ala está fingiendo: ya no la sigue.' : `Una pata que fingía un ala rota ${a_(fem, 'lo', 'la')} engañó ${M.fooled === 1 ? 'una vez' : `${M.fooled} veces`}.`);
-  if (isSnake(id) && (b.warmUntil ?? 0) > tick) out.push('Está tibia del sol: anda más rápido y digiere mejor.');
+  if (isSnake(id) && b.warm != null && (b.warm > 0.8 || isCold(b))) out.push(isCold(b) ? 'Tiene frío: anda lento, casi no caza y busca el sol.' : 'Está tibia del sol: anda más rápido y digiere mejor.');
   return out.join(' ');
 }
