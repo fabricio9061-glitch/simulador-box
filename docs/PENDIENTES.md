@@ -12,6 +12,12 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
+**Que todas las estructuras expandan la zona, a medias en la rama `claude/project-thread-jy0ons`** (27 dic: "todas las estructuras deberian expandir la zona", con una captura de un molino y un granero terminados que quedaron afuera de la frontera). Leído como las ya construidas: un plano o un campo sin arar siguen sin dar tierra (v333). La rama sale de la v408 y todavía dice `VERSION = 408`.
+   - **Causa más probable:** al abrir una partida, `loadGame` (`src/main.js`) calculaba la frontera antes de poner `grid._cw`, y `claimLand` no veía ningún edificio. La frontera quedaba así hasta la cuenta siguiente (cada 600 ticks, un minuto a x1, o más en pausa). Falta confirmar con el dueño que su captura era de una partida recién abierta.
+   - **Hecho:** `grid._cw = world` se pone antes de esa cuenta. Es el único cambio.
+   - **Probado:** solo la causa, en la semilla 777: la misma cuenta sin `_cw` deja una choza afuera (677 casillas) y con `_cw` no deja ninguna (760). Y sin cerrar el juego, 8 días con 16 aldeanos en 2026, 11 y 777: ninguna estructura quedó afuera (hubo chozas, cuartel, casa de sanación, pozo y campamento; no llegaron a hacer molino ni granero).
+   - **Falta:** guardar y volver a abrir una partida de verdad con molino y granero lejos del centro y mirar la frontera; `revisar.mjs`; capturas; README, REGLAS y ARQUITECTURA; número de versión y publicar. Si en una partida seguida todavía queda algo afuera, hay otra causa: mirar `claimLand` (`src/world/townplan.js`).
+
 De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
 
 1. **Perros y gatos** (26 dic). No aparecen en ningún bioma: solo se sacan del menú. Antes, investigar cómo se comportan los animales domésticos con la gente y cómo la gente trata a los perros y a los gatos, y contarle al dueño lo que se encontró en pocas líneas, con las fuentes. Una familia de aldeanos decide por su cuenta tener una mascota, y pueden dejarla entrar a la casa.
