@@ -1,11 +1,11 @@
 // Los icebergs en pantalla (los de verdad están en world/icebergs.js). Cada uno se pinta una sola vez, punto por punto, y se guarda: se vuelve a
 // pintar cuando se achicó o lo eligieron. De arriba para abajo: la tapa nevada, justo donde pisan los animales; la pared de hielo azul que mira al sur;
 // el agua que le lame el borde; y lo que sigue por debajo, que se ve verde azulado a través del agua.
-import { TILE } from './terrain-render.js?v=398';
+import { TILE } from './terrain-render.js?v=402';
 import { hash } from '../core/rng.js';
-import { rgba } from './rig.js?v=398';
-import { tuft } from './flesh.js?v=398';
-import { bergsOf, radius, rim, firm } from '../world/icebergs.js';
+import { rgba } from './rig.js?v=402';
+import { tuft } from './flesh.js?v=402';
+import { bergsOf, radius, rim, firm } from '../world/icebergs.js?v=402';
 
 const Q = 32, KEPT = new Map();                                          // puntos por casilla
 const SNOW = ['#8e9ec2', '#b0bfdd', '#cfdaed', '#e6edf7', '#f6f9fd'].map(rgba), WALL = ['#4f8fbe', '#6fb0d6', '#93cbe6', '#b9e1f1', '#dcf2fa'].map(rgba), PICK = rgba('#f2c94c');
@@ -33,6 +33,11 @@ function paint(b, picked) {
         k = edge || sun ? 4 : n > 0.12 ? 4 : n < -0.4 ? 2 : 3;
         if (d < 0.8 && pond > 0.5) { px[i] = WALL[pond > 0.56 ? 3 : 4]; continue; }
         if (d < 0.9 && r < 0.03) k = 4; else if (d < 0.9 && r2 < 0.035) k = 1;
+      }
+      if (b.crk && d < 0.985) {                                          // rajado por una explosión: grietas hondas que lo cruzan
+        const X = (x - half) / Q / R, Y = (y - up) / Q / R / b.q; let c = 0;
+        for (let j = 0; j < b.crk; j++) { const a = b.sd + j * 1.25, v = X * Math.cos(a) + Y * Math.sin(a) + tuft(x * 0.07 + j * 9, y * 0.07 + s) * 0.24 - (j - 0.5) * 0.12, w = 0.05 / Math.max(0.8, R); if (Math.abs(v) < w) c = 2; else if (v > 0 && v < w * 2.2) c = Math.max(c, 1); }
+        if (c) { px[i] = c > 1 ? WALL[0] : WALL[3]; continue; }
       }
       px[i] = SNOW[k]; continue;
     }
@@ -69,12 +74,12 @@ export function drawBergs(ctx, grid, cam, vw, vh, timeMs, pick = null) {
     const x = cam.x + b.x * t, y = cam.y + b.y * t, r = (b.r * 1.5 + 1.3) * t;
     if (x < -r || y < -r || x > vw + r || y > vh + r) continue;
     const id = b.id + (pick === b ? 'p' : ''); let k = KEPT.get(id);
-    if (!k || Math.abs(k.key - b.m) > (b.flat ? 0.06 : 0.025) || k.sd !== b.sd) { k = paint(b, pick === b); k.sd = b.sd; KEPT.set(id, k); }
+    if (!k || Math.abs(k.key - b.m) > (b.flat ? 0.06 : 0.025) || k.sd !== b.sd || k.crk !== b.crk) { k = paint(b, pick === b); k.sd = b.sd; k.crk = b.crk; KEPT.set(id, k); }
     const tilt = b.rock > 0 ? Math.sin(timeMs / 230) * b.rock * 0.055 : 0, w = Math.ceil(k.cv.width * P), h = Math.ceil(k.cv.height * P);
     if (!tilt) { ctx.drawImage(k.cv, Math.round(x - k.ax * P), Math.round(y - k.ay * P), w, h); continue; }
     ctx.save(); ctx.translate(Math.round(x), Math.round(y + Math.sin(timeMs / 310) * b.rock * 2 * P)); ctx.rotate(tilt); ctx.drawImage(k.cv, Math.round(-k.ax * P), Math.round(-k.ay * P), w, h); ctx.restore();   // se bambolea
   }
-  if (KEPT.size > 60) for (const id of KEPT.keys()) if (!L.some(b => String(b.id) === id)) KEPT.delete(id);
+  if (KEPT.size > L.length + 20) for (const id of KEPT.keys()) if (!L.some(b => String(b.id) === id)) KEPT.delete(id);
   drawWave(ctx, grid, cam, t, P, timeMs);
 }
 // La ola que levantan las orcas: una cresta larga que avanza con ellas, con espuma arriba, y pasa por encima del hielo.

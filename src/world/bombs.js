@@ -4,13 +4,13 @@
 //   A los que están bajo tierra no les llega, salvo que el pozo se abra justo ahí. Adentro de una casa duele la mitad.
 // · voltea árboles, casas y cercas, prende lo que puede arder en el borde y deja un cráter (grid.craters) que tarda días en taparse.
 //   La gente vuelve a trazar lo que perdió. El castillo, el almacén y el campamento quedan en pie, pero pierden la mitad de lo guardado.
-// · en el agua levanta una columna y mata peces, sin cráter.
+// · en el agua levanta una columna y mata peces, sin cráter. El hielo se raja, se parte o se hace añicos (ice-break.js).
 // El meteorito trae hierro: queda una veta en el medio, y de ahí lo pueden picar.
 // La bomba gigante, además, deja la tierra radiactiva (radiation.js).
 // El dibujo está en render/blasts.js (lo que cae y la explosión) y render/diggings.js (el cráter). grid.blasts es solo para eso y el sonido.
-import { bergsOf, hitBerg, radius } from './icebergs.js';
+import { blastIce } from './ice-break.js?v=402';
 import { leaveNest } from './fish-ways.js';
-import { leaveRuin, stub } from './ruins.js?v=398';
+import { leaveRuin, stub } from './ruins.js?v=402';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
@@ -25,8 +25,8 @@ import { remember } from '../ai/mind.js';
 import { GOOD_NAMES } from '../data/harvest.js';
 import { onRock, onCave } from './ground.js';
 import { tileAt, wetAt } from './anywhere.js';
-import { fling } from './powers.js?v=398';
-import { irradiate, giveDose } from './radiation.js?v=398';
+import { fling } from './powers.js?v=402';
+import { irradiate, giveDose } from './radiation.js?v=402';
 
 // r: hasta dónde llega el golpe; hole: radio del cráter; fall: ticks que tarda en llegar; fire: cuánto prende en el borde.
 export const BOMBS = {
@@ -78,7 +78,7 @@ export function explode(w, grid, rng, tick, x, y, kind, res = { news: [], destro
   if (S.iron && !wet) iron(grid, i);
   if (S.rad) { irradiate(grid, x, y, S.rad, tick); res.land = true; }
   const who = count.people ? ` y ${count.people === 1 ? 'mató a una persona' : `mató a ${count.people} personas`}` : '';
-  if (kind === 'nuke') res.news.push(`Explotó una bomba gigante${who}: la tierra quedó radiactiva`);
+  if (kind === 'nuke') res.news.push(`Explotó una bomba gigante${who}: ${res.ice > 2 && wet ? `rompió ${res.ice} pedazos de hielo` : 'la tierra quedó radiactiva'}`);
   else if (who) res.news.push(`${S.the} cayó${who}`);
   res.dead = (res.dead ?? 0) + count.dead;
   return res;
@@ -154,7 +154,7 @@ function wreck(w, grid, rng, tick, x, y, S, kind, wet, res) {
   for (const a of grid.anthills ?? []) if (!a.dead && at(a, S.hole * 1.2)) a.dead = true;
   for (const o of grid.bearDens ?? []) if (o.cave == null && at(o, S.hole * 1.5)) o.dmg = 1;
   wreckNests(w, grid, tick, x, y, S, wet);
-  for (const b of [...bergsOf(grid)]) if (at(b, S.r * 0.6 + radius(b))) hitBerg(grid, b, Math.random, tick, at(b, S.hole + radius(b)) ? 0.7 : 0.25);   // el hielo se parte
+  res.ice = (res.ice ?? 0) + blastIce(grid, rng, tick, x, y, S);
 }
 // Los nidos. Los de afuera (huevos entre el pasto) los rompe el golpe aunque estén un poco lejos; los enterrados y la cueva del
 // cangrejo, que es pura arena, se desmoronan cerca. El que se salva se queda sin nido y lo hace de nuevo en otro lado.

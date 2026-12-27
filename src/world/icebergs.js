@@ -6,6 +6,7 @@
 // · Las focas y los pingüinos los usan para descansar y para salvarse de lo que caza en el agua; los osos polares se suben a esperar focas.
 // Un iceberg es piso de verdad: onIce() hace que para focas, pingüinos y osos (cold-shore.js) ahí no haya mar. Cuando se mueve, lleva a los
 // que tiene encima. Las placas del mar helado (ice-sea.js) son lo mismo pero chatas (b.flat): no salen de él, y ahí se vuelven a congelar.
+// Las bombas los rompen: ice-break.js. Lo que queda suelto son esquirlas (b.bit), y donde estalló el agua tarda en volver a helarse (cs.thaw).
 // b: { id, x, y, r (radio, en casillas, el día que nació), m (cuánto queda, 0 a 1), q (qué tan chato), sd (su forma), vx, vy, rock }.
 import { TICKS_PER_DAY } from '../core/time.js';
 import { burst } from '../core/fx.js';
@@ -65,7 +66,7 @@ export function spotOn(b, rng, from = null) {
   return best;
 }
 // Entra ahí: todo el borde en el mar, sin tocar la costa, un muelle ni otro iceberg.
-function fits(grid, b, x, y, self = b) {
+export function fits(grid, b, x, y, self = b) {
   const R = radius(b), deep = R > 1.6 && !b.flat ? 2 : 1;               // el grande necesita más hondo
   if (!seaWetAt(grid, x, y) || farAt(grid, x, y) < R + 0.4) return false;
   for (let k = 0; k < 10; k++) {
@@ -75,8 +76,11 @@ function fits(grid, b, x, y, self = b) {
   for (const o of bergsOf(grid)) if (o !== self && Math.hypot(o.x - x, (o.y - y) / 0.85) < radius(o) + R + 0.25) return false;
   return true;
 }
+// El agua que una explosión dejó sin hielo: { x, y, r, at, until }. Se cierra de a poco, desde el borde hacia el medio.
+const opened = (o, tick) => o.r * Math.sqrt(Math.max(0, (o.until - tick) / (o.until - o.at)));
+const thawed = (cs, x, y, tick) => !!cs.thaw?.some(o => Math.hypot(o.x - x, o.y - y) < opened(o, tick));
 const newId = cs => (cs.bergId = (cs.bergId ?? 0) + 1);
-const make = (cs, x, y, r, m, rng, tick, o = {}) => ({ id: newId(cs), x, y, r, m, q: 0.66 + rng() * 0.14, sd: Math.round(rng() * 6283) / 1000, vx: 0, vy: 0, rock: 0, born: tick, ...o });
+export const make = (cs, x, y, r, m, rng, tick, o = {}) => ({ id: newId(cs), x, y, r, m, q: 0.66 + rng() * 0.14, sd: Math.round(rng() * 6283) / 1000, vx: 0, vy: 0, rock: 0, born: tick, ...o });
 export const bergRoom = grid => { const { land, ice } = coldShore(grid), n = land.length; return (n < ENOUGH ? 0 : Math.max(2, Math.min(6, 1 + Math.round(n / 16)))) + Math.min(16, Math.round(ice.length / 70)); };
 export const floeRoom = grid => Math.min(120, Math.round(coldShore(grid).ice.length / 14));
 export const isBerg = b => !b.flat && firm(b);
@@ -91,7 +95,7 @@ function calve(grid, rng, tick, cs, m = 1, far = false) {
     const i = land[Math.floor(rng() * land.length)], x0 = i % grid.w + 0.5, y0 = ((i / grid.w) | 0) + 0.5, r = 1.5 + rng() * 1.5 - (k > 50 ? 0.5 : 0), a = rng() * Math.PI * 2, b = make(cs, 0, 0, r, m, rng, tick);
     for (let d = r + 0.6; d < (far ? 15 : 6); d += far ? 1.5 + rng() * 2 : 0.4) {
       const x = x0 + Math.cos(a) * d, y = y0 + Math.sin(a) * d; if (!seaWetAt(grid, x, y) && d > r + 2) break;
-      if ((far && d < 4 + rng() * 6) || !fits(grid, b, x, y)) continue;
+      if ((far && d < 4 + rng() * 6) || thawed(cs, x, y, tick) || !fits(grid, b, x, y)) continue;
       b.x = x; b.y = y; b.vx = Math.cos(a) * 0.006; b.vy = Math.sin(a) * 0.006; b.rock = far ? 0 : 1; cs.bergs.push(b);
       return b;
     }
@@ -103,15 +107,17 @@ function adrift(grid, rng, tick, cs, m, flat = false) {
   const { ice } = coldShore(grid);
   for (let k = 0; k < 24; k++) {
     const i = ice[Math.floor(rng() * ice.length)], r = (flat ? 1.1 + rng() ** 1.7 * 1.9 : 1.7 + rng() * 1.6) * (k > 14 ? 0.7 : 1), b = make(cs, i % grid.w + rng(), ((i / grid.w) | 0) + rng(), r, m, rng, tick, flat ? { flat: true, q: 0.76 + rng() * 0.12 } : {});
-    if (!fits(grid, { ...b, m: 1 }, b.x, b.y, b)) continue;             // que entre también cuando termine de crecer
+    if (thawed(cs, b.x, b.y, tick) || !fits(grid, { ...b, m: 1 }, b.x, b.y, b)) continue;             // que entre también cuando termine de crecer
     cs.bergs.push(b); return b;
   }
   return null;
 }
 // Pone las placas que faltan, de a unas pocas. fresh: la isla recién hecha, con las placas ya grandes. brush: lo están pintando.
 export function freezeSea(grid, rng, tick, cs, max = 3, fresh = false, brush = false) {
-  cs.bergs ??= []; const room = floeRoom(grid); let n = cs.bergs.reduce((s, b) => s + (b.flat ? 1 : 0), 0); if (n >= room) return;
-  const bare = brush || n < room * 0.4;                                  // lo acaban de poner: ya vienen algo crecidas, y con sus icebergs
+  cs.bergs ??= []; let room = floeRoom(grid);
+  if (cs.thaw?.length) { cs.thaw = cs.thaw.filter(o => o.until > tick); const { ice } = coldShore(grid); room = Math.round(room * (1 - ice.filter(i => thawed(cs, i % grid.w + 0.5, ((i / grid.w) | 0) + 0.5, tick)).length / (ice.length || 1))); }   // las que faltan por una bomba no se amontonan en otro lado
+  let n = cs.bergs.reduce((s, b) => s + (b.flat ? 1 : 0), 0); if (n >= room) return;
+  const bare = brush || (n < room * 0.4 && !cs.thaw?.length);                                  // lo acaban de poner: ya vienen algo crecidas, y con sus icebergs
   if (bare && !fresh && bergs(cs) < bergRoom(grid)) adrift(grid, rng, tick, cs, 0.6 + rng() * 0.4);
   for (let k = 0; k < max && n < room; k++) if (adrift(grid, rng, tick, cs, fresh ? 0.7 + rng() * 0.3 : bare ? 0.5 : 0.12, true)) n++;
 }
@@ -119,7 +125,7 @@ export function freezeSea(grid, rng, tick, cs, max = 3, fresh = false, brush = f
 function crumbs(grid, b, rng, tick, cs, n) {
   for (let k = 0; k < n; k++) {
     const a = rng() * Math.PI * 2, d = radius(b) + 0.7 + rng() * 0.9, c = make(cs, b.x + Math.cos(a) * d, b.y + Math.sin(a) * d * b.q, 0.22 + rng() * 0.3, 1, rng, tick, { vx: Math.cos(a) * 0.004, vy: Math.sin(a) * 0.004 });
-    if (cs.bergs.reduce((s, o) => s + (o.flat ? 0 : 1), 0) < 30 && fits(grid, c, c.x, c.y)) cs.bergs.push(c);
+    if (cs.bergs.reduce((s, o) => s + (o.flat || o.bit ? 0 : 1), 0) < 30 && fits(grid, c, c.x, c.y)) cs.bergs.push(c);
   }
 }
 export function initBergs(grid, rng, tick, cs) {
@@ -141,7 +147,7 @@ export function releaseBerg(grid, x, y, rng, tick) {
   }
   return 'Ahí el agua es muy baja para un iceberg: casi todo el hielo va por debajo';
 }
-// Un golpe (una bomba, la ola de las orcas): se sacude y pierde hielo. Si es chico, se parte.
+// Un golpe (la ola de las orcas): se sacude y pierde hielo.
 export function hitBerg(grid, b, rng, tick, much) {
   b.rock = 1; b.m = Math.max(0.02, b.m - much); if (much > 0.05) crumbs(grid, b, rng, tick, grid.critterState, 2);
 }
@@ -156,7 +162,8 @@ export function bergTick(w, grid, rng, tick, cs) {
   for (const b of L) {
     if (b.flat && (tick + b.id) % 4) continue;                           // las placas son muchas y van despacio: cada una, un paso cada 4 ticks
     const i = tileI(grid, b.x, b.y), away = cold(i), big = firm(b), R = radius(b);
-    if (b.flat) b.m = C.chill[i] === 0 ? Math.min(1, b.m + 6.4 / DAY) : b.m - 5.6 / DAY;   // la placa crece en su mar y afuera se deshace en menos de un día
+    if (b.bit) b.m -= 1.7 / DAY;                                         // las esquirlas se deshacen en medio día
+    else if (b.flat) b.m = C.chill[i] === 0 ? Math.min(1, b.m + 6.4 / DAY) : b.m - 5.6 / DAY;   // la placa crece en su mar y afuera se deshace en menos de un día
     else b.m -= (away > 60 ? 3 : 1 + Math.max(0, away - 14) * 0.08) * (big ? C.chill[i] === 0 ? 0.6 : 1 : 9) / LIFE * (b.stuck > DAY ? 1.4 : 1);
     if (b.m <= 0.03 || i < 0 || !seaWetAt(grid, b.x, b.y)) { b.gone = gone = true; if (big) burst(b.x, b.y, 'splash'); continue; }
     if (big && !b.flat && tick % 400 === 0 && rng() < 0.05) crumbs(grid, b, rng, tick, cs, 1);
@@ -191,5 +198,5 @@ export function bergDay(grid, rng, tick, cs) {
 export function bergInfo(grid, b) {
   const now = grid.tickNow ?? 0, on = {}; for (const c of grid.critters ?? []) if (ICE_KINDS.has(c.k) && !c.gone && !c.under && depthIn(b, c.x, c.y) <= 1) on[c.k] = (on[c.k] ?? 0) + 1;
   const NAME = { seal: ['foca', 'focas'], penguin: ['pingüino', 'pingüinos'], polar: ['oso polar', 'osos polares'] }, up = Object.entries(on).map(([k, n]) => `${n} ${NAME[k][n > 1 ? 1 : 0]}`).join(', ');
-  return { left: Math.round(b.m * 100), days: Math.floor((now - b.born) / DAY), up, stuck: (b.stuck ?? 0) > 60, big: firm(b), flat: !!b.flat };
+  return { left: Math.round(b.m * 100), days: Math.floor((now - b.born) / DAY), up, stuck: (b.stuck ?? 0) > 60, big: firm(b), flat: !!b.flat, split: b.crk > 0 };
 }

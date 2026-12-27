@@ -15,15 +15,15 @@
 import { hash } from '../core/rng.js';
 import { B, BIOMES, RGB, FIRST_LAND } from '../world/biomes.js';
 import { vnoise as grid2, lerpArr } from './noise.js';
-import { noiseAt } from './lava-texture.js?v=398';
-import { hueShade } from './pixel-light.js?v=398';
-import { coneShape, coneSeed } from './volcano.js?v=398';
+import { noiseAt } from './lava-texture.js?v=402';
+import { hueShade } from './pixel-light.js?v=402';
+import { coneShape, coneSeed } from './volcano.js?v=402';
 import { FARM } from '../world/farm.js';
 import { treeAt } from '../world/trees.js';
 import { slopeAt, RAMP_R } from '../world/height.js';
 import { onRock } from '../world/ground.js';
-import { gather, digAt, roadsIn, cropOf, seamAt, seamTone, M as DIG, UP } from './diggings.js?v=398';
-import { GX, rockMass, rockHeight, snowMass, nearRock, footBiome, stepOf, tallAt, dropChips, caveWalls } from './mountain.js?v=398';
+import { gather, digAt, roadsIn, cropOf, seamAt, seamTone, M as DIG, UP } from './diggings.js?v=402';
+import { GX, rockMass, rockHeight, snowMass, nearRock, footBiome, stepOf, tallAt, dropChips, caveWalls } from './mountain.js?v=402';
 
 export { GX };
 const PAD_ROCK = 26;                                           // puntos de más que se calculan alrededor: lo más alto que puede ser un paredón
@@ -231,14 +231,26 @@ export function syncGround(m, sea, grid = null) {
   layout();
   if (fresh && grid) { syncDigs(grid, Infinity); syncPetals(grid); digsAt = performance.now(); stale.clear(); }        // lo cavado entra en la primera pintada
   paint(x0, y0, x1, y1, false);
+  if (fresh) { snowAll(); return; }
   snowBox = snowBox ? [Math.min(x0, snowBox[0]), Math.min(y0, snowBox[1]), Math.max(x1, snowBox[2]), Math.max(y1, snowBox[3])] : [x0, y0, x1, y1];
 }
-// El manto de la tierra nevada. Se pinta de a franjas, unas pocas por cuadro, para no trabar. Sin tierra nevada en la isla devuelve null.
+// El manto entero de una vez, para que una isla nunca se abra con la nieve a medio pintar. Solo mira la parte nevada: el resto queda vacío.
+function snowAll() {
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let i = 0; i < W * H; i++) if (soil[i] === B.frost || map.bio[i] === B.frost) { const x = i % W, y = (i / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  snowBox = null; staleSnow.clear();
+  if (x1 < 0) { snow = null; return; }
+  if (snow?.width !== W * GX || snow.height !== H * GX) snow = canvasOf(W * GX, H * GX); else snow.getContext('2d').clearRect(0, 0, snow.width, snow.height);
+  const m = 5;                                                 // paint tuerce los bordes: la nieve puede asomar hasta unas 4 casillas afuera de las suyas
+  paint(Math.max(0, x0 - m), Math.max(0, y0 - m), Math.min(W - 1, x1 + m), Math.min(H - 1, y1 + m), true);
+}
+// El manto de la tierra nevada. Al abrir la isla ya está entero (snowAll); lo que cambia después se repinta de a franjas, unas pocas por
+// cuadro, para no trabar. Sin tierra nevada en la isla devuelve null.
 let frostMap = null, frostV = -1, frosty = false;
 export function snowCanvas() {
   if (frostMap !== map || frostV !== map.version) { frostMap = map; frostV = map.version; frosty = map.bio.includes(B.frost); }
   if (!frosty) return null;
-  if (snow?.width !== W * GX || snow.height !== H * GX) { snow = canvasOf(W * GX, H * GX); snowBox = [0, 0, W - 1, H - 1]; staleSnow.clear(); }
+  if (snow?.width !== W * GX || snow.height !== H * GX) snowAll();        // la primera nieve que ponen con el pincel
   if (snowBox) { const [x0, y0, x1, y1] = snowBox, y = Math.min(y1, y0 + 9); paint(x0, y0, x1, y, true); snowBox = y < y1 ? [x0, y + 1, x1, y1] : null; }
   repaint(staleSnow, true);
   return snow;
