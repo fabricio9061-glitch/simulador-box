@@ -12,7 +12,7 @@
 //   calor de la tierra decide si nacen hembras o machos. Los zorros, los jabalíes y las serpientes desentierran nidos,
 //   sobre todo las primeras noches, cuando todavía se huelen.
 import { homeward, goingHome, dislike, rate, WORTH } from './habitat.js';
-import { SNAKES, isSnake } from '../data/snake-kinds.js?v=433';
+import { SNAKES, isSnake } from '../data/snake-kinds.js?v=436';
 import { restless, setOff, settle, leg, tallyMove } from '../ai/moving.js';
 import { smellsNest } from '../ai/jobs/dig-nest.js';
 import { pounceOn } from './bite.js';

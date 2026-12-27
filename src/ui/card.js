@@ -3,9 +3,9 @@
 // número y palabra (tocar uno lo explica) y las secciones plegables: dibujo, nombre y resumen entero, sin cortar. Lo de adentro se arma con ui/card-bits.js. main.js solo dice qué va en cada parte:
 //   { img, title, sub, top, tags, act, tiles, secs }   (top: una fila propia debajo del nombre, como las banderas de los reinos)
 //     (body: texto suelto, que pasa a ser la sección «Qué es»)
-import { iconURL } from './icons.js?v=433';
-import { cardIcon } from './icons-card.js?v=433';
-import { points } from './card-bits.js?v=433';
+import { iconURL } from './icons.js?v=436';
+import { cardIcon } from './icons-card.js?v=436';
+import { points } from './card-bits.js?v=436';
 
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const pct = v => `${Math.round(v * 100)}%`, unit = v => Math.max(0, Math.min(1, v || 0));
