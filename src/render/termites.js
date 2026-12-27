@@ -1,8 +1,9 @@
 // Termiteros: torres de barro rojizo de la sabana (world/savanna.js). El bultito de tierra de alrededor lo pinta el suelo (diggings.js), como en
 // cualquier hormiguero; la torre va acá, en el orden de quienes caminan, para que el que pasa por detrás quede tapado.
-import { TILE } from './terrain-render.js?v=444';
+import { owns } from './pointed.js?v=445';
+import { TILE } from './terrain-render.js?v=445';
 import { isTermite } from '../world/savanna.js';
-import { termiteFrame } from './plants.js?v=444';
+import { termiteFrame } from './plants.js?v=445';
 import { onWall } from '../world/termites.js';
 import { termiteLook, FOOT } from '../world/termite-tower.js';
 export { termiteLook };
@@ -48,7 +49,7 @@ export function drawTermite(ctx, cam, a, picked, timeMs = 0, grid = null, pick =
   const R = (X, Y, w, h, c) => { ctx.fillStyle = over ?? c; ctx.fillRect(Math.round(X + ox), Math.round(Y + oy), Math.ceil(w), Math.ceil(h)); };
   for (const b of a._m ?? []) {
     if (b.inside || b.gone || !onWall(b)) continue;
-    const X = cam.x + b.x * t, Y = cam.y + (b.y - b.z) * t;
+    const X = cam.x + b.x * t, Y = cam.y + (b.y - b.z) * t; owns('bug', b);
     if (b === pick) { over = '#f2c94c'; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { ox = dx * s; oy = dy * s; termiteBody(R, b, X, Y, s, timeMs); } over = null; ox = oy = 0; }
     termiteBody(R, b, X, Y, s, timeMs);
   }

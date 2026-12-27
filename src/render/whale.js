@@ -11,11 +11,12 @@
 //   oscuro (sin negro de dibujo).
 //   Nadando se la ve desde arriba (from-above.js), como a los peces y al tiburón; este dibujo de costado es el del salto, la
 //   asomada, la varada y el ícono. Para volver a verla siempre de costado: ABOVE en false (y sacar el caso de la ballena de bodyDist, en world/critters.js, que es dónde se la toca).
-import { TILE } from './terrain-render.js?v=444';
+import { owns } from './pointed.js?v=445';
+import { TILE } from './terrain-render.js?v=445';
 import { planktonAt, seaOf, CELL } from '../world/plankton.js';
 import { hash } from '../core/rng.js';
-import { tuft } from './flesh.js?v=444';
-import { whaleAbove } from './from-above.js?v=444';
+import { tuft } from './flesh.js?v=445';
+import { whaleAbove } from './from-above.js?v=445';
 
 const ABOVE = true;
 
@@ -263,6 +264,7 @@ export function drawKrill(ctx, grid, cam, vw, vh, picked, dark, timeMs) {
   if (t < 10) return;                                                     // de muy lejos: solo las manchas
   for (const c of grid.critters ?? []) {
     if (c.k !== 'krill' || c.gone) continue;
+    owns('critter', c);
     const pre = (c.up ?? -1) > tick;                                      // huevo o larvita que todavía no come
     if (pre && t < 30 && c !== picked) continue;
     const x = cam.x + c.x * t + Math.sin(tt * 1.3 + (c.ph ?? 0) * 5) * P, y = cam.y + (c.y - (c.z ?? 0)) * t + Math.cos(tt + (c.ph ?? 0) * 3) * P * 0.6;
@@ -278,6 +280,7 @@ export function drawKrill(ctx, grid, cam, vw, vh, picked, dark, timeMs) {
     for (let i = 0; i < len; i++) ctx.fillRect(Math.round(x - f * i * P), Math.round(y + (i === len - 1 ? P * 0.5 : 0)), P, P);   // el cuerpo, con la cola un poco caída
     ctx.fillStyle = `rgba(20,16,20,${(a * 0.9).toFixed(2)})`; ctx.fillRect(Math.round(x + f * P), Math.round(y), P, P);   // el ojo negro
   }
+  owns(null);
 }
 const frac = v => v - Math.floor(v);
 export function krillNearPick(grid, wx, wy, r) {
