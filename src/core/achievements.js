@@ -27,6 +27,14 @@ export const LIST = [
   { id: 'panzaarriba', group: 'wild', tier: 2, name: 'Una mano amiga', text: 'Que una tortuga dé vuelta a otra que quedó patas arriba', test: f => f.eth.tortugaAyuda > 0 },
   { id: 'golondrinas', group: 'wild', tier: 2, name: 'Chicas pero bravas', text: 'Que las golondrinas echen a un águila o a un búho', test: f => f.eth.rapazEchada > 0 },
   { id: 'carnada', group: 'wild', tier: 2, name: 'La pescadora', text: 'Que una garza descubra sola cómo pescar con carnada', test: f => f.eth.garzaInventa > 0 },
+  { id: 'topo', group: 'wild', tier: 1, name: 'Nariz de estrella', text: 'Que un topo cace una isoca bajo tierra', test: f => f.eth.topoIsoca > 0 },
+  { id: 'torito', group: 'wild', tier: 2, name: 'De larva a torito', text: 'Que una isoca termine de crecer y se vuelva un bicho torito', test: f => f.eth.toritoNace > 0 },
+  { id: 'libelula', group: 'wild', tier: 1, name: 'Ropa nueva', text: 'Que una libélula joven salga del agua y estrene sus alas', test: f => f.eth.libelulaSale > 0 },
+  { id: 'tela', group: 'wild', tier: 1, name: 'Cayó en la red', text: 'Que una araña atrape a alguien en su tela', test: f => f.eth.aranaCaza > 0 },
+  { id: 'colores', group: 'wild', tier: 2, name: 'Duelo de colores', text: 'Que dos camaleones se midan a puro color hasta que uno afloje', test: f => f.eth.camaleonDuelo > 0 },
+  { id: 'zorritos', group: 'wild', tier: 2, name: 'Mudanza a upa', text: 'Que una zorra mude a todos sus cachorros a otra madriguera', test: f => f.eth.zorraSeMuda > 0 },
+  { id: 'crecida', group: 'wild', tier: 2, name: 'El atajo', text: 'Que un pez pase de un lago a otro por la crecida', test: f => f.eth.pezCruza > 0 },
+  { id: 'nadadora', group: 'wild', tier: 1, name: 'Primera zambullida', text: 'Que una nutria chica aprenda a nadar', test: f => f.eth.nutriaAprendeANadar > 0 },
 
   { id: 'pichon', group: 'lands', tier: 1, name: 'Nido de piedritas', text: 'Que nazca un pingüino', test: f => f.births.penguin > 0 },
   { id: 'hielo', group: 'lands', tier: 1, name: 'A salvo', text: 'Que una foca se salve subiéndose a un iceberg o a una placa de hielo', test: f => f.eth.focaSalvada > 0 },
@@ -38,6 +46,13 @@ export const LIST = [
   { id: 'pinzas', group: 'lands', tier: 1, name: 'Baile de pinzas', text: 'Que dos escorpiones bailen agarrados hasta el final', test: f => f.eth.escorpionBaila > 0 },
   { id: 'perezoso', group: 'lands', tier: 2, name: 'Sin apuro', text: 'Que nazca un perezoso', test: f => f.births.sloth > 0 },
   { id: 'boa', group: 'lands', tier: 2, name: 'La rama equivocada', text: 'Que una boa atrape a alguien que se posó en su árbol', test: f => f.eth.boaAtrapaEnArbol > 0 },
+  { id: 'alcecito', group: 'lands', tier: 2, name: 'Patas largas', text: 'Que nazca un alce', test: f => f.births.moose > 0 },
+  { id: 'planta', group: 'lands', tier: 1, name: 'De acá no me muevo', text: 'Que un alce se plante y canse a los que lo querían cazar', test: f => f.eth.alceLosCansa > 0 },
+  { id: 'cruce', group: 'lands', tier: 1, name: 'La otra costa', text: 'Que una foca, un pingüino o un oso polar cruce nadando entre la costa nevada y la isla de hielo', test: f => f.eth.cruzaElMar > 0 },
+  { id: 'puas', group: 'lands', tier: 1, name: 'No me toques', text: 'Que un erizo pinche a quien se lo quería comer', test: f => f.eth.erizoPincha > 0 },
+  { id: 'torre', group: 'lands', tier: 2, name: 'La primera piedra', text: 'Que una pareja de termitas funde un termitero nuevo', test: f => f.eth.termiteroNuevo > 0 },
+  { id: 'baobab', group: 'lands', tier: 1, name: 'Lluvia de fruta', text: 'Que un elefante sacuda un baobab y se coma lo que cae', test: f => f.eth.elefanteBaobab > 0 },
+  { id: 'clan', group: 'lands', tier: 2, name: 'Todas juntas', text: 'Que un grupo de suricatas se mude y estrene madriguera', test: f => f.eth.suricataGrupoSeInstala > 0 },
 
   { id: 'persona', group: 'people', tier: 1, name: 'El primero', text: 'Poné un aldeano en el mundo', test: f => f.did.persona > 0 },
   { id: 'fogata', group: 'people', tier: 1, name: 'Fuego', text: 'Que los aldeanos enciendan su primera fogata', test: f => f.wildStart && f.towns.some(v => f.built(v.storage)?.kind === 'camp') },
@@ -56,6 +71,9 @@ export const LIST = [
   { id: 'adios', group: 'people', tier: 1, name: 'El último adiós', text: 'Que la gente despida a uno de los suyos y le haga su tumba', test: f => f.eth.tumba_bury > 0 || f.eth.tumba_burn > 0 },
   { id: 'lago', group: 'people', tier: 2, name: 'Que vuelvan los peces', text: 'Que alguien deje descansar un lago porque quedan pocos peces', test: f => f.eth.dejaDescansarLago > 0 },
   { id: 'noquiero', group: 'people', tier: 1, name: 'Libre albedrío', text: 'Que alguien le diga que no a su líder', test: f => f.eth.desobedece > 0 },
+  { id: 'mascota', group: 'people', tier: 1, name: 'Uno más en la familia', text: 'Que una familia adopte un perro o un gato', test: f => f.eth.adopta > 0 },
+  { id: 'ladrido', group: 'people', tier: 2, name: 'Buen perro', text: 'Que un perro espante a ladridos a un animal peligroso', test: f => f.eth.ladridoEspanta > 0 },
+  { id: 'vasijas', group: 'people', tier: 1, name: 'Barro y fuego', text: 'Que un pueblo cocine sus primeras vasijas', test: f => f.towns.some(v => v.clay?.first) },
 
   { id: 'veinte', group: 'realm', tier: 1, name: 'Pueblo chico', text: 'Llegar a 20 habitantes', goal: 20, test: f => f.people },
   { id: 'sesenta', group: 'realm', tier: 3, name: 'Pueblo grande', text: 'Llegar a 60 habitantes', goal: 60, test: f => f.people },
@@ -74,6 +92,12 @@ export const LIST = [
   { id: 'alianza', group: 'realm', tier: 2, name: 'Mejor juntos', text: 'Que dos reinos firmen una alianza', test: f => f.dealt(r => r.state === 'ally') },
   { id: 'paz', group: 'realm', tier: 2, name: 'Basta de guerra', text: 'Que dos reinos en guerra firmen la paz', test: f => f.dealt(r => r.prev === 'war' && r.state === 'neutral') },
   { id: 'coronas', group: 'realm', tier: 3, name: 'Tres coronas', text: 'Que reinen 3 reyes o reinas a la vez en el mismo mundo', goal: 3, test: f => f.kings.length },
+  { id: 'ladrillo', group: 'realm', tier: 2, name: 'Ladrillo a ladrillo', text: 'Que un pueblo levante una casa de ladrillo', test: f => f.towns.some(v => v.huts?.some(h => f.built(h)?.brick)) },
+  { id: 'escudo', group: 'realm', tier: 1, name: 'A cubierto', text: 'Que un guerrero se haga su escudo', test: f => f.shield },
+  { id: 'guardia', group: 'realm', tier: 1, name: 'Acá no pasás', text: 'Que un guerrero de guardia espante a un animal peligroso', test: f => f.guarded },
+  { id: 'hermanos', group: 'realm', tier: 3, name: 'Vienen los nuestros', text: 'Que los guerreros de un pueblo hermano lleguen a defender a otro', test: f => f.eth.guardiaHermano > 0 },
+  { id: 'puntales', group: 'realm', tier: 2, name: 'Otra vez adentro', text: 'Que un pueblo vuelva a abrir una mina que se derrumbó', test: f => f.eth.minaApuntalada > 0 },
+  { id: 'planes', group: 'realm', tier: 1, name: 'Cambio de planes', text: 'Que un pueblo deje una obra que no lo convence', test: f => f.eth.dejaObra > 0 },
 
   { id: 'volcan', group: 'god', tier: 1, name: 'Furia', text: 'Hacé entrar en erupción un volcán', test: f => f.did.erupcion > 0 },
   { id: 'tierra', group: 'god', tier: 1, name: 'Tierra nueva', text: 'Sacá del agua 300 casillas de tierra', goal: 300, test: f => f.did.tierra ?? 0 },
@@ -85,6 +109,10 @@ export const LIST = [
   { id: 'pinceles', group: 'god', tier: 2, name: 'Pintor de mundos', text: 'Pintá cerezos, selva, sabana, desierto, nieve y mar helado', goal: 6, test: f => LANDS.filter(k => f.did['pinta_' + k] > 0).length },
   { id: 'sana', group: 'god', tier: 3, name: 'La tierra perdona', text: 'Que la tierra radiactiva de una bomba gigante termine de sanar con los días', test: f => f.eth.tierraSana > 0 },
   { id: 'noe', group: 'god', tier: 3, name: 'No falta ninguno', text: 'Soltá con tu mano 50 seres distintos', goal: 50, test: f => f.freed },
+  { id: 'tortuga', group: 'god', tier: 2, name: 'Dale, arriba', text: 'Con tu mano, ayudá a girarse a una tortuga que quedó patas arriba', test: f => f.did.tortuga > 0 },
+  { id: 'sol', group: 'god', tier: 1, name: 'Que salga el sol', text: 'Usá el poder Sol', test: f => f.did.sol > 0 },
+  { id: 'elementos', group: 'god', tier: 2, name: 'Los elementos', text: 'Usá fuego, lava, agua y terremoto', goal: 4, test: f => ['fire', 'lava', 'water', 'quake'].filter(k => f.did['echa_' + k] > 0).length },
+  { id: 'enjambre', group: 'god', tier: 2, name: 'Buscan casa', text: 'Soltá hormigas o abejas y que elijan entre todas dónde hacer su nido', test: f => f.eth.enjambreElige > 0 },
 
   { id: 'varado', group: 'secret', tier: 1, name: 'Fuera del agua', text: 'Un tiburón, una ballena o una orca quedó fuera del agua', test: f => f.beached },
   { id: 'actor', group: 'secret', tier: 1, name: 'Gran actuación', text: 'Una pata se hizo la herida y un zorro le creyó', test: f => f.eth.zorroEnganado > 0 },
@@ -96,6 +124,9 @@ export const LIST = [
   { id: 'piedrita', group: 'secret', tier: 1, name: 'Ladrón de piedritas', text: 'Un pingüino le robó una piedra del nido al vecino', test: f => f.eth.pinguinoRoba > 0 },
   { id: 'pisada', group: 'secret', tier: 1, name: 'Mirá dónde pisás', text: 'Alguien pisó un escorpión y se llevó un pinchazo', test: f => f.eth.escorpionPica > 0 },
   { id: 'soga', group: 'secret', tier: 2, name: 'La que se escapó', text: 'Una ballena arponeada cortó la soga y se fue', test: f => f.eth.cortaSoga > 0 },
+  { id: 'rompehielos', group: 'secret', tier: 1, name: 'Rompehielos', text: 'Una explosión o un terremoto partió el hielo del mar', test: f => f.eth.hieloRoto > 0 },
+  { id: 'cena', group: 'secret', tier: 1, name: 'Cena para uno', text: 'Una araña se comió al macho que la vino a ver', test: f => f.eth.aranaComeMacho > 0 },
+  { id: 'espuma', group: 'secret', tier: 1, name: 'Perfume raro', text: 'Un erizo probó un sabor nuevo y se untó las púas con espuma', test: f => f.eth.erizoEspuma > 0 },
 ];
 const BY_ID = Object.fromEntries(LIST.map(a => [a.id, a]));
 
@@ -123,7 +154,7 @@ export const has = id => !!state.got[id];
 export const total = LIST.length;
 export const count = () => LIST.filter(a => has(a.id)).length;
 export const progress = a => Math.min(a.goal ?? 1, Math.floor(state.best[a.id] ?? 0));
-// Lo que hace quien juega: 'persona', 'erupcion', 'mano', 'meteoro', 'balanza', 'pinta_' + bioma, 'tierra' (con cuántas casillas). Y 'rayo', que se ve en un instante y no queda anotado en el mundo.
+// Lo que hace quien juega: 'persona', 'erupcion', 'mano', 'meteoro', 'balanza', 'sol', 'tortuga', 'echa_' + elemento, 'pinta_' + bioma, 'tierra' (con cuántas casillas). Y 'rayo', que se ve en un instante y no queda anotado en el mundo.
 export function did(what, n = 1) { if (n > 0) { state.did[what] = (state.did[what] ?? 0) + n; dirty = true; } }
 export function freed(id) { if (!state.freed.includes(id)) { state.freed.push(id); dirty = true; } }
 

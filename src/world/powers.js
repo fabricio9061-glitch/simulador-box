@@ -21,6 +21,7 @@ import { letGo as offTrunk } from './cat-climb.js';
 import { structures, fuelAt, ignite } from './fire.js';
 import { singe } from './sear.js';
 import { CORE, force } from './tornado.js';
+import { onItsFeet, tipOver } from './turtle-hand.js?v=462';
 import { burst, floatText } from '../core/fx.js';
 
 export const HAND_Z = 0.95;                                             // a qué altura lo tiene la mano
@@ -93,6 +94,7 @@ const lowOf = (w, o) => {
 export function carry(w, grid, o, x, y) {
   const h = holder(w, o), p = placeOf(w, o), A = h?.aloft;
   if (!A) return;
+  if (o.c?.tip) tipOver(o.c, 0.07);                                       // la tortuga que estaba patas para arriba: la va girando
   const low = lowOf(w, o);
   A.z += (HAND_Z - A.z) * 0.25; A.lz = A.z;
   const nx = clamp(x, 0.5, grid.w - 0.5), ny = clamp(y + HAND_Z + low, 0.5, grid.h - 0.5);
@@ -105,6 +107,7 @@ export function letGo(w, grid, o, paused = false) {
   const A = alive(w, o) && holder(w, o)?.aloft;
   if (!A) return;
   A.by = null; A.vx = A.vy = A.vz = 0;
+  if (o.c?.tip) onItsFeet(o.c);
   if (paused) { A.z = 0; touchDown(w, grid, o, Math.random, grid.tickNow ?? 0); grid.aloft = flying(w, grid).filter(q => alive(w, q) && holder(w, q).aloft); }
 }
 
@@ -189,6 +192,7 @@ function touchDown(w, grid, o, rng, tick) {
   if (o.b) { bugDown(o.b); return; }
   if (hurt) { p.vh = Math.max(0, (p.vh ?? 1) - hurt); if (p.vh <= 0) { die(p, 'caída'); return; } }
   settle(grid, p, i, wet, tick);
+  if (p.k === 'tortoise' && hit > SAFE && !wet && rng() < 0.5) { p.s = 'flip'; p.t = 0; p.tip = 0; p.flipAt = tick; (grid.eth ??= {}).tortugaPatasArriba = (grid.eth.tortugaPatasArriba ?? 0) + 1; }   // revoleada por un tornado o una explosión: la mitad de las veces cae sobre el lomo
 }
 function bugDown(b) {
   b.z = 0;

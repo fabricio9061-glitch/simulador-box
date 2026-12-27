@@ -40,6 +40,12 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
   - La mayoría larga huevos todos juntos, unos días después de una luna llena de verano; las crías viajan hasta dos semanas y se pegan a algo duro, lejos de las algas. Pegadas, ya no se mueven.
   - Para empezar: `world/sea-bed.js` (`seaBed`, `weedAt`), `world/shellfish.js` como modelo de un ser del fondo con crías a la deriva, y `drawShells` en `render/sea-otter-body.js` para pintarlos bajo el agua.
 
+- **Logros de todo lo nuevo y uno por ayudar a una tortuga con la mano** (27 dic: "Agrega luego logros con todo lo nuevo y uno por ayudar a una tortuga a girarse con la mano"). Hecho en la rama `claude/project-thread-4m4tim`, ya junta con la v462 de `main` ([borrador 489](https://github.com/fabricio9061-glitch/simulador-box/pull/489)), **sin publicar ni número de versión**: espera a las nutrias marinas para salir todo junto.
+  - **Anda:** 31 logros nuevos (112 en total) con su medalla. Con la Mano, un toque o levantarla da vuelta a la tortuga de tierra (`src/world/turtle-hand.js`). La crónica avisa cuando una queda patas arriba, y también puede quedar así si la revolea un tornado o una explosión.
+  - **Medido** 12 días con 12 aldeanos en 2026, 11 y 777, sin tocar nada: se ganan solos 14, 13 y 12 de los nuevos. Las tortugas casi no se dan vuelta solas (0, 1 y 1 vez en 12 días).
+  - **Falta:** sumar los logros de nutrias marinas, almejas, erizos de mar y corales cuando estén en `main`; volver a juntar con `main`, poner el número en los tres lugares, la línea del README y publicar.
+  - **Sin probar:** un celular real, y ganar en una partida sin ayuda mascota, ladrido, vasijas, ladrillo, escudo, hermanos, puntales, torre, zorritos y alcecito (en 12 días no salieron).
+
 De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
 
 3. **Buscar otros seres que sean solo dibujo o solo un número: hecho.** Eran dos: las hormigas y abejas de adentro del nido (v419) y lo que las suricatas, los tejones y los cerdos hormigueros sacaban de los pozos (v423, `world/toritos.js`). El punto amarillo que titila de noche son los ojos de los búhos (`drawCritterGlow`): son de alguien. El krill va por superindividuos, como pidió el dueño.
