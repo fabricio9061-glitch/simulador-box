@@ -2015,7 +2015,7 @@ const denParts = c => ({ title: c.title, act: c.act, tiles: c.bars.map(([l, v, c
 // Las necesidades de una criatura que todavía no tiene mente propia (recién aparecida).
 const vitalTiles = o => vitalsOf(o, clock.tick) && livingTiles([LIFE.hp(o.vh, m => m), LIFE.food(o.vf, m => m), LIFE.nrg(o.ve, m => m), LIFE.water(o.vw ?? 1, m => m)]);
 const termitePics = new Map(), termitePic = a => { const v = termiteLook(a); if (!termitePics.has(v)) termitePics.set(v, termiteFrame(v).toDataURL()); return termitePics.get(v); };
-const critterPic = k => { const id = { pfish: 'fish', tadpole: 'frog', bee: 'hive', ant: 'anthill' }[k] ?? k; return lifeIcon(id) ?? iconHD(id) ?? iconURL(id) ?? null; };
+const critterPic = k => { const id = { pfish: 'fish', tadpole: 'frog' }[k] ?? k; return lifeIcon(id) ?? iconHD(id) ?? iconURL(id) ?? null; };
 // Ficha de lo tocado (o null si ya no está: el pato se fue, la mariposa murió...): nombre, qué hace y, en el detalle, qué es.
 // Lo que le dejó la radiación (world/mutants.js): una sección más de la ficha.
 const radSec = (mut, scar, fem) => { const t = radText(mut, scar, fem); return t ? sec('rad', 'Radiación', split(t)[0], rows(stateURL('radiacion'), t), stateURL('radiacion')) : null; };
@@ -2085,7 +2085,7 @@ function thingCard(t) {
     return withSex(withTiles(card(critterInfo(grid, o), img), vitalTiles(o)), o.sex, kid);
   }
   if (t.k === 'bug' && !o.gone && grid.bugs?.includes(o)) {
-    const img = pic(o.k === 'bee' ? 'hive' : o.k === 'ant' ? 'anthill' : o.k);
+    const img = pic(o.k);
     if (o.mi) { const c = board(card(bugInfo(grid, o), img), { ...o, sex: o.sex ?? ((o.k === 'bee' || o.k === 'ant') && o.s !== 'wing' ? 'F' : null) }, null); return c; }
     return withSex(withTiles(card(bugInfo(grid, o), img), vitalTiles(o)), o.sex ?? ((o.k === 'bee' || o.k === 'ant') && o.s !== 'wing' ? 'F' : null));
   }
@@ -2238,8 +2238,8 @@ window.addEventListener('blur', () => panKeys.clear());
 // Iconos de las criaturas a partir de sus propios sprites.
 // Iconos de las criaturas con su arte de cerca (32x24 o 32x32), recortado al dibujo y centrado en un cuadrado.
 function icon(sp, sex, look, young = false, q = 0.37, mark = null) {
-  const src = sp === 'human' ? humanFrame(look, sex, { young }) : beastFrame(sp, { sex, color: look.color, young, q, shrink: (young ? 0.65 : 1) * (SPECIES[sp].scale ?? 1) });
-  return fitIcon(mark ? marked(src, mark, {}, q) : src);                                            // misma escala y encuadre que el resto de los íconos
+  const draw = zoom => { const src = sp === 'human' ? humanFrame(look, sex, { young }) : beastFrame(sp, { sex, color: look.color, young, q, zoom, shrink: (young ? 0.65 : 1) * (SPECIES[sp].scale ?? 1) }); return mark ? marked(src, mark, {}, q) : src; };
+  return fitIcon(draw(1), 20, sp === 'human' || isSnake(sp) ? null : draw);                                            // misma escala y encuadre que el resto de los íconos
 }
 const icons = { cow: icon('cow', 'F', { color: '#c98b5a' }), wolf: icon('wolf', 'M', { color: '#8d9299' }),
   human: icon('human', 'M', { color: '#c0504d', hair: '#5a3a22', skin: '#d9a47a' }),

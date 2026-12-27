@@ -733,7 +733,7 @@ export const swimCut = (sp, k = 1) => (isSnake(sp) ? 0 : Math.max(1, Math.round(
 // o: { color, sex, young, shrink, pose: 'stand' | 'stepA' | 'stepB' | 'lie', q (sus manchas), pick }. Guardado: se pinta una vez.
 const STILLS = new Map(), SPOTTED = new Set(['cow', 'deer', 'boar', 'cerdoli']);
 export function beastFrame(sp, o = {}) {
-  const k = o.shrink ?? 1, pose = o.pose ?? 'stand', q = SPOTTED.has(sp) ? Math.floor((o.q ?? 0.37) * 64) / 64 : 0, key = [sp, o.color, o.sex, o.young ? 1 : 0, k, pose, q, o.pick ? 1 : 0].join('|');
+  const k = o.shrink ?? 1, pose = o.pose ?? 'stand', q = SPOTTED.has(sp) ? Math.floor((o.q ?? 0.37) * 64) / 64 : 0, key = [sp, o.color, o.sex, o.young ? 1 : 0, k, pose, q, o.pick ? 1 : 0, o.zoom ?? 1].join('|');
   let c = STILLS.get(key);
   if (c) return c;
   if (STILLS.size > 700) STILLS.clear();
@@ -744,7 +744,7 @@ export function beastFrame(sp, o = {}) {
     Bd.ph = Bd.br = 0;
     for (let i = 0; i < 90; i++) { stepBody(Bd, P, { mode, step: step ? 0.4 : 0, v: step ? 12 : 0, look: [0, 0, 0] }, 1 / 30); if (step && i > 30 && Math.abs(((Bd.ph - step) % 1 + 1) % 1) < 0.08) break; }
     const W = Math.ceil(D0.W * Math.max(k, 0.5) / 2) * 2, H = Math.ceil(D0.H * Math.max(k, 0.5));
-    c = bake({ pick: o.pick, t: 0 }, key, W, H, () => paintBody(Bd, P, W / 2, H, P.over ? { over: () => P.over(Bd, P) } : null));
+    c = bake({ pick: o.pick, t: 0, zoom: o.zoom }, key, W, H, () => paintBody(Bd, P, W / 2, H, P.over ? { over: () => P.over(Bd, P) } : null));
   }
   STILLS.set(key, c);
   return c;

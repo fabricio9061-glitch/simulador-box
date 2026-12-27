@@ -33,7 +33,7 @@ const TALL = { poppy: 6, daisy: 5, dandelion: 4, marigold: 3, heliconia: 7, lave
 
 const memo = new Map();
 // Una casilla con varias plantas de la misma especie. stage: 0 hojas, 1 pimpollos, 2 en flor, 3 semillas. fr: cuadro del viento (0-2).
-function flowerTile(kind, stage, variant, fr) {
+export function flowerTile(kind, stage, variant, fr) {
   const key = kind * 1000 + stage * 100 + variant * 10 + fr; let c = memo.get(key); if (c) return c;
   c = document.createElement('canvas'); c.width = 16; c.height = 16 + UP;
   const x = c.getContext('2d'), R = (a, b, col, w = 1, h = 1) => { x.fillStyle = col; x.fillRect(Math.round(a), Math.round(b), w, h); }, id = FLOWERS[kind].id, r = n => hash(n, variant, kind * 7);
