@@ -4,7 +4,7 @@ import { BUILD, placePlan } from './build.js';
 import { hutSite } from './housing.js';
 import { nameOf } from './family.js';
 import { enemiesOf } from './diplomacy.js';
-import { invaders } from './invaders.js?v=434';
+import { invaders } from './invaders.js?v=435';
 import { mindOf } from '../ai/mind.js';
 import { floatText } from '../core/fx.js';
 
@@ -41,7 +41,8 @@ export function hostilesNear(w, village, tick = 0, grid = null) {
   if (c && c.w === w && tick - c.tick < 10 && tick >= c.tick) return c.list.filter(e => w.has(e, 'Health'));
   const [cx, cy] = village.center, list = [];
   for (const e of w.query('Species', 'Health', 'Position')) {
-    if (!HOSTILE.includes(w.get(e, 'Species').id) || w.get(e, 'Brain')?.asleep) continue;
+    const b = w.get(e, 'Brain');
+    if (!HOSTILE.includes(w.get(e, 'Species').id) || b?.asleep || (b?.retreat && tick < b.retreat.until)) continue;   // el que ya se va no hace falta correrlo
     const p = w.get(e, 'Position');
     if (Math.hypot(p.x - cx, p.y - cy) < GUARD_RADIUS) list.push(e);
   }

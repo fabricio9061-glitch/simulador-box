@@ -1,7 +1,7 @@
 // Tareas de los animales. Cada una es una pequeña máquina de estados:
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
 import { GOOD_NAMES } from '../../data/harvest.js';
-import { isSnake } from '../../data/snake-kinds.js?v=434';
+import { isSnake } from '../../data/snake-kinds.js?v=435';
 import { fallenNear, plantOf } from '../../world/harvest.js';
 import { openWay } from '../../world/height.js';
 import { nearestBurrow } from '../../world/burrows.js';
@@ -15,7 +15,7 @@ import { ateCrop, attacked } from '../../world/den-trouble.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
-import { squeeze } from '../snakes.js?v=434';
+import { squeeze } from '../snakes.js?v=435';
 import { canBreed, conceive, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
@@ -53,6 +53,7 @@ import { remember1v1 } from '../rank.js';
 import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, bestMemory, aName, RUMINANT, vigilance, sawText, strength } from '../mind.js';
 import { crossable, kindred } from '../../data/cerdoli.js';
 import { alonePlace, soloWish, LONER } from '../temper.js';
+import { engage, jolt } from '../../world/melee.js?v=435';
 // Lo que comen los del norte donde casi no hay pasto: el reno escarba con la mano para llegar al liquen, la liebre roe ramitas.
 const SNOW_FARE = { moose: 'Escarba la nieve y come ramitas tapadas', rabbit: 'Roe ramitas y brotes entre la nieve' };
 
@@ -1080,17 +1081,11 @@ export const JOBS = {
       if (f == null || !w.has(f, 'Health') || ++job.t > 400 || (job.cub != null && !w.has(job.cub, 'Health'))) return 'DONE';   // ya no hay a quién defender
       const p = w.get(e, 'Position'), q = w.get(f, 'Position'), mover = w.get(e, 'Mover');
       if (Math.hypot(q.x - p.x, q.y - p.y) > 18) return 'DONE';
-      const [ax, ay] = tileOf(p), [bx, by] = tileOf(q);
-      if (Math.max(Math.abs(ax - bx), Math.abs(ay - by)) > 1) {
-        if (tick >= job.repathAt) { if (!goTo(ctx, e, bx, by, { adjacent: true, maxNodes: 800 })) return 'FAIL'; job.repathAt = tick + 12; }
-        mover.run = true;
-        return 'RUNNING';
-      }
-      mover.path.length = 0; mover.run = false;
-      if (tick < job.next) return 'RUNNING';
-      job.next = tick + 12;
+      const near = engage(ctx, e, f, job, { maxNodes: 800 }); if (near === 'no') return 'FAIL';   // hasta tocarlo (world/melee.js)
+      if (near !== 'there' || tick < job.next) return 'RUNNING';
+      job.next = tick + 12; job.hitAt = tick;
       const sp = SPECIES[w.get(e, 'Species').id], h = w.get(f, 'Health');
-      h.hp -= sp.guards * w.get(e, 'Genes').size; h.cause = `una ${sp.names.F.toLowerCase()} que defendía a su cría`;
+      h.hp -= sp.guards * w.get(e, 'Genes').size; h.cause = `una ${sp.names.F.toLowerCase()} que defendía a su cría`; burst(q.x, q.y - 0.3, 'dust'); jolt(ctx, f, e);
       if (rng() < 0.4 && h.hp > 0) {                                     // lo espanta
         const fb = w.get(f, 'Brain'), mid = w.get(e, 'Species').id;
         fb.retreat = { x: p.x, y: p.y, until: tick + 200 }; (fb.cooldown ??= {}).Hunt = tick + 600;

@@ -12,7 +12,7 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { floatText, burst } from '../core/fx.js';
-import { findPath } from '../ai/pathfinding.js';
+import { blowNow, engage, jolt } from './melee.js?v=435';
 import { mindOf } from '../ai/mind.js';
 import { armedOf } from './armed.js';
 import { attackOf, giveUp, yielded } from './military.js';
@@ -172,25 +172,17 @@ export const REPEL_JOBS = {
     step(ctx, e, job) {
       const { w, grid, tick, rng, village } = ctx, x = job.foe;
       if (x == null || !w.has(x, 'Health') || ++job.t > 700) return 'DONE';
-      const p = at(w, e), q = at(w, x), h = w.get(e, 'Health'), f = w.get(x, 'Health'), b = w.get(e, 'Brain'), mv = w.get(e, 'Mover'), war = warWith(village, townOf(w, x));
+      const q = at(w, x), h = w.get(e, 'Health'), f = w.get(x, 'Health'), b = w.get(e, 'Brain'), war = warWith(village, townOf(w, x));
       if (yielded(w, x, tick) || !stillFoe(ctx, x) || h.hp < h.max * 0.4 || !inTown(grid, village, q, 3)) return 'DONE';   // se rindió, se fue, o ya no puede más
       job.label = `${job.who != null && job.who !== e && w.has(job.who, 'Person') ? `Defiende a ${nameOf(w, job.who)} de` : 'Le hace frente a'} ${nameOf(w, x)}, ${job.a >= 1 ? 'con el arma en la mano' : job.a > 0 ? 'con la herramienta en la mano' : 'a las piñas'}`;
       job.act = false;
-      if (far(p, q) > 1.4) {
-        if (tick >= (job.pathAt ?? 0) || !mv.path.length) {
-          const path = findPath(grid, Math.floor(p.x), Math.floor(p.y), Math.floor(q.x), Math.floor(q.y), { adjacent: true, maxNodes: 1200 });
-          if (!path) { b.unreach = { x, until: tick + 120 }; return 'FAIL'; }
-          mv.path = path; job.pathAt = tick + 10;
-        }
-        mv.run = true; return 'RUNNING';
-      }
-      mv.path.length = 0; mv.run = false; job.act = true; p.dir = 'side'; if (Math.abs(q.x - p.x) > 0.1) p.face = q.x > p.x ? 1 : -1;
-      if (tick < job.next) return 'RUNNING';
-      job.next = tick + 22 + Math.floor(rng() * 8);
+      const near = engage(ctx, e, x, job, { maxNodes: 1200 });
+      if (near === 'no') { b.unreach = { x, until: tick + 120 }; return 'FAIL'; }
+      job.act = near === 'there';
+      if (blowNow(ctx, e, job, near === 'there', 22 + Math.floor(rng() * 8)) !== 'hit') return 'RUNNING';
       const dmg = (4 + 7 * Math.min(1.4, job.a)) * (0.7 + 0.6 * rng());
       f.hp = Math.min(f.hp, Math.max(f.max * 0.25, f.hp - dmg)); f.cause = 'pelea';   // lo corren entre todos, no lo matan
-      if (!job.a) b.swing = tick - 3;
-      burst(q.x, q.y - 0.5, 'dust', rng); floatText(q.x, q.y - 1, '¡Zas!', '#ffb070'); tally(grid, 'vecinoPega');
+      jolt(ctx, x, e); burst(q.x, q.y - 0.5, 'dust', rng); floatText(q.x, q.y - 1, '¡Zas!', '#ffb070'); tally(grid, 'vecinoPega');
       return giveUp(w, x, e, tick) || (!war && sendOff(ctx, e, x)) ? 'DONE' : 'RUNNING';
     },
     end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.repel = null; b.swing = null; ctx.w.get(e, 'Mover').run = false; },
