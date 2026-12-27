@@ -1,8 +1,8 @@
 // La capa "Calor" (Ver → Calor): el mapa pintado por temperatura, de azul (helado) a rojo (ahogado de calor).
 // Usa los mismos grados que sienten los animales (degreesAt, en world/body-heat.js): cambia con la hora, la lluvia, el poder Sol y la sombra.
 // Se pinta sobre un lienzo chico (un píxel por casilla) que se rehace dos veces por segundo y se estira suave sobre el mapa.
-import { TILE } from './terrain-render.js?v=472';
-import { degreesAt, degText } from '../world/body-heat.js?v=472';
+import { TILE } from './terrain-render.js?v=473';
+import { degreesAt, degText } from '../world/body-heat.js?v=473';
 
 // [grados, color]. Entre uno y otro, el color pasa de a poco.
 const STOPS = [[-22, [74, 48, 150]], [-8, [44, 98, 214]], [4, [52, 176, 222]], [13, [74, 196, 150]], [20, [150, 208, 84]], [26, [244, 210, 74]], [32, [242, 138, 48]], [40, [216, 50, 42]]];
