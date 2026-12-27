@@ -21,7 +21,7 @@ import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { coldAt } from './frost.js';
 import { icyAt } from './ice-sea.js';
-import { NUMB, freezing, isCold, pace, warmOf } from './cold-blood.js?v=457';
+import { NUMB, freezing, isCold, pace, warmOf } from './cold-blood.js?v=459';
 import { B } from './biomes.js';
 import { clamp, coastOf, waterNear, hunterName } from './critters.js';
 import { fightBack } from '../ai/fight.js';
