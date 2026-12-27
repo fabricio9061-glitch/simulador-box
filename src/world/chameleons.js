@@ -2,6 +2,8 @@
 // Cómo son los de verdad (Furcifer pardalis; animaldiversity.org y nationalgeographic.com), y qué se tomó de ahí:
 // · El color, en los de verdad, muestra más lo que sienten que el fondo. El dueño lo quiere acorde al suelo: así que toman el del suelo, la mata
 //   o la corteza (coverOf), más oscuro para juntar sol y más claro dormidos, y solo se encienden en los duelos y el cortejo.
+// · Son de sangre fría (lo recordó el dueño): el calor (o.warm) les sube al sol y les baja de noche, con lluvia, a la sombra y en la nieve. Con frío
+//   andan lentos, no pelean ni cortejan, gastan menos comida y buscan una mata al sol. La lengua casi no lo nota: sale por un resorte.
 // · Viven de día, solos, cada uno en su mata o su árbol. Caminan muy despacio, hamacándose como una hoja, y al menor susto se quedan duros.
 // · Los ojos se mueven cada uno por su lado. Cuando ven un bicho apuntan los dos y disparan la lengua, larga como el cuerpo.
 // · Dos machos se encuentran y se inflan, se ponen de los colores más fuertes y se miden. El que pierde se apaga, marrón oscuro, y se va.
@@ -11,6 +13,7 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { BIOMES, FIRST_LAND } from './biomes.js';
+import { coldAt } from './frost.js';
 import { burst } from '../core/fx.js';
 import { PHASE_DAYS, phaseOf } from './climate.js';
 import { fed } from './vitals.js';
@@ -77,13 +80,24 @@ function leave(grid, o, i) {
   if (walkTo(grid, o, ...footOf(p), 'up')) return true; o.goal = null; return false;
 }
 function step(grid, o, x, y, v) {
-  v *= (o.sk ?? 1) * (0.6 + 0.4 * (o.sz ?? 1)); const p = o.via?.[0]; if (p) { x = p[0]; y = p[1]; }
+  v *= (0.35 + 0.65 * warmOf(o)) * (o.sk ?? 1) * (0.6 + 0.4 * (o.sz ?? 1)); const p = o.via?.[0]; if (p) { x = p[0]; y = p[1]; }
   const dx = x - o.x, dy = y - o.y, d = Math.hypot(dx, dy);
   if (d <= v) { o.x = x; o.y = y; if (!p) return true; o.via.shift(); if (!o.via.length) o.via = null; return false; }
   const nx = o.x + dx / d * v, ny = o.y + dy / d * v; if (!free(grid, nx, ny) && free(grid, o.x, o.y)) { o.via = null; return 'wall'; }
   o.x = nx; o.y = ny; if (Math.abs(dx) > d * 0.15) o.face = dx > 0 ? 1 : -1; return false;
 }
 const halt = (o, t) => { o.s = 'still'; o.t = t; o.next = null; o.via = null; o.prey = null; };
+
+// ---- la sangre fría ----
+export const warmOf = o => o.warm ?? 0.6;
+const COLD = 0.4, HOT = 0.8, FROZEN = 700;                                               // debajo de COLD busca el sol; en HOT ya está listo para salir
+const shady = (grid, o) => o.at >= 0 && shade(grid, o.at) > 1;
+// Va de a poco hacia el calor del lugar. De costado al sol se calienta el doble de rápido.
+function heat(grid, o, env) {
+  const snow = coldAt(grid, o.x, o.y), day = sunny(env) && !env.wet, to = snow ? (day ? 0.3 : 0.05) : day ? (shady(grid, o) ? 0.7 : 1) : sunny(env) ? 0.4 : 0.2;
+  o.warm = Math.round((warmOf(o) + (to - warmOf(o)) * (o.s === 'bask' ? 0.06 : 0.03)) * 1000) / 1000;
+  if (o.warm < 0.15) { o.chill = (o.chill ?? 0) + 10; if (o.chill > FROZEN) { die(o, 'frío'); tallyMove(grid, 'camaleonHelado'); } } else if (o.chill) o.chill = null;   // solo pasa en la nieve: una noche común no baja de 0,2
+}
 
 // ---- el color ----
 // Qué color le toca ahora: lo que siente manda. El dibujo pasa de uno a otro de a poco (render/chameleon-body.js).
@@ -93,7 +107,7 @@ export function toneFor(o, env, tick) {
   if (o.fearAt != null && tick - o.fearAt < 220) return 'afraid';
   if (o.preg != null) return 'gravid';
   if (o.s === 'sleep') return 'pale';
-  if (o.s === 'bask') return 'dusky';
+  if (o.s === 'bask' || (warmOf(o) < COLD && sunny(env))) return 'dusky';
   if (o.s === 'aim' || o.s === 'tongue') return 'keen';
   if (o.young) return 'kid';
   return 'calm';
@@ -157,9 +171,9 @@ function finish(grid, rng, o, env, tick) {                                // ter
   halt(m, 60); halt(h, 90);
 }
 function lookAround(grid, rng, o, env, tick) {                            // ¿hay otro camaleón a la vista?
-  if (o.young || o.with || o.preg != null && o.sex !== 'F') return false;
+  if (o.young || o.with || o.preg != null && o.sex !== 'F' || warmOf(o) < COLD) return false;
   for (const c of others(grid, o)) {
-    if (c.young || c.with || c.s === 'sleep' || c.s === 'dig' || Math.hypot(c.x - o.x, c.y - o.y) > 2.6) continue;
+    if (c.young || c.with || warmOf(c) < COLD || c.s === 'sleep' || c.s === 'dig' || Math.hypot(c.x - o.x, c.y - o.y) > 2.6) continue;
     if (o.sex === 'M' && c.sex === 'M' && (o.beatAt == null || tick - o.beatAt > 1.5 * DAY) && (c.beatAt == null || tick - c.beatAt > 1.5 * DAY)) { pairUp(o, c, 'display', 260); return true; }
     if (o.sex === 'M' && willing(c, env, tick) && ready(o, env) && season(tick) && o.no !== c.e) { pairUp(o, c, 'court', 300); return true; }
   }
@@ -181,10 +195,11 @@ export function chameleonStep(w, grid, rng, o, tick, env) {
     if (o.mv) { if ((o.vf ?? 1) > 0.65) settle(o, tick); else if (tick - o.mv.at > 5 * DAY) o.mv = null; }
     else if (o.preg == null && restless(o, 100)) { setOff(o, tick, rng); tallyMove(grid, 'camaleonSeMuda'); }
   }
-  const day = sunny(env);
+  if (beat % 10 === 0) { heat(grid, o, env); if (o.gone) return; }
+  const day = sunny(env), climb = CLIMB * (0.4 + 0.6 * warmOf(o));
   switch (o.s) {
-    case 'down': o.z = Math.max(0, o.z - CLIMB); if (o.z > 0) return; { const p = o.goal != null ? perchAt(grid, o.goal) : null, y = o.y + 0.14; if (free(grid, o.x, y)) o.y = y; if (o.stalk) { const [a, b] = o.stalk; o.stalk = null; if (!walkTo(grid, o, a, b, 'on')) halt(o, 30); return; } if (o.next === 'dig') { o.next = null; if (!digSpot(grid, rng, o)) halt(o, 60); return; } if (!p || !walkTo(grid, o, ...footOf(p), 'up')) { o.goal = null; halt(o, 30); } } return;
-    case 'up': { const p = perchAt(grid, o.at); if (!p) { o.at = -1; o.s = 'down'; return; } o.z = Math.min(p[2], o.z + CLIMB); o.x += clamp(p[0] - o.x, -0.01, 0.01); o.y += clamp(p[1] - o.y, -0.01, 0.01); if (o.z < p[2]) return; o.x = p[0]; o.y = p[1]; if (p[4]) o.face = p[4]; halt(o, 60 + Math.floor(rng() * 80)); return; }
+    case 'down': o.z = Math.max(0, o.z - climb); if (o.z > 0) return; { const p = o.goal != null ? perchAt(grid, o.goal) : null, y = o.y + 0.14; if (free(grid, o.x, y)) o.y = y; if (o.stalk) { const [a, b] = o.stalk; o.stalk = null; if (!walkTo(grid, o, a, b, 'on')) halt(o, 30); return; } if (o.next === 'dig') { o.next = null; if (!digSpot(grid, rng, o)) halt(o, 60); return; } if (!p || !walkTo(grid, o, ...footOf(p), 'up')) { o.goal = null; halt(o, 30); } } return;
+    case 'up': { const p = perchAt(grid, o.at); if (!p) { o.at = -1; o.s = 'down'; return; } o.z = Math.min(p[2], o.z + climb); o.x += clamp(p[0] - o.x, -0.01, 0.01); o.y += clamp(p[1] - o.y, -0.01, 0.01); if (o.z < p[2]) return; o.x = p[0]; o.y = p[1]; if (p[4]) o.face = p[4]; halt(o, 60 + Math.floor(rng() * 80)); return; }
     case 'walk': {
       if ((tick + Math.floor(o.ph * 10)) % 10 === 0 && day && o.next !== 'dig') { const b = spy(grid, o); if (b && (o.vf ?? 1) < 0.8) { o.keep = o.goal; o.prey = b; o.s = 'aim'; o.t = 26; return; } if (lookAround(grid, rng, o, env, tick)) return; }
       if (o.frozen > tick) return;                                        // duro, hasta que pase el susto
@@ -200,8 +215,8 @@ export function chameleonStep(w, grid, rng, o, tick, env) {
     case 'eat': if (--o.t > 0) return; fed(o, o.meal ?? 0); o.meal = null; o.got = null; back(grid, o); return;
     case 'display': case 'court': { const f = o.with; if (!f || f.gone || f.with !== o || f.s !== o.s) { o.with = null; halt(o, 30); return; } facing(o, f); if (--o.t <= 0) finish(grid, rng, o, env, tick); return; }
     case 'dig': if (o.t % 25 === 0) burst(o.x, o.y, 'soil', rng); if (--o.t > 0) return; lay(grid, rng, o, tick); halt(o, 20); return;
-    case 'sleep': if (!day) return; o.s = 'bask'; o.t = 260 + Math.floor(rng() * 160); return;   // recién despierto: frío y oscuro, de costado al sol
-    case 'bask': if (--o.t > 0 && !env.wet) return; halt(o, 10); return;
+    case 'sleep': if (!day) return; if (env.wet || shady(grid, o)) halt(o, 40); else { o.s = 'bask'; o.t = 700; } return;   // recién despierto: frío y oscuro, de costado al sol
+    case 'bask': if (--o.t > 0 && !env.wet && day && warmOf(o) < HOT) return; halt(o, 10); return;
     default: {
       if (o.s !== 'still') halt(o, 20);
       if (day && (tick + Math.floor(o.ph * 10)) % 10 === 0 && !(o.frozen > tick)) { const b = spy(grid, o); if (b) { o.prey = b; o.s = 'aim'; o.t = 24 + Math.floor(rng() * 16); return; } if (tick % 20 === 0 && lookAround(grid, rng, o, env, tick)) return; }
@@ -223,6 +238,12 @@ function think(grid, rng, o, tick, env, day) {
   if (o.mv && !goingHome(o)) { const p = leg(grid, rng, o, o.mv, 7); if (!p || !leave(grid, o, pick(grid, rng, o, p[0], p[1], 5, tick))) { if (up || !p || !walkTo(grid, o, p[0], p[1], 'on')) halt(o, 80); } return; }
   if (o.preg != null && tick - o.preg > CARRY) { if (up) { o.s = 'down'; o.at = -1; o.goal = null; o.next = 'dig'; } else if (!digSpot(grid, rng, o)) halt(o, 80); return; }
   if (!up) { if (!leave(grid, o, pick(grid, rng, o, o.x, o.y, 7, tick, true)) && !leave(grid, o, pick(grid, rng, o, o.x, o.y, 14, tick, true))) halt(o, 150); return; }
+  const cold = warmOf(o) < COLD;
+  if (cold && !env.wet) {                                                 // primero, entrar en calor: donde está, o en una mata con sol
+    if (!shady(grid, o)) { if (!coldAt(grid, o.x, o.y)) { o.s = 'bask'; o.t = 500; tallyMove(grid, 'camaleonSol'); return; } }
+    else { const i = pick(grid, rng, o, o.x, o.y, 6, tick); if (i >= 0 && shade(grid, i) <= 1 && leave(grid, o, i)) { tallyMove(grid, 'camaleonBuscaSol'); return; } }
+  }
+  if (cold) { o.s = 'still'; o.t = 200 + Math.floor(rng() * 200); return; }   // con lluvia y frío, a esperar
   const bride = o.sex === 'M' && ready(o, env) ? findBride(grid, o, env, tick) : null, hungry = 1 - (o.vf ?? 1);
   const want = decide(o, tick, rng, { can: ['Rest', 'Hunt', 'Explore', ...(bride ? ['Court'] : [])], prey: 0.6, huntBelow: 0.9, extra: { Rest: 0.35 + (1 - (o.ve ?? 1)) * 0.6, Explore: 0.02 + hungry * 0.2, Hunt: hungry * 0.5, ...(bride ? { Court: 0.7 } : {}) } });
   if (want === 'Court') { if (leave(grid, o, pick(grid, rng, o, bride.x, bride.y, 2.4, tick))) return; o.no = bride.e; }
@@ -285,7 +306,7 @@ export function releaseChameleon(grid, x, y, rng, tick, swam = '') {
 
 // ---- la ficha ----
 const PLACE = { bush: 'de su mata', tree: 'de la corteza', ash: 'de la ceniza', beach: 'de la arena', desert: 'de la arena', savanna: 'del pasto seco', frost: 'de la nieve', snow: 'de la nieve', mountain: 'de la roca', hills: 'de la colina', waste: 'de la tierra gris', forest: 'del suelo del bosque', jungle: 'del suelo de la selva' };
-const MOODS = { calm: '', kid: '', keen: ', un poco más vivo: vio un bicho', pale: ', más claro: está durmiendo', dusky: ', más oscuro: está juntando el calor del sol', afraid: ': tiene miedo y no quiere que lo vean', beaten: ', apagado: perdió un duelo', gravid: ', con rayas naranjas: está preñada y no quiere machos cerca' };
+const MOODS = { calm: '', kid: '', keen: ', un poco más vivo: vio un bicho', pale: ', más claro: está durmiendo', dusky: ', más oscuro: tiene frío y así junta más sol', afraid: ': tiene miedo y no quiere que lo vean', beaten: ', apagado: perdió un duelo', gravid: ', con rayas naranjas: está preñada y no quiere machos cerca' };
 const colorOf = o => o.tone === 'blaze' ? 'amarillo y rojo, para que lo vean' : o.tone === 'rosy' ? 'rosado: le gusta el macho' : `del color ${PLACE[o.on] ?? 'del pasto'}${MOODS[o.tone] ?? ''}`;
 export function chameleonDoing(o) {
   const a = o.sex === 'F' ? 'a' : 'o';
@@ -295,7 +316,7 @@ export function chameleonDoing(o) {
 }
 export function chameleonInfo(grid, o) {
   const col = colorOf(o);
-  return `<strong>${o.young ? 'Camaleón joven' : 'Camaleón'}</strong>${o.swim ? 'Nadando hacia la orilla' : chameleonDoing(o).replace(/^./, m => m.toUpperCase())} · Ahora es ${col} · Toma el color de donde está parado, y solo se pone llamativo en un duelo o al buscar pareja. Vive solo en las matas y los árboles, y caza insectos con la lengua${o.caught ? ` · Atrapó ${o.caught} ${o.caught === 1 ? 'presa' : 'presas'}` : ''}`;
+  return `<strong>${o.young ? 'Camaleón joven' : 'Camaleón'}</strong>${o.swim ? 'Nadando hacia la orilla' : chameleonDoing(o).replace(/^./, m => m.toUpperCase())} · Ahora es ${col} · Toma el color de donde está parado, y solo se pone llamativo en un duelo o al buscar pareja. Vive solo en las matas y los árboles, y caza insectos con la lengua${o.chill ? ' · Se está helando: si no sale de la nieve, se muere' : warmOf(o) < COLD ? ' · Está frío: es de sangre fría, y hasta calentarse al sol anda lento' : ''}${o.caught ? ` · Atrapó ${o.caught} ${o.caught === 1 ? 'presa' : 'presas'}` : ''}`;
 }
 export function chameleonThought(o) {
   if (o.s === 'aim') return 'Quieto... los dos ojos ahí... ¡ya casi!';
@@ -304,6 +325,7 @@ export function chameleonThought(o) {
   if (o.s === 'court') return o.sex === 'M' ? 'Me pongo mis mejores colores para ella.' : 'Lindos colores. Veremos.';
   if (o.s === 'dig') return 'Bien hondo, y después lo tapo. Lo demás es cosa de ellos.';
   if (o.s === 'bask') return 'Me pongo oscuro para que el sol me caliente más rápido.';
+  if (warmOf(o) < COLD && o.s !== 'sleep') return 'Qué frío. Hasta que no salga el sol no me muevo.';
   if (o.tone === 'beaten') return 'Era más grande que yo. Me apago y me voy.';
   if (o.tone === 'afraid') return 'Si no me muevo, no estoy.';
   if (o.tone === 'gravid' && o.s !== 'sleep') return 'Estas rayas naranjas dicen que ningún macho se me acerque.';

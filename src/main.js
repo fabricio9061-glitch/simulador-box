@@ -207,7 +207,11 @@ import { drawEntities, drawParticles, drawBeams, drawnAt, setPicked } from './re
 import { drawOres } from './render/ores.js?v=440';
 import { raiseHeights, offWalls } from './world/height.js';
 import { onFoot } from './world/solid.js';
+<<<<<<< Updated upstream
 import { groundView, syncGround, syncFields, syncDigs, digOf, rockSprite, groundCanvas, snowCanvas } from './render/ground.js?v=440';
+=======
+import { syncGround, syncFields, syncDigs, digOf, rockSprite, groundCanvas, snowCanvas } from './render/ground.js?v=440';
+>>>>>>> Stashed changes
 import { drawNests } from './render/nests.js?v=440';
 import { drawDigPick, rockPatch, fieldPatch } from './render/diggings.js?v=440';
 import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=440';
