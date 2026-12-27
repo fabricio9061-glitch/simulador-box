@@ -18,8 +18,8 @@ SPECIES.cat = {
   gestationDays: 7, restAfterBirth: 4, litter: [2, 4], twinChance: 0, condNeeded: 0.55, breedFed: 0.5,
   colors: ['#d98f45', '#8c8a88', '#34302f', '#efe8dc', '#a07a58', '#c9b08e'], spot: '#f6f1e8',
 };
-FOODWEB.dog = { name: 'Perro', level: 3, eats: ['rabbit', 'mouse', 'carroña'] };   // y las sobras que le dan
-FOODWEB.cat = { name: 'Gato', level: 3, eats: ['mouse', 'rabbit', 'carroña'] };
+FOODWEB.dog = { name: 'Perro', level: 3, eats: ['rabbit', 'mouse', 'mole', 'carroña'] };   // y las sobras que le dan
+FOODWEB.cat = { name: 'Gato', level: 3, eats: ['mouse', 'rabbit', 'mole', 'carroña'] };
 CAUSE.perro = 'dog'; CAUSE.gato = 'cat';
 // Al perro y al gato sueltos los agarran el lobo y el jaguar.
 for (const id of ['dog', 'cat']) { SPECIES.wolf.prey.push(id); FOODWEB.wolf.eats.push(id); FOODWEB.jaguar?.eats.push(id); }
