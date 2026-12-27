@@ -25,6 +25,7 @@ import { findPath } from './pathfinding.js';
 import { tileOf } from './senses.js';
 import { mindOf, dangerAt, remember, bestMemory } from './mind.js';
 import { memoOf, count } from './ethology.js';
+import { lodgerScores, lodgingIn } from './lodgers.js?v=441';
 
 export const isMeerkat = (w, e) => w.get(e, 'Species')?.id === 'meerkat';
 const grown = (w, e) => lifeStage(w, e) !== 'young';
@@ -213,6 +214,8 @@ export function meerkatScores(ctx, e, o) {
   if (b.kit || o.FleeFire > 0) return;
   if (own && b.mv) { const q = w.get(e, 'Position'); if (Math.hypot(own.x - q.x, own.y - q.y) > 20) { own = null; o.HoleUp = 0; } }   // de mudanza no vuelve a dormir a la vieja
   const night = clock.isNight, hour = clock.hour, pals = gang(w, e, 14), p = w.get(e, 'Position');
+  // Se metió alguien en la madriguera: cada una decide si lo deja o lo echa (ai/lodgers.js).
+  if (own && hideable(own) && lodgerScores(ctx, e, own, o)) return;
   // De noche, todos adentro: no salen hasta que hay sol.
   if ((night || hour < 7.2 || hour > 18.6) && own && hideable(own)) {
     for (const k of ['Grub', 'Wander', 'Play', 'Investigate', 'Loaf', 'Regroup', 'Mate']) o[k] = 0;
@@ -301,7 +304,9 @@ export const MEERKAT_JOBS = {
       if (walking(ctx, e)) return 'RUNNING';
       if (job.t++ === 0) count(grid, 'suricataNiñera');
       if (job.t % 90 === 1) { job.sit = rng() < 0.45; p.face = rng() < 0.5 ? 1 : -1; }
-      job.scan = !job.sit; job.label = 'Cuida a las crías en la puerta de la madriguera';
+      job.scan = !job.sit; const L = w.get(e, 'Brain').lodge;
+      if (L && L.d !== 'tolera' && lodgingIn(w, L.v, o.id)) { job.sit = false; job.scan = true; job.label = 'Vigila al que se metió en la madriguera'; } else
+      job.label = 'Cuida a las crías en la puerta de la madriguera';
       return n.hunger < 0.35 || (n.thirst ?? 1) < 0.2 || (job.t % 40 === 0 && !residents(w, o.id, tick).kits.length) || job.t > 1500 ? 'DONE' : 'RUNNING';
     },
     end(ctx, e, job) { memoOf(ctx.w.get(e, 'Brain')).satAt = ctx.tick + Math.round((job.t > 300 ? 0.6 : 0.05) * TPD); },

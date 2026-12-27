@@ -30,6 +30,7 @@ import { floatText, burst } from '../core/fx.js';
 import { clamp } from '../core/math.js';
 import { denCard } from './fox-den.js';
 import { ateCrop, troubleText } from './den-trouble.js';
+import { unwelcome, lodgerLine, lodgerGrid } from '../ai/lodgers.js?v=441';
 import { NEST_ZONE, nestTaken, marksNear, firstBreeder } from '../ai/territory.js';
 
 // Cómo cava, guarda y cría cada especie. days: días de trabajo para terminar el túnel. carry: bocados que lleva en la
@@ -100,7 +101,7 @@ function skyFear(b, x, y, tick, night) {
 // La madriguera a la que puede correr desde (x, y), a menos de R casillas: la suya si está cerca; con un ave encima
 // (panic), la boca más cercana que haya, sea de quien sea. Tiene que estar terminada y sin nadie escarbándola.
 export function refuge(grid, b, x, y, R, tick, panic = false) {
-  const mine = burrowById(grid, b?.warren), ok = o => o && o.sp !== 'fox' && hideable(o) && !raided(o, tick);
+  const mine = burrowById(grid, b?.warren), ok = o => o && o.sp !== 'fox' && hideable(o) && !raided(o, tick) && (panic || !unwelcome(b, o, tick));   // con el ave encima entra igual, aunque lo hayan echado
   if (!panic && ok(mine) && Math.hypot(mine.x - x, mine.y - y) < R) return mine;
   let best = null, bd = R;
   for (const o of list(grid)) {
@@ -858,7 +859,7 @@ function findSource(ctx, e, id, own) {
 // Revisa el agua, el fuego, el abandono y lo que se echa a perder.
 export function warrenSystem(ctx, news) {
   const { w, grid, tick } = ctx;
-  G = grid;
+  G = grid; lodgerGrid(grid);
   const l = grid.burrows;
   if (!l?.length || tick % 20) return;
   for (let k = l.length - 1; k >= 0; k--) {
@@ -928,7 +929,7 @@ export function burrowCard(w, grid, o, tick, nameOf) {
   if (o.sp === 'fox') return denCard(w, o, tick, nameOf, when);
   const K = KIND[o.sp] ?? KIND.rabbit, R = residents(w, o.id, tick);
   const inside = R.inside.filter(e => w.has(e, 'Health'));
-  const prey = inside.filter(e => isBurrower(w.get(e, 'Species').id)), raiders = inside.filter(e => !isBurrower(w.get(e, 'Species').id));
+  const guest = lodgerLine(w, o, tick), prey = inside.filter(e => isBurrower(w.get(e, 'Species').id) && w.get(e, 'Species').id === o.sp), raiders = inside.filter(e => !isBurrower(w.get(e, 'Species').id));
   const kits = R.kits.filter(e => w.has(e, 'Health'));
   const owner = o.owner != null && w.has(o.owner, 'Health') ? nameOf(o.owner) : null;
   let act;
@@ -937,11 +938,13 @@ export function burrowCard(w, grid, o, tick, nameOf) {
   else if (o.raid?.by === 'human' && o.raid.until > tick) act = o.fill ? `La están tapando con tierra (${Math.round(o.fill * 100)}%)` : 'Hay gente en la entrada';
   else if (o.raid && o.raid.until > tick) act = '¡Un zorro está escarbando la entrada!';
   else act = prey.length ? `${prey.length - kits.length > 0 ? `${prey.length - kits.length} adentro` : ''}${prey.length - kits.length > 0 && kits.length ? ' · ' : ''}${kits.length ? `${kits.length} ${kits.length === 1 ? 'cría' : 'crías'} en el nido` : ''}` : `Vacía ahora: los ${K.who} andan afuera`;
+  if (guest && done(o)) act = `${prey.length ? `${act} · ` : ''}${prey.length ? 'de visita' : 'De visita'}: ${guest.who}`;
   const folks = R.home.filter(e => w.has(e, 'Health') && !w.get(e, 'Brain')?.kit).map(nameOf);
   const food = larderText(o);
   const body = `<p>${o.sp === 'meerkat' ? 'Una madriguera con varias bocas, donde duerme todo el grupo de suricatas y nacen las crías. De día siempre queda alguien cerca cuidando.' : o.sp === 'aardvark' ? 'Una madriguera ancha y honda que cavó un cerdo hormiguero. La usa unos días y se va a hacer otra; la vacía la aprovechan los demás animales.' : o.sp === 'otter' ? 'Un túnel corto en la orilla, tapizado de pasto seco, que cavó una nutria. Ahí duerme y ahí nacen las crías, que tardan unos días en salir.' : o.sp === 'ratel' ? 'Un pozo que cavó un tejón de la miel para pasar la noche. Casi nunca duerme dos veces en el mismo; después lo aprovechan otros.' : o.sp === 'mouse' ? 'Un túnel angosto que cavaron los ratones de campo, con una cámara para el nido y otra para la despensa.' : 'Un túnel con montículo de tierra que cavaron los conejos: adentro hay un nido y una despensa.'} Se esconden acá del zorro y de las aves; adentro el fuego no los alcanza, pero el agua sí la inunda.</p>`
     + `<p class="why">${done(o) ? !capOf(o) ? '' : `Despensa: ${food || 'vacía'} (entran ${capOf(o)} bocados${o.rooms ? `, con ${o.rooms} ${o.rooms === 1 ? 'cámara de más' : 'cámaras de más'}` : ''}).` : 'Todavía no tiene despensa: primero hay que terminar el túnel.'}${o.stored ? ` Llevaron ${Math.round(o.stored)} bocados en total y comieron ${Math.round(o.eaten ?? 0)}.` : ''}</p>`
     + (folks.length ? `<p class="why">Viven acá: ${folks.slice(0, 6).join(', ')}${folks.length > 6 ? ` y ${folks.length - 6} más` : ''}.</p>` : '')
+    + (guest ? `<p class="why">Se metió ${guest.who}${guest.op ? `: ${guest.op}` : ''}.</p>` : '')
     + troubleText(o, tick)
     + (o.log?.length ? `<p class="why">Lo que pasó: ${o.log.slice(0, 4).map(x => `${when(tick, x.t)}, ${x.txt}`).join('; ')}.</p>` : '');
   const bars = [['Cavada', Math.min(1, o.prog), '#b08a5a']];

@@ -6,6 +6,7 @@ import { VITAL_JOBS } from '../ai/jobs/vital-jobs.js';
 import { ETHOLOGY_JOBS } from '../ai/jobs/ethology-jobs.js';
 import { ELEPHANT_JOBS } from '../ai/elephants.js';
 import { MEERKAT_JOBS } from '../ai/meerkats.js';
+import { LODGER_JOBS } from '../ai/lodgers.js?v=441';
 import { RATEL_JOBS } from '../ai/ratel.js';
 import { AARDVARK_JOBS } from '../ai/aardvarks.js';
 import { OTTER_JOBS } from '../ai/otters.js?v=441';
@@ -38,7 +39,7 @@ import { WATCH_JOBS } from '../world/watch.js?v=441';
 import { temperTick, TEMPER_JOBS } from '../ai/temper.js';
 import { headingDry, leaveWetBed } from '../ai/dry-bed.js';
 
-export const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...ELEPHANT_JOBS, ...MEERKAT_JOBS, ...RATEL_JOBS, ...AARDVARK_JOBS, ...OTTER_JOBS, ...PET_JOBS, ...PET_PEOPLE_JOBS, ...MOOSE_JOBS, ...SNAKE_JOBS, ...MIND_JOBS, ...WATCH_JOBS, ...SETTLE_JOBS, ...CLAIM_JOBS, ...FILL_JOBS, ...COAL_JOBS, ...WHALE_JOBS, ...FAREWELL_JOBS, ...BRAWL_JOBS, ...BOW_JOBS, ...TOGETHER_JOBS, ...RUIN_JOBS, ...ORDER_JOBS, ...TEMPER_JOBS, ...STAND_JOBS, ...REPEL_JOBS };
+export const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...ELEPHANT_JOBS, ...MEERKAT_JOBS, ...LODGER_JOBS, ...RATEL_JOBS, ...AARDVARK_JOBS, ...OTTER_JOBS, ...PET_JOBS, ...PET_PEOPLE_JOBS, ...MOOSE_JOBS, ...SNAKE_JOBS, ...MIND_JOBS, ...WATCH_JOBS, ...SETTLE_JOBS, ...CLAIM_JOBS, ...FILL_JOBS, ...COAL_JOBS, ...WHALE_JOBS, ...FAREWELL_JOBS, ...BRAWL_JOBS, ...BOW_JOBS, ...TOGETHER_JOBS, ...RUIN_JOBS, ...ORDER_JOBS, ...TEMPER_JOBS, ...STAND_JOBS, ...REPEL_JOBS };
 
 // Cada animal piensa cada ~1-2 s de juego y avanza un paso de su tarea cada tick.
 export function aiSystem(ctx) {

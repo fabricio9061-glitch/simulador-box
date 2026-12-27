@@ -110,6 +110,7 @@ const OWN = {
   Babysit: (sp, j, mv) => mv ? null : j.sit ? 'lie' : 'tall',
   SunBath: (sp, j, mv) => mv ? null : 'tall',
   Mob: (sp, j, mv) => mv && !j.close ? null : 'mob',
+  Oust: (sp, j, mv) => mv ? null : 'mob',                                 // en la puerta, después de echar a un intruso (ai/lodgers.js)
   GivePup: (sp, j, mv) => mv ? null : 'feed',
   FaceOff: (sp, j, mv) => mv ? null : 'snarl',
   TrunkBath: (sp, j, mv) => mv ? null : 'spray',

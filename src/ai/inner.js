@@ -50,6 +50,7 @@ import { dayPlan, humanThought } from './human-mind.js';
 import { ethologyThought } from './ethology.js';
 import { elephantThought } from './elephants.js';
 import { meerkatThought } from './meerkats.js';
+import { lodgerThought } from './lodgers.js?v=441';
 import { ratelThought } from './ratel.js';
 import { aardvarkThought } from './aardvarks.js';
 import { petThought } from './pets.js?v=441';
@@ -407,6 +408,8 @@ export function thoughtE(w, e, tick) {
   if (!b) return '';
   const od = oddPlace(w.get(e, 'Mover'));
   if (od) return od;
+  const lt = lodgerThought(w, e, tick);                          // se metió alguien en su madriguera, o se metió él en la de otros
+  if (lt) return lt;
   const fem = w.get(e, 'Sex')?.sex === 'F', cur = b.job?.type, n = w.get(e, 'Needs') ?? {}, al = alarmFresh(b, tick, 200);
   const wt = cur !== 'Flee' && cur !== 'FleeFire' ? denThought(w, e) || bearDenThought(w, gridNow(), e) || warrenThought(w, e, tick) : '';   // madriguera, despensa, nido (world/warren.js)
   if (wt) return wt;
