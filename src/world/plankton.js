@@ -4,7 +4,7 @@
 // repiten cada año: en una hay muchísimo (se ve el mar teñido de verde) y en otra casi nada. No crece parejo: hay manchas más ricas que el viento y las corrientes van corriendo de a poco. Lo comen el krill y las
 // sardinas, y lo que comen se gasta de verdad (si un enjambre de krill se queda mucho en un lugar, lo deja limpio y tiene
 // que irse). Nunca se termina del todo: las corrientes traen siempre algo de afuera.
-import { PHASE_DAYS } from '../core/calendar.js?v=469';
+import { PHASE_DAYS } from '../core/calendar.js?v=470';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { windAt } from './scent.js';

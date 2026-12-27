@@ -14,7 +14,7 @@ import { eatAlgae, algaeOf } from './algae.js';
 import { eatPlankton, planktonAt } from './plankton.js';
 import { seaAt, seaBy } from './cold-shore.js';
 import { seaBed, weedAt } from './sea-bed.js';
-import { urchinClean, weedyCoral } from './corals.js?v=469';
+import { urchinClean, weedyCoral } from './corals.js?v=470';
 import { parSnap } from './pond-life.js';
 import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
