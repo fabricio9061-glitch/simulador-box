@@ -26,7 +26,7 @@ import { lyingLow } from './ethology.js';
 
 // Hasta dónde huele (casillas, con un olor fuerte y sin viento). 0: no huele (o no le sirve).
 export const NOSE = {
-  bear: 14, wolf: 13, boar: 11, fox: 11, pig: 9, cerdoli: 10, deer: 9, goat: 7, snake: 6, rabbit: 6, mouse: 6, cow: 6, elephant: 18, sheep: 6, chicken: 1.5, human: 2.5,
+  meerkat: 8, ratel: 13, bear: 14, wolf: 13, boar: 11, fox: 11, pig: 9, cerdoli: 10, deer: 9, goat: 7, snake: 6, rabbit: 6, mouse: 6, cow: 6, elephant: 18, sheep: 6, chicken: 1.5, human: 2.5,
   parrot: 1, toucan: 1.2, sloth: 3, seal: 7, penguin: 6, polar: 9, anteater: 10, jaguar: 8, caiman: 6, monkey: 3, scorpion: 1, crab: 3, turtle: 2.5, tortoise: 4, bat: 2, duck: 1.5, frog: 1.2, heron: 1.2, owl: 1, eagle: 1, swallow: 1, vulture: 18, whale: 0.1, orca: 0.1,
 };
 const ONLY = { vulture: [CARRION, SMOKE] };                              // el buitre: la carroña (y el humo)
@@ -38,7 +38,7 @@ const CRIT_S = { polar: 1, seal: 0.5, penguin: 0.3, parrot: 0.4, toucan: 0.4, sl
   heron: 0.45, swallow: 0.25, bat: 0.3, pfish: 0.3, tadpole: 0.12, shark: 0.6, orca: 0.8, stranded: 0.5, whale: 0.9, krill: 0.04 };
 const BUG_S = { ant: 0.22, bee: 0.12, butterfly: 0.1, fly: 0.1, hopper: 0.12, cricket: 0.12, caterpillar: 0.12 };
 // Los que marcan su territorio (orina, raspones en los árboles): olor fuerte que dura días.
-const MARKERS = new Set(['polar', 'wolf', 'fox', 'bear', 'jaguar', 'boar', 'cerdoli']);
+const MARKERS = new Set(['ratel', 'polar', 'wolf', 'fox', 'bear', 'jaguar', 'boar', 'cerdoli']);
 // Las aves y los murciélagos en el aire no dejan rastro en el suelo.
 const GROUNDED = new Set(['walk', 'eat', 'sit', 'idle', 'nest', 'wade', 'dabble', 'swim', 'forage', 'rest', 'sleep', 'brood', 'pick', 'float', 'go', 'graze', 'crawl', 'dig', 'hole', 'bask', 'stalk', 'play', 'climb', 'under', 'beached']);
 const FLYERS = new Set(['parrot', 'toucan', 'owl', 'eagle', 'vulture', 'swallow', 'bat', 'heron', 'duck']);

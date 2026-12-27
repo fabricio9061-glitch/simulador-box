@@ -168,7 +168,7 @@ export function guarded(w, prey) {
 // los cazadores abundan, los que quedan son los que más saben esconderse.
 let G = null;
 export const senseGrid = grid => { G = grid; };
-const LOW = new Set(['mouse', 'rabbit', 'snake', 'chicken']);
+const LOW = new Set(['meerkat', 'mouse', 'rabbit', 'snake', 'chicken']);
 export const wary = (w, o, tick) => {
   const b = w.get(o, 'Brain'), p = w.get(o, 'Position');
   return b && p ? dangerAt(b, p.x, p.y, tick) + 0.8 * wariness(b, tick) : 0;

@@ -35,6 +35,9 @@ import { NEST_ZONE, nestTaken, marksNear, firstBreeder } from '../ai/territory.j
 // boca por viaje. cap/room: lo que entra en la despensa (y cuánto suma cada cámara nueva). kitDays: días que las crías
 // pasan adentro antes de salir.
 export const KIND = {
+  // La suricata y el tejón de la miel no guardan comida (cap 0). Las suricatas comparten una sola, con muchas bocas; el tejón se cava una por noche.
+  meerkat: { name: 'Madriguera', who: 'suricatas', kids: ['suricatita', 'suricatitas'], days: 0.6, carry: 0, foods: [], cap: 0, room: 0, crowd: 16, kitDays: 1.2, r: 11, join: 0.95, joinR: 26 },
+  ratel: { name: 'Madriguera', who: 'tejones de la miel', kids: ['tejoncito', 'tejoncitos'], days: 0.06, carry: 0, foods: [], cap: 0, room: 0, crowd: 1, kitDays: 3, r: 9, join: 0 },
   rabbit: { name: 'Madriguera', who: 'conejos', days: 0.7, carry: 3, foods: ['grass', 'berries'], cap: 36, room: 18, crowd: 7, kitDays: 1.6, r: 9 },
   mouse: { name: 'Ratonera', who: 'ratones', days: 0.3, carry: 2, foods: ['wheat', 'seeds', 'berries'], cap: 20, room: 10, crowd: 6, kitDays: 0.8, r: 7 },
 };
@@ -46,7 +49,7 @@ export const FOOD = {
   berries: { v: 0.12, one: 'baya', many: 'bayas', rot: 0.3 },
 };
 const EAT_ORDER = ['berries', 'grass', 'wheat', 'seeds'];        // primero lo que se echa a perder
-const GOOD = new Set([B.meadow, B.savanna, B.hills, B.forest, B.cherry, B.jungle, B.frost]);
+const GOOD = new Set([B.desert, B.meadow, B.savanna, B.hills, B.forest, B.cherry, B.jungle, B.frost]);
 export const NAMES = ['del Trébol', 'del Sauce', 'de la Loma', 'del Claro', 'de las Piedras', 'del Pasto Alto', 'Vieja', 'Escondida', 'del Arroyo', 'de la Zarza', 'Honda', 'del Roble', 'del Cardo', 'de la Mata', 'del Espino', 'de la Cuesta'];
 const need = v => (1 - v) ** 2;
 const TPD = TICKS_PER_DAY;
@@ -195,6 +198,15 @@ function pickSite(ctx, e, sp) {
     if (s > bs) { bs = s; best = [x, y]; }
   }
   return best;
+}
+
+// Una madriguera que ya estaba cuando empezó la isla (main.js: el grupo de suricatas).
+export const homeFits = (grid, x, y) => { const i = y * grid.w + x; if (!grid.inside(x, y) || !grid.passable(x, y) || !GOOD.has(grid.map.bio[i]) || grid.tree[i] || grid.bush?.[i] || grid.built?.[i]) return false;
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (!grid.inside(x + dx, y + dy) || !grid.passable(x + dx, y + dy, false)) return false;
+  return !(grid.anthills ?? []).some(a => Math.hypot(a.x - x, a.y - y) < 2) && !list(grid).some(o => Math.hypot(o.x - x, o.y - y) < 5); };
+export function foundWarren(grid, sp, x, y, tick) {
+  const id = grid.burrowSeq = (grid.burrowSeq ?? 0) + 1, o = { id, x, y, sp, name: NAMES[(id * 7) % NAMES.length], prog: 1, rooms: 0, dmg: 0, larder: {}, owner: null, dug: tick, used: tick, log: [] };
+  list(grid).push(o); return o;
 }
 
 // ---------------- sus ganas (desde ai/utility.js) ----------------
@@ -371,7 +383,7 @@ export function warrenMapLine(b, x, y) {
   const own = G ? burrowById(G, b?.warren) : null;
   if (!own) return '';
   const d = Math.hypot(own.x - x, own.y - y), where = d < 2 ? 'acá' : `a ${Math.round(d)} casillas ${DIRS[(Math.round(Math.atan2(own.y - y, own.x - x) / (Math.PI / 4)) + 8) % 8]}`;
-  return `su ${KIND[own.sp]?.name.toLowerCase() ?? 'madriguera'} ${own.name} ${where}${own.sp === 'fox' && done(own) ? '' : done(own) ? ` (despensa: ${larderText(own) || 'vacía'})` : ` (a medio cavar, ${Math.round(own.prog * 100)}%)`}`;
+  return `su ${KIND[own.sp]?.name.toLowerCase() ?? 'madriguera'} ${own.name} ${where}${own.sp === 'fox' && done(own) ? '' : done(own) ? `${capOf(own) ? ` (despensa: ${larderText(own) || 'vacía'})` : ''}` : ` (a medio cavar, ${Math.round(own.prog * 100)}%)`}`;
 }
 export function larderText(b) {
   return Object.entries(b.larder ?? {}).filter(([, n]) => n >= 0.5).sort((a, c) => c[1] - a[1]).map(([k, n]) => `${Math.round(n)} ${Math.round(n) === 1 ? FOOD[k].one : FOOD[k].many}`).join(', ');
@@ -385,9 +397,9 @@ export function warrenText(w, e, tick) {
   const out = [];
   if (b.kit) out.push(`Todavía no salió del nido de la ${KIND[id].name.toLowerCase()} ${own?.name ?? ''}`);
   else if (!own) out.push('No tiene madriguera');
-  else out.push(`Vive en la ${KIND[id].name.toLowerCase()} ${own.name}${own.owner === e ? ` (la cavó ${fem ? 'ella' : 'él'})` : ''}${done(own) ? ` · despensa ${Math.round(larderTotal(own))}/${capOf(own)}${larderText(own) ? `: ${larderText(own)}` : ''}` : ` · a medio cavar (${Math.round(own.prog * 100)}%)`}`);
+  else out.push(`Vive en la ${KIND[id].name.toLowerCase()} ${own.name}${own.owner === e ? ` (la cavó ${fem ? 'ella' : 'él'})` : ''}${done(own) ? !capOf(own) ? '' : ` · despensa ${Math.round(larderTotal(own))}/${capOf(own)}${larderText(own) ? `: ${larderText(own)}` : ''}` : ` · a medio cavar (${Math.round(own.prog * 100)}%)`}`);
   if (b.carry?.n) out.push(`lleva en la boca ${b.carry.n} ${b.carry.n === 1 ? FOOD[b.carry.k].one : FOOD[b.carry.k].many}`);
-  out.push(f > 0.65 ? (fem ? 'muy previsora: guarda mucho' : 'muy previsor: guarda mucho') : f > 0.4 ? (fem ? 'previsora' : 'previsor') : 'vive al día: guarda poco');
+  if (KIND[id].cap) out.push(f > 0.65 ? (fem ? 'muy previsora: guarda mucho' : 'muy previsor: guarda mucho') : f > 0.4 ? (fem ? 'previsora' : 'previsor') : 'vive al día: guarda poco');
   if (b.hoardWhy) out.push(b.hoardWhy);
   return out.join(' · ');
 }
@@ -406,9 +418,9 @@ export const WARREN_JOBS = {
       if (own && mine) { job.id = own.id; job.ok = goTo(ctx, e, own.x, own.y, { maxNodes: 800 }); job.label = !done(own) ? 'Va a seguir cavando su madriguera' : own.dmg > 0.3 ? 'Va a arreglar la entrada' : 'Va a cavar otra cámara'; return; }
       if (!own && !b.moveOut) {                                          // ¿se suma a la de un vecino? el sociable sí; el arisco cava la suya
         const p = w.get(e, 'Position'), m = mindOf(w, e), K = KIND[id];
-        const join = id === 'rabbit' ? 0.25 + 0.6 * m.social : 0.1 * m.social;
+        const join = K.join ?? (id === 'rabbit' ? 0.25 + 0.6 * m.social : 0.1 * m.social);
         const ev = evictedFrom(b, tick);
-        let best = null, bd = 10;
+        let best = null, bd = K.joinR ?? 10;
         for (const o of list(grid)) {
           if (ev && Math.hypot(o.x - ev.x, o.y - ev.y) < evictGap(w, e)) continue;
           if (o.sp !== id || dangerAt(b, o.x, o.y) > 0.6) continue;
@@ -586,7 +598,7 @@ export const WARREN_JOBS = {
           kb.hoardLearn = (b.hoardLearn ?? 0) * 0.6;                     // la costumbre de la madre
           if ((b.hoardLearn ?? 0) > 0.1) kb.hoardWhy = 'guarda como le enseñó su madre';
         }
-        if (n) { note(own, tick, `Nacieron ${n} ${KIND[own.sp].who === 'conejos' ? (n === 1 ? 'conejito' : 'conejitos') : (n === 1 ? 'ratoncito' : 'ratoncitos')} en el nido`); job.label = 'Amamantando a sus recién nacidos'; }
+        if (n) { note(own, tick, `Nacieron ${n} ${KIND[own.sp].kids ? KIND[own.sp].kids[n === 1 ? 0 : 1] : KIND[own.sp].who === 'conejos' ? (n === 1 ? 'conejito' : 'conejitos') : (n === 1 ? 'ratoncito' : 'ratoncitos')} en el nido`); job.label = 'Amamantando a sus recién nacidos'; }
         job.until = tick + 200;
       }
       return tick < job.until ? 'RUNNING' : 'DONE';
@@ -634,7 +646,7 @@ export const WARREN_JOBS = {
       if (!own || !near(ctx, e, own)) return 'FAIL';
       b.inDen = true; b.burrow = own.id; own.used = tick; b.asleep = n.energy < 0.9;
       job.label = { lluvia: 'Espera que pare la lluvia adentro', nieve: 'Espera que pare la nieve adentro', susto: 'Se quedó adentro después del susto', día: 'Duerme en el nido hasta que oscurezca', ave: 'Se queda adentro: anda un ave cazando cerca' }[job.why];
-      if (n.hunger < 0.45 || (n.thirst ?? 1) < 0.35 || tick > job.until) return 'DONE';
+      if (n.hunger < (KIND[w.get(e, 'Species').id]?.cap ? 0.45 : 0.15) || (n.thirst ?? 1) < 0.35 || tick > job.until) return 'DONE';   // (los que no guardan nada aguantan hasta la mañana)
       return 'RUNNING';
     },
     end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.inDen = false; b.burrow = null; b.asleep = false; },
@@ -890,19 +902,19 @@ export function burrowCard(w, grid, o, tick, nameOf) {
   const owner = o.owner != null && w.has(o.owner, 'Health') ? nameOf(o.owner) : null;
   let act;
   if (!done(o)) act = `A medio cavar (${Math.round(o.prog * 100)}%)${owner ? ` · la cava ${owner}` : ''}`;
-  else if (raiders.length) act = '¡Hay una serpiente adentro del túnel!';
+  else if (raiders.length) act = `¡Hay ${raiders.some(e => w.get(e, 'Species').id === 'snake') ? 'una serpiente' : 'alguien'} adentro del túnel!`;
   else if (o.raid?.by === 'human' && o.raid.until > tick) act = o.fill ? `La están tapando con tierra (${Math.round(o.fill * 100)}%)` : 'Hay gente en la entrada';
   else if (o.raid && o.raid.until > tick) act = '¡Un zorro está escarbando la entrada!';
   else act = prey.length ? `${prey.length - kits.length > 0 ? `${prey.length - kits.length} adentro` : ''}${prey.length - kits.length > 0 && kits.length ? ' · ' : ''}${kits.length ? `${kits.length} ${kits.length === 1 ? 'cría' : 'crías'} en el nido` : ''}` : `Vacía ahora: los ${K.who} andan afuera`;
   const folks = R.home.filter(e => w.has(e, 'Health') && !w.get(e, 'Brain')?.kit).map(nameOf);
   const food = larderText(o);
-  const body = `<p>${o.sp === 'mouse' ? 'Un túnel angosto que cavaron los ratones de campo, con una cámara para el nido y otra para la despensa.' : 'Un túnel con montículo de tierra que cavaron los conejos: adentro hay un nido y una despensa.'} Se esconden acá del zorro y de las aves; adentro el fuego no los alcanza, pero el agua sí la inunda.</p>`
-    + `<p class="why">${done(o) ? `Despensa: ${food || 'vacía'} (entran ${capOf(o)} bocados${o.rooms ? `, con ${o.rooms} ${o.rooms === 1 ? 'cámara de más' : 'cámaras de más'}` : ''}).` : 'Todavía no tiene despensa: primero hay que terminar el túnel.'}${o.stored ? ` Llevaron ${Math.round(o.stored)} bocados en total y comieron ${Math.round(o.eaten ?? 0)}.` : ''}</p>`
+  const body = `<p>${o.sp === 'meerkat' ? 'Una madriguera con varias bocas, donde duerme todo el grupo de suricatas y nacen las crías. De día siempre queda alguien cerca cuidando.' : o.sp === 'ratel' ? 'Un pozo que cavó un tejón de la miel para pasar la noche. Casi nunca duerme dos veces en el mismo; después lo aprovechan otros.' : o.sp === 'mouse' ? 'Un túnel angosto que cavaron los ratones de campo, con una cámara para el nido y otra para la despensa.' : 'Un túnel con montículo de tierra que cavaron los conejos: adentro hay un nido y una despensa.'} Se esconden acá del zorro y de las aves; adentro el fuego no los alcanza, pero el agua sí la inunda.</p>`
+    + `<p class="why">${done(o) ? !capOf(o) ? '' : `Despensa: ${food || 'vacía'} (entran ${capOf(o)} bocados${o.rooms ? `, con ${o.rooms} ${o.rooms === 1 ? 'cámara de más' : 'cámaras de más'}` : ''}).` : 'Todavía no tiene despensa: primero hay que terminar el túnel.'}${o.stored ? ` Llevaron ${Math.round(o.stored)} bocados en total y comieron ${Math.round(o.eaten ?? 0)}.` : ''}</p>`
     + (folks.length ? `<p class="why">Viven acá: ${folks.slice(0, 6).join(', ')}${folks.length > 6 ? ` y ${folks.length - 6} más` : ''}.</p>` : '')
     + troubleText(o, tick)
     + (o.log?.length ? `<p class="why">Lo que pasó: ${o.log.slice(0, 4).map(x => `${when(tick, x.t)}, ${x.txt}`).join('; ')}.</p>` : '');
   const bars = [['Cavada', Math.min(1, o.prog), '#b08a5a']];
-  if (done(o)) bars.push(['Despensa', Math.min(1, larderTotal(o) / capOf(o)), '#e0c060']);
+  if (done(o) && capOf(o)) bars.push(['Despensa', Math.min(1, larderTotal(o) / capOf(o)), '#e0c060']);
   if ((o.dmg ?? 0) > 0.05) bars.push(['Rota', Math.min(1, o.dmg), '#c0604a']);
   return { title: `${K.name} ${o.name}`, act, body, bars };
 }

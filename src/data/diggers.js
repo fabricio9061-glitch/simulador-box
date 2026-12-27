@@ -1,0 +1,27 @@
+import { SPECIES } from './species.js';
+import { FOODWEB, CAUSE } from './foodweb.js';
+
+// La suricata y el tejón de la miel (ratel): los dos viven de escarbar la tierra seca. Acá está lo que los define: sus valores, qué
+// comen y quién los come. main.js lo importa antes que nada: así las listas que se arman al empezar ya los encuentran.
+// Cómo viven está en ai/meerkats.js y ai/ratel.js; la madriguera, en world/warren.js (KIND).
+SPECIES.meerkat = {
+  name: 'Suricata', names: { M: 'Suricata', F: 'Suricata hembra', youngM: 'Suricatita', youngF: 'Suricatita' }, diet: 'dig', walk: 0.038, run: 0.12, scale: 0.56,
+  thirstDays: 7, hungerDays: 1.3, energyDays: 1, napAt: 0.25, alert: 0.6, shelter: 'bush', burrow: true, herd: true, eatsEggs: true, maxHp: 14, maxAgeDays: 75, adultDays: 8,   // el agua la saca de lo que come
+  nocturnal: false, sight: 12, meat: 3,                                  // ve muy lejos: el antifaz oscuro le saca el reflejo del sol
+  gestationDays: 4, restAfterBirth: 1.2, litter: [3, 5], twinChance: 0, breedFed: 0.5, condNeeded: 0.55, urge: 0.6, mateRest: 0.2,
+  colors: ['#b89a6e', '#a98a62', '#c4a87c'], spot: '#6a5238',
+};
+SPECIES.ratel = {
+  name: 'Tejón de la miel', names: { M: 'Tejón de la miel', F: 'Tejona de la miel', youngM: 'Tejoncito', youngF: 'Tejoncita' }, diet: 'meat', walk: 0.042, run: 0.09, scale: 0.7,
+  thirstDays: 5, hungerDays: 2.6, energyDays: 0.7, napAt: 0.3, alert: 0.6, shelter: 'bush', burrow: true, maxHp: 75, maxAgeDays: 160, adultDays: 24,
+  nocturnal: false, sight: 9, meat: 9, attack: 12, prey: ['mouse', 'snake'], preyYoung: ['rabbit'], eatsEggs: true, honey: true, berries: true, guards: 20,
+  gestationDays: 6, restAfterBirth: 5, litter: [1, 1], twinChance: 0.05, condNeeded: 0.6,   // una cría sola, que queda más de un año con la madre
+  colors: ['#2a2422', '#241f1e', '#322a26'], spot: '#cfc8ba',
+};
+FOODWEB.meerkat = { name: 'Suricata', level: 2, eats: ['cricket', 'caterpillar', 'hopper', 'ant', 'scorpion', 'huevos', 'bayas'] };
+FOODWEB.ratel = { name: 'Tejón de la miel', level: 3, eats: ['mouse', 'snake', 'rabbit', 'caterpillar', 'cricket', 'scorpion', 'huevos', 'miel', 'bayas'] };
+CAUSE.tejón = 'ratel'; CAUSE['tejón de la miel'] = 'ratel';
+// A la suricata la cazan desde el aire el águila, y por tierra el zorro; la serpiente se mete en la madriguera por las crías.
+for (const [id, list] of [['fox', 'prey'], ['snake', 'preyYoung']]) { SPECIES[id][list].push('meerkat'); FOODWEB[id].eats.push('meerkat'); }
+FOODWEB.eagle?.eats.push('meerkat');
+FOODWEB.jaguar?.eats.push('ratel');

@@ -1,0 +1,359 @@
+// La suricata, como vive de verdad (Kalahari Meerkat Project, Cambridge):
+// · Vive en grupos que comparten una madriguera (world/warren.js). Casi siempre cría una sola, la hembra que manda; las demás la ayudan.
+//   Cuando muere, ocupa su lugar la hembra más vieja que queda, por lo general una hija.
+// · Come lo que desentierra: camina oliendo y escarba. Un lugar recién escarbado no tiene nada hasta que pasan unos días.
+// · Mientras los demás escarban con la cabeza en el pozo, uno se sube a algo alto (un termitero, si hay) y vigila parado. Va diciendo
+//   bajito "acá estoy" y, si ve algo, da el grito del águila o el de los cazadores de tierra (ai/inner.js: CALLS). Se turnan según quién comió.
+// · Cuando el grupo sale, alguien se queda en la puerta con las crías. Las que ya salen siguen a los grandes pidiendo comida, y cualquiera
+//   les da lo que encuentra: a las más chicas el escorpión muerto, después vivo y sin aguijón, y a las grandes entero. Así aprenden.
+// · A la serpiente no le escapan: la rodean con la cola parada y le bufan hasta que se va.
+// · A la mañana salen a la puerta y se paran a tomar sol de frente, con la panza oscura al calor.
+import { TICKS_PER_DAY as TPD } from '../core/time.js';
+import { floatText, burst } from '../core/fx.js';
+import { lifeStage } from '../entities/spawn.js';
+import { hash } from '../core/rng.js';
+import { B } from '../world/biomes.js';
+import { onRock } from '../world/ground.js';
+import { isTermite } from '../world/savanna.js';
+import { burrowById, residents, hideable } from '../world/warren.js';
+import { bugToPeck } from '../world/insects.js';
+import { die } from '../world/critter-mind.js';
+import { findPath } from './pathfinding.js';
+import { tileOf } from './senses.js';
+import { mindOf, dangerAt } from './mind.js';
+import { memoOf, count } from './ethology.js';
+
+export const isMeerkat = (w, e) => w.get(e, 'Species')?.id === 'meerkat';
+const grown = (w, e) => lifeStage(w, e) !== 'young';
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+export const goTo = (ctx, e, tx, ty, opts) => {
+  const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts);
+  ctx.w.get(e, 'Mover').path = path ?? [];
+  return path != null;
+};
+export const walking = (ctx, e) => ctx.w.get(e, 'Mover').path.length > 0;
+const calmDown = (n, k) => { if (n.social != null) n.social = Math.min(1, n.social + k); };
+
+// ---- el grupo ----
+// Con quiénes vive: los de su misma madriguera (o, si no tienen, los que andan juntos).
+export function gang(w, e, r = 16) {
+  const b = w.get(e, 'Brain'), p = w.get(e, 'Position'), out = [];
+  for (const o of w.query('Species', 'Brain', 'Position', 'Health')) {
+    if (o === e || !isMeerkat(w, o)) continue;
+    const ob = w.get(o, 'Brain');
+    if (b.warren != null ? ob.warren === b.warren : dist(p, w.get(o, 'Position')) < r) out.push(o);
+  }
+  return out;
+}
+// La que manda: la hembra más vieja del grupo. Es la única que cría.
+export function leads(w, e) {
+  if (w.get(e, 'Sex')?.sex !== 'F' || !grown(w, e)) return false;
+  const a = w.get(e, 'Age').ticks;
+  return !gang(w, e).some(o => w.get(o, 'Sex')?.sex === 'F' && grown(w, o) && (w.get(o, 'Age').ticks > a || (w.get(o, 'Age').ticks === a && o < e)));
+}
+
+// ---- lo que hay bajo tierra ----
+// Cada casilla escarbada queda vacía unos días. No se guarda con la partida: al volver, el suelo descansó.
+const DUG = new WeakMap(), REST = 2.5 * TPD;
+const dugOf = grid => { let m = DUG.get(grid); if (!m) DUG.set(grid, m = new Map()); return m; };
+const RICH = { [B.savanna]: 1, [B.desert]: 0.85, [B.meadow]: 0.75, [B.forest]: 0.8, [B.jungle]: 0.8, [B.cherry]: 0.7, [B.hills]: 0.6, [B.beach]: 0.25, [B.frost]: 0.15, [B.waste]: 0.1 };
+function soil(grid, x, y, tick) {
+  if (!grid.inside(x, y) || !grid.passable(x, y) || onRock(grid, x, y)) return 0;
+  const i = y * grid.w + x, at = dugOf(grid).get(i);
+  if (grid.built?.[i] || grid.farm?.[i]) return 0;
+  return (RICH[grid.map.bio[i]] ?? 0.4) * (at == null ? 1 : Math.min(1, Math.max(0, (tick - at) / REST))) * (grid.weather === 'rain' ? 1.2 : 1);
+}
+const FINDS = [['una larva gorda', 0.1], ['un escarabajo', 0.08], ['un ciempiés', 0.09], ['un grillo topo', 0.08], ['unas larvas de termita', 0.07]];
+// Un escorpión de verdad (world/scorpions.js) metido en su cueva o caminando cerca: lo encuentran por el olor.
+function smellScorpion(grid, x, y, r) {
+  let best = null, bd = r;
+  for (const c of grid.critters ?? []) if (c.k === 'scorpion' && !c.gone && c.s !== 'ride') { const d = Math.hypot(c.x - x, c.y - y); if (d < bd) { bd = d; best = c; } }
+  return best;
+}
+// Qué sale del pozo. En el desierto el escorpión que aparece es uno de los que viven ahí; en la sabana hay otros, chicos, que no se ven.
+function unearth(grid, x, y, tick, rng, eater) {
+  const s = soil(grid, x, y, tick), m = dugOf(grid);
+  m.set(y * grid.w + x, tick);
+  if (m.size > 4000) for (const [i, at] of m) if (tick - at > REST) m.delete(i);
+  const sc = smellScorpion(grid, x + 0.5, y + 0.5, 1.6);
+  if (sc) { die(sc, eater); return { name: 'un escorpión', v: 0.14, sting: true }; }
+  if (rng() > 0.25 + 0.6 * s) return null;
+  if (grid.map.bio[y * grid.w + x] === B.savanna && rng() < 0.12) return { name: 'un escorpión', v: 0.14, sting: true };
+  const [name, v] = FINDS[Math.floor(rng() * FINDS.length)];
+  return { name, v };
+}
+// Escarbar buscando comida. La usan la suricata y el tejón de la miel (ai/ratel.js), que mueve mucha más tierra.
+export const GRUB = {
+  label: 'Busca comida bajo tierra',
+  start(ctx, e, job) {
+    const { w, grid, tick, rng } = ctx, p = w.get(e, 'Position'), b = w.get(e, 'Brain'), [x, y] = tileOf(p), kat = isMeerkat(w, e);
+    Object.assign(job, { t: 0, eat: 0, bug: null, food: null, ok: false, holes: job.holes ?? 0 });
+    const bug = bugToPeck(grid, p.x, p.y, kat ? 4 : 2.5);
+    if (bug && rng() < 0.8 && goTo(ctx, e, Math.floor(bug.x), Math.floor(bug.y), { maxNodes: 200 })) { job.bug = bug; job.ok = true; job.label = 'Corre atrás de un bicho'; return; }
+    const own = kat ? burrowById(grid, b.warren) : null, pals = kat ? gang(w, e, 12) : [];
+    let best = null, bs = 0.12;
+    for (let k = 0; k < 26; k++) {
+      const r = k < 14 ? 1 + rng() * 4 : 4 + rng() * 7, a = rng() * 6.283, tx = Math.round(x + Math.cos(a) * r), ty = Math.round(y + Math.sin(a) * r), s0 = soil(grid, tx, ty, tick);
+      if (!s0) continue;
+      let s = s0 - r * 0.03 - dangerAt(b, tx, ty) * 0.6;
+      if (own) s -= Math.max(0, Math.hypot(tx - own.x, ty - own.y) - 16) * 0.05;   // no se van lejos de casa
+      for (const o of pals) { const q = w.get(o, 'Position'), d = Math.hypot(q.x - tx, q.y - ty); s += d < 1 ? -0.4 : d < 7 ? 0.03 : 0; }   // cerca de los suyos, pero cada uno en su pozo
+      if (s > bs) { bs = s; best = [tx, ty]; }
+    }
+    const sc = rng() < 0.7 ? smellScorpion(grid, p.x, p.y, kat ? 6 : 8) : null;   // huele un escorpión: va derecho a sacarlo
+    if (sc && !own || sc && Math.hypot(sc.x - own.x, sc.y - own.y) < 20) best = [Math.floor(sc.x), Math.floor(sc.y)];
+    if (!best) return;
+    job.spot = best; job.ok = goTo(ctx, e, best[0], best[1], { maxNodes: 500 }); job.label = kat ? 'Camina oliendo la tierra' : 'Anda con la nariz pegada al suelo';
+    job.long = kat ? 34 + rng() * 26 : 50 + rng() * 40;
+  },
+  step(ctx, e, job) {
+    if (!job.ok) return 'FAIL';
+    const { w, grid, tick, rng } = ctx, n = w.get(e, 'Needs'), p = w.get(e, 'Position'), kat = isMeerkat(w, e);
+    if (job.done) return --job.done > 0 ? 'RUNNING' : 'DONE';               // le está dando de comer a una cría
+    if (job.eat) {
+      if (--job.eat > 0) return 'RUNNING';
+      const pup = kat && job.food ? beggar(w, e) : null;
+      if (pup != null && n.hunger > 0.3) { job.give = pup; job.eat = 0; return feedPup(ctx, e, job, pup); }
+      n.hunger = Math.min(1, n.hunger + (job.food?.v ?? 0.05) * (kat ? 1 : 0.7)); job.food = null;
+      if (n.hunger >= 0.97 || ++job.holes > 7) return 'DONE';
+      this.start(ctx, e, job); return job.ok ? 'RUNNING' : 'DONE';
+    }
+    if (job.bug) {
+      if (job.bug.gone) { job.bug = null; return 'DONE'; }
+      const d = dist(job.bug, p);
+      if (d < 0.8) { const k = job.bug.k; die(job.bug, kat ? 'suricata' : 'tejón'); job.food = { name: BUG[k] ?? 'un bicho', v: k === 'ant' ? 0.02 : 0.08 }; job.bug = null; job.eat = 14; job.label = `Se come ${job.food.name}`; return 'RUNNING'; }
+      if (walking(ctx, e)) return 'RUNNING';
+      if (++job.t > 4 || d > 6 || !goTo(ctx, e, Math.floor(job.bug.x), Math.floor(job.bug.y), { maxNodes: 200 })) return 'DONE';
+      return 'RUNNING';
+    }
+    if (walking(ctx, e)) return 'RUNNING';
+    if (++job.t % 9 === 0) burst(p.x + (p.face ?? 1) * 0.3, p.y, 'soil', rng);
+    job.label = 'Escarba buscando bichos';
+    if (kat && job.t % 24 > 18) job.scan = true; else job.scan = false;    // cada tanto saca la cabeza y mira
+    if (job.t < job.long) return 'RUNNING';
+    job.food = unearth(grid, job.spot[0], job.spot[1], tick, rng, kat ? 'suricata' : 'tejón');
+    if (!job.food) { if (++job.holes > 7) return 'DONE'; this.start(ctx, e, job); return job.ok ? 'RUNNING' : 'DONE'; }
+    if (job.food.sting) { count(grid, kat ? 'suricataEscorpion' : 'tejonEscorpion'); job.label = kat ? 'Le arranca el aguijón a un escorpión' : 'Se come un escorpión, con aguijón y todo'; job.eat = 34; }   // el veneno no les hace casi nada
+    else { job.label = `Se come ${job.food.name}`; job.eat = 18; }
+    return 'RUNNING';
+  },
+  end(ctx, e, job) { if (!job.ok) memoOf(ctx.w.get(e, 'Brain')).grubAt = ctx.tick + 60; },
+};
+const BUG = { cricket: 'un grillo', hopper: 'un saltamontes', caterpillar: 'una oruga', ant: 'una hormiga', butterfly: 'una mariposa', fly: 'una mosca' };
+
+// ---- darles de comer a las crías y enseñarles ----
+const begging = (w, o) => isMeerkat(w, o) && !grown(w, o) && !w.get(o, 'Brain').kit && !w.get(o, 'Brain').asleep && (w.get(o, 'Needs')?.hunger ?? 1) < 0.85;
+function beggar(w, e) {
+  const p = w.get(e, 'Position'); let best = null, bs = 0;
+  for (const o of gang(w, e, 9)) {
+    if (!begging(w, o)) continue;
+    const d = dist(p, w.get(o, 'Position')); if (d > 7) continue;
+    const s = 1.2 - w.get(o, 'Needs').hunger - d * 0.06; if (s > bs) { bs = s; best = o; }   // a la que más pide
+  }
+  return best;
+}
+function feedPup(ctx, e, job, pup) {
+  const { w, grid, tick } = ctx, q = w.get(pup, 'Position'), p = w.get(e, 'Position'), pn = w.get(pup, 'Needs'), pb = w.get(pup, 'Brain'), f = job.food;
+  if (dist(p, q) > 1.4) { w.get(e, 'Brain').give = { pup, food: f, at: tick }; return 'DONE'; }   // se la lleva (GivePup)
+  p.face = q.x >= p.x ? 1 : -1;
+  pn.hunger = Math.min(1, pn.hunger + f.v * 2); calmDown(pn, 0.1); calmDown(w.get(e, 'Needs'), 0.05);
+  pb.hold = { until: tick + 26, score: 1.4, label: 'Come lo que le trajeron' }; pb.nextThink = tick;
+  count(grid, 'suricataDaComida'); w.get(e, 'Brain').give = null; job.food = null;
+  if (f.sting) {                                                          // la lección, según la edad
+    const age = (w.get(pup, 'Age')?.ticks ?? 0) / TPD, M = memoOf(pb); M.lessons = (M.lessons ?? 0) + 1;
+    job.label = age < 3 ? 'Le da a la cría un escorpión muerto' : age < 5.5 ? 'Le da a la cría un escorpión vivo, sin el aguijón' : 'Le da a la cría un escorpión entero, para que aprenda';
+    count(grid, 'suricataEnseña');
+  } else job.label = `Le da a una cría ${f.name}`;
+  job.done = 26;
+  return 'RUNNING';
+}
+
+// ---- dónde vigilar ----
+// Lo más alto que haya a mano: un termitero. Si no hay, el montículo de la madriguera o un lugar despejado entre los que comen.
+function lookout(ctx, e, pals) {
+  const { w, grid } = ctx, p = w.get(e, 'Position'); let cx = p.x, cy = p.y;
+  for (const o of pals) { const q = w.get(o, 'Position'); cx += q.x; cy += q.y; }
+  cx /= pals.length + 1; cy /= pals.length + 1;
+  let best = null, bd = 11;
+  for (const a of grid.anthills ?? []) {
+    if (a.dead || a.ants < 12 || !isTermite(grid, a)) continue;
+    const d = Math.hypot(a.x + 0.5 - cx, a.y + 0.7 - cy); if (d < bd) { bd = d; best = { x: a.x, y: a.y, up: a }; }
+  }
+  const own = burrowById(grid, w.get(e, 'Brain').warren);
+  if (!best && own && Math.hypot(own.x - cx, own.y - cy) < 7) best = { x: own.x, y: own.y };
+  return best ?? { x: Math.floor(cx), y: Math.floor(cy) };
+}
+const snakeBy = (w, e, r) => {
+  const p = w.get(e, 'Position'); let best = null, bd = r;
+  for (const o of w.query('Species', 'Position', 'Health')) { if (w.get(o, 'Species').id !== 'snake' || w.get(o, 'Brain')?.asleep) continue; const d = dist(p, w.get(o, 'Position')); if (d < bd) { bd = d; best = o; } }
+  return best;
+};
+
+// ---- sus ganas (ai/utility.js, al final) ----
+export function meerkatScores(ctx, e, o) {
+  const { w, grid, tick, clock } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), M = memoOf(b), job = b.job?.type, own = burrowById(grid, b.warren), adult = grown(w, e), m = mindOf(w, e);
+  if (b.kit || o.FleeFire > 0) return;
+  const night = clock.isNight, hour = clock.hour, pals = gang(w, e, 14), p = w.get(e, 'Position');
+  // De noche, todos adentro: no salen hasta que hay sol.
+  if ((night || hour < 7.2 || hour > 18.6) && own && hideable(own)) {
+    for (const k of ['Grub', 'Wander', 'Play', 'Investigate', 'Loaf', 'Regroup', 'Mate']) o[k] = 0;
+    if (n.hunger > 0.08) o.HoleUp = Math.max(o.HoleUp ?? 0, 1.15); if (o.Sleep > 0) o.Sleep = Math.max(o.Sleep, 1.3);
+    return;
+  }
+  // Una serpiente: si hay con quién, van todos.
+  const sn = tick >= (M.mobAt ?? 0) && !b.asleep && !b.inDen ? snakeBy(w, e, job === 'Mob' ? 9 : 6.5) : null, near = sn == null ? [] : pals.filter(x => grown(w, x) && dist(w.get(x, 'Position'), p) < 12);
+  if (sn != null && adult && near.length >= 1) { o.Mob = 2.3; o.Flee = 0; o.Alert = 0; o.Hunt = 0; M.snake = sn; return; }
+  if (o.Flee > 0) return;
+  if (!adult) { if (n.hunger < 0.8) o.Follow = Math.max(o.Follow ?? 0, 0.3); return; }
+  const fine = n.hunger > 0.45 && n.energy > 0.25;
+  if (b.give && tick - b.give.at < 200 && w.has(b.give.pup, 'Health')) o.GivePup = 1.6; else b.give = null;
+  // A tomar sol apenas salen.
+  if (own && grid.weather !== 'rain' && hour < 9.5 && M.sun !== Math.floor(tick / TPD) && n.hunger > 0.3 && Math.hypot(own.x - p.x, own.y - p.y) < 8) o.SunBath = job === 'SunBath' ? 0.95 : 0.85;
+  // La niñera: hay crías adentro y nadie en la puerta.
+  if (own && fine) {
+    const kits = residents(w, own.id, tick).kits;
+    const sitter = kits.length && pals.some(x => w.get(x, 'Brain').job?.type === 'Babysit');
+    if (kits.length && (job === 'Babysit' || (!sitter && tick >= (M.satAt ?? 0)))) o.Babysit = job === 'Babysit' ? (n.hunger > 0.5 ? 0.9 : 0.4) : 0.5 + 0.25 * m.social;
+  }
+  // El centinela: hay varios comiendo afuera y nadie vigila. Va el que comió; el miedoso se ofrece menos, el que recién vigiló, no.
+  const out = pals.filter(x => !w.get(x, 'Brain').inDen && !w.get(x, 'Brain').asleep), busy = out.some(x => w.get(x, 'Brain').job?.type === 'Sentinel' && dist(w.get(x, 'Position'), p) < 16);
+  if (job === 'Sentinel') o.Sentinel = n.hunger > 0.4 && out.length ? 1.05 : 0.2;
+  else if (out.length >= 2 && !busy && n.hunger > 0.55 && n.energy > 0.3 && tick >= (M.guardAt ?? 0)) o.Sentinel = 0.35 + 0.45 * n.hunger + 0.15 * m.bold;
+  M.guarded = busy ? tick : M.guarded;
+  if (o.Grub > 0 && tick < (M.grubAt ?? 0)) o.Grub = 0;
+  if (n.hunger > 0.85 && !busy && o.Grub) o.Grub *= 0.7;
+}
+// Con un centinela arriba, los que comen levantan mucho menos la cabeza.
+export const guarded = (w, e, tick) => tick - (memoOf(w.get(e, 'Brain')).guarded ?? -1e9) < 60;
+
+// ---- las tareas ----
+export const MEERKAT_JOBS = {
+  Grub: GRUB,
+  GivePup: {
+    label: 'Le lleva comida a una cría',
+    start(ctx, e, job) { const g = ctx.w.get(e, 'Brain').give; job.pup = g?.pup; job.food = g?.food; job.n = 0; job.ok = !!g?.food && ctx.w.has(g.pup, 'Health'); },
+    step(ctx, e, job) {
+      const { w } = ctx;
+      if (job.done) return --job.done > 0 ? 'RUNNING' : 'DONE';
+      if (!job.ok || !w.has(job.pup, 'Health') || ++job.n > 160) { w.get(e, 'Brain').give = null; return 'FAIL'; }
+      const p = w.get(e, 'Position'), q = w.get(job.pup, 'Position');
+      if (dist(p, q) <= 1.4) { w.get(e, 'Mover').path = []; feedPup(ctx, e, job, job.pup); return 'RUNNING'; }
+      if ((!walking(ctx, e) || job.n % 15 === 0) && !goTo(ctx, e, Math.floor(q.x), Math.floor(q.y), { maxNodes: 300 })) return 'FAIL';
+      return 'RUNNING';
+    },
+  },
+  Sentinel: {
+    label: 'Va a buscar un lugar alto para vigilar',
+    start(ctx, e, job) {
+      const L = lookout(ctx, e, gang(ctx.w, e, 14).filter(x => !ctx.w.get(x, 'Brain').inDen)); job.t = 0; job.up = !!L.up; job.at = L;
+      job.ok = goTo(ctx, e, L.x, L.y, { adjacent: job.up, maxNodes: 700 }); job.long = 260 + ctx.rng() * 340;
+    },
+    step(ctx, e, job) {
+      const { w, grid, tick, rng } = ctx, p = w.get(e, 'Position'), n = w.get(e, 'Needs');
+      if (!job.ok) return 'FAIL';
+      if (walking(ctx, e)) return 'RUNNING';
+      if (job.up && !job.from) {                                          // trepa a la torre
+        if (job.at.up.dead) return 'FAIL';
+        job.from = { x: p.x, y: p.y }; job.climb = 0;
+      }
+      if (job.up && job.climb < 14) {
+        const u = ++job.climb / 14; job.pz = Math.max(0.01, u * 1.3); p.x = job.from.x + (job.at.x + 0.5 - job.from.x) * u; p.y = job.from.y + (job.at.y + 0.82 - job.from.y) * u;
+        return 'RUNNING';
+      }
+      if (job.t++ === 0) { count(grid, job.up ? 'suricataVigilaAlto' : 'suricataVigila'); p.face = rng() < 0.5 ? 1 : -1; }
+      job.scan = true;
+      job.label = job.up ? 'De centinela, arriba de un termitero' : 'De centinela, en dos patas';
+      if (job.t % 55 === 0) p.face = -p.face;
+      if (job.t % 150 === 40) floatText(p.x, p.y - 1.4, 'pip... pip...', '#e8dcc0');    // "acá estoy, todo bien"
+      return job.t > job.long || n.hunger < 0.4 ? 'DONE' : 'RUNNING';
+    },
+    end(ctx, e, job) {
+      const { w } = ctx; job.pz = 0;
+      if (job.from) { const p = w.get(e, 'Position'); p.x = job.from.x; p.y = job.from.y; }   // baja de la torre
+      memoOf(w.get(e, 'Brain')).guardAt = ctx.tick + Math.round((job.t > 60 ? 0.12 + ctx.rng() * 0.15 : 0.03) * TPD);
+    },
+  },
+  Babysit: {
+    label: 'Se queda a cuidar a las crías',
+    start(ctx, e, job) { const o = burrowById(ctx.grid, ctx.w.get(e, 'Brain').warren); job.id = o?.id; job.t = 0; job.ok = !!o && goTo(ctx, e, o.x, o.y, { maxNodes: 900 }); },
+    step(ctx, e, job) {
+      const { w, grid, tick, rng } = ctx, o = burrowById(grid, job.id), n = w.get(e, 'Needs'), p = w.get(e, 'Position');
+      if (!job.ok || !o) return 'FAIL';
+      if (walking(ctx, e)) return 'RUNNING';
+      if (job.t++ === 0) count(grid, 'suricataNiñera');
+      if (job.t % 90 === 1) { job.sit = rng() < 0.45; p.face = rng() < 0.5 ? 1 : -1; }
+      job.scan = !job.sit; job.label = 'Cuida a las crías en la puerta de la madriguera';
+      return n.hunger < 0.35 || (n.thirst ?? 1) < 0.2 || (job.t % 40 === 0 && !residents(w, o.id, tick).kits.length) || job.t > 1500 ? 'DONE' : 'RUNNING';
+    },
+    end(ctx, e, job) { memoOf(ctx.w.get(e, 'Brain')).satAt = ctx.tick + Math.round((job.t > 300 ? 0.6 : 0.05) * TPD); },
+  },
+  SunBath: {
+    label: 'Sale a tomar sol',
+    start(ctx, e, job) {
+      const { w, grid, rng } = ctx, o = burrowById(grid, w.get(e, 'Brain').warren); job.t = 0; job.long = 130 + rng() * 170; job.ok = !!o; if (!o) return;
+      for (let k = 0; k < 8; k++) { const x = o.x + Math.round((rng() - 0.5) * 4), y = o.y + Math.round(rng() * 2); if (grid.passable(x, y) && goTo(ctx, e, x, y, { maxNodes: 200 })) return; }
+    },
+    step(ctx, e, job) {
+      if (!job.ok) return 'FAIL';
+      if (walking(ctx, e)) return 'RUNNING';
+      if (job.t++ === 0) { ctx.w.get(e, 'Position').face = 1; count(ctx.grid, 'suricataSol'); }   // todos para el mismo lado: el sol sale por el este
+      job.label = 'Toma sol en dos patas para calentarse'; job.scan = true;
+      return job.t > job.long ? 'DONE' : 'RUNNING';
+    },
+    end(ctx, e) { memoOf(ctx.w.get(e, 'Brain')).sun = Math.floor(ctx.tick / TPD); },
+  },
+  Mob: {
+    label: '¡Una serpiente! Va con los demás a echarla',
+    start(ctx, e, job) {
+      const { w, tick } = ctx; job.foe = memoOf(w.get(e, 'Brain')).snake; job.t = 0; job.a = hash(e, 3, 7) * 6.283; job.ok = job.foe != null && w.has(job.foe, 'Health');
+      if (job.ok) for (const o of gang(w, e, 14)) { const b = w.get(o, 'Brain'); if (!b.asleep && !b.inDen && b.job?.type !== 'Mob') b.nextThink = tick; }   // los llama
+    },
+    step(ctx, e, job) {
+      const { w, grid, tick, rng } = ctx;
+      if (!job.ok || !w.has(job.foe, 'Health')) return 'DONE';
+      const p = w.get(e, 'Position'), q = w.get(job.foe, 'Position'), d = dist(p, q);
+      if (d > 11 || job.t > 420) return 'DONE';
+      job.close = d < 3.2; w.get(e, 'Mover').run = d > 4;
+      if (job.t++ % 12 === 0) {
+        const r = 1.9 + 0.5 * Math.sin(job.t / 9 + job.a), a = job.a + job.t * 0.006, x = Math.floor(q.x + Math.cos(a) * r), y = Math.floor(q.y + Math.sin(a) * r);
+        if (grid.inside(x, y) && grid.passable(x, y)) goTo(ctx, e, x, y, { maxNodes: 160 });
+      }
+      if (!walking(ctx, e)) p.face = q.x >= p.x ? 1 : -1;
+      if (!job.close) return 'RUNNING';
+      if (!job.met) { job.met = true; count(grid, 'suricataSerpiente'); }
+      job.label = 'Rodea a la serpiente con la cola parada y le bufa';
+      if (job.t % 34 === 5) floatText(p.x, p.y - 1, '¡Jjj! ¡Jjj!', '#ffd98a');
+      const sb = w.get(job.foe, 'Brain'), ring = gang(w, e, 14).filter(o => w.get(o, 'Brain').job?.close).length + 1;
+      if (sb && ring >= 2 && rng() < 0.004 * ring) {                      // la serpiente afloja: demasiados
+        sb.retreat = { x: p.x, y: p.y, until: tick + 260 }; sb.nextThink = tick; (sb.cooldown ??= {}).Hunt = tick + 900; count(grid, 'suricataEcha');
+        for (const o of [e, ...gang(w, e, 14)]) memoOf(w.get(o, 'Brain')).mobAt = tick + 500;
+        return 'DONE';
+      }
+      return 'RUNNING';
+    },
+    end(ctx, e) { ctx.w.get(e, 'Mover').run = false; },
+  },
+};
+
+// ---- en palabras ----
+export function meerkatThought(w, e) {
+  if (!isMeerkat(w, e)) return '';
+  const b = w.get(e, 'Brain'), j = b.job;
+  switch (j?.type) {
+    case 'Grub': return j.food?.sting ? 'Un escorpión. Le saco el aguijón de un mordisco y listo.' : j.eat ? 'Mmm, crujiente.' : 'Huelo algo acá abajo. Escarbo.';
+    case 'Sentinel': return j.up ? 'Desde acá veo todo. Si aparece algo, grito.' : 'Me toca vigilar: los demás comen tranquilos.';
+    case 'Babysit': return 'Me quedo con las crías hasta que vuelvan los demás.';
+    case 'SunBath': return 'Qué fría estuvo la noche. La panza al sol, y a trabajar.';
+    case 'Mob': return '¡Todos juntos! Con la cola parada parecemos más grandes.';
+    case 'GivePup': return 'Tomá, chiquita: esto es para vos.';
+  }
+  return !grown(w, e) && !b.asleep && !b.kit && (w.get(e, 'Needs')?.hunger ?? 1) < 0.6 ? '¡Ñi, ñi, ñi! ¿Me das?' : '';
+}
+export function meerkatText(w, e) {
+  if (!isMeerkat(w, e)) return '';
+  const n = gang(w, e).length + 1, les = memoOf(w.get(e, 'Brain')).lessons, F = w.get(e, 'Sex')?.sex === 'F';
+  const out = [n > 1 ? `Su grupo son ${n}` : 'Se quedó sin grupo'];
+  if (grown(w, e)) out.push(leads(w, e) ? 'es la hembra que manda: la única del grupo que tiene crías' : F ? 'ayuda a criar a las crías de la que manda' : 'ayuda a cuidar y alimentar a las crías');
+  else if (les) out.push(`le enseñaron ${les} ${les === 1 ? 'vez' : 'veces'} a comer escorpiones`);
+  return out.join(' · ');
+}

@@ -24,11 +24,12 @@ import { lifeStage } from '../entities/spawn.js';
 import { mindOf, strength } from './mind.js';
 import { senescence, vitalOf } from './vitality.js';
 import { ethologyText } from './ethology.js';
+import { meerkatText } from './meerkats.js';
 import { encounter, view, standing, metRecently, winsText } from './rank.js';
 import { kindred } from '../data/cerdoli.js';
 import { soloWish, LONER, temperText } from './temper.js';
 
-const MATRIARCH = new Set(['elephant', 'cow', 'sheep', 'goat', 'deer', 'pig', 'cerdoli', 'boar']);   // guía la hembra vieja
+const MATRIARCH = new Set(['meerkat', 'elephant', 'cow', 'sheep', 'goat', 'deer', 'pig', 'cerdoli', 'boar']);   // guía la hembra vieja
 const groupy = sp => !!(sp.herd || sp.pack);
 const sameKind = (w, a, b) => kindred(w.get(a, 'Species').id, w.get(b, 'Species').id);
 
@@ -61,7 +62,7 @@ export function groupOf(w, e, r = 10) {
 }
 // Dos del mismo grupo se cruzan comiendo o en el mismo lugar: cada uno decide si cede o se mide (ai/rank.js).
 // Cada 20 ticks, de a pares. Devuelve una noticia si el de abajo le ganó el lugar al que mandaba.
-const STYLE = { chicken: '¡Pic!', cow: '¡Cabezazo!', elephant: '¡Empujón!', goat: '¡Topetazo!', sheep: '¡Topetazo!', deer: '¡Choque de astas!', boar: '¡Empujón!', pig: '¡Empujón!', cerdoli: '¡Empujón!', wolf: '¡Grrr!', rabbit: '¡Pum!', mouse: '¡Iii!' };
+const STYLE = { meerkat: '¡Empujón!', chicken: '¡Pic!', cow: '¡Cabezazo!', elephant: '¡Empujón!', goat: '¡Topetazo!', sheep: '¡Topetazo!', deer: '¡Choque de astas!', boar: '¡Empujón!', pig: '¡Empujón!', cerdoli: '¡Empujón!', wolf: '¡Grrr!', rabbit: '¡Pum!', mouse: '¡Iii!' };
 const BUSY = new Set(['Graze', 'Root', 'EatBerries', 'Drink', 'Loaf', 'Wander', 'Regroup']);
 export function rankSystem(w, tick, floatText) {
   if (tick % 20 !== 7) return null;
@@ -140,7 +141,7 @@ export function rankText(w, e, tick) {
 }
 // Para la ficha: su lugar en la manada, y cómo le fue buscando pareja.
 export function socialText(w, e, tick) {
-  const b = w.get(e, 'Brain'), out = [], r = rankText(w, e, tick), et = ethologyText(w, e, tick);
+  const b = w.get(e, 'Brain'), out = [], r = rankText(w, e, tick), et = [ethologyText(w, e, tick), meerkatText(w, e)].filter(Boolean).join(' ');
   if (r) out.push(r);
   if (et) out.push(et);
   const tp = temperText(w, e, tick); if (tp) out.push(`${tp}.`);
@@ -181,7 +182,8 @@ export function disperseSpot(ctx, e, x, y) {
   if (b.left || w.has(e, 'Livestock') || lifeStage(w, e) !== 'adult' || a.ticks > sp.adultDays * TICKS_PER_DAY * 2.5) return null;
   leaderOf(w, e, tick);
   const L = b.lead;
-  if (id === 'elephant') { if (w.get(e, 'Sex')?.sex !== 'M' || rng() > 0.08) return null; }   // el macho siempre se va al hacerse grande; las hembras se quedan con la madre toda la vida
+  if (id === 'meerkat') { if (w.get(e, 'Sex')?.sex !== 'M' || rng() > 0.04) return null; b.warren = null; }   // el macho grande se va a buscar otro grupo, donde no sean todos sus parientes
+  else if (id === 'elephant') { if (w.get(e, 'Sex')?.sex !== 'M' || rng() > 0.08) return null; }   // el macho siempre se va al hacerse grande; las hembras se quedan con la madre toda la vida
   else if (sp.pack) { if (!L || L.e == null || !isParent(w, e, L.e) || rng() > 0.04) return null; }
   else {
     if (!sp.herd || w.get(e, 'Sex')?.sex !== 'M' || !L?.s || L.s.above < 2 || L.s.below > 0 || rng() > 0.15) return null;   // pierde con todos y no le gana a nadie
