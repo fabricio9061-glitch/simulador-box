@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v480 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v481 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -241,6 +241,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - **Logros de los corales (v468):** comprobados forzando la situación (una tormenta, la noche de los huevos, un coral ya blanqueado); el de limpiar y el de pelear salen solos. Falta ver uno que se blanquee por calor y se recupere sin ayuda, y si le gustan los nombres y las medallas.
 - **Logros de todo lo nuevo (v466):** la lista, los nombres y las medallas los eligió la IA: falta que diga si le gustan. Medido con 12 aldeanos en 2026, 11 y 777: los de nutrias marinas, erizos, almejas y tomar agua con miedo se ganan solos en los primeros seis días, salvo «¡Era mía!» (el robo de comida, probado armando la situación) y «Jardineras del mar» (cerca del día 12). Las tortugas casi no se dan vuelta solas (una vez cada 12 días o menos). Falta ver ganarse en una partida sin ayuda: mascota, ladrido, vasijas, ladrillo, escudo, hermanos, puntales, torre, zorritos y alcecito; y un celular de verdad.
 - **Logros nuevos (v398, pedido del 26 dic: "Hay que hacer nuevos logros"):** están terminados y publicados, sin rama a medias. La lista, los nombres y las medallas los eligió la IA: falta que diga si le gustan. En 10 días de juego, en las semillas 2026 y 11 con 14 aldeanos, se ganaron solos 27 y 29 (viejos y nuevos). No se vieron ganarse: madre con dientes, orca y tiburón, paces, tumba, lago que descansa, mina, ruina arreglada, lámparas, ballenero, alianza, paz, tierra sanada, 50 seres soltados, culebra que se hace la muerta y ballena que corta la soga. El del pelaje blanco se corrigió después de esa prueba (se ganaba el primer día, porque los que nacen en la nieve ya son blancos) y tampoco se vio ganarse. Los de la mano, el meteorito, la balanza y los pinceles se probaron tocando el mapa. Para seguir: partida larga y, si alguno sale muy pronto o nunca, ajustarlo en `LIST` de `src/core/achievements.js`.
+- **Logros de las lombrices, la fruta, los leones y la isla de hielo (v481):** los nombres y las medallas los eligió la IA: falta que el dueño diga si le gustan. «Cambio de rey» y «En puntas de pie» no se vieron ganarse solos.
 - Los logros se guardan en cada aparato: no pasan solos del celular a la PC ni van en "Descargar una copia".
 - El ícono nuevo (v269): verlo en un iPhone de verdad. El atajo viejo no cambia solo, hay que agregarlo de nuevo. El nombre nuevo, Wildmote (v273): antes de Steam hay que buscar si es marca registrada; solo se miró que no hubiera otro juego en la web.
 - Castillos en tierra firme (v268): en una partida vieja el castillo mojado se corre al claro más cercano y se mudan las casas que estorban; si no hay lugar a 20 casillas, se queda.
