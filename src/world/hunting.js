@@ -8,12 +8,12 @@ import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { canShoot } from './bow.js?v=405';
+import { canShoot } from './bow.js?v=409';
 
-export const GAME = new Set(['rabbit', 'chicken', 'sheep', 'cow', 'deer', 'boar', 'goat', 'pig', 'cerdoli']);
+export const GAME = new Set(['rabbit', 'chicken', 'sheep', 'cow', 'deer', 'moose', 'boar', 'goat', 'pig', 'cerdoli']);
 export const SMALL_GAME = new Set(['rabbit', 'chicken']);           // se cazan sin lanza (a pedradas o con lazo)
 // Qué tan fácil es darle (acercarse y acertar): el conejo es chico y rápido; la vaca, grande y lenta.
-const HIT = { rabbit: 0.32, chicken: 0.5, deer: 0.42, boar: 0.45, goat: 0.45, sheep: 0.6, pig: 0.6, cerdoli: 0.5, cow: 0.55 };
+const HIT = { rabbit: 0.32, chicken: 0.5, deer: 0.42, moose: 0.5, boar: 0.45, goat: 0.45, sheep: 0.6, pig: 0.6, cerdoli: 0.5, cow: 0.55 };
 export const SPEAR_USES = 18;
 export const THROW = { spear: 2.6, hands: 1.4 };                   // alcance: la lanza se arroja; con las manos, encima
 export const meatUnits = (w, c, sp) => Math.max(1, Math.round(sp.meat * (w.get(c, 'Genes')?.size ?? 1) / 3));   // carne útil que se lleva (en raciones)
@@ -126,6 +126,7 @@ export function huntScore(ctx, e, o) {
 export const YIELD = {
   cow: { hide: 2, bones: 3, fat: 2, horn: 1 },
   deer: { hide: 2, bones: 2, fat: 1, horn: 2 },
+  moose: { hide: 3, bones: 4, fat: 3, horn: 3 },
   boar: { hide: 1, bones: 2, fat: 3 },
   pig: { hide: 1, bones: 2, fat: 3 },
   cerdoli: { hide: 1, bones: 2, fat: 3 },

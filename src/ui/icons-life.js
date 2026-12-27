@@ -1,8 +1,8 @@
 // Íconos 32x24 de las especies que no tienen el arte grande de hd-animals.js (mono, cocodrilo, aves, bichos...),
 // dibujados con el mismo estilo que la vaca, el zorro o el ciervo: de costado mirando a la derecha, colores planos con una
 // sombra (las patas de atrás más oscuras), sin contorno, ojo de 2x2 con brillo y apoyados abajo (fila 22-23).
-import { fitIcon } from './icons-hd.js?v=405';
-import { portrait } from '../render/portrait.js?v=405';
+import { fitIcon } from './icons-hd.js?v=409';
+import { portrait } from '../render/portrait.js?v=409';
 
 const K = '#1c1612', WHITE = '#f4f1ea';
 const eye = (R, x, y) => { R(x, y, 2, 2, K); R(x, y, 1, 1, '#ffffff'); };
@@ -196,6 +196,13 @@ const ART = {
     R(9, 15, 3, 2, lf); R(13, 13, 3, 2, lf); R(17, 16, 3, 2, lf); R(21, 17, 3, 2, lf);
     const bloom = (x, y, p, c) => { R(x - 1, y, 3, 1, p); R(x, y - 1, 1, 3, p); R(x - 2, y, 1, 1, p); R(x + 2, y, 1, 1, p); R(x, y - 2, 1, 1, p); R(x, y + 2, 1, 1, p); R(x, y, 1, 1, c); };
     bloom(8, 8, '#e05a6a', '#f2d24a'); bloom(16, 4, WHITE, '#f2d24a'); bloom(24, 10, '#a86ad0', '#f2d24a');
+  },
+  roe(R) {                                                                      // huevos de pez: un montoncito ámbar, con el ojo del que está por nacer (los colores de render/fish-nests.js)
+    const egg = (x, y, b, l, d) => { R(x + 1, y, 4, 6, b); R(x, y + 1, 6, 4, b); R(x + 1, y + 5, 4, 1, d); R(x + 5, y + 2, 1, 3, d); R(x + 1, y + 1, 2, 1, l); R(x + 1, y + 2, 1, 1, l); R(x + 3, y + 3, 2, 2, K); };
+    const am = ['#e8b858', '#fff0c0', '#b07c34'], na = ['#f0964a', '#ffd49a', '#b85e2c'];
+    egg(11, 7, ...am); egg(16, 8, ...na);
+    egg(7, 12, ...na); egg(13, 13, ...am); egg(19, 13, ...am);
+    egg(10, 17, ...am); egg(16, 18, ...na);
   },
   hive(R) {
     const h = '#e0b452', d = '#b8862a', bk = '#6e4826';

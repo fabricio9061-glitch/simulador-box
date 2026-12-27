@@ -45,6 +45,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Conductas propias de las chicas | `ai/critter-ethology.js`, `ai/wild-ethology.js` |
 | Arrimarse a la comida antes de morder | `ai/reach.js` (animales grandes y aldeanos), `world/bite.js` (criaturas chicas y comida al nido) |
 | La mosca con la lluvia y el agua (y qué flota para los peces) | `world/fly-water.js` |
+| La larva de mosca, en la carne y en el agua | `world/maggots.js` |
 | Qué madrigueras molestan, quién quiere taparlas y cómo lo hacen | `world/den-trouble.js` (`harm` en cada madriguera u osera, `brain.hole`, `village.holeParty`), `ai/jobs/fill-jobs.js` (FillDen). La boca tapada es `grid.filled` |
 | Defender la comida, esperar las sobras | `ai/spoils.js` |
 | El genio: enojo, miedo, rencor y costumbre; la madre que defiende a su cría, el jabalí bravo, los duelos entre machos | `ai/temper.js` (v347). `brain.ire` es lo que siente ahora y por quién (no se guarda en la partida); `brain.folk`, lo que recuerda de cada persona o animal. Los grandes lo resuelven con las tareas `Threaten`, `Charge` y `LeadAway`; las criaturas chicas, con `c.wrath` en `temperStep`. Cuánto le importa la cría a cada especie y cuánto le molesta que se le arrimen está en `TEMPER` |
@@ -109,6 +110,8 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Trampa: `grid.farmList` tiene los campos de todos los pueblos. Para contar o trabajar los de uno hay que usar `fieldOwner` (`farm.js`), no `grid.terr`: un campo puede estar en suelo de otro.
 - Trampa: en guerra, el roce de frontera y los robos no bajan la opinión; si no, dos vecinos no firman nunca la paz.
 - **La ficha «Reinos»** (v378): `realmTies` (`world/ties.js`) solo lee y junta, para un reino, el estado, los motivos y los tratos con cada uno de los demás; `ui/realm-card.js` arma la ficha y se abre con `thing = { k: 'realm', id }`. Un trato o un motivo nuevo de la diplomacia se suma en `tie`. Se guardan dos cosas para ella: `relations[id].past` (cambios de estado, en `setState`) y `village.deals` (cambios de caravanas, en `closeDeal`). `relations[b].taken` de a es lo que b sacó en la tierra de a.
+- **Cancelar una obra** (v408, `world/give-up.js`): `worksOf` junta las obras del pueblo (cada campo, edificio y corral; no las murallas ni lo que se hace en tierra ajena), `village.works` guarda cuándo se adelantó cada una por última vez, y `dislike` es lo que opina cada adulto. Para que cancelen más o menos se tocan `NO`, `IDLE` y los pesos de `dislike`. Los lugares descartados quedan 12 días en `village.shunned`: todo lo que elija dónde construir tiene que mirar `shunned` (`world/shunned.js`).
+- Trampa: al mudar un pueblo (`settleAt`, `radiation.js`) hay que vaciar todo lo que guarda lugares de la aldea vieja (`fields`, `wallMask`, `wallTiles`...). `fields` quedaba y seguían agrandando un campo a 30 casillas.
 - `world/settlers.js` son los que se van a fundar otro pueblo. `brain.leave` guarda las ganas de cada adulto (`w`, 0 a 1) y sus motivos; `leaveGoal` los junta, `party` arma el grupo, `chooseSite` elige el lugar y `settle` lo funda cuando llega el primero. El viaje es `village.trek` y lo caminan con la tarea `Settle` (`ai/jobs/settle-jobs.js`). Para que se vayan más o menos seguido se tocan los pesos de `leaveGoal` y `DECIDED`. Como mucho 10 pueblos en el mapa por esta vía. Reemplaza a las colonias viejas, que mudaban a la gente de golpe.
 - Trampa: `lavaNear` y `eruptingNear` devuelven una casilla o **-1**, que en un `if` cuenta como sí: hay que comparar con `>= 0`.
 - **La ficha es una sola** (v336). `main.js` arma `{ img, title, sub, tags, act, tiles, secs, body }` y `setPanel` de `ui/card.js` la dibuja. Cuadros: `livingTiles` para un ser vivo, `res(ícono, nombre, valor, color, número, qué significa)` para una cosa. Secciones: `sec(clave, nombre, resumen, html)`; `body` pasa a ser «Qué es». El retrato de árboles, matas, cuevas y mojones sale de su propio dibujo (`ui/card-pics.js`). Ya no existe `withBars`: una rama vieja que lo use tiene que pasar a `withTiles` con `res`.
@@ -185,9 +188,16 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - **Bucear:** el que pesca pasa por debajo del hielo (`o.under`) y `surfacing` lo saca por el borde. **Trampa:** sin eso el hielo les corta el paso a los peces y los pingüinos se mueren de hambre. Si agregás algo que mire si una foca está arriba del hielo, descartá `c.under`.
 - **La comida de ahí** (v396): `iceShare` en `plankton.js` hace ricas las celdas con hielo, y el krill va solo hacia el plancton (`deepAt` lo deja arrimarse más a la costa si hay hielo). El que sale a buscar lejos usa `searchSpot(..., true)` y `diveTo` (`o.dive`): pasa por debajo de las placas sin subirse.
 
+### Alces (`data/moose.js`, `ai/moose.js`, v407)
+
+- Solo la nieve es su casa (`LIVES.moose`), y no está en `NORTHERN`. Sobre la nieve nunca va a tomar agua: `EatSnow`.
+- `StandGround` reemplaza a `Flee` según `stands`, que decide una vez por susto. Usa `fightBack`, y al final manda a retirarse a toda la manada.
+- La brama es `RutPit`: deja `eth.call` en los alces que la oyen, y ellos contestan con `AnswerCall`. El apareamiento y la pelea de astas son los comunes (`Mate`, `Rut`).
+- `params.moose` marca que la isla ya los tuvo. Sin esa marca, `snowChange` (`main.js`) los trae al abrir una partida vieja con nieve.
+
 ### Los de la nieve (`world/winter-coat.js`, v380)
 
-- `NORTHERN` (`world/habitat.js`) son los que también viven en la nieve: `populate` pone ahí la primera manada. El que nació en la nieve lleva `brain.likes = B.frost`, y `kindId` lo trata como otra raza (`'deer~'`) para elegir adónde ir: su casa es la nieve y vuelve sola a ella.
+- `NORTHERN` (`world/habitat.js`) son los que también viven en la nieve: `populate` pone ahí la primera manada. El que nació en la nieve lleva `brain.likes = B.frost`, y `kindId` lo trata como otra raza (`'wolf~'`) para elegir adónde ir: su casa es la nieve y vuelve sola a ella.
 - El pelaje es el componente `Fur { white }` (0 a 1), solo en zorros y conejos (`MOLTS`). Lo mueve `animalLifeSystem`.
 - El color se pasa al dibujo como `'#rrggbb~n'` (n de 1 a 8), y lo entiende `hue` en `render/beasts.js`. Si leés `genes.color` para dibujar un zorro o un conejo, pasalo antes por `coatColor`.
 - `showsUp` dice cuánto se lo ve: lo usa `preyNear` en `ai/senses.js`.
@@ -232,6 +242,13 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - `PeekOut` es el rato en la boca antes de salir; `DigIn`, enterrarse (hace una madriguera a medias con `foundWarren`) o pararse en dos patas.
 - La madriguera que deja vacía la heredan otros: `emptyHole` en `world/warren.js` y `pickDen` en `world/fox-den.js`. Pasa a ser de la especie nueva, con `was: 'aardvark'` para que se siga dibujando grande.
 - **Trampa:** el que se escondió por un susto (`Flee`) volvía a esperar mientras viera al cazador, aunque estuviera echado a diez casillas, y pasaba el día sin comer. Ahora solo espera si está cerca.
+
+### Las larvas de mosca (`world/maggots.js`, v409)
+
+- Los huevos (`grid.bugLife.flyEggs`) ya no se vuelven moscas: de cada uno sale una larva (`k: 'maggot'` en `grid.bugs`). `wet` dice si vive en el agua (`L`: qué laguna) o en la carne (`home`: qué cadáver). Al hacerse mosca pasa el mismo carácter, la memoria y la familia.
+- **Lo que las frena es la comida.** Las que están juntas se reparten lo que hay (`TILE_ROOM`, `meatRoom`): apretadas, crecen lento y se mueren de hambre. La hembra prueba antes de poner (`roomAt` en `flies.js`) y si ya está lleno se guarda los huevos. Antes solo miraba si había algas, y los huevos de un cadáver que ya no estaba nacían igual: con aldeanos se llegaba a mil moscas en dos semanas.
+- Los peces y los renacuajos las reciben por laguna en `P.grubs` (`pond-life.js`). La que cuelga quieta casi no se nota, y los peces grandes no entran al agua más baja. Si se afloja eso, se las comen todas y se quedan sin moscas las ranas, los murciélagos y las golondrinas.
+- Cualquier función que recorra `grid.bugs` buscando comida tiene que saltear las que están bajo el agua (`inWaterBug`).
 
 ### Los elefantes (`ai/elephants.js`, v377)
 

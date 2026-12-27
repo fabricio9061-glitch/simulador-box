@@ -20,8 +20,8 @@ const LIVES = {
   chicken: ['meadow savanna', 'forest cherry jungle hills'],               // la gallina silvestre vive en el borde del monte
   pig: ['forest meadow cherry', 'jungle savanna hills'], boar: ['forest jungle', 'cherry meadow hills'], cerdoli: ['forest cherry meadow', 'jungle hills savanna'],
   rabbit: ['meadow savanna cherry frost', 'forest hills'], mouse: ['meadow savanna forest cherry', 'desert jungle hills'],
-  deer: ['forest cherry meadow frost', 'hills jungle savanna'], wolf: ['forest hills frost', 'cherry meadow savanna mountain'],
-  fox: ['forest cherry meadow frost', 'hills savanna mountain'], bear: ['forest hills frost', 'mountain cherry meadow'],
+  moose: ['frost', ''], deer: ['forest cherry meadow', 'hills jungle savanna'], wolf: ['forest hills frost', 'cherry meadow savanna mountain'],
+  fox: ['forest cherry meadow frost', 'hills savanna mountain'], bear: ['forest hills', 'mountain cherry meadow'],
   otter: ['meadow forest cherry jungle', 'savanna hills'], aardvark: ['savanna', 'desert meadow hills'], meerkat: ['savanna desert', 'meadow hills'], ratel: ['savanna desert', 'meadow hills forest cherry jungle'],
   elephant: ['savanna', 'meadow forest cherry jungle desert hills'],
   snake: ['meadow forest cherry', 'hills jungle'], viper: ['desert', 'savanna'], cobra: ['savanna', 'meadow hills desert'], boa: ['jungle', 'forest cherry'],
@@ -32,8 +32,8 @@ const LIVES = {
   monkey: ['jungle', 'forest cherry'], jaguar: ['jungle forest', 'cherry savanna'], sloth: ['jungle', ''], parrot: ['jungle', 'forest'], toucan: ['jungle', 'forest'],
   owl: ['forest cherry', 'jungle hills meadow savanna'], eagle: ['hills mountain', 'forest cherry meadow savanna jungle'],
 };
-// Estos viven tanto en el bosque como en la tierra nevada: una de sus manadas nace ahí (populate, en main.js).
-export const NORTHERN = new Set(['wolf', 'fox', 'bear', 'deer', 'rabbit']);
+// Estos viven tanto en el bosque como en la tierra nevada: una de sus manadas nace ahí (populate, en main.js). El oso y el ciervo son solo del bosque, y el alce solo de la nieve (v407).
+export const NORTHERN = new Set(['wolf', 'fox', 'rabbit']);
 const RANK = {};
 for (const [id, [home, ok]] of Object.entries(LIVES)) RANK[id] = { home: W(home), ok: ok ? W(ok) : [] };
 // El que nació en la nieve es de otra raza a la hora de elegir adónde ir: 'deer~' tiene la nieve por casa y lo demás le queda de paso.

@@ -24,8 +24,8 @@ import { noneLeft } from '../world/quarry.js';
 import { mineScore } from '../world/coal-mine.js';
 import { fishes } from '../world/fishing.js';
 import { WHALER_COST } from '../data/harvest.js';
-import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=405';
-import { workFactor } from '../world/society.js?v=405';
+import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=409';
+import { workFactor } from '../world/society.js?v=409';
 import { hostilesNear, WEAPONS, yielded } from '../world/military.js';
 import { wantedRecipe } from '../world/workshops.js';
 import { nearestWater, drinkableNear } from '../world/lakes.js';
@@ -45,8 +45,9 @@ import { elephantScores } from './elephants.js';
 import { meerkatScores } from './meerkats.js';
 import { ratelScores } from './ratel.js';
 import { aardvarkScores } from './aardvarks.js';
-import { otterScores } from './otters.js?v=405';
-import { snakeScores } from './snakes.js?v=405';
+import { otterScores } from './otters.js?v=409';
+import { mooseScores } from './moose.js?v=409';
+import { snakeScores } from './snakes.js?v=409';
 import { denScores } from '../world/fox-den.js';
 import { bearScores } from '../world/bear-den.js';
 import { humanMindScores } from './human-mind.js';
@@ -178,6 +179,7 @@ function options(ctx, e) {
   if (w.get(e, 'Species').id === 'meerkat') meerkatScores(ctx, e, o);   // centinela, niñera, sol y serpientes (ai/meerkats.js)
   if (w.get(e, 'Species').id === 'ratel') ratelScores(ctx, e, o);       // escarba, cambia de cama y no le escapa a nadie (ai/ratel.js)
   if (w.get(e, 'Species').id === 'otter') otterScores(ctx, e, o);         // pescar, jugar y enseñar a nadar (ai/otters.js)
+  if (w.get(e, 'Species').id === 'moose') mooseScores(ctx, e, o);         // ramitas, brama y plantarse ante los lobos (ai/moose.js)
   if (w.get(e, 'Species').id === 'aardvark') aardvarkScores(ctx, e, o);   // termiteros, madrigueras y enterrarse (ai/aardvarks.js)
   snakeScores(ctx, e, o);                                        // cada serpiente a su manera (ai/snakes.js)
   if (sp.roosts && !w.has(e, 'Livestock')) {

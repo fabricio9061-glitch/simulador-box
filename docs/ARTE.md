@@ -309,6 +309,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - **Hielo rajado** (`b.crk` en `render/icebergs.js`, v401): grietas torcidas que cruzan la tapa, del azul más oscuro de la pared con un canto celeste al lado. Al romperse saltan astillas blancas y celestes (`ice` en `core/fx.js`).
 
 - **El pelaje de invierno** (`hue` en `render/beasts.js`, v380): blanco apenas frío con sombras gris azuladas y borde gris, para que se despegue de la nieve. Cambia por partes: patas, hocico, orejas, flancos y al final el lomo, con manchas blancas a medio mudar.
+- **Alce** (`B.moose` en `render/beasts.js`, v407): el más alto de los de cuatro patas. Pardo oscuro con las patas claras, joroba en los hombros, hocico largo que cuelga y barba. El macho, astas en pala color hueso (`palm`, un dibujo de 10 por 7). La cría, rojiza y sin pintas.
 - **Nutria** (`B.otter` en `render/beasts.js` y `otterAbove` en `render/from-above.js`, v397): en tierra, larga y baja, lomo pardo, garganta y panza crema, cola gruesa que se afina. En el agua se la ve desde arriba y más oscura, casi negra; sumergida va teñida y con burbujas detrás, asomada tiene la cabeza seca, remos cortos y una estela en V (`render/otter-art.js`).
 - **Serpientes** (`snakeBody` y la tabla `SNAKE` en `render/beasts.js`, v394): el mismo cuerpo con distinto largo, grosor, colores y manchas. Culebra verde oliva con collar amarillo; víbora corta y gorda, color arena, con cuernitos; cobra parda, fina, con el capuchón abierto al pararse; boa larga, con manchas de silla de montar y cola rojiza. Enroscadas se dibujan anillo por anillo, no como un bulto.
 - **Huevos de serpiente** (`eggSprite(…, true)`): alargados, sin nido de paja, uno al lado del otro.
@@ -351,6 +352,8 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 
 - **Ballena de costado** (salto, asomada, varada, ícono): el borde entre lomo, costado y panza lo tuerce `tuft`; vientre con manchas claras; hocico redondo.
 - **Insectos** (`render/bug-frames.js`): cuadros hechos píxel por píxel, porque miden de 5 a 12. Cabeza, tórax y abdomen de tonos distintos y un píxel de luz arriba. En los íconos van al triple, enteros.
+
+- **Las larvas de mosca** (v409, `grubFrame`, `wrigglerFrame` y `grubPupaFrame` en `bug-frames.js`): en la carne, blancas y gorditas, con la onda que les corre por el lomo; se dibujan encima del cuerpo, no antes. En el agua cuelgan cabeza abajo, color barro y algo transparentes, y se doblan al nadar. Crecen de tamaño según lo que comieron. La pupa es un barrilito marrón con anillos.
 
 ## Aldeanos (v248)
 

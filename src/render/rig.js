@@ -10,7 +10,7 @@
 // · la cola es una cadena con física de resorte: se queda atrás al arrancar, se balancea con el paso y espanta las moscas.
 // Cada animal tiene sus propios tiempos al azar, así que nunca hay dos que se muevan igual ni uno que repita lo mismo.
 import { paintRig, restPose, HEAD_DOWN, RIG_W, RIG_H, RIG_OX, RIG_OY, SHUT, GLINT } from './hd-animals.js';
-import { isSnake } from '../data/snake-kinds.js?v=405';
+import { isSnake } from '../data/snake-kinds.js?v=409';
 import { paintSmall, hasSmall } from './small-animals.js';
 import { tickNow } from '../ai/mind.js';
 
@@ -40,6 +40,7 @@ const SP = {
   mouse: { walk: [PAWS, 3, 1], run: [PAWS, 4, 1], breath: 0.7, nerv: 1, tail: 'chain', a0: Math.PI, ears: true },
   snake: { breath: 3.5, nerv: 0.3 }, viper: { breath: 4, nerv: 0.2 }, cobra: { breath: 3, nerv: 0.4 }, boa: { breath: 5, nerv: 0.1 },
   deer: { walk: [WALK, 6, 1], run: [GALLOP, 9, 3], breath: 2.4, nerv: 0.9, tail: 'flag', ears: true },
+  moose: { walk: [WALK, 6, 1], run: [TROT, 8, 3], breath: 2.8, nerv: 0.4, tail: 'flag', ears: true },
   goat: { walk: [WALK, 4, 1], run: [TROT, 6, 2], breath: 2.4, nerv: 0.6, tail: 'wag', ears: true },
   boar: { walk: [TROT, 4, 1], run: [GALLOP, 6, 2], breath: 2.6, nerv: 0.5, tail: 'chain', a0: Math.PI, wiggle: true },
   pig: { walk: [TROT, 4, 1], run: [GALLOP, 5, 2], breath: 2.8, nerv: 0.3, tail: 'chain', a0: Math.PI, wiggle: true },
@@ -53,7 +54,7 @@ const SP = {
 };
 
 // Lo propio de cada especie (ai/ethology.js), hecho postura. Mientras camina hacia el lugar, camina.
-const HOOVED = new Set(['elephant', 'boar', 'pig', 'cerdoli', 'cow', 'deer', 'goat', 'sheep']);   // los que rascan el suelo y embisten con la cabeza
+const HOOVED = new Set(['elephant', 'boar', 'pig', 'cerdoli', 'cow', 'deer', 'moose', 'goat', 'sheep']);   // los que rascan el suelo y embisten con la cabeza
 const OWN = {
   DigNest: (sp, j, mv) => mv ? null : j.eat ? 'tear' : j.t ? 'dig' : 'sniff',
   RaidBurrow: (sp, j, mv) => !mv && j.eat ? 'tear' : null,
@@ -76,6 +77,12 @@ const OWN = {
   Browse: (sp, j, mv) => mv ? null : sp === 'goat' ? 'rear' : 'reach',
   DustBath: (sp, j, mv) => mv ? null : 'dust',
   EatBranch: (sp, j, mv) => mv ? null : j.push ? 'butt' : j.down ? 'graze' : 'reach',   // el elefante (ai/elephants.js)
+  Twigs: (sp, j, mv) => mv ? null : 'reach',                             // el alce (ai/moose.js)
+  WaterPlants: (sp, j) => j.up ? 'idle' : 'drink',
+  EatSnow: () => 'graze',
+  Shade: (sp, j, mv) => mv ? null : 'lie',
+  StandGround: (sp, j) => j.kick > 14 ? 'butt' : 'snarl',
+  RutPit: (sp, j) => j.lie ? 'lie' : j.t < 110 ? 'scrape' : j.t < 150 ? 'idle' : 'air',
   OpenMound: (sp, j, mv) => mv ? (j.hill ? null : 'sniff') : j.eat ? 'lap' : 'dig',   // el cerdo hormiguero (ai/aardvarks.js)
   Fish: (sp, j, mv) => mv ? null : j.meal ? 'tear' : j.phase === 'look' ? 'alert' : null,   // la nutria (ai/otters.js)
   Groom: (sp, j, mv) => mv ? null : j.t < 90 ? 'dust' : 'lick',

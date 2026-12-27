@@ -1,9 +1,9 @@
 // Termiteros: torres de barro rojizo de la sabana (world/savanna.js). El bultito de tierra de alrededor lo pinta el suelo (diggings.js), como en
 // cualquier hormiguero; la torre va acá, en el orden de quienes caminan, para que el que pasa por detrás quede tapado.
-import { TILE } from './terrain-render.js?v=405';
+import { TILE } from './terrain-render.js?v=409';
 import { hash } from '../core/rng.js';
 import { isTermite } from '../world/savanna.js';
-import { termiteFrame, termiteHoles } from './plants.js?v=405';
+import { termiteFrame, termiteHoles } from './plants.js?v=409';
 
 const FOOT = 0.78;                                                        // dónde apoya, en la casilla
 export const termiteLook = a => Math.floor(hash(a.x, a.y, 733) * 4) + (a.ants < 12 ? 4 : 0) + (a.side ? a.side < 0 ? 8 : 16 : 0);   // la colonia chica todavía tiene una torre baja; más 8 o 16, abierta de un lado por un cerdo hormiguero
