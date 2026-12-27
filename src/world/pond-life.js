@@ -17,6 +17,7 @@ import { coldShore, ENOUGH } from './cold-shore.js';
 import { PHASE_DAYS } from './climate.js';
 import { floatText } from '../core/fx.js';
 import { hash } from '../core/rng.js';
+import { frogEggs } from './frog-eggs.js';
 import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
 import { burst } from '../core/fx.js';
@@ -360,7 +361,7 @@ export function pondDay(grid, rng, list, tick, env, cs) {
       let n = 0;
       cs.spawn[L.id] = spots.filter(s => {
         if (s.out || tick - s.at < 2 * DAY) return true;
-        for (let k = 0, m = 10 + Math.floor(rng() * 6); k < m; k++) {
+        for (let k = 0, m = frogEggs(s); k < m; k++) {
           const p = spot(grid, L, rng, s.x, s.y, 0.6, true); if (!p) continue;
           list.push(newTadpole(L, p[0], p[1], rng() < 0.5 ? 'M' : 'F', rng, { born: tick, par: s.par ?? undefined }));
           n++;
