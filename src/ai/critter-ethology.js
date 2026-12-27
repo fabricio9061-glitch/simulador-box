@@ -9,8 +9,8 @@
 // Lo que aprende cada una queda en ella (c.nut, c.pals, c.told...), con la partida.
 import { afraid, kidThought } from '../world/croc-kids.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { SNAKES } from '../data/snake-kinds.js?v=476';
-import { freezing, heatSay, isCold } from '../world/cold-blood.js?v=476';
+import { SNAKES } from '../data/snake-kinds.js?v=477';
+import { freezing, heatSay, isCold } from '../world/cold-blood.js?v=477';
 import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
 import { fed } from '../world/vitals.js';
@@ -68,7 +68,7 @@ function walkTo(b, x, y, v) {
 }
 
 // ---------------------------------------------------------------- pata: el ala rota
-const LURES = new Set(['fox', ...SNAKES, 'wolf']);
+const LURES = new Set(['lion', 'fox', ...SNAKES, 'wolf']);
 // ¿Le conviene hacerse la herida? Con huevos o patitos cerca y el cazador en tierra. El que ya cayó tres veces no le cree.
 export function canDecoy(w, grid, c, o, d, night, tick) {
   if (c.s === 'decoy' || c.sex === 'M' || c.young || c.flock || night || !LURES.has(o.id) || d < 0.8 || (c.decoyAt ?? -1e9) > tick - 500) return false;

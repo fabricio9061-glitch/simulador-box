@@ -14,7 +14,7 @@ import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
 
 export const isRatel = (w, e) => w.get(e, 'Species')?.id === 'ratel';
-const BULLIES = new Set(['wolf', 'bear', 'fox', 'boar']), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const BULLIES = new Set(['lion', 'wolf', 'bear', 'fox', 'boar']), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 // Quién lo está molestando: un cazador grande que se le vino cerca. { x, y, e? , c? }
 function bully(w, grid, e, r) {
   const p = w.get(e, 'Position'); let best = null, bd = r;

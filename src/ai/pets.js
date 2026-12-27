@@ -10,7 +10,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { hash } from '../core/rng.js';
-import { isPet } from '../data/pets.js?v=476';
+import { isPet } from '../data/pets.js?v=477';
 import { findPath } from './pathfinding.js';
 import { tileOf } from './senses.js';
 import { mindOf, remember } from './mind.js';
@@ -95,7 +95,7 @@ function scrapNear(ctx, e, r = 9) {
 }
 
 // ---- a quién le ladra ----
-const FOES = new Set(['wolf', 'fox', 'bear']);
+const FOES = new Set(['wolf', 'lion', 'fox', 'bear']);
 const townOf = (w, o) => w.get(o, 'Home')?.village ?? null;
 function alertAt(ctx, e) {
   const { w, tick, grid } = ctx, p = at(w, e), W = petMem(w.get(e, 'Brain')).who; let best = null, bd = 10;

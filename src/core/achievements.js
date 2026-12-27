@@ -5,7 +5,7 @@
 // que muestra el Resumen. Los `id` no se cambian: son los que después se cargan en Steam.
 //
 // test(f) recibe los hechos del mundo (world/feats.js) y contesta sí o no, o un número si el logro lleva cuenta (`goal`).
-import { YEAR_DAYS } from './calendar.js?v=476';
+import { YEAR_DAYS } from './calendar.js?v=477';
 export const GROUPS = [['wild', 'Vida salvaje'], ['lands', 'Cada tierra'], ['people', 'La gente'], ['realm', 'Pueblo y reino'], ['god', 'Tu mano'], ['secret', 'Secretos']];
 export const LANDS = ['cherry', 'jungle', 'savanna', 'desert', 'frost', 'icesea'];   // los pinceles que ponen un bioma
 // tier: 1 bronce, 2 plata, 3 oro.
@@ -63,6 +63,8 @@ export const LIST = [
   { id: 'pinzas', group: 'lands', tier: 1, name: 'Baile de pinzas', text: 'Que dos escorpiones bailen agarrados hasta el final', test: f => f.eth.escorpionBaila > 0 },
   { id: 'perezoso', group: 'lands', tier: 2, name: 'Sin apuro', text: 'Que nazca un perezoso', test: f => f.births.sloth > 0 },
   { id: 'boa', group: 'lands', tier: 2, name: 'La rama equivocada', text: 'Que una boa atrape a alguien que se posó en su árbol', test: f => f.eth.boaAtrapaEnArbol > 0 },
+  { id: 'rugido', group: 'lands', tier: 1, name: 'Se oye hasta la otra punta', text: 'Que un león ruja para avisar dónde vive su manada', test: f => f.eth.leonRuge > 0 },
+  { id: 'leoncito', group: 'lands', tier: 2, name: 'Uno más en la manada', text: 'Que nazca un león', test: f => f.births.lion > 0 },
   { id: 'alcecito', group: 'lands', tier: 2, name: 'Patas largas', text: 'Que nazca un alce', test: f => f.births.moose > 0 },
   { id: 'planta', group: 'lands', tier: 1, name: 'De acá no me muevo', text: 'Que un alce se plante y canse a los que lo querían cazar', test: f => f.eth.alceLosCansa > 0 },
   { id: 'cruce', group: 'lands', tier: 1, name: 'La otra costa', text: 'Que una foca, un pingüino o un oso polar cruce nadando entre la costa nevada y la isla de hielo', test: f => f.eth.cruzaElMar > 0 },

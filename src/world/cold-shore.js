@@ -10,7 +10,7 @@ import { ate, mealFrac, taste } from '../ai/diet.js';
 import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
 import { burst } from '../core/fx.js';
-import { bergAt, bergsOf, bergById, firm, spotOn, radius } from './icebergs.js?v=476';
+import { bergAt, bergsOf, bergById, firm, spotOn, radius } from './icebergs.js?v=477';
 import { findPath } from '../ai/pathfinding.js';
 import { icyTile } from './ice-sea.js';
 import { isleTile } from './ice-isle.js';
@@ -261,7 +261,7 @@ export function menaces(w, grid, tick) {
   const out = [];
   if (w) for (const e of w.query('Species', 'Position')) {
     const id = w.get(e, 'Species').id;
-    if ((id !== 'human' && id !== 'wolf' && id !== 'bear' && id !== 'fox') || w.has(e, 'Carcass')) continue;
+    if ((id !== 'human' && id !== 'wolf' && id !== 'lion' && id !== 'bear' && id !== 'fox') || w.has(e, 'Carcass')) continue;
     const b = w.get(e, 'Brain'); if (b?.asleep || b?.inside || b?.inDen) continue;
     const p = w.get(e, 'Position'); out.push({ x: p.x, y: p.y, e, k: id });
   }

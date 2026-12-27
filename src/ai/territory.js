@@ -11,7 +11,7 @@ import { dislike } from '../world/habitat.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SPECIES } from '../data/species.js';
 
-export const TERRITORY = { fox: 8, wolf: 11, bear: 14 };             // radio de su zona, alrededor de su querencia (casillas)
+export const TERRITORY = { lion: 14, fox: 8, wolf: 11, bear: 14 };             // radio de su zona, alrededor de su querencia (casillas)
 // El lugar del nido: la ratona de campo que cría marca con orina alrededor de su cueva, y otra ratona que huele esas marcas
 // una y otra vez junto a la suya no entra en celo: ahí no hay lugar para otro nido. Así lo hacen las de verdad: la hembra
 // que ya cría en un lugar frena la cría de las que llegan (ver systems/reproduction.js). El lugar que necesita depende de

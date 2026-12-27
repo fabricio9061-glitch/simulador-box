@@ -10,7 +10,7 @@
 // · la cola es una cadena con física de resorte: se queda atrás al arrancar, se balancea con el paso y espanta las moscas.
 // Cada animal tiene sus propios tiempos al azar, así que nunca hay dos que se muevan igual ni uno que repita lo mismo.
 import { paintRig, restPose, HEAD_DOWN, RIG_W, RIG_H, RIG_OX, RIG_OY, SHUT, GLINT } from './hd-animals.js';
-import { isSnake } from '../data/snake-kinds.js?v=476';
+import { isSnake } from '../data/snake-kinds.js?v=477';
 import { paintSmall, hasSmall } from './small-animals.js';
 import { tickNow } from '../ai/mind.js';
 
@@ -46,6 +46,7 @@ const SP = {
   pig: { walk: [TROT, 4, 1], run: [GALLOP, 5, 2], breath: 2.8, nerv: 0.3, tail: 'chain', a0: Math.PI, wiggle: true },
   elephant: { walk: [WALK, 5, 1], run: [WALK, 7, 1], breath: 3.4, nerv: 0.4, tail: 'flag', ears: true },
   cerdoli: { walk: [TROT, 4, 1], run: [GALLOP, 6, 2], breath: 2.7, nerv: 0.6, tail: 'chain', a0: Math.PI, wiggle: true },
+  lion: { walk: [WALK, 5, 1], run: [GALLOP, 9, 2], breath: 3, nerv: 0.25, tail: 'chain', a0: 2.6 },
   bear: { walk: [AMBLE, 5, 1], run: [GALLOP, 7, 2], breath: 3.6, nerv: 0.2 },
   meerkat: { walk: [TROT, 4, 1], run: [GALLOP, 6, 2], breath: 1.1, nerv: 1, tail: 'chain', a0: 2.6 },
   dog: { walk: [TROT, 4, 1], run: [GALLOP, 8, 2], breath: 2, nerv: 0.5, tail: 'chain', a0: 3.8, ears: true },
@@ -58,7 +59,7 @@ const SP = {
 // Lo propio de cada especie (ai/ethology.js), hecho postura. Mientras camina hacia el lugar, camina.
 const HOOVED = new Set(['elephant', 'boar', 'pig', 'cerdoli', 'cow', 'deer', 'moose', 'goat', 'sheep']);   // los que rascan el suelo y embisten con la cabeza
 // Peleando de cerca: el golpe se ve en el momento en que llega (job.hitAt); entre uno y otro muestra los dientes, y el oso se levanta en dos patas para tirar el zarpazo.
-const blowPose = (sp, j) => { const u = tickNow() - (j.hitAt ?? -99); return u >= 0 && u < 5 ? (HOOVED.has(sp) ? 'butt' : 'bite') : sp === 'bear' && (j.next ?? 0) > tickNow() && j.next - tickNow() < 9 ? 'rear' : HOOVED.has(sp) ? 'scrape' : 'snarl'; };
+const blowPose = (sp, j) => { const u = tickNow() - (j.hitAt ?? -99); return u >= 0 && u < 5 ? (HOOVED.has(sp) ? 'butt' : 'bite') : (sp === 'bear' || sp === 'lion') && (j.next ?? 0) > tickNow() && j.next - tickNow() < 9 ? 'rear' : HOOVED.has(sp) ? 'scrape' : 'snarl'; };
 const OWN = {
   DigNest: (sp, j, mv) => mv ? null : j.eat ? 'tear' : j.t ? 'dig' : 'sniff',
   RaidBurrow: (sp, j, mv) => !mv && j.eat ? 'tear' : null,
@@ -98,6 +99,14 @@ const OWN = {
   PetNear: (sp, j, mv, b) => mv ? null : b.resting ? 'lie' : sp === 'cat' && j.lie ? 'wash' : 'idle',
   Groom: (sp, j, mv) => mv ? null : j.t < 90 ? 'dust' : 'lick',
   Spraint: (sp, j, mv) => mv ? 'sniff' : j.sat ? 'lie' : 'sniff',
+  PrideRest: (sp, j, mv) => mv ? null : j.lie ? 'lie' : 'idle',          // el león (ai/lions.js)
+  LionLair: (sp, j, mv) => mv ? null : 'lie',
+  Roar: (sp, j) => j.up ? 'crow' : 'proud',
+  HeadRub: (sp, j, mv) => mv ? null : j.rub ? 'lick' : 'idle',
+  NurseAunt: (sp, j, mv) => mv ? null : j.fed ? 'lap' : 'idle',
+  TailPlay: (sp, j, mv) => mv ? 'stalk' : j.leap ? 'leap' : j.on ? 'low' : 'idle',
+  LionDuel: (sp, j, mv) => mv ? null : j.stage === 'fight' ? blowPose(sp, j) : j.stage === 'roar' ? 'snarl' : 'alert',
+  OustCub: (sp, j, mv) => mv ? null : blowPose(sp, j),
   HoodUp: () => 'hood',                                                  // las serpientes (ai/snakes.js)
   BurySand: (sp, j, mv, b) => mv ? null : b.buried ? 'buried' : 'wriggle',
   Perch: (sp, j, mv, b) => mv ? null : b.perched != null ? 'coil' : 'climb',
@@ -264,7 +273,7 @@ export function animalRig(e, o) {
     case 'walk':
       if (Math.random() < dt * 0.15) s.lookAt = t;                       // caminando mira menos, pero a veces mira
       lookAround(0.5, false);
-      if (sp === 'wolf' || sp === 'fox' || sp === 'bear' || sp === 'boar' || sp === 'pig' || sp === 'cerdoli') {   // olfatea el suelo de a ratos
+      if (sp === 'wolf' || sp === 'fox' || sp === 'bear' || sp === 'lion' || sp === 'boar' || sp === 'pig' || sp === 'cerdoli') {   // olfatea el suelo de a ratos
         if (t >= s.sniffAt) { s.sniffUntil = t + rnd(0.6, 1.6); s.sniffAt = t + rnd(2, 7); }
         if (t < s.sniffUntil) { tx = 1; ty = Math.round(down[1] * 0.5); ts = down[2] * 0.5; }
       }

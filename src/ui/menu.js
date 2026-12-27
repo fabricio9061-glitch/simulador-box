@@ -1,14 +1,14 @@
 // Menús del juego: el principal (al abrir), el de pausa (engranaje o Esc), mundo nuevo, mis mundos y opciones.
 // Este módulo solo dibuja y avisa; lo que pasa con la partida lo hace main.js con lo que recibe en `ui`.
-import { iconURL } from './icons.js?v=476';
-import { LANGS, langNow } from '../core/lang.js?v=476';
-import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=476';
-import { dayText } from '../core/calendar.js?v=476';
-import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress } from '../core/achievements.js?v=476';
-import { medal } from './medals.js?v=476';
-import { list, get, newest, nameFor } from '../core/worlds.js?v=476';
-import { makeIsland, floodIsland, drawIsland } from './island-map.js?v=476';
-import { startPic, PIC_W, PIC_H } from './start-pics.js?v=476';
+import { iconURL } from './icons.js?v=477';
+import { LANGS, langNow } from '../core/lang.js?v=477';
+import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=477';
+import { dayText } from '../core/calendar.js?v=477';
+import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress } from '../core/achievements.js?v=477';
+import { medal } from './medals.js?v=477';
+import { list, get, newest, nameFor } from '../core/worlds.js?v=477';
+import { makeIsland, floodIsland, drawIsland } from './island-map.js?v=477';
+import { startPic, PIC_W, PIC_H } from './start-pics.js?v=477';
 
 const TOUCH = matchMedia('(pointer:coarse)');
 const FULL = matchMedia('(max-width:700px),(max-height:520px)');              // en el celular los menús ocupan la pantalla entera

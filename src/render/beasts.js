@@ -3,13 +3,13 @@
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
 import { tickNow } from '../ai/mind.js';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=476';
-import { isSnake } from '../data/snake-kinds.js?v=476';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=476';
-import { motion, bake, now, blink, clamp } from './rig-kit.js?v=476';
-import { babyScaled, chickPal } from './young.js?v=476';
-import { activity } from './rig.js?v=476';
-import { snakeCanvas } from './snake-body.js?v=476';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=477';
+import { isSnake } from '../data/snake-kinds.js?v=477';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=477';
+import { motion, bake, now, blink, clamp } from './rig-kit.js?v=477';
+import { babyScaled, chickPal } from './young.js?v=477';
+import { activity } from './rig.js?v=477';
+import { snakeCanvas } from './snake-body.js?v=477';
 import { SPECIES } from '../data/species.js';
 
 const CREAM = '#f1ead8';
@@ -340,6 +340,26 @@ B.polar = { ...B.bear, hipH: 10, r: [5.5, 5.3, 5, 4.6], bk: [0, 0, 0.02, 0.04], 
 // elefante: un cuerpo de otro tamaño (sus medidas son a la mitad: data/species.js lo agranda al doble), patas como columnas,
 // orejas grandes que abanica, colmillos y la trompa, que hace casi todo: arranca pasto, baja ramas, lleva agua a la boca, se
 // tira tierra, huele el aire y toca a los suyos. Adónde va la punta lo decide trunkAt según lo que está haciendo.
+// león: patas gruesas, el lomo derecho, las orejas redondas y la cola larga con un mechón oscuro en la punta. El macho grande lleva la
+// melena: le tapa el cuello y el pecho y le hace un marco a la cara, más oscura para afuera. Las crías, manchadas (se les va al crecer).
+const LI_TAIL = { rest: [2.3, 2.05, 1.9, 1.85, 2, 2.4, 2.9], run: [2.9, 2.85, 2.85, 2.95, 3.1, 3.3, 3.5], up: [2.6, 2.5, 2.6, 2.9, 3.3, 3.8, 4.2], low: [2.6, 2.6, 2.7, 2.8, 2.9, 3.1, 3.3], lie: [2.8, 3, 3.15, 3.2, 3.3, 3.4, 3.5], curl: [2.3, 1.5, 0.7, 0.25, 0.05, 0, 0] };
+const maned = P => P.sex === 'M' && !P.baby;
+B.lion = { W: 64, H: 36, hipX: -8.4, shX: 8.2, hipH: 10.6, shH: 10.8, r: [4.3, 4, 4.4, 4.7], bk: [0, 0.06, 0.02, 0.06], neck: [2.4, -1.8], neckR: 3.3, headR: 3, fur: { n: 0.1, e: 0.12, s: 1.8 },
+  legs: legs(-8.4, 8.2, { a: 4, c: 2.4, w: 4, w2: 3, paw: 4, m: 5 }, { a: 4, c: 2, w: 4, w2: 3, paw: 4, m: 4 }),
+  gaits: { walk: WALK(5.4, 1.2), run: GALLOP(11, 2.8) },
+  tail: { root: [-3.6, -1.8], n: 7, len: 2, w: [2, 2, 2, 2, 2, 2, 3], rest: LI_TAIL.rest, k: 8, grav: 16, col: (i, n, c) => (i >= n ? c.tuft : null) },
+  pose: poses(LI_TAIL, { head: [2.6, -1.8], walkHead: [3.4, -0.4], alertHead: [1.8, -3.6], gy: 12, gf: 0.84, df: 0.78, sh: 0.5, sf: 0.34, up: 2.1, upx: [1.5, -9], hand: [3.4, 3], upHead: [2, -2.4] }),
+  head: head({ sk: [3.3, 3.1], sn: [2, 0.9, 2.8, 3, 2.4], tip: 0.7, nose: '#5a3230', ear: ['round', 1.6], earAt: [-1.5, -2.6], eye: [1.6, -0.4], iris: '#e0a83a',
+    behind: (B, P, x, y) => { if (!maned(P)) return; const c = P.col; voval(x - 1.6, y - 0.1, 5.3, 5.8, { base: c.mane, back: c.mane2, belly: c.mane2, backAt: -0.5, bellyAt: 0.5 }); voval(x - 0.7, y - 0.2, 4.1, 4.2, c.mane1); } }),
+  over: (B, P) => {                                                      // la melena del cuello y del pecho
+    if (!maned(P)) return;
+    const c = P.col, [sx, sy] = B.spine[3], [hx, hy] = B.head, mx = (sx + hx) / 2, my = (sy + hy) / 2;
+    voval(sx + 0.6, sy + 0.4, 4.6, 5.3, { base: c.mane, back: c.mane2, belly: c.mane2, backAt: -0.6, bellyAt: 0.3 }); voval(mx + 0.2, my + 0.8, 4.4, 5, { base: c.mane1, back: c.mane, belly: c.mane, backAt: -0.4, bellyAt: 0.3 });
+  },
+  neckCol: { bellyAt: 0.25 },
+  spotsOf: (q, sex, young) => (young ? patches(q, 9, 1.7, 2.3) : null),
+  pal: (c, spot) => pal(c, { back: shade(c, 0.88), belly: mix(c, '#f4e6c8', 0.5), bellyAt: 0.45, muzzle: mix(c, '#f6ead2', 0.62), cheek: mix(c, '#f0dcb4', 0.35), near: mix(c, '#f0dcb4', 0.12), limb: c, limb2: mix(c, '#f0dcb4', 0.15), far: shade(c, 0.72), paw: mix(c, '#f4e6c8', 0.3), farPaw: shade(c, 0.64), ear: shade(c, 0.86), inEar: '#5a3a2a', earFar: shade(c, 0.66), spot, tuft: '#3a241a', mane: mix(shade(c, 0.62), '#7a3f1e', 0.5), mane1: mix(c, '#a8602a', 0.5), mane2: mix(shade(c, 0.4), '#3e2218', 0.55) }) };
+
 const E_TAIL = { rest: [1.9, 1.7, 1.6, 1.55], run: [2.6, 2.5, 2.4, 2.4], lie: [2.6, 2.9, 3.1, 3.1], up: [-2.9, -2.8, 3.0, 2.8] };
 const EPOSE = poses(E_TAIL, { head: [2.2, -0.6], walkHead: [2.4, -0.2], sn: 0, alertHead: [2.2, -2], gy: 2 });
 const EHEAD = { ground: false, f: 1, fx: [0, 0], snout: 0 };             // no agacha la cabeza ni las manos: para eso está la trompa
@@ -566,13 +586,13 @@ export function beastBody(e, o) {
   s.pick = !!o.pick; s.fps = o.fps ?? 30;
   const Bd = s.body, act = activity(sp, o.brain, o.mover);
   let mode = MODE[act] ?? 'stand';
-  if (sp !== 'dog' && sp !== 'cat' && sp !== 'wolf' && sp !== 'fox' && sp !== 'bear' && sp !== 'ratel' && sp !== 'aardvark' && sp !== 'otter' && mode === 'eat') mode = 'browse';
+  if (sp !== 'dog' && sp !== 'cat' && sp !== 'wolf' && sp !== 'fox' && sp !== 'bear' && sp !== 'lion' && sp !== 'ratel' && sp !== 'aardvark' && sp !== 'otter' && mode === 'eat') mode = 'browse';
   if (o.wet && act !== 'drink') mode = 'swim';
   const face = o.face ?? 1;
   if (s.face !== face) { s.face = face; Bd.legs.forEach((L, i) => { L.plant = Bd.trk + P.legs[i].x; L.air = false; }); }   // se dio vuelta: pisa de nuevo
   if (sp === 'elephant') { if (mode === 'sleep' && !baby) mode = 'doze'; else if (act === 'touch' || act === 'spray' || act === 'dust') mode = 'stand'; }   // el grande duerme parado; la cría, echada
   let gape = 0, tear = 0;
-  if (act === 'snarl') { gape = Math.sin(t * 7 + s.q * 5) > -0.3 ? 0.7 : 0.35; if (sp === 'bear') mode = 'alert'; }   // gruñe mostrando los dientes, sin tirar el mordisco todavía
+  if (act === 'snarl') { gape = Math.sin(t * 7 + s.q * 5) > -0.3 ? 0.7 : 0.35; if (sp === 'bear' || sp === 'lion') mode = 'alert'; }   // gruñe mostrando los dientes, sin tirar el mordisco todavía
   else if (mode === 'bite' && o.brain?.job?.hitAt != null) gape = 1;          // el mordisco que llega
   else if (mode === 'bite') { if (t >= (s.lungeAt ?? 0)) { s.lungeU = t + 0.18; s.lungeAt = t + 0.35 + Math.random() * 0.6; } gape = t < s.lungeU ? 1 : 0.2; }
   else if (mode === 'eat') { tear = Math.max(0, Math.sin(t * 5 + s.q * 6)); gape = tear > 0.5 ? 0.6 : 0.2; }
@@ -686,7 +706,7 @@ export const swimCut = (sp, k = 1) => (isSnake(sp) ? 0 : Math.max(1, Math.round(
 
 // Un cuadro quieto del mismo cuerpo: para verlo de lejos (a la mitad), para los íconos del menú y para el retrato de la ficha.
 // o: { color, sex, young, shrink, pose: 'stand' | 'stepA' | 'stepB' | 'lie', q (sus manchas), pick }. Guardado: se pinta una vez.
-const STILLS = new Map(), SPOTTED = new Set(['cow', 'deer', 'boar', 'cerdoli', 'dog', 'cat']);
+const STILLS = new Map(), SPOTTED = new Set(['cow', 'deer', 'boar', 'cerdoli', 'dog', 'cat', 'lion']);
 export function beastFrame(sp, o = {}) {
   const k = o.shrink ?? 1, pose = o.pose ?? 'stand', q = SPOTTED.has(sp) ? Math.floor((o.q ?? 0.37) * 64) / 64 : 0, key = [sp, o.color, o.sex, o.young ? 1 : 0, k, pose, q, o.pick ? 1 : 0, o.zoom ?? 1].join('|');
   let c = STILLS.get(key);

@@ -6,13 +6,13 @@
 // por año, que viaja colgada del lomo de la madre hasta el año siguiente. Si hay poca comida,
 // los flacos pasan hambre. Si la tropa crece mucho, algunos jóvenes se van a formar otra en otro bosque.
 import { rateAt, outOfPlace, goalOf, goingHome } from './habitat.js';
-import { SNAKES } from '../data/snake-kinds.js?v=476';
+import { SNAKES } from '../data/snake-kinds.js?v=477';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { plantOf, eatFallen, fallenNear } from './harvest.js';
 import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=476';
+import { PD, YEAR } from '../core/calendar.js?v=477';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
@@ -93,7 +93,7 @@ export function browseTree(grid, t, tick) {
   m.set(t, used + 0.03);
   return true;
 }
-const DANGER = new Set(['fox', 'wolf', ...SNAKES, 'bear']);
+const DANGER = new Set(['lion', 'fox', 'wolf', ...SNAKES, 'bear']);
 
 function move(c, tx, ty, v) {
   v *= c.sk ?? 1;                                                        // rengo, enfermo o viejo: más lento (ai/vitality.js)
