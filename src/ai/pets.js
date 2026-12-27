@@ -95,7 +95,7 @@ function scrapNear(ctx, e, r = 9) {
 }
 
 // ---- a quién le ladra ----
-const FOES = new Set(['wolf', 'fox', 'bear']);
+const FOES = new Set(['wolf', 'lion', 'fox', 'bear']);
 const townOf = (w, o) => w.get(o, 'Home')?.village ?? null;
 function alertAt(ctx, e) {
   const { w, tick, grid } = ctx, p = at(w, e), W = petMem(w.get(e, 'Brain')).who; let best = null, bd = 10;

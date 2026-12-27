@@ -27,7 +27,7 @@ import { lyingLow } from './ethology.js';
 
 // Hasta dónde huele (casillas, con un olor fuerte y sin viento). 0: no huele (o no le sirve).
 export const NOSE = {
-  dog: 14, cat: 8, meerkat: 8, ratel: 13, otter: 11, aardvark: 15, bear: 14, wolf: 13, boar: 11, fox: 11, pig: 9, cerdoli: 10, deer: 9, moose: 13, goat: 7, snake: 6, ...cada(6), rabbit: 6, mouse: 6, cow: 6, elephant: 18, sheep: 6, chicken: 1.5, human: 2.5,
+  dog: 14, cat: 8, meerkat: 8, ratel: 13, otter: 11, aardvark: 15, bear: 14, wolf: 13, lion: 13, boar: 11, fox: 11, pig: 9, cerdoli: 10, deer: 9, moose: 13, goat: 7, snake: 6, ...cada(6), rabbit: 6, mouse: 6, cow: 6, elephant: 18, sheep: 6, chicken: 1.5, human: 2.5,
   parrot: 1, toucan: 1.2, sloth: 3, seal: 7, seaotter: 4, urchin: 0.3, coral: 0.3, clam: 0.3, penguin: 6, polar: 9, anteater: 10, jaguar: 8, caiman: 6, monkey: 3, scorpion: 1, chameleon: 0.6, hedgehog: 2.5, mole: 1, crab: 3, turtle: 2.5, tortoise: 4, bat: 2, duck: 1.5, frog: 1.2, heron: 1.2, owl: 1, eagle: 1, swallow: 1, vulture: 18, whale: 0.1, orca: 0.1,
 };
 const ONLY = { vulture: [CARRION, SMOKE] };                              // el buitre: la carroña (y el humo)
@@ -39,7 +39,7 @@ const CRIT_S = { polar: 1, seal: 0.5, seaotter: 0.35, urchin: 0.05, coral: 0.02,
   heron: 0.45, swallow: 0.25, bat: 0.3, pfish: 0.3, tadpole: 0.12, shark: 0.6, orca: 0.8, stranded: 0.5, whale: 0.9, krill: 0.04 };
 const BUG_S = { ant: 0.22, termite: 0.18, bee: 0.12, butterfly: 0.1, fly: 0.1, hopper: 0.12, cricket: 0.12, caterpillar: 0.12, maggot: 0.05, beetle: 0.08, spider: 0.08, dragonfly: 0.08, nymph: 0.05, isoca: 0.06, torito: 0.1 };
 // Los que marcan su territorio (orina, raspones en los árboles): olor fuerte que dura días.
-const MARKERS = new Set(['ratel', 'polar', 'wolf', 'fox', 'bear', 'jaguar', 'boar', 'cerdoli']);
+const MARKERS = new Set(['lion', 'ratel', 'polar', 'wolf', 'fox', 'bear', 'jaguar', 'boar', 'cerdoli']);
 // Las aves y los murciélagos en el aire no dejan rastro en el suelo.
 const GROUNDED = new Set(['walk', 'eat', 'sit', 'idle', 'nest', 'wade', 'dabble', 'swim', 'forage', 'rest', 'sleep', 'brood', 'pick', 'float', 'go', 'graze', 'crawl', 'dig', 'hole', 'bask', 'stalk', 'play', 'climb', 'under', 'beached']);
 const FLYERS = new Set(['parrot', 'toucan', 'owl', 'eagle', 'vulture', 'swallow', 'bat', 'heron', 'duck']);

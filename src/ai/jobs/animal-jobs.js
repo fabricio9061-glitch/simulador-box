@@ -107,7 +107,7 @@ function bunched(ctx, e, t, job) {
 }
 const FEM_HERD = new Set(['sheep', 'goat', 'cow', 'chicken']);
 const COURSER = new Set(['wolf', 'bear']);
-const STANDS = new Set(['rabbit']), TALL_FOR = new Set(['fox', 'wolf', 'jaguar']);   // la liebre se para ante los cazadores de tierra
+const STANDS = new Set(['rabbit']), TALL_FOR = new Set(['lion', 'fox', 'wolf', 'jaguar']);   // la liebre se para ante los cazadores de tierra
 function spotted(ctx, e, t, job) {
   const { w, tick } = ctx, tb = w.get(t, 'Brain');
   if (tb?.aware?.e !== e || tb.job?.type !== 'Alert') return false;
@@ -144,7 +144,7 @@ const BUG_HUNT = { cricket: 'Cazando un grillo', caterpillar: 'Va por una oruga'
 
 // Aviso de peligro: quien ve o sufre un ataque grita; la aldea recuerda el lugar unos días y los niños cercanos
 // corren a esconderse en casa. Un lugar nuevo queda anotado en el registro de la aldea.
-const SHOUT = { wolf: '¡Cuidado, un lobo!', bear: '¡Un oso!', fox: '¡Un zorro!' };
+const SHOUT = { lion: '¡Un león!', wolf: '¡Cuidado, un lobo!', bear: '¡Un oso!', fox: '¡Un zorro!' };
 export function warn(ctx, e, predator, q, hurt) {
   const { w, grid, tick } = ctx, id = w.get(predator, 'Species')?.id, p = w.get(e, 'Position');
   const z = noteDanger(grid, q.x, q.y, id, tick, hurt);

@@ -68,7 +68,7 @@ function walkTo(b, x, y, v) {
 }
 
 // ---------------------------------------------------------------- pata: el ala rota
-const LURES = new Set(['fox', ...SNAKES, 'wolf']);
+const LURES = new Set(['lion', 'fox', ...SNAKES, 'wolf']);
 // ¿Le conviene hacerse la herida? Con huevos o patitos cerca y el cazador en tierra. El que ya cayó tres veces no le cree.
 export function canDecoy(w, grid, c, o, d, night, tick) {
   if (c.s === 'decoy' || c.sex === 'M' || c.young || c.flock || night || !LURES.has(o.id) || d < 0.8 || (c.decoyAt ?? -1e9) > tick - 500) return false;

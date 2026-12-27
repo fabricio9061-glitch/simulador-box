@@ -62,7 +62,7 @@ export function groupOf(w, e, r = 10) {
 }
 // Dos del mismo grupo se cruzan comiendo o en el mismo lugar: cada uno decide si cede o se mide (ai/rank.js).
 // Cada 20 ticks, de a pares. Devuelve una noticia si el de abajo le ganó el lugar al que mandaba.
-const STYLE = { meerkat: '¡Empujón!', chicken: '¡Pic!', cow: '¡Cabezazo!', elephant: '¡Empujón!', goat: '¡Topetazo!', sheep: '¡Topetazo!', deer: '¡Choque de astas!', moose: '¡Choque de astas!', boar: '¡Empujón!', pig: '¡Empujón!', cerdoli: '¡Empujón!', wolf: '¡Grrr!', rabbit: '¡Pum!', mouse: '¡Iii!' };
+const STYLE = { lion: '¡Rroaar!', meerkat: '¡Empujón!', chicken: '¡Pic!', cow: '¡Cabezazo!', elephant: '¡Empujón!', goat: '¡Topetazo!', sheep: '¡Topetazo!', deer: '¡Choque de astas!', moose: '¡Choque de astas!', boar: '¡Empujón!', pig: '¡Empujón!', cerdoli: '¡Empujón!', wolf: '¡Grrr!', rabbit: '¡Pum!', mouse: '¡Iii!' };
 const BUSY = new Set(['Graze', 'Root', 'EatBerries', 'Drink', 'Loaf', 'Wander', 'Regroup']);
 export function rankSystem(w, tick, floatText) {
   if (tick % 20 !== 7) return null;
@@ -262,7 +262,7 @@ export function flankTarget(w, e, t, side) {
 export { PACK_HELP };
 
 // ---- frío y calor ----
-const PANT = new Set(['dog', 'wolf', 'fox', 'bear', 'boar', 'pig', 'cerdoli', 'chicken']);
+const PANT = new Set(['lion', 'dog', 'wolf', 'fox', 'bear', 'boar', 'pig', 'cerdoli', 'chicken']);
 // ¿Jadea? Con calor y al sol (o después de correr con calor). Para dibujar.
 export function panting(w, e, grid, hour) {
   const at = w.get(e, 'Position');
