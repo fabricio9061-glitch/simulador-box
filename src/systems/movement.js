@@ -1,3 +1,4 @@
+import { TICKS_PER_DAY } from '../core/time.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { stepOn, ROAD } from '../world/roads.js';
@@ -167,7 +168,7 @@ function slopeStep(w, e, grid, i, dx, dy) {
   const d = Math.hypot(dx, dy) || 1, g = grade(grid, i, dx / d, dy / d);
   if (g > 0.3) {
     const n = w.get(e, 'Needs'), sp = SPECIES[w.get(e, 'Species').id];
-    if (n && sp.energyDays) n.energy = Math.max(0.02, n.energy - 2 * g / (sp.energyDays * 3600));
+    if (n && sp.energyDays) n.energy = Math.max(0.02, n.energy - 2 * g / (sp.energyDays * TICKS_PER_DAY));
     return who.climb ? 0.9 : 1 - 0.45 * g;
   }
   return g < -0.3 ? 0.85 : 1;

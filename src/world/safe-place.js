@@ -4,13 +4,14 @@
 // tranquilo; por el camino siguen mirando, y si adonde van también hay peligro, eligen otro. Cuanto más construyeron, más les cuesta irse: con
 // varias casas ya no se muda el pueblo entero (lo defienden), pero el que tiene miedo lo suma a sus ganas de irse (settlers.js).
 // El viaje y la mudanza son los de la radiación (Evacuate en villager-jobs.js y settleAt en radiation.js).
+import { hourOf } from '../core/calendar.js?v=460';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf } from '../ai/mind.js';
 import { nameOf } from './family.js';
-import { chooseSite } from './settlers.js?v=459';
-import { settleAt } from './radiation.js?v=459';
+import { chooseSite } from './settlers.js?v=460';
+import { settleAt } from './radiation.js?v=460';
 import { campNear } from './ground.js';
 import { lavaNear } from './volcano.js';
 
@@ -68,7 +69,7 @@ function reasons(seen, x, y, tick) {
 
 // Mira alrededor (de noche ve la mitad), se acuerda y se lo cuenta a los que tiene al lado.
 function lookAround(w, grid, folk, home, tick) {
-  const all = dangers(w, grid, home), h = (tick % TPD) / TPD * 24, see = h < 5.5 || h > 20 ? SEE / 2 : SEE;
+  const all = dangers(w, grid, home), h = hourOf(tick), see = h < 5.5 || h > 20 ? SEE / 2 : SEE;
   const up = folk.filter(e => !w.get(e, 'Brain').asleep && !w.get(e, 'Brain').inside);
   for (const e of up) {
     const b = w.get(e, 'Brain'), p = w.get(e, 'Position'), P = (b.place ??= { seen: [], fear: 0 });
@@ -113,7 +114,7 @@ export function safePlaceSystem(w, all, grid, root, v, rng, tick) {
   }
   if (v.evac?.safe) return onTheWay(w, all, grid, root, v, folk, adults, rng, tick);
   if (tick % 100 || v.evac || v.raid || v.trek || tick < (v.fleeAt ?? 0)) return null;
-  const huts = v.huts?.length ?? 0, h = (tick % TPD) / TPD * 24, bare = w.get(v.storage, 'Structure').kind === 'stash';
+  const huts = v.huts?.length ?? 0, h = hourOf(tick), bare = w.get(v.storage, 'Structure').kind === 'stash';
   if (huts > MAX_HUTS || (v.fled ?? 0) >= MAX_MOVES || h < 5 || h > (bare ? 17 : 14)) return null;
   if (tick - Math.max(v.founded ?? 0, root.godStart ?? 0) < 300) return null;              // recién llegan: primero miran dónde están
   const need = rooted(w, v), judge = adults.filter(e => (w.get(e, 'Brain').place?.looks ?? 0) >= 5);

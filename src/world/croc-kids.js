@@ -10,10 +10,9 @@ import { mouthTo, meatAt } from './bite.js';
 import { fed } from './vitals.js';
 import { dryBody } from './waterline.js';
 import { FIRST_LAND } from './biomes.js';
-import { TICKS_PER_DAY } from '../core/time.js';
-import { PHASE_DAYS } from './climate.js';
+import { YEAR } from '../core/calendar.js?v=460';
 
-const CHILD = PHASE_DAYS * 4 * TICKS_PER_DAY * 0.75;                     // a esta edad deja a la madre (caimans.js)
+const CHILD = YEAR * 0.75;                     // a esta edad deja a la madre (caimans.js)
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const at = (grid, x, y) => { const tx = Math.floor(x), ty = Math.floor(y); return grid.inside(tx, ty) ? ty * grid.w + tx : -1; };
 const wetIn = (grid, L, x, y) => { const i = at(grid, x, y); return i >= 0 && !!grid.lakeWet?.[i] && grid.lakeId[i] === L.id; };

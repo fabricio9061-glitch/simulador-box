@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v459 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v460 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -12,6 +12,13 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
+- **El tiempo del mundo** (27 dic, aprobado; una versión por etapa). El dueño eligió año de 8 días, día de 6 minutos y velocidad «Máx». Medido antes de empezar (tres semillas, 24 días): con el día de 4 minutos los pueblos pasan hambre; con el año de 8 días y las épocas de cría corregidas les va igual o mejor que hoy.
+  1. Todo el tiempo en `core/calendar.js`: hecho (v459).
+  2. Velocidad «Máx» que casi no dibuja, y la velocidad real junto al reloj.
+  3. Año de 8 días (`PHASE_DAYS = 2`), reloj «Año · Día · Hora», y convertir las partidas viejas: a las especies que viven en años (`LIFE` en `critter-mind.js`) hay que pasarles la edad a la misma etapa de vida, y los contadores de año (`bredYear`, `lastNest`, `turtleYouth`...) al número nuevo. Las aves rapaces: que los pichones lleguen a irse del nido (`RAPTOR`).
+  4. Equilibrio: las especies que desaparecen (ver el punto de abajo) y las que ahora crían más seguido.
+  5. Historial permanente y un resumen de lo que pasó mientras iba rápido.
+  6. Optimizar criaturas chicas, animales e insectos; después ver si vale la pena un Web Worker.
 - **Arriesgarse cuando la sed o el hambre aprietan** (27 dic: "tienen miedo a tomar agua porque hay cocodrilos pero si no toman agua mueren igual los animales deberian entender eso igual al comer deben arriesgarse"). El miedo tiene que pesar cada vez menos cuanto más cerca está de morirse, y cada uno lo decide según su carácter. Vale para todos, para tomar y para comer.
 - **Qué come cada animal** (27 dic: "los elefantes solo comen pasto ?" y "hay muchos animales buscando comida cuando hay muchos arboles frutales etc"). Revisar la dieta de todos contra la vida real, sobre todo quiénes tendrían que comer frutos, hojas y arbustos y hoy no los ven o no los usan. El elefante no come de las matas ni de los frutales (solo el baobab) y busca ramas a 8 casillas nada más.
 - **Suricatas que se mueren de hambre:** lo único que quedó de la v458. En 18 días sin aldeanos en 2026, 11 y 777 murieron 6, 1 y 5 (antes, 1, 4 y 6). Pasan solo un 8 % del día buscando comida, cuando las de verdad pasan de cinco a ocho horas: se les va en corridas, serpientes, tomar agua y dormir. Hacia el día 12 además quedan pocas isocas cerca. `herramientas/medir-fauna.mjs` guarda cada tarea.
@@ -55,7 +62,7 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
-- Calor y frío en el cuerpo (v459): si le parece que los alces ya vuelven a la nieve lo bastante rápido. Probado: diez días sin gente en 2026, 11 y 777 antes de unir la v458 y cuatro después (los cinco alces vivos en las tres), día y medio con 8 aldeanos en la 11, un alce puesto en la sabana (volvió a la nieve en unas diez horas), guardar y abrir, y una partida vieja. Los grados de cada especie, salvo los del alce, son nuestros. Falta: un año entero y mirar una por una las que más salen de su bioma (cabra, jaguar, lobo, suricata en la 777).
+- Calor y frío en el cuerpo (v460): si le parece que los alces ya vuelven a la nieve lo bastante rápido. Probado: diez días sin gente en 2026, 11 y 777 antes de unir la v458 y cuatro después (los cinco alces vivos en las tres), día y medio con 8 aldeanos en la 11, un alce puesto en la sabana (volvió a la nieve en unas diez horas), guardar y abrir, y una partida vieja. Los grados de cada especie, salvo los del alce, son nuestros. Falta: un año entero y mirar una por una las que más salen de su bioma (cabra, jaguar, lobo, suricata en la 777).
 - Quiénes viven en cada nido (v457): si le alcanza con lo que dice y si se tocan bien los nidos de los árboles con el dedo. Probado en 2026, 11 y 777, con clics de verdad en los nidos de aves, en pantalla de celular simulada, con el colmenar y la madriguera de zorros armados a mano, y guardando y cargando. Recién cargada la partida, la sección de una colonia tarda un segundo de juego en aparecer (mientras, sale solo el total). Sin ver en el juego: el nido del caimán, los peces que cuidan la puesta y las golondrinas bajo un alero.
 - Animales que se morían de hambre (v458): si en su partida se los ve comer y tomar bien. Medido 17 y 18 días sin aldeanos en 2026, 11 y 777: sin contar suricatas, murieron de hambre 3 (antes, 18). No murió ningún cerdo hormiguero, nutria, conejo ni elefante. Las suricatas siguen igual (12; antes, 11). Las corridas cambian de una a otra: en dos anteriores, con casi los mismos cambios, murieron de 2 a 5 nutrias. Los lobos solos y los alces: se vio menos, falta comprobarlo en partidas de 40 días. Falta: con aldeanos muchos días, un año entero y un celular de verdad.
 - Ir a buscar el hacha y el pico (v456): si le gusta cuánto caminan por una herramienta. Probado en 2026, 11 y 777: nadie agarró una a más de dos casillas del almacén, y cada trabajo (talar, picar, despejar, carbón) armado a mano. En ocho días con 14 personas por isla, las casas quedaron parecidas a la v454 y nadie murió de hambre; murieron tres por osos o un elefante (antes, una), y no se sabe si es azar. Falta: una partida larga con muchos vecinos y pocas herramientas, y un celular de verdad.

@@ -4,11 +4,11 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { spawnAnimal, lifeStage } from '../entities/spawn.js';
 import { inherit } from './genetics.js';
 import { breedBlock, stressedMother } from '../ai/vitality.js';
-import { radGenes, lost, sterile } from '../world/mutants.js?v=459';
+import { radGenes, lost, sterile } from '../world/mutants.js?v=460';
 import { teachYoung } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
 import { KIND as WARREN, residents, burrowOf } from '../world/warren.js';
-import { phaseOf } from '../world/climate.js';
+import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=460';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, firstBreeder } from '../ai/territory.js';
 import { offspring } from '../data/cerdoli.js';
 
@@ -118,9 +118,9 @@ export function rest(w, e, tick, days) {
 }
 
 export function conceive(w, mom, dad, tick) {
-  const sp = SPECIES[w.get(mom, 'Species').id], Y = 24 * TICKS_PER_DAY;
+  const sp = SPECIES[w.get(mom, 'Species').id];
   // La osa: la cría tarda en empezar a crecer y nace en el último cuarto del año, en la osera.
-  const due = sp.winterBirth ? Math.floor(tick / Y) * Y + (18 + sp.winterBirth + (mom % 5) * 0.2) * TICKS_PER_DAY : tick + sp.gestationDays * TICKS_PER_DAY;
+  const due = sp.winterBirth ? yearOf(tick) * YEAR + (3 * PHASE_DAYS + sp.winterBirth * PHASE_DAYS / 6 + (mom % 5) * PHASE_DAYS / 30) * TICKS_PER_DAY : tick + sp.gestationDays * TICKS_PER_DAY;
   w.add(mom, 'Pregnancy', { since: tick, dueAt: due, father: { ...w.get(dad, 'Genes') }, fatherId: dad, dadKind: w.get(dad, 'Species').id });
 }
 

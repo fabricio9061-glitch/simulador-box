@@ -10,6 +10,7 @@
 //   si hay vecinas y de seis o siete en tierra vacía: el dueño pidió que se reproduzcan menos, y 120 al empezar cada isla).
 // · Los frenan el hambre, un hongo que se contagia de una a otra, y los que cavan: en el Uruguay, zorrillos y peludos.
 // Decisiones del juego: el año dura 24 días, así que la vida entera va en unos doce; y los machos se empujan con el cuerno en la boca de la galería.
+import { hourOf } from '../core/calendar.js?v=460';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die, mindOfC, scared } from './critter-mind.js';
@@ -24,7 +25,6 @@ const DAY = TICKS_PER_DAY, DEEP = 0.45;                                   // a p
 const GROW = 5.5, ROOM = 0.8, STRAW = 0.018;                               // días para crecer comiendo bien; a qué distancia se molestan; lo que come del nido cada vez
 const START = 120;                                                        // isocas al empezar una isla
 const GO = { male: 0.028, female: 0.014, fly: 0.075, up: 0.006, dig: 0.0012 };
-const hourOf = tick => (tick % DAY) / DAY * 24;
 const dusk = h => (h >= 18.5 && h < 23) || (h >= 4 && h < 7), night = h => h >= 20 || h < 5.5;
 const inside = (b, d) => Math.hypot(b.x - b.hx, b.y - b.hy) < d;
 const r2 = v => (v == null ? undefined : Math.round(v * 100) / 100);

@@ -14,7 +14,7 @@ import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fishCap } from './lakes.js';
 import { coldShore, ENOUGH } from './cold-shore.js';
-import { PHASE_DAYS } from './climate.js';
+import { PD, YEAR, PHASE_DAYS } from '../core/calendar.js?v=460';
 import { floatText } from '../core/fx.js';
 import { hash } from '../core/rng.js';
 import { frogEggs } from './frog-eggs.js';
@@ -34,7 +34,7 @@ import { leaves, fordStep, fordText, cameText } from './fish-cross.js';
 import { piranhaStep, PIRANHA } from './piranhas.js';
 import { fishWays, preyOk, eatRoe, roam, bornSex, nests, nestSpot, leaveNest, turnMale, waysText, aboutWays, NEST, LORO, LENGUADO, MERO, GLOBO, SOL, BAGRE } from './fish-ways.js';
 
-const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
+const DAY = TICKS_PER_DAY;
 export const FISH_SP = [
   { name: 'Carpa', len: 0.7, eats: 'algas del fondo, larvas de mosca, renacuajos, alevines y moscas que caen al agua', pred: false, fry: [6, 6] },
   { name: 'Trucha', len: 1.25, eats: 'carpas, alevines, renacuajos y ranas: caza al acecho entre las plantas de la orilla', pred: true, fry: [2, 1] },
@@ -338,7 +338,7 @@ export function pondDay(grid, rng, list, tick, env, cs) {
     roomOf(grid, L, mine, cs);
     // Desove: al empezar el año, y las carpas otra vez cada tanto hasta la mitad si hay lugar. Entre todas no ponen más huevos de los que
     // entran en el lago (roomOf): los que ya nadan, los alevines y los huevos que están por nacer cuentan. Los que hacen nido, aparte (nestDay).
-    const first = phase === 0 && sd >= 1 && sd <= 2 && !cs.bred['p' + L.id], again = !first && (phase === 1 || (phase === 0 && sd > 2));
+    const first = phase === 0 && sd >= PD[1] && sd <= PD[2] && !cs.bred['p' + L.id], again = !first && (phase === 1 || (phase === 0 && sd > PD[2]));
     if (first || again) {
       const adults = mine.filter(c => !c.young && (c.sz ?? 1) >= 0.8 && !NEST[c.sp]);
       let laid = 0;

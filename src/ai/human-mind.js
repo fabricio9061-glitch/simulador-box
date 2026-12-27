@@ -8,8 +8,9 @@
 // · Consuelan al que está de duelo o al borde de una crisis.
 // · Los chicos grandes acompañan a su madre o a su padre al trabajo y aprenden el oficio mirando.
 // Todo queda en b.hum (con la partida).
+import { HOUR } from '../core/calendar.js?v=460';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { biterName } from '../data/snake-kinds.js?v=459';
+import { biterName } from '../data/snake-kinds.js?v=460';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { floatText } from '../core/fx.js';
@@ -18,24 +19,24 @@ import { SKILLS, practice, skill } from '../world/skills.js';
 import { nameOf } from '../world/family.js';
 import { remember, mindOf } from './mind.js';
 import { GOOD_FOODS } from '../data/harvest.js';
-import { basketThought } from '../world/basket.js?v=459';
-import { expelScore } from '../world/claims.js?v=459';
-import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=459';
-import { shelterScore, shelterThought } from '../world/shelter.js?v=459';
-import { mendWish, toMend } from '../world/ruins.js?v=459';
-import { orderScores, ordersThought, ordersText } from '../world/orders.js?v=459';
-import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=459';
-import { bowScores, bowThought } from './jobs/bow-jobs.js?v=459';
+import { basketThought } from '../world/basket.js?v=460';
+import { expelScore } from '../world/claims.js?v=460';
+import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=460';
+import { shelterScore, shelterThought } from '../world/shelter.js?v=460';
+import { mendWish, toMend } from '../world/ruins.js?v=460';
+import { orderScores, ordersThought, ordersText } from '../world/orders.js?v=460';
+import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=460';
+import { bowScores, bowThought } from './jobs/bow-jobs.js?v=460';
 import { settleScore } from './jobs/settle-jobs.js';
 import { fillThought, fillText } from './jobs/fill-jobs.js';
 import { farewellThought } from '../world/farewell.js';
-import { quitThought } from '../world/give-up.js?v=459';
-import { placeThought } from '../world/safe-place.js?v=459';
+import { quitThought } from '../world/give-up.js?v=460';
+import { placeThought } from '../world/safe-place.js?v=460';
 import { coalThought } from './jobs/coal-jobs.js';
-import { toolThought } from './jobs/tool-trip.js?v=459';
-import { whaleThought } from './jobs/whale-jobs.js?v=459';
-import { petPersonThought } from './jobs/pet-jobs.js?v=459';
-import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=459';
+import { toolThought } from './jobs/tool-trip.js?v=460';
+import { whaleThought } from './jobs/whale-jobs.js?v=460';
+import { petPersonThought } from './jobs/pet-jobs.js?v=460';
+import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=460';
 
 const TPD = TICKS_PER_DAY;
 const VALUE = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // cuánto llena cada cosa (como FOODS)
@@ -56,7 +57,7 @@ export function jobEnded(ctx, e, job, r) {
   if (!job.hum || !ctx.w.has(e, 'Person')) return;
   const { w, tick } = ctx, got = Math.max(0, Math.max(foodValue(w.get(e, 'Inventory')), job.hum.gave ?? 0) - job.hum.food), dt = tick - job.hum.at;
   if (dt < 25 || (!got && (r === 'RUNNING' || job.type === 'Farm'))) return;   // lo dejó por algo urgente, o estaba sembrando: no cuenta
-  learnYield(w.get(e, 'Brain'), job.type, got / Math.max(dt, 60) * 150, tick, 0.3);   // comida por hora
+  learnYield(w.get(e, 'Brain'), job.type, got / Math.max(dt, 60) * HOUR, tick, 0.3);   // comida por hora
 }
 function learnYield(b, k, v, tick, rate) {
   const y = humOf(b).y, q = (y[k] ??= { v, n: 0 });
