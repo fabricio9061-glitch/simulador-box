@@ -5,13 +5,14 @@
 // 2) La superficie: el oleaje de mar abierto y la red de luz que baila sobre el fondo. Son dibujos que se repiten sin costura.
 // 3) La rompiente: cada ola del mar viene de afuera, se encrespa, rompe en espuma, sube por la arena y se retira. En los
 //    lagos no hay olas: el agua apenas lame la orilla. Se calcula solo en la franja de la costa que está en pantalla.
-import { TILE, aroundMap } from './terrain-render.js?v=409';
+import { TILE, aroundMap } from './terrain-render.js?v=410';
 import { FIRST_LAND } from '../world/biomes.js';
 import { icyTile } from '../world/ice-sea.js';
+import { isleTile } from '../world/ice-isle.js';
 import { openUp } from '../world/puddle.js';
 import { hash } from '../core/rng.js';
 import { bayer } from './noise.js';
-import { noiseAt, plateAt } from './lava-texture.js?v=409';
+import { noiseAt, plateAt } from './lava-texture.js?v=410';
 
 const TX = 8, P = 256, FRAMES = 24, STEP = 140;    // puntos por casilla, lado de los dibujos que se repiten, cuadros y ms por cuadro
 const BAND = 22, WASH = 7;                         // hasta dónde llega la rompiente: puntos mar adentro y tierra adentro
@@ -61,8 +62,8 @@ export function syncWater(m, sea, grid) {
   }
   let x0 = fresh ? 0 : W, y0 = fresh ? 0 : H, x1 = fresh ? W - 1 : -1, y1 = fresh ? H - 1 : -1;
   for (let i = 0; i < N; i++) {
-    const land = m.bio[i] >= FIRST_LAND, L = id && id[i] >= 0 ? grid.lakes[id[i]] : null, c = land || (L && !wet[i]) ? 1 : L && !L.sea ? 2 : 0;   // 0 mar, 1 tierra o barro, 2 lago
-    const mud = c === 1 && !land ? 1 : 0, ic = c === 0 && icyTile(m, i) ? 1 : 0;
+    const land = m.bio[i] >= FIRST_LAND && !isleTile(m, i), L = id && id[i] >= 0 ? grid.lakes[id[i]] : null, ice = isleTile(m, i), c = ice ? 0 : land || (L && !wet[i]) ? 1 : L && !L.sea ? 2 : 0;   // 0 mar, 1 tierra o barro, 2 lago
+    const mud = c === 1 && !land ? 1 : 0, ic = c === 0 && (ice || icyTile(m, i)) ? 1 : 0;   // la isla de hielo flota: para el agua es mar, sin playa ni rompiente
     if (c === code[i] && ic === icy[i] && m.elev[i] === elev[i] && mud === dry[i]) continue;
     code[i] = c; dry[i] = mud; icy[i] = ic; elev[i] = m.elev[i];
     const x = i % W, y = (i / W) | 0;
