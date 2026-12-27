@@ -92,6 +92,7 @@ export function buildMenu(el, ui) {
       const body = {
         gfx: () => line('Shaders', ui.shaders.slow ? 'Se apagaron solos porque el juego iba lento. Podés prenderlos igual' : 'Sol y sombras, agua que brilla, bruma y noche con luces', sw('shaders', ui.shaders.on))
           + line('Calidad del dibujo', s.quality === 'auto' ? 'Automática: la baja sola si el juego anda lento' : 'Más baja va más fluido, más alta se ve más nítido', seg('quality', s.quality, [['auto', 'Automática'], ['high', 'Alta'], ['mid', 'Media'], ['low', 'Baja']]), true)
+          + line('Cuadros por segundo', s.fps === 30 ? 'Se mueve menos parejo, pero gasta menos batería y calienta menos' : s.fps ? 'Con 30 gasta menos batería y calienta menos' : 'En una pantalla rápida trabaja mucho más y calienta más', seg('fps', s.fps, [[30, '30'], [60, '60'], [0, 'Sin tope']]), true)
           + line('Nubes', 'Las que pasan por encima del mapa', sw('clouds', s.clouds))
           + `<div class="mpc">${line('Tamaño de los menús', '', seg('ui', s.ui, [[100, 'Normal'], [115, 'Grande'], [130, 'Muy grande']]), true)}</div>`
           + (ui.fullscreen.can ? line('Pantalla completa', '', sw('full', ui.fullscreen.on)) : ''),

@@ -39,7 +39,7 @@
   <p id="txt">Mide cuánto aguanta este aparato. Tus mundos guardados no se tocan. Dejá la pantalla prendida y no cambies de aplicación.</p>
   <div class="fila" id="botones">
     <button class="si" data-auto="escalera">Cuánto aguanta (2 min)</button>
-    <button data-auto="calor" data-tope="0">Calor, sin tope (10 min)</button>
+    <button data-auto="calor" data-tope="60">Calor, a 60 cuadros (10 min)</button>
     <button data-auto="calor" data-tope="30">Calor, a 30 cuadros (10 min)</button>
   </div>
   <pre id="sale" hidden></pre>
@@ -58,7 +58,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) ocult
 
 // Corre adentro del cuadro, antes que el juego: memoria aparte y un rAF que se puede medir y frenar.
 function previo(semilla) {
-  const m = new Map([['simuladorbox.shaders', '1'], ['simuladorbox.opciones', JSON.stringify({ quality: 'high', autosave: 0, mute: true })]]);
+  const m = new Map([['simuladorbox.shaders', '1'], ['simuladorbox.opciones', JSON.stringify({ quality: 'high', fps: 0, autosave: 0, mute: true })]]);
   const caja = { getItem: k => m.get(k) ?? null, setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); }, clear: () => m.clear(), key: i => [...m.keys()][i] ?? null, get length() { return m.size; } };
   Object.defineProperty(window, 'localStorage', { value: caja });
   Object.defineProperty(window, 'indexedDB', { value: { open() { throw new Error('la prueba no guarda'); } } });

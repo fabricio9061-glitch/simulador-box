@@ -585,6 +585,10 @@ La pantalla de carga está escrita en `index.html` (no espera a ningún módulo)
 - **Dibujo:** `cam`, `viewW` y `viewH` están en píxeles de página; `canvas.width`, en píxeles del aparato.
 - **Velocidad:** evitá por cuadro miles de `fillRect` chicos, textos como clave dentro de cada casilla, capas enteras tapadas por otras, `clip('evenodd')` y `backdrop-filter`. Guardá el dibujo en un lienzo chico.
 - **La placa cuenta los repintados.** `gpu.js` envuelve los métodos de `CanvasRenderingContext2D` para saber qué lienzo cambió. Si algún día se pinta un lienzo por otro camino (WebGL, `transferFromImageBitmap`), sumale uno a `lienzo.gpuV` a mano.
+- **Cuántos cuadros se dibujan** (v440, `skipFrame` y `wantFps` en `main.js`): el juego mide el ritmo de la pantalla y saltea cuadros enteros hasta el tope de Opciones (`settings.fps`; 0 es sin tope). En pausa y sin tocar, 30; con el menú abierto, 15. Nada debe suponer 60 dibujos por segundo: usá el tiempo.
+- **Lo que está fuera de la pantalla no se calcula** (v440): `inView` en `entity-render.js`, `inSight` en `render/critters.js` y `groundView` en `ground.js` (el suelo de afuera se repinta de a poco). `drawnAt` solo tiene a los que están a la vista. Un dibujo mucho más grande que un elefante o una ballena tiene que agrandar ese margen.
+- **Recorrer a todos los animales grandes** desde la mente de cada uno: usá `roll(w)` (`core/roll.js`), no `query('Position', 'Species')`.
+- **Los primeros segundos engañan al medir:** los 24 cuadros del oleaje, las nubes y los sprites se hacen una sola vez. Dibujá unos 400 cuadros antes de anotar.
 - **Medir velocidad en la nube:** sin placa, WebGL lo imita el procesador y el cuadro entero tarda más con la placa que sin ella. Lo que vale es el tiempo del código del juego (`performance.now()` alrededor de `__sb.draw()`), no los cuadros por segundo.
 - **Shaders en pruebas sin placa de video:** se apagan solos por lentos, salvo que `localStorage['simuladorbox.shaders']` sea `'1'`.
 - **Partidas viejas:** tienen que seguir abriendo. Si cambia un nombre o un dato guardado, convertilo al cargar (`core/save.js`).

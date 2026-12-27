@@ -207,7 +207,7 @@ import { drawEntities, drawParticles, drawBeams, drawnAt, setPicked } from './re
 import { drawOres } from './render/ores.js?v=438';
 import { raiseHeights, offWalls } from './world/height.js';
 import { onFoot } from './world/solid.js';
-import { syncGround, syncFields, syncDigs, digOf, rockSprite, groundCanvas, snowCanvas } from './render/ground.js?v=438';
+import { groundView, syncGround, syncFields, syncDigs, digOf, rockSprite, groundCanvas, snowCanvas } from './render/ground.js?v=438';
 import { drawNests } from './render/nests.js?v=438';
 import { drawDigPick, rockPatch, fieldPatch } from './render/diggings.js?v=438';
 import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=438';
@@ -972,7 +972,7 @@ function paintWorld() {
   syncWater(map, params.sea, grid);
   drawOpenWater(ctx, cam, now, vw, vh);
   const land = c => { ctx.imageSmoothingEnabled = cam.z < 1; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(c, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z); ctx.imageSmoothingEnabled = false; };   // de lejos, achicado suave
-  syncDigs(grid); syncFields(grid);
+  groundView(cam, vw, vh, TILE); syncDigs(grid); syncFields(grid);
   land(groundCanvas());                                 // arena, pastos y sierra
   drawGrass(ctx, grid, cam, vw, vh, now);              // pasto del alto que tiene de verdad: corto donde pastan, alto donde no
   const white = snowCanvas(); if (white) land(white);                       // el manto de la tierra nevada
@@ -1378,10 +1378,29 @@ function showPanel() {
 
 // ---- bucle de juego: ticks fijos de simulación, dibujo a la tasa de la pantalla ----
 const SIM_MS = 18;                                                    // lo que puede tardar la simulación en un cuadro
+// Cuántos cuadros se dibujan. El dibujo es lo que más trabajo le da al aparato y lo que lo calienta: una pantalla de 120 Hz pide el doble
+// que una de 60 y casi no se nota. Se saltean cuadros enteros (uno de cada dos, de cada tres...), así el movimiento queda parejo. Con el
+// mundo en pausa y sin tocar nada van 30; con el menú abierto, 15 si el mundo espera atrás. Al tocar o mover, vuelve enseguida.
+const beats = new Float32Array(32); let beat = 0, beatAt = 0, skipped = 0, touchedAt = 0;
+for (const k of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchmove']) addEventListener(k, () => { touchedAt = performance.now(); }, { passive: true, capture: true });
+function wantFps(now) {
+  const top = settings.fps || Infinity;
+  if (menu.isOpen) return Math.min(top, menu.atHome ? 30 : 15);
+  return clock.speed || held || panKeys.size || now - touchedAt < 1500 ? top : Math.min(top, 30);
+}
+function skipFrame(now) {
+  if (beatAt) beats[beat++ % beats.length] = now - beatAt;
+  beatAt = now;
+  if (beat < beats.length) return false;
+  const pulse = [...beats].sort((a, b) => a - b)[8], hz = 1000 / Math.max(1, pulse);   // el ritmo de la pantalla, sin contar los cuadros que se atrasaron
+  if (++skipped < Math.floor(hz / wantFps(now) + 0.1)) return true;
+  skipped = 0; return false;
+}
 let last = performance.now(), uiTimer = 0;
 const setText = (id, text) => { const el = $(id); if (el.textContent !== text) el.textContent = text; };   // solo si cambió: escribir lo mismo rehace la página
 function frame(now) {
-  if (!menu.isOpen) watchSpeed(now - last);
+  if (skipFrame(now)) { requestAnimationFrame(frame); return; }
+  if (!menu.isOpen && clock.speed) watchSpeed(now - last);
   const step = now - last;
   const ticks = menu.isOpen && !(menu.atHome && wild) ? 0 : clock.advance(now - last);   // con el menú abierto el mundo espera (el de muestra, sin partida, sí vive)
   last = now;
@@ -2461,7 +2480,7 @@ function homeView(now) {
 }
 const QUALITY = { auto: 2, high: 2, mid: 1.5, low: 1 };
 function applySetting(k) {
-  if (k === 'quality') { maxRes = QUALITY[settings.quality] ?? 2; steps = null; speedWatch = settings.quality === 'auto' ? { n: 0, sum: 0, skip: 60 } : null; resize(); }
+  if (k === 'quality' || k === 'fps') { maxRes = QUALITY[settings.quality] ?? 2; steps = null; speedWatch = settings.quality === 'auto' ? { n: 0, sum: 0, skip: 60 } : null; resize(); }
   else if (k === 'ui') document.documentElement.style.setProperty('--ui', settings.ui / 100);
   else if (k === 'mute' || k.startsWith('vol')) { sound.volumes(); if (k !== 'mute') sound.sample(k); }   // y suena algo, para escuchar cómo quedó
 }
@@ -2552,7 +2571,7 @@ function watchSpeed(dt) {
     else if (w.step.shaders) { pref('0'); slowPref(true); toast('Apagué los shaders porque el juego iba lento. Se prenden en Opciones → Gráficos.', 5000); }
     w.undo = null; w.skip = 20; return;
   }
-  if (avg < 22) return;
+  if (avg < (settings.fps === 30 ? 44 : 22)) return;
   steps ??= qualitySteps();
   w.step = steps.shift();
   if (!w.step) { speedWatch = null; return; }

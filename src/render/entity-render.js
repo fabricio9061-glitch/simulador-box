@@ -146,7 +146,11 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     if (sx < -20 || sy < -20 || sx > vw + 20 || sy > vh + 20) continue;
     ctx.save(); ctx.translate(Math.round(sx), Math.round(sy)); ctx.scale(u, u); drawScrap(ctx, s.k === 'tuna' ? 'fish' : s.k); ctx.restore();
   }
-  const list = [...w.query('Position', 'Species'), ...w.query('Position', 'Structure'), ...w.query('Position', 'Boat')];
+  const T = TILE * cam.z, room = 180 + 4 * T, inView = e => {                // lejos de la pantalla ni se ordena ni se acomoda (el que está en el aire, siempre)
+    const q = w.get(e, 'Position'), x = cam.x + q.x * T, y = cam.y + q.y * T;
+    return (x > -room && x < vw + room && y > -room && y < vh + room) || !!w.get(e, 'Mover')?.aloft;
+  };
+  const list = [...[...w.query('Position', 'Species')].filter(inView), ...w.query('Position', 'Structure'), ...w.query('Position', 'Boat')];
   list.push(...bushItems);
   for (const e of w.query('Carcass', 'Position')) { const car = w.get(e, 'Carcass'); if (car.crit) { const q = w.get(e, 'Position'); list.push({ dead: car.crit, car, e, x: q.x, y: q.y, face: q.face ?? 1 }); } }   // el cuerpo de las criaturas chicas (world/remains.js)
   for (const s of scrapsNow(grid, grid?.tickNow ?? 0)) list.push({ dead: s, car: scrapCar(s, grid.tickNow ?? 0), e: null, x: s.x, y: s.y, face: s.face });
@@ -188,7 +192,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   if (grid && cam.z >= HD_Z) {
     tallItems(grid, cam, vw, vh, list);
     oreItems(grid, cam, vw, vh, list); markItems(grid, cam, vw, vh, list); termiteItems(grid, cam, vw, vh, list); webItems(grid, cam, vw, vh, list); cactusItems(grid, cam, vw, vh, list);
-    for (const c of grid.critters ?? []) if (CRITTERS.sortedCritter(grid, c)) list.push({ critter: c, x: c.x, y: c.y - 0.15 });
+    for (const c of grid.critters ?? []) if (CRITTERS.sortedNear(grid, c, cam, vw, vh)) list.push({ critter: c, x: c.x, y: c.y - 0.15 });
   }
   CRITTERS.hosted.clear(); if (grid && cam.z >= HD_Z) treeGuests(grid, cam, vw, vh, list);   // los nidos y los que están en los árboles, cada uno con el suyo
   const FOOT = 0.2;                                                            // se ordena por los pies (dibujados 0.35 más abajo), contra el pie de cada cosa menos 0.15

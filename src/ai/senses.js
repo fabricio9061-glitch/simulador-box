@@ -19,15 +19,18 @@ import { crossable, tempted } from '../data/cerdoli.js';
 import { showsUp } from '../world/winter-coat.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mindOf } from './mind.js';
+import { roll } from '../core/roll.js';
 
 // Entidad más cercana dentro del radio que cumpla el filtro. Devuelve { e, d } o null.
 export function nearest(w, from, radius, filter, like = null) {
   const p = w.get(from, 'Position');
   let best = null, bd = radius, bs = Infinity;
-  for (const e of w.query('Position', 'Species')) {
-    if (e === from) continue;
-    const q = w.get(e, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
-    if (d >= radius || !filter(e)) continue;
+  const all = roll(w);
+  for (let i = 0; i < all.length; i += 2) {
+    const e = all[i], q = all[i + 1], dx = q.x - p.x, dy = q.y - p.y;
+    if (dx >= radius || dx <= -radius || dy >= radius || dy <= -radius || e === from) continue;
+    const d = Math.hypot(dx, dy);
+    if (d >= radius || !w.has(e, 'Position') || !filter(e)) continue;
     const s = like ? d / like(e) : d;                                   // (con gustos: lo que le gusta, aunque esté más lejos)
     if (s < bs) { bs = s; bd = d; best = e; }
   }
@@ -98,10 +101,10 @@ function animalThreat(w, e) {
   // Mira alrededor (también cada tanto mientras vigila a uno: puede aparecer otro que asusta más).
   const R = Math.max(sp.sight * 1.2, 12);
   let best = null, bd = Infinity, bs = Infinity, bi = null;
-  for (const o of w.query('Position', 'Species')) {
-    if (o === e) continue;
-    const q = w.get(o, 'Position'), dx = q.x - p.x, dy = q.y - p.y;
-    if (Math.abs(dx) > R || Math.abs(dy) > R) continue;
+  const all = roll(w);
+  for (let i = 0; i < all.length; i += 2) {
+    const o = all[i], q = all[i + 1], dx = q.x - p.x, dy = q.y - p.y;
+    if (dx > R || dx < -R || dy > R || dy < -R || o === e) continue;
     const d = Math.hypot(dx, dy);
     if (d > R || d >= bs * 4 || !alive(w, o) || w.get(o, 'Brain')?.asleep || !fears(w, e, o)) continue;
     const how = perceives(w, e, o, d, q);
