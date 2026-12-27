@@ -2,7 +2,7 @@ import { BUILD, placePlan } from './build.js';
 import { GOOD_SPOIL, GOOD_NAMES, WHALER_COST } from '../data/harvest.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hutSite } from './housing.js';
-import { countOf } from '../entities/inventory.js';
+import { countOf, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dockSite, fishes } from './fishing.js';
 import { wantedHoe } from './hoe.js';
@@ -30,6 +30,8 @@ export const RECIPES = {
   pick: { at: 'smithy', label: 'Forjando un pico', cost: { iron: 1, wood: 1 }, out: { pick: 1 }, ticks: 160 },
   oaxe: { at: 'storage', label: 'Tallando un hacha de obsidiana', cost: { obsidian: 1, wood: 1 }, out: { axe: 1 }, ticks: 140 },   // sin herrería: filo de vidrio volcánico
   opick: { at: 'storage', label: 'Tallando un pico de obsidiana', cost: { obsidian: 1, wood: 1 }, out: { pick: 1 }, ticks: 140 },
+  spick: { at: 'storage', label: 'Haciendo un pico: una piedra dura con punta, atada a un palo', cost: { stone: 1, wood: 1 }, out: { spick: 1 }, ticks: 130 },   // el de todos los días, antes de tener herrería (v429)
+  saxe: { at: 'storage', label: 'Haciendo un hacha: una piedra afilada atada a un palo', cost: { stone: 1, wood: 1 }, out: { saxe: 1 }, ticks: 130 },
   hoe: { at: 'storage', label: 'Haciendo una azada: una piedra afilada atada a un palo', cost: { wood: 1, stone: 1 }, out: { hoe: 1 }, ticks: 120 },   // para arar
   bhoe: { at: 'storage', label: 'Haciendo una azada con un omóplato y un palo', cost: { wood: 1, bones: 1 }, out: { bhoe: 1 }, ticks: 110 },
   whoe: { at: 'storage', label: 'Haciendo una azada de madera endurecida al fuego', cost: { wood: 2 }, out: { whoe: 1 }, ticks: 100 },
@@ -69,6 +71,18 @@ export const RECIPES = {
 export const TOOL_FOR = { wood: 'axe', stone: 'pick', iron: 'pick', gold: 'pick', obsidian: 'pick' };
 export const TOOL_USES = 15;            // golpes antes de romperse
 export const TOOL_SPEED = 0.55;         // con herramienta se tarda poco más de la mitad
+// Herramientas de piedra: se rompen antes y pican más despacio que las de hierro u obsidiana. En la mano son lo mismo (Tool.kind).
+const STONE_TOOL = { pick: 'spick', axe: 'saxe' }, STONE_USES = 8, STONE_SPEED = 0.75;
+export const hasTool = (w, e, kind) => w.get(e, 'Tool')?.kind === kind;
+export const toolSpeed = (w, e, kind) => { const t = w.get(e, 'Tool'); return t?.kind !== kind ? 1 : t.stone ? STONE_SPEED : TOOL_SPEED; };
+export const toolsIn = (store, kind) => countOf(store, kind) + countOf(store, STONE_TOOL[kind]);
+// Pasa por el almacén a buscar con qué trabajar: la buena primero, y si no hay, la de piedra.
+export function takeTool(w, e, store, kind) {
+  if (!store || hasTool(w, e, kind)) return;
+  if (take(store, kind, 1)) w.add(e, 'Tool', { kind, uses: TOOL_USES });
+  else if (take(store, STONE_TOOL[kind], 1)) w.add(e, 'Tool', { kind, uses: STONE_USES, stone: true });
+}
+export function wearTool(w, e, kind) { const t = w.get(e, 'Tool'); if (t?.kind === kind && --t.uses <= 0) w.remove(e, 'Tool'); }
 
 export function makeWorkshop(w, grid, village, x, y, buildKind) {
   const def = WORKSHOPS[buildKind], b = w.create();
@@ -85,6 +99,7 @@ const has = (w, e) => e != null && w.has(e, 'Structure');
 // Qué receta conviene hacer ahora (o null): pan si falta comida buena, herramientas hasta tener una cada dos adultos.
 export function wantedRecipe(w, village, store, adults) {
   if (!store) return null;
+  if (w.get(village.storage, 'Structure')?.kind === 'stash') return null;   // recién llegados: la madera es para el campamento, no para cañas ni lanzas (v435)
   const O = village.order;                                             // lo que otro pueblo encargó se aparta: no se gasta en el taller (royal-needs.js)
   if (O && countOf(store, O.item) > 0) store = { ...store, items: { ...store.items, [O.item]: Math.max(0, countOf(store, O.item) - 8) } };
   const hoe = wantedHoe(w, village, store, adults, has(w, village.smithy));   // sin azada no se ara
@@ -126,6 +141,9 @@ export function wantedRecipe(w, village, store, adults) {
     if (countOf(store, 'stone') >= 2 && countOf(store, 'wood') >= 2) return 'spear';
     if (countOf(store, 'wood') >= 6) return 'wspear';
   }
+  const T = toolCount(w, village, store);                               // la primera hacha y el primer pico van antes que el resto: con eso rinde todo lo demás
+  const first = tool => (T[tool] < 1 ? toolRecipe(w, village, store, tool) : null), one = first('axe') ?? first('pick');
+  if (one) return one;
   if (wantsBasket(w, village, store)) return 'basket';                  // la pide el que ya no puede cargar más
   const gear = wantedGear(w, village, store, adults);                   // cuchillo, cuerda, arco, flechas, red
   if (gear) return gear;
@@ -141,15 +159,26 @@ export function wantedRecipe(w, village, store, adults) {
     if (countOf(store, 'wool') >= 5) return 'wcoat';                    // (la lana también hace falta para las velas)
     if (countOf(store, 'cotton') >= 8) return 'ccoat';
   }
-  if (has(w, village.smithy) && countOf(store, 'iron') >= 1 && countOf(store, 'wood') >= 2) {   // sin hierro no se forja (antes pedía piedra y el taller quedaba trabado)
-    if (countOf(store, 'axe') < Math.ceil(adults / 3)) return 'axe';
-    if (countOf(store, 'pick') < Math.ceil(adults / 4)) return 'pick';
-  }
-  if (countOf(store, 'obsidian') >= 1 && countOf(store, 'wood') >= 2) {          // obsidiana: hachas y picos tallados, sin herrería
-    if (countOf(store, 'axe') < Math.ceil(adults / 3)) return 'oaxe';
-    if (countOf(store, 'pick') < Math.ceil(adults / 4)) return 'opick';
-  }
+  if (T.axe < Math.ceil(adults / 3)) { const r = toolRecipe(w, village, store, 'axe'); if (r) return r; }
+  if (T.pick < Math.ceil(adults / 4)) return toolRecipe(w, village, store, 'pick');
   return null;
+}
+// Hachas y picos de la aldea: los guardados, los que alguien tiene en la mano o lleva, y los que se están haciendo.
+function toolCount(w, village, store) {
+  const n = { axe: toolsIn(store, 'axe'), pick: toolsIn(store, 'pick') };
+  for (const e of w.query('Person', 'Home')) {
+    if ((w.get(e, 'Home').village ?? 0) !== (village.id ?? 0)) continue;
+    const t = w.get(e, 'Tool')?.kind, inv = w.get(e, 'Inventory'), j = w.get(e, 'Brain')?.job, making = j?.type === 'Craft' ? Object.keys(RECIPES[j.recipe]?.out ?? {})[0] : null;
+    for (const k of ['axe', 'pick']) n[k] += (t === k ? 1 : 0) + toolsIn(inv, k) + (making === k || making === STONE_TOOL[k] ? 1 : 0);
+  }
+  return n;
+}
+// Con qué se hace: de hierro si hay herrería, de obsidiana si hay, y si no, de piedra (con la primera choza ya levantada).
+function toolRecipe(w, village, store, tool) {
+  if (countOf(store, 'wood') < 2) return null;
+  if (has(w, village.smithy) && countOf(store, 'iron') >= 1) return tool;   // sin hierro no se forja (antes pedía piedra y el taller quedaba trabado)
+  if (countOf(store, 'obsidian') >= 1) return `o${tool}`;
+  return village.huts?.length && countOf(store, 'stone') >= 2 ? `s${tool}` : null;
 }
 
 // Aldea fundada: el líder traza molino y herrería cuando la aldea está lista. Desde cero, lo hace el jugador.
@@ -169,7 +198,7 @@ export function workshopSystem(w, grid, village, tick) {
   }
   const want = !has(w, village.mill) && !pending(BUILD.MILL) && village.huts.length >= 3 && countOf(store, 'wheat') >= 20 ? BUILD.MILL
     : !has(w, village.smithy) && !pending(BUILD.SMITHY) && adults >= 8 && countOf(store, 'stone') >= 15 ? BUILD.SMITHY
-    : !has(w, village.healer) && !pending(BUILD.HEALER) && (village.huts.length >= 4 || [...w.query('Sick')].length > 0) ? BUILD.HEALER
+    : !has(w, village.healer) && !pending(BUILD.HEALER) && (village.huts.length >= 4 || (village.huts.length >= 2 && [...w.query('Sick')].length > 0)) ? BUILD.HEALER
     : !has(w, village.granary) && !pending(BUILD.GRANARY) && village.huts.length >= 5 && (village.spoiled ?? 0) >= 10 ? BUILD.GRANARY
     : !has(w, village.press) && !pending(BUILD.PRESS) && village.huts.length >= 3 && countOf(store, 'olive') + countOf(store, 'sunseed') >= 6 && countOf(store, 'stone') >= 6 ? BUILD.PRESS : 0;   // granero cuando ya se perdió comida
   if (grid.planList.some(i => WORKSHOPS[grid.plan[i]] && grid.planOwner[i] === (village.id ?? 0))) return;   // un taller a la vez (las chozas pendientes no lo frenan)

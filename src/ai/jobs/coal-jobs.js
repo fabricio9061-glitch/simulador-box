@@ -8,7 +8,7 @@ import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { practice, pace } from '../../world/skills.js';
 import { nameOf } from '../../world/family.js';
-import { TOOL_USES, TOOL_SPEED } from '../../world/workshops.js';
+import { takeTool, toolSpeed, wearTool } from '../../world/workshops.js?v=440';
 import { MINE_WOOD, COAL_LOAD, mineOf, mineById, mineNote, digCoal, isOpen, clearFront } from '../../world/coal-mine.js';
 
 const DIG = 900, LOAD = 110, SHIFT = 3;                      // trabajo de abrirla (pasos de uno solo); lo que lleva cada carga; cargas por vez
@@ -17,10 +17,10 @@ const walking = (ctx, e) => ctx.w.get(e, 'Mover').path.length > 0;
 const room = inv => Math.max(0, (inv.cap ?? 8) - total(inv));
 // Toma un pico del almacén, si hay y no tiene uno.
 function takePick(ctx, e, store) {
-  if (ctx.w.get(e, 'Tool')?.kind !== 'pick' && store && take(store, 'pick', 1)) ctx.w.add(e, 'Tool', { kind: 'pick', uses: TOOL_USES });
+  takeTool(ctx.w, e, store, 'pick');
 }
-const speed = (ctx, e) => pace(ctx.w, e, 'mine') * (ctx.w.get(e, 'Tool')?.kind === 'pick' ? TOOL_SPEED : 1);
-function wearPick(ctx, e) { const t = ctx.w.get(e, 'Tool'); if (t?.kind === 'pick' && --t.uses <= 0) ctx.w.remove(e, 'Tool'); }
+const speed = (ctx, e) => pace(ctx.w, e, 'mine') * toolSpeed(ctx.w, e, 'pick');
+function wearPick(ctx, e) { wearTool(ctx.w, e, 'pick'); }
 const out = (ctx, e, m) => { const b = ctx.w.get(e, 'Brain'), p = ctx.w.get(e, 'Position'); if (!b.inside) return; b.inside = false; p.x = m.x + 0.5; p.y = m.y + 1.2; p.dir = 'down'; };
 const toMouth = (ctx, e, job, m) => { job.phase = 'go'; job.tile = m.y * ctx.grid.w + m.x; return goTo(ctx, e, m.x, m.y + 1); };
 

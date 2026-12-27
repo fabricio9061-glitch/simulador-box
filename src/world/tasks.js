@@ -13,7 +13,9 @@ import { orchardPlan } from './harvest.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { coreRadius } from './trees.js';
 import { vowOf } from './together.js?v=440';
+import { stoneStock, ironStock, noneLeft } from './quarry.js?v=440';
 import { clutterIn } from './clearing.js';
+import { pensOf } from './ranch.js?v=440';
 
 export const TASKS = {
   farmer: { name: 'Granjero', nameF: 'Granjera', jobs: ['Farm', 'Craft', 'PlantOrchard'] },
@@ -42,7 +44,7 @@ function needs(w, grid, v, tick) {
   v.toTill = till;                                              // tierra marcada sin arar: hacen falta azadas (world/hoe.js)
   const plans = grid.planList.filter(i => grid.planOwner[i] === vid).length + (v.upgrading != null ? 3 : 0);
   const want = (item, reserve) => Math.max(0, demand(grid, item, v) + reserve - countOf(store, item));
-  const livestock = [...w.query('Livestock')].length, pens = grid.pens?.length ?? 0, room = grid.ranch?.room;
+  const mine = pensOf(grid, v), livestock = mine.reduce((a, p) => a + p.cows, 0), pens = mine.length, room = mine.some(p => p.cows < p.cap);   // los corrales de este pueblo
   const people = Math.max(1, [...w.query('Person')].length), food = foodIn(store);
   const plan = v.plan, urg = plan?.urgency ?? 0, firewood = plan?.woodGap ?? 0;   // leña para las casas de la tierra nevada
   const dig = mineOf(grid, v);                                 // la mina de carbón
@@ -51,7 +53,7 @@ function needs(w, grid, v, tick) {
     herder: pens ? Math.min(3, (room ? 1.2 : 0.4) + livestock / 5) : 0,   // corral con lugar: hay que llenarlo
     builder: Math.min(4, plans / 3 + (v.clutterBlock ?? 0) / 6),
     logger: Math.min(3.5, 0.3 + want('wood', 10 + firewood) / 8),
-    miner: Math.min(2, (dig ? (dig.prog < 1 ? 0.8 : countOf(store, 'coal') < coalGoal(w, v) ? 0.6 : 0) : 0) + want('stone', 6) / 8 + (v.smithy != null ? want('iron', 8) / 8 : 0) + [v.order, v.urge].filter(q => q && q.until > tick && ['stone', 'iron', 'gold', 'obsidian'].includes(q.item)).length * 0.8),
+    miner: Math.min(2, (dig ? (dig.prog < 1 ? 0.8 : countOf(store, 'coal') < coalGoal(w, v) ? 0.6 : 0) : 0) + want('stone', stoneStock(v)) / 8 + (grid.oreList?.length && !noneLeft(v, 'iron', tick) ? want('iron', ironStock(v)) / 8 : 0) + [v.order, v.urge].filter(q => q && q.until > tick && ['stone', 'iron', 'gold', 'obsidian'].includes(q.item)).length * 0.8),
     fisher: grid.fish ? (food < people * 8 ? 1.2 : 0.4) + urg * 0.6 : 0,
     gatherer: (food < people * 4 ? 2 : food < people * 8 ? 1 : 0.3) + urg * 0.8,
     hunter: (v.game?.g1 || v.game?.g0) ? (food < people * 4 ? 1.2 : food < people * 8 ? 0.6 : 0.2) + urg * 0.4 : 0,   // solo si hay presas que se puedan cazar
@@ -61,7 +63,7 @@ function needs(w, grid, v, tick) {
 
 export function tasksSystem(w, grid, v, tick) {
   if (tick % 200 || !v.center) return;
-  v.coreR = coreRadius(w, v); [v.stumps, v.clutterBlock] = clutterIn(w, grid, v);   // lo que hay que despejar (árboles, tocones, arbustos)
+  v.coreR = coreRadius(w, v); [v.stumps, v.clutterBlock, v.clutterWorks] = clutterIn(w, grid, v);   // lo que hay que despejar (árboles, tocones, arbustos)
   v.orchardPlan = orchardPlan(grid, v, v.storage != null ? w.get(v.storage, 'Inventory') : null, [...w.query('Person')].length, tick);   // qué frutal o qué mata conviene plantar (world/harvest.js)
   const adults = [];
   for (const e of w.query('Person', 'Brain')) {

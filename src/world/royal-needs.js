@@ -15,7 +15,7 @@ import { relation, setState, enemiesOf } from './diplomacy.js';
 import { nameOf } from './family.js';
 import { demand } from './build.js';
 import { GAME, knownGame } from './hunting.js';
-import { canQuarry } from './quarry.js';
+import { canQuarry } from './quarry.js?v=440';
 import { callSettlers } from './settlers.js?v=440';
 import { SOME, THE, claimAt, log, tell } from './claims.js?v=440';
 

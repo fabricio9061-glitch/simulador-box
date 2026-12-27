@@ -52,7 +52,7 @@ import { clearCone, clearConeOfBeings, volcanoSystem, ashSystem, evacSystem, add
 import { drawVolcanoes, drawCraters, coneAt } from './render/volcano.js?v=440';
 import { drawLava } from './render/lava.js?v=440';
 import { initOres, ORE, ORE_NAME, ORE_ITEM, ORE_HITS } from './world/ores.js';
-import { isSierra as canDig, quarryLeft, QUARRY_LOADS } from './world/quarry.js';
+import { isSierra as canDig, quarryLeft, QUARRY_LOADS } from './world/quarry.js?v=440';
 import { onRock, onCave } from './world/ground.js';
 import { initCaves, caveAt } from './world/caves.js';
 import { layCoal, mineSystem, mineUpkeep, mineCard } from './world/coal-mine.js';
@@ -93,7 +93,7 @@ import { vitalsSystem, vitalsOf } from './world/vitals.js';
 import { foodIn } from './ai/jobs/villager-jobs.js';
 import { lakeSystem, lakeAt, lakeState, fishCap, wateredLand } from './world/lakes.js';
 import { tasksSystem, taskName } from './world/tasks.js';
-import { planPens } from './world/ranch.js';
+import { planPens } from './world/ranch.js?v=440';
 import { roundPens } from './world/pen-shape.js';
 import { drawMind, drawCritterMind, drawMindPins, setWind } from './render/mind-overlay.js?v=440';
 import { feelingsSystem, feltText, critterFelt } from './world/feelings.js';
@@ -144,7 +144,7 @@ import { bruiseSystem } from './world/brawl.js?v=440';
 import { societySystem, temperLabel } from './world/society.js?v=440';
 import { revoltSystem, incite, wantsOut, loyaltyWord } from './world/revolt.js?v=440';
 import { TOWN_NAMES, setRealms, freeStrangers, foundRealm, townsOf, capitalsOf, isCapital, realmId, realmName, rankLabel, crownSystem } from './world/realm.js?v=440';
-import { workshopSystem, spoilSystem } from './world/workshops.js';
+import { workshopSystem, spoilSystem } from './world/workshops.js?v=440';
 import { canPile, makePile, removePileAt } from './world/stockpile.js';
 import { farewellSystem, tombText, howText, relText } from './world/farewell.js';
 import { diseaseSystem, healerSystem, sickLabel } from './world/disease.js';
@@ -168,7 +168,7 @@ import { watchName } from './world/watch.js?v=440';
 import { realmCard } from './ui/realm-card.js?v=440';
 import { diplomacySystem, playerOrder, relation, STATES } from './world/diplomacy.js';
 import { foundRivals, allVillages, scoped, territorySystem, territoryRadius, paintFactions, FACTIONS, factionOf, villageById } from './world/kingdoms.js';
-import { ranchSystem, penOf } from './world/ranch.js';
+import { ranchSystem, penOf } from './world/ranch.js?v=440';
 import { countOf, put } from './entities/inventory.js';
 import { aiSystem } from './systems/ai.js';
 import { otterHomes } from './world/otter-swim.js?v=440';
@@ -1291,7 +1291,7 @@ function showPanel() {
       const inv = world.get(selected, 'Inventory');
       const v = villageById(village, st.village ?? 0), people = popByVillage[st.village ?? 0] ?? villagers;
       const have = k => countOf(inv, k), held = ks => ks.filter(have).sort((a, b) => have(b) - have(a)), list = ks => thingChips(held(ks), have), sum = ks => few(held(ks).map(k => `${have(k)} ${ITEM_NAMES[k]}`)), food = foodIn(inv), meals = Math.max(8, (people || 1) * 8), hunt = village?.huntStats;
-      const eat = ['berries', 'bread', 'wheat', 'meat', 'fish', 'milk', 'egg', 'honey', 'fat', ...GOOD_FOOD_LIST], tools2 = ['axe', 'pick', 'ihoe', 'hoe', 'bhoe', 'whoe', 'knife', 'spear', 'bow', 'arrow', 'net', 'rod', 'basket', 'cord', 'coat'], stuff = ['wood', 'stone', 'iron', 'coal', 'gold', 'obsidian', 'hide', 'bones', 'feather', 'wool', 'seeds', ...Object.keys(GOODS).filter(k => !GOOD_FOOD_LIST.includes(k))];
+      const eat = ['berries', 'bread', 'wheat', 'meat', 'fish', 'milk', 'egg', 'honey', 'fat', ...GOOD_FOOD_LIST], tools2 = ['axe', 'pick', 'saxe', 'spick', 'ihoe', 'hoe', 'bhoe', 'whoe', 'knife', 'spear', 'bow', 'arrow', 'net', 'rod', 'basket', 'cord', 'coat'], stuff = ['wood', 'stone', 'iron', 'coal', 'gold', 'obsidian', 'hide', 'bones', 'feather', 'wool', 'seeds', ...Object.keys(GOODS).filter(k => !GOOD_FOOD_LIST.includes(k))];
       setPanel(el, { img, title: st.name, sub: people ? `Comen de acá ${people} ${people === 1 ? 'persona' : 'personas'}` : null, act: `${have('berries')} bayas · ${have('wheat')} trigo · ${have('milk')} leche · ${have('meat')} carne`,
         tiles: [res('food', 'Comida', food / meals, '#f2c94c', Math.round(food), 'lo que hay para comer. La barra se llena cuando alcanza para varios días de todo el pueblo.', 'Comida', food < meals * 0.25), res('wood', 'Madera', have('wood') / 40, '#b07a45', have('wood'), 'para casas, herramientas y leña.'), res('stone', 'Piedra', have('stone') / 30, '#9aa0a8', have('stone'), 'para casas de piedra, caminos y murallas.')],
         secs: [
@@ -2611,7 +2611,7 @@ async function start(saved) {
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 // Para pruebas automáticas: acceso al estado y un atajo para simular rápido.
-window.__sb = { overlaps: () => overlaps(grid, world), god: (id, x, y) => (id === 'sun' ? toggleSun(grid, clock.tick) : id === 'rain' ? toggleRain(grid) : id === 'balance' ? tipBalance(world, grid, rng, x, y, clock.speed) : id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : POUR_TOOLS.has(id) ? pour(grid, id, x, y, clock.tick, rng) : id === 'quake' ? startQuake(world, grid, x, y, clock.tick, rng) : BOMB_TOOLS.has(id) ? drop(grid, id, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => draw(), get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => summonVillager(x, y), params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind, params.sea); terrainDirty = true; } };
+window.__sb = { snapshot: () => toText(snapshot()), load: s => loadGame(JSON.parse(s), true), overlaps: () => overlaps(grid, world), god: (id, x, y) => (id === 'sun' ? toggleSun(grid, clock.tick) : id === 'rain' ? toggleRain(grid) : id === 'balance' ? tipBalance(world, grid, rng, x, y, clock.speed) : id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : POUR_TOOLS.has(id) ? pour(grid, id, x, y, clock.tick, rng) : id === 'quake' ? startQuake(world, grid, x, y, clock.tick, rng) : BOMB_TOOLS.has(id) ? drop(grid, id, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => draw(), get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => summonVillager(x, y), params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind, params.sea); terrainDirty = true; } };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics

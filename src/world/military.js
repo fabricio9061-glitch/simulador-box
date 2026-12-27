@@ -90,7 +90,7 @@ export function militarySystem(w, grid, village, tick) {
   const hasBarracks = village.barracks != null && w.has(village.barracks, 'Structure');
   if (!hasBarracks) village.barracks = null;
   const planned = grid.planList.some(i => grid.plan[i] === BUILD.BARRACKS && grid.planOwner[i] === (village.id ?? 0));
-  if (soldiers.length && !hasBarracks && !planned && village.auto !== false) {                    // el líder ordena levantar un cuartel
+  if (soldiers.length && (village.huts?.length ?? 0) >= 2 && !hasBarracks && !planned && village.auto !== false) {                    // el líder ordena levantar un cuartel
     const site = hutSite(grid, village, 'barracks');
     if (site && placePlan(grid, site[0], site[1], BUILD.BARRACKS, village.id ?? 0)) { (village.whys ??= {})[site[1] * grid.w + site[0]] = site.why; log(village, tick, `El líder ordenó construir un cuartel, ${site.why}`); }
   }
