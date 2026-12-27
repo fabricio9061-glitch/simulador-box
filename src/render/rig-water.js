@@ -8,10 +8,10 @@
 //   atención (los padres que llegan); lleno, se acurruca y dormita;
 // · la cría del mono, prendida del lomo de la madre: mira lo mismo que mira la madre, se acomoda, parpadea y mueve la cola.
 import { SWCHICK2, MONKEY2 } from './critter-art.js';
-import { C, PI, clamp, q, px, stamp, bake, blink, line, put, origin } from './rig-kit.js?v=400';
-import { tones } from './pixel-light.js?v=400';
-import { flesh } from './flesh.js?v=400';
-import { paintFish } from './fish.js?v=400';
+import { C, PI, clamp, q, px, stamp, bake, blink, line, put, origin } from './rig-kit.js?v=401';
+import { tones } from './pixel-light.js?v=401';
+import { flesh } from './flesh.js?v=401';
+import { paintFish } from './fish.js?v=401';
 
 const sub = (rows, x0, x1, y0, y1) => rows.slice(y0, y1 + 1).map(r => r.slice(x0, x1 + 1));
 
