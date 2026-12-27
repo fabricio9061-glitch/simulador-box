@@ -12,6 +12,11 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
+- **La boa enroscada en un árbol se ve pegada encima** (27 dic, con una captura: "pasa lo mismo que con el perezoso"). Sin empezar: solo se identificó el caso, no hay código ni rama a medias.
+  - **Qué muestra la captura:** un ovillo redondo color arena con manchas oscuras y una punta rojiza, sobre un palo marrón corto y recto que cruza el tronco de un árbol de hojas grandes y caídas. Por el dibujo y el código es la boa (`Perch` en `src/ai/snakes.js`, `brain.perched`, postura `coil`); no se reprodujo en el juego.
+  - **Por qué pasa:** la boa es una entidad, no un `critter`, y la dibuja `src/render/entity-render.js`. Por eso `treeGuests` (`src/render/in-trees.js`), que mete en la copa a nidos, perezoso, monos y pájaros, no la incluye. El palo recto está pintado dentro del dibujo de la boa (`if (coil)` cerca del final de `src/render/snake-body.js`), con un marrón fijo que no es el de ese árbol: hay que sacarlo de ahí.
+  - **Qué falta:** lo que se hizo con el perezoso en la v367, que la rama nazca del tronco (`boughIn`) y las hojas la tapen un poco. La rama recta del jaguar (`catLimb` y `limbArt` en `src/render/critters.js`) es del mismo estilo viejo: revisarla también, y a los demás que se posan o trepan (camaleones incluidos).
+
 De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
 
 3. **Buscar otros seres que sean solo dibujo o solo un número: hecho.** Eran dos: las hormigas y abejas de adentro del nido (v419) y lo que las suricatas, los tejones y los cerdos hormigueros sacaban de los pozos (v423, `world/toritos.js`). El punto amarillo que titila de noche son los ojos de los búhos (`drawCritterGlow`): son de alguien. El krill va por superindividuos, como pidió el dueño.
