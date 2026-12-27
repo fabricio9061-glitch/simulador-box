@@ -182,6 +182,7 @@ import { dietText, dietOf, idOf } from './ai/diet.js';
 import { socialTick, humanTasteText } from './ai/social.js';
 import { terrainChanged, ecsSwim } from './world/flood.js';
 import { ecsOut, landedOn } from './world/anywhere.js';
+import { giveHand, onItsFeet } from './world/turtle-hand.js?v=456';
 import { grabbable, lift, carry, letGo, airTick, strike, toggleRain } from './world/powers.js?v=456';
 import { newTornado, tornadoTick } from './world/tornado.js';
 import { tipBalance, balanceTick, balancing, endBalance } from './world/balance.js';
@@ -1510,13 +1511,15 @@ function holdStep(ms) {
   held.t += ms;
   if (!held.up) {
     if (moved < 5 && held.t < 260) return;
-    held.up = true; handCursor(); lift(world, grid, o); feats.did('mano'); lookFeats();
+    held.up = true; handCursor(); lift(world, grid, o); feats.did('mano'); turnTurtle(o.c); lookFeats();
     selected = null; thing = null; showPanel();                        // sin ficha ni carteles encima mientras lo lleva
   }
   const edge = 46, v = ms * 0.45, px = held.x < edge ? v : held.x > viewW - edge ? -v : 0, py = held.y < edge ? v : held.y > viewH - edge ? -v : 0;
   if (px || py) cam.pan(px, py);
   carry(world, grid, o, ...worldAt(held.x, held.y - held.rise));
 }
+// Si la tortuga está patas para arriba, la da vuelta: alcanza con tocarla o con levantarla.
+function turnTurtle(c) { if (giveHand(c)) { feats.did('tortuga'); lookFeats(); } }
 function release() {
   const h = held; held = null;
   if (!h?.up) return false;
@@ -1542,9 +1545,9 @@ const POUR_TOOLS = new Set(['fire', 'lava', 'water']);
 const BOMB_TOOLS = new Set(['dynamite', 'bomb', 'nuke', 'meteor', 'shower']);
 function godAt(sx, sy, touch) {
   const [tx, ty] = tileAt(sx, sy), [wx, wy] = worldAt(sx, sy);
-  if (tool.god === 'hand') { selectAt(sx, sy, touch); return; }              // un toque sin arrastrar: su ficha
+  if (tool.god === 'hand') { selectAt(sx, sy, touch); if (thing?.k === 'critter') { turnTurtle(thing.o); if (thing.o.tip && !clock.speed) onItsFeet(thing.o); } return; }   // un toque sin arrastrar: su ficha
   if (tool.god === 'rain') { toast({ rain: 'Empieza a llover en todo el mundo', snow: 'Empieza a nevar en todo el mundo', clear: 'El cielo se despeja' }[toggleRain(grid)]); return; }
-  if (tool.god === 'sun') { toast(toggleSun(grid, clock.tick) ? (clock.isNight ? 'Mañana sale un sol fuerte en todo el mundo' : 'Sale un sol fuerte en todo el mundo') : 'El sol afloja'); return; }
+  if (tool.god === 'sun') { const on = toggleSun(grid, clock.tick); if (on) { feats.did('sol'); lookFeats(); } toast(on ? (clock.isNight ? 'Mañana sale un sol fuerte en todo el mundo' : 'Sale un sol fuerte en todo el mundo') : 'El sol afloja'); return; }
   if (tool.god === 'balance') {                                        // vale en cualquier lado; se suelta sola, que otro toque se llevaría a la mitad de la mitad
     if (!clock.speed) { toast('Con el juego en pausa la balanza no se mueve: sacá la pausa'); return; }
     const n = tipBalance(world, grid, rng, wx, wy, clock.speed);
@@ -1554,6 +1557,7 @@ function godAt(sx, sy, touch) {
     tools.pick('move'); return;
   }
   if (!grid.inside(tx, ty)) return;
+  if (POUR_TOOLS.has(tool.god) || tool.god === 'quake') { feats.did('echa_' + tool.god); lookFeats(); }
   if (tool.god === 'bolt') {
     const hit = strike(world, grid, rng, clock.tick, wx, wy);
     if (hit?.kind === 'tree') { feats.did('rayo'); lookFeats(); }

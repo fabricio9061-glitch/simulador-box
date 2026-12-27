@@ -104,7 +104,7 @@ export function tortoiseBody(c, s, t, o) {
 function onBack(who, s, t, c, G, baby) {
   if (who.dead) return { img: bake(s, 'dead', W, HH, () => { origin(OX, OY); paintBack(c, G, 0, 0.6, 0.6, true, baby); origin(0, 0); }), ax: OX, ay: OY, k: K };   // muerta: floja, con la cabeza caída (dead.js)
   const try1 = now(s, 'heave', t, 0.4, 2.2, 1.4), rock = try1 >= 0 ? Math.sin(try1 * Math.PI * 3) * 0.34 : Math.sin(t * 1.3 + s.q * 5) * 0.05, kick = try1 >= 0 ? 7 : 2.2;
-  const a = Math.round(rock * 24) / 24, ph = Math.round(t * kick * 2) / 2, reach = try1 >= 0 ? 1 : 0, sh = blink(s, t, 3, 8);
+  const a = Math.round((rock + (who.tip ?? 0) * 1.25) * 24) / 24, ph = Math.round(t * kick * 2) / 2, reach = try1 >= 0 ? 1 : 0, sh = blink(s, t, 3, 8);
   const img = bake(s, `f${a},${ph % 13},${reach},${sh}`, W, HH, () => { origin(OX, OY); paintBack(c, G, a, ph, reach, sh, baby); origin(0, 0); });
   return { img, ax: OX, ay: OY, k: K };
 }

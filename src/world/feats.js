@@ -47,6 +47,8 @@ function facts({ world: w, grid, village, stats, params, clock, missing }) {
       return yes;
     },
     mine: () => { const ids = new Set(own.map(v => v.id ?? 0)); return (grid.coalMines ?? []).some(m => m.prog >= 1 && ids.has(m.v)); },
+    shield: () => { for (const e of w.query('Soldier')) if (w.get(e, 'Soldier').shield > 0) return true; return false; },
+    guarded: () => Object.keys(grid.eth ?? {}).some(k => k.startsWith('guardiaEspanta:')),
     whaler: () => { const ids = new Set(own.map(v => v.id ?? 0)); for (const b of w.query('Boat')) { const t = w.get(b, 'Boat'); if (t.kind === 'whaler' && ids.has(t.village ?? 0)) return true; } return false; },
     missing,
   };

@@ -14,13 +14,14 @@ import { bergsOf, radius, rim, firm, fits, make } from './icebergs.js?v=456';
 const MAX_BITS = 90;
 // La isla de hielo (ice-isle.js) también se rompe: donde pega se abre un boquete de mar, con el borde quebrado, y el hielo que estaba ahí sale
 // flotando. No se vuelve a cerrar: es hielo viejo. Devuelve si le sacó algo (hay que rehacer el terreno).
+const cracked = grid => { (grid.eth ??= {}).hieloRoto = (grid.eth.hieloRoto ?? 0) + 1; };
 export function breakIsle(grid, rng, tick, x, y, S) {
   const { map, w } = grid, R = S.hole * 1.15; let n = 0;
   for (let ty = Math.floor(y - R - 1); ty <= y + R + 1; ty++) for (let tx = Math.floor(x - R - 1); tx <= x + R + 1; tx++) {
     const i = ty * w + tx; if (!grid.inside(tx, ty) || !isleTile(map, i) || Math.hypot(tx + 0.5 - x, ty + 0.5 - y) > R + (hash(tx, ty, 77) - 0.5) * 1.2) continue;
     map.painted[i] = B.icesea; map.elev[i] *= 0.5; n++;
   }
-  if (n) { shed(grid, rng, tick, x, y, R, Math.min(24, 4 + n), x, y); for (let k = 0; k < Math.min(8, 2 + n); k++) burst(x + (rng() - 0.5) * R * 1.5, y + (rng() - 0.5) * R, 'ice'); }
+  if (n) { cracked(grid); shed(grid, rng, tick, x, y, R, Math.min(24, 4 + n), x, y); for (let k = 0; k < Math.min(8, 2 + n); k++) burst(x + (rng() - 0.5) * R * 1.5, y + (rng() - 0.5) * R, 'ice'); }
   return n > 0;
 }
 // Hasta dónde llega la fuerza y cuánta es en el centro, para una bomba de BOMBS (bombs.js). Se compara con el radio del hielo.
@@ -70,6 +71,7 @@ export function blastIce(grid, rng, tick, x, y, S) {
     if (k < 1 && big) split(grid, b, rng, tick, x, y, k > 0.75 ? 4 : k > 0.55 ? 3 : 2, 0.95 - k * 0.45);
     if (big) shed(grid, rng, tick, b.x, b.y, R * (k < 1 ? 1.3 : 1), Math.round(R * R * (k > 2.6 ? 0.35 : 1.5)) + 1, x, y);   // en el medio de la gigante casi no queda ni eso
   }
+  if (broke) cracked(grid);
   if (broke) openWater(cs, x, y, F.power * 0.7 + 0.8, tick);
   return broke;
 }
