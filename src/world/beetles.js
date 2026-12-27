@@ -18,7 +18,8 @@ import { nearWater, dryBody } from './waterline.js';
 import { tallyMove } from '../ai/moving.js';
 
 const DAY = TICKS_PER_DAY, EVERY = 20, THINK = 40;
-const SMELL = 26, SEE = 1.7;                                             // a cuántas casillas huele la carroña volando, y a cuántas siente una larva
+const SMELL = 26, SEE = 1.7;                                             // a cuántas casillas huele la carroña, y a cuántas siente una larva
+const reek = p => SMELL + Math.min(45, grubsAt(p) * 5);                   // con larvas la carne huele mucho más fuerte: se siente de lejos
 const BITE = { larva: 0.07, huevos: 0.02, carne: 0.05, cría: 0.12 };
 const GROWS = { larva: 0.2, huevos: 0.08, carne: 0.05, cría: 0.3 };       // la cría crece con lo que caza: unas cinco larvas
 const EGG = 0.25 * DAY, YOUNG = 0.7 * DAY, PUPA = 0.7 * DAY;              // en los de verdad: cuatro días, unos diez y una semana, a la escala del juego
@@ -89,7 +90,7 @@ function think(w, grid, rng, b, tick) {
   for (const o of grid.bugs) if (preyLarva(o)) { const d = dist(o, b); if (d < gd && good(grid, o.x, o.y)) { gd = d; grub = o; } }
   let place = null, ps = 0;                                              // la carroña que más le conviene: larvas, cerca, y no donde lo asustaron
   for (const p of meat) {
-    const d = Math.hypot(p.x - b.x, p.y - b.y); if (d > (kid ? 6 : SMELL)) continue;
+    const d = Math.hypot(p.x - b.x, p.y - b.y); if (d > (kid ? 6 : reek(p))) continue;
     const s = (Math.min(1, grubsAt(p) / 8) + (hunger > 0.6 ? 0.25 : 0)) / (1 + d / 12) * Math.max(0.3, 1 - dangerAt(b, p.x, p.y, tick) * 0.4);
     if (s > ps) { ps = s; place = p; }
   }

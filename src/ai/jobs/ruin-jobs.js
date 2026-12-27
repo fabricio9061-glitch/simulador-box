@@ -5,8 +5,8 @@ import { beside, homeOf } from '../bedtime.js';
 import { take } from '../../entities/inventory.js';
 import { practice } from '../../world/skills.js';
 import { burst } from '../../core/fx.js';
-import { calmFor, shelterWhy } from '../../world/shelter.js?v=419';
-import { mended, theRuin, toMend } from '../../world/ruins.js?v=419';
+import { calmFor, shelterWhy } from '../../world/shelter.js?v=418';
+import { mended, theRuin, toMend } from '../../world/ruins.js?v=418';
 
 const arrived = (w, e) => !w.get(e, 'Mover').path.length;
 const goBy = (ctx, e, to, maxNodes = 6000) => {
