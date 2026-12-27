@@ -21,7 +21,7 @@ import { mindOf, dangerAt } from '../ai/mind.js';
 import { view, remember1v1 } from '../ai/rank.js';
 import { senescence } from '../ai/vitality.js';
 import { count } from '../ai/ethology.js';
-import { YEAR } from '../core/calendar.js?v=476';
+import { YEAR } from '../core/calendar.js?v=477';
 import { caveForm } from './caves.js';
 import { denById, insideDen } from './bear-den.js';
 

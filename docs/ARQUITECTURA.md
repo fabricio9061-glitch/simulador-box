@@ -246,7 +246,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - La brama es `RutPit`: deja `eth.call` en los alces que la oyen, y ellos contestan con `AnswerCall`. El apareamiento y la pelea de astas son los comunes (`Mate`, `Rut`).
 - `params.moose` marca que la isla ya los tuvo. Sin esa marca, `snowChange` (`main.js`) los trae al abrir una partida vieja con nieve.
 
-### Leones (`data/lion.js`, `ai/lions.js`, `ai/pride.js`, v476)
+### Leones (`data/lion.js`, `ai/lions.js`, `ai/pride.js`, v477)
 
 - La manada está en la mente de cada uno: `Brain.eth.pride`. Los machos sueltos que andan juntos comparten `eth.band`. `foreign(w, a, b)` dice si son de manadas distintas; `herd.js`, `animal-life.js`, `spoils.js`, `smell.js` y `senses.js` lo usan para que un león ajeno no cuente como compañero.
 - `pride.js` no importa nada a propósito. `lions.js` y `herd.js` se importan entre sí: usalos solo adentro de funciones.
@@ -646,3 +646,5 @@ La pantalla de carga está escrita en `index.html` (no espera a ningún módulo)
 - **Medir velocidad en la nube:** sin placa, WebGL lo imita el procesador y el cuadro entero tarda más con la placa que sin ella. Lo que vale es el tiempo del código del juego (`performance.now()` alrededor de `__sb.draw()`), no los cuadros por segundo.
 - **Shaders en pruebas sin placa de video:** se apagan solos por lentos, salvo que `localStorage['simuladorbox.shaders']` sea `'1'`.
 - **Partidas viejas:** tienen que seguir abriendo. Si cambia un nombre o un dato guardado, convertilo al cargar (`core/save.js`).
+
+- **Idiomas** (`src/core/lang.js`, `src/idiomas/`): todo se escribe en español y se traduce al mostrarlo. Lo que se dibuja con `fillText` pasa por `tr()`. Trampas: importar `lang.js` siempre con el mismo `?v=N`, y no volver a armar los moldes con expresiones regulares (varios huecos seguidos congelaban el juego). Detalle en [IDIOMAS.md](IDIOMAS.md).
