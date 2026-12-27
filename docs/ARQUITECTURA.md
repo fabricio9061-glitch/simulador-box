@@ -475,6 +475,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - **Estar en el aire** es el estado `aloft` (en `Mover`, o en la criatura o el insecto): `{ by, z, … }`, con `by` = `'mano'`, el id de un tornado, `'nido'` (un pichón que vuelve) o `null` (cae). Lo mueve solo `airTick` (`src/world/powers.js`). Mientras dura no piensa ni camina: **todo sistema nuevo que mueva o lastime por estar en el suelo tiene que saltear a los que lo tienen**. `x, y` es su lugar en el suelo, justo debajo.
 - Al tocar el suelo, `settle` le da a cada especie el estado con el que sigue. **Una especie nueva necesita su caso ahí** (y su altura en `LOW`, para que la mano no la tape).
 - El tornado (`src/world/tornado.js`, `grid.tornados`) y el susto del rayo (`grid.boom`) espantan por `gale`: los animales grandes y la gente con la tarea `FleeFire` (`hazardNear` en `volcano.js`), las criaturas chicas con `galeRun`. Nada de eso se guarda en la partida.
+- **La mano y la tortuga patas arriba** (`src/world/turtle-hand.js`): tocarla o levantarla con la Mano la da vuelta. `c.tip` (0 a 1) es cuánto giró: lo avanza `carry` si está en la mano, o el paso de la tortuga si fue un toque.
 - La mano sigue al puntero en cada cuadro (`holdStep` en `main.js`), también en pausa. El dibujo del embudo, del rayo y de la mano está en `src/render/powers.js`.
 
 - **El sol fuerte** (v417, `src/world/sun.js`): `grid.sun` es el tick hasta el que dura; no se guarda, como el resto del tiempo. Mientras está, `weatherSystem` no sortea nada y `grid.hot` queda en verdadero. La lluvia de Divinidad lo apaga. El dibujo es `src/render/sun.js`.
@@ -585,6 +586,7 @@ La pantalla de carga está escrita en `index.html` (no espera a ningún módulo)
 - `world/feats.js`: los hechos que mira cada logro. Solo lee el mundo, una vez cada 120 ticks (unos 0,1 ms). Lo que hace quien juega se anota con `did` y `freed` desde `main.js`. Lo que hay que recordar de un mundo (quién reinaba, desde cuándo vive un pueblo en la nieve) va en `stats.feats`, que se guarda con la partida.
 - `ui/medals.js`: cada medalla se arma con los sprites del juego.
 - **Agregar uno:** su renglón en `LIST`, su hecho en `facts` si no existe, y su escena en `ART`. Tiene que mirar algo que pasó de verdad.
+- **Trampa:** una cría que se pone al crear la isla con `born` de hace menos de dos días cuenta como nacida ahí (`adopt`, en `critter-mind.js`) y regala «Nueva vida»: ponele `first: 1`.
 - **Trampa:** importar `world/build.js` antes que el resto del juego da error por un ciclo de imports; por eso la lista y los hechos están separados.
 
 ## El programa de Windows
