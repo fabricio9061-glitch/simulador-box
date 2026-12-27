@@ -5,8 +5,9 @@ import { beside, homeOf } from '../bedtime.js';
 import { take } from '../../entities/inventory.js';
 import { practice } from '../../world/skills.js';
 import { burst } from '../../core/fx.js';
-import { calmFor, shelterWhy } from '../../world/shelter.js?v=453';
-import { mended, theRuin, toMend } from '../../world/ruins.js?v=453';
+import { TICKS_PER_DAY } from '../../core/time.js';
+import { calmFor, shelterWhy } from '../../world/shelter.js?v=454';
+import { mended, theRuin, toMend } from '../../world/ruins.js?v=454';
 
 const arrived = (w, e) => !w.get(e, 'Mover').path.length;
 const goBy = (ctx, e, to, maxNodes = 6000) => {
@@ -34,7 +35,7 @@ export const RUIN_JOBS = {
       }
       return 'RUNNING';                                                   // sale cuando deja de tener ganas (shelterScore) y elige otra cosa
     },
-    end(ctx, e, job) { const b = ctx.w.get(e, 'Brain'); ctx.w.get(e, 'Mover').run = false; b.inside = false; if (!job.ok) b.shutAt = ctx.tick + 200; },
+    end(ctx, e, job) { const b = ctx.w.get(e, 'Brain'); ctx.w.get(e, 'Mover').run = false; if (b.inside) b.heardOut = ctx.tick + TICKS_PER_DAY / 3; b.inside = false; if (!job.ok) b.shutAt = ctx.tick + 200; },
   },
 
   Mend: {

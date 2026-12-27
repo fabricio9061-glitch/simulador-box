@@ -114,6 +114,9 @@ export function ranchSystem(w, grid, tick) {
   grid.ranch = { hungry, hay, milkable, shearable, eggs, chickens, cull, room: grid.pens.some(p => p.cows < p.cap), count: grid.pens.reduce((a, p) => a + p.cows, 0) };
 }
 
+// Los corrales de un pueblo: los que tiene cerca del centro.
+export const pensOf = (grid, v) => (grid.pens ?? []).filter(p => v.center && Math.hypot(p.gate % grid.w - v.center[0], ((p.gate / grid.w) | 0) - v.center[1]) < 40);
+
 // Corral con lugar libre más cercano a (x, y).
 export function penWithRoom(grid, x, y) {
   let best = null, bd = Infinity;
@@ -128,10 +131,10 @@ export function penWithRoom(grid, x, y) {
 // La aldea traza sola un corral (cerca con una puerta) cuando ya tiene gente para cuidarlo, y otro más cuando se llena.
 // El sitio: un claro cerca del pueblo, si se puede en su territorio, y lejos de las camas, con la puerta mirando al centro. La forma, en pen-shape.js.
 export function planPens(w, grid, village, tick, adults) {
-  if (tick % 300 || village.auto === false || !village.center || adults < 4 || (village.huts?.length ?? 0) < 2) return null;
+  if (tick % 300 || village.auto === false || !village.center || adults < 4 || !village.rooted) return null;
   const vid = village.id ?? 0, [cx, cy] = village.center;
   if (grid.planList.some(i => (grid.plan[i] === BUILD.FENCE || grid.plan[i] === BUILD.GATE) && grid.planOwner[i] === vid)) return null;   // ya hay uno en obra
-  const mine = grid.pens.filter(p => Math.hypot(p.gate % grid.w - cx, ((p.gate / grid.w) | 0) - cy) < 40);
+  const mine = pensOf(grid, village);
   const want = 1 + (adults >= 14 ? 1 : 0) + (adults >= 26 ? 1 : 0);
   if (mine.length >= want || (mine.length && mine.some(p => p.cows < p.cap))) return null;   // el que hay todavía tiene lugar
   const { D } = landField(grid, village.center, 40, village.id ?? 0), mask = wallMask(grid, village), homes = buildingsOf(grid, village), G = grid.w, spots = [];

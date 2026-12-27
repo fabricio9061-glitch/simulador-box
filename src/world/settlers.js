@@ -3,7 +3,7 @@
 // amigos, sus padres, un cargo o que el pueblo quede con muy pocos. El que lo tiene decidido habla con su pareja y con los que quiere, y cada
 // uno contesta según lo suyo. Si se juntan, eligen un lugar, cargan provisiones de verdad, viajan caminando (job Settle, ai/jobs/settle-jobs.js)
 // y arrancan de cero, como la gente que pone quien juega: un lugar de reunión y lo que llevan encima.
-import { ghostTowns, nextTownId, reviveGhost } from './ruins.js?v=453';
+import { ghostTowns, nextTownId, reviveGhost } from './ruins.js?v=454';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -17,15 +17,15 @@ import { nearDen, rockIn } from './ground.js';
 import { waterIn, CASTLE_AIR } from './dry-land.js';
 import { nearestWater } from './lakes.js';
 import { eruptingNear, lavaNear, nearestVolcano } from './volcano.js';
-import { temperOf, seatLeader } from './society.js?v=453';
-import { TOWN_NAMES, capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=453';
+import { temperOf, seatLeader } from './society.js?v=454';
+import { TOWN_NAMES, capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=454';
 import { relation } from './diplomacy.js';
-import { SOME } from './claims.js?v=453';
+import { SOME } from './claims.js?v=454';
 
 const TPD = TICKS_PER_DAY, STEP = 300;
 export const DECIDED = 0.4;                                    // con estas ganas ya lo tiene decidido
 const FOLLOW = 0.2;                                           // y con estas se suma si alguien se lo propone
-const REST = 5 * TPD, YOUNG = 4 * TPD, MAX_TOWNS = 10, STAY = 4, GAP = 16;   // STAY: adultos que quedan como mínimo; GAP: casillas entre un territorio y el pueblo nuevo
+const REST = 5 * TPD, YOUNG = 4 * TPD, MAX_TOWNS = 10, STAY = 8, GAP = 16, BAND = 4;   // BAND: adultos que hacen falta para irse (dos solos no llegan a techarse ni a comer); STAY: adultos que quedan como mínimo; GAP: casillas entre un territorio y el pueblo nuevo
 
 function log(v, tick, text) { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text }); if (v.log.length > 30) v.log.shift(); }
 function tell(root, vs, tick, text) { for (const v of new Set([...vs, root])) log(v, tick, text); }
@@ -94,7 +94,7 @@ function party(w, v, e, adults) {
     const love = opinion(w, o, e);
     if (wish(o) >= FOLLOW + (love < 0 ? 0.2 : 0) || (love >= FRIEND + 0.15 && wish(o) >= 0.05)) add(o);
   }
-  if (out.length < 2) { L.no = room < 2 ? 'si se va, el pueblo se queda sin gente' : 'no encuentra quién lo acompañe'.replace('lo', w.get(e, 'Sex')?.sex === 'F' ? 'la' : 'lo'); return null; }
+  if (out.length < BAND) { L.no = room < BAND ? 'si se va, el pueblo se queda sin gente' : 'no encuentra quién lo acompañe'.replace('lo', w.get(e, 'Sex')?.sex === 'F' ? 'la' : 'lo'); return null; }
   if (!out.some(o => w.get(o, 'Sex')?.sex === 'M') || !out.some(o => w.get(o, 'Sex')?.sex === 'F')) { L.no = 'quiere formar una familia allá y todavía no encuentra con quién'; return null; }
   for (const a of [...out]) for (const c of childrenOf(w, a)) {        // los chicos van con su madre, o con su padre si quedó solo
     const mom = w.get(c, 'Family')?.mother;

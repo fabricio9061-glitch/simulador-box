@@ -9,8 +9,8 @@ import { lifeStage } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf } from '../ai/mind.js';
 import { nameOf } from './family.js';
-import { chooseSite } from './settlers.js?v=453';
-import { settleAt } from './radiation.js?v=453';
+import { chooseSite } from './settlers.js?v=454';
+import { settleAt } from './radiation.js?v=454';
 import { campNear } from './ground.js';
 import { lavaNear } from './volcano.js';
 
@@ -85,7 +85,7 @@ function lookAround(w, grid, folk, home, tick) {
 }
 
 // Cuánto tienen que temer para irse: lo que ya hicieron ahí los ata, y también haberse mudado hace poco.
-const rooted = (w, v) => 0.65 + (w.get(v.storage, 'Structure').kind === 'stash' ? 0 : 0.2) + (v.huts?.length ?? 0) * 0.25 + (v.fled ?? 0) * 0.3;
+const rooted = (w, v) => 0.65 + (w.get(v.storage, 'Structure').kind === 'stash' ? 0 : 0.2) + (v.huts?.length ?? 0) * 0.25 + (v.rooted ? 0.4 : 0) + (v.fled ?? 0) * 0.3;
 
 // Un lugar mejor que este: lejos de todo lo que alguno del grupo recuerda.
 function saferSite(all, grid, root, v, lead, seen, rng, tick, many, limit) {

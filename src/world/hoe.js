@@ -30,7 +30,7 @@ export function returnHoe(w, e, store, v) {
   w.remove(e, 'Hoe');
 }
 
-// ¿Hace falta hacer una azada? Una cada cuatro adultos, y no más de las que pide la tierra marcada sin arar (v.toTill).
+// ¿Hace falta hacer una azada? Una cada tres adultos, y no más de las que pide la tierra marcada sin arar (v.toTill).
 export function wantedHoe(w, v, store, adults, smithy) {
   if (!v.toTill || w.get(v.storage, 'Structure')?.kind === 'stash') return null;   // primero, el campamento
   let have = hoesIn(store);
@@ -41,12 +41,12 @@ export function wantedHoe(w, v, store, adults, smithy) {
     have += hoesIn(w.get(e, 'Inventory'));
     if (b?.job?.type === 'Craft' && HOES[b.job.recipe]) have++;
   }
-  if (have >= Math.min(Math.max(1, Math.ceil(adults / 4)), Math.ceil(v.toTill / 12))) return null;
+  if (have >= Math.min(Math.max(1, Math.ceil(adults / 3)), Math.ceil(v.toTill / 8))) return null;
   const wood = countOf(store, 'wood');
   if (smithy && countOf(store, 'iron') >= 1 && wood >= 1) return 'ihoe';
   if (countOf(store, 'stone') >= 1 && wood >= 1) return 'hoe';
   if (countOf(store, 'bones') >= 1 && wood >= 1) return 'bhoe';
-  return wood >= 4 ? 'whoe' : null;
+  return wood >= 2 ? 'whoe' : null;
 }
 // Quien la hace se la queda en la mano si no tenía.
 export function keepMadeHoe(w, e, kind) {

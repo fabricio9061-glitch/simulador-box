@@ -6,14 +6,14 @@ import { VITAL_JOBS } from '../ai/jobs/vital-jobs.js';
 import { ETHOLOGY_JOBS } from '../ai/jobs/ethology-jobs.js';
 import { ELEPHANT_JOBS } from '../ai/elephants.js';
 import { MEERKAT_JOBS } from '../ai/meerkats.js';
-import { LODGER_JOBS } from '../ai/lodgers.js?v=453';
+import { LODGER_JOBS } from '../ai/lodgers.js?v=454';
 import { RATEL_JOBS } from '../ai/ratel.js';
 import { AARDVARK_JOBS } from '../ai/aardvarks.js';
-import { OTTER_JOBS } from '../ai/otters.js?v=453';
-import { PET_JOBS } from '../ai/pets.js?v=453';
-import { PET_PEOPLE_JOBS } from '../ai/jobs/pet-jobs.js?v=453';
-import { MOOSE_JOBS } from '../ai/moose.js?v=453';
-import { SNAKE_JOBS } from '../ai/snakes.js?v=453';
+import { OTTER_JOBS } from '../ai/otters.js?v=454';
+import { PET_JOBS } from '../ai/pets.js?v=454';
+import { PET_PEOPLE_JOBS } from '../ai/jobs/pet-jobs.js?v=454';
+import { MOOSE_JOBS } from '../ai/moose.js?v=454';
+import { SNAKE_JOBS } from '../ai/snakes.js?v=454';
 import { MIND_JOBS } from '../ai/jobs/mind-jobs.js';
 import { SETTLE_JOBS } from '../ai/jobs/settle-jobs.js';
 import { FILL_JOBS } from '../ai/jobs/fill-jobs.js';
@@ -21,13 +21,13 @@ import { FAREWELL_JOBS } from '../ai/jobs/farewell-jobs.js';
 import { SUCCOR_JOBS } from '../world/succor.js';
 import { CLAY_JOBS } from '../ai/jobs/clay-jobs.js';
 import { COAL_JOBS } from '../ai/jobs/coal-jobs.js';
-import { WHALE_JOBS } from '../ai/jobs/whale-jobs.js?v=453';
-import { CLAIM_JOBS } from '../ai/jobs/claim-jobs.js?v=453';
-import { BRAWL_JOBS } from '../ai/jobs/brawl-jobs.js?v=453';
-import { TOGETHER_JOBS } from '../ai/jobs/together-jobs.js?v=453';
-import { RUIN_JOBS } from '../ai/jobs/ruin-jobs.js?v=453';
-import { ORDER_JOBS } from '../ai/jobs/order-jobs.js?v=453';
-import { BOW_JOBS } from '../ai/jobs/bow-jobs.js?v=453';
+import { WHALE_JOBS } from '../ai/jobs/whale-jobs.js?v=454';
+import { CLAIM_JOBS } from '../ai/jobs/claim-jobs.js?v=454';
+import { BRAWL_JOBS } from '../ai/jobs/brawl-jobs.js?v=454';
+import { TOGETHER_JOBS } from '../ai/jobs/together-jobs.js?v=454';
+import { RUIN_JOBS } from '../ai/jobs/ruin-jobs.js?v=454';
+import { ORDER_JOBS } from '../ai/jobs/order-jobs.js?v=454';
+import { BOW_JOBS } from '../ai/jobs/bow-jobs.js?v=454';
 import { jobStarted, jobEnded } from '../ai/human-mind.js';
 import { setNow } from '../ai/mind.js';
 import { rallyTick, driftTick } from '../ai/inner.js';
@@ -36,12 +36,22 @@ import { fightGrid, snakeGuard } from '../ai/fight.js';
 import { asWalker, asAnyone } from '../world/height.js';
 import { spoilsTick } from '../ai/spoils.js';
 import { STAND_JOBS } from '../ai/stand.js';
-import { REPEL_JOBS } from '../world/invaders.js?v=453';
-import { WATCH_JOBS } from '../world/watch.js?v=453';
+import { REPEL_JOBS } from '../world/invaders.js?v=454';
+import { WATCH_JOBS } from '../world/watch.js?v=454';
 import { temperTick, TEMPER_JOBS } from '../ai/temper.js';
 import { headingDry, leaveWetBed } from '../ai/dry-bed.js';
 
 export const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...CLAY_JOBS, ...SUCCOR_JOBS(VILLAGER_JOBS.Defend), ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...ELEPHANT_JOBS, ...MEERKAT_JOBS, ...LODGER_JOBS, ...RATEL_JOBS, ...AARDVARK_JOBS, ...OTTER_JOBS, ...PET_JOBS, ...PET_PEOPLE_JOBS, ...MOOSE_JOBS, ...SNAKE_JOBS, ...MIND_JOBS, ...WATCH_JOBS, ...SETTLE_JOBS, ...CLAIM_JOBS, ...FILL_JOBS, ...COAL_JOBS, ...WHALE_JOBS, ...FAREWELL_JOBS, ...BRAWL_JOBS, ...BOW_JOBS, ...TOGETHER_JOBS, ...RUIN_JOBS, ...ORDER_JOBS, ...TEMPER_JOBS, ...STAND_JOBS, ...REPEL_JOBS };
+
+// Lo que alguien apartó para trabajarlo (un plano, una casilla, una mata, un tocón) se libera si ya no está en eso. El que se moría en medio de la
+// tarea lo dejaba apartado para siempre: un solo tocón así tuvo una casa diez días marcada y sin hacer.
+function freeReserved(w, grid) {
+  for (const k of ['planReserved', 'farmReserved', 'bushReserved', 'pickReserved']) for (const [i, e] of grid[k] ?? []) if (!w.has(e, 'Health') || !w.get(e, 'Brain')?.job) grid[k].delete(i);
+  if (!grid.stumpReserved?.size) return;
+  const live = new Set();
+  for (const e of w.query('Person', 'Brain')) { const j = w.get(e, 'Brain').job; if (j?.type === 'Uproot' && w.has(e, 'Health')) live.add(j.tile); }
+  for (const i of grid.stumpReserved) if (!live.has(i)) grid.stumpReserved.delete(i);
+}
 
 // Cada animal piensa cada ~1-2 s de juego y avanza un paso de su tarea cada tick.
 export function aiSystem(ctx) {
@@ -53,6 +63,7 @@ export function aiSystem(ctx) {
   snakeGuard(w, rng, tick);                                       // la víbora pica al que la pisa
   spoilsTick(w, ctx.grid, rng, tick);                             // cada uno defiende su comida (ai/spoils.js)
   temperTick(w, ctx.grid, tick, ctx.clock?.isNight);              // el enojo y el miedo de cada uno (ai/temper.js)
+  if (tick % 600 === 300) freeReserved(w, ctx.grid);
   if (tick % 40 === 0) rallyTick(ctx);                            // los de manada se llaman para juntarse
   if (tick % 300 === 150) driftTick(ctx);                         // el carácter cambia de a poco con la vida (ai/inner.js)
   for (const e of [...w.query('Brain')]) {

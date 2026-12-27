@@ -9,6 +9,7 @@ import { FARM, fieldOwner } from './farm.js';
 import { shunned } from './shunned.js';
 import { dangerAt } from './danger.js';
 import { canPlow, onCave, onRock } from './ground.js';
+import { dirty } from './clearing.js?v=454';
 
 const EFFORT = { [B.beach]: 1.2, [B.savanna]: 1, [B.meadow]: 1, [B.forest]: 1.2, [B.hills]: 1.25, [B.cherry]: 1.1, [B.jungle]: 1.6, [B.frost]: 1.5, [B.desert]: 1.5, [B.waste]: 6 };   // lo que cuesta andar y vivir ahí
 export const solidLand = (grid, x, y) => grid.terrainPassable(x, y) && !onRock(grid, x, y);
@@ -123,8 +124,8 @@ export function chooseSite(grid, village, kind, { fits, extra = [], land = null,
     const bio = grid.map.bio[i]; s += bio === B.waste ? 40 : bio === B.beach || bio === B.desert ? 5 : bio === B.jungle ? 3 : bio === B.frost ? 6 : bio === B.hills ? 1.5 : 0;
     s += dangerAt(grid, x, y, tick) * 0.6;
     for (const v of grid.volcanoes ?? []) s += Math.max(0, 15 - Math.hypot(v.x - x, v.y - y)) * 1.5;
-    let trees = 0; for (let dy = -2; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) if (grid.tree[(y + dy) * W + x + dx]) trees++;
-    s += trees * 0.2;
+    let trees = 0; for (let dy = -2; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) if (dirty(grid, (y + dy) * W + x + dx)) trees++;
+    s += Math.max(0, trees - 2) * 1.4;                                      // buscan un claro: talar un lugar entero lleva más que caminar unos pasos (dos o tres árboles sirven de madera)
     const crop = near(farms, x, y), plot = near(fields, x, y);
     if (kind === 'mill') s = s * 0.35 + Math.abs(Math.min(crop, plot) - 4) * 2.5;
     else { if (crop < 4) s += (4 - crop) * 4; if (plot < 8) s += (8 - plot) * 4; }
@@ -177,7 +178,7 @@ export function chooseField(grid, village) {
   let best = null, bs = Infinity;
   for (let y = cy - 30; y <= cy + 30; y += 2) for (let x = cx - 30; x <= cx + 30; x += 2) {
     if (!grid.inside(x, y) || !(D[y * W + x] >= 9) || D[y * W + x] === Infinity || shunned(village, x, y, FIELD_R * 1.7, tick) || old.some(f => Math.hypot(f[0] - x, f[1] - y) < FIELD_R * 1.7) || near(homes, x, y) < 7) continue;
-    let room = 0, rich = 0, water = 0, own = 0;
+    let room = 0, rich = 0, water = 0, own = 0, wild = 0;
     for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) {
       const tx = x + dx, ty = y + dy, r = Math.hypot(dx, dy), j = ty * W + tx;
       if (!grid.inside(tx, ty)) continue;
@@ -186,9 +187,10 @@ export function chooseField(grid, village) {
       if (grid.farm[j]) { own++; continue; }
       if (!solidLand(grid, tx, ty) || D[j] === Infinity || !fieldFree(grid, tx, ty)) continue;
       room++; if (grid.map.bio[j] === B.meadow) rich++;
+      if (r < 4 && dirty(grid, j)) wild++;                                     // lo primero que van a arar: cuántos árboles y matas hay que sacar
     }
     if (room + own < (tight ? 28 : 55)) continue;                            // apretados contra un vecino, se arreglan con un campo más chico
-    const s = (room + own < 55 ? 30 : 0) + D[y * W + x] + Math.max(0, D[y * W + x] - Math.hypot(x - cx, y - cy) * 1.15 - 3) * 1.5 - (room + own) * 0.2 - rich * 0.06 - own * 0.25 - water * 3 + (mask && !mask[y * W + x] ? 6 : 0) + dangerAt(grid, x, y, tick) * 0.5 + behindDen(grid, village.center, x, y) + (old.length ? near(old, x, y) * 0.4 : 0);
+    const s = (room + own < 55 ? 30 : 0) + D[y * W + x] + Math.max(0, D[y * W + x] - Math.hypot(x - cx, y - cy) * 1.15 - 3) * 1.5 - (room + own) * 0.2 - rich * 0.06 + wild * 0.9 - own * 0.25 - water * 3 + (mask && !mask[y * W + x] ? 6 : 0) + dangerAt(grid, x, y, tick) * 0.5 + behindDen(grid, village.center, x, y) + (old.length ? near(old, x, y) * 0.4 : 0);
     if (s < bs) { bs = s; best = [x, y]; }
   }
   if (best) old.push(best);
@@ -204,7 +206,7 @@ export function growField(grid, village, n) {
     const out = [], R = Math.ceil(FIELD_R);
     for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
       const r = Math.hypot(dx, dy), x = f[0] + dx, y = f[1] + dy;
-      if (r <= FIELD_R && grid.inside(x, y) && grid.farm[y * W + x] === FARM.NONE && fieldFree(grid, x, y) && !nearOthers(grid, y * W + x, vid)) out.push([r, x, y]);
+      if (r <= FIELD_R && grid.inside(x, y) && grid.farm[y * W + x] === FARM.NONE && fieldFree(grid, x, y) && !nearOthers(grid, y * W + x, vid)) out.push([r + (dirty(grid, y * W + x) ? 3 : 0), x, y]);   // primero lo despejado
     }
     if (out.length >= 6) return out.sort((a, b) => a[0] - b[0]).slice(0, n).map(o => [o[1], o[2]]);
   }

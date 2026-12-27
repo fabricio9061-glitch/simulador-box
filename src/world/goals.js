@@ -2,6 +2,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { BUILD } from './build.js';
 import { lifeStage } from '../entities/spawn.js';
+import { pensOf } from './ranch.js?v=454';
 
 // Metas de la aldea: el líder no solo reacciona, se propone algo y lo va cumpliendo por pasos. Cada paso pone a más
 // gente en la tarea que hace falta (talar, minar, sembrar, construir, domar). Cuando un paso se cumple pasa al
@@ -15,7 +16,7 @@ function facts(w, grid, v) {
   for (const e of w.query('Person', 'Health')) { people++; if (lifeStage(w, e) !== 'young') adults++; }
   for (const h of v.huts) if (has(w, h)) { const s = w.get(h, 'Structure'); beds += s.beds ?? 0; used += s.owners?.length ?? 0; }
   return { st, people, adults, freeBeds: beds - used, wood: countOf(st, 'wood'), stone: countOf(st, 'stone'), wheat: countOf(st, 'wheat'),
-    livestock: grid.ranch?.count ?? 0, pens: grid.pens?.length ?? 0 };
+    livestock: pensOf(grid, v).reduce((a, p) => a + p.cows, 0), pens: pensOf(grid, v).length };   // los suyos: antes contaba los de todos los pueblos
 }
 
 export const GOALS = [
@@ -24,14 +25,18 @@ export const GOALS = [
       { label: 'juntar 12 de madera', task: 'logger', done: (w, g, v, f) => f.wood >= 12 || pending(g, v, BUILD.HUT) },
       { label: 'levantar las chozas', task: 'builder', done: (w, g, v, f) => f.freeBeds > 0 && !pending(g, v, BUILD.HUT) },
     ] },
+  { id: 'herd', name: 'Criar animales en un corral', when: (w, g, v, f) => (f.pens > 0 || pending(g, v, BUILD.FENCE)) && f.livestock < 3,   // antes que el molino: leche, huevos, lana y carne todos los días
+    steps: [
+      { label: 'juntar madera para la cerca', task: 'logger', done: (w, g, v, f) => f.wood >= 10 || (f.pens > 0 && !pending(g, v, BUILD.FENCE)) },
+      { label: 'cerrar el corral', task: 'builder', done: (w, g, v, f) => f.pens > 0 && !pending(g, v, BUILD.FENCE) },
+      { label: 'domar 3 animales', task: 'herder', done: (w, g, v, f) => f.livestock >= 3 },
+    ] },
   { id: 'mill', name: 'Hacer pan: un molino', when: (w, g, v, f) => !has(w, v.mill) && v.huts.length >= 3,
     steps: [
       { label: 'cosechar 20 de trigo', task: 'farmer', done: (w, g, v, f) => f.wheat >= 20 || pending(g, v, BUILD.MILL) },
       { label: 'juntar 12 de madera', task: 'logger', done: (w, g, v, f) => f.wood >= 12 || pending(g, v, BUILD.MILL) },
       { label: 'construir el molino', task: 'builder', done: (w, g, v) => has(w, v.mill) },
     ] },
-  { id: 'herd', name: 'Criar animales en el corral', when: (w, g, v, f) => f.pens > 0 && f.livestock < 3,
-    steps: [{ label: 'domar 3 animales', task: 'herder', done: (w, g, v, f) => f.livestock >= 3 }] },
   { id: 'smithy', name: 'Herramientas: una herrería', when: (w, g, v, f) => !has(w, v.smithy) && f.adults >= 8,
     steps: [
       { label: 'juntar 15 de piedra', task: 'miner', done: (w, g, v, f) => f.stone >= 15 || pending(g, v, BUILD.SMITHY) },
