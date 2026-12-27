@@ -190,6 +190,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Las partidas de antes traen animales en `'hib'`, `hibernating` o de viaje: cada sistema los despierta en su primer paso. No borres esas líneas.
 - `reachSea` (v370) estira la nieve hasta el mar en las islas nuevas, sin pinos en las dos casillas de la orilla.
 - **El fondo de la costa** (`world/sea-bed.js`, v464): `seaBed(grid)` da el agua bajita, la arena y qué tan buena es para las algas (la misma cuenta que las dibuja, así el que duerme entre algas duerme donde se ven); `seaPath` da el camino más corto rodeando la tierra (`pool`: qué agua se comunica con cuál). Lo usan `shellfish.js` (erizos y almejas; sus crías a la deriva son `critterState.larvae`) y `sea-otters.js`. **Trampa:** `swimLine` mira cada 0,6 casillas y deja cortar esquinas: un animal que vive pegado a la orilla termina en tierra. `swimTo` de las nutrias marinas usa `clear`, que mira cada 0,2 y deja lugar para el cuerpo.
+- **Corales** (`world/corals.js`, v467): criaturas `k:'coral'` que no se mueven, con sus estados (`sun`, `feed`, `spar`, `clean`, `spawn`…) elegidos por `decide`. Piensan cada 20 pasos; la cría (`s:'drift'`) nada en todos. `coralsNear(grid, x, y, d)` busca por casilla y es lo que hay que usar desde afuera (peces que se esconden: `reefHides`; mordiscos: `reefBite`; erizos: `urchinClean`). Los esqueletos están en `critterState.coralBones`. **Trampas:** la lista por casilla se rehace cada 100 pasos, así que quien ponga o saque un coral desde `corals.js` llama a `fresh(grid)`; la noche de huevos sale de `calendar.js` (`spawnNight`), no de un número de día; y el que viene con la isla lleva `first: 1`, porque si no cuenta como nacido ahí.
 - **La costa fría** (`world/cold-shore.js`, v370): `coldShore(grid)` dice qué orilla de mar toca la nieve (`land`), lo de atrás (`back`) y a cuántas casillas está cada agua (`far`). La usan `seals.js`, `penguins.js` y `polar-bears.js`, que se llaman desde `critters.js`. Si la orilla con nieve es poca, cuenta la que está a 7 casillas o menos.
 - La colonia es `critterState.penguinHome` y sus nidos `critterState.penguinNests`; cada pingüino guarda el suyo en `nid`. Dónde pescó cada uno va en `wx`, `wy`, `wt`.
 - **Trampa:** los pingüinos se morían de hambre con el mar lleno de peces, porque los peces nuevos salían en cualquier costa. `seaDay` ahora repone aparte los de la costa fría (`coldFish`), sin contar las lisas, que a un pingüino no le entran.
@@ -579,6 +580,8 @@ En la consola del navegador, `__sb` da acceso a todo: `world`, `grid`, `village`
 `?jugar` en la dirección entra directo a un mundo, sin el menú.
 
 La pantalla de carga está escrita en `index.html` (no espera a ningún módulo) y se ve mientras `body` tenga la clase `loading`; la saca `menu.js` al mostrar el menú o entrar a un mundo.
+
+**Mundo nuevo** (`ui/menu.js`, pantalla `new`): `draft` es el mundo que se está armando y `preview()` lo dibuja con `ui/island-map.js`. Las lagunas y los volcanes dependen del nivel del mar: mientras se arrastra solo se mueve el agua (`classify`), y al soltar se rehace la isla entera, para que el mapa sea igual al mundo que se crea. **Trampa:** `island-map.js` no se puede importar suelto en una página de prueba, por el ciclo de imports; hay que hacerlo con el juego abierto.
 
 ## Los logros
 

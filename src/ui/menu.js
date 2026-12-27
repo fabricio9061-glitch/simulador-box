@@ -1,14 +1,15 @@
 // Menús del juego: el principal (al abrir), el de pausa (engranaje o Esc), mundo nuevo, mis mundos y opciones.
 // Este módulo solo dibuja y avisa; lo que pasa con la partida lo hace main.js con lo que recibe en `ui`.
-import { iconURL } from './icons.js?v=466';
-import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=466';
-import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress } from '../core/achievements.js?v=466';
-import { medal } from './medals.js?v=466';
-import { list, get, newest, nameFor } from '../core/worlds.js?v=466';
-import { makeIsland, floodIsland, drawIsland } from './island-map.js?v=466';
-import { startPic, PIC_W, PIC_H } from './start-pics.js?v=466';
+import { iconURL } from './icons.js?v=468';
+import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=468';
+import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress } from '../core/achievements.js?v=468';
+import { medal } from './medals.js?v=468';
+import { list, get, newest, nameFor } from '../core/worlds.js?v=468';
+import { makeIsland, floodIsland, drawIsland } from './island-map.js?v=468';
+import { startPic, PIC_W, PIC_H } from './start-pics.js?v=468';
 
 const TOUCH = matchMedia('(pointer:coarse)');
+const FULL = matchMedia('(max-width:700px),(max-height:520px)');              // en el celular los menús ocupan la pantalla entera
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);   // el nombre lo escribe quien juega, o viene en un archivo
 const SIZE = ['Pequeño', 'Mediano', 'Grande'];
 const FAUNA = [[0.4, 'Pocos'], [1, 'Normal'], [2, 'Muchos']];
@@ -58,7 +59,7 @@ export function buildMenu(el, ui) {
     new() {
       const d = draft;
       return card('Mundo nuevo', `<div class="mnew">
-        <div class="mmap"><canvas id="mmap" role="img" aria-label="Mapa de la isla"></canvas><span id="mland"></span><div class="mroll"><button data-go="prev" title="Volver a la isla anterior" aria-label="Volver a la isla anterior"${d.past.length ? '' : ' hidden'}>‹</button><button data-go="dice"><img src="${iconURL('dice')}" alt="">Otra isla</button></div></div>
+        <div class="mmap"><canvas id="mmap" role="img" aria-label="Mapa de la isla"></canvas><span id="mland">Dibujando la isla…</span><div class="mroll"><button data-go="prev" title="Volver a la isla anterior" aria-label="Volver a la isla anterior"${d.past.length ? '' : ' hidden'}>‹</button><button data-go="dice"><img src="${iconURL('dice')}" alt="">Otra isla</button></div></div>
         <div class="mwho"><label class="mfield"><span>Nombre</span><input id="mname" maxlength="28" value="${esc(d.name || nameFor(d.seed))}" placeholder="${nameFor(d.seed)}" autocomplete="off"></label>
         <label class="mfield" title="El mismo número da siempre la misma isla"><span>Semilla</span><input id="mseed" inputmode="numeric" maxlength="9" value="${d.seed}" autocomplete="off"></label></div>
         <div class="mform"><div class="mfield"><span>Tamaño</span>${seg('d.size', d.size, SIZE.map((l, i) => [i, l]))}</div>
@@ -237,5 +238,6 @@ export function buildMenu(el, ui) {
     wait() { show('wait'); },
     close() { base = null; show(null); },
     get isOpen() { return !!screen; }, get atHome() { return base === 'home'; },
+    get covers() { return screen === 'new' ? (FULL.matches ? 2 : 1) : 0; },   // 1: armando un mundo nuevo; 2: y además la pantalla tapa todo el fondo
   };
 }

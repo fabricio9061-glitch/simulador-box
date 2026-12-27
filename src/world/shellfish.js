@@ -14,6 +14,7 @@ import { eatAlgae, algaeOf } from './algae.js';
 import { eatPlankton, planktonAt } from './plankton.js';
 import { seaAt, seaBy } from './cold-shore.js';
 import { seaBed, weedAt } from './sea-bed.js';
+import { urchinClean, weedyCoral } from './corals.js?v=468';
 import { parSnap } from './pond-life.js';
 import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
@@ -58,17 +59,18 @@ export function shellStep(w, grid, rng, o, tick, env) {
     for (const m of env.divers ?? []) { const d = Math.hypot(m.x - o.x, m.y - o.y); if (d < 1.3 && notices(w, o, m, d, env.night)) { shellScare(o, m, tick); break; } }
   }
   if (o.s === 'walk') { if (creep(grid, o, CREEP[o.k]) || --o.t <= 0) { o.s = o.k === 'clam' ? 'feed' : 'graze'; o.t = 260 + Math.floor(rng() * 300); } return; }
-  if (o.s === 'graze' && tick % 40 === (o.e ?? 0) % 40 && (o.vf ?? 1) < 0.97 && (weedAt(grid, o.x, o.y) || (rng() < 0.4 && algaeOf(grid, seaBed(grid)?.sea) > 0.3)) && eatAlgae(grid, seaBed(grid).sea, 0.02 * (o.sz ?? 1))) fed(o, 0.05);   // sin mata cerca agarra los pedazos que trae el agua
+  if (o.s === 'graze' && tick % 40 === (o.e ?? 0) % 40 && (o.vf ?? 1) < 0.97 && urchinClean(grid, o)) fed(o, 0.05);   // las algas que tapan a un coral
+  else if (o.s === 'graze' && tick % 40 === (o.e ?? 0) % 40 && (o.vf ?? 1) < 0.97 && (weedAt(grid, o.x, o.y) || (rng() < 0.4 && algaeOf(grid, seaBed(grid)?.sea) > 0.3)) && eatAlgae(grid, seaBed(grid).sea, 0.02 * (o.sz ?? 1))) fed(o, 0.05);   // sin mata cerca agarra los pedazos que trae el agua
   if (o.s === 'feed') {
     if (tick % 40 === (o.e ?? 0) % 40 && (o.vf ?? 1) < 0.97 && eatPlankton(grid, o.x, o.y, 0.0025)) fed(o, 0.05);
     o.deep = Math.max(0, (o.deep ?? 0) - 0.0006);                         // tranquila, vuelve a asomar los tubitos
   }
   if (--o.t > 0) return;
-  const here = o.k === 'clam' ? planktonAt(grid, o.x, o.y) > 0.04 : weedAt(grid, o.x, o.y), hungry = (o.vf ?? 1) < 0.45;
+  const here = o.k === 'clam' ? planktonAt(grid, o.x, o.y) > 0.04 : weedAt(grid, o.x, o.y) || weedyCoral(grid, o.x, o.y), hungry = (o.vf ?? 1) < 0.45;
   const want = decide(o, tick, rng, { can: ['Eat', 'Rest', 'Explore', 'Hide'], night: false, food: here ? 1 : 0, scale: o.k === 'clam' ? { Explore: o.young ? 0.5 : 0.08 } : { Explore: 0.7 } });
   if (want === 'Hide' || (want === 'Rest' && (o.ve ?? 1) < 0.5)) { o.s = 'hide'; o.t = 200 + Math.floor(rng() * 200); return; }
   if ((want === 'Eat' && !here) || want === 'Explore') {                   // acá no hay: se corre a donde haya (y con hambre, más lejos)
-    const p = spotNear(grid, rng, o, hungry ? 6 : 2, (x, y) => (o.k === 'clam' ? planktonAt(grid, x, y) * 3 : weedAt(grid, x, y) ? 1.5 : 0));
+    const p = spotNear(grid, rng, o, hungry ? 6 : 2, (x, y) => (o.k === 'clam' ? planktonAt(grid, x, y) * 3 : weedAt(grid, x, y) ? 1.5 : weedyCoral(grid, x, y) ? 1.7 : 0));
     if (p) { o.s = 'walk'; [o.tx, o.ty] = p; o.t = 2600; o.deep = 0; return; }
   }
   o.s = o.k === 'clam' ? 'feed' : 'graze'; o.t = 260 + Math.floor(rng() * 400);

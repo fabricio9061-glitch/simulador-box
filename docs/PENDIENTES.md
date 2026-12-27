@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v466 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v469 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -32,15 +32,8 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 - **Animales rendidos que no llegan al agua** (visto al medir la v463, semilla 777). Una cerda y su cría pasaron su último día y medio yendo a tomar, cayendo dormidas en el camino y volviendo a salir, con el agua a unas 10 casillas y corridas por un cazador. También murieron de hambre dos lobos y tres nutrias. Fuera de las suricatas fueron 10 muertes por hambre en total, contra 3 en la medición de la v458; de sed, ninguna en las dos. Cada corrida da distinto, así que falta repetir para saber si es azar o si la v463 lo empeora.
 - **Arriesgarse (v463), lo que no se probó:** se midió 17 días en tres semillas antes de unirla con la v459 a la v462; después de unirla, solo la revisión corta. Con un lobo quieto al lado del agua se probó con cuatro ovejas. No se probó adrede con cocodrilos ni con las criaturas chicas. Los números están en `ai/dare.js`.
 
-- **Corales** (27 dic: "y corales"), sin empezar el código. Que estén vivos de verdad: cada colonia, un ser con su mente, su edad, sus padres y su ficha, no un adorno. Ya investigado ([NOAA CoRIS](https://coris.noaa.gov/about/what_are), [Flower Garden Banks](https://flowergarden.noaa.gov/education/coralbasics.html), [DAN](https://dan.org/alert-diver/article/the-secret-lives-of-corals/), [WHOI](https://www.whoi.edu/ocean-learning-hub/ocean-facts/how-do-corals-form-colonies/)):
-  - Una colonia son cientos o miles de pólipos iguales que nacen partiéndose en dos. Cada uno tiene una boca y tentáculos que pican; de noche los estira y atrapa plancton, y si algo lo asusta se mete adentro.
-  - Adentro viven unas algas que le dan el color y hasta el 90 % de lo que fabrican con el sol: de día vive de la luz, por eso solo crece en agua bajita. Con sol crece hasta el doble que nublado. Si pasa mucho estrés (calor) las echa, queda blanco y puede morir.
-  - Agua de 23 a 29 °C, nunca mucho tiempo bajo 18: lejos de la costa nevada. Los que hacen ramas crecen rápido (hasta 10 cm por año) y se quiebran con las olas; los redondos, de 0,5 a 2 cm. Un pedazo roto puede formar otra colonia.
-  - Se pelean por el lugar con tentáculos largos que pican y con sustancias que frenan al vecino. Las algas los tapan: los erizos de mar, al comerlas, les hacen lugar.
-  - La mayoría larga huevos todos juntos, unos días después de una luna llena de verano; las crías viajan hasta dos semanas y se pegan a algo duro, lejos de las algas. Pegadas, ya no se mueven.
-  - Para empezar: `world/sea-bed.js` (`seaBed`, `weedAt`), `world/shellfish.js` como modelo de un ser del fondo con crías a la deriva, y `drawShells` en `render/sea-otter-body.js` para pintarlos bajo el agua.
-
-- **Logros de los corales:** cuando los corales estén en `main`, sumarles los suyos (los demás de lo nuevo salieron en la v466).
+- **Corales (v467), lo que no se probó:** se midieron hasta 10 días en 2026, 11 y 777, con una noche de huevos, calor forzado y tormentas forzadas, casi siempre con la isla vacía de animales de tierra para que corriera rápido. Falta ver varios años seguidos con todo el mundo vivo (si el número de colonias se mantiene; cuántas crías llegan lo manda `TINY` y su multiplicador en `coralStep`, `world/corals.js`), una partida con costa casi toda helada y cuánto pesan en un celular de verdad. Tampoco se vio pasar que, con menos de cuatro colonias, la corriente traiga crías de otras costas.
+- **Logros de los corales:** ya están los corales (v467); faltan los suyos. Contadores en `grid.eth`: `coralNace` (una cría se pegó), `coralPedazo` (un pedazo roto formó otra colonia), `coralQuiebra`, `coralPelea`, `coralBlanco`, `coralSana` (recuperó el color), `coralPone`, `coralSinPareja`, `erizoLimpiaCoral`, `loroLimpiaCoral`, `muerdeCoral`.
 
 De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
 
@@ -81,6 +74,7 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
+- **Pantalla de mundo nuevo (v469):** se vio en navegadores simulados (PC, notebook, celular parado y acostado). Falta en un celular de verdad: si mover «Forma» va fluido (cada cambio rehace la isla) y cómo queda con el teclado abierto.
 - Filtro de calor (v462): si le gustan los colores. Probado: en PC (2026) de día, de noche, de lejos y de cerca, y en pantalla de celular simulada (777), solo de lejos y de día. De noche se ve oscuro, como el resto del mapa: si molesta, pintarlo después de la noche. Falta un celular de verdad y tocar una casilla para ver los grados ahí.
 - Calor y frío en el cuerpo (v461): si le parece que los alces ya vuelven a la nieve lo bastante rápido. Probado: diez días sin gente en 2026, 11 y 777 antes de unir la v458 y cuatro después (los cinco alces vivos en las tres), día y medio con 8 aldeanos en la 11, un alce puesto en la sabana (volvió a la nieve en unas diez horas), guardar y abrir, y una partida vieja. Los grados de cada especie, salvo los del alce, son nuestros. Falta: un año entero y mirar una por una las que más salen de su bioma (cabra, jaguar, lobo, suricata en la 777).
 - Quiénes viven en cada nido (v457): si le alcanza con lo que dice y si se tocan bien los nidos de los árboles con el dedo. Probado en 2026, 11 y 777, con clics de verdad en los nidos de aves, en pantalla de celular simulada, con el colmenar y la madriguera de zorros armados a mano, y guardando y cargando. Recién cargada la partida, la sección de una colonia tarda un segundo de juego en aparecer (mientras, sale solo el total). Sin ver en el juego: el nido del caimán, los peces que cuidan la puesta y las golondrinas bajo un alero.
