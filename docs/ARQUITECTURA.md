@@ -255,7 +255,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - La madriguera que deja vacía la heredan otros: `emptyHole` en `world/warren.js` y `pickDen` en `world/fox-den.js`. Pasa a ser de la especie nueva, con `was: 'aardvark'` para que se siga dibujando grande.
 - **Trampa:** el que se escondió por un susto (`Flee`) volvía a esperar mientras viera al cazador, aunque estuviera echado a diez casillas, y pasaba el día sin comer. Ahora solo espera si está cerca.
 
-### Las libélulas (`world/dragonflies.js`, v417)
+### Las libélulas (`world/dragonflies.js`, v418)
 
 - La cría (`k: 'nymph'`, bajo el agua, en la laguna `L`) y la adulta (`k: 'dragonfly'`) son el mismo objeto de `grid.bugs`: al salir del agua cambia de `k` y conserva carácter, memoria y familia. `post` es la orilla del macho y `POST` su radio.
 - La cría quieta casi no la notan los peces (`wriggler`, distancia por 4,5), y deja de buscar larvas de mosca cuando en la laguna quedan menos de 20. Si se afloja cualquiera de las dos, en pocos días se extingue una de las dos especies.
@@ -264,7 +264,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 ### Las larvas de mosca (`world/maggots.js`, v412)
 
 - Los huevos (`grid.bugLife.flyEggs`) ya no se vuelven moscas: de cada uno sale una larva (`k: 'maggot'` en `grid.bugs`). `wet` dice si vive en el agua (`L`: qué laguna) o en la carne (`home`: qué cadáver). Al hacerse mosca pasa el mismo carácter, la memoria y la familia.
-- **Lo que las frena es la comida.** Las que están juntas se reparten lo que hay (`TILE_ROOM`, `meatRoom`): apretadas, crecen lento y se mueren de hambre. **Trampa (v417):** hasta la v416 no se moría casi ninguna: para seguir viva alcanza con un bocado de cada cuatro turnos (`BURN`), y con 8 lugares por casilla eso daba para más de 30 larvas juntas. Ahora manda `SHARE`: si se cambia el gasto o lo que llena un bocado, hay que rehacer la cuenta. La hembra prueba antes de poner (`roomAt` en `flies.js`) y si ya está lleno se guarda los huevos. Antes solo miraba si había algas, y los huevos de un cadáver que ya no estaba nacían igual: con aldeanos se llegaba a mil moscas en dos semanas.
+- **Lo que las frena es la comida.** Las que están juntas se reparten lo que hay (`TILE_ROOM`, `meatRoom`): apretadas, crecen lento y se mueren de hambre. **Trampa (v418):** hasta la v417 no se moría casi ninguna: para seguir viva alcanza con un bocado de cada cuatro turnos (`BURN`), y con 8 lugares por casilla eso daba para más de 30 larvas juntas. Ahora manda `SHARE`: si se cambia el gasto o lo que llena un bocado, hay que rehacer la cuenta. La hembra prueba antes de poner (`roomAt` en `flies.js`) y si ya está lleno se guarda los huevos. Antes solo miraba si había algas, y los huevos de un cadáver que ya no estaba nacían igual: con aldeanos se llegaba a mil moscas en dos semanas.
 - Los peces y los renacuajos las reciben por laguna en `P.grubs` (`pond-life.js`). La que cuelga quieta casi no se nota, y los peces grandes no entran al agua más baja. Si se afloja eso, se las comen todas y se quedan sin moscas las ranas, los murciélagos y las golondrinas.
 - **Que no se extingan:** cuando en una laguna quedan menos de 12 larvas los peces solo notan las que tienen encima, y cuando quedan menos de 9 moscas (`lone`) pasan casi todo el rato posadas en el pasto (`rest`). Una mosca posada no la buscan ni las ranas ni los que cazan volando: quien agregue un cazador tiene que respetarlo.
 - Al guardar, los cadáveres cambian de número: `rehome` vuelve a anotar las larvas y los huevos en la carne que tienen debajo. Sin eso no se contaban, y las moscas ponían otra tanda encima.
@@ -389,6 +389,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - El tornado (`src/world/tornado.js`, `grid.tornados`) y el susto del rayo (`grid.boom`) espantan por `gale`: los animales grandes y la gente con la tarea `FleeFire` (`hazardNear` en `volcano.js`), las criaturas chicas con `galeRun`. Nada de eso se guarda en la partida.
 - La mano sigue al puntero en cada cuadro (`holdStep` en `main.js`), también en pausa. El dibujo del embudo, del rayo y de la mano está en `src/render/powers.js`.
 
+- **El sol fuerte** (v417, `src/world/sun.js`): `grid.sun` es el tick hasta el que dura; no se guarda, como el resto del tiempo. Mientras está, `weatherSystem` no sortea nada y `grid.hot` queda en verdadero. La lluvia de Divinidad lo apaga. El dibujo es `src/render/sun.js`.
 - **La balanza** (v332, `src/world/balance.js`): elige a todos al tocar y la onda (`grid.balance`) los va alcanzando. Causa de muerte `balanza`: no deja cuerpo (`death.js`, `remains.js`). Una criatura nueva que viva fuera de `grid.critters`, `grid.bugs`, los nidos o las entidades con `Health` hay que sumarla en `everyone`. No se guarda: `endBalance` la termina antes de guardar.
 
 ### Bombas, meteoritos y radiación (v325)

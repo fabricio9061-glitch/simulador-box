@@ -367,7 +367,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 
 
 - **Las termitas** (v414, `termiteBody` en `render/termites.js`): la obrera pálida, de panza gorda y cabeza ámbar; el soldado más largo, con la cabeza grande color óxido y las mandíbulas afuera; las que fundan, marrones, con alas mientras vuelan. Se ve lo que llevan: una brizna o una bolita de barro. En la pared se dibujan de espaldas.
-- **Las libélulas** (v417, `dragonFrame` y `nymphFrame` en `bug-frames.js`): el macho azul y la hembra verdosa, con cuatro alas de vidrio que titilan al volar y quedan abiertas al posarse. La cría es barro oliva, con tres puntas en la cola, y crece de tamaño. La piel vacía queda pegada al tallo. En el menú, el retrato de `bug-portraits.js`.
+- **Las libélulas** (v418, `dragonFrame` y `nymphFrame` en `bug-frames.js`): el macho azul y la hembra verdosa, con cuatro alas de vidrio que titilan al volar y quedan abiertas al posarse. La cría es barro oliva, con tres puntas en la cola, y crece de tamaño. La piel vacía queda pegada al tallo. En el menú, el retrato de `bug-portraits.js`.
 - **Las larvas de mosca** (v412, `grubFrame`, `wrigglerFrame` y `grubPupaFrame` en `bug-frames.js`): en la carne, blancas y gorditas, con la onda que les corre por el lomo; se dibujan encima del cuerpo, no antes. En el agua cuelgan cabeza abajo, color barro y algo transparentes, y se doblan al nadar. Crecen de tamaño según lo que comieron. La pupa es un barrilito marrón con anillos.
 
 ## Aldeanos (v248)
