@@ -1,12 +1,12 @@
 // Íconos de lo que se construye: el mismo dibujo que se ve en el mapa, a la mitad, para la ficha de cada edificio y para la pestaña
 // Construir. Si un edificio se redibuja, su ícono cambia solo.
-import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=445';
-import { tombFrame } from '../render/tombs.js?v=445';
-import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=445';
-import { wallArt } from '../render/walls.js?v=445';
-import { framed } from '../render/build-kit.js?v=445';
-import { half } from '../render/plants.js?v=445';
-import { fitIcon } from './icons-hd.js?v=445';
+import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=447';
+import { tombFrame } from '../render/tombs.js?v=447';
+import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=447';
+import { wallArt } from '../render/walls.js?v=447';
+import { framed } from '../render/build-kit.js?v=447';
+import { half } from '../render/plants.js?v=447';
+import { fitIcon } from './icons-hd.js?v=447';
 
 function stack(w, h, ...parts) {                                            // varios dibujos en un mismo lienzo
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -21,7 +21,7 @@ function row(kind, side = kind) {
 }
 const small = c => half(framed(c));
 const ART = {
-  hut: () => small(houseFrame(1)), hut2: () => small(houseFrame(2)), hut3: () => small(houseFrame(3)),
+  hut: () => small(houseFrame(1)), hut2: () => small(houseFrame(2)), hut3: () => small(houseFrame(3)), hut3b: () => small(houseFrame('3b')),
   hall: color => small(hallFrame(color)), camp: () => small(campFrame(0)), well: () => small(wellFrame()), memorial: () => framed(tombFrame({ rite: 'bury', seed: 1 })),
   pile: () => framed(pileFrame(2, 2, 1)), stash: () => ART.pile(),
   plaza: () => half(stack(80, 80, [plazaFrame(), 0, 0], [firePitFrame(true, 0), 24, 18])),

@@ -7,12 +7,12 @@ import { hash } from '../core/rng.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { onRock } from '../world/ground.js';
 import { burrowLook } from '../world/warren.js';
-import { TILE } from './terrain-render.js?v=445';
+import { TILE } from './terrain-render.js?v=447';
 import { vnoise, lerpArr } from './noise.js';
 import { ORE, ORE_HITS } from '../world/ores.js';
 import { isTermite } from '../world/savanna.js';
-import { craterAge } from '../world/bombs.js?v=445';
-import { crackAge, canCrack } from '../world/quake.js?v=445';
+import { craterAge } from '../world/bombs.js?v=447';
+import { crackAge, canCrack } from '../world/quake.js?v=447';
 
 const G = 8;                                               // puntos por casilla (GX de ground.js)
 export const M = { NONE: 0, EARTH: 1, WET: 2, HOLE: 3, STRAW: 4, ROOT: 5, BONE: 6, DIRT: 7, TRAIL: 8, STONE: 9, PEBBLE: 10, TURF: 11,
@@ -53,6 +53,15 @@ function den(o) {
     }
     if (f < 1.9 && h + 0.5 < (1.9 - f) * (o.broken ? 0.55 : 0.32)) return say(dirt, 2.3 + h * 3, false);                    // terrones sueltos en el pasto
     if (rx && u > 0 && v > -1 && ((u - 2) / rx) ** 2 + (v / ry) ** 2 < 1) { out.m = 0; out.lift = -2; out.body = false; }  // la sombra hacia el este
+  };
+}
+// De donde sacaron barro: un hoyo playo y desparejo, mojado en el fondo, con el borde de este lado a la luz y unos terrones alrededor.
+function clayPit({ cx, foot, rx, ry, sd }) {
+  return (X, Y) => {
+    const u = (X + 0.5 - cx) / rx, v = (Y + 0.5 - foot) / ry, n = vnoise(X / 1.8, Y / 1.6, sd) - 0.5, m = u * u + v * v + n * 0.3, h = hash(X, Y, sd + 2) - 0.5;
+    if (m < 0.45) return say(v < -0.1 ? M.HOLE : M.WET, v < -0.1 ? 1 : 0.8 + v + h * 0.6);
+    if (m < 1) return say(M.WET, 2.9 + v * 1.2 - u * 0.3 + h * 0.8);
+    if (m < 2.4 && h > 0.5 - (2.4 - m) * 0.16) return say(M.WET, 3.2 + h, false);
   };
 }
 // Hormiguero: un bultito de granos de la misma tierra, no más alto que el pasto, con el agujero arriba. Alrededor quedan los granos que
@@ -289,6 +298,7 @@ export function gather(grid, tick) {
     const gone = Math.max(0, Math.floor((old - 3) * 2) / 9);              // se va deshaciendo de a medio día
     add(`sow${b.x},${b.y}`, `${n}|${gone}`, bed, { nest: true, cx: b.x * G + 4, foot: b.y * G + 5.5, rx: 4 + n * 0.55, ry: 2.9 + n * 0.36, thin: gone, sd: seed(b.x, b.y) }, [12, 12, 9, 9]);
   }
+  for (const q of grid.clayPits ?? []) add(`cly${q.x},${q.y}`, q.n, clayPit, { cx: q.x * G + 4, foot: q.y * G + 4, sd: seed(q.x, q.y), rx: 2.4 + q.n * 0.5, ry: 1.6 + q.n * 0.4 }, [7, 7, 5, 5]);   // de donde sacaron barro (world/pottery.js)
   for (const c of grid.craters ?? []) {
     const old = Math.floor(craterAge(c, tick) * 8) / 8, R = c.r * G * (1 - old * 0.3), filled = new Set(c.fill.map(i => ((i / W) | 0) * 4096 + i % W));
     add(`crt${c.seed}|${c.at}`, `${old}|${c.fill.length}`, crater, { cx: Math.round(c.x * G), foot: Math.round(c.y * G), R, old, filled, sd: c.seed }, [R * 2.1, R * 2.1, R * 1.6, R * 1.6]);

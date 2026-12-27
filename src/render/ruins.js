@@ -3,14 +3,15 @@
 // Abandonado: 1) agujeros en el techo, musgo y yuyos; 2) el techo hundido, con las varas a la vista; 3) sin techo y con las paredes mordidas;
 // 4) escombros cada vez más bajos. Quemado: paredes tiznadas y sin techo, y después escombros negros. Volteado: escombros desde el principio.
 import { BUILD } from '../world/build.js';
-import { Art, M, boulder, framed, made, nz } from './build-kit.js?v=445';
-import { buildingArt, hallArt, houseArt } from './houses.js?v=445';
-import { campArt, plazaFrame, wellArt } from './yard.js?v=445';
+import { Art, M, boulder, framed, made, nz } from './build-kit.js?v=447';
+import { buildingArt, hallArt, houseArt } from './houses.js?v=447';
+import { campArt, plazaFrame, wellArt } from './yard.js?v=447';
 import { vnoise } from './noise.js';
+import { houseLook } from '../world/pottery.js';
 
 const RUBBLE = 0.72, STONY = new Set([M.stone, M.brick, M.sand, M.cobble]), SOFT = new Set([M.straw, M.cloth, M.leaf, M.glass, M.fire]);
 const SIZE = { hall: [96, 96, 88], camp: [64, 48, 42], well: [20, 26, 24] };
-const whole = st => (st.was === 'hut' ? houseArt(st.level) : st.was === 'hall' ? hallArt(st.color ?? undefined) : st.was === 'camp' ? campArt(0, false) : st.was === 'well' ? wellArt() : buildingArt(st.was, st.color ?? undefined));
+const whole = st => (st.was === 'hut' ? houseArt(houseLook(st)) : st.was === 'hall' ? hallArt(st.color ?? undefined) : st.was === 'camp' ? campArt(0, false) : st.was === 'well' ? wellArt() : buildingArt(st.was, st.color ?? undefined));
 
 // Lo de abajo de todo en cada columna (dónde pisa) y dónde empieza la pared, sin contar el techo.
 function shape(a) {
@@ -98,10 +99,10 @@ function piece(st, snow) {
 export function ruinFrame(st, snow = 0) {
   const [w, h, foot] = SIZE[st.was] ?? [64, 64, 61], q = Math.floor(st.wear * 16) / 16 + 0.001;
   const s = { ...st, wear: Math.max(q, st.wear >= RUBBLE ? RUBBLE : 0) };
-  return { c: made(`RUIN|${st.was}|${st.level}|${st.was === 'hall' || st.was === 'barracks' ? st.color : ''}|${st.how}|${s.wear}|${(st.seed ?? 1) % 5}|${snow}`, () => piece({ ...s, seed: (st.seed ?? 1) % 5 + 1 }, snow)), w, h, foot, shade: st.was !== 'well' && st.was !== 'camp' };
+  return { c: made(`RUIN|${st.was}|${houseLook(st)}|${st.was === 'hall' || st.was === 'barracks' ? st.color : ''}|${st.how}|${s.wear}|${(st.seed ?? 1) % 5}|${snow}`, () => piece({ ...s, seed: (st.seed ?? 1) % 5 + 1 }, snow)), w, h, foot, shade: st.was !== 'well' && st.was !== 'camp' };
 }
 // Una casa con gente que el fuego alcanzó y se apagó a tiempo.
-export const scorchedHouse = (level, char, snow = 0) => { const q = Math.ceil(char * 6) / 6; return made(`CHAR|${level}|${q}|${snow}`, () => { const a = houseArt(level); soot(a, 0.25 + q * 0.6, 4); if (q > 0.3) holes(a, 0.14 + q * 0.36, 4, true); return a.done(snow, level); }); };
+export const scorchedHouse = (level, char, snow = 0) => { const q = Math.ceil(char * 6) / 6; return made(`CHAR|${level}|${q}|${snow}`, () => { const a = houseArt(level); soot(a, 0.25 + q * 0.6, 4); if (q > 0.3) holes(a, 0.14 + q * 0.36, 4, true); return a.done(snow, parseInt(level, 10)); }); };
 
 const bite = (src, k, seed, step = 1) => { const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const x = c.getContext('2d'); x.drawImage(src, 0, 0); for (let j = 0; j < c.height; j += step) for (let i = 0; i < c.width; i += step) if (vnoise(i / 5, j / 4, seed) < k) x.clearRect(i, j, step, step); return c; };
 export const ruinPlaza = wear => { const q = Math.floor(wear * 10) / 10; return made(`RPLAZA|${q}`, () => bite(plazaFrame(), 0.2 + q * 0.75, 21)); };   // el pasto se la va comiendo
