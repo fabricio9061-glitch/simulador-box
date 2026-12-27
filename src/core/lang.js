@@ -87,15 +87,17 @@ const weigh = s => { let n = 0; for (const m of s.matchAll(WORD)) n += /^\p{Lu}/
 const zhDots = s => (lang === 'zh' ? s.replace(/, */g, '，').replace(/\. *$/g, '。').replace(/\. +/g, '。').replace(/; */g, '；').replace(/: */g, '：') : s);
 
 function fill(t, m, depth) {
-  let miss = 0; const got = {};
+  let miss = 0; const got = {};                                          // un molde de una sola palabra («los {0}») no se traga una lista entera
   for (let i = 0; i < t.slots.length; i++) {
     const { n, glued, before } = t.slots[i], v = m[i + 1];
     if ((glued || before) && SUFFIX.test(v)) { got[n] = !v || lang === 'zh' ? '' : lang === 'en' ? (/s$/.test(v) ? 's' : '') : v === 'es' ? 's' : v; continue; }
     if ((glued && L.test(v[0])) || (before && L.test(v.slice(-1)))) return null;
     if (!t.out.includes(`{${n}}`)) continue;
-    const r = solve(v, depth + 1); miss += r[1] + (v.includes(' · ') || /[^.][.!?] /.test(v) ? 0.5 : 0); got[n] = lang === 'zh' ? r[0].trim() : r[0];
+    const r = solve(v, depth + 1); miss += r[1] + (v.includes(' · ') || /[^.][.!?] /.test(v) || (t.size < 5 && / y |, |[.,;:]$/.test(v)) ? 0.5 : 0); got[n] = lang === 'zh' ? r[0].trim() : r[0];
   }
-  return [t.out.replace(/\{(\d+)\}/g, (_, n) => got[n] ?? ''), miss];
+  const out = t.out.replace(/\{(\d+)\}/g, (_, n) => got[n] ?? '');
+  if (lang === 'en') return [out.replace(/\b([Aa]) (?=[aeio](?!ne\b))/g, '$1n '), miss];   // «a {0}» con elefante: «an elephant»
+  return [lang === 'pt' ? out.replace(/(^| )(de|em|por) (os?|as?) (?=\p{L}{3})/gu, (_, b, p, a) => b + { de: 'd', em: 'n', por: 'pel' }[p] + a + ' ') : out, miss];   // «medo de {0}» con «os leões»: «dos leões»
 }
 function byTemplate(s, depth) {
   let best = null, tries = 0; const seen = new Set();
@@ -150,14 +152,14 @@ function solve(s, depth = 0) {
       if (!q || q[1] > 0) { const f = byTemplate(flip(key), depth); if (f && (!q || f[1] < q[1])) q = [likeFirst(key, f[0]), f[1]]; }
       if (!q || q[1] > 0) { const p = byParts(k, depth); if (p && (!q || p[1] < q[1])) q = p; }
     }
-    if ((!q || q[1] > 0) && depth < 7) {                                 // «los girasoles», «esa vaca»: el artículo aparte
+    if ((!q || q[1] > 0.1) && depth < 7) {                               // «los girasoles», «esa vaca»: el artículo aparte (una lista ya resuelta por partes no: cada uno lleva el suyo)
       const art = /^(el|la|los|las|un|una|ese|esa|este|esta) (\p{Ll}[^.,:;·]*)$/iu.exec(key), r2 = art && ARTS[art[1].toLowerCase()][lang], rest = r2 != null && solve(art[2], depth + 1);
       const num = /^(<?[\d.,]+) (\p{Ll}[^.,:;·]*)$/u.exec(key), what = num && solve(num[2], depth + 1);   // «45 bayas»
       if (what?.[1] === 0) q = [num[1] + (lang === 'zh' ? '' : ' ') + what[0], 0];
       if (rest && rest[1] === 0) q = [likeFirst(key, (r2 === 'a ' && /^[aeiou]/i.test(rest[0]) ? 'an ' : r2) + rest[0]), 0];
     }
     if (!q || q[1] > weigh(k) * 0.5) q = [k, weigh(k)];                       // a medias es peor que en español
-    if (!r || q[1] < r[1]) r = [zhDots(a) + q[0] + zhDots(z), q[1]];
+    if (!r || q[1] < r[1]) r = [zhDots(q[0] === k ? a : a.replace(/[¡¿]/g, '')) + q[0] + zhDots(z), q[1]];   // el signo que abre es solo del español
   }
   if (lang === 'zh' && r[1] < 1) r = [zhDots(r[0]), r[1]];
   if (cache.size > 30000) cache.clear();
