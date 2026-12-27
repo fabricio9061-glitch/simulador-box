@@ -167,6 +167,12 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Un **termitero** es un hormiguero común (`grid.anthills`) parado en sabana: lo dice `isTermite(grid, a)`, no se guarda nada. Cambian el nombre, la ficha, el dibujo (`render/termites.js`, ordenado con los que caminan) y la tierra de alrededor (`richSoil`). Todo lo que hace una hormiga vale para él.
 - En la sabana pintada sin termiteros llega una reina por día (`antDay`), hasta 10.
 
+### Orcas e icebergs (`world/orcas.js`, `world/icebergs.js`, v386)
+- **Un iceberg es piso.** `bergAt(grid, x, y)` dice si ahí hay hielo que aguante; `seaAt` y `canStep` de `cold-shore.js` ya lo cuentan, así que para focas, pingüinos y osos deja de ser mar. Para todo lo demás (`seaWetAt`, peces, orcas, barcos) sigue siendo agua: nadan por debajo. Están en `critterState.bergs` y se guardan. Cuando se mueven llevan a los que tienen encima (`ICE_KINDS`).
+- **Escapar:** `refuge` elige entre un iceberg y la orilla, sin pasar por al lado del que lo corre; `lurking` dice si todavía anda cerca. `menaces` es la única lista de quién da miedo.
+- **La familia de orcas** es `pod` (un número); la guía sale de `guide()`. Las demás se acomodan a su costado y `apart` no las deja encimarse. La ola es `critterState.wash`, con sus etapas (`look`, `line`, `rush`, `catch`). No se guarda: al abrir, la piensan de nuevo.
+- **Trampa:** `logTo` (`steer.js`) sigue derecho cuando no puede doblar, aunque ahí haya tierra. Los que no pueden salir del agua tienen que revisar después del paso (`glide` en `orcas.js`).
+
 ### Los de la nieve (`world/winter-coat.js`, v380)
 
 - `NORTHERN` (`world/habitat.js`) son los que también viven en la nieve: `populate` pone ahí la primera manada. El que nació en la nieve lleva `brain.likes = B.frost`, y `kindId` lo trata como otra raza (`'deer~'`) para elegir adónde ir: su casa es la nieve y vuelve sola a ella.

@@ -15,5 +15,5 @@ export const tiredSay = (v, fem, low = WORN) => v >= FULL ? null : v >= low ? `E
 export const WANT_OF = {
   Forage: { penguin: 'juntar piedritas para el nido', monkey: 'bajar por bayas o fruta caída', toucan: 'bajar por bichos y bayas', crab: 'escarbar la arena mojada' },
   Graze: { tortoise: 'comer pasto', turtle: 'comer algas', tadpole: 'comer algas' },
-  Hunt: { scorpion: 'esperar a que pase un bicho', polar: 'cazar focas', vulture: 'buscar un animal muerto', toucan: 'robar un nido sin cuidar' },
+  Hunt: { orca: 'cazar', scorpion: 'esperar a que pase un bicho', polar: 'cazar focas', vulture: 'buscar un animal muerto', toucan: 'robar un nido sin cuidar' },
 };

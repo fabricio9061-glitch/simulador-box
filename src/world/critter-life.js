@@ -475,7 +475,7 @@ export function batDay(grid, rng, env, cs) {
 // Lo que apunta a otra criatura (la madre, el de adelante en la fila, la pareja) se guarda como índice; lo que apunta a
 // cosas que cambian (la presa, el hormiguero) no se guarda y la criatura vuelve a decidir. Las bandadas en vuelo
 // se guardan ya llegadas (o ya en el sur), y los murciélagos que andan afuera vuelven a su colonia.
-const DROP = new Set(['flock', 'prey', 'preyE', 'hill', 'last', 'skip', 'lick', 'rx', 'ry', 'rz', 'eyes', 'meal', 'slot', 'ox', 'oy', 'oz', '_lx', '_ly', '_lz', '_mt', '_cx', '_cy', '_fish']);
+const DROP = new Set(['wash', 'cool', 'flock', 'prey', 'preyE', 'hill', 'last', 'skip', 'lick', 'rx', 'ry', 'rz', 'eyes', 'meal', 'slot', 'ox', 'oy', 'oz', '_lx', '_ly', '_lz', '_mt', '_cx', '_cy', '_fish']);
 const REFS = ['mom', 'lead', 'mate', 'mate2', 'bride'];
 export function packCritters(grid) {
   const cs = grid.critterState;
@@ -503,6 +503,7 @@ export function packCritters(grid) {
     if (c.flock) { o.s = 'idle'; o.x = c.flock.tx + (c.slot ?? 0) * 0.3; o.y = c.flock.ty; o.z = 0; o.L = c.flock.L; o.t = 30; }   // ya se posaron
     if (c.k === 'anteater' && c.s === 'dig') { o.s = 'walk'; o.t = 0; }
     if (c.k === 'shark' && c.s === 'hunt') o.s = 'swim';
+    if (c.k === 'orca' && c.s !== 'rest' && c.s !== 'beached') { o.s = 'swim'; o.t = 0; o.z = 0; o.jp = 0; }
     if (o.away && o.s !== 'south') delete o.away;                      // (partidas viejas: «away» solo es para los que migraron)
     if (c.k === 'bat' && o.s !== 'hib') { o.s = 'roost'; o.prey = undefined; }
     if (c.k === 'monkey' && c.via?.length) { o.s = c.z > 0.3 ? 'tree' : 'forage'; o.t = 0; if (c.z <= 0.3) o.z = 0; }   // en camino: el camino no se guarda, lo vuelve a buscar
@@ -522,7 +523,7 @@ export function packCritters(grid) {
     packDrink(c, o);
     return o;
   });
-  const keepCs = ['lily', 'lilyId', 'year', 'seaFish', 'tad', 'arrived', 'departed', 'bred', 'told', 'lostSouth', 'trees', 'swInit', 'shoreInit', 'crabLarvae', 'turtleNests', 'turtleYouth', 'spawn', 'troops', 'troopNext', 'jaguarInit', 'food', 'roe', 'pondInit', 'lakeMore', 'relSea', 'relLake', 'caimanInit', 'seaInit', 'seaAlgae', 'sharkIn', 'batInit', 'batSupply', 'arrived2', 'heronInit', 'heronIn', 'jungleInit', 'parrotIn', 'toucanIn', 'slothIn', 'scorpionInit', 'scorpionIn', 'coldInit', 'sealIn', 'penguinIn', 'polarIn', 'penguinHome', 'penguinNests', 'penguinId', 'piranhaInit', 'tortoiseInit', 'tortNests', 'tortIn', 'whaleInit', 'whaleIn', 'krill', 'plank', 'toldKrill'];
+  const keepCs = ['lily', 'lilyId', 'year', 'seaFish', 'tad', 'arrived', 'departed', 'bred', 'told', 'lostSouth', 'trees', 'swInit', 'shoreInit', 'crabLarvae', 'turtleNests', 'turtleYouth', 'spawn', 'troops', 'troopNext', 'jaguarInit', 'food', 'roe', 'pondInit', 'lakeMore', 'relSea', 'relLake', 'caimanInit', 'seaInit', 'seaAlgae', 'sharkIn', 'batInit', 'batSupply', 'arrived2', 'heronInit', 'heronIn', 'jungleInit', 'parrotIn', 'toucanIn', 'slothIn', 'scorpionInit', 'scorpionIn', 'coldInit', 'sealIn', 'penguinIn', 'polarIn', 'bergs', 'bergId', 'bergNew', 'orcaInit', 'orcaPod', 'orcaIn', 'penguinHome', 'penguinNests', 'penguinId', 'piranhaInit', 'tortoiseInit', 'tortNests', 'tortIn', 'whaleInit', 'whaleIn', 'krill', 'plank', 'toldKrill'];
   return { v: 1, list, cs: { ...Object.fromEntries(keepCs.map(k => [k, cs[k]])), south, swSouth } };
 }
 export function unpackCritters(grid, data) {

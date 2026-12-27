@@ -155,6 +155,14 @@ const V = {
   },
   anteater: { call: (I, r) => sniffs(I, r, 4, 1300), alarm: (I, r) => growl(I, r, 95, 0.6, 1.2) },
   bat: { call: (I, r) => series(5 + Math.floor(r() * 5), () => r.in(0.03, 0.07), () => [tone({ dur: 0.022, f0: [[0, 12500], [0.022, 7200]], amp: env(0.022, 0.002, 0.014), harm: [1, 0.2] }, r)]), alarm: (I, r) => chirps(I, r, 5, 7800, 0.05, 0.02) },
+  orca: {
+    call(I, r, v) {                                                       // silbidos y quejidos agudos: cada familia tiene los suyos
+      const w = who(I, 0.1), b = 760 * w.p * (I.young ? 1.3 : 1), P = [[1, 1.5, 2.3, 1.9], [2.2, 1.4, 1.2, 2.4], [1.1, 1.15, 1.9, 1.05]][v % 3], one = (d, k) => tone({ dur: d, f0: spread(d, P.map(x => x * b * k)), amp: spread(d, [0, 0.9, 1, 0.7, 0]), harm: [1, 0.5, 0.32, 0.2, 0.1, 0.06], vib: [9, 0.012], fuzz: 0.006 }, r);
+      return mix([[0, one(0.75, 1), 0.7], [0.95, one(0.5, 1.12), 0.5]]);
+    },
+    click: (I, r) => series(16, k => 0.075 - k * 0.0036, () => [tone({ dur: 0.012, f0: [[0, 5200], [0.012, 2300]], amp: env(0.012, 0.001, 0.009), harm: [1, 0.4, 0.2] }, r)]),   // los chasquidos: escucha el eco y así ve lo que hay adelante
+    blow: (I, r) => hiss({ dur: 0.9, amp: [[0, 0], [0.03, 1], [0.2, 0.6], [0.9, 0]], bands: [[[[0, 1300], [0.25, 1900], [0.9, 900]], 0.7, 1], [4800, 0.8, 0.5]] }, r),
+  },
   whale: {
     call(I, r, v) {                                                       // quejidos largos que suben y bajan, con mucha agua en medio
       const w = who(I, 0.12), y = I.young ? 1.8 : 1, b = 170 * w.p * y, P = [[1, 1.6, 1.2, 2.3], [2.4, 1.9, 1.1, 0.9], [0.8, 0.85, 1.9, 1.5]][v % 3];

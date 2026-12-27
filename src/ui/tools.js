@@ -74,6 +74,8 @@ export const TOOLS = [
   { id: 'crab', label: 'Cangrejos', color: '#d04a3a', cat: 'life', role: 'water', bug: 'crab' },
   { id: 'caiman', label: 'Cocodrilo', color: '#5a6a2a', cat: 'life', role: 'water', bug: 'caiman' },
   { id: 'shark', label: 'Tiburón', color: '#5f636b', cat: 'life', role: 'water', bug: 'shark' },
+  { id: 'orca', label: 'Orca', color: '#1c2229', cat: 'life', role: 'water', bug: 'orca' },
+  { id: 'iceberg', label: 'Iceberg', color: '#bfe2f2', cat: 'life', role: 'water', bug: 'iceberg' },
   { id: 'whale', label: 'Ballena', color: '#2e3842', cat: 'life', role: 'water', bug: 'whale' },
   { id: 'krill', label: 'Krill', color: '#e88a7a', cat: 'life', role: 'water', bug: 'krill' },
   { id: 'owl', label: 'Búho', color: '#7a5230', cat: 'life', role: 'birds', bug: 'owl' },
@@ -113,11 +115,11 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { iconURL } from './icons.js?v=385';
-import { townIcon } from './icons-town.js?v=385';
-import { landIcon } from './icons-land.js?v=385';
-import { iconHD } from './icons-hd.js?v=385';
-import { lifeIcon } from './icons-life.js?v=385';
+import { iconURL } from './icons.js?v=386';
+import { townIcon } from './icons-town.js?v=386';
+import { landIcon } from './icons-land.js?v=386';
+import { iconHD } from './icons-hd.js?v=386';
+import { lifeIcon } from './icons-life.js?v=386';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -171,6 +173,8 @@ const TIPS = {
   heron: 'Garza: se para en la orilla de las lagunas, quieta, y ensarta ranas y renacuajos con el pico; anida arriba de un árbol cerca del agua',
   vulture: 'Buitre: anida en los riscos de la montaña y planea buscando cadáveres; limpia la carroña antes de que se pudra',
   fish: 'Peces: tocá un lago o el mar y se suman a sus peces. Cada vez que tocás sale otra especie. En tierra no pueden respirar y se mueren',
+  orca: 'Orca: vive en familia, con la hembra más vieja de guía. Come peces, pingüinos y focas; a la foca que está arriba de un iceberg la bajan entre varias, con una ola',
+  iceberg: 'Iceberg: flota a la deriva y se derrite de a poco. Ahí se suben las focas y los pingüinos para salvarse de las orcas, y los osos polares a esperar focas',
   whale: 'Ballena franca: vive en el mar abierto, sube a soplar, cuela krill con las barbas; las madres tienen la cría cerca de la costa',
   krill: 'Krill: un enjambre de krill (cada puntito es un krill con su vida que vale por miles iguales a él). Comen plancton, mudan y crecen, ponen huevos; de día bajan a lo hondo y de noche suben. Los comen ballenas, sardinas y caballas',
   shark: 'Tiburón: va en el mar, cerca de la costa; come peces y algún pato. Fuera del agua salada se muere',

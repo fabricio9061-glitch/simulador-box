@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v385 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v386 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -77,6 +77,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - Los íconos de estado (v335; desde la v342 solo en la ficha): si le gustan y si se entiende qué quiere decir cada uno.
 - Los reinos se disputan la fauna (v330): si le gusta y si pasa mucho o poco. Preparando el caso en las semillas 777, 2026 y 11 se vio cazar, pescar y llevarse un animal en tierra ajena, que los vean, el reclamo y la pelea, ganada por uno y por otro. Sin preparar nada, en 4 días de la semilla 777 se pelearon y terminaron en guerra por los animales; en la 11 solo se dieron cuenta de que la caza cercana era del vecino, y en la 2026 no pasó nada. Falta ver al rey empezar una guerra por la comida, el permiso del que la gana y la pesca en barco frente a la costa de otro.
 - Algo encimado, de a ratos (visto el 26 dic): en 2 de 9 corridas de `revisar.mjs` con aldeanos salió «mata y well» o «planta y hut» justo al terminar un edificio. Al repetirlas no volvió. No se buscó la causa.
+- Orcas e icebergs (v386): si le gustan los dibujos, y si las orcas cazan mucho o poco. Se miró en 2026, 11 y 777 varios días sin gente: las focas y los pingüinos crecen igual, y las orcas comen sobre todo peces y crías de foca. Falta: un año entero (un nacimiento de orca tarda casi un año y medio), qué hacen los pescadores al encontrarse una familia (hoy se ignoran) y escuchar los sonidos con parlantes.
 - Peces nuevos (v379): si le gustan los dibujos y si ahora le parecen suficientes. Se miró en 2026, 11 y 777 hasta 9 días: 140 a 250 peces en el mar (antes 55 a 110) y los lagos dentro de su tope. Falta un año entero, y ver si la costa sin focas ni pingüinos se llena de pez loro. En un lago con pirañas, las demás especies terminan desapareciendo (ya pasaba).
 - Nada encimado (v328): si ya no ve nada mal. En las semillas 2026, 11 y 777, con pueblos de 2 a 4 días, no quedó nada encimado; una partida guardada de la v323 se acomodó al abrirla. No se mira la copa de un árbol sobre otro árbol, ni la gente y los animales (eso es `bodies-apart.js`). Falta un pueblo grande de muchos días, con murallas y castillo ganado jugando (el castillo se probó puesto a mano).
 - La rama del perezoso (v367): si ahora le gusta. La de la v366 (un palo derecho) no.

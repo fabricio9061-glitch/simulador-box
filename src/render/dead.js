@@ -7,18 +7,18 @@
 // patas. Tierra, pasto y ramas (el oso), hojas del monte (el jaguar); lo que enterró el zorro no se ve: queda la tierra removida.
 // El cuadro se pinta una sola vez y se guarda: un muerto no se mueve.
 import { readPixels } from './read-pixels.js';
-import * as KIT from './rig-kit.js?v=385';
-import * as BODY from './body.js?v=385';
-import * as BEASTS from './beasts.js?v=385';
-import * as BIG from './bodies.js?v=385';
-import * as PRI from './primate.js?v=385';
+import * as KIT from './rig-kit.js?v=386';
+import * as BODY from './body.js?v=386';
+import * as BEASTS from './beasts.js?v=386';
+import * as BIG from './bodies.js?v=386';
+import * as PRI from './primate.js?v=386';
 import { FISH_SP } from '../world/pond-life.js';
-import { paintFish } from './fish.js?v=385';
-import * as AVI from './avian.js?v=385';
-import * as SHORE from './shore-bodies.js?v=385';
-import { critterRig } from './critter-rig.js?v=385';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=385';
-import { flesh, limb, voval, tuft } from './flesh.js?v=385';
+import { paintFish } from './fish.js?v=386';
+import * as AVI from './avian.js?v=386';
+import * as SHORE from './shore-bodies.js?v=386';
+import { critterRig } from './critter-rig.js?v=386';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=386';
+import { flesh, limb, voval, tuft } from './flesh.js?v=386';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 
@@ -179,7 +179,7 @@ function fish(o, st, rot) {
 // ('back': la especie ya sabe dibujarse patas para arriba, como las tortugas.)
 // Los que tienen el cuerpo dibujado de otra manera (aves, tortuga, cangrejo, murciélago): el mismo cuerpo, patas para arriba
 // o tumbado de costado, sin su contorno (el borde se vuelve a pintar con todo junto).
-const POSE = { seal: ['flip', 'rest', 0], penguin: ['side', 'stand', 0], turtle: ['back', 'flip', 0], tortoise: ['back', 'flip', 0], scorpion: ['flip', 'home', 0], crab: ['flip', 'home', 0], heron: ['side', 'stand', 0], eagle: ['side', 'nest', 0], vulture: ['side', 'wait', 0], owl: ['side', 'perch', 0], parrot: ['side', 'perch', 0], toucan: ['side', 'perch', 0], sloth: ['flip', 'lost', 0], swallow: ['flip', 'roost', 0], bat: ['flip', 'fly', 0.5] };
+const POSE = { orca: ['flip', 'dead', 0], seal: ['flip', 'rest', 0], penguin: ['side', 'stand', 0], turtle: ['back', 'flip', 0], tortoise: ['back', 'flip', 0], scorpion: ['flip', 'home', 0], crab: ['flip', 'home', 0], heron: ['side', 'stand', 0], eagle: ['side', 'nest', 0], vulture: ['side', 'wait', 0], owl: ['side', 'perch', 0], parrot: ['side', 'perch', 0], toucan: ['side', 'perch', 0], sloth: ['flip', 'lost', 0], swallow: ['flip', 'roost', 0], bat: ['flip', 'fly', 0.5] };
 function flipped(id, o, st, rot, blood) {
   const [how, s, z] = POSE[id] ?? ['flip', 'walk', 0];
   const c = { k: id, s, x: 5, y: 5, z, ph: o.seed, face: 1, dead: true, sex: o.sex, young: !!o.young, vf: 1, sz: o.sz ?? 1, t: 0, sp: o.sp };

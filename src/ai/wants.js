@@ -13,10 +13,10 @@ import { SETTLE_JOBS } from './jobs/settle-jobs.js';
 import { FILL_JOBS } from './jobs/fill-jobs.js';
 import { FAREWELL_JOBS } from './jobs/farewell-jobs.js';
 import { COAL_JOBS } from './jobs/coal-jobs.js';
-import { WHALE_JOBS } from './jobs/whale-jobs.js?v=385';
-import { TOGETHER_JOBS } from './jobs/together-jobs.js?v=385';
-import { RUIN_JOBS } from './jobs/ruin-jobs.js?v=385';
-import { ORDER_JOBS } from './jobs/order-jobs.js?v=385';
+import { WHALE_JOBS } from './jobs/whale-jobs.js?v=386';
+import { TOGETHER_JOBS } from './jobs/together-jobs.js?v=386';
+import { RUIN_JOBS } from './jobs/ruin-jobs.js?v=386';
+import { ORDER_JOBS } from './jobs/order-jobs.js?v=386';
 import { TEMPER_JOBS } from './temper.js';
 import { STAND_JOBS } from './stand.js';
 import { WANTS } from './critter-brain.js';
@@ -34,7 +34,7 @@ export function brainWants(brain) {
 }
 const need = v => (1 - v) ** 2;
 const SOCIAL = new Set(['penguin', 'parrot', 'toucan', 'bee', 'ant', 'duck', 'monkey', 'bat', 'swallow', 'vulture', 'pfish', 'tadpole', 'fly']);
-const AQUA = new Set(['seal', 'penguin', 'pfish', 'tadpole', 'shark', 'whale', 'krill', 'turtle', 'crab', 'frog', 'duck', 'caiman', 'heron']);
+const AQUA = new Set(['seal', 'penguin', 'pfish', 'tadpole', 'shark', 'whale', 'orca', 'krill', 'turtle', 'crab', 'frog', 'duck', 'caiman', 'heron']);
 // Criatura que no lleva la cuenta de sus ganas: se las calcula con su cuerpo y su carácter (sin tocar nada de ella).
 export function feelings(c, tick, night) {
   const m = mindOfC(c), S = sensesOf(c), hunger = c.vf ?? 1, energy = c.ve ?? 1, thirst = c.vw ?? 1;

@@ -1,8 +1,8 @@
 // Íconos 32x24 de las especies que no tienen el arte grande de hd-animals.js (mono, cocodrilo, aves, bichos...),
 // dibujados con el mismo estilo que la vaca, el zorro o el ciervo: de costado mirando a la derecha, colores planos con una
 // sombra (las patas de atrás más oscuras), sin contorno, ojo de 2x2 con brillo y apoyados abajo (fila 22-23).
-import { fitIcon } from './icons-hd.js?v=385';
-import { portrait } from '../render/portrait.js?v=385';
+import { fitIcon } from './icons-hd.js?v=386';
+import { portrait } from '../render/portrait.js?v=386';
 
 const K = '#1c1612', WHITE = '#f4f1ea';
 const eye = (R, x, y) => { R(x, y, 2, 2, K); R(x, y, 1, 1, '#ffffff'); };
@@ -118,6 +118,13 @@ const ART = {
     R(13, 10, 5, 1, g); R(14, 9, 4, 1, g); R(15, 8, 3, 1, g); R(16, 7, 2, 1, g);       // aleta de arriba
     R(18, 17, 4, 2, d); R(21, 12, 1, 3, d); R(22, 12, 1, 3, d);
     eye(R, 24, 12);
+  },
+  iceberg(R) {
+    const w = '#f6f9fd', s = '#dbe6f3', b = '#9fd2ea', d = '#6fb0d6', D = '#4f8fbe', u = '#7fd6d8', U = '#58bcc8';
+    R(3, 11, 25, 5, w); R(5, 10, 20, 1, w); R(16, 12, 9, 2, s); R(5, 14, 8, 1, s);                       // la tapa nevada
+    R(9, 7, 9, 4, w); R(11, 4, 6, 3, w); R(13, 2, 3, 2, w); R(16, 4, 3, 7, b); R(15, 2, 1, 9, s); R(18, 7, 3, 4, b);   // el pico
+    R(4, 16, 23, 3, b); R(6, 16, 3, 3, d); R(13, 17, 4, 2, d); R(21, 16, 2, 3, d); R(5, 18, 21, 1, D);   // la pared
+    R(2, 19, 27, 1, '#eaf8ff'); R(5, 20, 21, 2, u); R(8, 22, 14, 1, U);                                  // lo de abajo del agua
   },
   whale(R) {
     const k = '#2e3842', d = '#20272f', l = '#6a7682', c = '#d6d0bc';

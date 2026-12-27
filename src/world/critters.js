@@ -11,7 +11,7 @@
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
-import { strandedWhaleText } from './whaling.js?v=385';
+import { strandedWhaleText } from './whaling.js?v=386';
 import { mouthTo, meatAt, pounceOn, toNest, bringStep } from './bite.js';
 import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
 import { chorus, chorusPull, frogSuitor, hearBuzz, sharkBoss, tally } from '../ai/wild-ethology.js';
@@ -45,6 +45,8 @@ import { monkeyStep, monkeyDay, monkeyReact, monkeyScare, initMonkeys, monkeyInf
 import { jungleBirdStep, jungleBirdDay, jungleBirdReact, initJungleBirds, releaseJungleBird, jungleBirdInfo, birdScare, isJungleBird } from './jungle-birds.js';
 import { sealStep, sealDay, sealScare, initSeals, releaseSeal, sealInfo } from './seals.js';
 import { penguinStep, penguinDay, penguinNestTick, penguinScare, initPenguins, releasePenguin, penguinInfo } from './penguins.js';
+import { orcaTick, orcaDay, initOrcas, releaseOrca, orcaInfo } from './orcas.js';
+import { bergTick, bergDay, initBergs, releaseBerg } from './icebergs.js';
 import { polarStep, polarDay, polarScare, initPolars, releasePolar, polarInfo } from './polar-bears.js';
 import { scorpionStep, scorpionDay, scorpionReact, scorpionScare, initScorpions, releaseScorpion, scorpionInfo, tucked } from './scorpions.js';
 import { slothStep, slothDay, slothScare, initSloths, releaseSloth, slothInfo } from './sloths.js';
@@ -234,6 +236,8 @@ export function critterSystem(w, grid, rng, tick) {
   if (!cs.scorpionInit) { if (!wasInit) initScorpions(grid, rng, list, tick); cs.scorpionInit = true; }   // escorpiones: en una isla nueva con desierto; en una partida vieja llegan solos
   if (!cs.piranhaInit) { if (!wasInit) { const L = piranhaLake(grid, B.jungle); if (L) addPondFish(grid, L, L.tiles[0] % grid.w, (L.tiles[0] / grid.w) | 0, Math.max(8, Math.min(14, Math.round(L.size * 0.12))), rng, PIRANHA); } cs.piranhaInit = true; }
   if (!cs.whaleInit) { initSeaLife(grid, rng, list, tick, cs); cs.whaleInit = true; }   // krill y ballenas en el mar abierto (también en partidas viejas)   // garzas en las lagunas con ranas (también en partidas viejas)   // cocodrilos en los lagos grandes (también en partidas viejas)
+  if (!cs.orcaInit) { if (wasInit) grid._cold = null; initBergs(grid, rng, tick, cs); initOrcas(grid, rng, list, tick, cs); cs.orcaInit = true; }   // orcas e icebergs (también en partidas viejas)
+  bergTick(w, grid, rng, tick, cs);                                     // los icebergs se mueven, y con ellos los que tienen encima
   news = mindTick(w, list, tick) ?? news;                              // cada una: entidad con su carácter, sentidos, memoria y vida
   env.pond = pondTick(grid, list, cs); env.cs = cs;                   // quién nada en cada lago (para cazar y para huir)
   env.ring = L => ringOf(grid, L).tiles; env.frogs = L => env.pond.get(L.id)?.frogs ?? 0; env.room = L => frogRoom(grid, L);
@@ -248,7 +252,7 @@ export function critterSystem(w, grid, rng, tick) {
   const from = [];                                                       // dónde estaba cada una antes de su paso (para que no atraviese nada)
   for (const c of list) if (walker(c) && !c.aloft) from.push(c, c.x, c.y);
   for (const c of list) {
-    if (c.gone || c.away || c.k === 'krill' || c.k === 'whale') continue;   // (los que migraron están lejos, en el sur; los del mar abierto: seaTick)
+    if (c.gone || c.away || c.k === 'krill' || c.k === 'whale' || c.k === 'orca') continue;   // (los que migraron están lejos, en el sur; los del mar abierto: seaTick)
     if (c.aloft) continue;                                              // en la mano del jugador o en un tornado (powers.js)
     if (critterSwim(grid, c, tick)) continue;                           // le hundieron el suelo: nada hasta la orilla
     if (critterOut(grid, c, tick)) continue;                            // lo soltaron donde no se pisa (lava, cumbre, un muro): sale por su cuenta
@@ -287,6 +291,7 @@ export function critterSystem(w, grid, rng, tick) {
     else if (c.k === 'ring' && ++c.t >= c.life) c.gone = true;
   }
   for (let k = 0; k < from.length; k += 3) critterSolid(grid, w, from[k], from[k + 1], from[k + 2], tick);   // rodea árboles, piedras y casas (solid.js)
+  orcaTick(w, grid, rng, list, tick, env);
   seaTick(grid, rng, list, tick, env); news = env._news ?? news;        // plancton, krill y ballenas (whales.js)
   if (tick % 10 === 0) { reactions(w, grid, rng, list, tick, env); fishJumps(grid, rng, env); croaks(grid, rng, list, tick, env); news = shoreTick(w, grid, rng, tick, env, cs) ?? news; }
   news = tortoiseNests(w, grid, rng, tick, env, cs) ?? news;
@@ -304,6 +309,7 @@ export function critterSystem(w, grid, rng, tick) {
   if (tick % TICKS_PER_DAY === 1066) news = scorpionDay(grid, rng, list, tick, env, cs) ?? news;   // crecen, y los que llegan al desierto
   if (tick % 20 === 0) news = penguinNestTick(grid, rng, list, tick, cs) ?? news;
   if (tick % TICKS_PER_DAY === 1068) { const a = sealDay(grid, rng, list, tick, env, cs), b = penguinDay(grid, rng, list, tick, env, cs), p = polarDay(grid, rng, list, tick, env, cs); news = a ?? b ?? p ?? news; }   // crías, nidos y los que llegan a la costa nevada
+  if (tick % TICKS_PER_DAY === 1072) { const a = orcaDay(grid, rng, list, tick, env, cs), b = bergDay(grid, rng, tick, cs); news = a ?? b ?? news; }
   if (tick % TICKS_PER_DAY === 1080) news = pondDay(grid, rng, list, tick, env, cs) ?? news;   // desove, alevines, renacuajos, hielo y sequía
   if (tick % TICKS_PER_DAY === 1100) news = lilyDay(grid, rng, list, env, cs) ?? news;   // los nenúfares crecen y llegan a otros lagos
   if (tick % TICKS_PER_DAY === 1070) news = jaguarDay(w, grid, rng, list, tick, env, cs) ?? news;
@@ -1804,7 +1810,7 @@ export function critterNear(grid, x, y, r = 0.8) {
   for (const c of grid.critters ?? []) {
     if (c.k === 'ring' || c.gone || (c.k === 'crab' && c.s === 'hib') || (c.k === 'scorpion' && c.s === 'ride') || batHidden(c)) continue;   // los escondidos también se pueden tocar
     if (c.k === 'whale' || (c.k === 'stranded' && c.what === 'whale')) { const d = bodyDist(c, x, y) * 0.5; if (d < bd) { bd = d; best = c; } continue; }   // la ballena: todo el cuerpo
-    if (c.k === 'shark' || (c.k === 'caiman' && !c.young && c.s !== 'bask' && c.s !== 'nest' && tileI(grid, c.x, c.y) >= 0 && grid.lakeWet?.[tileI(grid, c.x, c.y)])) {   // largos y vistos desde arriba: se los toca en cualquier parte del cuerpo
+    if (c.k === 'shark' || (c.k === 'orca' && c.s !== 'spy') || (c.k === 'caiman' && !c.young && c.s !== 'bask' && c.s !== 'nest' && tileI(grid, c.x, c.y) >= 0 && grid.lakeWet?.[tileI(grid, c.x, c.y)])) {   // largos y vistos desde arriba: se los toca en cualquier parte del cuerpo
       const hx = c.hx ?? c.face ?? 1, hy = c.hy ?? 0, dx = x - c.x, dy = y - c.y, k = clamp(dx * hx + dy * hy, -1, 1), d = Math.hypot(dx - hx * k, dy - hy * k) + 0.05; if (d < bd) { bd = d; best = c; } continue;
     }
     const d = Math.hypot(c.x + (c.ox ?? 0) - x, c.y + (c.oy ?? 0) - c.z - (c.oz ?? 0) - (c.k === 'owl' || c.k === 'eagle' ? 0.3 : c.k === 'duck' ? 0.2 : 0.1) - y) * (c.k === 'eagle' && c.s !== 'nest' ? 0.6 : 1);
@@ -1873,6 +1879,7 @@ function infoText(grid, best) {
   if (isJungleBird(best)) return jungleBirdInfo(grid, best);
   if (best.k === 'seal') return sealInfo(grid, best);
   if (best.k === 'penguin') return penguinInfo(grid, best);
+  if (best.k === 'orca') return orcaInfo(grid, best);
   if (best.k === 'polar') return polarInfo(grid, best);
   if (best.k === 'scorpion') return scorpionInfo(grid, best);
   if (best.k === 'sloth') return slothInfo(grid, best);
@@ -1890,7 +1897,7 @@ function infoText(grid, best) {
 }
 export const caveBats = (grid, k) => { const c = grid.caves?.[k]; if (!c) return 0; if (!grid.critterState?.batInit?.[k]) return batsOf(c, k); let n = 0; for (const b of grid.critters ?? []) if (b.k === 'bat' && !b.gone && b.cave === k) n++; return n; };   // los que viven ahí, uno por uno
 export function critterCounts(grid) {
-  const c = { duck: 0, duckling: 0, frog: 0, owl: 0, bat: 0, colonies: 0, eagle: 0, vulture: 0, heron: 0, swallow: 0, shark: 0, anteater: 0, scorpion: 0, crab: 0, turtle: 0, tortoise: 0, hatchling: 0, monkey: 0, parrot: 0, toucan: 0, sloth: 0, seal: 0, penguin: 0, polar: 0, piranha: 0, jaguar: 0, caiman: 0, young: 0, whale: 0, calf: 0, krill: 0 };
+  const c = { duck: 0, duckling: 0, frog: 0, owl: 0, bat: 0, colonies: 0, eagle: 0, vulture: 0, heron: 0, swallow: 0, shark: 0, anteater: 0, scorpion: 0, crab: 0, turtle: 0, tortoise: 0, hatchling: 0, monkey: 0, parrot: 0, toucan: 0, sloth: 0, seal: 0, penguin: 0, polar: 0, piranha: 0, jaguar: 0, caiman: 0, young: 0, whale: 0, calf: 0, orca: 0, krill: 0 };
   for (const x of grid.critters ?? []) {
     if (x.gone) continue;
     if (x.k === 'duck') x.young ? c.duckling++ : c.duck++;
@@ -2004,6 +2011,8 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
   if (kind === 'parrot' || kind === 'toucan') return releaseJungleBird(grid, kind, x, y, rng, grid.tickNow ?? 0);
   if (kind === 'seal') return releaseSeal(grid, x, y, rng, grid.tickNow ?? 0);
   if (kind === 'penguin') return releasePenguin(grid, x, y, rng, grid.tickNow ?? 0);
+  if (kind === 'orca') return releaseOrca(grid, x, y, rng, grid.tickNow ?? 0);
+  if (kind === 'iceberg') return releaseBerg(grid, x + 0.5, y + 0.5, rng, grid.tickNow ?? 0);
   if (kind === 'polar') return releasePolar(grid, x, y, rng, grid.tickNow ?? 0);
   if (kind === 'sloth') return releaseSloth(grid, x, y, rng, grid.tickNow ?? 0);
   if (kind === 'heron') return releaseHeron(grid, list, x, y, rng, grid.tickNow ?? 0);
@@ -2500,6 +2509,11 @@ function sharkStep(grid, rng, o, tick, cs) {
     if ((o.vf ?? 1) >= 0.98 || own.car.meat <= 0.5) { o.s = 'swim'; o.fedAt = tick; }
     return;
   } else if (o.s === 'feed') o.s = 'swim';
+  if (tick % 15 === 0 && (o.orcaAt ?? 0) < tick) {                       // orcas cerca: el tiburón deja todo y se va lejos (les tiene terror)
+    const q = grid.critters.find(c => c.k === 'orca' && !c.gone && c.s !== 'beached' && Math.hypot(c.x - o.x, c.y - o.y) < 7);
+    if (q) { o.prey = null; o._fish = null; o.s = 'swim'; const a = Math.atan2(o.y - q.y, o.x - q.x); for (let k = 0; k < 8; k++) { const b = a + (rng() - 0.5) * k * 0.5, x = o.x + Math.cos(b) * 9, y = o.y + Math.sin(b) * 9; if (seaWet(grid, x, y) && swimClear(grid, o.x, o.y, x, y)) { o.tx = x; o.ty = y; o.t = 260; o.orcaAt = tick + 200; o.scram = tick + 200; break; } } }
+  }
+  if (tick < (o.scram ?? 0)) { if (cruise(grid, o, o.tx, o.ty, 0.055)) o.scram = 0; return; }
   if (o.s === 'hunt') {
     const P = o.prey, c = P?.c, e = P?.e;
     const pos = c ? (!c.gone && !c.flock && (c.z ?? 0) <= 0.3 && seaWet(grid, c.x, c.y) ? [c.x, c.y] : null)

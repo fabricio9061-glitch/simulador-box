@@ -9,6 +9,7 @@ import { ate, mealFrac, taste } from '../ai/diet.js';
 import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
 import { burst } from '../core/fx.js';
+import { bergAt, bergsOf, bergById, firm, spotOn, radius } from './icebergs.js';
 import { findPath } from '../ai/pathfinding.js';
 
 export const NEAR = 7, SNOWY = 1;                                                   // hasta cuántas casillas de la nieve la orilla es fría
@@ -52,9 +53,10 @@ export function coldShore(grid) {
   }
   return (grid._cold = { v, sea, land, back, far, set: new Set(land) });
 }
-export const seaAt = (grid, x, y) => { const i = at(grid, x, y), L = i >= 0 && grid.lakeWet?.[i] ? grid.lakes[grid.lakeId[i]] : null; return !!L?.sea; };
+// Arriba de un iceberg no hay mar: es piso (icebergs.js).
+export const seaAt = (grid, x, y) => { if (bergAt(grid, x, y)) return false; const i = at(grid, x, y), L = i >= 0 && grid.lakeWet?.[i] ? grid.lakes[grid.lakeId[i]] : null; return !!L?.sea; };
 const dry = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) && grid.terrainPassable(X, Y); };
-export const canStep = (grid, x, y) => seaAt(grid, x, y) || dry(grid, x, y);
+export const canStep = (grid, x, y) => seaAt(grid, x, y) || bergAt(grid, x, y) != null || dry(grid, x, y);
 // ¿Se llega nadando derecho?
 export function swimLine(grid, x0, y0, x1, y1) {
   const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.6);
@@ -96,6 +98,34 @@ export function landingNear(grid, rng, o, r, like = () => 0) {
   }
   return best;
 }
+// El iceberg que más le conviene para subirse, hasta r casillas. like: cuánto le atrae ese lugar. { x, y, ice } o null.
+export function iceNear(grid, rng, o, r, like = () => 0) {
+  let best = null, bs = 1e9;
+  for (const b of bergsOf(grid)) {
+    if (!firm(b) || Math.hypot(b.x - o.x, b.y - o.y) - radius(b) > r) continue;
+    for (let k = 0; k < 3; k++) {
+      const p = spotOn(b, rng, o); if (!p) continue;
+      const s = Math.hypot(p[0] - o.x, p[1] - o.y) - like(b, p[0], p[1]) + rng(); if (s < bs) { bs = s; best = { x: p[0], y: p[1], ice: b.id }; }
+    }
+  }
+  return best;
+}
+export const iceOf = (grid, o) => bergAt(grid, o.x, o.y, 1.02);
+// Adónde salir del agua cuando lo persiguen: un iceberg o la orilla fría, lo que tenga más a mano sin pasarle por al lado al que lo corre.
+export function refuge(grid, rng, o, from) {
+  const cut = (x, y) => { const mine = Math.hypot(x - o.x, y - o.y), his = Math.hypot(x - from.x, y - from.y); return his < mine ? -(mine - his) * 2 - 3 : 0; };
+  const a = iceNear(grid, rng, o, 14, (b, x, y) => cut(x, y)), l = landingNear(grid, rng, o, 12, (i, x, y) => cut(x, y)), d = p => (p ? Math.hypot(p.x - o.x, p.y - o.y) - cut(p.x, p.y) : 1e9);
+  return d(a) <= d(l) ? a : l;
+}
+// El que se subió a un iceberg escapando: ¿sigue abajo lo que lo corría? (orcas y tiburones, a la vista)
+export const lurking = (w, grid, o, tick, r = 9) => menaces(w ?? grid._w, grid, tick).some(m => m.wet && Math.hypot(m.x - o.x, m.y - o.y) < r);
+// Salió del agua de un salto, o se tiró: el arco del salto (o.z). Los pingüinos toman carrera desde abajo y saltan parados arriba del hielo.
+export function hopStep(grid, o, high) {
+  const ice = bergAt(grid, o.x, o.y)?.id ?? 0;
+  if ((o.ice ?? 0) !== ice) { if (!o.aloft) { o.hop = 16; burst(o.x, o.y, 'splash'); } o.ice = ice || undefined; }
+  if (o.hop > 0) { o.hop--; o.z = Math.sin(o.hop / 16 * Math.PI) * high; if (!o.hop) o.z = 0; }
+}
+export { bergById, bergsOf, firm };
 // El agua que toca esa casilla de orilla.
 export function seaBy(grid, x, y, r = 3) {
   const X = Math.floor(x), Y = Math.floor(y); let best = null, bd = 1e9;
@@ -156,7 +186,7 @@ export function chaseFish(grid, rng, o, { v, reach, odds, cause, kg }, tick) {
   const mf = Math.max(0.12, mealFrac(o.k, id, f.sz ?? 1)); die(f, cause); fed(o, mf); ate(o, id, true, mf); o.fedAt = tick; burst(f.x, f.y, 'splash');
   return 'got';
 }
-// Quién anda cerca que dé miedo: gente, cazadores grandes y osos polares en tierra; tiburones en el agua. Una sola lista para todos, cada 10 ticks.
+// Quién anda cerca que dé miedo: gente, cazadores grandes y osos polares en tierra; tiburones y orcas en el agua. Una sola lista para todos, cada 10 ticks.
 export function menaces(w, grid, tick) {
   const T = Math.floor(tick / 10); if (grid._menace?.T === T) return grid._menace.out;
   const out = [];
@@ -168,7 +198,7 @@ export function menaces(w, grid, tick) {
   }
   for (const c of grid.critters) if (!c.gone && !c.young) {
     if (c.k === 'polar' && c.s !== 'rest' && c.s !== 'eat') out.push({ x: c.x, y: c.y, c, k: 'polar', noise: c.s === 'wait' ? 0.4 : c.s === 'stalk' ? 1 : 2.5 });
-    else if (c.k === 'shark' && c.s !== 'beached') out.push({ x: c.x, y: c.y, c, k: 'shark', noise: 1, wet: true });
+    else if ((c.k === 'shark' || c.k === 'orca') && c.s !== 'beached') out.push({ x: c.x, y: c.y, c, k: c.k, noise: c.k === 'orca' ? 1.6 : 1, wet: true });
   }
   grid._menace = { T, out };
   return out;

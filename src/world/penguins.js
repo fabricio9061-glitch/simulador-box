@@ -4,6 +4,7 @@
 // · A los pichones, grises y de plumón, los cuida uno de los padres. Más grandes se juntan entre todos en una guardería, y los dos padres
 //   salen a pescar. El que llega les da de comer de lo que trae en el buche.
 // · Pescan de día, cerca de la costa: peces chicos y krill. De noche duermen juntos. En la nieve, para ir más rápido, se tiran de panza.
+// · En el agua los cazan las orcas y los tiburones: toman velocidad y saltan arriba de un iceberg. Antes de volver a tirarse miran un buen rato.
 // Los de verdad y los osos polares viven en polos opuestos y nunca se ven; en esta isla sí.
 import { TICKS_PER_DAY } from '../core/time.js';
 import { PHASE_DAYS } from './climate.js';
@@ -15,7 +16,7 @@ import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { dangerAt } from '../ai/mind.js';
 import { bond } from '../ai/relations.js';
-import { coldShore, seaAt, amble, goTo, swimSpot, landingNear, seaBy, catchNear, chaseFish, searchSpot, menaces, ENOUGH } from './cold-shore.js';
+import { coldShore, seaAt, amble, goTo, swimSpot, landingNear, seaBy, catchNear, chaseFish, searchSpot, menaces, iceNear, iceOf, refuge, lurking, hopStep, ENOUGH } from './cold-shore.js';
 
 const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
 const HATCH = 2.3 * DAY, GUARD = 1.4 * DAY, FLEDGE = 5 * DAY, CHILL = 0.35 * DAY;   // los huevos nacen, los dejan en la guardería, van al mar; cuánto aguantan sin nadie encima
@@ -46,11 +47,12 @@ const mateHome = (o, N) => o.mate && !o.mate.gone && o.mate.nid === o.nid && !!N
 const kidsOf = (grid, N) => grid.critters.filter(c => c.k === 'penguin' && c.young && !c.gone && c.nid === N.id);
 
 export function penguinStep(w, grid, rng, o, tick, env) {
+  hopStep(grid, o, 0.55);
   const cs = grid.critterState, wet = seaAt(grid, o.x, o.y), N = nestOf(cs, o);
   o.slide = false;
   if ((tick + (o.e ?? 0)) % 10 === 0 && o.s !== 'flee' && alarm(w, grid, rng, o, tick, env, wet)) return;
   if (o.s === 'flee') {
-    if (goTo(grid, o, o.tx, o.ty, 0.034, HUNT) || --o.t <= 0) { o.s = seaAt(grid, o.x, o.y) ? 'swim' : 'stand'; o.t = 40; o.tx = o.x; o.ty = o.y; }
+    if (goTo(grid, o, o.tx, o.ty, 0.034, HUNT) || --o.t <= 0) { o.s = seaAt(grid, o.x, o.y) ? 'swim' : 'stand'; o.t = 40; if (o.safe && iceOf(grid, o)) { o.t = 200 + Math.floor(rng() * 160); (grid.eth ??= {}).pinguinoSalvado = (grid.eth.pinguinoSalvado ?? 0) + 1; } o.safe = false; o.tx = o.x; o.ty = o.y; }
     o.slide = !wet && frostTile(grid, Math.floor(o.y) * grid.w + Math.floor(o.x)); return;
   }
   if (o.young && !o.sea) { chickStep(grid, rng, o, N, tick, env, cs); return; }
@@ -75,6 +77,8 @@ function toSea(grid, rng, o) {
 }
 // Qué hace ahora, parado en la colonia.
 function think(grid, rng, o, N, tick, env, cs) {
+  const berg = iceOf(grid, o);
+  if (berg && (lurking(null, grid, o, tick) || rng() < 0.45 && (o.vf ?? 1) > 0.3)) { o.s = 'stand'; o.t = 120 + Math.floor(rng() * 160); if (rng() < 0.4) o.face = -(o.face ?? 1); return; }   // arriba del hielo: mira el agua antes de tirarse
   const C = colony(grid, cs), hunger = o.vf ?? 1, season = (env.phase === 3 && env.sd >= 3) || (env.phase === 0 && env.sd < 4);
   if (N && gap(o, N) < 1.2) {
     const kids = kidsOf(grid, N), small = kids.some(c => tick - (c.born ?? 0) < GUARD);
@@ -146,6 +150,7 @@ function atSea(grid, rng, o, N, tick, env, cs, wet) {
     const p = swimSpot(grid, rng, o, 8, 'home'); if (p) { [o.tx, o.ty] = p; o.t = 300; return; }
   }
   if ((o.vf ?? 1) < 0.94 && hunt(grid, o, (o.vf ?? 1) < 0.5 ? 22 : 10)) return;
+  if ((o.vf ?? 1) > 0.6 && rng() < 0.12) { const up = iceNear(grid, rng, o, 8); if (up) { walk(o, up.x, up.y, 'ice', 500); return; } }   // un rato arriba de un iceberg
   const p = ((o.vf ?? 1) < 0.8 ? searchSpot(grid, rng, o, 'penguin', tick) : null) ?? swimSpot(grid, rng, o, 7, null) ?? seaBy(grid, o.x, o.y, 3);
   if (p) { [o.tx, o.ty] = p; o.t = 360; }
 }
@@ -177,6 +182,9 @@ export function penguinScare(grid, rng, o, from, tick) {
   scared(o, from.x, from.y, tick, from.k ?? null, 0.5); o.fish = null; o.go = null; o.stone = false; o.squawk = tick + 60;
   const wet = seaAt(grid, o.x, o.y), a = Math.atan2(o.y - from.y, o.x - from.x);
   if (o.young && !o.sea && !wet) { o.s = 'walk'; o.tx = o.x + Math.cos(a) * 1.5; o.ty = o.y + Math.sin(a) * 1.5; if (!free(grid, o.tx, o.ty)) { o.tx = o.x; o.ty = o.y; } o.t = 120; return; }
+  o.safe = false;
+  const up = wet && (from.k === 'shark' || from.k === 'orca') ? refuge(grid, rng, o, from) : null;
+  if (up) { o.s = 'flee'; o.tx = up.x; o.ty = up.y; o.t = 420; o.safe = true; return; }        // de un salto arriba de un iceberg, o a la orilla
   const p = wet ? swimSpot(grid, rng, o, 7, 'home') : seaBy(grid, o.x, o.y, 6) ?? [o.x + Math.cos(a) * 3, o.y + Math.sin(a) * 3];
   if (p) { o.s = 'flee'; [o.tx, o.ty] = p; o.t = 220; }
 }
@@ -242,8 +250,8 @@ export function releasePenguin(grid, x, y, rng, tick) {
 // ---- la ficha ----
 export function penguinDoing(c, tick) {
   if (c.fish) return 'persiguiendo un pez bajo el agua';
-  if (c.s === 'walk') return { sea: c.slide ? 'deslizándose de panza hacia el mar' : 'caminando hacia el mar, a pescar', home: 'volviendo a la colonia', pick: 'buscando una piedrita para el nido', put: 'llevando una piedrita al nido', steal: 'yendo a robarle una piedrita al vecino', feed: 'yendo a darle de comer a su pichón' }[c.go] ?? 'caminando por la colonia';
+  if (c.s === 'walk') return { sea: c.slide ? 'deslizándose de panza hacia el mar' : 'caminando hacia el mar, a pescar', home: 'volviendo a la colonia', pick: 'buscando una piedrita para el nido', put: 'llevando una piedrita al nido', steal: 'yendo a robarle una piedrita al vecino', feed: 'yendo a darle de comer a su pichón', ice: 'yendo a treparse a un iceberg' }[c.go] ?? 'caminando por la colonia';
   if ((c.gift ?? 0) > tick) return 'saludando a su pareja con una reverencia';
-  return { swim: 'pescando cerca de la costa', stand: c.young && !c.sea ? 'en la guardería, con los otros pichones' : 'parado en la colonia', sit: 'echado en el nido, dándoles calor a los suyos', sleep: 'durmiendo', feed: 'dándole de comer a su pichón', nest: 'en el nido, abajo de su padre o su madre', flee: '¡escapando!' }[c.s] ?? 'en la colonia';
+  return { swim: 'pescando cerca de la costa', stand: c.ice ? 'arriba de un iceberg, mirando el agua antes de tirarse' : c.young && !c.sea ? 'en la guardería, con los otros pichones' : 'parado en la colonia', sit: 'echado en el nido, dándoles calor a los suyos', sleep: c.ice ? 'durmiendo arriba de un iceberg' : 'durmiendo', feed: 'dándole de comer a su pichón', nest: 'en el nido, abajo de su padre o su madre', flee: c.safe ? '¡escapando! Va a saltar arriba de un hielo o de la orilla' : '¡escapando!' }[c.s] ?? 'en la colonia';
 }
-export const penguinInfo = (grid, c) => `<strong>${c.young ? (c.sea ? 'Pingüino joven' : 'Pichón de pingüino') : 'Pingüino'}</strong>${penguinDoing(c, grid.tickNow ?? 0)} · Come peces chicos y krill. Hace el nido con piedritas, y la pareja empolla y pesca por turnos. Los pichones más grandes se juntan en una guardería. Lo cazan el oso polar y el tiburón`;
+export const penguinInfo = (grid, c) => `<strong>${c.young ? (c.sea ? 'Pingüino joven' : 'Pichón de pingüino') : 'Pingüino'}</strong>${penguinDoing(c, grid.tickNow ?? 0)} · Come peces chicos y krill. Hace el nido con piedritas, y la pareja empolla y pesca por turnos. Los pichones más grandes se juntan en una guardería. Lo cazan el oso polar, la orca y el tiburón. Para salvarse de los del agua salta arriba de un iceberg`;

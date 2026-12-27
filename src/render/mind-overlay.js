@@ -47,7 +47,7 @@ let EATER = null, NOSE_NOW = null, WIND = null, WORDS_NOW = null;
 // solo puede oler el aire cuando sube a respirar. Los peces sienten el agua que se mueve y la huelen; el krill siente el
 // agua. El murciélago se guía por su eco. La víbora huele con la lengua, siente el suelo temblar y oye poco (por la
 // mandíbula). De las aves de la isla, la que usa el olfato es el buitre (huele la carroña); las demás se guían por la vista y el oído.
-const HEAR_TXT = { whale: 'Oye hasta acá (bajo el agua el sonido llega lejos)', pfish: 'Siente y huele el agua hasta acá', shark: 'Siente y huele el agua hasta acá',
+const HEAR_TXT = { orca: 'Oye hasta acá: hace chasquidos y escucha el eco', whale: 'Oye hasta acá (bajo el agua el sonido llega lejos)', pfish: 'Siente y huele el agua hasta acá', shark: 'Siente y huele el agua hasta acá',
   tadpole: 'Siente el agua moverse hasta acá', krill: 'Siente el agua moverse hasta acá', bat: 'Su eco le llega hasta acá', snake: 'Siente el suelo temblar hasta acá (oye poco)' };
 const NOSE_TXT = { snake: 'Huele con la lengua hasta acá', vulture: 'Huele la carroña hasta acá', whale: 'Huele el aire hasta acá (al respirar)' };
 const senseWords = k => [HEAR_TXT[k] ?? 'Oye hasta acá', NOSE_TXT[k] ?? 'Huele hasta acá'];
