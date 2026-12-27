@@ -1,9 +1,9 @@
 // El retrato de las criaturas chicas para el menú, la ficha y los contadores: es su mismo cuerpo del mapa, quieto.
 // Así un ícono nunca queda distinto del animal que se ve en la isla. (Los animales grandes: beastFrame de beasts.js.)
-import { critterRig } from './critter-rig.js?v=429';
-import { drawWhale } from './whale.js?v=429';
-import { half } from './plants.js?v=429';
-import { BUGS, bugPortrait } from './bug-portraits.js?v=429';
+import { critterRig } from './critter-rig.js?v=434';
+import { drawWhale } from './whale.js?v=434';
+import { half } from './plants.js?v=434';
+import { BUGS, bugPortrait } from './bug-portraits.js?v=434';
 import { FISH_ID } from '../data/foodweb.js';
 
 // cómo posa cada una (los datos que su dibujo lee de la criatura)
@@ -12,7 +12,7 @@ const POSE = {
   jaguar: { s: 'idle' }, anteater: { s: 'idle' }, monkey: { s: 'idle' }, caiman: { s: 'idle' }, tortoise: { s: 'idle' },
   duck: { s: 'idle', land: 1 }, owl: { s: 'perch' }, eagle: { s: 'nest' }, vulture: { s: 'nest' }, heron: { s: 'stand' }, swallow: { s: 'fly', z: 1 }, bat: { s: 'fly', z: 1 },
   parrot: { s: 'perch' }, toucan: { s: 'perch' }, sloth: { s: 'hang', z: 1 },
-  fish: { p: 0.5 }, ...Object.fromEntries(FISH_ID.map((id, sp) => [id, { k: 'fish', p: 0.5, sp }])), frog: { s: 'idle' }, turtle: { s: 'walk' }, scorpion: { s: 'wait' }, crab: { s: 'chase' }, shark: { s: 'swim' }, orca: { s: 'swim' },
+  fish: { p: 0.5 }, ...Object.fromEntries(FISH_ID.map((id, sp) => [id, { k: 'fish', p: 0.5, sp }])), frog: { s: 'idle' }, turtle: { s: 'walk' }, scorpion: { s: 'wait' }, mole: { s: 'walk' }, crab: { s: 'chase' }, shark: { s: 'swim' }, orca: { s: 'swim' },
 };
 function whale() {
   const c = document.createElement('canvas'); c.width = 160; c.height = 80;

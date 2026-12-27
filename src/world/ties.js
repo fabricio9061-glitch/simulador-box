@@ -3,10 +3,10 @@
 // La relación se guarda de los dos lados. En a.relations[b], «taken» es lo que la gente de b sacó en la tierra de a, y «rights», lo que a le deja sacar a b.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalsOf, realmId, realmName, townsOf, rankLabel } from './realm.js?v=429';
-import { temperOf } from './society.js?v=429';
+import { capitalsOf, realmId, realmName, townsOf, rankLabel } from './realm.js?v=434';
+import { temperOf } from './society.js?v=434';
 import { nameOf } from './family.js';
-import { SOME, THE, grudgeText } from './claims.js?v=429';
+import { SOME, THE, grudgeText } from './claims.js?v=434';
 import { ITEM_NAMES } from './build.js';
 
 const TRUCE = 6 * TPD, id = v => v.id ?? 0, name = v => factionOf(v).name, thing = k => ITEM_NAMES[k] ?? SOME[k] ?? k;

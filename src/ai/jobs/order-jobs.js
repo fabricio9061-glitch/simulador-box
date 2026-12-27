@@ -2,23 +2,24 @@
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
-import { jolt, squareUp, toeToToe } from '../../world/melee.js?v=429';
+import { jolt, squareUp, toeToToe } from '../../world/melee.js?v=434';
 import { TICKS_PER_DAY } from '../../core/time.js';
 import { burst } from '../../core/fx.js';
 import { nameOf } from '../../world/family.js';
-import { force } from '../../world/claims.js?v=429';
-import { blow, gap, humOf, swing } from '../../world/brawl.js?v=429';
-import { temperOf } from '../../world/society.js?v=429';
-import { ASKS, commanded, mercy, plead, settled, shields, toCommand } from '../../world/orders.js?v=429';
+import { force } from '../../world/claims.js?v=434';
+import { blow, gap, humOf, swing } from '../../world/brawl.js?v=434';
+import { temperOf } from '../../world/society.js?v=434';
+import { ASKS, commanded, mercy, plead, settled, shields, toCommand } from '../../world/orders.js?v=434';
 
 const at = (w, e) => w.get(e, 'Position');
 const face = (w, e, o) => { const p = at(w, e), q = at(w, o); p.dir = 'side'; if (Math.abs(q.x - p.x) > 0.1) p.face = q.x > p.x ? 1 : -1; };
 // Se le acerca. true si ya está al lado, null si no hay cómo.
 function reach(ctx, e, o, job, run) {
   const { w, grid, tick } = ctx, m = w.get(e, 'Mover');
-  if (gap(w, e, o) <= 1.5) { m.path.length = 0; m.run = false; return true; }
+  if (gap(w, e, o) <= (job.beside ? 2.4 : 1.5)) { m.path.length = 0; m.run = false; return true; }
   if (!m.path.length || tick >= (job.repathAt ?? 0)) {
     const [x, y] = tileOf(at(w, e)), [tx, ty] = tileOf(at(w, o)), path = findPath(grid, x, y, tx, ty, { adjacent: true, maxNodes: 5000 });
+    if (path && !path.length && gap(w, e, o) <= 2.4) { job.beside = true; return true; }   // en la casilla de al lado, en diagonal: ya está; lo que falta lo camina squareUp
     if (!path || (!path.length && (job.stuck = (job.stuck ?? 0) + 1) > 20)) return null;
     m.path = path; job.repathAt = tick + 18;
   }

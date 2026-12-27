@@ -8,10 +8,10 @@ import { nameOf } from '../../world/family.js';
 import { factionOf } from '../../world/kingdoms.js';
 import { bond } from '../../world/social.js';
 import { mindOf } from '../mind.js';
-import { jolt, squareUp, toeToToe } from '../../world/melee.js?v=429';
-import { dropSite, grabAt } from '../../world/encroach.js?v=429';
-import { blow, swing } from '../../world/brawl.js?v=429';
-import { SOME, THE, force, log, offend, sentAway } from '../../world/claims.js?v=429';
+import { jolt, squareUp, toeToToe } from '../../world/melee.js?v=434';
+import { dropSite, grabAt } from '../../world/encroach.js?v=434';
+import { blow, swing } from '../../world/brawl.js?v=434';
+import { SOME, THE, force, log, offend, sentAway } from '../../world/claims.js?v=434';
 
 const over = k => (k === 'game' || k === 'fish' ? THE[k] : SOME[k]);            // "se pelearon por la caza"
 const spotOf = (w, e) => w.get(e, 'Position');
@@ -27,10 +27,11 @@ export const CLAIM_JOBS = {
       if (!job.ok || !w.has(o, 'Health') || ++job.t > 600) return 'FAIL';
       const ob = w.get(o, 'Brain'), A = ob.job?.abroad, p = spotOf(w, e), q = spotOf(w, o), d = Math.hypot(p.x - q.x, p.y - q.y);
       if (!A) return 'DONE';                                              // ya se fue
-      if (d > 1.5) {
+      if (d > (job.beside ? 2.4 : 1.5)) {
         if (!m.path.length || tick >= (job.repathAt ?? 0)) {
           const [x, y] = tileOf(p), [tx, ty] = tileOf(q), path = findPath(grid, x, y, tx, ty, { adjacent: true, maxNodes: 5000 });
           if (!path) return 'FAIL';
+          if (!path.length && d <= 2.4) job.beside = true;                // en la casilla de al lado, en diagonal: ya está; lo que falta lo camina squareUp
           m.path = path; job.repathAt = tick + 25;
           if (!path.length && (job.stuck = (job.stuck ?? 0) + 1) > 8) return 'FAIL';
         }
