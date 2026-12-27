@@ -179,7 +179,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 
 ## La interfaz
 
-- Todo en español rioplatense (vos). Textos cortos.
+- El juego se escribe en español rioplatense (vos), con textos cortos, y se muestra también en inglés, portugués de Brasil y chino simplificado (27 dic: «agregar mas idiomas al juego porque creo que steam lo pide»). Cada texto nuevo lleva su línea en los tres diccionarios de `src/idiomas/`. Ver [IDIOMAS.md](IDIOMAS.md).
 - Tiene que andar cómoda en **celular y en PC**. En los dos los menús son bajos: nada que tape media pantalla (2026-12-24, lo pidió primero para el celular y después para la PC).
 - **La pantalla de mundo nuevo, mejorada** (27 dic: "queria mejorar la interfaz de creacion de mundo", con una captura). No dijo qué le molestaba. Que el mapa sea un dibujo de la isla, la flecha para volver a la anterior y los dibujos de «Cómo empieza» lo decidimos nosotros (v473).
 - **Todas las fichas tienen el mismo estilo** (25 dic, con capturas de la ficha de un aldeano, de barras largas, y la de una vaca, de cuadros: "hay que actualizar esto con un mismo estilo para todo general"). Se tomó como modelo la de la vaca; eso no lo eligió él. Una ficha nueva usa las mismas piezas (`src/ui/card.js`).
