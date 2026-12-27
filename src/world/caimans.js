@@ -25,7 +25,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { PHASE_DAYS } from './climate.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
-import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=447';
+import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=451';
 import { FIRST_LAND } from './biomes.js';
 import { die, mindOfC } from './critter-mind.js';
 import { hidden, guarded } from '../ai/senses.js';

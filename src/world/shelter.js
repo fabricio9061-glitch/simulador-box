@@ -5,7 +5,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { mindOf } from '../ai/mind.js';
 import { threatNear } from '../ai/senses.js';
 import { homeOf } from '../ai/bedtime.js';
-import { invaderNear } from './invaders.js?v=447';
+import { invaderNear } from './invaders.js?v=451';
 
 const at = (w, e) => w.get(e, 'Position'), gap = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
 // ¿La casa se quema, o está por caerle algo encima? Ahí no se queda nadie.
