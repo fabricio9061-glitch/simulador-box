@@ -125,7 +125,7 @@ const DOING = { flee: SCARE, hunted: SCARE, decoy: ['miedo', 'aleja al peligro d
 const WANTING = { Hide: SCARE, Court: COURT, Nurse: CARE, Play: PLAY }, POSED = { freeze: ['miedo', 'se quedó quieto, por si acaso'], sniff: ['curioso', 'olfatea a ver qué hay'], air: ['curioso', 'le llegó un olor'] };
 const day = c => { const f = c.vf ?? 1, t = c.vw ?? 1, r = c.ve ?? 1, low = Math.min(f, t, r), ner = mindOfC(c)?.nervous ?? 0.5; return low < 0.2 ? ['tristeza', low === f ? 'pasa hambre' : low === t ? 'tiene mucha sed' : 'está sin fuerzas'] : low > 0.5 && f + r - ner * 0.7 > 1.25 ? ['alegria', f > 0.75 ? 'comió bien' : 'no le falta nada'] : null; };
 export function critterFelt(c, fem, tick) {
-  if (c.s === 'sleep' || c.s === 'hib') return null;
+  if (c.s === 'sleep' || c.s === 'hib' || c.k === 'coral') return null;
   const t = temperFelt(null, c); if (t) return { word: FEELS[t.k][fem ? 1 : 0], why: t.why, color: FEELS[t.k][2], k: t.k };
   const f = DOING[c.s] ?? (c.pose && tick < c.pose.until ? POSED[c.pose.k] : null) ?? WANTING[c.want] ?? day(c), F = f && FEELS[f[0]];
   return F ? { word: F[fem ? 1 : 0], why: f[1], color: F[2], k: f[0] } : null;

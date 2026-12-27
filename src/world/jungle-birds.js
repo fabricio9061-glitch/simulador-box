@@ -7,10 +7,10 @@
 // · Ninguno de los dos arma nido: usan un hueco en el tronco de un árbol grande. Ahí la hembra empolla y el macho le trae comida.
 // Cada uno es un individuo: su carácter, su memoria (dónde comió, dónde lo asustaron) y lo que decide (ai/critter-brain.js).
 import { rateAt, dislike, outOfPlace, nearestHome } from './habitat.js';
-import { SNAKES } from '../data/snake-kinds.js?v=466';
+import { SNAKES } from '../data/snake-kinds.js?v=474';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=466';
+import { PD, YEAR } from '../core/calendar.js?v=474';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';
@@ -31,11 +31,11 @@ import { shout } from '../ai/inner.js';
 
 const DAY = TICKS_PER_DAY;
 export const isJungleBird = c => c.k === 'parrot' || c.k === 'toucan';
-// v: velocidad de vuelo · r: cuánto se aleja a buscar fruta · hatch: días de empollar · fledge/leave: [estación, día] en que los
-// pichones salen del hueco y en que se van a vivir por su cuenta (el loro, recién al año siguiente).
+// v: velocidad de vuelo · r: cuánto se aleja a buscar fruta · hatch: días de empollar · fledge/leave: a qué edad (en años) los
+// pichones salen del hueco y se van a vivir por su cuenta (el loro, casi al año).
 const KINDS = {
-  parrot: { v: 0.075, r: 26, clutch: [2, 1], hatch: 3, fledge: [1, 4], leave: [0, 0], in: 'parrotIn', one: 'un loro', f: 'una lora' },
-  toucan: { v: 0.055, r: 14, clutch: [2, 2], hatch: 2, fledge: [1, 2], leave: [2, 2], in: 'toucanIn', one: 'un tucán', f: 'una tucana' },
+  parrot: { v: 0.075, r: 26, clutch: [2, 1], hatch: 3, fledge: 0.2, leave: 0.8, in: 'parrotIn', one: 'un loro', f: 'una lora' },
+  toucan: { v: 0.055, r: 14, clutch: [2, 2], hatch: 2, fledge: 0.2, leave: 0.45, in: 'toucanIn', one: 'un tucán', f: 'una tucana' },
 };
 const HARD = new Set(['walnut', 'coconut', 'baobab']);
 const FULL = 0.97, BITE = 0.2;
@@ -330,8 +330,8 @@ export function jungleBirdDay(grid, rng, list, tick, env, cs) {
   let news = null;
   for (const k of ['parrot', 'toucan']) {
     const S = KINDS[k], all = list.filter(c => c.k === k && !c.gone), grown = all.filter(c => !c.young);
-    for (const c of all) if (c.young && c.nest && ((env.phase === S.fledge[0] && env.sd >= PD[S.fledge[1]]) || env.phase >= 2)) { c.nest = false; c.s = 'fly'; c.on = null; news ??= k === 'parrot' ? 'Los pichones de loro salieron del hueco del árbol: vuelan con sus padres' : 'Los pichones de tucán salieron del hueco del árbol y ya vuelan'; }
-    for (const c of all) if (c.young && !c.nest && env.phase === S.leave[0] && env.sd >= PD[S.leave[1]] && env.sd <= PD[S.leave[1] + 1]) { c.young = false; c.home = -1; }
+    for (const c of all) if (c.young && c.nest && tick - (c.born ?? 0) >= S.fledge * YEAR) { c.nest = false; c.s = 'fly'; c.on = null; news ??= k === 'parrot' ? 'Los pichones de loro salieron del hueco del árbol: vuelan con sus padres' : 'Los pichones de tucán salieron del hueco del árbol y ya vuelan'; }
+    for (const c of all) if (c.young && !c.nest && tick - (c.born ?? 0) >= S.leave * YEAR) { c.young = false; c.home = -1; }
     for (const a of grown) if (!a.mate && a.sex === 'M') {                // busca pareja: la que tiene más cerca
       const f = grown.filter(c => c.sex === 'F' && !c.mate && !related(a, c)).sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0];
       if (f) { a.mate = f; f.mate = a; if (f.home < 0) f.home = a.home; a.home = f.home; }

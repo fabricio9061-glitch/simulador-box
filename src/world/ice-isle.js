@@ -8,6 +8,8 @@ import { valueNoise } from './noise.js';
 
 export const isleTile = (map, i) => map.painted?.[i] === B.iceisle && map.bio[i] >= FIRST_LAND;
 export const isleAt = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) && isleTile(grid.map, Y * grid.w + X); };
+// Es hielo hasta abajo: ahí nadie cava, ni hace nido de tierra. Todo el que elija dónde cavar pasa por acá.
+export const icy = (grid, i) => isleTile(grid.map, i);
 export const isleTop = sea => sea + (1 - sea) * 0.12;                      // qué tan alta es: pareja, para caminarla sin cuestas
 const APART = [20, 16, 12, 8], EDGE = 8, RAD = 17;                         // casillas de mar que la separan de la tierra y del borde del mapa, y su radio (en el mapa mediano)
 

@@ -5,7 +5,7 @@
 // hojas y el pasto, o los que flotan en el agua. Se mojan, y vuelven al nido a secarse. Una vez por año, si comieron bien, nacen de 2 a 4 pichones que asoman el pico pidiendo comida y los padres
 // les llevan bichos; a los dos días ya vuelan. (En partidas viejas pueden quedar algunas de viaje: vuelven las que aguantaron el
 // viaje (más los pichones de ese año): no aparecen de la nada.
-import { PD } from '../core/calendar.js?v=466';
+import { PD, YEAR } from '../core/calendar.js?v=474';
 import { mapArea } from './area.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -73,7 +73,7 @@ function nestStands(grid, w, n) {
 }
 const newBird = (grid, rng, nest, sex, extra = {}) => {
   const n = swNests(grid)[nest];
-  return { k: 'swallow', nest, sex, born: (grid.tickNow ?? 0) - Math.floor(rng() * 3 * 86400), x: n.x + (rng() - 0.5) * 30, y: grid.h + 3, z: 3, s: 'come', t: 0, face: 1, ph: rng() * 6, tx: n.x, ty: n.y, tz: 1.2, ...extra };
+  return { k: 'swallow', nest, sex, born: (grid.tickNow ?? 0) - Math.floor(rng() * 2 * YEAR), x: n.x + (rng() - 0.5) * 30, y: grid.h + 3, z: 3, s: 'come', t: 0, face: 1, ph: rng() * 6, tx: n.x, ty: n.y, tz: 1.2, ...extra };
 };
 // Una pareja que llega a la isla: busca un nido libre (el de otros años) o hace uno nuevo.
 export function settlePair(grid, w, rng, list, at = null, here = null, pair = null) {
@@ -156,7 +156,7 @@ export function keepSwallows(grid, w, rng, list, env, cs) {
     for (let k = 0; k < chicks; k++) list.push({ k: 'swallow', nest: j, sex: rng() < 0.5 ? 'M' : 'F', young: true, inNest: true, x: n.x, y: n.y, z: n.z, s: 'roost', t: 0, face: 1, ph: rng() * 6, born: tick, vf: 0.7 });
     if (chicks) news ??= `Nacieron ${chicks} pichones de golondrina en un nido de barro: asoman el pico pidiendo comida`;
   }
-  if (phase === 2 && sd === PD[0]) for (const b of birds) if (b.young && !b.inNest) b.young = false;   // los del año ya son grandes
+  for (const b of birds) if (b.young && !b.inNest && tick - (b.born ?? 0) > 3 * TICKS_PER_DAY) b.young = false;   // los del año ya son grandes
   // huevos: una vez por año, si los padres comieron bien
   if (phase === 1 && sd <= PD[2] && hour >= 10) for (let j = 0; j < nests.length; j++) {
     const n = nests[j];

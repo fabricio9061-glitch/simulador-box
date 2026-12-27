@@ -18,7 +18,7 @@
 //   individuo no le queda ninguno de sus n, se murió. También se mueren de a poco por otros bichos del mar, de hambre
 //   y de viejos.
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=466';
+import { PD, YEAR } from '../core/calendar.js?v=474';
 import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
 import { ate } from '../ai/diet.js';
@@ -28,7 +28,7 @@ import { DEEP, tileI, seaWetAt, openSpot, edgeOf } from './sea.js';
 import { icyAt, icyTile } from './ice-sea.js';
 
 const DAY = TICKS_PER_DAY;
-const RDAY = YEAR / 365;                                                 // un día de verdad, en ticks (el año del juego dura 24 días)
+const RDAY = YEAR / 365;                                                 // un día de verdad, en ticks (un año del juego son 365 de ellos)
 const K_V = 0.012;                                                       // lo que nada (casillas por tick)
 export const SPLIT = 70;                                                 // individuos: más que esto y el enjambre se parte
 const MAX_SI = 650;                                                      // (tope de individuos, para que el juego no se trabe)

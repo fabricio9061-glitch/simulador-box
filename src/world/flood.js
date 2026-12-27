@@ -7,11 +7,20 @@ import { FIRST_LAND } from './biomes.js';
 import { initLakes } from './lakes.js';
 import { floatText, burst } from '../core/fx.js';
 import { die } from './critter-mind.js';
-import { dropQuarry } from './quarry.js?v=466';
+import { dropQuarry } from './quarry.js?v=474';
 
 const LAND = new Set(['sloth', 'jaguar', 'monkey', 'anteater', 'crab', 'scorpion', 'mole', 'hedgehog', 'chameleon', 'tortoise']);      // se mojan y nadan hasta la orilla
 const WATER = new Set(['pfish', 'tadpole', 'shark', 'orca', 'duck', 'caiman', 'turtle', 'frog']);   // tienen lago (o mar) propio
 
+// Los hormigueros y termiteros que tapa el agua: se pierden, con las que estaban adentro.
+export function drownAnthills(grid, wet) {
+  let n = 0;
+  for (const a of grid.anthills ?? []) if (!a.dead && wet(a)) {
+    a.dead = true; a.flooded = true; n++;
+    floatText(a.x + 0.5, a.y - 0.4, `Se inundó el ${a.name}`, '#cfe8ff', 'event'); burst(a.x + 0.5, a.y + 0.5, 'splash');
+  }
+  if (n) for (const b of grid.bugs ?? []) if (!b.gone && (b.k === 'ant' || b.k === 'termite') && b.a?.dead) die(b, 'ahogada');
+}
 export function terrainChanged(grid, world, tick = grid.tickNow ?? 0) {
   const { w, h } = grid, bio = grid.map.bio, N = w * h;
   const oldLakes = grid.lakes, oldId = grid.lakeId;
@@ -27,11 +36,7 @@ export function terrainChanged(grid, world, tick = grid.tickNow ?? 0) {
   }
   if (rocks && grid.oreList) { grid.oreList = grid.oreList.filter(i => grid.ore[i]); grid.oreVersion = (grid.oreVersion ?? 0) + 1; }
   dropQuarry(grid);
-  for (const a of grid.anthills ?? []) if (!a.dead && wet(a.y * w + a.x)) {
-    a.dead = true; a.flooded = true;
-    floatText(a.x + 0.5, a.y - 0.4, `Se inundó el ${a.name}`, '#cfe8ff', 'event'); burst(a.x + 0.5, a.y + 0.5, 'splash');
-  }
-  for (const b of grid.bugs ?? []) if (!b.gone && (b.k === 'ant' || b.k === 'termite') && b.a?.dead) die(b, 'ahogada');
+  drownAnthills(grid, a => wet(a.y * w + a.x));
   // las madrigueras inundadas las resuelve world/warren.js (echa a los de adentro, se ahogan las crías, se pierde la despensa)
   for (const hv of grid.hives ?? []) if (!hv.dead && !hv.kept && wet(Math.floor(hv.y) * w + Math.floor(hv.x))) { hv.dead = true; hv.flooded = true; }
   // cada animal del agua pasa a ser del agua donde quedó

@@ -11,7 +11,7 @@
 //   zambulle con ella. Más grande, la sigue y aprende a bucear.
 // · Las cazan la orca y el tiburón, y el águila a la cría que quedó sola. Se salvan metiéndose en lo bajito, entre las algas.
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js';
+import { YEAR } from '../core/calendar.js?v=474';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { scared, notices, fleeScale, mindOfC, die } from './critter-mind.js';
@@ -27,7 +27,7 @@ import { seaBed, bedAt, weedAt, seaPath } from './sea-bed.js';
 import { isShell } from './shellfish.js';
 
 const DAY = TICKS_PER_DAY;
-const PREGNANT = 8 * DAY, CLING = 4 * DAY, WEAN = 11 * DAY, GROWN = 0.8 * YEAR;   // cuánto lleva la panza, cuándo empieza a bucear con ella, cuándo se arregla sola, cuándo es grande
+const PREGNANT = YEAR / 3, CLING = YEAR / 6, WEAN = 0.46 * YEAR, GROWN = 0.8 * YEAR;   // cuánto lleva la panza, cuándo empieza a bucear con ella, cuándo se arregla sola, cuándo es grande
 const WALK = 0.009, CRUISE = 0.021, HASTE = 0.034, DIVE = 0.042, FLEE = 0.058;
 const UP = new Set(['float', 'sleep', 'groom', 'crack', 'swim']);         // panza arriba, con lugar para la cría
 export const newSeaOtter = (sex, x, y, rng, extra = {}) => ({ k: 'seaotter', x, y, z: 0, s: 'float', t: Math.floor(rng() * 200), face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, sex, ph: rng() * 6, tx: x, ty: y, sz: 1, tool: Math.round((0.15 + rng() * 0.85) * 100) / 100, ...extra });
@@ -194,7 +194,7 @@ function crack(grid, rng, o, tick) {
   coast(o, (x, y) => seaAt(grid, x, y)); o.full ??= o.t;
   o.open = o.t < o.full * 0.4;                                           // ya la abrió: come lo de adentro
   if (--o.t > 0) return;
-  const mf = mealFrac('seaotter', o.meal, o.mealSz ?? 1), kid = pupOf(grid, o), share = kid && tick - (kid.born ?? 0) > 2 * DAY && gap(kid, o) < 1.6;
+  const mf = mealFrac('seaotter', o.meal, o.mealSz ?? 1), kid = pupOf(grid, o), share = kid && tick - (kid.born ?? 0) > YEAR / 12 && gap(kid, o) < 1.6;
   fed(o, share ? mf * 0.75 : mf); ate(o, o.meal, true, mf); if (share) { fed(kid, mf * 0.4); ate(kid, o.meal, true, mf * 0.4); }
   count(grid, usesStone(o) ? 'marinaConPiedra' : 'marinaSinPiedra'); o.fedAt = tick; o.meal = null; o.full = null; o.open = false;
   o.s = 'groom'; o.t = 90; o.combed = tick;                              // da una vuelta para sacarse los restos del pelo
@@ -286,8 +286,8 @@ function putIn(grid, rng, list, tick, n, sex = null) {
 export function initSeaOtters(grid, rng, list, tick) {
   const b = seaBed(grid); if (!b || b.open.length < 60) return;
   const out = putIn(grid, rng, list, tick, Math.max(4, Math.round(seaOtterRoom(grid) * 0.7))), f = out.filter(o => o.sex === 'F');
-  if (f[0]) { f[0].nose = 1; f[0].bred = tick - PREGNANT; list.push(newSeaOtter(rng() < 0.5 ? 'M' : 'F', f[0].x, f[0].y, rng, { s: 'belly', young: true, mom: f[0], born: tick - Math.floor(DAY * 0.5), sz: 0.41, vf: 0.8, tool: f[0].tool, first: 1 })); }   // una ya tiene cría
-  if (f[1]) { f[1].nose = 1; f[1].bred = tick - DAY; f[1].due = tick + Math.floor((2 + rng() * 4) * DAY); }     // y otra viene en camino
+  if (f[0]) { f[0].nose = 1; f[0].bred = tick - PREGNANT; list.push(newSeaOtter(rng() < 0.5 ? 'M' : 'F', f[0].x, f[0].y, rng, { s: 'belly', young: true, mom: f[0], born: tick - Math.floor(YEAR / 48), sz: 0.41, vf: 0.8, tool: f[0].tool, first: 1 })); }   // una ya tiene cría
+  if (f[1]) { f[1].nose = 1; f[1].bred = tick - Math.floor(YEAR / 24); f[1].due = tick + Math.floor((2 + rng() * 4) / 24 * YEAR); }     // y otra viene en camino
 }
 export function releaseSeaOtter(grid, x, y, rng, tick) {
   if (!grid.lakes?.some(L => L.sea)) return 'Las nutrias marinas viven en el mar: en este mapa no hay mar';

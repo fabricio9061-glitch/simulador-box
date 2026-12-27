@@ -5,8 +5,8 @@
 import { findPath } from './pathfinding.js';
 import { tileOf } from './senses.js';
 import { coldFor } from '../world/frost.js';
-import { underAttack } from '../world/invaders.js?v=466';
-import { bedHour, offHours } from '../world/watch.js?v=466';
+import { underAttack } from '../world/invaders.js?v=474';
+import { bedHour, offHours } from '../world/watch.js?v=474';
 
 const DRAIN = 0.0045;                                                    // energía que gasta caminar una casilla
 const NEAR = 3;                                                          // a esta distancia del medio de la casa ya está en la puerta

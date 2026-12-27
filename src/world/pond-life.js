@@ -14,7 +14,7 @@ import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fishCap } from './lakes.js';
 import { coldShore, ENOUGH } from './cold-shore.js';
-import { PD, YEAR, PHASE_DAYS } from '../core/calendar.js?v=466';
+import { PD, YEAR, PHASE_DAYS } from '../core/calendar.js?v=474';
 import { floatText } from '../core/fx.js';
 import { hash } from '../core/rng.js';
 import { frogEggs } from './frog-eggs.js';
@@ -24,6 +24,7 @@ import { burst } from '../core/fx.js';
 import { decide } from '../ai/critter-brain.js';
 import { eats, FISH_ID } from '../data/foodweb.js';
 import { alarmCue } from '../ai/wild-ethology.js';
+import { reefBite, reefHides } from './corals.js?v=474';
 import { algaeOf, eatAlgae, algaeDay } from './algae.js';
 import { planktonAt, eatPlankton } from './plankton.js';
 import { fishEatsKrill } from './krill.js';
@@ -90,7 +91,7 @@ function anyWet(grid, L, rng, shallow, near) {
   return null;
 }
 // El agua más baja de la orilla, entre las plantas: ahí se esconden los renacuajos y los alevines (los grandes no entran).
-const refuge = (grid, o, L = grid.lakes[o.L]) => rankOf(grid, L, tileI(grid, o.x, o.y)) <= 1 && (o.k === 'tadpole' || ((o.e ?? 0) + (grid.tickNow ?? 0) / 200 | 0) % 3 !== 0);   // el alevín no siempre llega a esconderse
+const refuge = (grid, o, L = grid.lakes[o.L]) => (L?.sea && reefHides(grid, o)) || rankOf(grid, L, tileI(grid, o.x, o.y)) <= 1 && (o.k === 'tadpole' || ((o.e ?? 0) + (grid.tickNow ?? 0) / 200 | 0) % 3 !== 0);   // el alevín no siempre llega a esconderse
 // Nada hacia (tx, ty) sin salirse del agua (steer.js). true si llegó (o si la orilla no lo deja seguir).
 const swim = (grid, L, c, tx, ty, v, fast = false) => steer(c, tx, ty, v, { turn: fast ? 0.4 : c.k === 'tadpole' ? 0.2 : 0.07, wet: (x, y) => wetIn(grid, L, x, y), near: 0.1 });
 const drift = (grid, L, c) => coast(c, (x, y) => wetIn(grid, L, x, y));
@@ -238,6 +239,11 @@ export function pondStep(grid, rng, c, tick, env) {
   });
   if (c.sp === LENGUADO && want === 'Explore' && rng() < 0.7) { c.s = 'rest'; c.t = 200 + Math.floor(rng() * 400); return; }   // nada un ratito y se vuelve a enterrar
   if (want === 'Hunt' && prey) { c.s = 'chase'; c.prey = prey; c.t = sp.pred ? 220 : 120; if (prey.k === 'maggot') squirm(prey, c.x, c.y, rng); else if (big > 0.6 && prey.k !== 'fly' && prey.k !== 'nymph') alarmCue(grid, P?.fish, prey, c, tick, rng, sp.name.toLowerCase()); return; }   // la presa se asusta y los suyos lo notan
+  if (L.sea && (c.sp === LORO || c.sp === GLOBO) && big > 0.5 && want === 'Graze') {   // un arrecife cerca: va, le limpia las algas y lo mordisquea
+    const p = reefBite(grid, rng, c, tick, c.sp === LORO);
+    if (p === true) { c.fx = c.x; c.fy = c.y; c.fAt = tick; c.s = 'eat'; c.t = 40 + Math.floor(rng() * 40); return; }
+    if (p && wetIn(grid, L, p[0], p[1])) { c.s = 'swim'; c.tx = p[0]; c.ty = p[1]; c.t = 90; return; }
+  }
   if (want === 'Graze' && food > bite) { c.fx = c.x; c.fy = c.y; c.fAt = tick; if (!(plank > 0.15 && eatPlankton(grid, c.x, c.y, bite * 0.02))) eatAlgae(grid, L, bite); c.ate = null; c.s = 'eat'; c.t = 30 + Math.floor(rng() * 20); return; }
   if (want === 'Rest' || want === 'Sleep') { c.s = 'rest'; c.t = want === 'Sleep' ? 300 + Math.floor(rng() * 300) : 80 + Math.floor(rng() * 80); return; }
   let p = roam(grid, L, c, rng);
@@ -584,7 +590,7 @@ export function pondInfo(grid, c) {
   }
   const sp = FISH_SP[c.sp ?? 0], own2 = waysText(c, grid.tickNow ?? 0), T = L && fishTally(grid, L).by[c.sp ?? 0], here = T ? ` · ${L.sea ? 'En el mar' : 'En este lago'} hay de los suyos: ${tallyText(T)}${cameText(grid, c)}` : '';
   if (sp.sea) {
-    const ATE2 = { alevín: 'un alevín', krill: 'unos krill', huevas: 'un huevo de pez', ...Object.fromEntries(FISH_ID.map((id, k) => [id, `${/a$/.test(FISH_SP[k].name) ? 'una' : 'un'} ${FISH_SP[k].name.toLowerCase()}`])) }, solo = sp.pred && c.sp !== 3 || c.sp === GLOBO;
+    const ATE2 = { alevín: 'un alevín', coral: 'un pedacito de coral', krill: 'unos krill', huevas: 'un huevo de pez', ...Object.fromEntries(FISH_ID.map((id, k) => [id, `${/a$/.test(FISH_SP[k].name) ? 'una' : 'un'} ${FISH_SP[k].name.toLowerCase()}`])) }, solo = sp.pred && c.sp !== 3 || c.sp === GLOBO;
     const doing = own2 ?? (c.s === 'eat' ? (c.ate ? `tragándose ${ATE2[c.ate] ?? 'algo'}` : 'comiendo algas') : c.s === 'chase' ? `¡persiguiendo ${c.prey ? ((c.prey.sz ?? 1) < 0.5 ? 'un alevín' : ATE2[FISH_ID[c.prey.sp ?? 0]] ?? 'un pez') : 'un pez'}!` : c.s === 'flee' ? '¡escapando de un pez grande!' : c.s === 'rest' ? 'quieto, descansando' : (c.sz ?? 1) < 0.5 ? 'nadando en el agua baja, donde los grandes no llegan' : solo ? 'nadando solo' : 'nadando con su cardumen');
     const who = (c.sz ?? 1) < 0.5 ? `Alevín de ${sp.name.toLowerCase()}` : sp.name, about = aboutWays(c);
     if (about) return `<strong>${who}</strong>pez de mar · ${doing} · Come ${sp.eats}. ${about}${here}`;

@@ -19,11 +19,11 @@ import { dareOfC } from '../ai/dare.js';
 import { learnFear, wariness, teach } from '../ai/learning.js';
 import { TRAITS } from '../systems/genetics.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=466';
+import { YEAR } from '../core/calendar.js?v=474';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { remember, dangerAt, strength, tidyMemory, noiseOf } from '../ai/mind.js';
-import { radBorn } from './mutants.js?v=466';
+import { radBorn } from './mutants.js?v=474';
 import { survivedC } from '../ai/inner.js';
 
 // Sentidos de cada una: vista (casillas), oído (cuánto más lejos que lo normal), medio ángulo de vista, y si vive de noche.
@@ -33,7 +33,7 @@ export const SENSES = {
   tortoise: { sight: 5, hear: 0.5, fov: 2.4 }, turtle: { sight: 4, hear: 0.6, fov: 2.4 }, monkey: { sight: 8, hear: 1, fov: 2.2 }, swallow: { sight: 7, hear: 0.8, fov: 2.6 },
   owl: { sight: 9, hear: 2, fov: 1.75, noct: true, hunter: true }, eagle: { sight: 14, hear: 0.8, fov: 1.75, hunter: true },
   vulture: { sight: 12, hear: 0.7, fov: 1.9, hunter: true }, heron: { sight: 7, hear: 0.9, fov: 2.2, hunter: true }, jaguar: { sight: 8, hear: 1.3, fov: 1.75, noct: true, hunter: true },
-  seaotter: { sight: 6, hear: 1.1, fov: 2.7 }, urchin: { sight: 0.7, hear: 0.6, fov: 3.1 }, clam: { sight: 0.3, hear: 0.9, fov: 3.1 },   // el erizo siente la luz con todo el cuerpo; la almeja, el temblor de la arena
+  seaotter: { sight: 6, hear: 1.1, fov: 2.7 }, coral: { sight: 0.3, hear: 0.3, fov: 3.1 }, urchin: { sight: 0.7, hear: 0.6, fov: 3.1 }, clam: { sight: 0.3, hear: 0.9, fov: 3.1 },   // el erizo siente la luz con todo el cuerpo; la almeja, el temblor de la arena
   seal: { sight: 6, hear: 1.3, fov: 2.6 }, penguin: { sight: 6, hear: 1, fov: 2.6 }, polar: { sight: 9, hear: 1.1, fov: 1.8, hunter: true },
   parrot: { sight: 9, hear: 1, fov: 2.7 }, toucan: { sight: 8, hear: 1, fov: 2.6 }, sloth: { sight: 2.5, hear: 0.6, fov: 2 },
   shark: { sight: 4, hear: 1.6, fov: 2.2, hunter: true }, bat: { sight: 2, hear: 2, fov: 3, noct: true }, anteater: { sight: 3, hear: 1.3, fov: 2.4 },
@@ -57,7 +57,7 @@ const SLEEP = { seaotter: ['sleep'], penguin: ['sleep'], parrot: ['roost', 'nest
 export const dozing = c => SLEEP[c.k]?.includes(c.s) ?? false;
 // Comiendo: así recuerda dónde hay comida. (La mariposa no está acá: posada no quiere decir que coma; anota la flor
 // cuando de verdad le dio néctar, en insects.js.)
-const EAT = { seaotter: ['crack'], urchin: ['graze'], clam: ['feed'], penguin: ['feed'], polar: ['eat'], parrot: ['eat'], toucan: ['eat', 'bush'], sloth: ['eat'], heron: ['eat'], tortoise: ['graze', 'eat'], bee: ['sip'], hopper: ['sit'], cricket: ['sit'], caterpillar: ['crawl'], beetle: ['eat'], duck: ['dabble', 'forage'], owl: ['eat'], eagle: ['eat'], vulture: ['eat'], monkey: ['eat'], anteater: ['dig'], scorpion: ['eat'], chameleon: ['eat'], hedgehog: ['eat'], mole: ['eat'], crab: ['pick', 'eat'], jaguar: ['eat'], caiman: ['eat'], turtle: ['eat'], pfish: ['eat'], tadpole: ['graze'], whale: ['feed'], krill: ['graze'] };
+const EAT = { seaotter: ['crack'], urchin: ['graze'], coral: ['feed'], clam: ['feed'], penguin: ['feed'], polar: ['eat'], parrot: ['eat'], toucan: ['eat', 'bush'], sloth: ['eat'], heron: ['eat'], tortoise: ['graze', 'eat'], bee: ['sip'], hopper: ['sit'], cricket: ['sit'], caterpillar: ['crawl'], beetle: ['eat'], duck: ['dabble', 'forage'], owl: ['eat'], eagle: ['eat'], vulture: ['eat'], monkey: ['eat'], anteater: ['dig'], scorpion: ['eat'], chameleon: ['eat'], hedgehog: ['eat'], mole: ['eat'], crab: ['pick', 'eat'], jaguar: ['eat'], caiman: ['eat'], turtle: ['eat'], pfish: ['eat'], tadpole: ['graze'], whale: ['feed'], krill: ['graze'] };
 
 // ---- carácter ----
 // c.mi: [valiente, curioso, nervioso, sociable, inquieto] (números: se guardan con la partida tal cual).
@@ -101,9 +101,9 @@ function parentsOf(c, list) {
 }
 // ---- vida ----
 // Cuántos años vive cada una (más o menos: cada individuo, lo suyo).
-const LIFE = { seal: [18, 5], seaotter: [12, 4], urchin: [6, 2], clam: [5, 2], penguin: [11, 4], polar: [15, 4], parrot: [20, 6], toucan: [9, 3], sloth: [12, 4], heron: [8, 4], tortoise: [40, 15], owl: [4.8, 2.4], eagle: [6.4, 3.2], vulture: [8, 4], shark: [6.4, 3.2], anteater: [4.8, 2.4], swallow: [3.2, 1.6], monkey: [9, 3], jaguar: [10, 3], caiman: [25, 6],
+const LIFE = { seal: [18, 5], seaotter: [12, 4], urchin: [6, 2], coral: [120, 80], clam: [5, 2], penguin: [11, 4], polar: [15, 4], parrot: [20, 6], toucan: [9, 3], sloth: [12, 4], heron: [8, 4], tortoise: [40, 15], owl: [4.8, 2.4], eagle: [6.4, 3.2], vulture: [8, 4], shark: [6.4, 3.2], anteater: [4.8, 2.4], swallow: [3.2, 1.6], monkey: [9, 3], jaguar: [10, 3], caiman: [25, 6],
   scorpion: [5, 2], chameleon: [2, 0.6], hedgehog: [5, 1.5], mole: [3, 1], crab: [2.6, 0.8], turtle: [14, 4], duck: [4, 2], frog: [3, 1.5], bat: [4, 2], pfish: [3, 2], tadpole: [1, 0.2],
-  bee: [0.3, 0.15], ant: [0.35, 0.2], fly: [0.1, 0.05], whale: [60, 20], orca: [58, 16], krill: [5, 1.5] };   // (el krill vive 5 o 6 años)   // los otros insectos traen su fecha (dies) de cuando nacen
+  bee: [0.9, 0.45], ant: [1.05, 0.6], fly: [0.3, 0.15], whale: [60, 20], orca: [58, 16], krill: [5, 1.5] };   // (el krill vive 5 o 6 años)   // los otros insectos traen su fecha (dies) de cuando nacen
 export const lifeLog = { births: [], deaths: [] };
 const BUGS = new Set(['bee', 'ant', 'termite', 'fly', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'maggot', 'beetle', 'spider', 'dragonfly', 'nymph', 'isoca', 'torito']);                       // para las estadísticas del mundo (main.js)
 // Los campos de siempre (vh salud, vf hambre, ve energía, vw sed, edad y familia) quedan como vistas de los componentes:
