@@ -3,7 +3,7 @@
 // naranja y puntas rojas que se cortan; el fuego crece al prender, ruge y se apaga dejando brasas.
 // El suelo quemado es una mancha de carbón y ceniza de borde torcido, con un anillo de pasto
 // chamuscado, que se achica de a poco mientras el pasto vuelve a crecer.
-import { TILE } from './terrain-render.js?v=466';
+import { TILE } from './terrain-render.js?v=467';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { vnoise, bilerp } from './noise.js';

@@ -8,7 +8,7 @@
 
 export const PRODUCERS = {
   pasto: 'Pasto', hojas: 'Hojas y brotes', frutos: 'Frutos de los árboles', bayas: 'Bayas', semillas: 'Semillas',
-  nectar: 'Néctar de las flores', algas: 'Algas', plancton: 'Plancton (algas microscópicas del mar)', miel: 'Miel de las colmenas', huevos: 'Huevos (de gallina y de pato)', cultivos: 'Cultivos', huevas: 'Huevas (huevos de peces)', alevines: 'Alevines (peces recién nacidos)', sangre: 'Sangre y sudor de los animales',
+  nectar: 'Néctar de las flores', algas: 'Algas', sol: 'Luz del sol', plancton: 'Plancton (algas microscópicas del mar)', miel: 'Miel de las colmenas', huevos: 'Huevos (de gallina y de pato)', cultivos: 'Cultivos', huevas: 'Huevas (huevos de peces)', alevines: 'Alevines (peces recién nacidos)', sangre: 'Sangre y sudor de los animales',
 };
 
 export const FOODWEB = {
@@ -24,12 +24,13 @@ export const FOODWEB = {
   boar: { name: 'Jabalí', level: 1, eats: ['pasto', 'bayas', 'cultivos', 'huevos', 'carroña', 'caterpillar', 'cricket'] },   // come de todo, como el cerdo (bichos: casi nunca)
   tadpole: { name: 'Renacuajo', level: 1, eats: ['algas', 'maggot'] },
   carpa: { name: 'Carpa', level: 1, eats: ['algas', 'maggot', 'nymph', 'tadpole', 'fly', 'alevines', 'huevas'], kind: 'pfish', sp: 0 },
-  sardina: { name: 'Sardina', level: 1, eats: ['algas', 'plancton', 'krill', 'huevas'], kind: 'pfish', sp: 2 },   // cuela plancton (y alguna larva de krill, y los huevos que flotan)
+  sardina: { name: 'Sardina', level: 1, eats: ['algas', 'plancton', 'krill', 'huevas', 'coral'], kind: 'pfish', sp: 2 },   // cuela plancton (y alguna larva de krill, y los huevos que flotan)
   urchin: { name: 'Erizo de mar', level: 1, eats: ['algas'] },            // si nadie se los come, dejan el fondo pelado (world/shellfish.js)
   clam: { name: 'Almeja', level: 1, eats: ['plancton'] },
+  coral: { name: 'Coral', level: 1, eats: ['sol', 'plancton'] },          // el sol lo aprovechan las algas que viven adentro de él (world/corals.js)
   krill: { name: 'Krill', level: 1, eats: ['plancton'] },
   lisa: { name: 'Lisa', level: 1, eats: ['algas'], kind: 'pfish', sp: 4 },
-  pezloro: { name: 'Pez loro', level: 1, eats: ['algas'], kind: 'pfish', sp: 6 },   // raspa las algas con el pico
+  pezloro: { name: 'Pez loro', level: 1, eats: ['algas', 'coral'], kind: 'pfish', sp: 6 },   // raspa las algas con el pico
   tortoise: { name: 'Tortuga de tierra', level: 1, eats: ['pasto', 'bayas'] },   // de grande casi nadie le abre el caparazón
   bee: { name: 'Abeja', level: 1, eats: ['nectar'], bug: true },
   butterfly: { name: 'Mariposa', level: 1, eats: ['nectar'], bug: true },
@@ -49,7 +50,7 @@ export const FOODWEB = {
   sloth: { name: 'Perezoso', level: 1, eats: ['hojas'] },
   toucan: { name: 'Tucán', level: 2, eats: ['frutos', 'semillas', 'bayas', 'huevos', 'caterpillar', 'cricket', 'hopper', 'spider', 'heron', 'parrot'] },   // roba huevos y pichones de los nidos solos
   piranha: { name: 'Piraña', level: 2, eats: ['carroña', 'algas', 'carpa', 'pezsol', 'alevines', 'tadpole', 'fly', 'maggot', 'nymph'], kind: 'pfish', sp: 5 },   // sobre todo limpia lo que se murió en el agua
-  globo: { name: 'Pez globo', level: 2, eats: ['algas', 'krill', 'huevas'], kind: 'pfish', sp: 7 },   // se infla: solo el tiburón se lo come
+  globo: { name: 'Pez globo', level: 2, eats: ['algas', 'krill', 'huevas', 'coral'], kind: 'pfish', sp: 7 },   // se infla: solo el tiburón se lo come
   pezsol: { name: 'Pez sol', level: 2, eats: ['algas', 'maggot', 'nymph', 'fly', 'tadpole', 'alevines', 'huevas'], kind: 'pfish', sp: 10 },
   bagre: { name: 'Bagre', level: 2, eats: ['carroña', 'algas', 'huevas', 'tadpole', 'alevines', 'carpa', 'pezsol', 'maggot', 'nymph'], kind: 'pfish', sp: 11 },   // de noche, a los bigotazos por el fondo
   anteater: { name: 'Oso hormiguero', level: 2, eats: ['ant', 'termite'] },
@@ -97,7 +98,7 @@ export const FOODWEB = {
 // Cómo aparece cada depredador como causa de muerte (stats.deathsOf): sirve para comprobar que la tabla se cumple.
 export const CAUSE = {
   lobo: 'wolf', oso: 'bear', foca: 'seal', 'nutria marina': 'seaotter', pingüino: 'penguin', 'oso polar': 'polar', zorro: 'fox', serpiente: 'snake', jaguar: 'jaguar', cocodrilo: 'caiman', tiburón: 'shark', orca: 'orca',
-  águila: 'eagle', búho: 'owl', buitre: 'vulture', garza: 'heron', golondrina: 'swallow', murciélago: 'bat', rana: 'frog', pato: 'duck',
+  sardina: 'sardina', águila: 'eagle', búho: 'owl', buitre: 'vulture', garza: 'heron', golondrina: 'swallow', murciélago: 'bat', rana: 'frog', pato: 'duck',
   gallina: 'chicken', trucha: 'trucha', carpa: 'carpa', caballa: 'caballa', lenguado: 'lenguado', mero: 'mero', 'pez sol': 'pezsol', bagre: 'bagre', 'pez globo': 'globo', tortuga: 'turtle', 'oso hormiguero': 'anteater', cazado: 'human',
   tucán: 'toucan', piraña: 'piranha', pirañas: 'piranha', carneada: 'human', soldados: 'human', mono: 'monkey', ballena: 'whale', cangrejo: 'crab', escorpión: 'scorpion', camaleón: 'chameleon', erizo: 'hedgehog', topo: 'mole', escarabajo: 'beetle', araña: 'spider', renacuajo: 'tadpole', libélula: 'dragonfly', 'cría de libélula': 'nymph', ratón: 'mouse', jabalí: 'boar', cerdo: 'pig',
 };

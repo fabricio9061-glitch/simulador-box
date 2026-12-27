@@ -96,6 +96,7 @@ export const TOOLS = [
   { id: 'seaotter', label: 'Nutria marina', color: '#5a4032', cat: 'life', role: 'water', bug: 'seaotter' },
   { id: 'urchin', label: 'Erizos de mar', color: '#6a3f86', cat: 'life', role: 'water', bug: 'urchin' },
   { id: 'clam', label: 'Almejas', color: '#cdbb98', cat: 'life', role: 'water', bug: 'clam' },
+  { id: 'coral', label: 'Corales', color: '#e0705a', cat: 'life', role: 'water', bug: 'coral' },
   { id: 'krill', label: 'Krill', color: '#e88a7a', cat: 'life', role: 'water', bug: 'krill' },
   { id: 'crab', label: 'Cangrejos', color: '#d04a3a', cat: 'life', role: 'water', bug: 'crab' },
   { id: 'duck', label: 'Patos', color: '#2f7a46', cat: 'life', role: 'birds', bug: 'duck' },
@@ -157,12 +158,12 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=466';
-import { iconURL } from './icons.js?v=466';
-import { townIcon } from './icons-town.js?v=466';
-import { landIcon } from './icons-land.js?v=466';
-import { iconHD } from './icons-hd.js?v=466';
-import { lifeIcon } from './icons-life.js?v=466';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=467';
+import { iconURL } from './icons.js?v=467';
+import { townIcon } from './icons-town.js?v=467';
+import { landIcon } from './icons-land.js?v=467';
+import { iconHD } from './icons-hd.js?v=467';
+import { lifeIcon } from './icons-life.js?v=467';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -251,6 +252,7 @@ const TIPS = {
   caiman: 'Cocodrilo: vive en los lagos grandes, flota quieto con los ojos afuera, caza patos, ranas, peces y a los que bajan a tomar agua, y sale a la orilla a tomar sol',
   seaotter: 'Nutria marina: vive en el mar sin madriguera. Flota panza arriba, abre almejas y erizos (muchas con una piedra), duerme envuelta en algas y lleva a su cría sobre la panza',
   urchin: 'Erizos de mar: caminan despacito por el fondo de la costa comiendo algas. Si son demasiados, lo dejan pelado',
+  coral: 'Corales: de día viven del sol y de noche atrapan plancton. Quieren agua de mar bajita y tibia. Cada toque suelta una colonia de otra clase',
   clam: 'Almejas: viven enterradas en la arena, cerca de la playa, y cuelan el plancton del agua',
   seal: 'Focas: pescan en el mar helado y salen a descansar a la orilla con nieve; la cría nace blanca y toma la teta en la costa',
   penguin: 'Pingüinos: hacen la colonia en la costa nevada, con nidos de piedritas; la pareja empolla y pesca por turnos',

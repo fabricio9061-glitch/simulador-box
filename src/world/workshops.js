@@ -6,8 +6,8 @@ import { countOf, put, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dockSite, fishes } from './fishing.js';
 import { wantedHoe } from './hoe.js';
-import { wantsBasket } from './basket.js?v=466';
-import { wantedGear, wantedRod } from './bow.js?v=466';
+import { wantsBasket } from './basket.js?v=467';
+import { wantedGear, wantedRod } from './bow.js?v=467';
 import { wantedPottery, potsKeep, breakPots } from './pottery.js';
 import { commonsWant, tavernOf, drinksIn } from './commons.js';
 
