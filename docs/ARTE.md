@@ -481,6 +481,7 @@ El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redo
 - **Celular:** una sola barra arriba y un panel bajo pegado al borde, con el mismo renglón y las mismas dos filas en todas las pestañas. Respetar los bordes seguros del teléfono (`--sl`, `--sr`, `--st`, `--sb`).
 - **Fichas (v336): una sola para todo**, `setPanel` de `ui/card.js`, 320 px de ancho en PC. De arriba a abajo: retrato con nombre y un renglón, etiquetas, qué hace (ámbar), cuadros (ícono de línea, número y una palabra: "Flaco", "Descansado"; borde amarillo si preocupa) y secciones plegables de una línea. De a tres cuadros por renglón, sin dejar uno suelto. Las barras largas (`stat`) van solo adentro de una sección. Plegada en el celular: los cuatro primeros cuadros, sin la palabra.
 - Íconos: 12x12 en `ui/icons.js`, 24x24 en `ui/icons-hd.js`, 32x24 en `ui/icons-life.js` (solo lo que no tiene retrato).
+- **Filtro de calor** (`render/heat-layer.js`, v462): los colores por grado están en `STOPS`; va debajo de los animales con 62 % de opacidad.
 - Rechazado: azul marino con violeta y amarillo, carteles en el medio de la pantalla, demasiados íconos.
 
 <img src="img/isla-celular.jpg" width="300" alt="La isla en el celular, v230">

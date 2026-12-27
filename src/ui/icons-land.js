@@ -3,10 +3,10 @@
 import { readPixels } from '../render/read-pixels.js';
 import { vnoise } from '../render/noise.js';
 import { hash } from '../core/rng.js';
-import { half, treeFrame, termiteFrame } from '../render/plants.js?v=461';
-import { houseFrame } from '../render/houses.js?v=461';
-import { GOD_ART } from './icons-god.js?v=461';
-import { NATURE_ART } from './icons-nature.js?v=461';
+import { half, treeFrame, termiteFrame } from '../render/plants.js?v=462';
+import { houseFrame } from '../render/houses.js?v=462';
+import { GOD_ART } from './icons-god.js?v=462';
+import { NATURE_ART } from './icons-nature.js?v=462';
 
 const N = 40, hx = s => s.split(' ').map(c => '#' + c);
 const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');
@@ -196,6 +196,16 @@ const ART = {
       return d < 1 ? [FUR, 2.3 - s * 0.05 - (y - 27) * 0.09 + (vnoise(x / 1.4, y / 2.6, 82) - 0.5) * 2] : null;
     });
     for (const [x0, s, len] of [[11, 1, 14], [20, 2, 16], [29, 3, 14]]) for (let j = 0; j < len; j++) { const X = Math.round(x0 + Math.sin(j / 2.4 + s) * 2), t = 2.6 - j / len * 2.6; p.dot(X, 17 - j, SCENT, t); p.dot(X + 1, 17 - j, SCENT, t - 0.8); }
+  },
+  heat(p) {                                                                 // un termómetro entre la nieve y la arena
+    clod(p, SAND, { cy: 29, ry: 7, top: (x, y, u) => (u + (vnoise(x / 3, y / 2, 61) - 0.5) * 0.3 < 0 ? [PAPER, 2.2 - u * 0.4 + (vnoise(x / 3, y / 2, 62) - 0.5) * 2] : null) });
+    p.each((x, y) => {
+      const dx = x + 0.5 - 20, d = Math.hypot(dx, y + 0.5 - 27), tube = y > 5 ? Math.abs(dx) : Math.hypot(dx, y + 0.5 - 6), stem = y > 1 && y < 27;
+      if (d < 4.6 || (stem && y > 11 && Math.abs(dx) < 1.6)) return [LAVA, 1.6 - dx * 0.35 + (d < 4.6 ? (27 - y) * 0.2 : 0)];
+      if (d < 7 || (stem && tube < 4)) return [GLASS, d < 7 && y > 24 ? 2 - dx * 0.25 : 2.4 - dx * 0.5];
+      return null;
+    });
+    for (const y of [9, 13, 17]) for (let i = 0; i < 4; i++) p.dot(25 + i, y, PAPER, i ? 2 : 1);
   },
   shine(p) {                                                                // el sol sobre el agua que brilla
     sun(p, 20, 13, 7); p.each((x, y) => {
