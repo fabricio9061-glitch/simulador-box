@@ -25,7 +25,7 @@ import { SOME } from './claims.js?v=451';
 const TPD = TICKS_PER_DAY, STEP = 300;
 export const DECIDED = 0.4;                                    // con estas ganas ya lo tiene decidido
 const FOLLOW = 0.2;                                           // y con estas se suma si alguien se lo propone
-const REST = 5 * TPD, YOUNG = 4 * TPD, MAX_TOWNS = 10, STAY = 8, GAP = 16;   // STAY: adultos que quedan como mínimo; GAP: casillas entre un territorio y el pueblo nuevo
+const REST = 5 * TPD, YOUNG = 4 * TPD, MAX_TOWNS = 10, STAY = 8, GAP = 16, BAND = 4;   // BAND: adultos que hacen falta para irse (dos solos no llegan a techarse ni a comer); STAY: adultos que quedan como mínimo; GAP: casillas entre un territorio y el pueblo nuevo
 
 function log(v, tick, text) { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text }); if (v.log.length > 30) v.log.shift(); }
 function tell(root, vs, tick, text) { for (const v of new Set([...vs, root])) log(v, tick, text); }
@@ -94,7 +94,7 @@ function party(w, v, e, adults) {
     const love = opinion(w, o, e);
     if (wish(o) >= FOLLOW + (love < 0 ? 0.2 : 0) || (love >= FRIEND + 0.15 && wish(o) >= 0.05)) add(o);
   }
-  if (out.length < 2) { L.no = room < 2 ? 'si se va, el pueblo se queda sin gente' : 'no encuentra quién lo acompañe'.replace('lo', w.get(e, 'Sex')?.sex === 'F' ? 'la' : 'lo'); return null; }
+  if (out.length < BAND) { L.no = room < BAND ? 'si se va, el pueblo se queda sin gente' : 'no encuentra quién lo acompañe'.replace('lo', w.get(e, 'Sex')?.sex === 'F' ? 'la' : 'lo'); return null; }
   if (!out.some(o => w.get(o, 'Sex')?.sex === 'M') || !out.some(o => w.get(o, 'Sex')?.sex === 'F')) { L.no = 'quiere formar una familia allá y todavía no encuentra con quién'; return null; }
   for (const a of [...out]) for (const c of childrenOf(w, a)) {        // los chicos van con su madre, o con su padre si quedó solo
     const mom = w.get(c, 'Family')?.mother;
