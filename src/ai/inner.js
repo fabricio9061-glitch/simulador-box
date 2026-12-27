@@ -37,31 +37,31 @@ import { denThought } from '../world/fox-den.js';
 import { bearDenThought } from '../world/bear-den.js';
 import { gridNow } from '../world/warren.js';
 import { inHeat, wellFed, broody, crowded } from '../systems/reproduction.js';
-import { phaseOf } from '../core/calendar.js?v=474';
+import { phaseOf } from '../core/calendar.js?v=475';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking, firstBreeder, youngCrowded } from './territory.js';
 import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
 import { spoilsThought } from './spoils.js';
 import { standThought } from './stand.js';
-import { repelThought } from '../world/invaders.js?v=474';
-import { watchThought } from '../world/watch.js?v=474';
+import { repelThought } from '../world/invaders.js?v=475';
+import { watchThought } from '../world/watch.js?v=475';
 import { temperThought, soloWish, LONER } from './temper.js';
 import { vitalThought } from './vitality.js';
 import { dayPlan, humanThought } from './human-mind.js';
 import { ethologyThought } from './ethology.js';
 import { elephantThought } from './elephants.js';
 import { meerkatThought } from './meerkats.js';
-import { lodgerThought } from './lodgers.js?v=474';
+import { lodgerThought } from './lodgers.js?v=475';
 import { ratelThought } from './ratel.js';
 import { aardvarkThought } from './aardvarks.js';
-import { petThought } from './pets.js?v=474';
-import { otterThought } from './otters.js?v=474';
-import { mooseThought } from './moose.js?v=474';
-import { snakeThought } from './snakes.js?v=474';
+import { petThought } from './pets.js?v=475';
+import { otterThought } from './otters.js?v=475';
+import { mooseThought } from './moose.js?v=475';
+import { snakeThought } from './snakes.js?v=475';
 import { critterEthThought } from './critter-ethology.js';
 import { moveThought } from './moving.js';
 import { rateAt } from '../world/habitat.js';
-import { awayThought } from '../world/body-heat.js?v=474';
+import { awayThought } from '../world/body-heat.js?v=475';
 import { kindred } from '../data/cerdoli.js';
 
 // Lo que piensa de su manada y del clima: la caza en equipo, la hembra que lo rechazó, el barro con calor, dormir apiñado.
@@ -582,7 +582,7 @@ export function thoughtP(w, e, tick) {
 }
 // Criatura chica. Cómo busca su comida cada especie (default: las demás): cuánta hambre tiene lo dice hungerSay, con las marcas de la ficha.
 const SEEK = {
-  Eat: { default: 'busco comida', seal: 'busco peces', seaotter: 'busco erizos y almejas', urchin: 'busco algas', coral: 'espero que pase plancton', clam: 'cuelo plancton', penguin: 'busco peces y krill', polar: 'busco un animal muerto', parrot: 'busco fruta y semillas', toucan: 'busco fruta', monkey: 'busco fruta y brotes', sloth: 'busco hojas tiernas', tortoise: 'busco bayas', whale: 'busco krill', krill: 'busco plancton', bee: 'busco flores', butterfly: 'busco flores', anteater: 'busco hormigas', caterpillar: 'busco hojas tiernas', hopper: 'busco pasto tierno', cricket: 'busco pasto tierno', beetle: 'busco larvas de mosca', bat: 'busco bichos en el aire', swallow: 'busco bichos en el aire', scorpion: 'busco algún bicho', chameleon: 'espero que se acerque un bicho', hedgehog: 'busco bichos olfateando', mole: 'busco larvas bajo tierra', crab: 'busco qué comer en la playa' },
+  Eat: { default: 'busco comida', seal: 'busco peces', seaotter: 'busco erizos y almejas', octopus: 'busco cangrejos y almejas', urchin: 'busco algas', coral: 'espero que pase plancton', clam: 'cuelo plancton', penguin: 'busco peces y krill', polar: 'busco un animal muerto', parrot: 'busco fruta y semillas', toucan: 'busco fruta', monkey: 'busco fruta y brotes', sloth: 'busco hojas tiernas', tortoise: 'busco bayas', whale: 'busco krill', krill: 'busco plancton', bee: 'busco flores', butterfly: 'busco flores', anteater: 'busco hormigas', caterpillar: 'busco hojas tiernas', hopper: 'busco pasto tierno', cricket: 'busco pasto tierno', beetle: 'busco larvas de mosca', bat: 'busco bichos en el aire', swallow: 'busco bichos en el aire', scorpion: 'busco algún bicho', chameleon: 'espero que se acerque un bicho', hedgehog: 'busco bichos olfateando', mole: 'busco larvas bajo tierra', crab: 'busco qué comer en la playa' },
   Graze: { default: 'busco en el fondo', tortoise: 'busco pasto tierno', turtle: 'busco algas' },
   Forage: { default: 'busco en la orilla', penguin: 'junto piedritas para el nido', monkey: 'bajo por bayas o fruta caída', toucan: 'bajo por bichos y bayas', crab: 'escarbo la arena mojada', frog: 'busco bichos en la orilla' },
   Hunt: { default: 'busco qué cazar', orca: 'busco focas y peces', scorpion: 'busco dónde esperar a que pase un bicho', chameleon: 'busco una mata con más bichos', hedgehog: 'camino olfateando bichos', mole: 'busco isocas bajo tierra', polar: 'busco focas', vulture: 'busco un animal muerto', toucan: 'vi un nido sin nadie que lo cuide', frog: 'espero que pase un bicho', bat: 'cazo bichos en el aire', swallow: 'cazo bichos en el aire' },

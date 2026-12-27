@@ -1,21 +1,21 @@
 // Las medallas de los logros: un aro de bronce, plata u oro con una escena adentro, hecha con los dibujos del juego (el mismo animal, la misma
 // casa). Si una especie o un edificio se redibuja, su medalla cambia sola. Sin ganar, la misma medalla en gris; las secretas, con un candado.
 import { readPixels } from '../render/read-pixels.js';
-import { beastFrame } from '../render/beasts.js?v=474';
-import { humanFrame } from '../render/rig-human.js?v=474';
-import { portrait } from '../render/portrait.js?v=474';
-import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=474';
-import { boatArt } from '../render/yard.js?v=474';
+import { beastFrame } from '../render/beasts.js?v=475';
+import { humanFrame } from '../render/rig-human.js?v=475';
+import { portrait } from '../render/portrait.js?v=475';
+import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=475';
+import { boatArt } from '../render/yard.js?v=475';
 import { SPECIES } from '../data/species.js';
-import { potsFrame } from '../render/pots.js?v=474';
+import { potsFrame } from '../render/pots.js?v=475';
 import { hash } from '../core/rng.js';
-import { iconCanvas } from './icons.js?v=474';
-import { tombFrame } from '../render/tombs.js?v=474';
-import { mineCanvas } from '../render/mine.js?v=474';
-import { ruinFrame } from '../render/ruins.js?v=474';
-import { lifeCanvas } from './icons-life.js?v=474';
-import { landCanvas } from './icons-land.js?v=474';
-import { townCanvas } from './icons-town.js?v=474';
+import { iconCanvas } from './icons.js?v=475';
+import { tombFrame } from '../render/tombs.js?v=475';
+import { mineCanvas } from '../render/mine.js?v=475';
+import { ruinFrame } from '../render/ruins.js?v=475';
+import { lifeCanvas } from './icons-life.js?v=475';
+import { landCanvas } from './icons-land.js?v=475';
+import { townCanvas } from './icons-town.js?v=475';
 
 export const SIZE = 48;
 const hx = s => s.split(' ').map(c => '#' + c), { hypot, max, min, round } = Math;
@@ -29,7 +29,7 @@ const SCENE = {
   night: [hx('1c2c58 1a3a6a 18305a'), hx('8a86a0 6c6a88 545272 3c3a58')],   // lo mismo, de noche
   savanna: [hx('e0a060 ecbc78 f6dc9c'), hx('e6cf78 c9b95a a8944a 84743c')], desert: [hx('3a3560 5a4a78 8c6480'), hx('eec486 dca764 b8844e 94683e')], jungle: [hx('3f8a80 5aa890 86c8a0'), hx('4f9c58 2c7348 235c3c 1a4630')],
 };
-const LAND = { pichon: 'frost', hielo: 'ice', blanco: 'frost', orcas: 'sea', crac: 'savanna', velorio: 'savanna', escuela: 'savanna', pinzas: 'desert', perezoso: 'jungle', boa: 'jungle', pisada: 'desert', piedrita: 'frost', carnada: 'sea', lago: 'sea', soga: 'sea', alcecito: 'frost', planta: 'frost', cruce: 'ice', rompehielos: 'ice', puas: 'savanna', espuma: 'savanna', torre: 'savanna', baobab: 'savanna', clan: 'savanna', crecida: 'sea', nadadora: 'sea', martillo: 'sea', cunamar: 'sea', balsa: 'sea', pradera: 'deep', corriente: 'deep', hondo: 'deep', limpieza: 'deep', colonia: 'deep', pedazo: 'deep', nochecoral: 'night', color: 'deep', lentos: 'deep', coraje: 'sea', arrebato: 'sea' };   // las que pasan en una tierra con sus propios colores
+const LAND = { pichon: 'frost', hielo: 'ice', blanco: 'frost', orcas: 'sea', crac: 'savanna', velorio: 'savanna', escuela: 'savanna', pinzas: 'desert', perezoso: 'jungle', boa: 'jungle', pisada: 'desert', piedrita: 'frost', carnada: 'sea', lago: 'sea', soga: 'sea', alcecito: 'frost', planta: 'frost', cruce: 'ice', rompehielos: 'ice', puas: 'savanna', espuma: 'savanna', torre: 'savanna', baobab: 'savanna', clan: 'savanna', crecida: 'sea', nadadora: 'sea', martillo: 'sea', cunamar: 'sea', balsa: 'sea', pradera: 'deep', corriente: 'deep', hondo: 'deep', limpieza: 'deep', colonia: 'deep', pedazo: 'deep', nochecoral: 'night', color: 'deep', lentos: 'deep', pulpocangrejo: 'sea', puertapiedra: 'deep', tinta: 'deep', invisible: 'deep', ochobrazos: 'deep', coraje: 'sea', arrebato: 'sea' };   // las que pasan en una tierra con sus propios colores
 const make = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 function trim(src) {                                                    // el dibujo sin lo vacío de alrededor
   const W = src.width, H = src.height, d = readPixels(src.getContext('2d')).data;
@@ -88,6 +88,8 @@ const ART = {
   enjambre: () => [[landCanvas('hive'), 24, 42]], rompehielos: () => [[lifeCanvas('iceberg'), 24, 41, 0, 1], [crack(), 24, 37]], cena: () => [[portrait('spider'), 19, 35], [half(portrait('spider')), 36, 41, 1], [iconCanvas('heart'), 34, 22]], espuma: () => [[portrait('hedgehog'), 22, 39], [foam(), 35, 38]],
   martillo: () => [[portrait('seaotter'), 27, 40, 0, 1], [pebble(), 22, 28]], cunamar: () => [[portrait('seaotter'), 24, 40, 0, 1], [half(portrait('seaotter')), 25, 29]], balsa: () => [[portrait('seaotter'), 21, 37], [portrait('seaotter'), 27, 43, 1], [kelp(), 9, 44], [kelp(), 40, 44, 1]],
   pradera: () => [[kelp(), 11, 36], [kelp(), 38, 35, 1], [portrait('seaotter'), 24, 22], [portrait('urchin'), 16, 42], [portrait('urchin'), 32, 41]], corriente: () => [[half(portrait('urchin')), 11, 18], [half(portrait('clam')), 23, 22], [half(portrait('urchin')), 33, 28], [portrait('urchin'), 24, 42]], hondo: () => [[portrait('seaotter'), 24, 22], [portrait('clam'), 24, 42]],
+  pulpocangrejo: () => [[half(portrait('octopus')), 17, 28], [portrait('crab'), 31, 42]], puertapiedra: () => [[half(portrait('octopus')), 24, 32], [pebble(), 13, 42], [pebble(), 24, 44, 1], [pebble(), 35, 42]],
+  tinta: () => [[inkCloud(), 32, 34], [half(portrait('octopus')), 16, 40]], invisible: () => [[kelp(), 9, 42], [half(portrait('octopus')), 24, 38], [kelp(), 40, 43, 1]], ochobrazos: () => [[half(portrait('octopus')), 24, 33], [half(half(portrait('octopus'))), 12, 43], [half(half(portrait('octopus'))), 24, 45], [half(half(portrait('octopus'))), 36, 43]],
   coraje: () => [[half(beast('deer', 'F')), 14, 34], [portrait('caiman'), 30, 42, 1]], arrebato: () => [[portrait('seaotter'), 23, 42, 0, 1], [portrait('clam'), 23, 28]],
   limpieza: () => [[portrait('coral20'), 24, 43], [portrait('pezloro'), 20, 25], [half(portrait('urchin')), 37, 42]], colonia: () => [[half(portrait('coral11')), 13, 40], [half(half(portrait('coral00'))), 25, 41], [half(portrait('coral22')), 36, 42]], pedazo: () => [[portrait('coral00'), 17, 42], [half(portrait('coral00')), 36, 43, 1]],
   nochecoral: () => [[portrait('coral30'), 24, 43], ...[[13, 16], [19, 21], [24, 13], [29, 19], [35, 15], [33, 25], [15, 26], [24, 25]].map(([x, y]) => [egg(), x, y])], color: () => [[tinted(portrait('coral00'), '#ffffff'), 14, 42], [portrait('coral01'), 34, 42, 1]], lentos: () => [[portrait('coral21'), 13, 42], [portrait('coral12'), 35, 42, 1], [iconCanvas('sword'), 24, 24]],
@@ -110,6 +112,7 @@ const egg = () => shapes(3, 3, [['#f0a0a8', [[0, 0], [3, 0], [3, 3], [0, 3]]], [
 const kelp = () => { const [c, g] = make(9, 22); for (let y = 0; y < 22; y++) { const x = 4 + round(Math.sin(y / 3.4) * 1.6); g.fillStyle = '#4f7a34'; g.fillRect(x, y, 2, 1); if (y % 4 === 1) { g.fillStyle = '#86a845'; g.fillRect(x + (y % 8 === 1 ? 2 : -2), y, 2, 2); } } return c; };   // un alga larga
 const lamp = () => shapes(10, 13, [['#f8d766', [[5, 0], [8, 5], [7, 8], [3, 8], [2, 5]]], ['#fff4c8', [[5, 3], [6, 6], [5, 8], [4, 6]]], ['#9a6628', [[0, 8], [10, 8], [8, 12], [2, 12]]], ['#e8b63e', [[1, 8], [6, 8], [5, 10], [2, 10]]]]);
 const bones = () => shapes(16, 6, [['#a89c84', [[0, 1], [3, 1], [12, 3], [15, 3], [15, 6], [12, 6], [3, 4], [0, 4]]], ['#f0e8d4', [[0, 1], [3, 1], [12, 3], [15, 3], [15, 5], [12, 4], [3, 3], [0, 3]]]]);
+const inkCloud = () => { const [c, g] = make(24, 20); g.fillStyle = 'rgba(28,22,44,0.8)'; for (let i = 0; i < 26; i++) { const a = i * 2.4, r = Math.sqrt(i / 26) * 8; g.fillRect(round(10 + Math.cos(a) * r), round(8 + Math.sin(a) * r * 0.75), 4, 4); } return c; };   // la tinta del pulpo
 const pebble = () => shapes(8, 6, [['#5c667e', [[0, 6], [1, 2], [4, 0], [7, 2], [8, 6]]], ['#b0bac8', [[1, 4], [2, 2], [4, 1], [5, 3], [3, 5]]]]);
 const rope = () => shapes(16, 14, [['#6a4a2a', [[14, 0], [16, 1], [8, 8], [9, 11], [4, 14], [3, 12], [7, 10], [6, 7]]], ['#d8b070', [[14, 0], [15, 1], [7, 8], [8, 10], [4, 13], [3, 12], [7, 10], [6, 7]]]]);
 

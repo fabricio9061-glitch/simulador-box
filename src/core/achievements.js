@@ -5,7 +5,7 @@
 // que muestra el Resumen. Los `id` no se cambian: son los que después se cargan en Steam.
 //
 // test(f) recibe los hechos del mundo (world/feats.js) y contesta sí o no, o un número si el logro lleva cuenta (`goal`).
-import { YEAR_DAYS } from './calendar.js?v=474';
+import { YEAR_DAYS } from './calendar.js?v=475';
 export const GROUPS = [['wild', 'Vida salvaje'], ['lands', 'Cada tierra'], ['people', 'La gente'], ['realm', 'Pueblo y reino'], ['god', 'Tu mano'], ['secret', 'Secretos']];
 export const LANDS = ['cherry', 'jungle', 'savanna', 'desert', 'frost', 'icesea'];   // los pinceles que ponen un bioma
 // tier: 1 bronce, 2 plata, 3 oro.
@@ -41,6 +41,11 @@ export const LIST = [
   { id: 'pradera', group: 'wild', tier: 2, name: 'Jardineras del mar', text: 'Que las nutrias marinas se coman 40 erizos de mar, los que pelan el fondo de algas', goal: 40, test: f => f.deathsOf.urchin?.['nutria marina'] ?? 0 },
   { id: 'corriente', group: 'wild', tier: 1, name: 'Adonde lleve el agua', text: 'Que una cría de erizo de mar o de almeja viaje con la corriente y se asiente en el fondo', test: f => f.eth.criaSeAsienta > 0 },
   { id: 'hondo', group: 'wild', tier: 1, name: 'Más abajo, más abajo', text: 'Que una almeja se salve de una nutria marina enterrándose más hondo', test: f => f.eth.marinaFalla > 0 },
+  { id: 'pulpocangrejo', group: 'wild', tier: 1, name: 'Salto de pulpo', text: 'Que un pulpo salte del agua y atrape un cangrejo en la orilla', test: f => f.eth.pulpoSalto > 0 },
+  { id: 'puertapiedra', group: 'wild', tier: 1, name: 'Puerta de piedra', text: 'Que un pulpo termine de tapar la entrada de su cueva con piedras', test: f => f.eth.pulpoPiedras > 0 },
+  { id: 'tinta', group: 'wild', tier: 1, name: 'Se hizo de noche', text: 'Que un pulpo largue su nube de tinta para escaparse', test: f => f.eth.pulpoTinta > 0 },
+  { id: 'invisible', group: 'wild', tier: 2, name: 'Acá no hay nadie', text: 'Que un cazador pase de largo al lado de un pulpo que se puso del color del fondo', test: f => f.eth.pulpoInvisible > 0 },
+  { id: 'ochobrazos', group: 'wild', tier: 2, name: 'Ocho brazos para cuidar', text: 'Que nazcan los pulpitos que una madre cuidó sin comer', test: f => f.eth.pulpoNacen > 0 },
   { id: 'coraje', group: 'wild', tier: 1, name: 'La sed puede más', text: 'Que un animal muerto de sed se anime a tomar agua aunque sepa que ahí hay peligro', test: f => f.eth.tomaConMiedo > 0 },
   { id: 'limpieza', group: 'wild', tier: 1, name: 'Limpieza a domicilio', text: 'Que un erizo de mar o un pez loro le saque las algas de encima a un coral', test: f => f.eth.erizoLimpiaCoral > 0 || f.eth.loroLimpiaCoral > 0 },
   { id: 'colonia', group: 'wild', tier: 2, name: 'Un lugar para siempre', text: 'Que una cría de coral encuentre dónde pegarse y forme su colonia', test: f => f.eth.coralNace > 0 },
