@@ -11,7 +11,7 @@ import { TILE } from './terrain-render.js';
 import { vnoise, lerpArr } from './noise.js';
 import { ORE, ORE_HITS } from '../world/ores.js';
 import { isTermite } from '../world/savanna.js';
-import { craterAge } from '../world/bombs.js?v=392';
+import { craterAge } from '../world/bombs.js?v=393';
 
 const G = 8;                                               // puntos por casilla (GX de ground.js)
 export const M = { NONE: 0, EARTH: 1, WET: 2, HOLE: 3, STRAW: 4, ROOT: 5, BONE: 6, DIRT: 7, TRAIL: 8, STONE: 9, PEBBLE: 10, TURF: 11,

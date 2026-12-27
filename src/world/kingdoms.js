@@ -61,7 +61,11 @@ export function territorySystem(grid, village, tick, force = false, redo = false
   grid.terr = terr;
   if (old) for (const i of grid.farmList) {                             // campos sembrados que cambian de reino: el que los pierde se ofende (claims.js)
     const a = old[i], b = terr[i], R = grid.terrRealm ?? [];
-    if (a >= 0 && b >= 0 && a !== b && grid.farm[i] >= 3 && (R[a] ?? a) !== (R[b] ?? b)) { const k = `${a}>${b}`, L = (grid.fieldsLost ??= {}); L[k] = (L[k] ?? 0) + 1; }
+    if (a >= 0 && b >= 0 && a !== b && grid.farm[i] >= 3 && grid.maker?.[i] !== b + 1 && (R[a] ?? a) !== (R[b] ?? b)) { const k = `${a}>${b}`, L = (grid.fieldsLost ??= {}); L[k] = (L[k] ?? 0) + 1; }
+  }
+  if (old) for (const [i, b] of grid.madeAt ?? []) {                    // algo que hicieron en suelo ajeno: esa tierra cambió de manos
+    const a = old[i], R = grid.terrRealm ?? [];
+    if (a >= 0 && a !== b && terr[i] === b && (R[a] ?? a) !== (R[b] ?? b)) { const k = `${a}>${b}`, L = (grid.landLost ??= {}); L[k] = (L[k] ?? 0) + 1; }
   }
   if (!old || terr.some((o, i) => o !== old[i])) grid.terrVersion = (grid.terrVersion ?? 0) + 1;
   grid.terrColors = []; grid.terrRealm = [];                            // terrRealm: de qué reino es cada pueblo

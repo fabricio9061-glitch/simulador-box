@@ -3,7 +3,7 @@
 // · una línea hacia el peligro que está vigilando, o hacia donde sonó la alarma que oyó;
 // · los lugares que recuerda, cada uno con un cartelito pixel art (peligro, lo que comió ahí, agua); cuanto más fresco, más se ve.
 import { TILE } from './terrain-render.js';
-import { cada } from '../data/snake-kinds.js?v=392';
+import { cada } from '../data/snake-kinds.js?v=393';
 import { SPECIES } from '../data/species.js';
 import { sightOf, fovOf, heading, strength, hearRange, alarmFresh, OTHER } from '../ai/mind.js';
 import { FOODWEB, PRODUCERS, FISH_ID } from '../data/foodweb.js';

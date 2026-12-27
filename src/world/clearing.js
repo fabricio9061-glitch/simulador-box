@@ -1,6 +1,7 @@
 // Despejar el terreno: antes de levantar una casa, sembrar un campo o empedrar la plaza, los aldeanos talan los
 // árboles, arrancan los tocones y los brotes y sacan los arbustos que hay en el lugar. Dentro del pueblo también
 // sacan las raíces de lo talado, así el bosque no vuelve a crecer entre las casas.
+import { fieldOwner } from './farm.js';
 import { BUILD, bigKind } from './build.js';
 import { treeAt, inOrchard } from './trees.js';
 
@@ -32,7 +33,7 @@ export function clutterIn(w, grid, v) {
   for (const i of grid.planList) if (grid.planOwner[i] === vid) eachIn(grid, i, planBox(grid.plan[i]), j => { if (dirty(grid, j)) block.add(j); });
   for (const i of v.streets ?? []) if (dirty(grid, i)) rest.add(i);                  // un sendero trazado entre los árboles
   for (const i of grid.farmList) {
-    if (Math.max(0, grid.terr?.[i] ?? 0) !== vid) continue;                      // el campo del vecino lo despeja el vecino
+    if (fieldOwner(grid, i) !== vid) continue;                      // el campo del vecino lo despeja el vecino
     if (grid.farm[i] !== 1 || !dirty(grid, i)) continue;                         // campo marcado y sin arar
     if (Math.hypot(i % grid.w - cx, ((i / grid.w) | 0) - cy) < R + 16) block.add(i);
   }

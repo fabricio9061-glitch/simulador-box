@@ -11,8 +11,8 @@
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
-import { strandedWhaleText } from './whaling.js?v=392';
-import { isSnake } from '../data/snake-kinds.js?v=392';
+import { strandedWhaleText } from './whaling.js?v=393';
+import { isSnake } from '../data/snake-kinds.js?v=393';
 import { mouthTo, meatAt, pounceOn, toNest, bringStep } from './bite.js';
 import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
 import { chorus, chorusPull, frogSuitor, hearBuzz, sharkBoss, tally } from '../ai/wild-ethology.js';
@@ -83,6 +83,7 @@ import { temperStep, temperDoing, raging } from '../ai/temper.js';
 import { logTo } from './steer.js';
 import { dryBody, dryNear } from './waterline.js';
 import { nestSpot, backToWater } from './duck-nest.js';
+import { snapFlies, flyInReach, noteDip, isBare, elsewhere, flyTo } from './duck-food.js';
 import { rateLake, rateAt, dislike, homeward, goingHome, trail, startHome, endHome, nearestHome, outOfPlace, rate, WORTH } from './habitat.js';
 import { lineDry } from './ground-path.js';
 import { initLilies, lilyDay, padsNear, padStands } from './lilies.js';
@@ -385,6 +386,7 @@ function duckStep(grid, rng, d, tick, env) {
   if (d.young) { duckling(grid, d, env); return; }
   const L = grid.lakes[d.L];
   if (!L) { d.gone = true; return; }
+  if (here && snapFlies(grid, rng, d, tick, duckWater, swimClear)) return;   // moscas al alcance: les tira picotazos (duck-food.js)
   switch (d.s) {
     case 'decoy': {                                                    // finge el ala rota (ai/critter-ethology.js); al final vuela y vuelve al agua
       if (!decoyStep(env.w, grid, rng, d, tick)) return;
@@ -401,6 +403,11 @@ function duckStep(grid, rng, d, tick, env) {
       d.x = d.sx + (d.tx - d.sx) * q; d.y = d.sy + (d.ty - d.sy) * q;
       d.z = d.z0 * (1 - q) + Math.sin(q * Math.PI) * d.hz;
       d.face = d.tx >= d.sx ? 1 : -1; d.hx = d.face; d.hy = 0;
+      if (q >= 1) d.trip = undefined;
+      if (q >= 1 && d.toNest) {                                        // la pata que se fue a comer lejos: se posa al lado del nido
+        d.toNest = undefined; d.z = 0;
+        if (d.eggs) { d.L = d.home; d.s = 'go'; d.tx = d.nx; d.ty = d.ny; d.v = 0.018; d.then = 'brood'; return; }
+      }
       if (q >= 1) { d.z = 0; d.s = 'idle'; d.t = 30 + Math.floor(rng() * 40); addRing(grid, d.x, d.y, true); burst(d.x, d.y, 'splash'); }
       return;
     }
@@ -428,6 +435,8 @@ function duckStep(grid, rng, d, tick, env) {
       if (d.t % 12 === 0) {
         const b = bugToPeck(grid, d.x, d.y, 0.9);
         if (b && rng() < 0.5) { die(b, 'pato'); fed(d, 0.05); d.ate = (d.ate ?? 0) + 1; }
+        const m = b ? null : flyInReach(grid, d, 0.9);
+        if (m && rng() < 0.35) { die(m, 'pato'); fed(d, 0.04); ate(d, 'fly', true, 0.1); d.ate = (d.ate ?? 0) + 1; }
         const f = grid.critters.find(c => c.k === 'frog' && c.s === 'sit' && !c.gone && Math.hypot(c.x - d.x, c.y - d.y) < 0.9);   // ranitas (y alguna rana grande distraída)
         if (f && rng() < (f.young ? 0.08 : 0.015)) { die(f, 'pato'); fed(d, f.young ? 0.12 : 0.25); d.ate = (d.ate ?? 0) + 1; say(grid, `q${d.L}`, tick, 120, d.x, d.y - 0.8, '¡Cuac! (se comió una rana)', '#eaf2d0'); }
       }
@@ -461,17 +470,17 @@ function duckStep(grid, rng, d, tick, env) {
   let kids = 0, kidsHungry = 0;
   if (!d.eggs && d.sex !== 'M') for (const c of grid.critters) if (c.young && c.mom === d && !c.gone) { kids++; if ((c.vf ?? 1) < 0.6) kidsHungry++; }
   d.kidsHungry = kidsHungry || undefined;                               // (para lo que piensa: ai/inner.js)
-  if (!L.sea && !d.eggs && (kidsHungry || (d.vf ?? 1) < 0.4) && tick >= (d.moveAt ?? 0) && algaeOf(grid, L) < 0.1) {
-    d.moveAt = tick + 900;
-    const to = betterLake(grid, d, L, kids ? 18 : 30);
-    if (to && kids && walkClear(grid, d.x, d.y, to.x, to.y)) {          // la nidada, caminando en fila detrás de ella
-      d.s = 'go'; d.tx = to.x; d.ty = to.y; d.v = 0.02; d.then = 'idle'; d.trek = to.L.id; d.home = to.L.id;
+  if ((kidsHungry || (d.vf ?? 1) < 0.5) && tick >= (d.moveAt ?? 0) && (isBare(d, L.id, tick) || (kidsHungry && algaeOf(grid, L) < 0.1))) {   // metió la cabeza varias veces y no sacó nada: a otro lado
+    const to = elsewhere(grid, d, L, tick, { livable, coastOf, ok: kids ? (x, y) => walkClear(grid, d.x, d.y, x, y) : null });
+    d.moveAt = tick + (to ? 600 : 900);
+    if (to && kids) {                                                   // la nidada, caminando en fila detrás de ella
+      d.s = 'go'; d.tx = to.x; d.ty = to.y; d.v = 0.02; d.then = 'idle'; d.trek = d.home = to.L.id; d.nada = 0; tallyMove(grid, 'patoSeMuda');
       say(grid, `q${d.L}`, tick, 300, d.x, d.y - 0.8, '¡Cuac, cuac! (llama a sus patitos: se van a otra laguna)', '#eaf2d0');
       return;
     }
-    if (to && !kids) {                                                    // vuela a la otra laguna
-      d.s = 'fly'; d.sx = d.x; d.sy = d.y; d.tx = to.x; d.ty = to.y; d.p = 0; d.z0 = d.z || 0; d.hz = 1.6 + rng() * 0.6; d.home = to.L.id;
-      d.dur = clamp(Math.round(Math.hypot(to.x - d.x, to.y - d.y) / 0.12), 20, 300);
+    if (to) {                                                           // vuela a otra laguna o a la costa (la que empolla, vuelve después: su casa sigue siendo la del nido)
+      if (d.eggs) d.home = d.nestL ??= L.id; else d.home = to.L.id;
+      flyTo(d, to.x, to.y, rng, to.L.sea ? 'mar' : 'laguna'); d.nada = 0; tallyMove(grid, to.L.sea ? 'patoAlMar' : 'patoSeMuda');
       burst(d.x, d.y, 'splash');
       return;
     }
@@ -479,11 +488,12 @@ function duckStep(grid, rng, d, tick, env) {
   uidD(d); duckPairing(grid, rng, d, tick, env);
   const want = decide(d, tick, rng, {
     can: [...(d.eggs ? ['Brood'] : []), 'Graze', ...(env.wet ? [] : ['Forage']), 'Sleep', 'Rest', 'Groom', 'Social', ...(kids ? [] : ['Explore'])],
-    night: env.night, food: 1, alone: ctr ? Math.min(1, far / 6) : 0,
+    night: env.night, food: isBare(d, L.id, tick) ? 0 : 1, alone: ctr ? Math.min(1, far / 6) : 0,
     share: { Graze: 1, Forage: 0.8 },
     extra: d.eggs ? { Brood: tick >= d.hatch || env.night ? 3 : 0.55 + (away > 500 ? 0.5 : 0) + ((d.vf ?? 1) > 0.7 ? 0.4 : 0) } : {},
     add: kidsHungry && !env.night ? { Graze: 0.3 + 0.5 * kidsHungry / kids } : {},
   });
+  if (want === 'Brood' && Math.hypot(d.nx - d.x, d.ny - d.y) > 7) { d.home = d.nestL ?? d.home; d.toNest = true; flyTo(d, d.nx, d.ny, rng, 'nido'); return; }
   if (want === 'Brood') { d.s = 'go'; d.tx = d.nx; d.ty = d.ny; d.v = 0.018; d.then = 'brood'; return; }
   if (want === 'Sleep') { bedtime(grid, rng, d, L, env); return; }
   if (want === 'Forage') {                                               // sale del agua a buscar comida en la orilla
@@ -494,7 +504,7 @@ function duckStep(grid, rng, d, tick, env) {
     d.s = 'dabble'; d.t = 40 + Math.floor(rng() * 60); addRing(grid, d.x + d.face * 0.1, d.y);
     duckSquabble(grid, d, tick);
     if (d.s !== 'dabble') return;                                        // le cedió el lugar a otro
-    dabbleCatch(grid, rng, d, tick, env, L);                             // mete la cabeza: renacuajos, alevines, huevos de peces
+    dabbleCatch(grid, rng, d, tick, env, L); noteDip(d, L.id, tick);                             // mete la cabeza: renacuajos, alevines, huevos de peces
   }
   else if (want === 'Rest' || want === 'Groom') { d.s = 'idle'; d.t = 30 + Math.floor(rng() * 70); }
   else {
@@ -577,26 +587,9 @@ function underStep(grid, rng, d) {
 // ---- el nido de la pata ----
 // Dónde lo hace, lo elige ella: duck-nest.js.
 function layNest(m, spot, dad, tick, eggs) {
-  m.nx = spot[0]; m.ny = spot[1]; m.eggs = eggs; m.laid = tick; m.hatch = tick + 3 * TICKS_PER_DAY;
+  m.nestL = m.L; m.nx = spot[0]; m.ny = spot[1]; m.eggs = eggs; m.laid = tick; m.hatch = tick + 3 * TICKS_PER_DAY;
   m.dad = dad?.e ?? -1;
   m.s = 'go'; m.tx = m.nx; m.ty = m.ny; m.v = 0.015; m.then = 'brood';
-}
-// ---- otra laguna con comida ----
-// Se acabó la comida de esta laguna (algas y bichitos del fondo): lo nota porque mete la cabeza y no saca nada. Con hambre se va
-// a la laguna más cercana que tenga comida: los grandes, volando; la pata con patitos chicos los lleva caminando en fila (las
-// patas de verdad mudan a la nidada por tierra de una laguna a otra).
-function betterLake(grid, d, L, maxD) {
-  let best = null, bd = maxD;
-  for (const o of grid.lakes) {
-    if (o === L || o.sea || !livable(o) || algaeOf(grid, o) < 0.35 || (grid.critterState?.food?.[o.id] ?? 0) < 3) continue;   // un charquito no alcanza
-    const [cx, cy] = centerOf(grid, o);
-    if (Math.hypot(cx - d.x, cy - d.y) - Math.sqrt(o.size) > bd) continue;
-    let bi = -1, bt = bd;
-    for (const i of o.tiles) { if (!grid.lakeWet[i]) continue; const q = Math.hypot(i % grid.w + 0.5 - d.x, ((i / grid.w) | 0) + 0.5 - d.y); if (q < bt) { bt = q; bi = i; } }
-    if (bi < 0) continue;
-    bd = bt; best = { L: o, x: bi % grid.w + 0.5, y: ((bi / grid.w) | 0) + 0.5 };
-  }
-  return best;
 }
 // Se puede ir caminando en línea recta (sin cerros, casas ni árboles en el medio).
 function walkClear(grid, x0, y0, x1, y1) {
@@ -703,6 +696,10 @@ function duckling(grid, d, env) {
     return;
   }
   if (calm && hungry) d.s = 'dabble';
+  if (calm && (d.vf ?? 1) < 0.85 && tick % 12 === (d.e ?? 0) % 12) {     // los patitos viven sobre todo de bichos: corren las moscas que pasan bajito
+    const m = flyInReach(grid, d, 0.7);
+    if (m && Math.random() < 0.35) { die(m, 'pato'); fed(d, 0.06); ate(d, 'fly', true, 0.1); tallyMove(grid, 'patoMosca'); }
+  }
   if (d.s === 'dabble' && tick % (hungry ? 20 : 40) === 0 && lakeBite(grid, d, 0.015)) { fed(d, 0.02); if (typeof mom.caught === 'string') ate(d, { pfish: 'carpa', roe: 'carpa', sea: 'algas' }[mom.caught] ?? mom.caught, true, 0.1); }   // come lo mismo que la madre: así aprende
 }
 
@@ -1843,8 +1840,8 @@ function infoText(grid, best) {
   if (best.k === 'duck') {
     const name = best.young ? 'Patito' : best.sex === 'F' ? 'Pata' : 'Pato';
     const doing = best.flock ? (best.flock.mode === 'out' ? 'migrando al sur en bandada' : `llegando en bandada al ${lake}`)
-      : best.s === 'go' ? (best.trek != null ? 'llevando a sus patitos caminando en fila a otra laguna, donde hay más comida' : best.then === 'brood' ? 'volviendo al nido a empollar' : best.then === 'rest' ? 'yendo a dormir a la orilla' : best.then === 'forage' ? 'saliendo a comer a la orilla' : 'volviendo al agua') : best.young ? (best.own ? 'se apartó a picotear algo por su cuenta' : best.peep > (grid.tickNow ?? 0) - 80 ? '¡vuelve apurado con su madre, piando!' : 'nadando cerca de su madre') : DUCK_DOING[best.s] ?? 'nadando';
-    const tip = best.young ? 'Sigue a su madre y aprende mirándola qué comer, pero tiene su carácter: el curioso se aparta a picotear, el valiente se aleja más y, cuando se ve lejos o se asusta, vuelve piando. Cuando crece ya vuela con los grandes' : 'Come algas, renacuajos, carpitas, huevos de peces, ranitas y bichos del suelo (hormigas, grillos, saltamontes y orugas). Una vez por año la pata hace el nido en tierra, cerca del agua, y empolla sus huevos. Se asusta si alguien se acerca';
+      : best.s === 'go' ? (best.trek != null ? 'llevando a sus patitos caminando en fila a otra laguna, donde hay más comida' : best.then === 'brood' ? 'volviendo al nido a empollar' : best.then === 'rest' ? 'yendo a dormir a la orilla' : best.then === 'forage' ? 'saliendo a comer a la orilla' : 'volviendo al agua') : best.young ? (best.own ? 'se apartó a picotear algo por su cuenta' : best.peep > (grid.tickNow ?? 0) - 80 ? '¡vuelve apurado con su madre, piando!' : 'nadando cerca de su madre') : best.s === 'fly' && best.trip ? { mar: 'volando a la costa a buscar comida', nido: 'volviendo al nido volando', laguna: 'volando a otra laguna a buscar comida' }[best.trip] : best.snap && (best.s === 'swim' || best.s === 'idle') ? 'corriendo moscas a picotazos sobre el agua' : DUCK_DOING[best.s] ?? 'nadando';
+    const tip = best.young ? 'Sigue a su madre y aprende mirándola qué comer, pero tiene su carácter: el curioso se aparta a picotear, el valiente se aleja más y, cuando se ve lejos o se asusta, vuelve piando. Cuando crece ya vuela con los grandes' : 'Come algas, renacuajos, carpitas, huevos de peces, ranitas, las moscas que vuelan bajito y bichos del suelo (hormigas, grillos, saltamontes y orugas). Una vez por año la pata hace el nido en tierra, cerca del agua, y empolla sus huevos. Se asusta si alguien se acerca';
     return `<strong>${name}${best.young ? '' : L?.sea ? ' de mar' : ' silvestre'}</strong>${best.flock ? doing : `${L?.sea ? 'En la costa' : `En el ${lake}`} · ${doing}`} · ${tip}`;
   }
   if (best.k === 'frog') {

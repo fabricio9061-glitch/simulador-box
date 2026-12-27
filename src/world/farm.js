@@ -19,14 +19,18 @@ export function initFarms(grid) {
   grid.growth = new Float32Array(n);      // 0..1 mientras crece; tras madurar, cuenta días hasta pudrirse
   grid.crop = new Uint8Array(n);          // qué se sembró: 0 trigo, 1 girasol, 2 algodón (data/harvest.js)
   grid.farmList = [];                     // índices con zona de granja
+  grid.maker = new Uint8Array(n);         // qué pueblo hizo lo que hay en la casilla (campo, cerca, muro, camino): su número más uno; 0, no se sabe
   grid.farmReserved = new Map();          // casilla -> aldeano que está trabajando en ella
 }
 
-export function zoneFarm(grid, x, y) {
+// De qué pueblo es una casilla de campo: del que la hizo, aunque el suelo sea de otro.
+export const fieldOwner = (grid, i) => (grid.maker?.[i] ? grid.maker[i] - 1 : Math.max(0, grid.terr?.[i] ?? 0));
+
+export function zoneFarm(grid, x, y, id = null) {
   if (!grid.passable(x, y)) return false;
   const i = y * grid.w + x;
   if (grid.farm[i] !== FARM.NONE || grid.blocked?.[i] || !canPlow(grid, x, y)) return false;   // si hay árboles o arbustos, los aldeanos despejan antes de arar
-  grid.farm[i] = FARM.ZONED; grid.farmList.push(i);
+  grid.farm[i] = FARM.ZONED; grid.farmList.push(i); grid.maker[i] = id == null ? 0 : id + 1;
   return true;
 }
 
@@ -51,10 +55,29 @@ export function nibbleCrop(grid, i, amt) {
   m.set(i, v);
   return false;
 }
+// Dos campos de pueblos distintos no se tocan: la hilera pegada a la del otro vuelve a ser pasto y queda un campo de cada lado.
+// Lo sembrado se cosecha primero, y los pedacitos que quedan sueltos se dejan también. Un campo sin dueño anotado (partidas
+// viejas, o marcado por quien juega) es del pueblo que tiene ese suelo.
+function partFields(grid) {
+  const W = grid.w, F = grid.farm, idle = i => F[i] === FARM.ZONED || F[i] === FARM.TILLED, gone = new Set(), drop = i => { F[i] = FARM.NONE; grid.growth[i] = 0; gone.add(i); };
+  for (const i of grid.farmList) if (!grid.maker[i] && grid.terr[i] >= 0) grid.maker[i] = grid.terr[i] + 1;
+  const M = grid.maker, touches = i => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const j = i + dy * W + dx; if (M[j] && M[j] !== M[i] && (F[j] || gone.has(j))) return true; } return false; };
+  for (const i of grid.farmList) if (idle(i) && M[i] && touches(i)) drop(i);
+  if (!gone.size) return;
+  const seen = new Set();
+  for (const g of [...gone]) for (const d of [1, -1, W, -W]) {
+    if (!F[g + d] || seen.has(g + d)) continue;
+    const part = [g + d]; seen.add(g + d);
+    for (let k = 0; k < part.length; k++) for (const e of [1, -1, W, -W]) { const j = part[k] + e; if (F[j] && !seen.has(j)) { seen.add(j); part.push(j); } }
+    if (part.length < 8 && part.every(idle)) part.forEach(drop);
+  }
+  grid.farmList = grid.farmList.filter(i => !gone.has(i));
+}
 export const cropHurt = (grid, i) => grid.cropHurt?.get(i) ?? 0;
 // Crecimiento diario de los cultivos y pérdida de los que nadie cosecha.
 export function farmSystem(grid, tick) {
   if (tick % 20) return;
+  if (grid.terr && tick % 200 === 0) partFields(grid);
   const step = 20 / (GROW_DAYS * TICKS_PER_DAY) * growMul(grid);   // estación y lluvia
   for (let k = grid.farmList.length - 1; k >= 0; k--) {
     const i = grid.farmList[k];
@@ -91,9 +114,9 @@ export function planStartingFarm(grid, center, taken) {
 export function expandFarms(grid, village, people) {
   const vid = village.id ?? 0;
   let have = 0;
-  for (const i of grid.farmList) if (Math.max(0, grid.terr?.[i] ?? 0) === vid) have++;
+  for (const i of grid.farmList) if (fieldOwner(grid, i) === vid) have++;
   if (have >= Math.min(260, 12 + people * 4)) return false;
   const cells = growField(grid, village, 20);
-  for (const [x, y] of cells) zoneFarm(grid, x, y);
+  for (const [x, y] of cells) zoneFarm(grid, x, y, vid);
   return cells.length > 0;
 }

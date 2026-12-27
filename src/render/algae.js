@@ -4,7 +4,7 @@
 import { TILE } from './terrain-render.js';
 import { algaeOf } from '../world/algae.js';
 import { vnoise } from './noise.js';
-import { inWater, waterStamp } from './water.js?v=392';
+import { inWater, waterStamp } from './water.js?v=393';
 
 const h01 = (i, k) => { const s = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return s - Math.floor(s); };
 // Tres plantas, de la sombra a la luz. Bajo el agua el color se apaga y se va al azul, más cuanto más hondo (la base).
