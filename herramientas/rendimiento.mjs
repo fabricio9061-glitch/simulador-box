@@ -6,7 +6,7 @@
 //   --semilla 777   --salida carpeta
 //
 // OJO: sin placa de video de verdad, lo que tarda la placa no vale nada (la imita el procesador), así que acá no pinta
-// nada (hueco=1) y las capturas salen negras. Los cuadros por segundo tampoco dicen cómo anda en un aparato. Valen «procesador»
+// nada (hueco=1) y las capturas muestran el primer cuadro, congelado. Los cuadros por segundo tampoco dicen cómo anda en un aparato. Valen «procesador»
 // (el código que arma el cuadro), «mundo» (la simulación), y cuántos sprites, llamadas y copias pide cada cuadro. El
 // procesador de un celular se imita frenando este 4 o 6 veces: es una aproximación. El calor solo se ve en un aparato real.
 import http from 'node:http';
