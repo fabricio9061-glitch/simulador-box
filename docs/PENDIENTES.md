@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v424 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v425 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -12,7 +12,7 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
-**Pedidos del 27 dic a la mañana, en este orden:** (1) "Hay muchos isocas que se reproduzcan menos los escarabajos la idea era que ayudaran no que trajeran el mismo problema que las larvas de moscas"; (2) serpientes: "No me gusta cómo se ven las serpientes", "se podrían hacer mejores cosas con los sprites": rehacer los dibujos; (3) "Agrega al tipo nariz de estrella que controle la población de isocas , erizo africano y camaleones que cambien de color" (el primero es el topo de nariz estrellada).
+**Pedidos del 27 dic a la mañana, en este orden:** (1) "Agrega más 120 isocas de todos modos" (antes había pedido 8) y "Hay muchos isocas que se reproduzcan menos los escarabajos la idea era que ayudaran no que trajeran el mismo problema que las larvas de moscas"; (2) serpientes: hecho en la v425; (3) "Agrega al tipo nariz de estrella que controle la población de isocas , erizo africano y camaleones que cambien de color" (el primero es el topo de nariz estrellada).
 
 De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
 
@@ -102,6 +102,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - Los íconos de estado (v335; desde la v342 solo en la ficha): si le gustan y si se entiende qué quiere decir cada uno.
 - Los reinos se disputan la fauna (v330): si le gusta y si pasa mucho o poco. Preparando el caso en las semillas 777, 2026 y 11 se vio cazar, pescar y llevarse un animal en tierra ajena, que los vean, el reclamo y la pelea, ganada por uno y por otro. Sin preparar nada, en 4 días de la semilla 777 se pelearon y terminaron en guerra por los animales; en la 11 solo se dieron cuenta de que la caza cercana era del vecino, y en la 2026 no pasó nada. Falta ver al rey empezar una guerra por la comida, el permiso del que la gana y la pesca en barco frente a la costa de otro.
 - Algo encimado, de a ratos (visto el 26 dic): en 2 de 9 corridas de `revisar.mjs` con aldeanos salió «mata y well» o «planta y hut» justo al terminar un edificio. Al repetirlas no volvió. No se buscó la causa.
+- Las serpientes nuevas (v425): si le gustan ("No me gusta cómo se ven las serpientes" era por las de antes). Mirado de cerca y de lejos en 777, con una lámina de cada postura; falta un celular de verdad y verlas nadar.
 - Los saltos de pingüinos, focas y osos polares (v424): si ahora se los ve bien al entrar y salir. Mirado cuadro por cuadro en 2026, 11 y 777. Falta un celular de verdad.
 - La isla de hielo (v410): si le gusta el tamaño, lo lejos que queda y cuántos témpanos la rodean. Probado: 2026, 11 y 777 varios días sin gente (nadie pasa hambre, y focas, pingüinos y osos cruzan en los dos sentidos), bombas, el pincel, guardar y abrir, los tres tamaños de mapa y pantalla de celular simulada. Falta: un año entero, un pueblo con barcos y un celular de verdad (el mapa ahora es más ancho).
 - Las bombas sobre el hielo (v401): si le parece bien cuánto rompe cada una y cuánto tarda en volver a helarse. Probado: dinamita, bomba, meteorito y bomba gigante sobre icebergs y placas en la 2026, bomba y gigante en la 777, y varios días después de una gigante y una lluvia de meteoritos en 2026, 11 y 777. Falta: la isla grande de hielo, cuando esté, y un celular de verdad.
