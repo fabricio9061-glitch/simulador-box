@@ -17,7 +17,7 @@ const need = v => (1 - v) ** 2;                                          // 0 si
 export const WANTS = {
   Eat: 'comer', Drink: 'tomar agua', Rest: 'descansar', Sleep: 'dormir', Hide: 'esconderse', Explore: 'explorar',
   Social: 'estar con los suyos', Hunt: 'cazar', Graze: 'comer del fondo', Forage: 'buscar comida en la orilla',
-  Brood: 'empollar', Play: 'jugar', Groom: 'acicalarse', Call: 'cantar para las hembras',
+  Lay: 'poner huevos', Brood: 'empollar', Play: 'jugar', Groom: 'acicalarse', Call: 'cantar para las hembras',
   Weave: 'tejer su tela', Steal: 'quedarse con la tela de otra', Move: 'buscar otro lugar', Lay: 'poner sus huevos', Guard: 'cuidar sus huevos',
   Breathe: 'subir a respirar', Court: 'cortejar', Nurse: 'darle de mamar a su cría', Migrate: 'irse lejos', Calve: 'ir a la costa a tener su cría',
 };

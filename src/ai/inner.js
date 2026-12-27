@@ -13,6 +13,7 @@ import { termiteThought } from '../world/termites.js';
 import { dragonThought } from '../world/dragonflies.js';
 import { toritoThought } from '../world/toritos.js';
 import { maggotThought } from '../world/maggots.js';
+import { beetleThought } from '../world/beetles.js';
 import { spiderThought } from '../world/spiders.js';
 import { coldBugThought } from '../world/bug-cold.js';
 import { SPECIES } from '../data/species.js';
@@ -41,7 +42,7 @@ import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
 import { spoilsThought } from './spoils.js';
 import { standThought } from './stand.js';
-import { repelThought } from '../world/invaders.js?v=421';
+import { repelThought } from '../world/invaders.js?v=422';
 import { temperThought, soloWish, LONER } from './temper.js';
 import { vitalThought } from './vitality.js';
 import { dayPlan, humanThought } from './human-mind.js';
@@ -50,10 +51,10 @@ import { elephantThought } from './elephants.js';
 import { meerkatThought } from './meerkats.js';
 import { ratelThought } from './ratel.js';
 import { aardvarkThought } from './aardvarks.js';
-import { petThought } from './pets.js?v=421';
-import { otterThought } from './otters.js?v=421';
-import { mooseThought } from './moose.js?v=421';
-import { snakeThought } from './snakes.js?v=421';
+import { petThought } from './pets.js?v=422';
+import { otterThought } from './otters.js?v=422';
+import { mooseThought } from './moose.js?v=422';
+import { snakeThought } from './snakes.js?v=422';
 import { critterEthThought } from './critter-ethology.js';
 import { moveThought } from './moving.js';
 import { kindred } from '../data/cerdoli.js';
@@ -563,7 +564,7 @@ export function thoughtP(w, e, tick) {
 }
 // Criatura chica. Cómo busca su comida cada especie (default: las demás): cuánta hambre tiene lo dice hungerSay, con las marcas de la ficha.
 const SEEK = {
-  Eat: { default: 'busco comida', seal: 'busco peces', penguin: 'busco peces y krill', polar: 'busco un animal muerto', parrot: 'busco fruta y semillas', toucan: 'busco fruta', monkey: 'busco fruta y brotes', sloth: 'busco hojas tiernas', tortoise: 'busco bayas', whale: 'busco krill', krill: 'busco plancton', bee: 'busco flores', butterfly: 'busco flores', anteater: 'busco hormigas', caterpillar: 'busco hojas tiernas', hopper: 'busco pasto tierno', cricket: 'busco pasto tierno', bat: 'busco bichos en el aire', swallow: 'busco bichos en el aire', scorpion: 'busco algún bicho', crab: 'busco qué comer en la playa' },
+  Eat: { default: 'busco comida', seal: 'busco peces', penguin: 'busco peces y krill', polar: 'busco un animal muerto', parrot: 'busco fruta y semillas', toucan: 'busco fruta', monkey: 'busco fruta y brotes', sloth: 'busco hojas tiernas', tortoise: 'busco bayas', whale: 'busco krill', krill: 'busco plancton', bee: 'busco flores', butterfly: 'busco flores', anteater: 'busco hormigas', caterpillar: 'busco hojas tiernas', hopper: 'busco pasto tierno', cricket: 'busco pasto tierno', beetle: 'busco larvas de mosca', bat: 'busco bichos en el aire', swallow: 'busco bichos en el aire', scorpion: 'busco algún bicho', crab: 'busco qué comer en la playa' },
   Graze: { default: 'busco en el fondo', tortoise: 'busco pasto tierno', turtle: 'busco algas' },
   Forage: { default: 'busco en la orilla', penguin: 'junto piedritas para el nido', monkey: 'bajo por bayas o fruta caída', toucan: 'bajo por bichos y bayas', crab: 'escarbo la arena mojada', frog: 'busco bichos en la orilla' },
   Hunt: { default: 'busco qué cazar', orca: 'busco focas y peces', scorpion: 'busco dónde esperar a que pase un bicho', polar: 'busco focas', vulture: 'busco un animal muerto', toucan: 'vi un nido sin nadie que lo cuide', frog: 'espero que pase un bicho', bat: 'cazo bichos en el aire', swallow: 'cazo bichos en el aire' },
@@ -596,6 +597,7 @@ export function thoughtC(c, tick, top) {
   if (c.k === 'termite' && !c.cold) { const tt = termiteThought(c, tick); if (tt) return tt; }
   const cold = c.cold && coldBugThought(c); if (cold) return cold;
   if (c.k === 'maggot') return maggotThought(c);
+  if (c.k === 'beetle') return beetleThought(c);
   if (c.k === 'spider') return spiderThought(c, tick);
   if (c.net != null) return c.wrap ? 'No me puedo mover: me envolvió en seda.' : '¡Estoy pegado! Pataleo, pero no me suelto.';
   if (c.k === 'isoca' || c.k === 'torito') return toritoThought(c);

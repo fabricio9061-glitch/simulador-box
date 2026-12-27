@@ -1,9 +1,9 @@
 // El retrato de los bichos para el menú, la ficha y los contadores. En el mapa miden de 5 a 12 puntos (bug-frames.js) y
 // agrandados se veían como cuadrados enormes al lado de los demás; acá están vistos de cerca, con el mismo punto, los
 // mismos seis tonos y el mismo borde que el escorpión o la vaca. Los colores son los que tienen en el mapa.
-import { voval, flesh, limb } from './flesh.js?v=421';
-import { bake, line, px, put } from './rig-kit.js?v=421';
-import { tones } from './pixel-light.js?v=421';
+import { voval, flesh, limb } from './flesh.js?v=422';
+import { bake, line, px, put } from './rig-kit.js?v=422';
+import { tones } from './pixel-light.js?v=422';
 import { BUTTERFLIES } from '../world/insects.js';
 
 // Pata de insecto: fémur que sube hasta la rodilla y tibia que baja al piso.
@@ -106,6 +106,22 @@ function caterpillar() {
   voval(33, 16.6, 3.8, 4, { base: '#6cae3a', back: '#8cc850', belly: '#5a9a30' }, { seam: true }); eye(34.4, 16, 1.3, '#241a18'); line(32, 12.6, 31, 9.6, '#5a9a30'); line(34.6, 12.6, 36, 10, '#5a9a30'); px(36, 19, '#467e28');
 }
 
+// Escarabajo de la carroña: redondo y negro, con el brillo de una gota, los élitros cortos con sus rayas y las patas de adelante para cavar.
+function beetle() {
+  const g = 26, L = '#6a4638', D = '#46302c';
+  leg(12, 18, 8, 19.6, 5.4, g, D); leg(19, 19, 18, 21.6, 15.6, g, D); leg(26, 18, 30, 19.4, 31, g, D);
+  voval(6.6, 16.4, 3.4, 4.2, { base: '#34303f', back: '#47425a', belly: '#262230' }, { seam: true });   // la punta de la panza, que los élitros no tapan
+  flesh([[10, 14.6, 5.4], [15, 12.8, 7.6], [20, 12.8, 7.4]], { base: '#322e42', back: '#4c4866', belly: '#231f2e', backAt: -0.3, bellyAt: 0.45 }, { seam: true });
+  for (const [x, a, b] of [[9, 11, 16], [13, 8.4, 15], [17.4, 7.6, 14.4]]) line(x + 1.4, a, x - 0.6, b, '#1f1b29');   // las rayas de los élitros
+  line(8, 18.4, 23, 18, '#1f1b29');
+  flesh([[25, 14.4, 5.6], [27.6, 15.4, 4.4]], { base: '#3a3550', back: '#544f70', belly: '#262232' }, { seam: true });   // el pecho
+  voval(32, 17, 2.8, 2.9, { base: '#3a3550', back: '#544f70', belly: '#262232' }, { seam: true }); eye(32.6, 16, 0.9, '#0f0c14');
+  line(34.4, 18, 36.6, 18.6, '#8a5a44'); line(34, 19.2, 36, 20.4, '#8a5a44');              // las mandíbulas
+  line(33.4, 14.4, 35, 11.6, L); voval(36, 11, 1.2, 1.1, '#a8684a');                        // la antena, que termina en una bolita
+  line(14, 7.4, 19, 6.8, '#a9a6cc'); line(13, 8.6, 16, 8, '#dcdcf0'); px(20, 7, '#dcdcf0'); line(25, 10.6, 27.4, 11.4, '#a9a6cc');   // el brillo
+  leg(13, 19, 11, 21.6, 10, g, L, D); leg(21, 19, 22.6, 21.8, 21, g, L, D); leg(28, 18.6, 32, 21, 34.6, g, L, D, 0); for (const [x, y] of [[33, 24], [35, 23]]) px(x, y, L);
+}
+
 // Hormiga y termita: panza, cintura, pecho y cabeza, y seis patas con rodilla.
 function ant() {
   const g = 25, L = '#5a3222', D = '#43241a';
@@ -203,5 +219,5 @@ function spider() {
   px(18, 24, '#1c100c'); px(21, 24, '#1c100c'); px(19, 25, '#fff4e0'); line(18, 25.6, 17.6, 28, '#94603a'); line(22, 25.6, 22.4, 28, '#94603a');
 }
 
-export const BUGS = { butterfly: () => butterfly(BUTTERFLIES[0]), hopper: () => hopper(HOP), cricket: () => hopper(CRI, true), fly, maggot, caterpillar, ant, termite, bee, dragonfly, nymph, isoca, torito, krill, spider };
+export const BUGS = { butterfly: () => butterfly(BUTTERFLIES[0]), hopper: () => hopper(HOP), cricket: () => hopper(CRI, true), fly, maggot, beetle, caterpillar, ant, termite, bee, dragonfly, nymph, isoca, torito, krill, spider };
 export const bugPortrait = id => bake({ q: 0, t: 0 }, id, 41, 29, BUGS[id]);

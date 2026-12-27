@@ -52,6 +52,14 @@ export const toritoFrame = (sex, st) => rows('torito' + sex + st, (sex === 'M'
 // huevos de mosca: granitos de arroz amontonados
 export const flyEggFrame = wet => rows('flyegg' + (wet ? 1 : 0), wet ? ['..dada.', 'dadadad', '.adada.'] : ['.ab.ba.', 'abaabab', '.babba.'], { a: '#fffbea', b: '#e2d6b0', d: '#5c5236' });
 
+// escarabajo: una gota negra y brillante, con las patas de adelante dentadas. fly: levanta los élitros y saca las alas; play: patas y cabeza escondidas
+const BEE2 = { K: '#1c1a26', D: '#2c2a3a', M: '#454258', H: '#8c8aae', W: '#d6d8ec', r: '#6a4430', o: '#4a3026', w: WING, v: WING2 };
+export const beetleFrame = (step, play) => rows('beetle' + (play ? 'x' : step), play ? ['..DMMD..', '.DMHWMD.', 'KDMMMMDK', '.KKKKKK.'] : ['..DMMD....', '.DMHWMDD..', 'KDMMMMDDr.', '.KKKKKKKKr', step ? '.o..o.o...' : '..o..o..o.'], BEE2);
+export const beetleFlyFrame = up => rows('beetlefly' + up, up ? ['.vw.vw....', '..wwDwM...', '..DDDMHD..', '.KDDDDDDr.', '..KKKKKKKr'] : ['....D.M...', 'vwwwDDMM..', '.vDDDMHD..', '.KDDDDDDr.', '..KKKKKKKr'], BEE2);
+// su cría: larga y clara, con la cabeza marrón y mandíbulas; y donde se enterró, un montoncito de tierra removida
+export const beetleGrubFrame = w => rows('beetlegrub' + w, [['..aa..aa..', 'abbaabbahH', '.cc.cc.chh', '.d.d..d...'], ['.aa..aa...', 'abbaabbahH', 'cc.cc.cchh', '..d.d..d..']][w], { a: '#f4e8c4', b: '#e2d09c', c: '#b89c66', d: '#7a5a3a', h: '#7a3e22', H: '#a85c34' });
+export const beetleHoleFrame = () => rows('beetlehole', ['...ab...', '.abbcab.', 'abcddcba', '.c.cc.c.'], { a: '#b08a5c', b: '#8e6a44', c: '#6c4e32', d: '#3a281c' });
+
 // reina de las hormigas con alas (el vuelo nupcial)
 export const queenFrame = up => rows('queen' + up, up ? ['..vw....', '..vww...', '.AAaBbBa', 'aAAA.k.k'] : ['........', 'vwww....', '.AAaBbBa', 'aAAA.k.k'], { A: '#6a3c26', a: '#44241a', B: '#7c4a30', b: '#56301f', k: '#33190f', w: WING, v: WING2 });
 

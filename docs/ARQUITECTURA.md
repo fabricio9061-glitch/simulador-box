@@ -46,6 +46,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Arrimarse a la comida antes de morder | `ai/reach.js` (animales grandes y aldeanos), `world/bite.js` (criaturas chicas y comida al nido) |
 | La mosca con la lluvia y el agua (y qué flota para los peces) | `world/fly-water.js` |
 | La larva de mosca, en la carne y en el agua | `world/maggots.js` |
+| El escarabajo que caza larvas y huevos de mosca | `world/beetles.js` |
 | Las arañas, sus telas y lo que queda pegado | `world/spiders.js`, `render/spiders.js` |
 | La libélula y su cría | `world/dragonflies.js` |
 | Hormigas y abejas sin nido, buscando casa | `world/swarms.js` |
@@ -296,6 +297,14 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Al guardar, los cadáveres cambian de número: `rehome` vuelve a anotar las larvas y los huevos en la carne que tienen debajo. Sin eso no se contaban, y las moscas ponían otra tanda encima.
 - **Al revés, si sobran:** con más de 20 en una laguna los peces miran más lejos y los grandes van a la orilla (`many` en `wriggler`). En tierra, la hormiga exploradora las siente a dos casillas (`antHunt`), y la fila que va a un cadáver se lleva larvas y huevos (`antTakes`).
 - Cualquier función que recorra `grid.bugs` buscando comida tiene que saltear las que están bajo el agua (`inWaterBug`).
+
+### Los escarabajos (`world/beetles.js`, v422)
+
+- Es un insecto de `grid.bugs` (`k: 'beetle'`); la cría lleva `young` y `g` (cuánto creció) y al salir de la pupa es el mismo objeto. Los huevos están en `grid.bugLife.beetleEggs`.
+- `think()` pesa sus ganas (hambre, descanso, explorar, pareja, poner) cada unos 40 ticks y `arrive()` hace lo que fue a hacer. `b.goal` dice a qué va y `b.why`, sus ganas para la ficha.
+- **La comida llega a los saltos:** puede pasar días sin una larva en tierra. Por eso enterrado casi no gasta (`SLOW` en `vitals.js`) y con hambre come algo de carne. Si gasta más, se mueren todos en cuatro días.
+- `smells()` arma una sola vez cada 20 ticks la lista de cadáveres con sus larvas, para todos. Cuantas más larvas tiene, de más lejos se huele (`reek`): con un alcance fijo casi nunca encontraban una.
+- Quien busque bichos para comer tiene que saltear los enterrados (`buriedBeetle`) y tener en cuenta los que vuelan (`beetleAloft`) y los que se hacen el muerto (`s: 'play'`).
 
 ### Las arañas (`world/spiders.js`, v420)
 

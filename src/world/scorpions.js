@@ -16,6 +16,7 @@ import { lineDry, groundVia } from './ground-path.js';
 import { bornAt, goingHome, homeward, rateAt } from './habitat.js';
 import { die, mindOfC, notices, scared } from './critter-mind.js';
 import { hunterName } from './critters.js';
+import { buriedBeetle } from './beetles.js';
 import { pounceOn } from './bite.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
@@ -27,8 +28,8 @@ import { openSpot, openNear, openRoute } from './open-spot.js';
 
 const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
 const WALK = 0.012, RUN = 0.045, DIG = 260, FEEL = 2.6, RIDE = 2 * DAY, CARRY = 3 * DAY, ENOUGH = 60;   // FEEL: hasta dónde siente temblar la arena
-const BITE = { cricket: 0.35, hopper: 0.3, caterpillar: 0.3, butterfly: 0.15, fly: 0.1, ant: 0.07, termite: 0.08, spider: 0.15 };
-const NAME = { cricket: 'un grillo', hopper: 'un saltamontes', caterpillar: 'una oruga', butterfly: 'una mariposa', fly: 'una mosca', ant: 'una hormiga', termite: 'una termita', spider: 'una araña', scorpion: 'un escorpión más chico' };
+const BITE = { cricket: 0.35, hopper: 0.3, caterpillar: 0.3, butterfly: 0.15, fly: 0.1, beetle: 0.2, ant: 0.07, termite: 0.08, spider: 0.15 };
+const NAME = { cricket: 'un grillo', hopper: 'un saltamontes', caterpillar: 'una oruga', butterfly: 'una mariposa', fly: 'una mosca', beetle: 'un escarabajo', ant: 'una hormiga', termite: 'una termita', spider: 'una araña', scorpion: 'un escorpión más chico' };
 
 export const newScorpion = (sex, x, y, rng, extra = {}) => ({ k: 'scorpion', x, y, z: 0, s: 'walk', t: 0, face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, sz: 0.9 + rng() * 0.2, home: null, site: null, tx: x, ty: y, ...extra });
 export const tucked = c => c.s === 'hole' || c.s === 'ride';             // adentro de la cueva, o en el lomo de la madre: no se lo ve suelto
@@ -95,7 +96,7 @@ function feelPrey(grid, o) {
   if ((o.vf ?? 1) > 0.95) return null;
   const reach = FEEL * (0.6 + 0.4 * (o.sz ?? 1)); let best = null, bd = reach;
   for (const b of grid.bugs ?? []) {
-    if (!BITE[b.k] || b.gone || (b.z ?? 0) > 0.15 || b.s === 'wing') continue;
+    if (!BITE[b.k] || b.gone || (b.z ?? 0) > 0.15 || b.s === 'wing' || buriedBeetle(b)) continue;
     const d = Math.hypot(b.x - o.x, b.y - o.y) * (moving(b) ? 1 : 1.8);   // el que está quieto casi no hace temblar la arena
     if (d < bd) { bd = d; best = b; }
   }
