@@ -306,6 +306,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 
 ![El mar helado](img/mar-helado.jpg)
 
+- **La isla de hielo** (`render/ice-isle.js`, v410): los mismos colores que los icebergs (`SNOW`, `WALL`, `DEEP`), a 32 puntos por casilla, pintada entera una sola vez. Nieve con ondas de viento, grietas finas y charcos celestes; pared azul de 15 puntos hacia el sur; en el borde norte, picos de varias agujas con la cara del sol blanca y la otra celeste. Alrededor, pocas placas y pegadas a ella: lo grande es la isla.
 - **Hielo rajado** (`b.crk` en `render/icebergs.js`, v401): grietas torcidas que cruzan la tapa, del azul más oscuro de la pared con un canto celeste al lado. Al romperse saltan astillas blancas y celestes (`ice` en `core/fx.js`).
 
 - **El pelaje de invierno** (`hue` en `render/beasts.js`, v380): blanco apenas frío con sombras gris azuladas y borde gris, para que se despegue de la nieve. Cambia por partes: patas, hocico, orejas, flancos y al final el lomo, con manchas blancas a medio mudar.

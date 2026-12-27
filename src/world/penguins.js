@@ -17,7 +17,7 @@ import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { dangerAt } from '../ai/mind.js';
 import { bond } from '../ai/relations.js';
-import { coldShore, seaAt, amble, goTo, swimSpot, landingNear, seaBy, catchNear, chaseFish, searchSpot, diveTo, menaces, iceNear, iceOf, refuge, lurking, hopStep, surfacing, ENOUGH } from './cold-shore.js';
+import { coldShore, seaAt, amble, goTo, swimSpot, landingNear, seaBy, catchNear, chaseFish, searchSpot, diveTo, menaces, iceNear, iceOf, refuge, lurking, hopStep, surfacing, setOut, voyage, sideOf, tripLabel, ENOUGH } from './cold-shore.js';
 
 const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
 const HATCH = 2.3 * DAY, GUARD = 1.4 * DAY, FLEDGE = 5 * DAY, CHILL = 0.35 * DAY;   // los huevos nacen, los dejan en la guardería, van al mar; cuánto aguantan sin nadie encima
@@ -142,15 +142,18 @@ function atSea(grid, rng, o, N, tick, env, cs, wet) {
     const r = goTo(grid, o, o.tx, o.ty, WALK, CRUISE); if (r === 'lost' || --o.t <= 0) { o.s = 'swim'; o.t = 0; } else if (r) arrive(grid, rng, o, N, tick, cs); return;
   }
   o.s = 'swim'; o.since ??= tick;
+  if (o.trip && !o.fish) { if (voyage(grid, rng, o, tick, CRUISE, true)) return; o.t = 0; o.since = tick; }
   if (o.fish) { const r = chaseFish(grid, rng, o, FISHING, tick); if (!r) return; o.t = 0; }
   if (!(o.dive ? diveTo(grid, o, o.tx, o.ty, CRUISE) : amble(grid, o, o.tx, o.ty, WALK, CRUISE, 0.1)) && --o.t > 0) { if (tick % 40 === 0 && (o.vf ?? 1) < 0.94) hunt(grid, o, 5); return; }
   o.dive = false;
   const C = colony(grid, cs), full = (o.vf ?? 1) > 0.9, home = C && (full || (env.hour > 17.5 && (o.vf ?? 1) > 0.3) || (env.night && (o.vf ?? 1) > 0.2) || (tick - o.since > DAY * 0.7 && (o.vf ?? 1) > 0.45));
+  if (home && setOut(grid, rng, o, tick, 0, sideOf(grid, C.x, C.y))) return;   // la colonia quedó del otro lado: a cruzar
   if (home) {
     const to = N ?? C;
     if (gap(o, to) < 9) { const p = N ? [N.x + (o.sex === 'F' ? -0.42 : 0.42), N.y + 0.05] : spotIn(grid, rng, C, 2.6) ?? [C.x, C.y]; const l = landingNear(grid, rng, o, 12, (i, x, y) => -Math.hypot(x - p[0], y - p[1])); if (l) { o.since = null; walk(o, l.x, l.y, 'home', 1200); return; } }
     const p = swimSpot(grid, rng, o, 8, 'home'); if (p) { [o.tx, o.ty] = p; o.t = 300; return; }
   }
+  if (!N?.eggs && !env.night && env.hour < 14 && !(N && kidsOf(grid, N).length) && setOut(grid, rng, o, tick, 0.02 + mindOfC(o).curious * 0.07)) return;   // sin huevos ni pichones, a pescar a la otra costa
   if ((o.vf ?? 1) < 0.94 && hunt(grid, o, (o.vf ?? 1) < 0.5 ? 22 : 10)) return;
   if ((o.vf ?? 1) > 0.6 && rng() < (C ? 0.12 : env.night ? 0.8 : 0.35)) { const up = iceNear(grid, rng, o, 8); if (up) { walk(o, up.x, up.y, 'ice', 500); return; } }   // un rato arriba de un iceberg
   const far = (o.vf ?? 1) < 0.8 ? searchSpot(grid, rng, o, 'penguin', tick, true) : null; o.dive = !!far;   // con hambre va lejos, y el hielo lo pasa por abajo
@@ -253,6 +256,7 @@ export function releasePenguin(grid, x, y, rng, tick) {
 // ---- la ficha ----
 export function penguinDoing(c, tick) {
   if (c.fish) return 'persiguiendo un pez bajo el agua';
+  if (tripLabel(c) && c.s === 'swim') return tripLabel(c);
   if (c.s === 'walk') return { sea: c.slide ? 'deslizándose de panza hacia el mar' : 'caminando hacia el mar, a pescar', home: 'volviendo a la colonia', pick: 'buscando una piedrita para el nido', put: 'llevando una piedrita al nido', steal: 'yendo a robarle una piedrita al vecino', feed: 'yendo a darle de comer a su pichón', ice: 'yendo a treparse al hielo' }[c.go] ?? 'caminando por la colonia';
   if ((c.gift ?? 0) > tick) return 'saludando a su pareja con una reverencia';
   return { swim: 'pescando cerca de la costa', stand: c.ice ? 'arriba del hielo, mirando el agua antes de tirarse' : c.young && !c.sea ? 'en la guardería, con los otros pichones' : 'parado en la colonia', sit: 'echado en el nido, dándoles calor a los suyos', sleep: c.ice ? 'durmiendo arriba del hielo' : 'durmiendo', feed: 'dándole de comer a su pichón', nest: 'en el nido, abajo de su padre o su madre', flee: c.safe ? '¡escapando! Va a saltar arriba de un hielo o de la orilla' : '¡escapando!' }[c.s] ?? 'en la colonia';

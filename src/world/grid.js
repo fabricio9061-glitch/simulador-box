@@ -71,7 +71,7 @@ export class Grid {
   randomTile(rng, biomes = null, tries = 4000) {
     for (let k = 0; k < tries; k++) {
       const x = Math.floor(rng() * this.w), y = Math.floor(rng() * this.h);
-      if (!this.passable(x, y)) continue;
+      if (!this.passable(x, y) || isleTile(this.map, y * this.w + x)) continue;   // en la isla de hielo no nace nadie de tierra: no hay qué comer
       if (biomes && !biomes.includes(this.map.bio[y * this.w + x])) continue;
       return [x, y];
     }

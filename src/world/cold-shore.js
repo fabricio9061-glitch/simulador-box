@@ -1,6 +1,7 @@
 // La costa fría: la orilla del mar pegada a la tierra nevada. Ahí viven las focas (seals.js), los pingüinos (penguins.js) y los osos
 // polares (polar-bears.js), que van y vienen del agua a la tierra. Acá está lo que comparten: dónde queda esa costa, cómo vuelven a ella por
 // el mar sin cruzar por arriba de la tierra, cómo se mueven en los dos lados y cómo encuentran un pez o el krill.
+import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
 import { glideTo } from './steer.js';
 import { krillNear, biteOf, scatter } from './krill.js';
@@ -58,7 +59,13 @@ export function coldShore(grid) {
     const apart = ice.filter(i => far[i] === 255); if (apart.length) flood(far, apart, FAR + 14, j => wet(j) && far[j] === 255);   // un mar helado lejos de toda costa fría: el hielo es la casa
   }
   const isle = land.filter(i => isleTile(grid.map, i));                    // la orilla de la isla de hielo (ice-isle.js), si hay
-  return (grid._cold = { v, sea, isle, land, back, far, ice, chill, size: land.length + Math.min(60, Math.round(ice.length / 8)), set: new Set(land) });
+  const mainland = land.filter(i => !isleTile(grid.map, i)), way = {};     // y a cuántas casillas de mar queda cada una de las dos: por ahí van los viajes
+  if (isle.length > 8 && mainland.length > 8) for (const [k, from] of [['isle', isle], ['main', mainland]]) {
+    const wet = j => grid.lakeId[j] === sea.id && !!grid.lakeWet[j], by = new Set(); way[k] = new Uint16Array(N).fill(9999);
+    for (const i of from) for (const j of [i - 1, i + 1, i - w, i + w]) if (j >= 0 && j < N && wet(j)) by.add(j);
+    flood(way[k], [...by], 300, wet);
+  }
+  return (grid._cold = { v, sea, isle, way: way.isle ? way : null, land, back, far, ice, chill, size: land.length + Math.min(60, Math.round(ice.length / 8)), set: new Set(land) });
 }
 // Arriba de un iceberg no hay mar: es piso (icebergs.js).
 export const seaAt = (grid, x, y) => { if (bergAt(grid, x, y)) return false; const i = at(grid, x, y), L = i >= 0 && grid.lakeWet?.[i] ? grid.lakes[grid.lakeId[i]] : null; return !!L?.sea; };
@@ -82,6 +89,40 @@ export function amble(grid, o, tx, ty, land, sea, turn = 0.09) {
   if (Math.abs(dx) > d * 0.2) o.face = dx > 0 ? 1 : -1;
   return false;
 }
+// ---- los viajes entre la isla de hielo y la costa nevada ----
+// Nadan de una a la otra cuando están bien comidos y les pica la curiosidad: las focas y los osos polares de verdad cruzan mar abierto por
+// días (el oso, cientos de kilómetros), y los pingüinos papúa pescan a decenas de kilómetros de la colonia. Van siempre por el agua, bajando
+// por la distancia que falta (way). o.trip: adónde va ('isle' o 'main').
+export function sideOf(grid, x, y) {                                     // de cuál de las dos está más cerca. null: en este mapa no hay dos
+  const { way } = coldShore(grid); if (!way) return null;
+  const p = seaWetAt(grid, x, y) ? [x, y] : seaBy(grid, x, y, 6), i = p ? at(grid, p[0], p[1]) : -1;
+  return i < 0 ? (isleTile(grid.map, at(grid, x, y)) ? 'isle' : 'main') : way.isle[i] <= way.main[i] ? 'isle' : 'main';
+}
+export function setOut(grid, rng, o, tick, odds, to = null) {            // ¿se va de viaje? odds: cuánto le tira; to: ya sabe adónde
+  if (!to && (tick < (o.tripAt ?? 0) || (o.vf ?? 1) < 0.8 || rng() > odds)) return false;
+  const here = sideOf(grid, o.x, o.y); if (!here) return false;
+  if (to === here) return false;
+  o.trip = to ?? (here === 'isle' ? 'main' : 'isle'); o.wx = o.wy = o.wt = null; return true;
+}
+// Un paso del viaje. true mientras siga nadando. under: el hielo del medio lo pasa por abajo; si no, se sube y lo cruza.
+export function voyage(grid, rng, o, tick, v, under) {
+  const { way } = coldShore(grid), D = way?.[o.trip], stop = () => { o.trip = null; o.tripTo = null; o.dive = false; o.tripAt = tick + Math.round(TICKS_PER_DAY * (0.8 + rng() * 2.5)); return false; };
+  if (!D || (o.vf ?? 1) < 0.35) return stop();                            // con hambre, primero a pescar: donde esté
+  const i = at(grid, o.x, o.y);
+  if (i < 0 || D[i] === 9999) {                                          // arriba de un hielo o en la orilla: primero al agua
+    const p = seaWetAt(grid, o.x, o.y) ? null : seaBy(grid, o.x, o.y, 6); if (!p || goTo(grid, o, p[0], p[1], v * 0.45, v) === 'lost') return stop();
+    return true;
+  }
+  if (D[i] <= 3) return stop();
+  if (!o.tripTo || Math.hypot(o.tripTo[0] - o.x, o.tripTo[1] - o.y) < 0.8 || tick > o.tripTo[2]) {
+    let j = i; for (let k = 0; k < 6; k++) { let b = j; for (const q of [j - 1, j + 1, j - grid.w, j + grid.w, j - grid.w - 1, j - grid.w + 1, j + grid.w - 1, j + grid.w + 1]) if (D[q] < D[b] || (D[q] === D[b] && b !== j && rng() < 0.4)) b = q; if (b === j) break; j = b; }
+    o.tripTo = [j % grid.w + 0.3 + rng() * 0.4, ((j / grid.w) | 0) + 0.3 + rng() * 0.4, tick + 500];
+  }
+  const r = under ? diveTo(grid, o, o.tripTo[0], o.tripTo[1], v) : amble(grid, o, o.tripTo[0], o.tripTo[1], v * 0.5, v);
+  if (r === true || r === 'wall') o.tripTo = null; o.dive = under; return true;
+}
+export const tripLabel = o => (o.trip ? (o.trip === 'isle' ? 'nadando mar adentro, hacia la isla de hielo' : 'nadando mar adentro, hacia la costa nevada') : null);
+
 // Un lugar del mar para nadar, cerca y sin tierra en el medio. home: volver hacia la orilla fría; out: alejarse a pescar.
 export function swimSpot(grid, rng, o, r, way = null) {
   const { far } = coldShore(grid), here = far[at(grid, o.x, o.y)] ?? 255; let best = null, bs = 1e9;

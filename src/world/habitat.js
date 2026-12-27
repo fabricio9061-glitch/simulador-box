@@ -11,6 +11,7 @@
 // por tierra. Seguir el camino es bajar por ese número. Un lugar suyo pesa más que uno apenas bueno aunque quede más lejos.
 import { B, FIRST_LAND } from './biomes.js';
 import { MinHeap } from '../core/heap.js';
+import { isleTile } from './ice-isle.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 
 const W = names => names.split(' ').map(n => B[n]);
@@ -74,7 +75,7 @@ function inner(grid, id, i, r) {
 export function bornAt(grid, rng, id, ok = null) {
   for (const r of ['home', 'ok', 'far']) for (let k = 0; k < 6000; k++) {
     const i = Math.floor(rng() * grid.w * grid.h), b = grid.map.bio[i];
-    if (b < FIRST_LAND || rate(id, b) !== r || !grid.passable(i % grid.w, (i / grid.w) | 0) || (k < 4500 && !inner(grid, id, i, r)) || (ok && k < 5500 && !ok(i))) continue;
+    if (b < FIRST_LAND || isleTile(grid.map, i) || rate(id, b) !== r || !grid.passable(i % grid.w, (i / grid.w) | 0) || (k < 4500 && !inner(grid, id, i, r)) || (ok && k < 5500 && !ok(i))) continue;
     return [i % grid.w, (i / grid.w) | 0];
   }
   return null;

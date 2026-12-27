@@ -187,6 +187,13 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - **Bucear:** el que pesca pasa por debajo del hielo (`o.under`) y `surfacing` lo saca por el borde. **Trampa:** sin eso el hielo les corta el paso a los peces y los pingüinos se mueren de hambre. Si agregás algo que mire si una foca está arriba del hielo, descartá `c.under`.
 - **La comida de ahí** (v396): `iceShare` en `plankton.js` hace ricas las celdas con hielo, y el krill va solo hacia el plancton (`deepAt` lo deja arrimarse más a la costa si hay hielo). El que sale a buscar lejos usa `searchSpot(..., true)` y `diveTo` (`o.dive`): pasa por debajo de las placas sin subirse.
 
+### La isla de hielo (`world/ice-isle.js`, `render/ice-isle.js`, v410)
+- Es tierra nevada en `map.bio` (`B.frost`) marcada en `map.painted` con `B.iceisle`: `isleTile(map, i)`. Así el frío y la costa fría funcionan solos. **Trampa:** todo lo que elige una casilla de nieve al azar (nacer, plantar, minerales) tiene que descartarla, porque ahí no hay qué comer; `bornAt` y `randomTile` ya lo hacen.
+- `widen` le agrega columnas de mar al mapa del lado de la nieve, antes de ubicarla: **el mapa ya no mide lo que dice `SIZES`** (el mediano pasa de 160 a 214 de ancho). La isla principal queda igual. Lo que calcula cuántos bichos, bosques o cuevas entran usa `mapArea(W, H)` (`world/area.js`), que no cuenta ese mar de más. Las partidas guardadas conservan su mapa.
+- **Los viajes** (`cold-shore.js`): `coldShore().way` tiene, para cada casilla de mar, a cuántas queda la isla y a cuántas la costa nevada. `setOut` decide si se va (`o.trip`) y `voyage` lo lleva bajando por esa distancia, siempre por el agua. Con hambre corta el viaje y pesca donde esté. El pingüino usa lo mismo para volver a su colonia.
+- `floeRoom` y `bergRoom` son bajos a propósito; si sobran placas (partidas viejas) se marcan `melt` y se derriten. Con isla, los icebergs se desprenden solo de ella.
+- `breakIsle` (`ice-break.js`): la bomba le saca casillas y pide rehacer el terreno. Los picos (`map.peaks`, no se pisan) se recalculan de la forma en `classify`: no se guardan.
+
 ### Alces (`data/moose.js`, `ai/moose.js`, v407)
 
 - Solo la nieve es su casa (`LIVES.moose`), y no está en `NORTHERN`. Sobre la nieve nunca va a tomar agua: `EatSnow`.

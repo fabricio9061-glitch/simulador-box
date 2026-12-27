@@ -331,7 +331,7 @@ function mooses() {
   if (!map.bio.includes(B.frost)) return 0;
   const at = [];
   for (let k = 0; k < 80 && at.length < 4; k++) {
-    const c = bornAt(grid, rng, 'moose', i => map.bio[i] === B.frost); if (!c) break;
+    const c = bornAt(grid, rng, 'moose', i => map.bio[i] === B.frost && !isleTile(map, i)); if (!c) break;
     if (!at.every(a => Math.hypot(a[0] - c[0], a[1] - c[1]) > (k < 50 ? 11 : 4))) continue;
     at.push(c); const f = at.length % 2, e = spawnAnimal(world, rng, 'moose', c[0], c[1], { sex: f ? 'F' : 'M', ageFrac: 0.25 + rng() * 0.3 });
     if (at.length === 1) { const s = grid.nearbyTile(rng, c[0], c[1], 1) ?? c, k = spawnAnimal(world, rng, 'moose', s[0], s[1], { sex: rng() < 0.5 ? 'F' : 'M', ageFrac: 0.05 + rng() * 0.03 }); world.get(k, 'Family').mother = e; }
@@ -2551,7 +2551,7 @@ async function start(saved) {
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 // Para pruebas automáticas: acceso al estado y un atajo para simular rápido.
-window.__sb = { overlaps: () => overlaps(grid, world), god: (id, x, y) => (id === 'balance' ? tipBalance(world, grid, rng, x, y, clock.speed) : id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : BOMB_TOOLS.has(id) ? drop(grid, id, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => draw(), get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => summonVillager(x, y), params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind); terrainDirty = true; } };
+window.__sb = { overlaps: () => overlaps(grid, world), god: (id, x, y) => (id === 'balance' ? tipBalance(world, grid, rng, x, y, clock.speed) : id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : BOMB_TOOLS.has(id) ? drop(grid, id, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => draw(), get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => summonVillager(x, y), params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind, params.sea); terrainDirty = true; } };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics

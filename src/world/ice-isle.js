@@ -9,17 +9,18 @@ import { valueNoise } from './noise.js';
 export const isleTile = (map, i) => map.painted?.[i] === B.iceisle && map.bio[i] >= FIRST_LAND;
 export const isleAt = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) && isleTile(grid.map, Y * grid.w + X); };
 export const isleTop = sea => sea + (1 - sea) * 0.12;                      // qué tan alta es: pareja, para caminarla sin cuestas
-const APART = [20, 16, 12, 8], EDGE = 8, RAD = 13;                         // casillas de mar que la separan de la tierra y del borde del mapa, y su radio (en el mapa mediano)
+const APART = [20, 16, 12, 8], EDGE = 8, RAD = 17;                         // casillas de mar que la separan de la tierra y del borde del mapa, y su radio (en el mapa mediano)
 
-// Le agrega mar al mapa del lado que mira a la nieve: así la isla de hielo queda lejos y la isla principal no cambia. Va antes de placeIceIsle.
+// Le agrega mar al mapa del lado que mira a la nieve (una isla chica puede no tener: ahí, de cualquiera): así la isla de hielo queda lejos y la isla principal no cambia. Va antes de placeIceIsle.
 export function widen(map, sea) {
   const { W, H, elev, painted: p } = map, S = W / 160; if (!p) return;
   let n = 0, cx = 0; for (let i = 0; i < W * H; i++) if (p[i] === B.frost && elev[i] >= sea) { n++; cx += i % W; }
-  if (!n) return;
-  const add = Math.round((RAD * 2 + APART[0] + EDGE - 12) * S), left = cx / n < W / 2 ? add : 0, W2 = W + add;
+  const add = Math.round((RAD * 2 + APART[0] + EDGE - 8) * S), left = (n ? cx / n < W / 2 : map.seed % 2) ? add : 0, W2 = W + add;
   for (const k of ['elev', 'moist', 'bio', 'painted']) {
     const a = map[k], b = new a.constructor(W2 * H);
-    for (let y = 0; y < H; y++) { b.set(a.subarray(y * W, (y + 1) * W), y * W2 + left); if (k === 'moist') for (let x = 0; x < add; x++) b[y * W2 + (left ? x : W + x)] = a[y * W + (left ? 0 : W - 1)]; }
+    for (let y = 0; y < H; y++) { b.set(a.subarray(y * W, (y + 1) * W), y * W2 + left); const rim = a[y * W + (left ? 0 : W - 1)];
+      if (k === 'moist') for (let x = 0; x < add; x++) b[y * W2 + (left ? x : W + x)] = rim;
+      if (k === 'elev') for (let q = 0; q < add; q++) b[y * W2 + (left ? add - 1 - q : W + q)] = Math.min(rim, sea * 0.9) * Math.max(0, 1 - q / 14) ** 2; }   // el fondo se hunde de a poco: si no, se nota la costura
     map[k] = b;
   }
   for (const v of map.volcanoes ?? []) v.x += left;
@@ -31,13 +32,14 @@ export function placeIceIsle(map, sea) {
   const { W, H, elev, seed, painted: p } = map, N = W * H; if (!p) return false;
   const S = H / 120, R = RAD * S, snow = [], d = new Float32Array(N).fill(1e9), ok = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
   for (let i = 0; i < N; i++) if (elev[i] >= sea) { d[i] = 0; if (p[i] === B.frost) snow.push(i); }
+  if (!snow.length) for (let i = 0; i < N; i++) if (d[i] === 0) snow.push(i);   // sin nieve, cerca de la tierra que haya
   if (!snow.length) return false;
   const near = (i, x, y, list) => { for (const [a, b, c] of list) if (ok(x + a, y + b)) d[i] = Math.min(d[i], d[(y + b) * W + x + a] + c); };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) near(y * W + x, x, y, [[-1, 0, 1], [0, -1, 1], [-1, -1, 1.41], [1, -1, 1.41]]);
   for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) near(y * W + x, x, y, [[1, 0, 1], [0, 1, 1], [1, 1, 1.41], [-1, 1, 1.41]]);
   let best = null, top = -1e9, apart = 0;
   for (const g of APART) { const gap = g * S; if (best) break; apart = gap; for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) {
-    const r = Math.min(R, d[y * W + x] - gap, Math.min(x, y, W - 1 - x, H - 1 - y) - EDGE * S); if (r < R * (g > 8 ? 0.85 : 0.45)) continue;
+    const r = Math.min(R, (d[y * W + x] - gap) / 1.15, Math.min(x, y, W - 1 - x, H - 1 - y) - EDGE * S); if (r < R * (g > 8 ? 0.85 : 0.45)) continue;
     let s = 1e9; for (let k = 0; k < snow.length; k += 3) s = Math.min(s, Math.hypot(snow[k] % W - x, ((snow[k] / W) | 0) - y));
     const v = r / R * 40 - Math.max(0, s - r) * 0.9; if (v > top) { top = v; best = { x, y, r }; }
   } }

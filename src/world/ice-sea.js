@@ -21,7 +21,7 @@ export function placeIceSea(map) {
   let ring = []; for (let i = 0; i < N; i++) if (bio[i] < FIRST_LAND && (i < W || i >= N - W || i % W === 0 || i % W === W - 1)) { sea[i] = 1; ring.push(i); }
   while (ring.length) { const q = []; for (const i of ring) for (const j of next(i)) if (!sea[j] && bio[j] < FIRST_LAND) { sea[j] = 1; q.push(j); } ring = q; }   // el mar es el agua que llega al borde del mapa
   const snow = []; for (let i = 0; i < N; i++) if (p[i] === B.frost && bio[i] >= FIRST_LAND) snow.push(i);
-  if (!snow.length) return;
+  if (!snow.length && !p.includes(B.iceisle)) return;
   const inner = i => Math.min(i % W, (i / W) | 0, W - 1 - i % W, H - 1 - ((i / W) | 0)) >= EDGE + 2;
   const isle = []; for (let i = 0; i < N; i++) if (p[i] === B.iceisle) for (const j of next(i)) if (sea[j] && p[j] !== B.iceisle) isle.push(j);
   let from = isle; if (!isle.length) for (const i of snow) for (const j of next(i)) if (sea[j] && inner(j)) from.push(j);
