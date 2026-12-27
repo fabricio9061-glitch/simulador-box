@@ -89,7 +89,7 @@ export function breakPots(store, rng = Math.random) { const n = countOf(store, '
 // ---- las ganas de ir a buscar barro (desde ai/utility.js) ----
 export function clayScore(ctx, e, { job, store, inv, lowStock }) {
   const c = ctx.village?.clay; if (job === 'DigClay') return ctx.w.get(e, 'Brain').job.phase === 'dig' ? 0.6 : 0.48;   // ya llegó: termina de cavar
-  if (!c?.want || !c.near?.length || lowStock || countOf(store, 'clay') + countOf(inv, 'clay') >= c.want) return 0;
+  if (!ctx.village.rooted || !c?.want || !c.near?.length || lowStock || countOf(store, 'clay') + countOf(inv, 'clay') >= c.want) return 0;
   for (const o of ctx.w.query('Person', 'Brain')) if (o !== e && ctx.w.get(o, 'Brain').job?.type === 'DigClay' && (ctx.w.get(o, 'Home')?.village ?? 0) === (ctx.village.id ?? 0)) return 0;   // va uno solo por vez
   return 0.32 + Math.min(0.2, (ctx.tick - (c.since ?? ctx.tick)) / TPD * 0.15);                                                                           // como ir a buscar lo que falta
 }
