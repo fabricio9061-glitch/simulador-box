@@ -428,8 +428,8 @@ export function mousing(ctx, e, t, d, job) {
     const hit = job.leap.hit; job.leap = null; job.pz = 0; job.jumpAt = tick + 90;
     const M = mem(ctx, e); M.jumps = (M.jumps ?? 0) + 1;
     burst(p.x, p.y + 0.1, 'dust', rng);
-    if (hit) { M.hits = (M.hits ?? 0) + 1; const h = w.get(t, 'Health'); if (h) { h.hp = 0; h.cause = 'zorro'; } count(grid, 'saltoZorroSi'); learnHunt(w.get(e, 'Brain'), 'mouse', true); }
-    else { count(grid, 'saltoZorroNo'); const b = w.get(t, 'Brain'); if (b) { b.alarm = { x: p.x, y: p.y, at: tick, k: 'fox', by: 'mouse', cls: 'ground', panic: true }; b.nextThink = tick; } }
+    if (hit) { M.hits = (M.hits ?? 0) + 1; const h = w.get(t, 'Health'); if (h) { h.hp = 0; h.cause = w.get(e, 'Species').id === 'cat' ? 'gato' : 'zorro'; } count(grid, 'saltoZorroSi'); learnHunt(w.get(e, 'Brain'), 'mouse', true); }
+    else { count(grid, 'saltoZorroNo'); const b = w.get(t, 'Brain'); if (b) { b.alarm = { x: p.x, y: p.y, at: tick, k: w.get(e, 'Species').id, by: 'mouse', cls: 'ground', panic: true }; b.nextThink = tick; } }
     return 'RUNNING';
   }
   if (w.get(t, 'Species')?.id !== 'mouse' || w.get(t, 'Carcass') || tick < (job.jumpAt ?? 0)) { job.listen = 0; return null; }

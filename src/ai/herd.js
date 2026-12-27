@@ -262,7 +262,7 @@ export function flankTarget(w, e, t, side) {
 export { PACK_HELP };
 
 // ---- frío y calor ----
-const PANT = new Set(['wolf', 'fox', 'bear', 'boar', 'pig', 'cerdoli', 'chicken']);
+const PANT = new Set(['dog', 'wolf', 'fox', 'bear', 'boar', 'pig', 'cerdoli', 'chicken']);
 // ¿Jadea? Con calor y al sol (o después de correr con calor). Para dibujar.
 export function panting(w, e, grid, hour) {
   const at = w.get(e, 'Position');

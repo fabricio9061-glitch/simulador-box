@@ -1,5 +1,5 @@
 import { SPECIES } from '../data/species.js';
-import { SNAKES } from '../data/snake-kinds.js?v=420';
+import { SNAKES } from '../data/snake-kinds.js?v=421';
 import { canBreed } from '../systems/reproduction.js';
 import { GAME, huntingNow } from '../world/hunting.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -224,7 +224,7 @@ export const preyNear = (w, e, r, tick) => {
   // Y nota quién está flojo (rengo, enfermo, viejo, cría): ese le cuesta menos (ai/vitality.js), como los lobos que prueban la manada.
   const like = mine ? o => { const id = w.get(o, 'Species').id; return Math.max(0.15, Math.min(1.8, taste(b, id, me) || 0.4) * (0.75 + 0.5 * huntSkill(b, id, 0.4)) / fearCost(b, id, t)) * frailty(w, o) * showsUp(w, G, o); } : null, at = w.get(e, 'Position');
   return nearest(w, e, r, o => {
-    if (!alive(w, o) || !isPredatorOf(w, e, o) || w.get(o, 'Livestock')?.penned || w.get(o, 'Brain')?.inDen || (w.has(o, 'Person') && w.get(o, 'Brain')?.inside) || roosting(w, o)) return false;
+    if (!alive(w, o) || !isPredatorOf(w, e, o) || w.get(o, 'Livestock')?.penned || w.get(o, 'Brain')?.inDen || w.get(o, 'Brain')?.inside || roosting(w, o)) return false;
     if (mine && shunned(b, w.get(o, 'Species').id, t, starving)) { passedBy(b, w.get(o, 'Species').id, t); return false; }   // le tomó miedo: la deja pasar
     if (mine && !starving && b.spotted?.some(s => s.e === o && t < s.until)) return false;   // esa lo vio venir hace un rato: la deja
     const seen = showsUp(w, G, o);
