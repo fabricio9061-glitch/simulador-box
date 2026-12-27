@@ -151,9 +151,9 @@ export function spotBeside(grid, x, y, ox, oy) {
 }
 
 // ---- las criaturas chicas (patos, ranas, monos, jaguares...): cada una camina con su propio código; esto corrige su paso ----
-const R = { polar: 0.28, seal: 0.2, penguin: 0.09, parrot: 0.08, toucan: 0.08, sloth: 0.14, duck: 0.12, frog: 0.05, heron: 0.12, tortoise: 0.14, turtle: 0.16, anteater: 0.25, scorpion: 0.06, crab: 0.08, monkey: 0.12, jaguar: 0.28, caiman: 0.3, owl: 0.08, eagle: 0.12, vulture: 0.15, swallow: 0.05 };
+const R = { polar: 0.28, seal: 0.2, penguin: 0.09, parrot: 0.08, toucan: 0.08, sloth: 0.14, duck: 0.12, frog: 0.05, heron: 0.12, tortoise: 0.14, turtle: 0.16, anteater: 0.25, scorpion: 0.06, hedgehog: 0.1, mole: 0.07, crab: 0.08, monkey: 0.12, jaguar: 0.28, caiman: 0.3, owl: 0.08, eagle: 0.12, vulture: 0.15, swallow: 0.05 };
 const CLIMBS = new Set(['monkey', 'sloth', 'parrot', 'toucan', 'jaguar', 'owl', 'swallow']);
-export const walker = c => R[c.k] != null && !c.gone && !c.away && !(c.z > 0.12) && c.cp == null && !c.climb && !c.nest?.on;
+export const walker = c => R[c.k] != null && !c.gone && !c.deep && !c.stroke && !c.away && !(c.z > 0.12) && c.cp == null && !c.climb && !c.nest?.on;
 // Los paredones (height.js). Muchas van derecho a donde quieren: si en el medio hay uno, busca la vuelta por las cuestas y la sigue
 // (c.round) hasta pasarlo. Si no hay forma, después de un rato lo baja como puede.
 const NO_WALL = new Set(['parrot', 'toucan', 'owl', 'eagle', 'vulture', 'swallow', 'heron']);

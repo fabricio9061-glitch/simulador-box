@@ -38,6 +38,8 @@ import { noteDanger } from '../world/danger.js';
 import { inHeat, rutting, eggsOf } from '../systems/reproduction.js';
 import { remember1v1, view } from './rank.js';
 import { findPath } from './pathfinding.js';
+import { defenseOf } from '../world/military.js';
+import { engage, jolt } from '../world/melee.js?v=436';
 import { count } from './ethology.js';
 
 // Cómo viene de fábrica cada especie (después, cada uno con su carácter). care: cuánto le importa la cría; dad: lo que
@@ -386,7 +388,7 @@ function strike(w, grid, rng, tick, x, foe, I) {
   // Entre machos se pegan en la paleta, donde tienen el cuero grueso como un escudo: duele, pero casi nunca mata.
   const dmg = (male && D.male ? D.male : id === 'boar' && male ? D.hit * 1.25 : D.hit) * sizeX(w, x) * (0.6 + 0.7 * rng()) * (duel ? 0.34 : 1);
   const max = isE(foe) ? w.get(foe, 'Health').max : BODY[foe.k] ?? 10, frac = dmg / max, fem = !male, name = SPECIES[id]?.names?.[fem ? 'F' : 'M'] ?? FOODWEB[id]?.name;
-  const dead = hurtF(w, foe, dmg, isP(w, foe) || duel ? (duel ? 'una pelea entre machos' : FOODWEB[id]?.name?.toLowerCase() ?? id) : `${fem ? 'una' : 'un'} ${name?.toLowerCase()}${I.kid != null ? ' que defendía a su cría' : ''}`);
+  const dead = hurtF(w, foe, isP(w, foe) && w.has(foe, 'Soldier') ? dmg * (1 - defenseOf(w.get(foe, 'Soldier'))) : dmg, isP(w, foe) || duel ? (duel ? 'una pelea entre machos' : FOODWEB[id]?.name?.toLowerCase() ?? id) : `${fem ? 'una' : 'un'} ${name?.toLowerCase()}${I.kid != null ? ' que defendía a su cría' : ''}`);
   burst(q.x, q.y - 0.3, 'dust'); floatText(q.x, q.y - 0.9, '¡Zas!', '#ffb070');
   count(grid, `${duel ? 'duelo' : 'embiste'}:${id}>${fid}`); if (dead) count(grid, `mata:${id}>${fid}`);
   if (!isE(x)) x.hitAt = tick; else if (H.job) H.job.hitAt = tick;
@@ -401,7 +403,7 @@ function hurtPerson(w, grid, tick, x, foe, I) {
   const q = w.get(foe, 'Position'), b = w.get(foe, 'Brain'), id = idOf(w, x), a = armedOf(w, foe);
   noteDanger(grid, Math.floor(q.x), Math.floor(q.y), id, tick, true); spook(w, grid, foe, x, tick, true);
   if (b) { remember(b, 'danger', Math.floor(q.x), Math.floor(q.y), tick, 1, id); learnHurt(b, id, 0.35, tick, false, false); (b.ranFrom ??= {})[keyOf(x)] = tick; }
-  if (a > 0 && b?.job?.type !== 'Stand') {                                // con algo en la mano, le devuelve el golpe
+  if (a > 0 && b?.job?.type !== 'Stand' && b?.job?.type !== 'Defend') {                                // con algo en la mano, le devuelve el golpe
     const hit = strikeBack(a) * 0.4, H = holder(w, x), h = isE(x) ? w.get(x, 'Health') : null;
     hurtF(w, x, hit * (h ? h.max : BODY[x.k] ?? 10), 'una persona'); I.hurt = (I.hurt ?? 0) + hit * 1.4;
     note(H, foe, -1, 0.5, tick); learnFear(H, 'human', 0.15, tick);
@@ -445,11 +447,11 @@ function hurtBeast(w, grid, rng, tick, x, foe, I, frac, duel) {
 export function handled(w, grid, rng, x, person, frac, tick) {
   const H = holder(w, x), p = at(w, person), kid = H.ire?.kid != null;
   learnFear(H, 'human', 0.1, tick); note(H, person, -1, 0.25, tick);
-  if (!H.ire) provoke(w, x, person, 0.3, tick, 'dolor');
-  const I = H.ire; if (!I) return true;
+  provoke(w, x, person, 0.25 + frac * 3, tick, 'dolor');                  // cada golpe lo enoja más: por eso el que aguanta termina embistiendo
+  const I = H.ire; if (!I) { giveWay(w, grid, x, p, tick); return true; }   // el chico, o el que no sabe pelear, se escapa
   I.foe = person; I.hurt = (I.hurt ?? 0) + frac * 1.8;
   I.fear = fearFor(w, x, person, tick, I.care ?? 0) + I.hurt;
-  if (I.fear < I.v + (kid ? 0.2 : 0) && hpX(w, x) > 0.35 || rng() < 0.15) return false;
+  if (I.fear < I.v + (kid ? 0.2 : 0) && hpX(w, x) > 0.35 || rng() < 0.15) { if (isE(x) && H.job?.type !== 'Charge') H.nextThink = tick; return false; }   // no espera a terminar lo que hacía: lo piensa ahora
   H.ire = null; giveWay(w, grid, x, p, tick); return true;
 }
 function giveWay(w, grid, foe, p, tick) {                                 // suelta lo que hacía y se aleja
@@ -502,7 +504,7 @@ export const TEMPER_JOBS = {
     label: '¡Embiste!',
     start(ctx, e, job) {
       const { w, rng, grid } = ctx, I = w.get(e, 'Brain').ire, m = mindOf(w, e); job.t = 0; job.next = 0; if (!I) return;
-      job.bluff = I.why !== 'rival' && I.why !== 'caza' && I.v - 0.5 * I.fear + (rng() - 0.5) * 0.3 < 0.62 + (patient(I) ? 0.15 + (TEMPER[idOf(w, e)]?.bluff ?? 0) : 0) - 0.2 * (m.bold - 0.5) - 0.12 * (I.feint ?? 0);
+      job.bluff = I.why !== 'rival' && I.why !== 'caza' && I.why !== 'dolor' && I.v - 0.5 * I.fear + (rng() - 0.5) * 0.3 < 0.62 + (patient(I) ? 0.15 + (TEMPER[idOf(w, e)]?.bluff ?? 0) : 0) - 0.2 * (m.bold - 0.5) - 0.12 * (I.feint ?? 0);
       count(grid, `${job.bluff ? 'amaga' : 'carga'}:${versus(w, e)}`);
     },
     step(ctx, e, job) {
@@ -517,15 +519,12 @@ export const TEMPER_JOBS = {
       calls(w, e, tick, job);
       if (job.t === 4 && isP(w, F)) { spook(w, grid, F, e, tick, false); w.get(F, 'Brain').nextThink = tick; }
       if (job.bluff && d < 2.2) { I.feint = (I.feint ?? 0) + 1; I.v = Math.min(I.v * 0.75, 0.5); mv.path.length = 0; return 'DONE'; }
-      if (d > 1.15) {
-        if (tick >= (job.pathAt ?? 0)) { if (!walkTo(ctx, e, q.x, q.y, { adjacent: d > 1.6, maxNodes: 700 }) && d > 2) return 'FAIL'; job.pathAt = tick + 9; }
-        if (!mv.path.length && d < 2) { p.x += (q.x - p.x) / d * 0.05; p.y += (q.y - p.y) / d * 0.05; }
-        mv.run = true; return 'RUNNING';
-      }
-      mv.path.length = 0; mv.run = false; if (Math.abs(q.x - p.x) > 0.1) p.face = q.x > p.x ? 1 : -1;
+      const near = engage(ctx, e, F, job);                // hasta tocarlo (world/melee.js)
+      if (near === 'no' && d > 2) return 'FAIL';
+      if (near !== 'there') return 'RUNNING';
       if (tick < job.next) return 'RUNNING';
       job.next = tick + 20 + Math.floor(rng() * 8);
-      strike(w, grid, rng, tick, e, F, I);
+      strike(w, grid, rng, tick, e, F, I); if (aliveX(w, F)) jolt(ctx, F, e, 0.12);
       return 'RUNNING';
     },
     end(ctx, e) { ctx.w.get(e, 'Mover').run = false; },

@@ -14,7 +14,7 @@ import { opinion } from '../world/social.js';
 import { nameOf } from '../world/family.js';
 import { burst, floatText } from '../core/fx.js';
 import { mindOf, aName, perceives } from './mind.js';
-import { findPath } from './pathfinding.js';
+import { blowNow, engage, jolt } from '../world/melee.js?v=436';
 import { hurtF, BODY } from './fight.js';
 import { fearFor, handled, idOf, at, aliveX, keyOf, byKey } from './temper.js';
 import { driftE } from './inner.js';
@@ -84,20 +84,13 @@ export const STAND_JOBS = {
       if (tick - job.seen > 40 || ++job.t > 900 || hp.hp < hp.max * 0.35) return 'DONE';   // ya se va: no lo persigue
       const kind = aName(idOf(w, X)), who = w.has(job.who, 'Person') ? nameOf(w, job.who) : w.has(job.who, 'Species') ? aName(idOf(w, job.who)) : 'los suyos';
       job.label = job.who === e ? `Le hace frente a ${kind}, ${HOLD(job.a)}` : `Defiende a ${who} de ${kind}, ${HOLD(job.a)}`;
-      if (d > 1.3) {
-        job.act = false;
-        if (job.who === e && d > 2.5 && b.job.t < 60) { mv.path.length = 0; mv.run = false; if (Math.abs(q.x - p.x) > 0.1) p.face = q.x > p.x ? 1 : -1; return 'RUNNING'; }   // lo espera plantado
-        if (tick >= (job.pathAt ?? 0)) {
-          const path = findPath(grid, Math.floor(p.x), Math.floor(p.y), Math.floor(q.x), Math.floor(q.y), { adjacent: true, maxNodes: w.has(e, 'Soldier') ? 2000 : 700 });
-          if (!path && d > 2) { b.unreach = { x: job.foe, until: tick + 120 }; return 'FAIL'; }   // está en el agua o arriba de un árbol
-          mv.path = path ?? []; job.pathAt = tick + 10;
-        }
-        mv.run = true; return 'RUNNING';
-      }
-      job.act = true;
-      mv.path.length = 0; mv.run = false; if (Math.abs(q.x - p.x) > 0.1) p.face = q.x > p.x ? 1 : -1;
-      if (tick < job.next) return 'RUNNING';
-      job.next = tick + 24 + Math.floor(rng() * 10);
+      job.act = false;
+      if (job.who === e && d > 2.5 && b.job.t < 60) { mv.path.length = 0; mv.run = false; if (Math.abs(q.x - p.x) > 0.1) p.face = q.x > p.x ? 1 : -1; return 'RUNNING'; }   // lo espera plantado
+      const near = engage(ctx, e, X, job, { maxNodes: w.has(e, 'Soldier') ? 2000 : 700 });
+      if (near === 'no') { b.unreach = { x: job.foe, until: tick + 120 }; return 'FAIL'; }   // está en el agua o arriba de un árbol
+      job.act = near === 'there';
+      if (blowNow(ctx, e, job, near === 'there', 24 + Math.floor(rng() * 10)) !== 'hit') return 'RUNNING';
+      jolt(ctx, X, e);
       hit(w, grid, rng, tick, e, X, job);
       return 'RUNNING';
     },
@@ -109,7 +102,6 @@ function hit(w, grid, rng, tick, e, X, job) {
   const id = idOf(w, X), max = typeof X === 'number' ? w.get(X, 'Health').max : BODY[id] ?? 10, q = at(w, X), sol = w.get(e, 'Soldier');
   const blow = (sol ? attackOf(sol) : 4 + 9 * Math.min(1.4, job.a)) * (0.7 + 0.6 * rng()) * (w.get(e, 'Genes')?.size ?? 1), dmg = max < 15 ? Math.min(blow, max * 0.3) : blow, dead = hurtF(w, X, dmg, sol ? 'soldados' : 'los aldeanos');
   if (sol) sol.xp += dead ? 10 : 1; if (sol && dead) sol.kills++;
-  if (!job.a) w.get(e, 'Brain').swing = tick - 3;                       // sin nada en la mano: a las piñas
   burst(q.x, q.y - 0.3, 'dust'); floatText(q.x, q.y - 0.9, '¡Zas!', '#ffb070'); count(grid, `golpea:${id}`);
   if (!dead && !handled(w, grid, rng, X, e, dmg / max, tick)) return;    // aguanta y sigue
   count(grid, `${dead ? 'loMatan' : 'loCorren'}:${id}`);

@@ -7,8 +7,9 @@ import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { closeIn, spotFood, FEET } from '../reach.js';
 import { mindOf, remember } from '../mind.js';
+import { armKind, blowNow, engage, jolt } from '../../world/melee.js?v=436';
 import { SPECIES } from '../../data/species.js';
-import { isSnake, VENOMOUS } from '../../data/snake-kinds.js?v=435';
+import { isSnake, VENOMOUS } from '../../data/snake-kinds.js?v=436';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst, floatText } from '../../core/fx.js';
 import { countOf, take, put } from '../../entities/inventory.js';
@@ -23,7 +24,6 @@ import { holeById, newParty, needed, viewOf, wantsHoe } from '../../world/den-tr
 
 const WORK = { meerkat: 300, ratel: 200, otter: 300, aardvark: 420, rabbit: 200, mouse: 110, fox: 280, bear: 800 };             // cuánta tierra hay que mover (pasos de uno solo)
 const NAME = { meerkat: 'una madriguera de suricatas', ratel: 'la madriguera de un tejón de la miel', otter: 'la guarida de una nutria', aardvark: 'la madriguera de un cerdo hormiguero', rabbit: 'una madriguera de conejos', mouse: 'una ratonera', fox: 'una madriguera de zorros', bear: 'una osera' };
-const REACH = 2.4;
 const goTo = (ctx, e, x, y, opts) => { const [a, b] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, a, b, x, y, { gates: true, maxNodes: 6000, ...opts }); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const walking = (ctx, e) => ctx.w.get(e, 'Mover').path.length > 0;
 const far = (w, e, x, y) => { const p = w.get(e, 'Position'); return Math.hypot(p.x - x, p.y - y); };
@@ -247,14 +247,12 @@ function fight(ctx, e, job, P, o) {
     for (const x of near) if (!w.get(x, 'Brain').retreat) runOff(w, x, me, tick);
     P.fight = 0; job.near = null; job.phase = 'go'; return false;
   }
-  const x = foes.sort((a, b) => far(w, a, me.x, me.y) - far(w, b, me.x, me.y))[0], q = w.get(x, 'Position'), d = Math.hypot(q.x - me.x, q.y - me.y), spear = hasSpear(w, e) || w.has(e, 'Soldier'), h = w.get(x, 'Health');
+  const x = foes.sort((a, b) => far(w, a, me.x, me.y) - far(w, b, me.x, me.y))[0], q = w.get(x, 'Position'), spear = hasSpear(w, e) || w.has(e, 'Soldier'), h = w.get(x, 'Health');
   job.label = `Le hace frente ${P.k === 'bear' ? 'al oso' : 'al zorro'}`; job.phase = 'fight';
-  if (d > REACH) { if (tick % 12 === e % 12) goTo(ctx, e, ...tileOf(q), { adjacent: true, maxNodes: 600 }); return true; }
-  w.get(e, 'Mover').path.length = 0; me.face = q.x > me.x ? 1 : -1; me.dir = 'side';
-  if (tick < (job.cd ?? 0)) return true;
-  job.cd = tick + (spear ? 40 : 28); job.act = spear ? 'thrust' : null; job.actUntil = tick + 14; job.tile = Math.floor(q.y) * grid.w + Math.floor(q.x);
+  job.foe = x; const near = engage(ctx, e, x, job, { maxNodes: 600 }); job.act = near === 'there' ? { fists: 'guard' }[armKind(w, e)] ?? armKind(w, e) : null; job.tile = -1;
+  if (blowNow(ctx, e, job, near === 'there', spear ? 40 : 28) !== 'hit') return true;
   if (rng() < 0.35 + 0.35 * skill(w, e, 'hunt')) {
-    h.hp -= spearDamage(spear, w.get(e, 'Spear')?.stone) * (0.7 + rng() * 0.5); h.cause = 'cazado'; burst(q.x, q.y, 'dust');
+    h.hp -= spearDamage(spear, w.get(e, 'Spear')?.stone) * (0.7 + rng() * 0.5); h.cause = 'cazado'; burst(q.x, q.y, 'dust'); jolt(ctx, x, e);
     const s = w.get(e, 'Spear'); if (s && --s.uses <= 0) w.remove(e, 'Spear');
     if (h.hp < h.max * 0.55) { w.get(x, 'Brain').protect = null; runOff(w, x, me, tick); }   // herido, se va
   }

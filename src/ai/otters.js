@@ -16,7 +16,7 @@ import { suckling } from '../world/animal-life.js';
 import { die } from '../world/critter-mind.js';
 import { dislike } from '../world/habitat.js';
 import { burrowById, kitDen } from '../world/warren.js';
-import { shores, waterWay, clearWater, wetAt, dipIn, dipOut, paddle, along, cross } from '../world/otter-swim.js?v=435';
+import { shores, waterWay, clearWater, wetAt, dipIn, dipOut, paddle, along, cross } from '../world/otter-swim.js?v=436';
 import { threatNear } from './senses.js';
 import { mindOf, dangerAt, remember } from './mind.js';
 import { memoOf, count } from './ethology.js';

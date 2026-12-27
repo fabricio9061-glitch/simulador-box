@@ -2,22 +2,24 @@
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
+import { jolt, squareUp, toeToToe } from '../../world/melee.js?v=436';
 import { TICKS_PER_DAY } from '../../core/time.js';
 import { burst } from '../../core/fx.js';
 import { nameOf } from '../../world/family.js';
-import { force } from '../../world/claims.js?v=435';
-import { blow, gap, humOf, swing } from '../../world/brawl.js?v=435';
-import { temperOf } from '../../world/society.js?v=435';
-import { ASKS, commanded, mercy, plead, settled, shields, toCommand } from '../../world/orders.js?v=435';
+import { force } from '../../world/claims.js?v=436';
+import { blow, gap, humOf, swing } from '../../world/brawl.js?v=436';
+import { temperOf } from '../../world/society.js?v=436';
+import { ASKS, commanded, mercy, plead, settled, shields, toCommand } from '../../world/orders.js?v=436';
 
 const at = (w, e) => w.get(e, 'Position');
 const face = (w, e, o) => { const p = at(w, e), q = at(w, o); p.dir = 'side'; if (Math.abs(q.x - p.x) > 0.1) p.face = q.x > p.x ? 1 : -1; };
 // Se le acerca. true si ya está al lado, null si no hay cómo.
 function reach(ctx, e, o, job, run) {
   const { w, grid, tick } = ctx, m = w.get(e, 'Mover');
-  if (gap(w, e, o) <= 1.5) { m.path.length = 0; m.run = false; return true; }
+  if (gap(w, e, o) <= (job.beside ? 2.4 : 1.5)) { m.path.length = 0; m.run = false; return true; }
   if (!m.path.length || tick >= (job.repathAt ?? 0)) {
     const [x, y] = tileOf(at(w, e)), [tx, ty] = tileOf(at(w, o)), path = findPath(grid, x, y, tx, ty, { adjacent: true, maxNodes: 5000 });
+    if (path && !path.length && gap(w, e, o) <= 2.4) { job.beside = true; return true; }   // en la casilla de al lado, en diagonal: ya está; lo que falta lo camina squareUp
     if (!path || (!path.length && (job.stuck = (job.stuck ?? 0) + 1) > 20)) return null;
     m.path = path; job.repathAt = tick + 18;
   }
@@ -65,10 +67,11 @@ export const ORDER_JOBS = {
       job.act = null;
       if (S.kind === 'exile' && S.answer !== 'stand') { settled(ctx, S, 'gone'); return 'DONE'; }
       if (S.answer === 'beg' && !S.asked) { S.asked = true; if (mercy(w, S)) { settled(ctx, S, 'spared'); return 'DONE'; } }
-      if (tick < (job.next ?? 0)) return 'RUNNING';                        // a los golpes
-      job.next = tick + 18; job.hits = (job.hits ?? 0) + 1; job.label = `Peleando con ${S.name}`;
-      const back = S.answer === 'stand' && rng() < force(w, o) / (force(w, e) + force(w, o)), p = at(w, back ? e : o);
-      swing(w, back ? o : e, tick); burst(p.x, p.y - 0.5, 'dust', rng);
+      squareUp(ctx, e, o); squareUp(ctx, o, e); if (!toeToToe(w, e, o)) { job.next = Math.max(job.next ?? 0, tick + 5); return 'RUNNING'; }   // frente a frente, al alcance del puño
+      if (job.mine == null) { if (tick < (job.next ?? 0)) return 'RUNNING'; job.mine = !(S.answer === 'stand' && rng() < force(w, o) / (force(w, e) + force(w, o))); job.lands = tick + 4; swing(w, job.mine ? e : o, tick); }   // a los golpes: la piña llega a mitad del gesto
+      if (tick < job.lands) return 'RUNNING';
+      const back = !job.mine; job.mine = null; job.next = tick + 14; job.hits = (job.hits ?? 0) + 1; job.label = `Peleando con ${S.name}`;
+      const p = at(w, back ? e : o); jolt(ctx, back ? e : o, back ? o : e); burst(p.x, p.y - 0.5, 'dust', rng);
       if (back) { blow(w, o, e, tick, 0.14); if (w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.5) { settled(ctx, S, 'beaten'); return 'DONE'; } return 'RUNNING'; }
       if (S.kind === 'exile') { blow(w, e, o, tick, 0.1); if ((job.won = (job.won ?? 0) + 1) >= 3) { settled(ctx, S, 'gone'); return 'DONE'; } return 'RUNNING'; }
       blow(w, e, o, tick, 0.25, 0); h.cause = 'ejecución';

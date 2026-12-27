@@ -2,13 +2,14 @@
 // cerdo y oso. Cada uno con sus medidas, su andar, sus posturas, su cabeza y su color (el de sus genes), y lo que hace en
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=435';
-import { isSnake } from '../data/snake-kinds.js?v=435';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=435';
-import { motion, bake, now, blink, clamp } from './rig-kit.js?v=435';
-import { babyScaled, chickPal } from './young.js?v=435';
-import { activity } from './rig.js?v=435';
-import { snakeCanvas } from './snake-body.js?v=435';
+import { tickNow } from '../ai/mind.js';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=436';
+import { isSnake } from '../data/snake-kinds.js?v=436';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=436';
+import { motion, bake, now, blink, clamp } from './rig-kit.js?v=436';
+import { babyScaled, chickPal } from './young.js?v=436';
+import { activity } from './rig.js?v=436';
+import { snakeCanvas } from './snake-body.js?v=436';
 import { SPECIES } from '../data/species.js';
 
 const CREAM = '#f1ead8';
@@ -572,6 +573,7 @@ export function beastBody(e, o) {
   if (sp === 'elephant') { if (mode === 'sleep' && !baby) mode = 'doze'; else if (act === 'touch' || act === 'spray' || act === 'dust') mode = 'stand'; }   // el grande duerme parado; la cría, echada
   let gape = 0, tear = 0;
   if (act === 'snarl') { gape = Math.sin(t * 7 + s.q * 5) > -0.3 ? 0.7 : 0.35; if (sp === 'bear') mode = 'alert'; }   // gruñe mostrando los dientes, sin tirar el mordisco todavía
+  else if (mode === 'bite' && o.brain?.job?.hitAt != null) gape = 1;          // el mordisco que llega
   else if (mode === 'bite') { if (t >= (s.lungeAt ?? 0)) { s.lungeU = t + 0.18; s.lungeAt = t + 0.35 + Math.random() * 0.6; } gape = t < s.lungeU ? 1 : 0.2; }
   else if (mode === 'eat') { tear = Math.max(0, Math.sin(t * 5 + s.q * 6)); gape = tear > 0.5 ? 0.6 : 0.2; }
   else if (mode === 'graze') tear = Math.sin(t * 7 + s.q * 4) > 0.5 ? 0.3 : 0;   // arranca el pasto a tirones
@@ -585,6 +587,7 @@ export function beastBody(e, o) {
   else if (mode === 'lick') gape = Math.sin(t * 6 + s.q * 4) > 0 ? 0.35 : 0;
   if ((sp === 'wolf' || sp === 'fox' || sp === 'dog') && (mode === 'run' || mode === 'flee')) gape = 0.35;   // jadea
   if (sp === 'bear' && act !== 'snarl' && mode === 'alert' && now(s, 'roar', t, 6, 14, 1.2) >= 0) gape = 1;
+  if (o.brain?.reel != null && tickNow() - o.brain.reel < 4 && tickNow() >= o.brain.reel) gape = 1;   // le acaban de pegar: abre la boca, dolorido (world/melee.js)
   // la mente manda: si vigila mientras pasta, levanta la cabeza
   const scan = o.brain?.job?.scan;
   if ((mode === 'graze' || mode === 'root') && scan) mode = 'alert';

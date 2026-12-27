@@ -1,5 +1,5 @@
 // Tareas de los aldeanos: recolectar bayas, llevarlas al almacén, comer y dormir en su choza.
-import { raised } from '../../world/together.js?v=435';
+import { raised } from '../../world/together.js?v=436';
 import { GOOD_FOODS, GOOD_ONE, GOOD_COLOR, PLANTS, CROPS, REMEDY_TEXT } from '../../data/harvest.js';
 import { findHarvest, plantOf, plantIt, cropFor, remedyFor } from '../../world/harvest.js';
 import { closeIn, besideLive, bodyFood, bushFood, treeFood, spotFood } from '../reach.js';
@@ -20,8 +20,8 @@ import { BOATS, fishes, shoreSpot, seaSpot, waterNav, makeBoat, rescueStranded, 
 import { floatText as fxText, burst } from '../../core/fx.js';
 const floatText = (x, y, text, color) => fxText(x, y, text, color, 'people');   // textos de la gente: se ven con cualquier zoom
 import { childInFire } from '../utility.js';
-import { dropScrap } from '../pets.js?v=435';
-import { headHome, walkHome, beside } from '../bedtime.js';
+import { dropScrap } from '../pets.js?v=436';
+import { headHome, walkHome, beside, homeOf } from '../bedtime.js';
 import { dangerAt } from '../../world/danger.js';
 import { practice, pace, skill } from '../../world/skills.js';
 import { leftOn, pickPrey, hasSpear, hitChance, spearDamage, SPEAR_USES, THROW, SMALL_GAME, partsOf, PART_ORDER } from '../../world/hunting.js';
@@ -33,15 +33,15 @@ import { patientFor, DISEASES } from '../../world/disease.js';
 import { BREAKS, ate, moodOf } from '../../world/stress.js';
 import { factionOf } from '../../world/kingdoms.js';
 import { closeDeal, LOAD } from '../../world/trade.js';
-import { blow, swing, wrong, rageArm, rampage } from '../../world/brawl.js?v=435';
+import { blow, swing, wrong, rageArm, rampage } from '../../world/brawl.js?v=436';
 import { mindOf } from '../mind.js';
-import { RANGE, bowReady, canShoot, wantsGear, gearUp, takeNet, castNet, hasTackle, takeTackle, ROD_USES, hasKnife, wearKnife, aim, shotLands, bowOdds, arrowDamage, pullArrows } from '../../world/bow.js?v=435';
+import { RANGE, bowReady, canShoot, wantsGear, gearUp, takeNet, castNet, hasTackle, takeTackle, ROD_USES, hasKnife, wearKnife, aim, shotLands, bowOdds, arrowDamage, pullArrows } from '../../world/bow.js?v=436';
 import { nearestFire } from '../../world/fire.js';
 import { mineOre } from '../../world/ores.js';
 import { coalForge } from '../../world/coal-mine.js';
 import { digQuarry, foundNone, tookSome } from '../../world/quarry.js';
 import { HOES, hoeOf, canTill, takeHoe, returnHoe, keepMadeHoe } from '../../world/hoe.js';
-import { grabBasket, unloaded, keepBasket } from '../../world/basket.js?v=435';
+import { grabBasket, unloaded, keepBasket } from '../../world/basket.js?v=436';
 import { hiveForHarvest, honeyToTake, stirHive } from '../../world/insects.js';
 const tileMid = (grid, i, dy = 0.4) => [i % grid.w + 0.5, ((i / grid.w) | 0) + dy];
 const ITEM_COLOR = { mead: '#f2b632', beer: '#e8c070', honey: '#f2b632', wood: '#e2b77a', stone: '#d5d9e0', wheat: '#f2d27a', milk: '#f4f1ea', wool: '#f4f1ea', fish: '#9fd7ff', bread: '#f2c94c', ...GOOD_COLOR };
@@ -49,12 +49,14 @@ const ONE = { axe: 'hacha', pick: 'pico', hoe: 'azada de piedra', bhoe: 'azada d
 const nItem = (n, k) => `${n} ${(n === 1 && ONE[k]) || ITEM_NAMES[k] || k}`;
 const PLURAL = { hueso: 'huesos', pluma: 'plumas', abrigo: 'abrigos' };
 const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) || ITEM_NAMES[item] || item}`, ITEM_COLOR[item]);
-import { grabAt } from '../../world/encroach.js?v=435';
-import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=435';
+import { grabAt } from '../../world/encroach.js?v=436';
+import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=436';
 import { RECIPES, TOOL_FOR, TOOL_USES, TOOL_SPEED, wantedRecipe } from '../../world/workshops.js';
 import { WEAPONS, attackOf, defenseOf, hostilesNear, GUARD_RADIUS, giveUp, yielded } from '../../world/military.js';
-import { inTown, sendOff, stillFoe, struckBy, warWith } from '../../world/invaders.js?v=435';
-import { offHours } from '../../world/watch.js?v=435';
+import { pickUp, toss, tossLands } from '../../world/spear.js?v=436';
+import { armKind, armReach, blowNow, engage, jolt } from '../../world/melee.js?v=436';
+import { inTown, sendOff, stillFoe, struckBy, warWith } from '../../world/invaders.js?v=436';
+import { offHours } from '../../world/watch.js?v=436';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, finishPlan, bigKind, BUILD } from '../../world/build.js';
 
 export const FOODS = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // grasa: llena mucho y no se echa a perder
@@ -315,11 +317,11 @@ const KILL_NAME = (w, c) => displayName(w, c).toLowerCase();
 const THE = (w, c) => `${w.get(c, 'Sex')?.sex === 'F' ? 'la' : 'el'} ${KILL_NAME(w, c)}`;
 
 import { sawHarm, sawCare } from '../ethology.js';
-import { wounded, chasedMe } from '../temper.js';
+import { wounded, chasedMe, handled } from '../temper.js';
 import { foodValue } from '../human-mind.js';
 import { lakeAt } from '../../world/lakes.js';
 import { treeAt } from '../../world/trees.js';
-import { REACH, sparing, willFish, catchPlan, noBite } from '../fisher-mind.js?v=435';
+import { REACH, sparing, willFish, catchPlan, noBite } from '../fisher-mind.js?v=436';
 const HAY_LOAD = 4.5;                                                    // cuánto pasto carga de una vez (en casillas de pasto)
 const tallGrass = (grid, x, y) => { let s = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (grid.inside(x + dx, y + dy)) s += grid.grass[(y + dy) * grid.w + x + dx]; return Math.min(3.5, s); };
 // Para pescar hace falta una caña (o una red). true si ya la tiene. Si no: la que haya en el almacén; y si no hay, se la hace él
@@ -410,7 +412,7 @@ export const VILLAGER_JOBS = {
           return 'FAIL';
         }
         const [px, py] = posF(w, P), [ex, ey] = posF(w, e), d = Math.hypot(px - ex, py - ey);
-        const spear = hasSpear(w, e) || w.has(e, 'Soldier'), reach = spear ? THROW.spear : THROW.hands;
+        const spear = hasSpear(w, e) || w.has(e, 'Soldier'), reach = spear && armKind(w, e) === 'thrust' ? THROW.spear : THROW.hands;
         const pb = w.get(P, 'Brain'), fleeing = pb?.job?.type === 'Flee' || pb?.aware?.e === e;
         if (job.phase !== 'chase' && fleeing && d < 10) { job.phase = 'chase'; job.chaseT = 0; }
         if (job.phase === 'track' && d <= 9) job.phase = 'stalk';
@@ -426,18 +428,32 @@ export const VILLAGER_JOBS = {
         job.label += abroadText(ctx, job);
         let arrow = null;                                             // la flecha que tiró: true si le dio, false si no
         if (job.shot) { arrow = shotLands(ctx, e, job, px, py); if (arrow == null) return 'RUNNING'; job.cd = tick + 16; }
-        else if (job.act && tick < job.actUntil) return 'RUNNING';   // terminando el lanzazo
+        else if (job.toss) { arrow = tossLands(ctx, e, job, P); if (arrow == null) return 'RUNNING'; job.cd = tick + 6; job.lanced = true; }   // la lanza, por el aire (world/spear.js)
+        else if (job.lance) {                                         // y ahora hay que ir a buscarla
+          const L = job.lance; if (Math.hypot(L.x - ex, L.y - ey) < 0.8 || tick >= (job.lanceAt ??= tick + 90)) { pickUp(grid, e, job); job.lanceAt = null; job.repathAt = 0; }
+          else { job.label = `Va a levantar la lanza`; m.run = true; if (tick >= (job.repathAt ?? 0)) { goTo(ctx, e, Math.floor(L.x), Math.floor(L.y), { adjacent: !grid.passable(Math.floor(L.x), Math.floor(L.y)), maxNodes: 600 }); job.repathAt = tick + 12; } return 'RUNNING'; }
+        }
         job.act = null;
+        const thrown = !!job.lanced && arrow != null; job.lanced = false;
         if (arrow == null && !spear && !bowReady(w, e) && !SMALL_GAME.has(w.get(P, 'Species').id)) return 'FAIL';   // se quedó sin flechas: a un animal grande no se le anima con las manos
         const bow = arrow == null && bowReady(w, e) && d > (spear ? THROW.spear : 1);   // con arco, desde lejos; ya encima, la lanza
         if (bow && d <= RANGE && tick >= (job.cd ?? 0)) { aim(ctx, e, job, px, py, rng() < bowOdds(hitChance(w, P, 2, skill(w, e, 'hunt'), true, fleeing), d)); return 'RUNNING'; }
-        if (arrow != null || d <= reach && tick >= (job.cd ?? 0)) {    // ¡a tiro!
+        const arm = spear ? armKind(w, e) : 'fists', touch = armReach(w, e, P, arm) + 0.4;
+        if (arrow == null && d > touch && reach > THROW.hands && d <= reach && tick >= (job.cd ?? 0)) { toss(ctx, e, job, P, rng() < hitChance(w, P, d, skill(w, e, 'hunt'), spear, fleeing)); return 'RUNNING'; }
+        let stab = null;                                              // de cerca: se le tira encima y se la clava (o lo agarra con las manos)
+        if (arrow == null && (job.lands || d <= Math.max(touch, THROW.hands) && tick >= (job.cd ?? 0))) {
+          const near = engage(ctx, e, P, job, { arm, maxNodes: 300 }); if (near === 'no' && !job.lands) return 'FAIL';
+          stab = blowNow(ctx, e, job, near === 'there', 0, arm); job.act = near === 'there' && arm !== 'fists' ? 'thrust' : null;
+          if (!stab) return 'RUNNING';
+          job.cd = tick + (spear ? 38 : 20); jolt(ctx, P, e, 0.06);
+        }
+        if (arrow != null || stab) {
           m.path.length = 0; m.vx = m.vy = 0;
           const p = w.get(e, 'Position'); p.face = px > ex ? 1 : -1; p.dir = 'side';
-          if (arrow == null) { job.act = 'thrust'; job.actUntil = tick + 14; job.cd = tick + (spear ? 45 : 25); } job.tile = Math.floor(py) * grid.w + Math.floor(px);
+          job.tile = Math.floor(py) * grid.w + Math.floor(px);
           const sk = skill(w, e, 'hunt'), sp0 = w.get(e, 'Spear');
-          if (arrow ?? rng() < hitChance(w, P, d, sk, spear, fleeing)) {
-            const h = w.get(P, 'Health'), dmg = (arrow ? arrowDamage(rng) * 1.2 : spearDamage(spear, sp0?.stone || w.has(e, 'Soldier'))) * (0.8 + rng() * 0.4) * (SMALL_GAME.has(w.get(P, 'Species').id) ? 4 : 1);
+          if (arrow ?? (stab === 'hit' && rng() < hitChance(w, P, d, sk, spear, fleeing))) {
+            const h = w.get(P, 'Health'), dmg = (arrow && !thrown ? arrowDamage(rng) * 1.2 : spearDamage(spear, sp0?.stone || w.has(e, 'Soldier'))) * (0.8 + rng() * 0.4) * (SMALL_GAME.has(w.get(P, 'Species').id) ? 4 : 1);
             h.hp -= dmg; h.cause = 'cazado'; sawHarm(w, e, P, tick);   // las ovejas que lo vieron no se olvidan de su cara
             burst(px, py, 'dust');
             if (h.hp <= 0) {
@@ -452,7 +468,7 @@ export const VILLAGER_JOBS = {
               wounded(w, P, e, tick);                                    // le duele y se enoja: él decide si huye o se da vuelta (ai/temper.js)
             }
           } else floatText(px, py - 0.6, 'Erró', '#cfd6dc');
-          if (sp0 && arrow == null && --sp0.uses <= 0) { w.remove(e, 'Spear'); floatText(ex, ey - 1.4, 'Se rompió la lanza', '#cfd6dc'); }
+          if (sp0 && (arrow == null || thrown) && --sp0.uses <= 0) { w.remove(e, 'Spear'); floatText(ex, ey - 1.4, 'Se rompió la lanza', '#cfd6dc'); }
           return 'RUNNING';
         }
         // acercarse: a la carrera si escapa; despacio y agachado si todavía no se dio cuenta
@@ -468,7 +484,7 @@ export const VILLAGER_JOBS = {
         const c = w.get(P, 'Carcass');
         if (!c) return job.killed && tick - (job.killAt ??= tick) < 3 ? 'RUNNING' : 'FAIL';   // (el cuerpo aparece al tick siguiente)
         if (!approach(ctx, e, job, P)) return job.ok ? 'RUNNING' : 'FAIL';
-        if (job.left == null) { job.left = Math.round((job.fetch ? 50 : 110) * pace(w, e, 'hunt') * (hasKnife(w, e) ? 0.65 : 1)); job.label = `Carneando ${THE(w, P)}${abroadText(ctx, job)}`; }
+        if (job.left == null) { if (job.lance) pickUp(grid, e, job); job.left = Math.round((job.fetch ? 50 : 110) * pace(w, e, 'hunt') * (hasKnife(w, e) ? 0.65 : 1)); job.label = `Carneando ${THE(w, P)}${abroadText(ctx, job)}`; }
         const [px, py] = posF(w, P), p = w.get(e, 'Position'); p.face = px > p.x ? 1 : -1; p.dir = 'side';
         job.act = 'knife'; job.actUntil = tick + 2; job.tile = Math.floor(py) * grid.w + Math.floor(px);
         if (--job.left > 0) return 'RUNNING';
@@ -521,7 +537,7 @@ export const VILLAGER_JOBS = {
     },
     end(ctx, e, job) {
       const m = ctx.w.get(e, 'Mover'); m.run = false; m.sneak = false;
-      job.act = null; job.shot = null;
+      job.act = null; job.shot = null; if (job.lance) pickUp(ctx.grid, e, job);
       if (job.loaded) { const inv = ctx.w.get(e, 'Inventory'); inv.cap = job.cap0 ?? 8; }   // (si no llegó a descargar, lo lleva otro viaje con Haul)
       if (job.prey != null) reserved(ctx.grid).delete(job.prey);
     },
@@ -1369,39 +1385,26 @@ export const VILLAGER_JOBS = {
     step(ctx, e, job) {
       const { w, tick } = ctx, t = job.target, s = w.get(e, 'Soldier');
       if (!s || t == null || !w.has(t, 'Health') || tick > job.giveUpAt) return t != null && !w.has(t, 'Health') ? 'DONE' : 'FAIL';
-      const p = w.get(e, 'Position'), q = w.get(t, 'Position'), mover = w.get(e, 'Mover');
-      const [ax, ay] = tileOf(p), [bx, by] = tileOf(q), [cx, cy] = ctx.village.center, person = w.has(t, 'Person');
+      const q = w.get(t, 'Position'), [cx, cy] = ctx.village.center, person = w.has(t, 'Person'), tb = w.get(t, 'Brain'), kind = SPECIES[w.get(t, 'Species').id].names[w.get(t, 'Sex')?.sex === 'F' ? 'F' : 'M'].toLowerCase(), one = `${w.get(t, 'Sex')?.sex === 'F' ? 'una' : 'un'} ${kind}`;
       const war = person && warWith(ctx.village, w.get(t, 'Home')?.village ?? 0); job.act = false;
       if (person ? !stillFoe(ctx, t) || !inTown(ctx.grid, ctx.village, q, 5) : Math.hypot(q.x - cx, q.y - cy) > GUARD_RADIUS + 6 && !inTown(ctx.grid, ctx.village, q, 4)) return 'DONE';     // se alejó de la aldea: no lo persigue
-      if (w.get(t, 'Brain')?.job?.type === 'Flee') { job.label = person ? `Hizo huir a ${nameOf(w, t)}` : 'Ahuyentó a un lobo'; return 'DONE'; }   // huye herido: misión cumplida
-      if (w.has(t, 'Person') && yielded(w, t, tick)) { job.label = `Dejó ir a ${nameOf(w, t)}, que se rindió`; return 'DONE'; }
-      job.label = w.has(t, 'Person') ? `Peleando contra ${nameOf(w, t)}, ${war ? 'del reino enemigo' : 'que vino a pegarle a su gente'}` : `Peleando contra ${w.get(t, 'Sex')?.sex === 'F' ? 'una' : 'un'} ${displayName(w, t).toLowerCase()}`;
-      if (Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= 1) {
-        mover.path.length = 0; mover.run = false; job.act = true; p.dir = 'side'; if (Math.abs(q.x - p.x) > 0.1) p.face = q.x > p.x ? 1 : -1;
-        w.get(t, 'Mover').path.length = 0;                          // el lobo se planta a pelear
-        if (tick >= job.nextHit) {
-          job.nextHit = tick + 12;
-          const h = w.get(t, 'Health');
-          const civil = person && (!war || !w.has(t, 'Soldier'));
-          h.hp -= civil ? Math.min(attackOf(s), Math.max(0, h.hp - h.max * 0.3)) : attackOf(s) * (w.get(t, 'Brain')?.asleep ? 1.5 : 1); h.cause = 'soldados';   // un lobo dormido, sorprendido, recibe más   // a un civil lo echa, no lo mata
-          if (person && !war && sendOff(ctx, e, t)) { job.label = `Echó a ${nameOf(w, t)}`; return 'DONE'; }
-          if (civil && h.hp <= h.max * 0.3 + 0.01) { job.label = `Echó a ${nameOf(w, t)}`; return 'DONE'; }
-          s.xp += 1;
-          const foe = w.get(t, 'Soldier'), human = w.has(t, 'Person');
-          const bite = (human ? (foe ? attackOf(foe) : 4) : SPECIES[w.get(t, 'Species').id].attack * (w.get(t, 'Genes')?.size ?? 1)) * 0.6 * (1 - defenseOf(s));
-          const me = w.get(e, 'Health'); me.hp -= bite; me.cause = human ? 'guerra' : 'lobo';
-          if (human) h.cause = 'guerra';
-          if (h.hp <= 0) { s.kills++; s.xp += 10; return 'DONE'; }
-          if (foe && giveUp(w, t, e, tick)) { job.label = `Dejó ir a ${nameOf(w, t)}, que se rindió`; return 'DONE'; }
-          if (human && (giveUp(w, e, t, tick) || me.hp < me.max * 0.25)) { job.label = 'Herido, se retira de la pelea'; return 'DONE'; }   // contra gente no pelea hasta morir
-        }
-        return 'RUNNING';
-      }
-      if (tick >= job.repathAt || !mover.path.length) {
-        if (!goTo(ctx, e, bx, by, { adjacent: true, maxNodes: person ? 8000 : 2000 })) return 'FAIL';   // el que estaba lejos (o marchando a la guerra) vuelve
-        job.repathAt = tick + 15;
-      }
-      mover.run = true;
+      if (tb?.job?.type === 'Flee' || (tb?.retreat && tick < tb.retreat.until)) { job.label = person ? `Hizo huir a ${nameOf(w, t)}` : `Ahuyentó a ${one}`; return 'DONE'; }   // se va: misión cumplida
+      if (person && yielded(w, t, tick)) { job.label = `Dejó ir a ${nameOf(w, t)}, que se rindió`; return 'DONE'; }
+      const me = w.get(e, 'Health');
+      if (person && (giveUp(w, e, t, tick) || me.hp < me.max * 0.25)) { job.label = 'Herido, se retira de la pelea'; return 'DONE'; }   // contra gente no pelea hasta morir
+      job.label = person ? `Peleando contra ${nameOf(w, t)}, ${war ? 'del reino enemigo' : 'que vino a pegarle a su gente'}` : `Peleando contra ${one}`;
+      // Cuerpo a cuerpo (world/melee.js): se le arrima, tira el golpe y recién cuando le llega lo lastima. El otro contesta por su cuenta.
+      const near = engage(ctx, e, t, job, { maxNodes: person ? 8000 : 2000 }); if (near === 'no') return 'FAIL';   // el que estaba lejos (o marchando a la guerra) vuelve
+      job.act = near === 'there';
+      if (blowNow(ctx, e, job, near === 'there', 15) !== 'hit') return 'RUNNING';
+      const h = w.get(t, 'Health'), civil = person && (!war || !w.has(t, 'Soldier'));
+      const dmg = civil ? Math.min(attackOf(s), Math.max(0, h.hp - h.max * 0.3)) : attackOf(s) * (person ? 1 - defenseOf(w.get(t, 'Soldier')) : 0.8 + 0.4 * ctx.rng()) * (tb?.asleep ? 1.5 : 1);   // a uno dormido, sorprendido, le pega mejor; a un civil lo echa, no lo mata
+      h.hp -= dmg; h.cause = person ? 'guerra' : 'soldados'; s.xp += 1; burst(q.x, q.y - 0.3, 'dust', ctx.rng); floatText(q.x, q.y - 0.9, '¡Zas!', '#ffb070'); jolt(ctx, t, e);
+      if (person && !war && sendOff(ctx, e, t)) { job.label = `Echó a ${nameOf(w, t)}`; return 'DONE'; }
+      if (civil && h.hp <= h.max * 0.3 + 0.01) { job.label = `Echó a ${nameOf(w, t)}`; return 'DONE'; }
+      if (h.hp <= 0) { s.kills++; s.xp += 10; return 'DONE'; }
+      if (person) { if (w.has(t, 'Soldier') && giveUp(w, t, e, tick)) { job.label = `Dejó ir a ${nameOf(w, t)}, que se rindió`; return 'DONE'; } }
+      else if (handled(w, ctx.grid, ctx.rng, t, e, dmg / h.max, tick)) { job.label = `Ahuyentó a ${one}`; return 'DONE'; }   // el animal decide con su cabeza: pelea o se va
       return 'RUNNING';
     },
     end(ctx, e) { ctx.w.get(e, 'Mover').run = false; },
@@ -1508,7 +1511,8 @@ export const VILLAGER_JOBS = {
         if (n.energy > 0.03 && job.walk < 600) return 'RUNNING';
         job.going = false; w.get(e, 'Mover') && (w.get(e, 'Mover').path = []);
       }
-      if (!brain.asleep) { brain.asleep = true; brain.inside = !!job.going && beside(w, e, job.bed); job.label = `Enfermo de ${DISEASES[s?.kind ?? 'gripe'].name}, ${job.place}`; }
+      if (!brain.asleep) { brain.asleep = true; brain.inside = !!job.going && beside(w, e, job.bed); job.label = `Enfermo de ${DISEASES[s?.kind ?? 'gripe'].name}, ${brain.inside ? job.place : 'echado al aire libre'}`; }
+      if (brain.inside && !beside(w, e, job.bed)) { brain.inside = false; job.label = `Enfermo de ${DISEASES[s?.kind ?? 'gripe'].name}, echado al aire libre`; }   // el edificio ya no está
       return !s || s.severity < 0.12 || n.hunger < 0.3 ? 'DONE' : 'RUNNING';
     },
     end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; b.inside = false; },
@@ -1591,30 +1595,24 @@ export const VILLAGER_JOBS = {
           const grudge = d - Math.max(0, -opinion(w, e, o)) * 14 + Math.max(0, opinion(w, e, o)) * 8;   // la furia va contra quien le cae mal, no contra sus amigos
           if (d < 18 && hh.hp > hh.max * 0.4 && grudge < bd) { bd = grudge; best = o; }
         }
-        job.last = job.victim; job.victim = best; job.hits = 0;
+        job.last = job.victim; job.victim = best; job.hits = 0; job.lands = 0;
         if (best == null) { job.label = 'En crisis: grita y rompe cosas'; return 'RUNNING'; }
         job.label = `En crisis: busca pelea con ${nameOf(w, best)}`;
       }
       const q = w.get(job.victim, 'Position');
-      if (Math.hypot(q.x - p.x, q.y - p.y) <= 2.2) {
-        mover.path.length = 0; mover.run = false;
-        if (tick >= job.next) {
-          job.next = tick + 25; job.hits++; job.all++; swing(w, e, tick - 3); p.face = q.x > p.x ? 1 : -1;
-          const V = job.victim, armed = rageArm(w, e);                  // fuera de sí, si tiene un cuchillo o una lanza en la mano, lastima más
-          blow(w, e, V, tick, armed ? 0.14 : 0.08, armed ? 0.18 : 0.3); wrong(w, V, e, 'golpe', tick, 0.25);
-          if (mindOf(w, V).bold > 0.55 && lifeStage(w, V) !== 'old' && !w.has(V, 'Pregnancy') && !w.get(V, 'Brain').asleep && rng() < 0.4) { swing(w, V, tick); q.face = -p.face; blow(w, V, e, tick, 0.05); }   // el corajudo se defiende
-          const vm = moodOf(w, job.victim); if (vm.stress < 0.75) vm.stress += 0.05;   // lo altera, pero que le peguen no le pega la crisis
-          rampage(grid, e, V, tick);                                    // los que están cerca lo ven y pueden ir a agarrarlo
-          bond(w, job.victim, e, -0.15, false);                     // no se olvida de quién le pegó
-          burst(q.x, q.y - 0.5, 'dust', rng); floatText(q.x, q.y - 1, '¡Pum!', '#ff8a7a');
-        }
-        return 'RUNNING';
+      const near = engage(ctx, e, job.victim, job, { arm: 'fists', maxNodes: 2000 });   // se le va encima
+      job.chase = near === 'there' ? 0 : (job.chase ?? 0) + 1; if (near === 'no' || job.chase > 160) { job.hits = 3; job.chase = 0; }   // no lo alcanza: se la agarra con otro
+      if (blowNow(ctx, e, job, near === 'there', 25, 'fists') === 'hit') {
+        job.hits++; job.all++;
+        const V = job.victim, armed = rageArm(w, e);                    // fuera de sí, si tiene un cuchillo o una lanza en la mano, lastima más
+        blow(w, e, V, tick, armed ? 0.14 : 0.08, armed ? 0.18 : 0.3); wrong(w, V, e, 'golpe', tick, 0.25); jolt(ctx, V, e);
+        if (mindOf(w, V).bold > 0.55 && lifeStage(w, V) !== 'old' && !w.has(V, 'Pregnancy') && !w.get(V, 'Brain').asleep && rng() < 0.4) { swing(w, V, tick); q.face = -p.face; q.dir = 'side'; w.get(V, 'Mover').path.length = 0; blow(w, V, e, tick, 0.05); }   // el corajudo se defiende
+        else if (!w.get(V, 'Brain').asleep && !w.has(V, 'Soldier')) { const vb = w.get(V, 'Brain'); vb.retreat = { x: p.x, y: p.y, until: tick + 60 }; vb.nextThink = tick; }   // el otro no se queda a que le peguen
+        const vm = moodOf(w, V); if (vm.stress < 0.75) vm.stress += 0.05;   // lo altera, pero que le peguen no le pega la crisis
+        rampage(grid, e, V, tick);                                      // los que están cerca lo ven y pueden ir a agarrarlo
+        bond(w, V, e, -0.15, false);                                    // no se olvida de quién le pegó
+        burst(q.x, q.y - 0.5, 'dust', rng); floatText(q.x, q.y - 1, '¡Pum!', '#ff8a7a');
       }
-      if (!mover.path.length || tick >= job.next) {
-        goTo(ctx, e, Math.floor(q.x), Math.floor(q.y), { adjacent: true, maxNodes: 2000 });
-        job.next = tick + 15;
-      }
-      mover.run = true;
       return 'RUNNING';
     },
     end(ctx, e) { ctx.w.get(e, 'Mover').run = false; if (ctx.grid.brawls) ctx.grid.brawls = ctx.grid.brawls.filter(f => !(f.mad && f.a === e)); },
@@ -1636,26 +1634,26 @@ export const VILLAGER_JOBS = {
       if (!job.ok || !s) return 'FAIL';
       if (!village.raid || village.raid.until < tick) return 'DONE';
       const p = w.get(e, 'Position'), enemy = job.tv.id ?? 0;
-      let foe = null, fd = 2.2; job.act = false;                   // enemigo al alcance: pelea
+      let foe = null, fd = 2.6; job.act = false;                   // enemigo cerca: va y pelea
       for (const o of w.query('Person', 'Health', 'Home')) {
-        if ((w.get(o, 'Home').village ?? 0) !== enemy) continue;
-        const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
+        if ((w.get(o, 'Home').village ?? 0) !== enemy || (job.skip?.o === o && tick < job.skip.until)) continue;
+        const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y) - (o === job.foe ? 0.8 : 0);   // no cambia de rival a cada paso
         if (d < fd && !w.get(o, 'Brain')?.inside && !yielded(w, o, tick) && (w.has(o, 'Soldier') || w.get(o, 'Health').hp > w.get(o, 'Health').max * 0.3)) { fd = d; foe = o; }
       }
+      if (foe !== job.foe) { job.foe = foe; job.lands = 0; job.chase = 0; }
+      const me = w.get(e, 'Health');
+      if (job.fought && (giveUp(w, e, foe, tick) || me.hp < me.max * 0.3)) { village.raid = null; job.label = 'Herido, se vuelve a su casa'; return 'DONE'; }   // y si uno cae, los demás se vuelven con él
       if (foe != null) {
         job.label = `Peleando contra ${nameOf(w, foe)}`; job.fought = true;
-        const fq = w.get(foe, 'Position'); job.act = true; mover.path.length = 0; mover.run = false; p.dir = 'side'; if (Math.abs(fq.x - p.x) > 0.1) p.face = fq.x > p.x ? 1 : -1;   // se para a pelear
-        if (tick >= job.next) {
-          job.next = tick + 14;
-          const h = w.get(foe, 'Health'), fs = w.get(foe, 'Soldier');
-          h.hp -= fs ? attackOf(s) : Math.min(attackOf(s), Math.max(0, h.hp - h.max * 0.25)); h.cause = 'guerra'; struckBy(w, e, foe, tick);   // a los civiles los deja malheridos
-          if (fs) { const me = w.get(e, 'Health'); me.hp -= attackOf(fs) * 0.6 * (1 - defenseOf(s)); me.cause = 'guerra'; }
-          s.xp += 1;
-          if (h.hp <= 0) { s.kills++; s.xp += 10; floatText(...posF(w, foe), '¡Caído!', '#ff8a7a'); }
-          burst(p.x, p.y - 0.4, 'dust', ctx.rng);
-        }
-        if (w.has(foe, 'Soldier')) giveUp(w, foe, e, tick);
-        if (giveUp(w, e, foe, tick) || w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.3) { village.raid = null; job.label = 'Herido, se vuelve a su casa'; return 'DONE'; }   // y si uno cae, los demás se vuelven con él
+        const near = engage(ctx, e, foe, job, { maxNodes: 300 }); job.act = near === 'there';
+        if (near === 'there') job.chase = 0;
+        else if (near === 'no' || ++job.chase > 45) { job.skip = { o: foe, until: tick + 100 }; return 'RUNNING'; }   // no lo alcanza: sigue su camino
+        if (blowNow(ctx, e, job, near === 'there', 16) !== 'hit') return 'RUNNING';
+        const h = w.get(foe, 'Health'), fs = w.get(foe, 'Soldier'), [fx, fy] = posF(w, foe);
+        h.hp -= fs ? attackOf(s) * (1 - defenseOf(fs)) : Math.min(attackOf(s), Math.max(0, h.hp - h.max * 0.25)); h.cause = 'guerra'; struckBy(w, e, foe, tick);   // a los civiles los deja malheridos
+        s.xp += 1; burst(fx, fy - 0.4, 'dust', ctx.rng); jolt(ctx, foe, e);
+        if (h.hp <= 0) { s.kills++; s.xp += 10; floatText(fx, fy, '¡Caído!', '#ff8a7a'); }
+        else if (fs) giveUp(w, foe, e, tick);
         return 'RUNNING';
       }
       if (job.fought) {                                            // después de pelear retoma el camino: parado no se saquea nada
@@ -1830,8 +1828,9 @@ export const VILLAGER_JOBS = {
       const { w, clock, tick } = ctx, brain = w.get(e, 'Brain'), n = w.get(e, 'Needs');
       if (!brain.asleep) {
         if (job.going) { const r = walkHome(ctx, e, job); if (r === 'go') return 'RUNNING'; job.going = r === 'in'; }
-        brain.asleep = true; brain.inside = job.going; job.label = job.going ? 'Durmiendo en su casa' : 'Durmiendo al aire libre';   // en casa, entra y no se lo ve
+        brain.asleep = true; brain.inside = job.going; job.hut = job.going ? homeOf(w, e) : null; job.label = job.going ? 'Durmiendo en su casa' : 'Durmiendo al aire libre';   // en casa, entra y no se lo ve
       }
+      if (brain.inside && !beside(w, e, job.hut)) brain.inside = false;     // la casa ya no está (la borraron, se derrumbó o la corrieron)
       if (job.going && !brain.inside) { job.going = false; job.label = 'Durmiendo al aire libre'; }   // se quedó sin casa (un incendio, una bomba)
       if (!job.going && n.energy > 0.2 && (tick + e) % 60 === 0 && headHome(ctx, e, -0.05)) {   // tiene casa y ya le dan las piernas: se levanta y termina de llegar
         brain.asleep = false; job.going = true; job.tries = 0; job.seen = null; job.label = 'Volviendo a su casa a dormir';

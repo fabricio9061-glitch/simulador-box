@@ -81,6 +81,8 @@ export const TOOLS = [
   { id: 'jaguar', label: 'Jaguar', color: '#e8a83a', cat: 'life', role: 'hunt', bug: 'jaguar' },
   { id: 'anteater', label: 'Oso hormiguero', color: '#7e6e5c', cat: 'life', role: 'wild', bug: 'anteater' },
   { id: 'scorpion', label: 'Escorpiones', color: '#c9a04a', cat: 'life', role: 'small', bug: 'scorpion' },
+  { id: 'hedgehog', label: 'Erizos africanos', color: '#c7ab84', cat: 'life', role: 'small', bug: 'hedgehog' },
+  { id: 'mole', label: 'Topos nariz de estrella', color: '#4a3c3a', cat: 'life', role: 'small', bug: 'mole' },
   { id: 'tortoise', label: 'Tortuga de tierra', color: '#c89a4a', cat: 'life', role: 'wild', bug: 'tortoise' },
   { id: 'seal', label: 'Focas', color: '#a8b0b8', cat: 'life', role: 'water', bug: 'seal' },
   { id: 'fish', label: 'Peces', color: '#7c8f86', cat: 'life', role: 'water', bug: 'fish' },
@@ -144,11 +146,11 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { iconURL } from './icons.js?v=435';
-import { townIcon } from './icons-town.js?v=435';
-import { landIcon } from './icons-land.js?v=435';
-import { iconHD } from './icons-hd.js?v=435';
-import { lifeIcon } from './icons-life.js?v=435';
+import { iconURL } from './icons.js?v=436';
+import { townIcon } from './icons-town.js?v=436';
+import { landIcon } from './icons-land.js?v=436';
+import { iconHD } from './icons-hd.js?v=436';
+import { lifeIcon } from './icons-life.js?v=436';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -230,6 +232,8 @@ const TIPS = {
   shark: 'Tiburón: va en el mar, cerca de la costa; come peces y algún pato. Fuera del agua salada se muere',
   turtle: 'Tortugas marinas: viven en el mar; una vez por año, de noche, las hembras salen a la playa a enterrar sus huevos',
   scorpion: 'Escorpiones: de día se esconden en la cueva que cavan en la arena; de noche salen a cazar bichos y pican al que los pisa. La madre lleva a las crías en el lomo',
+  hedgehog: 'Erizos africanos: de día duermen hechos una bola y de noche caminan olfateando bichos y escorpiones. Si se asustan se cierran en una bola de púas',
+  mole: 'Topos de nariz estrellada: cavan galerías cerca del agua, tocan todo con los dedos rosados de la nariz y comen isocas y otras larvas. También nadan',
   crab: 'Cangrejos: cavan su cueva en la playa; salen al atardecer y de noche a comer lo que deja el mar',
   caiman: 'Cocodrilo: vive en los lagos grandes, flota quieto con los ojos afuera, caza patos, ranas, peces y a los que bajan a tomar agua, y sale a la orilla a tomar sol',
   seal: 'Focas: pescan en el mar helado y salen a descansar a la orilla con nieve; la cría nace blanca y toma la teta en la costa',
