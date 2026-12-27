@@ -7,12 +7,14 @@
 //   contra algo, lo cruza (st.ghost), y el que aparece adentro (lo soltaron ahí, creció un árbol) sale caminando.
 import { isTermite } from './savanna.js';
 import { hash } from '../core/rng.js';
+import { PLANTS } from '../data/harvest.js';
 import { grade, onWall, openWay } from './height.js';
 import { groundVia } from './ground-path.js';
 import { fireSpot } from './camp-fire.js';
 import { ROT_TICKS } from './trees.js';
 
 export const FEET = 0.35;                                                       // los pies de los animales grandes se dibujan un poco más abajo que su Position
+export const CACTUS = new Set(PLANTS.map(p => (p?.id === 'nopal' || p?.id === 'barrel' ? p.herb : 0)).filter(Boolean));   // las espinas no se atraviesan
 const treeJit = (x, y) => (hash(x, y, 77) - 0.5) * 5 / 16;                // el mismo corrimiento con que se dibuja cada árbol
 const ell = (k, x, y, rx, ry) => ({ k, x, y, rx, ry });
 const box = (k, x0, y0, x1, y1, e = null) => ({ k, box: 1, x0, y0, x1, y1, x: (x0 + x1) / 2, y: (y0 + y1) / 2, rx: (x1 - x0) / 2, ry: (y1 - y0) / 2, e });
@@ -27,6 +29,7 @@ function tileShape(grid, x, y) {
     return ell('ore', x + 0.5 + ox / 16, y + 0.68 + oy / 16, 0.46, 0.26);
   }
   if (grid.mojones?.has(i)) return ell('stone', x + 0.5, y + 0.78, 0.3, 0.12);   // el mojón de una veta (claims.js)
+  if (CACTUS.has(grid.herb?.[i])) return ell('cactus', x + 0.5 + Math.round((hash(x, y, (grid.map.seed ?? 0) + 962) - 0.5) * 6) / 16, y + 0.82, 0.3, 0.13);   // corrido como en render/herbs.js
   if (grid.bush[i]) return grid.grassMax(i) === 0 ? null : ell('bush', x + 0.5, y + 0.72, 0.3, 0.14);
   if (grid.treeCutUntil?.[i] && !grid.farm[i] && !grid.blocked[i] && grid.treeCutUntil[i] - (grid.tickNow ?? 0) > ROT_TICKS) return ell('stump', x + 0.5 + treeJit(x, y), y + 0.88, 0.17, 0.12);
   return null;
@@ -69,7 +72,7 @@ function bigShapes(grid, w) {
 export function solidCost(grid) {
   if (!grid.tree || !grid.bush || !grid.inside) return null;             // (los barcos usan otra grilla)
   const big = bigShapes(grid, grid._cw).cost;
-  return i => (big.get(i) ?? 0) + (grid.ore?.[i] ? 4 : grid.tree[i] || grid.bush[i] ? 1.2 : 0);
+  return i => (big.get(i) ?? 0) + (grid.ore?.[i] ? 4 : grid.tree[i] || grid.bush[i] || CACTUS.has(grid.herb?.[i]) ? 1.2 : 0);
 }
 
 const small = [];
@@ -81,7 +84,7 @@ function around(grid, w, x, y) {                                          // las
   return small;
 }
 // Lo que se le suma a la huella por el ancho del que pasa. Un tronco es angosto: a su lado, el flanco queda adelante o atrás.
-const wide = (s, r) => (s.k === 'tree' || s.k === 'stump' || s.k === 'bush' ? Math.min(r, 0.2) : r);
+const wide = (s, r) => (s.k === 'tree' || s.k === 'stump' || s.k === 'bush' || s.k === 'cactus' ? Math.min(r, 0.2) : r);
 const mouth = (s, x, y) => (s.k === 'cave' || s.k === 'den') && Math.abs(x - s.x) < 0.65 && y > s.y1 - 0.75;   // por la boca se entra
 function within(s, x, y, r) {
   const a = wide(s, r), b = Math.min(a * 0.6, 0.16);

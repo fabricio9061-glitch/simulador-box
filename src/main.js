@@ -943,8 +943,8 @@ function paintWorld() {
   }
   drawCritters(ctx, grid, cam, vw, vh, now, clock.darkness(), 'farm', thing);     // las ranas o bichos que andan por el huerto, sobre las plantas
   setWind(grid.wind ?? windAt(grid, clock.tick));
-  if (typeof selected === 'number') drawMind(ctx, world, cam, selected, clock.alpha, clock.tick);   // lo que ve, oye y recuerda el animal elegido (encima de los árboles)
-  else if (thing?.k === 'critter' || (thing?.k === 'bug' && thing.o.mi)) drawCritterMind(ctx, cam, thing.o, clock.tick, clock.isNight);   // lo mismo, de una criatura chica
+  if (settings.signs && typeof selected === 'number') drawMind(ctx, world, cam, selected, clock.alpha, clock.tick);   // lo que ve, oye y recuerda el animal elegido (encima de los árboles)
+  else if (settings.signs && (thing?.k === 'critter' || (thing?.k === 'bug' && thing.o.mi))) drawCritterMind(ctx, cam, thing.o, clock.tick, clock.isNight);   // lo mismo, de una criatura chica
   drawPetals(ctx, grid, cam, vw, vh, now, grid.wind ?? windAt(grid, clock.tick));
   drawParticles(ctx, cam, now);
   drawBugs(ctx, grid, cam, vw, vh, now, clock.darkness(), 'air', thing?.k === 'bug' ? thing.o : null);
@@ -2114,6 +2114,7 @@ window.addEventListener('keydown', e => {
   else if (e.key === 'h' || e.key === 'H') toggleMinimal();
   else if (e.key === 'o' || e.key === 'O') toggleScent();
   else if (e.key === 'p' || e.key === 'P') togglePlans();
+  else if ((e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey) toggleSigns();
   else if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey) toggleRealms();
   else if (e.key === 'l' || e.key === 'L') toggleShaders();
   else if (e.key === 'm' || e.key === 'M') { setSetting('mute', !settings.mute); sound.volumes(); toast(settings.mute ? 'Sonido apagado (M)' : 'Sonido prendido'); }
@@ -2171,6 +2172,7 @@ const tools = buildPanel($('toolbar'), {
     { id: 'realms', label: 'Reinos', icon: 'realms', tip: 'Cómo se lleva cada reino con los demás: guerras, aliados y tratos (R)', on: () => thing?.k === 'realm', onClick: () => toggleRealms() },
     { id: 'smell', label: 'Olores', icon: 'nose', tip: 'Muestra los olores como una bruma que el viento corre: rojo cazadores, verde los que comen plantas, azul la gente, violeta carroña, ámbar marcas de territorio, amarillo nidos y hormigueros, rosa hembras en celo, gris humo (O)', on: () => showScent, onClick: () => toggleScent() },
     { id: 'plans', label: 'Planos', icon: 'plans', tip: 'Muestra o esconde los planos: obras sin terminar y campos sin arar. Los aldeanos siguen construyendo igual (P)', on: () => settings.plans, onClick: () => togglePlans() },
+    { id: 'signs', label: 'Carteles', icon: 'signs', tip: 'Muestra o esconde todo lo que se dibuja alrededor del animal elegido: los carteles de lo que recuerda, y hasta dónde ve, oye y huele. Su ficha sigue igual (C)', on: () => settings.signs, onClick: () => toggleSigns() },
     { id: 'shaders', label: 'Shaders', icon: 'shine', tip: 'Prende o apaga los shaders: sol y sombras, agua que brilla, bruma y noche con luces (L)', on: () => shadersOn, onClick: () => toggleShaders() },
     { id: 'min', label: 'Sin menús', icon: 'minimal', tip: 'Esconde toda la interfaz (H)', onClick: () => toggleMinimal() }],
 });
@@ -2379,6 +2381,13 @@ function togglePlans() {
   setSetting('plans', !settings.plans);
   document.querySelector('[data-v="plans"]')?.setAttribute('aria-pressed', settings.plans);
   toast(settings.plans ? 'Planos a la vista' : 'Planos escondidos: los aldeanos siguen construyendo');
+}
+// Carteles de la mente del animal elegido (render/mind-overlay.js), con sus líneas y círculos: se prenden y apagan todos
+// juntos desde Ver (tecla C). Solo cambia el dibujo: el animal sigue viendo, oyendo y recordando.
+function toggleSigns() {
+  setSetting('signs', !settings.signs);
+  document.querySelector('[data-v="signs"]')?.setAttribute('aria-pressed', settings.signs);
+  toast(settings.signs ? 'Carteles a la vista: tocá un animal para verlos' : 'Carteles escondidos');
 }
 // Shaders: se prenden y apagan desde Ver (tecla L) y se recuerda la elección.
 let shaders = null, shadersOn = false, speedWatch = null;

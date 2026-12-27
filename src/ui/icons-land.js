@@ -131,6 +131,19 @@ const ART = {
     clod(p); p.x.globalAlpha = 0.6; p.put(half(houseFrame(1)), 4, 3); p.x.globalAlpha = 1;
     for (let i = 0; i < 30; i++) if (i % 5 < 3) for (const [x, y] of [[5 + i, 5], [5 + i, 34], [5, 5 + i], [34, 5 + i]]) for (const k of [0, 1]) p.dot(x + (x === 5 || x === 34 ? k * (x === 5 ? 1 : -1) : 0), y + (y === 5 || y === 34 ? k * (y === 5 ? 1 : -1) : 0), GOLD, 4 - k);
   },
+  signs(p) {                                                                // dos carteles como los del mapa, clavados en el pasto
+    clod(p);
+    for (const [x0, y0, w, h, tip, pal] of [[13, 3, 23, 11, 29, GRASS], [4, 14, 25, 13, 15, hx('5e1f1a 8a2c24 b8402f e0503f f0705a ffb49a')]]) {
+      p.each((x, y) => {
+        const X = x - x0, Y = y - y0, corner = (X === 0 || X === w - 1) && (Y === 0 || Y === h - 1);
+        if (Y >= h && Y < h + 5) return Math.abs(x - tip) < h + 5 - Y ? [ROCK, 0] : null;                       // la puntita que baja al lugar
+        if (X < 0 || Y < 0 || X >= w || Y >= h || corner) return null;
+        if (Math.hypot(X - 5.5, Y - (h - 1) / 2) < 3.4) return [pal, 4.4 - (Y - 2) * 0.35];                     // el dibujito
+        if (X > 10 && X < w - 3 && (Y === (h >> 1) - 2 || (Y === (h >> 1) + 1 && X < w - 7))) return [PAPER, 4];  // los renglones
+        return [ROCK, Y === 0 ? 1.4 : 0];
+      });
+    }
+  },
   realms(p) {                                                               // las banderas de dos reinos, frente a frente
     clod(p);
     for (const [x, dir, y, pal] of [[7, 1, 4, hx('5e1f2a 8a2c32 b03c38 c4473d dc6a54 f09a7c')], [32, -1, 7, hx('1c2f5e 27488c 3262b4 3d7bd9 66a0ea 9cc8f6')]]) {

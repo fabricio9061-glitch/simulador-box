@@ -65,10 +65,12 @@ export function soil(grid, x, y, tick) {
 }
 const FINDS = [['una larva gorda', 0.2], ['un escarabajo', 0.17], ['un ciempiés', 0.18], ['un grillo topo', 0.17], ['unas larvas de termita', 0.16]];
 export const emptied = (grid, x, y, tick) => { dugOf(grid).set(y * grid.w + x, tick); };   // la dejó vacía otro (ai/aardvarks.js)
-// Un escorpión de verdad (world/scorpions.js) metido en su cueva o caminando cerca: lo encuentran por el olor.
+const DEEP = 3;
+// Un escorpión de verdad (world/scorpions.js) caminando cerca o metido en su cueva: lo encuentran por el olor, que desde el fondo de la
+// cueva casi no sale. Si los huelen a todos por igual, en una semana no queda ninguno.
 function smellScorpion(grid, x, y, r) {
   let best = null, bd = r;
-  for (const c of grid.critters ?? []) if (c.k === 'scorpion' && !c.gone && c.s !== 'ride') { const d = Math.hypot(c.x - x, c.y - y); if (d < bd) { bd = d; best = c; } }
+  for (const c of grid.critters ?? []) if (c.k === 'scorpion' && !c.gone && c.s !== 'ride') { const d = Math.hypot(c.x - x, c.y - y) * (c.s === 'hole' ? DEEP : 1); if (d < bd) { bd = d; best = c; } }
   return best;
 }
 // Qué sale del pozo. En el desierto el escorpión que aparece es uno de los que viven ahí; en la sabana hay otros, chicos, que no se ven.
@@ -77,7 +79,7 @@ function unearth(grid, x, y, tick, rng, eater) {
   m.set(y * grid.w + x, tick);
   if (m.size > 4000) for (const [i, at] of m) if (tick - at > REST) m.delete(i);
   const sc = smellScorpion(grid, x + 0.5, y + 0.5, 1.6);
-  if (sc) { die(sc, eater); return { name: 'un escorpión', v: 0.14, sting: true }; }
+  if (sc && (sc.s !== 'hole' || rng() < 0.35)) { die(sc, eater); return { name: 'un escorpión', v: 0.14, sting: true }; }   // la cueva es honda: muchas veces no llegan al fondo
   if (rng() > 0.25 + 0.6 * s) return null;
   if (grid.map.bio[y * grid.w + x] === B.savanna && rng() < 0.12) return { name: 'un escorpión', v: 0.14, sting: true };
   const [name, v] = FINDS[Math.floor(rng() * FINDS.length)];
@@ -101,7 +103,7 @@ export const GRUB = {
       for (const o of pals) { const q = w.get(o, 'Position'), d = Math.hypot(q.x - tx, q.y - ty); s += d < 1 ? -0.4 : d < 7 ? 0.03 : 0; }   // cerca de los suyos, pero cada uno en su pozo
       if (s > bs) { bs = s; best = [tx, ty]; }
     }
-    const sc = rng() < 0.7 ? smellScorpion(grid, p.x, p.y, kat ? 6 : 8) : null;   // huele un escorpión: va derecho a sacarlo
+    const sc = rng() < 0.3 ? smellScorpion(grid, p.x, p.y, kat ? 6 : 8) : null;   // huele un escorpión: va derecho a sacarlo
     if (sc && !own || sc && Math.hypot(sc.x - own.x, sc.y - own.y) < 20) best = [Math.floor(sc.x), Math.floor(sc.y)];
     if (!best) return;
     job.spot = best; job.ok = goTo(ctx, e, best[0], best[1], { maxNodes: 500 }); job.label = kat ? 'Camina oliendo la tierra' : 'Anda con la nariz pegada al suelo';
