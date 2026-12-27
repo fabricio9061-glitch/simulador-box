@@ -59,6 +59,8 @@ import { mooseThought } from './moose.js?v=456';
 import { snakeThought } from './snakes.js?v=456';
 import { critterEthThought } from './critter-ethology.js';
 import { moveThought } from './moving.js';
+import { rateAt } from '../world/habitat.js';
+import { awayThought } from '../world/body-heat.js?v=456';
 import { kindred } from '../data/cerdoli.js';
 
 // Lo que piensa de su manada y del clima: la caza en equipo, la hembra que lo rechazó, el barro con calor, dormir apiñado.
@@ -424,6 +426,9 @@ export function thoughtE(w, e, tick) {
   if (ft) return ft;
   const vt = cur !== 'Flee' && cur !== 'FleeFire' && cur !== 'Protect' ? vitalThought(w, e, tick, fem) : '';   // enfermo, rengo, viejo, con los nervios de punta
   if (vt) return vt;
+  const G = gridNow(), at = w.get(e, 'Position');                // salió de su bioma a comer: sabe que no es su lugar y piensa volver (world/body-heat.js)
+  const out = G && at && !w.has(e, 'Livestock') && !b.mv ? awayThought(b, rateAt(G, w.get(e, 'Species').id, at.x, at.y, b.likes), cur, n.hunger ?? 1) : '';
+  if (out) return out;
   const et = petThought(w, e, tick) || ethologyThought(w, e, tick, fem) || elephantThought(w, e) || meerkatThought(w, e) || ratelThought(w, e) || aardvarkThought(w, e) || otterThought(w, e, tick) || mooseThought(w, e) || snakeThought(w, e, tick);                           // lo propio de su especie (ai/ethology.js)
   if (et) return et;
   if (cur === 'Wander' || b.settled2 != null && tick - b.settled2 < 900 && cur !== 'Flee' && cur !== 'FleeFire') { const mt = moveThought(b, tick, fem); if (mt) return mt; }   // se muda, o recién encontró lugar

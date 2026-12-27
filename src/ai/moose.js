@@ -33,7 +33,8 @@ const kin = (w, a, b) => w.get(a, 'Family')?.mother === b || w.get(b, 'Family')?
 // Un árbol con ramitas a su altura: no el que está del otro lado de donde no le gusta estar, ni donde lo asustaron.
 function twigTree({ w, grid, tick }, e) {
   const [x, y] = tileOf(w.get(e, 'Position')), b = w.get(e, 'Brain'), no = memoOf(b).noTree;
-  return treeBy(grid, x, y, TREE, (i, tx, ty) => i !== no && leavesLeft(grid, i, tick) > 0.1 && dangerAt(b, tx, ty) < 0.5 && dislike(grid, 'moose', x, y, tx, ty, b.likes) < 0.5);
+  const good = most => treeBy(grid, x, y, TREE, (i, tx, ty) => i !== no && leavesLeft(grid, i, tick) > 0.1 && dangerAt(b, tx, ty) < 0.5 && dislike(grid, 'moose', x, y, tx, ty, b.likes) < most);
+  const near = good(0.1); return near >= 0 || w.get(e, 'Needs').hunger > 0.5 ? near : good(0.6);   // primero los de la nieve; recién con hambre sale a buscar afuera
 }
 // El otro alce grande que se le vino encima fuera de la brama.
 function crowding(w, e) {

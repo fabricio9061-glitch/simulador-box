@@ -1,4 +1,4 @@
-import { dislike } from '../world/habitat.js';
+import { dislike, goingHome } from '../world/habitat.js';
 import { standScore } from './stand.js';
 import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=456';
 import { temperScores, nightClock, soloWish } from './temper.js';
@@ -43,6 +43,7 @@ import { warrenOptions, safeInside, refuge, isBurrower } from '../world/warren.j
 import { scentTrail } from './smell.js';
 import { vitalScores, elderWater } from './vitality.js';
 import { hotNow, phaseOf } from '../world/climate.js';
+import { pullHome } from '../world/body-heat.js?v=456';
 import { KEEP, myKill } from './larder.js';
 import { contesting, waiting } from './spoils.js';
 import { ethologyScores } from './ethology.js';
@@ -156,7 +157,7 @@ function options(ctx, e) {
     // Energía dinámica: duermen cuando se cansan, a cualquier hora. Siesta en grupo si un vecino de la manada ya duerme.
     // Rendido (energía casi 0): se desploma a dormir aunque lo persigan.
     Sleep: n.energy < 0.04 ? 3 : n.energy < 0.1 ? 1.7 : n.energy < napAt ? 1 + (napAt - n.energy)
-      : w.get(e, 'Brain').job?.type === 'Sleep' ? (n.energy < 0.98 ? 0.9 : 0)
+      : w.get(e, 'Brain').job?.type === 'Sleep' ? (n.energy < (goingHome(w.get(e, 'Brain')) ? 0.6 : 0.98) ? 0.9 : 0)   // el que está volviendo a su bioma duerme lo justo y sigue
       : sp.herd && n.energy < 0.6 && herdAsleep(w, e) ? 0.8 : 0,
     // Huele una presa (o carroña) que no ve: sigue el rastro con la nariz al suelo (ai/smell.js)
     Track: sp.diet !== 'meat' || milk || foodVisible || !scentTrail(w.get(e, 'Brain'), ctx.tick) ? 0
@@ -449,7 +450,7 @@ function common(ctx, e, sp) {
     ...(person ? {} : { Alert: alert }),
     FleeFire: fleeFire(ctx, e, stage, hp),
     Hide: stage === 'young' && w.has(e, 'Person') && (w.get(e, 'Brain').job?.type === 'Hide' || (w.get(e, 'Brain').alertUntil ?? 0) > ctx.tick) ? 1.7 : 0,   // un grito de alarma: los chicos corren a casa                                   // nadie se queda parado al lado de las llamas
-    Wander: homePull(w.get(e, 'Brain')?.mv),
+    Wander: homePull(w.get(e, 'Brain')),
   };
 }
 
@@ -561,7 +562,7 @@ function humanNeeds(ctx, e, n, job, adult) {
 
 const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Hunt', 'Defend', 'Succor', 'Stand', 'Protect', 'Threaten', 'Charge', 'LeadAway', 'Rescue', 'Evacuate', 'Sleep', 'DrinkWater', 'Drink', 'DenHide', 'DenFood', 'DenStay', 'BearCub', 'BearNurse', 'BearDuel', 'Contest', 'Scraps', 'Oust']);
 // Las ganas de caminar: pocas, salvo que esté yendo a su bioma (world/habitat.js); de la nieve se va con apuro.
-const homePull = m => (m?.bio == null ? 0.08 : m.cold ? 1 : 0.55);
+const homePull = b => (b?.mv?.bio == null ? 0.08 : b.mv.cold ? 1 : pullHome(b));
 export function think(ctx, e) {
   const brain = ctx.w.get(e, 'Brain'); if (brain.job?.type === 'WhaleHunt' && brain.job.aboard) return 'WhaleHunt';   // en alta mar no se baja nadie: decide de nuevo al volver
   const scores = options(ctx, e);
