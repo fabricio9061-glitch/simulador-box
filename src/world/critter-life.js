@@ -210,7 +210,7 @@ function arrivals(grid, rng, list, tick, env, cs) {
     for (let k = 0; k < 20; k++) {
       const r = 6 + rng() * 10, t = rng() * 6.283, x = Math.floor(a.x + Math.cos(t) * r), y = Math.floor(a.y + Math.sin(t) * r);
       if (!grid.inside(x, y) || !grid.terrainPassable(x, y) || grid.lakeId?.[y * grid.w + x] >= 0) continue;
-      list.push(newAnteater(grid, rng, x + 0.5, y + 0.5, { sex, born: tick - 30 * TICKS_PER_DAY, vf: 0.7 }));
+      list.push(newAnteater(grid, rng, x + 0.5, y + 0.5, { sex, born: tick - Math.floor(1.25 * YEAR), vf: 0.7 }));
       A[kind] = tick; return `Llegó ${sex === 'M' ? 'un oso hormiguero' : 'una osa hormiguera'} desde el monte: viene por los hormigueros`;
     }
   }

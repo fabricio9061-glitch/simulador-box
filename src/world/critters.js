@@ -1533,7 +1533,7 @@ function seedCaves(grid, rng, list, tick, cs) {
     if (!init[k]) {
       init[k] = true;
       const n = Math.max(0, (c.bats ?? colony(c, k)) - (have.get(k) ?? 0));
-      for (let i = 0; i < n; i++) list.push(newBat(grid, k, rng, { born: tick - Math.floor(rng() * 2 * 4 * 6 * TICKS_PER_DAY) }));
+      for (let i = 0; i < n; i++) list.push(newBat(grid, k, rng, { born: tick - Math.floor(rng() * 2 * YEAR) }));
       have.set(k, (have.get(k) ?? 0) + n);
     }
     c.bats = have.get(k) ?? 0;                                           // (la cuenta para la ficha: los que viven ahí)
