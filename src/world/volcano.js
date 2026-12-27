@@ -3,6 +3,7 @@
 // prende fuego lo que tiene al lado y, al enfriarse, queda roca volcánica (basalto). Si toca el agua se enfría de golpe
 // con una nube de vapor y se vuelve obsidiana, un vidrio negro que los aldeanos pican para tallar herramientas.
 // La ceniza cae alrededor: unos días tapa el pasto y frena los cultivos; cuando se va, la tierra queda más fértil.
+import { covered } from './drawn-room.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { FIRST_LAND } from './biomes.js';
@@ -249,7 +250,9 @@ function solidify(grid, i, rng, rain) {
   grid.basalt[i] = BASALT_DAYS;
   const r = rng();
   const kind = quench || (rain && r < 0.1) || r < 0.04 ? ORE.OBSIDIAN : r < 0.16 ? ORE.ROCK : 0;
-  if (kind && !grid.ore[i]) { grid.ore[i] = kind; grid.oreLeft[i] = ORE_HITS[kind]; grid.oreList.push(i); grid.oreVersion++; }
+  if (kind && !grid.ore[i] && !covered(grid, i)) {                        // nunca encima del dibujo de un edificio
+    grid.ore[i] = kind; grid.oreLeft[i] = ORE_HITS[kind]; grid.oreList.push(i); grid.oreVersion++;
+  }
   return kind === ORE.OBSIDIAN;
 }
 
@@ -398,11 +401,16 @@ export function evacSystem(w, grid, v, tick) {
     for (const vol of grid.volcanoes ?? []) {
       const d = Math.hypot(vol.x - cx, vol.y - cy);
       const near = vol.state === 'erupting' ? d < EVAC_R : vol.state === 'rumbling' ? d < EVAC_R - 5 : false;   // si retumba, solo se van los que están al pie
-      if (!near && !(lavaNear(grid, cx + 0.5, cy + 0.5, 9) >= 0)) continue;
+      if (!near) continue;
       const to = refuge(grid, cx, cy, vol);
       if (!to) continue;
       v.evac = { to, vx: vol.x, vy: vol.y, since: tick, name: vol.name };
       return `${vol.state === 'rumbling' ? `El ${vol.name} retumba y el líder no quiere arriesgarse` : `¡El ${vol.name} entró en erupción!`}: la aldea abandona sus casas y se refugia lejos del volcán`;
+    }
+    const l = lavaNear(grid, cx + 0.5, cy + 0.5, 9);                    // lava cerca sin que lo pida un volcán: la que quedó de antes, o la que echó quien juega
+    if (l >= 0) {
+      const from = { x: l % grid.w, y: (l / grid.w) | 0 }, to = refuge(grid, cx, cy, from);
+      if (to) { v.evac = { to, vx: from.x, vy: from.y, since: tick, name: 'lava', spill: true }; return '¡La lava llega al pueblo! La aldea abandona sus casas y se refugia lejos'; }
     }
     return null;
   }
@@ -414,7 +422,7 @@ export function evacSystem(w, grid, v, tick) {
   if (tick - ev.calmSince < TICKS_PER_DAY * 0.15) return null;         // esperan un rato a que se enfríe
   v.evac = null;
   v.resettled = (v.resettled ?? 0) + 1;
-  return 'Pasó la erupción: la gente vuelve a la aldea y levanta lo que se llevó la lava';
+  return ev.spill ? 'La lava se enfrió: la gente vuelve a la aldea y levanta lo que se llevó' : 'Pasó la erupción: la gente vuelve a la aldea y levanta lo que se llevó la lava';
 }
 // Lugar seguro: a 26+ casillas del cráter, alejándose desde la aldea, al que se pueda llegar caminando.
 function refuge(grid, cx, cy, vol) {

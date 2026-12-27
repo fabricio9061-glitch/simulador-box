@@ -10,7 +10,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { hash } from '../core/rng.js';
-import { isPet } from '../data/pets.js?v=418';
+import { isPet } from '../data/pets.js?v=420';
 import { findPath } from './pathfinding.js';
 import { tileOf } from './senses.js';
 import { mindOf, remember } from './mind.js';
@@ -224,7 +224,7 @@ export const PET_JOBS = {
       if (++job.t < 60) return 'RUNNING';
       grid.scraps.splice(grid.scraps.indexOf(s), 1);
       const n = w.get(e, 'Needs'); n.hunger = Math.min(1, n.hunger + s.v * (w.get(e, 'Species').id === 'cat' ? 1.6 : 1));
-      if (w.has(s.by, 'Person')) learnPerson(w, e, s.by, 'fed', 0.05, ctx.tick);
+      if (w.has(s.by, 'Person')) learnPerson(w, e, s.by, 'fed', 0.08, ctx.tick);
       return 'DONE';
     },
   },

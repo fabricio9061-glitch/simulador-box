@@ -10,6 +10,7 @@
 //   distinto según el aviso, aunque lo dé otra especie. Los de manada se llaman para juntarse.
 // · Una frase en primera persona con lo que piensa ahora, para la ficha.
 import { termiteThought } from '../world/termites.js';
+import { dragonThought } from '../world/dragonflies.js';
 import { maggotThought } from '../world/maggots.js';
 import { coldBugThought } from '../world/bug-cold.js';
 import { SPECIES } from '../data/species.js';
@@ -38,7 +39,7 @@ import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
 import { spoilsThought } from './spoils.js';
 import { standThought } from './stand.js';
-import { repelThought } from '../world/invaders.js?v=418';
+import { repelThought } from '../world/invaders.js?v=420';
 import { temperThought, soloWish, LONER } from './temper.js';
 import { vitalThought } from './vitality.js';
 import { dayPlan, humanThought } from './human-mind.js';
@@ -47,10 +48,10 @@ import { elephantThought } from './elephants.js';
 import { meerkatThought } from './meerkats.js';
 import { ratelThought } from './ratel.js';
 import { aardvarkThought } from './aardvarks.js';
-import { petThought } from './pets.js?v=418';
-import { otterThought } from './otters.js?v=418';
-import { mooseThought } from './moose.js?v=418';
-import { snakeThought } from './snakes.js?v=418';
+import { petThought } from './pets.js?v=420';
+import { otterThought } from './otters.js?v=420';
+import { mooseThought } from './moose.js?v=420';
+import { snakeThought } from './snakes.js?v=420';
 import { critterEthThought } from './critter-ethology.js';
 import { moveThought } from './moving.js';
 import { kindred } from '../data/cerdoli.js';
@@ -430,7 +431,7 @@ export function thoughtE(w, e, tick) {
     if (b.job?.label === 'Huyendo al medio de la manada') return `¡Vi ${al?.k ? aName(al.k) : 'a un cazador'} muy cerca! Corro al medio de los míos, entre ${g(fem, 'los otros', 'las otras')}.`;
     return `¡Vi ${al?.k ? aName(al.k) : 'a un cazador'} muy cerca! ¡Corro!`;
   }
-  if (cur === 'FleeFire') { const l = b.job?.label ?? ''; return /tornado/.test(l) ? '¡Un tornado! Corro para el otro lado.' : /cae del cielo/.test(l) ? '¡Algo cae del cielo! ¡Corro!' : /rayo|explosión|meteorito/.test(l) ? '¡Qué estruendo! Me voy de acá.' : '¡Fuego! Me alejo de las llamas.'; }
+  if (cur === 'FleeFire') { const l = b.job?.label ?? ''; return /tornado/.test(l) ? '¡Un tornado! Corro para el otro lado.' : /cae del cielo/.test(l) ? '¡Algo cae del cielo! ¡Corro!' : /Tiembla/.test(l) ? '¡Se mueve el suelo! ¡Lejos de las paredes!' : /rayo|explosión|meteorito/.test(l) ? '¡Qué estruendo! Me voy de acá.' : '¡Fuego! Me alejo de las llamas.'; }
   if (cur === 'Protect') return '¡Nadie toca a mi cría!';
   if (cur === 'Retreat') return 'Perdí. Mejor me voy.';
   if (b.waitWhy && tick - b.waitWhy.at < 120 && cur !== 'Drink') return `${(n.thirst ?? 1) >= FULL ? 'Iba a tomar agua' : thirstSay(n.thirst ?? 1)}, pero vi ${b.waitWhy.k ? aName(b.waitWhy.k) : 'peligro'} en el agua y espero.`;
@@ -593,6 +594,7 @@ export function thoughtC(c, tick, top) {
   if (c.k === 'termite' && !c.cold) { const tt = termiteThought(c, tick); if (tt) return tt; }
   const cold = c.cold && coldBugThought(c); if (cold) return cold;
   if (c.k === 'maggot') return maggotThought(c);
+  if (c.k === 'dragonfly' || c.k === 'nymph') { const t = dragonThought(c, tick); if (t) return t; }
   if (c.k === 'fly' && c.dryAt > tick) return 'Casi me ahogo. Me seco las alas antes de volar.';
   if (c.k === 'fly' && c.perch) return c.s === 'rest' ? 'Acá estoy seca y a resguardo: espero.' : c.rainAt != null ? 'Llueve: una gota me tira al suelo. Me voy abajo de unas hojas.' : 'Se hace de noche: busco un lugar seco donde posarme.';
   if (c.k === 'fly' && c.layWhy === 'wait' && c.layAt > tick) return 'Donde como ya hay demasiadas larvas y no alcanza la comida: me guardo los huevos.';

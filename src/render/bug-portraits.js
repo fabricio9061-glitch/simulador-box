@@ -1,0 +1,174 @@
+// El retrato de los bichos para el menú, la ficha y los contadores. En el mapa miden de 5 a 12 puntos (bug-frames.js) y
+// agrandados se veían como cuadrados enormes al lado de los demás; acá están vistos de cerca, con el mismo punto, los
+// mismos seis tonos y el mismo borde que el escorpión o la vaca. Los colores son los que tienen en el mapa.
+import { voval, flesh, limb } from './flesh.js?v=420';
+import { bake, line, px, put } from './rig-kit.js?v=420';
+import { tones } from './pixel-light.js?v=420';
+import { BUTTERFLIES } from '../world/insects.js';
+
+// Pata de insecto: fémur que sube hasta la rodilla y tibia que baja al piso.
+const leg = (x0, y0, kx, ky, x1, y1, c, c2 = c, foot = 1) => { line(x0, y0, kx, ky, c); line(kx, ky, x1, y1, c2); if (foot) px(Math.round(x1) + foot, Math.round(y1), c2); };
+const eye = (x, y, r, c, shine = '#fff6e4') => { voval(x, y, r, r * 1.15, c); px(Math.floor(x - r * 0.4), Math.floor(y - r * 0.5), shine); };
+// Superficie plana (un ala): los puntos adentro del contorno P; tint(x, y, d) da el color según lo lejos que está del borde.
+function sheet(P, tint) {
+  const xs = P.map(p => p[0]), ys = P.map(p => p[1]);
+  for (let j = Math.floor(Math.min(...ys)); j <= Math.max(...ys); j++) for (let i = Math.floor(Math.min(...xs)); i <= Math.max(...xs); i++) {
+    const x = i + 0.5, y = j + 0.5; let inn = false, d = 99;
+    for (let a = 0, b = P.length - 1; a < P.length; b = a++) {
+      const [ax, ay] = P[a], [bx, by] = P[b], dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+      if (ay > y !== by > y && x < (bx - ax) * (y - ay) / (by - ay) + ax) inn = !inn;
+      d = Math.min(d, Math.hypot(x - ax - dx * t, y - ay - dy * t));
+    }
+    if (inn) { const v = tint(x, y, d); if (v) typeof v === 'string' ? px(i, j, v) : put(i, j, v); }
+  }
+}
+// Ala de vidrio: celeste clarito, con las venas y el borde de adelante más oscuros.
+const glass = (P, veins = []) => {
+  sheet(P, (x, y, d) => (d < 0.8 ? '#a9bfd2' : y < P[0][1] - 5 ? '#e6f0f8' : '#ccdcea'));
+  for (const v of veins) line(...v, '#9db4c8');
+};
+
+// Mariposa de arriba, con las alas abiertas.
+function butterfly(B) {
+  const W = tones(B.wing), E = tones(B.edge), F = [[1, 11.5], [6, 5], [12, 1.5], [16.5, 0.8], [17.6, 3], [16, 9], [12.5, 14.5], [1, 16]], H = [[1, 14], [8, 14.5], [13.4, 15], [14.6, 19], [12, 24], [8, 26.4], [5, 25], [1, 19]];
+  for (const m of [-1, 1]) {
+    const at = (P, f) => sheet(P.map(([x, y]) => [20 + m * x, y]), (x, y, d) => f(Math.abs(x - 20), y, d));
+    const vein = (u, y, n, ox, oy) => { const a = Math.atan2(y - oy, u - ox) * n; return Math.abs(a - Math.round(a)) < 0.13 * n / 4 && Math.hypot(u - ox, y - oy) > 5; };
+    at(H, (u, y, d) => (d < 2.2 ? (d > 0.9 && (Math.floor(u) + Math.floor(y)) % 3 === 0 ? B.dot : E[3]) : vein(u, y, 4, 0, 15) ? E[4] : W[u < 4 ? 2 : y > 21 ? 2 : 3]));
+    at(F, (u, y, d) => {
+      const tip = u + (9 - y) * 0.5 > 16.5;                                 // la punta negra con sus pintas blancas
+      if (d < 1.5 || tip) return tip && d > 1 && (Math.floor(u) * 2 + Math.floor(y)) % 5 < 1 ? B.dot : E[y < 5 ? 4 : 3];
+      return vein(u, y, 4.4, 0, 14) ? E[4] : W[y > 12 ? 2 : u > 5 && y < 9 ? 5 : u > 3 ? 4 : 3];
+    });
+    line(20 + m * 0.6, 7, 20 + m * 3.4, 1.6, '#4a382c'); px(Math.round(19.5 + m * 4), 1, '#4a382c');   // las antenas, con su botón
+  }
+  flesh([[20, 9, 1.5], [20, 13, 2], [20, 17, 1.6], [20, 22, 1]], { base: '#4a382c', back: '#5e4a3a' }, { plain: true });
+  px(19, 8, '#fff4e0'); px(20, 8, '#fff4e0'); px(19, 12, '#7a624c'); px(20, 15, '#7a624c');
+}
+
+// Saltamontes (corto y verde) y grillo (oscuro, de antenas largas y con los dos pelitos de la cola).
+function hopper(C, cri) {
+  const g = 27;
+  leg(22, 20, 19, 21.4, 17, g, C.legD); leg(28, 19, 29.4, 21.6, 30, g, C.legD);
+  flesh([[5.4, 18.4, 1.5], [12, 17.6, 3], [20, 16.4, 4], [26, 15.4, 4]], { base: C.body, back: C.back, belly: C.belly, backAt: -0.3, bellyAt: 0.35 }, { fur: { n: 0.05, e: 0, s: 3 } });
+  for (const x of [8, 11, 14, 17]) line(x, 18, x - 0.6, 20.4, C.line);     // los anillos de la panza
+  sheet([[3.4, 14.6], [12, 12], [22, 11.4], [23, 14], [18, 16.6], [4, 17]], (x, y, d) => tones(C.wing)[d < 0.8 ? 2 : y < 13 + (22 - x) * 0.14 ? 4 : 3]);   // el ala plegada
+  line(6, 15.6, 21, 13.4, C.line);
+  flesh([[23, 14.6, 3.4], [26.4, 14.8, 3.6]], { base: C.back, belly: C.body, bellyAt: 0.4 }, { seam: true, plain: false });   // el pecho, como una montura
+  voval(31, 14.6, 3.6, 4.4, { base: C.head, back: C.back, belly: C.belly, bellyAt: 0.55 }, { seam: true });
+  eye(31.6, 12.6, 1.6, C.eye); px(33, 17, C.line); px(32, 18, C.line);
+  if (cri) { line(32, 10, 27, 5, C.ant); line(27, 5, 17, 3, C.ant); line(33, 10.6, 36, 5, C.ant); line(36, 5, 37, 1, C.ant); line(5, 18, 2, 15.6, C.ant); line(5, 19, 2, 20, C.ant); }
+  else { line(32, 10, 34.6, 5.6, C.ant); line(33.4, 10.6, 37.4, 7, C.ant); }
+  leg(25, 19, 25.6, 22.4, 24, g, C.leg, C.legD);
+  limb(19, 17.6, 9.4, 8.4, 5, 2.4, C.leg, 0, true); voval(9, 8.4, 1.5, 1.5, C.knee);   // el muslo grande, la rodilla y la canilla con espinas
+  for (let k = 0; k < 4; k++) px(Math.round(17 - k * 2.2), Math.round(15.4 - k * 2.1), C.line);
+  line(8.6, 9.4, 4.4, g, C.legD, 1); line(4.4, g, 8, g, C.legD, 1); for (const k of [14, 18, 22]) px(Math.round(8.6 - (k - 9.4) * 0.24) - 1, k, C.knee);
+}
+const HOP = { body: '#6aa63a', back: '#8cc84a', belly: '#d2d484', wing: '#84983a', head: '#7eb842', leg: '#8ccc4c', legD: '#5a9430', line: '#467e28', knee: '#c06a4a', eye: '#4a2a1e', ant: '#6f8a3a' };
+const CRI = { body: '#64452c', back: '#7a5434', belly: '#b08a5c', wing: '#8a6238', head: '#6e4a2e', leg: '#94683f', legD: '#5c3e26', line: '#3c2818', knee: '#a8744a', eye: '#1c120c', ant: '#7e5c40' };
+
+function fly() {
+  const g = 27, L = '#3a4048';
+  leg(22, 19, 19, 21, 18, g, L); leg(26, 19, 29, 21, 30.4, g, L); leg(16, 19, 12, 21, 10, g, L);
+  flesh([[7, 17.4, 2.4], [11, 16.6, 4.4], [16, 15.6, 5]], { base: '#5c6676', back: '#4c5666', belly: '#8d97a4', backAt: -0.35, bellyAt: 0.45 }, { fur: { n: 0.08, e: 0.4, s: 1.6 } });
+  for (const x of [8, 11, 14]) line(x, 13.2, x - 0.8, 18.4, '#3a4250');
+  flesh([[20, 13.8, 5], [23.6, 14, 4.8]], { base: '#566072', back: '#6d788a', belly: '#454e5c' }, { seam: true, fur: { n: 0.12, e: 0.8, s: 1.2 } });
+  for (const y of [11, 13.4]) line(18, y, 24, y - 0.4, '#3f4856');          // las rayas del pecho
+  glass([[22, 10.4], [15, 5], [7, 3.4], [2.4, 5.4], [3, 9], [10, 11.6], [18, 12.6]], [[20, 10.4, 5, 6], [18, 11, 6, 9], [12, 6.4, 11, 11]]);
+  voval(29.4, 13.6, 3.6, 4.4, '#5c6676', { seam: true });
+  voval(30.2, 12.8, 3, 3.6, { base: '#b83a34', back: '#d85a4a', belly: '#8e2a30' }); px(29, 10, '#f6b8a4'); px(30, 10, '#f6b8a4'); px(29, 11, '#f6b8a4');
+  line(32.6, 11, 34.6, 9.6, L); line(31, 17.4, 32, 20.4, '#4a525e', 2); px(33, 21, '#6d788a');   // antena y trompa
+  leg(24, 18, 25, 21.6, 23.6, g, '#4a525e', L); leg(19, 19, 16.4, 22, 15, g, '#4a525e', L); leg(28, 18, 31.6, 20.4, 34, g, '#4a525e', L);
+}
+
+// Tres larvas gorditas amontonadas, con sus anillos.
+function maggot() {
+  const one = (S, dark) => {
+    flesh(S, { base: dark ? '#e2d3a4' : '#f0e4bc', back: '#fbf4dc', belly: '#cdb884', bellyAt: 0.45 }, { seam: true });
+    for (let k = 1; k < S.length; k++) { const [a, b, r] = S[k], [c, d] = S[k - 1], h = Math.hypot(a - c, b - d) || 1, nx = -(b - d) / h, ny = (a - c) / h; line(a - nx * r * 0.5, b - ny * r * 0.5, a + nx * r * 0.7, b + ny * r * 0.7, '#cbb680'); }
+    const [x, y] = S.at(-1); px(Math.round(x), Math.round(y - 0.6), '#6a4a30'); px(Math.round(x) + 1, Math.round(y), '#6a4a30');
+  };
+  one([[10, 12, 2.6], [13, 9.6, 3.2], [17, 8.4, 3.5], [21, 9, 3.2], [24.4, 11, 2.4], [26.6, 13, 1.5]], true);
+  one([[20, 17, 2.8], [24, 15.6, 3.4], [28, 16, 3.4], [31.4, 17.6, 2.8], [34, 19, 1.6]], true);
+  one([[4, 17.6, 2.8], [8, 16.4, 3.7], [12.6, 16.6, 4], [17, 17.8, 3.6], [20.6, 19, 2.6], [23, 19.6, 1.5]]);
+}
+
+// La oruga de la limonera, verde y arqueada, con las patitas de adelante y las ventosas de atrás.
+function caterpillar() {
+  const S = [[4, 20, 2.8], [8, 18.4, 3.9], [12, 14.8, 4.3], [16.4, 12.6, 4.4], [21, 13.4, 4.3], [25, 16.4, 4.1], [29, 17.6, 3.9]], g = 23;
+  for (const x of [4, 7, 26, 29]) { voval(x, g - 0.6, 1.4, 1.9, '#5a9a30'); }
+  flesh(S, { base: '#82be46', back: '#9cd45e', belly: '#c6e08a', backAt: -0.45, bellyAt: 0.5 });
+  for (let k = 1; k < S.length; k++) {                                      // los pliegues entre anillo y anillo, y una pinta amarilla en cada uno
+    const [a, b, r] = S[k], [c, d] = S[k - 1], x = (a + c) / 2, y = (b + d) / 2, h = Math.hypot(a - c, b - d), nx = -(b - d) / h, ny = (a - c) / h;
+    line(x - nx * r * 0.75, y - ny * r * 0.75, x + nx * r * 0.7, y + ny * r * 0.7, '#5a9a30');
+    px(Math.round(a), Math.round(b), '#f2e070'); px(Math.round(a), Math.round(b) - 1, '#f2e070'); px(Math.round(a) - 1, Math.round(b), '#d8a83c');
+  }
+  voval(33, 16.6, 3.8, 4, { base: '#6cae3a', back: '#8cc850', belly: '#5a9a30' }, { seam: true }); eye(34.4, 16, 1.3, '#241a18'); line(32, 12.6, 31, 9.6, '#5a9a30'); line(34.6, 12.6, 36, 10, '#5a9a30'); px(36, 19, '#467e28');
+}
+
+// Hormiga y termita: panza, cintura, pecho y cabeza, y seis patas con rodilla.
+function ant() {
+  const g = 25, L = '#5a3222', D = '#43241a';
+  leg(18, 17, 14, 14.4, 11, g, D); leg(20, 17, 21, 20, 20, g, D); leg(22, 16.4, 26, 14.6, 30, g, D);
+  flesh([[4.6, 14.6, 2.6], [8, 13.4, 4.6], [11.6, 14.4, 3.4]], { base: '#5e3222', back: '#7c4a34', belly: '#4a261c' });
+  for (const [x, a, b] of [[6.6, 10.4, 17.4], [9.6, 10, 17]]) line(x, a, x - 0.6, b, '#43241a');
+  voval(15, 15.4, 1.6, 2, '#7c4a34'); flesh([[18.4, 14.8, 2.4], [22.4, 13.6, 2.9]], { base: '#6e3c28', back: '#8a5238' }, { seam: true });
+  voval(28.4, 12.6, 4.2, 3.8, { base: '#6e3c28', back: '#8a5238', belly: '#5a2e20' }, { seam: true }); eye(29.4, 11.8, 1.1, '#1c100c');
+  line(31.8, 14.4, 34, 15.4, '#a8683e'); line(31, 15.6, 33.4, 17, '#8a5238'); line(29.4, 9, 32, 5.4, L); line(32, 5.4, 36.6, 7, L); line(27.6, 9, 28.6, 5, L); line(28.6, 5, 33, 3, L);
+  leg(18.6, 16.6, 15.4, 18.6, 15, g, '#8a5238', L); leg(21, 16.4, 23, 19.4, 24.6, g, '#8a5238', L); leg(23, 15.6, 27, 17.4, 28, g, '#8a5238', L);
+}
+function termite() {
+  const g = 25, L = '#c89c62', D = '#a87c4c';
+  leg(19, 18, 16, 19, 14, g, D); leg(22, 18, 22.6, 20.4, 21.4, g, D); leg(24, 17, 27, 19, 29, g, D);
+  flesh([[4, 17, 2.8], [8.6, 15.6, 5], [13.4, 15.8, 4.8], [17, 16.4, 3.2]], { base: '#e6cfa2', back: '#f6e9c8', belly: '#cfae78', bellyAt: 0.45 });
+  for (const x of [5.6, 8.6, 11.6, 14.4]) line(x + 0.6, 11.6 + Math.abs(x - 10) * 0.25, x - 0.4, 19, '#c4a06c');
+  flesh([[19, 15.8, 2.7], [23, 15, 2.9]], { base: '#e2c48e', back: '#f2dfb4' }, { seam: true });
+  voval(29, 14, 4.8, 4.5, { base: '#c0702c', back: '#d88c44', belly: '#9c5426' }, { seam: true }); px(30, 13, '#5a2c1a'); px(27, 10, '#f0b878'); px(28, 10, '#f0b878');
+  line(33, 15.6, 35.4, 16, '#7a3a1e'); line(32.4, 17.4, 35, 18, '#7a3a1e');
+  for (let k = 0; k < 6; k++) { px(Math.round(31 + k * 1.1), 9 - Math.round(Math.sin(k * 0.6) * 3), k % 2 ? L : '#e8c890'); px(Math.round(29 + k * 0.9), 8 - Math.round(k * 0.9), k % 2 ? L : '#e8c890'); }   // las antenas, como un collar de cuentas
+  leg(20, 17.6, 18, 20.4, 17.6, g, L, D); leg(22.6, 17.4, 24.6, 20.4, 25.6, g, L, D); leg(24.4, 16.6, 29, 20, 31, g, L, D);
+}
+
+function bee() {
+  const L = '#3a2616';
+  leg(20, 19, 17, 21, 17, 25, L); leg(24, 19, 26, 21.6, 25, 25, L); leg(16.6, 19, 13, 21.4, 12, 25, L);
+  flesh([[4, 18.4, 1.4], [8, 17.2, 4], [13, 15.6, 5], [16, 14.8, 4.2]], { base: '#f0bc38', back: '#f8cc50', belly: '#d2922a', bellyAt: 0.45 });
+  for (const x of [5, 9, 13]) line(x + 1, 11.4 + Math.abs(x - 12) * 0.36, x - 0.4, 21 - Math.abs(x - 12) * 0.2, '#46301e', 2);
+  flesh([[19, 14, 4.4], [23, 14, 4.2]], { base: '#d29a42', back: '#eabb62', belly: '#9c6a30' }, { seam: true, fur: { n: 0.3, e: 1.2, s: 1.2 } });
+  voval(28.6, 14.6, 3.6, 4, { base: '#5a3e28', back: '#7a5838' }, { seam: true }); voval(29.4, 14.4, 1.7, 2.8, '#2a1c16'); px(29, 12, '#fff4e0'); line(30, 10.8, 32, 7.6, L); line(32, 7.6, 35.4, 8.8, L); line(28.6, 10.8, 30, 6.6, L); line(30, 6.6, 33, 6, L);
+  glass([[20, 9.8], [16, 8.6], [9, 8.4], [6.6, 10.4], [9, 12.4], [16, 12]]); glass([[22, 10], [17, 3.4], [10, 0.8], [5.6, 2], [6.6, 5.6], [13, 9.4]], [[20, 9, 8, 3], [18, 9, 10, 7]]);
+  leg(19, 18.4, 15.4, 21, 14.4, 25, '#6e4a2c', L, 0); voval(15.4, 22, 1.7, 2, '#f2a62e');   // la bolita de polen en la pata
+}
+
+function dragonfly() {
+  const A = { base: '#3f9aa0', back: '#66c4b8', belly: '#2c6f80' };
+  glass([[25, 11.6], [21, 5], [13, 0.8], [9, 1.6], [10.6, 5], [18, 10]], [[23, 10, 12, 3]]); glass([[24, 12], [17, 6.6], [7, 5], [4, 7.4], [8, 10], [17, 12.6]], [[22, 11.4, 7, 7.6]]);
+  flesh([[1.4, 17, 1.3], [10, 16, 1.3], [18, 14.6, 1.7], [22, 14, 2.2]], A); for (const x of [4, 8, 12, 16]) line(x, 14.6, x - 0.3, 17.4, '#24505e');
+  leg(25, 16, 24, 18.6, 26, 21.4, '#24404a'); leg(28, 16, 28.6, 18.6, 30.6, 20.4, '#24404a');
+  flesh([[24, 13.6, 3.4], [28, 13.4, 3.4]], A, { seam: true }); line(25, 11.6, 27, 15.4, '#24505e');
+  voval(32.4, 13.4, 3, 3, '#3f8a7a', { seam: true }); voval(32.8, 12.4, 2.5, 2.6, { base: '#2f7f8c', back: '#7fd0c4' }); px(32, 11, '#e6fff4');
+}
+
+function nymph() {                                                          // la cría de la libélula, con la mandíbula que dispara a medio sacar
+  const A = { base: '#8c7a48', back: '#b09a60', belly: '#5e4e2c' }, D = '#4c3f24';
+  line(4, 14, 0.8, 11.6, D); line(3.6, 15, 0.4, 15.4, D); line(4, 16, 0.8, 19, D);                                                       // las tres puntas de la cola
+  leg(18, 17, 14.6, 19.6, 13, 24, D); leg(21, 17, 20.6, 20.4, 19.6, 24.4, D); leg(25, 17, 27.4, 20, 27, 24.2, D);
+  flesh([[4.4, 15, 1.7], [9, 14.6, 3.6], [14, 14.2, 4], [18.6, 14, 3]], A, { seam: true }); for (const x of [7.4, 10.4, 13.4, 16]) line(x, 11, x - 0.5, 17.6, D);
+  flesh([[19.6, 13.6, 3.3], [25.4, 13.6, 3]], A, { seam: true }); sheet([[23.4, 10.6], [14.6, 8.8], [13, 10.6], [20, 12.6]], (x, y, d) => (d < 0.8 ? D : '#a08a54'));   // los estuches de las alas
+  voval(30, 13.4, 3.4, 3.1, { base: '#7e6a3e', back: '#a48e58' }, { seam: true }); eye(31.8, 11.8, 1.7, '#241c10');
+  line(30, 17, 34.6, 18, '#d8c48a'); line(34.6, 18, 38, 16.2, '#d8c48a'); px(38, 15, '#f0e2b0');
+}
+
+function krill() {
+  const B = { base: '#ec8f7e', back: '#d86a62', belly: '#fbc4ac', backAt: -0.3, bellyAt: 0.35 }, D = '#c0605a';
+  for (let k = 0; k < 5; k++) { const x = 11 + k * 2.6; line(x, 15 + k * 0.1, x - 2, 20, D); px(Math.round(x) - 3, 20, '#fbc4ac'); }   // los remos de la panza
+  for (let k = 0; k < 5; k++) { const x = 24 + k * 1.7; line(x, 16, x + 1.4, 19, '#f4a894'); line(x + 1.4, 19, x - 1, 22, D); }          // las patitas con pelos que cuelan
+  sheet([[6, 12.4], [0.6, 8], [1, 11.4], [0, 14], [1.6, 17.4], [6, 14.6]], (x, y, d) => (d < 0.8 ? D : '#f4a894'));                       // el abanico de la cola
+  flesh([[6, 13.4, 1.7], [10, 12.2, 2.4], [15, 11.6, 2.9], [21, 12, 3.4], [26, 12.8, 3.6], [31, 12.4, 2.4], [34, 11, 0.8]], B);
+  for (const x of [8.6, 11.4, 14.2, 17, 19.8]) line(x + 0.6, 9.6, x - 0.6, 14.4, D);
+  line(22, 9, 23, 15, D); voval(25, 14, 1.8, 1.4, '#a8c05a');                // la panza, verde del plancton que comió
+  eye(31.4, 13, 1.6, '#1c1218'); line(33, 11, 36, 6.6, D); line(33, 12.4, 36, 11, D); line(34, 13, 36, 15.6, '#f4a894');
+}
+
+export const BUGS = { butterfly: () => butterfly(BUTTERFLIES[0]), hopper: () => hopper(HOP), cricket: () => hopper(CRI, true), fly, maggot, caterpillar, ant, termite, bee, dragonfly, nymph, krill };
+export const bugPortrait = id => bake({ q: 0, t: 0 }, id, 41, 29, BUGS[id]);

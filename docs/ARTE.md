@@ -259,6 +259,12 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 - Las marcas de los animales (v339, `src/render/marks.js`) son una mezcla sobre el dibujo terminado: manchas blancas, oscuro, blanco entero, pelado. No hay que dibujar cada especie de nuevo.
 - `snag` es el árbol pelado sin nieve; `bare` lleva nieve y es solo para la tierra nevada.
 
+### Fuego, lava, agua y grietas (v416, `src/render/pours.js`)
+
+- El chorro de lava es una columna que ondula: borde naranja, medio amarillo y gotas casi blancas que bajan por adentro. El punto es el del suelo.
+- El chaparrón sale de una nube con volumen, en rayitas de tres celestes, y oscurece el suelo donde moja; se seca de a poco.
+- La grieta es un hueco del terreno (`crack` en `diggings.js`), no una raya negra: ancha en el medio y fina en las puntas, hueco negro, un borde con luz y terrones afuera. Con los días se angosta y se tapa.
+
 ### El ícono del juego (v269)
 
 ![Ícono](../assets/icono/icono-192.png)
@@ -311,7 +317,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 
 - **El pelaje de invierno** (`hue` en `render/beasts.js`, v380): blanco apenas frío con sombras gris azuladas y borde gris, para que se despegue de la nieve. Cambia por partes: patas, hocico, orejas, flancos y al final el lomo, con manchas blancas a medio mudar.
 - **Alce** (`B.moose` en `render/beasts.js`, v407): el más alto de los de cuatro patas. Pardo oscuro con las patas claras, joroba en los hombros, hocico largo que cuelga y barba. El macho, astas en pala color hueso (`palm`, un dibujo de 10 por 7). La cría, rojiza y sin pintas.
-- **Perro y gato** (`B.dog` y `B.cat` en `render/beasts.js`, vNNN): el perro, sin raza, orejas caídas, cola en alto, hocico, pecho y patas más claros, a veces con manchas. El gato, más chico, cabeza redonda, orejas en punta, ojos verdes, cola larga que para derecha cuando saluda, casi siempre a rayas. Posturas propias: `sit` (pide sentado), `glad` (recibe: el perro mueve la cola), `bark` y `arch` (el gato erizado). El que tiene familia lleva un collar de color (`Brain.collar`). La gente se agacha y le pasa la mano por el lomo (`pat` en `render/rig-human.js`). Las sobras se ven en el suelo: un hueso, un pescado o un pan.
+- **Perro y gato** (`B.dog` y `B.cat` en `render/beasts.js`, v419): el perro, sin raza, orejas caídas, cola en alto, hocico, pecho y patas más claros, a veces con manchas. El gato, más chico, cabeza redonda, orejas en punta, ojos verdes, cola larga que para derecha cuando saluda, casi siempre a rayas. Posturas propias: `sit` (pide sentado), `glad` (recibe: el perro mueve la cola), `bark` y `arch` (el gato erizado). El que tiene familia lleva un collar de color (`Brain.collar`). La gente se agacha y le pasa la mano por el lomo (`pat` en `render/rig-human.js`). Las sobras se ven en el suelo: un hueso, un pescado o un pan.
 - **Nutria** (`B.otter` en `render/beasts.js` y `otterAbove` en `render/from-above.js`, v397): en tierra, larga y baja, lomo pardo, garganta y panza crema, cola gruesa que se afina. En el agua se la ve desde arriba y más oscura, casi negra; sumergida va teñida y con burbujas detrás, asomada tiene la cabeza seca, remos cortos y una estela en V (`render/otter-art.js`).
 - **Serpientes** (`snakeBody` y la tabla `SNAKE` en `render/beasts.js`, v394): el mismo cuerpo con distinto largo, grosor, colores y manchas. Culebra verde oliva con collar amarillo; víbora corta y gorda, color arena, con cuernitos; cobra parda, fina, con el capuchón abierto al pararse; boa larga, con manchas de silla de montar y cola rojiza. Enroscadas se dibujan anillo por anillo, no como un bulto.
 - **Huevos de serpiente** (`eggSprite(…, true)`): alargados, sin nido de paja, uno al lado del otro.
@@ -353,9 +359,16 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 ![Tortugas, antes y ahora, v263](img/tortugas-antes-y-ahora.jpg)
 
 - **Ballena de costado** (salto, asomada, varada, ícono): el borde entre lomo, costado y panza lo tuerce `tuft`; vientre con manchas claras; hocico redondo.
-- **Insectos** (`render/bug-frames.js`): cuadros hechos píxel por píxel, porque miden de 5 a 12. Cabeza, tórax y abdomen de tonos distintos y un píxel de luz arriba. En los íconos van al triple, enteros.
+- **Insectos** (`render/bug-frames.js`): cuadros hechos píxel por píxel, porque miden de 5 a 12. Cabeza, tórax y abdomen de tonos distintos y un píxel de luz arriba. Eso es solo para el mapa.
+- **Retratos de bichos** (`render/bug-portraits.js`, v415): para el menú y la ficha se dibujan de cerca, hasta 38 puntos de ancho, con `flesh`, `voval` y patas con rodilla. Nunca agrandar el cuadro del mapa: al triple parecía otro juego. Los colores son los del mapa.
+- **Punto fino** (v415): un animal cuyo ícono mide 20 puntos o menos no se agranda; `fitIcon` le pide el mismo cuerpo con `zoom` 2 y las formas se vuelven a calcular a ese tamaño (`fine` en `rig-kit.js`).
+- **Nidos y flores** (`ui/icons-nature.js`, v415): 40x40 sobre un terrón, como los de Terreno; el termitero y las flores son los del mapa.
+
+![Menú antes y desde la v415](img/menu-antes-y-ahora.png)
+
 
 - **Las termitas** (v414, `termiteBody` en `render/termites.js`): la obrera pálida, de panza gorda y cabeza ámbar; el soldado más largo, con la cabeza grande color óxido y las mandíbulas afuera; las que fundan, marrones, con alas mientras vuelan. Se ve lo que llevan: una brizna o una bolita de barro. En la pared se dibujan de espaldas.
+- **Las libélulas** (v418, `dragonFrame` y `nymphFrame` en `bug-frames.js`): el macho azul y la hembra verdosa, con cuatro alas de vidrio que titilan al volar y quedan abiertas al posarse. La cría es barro oliva, con tres puntas en la cola, y crece de tamaño. La piel vacía queda pegada al tallo. En el menú, el retrato de `bug-portraits.js`.
 - **Las larvas de mosca** (v412, `grubFrame`, `wrigglerFrame` y `grubPupaFrame` en `bug-frames.js`): en la carne, blancas y gorditas, con la onda que les corre por el lomo; se dibujan encima del cuerpo, no antes. En el agua cuelgan cabeza abajo, color barro y algo transparentes, y se doblan al nadar. Crecen de tamaño según lo que comieron. La pupa es un barrilito marrón con anillos.
 
 ## Aldeanos (v248)
@@ -449,7 +462,7 @@ El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redo
 - **PC:** barra baja pegada al borde de abajo con seis botones (Mover, Terreno, Vida, Civilizaciones, Divinidad, Ver), cada uno del ancho de su nombre. Cualquier pestaña la abre a todo el ancho y con el mismo alto: manija, un renglón (buscador, pincel o ayuda) y las fichas en una sola fila que se desliza (rueda o flechas; la manija las muestra todas). `--barh` es su alto real. Reloj y velocidad arriba a la izquierda, censo y engranaje arriba a la derecha, ficha abajo a la derecha.
 - **Celular:** una sola barra arriba y un panel bajo pegado al borde, con el mismo renglón y la misma fila en todas las pestañas. Respetar los bordes seguros del teléfono (`--sl`, `--sr`, `--st`, `--sb`).
 - **Fichas (v336): una sola para todo**, `setPanel` de `ui/card.js`, 320 px de ancho en PC. De arriba a abajo: retrato con nombre y un renglón, etiquetas, qué hace (ámbar), cuadros (ícono de línea, número y una palabra: "Flaco", "Descansado"; borde amarillo si preocupa) y secciones plegables de una línea. De a tres cuadros por renglón, sin dejar uno suelto. Las barras largas (`stat`) van solo adentro de una sección. Plegada en el celular: los cuatro primeros cuadros, sin la palabra.
-- Íconos: 12x12 en `ui/icons.js`, 24x24 en `ui/icons-hd.js`, 32x24 en `ui/icons-life.js`.
+- Íconos: 12x12 en `ui/icons.js`, 24x24 en `ui/icons-hd.js`, 32x24 en `ui/icons-life.js` (solo lo que no tiene retrato).
 - Rechazado: azul marino con violeta y amarillo, carteles en el medio de la pantalla, demasiados íconos.
 
 <img src="img/isla-celular.jpg" width="300" alt="La isla en el celular, v230">

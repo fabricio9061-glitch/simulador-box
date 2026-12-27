@@ -9,10 +9,10 @@ import { floatText } from '../../core/fx.js';
 import { hash } from '../../core/rng.js';
 import { feel } from '../../world/feelings.js';
 import { nameOf } from '../../world/family.js';
-import { PET_NAMES, COLLARS } from '../../data/pets.js?v=418';
+import { PET_NAMES, COLLARS } from '../../data/pets.js?v=420';
 import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
-import { around, goTo, learnPerson, nearTo, outNow, petMem, stop, trust } from '../pets.js?v=418';
+import { around, goTo, learnPerson, nearTo, outNow, petMem, stop, trust } from '../pets.js?v=420';
 
 const at = (w, e) => w.get(e, 'Position'), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), round = v => Math.round(v * 1000) / 1000;
 const count = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };
@@ -52,7 +52,7 @@ export function petPeopleScores(ctx, e, o) {
   H.petLook = tick + 50; H.pet = null;
   const young = lifeStage(w, e) === 'young', stress = w.get(e, 'Mood')?.stress ?? 0, low = ctx.village?.lowFood ?? 0, hut = hutOf(w, e);
   // Acariciar es un impulso, no una tarea: al que le gustan los animales se le cruza uno y para un rato lo que está haciendo.
-  const urge = 0.03 * (young ? 2.5 : 1) * (stress > 0.6 ? 1.4 : 1) * (1.6 - (n.fun ?? 1));
+  const urge = 0.045 * (young ? 2.5 : 1) * (stress > 0.6 ? 1.4 : 1) * (1.6 - (n.fun ?? 1));
   let best = null, bs = 0; const add = (k, x, s) => { if (s > bs) { bs = s; best = { k, x }; } };
   for (const x of A.pets) {
     if (!w.has(x, 'Health') || !outNow(w, x)) continue;
@@ -108,7 +108,7 @@ export const PET_PEOPLE_JOBS = {
       const { w, tick } = ctx, x = job.to, H = humOf(w.get(e, 'Brain')); H.patAt = tick + (job.k > 30 ? Math.round((0.12 + hash(e, tick, 2) * 0.25) * TPD) : 250);
       if (x == null || !w.has(x, 'Brain') || job.k <= 30) return;
       const b = w.get(x, 'Brain'), P = petMem(b), again = tick - (P.patted ?? -1e9) < 0.08 * TPD;   // las caricias seguidas ya no le hacen tanto efecto
-      learnPerson(w, x, e, 'pat', again ? 0.02 : 0.1, tick); P.patted = tick; b.hold = null; warm(w, e, x, 0.05, tick); count(ctx.grid, 'acaricia');
+      learnPerson(w, x, e, 'pat', again ? 0.03 : 0.14, tick); P.patted = tick; b.hold = null; warm(w, e, x, 0.05, tick); count(ctx.grid, 'acaricia');
       feel(w, e, 'alegria', `estuvo un rato con ${aName(w, x)}`, tick, 200);
     },
   },
@@ -140,7 +140,7 @@ export const PET_PEOPLE_JOBS = {
       const { w, tick } = ctx, x = job.to; if (x == null) return;
       const f = warm(w, e, x, job.k ? 0.07 : 0, tick); f.fedAt = tick + Math.round((job.k ? 0.3 : 0.08) * TPD);
       if (!job.k || !w.has(x, 'Brain')) return;
-      f.fed = (f.fed ?? 0) + 1; learnPerson(w, x, e, 'fed', 0.2, tick); const b = w.get(x, 'Brain'); if (b.job?.type === 'PetBeg') b.job.fed = true; b.hold = null; count(ctx.grid, 'daDeComer');
+      f.fed = (f.fed ?? 0) + 1; learnPerson(w, x, e, 'fed', 0.25, tick); const b = w.get(x, 'Brain'); if (b.job?.type === 'PetBeg') b.job.fed = true; b.hold = null; count(ctx.grid, 'daDeComer');
     },
   },
   PetShoo: {
@@ -150,7 +150,7 @@ export const PET_PEOPLE_JOBS = {
       const p = at(w, e), q = at(w, x); stop(w, e, q); job.wave = true; job.label = `Echa ${to(theName(w, x))}`;
       if (++job.k === 15) {
         floatText(p.x, p.y - 1.3, '¡Eh, vos! ¡Fuera!'); const b = w.get(x, 'Brain');
-        b.retreat = { x: p.x, y: p.y, until: tick + 200 }; b.nextThink = tick; petMem(b).shooed = tick; learnPerson(w, x, e, 'shoo', -0.2, tick); warm(w, e, x, -0.03, tick); count(ctx.grid, 'echa');
+        b.retreat = { x: p.x, y: p.y, until: tick + 200 }; b.nextThink = tick; petMem(b).shooed = tick; learnPerson(w, x, e, 'shoo', -0.16, tick); warm(w, e, x, -0.03, tick); count(ctx.grid, 'echa');
       }
       return job.k > 45 ? 'DONE' : 'RUNNING';
     },
