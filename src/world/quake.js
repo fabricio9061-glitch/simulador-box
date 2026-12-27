@@ -1,7 +1,7 @@
 // El terremoto (pestaña Divinidad). Vive en grid.quakes unos segundos y no se guarda; lo que queda son las grietas (grid.cracks, sí).
 // Mientras tiembla: los que están cerca se despiertan y corren (grid.boom, tornado.js), se caen algunos árboles y se vienen abajo casas.
 // Como en la realidad, lo que más aguanta es la madera, que se dobla: caen antes las casas de piedra y los muros. A quien agarra adentro
-// lo lastima el techo. El castillo y el almacén quedan en pie. Se desmoronan bocas de madriguera y se raja el hielo.
+// lo lastima el techo. A las minas de carbón se les pueden caer los puntales (mine-fall.js). El castillo y el almacén quedan en pie. Se desmoronan bocas de madriguera y se raja el hielo.
 // Las grietas nacen cerca del centro, no pasan por agua, roca, campos ni construcciones, y se tapan solas en unos días (render/diggings.js).
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
@@ -15,6 +15,7 @@ import { die, scared } from './critter-mind.js';
 import { onRock, onCave } from './ground.js';
 import { tileAt, wetAt } from './anywhere.js';
 import { blastIce } from './ice-break.js?v=441';
+import { mineFall } from './mine-fall.js';
 import { topple } from './bombs.js?v=441';
 
 export const QUAKE_R = 15, SHAKE = 130;                                   // hasta dónde se siente fuerte, y cuánto dura (ticks)
@@ -88,6 +89,10 @@ function rattle(w, grid, rng, tick, q, f, res) {
     else if (n < 6) burst(tx + 0.5, ty + 0.5, 'splash');
   }
   if (tick - q.born < 25) for (const o of grid.burrows ?? []) if (near(o.x + 0.5, o.y + 0.5) > 0.45 && rng() < 0.35) o.dmg = Math.max(o.dmg ?? 0, 0.6);   // la boca se desmorona y hay que arreglarla
+  if (tick - q.born >= 20 && tick - q.born < 30) for (const m of [...grid.coalMines ?? []]) {   // las minas: en el sacudón fuerte pueden ceder los puntales
+    const k = near(m.x + 0.5, m.y + 0.5), said = rng() < k * 0.9 ? mineFall(w, grid, m, 0.3 + k * 0.6, tick, S.the, { hurt: k * 0.5, onHurt: () => q.hurt++ }) : null;
+    if (said) res.news.push(said);
+  }
   if (tick % 30 === 0) { const a = rng() * 6.283, d = Math.sqrt(rng()) * QUAKE_R * 0.8, X = q.x + Math.cos(a) * d, Y = q.y + Math.sin(a) * d, i = tileAt(grid, X, Y); if (i >= 0 && wetAt(grid, i)) blastIce(grid, rng, tick, X, Y, ICE); }
 }
 function crush(w, e, k, q, tick) {

@@ -99,12 +99,13 @@ function moveNests(grid) {
   }
 }
 
-// Todo junto. Con now en false corre solo si apareció o se fue una construcción, y cuatro veces por día por lo que creció.
+// Todo junto. Con now en false corre apenas aparece o se va una construcción (lo mira cada 5 ticks), y cuatro veces por día por lo que
+// creció. Las flores se revisan más seguido: un tocón, una cerca o un campo nuevos las dejan mal sin que haya un edificio.
 export function noOverlap(grid, w, tick = 0, now = true) {
-  if (!now && tick % 50) return;
+  if (!now && tick % 5) return;
   const list = drawings(grid, w); let sum = 7;
   for (const d of list) sum = (Math.imul(sum, 31) + d.x * 1021 + d.y * 7 + d.box[0] * 3 + d.box[2]) | 0;
-  if (!now && sum === grid.apartSum && tick % (TICKS_PER_DAY / 4)) return;
+  if (!now && sum === grid.apartSum && tick % (TICKS_PER_DAY / 4)) { if (tick % 10 === 0) spaceFlowers(grid, canFlower); return; }
   const fresh = now || sum !== grid.apartSum;
   grid.apartSum = sum; refreshCovered(grid, list);
   if (fresh) { for (const d of list) fellUnder(grid, w, d); moveOres(grid); spaceBushes(grid); moveAnthills(grid); moveNests(grid); }
