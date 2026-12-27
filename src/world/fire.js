@@ -8,7 +8,7 @@ import { burnCritters } from './fire-life.js';
 import { B } from './biomes.js';
 import { DAMP } from './jungle.js';
 import { DAMP as SNOW_DAMP } from './frost.js';
-import { RUBBLE, leaveRuin, stub } from './ruins.js?v=453';
+import { RUBBLE, leaveRuin, stub } from './ruins.js?v=454';
 
 // Incendios: durante una tormenta eléctrica y con el bosque seco, puede caer un rayo sobre un árbol (o saltar una chispa del fogón a una choza). El fuego dura un rato en cada árbol,
 // salta a los árboles vecinos y, al apagarse, deja un tocón y el suelo quemado. La lluvia y la nieve lo apagan
@@ -92,8 +92,10 @@ function lightning(grid, rng, tick) {
 function hearth(w, grid, rng, tick) {
   if (!w || tick % TICKS_PER_DAY !== Math.floor(TICKS_PER_DAY * 0.75) || !grid.hot || grid.weather !== 'clear') return null;
   const huts = [...structures(w, grid)].filter(([, s]) => s.st.kind === 'hut' && !s.fireproof);
-  if (huts.length < 4 || rng() > 0.025 * Math.min(6, huts.length / 2)) return null;
-  const [i, s] = huts[Math.floor(rng() * huts.length)];
+  const many = {}; for (const [, s] of huts) many[s.st.village ?? 0] = (many[s.st.village ?? 0] ?? 0) + 1;
+  const packed = huts.filter(([, s]) => many[s.st.village ?? 0] >= 6);            // en un pueblo recién armado cada uno cuida su fuego: antes una chispa al tercer día se llevaba todas las casas
+  if (!packed.length || rng() > 0.025 * Math.min(6, packed.length / 2)) return null;
+  const [i, s] = packed[Math.floor(rng() * packed.length)];
   return ignite(grid, i, tick, 'house') ? s.st : null;
 }
 

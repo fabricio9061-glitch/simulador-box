@@ -579,7 +579,7 @@ export function insectSystem(w, grid, rng, tick) {
   }
   if (tick % 20 === 7 && grid.farm) for (const b of bugs) {                    // saltamontes y orugas se comen los cultivos
     if (b.gone || (b.k !== 'hopper' && b.k !== 'caterpillar') || b.s === 'hop') continue;
-    nibbleCrop(grid, Math.floor(b.y) * grid.w + Math.floor(b.x), b.k === 'hopper' ? 0.01 : 0.008);
+    nibbleCrop(grid, Math.floor(b.y) * grid.w + Math.floor(b.x), b.sw ? 0.01 : b.k === 'hopper' ? 0.003 : 0.0025);   // uno suelto muerde de a poco; las que se sueltan en manga arrasan
   }
   if (tick % TICKS_PER_DAY === 2) news = colonyDay(grid, rng, tick) ?? news;
   if (tick % TICKS_PER_DAY === 3) news = antDay(grid, rng, tick) ?? news;

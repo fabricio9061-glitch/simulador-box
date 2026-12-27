@@ -67,8 +67,8 @@ export function tradeSystem(w, root, rng, tick, grid = null) {
     }
     if (!best) continue;
     const pool = [...w.query('Person', 'Health', 'Home')].filter(e => (w.get(e, 'Home').village ?? 0) === (v.id ?? 0) && e !== v.lastTrader?.failed
-      && lifeStage(w, e) === 'adult' && !w.has(e, 'Soldier') && !w.has(e, 'Leader') && !w.has(e, 'Sick') && !w.has(e, 'Pregnancy') && !w.has(e, 'Healer'));
-    if (!pool.length) continue;
+      && lifeStage(w, e) === 'adult' && !w.has(e, 'Soldier') && !w.has(e, 'Leader') && !w.has(e, 'Sick') && !w.has(e, 'Pregnancy') && !w.has(e, 'Healer') && w.get(e, 'Needs').energy > 0.4);   // nadie sale de viaje sin dormir
+    if (pool.length < 4) continue;                                           // en un pueblo de tres o cuatro, que uno falte dos días lo frena todo (v454)
     const trader = pool[Math.floor(rng() * pool.length)];
     const ship = idleShip(w, v), port = ship != null ? bySea(w, grid, v, best.u) : null;
     const sea = port != null ? { ship, port } : null, load = sea && spare(mine, best.give) >= 2 * LOAD ? 2 * LOAD : best.n ?? LOAD;

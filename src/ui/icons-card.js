@@ -1,8 +1,8 @@
 // Los íconos de las secciones de la ficha y de lo que va adentro: 9x9 puntos que se ven al doble (18x18), la misma familia que las
 // marcas del mapa (render/mind-icons.js). Sin contorno negro: cada forma con su luz arriba a la izquierda y su sombra abajo.
 // Uno nuevo: su dibujo en ICONS, con los colores de PAL. Si acá no está, se busca entre los de las marcas.
-import { mindIcon, MIND_ICONS } from '../render/mind-icons.js?v=453';
-import { hueShadeHex } from '../render/pixel-light.js?v=453';
+import { mindIcon, MIND_ICONS } from '../render/mind-icons.js?v=454';
+import { hueShadeHex } from '../render/pixel-light.js?v=454';
 
 const PAL = {
   y: '#fbe08a', o: '#efbe4c', O: '#b98228',               // oro
@@ -26,6 +26,7 @@ const ICONS = {
   home: ['....e....', '...eeE...', '..eeeEE..', '.eeeeEEE.', 'eeeeeEEEF', '.wwwwwss.', '.wwnnwss.', '.wwnNwss.', '.wwnNsss.'],
   chest: ['.........', '.mmmmnnn.', 'mmmmnnnnN', 'mnnnnnnNN', 'NNNyyNNNN', 'mnnyOnnnN', 'mnnnnnnNN', 'nnnnnnNNN', '.........'],
   axe: ['...ii....', '..iiIn...', '.iiIInn..', '.iIIJ.n..', '..IJ.nn..', '....mn...', '...mn....', '..mn.....', '.mN......'],
+  pick: ['..iiiiI..', '.iIIIIIJ.', 'iI..mn.IJ', 'I...mn..J', '....mn...', '....mn...', '....mn...', '....mN...', '....mN...'],
   scroll: ['.wwwwwss.', 'wwwwwwssS', '.wkkkksS.', '.wwwwss..', '.wkkkss..', '.wwwwss..', '.wkkkss..', 'wwwwsssS.', '.SSSSSS..'],
   crown: ['....y....', 'y...y...o', 'y..yyo..o', 'yy.yyo.oo', 'yyyyyoooo', 'yyeyyaooO', 'yyyyooooO', 'OOOOOOOOO', '.........'],
   info: ['..aaabb..', '.aawwbbb.', 'aaawwbbbB', 'aabbbbbbB', 'abwwwbbbB', 'abbwwbbBB', 'bbbwwbbBB', '.bwwwwBB.', '..BBBBB..'],

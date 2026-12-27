@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v453 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v454 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -11,12 +11,6 @@
 > Seguí con este proyecto. Leé AGENTS.md y docs/ (REGLAS, ARTE, PENDIENTES, ARQUITECTURA) y hacé lo que está en "Pedidos del dueño sin hacer", en orden. Publicá cada versión terminada sin preguntarme.
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
-
-**Que las aldeas crezcan, críen animales y piquen la montaña** (27 dic: "dia 25 las aldeas siguen muy pequeñas ninguna priorizo la ganaderia", "no se han preocupado por minar los recursos de la montaña no han hecho picos"). **A medias en la rama `claude/project-thread-zxe38q`** (sale de la v434, sin número; al traer `main` hay que unificar los `?v=N`). No se publicó porque todavía no mejora en todas las islas.
-- **Lo medido con la v427**, 26 días, semillas 2026, 11 y 777 (50 personas en total): terminan 54, 6 nacimientos, ni un pico y casi ningún animal de corral. Causas: talan el 1 % del tiempo y vuelven con un solo árbol; el cuartel se planeaba antes que las casas; sin cama libre no hay hijos; la cerca (casi 30 tramos) se llevaba de a una tabla; despejar un campo entero de árboles frenaba las casas; los picos pedían hierro con herrería u obsidiana. El espacio no frena las casas (en una partida, lugar para 9 a 18 más por aldea), pero sí los corrales: en dos de tres aldeas no entraba uno grande a 22 casillas.
-- **Hecho en la rama:** campamento y casas primero, varios árboles y tablas por viaje, la obra interrumpida sigue desde donde quedó, no insistir con un árbol al que no se llega, se despeja el campo de a poco, meta «Criar animales en un corral» antes que el molino, picos y hachas de piedra (`spick`, `saxe`), más piedra guardada, cortejo de noche, y que nadie se vaya a fundar otro pueblo si quedan menos de 8 adultos.
-- **Cómo dio** (se cortó en los días 19, 21 y 22; antes → ahora, al mismo día): gente 21 → 17 en la 2026, 19 → 19 en la 11 y 12 → 17 en la 777; chozas 11 → 6, 10 → 11 y 10 → 9; nacimientos 3 → 1, 1 → 2 y 0 → 5; hubo picos y hasta 3 animales de corral. **Murieron de hambre 4 personas, que antes no pasaba:** es lo primero que hay que arreglar.
-- **Falta:** que no pasen hambre (se sospecha de los campos más chicos y de más gente en obras, sin comprobar), ver por qué en la 2026 hay menos casas, medir los 26 días en las tres semillas, mirar el ícono nuevo del pico, correr `revisar.mjs` y el registro. Para medir: `herramientas/medir-aldeas.mjs`, en la misma rama. Achicar estructuras cambia el aspecto del juego: preguntarle antes.
 
 De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
 
@@ -56,6 +50,7 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
+- Las aldeas que crecen (v454): si le gusta el ritmo. Medido 26 días en 2026, 11 y 777 (18, 18 y 14 personas al empezar): antes terminaban 12, 9 y 17, con 6 nacimientos y 15 muertes de hambre; ahora 26, 23 y 22, con 28 nacimientos y una muerte de hambre, de un chico enfermo que se volvía a dormir antes de llegar al almacén. Eso se arregló después, y se volvió a probar desde esa misma partida (vive) y 9 días más en las tres. En la 11, el pueblo más grande llega al día 26 con el almacén casi vacío, esperando la cosecha. Falta: que los pueblos chicos críen antes (los corrales llegan entre el día 12 y el 20, con pocos animales, y no en todos los pueblos), una partida de varios meses y un celular de verdad. Para medir: `node herramientas/medir-aldeas.mjs`.
 - El hambre de las suricatas (v452): si se las ve bien comidas y le gusta cómo se mudan. Medido 10 días sin aldeanos en 2026, 11 y 777: 1, 1 y 0 muertes por hambre (antes, 13 y 20 sumando las tres, en dos mediciones), y quedan 8, 9 y 11. Cambia de una corrida a otra: en la anterior, casi igual, fueron 4 en total. Falta: un año entero (que no sean demasiadas), con aldeanos y un celular de verdad.
 - Las suricatas y los intrusos (v447): si le gusta cómo lo resuelven. Probado: 24 encuentros armados en 2026 y 777 con conejo o ratón, con y sin crías, con y sin zorro afuera; guardar y abrir; 10 días sin aldeanos en 2026, 11 y 777 (sin errores). En esos 10 días no entró solo ningún animal ajeno en ninguna de las tres: para verlo hay que soltar un conejo al lado de la madriguera con un zorro cerca. Falta: un año entero y un celular de verdad.
 - El que está adentro (v430): si le gusta que se marque la casa y elegirlo desde su ficha. Probado: 6 días con 8 aldeanos en 2026, 11 y 777 (en la 11 no llegaron a hacer casas), y armando a mano al enfermo, la taberna, la mascota y la mina. Falta: un celular de verdad.
@@ -236,6 +231,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 
 ## Para revisar
 
+- **Decidido por nosotros al hacer crecer las aldeas (v454), sin confirmar:** el líder no manda a matar a nadie si quedan menos de 10 personas; el fogón solo puede quemar una casa por una chispa en pueblos de seis chozas o más; para irse a fundar otro pueblo hacen falta cuatro adultos y que queden ocho; un saltamontes suelto come un tercio de lo que comía y el trigo mordido rebrota (las mangas que suelta quien juega comen igual que antes).
 - **Lugar para el castillo (v346):** en 2026, 11 y 777, con 20 a 24 personas y 4 o 5 días, no quedó ningún edificio encimado; dos partidas de la v345 que lo tenían se acomodaron al abrirlas. Falta un pueblo de muchas semanas con muralla.
 - **Peleas cuerpo a cuerpo (v435):** probado con peleas preparadas (uno y tres soldados con lanza, espada o sin arma contra osos y lobos, guerra de dos contra dos, crisis de furia, reclamo entre reinos, condena, vecino contra invasor, la caza con lanza), con seis días sueltos en 2026, 11 y 777 (nadie murió en una pelea) y con lobos, osos y jabalíes soltados al lado del pueblo. Sin ver: una guerra larga entre dos pueblos que nazca sola, muchos contra muchos, pelear en la puerta de una osera (`FillDen`) y en la orilla contra un cocodrilo. Los soldados ahora espantan más de lo que matan: mirar en una partida larga si los lobos vuelven demasiado seguido.
 - **Peleas, cuchillo, cuerda y arco (v345):** probado en 2026, 11 y 777 varios días, y en casos preparados: discutir, pegarse, que los separen, robar comida, cazar un pato y espantar un lobo. Sin ver: cazar con arco en tierra de otro reino y cómo suena el arco.

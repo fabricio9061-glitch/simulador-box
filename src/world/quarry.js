@@ -5,6 +5,11 @@
 // · Lo único que puede volver a aparecer es lo que hace el volcán: piedra y obsidiana donde se enfría la lava.
 import { onCave, onRock } from './ground.js';
 
+// Cuánta piedra y cuánto hierro quiere tener guardados un pueblo, aunque no haya ninguna obra que los pida. Con dos chozas ya
+// juntan para herramientas, el fogón y la herrería; con tres, un poco de hierro para cuando la levanten (v454).
+export const stoneStock = v => ((v?.huts?.length ?? 0) >= 2 ? 16 : 6);
+export const ironStock = v => (v?.smithy != null ? 8 : (v?.huts?.length ?? 0) >= 3 ? 3 : 0);
+
 export const QUARRY_LOADS = 4;                              // cargas por casilla (cada una da RESOURCES.stone.amount)
 
 const digs = grid => (grid.quarry?.length === grid.w * grid.h ? grid.quarry : (grid.quarry = new Uint8Array(grid.w * grid.h)));

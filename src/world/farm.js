@@ -8,6 +8,7 @@ import { growField } from './townplan.js';
 
 // Estados de una casilla de granja.
 export const FARM = { NONE: 0, ZONED: 1, TILLED: 2, SOWN: 3, RIPE: 4 };
+const HEAL = 0.12;                                                       // cuánto rebrota por día una casilla mordida que todavía crece
 export const GROW_DAYS = 8;           // de semilla a cosecha
 export const ROT_DAYS = 3;            // maduro sin cosechar, se pierde
 const GROW_SPEED = { [B.meadow]: 1.15, [B.savanna]: 0.8, [B.beach]: 0.5, [B.hills]: 0.85, [B.forest]: 0.9, [B.cherry]: 1, [B.jungle]: 0.6 };
@@ -86,6 +87,7 @@ export function farmSystem(grid, tick) {
     }
     if (grid.cropHurt?.has(i) && grid.farm[i] !== FARM.SOWN && grid.farm[i] !== FARM.RIPE) grid.cropHurt.delete(i);   // cosechado o perdido: arranca de cero
     if (grid.farm[i] === FARM.SOWN) {
+      const bit = grid.cropHurt?.get(i); if (bit > 0) { const v = bit - HEAL * 20 / TICKS_PER_DAY; if (v > 0) grid.cropHurt.set(i, v); else grid.cropHurt.delete(i); }   // el brote mordido rebrota
       grid.growth[i] += step * (GROW_SPEED[grid.map.bio[i]] ?? 1) * ashMul(grid, i);   // ceniza: casi no crece; después, tierra fértil
       if (grid.growth[i] >= 1) { grid.farm[i] = FARM.RIPE; grid.growth[i] = 0; }
     } else if (grid.farm[i] === FARM.RIPE) {
@@ -113,9 +115,9 @@ export function planStartingFarm(grid, center, taken) {
 // hasta tener campo de sobra para cuando falte.
 export function expandFarms(grid, village, people) {
   const vid = village.id ?? 0;
-  let have = 0;
-  for (const i of grid.farmList) if (fieldOwner(grid, i) === vid) have++;
-  if (have >= Math.min(260, 12 + people * 4)) return false;
+  let have = 0, raw = 0;
+  for (const i of grid.farmList) if (fieldOwner(grid, i) === vid) { have++; if (grid.farm[i] === FARM.ZONED) raw++; }
+  if (have >= Math.min(260, 12 + people * 4) || raw >= 10) return false;   // primero aran lo que ya marcaron (v454)
   const cells = growField(grid, village, 20);
   for (const [x, y] of cells) zoneFarm(grid, x, y, vid);
   return cells.length > 0;
