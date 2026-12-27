@@ -1,0 +1,10 @@
+// censo de lombrices, topos: node loml.mjs REPO SEED DIAS out.png
+import http from 'node:http';import path from 'node:path';import {readFile} from 'node:fs/promises';import {createRequire} from 'node:module';
+const [R,seed,dias,shot]=process.argv.slice(2);const {chromium}=createRequire('/opt/node22/lib/node_modules/')('playwright');const T={'.html':'text/html','.js':'text/javascript','.woff2':'font/woff2','.png':'image/png'};
+const s=http.createServer(async(q,r)=>{const f=path.join(R,decodeURIComponent(new URL(q.url,'http://x').pathname).replace(/\/$/,'/index.html'));try{let d=await readFile(f);r.writeHead(200,{'content-type':T[path.extname(f)]??'application/octet-stream'}).end(d)}catch{r.writeHead(404).end()}});
+await new Promise(o=>s.listen(0,'127.0.0.1',o));const nav=await chromium.launch(),p=await nav.newPage({viewport:{width:900,height:600}});const er=[];p.on('pageerror',e=>er.push(String(e.stack).slice(0,300)));
+await p.addInitScript(seed=>{window.claude={hot:{data:{seed}}}},+seed);await p.goto(`http://127.0.0.1:${s.address().port}/?jugar&sprites=2d`);await p.waitForFunction(()=>window.__sb?.playing,null,{timeout:120000});
+await p.evaluate(()=>{__sb.clock.speed=0;window.requestAnimationFrame=()=>0});
+for(let h=0;h<+dias*4;h++){for(let k=0;k<18;k++)await p.evaluate(()=>__sb.simulate(50));
+ console.log(seed,((h+1)/4).toFixed(2),JSON.stringify(await p.evaluate(()=>{const g=__sb.grid,W=g.bugs.filter(b=>b.k==='worm'&&!b.gone),S={};for(const b of W)S[b.s]=(S[b.s]??0)+1;const m=k=>{const l=g.critters.filter(c=>c.k===k&&!c.gone);return [l.length,+(l.reduce((a,c)=>a+(c.vf??1),0)/(l.length||1)).toFixed(2),l.filter(c=>(c.vf??1)<.3).length]};const e=g.eth??{};return{n:W.length,vf:+(W.reduce((a,b)=>a+(b.vf??1),0)/W.length).toFixed(2),S,mole:m('mole'),hedge:m('hedgehog'),isoca:g.bugs.filter(b=>b.k==='isoca'&&!b.gone).length,e:Object.fromEntries(Object.entries(e).filter(([k])=>/ombriz|topoIs|topoC/.test(k))),d:__sb.stats.deathsOf?.worm,dm:__sb.stats.deathsOf?.mole,dh:__sb.stats.deathsOf?.hedgehog}})))}
+console.log('ERR',er.slice(0,4));await nav.close();s.close();
