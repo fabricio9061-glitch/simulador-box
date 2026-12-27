@@ -111,6 +111,8 @@ export const TOOLS = [
   { id: 'nymph', label: 'Crías de libélula', color: '#8a7a4a', cat: 'life', role: 'small', bug: 'nymph' },
   { id: 'caterpillar', label: 'Orugas', color: '#7ab83a', cat: 'life', role: 'small', bug: 'caterpillar' },
   { id: 'anthill', label: 'Hormiguero', color: '#b08a5a', cat: 'life', role: 'nature', bug: 'anthill' },
+  { id: 'ant', label: 'Hormigas', color: '#40221a', cat: 'life', role: 'small', bug: 'ant' },
+  { id: 'bee', label: 'Abejas', color: '#e8b030', cat: 'life', role: 'small', bug: 'bee' },
   { id: 'termite', label: 'Termitas', color: '#c0702c', cat: 'life', role: 'small', bug: 'termite' },
   { id: 'mound', label: 'Termitero', color: '#a8583a', cat: 'life', role: 'nature', bug: 'mound' },
 ];
@@ -136,11 +138,11 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { iconURL } from './icons.js?v=418';
-import { townIcon } from './icons-town.js?v=418';
-import { landIcon } from './icons-land.js?v=418';
-import { iconHD } from './icons-hd.js?v=418';
-import { lifeIcon } from './icons-life.js?v=418';
+import { iconURL } from './icons.js?v=419';
+import { townIcon } from './icons-town.js?v=419';
+import { landIcon } from './icons-land.js?v=419';
+import { iconHD } from './icons-hd.js?v=419';
+import { lifeIcon } from './icons-life.js?v=419';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -228,6 +230,8 @@ const TIPS = {
   piranha: 'Pirañas: de agua dulce, en cardumen. Comen sobre todo lo que se muere en el agua; con hambre y poca agua pueden morder. En el mar no aguantan',
   monkey: 'Mono: aparece donde tocás y camina hasta los árboles; se une a la tropa más cercana. Comen frutas, brotes, bayas, grillos, saltamontes y orugas, y dan la alarma si ven un cazador',
   anthill: 'Hormiguero: las hormigas hacen filas hasta la comida (cadáveres, bayas, néctar, semillas) y la llevan al nido. Si lo pisan, pican',
+  ant: 'Hormigas: una reina con sus obreras, sin nido. Exploran, se ponen de acuerdo y cavan un hormiguero',
+  bee: 'Abejas: un enjambre con su reina. Se cuelga de una rama mientras las exploradoras buscan un árbol para el panal',
   termite: 'Termitas: una pareja que recién perdió las alas. Se buscan, cavan juntas y fundan un termitero, donde van a ser la reina y el rey',
   mound: 'Termitero: una torre de barro con su reina, su rey, obreras y soldados. Cortan pasto seco de noche, arreglan la torre y la defienden',
 };

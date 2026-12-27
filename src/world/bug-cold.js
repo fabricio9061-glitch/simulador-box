@@ -15,7 +15,7 @@ export const isNumb = b => (b.cold ?? 0) >= NUMB;
 export const coldTile = (grid, x, y) => grid.inside(Math.floor(x), Math.floor(y)) && coldAt(grid, x, y);
 
 // El lugar sin nieve más cercano que alcanza a sentir, o null.
-function warmNear(grid, b, r) {
+export function warmNear(grid, b, r) {
   const X = Math.floor(b.x), Y = Math.floor(b.y); let best = null, bd = 1e9;
   for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     const x = X + dx, y = Y + dy, d = Math.hypot(dx, dy);
@@ -37,6 +37,7 @@ export function bugChill(grid, b, tick) {
   b.cold = (b.cold ?? 0) + 1 / DEAD;
   if (b.cold >= 1) { die(b, 'frío'); return true; }
   if (isNumb(b)) { lieDown(b); return true; }
+  if (b.k === 'bee' && b.sw) return false;
   if (b.k === 'bee') { if (b.s !== 'angry') b.s = 'back'; return false; }   // con frío, derecho al panal
   if ((b.k === 'hopper' || b.k === 'cricket') && b.s === 'sit' && (tick + Math.floor(b.x * 50)) % 70 === 0) {   // salta para donde no hay nieve
     const to = warmNear(grid, b, 8); if (!to) return false;
