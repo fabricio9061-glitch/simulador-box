@@ -217,10 +217,16 @@ export function lifeCanvas(id) {
   f((a, b, w, h, col) => { x.fillStyle = col; x.fillRect(a, b, w, h); });
   return c;
 }
+// Los muy largos, enteros, quedaban como una rayita: se muestra esta parte de adelante.
+const FRONT = { caiman: 0.6 };
+const front = (c, part) => {
+  const o = document.createElement('canvas'), w = o.width = Math.round(c.width * part); o.height = c.height;
+  o.getContext('2d').drawImage(c, c.width - w, 0, w, c.height, 0, 0, w, c.height); return o;
+};
 // Ícono listo para el menú (misma escala y encuadre que los demás).
 export function lifeIcon(id) {
   if (NATURE_ART[id]) return landIcon(id);                                // hormiguero, termitero, panal y flores: un terrón de isla, como los de Terreno
-  if (!cache.has(id)) { const c = portrait(id) ?? lifeCanvas(id);   // si se la puede retratar, su cuerpo del mapa
+  if (!cache.has(id)) { let c = portrait(id) ?? lifeCanvas(id); if (c && FRONT[id]) c = front(c, FRONT[id]);   // si se la puede retratar, su cuerpo del mapa
     cache.set(id, c ? fitIcon(c, 20, k => portrait(id, k)) : null); }
   return cache.get(id);
 }
