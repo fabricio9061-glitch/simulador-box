@@ -6,6 +6,7 @@
 // · Los termiteros salen a distancias parejas, porque cada colonia defiende su terreno. Alrededor la tierra es más rica y el pasto crece más
 //   (PLOS Biology, 2010: de 20 a 120 metros entre uno y otro). Son hormigueros (insects.js) que en la sabana se ven y se llaman así.
 // · Se prende fuego fácil, y rebrota enseguida.
+import { TICKS_PER_DAY } from '../core/time.js';
 import { B, FIRST_LAND, biomeAt } from './biomes.js';
 import { fbm, valueNoise } from './noise.js';
 import { hash } from '../core/rng.js';
@@ -47,7 +48,7 @@ export const TERMITE_GAP = 8;                                             // cas
 export const RICH_R = 3.2;
 export function richSoil(grid) {
   const n = grid.anthills?.length ?? 0, now = grid.tickNow ?? 0, C = grid._rich;
-  if (C && C.n === n && C.v === (grid.map.version ?? 0) && now >= C.at && now - C.at < 3600) return C.set;
+  if (C && C.n === n && C.v === (grid.map.version ?? 0) && now >= C.at && now - C.at < TICKS_PER_DAY) return C.set;
   const set = new Set();
   for (const a of grid.anthills ?? []) if (!a.dead && isTermite(grid, a)) for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (Math.hypot(dx, dy) <= RICH_R && grid.inside(a.x + dx, a.y + dy)) set.add((a.y + dy) * grid.w + a.x + dx);
   Object.defineProperty(grid, '_rich', { value: { n, v: grid.map.version ?? 0, at: now, set }, writable: true, configurable: true, enumerable: false });

@@ -22,7 +22,8 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 ## Ideas centrales
 
-- **Tiempo:** 10 ticks por segundo a x1; un día son 3600 ticks (6 minutos). El año dura 24 días y no hay estaciones (`world/climate.js`): solo cuenta para la edad y la época de cría (`phaseOf`).
+- **Tiempo:** 10 ticks por segundo a x1; un día son 3600 ticks (6 minutos). El año dura 24 días y no hay estaciones: solo cuenta para la edad y la época de cría. Todo sale de `core/time.js` y `core/calendar.js` (`YEAR`, `YEAR_DAYS`, `HOUR`, `phaseOf`, `hourOf`): no escribas 24, 3600 ni 150 a mano, `revisar.mjs` lo marca como error. Una época de cría se compara con `PD[n]` (n va en sextos de la tanda) y no con un día suelto, que en un año más corto no llega nunca. Lo que dura una acción del cuerpo va en pasos y no depende del calendario.
+- **Ritmo** (`core/pace.js`, v460): cada cuadro simula hasta `plan.ms` y después descansa o dibuja según el plan. x1 y x3 dibujan siempre; x10 dibuja menos solo si no llega; «Máx» (`MAX_SPEED`) casi no dibuja. Nunca junta ni saltea pasos. `pace.real` es la velocidad de verdad de los últimos segundos.
 - **ECS** (`core/ecs.js`): la entidad es un número y los componentes son datos (`Position`, `Needs`, `Health`, `Species`...).
 - **`grid`** guarda lo que es del mapa: pasto, árboles, lagos, fuego, madrigueras.
 - **Animales grandes y aldeanos:** `ai/utility.js` puntúa las ganas y elige una tarea; las tareas están en `ai/jobs/`.
@@ -67,6 +68,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Oler y desenterrar nidos | `ai/jobs/dig-nest.js` |
 | Cuánto carga cada aldeano | `world/basket.js`: cambia `Inventory.cap` (8 o 16). Una tarea nueva mira `inv.cap`, nunca un 8 escrito a mano |
 | Ir al almacén a buscar el hacha o el pico | `ai/jobs/tool-trip.js` (v456): `goForTool` decide y sale (`job.phase === 'tool'`), `toolStep` llega y agarra. Un trabajo nuevo con hacha o pico usa estas dos: `takeTool` (`world/workshops.js`) no mira dónde está la persona, así que solo se llama cuando ya está en el almacén. `village.toolWear` guarda el desgaste de las devueltas |
+| Quiénes viven en un nido, panal, madriguera o cueva | `world/dwellers.js` (v457): solo cuenta, y devuelve lo mismo para todos. La sección la arma `livesSec`, en `main.js`. Un refugio nuevo se suma ahí. Los nidos de aves y pingüinos se tocan y se marcan en `render/nest-pick.js`. |
 | Aldeanos | `ai/human-mind.js`, `ai/bedtime.js` (el sueño: `bedtime` corre al final de `think` y pone por debajo de `Rest` lo que puede esperar; una tarea nueva que no pueda esperar va en su lista `URGENT`), `ai/jobs/villager-jobs.js`, `world/tasks.js`, `world/together.js` (lo que hacen entre todos) |
 
 ### Dónde está cada parte del dibujo
@@ -105,6 +107,15 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Territorio y fronteras | `borders.js` |
 | Luz, reflejos y noche | `shaders.js`, `weather.js` |
 | Quién pinta: la placa de video o el lienzo 2D | `gpu.js` (se elige en `setGpu` de `main.js`) |
+
+### Por qué un animal se muere de hambre con comida al lado (v458)
+
+- **Medilo antes de tocar nada:** `node herramientas/medir-fauna.mjs CARPETA SEMILLA DIAS salida.json otter,pig` anota cada muerte con su hambre, su sed y su energía, cada tarea de las especies elegidas (cuánto duró y qué quería hacer) y, en `low`, qué hace a cada rato el que tiene hambre. Unos 40 segundos por día simulado con tres a la vez. Dos corridas iguales no dan lo mismo: probá las tres semillas y 20 días.
+- **Casi siempre son dos ganas que se turnan.** En `ai/utility.js`: el rendido duerme hasta 0,35 de energía (salvo que lo corran), y con hambre o sed por debajo de 0,35 la tarea de comer o tomar que ya empezó gana 0,3 (`VITAL`).
+- **Trampa: todas las ganas en 0.** Antes ganaba la primera tarea de la lista (`Follow`), que terminaba y volvía a empezar en cada paso: una suricata pasó así 564 pasos quieta hasta morirse. Ahora, sin ganas de nada, `Wander`. Si ponés en 0 las ganas de alguien, dejale siempre alguna.
+- **Trampa: la suma de una despensa no es comida.** Medio trébol y media raíz suman 1, pero `EatLarder` solo come cosas enteras: los conejos entraban y salían hasta morirse. Mirar la cosa que más queda, no el total.
+- **Trampa: el olor dura días.** `usedTo` (`ai/smell.js`) hace que no vuelva a dar la alarma por el mismo olor si no es más fuerte.
+- **Trampa: el mar es un solo lago** en `grid.lakes`. Marcar un lago como vacío marcaba todo el mar; la nutria usa `M.bare`, por lugar.
 
 ### Cómo se planea un pueblo
 
@@ -176,7 +187,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - `hearth.js` calcula la leña y la comida que necesita un pueblo; la leña solo cuenta para las casas que están en la nieve.
 - Las partidas de antes traen animales en `'hib'`, `hibernating` o de viaje: cada sistema los despierta en su primer paso. No borres esas líneas.
 - `reachSea` (v370) estira la nieve hasta el mar en las islas nuevas, sin pinos en las dos casillas de la orilla.
-- **El fondo de la costa** (`world/sea-bed.js`, v457): `seaBed(grid)` da el agua bajita, la arena y qué tan buena es para las algas (la misma cuenta que las dibuja, así el que duerme entre algas duerme donde se ven); `seaPath` da el camino más corto rodeando la tierra (`pool`: qué agua se comunica con cuál). Lo usan `shellfish.js` (erizos y almejas; sus crías a la deriva son `critterState.larvae`) y `sea-otters.js`. **Trampa:** `swimLine` mira cada 0,6 casillas y deja cortar esquinas: un animal que vive pegado a la orilla termina en tierra. `swimTo` de las nutrias marinas usa `clear`, que mira cada 0,2 y deja lugar para el cuerpo.
+- **El fondo de la costa** (`world/sea-bed.js`, v461): `seaBed(grid)` da el agua bajita, la arena y qué tan buena es para las algas (la misma cuenta que las dibuja, así el que duerme entre algas duerme donde se ven); `seaPath` da el camino más corto rodeando la tierra (`pool`: qué agua se comunica con cuál). Lo usan `shellfish.js` (erizos y almejas; sus crías a la deriva son `critterState.larvae`) y `sea-otters.js`. **Trampa:** `swimLine` mira cada 0,6 casillas y deja cortar esquinas: un animal que vive pegado a la orilla termina en tierra. `swimTo` de las nutrias marinas usa `clear`, que mira cada 0,2 y deja lugar para el cuerpo.
 - **La costa fría** (`world/cold-shore.js`, v370): `coldShore(grid)` dice qué orilla de mar toca la nieve (`land`), lo de atrás (`back`) y a cuántas casillas está cada agua (`far`). La usan `seals.js`, `penguins.js` y `polar-bears.js`, que se llaman desde `critters.js`. Si la orilla con nieve es poca, cuenta la que está a 7 casillas o menos.
 - La colonia es `critterState.penguinHome` y sus nidos `critterState.penguinNests`; cada pingüino guarda el suyo en `nid`. Dónde pescó cada uno va en `wx`, `wy`, `wt`.
 - **Trampa:** los pingüinos se morían de hambre con el mar lleno de peces, porque los peces nuevos salían en cualquier costa. `seaDay` ahora repone aparte los de la costa fría (`coldFish`), sin contar las lisas, que a un pingüino no le entran.
@@ -585,6 +596,7 @@ La pantalla de carga está escrita en `index.html` (no espera a ningún módulo)
 
 ## Trampas conocidas
 
+- **Comprobar que un cambio no altera el mundo:** dos islas nuevas con la misma semilla no salen iguales paso a paso (durante la carga se usa `Math.random`). Cargá la misma partida en las dos versiones, poné un `Math.random` con semilla después de cargar y compará `__sb.snapshot()` cada tanto: ahí sí tienen que dar idénticas.
 - **Quien está adentro de un edificio** (`world/indoors.js`, v430): `Brain.inside` solo no alcanza para esconder a alguien. `roofOver` dice en qué edificio está; si no hay ninguno, se lo dibuja. Una tarea nueva que meta a alguien adentro deja el edificio en el job (`hut`, `bed` o `tav`). El elegido no es una excepción: se marca su techo.
 - **Qué se elige al tocar** (`pickAt` en `main.js` y `render/pointed.js`, v444): `paintBeings` vuelve a pasar el dibujo de los seres con un pincel de mentira y cada punto queda a nombre del último que lo pintó. Un ser o edificio nuevo tiene que llamar a `owns(tipo, quién)` antes de pintarse, o no se lo puede tocar; lo que tapa usa `owns(COVER)`. Lo quieto (madrigueras, árboles, piedras) lo busca `thingAt`, donde gana el primero que contesta: el orden es de adelante hacia atrás. Lo que es puro suelo (hielo, campo, montaña, volcán) va último, en `groundAt`. Para algo grande no uses un círculo alrededor del centro: preguntá por su silueta (`coneAt`).
 - **Quién come de cada cuerpo.** `ai/spoils.js` arma cada 6 ticks la mesa de cada cadáver mirando la tarea o el estado de cada uno. Una especie nueva que coma de un cuerpo tiene que sumarse a `tables`, a `HEFT` (cuánto impone) y a `WIDE`, y saltear con `blockedFrom` los cuerpos que ya dejó. Las disputas viven en `grid.spoils` y no se guardan; `c.spo` es solo la postura para el dibujo. `grid.eth.comida*` cuenta cuántas veces pasó cada cosa. Los tiburones van aparte (`sharkStep`: se turnan por tamaño).

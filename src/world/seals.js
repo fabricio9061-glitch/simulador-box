@@ -6,7 +6,7 @@
 // · Las cazan los osos polares, cuando salen a respirar o a descansar, y, en el agua, las orcas y los tiburones: ahí se
 //   salvan trepándose a un iceberg o a la orilla, y no se tiran mientras las orcas sigan dando vueltas.
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PHASE_DAYS } from './climate.js';
+import { PD, YEAR } from '../core/calendar.js?v=461';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { frostTile } from './frost.js';
@@ -17,7 +17,7 @@ import { dangerAt } from '../ai/mind.js';
 import { bond } from '../ai/relations.js';
 import { coldShore, seaAt, amble, goTo, swimSpot, landingNear, seaBy, catchNear, chaseFish, menaces, iceNear, iceOf, refuge, lurking, hopStep, surfacing, setOut, voyage, tripLabel, ENOUGH } from './cold-shore.js';
 
-const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
+const DAY = TICKS_PER_DAY;
 const NURSE = 1.6 * DAY, MOLT = 3 * DAY, GROWN = 0.7 * YEAR;            // hasta cuándo mama, cuándo se pone gris y cuándo es grande
 const CRAWL = 0.011, RUSH = 0.028, CRUISE = 0.034, HUNT = 0.062;
 const FISHING = { v: HUNT, reach: 0.5, odds: 0.5, cause: 'foca', kg: 2.5 };
@@ -136,7 +136,7 @@ export function sealDay(grid, rng, list, tick, env, cs) {
   const all = list.filter(c => c.k === 'seal' && !c.gone); let news = null;
   for (const c of all) if (c.young && c.s !== 'pup') { const a = tick - (c.born ?? 0); c.sz = Math.min(1, 0.62 + a / GROWN * 0.38); if (a > GROWN) { c.young = false; c.sz = 1; } }
   const grown = all.filter(c => !c.young), males = grown.filter(c => c.sex === 'M');
-  if (env.phase === 0 && env.sd >= 1 && env.sd <= 4) for (const f of grown) {
+  if (env.phase === 0 && env.sd >= PD[1] && env.sd <= PD[4]) for (const f of grown) {
     if (f.sex !== 'F' || f.bredYear === env.year || !males.length || (f.vf ?? 0) < 0.4 || breedBlockC(f) || tick - (f.born ?? 0) < YEAR * 1.5) continue;
     if (all.length >= sealRoom(grid) + 3) break;
     if (f.s !== 'rest') continue;                                        // nace en la orilla: si está nadando, otro día

@@ -8,7 +8,7 @@
 // · Los dos largan huevos en el agua y las crías viajan con la corriente unos días hasta que se asientan en el fondo. Casi todas se pierden.
 // Un erizo o una almeja fuera del mar se reseca: vuelve arrastrándose, si llega.
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PHASE_DAYS } from './climate.js';
+import { YEAR } from '../core/calendar.js';
 import { fed } from './vitals.js';
 import { eatAlgae, algaeOf } from './algae.js';
 import { eatPlankton, planktonAt } from './plankton.js';
@@ -19,7 +19,7 @@ import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { scared, notices } from './critter-mind.js';
 
-const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY, GROWN = 0.35 * YEAR, DRIFT = 2 * DAY, BATCH = 3 * DAY;
+const DAY = TICKS_PER_DAY, GROWN = 0.35 * YEAR, DRIFT = 2 * DAY, BATCH = 3 * DAY;
 const CREEP = { urchin: 0.0035, clam: 0.0016 };
 export const isShell = c => c.k === 'urchin' || c.k === 'clam';
 export const newShell = (k, x, y, rng, extra = {}) => ({ k, x, y, z: 0, s: k === 'clam' ? 'feed' : 'graze', t: Math.floor(rng() * 200), face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, sex: rng() < 0.5 ? 'M' : 'F', tx: x, ty: y, sz: 1, ...extra });

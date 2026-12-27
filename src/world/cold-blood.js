@@ -8,8 +8,9 @@
 // · El agua guarda el calor de noche: el cocodrilo la usa para no enfriarse (en la helada de Florida de 2010 se salvaron los que volvieron al agua).
 // · A la tortuga marina el agua helada la deja dura: no puede nadar y flota a la deriva. Si llega a agua templada, se recupera (NOAA).
 // Fuera de la nieve y del mar helado nadie baja de 0,2: una noche común los deja lentos, pero no mata. Debajo de NUMB se están helando (chill).
+import { hourOf } from '../core/calendar.js?v=461';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { isSnake } from '../data/snake-kinds.js?v=456';
+import { isSnake } from '../data/snake-kinds.js?v=461';
 import { B } from './biomes.js';
 import { coldAt } from './frost.js';
 import { icyAt } from './ice-sea.js';
@@ -70,7 +71,7 @@ const count = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1
 
 export function coldBloodSystem(w, grid, tick) {
   if (tick % STEP) return;
-  const hour = tick % TICKS_PER_DAY / TICKS_PER_DAY * 24, wet = grid.weather === 'rain';
+  const hour = hourOf(tick), wet = grid.weather === 'rain';
   for (const o of grid.critters ?? []) {
     if (!KIND[o.k] || o.gone || o.away || o.aloft || o.inMouth || o.s === 'carried' || (o.k === 'turtle' && o.young)) continue;
     const i = Math.floor(o.y) * grid.w + Math.floor(o.x);

@@ -18,10 +18,28 @@ export function shores(grid) {
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
     if (wetAt(grid, x, y) || !grid.passable(x, y, false)) continue;
     const s = SIDES.find(([a, b]) => wetAt(grid, x + a, y + b)); if (!s) continue;
-    const wx = x + s[0], wy = y + s[1]; list.push({ x, y, wx, wy, lake: grid.lakeId[wy * w + wx] });
+    const wx = x + s[0], wy = y + s[1]; list.push({ x, y, wx, wy, lake: grid.lakeId[wy * w + wx], islet: false });
   }
+  islets(grid, list);
   SH.set(grid, { now, lakes: grid.lakes, list });
   return list;
+}
+// Marca las orillas de los islotes: pedacitos de tierra de los que solo se sale nadando y donde no hay nada que hacer.
+const ISLET = 30, AROUND = [...SIDES, [1, 1], [1, -1], [-1, 1], [-1, -1]];
+function islets(grid, list) {
+  const { w } = grid, small = new Map();                                   // casilla -> si su pedazo de tierra es chico
+  for (const s of list) {
+    const i = s.y * w + s.x;
+    if (!small.has(i)) {
+      const seen = new Set([i]); let big = false;
+      for (const j of seen) {
+        if (seen.size > ISLET || small.get(j) === false) { big = true; break; }
+        for (const [a, b] of AROUND) { const X = j % w + a, Y = ((j / w) | 0) + b; if (grid.inside(X, Y) && !wetAt(grid, X, Y) && grid.passable(X, Y, false)) seen.add(Y * w + X); }
+      }
+      for (const j of seen) small.set(j, !big);
+    }
+    s.islet = small.get(i);
+  }
 }
 // Dónde puede vivir una al empezar la isla: orillas de su bioma, de aguas grandes; primero las dulces.
 export function otterHomes(grid) {

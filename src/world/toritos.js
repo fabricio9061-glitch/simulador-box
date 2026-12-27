@@ -6,10 +6,11 @@
 //   alrededor sin alejarse. Al final se encierra en una cámara de tierra, no come más y se transforma.
 // · El adulto espera bajo tierra a que llueva y sale al atardecer o de madrugada. No come: vive de lo que juntó de chico. El macho es más
 //   grande, tiene un cuerno largo y no vuela. La hembra sí vuela: así llega a lugares nuevos.
-// · La hembra cava en tierra dura con pasto ralo, baja paja o bosta seca y pone unos catorce huevos (acá, un solo nido de tres o cuatro:
-//   el dueño pidió que se reproduzcan menos, y 120 al empezar cada isla).
+// · La hembra cava en tierra dura con pasto ralo, baja paja o bosta seca y pone unos catorce huevos (acá, un solo nido, de tres o cuatro
+//   si hay vecinas y de seis o siete en tierra vacía: el dueño pidió que se reproduzcan menos, y 120 al empezar cada isla).
 // · Los frenan el hambre, un hongo que se contagia de una a otra, y los que cavan: en el Uruguay, zorrillos y peludos.
 // Decisiones del juego: el año dura 24 días, así que la vida entera va en unos doce; y los machos se empujan con el cuerno en la boca de la galería.
+import { hourOf } from '../core/calendar.js?v=461';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die, mindOfC, scared } from './critter-mind.js';
@@ -24,7 +25,6 @@ const DAY = TICKS_PER_DAY, DEEP = 0.45;                                   // a p
 const GROW = 5.5, ROOM = 0.8, STRAW = 0.018;                               // días para crecer comiendo bien; a qué distancia se molestan; lo que come del nido cada vez
 const START = 120;                                                        // isocas al empezar una isla
 const GO = { male: 0.028, female: 0.014, fly: 0.075, up: 0.006, dig: 0.0012 };
-const hourOf = tick => (tick % DAY) / DAY * 24;
 const dusk = h => (h >= 18.5 && h < 23) || (h >= 4 && h < 7), night = h => h >= 20 || h < 5.5;
 const inside = (b, d) => Math.hypot(b.x - b.hx, b.y - b.hy) < d;
 const r2 = v => (v == null ? undefined : Math.round(v * 100) / 100);
@@ -199,7 +199,8 @@ function nesting(grid, rng, b, tick) {
   if ((b.pile ?? 0) < 4 && dusk(hourOf(tick))) { b.s = 'haul'; b.load = false; b.t = 0; b.to = null; return; }
   if (!b.sp) { if (tick - b.at > 2 * DAY) { b.s = 'walk'; b.t = 1; } return; }   // nadie la encontró: prueba en otro lado
   if ((b.pile ?? 0) < 1) return;
-  const n = 3 + Math.floor(rng() * 2), par = [b.mi ? { e: b.e, mi: b.mi, gen: b.gen ?? 0 } : null, b.sp.mi ? b.sp : null].filter(Boolean);
+  // En tierra vacía pone más: las crías no se quitan la comida entre ellas. Con vecinas, tres o cuatro. Así se reponen donde las desenterraron, sin hacerse plaga.
+  const crowd = around(grid, b.hx, b.hy, 12, tick).filter(o => o !== b && o.k === 'isoca').length, n = (crowd < 5 ? 6 : crowd < 10 ? 4 : 3) + Math.floor(rng() * 2), par = [b.mi ? { e: b.e, mi: b.mi, gen: b.gen ?? 0 } : null, b.sp.mi ? b.sp : null].filter(Boolean);
   for (let k = 0; k < n; k++) { const e = newIsoca(b.hx + (rng() - 0.5) * 0.5, b.hy + (rng() - 0.5) * 0.4, tick, rng, { s: 'egg', at: tick + Math.floor((0.7 + rng() * 0.4) * DAY) }); if (par.length) e.par = [par[0], par[1] ?? par[0]]; grid.bugs.push(e); }
   (grid.bugLife.straw ??= []).push({ x: b.hx, y: b.hy, n: b.pile, until: tick + 6 * DAY });
   b.laid = (b.laid ?? 0) + 1; b.pile = 0; b.s = 'walk'; b.t = 1; b.sp = undefined; tallyMove(grid, 'toritoPone');

@@ -11,7 +11,7 @@
 //   zambulle con ella. Más grande, la sigue y aprende a bucear.
 // · Las cazan la orca y el tiburón, y el águila a la cría que quedó sola. Se salvan metiéndose en lo bajito, entre las algas.
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PHASE_DAYS } from './climate.js';
+import { YEAR } from '../core/calendar.js';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { scared, notices, fleeScale, mindOfC, die } from './critter-mind.js';
@@ -26,7 +26,7 @@ import { seaAt, seaBy, goTo, menaces } from './cold-shore.js';
 import { seaBed, bedAt, weedAt, seaPath } from './sea-bed.js';
 import { isShell } from './shellfish.js';
 
-const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
+const DAY = TICKS_PER_DAY;
 const PREGNANT = 8 * DAY, CLING = 4 * DAY, WEAN = 11 * DAY, GROWN = 0.8 * YEAR;   // cuánto lleva la panza, cuándo empieza a bucear con ella, cuándo se arregla sola, cuándo es grande
 const WALK = 0.009, CRUISE = 0.021, HASTE = 0.034, DIVE = 0.042, FLEE = 0.058;
 const UP = new Set(['float', 'sleep', 'groom', 'crack', 'swim']);         // panza arriba, con lugar para la cría
