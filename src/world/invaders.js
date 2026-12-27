@@ -12,7 +12,7 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { floatText, burst } from '../core/fx.js';
-import { blowNow, engage, jolt } from './melee.js?v=435';
+import { blowNow, engage, jolt } from './melee.js?v=436';
 import { mindOf } from '../ai/mind.js';
 import { armedOf } from './armed.js';
 import { attackOf, giveUp, yielded } from './military.js';
