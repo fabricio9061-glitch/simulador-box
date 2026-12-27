@@ -14,7 +14,7 @@ import { eatAlgae, algaeOf } from './algae.js';
 import { eatPlankton, planktonAt } from './plankton.js';
 import { seaAt, seaBy } from './cold-shore.js';
 import { seaBed, weedAt } from './sea-bed.js';
-import { urchinClean, weedyCoral } from './corals.js?v=465';
+import { urchinClean, weedyCoral } from './corals.js?v=467';
 import { parSnap } from './pond-life.js';
 import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
@@ -104,7 +104,7 @@ export function shellDay(grid, rng, list, tick, cs) {
     const k = l[0] ? 'clam' : 'urchin', room = shellRoom(grid, k), n = all[k].length; if (rng() < (n / Math.max(1, room)) ** 2) continue;   // el fondo ya está ocupado: se pierde
     const o = { k, x: l[1], y: l[2] }, p = spotNear(grid, rng, o, 5, (x, y) => (k === 'urchin' && weedAt(grid, x, y) ? 0.6 : 0)); if (!p) continue;
     const pa = e => parSnap(all[k].find(c => c.e === e)), A = pa(l[4]), Z = pa(l[5]) ?? A;
-    const c = newShell(k, p[0], p[1], rng, { young: true, born: tick, sz: 0.3, vf: 0.7, ...(A ? { par: [A, Z] } : {}) }); list.push(c); all[k].push(c);
+    const c = newShell(k, p[0], p[1], rng, { young: true, born: tick, sz: 0.3, vf: 0.7, ...(A ? { par: [A, Z] } : {}) }); list.push(c); all[k].push(c); if (A) (grid.eth ??= {}).criaSeAsienta = (grid.eth.criaSeAsienta ?? 0) + 1;
   }
   cs.larvae = later;
 }

@@ -1,20 +1,21 @@
 // Las medallas de los logros: un aro de bronce, plata u oro con una escena adentro, hecha con los dibujos del juego (el mismo animal, la misma
 // casa). Si una especie o un edificio se redibuja, su medalla cambia sola. Sin ganar, la misma medalla en gris; las secretas, con un candado.
 import { readPixels } from '../render/read-pixels.js';
-import { beastFrame } from '../render/beasts.js?v=465';
-import { humanFrame } from '../render/rig-human.js?v=465';
-import { portrait } from '../render/portrait.js?v=465';
-import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=465';
-import { boatArt } from '../render/yard.js?v=465';
+import { beastFrame } from '../render/beasts.js?v=467';
+import { humanFrame } from '../render/rig-human.js?v=467';
+import { portrait } from '../render/portrait.js?v=467';
+import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=467';
+import { boatArt } from '../render/yard.js?v=467';
 import { SPECIES } from '../data/species.js';
+import { potsFrame } from '../render/pots.js?v=467';
 import { hash } from '../core/rng.js';
-import { iconCanvas } from './icons.js?v=465';
-import { tombFrame } from '../render/tombs.js?v=465';
-import { mineCanvas } from '../render/mine.js?v=465';
-import { ruinFrame } from '../render/ruins.js?v=465';
-import { lifeCanvas } from './icons-life.js?v=465';
-import { landCanvas } from './icons-land.js?v=465';
-import { townCanvas } from './icons-town.js?v=465';
+import { iconCanvas } from './icons.js?v=467';
+import { tombFrame } from '../render/tombs.js?v=467';
+import { mineCanvas } from '../render/mine.js?v=467';
+import { ruinFrame } from '../render/ruins.js?v=467';
+import { lifeCanvas } from './icons-life.js?v=467';
+import { landCanvas } from './icons-land.js?v=467';
+import { townCanvas } from './icons-town.js?v=467';
 
 export const SIZE = 48;
 const hx = s => s.split(' ').map(c => '#' + c), { hypot, max, min, round } = Math;
@@ -24,9 +25,10 @@ const SCENE = {
   wild: [hx('7fb8d8 9accdf b9dfe2'), hx('98cc64 6fb04a 4f963f 3c7a3a')], people: [hx('7a5a8a c07a7c eaa878'), hx('b8a45c 8f8a48 6c7440 4e5c38')],
   realm: [hx('5a86b8 80a8cc b0cadc'), hx('8cbc5c 64a048 4a8640 386c3a')], god: [hx('2c2a50 4c3c6a 8a5670'), hx('7a6a68 5c505a 463e4c 34303e')], secret: [hx('16323e 1e4a54 2c6a6c'), hx('5a9a80 3e7a6c 2e6058 224a4a')],
   frost: [hx('8ea6c4 aec4d8 d0dfe8'), hx('ffffff dfe9f2 bccfe0 98b0c8')], ice: [hx('8ea6c4 aec4d8 d0dfe8'), hx('a8dce8 5a9cc0 3f7ca8 2f628c')], sea: [hx('7fb8d8 9accdf b9dfe2'), hx('8fd0e0 3a86c8 2c6cac 24568c')],
+  deep: [hx('5aa8cc 3c84b4 2c6a9c'), hx('e2d3ae cbb78e a8926a 7e6b4a')],   // el fondo de la costa: agua y arena
   savanna: [hx('e0a060 ecbc78 f6dc9c'), hx('e6cf78 c9b95a a8944a 84743c')], desert: [hx('3a3560 5a4a78 8c6480'), hx('eec486 dca764 b8844e 94683e')], jungle: [hx('3f8a80 5aa890 86c8a0'), hx('4f9c58 2c7348 235c3c 1a4630')],
 };
-const LAND = { pichon: 'frost', hielo: 'ice', blanco: 'frost', orcas: 'sea', crac: 'savanna', velorio: 'savanna', escuela: 'savanna', pinzas: 'desert', perezoso: 'jungle', boa: 'jungle', pisada: 'desert', piedrita: 'frost', carnada: 'sea', lago: 'sea', soga: 'sea' };   // las que pasan en una tierra con sus propios colores
+const LAND = { pichon: 'frost', hielo: 'ice', blanco: 'frost', orcas: 'sea', crac: 'savanna', velorio: 'savanna', escuela: 'savanna', pinzas: 'desert', perezoso: 'jungle', boa: 'jungle', pisada: 'desert', piedrita: 'frost', carnada: 'sea', lago: 'sea', soga: 'sea', alcecito: 'frost', planta: 'frost', cruce: 'ice', rompehielos: 'ice', puas: 'savanna', espuma: 'savanna', torre: 'savanna', baobab: 'savanna', clan: 'savanna', crecida: 'sea', nadadora: 'sea', martillo: 'sea', cunamar: 'sea', balsa: 'sea', pradera: 'deep', corriente: 'deep', hondo: 'deep', coraje: 'sea', arrebato: 'sea' };   // las que pasan en una tierra con sus propios colores
 const make = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 function trim(src) {                                                    // el dibujo sin lo vacío de alrededor
   const W = src.width, H = src.height, d = readPixels(src.getContext('2d')).data;
@@ -35,7 +37,7 @@ function trim(src) {                                                    // el di
   if (x1 < 0) return src;
   const [c, g] = make(x1 - x0 + 1, y1 - y0 + 1); g.drawImage(src, -x0, -y0); return c;
 }
-const COL = { bear: '#6b4a2e', rabbit: '#b59a7a', wolf: '#8d9299', fox: '#d9772b', deer: '#a8703f', moose: '#5a4030', cow: '#c98b5a', sheep: '#eeeae0', cerdoli: '#7a5d4c', goat: SPECIES.goat.colors[0], elephant: SPECIES.elephant.colors[0], meerkat: SPECIES.meerkat.colors[0], snake: SPECIES.snake.colors[0], boa: SPECIES.boa.colors[0] };
+const COL = { bear: '#6b4a2e', rabbit: '#b59a7a', wolf: '#8d9299', fox: '#d9772b', deer: '#a8703f', moose: '#5a4030', cow: '#c98b5a', sheep: '#eeeae0', cerdoli: '#7a5d4c', goat: SPECIES.goat.colors[0], elephant: SPECIES.elephant.colors[0], meerkat: SPECIES.meerkat.colors[0], otter: SPECIES.otter.colors[0], dog: SPECIES.dog.colors[0], cat: SPECIES.cat.colors[0], snake: SPECIES.snake.colors[0], boa: SPECIES.boa.colors[0] };
 const beast = (id, sex = 'M', young = false, color = COL[id]) => beastFrame(id, { sex, color, young, q: 0.37, shrink: (young ? 0.65 : 1) * (SPECIES[id].scale ?? 1) });
 const who = (color, sex = 'M', o = {}) => humanFrame({ color, hair: o.hair ?? '#5a3a22', skin: '#d9a47a' }, sex, o);
 const RED = '#c0504d', BLUE = '#4a78a8', GREEN = '#5a8a4a', OCHRE = '#c8963c';
@@ -73,6 +75,19 @@ const ART = {
   paz: () => [[iconCanvas('sword'), 24, 24], [who(RED), 14, 41], [who(BLUE), 34, 41]], coronas: () => [[who(RED, 'M', { crown: 1 }), 11, 38], [who(GREEN, 'F', { crown: 1 }), 24, 41], [who(BLUE, 'M', { crown: 1 }), 37, 38]],
   mano: () => [[landCanvas('hand'), 24, 43, 0, 1]], meteoro: () => [[landCanvas('meteor'), 24, 43, 0, 1]], balanza: () => [[landCanvas('balance'), 24, 43, 0, 1]], sana: () => [[landCanvas('waste'), 24, 44, 0, 1], [saplingFrame('oak', 'green0', 1), 24, 32]],
   pinceles: () => [[landCanvas('cherry'), 24, 44, 0, 1]], noe: () => [[beast('elephant'), 27, 34], [portrait('penguin'), 12, 39], [beast('fox'), 33, 42], [portrait('frog'), 21, 42]],
+  topo: () => [[portrait('mole'), 24, 39, 0, 1]], torito: () => [[half(portrait('isoca')), 14, 41], [portrait('torito'), 27, 36]], libelula: () => [[portrait('dragonfly'), 24, 27], [half(portrait('nymph')), 24, 41]],
+  tela: () => [[web(), 24, 41], [half(portrait('spider')), 24, 32]], colores: () => [[portrait('chameleon'), 15, 34], [tinted(portrait('chameleon'), '#e8a02c'), 33, 40, 1]], zorritos: () => [[beast('fox', 'F'), 19, 36], [beast('fox', 'M', true), 36, 41, 1]],
+  crecida: () => [[portrait('trucha'), 17, 33], [portrait('carpa'), 30, 41]], nadadora: () => [[beast('otter', 'F', true), 24, 37, 0, 1]],
+  alcecito: () => [[beast('moose', 'M', true), 24, 41, 0, 1]], planta: () => [[beast('moose'), 16, 39], [half(beast('wolf')), 37, 40, 1]], cruce: () => [[lifeCanvas('iceberg'), 34, 32, 0, 1], [portrait('penguin'), 15, 40]],
+  puas: () => [[portrait('hedgehog'), 24, 38]], torre: () => [[landCanvas('mound'), 24, 44, 0, 1]], baobab: () => [[half(treeFrame('baobab', 'baobab', 0)), 34, 37], [half(beast('elephant')), 15, 40]],
+  clan: () => [[beast('meerkat', 'F'), 12, 37], [beast('meerkat'), 24, 35], [beast('meerkat', 'M', true), 36, 39, 1]], mascota: () => [[beast('dog'), 17, 38], [beast('cat', 'F', false, '#8a8a92'), 32, 42, 1]], ladrido: () => [[beast('dog'), 17, 40], [half(beast('wolf')), 37, 34]],
+  vasijas: () => [[townCanvas('camp'), 24, 35], [potsFrame(3, 0, 0), 24, 42]], ladrillo: () => [[townCanvas('hut3b'), 24, 40]], escudo: () => [[shield(), 24, 38]], guardia: () => [[who(RED), 14, 40], [half(beast('bear')), 34, 39]],
+  hermanos: () => [[iconCanvas('sword'), 24, 21], [who(RED), 12, 38], [who(RED), 24, 41], [who(RED), 36, 38]], puntales: () => [[mineCanvas({ x: 3, y: 4, prog: 1, got: 0 }), 24, 39, 0, 1], [pebble(), 15, 42], [pebble(), 22, 43, 1], [pebble(), 33, 42]], planes: () => [[townCanvas('hut'), 24, 40], [cross(), 24, 24]],
+  tortuga: () => [[turned(half(portrait('tortoise'))), 24, 41], [landCanvas('handOpen'), 25, 31]], sol: () => [[landCanvas('sun'), 24, 44, 0, 1]], elementos: () => [[half(landCanvas('fire')), 14, 26], [half(landCanvas('water')), 34, 26], [half(landCanvas('lava')), 14, 42], [half(landCanvas('quake')), 34, 42]],
+  enjambre: () => [[landCanvas('hive'), 24, 42]], rompehielos: () => [[lifeCanvas('iceberg'), 24, 41, 0, 1], [crack(), 24, 37]], cena: () => [[portrait('spider'), 19, 35], [half(portrait('spider')), 36, 41, 1], [iconCanvas('heart'), 34, 22]], espuma: () => [[portrait('hedgehog'), 22, 39], [foam(), 35, 38]],
+  martillo: () => [[portrait('seaotter'), 27, 40, 0, 1], [pebble(), 22, 28]], cunamar: () => [[portrait('seaotter'), 24, 40, 0, 1], [half(portrait('seaotter')), 25, 29]], balsa: () => [[portrait('seaotter'), 21, 37], [portrait('seaotter'), 27, 43, 1], [kelp(), 9, 44], [kelp(), 40, 44, 1]],
+  pradera: () => [[kelp(), 11, 36], [kelp(), 38, 35, 1], [portrait('seaotter'), 24, 22], [portrait('urchin'), 16, 42], [portrait('urchin'), 32, 41]], corriente: () => [[half(portrait('urchin')), 11, 18], [half(portrait('clam')), 23, 22], [half(portrait('urchin')), 33, 28], [portrait('urchin'), 24, 42]], hondo: () => [[portrait('seaotter'), 24, 22], [portrait('clam'), 24, 42]],
+  coraje: () => [[half(beast('deer', 'F')), 14, 34], [portrait('caiman'), 30, 42, 1]], arrebato: () => [[portrait('seaotter'), 23, 42, 0, 1], [portrait('clam'), 23, 28]],
   muerta: () => [[turned(beast('snake')), 24, 38, 0, 1]], piedrita: () => [[portrait('penguin'), 20, 39], [pebble(), 34, 40]], pisada: () => [[portrait('scorpion'), 24, 33]], soga: () => [[portrait('whale'), 23, 38, 0, 1], [rope(), 34, 33]],
 };
 function shapes(w, h, list) { const [c, g] = make(w, h); for (const [col, pts] of list) { g.fillStyle = col; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let t = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [a, b] = pts[i], [p, q] = pts[j]; if (b > y + 0.5 !== q > y + 0.5 && x + 0.5 < (p - a) * (y + 0.5 - b) / (q - b) + a) t = !t; } if (t) g.fillRect(x, y, 1, 1); } } return c; }
@@ -80,9 +95,15 @@ const bolt = () => shapes(12, 22, [['#f8d766', [[7, 0], [1, 12], [5, 12], [3, 22
 const shard = () => shapes(26, 24, [['#211b31', [[0, 24], [3, 12], [8, 8], [12, 24]]], ['#493d6c', [[3, 12], [8, 8], [7, 24], [3, 24]]], ['#15111f', [[8, 24], [10, 5], [15, 0], [20, 7], [21, 24]]], ['#31284b', [[10, 5], [15, 0], [15, 24], [9, 24]]], ['#6f629c', [[12, 4], [15, 0], [14, 14], [12, 20]]], ['#a196cc', [[14, 2], [15, 0], [15, 9]]], ['#211b31', [[18, 24], [20, 13], [24, 10], [26, 24]]], ['#6f629c', [[20, 13], [24, 10], [22, 24], [20, 24]]]]);
 
 const turned = src => { const [c, g] = make(src.width, src.height); g.translate(0, src.height); g.scale(1, -1); g.drawImage(src, 0, 0); return c; };   // patas para arriba
+const web = () => { const [c, g] = make(34, 34); g.fillStyle = 'rgba(244,250,255,0.75)'; for (let y = 0; y < 34; y++) for (let x = 0; x < 34; x++) { const u = x - 16.5, v = y - 16.5, d = hypot(u, v), a = Math.atan2(v, u) / Math.PI * 4, k = Math.abs(a - round(a)), r = d * (1 + 0.12 * (0.5 - k)); if (d < 17 && (k * d < 0.72 || (d > 3 && r % 4.4 < 1))) g.fillRect(x, y, 1, 1); } return c; };   // la tela: ocho hilos y sus vueltas
+const tinted = (src, col) => { const [c, g] = make(src.width, src.height); g.drawImage(src, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 0.6; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return c; };
+const shield = () => { const [c, g] = make(26, 26), W = hx('4a2a2c 74443a 9c6446 c08656 dcae78'), I = hx('3a4258 5c667e 8690a6 b0bac8 f8fcfa'); for (let y = 0; y < 26; y++) for (let x = 0; x < 26; x++) { const u = x - 12.5, v = y - 12.5, d = hypot(u, v), l = -(u + v) / (d || 1) / 1.42; if (d > 13) continue; const p = d < 4.5 ? I[max(0, min(4, round(2 + l * d / 2.4)))] : d > 10.8 ? W[d > 12 ? 0 : l > 0.2 ? 2 : 1] : x % 6 === 2 ? W[1] : W[max(0, min(4, round(2.7 + l * 0.9 - (hash(x / 6 | 0, 1, 4) - 0.5))))]; g.fillStyle = p; g.fillRect(x, y, 1, 1); } return c; };   // tablas, borde de cuero y umbo de hierro
+const crack = () => shapes(12, 20, [['#24568c', [[5, 0], [7, 0], [5, 6], [9, 10], [6, 14], [8, 20], [5, 20], [3, 14], [6, 10], [2, 6]]], ['#24568c', [[7, 9], [12, 6], [12, 7], [8, 11]]], ['#24568c', [[4, 13], [0, 16], [0, 17], [5, 15]]]]);
+const foam = () => { const [c, g] = make(12, 9); for (const [x, y, r] of [[3, 6, 2.6], [7, 5, 3.2], [10, 7, 1.8], [5, 3, 1.8]]) for (let j = 0; j < 9; j++) for (let i = 0; i < 12; i++) { const d = hypot(i + 0.5 - x, j + 0.5 - y); if (d < r) { g.fillStyle = i + j < x + y - r * 0.4 ? '#ffffff' : d > r - 0.9 ? '#b0c4d8' : '#e4eef6'; g.fillRect(i, j, 1, 1); } } return c; };
 const basket = () => shapes(13, 12, [['#6a4a2a', [[2, 5], [3, 1], [6, 0], [10, 1], [11, 5], [9, 5], [9, 2], [4, 2], [4, 5]]], ['#8a6236', [[0, 4], [13, 4], [11, 12], [2, 12]]], ['#b88a50', [[1, 5], [12, 5], [12, 7], [1, 7]]], ['#a87a42', [[2, 9], [11, 9], [11, 10], [2, 10]]], ['#d8b070', [[1, 5], [6, 5], [6, 6], [1, 6]]]]);
 const rod = () => shapes(18, 24, [['#6a4a2a', [[0, 22], [13, 0], [15, 0], [2, 24]]], ['#a87a42', [[0, 22], [13, 0], [14, 0], [1, 23]]], ['#e8eef0', [[14, 1], [15, 1], [15, 22], [14, 22]]]]);
 const cross = () => shapes(12, 12, [['#7a2a2e', [[0, 2], [2, 0], [6, 4], [10, 0], [12, 2], [8, 6], [12, 10], [10, 12], [6, 8], [2, 12], [0, 10], [4, 6]]], ['#d8484a', [[1, 2], [2, 1], [6, 5], [10, 1], [11, 2], [7, 6], [11, 10], [10, 11], [6, 7], [2, 11], [1, 10], [5, 6]]]]);
+const kelp = () => { const [c, g] = make(9, 22); for (let y = 0; y < 22; y++) { const x = 4 + round(Math.sin(y / 3.4) * 1.6); g.fillStyle = '#4f7a34'; g.fillRect(x, y, 2, 1); if (y % 4 === 1) { g.fillStyle = '#86a845'; g.fillRect(x + (y % 8 === 1 ? 2 : -2), y, 2, 2); } } return c; };   // un alga larga
 const lamp = () => shapes(10, 13, [['#f8d766', [[5, 0], [8, 5], [7, 8], [3, 8], [2, 5]]], ['#fff4c8', [[5, 3], [6, 6], [5, 8], [4, 6]]], ['#9a6628', [[0, 8], [10, 8], [8, 12], [2, 12]]], ['#e8b63e', [[1, 8], [6, 8], [5, 10], [2, 10]]]]);
 const bones = () => shapes(16, 6, [['#a89c84', [[0, 1], [3, 1], [12, 3], [15, 3], [15, 6], [12, 6], [3, 4], [0, 4]]], ['#f0e8d4', [[0, 1], [3, 1], [12, 3], [15, 3], [15, 5], [12, 4], [3, 3], [0, 3]]]]);
 const pebble = () => shapes(8, 6, [['#5c667e', [[0, 6], [1, 2], [4, 0], [7, 2], [8, 6]]], ['#b0bac8', [[1, 4], [2, 2], [4, 1], [5, 3], [3, 5]]]]);

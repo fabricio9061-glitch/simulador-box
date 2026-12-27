@@ -167,6 +167,7 @@ function settleDown(grid, S, crew, tick) {
   const k = crew[0].k, bee = k === 'bee', home = bee ? newHive(grid, S.to.x, S.to.y, rnd, 0, 1) : newAnthill(grid, S.to.x, S.to.y, 0, 2, 'ant');
   (bee ? bindHive : bindAnthill)(grid, home); home.founded = tick;
   for (const b of crew) { b.sw = b.fav = null; b[bee ? 'hv' : 'a'] = home; b.s = bee ? 'in' : 'walk'; b.p = 0; b.t = 60; b.x = home.x + 0.5; b.y = home.y + 0.55; b.z = 0; enter(home, b); }
+  (grid.eth ??= {}).enjambreElige = (grid.eth.enjambreElige ?? 0) + 1;
   grid.swarmNews = bee ? `Las abejas eligieron árbol entre todas y armaron el ${home.name}` : `Las hormigas eligieron el lugar entre todas y cavaron el ${home.name}`;
 }
 // Se quedó sin reina.

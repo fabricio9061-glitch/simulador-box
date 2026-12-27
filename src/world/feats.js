@@ -2,11 +2,12 @@
 import { CAUSE, FOODWEB } from '../data/foodweb.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { LIST, flush, has, state, win } from '../core/achievements.js?v=465';
+import { LIST, flush, has, state, win } from '../core/achievements.js?v=467';
 import { allVillages } from './kingdoms.js';
-import { isCapital, realmId, townsOf } from './realm.js?v=465';
+import { isCapital, realmId, townsOf } from './realm.js?v=467';
 import { BUILD } from './build.js';
 import { coldAt } from './frost.js';
+import { weedAt } from './sea-bed.js';
 
 const sum = o => Object.values(o ?? {}).reduce((a, b) => a + b, 0);
 // Cada hecho se cuenta una sola vez por mirada, y solo si algún logro que falta lo pregunta.
@@ -28,9 +29,9 @@ function facts({ world: w, grid, village, stats, params, clock, missing }) {
   };
   const heads = once('heads', () => { const m = new Map(); for (const e of w.query('Person', 'Health')) { const k = w.get(e, 'Home')?.village ?? 0; m.set(k, (m.get(k) ?? 0) + 1); } return m; });
   const lazy = {
-    born: () => sum(births) - (births.human ?? 0) - Object.keys(births).reduce((n, k) => n + (FOODWEB[k]?.bug || k === 'krill' || k === 'tadpole' || k === 'pfish' ? births[k] : 0), 0),   // de insectos y peces nacen cientos: no cuentan
-    hunted: () => Object.entries(stats.deaths ?? {}).reduce((n, [c, k]) => n + (CAUSE[c] && CAUSE[c] !== 'human' ? k : 0), 0),
-    oldAge: () => Object.entries(of).reduce((n, [k, c]) => n + (k === 'human' || FOODWEB[k]?.bug ? 0 : c.vejez ?? 0), 0),
+    born: () => sum(births) - (births.human ?? 0) - Object.keys(births).reduce((n, k) => n + (FOODWEB[k]?.bug || k === 'krill' || k === 'tadpole' || k === 'pfish' || k === 'urchin' || k === 'clam' ? births[k] : 0), 0),   // de insectos, peces, erizos de mar y almejas nacen cientos: no cuentan
+    hunted: () => Object.entries(stats.deaths ?? {}).reduce((n, [c, k]) => n + (CAUSE[c] && CAUSE[c] !== 'human' && c !== 'nutria marina' ? k : 0), 0),   // juntar almejas y erizos no es cazar
+    oldAge: () => Object.entries(of).reduce((n, [k, c]) => n + (k === 'human' || k === 'urchin' || k === 'clam' || FOODWEB[k]?.bug ? 0 : c.vejez ?? 0), 0),
     stung: () => Object.values(of).some(c => c.picaduras > 0),
     sharkOnLand: () => Object.entries(of).some(([k, c]) => c.tiburón > 0 && ((SPECIES[k] && k !== 'human') || k === 'monkey' || k === 'jaguar' || k === 'anteater')),
     people: () => own.reduce((n, v) => n + f.peopleOf(v), 0),
@@ -40,6 +41,7 @@ function facts({ world: w, grid, village, stats, params, clock, missing }) {
     dreams: () => { let n = 0; for (const e of w.query('Person', 'Health')) n += w.get(e, 'Person').dreamsDone ?? 0; return n; },
     grandchild: () => { const up = e => { const q = e != null && w.get(e, 'Family'); return q ? [q.mother, q.father].filter(o => o != null) : []; }; for (const e of w.query('Person', 'Health')) if (up(e).some(o => up(o).length)) return true; return false; },
     beached: () => (grid.critters ?? []).some(c => (c.k === 'shark' || c.k === 'whale' || c.k === 'orca') && c.s === 'beached' && !c.gone),
+    raft: () => { const z = (grid.critters ?? []).filter(c => c.k === 'seaotter' && c.s === 'sleep' && !c.gone && weedAt(grid, c.x, c.y)); return z.some((a, i) => z.slice(i + 1).some(b => Math.hypot(a.x - b.x, a.y - b.y) < 3)); },
     whiteCoat: () => {                                                    // los que nacen en la nieve ya son blancos: solo vale el que antes se vio de otro color
       const brown = mem.brown ??= {}; let yes = false;
       for (const e of w.query('Fur')) { const c = w.get(e, 'Fur').white; if (c < 0.5) brown[e] = 1; else if (c >= 1 && brown[e]) yes = true; }
@@ -47,6 +49,8 @@ function facts({ world: w, grid, village, stats, params, clock, missing }) {
       return yes;
     },
     mine: () => { const ids = new Set(own.map(v => v.id ?? 0)); return (grid.coalMines ?? []).some(m => m.prog >= 1 && ids.has(m.v)); },
+    shield: () => { for (const e of w.query('Soldier')) if (w.get(e, 'Soldier').shield > 0) return true; return false; },
+    guarded: () => Object.keys(grid.eth ?? {}).some(k => k.startsWith('guardiaEspanta:')),
     whaler: () => { const ids = new Set(own.map(v => v.id ?? 0)); for (const b of w.query('Boat')) { const t = w.get(b, 'Boat'); if (t.kind === 'whaler' && ids.has(t.village ?? 0)) return true; } return false; },
     missing,
   };

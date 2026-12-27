@@ -207,7 +207,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 ![Fichas con todas las secciones abiertas, v342](img/fichas-secciones.png)
 
-- **Medallas de los logros** (`ui/medals.js`, v280): 48x48, aro redondeado de bronce, plata u oro con seis tonos, y adentro un cielo de tres franjas, una lomita y los sprites del juego. Las que pasan en una tierra (nieve, sabana, desierto, selva, mar) llevan los colores de esa tierra (`LAND`, v398). Sin ganar, la misma medalla en los verdes grises del panel.
+- **Medallas de los logros** (`ui/medals.js`, v280): 48x48, aro redondeado de bronce, plata u oro con seis tonos, y adentro un cielo de tres franjas, una lomita y los sprites del juego. Las que pasan en una tierra (nieve, sabana, desierto, selva, mar) llevan los colores de esa tierra (`LAND`, v398). Las de abajo del mar van en `deep`: agua y arena (v466). Sin ganar, la misma medalla en los verdes grises del panel.
 
 ### Nidos de aves (`src/render/bird-nests.js`, v271)
 
