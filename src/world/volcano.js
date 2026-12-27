@@ -3,6 +3,7 @@
 // prende fuego lo que tiene al lado y, al enfriarse, queda roca volcánica (basalto). Si toca el agua se enfría de golpe
 // con una nube de vapor y se vuelve obsidiana, un vidrio negro que los aldeanos pican para tallar herramientas.
 // La ceniza cae alrededor: unos días tapa el pasto y frena los cultivos; cuando se va, la tierra queda más fértil.
+import { covered } from './drawn-room.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { FIRST_LAND } from './biomes.js';
@@ -249,7 +250,9 @@ function solidify(grid, i, rng, rain) {
   grid.basalt[i] = BASALT_DAYS;
   const r = rng();
   const kind = quench || (rain && r < 0.1) || r < 0.04 ? ORE.OBSIDIAN : r < 0.16 ? ORE.ROCK : 0;
-  if (kind && !grid.ore[i]) { grid.ore[i] = kind; grid.oreLeft[i] = ORE_HITS[kind]; grid.oreList.push(i); grid.oreVersion++; }
+  if (kind && !grid.ore[i] && !covered(grid, i)) {                        // nunca encima del dibujo de un edificio
+    grid.ore[i] = kind; grid.oreLeft[i] = ORE_HITS[kind]; grid.oreList.push(i); grid.oreVersion++;
+  }
   return kind === ORE.OBSIDIAN;
 }
 

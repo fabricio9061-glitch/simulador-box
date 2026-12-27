@@ -259,6 +259,12 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 - Las marcas de los animales (v339, `src/render/marks.js`) son una mezcla sobre el dibujo terminado: manchas blancas, oscuro, blanco entero, pelado. No hay que dibujar cada especie de nuevo.
 - `snag` es el árbol pelado sin nieve; `bare` lleva nieve y es solo para la tierra nevada.
 
+### Fuego, lava, agua y grietas (v416, `src/render/pours.js`)
+
+- El chorro de lava es una columna que ondula: borde naranja, medio amarillo y gotas casi blancas que bajan por adentro. El punto es el del suelo.
+- El chaparrón sale de una nube con volumen, en rayitas de tres celestes, y oscurece el suelo donde moja; se seca de a poco.
+- La grieta es un hueco del terreno (`crack` en `diggings.js`), no una raya negra: ancha en el medio y fina en las puntas, hueco negro, un borde con luz y terrones afuera. Con los días se angosta y se tapa.
+
 ### El ícono del juego (v269)
 
 ![Ícono](../assets/icono/icono-192.png)

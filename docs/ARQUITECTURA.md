@@ -395,6 +395,13 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - En el dibujo del suelo, un tono NaN deja la casilla transparente: cuidado con elevar un número negativo (así quedó un agujerito en los cráteres de la v325 a la v330).
 - `src/render/blasts.js`: lo que cae, la explosión (`grid.blasts`, en tiempo real), el temblor y las motas de noche.
 
+### Fuego, lava, agua y terremoto de Divinidad (v416)
+
+- `src/world/elements.js`: `pour` pone un chorro en `grid.pours` (va por ticks y no se guarda) y `poursTick` lo hace caer. Al tocar el suelo es el fuego de `fire.js` y la lava de `volcano.js`: no hay un segundo sistema. En el agua sube `map.elev`, y si asoma tierra devuelve `land` para que `main.js` vuelva a clasificar el mapa.
+- `src/world/quake.js`: `grid.quakes` dura unos segundos y no se guarda; `grid.cracks` (las grietas) sí. `canCrack` decide dónde se abre el suelo y también cuándo dejar de dibujarla si construyen encima. La causa de muerte es `terremoto`.
+- `src/render/pours.js` dibuja los chorros, el suelo mojado y el temblor (`tremor`, quieto en pausa y con movimiento reducido). Las grietas son la forma `crack` de `diggings.js`.
+- `evacSystem` (`volcano.js`) también saca a la gente cuando la lava no viene de un volcán (`evac.spill`).
+
 ### Cómo llega un sprite a la pantalla
 
 `draw()` en `main.js` le pasa a cada archivo de `render/` un `ctx`. Ese `ctx` puede ser el pincel de la placa de video (`gpu.js`, lo normal) o un lienzo 2D (si no hay placa). Los dos tienen los mismos métodos, así que **el dibujo se escribe una sola vez, como para un lienzo 2D**.

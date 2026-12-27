@@ -9,13 +9,13 @@ import { burst } from '../core/fx.js';
 import { BUILD, placePlan } from './build.js';
 import { cutTree } from './trees.js';
 import { structures } from './fire.js';
-import { stub } from './ruins.js?v=415';
+import { stub } from './ruins.js?v=416';
 import { remember } from '../ai/mind.js';
 import { die, scared } from './critter-mind.js';
 import { onRock, onCave } from './ground.js';
 import { tileAt, wetAt } from './anywhere.js';
-import { blastIce } from './ice-break.js?v=415';
-import { topple } from './bombs.js?v=415';
+import { blastIce } from './ice-break.js?v=416';
+import { topple } from './bombs.js?v=416';
 
 export const QUAKE_R = 15, SHAKE = 130;                                   // hasta dónde se siente fuerte, y cuánto dura (ticks)
 const KEEP = new Set(['storage', 'stash', 'camp', 'well', 'plaza', 'memorial', 'pile', 'dock', 'ruin']);
@@ -65,7 +65,7 @@ function rattle(w, grid, rng, tick, q, f, res) {
     if (seen.has(s.e) || !w.has(s.e, 'Structure')) continue; seen.add(s.e);
     const k = near(s.ax + 0.5, s.ay); if (!k) continue;
     if (rng() < k * 0.8) burst(s.ax + rng(), s.ay - rng(), 'dust');
-    if (s.st.hall || KEEP.has(s.st.kind) || rng() > k * (s.stone ? 0.075 : 0.035)) continue;
+    if (s.st.hall || KEEP.has(s.st.kind) || rng() > k * (s.stone ? 0.14 : 0.075)) continue;
     const { st } = s, owners = st.owners ?? [], under = [];
     for (const e of w.query('Person', 'Brain', 'Position', 'Health')) {   // los de adentro, y el que pasaba pegado a la pared
       const b = w.get(e, 'Brain'), p = w.get(e, 'Position');
@@ -123,9 +123,10 @@ function split(grid, q, tick) {
     if (pts.length > 2) list.push({ pts, at: tick, seed: (q.seed + id * 17) % 9999 });
     return pts;
   };
-  for (let j = 0; j < 7; j++) {
-    const a = turn + j * 0.9 + h(j, 4) * 0.6, d = j ? 1.5 + h(j, 5) * 6 : 0, main = run(q.x + Math.cos(a) * d, q.y + Math.sin(a) * d * 0.8, a + (h(j, 6) - 0.5), j ? 4 + Math.floor(h(j, 7) * 5) : 9, j + 1);
-    if (main.length > 4) { const m = main[2]; run(m[0], m[1], a + (h(j, 8) < 0.5 ? -1 : 1), 3, j + 11); }   // una rama
+  const had = list.length;
+  for (let j = 0; j < 24 && list.length - had < 8; j++) {                  // en un pueblo casi no hay suelo libre: prueba en más lugares
+    const a = turn + j * 0.9 + h(j, 4) * 0.6, d = j ? 1.5 + h(j, 5) * (j < 8 ? 6 : 10) : 0, main = run(q.x + Math.cos(a) * d, q.y + Math.sin(a) * d * 0.8, a + (h(j, 6) - 0.5), j ? 4 + Math.floor(h(j, 7) * 5) : 9, j + 1);
+    if (main.length > 4) { const m = main[2]; run(m[0], m[1], a + (h(j, 8) < 0.5 ? -1 : 1), 3, j + 41); }   // una rama
   }
   while (list.length > MAX_CRACKS) list.shift();
 }
