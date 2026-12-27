@@ -6,7 +6,7 @@
 // sacude. Así la dinamita parte una placa, la bomba parte un iceberg y la gigante limpia todo lo que tiene cerca.
 import { TICKS_PER_DAY } from '../core/time.js';
 import { burst } from '../core/fx.js';
-import { bergsOf, radius, rim, firm, fits, make } from './icebergs.js?v=404';
+import { bergsOf, radius, rim, firm, fits, make } from './icebergs.js?v=405';
 
 const MAX_BITS = 90;
 // Hasta dónde llega la fuerza y cuánta es en el centro, para una bomba de BOMBS (bombs.js). Se compara con el radio del hielo.
