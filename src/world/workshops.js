@@ -183,7 +183,7 @@ function toolRecipe(w, village, store, tool) {
 
 // Aldea fundada: el líder traza molino y herrería cuando la aldea está lista. Desde cero, lo hace el jugador.
 export function workshopSystem(w, grid, village, tick) {
-  if (!village || village.auto === false || tick % 600) return;
+  if (!village || village.auto === false || tick % 600 || !village.rooted) return;   // primero, casas y campo (housing.js)
   const store = w.get(village.storage, 'Inventory');
   let adults = 0; for (const e of w.query('Person', 'Health')) if (lifeStage(w, e) !== 'young') adults++;
   const pending = k => grid.planList.some(i => grid.plan[i] === k && grid.planOwner[i] === (village.id ?? 0));

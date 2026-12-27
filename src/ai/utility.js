@@ -18,7 +18,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { countOf, total } from '../entities/inventory.js';
 import { GOOD_FOODS } from '../data/harvest.js';
 import { findHarvest, plantOf } from '../world/harvest.js';
-import { foodIn, findFarmWork, findPlan, wildCowNear, openEscort } from './jobs/villager-jobs.js';
+import { foodIn, findFarmWork, gleanSpot, findPlan, wildCowNear, openEscort } from './jobs/villager-jobs.js';
 import { huntScore } from '../world/hunting.js';
 import { demand } from '../world/build.js';
 import { noneLeft, stoneStock, ironStock } from '../world/quarry.js?v=440';
@@ -461,9 +461,9 @@ function villagerOptions(ctx, e, sp, n, restTime) {
   const hungry = n.hunger < (job === 'EatStored' ? 0.95 : 0.55);
   const lowStock = stored < people * 8 || (ctx.village?.plan?.urgency ?? 0) > 0.3;   // reserva: 8 comidas por aldeano, y lo que pide la cuenta del líder
   const p = w.get(e, 'Position');
-  const vid = ctx.village?.id ?? 0, tile = adult && carriedAll < (inv?.cap ?? 8) && job !== 'Farm' ? findFarmWork(ctx, e, Math.floor(p.x), Math.floor(p.y), countOf(store, 'seeds') > 0) : -1;
+  const vid = ctx.village?.id ?? 0, tile = adult && carriedAll < (inv?.cap ?? 8) && job !== 'Farm' ? findFarmWork(ctx, e, Math.floor(p.x), Math.floor(p.y), countOf(store, 'seeds') + countOf(inv, 'seeds') > 0) : -1;
   const ripe = adult && ((tile >= 0 && ctx.grid.farm[tile] === FARM.RIPE) || ctx.grid.farmList.some(i => ctx.grid.farm[i] === FARM.RIPE && Math.max(0, ctx.grid.terr?.[i] ?? 0) === vid));   // lo maduro del vecino no cuenta, salvo que se anime a ir por eso
-  const farmJob = adult && carriedAll < (inv?.cap ?? 8) && (job === 'Farm' || tile >= 0);
+  const farmJob = adult && carriedAll < (inv?.cap ?? 8) && (job === 'Farm' || tile >= 0 || gleanSpot(ctx, e, Math.floor(p.x), Math.floor(p.y)) >= 0);   // sin semillas, las juntan del pasto alto
   // Construcción: madera y piedra según lo que piden los planos, más una pequeña reserva.
   const room = inv ? inv.cap - carriedAll : 0, busy = job === 'Chop' || job === 'Mine' || job === 'MineIron' || job === 'MineGold' || job === 'MineObsidian' || job === 'MineCoal';
   const want = item => demand(ctx.grid, item, ctx.village) - countOf(store, item) - countOf(inv, item);
@@ -514,7 +514,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     Forage: !adult || (inv && total(inv) >= inv.cap) ? 0 : (hungry && stored === 0 && carried === 0) ? 1.2 : lowStock ? 0.36 : 0.05,
     PickFruit: !adult || !inv ? 0 : pickScore(ctx, e, { job, n, store, people, stored, carried, room, lowStock }),
     PlantOrchard: adult && room >= 1 && (job === 'PlantOrchard' || (ctx.village?.orchardPlan && ctx.village.orchardBy == null && home?.storage != null)) && !(hungry && stored === 0) ? 0.3 : 0,   // un frutal nuevo de lo que ya juntaron
-    Farm: !farmJob ? 0 : ripe && hungry && stored === 0 && carried === 0 ? 1.3 : ripe && lowStock ? 0.6 : 0.34,   // cosechar lo maduro antes que pasar hambre                             // la granja va antes que recolectar si no falta comida
+    Farm: !farmJob ? 0 : ripe && hungry && stored === 0 && carried === 0 ? 1.3 : ripe && lowStock ? 0.6 : (ctx.village?.sowGap ?? 0) > 0 ? 0.5 : 0.34,   // cosechar lo maduro antes que pasar hambre                             // la granja va antes que recolectar si no falta comida
     // Miel de un panal silvestre: se ahúma y se saca lo que sobra.
     Honey: adult && room >= 3 && (job === 'Honey' || (ctx.grid.hives?.length && hiveForHarvest(ctx.grid, p.x, p.y, 30, ctx.tick, e))) ? (lowStock ? 0.3 : 0.17) : 0,
     Haul: carriedAll >= (inv?.cap ?? 8) ? 0.6 : carriedAll > 0 && job !== 'Forage' && job !== 'Farm' && !['PickFruit', 'PlantOrchard', 'Honey', 'Build', 'Upgrade', 'Craft', 'FishShore', 'FishBoat', 'Tame', 'Feed', 'Fodder', 'Milk', 'Shear', 'CollectEgg', 'Butcher', 'HuntGame', 'Flense', 'WhaleHunt', 'UnloadShip'].includes(job) && !busy ? 0.25 : 0,

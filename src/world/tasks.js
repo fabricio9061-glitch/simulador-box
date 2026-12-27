@@ -12,9 +12,10 @@ import { mineOf, coalGoal } from './coal-mine.js';
 import { orchardPlan } from './harvest.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { coreRadius } from './trees.js';
+import { hoesIn } from './hoe.js';
 import { vowOf } from './together.js?v=440';
 import { stoneStock, ironStock, noneLeft } from './quarry.js?v=440';
-import { clutterIn } from './clearing.js';
+import { clutterIn } from './clearing.js?v=440';
 import { pensOf } from './ranch.js?v=440';
 
 export const TASKS = {
@@ -33,23 +34,28 @@ export const taskName = (w, e) => { const t = TASKS[w.get(e, 'Brain')?.task]; re
 // Cuánto hace falta cada tarea ahora (pesos relativos).
 function needs(w, grid, v, tick) {
   const vid = v.id ?? 0, [cx, cy] = v.center, store = v.storage != null ? w.get(v.storage, 'Inventory') : null;
-  let fields = 0, till = 0;
+  let fields = 0, till = 0, sow = 0, sown = 0;
   for (const i of grid.farmList) {
     if (fieldOwner(grid, i) !== vid) continue;    // los campos del vecino los trabaja el vecino
     if (Math.hypot(i % grid.w - cx, ((i / grid.w) | 0) - cy) > 40) continue;
     const f = grid.farm[i];
     if (f === FARM.ZONED) till++;
-    if (f === FARM.ZONED || f === FARM.RIPE || (f === FARM.TILLED && countOf(store, 'seeds') > 0)) fields++;
+    if (f === FARM.ZONED || f === FARM.RIPE || f === FARM.TILLED) fields++;
+    if (f === FARM.TILLED) sow++;
+    if (f >= FARM.SOWN) sown++;
   }
+  v.toSow = sow;                                               // tierra arada sin sembrar: hacen falta semillas
+  v.hoeWood = till && !hoesIn(store) && ![...w.query('Person', 'Hoe')].length ? (countOf(store, 'stone') + countOf(store, 'bones') ? 1 : 4) : 0;   // la madera que las obras dejan en el almacén para la primera azada
   v.toTill = till;                                              // tierra marcada sin arar: hacen falta azadas (world/hoe.js)
   const plans = grid.planList.filter(i => grid.planOwner[i] === vid).length + (v.upgrading != null ? 3 : 0);
   const want = (item, reserve) => Math.max(0, demand(grid, item, v) + reserve - countOf(store, item));
   const mine = pensOf(grid, v), livestock = mine.reduce((a, p) => a + p.cows, 0), pens = mine.length, room = mine.some(p => p.cows < p.cap);   // los corrales de este pueblo
   const people = Math.max(1, [...w.query('Person')].length), food = foodIn(store);
+  v.sowGap = till + sow ? Math.max(0, people * 3 - sown) : 0;   // sin trigo para todos (unas tres casillas por persona), sembrar va antes que el resto
   const plan = v.plan, urg = plan?.urgency ?? 0, firewood = plan?.woodGap ?? 0;   // leña para las casas de la tierra nevada
   const dig = mineOf(grid, v);                                 // la mina de carbón
   return {
-    farmer: Math.min(4, fields / 5) * (1 + urg * 0.3),
+    farmer: (Math.min(4, fields / 5) + (v.sowGap > 0 ? 1.5 : 0)) * (1 + urg * 0.3),
     herder: pens ? Math.min(3, (room ? 1.2 : 0.4) + livestock / 5) : 0,   // corral con lugar: hay que llenarlo
     builder: Math.min(4, plans / 3 + (v.clutterBlock ?? 0) / 6),
     logger: Math.min(3.5, 0.3 + want('wood', 10 + firewood) / 8),
@@ -64,7 +70,7 @@ function needs(w, grid, v, tick) {
 export function tasksSystem(w, grid, v, tick) {
   if (tick % 200 || !v.center) return;
   v.coreR = coreRadius(w, v); [v.stumps, v.clutterBlock, v.clutterWorks] = clutterIn(w, grid, v);   // lo que hay que despejar (árboles, tocones, arbustos)
-  v.orchardPlan = orchardPlan(grid, v, v.storage != null ? w.get(v.storage, 'Inventory') : null, [...w.query('Person')].length, tick);   // qué frutal o qué mata conviene plantar (world/harvest.js)
+  v.orchardPlan = !v.rooted ? null : orchardPlan(grid, v, v.storage != null ? w.get(v.storage, 'Inventory') : null, [...w.query('Person')].length, tick);   // qué frutal o qué mata conviene plantar (world/harvest.js)
   const adults = [];
   for (const e of w.query('Person', 'Brain')) {
     const b = w.get(e, 'Brain');

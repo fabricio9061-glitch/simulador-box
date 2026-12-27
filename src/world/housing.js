@@ -1,6 +1,6 @@
 import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { BUILD, placePlan, bigKind } from './build.js';
-import { FARM } from './farm.js';
+import { FARM, fieldOwner } from './farm.js';
 import { canSettle } from './ground.js';
 import { chooseSite } from './townplan.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -144,6 +144,16 @@ function planUpgrade(w, grid, village, tick) {
   village.upgrading = best; village.upgradeNeed = upgradeMissing(st);
 }
 
+// ¿Ya se instalaron? Lo primero es techo para todos y un campo sembrado: recién después el corral, el muelle, el cuartel y los talleres,
+// que se comían la madera de las casas y de la azada. Donde no se puede sembrar, alcanza con llevar tres días bajo techo.
+function settleDown(grid, v, people, beds, tick) {
+  if (v.rooted) return;
+  if (v.homesAt == null && (beds >= people || v.huts.length >= 5)) v.homesAt = tick;
+  if (v.homesAt == null) return;
+  let sown = 0; for (const i of grid.farmList) if (grid.farm[i] >= FARM.SOWN && fieldOwner(grid, i) === (v.id ?? 0)) sown++;
+  if (sown >= Math.min(12, people) || tick - v.homesAt > 3 * TICKS_PER_DAY) v.rooted = true;
+}
+
 export function housingSystem(w, grid, village, tick) {
   if (!village) return;
   if (grid.newHuts?.some(k => grid.planOwner[k] === (village.id ?? 0))) {                                    // chozas terminadas: pasan a ser edificios de la aldea
@@ -172,8 +182,9 @@ export function housingSystem(w, grid, village, tick) {
   for (const e of w.query('Home')) people++;                         // todos, niños incluidos: cada uno tendrá su cama
   for (const h of village.huts) beds += w.get(h, 'Structure').beds;
   const pending = grid.planList.filter(i => grid.plan[i] === BUILD.HUT && grid.planOwner[i] === (village.id ?? 0)).length;
+  settleDown(grid, village, people, beds, tick);
   const camped = w.get(village.storage, 'Structure')?.kind !== 'stash';    // modo Dios: primero el campamento, después las chozas
-  if (camped && village.auto !== false && people + 2 > beds + pending * BEDS_PER_HUT && pending < 1 + Math.floor(people / 12)) {   // un pueblo grande levanta varias a la vez; desde cero las traza el jugador
+  if (camped && village.auto !== false && people + 2 > beds + pending * BEDS_PER_HUT && pending < 1 + Math.floor(people / 12) + (people - beds >= 5 ? 1 : 0)) {   // un pueblo grande levanta varias a la vez; desde cero las traza el jugador
     const over = landSite(grid, village, tick), site = over ?? hutSite(grid, village);   // si quien manda se anima, del otro lado de la frontera (encroach.js)
     if (site && placePlan(grid, site[0], site[1], BUILD.HUT, village.id ?? 0) && over) startGrab(grid, village, site[1] * grid.w + site[0], tick);
   }

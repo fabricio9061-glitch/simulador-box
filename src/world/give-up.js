@@ -14,7 +14,7 @@ import { mindOf } from '../ai/mind.js';
 import { nameOf } from './family.js';
 import { FARM, fieldOwner } from './farm.js';
 import { BUILD, KINDS, bigKind, demolish } from './build.js';
-import { dirty } from './clearing.js';
+import { dirty } from './clearing.js?v=440';
 import { dangerAt } from './danger.js';
 import { FIELD_R, chooseField, landField } from './townplan.js';
 import { grabAt } from './encroach.js?v=440';

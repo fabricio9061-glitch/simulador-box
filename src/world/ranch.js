@@ -131,7 +131,7 @@ export function penWithRoom(grid, x, y) {
 // La aldea traza sola un corral (cerca con una puerta) cuando ya tiene gente para cuidarlo, y otro más cuando se llena.
 // El sitio: un claro cerca del pueblo, si se puede en su territorio, y lejos de las camas, con la puerta mirando al centro. La forma, en pen-shape.js.
 export function planPens(w, grid, village, tick, adults) {
-  if (tick % 300 || village.auto === false || !village.center || adults < 4 || (village.huts?.length ?? 0) < 2) return null;
+  if (tick % 300 || village.auto === false || !village.center || adults < 4 || !village.rooted) return null;
   const vid = village.id ?? 0, [cx, cy] = village.center;
   if (grid.planList.some(i => (grid.plan[i] === BUILD.FENCE || grid.plan[i] === BUILD.GATE) && grid.planOwner[i] === vid)) return null;   // ya hay uno en obra
   const mine = pensOf(grid, village);

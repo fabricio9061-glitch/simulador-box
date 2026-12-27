@@ -11,7 +11,7 @@ const nav=await chromium.launch(),pag=await nav.newPage({viewport:{width:900,hei
 await pag.addInitScript(seed=>{window.claude={hot:{data:{seed}}}},+semilla);
 await pag.goto(base+'?jugar&sprites=2d');await pag.waitForFunction(()=>window.__sb?.playing,null,{timeout:120000});
 const sitios=await pag.evaluate(async gs=>{
-  const S=__sb;S.clock.speed=0;const g=S.grid,W=g.w,H=g.h;
+  const S=__sb;S.clock.speed=0;window.requestAnimationFrame=()=>0;const g=S.grid,W=g.w,H=g.h;
   // el módulo que usa el juego
   const c=[];for(let y=8;y<H-8;y+=2)for(let x=8;x<W-8;x+=2){let n=0;for(let b=-7;b<=7;b+=1)for(let a=-7;a<=7;a+=1){const k=(y+b)*W+x+a;if(g.inside(x+a,y+b)&&g.passable(x+a,y+b)&&[4,5,6].includes(S.map.bio[k]))n++}if(n>150)c.push([n,x,y])}
   c.sort((a,b)=>b[0]-a[0]);const out=[];
