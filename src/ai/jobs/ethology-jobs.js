@@ -10,6 +10,8 @@ import { tileOf } from '../senses.js';
 import { closeIn, muzzleOf, treeFood, FEET } from '../reach.js';
 import { mindOf, dangerAt, remember } from '../mind.js';
 import { coverAt, shelterAt } from '../../world/animal-life.js';
+import { coldAt } from '../../world/frost.js';
+import { warmOf } from '../../world/cold-blood.js?v=443';
 import { groupOf, rankOf, kin } from '../herd.js';
 import { vitalOf } from '../vitality.js';
 import { noteMark } from '../territory.js';
@@ -367,19 +369,19 @@ export const ETHOLOGY_JOBS = {
     label: 'Busca un lugar al sol',
     start(ctx, e, job) {
       const { w, grid } = ctx, b = w.get(e, 'Brain');
-      const s = pick(ctx, e, 6, (x, y, d) => -shelterAt(grid, x, y) * 2 - (grid.grass[y * grid.w + x] ?? 0) * 0.6 - d * 0.08 - dangerAt(b, x, y) - (grid.lakeWet?.[y * grid.w + x] ? 5 : 0), true);
+      const s = pick(ctx, e, 6, (x, y, d) => -shelterAt(grid, x, y) * 2 - (grid.grass[y * grid.w + x] ?? 0) * 0.6 - d * 0.08 - dangerAt(b, x, y) - (grid.lakeWet?.[y * grid.w + x] ? 5 : 0) - (coldAt(grid, x, y) ? 6 : 0), true);
       job.t = 0; job.ok = !!s && goTo(ctx, e, s[0], s[1], { maxNodes: 500 });
     },
     step(ctx, e, job) {
       const { w, tick, grid } = ctx, b = w.get(e, 'Brain');
-      if (!job.ok) { b.warmUntil = tick + 300; return 'FAIL'; }
+      if (!job.ok) { b.noSun = tick + 300; return 'FAIL'; }
       if (walking(ctx, e)) return 'RUNNING';
       if (!job.down) { job.down = true; count(grid, 'solSerpiente'); }
       b.resting = true; job.label = 'Estirada al sol, entrando en calor';
       if (b.digest && b.digest > tick) b.digest--;                      // al sol la digestión va más rápido
-      return ++job.t > 260 ? 'DONE' : 'RUNNING';
+      return ++job.t > 600 || warmOf(b) > 0.9 ? 'DONE' : 'RUNNING';
     },
-    end(ctx, e, job) { const b = ctx.w.get(e, 'Brain'); b.resting = false; if (job.t > 0) b.warmUntil = ctx.tick + Math.round(TPD * 0.5 * Math.min(1, job.t / 200)) + 100; },
+    end(ctx, e, job) { const b = ctx.w.get(e, 'Brain'); b.resting = false; if (job.t > 0) b.noSun = ctx.tick + 200; },
   },
   // El zorro (o la víbora) que ve a la pata arrastrando un ala: presa fácil. La sigue... y ella vuela.
   Lured: {

@@ -2,6 +2,7 @@ import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { dryAir } from '../world/desert.js';
 import { hungerMul, tireMul, healMul } from '../ai/vitality.js';
+import { thrift } from '../world/cold-blood.js?v=443';
 
 // Hambre y energía bajan con el tiempo; dormir recupera energía. Vacías, dañan la salud.
 export function needsSystem(w, rainNow = false, grid = null, night = false) {
@@ -9,7 +10,7 @@ export function needsSystem(w, rainNow = false, grid = null, night = false) {
     const n = w.get(e, 'Needs'), sp = SPECIES[w.get(e, 'Species').id];
     const g = w.get(e, 'Genes'), brain = w.get(e, 'Brain'), running = w.get(e, 'Mover')?.run;
     const vit = w.has(e, 'Vital');                                     // enfermo gasta más; viejo se cansa antes (ai/vitality.js)
-    const hungerRate = (vit ? hungerMul(w, e) : 1) / (sp.hungerDays * TICKS_PER_DAY), energyRate = 1 / (sp.energyDays * TICKS_PER_DAY * g.stamina);
+    const hungerRate = (vit ? hungerMul(w, e) : 1) * (brain?.warm == null ? 1 : thrift(brain)) / (sp.hungerDays * TICKS_PER_DAY), energyRate = 1 / (sp.energyDays * TICKS_PER_DAY * g.stamina);
     const save = brain?.asleep && brain.job?.huddle ? 0.85 : 1;       // apiñados en el frío: se dan calor y gastan menos
     if (brain.asleep) {
       n.hunger -= hungerRate * 0.5 * save;
