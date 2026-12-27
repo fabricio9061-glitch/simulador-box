@@ -11,18 +11,19 @@
 // · Después la hembra busca tierra pelada al sol, cava un pozo, entierra de 3 a 6 huevos y no vuelve. El
 //   calor de la tierra decide si nacen hembras o machos. Los zorros, los jabalíes y las serpientes desentierran nidos,
 //   sobre todo las primeras noches, cuando todavía se huelen.
+import { tipOver } from './turtle-hand.js?v=467';
 import { homeward, goingHome, dislike, rate, WORTH } from './habitat.js';
-import { SNAKES, isSnake } from '../data/snake-kinds.js?v=465';
+import { SNAKES, isSnake } from '../data/snake-kinds.js?v=467';
 import { restless, setOff, settle, leg, tallyMove } from '../ai/moving.js';
 import { smellsNest } from '../ai/jobs/dig-nest.js';
 import { pounceOn } from './bite.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=465';
+import { YEAR } from '../core/calendar.js?v=467';
 import { floatText, burst } from '../core/fx.js';
 import { B, isWood } from './biomes.js';
 import { fed } from './vitals.js';
 import { coldAt } from './frost.js';
-import { freezing, heatSay, isCold, offSnow, pace } from './cold-blood.js?v=465';
+import { freezing, heatSay, isCold, offSnow, pace } from './cold-blood.js?v=467';
 import { clamp, hunterName, nearestLand } from './critters.js';
 import { scared, attacked, die, notices, fleeScale, mindOfC } from './critter-mind.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
@@ -241,12 +242,13 @@ function ram(grid, rng, o, tick, env) {
   if (--o.t > 0 || (o.uid ?? 0) > (c.uid ?? 0) && c.t > 0) return;
   const [win, lose] = contest(o, c, tick, rng);
   win.s = 'walk'; win.t = 40; win.tx = win.x; win.ty = win.y; win.mt = lose.mt = null; win.duels = (win.duels ?? 0) + 1;
-  if (rng() < 0.4) { turnOver(grid, lose, tick); lose.flipBy = 1; say(grid, 'tortflip', tick, 600, lose.x, lose.y - 0.8, '¡La dio vuelta!', '#ffd890'); }
+  if (rng() < 0.4) { turnOver(grid, lose, tick, env); lose.flipBy = 1; say(grid, 'tortflip', tick, 600, lose.x, lose.y - 0.8, '¡La dio vuelta!', '#ffd890'); }
   else { lose.s = 'walk'; lose.t = 0; const a = Math.atan2(lose.y - win.y, lose.x - win.x); if (!goTo(grid, lose, lose.x + Math.cos(a) * 6, lose.y + Math.sin(a) * 6)) { lose.tx = lose.x; lose.ty = lose.y; } }
 }
-function turnOver(grid, o, tick) { o.s = 'flip'; o.t = 0; o.via = null; o.next = null; o.pose = null; o.z = 0; o.flipAt = tick; tally(grid, 'tortugaPatasArriba'); }
+function turnOver(grid, o, tick, env) { o.s = 'flip'; o.t = 0; o.tip = 0; o.via = null; o.next = null; o.pose = null; o.z = 0; o.flipAt = tick; tally(grid, 'tortugaPatasArriba'); env.news('Una tortuga de tierra quedó patas arriba: la podés ayudar con la Mano'); }
 // Patas para arriba: estira el cuello, se hamaca y patalea hasta darse vuelta. Al rayo del sol, si tarda, se muere.
 function flipped(grid, rng, o, tick, env) {
+  if (o.tip) { tipOver(o, 0.12); return; }                               // la está ayudando la mano de quien juega
   o.t++;
   if (o.t % 20) return;
   if (grid.hot && env.hour > 11 && env.hour < 16 && !env.wet && shade(grid, o.x, o.y) < 0.6 && o.t > 600) { o.vh = Math.max(0, (o.vh ?? 1) - 0.015); if (o.vh <= 0) { die(o, 'calor'); return; } }
@@ -300,7 +302,7 @@ function fall(grid, rng, o, tick, env) {
   o.vh = Math.max(0.05, (o.vh ?? 1) - 0.3 * high);
   if (e) attacked(o, o.x, o.y, tick, 'eagle');
   o.survived = (o.survived ?? 0) + 1;
-  if (rng() < 0.5) turnOver(grid, o, tick); else { o.s = 'shell'; o.t = 250; }
+  if (rng() < 0.5) turnOver(grid, o, tick, env); else { o.s = 'shell'; o.t = 250; }
   say(grid, 'tortsafe', tick, 300, o.x, o.y - 0.8, 'El caparazón aguantó el golpe', '#c8f0b0');
 }
 
@@ -423,7 +425,7 @@ export function releaseTortoise(grid, list, x, y, rng, tick, swam = '') {
 const DOING = {
   bask: 'tomando sol con las patas estiradas, para entrar en calor', graze: 'comiendo pasto a mordiscos', eat: 'comiendo bayas de las ramas bajas', rest: 'descansando',
   sleep: 'durmiendo, con la cabeza guardada', bed: 'buscando una mata donde pasar la noche', shell: '¡metida en el caparazón! Espera que se vaya el peligro',
-  flip: '¡patas para arriba! Se hamaca para darse vuelta', dig: 'cavando un pozo con las patas de atrás para poner sus huevos',
+  flip: '¡patas para arriba! Se hamaca para darse vuelta. Podés ayudarla con la Mano, en Divinidad', dig: 'cavando un pozo con las patas de atrás para poner sus huevos',
   hib: 'enterrada, durmiendo', court: 'siguiendo a una hembra y dándole topetazos', ram: 'chocando el caparazón contra otro macho',
   help: 'empujando a una que está patas para arriba', carried: '¡en las garras de un águila!', fall: '¡cayendo!', walk: 'caminando despacio', sip: 'tomando agua',
 };
@@ -439,6 +441,7 @@ export function tortoiseText(c) {
   if (c.survived) out.push(`Un águila la soltó desde el aire y aguantó${c.survived > 1 ? ` (${c.survived} veces)` : ''}`);
   if (c.duels) out.push(`Le ganó ${n(c.duels, 'una pelea', 'peleas')} a topetazos a ${a}`);
   if (c.helped) out.push('Otra tortuga la ayudó a darse vuelta');
+  if (c.hands) out.push(`La ayudaste ${n(c.hands, 'una vez', 'veces')} a darse vuelta con la mano`);
   if (c.helps) out.push(`Ayudó ${n(c.helps, 'una vez', 'veces')} a otra que estaba patas para arriba`);
   if (c.laidY != null) out.push('Ya puso huevos');
   return out.join(' · ');

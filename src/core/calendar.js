@@ -9,7 +9,7 @@ import { TICKS_PER_DAY } from './time.js';
 
 export const PHASES = 4, PHASE_DAYS = 2;                                  // el año se parte en 4 tandas de estos días
 export const YEAR_DAYS = PHASES * PHASE_DAYS, YEAR = YEAR_DAYS * TICKS_PER_DAY;
-// El año duró 24 días hasta la v465; las partidas de entonces se pasan a este calendario al abrirlas (year-change.js).
+// El año duró 24 días hasta la v466; las partidas de entonces se pasan a este calendario al abrirlas (year-change.js).
 export const OLD_YEAR_DAYS = 24;
 export const HOUR = TICKS_PER_DAY / 24;                                   // pasos que tiene una hora
 export const phaseOf = tick => Math.floor(tick / TICKS_PER_DAY / PHASE_DAYS) % PHASES;

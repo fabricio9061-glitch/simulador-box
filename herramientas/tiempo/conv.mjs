@@ -6,7 +6,7 @@ const nav=await chromium.launch();
 for(const sv of saves){const pag=await nav.newPage();const er=[];pag.on('pageerror',e=>er.push(String(e.stack).slice(0,300)));
 await pag.goto(`http://127.0.0.1:${s.address().port}/?jugar&sprites=2d`);await pag.waitForFunction(()=>window.__sb?.playing,null,{timeout:180000});await pag.evaluate(()=>{__sb.clock.speed=0;window.requestAnimationFrame=()=>0;});
 const txt=fs.readFileSync(sv,'utf8'),old=JSON.parse(txt),A={};for(const c of old.critters.list)if(c.agemax){const a=A[c.k]??={n:0,r:0};a.n++;a.r+=c.age/c.agemax}
-const look=()=>pag.evaluate(()=>{const A={};let p=0;for(const c of __sb.grid.critters)if(!c.gone&&c.agemax){const a=A[c.k]??={n:0,r:0,by:0};a.n++;a.r+=c.age/c.agemax;a.by+=c.bredYear??0}for(const e of __sb.world.query('Person','Health'))p++;return{A,p,old:JSON.stringify(__sb.stats.deaths),clock:document.querySelector('#clockTxt').textContent}});
+const look=()=>pag.evaluate(()=>{const A={};let p=0;for(const c of __sb.grid.critters)if(!c.gone&&c.agemax){const a=A[c.k]??={n:0,r:0,by:0};a.n++;a.r+=c.age/c.agemax;a.by+=c.bredYear??0}for(const e of __sb.world.query('Person','Health'))p++;return{A,p,old:JSON.stringify(__sb.stats.deaths),clock:document.querySelector('#clockTxt').innerText}});
 await pag.evaluate(t=>{__sb.load(t);__sb.clock.speed=0},txt);await pag.evaluate(()=>__sb.simulate(3));const b=await look();
 for(let i=0;i<+dias*12;i++)await pag.evaluate(()=>__sb.simulate(300));const c=await look();
 console.log(sv,'personas',b.p,c.p,b.clock,c.clock,er);console.log(b.old);console.log(c.old);
