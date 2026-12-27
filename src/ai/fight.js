@@ -32,6 +32,7 @@ export const DEFENSE = {
   pig: { hit: 6, did: 'me mordió', ally: 0.4, male: 10, maleDid: 'me clavó los colmillos' },   // el cerdo que se hace salvaje echa colmillos
   cerdoli: { hit: 9, did: 'me mordió', ally: 0.45, male: 12, maleDid: 'me clavó los colmillos' },
   cow: { hit: 8, did: 'me embistió', ally: 0.4 },
+  ratel: { hit: 13, did: 'me mordió y no me soltaba' },
   elephant: { hit: 60, did: 'me tiró al suelo de un trompazo', ally: 0.7 },
   deer: { hit: 6, did: 'me pateó', male: 11, maleDid: 'me embistió con las astas' },
   goat: { hit: 4, did: 'me dio con los cuernos', male: 6 },
@@ -100,7 +101,9 @@ export function hurtF(w, x, dmg, cause) {
   return false;
 }
 // El veneno: a los grandes les sigue doliendo un rato (systems/needs.js lo va descontando); a las criaturas, de una.
+const TOUGH = { ratel: 0.1, meerkat: 0.25 };                              // a estos el veneno les hace muy poco
 function poisonF(w, x, v, by = 'serpiente') {
+  v *= TOUGH[idF(w, x)] ?? 1;
   if (!(v > 0)) return false;
   if (isE(x)) { const h = w.get(x, 'Health'); if (h) { h.venom = Math.round(((h.venom ?? 0) + v) * 10) / 10; h.venomBy = by; } return false; }
   return hurtF(w, x, v, by);

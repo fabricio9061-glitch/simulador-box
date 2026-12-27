@@ -24,7 +24,7 @@ import { noneLeft } from '../world/quarry.js';
 import { mineScore } from '../world/coal-mine.js';
 import { fishes } from '../world/fishing.js';
 import { WHALER_COST } from '../data/harvest.js';
-import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=386';
+import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=387';
 import { workFactor } from '../world/society.js';
 import { hostilesNear, WEAPONS, yielded } from '../world/military.js';
 import { wantedRecipe } from '../world/workshops.js';
@@ -42,6 +42,8 @@ import { KEEP, myKill } from './larder.js';
 import { contesting, waiting } from './spoils.js';
 import { ethologyScores } from './ethology.js';
 import { elephantScores } from './elephants.js';
+import { meerkatScores } from './meerkats.js';
+import { ratelScores } from './ratel.js';
 import { denScores } from '../world/fox-den.js';
 import { bearScores } from '../world/bear-den.js';
 import { humanMindScores } from './human-mind.js';
@@ -124,18 +126,18 @@ function options(ctx, e) {
     return o;
   }
   if (w.get(e, 'Livestock')?.led) return { Led: 5 };          // domada y en camino al corral
-  const eatJob = sp.diet === 'grass' ? 'Graze' : 'Hunt';
+  const eatJob = sp.diet === 'grass' ? 'Graze' : sp.diet === 'dig' ? 'Grub' : 'Hunt';   // dig: la suricata, que vive de escarbar (ai/meerkats.js)
   const eating = w.get(e, 'Brain').job?.type === eatJob;
   const milk = suckling(w, e);                                  // cría que todavía mama: los cachorros no cazan
   const smell = nearRange(sp, n);                               // lo que tiene a la vista; más lejos, solo si lo huele (Track)
   const kill = KEEP[w.get(e, 'Species').id] && !milk ? nearKill(w, e, ctx.tick) : null;   // se acuerda de su presa (ai/larder.js)
-  const foodVisible = sp.diet === 'grass' || (!milk && (!!kill || carcassNear(w, e, smell) || preyNear(w, e, smell, ctx.tick) || (sp.eatsEggs && eggNear(w, e, smell))));
+  const foodVisible = sp.diet === 'grass' || (sp.diet === 'dig' && !milk) || sp.diet !== 'dig' && (!milk && (!!kill || carcassNear(w, e, smell) || preyNear(w, e, smell, ctx.tick) || (sp.eatsEggs && eggNear(w, e, smell))));
   const napAt = (sp.napAt ?? 0.3) + (0.5 - mindOf(w, e).active) * 0.1;   // el perezoso se echa a dormir antes
   const o = {
     ...common(ctx, e, sp),
     ...animalLife(ctx, e, sp, n, restTime, milk),
     // empieza a comer con hambre; una vez comiendo, sigue hasta llenarse
-    [eatJob]: !foodVisible ? 0 : n.hunger < (eating ? 0.97 : sp.diet === 'grass' ? 0.85 : kill ? 0.8 : 0.6) ? need(n.hunger) * 1.6 + 0.2 + (kill ? 0.2 : 0) : 0,   // (su presa guardada: vuelve a comer antes de que le apriete el hambre)
+    [eatJob]: !foodVisible ? 0 : n.hunger < (eating ? 0.97 : sp.diet !== 'meat' ? 0.85 : kill ? 0.8 : 0.6) ? need(n.hunger) * 1.6 + 0.2 + (kill ? 0.2 : 0) : 0,   // (su presa guardada: vuelve a comer antes de que le apriete el hambre)
     // Energía dinámica: duermen cuando se cansan, a cualquier hora. Siesta en grupo si un vecino de la manada ya duerme.
     // Rendido (energía casi 0): se desploma a dormir aunque lo persigan.
     Sleep: n.energy < 0.04 ? 3 : n.energy < 0.1 ? 1.7 : n.energy < napAt ? 1 + (napAt - n.energy)
@@ -170,6 +172,8 @@ function options(ctx, e) {
   if (w.get(e, 'Species').id === 'bear') bearScores(ctx, e, o);  // la osera que se cava y los oseznos (world/bear-den.js)
   if (!milk) temperScores(ctx, e, o);                            // enojado o con miedo por alguien que se arrimó (ai/temper.js)
   if (w.get(e, 'Species').id === 'elephant') elephantScores(ctx, e, o);   // ramas, ducha, familia y abejas (ai/elephants.js)
+  if (w.get(e, 'Species').id === 'meerkat') meerkatScores(ctx, e, o);   // centinela, niñera, sol y serpientes (ai/meerkats.js)
+  if (w.get(e, 'Species').id === 'ratel') ratelScores(ctx, e, o);       // escarba, cambia de cama y no le escapa a nadie (ai/ratel.js)
   if (sp.roosts && !w.has(e, 'Livestock')) {
     if (o.Brood > 0) o.Sleep = n.energy < 0.04 ? 3 : 0;         // la clueca duerme sobre sus huevos (ver Brood): ni en su salida se echa en otro lado
     else if (ctx.clock.isNight && n.hunger > 0.1 && (n.thirst ?? 1) > 0.1) {   // la gallina no ve en la oscuridad: de noche no sale a picotear,

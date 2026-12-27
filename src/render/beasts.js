@@ -2,11 +2,11 @@
 // cerdo y oso. Cada uno con sus medidas, su andar, sus posturas, su cabeza y su color (el de sus genes), y lo que hace en
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=386';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=386';
-import { motion, bake, now, blink, clamp } from './rig-kit.js?v=386';
-import { babyScaled, chickPal } from './young.js?v=386';
-import { activity } from './rig.js?v=386';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=387';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=387';
+import { motion, bake, now, blink, clamp } from './rig-kit.js?v=387';
+import { babyScaled, chickPal } from './young.js?v=387';
+import { activity } from './rig.js?v=387';
 import { SPECIES } from '../data/species.js';
 
 const CREAM = '#f1ead8';
@@ -370,6 +370,35 @@ B.mouse = { W: 40, H: 22, hipX: -5.5, shX: 4.5, hipH: 5.4, shH: 5, r: [5.6, 5.4,
   head: head({ sk: [1.6, 1.4], sn: [0.8, 0.4, 1.6, 1.6, 0.8], tip: 0.5, nose: '#e88a9a', ear: ['big', 1.1], earAt: [-1.1, -1.4], eye: [0.9, 0] }),
   pal: c => pal(c, { belly: mix(c, CREAM, 0.6), paw: '#e8a8b0', farPaw: '#c88a90', far: shade(c, 0.8), near: c, inEar: '#e8a8b0' }) };
 
+// suricata: cuerpo largo y fino, cabeza ancha de hocico afilado, antifaz oscuro, rayas en el anca y cola fina de punta negra. De centinela
+// se para derecha sobre las patas de atrás, con la cola de apoyo y las manos colgando sobre la panza.
+const K_TAIL = { rest: [2.6, 2.5, 2.5, 2.6, 2.7, 2.8], run: [3.0, 3.05, 3.1, 3.1, 3.1, 3.1], up: [2.1, 1.95, 1.85, 1.8, 1.8, 1.8], high: [-1.9, -1.7, -1.6, -1.6, -1.6, -1.6], lie: [2.7, 3, 3.1, 3.2, 3.3, 3.4], curl: [2.2, 1.4, 0.6, 0.2, 0, 0] };
+B.meerkat = { W: 44, H: 40, hipX: -5, shX: 4.6, hipH: 8.6, shH: 8.2, r: [3.5, 3.2, 3, 2.8], bk: [0.04, 0.06, 0, 0], neck: [2, -2.6], neckR: 2.1, headR: 2.3, fur: { n: 0.2, e: 0.2, s: 1.6 },
+  legs: legs(-5, 4.6, { a: 3.3, c: 2, w: 3, w2: 2, paw: 2 }, { a: 3.3, c: 1.4, w: 2, w2: 2, paw: 2 }),
+  gaits: { walk: TROT(4, 1.2), run: GALLOP(9, 2) },
+  tail: { root: [-2.9, -0.4], n: 6, len: 1.9, w: [2, 2, 1, 1, 1, 1], rest: K_TAIL.rest, k: 6, grav: 24, col: (i, n) => (i >= n - 1 ? '#2a211c' : null) },
+  pose: { ...poses(K_TAIL, { head: [2.2, -2], gy: 8, gf: 0.85, sh: 0.55, sf: 0.42 }),
+    tall: { h: 1.0, f: 2.35, dx: [0, -6.6], legs: 'rear', hand: [0.6, 3.2], head: [0.8, -3.4], snout: -0.05, tail: K_TAIL.up },
+    mob: { h: 1.25, f: 1.3, head: [2.4, -1.5], snout: 0.2, tail: K_TAIL.high, fast: true } },
+  head: head({ sk: [2.3, 2.1], sn: [1.2, 0.5, 2.9, 1.8, 0.9], tip: 0.7, nose: '#2a1c18', ear: ['big', 0.7], earAt: [-1.7, -0.2], eye: [1, -0.4], iris: '#3a2a20',
+    mid: (B, P, x, y, a) => { const [dx, dy] = rot(a * 0.5, 0.9, -0.4), c = P.col.mask; R(Math.round(x + dx - 1.5), Math.round(y + dy - 0.5), 3, 2, c); } }),   // el antifaz
+  spotsOf: q => [0, 1, 2, 3, 4].map(i => [1.4 + i * 1.7 + (q * 7 % 1) * 0.4, -0.75, 0.75, null]),   // las rayas del lomo, del medio para atrás
+  neckCol: { bellyAt: 0.1 },
+  pal: c => pal(c, { belly: mix(c, CREAM, 0.6), muzzle: mix(c, CREAM, 0.55), near: c, far: shade(c, 0.74), paw: shade(c, 0.8), farPaw: shade(c, 0.6), ear: '#3a2c24', inEar: '#2a201c', earFar: '#3a2c24', mask: '#3a2a22', spot: shade(c, 0.7) }) };
+
+// tejón de la miel: bajo, ancho y chato, negro con un manto claro de la frente a la cola, patas cortas y fuertes con garras largas y
+// orejas que casi no se ven. Enojado, eriza el manto y para la cola.
+const Z_TAIL = { rest: [2.5, 2.6, 2.7, 2.8], run: [2.9, 2.9, 3, 3], up: [-2.0, -1.8, -1.7, -1.6], lie: [2.8, 3, 3.1, 3.2] };
+B.ratel = { W: 48, H: 26, hipX: -6.4, shX: 6, hipH: 6.6, shH: 6.4, r: [4.1, 4.1, 4.1, 3.9], bk: [0.02, 0.04, 0.02, 0.02], neck: [2.6, -0.6], neckR: 3.2, headR: 2.6, fur: { n: 0.3, e: 0.3, s: 1.8 },
+  legs: legs(-6.2, 6, { a: 2.5, c: 1.6, w: 3, w2: 3, paw: 3 }, { a: 2.5, c: 1.4, w: 3, w2: 3, paw: 3 }),
+  gaits: { walk: TROT(4, 1.2), run: GALLOP(8, 2) },
+  tail: { root: [-3.6, -1.2], n: 4, len: 1.7, w: [3, 3, 3, 2], rest: Z_TAIL.rest, k: 8, grav: 18, bush: true, col: (i, n) => (i >= n - 1 ? '#1c1817' : null) },
+  pose: { ...poses(Z_TAIL, { head: [3, 0], walkHead: [3.6, 0.8], alertHead: [2.4, -2], gy: 8, gf: 0.86, sh: 0.6, sf: 0.5 }) },
+  head: head({ sk: [2.8, 2.4], sn: [1.4, 0.7, 2.9, 2.6, 1.9], tip: 0.55, nose: '#15110f', ear: null, eye: [1.4, 0.2], glint: '#d8d0c4',
+    mid: (B, P, x, y, a) => { const m = P.col.mantle, [dx, dy] = rot(a * 0.5, -0.6, -2); R(Math.round(x + dx - 1.5), Math.round(y + dy), 4, 1, m); R(Math.round(x + dx - 2), Math.round(y + dy + 1), 3, 1, P.col.mantle2); } }),
+  neckCol: { backAt: -0.1 },
+  pal: (c, spot) => pal(c, { back: spot, backAt: -0.12, base: c, belly: shade(c, 0.8), bellyAt: 0.8, muzzle: mix(c, '#4a403a', 0.3), near: c, far: shade(c, 0.7), limb: c, limb2: c, paw: shade(c, 0.85), farPaw: shade(c, 0.6), mantle: spot, mantle2: shade(spot, 0.8), rim: '#0f0c0c' }) };
+
 // gallina: dos patas; el cuerpo es un huevo con el ala encima y la cola parada; la cabeza se queda quieta en el aire
 // mientras el cuerpo avanza y después se adelanta de golpe (cabeceo); picotea el suelo; al huir aletea
 const CH_TAIL = { rest: [-2.2, -2.0], run: [-2.6, -2.8], lie: [-2.4, -2.4] };
@@ -408,7 +437,7 @@ function patches(q, n, a, b) { const r = rng(q), S = []; for (let i = 0; i < n; 
 function streaks(q) { const r = rng(q), S = []; for (let j = 0; j < 2; j++) for (let i = 0; i < 5; i++) S.push([2 + i * 4.4 + j * 2 + r(), -0.5 + j * 0.62, 1.5, null]); return S; }   // el jabalí bebé: pintas claras en hileras
 function dots(q, n) { const r = rng(q), S = []; for (let i = 0; i < n; i++) S.push([3 + r() * 13, -0.55 + r() * 0.5, 0.5, null]); return S; }
 
-const MODE = { ...WOLF_MODE, held: 'held', snarl: 'bite', graze: 'graze', root: 'root', eat: 'browse', butt: 'butt', peck: 'peck', flat: 'flat', low: 'low', listen: 'listen', leap: 'leap', rear: 'rear', rub: 'rear', scrape: 'stand', lick: 'lick', reach: 'reach', crow: 'crow', proud: 'proud', wash: 'wash', dust: 'lie', feed: 'eat' };
+const MODE = { ...WOLF_MODE, tall: 'tall', mob: 'mob', held: 'held', snarl: 'bite', graze: 'graze', root: 'root', eat: 'browse', butt: 'butt', peck: 'peck', flat: 'flat', low: 'low', listen: 'listen', leap: 'leap', rear: 'rear', rub: 'rear', scrape: 'stand', lick: 'lick', reach: 'reach', crow: 'crow', proud: 'proud', wash: 'wash', dust: 'lie', feed: 'eat' };
 // El pelaje de invierno (world/winter-coat.js): '#rrggbb~n', de 1 a 8. Empieza por las patas, sigue por la cara y los flancos, y el
 // lomo es lo último: a medio mudar tiene manchas blancas.
 const WHITE = '#f4f5f4', SNOW_AT = { paw: 0, farPaw: 0, sock: 0, farSock: 0, limb2: 0.05, muzzle: 0.05, cheek: 0.15, belly: 0.1, limb: 0.2, near: 0.25, ear: 0.3, earFar: 0.3, inEar: 0.3, far: 0.3, crown: 0.35, head: 0.35, base: 0.4, back: 0.55 };
@@ -452,7 +481,7 @@ export function beastBody(e, o) {
   s.pick = !!o.pick; s.fps = o.fps ?? 30;
   const Bd = s.body, act = activity(sp, o.brain, o.mover);
   let mode = MODE[act] ?? 'stand';
-  if (sp !== 'wolf' && sp !== 'fox' && sp !== 'bear' && mode === 'eat') mode = 'browse';
+  if (sp !== 'wolf' && sp !== 'fox' && sp !== 'bear' && sp !== 'ratel' && mode === 'eat') mode = 'browse';
   if (o.wet && act !== 'drink') mode = 'swim';
   const face = o.face ?? 1;
   if (s.face !== face) { s.face = face; Bd.legs.forEach((L, i) => { L.plant = Bd.trk + P.legs[i].x; L.air = false; }); }   // se dio vuelta: pisa de nuevo
@@ -473,6 +502,7 @@ export function beastBody(e, o) {
   // la mente manda: si vigila mientras pasta, levanta la cabeza
   const scan = o.brain?.job?.scan;
   if ((mode === 'graze' || mode === 'root') && scan) mode = 'alert';
+  if (sp === 'meerkat' && mode === 'alert') mode = 'tall';                 // para mirar lejos, se para
   if (mode === 'alert' && o.brain?.job?.tall && P.pose.tall) mode = 'tall';   // la liebre se para en dos patas para que el cazador sepa que lo vio
   if (sp === 'chicken') {                                                // la gallina: picotea, cabecea y aletea al huir
     if (act === 'peck' || (mode === 'stand' && now(s, 'peck', t, 2, 7, 0.25) >= 0)) mode = now(s, 'pk', t, 0.3, 1.1, 0.22) >= 0 || act !== 'peck' ? 'peck' : 'stand';

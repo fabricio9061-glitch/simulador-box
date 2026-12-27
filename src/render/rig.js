@@ -45,6 +45,8 @@ const SP = {
   elephant: { walk: [WALK, 5, 1], run: [WALK, 7, 1], breath: 3.4, nerv: 0.4, tail: 'flag', ears: true },
   cerdoli: { walk: [TROT, 4, 1], run: [GALLOP, 6, 2], breath: 2.7, nerv: 0.6, tail: 'chain', a0: Math.PI, wiggle: true },
   bear: { walk: [AMBLE, 5, 1], run: [GALLOP, 7, 2], breath: 3.6, nerv: 0.2 },
+  meerkat: { walk: [TROT, 4, 1], run: [GALLOP, 6, 2], breath: 1.1, nerv: 1, tail: 'chain', a0: 2.6 },
+  ratel: { walk: [TROT, 4, 1], run: [GALLOP, 6, 2], breath: 2.2, nerv: 0.4, tail: 'chain', a0: 2.6 },
 };
 
 // Lo propio de cada especie (ai/ethology.js), hecho postura. Mientras camina hacia el lugar, camina.
@@ -71,6 +73,13 @@ const OWN = {
   Browse: (sp, j, mv) => mv ? null : sp === 'goat' ? 'rear' : 'reach',
   DustBath: (sp, j, mv) => mv ? null : 'dust',
   EatBranch: (sp, j, mv) => mv ? null : j.push ? 'butt' : j.down ? 'graze' : 'reach',   // el elefante (ai/elephants.js)
+  Grub: (sp, j, mv) => mv ? null : j.eat ? 'tear' : j.t ? 'dig' : 'sniff',   // las que escarban (ai/meerkats.js, ai/ratel.js)
+  Sentinel: (sp, j, mv) => mv ? null : 'tall',
+  Babysit: (sp, j, mv) => mv ? null : j.sit ? 'lie' : 'tall',
+  SunBath: (sp, j, mv) => mv ? null : 'tall',
+  Mob: (sp, j, mv) => mv && !j.close ? null : 'mob',
+  GivePup: (sp, j, mv) => mv ? null : 'feed',
+  FaceOff: (sp, j, mv) => mv ? null : 'snarl',
   TrunkBath: (sp, j, mv) => mv ? null : 'spray',
   Vigil: (sp, j, mv) => mv ? null : 'touch',
   Greet: (sp, j, mv) => mv ? null : 'touch',

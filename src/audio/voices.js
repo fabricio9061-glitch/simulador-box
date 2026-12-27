@@ -120,6 +120,9 @@ const V = {
     cold(I, r) { const P = person(I); return series(5, 0.03, () => [speak(P, r, ['u'], { tune: [1.2], len: [0.05], air: 0.5 }), 0.7]); },
     baby(I, r) { return V.human.laugh({ ...I, young: true }, r); },
   },
+  meerkat: { call: (I, r) => chirps(I, r, 2, 1500, 0.09, 0.12), happy: (I, r) => chirps(I, r, 5, 900, 0.05, 0.03), baby: (I, r) => chirps(I, r, 5, 2300, 0.08, 0.05), angry: (I, r) => growl(I, r, 210, 0.4, 1.6),
+    alarm: (I, r) => series(4, 0.09, () => [bark(I, r, 820, 0.09, 1.5, 0.3)]) },   // ladriditos cortos
+  ratel: { call: (I, r) => series(3, 0.12, () => [grunt(I, r, 88, 0.12, 1.1)]), angry: (I, r) => growl(I, r, 105, 0.9, 1.15, { roar: 0.4 }), alarm: (I, r) => growl(I, r, 110, 0.5, 1.15), hurt: (I, r) => squeal(I, r, 600, 0.4) },
   elephant: {                                                            // ronca tan grave que casi no se oye; cuando se enoja, barrita
     call: (I, r) => mix([[0, growl(I, r, I.young ? 46 : 27, 2.6, 0.5)], [0.2, growl(I, r, I.young ? 60 : 34, 1.8, 0.55), 0.5]]), alarm: (I, r) => trumpet(I, r, 0.9), angry: (I, r) => mix([[0, trumpet(I, r, 1.3)], [1.35, growl(I, r, 40, 0.9, 0.5), 0.8]]),
     hurt: (I, r) => trumpet(I, r, 0.7), baby: (I, r) => trumpet({ ...I, young: true }, r, 0.4), happy: (I, r) => trumpet(I, r, 0.35), sleep: (I, r) => breathOf(I, r, 3, 260),

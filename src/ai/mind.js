@@ -55,7 +55,7 @@ export function traitWords(mind, female, max = 3) {
 
 // Qué tan atento vive cada especie (la gallina, el conejo y el ciervo levantan la cabeza mucho más que la vaca o el oso);
 // el carácter lo mueve para un lado o para el otro.
-const VIGIL = { cow: 0.25, sheep: 0.5, chicken: 0.8, wolf: 0.4, fox: 0.7, rabbit: 1, mouse: 1, snake: 0.3, deer: 0.9, goat: 0.6, boar: 0.5, pig: 0.3, cerdoli: 0.4, elephant: 0.3, bear: 0.2 };
+const VIGIL = { meerkat: 0.95, ratel: 0.2, cow: 0.25, sheep: 0.5, chicken: 0.8, wolf: 0.4, fox: 0.7, rabbit: 1, mouse: 1, snake: 0.3, deer: 0.9, goat: 0.6, boar: 0.5, pig: 0.3, cerdoli: 0.4, elephant: 0.3, bear: 0.2 };
 export const vigilance = (w, e) => clamp((VIGIL[w.get(e, 'Species').id] ?? 0.5) + (mindOf(w, e).nervous - 0.5) * 0.6 + stressOf(w, e) * 0.45, 0, 1);   // con los nervios de punta, levanta más la cabeza (y come menos)
 
 // ---- sentidos ----
@@ -90,8 +90,9 @@ export function hearRange(w, e, noise = 7, mind = mindOf(w, e)) {
 export function sightOf(w, e, mind = mindOf(w, e)) {
   const sp = SPECIES[w.get(e, 'Species').id], job = w.get(e, 'Brain').job, m = w.get(e, 'Mover');
   let r = sp.sight * (0.85 + 0.3 * mind.nervous);
-  if (job?.type === 'Graze' || job?.type === 'Drink' || job?.type === 'EatBerries') r *= job.scan ? 1.1 : job.ok && !m?.path.length ? 0.55 : 0.9;   // con la cabeza gacha
+  if (job?.type === 'Graze' || job?.type === 'Grub' || job?.type === 'Drink' || job?.type === 'EatBerries') r *= job.scan ? 1.1 : job.ok && !m?.path.length ? 0.55 : 0.9;   // con la cabeza gacha
   else if (job?.type === 'Alert') r *= 1.15;
+  else if (job?.type === 'Sentinel') r *= job.pz > 1 ? 1.7 : 1.35;      // el centinela: parado y, si puede, arriba de un termitero
   else if (m?.path.length) r *= 0.9;
   if (night && !sp.nocturnal) r *= 0.7;
   if (w.get(e, 'Health')?.scar) r *= 1 - 0.4 * w.get(e, 'Health').scar;    // se salvó de la radiación, pero le quedaron cataratas

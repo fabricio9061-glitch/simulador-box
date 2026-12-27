@@ -1,9 +1,10 @@
+import { leads } from '../ai/meerkats.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { spawnAnimal, lifeStage } from '../entities/spawn.js';
 import { inherit } from './genetics.js';
 import { breedBlock, stressedMother } from '../ai/vitality.js';
-import { radGenes, lost, sterile } from '../world/mutants.js?v=386';
+import { radGenes, lost, sterile } from '../world/mutants.js?v=387';
 import { teachYoung } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
 import { KIND as WARREN, residents, burrowOf } from '../world/warren.js';
@@ -25,6 +26,7 @@ export function canBreed(w, e, tick) {
   if (!inSeason(SPECIES[w.get(e, 'Species').id], tick)) return false;   // los que tienen su época de celo
   if (sterile(h, e)) return false;                                     // le quedó de la radiación
   if (crowded(w, e, tick)) return false;
+  if (w.get(e, 'Species').id === 'meerkat' && w.get(e, 'Sex')?.sex === 'F' && !leads(w, e)) return false;   // en el grupo cría una sola: la que manda
   if (SPECIES[w.get(e, 'Species').id].eggs && !w.has(e, 'Livestock') && broody(w, e)) return false;   // la gallina que empolla o cuida pollitos chicos no vuelve a poner
   if (w.has(e, 'Person') && !roomForBaby(w, e, tick)) return false;      // aldeanos: sin casa ni cama libre, no hay bebé
   const sp = SPECIES[w.get(e, 'Species').id];

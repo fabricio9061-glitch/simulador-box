@@ -186,6 +186,15 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - La cueva se dibuja en `render/diggings.js`, como la del cangrejo.
 - La picadura es `stepSting` en `ai/fight.js`: nunca saca más de un quinto de la vida. `Health.venomBy` dice de quién es el veneno; si un animal nuevo envenena, pasalo ahí o la ficha va a culpar a una serpiente.
 
+### Suricatas y tejón de la miel (`data/diggers.js`, `ai/meerkats.js`, `ai/ratel.js`, v387)
+
+- `data/diggers.js` agrega las dos especies a `SPECIES` y `FOODWEB`. `main.js` lo importa antes que nada: las listas que se arman al empezar ya las encuentran.
+- Los dos comen escarbando (tarea `Grub`, en `meerkats.js`). Cada pozo queda vacío dos días y medio. En el desierto el escorpión que aparece es uno de `world/scorpions.js`; en la sabana sale de la tierra.
+- Suricatas: `leads` dice quién manda (la hembra más vieja) y `systems/reproduction.js` solo deja criar a esa. Tareas propias: `Sentinel` (sube a un termitero con `job.pz`), `SunBath`, `Babysit`, `GivePup` y `Mob`.
+- Tejón: `FaceOff` lo planta frente a un cazador grande; el olor hace que el otro se retire.
+- Las madrigueras son las de `world/warren.js`, con `cap: 0` en `KIND`: no guardan comida, así que con lluvia o de noche aguantan adentro con más hambre que un conejo.
+- **Trampa:** si el tejón tiene a la suricata como presa, el grupo se pasa el día escondido. Por eso no está en su lista.
+
 ### Los elefantes (`ai/elephants.js`, v377)
 
 - Es un animal grande común (ECS, `data/species.js`): lo suyo son cinco trabajos (`EatBranch`, `TrunkBath`, `Greet`, `Vigil`, `LeaveBees`) y sus ganas (`elephantScores`), enganchados en `ai/utility.js` y `systems/ai.js`.

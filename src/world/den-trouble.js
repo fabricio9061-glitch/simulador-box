@@ -17,11 +17,11 @@ import { hash } from '../core/rng.js';
 const FADE = 5 * TPD, EYES = 7, NEAR_FIELD = 18;
 // Desde cuándo molesta. Los que comen del campo: un quinto de casilla (dos o tres visitas de las largas en pocos días). El zorro
 // y el oso: varios sustos.
-const ENOUGH = { rabbit: 0.2, mouse: 0.2, fox: 1, bear: 1 };
+const ENOUGH = { meerkat: 9, ratel: 0.8, rabbit: 0.2, mouse: 0.2, fox: 1, bear: 1 };
 // Cuánto le tira ir, comparado con las tareas de todos los días: por el trigo deja lo que hace cuando termina; por el oso, en el momento.
-const CALL = { rabbit: 0.85, mouse: 0.8, fox: 1.1, bear: 1.3 };
+const CALL = { meerkat: 0.8, ratel: 1, rabbit: 0.85, mouse: 0.8, fox: 1.1, bear: 1.3 };
 export const FILLED_DAYS = 5;
-export const WHO = { rabbit: 'conejos', mouse: 'ratones', fox: 'zorros', bear: 'oso' };
+export const WHO = { meerkat: 'suricatas', ratel: 'tejón de la miel', rabbit: 'conejos', mouse: 'ratones', fox: 'zorros', bear: 'oso' };
 export const harmOf = (o, tick) => (o.harm ?? 0) * Math.exp(-(tick - (o.harmAt ?? tick)) / FADE);
 export function addHarm(o, amt, tick) { o.harm = harmOf(o, tick) + amt; o.harmAt = tick; }
 const kindOf = o => (o.prog != null && o.bed != null ? 'bear' : o.sp ?? 'rabbit');   // la osera tiene cama
