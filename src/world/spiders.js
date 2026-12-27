@@ -31,9 +31,9 @@ import { windAt } from './scent.js';
 import { SPECIES } from '../data/species.js';
 
 const WALK = 0.016, SILK = 0.028, NEAR = 3;                             // cuánto camina por tick en el suelo y por la seda; a cuánto quiere tener a otra
-const FOOD = { fly: 0.16, butterfly: 0.3, bee: 0.3, hopper: 0.42, cricket: 0.4, termite: 0.12, ant: 0.06, spider: 0.35 };
+const FOOD = { fly: 0.24, butterfly: 0.36, bee: 0.34, hopper: 0.42, cricket: 0.4, termite: 0.12, ant: 0.06, spider: 0.35 };
 const STRONG = { fly: 0.0008, butterfly: 0.004, bee: 0.0022, hopper: 0.007, cricket: 0.006, termite: 0.0004, ant: 0.0004, spider: 0.01 };   // por tick, que se suelte
-const SEEN = { fly: 0.6, butterfly: 0.55, bee: 0.4, hopper: 0.8, cricket: 0.85, termite: 0.9, ant: 0.9, spider: 0.5 };   // que no vea los hilos y choque
+const SEEN = { fly: 0.85, butterfly: 0.55, bee: 0.4, hopper: 0.8, cricket: 0.85, termite: 0.9, ant: 0.9, spider: 0.5 };   // que no vea los hilos y choque
 const HOLLOW = new Set(['mouse', 'chicken', 'rabbit', 'snake', 'cobra', 'viper', 'boa']);   // pasan por abajo sin romperla
 const treeJitter = (x, y) => (hash(x, y, 77) - 0.5) * 5 / 16;             // el corrimiento del árbol al dibujarlo (insects.js)
 const tally = (grid, k) => { const e = grid.eth ??= {}; e[k] = (e[k] ?? 0) + 1; };
@@ -132,7 +132,7 @@ export function webCatch(grid, rng, b, tick) {
   const air = b.k === 'hopper' || b.k === 'cricket' ? b.s === 'hop' : b.k === 'ant' || b.k === 'termite' ? b.s === 'wing' : b.k === 'spider' ? b.s === 'drift' : (b.z ?? 0) > 0.08;
   if (!air) return false;
   const l = webMap(grid, tick).get(Math.floor(b.y) * grid.w + Math.floor(b.x)); if (!l) { b.by = undefined; return false; }
-  const q = l.find(q => !q.gone && Math.abs(b.y - q.y) < 0.24 && Math.hypot(b.x - q.x, (b.z ?? 0) - q.z) < q.r);
+  const q = l.find(q => !q.gone && Math.abs(b.y - q.y) < 0.5 && Math.hypot(b.x - q.x, (b.z ?? 0) - q.z) < q.r + 0.1);
   if (!q) { b.by = undefined; return false; }
   if (b.by === q.id) return false;                                       // ya la esquivó: hasta que salga de ahí no vuelve a chocar
   b.by = q.id;
@@ -155,7 +155,7 @@ function pack(grid, q, b, p, tick) {
   if (q.prey.length > 6) q.prey.shift();
   q.caught++; b.kills = (b.kills ?? 0) + 1; remember(b, 'food', q.x, q.y, tick, 0.6, p.k); tally(grid, 'aranaCaza');
 }
-export function eat(b, n) { const k = 0.45 + 0.55 * bulk(b); fed(b, n / k); if ((b.g ?? 1) < 1) b.g = Math.min(1, b.g + n / k * 0.55); }   // lo que come la hace crecer
+export function eat(b, n) { const k = 0.45 + 0.55 * bulk(b); fed(b, n / k); if ((b.g ?? 1) < 1) b.g = Math.min(1, b.g + n / k * 1.5); }   // lo que come la hace crecer
 
 // ---- pensar ----
 const mine = (grid, b) => { const q = webOf(grid, b); return q && q.own === b.sid ? q : null; };
@@ -169,6 +169,20 @@ function smellHer(grid, b) {
     const d = Math.hypot(o.x - b.x, o.y - b.y) * (q.suitor && q.suitor !== b.sid ? 1.6 : 1); if (d < bd) { bd = d; best = [o, q, d]; }
   }
   return best;
+}
+// La tela ajena que más le tienta de las que tiene cerca: la llena de presas, o la que quedó sola.
+function prize(grid, b) {
+  let best = null, bs = -9;
+  for (const o of grid.webs ?? []) { const d = Math.hypot(o.x - b.x, o.y - b.y); if (o.gone || o.built < 0.5 || o.sac || d > 8) continue; const s = Math.min(4, o.caught) * 0.25 + (o.own == null ? 1.5 : 0) - d * 0.05; if (s > bs) { bs = s; best = o; } }
+  return best;
+}
+// Desde su tela siente que otra camina cerca: tira de los hilos y la corre. El macho que viene a cortejar no cuenta, ni una mucho más grande.
+function chase(grid, b, q, tick) {
+  for (const o of grid.bugs) {
+    if (o.k !== 'spider' || o === b || o.gone || o.s !== 'walk' || o.go?.then === 'court' || o.go?.then === 'steal' || (o.foeAt ?? 0) > tick || Math.abs(o.x - q.x) > 1.6 || Math.abs(o.y - q.y) > 1.6 || weight(o) > weight(b) * 1.25) continue;
+    o.foeAt = tick + 400; o.hurry = 200; b.foe = tick + 50; q.shake = tick + 50; b.s = 'hub'; b.px = q.x + Math.sign(o.x - q.x) * q.r * 0.6; b.pz = q.z - q.r * 0.3; b.t = 60;
+    scared(o, q.x, q.y, tick, 'spider', 0.6); if (o.go?.then === 'spin' && Math.hypot(o.go.site.x - q.x, o.go.site.y - q.y) < NEAR + 1) { o.go = null; o.s = 'rest'; o.t = 5; } tally(grid, 'aranaEcha'); return;
+  }
 }
 function think(grid, rng, b, tick, env) {
   const m = mindOfC(b), q = mine(grid, b), male = b.sex === 'M' && grown(b), S = {}, vf = b.vf ?? 0.6;
@@ -186,7 +200,7 @@ function think(grid, rng, b, tick, env) {
     S.Explore = 0.3 + m.curious * 0.2 + m.active * 0.15;
     if (!male) {
       S.Weave = 0.8 + (1 - vf) * 0.3;
-      if ((b.beaten ?? 0) < tick) S.Steal = m.bold * 0.7 + (1 - vf) * 0.45 - m.nervous * 0.3;
+      if ((b.beaten ?? 0) < tick && prize(grid, b)) S.Steal = 0.6 + m.bold * 0.6 + (1 - vf) * 0.5 - m.nervous * 0.4;   // al lado hay una ya hecha: la valiente o la hambrienta la quiere
     } else S.Call = 0.65 + m.social * 0.2;
   }
   return decide(b, tick, rng, { can: Object.keys(S), night: false, extra: S });
@@ -209,13 +223,12 @@ function act(grid, rng, b, want, tick, env) {
     want = 'Explore';
   }
   if (want === 'Steal') {
-    let best = null, bs = 0.4;
-    for (const o of grid.webs ?? []) { if (o.gone || o.built < 0.5 || o.sac || Math.hypot(o.x - b.x, o.y - b.y) > 7) continue; const s = 0.3 + Math.min(4, o.caught) * 0.25 + (o.own == null ? 1.5 : 0) + rng() * 0.3 - Math.hypot(o.x - b.x, o.y - b.y) * 0.05; if (s > bs) { bs = s; best = o; } }
+    const best = prize(grid, b);
     if (best && setOff(grid, b, best.x + (b.x < best.x ? -0.4 : 0.4), best.y, 'steal', { web: best.id })) return;
     want = 'Weave';
   }
   if (want === 'Weave' && !male) {
-    for (const [, s] of sites(grid, b, b.g < 0.5 ? 5 : 7, tick).slice(0, 3)) if (setOff(grid, b, s.x, s.y, 'spin', { site: s })) return;
+    for (const [, s] of sites(grid, b, 7, tick).slice(0, 3)) if (setOff(grid, b, s.x, s.y, 'spin', { site: s })) return;
     b.lost = (b.lost ?? 0) + 1;                                          // acá no hay de dónde colgarla
     if (b.g < 0.5 && b.lost > 1 && !env.wet && !env.night) { b.lost = 0; b.s = 'drift'; b.t = 60 + Math.floor(rng() * 120); return; }
     want = 'Explore';
@@ -249,6 +262,7 @@ export function spiderStep(w, grid, rng, b, tick, env) {
   const v = SILK * (0.5 + 0.5 * bulk(b));
   const hit = b.s !== 'lay' && b.s !== 'run' && b.s !== 'wrap' && (tick + b.sid) % 5 === 0 ? stuckIn(grid, q)[0] : null;   // siente temblar los hilos
   if (hit && ((b.vf ?? 1) < 0.96 || q.prey.length < 3)) { b.s = 'run'; b.at = hit.e ?? null; b.prey = null; }
+  if ((b.s === 'hub' || b.s === 'nook' || b.s === 'guard') && (tick + b.sid) % 15 === 0) chase(grid, b, q, tick);
   switch (b.s) {
     case 'spin': {                                                       // los hilos de los costados, los rayos y la espiral, de afuera hacia el centro
       q.built = Math.min(1, q.built + 1 / 420); const p = q.built, a = p < 0.35 ? Math.floor(p * 40) * 2.4 : p * 70, r = p < 0.35 ? q.r * Math.abs(Math.sin(p * 63)) : q.r * (1 - (p - 0.35) / 0.65 * 0.85);
@@ -322,14 +336,14 @@ function ball(grid, rng, b, tick, env, q) {
     const o = grid.bugs.find(o => o !== b && o.k === 'spider' && o.s === 'ball' && !o.gone && kin(b, o) && Math.hypot(o.x - b.x, o.z - b.z) < 0.25 && (o.vf ?? 1) <= (b.vf ?? 1) + 0.35);
     if (o) devour(grid, b, o, tick, 'aranaHermana');
   }
-  if (tick >= b.out1 && !env.wet && env.hour >= 8 && env.hour < 18 && rng() < 0.004) { b.s = 'drift'; b.web = null; b.t = 50 + Math.floor(rng() * 220); tally(grid, 'aranaVuela'); }   // trepa, suelta un hilo y el viento se la lleva
+  if (tick >= b.out1 && !env.wet && env.hour >= 8 && env.hour < 18 && rng() < 0.004) { b.s = 'drift'; b.web = null; b.t = 40 + Math.floor(rng() * 120); tally(grid, 'aranaVuela'); }   // trepa, suelta un hilo y el viento se la lleva
 }
 function drift(grid, rng, b, tick) {
   const wd = grid.wind ?? windAt(grid, tick), v = 0.05 + wd.s * 0.09; b.t--;
   b.x += Math.cos(wd.a) * v + Math.sin(tick * 0.05 + b.ph) * 0.02; b.y += Math.sin(wd.a) * v + Math.cos(tick * 0.04 + b.ph) * 0.02; b.face = Math.cos(wd.a) >= 0 ? 1 : -1;
   const i = tileAt(grid, b.x, b.y);
   if (i < 0) { b.gone = true; tally(grid, 'aranaSeFue'); return; }        // se la llevó el viento, lejos de la isla
-  const ok = !wetAt(grid, i) && grid.terrainPassable(i % grid.w, (i / grid.w) | 0) && !lavaOn(grid, i);
+  const ok = !wetAt(grid, i) && !coldTile(grid, b.x, b.y) && grid.terrainPassable(i % grid.w, (i / grid.w) | 0) && !lavaOn(grid, i);
   b.z += clamp((b.t > 0 || !ok ? 1.7 : 0) - b.z, -0.02, 0.02);
   if (b.t < -500) { die(b, 'ahogada'); return; }                          // el viento la dejó mar adentro
   if (b.t <= 0 && ok && b.z <= 0.03) { b.z = 0; b.s = 'rest'; b.t = 30; }
@@ -391,7 +405,7 @@ function lay(grid, rng, b, q, tick) {
 function hatch(grid, rng, q, tick) {
   const s = q.sac, brood = nextId(grid); q.sac = null; q.shed = tick;
   for (let k = 0; k < s.n; k++) {
-    const x = q.x + s.dx, z = q.z + s.dz, b = makeSpider(grid, x + (rng() - 0.5) * 0.12, q.y, tick, rng, { z: z + (rng() - 0.5) * 0.1, s: 'ball', c: rng() < 0.75 ? s.c : Math.floor(rng() * 4), par: s.par, brood, bx: r2(x), bz: r2(z), by0: q.y, out1: tick + Math.round((0.7 + rng() * 0.3) * DAY), vf: clamp(0.25 + s.rich * 0.35 + rng() * 0.3, 0.25, 0.9) });   // lo que trae de yema depende de lo que comió la madre
+    const x = q.x + s.dx, z = q.z + s.dz, b = makeSpider(grid, x + (rng() - 0.5) * 0.12, q.y, tick, rng, { z: z + (rng() - 0.5) * 0.1, s: 'ball', c: rng() < 0.75 ? s.c : Math.floor(rng() * 4), par: s.par, brood, bx: r2(x), bz: r2(z), by0: q.y, out1: tick + Math.round((0.7 + rng() * 0.3) * DAY), vf: clamp(0.32 + s.rich * 0.35 + rng() * 0.3, 0.32, 0.95) });   // lo que trae de yema depende de lo que comió la madre
     grid.bugs.push(b);
   }
   tally(grid, 'aranasNacen');
@@ -416,7 +430,7 @@ export function tearWebs(w, grid, near, tick) {
   for (const q of grid.webs ?? []) {
     if (q.gone || !q.built) continue;
     for (const e of [...near.get(Math.floor(q.y - 0.3) * grid.w + Math.floor(q.x)) ?? []]) {
-      const id = w.get(e, 'Species').id, p = w.get(e, 'Position'); if (HOLLOW.has(id) || (SPECIES[id]?.scale ?? 1) < 0.5 || Math.hypot(p.x - q.x, p.y + 0.3 - q.y) > 0.4) continue;
+      const id = w.get(e, 'Species').id, p = w.get(e, 'Position'); if (HOLLOW.has(id) || (SPECIES[id]?.scale ?? 1) < 0.8 || Math.hypot(p.x - q.x, p.y + 0.3 - q.y) > 0.28) continue;
       q.built = 0; q.tear = 0; q.prey = []; q.dust = 0; tally(grid, 'telaRota'); for (const o of stuckIn(grid, q)) free(o);
       const o = ownerOf(grid, q); if (o && o.z > 0.1 && o.s !== 'ball' && !o.guard) { scared(o, p.x, p.y, tick, id, 0.4); drop(o, tick, 90); }
       break;
@@ -439,8 +453,8 @@ export function spiderLife(grid, rng, tick) {
     if (q.sac && tick >= q.sac.hatch) hatch(grid, rng, q, tick);
   }
   if (webs.some(q => q.gone)) grid.webs = webs.filter(q => !q.gone);
-  const live = grid.bugs.some(b => b.k === 'spider' && !b.gone) || grid.webs.some(q => q.sac);
-  if (!live && tick - (bl.spiderCame ?? -1e9) > 3 * DAY) {                // no queda ninguna: el viento trae unas crías de otro lado
+  const few = grid.bugs.reduce((n, b) => n + (b.k === 'spider' && !b.gone ? 1 : 0), 0) < 5 && !grid.webs.some(q => q.sac);
+  if (few && tick - (bl.spiderCame ?? -1e9) > 3 * DAY) {                // casi no quedan: el viento trae unas crías de otro lado
     bl.spiderCame = tick;
     for (let k = 0; k < 12; k++) { const x = rng() * grid.w, y = rng() * grid.h, i = tileAt(grid, x, y); if (wetAt(grid, i) || coldTile(grid, x, y)) continue; grid.bugs.push(makeSpider(grid, x, y, tick, rng, { g: 0.3, z: 1.6, s: 'drift', t: 40, vf: 0.8 })); }
   }
