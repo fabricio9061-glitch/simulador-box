@@ -211,7 +211,7 @@ function court(grid, rng, o, tick) {
 function birth(grid, rng, o, tick) {
   const mom = parSnap(o), dad = o.sireMi ? { e: o.sire, mi: o.sireMi, gen: o.gen ?? 0 } : mom; o.due = null; o.sireMi = null;
   grid.critters.push(newSeaOtter(rng() < 0.5 ? 'M' : 'F', o.x, o.y, rng, { s: 'belly', young: true, mom: o, born: tick, sz: 0.4, vf: 0.8, tool: Math.max(0, Math.min(1, (o.tool ?? 0.5) + (rng() - 0.5) * 0.2)), taste: o.taste ? JSON.parse(JSON.stringify(o.taste)) : undefined, ...(mom ? { par: [mom, dad] } : {}) }));
-  o.s = 'float'; o.t = 300; if (grid.critterState) grid.critterState.marinaNews = 'Nació una nutria marina: la madre la lleva sobre la panza';
+  count(grid, 'marinaNace'); o.s = 'float'; o.t = 300; if (grid.critterState) grid.critterState.marinaNews = 'Nació una nutria marina: la madre la lleva sobre la panza';
 }
 // La cría. true: ya está, no hace nada más.
 function pupStep(grid, rng, o, tick) {
@@ -286,7 +286,7 @@ function putIn(grid, rng, list, tick, n, sex = null) {
 export function initSeaOtters(grid, rng, list, tick) {
   const b = seaBed(grid); if (!b || b.open.length < 60) return;
   const out = putIn(grid, rng, list, tick, Math.max(4, Math.round(seaOtterRoom(grid) * 0.7))), f = out.filter(o => o.sex === 'F');
-  if (f[0]) { f[0].nose = 1; f[0].bred = tick - PREGNANT; list.push(newSeaOtter(rng() < 0.5 ? 'M' : 'F', f[0].x, f[0].y, rng, { s: 'belly', young: true, mom: f[0], born: tick - Math.floor(DAY * 0.5), sz: 0.41, vf: 0.8, tool: f[0].tool })); }   // una ya tiene cría
+  if (f[0]) { f[0].nose = 1; f[0].bred = tick - PREGNANT; list.push(newSeaOtter(rng() < 0.5 ? 'M' : 'F', f[0].x, f[0].y, rng, { s: 'belly', young: true, mom: f[0], born: tick - Math.floor(DAY * 0.5), sz: 0.41, vf: 0.8, tool: f[0].tool, first: 1 })); }   // una ya tiene cría
   if (f[1]) { f[1].nose = 1; f[1].bred = tick - DAY; f[1].due = tick + Math.floor((2 + rng() * 4) * DAY); }     // y otra viene en camino
 }
 export function releaseSeaOtter(grid, x, y, rng, tick) {

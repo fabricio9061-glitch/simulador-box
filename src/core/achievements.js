@@ -5,7 +5,7 @@
 // que muestra el Resumen. Los `id` no se cambian: son los que después se cargan en Steam.
 //
 // test(f) recibe los hechos del mundo (world/feats.js) y contesta sí o no, o un número si el logro lleva cuenta (`goal`).
-import { YEAR_DAYS } from './calendar.js?v=465';
+import { YEAR_DAYS } from './calendar.js?v=466';
 export const GROUPS = [['wild', 'Vida salvaje'], ['lands', 'Cada tierra'], ['people', 'La gente'], ['realm', 'Pueblo y reino'], ['god', 'Tu mano'], ['secret', 'Secretos']];
 export const LANDS = ['cherry', 'jungle', 'savanna', 'desert', 'frost', 'icesea'];   // los pinceles que ponen un bioma
 // tier: 1 bronce, 2 plata, 3 oro.
@@ -35,6 +35,13 @@ export const LIST = [
   { id: 'zorritos', group: 'wild', tier: 2, name: 'Mudanza a upa', text: 'Que una zorra mude a todos sus cachorros a otra madriguera', test: f => f.eth.zorraSeMuda > 0 },
   { id: 'crecida', group: 'wild', tier: 2, name: 'El atajo', text: 'Que un pez pase de un lago a otro por la crecida', test: f => f.eth.pezCruza > 0 },
   { id: 'nadadora', group: 'wild', tier: 1, name: 'Primera zambullida', text: 'Que una nutria chica aprenda a nadar', test: f => f.eth.nutriaAprendeANadar > 0 },
+  { id: 'martillo', group: 'wild', tier: 1, name: 'Martillo propio', text: 'Que una nutria marina abra su comida a golpes contra la piedra que guarda', test: f => f.eth.marinaConPiedra > 0 },
+  { id: 'cunamar', group: 'wild', tier: 2, name: 'Cuna de panza', text: 'Que nazca una nutria marina', test: f => f.eth.marinaNace > 0 },
+  { id: 'balsa', group: 'wild', tier: 1, name: 'Que no nos lleve el mar', text: 'Que dos nutrias marinas duerman juntas entre las algas', test: f => f.raft },
+  { id: 'pradera', group: 'wild', tier: 2, name: 'Jardineras del mar', text: 'Que las nutrias marinas se coman 40 erizos de mar, los que pelan el fondo de algas', goal: 40, test: f => f.deathsOf.urchin?.['nutria marina'] ?? 0 },
+  { id: 'corriente', group: 'wild', tier: 1, name: 'Adonde lleve el agua', text: 'Que una cría de erizo de mar o de almeja viaje con la corriente y se asiente en el fondo', test: f => f.eth.criaSeAsienta > 0 },
+  { id: 'hondo', group: 'wild', tier: 1, name: 'Más abajo, más abajo', text: 'Que una almeja se salve de una nutria marina enterrándose más hondo', test: f => f.eth.marinaFalla > 0 },
+  { id: 'coraje', group: 'wild', tier: 1, name: 'La sed puede más', text: 'Que un animal muerto de sed se anime a tomar agua aunque sepa que ahí hay peligro', test: f => f.eth.tomaConMiedo > 0 },
 
   { id: 'pichon', group: 'lands', tier: 1, name: 'Nido de piedritas', text: 'Que nazca un pingüino', test: f => f.births.penguin > 0 },
   { id: 'hielo', group: 'lands', tier: 1, name: 'A salvo', text: 'Que una foca se salve subiéndose a un iceberg o a una placa de hielo', test: f => f.eth.focaSalvada > 0 },
@@ -127,6 +134,7 @@ export const LIST = [
   { id: 'rompehielos', group: 'secret', tier: 1, name: 'Rompehielos', text: 'Una explosión o un terremoto partió el hielo del mar', test: f => f.eth.hieloRoto > 0 },
   { id: 'cena', group: 'secret', tier: 1, name: 'Cena para uno', text: 'Una araña se comió al macho que la vino a ver', test: f => f.eth.aranaComeMacho > 0 },
   { id: 'espuma', group: 'secret', tier: 1, name: 'Perfume raro', text: 'Un erizo probó un sabor nuevo y se untó las púas con espuma', test: f => f.eth.erizoEspuma > 0 },
+  { id: 'arrebato', group: 'secret', tier: 1, name: '¡Era mía!', text: 'Un macho de nutria marina le sacó la comida de las manos a una hembra', test: f => f.eth.marinaRoba > 0 },
 ];
 const BY_ID = Object.fromEntries(LIST.map(a => [a.id, a]));
 
