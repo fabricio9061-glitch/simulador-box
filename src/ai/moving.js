@@ -27,7 +27,8 @@ import { lifeStage } from '../entities/spawn.js';
 import { nearestWater } from '../world/lakes.js';
 import { rateAt, rate, outOfPlace, startHome, endHome, goingHome, trail, homeThought, rateLake, lakesFor, kindId } from '../world/habitat.js';
 import { coldAt } from '../world/frost.js';
-import { inClan, clanFood, callClan, followClan, guideOf, settleClan, towardGoal, arrivedClan, goodHour } from '../world/clan-move.js?v=462';
+import { suits } from '../world/body-heat.js?v=463';
+import { inClan, clanFood, callClan, followClan, guideOf, settleClan, towardGoal, arrivedClan, goodHour } from '../world/clan-move.js?v=463';
 
 const DAY = TICKS_PER_DAY, LOW = 0.45, FULL = 0.65;
 const r2 = v => Math.round(v * 100) / 100;
@@ -206,7 +207,7 @@ function strays(w, grid, tick, dt) {
       continue;
     }
     const r = rateAt(grid, id, p.x, p.y, b.likes); if (r !== 'bad' && (b.mv || (b.warren != null && r === 'far'))) continue;   // el que ya se está mudando por hambre, o hizo su cueva ahí, sigue con lo suyo
-    if (!outOfPlace(b, r, grid.map.bio[Math.floor(p.y) * grid.w + Math.floor(p.x)], dt, mindOf(w, e), w.get(e, 'Needs').hunger)) continue;
+    if (!outOfPlace(b, r, grid.map.bio[Math.floor(p.y) * grid.w + Math.floor(p.x)], dt, mindOf(w, e), b.fed = w.get(e, 'Needs').hunger, id)) continue;
     if (tied(w, e, b)) continue;                                          // con huevos o crías en el nido no se va
     if (startHome(grid, b, id, p.x, p.y, tick)) b.nextThink = Math.min(b.nextThink ?? tick, tick + 5);
   }
@@ -228,7 +229,11 @@ export function movingSystem(w, grid, rng, tick) {
       if (!b.mv.goal && n.hunger > FULL && (n.thirst ?? 1) > 0.4 && (d > 12 || tick - b.mv.at > 2 * DAY)) {   // acá se come bien: se queda
         if (d > 12) {
           b.home = [Math.floor(p.x), Math.floor(p.y)]; b.settled2 = tick; tallyMove(grid, 'seInstala');
-          if (rateAt(grid, w.get(e, 'Species').id, p.x, p.y, b.likes) === 'far') b.likes = grid.map.bio[b.home[1] * grid.w + b.home[0]];   // no es su bioma, pero acá encontró comida: lo toma como propio
+          const id = w.get(e, 'Species').id, bio = grid.map.bio[b.home[1] * grid.w + b.home[0]];
+          if (rateAt(grid, id, p.x, p.y, b.likes) === 'far') {           // no es su bioma: si su cuerpo se adapta, lo toma como propio; si no, ya comió y se vuelve al suyo
+            if (suits(id, bio, b)) b.likes = bio;
+            else { b.fed = n.hunger; b.mv = null; if (startHome(grid, b, id, p.x, p.y, tick)) { b.nextThink = Math.min(b.nextThink ?? tick, tick + 5); continue; } }
+          }
           if (settleClan(w, grid, rng, e, tick, d)) { /* eligió dónde va a vivir el grupo */ }
           else if (b.warren != null && d > 24 && sp.burrow) { b.moveOut = b.warren; b.moveWhy = 'porque allá ya no había qué comer'; }
         }

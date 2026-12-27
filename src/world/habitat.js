@@ -13,6 +13,8 @@ import { B, FIRST_LAND } from './biomes.js';
 import { MinHeap } from '../core/heap.js';
 import { isleTile } from './ice-isle.js';
 import { TICKS_PER_DAY } from '../core/time.js';
+import { hourOf } from '../core/calendar.js?v=463';
+import { feltOf, longing, suits, worseThere, easeText } from './body-heat.js?v=463';
 
 const W = names => names.split(' ').map(n => B[n]);
 // [los suyos, del que más le gusta al que menos] · [donde también vive bien]
@@ -63,7 +65,16 @@ export function sidePull(grid, id, x, y, tx, ty, likes) {
   const i = tileOf(grid, x, y), j = tileOf(grid, tx, ty), to = j >= 0 && grid.map.bio[j] === B.frost;
   return to && !(i >= 0 && grid.map.bio[i] === B.frost) ? SIDE : 0;
 }
-export const dislike = (grid, id, x, y, tx, ty, likes = null) => Math.max(0, DISLIKE[rateAt(grid, id, tx, ty, likes)] - DISLIKE[rateAt(grid, id, x, y, likes)]) + sidePull(grid, id, x, y, tx, ty, likes);
+export const dislike = (grid, id, x, y, tx, ty, likes = null) => Math.max(0, DISLIKE[rateAt(grid, id, tx, ty, likes)] - DISLIKE[rateAt(grid, id, x, y, likes)]) + 0.25 * worseThere(grid, id, tileOf(grid, x, y), tileOf(grid, tx, ty), likes) + sidePull(grid, id, x, y, tx, ty, likes);   // y cuánto más calor o frío pasaría
+
+// Al elegir por dónde pasear: no se mete donde su cuerpo la pasaría peor y, si está lejos de lo suyo, cuantas más ganas tiene de volver más
+// lo tira el lado de su casa, aunque todavía no se haya decidido a irse. Se resta de lo que le gusta cada lugar.
+export function homesick(grid, id, o, x, y, tx, ty) {
+  const worse = 1.2 * worseThere(grid, id, tileOf(grid, x, y), tileOf(grid, tx, ty), o.likes);
+  const want = Math.min(1, (o.astray ?? 0) + Math.abs(feltOf(o))); if (want < 0.1 || rateAt(grid, id, x, y, o.likes) !== 'far') return worse;
+  const k = kindId(id, o.likes), d = farFrom(grid, k, tx, ty) - farFrom(grid, k, x, y);
+  return worse + (Number.isFinite(d) ? Math.max(-1, Math.min(1, d / 8)) * want : 0);
+}
 
 // Adentro de una mancha, no en una puntita suelta ni en el borde: de las 25 casillas de alrededor, 15 son iguales de buenas.
 function inner(grid, id, i, r) {
@@ -163,21 +174,22 @@ export function nearestHome(grid, id, x, y) {
 }
 
 // ---- sentirse fuera de lugar ----
-// o: donde se guarda (Brain o la criatura). astray: de 0 a 1, cuánto le pesa. Devuelve true cuando decide irse.
-export function outOfPlace(o, r, bio, dt, m, food) {
+// Las ganas de volver (astray, de 0 a 1), que junta él: lo que extraña, el calor o el frío que siente su cuerpo, si ya comió, y su carácter
+// (longing, en body-heat.js). o: donde se guarda (Brain o la criatura). Devuelve true cuando decide irse.
+export function outOfPlace(o, r, bio, dt, m, food, id = o.k) {
   if (r === 'home' || r === 'ok') { if (o.astray) o.astray = Math.max(0, o.astray - dt / 600) || undefined; return false; }
   const north = o.likes === B.frost;                                     // salió de la nieve a comer o corriendo: vuelve en unas horas
-  const wait = (north ? 0.3 * TICKS_PER_DAY : r === 'bad' ? 220 : bio === B.desert ? 0.4 * TICKS_PER_DAY : TICKS_PER_DAY) * (0.7 + 0.6 * (m?.curious ?? 0.5)) * (r === 'bad' ? 1 : food > 0.6 ? 1.3 : 0.7);
-  o.astray = Math.round(Math.min(1.2, (o.astray ?? 0) + dt / wait) * 1000) / 1000;
+  const more = r === 'bad' ? dt / (220 * (0.7 + 0.6 * (m?.curious ?? 0.5))) : dt / TICKS_PER_DAY * longing(o, m, food) * (north || bio === B.desert ? 2 : 1);
+  o.astray = Math.round(Math.min(1.2, (o.astray ?? 0) + more) * 1000) / 1000;
   if (o.astray < 1) return false;
-  if (r === 'far' && !north && food > 0.7 && (m?.curious ?? 0.5) > 0.75) { o.likes = bio; o.astray = undefined; return false; }   // le gustó: se queda
+  if (r === 'far' && !north && food > 0.7 && (m?.curious ?? 0.5) > 0.75 && suits(id, bio, o)) { o.likes = bio; o.astray = undefined; return false; }   // le gustó y su cuerpo se adapta: se queda
   return true;
 }
 const count = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };
 export function startHome(grid, o, id, x, y, tick) {
   const g = goalOf(grid, kindId(id, o.likes), x, y); if (!g || Math.hypot(g[0] - x, g[1] - y) < 2) { o.astray = undefined; return false; }   // no hay nada mejor adonde llegar
   const i = g[1] * grid.w + g[0], here = grid.map.bio[tileOf(grid, x, y)];
-  o.mv = { a: Math.round(Math.atan2(g[1] - y, g[0] - x) * 100) / 100, at: tick, x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, bio: byLake(id) ? -1 : grid.map.bio[i], from: here, cold: here === B.frost ? 1 : 0 };
+  o.mv = { a: Math.round(Math.atan2(g[1] - y, g[0] - x) * 100) / 100, at: tick, x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, bio: byLake(id) ? -1 : grid.map.bio[i], from: here, cold: here === B.frost ? 1 : 0, felt: Math.sign(Math.round(feltOf(o) * 2)), ate: (o.vf ?? o.fed ?? 0) > 0.65 ? 1 : 0 };
   o.astray = undefined; o.lean = 0; count(grid, 'vuelve_' + id);
   return true;
 }
@@ -202,7 +214,9 @@ const KEY = Object.fromEntries(Object.entries(B).map(([k, v]) => [v, k]));
 const toWhere = m => (m.bio === -1 ? 'otra laguna' : TO[KEY[m.bio]] ?? 'otro lado');
 export const homeLabel = m => m.bio === B.frost ? 'Vuelve a la nieve, que es su lugar' : `Este no es su lugar: va hacia ${toWhere(m)}`;
 export function homeThought(m) {
-  if (m.bio === B.frost) return 'Me alejé de la nieve. Vuelvo: allá es donde vivo.';
+  const body = m.felt > 0 && !m.cold ? 'Acá hace demasiado calor para mí' : m.felt < 0 && !m.cold ? 'Acá paso frío' : '';
+  if (m.bio === B.frost) return `${body || (m.ate ? 'Ya comí' : 'Me alejé de la nieve')}. Vuelvo a la nieve: allá es donde vivo.`;
+  if (body || (m.ate && !m.cold)) return `${body || 'Ya comí, y este no es mi lugar'}. Me vuelvo para ${toWhere(m)}.`;
   const why = m.cold ? 'Acá hay nieve y hace mucho frío: esto no es para mí' : m.bio !== -1 && m.from === B.desert ? 'Acá es todo arena: esto no es para mí' : 'Este lugar no es para mí';
   return `${why}. Me voy para ${toWhere(m)}.`;
 }
@@ -212,6 +226,7 @@ export function livesText(grid, id, o, x, y) {
   const R = RANK[id]; if (!R) return null;
   const names = l => list(l.map(b => TO[KEY[b]])), r = rateAt(grid, id, x, y, o?.likes), b = grid.map.bio[tileOf(grid, x, y)];
   return {
+    body: easeText(grid, id, o, x, y, hourOf(grid.tickNow ?? 0)),
     short: big(names(R.home)), home: byLake(id) ? `Lagunas y ríos de estas tierras: ${names(R.home)}` : big(names(R.home)), ok: R.ok.length ? big(names(R.ok)) : '',
     now: o && goingHome(o) ? homeLabel(o.mv) : NORTHERN.has(id) && o?.likes === B.frost ? 'Es de la nieve: se crió ahí y ahí vuelve' : b === o?.likes && b >= FIRST_LAND ? `Se acostumbró a ${TO[KEY[b]]} y se quedó a vivir ahí` : r === 'bad' ? 'La nieve no es para su especie: en cuanto pueda se va' : r === 'far' ? `${big(TO[KEY[b]] ?? 'este lugar')} no es su lugar: no se va a quedar mucho` : '',
   };
