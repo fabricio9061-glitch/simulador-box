@@ -2,7 +2,7 @@
 // un río, el mar o la sierra no hay línea: el propio terreno lo marca (world/townplan.js decide hasta dónde llega cada pueblo).
 // De cerca se pinta por trozos a 16 píxeles por casilla, con el mismo píxel que el terreno; de lejos, un solo lienzo de todo el
 // mapa que además tiñe el territorio. Los dos se rehacen solo cuando la frontera cambia.
-import { TILE } from './terrain-render.js?v=395';
+import { TILE } from './terrain-render.js?v=396';
 import { HD_Z } from './hd.js';
 import { onRock } from '../world/ground.js';
 

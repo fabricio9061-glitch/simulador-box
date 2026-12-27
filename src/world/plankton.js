@@ -8,6 +8,7 @@ import { PHASE_DAYS } from './climate.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { windAt } from './scent.js';
+import { icyTile } from './ice-sea.js';
 
 export const CELL = 4;
 const STEP = 120;                                                        // cada cuánto crece y se corre (ticks)
@@ -74,8 +75,16 @@ function fert(grid, s, k, tick) {
   const cx = k % s.cw, cy = (k / s.cw) | 0, seed = (grid.map?.seed ?? 0) | 0, u = tick / (PHASE_DAYS * TICKS_PER_DAY * 2);
   const n = smooth(cx / 4 + u * 0.6, cy / 4 - u * 0.3, seed + 5) * 0.65 + smooth(cx / 1.6, cy / 1.6 + u, seed + 9) * 0.35;
   const i = Math.min(grid.w * grid.h - 1, (cy * CELL + 2) * grid.w + cx * CELL + 2), far = s.far[i] || 20;
+  const ice = iceShare(grid, s)[k];                                      // abajo del hielo crecen algas pegadas a él: es el mar más rico, y ahí se junta el krill
   const edge = far <= 2 ? 0.5 : far <= 5 ? 0.85 : 1;                    // pegado a la costa la ola lo revuelve: menos
-  return Math.max(0, Math.min(1, (n - 0.25) * 1.6)) * edge;
+  return Math.max(Math.max(0, Math.min(1, (n - 0.25) * 1.6)) * edge, 0.95 * ice);
+}
+// Cuánto de cada celda es mar helado (0..1). Se vuelve a contar cuando cambia el mapa.
+function iceShare(grid, s) {
+  const v = grid.map?.version ?? 0; if (s.ice && s.iceV === v) return s.ice;
+  s.iceV = v; s.ice = new Float32Array(s.cells.length);
+  for (const i of s.L.tiles) if (icyTile(grid.map, i)) { const k = (((i / s.w) | 0) / CELL | 0) * s.cw + ((i % s.w) / CELL | 0); s.ice[k] += 1 / s.cells[k]; }
+  return s.ice;
 }
 function smooth(x, y, s) {
   const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
