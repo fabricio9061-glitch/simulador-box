@@ -39,19 +39,19 @@ import { RANGE, bowReady, canShoot, wantsGear, gearUp, takeNet, castNet, hasTack
 import { nearestFire } from '../../world/fire.js';
 import { mineOre } from '../../world/ores.js';
 import { coalForge } from '../../world/coal-mine.js';
-import { digQuarry, foundNone, tookSome } from '../../world/quarry.js';
+import { digQuarry, foundNone, tookSome, stoneStock } from '../../world/quarry.js?v=434';
 import { HOES, hoeOf, canTill, takeHoe, returnHoe, keepMadeHoe } from '../../world/hoe.js';
 import { grabBasket, unloaded, keepBasket } from '../../world/basket.js?v=434';
 import { hiveForHarvest, honeyToTake, stirHive } from '../../world/insects.js';
 const tileMid = (grid, i, dy = 0.4) => [i % grid.w + 0.5, ((i / grid.w) | 0) + dy];
 const ITEM_COLOR = { mead: '#f2b632', beer: '#e8c070', honey: '#f2b632', wood: '#e2b77a', stone: '#d5d9e0', wheat: '#f2d27a', milk: '#f4f1ea', wool: '#f4f1ea', fish: '#9fd7ff', bread: '#f2c94c', ...GOOD_COLOR };
-const ONE = { axe: 'hacha', pick: 'pico', hoe: 'azada de piedra', bhoe: 'azada de hueso', whoe: 'azada de madera', ihoe: 'azada de hierro', egg: 'huevo', spear: 'lanza', knife: 'cuchillo', bow: 'arco', arrow: 'flecha', net: 'red', rod: 'caña de pescar', basket: 'cesta', bones: 'hueso', feather: 'pluma', coat: 'abrigo', ...GOOD_ONE };
+const ONE = { axe: 'hacha', pick: 'pico', saxe: 'hacha de piedra', spick: 'pico de piedra', hoe: 'azada de piedra', bhoe: 'azada de hueso', whoe: 'azada de madera', ihoe: 'azada de hierro', egg: 'huevo', spear: 'lanza', knife: 'cuchillo', bow: 'arco', arrow: 'flecha', net: 'red', rod: 'caña de pescar', basket: 'cesta', bones: 'hueso', feather: 'pluma', coat: 'abrigo', ...GOOD_ONE };
 const nItem = (n, k) => `${n} ${(n === 1 && ONE[k]) || ITEM_NAMES[k] || k}`;
 const PLURAL = { hueso: 'huesos', pluma: 'plumas', abrigo: 'abrigos' };
 const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) || ITEM_NAMES[item] || item}`, ITEM_COLOR[item]);
 import { grabAt } from '../../world/encroach.js?v=434';
 import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=434';
-import { RECIPES, TOOL_FOR, TOOL_USES, TOOL_SPEED, wantedRecipe } from '../../world/workshops.js';
+import { RECIPES, TOOL_FOR, takeTool, toolSpeed, wearTool, wantedRecipe } from '../../world/workshops.js?v=434';
 import { WEAPONS, attackOf, defenseOf, hostilesNear, GUARD_RADIUS, giveUp, yielded } from '../../world/military.js';
 import { inTown, sendOff, stillFoe, struckBy, warWith } from '../../world/invaders.js?v=434';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, finishPlan, bigKind, demand, BUILD } from '../../world/build.js';
@@ -176,9 +176,9 @@ const gather = item => ({
     if (!job.ok) { grid.usedUntil[job.tile] = tick + TICKS_PER_DAY / 4; grid.escortReq?.delete(e); job.tile = -1; return; }   // no hay por dónde llegar: la próxima prueba con otra
     goAbroad(ctx, job, job.tile, item);
     job.left = Math.round(RESOURCES[item].ticks * pace(w, e, item === 'wood' ? 'wood' : 'mine'));   // con práctica, más rápido
-    const tool = TOOL_FOR[item], st = w.get(e, 'Home')?.storage, mine = w.get(e, 'Tool');
-    if (!(mine?.kind === tool) && st != null && take(w.get(st, 'Inventory'), tool, 1)) w.add(e, 'Tool', { kind: tool, uses: TOOL_USES });   // pasa por el almacén a buscar herramienta
-    if (w.get(e, 'Tool')?.kind === tool) job.left = Math.round(job.left * TOOL_SPEED);
+    const tool = TOOL_FOR[item], st = w.get(e, 'Home')?.storage;
+    if (st != null) takeTool(w, e, w.get(st, 'Inventory'), tool);   // pasa por el almacén a buscar herramienta
+    job.left = Math.round(job.left * toolSpeed(w, e, tool));
   },
   step(ctx, e, job) {
     if (!job.ok) return 'FAIL';
@@ -196,8 +196,7 @@ const gather = item => ({
     practice(ctx, e, item === 'wood' ? 'wood' : 'mine');
     plus(mx, my - 0.5, RESOURCES[item].amount, item);
     if (item === 'wood') burst(mx, my - 0.6, 'leaf', ctx.rng);
-    const t = ctx.w.get(e, 'Tool');
-    if (t?.kind === TOOL_FOR[item] && --t.uses <= 0) ctx.w.remove(e, 'Tool');          // se gastó
+    wearTool(ctx.w, e, TOOL_FOR[item]);          // se gastó
     let ore = 0;
     if (item === 'wood') {                                       // el árbol cae y volverá a crecer... salvo dentro del pueblo
       cutTree(ctx.grid, job.tile, ctx.tick); ctx.grid.usedUntil[job.tile] = 0;
@@ -217,11 +216,11 @@ const gather = item => ({
   another(ctx, e, job) {
     const { w, grid, tick, village } = ctx, inv = w.get(e, 'Inventory'), st = w.get(e, 'Home')?.storage, n = RESOURCES[item].amount;
     if (job.abroad || st == null || inv.cap - Object.values(inv.items).reduce((a, k) => a + k, 0) < n || w.get(e, 'Needs').hunger < 0.4 || ctx.clock?.isNight) return false;
-    if (countOf(w.get(st, 'Inventory'), item) + countOf(inv, item) >= demand(grid, item, village) + (item === 'wood' ? 12 : 6)) return false;
+    if (countOf(w.get(st, 'Inventory'), item) + countOf(inv, item) >= demand(grid, item, village) + (item === 'wood' ? 12 : item === 'stone' ? stoneStock(village) : 6)) return false;
     const [x, y] = posOf(w, e), t = findResource(grid, item, x, y, tick, 12, respect(ctx, e, item));
     if (t < 0 || !goTo(ctx, e, t % grid.w, (t / grid.w) | 0, { adjacent: true, maxNodes: 1500 })) return false;
     grid.usedUntil[t] = tick + 400; job.tile = t; job.done = false;
-    job.left = Math.round(RESOURCES[item].ticks * pace(w, e, item === 'wood' ? 'wood' : 'mine') * (w.get(e, 'Tool')?.kind === TOOL_FOR[item] ? TOOL_SPEED : 1));
+    job.left = Math.round(RESOURCES[item].ticks * pace(w, e, item === 'wood' ? 'wood' : 'mine') * toolSpeed(w, e, TOOL_FOR[item]));
     return true;
   },
   end(ctx, e, job) { if (job.tile >= 0 && !job.done) ctx.grid.usedUntil[job.tile] = 0; ctx.grid.escortReq?.delete(e); },
@@ -724,12 +723,12 @@ export const VILLAGER_JOBS = {
   Uproot: {
     label: 'Despejando el terreno',
     start(ctx, e, job) {
-      const { w, grid, village } = ctx, [x, y] = posOf(w, e), res = (grid.stumpReserved ??= new Set()), list = village?.stumps ?? [], nb = village?.clutterBlock ?? 0;
+      const { w, grid, village } = ctx, [x, y] = posOf(w, e), res = (grid.stumpReserved ??= new Set()), list = village?.stumps ?? [], nb = village?.clutterBlock ?? 0, nw = village?.clutterWorks ?? 0;
       let best = -1, bd = Infinity;
       for (let k = 0; k < list.length; k++) {
         const i = list[k];
         if (res.has(i) || !dirty(grid, i) || (grid.tree[i] && grid.usedUntil[i] > ctx.tick) || (grid.noWay?.get(i) ?? 0) > ctx.tick) continue;
-        const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y) * (k < nb ? 0.5 : 1);   // lo que frena una obra, primero
+        const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y) * (k < nw ? 0.2 : k < nb ? 0.5 : 1);   // lo que frena una obra, primero; después, lo que frena un campo
         if (d < bd) { bd = d; best = i; }
       }
       job.tile = best;
@@ -737,7 +736,7 @@ export const VILLAGER_JOBS = {
       res.add(best);
       job.what = grid.tree[best] ? 'tree' : grid.bush?.[best] ? 'bush' : 'stump';
       job.phase = 'dig';
-      job.left = job.what === 'tree' ? Math.round(90 * pace(w, e, 'wood') * (w.get(e, 'Tool')?.kind === 'axe' ? TOOL_SPEED : 1)) : job.what === 'bush' ? 35 : 45;
+      job.left = job.what === 'tree' ? Math.round(90 * pace(w, e, 'wood') * toolSpeed(w, e, 'axe')) : job.what === 'bush' ? 35 : 45;
       job.full = job.left; job.left = resume(grid, best, job.what, job.full);
       job.label = job.what === 'tree' ? 'Talando un árbol para despejar el terreno' : job.what === 'bush' ? 'Sacando un arbusto para despejar el terreno' : 'Arrancando un tocón';
       job.ok = goTo(ctx, e, best % grid.w, (best / grid.w) | 0, { adjacent: true, maxNodes: 4000 });

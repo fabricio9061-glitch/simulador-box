@@ -25,6 +25,7 @@ const ICONS = {
   home: ['....e....', '...eeE...', '..eeeEE..', '.eeeeEEE.', 'eeeeeEEEF', '.wwwwwss.', '.wwnnwss.', '.wwnNwss.', '.wwnNsss.'],
   chest: ['.........', '.mmmmnnn.', 'mmmmnnnnN', 'mnnnnnnNN', 'NNNyyNNNN', 'mnnyOnnnN', 'mnnnnnnNN', 'nnnnnnNNN', '.........'],
   axe: ['...ii....', '..iiIn...', '.iiIInn..', '.iIIJ.n..', '..IJ.nn..', '....mn...', '...mn....', '..mn.....', '.mN......'],
+  pick: ['..iiiiI..', '.iIIIIIJ.', 'iI..mn.IJ', 'I...mn..J', '....mn...', '....mn...', '....mn...', '....mN...', '....mN...'],
   scroll: ['.wwwwwss.', 'wwwwwwssS', '.wkkkksS.', '.wwwwss..', '.wkkkss..', '.wwwwss..', '.wkkkss..', 'wwwwsssS.', '.SSSSSS..'],
   crown: ['....y....', 'y...y...o', 'y..yyo..o', 'yy.yyo.oo', 'yyyyyoooo', 'yyeyyaooO', 'yyyyooooO', 'OOOOOOOOO', '.........'],
   info: ['..aaabb..', '.aawwbbb.', 'aaawwbbbB', 'aabbbbbbB', 'abwwwbbbB', 'abbwwbbBB', 'bbbwwbbBB', '.bwwwwBB.', '..BBBBB..'],

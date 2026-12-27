@@ -25,7 +25,7 @@ import { SOME } from './claims.js?v=434';
 const TPD = TICKS_PER_DAY, STEP = 300;
 export const DECIDED = 0.4;                                    // con estas ganas ya lo tiene decidido
 const FOLLOW = 0.2;                                           // y con estas se suma si alguien se lo propone
-const REST = 5 * TPD, YOUNG = 4 * TPD, MAX_TOWNS = 10, STAY = 4, GAP = 16;   // STAY: adultos que quedan como mínimo; GAP: casillas entre un territorio y el pueblo nuevo
+const REST = 5 * TPD, YOUNG = 4 * TPD, MAX_TOWNS = 10, STAY = 8, GAP = 16;   // STAY: adultos que quedan como mínimo; GAP: casillas entre un territorio y el pueblo nuevo
 
 function log(v, tick, text) { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text }); if (v.log.length > 30) v.log.shift(); }
 function tell(root, vs, tick, text) { for (const v of new Set([...vs, root])) log(v, tick, text); }
