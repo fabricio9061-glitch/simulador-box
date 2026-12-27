@@ -1367,7 +1367,7 @@ function owlStep(grid, rng, o, tick, env) {
   if (!prey && keen) for (const c of grid.critters) if (c.k === 'scorpion' && !c.gone && !tucked(c)) {   // un escorpión que salió de noche: lo oye caminar por la arena
     const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < 9 && d < bd && rng() < 0.35) { bd = d; prey = c; }
   }
-  if (!prey) for (const b of grid.bugs ?? []) if ((b.k === 'cricket' || b.k === 'hopper') && !b.gone && (b.z ?? 0) < 0.5) {   // si no, un grillo o un saltamontes de verdad
+  if (!prey) for (const b of grid.bugs ?? []) if ((b.k === 'cricket' || b.k === 'hopper') && !b.gone && b.net == null && (b.z ?? 0) < 0.5) {   // si no, un grillo o un saltamontes de verdad
     const d = Math.hypot(b.x - o.x, b.y - o.y); if (d < 10 && d < bd + 3) { bd = d; prey = b; }
   }
   if (prey) { tx = prey.x; ty = prey.y; }
@@ -1570,7 +1570,7 @@ function batStep(grid, rng, b, env) {
     if (!bug && (b.vf ?? 1) < 0.9 && rng() < 0.5 && hearBuzz(grid, b, env.tick)) { b.t = 0; }   // otro está cazando por allá
     else if (!bug && (b.vf ?? 1) < 0.8) {                                    // acá no hay nada: se va a donde zumban los bichos (la orilla de una laguna)
       let fd = (b.vf ?? 1) < 0.5 ? 70 : 30, fx = null, fy = null;
-      for (const q of grid.bugs ?? []) if (!q.gone && q.k === 'fly' && q.s !== 'rest') { const d = Math.hypot(q.x - b.x, q.y - b.y); if (d < fd) { fd = d; fx = q.x; fy = q.y; } }
+      for (const q of grid.bugs ?? []) if (!q.gone && q.k === 'fly' && q.s !== 'rest' && q.net == null) { const d = Math.hypot(q.x - b.x, q.y - b.y); if (d < fd) { fd = d; fx = q.x; fy = q.y; } }
       if (fx != null) { b.cx = fx; b.cy = fy; }
     }
     const want = decide(b, env.tick, rng, { can: ['Hunt', 'Explore', 'Rest'], prey: bug ? 1 : 0, night: false, huntBelow: 0.95, extra: (b.vf ?? 1) > 0.9 ? { Rest: 0.35 } : {} });
@@ -1728,7 +1728,7 @@ function reactions(w, grid, rng, list, tick, env) {
   for (const b of list) {
     if (b.k !== 'bat' || b.s !== 'out') continue;
     const l = prey.get(Math.floor(b.y) * grid.w + Math.floor(b.x));
-    const m = l?.find(x => x.k === 'fly' && !x.gone && x.s !== 'rest');
+    const m = l?.find(x => x.k === 'fly' && !x.gone && x.s !== 'rest' && x.net == null);
     if (m && (b.vf ?? 1) < 0.95) { die(m, 'murciélago'); fed(b, 0.1); b.ate = (b.ate ?? 0) + 1; const cv = grid.caves?.[b.cave]; if (cv) cv.food = (cv.food ?? 0) + 1; }   // lo que comió cuenta para su colonia
   }
   const seen = (c, r, ok) => {                                          // el peligro más cercano que la criatura vio u oyó

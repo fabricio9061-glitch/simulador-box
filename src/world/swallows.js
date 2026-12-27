@@ -209,7 +209,7 @@ export function swallowStep(grid, rng, o, env, cs) {
     }
     if (!o.prey && want === 'Hunt' && (o.vf ?? 1) < 0.65) {             // acá no hay: se va a cazar sobre el agua o el ganado, donde zumban las moscas
       let fd = 35, fx = null, fy = null;
-      for (const b of grid.bugs ?? []) if (!b.gone && b.k === 'fly' && b.s !== 'rest') { const d = Math.hypot(b.x - o.x, b.y - o.y); if (d < fd) { fd = d; fx = b.x; fy = b.y; } }
+      for (const b of grid.bugs ?? []) if (!b.gone && b.k === 'fly' && b.s !== 'rest' && b.net == null) { const d = Math.hypot(b.x - o.x, b.y - o.y); if (d < fd) { fd = d; fx = b.x; fy = b.y; } }
       if (fx != null) { o.tx = fx; o.ty = fy; o.tz = 0.8; o.t = 60; }
     }
   }
