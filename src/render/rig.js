@@ -10,7 +10,7 @@
 // · la cola es una cadena con física de resorte: se queda atrás al arrancar, se balancea con el paso y espanta las moscas.
 // Cada animal tiene sus propios tiempos al azar, así que nunca hay dos que se muevan igual ni uno que repita lo mismo.
 import { paintRig, restPose, HEAD_DOWN, RIG_W, RIG_H, RIG_OX, RIG_OY, SHUT, GLINT } from './hd-animals.js';
-import { isSnake } from '../data/snake-kinds.js?v=477';
+import { isSnake } from '../data/snake-kinds.js?v=478';
 import { paintSmall, hasSmall } from './small-animals.js';
 import { tickNow } from '../ai/mind.js';
 
@@ -80,7 +80,8 @@ const OWN = {
   FeedPups: (sp, j, mv) => mv ? null : j.near ? 'feed' : 'idle',
   Rub: (sp, j, mv) => mv ? null : sp === 'bear' ? 'rub' : 'scrape',
   Lick: (sp, j, mv) => mv ? null : j.t ? 'lick' : 'idle',
-  Browse: (sp, j, mv) => mv ? null : sp === 'goat' ? 'rear' : 'reach',
+  EatBerries: (sp, j, mv) => mv || !j.high ? null : sp === 'goat' || sp === 'bear' ? 'rear' : 'reach',   // la fruta que cuelga (ai/forage.js)
+  Browse: (sp, j, mv) => mv ? null : j.bush ? 'eat' : sp === 'goat' ? 'rear' : 'reach',
   DustBath: (sp, j, mv) => mv ? null : 'dust',
   EatBranch: (sp, j, mv) => mv ? null : j.push ? 'butt' : j.down ? 'graze' : 'reach',   // el elefante (ai/elephants.js)
   Twigs: (sp, j, mv) => mv ? null : 'reach',                             // el alce (ai/moose.js)

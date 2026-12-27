@@ -7,7 +7,7 @@
 //   el olor que queda ahí les cuenta a los otros osos quién anda. (PMC5628802)
 // · Jabalí y cerdo: se rascan contra un tronco después del barro. La hembra por parir se aparta y arma un nido de pasto.
 // · Vaca: lame a sus amigas. Las dos se calman, y la lamida muchas veces la devuelve. (PMC7417353)
-// · Cabra: se para en dos patas para comer las hojas de las ramas. El ciervo ramonea las que alcanza.
+// · Cabra: se para en dos patas para comer las hojas de las ramas. El ciervo ramonea las que alcanza; la vaca, la oveja y el conejo, cuando el pasto está corto (ai/forage.js).
 // · Cierva y cabra: la cría recién nacida no anda con la madre. Queda echada e inmóvil entre el pasto, casi sin olor, y la
 //   madre pasta aparte y vuelve varias veces por día a darle de mamar. (Virginia DWR, Merck)
 // · Oveja: reconoce caras, también de personas: le teme a la que cazó a una de las suyas. (Nature 35102669)
@@ -15,12 +15,13 @@
 // · Gallina: se baña en tierra. · Conejo: pega saltos de contento. · Conejo y ratón: se lavan la cara y las orejas.
 // · Serpiente: de mañana, o si tiene frío, se estira al sol; caliente es más rápida y digiere mejor (world/cold-blood.js).
 import { SPECIES } from '../data/species.js';
-import { isSnake } from '../data/snake-kinds.js?v=477';
-import { goingHome } from '../world/habitat.js';
-import { isCold, warmOf } from '../world/cold-blood.js?v=477';
+import { isSnake } from '../data/snake-kinds.js?v=478';
+import { goingHome, dislike } from '../world/habitat.js';
+import { isCold, warmOf } from '../world/cold-blood.js?v=478';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
-import { mindOf } from './mind.js';
+import { mindOf, dangerAt } from './mind.js';
+import { PLANT_FOOD } from './forage.js';
 import { groupOf, rankOf, kin } from './herd.js';
 import { threatNear } from './senses.js';
 import { stressOf } from './vitality.js';
@@ -78,14 +79,21 @@ export function takeLeaves(grid, i, tick, n) {
   grid.browse.m.set(i, (grid.browse.m.get(i) ?? 0) + n);
   return true;
 }
-export function treeBy(grid, x, y, r, ok) {
+// La planta con hojas para este animal: árboles y matas, según lo que come (ai/forage.js: leaf). Con hambre, más lejos.
+export function leafBy(ctx, e) {
+  const { w, grid, tick } = ctx, id = w.get(e, 'Species').id, kind = PLANT_FOOD[id]?.leaf; if (!kind) return -1;
+  const p = w.get(e, 'Position'), b = w.get(e, 'Brain'), x = Math.floor(p.x), y = Math.floor(p.y), h = w.get(e, 'Needs').hunger, no = b.noFruit;
+  return treeBy(grid, x, y, h < 0.35 ? 16 : h < 0.55 ? 11 : 6, (i, tx, ty) => leavesLeft(grid, i, tick) > 0.12 && !(no && no.i === i && tick < no.until) && dangerAt(b, tx, ty, tick) < 0.5 && dislike(grid, id, x, y, tx, ty, b.likes) < 0.3,
+    i => (kind === 'both' && !!grid.tree[i]) || !!grid.bush[i]);
+}
+export function treeBy(grid, x, y, r, ok, plant = i => !!grid.tree[i]) {
   let best = -1, bd = r + 0.5;
   const R = Math.ceil(r);
   for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
     const tx = x + dx, ty = y + dy;
     if (!grid.inside(tx, ty)) continue;
     const i = ty * grid.w + tx, d = Math.hypot(dx, dy);
-    if (!grid.tree[i] || grid.fire?.[i] || d >= bd || !ok(i, tx, ty)) continue;
+    if (!plant(i) || grid.fire?.[i] || d >= bd || !ok(i, tx, ty)) continue;
     bd = d; best = i;
   }
   return best;
@@ -171,11 +179,11 @@ export function ethologyScores(ctx, e, o) {
       if (f != null) o.Lick = job === 'Lick' ? 0.75 : owe != null ? 0.6 : 0.24 + 0.2 * mind.social + 0.1 * Math.min(1, w.get(e, 'Age').ticks / w.get(e, 'Age').max);   // las mayores lamen más
       break;
     }
-    case 'goat': case 'deer': {
-      if (penned || n.hunger >= (job === 'Browse' ? 0.96 : 0.86) || stage === 'young') break;
-      const t = lookEvery(b, 'leaf', tick, 60, () => treeBy(grid, px, py, 6, i => leavesLeft(grid, i, tick) > 0.12));
-      const g = grid.grass[py * grid.w + px] ?? 0;
-      if (t >= 0 || job === 'Browse') o.Browse = (1 - n.hunger) ** 2 * 1.6 + 0.2 + (id === 'goat' ? 0.1 : -0.02) + (g < 0.35 ? 0.1 : 0);   // la cabra las prefiere al pasto
+    case 'goat': case 'deer': case 'cow': case 'sheep': case 'rabbit': {
+      if (n.hunger >= (job === 'Browse' ? 0.96 : 0.86) || stage === 'young') break;
+      const t = penned ? -1 : lookEvery(b, 'leaf', tick, 60, () => leafBy(ctx, e)), g = grid.grass[py * grid.w + px] ?? 0;
+      // la cabra las prefiere al pasto; los demás, sobre todo cuando el pasto está ralo o comido
+      if (t >= 0 || job === 'Browse') o.Browse = (1 - n.hunger) ** 2 * 1.6 + 0.2 + (id === 'goat' ? 0.1 : id === 'deer' ? -0.02 : -0.1) + (g < 0.35 ? (id === 'goat' || id === 'deer' ? 0.1 : 0.14) : 0);
       break;
     }
     case 'chicken': {
@@ -272,7 +280,7 @@ export function ethologyThought(w, e, tick, fem) {
     case 'FeedPups': return j.near ? 'Comí por los dos: le devuelvo parte de lo que traigo en la panza.' : 'Vengo con la panza llena y los chicos piden: les llevo comida.';
     case 'Rub': return id === 'bear' ? (j.rival ? 'Este árbol huele a otro oso. Me rasco fuerte encima: que sepa que ando yo.' : 'Me rasco bien el lomo contra el árbol: queda mi olor y todos saben que ando por acá.') : 'El barro ya se secó: me rasco contra el tronco y se van los bichos.';
     case 'Lick': return j.back ? 'Ella me lamió recién: ahora me toca a mí.' : 'Voy a lamer a mi amiga: a las dos nos tranquiliza.';
-    case 'Browse': return id === 'goat' ? 'Esas hojas de arriba son las más ricas: me paro en dos patas y las alcanzo.' : 'Como las hojas tiernas de las ramas bajas.';
+    case 'Browse': return id === 'goat' ? 'Esas hojas de arriba son las más ricas: me paro en dos patas y las alcanzo.' : id === 'rabbit' ? 'Mordisqueo los brotes de la mata.' : id === 'sheep' ? 'Las hojas de esta mata también son ricas.' : id === 'cow' ? 'Acá el pasto está corto: como hojas.' : 'Como las hojas tiernas de las ramas bajas.';
     case 'DustBath': return 'Me doy un baño de tierra: saca los piojos y deja las plumas lindas.';
     case 'Crow': return j.first ? '¡Kikirikí! Acá mando yo: canto primero.' : '¡Kikirikí! Ya cantó el que manda: ahora yo.';
     case 'Tidbit': return j.came ? 'Vinieron: que coman ellas primero.' : '¡Encontré comida buena! Llamo a las gallinas y las espero.';

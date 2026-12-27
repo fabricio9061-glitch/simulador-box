@@ -8,7 +8,7 @@
 // sigue su vida desde ahí, sea donde sea: del agua sale nadando, de la lava corriendo, los peces coletean.
 // La lista grid.aloft no se guarda; al abrir una partida se arma de nuevo con los que quedaron en el aire, y caen.
 import { SPECIES } from '../data/species.js';
-import { cada } from '../data/snake-kinds.js?v=477';
+import { cada } from '../data/snake-kinds.js?v=478';
 import { FIRST_LAND } from './biomes.js';
 import { lifeStage } from '../entities/spawn.js';
 import { landedOn, tileAt, wetAt } from './anywhere.js';
@@ -21,7 +21,7 @@ import { letGo as offTrunk } from './cat-climb.js';
 import { structures, fuelAt, ignite } from './fire.js';
 import { singe } from './sear.js';
 import { CORE, force } from './tornado.js';
-import { onItsFeet, tipOver } from './turtle-hand.js?v=477';
+import { onItsFeet, tipOver } from './turtle-hand.js?v=478';
 import { burst, floatText } from '../core/fx.js';
 
 export const HAND_Z = 0.95;                                             // a qué altura lo tiene la mano
@@ -203,6 +203,7 @@ function bugDown(b) {
   else if (b.k === 'ant') { b.s = 'lost'; b.sc = null; b.carry = false; }  // vuelve caminando a su hormiguero (insects.js)
   else if (b.k === 'spider') spiderDown(b);
   else if (b.k === 'isoca') { b.hx = b.hy = null; if (b.s !== 'egg' && b.s !== 'pupa') { b.s = 'under'; b.t = 40; } }   // se vuelve a enterrar donde cayó (toritos.js)
+  else if (b.k === 'worm') { b.hx = b.x; b.hy = b.y; b.pal = null; b.leaf = false; if (b.s !== 'egg') { b.s = 'under'; b.t = 40; } }
   else if (b.k === 'torito') { b.s = 'still'; b.t = 40; b.to = b.foe = null; b.load = false; }
   else if (b.k === 'nymph') { if (b.s === 'split') return; b.wet = null; b.prey = null; }
   else if (b.k === 'dragonfly') { b.z = 0.3; b.vx = b.vy = 0; b.t = 0; b.to = b.prey = b.foe = b.perch = null; if (b.s !== 'dry') b.s = 'fly'; }   // si era un macho, vuelve a su orilla

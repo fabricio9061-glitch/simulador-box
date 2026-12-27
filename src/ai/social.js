@@ -31,7 +31,7 @@ export function killerOf(cause) {
   return null;
 }
 const EAT = { spider: [], polar: ['eat'], parrot: ['eat'], toucan: ['eat', 'bush'], sloth: ['eat'], heron: ['eat'], tortoise: ['graze', 'eat'], bee: ['sip'], butterfly: ['sit'], hopper: ['sit'], cricket: ['sit'], caterpillar: ['crawl'], beetle: ['eat'], duck: ['dabble', 'forage'], owl: ['eat'], eagle: ['eat'], vulture: ['eat'], monkey: ['eat'], anteater: ['dig'], scorpion: ['eat'], crab: ['pick', 'eat'], jaguar: ['eat'], caiman: ['eat'], turtle: ['eat'], pfish: ['eat'], tadpole: ['graze'], whale: ['feed'], krill: ['graze'] };   // (lo mismo que critter-mind.js)
-const BUG = new Set(['bee', 'ant', 'termite', 'fly', 'maggot', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'beetle', 'spider', 'dragonfly', 'nymph', 'isoca', 'torito']);
+const BUG = new Set(['bee', 'ant', 'termite', 'fly', 'maggot', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'beetle', 'spider', 'dragonfly', 'nymph', 'isoca', 'torito', 'worm']);
 const reach = k => BUG.has(k) ? 3 : k === 'pfish' || FOODWEB[k]?.kind === 'pfish' || k === 'tadpole' || k === 'frog' || k === 'crab' || k === 'scorpion' ? 5 : 9;   // hasta dónde se ve bien lo que hace el otro
 const NORM = { araña: 'spider', person: 'human', sleeping: 'monkey', hatchling: 'turtle', fish: 'carpa', carrion: 'carroña', mosca: 'fly', larva: 'maggot', ninfa: 'nymph', roe: 'carpa', sea: 'algas' };
 const norm = p => typeof p !== 'string' ? null : FOODWEB[p] || p === 'carroña' ? p : NORM[p] ?? null;
@@ -125,7 +125,8 @@ function ecsMeal(w, e, b) {
   const j = b.job;
   if (!j || w.get(e, 'Mover')?.path.length) return null;
   if (j.type === 'Graze') return j.scan || j.bug ? null : j.crop ? 'cultivos' : SPECIES[w.get(e, 'Species').id]?.seeds ? 'semillas' : 'pasto';
-  if (j.type === 'EatBerries') return 'bayas';
+  if (j.type === 'EatBerries') return j.fruit ? 'frutos' : 'bayas';
+  if (j.type === 'Browse' || j.type === 'EatBranch' || j.type === 'Twigs') return 'hojas';
   if (j.type === 'RaidHive') return 'miel';
   if (j.type === 'Hunt' && j.target != null && w.has(j.target, 'Carcass')) return w.get(j.target, 'Carcass').human ? 'human' : w.get(j.target, 'Species')?.id ?? 'carroña';
   return null;

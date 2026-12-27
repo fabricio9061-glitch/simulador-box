@@ -7,16 +7,16 @@ import { TICKS_PER_DAY } from '../../core/time.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { floatText, burst } from '../../core/fx.js';
 import { tileOf } from '../senses.js';
-import { closeIn, muzzleOf, treeFood, FEET } from '../reach.js';
+import { closeIn, muzzleOf, treeFood, bushFood, FEET } from '../reach.js';
 import { mindOf, dangerAt, remember } from '../mind.js';
 import { coverAt, shelterAt } from '../../world/animal-life.js';
 import { coldAt } from '../../world/frost.js';
-import { warmOf } from '../../world/cold-blood.js?v=477';
+import { warmOf } from '../../world/cold-blood.js?v=478';
 import { groupOf, rankOf, kin } from '../herd.js';
 import { vitalOf } from '../vitality.js';
 import { noteMark } from '../territory.js';
 import { learnHunt } from '../learning.js';
-import { memoOf, count, hiddenKids, bondPal, treeBy, rubAt, leavesLeft, takeLeaves, findBite } from '../ethology.js';
+import { memoOf, count, hiddenKids, bondPal, treeBy, rubAt, takeLeaves, leafBy, findBite } from '../ethology.js';
 
 const TPD = TICKS_PER_DAY;
 const goTo = (ctx, e, tx, ty, opts) => {
@@ -271,21 +271,21 @@ export const ETHOLOGY_JOBS = {
   Browse: {
     label: 'Va a comer hojas de un árbol',
     start(ctx, e, job) {
-      const { w, grid, tick } = ctx, [x, y] = tileOf(w.get(e, 'Position'));
-      const i = treeBy(grid, x, y, 6, q => leavesLeft(grid, q, tick) > 0.1);
-      job.tree = i; job.t = 0;
-      job.ok = i >= 0 && goTo(ctx, e, i % grid.w, (i / grid.w) | 0, { adjacent: true, maxNodes: 700 });
+      const { grid } = ctx, i = leafBy(ctx, e);
+      job.tree = i; job.t = 0; job.bush = i >= 0 && !grid.tree[i];
+      job.ok = i >= 0 && goTo(ctx, e, i % grid.w, (i / grid.w) | 0, { adjacent: true, maxNodes: 1200 });
+      if (i >= 0 && !job.ok) ctx.w.get(e, 'Brain').noFruit = { i, until: ctx.tick + 500 };
     },
     step(ctx, e, job) {
-      const { w, grid, tick } = ctx, n = w.get(e, 'Needs'), goat = w.get(e, 'Species').id === 'goat';
+      const { w, grid, tick } = ctx, n = w.get(e, 'Needs'), id = w.get(e, 'Species').id, goat = id === 'goat';
       if (!job.ok) return 'FAIL';
       if (walking(ctx, e) && !job.near) return 'RUNNING';
-      const at = closeIn(ctx, e, treeFood(grid, job.tree), job);         // contra el tronco, donde llega a las ramas
+      const at = closeIn(ctx, e, job.bush ? bushFood(grid, job.tree) : treeFood(grid, job.tree), job);   // contra el tronco, donde llega a las ramas, o con el hocico en la mata
       if (at !== 'there') return at === 'no' ? 'FAIL' : 'RUNNING';
-      if (!job.at) { job.at = true; count(grid, goat ? 'cabraHojas' : 'ciervoHojas'); }
-      job.label = goat ? (w.get(e, 'Sex')?.sex === 'F' ? 'Parada' : 'Parado') + ' en dos patas, come las hojas de arriba' : 'Ramoneando hojas de las ramas bajas';
+      if (!job.at) { job.at = true; count(grid, goat ? 'cabraHojas' : id === 'deer' ? 'ciervoHojas' : `${id}Hojas`); remember(w.get(e, 'Brain'), 'food', job.tree % grid.w, (job.tree / grid.w) | 0, tick, 0.4, 'hojas'); }
+      job.label = job.bush ? (id === 'rabbit' ? 'Mordisquea los brotes de una mata' : 'Come hojas de una mata') : goat ? (w.get(e, 'Sex')?.sex === 'F' ? 'Parada' : 'Parado') + ' en dos patas, come las hojas de arriba' : 'Ramoneando hojas de las ramas bajas';
       if (++job.t % 10 === 0) {
-        if (!grid.tree[job.tree] || !takeLeaves(grid, job.tree, tick, 0.02)) return 'DONE';   // no quedan hojas a su alcance
+        if (!(job.bush ? grid.bush[job.tree] : grid.tree[job.tree]) || !takeLeaves(grid, job.tree, tick, 0.02)) return 'DONE';   // no quedan hojas a su alcance
         n.hunger = Math.min(1, n.hunger + 0.02);
       }
       return n.hunger >= 0.97 ? 'DONE' : 'RUNNING';

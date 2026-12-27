@@ -9,7 +9,7 @@
 // · A la serpiente no le escapan: la rodean con la cola parada y le bufan hasta que se va.
 // · A la mañana salen a la puerta y se paran a tomar sol de frente, con la panza oscura al calor.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { isSnake } from '../data/snake-kinds.js?v=477';
+import { isSnake } from '../data/snake-kinds.js?v=478';
 import { floatText, burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { hash } from '../core/rng.js';
@@ -25,7 +25,7 @@ import { findPath } from './pathfinding.js';
 import { tileOf, threatNear } from './senses.js';
 import { mindOf, dangerAt, remember, bestMemory } from './mind.js';
 import { memoOf, count } from './ethology.js';
-import { lodgerScores, lodgingIn } from './lodgers.js?v=477';
+import { lodgerScores, lodgingIn } from './lodgers.js?v=478';
 
 export const isMeerkat = (w, e) => w.get(e, 'Species')?.id === 'meerkat';
 const grown = (w, e) => lifeStage(w, e) !== 'young';
@@ -229,10 +229,10 @@ export function meerkatScores(ctx, e, o) {
   // Se metió alguien en la madriguera: cada una decide si lo deja o lo echa (ai/lodgers.js).
   if (own && hideable(own) && lodgerScores(ctx, e, own, o)) return;
   // De noche, todos adentro: no salen hasta que hay sol.
-  // La que se está muriendo de hambre y ya descansó no espera al sol: sale con la primera luz y se queda hasta que oscurece del todo.
-  const starved = n.hunger < 0.12 && n.energy > 0.35 && hour >= 5 && hour < 20.5;
+  // La que tiene hambre y ya descansó no espera al sol: sale con la primera luz y estira la tarde; la que se está muriendo, hasta que oscurece del todo.
+  const starved = (n.hunger < 0.12 && hour >= 5 && hour < 20.5 || n.hunger < 0.35 && hour >= 6 && hour < 19.7) && n.energy > 0.35;
   if ((night || hour < 7.2 || hour > 18.6) && !starved && own && hideable(own)) {
-    for (const k of ['Grub', 'Wander', 'Play', 'Investigate', 'Loaf', 'Regroup', 'Mate']) o[k] = 0;
+    for (const k of ['Grub', 'EatBerries', 'Wander', 'Play', 'Investigate', 'Loaf', 'Regroup', 'Mate']) o[k] = 0;
     o.HoleUp = Math.max(o.HoleUp ?? 0, 1.15); if (o.Sleep > 0) o.Sleep = Math.max(o.Sleep, 1.3);
     return;
   }
@@ -240,6 +240,7 @@ export function meerkatScores(ctx, e, o) {
   // y se les iba el día. El susto tampoco las tiene encerradas con la panza a medias.
   if (n.hunger < 0.65 && !b.inDen || n.hunger < 0.55) o.HoleUp = 0;
   if (n.hunger < 0.85 && o.Grub > 0 && !(o.Flee > 0)) o.Grub = Math.max(o.Grub, 0.5 + (0.8 - n.hunger) * 0.9);
+  if (o.EatBerries > 0) o.EatBerries = Math.max(o.EatBerries, (o.Grub ?? 0) + 0.04);   // el hambre aprieta y hay fruta a mano: la come, y de paso toma agua
   // Una serpiente: si hay con quién, van todos.
   const sn = tick >= (M.mobAt ?? 0) && n.hunger > 0.1 && !b.asleep && !b.inDen ? snakeBy(w, e, job === 'Mob' ? 9 : 6.5) : null, near = sn == null ? [] : pals.filter(x => grown(w, x) && dist(w.get(x, 'Position'), p) < 12);
   if (sn != null && adult && near.length >= 1) { o.Mob = 2.3; o.Flee = 0; o.Alert = 0; o.Hunt = 0; M.snake = sn; return; }

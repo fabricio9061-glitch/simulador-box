@@ -12,6 +12,7 @@
 import { termiteThought } from '../world/termites.js';
 import { dragonThought } from '../world/dragonflies.js';
 import { toritoThought } from '../world/toritos.js';
+import { wormThought } from '../world/worms.js';
 import { maggotThought } from '../world/maggots.js';
 import { beetleThought } from '../world/beetles.js';
 import { spiderThought } from '../world/spiders.js';
@@ -30,6 +31,7 @@ const SAW_STILL = { loom: (k, f) => `¡${aName(k)[0].toUpperCase() + aName(k).sl
 import { mindOfC } from '../world/critter-mind.js';
 import { JOBS as ANIMAL_JOBS } from './jobs/animal-jobs.js';
 import { waterFor } from './utility.js';
+import { fruitName } from './forage.js';
 import { eats, FOODWEB } from '../data/foodweb.js';
 import { FULL, LOW, hungerSay, thirstSay, tiredSay } from './need-words.js';
 import { warrenPlan, warrenThought, warrenMapLine, STEP_WORDS, burrowOf } from '../world/warren.js';
@@ -37,32 +39,32 @@ import { denThought } from '../world/fox-den.js';
 import { bearDenThought } from '../world/bear-den.js';
 import { gridNow } from '../world/warren.js';
 import { inHeat, wellFed, broody, crowded } from '../systems/reproduction.js';
-import { phaseOf } from '../core/calendar.js?v=477';
+import { phaseOf } from '../core/calendar.js?v=478';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking, firstBreeder, youngCrowded } from './territory.js';
 import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
 import { spoilsThought } from './spoils.js';
 import { standThought } from './stand.js';
-import { repelThought } from '../world/invaders.js?v=477';
-import { watchThought } from '../world/watch.js?v=477';
+import { repelThought } from '../world/invaders.js?v=478';
+import { watchThought } from '../world/watch.js?v=478';
 import { temperThought, soloWish, LONER } from './temper.js';
 import { vitalThought } from './vitality.js';
 import { dayPlan, humanThought } from './human-mind.js';
 import { ethologyThought } from './ethology.js';
 import { elephantThought } from './elephants.js';
 import { meerkatThought } from './meerkats.js';
-import { lodgerThought } from './lodgers.js?v=477';
+import { lodgerThought } from './lodgers.js?v=478';
 import { ratelThought } from './ratel.js';
 import { aardvarkThought } from './aardvarks.js';
-import { petThought } from './pets.js?v=477';
-import { otterThought } from './otters.js?v=477';
-import { mooseThought } from './moose.js?v=477';
-import { lionThought } from './lions.js?v=477';
-import { snakeThought } from './snakes.js?v=477';
+import { petThought } from './pets.js?v=478';
+import { otterThought } from './otters.js?v=478';
+import { mooseThought } from './moose.js?v=478';
+import { lionThought } from './lions.js?v=478';
+import { snakeThought } from './snakes.js?v=478';
 import { critterEthThought } from './critter-ethology.js';
 import { moveThought } from './moving.js';
 import { rateAt } from '../world/habitat.js';
-import { awayThought } from '../world/body-heat.js?v=477';
+import { awayThought } from '../world/body-heat.js?v=478';
 import { kindred } from '../data/cerdoli.js';
 
 // Lo que piensa de su manada y del clima: la caza en equipo, la hembra que lo rechazó, el barro con calor, dormir apiñado.
@@ -176,7 +178,7 @@ const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Protect', 'Threat
 const PL_OF = { meerkat: 'las suricatas', sheep: 'las ovejas', goat: 'las cabras', deer: 'los ciervos', moose: 'los alces', lion: 'los leones', cow: 'las vacas', elephant: 'los elefantes', boar: 'los jabalíes', pig: 'los cerdos', cerdoli: 'los cerdolíes', chicken: 'las gallinas' };
 const STEP = {
   PickFruit: 'cosechar los frutales',
-  Drink: 'tomar agua', DrinkWater: 'tomar agua', Graze: 'comer', EatBerries: 'comer bayas', Root: 'hozar algo', EatStored: 'comer algo',
+  Drink: 'tomar agua', DrinkWater: 'tomar agua', Graze: 'comer', EatBerries: 'comer fruta', Root: 'hozar algo', EatStored: 'comer algo',
   GoHome: 'volver a la querencia', Rest: 'descansar', Sleep: 'dormir', Regroup: 'juntarse con los suyos', Alert: 'quedarse atento',
   Hunt: 'salir a cazar', Eat: 'comer', Forage: 'buscar comida', Social: 'volver con los suyos', Explore: 'explorar',
   FishShore: 'pescar', FishBoat: 'salir a pescar en barco', HuntGame: 'cazar', Farm: 'trabajar el campo', Honey: 'buscar miel', Haul: 'llevarlo al almacén',
@@ -400,7 +402,7 @@ function doingText(w, o, i) {
   if (i === 'pasa') return 'que pasa de largo';
   if (i === 'quieto') return 'que está mirando';
   const j = w.get(o, 'Brain')?.job?.type;
-  return j === 'Drink' ? 'tomando agua' : j === 'EatBerries' ? 'comiendo bayas' : j === 'RaidHive' ? 'comiendo miel' : j === 'Root' ? 'hozando' : j === 'Mate' || j === 'Rut' ? 'en celo, ocupado en lo suyo' : j === 'Nurse' ? 'con sus crías' : j === 'Play' ? 'jugando' : j === 'Brood' ? 'echado en su nido' : 'descansando';
+  return j === 'Drink' ? 'tomando agua' : j === 'EatBerries' ? 'comiendo fruta' : j === 'Browse' ? 'comiendo hojas' : j === 'RaidHive' ? 'comiendo miel' : j === 'Root' ? 'hozando' : j === 'Mate' || j === 'Rut' ? 'en celo, ocupado en lo suyo' : j === 'Nurse' ? 'con sus crías' : j === 'Play' ? 'jugando' : j === 'Brood' ? 'echado en su nido' : 'descansando';
 }
 const g = (fem, m, f) => fem ? f : m;
 // Está donde no se pisa: lo soltaron ahí, o el agua o la lava lo agarraron (world/anywhere.js, world/flood.js).
@@ -488,7 +490,7 @@ export function thoughtE(w, e, tick) {
     case 'Graze': { if (b.job?.cover) { const k = b.alarm && tick - b.alarm.at < 600 ? b.alarm.k : null; return `${k ? `Anda ${aName(k)} por acá` : 'Siento peligro cerca'}: como pegado a las matas, para meterme entre las ramas si viene.`; }
       const m = bestMemory(b, 'food', w.get(e, 'Position').x, w.get(e, 'Position').y, 40, tick); const id = w.get(e, 'Species').id, what = id === 'mouse' ? 'como semillas' : id === 'chicken' ? 'picoteo semillas y brotes' : 'como pasto', there = m?.k === 'pasto' ? ' donde recuerdo que hay bastante' : '';
       return n.hunger < 0.5 ? `${hungerSay(n.hunger)}: ${what}${there}.` : `${up(what)} ${g(fem, 'tranquilo', 'tranquila')}.`; }
-    case 'EatBerries': return b.job?.fruit ? '¡Fruta caída del árbol! Me la como.' : '¡Bayas maduras! Me las como.';
+    case 'EatBerries': { const j = b.job; return j?.high ? `Allá arriba hay ${fruitName(j.fruit)}: ${w.get(e, 'Species').id === 'elephant' ? 'las alcanzo con la trompa' : 'estiro el cuello y llego'}.` : j?.fruit ? `¡${up(fruitName(j.fruit))}! Me encantan.` : n.hunger < 0.4 ? `${hungerSay(n.hunger)}: en esa mata hay bayas.` : '¡Bayas maduras! Me las como.'; }
     case 'Root': return 'Huelo algo rico: hozo a ver qué hay.';
     case 'Hunt': {
       const cf = b.confused && tick - b.confused.at < 120 ? b.confused : null;
@@ -621,6 +623,7 @@ export function thoughtC(c, tick, top) {
   if (c.k === 'spider') return spiderThought(c, tick);
   if (c.net != null) return c.wrap ? 'No me puedo mover: me envolvió en seda.' : '¡Estoy pegado! Pataleo, pero no me suelto.';
   if (c.k === 'isoca' || c.k === 'torito') return toritoThought(c);
+  if (c.k === 'worm') return wormThought(c);
   if (c.k === 'dragonfly' || c.k === 'nymph') { const t = dragonThought(c, tick); if (t) return t; }
   if (c.k === 'fly' && c.dryAt > tick) return 'Casi me ahogo. Me seco las alas antes de volar.';
   if (c.k === 'fly' && c.perch) return c.s === 'rest' ? 'Acá estoy seca y a resguardo: espero.' : c.rainAt != null ? 'Llueve: una gota me tira al suelo. Me voy abajo de unas hojas.' : 'Se hace de noche: busco un lugar seco donde posarme.';

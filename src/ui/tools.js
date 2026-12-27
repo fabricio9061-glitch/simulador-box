@@ -115,6 +115,7 @@ export const TOOLS = [
   { id: 'termite', label: 'Termitas', color: '#c0702c', cat: 'life', role: 'small', bug: 'termite' },
   { id: 'torito', label: 'Bichos toritos', color: '#3a2a22', cat: 'life', role: 'small', bug: 'torito' },
   { id: 'isoca', label: 'Isocas', color: '#e8dcc0', cat: 'life', role: 'small', bug: 'isoca' },
+  { id: 'worm', label: 'Lombrices', color: '#d08a78', cat: 'life', role: 'small', bug: 'worm' },
   { id: 'beetle', label: 'Escarabajos', color: '#2c2a38', cat: 'life', role: 'small', bug: 'beetle' },
   { id: 'butterfly', label: 'Mariposas', color: '#f08a24', cat: 'life', role: 'small', bug: 'butterfly' },
   { id: 'caterpillar', label: 'Orugas', color: '#7ab83a', cat: 'life', role: 'small', bug: 'caterpillar' },
@@ -160,12 +161,12 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=477';
-import { iconURL } from './icons.js?v=477';
-import { townIcon } from './icons-town.js?v=477';
-import { landIcon } from './icons-land.js?v=477';
-import { iconHD } from './icons-hd.js?v=477';
-import { lifeIcon } from './icons-life.js?v=477';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=478';
+import { iconURL } from './icons.js?v=478';
+import { townIcon } from './icons-town.js?v=478';
+import { landIcon } from './icons-land.js?v=478';
+import { iconHD } from './icons-hd.js?v=478';
+import { lifeIcon } from './icons-life.js?v=478';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -210,15 +211,15 @@ const TIPS = {
   boa: 'Boa: vive en la selva, casi siempre enroscada en un árbol. No tiene veneno: atrapa a la presa y la aprieta', bear: 'Osos: fuertes; cada uno elige una cueva o cava su osera, donde duerme y tiene la cría; a veces dos pelean por la misma cueva', human: 'Aldeano: se suma a la aldea',
   lion: 'Leones: viven en manada en la sabana. Duermen casi todo el día a la sombra, cazan juntos cuando baja el sol y rugen para que se sepa dónde viven',
   moose: 'Alces: viven en la tierra nevada, cada uno por su lado. Comen ramitas y corteza; frente a los lobos muchas veces se plantan y patean',
-  deer: 'Ciervos: andan en manada por el bosque, pastan y comen bayas de las matas, y huyen rápido; los cazan lobos, osos y aldeanos', goat: 'Cabras: trepan colinas y montañas; se doman y dan leche',
+  deer: 'Ciervos: andan en manada por el bosque, comen pasto, hojas, bayas y fruta, y huyen rápido; los cazan lobos, osos y aldeanos', goat: 'Cabras: trepan colinas y montañas y les gustan más las hojas que el pasto; se doman y dan leche',
   meerkat: 'Suricatas: viven en grupo en una madriguera. Mientras unas escarban, otra vigila parada en un lugar alto y avisa. Les enseñan a las crías a comer escorpiones',
   ratel: 'Tejón de la miel: anda solo, rompe panales, come serpientes y no le escapa a nadie. Se cava una cama nueva casi todas las noches',
   dog: 'Perro: no vive solo en ningún lado, se suelta desde acá. Anda cerca de la gente, pide comida, avisa si viene un lobo o un zorro, y una familia puede adoptarlo',
   cat: 'Gato: no vive solo en ningún lado, se suelta desde acá. Caza ratones, duerme mucho, elige a quién querer, y una familia puede adoptarlo',
   otter: 'Nutria: vive en la orilla de lagunas y del mar. Pesca buceando, come lo grande en tierra, juega en el agua y les enseña a nadar a sus crías',
   aardvark: 'Cerdo hormiguero: de noche abre los termiteros con las garras y come termitas con su lengua larga. Cada pocos días cava otra madriguera, y la vieja la usan los demás',
-  elephant: 'Elefantes: las hembras viven en familia y siguen a la más vieja; los machos andan solos. Comen pasto y ramas, a veces voltean un árbol, y le tienen miedo a las abejas',
-  boar: 'Jabalíes: hozan en el bosque y comen bayas; las crías tienen rayas',
+  elephant: 'Elefantes: las hembras viven en familia y siguen a la más vieja; los machos andan solos. Comen pasto, ramas, bayas y la fruta de todos los árboles, a veces voltean uno, y le tienen miedo a las abejas',
+  boar: 'Jabalíes: hozan en el bosque y comen bayas y fruta caída; las crías tienen rayas',
   pig: 'Cerdos: comen de todo, hozan y se revuelcan en el barro; se doman y viven en el corral',
   cerdoli: 'Cerdolíes: la cruza de jabalí y cerdo. Nacen solos si un jabalí y un cerdo se encuentran; andan más cerca de los pueblos y hozan los campos',
   flowers: 'Flores silvestres: dan néctar a las abejas y las mariposas, que las polinizan',
@@ -226,6 +227,7 @@ const TIPS = {
   spider: 'Arañas: cada una teje su tela entre dos plantas y no deja que otra se arrime; comen lo que queda pegado',
   dragonfly: 'Libélulas: cazan moscas, mariposas y abejas en el aire. Cada macho defiende un pedazo de orilla, y ponen sus huevos en el agua',
   torito: 'Bichos toritos: salen al atardecer; los machos se empujan con el cuerno y las hembras cavan un nido con paja',
+  worm: 'Lombrices: viven en galerías bajo la tierra húmeda y de noche asoman a buscar hojas. Las comen topos, erizos, gallinas y ranas',
   isoca: 'Isocas: las larvas del bicho torito. Viven bajo tierra, comen raíces y de noche suben a comer pasto',
   nymph: 'Crías de libélula: viven bajo el agua dulce, comen larvas de mosca y una noche salen a volar',
   maggot: 'Larvas de mosca: en una laguna comen algas y en tierra, la carne de los cadáveres; las que no se come nadie se hacen moscas',
@@ -238,7 +240,7 @@ const TIPS = {
   eagle: 'Águila: anida en árboles altos, mejor en cerros; caza patos, conejos, ratones, serpientes y gallinas sueltas',
   swallow: 'Golondrinas: cazan mariposas, moscas y saltamontes al vuelo',
   anteater: 'Oso hormiguero: va de hormiguero en hormiguero comiéndose las hormigas; si se las come todas, el hormiguero se muere',
-  tortoise: 'Tortuga de tierra: camina despacio comiendo pasto y bayas, toma sol a la mañana y, si algo la asusta, se mete en el caparazón.',
+  tortoise: 'Tortuga de tierra: camina despacio comiendo pasto, bayas y fruta caída, toma sol a la mañana y, si algo la asusta, se mete en el caparazón.',
   heron: 'Garza: se para en la orilla de las lagunas, quieta, y ensarta ranas y renacuajos con el pico; anida arriba de un árbol cerca del agua',
   vulture: 'Buitre: anida en los riscos de la montaña y planea buscando cadáveres; limpia la carroña antes de que se pudra',
   fish: 'Peces: tocá un lago o el mar y se suman a sus peces. Cada vez que tocás sale otra especie. En tierra no pueden respirar y se mueren',
@@ -250,7 +252,7 @@ const TIPS = {
   scorpion: 'Escorpiones: de día se esconden en la cueva que cavan en la arena; de noche salen a cazar bichos y pican al que los pisa. La madre lleva a las crías en el lomo',
   chameleon: 'Camaleones: viven en las matas y los árboles, cazan insectos con la lengua y toman el color del suelo, la mata o el árbol donde están',
   hedgehog: 'Erizos africanos: de día duermen hechos una bola y de noche caminan olfateando bichos y escorpiones. Si se asustan se cierran en una bola de púas',
-  mole: 'Topos de nariz estrellada: cavan galerías cerca del agua, tocan todo con los dedos rosados de la nariz y comen isocas y otras larvas. También nadan',
+  mole: 'Topos de nariz estrellada: cavan galerías cerca del agua, tocan todo con los dedos rosados de la nariz y comen lombrices, isocas y otras larvas. También nadan',
   crab: 'Cangrejos: cavan su cueva en la playa; salen al atardecer y de noche a comer lo que deja el mar',
   caiman: 'Cocodrilo: vive en los lagos grandes, flota quieto con los ojos afuera, caza patos, ranas, peces y a los que bajan a tomar agua, y sale a la orilla a tomar sol',
   octopus: 'Pulpo: vive solo en el fondo de la costa, en la cueva que cava y tapa con piedras. Sale de noche a cazar cangrejos y almejas, se pone del color del fondo y, si lo atacan, larga tinta',

@@ -12,7 +12,7 @@ import { gossip } from '../human-mind.js';
 import { waterFor } from '../utility.js';
 import { wellOf, fireOf } from '../../world/human-needs.js';
 import { plazaFire, plazaSeat, seatTile, tavernOf } from '../../world/commons.js';
-import { byTheFire, tellerNear } from '../../world/together.js?v=477';
+import { byTheFire, tellerNear } from '../../world/together.js?v=478';
 import { countOf, take } from '../../entities/inventory.js';
 
 const goTo = (ctx, e, tx, ty, opts) => {

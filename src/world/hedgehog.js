@@ -3,6 +3,7 @@
 // · De día duerme hecho una bola en un refugio: un hueco con hojas al pie de una mata, un árbol o una piedra. De noche camina kilómetros
 //   olfateando el suelo. Ve poco: lo guían la nariz y el oído.
 // · Come bichos, arañas y hasta escorpiones: el veneno casi no le hace nada. Escarba y saca lo que está a poca profundidad.
+// · Con hambre y sin bichos cerca, también mordisquea fruta caída y bayas bajas: un poco de planta entra en su comida.
 // · Si algo lo asusta se cierra en una bola de púas. Si le insisten, resopla y pega saltitos para pinchar.
 // · Un olor o un sabor nuevo lo mastica hasta hacer espuma y se la pasa por las púas con la lengua, todo torcido.
 // · Vive solo. Si dos se cruzan, se huelen y cada uno se va por su lado. El macho da vueltas y vueltas alrededor de la hembra, que bufa.
@@ -12,7 +13,7 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
-import { YEAR, phaseOf } from '../core/calendar.js?v=477';
+import { YEAR, phaseOf } from '../core/calendar.js?v=478';
 import { fed } from './vitals.js';
 import { lineDry, groundVia } from './ground-path.js';
 import { icy } from './ice-isle.js';
@@ -21,7 +22,10 @@ import { die, mindOfC, notices, scared } from './critter-mind.js';
 import { hunterName } from './critters.js';
 import { tucked } from './scorpions.js';
 import { smellIsoca, isocaMeal } from './toritos.js';
-import { pounceOn } from './bite.js';
+import { smellWorm, wormMeal } from './worms.js';
+import { pounceOn, mouthTo } from './bite.js';
+import { findFruit, biteFruit, fruitName, juicy } from '../ai/forage.js';
+import { plantOf } from './harvest.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { fightBack } from '../ai/fight.js';
@@ -34,8 +38,8 @@ import { openSpot, openNear, openRoute } from './open-spot.js';
 const DAY = TICKS_PER_DAY;
 const WALK = 0.016, TROT = 0.036, CARRY = 2.4 * DAY, NURSE = 2 * DAY, LEAVE = 4 * DAY, ALONE = 3.2;   // preñez, cuánto maman, cuándo se van, y a qué distancia ya le molesta otro erizo
 const BITE = { cricket: 0.2, hopper: 0.18, beetle: 0.22, spider: 0.15, caterpillar: 0.2, maggot: 0.1, termite: 0.05, ant: 0.03 };
-const NAME = { isoca: 'una isoca', torito: 'un bicho torito', maggot: 'una larva', cricket: 'un grillo', hopper: 'un saltamontes', beetle: 'un escarabajo', spider: 'una araña', caterpillar: 'una oruga', ant: 'una hormiga', termite: 'una termita', scorpion: 'un escorpión' };
-const NEW = { cricket: 'un grillo', hopper: 'un saltamontes', beetle: 'un escarabajo', spider: 'una araña', scorpion: 'un escorpión', isoca: 'una isoca', torito: 'un bicho torito', caterpillar: 'una oruga' };
+const NAME = { worm: 'una lombriz', isoca: 'una isoca', torito: 'un bicho torito', maggot: 'una larva', cricket: 'un grillo', hopper: 'un saltamontes', beetle: 'un escarabajo', spider: 'una araña', caterpillar: 'una oruga', ant: 'una hormiga', termite: 'una termita', scorpion: 'un escorpión' };
+const NEW = { worm: 'una lombriz', cricket: 'un grillo', hopper: 'un saltamontes', beetle: 'un escarabajo', spider: 'una araña', scorpion: 'un escorpión', isoca: 'una isoca', torito: 'un bicho torito', caterpillar: 'una oruga' };
 
 export const newHedgehog = (sex, x, y, rng, extra = {}) => ({ k: 'hedgehog', x, y, z: 0, s: 'still', t: 20, face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, sz: 0.9 + rng() * 0.2, home: null, knows: [], tx: x, ty: y, ...extra });
 export const balled = c => c.s === 'curl' || c.s === 'den' || c.s === 'pup';   // hecho una bola
@@ -102,15 +106,38 @@ function sniff(grid, o, tick) {
   }
   const iso = smellIsoca(grid, o.x, o.y, Math.min(bd, 2.4), tick);         // las que están a poca profundidad las huele y las desentierra
   if (iso && lineDry(grid, o.x, o.y, iso.x, iso.y)) { best = iso; bd = Math.hypot(iso.x - o.x, iso.y - o.y); }
+  const worm = smellWorm(grid, o.x, o.y, Math.min(bd, r), tick); if (worm && lineDry(grid, o.x, o.y, worm.x, worm.y)) { best = worm; bd = Math.hypot(worm.x - o.x, worm.y - o.y); }   // la que asomó a buscar hojas
   for (const c of grid.critters ?? []) if (c.k === 'scorpion' && !c.gone && !tucked(c) && !o.young) { const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < bd && lineDry(grid, o.x, o.y, c.x, c.y)) { bd = d; best = c; } }
   return best;
+}
+// Sin bichos a mano y con hambre: la fruta caída o una mata con bayas que tenga cerca.
+// openSpot no sirve acá: cuenta el dibujo de la misma planta, y pegado a la comida siempre da que no.
+const stands = (grid, x, y) => { const i = tileOf(grid, x, y); return i >= 0 && grid.passable(Math.floor(x), Math.floor(y), false) && !grid.rocky?.[i] && !grid.ore?.[i] && !grid.lakeWet?.[i]; };
+// En una mata se para adelante, al pie, para no quedar metido entre las hojas; si ahí no hay lugar, bien al costado.
+function fruitSpot(grid, i) {
+  const x = i % grid.w + 0.5, y = (i / grid.w) | 0; if (!grid.bush[i]) return { x, y: y + 0.78, r: 0.1 };
+  return stands(grid, x - 0.35, y + 1.1) && stands(grid, x + 0.35, y + 1.1) ? { x, y: y + 1.1, r: 0.1 } : { x, y: y + 0.96, r: 0.5 };
+}
+function toFruit(grid, o, tick) {
+  const vf = o.vf ?? 1; if (vf > 0.6) return false;
+  const i = findFruit(grid, 'hedgehog', o, o.x, o.y, 5 + (1 - vf) * 11, tick); if (i < 0) return false;
+  const f = fruitSpot(grid, i), side = o.x <= f.x ? -1 : 1;
+  for (const s of [side, -side]) { const x = f.x + s * (f.r + 0.2); if (stands(grid, x, f.y) && goTo(grid, o, x, f.y, 'fruit')) { o.fruit = i; return true; } }
+  o.noFruit = { i, until: tick + 1500 }; return false;
+}
+function nibble(grid, o, tick) {
+  const i = o.fruit, f = i != null ? fruitSpot(grid, i) : null; if (!f || Math.hypot(f.x - o.x, f.y - o.y) > 1 || --o.t < 0) { halt(o, 20); return; }
+  if (!mouthTo(o, f, WALK, (x, y) => grid.passable(Math.floor(x), Math.floor(y), false))) return;
+  const item = grid.bush[i] ? null : plantOf(grid, i)?.item, v = biteFruit(grid, 'hedgehog', i); if (!v) { halt(o, 20); return; }
+  const food = item ? 'frutos' : 'bayas'; o.meal = v; o.ate = food; o.fruitName = fruitName(item); if (juicy(item)) o.vw = Math.min(1, (o.vw ?? 1) + 0.03);
+  ate(o, food, true, v); if (o.mem) remember(o, 'food', Math.floor(o.x), Math.floor(o.y), tick, 0.4); tallyMove(grid, 'erizoFruta'); o.s = 'eat'; o.t = 70;
 }
 const chase = (o, b) => { o.prey = b; o.s = 'chase'; o.t = 170; o.via = null; o.next = null; };
 function seize(w, grid, rng, o, b, tick) {
   const iso = b.k === 'isoca' || b.k === 'torito'; o.prey = null; o.face = b.x >= o.x ? 1 : -1;
   if (!iso && rng() > (b.k === 'hopper' || b.k === 'cricket' ? 0.55 : 0.85)) { o.lost = b; halt(o, 25); return; }
   if (b.k === 'scorpion') { fightBack(w, rng, tick, o, b, { cornered: true }); if (o.gone) return; }   // lo pica, y casi no le hace nada (TOUGH, en ai/fight.js)
-  const v = iso ? isocaMeal(b).v : b.k === 'scorpion' ? 0.35 : BITE[b.k];
+  const v = b.k === 'worm' ? wormMeal(b) * 0.9 : iso ? isocaMeal(b).v : b.k === 'scorpion' ? 0.35 : BITE[b.k];
   die(b, 'erizo'); if (iso) burst(b.x, b.y, 'soil', rng);
   o.meal = v; o.ate = b.k; o.caught = (o.caught ?? 0) + 1; ate(o, b.k, true, v); tallyMove(grid, iso ? 'erizoIsoca' : 'erizoCaza');
   if (o.mem) remember(o, 'food', Math.floor(o.x), Math.floor(o.y), tick, 0.5);
@@ -183,7 +210,10 @@ export function hedgehogStep(w, grid, rng, o, tick, env) {
   switch (o.s) {
     case 'eat': if (--o.t > 0) return; { const k = o.ate; fed(o, o.meal ?? 0); o.meal = null;
       if (NEW[k] && !(o.knows ??= []).includes(k)) { o.knows.push(k); o.s = 'froth'; o.t = 190; tallyMove(grid, 'erizoEspuma'); return; }   // un sabor nuevo: a pasárselo por las púas
-      if (o.mom && !o.mom.gone) { o.s = 'still'; return; } halt(o, 12 + Math.floor(rng() * 30)); } return;
+      if (o.mom && !o.mom.gone) { o.s = 'still'; return; }
+      if (o.fruit != null && (k === 'frutos' || k === 'bayas') && (o.vf ?? 1) < 0.75) { o.s = 'nibble'; o.t = 120; return; }   // otro bocado de lo mismo
+      halt(o, 12 + Math.floor(rng() * 30)); } return;
+    case 'nibble': nibble(grid, o, tick); return;
     case 'froth': if (--o.t <= 0) halt(o, 30); return;
     case 'court': court(grid, rng, o, env, tick); return;
     case 'nest': if (--o.t % 30 === 0) burst(o.x, o.y, 'dust', rng); if (o.t <= 0) { o.home = o.site; o.site = null; o.s = 'den'; o.t = 60; } return;   // junta hojas y se acomoda
@@ -207,7 +237,7 @@ export function hedgehogStep(w, grid, rng, o, tick, env) {
       if (r === 'wall' || --o.t <= 0) { if (o.next === 'den') o.home = null; o.site = null; halt(o, 30); return; }
       if (r !== true) return;
       const nx = o.next; o.next = null;
-      if (nx === 'den') { o.s = 'den'; o.t = 120 + Math.floor(rng() * 200); } else if (nx === 'nest' && o.site != null) { o.s = 'nest'; o.t = 120; } else if (nx === 'nest2') makeHome(grid, rng, o); else halt(o, 15 + Math.floor(rng() * 40));
+      if (nx === 'fruit') { o.s = 'nibble'; o.t = 120; } else if (nx === 'den') { o.s = 'den'; o.t = 120 + Math.floor(rng() * 200); } else if (nx === 'nest' && o.site != null) { o.s = 'nest'; o.t = 120; } else if (nx === 'nest2') makeHome(grid, rng, o); else halt(o, 15 + Math.floor(rng() * 40));
       return;
     }
     case 'den': {
@@ -235,6 +265,7 @@ function think(grid, rng, o, tick, env, up) {
     extra: { Rest: 0.06 + (1 - (o.ve ?? 1)) * 0.7 + (o.preg != null ? 0.15 : 0), Explore: 0.2, ...(bride ? { Court: 0.75 } : {}), ...(kids.length ? { Nurse: 0.05 + crying * 1.6 } : {}) } });
   if (want === 'Rest' || want === 'Nurse') { if (o.s === 'den') { o.t = 100 + Math.floor(rng() * 120); return; } if (!goHome(grid, o)) { o.home = null; halt(o, 30); } return; }
   if (want === 'Court') { if (goTo(grid, o, bride.x, bride.y, 'mate', WALK * 1.6)) { o.bride = bride; return; } o.no = bride.e; }
+  if (want === 'Hunt' && toFruit(grid, o, tick)) return;
   const mem = want === 'Hunt' && rng() < 0.4 ? foodMemory(o, tick, 14) : null, [hx, hy] = doorOf(grid, o.home), far = Math.hypot(hx - o.x, hy - o.y);
   // Camina mucho: cada tramo arranca donde terminó el anterior, sin perder de vista el refugio.
   const reach = 5 + mindOfC(o).curious * 3 + hungry * 6, lim = kids.length ? 7 : 16, cx = far > lim ? (o.x + hx) / 2 : o.x, cy = far > lim ? (o.y + hy) / 2 : o.y;
@@ -300,16 +331,16 @@ export const hedgeBeds = grid => (grid.critters ?? []).filter(c => c.k === 'hedg
 export function hedgehogDoing(o) {
   const f = o.sex === 'F', a = f ? 'a' : 'o';
   if (o.s === 'pup') return 'en el refugio, esperando a la madre';
-  if (o.s === 'eat') return `comiendo ${NAME[o.ate] ?? 'un bicho'}`;
+  if (o.s === 'eat') return `comiendo ${o.ate === 'frutos' || o.ate === 'bayas' ? o.fruitName ?? 'fruta' : NAME[o.ate] ?? 'un bicho'}`;
   if (o.s === 'froth') return `pasándose espuma por las púas: ${NEW[o.ate] ?? 'eso'} fue un sabor nuevo`;
   if (o.s === 'court') return f ? 'bufándole a un macho que le da vueltas' : 'dando vueltas alrededor de una hembra';
   if (o.s === 'den') return o.slow ? 'durmiendo varios días seguidos, hasta que afloje el frío' : `durmiendo hech${a} una bola en su refugio`;
-  if (o.s === 'walk') return goingHome(o) ? `yéndose de un lugar que no es para ${f ? 'ella' : 'él'}` : o.mv ? 'caminando hacia otro lugar, con más comida' : { den: 'volviendo a su refugio', nest: 'yendo a armar un refugio', nest2: 'buscando un lugar propio', mate: 'siguiendo el olor de una hembra', apart: 'apartándose de otro erizo', mom: 'en fila detrás de su madre' }[o.next] ?? 'caminando con la nariz pegada al suelo';
+  if (o.s === 'walk') return goingHome(o) ? `yéndose de un lugar que no es para ${f ? 'ella' : 'él'}` : o.mv ? 'caminando hacia otro lugar, con más comida' : { den: 'volviendo a su refugio', nest: 'yendo a armar un refugio', nest2: 'buscando un lugar propio', mate: 'siguiendo el olor de una hembra', apart: 'apartándose de otro erizo', fruit: 'yendo a buscar fruta: no encuentra bichos', mom: 'en fila detrás de su madre' }[o.next] ?? 'caminando con la nariz pegada al suelo';
   return { still: `quiet${a}, olfateando`, chase: '¡olió un bicho y va a buscarlo!', curl: `cerrad${a} en una bola de púas`, nest: 'juntando hojas para su refugio' }[o.s] ?? 'olfateando el suelo';
 }
 export function hedgehogInfo(grid, o) {
   const kids = o.kids ? ` · Cría a ${o.kids === 1 ? 'una' : o.kids}` : o.preg != null ? ' · Está preñada' : '';
-  return `<strong>${o.young ? 'Erizo africano joven' : 'Erizo africano'}</strong>${o.mom ? 'Con su madre' : o.home != null ? 'Con refugio propio' : 'Todavía sin refugio'} · ${o.swim ? 'nadando hacia la orilla' : hedgehogDoing(o)}${kids} · Vive solo. De día duerme y de noche camina olfateando bichos, arañas, isocas y hasta escorpiones: el veneno casi no le hace nada. Si se asusta se cierra en una bola de púas${o.caught ? ` · Atrapó ${o.caught} ${o.caught === 1 ? 'presa' : 'presas'}` : ''}`;
+  return `<strong>${o.young ? 'Erizo africano joven' : 'Erizo africano'}</strong>${o.mom ? 'Con su madre' : o.home != null ? 'Con refugio propio' : 'Todavía sin refugio'} · ${o.swim ? 'nadando hacia la orilla' : hedgehogDoing(o)}${kids} · Vive solo. De día duerme y de noche camina olfateando bichos, arañas, isocas y hasta escorpiones: el veneno casi no le hace nada. Si no encuentra, come fruta caída y bayas. Si se asusta se cierra en una bola de púas${o.caught ? ` · Atrapó ${o.caught} ${o.caught === 1 ? 'presa' : 'presas'}` : ''}`;
 }
 export function hedgehogThought(o) {
   if (o.s === 'pup') return '¿Ya vuelve mamá?';
@@ -317,6 +348,7 @@ export function hedgehogThought(o) {
   if (o.s === 'froth') return '¡Qué olor raro! Me lo paso por todas las púas.';
   if (o.s === 'court') return o.sex === 'M' ? 'Doy una vuelta más. A ver si deja de bufarme.' : '¡Fff! Todavía no me convence.';
   if (o.s === 'chase') return o.prey?.k === 'scorpion' ? 'Un escorpión. Que pique, no me hace nada.' : '¡Ahí hay algo que cruje!';
+  if (o.next === 'fruit' || o.s === 'nibble' || (o.s === 'eat' && (o.ate === 'frutos' || o.ate === 'bayas'))) return 'Bichos no hay. Un poco de fruta algo ayuda.';
   if (o.next === 'mom') return 'Voy atrás de mamá, sin perderla.';
   if (o.next === 'apart') return 'Otro erizo. Yo sigo por acá.';
   if (o.next === 'mate') return 'Por acá pasó una hembra.';

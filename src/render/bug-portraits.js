@@ -1,9 +1,9 @@
 // El retrato de los bichos para el menú, la ficha y los contadores. En el mapa miden de 5 a 12 puntos (bug-frames.js) y
 // agrandados se veían como cuadrados enormes al lado de los demás; acá están vistos de cerca, con el mismo punto, los
 // mismos seis tonos y el mismo borde que el escorpión o la vaca. Los colores son los que tienen en el mapa.
-import { voval, flesh, limb } from './flesh.js?v=477';
-import { bake, line, px, put } from './rig-kit.js?v=477';
-import { tones } from './pixel-light.js?v=477';
+import { voval, flesh, limb } from './flesh.js?v=478';
+import { bake, line, px, put } from './rig-kit.js?v=478';
+import { tones } from './pixel-light.js?v=478';
 import { BUTTERFLIES } from '../world/insects.js';
 
 // Pata de insecto: fémur que sube hasta la rodilla y tibia que baja al piso.
@@ -195,6 +195,13 @@ function isoca() {
   for (const x of [19.4, 22.4, 25.4]) leg(x, 15, x + 1.6, 18.4, x - 0.6, 21.4, D);
   voval(30.4, 14, 4, 4.2, { base: '#b0622c', back: '#d8894a', belly: '#7a3c18' }, { seam: true }); eye(32, 13, 1.2, '#1c1008'); line(32.6, 17, 35.4, 18.8, '#5a2a10', 2); line(33, 11, 36.4, 10, D);
 }
+// La lombriz: rosada, en curva, con sus anillos y el cinto claro de la que ya es grande.
+function worm() {
+  const S = [[5, 22, 1.7], [8.4, 24, 2.3], [12.4, 24, 2.7], [16, 21.4, 2.9], [18.6, 17.4, 3], [21.6, 13.8, 3.1], [25.6, 12.2, 3], [29.4, 13.6, 2.7], [32.4, 16.8, 2.2]];
+  flesh(S, { base: '#cc7e72', back: '#e8a698', belly: '#f0c0b0' }, { seam: true });
+  for (let k = 1; k < S.length; k++) for (const u of [0.25, 0.75]) { const [a, b, r] = S[k - 1], [c, d, q] = S[k], x = a + (c - a) * u, y = b + (d - b) * u, w = r + (q - r) * u, h = Math.hypot(c - a, d - b), nx = -(d - b) / h, ny = (c - a) / h; line(x - nx * w * 0.8, y - ny * w * 0.8, x + nx * w * 0.8, y + ny * w * 0.8, '#a85e54'); }
+  voval(23.6, 12.8, 3, 3.5, { base: '#f0b49c', back: '#ffd6c2', belly: '#d89884' }, { seam: true }); px(33, 18, '#7a3c36'); px(34, 18, '#7a3c36');
+}
 // El bicho torito macho: negro lustroso, con el cuerno largo que se curva para atrás.
 function torito() {
   const A = { base: '#3c2a24', back: '#6e5044', belly: '#1c1310' }, D = '#2a1c16';
@@ -219,5 +226,5 @@ function spider() {
   px(18, 24, '#1c100c'); px(21, 24, '#1c100c'); px(19, 25, '#fff4e0'); line(18, 25.6, 17.6, 28, '#94603a'); line(22, 25.6, 22.4, 28, '#94603a');
 }
 
-export const BUGS = { butterfly: () => butterfly(BUTTERFLIES[0]), hopper: () => hopper(HOP), cricket: () => hopper(CRI, true), fly, maggot, beetle, caterpillar, ant, termite, bee, dragonfly, nymph, isoca, torito, krill, spider };
+export const BUGS = { butterfly: () => butterfly(BUTTERFLIES[0]), hopper: () => hopper(HOP), cricket: () => hopper(CRI, true), fly, maggot, beetle, caterpillar, ant, termite, bee, dragonfly, nymph, isoca, torito, worm, krill, spider };
 export const bugPortrait = id => bake({ q: 0, t: 0 }, id, 41, 29, BUGS[id]);

@@ -3,9 +3,9 @@
 // · la estrella son once dedos rosados de cada lado del hocico, vistos de costado: cada uno tiembla por su cuenta y todos se abren al tantear;
 // · asomado se lo ve de la panza para arriba, con las manos en el borde; comiendo, se lleva la isoca a la nariz;
 // · bajo tierra no se lo dibuja: se ve el lomo de tierra que levanta al cavar (tunnelled) y los montoncitos que va dejando (drawHills).
-import { voval } from './flesh.js?v=477';
-import { bake, clamp, frac, line, px, R, stepOn } from './rig-kit.js?v=477';
-import { TILE } from './terrain-render.js?v=477';
+import { voval } from './flesh.js?v=478';
+import { bake, clamp, frac, line, px, R, stepOn } from './rig-kit.js?v=478';
+import { TILE } from './terrain-render.js?v=478';
 import { hash } from '../core/rng.js';
 import { moleHills } from '../world/star-mole.js';
 
@@ -37,7 +37,7 @@ export function moleBody(c, s, t, o) {
       voval(ox, oy - 5 - bob * 0.5, 6, 7.4, C); voval(ox + 2.6 + look * 0.6, oy - 11 - bob, 5, 4.4, C, { seam: true });
       line(nx - 1.4, ny + 0.6, nx + 2.4, ny - 0.6, '#8a5c5a', 3); px(Math.round(ox + 3 + look), Math.round(oy - 13 - bob), '#0c0808');
       if (left) {                                                         // la isoca, entre las manos y la nariz
-        const n = Math.max(2, Math.round(left * 8)), torito = c.ate === 'torito'; for (let k = 0; k < n; k++) { const a = -0.9 + k * 0.42; px(Math.round(nx + 4.6 + Math.cos(a) * 3.6), Math.round(ny + 4.4 + Math.sin(a) * 3.2), torito ? '#4a3228' : k === 0 ? '#9a5a2c' : k % 2 ? '#f4ead0' : '#ddcfa8'); px(Math.round(nx + 4.6 + Math.cos(a) * 2), Math.round(ny + 4 + Math.sin(a) * 1.6), torito ? '#6a4a38' : '#e8dcbc'); }
+        const n = Math.max(2, Math.round(left * 8)), torito = c.ate === 'torito', worm = c.ate === 'worm'; for (let k = 0; k < n; k++) { const a = -0.9 + k * 0.42; px(Math.round(nx + 4.6 + Math.cos(a) * 3.6), Math.round(ny + 4.4 + Math.sin(a) * 3.2), torito ? '#4a3228' : worm ? (k % 2 ? '#d08478' : '#a85e54') : k === 0 ? '#9a5a2c' : k % 2 ? '#f4ead0' : '#ddcfa8'); px(Math.round(nx + 4.6 + Math.cos(a) * 2), Math.round(ny + 4 + Math.sin(a) * 1.6), torito ? '#6a4a38' : worm ? '#e8a698' : '#e8dcbc'); }
       }
       star(nx + 3.4, ny - 0.8, -0.3 + look * 0.08, t, 1, s.q);
       const k = left ? Math.sin(t * 13) : 0; paw(ox + 6 + (left ? look * 0.6 + 1 : 0), oy - 5 - (left ? 3 + k : 0), true, true);
