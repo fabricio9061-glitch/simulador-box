@@ -1,7 +1,8 @@
-import { phaseOf } from '../core/calendar.js?v=463';
+import { phaseOf } from '../core/calendar.js?v=464';
 import { dislike, goingHome } from '../world/habitat.js';
 import { standScore } from './stand.js';
-import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=463';
+import { dareOf, thirstDare } from './dare.js';
+import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=464';
 import { temperScores, nightClock, soloWish } from './temper.js';
 import { digNestScore } from './jobs/dig-nest.js';
 import { FARM } from '../world/farm.js';
@@ -22,19 +23,19 @@ import { findHarvest, plantOf } from '../world/harvest.js';
 import { foodIn, findFarmWork, gleanSpot, findPlan, wildCowNear, openEscort } from './jobs/villager-jobs.js';
 import { huntScore } from '../world/hunting.js';
 import { demand } from '../world/build.js';
-import { noneLeft, stoneStock, ironStock } from '../world/quarry.js?v=463';
+import { noneLeft, stoneStock, ironStock } from '../world/quarry.js?v=464';
 import { mineScore } from '../world/coal-mine.js';
 import { fishes } from '../world/fishing.js';
 import { WHALER_COST } from '../data/harvest.js';
-import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=463';
-import { workFactor } from '../world/society.js?v=463';
+import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=464';
+import { workFactor } from '../world/society.js?v=464';
 import { hostilesNear, yielded } from '../world/military.js';
 import { succorScore } from '../world/succor.js';
 import { clayScore } from '../world/pottery.js';
 import { nextArm } from '../world/shield.js';
-import { wantedRecipe, hasTool, toolsIn, TOOL_FOR } from '../world/workshops.js?v=463';
+import { wantedRecipe, hasTool, toolsIn, TOOL_FOR } from '../world/workshops.js?v=464';
 import { nearestWater, drinkableNear } from '../world/lakes.js';
-import { scaredOf } from '../world/shelter.js?v=463';
+import { scaredOf } from '../world/shelter.js?v=464';
 import { applyTask } from '../world/tasks.js';
 import { goalTask } from '../world/goals.js';
 import { hiveNear, hiveForHarvest } from '../world/insects.js';
@@ -44,24 +45,24 @@ import { warrenOptions, safeInside, refuge, isBurrower } from '../world/warren.j
 import { scentTrail } from './smell.js';
 import { vitalScores, elderWater } from './vitality.js';
 import { hotNow } from '../world/climate.js';
-import { pullHome } from '../world/body-heat.js?v=463';
+import { pullHome } from '../world/body-heat.js?v=464';
 import { KEEP, myKill } from './larder.js';
 import { contesting, waiting } from './spoils.js';
 import { ethologyScores } from './ethology.js';
 import { elephantScores } from './elephants.js';
 import { meerkatScores } from './meerkats.js';
 import { ratelScores } from './ratel.js';
-import { petScores, isPet } from './pets.js?v=463';
-import { petPeopleScores } from './jobs/pet-jobs.js?v=463';
+import { petScores, isPet } from './pets.js?v=464';
+import { petPeopleScores } from './jobs/pet-jobs.js?v=464';
 import { aardvarkScores } from './aardvarks.js';
-import { otterScores } from './otters.js?v=463';
-import { mooseScores } from './moose.js?v=463';
-import { snakeScores } from './snakes.js?v=463';
+import { otterScores } from './otters.js?v=464';
+import { mooseScores } from './moose.js?v=464';
+import { snakeScores } from './snakes.js?v=464';
 import { denScores } from '../world/fox-den.js';
 import { bearScores } from '../world/bear-den.js';
 import { humanMindScores } from './human-mind.js';
 import { bedtime, sleepy } from './bedtime.js';
-import { offHours, watchScore } from '../world/watch.js?v=463';
+import { offHours, watchScore } from '../world/watch.js?v=464';
 import { fillScore } from '../world/den-trouble.js';
 import { buryScore, farewellScore } from '../world/farewell.js';
 import { kindred } from '../data/cerdoli.js';
@@ -247,7 +248,8 @@ function drinkScore(ctx, e, t) {
   if (!drinking && wt == null) return 0;                               // no sabe de agua: sigue paseando (más lejos) a ver si encuentra
   if (wt && t >= 0.22 && !ctx.w.has(e, 'Person')) {                    // ahí vio un cocodrilo (o un lobo): con sed, pero espera
     const dn = dangerNear(brain, wt[0], wt[1], ctx.tick, 6);
-    if (dn && dangerAt(brain, wt[0], wt[1], ctx.tick) > 0.5) { brain.waitWhy = { k: dn.k ?? null, at: ctx.tick }; return (need(t) * 1.8 + 0.3) * 0.3; }
+    const fear = Math.min(1.2, dangerAt(brain, wt[0], wt[1], ctx.tick));
+    if (dn && fear * (1 - thirstDare(ctx.w, e)) > 0.5) { brain.waitWhy = { k: dn.k ?? null, at: ctx.tick }; return (need(t) * 1.8 + 0.3) * 0.3; }
   }
   if (brain.waitWhy && !drinking) brain.waitWhy = null;
   return t < 0.15 ? 2.5 : need(t) * 1.8 + 0.3;                        // muerto de sed: el agua antes que la caza
@@ -416,20 +418,24 @@ function common(ctx, e, sp) {
   let flee = 0, alert = 0;
   const person = w.has(e, 'Person');
   if (!((sp.prey && !hurt) || w.get(e, 'Livestock')?.penned || safeInside(ctx.grid, w.get(e, 'Brain'), ctx.tick))) {     // un lobo herido huye de los soldados; bajo tierra, a salvo
-    const t = threatNear(w, e), starving = !person && (w.get(e, 'Needs')?.hunger ?? 1) < 0.25;   // muerto de hambre se arriesga: solo huye si lo tiene encima
+    // Muerto de hambre o de sed se arriesga, cada uno según su carácter (ai/dare.js): deja que el cazador se arrime más y no
+    // pierde el rato vigilando. Con el cazador encima, corre siempre.
+    const t = threatNear(w, e), dare = person ? 0 : dareOf(w, e);
     // La clueca no se mueve: echada sobre el nido, chata y callada, confía en que no la vean (levantarse la delataría a
     // ella y a los huevos). Sale disparada recién cuando el cazador la tiene encima o se le viene derecho.
     const sit = !person && sitting(w, e);
     if (person) flee = scaredOf(w, e, t, ctx.tick) ? 2 : 0;
     else if (sit && t) { if (t.d <= 1.3 || (t.seen && charging(w, t.e, e) && t.d < 2.2)) flee = 2; }
     else if (t) {                                                       // según lo que lo ve hacer: huye, se pone alerta o lo vigila de reojo
-      const r = t.seen && charging(w, t.e, e) ? 'flee' : reactTo(w, e, t, fleeDistance(w, e) * (starving ? 0.45 : 1), ctx.tick);
-      if (r === 'flee') flee = 2; else if (r === 'alert' && !starving) alert = 1.3;
+      const fd = fleeDistance(w, e) * (1 - 0.7 * dare), rush = t.seen && charging(w, t.e, e);
+      const r = rush && (dare < 0.4 || t.d < fd * 1.8) ? 'flee' : reactTo(w, e, rush ? { ...t, intent: 'viene' } : t, fd, ctx.tick);
+      if (r === 'flee') flee = dare > 0 && t.seen && t.d < 2.5 ? 3.2 : 2;   // lo tiene encima: ni la sed más grande lo deja ahí parado
+      else if (r === 'alert' && dare < 0.6) alert = 1.3 * (1 - dare);
     }
     else if (sit) { /* oye la alarma de los demás y se aplasta más contra el nido */ }
     else {
       const b = w.get(e, 'Brain'), al = alarmNow(w, e, b, ctx.tick), p = w.get(e, 'Position');
-      if (al && !al.checked && !starving && Math.hypot(al.x - p.x, al.y - p.y) < 12) {   // (si ya miró bien y no vio nada, sigue con lo suyo)
+      if (al && !al.checked && (al.panic || dare < 0.45) && Math.hypot(al.x - p.x, al.y - p.y) < 12) {   // (si ya miró bien y no vio nada, sigue con lo suyo)
         const m = mindOf(w, e), r = alarmReaction(w, e, al, b.job?.type);   // cada aviso pide otra cosa: esconderse del águila, salir del agua...
         if (r === 'flee') flee = 1.9;
         else if (r === 'alert') alert = 1.2;
@@ -446,7 +452,7 @@ function common(ctx, e, sp) {
   // Escondido en la cueva después de un susto: se queda el rato que decidió antes de asomarse a mirar si el cazador sigue
   // ahí (ver Flee). Lo saca antes solo el hambre o la sed de verdad, el parto o las crías que lloran de hambre.
   const hid = w.get(e, 'Brain').job, nn = w.get(e, 'Needs');
-  if (hid?.type === 'Flee' && hid.hideUntil != null && ctx.tick < hid.hideUntil && (nn?.hunger ?? 1) >= 0.25 && (nn?.thirst ?? 1) >= 0.25) flee = Math.max(flee, 1.1);
+  if (hid?.type === 'Flee' && hid.hideUntil != null && ctx.tick < hid.hideUntil && (w.has(e, 'Person') || dareOf(w, e) < 0.35)) flee = Math.max(flee, 1.1);
   return {
     Follow: follow,
     Mate: mate,
