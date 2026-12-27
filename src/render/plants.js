@@ -80,7 +80,7 @@ const shade = (c, k) => { const key = c * 4 + (k > 0.55 ? 1 : 0); let o = shadeM
 function rimmed(p) {
   const o = pic(p.w + 2, p.h + 2), solid = (x, y) => { const c = y < (p.fine ?? 0) || y > (p.sink ?? 99) ? 0 : p.at(x, y); return c >>> 24 > 200 ? c : 0; };   // p.fine: hasta esa fila son ramitas finas, que con borde se empastan. p.sink: desde esa fila ya es suelo, y el suelo no lleva borde
   for (let y = -1; y <= p.h; y++) for (let x = -1; x <= p.w; x++) {
-    const c = p.at(x, y); if (c >>> 24 > 200) { o.put(x + 1, y + 1, c); continue; }
+    const c = p.at(x, y); if (c >>> 24 > 200 || y > (p.sink ?? 99)) { o.put(x + 1, y + 1, c); continue; }
     const d = solid(x, y + 1), r = solid(x + 1, y), q = d || r || solid(x, y - 1) || solid(x - 1, y);
     o.put(x + 1, y + 1, q ? shade(q, d || r ? 0.62 : 0.48) : c);
   }
@@ -383,7 +383,7 @@ export const termiteFrame = (v, pick = false) => frame(`M|${v}`, pick, () => {
     if (low > 0.62 && nz(x, y, k + 21) < (low - 0.62) * 1.7) continue;        // el pie se deshace en terrones: abajo se ve la tierra del suelo (diggings.js)
     p.put(x, y, low > 0 && nz(x, y, k + 23) < low * 1.5 ? LOAM[Math.min(3, q)] : CLAY[q]);   // y va tomando el color de esa tierra
   }
-  p.sink = foot - 5;
+  p.sink = foot - 9;
   termiteHoles(v).forEach(([x, y], q) => {                                // las bocas: el hueco hondo y, abajo, el labio que agarra luz
     const H = q < 2 ? [[0, 0, 0], [1, 0, 0], [0, -1, 0], [1, -1, 0], [q ? 0 : 1, -2, 1], [q ? 2 : -1, 0, 1]] : [[0, 0, 0], [1, 0, 1], [0, -1, 1]];
     for (const [i, j, c] of H) p.put(x + i, y + j, HOLE[c]);
