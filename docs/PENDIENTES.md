@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v443 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v444 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -152,6 +152,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - El bioma de cerezos (v309): si le gusta el tamaño y la cantidad, y si quiere que el rosa dure más que la primavera. Se miró en las cuatro estaciones en la semilla 11, y se contaron 12 días con 6 aldeanos en las semillas 2026, 11 y 777, contra la versión anterior: gente y animales, parecidos. No se jugó un año entero con aldeanos.
 - Los nenúfares (v308): si le gustan y si hay pocos o muchos. En 6 días de primavera en las semillas 2026, 11 y 777 las ranas pasaron entre 13 y 26 % del tiempo posadas y quedaron 22 en total (23 sin nenúfares). El otoño y el invierno se miraron adelantando el reloj, no jugando hasta ahí. No se miró un segundo año entero.
 - La cantera y la piedra que se agota (v305): si le gusta cómo se ve y si la piedra dura lo justo. En 14 días con 12 aldeanos en las semillas 2026, 11 y 777 les alcanzó con las piedras sueltas y nadie tocó la sierra. Que la piquen se comprobó sacando las piedras sueltas y pidiendo un muro; falta verlo solo, en una partida larga.
+- El clic elige lo que se ve (v444): si ahora acierta siempre, con el mouse y con el dedo. Se probó con todas las especies en 2026, 11 y 777, en PC y en celular simulado. Falta un celular de verdad.
 - Tocar cactus y árboles junto al volcán (v402): si ahora elige bien. Se tocaron todos los árboles, matas y piedras alrededor del volcán en 2026, 11 y 777, con tres zooms. Falta un celular de verdad.
 - Tocar rocas, minerales, plantas nuevas y campos (v303): si ahora elige bien con el dedo. Se probó tocando en PC y en celular simulado, en primavera, otoño e invierno, en las semillas 2026, 11 y 777. Un animal, un bicho o un árbol que está justo encima gana el toque.
 - Los nidos de pato en suelo seco (v304): si le gusta a qué distancia quedan. Se contaron 10 días en las semillas 2026, 11 y 777: nacieron 22, 25 y 27 patitos (antes, 32 y 23 en la 2026 y la 11) y todos llegaron al agua, casi siempre en menos de 2 minutos de juego a x1; alguna nidada tarda hasta 5, y antes también pasaba. Falta el segundo año.

@@ -195,6 +195,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - **De la ballena sale aceite, y solo una civilización muy avanzada las caza** (26 dic: "Las ballenas dan aceite ?", y a la idea de aprovechar la que aparece muerta en la playa: "Sí y que cuando sea una civilización muy muy avanzada puedan ir en barcos grandes a cazarlas"). La varada la aprovecha cualquier pueblo. Lo que decidimos nosotros: qué es "muy avanzada" (ayuntamiento, puerto, herrería, cinco casas de piedra y catorce adultos), que no toquen crías, madres ni preñadas, que siempre queden dos parejas, y las lámparas en las casas (v369).
 - **El juego se llama Wildmote** (25 dic; lo eligió entre Islario, Lumbre, Islas Vivas y Wildmote).
 - **El ícono es la fogata** (25 dic: "Me gusta lo de la fogata"): una persona y un lobo frente al fuego. La eligió entre cinco ideas.
+- **El clic elige lo que se apuntó** (27 dic, con una captura del puntero sobre un pozo y la ficha de un topo que iba bajo tierra: "Ajusta el click para que seleccione lo que apuntó"): lo que se ve dibujado ahí, nunca a alguien escondido o tapado. Lo extendimos a todo lo que se toca. Que la cuevita del cangrejo y la del escorpión abran la ficha de quien vive adentro lo decidimos nosotros (v444).
 - Todo lo que se puede tocar muestra borde amarillo al elegirlo, con cualquier zoom, y tiene ficha.
 
 ## Cómo le gusta que se trabaje
