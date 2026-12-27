@@ -2,12 +2,13 @@
 // · el cono de lo que ve (hasta dónde y hacia dónde mira) y el círculo de hasta dónde oye a alguien que corre;
 // · una línea hacia el peligro que está vigilando, o hacia donde sonó la alarma que oyó;
 // · los lugares que recuerda, cada uno con un cartelito pixel art (peligro, lo que comió ahí, agua); cuanto más fresco, más se ve.
-import { TILE } from './terrain-render.js?v=475';
-import { cada } from '../data/snake-kinds.js?v=475';
+import { tr } from '../core/lang.js?v=478';
+import { TILE } from './terrain-render.js?v=478';
+import { cada } from '../data/snake-kinds.js?v=478';
 import { SPECIES } from '../data/species.js';
 import { sightOf, fovOf, heading, strength, hearRange, alarmFresh, OTHER } from '../ai/mind.js';
 import { FOODWEB, PRODUCERS, FISH_ID } from '../data/foodweb.js';
-import { mindIcon } from './mind-icons.js?v=475';
+import { mindIcon } from './mind-icons.js?v=478';
 import { sightC, hearC, headingC, sensesOf, dozing } from '../world/critter-mind.js';
 import { NOSE, scentTrail } from '../ai/smell.js';
 import { reachAt } from '../world/scent.js';
@@ -162,8 +163,9 @@ function drawPins(ctx, pins, px) {
   ctx.imageSmoothingEnabled = false;
   const placed = [];
   for (const p of pins) {
+    const text = tr(p.text);
     const icS = p.flat ? ic * 0.78 | 0 : ic;
-    const w = Math.round(pad + icS + pad * 0.8 + ctx.measureText(p.text).width + pad * 1.4), h = Math.round(Math.max(icS, fs) + pad * 1.4);
+    const w = Math.round(pad + icS + pad * 0.8 + ctx.measureText(text).width + pad * 1.4), h = Math.round(Math.max(icS, fs) + pad * 1.4);
     const tail = p.flat ? 0 : Math.max(4, px * 2);
     let bx = Math.round(p.x - w / 2), by = Math.round(p.y - (p.flat ? h / 2 : tail + h + px));
     while (placed.some(q => bx < q[0] + q[2] + 2 && bx + w + 2 > q[0] && by < q[1] + q[3] + 2 && by + h + 2 > q[1])) by -= h + 3;   // si se pisan, el siguiente sube
@@ -183,7 +185,7 @@ function drawPins(ctx, pins, px) {
     ctx.beginPath(); ctx.roundRect(bx + 0.5, by + 0.5, w - 1, h - 1, Math.min(h / 2, 8)); ctx.stroke();
     ctx.drawImage(mindIcon(p.icon), bx + pad, Math.round(by + (h - icS) / 2), icS, icS);
     ctx.fillStyle = p.flat ? `rgb(${p.col})` : '#eef3e4';
-    ctx.fillText(p.text, bx + pad + icS + pad * 0.8, by + h / 2 + 0.5);
+    ctx.fillText(text, bx + pad + icS + pad * 0.8, by + h / 2 + 0.5);
   }
   ctx.globalAlpha = 1;
 }

@@ -9,9 +9,9 @@
 // · Hacer las paces (sorryFor, MakeUp): después de una pelea, el que lo siente va a buscar al otro. El otro perdona o no.
 // De dónde sale: los «bees» de los colonos (Canadian Encyclopedia), la charla junto al fuego de los ju/'hoansi (Wiessner 2014), los cuentos y la
 // cooperación entre los agta (Smith 2017) y cómo aflojan las tensiones los pueblos que crecen (Dunbar 2022).
-import { hourOf } from '../core/calendar.js?v=475';
+import { hourOf } from '../core/calendar.js?v=478';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { SNAKES } from '../data/snake-kinds.js?v=475';
+import { SNAKES } from '../data/snake-kinds.js?v=478';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { SPECIES } from '../data/species.js';
@@ -23,8 +23,8 @@ import { SKILLS, skill, practice } from './skills.js';
 import { fireOf } from './human-needs.js';
 import { bigKind, KINDS } from './build.js';
 import { feel } from './feelings.js';
-import { humOf, kin, gap, fit, tally } from './brawl.js?v=475';
-import { temperOf } from './society.js?v=475';
+import { humOf, kin, gap, fit, tally } from './brawl.js?v=478';
+import { temperOf } from './society.js?v=478';
 
 const TPD = TICKS_PER_DAY;
 const grown = (w, e) => lifeStage(w, e) !== 'young';
@@ -181,7 +181,7 @@ export function wantsToGo(ctx, e) {
 export const vowOf = (b, tick) => (b?.hum?.vow && tick < b.hum.vow.until ? b.hum.vow : null);
 
 // ---- historias ----
-const BEASTS = new Set(['polar', 'wolf', 'bear', 'jaguar', 'caiman', ...SNAKES, 'boar', 'fox', 'fire', 'fuego']);
+const BEASTS = new Set(['lion', 'polar', 'wolf', 'bear', 'jaguar', 'caiman', ...SNAKES, 'boar', 'fox', 'fire', 'fuego']);
 // Lo que tiene para contar: cosas que vivió y cosas que le contaron. { key, t, own, danger?, skill? }
 export function tales(w, e, tick) {
   const b = w.get(e, 'Brain'), H = humOf(b), out = [], told = H.told ?? {}, g = w.get(e, 'Grief');

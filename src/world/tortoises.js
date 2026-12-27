@@ -11,19 +11,19 @@
 // · Después la hembra busca tierra pelada al sol, cava un pozo, entierra de 3 a 6 huevos y no vuelve. El
 //   calor de la tierra decide si nacen hembras o machos. Los zorros, los jabalíes y las serpientes desentierran nidos,
 //   sobre todo las primeras noches, cuando todavía se huelen.
-import { tipOver } from './turtle-hand.js?v=475';
+import { tipOver } from './turtle-hand.js?v=478';
 import { homeward, goingHome, dislike, rate, WORTH } from './habitat.js';
-import { SNAKES, isSnake } from '../data/snake-kinds.js?v=475';
+import { SNAKES, isSnake } from '../data/snake-kinds.js?v=478';
 import { restless, setOff, settle, leg, tallyMove } from '../ai/moving.js';
 import { smellsNest } from '../ai/jobs/dig-nest.js';
 import { pounceOn } from './bite.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=475';
+import { YEAR } from '../core/calendar.js?v=478';
 import { floatText, burst } from '../core/fx.js';
 import { B, isWood } from './biomes.js';
 import { fed } from './vitals.js';
 import { coldAt } from './frost.js';
-import { freezing, heatSay, isCold, offSnow, pace } from './cold-blood.js?v=475';
+import { freezing, heatSay, isCold, offSnow, pace } from './cold-blood.js?v=478';
 import { clamp, hunterName, nearestLand } from './critters.js';
 import { scared, attacked, die, notices, fleeScale, mindOfC } from './critter-mind.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
@@ -42,7 +42,7 @@ export const TORT_NEST_DAYS = 7;                                         // día
 const GROWN = 2 * YEAR;                                                 // edad en que ya puede criar
 const WALK = 0.011, HURRY = 0.017;
 const RAIDERS = { fox: 'Un zorro', boar: 'Un jabalí', cerdoli: 'Un cerdolí', cobra: 'Una cobra', bear: 'Un oso' };   // los que desentierran nidos
-const HARMLESS = new Set(['fox', 'wolf', ...SNAKES, 'bear']);             // a una grande adentro del caparazón no le pueden hacer nada
+const HARMLESS = new Set(['lion', 'fox', 'wolf', ...SNAKES, 'bear']);             // a una grande adentro del caparazón no le pueden hacer nada
 
 export function newTortoise(rng, x, y, sex, extra = {}) {
   const big = Math.round((sex === 'F' ? 0.92 + rng() * 0.22 : 0.78 + rng() * 0.2) * 100) / 100;   // la hembra es más grande

@@ -44,7 +44,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Estrés, heridas, enfermedad, vejez | `ai/vitality.js` |
 | Conductas propias de especies grandes | `ai/ethology.js`, `ai/jobs/ethology-jobs.js` |
 | Conductas propias de las chicas | `ai/critter-ethology.js`, `ai/wild-ethology.js` |
-| Qué come de las plantas cada animal grande (bayas, fruta caída, fruta de la rama, hojas) | `ai/forage.js` (vNN): `PLANT_FOOD` es la única tabla. `fruitFor` elige la mata o el árbol, `pickings` dice qué hay para él ahí y `biteFruit` lo descuenta. Las tareas son `EatBerries` (`ai/jobs/animal-jobs.js`) y `Browse` (hojas; `leafBy` en `ai/ethology.js`). Un animal nuevo que coma fruta se agrega solo en esa tabla y en `data/foodweb.js` |
+| Qué come de las plantas cada animal grande (bayas, fruta caída, fruta de la rama, hojas) | `ai/forage.js` (v478): `PLANT_FOOD` es la única tabla. `fruitFor` elige la mata o el árbol, `pickings` dice qué hay para él ahí y `biteFruit` lo descuenta. Las tareas son `EatBerries` (`ai/jobs/animal-jobs.js`) y `Browse` (hojas; `leafBy` en `ai/ethology.js`). Un animal nuevo que coma fruta se agrega solo en esa tabla y en `data/foodweb.js` |
 | Arrimarse a la comida antes de morder | `ai/reach.js` (animales grandes y aldeanos), `world/bite.js` (criaturas chicas y comida al nido) |
 | La mosca con la lluvia y el agua (y qué flota para los peces) | `world/fly-water.js` |
 | La larva de mosca, en la carne y en el agua | `world/maggots.js` |
@@ -247,6 +247,13 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - La brama es `RutPit`: deja `eth.call` en los alces que la oyen, y ellos contestan con `AnswerCall`. El apareamiento y la pelea de astas son los comunes (`Mate`, `Rut`).
 - `params.moose` marca que la isla ya los tuvo. Sin esa marca, `snowChange` (`main.js`) los trae al abrir una partida vieja con nieve.
 
+### Leones (`data/lion.js`, `ai/lions.js`, `ai/pride.js`, v477)
+
+- La manada está en la mente de cada uno: `Brain.eth.pride`. Los machos sueltos que andan juntos comparten `eth.band`. `foreign(w, a, b)` dice si son de manadas distintas; `herd.js`, `animal-life.js`, `spoils.js`, `smell.js` y `senses.js` lo usan para que un león ajeno no cuente como compañero.
+- `pride.js` no importa nada a propósito. `lions.js` y `herd.js` se importan entre sí: usalos solo adentro de funciones.
+- `rush` y `sprint` (campos de la especie, los lee `Hunt`): a cuántas casillas recién corre, y cuántos ticks aguanta corriendo. `wean`: hasta qué parte de la infancia mama.
+- `params.lion` marca que la isla ya los tuvo. Sin esa marca, `lions()` (`main.js`) los trae al abrir una partida vieja con sabana.
+
 ### Los de la nieve (`world/winter-coat.js`, v380)
 
 - `NORTHERN` (`world/habitat.js`) son los que también viven en la nieve: `populate` pone ahí la primera manada. El que nació en la nieve lleva `brain.likes = B.frost`, y `kindId` lo trata como otra raza (`'wolf~'`) para elegir adónde ir: su casa es la nieve y vuelve sola a ella.
@@ -320,7 +327,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - **Trampa de la mudanza:** el viaje (`b.mv`, `ai/moving.js`) solo lo sigue quien pide `onwardSpot`. El paseo común lo hace; un trabajo propio de buscar comida (`Grub`, `OpenMound`) tiene que pedirlo también, y no volver a la madriguera vieja mientras `b.mv` esté puesto. Las criaturas chicas llaman a `restless` y `setOff` por su cuenta.
 - Los que cavan las huelen con `smellIsoca`. De un pozo solo sale alguien que vivía ahí (`unearth` en `ai/meerkats.js`): no vuelvas a poner comida inventada, tampoco raíces.
 - Las frenan la comida (se reparten las raíces de alrededor), el hongo (`moho`, más contagio cuanto más juntas) y los que cavan. No hay tope. Si quedan menos de 3, llegan hembras volando.
-- **Lombrices (`world/worms.js`, vNN):** `k: 'worm'` en `grid.bugs`, `hx, hy` es su galería. Con `wormIn` está enterrada: no se ve ni se picotea. El topo la siente bajo tierra (`smellWorm` con `under`); los demás, solo si asoma. `MANY` es con cuántas vecinas dejan de poner.
+- **Lombrices (`world/worms.js`, v478):** `k: 'worm'` en `grid.bugs`, `hx, hy` es su galería. Con `wormIn` está enterrada: no se ve ni se picotea. El topo la siente bajo tierra (`smellWorm` con `under`); los demás, solo si asoma. `MANY` es con cuántas vecinas dejan de poner.
 - **Trampa:** `node --check archivo.js` no avisa de un nombre repetido en un módulo. Usá `node --input-type=module --check < archivo.js`.
 
 ### Hormigas y abejas sin nido (`world/swarms.js`, v419)
@@ -641,3 +648,5 @@ La pantalla de carga está escrita en `index.html` (no espera a ningún módulo)
 - **Medir velocidad en la nube:** sin placa, WebGL lo imita el procesador y el cuadro entero tarda más con la placa que sin ella. Lo que vale es el tiempo del código del juego (`performance.now()` alrededor de `__sb.draw()`), no los cuadros por segundo.
 - **Shaders en pruebas sin placa de video:** se apagan solos por lentos, salvo que `localStorage['simuladorbox.shaders']` sea `'1'`.
 - **Partidas viejas:** tienen que seguir abriendo. Si cambia un nombre o un dato guardado, convertilo al cargar (`core/save.js`).
+
+- **Idiomas** (`src/core/lang.js`, `src/idiomas/`): todo se escribe en español y se traduce al mostrarlo. Lo que se dibuja con `fillText` pasa por `tr()`. Trampas: importar `lang.js` siempre con el mismo `?v=N`, y no volver a armar los moldes con expresiones regulares (varios huecos seguidos congelaban el juego). Detalle en [IDIOMAS.md](IDIOMAS.md).

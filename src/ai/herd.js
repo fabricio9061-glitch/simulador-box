@@ -25,6 +25,8 @@ import { mindOf, strength } from './mind.js';
 import { senescence, vitalOf } from './vitality.js';
 import { ethologyText } from './ethology.js';
 import { meerkatText } from './meerkats.js';
+import { lionText } from './lions.js?v=478';
+import { foreign, prideOf } from './pride.js';
 import { encounter, view, standing, metRecently, winsText } from './rank.js';
 import { kindred } from '../data/cerdoli.js';
 import { soloWish, LONER, temperText } from './temper.js';
@@ -54,7 +56,7 @@ const isParent = (w, kid, p) => { const f = w.get(kid, 'Family'); return !!f && 
 export function groupOf(w, e, r = 10) {
   const p = w.get(e, 'Position'), out = [];
   for (const o of w.query('Species', 'Position', 'Brain')) {
-    if (o === e || !sameKind(w, e, o) || w.has(o, 'Person') || w.get(o, 'Livestock')?.penned) continue;
+    if (o === e || !sameKind(w, e, o) || w.has(o, 'Person') || w.get(o, 'Livestock')?.penned || foreign(w, e, o)) continue;   // el león de otra manada no es de los suyos
     const q = w.get(o, 'Position');
     if (Math.abs(q.x - p.x) <= r && Math.abs(q.y - p.y) <= r) out.push(o);
   }
@@ -62,7 +64,7 @@ export function groupOf(w, e, r = 10) {
 }
 // Dos del mismo grupo se cruzan comiendo o en el mismo lugar: cada uno decide si cede o se mide (ai/rank.js).
 // Cada 20 ticks, de a pares. Devuelve una noticia si el de abajo le ganó el lugar al que mandaba.
-const STYLE = { meerkat: '¡Empujón!', chicken: '¡Pic!', cow: '¡Cabezazo!', elephant: '¡Empujón!', goat: '¡Topetazo!', sheep: '¡Topetazo!', deer: '¡Choque de astas!', moose: '¡Choque de astas!', boar: '¡Empujón!', pig: '¡Empujón!', cerdoli: '¡Empujón!', wolf: '¡Grrr!', rabbit: '¡Pum!', mouse: '¡Iii!' };
+const STYLE = { lion: '¡Rroaar!', meerkat: '¡Empujón!', chicken: '¡Pic!', cow: '¡Cabezazo!', elephant: '¡Empujón!', goat: '¡Topetazo!', sheep: '¡Topetazo!', deer: '¡Choque de astas!', moose: '¡Choque de astas!', boar: '¡Empujón!', pig: '¡Empujón!', cerdoli: '¡Empujón!', wolf: '¡Grrr!', rabbit: '¡Pum!', mouse: '¡Iii!' };
 const BUSY = new Set(['Graze', 'Root', 'EatBerries', 'Drink', 'Loaf', 'Wander', 'Regroup']);
 export function rankSystem(w, tick, floatText) {
   if (tick % 20 !== 7) return null;
@@ -83,7 +85,7 @@ export function rankSystem(w, tick, floatText) {
     for (let j = i + 1; j < list.length; j++) {
       const b = list[j], pb = w.get(b, 'Position');
       if (Math.abs(pa.x - pb.x) > 1.3 || Math.abs(pa.y - pb.y) > 1.3) continue;
-      if (metRecently(ba.dom, b, tick)) continue;
+      if (metRecently(ba.dom, b, tick) || foreign(w, a, b)) continue;
       const A = ME(w, a), B = ME(w, b), ya = lifeStage(w, a) === 'young', yb = lifeStage(w, b) === 'young';
       A.submits = ya || (id === 'wolf' && isParent(w, a, b)); B.submits = yb || (id === 'wolf' && isParent(w, b, a));
       if (ya && yb) continue;
@@ -141,13 +143,14 @@ export function rankText(w, e, tick) {
 }
 // Para la ficha: su lugar en la manada, y cómo le fue buscando pareja.
 export function socialText(w, e, tick) {
-  const b = w.get(e, 'Brain'), out = [], r = rankText(w, e, tick), et = [ethologyText(w, e, tick), meerkatText(w, e)].filter(Boolean).join(' ');
+  const b = w.get(e, 'Brain'), out = [], r = rankText(w, e, tick), et = [ethologyText(w, e, tick), meerkatText(w, e), lionText(w, e, tick)].filter(Boolean).join(' ');
   if (r) out.push(r);
   if (et) out.push(et);
   const tp = temperText(w, e, tick); if (tp) out.push(`${tp}.`);
   if (b?.rutWins) out.push(`Ganó ${b.rutWins === 1 ? 'una pelea' : b.rutWins + ' peleas'} por las hembras.`);
   if (b?.rejected && tick - b.rejected.at < TICKS_PER_DAY * 2)
     out.push(b.rejected.why === 'pariente' ? 'Hace poco una hembra lo rechazó: era de su familia, y no se cruzan entre parientes.'
+      : b.rejected.why === 'ajeno' ? 'Hace poco una leona lo rechazó: no es de su manada.'
       : b.rejected.why === 'flojo' ? 'Hace poco una hembra lo rechazó: lo vio flaco o débil, y busca uno más fuerte.' : 'Hace poco una hembra lo rechazó.');
   return out.join(' ');
 }
@@ -182,6 +185,7 @@ export function disperseSpot(ctx, e, x, y) {
   if (b.left || w.has(e, 'Livestock') || lifeStage(w, e) !== 'adult' || a.ticks > sp.adultDays * TICKS_PER_DAY * 2.5) return null;
   leaderOf(w, e, tick);
   const L = b.lead;
+  if (id === 'lion') return null;                                         // el león se va de otra manera, con sus hermanos (ai/lions.js)
   if (id === 'meerkat') { if (w.get(e, 'Sex')?.sex !== 'M' || rng() > 0.04) return null; b.warren = null; }   // el macho grande se va a buscar otro grupo, donde no sean todos sus parientes
   else if (id === 'elephant') { if (w.get(e, 'Sex')?.sex !== 'M' || rng() > 0.08) return null; }   // el macho siempre se va al hacerse grande; las hembras se quedan con la madre toda la vida
   else if (sp.pack) { if (!L || L.e == null || !isParent(w, e, L.e) || rng() > 0.04) return null; }
@@ -213,12 +217,13 @@ export function quality(w, m, tick) {
 // ¿Lo acepta ella? Devuelve null si sí, o el porqué si no.
 export function refuses(w, f, m, tick) {
   if (kin(w, f, m)) return 'pariente';
+  if (prideOf(w, f) != null && foreign(w, f, m)) return 'ajeno';
   const fid = w.get(f, 'Species').id, cross = w.get(m, 'Species').id !== fid;
   const v = vitalOf(w, m);
   if ((v?.ill?.sev ?? 0) > 0.3 || (v?.injury?.sev ?? 0) > 0.5) return 'flojo';
   const sp = SPECIES[w.get(f, 'Species').id], p = w.get(f, 'Position'), mine = quality(w, m, tick);
   for (const o of w.query('Species', 'Position', 'Sex', 'Health')) {     // otro macho mucho mejor, a la vista y libre
-    if (o === m || o === f || !sameKind(w, f, o) || w.get(o, 'Sex').sex !== 'M' || w.has(o, 'Person') || lifeStage(w, o) !== 'adult' || kin(w, f, o)) continue;
+    if (o === m || o === f || !sameKind(w, f, o) || w.get(o, 'Sex').sex !== 'M' || w.has(o, 'Person') || lifeStage(w, o) !== 'adult' || kin(w, f, o) || foreign(w, f, o)) continue;
     const q = w.get(o, 'Position');
     if (Math.hypot(q.x - p.x, q.y - p.y) > sp.sight) continue;
     if (cross && w.get(o, 'Species').id === fid) return 'otro';          // teniendo cerca un macho de los suyos, no quiere a uno de otra clase
@@ -233,8 +238,9 @@ const PACK_HELP = 4;
 export function recruit(ctx, e, t) {
   const { w, tick } = ctx, sp = SPECIES[w.get(e, 'Species').id];
   if (!sp.pack || t == null || w.has(t, 'Carcass')) return 0;
-  let n = 0;
-  for (const o of groupOf(w, e, 10)) {
+  const lion = w.get(e, 'Species').id === 'lion'; let n = 0;
+  if (lion && (SPECIES[w.get(t, 'Species').id].meat ?? 0) < 10) return 0;   // por un conejo no llama a nadie
+  for (const o of groupOf(w, e, lion ? 15 : 10)) {
     const b = w.get(o, 'Brain'), nd = w.get(o, 'Needs');
     if (b.asleep || lifeStage(w, o) === 'young' || b.job?.type === 'Hunt' || (nd?.hunger ?? 0) > 0.92 || (vitalOf(w, o)?.injury?.sev ?? 0) > 0.4) continue;
     b.packHunt = { t, by: e, until: tick + 500 };
@@ -247,7 +253,7 @@ export function huntersOn(w, e, t) {
   let n = 0, before = 0;
   for (const o of w.query('Brain', 'Species')) {
     const j = w.get(o, 'Brain').job;
-    if (j?.type === 'Hunt' && j.target === t && sameKind(w, e, o)) { n++; if (o < e) before++; }
+    if (j?.type === 'Hunt' && j.target === t && sameKind(w, e, o) && !foreign(w, e, o)) { n++; if (o < e) before++; }
   }
   return { n, before };
 }
@@ -262,7 +268,7 @@ export function flankTarget(w, e, t, side) {
 export { PACK_HELP };
 
 // ---- frío y calor ----
-const PANT = new Set(['dog', 'wolf', 'fox', 'bear', 'boar', 'pig', 'cerdoli', 'chicken']);
+const PANT = new Set(['lion', 'dog', 'wolf', 'fox', 'bear', 'boar', 'pig', 'cerdoli', 'chicken']);
 // ¿Jadea? Con calor y al sol (o después de correr con calor). Para dibujar.
 export function panting(w, e, grid, hour) {
   const at = w.get(e, 'Position');

@@ -15,9 +15,9 @@
 // · Gallina: se baña en tierra. · Conejo: pega saltos de contento. · Conejo y ratón: se lavan la cara y las orejas.
 // · Serpiente: de mañana, o si tiene frío, se estira al sol; caliente es más rápida y digiere mejor (world/cold-blood.js).
 import { SPECIES } from '../data/species.js';
-import { isSnake } from '../data/snake-kinds.js?v=475';
+import { isSnake } from '../data/snake-kinds.js?v=478';
 import { goingHome, dislike } from '../world/habitat.js';
-import { isCold, warmOf } from '../world/cold-blood.js?v=475';
+import { isCold, warmOf } from '../world/cold-blood.js?v=478';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, dangerAt } from './mind.js';
@@ -32,7 +32,7 @@ export const memoOf = b => (b.eth ??= {});                          // lo que ca
 export const count = (grid, k) => { const c = (grid.eth ??= {}); c[k] = (c[k] ?? 0) + 1; };   // cuántas veces pasó cada cosa en la isla
 
 // ---- la cría escondida ----
-const HIDE_DAYS = { otter: 2.5, deer: 2, goat: 1, boar: 1.2, pig: 1.2, cerdoli: 1.2};         // el cervato, unos días; el cabrito, uno; los jabatos, en el nido
+const HIDE_DAYS = { lion: 1.3, otter: 2.5, deer: 2, goat: 1, boar: 1.2, pig: 1.2, cerdoli: 1.2};         // el cervato, unos días; el cabrito, uno; los jabatos, en el nido
 export const hidingYoung = (w, e) => {
   const d = HIDE_DAYS[w.get(e, 'Species')?.id];
   if (!d || w.has(e, 'Livestock') || w.get(e, 'Brain')?.kit || !((w.get(e, 'Age')?.ticks ?? 1e9) < d * TPD)) return false;
