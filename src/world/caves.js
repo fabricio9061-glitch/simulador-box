@@ -1,5 +1,6 @@
 // Cuevas de piedra al pie de las montañas: ahí viven los murciélagos, y también el oso que la elige en vez de cavarse una osera
 // (world/bear-cave.js).
+import { mapArea } from './area.js';
 import { hash } from '../core/rng.js';
 import { B } from './biomes.js';
 
@@ -9,7 +10,7 @@ const NAMES = ['Cueva Honda', 'Cueva del Musgo', 'Gruta Oscura', 'Cueva de la Pe
 // sin árbol, lejos de volcanes y separadas entre sí. Cerca de medio centenar de casillas por cueva en un mapa mediano: unas 6.
 export function initCaves(grid) {
   const { w: W, h: H, map } = grid, { bio, elev, seed } = map;
-  const want = Math.max(2, Math.round(W * H / 3000)), cand = [];
+  const want = Math.max(2, Math.round(mapArea(W, H) / 3000)), cand = [];
   for (let y = 3; y < H - 3; y++) for (let x = 3; x < W - 3; x++) {
     const i = y * W + x, b = bio[i], up = bio[i - W];
     if (b !== B.hills && b !== B.mountain) continue;

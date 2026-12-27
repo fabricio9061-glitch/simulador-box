@@ -8,9 +8,10 @@
 // El meteorito trae hierro: queda una veta en el medio, y de ahí lo pueden picar.
 // La bomba gigante, además, deja la tierra radiactiva (radiation.js).
 // El dibujo está en render/blasts.js (lo que cae y la explosión) y render/diggings.js (el cráter). grid.blasts es solo para eso y el sonido.
-import { blastIce } from './ice-break.js?v=410';
+import { blastIce, breakIsle } from './ice-break.js?v=411';
+import { isleAt } from './ice-isle.js';
 import { leaveNest } from './fish-ways.js';
-import { leaveRuin, stub } from './ruins.js?v=410';
+import { leaveRuin, stub } from './ruins.js?v=411';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
@@ -25,8 +26,8 @@ import { remember } from '../ai/mind.js';
 import { GOOD_NAMES } from '../data/harvest.js';
 import { onRock, onCave } from './ground.js';
 import { tileAt, wetAt } from './anywhere.js';
-import { fling } from './powers.js?v=410';
-import { irradiate, giveDose } from './radiation.js?v=410';
+import { fling } from './powers.js?v=411';
+import { irradiate, giveDose } from './radiation.js?v=411';
 
 // r: hasta dónde llega el golpe; hole: radio del cráter; fall: ticks que tarda en llegar; fire: cuánto prende en el borde.
 export const BOMBS = {
@@ -72,10 +73,11 @@ export function explode(w, grid, rng, tick, x, y, kind, res = { news: [], destro
   grid.boom = { x, y, until: tick + (kind === 'nuke' ? 160 : 60), r: S.hear, k: S.cause };               // los que lo oyeron salen corriendo (tornado.js)
   hurtAll(w, grid, rng, tick, x, y, S, kind, count);
   wreck(w, grid, rng, tick, x, y, S, kind, wet, res);
-  if (wet) for (let k = 0; k < 5; k++) burst(x + (rng() - 0.5) * S.r * 0.5, y + (rng() - 0.5), k % 2 ? 'steam' : 'splash');
+  const ice = isleAt(grid, x, y); if (breakIsle(grid, rng, tick, x, y, S)) res.land = true;   // en la isla de hielo no hay cráter: queda el agua
+  if (wet || ice) for (let k = 0; k < 5; k++) burst(x + (rng() - 0.5) * S.r * 0.5, y + (rng() - 0.5), k % 2 ? 'steam' : 'splash');
   else { for (let k = 0; k < 4; k++) burst(x + (rng() - 0.5) * S.hole, y, k % 2 ? 'soil' : 'stone'); if (!grid.built[i] && !grid.blocked[i]) openCrater(grid, x, y, S, kind, tick); }
   grid.treeVersion++;                                                     // las matas de adentro también se fueron (harvest.js rehace su lista)
-  if (S.iron && !wet) iron(grid, i);
+  if (S.iron && !wet && !ice) iron(grid, i);
   if (S.rad) { irradiate(grid, x, y, S.rad, tick); res.land = true; }
   const who = count.people ? ` y ${count.people === 1 ? 'mató a una persona' : `mató a ${count.people} personas`}` : '';
   if (kind === 'nuke') res.news.push(`Explotó una bomba gigante${who}: ${res.ice > 2 && wet ? `rompió ${res.ice} pedazos de hielo` : 'la tierra quedó radiactiva'}`);

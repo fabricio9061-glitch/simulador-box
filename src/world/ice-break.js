@@ -6,9 +6,23 @@
 // sacude. Así la dinamita parte una placa, la bomba parte un iceberg y la gigante limpia todo lo que tiene cerca.
 import { TICKS_PER_DAY } from '../core/time.js';
 import { burst } from '../core/fx.js';
-import { bergsOf, radius, rim, firm, fits, make } from './icebergs.js?v=410';
+import { hash } from '../core/rng.js';
+import { B } from './biomes.js';
+import { isleTile } from './ice-isle.js';
+import { bergsOf, radius, rim, firm, fits, make } from './icebergs.js?v=411';
 
 const MAX_BITS = 90;
+// La isla de hielo (ice-isle.js) también se rompe: donde pega se abre un boquete de mar, con el borde quebrado, y el hielo que estaba ahí sale
+// flotando. No se vuelve a cerrar: es hielo viejo. Devuelve si le sacó algo (hay que rehacer el terreno).
+export function breakIsle(grid, rng, tick, x, y, S) {
+  const { map, w } = grid, R = S.hole * 1.15; let n = 0;
+  for (let ty = Math.floor(y - R - 1); ty <= y + R + 1; ty++) for (let tx = Math.floor(x - R - 1); tx <= x + R + 1; tx++) {
+    const i = ty * w + tx; if (!grid.inside(tx, ty) || !isleTile(map, i) || Math.hypot(tx + 0.5 - x, ty + 0.5 - y) > R + (hash(tx, ty, 77) - 0.5) * 1.2) continue;
+    map.painted[i] = B.icesea; map.elev[i] *= 0.5; n++;
+  }
+  if (n) { shed(grid, rng, tick, x, y, R, Math.min(24, 4 + n), x, y); for (let k = 0; k < Math.min(8, 2 + n); k++) burst(x + (rng() - 0.5) * R * 1.5, y + (rng() - 0.5) * R, 'ice'); }
+  return n > 0;
+}
 // Hasta dónde llega la fuerza y cuánta es en el centro, para una bomba de BOMBS (bombs.js). Se compara con el radio del hielo.
 export const iceForce = S => ({ reach: S.r * 0.85, power: S.hole * (S.rad ? 2.2 : 1.5) });
 // Cuánta fuerza le llega: del punto de la explosión al borde más cercano. Si cayó encima, toda.

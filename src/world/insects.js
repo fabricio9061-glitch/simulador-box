@@ -7,6 +7,7 @@
 // guardan con la partida, igual que flores, panales y hormigueros.
 import { isTermite, TERMITE_GAP } from './savanna.js';
 import { pounceOn } from './bite.js';
+import { mapArea } from './area.js';
 import { antSoil, antSpot, antSpotNear, clearing } from './spacing.js';
 import { dance, scoutStep } from '../ai/critter-ethology.js';
 import { bindColony, transfer, leave, enter, disband } from './colony-members.js';
@@ -171,7 +172,7 @@ function hiveSpot(grid, rng, x, y, rMin, rMax) {
   return best;
 }
 export function initHives(grid, rng = Math.random) {
-  const { w: W, h: H } = grid, seed = grid.map.seed ?? 0, want = Math.max(3, Math.round(W * H / 2600)), cand = [];
+  const { w: W, h: H } = grid, seed = grid.map.seed ?? 0, want = Math.max(3, Math.round(mapArea(W, H) / 2600)), cand = [];
   grid.hives = [];
   for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
     const i = y * W + x;
@@ -625,7 +626,7 @@ function colonyDay(grid, rng, tick) {
       }
     }
     if (h.bees <= 0) { h.dead = true; news = `Se apagó la colonia ${the(h.name, 'de')}`; continue; }
-    if (h.bees >= 26 && h.honey >= 8 && rng() < 0.08 && grid.hives.length < Math.round(grid.w * grid.h / 1500)) {    // enjambre: la mitad se va con la reina vieja a otro árbol
+    if (h.bees >= 26 && h.honey >= 8 && rng() < 0.08 && grid.hives.length < Math.round(mapArea(grid.w, grid.h) / 1500)) {    // enjambre: la mitad se va con la reina vieja a otro árbol
       const ap = emptySkep(grid, h.x, h.y, h.kept ? 2 : 22);             // el apicultor lo junta en un canasto vacío del colmenar
       if (ap) {
         const n = keepColony(grid, ap, 0, 1), [sx, sy, sz] = entrance(grid, h);
@@ -801,7 +802,7 @@ function newAnthill(grid, x, y, ants, food) {
   return a;
 }
 export function initAnthills(grid) {
-  const { w: W, h: H } = grid, seed = grid.map.seed ?? 0, want = Math.max(4, Math.round(W * H / 1400)), cand = [];
+  const { w: W, h: H } = grid, seed = grid.map.seed ?? 0, want = Math.max(4, Math.round(mapArea(W, H) / 1400)), cand = [];
   grid.anthills = [];
   for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
     const r = hash(x, y, seed + 840);
@@ -958,7 +959,7 @@ function antDay(grid, rng, tick) {
         news = `Las hormigas del ${a.name} no encontraban comida: se mudaron todas y cavaron otro hormiguero`; continue;
       }
     }
-    if (a.ants >= 24 && a.food >= 3 && rng() < 0.1 && grid.anthills.length < Math.round(grid.w * grid.h / 900)) {
+    if (a.ants >= 24 && a.food >= 3 && rng() < 0.1 && grid.anthills.length < Math.round(mapArea(grid.w, grid.h) / 900)) {
       for (let k = 0; k < 6; k++) {
         const ang = rng() * 6.283, r = 4 + rng() * 10, x = Math.round(a.x + Math.cos(ang) * r), y = Math.round(a.y + Math.sin(ang) * r);
         if (!antSpot(grid, x, y) || !clearing(grid, x, y) || !offTrunk(grid, x, y) || grid.anthills.some(o => Math.hypot(o.x - x, o.y - y) < 5)) continue;
