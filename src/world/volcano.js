@@ -398,11 +398,16 @@ export function evacSystem(w, grid, v, tick) {
     for (const vol of grid.volcanoes ?? []) {
       const d = Math.hypot(vol.x - cx, vol.y - cy);
       const near = vol.state === 'erupting' ? d < EVAC_R : vol.state === 'rumbling' ? d < EVAC_R - 5 : false;   // si retumba, solo se van los que están al pie
-      if (!near && !(lavaNear(grid, cx + 0.5, cy + 0.5, 9) >= 0)) continue;
+      if (!near) continue;
       const to = refuge(grid, cx, cy, vol);
       if (!to) continue;
       v.evac = { to, vx: vol.x, vy: vol.y, since: tick, name: vol.name };
       return `${vol.state === 'rumbling' ? `El ${vol.name} retumba y el líder no quiere arriesgarse` : `¡El ${vol.name} entró en erupción!`}: la aldea abandona sus casas y se refugia lejos del volcán`;
+    }
+    const l = lavaNear(grid, cx + 0.5, cy + 0.5, 9);                    // lava cerca sin que lo pida un volcán: la que quedó de antes, o la que echó quien juega
+    if (l >= 0) {
+      const from = { x: l % grid.w, y: (l / grid.w) | 0 }, to = refuge(grid, cx, cy, from);
+      if (to) { v.evac = { to, vx: from.x, vy: from.y, since: tick, name: 'lava', spill: true }; return '¡La lava llega al pueblo! La aldea abandona sus casas y se refugia lejos'; }
     }
     return null;
   }
@@ -414,7 +419,7 @@ export function evacSystem(w, grid, v, tick) {
   if (tick - ev.calmSince < TICKS_PER_DAY * 0.15) return null;         // esperan un rato a que se enfríe
   v.evac = null;
   v.resettled = (v.resettled ?? 0) + 1;
-  return 'Pasó la erupción: la gente vuelve a la aldea y levanta lo que se llevó la lava';
+  return ev.spill ? 'La lava se enfrió: la gente vuelve a la aldea y levanta lo que se llevó' : 'Pasó la erupción: la gente vuelve a la aldea y levanta lo que se llevó la lava';
 }
 // Lugar seguro: a 26+ casillas del cráter, alejándose desde la aldea, al que se pueda llegar caminando.
 function refuge(grid, cx, cy, vol) {
