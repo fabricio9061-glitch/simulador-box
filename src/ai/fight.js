@@ -17,7 +17,7 @@ import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, remember, aName, perceives } from './mind.js';
 import { mindOfC, die, dozing } from '../world/critter-mind.js';
-import { isSnake, VENOMOUS, biterName } from '../data/snake-kinds.js?v=475';
+import { isSnake, VENOMOUS, biterName } from '../data/snake-kinds.js?v=476';
 import { fearOf, learnHurt, kindsName } from './learning.js';
 import { driftE, driftC } from './inner.js';
 import { kindred } from '../data/cerdoli.js';
@@ -56,7 +56,7 @@ export const DEFENSE = {
   heron: { hit: 2, did: 'me tiró picotazos' },
   parrot: { hit: 2, did: 'me mordió con el pico' },
   toucan: { hit: 1, did: 'me tiró picotazos' },
-  seaotter: { hit: 4, did: 'me mordió' },
+  seaotter: { hit: 4, did: 'me mordió' }, octopus: { hit: 2, did: 'me picó con el pico' },
   seal: { hit: 7, did: 'me mordió' },
   penguin: { hit: 1.2, did: 'me dio picotazos y aletazos', ally: 0.4 },
   polar: { hit: 30, did: 'me dio un zarpazo' },
@@ -67,7 +67,7 @@ export const DEFENSE = {
   shark: { hit: 40, did: 'me mordió' },
 };
 // La vida de las criaturas, con la misma vara.
-export const BODY = { seal: 90, seaotter: 28, urchin: 0.5, coral: 3, clam: 0.4, penguin: 9, polar: 240, jaguar: 140, caiman: 140, anteater: 70, eagle: 26, owl: 14, monkey: 18, scorpion: 1.2, chameleon: 2, hedgehog: 5, mole: 0.5, crab: 2, parrot: 6, toucan: 5, sloth: 22, heron: 12, whale: 3000, duck: 6, vulture: 26, shark: 300, orca: 1600, turtle: 90, tortoise: 40, frog: 1.5, bat: 0.6, swallow: 0.6 };
+export const BODY = { seal: 90, seaotter: 28, octopus: 3, urchin: 0.5, coral: 3, clam: 0.4, penguin: 9, polar: 240, jaguar: 140, caiman: 140, anteater: 70, eagle: 26, owl: 14, monkey: 18, scorpion: 1.2, chameleon: 2, hedgehog: 5, mole: 0.5, crab: 2, parrot: 6, toucan: 5, sloth: 22, heron: 12, whale: 3000, duck: 6, vulture: 26, shark: 300, orca: 1600, turtle: 90, tortoise: 40, frog: 1.5, bat: 0.6, swallow: 0.6 };
 const ALLIED = { lion: 'la manada', wolf: 'la manada', boar: 'la piara', pig: 'los otros cerdos', cerdoli: 'la piara', cow: 'las otras vacas', elephant: 'la familia', monkey: 'la tropa', penguin: 'los otros pingüinos', whale: 'las otras ballenas', orca: 'la familia' };
 
 let G = null;

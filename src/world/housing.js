@@ -6,9 +6,9 @@ import { canSettle } from './ground.js';
 import { chooseSite } from './townplan.js';
 import { lifeStage } from '../entities/spawn.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { landSite, startGrab } from './encroach.js?v=475';
+import { landSite, startGrab } from './encroach.js?v=476';
 import { makeBarracks } from './military.js';
-import { makeWorkshop } from './workshops.js?v=475';
+import { makeWorkshop } from './workshops.js?v=476';
 import { makeDock } from './fishing.js';
 import { makeApiary, makePlaza, makeTavern } from './commons.js';
 

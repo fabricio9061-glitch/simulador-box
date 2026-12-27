@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v475 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v476 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -10,8 +10,9 @@
 
 1. **Comida y hambre de todos los animales: a medias**, en la rama `claude/project-thread-ouyfmp`. El detalle está más abajo, en «Qué come cada animal» y «Suricatas».
 2. **Idiomas: a medias**, en la rama `claude/project-thread-lnjg1u`. Inglés, portugués de Brasil y chino simplificado; esos tres los eligió la IA y el dueño los puede cambiar.
-3. **Pulpos en la costa, que cacen cangrejos y almejas: a medias**, en la rama `claude/project-thread-mmdhzs`. De los cazadores que se le ofrecieron, el dueño eligió «Leones, Pulpos» (27 dic) y dejó afuera las hienas.
-4. **Equilibrio de especies**, recién cuando estén publicados los cuatro anteriores: casi desaparecen los topos, quedan pocas suricatas y sobran cangrejos. Es la etapa 4 de «El tiempo del mundo», más abajo.
+3. ~~Leones en la sabana~~: **publicados (v476)**. Falta lo de «Leones», en «Sin probar en aparatos de verdad».
+4. ~~Pulpos en la costa~~: **publicados (v475)**. Falta lo de «Pulpos», más abajo.
+5. **Equilibrio de especies**, recién cuando estén publicados los cuatro anteriores: casi desaparecen los topos, quedan pocas suricatas y sobran cangrejos. Es la etapa 4 de «El tiempo del mundo», más abajo.
 6. **Historial del mundo** (etapa 5): sin empezar.
 7. **Optimización y rendimiento** (etapa 6): cuando el dueño pegue los resultados de `herramientas/prueba.html` medidos en sus aparatos.
 8. **Los animales de tierra que se sueltan en la isla de hielo no saben volver nadando**: hoy solo vuelve la nutria (`LeaveIce` en `src/ai/otters.js`, v474).
@@ -23,6 +24,7 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
+- **Pulpos (v475), lo que no se probó:** un año entero (se midieron 5 a 6 días en las semillas 2026, 11 y 777: quedan entre 4 y 10 pulpos, comen y crían, y no bajan las almejas ni los cangrejos), un celular de verdad, y soltarlos en una laguna o en lava. En esos días comieron muchas almejas y muy pocos cangrejos (cerca de uno por isla): ver si alcanza cuando se haga el equilibrio de especies.
 - **El tiempo del mundo** (27 dic, aprobado; una versión por etapa, en orden, y cada una se publica al terminar de probarla). Van publicadas las etapas 1 a 3; sigue la 4.
   - **Qué eligió el dueño:** «Año de 8 días, día de 6 min y Máx» (un año dura 48 minutos a x1). Quiere "disfrutar tanto de la vida individual de una pequeña criatura como de la evolución de civilizaciones enteras durante generaciones, sin que el jugador tenga que esperar horas". No se resuelve con poblaciones inventadas, nacimientos de regalo ni decisiones apuradas: cada criatura sigue siendo un individuo, ir rápido no se come ningún suceso, no hay estaciones y ninguna partida guardada se pierde ni se llena de muertos.
   - **Resumen del diagnóstico** (está en https://claude.ai/artifact/7env1mZbXpzndiJsUPwCVG, que quizá no abra desde otra cuenta). Hay dos relojes de vida: personas y animales grandes viven en días, las criaturas chicas y las del mar en años de 24 días; por eso las chicas casi no llegaban a tener generaciones. Acortar el año las acelera sin tocar cómo se mueven ni piensan. Medido en tres semillas, 24 días, sumadas (hoy / año de 8 días / año de 8 y día de 4 minutos): personas 67 / 70 / 43 (empiezan 54), nacimientos 19 / 22 / 10, muertos de hambre 3 / 0 / 13, animales 863 / 1259 / 1277, muertes de viejos 42 / 361 / 435. Por eso el día sigue en 6 minutos. Cambiar solo el número del año, sin corregir las épocas de cría, dejaba sin crías al pingüino, el cangrejo, el oso hormiguero, el perezoso y el jaguar.
@@ -82,7 +84,7 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
-- Leones (v475): si le gustan el dibujo, cuántos son y cuánto duermen. Los números de la manada los eligió la IA. Probado sin aldeanos en 2026, 11 y 777, tres días en cada una: siguen los siete, ninguno pasó hambre y no acabaron con ninguna presa; forzados, un duelo entre machos, un león muerto, guardar y abrir, y una partida de antes. **Falta medir:** un año entero o más (que nazcan crías, que los machos jóvenes se vayan y que la manada no desaparezca ni sea plaga), un parto, las crías ajenas que echa el macho nuevo, leones con aldeanos cerca, y verlos nadar.
+- Leones (v476): si le gustan el dibujo, cuántos son y cuánto duermen. Los números de la manada los eligió la IA. Probado sin aldeanos en 2026, 11 y 777, cinco días en cada una: siguen los siete, ninguno pasó hambre y no acabaron con ninguna presa; forzados, un duelo entre machos, un parto, un león muerto, guardar y abrir, y una partida de antes. **Falta medir:** un año entero o más (que nazcan crías, que los machos jóvenes se vayan y que la manada no desaparezca ni sea plaga), las crías ajenas que echa el macho nuevo, leones con aldeanos cerca, y verlos nadar.
 - **Pantalla de mundo nuevo (v470):** se vio en navegadores simulados (PC, notebook, celular parado y acostado). Falta en un celular de verdad: si mover «Forma» va fluido (cada cambio rehace la isla) y cómo queda con el teclado abierto.
 - Filtro de calor (v462): si le gustan los colores. Probado: en PC (2026) de día, de noche, de lejos y de cerca, y en pantalla de celular simulada (777), solo de lejos y de día. De noche se ve oscuro, como el resto del mapa: si molesta, pintarlo después de la noche. Falta un celular de verdad y tocar una casilla para ver los grados ahí.
 - Calor y frío en el cuerpo (v461): si le parece que los alces ya vuelven a la nieve lo bastante rápido. Probado: diez días sin gente en 2026, 11 y 777 antes de unir la v458 y cuatro después (los cinco alces vivos en las tres), día y medio con 8 aldeanos en la 11, un alce puesto en la sabana (volvió a la nieve en unas diez horas), guardar y abrir, y una partida vieja. Los grados de cada especie, salvo los del alce, son nuestros. Falta: un año entero y mirar una por una las que más salen de su bioma (cabra, jaguar, lobo, suricata en la 777).

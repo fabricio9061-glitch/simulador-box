@@ -9,10 +9,10 @@
 // La bomba gigante, además, deja la tierra radiactiva (radiation.js).
 // El dibujo está en render/blasts.js (lo que cae y la explosión) y render/diggings.js (el cráter). grid.blasts es solo para eso y el sonido.
 import { mineFall } from './mine-fall.js';
-import { blastIce, breakIsle } from './ice-break.js?v=475';
+import { blastIce, breakIsle } from './ice-break.js?v=476';
 import { isleAt } from './ice-isle.js';
 import { leaveNest } from './fish-ways.js';
-import { leaveRuin, stub } from './ruins.js?v=475';
+import { leaveRuin, stub } from './ruins.js?v=476';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
@@ -27,8 +27,9 @@ import { remember } from '../ai/mind.js';
 import { GOOD_NAMES } from '../data/harvest.js';
 import { onRock, onCave } from './ground.js';
 import { tileAt, wetAt } from './anywhere.js';
-import { fling } from './powers.js?v=475';
-import { irradiate, giveDose } from './radiation.js?v=475';
+import { fling } from './powers.js?v=476';
+import { irradiate, giveDose } from './radiation.js?v=476';
+import { wreckOctoDens } from './octopus.js?v=476';
 
 // r: hasta dónde llega el golpe; hole: radio del cráter; fall: ticks que tarda en llegar; fire: cuánto prende en el borde.
 export const BOMBS = {
@@ -185,6 +186,7 @@ function wreckNests(w, grid, tick, x, y, S, wet) {
   for (const e of [...w.query('Egg', 'Position')]) { const p = w.get(e, 'Position'); if (near(p.x, p.y, open)) w.destroy(e); }
   for (const list of [cs?.turtleNests, cs?.tortNests]) for (let k = (list?.length ?? 0) - 1; k >= 0; k--) if (near(list[k].x, list[k].y, sand)) { list[k].n = 0; list[k].done = true; list.splice(k, 1); }
   if (wet) for (const lakes of [cs?.spawn, cs?.roe]) for (const id in lakes ?? {}) { lakes[id] = lakes[id].filter(s => !near(s.x, s.y, open)); if (!lakes[id].length) delete lakes[id]; }   // los huevos de rana y de pez, en el agua
+  wreckOctoDens(grid, x, y, sand);                                        // la cueva del pulpo, en el fondo
   for (const k of ['sowNests', 'filled']) if (grid[k]) grid[k] = grid[k].filter(o => !near(o.x + 0.5, o.y + 0.5, S.hole * 1.2));
   for (const o of grid.burrows ?? []) if (near(o.x + 0.5, o.y + 0.5, S.hole * 1.5)) o.dmg = Math.max(o.dmg ?? 0, 0.6);   // al borde: la boca se derrumba y hay que arreglarla
 }
