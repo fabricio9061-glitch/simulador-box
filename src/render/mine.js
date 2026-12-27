@@ -62,4 +62,5 @@ export function drawMine(ctx, cam, grid, m, lit, sel = false) {
   if (sel) ctx.drawImage(outlined(sp, '#f2c94c'), x - S, y - S, (W + 2) * S, (H + 2) * S);
   else ctx.drawImage(sp, x, y, W * S, H * S);
 }
-export const minePic = m => { const c = mineSprite(m, mineStage(m), heapOf(m), true, false), d = document.createElement('canvas'), g = d.getContext('2d'); d.width = d.height = 40; g.imageSmoothingEnabled = false; g.drawImage(c, 14, 0, 52, 48, 0, 2, 40, 37); return d.toDataURL(); };
+export const mineCanvas = m => { const c = mineSprite(m, mineStage(m), heapOf(m), true, false), d = document.createElement('canvas'), g = d.getContext('2d'); d.width = d.height = 40; g.imageSmoothingEnabled = false; g.drawImage(c, 14, 0, 52, 48, 0, 2, 40, 37); return d; };
+export const minePic = m => mineCanvas(m).toDataURL();

@@ -55,7 +55,7 @@ export function radiationSystem(w, grid, tick) {
   if (tick % (HEAL * TICKS_PER_DAY) === 0) {
     let left = 0;
     for (let i = 0; i < rad.length; i++) if (rad[i]) { if (rad[i] !== RAD_PAINTED) rad[i] = Math.max(0, rad[i] - HEAL); if (rad[i]) left++; else land = true; }
-    if (!left) { grid.map.rad = null; return { news: ['La tierra radiactiva terminó de sanar'], land: true }; }
+    if (!left) { grid.map.rad = null; if (land) (grid.eth ??= {}).tierraSana = (grid.eth.tierraSana ?? 0) + 1; return { news: ['La tierra radiactiva terminó de sanar'], land: true }; }
   }
   const DT = STEP / TICKS_PER_DAY;
   for (const e of w.query('Health', 'Position', 'Species')) {

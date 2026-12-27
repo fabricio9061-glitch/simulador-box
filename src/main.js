@@ -1326,7 +1326,7 @@ function frame(now) {
   const step = now - last;
   const ticks = menu.isOpen && !(menu.atHome && wild) ? 0 : clock.advance(now - last);   // con el menú abierto el mundo espera (el de muestra, sin partida, sí vive)
   last = now;
-  if (terrainDirty) { terrainDirty = false; const dry = tool.brush === 'raise' ? landTiles() : 0; classify(map, params.sea); if (dry) { feats.did('tierra', landTiles() - dry); lookFeats(); } map.version = (map.version ?? 0) + 1; heightsDue = true; syncGround(map, params.sea, grid); plantTrees(grid); terrainChanged(grid, world); bareRock(grid); growCacti(grid); if (tool.brush === 'waste') witherPainted(grid); if (tool.brush === 'frost') freeze(grid); if (tool.brush === 'icesea' && grid.critterState) freezeSea(grid, Math.random, clock.tick, grid.critterState, 4, false, true); noOverlap(grid, world, clock.tick); hoverAgain?.(); showStats(); }
+  if (terrainDirty) { terrainDirty = false; const dry = tool.brush === 'raise' ? landTiles() : 0, land = newLand(tool.brush), had = land ? land() : 0; classify(map, params.sea); if (dry) { feats.did('tierra', landTiles() - dry); lookFeats(); } if (land?.() > had) painted(tool.brush); map.version = (map.version ?? 0) + 1; heightsDue = true; syncGround(map, params.sea, grid); plantTrees(grid); terrainChanged(grid, world); bareRock(grid); growCacti(grid); if (tool.brush === 'waste') witherPainted(grid); if (tool.brush === 'frost') freeze(grid); if (tool.brush === 'icesea' && grid.critterState) freezeSea(grid, Math.random, clock.tick, grid.critterState, 4, false, true); noOverlap(grid, world, clock.tick); hoverAgain?.(); showStats(); }
   if (heightsDue && now - heightsAt > 500) { heightsDue = false; heightsAt = now; raiseHeights(grid, params.sea); syncGround(map, params.sea, grid); }   // las cuestas y paredones, a lo sumo dos veces por segundo mientras se pinta
   // Cada sistema ve cada tick (los que corren cada N ticks no se saltean). Si el equipo no llega (x10 en un mundo lleno), se
   // deja para después en vez de trabar la pantalla: el mundo avanza un poco más lento, pero se mueve parejo.
@@ -1420,7 +1420,7 @@ function holdStep(ms) {
   held.t += ms;
   if (!held.up) {
     if (moved < 5 && held.t < 260) return;
-    held.up = true; handCursor(); lift(world, grid, o);
+    held.up = true; handCursor(); lift(world, grid, o); feats.did('mano'); lookFeats();
     selected = null; thing = null; showPanel();                        // sin ficha ni carteles encima mientras lo lleva
   }
   const edge = 46, v = ms * 0.45, px = held.x < edge ? v : held.x > viewW - edge ? -v : 0, py = held.y < edge ? v : held.y > viewH - edge ? -v : 0;
@@ -1457,6 +1457,7 @@ function godAt(sx, sy) {
     if (!clock.speed) { toast('Con el juego en pausa la balanza no se mueve: sacá la pausa'); return; }
     const n = tipBalance(world, grid, rng, wx, wy, clock.speed);
     if (!n) return;
+    feats.did('balanza'); lookFeats();
     toast(takenText(n) ? `La balanza se lleva a la mitad: ${takenText(n)}` : 'No queda nadie a quien llevarse', 5000);
     tools.pick('move'); return;
   }
@@ -1465,7 +1466,7 @@ function godAt(sx, sy) {
     const hit = strike(world, grid, rng, clock.tick, wx, wy);
     if (hit?.kind === 'tree') { feats.did('rayo'); lookFeats(); }
   } else if (tool.god === 'tornado') newTornado(grid, wx, wy, clock.tick, rng);
-  else if (BOMB_TOOLS.has(tool.god)) drop(grid, tool.god, wx, wy, clock.tick, rng);
+  else if (BOMB_TOOLS.has(tool.god)) { drop(grid, tool.god, wx, wy, clock.tick, rng); if (tool.god === 'meteor' || tool.god === 'shower') { feats.did('meteoro'); lookFeats(); } }
   else if (tool.god === 'volcano') {
     const v = addVolcano(grid, map, params.sea, tx, ty);
     if (!v) { toast('Ahí no entra un volcán: muy cerca del borde o de otro volcán'); return; }
@@ -1550,7 +1551,11 @@ stage.addEventListener('pointerup', e => {
 stage.addEventListener('pointercancel', e => { endTouch(e); release(); dropWaiting(); dragging = false; });
 stage.addEventListener('wheel', e => { if (e.target.closest('.summary, .toolbar, .panel')) return; e.preventDefault(); cam.zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.offsetX, e.offsetY); }, { passive: false });
 const landTiles = () => { let n = 0; for (const b of map.bio) if (b >= FIRST_LAND) n++; return n; };
-function paintAt(sx, sy) { const [tx, ty] = tileAt(sx, sy); brush(map, tx, ty, brushSize, tool.brush); terrainDirty = true; sound.brush(tool.brush); if (tool.brush === 'icesea' && performance.now() > dryAt) { const L = grid.lakes?.[grid.lakeId?.[ty * map.W + tx]]; if (!L?.sea) { dryAt = performance.now() + 3000; toast(L ? 'Ese es un lago de agua dulce: el mar helado va en el mar' : 'El mar helado va en el mar: tocá el agua salada'); } } }
+// Para el logro de pintar cada tierra: cuenta las casillas de ese bioma, solo mientras falte. (El mar helado no está en map.bio: ice-sea.js.)
+const newLand = k => (feats.LANDS.includes(k) && k !== 'icesea' && !feats.state.did['pinta_' + k] ? () => map.bio.reduce((n, b) => n + (b === B[k]), 0) : null);
+const painted = k => { feats.did('pinta_' + k); lookFeats(); };
+const iceTiles = () => map.painted?.reduce((n, b) => n + (b === B.icesea), 0) ?? 0;
+function paintAt(sx, sy) { const [tx, ty] = tileAt(sx, sy), ice = tool.brush === 'icesea' && !feats.state.did.pinta_icesea ? iceTiles() : -1; brush(map, tx, ty, brushSize, tool.brush); if (ice >= 0 && iceTiles() > ice) painted('icesea'); terrainDirty = true; sound.brush(tool.brush); if (tool.brush === 'icesea' && performance.now() > dryAt) { const L = grid.lakes?.[grid.lakeId?.[ty * map.W + tx]]; if (!L?.sea) { dryAt = performance.now() + 3000; toast(L ? 'Ese es un lago de agua dulce: el mar helado va en el mar' : 'El mar helado va en el mar: tocá el agua salada'); } } }
 // Marca casillas de granja con el tamaño del pincel; los aldeanos las aran, siembran y cosechan.
 function zoneAt(sx, sy) {
   const [tx, ty] = tileAt(sx, sy), r = Math.max(0, brushSize - 1);
