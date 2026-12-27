@@ -38,30 +38,51 @@ const capital = s => s && s[0].toUpperCase() + s.slice(1);
 const small = s => (!s || /^(I\b|\p{Lu}{2})/u.test(s) ? s : s[0].toLowerCase() + s.slice(1));
 const likeFirst = (key, out) => (!L.test(key[0]) ? out : key[0] === key[0].toUpperCase() ? capital(out) : small(out));   // la mayúscula del comienzo es la del original
 
+// Las fichas parten un texto largo y muestran las frases por separado. Si la traducción tiene las mismas frases, cada una vale sola.
+const FRASES = /( · |(?<=[^.\s][.!?…]) +|(?<=[。！？…]))/;
+const phrases = s => s.split(FRASES).filter((p, i) => i % 2 === 0 && p);
 function index(d) {
   dict = new Map(Object.entries(d)); byWord = new Map(); loose = [];
+  for (const [key, out] of Object.entries(d)) {
+    const a = phrases(key); if (a.length < 2) continue;
+    const b = phrases(out); if (a.length !== b.length) continue;
+    a.forEach((p, i) => { const k = clave(p); if (L.test(k.replace(/\{\d+\}/g, '')) && k.length > 3 && !dict.has(k) && !dict.has(flip(k))) dict.set(k, b[i].replace(/([^.。])[.。]$/, '$1')); });
+  }
   for (const [key, out] of dict) {
     if (!/\{\d+\}/.test(key)) continue;
-    const parts = key.split(/\{(\d+)\}/), slots = []; let re = '^', best = '', size = 0;
+    const parts = key.split(/\{(\d+)\}/), slots = []; let best = '', size = 0;
     for (let i = 0; i < parts.length; i++) {
       if (i % 2) {
-        slots.push({ n: +parts[i], glued: L.test(parts[i - 1].slice(-1)), before: L.test(parts[i + 1][0] ?? '') }); re += '([\\s\\S]*?)';
+        slots.push({ n: +parts[i], glued: L.test(parts[i - 1].slice(-1)), before: L.test(parts[i + 1][0] ?? '') });
       } else {
-        const p = parts[i]; size += p.length; re += p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const p = parts[i]; size += p.length;
         for (const m of p.matchAll(WORD)) {                              // palabra entera: no toca lo que se completa
           if ((m.index === 0 && i > 0) || (m.index + m[0].length === p.length && i < parts.length - 1)) continue;
           if (m[0].length > best.length) best = m[0];
         }
       }
     }
-    const t = { re: null, src: re + '$', slots, out, size, first: parts[0] };
+    const t = { lits: parts.filter((_, i) => i % 2 === 0), slots, out, size };
     if (best) { if (!byWord.has(best)) byWord.set(best, []); byWord.get(best).push(t); } else loose.push(t);
   }
   for (const l of byWord.values()) l.sort((a, b) => b.size - a.size);
   loose.sort((a, b) => b.size - a.size);
 }
 
-const NONE = [];
+const ARTS = {
+  el: { en: 'the ', pt: 'o ', zh: '' }, la: { en: 'the ', pt: 'a ', zh: '' }, los: { en: 'the ', pt: 'os ', zh: '' }, las: { en: 'the ', pt: 'as ', zh: '' },
+  un: { en: 'a ', pt: 'um ', zh: '一个' }, una: { en: 'a ', pt: 'uma ', zh: '一个' }, ese: { en: 'that ', pt: 'esse ', zh: '那个' }, esa: { en: 'that ', pt: 'essa ', zh: '那个' },
+  este: { en: 'this ', pt: 'este ', zh: '这个' }, esta: { en: 'this ', pt: 'esta ', zh: '这个' },
+};
+// ¿El texto calza en el molde? Devuelve lo que va en cada hueco, siempre lo más corto. A mano y no con una expresión regular:
+// con cinco o seis huecos seguidos, una regular que no calza prueba todas las combinaciones y congela el juego.
+function fit(t, s) {
+  const l = t.lits, end = l[l.length - 1], z = s.length - end.length; let at = l[0].length;
+  if (z < at || !s.startsWith(l[0]) || !s.endsWith(end)) return null;
+  const got = [s];
+  for (let i = 1; i < l.length - 1; i++) { const j = s.indexOf(l[i], at); if (j < 0 || j + l[i].length > z) return null; got.push(s.slice(at, j)); at = j + l[i].length; }
+  got.push(s.slice(at, z)); return got;
+}
 const weigh = s => { let n = 0; for (const m of s.matchAll(WORD)) n += /^\p{Lu}/u.test(m[0]) ? 0.3 : m[0].length; return n; };   // cuánto queda en español; un nombre propio casi no cuenta
 const zhDots = s => (lang === 'zh' ? s.replace(/, */g, '，').replace(/\. *$/g, '。').replace(/\. +/g, '。').replace(/; */g, '；').replace(/: */g, '：') : s);
 
@@ -72,7 +93,7 @@ function fill(t, m, depth) {
     if ((glued || before) && SUFFIX.test(v)) { got[n] = !v || lang === 'zh' ? '' : lang === 'en' ? (/s$/.test(v) ? 's' : '') : v === 'es' ? 's' : v; continue; }
     if ((glued && L.test(v[0])) || (before && L.test(v.slice(-1)))) return null;
     if (!t.out.includes(`{${n}}`)) continue;
-    const r = solve(v, depth + 1); miss += r[1]; got[n] = lang === 'zh' ? r[0].trim() : r[0];
+    const r = solve(v, depth + 1); miss += r[1] + (v.includes(' · ') || /[^.][.!?] /.test(v) ? 0.5 : 0); got[n] = lang === 'zh' ? r[0].trim() : r[0];
   }
   return [t.out.replace(/\{(\d+)\}/g, (_, n) => got[n] ?? ''), miss];
 }
@@ -81,7 +102,7 @@ function byTemplate(s, depth) {
   const test = l => {
     for (const t of l) {
       if (tries > 60) return; if (seen.has(t)) continue; seen.add(t);
-      const m = (t.re ??= new RegExp(t.src)).exec(s); if (!m) continue;
+      const m = fit(t, s); if (!m) continue;
       tries++; const r = fill(t, m, depth);
       if (r && (!best || r[1] < best[1])) best = r;
       if (best?.[1] === 0) return;
@@ -115,7 +136,8 @@ function solve(s, depth = 0) {
   const of = /^(\d+) de (\d+)$/.exec(s); if (of) return [of[1] + (lang === 'zh' ? '/' : lang === 'en' ? ' of ' : ' de ') + of[2], 0];   // «12 de 80»: en chino, el orden de siempre daría vuelta la cuenta
   const m = /^([\s·,;:.)»(«"“¡¿]*)([\s\S]*?)([\s·,;:.(«)»"”]*)$/.exec(s);
   let r = null;
-  for (const [a, k, z] of [['', s, ''], [m[1], m[2], m[3]]]) {
+  const q0 = /^([«"“(]+)([\s\S]*?)([.»"”)]+)$/.exec(s);                    // «¡Fuera!»: las comillas afuera, los signos adentro
+  for (const [a, k, z] of [['', s, ''], q0 ? q0.slice(1) : ['', '', ''], [m[1], m[2], m[3]]]) {
     if (r && r[1] < 0.1) break;
     if (!k || (a === '' && z === '' && r)) continue;
     let q = null;
@@ -128,7 +150,11 @@ function solve(s, depth = 0) {
       if (!q || q[1] > 0) { const f = byTemplate(flip(key), depth); if (f && (!q || f[1] < q[1])) q = [likeFirst(key, f[0]), f[1]]; }
       if (!q || q[1] > 0) { const p = byParts(k, depth); if (p && (!q || p[1] < q[1])) q = p; }
     }
-    if (!q || q[1] >= weigh(k)) q = [k, weigh(k)];
+    if ((!q || q[1] > 0) && depth < 7) {                                 // «los girasoles», «esa vaca»: el artículo aparte
+      const art = /^(el|la|los|las|un|una|ese|esa|este|esta) (\p{Ll}[^.,:;·]*)$/iu.exec(key), r2 = art && ARTS[art[1].toLowerCase()][lang], rest = r2 != null && solve(art[2], depth + 1);
+      if (rest && rest[1] === 0) q = [likeFirst(key, (r2 === 'a ' && /^[aeiou]/i.test(rest[0]) ? 'an ' : r2) + rest[0]), 0];
+    }
+    if (!q || q[1] > weigh(k) * 0.5) q = [k, weigh(k)];                       // a medias es peor que en español
     if (!r || q[1] < r[1]) r = [zhDots(a) + q[0] + zhDots(z), q[1]];
   }
   if (lang === 'zh' && r[1] < 1) r = [zhDots(r[0]), r[1]];

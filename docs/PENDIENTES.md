@@ -300,3 +300,5 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 Ninguna está pedida; sirven para proponer si el dueño pregunta qué sigue:
 
 - Que los pueblos que pone el jugador usen el comercio y la diplomacia que ya están programados (hoy se hacen con pueblos vecinos, apagados en Modo Dios).
+
+(Rama `claude/idiomas`, a medias: los tres idiomas cargados y el motor arreglado para que no congele; falta probar en pantalla, unir con main y publicar.)
