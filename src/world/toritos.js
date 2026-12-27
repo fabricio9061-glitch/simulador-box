@@ -6,7 +6,8 @@
 //   alrededor sin alejarse. Al final se encierra en una cámara de tierra, no come más y se transforma.
 // · El adulto espera bajo tierra a que llueva y sale al atardecer o de madrugada. No come: vive de lo que juntó de chico. El macho es más
 //   grande, tiene un cuerno largo y no vuela. La hembra sí vuela: así llega a lugares nuevos.
-// · La hembra cava en tierra dura con pasto ralo, baja paja o bosta seca y pone unos catorce huevos (acá, repartidos en dos nidos).
+// · La hembra cava en tierra dura con pasto ralo, baja paja o bosta seca y pone unos catorce huevos (acá, un solo nido de tres o cuatro:
+//   el dueño pidió que se reproduzcan menos, y 120 al empezar cada isla).
 // · Los frenan el hambre, un hongo que se contagia de una a otra, y los que cavan: en el Uruguay, zorrillos y peludos.
 // Decisiones del juego: el año dura 24 días, así que la vida entera va en unos doce; y los machos se empujan con el cuerno en la boca de la galería.
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -21,6 +22,7 @@ import { B } from './biomes.js';
 
 const DAY = TICKS_PER_DAY, DEEP = 0.45;                                   // a partir de cuánto creció vive en su galería, con el montoncito afuera
 const GROW = 5.5, ROOM = 0.8, STRAW = 0.018;                               // días para crecer comiendo bien; a qué distancia se molestan; lo que come del nido cada vez
+const START = 120;                                                        // isocas al empezar una isla
 const GO = { male: 0.028, female: 0.014, fly: 0.075, up: 0.006, dig: 0.0012 };
 const hourOf = tick => (tick % DAY) / DAY * 24;
 const dusk = h => (h >= 18.5 && h < 23) || (h >= 4 && h < 7), night = h => h >= 20 || h < 5.5;
@@ -178,13 +180,13 @@ export function toritoStep(grid, rng, b, tick) {
 }
 const surface = (b, rng) => { b.s = 'walk'; b.t = 5; b.to = null; b.hx = b.hy = undefined; burst(b.x, b.y, 'soil', rng); };
 const stroll = (grid, rng, b, r) => { for (let k = 0; k < 6; k++) { const a = rng() * 6.283, d = r * (0.4 + rng() * 0.6), x = b.x + Math.cos(a) * d, y = b.y + Math.sin(a) * d; if (dry(grid, x, y) && !coldTile(grid, x, y)) { b.to = [x, y]; return true; } } return false; };
-// La hembra busca tierra dura con pasto ralo, donde no haya otras crías.
+// La hembra busca tierra dura con pasto ralo, donde no haya otras crías: si alrededor ya huele muchas, no pone. Así no se hacen plaga.
 function female(grid, rng, b, tick) {
   b.t = 20 + Math.floor(rng() * 40);
-  if ((b.laid ?? 0) >= 2) { stroll(grid, rng, b, 2); return; }
-  const good = (x, y) => { if (!earth(grid, x, y)) return -1; const i = tileAt(grid, x, y), g = Math.max(grid.grass?.[i] ?? 0, DRY[grid.map.bio[i]] ?? 0); return 1 - Math.abs(g - 0.4) * 1.4 - around(grid, x, y, 3, tick).filter(o => o !== b && (o.k === 'isoca' || o.s === 'nest')).length * 0.25 - dangerAt(b, x, y, tick); };
+  if ((b.laid ?? 0) >= 1) { stroll(grid, rng, b, 2); return; }
+  const good = (x, y) => { if (!earth(grid, x, y)) return -1; const i = tileAt(grid, x, y), g = Math.max(grid.grass?.[i] ?? 0, DRY[grid.map.bio[i]] ?? 0); return 1 - Math.abs(g - 0.4) * 1.4 - around(grid, x, y, 12, tick).filter(o => o !== b && (o.k === 'isoca' || o.s === 'nest')).length * 0.07 - dangerAt(b, x, y, tick); };
   const here = good(b.x, b.y), m = mindOfC(b);
-  if (here > 0.45 - (b.tries ?? 0) * 0.06) { b.s = 'nest'; b.hx = b.x; b.hy = b.y; b.at = tick + 260; b.pile = 0; b.tries = 0; burst(b.x, b.y, 'soil', rng); tallyMove(grid, 'toritoNido'); return; }
+  if (here > Math.max(0.2, 0.45 - (b.tries ?? 0) * 0.06)) { b.s = 'nest'; b.hx = b.x; b.hy = b.y; b.at = tick + 260; b.pile = 0; b.tries = 0; burst(b.x, b.y, 'soil', rng); tallyMove(grid, 'toritoNido'); return; }
   b.tries = (b.tries ?? 0) + 1;
   let best = null, bs = here;
   for (let k = 0; k < 8; k++) { const a = rng() * 6.283, d = 1.5 + rng() * (4 + m.curious * 5), x = b.x + Math.cos(a) * d, y = b.y + Math.sin(a) * d, s = good(x, y); if (s > bs) { bs = s; best = [x, y]; } }
@@ -197,7 +199,7 @@ function nesting(grid, rng, b, tick) {
   if ((b.pile ?? 0) < 4 && dusk(hourOf(tick))) { b.s = 'haul'; b.load = false; b.t = 0; b.to = null; return; }
   if (!b.sp) { if (tick - b.at > 2 * DAY) { b.s = 'walk'; b.t = 1; } return; }   // nadie la encontró: prueba en otro lado
   if ((b.pile ?? 0) < 1) return;
-  const n = 6 + Math.floor(rng() * 3), par = [b.mi ? { e: b.e, mi: b.mi, gen: b.gen ?? 0 } : null, b.sp.mi ? b.sp : null].filter(Boolean);
+  const n = 3 + Math.floor(rng() * 2), par = [b.mi ? { e: b.e, mi: b.mi, gen: b.gen ?? 0 } : null, b.sp.mi ? b.sp : null].filter(Boolean);
   for (let k = 0; k < n; k++) { const e = newIsoca(b.hx + (rng() - 0.5) * 0.5, b.hy + (rng() - 0.5) * 0.4, tick, rng, { s: 'egg', at: tick + Math.floor((0.7 + rng() * 0.4) * DAY) }); if (par.length) e.par = [par[0], par[1] ?? par[0]]; grid.bugs.push(e); }
   (grid.bugLife.straw ??= []).push({ x: b.hx, y: b.hy, n: b.pile, until: tick + 6 * DAY });
   b.laid = (b.laid ?? 0) + 1; b.pile = 0; b.s = 'walk'; b.t = 1; b.sp = undefined; tallyMove(grid, 'toritoPone');
@@ -245,17 +247,20 @@ export function toritoLife(grid, rng, tick) {
   const bl = grid.bugLife, bugs = grid.bugs; if (!bl) return;
   const any = (n, f) => { for (let k = 0; k < n; k++) { const x = 1 + rng() * (grid.w - 2), y = 1 + rng() * (grid.h - 2); if (earth(grid, x, y)) f(x, y); } };
   if (!bl.torInit) {
-    bl.torInit = true; let n = 0;
+    bl.torInit = bl.torFew = true; let n = 0;
     any(9000, (x, y) => {                                                 // en manchones, como en el campo: más en la sabana y el desierto, donde viven los que las desentierran
-      if (n >= 380) return; const wild = DRY[grid.map.bio[tileAt(grid, x, y)]]; if (rng() > (wild ? 0.2 : 0.035)) return;
+      if (n >= START) return; const wild = DRY[grid.map.bio[tileAt(grid, x, y)]]; if (rng() > (wild ? 0.2 : 0.035)) return;
       const kids = 2 + Math.floor(rng() * 4);
-      for (let k = 0; k < kids; k++) { const X = x + (rng() - 0.5) * 4, Y = y + (rng() - 0.5) * 3; if (!earth(grid, X, Y)) continue; n++; bugs.push(newIsoca(X, Y, tick, rng, { g: 0.15 + rng() * 0.8, born: tick - Math.floor(rng() * 5 * DAY) })); }
-      if (rng() < 0.18) for (const sex of ['M', 'F']) bugs.push(newTorito(x + (sex === 'M' ? 0.6 : 0), y, tick, rng, { sex }));
+      for (let k = 0; k < kids; k++) { const X = x + (rng() - 0.5) * 4, Y = y + (rng() - 0.5) * 3; if (n >= START || !earth(grid, X, Y)) continue; n++; bugs.push(newIsoca(X, Y, tick, rng, { g: 0.15 + rng() * 0.8, born: tick - Math.floor(rng() * 5 * DAY) })); }
     });
+  }
+  if (!bl.torFew) {                                                       // una isla guardada cuando eran cientos: quedan las que tendría una nueva
+    bl.torFew = true; const left = { isoca: START, torito: 12 };
+    for (const b of bugs) if (!b.gone && left[b.k] != null && --left[b.k] < 0) b.gone = true;
   }
   if (bl.spores?.length) bl.spores = bl.spores.filter(q => q.until > tick);
   if (bl.straw?.length) bl.straw = bl.straw.filter(q => q.until > tick && q.n > 0);
-  if (tick % 500 === 0 && tick - (bl.torCame ?? -1e9) > 2 * DAY && bugs.reduce((n, b) => n + (!b.gone && (b.k === 'isoca' || b.k === 'torito') ? 1 : 0), 0) < 8) {   // las hembras vuelan y colonizan campos nuevos: llega una, ya con los huevos fecundados
+  if (tick % 500 === 0 && tick - (bl.torCame ?? -1e9) > 2 * DAY && bugs.reduce((n, b) => n + (!b.gone && (b.k === 'isoca' || b.k === 'torito') ? 1 : 0), 0) < 3) {   // las hembras vuelan y colonizan campos nuevos: llega una, ya con los huevos fecundados
     bl.torCame = tick; let done = 0; any(400, (x, y) => { if (done < 2) { done++; bugs.push(newTorito(x, y, tick, rng, { sex: 'F', s: 'walk', sp: { e: -1 } })); } });
   }
 }

@@ -274,8 +274,10 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 - La isoca (`k: 'isoca'`) y el bicho torito (`k: 'torito'`) son el mismo objeto de `grid.bugs`: cambia de `k` al salir de la cámara (`hatch`) y conserva carácter y memoria. `hx, hy` es su galería.
 - **Quien está enterrado (`buried`) no se ve, no se toca y no se picotea**; si tiene montoncito (`mound`) se dibuja y se puede elegir. Quien busque bichos en `grid.bugs` por la superficie tiene que saltear a los enterrados.
+- Cuántas hay: `START` (120) al nacer la isla, un nido por hembra y nada de huevos donde ya hay muchas. `bl.torFew` marca que a una partida vieja ya se le sacó el sobrante.
+- **Trampa de la mudanza:** el viaje (`b.mv`, `ai/moving.js`) solo lo sigue quien pide `onwardSpot`. El paseo común lo hace; un trabajo propio de buscar comida (`Grub`, `OpenMound`) tiene que pedirlo también, y no volver a la madriguera vieja mientras `b.mv` esté puesto. Las criaturas chicas llaman a `restless` y `setOff` por su cuenta.
 - Los que cavan las huelen con `smellIsoca`. De un pozo solo sale alguien que vivía ahí (`unearth` en `ai/meerkats.js`): no vuelvas a poner comida inventada.
-- Las frenan la comida (se reparten las raíces de alrededor), el hongo (`moho`, más contagio cuanto más juntas) y los que cavan. No hay tope. Si quedan menos de 8, llegan hembras volando.
+- Las frenan la comida (se reparten las raíces de alrededor), el hongo (`moho`, más contagio cuanto más juntas) y los que cavan. No hay tope. Si quedan menos de 3, llegan hembras volando.
 - **Trampa:** `node --check archivo.js` no avisa de un nombre repetido en un módulo. Usá `node --input-type=module --check < archivo.js`.
 
 ### Hormigas y abejas sin nido (`world/swarms.js`, v419)
