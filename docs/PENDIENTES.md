@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v455 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v456 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -18,7 +18,6 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
   - **Cerdos hormigueros, sin resolver:** en tres días, muchas idas a un hormiguero terminan sin un solo bocado (hasta 10 de 12) y no se averiguó por qué. Los hormigueros tienen de 5 a 20 hormigas y los dejan cuando quedan 12 (`LEAVE` en `src/ai/aardvarks.js`), y cavar en el suelo casi no da comida.
   - **Lobos, sin empezar:** en partidas de 38 a 54 días (v451) los alces mataron 2 o 3 por isla. El que se planta (`StandGround` en `src/ai/moose.js`) recién los cansa a la segunda patada o tras una larga espera. Idea: que el lobo golpeado, o el que está solo, desista antes.
   - **Otros que quedaron bajos en esas partidas:** conejos en 0 en la 11 y la 777; gallinas 1, 2 y 0; en la 777, víbora, cobra y culebra en 0; el tejón de la miel casi no tuvo crías. Sin buscar la causa.
-- **Ir caminando a buscar el hacha y el pico.** Que el aldeano vaya hasta el almacén a buscarlos. Sin empezar: esperaba a que saliera lo de las aldeas, que ya está en la v454.
 
 De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
 
@@ -58,6 +57,7 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
+- Ir a buscar el hacha y el pico (v456): si le gusta cuánto caminan por una herramienta. Probado en 2026, 11 y 777: nadie agarró una a más de dos casillas del almacén, y cada trabajo (talar, picar, despejar, carbón) armado a mano. En ocho días con 14 personas por isla, las casas quedaron parecidas a la v454 y nadie murió de hambre; murieron tres por osos o un elefante (antes, una), y no se sabe si es azar. Falta: una partida larga con muchos vecinos y pocas herramientas, y un celular de verdad.
 - Cada uno en su rama (v455): si le gusta cómo quedaron la boa, el jaguar y el camaleón. Probado: 4 días en 2026, 11 y 777 (las boas siempre en su rama), una boa puesta en un bananero como en una partida vieja (baja sola), de día, de noche y en la nieve, y casi todos los árboles. Falta: un año entero, una partida guardada de verdad, un celular, y ver a la boa cazar desde la rama.
 - Las aldeas que crecen (v454): si le gusta el ritmo. Medido 26 días en 2026, 11 y 777 (18, 18 y 14 personas al empezar): antes terminaban 12, 9 y 17, con 6 nacimientos y 15 muertes de hambre; ahora 26, 23 y 22, con 28 nacimientos y una muerte de hambre, de un chico enfermo que se volvía a dormir antes de llegar al almacén. Eso se arregló después, y se volvió a probar desde esa misma partida (vive) y 9 días más en las tres. En la 11, el pueblo más grande llega al día 26 con el almacén casi vacío, esperando la cosecha. Falta: que los pueblos chicos críen antes (los corrales llegan entre el día 12 y el 20, con pocos animales, y no en todos los pueblos), una partida de varios meses y un celular de verdad. Para medir: `node herramientas/medir-aldeas.mjs`.
 - El hambre de las suricatas (v452): si se las ve bien comidas y le gusta cómo se mudan. Medido 10 días sin aldeanos en 2026, 11 y 777: 1, 1 y 0 muertes por hambre (antes, 13 y 20 sumando las tres, en dos mediciones), y quedan 8, 9 y 11. Cambia de una corrida a otra: en la anterior, casi igual, fueron 4 en total. Falta: un año entero (que no sean demasiadas), con aldeanos y un celular de verdad.
@@ -235,7 +235,6 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 ## Falta hacer
 
 - **Publicar en Steam** (meta del dueño, 2026-12-24). Hecho: el programa de Windows (v237) y los sprites en la placa de video (v240). Los logros están en el juego desde la v280; falta cargarlos en Steam (mismos `id`) y avisarle cuando se gana uno. Propuesto, sin respuesta: tutorial y guardado en la nube de Steam (la carpeta `partidas` ya está lista para eso). Lo que se paga, la cuenta de Steam y pasar el repositorio a privado los decide él. El `.exe` no está firmado: fuera de Steam, Windows muestra un aviso la primera vez.
-- **Hachas y picos:** el aldeano todavía los toma del almacén sin caminar hasta ahí (`src/ai/jobs/villager-jobs.js`). La azada y la lanza sí se van a buscar.
 - **Zorra que muda a los cachorros, hecha en la v449.** Probado con una camada puesta a propósito en 2026, 11 y 777 y la madre asustada a mano: cava la nueva y los lleva de a uno, sin perder ninguno. Una de siete pruebas terminó sin mudanza y no se encontró por qué. Falta ver: cada cuánto se mudan solas en una partida larga y qué hace si ya son grandes (la siguen a pie).
 
 ## Para revisar

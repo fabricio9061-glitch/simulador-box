@@ -3,9 +3,9 @@
 import { vnoise } from '/src/render/noise.js';
 import { hash } from '/src/core/rng.js';
 import { edgeOf } from '/src/render/pixel-light.js';
-import { treeFrame } from '/src/render/plants.js?v=454';
-import { beastFrame } from '/src/render/beasts.js?v=454';
-import { humanFrame } from '/src/render/rig-human.js?v=454';
+import { treeFrame } from '/src/render/plants.js?v=456';
+import { beastFrame } from '/src/render/beasts.js?v=456';
+import { humanFrame } from '/src/render/rig-human.js?v=456';
 import { Art, blaze } from '/src/render/build-kit.js';
 const N = 64, P = s => s.split(' ').map(h => { const n = parseInt(h, 16); return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; });
 const BARK = P('33242c 50352f 745038 987048 bc9462 d8b684'),

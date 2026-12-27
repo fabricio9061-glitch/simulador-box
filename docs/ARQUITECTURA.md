@@ -66,6 +66,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | La cría con su madre | `world/croc-kids.js` (cocodrilitos: `act` es lo que hace, `reachOf` cuánto se aleja) y `ai/tag-along.js` (`tagAlong`: caminar por la huella de la madre, a su paso; jaguar, oso polar y cocodrilito de mudanza). Los animales grandes, con `Follow`. **Trampas:** no le des a una cría un lugar fijo respecto de la madre, porque se mueven como una sola pieza; `look` es mirar con atención, no miedo (eso es `afraid`); y en el jaguar `hx`, `hy` es su casa, no el rumbo |
 | Oler y desenterrar nidos | `ai/jobs/dig-nest.js` |
 | Cuánto carga cada aldeano | `world/basket.js`: cambia `Inventory.cap` (8 o 16). Una tarea nueva mira `inv.cap`, nunca un 8 escrito a mano |
+| Ir al almacén a buscar el hacha o el pico | `ai/jobs/tool-trip.js` (v456): `goForTool` decide y sale (`job.phase === 'tool'`), `toolStep` llega y agarra. Un trabajo nuevo con hacha o pico usa estas dos: `takeTool` (`world/workshops.js`) no mira dónde está la persona, así que solo se llama cuando ya está en el almacén. `village.toolWear` guarda el desgaste de las devueltas |
 | Aldeanos | `ai/human-mind.js`, `ai/bedtime.js` (el sueño: `bedtime` corre al final de `think` y pone por debajo de `Rest` lo que puede esperar; una tarea nueva que no pueda esperar va en su lista `URGENT`), `ai/jobs/villager-jobs.js`, `world/tasks.js`, `world/together.js` (lo que hacen entre todos) |
 
 ### Dónde está cada parte del dibujo
