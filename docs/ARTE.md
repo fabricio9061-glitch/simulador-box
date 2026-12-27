@@ -298,6 +298,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - **Alas** (`render/feathers.js`): cobertoras claras arriba, remeras largas y oscuras abajo, la punta más oscura. Plegada (`wingFold`), abierta (`wingOpen`: las puntas se separan como dedos en águila y buitre), de piel con dedos (`wingSkin`, murciélago) y la cola en abanico (`tailFan`).
 - **Pichones:** cuerpo de plumón (`flesh` con pelaje suave), cabeza grande, pico corto.
 - **Loro, tucán y perezoso** (`render/jungle-birds-body.js`, `sloth-body.js`, v364): el loro, rojo con franja amarilla y azul en el ala, cara blanca y cola larga que cuelga bajo la rama; el tucán, negro con garganta crema, aro celeste en el ojo y pico naranja de punta negra; el perezoso, pardo con pintas verdes de algas y antifaz oscuro, colgado de una rama que se dibuja con él. La piraña es ancha, oscura y de panza colorada.
+- **El pelaje de invierno** (`hue` en `render/beasts.js`, v380): blanco apenas frío con sombras gris azuladas y borde gris, para que se despegue de la nieve. Cambia por partes: patas, hocico, orejas, flancos y al final el lomo, con manchas blancas a medio mudar.
 - **Elefante** (`render/beasts.js`, v377): el doble de grande que los demás, gris con sombra azulada, patas de columna con uñas claras, oreja en abanico y colmillos crema. La trompa es una cadena que cambia de pose (cuelga, pasta, sube a la rama, se ducha, saluda). La cría va de 0,42 a 0,78 del tamaño, sin colmillos. El adulto duerme parado; la cría, echada.
 - **Foca, pingüino y oso polar** (`render/cold-bodies.js`, v370): la foca, gris con manchas y panza clara, echada como una almohada con la cola levantada, y la cría blanca y peluda; el pingüino, negro y blanco con pico y patas naranjas, chico (0,62), y el pichón gris de plumón; el oso polar, el más grande (1,15), marfil con sombras lilas para que no se pierda en la nieve. En el agua se ven desde arriba y teñidos (`sealAbove`, `penguinAbove`). Los nidos son un anillo de piedritas (`drawPebbles`).
 - **Peces saltando o en la orilla** (`render/fish-leap.js`, v294): los colores de `TOPS` sin teñir, la panza de `FISHES`, sin contorno, al píxel fino de los que nadan. La columna se apoya en la curva del vuelo (`LEAP` en `pond-life.js`), así que el cuerpo se dobla solo; lo que está bajo la superficie se pinta teñido.
@@ -389,6 +390,13 @@ Cómo se dibujan (v252, `render/build-kit.js`):
 ![Construcciones antes y ahora](img/construcciones-antes-y-ahora.jpg)
 
 El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redonda con fogón y aire entre las casas.
+
+### Corrales (v381, `bend` en `src/render/walls.js`)
+
+![Un corral, antes y desde la v381](img/corrales.jpg)
+
+- La cerca ocupa casillas en escalera, pero se dibuja como una línea: en cada esquina va de un lado de la casilla al otro por una curva, y en los tramos inclinados el cruce entre casillas se corre (`crossing`) para que quede derecha. Contra una puerta o una muralla cruza por el medio.
+- Un poste por casilla y dos travesaños, con los mismos tonos que la cerca derecha.
 
 ### Ruinas (v360, `src/render/ruins.js`)
 

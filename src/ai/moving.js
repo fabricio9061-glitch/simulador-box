@@ -23,7 +23,7 @@ import { leaderOf } from './herd.js';
 import { soloWish } from './temper.js';
 import { lifeStage } from '../entities/spawn.js';
 import { nearestWater } from '../world/lakes.js';
-import { rateAt, rate, outOfPlace, startHome, endHome, goingHome, trail, homeThought, rateLake, lakesFor } from '../world/habitat.js';
+import { rateAt, rate, outOfPlace, startHome, endHome, goingHome, trail, homeThought, rateLake, lakesFor, kindId } from '../world/habitat.js';
 
 const DAY = TICKS_PER_DAY, LOW = 0.45, FULL = 0.65;
 const r2 = v => Math.round(v * 100) / 100;
@@ -193,7 +193,7 @@ function strays(w, grid, tick, dt) {
     const m = w.get(e, 'Mover'); if (m?.aloft || m?.swim || m?.out) continue;
     const b = w.get(e, 'Brain'), id = w.get(e, 'Species').id, p = w.get(e, 'Position');
     if (goingHome(b)) {
-      const t = trail(grid, id, p.x, p.y, 1);
+      const t = trail(grid, kindId(id, b.likes), p.x, p.y, 1);
       if (t && !t.length) {                                               // llegó: esta es su querencia ahora
         b.home = [Math.floor(p.x), Math.floor(p.y)]; endHome(grid, b, id);
         if (b.mem?.food) b.mem.food = b.mem.food.filter(m => rateAt(grid, id, m.x, m.y, b.likes) !== 'bad');   // lo que comió en la nieve no lo hace volver
@@ -222,7 +222,7 @@ export function movingSystem(w, grid, rng, tick) {
       if (n.hunger > FULL && (n.thirst ?? 1) > 0.4 && (d > 12 || tick - b.mv.at > 2 * DAY)) {   // acá se come bien: se queda
         if (d > 12) {
           b.home = [Math.floor(p.x), Math.floor(p.y)]; b.settled2 = tick; tallyMove(grid, 'seInstala');
-          if (rateAt(grid, w.get(e, 'Species').id, p.x, p.y) === 'far') b.likes = grid.map.bio[b.home[1] * grid.w + b.home[0]];   // no es su bioma, pero acá encontró comida: lo toma como propio
+          if (rateAt(grid, w.get(e, 'Species').id, p.x, p.y, b.likes) === 'far') b.likes = grid.map.bio[b.home[1] * grid.w + b.home[0]];   // no es su bioma, pero acá encontró comida: lo toma como propio
           if (b.warren != null && d > 24 && sp.burrow) { b.moveOut = b.warren; b.moveWhy = 'porque allá ya no había qué comer'; }
         }
         b.mv = null; b.lean = 0;
@@ -257,7 +257,7 @@ export function onwardSpot(ctx, e, x, y) {
     const q = w.get(l, 'Position'); return grid.nearbyTile(rng, Math.round(q.x), Math.round(q.y), 3);
   }
   if (goingHome(b)) {                                                    // por el camino que lleva a su bioma
-    const t = trail(grid, w.get(e, 'Species').id, x, y, 14); if (!t?.length) return null;
+    const t = trail(grid, kindId(w.get(e, 'Species').id, w.get(e, 'Brain').likes), x, y, 14); if (!t?.length) return null;
     return t[Math.max(0, t.length - 1 - 5 * ((b.mv.miss ?? 0) % 3))];
   }
   const m = b.mv, step = 9 + 6 * mindOf(w, e).curious;

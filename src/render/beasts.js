@@ -2,11 +2,11 @@
 // cerdo y oso. Cada uno con sus medidas, su andar, sus posturas, su cabeza y su color (el de sus genes), y lo que hace en
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=379';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=379';
-import { motion, bake, now, blink, clamp } from './rig-kit.js?v=379';
-import { babyScaled, chickPal } from './young.js?v=379';
-import { activity } from './rig.js?v=379';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=381';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=381';
+import { motion, bake, now, blink, clamp } from './rig-kit.js?v=381';
+import { babyScaled, chickPal } from './young.js?v=381';
+import { activity } from './rig.js?v=381';
 import { SPECIES } from '../data/species.js';
 
 const CREAM = '#f1ead8';
@@ -409,6 +409,20 @@ function streaks(q) { const r = rng(q), S = []; for (let j = 0; j < 2; j++) for 
 function dots(q, n) { const r = rng(q), S = []; for (let i = 0; i < n; i++) S.push([3 + r() * 13, -0.55 + r() * 0.5, 0.5, null]); return S; }
 
 const MODE = { ...WOLF_MODE, held: 'held', snarl: 'bite', graze: 'graze', root: 'root', eat: 'browse', butt: 'butt', peck: 'peck', flat: 'flat', low: 'low', listen: 'listen', leap: 'leap', rear: 'rear', rub: 'rear', scrape: 'stand', lick: 'lick', reach: 'reach', crow: 'crow', proud: 'proud', wash: 'wash', dust: 'lie', feed: 'eat' };
+// El pelaje de invierno (world/winter-coat.js): '#rrggbb~n', de 1 a 8. Empieza por las patas, sigue por la cara y los flancos, y el
+// lomo es lo último: a medio mudar tiene manchas blancas.
+const WHITE = '#f4f5f4', SNOW_AT = { paw: 0, farPaw: 0, sock: 0, farSock: 0, limb2: 0.05, muzzle: 0.05, cheek: 0.15, belly: 0.1, limb: 0.2, near: 0.25, ear: 0.3, earFar: 0.3, inEar: 0.3, far: 0.3, crown: 0.35, head: 0.35, base: 0.4, back: 0.55 };
+const SNOW_TO = { back: '#ffffff', belly: '#dfe4ea', far: '#c3cad4', farPaw: '#b7bfca', farSock: '#bcc4ce', earFar: '#c3cad4', ear: '#e3e7eb', inEar: '#d9b9b8', paw: '#e2e6ea' };
+function hue(D0, sp, color, baby) {
+  const [c, n] = (color ?? '#8a8a8c').split('~'); let col = D0.pal(c, SPECIES[sp]?.spot ?? '#2e2620');
+  if (baby && sp === 'chicken') col = chickPal(col);                     // el pollito, amarillo
+  if (!n) return col;
+  const u = n / 8; col = { ...col };
+  for (const k in SNOW_AT) if (col[k]) col[k] = mix(col[k], SNOW_TO[k] ?? WHITE, clamp((u - SNOW_AT[k]) / 0.45, 0, 1));
+  col.spot = WHITE; col.rim = mix(col.rim, '#66717f', u); col.dark = mix(col.dark, '#8b929c', u);
+  return col;
+}
+const snowSpots = (color, q) => { const n = +(color?.split('~')[1] ?? 0); return n > 1 && n < 7 ? patches(q, n + 1, 1.5, 3)  : null; };
 export const hasBody = sp => !!B[sp] || sp === 'snake';
 
 // El cuadro del animal (con su borde: un tono oscuro de su color, o amarillo si está elegido), centrado en el animal y con
@@ -501,11 +515,11 @@ export function beastBody(e, o) {
   const look2 = `${o.color}|${grey}|${dull}|${mud}`;
   if (!s.Pc || s.Pc.src !== P || s.colOf !== look2 || s.Pc.sex !== o.sex) {
     s.colOf = look2;
-    let col = D0.pal(o.color ?? '#8a8a8c', SPECIES[sp]?.spot ?? '#2e2620'); if (baby && sp === 'chicken') col = chickPal(col);   // el pollito, amarillo
+    let col = hue(D0, sp, o.color, baby);
     if (grey) col = { ...col, muzzle: mix(col.muzzle, '#d8d4cc', 0.15 * grey), rim: mix(col.rim, '#5a5650', 0.05 * grey) };   // el viejo, con el hocico canoso
     if (dull) col = { ...col, base: mix(col.base, '#8a8680', 0.07 * dull), back: mix(col.back, '#7a7670', 0.07 * dull) };   // el enfermo, con el pelo opaco
     if (mud) col = { ...col, base: mix(col.base, '#6a4e34', 0.55), back: mix(col.back, '#5a4028', 0.6), belly: col.belly && mix(col.belly, '#6a4e34', 0.5) };   // embarrado
-    const spots = D0.spotsOf?.(s.q, o.sex, o.young);
+    const spots = D0.spotsOf?.(s.q, o.sex, o.young) ?? snowSpots(o.color, s.q);
     s.Pc = { ...P, col, sex: o.sex, spots: spots ? spots.map(([u, v, r, c]) => [u * k, v, r * k * k, c]) : null, src: P };
   }
   const Pc = s.Pc;
@@ -575,8 +589,8 @@ export function deadDef(sp, o) {
   const D0 = B[sp], k = o.shrink ?? 1;
   if (!D0) return null;
   const baby = isBaby(sp, o.young, k), P = sized(D0, k, sp, baby);
-  let col = D0.pal(o.color ?? '#8a8a8c', SPECIES[sp]?.spot ?? '#2e2620'); if (baby && sp === 'chicken') col = chickPal(col);
-  const spots = D0.spotsOf?.(o.seed, o.sex, o.young);
+  const col = hue(D0, sp, o.color, baby);
+  const spots = D0.spotsOf?.(o.seed, o.sex, o.young) ?? snowSpots(o.color, o.seed ?? 0.37);
   return { ...P, col, sex: o.sex, over: D0.over, spots: spots ? spots.map(([u, v, r, c]) => [u * k, v, r * k * k, c]) : null };
 }
 

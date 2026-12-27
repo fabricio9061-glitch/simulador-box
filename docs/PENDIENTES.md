@@ -1,5 +1,6 @@
 # Qué se está haciendo y qué falta
 
+Última revisión: 2026-12-26, con la v381 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 Última revisión: 2026-12-26, con la v379 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
@@ -14,10 +15,9 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 
 De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
 
-1. **Animales de siempre que nacen en la nieve** (26 dic: "Lobos, osos, zorros y ciervos sí pueden vivir en la nieve. y los conejos"): que una parte nazca ahí, osos comunes incluidos, y que a los zorros y conejos que viven en la nieve el pelaje se les ponga blanco de a poco. Los osos polares en los icebergs van con la versión de los icebergs.
-2. **Los animales de la sabana que faltan:** suricatas, tejón de la miel, escorpiones y varias especies de serpientes (26 dic). Los elefantes ya están (v377).
-3. **Nutrias** (26 dic: "investigalas bien comportamientos etc").
-4. **Perros y gatos**, que no aparecen en ningún bioma: solo se sacan del menú. Investigar cómo se comportan con la gente y cómo los trata la gente. Una familia de aldeanos puede decidir tener uno de mascota, y pueden dejarlo entrar a la casa (26 dic).
+1. **Los animales de la sabana que faltan:** suricatas, tejón de la miel, escorpiones y varias especies de serpientes (26 dic). Los elefantes ya están (v377).
+2. **Nutrias** (26 dic: "investigalas bien comportamientos etc").
+3. **Perros y gatos**, que no aparecen en ningún bioma: solo se sacan del menú. Investigar cómo se comportan con la gente y cómo los trata la gente. Una familia de aldeanos puede decidir tener uno de mascota, y pueden dejarlo entrar a la casa (26 dic).
 
 Lo que sigue son ideas ya habladas, sin empezar:
 
@@ -46,12 +46,14 @@ Lo que sigue son ideas ya habladas, sin empezar:
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
 - La ficha de los reinos (v378): si se entiende y si le falta algo. Se probó con cuatro reinos, 3 días en las semillas 2026, 11 y 777, en PC y en celular simulado, y guardando y abriendo la partida. La guerra, la alianza, el permiso y el encargo se armaron a mano; las caravanas salieron solas. Sin ver: una rebelión en la ficha, muchos reinos juntos (más de cuatro) y un celular de verdad.
+- Los corrales (v381): si le gusta la forma y hasta dónde se corre la zona (si el corral queda lejos, la zona se estira como un brazo hasta él). Probado en las semillas 2026, 11 y 777, con corrales nuevos, uno hecho por los aldeanos solos y partidas de antes, de 2 a 3 días. Falta: un pueblo con muralla alrededor de un corral nuevo, dos reinos que se disputen el lugar de uno, un año entero y un celular de verdad.
 - El botón Aldea (v375): si le resulta cómodo recorrerlas de a una. Se probó con tres aldeas en la semilla 2026, en PC y en celular simulado; falta con muchos pueblos y en un celular de verdad.
 - El vistazo hacia atrás (v359): si ahora le parece natural. Se miró en 7 aldeanos distintos (rey, trenza, rodete, casco, viejo, chico), caminando y parados, y en el juego.
 - Las cestas (v353): si le gusta cómo se ven, y si son muchas o pocas. Se probó de 3 a 5 días con 10 aldeanos en 2026, 11 y 777: a los 3 días la mitad ya tiene una (en 777, con jabalíes encima, una o dos). Que se rompan después de 30 viajes pesados se probó por separado, no en una partida larga.
 - Los aldeanos que buscan un lugar seguro (v352): si se van cuando corresponde, o les falta o les sobra miedo. Se probó en las semillas 2026, 11 y 777 con grupos de 1 a 8, al pie del volcán, entre lobos y con osos en el camino, y cuatro o cinco días sin peligro especial. No se probó con un pueblo ya grande, con varios reinos a la vez ni un año entero. En dos pruebas intermedias murió gente en el viaje por jabalíes; desde que se defienden por el camino, las muertes bajaron, pero viajar sigue teniendo su riesgo.
 - Los gestos de juntar (v351): si le gustan. Se vieron en el juego con naranjas, cerezas, cocos, dátiles, bananas, bayas, menta y miel; girasoles, tunas y las demás hierbas usan los mismos gestos, pero no se los miró en una partida. De lejos (zoom menor a 2,5) solo se ve la bolsa, no el gesto.
 - Las fichas (v365): si ahora se entiende qué come y qué piensa cada animal. Se compararon las de todas las especies con lo que hacían, 3 días con 6 aldeanos en las semillas 2026, 11 y 777. La serpiente dejó de cazar gallinas grandes: falta ver un año entero.
+- Los que viven en la nieve (v380): si le gusta cómo queda el pelaje blanco y si son muchos o pocos. Probado: 2 días sin gente en 2026, 11 y 777 (la mayoría pasa más de la mitad del tiempo en la nieve) y 1 día con 8 aldeanos en la 11. Falta probar: varias generaciones, un año entero y un celular de verdad.
 - Los elefantes (v377): si le gusta cómo se ven y cómo se portan. Probado: 2 días sin gente en 2026, 11 y 777 (siguen los 6, sanos), 1 día con 8 aldeanos en la 777, soltarlos en la nieve (vuelven a la sabana), un nacimiento, guardar y cargar, un jaguar al lado de una cría y una muerte en la familia. Falta probar: un año entero (si los árboles alcanzan cuando son muchos), aldeanos que los cacen y un celular de verdad.
 - La sabana (v374): si le gusta cómo se ve, su tamaño y cuántos termiteros tiene. Probado: 3 días sin gente en las semillas 2026 y 11, 2 días con 8 aldeanos en la 777, el pincel y la ficha del termitero. Falta probar: un pueblo adentro, un incendio ahí, un año entero y un celular de verdad. El baobab todavía no da fruta.
 - La garza que vadea (v376): si ahora le parece que está adentro del agua. Medido 4 días en las semillas 2026, 11 y 777: antes pasaba un tercio del tiempo en seco y hasta un 20 % donde no hacía pie; ahora casi nada, y come parecido. Falta ver un año entero (cría y pichones) y un celular de verdad.
