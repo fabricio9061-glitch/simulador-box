@@ -1,10 +1,10 @@
 // Los icebergs en pantalla (los de verdad están en world/icebergs.js). Cada uno se pinta una sola vez, punto por punto, y se guarda: se vuelve a
 // pintar cuando se achicó o lo eligieron. De arriba para abajo: la tapa nevada, justo donde pisan los animales; la pared de hielo azul que mira al sur;
 // el agua que le lame el borde; y lo que sigue por debajo, que se ve verde azulado a través del agua.
-import { TILE } from './terrain-render.js?v=399';
+import { TILE } from './terrain-render.js?v=398';
 import { hash } from '../core/rng.js';
-import { rgba } from './rig.js?v=399';
-import { tuft } from './flesh.js?v=399';
+import { rgba } from './rig.js?v=398';
+import { tuft } from './flesh.js?v=398';
 import { bergsOf, radius, rim, firm } from '../world/icebergs.js';
 
 const Q = 32, KEPT = new Map();                                          // puntos por casilla
