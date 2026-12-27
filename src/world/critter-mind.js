@@ -22,7 +22,7 @@ import { PHASE_DAYS } from './climate.js';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { remember, dangerAt, strength, tidyMemory, noiseOf } from '../ai/mind.js';
-import { radBorn } from './mutants.js?v=418';
+import { radBorn } from './mutants.js?v=419';
 import { survivedC } from '../ai/inner.js';
 
 // Sentidos de cada una: vista (casillas), oído (cuánto más lejos que lo normal), medio ángulo de vista, y si vive de noche.
@@ -138,6 +138,8 @@ export function die(c, cause) {
   c.gone = true;
   globalThis.__sbDeath?.(c, cause);                                                // los suyos que estaban cerca lo vieron (ai/social.js)
 }
+// El carácter con el que nace, antes de salir al mundo (las abejas y hormigas que todavía están adentro del nido).
+export function nature(c) { if (!c.mi) { const seed = Math.floor(Math.random() * 1e9) + (++seq); c.mi = c.par?.[0]?.mi ? inheritMi(c.par[0].mi, (c.par[1] ?? c.par[0]).mi, seed) : randomMi(seed); } }
 // Cada criatura nueva (o de una partida vieja) se vuelve entidad: id propio, carácter (heredado si es cría), memoria y vida.
 export function adopt(w, c, list, tick) {
   if (c.e == null || (w.get(c.e, 'Critter') !== c && w.has(c.e, 'Critter'))) c.e = w.create();   // (si el número quedó tomado, uno nuevo)
