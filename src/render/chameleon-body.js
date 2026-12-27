@@ -1,11 +1,12 @@
 // El camaleón, armado por partes (critter-rig.js), y su color:
-// · SKIN tiene la piel de cada ánimo (chameleons.js decide cuál): base, bandas, manchas y panza. Al cambiar, el dibujo mezcla la de antes con la
-//   nueva durante unos segundos, y el cambio corre de la cabeza a la cola, como en los de verdad;
+// · en calma lleva los colores de donde está parado (GROUND: el suelo, la mata, la corteza; chameleons.js dice cuál en `on`). SKIN tiene la piel de
+//   los ánimos que se imponen: el duelo, el cortejo, la preñez. Al cambiar, el dibujo mezcla la de antes con la nueva durante unos segundos, y el cambio corre de la cabeza a la cola, como en los de verdad;
 // · cuerpo chato y alto, casco en la cabeza, crestita en el lomo, patas de pinza y la cola enroscada;
 // · los ojos son torrecitas que miran cada una por su lado; al apuntar quedan fijas en el bicho;
 // · la lengua y la rama donde está agarrado se dibujan aparte (drawTongue y drawTwig), porque salen del cuadro.
-import { bake, clamp, frac, line, px, R, stepOn } from './rig-kit.js?v=438';
+import { bake, clamp, frac, line, px, R, stepOn } from './rig-kit.js?v=439';
 import { hash } from '../core/rng.js';
+import { BIOMES } from '../world/biomes.js';
 
 // base, banda, mancha, panza, labio
 const SKIN = {
@@ -18,19 +19,29 @@ const SKIN = {
 };
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), RGB = {}; for (const [k, v] of Object.entries(SKIN)) RGB[k] = v.map(rgb);
 const hex = c => '#' + c.map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join(''), blend = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
-const skinOf = (tone, sex) => (sex === 'F' && RGB[tone + 'F']) || RGB[tone] || RGB.calm;
+// De qué color es cada lugar donde puede estar. La nieve y la roca, como se ven en ground.js.
+const GROUND = { ...Object.fromEntries(BIOMES.map(b => [b.id, rgb(b.color)])), frost: [222, 231, 243], mountain: [112, 109, 116], bush: rgb('#3f8a3c'), tree: rgb('#7c5a3e'), ash: [58, 52, 52] };
+const cover = g => [blend(g, [30, 26, 30], 0.06), blend(g, [40, 32, 36], 0.3), blend(g, [255, 250, 225], 0.24), blend(g, [255, 250, 225], 0.3), blend(g, [255, 250, 225], 0.42)], COVER = {}; for (const k in GROUND) COVER[k] = cover(GROUND[k]);
+// Cuánto deja ver de su ánimo sobre el color del lugar: [cuánto de SKIN, luz de más o de menos].
+const MOOD = { calm: [0, 0], calmF: [0, 0.05], keen: [0, 0.12], kid: [0, 0.06], pale: [0, 0.24], dusky: [0, -0.34], afraid: [0, -0.12], beaten: [0.25, -0.42], gravid: [0.38, 0] };
+const SKINS = new Map();
+function skinOf(tone, sex, on) {
+  const own = (sex === 'F' && RGB[tone + 'F']) || RGB[tone] || RGB.calm, m = MOOD[tone], g = COVER[on]; if (!m || !g) return own;
+  const key = tone + sex + on; let k = SKINS.get(key); if (!k) SKINS.set(key, k = g.map((c, i) => { const v = blend(c, own[i], m[0]); return m[1] > 0 ? blend(v, [255, 250, 225], m[1]) : blend(v, [24, 20, 28], -m[1]); }));
+  return k;
+}
 const lit = (c, l) => hex(l > 0 ? blend(c, [255, 250, 215], l * 0.42) : blend(c, [18, 16, 34], -l * 0.55));
-const RIM = '#141a14', TURN = 70;                                          // TURN: cuántos ticks tarda en cambiar del todo
+const TURN = 70;                                          // TURN: cuántos ticks tarda en cambiar del todo
 // Cuánto cambió ya la piel a la altura f del cuerpo (0 la nariz, 1 la cola): la cabeza va primero.
 const turned = (k, f) => clamp(k * 1.7 - f * 0.7, 0, 1);
 
 export function chameleonBody(c, s, t, o) {
   const W = 62, H = 46, ox = 31, oy = 38, S = c.dead ? 'still' : c.s, up = (c.z ?? 0) > 0.3 || S === 'up' || S === 'down', walk = S === 'walk' && !c._stiff, r1 = v => Math.round(v * 2) / 2, now = c._now ?? 0;
-  const k = c.dead ? 1 : Math.round(clamp((now - (c.toneAt ?? -1e9)) / TURN, 0, 1) * 10) / 10, A = skinOf(c.tone0 ?? c.tone, c.sex), B = skinOf(c.tone ?? 'calm', c.sex), P = (i, f) => blend(A[i], B[i], turned(k, f));
+  const k = c.dead ? 1 : Math.round(clamp((now - (c.toneAt ?? -1e9)) / TURN, 0, 1) * 10) / 10, A = skinOf(c.tone0 ?? c.tone, c.sex, c.on0 ?? c.on), B = skinOf(c.tone ?? 'calm', c.sex, c.on), P = (i, f) => blend(A[i], B[i], turned(k, f));
   const big = S === 'display' ? 1 : S === 'court' && c.sex === 'M' ? 0.7 : S === 'bask' ? 0.5 : 0, row = stepOn(s, 9), sleep = S === 'sleep', gape = S === 'display' || (c.fearAt != null && now - c.fearAt < 90 && !c.dead);
   const sway = r1(walk ? Math.sin(t * 5) * 0.9 : S === 'court' ? Math.sin(t * 6) * 1.2 : Math.sin(t * 0.9 + s.q * 6) * 0.4), breath = r1(Math.sin(t * 1.6 + s.ph) * 0.35), curl = sleep || !walk ? 1 : 0.55;
   const aim = S === 'aim' || S === 'tongue', eye = q => (aim ? [1, 0] : sleep ? null : [Math.round(Math.sin(Math.floor(t * 0.7 + q * 3.1 + s.q * 9) * 12.9) * 1.4), Math.round(Math.cos(Math.floor(t * 0.9 + q * 5.3 + s.q * 4) * 7.7) * 1.4)]), e1 = eye(0), e2 = eye(1);
-  const key = [c.tone0, c.tone, c.sex, k, big, gape ? 1 : 0, walk ? Math.round(frac(row) * 8) : up ? 'u' : 'g', sway, breath, curl, S === 'eat' ? Math.floor(t * 6) % 3 : 0, S === 'tongue' ? 1 : 0, S === 'dig' ? Math.floor(t * 7) % 4 : 0, e1, e2].join('|');
+  const key = [c.tone0, c.tone, c.on0, c.on, c.sex, k, big, gape ? 1 : 0, walk ? Math.round(frac(row) * 8) : up ? 'u' : 'g', sway, breath, curl, S === 'eat' ? Math.floor(t * 6) % 3 : 0, S === 'tongue' ? 1 : 0, S === 'dig' ? Math.floor(t * 7) % 4 : 0, e1, e2].join('|');
   const img = bake(s, key, W, H, () => {
     const cx = ox - 1 + sway * 0.5, cy = oy - 10.4 - big * 0.8, rx = 10.5, ry = 5.4 + big * 1.9 + breath * 0.4;
     // la cola: sale del anca y se enrosca para abajo
@@ -60,7 +71,7 @@ const top = i < -5 ? -7.6 + (-5 - i) * 2.2 : i < 3 ? -7.6 + (i + 5) * 0.42 : -4.
     for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const d = i * i + j * j; if (d < 10.5) px(Math.round(ex + i), Math.round(ey + j), d > 6 ? lit(P(1, 0), -0.35 - j * 0.06) : lit(P(j < 0 ? 4 : 2, 0), -(i + j) * 0.12 - 0.05)); }
     if (e1) { const a1 = Math.round(ex + e1[0]), b1 = Math.round(ey + e1[1]); px(a1, b1, '#0e0c0a'); px(a1 - 1, b1, '#0e0c0a'); px(a1, b1 - 1, '#3a3428'); } else line(ex - 1.5, ey, ex + 1.5, ey, '#2a241c', 1);
     leg(-7, 0, true); leg(4.5, 0.5, true);
-  }, RIM);
+  }, hex(blend(P(0, 0.5), [16, 18, 18], 0.74)));
   return { img, ax: ox, ay: oy };
 }
 // La ramita donde se agarra cuando está en un árbol: sale del tronco (side: de qué lado) y pasa por debajo de las patas.
