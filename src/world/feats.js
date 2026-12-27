@@ -2,9 +2,9 @@
 import { CAUSE, FOODWEB } from '../data/foodweb.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { LIST, flush, has, state, win } from '../core/achievements.js?v=378';
+import { LIST, flush, has, state, win } from '../core/achievements.js?v=382';
 import { allVillages } from './kingdoms.js';
-import { isCapital, realmId, townsOf } from './realm.js?v=378';
+import { isCapital, realmId, townsOf } from './realm.js?v=382';
 import { BUILD } from './build.js';
 import { coldAt } from './frost.js';
 

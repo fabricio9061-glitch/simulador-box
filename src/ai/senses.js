@@ -15,6 +15,7 @@ import { blockedFrom } from './spoils.js';
 import { lyingLow, faceOf } from './ethology.js';
 import { menacing } from './temper.js';
 import { crossable, tempted } from '../data/cerdoli.js';
+import { showsUp } from '../world/winter-coat.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mindOf } from './mind.js';
 
@@ -220,11 +221,13 @@ export const preyNear = (w, e, r, tick) => {
   const mine = b && !w.has(e, 'Person');
   // Lo que le gusta, lo que mejor le sale y lo que no le da miedo (lo que se le defendió y lo lastimó lo deja para lo último).
   // Y nota quién está flojo (rengo, enfermo, viejo, cría): ese le cuesta menos (ai/vitality.js), como los lobos que prueban la manada.
-  const like = mine ? o => { const id = w.get(o, 'Species').id; return Math.max(0.15, Math.min(1.8, taste(b, id, me) || 0.4) * (0.75 + 0.5 * huntSkill(b, id, 0.4)) / fearCost(b, id, t)) * frailty(w, o); } : null;
+  const like = mine ? o => { const id = w.get(o, 'Species').id; return Math.max(0.15, Math.min(1.8, taste(b, id, me) || 0.4) * (0.75 + 0.5 * huntSkill(b, id, 0.4)) / fearCost(b, id, t)) * frailty(w, o) * showsUp(w, G, o); } : null, at = w.get(e, 'Position');
   return nearest(w, e, r, o => {
     if (!alive(w, o) || !isPredatorOf(w, e, o) || w.get(o, 'Livestock')?.penned || w.get(o, 'Brain')?.inDen || (w.has(o, 'Person') && w.get(o, 'Brain')?.inside) || roosting(w, o)) return false;
     if (mine && shunned(b, w.get(o, 'Species').id, t, starving)) { passedBy(b, w.get(o, 'Species').id, t); return false; }   // le tomó miedo: la deja pasar
     if (mine && !starving && b.spotted?.some(s => s.e === o && t < s.until)) return false;   // esa lo vio venir hace un rato: la deja
+    const seen = showsUp(w, G, o);
+    if (seen < 1 && !starving) { const q = w.get(o, 'Position'); if (Math.hypot(q.x - at.x, q.y - at.y) > r * seen) return false; }   // blanco sobre la nieve: recién de cerca
     if (risky(w.get(o, 'Species').id) && hunger > RISKY_HUNGER) return false;   // otro cazador: solo con mucha hambre
     return starving ? hash(o, e, Math.floor(t / 600)) < 0.35 || !hidden(w, o, tick) : !guarded(w, o) && !hidden(w, o, tick);
   }, like);

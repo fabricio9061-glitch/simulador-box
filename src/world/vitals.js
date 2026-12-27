@@ -54,7 +54,7 @@ const MODES = {
   monkey: o => [false, o.s === 'sleep' || o.s === 'tree'],
   jaguar: o => [false, o.s === 'rest'],
   caiman: o => [false, o.s === 'bask' || o.s === 'nest' || o.s === 'eat' || (o.s === 'float' && o.want !== 'Explore')],
-  pfish: o => [o.s === 'eat' && o.ate == null, o.s === 'rest'],
+  pfish: o => [o.s === 'eat' && o.ate == null, o.s === 'rest' || o.s === 'fan'],   // el que cuida su nido casi no se mueve: descansa ahí
   tadpole: o => [o.s === 'graze', o.s !== 'flee'],
 };
 // Sed: cuántos días aguanta sin tomar agua. Las que viven en el agua o en la orilla la tienen siempre a mano (AQUA);
@@ -70,7 +70,7 @@ const AQUA = {
 const BUGS = new Set(['bee', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'ant', 'fly']);
 // Cuánto aguanta sin comer (en pasos de 20 ticks) y cuánto le rinde comer.
 const BURN = { seal: 0.0006, penguin: 0.0009, polar: 0.0005, parrot: 0.001, toucan: 0.0012, sloth: 0.0004, heron: 0.0008, tortoise: 0.0007, fly: 0.0015, owl: 0.001, bat: 0.002, duck: 0.0022, frog: 0.0007, eagle: 0.0009, vulture: 0.0005, shark: 0.0007, swallow: 0.0015, anteater: 0.001, scorpion: 0.00016, crab: 0.0006, turtle: 0.0005, monkey: 0.0011, jaguar: 0.0008, caiman: 0.0004, pfish: 0.0008, tadpole: 0.001, whale: 0.0028, krill: 0.0008 };
-const SLOW = { bat: o => (o.s === 'roost' ? 0.2 : 1), whale: o => (o.s === 'rest' || o.s === 'belly' || o.s === 'nurse' ? 0.5 : 1) * (o.young ? 0.6 : 1), pfish: o => (o.sp === 1 ? 0.6 : 1) * ((o.sz ?? 1) >= 0.75 ? 0.75 : 1) };   // la trucha caza al acecho: gasta poco; el pez grande tiene reservas
+const SLOW = { bat: o => (o.s === 'roost' ? 0.2 : 1), whale: o => (o.s === 'rest' || o.s === 'belly' || o.s === 'nurse' ? 0.5 : 1) * (o.young ? 0.6 : 1), pfish: o => (o.sp === 1 ? 0.6 : o.sp === 8 || o.sp === 9 ? 0.5 : 1) * ((o.sz ?? 1) >= 0.75 ? 0.75 : 1) };   // la trucha caza al acecho: gasta poco; el pez grande tiene reservas
 
 function step(o, tick, grid) {
   const mode = MODES[o.k];

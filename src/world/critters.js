@@ -11,7 +11,7 @@
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
-import { strandedWhaleText } from './whaling.js?v=378';
+import { strandedWhaleText } from './whaling.js?v=382';
 import { mouthTo, meatAt, pounceOn, toNest, bringStep } from './bite.js';
 import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
 import { chorus, chorusPull, frogSuitor, hearBuzz, sharkBoss, tally } from '../ai/wild-ethology.js';
@@ -49,10 +49,13 @@ import { polarStep, polarDay, polarScare, initPolars, releasePolar, polarInfo } 
 import { scorpionStep, scorpionDay, scorpionReact, scorpionScare, initScorpions, releaseScorpion, scorpionInfo, tucked } from './scorpions.js';
 import { slothStep, slothDay, slothScare, initSloths, releaseSloth, slothInfo } from './sloths.js';
 import { piranhaTick, piranhaLake, PIRANHA } from './piranhas.js';
+import { MERO, LENGUADO } from './fish-ways.js';
+import { FISH_ID, FOODWEB } from '../data/foodweb.js';
+import { kindsName } from '../ai/learning.js';
 import { drinkStep, drinkText } from './drinking.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
 import { bindCritters, sweepCritters } from './critter-store.js';
-import { pondTick, pondStep, pondDay, initPond, initSea, pondInfo, isPond, takePondFish, addPondFish, parSnap, newPondFish, SEA_SP } from './pond-life.js';
+import { pondTick, pondStep, pondDay, initPond, initSea, pondInfo, isPond, takePondFish, addPondFish, parSnap, newPondFish } from './pond-life.js';
 import { leaveRemains } from './remains.js';
 import { mindTick, release, notices, fleeScale, scared, attacked, witnessed, hasMind, attend, dozing, sightC, die, mindOfC } from './critter-mind.js';
 import { alarms, alertAnimals, remember, sensedRaptor, dangerAt } from '../ai/mind.js';
@@ -2167,6 +2170,7 @@ export function releasePiranhas(grid, x, y, rng = Math.random) {
   if (wet) return 'Pirañas en el mar: son de agua dulce, ahí no aguantan mucho';
   return landedOn(grid, x, y) === 'lava' ? '¡Pirañas en la lava! No duran nada' : 'Pirañas en tierra firme: coletean buscando el agua; si no la alcanzan, se mueren';
 }
+const SEA_SP = [2, 6, 4, 7, 3, 9, 8], LAKE_SP = [0, 10, 11, 1];                 // en qué orden salen al soltarlos
 export function releaseFish(grid, x, y, rng = Math.random) {
   const list = grid.critters ??= [];
   grid.critterState ??= newCritterState();
@@ -2177,18 +2181,18 @@ export function releaseFish(grid, x, y, rng = Math.random) {
     const L = grid.lakes[k], cs = grid.critterState;
     if (L.sea) {
       cs.seaFish = Math.min(1, (cs.seaFish ?? 0.85) + 0.05);
-      const sp = SEA_SP[Math.floor(rng() * SEA_SP.length)];             // un cardumen de verdad, justo donde se tocó
-      for (let q = 0; q < 5; q++) list.push(newPondFish(L, x + 0.2 + rng() * 0.6, y + 0.2 + rng() * 0.6, sp, q % 2 ? 'M' : 'F', rng, { sz: 0.75 + rng() * 0.25 }));
-      return 'Un cardumen de peces en el mar: alimenta a los tiburones, los patos y los pescadores';
+      const sp = SEA_SP[(cs.relSea = (cs.relSea ?? -1) + 1) % SEA_SP.length], n = [MERO, LENGUADO].includes(sp) ? 2 : 5;   // cada vez, la especie que sigue; un cardumen de verdad, justo donde se tocó
+      for (let q = 0; q < n; q++) list.push(newPondFish(L, x + 0.2 + rng() * 0.6, y + 0.2 + rng() * 0.6, sp, q % 2 ? 'M' : 'F', rng, { sz: q < 2 ? 0.97 : 0.75 + rng() * 0.25 }));
+      return `${n} ${kindsName(FISH_ID[sp]).replace(/^l[ao]s /, '')} en el mar. Tocá de nuevo y sale otra especie`;
     }
     const cap = fishCap(L);
-    const full = L.fish >= cap, n = full ? 3 : Math.min(6, Math.ceil(cap - L.fish)); addPondFish(grid, L, x + 0.5, y + 0.5, n, rng);
-    return `${n === 1 ? 'Un pez nuevo' : `${n} peces nuevos`} en el ${L.name}: ${full ? 'ya había muchos, así que la comida no va a alcanzar para todos' : 'si hay macho y hembra, ponen huevos y la población crece'}`;
+    const full = L.fish >= cap, n = full ? 3 : Math.min(6, Math.ceil(cap - L.fish)), sp = LAKE_SP[(cs.relLake = (cs.relLake ?? -1) + 1) % LAKE_SP.length]; addPondFish(grid, L, x + 0.5, y + 0.5, n, rng, sp);
+    return `${n === 1 ? `Un ${FOODWEB[FISH_ID[sp]].name.toLowerCase()}` .replace(/^Un (carpa|trucha)/, 'Una $1') : `${n} ${kindsName(FISH_ID[sp]).replace(/^l[ao]s /, '')}`} en el ${L.name}: ${full ? 'ya había muchos, así que la comida no va a alcanzar para todos' : 'si hay macho y hembra, ponen huevos y la población crece'}`;
   }
   let L = null, bd = 1e9;                                               // son peces de verdad, de los del lago más cercano, coleteando
   for (const l of grid.lakes ?? []) for (const j of l.tiles ?? []) { const d = Math.hypot(j % grid.w - x, ((j / grid.w) | 0) - y); if (d < bd) { bd = d; L = l; } }
   if (!L) return 'Peces en tierra firme... pero en este mapa no hay agua: no tienen dónde vivir';
-  for (let q = 0; q < 3; q++) grid.critters.push(newPondFish(L, x + 0.3 + rng() * 0.4, y + 0.3 + rng() * 0.4, L.sea ? SEA_SP[Math.floor(rng() * SEA_SP.length)] : 0, q % 2 ? 'M' : 'F', rng, { sz: 0.8 + rng() * 0.2, s: 'flop' }));
+  for (let q = 0; q < 3; q++) grid.critters.push(newPondFish(L, x + 0.3 + rng() * 0.4, y + 0.3 + rng() * 0.4, L.sea ? SEA_SP[Math.floor(rng() * SEA_SP.length)] : LAKE_SP[Math.floor(rng() * LAKE_SP.length)], q % 2 ? 'M' : 'F', rng, { sz: 0.8 + rng() * 0.2, s: 'flop' }));
   if (landedOn(grid, x, y) === 'lava') return '¡Peces en la lava! No duran nada';
   return 'Peces en tierra firme: coletean buscando el agua; si no la alcanzan, se mueren';
 }

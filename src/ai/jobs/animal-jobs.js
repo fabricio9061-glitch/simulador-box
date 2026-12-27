@@ -40,7 +40,8 @@ import { bugToPeck } from '../../world/insects.js';
 import { herdCenter, nearestGroup, coverAt, shelterReason, rivalNear, playmateNear, shelterAt } from '../../world/animal-life.js';
 import { fleeLabel, survivedE, huntedWellE, alarmClass } from '../inner.js';
 import { onwardSpot } from '../moving.js';
-import { rate, dislike, goingHome, homeLabel } from '../../world/habitat.js';
+import { rate, dislike, goingHome, homeLabel, NORTHERN, sidePull } from '../../world/habitat.js';
+import { frostTile } from '../../world/frost.js';
 import { yielders, yieldAt, recruit, huntersOn, flankTarget, PACK_HELP, followSpot, disperseSpot, refuses, huddleSpot } from '../herd.js';
 import { senescence } from '../vitality.js';
 import { dryFor } from '../dry-bed.js';
@@ -50,6 +51,8 @@ import { remember1v1 } from '../rank.js';
 import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, bestMemory, aName, RUMINANT, vigilance, sawText, strength } from '../mind.js';
 import { crossable, kindred } from '../../data/cerdoli.js';
 import { alonePlace, soloWish, LONER } from '../temper.js';
+// Lo que comen los del norte donde casi no hay pasto: el reno escarba con la mano para llegar al liquen, la liebre roe ramitas.
+const SNOW_FARE = { deer: 'Escarba la nieve y come líquenes', rabbit: 'Roe ramitas y brotes entre la nieve' };
 
 // La presa lo descubrió y se le quedó mirando de frente (la liebre, parada en dos patas bien a la vista). El que caza al
 // acecho (el zorro, el jaguar, la víbora) vive de la sorpresa: descubierto de lejos, casi siempre desiste y busca otra
@@ -523,14 +526,14 @@ export const JOBS = {
       const risk = small ? Math.min(1, wary(w, e, ctx.tick) + (alarmFresh(b, ctx.tick, 600) ? 0.4 : 0)) : 0;
       const cover = (tx, ty) => (small ? shelterAt(grid, tx, ty) * (0.08 + 0.3 * risk) : 0);
       let br = 0;
-      const free = !w.has(e, 'Livestock');
+      const free = !w.has(e, 'Livestock'), snowed = free && frostTile(grid, here) && NORTHERN.has(sid);   // el que vive en la nieve busca ahí mismo: escarba líquenes, roe ramitas
       const yl = yielders(w, e);                                        // los de más rango que comen al lado: les deja el lugar (ai/herd.js)
       if (yl.length && yieldAt(yl, x, y) > 0.1) job.label = 'Le deja el mejor pasto a quien manda';
       if (grid.grass[here] > 0.3 && yieldAt(yl, x, y) < 0.1 && dangerAt(b, x, y) * fear < 0.4 && !(risk > 0.3 && shelterAt(grid, x, y) < 0.5)) best = [x, y];
       else for (let k = 0; k < (reach > 9 ? 80 : 50); k++) {
         const r = 1 + rng() * reach, a = rng() * 6.283, tx = Math.round(x + Math.cos(a) * r), ty = Math.round(y + Math.sin(a) * r);
         if (!grid.passable(tx, ty)) continue;
-        const s = grid.grass[ty * grid.w + tx] - r * 0.27 / reach - dangerAt(b, tx, ty) * 0.25 * fear + cover(tx, ty) - yieldAt(yl, tx, ty) - (free ? dislike(grid, sid, x, y, tx, ty, b.likes) : 0);   // ni por un buen pasto se mete en la nieve (world/habitat.js)
+        const s = grid.grass[ty * grid.w + tx] - r * 0.27 / reach - dangerAt(b, tx, ty) * 0.25 * fear + cover(tx, ty) - yieldAt(yl, tx, ty) - (free ? dislike(grid, sid, x, y, tx, ty, b.likes) : 0) + (snowed && frostTile(grid, ty * grid.w + tx) ? 0.4 : 0);   // ni por un buen pasto se mete en la nieve (world/habitat.js)
         if (s > bs) { bs = s; best = [tx, ty]; br = r; }
       }
       job.cover = !!best && risk > 0.3 && shelterAt(grid, best[0], best[1]) >= 0.5;
@@ -590,15 +593,16 @@ export const JOBS = {
         return n.hunger >= 0.97 ? 'DONE' : 'RUNNING';
       }
       if (!job.noted && grid.grass[i] > 0.5) { job.noted = true; remember(b, 'food', x, y, ctx.tick, 0.4, 'pasto'); }   // buen pasto: se acuerda
+      const dig = frostTile(grid, i) && !w.has(e, 'Livestock') ? SNOW_FARE[w.get(e, 'Species').id] : null;
       const k = sp.bite ?? 1, bite = Math.min(grid.grass[i], 0.006 * k);   // los chicos comen poco pasto y se llenan igual
       const seedy = sp.seeds ? SEED_YIELD : 1;          // al ratón lo que le da de comer son las semillas
-      grid.grass[i] -= bite; n.hunger = Math.min(1, n.hunger + bite * 0.4 / k * seedy);   // arranca, pisa y desperdicia más de lo que traga: el lugar queda al ras
+      grid.grass[i] -= bite; n.hunger = Math.min(1, n.hunger + bite * 0.4 / k * seedy * (dig ? 2.4 : 1));   // arranca, pisa y desperdicia más de lo que traga: el lugar queda al ras
       if (sp.greenWater) n.thirst = Math.min(1, (n.thirst ?? 1) + bite * 0.4 / k * sp.greenWater);   // ratones y conejos: el agua la sacan del pasto verde y del rocío
       if (ctx.rng() < 0.5) {                                             // mientras mastica da un paso y corta un poco al lado: la mancha comida no es un cuadrado
         const j = i + (ctx.rng() < 0.5 ? (ctx.rng() < 0.5 ? 1 : -1) : (ctx.rng() < 0.5 ? grid.w : -grid.w));
         if (j >= 0 && j < grid.grass.length) grid.grass[j] = Math.max(0, grid.grass[j] - bite * 0.6);
       }
-      job.label = sp.seeds ? 'Comiendo semillas del pasto' : w.get(e, 'Species').id === 'chicken' ? 'Picoteando semillas y brotes entre el pasto' : 'Pastando';
+      job.label = sp.seeds ? 'Comiendo semillas del pasto' : w.get(e, 'Species').id === 'chicken' ? 'Picoteando semillas y brotes entre el pasto' : dig ?? 'Pastando';
       grazeFlower(grid, i, ctx.rng);                                          // a veces se comen una flor con el pasto
       if (n.hunger >= 0.97) return 'DONE';
       return grid.grass[i] < 0.03 ? 'DONE' : 'RUNNING';     // se acabó aquí: volver a pensar
@@ -1418,7 +1422,7 @@ function wanderSpot(ctx, e, job, x, y, nd, hungry) {
     const hd = Math.hypot(t[0] - b.home[0], t[1] - b.home[1]);
     if (!hungry && !c && hd > range && !w.has(e, 'Livestock')) s -= (hd - range) * 0.06;   // la querencia (el ganado vive en el corral)
     if (TERRITORY[id] && !hungry) s -= Math.min(4, marksNear(b, t[0], t[1], 5, ctx.tick)) * 0.25;   // ahí marcó un rival: es su zona, no se mete
-    if (!w.has(e, 'Livestock')) s -= { home: 0, ok: 0.1, far: 0.5, bad: 2 }[rate(id, grid.map.bio[t[1] * grid.w + t[0]], b.likes)];   // prefiere pasear por lo suyo (world/habitat.js)
+    if (!w.has(e, 'Livestock')) s -= { home: 0, ok: 0.1, far: 0.5, bad: 2 }[rate(id, grid.map.bio[t[1] * grid.w + t[0]], b.likes)] + 1.3 * sidePull(grid, id, x, y, t[0], t[1], b.likes);   // prefiere pasear por lo suyo (world/habitat.js)
     if (s > bs) { bs = s; best = t; }
   }
   return best;

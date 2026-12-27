@@ -8,7 +8,8 @@
 // El meteorito trae hierro: queda una veta en el medio, y de ahí lo pueden picar.
 // La bomba gigante, además, deja la tierra radiactiva (radiation.js).
 // El dibujo está en render/blasts.js (lo que cae y la explosión) y render/diggings.js (el cráter). grid.blasts es solo para eso y el sonido.
-import { leaveRuin, stub } from './ruins.js?v=378';
+import { leaveNest } from './fish-ways.js';
+import { leaveRuin, stub } from './ruins.js?v=382';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
@@ -23,8 +24,8 @@ import { remember } from '../ai/mind.js';
 import { GOOD_NAMES } from '../data/harvest.js';
 import { onRock, onCave } from './ground.js';
 import { tileAt, wetAt } from './anywhere.js';
-import { fling } from './powers.js?v=378';
-import { irradiate, giveDose } from './radiation.js?v=378';
+import { fling } from './powers.js?v=382';
+import { irradiate, giveDose } from './radiation.js?v=382';
 
 // r: hasta dónde llega el golpe; hole: radio del cráter; fall: ticks que tarda en llegar; fire: cuánto prende en el borde.
 export const BOMBS = {
@@ -166,7 +167,8 @@ function wreckNests(w, grid, tick, x, y, S, wet) {
       if (!(c.eggs > 0) || c.nx == null || !near(c.nx, c.ny, open)) continue;
       c.lost = { at: tick, x: Math.round(c.nx * 10) / 10, y: Math.round(c.ny * 10) / 10, stage: c.hatch > c.laid ? Math.round(Math.min(1, (tick - c.laid) / (c.hatch - c.laid)) * 100) / 100 : 0, by: 'explosión' };
       c.eggs = 0;
-    } else if (c.k === 'caiman') { if (c.nest && !c.nest.done && near(c.nest.x, c.nest.y, open)) c.nest = null; }
+    } else if (c.k === 'pfish') { if (c.bx != null && near(c.bx, c.by, open)) leaveNest(c); }   // el círculo del pez globo, el hoyito del pez sol
+    else if (c.k === 'caiman') { if (c.nest && !c.nest.done && near(c.nest.x, c.nest.y, open)) c.nest = null; }
     else if (c.eggs && c.home >= 0) {                                     // águila, búho, garza y buitre: los huevos caen con el árbol, o con el golpe
       if (near(c.home % grid.w + 0.5, ((c.home / grid.w) | 0) + 0.5, S.hole * 1.3) || (c.k !== 'vulture' && !grid.tree[c.home])) c.eggs = null;
     }

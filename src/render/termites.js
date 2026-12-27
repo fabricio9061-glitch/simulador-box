@@ -3,7 +3,7 @@
 import { TILE } from './terrain-render.js';
 import { hash } from '../core/rng.js';
 import { isTermite } from '../world/savanna.js';
-import { termiteFrame } from './plants.js?v=378';
+import { termiteFrame } from './plants.js?v=382';
 
 const FOOT = 0.78;                                                        // dónde apoya, en la casilla
 export const termiteLook = a => Math.floor(hash(a.x, a.y, 733) * 4) + (a.ants < 12 ? 4 : 0);   // la colonia chica todavía tiene una torre baja

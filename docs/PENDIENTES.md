@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-26, con la v378 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-26, con la v381 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -14,10 +14,9 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 
 De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
 
-1. **Animales de siempre que nacen en la nieve** (26 dic: "Lobos, osos, zorros y ciervos sí pueden vivir en la nieve. y los conejos"): que una parte nazca ahí, osos comunes incluidos, y que a los zorros y conejos que viven en la nieve el pelaje se les ponga blanco de a poco. Los osos polares en los icebergs van con la versión de los icebergs.
-2. **Los animales de la sabana que faltan:** suricatas, tejón de la miel, escorpiones y varias especies de serpientes (26 dic). Los elefantes ya están (v377).
-3. **Nutrias** (26 dic: "investigalas bien comportamientos etc").
-4. **Perros y gatos**, que no aparecen en ningún bioma: solo se sacan del menú. Investigar cómo se comportan con la gente y cómo los trata la gente. Una familia de aldeanos puede decidir tener uno de mascota, y pueden dejarlo entrar a la casa (26 dic).
+1. **Los animales de la sabana que faltan:** suricatas, tejón de la miel y varias especies de serpientes (26 dic). Los elefantes ya están (v377) y los escorpiones también, en el desierto (v383).
+2. **Nutrias** (26 dic: "investigalas bien comportamientos etc").
+3. **Perros y gatos**, que no aparecen en ningún bioma: solo se sacan del menú. Investigar cómo se comportan con la gente y cómo los trata la gente. Una familia de aldeanos puede decidir tener uno de mascota, y pueden dejarlo entrar a la casa (26 dic).
 
 Lo que sigue son ideas ya habladas, sin empezar:
 
@@ -25,7 +24,7 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 ## Preguntas abiertas para el dueño
 
-- ¿Quiere camellos y lagartijas en el desierto? (25 dic, preguntado, sin respuesta; los escorpiones los pidió el 26)
+- ¿Quiere camellos y lagartijas en el desierto? (25 dic, preguntado, sin respuesta; los escorpiones, que pidió el 26, ya están)
 - Tutorial corto para Steam: propuesto, sin respuesta.
 - Logros y guardado en la nube de Steam, y pasar el repositorio a privado: propuestos, sin respuesta.
 - El programa de Windows: falta que diga si abre bien y conserva los mundos.
@@ -52,6 +51,8 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - Los aldeanos que buscan un lugar seguro (v352): si se van cuando corresponde, o les falta o les sobra miedo. Se probó en las semillas 2026, 11 y 777 con grupos de 1 a 8, al pie del volcán, entre lobos y con osos en el camino, y cuatro o cinco días sin peligro especial. No se probó con un pueblo ya grande, con varios reinos a la vez ni un año entero. En dos pruebas intermedias murió gente en el viaje por jabalíes; desde que se defienden por el camino, las muertes bajaron, pero viajar sigue teniendo su riesgo.
 - Los gestos de juntar (v351): si le gustan. Se vieron en el juego con naranjas, cerezas, cocos, dátiles, bananas, bayas, menta y miel; girasoles, tunas y las demás hierbas usan los mismos gestos, pero no se los miró en una partida. De lejos (zoom menor a 2,5) solo se ve la bolsa, no el gesto.
 - Las fichas (v365): si ahora se entiende qué come y qué piensa cada animal. Se compararon las de todas las especies con lo que hacían, 3 días con 6 aldeanos en las semillas 2026, 11 y 777. La serpiente dejó de cazar gallinas grandes: falta ver un año entero.
+- Los escorpiones (v383): si le gusta cómo se ven, cuántos hay y si pican mucho o poco. Probado: @@PROBADO@@ Falta probar: un pueblo metido en el desierto, un desierto hecho con el pincel y un celular de verdad.
+- Los que viven en la nieve (v380): si le gusta cómo queda el pelaje blanco y si son muchos o pocos. Probado: 2 días sin gente en 2026, 11 y 777 (la mayoría pasa más de la mitad del tiempo en la nieve) y 1 día con 8 aldeanos en la 11. Falta probar: varias generaciones, un año entero y un celular de verdad.
 - Los elefantes (v377): si le gusta cómo se ven y cómo se portan. Probado: 2 días sin gente en 2026, 11 y 777 (siguen los 6, sanos), 1 día con 8 aldeanos en la 777, soltarlos en la nieve (vuelven a la sabana), un nacimiento, guardar y cargar, un jaguar al lado de una cría y una muerte en la familia. Falta probar: un año entero (si los árboles alcanzan cuando son muchos), aldeanos que los cacen y un celular de verdad.
 - La sabana (v374): si le gusta cómo se ve, su tamaño y cuántos termiteros tiene. Probado: 3 días sin gente en las semillas 2026 y 11, 2 días con 8 aldeanos en la 777, el pincel y la ficha del termitero. Falta probar: un pueblo adentro, un incendio ahí, un año entero y un celular de verdad. El baobab todavía no da fruta.
 - La garza que vadea (v376): si ahora le parece que está adentro del agua. Medido 4 días en las semillas 2026, 11 y 777: antes pasaba un tercio del tiempo en seco y hasta un 20 % donde no hacía pie; ahora casi nada, y come parecido. Falta ver un año entero (cría y pichones) y un celular de verdad.
@@ -74,6 +75,8 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - La tierra radiactiva con vida propia y las secuelas (v339): si le gustan las plantas, las marcas de los animales y cuántas crías nacen distintas. Se probó en las semillas 2026, 11 y 777 unos 3 días de juego con la tierra ya envejecida a mano; pintarla y limpiarla en PC y en celular simulado; y guardar y cargar. Los nacimientos con marcas se vieron solos, con los padres marcados a mano. También 12 días seguidos, hasta el otoño, con una bomba gigante y un parche pintado en cada isla: crece día por día, la de la bomba se achica y la pintada queda igual, y nacieron solos entre 1 y 3 animales con marcas por isla. Falta el invierno, verla sanar del todo y varias generaciones de animales adentro.
 - Los íconos de estado (v335; desde la v342 solo en la ficha): si le gustan y si se entiende qué quiere decir cada uno.
 - Los reinos se disputan la fauna (v330): si le gusta y si pasa mucho o poco. Preparando el caso en las semillas 777, 2026 y 11 se vio cazar, pescar y llevarse un animal en tierra ajena, que los vean, el reclamo y la pelea, ganada por uno y por otro. Sin preparar nada, en 4 días de la semilla 777 se pelearon y terminaron en guerra por los animales; en la 11 solo se dieron cuenta de que la caza cercana era del vecino, y en la 2026 no pasó nada. Falta ver al rey empezar una guerra por la comida, el permiso del que la gana y la pesca en barco frente a la costa de otro.
+- Algo encimado, de a ratos (visto el 26 dic): en 2 de 9 corridas de `revisar.mjs` con aldeanos salió «mata y well» o «planta y hut» justo al terminar un edificio. Al repetirlas no volvió. No se buscó la causa.
+- Peces nuevos (v379): si le gustan los dibujos y si ahora le parecen suficientes. Se miró en 2026, 11 y 777 hasta 9 días: 140 a 250 peces en el mar (antes 55 a 110) y los lagos dentro de su tope. Falta un año entero, y ver si la costa sin focas ni pingüinos se llena de pez loro. En un lago con pirañas, las demás especies terminan desapareciendo (ya pasaba).
 - Nada encimado (v328): si ya no ve nada mal. En las semillas 2026, 11 y 777, con pueblos de 2 a 4 días, no quedó nada encimado; una partida guardada de la v323 se acomodó al abrirla. No se mira la copa de un árbol sobre otro árbol, ni la gente y los animales (eso es `bodies-apart.js`). Falta un pueblo grande de muchos días, con murallas y castillo ganado jugando (el castillo se probó puesto a mano).
 - La rama del perezoso (v367): si ahora le gusta. La de la v366 (un palo derecho) no.
 - Nidos y animales metidos en los árboles (v366): si le gusta, y si los animales se siguen encontrando bien entre las hojas. Se miró de cerca en las semillas 2026, 11 y 777, con otoño e invierno forzados. En un pino muy flaco el nido del águila sigue siendo más ancho que la copa. No se vio un nido de golondrina en un árbol. Los huecos del loro y del tucán, en el tronco, quedaron como estaban.

@@ -11,7 +11,8 @@ export const ONLY_YOUNG = {
   shark: { whale: 'cría' },
   jaguar: { elephant: 'cría' },                                          // con uno grande no puede nadie
   caiman: { caiman: 'cría', elephant: 'cría' },                                            // con mucha hambre, las ajenas
-  duck: { carpa: 'chica' }, heron: { trucha: 'chica', piranha: 'chica' }, piranha: { carpa: 'chica' },
+  duck: { carpa: 'chica', pezsol: 'chica' }, heron: { trucha: 'chica', piranha: 'chica' }, piranha: { carpa: 'chica', pezsol: 'chica' },
+  bagre: { carpa: 'chica', pezsol: 'chica' }, mero: { caballa: 'chica', lisa: 'chica', pezloro: 'chica', lenguado: 'chica' },
   trucha: { trucha: 'chica', duck: 'cría' },
 };
 const KID = { elephant: 'Elefantito', penguin: 'Pichón de pingüino', seal: 'Cría de foca', heron: 'Pichón de garza', parrot: 'Pichón de loro', chicken: 'Pollito', duck: 'Patito', turtle: 'Tortuguita marina', tortoise: 'Tortuguita de tierra', caiman: 'Cocodrilito', whale: 'Ballenita' };

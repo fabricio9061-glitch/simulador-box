@@ -12,6 +12,7 @@
 // · Si el lago se seca, mueren los peces y los renacuajos; si se congela un lago bajito, muere una parte.
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
+import { fishCap } from './lakes.js';
 import { coldShore, ENOUGH } from './cold-shore.js';
 import { PHASE_DAYS } from './climate.js';
 import { floatText } from '../core/fx.js';
@@ -28,18 +29,29 @@ import { fishEatsKrill } from './krill.js';
 import { steer, coast } from './steer.js';
 import { afloat } from './fly-water.js';
 import { piranhaStep, PIRANHA } from './piranhas.js';
+import { fishWays, preyOk, eatRoe, roam, bornSex, nests, nestSpot, leaveNest, turnMale, waysText, aboutWays, NEST, LORO, LENGUADO, MERO, GLOBO, SOL, BAGRE } from './fish-ways.js';
 
 const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
 export const FISH_SP = [
   { name: 'Carpa', len: 0.7, eats: 'algas del fondo, renacuajos, alevines y moscas que caen al agua', pred: false, fry: [6, 6] },
-  { name: 'Trucha', len: 1.25, eats: 'carpas, alevines, renacuajos y ranas: caza al acecho entre las plantas de la orilla', pred: true, fry: [2, 2] },
+  { name: 'Trucha', len: 1.25, eats: 'carpas, alevines, renacuajos y ranas: caza al acecho entre las plantas de la orilla', pred: true, fry: [2, 1] },
   // los del mar (cerca de la costa): llegan siempre del mar abierto, el mar nunca se queda sin peces
-  { name: 'Sardina', len: 0.55, eats: 'algas: anda en cardumen apretado', pred: false, fry: [0, 0], sea: true },
-  { name: 'Caballa', len: 0.95, eats: 'sardinas: caza en grupo', pred: true, fry: [0, 0], sea: true },
-  { name: 'Lisa', len: 1.05, eats: 'algas del fondo de la costa', pred: false, fry: [0, 0], sea: true },
+  { name: 'Sardina', len: 0.55, eats: 'plancton, krill y algas: anda en cardumen apretado', pred: false, fry: [9, 6], gap: 5, sea: true },
+  { name: 'Caballa', len: 0.95, eats: 'sardinas, krill y alevines: caza en grupo', pred: true, fry: [6, 4], gap: 8, sea: true },
+  { name: 'Lisa', len: 1.05, eats: 'algas del fondo de la costa', pred: false, fry: [6, 4], gap: 10, sea: true },
   { name: 'Piraña', len: 0.85, eats: 'animales que se murieron en el agua, peces chicos, renacuajos, bichos y algas', pred: false, fry: [6, 6] },   // lo suyo, en piranhas.js
+  // lo suyo de cada uno de estos, en fish-ways.js. gap: días hasta tener otra puesta lista; share: qué parte de los peces de la costa son de esa especie
+  { name: 'Pez loro', len: 1.1, eats: 'algas, que raspa de las piedras', pred: false, fry: [5, 4], gap: 9, sea: true },
+  { name: 'Pez globo', len: 0.75, eats: 'algas, krill y huevos de otros peces', pred: false, fry: [6, 4], gap: 9, sea: true },
+  { name: 'Lenguado', len: 1, eats: 'peces chicos y krill', pred: true, fry: [5, 3], gap: 12, sea: true },
+  { name: 'Mero', len: 1.4, eats: 'peces más chicos que él, que caza al acecho', pred: true, fry: [4, 3], gap: 18, sea: true },
+  { name: 'Pez sol', len: 0.65, eats: 'moscas que caen al agua, renacuajos, alevines, huevos y algas', pred: false, fry: [5, 4], gap: 6 },
+  { name: 'Bagre', len: 1.2, eats: 'lo que encuentra en el fondo: animales muertos, algas, huevos, renacuajos y peces chicos', pred: false, fry: [5, 4], gap: 24 },
 ];
-export const SEA_SP = [2, 2, 2, 4, 4, 3];                                       // de cada cardumen que llega: más sardinas, menos caballas
+// Cómo se reparten los peces de la costa. warm: no vive en la costa helada. n: de a cuántos llegan.
+export const SEA_MIX = { 2: { part: 0.36, n: [4, 4] }, 3: { part: 0.11, n: [3, 3] }, 4: { part: 0.16, n: [3, 3] }, 6: { part: 0.13, n: [3, 2], warm: true }, 7: { part: 0.08, n: [2, 1], warm: true }, 8: { part: 0.08, n: [2, 1] }, 9: { part: 0.08, n: [1, 2], warm: true } };
+const HATCH = 2 * DAY;                                                   // de la puesta a los alevines
+const KRILL = new Set([2, 3, 7, 8]);                                 // los que comen krill cuando pasa un enjambre
 const META = 5 * DAY;                                                    // días de renacuajo hasta salir rana
 export const TAD_LEGS = 3 * DAY;                                         // desde acá ya tiene patas
 const FOOD_TILE = 0.036;                                                 // comida del fondo que da cada casilla por día
@@ -54,9 +66,9 @@ export const newTadpole = (L, x, y, sex, rng, extra = {}) => ({ k: 'tadpole', L:
 const len = c => c.k === 'tadpole' ? 0.22 : FISH_SP[c.sp ?? 0].len * (c.sz ?? 1);   // largo del cuerpo (en «tamaños de pez»)
 
 const tileI = (grid, x, y) => { const tx = Math.floor(x), ty = Math.floor(y); return grid.inside(tx, ty) ? ty * grid.w + tx : -1; };
-const wetIn = (grid, L, x, y) => { const i = tileI(grid, x, y); return i >= 0 && grid.lakeWet[i] && grid.lakeId[i] === L.id; };
+export const wetIn = (grid, L, x, y) => { const i = tileI(grid, x, y); return i >= 0 && grid.lakeWet[i] && grid.lakeId[i] === L.id; };
 // Un punto de agua del lago cerca de (x, y); shallow: solo el agua baja de la orilla (rank 1-2).
-function spot(grid, L, rng, x, y, r, shallow) {
+export function spot(grid, L, rng, x, y, r, shallow) {
   for (let k = 0; k < 14; k++) {
     const tx = x + (rng() - 0.5) * 2 * r, ty = y + (rng() - 0.5) * 2 * r, i = tileI(grid, tx, ty);
     if (i < 0 || !grid.lakeWet[i] || grid.lakeId[i] !== L.id) continue;
@@ -79,15 +91,16 @@ const refuge = (grid, o, L = grid.lakes[o.L]) => rankOf(grid, L, tileI(grid, o.x
 // Nada hacia (tx, ty) sin salirse del agua (steer.js). true si llegó (o si la orilla no lo deja seguir).
 const swim = (grid, L, c, tx, ty, v, fast = false) => steer(c, tx, ty, v, { turn: fast ? 0.4 : c.k === 'tadpole' ? 0.2 : 0.07, wet: (x, y) => wetIn(grid, L, x, y), near: 0.1 });
 const drift = (grid, L, c) => coast(c, (x, y) => wetIn(grid, L, x, y));
+export { swim as swimTo, drift as coastOn };
 
 // Una vez por tick, antes de mover a cada uno: quién está en cada lago (para cazar y para huir).
 export function pondTick(grid, list, cs) {
   const by = new Map();
   for (const c of list) {
     if (c.gone) continue;
-    if (c.k === 'pfish' || c.k === 'tadpole' || (c.k === 'duck' && !c.flock) || c.k === 'frog') {
-      let p = by.get(c.L); if (!p) by.set(c.L, p = { fish: [], tad: [], ducks: [], frogs: 0 });
-      if (c.k === 'frog') p.frogs++; else (c.k === 'pfish' ? p.fish : c.k === 'tadpole' ? p.tad : p.ducks).push(c);
+    if (c.k === 'pfish' || c.k === 'tadpole' || (c.k === 'duck' && !c.flock) || c.k === 'frog' || c.k === 'shark') {
+      let p = by.get(c.L); if (!p) by.set(c.L, p = { fish: [], tad: [], ducks: [], sharks: [], frogs: 0 });
+      if (c.k === 'frog') p.frogs++; else (c.k === 'shark' ? p.sharks : c.k === 'pfish' ? p.fish : c.k === 'tadpole' ? p.tad : p.ducks).push(c);
     }
   }
   for (const p of by.values()) { p.hunted = new Map(); for (const o of p.fish) if (o.prey && !p.hunted.has(o.prey)) p.hunted.set(o.prey, o); }   // a quién persigue cada cazador (para que la presa lo note sin mirar a todos)
@@ -99,7 +112,7 @@ export function pondTick(grid, list, cs) {
 
 // El bicho que flota y que este pez siente: el que patalea hace onditas que nota con el costado del cuerpo; el ahogado, solo si lo ve.
 function riser(P, c, L) {
-  if (!P?.float || L.sea || ((c.sp ?? 0) > 1 && c.sp !== PIRANHA) || (c.vf ?? 1) >= 1) return null;
+  if (!P?.float || L.sea || ((c.sp ?? 0) > 1 && c.sp !== PIRANHA && c.sp !== SOL) || (c.vf ?? 1) >= 1) return null;
   let best = null, bd = 9;
   for (const o of P.float) { const d = Math.hypot(o.x - c.x, o.y - c.y); if (!o.gone && d < (o.dead ? 1.5 : 3) && d < bd) { bd = d; best = o; } }
   return best;
@@ -133,7 +146,8 @@ export function pondStep(grid, rng, c, tick, env) {
   const P = env.pond?.get(L.id), cold = false, night = env.hour < 5 || env.hour >= 21;
   if (c.k === 'tadpole') return tadStep(grid, rng, c, tick, env, L, P, cold);
   const sp = FISH_SP[c.sp ?? 0], big = len(c);
-  if (c.sp === PIRANHA && piranhaStep(grid, rng, c, tick, L)) return;
+  if ((c.sp === PIRANHA || c.sp === BAGRE) && piranhaStep(grid, rng, c, tick, L)) return;
+  if (fishWays(grid, rng, c, tick, L, P, night)) return;                 // lo propio de su especie
   if (c.s === 'eat') { drift(grid, L, c); if (--c.t <= 0) c.s = 'swim'; return; }
   // los chicos le escapan al grande que se les acerca (si lo ven: de frente o por la vibración del agua)
   if (P && big < 0.6 && c.s !== 'flee') { const o = P.hunted?.get(c);    // (el que lo viene persiguiendo, si hay)
@@ -153,7 +167,7 @@ export function pondStep(grid, rng, c, tick, env) {
     if (rng() < (sp.pred ? 0.4 : 0.5)) {                                 // lo atrapó
       die(p, sp.name.toLowerCase()); fed(c, p.k === 'tadpole' ? 0.2 : p.k === 'frog' ? 0.45 : 0.25 + len(p) * 0.8);
       if (p.k === 'frog') floatText(p.x, p.y - 0.6, '¡Una trucha se comió una rana!', '#cfe8ff');
-      c.s = 'eat'; c.t = 40; c.prey = null; c.ate = p.k === 'tadpole' ? 'tadpole' : p.k === 'frog' ? 'rana' : p.sp === 0 && (p.sz ?? 1) > 0.5 ? 'carpa' : 'alevín';
+      c.s = 'eat'; c.t = 40; c.prey = null; c.ate = p.k === 'tadpole' ? 'tadpole' : p.k === 'frog' ? 'rana' : (p.sz ?? 1) > 0.5 ? FISH_ID[p.sp ?? 0] : 'alevín';
       if (env.rings) env.rings.push([c.x, c.y]);
     } else { c.prey = null; c.s = 'swim'; c.t = 60; }                    // se le escapó
     return;
@@ -164,13 +178,13 @@ export function pondStep(grid, rng, c, tick, env) {
   if (c.s !== 'rest' && !swim(grid, L, c, c.tx, c.ty, v) && !bug && --c.t > 0) return;
   c.s = 'swim'; c.t = 80 + Math.floor(rng() * 160);
   // Qué ve: algo más chico para comer, un cazador que se acerca, los de su especie.
-  let prey = null, bd = sp.pred ? 3.5 : 1.6, threat = 0, kin = 0, kx = 0, ky = 0, kd = 9;
+  let prey = null, bd = sp.pred ? (L.sea && (c.vf ?? 1) < 0.55 ? 7 : 3.5) : 1.6, threat = 0, kin = 0, kx = 0, ky = 0, kd = 9;
   const top = bug ?? riser(P, c, L);
   if (P) {
     if ((c.vf ?? 1) < 0.95) {
       for (const o of P.tad) { if (big >= 0.45 && refuge(grid, o)) continue; const d = Math.hypot(o.x - c.x, o.y - c.y); if (d < bd) { bd = d; prey = o; } }
       for (const o of P.fish) {
-        if (o === c || len(o) * (sp.pred ? 1.6 : c.sp === PIRANHA ? 1.9 : 2.5) > big || (big >= 0.45 && refuge(grid, o)) || (L.sea && !eats(FISH_ID[c.sp], FISH_ID[o.sp]))) continue;   // solo los que le caben en la boca
+        if (o === c || len(o) * (sp.pred ? 1.6 : c.sp === PIRANHA ? 1.9 : 2.5) > big || (big >= 0.45 && refuge(grid, o)) || !preyOk(c, o)) continue;   // solo los que le caben en la boca
         const d = Math.hypot(o.x - c.x, o.y - c.y) * (sp.pred ? 0.9 : 1.2);
         if (d < bd) { bd = d; prey = o; }
       }
@@ -179,27 +193,29 @@ export function pondStep(grid, rng, c, tick, env) {
     for (const o of P.fish) {
       if (o === c) continue;
       const d = Math.hypot(o.x - c.x, o.y - c.y);
-      if (len(o) > big * 1.6 && d < 2.5) threat = Math.max(threat, 1 - d / 2.5);   // uno grande que se lo puede comer
+      if (d < 2.5 && len(o) > big * 1.6 && (FISH_SP[o.sp ?? 0].pred || eats(FISH_ID[o.sp ?? 0], FISH_ID[c.sp ?? 0]) || (c.sz ?? 1) < 0.35)) threat = Math.max(threat, 1 - d / 2.5);   // uno grande que se lo puede comer
       if (o.sp === c.sp && d < 4) {                                       // los del cardumen: se pega más a los que ve ir decididos
         const w = 0.2 + (1 - (o.vf ?? 1)) ** 2 * 2 + len(o) * 0.5 + (o.leadAt && tick - o.leadAt < 300 ? 0.6 : 0);   // (Krause: los hambrientos y los grandes van adelante y el resto los sigue)
         kin += w; kx += o.x * w; ky += o.y * w; kd = Math.min(kd, d);
       }
     }
   }
-  if (L.sea && (c.sp === 2 || c.sp === 3) && (c.vf ?? 1) < 0.8 && rng() < 0.3 && fishEatsKrill(grid, c, rng, sp.name.toLowerCase())) { c.fx = c.x; c.fy = c.y; c.fAt = tick; c.s = 'eat'; c.t = 25; c.ate = 'krill'; return; }   // pasó un enjambre de krill
+  if (L.sea && KRILL.has(c.sp) && !c.bury && (c.vf ?? 1) < 0.8 && rng() < 0.3 && fishEatsKrill(grid, c, rng, sp.name.toLowerCase())) { c.fx = c.x; c.fy = c.y; c.fAt = tick; c.s = 'eat'; c.t = 25; c.ate = 'krill'; return; }   // pasó un enjambre de krill
+  if (eatRoe(grid, rng, c, tick, L, P)) return;
   const plank = L.sea && c.sp === 2 ? planktonAt(grid, c.x, c.y) : 0;   // la sardina cuela el plancton del agua
   const food = L.sea ? (algaeOf(grid, L) > 0.05 || plank > 0.15 ? 1 : 0) : env.cs.food[L.id] ?? 0, bite = BITE * Math.max(0.3, c.sz ?? 1);   // las algas del fondo (el alevín come poquito)
   const tight = kin && !sp.pred && (c.tight ?? 0) > tick;                // hubo un susto hace un rato: bien juntos
   const want = decide(c, tick, rng, {
     can: sp.pred ? ['Hunt', 'Rest', 'Sleep', 'Explore'] : ['Graze', 'Hunt', 'Rest', 'Sleep', 'Hide', 'Social', 'Explore'],
-    night, food: food > bite ? 1 : 0, prey: prey ? 1 - bd / 4 : 0, fear: threat, huntBelow: prey && prey === top ? 1 : sp.pred ? 0.7 : 0.6,   // un bicho en la superficie no cuesta nada: sube aunque no tenga mucha hambre
-    alone: sp.pred ? 0 : kin ? Math.min(1, kd / 3) : 0.8,                  // las carpas andan en cardumen; la trucha, sola
+    night: c.sp === BAGRE ? !night : night, food: food > bite ? 1 : 0, prey: prey ? 1 - bd / 4 : 0, fear: threat, huntBelow: prey && prey === top ? 1 : sp.pred ? 0.7 : 0.6,   // un bicho en la superficie no cuesta nada: sube aunque no tenga mucha hambre
+    alone: sp.pred || c.sp === GLOBO || c.sp === BAGRE ? 0 : kin ? Math.min(1, kd / 3) : 0.8,                  // las carpas andan en cardumen; la trucha, sola
     extra: food > bite ? {} : { Graze: 0 }, add: tight ? { Social: 0.9 } : prey && prey === top ? { Hunt: 1 } : {},
   });
+  if (c.sp === LENGUADO && want === 'Explore' && rng() < 0.7) { c.s = 'rest'; c.t = 200 + Math.floor(rng() * 400); return; }   // nada un ratito y se vuelve a enterrar
   if (want === 'Hunt' && prey) { c.s = 'chase'; c.prey = prey; c.t = sp.pred ? 220 : 120; if (big > 0.6 && prey.k !== 'fly') alarmCue(grid, P?.fish, prey, c, tick, rng, sp.name.toLowerCase()); return; }   // la presa se asusta y los suyos lo notan
   if (want === 'Graze' && food > bite) { c.fx = c.x; c.fy = c.y; c.fAt = tick; if (!(plank > 0.15 && eatPlankton(grid, c.x, c.y, bite * 0.02))) eatAlgae(grid, L, bite); c.ate = null; c.s = 'eat'; c.t = 30 + Math.floor(rng() * 20); return; }
   if (want === 'Rest' || want === 'Sleep') { c.s = 'rest'; c.t = want === 'Sleep' ? 300 + Math.floor(rng() * 300) : 80 + Math.floor(rng() * 80); return; }
-  let p = null;
+  let p = roam(grid, L, c, rng);
   if (want === 'Hide') p = spot(grid, L, rng, c.x, c.y, 2, true);         // al agua más baja, entre las plantas
   else if ((want === 'Social' || want === 'Explore' || want === 'Hunt') && kin && !sp.pred && (c.vf ?? 1) < 0.75) {
     // con hambre no espera al resto: tira para donde comió la última vez (o sale a buscar más lejos) y el cardumen va atrás
@@ -283,16 +299,16 @@ export function pondDay(grid, rng, list, tick, env, cs) {
     }
     food[L.id] = Math.min(wet * FOOD_CAP, (food[L.id] ?? wet * FOOD_CAP * 0.5) + wet * FOOD_TILE);
     for (const c of here) {
-      if (c.k !== 'pfish') continue;
-      if ((c.sz ?? 1) < 1) c.sz = Math.min(1, (c.sz ?? 1) + 0.07 * Math.max(0.2, c.vf ?? 0.5));   // crece si come
-      if (c.young && c.sz >= 0.75) c.young = false;
+      if (c.k === 'pfish') grow(c);
     }
-    // desove: al empezar el año, y las carpas otra vez cada tanto hasta la mitad si hay lugar
+    settleLake(grid, rng, list, cs, L, here);
+    const mine = here.filter(c => c.k === 'pfish');
+    roomOf(grid, L, mine, cs);
+    // Desove: al empezar el año, y las carpas otra vez cada tanto hasta la mitad si hay lugar. Entre todas no ponen más huevos de los que
+    // entran en el lago (roomOf): los que ya nadan, los alevines y los huevos que están por nacer cuentan. Los que hacen nido, aparte (nestDay).
     const first = phase === 0 && sd >= 1 && sd <= 2 && !cs.bred['p' + L.id], again = !first && (phase === 1 || (phase === 0 && sd > 2));
     if (first || again) {
-      const adults = here.filter(c => c.k === 'pfish' && !c.young && (c.sz ?? 1) >= 0.8);
-      const crowd = here.reduce((s, c) => s + (c.k === 'pfish' ? c.sz ?? 1 : 0), 0) / Math.max(2, L.fishMax), fed0 = Math.min(1, (food[L.id] ?? 0) / Math.max(1, wet * FOOD_CAP));
-      const many = Math.max(0, Math.min(1, first ? 1.5 - crowd : 1.3 - crowd * 1.2)) * (0.4 + 0.6 * fed0);   // lago lleno o sin comida: ponen pocos huevos (o ninguno)
+      const adults = mine.filter(c => !c.young && (c.sz ?? 1) >= 0.8 && !NEST[c.sp]);
       let laid = 0;
       for (const m of adults) {
         if (again && (m.sp || tick - (m.laid ?? -1e9) < BATCH)) continue;
@@ -300,29 +316,14 @@ export function pondDay(grid, rng, list, tick, env, cs) {
         const dad = adults.find(o => o.sex === 'M' && o.sp === m.sp);
         if (!dad) continue;
         const at = spot(grid, L, rng, m.x, m.y, 3, true) ?? anyWet(grid, L, rng, true);
-        if (!at) continue;
-        const [a, b] = FISH_SP[m.sp ?? 0].fry, n = Math.round((a + Math.floor(rng() * b)) * many);
-        if (n < 1) continue;
-        (roe[L.id] ??= []).push({ x: at[0], y: at[1], at: tick, sp: m.sp ?? 0, n, par: [snap(m), snap(dad)] });
-        m.laid = tick; laid++;
+        if (at && layAt(grid, rng, L, m, dad, at[0], at[1], tick)) laid++;
       }
       if (laid) { if (first) cs.bred['p' + L.id] = true; if (first && L.size >= 12) news ??= `Los peces del ${L.name} desovaron: se ven sus huevos en el agua baja de la orilla`; }
     }
+    if (phase <= 2) nestDay(grid, rng, L, mine, tick);
     // nacen: los alevines de los huevos de peces y los renacuajos de las puestas de ranas (a los dos días)
-    if (roe[L.id]?.length) {
-      let n = 0;
-      roe[L.id] = roe[L.id].filter(r => {
-        if (tick - r.at < 2 * DAY) return true;
-        for (let k = 0; k < r.n; k++) {
-          const p = spot(grid, L, rng, r.x, r.y, 0.6, true); if (!p) continue;
-          list.push(newPondFish(L, p[0], p[1], r.sp, rng() < 0.5 ? 'M' : 'F', rng, { sz: 0.15, young: true, born: tick, par: r.par ?? undefined }));
-          n++;
-        }
-        return false;
-      });
-      if (!roe[L.id].length) delete roe[L.id];
-      if (n >= 3 && L.size >= 12) news ??= `Nacieron ${n} alevines en el ${L.name}`;
-    }
+    const n = hatch(grid, rng, list, cs, L, tick);
+    if (n >= 3 && L.size >= 12) news ??= `Nacieron ${n} alevines en el ${L.name}`;
     const spots = cs.spawn?.[L.id];
     if (spots?.length) {
       let n = 0;
@@ -340,6 +341,64 @@ export function pondDay(grid, rng, list, tick, env, cs) {
     }
   }
   return news;
+}
+const grow = c => {
+  if ((c.sz ?? 1) < 1) c.sz = Math.min(1, (c.sz ?? 1) + 0.07 * Math.max(0.2, c.vf ?? 0.5));   // crece si come
+  if (c.young && c.sz >= 0.75) c.young = false;
+};
+// Nacen los alevines de los huevos que ya cumplieron, uno por cada huevo que quedó. Los de un nido se quedan unos días al lado del padre.
+function hatch(grid, rng, list, cs, L, tick) {
+  const roe = cs.roe; let n = 0;
+  if (!roe[L.id]?.length) return 0;
+  roe[L.id] = roe[L.id].filter(r => {
+    if (!(r.n > 0)) return false;
+    if (tick - r.at < HATCH) return true;
+    const kept = r.sp === SOL || r.sp === BAGRE ? { kx: r.x, ky: r.y, ku: tick + 2 * DAY } : {};
+    for (let k = 0; k < r.n; k++) {
+      const p = spot(grid, L, rng, r.x, r.y, 0.6, !L.sea); if (!p) continue;
+      list.push(newPondFish(L, p[0], p[1], r.sp, bornSex(r.sp, rng), rng, { sz: 0.15, young: true, born: tick, par: r.par ?? undefined, ...kept }));
+      n++;
+    }
+    return false;
+  });
+  if (!roe[L.id].length) delete roe[L.id];
+  return n;
+}
+// Cuántos huevos más entran. Un alevín y un huevo cuentan menos que un grande, porque no todos llegan. En el mar, cada especie tiene su parte.
+const ROOM = new WeakMap(), KID = 0.75, EGG = 0.7;
+export const seaBase = (grid, L) => Math.min(170, seaCoast(grid, L).length * 0.105) * (grid.critterState?.seaFish ?? 0.85);
+const seaWant = (grid, L, sp) => (SEA_MIX[sp] ? seaBase(grid, L) * SEA_MIX[sp].part : 0);
+const weigh = (fish, roe, sp) => fish.reduce((t, c) => t + (sp != null && c.sp !== sp ? 0 : c.young ? KID : 1), 0) + roe.reduce((t, r) => t + (sp != null && r.sp !== sp ? 0 : Math.max(0, r.n) * EGG), 0);
+function roomOf(grid, L, fish, cs) {
+  const roe = cs.roe?.[L.id] ?? [], room = {};
+  if (L.sea) for (const sp in SEA_MIX) room[sp] = (Math.max(6, seaWant(grid, L, sp) * 1.25) - weigh(fish, roe, +sp)) / EGG;
+  else room.all = (fishCap(L) - weigh(fish, roe)) / EGG;
+  ROOM.set(L, room);
+  return room;
+}
+const kin = (grid, L, sp, cs) => pondFishOf(grid, L).filter(c => (c.sp ?? 0) === sp).length + (cs.roe?.[L.id] ?? []).reduce((t, r) => t + (r.sp === sp ? r.n : 0), 0);
+const rare = (grid, L, sp, cs) => kin(grid, L, sp, cs) < (FISH_SP[sp].pred ? 2 : 5) + 1;
+// Una puesta: tantos huevos como puede esa hembra (con hambre, menos) y como lugar quede. true si puso.
+export function layAt(grid, rng, L, m, dad, x, y, tick) {
+  const cs = grid.critterState, room = ROOM.get(L) ?? roomOf(grid, L, pondFishOf(grid, L), cs), key = L.sea ? m.sp : 'all', [a, b] = FISH_SP[m.sp ?? 0].fry;
+  const n = Math.min(Math.round((a + Math.floor(rng() * (b + 1))) * (0.5 + 0.5 * Math.min(1, (m.vf ?? 0.6) * 1.2))), Math.max(Math.floor(room[key] ?? 0), rare(grid, L, m.sp ?? 0, cs) ? 4 : 0));   // (de la que casi no quedan, siempre entra una puesta chica)
+  if (!L.sea && FISH_SP[m.sp ?? 0].pred && kin(grid, L, m.sp, cs) >= Math.max(2, Math.ceil(fishCap(L) / 6))) return false;   // en un lago no entran muchas truchas
+  m.laid = tick; m.eggAt = tick + (FISH_SP[m.sp ?? 0].gap ?? 4) * DAY;
+  if (n < 2) return false;
+  room[key] -= n;
+  ((cs.roe ??= {})[L.id] ??= []).push({ x, y, at: tick, sp: m.sp ?? 0, n, n0: n, par: [snap(m), snap(dad)] });
+  return true;
+}
+// Los machos que hacen nido (globo, pez sol, bagre) empiezan uno si hay una hembra con quien criar y lugar para más.
+function nestDay(grid, rng, L, fish, tick) {
+  const room = ROOM.get(L) ?? {};
+  for (const c of fish) {
+    if (!NEST[c.sp] || c.sex !== 'M' || c.gone || nests(c) || (c.sz ?? 1) < 0.8 || (c.vf ?? 0.6) < 0.4 || tick < (c.laid ?? -1e9) + 3 * DAY || breedBlockC(c)) continue;
+    if ((room[L.sea ? c.sp : 'all'] ?? 0) < 4 || !fish.some(o => o.sp === c.sp && o.sex === 'F' && !o.gone && (o.sz ?? 1) >= 0.8 && (o.eggAt ?? 0) < tick + 2 * DAY)) continue;
+    if (fish.filter(o => o.sp === c.sp && nests(o)).length >= (L.sea ? 5 : 2)) continue;
+    const p = nestSpot(grid, L, rng, c, fish);
+    if (p) { c.bx = p[0]; c.by = p[1]; c.bq = 0; c.gd = null; }
+  }
 }
 const snap = o => o?.mi ? { e: o.e, mi: o.mi, gen: o.gen ?? 0 } : null;
 export const parSnap = snap;
@@ -373,27 +432,58 @@ function seaCoast(grid, L) {
 }
 // El mar helado es el más rico: ahí hay más peces (de eso viven las focas y los pingüinos).
 const coldFish = (grid, L) => { const c = coldShore(grid); return c.sea === L && c.land.length >= ENOUGH ? Math.min(40, Math.round(c.land.length * 0.6)) : 0; };
-export const seaTarget = (grid, L) => Math.round((Math.min(90, seaCoast(grid, L).length * 0.05) + coldFish(grid, L)) * (grid.critterState?.seaFish ?? 0.85));
-function seaDay(grid, rng, list, tick, cs, L, here, max = 18) {
-  const coast = seaCoast(grid, L), fish = here.filter(c => c.k === 'pfish');
-  if (!coast.length) return null;
-  let miss = seaTarget(grid, L) - fish.length, n = 0;
-  const { far } = coldShore(grid), icy = coldFish(grid, L) ? coast.filter(i => far[i] <= 9) : [];
-  let few = icy.length ? coldFish(grid, L) + 6 - fish.filter(c => c.sp !== 4 && far[Math.floor(c.y) * grid.w + Math.floor(c.x)] <= 10).length : 0;
-  max += icy.length ? 14 : 0;
-  while ((miss > 0 || few > 0) && n < max) {                                         // un cardumen: de 3 a 6 de la misma especie, juntos
-    const at = few > 0 ? icy : coast, i = at[Math.floor(rng() * at.length)], sp = SEA_SP[Math.floor(rng() * SEA_SP.length)], k = Math.min(Math.max(miss, few), 3 + Math.floor(rng() * 4));
-    const x = i % grid.w + 0.5, y = ((i / grid.w) | 0) + 0.5;
-    for (let j = 0; j < k; j++) {
-      const p = spot(grid, L, rng, x, y, 0.8, false) ?? [x, y];
-      list.push(newPondFish(L, p[0], p[1], sp, rng() < 0.5 ? 'M' : 'F', rng, { sz: 0.75 + rng() * 0.25, born: tick - Math.floor(rng() * YEAR) }));
-    }
-    miss -= k; n += k; if (sp !== 4) few -= k;
+export const seaTarget = (grid, L) => Math.round(seaBase(grid, L) + coldFish(grid, L));
+// Un cardumen que llega: todos de la misma especie, juntos.
+function school(grid, rng, list, L, i, sp, k, tick, kids = 0) {
+  const x = i % grid.w + 0.5, y = ((i / grid.w) | 0) + 0.5;
+  for (let j = 0; j < k; j++) {
+    const p = spot(grid, L, rng, x, y, 0.8, false) ?? [x, y], kid = rng() < kids, sz = kid ? 0.25 + rng() * 0.45 : 0.78 + rng() * 0.22;
+    list.push(newPondFish(L, p[0], p[1], sp, bornSex(sp, rng), rng, { sz, young: kid, born: tick - Math.floor((kid ? 0.1 : 0.4 + rng()) * YEAR), eggAt: tick + Math.floor(rng() * (FISH_SP[sp].gap ?? 5) * DAY) }));
   }
-  return null;
+}
+function seaDay(grid, rng, list, tick, cs, L, here, fresh = false) {
+  const coast = seaCoast(grid, L), fish = here.filter(c => c.k === 'pfish'), roe = (cs.roe ??= {});
+  if (!coast.length) return null;
+  for (const c of fish) grow(c);
+  const born = fresh ? 0 : hatch(grid, rng, list, cs, L, tick), room = roomOf(grid, L, fish, cs), pha = Math.floor(tick / DAY / PHASE_DAYS) % 4;
+  turnMale(fish);
+  // Desovan: las que nadan en cardumen sueltan sus huevos transparentes en el agua, al lado de un macho. La sardina, casi todo el año.
+  if (!fresh) for (const m of fish) {
+    if (!SEA_MIX[m.sp] || NEST[m.sp] || m.sex !== 'F' || m.gone || (m.sz ?? 1) < 0.8 || (m.vf ?? 0.6) < 0.4 || (m.eggAt ?? 0) > tick || (pha === 3 && m.sp !== 2) || rng() > 0.45 || breedBlockC(m)) continue;
+    const dad = fish.find(o => o.sp === m.sp && o.sex === 'M' && !o.gone && (o.sz ?? 1) >= 0.8 && Math.hypot(o.x - m.x, o.y - m.y) < 14), at = dad && spot(grid, L, rng, m.x, m.y, 0.8, false);
+    if (at && wetIn(grid, L, at[0] - 0.6, at[1]) && wetIn(grid, L, at[0] + 0.6, at[1]) && wetIn(grid, L, at[0], at[1] - 0.5) && wetIn(grid, L, at[0], at[1] + 0.5)) layAt(grid, rng, L, m, dad, at[0], at[1], tick);
+  }
+  if (!fresh && pha < 3) nestDay(grid, rng, L, fish, tick);
+  // Del mar abierto llega solo lo que falta: si los de acá crían bien, no viene nadie.
+  const { far, land } = coldShore(grid), cold = coldFish(grid, L), warm = cold ? coast.filter(i => far[i] > 14) : coast, icy = cold ? coast.filter(i => far[i] <= 9) : [];
+  let left = fresh ? 1e9 : 20;
+  for (const sp of Object.keys(SEA_MIX).map(Number).sort(() => rng() - 0.5)) {
+    const M = SEA_MIX[sp], at = M.warm ? warm : coast; if (!at.length) continue;
+    let miss = seaWant(grid, L, sp) * (fresh ? 1 : 0.8) - weigh(fish, roe[L.id] ?? [], sp);
+    if (fresh && miss < 4) miss = 4;                                      // en una isla nueva, dos parejas de cada una como mínimo
+    while (miss >= 1 && left > 0) { const k = Math.min(Math.ceil(miss), M.n[0] + Math.floor(rng() * (M.n[1] + 1))); school(grid, rng, list, L, at[Math.floor(rng() * at.length)], sp, k, tick, fresh ? 0.25 : 0); miss -= k; left -= k; }
+  }
+  let few = cold ? cold + 6 - fish.filter(c => (c.sp === 2 || c.sp === 3) && far[Math.floor(c.y) * grid.w + Math.floor(c.x)] <= 10).length : 0, more = fresh ? 1e9 : 14;   // y la costa helada, siempre llena de sardinas y caballas
+  while (few > 0 && more > 0 && icy.length) { const k = Math.min(few, 3 + Math.floor(rng() * 4)); school(grid, rng, list, L, icy[Math.floor(rng() * icy.length)], rng() < 0.75 ? 2 : 3, k, tick); few -= k; more -= k; }
+  if (fresh) turnMale(list.filter(c => c.k === 'pfish' && c.L === L.id));
+  return born >= 6 && !cs.told?.seaFry ? ((cs.told ??= {}).seaFry = 1, `Nacieron ${born} alevines en el mar: nadan juntos en el agua baja de la costa`) : null;
 }
 export function initSea(grid, rng, list, cs) {
-  for (const L of grid.lakes ?? []) if (L.sea) seaDay(grid, rng, list, grid.tickNow ?? 0, cs, L, [], 200);
+  for (const L of grid.lakes ?? []) if (L.sea) seaDay(grid, rng, list, grid.tickNow ?? 0, cs, L, list.filter(c => c.k === 'pfish' && c.L === L.id && !c.gone), true);
+}
+// El pez sol y el bagre: dos parejas de cada uno, en los lagos más grandes. En una isla nueva reemplazan a algunas carpas; en una partida
+// vieja llegan recién cuando en ese lago queda lugar, así nunca suman peces a un lago lleno.
+const homes = (grid) => (grid.lakes ?? []).filter(L => !L.sea && L.size >= 12 && L.spring).sort((a, b) => b.size - a.size);
+export function wantsNew(grid, L) {
+  const l = homes(grid), k = l.indexOf(L); if (k < 0) return [];
+  return L.size >= 60 ? [SOL, BAGRE] : k === 0 ? (l.length < 2 ? [SOL, BAGRE] : [SOL]) : l[0].size >= 60 ? [SOL] : k === 1 ? [BAGRE] : k % 2 ? [BAGRE] : [SOL];
+}
+function settleLake(grid, rng, list, cs, L, here) {
+  const done = (cs.lakeMore ??= {}); if (done[L.id]) return;
+  const fish = here.filter(c => c.k === 'pfish' && !c.gone), sp = wantsNew(grid, L).find(q => !fish.some(c => c.sp === q));
+  if (sp == null) { done[L.id] = 1; return; }
+  if (weigh(fish, cs.roe?.[L.id] ?? []) + 4 > fishCap(L)) return;
+  addPondFish(grid, L, L.tiles[0] % grid.w, (L.tiles[0] / grid.w) | 0, 4, rng, sp, list);
 }
 // Mundo nuevo (o partida vieja): los peces que ya tenía cada lago, de edades distintas.
 export function initPond(grid, rng, list, cs) {
@@ -401,11 +491,15 @@ export function initPond(grid, rng, list, cs) {
     if (L.sea || L.size < 3 || L.level <= 8 || !L.spring) continue;      // en los charcos que se secan no viven peces
     let n = Math.min(30, Math.round(L.size * 0.2));
     if (cs.pondFrom) n = Math.min(n, Math.round(L.fish ?? n));         // partida vieja: no más de los que tenía
-    const preds = L.size >= 25 && n >= 5 ? Math.max(1, Math.round(n / 7)) : 0;
-    for (let k = 0; k < n; k++) {
+    const preds = L.size >= 25 && n >= 5 ? Math.max(1, Math.round(n / 7)) : 0, mix = [];
+    for (let k = 0; k < preds; k++) mix.push(1);
+    if (!cs.pondFrom) { for (const sp of wantsNew(grid, L)) if (n - mix.length >= 6) for (let k = 0, m = Math.max(4, Math.round(n * 0.2)); k < m; k++) mix.push(sp); (cs.lakeMore ??= {})[L.id] = 1; }
+    while (mix.length < n) mix.push(0);
+    const count = {};
+    for (const sp of mix) {
       const p = anyWet(grid, L, rng, false); if (!p) break;
-      const sz = 0.45 + rng() * 0.55;
-      list.push(newPondFish(L, p[0], p[1], k < preds ? 1 : 0, (k < preds ? k : k - preds) % 2 ? 'M' : 'F', rng, { sz, young: sz < 0.75 }));
+      const j = count[sp] = (count[sp] ?? 0) + 1, sz = j <= 2 && sp ? 0.85 + rng() * 0.15 : 0.45 + rng() * 0.55;
+      list.push(newPondFish(L, p[0], p[1], sp, j % 2 ? 'F' : 'M', rng, { sz, young: sz < 0.75 }));
     }
   }
   cs.tad = {};                                                           // los renacuajos ya no son una cuenta: son individuos
@@ -428,14 +522,23 @@ export function takePondFish(grid, L, x, y, cause, n = 1, { reach = Infinity, sp
 }
 export const pondFishOf = (grid, L) => (grid.critters ?? []).filter(c => c.k === 'pfish' && !c.gone && c.L === L.id);
 // Soltar peces (herramienta de Vida): carpas adultas (o pirañas), que desovan una vez por año.
-export function addPondFish(grid, L, x, y, n, rng, sp = 0) {
+export function addPondFish(grid, L, x, y, n, rng, sp = 0, list = grid.critters) {
   for (let k = 0; k < n; k++) {
     const p = spot(grid, L, rng, x, y, 2, false) ?? anyWet(grid, L, rng, false); if (!p) break;
-    grid.critters.push(newPondFish(L, p[0], p[1], sp, k % 2 ? 'M' : 'F', rng, { sz: 0.8 + rng() * 0.2 }));
+    list.push(newPondFish(L, p[0], p[1], sp, k % 2 ? 'M' : 'F', rng, { sz: 0.8 + rng() * 0.2 }));
   }
   L.fish = (L.fish ?? 0) + n;
 }
 
+// Cuántos hay en ese lago (o en el mar): grandes, alevines y huevos, en total y de cada especie.
+export function fishTally(grid, L) {
+  const by = {}, all = { big: 0, kid: 0, egg: 0 }, of = sp => (by[sp] ??= { big: 0, kid: 0, egg: 0 });
+  for (const c of grid.critters ?? []) if (c.k === 'pfish' && !c.gone && c.L === L.id) { const k = c.young ? 'kid' : 'big'; of(c.sp ?? 0)[k]++; all[k]++; }
+  for (const r of grid.critterState?.roe?.[L.id] ?? []) if (r.n > 0) { of(r.sp ?? 0).egg += r.n; all.egg += r.n; }
+  return { ...all, by };
+}
+const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
+export const tallyText = t => [many(t.big, 'grande', 'grandes'), t.kid ? many(t.kid, 'alevín', 'alevines') : '', t.egg ? many(t.egg, 'huevo', 'huevos') : ''].filter(Boolean).join(', ');
 // ---- la ficha ----
 export function pondInfo(grid, c) {
   const L = grid.lakes?.[c.L], lake = L?.name ?? 'lago';
@@ -444,23 +547,26 @@ export function pondInfo(grid, c) {
     const doing = c.s === 'graze' ? 'raspando la lama verde del fondo con su boquita' : c.s === 'flee' ? '¡escapando de un pez que lo persigue!' : 'nadando en el agua baja de la orilla, con los demás';
     return `<strong>Renacuajo</strong>${lake} · ${doing} · ${legs ? 'Ya le salieron las patas: en unos días sale a la orilla convertido en ranita.' : 'Salió de un huevo de rana; en unos días le saldrán las patas.'} Se lo comen los peces y los patos: de cada puesta llegan a rana unos pocos`;
   }
-  const sp = FISH_SP[c.sp ?? 0];
+  const sp = FISH_SP[c.sp ?? 0], own2 = waysText(c, grid.tickNow ?? 0), T = L && fishTally(grid, L).by[c.sp ?? 0], here = T ? ` · ${L.sea ? 'En el mar' : 'En este lago'} hay de los suyos: ${tallyText(T)}` : '';
   if (sp.sea) {
-    const ATE2 = { alevín: 'una sardina', carpa: 'una sardina', krill: 'unos krill' };
-    const doing = c.s === 'eat' ? (c.ate ? `tragándose ${ATE2[c.ate] ?? 'algo'}` : 'comiendo algas') : c.s === 'chase' ? '¡persiguiendo una sardina!' : c.s === 'flee' ? '¡escapando de un pez grande!' : c.s === 'rest' ? 'quieto, descansando' : 'nadando con su cardumen';
-    return `<strong>${sp.name} (pez de mar)</strong>cerca de la costa · ${doing} · Come ${sp.eats}. Se los comen los tiburones, las caballas y las águilas, y los pescan los aldeanos. El mar abierto siempre trae cardúmenes nuevos: si se pesca mucho, por un tiempo llegan menos`;
+    const ATE2 = { alevín: 'un alevín', krill: 'unos krill', huevas: 'un huevo de pez', ...Object.fromEntries(FISH_ID.map((id, k) => [id, `${/a$/.test(FISH_SP[k].name) ? 'una' : 'un'} ${FISH_SP[k].name.toLowerCase()}`])) }, solo = sp.pred && c.sp !== 3 || c.sp === GLOBO;
+    const doing = own2 ?? (c.s === 'eat' ? (c.ate ? `tragándose ${ATE2[c.ate] ?? 'algo'}` : 'comiendo algas') : c.s === 'chase' ? `¡persiguiendo ${c.prey ? ((c.prey.sz ?? 1) < 0.5 ? 'un alevín' : ATE2[FISH_ID[c.prey.sp ?? 0]] ?? 'un pez') : 'un pez'}!` : c.s === 'flee' ? '¡escapando de un pez grande!' : c.s === 'rest' ? 'quieto, descansando' : (c.sz ?? 1) < 0.5 ? 'nadando en el agua baja, donde los grandes no llegan' : solo ? 'nadando solo' : 'nadando con su cardumen');
+    const who = (c.sz ?? 1) < 0.5 ? `Alevín de ${sp.name.toLowerCase()}` : sp.name, about = aboutWays(c);
+    if (about) return `<strong>${who}</strong>pez de mar · ${doing} · Come ${sp.eats}. ${about}${here}`;
+    return `<strong>${who}</strong>pez de mar · ${doing} · Come ${sp.eats}${here}. Las hembras sueltan sus huevos transparentes en el agua y a los dos días nacen los alevines. Se los comen los tiburones, las caballas y las águilas, y los pescan los aldeanos. Si quedan pocos, llegan más del mar abierto: si se pesca mucho, por un tiempo llegan menos`;
   }
   const name = (c.sz ?? 1) < 0.5 ? `Alevín de ${sp.name.toLowerCase()}` : sp.name;
-  const ATE = { tadpole: 'un renacuajo', alevín: 'un alevín', carpa: 'una carpa', mosca: 'una mosca que cayó al agua', carroña: 'un pedacito de carroña', mordisco: 'lo que arrancó de un mordisco' };
-  const pir = c.sp === PIRANHA, own = pir ? (c.s === 'pick' ? 'limpiando con las demás un animal que se murió en el agua' : c.s === 'nip' ? (c.why0 === 'nest' ? '¡va a morder al que se acercó a su nido!' : c.why0 === 'low' ? '¡va a morder! El lago está bajo y anda apretada' : '¡va a morder: está muerta de hambre!') : (c.nestBy ?? 0) > (grid.tickNow ?? 0) && c.s === 'swim' ? 'cuidando los huevos de su nido' : null) : null;
+  const ATE = { huevas: 'un huevo de pez', pezsol: 'un pez sol', trucha: 'una trucha', piranha: 'una piraña', bagre: 'un bagre', tadpole: 'un renacuajo', alevín: 'un alevín', carpa: 'una carpa', mosca: 'una mosca que cayó al agua', carroña: 'un pedacito de carroña', mordisco: 'lo que arrancó de un mordisco' };
+  const pir = c.sp === PIRANHA, own = pir ? (c.s === 'pick' ? 'limpiando con las demás un animal que se murió en el agua' : c.s === 'nip' ? (c.why0 === 'nest' ? '¡va a morder al que se acercó a su nido!' : c.why0 === 'low' ? '¡va a morder! El lago está bajo y anda apretada' : '¡va a morder: está muerta de hambre!') : (c.nestBy ?? 0) > (grid.tickNow ?? 0) && c.s === 'swim' ? 'cuidando los huevos de su nido' : null) : own2 ?? (c.s === 'pick' ? 'comiendo de un animal que se murió en el agua' : null);
   const doing = own ?? (c.s === 'eat' ? (c.ate ? `tragándose ${ATE[c.ate] ?? 'algo'}` : 'picando algas del fondo') : c.s === 'chase' ? `${c.prey?.k === 'fly' ? '¡subiendo a comer ' : '¡persiguiendo '}${c.prey?.k === 'fly' ? 'una mosca que cayó al agua' : c.prey?.k === 'tadpole' ? 'un renacuajo' : 'un pez más chico'}!` : c.s === 'flee' ? '¡escapando de un pez grande!' : c.s === 'rest' ? 'quieto cerca del fondo: de noche descansa' : (c.sz ?? 1) < 0.5 ? 'nadando en el agua baja, donde los grandes no llegan' : pir ? 'nadando con su cardumen' : 'nadando despacio');
   if (pir) return `<strong>${name}</strong>${lake} · ${doing} · Come ${sp.eats}. Anda en cardumen para cuidarse, no para cazar. A alguien vivo casi nunca lo muerde: solo si está muerta de hambre, si el lago baja mucho o si se le acercan al nido, que cuida el macho. Se la comen el cocodrilo, la garza, el águila y la trucha, y la pescan los aldeanos`;
-  return `<strong>${name}</strong>${lake} · ${doing} · Come ${sp.eats}. ${sp.pred ? 'Es la que mantiene a raya a las carpas.' : 'Si hay demasiados peces, la comida del fondo no alcanza y pasan hambre.'} ${sp.pred ? 'Una vez por año las hembras ponen huevos en la orilla' : 'Las hembras ponen huevos en la orilla una vez por año, y otra vez si en el lago sobra lugar'}`;
+  if (aboutWays(c)) return `<strong>${name}</strong>${lake} · ${doing} · Come ${sp.eats}. ${aboutWays(c)}${here}`;
+  return `<strong>${name}</strong>${lake} · ${doing} · Come ${sp.eats}${here}. ${sp.pred ? 'Es la que mantiene a raya a las carpas.' : 'Si hay demasiados peces, la comida del fondo no alcanza y pasan hambre.'} ${sp.pred ? 'Una vez por año las hembras ponen huevos en la orilla' : 'Las hembras ponen huevos en la orilla una vez por año, y otra vez si en el lago sobra lugar'}`;
 }
 
 // Para la ficha: cómo va en su cardumen (nadie lo manda: va adelante el que tiene hambre y sabe dónde comer).
 export function shoalText(grid, c, tick) {
-  if (c.k !== 'pfish' || c.sp == null || FISH_SP[c.sp]?.pred) return '';
+  if (c.k !== 'pfish' || c.sp == null || FISH_SP[c.sp]?.pred || c.sp === GLOBO || c.sp === BAGRE) return '';
   const near = (grid.critters ?? []).filter(o => o.k === 'pfish' && o !== c && !o.gone && o.sp === c.sp && Math.hypot(o.x - c.x, o.y - c.y) < 4);
   if (!near.length) return '';
   if (c.leadAt && tick - c.leadAt < 900) return `Va adelante del cardumen (${near.length + 1}): tiene hambre y ${c.fAt && tick - c.fAt < 3 * TICKS_PER_DAY ? 'tira para donde comió' : 'sale a buscar comida'}, y los demás lo siguen`;

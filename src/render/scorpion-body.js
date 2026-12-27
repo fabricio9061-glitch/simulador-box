@@ -5,8 +5,8 @@
 //   caminando va floja, en guardia sube y se tensa, y al picar pega el latigazo hacia adelante;
 // · las pinzas van adelante, tanteando; se abren al correr a un bicho o en guardia, y al comer se turnan para llevarse el bocado.
 // El lomo oscuro y las patas claras son los del escorpión gigante del desierto. En el lomo de la madre se ven las crías, blancas.
-import { voval } from './flesh.js?v=378';
-import { bake, blink, clamp, frac, line, now, px, R } from './rig-kit.js?v=378';
+import { voval } from './flesh.js?v=382';
+import { bake, blink, clamp, frac, line, now, px, R } from './rig-kit.js?v=382';
 
 const ADULT = { back: '#6a5230', body: '#8a6c3a', belly: '#c79c50', leg: '#dcae52', legD: '#a67c38', claw: '#e0b358', clawL: '#f4d58c', tip: '#6e4420', tail: '#d0a048', tailL: '#efcc7c', sting: '#4a2616', eye: '#17120e', rim: '#46301a' };
 const KID = { ...ADULT, back: '#a98d58', body: '#c4a566', belly: '#e2c788', leg: '#ecd08a', legD: '#bf9d5c', claw: '#efd490', tail: '#e2c37c', rim: '#6a5030' };
@@ -17,8 +17,11 @@ function knee(x0, y0, x1, y1, a, b) {                                    // dos 
   const dx = x1 - x0, dy = y1 - y0, d = Math.min(a + b - 0.05, Math.hypot(dx, dy) || 0.01), A = Math.atan2(dy, dx), k = Math.acos(clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1)), s = dx >= 0 ? -1 : 1;
   return [x0 + Math.cos(A + s * k) * a, y0 + Math.sin(A + s * k) * a];
 }
-export function scorpionBody(c, s, t) {
-  const dt = clamp(s.dt, 0, 0.05), C = c.young ? KID : ADULT, tick = c._now ?? 0, whip = c.stingT != null && tick - c.stingT < 12;
+// De noche la caparazón de los escorpiones de verdad brilla verde azulada con la luz de la luna. Acá, apenas: alcanza para verlos sobre la arena oscura.
+const glow = P => Object.fromEntries(Object.entries(P).map(([k, h]) => [k, k === 'rim' || k === 'eye' ? h : '#' + [1, 3, 5].map((i, n) => Math.round(parseInt(h.slice(i, i + 2), 16) * 0.5 + [150, 255, 225][n] * 0.5).toString(16).padStart(2, '0')).join('')]));
+const ADULT_N = glow(ADULT), KID_N = glow(KID);
+export function scorpionBody(c, s, t, o) {
+  const dt = clamp(s.dt, 0, 0.05), C = o?.night ? (c.young ? KID_N : ADULT_N) : c.young ? KID : ADULT, tick = c._now ?? 0, whip = c.stingT != null && tick - c.stingT < 12;
   const guard = c.s === 'rear', run = c.s === 'dash', dance = c.s === 'dance', eat = c.s === 'eat', dig = c.s === 'dig', still = c.s === 'under';
   // las patas
   s.trk = (s.trk ?? 0) + (s.step ?? 0);

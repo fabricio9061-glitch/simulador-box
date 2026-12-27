@@ -194,6 +194,7 @@ const V = {
   // ---- agua, playa ----
   frog: { call: (I, r, v) => { const w = who(I, 0.13); return series(1 + v % 3, 0.16, () => { const f = 95 * w.p; return [voice({ dur: 0.36, f0: spread(0.36, [f * 0.85, f * 1.1, f]), amp: [[0, 0], [0.04, 0.7], [0.24, 1], [0.36, 0]], formants: F([[560, 110, 0.7], [1450, 170, 1], [2500, 300, 0.4]], w.v * (I.young ? 1.5 : 1.0)), trem: [44 * w.slow, 0.75], tilt: 3500, breath: 0.05 }, r)]; }); }, alarm: (I, r) => peep(r, 1500 * who(I).p, 0.16, 1.3) },
   crab: { call: (I, r) => series(6 + Math.floor(r() * 5), () => r.in(0.03, 0.09), () => [strike({ dur: 0.035, modes: [[2300 * r.in(0.8, 1.3), 0.008, 0.5]], click: [3500, 1.4, 0.007, 1] }, r), r.in(0.4, 1)]) },
+  scorpion: { call: (I, r) => series(5 + Math.floor(r() * 4), () => r.in(0.03, 0.06), () => [hiss({ dur: 0.03, amp: env(0.03, 0.004, 0.018), bands: [[5600, 1.4, 1], [8600, 2, 0.4]] }, r), r.in(0.4, 1)]) },   // se frota las pinzas: un raspido seco
   turtle: { call: (I, r) => breathOf(I, r, 1.7, 640) },
   tortoise: { call: (I, r) => mix([[0, hiss({ dur: 0.7, amp: env(0.7, 0.05, 0.4), bands: [[1300, 0.9, 1], [2800, 1, 0.4]] }, r), 0.8]]), love: (I, r) => { const f = 190 * who(I).p; return series(3, 0.45, () => [voice({ dur: 0.35, f0: spread(0.35, [f, f * 1.2, f * 0.7]), amp: env(0.35, 0.04, 0.2), formants: [[650, 160, 1], [1500, 260, 0.5]], rough: 0.6, breath: 0.3 }, r)]); } },
   shark: { call: (I, r) => hiss({ dur: 1.1, amp: spread(1.1, [0, 0.5, 1, 0.3, 0]), bands: [[[[0, 260], [0.6, 520], [1.1, 240]], 0.9, 1], [1300, 0.8, 0.15]], brown: 0.3 }, r) },
