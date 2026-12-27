@@ -171,3 +171,4 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Mira de cerca y encuentra lo que los números no muestran (tocones en el pueblo, campos sobre la hoguera, un árbol tapando un pato). Revisá con capturas de cerca, en tierra y en agua, antes de dar algo por listo.
 - Antes de decir "todas las especies", revisalas una por una.
 - A veces manda textos largos escritos con otra IA: son pedidos de funciones. Se hacen con el código que ya hay.
+- "Patos muriendo de hambre porque no buscan comida en el mar o otros lagos" y "mirá la cantidad de moscas, no las comen" (2026-12-27): si un animal tiene hambre y al lado hay algo que su ficha dice que come, lo come; y si donde está no hay nada, busca en otro lado.
