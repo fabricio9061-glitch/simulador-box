@@ -11,7 +11,7 @@ import { openSpot } from '../world/open-spot.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { SPECIES } from '../data/species.js';
-import { isSnake } from '../data/snake-kinds.js?v=400';
+import { isSnake } from '../data/snake-kinds.js?v=401';
 import { B } from '../world/biomes.js';
 import { lifeStage } from '../entities/spawn.js';
 import { layEgg, rest } from '../systems/reproduction.js';
