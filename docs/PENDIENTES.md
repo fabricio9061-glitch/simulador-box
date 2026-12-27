@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v412 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v413 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -11,12 +11,6 @@
 > Seguí con este proyecto. Leé AGENTS.md y docs/ (REGLAS, ARTE, PENDIENTES, ARQUITECTURA) y hacé lo que está en "Pedidos del dueño sin hacer", en orden. Publicá cada versión terminada sin preguntarme.
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
-
-**Que todas las estructuras expandan la zona, a medias en la rama `claude/project-thread-jy0ons`** (27 dic: "todas las estructuras deberian expandir la zona", con una captura de un molino y un granero terminados que quedaron afuera de la frontera). Leído como las ya construidas: un plano o un campo sin arar siguen sin dar tierra (v333). La rama sale de la v408 y todavía dice `VERSION = 408`.
-   - **Causa más probable:** al abrir una partida, `loadGame` (`src/main.js`) calculaba la frontera antes de poner `grid._cw`, y `claimLand` no veía ningún edificio. La frontera quedaba así hasta la cuenta siguiente (cada 600 ticks, un minuto a x1, o más en pausa). Falta confirmar con el dueño que su captura era de una partida recién abierta.
-   - **Hecho:** `grid._cw = world` se pone antes de esa cuenta. Es el único cambio.
-   - **Probado:** solo la causa, en la semilla 777: la misma cuenta sin `_cw` deja una choza afuera (677 casillas) y con `_cw` no deja ninguna (760). Y sin cerrar el juego, 8 días con 16 aldeanos en 2026, 11 y 777: ninguna estructura quedó afuera (hubo chozas, cuartel, casa de sanación, pozo y campamento; no llegaron a hacer molino ni granero).
-   - **Falta:** guardar y volver a abrir una partida de verdad con molino y granero lejos del centro y mirar la frontera; `revisar.mjs`; capturas; README, REGLAS y ARQUITECTURA; número de versión y publicar. Si en una partida seguida todavía queda algo afuera, hay otra causa: mirar `claimLand` (`src/world/townplan.js`).
 
 De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
 
@@ -69,6 +63,7 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
+- La zona con todo lo construido (v413): si ya no ve nada afuera. Probado en 2026, 11 y 777 con un molino, un granero y una prensa puestos lejos a propósito: adentro al segundo de terminarlos y también al guardar y abrir. Falta su partida y un celular de verdad.
 - Larvas de mosca (v412): que no trabe el celular con cientos de larvas a la vez en una isla de muchos días.
 - Ranas y charcos (v409): si ahora le parecen bien repartidas y si le gusta el charco. Probado con 10 ranas puestas en una laguna casi seca, de 2 a 4 días en 2026, 11 y 777: quedan una o dos en el charco y las demás viajan o se instalan en otras lagunas, sin muertes por hambre (alguna la cazan). Falta: una sequía que llegue sola, su partida, un año entero y un celular de verdad.
 - Cancelar proyectos (v408): si cancelan mucho o poco. Probado: 8 días con 10 aldeanos en 2026, 11 y 777 (ninguna o una obra cancelada por pueblo, y siguen creciendo) y partidas de la v398 con un campo lejano, que lo dejan en unos dos días. Falta: un pueblo grande, varios reinos, un año entero, la mudanza de un pueblo con muralla y un celular de verdad. En la 2026 una tumba quedó encimada con un campo (28,53): mirar si se repite.

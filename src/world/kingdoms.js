@@ -49,11 +49,15 @@ export function foundRivals(w, grid, rng, village, count = 2) {
 export const territoryRadius = v => Math.min(48, 12 + (v.huts?.length ?? 0) * 1.6);   // crece con cada vivienda
 const standing = (grid, v) => {                                        // lo que ya está en pie: cuando se termina una obra o un tramo de muralla, la frontera se rehace
   const ring = v.wallTiles ?? [], up = ring.reduce((n, i) => n + (grid.built[i] ? 1 : 0), 0);
-  return `${(grid.pens ?? []).map(p => p.gate)}/${buildingsOf(grid, v).filter(b => b[3] != null).length}/${ring.length ? Math.floor(up / ring.length * 10) : 0}`;
+  return `${(grid.pens ?? []).map(p => p.gate)}/${buildingsOf(grid, v).filter(b => b[3] != null).map(b => b[0] + '.' + b[1])}/${ring.length ? Math.floor(up / ring.length * 10) : 0}`;
 };
+// Un número que cambia si se levanta, se cae o se corre de lugar una construcción.
+const placed = grid => { let k = 0; for (const e of grid._cw.query('Structure', 'Position')) { const p = grid._cw.get(e, 'Position'); k = (k + 7919 * (Math.floor(p.y) * grid.w + Math.floor(p.x) + 1)) % 1e9; } return k; };
 export function territorySystem(grid, village, tick, force = false, redo = false) {      // redo: aunque la clave sea la misma (una casa nueva del otro lado, encroach.js)
-  if (!force && tick % 600 && grid.terrPens === grid.pens) return;      // apenas se cierra (o se rompe) un corral, sin esperar (ranch.js arma otra lista)
-  grid.terrPens = grid.pens;
+  let up = grid.terrUp ?? 0;
+  if (tick % 10 === 0 && grid._cw) up = placed(grid);
+  if (!force && tick % 600 && grid.terrPens === grid.pens && up === (grid.terrUp ?? up)) return;      // apenas se cierra (o se rompe) un corral o se termina un edificio, sin esperar (ranch.js arma otra lista)
+  grid.terrPens = grid.pens; grid.terrUp = up;
   const towns = allVillages(village), key = towns.map(v => `${v.id ?? 0}:${v.center}:${territoryRadius(v)}:${v.wallMask?.length ?? 0}:${standing(grid, v)}:${v.realm ?? ''}:${factionOf(v).color}`).join('|') + `|${grid.map.version ?? 0}|${Math.floor(tick / 3600)}`;
   if (grid.terr && grid.terrKey === key && !redo) return;                      // no cambió nada: la cuenta es larga
   grid.terrKey = key;
