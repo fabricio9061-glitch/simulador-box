@@ -85,6 +85,15 @@ const ART = {
       return u < -0.12 + (y - 14) * 0.015 ? [S, 4 - (vnoise(x / 2, y / 2, 20) > 0.62 ? 1.4 : 0)] : [I, 2 + (vnoise(x / 1.6, y / 4, 21) - 0.5) * 3 + (y - top < 1.2 ? 2 : 0) - (foot - y < 1.5 ? 1 : 0)];
     });
   },
+  iceisle(p) {                                                              // un bloque de hielo entero, con dos picos y las paredes azules
+    const S = hx('8e9ec2 b0bfdd cfdaed e6edf7 f6f9fd'), I = hx('4f8fbe 6fb0d6 93cbe6 b9e1f1 dcf2fa');
+    clod(p, S, { side: I });
+    for (const [cx, w, h, foot] of [[14, 9, 21, 24], [27, 7, 14, 25]]) p.each((x, y) => {
+      const u = (x + 0.5 - cx) / w, top = foot - h * Math.max(0, 1 - Math.abs(u + 0.1) ** 0.85) + (vnoise(x / 2, cx, 19) - 0.5) * 3, base = foot + 2.4 * Math.sqrt(Math.max(0, 1 - u * u));
+      if (Math.abs(u) >= 1 || y < top || y > base) return null;
+      return u < -0.08 + (y - foot + 11) * 0.015 ? [S, 4 - (vnoise(x / 2, y / 2, 20) > 0.62 ? 1.4 : 0)] : [I, 2 + (vnoise(x / 1.6, y / 4, 21) - 0.5) * 3 + (y - top < 1.2 ? 2 : 0) - (base - y < 1.5 ? 1 : 0)];
+    });
+  },
   dry(p) {
     clod(p, SAND, { top: (x, y, u, v) => (cracks(x, y) ? [EARTH, 2.4] : null) }); p.put(tree('acacia', 'dry', 1), 3, 7); sun(p, 31, 8, 4);
   },

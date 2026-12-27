@@ -34,6 +34,8 @@ import { drawLilies } from './lilies.js?v=396';
 import { padBy } from '../world/lilies.js';
 import { drawOrca } from './orca.js?v=396';
 import { drawBergs } from './icebergs.js?v=396';
+import { drawIsles } from './ice-isle.js?v=396';
+import { isleAt } from '../world/ice-isle.js';
 import { onIce } from '../world/icebergs.js';
 import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=396';
 
@@ -216,10 +218,10 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
   if (layer === 'ground' && !far) drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt);   // huevos y renacuajos de las ranas   // cuevas de cangrejo y nidos de tortuga
   lily();                                                                 // los nenúfares: arriba de los peces y debajo de los patos y las ranas
   pace.k = k; pace.hold = layer === 'ground' && cam.z >= HD_Z; pace.dark = dark;
-  if (layer === 'ground' && grid.critterState?.bergs?.length) {           // primero los que nadan, después el hielo, y arriba los que están parados en él
-    const top = [], low = []; for (const c of list) (!c.gone && ((STANDS.has(c.k) && !c.under && !(c.z > 0.3) && onIce(grid, c.x, c.y)) || c.s === 'spy' || c.s === 'breach') ? top : low).push(c);
+  if (layer === 'ground' && (grid.critterState?.bergs?.length || grid.map.peaks?.length)) {           // primero los que nadan, después el hielo, y arriba los que están parados en él
+    const top = [], low = []; for (const c of list) (!c.gone && ((STANDS.has(c.k) && !c.under && !(c.z > 0.3) && (onIce(grid, c.x, c.y) || isleAt(grid, c.x, c.y))) || c.s === 'spy' || c.s === 'breach') ? top : low).push(c);
     top.sort((a, b) => a.y - b.y); drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, low, k, true);
-    drawBergs(ctx, grid, cam, vw, vh, timeMs, pick?.k === 'berg' ? pick.o : null); if (top.length) drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, top, k, true);
+    drawIsles(ctx, grid, cam, vw, vh); drawBergs(ctx, grid, cam, vw, vh, timeMs, pick?.k === 'berg' ? pick.o : null); if (top.length) drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, top, k, true);
   } else drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k);
   drawAfter(ctx, grid, cam, vw, vh, timeMs, layer, list, far, SB);
 }

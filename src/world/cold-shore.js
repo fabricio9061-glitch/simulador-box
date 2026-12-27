@@ -12,6 +12,7 @@ import { burst } from '../core/fx.js';
 import { bergAt, bergsOf, bergById, firm, spotOn, radius } from './icebergs.js';
 import { findPath } from '../ai/pathfinding.js';
 import { icyTile } from './ice-sea.js';
+import { isleTile } from './ice-isle.js';
 import { seaWetAt } from './sea.js';
 
 export const NEAR = 7, SNOWY = 1;                                                   // hasta cuántas casillas de la nieve la orilla es fría
@@ -56,7 +57,8 @@ export function coldShore(grid) {
     flood(far, wetBy, FAR + 14, wet); flood(chill, ice, 40, wet);
     const apart = ice.filter(i => far[i] === 255); if (apart.length) flood(far, apart, FAR + 14, j => wet(j) && far[j] === 255);   // un mar helado lejos de toda costa fría: el hielo es la casa
   }
-  return (grid._cold = { v, sea, land, back, far, ice, chill, size: land.length + Math.min(60, Math.round(ice.length / 8)), set: new Set(land) });
+  const isle = land.filter(i => isleTile(grid.map, i));                    // la orilla de la isla de hielo (ice-isle.js), si hay
+  return (grid._cold = { v, sea, isle, land, back, far, ice, chill, size: land.length + Math.min(60, Math.round(ice.length / 8)), set: new Set(land) });
 }
 // Arriba de un iceberg no hay mar: es piso (icebergs.js).
 export const seaAt = (grid, x, y) => { if (bergAt(grid, x, y)) return false; const i = at(grid, x, y), L = i >= 0 && grid.lakeWet?.[i] ? grid.lakes[grid.lakeId[i]] : null; return !!L?.sea; };

@@ -173,7 +173,7 @@ export function polarDay(grid, rng, list, tick, env, cs) {
   return news;
 }
 export function initPolars(grid, rng, list, tick) {
-  const C = coldShore(grid), land = C.land.length ? C.land : C.ice; if (C.size < ENOUGH) return;
+  const C = coldShore(grid), land = C.isle.length > 8 ? C.isle : C.land.length ? C.land : C.ice; if (C.size < ENOUGH) return;
   for (let k = 0; k < Math.min(2, polarRoom(grid)); k++) { const i = land[Math.floor((k + 0.3 + rng() * 0.4) / 2 * land.length)]; list.push(newPolar(k ? 'M' : 'F', i % grid.w + 0.5, ((i / grid.w) | 0) + 0.55, rng, { born: tick - Math.floor((2 + rng() * 4) * YEAR), vf: 0.85 })); }
 }
 export function releasePolar(grid, x, y, rng, tick) {
