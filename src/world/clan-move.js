@@ -27,10 +27,10 @@ export function clanFood(w, e, food) {
 // Las madrigueras donde ya viven otras suricatas y queda lugar.
 const lived = (w, grid, not, tick) => (grid.burrows ?? []).filter(o => { if (o.sp !== 'meerkat' || o.id === not) return false; const n = residents(w, o.id, tick).home.length; return n > 0 && n < 14; });
 // Adónde: un lugar de los que le gustan a su especie, a un buen rato de camino, al que se pueda llegar a pie. Tira para donde recuerda haber comido.
-const LIKE = { home: 1, ok: 0.55, far: -1, bad: -3 };
+const LIKE = { home: 1, ok: 0.6, far: 0.15, bad: -3 };                     // si no hay sabana ni desierto cerca, se va igual a otro bioma; a la nieve no
 function pickGoal(w, grid, rng, e, tick) {
   const b = brain(w, e), p = w.get(e, 'Position'), x = Math.floor(p.x), y = Math.floor(p.y), old = burrowById(grid, b.warren) ?? p, L = [];
-  for (let k = 0; k < 60; k++) {
+  for (let k = 0; k < 90; k++) {
     const a = rng() * 6.283, r = FAR + 4 + rng() * 22, X = Math.round(old.x + Math.cos(a) * r), Y = Math.round(old.y + Math.sin(a) * r);
     if (!grid.inside(X, Y) || !homeFits(grid, X, Y)) continue;
     let near = 0; for (let dy = -9; dy <= 9; dy += 3) for (let dx = -9; dx <= 9; dx += 3) if (grid.inside(X + dx, Y + dy)) { const t = grid.map.bio[(Y + dy) * grid.w + X + dx]; if (t !== B.beach && grid.passable(X + dx, Y + dy)) near += LIKE[rate('meerkat', t, b.likes)]; }
@@ -40,7 +40,7 @@ function pickGoal(w, grid, rng, e, tick) {
   const alone = !gang(w, e).length;                                      // la que se quedó sola busca compañía antes que nada
   for (const o of lived(w, grid, b.warren, tick)) { const d = Math.hypot(o.x - x, o.y - y); if (d < 60 && (alone || Math.hypot(o.x - old.x, o.y - old.y) > 14)) L.push([(alone ? 2 : 0.9) - d * 0.012, o.x, o.y]); }
   L.sort((u, v) => v[0] - u[0]);
-  for (const [s, X, Y] of L.slice(0, 5)) if (s > 0 && findPath(grid, x, y, X, Y, { maxNodes: 6000 })) return [X, Y];
+  for (const [s, X, Y] of L.slice(0, 14)) if (s > -0.2 && findPath(grid, x, y, X, Y, { maxNodes: 6000 })) return [X, Y];
   return null;
 }
 // El tramo que sigue hacia ese lugar, o null si no tiene uno elegido (o se cerró el camino).
