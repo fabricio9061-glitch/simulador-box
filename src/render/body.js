@@ -11,9 +11,9 @@
 // · La cabeza: va con un resorte hacia donde mira la mente (adelante, arriba si algo la alarmó, abajo a comer o tomar
 //   agua) y el cuello se estira entre los hombros y la cabeza.
 // Todo en píxeles del dibujo, mirando a la derecha (x adelante, y abajo, el suelo en y = 0 bajo el centro del cuerpo).
-import { R, px, line, oval, origin, clamp, frac, PI } from './rig-kit.js?v=380';
-import { hueShadeHex } from './pixel-light.js?v=380';
-import { flesh, limb, voval } from './flesh.js?v=380';
+import { R, px, line, oval, origin, clamp, frac, PI } from './rig-kit.js?v=381';
+import { hueShadeHex } from './pixel-light.js?v=381';
+import { flesh, limb, voval } from './flesh.js?v=381';
 
 // ---- colores ----
 const hex2 = c => { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -186,7 +186,26 @@ function ik(x0, y0, x1, y1, a, b, bend) {
 }
 
 // ---- pintar (flesh.js) ----
+// La pata de columna del elefante: de una sola pieza con el cuerpo. Arriba, el anca y la paleta tienen el mismo tono que el flanco y
+// solo se adivinan por la sombra de atrás; se afina hasta la rodilla y se abre apenas en el pie, con las uñas claras.
+function pillar(P, L, J, near) {
+  const [hx, hy] = L.top, C = P.col, base = near ? C.base : C.far, fy = L.fy, top = J.m / 2, knee = J.w2 / 2, len = Math.max(4, fy - hy), fx = hx + Math.max(-len * 0.4, Math.min(len * 0.4, L.fx - hx)), bend = (L.air || L.lift > 0.2 ? Math.min(3, 1 + L.lift) : 0) * (J.front ? 1 : -0.6);
+  const mid = near ? shade(base, 0.97) : base, back = shade(base, near ? 0.76 : 0.86), soft = shade(base, near ? 0.88 : 0.93), lit = near ? mix(base, '#ffffff', 0.07) : base;
+  for (let y = Math.round(near ? hy : hy + top); y < Math.round(fy); y++) {
+    const t = Math.min(1, Math.max(0, (y + 0.5 - hy) / len)), s = Math.min(1, t / 0.6), e = s * s * (3 - 2 * s), half = top + (knee - top) * e + (t > 0.86 ? 0.5 : 0);
+    const cx = hx + (fx - hx) * t ** 1.4 + Math.sin(Math.PI * t) * bend, x0 = Math.round(cx - half), x1 = Math.round(cx + half) - 1;
+    for (let x = x0; x <= x1; x++) {
+      const u = (x + 0.5 - cx) / half;
+      if (t < 0.42 && near) { if (x === x0 && t > 0.12) px(x, y, soft); else if (t > 0.2) px(x, y, u < 0.5 ? base : mid); continue; }   // el anca: se funde con el flanco
+      px(x, y, x === x0 ? back : x === x1 ? soft : u < -0.1 && u > -0.6 ? lit : mid);
+    }
+    if (near && t > 0.42 && (y === Math.round(hy + len * 0.6) || y === Math.round(hy + len * 0.68))) R(Math.round(cx - half * 0.2), y, Math.max(1, Math.round(half * 0.8)), 1, soft);   // las arrugas de la rodilla
+  }
+  const n = Math.round(J.w2 + 1), x0 = Math.round(fx - n / 2), y = Math.round(fy) - 1;
+  R(x0, y, n, 1, near ? soft : shade(base, 0.86)); for (let k = n - 1; k >= n / 2 - 0.5; k -= 2) px(x0 + k, y, near ? C.paw : C.farPaw);   // las uñas, adelante
+}
 function legPaint(B, P, L, J, near) {
+  if (J.pillar) return pillar(P, L, J, near);
   const [hx, hy] = L.top, fx = L.fx, fy = L.fy, c = J.c, sw = L.air || L.lift > 0.2, C = P.col, col = near ? C.near ?? C.base : C.far;
   let wx, wy;                                                             // corvejón (atrás) o muñeca (adelante)
   if (J.front) { const k = sw ? 0.75 : 0; wx = fx + c * 0.6 * k; wy = fy - c * (1 - 0.3 * k); }
