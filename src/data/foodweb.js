@@ -23,7 +23,7 @@ export const FOODWEB = {
   pig: { name: 'Cerdo', level: 1, eats: ['pasto', 'bayas', 'cultivos', 'huevos', 'carroña', 'caterpillar', 'cricket'] },   // come de todo (bichos: casi nunca)
   boar: { name: 'Jabalí', level: 1, eats: ['pasto', 'bayas', 'cultivos', 'huevos', 'carroña', 'caterpillar', 'cricket'] },   // come de todo, como el cerdo (bichos: casi nunca)
   tadpole: { name: 'Renacuajo', level: 1, eats: ['algas', 'maggot'] },
-  carpa: { name: 'Carpa', level: 1, eats: ['algas', 'maggot', 'tadpole', 'fly', 'alevines', 'huevas'], kind: 'pfish', sp: 0 },
+  carpa: { name: 'Carpa', level: 1, eats: ['algas', 'maggot', 'nymph', 'tadpole', 'fly', 'alevines', 'huevas'], kind: 'pfish', sp: 0 },
   sardina: { name: 'Sardina', level: 1, eats: ['algas', 'plancton', 'krill', 'huevas'], kind: 'pfish', sp: 2 },   // cuela plancton (y alguna larva de krill, y los huevos que flotan)
   krill: { name: 'Krill', level: 1, eats: ['plancton'] },
   lisa: { name: 'Lisa', level: 1, eats: ['algas'], kind: 'pfish', sp: 4 },
@@ -35,21 +35,21 @@ export const FOODWEB = {
   hopper: { name: 'Saltamontes', level: 1, eats: ['pasto'], bug: true },
   cricket: { name: 'Grillo', level: 1, eats: ['pasto'], bug: true },
   termite: { name: 'Termita', level: 1, eats: ['pasto'], bug: true },
-  ant: { name: 'Hormiga', level: 1, eats: ['semillas', 'carroña', 'bayas'], bug: true },
+  ant: { name: 'Hormiga', level: 1, eats: ['semillas', 'carroña', 'bayas', 'maggot'], bug: true },
   // 2 · comen bichos o presas chicas
-  chicken: { name: 'Gallina', level: 2, eats: ['semillas', 'cultivos', 'butterfly', 'fly', 'ant', 'termite', 'hopper', 'cricket', 'caterpillar', 'bayas', 'maggot'] },   // la mosca, cuando está posada
-  duck: { name: 'Pato', level: 2, eats: ['algas', 'tadpole', 'carpa', 'pezsol', 'huevas', 'frog', 'fly', 'ant', 'hopper', 'cricket', 'caterpillar', 'maggot'] },
-  frog: { name: 'Rana', level: 2, eats: ['fly', 'butterfly', 'caterpillar', 'hopper', 'cricket', 'ant', 'termite', 'bee', 'maggot'] },
-  swallow: { name: 'Golondrina', level: 2, eats: ['fly', 'butterfly', 'bee', 'hopper'] },
+  chicken: { name: 'Gallina', level: 2, eats: ['semillas', 'cultivos', 'butterfly', 'fly', 'dragonfly', 'ant', 'termite', 'hopper', 'cricket', 'caterpillar', 'bayas', 'maggot'] },   // la mosca, cuando está posada
+  duck: { name: 'Pato', level: 2, eats: ['algas', 'tadpole', 'carpa', 'pezsol', 'huevas', 'frog', 'fly', 'ant', 'hopper', 'cricket', 'caterpillar', 'maggot', 'nymph'] },
+  frog: { name: 'Rana', level: 2, eats: ['fly', 'butterfly', 'caterpillar', 'hopper', 'cricket', 'ant', 'termite', 'bee', 'dragonfly', 'maggot'] },
+  swallow: { name: 'Golondrina', level: 2, eats: ['fly', 'butterfly', 'bee', 'dragonfly', 'hopper'] },
   bat: { name: 'Murciélago', level: 2, eats: ['fly', 'butterfly', 'hopper', 'cricket'] },
   monkey: { name: 'Mono', level: 2, eats: ['frutos', 'hojas', 'bayas', 'caterpillar', 'cricket', 'hopper'] },
   parrot: { name: 'Loro', level: 1, eats: ['frutos', 'semillas', 'hojas'] },   // con el pico abre nueces y cocos
   sloth: { name: 'Perezoso', level: 1, eats: ['hojas'] },
   toucan: { name: 'Tucán', level: 2, eats: ['frutos', 'semillas', 'bayas', 'huevos', 'caterpillar', 'cricket', 'hopper', 'heron', 'parrot'] },   // roba huevos y pichones de los nidos solos
-  piranha: { name: 'Piraña', level: 2, eats: ['carroña', 'algas', 'carpa', 'pezsol', 'alevines', 'tadpole', 'fly', 'maggot'], kind: 'pfish', sp: 5 },   // sobre todo limpia lo que se murió en el agua
+  piranha: { name: 'Piraña', level: 2, eats: ['carroña', 'algas', 'carpa', 'pezsol', 'alevines', 'tadpole', 'fly', 'maggot', 'nymph'], kind: 'pfish', sp: 5 },   // sobre todo limpia lo que se murió en el agua
   globo: { name: 'Pez globo', level: 2, eats: ['algas', 'krill', 'huevas'], kind: 'pfish', sp: 7 },   // se infla: solo el tiburón se lo come
-  pezsol: { name: 'Pez sol', level: 2, eats: ['algas', 'maggot', 'fly', 'tadpole', 'alevines', 'huevas'], kind: 'pfish', sp: 10 },
-  bagre: { name: 'Bagre', level: 2, eats: ['carroña', 'algas', 'huevas', 'tadpole', 'alevines', 'carpa', 'pezsol', 'maggot'], kind: 'pfish', sp: 11 },   // de noche, a los bigotazos por el fondo
+  pezsol: { name: 'Pez sol', level: 2, eats: ['algas', 'maggot', 'nymph', 'fly', 'tadpole', 'alevines', 'huevas'], kind: 'pfish', sp: 10 },
+  bagre: { name: 'Bagre', level: 2, eats: ['carroña', 'algas', 'huevas', 'tadpole', 'alevines', 'carpa', 'pezsol', 'maggot', 'nymph'], kind: 'pfish', sp: 11 },   // de noche, a los bigotazos por el fondo
   anteater: { name: 'Oso hormiguero', level: 2, eats: ['ant', 'termite'] },
   scorpion: { name: 'Escorpión', level: 2, eats: ['cricket', 'hopper', 'caterpillar', 'ant', 'termite', 'fly', 'butterfly', 'scorpion'] },   // al acecho, de noche; con hambre, también a otros más chicos
   crab: { name: 'Cangrejo', level: 2, eats: ['algas', 'turtle', 'carroña'] },   // las tortuguitas recién nacidas
@@ -78,6 +78,8 @@ export const FOODWEB = {
   human: { name: 'Persona', level: 5, eats: ['cultivos', 'bayas', 'miel', 'cow', 'sheep', 'goat', 'pig', 'chicken', 'deer', 'boar', 'rabbit', 'carpa', 'trucha', 'piranha', 'pezsol', 'bagre', 'sardina', 'lisa', 'caballa', 'pezloro', 'lenguado', 'mero', 'whale'] },
   // carroñeros y descomponedores
   vulture: { name: 'Buitre', level: 4, eats: ['carroña'], scavenger: true },
+  dragonfly: { name: 'Libélula', level: 2, eats: ['fly', 'butterfly', 'bee', 'termite'], bug: true },
+  nymph: { name: 'Cría de libélula', level: 2, eats: ['maggot', 'tadpole', 'alevines', 'nymph'], bug: true },   // bajo el agua dulce (world/dragonflies.js)
   maggot: { name: 'Larva de mosca', level: 1, eats: ['carroña', 'algas'], bug: true, scavenger: true },   // en la carne o en el agua de la orilla
   fly: { name: 'Mosca', level: 1, eats: ['carroña', 'nectar', 'pasto', 'sangre'], bug: true, scavenger: true },
 };
@@ -87,7 +89,7 @@ export const CAUSE = {
   lobo: 'wolf', oso: 'bear', foca: 'seal', pingüino: 'penguin', 'oso polar': 'polar', zorro: 'fox', serpiente: 'snake', jaguar: 'jaguar', cocodrilo: 'caiman', tiburón: 'shark', orca: 'orca',
   águila: 'eagle', búho: 'owl', buitre: 'vulture', garza: 'heron', golondrina: 'swallow', murciélago: 'bat', rana: 'frog', pato: 'duck',
   gallina: 'chicken', trucha: 'trucha', carpa: 'carpa', caballa: 'caballa', lenguado: 'lenguado', mero: 'mero', 'pez sol': 'pezsol', bagre: 'bagre', 'pez globo': 'globo', tortuga: 'turtle', 'oso hormiguero': 'anteater', cazado: 'human',
-  tucán: 'toucan', piraña: 'piranha', pirañas: 'piranha', carneada: 'human', soldados: 'human', mono: 'monkey', ballena: 'whale', cangrejo: 'crab', escorpión: 'scorpion', renacuajo: 'tadpole', ratón: 'mouse', jabalí: 'boar', cerdo: 'pig',
+  tucán: 'toucan', piraña: 'piranha', pirañas: 'piranha', carneada: 'human', soldados: 'human', mono: 'monkey', ballena: 'whale', cangrejo: 'crab', escorpión: 'scorpion', renacuajo: 'tadpole', libélula: 'dragonfly', 'cría de libélula': 'nymph', ratón: 'mouse', jabalí: 'boar', cerdo: 'pig',
 };
 
 // Las que come solo de chicas (pichones, tortuguitas): data/prey-age.js.

@@ -10,6 +10,7 @@
 //   distinto según el aviso, aunque lo dé otra especie. Los de manada se llaman para juntarse.
 // · Una frase en primera persona con lo que piensa ahora, para la ficha.
 import { termiteThought } from '../world/termites.js';
+import { dragonThought } from '../world/dragonflies.js';
 import { maggotThought } from '../world/maggots.js';
 import { coldBugThought } from '../world/bug-cold.js';
 import { SPECIES } from '../data/species.js';
@@ -38,7 +39,7 @@ import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
 import { spoilsThought } from './spoils.js';
 import { standThought } from './stand.js';
-import { repelThought } from '../world/invaders.js?v=417';
+import { repelThought } from '../world/invaders.js?v=418';
 import { temperThought, soloWish, LONER } from './temper.js';
 import { vitalThought } from './vitality.js';
 import { dayPlan, humanThought } from './human-mind.js';
@@ -47,9 +48,9 @@ import { elephantThought } from './elephants.js';
 import { meerkatThought } from './meerkats.js';
 import { ratelThought } from './ratel.js';
 import { aardvarkThought } from './aardvarks.js';
-import { otterThought } from './otters.js?v=417';
-import { mooseThought } from './moose.js?v=417';
-import { snakeThought } from './snakes.js?v=417';
+import { otterThought } from './otters.js?v=418';
+import { mooseThought } from './moose.js?v=418';
+import { snakeThought } from './snakes.js?v=418';
 import { critterEthThought } from './critter-ethology.js';
 import { moveThought } from './moving.js';
 import { kindred } from '../data/cerdoli.js';
@@ -592,6 +593,7 @@ export function thoughtC(c, tick, top) {
   if (c.k === 'termite' && !c.cold) { const tt = termiteThought(c, tick); if (tt) return tt; }
   const cold = c.cold && coldBugThought(c); if (cold) return cold;
   if (c.k === 'maggot') return maggotThought(c);
+  if (c.k === 'dragonfly' || c.k === 'nymph') { const t = dragonThought(c, tick); if (t) return t; }
   if (c.k === 'fly' && c.dryAt > tick) return 'Casi me ahogo. Me seco las alas antes de volar.';
   if (c.k === 'fly' && c.perch) return c.s === 'rest' ? 'Acá estoy seca y a resguardo: espero.' : c.rainAt != null ? 'Llueve: una gota me tira al suelo. Me voy abajo de unas hojas.' : 'Se hace de noche: busco un lugar seco donde posarme.';
   if (c.k === 'fly' && c.layWhy === 'wait' && c.layAt > tick) return 'Donde como ya hay demasiadas larvas y no alcanza la comida: me guardo los huevos.';

@@ -1,9 +1,9 @@
 // El retrato de los bichos para el menú, la ficha y los contadores. En el mapa miden de 5 a 12 puntos (bug-frames.js) y
 // agrandados se veían como cuadrados enormes al lado de los demás; acá están vistos de cerca, con el mismo punto, los
 // mismos seis tonos y el mismo borde que el escorpión o la vaca. Los colores son los que tienen en el mapa.
-import { voval, flesh, limb } from './flesh.js?v=417';
-import { bake, line, px, put } from './rig-kit.js?v=417';
-import { tones } from './pixel-light.js?v=417';
+import { voval, flesh, limb } from './flesh.js?v=418';
+import { bake, line, px, put } from './rig-kit.js?v=418';
+import { tones } from './pixel-light.js?v=418';
 import { BUTTERFLIES } from '../world/insects.js';
 
 // Pata de insecto: fémur que sube hasta la rodilla y tibia que baja al piso.
@@ -149,6 +149,16 @@ function dragonfly() {
   voval(32.4, 13.4, 3, 3, '#3f8a7a', { seam: true }); voval(32.8, 12.4, 2.5, 2.6, { base: '#2f7f8c', back: '#7fd0c4' }); px(32, 11, '#e6fff4');
 }
 
+function nymph() {                                                          // la cría de la libélula, con la mandíbula que dispara a medio sacar
+  const A = { base: '#8c7a48', back: '#b09a60', belly: '#5e4e2c' }, D = '#4c3f24';
+  line(4, 14, 0.8, 11.6, D); line(3.6, 15, 0.4, 15.4, D); line(4, 16, 0.8, 19, D);                                                       // las tres puntas de la cola
+  leg(18, 17, 14.6, 19.6, 13, 24, D); leg(21, 17, 20.6, 20.4, 19.6, 24.4, D); leg(25, 17, 27.4, 20, 27, 24.2, D);
+  flesh([[4.4, 15, 1.7], [9, 14.6, 3.6], [14, 14.2, 4], [18.6, 14, 3]], A, { seam: true }); for (const x of [7.4, 10.4, 13.4, 16]) line(x, 11, x - 0.5, 17.6, D);
+  flesh([[19.6, 13.6, 3.3], [25.4, 13.6, 3]], A, { seam: true }); sheet([[23.4, 10.6], [14.6, 8.8], [13, 10.6], [20, 12.6]], (x, y, d) => (d < 0.8 ? D : '#a08a54'));   // los estuches de las alas
+  voval(30, 13.4, 3.4, 3.1, { base: '#7e6a3e', back: '#a48e58' }, { seam: true }); eye(31.8, 11.8, 1.7, '#241c10');
+  line(30, 17, 34.6, 18, '#d8c48a'); line(34.6, 18, 38, 16.2, '#d8c48a'); px(38, 15, '#f0e2b0');
+}
+
 function krill() {
   const B = { base: '#ec8f7e', back: '#d86a62', belly: '#fbc4ac', backAt: -0.3, bellyAt: 0.35 }, D = '#c0605a';
   for (let k = 0; k < 5; k++) { const x = 11 + k * 2.6; line(x, 15 + k * 0.1, x - 2, 20, D); px(Math.round(x) - 3, 20, '#fbc4ac'); }   // los remos de la panza
@@ -160,5 +170,5 @@ function krill() {
   eye(31.4, 13, 1.6, '#1c1218'); line(33, 11, 36, 6.6, D); line(33, 12.4, 36, 11, D); line(34, 13, 36, 15.6, '#f4a894');
 }
 
-export const BUGS = { butterfly: () => butterfly(BUTTERFLIES[0]), hopper: () => hopper(HOP), cricket: () => hopper(CRI, true), fly, maggot, caterpillar, ant, termite, bee, dragonfly, krill };
+export const BUGS = { butterfly: () => butterfly(BUTTERFLIES[0]), hopper: () => hopper(HOP), cricket: () => hopper(CRI, true), fly, maggot, caterpillar, ant, termite, bee, dragonfly, nymph, krill };
 export const bugPortrait = id => bake({ q: 0, t: 0 }, id, 41, 29, BUGS[id]);
