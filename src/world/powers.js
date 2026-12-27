@@ -194,6 +194,7 @@ function bugDown(b) {
   if (b.k === 'butterfly') { b.s = 'fly'; b.f = -1; b.alt = 0.6; b.tx = b.x + 1; b.ty = b.y; b.z = 0.15; }
   else if (b.k === 'fly') { b.s = 'buzz'; b.t = 0; b.perch = null; b.z = 0.2; }
   else if (b.k === 'bee') { b.s = 'back'; b.z = 0.15; }
+  else if (b.k === 'termite') { b.s = b.a ? 'lost' : 'court'; b.path = []; b.carry = null; b.pellet = false; b.t = 0; }   // si es de una colonia vuelve por el olor (termites.js)
   else if (b.k === 'ant') { b.s = 'lost'; b.sc = null; b.carry = false; }  // vuelve caminando a su hormiguero (insects.js)
   else { b.s = b.k === 'caterpillar' ? 'crawl' : 'sit'; b.p = 0; b.t = 20; b.out = 1; }
 }

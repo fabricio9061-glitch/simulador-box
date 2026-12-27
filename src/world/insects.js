@@ -7,6 +7,7 @@
 // guardan con la partida, igual que flores, panales y hormigueros.
 import { isTermite, TERMITE_GAP } from './savanna.js';
 import { pounceOn } from './bite.js';
+import { keepTermites, termiteDay, termiteStep, termiteSense, termiteInfo, moundDoing } from './termites.js';
 import { antSoil, antSpot, antSpotNear, clearing } from './spacing.js';
 import { dance, scoutStep } from '../ai/critter-ethology.js';
 import { bindColony, transfer, leave, enter, disband } from './colony-members.js';
@@ -463,7 +464,7 @@ const grounded = b => (b.s === 'sit' || b.s === 'rest' || b.s === 'float' || b.t
 export function bugToPeck(grid, x, y, r, only = null) {
   let best = null, bd = r;
   for (const b of grid.bugs ?? []) {
-    if (b.gone || (only && !only.has(b.k)) || !(PECKABLE.has(b.k) || (b.k === 'ant' && b.s !== 'wing') || ((b.k === 'butterfly' || b.k === 'fly') && grounded(b)))) continue;   // la mariposa y la mosca, solo posadas en el suelo
+    if (b.gone || (only && !only.has(b.k)) || !(PECKABLE.has(b.k) || (b.k === 'ant' && b.s !== 'wing') || (b.k === 'termite' && (b.z ?? 0) < 0.3) || ((b.k === 'butterfly' || b.k === 'fly') && grounded(b)))) continue;   // la mariposa y la mosca, solo posadas en el suelo
     const d = Math.hypot(b.x - x, b.y - y);
     if (d < bd) { bd = d; best = b; }
   }
@@ -535,6 +536,7 @@ export function insectSystem(w, grid, rng, tick) {
     else if (b.k === 'butterfly') butterflyStep(grid, rng, b, tick, butterTime);
     else if (b.k === 'fly') { flyStep(w, grid, rng, b, tick, flyEnv); if (!b.gone) fallIn(grid, b); }
     else if (b.k === 'ant') antStep(w, grid, rng, b, tick);
+    else if (b.k === 'termite') termiteStep(w, grid, rng, b, tick);
     else if (b.k === 'caterpillar') caterpillarStep(grid, rng, b, tick);
     else if (b.k === 'cricket') hopperStep(grid, rng, b, tick, !hopDay && !wet);   // el grillo come y salta de noche
     else hopperStep(grid, rng, b, tick, hopDay);
@@ -548,6 +550,7 @@ export function insectSystem(w, grid, rng, tick) {
     bugLifeStep(grid, rng, tick, MAKE);
     flyLife(w, grid, rng, tick, flyEnv);
     keepAnts(w, grid, rng, bugs, tick, !wet && hour >= 6 && hour < 21);
+    keepTermites(w, grid, tick);
   }
   if (tick % 20 === 7 && grid.farm) for (const b of bugs) {                    // saltamontes y orugas se comen los cultivos
     if (b.gone || (b.k !== 'hopper' && b.k !== 'caterpillar') || b.s === 'hop') continue;
@@ -555,6 +558,7 @@ export function insectSystem(w, grid, rng, tick) {
   }
   if (tick % TICKS_PER_DAY === 2) news = colonyDay(grid, rng, tick) ?? news;
   if (tick % TICKS_PER_DAY === 3) news = antDay(grid, rng, tick) ?? news;
+  if (grid.termiteNews) { news = grid.termiteNews; grid.termiteNews = null; }
   if (bugs.some(b => b.gone)) {
     for (const b of bugs) if (b.gone && !b.pooled) release(w, b);
     grid.bugs = bugs.filter(b => !b.gone);
@@ -679,6 +683,7 @@ function reactions(w, grid, rng, bugs, tick) {
   }
   const flyCount = new Map();
   for (const b of bugs) {
+    if (b.k === 'termite' && !b.gone) { termiteSense(w, grid, b, near, tick, night); continue; }
     if (b.s === 'float') continue;                                       // atrapada en el agua: no puede levantar vuelo
     if (b.k === 'fly' && b.home?.t === 'carcass' && !b.gone) flyCount.set(b.home.e, (flyCount.get(b.home.e) ?? 0) + 1);
     const fly = b.k === 'butterfly' || b.k === 'fly';
@@ -717,11 +722,11 @@ function reactions(w, grid, rng, bugs, tick) {
       a.alarm = tick + 120;
       if (!w.has(e, 'Person')) continue;
       const b = w.get(e, 'Brain'), p = w.get(e, 'Position');
-      if (b && tick >= (b.antAt ?? 0)) { b.antAt = tick + 900; floatText(p.x, p.y - 1.3, '¡Hormigas!', '#ff8a7a'); const hp = w.get(e, 'Health'); hp.hp -= 0.5; }
+      if (b && tick >= (b.antAt ?? 0)) { b.antAt = tick + 900; floatText(p.x, p.y - 1.3, isTermite(grid, a) ? '¡Termitas!' : '¡Hormigas!', '#ff8a7a'); const hp = w.get(e, 'Health'); hp.hp -= 0.5; }
     }
   }
-  for (const b of bugs) {                                               // las gallinas picotean hormigas del camino
-    if (b.k !== 'ant' || b.gone || b.s === 'wing') continue;
+  for (const b of bugs) {                                               // las gallinas picotean hormigas y termitas del camino
+    if ((b.k !== 'ant' && b.k !== 'termite') || b.gone || b.s === 'wing' || b.z > 0.3) continue;
     for (const e of near.get((b.y | 0) * grid.w + (b.x | 0)) ?? []) {
       if (w.get(e, 'Species').id !== 'chicken' || w.get(e, 'Brain')?.asleep || rng() > 0.3) continue;
       const p = w.get(e, 'Position');
@@ -741,6 +746,7 @@ export function bugNear(grid, x, y, r = 0.7) {
   for (const b of grid.bugs ?? []) {
     if (b.gone || (b.k === 'bee' && b.s === 'in')) continue;
     const d = Math.hypot(b.x - x, b.y - b.z - y);
+    if (b.k === 'termite' && b.a && d > 0.2) continue;                   // al tocar la torre se elige la torre, salvo que el dedo caiga justo en una
     if (d < bd) { bd = d; best = b; }
   }
   return best;
@@ -757,6 +763,7 @@ function butterflyDoing(grid, b) {
   return fl ? `volando a ${fl}` : b.srch ? 'buscando flores' : 'revoloteando';
 }
 export function bugInfo(grid, best) {
+  if (best.k === 'termite') return termiteInfo(grid, best);
   if (best.k === 'bee') return `<strong>Abeja obrera</strong>${DOING.bee[best.s] ?? ''} · Vive en ${the(best.hv.name)}: junta néctar de las flores para hacer miel; si molestan el panal, pica`;
   if (best.k === 'butterfly') return `<strong>${BUTTERFLIES[best.c].name}</strong>${butterflyDoing(grid, best)} · Toma néctar y de paso poliniza las flores. Vive pocos días; posada, la cazan las ranas, los patos, las gallinas y las golondrinas`;
   if (best.k === 'ant') return best.s === 'wing' ? `<strong>Reina alada</strong>Vuelo nupcial: sale del ${best.a.name} a fundar un hormiguero nuevo`
@@ -767,7 +774,7 @@ export function bugInfo(grid, best) {
   return `<strong>Saltamontes${best.young ? ' (ninfa)' : ''}</strong>${isNumb(best) ? coldBug(best) : DOING.hopper[best.s]}${isNumb(best) ? '' : ' · si alguien se acerca, salta lejos'}; las gallinas y las ranas se los comen`;
 }
 export function bugCounts(grid) {
-  const c = { bee: 0, butterfly: 0, fly: 0, hopper: 0, ant: 0, cricket: 0, caterpillar: 0 };
+  const c = { bee: 0, butterfly: 0, fly: 0, hopper: 0, ant: 0, termite: 0, cricket: 0, caterpillar: 0 };
   for (const b of grid.bugs ?? []) c[b.k]++;
   return c;
 }
@@ -792,10 +799,10 @@ const FOOD_OF = { carcass: 'carne de un cadáver', berries: 'bayas', nectar: 'n�
 export const ANTS_MAX = 40;
 export const anthillAt = (grid, x, y) => (grid.anthills ?? []).find(a => a.x === x && a.y === y) ?? (grid.anthills ?? []).find(a => a.x === x && a.y === y + 1 && !a.dead && isTermite(grid, a)) ?? null;   // la torre del termitero tapa también la casilla de atrás
 const mound = a => [a.x + 0.5, a.y + 0.55];
-function newAnthill(grid, x, y, ants, food) {
+export function newAnthill(grid, x, y, ants, food, sp = isTermite(grid, { x, y }) ? 'termite' : 'ant') {   // en la sabana son termitas
   const used = new Set((grid.anthills ?? []).map(a => a.name));
-  const T = isTermite(grid, { x, y });                                   // en la sabana son termitas
-  const a = { x, y, name: (T ? TERMITE_NAMES : ANT_NAMES).find(n => !used.has(n)) ?? `${T ? 'Termitero' : 'Hormiguero'} ${(grid.anthills?.length ?? 0) + 1}`, ants, food, alarm: 0, target: null, retarget: 0 };
+  const T = sp === 'termite';
+  const a = { x, y, sp, name: (T ? TERMITE_NAMES : ANT_NAMES).find(n => !used.has(n)) ?? `${T ? 'Termitero' : 'Hormiguero'} ${(grid.anthills?.length ?? 0) + 1}`, ants, food, alarm: 0, target: null, retarget: 0 };
   (grid.anthills ??= []).push(a);
   if (grid.flower?.[y * grid.w + x]) { grid.flower[y * grid.w + x] = 0; grid.nectar[y * grid.w + x] = 0; }
   return a;
@@ -837,10 +844,16 @@ function cand2(grid, seed) {
 export function placeAnthill(grid, x, y) {
   let at = antSpotNear(grid, x, y);
   for (let r = 12; !at && r < Math.max(grid.w, grid.h) * 2; r *= 2) at = antSpotNear(grid, x, y, r);   // la reina alada vuela hasta la tierra buena más cercana
-  return at ? newAnthill(grid, at[0], at[1], 12, 3) : null;
+  return at ? newAnthill(grid, at[0], at[1], 12, 3, 'ant') : null;
+}
+// Termitero puesto a mano: una colonia joven, con su reina y su rey.
+export function placeMound(grid, x, y) {
+  let at = antSpotNear(grid, x, y);
+  for (let r = 12; !at && r < Math.max(grid.w, grid.h) * 2; r *= 2) at = antSpotNear(grid, x, y, r);
+  return at ? newAnthill(grid, at[0], at[1], 14, 6, 'termite') : null;
 }
 export function anthillText(a, termite = false) {
-  const doing = a.target ? `llevando ${FOOD_OF[a.target.kind]} al nido` : 'adentro, sin salir';
+  const doing = termite ? moundDoing(a) : a.target ? `llevando ${FOOD_OF[a.target.kind]} al nido` : 'adentro, sin salir';
   return `<b>${a.name}</b> (${Math.round(a.ants)} ${termite ? 'termitas' : 'hormigas'} · ${doing} · comida guardada ${Math.floor(a.food)})`;
 }
 // Lo que encuentra una exploradora donde está parada (un paso alrededor), y qué vale más.
@@ -911,6 +924,8 @@ function keepAnts(w, grid, rng, bugs, tick, active) {
   for (const b of bugs) if (b.k === 'ant' && b.s === 'walk' && !b.gone) { const l = by.get(b.a) ?? []; l.push(b); by.set(b.a, l); }
   for (const a of grid.anthills) {
     if (a.dead) { disband(grid, a, a.flooded ? 'inundación' : 'sin hormiguero'); continue; }
+    a.sp ??= isTermite(grid, a) ? 'termite' : 'ant';                     // partidas de antes: según dónde está
+    if (a.sp === 'termite') continue;                                    // las termitas se manejan solas (termites.js)
     bindAnthill(grid, a);
     const l = by.get(a) ?? [];
     if (!active) { a.target = null; continue; }                          // se meten (las que están afuera vuelven solas)
@@ -936,9 +951,10 @@ export function antEaten(a, n, cause = 'oso hormiguero') {
 // Una vez por día: comen de lo guardado, crecen, mueren de hambre, y de vez en cuando sale el vuelo nupcial.
 function antDay(grid, rng, tick) {
   let news = null;
-  for (const a of grid.anthills) {
+  for (const a of [...grid.anthills]) {
     const i = a.y * grid.w + a.x;
     if (!antSoil(grid, i)) { a.dead = true; continue; }   // le construyeron, araron o inundaron encima
+    if (isTermite(grid, a)) { news = termiteDay(grid, a, tick) ?? news; continue; }
     bindAnthill(grid, a); a._cause = 'hambre';
     if (a.open != null && tick - a.open > 0.8 * TICKS_PER_DAY) { a.open = null; a.side = 0; }   // taparon el boquete (ai/aardvarks.js)
     a.food -= a.ants * 0.011;
@@ -954,7 +970,7 @@ function antDay(grid, rng, tick) {
         const s = near(x, y); if (s > bs) { bs = s; to = [x, y]; }
       }
       if (to) {
-        const n = newAnthill(grid, to[0], to[1], 0, 0); bindAnthill(grid, n); n.name = a.name; transfer(grid, a, n, a.ants); a.dead = true; tallyMove(grid, 'hormigasSeMudan');
+        const n = newAnthill(grid, to[0], to[1], 0, 0, 'ant'); bindAnthill(grid, n); n.name = a.name; transfer(grid, a, n, a.ants); a.dead = true; tallyMove(grid, 'hormigasSeMudan');
         news = `Las hormigas del ${a.name} no encontraban comida: se mudaron todas y cavaron otro hormiguero`; continue;
       }
     }
@@ -962,7 +978,7 @@ function antDay(grid, rng, tick) {
       for (let k = 0; k < 6; k++) {
         const ang = rng() * 6.283, r = 4 + rng() * 10, x = Math.round(a.x + Math.cos(ang) * r), y = Math.round(a.y + Math.sin(ang) * r);
         if (!antSpot(grid, x, y) || !clearing(grid, x, y) || !offTrunk(grid, x, y) || grid.anthills.some(o => Math.hypot(o.x - x, o.y - y) < 5)) continue;
-        const n = newAnthill(grid, x, y, 0, 1); bindAnthill(grid, n); transfer(grid, a, n, 6); a.food -= 2;   // la reina nueva y sus primeras obreras (de las de acá)
+        const n = newAnthill(grid, x, y, 0, 1, 'ant'); bindAnthill(grid, n); transfer(grid, a, n, 6); a.food -= 2;   // la reina nueva y sus primeras obreras (de las de acá)
         for (let q = 0; q < 8; q++) if (!leave(a, grid.bugs ??= [], () => ({ s: 'wing', x: a.x + 0.3 + rng() * 0.4, y: a.y + 0.5, z: 0.1, vx: (rng() - 0.5) * 0.04, t: 80 + Math.floor(rng() * 60) }))) break;   // machos y reinas aladas del vuelo
         news = `Vuelo nupcial: una reina alada del ${a.name} fundó el ${n.name}`;
         break;
@@ -971,11 +987,11 @@ function antDay(grid, rng, tick) {
   }
   for (const a of grid.anthills) if (a.dead) disband(grid, a, a.flooded ? 'inundación' : 'sin hormiguero');
   grid.anthills = grid.anthills.filter(a => !a.dead);
-  if (grid.map.painted?.includes(B.savanna) && grid.anthills.filter(a => isTermite(grid, a)).length < 10) {   // en la sabana que no tiene (recién puesta con el pincel), llega volando una reina
+  if (grid.map.painted?.includes(B.savanna) && grid.anthills.filter(a => isTermite(grid, a)).length < 10) {   // en la sabana que no tiene (recién puesta con el pincel), llega volando una pareja
     for (let k = 0; k < 400; k++) {
       const x = 2 + Math.floor(rng() * (grid.w - 4)), y = 2 + Math.floor(rng() * (grid.h - 4));
       if (grid.map.painted[y * grid.w + x] !== B.savanna || !isTermite(grid, { x, y }) || !antSpot(grid, x, y) || !clearing(grid, x, y) || grid.anthills.some(a => Math.hypot(a.x - x, a.y - y) < TERMITE_GAP)) continue;
-      const n = newAnthill(grid, x, y, 8, 5); news ??= `Una reina de termitas llegó volando y fundó el ${n.name}`; break;
+      const n = newAnthill(grid, x, y, 2, 3, 'termite'); n.founded = tick; news ??= `Una pareja de termitas llegó volando y fundó el ${n.name}`; break;
     }
   }
   return news;

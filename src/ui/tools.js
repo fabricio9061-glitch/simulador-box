@@ -102,6 +102,8 @@ export const TOOLS = [
   { id: 'fly', label: 'Moscas', color: '#3a3a40', cat: 'life', role: 'small', bug: 'fly' },
   { id: 'caterpillar', label: 'Orugas', color: '#7ab83a', cat: 'life', role: 'small', bug: 'caterpillar' },
   { id: 'anthill', label: 'Hormiguero', color: '#b08a5a', cat: 'life', role: 'small', bug: 'anthill' },
+  { id: 'termite', label: 'Termitas', color: '#c0702c', cat: 'life', role: 'small', bug: 'termite' },
+  { id: 'mound', label: 'Termitero', color: '#a8583a', cat: 'life', role: 'small', bug: 'mound' },
 ];
 // Filtros de la pestaña Vida: por lo que hace cada especie, no por bioma (todas se ven juntas en "Todas").
 export const ROLES = [
@@ -209,6 +211,8 @@ const TIPS = {
   piranha: 'Pirañas: de agua dulce, en cardumen. Comen sobre todo lo que se muere en el agua; con hambre y poca agua pueden morder. En el mar no aguantan',
   monkey: 'Mono: aparece donde tocás y camina hasta los árboles; se une a la tropa más cercana. Comen frutas, brotes, bayas, grillos, saltamontes y orugas, y dan la alarma si ven un cazador',
   anthill: 'Hormiguero: las hormigas hacen filas hasta la comida (cadáveres, bayas, néctar, semillas) y la llevan al nido. Si lo pisan, pican',
+  termite: 'Termitas: una pareja que recién perdió las alas. Se buscan, cavan juntas y fundan un termitero, donde van a ser la reina y el rey',
+  mound: 'Termitero: una torre de barro con su reina, su rey, obreras y soldados. Cortan pasto seco de noche, arreglan la torre y la defienden',
 };
 const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}${t.id === 'human' ? ' key' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
 const TAB_ICON = { move: 'move', terrain: 'raise', build: 'fence', life: null, civ: 'hall', god: 'divine', view: 'view' };

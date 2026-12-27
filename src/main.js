@@ -53,7 +53,7 @@ import { initCaves, caveAt } from './world/caves.js';
 import { layCoal, mineSystem, mineUpkeep, mineCard } from './world/coal-mine.js';
 import { minePic } from './render/mine.js?v=407';
 import { tidyGround } from './world/spacing.js';
-import { insectSystem, canFlower, initFlowers, initHives, initAnthills, plantFlowers, placeHive, placeAnthill, releaseBugs, hiveAt, hiveText, hiveSeen, anthillAt, anthillText, HONEY_MAX, BEES_MAX, ANTS_MAX, KEPT_MAX, flowerText, bugAt, bugNear, bugInfo, bugCounts } from './world/insects.js';
+import { insectSystem, canFlower, initFlowers, initHives, initAnthills, plantFlowers, placeHive, placeAnthill, placeMound, releaseBugs, hiveAt, hiveText, hiveSeen, anthillAt, anthillText, HONEY_MAX, BEES_MAX, ANTS_MAX, KEPT_MAX, flowerText, bugAt, bugNear, bugInfo, bugCounts } from './world/insects.js';
 import { animalLifeSystem, lifeText, social } from './world/animal-life.js';
 import { humanNeedsSystem, wellSystem, needsText } from './world/human-needs.js';
 import { commonsSystem, canPlaza } from './world/commons.js';
@@ -102,6 +102,7 @@ import { generateTerrain, classify, brush, RAD_PAINTED } from './world/terrain.j
 import { BIOMES, B, FIRST_LAND } from './world/biomes.js';
 import { NORTHERN, bornAt, rateAt, livesText } from './world/habitat.js';
 import { isTermite } from './world/savanna.js';
+import { releaseTermites, moundFolk } from './world/termites.js';
 import { termiteLook } from './render/termites.js';
 import { termiteFrame } from './render/plants.js?v=407';
 import { Grid, BERRY_MAX } from './world/grid.js';
@@ -407,7 +408,7 @@ function showPopulation() {
 function bugsText() {
   const c = bugCounts(grid), hives = (grid.hives ?? []).filter(h => !h.kept), kept = (grid.hives ?? []).length - hives.length, honey = Math.floor(hives.reduce((a, h) => a + h.honey, 0));
   const k = critterCounts(grid);
-  return `<dt>Flores e insectos</dt><dd>${grid.blooming ?? 0} flores abiertas de ${grid.flowerCount ?? 0} · ${hives.length} panales (${honey} de miel)${kept ? ` · ${kept} ${kept === 1 ? 'colmena' : 'colmenas'} en colmenares` : ''} · ${(grid.anthills ?? []).length} hormigueros · ${c.butterfly} mariposas · ${c.caterpillar} orugas · ${c.hopper} saltamontes · ${c.cricket} grillos · ${c.fly} moscas</dd>`
+  return `<dt>Flores e insectos</dt><dd>${grid.blooming ?? 0} flores abiertas de ${grid.flowerCount ?? 0} · ${hives.length} panales (${honey} de miel)${kept ? ` · ${kept} ${kept === 1 ? 'colmena' : 'colmenas'} en colmenares` : ''} · ${(grid.anthills ?? []).filter(a => !isTermite(grid, a)).length} hormigueros · ${(grid.anthills ?? []).filter(a => isTermite(grid, a)).length} termiteros · ${c.butterfly} mariposas · ${c.caterpillar} orugas · ${c.hopper} saltamontes · ${c.cricket} grillos · ${c.fly} moscas</dd>`
     + `<dt>Lagos y noche</dt><dd>${k.duck} patos${k.duckling ? ` y ${k.duckling} patitos` : ''} · ${k.frog} ranas · ${k.owl} búhos · ${k.bat} murciélagos en ${k.colonies} cuevas</dd>`
     + `<dt>Cazadores</dt><dd>${k.eagle} águilas · ${k.vulture} buitres · ${k.heron} garzas · ${k.shark} tiburones · ${k.whale} ballenas${k.calf ? ` (${k.calf} ballenitas)` : ''} · ${k.orca} orcas · ${String(Math.round(k.krill * 10) / 10).replace('.', ',')} t de krill · ${k.swallow} golondrinas · ${k.anteater} osos hormigueros · ${k.scorpion} escorpiones · ${grid.burrows?.length ?? 0} madrigueras</dd>`
     + `<dt>Costa y bosque</dt><dd>${k.turtle} tortugas marinas${k.hatchling ? ` (y ${k.hatchling} tortuguitas corriendo al mar)` : ''} · ${(grid.critterState?.turtleNests ?? []).length} nidos · ${k.crab} cangrejos · ${k.tortoise} tortugas de tierra · ${k.monkey} monos en ${(grid.critterState?.troops ?? []).length} tropas · ${k.jaguar} jaguares</dd>`
@@ -717,7 +718,7 @@ const preyName = (k, n) => {
   return n === 1 ? (FOODWEB[k]?.name ?? namePl[k] ?? k).toLowerCase() : (namePl[k] ?? FOODWEB[k]?.name.toLowerCase() ?? k);
 };
 const huntIcon = k => faunaIcon(k);
-const SMALL = new Set(GROUPS.find(g => g.id === 'small').series.map(q => q[0]).concat(['caterpillar', 'tadpole', 'bee', 'ant', ...Object.keys(FOODWEB).filter(k => FOODWEB[k].bug)]));
+const SMALL = new Set(GROUPS.find(g => g.id === 'small').series.map(q => q[0]).concat(['caterpillar', 'tadpole', 'bee', 'ant', 'termite', ...Object.keys(FOODWEB).filter(k => FOODWEB[k].bug)]));
 // Quién cazó a quién: las causas que son un cazador (CAUSE), con lo que cazó cada uno; las demás causas aparte.
 function huntsList() {
   const by = new Map(), other = new Map();
@@ -1632,6 +1633,12 @@ function bugTool(sx, sy, first) {
     toast(a ? Math.hypot(a.x - tx, a.y - ty) > 6 ? `Ahí no se puede cavar: la reina voló hasta la tierra buena más cercana y fundó el ${a.name}` : `Nuevo hormiguero: el ${a.name}. Sus hormigas hacen filas hasta la comida que encuentran` : 'En este mapa no queda tierra con pasto libre para un hormiguero');
     return;
   }
+  if (tool.bug === 'mound') {
+    const a = placeMound(grid, tx, ty);
+    toast(a ? Math.hypot(a.x - tx, a.y - ty) > 6 ? `Ahí no se puede cavar: el ${a.name} quedó en la tierra buena más cercana` : `Nuevo termitero: el ${a.name}. Adentro hay una reina, un rey, obreras y soldados` : 'En este mapa no queda tierra libre para un termitero');
+    return;
+  }
+  if (tool.bug === 'termite') { releaseTermites(grid, tx, ty, clock.tick); toast('Una pareja de termitas sin alas: se buscan por el olor y, si nadie se las come, cavan juntas un termitero'); return; }
   if (tool.bug === 'fish') { toast(releaseFish(grid, tx, ty)); return; }
   if (tool.bug === 'piranha') { toast(releasePiranhas(grid, tx, ty)); return; }
   if (tool.bug === 'duck' || tool.bug === 'frog') { toast(releaseCritters(grid, tool.bug, tx, ty)); return; }
@@ -2080,7 +2087,7 @@ function thingCard(t) {
     const c = burrowCard(world, grid, o, clock.tick, e => displayName(world, e));
     return { img: icons[o.sp ?? 'rabbit'], ...denParts(c) };
   }
-  if (t.k === 'anthill') return !grid.anthills?.includes(o) ? null : withTiles({ img: isTermite(grid, o) ? termitePic(o) : pic('anthill'), title: o.name, act: anthillText(o, isTermite(grid, o)).replace(/^<b>.*?<\/b> \((.*)\)$/s, '$1'), body: isTermite(grid, o) ? '<p>Una torre de barro amasado con saliva: las termitas viven abajo, a la sombra, y por las bocas de arriba sale el aire caliente. Salen en fila a buscar semillas y restos. Alrededor la tierra es más rica y el pasto crece el doble de rápido. Cada colonia defiende su terreno, por eso los termiteros quedan a distancias parejas.</p>' : '<p>Las obreras hacen filas hasta la comida (cadáveres, bayas, néctar, semillas) y la llevan al nido. Si lo pisan, pican. Una vez por año, si están fuertes, sale una reina alada a fundar otro hormiguero.</p>' }, [res('bug', isTermite(grid, o) ? 'Termitas' : 'Hormigas', o.ants / ANTS_MAX, '#c0703a', null, 'qué tan lleno está el hormiguero.'), res('food', 'Comida', o.food / 30, '#f2c94c', Math.round(o.food), 'lo que juntaron y guardan adentro.')]);
+  if (t.k === 'anthill') return !grid.anthills?.includes(o) ? null : withTiles({ img: isTermite(grid, o) ? termitePic(o) : pic('anthill'), title: o.name, act: anthillText(o, isTermite(grid, o)).replace(/^<b>.*?<\/b> \((.*)\)$/s, '$1'), body: isTermite(grid, o) ? '<p>Una torre de barro amasado con saliva: las termitas viven abajo, a la sombra, y por las bocas de arriba sale el aire caliente. Salen de noche o con el fresco a cortar pasto seco, y entre todas arreglan la torre. Alrededor la tierra es más rica y el pasto crece el doble de rápido.</p>' + `<p>${moundFolk(o).join('.<br>')}.</p>` : '<p>Las obreras hacen filas hasta la comida (cadáveres, bayas, néctar, semillas) y la llevan al nido. Si lo pisan, pican. Una vez por año, si están fuertes, sale una reina alada a fundar otro hormiguero.</p>' }, [res('bug', isTermite(grid, o) ? 'Termitas' : 'Hormigas', o.ants / ANTS_MAX, '#c0703a', null, 'qué tan lleno está el hormiguero.'), res('food', 'Comida', o.food / 30, '#f2c94c', Math.round(o.food), 'lo que juntaron y guardan adentro.')]);
   if (t.k === 'osera') {
     if (!grid.bearDens?.includes(o)) return null;
     const c = bearDenCard(world, grid, o, clock.tick, e => displayName(world, e));

@@ -49,13 +49,13 @@ function born(grid, home, n) {
     lifeLog.births.push(b.k);
   }
 }
-// La colonia baja a v: se mueren las que faltan (primero las de adentro, las más viejas), con la causa que diga el nido.
+// La colonia baja a v: se mueren las que faltan (primero las de adentro, las más viejas; la reina y el rey, los últimos), con la causa que diga el nido.
 function resize(grid, home, v) {
   const want = Math.max(0, Math.round(v)), have = count(home);
   if (want > have) { born(grid, home, want - have); return; }
   let k = have - want;
   const cause = home._cause ?? 'hambre';
-  const order = home._m.filter(b => alive(b) && !dead(b)).sort((a, b) => (b.inside ? 1 : 0) - (a.inside ? 1 : 0) || (a.born ?? 0) - (b.born ?? 0));
+  const order = home._m.filter(b => alive(b) && !dead(b)).sort((a, b) => (a.core ?? 0) - (b.core ?? 0) || (b.inside ? 1 : 0) - (a.inside ? 1 : 0) || (a.born ?? 0) - (b.born ?? 0));
   for (const b of order) { if (k-- <= 0) break; kill(grid, home, b, cause); }
 }
 export function kill(grid, home, b, cause) {

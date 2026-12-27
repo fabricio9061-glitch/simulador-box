@@ -97,11 +97,11 @@ export const AARDVARK_JOBS = {
       if (Math.hypot(a.x + 0.5 - p.x, a.y + 0.5 - p.y) > 2.2) return 'FAIL';
       p.face = a.x + 0.5 >= p.x ? 1 : -1;
       if (job.t < 60) { job.eat = false; job.label = isTermite(grid, a) ? 'Le abre un costado al termitero con las garras' : 'Abre el hormiguero con las garras'; if (job.t % 9 === 0) burst(a.x + 0.5 - p.face * 0.3, a.y + 0.7, 'soil', rng); return 'RUNNING'; }
-      if (job.t === 60) { a.open = tick; a.side = -p.face; (M.opened ??= {})[`${a.x},${a.y}`] = tick; count(grid, 'cerdoAbreTermitero'); remember(b, 'food', a.x, a.y, tick, 1, 'termitas'); for (const k in M.opened) if (tick - M.opened[k] > 3 * TPD) delete M.opened[k]; }
+      if (job.t === 60) { a.open = tick; a.side = -p.face; a.hole = 1; (M.opened ??= {})[`${a.x},${a.y}`] = tick; count(grid, 'cerdoAbreTermitero'); remember(b, 'food', a.x, a.y, tick, 1, 'termitas'); for (const k in M.opened) if (tick - M.opened[k] > 3 * TPD) delete M.opened[k]; }
       job.eat = true; job.label = isTermite(grid, a) ? 'Mete la lengua larga y saca termitas' : 'Mete la lengua larga y saca hormigas';
       if (job.t % 18 === 0) {
         a.alarm = tick + 90; n.hunger = Math.min(1, n.hunger + 0.055); job.bites++;
-        for (const g of grid.bugs ?? []) if (g.k === 'ant' && g.a === a && !g.gone && Math.hypot(g.x - p.x, g.y - p.y) < 1.3 && rng() < 0.2) die(g, 'cerdo hormiguero');
+        for (const g of grid.bugs ?? []) if ((g.k === 'ant' || g.k === 'termite') && g.a === a && !g.gone && Math.hypot(g.x - p.x, g.y - p.y) < 1.3 && rng() < 0.2) die(g, 'cerdo hormiguero');
         if (rng() < 0.4) antEaten(a, 1, 'cerdo hormiguero');              // de los miles que hay, cada lengüetazo saca unas pocas
         if (a.ants <= LEAVE || job.bites > 7 + mindOf(w, e).active * 4 || n.hunger > 0.97) { count(grid, 'cerdoDejaTermitero'); return 'DONE'; }   // los soldados pican: se va antes de acabarlo
       }

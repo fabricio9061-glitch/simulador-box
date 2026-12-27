@@ -34,11 +34,12 @@ export const FOODWEB = {
   caterpillar: { name: 'Oruga', level: 1, eats: ['hojas', 'pasto'], bug: true },
   hopper: { name: 'Saltamontes', level: 1, eats: ['pasto'], bug: true },
   cricket: { name: 'Grillo', level: 1, eats: ['pasto'], bug: true },
+  termite: { name: 'Termita', level: 1, eats: ['pasto'], bug: true },
   ant: { name: 'Hormiga', level: 1, eats: ['semillas', 'carroña', 'bayas'], bug: true },
   // 2 · comen bichos o presas chicas
-  chicken: { name: 'Gallina', level: 2, eats: ['semillas', 'cultivos', 'butterfly', 'fly', 'ant', 'hopper', 'cricket', 'caterpillar', 'bayas'] },   // la mosca, cuando está posada
+  chicken: { name: 'Gallina', level: 2, eats: ['semillas', 'cultivos', 'butterfly', 'fly', 'ant', 'termite', 'hopper', 'cricket', 'caterpillar', 'bayas'] },   // la mosca, cuando está posada
   duck: { name: 'Pato', level: 2, eats: ['algas', 'tadpole', 'carpa', 'pezsol', 'huevas', 'frog', 'fly', 'ant', 'hopper', 'cricket', 'caterpillar'] },
-  frog: { name: 'Rana', level: 2, eats: ['fly', 'butterfly', 'caterpillar', 'hopper', 'cricket', 'ant', 'bee'] },
+  frog: { name: 'Rana', level: 2, eats: ['fly', 'butterfly', 'caterpillar', 'hopper', 'cricket', 'ant', 'termite', 'bee'] },
   swallow: { name: 'Golondrina', level: 2, eats: ['fly', 'butterfly', 'bee', 'hopper'] },
   bat: { name: 'Murciélago', level: 2, eats: ['fly', 'butterfly', 'hopper', 'cricket'] },
   monkey: { name: 'Mono', level: 2, eats: ['frutos', 'hojas', 'bayas', 'caterpillar', 'cricket', 'hopper'] },
@@ -49,8 +50,8 @@ export const FOODWEB = {
   globo: { name: 'Pez globo', level: 2, eats: ['algas', 'krill', 'huevas'], kind: 'pfish', sp: 7 },   // se infla: solo el tiburón se lo come
   pezsol: { name: 'Pez sol', level: 2, eats: ['algas', 'fly', 'tadpole', 'alevines', 'huevas'], kind: 'pfish', sp: 10 },
   bagre: { name: 'Bagre', level: 2, eats: ['carroña', 'algas', 'huevas', 'tadpole', 'alevines', 'carpa', 'pezsol'], kind: 'pfish', sp: 11 },   // de noche, a los bigotazos por el fondo
-  anteater: { name: 'Oso hormiguero', level: 2, eats: ['ant'] },
-  scorpion: { name: 'Escorpión', level: 2, eats: ['cricket', 'hopper', 'caterpillar', 'ant', 'fly', 'butterfly', 'scorpion'] },   // al acecho, de noche; con hambre, también a otros más chicos
+  anteater: { name: 'Oso hormiguero', level: 2, eats: ['ant', 'termite'] },
+  scorpion: { name: 'Escorpión', level: 2, eats: ['cricket', 'hopper', 'caterpillar', 'ant', 'termite', 'fly', 'butterfly', 'scorpion'] },   // al acecho, de noche; con hambre, también a otros más chicos
   crab: { name: 'Cangrejo', level: 2, eats: ['algas', 'turtle', 'carroña'] },   // las tortuguitas recién nacidas
   turtle: { name: 'Tortuga marina', level: 2, eats: ['algas', 'sardina', 'lisa'] },
   whale: { name: 'Ballena', level: 2, eats: ['krill'] },   // la más grande come de lo más chico: cuela krill con las barbas (a la cría la puede atacar un tiburón; a la grande solo le hacen frente las personas, en un barco ballenero)

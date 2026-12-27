@@ -17,7 +17,7 @@ export function brainWants(brain) {
   return pct(brain.why).map(([k, p]) => `${lower(JOBS[k]?.label ?? k).replace(/^¡(.*)!$/, '$1')} ${p}%`).join(' · ');
 }
 const need = v => (1 - v) ** 2;
-const SOCIAL = new Set(['penguin', 'parrot', 'toucan', 'bee', 'ant', 'duck', 'monkey', 'bat', 'swallow', 'vulture', 'pfish', 'tadpole', 'fly']);
+const SOCIAL = new Set(['penguin', 'parrot', 'toucan', 'bee', 'ant', 'termite', 'duck', 'monkey', 'bat', 'swallow', 'vulture', 'pfish', 'tadpole', 'fly']);
 const AQUA = new Set(['seal', 'penguin', 'pfish', 'tadpole', 'shark', 'whale', 'orca', 'krill', 'turtle', 'crab', 'frog', 'duck', 'caiman', 'heron']);
 // Criatura que no lleva la cuenta de sus ganas: se las calcula con su cuerpo y su carácter (sin tocar nada de ella).
 export function feelings(c, tick, night) {
