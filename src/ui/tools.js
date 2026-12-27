@@ -8,7 +8,6 @@ export const TOOLS = [
   { id: 'jungle', label: 'Selva', color: '#2c7348', cat: 'terrain', brush: 'jungle' },
   { id: 'frost', label: 'Nieve', color: '#dfe9f2', cat: 'terrain', brush: 'frost' },
   { id: 'icesea', label: 'Mar helado', color: '#8fc4d8', cat: 'terrain', brush: 'icesea' },
-  { id: 'iceberg', label: 'Iceberg', color: '#bfe2f2', cat: 'terrain', bug: 'iceberg' },   // se pone de a uno, no se pinta. Va acá porque no es un ser vivo
   { id: 'savanna', label: 'Sabana', color: '#c9b95a', cat: 'terrain', brush: 'savanna' },
   { id: 'dry',   label: 'Sequía',   color: '#b9c35b', cat: 'terrain', brush: 'dry' },
   { id: 'desert', label: 'Desierto', color: '#dca764', cat: 'terrain', brush: 'desert' },
@@ -124,11 +123,11 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { iconURL } from './icons.js?v=402';
-import { townIcon } from './icons-town.js?v=402';
-import { landIcon } from './icons-land.js?v=402';
-import { iconHD } from './icons-hd.js?v=402';
-import { lifeIcon } from './icons-life.js?v=402';
+import { iconURL } from './icons.js?v=405';
+import { townIcon } from './icons-town.js?v=405';
+import { landIcon } from './icons-land.js?v=405';
+import { iconHD } from './icons-hd.js?v=405';
+import { lifeIcon } from './icons-life.js?v=405';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -191,7 +190,6 @@ const TIPS = {
   vulture: 'Buitre: anida en los riscos de la montaña y planea buscando cadáveres; limpia la carroña antes de que se pudra',
   fish: 'Peces: tocá un lago o el mar y se suman a sus peces. Cada vez que tocás sale otra especie. En tierra no pueden respirar y se mueren',
   orca: 'Orca: vive en familia, con la hembra más vieja de guía. Come peces, pingüinos y focas; a la foca que está arriba de un iceberg la bajan entre varias, con una ola',
-  iceberg: 'Iceberg: flota a la deriva y se derrite de a poco. Ahí se suben las focas y los pingüinos para salvarse de las orcas, y los osos polares a esperar focas',
   whale: 'Ballena franca: vive en el mar abierto, sube a soplar, cuela krill con las barbas; las madres tienen la cría cerca de la costa',
   krill: 'Krill: un enjambre de krill (cada puntito es un krill con su vida que vale por miles iguales a él). Comen plancton, mudan y crecen, ponen huevos; de día bajan a lo hondo y de noche suben. Los comen ballenas, sardinas y caballas',
   shark: 'Tiburón: va en el mar, cerca de la costa; come peces y algún pato. Fuera del agua salada se muere',
@@ -212,7 +210,7 @@ const TIPS = {
 };
 const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}${t.id === 'human' ? ' key' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
 const TAB_ICON = { move: 'move', terrain: 'raise', build: 'fence', life: null, civ: 'hall', god: 'divine', view: 'view' };
-const TAB_TIP = { move: 'Mové la cámara y tocá aldeanos, animales o edificios para ver su ficha', terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, mar helado, icebergs, sequía, desierto y tierra radiactiva', god: 'Agarrar criaturas con la mano, rayos, tornados, lluvia, la balanza, bombas, meteoritos y volcanes',
+const TAB_TIP = { move: 'Mové la cámara y tocá aldeanos, animales o edificios para ver su ficha', terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, mar helado, sequía, desierto y tierra radiactiva', god: 'Agarrar criaturas con la mano, rayos, tornados, lluvia, la balanza, bombas, meteoritos y volcanes',
   build: 'Granjas, chozas, cercas, muros y más', life: 'Todas las especies juntas: filtrá por lo que hacen o buscá por nombre', civ: 'Las aldeas, los reinos y los planos de lo que construyen',
   view: 'Cámara, resumen, olores, carteles, shaders e interfaz mínima' };
 // Pestañas de botones (ui.viewButtons, según su cat) y no de herramientas, con su renglón de arriba.
@@ -257,7 +255,7 @@ export function buildPanel(el, ui) {
     const h = $('.held'), on = tool.id !== 'move' && !tab;
     if (on && h.dataset.for !== tool.id) {
       h.dataset.for = tool.id;
-      const brush = tool.brush || tool.zone, how = tool.cat === 'life' || tool.bug ? 'el mapa para soltar' : tool.id === 'hand' ? null : 'el mapa para usar';
+      const brush = tool.brush || tool.zone, how = tool.cat === 'life' ? 'el mapa para soltar' : tool.id === 'hand' ? null : 'el mapa para usar';
       h.innerHTML = `<img src="${art(tool, ui.icons)}" alt=""><span class="hn"><b>${tool.label}</b>${brush ? '' : `<small>${how ? `${TOUCH.matches ? 'Tocá' : 'Hacé clic en'} ${how}` : 'Agarrá una criatura y arrastrala'}</small>`}</span>${brush ? `<span class="hb">${brushes()}</span>` : ''}<button class="hx" data-drop aria-label="Dejar ${tool.label}" title="Dejar (Esc)">×</button>`;
       syncBrush();
     }
@@ -383,7 +381,7 @@ export function buildPanel(el, ui) {
     const b = e.target.closest('[data-tip]');
     if (!b || !info || e.pointerType !== 'mouse') return;
     if (saved == null) saved = info.innerHTML;
-    const name = b.getAttribute('aria-label') ?? '', kind = b.dataset.c ? 'Botón' : b.dataset.v ? 'Vista' : (t => t?.cat === 'life' || t?.bug)(TOOLS.find(t => t.id === b.dataset.t)) ? 'Soltar en el mapa' : 'Herramienta';
+    const name = b.getAttribute('aria-label') ?? '', kind = b.dataset.c ? 'Botón' : b.dataset.v ? 'Vista' : TOOLS.find(t => t.id === b.dataset.t)?.cat === 'life' ? 'Soltar en el mapa' : 'Herramienta';
     info.innerHTML = `<small>${kind}</small><strong>${name}</strong>${b.dataset.tip}`; info.classList.add('on');
   });
   el.addEventListener('pointerout', e => { if (saved != null && !e.relatedTarget?.closest?.('[data-tip]')) { info.innerHTML = saved; saved = null; } });

@@ -4,6 +4,7 @@
 // · Nadan muy bien, y usan los icebergs como otra orilla: se suben a esperar o a descansar (los del sureste de Groenlandia viven así casi todo el año).
 //   También comen pájaros, huevos y animales muertos; una ballena en la playa los alimenta por mucho tiempo.
 // · La hembra tiene uno o dos cachorros, que la siguen dos años y aprenden mirándola. Los adultos se evitan.
+import { tagAlong } from '../ai/tag-along.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { PHASE_DAYS } from './climate.js';
 import { burst } from '../core/fx.js';
@@ -147,9 +148,9 @@ function cubStep(w, grid, rng, o, m, tick) {
     if (o.play) { if (amble(grid, o, o.play[0], o.play[1], 0.03, SWIM) || --o.play[2] <= 0) o.play = null; o.s = 'walk'; return; }
     o.s = 'rest'; if (tick % 20 === 0 && rng() < 0.12) { const a = rng() * 6.28, x = m.x + Math.cos(a) * 1.3, y = m.y + Math.sin(a) * 0.9; if (canStep(grid, x, y)) o.play = [x, y, 120]; } return;
   }
-  o.play = null; const tx = m.x - (m.face ?? 1) * 0.8, ty = m.y + 0.28 * side, td = Math.hypot(tx - o.x, ty - o.y);
-  if (td < 0.35) { o.s = 'rest'; return; }
-  o.s = 'walk'; o.tx = tx; o.ty = ty; if (amble(grid, o, tx, ty, Math.min(0.06, 0.016 + Math.max(0, td - 0.7) * 0.015), SWIM * 1.1, 0.2) === 'wall') goTo(grid, o, m.x, m.y, 0.03, SWIM);
+  o.play = null; const wet = seaAt(grid, o.x, o.y), T = tagAlong(o, m, tick, rng, WALK, { swims: wet });   // detrás de ella, a su paso (ai/tag-along.js)
+  o.s = 'walk'; if (!T.go || T.td < 0.1) return;                          // se quedó mirando algo, o ya está donde quería
+  o.tx = T.tx; o.ty = T.ty; if (amble(grid, o, T.tx, T.ty, T.v, SWIM * 1.1, 0.2) === 'wall') goTo(grid, o, m.x, m.y, 0.03, SWIM);
 }
 export function polarScare(grid, rng, o, from, tick) { attacked(o, from.x, from.y, tick, from.k ?? null); if (!o.mom) quit(o); }
 
@@ -185,7 +186,7 @@ export function releasePolar(grid, x, y, rng, tick) {
 // ---- la ficha ----
 export function polarDoing(grid, c) {
   if (seaAt(grid, c.x, c.y)) return 'nadando por el mar helado';
-  if (c.young && c.mom) return c.s === 'eat' ? 'comiendo de lo que cazó su madre' : c.s === 'rest' ? 'mirando lo que hace su madre' : 'siguiendo a su madre';
+  if (c.young && c.mom) return c.s === 'eat' ? 'comiendo de lo que cazó su madre' : c.s === 'rest' ? 'mirando lo que hace su madre' : c.dawdle > (grid.tickNow ?? 0) ? 'mirando algo que le llamó la atención' : 'siguiendo a su madre';
   const f = c.sex === 'F';
   if (iceOf(grid, c) && (c.s === 'wait' || c.s === 'rest')) return c.s === 'wait' ? `${f ? 'quieta' : 'quieto'} en el borde del hielo, esperando que se asome una foca` : `${f ? 'echada' : 'echado'} arriba del hielo`;
   return { wait: `${f ? 'quieta' : 'quieto'} al borde del agua, esperando que se asome una foca`, stalk: `${f ? 'agachada' : 'agachado'}, arrimándose despacio`, pounce: '¡saltando sobre su presa!', eat: 'comiendo', took: 'con una foca que acaba de cazar', scav: 'siguiendo el olor de un animal muerto', rest: `${f ? 'echada' : 'echado'}: descansa mucho para no gastar energía` }[c.s] ?? (c.go === 'edge' ? 'yendo al borde del agua a esperar focas' : 'caminando por la costa');

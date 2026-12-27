@@ -104,6 +104,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 
 - Cada especie, con **conductas propias** de su especie real; no reflejos iguales para todas.
 - Cada uno tiene gustos, carácter heredado, memoria, relaciones y aprende de lo que le pasa y de mirar a otros. Las crías aprenden de la madre pero deciden solas.
+- **Ninguna cría va pegada a su madre** (27 dic, por los cocodrilitos: "siguen a su madre de una manera no natural es como que lo siguen a todas partes pense que eso lo habiamos arreglado tambien general"): anda cerca, en lo suyo, y se acerca cuando quiere. Vale para toda especie nueva. Las ballenitas y las crías de orca sí nadan al costado, y los patitos en fila, porque así son de verdad; eso lo decidimos nosotros (v403).
 - **Para comer hay que estar pegado a la comida** (2026-12-24: "los animales comen sin estar cerca de su presa"). Vale para todas las especies, chicas y grandes, y para los aldeanos: primero llega, la toca con la boca y recién ahí come. Lo que se lleva a las crías viaja con el padre.
 - **Los monos comen bananas y otras frutas** (25 dic: "el mono tambien puede comer bananas y otros frutos pero no lo hace"): van a buscarlas, no las comen de casualidad, y se ve qué tienen en la mano (v348).
 - **El cocodrilo come en el agua** (2026-12-25, con una captura de una cabra tirada lejos del lago: "¿no se supone que llevan sus alimentos al agua?"): arrastra hasta el lago lo que caza en la orilla, y nunca la deja tirada en tierra si puede llevarla (v316).
@@ -156,7 +157,8 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Paleta Bosque, pocos íconos, sin agrupar animales por bioma. Medidas en [ARTE.md](ARTE.md).
 - **Se puede ver cómo se llevan los reinos** (26 dic: "me gustaria una herramienta en el menu ver como se llevan los reinos con que reino se pelea cual es un reino aliado que tratos tiene"): botón «Reinos» en Civilizaciones (v378; hasta la v398 estaba en Ver). Es para mirar; muestra solo lo que pasó de verdad.
 - **El menú de abajo tiene una sección «Civilizaciones», con las aldeas y los reinos** (27 dic: "Hay que organizar mejor el menu de abajo y agregar una seccion para civilizaciones poner aldeas y reinos ahi"). Lo nuevo sobre pueblos para mirar va ahí. Que Planos vaya también ahí y que el Aldeano siga en Vida lo decidimos nosotros (v399).
-- **En Vida van solo seres vivos y sus nidos** (27 dic, con una captura del iceberg en Vida: "que hace un iceberg en vida?"). El iceberg está en Terreno.
+- **En Vida van solo seres vivos y sus nidos** (27 dic, con una captura del iceberg en Vida: "que hace un iceberg en vida?").
+- **No hay botón Iceberg** (27 dic, sobre ese botón en Terreno: "Es lo mismo que mar de hielo"): los icebergs se ponen con el pincel Mar helado (v404). Dos botones que hacen casi lo mismo, sobran.
 - **Hay una sección de poderes, «Divinidad», en la barra de abajo** (25 dic: "donde yo como god pueda por ejemplo seleccionar tocar agarrar a una criatura y la pueda arrastrar o también lanzar un rayo crear un tornado etc"). Todo poder nuevo va ahí. Se puede agarrar a cualquiera y soltarlo en cualquier lado; sigue siendo el mismo y reacciona solo.
 - **Un poder que borra a la mitad de la población** (25 dic: "Agrega algo igual a esto", con una captura de otro juego). Lo entendimos como el efecto, no el dibujo ni el nombre: acá es la balanza (v332).
 - **La barra de Ver no lleva la lista de colores de los biomas** (26 dic, con una captura de esa fila: "quita esto no es util"). No la vuelvas a poner (v373).
