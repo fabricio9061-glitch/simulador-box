@@ -32,7 +32,7 @@ const LIVES = {
   monkey: ['jungle', 'forest cherry'], jaguar: ['jungle forest', 'cherry savanna'], sloth: ['jungle', ''], parrot: ['jungle', 'forest'], toucan: ['jungle', 'forest'],
   owl: ['forest cherry', 'jungle hills meadow savanna'], eagle: ['hills mountain', 'forest cherry meadow savanna jungle'],
 };
-// Estos viven tanto en el bosque como en la tierra nevada: una de sus manadas nace ahí (populate, en main.js). El oso y el ciervo son solo del bosque, y el alce solo de la nieve (v406).
+// Estos viven tanto en el bosque como en la tierra nevada: una de sus manadas nace ahí (populate, en main.js). El oso y el ciervo son solo del bosque, y el alce solo de la nieve (v407).
 export const NORTHERN = new Set(['wolf', 'fox', 'rabbit']);
 const RANK = {};
 for (const [id, [home, ok]] of Object.entries(LIVES)) RANK[id] = { home: W(home), ok: ok ? W(ok) : [] };

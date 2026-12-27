@@ -335,7 +335,7 @@ function mooses() {
   }
   return at.length;
 }
-// Partidas de antes de la v406: el oso y el ciervo que se habían criado en la nieve dejan de tenerla por casa (se van solos al bosque), y llegan los alces.
+// Partidas de antes de la v407: el oso y el ciervo que se habían criado en la nieve dejan de tenerla por casa (se van solos al bosque), y llegan los alces.
 function snowChange() {
   for (const e of world.query('Species', 'Brain')) if (['bear', 'deer'].includes(world.get(e, 'Species').id) && world.get(e, 'Brain').likes === B.frost) world.get(e, 'Brain').likes = null;
   mooses(); params.moose = 1;
@@ -2339,7 +2339,7 @@ function loadGame(data, quiet = false) {
     for (const e of [...world.query('Carcass')]) if (world.get(e, 'Carcass').cause === 'pescado') world.destroy(e);   // peces ya guardados en el almacén que seguían flotando, de antes de la v357
     rescueStranded(world, grid); offWalls(grid, world, (grid.critters ?? []).filter(onFoot));
     rng = makeRng(params.seed * 7919 + clock.tick);
-    if (!s.params?.moose) snowChange();                                       // la nieve cambió de dueños, de antes de la v406
+    if (!s.params?.moose) snowChange();                                       // la nieve cambió de dueños, de antes de la v407
     villagers = count('human');
     params.start = !village || village.godStart != null ? 'god' : village.auto === false ? 'zero' : 'village';
     seenLog = village?.log?.at(-1) ?? null; tools.refresh(); tools.hideCats(params.start === 'god' ? ['build'] : []);
