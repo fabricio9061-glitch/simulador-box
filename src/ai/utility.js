@@ -1,6 +1,6 @@
 import { dislike } from '../world/habitat.js';
 import { standScore } from './stand.js';
-import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=446';
+import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=447';
 import { temperScores, nightClock, soloWish } from './temper.js';
 import { digNestScore } from './jobs/dig-nest.js';
 import { FARM } from '../world/farm.js';
@@ -25,8 +25,8 @@ import { noneLeft } from '../world/quarry.js';
 import { mineScore } from '../world/coal-mine.js';
 import { fishes } from '../world/fishing.js';
 import { WHALER_COST } from '../data/harvest.js';
-import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=446';
-import { workFactor } from '../world/society.js?v=446';
+import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=447';
+import { workFactor } from '../world/society.js?v=447';
 import { hostilesNear, yielded } from '../world/military.js';
 import { nextArm } from '../world/shield.js';
 import { wantedRecipe } from '../world/workshops.js';
@@ -46,17 +46,17 @@ import { ethologyScores } from './ethology.js';
 import { elephantScores } from './elephants.js';
 import { meerkatScores } from './meerkats.js';
 import { ratelScores } from './ratel.js';
-import { petScores, isPet } from './pets.js?v=446';
-import { petPeopleScores } from './jobs/pet-jobs.js?v=446';
+import { petScores, isPet } from './pets.js?v=447';
+import { petPeopleScores } from './jobs/pet-jobs.js?v=447';
 import { aardvarkScores } from './aardvarks.js';
-import { otterScores } from './otters.js?v=446';
-import { mooseScores } from './moose.js?v=446';
-import { snakeScores } from './snakes.js?v=446';
+import { otterScores } from './otters.js?v=447';
+import { mooseScores } from './moose.js?v=447';
+import { snakeScores } from './snakes.js?v=447';
 import { denScores } from '../world/fox-den.js';
 import { bearScores } from '../world/bear-den.js';
 import { humanMindScores } from './human-mind.js';
 import { bedtime, sleepy } from './bedtime.js';
-import { offHours, watchScore } from '../world/watch.js?v=446';
+import { offHours, watchScore } from '../world/watch.js?v=447';
 import { fillScore } from '../world/den-trouble.js';
 import { buryScore, farewellScore } from '../world/farewell.js';
 import { kindred } from '../data/cerdoli.js';
@@ -550,7 +550,7 @@ function humanNeeds(ctx, e, n, job, adult) {
   };
 }
 
-const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Hunt', 'Defend', 'Stand', 'Protect', 'Threaten', 'Charge', 'LeadAway', 'Rescue', 'Evacuate', 'Sleep', 'DrinkWater', 'Drink', 'DenHide', 'DenFood', 'DenStay', 'BearCub', 'BearNurse', 'BearDuel', 'Contest', 'Scraps']);
+const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Hunt', 'Defend', 'Stand', 'Protect', 'Threaten', 'Charge', 'LeadAway', 'Rescue', 'Evacuate', 'Sleep', 'DrinkWater', 'Drink', 'DenHide', 'DenFood', 'DenStay', 'BearCub', 'BearNurse', 'BearDuel', 'Contest', 'Scraps', 'Oust']);
 // Las ganas de caminar: pocas, salvo que esté yendo a su bioma (world/habitat.js); de la nieve se va con apuro.
 const homePull = m => (m?.bio == null ? 0.08 : m.cold ? 1 : 0.55);
 export function think(ctx, e) {

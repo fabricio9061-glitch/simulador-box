@@ -242,6 +242,9 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Suricatas: `leads` dice quién manda (la hembra más vieja) y `systems/reproduction.js` solo deja criar a esa. Tareas propias: `Sentinel` (sube a un termitero con `job.pz`), `SunBath`, `Babysit`, `GivePup` y `Mob`.
 - Tejón: `FaceOff` lo planta frente a un cazador grande; el olor hace que el otro se retire.
 - Las madrigueras son las de `world/warren.js`, con `cap: 0` en `KIND`: no guardan comida, así que con lluvia o de noche aguantan adentro con más hambre que un conejo.
+- **Intrusos (`ai/lodgers.js`, v447):** conejos, ratones, nutrias, cerdos hormigueros y tejones metidos en una madriguera de suricatas. Cada una calcula su `annoyance` y opina en `b.lodge` (`tolera`, `vigila` o `echa`; no se guarda); la que echa hace la tarea `Oust`. El echado guarda `b.ousted` (un día). `unwelcome` y `notToSleep` son los filtros que usan `refuge` y `nearestBurrow` para elegir dónde meterse.
+- **Trampa:** `lodgers.js` y `warren.js` se importan entre sí. Anda porque solo se usan adentro de funciones; no uses uno en el arranque del otro.
+- **Trampa:** sin armarlo a mano casi no se ve: en diez días en 2026, 11 y 777 no entró ningún animal a una madriguera de suricatas. Para probarlo, poné un conejo en la boca con la tarea `Flee` y `burrow` con el id de esa madriguera.
 - **Trampa:** si el tejón tiene a la suricata como presa, el grupo se pasa el día escondido. Por eso no está en su lista.
 
 ### Perros y gatos (`data/pets.js`, `ai/pets.js`, `ai/jobs/pet-jobs.js`, v421)
