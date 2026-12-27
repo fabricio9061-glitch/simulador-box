@@ -6,6 +6,7 @@
 //   cuando está cerca del suelo se da vuelta y salta ('leap'); cae flexionando las patas ('land').
 // Todo en números sueltos, así se guarda con la partida: o.ct el árbol, o.cf de qué lado del tronco va (mira hacia ahí), o.cp la
 // etapa, o.cn cuánto lleva en ella, o.cz la altura de la rama. El cuerpo (render/bodies.js) lee la etapa y se acomoda.
+import { strong, reachOf } from './boughs.js';
 import { treeAt } from './trees.js';
 import { treeJitter } from './insects.js';
 import { groundVia } from './ground-path.js';
@@ -17,8 +18,9 @@ const JUMP_Z = 0.36, LEAP_Z = 0.46;
 const PULL = [0.075, 0.06, 0.035, 0.012, 0, 0], EASE = [0.045, 0.055, 0.035, 0.01, 0, 0];   // cada tirón: fuerza, y un respiro agarrado
 const smooth = k => k * k * (3 - 2 * k);
 
-// Un árbol que aguanta a un felino: ni palmera ni arbusto, y que no se esté quemando.
-export const catTree = (grid, i) => { const k = grid.tree[i] && !grid.fire?.[i] ? treeAt(grid, i)?.[0] : null; return !!k && k !== 'palm' && k !== 'date' && k !== 'saguaro' && k !== 'fern' && k !== 'bush'; };
+// Un árbol que aguanta a un felino: ni palmera, ni bananero, ni arbusto, y que no se esté quemando.
+export const catTree = strong;
+const limbZ = (grid, i) => (treeAt(grid, i)?.[0] === 'ceiba' ? 1.75 : LIMB_Z);   // la ceiba empieza a ramificar más arriba
 export function trunkOf(grid, i) { const x = i % grid.w, y = (i / grid.w) | 0; return [x + 0.5 + treeJitter(x, y), y + 0.98]; }
 // El árbol en cuyo tronco o ramas está (x, y).
 export function treeUnder(grid, x, y) {
@@ -38,14 +40,14 @@ const stage = (o, p) => { o.cp = p; o.cn = 0; o.x0 = o.x; o.y0 = o.y; o.z0 = o.z
 const okFoot = (grid, x, y) => grid.inside(Math.floor(x), Math.floor(y)) && grid.passable(Math.floor(x), Math.floor(y), false);
 
 // Empieza a subir al árbol i. face: de qué lado (1: desde la izquierda, mirando a la derecha); si no, el que le queda más cerca.
-export function startClimb(grid, o, i, z = LIMB_Z, face = null) {
+export function startClimb(grid, o, i, z = null, face = null) {
   if (i < 0 || !catTree(grid, i)) return false;
   const [tx, ty] = trunkOf(grid, i), near = o.x <= tx ? 1 : -1;
   for (const f of face ? [face] : [near, -near]) {
     if (!okFoot(grid, tx - f * FOOT, ty)) continue;
     const via = groundVia(grid, o.x, o.y, tx - f * FOOT, ty, 1500);
     if (!via) continue;
-    o.ct = i; o.cf = f; o.cz = z; o.via = via; o.s = 'climb'; stage(o, 'go');
+    o.ct = i; o.cf = f; o.cz = z ?? limbZ(grid, i); o.via = via; o.s = 'climb'; stage(o, 'go');
     return true;
   }
   return false;
@@ -86,7 +88,7 @@ export function climbStep(grid, o, v = 0.025) {
       return null;
     case 'on': {                                                         // pasa el pecho sobre la rama y sube las patas de atrás
       const k = Math.min(1, n / 10);
-      o.x = o.x0 + (tx + f * PERCH - o.x0) * smooth(k); o.y = ty; o.z = o.z0 + (o.cz - o.z0) * Math.sin(k * Math.PI / 2);
+      o.x = o.x0 + (tx + f * (o.ct != null ? reachOf(grid, o.ct, PERCH) : PERCH) - o.x0) * smooth(k); o.y = ty; o.z = o.z0 + (o.cz - o.z0) * Math.sin(k * Math.PI / 2);
       if (k < 1) return null;
       o.cp = null; return 'up';
     }

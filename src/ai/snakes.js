@@ -8,10 +8,11 @@
 // · Boa (selva): pasa el día enroscada en una rama y de noche espera quieta, ahí o al pie. No pica: agarra, se enrosca y aprieta. Después
 //   tarda días en digerir. Es la única que pare las crías vivas; las otras ponen huevos escondidos en un lugar tibio y se van.
 import { openSpot } from '../world/open-spot.js';
+import { boaBough, strong } from '../world/boughs.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { SPECIES } from '../data/species.js';
-import { isSnake } from '../data/snake-kinds.js?v=454';
+import { isSnake } from '../data/snake-kinds.js?v=455';
 import { B } from '../world/biomes.js';
 import { lifeStage } from '../entities/spawn.js';
 import { layEgg, rest } from '../systems/reproduction.js';
@@ -22,7 +23,7 @@ import { mindOf, dangerAt, remember } from './mind.js';
 import { memoOf, count } from './ethology.js';
 import { die, mindOfC } from '../world/critter-mind.js';
 import { goTo, walking } from './meerkats.js';
-import { freezing, heatSay, isCold, pace } from '../world/cold-blood.js?v=454';
+import { freezing, heatSay, isCold, pace } from '../world/cold-blood.js?v=455';
 
 const kindOf = (w, e) => w.get(e, 'Species')?.id;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -45,7 +46,7 @@ function bestSpot(ctx, e, r, ok) {
 function pickTree(ctx, e, r) {
   const { w, grid } = ctx, taken = new Set();
   for (const o of w.query('Brain', 'Species')) if (o !== e && kindOf(w, o) === 'boa') { const t = w.get(o, 'Brain').perched ?? w.get(o, 'Brain').job?.tree; if (t != null) taken.add(t); }
-  const best = bestSpot(ctx, e, r, (x, y) => { const i = at(grid, x, y); return !grid.tree[i] || grid.fire?.[i] || taken.has(i) || !grid.inside(x, y + 1) || !grid.passable(x, y + 1) ? null : grid.map.bio[i] === B.jungle ? 0.6 : 0.2; });
+  const best = bestSpot(ctx, e, r, (x, y) => { const i = at(grid, x, y); return !strong(grid, i) || taken.has(i) || !grid.inside(x, y + 1) || !grid.passable(x, y + 1) ? null : grid.map.bio[i] === B.jungle ? 0.6 : 0.2; });
   return best && at(grid, best[0], best[1]);
 }
 // Una madriguera vacía para pasar la noche (la cobra).
@@ -219,10 +220,10 @@ export const SNAKE_JOBS = {
       if (!job.ok) return 'FAIL';
       if (walking(ctx, e)) return 'RUNNING';
       const { w, grid, tick, rng } = ctx, p = w.get(e, 'Position'), b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), i = job.tree, x = i % grid.w, y = (i / grid.w) | 0, night = ctx.clock.isNight;
-      if (!grid.tree[i] || grid.fire?.[i]) return 'FAIL';
+      if (!strong(grid, i)) return 'FAIL';
       if (job.up < 60) {                                                   // trepa por el tronco, despacio
-        job.from ??= { x: p.x, y: p.y }; const u = ++job.up / 60; job.pz = Math.max(0.01, u * 1.15);
-        p.x = job.from.x + (x + 0.5 - job.from.x) * Math.min(1, u * 1.6); p.y = job.from.y + (y + 0.95 - job.from.y) * u; job.label = 'Trepa por el tronco'; return 'RUNNING';
+        job.from ??= { x: p.x, y: p.y }; const u = ++job.up / 60, [bx, by, bz] = boaBough(grid, i); job.pz = Math.max(0.01, u * bz);
+        p.x = job.from.x + (x + 0.5 - job.from.x) * Math.min(1, u * 1.6) + (bx - x - 0.5) * Math.max(0, u * 4 - 3); p.y = job.from.y + (by - job.from.y) * u; job.label = 'Trepa por el tronco'; return 'RUNNING';
       }
       if (b.perched == null) { b.perched = i; count(grid, 'boaEnArbol'); }
       b.resting = true; n.energy = Math.min(1, n.energy + 0.0007);

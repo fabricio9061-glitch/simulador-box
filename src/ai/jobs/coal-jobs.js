@@ -8,7 +8,7 @@ import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { practice, pace } from '../../world/skills.js';
 import { nameOf } from '../../world/family.js';
-import { takeTool, toolSpeed, wearTool } from '../../world/workshops.js?v=454';
+import { takeTool, toolSpeed, wearTool } from '../../world/workshops.js?v=455';
 import { MINE_WOOD, COAL_LOAD, mineOf, mineById, mineNote, digCoal, isOpen, clearFront } from '../../world/coal-mine.js';
 
 const DIG = 900, LOAD = 110, SHIFT = 3;                      // trabajo de abrirla (pasos de uno solo); lo que lleva cada carga; cargas por vez

@@ -1,18 +1,19 @@
-// Lo que está en un árbol, metido en el árbol (v366): nidos, perezosos, monos, loros, tucanes, búhos, águilas, garzas y el jaguar echado.
+// Lo que está en un árbol, metido en el árbol (v366): nidos, perezosos, monos, loros, tucanes, búhos, águilas, garzas, la boa y el jaguar echado.
 // Antes se dibujaban al final, encima de todo el bosque, y parecían pegados. Ahora cada uno va justo después de su árbol, así las copas
 // de adelante lo tapan como a cualquier cosa, y por delante le pasan hojas de ese mismo árbol: son sus propios puntos, en su lugar,
 // que se mecen con él. Detrás queda un hueco en sombra entre las hojas.
 //
 // De quién es cada uno: si la copa de otro árbol de más adelante lo taparía casi entero, se lo dibuja entre las hojas de ese. Así
 // siempre se ve y siempre está metido en la copa que uno tiene a la vista.
-import { TILE } from './terrain-render.js?v=454';
-import { owns, COVER } from './pointed.js?v=454';
+import { TILE } from './terrain-render.js?v=455';
+import { owns, COVER } from './pointed.js?v=455';
 import { hash } from '../core/rng.js';
+import { branchy } from '../world/boughs.js';
 import { vnoise } from './noise.js';
-import { hueShade } from './pixel-light.js?v=454';
-import { pixelsOf, treeFrame, barkTones, isBare, VARIANTS } from './plants.js?v=454';
-import { nestsNow, drawNest, nestKey, KIND } from './bird-nests.js?v=454';
-import * as CRITTERS from './critters.js?v=454';
+import { hueShade } from './pixel-light.js?v=455';
+import { pixelsOf, treeFrame, barkTones, isBare, VARIANTS } from './plants.js?v=455';
+import { nestsNow, drawNest, nestKey, KIND } from './bird-nests.js?v=455';
+import * as CRITTERS from './critters.js?v=455';
 
 const shade = (c, k) => { const [r, g, b] = hueShade(c & 255, (c >>> 8) & 255, (c >>> 16) & 255, k, 0.7); return (0xff000000 | (b << 16) | (g << 8) | r) >>> 0; };
 const canvasOf = (px, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer), w, h), 0, 0); return c; };
@@ -78,13 +79,45 @@ function boughIn(img, bark, X, Y) {
   return { art: canvasOf(o, w + 2, h + 2), tufts: [...[0, 0.07, 0.14, 0.21, 0.28, 0.35].map((t, k) => [...on(t), 3.3 - k * 0.22]), [X - side * 7.2, Y + 1.2, 2.7], [X + side * 0.3, Y - 2.2, 1.5], [X + side * 7.6, Y + 0.6, 2.8], [F[0], F[1] + 0.8, 2.6]] };
 }
 
+// La rama donde se apoya alguien (v455): nace del tronco, sube torciéndose hasta los pies (X, Y), sigue un poco más, se afina y termina en
+// un gajo de hojas de ese mismo árbol. W: qué tan gruesa nace; ext: cuánto pasa de largo; drop: de cuánto más abajo sale del tronco.
+function limbIn(img, bark, X, Y, W, ext, drop, bare) {
+  const p = pixelsOf(img), { w, h } = p, mid = w / 2, side = X < mid ? -1 : 1, o = new Uint32Array((w + 2) * (h + 2)), dim = bark.map(c => shade(c, 0.92));
+  const put = (x, y, c) => { if (x >= 0 && y >= 0 && x < w && y < h) o[(y + 1) * (w + 2) + x + 1] = c; };
+  const run = Math.max(3, Math.abs(X - mid)); ext = Math.max(2, Math.min(ext, mid - run - 4));   // la punta y sus hojas, dentro del cuadro del árbol
+  const all = run + ext, y0 = Math.min(h - 6, Y + drop), cols = [];
+  for (let k = 0; k <= all; k++) {
+    const s = Math.min(1, k / run), over = Math.max(0, k - run) / ext, bend = (vnoise(k / 3.2, X * 7 + Y, 31) - 0.5) * 1.5 * (k > run - 3 && k < run + 4 ? 0.3 : 1);
+    cols.push([Math.round(mid + side * k - (side < 0 ? 1 : 0)), Math.round(Y + (y0 - Y) * (1 - s) ** 1.7 - Math.sin(over * 2.4) * 1.8 + bend), Math.max(1, Math.round(W * (1 - 0.72 * k / all)))]);
+  }
+  for (const [k, [x, y, T]] of cols.entries()) {
+    const low = Math.max(y + T, k ? Math.min(cols[k - 1][1] + T, y + T + 3) : 0);                     // donde sube empinada, sin escalones sueltos
+    for (let q = y; q < low; q++) put(x, q, dim[T === 1 ? 2 : q === y ? (hash(x >> 1, y, 5) < 0.25 ? 2 : 3) : q === low - 1 ? 1 : 2]);
+    put(x, low, dim[0]);
+  }
+  if (!bare) {
+    const set = new Set(bark), lum = c => (c & 255) * 0.3 + ((c >>> 8) & 255) * 0.59 + ((c >>> 16) & 255) * 0.11, seen = [];
+    for (let y = 4; y < h * 0.6; y += 2) for (let x = 1; x < w; x += 3) { const c = p.px[y * w + x]; if (c >>> 24 > 200 && !set.has(c) && ((c >>> 8) & 255) >= (c & 255) * 0.9) seen.push(c); }
+    seen.sort((a, b) => lum(a) - lum(b));
+    if (seen.length > 8) { const at = q => seen[Math.floor(seen.length * q)], n = cols.length;
+      for (const [k, dy, r] of [[n - 1, 0, 2.6], [n - 3, -2, 2.1], [n - 4, 2, 1.8]]) { const [cx, cy] = cols[Math.max(0, k)];
+        for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) { const d = Math.hypot(x, y * 1.25) + (hash(x + cx, y + cy, 3) - 0.5); if (d < r) put(cx + x, cy + dy + y, at(Math.max(0.04, Math.min(0.95, (d > r - 0.7 && y > 0 ? 0.1 : 0.5 - y * 0.13 - x * 0.06) + (hash(x + cx, y + cy, 9) - 0.5) * 0.45)))); } } }
+  }
+  return canvasOf(o, w + 2, h + 2);
+}
+// Qué rama le toca: [grosor, cuánto pasa de largo, de cuánto más abajo nace].
+const LIMB = { boa: [4, 10, 5], jaguar: [4.6, 15, 6], chameleon: [2, 7, 3], owl: [2.6, 5, 4], eagle: [3, 6, 5], heron: [2.6, 6, 5], parrot: [2, 5, 4], toucan: [2, 5, 4], monkey: [2.6, 6, 4] };
+
 // Lugar que ocupa cada uno: medio ancho, alto para arriba y para abajo de donde se agarra (en puntos del árbol).
-const BODY = { owl: [3, 6, 0], eagle: [4, 6.5, 0], heron: [3.5, 7, 0], swallow: [2, 2.5, 0], parrot: [2.6, 4, 2], toucan: [3, 4, 1], monkey: [3, 5, 1], sloth: [5.2, 0, 8.5], jaguar: [7, 5, 0] };
+const BODY = { owl: [3, 6, 0], eagle: [4, 6.5, 0], heron: [3.5, 7, 0], swallow: [2, 2.5, 0], parrot: [2.6, 4, 2], toucan: [3, 4, 1], monkey: [3, 5, 1], sloth: [5.2, 0, 8.5], jaguar: [7, 5, 0], boa: [6.5, 7, 1] };
 // Busca quién va en cada árbol y suma a la lista de dibujo un grupo por árbol, justo después de él.
-export function treeGuests(grid, cam, vw, vh, list) {
+// boas: las que están en su rama o llegando, [quién, x, y, altura, ya acomodada]. Las dibuja entity-render.js entre la rama y las hojas:
+// devuelve, de cada una, en qué orden va y con qué árbol se mece.
+export function treeGuests(grid, cam, vw, vh, list, boas = []) {
+  const riding = new Map();
   CRITTERS.hosted.clear();
   const trees = new Map(); for (const it of list) if (typeof it === 'object' && it.k && !it.stump && !it.snag) trees.set(Math.floor(it.y) * grid.w + it.x, it);
-  if (!trees.size) return;
+  if (!trees.size) return riding;
   const t = TILE * cam.z, seen = (X, Y) => { const x = cam.x + X * t, y = cam.y + Y * t; return x > -2 * t && y > -2 * t && x < vw + 2 * t && y < vh + 2 * t; }, groups = new Map();
   // La copa que se ve en esos puntos: la del árbol de más adelante que tape a más de un tercio.
   const hostOf = (pts, X, Y) => {
@@ -95,7 +128,13 @@ export function treeGuests(grid, cam, vw, vh, list) {
     }
     return null;
   };
-  const join = it => { let g = groups.get(it); if (!g) { groups.set(it, g = { host: it, x: it.x, y: it.y + 0.0005, nests: [], who: [] }); list.push(g); } return g; };
+  const own = i => { const it = trees.get(i); return it?.k ? it : null; };
+  // Sin copa atrás (un árbol pelado, debajo de las ramas de un baobab): el árbol donde está apoyado, que le dibuja su rama.
+  const nearOne = c => {
+    let best = null, bd = 1; for (const dy of [0, -1]) for (const dx of [0, -1, 1]) { const i = (Math.floor(c.y) + dy) * grid.w + Math.floor(c.x) + dx, it = own(i), d = it && branchy(grid, i) ? Math.abs(it.x + 0.5 - c.x) + Math.abs(it.y + 0.1 - c.y) * 0.5 : 9; if (d < bd) { bd = d; best = it; } }
+    return best;
+  };
+  const join = it => { let g = groups.get(it); if (!g) { groups.set(it, g = { host: it, x: it.x, y: it.y + 0.0005, nests: [], who: [], limbs: [] }); list.push(g); } return g; };
   for (const n of nestsNow(grid, CRITTERS.nestMid)) {
     const [kind, X, Y] = n; if (!seen(X, Y) || !(KIND[kind] || kind === 'swallow') || kind === 'vulture' || (kind === 'swallow' && !n[5])) continue;
     const hw = (KIND[kind]?.rx ?? 10.4) / 32, it = hostOf([-0.8, -0.4, 0, 0.4, 0.8].flatMap(a => [[a * hw, -0.06], [a * hw, 0.12]]), X, Y) ?? trees.get(n[6]); if (!it) continue;   // sin hojas atrás (un pino flaco): con el suyo
@@ -106,14 +145,36 @@ export function treeGuests(grid, cam, vw, vh, list) {
     if (!CRITTERS.inTree(grid, c)) continue;
     const X = c.x + (c.ox ?? 0), Y = c.y - c.z - (c.oz ?? 0); if (!seen(X, Y)) continue;
     const [hw, up, down] = BODY[c.k], nest = c.home >= 0 && c.home != null && [...groups.values()].find(g => g.nests.some(n => n[0] === c.k && Math.abs(n[1] - X) < 0.6 && Math.abs(n[2] - Y) < 0.35));   // en su nido: con él
-    const it = nest ? nest.host : hostOf([-0.7, 0, 0.7].flatMap(a => [[a * hw / 16, -up / 16], [a * hw / 16, (down - up) / 32], [a * hw / 16, down / 16]]), X, Y); if (!it) continue;
+    const it = nest ? nest.host : hostOf([-0.7, 0, 0.7].flatMap(a => [[a * hw / 16, -up / 16], [a * hw / 16, (down - up) / 32], [a * hw / 16, down / 16]]), X, Y) ?? nearOne(c); if (!it) continue;
     join(it).who.push(c); CRITTERS.hosted.add(c);
   }
+  for (const c of grid.critters ?? []) {                                   // las ramas de los que se dibujan por su cuenta
+    if (c.gone || c.aloft || !((c.z ?? 0) > 0.2)) continue;
+    const it = c.k === 'chameleon' ? c.at >= 0 && own(c.at) : c.k === 'jaguar' && c.ct != null && !CRITTERS.hosted.has(c) && own(c.ct); if (!it) continue;
+    if (c.k === 'chameleon') join(it).limbs.push(['chameleon', c.x, c.y - 0.62, Math.min(1, (c.z - 0.2) / 0.3)]);
+    else { const [x, y] = [it.x + 0.5 + (c.cf ?? 1) * 0.3, it.y + 0.13 - (c.cz ?? 1.05)]; join(it).limbs.push(['jaguar', x, y, Math.max(0, Math.min(1, (c.z / (c.cz ?? 1.05) - 0.45) / 0.3))]); }
+  }
+  for (const [e, x, y, z, set] of boas) {
+    const it = own(Math.floor(y - 0.35) * grid.w + Math.floor(x)) ?? [-1, 1].map(d => own(Math.floor(y - 0.35) * grid.w + Math.floor(x + d))).find(Boolean); if (!it) continue;
+    const g = join(it); g.limbs.push(['boa', x, y - z, Math.max(0, Math.min(1, (z - 0.6) / 0.4))]);
+    if (!set) continue;
+    g.boa = [x, y - z]; list.push({ host: it, over: g, x: it.x, y: it.y + 0.0009 }); riding.set(e, { y: it.y + 0.0007, it, row: () => spot(it, x, y - z)[1] - 5 });
+  }
+  return riding;
 }
 // put(dibujo): lo pone igual que a su árbol, con el mismo viento. lean(fila): cuánto se corrió esa fila, en píxeles.
 export function drawGuests(ctx, grid, cam, vw, vh, g, timeMs, put, lean) {
   const it = g.host, img = imgOf(it), bare = isBare(it.k[1]), t = TILE * cam.z, u = t / 16, bark = barkTones(it.k[0], it.k[1]), nests = [], clear = [], tufts = [];
   const moved = b => ({ ...cam, x: cam.x + lean(b) }), Q = v => Math.round(v), fa = it.fa ?? 1, leaves = (o, k = 1) => { ctx.globalAlpha = fa * k; put(o); ctx.globalAlpha = 1; };   // si la copa se aclara porque pasa alguien por detrás, el nido y los que están en ella no
+  if (g.over) {                                                            // las hojas por delante de la boa: le tapan un poco los costados, no el ovillo
+    const [a, b] = spot(it, ...g.over.boa).map(v => Math.round(v - 1)), [hw, up, down] = BODY.boa;
+    owns(COVER); leaves(memo(img, `s${a},${b}`, () => leavesOver(img, [], [[a, b + (down - up) / 2, hw - 0.5, (up + down) / 2]], [[a - hw, b, 2.8], [a + hw + 0.5, b - 1, 2.6], [a + 1, b + 2, 2], [a - 3, b - up - 0.5, 1.8]], bare))); owns(null); return;
+  }
+  const limb = (k, a, b, al) => {
+    const X = Math.round(a), Y = Q(b) - (k === 'jaguar' ? 2 : 0), [W, ext, drop] = LIMB[k]; if (!(al > 0) || Math.abs(X - pixelsOf(img).w / 2) > pixelsOf(img).w * 0.44) return;
+    ctx.globalAlpha = Math.max(fa, 0.75) * al; put(memo(img, `r${k}${X},${Y}`, () => limbIn(img, bark, X, Y, W, ext, drop, bare))); ctx.globalAlpha = 1;
+  };
+  for (const [k, x, y, al] of g.limbs) { const [a, b] = spot(it, x, y).map(v => v - 1); if (k === 'boa' && al >= 1) leaves(memo(img, `h${Q(a)},${Q(b)}`, () => gap(img, Q(a), Q(b) - 3, 9, 6.5, 0.7))); limb(k, a, b, al); }
   for (const n of g.nests) {
     const [a, b] = spot(it, n[1], n[2]).map(v => v - 1), { rx, ry, deep } = KIND[n[0]] ?? { rx: 10.4, ry: 2.7, deep: 9 };
     nests.push([Q(a), Q(b), rx / 2, ry / 2, deep / 2]);
@@ -126,6 +187,11 @@ export function drawGuests(ctx, grid, cam, vw, vh, g, timeMs, put, lean) {
       leaves(memo(img, `w${c.k}${two(a)},${two(b)}`, () => gap(img, two(a), two(b) + (down - up) / 2, hw + 2.5, (up + down) / 2 + 2, 0.72)), Math.min(1, rest / 700));
     }
     if (rest > 0 && (c.k === 'toucan' || c.k === 'monkey') && !bare) tufts.push([two(a) + (hash(two(a), 5, 3) < 0.5 ? -1 : 1), two(b) + 1, 1.7]);   // unas hojas le tapan las patas
+    // sin hojas abajo (un pelado, un baobab, el borde de la copa) quedaría en el aire o pegado al tronco: le sale su rama. El jaguar, siempre
+    if (LIMB[c.k] && rest > 0 && branchy(grid, Math.floor(it.y) * grid.w + it.x) && !nests.some(n => Math.abs(n[0] - a) < n[2] && Math.abs(n[1] - b) < 6)) {
+      const x = two(a), y = two(b), p = pixelsOf(img), leafy = q => { const c = p.px[(y + 1) * p.w + x + q]; return c >>> 24 > 200 && !bark.includes(c); };
+      if (c.k === 'jaguar' || bare || it.k[0] === 'baobab' || ![-2, 0, 2].every(leafy)) { limb(c.k, x, y, Math.min(1, c.k === 'jaguar' ? 1 : rest / 700)); if (c.k === 'jaguar' && !bare) tufts.push([x - hw, y + 1, 2.6], [x + hw + 1, y, 2.4], [x + 1, y + 2, 1.9]); }
+    }
     c._bough = c.k === 'sloth' && !c.climb && c.s !== 'poo';
     if (c._bough) {                                                          // su rama
       const X = Math.round(a / 3) * 3, Y = Q(b), r = memo(img, `b${X},${Y}`, () => boughIn(img, bark, X, Y));
