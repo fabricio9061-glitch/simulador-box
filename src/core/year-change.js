@@ -1,13 +1,13 @@
-// Partidas de cuando el año duraba 24 días (hasta la v466): al abrirlas se pasan al calendario de ahora, una sola vez, y nadie nota el cambio.
+// Partidas de cuando el año duraba 24 días (hasta la v467): al abrirlas se pasan al calendario de ahora, una sola vez, y nadie nota el cambio.
 //
 // Solo se tocan las vidas que se miden en años (las criaturas chicas y las del mar): el mono que tenía 6 años de 11 sigue teniendo 6 de 11, aunque
 // ahora eso sean menos días. Sin esto, al abrir la partida casi todas tendrían de golpe el triple de su edad y morirían de viejas la misma noche.
 // Las personas, los animales grandes, los insectos, los embarazos y los huevos se miden en días: quedan como estaban.
 import { TICKS_PER_DAY } from './time.js';
-import { OLD_YEAR_DAYS, YEAR, YEAR_DAYS } from './calendar.js?v=467';
+import { OLD_YEAR_DAYS, YEAR, YEAR_DAYS } from './calendar.js?v=468';
 
 const IN_DAYS = new Set(['bee', 'ant', 'termite', 'fly', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'maggot', 'beetle', 'spider', 'dragonfly', 'nymph', 'isoca', 'torito', 'stranded', 'ring', 'fish']);
-const COUNTERS = ['bredYear', 'lastNest', 'nestYear', 'laidY', 'mateY', 'pickY'];   // «en qué año crió por última vez»: el número del año
+const COUNTERS = ['bredYear', 'lastNest', 'nestYear', 'laidY', 'mateY', 'pickY', 'spawned'];   // «en qué año crió por última vez»: el número del año
 const LONG = new Set(['orca', 'whale', 'seaotter', 'urchin', 'clam']);    // sus embarazos y puestas sí van en años
 
 export const livesYears = c => !IN_DAYS.has(c.k) && c.agemax >= 2 * YEAR;   // en su ficha la edad va en años (los demás, en días)
@@ -29,7 +29,7 @@ export function changeYear(save) {
     if (LONG.has(c.k)) for (const f of ['preg', 'calved', 'restUntil', 'due', 'bred', 'laid']) if (Number.isFinite(c[f]) && c[f]) c[f] = back(c[f]);
   }
   const cs = save.critters?.cs;
-  if (cs) { count(cs, ['year']); for (const q of cs.turtleYouth ?? []) count(q, ['y']);  }
+  if (cs) { count(cs, ['year', 'coralIn']); for (const q of cs.turtleYouth ?? []) count(q, ['y']);  }
   for (const n of save.grid?.swallowNests ?? []) count(n, COUNTERS);
   for (const [, b] of save.world?.stores?.Brain ?? []) count(b, ['denYear']);
   save.yearDays = YEAR_DAYS;
