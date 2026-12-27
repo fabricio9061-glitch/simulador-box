@@ -1,10 +1,10 @@
 // Dibujo de panales e insectos (las flores, en flowers.js; los hormigueros son parte del suelo, en diggings.js), a la misma escala de píxel que el resto del arte (16 píxeles por casilla).
 // Los insectos se ven solo de cerca.
 import { isTall } from '../world/flower-room.js';
-import { TILE } from './terrain-render.js?v=414';
+import { TILE } from './terrain-render.js?v=416';
 import { HD_Z } from './hd.js';
 import { outlined } from './sprites.js';
-import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame, dragonFrame, nymphFrame } from './bug-frames.js?v=414';
+import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame, dragonFrame, nymphFrame } from './bug-frames.js?v=416';
 import { termiteBody } from './termites.js';
 import { onWall } from '../world/termites.js';
 import { FLOWERS, BUTTERFLIES, HIVE_AT, bloomOf } from '../world/insects.js';
@@ -141,7 +141,7 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
       }
       const seg = (q, h, w, c) => R(x + (f > 0 ? q : -q - w) * s, y - h * s, w * s, 1.1 * s, c);   // panza con brillo, cintura, pecho, cabeza y antena
       seg(-2, 0.8, 1.4, '#40221a'); seg(-1.7, 0.9, 0.6, '#7c4a34'); seg(-0.6, 0.5, 1.1, '#56301f'); seg(0.6, 0.9, 1, '#40221a'); R(x + (f > 0 ? 1.6 : -2.1) * s, y - 1.5 * s, 0.5 * s, 0.6 * s, '#56301f');
-      if (b.carry) R(x - 0.5 * s, y - 1.4 * s, s, s, CRUMB[b.a.target?.kind] ?? '#e0c890');
+      if (b.carry) R(x - 0.5 * s, y - 1.4 * s, s, s, b.grub ? '#f2e8c8' : CRUMB[b.a.target?.kind] ?? '#e0c890');
       return;
     }
     const sx = cam.x + b.rx * t, gy = cam.y + b.ry * t;

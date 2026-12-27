@@ -14,7 +14,7 @@ JavaScript puro con módulos ES. No hay dependencias, compilación ni pruebas un
 | `src/systems/` | Lo que corre para todos: hambre, edad, movimiento, crías, muerte |
 | `src/render/` | Todo el dibujo |
 | `src/audio/` | Música, voces y sonidos, hechos con código |
-| `src/ui/` | Herramientas, menú e íconos (`icons-land.js`: los de Terreno y Ver, hechos con los dibujos del mapa; `icons-town.js`: los edificios de verdad a la mitad; `icons.js`: los chicos) |
+| `src/ui/` | Herramientas, menú e íconos (`icons-land.js`: los de Terreno y Ver, hechos con los dibujos del mapa; `icons-nature.js`: nidos y flores; `icons-town.js`: los edificios de verdad a la mitad; `icons.js`: los chicos) |
 | `herramientas/` | Pruebas automáticas, y el dibujo del ícono (`icono/`) |
 | `escritorio/` | El programa de Windows (Electron) y cómo se arma |
 
@@ -46,6 +46,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Arrimarse a la comida antes de morder | `ai/reach.js` (animales grandes y aldeanos), `world/bite.js` (criaturas chicas y comida al nido) |
 | La mosca con la lluvia y el agua (y qué flota para los peces) | `world/fly-water.js` |
 | La larva de mosca, en la carne y en el agua | `world/maggots.js` |
+| La libélula y su cría | `world/dragonflies.js` |
 | Qué madrigueras molestan, quién quiere taparlas y cómo lo hacen | `world/den-trouble.js` (`harm` en cada madriguera u osera, `brain.hole`, `village.holeParty`), `ai/jobs/fill-jobs.js` (FillDen). La boca tapada es `grid.filled` |
 | Defender la comida, esperar las sobras | `ai/spoils.js` |
 | El genio: enojo, miedo, rencor y costumbre; la madre que defiende a su cría, el jabalí bravo, los duelos entre machos | `ai/temper.js` (v347). `brain.ire` es lo que siente ahora y por quién (no se guarda en la partida); `brain.folk`, lo que recuerda de cada persona o animal. Los grandes lo resuelven con las tareas `Threaten`, `Charge` y `LeadAway`; las criaturas chicas, con `c.wrath` en `temperStep`. Cuánto le importa la cría a cada especie y cuánto le molesta que se le arrimen está en `TEMPER` |
@@ -78,7 +79,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Forma de la sierra y del volcán (sin pintar) | `mountain.js`, `coneShape` de `volcano.js` |
 | Cráter y borde amarillo del volcán, lava, boca de las cuevas, orden y destello de las piedras | `volcano.js`, `lava.js`, `caves.js`, `ores.js` |
 | Cuerpo físico y luz de los animales | `body.js` (se mueve), `flesh.js` (lo pinta), `pixel-light.js`, `rig-kit.js` |
-| Animales de lejos, íconos y retrato de la ficha | `beastFrame` de `beasts.js` (los grandes), `portrait.js` (los chicos) |
+| Animales de lejos, íconos y retrato de la ficha | `beastFrame` de `beasts.js` (los grandes), `portrait.js` (los chicos), `bug-portraits.js` (insectos y krill) |
 | Mamíferos y otros grandes | `beasts.js`, `bodies.js`, `primate.js` |
 | Aves, agua, playa, insectos | `avian.js`, `rig-heron.js`, `young.js` (pichones), `feathers.js` (alas), `from-above.js` (peces, tiburón, tortuga marina y ballena nadando, desde arriba; cómo giran: `world/steer.js`), `fish.js` (peces de costado), `swimmers.js`, `rig-water.js`, `whale.js`, `shore-bodies.js` (rana y cangrejo), `sea-turtle.js` y `tortoise-body.js` (con el caparazón de `carapace.js`), `insects.js` y `bug-frames.js` |
 | Aldeanos | `rig-human.js` (`humanRig` el que se mueve, `humanFrame` quieto, `humanFar` de lejos) |
@@ -254,12 +255,20 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - La madriguera que deja vacía la heredan otros: `emptyHole` en `world/warren.js` y `pickDen` en `world/fox-den.js`. Pasa a ser de la especie nueva, con `was: 'aardvark'` para que se siga dibujando grande.
 - **Trampa:** el que se escondió por un susto (`Flee`) volvía a esperar mientras viera al cazador, aunque estuviera echado a diez casillas, y pasaba el día sin comer. Ahora solo espera si está cerca.
 
+### Las libélulas (`world/dragonflies.js`, v416)
+
+- La cría (`k: 'nymph'`, bajo el agua, en la laguna `L`) y la adulta (`k: 'dragonfly'`) son el mismo objeto de `grid.bugs`: al salir del agua cambia de `k` y conserva carácter, memoria y familia. `post` es la orilla del macho y `POST` su radio.
+- La cría quieta casi no la notan los peces (`wriggler`, distancia por 4,5), y deja de buscar larvas de mosca cuando en la laguna quedan menos de 16. Si se afloja cualquiera de las dos, en pocos días se extingue una de las dos especies.
+- Si no queda ninguna por unos días, llegan tres volando de afuera (`dfCame`).
+
 ### Las larvas de mosca (`world/maggots.js`, v412)
 
 - Los huevos (`grid.bugLife.flyEggs`) ya no se vuelven moscas: de cada uno sale una larva (`k: 'maggot'` en `grid.bugs`). `wet` dice si vive en el agua (`L`: qué laguna) o en la carne (`home`: qué cadáver). Al hacerse mosca pasa el mismo carácter, la memoria y la familia.
-- **Lo que las frena es la comida.** Las que están juntas se reparten lo que hay (`TILE_ROOM`, `meatRoom`): apretadas, crecen lento y se mueren de hambre. La hembra prueba antes de poner (`roomAt` en `flies.js`) y si ya está lleno se guarda los huevos. Antes solo miraba si había algas, y los huevos de un cadáver que ya no estaba nacían igual: con aldeanos se llegaba a mil moscas en dos semanas.
+- **Lo que las frena es la comida.** Las que están juntas se reparten lo que hay (`TILE_ROOM`, `meatRoom`): apretadas, crecen lento y se mueren de hambre. **Trampa (v416):** hasta la v415 no se moría casi ninguna: para seguir viva alcanza con un bocado de cada cuatro turnos (`BURN`), y con 8 lugares por casilla eso daba para más de 30 larvas juntas. Ahora manda `SHARE`: si se cambia el gasto o lo que llena un bocado, hay que rehacer la cuenta. La hembra prueba antes de poner (`roomAt` en `flies.js`) y si ya está lleno se guarda los huevos. Antes solo miraba si había algas, y los huevos de un cadáver que ya no estaba nacían igual: con aldeanos se llegaba a mil moscas en dos semanas.
 - Los peces y los renacuajos las reciben por laguna en `P.grubs` (`pond-life.js`). La que cuelga quieta casi no se nota, y los peces grandes no entran al agua más baja. Si se afloja eso, se las comen todas y se quedan sin moscas las ranas, los murciélagos y las golondrinas.
 - **Que no se extingan:** cuando en una laguna quedan menos de 12 larvas los peces solo notan las que tienen encima, y cuando quedan menos de 9 moscas (`lone`) pasan casi todo el rato posadas en el pasto (`rest`). Una mosca posada no la buscan ni las ranas ni los que cazan volando: quien agregue un cazador tiene que respetarlo.
+- Al guardar, los cadáveres cambian de número: `rehome` vuelve a anotar las larvas y los huevos en la carne que tienen debajo. Sin eso no se contaban, y las moscas ponían otra tanda encima.
+- **Al revés, si sobran:** con más de 20 en una laguna los peces miran más lejos y los grandes van a la orilla (`many` en `wriggler`). En tierra, la hormiga exploradora las siente a dos casillas (`antHunt`), y la fila que va a un cadáver se lleva larvas y huevos (`antTakes`).
 - Cualquier función que recorra `grid.bugs` buscando comida tiene que saltear las que están bajo el agua (`inWaterBug`).
 
 ### Los elefantes (`ai/elephants.js`, v377)
@@ -449,7 +458,7 @@ No hay archivos de audio: cada sonido se calcula una vez en un hilo aparte (`wor
 3. Si es grande, `data/species.js`; si es chica, su archivo en `world/`, sumado a `world/critters.js`. La tortuga de tierra (v231, `world/tortoises.js`) es un buen ejemplo.
 4. Cuerpo en `render/` con `body.js`: adulto, cría, dormido, muerto (`dead.js`) y elegido.
 5. Mente, sed, crías, olor, fuego, inundación y restos: buscá otra especie parecida con `grep -rn "'turtle'" src` y revisá cada lugar donde aparece.
-6. Botón en `ui/tools.js`, ícono (los grandes salen solos de su cuerpo; los chicos, sumándolos a `POSE` de `render/portrait.js`), grupo en `render/chart.js`, ficha.
+6. Botón en `ui/tools.js`, ícono (los grandes salen solos de su cuerpo; los chicos, sumándolos a `POSE` de `render/portrait.js`; un insecto, a `BUGS` de `render/bug-portraits.js`), grupo en `render/chart.js`, ficha.
 7. Simular un año en tres semillas: tiene que comer, criar y ser cazada.
 
 ### El cerdolí y las cruzas (v338)

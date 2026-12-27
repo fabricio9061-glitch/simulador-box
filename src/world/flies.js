@@ -12,7 +12,7 @@ import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
 import { ringOf } from './critters.js';
 import { algaeOf } from './algae.js';
-import { newMaggot, meatRoom, BODY } from './maggots.js';
+import { newMaggot, meatRoom, rehome, BODY } from './maggots.js';
 import { spot } from './pond-life.js';
 import { coldTile } from './bug-cold.js';
 import { settle, takesCover, rainHit, shelter, overWater } from './fly-water.js';
@@ -193,6 +193,7 @@ export function flyLife(w, grid, rng, tick, env) {
   }
   const flies = bugs.filter(b => b.k === 'fly' && !b.gone && b.s !== 'float');
   const larvae = new Map(), grubs = bugs.filter(b => b.k === 'maggot' && !b.gone && b.s !== 'pupa');   // huevos y larvas que ya hay en cada lugar
+  for (const o of [...grubs, ...eggs]) if (!o.wet && !o.done && (o.home?.t === 'carcass' ? !w.has(o.home.e, 'Carcass') : !o.home)) rehome(w, o);   // recién abierta la partida: siguen siendo de la carne que tienen debajo
   for (const b of grubs) { const k = homeKey(b.home); if (k) larvae.set(k, (larvae.get(k) ?? 0) + 1); }
   for (const e of eggs) if (!e.done) { const k = homeKey(e.home); if (k) larvae.set(k, (larvae.get(k) ?? 0) + e.n); }
   const mob = new Map(); for (const b of flies) if (b.home?.t === 'shore') mob.set(b.home.L, (mob.get(b.home.L) ?? 0) + 1);

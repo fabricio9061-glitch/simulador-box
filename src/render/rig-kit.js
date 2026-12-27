@@ -3,8 +3,8 @@
 // trozos de sprite), el borde oscuro, los relojes al azar de cada criatura y el seguimiento de cuánto se movió.
 // Todo mira a la derecha; al dibujar se da vuelta si mira a la izquierda. Una casilla son 32 píxeles del dibujo.
 import { HDPAL } from './critter-art.js';
-import { rgba } from './rig.js?v=414';
-import { lightAndOutline } from './pixel-light.js?v=414';
+import { rgba } from './rig.js?v=416';
+import { lightAndOutline } from './pixel-light.js?v=416';
 
 export const C = HDPAL;
 export const TAU = Math.PI * 2, PI = Math.PI;
@@ -15,7 +15,15 @@ export const q = (v, n = 10) => Math.round(v * n) / n;                  // redon
 
 // ---- el lienzo ----
 const BW = 152, BH = 152, buf = new Uint32Array(BW * BH);
-let FW = 0, FH = 0, shear = 0, sx0 = 0, OX = 0, OY = 0;
+let FW = 0, FH = 0, shear = 0, sx0 = 0, OX = 0, OY = 0, Z = 1;
+// Retrato con lupa (s.zoom en bake): el mismo cuerpo, pintado al doble con el punto fino. Las formas (flesh, voval, limb, line, oval)
+// se calculan de nuevo a ese tamaño, así no quedan cuadrados grandes; lo suelto (un ojo, una pluma) va en bloquecitos.
+export const lens = () => Z;
+export function fine(f) {                                                 // f(k) pinta en puntos finales: hay que darle todo multiplicado por k
+  const k = Z, x = OX, y = OY, s = sx0;
+  Z = 1; OX *= k; OY *= k; sx0 *= k;
+  try { return f(k); } finally { Z = k; OX = x; OY = y; sx0 = s; }
+}
 // Origen del dibujo: para lienzos más grandes que el cuerpo (una lanza larga), el cuerpo se dibuja corrido (x, y).
 export function origin(x = 0, y = 0) { OX = x; OY = y; }
 function fill(x, y, w, h, c) {
@@ -27,6 +35,7 @@ function fill(x, y, w, h, c) {
 }
 // Rectángulo (con la inclinación puesta, cada columna baja o sube según lo lejos que está de la columna sx0).
 export function R(x, y, w, h, c) {
+  if (Z > 1) { fine(k => R(x * k, y * k, w * k, h * k, c)); return; }
   x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
   if (w <= 0 || h <= 0 || !c) return;
   if (!shear) { fill(x, y, w, h, c); return; }
@@ -37,17 +46,20 @@ export function tilt(k, x = 0) { shear = k; sx0 = x; }
 export const px = (x, y, c) => R(x, y, 1, 1, c);
 // Un píxel suelto ya convertido a entero (tones() de pixel-light.js), y leer el que hay: para las partes con luz (flesh.js).
 export function put(x, y, v) {
+  if (Z > 1) { fine(k => { x = Math.floor(x * k); y = Math.floor(y * k); for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) put(x + i, y + j, v); }); return; }
   if (shear) y += Math.round(shear * (x - sx0));
   x = Math.floor(x + OX); y = Math.floor(y + OY);
   if (x >= 0 && y >= 0 && x < FW && y < FH) buf[y * BW + x] = v;
 }
 export function peek(x, y) {
+  if (Z > 1) return fine(k => peek(x * k, y * k));
   if (shear) y += Math.round(shear * (x - sx0));
   x = Math.floor(x + OX); y = Math.floor(y + OY);
   return x >= 0 && y >= 0 && x < FW && y < FH ? buf[y * BW + x] : 0;
 }
 export function blob(x, y, w, h, c) { R(x + 1, y, w - 2, h, c); R(x, y + 1, w, h - 2, c); }
 export function oval(cx, cy, rx, ry, c) {                                // óvalo lleno con centro (cx, cy)
+  if (Z > 1) { fine(k => oval(cx * k, cy * k, rx * k, ry * k, c)); return; }
   for (let j = Math.floor(cy - ry); j <= Math.ceil(cy + ry); j++) {
     const dy = (j + 0.5 - cy) / ry;
     if (dy * dy > 1) continue;
@@ -56,6 +68,7 @@ export function oval(cx, cy, rx, ry, c) {                                // óva
   }
 }
 export function line(x0, y0, x1, y1, c, w = 1) {
+  if (Z > 1) { fine(k => { const o = (k - 1) / 2; line(x0 * k + o, y0 * k + o, x1 * k + o, y1 * k + o, c, w * k); }); return; }
   const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))), o = (w - 1) / 2;
   for (let k = 0; k <= n; k++) R(Math.round(x0 + (x1 - x0) * k / n - o), Math.round(y0 + (y1 - y0) * k / n - o), w, w, c);
 }
@@ -92,6 +105,7 @@ export function stamp(rows, x, y, map = null, flip = false) {
 }
 // Triángulo lleno (un ala vista de costado: la base en el lomo y la punta que sube y baja).
 export function tri(x0, y0, x1, y1, x2, y2, c) {
+  if (Z > 1) { fine(k => tri(x0 * k, y0 * k, x1 * k, y1 * k, x2 * k, y2 * k, c)); return; }
   const a = Math.floor(Math.min(x0, x1, x2)), b = Math.ceil(Math.max(x0, x1, x2)), t = Math.floor(Math.min(y0, y1, y2)), u = Math.ceil(Math.max(y0, y1, y2));
   const e = (ax, ay, bx, by, x, y) => (bx - ax) * (y - ay) - (by - ay) * (x - ax);
   const area = e(x0, y0, x1, y1, x2, y2);
@@ -120,9 +134,10 @@ export function bake(s, key, w, h, paint, rim = null) {
   const ink = s.pick ? PICK : rim ? rgba(rim) : INK;
   if (s.out && s.ink === ink && (s.key === key || s.t - s.bt < 1 / (s.fps ?? 30))) return s.out;
   s.key = key; s.bt = s.t; s.ink = ink;
-  FW = w; FH = h; shear = 0; OX = OY = 0;
+  const zoom = s.zoom ?? 1; w *= zoom; h *= zoom;
+  FW = w; FH = h; shear = 0; OX = OY = 0; Z = zoom;
   for (let r = 0; r < h; r++) buf.fill(0, r * BW, r * BW + w);
-  paint();
+  try { paint(); } finally { Z = 1; }
   shear = 0; OX = OY = 0;
   const ow = w + 2, oh = h + 2;
   if (!s.out || s.out.width !== ow || s.out.height !== oh) {

@@ -8,25 +8,25 @@
 // · la cabeza mira alrededor, parpadean, respiran, se rascan, se acicalan, y cada una con sus propios tiempos al azar:
 //   nunca hay dos que hagan lo mismo a la vez.
 // critterRig(c, x, y, z, ms) da el cuadro de la criatura (un lienzo con su borde) y dónde apoyarlo; putRig lo dibuja.
-import { motion } from './rig-kit.js?v=414';
-import { charred } from './burning.js?v=414';
-import { marked } from './marks.js?v=414';
-import { monkeyBody } from './primate.js?v=414';
-import { monkeyBaby } from './monkey-baby.js?v=414';
-import { anteaterBaby } from './anteater-baby.js?v=414';
-import { nestling } from './young.js?v=414';
-import { anteaterDraw } from './rig-beasts.js?v=414';
-import { frogBody, crabBody } from './shore-bodies.js?v=414';
-import { scorpionBody } from './scorpion-body.js?v=414';
-import { turtleBody } from './sea-turtle.js?v=414';
-import { tortoiseBody } from './tortoise-body.js?v=414';
-import { fishDraw, sharkDraw, orcaDraw, chickDraw, babyDraw } from './rig-water.js?v=414';
-import { jaguarBody, caimanBody, anteaterBody } from './bodies.js?v=414';
-import { heronDraw } from './rig-heron.js?v=414';
-import { parrotBody, toucanBody } from './jungle-birds-body.js?v=414';
-import { slothBody } from './sloth-body.js?v=414';
-import { sealBody, penguinBody, polarBody } from './cold-bodies.js?v=414';
-import { duckBody, raptorBody, owlFly, owlPerch, swallowBody, batBody } from './avian.js?v=414';
+import { motion } from './rig-kit.js?v=416';
+import { charred } from './burning.js?v=416';
+import { marked } from './marks.js?v=416';
+import { monkeyBody } from './primate.js?v=416';
+import { monkeyBaby } from './monkey-baby.js?v=416';
+import { anteaterBaby } from './anteater-baby.js?v=416';
+import { nestling } from './young.js?v=416';
+import { anteaterDraw } from './rig-beasts.js?v=416';
+import { frogBody, crabBody } from './shore-bodies.js?v=416';
+import { scorpionBody } from './scorpion-body.js?v=416';
+import { turtleBody } from './sea-turtle.js?v=416';
+import { tortoiseBody } from './tortoise-body.js?v=416';
+import { fishDraw, sharkDraw, orcaDraw, chickDraw, babyDraw } from './rig-water.js?v=416';
+import { jaguarBody, caimanBody, anteaterBody } from './bodies.js?v=416';
+import { heronDraw } from './rig-heron.js?v=416';
+import { parrotBody, toucanBody } from './jungle-birds-body.js?v=416';
+import { slothBody } from './sloth-body.js?v=416';
+import { sealBody, penguinBody, polarBody } from './cold-bodies.js?v=416';
+import { duckBody, raptorBody, owlFly, owlPerch, swallowBody, batBody } from './avian.js?v=416';
 
 const DRAW = { seal: sealBody, penguin: penguinBody, polar: polarBody, parrot: parrotBody, toucan: toucanBody, sloth: slothBody, monkey: (c, s, t, o) => (c.young && c.mom ? monkeyBaby : monkeyBody)(c, s, t, o), duck: duckBody, owl: (c, s, t, o) => c.young && c.nest ? nestling(c, s, t) : (c.s === 'perch' || c.s === 'eat' || c.s === 'roost' ? owlPerch(c, s, t, o) : owlFly(c, s, t)), eagle: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), vulture: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), heron: (c, s, t, o) => (c.young && c.nest ? nestling : heronDraw)(c, s, t, o),
   swallow: (c, s, t, o) => (c.young && c.inNest && c.s === 'roost' ? nestling : swallowBody)(c, s, t, o), fish: fishDraw, shark: sharkDraw, orca: orcaDraw, bat: batBody, jaguar: jaguarBody, anteater: (c, s, t, o) => (c.young && c.mom && c.mom.carry ? anteaterBaby : anteaterBody)(c, s, t, o), frog: frogBody, crab: crabBody, scorpion: scorpionBody, turtle: turtleBody, tortoise: tortoiseBody, caiman: caimanBody };
@@ -42,7 +42,7 @@ export function critterRig(c, x, y, z, timeMs, o) {
   if (!f) return null;
   const t = timeMs / 1000, s = motion(c, x, y, z, t);
   if (o?.size && PACED.has(c.k)) s.step /= o.size * (c.young ? KID[c.k] ?? 1 : 1);   // un animal dibujado más chico da más pasos para el mismo camino: si no, los pies patinan
-  s.fps = o?.fps ?? 30; s.pick = o?.pick === c;
+  s.fps = o?.fps ?? 30; s.pick = o?.pick === c; s.zoom = o?.zoom ?? 1;
   // en qué está su atención (lo que vio u oyó, critter-mind.js): adelante o atrás, según hacia dónde mira el dibujo
   const L = c.look, tick = o?.tick;
   s.att = L && tick != null && tick < L.until && Math.abs(L.x - c.x) + Math.abs(L.y - c.y) > 0.3 ? { behind: (L.x - c.x) * (c.face ?? 1) < -0.25 } : null;

@@ -352,9 +352,16 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 ![Tortugas, antes y ahora, v263](img/tortugas-antes-y-ahora.jpg)
 
 - **Ballena de costado** (salto, asomada, varada, ícono): el borde entre lomo, costado y panza lo tuerce `tuft`; vientre con manchas claras; hocico redondo.
-- **Insectos** (`render/bug-frames.js`): cuadros hechos píxel por píxel, porque miden de 5 a 12. Cabeza, tórax y abdomen de tonos distintos y un píxel de luz arriba. En los íconos van al triple, enteros.
+- **Insectos** (`render/bug-frames.js`): cuadros hechos píxel por píxel, porque miden de 5 a 12. Cabeza, tórax y abdomen de tonos distintos y un píxel de luz arriba. Eso es solo para el mapa.
+- **Retratos de bichos** (`render/bug-portraits.js`, v415): para el menú y la ficha se dibujan de cerca, hasta 38 puntos de ancho, con `flesh`, `voval` y patas con rodilla. Nunca agrandar el cuadro del mapa: al triple parecía otro juego. Los colores son los del mapa.
+- **Punto fino** (v415): un animal cuyo ícono mide 20 puntos o menos no se agranda; `fitIcon` le pide el mismo cuerpo con `zoom` 2 y las formas se vuelven a calcular a ese tamaño (`fine` en `rig-kit.js`).
+- **Nidos y flores** (`ui/icons-nature.js`, v415): 40x40 sobre un terrón, como los de Terreno; el termitero y las flores son los del mapa.
+
+![Menú antes y desde la v415](img/menu-antes-y-ahora.png)
+
 
 - **Las termitas** (v414, `termiteBody` en `render/termites.js`): la obrera pálida, de panza gorda y cabeza ámbar; el soldado más largo, con la cabeza grande color óxido y las mandíbulas afuera; las que fundan, marrones, con alas mientras vuelan. Se ve lo que llevan: una brizna o una bolita de barro. En la pared se dibujan de espaldas.
+- **Las libélulas** (v416, `dragonFrame` y `nymphFrame` en `bug-frames.js`): el macho azul y la hembra verdosa, con cuatro alas de vidrio que titilan al volar y quedan abiertas al posarse. La cría es barro oliva, con tres puntas en la cola, y crece de tamaño. La piel vacía queda pegada al tallo. En el menú, el retrato de `bug-portraits.js`.
 - **Las larvas de mosca** (v412, `grubFrame`, `wrigglerFrame` y `grubPupaFrame` en `bug-frames.js`): en la carne, blancas y gorditas, con la onda que les corre por el lomo; se dibujan encima del cuerpo, no antes. En el agua cuelgan cabeza abajo, color barro y algo transparentes, y se doblan al nadar. Crecen de tamaño según lo que comieron. La pupa es un barrilito marrón con anillos.
 
 ## Aldeanos (v248)
@@ -448,7 +455,7 @@ El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redo
 - **PC:** barra baja pegada al borde de abajo con seis botones (Mover, Terreno, Vida, Civilizaciones, Divinidad, Ver), cada uno del ancho de su nombre. Cualquier pestaña la abre a todo el ancho y con el mismo alto: manija, un renglón (buscador, pincel o ayuda) y las fichas en una sola fila que se desliza (rueda o flechas; la manija las muestra todas). `--barh` es su alto real. Reloj y velocidad arriba a la izquierda, censo y engranaje arriba a la derecha, ficha abajo a la derecha.
 - **Celular:** una sola barra arriba y un panel bajo pegado al borde, con el mismo renglón y la misma fila en todas las pestañas. Respetar los bordes seguros del teléfono (`--sl`, `--sr`, `--st`, `--sb`).
 - **Fichas (v336): una sola para todo**, `setPanel` de `ui/card.js`, 320 px de ancho en PC. De arriba a abajo: retrato con nombre y un renglón, etiquetas, qué hace (ámbar), cuadros (ícono de línea, número y una palabra: "Flaco", "Descansado"; borde amarillo si preocupa) y secciones plegables de una línea. De a tres cuadros por renglón, sin dejar uno suelto. Las barras largas (`stat`) van solo adentro de una sección. Plegada en el celular: los cuatro primeros cuadros, sin la palabra.
-- Íconos: 12x12 en `ui/icons.js`, 24x24 en `ui/icons-hd.js`, 32x24 en `ui/icons-life.js`.
+- Íconos: 12x12 en `ui/icons.js`, 24x24 en `ui/icons-hd.js`, 32x24 en `ui/icons-life.js` (solo lo que no tiene retrato).
 - Rechazado: azul marino con violeta y amarillo, carteles en el medio de la pantalla, demasiados íconos.
 
 <img src="img/isla-celular.jpg" width="300" alt="La isla en el celular, v230">

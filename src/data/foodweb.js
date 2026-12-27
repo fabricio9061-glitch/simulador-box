@@ -35,7 +35,7 @@ export const FOODWEB = {
   hopper: { name: 'Saltamontes', level: 1, eats: ['pasto'], bug: true },
   cricket: { name: 'Grillo', level: 1, eats: ['pasto'], bug: true },
   termite: { name: 'Termita', level: 1, eats: ['pasto'], bug: true },
-  ant: { name: 'Hormiga', level: 1, eats: ['semillas', 'carroña', 'bayas'], bug: true },
+  ant: { name: 'Hormiga', level: 1, eats: ['semillas', 'carroña', 'bayas', 'maggot'], bug: true },
   // 2 · comen bichos o presas chicas
   chicken: { name: 'Gallina', level: 2, eats: ['semillas', 'cultivos', 'butterfly', 'fly', 'dragonfly', 'ant', 'termite', 'hopper', 'cricket', 'caterpillar', 'bayas', 'maggot'] },   // la mosca, cuando está posada
   duck: { name: 'Pato', level: 2, eats: ['algas', 'tadpole', 'carpa', 'pezsol', 'huevas', 'frog', 'fly', 'ant', 'hopper', 'cricket', 'caterpillar', 'maggot', 'nymph'] },

@@ -5,7 +5,7 @@
 // saltan si alguien se acerca y las gallinas se los comen. Los osos asaltan panales y los aldeanos sacan miel.
 // Los insectos son livianos (no son entidades), pero nacen de huevos que ponen sus padres (ver insect-life.js) y se
 // guardan con la partida, igual que flores, panales y hormigueros.
-import { maggotStep, maggotLife, maggotText, inWaterBug } from './maggots.js';
+import { maggotStep, maggotLife, maggotText, inWaterBug, antTakes, looseGrub } from './maggots.js';
 import { nymphStep, dragonStep, dragonLife, dragonText, spook } from './dragonflies.js';
 import { isTermite, TERMITE_GAP } from './savanna.js';
 import { pounceOn } from './bite.js';
@@ -777,7 +777,7 @@ export function bugInfo(grid, best) {
   if (best.k === 'bee') return `<strong>Abeja obrera</strong>${DOING.bee[best.s] ?? ''} · Vive en ${the(best.hv.name)}: junta néctar de las flores para hacer miel; si molestan el panal, pica`;
   if (best.k === 'butterfly') return `<strong>${BUTTERFLIES[best.c].name}</strong>${butterflyDoing(grid, best)} · Toma néctar y de paso poliniza las flores. Vive pocos días; posada, la cazan las ranas, los patos, las gallinas y las golondrinas`;
   if (best.k === 'ant') return best.s === 'wing' ? `<strong>Reina alada</strong>Vuelo nupcial: sale del ${best.a.name} a fundar un hormiguero nuevo`
-    : `<strong>Hormiga obrera</strong>Del ${best.a.name} · ${best.s === 'swarm' ? '¡defendiendo el hormiguero!' : best.sc ? (best.sc.back ? (best.sc.found ? 'encontró comida: vuelve dejando rastro' : 'vuelve al nido sin nada') : 'explorando sola, buscando comida') : best.carry ? `llevando ${FOOD_OF[best.a.target?.kind] ?? 'comida'} al hormiguero` : best.a.target ? `yendo a buscar ${FOOD_OF[best.a.target.kind]}` : 'explorando'}`;
+    : `<strong>Hormiga obrera</strong>Del ${best.a.name} · ${best.s === 'swarm' ? '¡defendiendo el hormiguero!' : best.sc ? (best.sc.back ? (best.grub ? 'cazó una larva de mosca y la lleva al nido' : best.sc.found ? 'encontró comida: vuelve dejando rastro' : 'vuelve al nido sin nada') : best.sc.grub ? 'sintió una larva de mosca: va a buscarla' : 'explorando sola, buscando comida') : best.carry ? `llevando ${best.grub ? FOOD_OF.grub : FOOD_OF[best.a.target?.kind] ?? 'comida'} al hormiguero` : best.a.target ? `yendo a buscar ${FOOD_OF[best.a.target.kind]}` : 'explorando'}`;
   if (best.k === 'fly') return `<strong>Mosca</strong>${best.s !== 'float' && coldBug(best) ? coldBug(best) : best.s === 'float' ? '¡cayó al agua! Tiene las alas pegadas a la superficie y patalea para llegar a la orilla' : best.dryAt > (grid.tickNow ?? 0) ? 'salió del agua: se está secando las alas' : best.s === 'rest' ? (grid.weather === 'rain' ? 'escondida de la lluvia' : 'posada, quieta') : best.perch ? 'volando a esconderse' : best.home?.t === 'carcass' ? 'sobre un cadáver: come la carne y pone ahí sus huevos' : best.home?.t === 'herd' ? 'alrededor del ganado: le chupa el sudor y la sangre' : best.home?.t === 'shore' ? (best.why && Math.hypot(best.home.x - best.x, best.home.y - best.y) > 3 ? `volando a otra laguna a poner sus huevos: ${best.why === 'full' ? 'el agua de donde estaba ya tiene demasiadas larvas' : 'en el agua de donde estaba no quedan algas para las larvas'}` : best.sex === 'F' && best.sp ? 'en la nubecita de la orilla: ya se apareó y pone sus huevos en el agua, donde las larvas comen algas' : 'en la nubecita de la orilla: sus larvas crecen en el agua comiendo algas') : 'buscando dónde comer'} · Vive pocos días. La cazan las ranas, las golondrinas y los murciélagos; si cae al agua, se la comen los peces`;
   if (best.k === 'dragonfly' || best.k === 'nymph') return coldBug(best) && best.k === 'dragonfly' ? `<strong>Libélula</strong>${coldBug(best)}` : dragonText(grid, best, grid.tickNow ?? 0);
   if (best.k === 'maggot') return maggotText(best, grid.tickNow ?? 0);
@@ -807,7 +807,7 @@ export function releaseBugs(grid, kind, x, y, tick, rng = Math.random) {
 const ANT_NAMES = ['Hormiguero del Claro', 'Hormiguero Rojo', 'Hormiguero Grande', 'Hormiguero de la Loma', 'Hormiguero del Sendero', 'Hormiguero Viejo',
   'Hormiguero del Prado', 'Hormiguero Arenoso', 'Hormiguero Escondido', 'Hormiguero Negro', 'Hormiguero del Arroyo', 'Hormiguero Bajo', 'Hormiguero del Roble', 'Hormiguero Ruidoso'];
 const TERMITE_NAMES = ['Termitero del Llano', 'Termitero Rojo', 'Termitero Alto', 'Termitero de las Acacias', 'Termitero Viejo', 'Termitero Torcido', 'Termitero del Baobab', 'Termitero Solo', 'Termitero del Pastizal', 'Termitero de Barro', 'Termitero de la Sombra', 'Termitero Grande'];
-const FOOD_OF = { carcass: 'carne de un cadáver', berries: 'bayas', nectar: 'néctar', seeds: 'semillas' };
+const FOOD_OF = { grub: 'una larva de mosca', carcass: 'carne de un cadáver', berries: 'bayas', nectar: 'néctar', seeds: 'semillas' };
 export const ANTS_MAX = 40;
 export const anthillAt = (grid, x, y) => (grid.anthills ?? []).find(a => a.x === x && a.y === y) ?? (grid.anthills ?? []).find(a => a.x === x && a.y === y + 1 && !a.dead && isTermite(grid, a)) ?? null;   // la torre del termitero tapa también la casilla de atrás
 const mound = a => [a.x + 0.5, a.y + 0.55];
@@ -869,9 +869,10 @@ export function anthillText(a, termite = false) {
   return `<b>${a.name}</b> (${Math.round(a.ants)} ${termite ? 'termitas' : 'hormigas'} · ${doing} · comida guardada ${Math.floor(a.food)})`;
 }
 // Lo que encuentra una exploradora donde está parada (un paso alrededor), y qué vale más.
-const RICH = { seeds: 0, nectar: 1, berries: 2, carcass: 3 };
+const RICH = { seeds: 0, nectar: 1, berries: 2, grub: 2, carcass: 3 };
 function foodAt(w, grid, x, y) {
-  for (const e of w.query('Carcass', 'Position')) { const p = w.get(e, 'Position'); if (Math.hypot(p.x - x, p.y - y) < 1.6 && w.get(e, 'Carcass').meat > 1) return { kind: 'carcass', e, x: p.x, y: p.y }; }
+  for (const e of w.query('Carcass', 'Position')) { const p = w.get(e, 'Position'); if (Math.hypot(p.x - x, p.y - y) < 3 && w.get(e, 'Carcass').meat > 1) return { kind: 'carcass', e, x: p.x, y: p.y }; }
+  const g = looseGrub(grid, x, y, 1.8); if (g) return { kind: 'grub', b: g, x: g.x, y: g.y };
   let nectar = null;
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
     const tx = Math.floor(x) + dx, ty = Math.floor(y) + dy; if (!grid.inside(tx, ty)) continue;
@@ -894,8 +895,21 @@ function antTarget(w, grid, rng, a) {
 function targetAlive(w, grid, t) {
   if (!t) return false;
   if (t.kind === 'carcass') { if (!w.has(t.e, 'Carcass')) return false; const p = w.get(t.e, 'Position'); t.x = p.x; t.y = p.y; return w.get(t.e, 'Carcass').meat > 1; }
+  if (t.kind === 'grub') { t.x = t.b.x; t.y = t.b.y; return !t.b.gone && !t.b.aloft; }
   if (t.kind === 'berries') return grid.berries[t.i] >= 1;
   if (t.kind === 'nectar') return grid.nectar[t.i] > 0 && !!grid.flower[t.i];
+  return true;
+}
+// La exploradora que siente una larva o una pupa suelta: va, la agarra y la carga al nido. Si al lado había más, avisa y van las otras.
+function antHunt(grid, b, a, mx, my, tick) {
+  const S = b.sc;
+  if (S.back) { if (b.grub && Math.hypot(b.x - mx, b.y - my) < 0.06) { a.food = Math.min(30, a.food + 0.05); b.grub = b.carry = false; } return false; }
+  if (!S.grub && (tick + Math.floor((b.x + b.y) * 50)) % 20 === 0) S.grub = looseGrub(grid, b.x, b.y, 2.2);
+  const g = S.grub; if (!g) return false;
+  if (g.gone || g.aloft || g.wet || Math.hypot(g.x - b.x, g.y - b.y) > 3.5) { S.grub = null; return false; }
+  if (!fly(b, g.x, g.y, 0, 0.03)) return true;
+  die(g, 'hormiga'); b.grub = b.carry = true; S.grub = null; S.back = true;
+  const o = looseGrub(grid, b.x, b.y, 1.8); S.found = o ? { kind: 'grub', b: o, x: o.x, y: o.y } : null;
   return true;
 }
 function antStep(w, grid, rng, b, tick) {
@@ -910,6 +924,7 @@ function antStep(w, grid, rng, b, tick) {
     return;
   }
   if (b.s === 'lost') { if (fly(b, mx, my, 0, 0.03)) { b.s = 'walk'; b.p = 0; } return; }   // la dejaron lejos: vuelve derecho a su hormiguero
+  if (b.sc && antHunt(grid, b, a, mx, my, tick)) return;
   if (b.sc) { scoutStep(grid, rng, b, a, [mx, my], tick, (x, y) => foodAt(w, grid, x, y), (f, t) => f && (!t || t.kind === 'seeds' || RICH[f.kind] > RICH[t.kind] || (a.trail ?? 0) < 0.1)); return; }
   const t = a.target;
   if (!t) { b.dir = -1; b.p = Math.max(0, b.p - 0.05); }
@@ -917,13 +932,14 @@ function antStep(w, grid, rng, b, tick) {
     const dist = Math.max(1, Math.hypot(t.x - mx, t.y - my));
     b.p += b.dir * 0.018 / dist;
     if (b.p >= 1) {                                                      // llegó a la comida: carga un pedacito
-      b.p = 1; b.dir = -1; b.carry = true;
-      if (t.kind === 'carcass' && w.has(t.e, 'Carcass')) { const c = w.get(t.e, 'Carcass'); c.meat -= 0.03; c.rotAt -= 2; }
+      b.p = 1; b.dir = -1; b.carry = true; b.grub = false;
+      if (t.kind === 'carcass' && w.has(t.e, 'Carcass')) { if (rng() < 0.6 && antTakes(grid, t.e, rng)) b.grub = true; else { const c = w.get(t.e, 'Carcass'); c.meat -= 0.03; c.rotAt -= 2; } }   // de la carne se lleva las larvas y los huevos de mosca, que son más tiernos
+      else if (t.kind === 'grub') { if (t.b.gone || t.b.wet || t.b.aloft) b.carry = false; else { die(t.b, 'hormiga'); b.grub = true; } }
       else if (t.kind === 'berries') grid.berries[t.i] = Math.max(0, grid.berries[t.i] - 0.015);
       else if (t.kind === 'nectar') grid.nectar[t.i] = Math.max(0, grid.nectar[t.i] - 1);
     } else if (b.p <= 0) {                                               // de vuelta en el nido
       b.p = 0; b.dir = 1;
-      if (b.carry) { a.food = Math.min(30, a.food + (t.kind === 'seeds' ? 0.004 : 0.012)); b.carry = false; a.trail = Math.min(1, (a.trail ?? 0) + 0.035); }   // la que vuelve cargada refuerza el rastro
+      if (b.carry) { a.food = Math.min(30, a.food + (b.grub ? 0.05 : t.kind === 'seeds' ? 0.004 : 0.012)); b.carry = b.grub = false; a.trail = Math.min(1, (a.trail ?? 0) + 0.035); }   // la que vuelve cargada refuerza el rastro
     }
   }
   const tx = t ? t.x : mx, ty = t ? t.y : my, dx = tx - mx, dy = ty - my, d = Math.hypot(dx, dy) || 1;

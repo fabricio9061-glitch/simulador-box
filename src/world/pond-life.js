@@ -126,8 +126,11 @@ const isGrub = p => p.k === 'maggot' || p.k === 'nymph';
 const GRUB = new Set([0, PIRANHA, SOL, BAGRE]);
 function wriggler(grid, P, c, L, r = 1.6) {
   if (!P?.grubs || L.sea || (c.vf ?? 1) >= 0.97 || (c.k === 'pfish' && len(c) >= 0.45 && !GRUB.has(c.sp ?? 0))) return null;
-  let best = null, bd = r, n = 0; const big = c.k === 'pfish' && len(c) >= 0.45;
-  for (const o of P.grubs) { if (o.gone) continue; if (o.k === 'nymph' && !big && (o.g ?? 0) > 0.3) continue; if (o.L === c.L && o.k === 'maggot') n++; const d = Math.hypot(o.x - c.x, o.y - c.y) * (o.s === 'hang' || o.s === 'pupa' ? 1.8 : o.s === 'lurk' || o.s === 'eat' ? 4.5 : 1); if (d >= bd || (big && L.maxRank > 1 && rankOf(grid, L, tileI(grid, o.x, o.y)) <= 1)) continue; bd = d; best = o; }
+  let best = null, n = 0; const big = c.k === 'pfish' && len(c) >= 0.45;
+  for (const o of P.grubs) if (!o.gone && o.k === 'maggot') n++;
+  const many = n > 20; if (many) r *= 1.6;                                // y cuando hierve de larvas las buscan: miran más lejos y los grandes se arriman a la orilla
+  let bd = r;
+  for (const o of P.grubs) { if (o.gone) continue; if (o.k === 'nymph' && !big && (o.g ?? 0) > 0.3) continue; const d = Math.hypot(o.x - c.x, o.y - c.y) * (o.s === 'hang' || o.s === 'pupa' ? 1.8 : o.s === 'lurk' || o.s === 'eat' ? 4.5 : 1); if (d >= bd || (big && !many && L.maxRank > 1 && rankOf(grid, L, tileI(grid, o.x, o.y)) <= 1)) continue; bd = d; best = o; }
   return n < 12 && bd > r * 0.4 ? null : best;
 }
 // ---- cada pez y cada renacuajo ----

@@ -11,8 +11,8 @@
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
-import { strandedWhaleText } from './whaling.js?v=414';
-import { isSnake } from '../data/snake-kinds.js?v=414';
+import { strandedWhaleText } from './whaling.js?v=416';
+import { isSnake } from '../data/snake-kinds.js?v=416';
 import { mouthTo, meatAt, pounceOn, toNest, bringStep } from './bite.js';
 import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
 import { chorus, chorusPull, frogSuitor, hearBuzz, sharkBoss, tally } from '../ai/wild-ethology.js';
@@ -47,7 +47,7 @@ import { jungleBirdStep, jungleBirdDay, jungleBirdReact, initJungleBirds, releas
 import { sealStep, sealDay, sealScare, initSeals, releaseSeal, sealInfo } from './seals.js';
 import { penguinStep, penguinDay, penguinNestTick, penguinScare, initPenguins, releasePenguin, penguinInfo } from './penguins.js';
 import { orcaTick, orcaDay, initOrcas, releaseOrca, orcaInfo } from './orcas.js';
-import { bergTick, bergDay, initBergs } from './icebergs.js?v=414';
+import { bergTick, bergDay, initBergs } from './icebergs.js?v=416';
 import { polarStep, polarDay, polarScare, initPolars, releasePolar, polarInfo } from './polar-bears.js';
 import { scorpionStep, scorpionDay, scorpionReact, scorpionScare, initScorpions, releaseScorpion, scorpionInfo, tucked } from './scorpions.js';
 import { slothStep, slothDay, slothScare, initSloths, releaseSloth, slothInfo } from './sloths.js';
@@ -534,7 +534,7 @@ function dabbleCatch(grid, rng, d, tick, env, L) {
   for (const o of P?.fish ?? []) { if ((o.sz ?? 1) > 0.35) continue; const q = Math.hypot(o.x - d.x, o.y - d.y) * 1.2; if (q < bd) { bd = q; best = o; } }
   const grubs = (P?.grubs ?? []).filter(o => !o.gone && Math.hypot(o.x - d.x, o.y - d.y) < 0.8);
   if (grubs.length && (!best || rng() < 0.6) && snapTo(grid, d, grubs[0].x, grubs[0].y)) {   // filtra el agua con el pico: se lleva las larvas de mosca que haya ahí
-    let n = 0; for (const o of grubs) if (n < 4 && Math.hypot(o.x - grubs[0].x, o.y - grubs[0].y) < 0.45 && !(o.k === 'nymph' && rng() < (o.s === 'lurk' ? 0.9 : 0.5))) { die(o, 'pato'); n++; }
+    let n = 0; for (const o of grubs) if (n < 6 && Math.hypot(o.x - grubs[0].x, o.y - grubs[0].y) < 0.45 && !(o.k === 'nymph' && rng() < (o.s === 'lurk' ? 0.9 : 0.5))) { die(o, 'pato'); n++; }
     fed(d, 0.03 * n); d.ate = (d.ate ?? 0) + n; d.caught = 'larva'; return;
   }
   if (best && rng() < 0.45) {
