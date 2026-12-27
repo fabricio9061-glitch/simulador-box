@@ -167,7 +167,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Un **termitero** es un hormiguero común (`grid.anthills`) parado en sabana: lo dice `isTermite(grid, a)`, no se guarda nada. Cambian el nombre, la ficha, el dibujo (`render/termites.js`, ordenado con los que caminan) y la tierra de alrededor (`richSoil`). Todo lo que hace una hormiga vale para él.
 - En la sabana pintada sin termiteros llega una reina por día (`antDay`), hasta 10.
 
-### Orcas e icebergs (`world/orcas.js`, `world/icebergs.js`, v385)
+### Orcas e icebergs (`world/orcas.js`, `world/icebergs.js`, v386)
 - **Un iceberg es piso.** `bergAt(grid, x, y)` dice si ahí hay hielo que aguante; `seaAt` y `canStep` de `cold-shore.js` ya lo cuentan, así que para focas, pingüinos y osos deja de ser mar. Para todo lo demás (`seaWetAt`, peces, orcas, barcos) sigue siendo agua: nadan por debajo. Están en `critterState.bergs` y se guardan. Cuando se mueven llevan a los que tienen encima (`ICE_KINDS`).
 - **Escapar:** `refuge` elige entre un iceberg y la orilla, sin pasar por al lado del que lo corre; `lurking` dice si todavía anda cerca. `menaces` es la única lista de quién da miedo.
 - **La familia de orcas** es `pod` (un número); la guía sale de `guide()`. Las demás se acomodan a su costado y `apart` no las deja encimarse. La ola es `critterState.wash`, con sus etapas (`look`, `line`, `rush`, `catch`). No se guarda: al abrir, la piensan de nuevo.
@@ -179,6 +179,12 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - El pelaje es el componente `Fur { white }` (0 a 1), solo en zorros y conejos (`MOLTS`). Lo mueve `animalLifeSystem`.
 - El color se pasa al dibujo como `'#rrggbb~n'` (n de 1 a 8), y lo entiende `hue` en `render/beasts.js`. Si leés `genes.color` para dibujar un zorro o un conejo, pasalo antes por `coatColor`.
 - `showsUp` dice cuánto se lo ve: lo usa `preyNear` en `ai/senses.js`.
+
+### Los escorpiones (`world/scorpions.js`, v385)
+
+- Son criaturas de `grid.critters` (`k: 'scorpion'`). `s` dice en qué anda: `hole` (en su cueva), `walk`, `wait` (al acecho), `dash`, `eat`, `dig`, `dance`, `rear` (amenaza), `under` y `ride` (cría en el lomo de la madre). `tucked(o)` es verdadero cuando no se lo ve por su cuenta: usalo antes de dibujarlo, cazarlo o tocarlo.
+- La cueva se dibuja en `render/diggings.js`, como la del cangrejo.
+- La picadura es `stepSting` en `ai/fight.js`: nunca saca más de un quinto de la vida. `Health.venomBy` dice de quién es el veneno; si un animal nuevo envenena, pasalo ahí o la ficha va a culpar a una serpiente.
 
 ### Los elefantes (`ai/elephants.js`, v377)
 

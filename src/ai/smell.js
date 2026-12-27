@@ -27,14 +27,14 @@ import { lyingLow } from './ethology.js';
 // Hasta dónde huele (casillas, con un olor fuerte y sin viento). 0: no huele (o no le sirve).
 export const NOSE = {
   bear: 14, wolf: 13, boar: 11, fox: 11, pig: 9, cerdoli: 10, deer: 9, goat: 7, snake: 6, rabbit: 6, mouse: 6, cow: 6, elephant: 18, sheep: 6, chicken: 1.5, human: 2.5,
-  parrot: 1, toucan: 1.2, sloth: 3, seal: 7, penguin: 6, polar: 9, anteater: 10, jaguar: 8, caiman: 6, monkey: 3, crab: 3, turtle: 2.5, tortoise: 4, bat: 2, duck: 1.5, frog: 1.2, heron: 1.2, owl: 1, eagle: 1, swallow: 1, vulture: 18, whale: 0.1, orca: 0.1,
+  parrot: 1, toucan: 1.2, sloth: 3, seal: 7, penguin: 6, polar: 9, anteater: 10, jaguar: 8, caiman: 6, monkey: 3, scorpion: 1, crab: 3, turtle: 2.5, tortoise: 4, bat: 2, duck: 1.5, frog: 1.2, heron: 1.2, owl: 1, eagle: 1, swallow: 1, vulture: 18, whale: 0.1, orca: 0.1,
 };
 const ONLY = { vulture: [CARRION, SMOKE] };                              // el buitre: la carroña (y el humo)
 const WORDS = [[16, 'huele muchísimo'], [10, 'huele muy bien'], [6, 'huele bien'], [2.5, 'huele poco'], [0.1, 'casi no huele']];
 export const noseWord = r => (WORDS.find(([v]) => r >= v) ?? [0, 'no huele'])[1];
 
 // Qué tan fuerte es su olor (los grandes huelen más fuerte).
-const CRIT_S = { polar: 1, seal: 0.5, penguin: 0.3, parrot: 0.4, toucan: 0.4, sloth: 0.35, crab: 0.35, frog: 0.35, duck: 0.45, monkey: 0.6, jaguar: 0.85, anteater: 0.7, turtle: 0.5, tortoise: 0.3, caiman: 0.8, owl: 0.45, eagle: 0.5, vulture: 0.5,
+const CRIT_S = { polar: 1, seal: 0.5, penguin: 0.3, parrot: 0.4, toucan: 0.4, sloth: 0.35, scorpion: 0.15, crab: 0.35, frog: 0.35, duck: 0.45, monkey: 0.6, jaguar: 0.85, anteater: 0.7, turtle: 0.5, tortoise: 0.3, caiman: 0.8, owl: 0.45, eagle: 0.5, vulture: 0.5,
   heron: 0.45, swallow: 0.25, bat: 0.3, pfish: 0.3, tadpole: 0.12, shark: 0.6, orca: 0.8, stranded: 0.5, whale: 0.9, krill: 0.04 };
 const BUG_S = { ant: 0.22, bee: 0.12, butterfly: 0.1, fly: 0.1, hopper: 0.12, cricket: 0.12, caterpillar: 0.12 };
 // Los que marcan su territorio (orina, raspones en los árboles): olor fuerte que dura días.

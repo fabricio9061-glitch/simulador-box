@@ -6,7 +6,7 @@ export const ONLY_YOUNG = {
   toucan: { heron: 'cría', parrot: 'cría' },                             // los pichones de los nidos solos
   snake: { chicken: 'cría', tortoise: 'cría' },                          // una gallina grande no le entra
   fox: { turtle: 'cría', tortoise: 'cría' },                             // con el caparazón todavía blando
-  crab: { turtle: 'cría' },
+  crab: { turtle: 'cría' }, scorpion: { scorpion: 'chica' },
   eagle: { turtle: 'cría', penguin: 'cría', caiman: 'cría', tortoise: 'chica' },          // las tortugas grandes pesan demasiado
   shark: { whale: 'cría' },
   jaguar: { elephant: 'cría' },                                          // con uno grande no puede nadie

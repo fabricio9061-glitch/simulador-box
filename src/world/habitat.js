@@ -26,6 +26,7 @@ const LIVES = {
   snake: ['desert jungle savanna', 'meadow hills forest cherry'],
   // criaturas chicas
   frog: ['forest meadow jungle', 'savanna cherry hills'], caiman: ['jungle savanna', 'meadow forest cherry hills'], heron: ['meadow savanna forest jungle', 'cherry hills'],
+  scorpion: ['desert', 'savanna'],
   tortoise: ['savanna meadow', 'forest cherry hills jungle desert'], anteater: ['savanna meadow', 'forest cherry hills jungle'],
   monkey: ['jungle', 'forest cherry'], jaguar: ['jungle forest', 'cherry savanna'], sloth: ['jungle', ''], parrot: ['jungle', 'forest'], toucan: ['jungle', 'forest'],
   owl: ['forest cherry', 'jungle hills meadow savanna'], eagle: ['hills mountain', 'forest cherry meadow savanna jungle'],

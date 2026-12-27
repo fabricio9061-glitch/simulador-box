@@ -3,8 +3,8 @@
 // el agua que le lame el borde; y lo que sigue por debajo, que se ve verde azulado a través del agua.
 import { TILE } from './terrain-render.js';
 import { hash } from '../core/rng.js';
-import { rgba } from './rig.js?v=385';
-import { tuft } from './flesh.js?v=385';
+import { rgba } from './rig.js?v=386';
+import { tuft } from './flesh.js?v=386';
 import { bergsOf, radius, rim, firm } from '../world/icebergs.js';
 
 const Q = 32, KEPT = new Map();                                          // puntos por casilla

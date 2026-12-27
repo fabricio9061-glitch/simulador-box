@@ -45,7 +45,7 @@ export const DEFENSE = {
   eagle: { hit: 5, did: 'me clavó las garras' },
   owl: { hit: 4, did: 'me clavó las garras' },
   monkey: { hit: 2, did: 'me mordió', ally: 0.7, allyDid: 'la tropa me corrió a los gritos y a los mordiscos' },
-  crab: { hit: 0.6, did: 'me apretó con la pinza' },
+  scorpion: { hit: 0.4, did: 'me picó con la cola', venom: 6 }, crab: { hit: 0.6, did: 'me apretó con la pinza' },
   heron: { hit: 2, did: 'me tiró picotazos' },
   parrot: { hit: 2, did: 'me mordió con el pico' },
   toucan: { hit: 1, did: 'me tiró picotazos' },
@@ -59,7 +59,7 @@ export const DEFENSE = {
   shark: { hit: 40, did: 'me mordió' },
 };
 // La vida de las criaturas, con la misma vara.
-export const BODY = { seal: 90, penguin: 9, polar: 240, jaguar: 140, caiman: 140, anteater: 70, eagle: 26, owl: 14, monkey: 18, crab: 2, parrot: 6, toucan: 5, sloth: 22, heron: 12, whale: 3000, duck: 6, vulture: 26, shark: 300, orca: 1600, turtle: 90, tortoise: 40, frog: 1.5, bat: 0.6, swallow: 0.6 };
+export const BODY = { seal: 90, penguin: 9, polar: 240, jaguar: 140, caiman: 140, anteater: 70, eagle: 26, owl: 14, monkey: 18, scorpion: 1.2, crab: 2, parrot: 6, toucan: 5, sloth: 22, heron: 12, whale: 3000, duck: 6, vulture: 26, shark: 300, orca: 1600, turtle: 90, tortoise: 40, frog: 1.5, bat: 0.6, swallow: 0.6 };
 const ALLIED = { wolf: 'la manada', boar: 'la piara', pig: 'los otros cerdos', cerdoli: 'la piara', cow: 'las otras vacas', elephant: 'la familia', monkey: 'la tropa', penguin: 'los otros pingüinos', whale: 'las otras ballenas', orca: 'la familia' };
 
 let G = null;
@@ -100,10 +100,10 @@ export function hurtF(w, x, dmg, cause) {
   return false;
 }
 // El veneno: a los grandes les sigue doliendo un rato (systems/needs.js lo va descontando); a las criaturas, de una.
-function poisonF(w, x, v) {
+function poisonF(w, x, v, by = 'serpiente') {
   if (!(v > 0)) return false;
-  if (isE(x)) { const h = w.get(x, 'Health'); if (h) h.venom = Math.round(((h.venom ?? 0) + v) * 10) / 10; return false; }
-  return hurtF(w, x, v, 'serpiente');
+  if (isE(x)) { const h = w.get(x, 'Health'); if (h) { h.venom = Math.round(((h.venom ?? 0) + v) * 10) / 10; h.venomBy = by; } return false; }
+  return hurtF(w, x, v, by);
 }
 // Cuánto veneno le queda por sentir (para la ficha y lo que piensa).
 export const venomOf = (w, e) => w.get(e, 'Health')?.venom ?? 0;
@@ -158,7 +158,7 @@ export function fightBack(w, rng, tick, att, vic, o = {}) {
   }
   const venom = D.venom ? D.venom * sizeF(w, vic) * (young ? 0.4 : 1) : 0;
   const [hp0, max] = lifeF(w, att), cause = causeOf(vid);
-  const dead = hurtF(w, att, dmg, cause) || poisonF(w, att, venom);
+  const dead = hurtF(w, att, dmg, cause) || poisonF(w, att, venom, cause);
   // ¿Sigue? Lo decide con su cabeza: cuánto le dolió para lo que tiene (el veneno también), cómo quedó y cuánta hambre tiene.
   const am = mindF(w, att), starving = hungerF(w, att) < 0.15, frac = (dmg + venom) / max, left = (hp0 - dmg - venom) / max;
   const quit = dead || left < (starving ? 0.25 : 0.45 + 0.15 * am.nervous) || frac * (1.5 - am.bold) > (starving ? 0.3 : 0.1);
@@ -257,15 +257,27 @@ function stepBite(w, rng, tick, s, o, q) {
   }
 }
 
+// El escorpión que pisaron: pica y duele un buen rato. No mata a uno sano, por más chico que sea (nunca le saca más de un quinto de su vida).
+export function stepSting(w, rng, tick, s, o) {
+  const id = idF(w, o), D = DEFENSE.scorpion, max = lifeF(w, o)[1], v = Math.min(D.venom * (s.sz ?? 1), max * 0.2);
+  if (hurtF(w, o, Math.min(D.hit, max * 0.02), 'escorpión') || poisonF(w, o, v, 'escorpión')) return;
+  const L = learnerF(w, o);
+  learnHurt(L, 'scorpion', 0.4, tick, true); remember(L, 'danger', Math.floor(s.x), Math.floor(s.y), tick, 0.5, 'scorpion');
+  if (!w.has(o, 'Person')) { L.fight = { k: 'scorpion', at: tick, role: 'stepped' }; L.retreat = { x: s.x, y: s.y, until: tick + 80 }; }
+  s.fight = { k: id, at: tick, role: 'warn' };
+  note(`pisó:${id}`);
+  if (rng() < 0.12 && hurtF(w, s, 0.9, FOODWEB[id]?.name?.toLowerCase() ?? 'pisado')) return;   // a veces el pisotón lo alcanza
+}
+
 // ---- lo que piensa después de una pelea (inner.js: thoughtE y thoughtC) ----
 const g = (fem, m, f) => fem ? f : m;
 // calm: está tranquilo (paseando, descansando): también le viene a la cabeza la presa que dejó pasar por miedo.
-export function fightThought(L, tick, fem, venom = 0, calm = false) {
-  if (venom > 0.5) return `Me picó una serpiente: me duele todo el cuerpo. Me quedo ${g(fem, 'quieto', 'quieta')} hasta que se me pase.`;
+export function fightThought(L, tick, fem, venom = 0, calm = false, by = 'serpiente') {
+  if (venom > 0.5) return `Me picó ${by === 'escorpión' ? 'un escorpión' : 'una serpiente'}: me duele todo el cuerpo. Me quedo ${g(fem, 'quieto', 'quieta')} hasta que se me pase.`;
   const f = L?.fight;
   if (!f || tick - f.at > 300) {
     const p = L?.passed, la = /^una /.test(aName(p?.k ?? '')) ? 'la' : 'lo';
-    return calm && p && tick - p.at < 120 ? `Vi ${aName(p.k)}, pero ${kindsName(p.k)} ${p.k === 'snake' ? 'pican' : 'se defienden fuerte'}: ${la} dejo pasar.` : null;
+    return calm && p && tick - p.at < 120 ? `Vi ${aName(p.k)}, pero ${kindsName(p.k)} ${p.k === 'snake' || p.k === 'scorpion' ? 'pican' : 'se defienden fuerte'}: ${la} dejo pasar.` : null;
   }
   const k = aName(f.k), K = cap(k), them = kindsName(f.k);
   switch (f.role) {
@@ -273,10 +285,10 @@ export function fightThought(L, tick, fem, venom = 0, calm = false) {
       ? `¡${K} se defendió: ${f.did}! Me voy ${g(fem, 'herido', 'herida')}. Con ${them} no me meto más, salvo que me esté muriendo de hambre.`
       : `¡${K} se defiende: ${f.did}! Pero no ${/^una /.test(k) ? 'la' : 'lo'} suelto.`;
     case 'def': return f.won ? `¡${K} me quiso cazar y ${f.allies ? 'entre todos lo hicimos huir' : 'lo hice huir'}!` : null;
-    case 'stepped': return `¡Me picó una serpiente que no vi entre el pasto! Ahora, si veo una, me aparto.`;
+    case 'stepped': return f.k === 'scorpion' ? `¡Me picó un escorpión que no vi en la arena! Ahora miro dónde piso.` : `¡Me picó una serpiente que no vi entre el pasto! Ahora, si veo una, me aparto.`;
     case 'warn': return `${K} casi me pisa: le piqué para que se fuera.`;
     case 'hit': return `¡${K} me pisó y ${f.did}! Me voy a esconder.`;
-    case 'stomp': return `¡Me picó una serpiente, pero me di vuelta y ${f.won ? 'la eché' : 'le devolví el golpe'}!`;
+    case 'stomp': return `¡Me picó ${k}, pero me di vuelta y ${f.won ? 'la eché' : 'le devolví el golpe'}!`;
     case 'yield': return `Me planté frente a ${k}, pero ${/^una /.test(k) ? 'esa' : 'ese'} es más fuerte que yo: se la dejo.`;
     case 'beaten': return `¡${K} me ganó la pelea por la comida! Me voy ${g(fem, 'herido', 'herida')} a buscar otra cosa.`;
     case 'robbed': return `¡${K} me quitó la presa! Me voy antes de que me lastime.`;

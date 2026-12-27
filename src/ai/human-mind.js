@@ -17,21 +17,21 @@ import { SKILLS, practice, skill } from '../world/skills.js';
 import { nameOf } from '../world/family.js';
 import { remember, mindOf } from './mind.js';
 import { GOOD_FOODS } from '../data/harvest.js';
-import { basketThought } from '../world/basket.js?v=385';
-import { expelScore } from '../world/claims.js?v=385';
-import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=385';
-import { shelterScore, shelterThought } from '../world/shelter.js?v=385';
-import { mendWish, toMend } from '../world/ruins.js?v=385';
-import { orderScores, ordersThought, ordersText } from '../world/orders.js?v=385';
-import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=385';
-import { bowScores, bowThought } from './jobs/bow-jobs.js?v=385';
+import { basketThought } from '../world/basket.js?v=386';
+import { expelScore } from '../world/claims.js?v=386';
+import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=386';
+import { shelterScore, shelterThought } from '../world/shelter.js?v=386';
+import { mendWish, toMend } from '../world/ruins.js?v=386';
+import { orderScores, ordersThought, ordersText } from '../world/orders.js?v=386';
+import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=386';
+import { bowScores, bowThought } from './jobs/bow-jobs.js?v=386';
 import { settleScore } from './jobs/settle-jobs.js';
 import { fillThought, fillText } from './jobs/fill-jobs.js';
 import { farewellThought } from '../world/farewell.js';
-import { placeThought } from '../world/safe-place.js?v=385';
+import { placeThought } from '../world/safe-place.js?v=386';
 import { coalThought } from './jobs/coal-jobs.js';
-import { whaleThought } from './jobs/whale-jobs.js?v=385';
-import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=385';
+import { whaleThought } from './jobs/whale-jobs.js?v=386';
+import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=386';
 
 const TPD = TICKS_PER_DAY;
 const VALUE = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // cuánto llena cada cosa (como FOODS)
@@ -189,6 +189,7 @@ export function humanThought(w, e, tick, fem) {
     case 'Settle': return lifeStage(w, e) === 'young' ? '¿Falta mucho? Nos mudamos con mi familia.' : j.phase === 'go' ? 'Ya está, nos fuimos. Allá empezamos de cero, a nuestra manera.' : 'Junto lo que puedo cargar: hoy nos vamos a buscar un lugar propio.';
     case 'Watch': return `Miro cómo trabaja ${who(j.to)}: cuando sea grande quiero hacerlo igual.`;
   }
+  const hp = w.get(e, 'Health'); if (hp?.venom > 0.5) return `¡Ay, cómo duele! Me picó ${hp.venomBy === 'escorpión' ? 'un escorpión: tengo que mirar dónde piso' : 'una serpiente'}.`;
   const ds = farewellThought(w, e, tick) || brawlThought(w, e, tick) || bowThought(w, e) || basketThought(w, e); if (ds) return ds;
   const pt = placeThought(w, e, tick); if (pt) return pt;
   const sh = shelterThought(w, e); if (sh) return sh;

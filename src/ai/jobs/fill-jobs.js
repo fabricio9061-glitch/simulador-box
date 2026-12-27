@@ -73,7 +73,7 @@ function flush(ctx, e, job, P, o, last) {
     } else bolt(ctx, x, o, e);
     (P.beasts ??= []).push(x);
     if (id === 'snake') {                                                 // había una víbora adentro: puede picar al que está agachado
-      if (rng() < 0.3) { const h = w.get(e, 'Health'); h.hp -= 3; h.venom = (h.venom ?? 0) + 14; h.cause = 'serpiente'; floatText(me.x, me.y - 1, '¡Ay!', '#ff9a7a'); }
+      if (rng() < 0.3) { const h = w.get(e, 'Health'); h.hp -= 3; h.venom = (h.venom ?? 0) + 14; h.venomBy = 'serpiente'; h.cause = 'serpiente'; floatText(me.x, me.y - 1, '¡Ay!', '#ff9a7a'); }
       runOff(w, x, me, tick); continue;
     }
     if (cubs.length ? rng() < 0.75 : id === 'bear' && rng() < mindOf(w, x).bold * 0.6) { if (turnOn(ctx, x, P, cubs[0])) { P.fight = tick; continue; } }

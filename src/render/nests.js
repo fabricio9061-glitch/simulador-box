@@ -4,8 +4,8 @@
 // También la cueva del cangrejo, que necesita un grano más fino que el del suelo.
 import { TILE } from './terrain-render.js';
 import { hash } from '../core/rng.js';
-import { digEntries, GX } from './ground.js?v=385';
-import { washAt, washOver, inWater } from './water.js?v=385';
+import { digEntries, GX } from './ground.js?v=386';
+import { washAt, washOver, inWater } from './water.js?v=386';
 
 const TONES = ['#4a3c2a', '#665232', '#867040', '#a68e50', '#c4ac66', '#dcc884', '#efe2ac'], MUD = ['#4e3a2c', '#664c36', '#7e6044'], GREEN = ['#5f7d3a', '#7f9c48'];
 function paint(p) {
@@ -60,6 +60,23 @@ function paintCrabHole({ sd, plug, side: dry }) {
   }
   return c;
 }
+// La cueva del escorpión, con el mismo grano: una medialuna acostada (él entra chato, con las pinzas adelante), el techo de arena
+// apenas levantado y, delante de la puerta, el abanico de lo que sacó. st: cuánto lleva cavado (3: terminada); kid: la de uno joven.
+function paintScorpionHole({ sd, st, kid }) {
+  const w = 34, h = 22, cx = 17, cy = 9, c = document.createElement('canvas'), x = c.getContext('2d'), r = (a, b) => hash(a, b, sd), k = (kid ? 0.62 : 1) * (0.4 + 0.2 * st), lean = (r(1, 1) - 0.5) * 0.35;
+  c.width = w; c.height = h;
+  const dot = (X, Y, col) => { x.fillStyle = col; x.fillRect(X, Y, 1, 1); }, glow = (X, Y, t) => { const n = Math.min(3, Math.round(Math.abs(t))); if (n) dot(X, Y, (t > 0 ? LIGHT : DARK)[n]); };
+  const HX = 5.6 * k, HY = 3.6 * k;
+  for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) {
+    const u = X + 0.5 - cx, v = Y + 0.5 - cy - u * lean * 0.3, g = r(X + 20, Y + 20) - 0.5, q = Math.hypot(u / HX, v / HY) + g * 0.08, bite = Math.hypot(u / (HX * 0.95), (v - HY * 1.25) / (HY * 1.05));   // bite: lo que le falta abajo para ser medialuna
+    if (q < 1 && bite > 1) { dot(X, Y, v / HY < -0.62 ? '#7c5c3c' : v / HY < -0.25 ? '#4c3626' : '#33241c'); continue; }
+    if (v < 0 && q < 1.5) { glow(X, Y, (q < 1.22 ? -1.2 : 1.7) + g); continue; }                                     // el techo: sombra pegada a la boca y el lomo con luz
+    if (v < 0) continue;
+    const f = (u / (8.5 * k + v * 0.35)) ** 2 + ((v - 1) / (9 * k)) ** 2 + g * 0.5;                                     // el abanico
+    if (f < 1) glow(X, Y, v < HY * 0.7 ? 1.8 + g : 1.1 - v * 0.09 + g * 3 - (f > 0.78 ? 1.4 : 0));
+  }
+  return c;
+}
 // La arena que tiró el cangrejo no flota: lo que caería sobre el mar no se dibuja.
 function ashore(c, p) {
   const x = c.getContext('2d'), X0 = p.cx - c.width / 6, Y0 = p.foot - c.height / 6;
@@ -110,11 +127,11 @@ function floodHole(w, key, now) {
 export function drawNests(ctx, cam, vw, vh, now = 0) {
   const s = TILE * cam.z / GX;
   for (const [key, w] of digEntries()) {
-    if (!w.p.nest && !w.p.crab) continue;
+    if (!w.p.nest && !w.p.crab && !w.p.sting) continue;
     const { p } = w, x = cam.x + p.cx * s, y = cam.y + p.foot * s;
     if (x < -40 * s || y < -40 * s || x > vw + 40 * s || y > vh + 40 * s) continue;
-    w.pic ??= p.crab ? ashore(paintCrabHole(p), p) : paint(p);
-    const c = p.crab && cam.z >= 2 ? floodHole(w, key, now) : w.pic, k = s / (p.crab ? 3 : 2);
+    w.pic ??= p.crab ? ashore(paintCrabHole(p), p) : p.sting ? paintScorpionHole(p) : paint(p);
+    const c = p.crab && cam.z >= 2 ? floodHole(w, key, now) : w.pic, k = s / (p.crab || p.sting ? 3 : 2);
     ctx.drawImage(c, x - c.width / 2 * k, y - c.height / 2 * k, c.width * k, c.height * k);
   }
 }
