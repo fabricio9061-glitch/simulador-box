@@ -1,10 +1,10 @@
 // Los que nadan bajo el agua, vistos desde arriba: peces, tiburón, tortuga marina y ballena. Se ve el lomo, las aletas abiertas a los costados y la
 // cola que ondula, y el cuerpo entero gira hacia donde nada. Cómo nada cada uno: spine().
 // Fuera del agua (saltando, varados, muertos, en los íconos) los mismos animales se ven de costado: fish.js y rig-water.js.
-import { put, bake, origin, clamp } from './rig-kit.js?v=423';
-import { tones } from './pixel-light.js?v=423';
-import { tuft } from './flesh.js?v=423';
-import { SEA_COL } from './sea-turtle.js?v=423';
+import { put, bake, origin, clamp } from './rig-kit.js?v=424';
+import { tones } from './pixel-light.js?v=424';
+import { tuft } from './flesh.js?v=424';
+import { SEA_COL } from './sea-turtle.js?v=424';
 
 const ST = new WeakMap(), GL = new WeakMap(), TAU = Math.PI * 2;
 const turnTo = d => d - Math.round(d / TAU) * TAU;
@@ -243,10 +243,10 @@ export function penguinAbove(c, x, y, ms, { U, pick, fps = 30 }) {
   const fast = !!c.fish || c.s === 'flee', s = spine(c, x, y, ms, U, GL2, 6, fast, { turn: fast ? 7 : 3, wave: 0.12, trail: 0.9, base: 0.1 }), P = s.P, mid = GD / 2, now = ms / 1000;
   s.beat = (s.beat ?? (c.ph ?? 0)) + (fast ? 11 : 5.5) * Math.min(0.1, now - (s.bt2 ?? now)); s.bt2 = now;
   s.soft = 'deep'; s.pick = pick; s.t = now; s.fps = fps;
-  const f = Math.round(Math.sin(s.beat) * 4) / 4;
-  const img = bake(s, P.map(p => `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`).join() + f, GD, GD, () => {
+  const f = Math.round(Math.sin(s.beat) * 4) / 4, up = !c.fish && !c.under;   // up: con el lomo y la cabeza afuera del agua; si no, sumergido
+  const img = bake(s, P.map(p => `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`).join() + f + up, GD, GD, () => {
     origin(mid, mid);
-    const back = wet(PENG.back, 0.24, 0.94), side = wet(PENG.side, 0.32, 0.8), T = wet(PENG.fin, 0.26, 0.86), beak = wet(PENG.beak, 0.16, 0.95), foot = wet(PENG.foot, 0.3, 0.8), white = wet(PENG.white, 0.14, 0.95);
+    const back = wet(PENG.back, up ? 0 : 0.2, 0.98), side = up ? wet('#dfe8ee', 0.06, 0.95) : wet('#8d9bab', 0.22, 0.9), T = wet(PENG.fin, up ? 0.12 : 0.24, 0.92), beak = wet(PENG.beak, up ? 0 : 0.14, 1), foot = wet(PENG.foot, 0.3, 0.8), white = wet(PENG.white, up ? 0 : 0.12, 1);
     tail(P, 3, 1.4, T);
     const h = at(P, 1); for (const sd of [-1, 1]) { put(h[0] - h[3] * sd * 1.6, h[1] + h[2] * sd * 1.6, foot[3]); put(h[0] - h[3] * sd * 1.8 - h[2], h[1] + h[2] * sd * 1.8 - h[3], foot[3]); }
     for (const sd of [-1, 1]) fin(P, 0.34, 0.46, GW(0.38) * 0.8, sd, 7 - Math.abs(f) * 2, 2.6 + f * 2.4, T);

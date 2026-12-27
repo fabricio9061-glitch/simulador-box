@@ -4,40 +4,41 @@
 // layer 'air': lo que vuela o está posado en lo alto (patos en vuelo, búhos, murciélagos), encima de todo.
 import { isPup } from '../world/seals.js';
 import { tucked } from '../world/scorpions.js';
-import { markOf } from './marks.js?v=423';
+import { markOf } from './marks.js?v=424';
 import { spreadOut } from './spread.js';
-import { TILE } from './terrain-render.js?v=423';
+import { TILE } from './terrain-render.js?v=424';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { depthAt } from './water.js?v=423';
-import { critterRig, putRig, putSunk, sear, KID } from './critter-rig.js?v=423';
-import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=423';
+import { depthAt } from './water.js?v=424';
+import { critterRig, putRig, putSunk, sear, KID } from './critter-rig.js?v=424';
+import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=424';
 import { searNow } from '../world/sear.js';
 import { trunkOf } from '../world/cat-climb.js';
 import { treeAt } from '../world/trees.js';
-import { barkTones } from './plants.js?v=423';
-import { fishFrame } from './fish.js?v=423';
-import { drawLeap, drawFlop } from './fish-leap.js?v=423';
-import { flooded } from './nests.js?v=423';
-import { drawFishNests, fishMarks } from './fish-nests.js?v=423';
-import { lookOf, fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=423';
-import { swimChain, paintSwimmer } from './swimmers.js?v=423';
+import { barkTones } from './plants.js?v=424';
+import { fishFrame } from './fish.js?v=424';
+import { drawLeap, drawFlop } from './fish-leap.js?v=424';
+import { flooded } from './nests.js?v=424';
+import { drawFishNests, fishMarks } from './fish-nests.js?v=424';
+import { lookOf, fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=424';
+import { swimChain, paintSwimmer } from './swimmers.js?v=424';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TAD_LEGS, LEAP, FISH_SP } from '../world/pond-life.js';
-import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=423';
+import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=424';
 import { perchOf } from '../world/critters.js';
 import { cliffPerch } from '../world/vultures.js';
-import { drawLilies } from './lilies.js?v=423';
+import { drawLilies } from './lilies.js?v=424';
 import { padBy } from '../world/lilies.js';
-import { drawOrca } from './orca.js?v=423';
-import { drawBergs } from './icebergs.js?v=423';
-import { drawIsles } from './ice-isle.js?v=423';
+import { drawOrca } from './orca.js?v=424';
+import { drawBergs } from './icebergs.js?v=424';
+import { drawIsles } from './ice-isle.js?v=424';
+import { footing } from './shore-hop.js?v=424';
 import { isleAt } from '../world/ice-isle.js';
-import { onIce } from '../world/icebergs.js?v=423';
-import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=423';
+import { onIce } from '../world/icebergs.js?v=424';
+import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=424';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
 // La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.
@@ -219,8 +220,8 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
   if (layer === 'ground' && !far) drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt);   // huevos y renacuajos de las ranas   // cuevas de cangrejo y nidos de tortuga
   lily();                                                                 // los nenúfares: arriba de los peces y debajo de los patos y las ranas
   pace.k = k; pace.hold = layer === 'ground' && cam.z >= HD_Z; pace.dark = dark;
-  if (layer === 'ground' && (grid.critterState?.bergs?.length || grid.map.peaks?.length)) {           // primero los que nadan, después el hielo, y arriba los que están parados en él
-    const top = [], low = []; for (const c of list) (!c.gone && ((STANDS.has(c.k) && !c.under && !(c.z > 0.3) && (onIce(grid, c.x, c.y) || isleAt(grid, c.x, c.y))) || c.s === 'spy' || c.s === 'breach') ? top : low).push(c);
+  if (layer === 'ground' && (grid.critterState?.bergs?.length || grid.map.peaks?.length)) {           // primero los que nadan por abajo, después el hielo, y arriba los que están parados en él o nadan con el lomo afuera
+    const top = [], low = []; for (const c of list) (!c.gone && ((STANDS.has(c.k) && !c.aloft && !c.under) || c.s === 'spy' || c.s === 'breach') ? top : low).push(c);
     top.sort((a, b) => a.y - b.y); drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, low, k, true);
     drawIsles(ctx, grid, cam, vw, vh); drawBergs(ctx, grid, cam, vw, vh, timeMs, pick?.k === 'berg' ? pick.o : null); if (top.length) drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, top, k, true);
   } else drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k);
@@ -597,12 +598,13 @@ function drawTurtle(ctx, c, grid, cam, t, x, gy, y, S, timeMs) {
 // Los de la costa helada. En tierra, de costado (cold-bodies.js). En el mar, la foca y el pingüino se ven desde arriba, teñidos por el agua; al
 // oso le asoman el lomo y la cabeza.
 function drawCold(ctx, c, grid, x, gy, y, S, t, timeMs, tl) {
-  const face = c.face ?? 1, i = Math.floor(c.ry) * grid.w + Math.floor(c.rx), ice = !c.aloft && !c.under && onIce(grid, c.x, c.y), wet = !ice && !c.aloft && !!grid.lakeWet?.[i] && (grid.lakeId?.[i] ?? -1) >= 0;
-  if (ice) tl = 0;
+  const face = c.face ?? 1, F = footing(grid, c, c.rx, c.ry, (grid.tickNow ?? 0) + (grid.tickAlpha ?? 0)), wet = !c.aloft && !F.on && !F.hop, ice = !c.aloft && (F.hop || onIce(grid, c.rx, c.ry) || isleAt(grid, c.rx, c.ry));
+  if (!c.aloft) { x += (F.x - c.rx) * t; gy += (F.y - c.ry) * t; y = gy - F.z * t; }   // del agua al hielo, y al revés, de un salto (shore-hop.js)
+  if (ice) tl = F.hop ? F.lean * (c.k === 'polar' ? 0.5 : c.k === 'seal' ? 0.7 : 1) : 0;
   if (c.k === 'polar') {
     const kid = c.young ? 1 : 0;
-    RIG.wet = wet; RIG.slope = Math.tan(tl); const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG); RIG.wet = false; RIG.slope = 0;
-    if (!wet) { shadow(ctx, x, gy, (kid ? 7 : 13) * S, (kid ? 1.4 : 2) * S, 0.22); putRig(ctx, r, x, y, S, face); return; }
+    RIG.wet = wet; RIG.slope = F.hop ? 0 : Math.tan(tl); const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG); RIG.wet = false; RIG.slope = 0;
+    if (!wet) { shadow(ctx, x, gy, (kid ? 7 : 13) * S, (kid ? 1.4 : 2) * S, 0.22); putRig(ctx, r, x, y, S, face, 0, F.hop ? tl : 0); return; }
     const cut = kid ? 4 : 8, w = (kid ? 8 : 14) * S, P = Math.max(1, Math.round(S));
     putRig(ctx, r, x, y + cut * S, S, face, cut);
     ctx.fillStyle = 'rgba(232,246,255,0.7)';                              // el agua que se abre alrededor del cuerpo
@@ -613,13 +615,18 @@ function drawCold(ctx, c, grid, x, gy, y, S, t, timeMs, tl) {
   if (wet) {
     const p = s2 / (seal ? 1.25 : 1.05), pick = c === PICKED, r = (seal ? sealAbove : penguinAbove)(c, c.rx, c.ry, timeMs, { U: t / p, pick, fps: RIG.fps }), w = Math.ceil(r.img.width * p);
     const u = (timeMs / 1000 + (c.ph ?? 0) * 7) % (seal ? 15 : 8) / 2.2;  // cada tanto saca la cabeza a respirar: un anillo en el agua
-    ctx.globalAlpha = pick ? 1 : u < 1 ? 0.98 : 0.86; ctx.drawImage(r.img, Math.round(x - r.ax * p), Math.round(gy - r.ay * p), w, w);
+    const v = r.s.v ?? Math.hypot(r.s.vx ?? 0, r.s.vy ?? 0);
+    if (!c.fish && !c.under && v > 0.05) {                               // la estela: dos hilos de espuma que se abren desde la cola
+      const [hx, hy] = r.head, d = Math.hypot(hx, hy) || 1, ax = -hx / d, ay = -hy / d, q = Math.max(1, Math.ceil(p)), L = seal ? 16 : 11; ctx.fillStyle = '#eaf6fc';
+      for (let k = 0; k < L; k += 1.4) if ((k * 0.7 + timeMs / 90) % 3 > 0.8) for (const sd of [-1, 1]) { const b = d * 0.5 + k, o = sd * (2 + k * 0.42); ctx.globalAlpha = 0.6 * (1 - k / L); ctx.fillRect(Math.round(x + (ax * b - ay * o) * p), Math.round(gy + (ay * b + ax * o) * p), q, q); }
+    }
+    ctx.globalAlpha = pick ? 1 : c.under ? 0.8 : 0.98; ctx.drawImage(r.img, Math.round(x - r.ax * p), Math.round(gy - r.ay * p), w, w);
     if (u < 1) { const [hx, hy] = r.head, q = Math.ceil(p), d = (seal ? 5 : 3) + u * 6; ctx.globalAlpha = 0.7 * (1 - u); ctx.fillStyle = '#eef8ff'; for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; ctx.fillRect(Math.round(x + (hx + Math.cos(a) * d) * p), Math.round(gy + (hy + Math.sin(a) * d * 0.8) * p), q, q); } }
     ctx.globalAlpha = 1; return;
   }
   const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG);
   shadow(ctx, x, gy, (seal ? 14 : c.slide ? 8 : 4.5) * s2, (seal ? 1.8 : 1.3) * s2, 0.2);
-  putRig(ctx, r, x, y, s2, face, 0, seal ? tl : (r.tilt ?? 0));
+  putRig(ctx, r, x, y, s2, face, 0, seal || F.hop ? tl : (r.tilt ?? 0));
 }
 // Los nidos de los pingüinos: un redondel de piedritas, con los huevos a la vista cuando no hay nadie encima.
 function drawPebbles(ctx, grid, cam, t, S, vw, vh) {
