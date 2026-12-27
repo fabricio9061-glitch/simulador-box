@@ -7,6 +7,7 @@ const SKIN = hx('8a5a50 b0785f d09a76 e6be94 f5dcb6 fff3da'), LIGHT = hx('d49a30
 const STORM = hx('3a4258 4c5670 66728a 8792a4 aeb6c0 d2d6d6'), DUST = hx('5e4c48 7a6458 98806a b69c80 cfba9a e4d6bc'), BOLT = hx('ecbb42 f8d766 fff0a8 ffffff'), RAIN = hx('3f7fb0 6cabd0 a8d4e4'), GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258');
 
 const RED = hx('6a2434 93303a b8443c d6644a ec9268 f8bf94'), PAPER = hx('8a6446 b58e60 dcbd88 f4e2b4'), STEEL = hx('272c40 384056 4e5870 6c778e 929db0 c2cad4'), BAND = hx('8a4a26 b8702c dc9a38 f2c456 fbe28c fff3c0');
+const MAGMA = hx('6e1c18 a42a16 d84a18 f47c24 ffb444 ffe48a fff8dc'), AQUA = hx('1f4a7a 2f6ea4 4a96c8 78bfe0 b4e0f0 f0fbff'), DIRT = hx('241a20 3e2a28 6e4e38 a68258 d0b080');
 const FIRE = hx('5e2a3a 963c36 cc5c32 ee8e3a fac65a fff0b0'), ROCK = hx('2e2630 4a3a3e 6a5450 8e7466 b49a84'), SICK = hx('5c5a4c 78745e 8d8672 a8a45a c0c45c');
 
 // Un dedo (o la palma): cápsula de (x0, y0) a (x1, y1) con radio r0 a r1, con la luz arriba a la izquierda.
@@ -41,6 +42,13 @@ function sheep(p, x, y) {
   limb(p, FACE, x + 6.6, y - 1.4, x + 8.6, y + 0.4, 2.2, 1.7, 1.4);
 }
 
+// Una gota: redonda abajo y en punta arriba, con el brillo a la izquierda.
+function drop(p, cx, cy, r, pal) {
+  p.each((x, y) => {
+    const v = (y + 0.5 - cy) / r, half = v > 0 ? Math.sqrt(Math.max(0, 1 - v * v)) : Math.max(0, 1 + v / 2.1) ** 1.15, u = (x + 0.5 - cx) / r;
+    return Math.abs(u) < half ? [pal, 2.7 - u * 1.3 - v * 0.7 - (Math.abs(u) > half - 0.22 && u > 0 ? 0.8 : 0) + (Math.hypot(u + 0.4, v + 0.1) < 0.26 ? 2.4 : 0)] : null;
+  });
+}
 // Una bomba parada de punta: el cuerpo, la franja y las aletas de la cola.
 function shell(p, cx, cy, rx, ry, pal, band) {
   for (const s of [-1, 1]) limb(p, pal, cx, cy - ry + 1, cx + s * rx * 0.85, cy - ry - 3.4, 1.8, 2.4, s < 0 ? 3 : 1.4);
@@ -96,6 +104,34 @@ export const GOD_ART = {
     });
     for (const [x, y, r] of [[13, 33, 3], [25, 33, 3.2], [19, 34, 3.4]]) limb(p, DUST, x, y, x, y, r, r, 3.4);
     for (const [x, y] of [[33, 20], [8, 24], [30, 27]]) { p.dot(x, y, GRASS, 1); p.dot(x + 1, y, GRASS, 3); }
+  },
+  water(p, { clod }) {                                                     // tres gotas que caen y el charco que dejan
+    clod(p, undefined, { cy: 32, ry: 5.4, deep: 3, top: (x, y, u, v) => { const r = Math.hypot(u / 0.66, v / 0.6) + (vnoise(x / 3, y / 2, 4) - 0.5) * 0.3; return r < 1 ? [AQUA, r > 0.8 ? 4 : 1.6 + (vnoise(x / 3, y / 1.2, 6) > 0.6 ? 1.6 : 0)] : null; } });
+    drop(p, 20, 20, 7, AQUA); drop(p, 9, 13, 4, AQUA); drop(p, 31, 11, 4.6, AQUA);
+  },
+  fire(p, { clod }) {                                                      // una llama de tres lenguas sobre el pasto quemado
+    clod(p, undefined, { cy: 33, ry: 4.6, deep: 3, top: (x, y, u, v) => (Math.hypot(u / 0.7, v / 0.8) < 1 ? [DIRT, 0.6 + vnoise(x / 2, y / 2, 3) * 1.6] : null) });
+    p.each((x, y) => {
+      let heat = 0;
+      for (const [cx, w, h, s] of [[19, 8.6, 31, 1], [11, 5.4, 19, -1], [28, 5.6, 22, 1]]) {
+        const k = (35 - y) / h; if (k < 0 || k > 1) continue;
+        const half = w * (1 - k) ** 0.8 * (0.72 + 0.6 * Math.sin(Math.min(1, k * 1.7) * 3.14)), a = Math.abs(x + 0.5 - cx - Math.sin(k * 4) * 2.2 * s) / half; if (a < 1) heat = Math.max(heat, (1 - a * a) * (1.15 - k * 0.85));
+      }
+      heat += heat ? (vnoise(x / 2.4, y / 3.4, 7) - 0.5) * 0.22 : 0; return heat > 0.04 ? [MAGMA, 1.3 + heat * 5.4] : null;
+    });
+  },
+  lava(p, { clod }) {                                                      // un chorro que cae y se derrama por el borde del terrón
+    clod(p, hx('2b2935 3a3844 4e4c57 66646c 817e82 9d9896'), { cy: 29, ry: 6.4, deep: 5, top: (x, y, u, v) => { const r = Math.hypot(u / 0.78, v / 0.72) + (vnoise(x / 3, y / 2, 4) - 0.5) * 0.4; return r < 1 ? [MAGMA, 5 - r * 3.4 + (vnoise(x / 2.4, y / 1.5, 6) - 0.5) * 2] : null; } });
+    p.each((x, y) => { const w = 3.6 + Math.sin(y / 3.1) * 1 + (vnoise(3, y / 2.6, 8) - 0.5) * 2 + Math.max(0, y - 23) * 0.8, u = (x + 0.5 - 19 - Math.sin(y / 6) * 1.4) / w; return y < 29 && Math.abs(u) < 1 ? [MAGMA, 5.4 - Math.abs(u + 0.2) * 3.8] : null; });
+    for (const [x, h] of [[10, 5], [24, 7]]) limb(p, MAGMA, x, 33, x, 33 + h - 3, 1.7, 1.3, 3.4);
+    drop(p, 30, 16, 3.4, MAGMA); drop(p, 9, 20, 2.8, MAGMA);
+  },
+  quake(p, { clod }) {                                                     // el terrón partido en dos, un pedazo más hundido, y las piedras que saltan
+    const gap = y => 20 + [2.4, 0.4, -2.6, -0.6, 2.2, 0.2, -2.2, 0.8][Math.floor(y / 3.2) % 8];
+    clod(p, undefined, { cy: 22, ry: 8, deep: 9 });
+    p.each((x, y) => { const d = x + 0.5 - gap(y), w = 1.4 + Math.max(0, y - 13) * 0.14; return y < 13 || y > 39 || Math.abs(d) > w + 1.3 ? null : Math.abs(d) < w ? [DIRT, d > w * 0.3 ? 1 : 0] : [DIRT, d < 0 ? 2 : 4]; });
+    for (const [x, y] of [[8, 20], [30, 19], [13, 26], [27, 26]]) for (let j = 0; j < 5; j++) p.dot(x + j * (x > 20 ? 1 : -1) * 0.9, y + (j % 2 ? 1 : 0), DIRT, 1.4);
+    for (const [x, y, r] of [[13, 9, 2.4], [24, 5, 3], [31, 11, 1.8], [18, 12, 1.5]]) limb(p, ROCK, x, y, x, y, r, r, 3.2);
   },
   dynamite(p, { clod }) {
     clod(p, undefined, { cy: 32, ry: 5, deep: 3 });

@@ -16,8 +16,8 @@ import { coldTile } from './bug-cold.js';
 import { tileAt, wetAt } from './anywhere.js';
 
 const DAY = TICKS_PER_DAY, EVERY = 20;
-const BITES = 110;                                                      // bocados hasta terminar de crecer (medio día largo, si come siempre)
-const MEAT = 0.0012, ALGA = 0.0003;                                     // lo que gasta cada bocado
+const BITES = 75;                                                       // bocados hasta terminar de crecer (medio día largo, si come siempre)
+const MEAT = 0.0008, ALGA = 0.0003;                                     // lo que gasta cada bocado
 const TILE_ROOM = 6;                                                    // larvas que comen tranquilas en una casilla de agua llena de algas
 const SHARE = 0.45;                                                     // con lugar justo para todas, cada una come casi la mitad de las veces. Para no morirse necesita una de cada cuatro (BURN en vitals.js): con el doble de larvas ya no alcanza, y las que no llegan a comer se mueren de hambre
 const PUPA_WET = 0.35 * DAY, PUPA_DRY = 0.6 * DAY;

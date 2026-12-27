@@ -26,7 +26,7 @@ const DAY = TICKS_PER_DAY;
 const REACH = 0.55, SENSES = 2.4;                                         // hasta dónde llega la mandíbula, y hasta dónde siente la cría algo que se mueve
 const POST = 3;                                                           // radio del pedazo de orilla que defiende un macho
 const SEE = 4.5, FAST = 0.24, CRUISE = 0.09;
-const MEAL = { fly: 0.2, butterfly: 0.3, bee: 0.25, termite: 0.15 }, FOOD = { maggot: 0.13, tadpole: 0.35, pfish: 0.35, nymph: 0.45 };
+const MEAL = { fly: 0.3, butterfly: 0.35, bee: 0.25, termite: 0.15 }, FOOD = { maggot: 0.18, tadpole: 0.35, pfish: 0.35, nymph: 0.45 };
 const NAME = { fly: 'una mosca', butterfly: 'una mariposa', bee: 'una abeja', termite: 'una termita con alas', maggot: 'una larva de mosca', tadpole: 'un renacuajo', pfish: 'un pececito', nymph: 'una cría de libélula más chica' };
 const hourOf = tick => (tick % DAY) / DAY * 24;
 const sexOf = rng => (rng() < 0.5 ? 'M' : 'F');
@@ -99,7 +99,7 @@ function sense(grid, rng, b, tick) {
     const d = Math.hypot(o.x - b.x, o.y - b.y); if (d > SENSES) continue;
     if (o.k === 'pfish' && (o.sz ?? 1) >= 0.45) { if ((o.prey === b && d < 1.1) || (d < 0.35 && rng() < 0.3)) bad = o; continue; }
     if (o.k === 'nymph' && o.g > b.g + 0.3 && d < 0.7) { bad = o; continue; }
-    if (edible(b, o)) { if (o.k === 'maggot' && n < 16 && d > REACH * 0.6) continue; const q = d * (o.s === 'hang' || o.s === 'pupa' ? 1.3 : 1); if (q < pd) { pd = q; prey = o; } } else if (o.k === 'nymph' && d < 0.9) near = o;
+    if (edible(b, o)) { if (o.k === 'maggot' && n < 20 && d > REACH * 0.6) continue; const q = d * (o.s === 'hang' || o.s === 'pupa' ? 1.3 : 1); if (q < pd) { pd = q; prey = o; } } else if (o.k === 'nymph' && d < 0.9) near = o;
   }
   if (bad && b.s !== 'eat' && rng() < 0.7) {                              // un chorro por la cola y sale disparada para el otro lado
     const a = Math.atan2(b.y - bad.y, b.x - bad.x) + (rng() - 0.5); b.s = 'jet'; b.t = 22; b.to = [b.x + Math.cos(a) * 1.3, b.y + Math.sin(a) * 1.3]; b.prey = null;

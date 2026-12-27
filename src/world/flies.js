@@ -204,7 +204,10 @@ export function flyLife(w, grid, rng, tick, env) {
     if (!b.sp) {                                                         // se aparea una vez, con un macho de la misma nubecita, y guarda el esperma
       if (!b.home || rng() > 0.2) continue;
       let dad = null; for (const o of flies) if (o.sex === 'M' && o.home && homeKey(o.home) === homeKey(b.home) && Math.hypot(o.x - b.x, o.y - b.y) < 8) { dad = o; break; }
-      if (dad) b.sp = snap(dad) ?? { e: -1 };
+      if (dad) { b.sp = snap(dad) ?? { e: -1 }; continue; }
+      let to = null, td = 60;                                            // acá no hay ningún macho: huele dónde están los demás y se va con ellos
+      if (rng() < 0.3) for (const o of flies) if (o.sex === 'M' && o.home && o.home.t !== 'herd') { const d = Math.hypot(o.x - b.x, o.y - b.y); if (d < td) { td = d; to = o; } }
+      if (to) { b.home = { ...to.home }; b.moved = 0; }
       continue;
     }
     if ((b.vf ?? 0) < 0.45 || tick < (b.layAt ?? 0) || !b.home || b.home.t === 'herd') continue;   // (las del ganado van a poner a un cadáver o al agua)
@@ -220,7 +223,7 @@ export function flyLife(w, grid, rng, tick, env) {
       if (L) { const at = shoreSpot(grid, rng, L, b.home.x, b.home.y, 8); if (at) b.lay = at; }
     } else if (no(b.home)) { wait(); continue; }
     const home = b.lay ?? b.home;
-    const n = 10 + Math.floor(rng() * 12);
+    const n = 12 + Math.floor(rng() * 14);
     eggs.push({ x: home.t === 'shore' ? home.x : b.x, y: home.t === 'shore' ? home.y : (homePos(w, grid, home)?.[1] ?? b.y) + BODY - 0.05, n, home: home.t === 'shore' ? { ...home } : { t: home.t, e: home.e }, at: tick + Math.floor((0.2 + rng() * 0.2) * DAY), par: [snap(b), b.sp?.mi ? b.sp : snap(b)].filter(Boolean) });
     const k = homeKey(home); if (k) larvae.set(k, (larvae.get(k) ?? 0) + n);
     b.layAt = tick + Math.floor(0.8 * DAY); b.vf -= 0.15; b.lay = null; b.moved = 0; b.layWhy = null;

@@ -10,7 +10,7 @@ import { Engine } from './engine.js';
 import { Player } from './player.js';
 import { callOf } from './voices.js';
 import * as fx from '../core/fx.js';                                    // entero: si el navegador todavía guarda el fx.js viejo, sin heard, el juego abre igual
-import { settings } from '../core/settings.js?v=415';
+import { settings } from '../core/settings.js?v=416';
 import { B, FIRST_LAND, isWood } from '../world/biomes.js';
 import { SPECIES } from '../data/species.js';
 import { icyTile } from '../world/ice-sea.js';
@@ -228,7 +228,8 @@ export function createSound(tilePx) {
     let gust = 0; for (const T of grid.tornados ?? []) gust = Math.max(gust, clamp(1.5 - Math.hypot(T.x - V.x, T.y - V.y) / (V.half + 8), 0, 1));   // el rugido del tornado
     eng.loop('wind', low * (gust * 0.9 + 0.05 + 0.42 * wd.s ** 1.6 * (0.6 + rock) + high * 0.12 + (storm ? 0.15 : 0)));
     eng.loop('leaves', low * wood * near * wd.s * (frozen ? 0.1 : 0.75));
-    eng.loop('rain', low * (wet ? 0.3 + 0.25 * near : 0));
+    let shower = 0; for (const p of grid.pours ?? []) if (p.k === 'water' && clock.tick < p.until) shower = Math.max(shower, hear(p.x, p.y, 10)?.gain ?? 0);   // el chaparrón de Divinidad
+    eng.loop('rain', low * Math.max(shower * 0.6, wet ? 0.3 + 0.25 * near : 0));
     if (!S.quiet && t > waveAt) { waveAt = t + 2.2 + Math.random() * 3.5; const s = pickOf(shore); if (s) foley('wave', s[0], s[1], 10, { gain: 0.8 + wd.s * 0.4, bus: 'nature', wait: 0, rate: 0.85 + Math.random() * 0.3 }); }
     if (!S.quiet && t > lapAt && !frozen) { lapAt = t + 1.4 + Math.random() * 3; const s = pickOf(lake); if (s) foley('lap', s[0], s[1], 6, { bus: 'nature', wait: 0 }); }
     if (!S.quiet && t > creakAt) { creakAt = t + 9 + Math.random() * 20; if (wood > 0.25 && wd.s > 0.5) foley('creak', V.x + (Math.random() - 0.5) * V.hw, V.y, 7, { gain: 0.6, bus: 'nature' }); }
@@ -241,6 +242,7 @@ export function createSound(tilePx) {
     eng.loop('fire', low * cg * 0.55, cp); eng.loop('blaze', low * bg * 0.95, bp); eng.loop('lava', low * lg * 0.8, lp); eng.loop('chatter', S.quiet ? 0 : tg * 0.4, tp);
     let rum = 0, rp = 0; danger = fires.length > 10 && bg > 0.12 ? 1 : 0;
     for (const v of grid.volcanoes ?? []) { const on = v.state === 'erupting' ? 1 : v.state === 'rumbling' ? 0.4 : 0; if (!on) continue; const h = hear(v.x, v.y, 34); if (!h) continue; if (h.gain * on > rum) { rum = h.gain * on; rp = h.pan; } if (on === 1) { if (h.gain > 0.2) danger = 1; if (!S.quiet && t > boomAt) { boomAt = t + 1.5 + Math.random() * 4; foley('boom', v.x, v.y, 30, { bus: 'nature', wait: 0, rate: 0.75 + Math.random() * 0.4 }); } } }
+    for (const q of grid.quakes ?? []) { const h = hear(q.x, q.y, 34); if (h && h.gain > rum) { rum = h.gain; rp = h.pan; } }   // el terremoto
     eng.loop('rumble', low * rum, rp);
     // truenos: con los mismos relámpagos que se dibujan (render/weather.js); el sonido llega después de la luz
     if (storm && !S.quiet) { const k = Math.floor(performance.now() / 1300); if (k !== thunderK) { thunderK = k; if (hash(k, 7, 3) < 0.35 && open('thunder', 3)) eng.play({ t: 'foley', id: 'thunder', v: 0 }, { at: eng.now + 1 + hash(k, 1, 9) * 2.5, gain: 0.35 + hash(k, 2, 9) * 0.3, pan: hash(k, 3, 9) - 0.5, rate: 0.8 + hash(k, 4, 9) * 0.4, bus: 'nature', late: 2 }); } }
@@ -291,6 +293,8 @@ export function createSound(tilePx) {
         eng.play({ t: 'foley', id: b.wet && !big ? 'bigsplash' : 'blast', v: big ? 2 : b.r > 4 ? 1 : 0 }, { gain: (big ? 1 : b.r > 4 ? 0.9 : 0.65) / (1 + Math.max(0, d - 1) * (big ? 0.15 : 0.6)), pan: clamp((b.x - V.x) / V.hw, -1, 1) * 0.5, bus: 'nature', must: true, late: 2 });
       }
       for (const f of s.grid.falling ?? []) if (!f.heard && !S.quiet && s.clock.tick >= f.born) { f.heard = true; if (f.k !== 'shard') foley(f.k === 'dynamite' ? 'fuse' : 'whistle', f.x, f.y, V.h * 1.5, { gain: 0.7 }); }
+      for (const o of s.grid.pours ?? []) if (!o.heard && !S.quiet && s.clock.tick >= (o.k === 'fire' ? o.born : o.from)) { o.heard = true; if (o.k !== 'water') foley('sizzle', o.x, o.y, V.h * 1.5, { gain: 0.8, wait: 0 }); }
+      for (const q of s.grid.quakes ?? []) if (!q.heard && !S.quiet) { q.heard = true; const p = clamp((q.x - V.x) / V.hw, -1, 1) * 0.5; eng.play({ t: 'foley', id: 'blast', v: 2 }, { gain: 0.75, rate: 0.7, pan: p, bus: 'nature', must: true, late: 2 }); }
       if (!S.quiet) { strikes(performance.now() / 1000); steps(); if (t - scanAt > 0.35) { scan(Math.min(1, t - scanAt)); scanAt = t; } }
       if (t - bedAt > 0.4) { bedAt = t; beds(t); }
       if (t - tuneAt > 0.5) { tuneAt = t; music(); }
