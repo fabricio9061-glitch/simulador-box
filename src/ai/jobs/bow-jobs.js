@@ -12,9 +12,9 @@ import { hostilesNear } from '../../world/military.js';
 import { die, scared } from '../../world/critter-mind.js';
 import { mindOf, aName } from '../mind.js';
 import { shootable, arrowed } from '../stand.js';
-import { QUIVER, RANGE, aim, arrowDamage, bowOdds, bowReady, shotLands, stuckNear, wearKnife } from '../../world/bow.js?v=410';
-import { abroadText, tookAbroad, trackAbroad } from '../../world/claims.js?v=410';
-import { humOf, tally } from '../../world/brawl.js?v=410';
+import { QUIVER, RANGE, aim, arrowDamage, bowOdds, bowReady, shotLands, stuckNear, wearKnife } from '../../world/bow.js?v=414';
+import { abroadText, tookAbroad, trackAbroad } from '../../world/claims.js?v=414';
+import { humOf, tally } from '../../world/brawl.js?v=414';
 
 const SAFE = 2.6;                                                         // más cerca que esto ya no tira: corre
 const at = (w, e) => w.get(e, 'Position'), far = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
@@ -22,7 +22,7 @@ const go = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(at(ctx.w, e)), path
 
 // ---- a qué le tira ----
 function foeInRange(ctx, e) {
-  const { w, tick } = ctx, p = at(w, e), t = threatNear(w, e), L = hostilesNear(w, ctx.village, tick).concat(shootable(w, tick));
+  const { w, tick } = ctx, p = at(w, e), t = threatNear(w, e), L = hostilesNear(w, ctx.village, tick, ctx.grid).concat(shootable(w, tick));
   if (t?.e != null && w.has(t.e, 'Health') && ['wolf', 'bear'].includes(w.get(t.e, 'Species')?.id)) L.push(t.e);
   let best = null, bd = RANGE + 0.8;
   for (const h of L) { if (!w.has(h, 'Health') || !w.has(h, 'Position') || w.has(h, 'Carcass')) continue; const d = far(p, at(w, h));   // (la lista es de hace un momento)
@@ -80,7 +80,7 @@ export function bowScores(ctx, e, o, job) {
   const h = w.get(e, 'Health'), n = w.get(e, 'Needs'), H = humOf(w.get(e, 'Brain'));
   if (bowReady(w, e) && !w.has(e, 'Soldier') && !(o.FleeFire > 0) && h.hp > h.max * 0.5 && mindOf(w, e).bold > 0.3 && !w.get(e, 'Brain').inside) {
     if (job === 'Shoot') { if (!(o.Flee > 0) || foeInRange(ctx, e) != null || w.get(e, 'Brain').job.shot) o.Shoot = 2.4; }
-    else if ((o.Flee > 0 || hostilesNear(w, ctx.village, tick).length || shootable(w, tick).length) && foeInRange(ctx, e) != null) o.Shoot = 2.4;
+    else if ((o.Flee > 0 || hostilesNear(w, ctx.village, tick, ctx.grid).length || shootable(w, tick).length) && foeInRange(ctx, e) != null) o.Shoot = 2.4;
   }
   if (o.Shoot > 0 || o.Flee > 0 || o.FleeFire > 0 || w.has(e, 'Sick') || n.hunger < 0.3 || (n.thirst ?? 1) < 0.35) return;
   if (job === 'FetchArrow') o.FetchArrow = 0.6;

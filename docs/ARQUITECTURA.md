@@ -45,10 +45,12 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Conductas propias de las chicas | `ai/critter-ethology.js`, `ai/wild-ethology.js` |
 | Arrimarse a la comida antes de morder | `ai/reach.js` (animales grandes y aldeanos), `world/bite.js` (criaturas chicas y comida al nido) |
 | La mosca con la lluvia y el agua (y qué flota para los peces) | `world/fly-water.js` |
+| La larva de mosca, en la carne y en el agua | `world/maggots.js` |
 | Qué madrigueras molestan, quién quiere taparlas y cómo lo hacen | `world/den-trouble.js` (`harm` en cada madriguera u osera, `brain.hole`, `village.holeParty`), `ai/jobs/fill-jobs.js` (FillDen). La boca tapada es `grid.filled` |
 | Defender la comida, esperar las sobras | `ai/spoils.js` |
 | El genio: enojo, miedo, rencor y costumbre; la madre que defiende a su cría, el jabalí bravo, los duelos entre machos | `ai/temper.js` (v347). `brain.ire` es lo que siente ahora y por quién (no se guarda en la partida); `brain.folk`, lo que recuerda de cada persona o animal. Los grandes lo resuelven con las tareas `Threaten`, `Charge` y `LeadAway`; las criaturas chicas, con `c.wrath` en `temperStep`. Cuánto le importa la cría a cada especie y cuánto le molesta que se le arrimen está en `TEMPER` |
 | Plantarse, ayudar al atacado y los guardias contra cualquier animal | `ai/stand.js` (v347), tarea `Stand`. `attackers` junta a todos los que atacan a una persona o al ganado; una especie nueva entra sola. `Defend` (`villager-jobs.js`) sigue para lobos y osos que rondan y para la guerra |
+| Gente de otro reino que ataca la aldea | `world/invaders.js` (v411). `invaders` dice quién es atacante: en guerra, el enemigo que entra al pueblo; en paz, solo el que le pegó a alguien (`struckBy`, desde `blow` y el saqueo). `guardScore` son las ganas del guardia (tarea `Defend`), `repelScore` las de los vecinos (tarea `Repel`) y `alarm` el grito. Una forma nueva de atacar a personas tiene que llamar a `struckBy` |
 | El cocodrilo que arrastra su presa al agua, o sale a buscarla | `world/croc-haul.js`. Un cuerpo que alguien arrastra anota su lugar anterior en `car.pull`, y así `entity-render.js` lo mueve parejo |
 | La cría con su madre | `world/croc-kids.js` (cocodrilitos: `act` es lo que hace, `reachOf` cuánto se aleja) y `ai/tag-along.js` (`tagAlong`: caminar por la huella de la madre, a su paso; jaguar, oso polar y cocodrilito de mudanza). Los animales grandes, con `Follow`. **Trampas:** no le des a una cría un lugar fijo respecto de la madre, porque se mueven como una sola pieza; `look` es mirar con atención, no miedo (eso es `afraid`); y en el jaguar `hx`, `hy` es su casa, no el rumbo |
 | Oler y desenterrar nidos | `ai/jobs/dig-nest.js` |
@@ -106,6 +108,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - **Corrales** (v382): `world/pen-shape.js` hace las formas (`penShapes`), busca una que entre (`fitPen`), pone la puerta (`penGate`) y redondea los de partidas viejas (`roundPens`, al cargar y antes de la frontera). El anillo tiene que cerrarse por los lados, nunca solo en diagonal, y cada casilla tener dos vecinas: si no, se escapan los animales o el dibujo queda con nudos. `world/pen-yard.js` es el lugar donde no crecen árboles (lo mira `hidesHome`). `claimLand` le da al pueblo más cercano el corral cerrado y el camino hasta él.
 - Trampa: `detectPens` tomaba por otro corral el campo de afuera si lo cerraban el mar o la roca. De los dos lados de una puerta vale solo el más chico.
 - **Lo hecho da tierra** (v392): `grid.maker` guarda qué pueblo hizo lo que hay en cada casilla (su número más uno; 0, no se sabe). Lo ponen `zoneFarm` y `finishPlan`, y `claimLand` le da a ese pueblo la casilla y 2 más alrededor; los edificios, muelles, minas y frutales los saca de sus propias listas. Una obra nueva que ocupe el suelo tiene que pasar por ahí. `territorySystem` anota en `grid.landLost` la tierra ajena que cambió de reino por algo hecho, y `claims.js` (`loseLand`) ofende al que la pierde. Los campos que un líder manda hacer del otro lado (`startField`, en `encroach.js`) no dan nada hasta tener arada más de la mitad.
+- **Cuándo se rehace la frontera** (v413): `territorySystem` mira cada 10 ticks si cambió `placed` (qué construcciones hay y dónde). Trampa: `claimLand` lee los edificios de `grid._cw`; al cargar hay que ponerlo antes de la primera cuenta, y volver a contar al final, porque `clearRoofs` y `noOverlap` pueden correr un edificio.
 - Trampa: `grid.farmList` tiene los campos de todos los pueblos. Para contar o trabajar los de uno hay que usar `fieldOwner` (`farm.js`), no `grid.terr`: un campo puede estar en suelo de otro.
 - Trampa: en guerra, el roce de frontera y los robos no bajan la opinión; si no, dos vecinos no firman nunca la paz.
 - **La ficha «Reinos»** (v378): `realmTies` (`world/ties.js`) solo lee y junta, para un reino, el estado, los motivos y los tratos con cada uno de los demás; `ui/realm-card.js` arma la ficha y se abre con `thing = { k: 'realm', id }`. Un trato o un motivo nuevo de la diplomacia se suma en `tie`. Se guardan dos cosas para ella: `relations[id].past` (cambios de estado, en `setState`) y `village.deals` (cambios de caravanas, en `closeDeal`). `relations[b].taken` de a es lo que b sacó en la tierra de a.
@@ -169,7 +172,9 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 - `B.savanna` sale de dos lados: de la altura y la humedad (llanos secos, como siempre) y de `map.painted` (la región con que nace la isla y el pincel). `placeSavanna` va última, para no pisar el desierto, la selva ni la nieve.
 - `clump` junta los árboles en montecitos, solo en la parte pintada: la otra queda como estaba para no mover los árboles de los mundos viejos.
-- Un **termitero** es un hormiguero común (`grid.anthills`) parado en sabana: lo dice `isTermite(grid, a)`, no se guarda nada. Cambian el nombre, la ficha, el dibujo (`render/termites.js`, ordenado con los que caminan) y la tierra de alrededor (`richSoil`). Todo lo que hace una hormiga vale para él.
+- Un **termitero** es una torre de `grid.anthills` con `sp: 'termite'` (`isTermite`). Comparte la lista y el lugar con los hormigueros, pero la vida es otra: `world/termites.js` (v414).
+- **Cada termita es un individuo** (`a._m`, con `role`: `queen`, `king`, `worker`, `soldier`, `larva`, `alate`). `a.ants` solo cuenta a las que viven. `keepTermites` (cada 50 ticks) hace comer, crecer y decidir a las de adentro (`urges`, y el motivo queda en `b.why`); `termiteStep` mueve a las de afuera; `termiteDay` es la puesta. Se guardan una por una (`packMounds`, `packLoose`), y al abrir son las mismas. Sirve de modelo para cualquier colonia.
+- `world/termite-tower.js` dice dónde están las bocas y las paredes: lo usan la simulación y el dibujo. Las que trepan (`onWall`) se dibujan con la torre, no con los insectos.
 - En la sabana pintada sin termiteros llega una reina por día (`antDay`), hasta 10.
 
 ### Orcas e icebergs (`world/orcas.js`, `world/icebergs.js`, v386)
@@ -248,6 +253,14 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - `PeekOut` es el rato en la boca antes de salir; `DigIn`, enterrarse (hace una madriguera a medias con `foundWarren`) o pararse en dos patas.
 - La madriguera que deja vacía la heredan otros: `emptyHole` en `world/warren.js` y `pickDen` en `world/fox-den.js`. Pasa a ser de la especie nueva, con `was: 'aardvark'` para que se siga dibujando grande.
 - **Trampa:** el que se escondió por un susto (`Flee`) volvía a esperar mientras viera al cazador, aunque estuviera echado a diez casillas, y pasaba el día sin comer. Ahora solo espera si está cerca.
+
+### Las larvas de mosca (`world/maggots.js`, v412)
+
+- Los huevos (`grid.bugLife.flyEggs`) ya no se vuelven moscas: de cada uno sale una larva (`k: 'maggot'` en `grid.bugs`). `wet` dice si vive en el agua (`L`: qué laguna) o en la carne (`home`: qué cadáver). Al hacerse mosca pasa el mismo carácter, la memoria y la familia.
+- **Lo que las frena es la comida.** Las que están juntas se reparten lo que hay (`TILE_ROOM`, `meatRoom`): apretadas, crecen lento y se mueren de hambre. La hembra prueba antes de poner (`roomAt` en `flies.js`) y si ya está lleno se guarda los huevos. Antes solo miraba si había algas, y los huevos de un cadáver que ya no estaba nacían igual: con aldeanos se llegaba a mil moscas en dos semanas.
+- Los peces y los renacuajos las reciben por laguna en `P.grubs` (`pond-life.js`). La que cuelga quieta casi no se nota, y los peces grandes no entran al agua más baja. Si se afloja eso, se las comen todas y se quedan sin moscas las ranas, los murciélagos y las golondrinas.
+- **Que no se extingan:** cuando en una laguna quedan menos de 12 larvas los peces solo notan las que tienen encima, y cuando quedan menos de 9 moscas (`lone`) pasan casi todo el rato posadas en el pasto (`rest`). Una mosca posada no la buscan ni las ranas ni los que cazan volando: quien agregue un cazador tiene que respetarlo.
+- Cualquier función que recorra `grid.bugs` buscando comida tiene que saltear las que están bajo el agua (`inWaterBug`).
 
 ### Los elefantes (`ai/elephants.js`, v377)
 

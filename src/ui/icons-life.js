@@ -1,8 +1,8 @@
 // Íconos 32x24 de las especies que no tienen el arte grande de hd-animals.js (mono, cocodrilo, aves, bichos...),
 // dibujados con el mismo estilo que la vaca, el zorro o el ciervo: de costado mirando a la derecha, colores planos con una
 // sombra (las patas de atrás más oscuras), sin contorno, ojo de 2x2 con brillo y apoyados abajo (fila 22-23).
-import { fitIcon } from './icons-hd.js?v=410';
-import { portrait } from '../render/portrait.js?v=410';
+import { fitIcon } from './icons-hd.js?v=414';
+import { portrait } from '../render/portrait.js?v=414';
 
 const K = '#1c1612', WHITE = '#f4f1ea';
 const eye = (R, x, y) => { R(x, y, 2, 2, K); R(x, y, 1, 1, '#ffffff'); };
@@ -283,7 +283,7 @@ const ART = {
     for (const x of [11, 15, 18]) { R(x, 19, 1, 3, d); R(x + 1, 21, 1, 1, d); }
   },
   mound(R) {
-    const b = '#a8583a', d = '#7a3a28', l = '#cc7a50';
+    const b = '#8f6242', d = '#634029', l = '#b48a5e';
     R(14, 2, 4, 3, b); R(12, 5, 7, 4, b); R(10, 9, 11, 5, b); R(8, 13, 15, 5, b); R(5, 18, 21, 4, b); R(20, 10, 3, 5, b); R(21, 8, 2, 3, b);
     R(12, 5, 2, 4, l); R(10, 9, 2, 5, l); R(8, 13, 2, 5, l); R(5, 18, 3, 2, l); R(17, 3, 2, 6, d); R(19, 9, 2, 6, d); R(21, 15, 2, 5, d); R(24, 19, 2, 3, d);
     R(14, 7, 2, 2, K); R(13, 14, 3, 2, K); R(10, 19, 3, 3, K); R(18, 18, 2, 2, K);

@@ -5,12 +5,13 @@
 import { findPath } from './pathfinding.js';
 import { tileOf } from './senses.js';
 import { coldFor } from '../world/frost.js';
+import { underAttack } from '../world/invaders.js?v=414';
 
 const DRAIN = 0.0045;                                                    // energía que gasta caminar una casilla
 const NEAR = 3;                                                          // a esta distancia del medio de la casa ya está en la puerta
 const NAP = 0.65, FULL = 0.95;                                           // de día duerme hasta acá; de noche, hasta acá
 // Lo que no espera a que duerma.
-const URGENT = new Set(['Rest', 'Flee', 'FleeFire', 'Retreat', 'Hide', 'Defend', 'Stand', 'Protect', 'Rescue', 'Extinguish', 'Evacuate', 'SickBed', 'Breakdown', 'Expel', 'Bury', 'Farewell', 'SeeDead']);
+const URGENT = new Set(['Rest', 'Flee', 'FleeFire', 'Retreat', 'Hide', 'Defend', 'Repel', 'Stand', 'Protect', 'Rescue', 'Extinguish', 'Evacuate', 'SickBed', 'Breakdown', 'Expel', 'Bury', 'Farewell', 'SeeDead']);
 const AWAY = new Set(['FishBoat', 'Caravan', 'Raid', 'WhaleHunt']);                   // en alta mar o en la guerra no se vuelve a mitad de camino
 const FEED = new Set(['EatStored', 'Forage', 'PickFruit', 'HuntGame', 'Farm', 'FishShore']);
 
@@ -35,7 +36,7 @@ export function bedtime(ctx, e, S) {
     if (n.energy >= (late ? 0.75 : 0.15 + (h != null ? Math.min(0.2, gapTo(w, e, h) * DRAIN * 1.5) : 0))) return;
   }
   const hungry = n.hunger < (asleep ? 0.12 : 0.3), dry = thirst < (asleep ? 0.12 : 0.3), cold = !b.inside && (n.warm ?? 1) < 0.15;
-  const spent = n.energy < (asleep ? 0.5 : 0.15);                        // el soldado rendido no sirve para pelear: que vayan los otros
+  const spent = n.energy < (underAttack(ctx) ? 0.08 : asleep ? 0.5 : 0.15);                        // el soldado rendido no sirve para pelear: que vayan los otros. Con el enemigo adentro del pueblo se levanta igual, salvo que no dé más
   for (const k of Object.keys(S)) {
     if ((URGENT.has(k) && !(k === 'Defend' && spent)) || S[k] < S.Rest || (AWAY.has(k) && k === job)) continue;
     if ((k === 'DrinkWater' && dry) || (hungry && FEED.has(k)) || (k === 'WarmUp' && cold) || (k === 'TreatPatient' && !asleep && n.energy > 0.12)) continue;

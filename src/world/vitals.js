@@ -33,6 +33,7 @@ const MODES = {
   caterpillar: (o, g) => [o.s === 'pupa' || graze(o, g, 0.004), true],
   ant: o => [!!o.carry || (o.a?.food ?? 0) > 0.3, o.s === 'walk' && !o.carry && (o.p ?? 1) < 0.05],   // comen de lo que guarda el hormiguero
   termite: o => [false, o.s === 'guard' && !o.path?.length],              // come el pasto que corta, y lo guardado cuando está adentro (termites.js)
+  maggot: () => [false, true],                          // come en maggots.js
   fly: o => [false, o.s === 'rest'],                    // come de verdad en flies.js (carroña y néctar)
   eagle: o => [false, o.s === 'nest'],
   vulture: o => [false, o.s === 'nest' || o.s === 'wait'],
@@ -64,15 +65,16 @@ const MODES = {
 const DRY = { seal: 9, penguin: 9, polar: 9, parrot: 1.8, toucan: 1.8, sloth: 6, heron: 2, tortoise: 5, monkey: 1.3, jaguar: 2, anteater: 1.6, owl: 3, eagle: 3, vulture: 3.5, swallow: 1.2, bat: 1, duck: 1, frog: 1, turtle: 2, scorpion: 9, crab: 2, shark: 9, orca: 30, caiman: 4, whale: 30, krill: 30 };
 const AQUA = {
   seal: () => true, penguin: () => true, polar: () => true,               // el agua la sacan de lo que comen, y de la nieve
+  maggot: () => true,
   sloth: o => (o.vf ?? 1) > 0.15,                                        // las hojas que come son casi todo agua
   duck: o => !o.land || o.s === 'dabble', frog: () => true, caiman: o => o.s !== 'trek', crab: () => true, scorpion: o => (o.vf ?? 1) > 0.1, shark: () => true, orca: () => true, whale: () => true, krill: () => true, pfish: () => true, tadpole: () => true,
   turtle: o => !(o.young && o.s === 'run'),
   heron: o => o.s === 'wade' || o.s === 'stir' || o.s === 'bait' || o.s === 'walk' || o.s === 'strike' || o.s === 'eat',   // parada en la orilla: toma cuando quiere
 };
-const BUGS = new Set(['bee', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'ant', 'termite', 'fly']);
+const BUGS = new Set(['bee', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'ant', 'termite', 'fly', 'maggot']);
 // Cuánto aguanta sin comer (en pasos de 20 ticks) y cuánto le rinde comer.
-const BURN = { seal: 0.0006, penguin: 0.0009, polar: 0.0005, parrot: 0.001, toucan: 0.0012, sloth: 0.0004, heron: 0.0008, tortoise: 0.0007, fly: 0.0015, owl: 0.001, bat: 0.002, duck: 0.0022, frog: 0.0007, eagle: 0.0009, vulture: 0.0005, shark: 0.0007, orca: 0.0004, swallow: 0.0015, anteater: 0.001, scorpion: 0.00016, crab: 0.0006, turtle: 0.0005, monkey: 0.0011, jaguar: 0.0008, caiman: 0.0004, pfish: 0.0008, tadpole: 0.001, whale: 0.0028, krill: 0.0008 };
-const SLOW = { bat: o => (o.s === 'roost' ? 0.2 : 1), whale: o => (o.s === 'rest' || o.s === 'belly' || o.s === 'nurse' ? 0.5 : 1) * (o.young ? 0.6 : 1), pfish: o => (o.sp === 1 ? 0.6 : o.sp === 8 || o.sp === 9 ? 0.5 : 1) * ((o.sz ?? 1) >= 0.75 ? 0.75 : 1) };   // la trucha caza al acecho: gasta poco; el pez grande tiene reservas
+const BURN = { seal: 0.0006, penguin: 0.0009, polar: 0.0005, parrot: 0.001, toucan: 0.0012, sloth: 0.0004, heron: 0.0008, tortoise: 0.0007, maggot: 0.012, fly: 0.0015, owl: 0.001, bat: 0.002, duck: 0.0022, frog: 0.0007, eagle: 0.0009, vulture: 0.0005, shark: 0.0007, orca: 0.0004, swallow: 0.0015, anteater: 0.001, scorpion: 0.00016, crab: 0.0006, turtle: 0.0005, monkey: 0.0011, jaguar: 0.0008, caiman: 0.0004, pfish: 0.0008, tadpole: 0.001, whale: 0.0028, krill: 0.0008 };
+const SLOW = { maggot: o => (o.s === 'pupa' ? 0 : 1), bat: o => (o.s === 'roost' ? 0.2 : 1), whale: o => (o.s === 'rest' || o.s === 'belly' || o.s === 'nurse' ? 0.5 : 1) * (o.young ? 0.6 : 1), pfish: o => (o.sp === 1 ? 0.6 : o.sp === 8 || o.sp === 9 ? 0.5 : 1) * ((o.sz ?? 1) >= 0.75 ? 0.75 : 1) };   // la trucha caza al acecho: gasta poco; el pez grande tiene reservas
 
 function step(o, tick, grid) {
   const mode = MODES[o.k];

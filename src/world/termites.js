@@ -367,11 +367,15 @@ export function moundDoing(a) {
   const o = folkOf(a).filter(b => !b.inside), n = f => o.filter(f).length, g = n(b => b.s === 'go' || b.s === 'cut' || b.carry === 'grass'), m = n(b => b.s === 'mud' || b.s === 'climb'), s = n(b => b.role === 'soldier');
   return [g ? `${plural(g, 'busca', 'buscan')} pasto` : '', m ? `${plural(m, 'arregla', 'arreglan')} la torre` : '', s ? `${plural(s, 'soldado', 'soldados')} afuera` : ''].filter(Boolean).join(', ') || 'todas adentro';
 }
-// Quiénes viven en un termitero, para su ficha: [dibujo, texto].
+// Quiénes viven en un termitero, para su ficha: [dibujo, quién, qué hace].
 export function moundFolk(a) {
   const all = folkOf(a), days = b => Math.floor((b.age ?? 0) / TPD), n = r => all.filter(b => b.role === r).length, q = all.find(b => b.role === 'queen'), k = all.find(b => b.role === 'king'), l = n('larva'), al = n('alate');
-  const kids = b => { const c = b.fam?.[3] ?? 0; return c ? `, ${plural(c, 'cría', 'crías')} desde que se la mira` : ''; };
-  return [q ? `La reina: ${plural(days(q), 'día', 'días')}${kids(q)}. Vive encerrada abajo y es la madre de todas` : all.some(b => b.heir === 'queen') ? 'No hay reina: una cría está creciendo para serlo' : 'No hay reina: nadie más va a nacer acá',
-    k ? `El rey: ${plural(days(k), 'día', 'días')}. Se queda siempre al lado de la reina` : '', `${plural(n('worker'), 'obrera', 'obreras')}: las jóvenes cuidan a las crías, las grandes salen`, `${plural(n('soldier'), 'soldado', 'soldados')}: comen de la boca de las obreras`,
-    l ? plural(l, 'cría que todavía no salió nunca', 'crías que todavía no salieron nunca') : '', al ? `${plural(al, 'con alas: espera', 'con alas: esperan')} una lluvia para salir a volar` : ''].filter(Boolean);
+  const born = b => { const c = b.fam?.[3] ?? 0; return c ? `. Tuvo ${plural(c, "cría", "crías")} en esta partida` : ""; };
+  return [
+    q ? ['crown', 'Reina', `${plural(days(q), 'día', 'días')}${born(q)}. Vive encerrada abajo y es la madre de todas`] : all.some(b => b.heir === 'queen') ? ['crown', 'Sin reina', 'Una cría está creciendo para serlo'] : ['crown', 'Sin reina', 'Nadie más va a nacer acá'],
+    k ? ['heart', 'Rey', `${plural(days(k), 'día', 'días')}. Se queda siempre al lado de la reina`] : null,
+    n('worker') ? ['log', plural(n('worker'), 'obrera', 'obreras'), 'Las jóvenes cuidan a las crías, las grandes salen'] : null,
+    n('soldier') ? ['sword', plural(n('soldier'), 'soldado', 'soldados'), 'Defienden la torre y comen de la boca de las obreras'] : null,
+    l ? ['egg', plural(l, 'cría', 'crías'), 'Todavía no salieron nunca'] : null,
+    al ? ['wind', plural(al, 'con alas', 'con alas'), 'Esperan una lluvia para salir a volar'] : null].filter(Boolean);
 }
