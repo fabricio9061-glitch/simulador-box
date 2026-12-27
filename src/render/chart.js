@@ -1,4 +1,4 @@
-import { dayText } from '../core/calendar.js?v=471';
+import { dayText } from '../core/calendar.js?v=472';
 // Gráfico de poblaciones del resumen: una línea por especie a lo largo del tiempo, para
 // ver los ciclos (suben los conejos, después los zorros; bajan los conejos, después los zorros). Se elige el grupo con
 // las pestañas; tocando o arrastrando sobre el gráfico se leen las cantidades de ese momento. Se adapta al ancho.

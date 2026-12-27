@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v471 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v472 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -29,6 +29,7 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 - **Animales rendidos que no llegan al agua** (visto al medir la v463, semilla 777). Una cerda y su cría pasaron su último día y medio yendo a tomar, cayendo dormidas en el camino y volviendo a salir, con el agua a unas 10 casillas y corridas por un cazador. También murieron de hambre dos lobos y tres nutrias. Fuera de las suricatas fueron 10 muertes por hambre en total, contra 3 en la medición de la v458; de sed, ninguna en las dos. Cada corrida da distinto, así que falta repetir para saber si es azar o si la v463 lo empeora.
 - **Arriesgarse (v463), lo que no se probó:** se midió 17 días en tres semillas antes de unirla con la v459 a la v462; después de unirla, solo la revisión corta. Con un lobo quieto al lado del agua se probó con cuatro ovejas. No se probó adrede con cocodrilos ni con las criaturas chicas. Los números están en `ai/dare.js`.
 
+- **La crecida que se lleva las plantas (v472), lo que no se probó:** se forzó la lluvia con los lagos llenos en 2026, 11 y 777. Con cosas puestas a mano en el cauce se llevó la siembra, una osera, un hormiguero, una madriguera y un nido de pata. Falta ver una crecida natural con aldeanos, y si después de muchas lluvias quedan pocos árboles donde el agua pasa siempre (no vuelven solos).
 - **Corales (v467), lo que no se probó:** se midieron hasta 10 días en 2026, 11 y 777, con una noche de huevos, calor forzado y tormentas forzadas, casi siempre con la isla vacía de animales de tierra para que corriera rápido. Falta ver varios años seguidos con todo el mundo vivo (si el número de colonias se mantiene; cuántas crías llegan lo manda `TINY` y su multiplicador en `coralStep`, `world/corals.js`), una partida con costa casi toda helada y cuánto pesan en un celular de verdad. Tampoco se vio pasar que, con menos de cuatro colonias, la corriente traiga crías de otras costas.
 
 De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):

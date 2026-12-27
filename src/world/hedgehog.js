@@ -12,7 +12,7 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
-import { YEAR, phaseOf } from '../core/calendar.js?v=471';
+import { YEAR, phaseOf } from '../core/calendar.js?v=472';
 import { fed } from './vitals.js';
 import { lineDry, groundVia } from './ground-path.js';
 import { bornAt, goingHome, homeward, rateAt } from './habitat.js';
@@ -40,7 +40,7 @@ export const newHedgehog = (sex, x, y, rng, extra = {}) => ({ k: 'hedgehog', x, 
 export const balled = c => c.s === 'curl' || c.s === 'den' || c.s === 'pup';   // hecho una bola
 const tileOf = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) ? Y * grid.w + X : -1; };
 const doorOf = (grid, i) => [i % grid.w + 0.5, ((i / grid.w) | 0) + 0.7];
-const soil = (grid, i) => i >= 0 && grid.passable(i % grid.w, (i / grid.w) | 0, false) && !grid.built[i] && !grid.tree[i] && !grid.blocked?.[i] && !grid.farm?.[i] && !grid.road?.[i] && !grid.lakeWet?.[i];
+const soil = (grid, i) => i >= 0 && grid.passable(i % grid.w, (i / grid.w) | 0, false) && !grid.built[i] && !grid.tree[i] && !grid.blocked?.[i] && !grid.farm?.[i] && !grid.road?.[i] && !grid.lakeWet?.[i] && !grid.brook?.[i];
 const ME = [0.24, 0.32, 0.03];
 const roomy = (grid, i) => soil(grid, i) && openSpot(grid, ...doorOf(grid, i), ME);
 const others = (grid, o) => (grid.critters ?? []).filter(c => c !== o && c.k === 'hedgehog' && !c.gone);

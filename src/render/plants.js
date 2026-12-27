@@ -9,7 +9,7 @@
 // treeFrame y compañía dan el cuadro ya con su borde (dos píxeles más de ancho y de alto); con pick, el borde amarillo.
 import { alike, readPixels } from './read-pixels.js';
 import { cv, nz } from './hd.js';
-import { hueShade } from './pixel-light.js?v=471';
+import { hueShade } from './pixel-light.js?v=472';
 import { outlined } from './sprites.js';
 import { HIVE_AT } from '../world/insects.js';
 import { termiteHoles } from '../world/termite-tower.js';
