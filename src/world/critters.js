@@ -49,6 +49,7 @@ import { penguinStep, penguinDay, penguinNestTick, penguinScare, initPenguins, r
 import { orcaTick, orcaDay, initOrcas, releaseOrca, orcaInfo } from './orcas.js';
 import { bergTick, bergDay, initBergs } from './icebergs.js?v=415';
 import { polarStep, polarDay, polarScare, initPolars, releasePolar, polarInfo } from './polar-bears.js';
+import { buriedBeetle, beetleAloft } from './beetles.js';
 import { scorpionStep, scorpionDay, scorpionReact, scorpionScare, initScorpions, releaseScorpion, scorpionInfo, tucked } from './scorpions.js';
 import { slothStep, slothDay, slothScare, initSloths, releaseSloth, slothInfo } from './sloths.js';
 import { piranhaTick, piranhaLake, PIRANHA } from './piranhas.js';
@@ -1039,16 +1040,18 @@ function frogStep(grid, rng, f, tick, env) {
   if (want === 'Hide' && waterBeside(grid, f.x, f.y)) { dive(grid, rng, f); return; }
   f.t = 50 + Math.floor(rng() * 150);                                  // quieta en la orilla, al acecho
 }
+// El escarabajo enterrado no se ve, y el que se hace el muerto no se mueve: la rana caza lo que se mueve.
+const quietBeetle = b => buriedBeetle(b) || (b.k === 'beetle' && b.s === 'play');
 // Cuánto llena cada bicho a una rana: una mosca es poquito (hacen falta 6 a 30 para una comida); un saltamontes, más.
-const FROG_BITE = { maggot: 0.04, fly: 0.045, ant: 0.015, termite: 0.03, butterfly: 0.06, caterpillar: 0.08, hopper: 0.1, cricket: 0.1 };
+const FROG_BITE = { maggot: 0.04, beetle: 0.06, fly: 0.045, ant: 0.015, termite: 0.03, butterfly: 0.06, caterpillar: 0.08, hopper: 0.1, cricket: 0.1 };
 // Hasta dónde ve una rana un bicho que se mueve (casillas): más lejos no sabe que está.
 const FROG_SEE = 6;
 // Qué bichos persigue: los que andan bajo (no los que vuelan alto) y, con hambre, hasta hormigas (las ranitas comen muchas).
-const frogFood = (f, b) => b.k !== 'bee' && !(b.k === 'fly' && b.s === 'rest') && !(b.k === 'maggot' && (b.wet || b.s === 'pupa')) && (b.z ?? 0) <= 1 && (b.k !== 'ant' || (f.vf ?? 1) < 0.5);
+const frogFood = (f, b) => b.k !== 'bee' && !(b.k === 'fly' && b.s === 'rest') && !(b.k === 'maggot' && (b.wet || b.s === 'pupa')) && !quietBeetle(b) && (b.z ?? 0) <= 1 && ((b.k !== 'ant' && b.k !== 'beetle') || (f.vf ?? 1) < 0.5);
 // Al acecho en el pasto: ¿hay un bicho cerca para ir a atraparlo? (se acerca de un salto; la lengua lo hace en reactions)
 function huntAround(grid, f, r) {
   let best = null, bd = r;
-  for (const b of grid.bugs ?? []) { if (b.gone || b.k === 'bee' || (b.k === 'fly' && b.s === 'rest') || (b.z ?? 0) > 1.2 || (b.k === 'maggot' && (b.wet || b.s === 'pupa'))) continue; const d = Math.hypot(b.x - f.x, b.y - f.y); if (d < bd) { bd = d; best = b; } }
+  for (const b of grid.bugs ?? []) { if (b.gone || b.k === 'bee' || (b.k === 'fly' && b.s === 'rest') || (b.z ?? 0) > 1.2 || quietBeetle(b) || (b.k === 'maggot' && (b.wet || b.s === 'pupa'))) continue; const d = Math.hypot(b.x - f.x, b.y - f.y); if (d < bd) { bd = d; best = b; } }
   if (!best) return false;
   if (bd > 0.9) { const a = Math.atan2(best.y - f.y, best.x - f.x), s = Math.min(1.6, bd - 0.5), x = f.x + Math.cos(a) * s, y = f.y + Math.sin(a) * s; if (grid.inside(Math.floor(x), Math.floor(y)) && grid.terrainPassable(Math.floor(x), Math.floor(y))) hopTo(f, x, y, 0.3, 'hop'); }
   return true;
@@ -1554,17 +1557,17 @@ function batStep(grid, rng, b, env) {
   }
   if (b.prey) {                                                        // persigue un bicho que oyó (ecolocación)
     const q = b.prey;
-    if (q.gone || q.s === 'sit' || --b.chase <= 0) b.prey = null;
+    if (q.gone || q.s === 'sit' || (q.k === 'beetle' && !beetleAloft(q)) || --b.chase <= 0) b.prey = null;
     else if (fly3(b, q.x, q.y, Math.max(0.4, q.z ?? 0.6), 0.2)) {
       b.buzz = env.tick;                                                 // el zumbido final: los otros lo oyen
-      if (rng() < 0.5) { die(q, 'murciélago'); fed(b, 0.15); c.food = Math.min(40, (c.food ?? 0) + 1); b.ate = (b.ate ?? 0) + 1; }
+      if (rng() < (q.k === 'beetle' ? 0.25 : 0.5)) { die(q, 'murciélago'); fed(b, 0.15); c.food = Math.min(40, (c.food ?? 0) + 1); b.ate = (b.ate ?? 0) + 1; }
       b.prey = null; b.t = 0;
     }
     if (b.prey) return;
   }
   if (--b.t <= 0 && rng() < 0.25) {                                    // de vez en cuando decide con su propia cabeza qué hace
     let bug = null, bd = 5;
-    for (const q of grid.bugs ?? []) if (!q.gone && q.s !== 'sit' && ((q.k === 'fly' && q.s !== 'rest') || q.k === 'butterfly' || q.k === 'hopper' || q.k === 'cricket' || (q.k === 'termite' && q.s === 'wing'))) { const d = Math.hypot(q.x - b.x, q.y - b.y); if (d < bd) { bd = d; bug = q; } }
+    for (const q of grid.bugs ?? []) if (!q.gone && q.s !== 'sit' && ((q.k === 'fly' && q.s !== 'rest') || q.k === 'butterfly' || q.k === 'hopper' || q.k === 'cricket' || beetleAloft(q) || (q.k === 'termite' && q.s === 'wing'))) { const d = Math.hypot(q.x - b.x, q.y - b.y); if (d < bd) { bd = d; bug = q; } }
     if (!bug && (b.vf ?? 1) < 0.9 && rng() < 0.5 && hearBuzz(grid, b, env.tick)) { b.t = 0; }   // otro está cazando por allá
     else if (!bug && (b.vf ?? 1) < 0.8) {                                    // acá no hay nada: se va a donde zumban los bichos (la orilla de una laguna)
       let fd = (b.vf ?? 1) < 0.5 ? 70 : 30, fx = null, fy = null;
@@ -1670,7 +1673,7 @@ function reactions(w, grid, rng, list, tick, env) {
   // Ranas: se tiran al agua si alguien se acerca; con la lengua atrapan moscas y saltamontes.
   const prey = new Map();
   for (const b of grid.bugs ?? []) {
-    if (b.gone || (b.k === 'maggot' && (b.wet || b.s === 'pupa')) || (b.k === 'butterfly' && b.s !== 'sit' && b.z > 0.7) || (b.k === 'ant' && b.s === 'wing') || (b.k === 'termite' && b.z > 0.7) || b.k === 'bee') continue;   // la mariposa que vuela bajo también
+    if (b.gone || quietBeetle(b) || beetleAloft(b) || (b.k === 'maggot' && (b.wet || b.s === 'pupa')) || (b.k === 'butterfly' && b.s !== 'sit' && b.z > 0.7) || (b.k === 'ant' && b.s === 'wing') || (b.k === 'termite' && b.z > 0.7) || b.k === 'bee') continue;   // la mariposa que vuela bajo también
     const k = Math.floor(b.y) * grid.w + Math.floor(b.x), l = prey.get(k); if (l) l.push(b); else prey.set(k, [b]);
   }
   const herons = list.filter(o => o.k === 'heron' && !o.gone && !o.young && (o.s === 'walk' || o.s === 'wade' || o.s === 'strike' || o.s === 'stir' || o.s === 'bait'));
@@ -1715,7 +1718,7 @@ function reactions(w, grid, rng, list, tick, env) {
     if (tick < (f.ate ?? 0) || (f.vf ?? 1) > 0.97) continue;            // llena: deja pasar los bichos
     const fx = Math.floor(f.x), fy = Math.floor(f.y);
     for (let dy = -1; dy <= 1 && tick >= (f.ate ?? 0); dy++) for (let dx = -1; dx <= 1; dx++) {
-      const b = (prey.get((fy + dy) * grid.w + fx + dx) ?? []).find(b => !b.gone && Math.hypot(b.x - f.x, b.y - f.y) < 1.1);
+      const b = (prey.get((fy + dy) * grid.w + fx + dx) ?? []).find(b => !b.gone && Math.hypot(b.x - f.x, b.y - f.y) < 1.1 && (b.k !== 'beetle' || ((f.vf ?? 1) < 0.5 && rng() < 0.1)));   // el escarabajo es duro: solo con hambre, y se le resbala
       if (!b) continue;
       die(b, 'rana'); f.ate = tick + 6 + Math.floor(rng() * 10); fed(f, FROG_BITE[b.k] ?? 0.05); ate(f, b.k, true, 0.1); f.caught = (f.caught ?? 0) + 1;
       f.lick = { x: b.x, y: b.y - (b.z ?? 0), until: tick + 4 }; f.face = b.x >= f.x ? 1 : -1; attend(f, b.x, b.y, tick, 20);

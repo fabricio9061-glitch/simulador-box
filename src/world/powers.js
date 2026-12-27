@@ -197,6 +197,7 @@ function bugDown(b) {
   else if (b.k === 'termite') { b.s = b.a ? 'lost' : 'court'; b.path = []; b.carry = null; b.pellet = false; b.t = 0; }   // si es de una colonia vuelve por el olor (termites.js)
   else if (b.k === 'ant') { b.s = 'lost'; b.sc = null; b.carry = false; }  // vuelve caminando a su hormiguero (insects.js)
   else if (b.k === 'maggot') { if (b.s === 'pupa') return; b.wet = null; b.home = null; }   // cae en el agua o en tierra, y sigue desde ahí (maggots.js)
+  else if (b.k === 'beetle') { if (b.s === 'pupa') return; b.s = 'rest'; b.goal = b.prey = null; b.tx = b.ty = undefined; b.t = 20; b.out = 1; }   // se queda un momento quieto y sigue con lo suyo (beetles.js)
   else { b.s = b.k === 'caterpillar' ? 'crawl' : 'sit'; b.p = 0; b.t = 20; b.out = 1; }
 }
 

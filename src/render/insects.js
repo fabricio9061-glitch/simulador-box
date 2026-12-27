@@ -4,7 +4,7 @@ import { isTall } from '../world/flower-room.js';
 import { TILE } from './terrain-render.js?v=415';
 import { HD_Z } from './hd.js';
 import { outlined } from './sprites.js';
-import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame } from './bug-frames.js?v=415';
+import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame } from './bug-frames.js?v=415';
 import { termiteBody } from './termites.js';
 import { onWall } from '../world/termites.js';
 import { FLOWERS, BUTTERFLIES, HIVE_AT, bloomOf } from '../world/insects.js';
@@ -33,7 +33,8 @@ export function drawHivesFar(ctx, grid, cam) {
 // layer 'air': los que vuelan, encima de todo.
 const lastMs = { ground: 0, air: 0 };
 const onMeat = b => b.k === 'maggot' && !b.wet && b.s === 'crawl' && b.home?.t === 'carcass';   // encima del cuerpo: va después de dibujarlo
-const onGround = (b, grid) => b.s === 'float' || ((b.k === 'maggot' && !onMeat(b)) || (b.k === 'ant' || b.k === 'termite') && b.s !== 'wing') || b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar' || (b.k === 'butterfly' && b.s === 'sit' && !isTall(grid.flower?.[b.f]));   // la posada en un girasol va encima: el girasol se dibuja con los árboles
+const beetleOn = (b, grid) => b.k === 'beetle' && b.z <= 0.08 && (b.s === 'hunt' || b.s === 'eat' || b.s === 'walk' || b.s === 'rest' || b.s === 'play') && (grid.beetleNose?.list ?? []).some(p => Math.abs(p.x - b.x) < 0.9 && Math.abs(p.y - b.y) < 0.6);   // el escarabajo que camina por el cadáver
+const onGround = (b, grid) => (b.k === 'beetle' && (b.z ?? 0) <= 0.08 && !beetleOn(b, grid)) || b.s === 'float' || ((b.k === 'maggot' && !onMeat(b)) || (b.k === 'ant' || b.k === 'termite') && b.s !== 'wing') || b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar' || (b.k === 'butterfly' && b.s === 'sit' && !isTall(grid.flower?.[b.f]));   // la posada en un girasol va encima: el girasol se dibuja con los árboles
 // Orugas: de qué colores según la mariposa que van a ser (monarca, blanca de la col, azul, ...).
 const LARVA = [['#f2e8c8', '#1a1a1a', '#f2c230'], ['#8cc850', '#5a9a30', '#f2e070'], ['#7ab0a0', '#4a7a6a', '#e8f2ff'], ['#c8a060', '#8a6a3a', '#f2e8c8']];
 // pick: el insecto elegido por el jugador, que se dibuja con un borde amarillo alrededor (como todas las criaturas).
@@ -111,6 +112,13 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     else { const fast = b.s === 'dive' ? 14 : b.s === 'swim' ? 7 : 0; show(wrigglerFrame(fast ? [0, 1, 2, 1][Math.floor(T * fast) % 4] : Math.sin(T * 0.9) > 0.8 ? 0 : 1), x, y + 2 * S, b.face, S * (0.5 + 0.35 * g)); }
     ctx.globalAlpha = a;
   }
+  // escarabajo en el suelo: las patas van según lo que caminó; enterrado, solo la tierra removida
+  function beetle(b, x, y) {
+    const st = Math.floor((b._d ?? 0) / 0.05) % 2;
+    if (b.s === 'under' || b.s === 'pupa') return show(beetleHoleFrame(), x, y, 1, S * (b.young ? 0.6 : 0.75));
+    if (b.young) return show(beetleGrubFrame(st), x, y, b.face, S * (0.45 + 0.35 * (b.g ?? 0)));
+    show(beetleFrame(b.s === 'eat' ? Math.floor(timeMs / 260) % 2 : st, b.s === 'play'), x, y, b.face, S * 0.75);
+  }
   function one(b) {
     if (b.k === 'ant' && b.s !== 'wing') {                                // hormiga: dos puntitos oscuros (sin sombra ni suavizado: van pegadas al suelo)
       const x = cam.x + b.x * t, y = cam.y + b.y * t, s = S * 0.9;
@@ -131,6 +139,7 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     if (sx < -20 || sx > vw + 20 || gy < -40 || gy > vh + 40) return;
     if (b.s === 'float') return wet(b, sx, gy);
     if (b.k === 'maggot') return grub(b, sx, gy);
+    if (b.k === 'beetle' && b.rz <= 0.08) return beetle(b, sx, gy);
     const flying = b.rz > 0.08, ph = timeMs / 1000 * 6 + (b.ph ?? 0);
     let wx = 0, wz = 0;
     if (flying && b.k !== 'hopper' && b.k !== 'cricket') { wx = Math.sin(ph * 1.3) * 0.08; wz = Math.cos(ph * 1.7) * 0.05; }   // vuelo zigzagueante
@@ -154,6 +163,8 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
       show(butterflyFrame(B, open), x, y + 2 * S);
     } else if (b.k === 'ant') {                                           // reina alada en el vuelo nupcial
       show(queenFrame(flap), x, y + S, b.dir < 0 ? -1 : 1);
+    } else if (b.k === 'beetle') {                                        // en vuelo: los élitros abiertos y las alas de abajo zumbando
+      show(beetleFlyFrame(flap), x, y + S, b.face ?? 1, S * 0.75);
     } else if (b.k === 'fly') {
       show(flyFrame(flying ? 1 : 0, flap), x, y + (flying ? S : 0), b.x < (b._ox ?? b.x) - 1e-3 ? (b._bf = -1) : b.x > (b._ox ?? b.x) + 1e-3 ? (b._bf = 1) : b._bf ?? 1, S * 0.8); b._ox = b.x;
     } else if (b.k === 'caterpillar' && b.s === 'pupa') {                 // el capullo: colgado de un tallo doblado, se mueve apenas con el viento

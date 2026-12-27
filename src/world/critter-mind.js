@@ -42,7 +42,7 @@ export const SENSES = {
   // Los insectos: ojos compuestos que ven casi todo alrededor pero poco lejos; sienten el ruido como temblor del suelo o del aire.
   bee: { sight: 3, hear: 0.5, fov: 3 }, butterfly: { sight: 3, hear: 0.4, fov: 3 }, fly: { sight: 2.5, hear: 0.5, fov: 3.1 },
   hopper: { sight: 2.2, hear: 0.6, fov: 2.9 }, cricket: { sight: 1.6, hear: 0.8, fov: 2.9, noct: true }, ant: { sight: 1, hear: 0.5, fov: 3 }, termite: { sight: 0.3, hear: 0.9, fov: 3, noct: true },
-  caterpillar: { sight: 0.8, hear: 0.3, fov: 3 }, maggot: { sight: 0.4, hear: 0.3, fov: 3 },
+  caterpillar: { sight: 0.8, hear: 0.3, fov: 3 }, beetle: { sight: 1.3, hear: 0.5, fov: 3, noct: true }, maggot: { sight: 0.4, hear: 0.3, fov: 3 },
   // Peces y renacuajos: ven poco en el agua turbia, pero sienten el movimiento del agua con la línea del costado.
   pfish: { sight: 3, hear: 1.6, fov: 2.8 }, tadpole: { sight: 1.2, hear: 0.9, fov: 3 },
 };
@@ -50,11 +50,11 @@ const DEF = { sight: 5, hear: 1, fov: 2.4 };
 export const sensesOf = c => SENSES[c.k] ?? DEF;
 export const hasMind = c => !!c && c.k !== 'ring' && c.k !== 'fish' && !(c.k === 'stranded' && c.dead);   // el que saltó es un pez de verdad (src); el varado vivo también piensa
 // Durmiendo (o escondido): solo oye, y de cerca.
-const SLEEP = { penguin: ['sleep'], parrot: ['roost', 'nest'], toucan: ['roost', 'nest'], sloth: ['sleep'], heron: ['roost', 'nest'], tortoise: ['sleep', 'hib'], bee: ['in'], duck: ['sleep', 'rest'], owl: ['roost'], scorpion: ['hole', 'ride', 'under'], crab: ['hole', 'hib'], frog: ['under', 'hib'], monkey: ['sleep'], jaguar: ['sleep'], caiman: ['hib'], swallow: ['roost'], bat: ['in'], pfish: ['rest'], whale: ['rest'], orca: ['rest'] };
+const SLEEP = { penguin: ['sleep'], parrot: ['roost', 'nest'], toucan: ['roost', 'nest'], sloth: ['sleep'], heron: ['roost', 'nest'], tortoise: ['sleep', 'hib'], bee: ['in'], beetle: ['under', 'pupa'], duck: ['sleep', 'rest'], owl: ['roost'], scorpion: ['hole', 'ride', 'under'], crab: ['hole', 'hib'], frog: ['under', 'hib'], monkey: ['sleep'], jaguar: ['sleep'], caiman: ['hib'], swallow: ['roost'], bat: ['in'], pfish: ['rest'], whale: ['rest'], orca: ['rest'] };
 export const dozing = c => SLEEP[c.k]?.includes(c.s) ?? false;
 // Comiendo: así recuerda dónde hay comida. (La mariposa no está acá: posada no quiere decir que coma; anota la flor
 // cuando de verdad le dio néctar, en insects.js.)
-const EAT = { penguin: ['feed'], polar: ['eat'], parrot: ['eat'], toucan: ['eat', 'bush'], sloth: ['eat'], heron: ['eat'], tortoise: ['graze', 'eat'], bee: ['sip'], hopper: ['sit'], cricket: ['sit'], caterpillar: ['crawl'], duck: ['dabble', 'forage'], owl: ['eat'], eagle: ['eat'], vulture: ['eat'], monkey: ['eat'], anteater: ['dig'], scorpion: ['eat'], crab: ['pick', 'eat'], jaguar: ['eat'], caiman: ['eat'], turtle: ['eat'], pfish: ['eat'], tadpole: ['graze'], whale: ['feed'], krill: ['graze'] };
+const EAT = { penguin: ['feed'], polar: ['eat'], parrot: ['eat'], toucan: ['eat', 'bush'], sloth: ['eat'], heron: ['eat'], tortoise: ['graze', 'eat'], bee: ['sip'], hopper: ['sit'], cricket: ['sit'], caterpillar: ['crawl'], beetle: ['eat'], duck: ['dabble', 'forage'], owl: ['eat'], eagle: ['eat'], vulture: ['eat'], monkey: ['eat'], anteater: ['dig'], scorpion: ['eat'], crab: ['pick', 'eat'], jaguar: ['eat'], caiman: ['eat'], turtle: ['eat'], pfish: ['eat'], tadpole: ['graze'], whale: ['feed'], krill: ['graze'] };
 
 // ---- carácter ----
 // c.mi: [valiente, curioso, nervioso, sociable, inquieto] (números: se guardan con la partida tal cual).
@@ -103,7 +103,7 @@ const LIFE = { seal: [18, 5], penguin: [11, 4], polar: [15, 4], parrot: [20, 6],
   scorpion: [5, 2], crab: [2.6, 0.8], turtle: [14, 4], duck: [4, 2], frog: [3, 1.5], bat: [4, 2], pfish: [3, 2], tadpole: [1, 0.2],
   bee: [0.3, 0.15], ant: [0.35, 0.2], fly: [0.1, 0.05], whale: [60, 20], orca: [58, 16], krill: [5, 1.5] };   // (el krill vive 5 o 6 años)   // los otros insectos traen su fecha (dies) de cuando nacen
 export const lifeLog = { births: [], deaths: [] };
-const BUGS = new Set(['bee', 'ant', 'termite', 'fly', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'maggot']);                       // para las estadísticas del mundo (main.js)
+const BUGS = new Set(['bee', 'ant', 'termite', 'fly', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'maggot', 'beetle']);                       // para las estadísticas del mundo (main.js)
 // Los campos de siempre (vh salud, vf hambre, ve energía, vw sed, edad y familia) quedan como vistas de los componentes:
 // el código de cada especie sigue leyendo c.vf, pero el dato vive en la entidad. Se guardan con la partida igual que antes.
 function link(c, key, obj, f, def) {

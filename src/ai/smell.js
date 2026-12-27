@@ -37,7 +37,7 @@ export const noseWord = r => (WORDS.find(([v]) => r >= v) ?? [0, 'no huele'])[1]
 // Qué tan fuerte es su olor (los grandes huelen más fuerte).
 const CRIT_S = { polar: 1, seal: 0.5, penguin: 0.3, parrot: 0.4, toucan: 0.4, sloth: 0.35, scorpion: 0.15, crab: 0.35, frog: 0.35, duck: 0.45, monkey: 0.6, jaguar: 0.85, anteater: 0.7, turtle: 0.5, tortoise: 0.3, caiman: 0.8, owl: 0.45, eagle: 0.5, vulture: 0.5,
   heron: 0.45, swallow: 0.25, bat: 0.3, pfish: 0.3, tadpole: 0.12, shark: 0.6, orca: 0.8, stranded: 0.5, whale: 0.9, krill: 0.04 };
-const BUG_S = { ant: 0.22, termite: 0.18, bee: 0.12, butterfly: 0.1, fly: 0.1, hopper: 0.12, cricket: 0.12, caterpillar: 0.12, maggot: 0.05 };
+const BUG_S = { ant: 0.22, termite: 0.18, bee: 0.12, butterfly: 0.1, fly: 0.1, hopper: 0.12, cricket: 0.12, caterpillar: 0.12, maggot: 0.05, beetle: 0.08 };
 // Los que marcan su territorio (orina, raspones en los árboles): olor fuerte que dura días.
 const MARKERS = new Set(['ratel', 'polar', 'wolf', 'fox', 'bear', 'jaguar', 'boar', 'cerdoli']);
 // Las aves y los murciélagos en el aire no dejan rastro en el suelo.

@@ -9,7 +9,7 @@ import { remember } from '../ai/mind.js';
 import { die } from './critter-mind.js';
 
 const NUMBS = 380, DEAD = 1500, WARMS = 260;                              // ticks de frío hasta entumecerse, hasta morir, y cuánto tarda en sacárselo de encima
-const DOWN = { fly: 'rest', caterpillar: 'crawl' }, FLIES = { fly: 0.06, butterfly: 0.04 };
+const DOWN = { fly: 'rest', caterpillar: 'crawl', beetle: 'rest' }, FLIES = { fly: 0.06, butterfly: 0.04, beetle: 0.05 };
 export const NUMB = NUMBS / DEAD;                                         // b.cold va de 0 a 1: desde acá no se puede mover
 export const isNumb = b => (b.cold ?? 0) >= NUMB;
 export const coldTile = (grid, x, y) => grid.inside(Math.floor(x), Math.floor(y)) && coldAt(grid, x, y);
@@ -44,7 +44,8 @@ export function bugChill(grid, b, tick) {
     if (grid.terrainPassable(Math.floor(tx), Math.floor(ty)) && !grid.lakeWet?.[Math.floor(ty) * grid.w + Math.floor(tx)]) { b.s = 'hop'; b.p = 0; b.fx = b.x; b.fy = b.y; b.tx = tx; b.ty = ty; b.dur = 6 + Math.floor(r * 3); b.hz = 0.25 + r * 0.15; b.face = Math.sign(dx) || 1; }
     return false;
   }
-  const v = FLIES[b.k];
+  if (b.k === 'beetle' && b.s === 'pupa') return false;                    // enterrada, no se puede ir
+  const v = b.k === 'beetle' && b.young ? 0 : FLIES[b.k];
   if (!v || b.cold < 0.01) return false;
   if (b.warm === undefined || b.warm === null || (tick + Math.floor((b.ph ?? 0) * 100)) % 90 === 0) {   // siente el frío y se vuelve para donde no hay nieve
     if (!b.warm) remember(b, 'danger', b.x, b.y, tick, 0.6, 'frío');
@@ -55,11 +56,12 @@ export function bugChill(grid, b, tick) {
   const dx = to[0] - b.x, dy = to[1] - b.y, d = Math.hypot(dx, dy) || 1, k = Math.min(d, v * (1 - 0.75 * b.cold / NUMB));   // cada vez más lenta
   b.x += dx / d * k; b.y += dy / d * k; b.s = b.k === 'fly' ? 'buzz' : 'fly';
   const z = 0.15 + 0.5 * (1 - b.cold / NUMB); b.z += Math.max(-0.03, Math.min(0.03, z - b.z));
+  if (b.k === 'beetle') { b.tx = to[0]; b.ty = to[1]; b.goal = 'flee'; }
   if (b.k === 'butterfly') { b.tx = to[0]; b.ty = to[1]; b.alt ??= 0.6; b.ph = (b.ph ?? 0) + 0.3; }
   return true;
 }
 // Dura, en el suelo.
 function lieDown(b) { if (b.s !== 'pupa') b.s = DOWN[b.k] ?? (b.k === 'ant' ? b.s : 'sit'); b.perch = null; if (b.k === 'hopper' || b.k === 'cricket') b.t = Math.max(b.t ?? 0, 40); b.z = Math.max(b.k === 'butterfly' ? 0.12 : 0.02, (b.z ?? 0) - 0.03); }
 
-export const coldBug = b => (isNumb(b) ? `${b.k === 'cricket' || b.k === 'hopper' ? 'duro' : 'dura'} de frío en el suelo: si no se templa, se muere` : (b.cold ?? 0) > 0.01 ? 'con frío: cada vez vuela más lento y busca salir de la nieve' : null);
+export const coldBug = b => (isNumb(b) ? `${b.k === 'cricket' || b.k === 'hopper' || b.k === 'beetle' ? 'duro' : 'dura'} de frío en el suelo: si no se templa, se muere` : (b.cold ?? 0) > 0.01 ? 'con frío: cada vez vuela más lento y busca salir de la nieve' : null);
 export const coldBugThought = b => (isNumb(b) ? 'No me puedo mover del frío…' : (b.cold ?? 0) > 0.01 ? (b.warm ? '¡Qué frío! Me vuelvo para donde no hay nieve.' : 'Hace mucho frío y hay nieve por todos lados. No sé para dónde ir.') : null);
