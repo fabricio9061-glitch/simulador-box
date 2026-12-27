@@ -106,6 +106,14 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Luz, reflejos y noche | `shaders.js`, `weather.js` |
 | Quién pinta: la placa de video o el lienzo 2D | `gpu.js` (se elige en `setGpu` de `main.js`) |
 
+### Por qué un animal se muere de hambre con comida al lado (v457)
+
+- **Medilo antes de tocar nada:** `node herramientas/medir-fauna.mjs CARPETA SEMILLA DIAS salida.json otter,pig` anota cada muerte con su hambre, su sed y su energía, cada tarea de las especies elegidas (cuánto duró y qué quería hacer) y, en `low`, qué hace a cada rato el que tiene hambre. Unos 40 segundos por día simulado con tres a la vez. Dos corridas iguales no dan lo mismo: probá las tres semillas y 20 días.
+- **Casi siempre son dos ganas que se turnan.** En `ai/utility.js`: el rendido duerme hasta 0,35 de energía (salvo que lo corran), y con hambre o sed por debajo de 0,35 la tarea de comer o tomar que ya empezó gana 0,3 (`VITAL`).
+- **Trampa: todas las ganas en 0.** Antes ganaba la primera tarea de la lista (`Follow`), que terminaba y volvía a empezar en cada paso: una suricata pasó así 564 pasos quieta hasta morirse. Ahora, sin ganas de nada, `Wander`. Si ponés en 0 las ganas de alguien, dejale siempre alguna.
+- **Trampa: el olor dura días.** `usedTo` (`ai/smell.js`) hace que no vuelva a dar la alarma por el mismo olor si no es más fuerte.
+- **Trampa: el mar es un solo lago** en `grid.lakes`. Marcar un lago como vacío marcaba todo el mar; la nutria usa `M.bare`, por lugar.
+
 ### Cómo se planea un pueblo
 
 - `world/townplan.js` decide todos los lugares. `landField` mide la distancia **caminando** desde el centro, sin cruzar agua ni roca; de ahí salen los puntajes de `chooseSite` (edificios), `chooseField` y `growField` (campos), los caminos (`streetSystem`) y el territorio (`claimLand`). Para cambiar dónde va algo se toca ese puntaje, no cada sistema.

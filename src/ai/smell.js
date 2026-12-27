@@ -13,7 +13,7 @@
 import { SPECIES } from '../data/species.js';
 import { cada } from '../data/snake-kinds.js?v=456';
 import { FOODWEB, FISH_ID } from '../data/foodweb.js';
-import { remember, strength, aName, OTHER, alarmFresh } from './mind.js';
+import { remember, strength, aName, OTHER, alarmFresh, mindOf } from './mind.js';
 import { fearOf } from './learning.js';
 import { lifeStage } from '../entities/spawn.js';
 import { deposit, smellAround, windAt, dirWord, initScent, scentReady, scentWeather, BODY, MARK, CARRION, SMOKE, NEST, HEAT } from '../world/scent.js';
@@ -195,6 +195,10 @@ function trailOf(best, hungry) {
   return o ? { x: o.x, y: o.y, id: o.id, k: o.k, at: o.at, t: o.t, carr: o === best.carr } : null;
 }
 
+// El olor de un cazador que ya olió, buscó con la mirada y no vio: se acostumbra. Las marcas de un jaguar duran días, y alertarse de nuevo
+// cada minuto por la misma no lo dejaba comer. Vuelve a asustarse si le llega bastante más fuerte (está más cerca) o al rato: el nervioso, antes.
+const usedTo = (w, e, b, o, tick) => { const q = b.whiff?.[o.k]; return !!q && tick >= q.at && tick - q.at < 900 - 500 * (mindOf(w, e)?.nervous ?? 0.5) && o.i < q.i * 1.4 + 0.08; };
+
 function sniffECS(w, grid, e, tick, wd) {
   const id = w.get(e, 'Species').id, reach0 = NOSE[id] ?? 0, b = w.get(e, 'Brain');
   if (!reach0 || !b) return;
@@ -209,7 +213,8 @@ function sniffECS(w, grid, e, tick, wd) {
   keep(b, best, tick);
   const pr = best.pred ?? (best.smoke?.i > 0.25 ? { ...best.smoke, k: 'fuego' } : null);
   const wild = !w.has(e, 'Livestock') && id !== 'human';
-  if (pr && pr.i > 0.22 && wild && !b.aware && !alarmFresh(b, tick, 60) && !(pr.k === 'human' && pr.i < 0.45) && !SPECIES[id]?.prey) {
+  if (pr && pr.i > 0.22 && wild && !b.aware && !alarmFresh(b, tick, 60) && !(pr.k === 'human' && pr.i < 0.45) && !SPECIES[id]?.prey && !(pr.k !== 'fuego' && usedTo(w, e, b, pr, tick))) {
+    (b.whiff ??= {})[pr.k] = { at: tick, i: Math.round(pr.i * 100) / 100 };
     // huele a su cazador: se pone alerta mirando hacia el viento (no sabe bien dónde está: hacia allá)
     const dx = pr.x - p.x, dy = pr.y - p.y, d = Math.hypot(dx, dy) || 1, r = Math.min(d, 10);
     b.alarm = { x: Math.round((p.x + dx / d * r) * 10) / 10, y: Math.round((p.y + dy / d * r) * 10) / 10, at: tick, k: pr.k, by: null, smell: true };

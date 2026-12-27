@@ -289,7 +289,9 @@ export function warrenOptions(ctx, e, sp, n, restTime, milk, o) {
     }
     o.Hoard = hoard;
     // Comer de la despensa: cuando afuera no conviene.
-    const homeFood = own && done(own) ? larderTotal(own) : 0;
+    // Tiene que quedar al menos una cosa entera: con medio trébol y media raíz (se van pudriendo) la suma daba 1 y no había nada para comer. Cuatro conejos
+    // se murieron así, entrando a una despensa vacía una y otra vez con el pasto en la puerta.
+    const homeFood = own && done(own) ? Math.max(0, ...Object.values(own.larder ?? {})) : 0;
     let eatIn = 0;
     if (homeFood >= 1) {
       const p = w.get(e, 'Position'), i = Math.floor(p.y) * grid.w + Math.floor(p.x);
@@ -312,9 +314,10 @@ export function warrenOptions(ctx, e, sp, n, restTime, milk, o) {
       b.holeWhy = best <= 0 ? null : best === why ? null : best === day ? 'día' : 'ave';
       o.HoleUp = job === 'HoleUp' ? Math.max(best, 0.3) : best;
     } else o.HoleUp = 0;
-    // Parir adentro: la hembra preñada a punto se mete y arma el nido (con el túnel ya hondo le alcanza).
+    // Parir adentro: la hembra preñada a punto se mete y arma el nido (con el túnel ya hondo le alcanza). Con hambre come hasta último momento: si no,
+    // pasaba un tercio del día encerrada y salía muerta de hambre, con las crías recién nacidas.
     const preg = w.get(e, 'Pregnancy');
-    o.Nest = preg && own && hideable(own) && preg.dueAt - tick < 0.35 * TPD ? 2.2 : job === 'Nest' && own ? 2.2 : 0;
+    o.Nest = preg && own && hideable(own) && preg.dueAt - tick < (job === 'Nest' || n.hunger > 0.5 ? 0.35 : 0.06) * TPD ? 2.2 : job === 'Nest' && own ? 2.2 : 0;
     // Amamantar a las crías que dejó adentro.
     if (own && w.get(e, 'Sex')?.sex === 'F') {
       const kits = residents(w, own.id, tick).kits.filter(k => w.get(k, 'Family')?.mother === e);
