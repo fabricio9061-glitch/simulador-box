@@ -65,6 +65,7 @@ export const FOODWEB = {
   penguin: { name: 'Pingüino', level: 3, eats: ['sardina', 'caballa', 'krill'] },
   // 3 · cazadores medianos
   seaotter: { name: 'Nutria marina', level: 3, eats: ['urchin', 'clam'] },   // los abre arriba de su panza, muchas veces con una piedra (world/sea-otters.js)
+  octopus: { name: 'Pulpo', level: 3, eats: ['crab', 'clam', 'octopus'] },   // salta del agua para agarrar al cangrejo; con mucha hambre, a otro más chico (world/octopus.js)
   seal: { name: 'Foca', level: 3, eats: ['sardina', 'caballa', 'lisa', 'lenguado', 'pezloro', 'krill'] },
   fox: { name: 'Zorro', level: 3, eats: ['rabbit', 'chicken', 'mouse', 'frog', 'duck', 'crab', 'scorpion', 'mole', 'turtle', 'tortoise', 'huevos', 'bayas', 'snake'] },   // a la víbora la caza a veces (y se arriesga a que lo pique)
   snake: { name: 'Serpiente', level: 3, eats: ['mouse', 'rabbit', 'chicken', 'frog', 'duck', 'crab', 'tortoise', 'huevos'] },   // a una persona la muerde solo para defenderse
@@ -73,7 +74,7 @@ export const FOODWEB = {
   trucha: { name: 'Trucha', level: 3, eats: ['carpa', 'pezsol', 'piranha', 'alevines', 'tadpole', 'frog', 'fly', 'trucha', 'duck'], kind: 'pfish', sp: 1 },
   caballa: { name: 'Caballa', level: 3, eats: ['sardina', 'krill', 'alevines'], kind: 'pfish', sp: 3 },
   lenguado: { name: 'Lenguado', level: 3, eats: ['sardina', 'krill', 'alevines'], kind: 'pfish', sp: 8 },   // espera enterrado en la arena
-  mero: { name: 'Mero', level: 3, eats: ['sardina', 'lisa', 'caballa', 'pezloro', 'lenguado', 'alevines'], kind: 'pfish', sp: 9 },
+  mero: { name: 'Mero', level: 3, eats: ['sardina', 'lisa', 'caballa', 'pezloro', 'lenguado', 'octopus', 'alevines'], kind: 'pfish', sp: 9 },
   // 4 · superpredadores
   wolf: { name: 'Lobo', level: 4, eats: ['cow', 'sheep', 'goat', 'deer', 'rabbit', 'boar', 'pig', 'duck', 'crab', 'carroña', 'fox'] },   // al zorro lo mata si lo agarra (le compite la comida)
   bear: { name: 'Oso', level: 4, eats: ['cow', 'sheep', 'deer', 'rabbit', 'boar', 'pig', 'human', 'duck', 'crab', 'bayas', 'miel', 'carroña', 'wolf', 'fox'] },   // lobos y zorros: rara vez (sobre todo los chicos; los grandes se defienden)
@@ -81,7 +82,7 @@ export const FOODWEB = {
   polar: { name: 'Oso polar', level: 4, eats: ['seal', 'penguin', 'carroña'] },   // espera a las focas en el borde del agua
   caiman: { name: 'Cocodrilo', level: 4, eats: ['carpa', 'trucha', 'piranha', 'pezsol', 'bagre', 'frog', 'tadpole', 'cricket', 'duck', 'monkey', 'sloth', 'parrot', 'toucan', 'caiman', 'human', 'rabbit', 'deer', 'elephant', 'pig', 'boar', 'sheep', 'goat', 'mouse', 'fox', 'chicken'] },   // el cocodrilo de verdad come sobre todo peces y bichos; aves, de vez en cuando
   orca: { name: 'Orca', level: 5, eats: ['seal', 'penguin', 'seaotter', 'sardina', 'caballa', 'lisa', 'mero', 'pezloro', 'lenguado', 'shark'] },   // en familia; a la foca de un iceberg la bajan con una ola (world/orcas.js)
-  shark: { name: 'Tiburón', level: 4, eats: ['sardina', 'lisa', 'caballa', 'pezloro', 'mero', 'lenguado', 'globo', 'duck', 'turtle', 'seal', 'seaotter', 'penguin', 'whale', 'human', 'deer', 'cow', 'sheep', 'goat', 'pig', 'boar', 'rabbit', 'fox', 'monkey', 'jaguar', 'anteater', 'wolf', 'bear'] },   // todo lo que entra al mar
+  shark: { name: 'Tiburón', level: 4, eats: ['sardina', 'lisa', 'caballa', 'pezloro', 'mero', 'lenguado', 'globo', 'octopus', 'duck', 'turtle', 'seal', 'seaotter', 'penguin', 'whale', 'human', 'deer', 'cow', 'sheep', 'goat', 'pig', 'boar', 'rabbit', 'fox', 'monkey', 'jaguar', 'anteater', 'wolf', 'bear'] },   // todo lo que entra al mar
   eagle: { name: 'Águila', level: 4, eats: ['rabbit', 'mouse', 'chicken', 'snake', 'duck', 'frog', 'crab', 'turtle', 'tortoise', 'monkey', 'sloth', 'parrot', 'toucan', 'penguin', 'seaotter', 'owl', 'caiman', 'carpa', 'trucha', 'piranha', 'pezsol', 'bagre', 'sardina', 'lisa', 'caballa', 'pezloro', 'carroña'] },
   human: { name: 'Persona', level: 5, eats: ['cultivos', 'bayas', 'miel', 'cow', 'sheep', 'goat', 'pig', 'chicken', 'deer', 'boar', 'rabbit', 'carpa', 'trucha', 'piranha', 'pezsol', 'bagre', 'sardina', 'lisa', 'caballa', 'pezloro', 'lenguado', 'mero', 'whale'] },
   // carroñeros y descomponedores
@@ -97,7 +98,7 @@ export const FOODWEB = {
 
 // Cómo aparece cada depredador como causa de muerte (stats.deathsOf): sirve para comprobar que la tabla se cumple.
 export const CAUSE = {
-  lobo: 'wolf', oso: 'bear', foca: 'seal', 'nutria marina': 'seaotter', pingüino: 'penguin', 'oso polar': 'polar', zorro: 'fox', serpiente: 'snake', jaguar: 'jaguar', cocodrilo: 'caiman', tiburón: 'shark', orca: 'orca',
+  lobo: 'wolf', oso: 'bear', foca: 'seal', 'nutria marina': 'seaotter', pulpo: 'octopus', pingüino: 'penguin', 'oso polar': 'polar', zorro: 'fox', serpiente: 'snake', jaguar: 'jaguar', cocodrilo: 'caiman', tiburón: 'shark', orca: 'orca',
   sardina: 'sardina', águila: 'eagle', búho: 'owl', buitre: 'vulture', garza: 'heron', golondrina: 'swallow', murciélago: 'bat', rana: 'frog', pato: 'duck',
   gallina: 'chicken', trucha: 'trucha', carpa: 'carpa', caballa: 'caballa', lenguado: 'lenguado', mero: 'mero', 'pez sol': 'pezsol', bagre: 'bagre', 'pez globo': 'globo', tortuga: 'turtle', 'oso hormiguero': 'anteater', cazado: 'human',
   tucán: 'toucan', piraña: 'piranha', pirañas: 'piranha', carneada: 'human', soldados: 'human', mono: 'monkey', ballena: 'whale', cangrejo: 'crab', escorpión: 'scorpion', camaleón: 'chameleon', erizo: 'hedgehog', topo: 'mole', escarabajo: 'beetle', araña: 'spider', renacuajo: 'tadpole', libélula: 'dragonfly', 'cría de libélula': 'nymph', ratón: 'mouse', jabalí: 'boar', cerdo: 'pig',

@@ -93,6 +93,7 @@ export const TOOLS = [
   { id: 'whale', label: 'Ballena', color: '#2e3842', cat: 'life', role: 'water', bug: 'whale' },
   { id: 'seal', label: 'Focas', color: '#a8b0b8', cat: 'life', role: 'water', bug: 'seal' },
   { id: 'otter', label: 'Nutria', color: '#6b4a34', cat: 'life', role: 'water', spawn: 'otter' },
+  { id: 'octopus', label: 'Pulpo', color: '#b4694c', cat: 'life', role: 'water', bug: 'octopus' },
   { id: 'seaotter', label: 'Nutria marina', color: '#5a4032', cat: 'life', role: 'water', bug: 'seaotter' },
   { id: 'urchin', label: 'Erizos de mar', color: '#6a3f86', cat: 'life', role: 'water', bug: 'urchin' },
   { id: 'clam', label: 'Almejas', color: '#cdbb98', cat: 'life', role: 'water', bug: 'clam' },
@@ -158,12 +159,12 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=475';
-import { iconURL } from './icons.js?v=475';
-import { townIcon } from './icons-town.js?v=475';
-import { landIcon } from './icons-land.js?v=475';
-import { iconHD } from './icons-hd.js?v=475';
-import { lifeIcon } from './icons-life.js?v=475';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=476';
+import { iconURL } from './icons.js?v=476';
+import { townIcon } from './icons-town.js?v=476';
+import { landIcon } from './icons-land.js?v=476';
+import { iconHD } from './icons-hd.js?v=476';
+import { lifeIcon } from './icons-life.js?v=476';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -250,6 +251,7 @@ const TIPS = {
   mole: 'Topos de nariz estrellada: cavan galerías cerca del agua, tocan todo con los dedos rosados de la nariz y comen isocas y otras larvas. También nadan',
   crab: 'Cangrejos: cavan su cueva en la playa; salen al atardecer y de noche a comer lo que deja el mar',
   caiman: 'Cocodrilo: vive en los lagos grandes, flota quieto con los ojos afuera, caza patos, ranas, peces y a los que bajan a tomar agua, y sale a la orilla a tomar sol',
+  octopus: 'Pulpo: vive solo en el fondo de la costa, en la cueva que cava y tapa con piedras. Sale de noche a cazar cangrejos y almejas, se pone del color del fondo y, si lo atacan, larga tinta',
   seaotter: 'Nutria marina: vive en el mar sin madriguera. Flota panza arriba, abre almejas y erizos (muchas con una piedra), duerme envuelta en algas y lleva a su cría sobre la panza',
   urchin: 'Erizos de mar: caminan despacito por el fondo de la costa comiendo algas. Si son demasiados, lo dejan pelado',
   coral: 'Corales: de día viven del sol y de noche atrapan plancton. Quieren agua de mar bajita y tibia. Cada toque suelta una colonia de otra clase',

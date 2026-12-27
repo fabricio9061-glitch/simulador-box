@@ -10,7 +10,7 @@
 
 1. **Comida y hambre de todos los animales: a medias**, en la rama `claude/project-thread-ouyfmp`. El detalle está más abajo, en «Qué come cada animal» y «Suricatas».
 3. **Leones en la sabana: a medias**, en la rama `claude/project-thread-tnrnjx`.
-4. **Pulpos en la costa, que cacen cangrejos y almejas: a medias**, en la rama `claude/project-thread-mmdhzs`. De los cazadores que se le ofrecieron, el dueño eligió «Leones, Pulpos» (27 dic) y dejó afuera las hienas.
+4. ~~Pulpos en la costa~~: **publicados (v475)**. Falta lo de «Pulpos», más abajo.
 5. **Equilibrio de especies**, recién cuando estén publicados los cuatro anteriores: casi desaparecen los topos, quedan pocas suricatas y sobran cangrejos. Es la etapa 4 de «El tiempo del mundo», más abajo.
 6. **Historial del mundo** (etapa 5): sin empezar.
 7. **Optimización y rendimiento** (etapa 6): cuando el dueño pegue los resultados de `herramientas/prueba.html` medidos en sus aparatos.
@@ -23,6 +23,7 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
+- **Pulpos (v475), lo que no se probó:** un año entero (se midieron 5 a 6 días en las semillas 2026, 11 y 777: quedan entre 4 y 10 pulpos, comen y crían, y no bajan las almejas ni los cangrejos), un celular de verdad, y soltarlos en una laguna o en lava. En esos días comieron muchas almejas y muy pocos cangrejos (cerca de uno por isla): ver si alcanza cuando se haga el equilibrio de especies.
 - **El tiempo del mundo** (27 dic, aprobado; una versión por etapa, en orden, y cada una se publica al terminar de probarla). Van publicadas las etapas 1 a 3; sigue la 4.
   - **Qué eligió el dueño:** «Año de 8 días, día de 6 min y Máx» (un año dura 48 minutos a x1). Quiere "disfrutar tanto de la vida individual de una pequeña criatura como de la evolución de civilizaciones enteras durante generaciones, sin que el jugador tenga que esperar horas". No se resuelve con poblaciones inventadas, nacimientos de regalo ni decisiones apuradas: cada criatura sigue siendo un individuo, ir rápido no se come ningún suceso, no hay estaciones y ninguna partida guardada se pierde ni se llena de muertos.
   - **Resumen del diagnóstico** (está en https://claude.ai/artifact/7env1mZbXpzndiJsUPwCVG, que quizá no abra desde otra cuenta). Hay dos relojes de vida: personas y animales grandes viven en días, las criaturas chicas y las del mar en años de 24 días; por eso las chicas casi no llegaban a tener generaciones. Acortar el año las acelera sin tocar cómo se mueven ni piensan. Medido en tres semillas, 24 días, sumadas (hoy / año de 8 días / año de 8 y día de 4 minutos): personas 67 / 70 / 43 (empiezan 54), nacimientos 19 / 22 / 10, muertos de hambre 3 / 0 / 13, animales 863 / 1259 / 1277, muertes de viejos 42 / 361 / 435. Por eso el día sigue en 6 minutos. Cambiar solo el número del año, sin corregir las épocas de cría, dejaba sin crías al pingüino, el cangrejo, el oso hormiguero, el perezoso y el jaguar.
@@ -300,10 +301,10 @@ Ninguna está pedida; sirven para proponer si el dueño pregunta qué sigue:
 
 - Que los pueblos que pone el jugador usen el comercio y la diplomacia que ya están programados (hoy se hacen con pueblos vecinos, apagados en Modo Dios).
 
-## Idiomas: qué falta probar (v475)
+## Idiomas: qué falta probar (v476)
 
 - Inglés, portugués de Brasil y chino simplificado los eligió la IA; el dueño los puede cambiar. Antes de Steam conviene que los lea alguien que hable cada uno: son traducciones de la IA.
 - Se probaron unas 8.500 frases salidas de tres islas por 4 días. No se miraron en pantalla las fichas de pueblos grandes, reinos y guerras, ni todos los avisos: puede quedar alguna frase suelta en español. Se ven jugando con `?faltan` (`__faltan` en la consola).
 - Siguen en español los avisos propios del programa de Windows (`escritorio/principal.cjs`), los nombres de reinos y los sonidos («¡Cuac!»).
-- La comida de los animales, los leones y los pulpos se hicieron en paralelo: sus textos nuevos necesitan su línea en los tres diccionarios (`node herramientas/idiomas.mjs --faltan en`).
+- La comida de los animales y los leones se hicieron en paralelo: sus textos nuevos necesitan su línea en los tres diccionarios (`node herramientas/idiomas.mjs --faltan en`).
 - En español, «Le tiene miedo a nymph» y «Sabe que cazar cricket…» muestran el nombre interno del bicho: falta ponerle el nombre en español.
