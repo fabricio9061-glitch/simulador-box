@@ -8,9 +8,9 @@ import { nameOf } from '../../world/family.js';
 import { factionOf } from '../../world/kingdoms.js';
 import { bond } from '../../world/social.js';
 import { mindOf } from '../mind.js';
-import { dropSite } from '../../world/encroach.js?v=391';
-import { blow, swing } from '../../world/brawl.js?v=391';
-import { SOME, THE, force, log, offend, sentAway } from '../../world/claims.js?v=391';
+import { dropSite, grabAt } from '../../world/encroach.js?v=392';
+import { blow, swing } from '../../world/brawl.js?v=392';
+import { SOME, THE, force, log, offend, sentAway } from '../../world/claims.js?v=392';
 
 const over = k => (k === 'game' || k === 'fish' ? THE[k] : SOME[k]);            // "se pelearon por la caza"
 const spotOf = (w, e) => w.get(e, 'Position');
@@ -61,7 +61,7 @@ export const CLAIM_JOBS = {
     },
     leave(ctx, e, o, fought) {
       const { w } = ctx, A = w.get(o, 'Brain').job.abroad;
-      if (A.item === 'land') { const ov = ctx.byId?.[w.get(o, 'Home')?.village ?? 0]; if (ov) { dropSite(w, ctx.grid, ov, A.i, ctx.tick, true); for (const v of [ctx.village, ov]) log(v, ctx.tick, `${nameOf(w, e)} echó a ${nameOf(w, o)}, de ${factionOf(ov).name}: la casa que hacían en tierra de ${factionOf(ctx.village).name} queda sin hacer`); } }
+      if (A.item === 'land') { const ov = ctx.byId?.[w.get(o, 'Home')?.village ?? 0]; if (ov) { const what = grabAt(ov, A.i)?.tiles ? 'el campo' : 'la casa'; dropSite(w, ctx.grid, ov, A.i, ctx.tick, true); for (const v of [ctx.village, ov]) log(v, ctx.tick, `${nameOf(w, e)} echó a ${nameOf(w, o)}, de ${factionOf(ov).name}: ${what} que hacían en tierra de ${factionOf(ctx.village).name} queda sin hacer`); } }
       sentAway(ctx, e, o); bond(w, o, e, -0.15, false);
       if (fought) this.fought(ctx, e, o, A, true);
     },

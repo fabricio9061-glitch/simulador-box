@@ -11,8 +11,8 @@
 // Lo que un reino hace cuando le falta algo (comerciar, fundar, pelear) está en royal-needs.js.
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { realmId, capitalOf } from './realm.js?v=391';
-import { temperOf } from './society.js?v=391';
+import { realmId, capitalOf } from './realm.js?v=392';
+import { temperOf } from './society.js?v=392';
 import { relation } from './diplomacy.js';
 import { bond } from './social.js';
 import { nameOf } from './family.js';
@@ -184,9 +184,22 @@ function loseFields(w, grid, root, tick) {
   }
 }
 
+// Un pueblo hizo algo (una cerca, un camino, un taller) en suelo del otro y se quedó con esa tierra. Las casas y los campos que se animan
+// a hacer del otro lado los cuenta encroach.js.
+function loseLand(w, grid, root, tick) {
+  const L = grid.landLost; if (!L) return;
+  grid.landLost = null;
+  for (const [key, n] of Object.entries(L)) {
+    const [a, b] = key.split('>').map(Number), tv = allVillages(root).find(t => (t.id ?? 0) === a), v = allVillages(root).find(t => (t.id ?? 0) === b);
+    if (!tv || !v || realmId(tv) === realmId(v)) continue;
+    offend(w, root, tv, v, 'land', Math.min(1.5, 0.3 + n * 0.1)); tally(grid, 'tomaTierra');
+    if (once(tv, `suelo${b}`, tick)) for (const t of [tv, v]) log(t, tick, `${factionOf(v).name} se instaló en suelo de ${factionOf(tv).name}: ese pedazo ahora es de ${factionOf(v).name}`);
+  }
+}
+
 export function claimSystem(w, grid, root, rng, tick) {
   if (!root) return;
-  if (tick % 100 === 0) { refreshClaims(grid, root); loseFields(w, grid, root, tick); }
+  if (tick % 100 === 0) { refreshClaims(grid, root); loseFields(w, grid, root, tick); loseLand(w, grid, root, tick); }
   if (tick % 20) return;
   const towns = allVillages(root), byId = id => towns.find(v => (v.id ?? 0) === id);
   if (tick % TPD === 0) { tidyMines(grid, root, tick); findTraces(w, root, rng, tick); }
@@ -205,9 +218,9 @@ export function claimSystem(w, grid, root, rng, tick) {
     }
     if (see == null) continue;
     A.seen = see; tally(grid, 'loVieron');
-    offend(w, root, tv, v, A.item); bond(w, see, e, -0.2, false);
+    offend(w, root, tv, v, A.item, A.doing ? 0.15 : 1); bond(w, see, e, -0.2, false);
     floatText(w.get(see, 'Position').x, w.get(see, 'Position').y - 1, '¡Eh! ¡Eso es nuestro!', '#ffb08a', 'human');
-    if (once(tv, `${realmId(v)}${A.item}`, tick)) for (const t of [tv, v]) log(t, tick, `${nameOf(w, see)} vio a ${nameOf(w, e)}, de ${factionOf(v).name}, ${doing(A.item)} en tierra de ${factionOf(tv).name}`);
+    if (once(tv, `${realmId(v)}${A.item}`, tick)) for (const t of [tv, v]) log(t, tick, `${nameOf(w, see)} vio a ${nameOf(w, e)}, de ${factionOf(v).name}, ${A.doing ?? doing(A.item)} en tierra de ${factionOf(tv).name}`);
     // el que se anima (o el soldado que esté cerca) va a echarlo
     if (A.sea) continue;                                                   // está en un barco: desde la orilla no lo alcanzan
     const guard = folk.filter(o => (w.get(o, 'Home').village ?? 0) === (tv.id ?? 0) && awake(w, o) && lifeStage(w, o) !== 'young' && (w.has(o, 'Soldier') || (o === see && mindOf(w, o).bold > 0.4)))
