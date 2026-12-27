@@ -67,6 +67,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Oler y desenterrar nidos | `ai/jobs/dig-nest.js` |
 | Cuánto carga cada aldeano | `world/basket.js`: cambia `Inventory.cap` (8 o 16). Una tarea nueva mira `inv.cap`, nunca un 8 escrito a mano |
 | Ir al almacén a buscar el hacha o el pico | `ai/jobs/tool-trip.js` (v456): `goForTool` decide y sale (`job.phase === 'tool'`), `toolStep` llega y agarra. Un trabajo nuevo con hacha o pico usa estas dos: `takeTool` (`world/workshops.js`) no mira dónde está la persona, así que solo se llama cuando ya está en el almacén. `village.toolWear` guarda el desgaste de las devueltas |
+| Quiénes viven en un nido, panal, madriguera o cueva | `world/dwellers.js` (v457): solo cuenta, y devuelve lo mismo para todos. La sección la arma `livesSec`, en `main.js`. Un refugio nuevo se suma ahí. Los nidos de aves y pingüinos se tocan y se marcan en `render/nest-pick.js`. |
 | Aldeanos | `ai/human-mind.js`, `ai/bedtime.js` (el sueño: `bedtime` corre al final de `think` y pone por debajo de `Rest` lo que puede esperar; una tarea nueva que no pueda esperar va en su lista `URGENT`), `ai/jobs/villager-jobs.js`, `world/tasks.js`, `world/together.js` (lo que hacen entre todos) |
 
 ### Dónde está cada parte del dibujo
@@ -106,11 +107,12 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Luz, reflejos y noche | `shaders.js`, `weather.js` |
 | Quién pinta: la placa de video o el lienzo 2D | `gpu.js` (se elige en `setGpu` de `main.js`) |
 
-### Por qué un animal se muere de hambre con comida al lado (v457)
+### Por qué un animal se muere de hambre con comida al lado (v458)
 
 - **Medilo antes de tocar nada:** `node herramientas/medir-fauna.mjs CARPETA SEMILLA DIAS salida.json otter,pig` anota cada muerte con su hambre, su sed y su energía, cada tarea de las especies elegidas (cuánto duró y qué quería hacer) y, en `low`, qué hace a cada rato el que tiene hambre. Unos 40 segundos por día simulado con tres a la vez. Dos corridas iguales no dan lo mismo: probá las tres semillas y 20 días.
 - **Casi siempre son dos ganas que se turnan.** En `ai/utility.js`: el rendido duerme hasta 0,35 de energía (salvo que lo corran), y con hambre o sed por debajo de 0,35 la tarea de comer o tomar que ya empezó gana 0,3 (`VITAL`).
 - **Trampa: todas las ganas en 0.** Antes ganaba la primera tarea de la lista (`Follow`), que terminaba y volvía a empezar en cada paso: una suricata pasó así 564 pasos quieta hasta morirse. Ahora, sin ganas de nada, `Wander`. Si ponés en 0 las ganas de alguien, dejale siempre alguna.
+- **Trampa: la suma de una despensa no es comida.** Medio trébol y media raíz suman 1, pero `EatLarder` solo come cosas enteras: los conejos entraban y salían hasta morirse. Mirar la cosa que más queda, no el total.
 - **Trampa: el olor dura días.** `usedTo` (`ai/smell.js`) hace que no vuelva a dar la alarma por el mismo olor si no es más fuerte.
 - **Trampa: el mar es un solo lago** en `grid.lakes`. Marcar un lago como vacío marcaba todo el mar; la nutria usa `M.bare`, por lugar.
 
