@@ -172,7 +172,9 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 - `B.savanna` sale de dos lados: de la altura y la humedad (llanos secos, como siempre) y de `map.painted` (la región con que nace la isla y el pincel). `placeSavanna` va última, para no pisar el desierto, la selva ni la nieve.
 - `clump` junta los árboles en montecitos, solo en la parte pintada: la otra queda como estaba para no mover los árboles de los mundos viejos.
-- Un **termitero** es un hormiguero común (`grid.anthills`) parado en sabana: lo dice `isTermite(grid, a)`, no se guarda nada. Cambian el nombre, la ficha, el dibujo (`render/termites.js`, ordenado con los que caminan) y la tierra de alrededor (`richSoil`). Todo lo que hace una hormiga vale para él.
+- Un **termitero** es una torre de `grid.anthills` con `sp: 'termite'` (`isTermite`). Comparte la lista y el lugar con los hormigueros, pero la vida es otra: `world/termites.js` (v414).
+- **Cada termita es un individuo** (`a._m`, con `role`: `queen`, `king`, `worker`, `soldier`, `larva`, `alate`). `a.ants` solo cuenta a las que viven. `keepTermites` (cada 50 ticks) hace comer, crecer y decidir a las de adentro (`urges`, y el motivo queda en `b.why`); `termiteStep` mueve a las de afuera; `termiteDay` es la puesta. Se guardan una por una (`packMounds`, `packLoose`), y al abrir son las mismas. Sirve de modelo para cualquier colonia.
+- `world/termite-tower.js` dice dónde están las bocas y las paredes: lo usan la simulación y el dibujo. Las que trepan (`onWall`) se dibujan con la torre, no con los insectos.
 - En la sabana pintada sin termiteros llega una reina por día (`antDay`), hasta 10.
 
 ### Orcas e icebergs (`world/orcas.js`, `world/icebergs.js`, v386)

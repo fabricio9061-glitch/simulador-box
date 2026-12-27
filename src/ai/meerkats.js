@@ -9,7 +9,7 @@
 // · A la serpiente no le escapan: la rodean con la cola parada y le bufan hasta que se va.
 // · A la mañana salen a la puerta y se paran a tomar sol de frente, con la panza oscura al calor.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { isSnake } from '../data/snake-kinds.js?v=413';
+import { isSnake } from '../data/snake-kinds.js?v=414';
 import { floatText, burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { hash } from '../core/rng.js';
@@ -93,7 +93,7 @@ export const GRUB = {
     const { w, grid, tick, rng } = ctx, p = w.get(e, 'Position'), b = w.get(e, 'Brain'), [x, y] = tileOf(p), kat = isMeerkat(w, e);
     Object.assign(job, { t: 0, eat: 0, bug: null, food: null, ok: false, holes: job.holes ?? 0 });
     const bug = bugToPeck(grid, p.x, p.y, kat ? 4 : 2.5);
-    if (bug && !(bug.k === 'ant' && w.get(e, 'Needs').hunger < 0.6) && rng() < 0.8 && goTo(ctx, e, Math.floor(bug.x), Math.floor(bug.y), { maxNodes: 200 })) { job.bug = bug; job.ok = true; job.label = 'Corre atrás de un bicho'; return; }
+    if (bug && !((bug.k === 'ant' || bug.k === 'termite') && w.get(e, 'Needs').hunger < 0.6) && rng() < 0.8 && goTo(ctx, e, Math.floor(bug.x), Math.floor(bug.y), { maxNodes: 200 })) { job.bug = bug; job.ok = true; job.label = 'Corre atrás de un bicho'; return; }
     const own = kat ? burrowById(grid, b.warren) : null, pals = kat ? gang(w, e, 12) : [];
     let best = null, bs = 0.12;
     for (let k = 0; k < 26; k++) {
@@ -125,7 +125,7 @@ export const GRUB = {
     if (job.bug) {
       if (job.bug.gone) { job.bug = null; return 'DONE'; }
       const d = dist(job.bug, p);
-      if (d < 0.8) { const k = job.bug.k; die(job.bug, kat ? 'suricata' : 'tejón'); job.food = { name: BUG[k] ?? 'un bicho', v: k === 'ant' ? 0.02 : 0.08 }; job.bug = null; job.eat = 14; job.label = `Se come ${job.food.name}`; return 'RUNNING'; }
+      if (d < 0.8) { const k = job.bug.k; die(job.bug, kat ? 'suricata' : 'tejón'); job.food = { name: BUG[k] ?? 'un bicho', v: k === 'ant' || k === 'termite' ? 0.02 : 0.08 }; job.bug = null; job.eat = 14; job.label = `Se come ${job.food.name}`; return 'RUNNING'; }
       if (walking(ctx, e)) return 'RUNNING';
       if (++job.t > 4 || d > 6 || !goTo(ctx, e, Math.floor(job.bug.x), Math.floor(job.bug.y), { maxNodes: 200 })) return 'DONE';
       return 'RUNNING';
@@ -143,7 +143,7 @@ export const GRUB = {
   },
   end(ctx, e, job) { if (!job.ok) memoOf(ctx.w.get(e, 'Brain')).grubAt = ctx.tick + 60; },
 };
-const BUG = { cricket: 'un grillo', hopper: 'un saltamontes', caterpillar: 'una oruga', ant: 'una hormiga', butterfly: 'una mariposa', fly: 'una mosca', maggot: 'una larva' };
+const BUG = { cricket: 'un grillo', hopper: 'un saltamontes', caterpillar: 'una oruga', ant: 'una hormiga', termite: 'una termita', butterfly: 'una mariposa', fly: 'una mosca', maggot: 'una larva' };
 
 // ---- darles de comer a las crías y enseñarles ----
 const begging = (w, o) => isMeerkat(w, o) && !grown(w, o) && !w.get(o, 'Brain').kit && !w.get(o, 'Brain').asleep && (w.get(o, 'Needs')?.hunger ?? 1) < 0.85;

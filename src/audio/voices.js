@@ -223,6 +223,7 @@ const V = {
   bee: { call: (I, r) => buzz(I, r, 232, 1.5) }, fly: { call: (I, r) => buzz(I, r, 196, 1.0, 1.5) },
   butterfly: { call: (I, r) => series(6, 0.07, () => [hiss({ dur: 0.04, amp: env(0.04, 0.012, 0.02), bands: [[1500, 0.8, 1]] }, r)]) },
   ant: { call: (I, r) => series(26, () => r.in(0.01, 0.05), () => [hiss({ dur: 0.006, amp: env(0.006, 0.001, 0.004), bands: [[r.in(3000, 6500), 1.6, 1]] }, r), r.in(0.2, 0.9)]) },
+  termite: { call: (I, r) => series(12, 0.09, i => [hiss({ dur: 0.008, amp: env(0.008, 0.001, 0.005), bands: [[r.in(1500, 2300), 2.2, 1]] }, r), 0.4 + 0.05 * i]) },   // el soldado golpea la cabeza contra el barro: avisa a los de adentro
   caterpillar: { call: (I, r) => series(9, () => r.in(0.05, 0.12), () => [hiss({ dur: 0.035, amp: env(0.035, 0.003, 0.025), bands: [[r.in(2600, 4200), 1.3, 1]] }, r), r.in(0.5, 1)]) },
 };
 function cluck(I, r, f, dur, open = 1) { const w = who(I, 0.09); return voice({ dur, f0: spread(dur, [f * 0.9, f * 1.18, f * 0.85]), amp: env(dur, 0.008, dur * 0.6), formants: F([[880 * open, 200, 1], [2100 * open, 380, 0.55], [3500, 600, 0.2]], w.v * (I.sex === 'M' ? 0.9 : 1)), tilt: 3600, rough: 0.28, breath: 0.18 }, r); }

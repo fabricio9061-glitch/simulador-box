@@ -25,9 +25,9 @@ SPECIES.aardvark = {
   nocturnal: true, sight: 6, meat: 16,                                   // ve muy poco; se guía por la nariz y las orejas
   gestationDays: 7, restAfterBirth: 5, litter: [1, 1], twinChance: 0.02, condNeeded: 0.55, colors: ['#b39a84', '#a68c76', '#bca48e'], spot: '#5c463a',
 };
-FOODWEB.aardvark = { name: 'Cerdo hormiguero', level: 2, eats: ['ant'] };
+FOODWEB.aardvark = { name: 'Cerdo hormiguero', level: 2, eats: ['ant', 'termite'] };
 CAUSE['cerdo hormiguero'] = 'aardvark';
-FOODWEB.meerkat = { name: 'Suricata', level: 2, eats: ['cricket', 'caterpillar', 'hopper', 'ant', 'scorpion', 'huevos', 'bayas'] };
+FOODWEB.meerkat = { name: 'Suricata', level: 2, eats: ['cricket', 'caterpillar', 'hopper', 'ant', 'termite', 'scorpion', 'huevos', 'bayas'] };
 FOODWEB.ratel = { name: 'Tejón de la miel', level: 3, eats: ['mouse', 'snake', 'rabbit', 'caterpillar', 'cricket', 'scorpion', 'huevos', 'miel', 'bayas'] };
 CAUSE.suricata = 'meerkat'; CAUSE.tejón = 'ratel'; CAUSE['tejón de la miel'] = 'ratel';
 // A la suricata la cazan desde el aire el águila, y por tierra el zorro; la serpiente se mete en la madriguera por las crías.

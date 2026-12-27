@@ -1,10 +1,12 @@
 // Dibujo de panales e insectos (las flores, en flowers.js; los hormigueros son parte del suelo, en diggings.js), a la misma escala de píxel que el resto del arte (16 píxeles por casilla).
 // Los insectos se ven solo de cerca.
 import { isTall } from '../world/flower-room.js';
-import { TILE } from './terrain-render.js?v=413';
+import { TILE } from './terrain-render.js?v=414';
 import { HD_Z } from './hd.js';
 import { outlined } from './sprites.js';
-import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame } from './bug-frames.js?v=413';
+import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame } from './bug-frames.js?v=414';
+import { termiteBody } from './termites.js';
+import { onWall } from '../world/termites.js';
 import { FLOWERS, BUTTERFLIES, HIVE_AT, bloomOf } from '../world/insects.js';
 
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -31,7 +33,7 @@ export function drawHivesFar(ctx, grid, cam) {
 // layer 'air': los que vuelan, encima de todo.
 const lastMs = { ground: 0, air: 0 };
 const onMeat = b => b.k === 'maggot' && !b.wet && b.s === 'crawl' && b.home?.t === 'carcass';   // encima del cuerpo: va después de dibujarlo
-const onGround = (b, grid) => b.s === 'float' || (b.k === 'maggot' && !onMeat(b)) || (b.k === 'ant' && b.s !== 'wing') || b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar' || (b.k === 'butterfly' && b.s === 'sit' && !isTall(grid.flower?.[b.f]));   // la posada en un girasol va encima: el girasol se dibuja con los árboles
+const onGround = (b, grid) => b.s === 'float' || ((b.k === 'maggot' && !onMeat(b)) || (b.k === 'ant' || b.k === 'termite') && b.s !== 'wing') || b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar' || (b.k === 'butterfly' && b.s === 'sit' && !isTall(grid.flower?.[b.f]));   // la posada en un girasol va encima: el girasol se dibuja con los árboles
 // Orugas: de qué colores según la mariposa que van a ser (monarca, blanca de la col, azul, ...).
 const LARVA = [['#f2e8c8', '#1a1a1a', '#f2c230'], ['#8cc850', '#5a9a30', '#f2e070'], ['#7ab0a0', '#4a7a6a', '#e8f2ff'], ['#c8a060', '#8a6a3a', '#f2e8c8']];
 // pick: el insecto elegido por el jugador, que se dibuja con un borde amarillo alrededor (como todas las criaturas).
@@ -66,6 +68,7 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
   for (const b of bugs) {
     if (b.k === 'bee' && b.s === 'in') { b.rx = null; continue; }
     if (onGround(b, grid) !== (layer === 'ground')) continue;
+    if (b.k === 'termite' && onWall(b)) { b.rx = null; gait(b, dt); continue; }   // la que trepa la torre se dibuja con la torre (termites.js)
     if (!(b.k === 'ant' && b.s !== 'wing')) {
       if (b.rx == null || Math.abs(b.rx - b.x) > 3 || Math.abs(b.ry - b.y) > 3) { b.rx = b.x; b.ry = b.y; b.rz = b.z; }
       else { b.rx += (b.x - b.rx) * k; b.ry += (b.y - b.ry) * k; b.rz += (b.z - b.rz) * k; }
@@ -73,7 +76,7 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     gait(b, dt);
     if (b === pick) {                                                     // elegido: primero la silueta en amarillo, corrida un píxel a cada lado
       over = PICK;
-      if (b.k === 'caterpillar' || (b.k === 'ant' && b.s !== 'wing')) for (const [dx, dy] of AROUND) { ox = dx * u; oy = dy * u; one(b); }   // (los que se arman de a partes)
+      if (b.k === 'caterpillar' || b.k === 'termite' || (b.k === 'ant' && b.s !== 'wing')) for (const [dx, dy] of AROUND) { ox = dx * u; oy = dy * u; one(b); }   // (los que se arman de a partes)
       else { one(b); over = null; continue; }
       over = null; ox = oy = 0;
     }
@@ -135,7 +138,8 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     let y = gy - (b.rz + wz) * t;
     if (flying && !over) { ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(Math.round(sx - u), Math.round(gy), 2 * u, u); }   // sombrita en el suelo
     const flap = Math.floor(timeMs / 45 + (b.ph ?? 0) * 5) % 2;
-    if (b.k === 'bee') {
+    if (b.k === 'termite') termiteBody(R, b, x, y, S * 1.1, timeMs);
+    else if (b.k === 'bee') {
       show(beeFrame(flap), x, y + 1.5 * S, (b.x - (b._ox ?? b.x)) < -1e-3 ? (b._bf = -1) : (b.x - (b._ox ?? b.x)) > 1e-3 ? (b._bf = 1) : b._bf ?? 1); b._ox = b.x;
     } else if (b.k === 'butterfly') {
       const B = BUTTERFLIES[b.c], sit = b.s === 'sit';

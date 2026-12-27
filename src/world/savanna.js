@@ -41,7 +41,7 @@ export function placeSavanna(map, sea) {
 export const clump = (map, i) => (map.painted?.[i] !== B.savanna ? 1 : 0.25 + 1.95 * Math.max(0, Math.min(1, (valueNoise((i % map.W) / 6, ((i / map.W) | 0) / 6, (map.seed ?? 0) + 994) - 0.4) * 2.2)));
 
 // ---- termiteros ----
-export const isTermite = (grid, a) => { const i = Math.floor(a.y) * grid.w + Math.floor(a.x); return (grid.map.under ?? grid.map.bio)[i] === B.savanna; };
+export const isTermite = (grid, a) => { if (a.sp) return a.sp === 'termite'; const i = Math.floor(a.y) * grid.w + Math.floor(a.x); return (grid.map.under ?? grid.map.bio)[i] === B.savanna; };
 export const TERMITE_GAP = 8;                                             // casillas entre un termitero y otro
 // El pasto crece más rápido alrededor de un termitero vivo: la tierra que remueven es más rica.
 export const RICH_R = 3.2;

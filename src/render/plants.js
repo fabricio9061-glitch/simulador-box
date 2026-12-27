@@ -9,9 +9,10 @@
 // treeFrame y compañía dan el cuadro ya con su borde (dos píxeles más de ancho y de alto); con pick, el borde amarillo.
 import { alike, readPixels } from './read-pixels.js';
 import { cv, nz } from './hd.js';
-import { hueShade } from './pixel-light.js?v=413';
+import { hueShade } from './pixel-light.js?v=414';
 import { outlined } from './sprites.js';
 import { HIVE_AT } from '../world/insects.js';
+import { termiteHoles } from '../world/termite-tower.js';
 
 const PICK = '#f2c94c';
 const P = s => s.split(' ').map(h => { const n = parseInt(h, 16); return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; });   // 'rrggbb' a píxel de 32 bits
@@ -366,9 +367,6 @@ function drawBaobab(p, rnd, pal, bark, v, bare, snow) {
 // Termitero: una torre de barro con contrafuertes y puntas, comida por la lluvia. De 0 a 3, los grandes; de 4 a 7, los que recién empiezan.
 const CLAY = P('46302e 684436 875c42 a67852 c49a6c dcbc90'), HOLE = P('1c1016 2c1a1c'), LOAM = P('604834 7a5e40 92734e a8885e'), STRAWS = P('a08a3c c4ac4e e2cc6c');
 const SPIRES = [[[14, 27, 6.4], [8.5, 15, 4.4], [19.5, 18, 4.6], [14, 9, 9]], [[12, 24, 6], [18, 29, 5.2], [7, 12, 4], [14, 8, 9.4]], [[15, 30, 6], [9, 20, 5], [21, 12, 4], [14, 8, 9.2]], [[13, 21, 7], [19, 23, 4.6], [7.5, 17, 4.2], [14, 9, 9.4]]];
-// Las bocas de cada torre, [x, y]: agujeros chicos y desparejos, a distintas alturas (dos grandes e iguales parecían la puerta y la ventana de
-// una casita). Las dos primeras están abajo y la tercera arriba. Por ahí entran y salen las termitas (termites.js).
-export const termiteHoles = v => (v %= 8) > 3 ? [[13, 30]] : [[[8, 28], [18, 30], [14, 17], [20, 23], [12, 23]], [[11, 29], [19, 26], [17, 14], [8, 25], [13, 20]], [[8, 26], [17, 30], [15, 15], [20, 26], [12, 21]], [[10, 30], [18, 25], [14, 19], [8, 23], [21, 21]]][v % 4];
 export const termiteFrame = (v, pick = false) => frame(`M|${v}`, pick, () => {
   const p = pic(28, 36), young = v % 8 > 3, k = v % 4, foot = 33, gash = v >> 3;
   const spires = young ? [[14, 11, 5.4], [9.5, 6, 3.6]] : SPIRES[k];
