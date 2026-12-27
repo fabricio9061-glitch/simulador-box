@@ -86,6 +86,7 @@ export function demolish(grid, x, y) {
 }
 
 export function finishPlan(grid, i) {
+  if (grid.maker) grid.maker[i] = grid.planOwner[i] + 1;                       // da tierra a quien lo hizo (claimLand, townplan.js)
   if (grid.plan[i] === BUILD.ROAD) { grid.road[i] = ROAD.STONE; grid.wear[i] = 0; grid.grass[i] = 0; }   // el camino no ocupa la casilla
   else {
     grid.built[i] = grid.plan[i]; grid.buildVersion++;

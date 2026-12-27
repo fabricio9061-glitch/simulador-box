@@ -116,7 +116,7 @@ import { vegetationSystem, berrySystem } from './systems/vegetation.js';
 import { foundVillage, assignHome } from './world/village.js';
 import { hoeText } from './world/hoe.js';
 import { clearDens, clearRoofs } from './world/clear-dens.js';
-import { farmSystem, zoneFarm, FARM, expandFarms, GROW_DAYS, ROT_DAYS, cropHurt } from './world/farm.js';
+import { farmSystem, zoneFarm, fieldOwner, FARM, expandFarms, GROW_DAYS, ROT_DAYS, cropHurt } from './world/farm.js';
 import { treeSystem, plantTrees, treeAt, SAPLING_TICKS, ROT_TICKS } from './world/trees.js';
 import { housingSystem, canHut, LEVELS } from './world/housing.js';
 import { familySystem, childrenOf, nameOf } from './world/family.js';
@@ -143,7 +143,7 @@ import { townSystem } from './world/town.js';
 import { streetSystem } from './world/townplan.js';
 import { troubleSystem } from './world/den-trouble.js';
 import { settlerSystem, leaveText } from './world/settlers.js?v=387';
-import { encroachSystem } from './world/encroach.js?v=387';
+import { encroachSystem, startField } from './world/encroach.js?v=387';
 import { claimSystem, claimText, grudgeText, THE } from './world/claims.js?v=387';
 import { needSystem, needText, settleWars } from './world/royal-needs.js?v=387';
 import { drawMarksFar } from './render/landmarks.js?v=387';
@@ -808,7 +808,7 @@ function villageSystems(tick, towns) {
     stressSystem(sw, grid, v, rng, tick);
     townSystem(sw, grid, v, tick, village);
     streetSystem(sw, grid, v, tick);
-    if (tick % TICKS_PER_DAY === TICKS_PER_DAY / 2 && v.auto !== false) expandFarms(grid, v, popByVillage[v.id ?? 0] ?? 0);   // campos de trigo alrededor
+    if (tick % TICKS_PER_DAY === TICKS_PER_DAY / 2 && v.auto !== false && !startField(grid, v, tick)) expandFarms(grid, v, popByVillage[v.id ?? 0] ?? 0);   // campos de trigo alrededor
   }
 }
 // Unos aldeanos llegaron adonde querían vivir: hay un pueblo nuevo en el mapa.
@@ -932,7 +932,7 @@ function paintWorld() {
   drawArrows(ctx, grid, cam, vw, vh, clock.tick + clock.alpha, true);       // las que van volando
   drawMarksFar(ctx, grid, cam, vw, vh);                          // de lejos, un punto de color en cada veta marcada
   if (thing?.k === 'farm' && grid.farm[thing.i]) {                     // el borde del campo elegido, por encima de las plantas
-    const top = CROPS[grid.crop?.[thing.i] ?? 0].id === 'cotton' ? 3 : 6, st = grid.farm[thing.i], up = st === FARM.RIPE ? top : st === FARM.SOWN ? Math.round(grid.growth[thing.i] * top) : 0, sig = `${grid.farmList.length},${up}`;
+    const top = CROPS[grid.crop?.[thing.i] ?? 0].id === 'cotton' ? 3 : 6, st = grid.farm[thing.i], up = st === FARM.RIPE ? top : st === FARM.SOWN ? Math.round(grid.growth[thing.i] * top) : 0, sig = `${grid.farmList.length},${up},${grid.terrVersion}`;
     if (thing.sig !== sig) { thing.sig = sig; thing.w = fieldPatch(grid, fieldTiles(thing.i), up); }
     drawDigPick(ctx, cam, thing.w);
   }
@@ -1548,7 +1548,7 @@ function buildAt(sx, sy) {
   if (bigKind(tool.build)) {                                        // choza o cuartel: uno por clic, en un lugar con espacio
     const [hx, hy] = tileAt(sx, sy);
     const dock = tool.build === 8, plaza = tool.build === BUILD.PLAZA;
-    if (!lastTile && (dock ? canDock(grid, hx, hy) : plaza ? canPlaza(grid, hx, hy) : canHut(grid, hx, hy))) placePlan(grid, hx, hy, tool.build);
+    if (!lastTile && (dock ? canDock(grid, hx, hy) : plaza ? canPlaza(grid, hx, hy) : canHut(grid, hx, hy))) placePlan(grid, hx, hy, tool.build, Math.max(0, grid.terr?.[hy * grid.w + hx] ?? 0));
     else if (!lastTile) toast(dock ? 'El muelle va en la orilla: tierra libre junto a aguas bajas' : plaza ? 'La plaza no entra ahí: hace falta un claro de 5x5 sin agua, roca, árboles, obras ni cultivos' : 'No entra ahí: hace falta un claro de 3x3 sin agua, roca, obras ni cultivos');
     lastTile = [hx, hy]; return;
   }
@@ -1563,7 +1563,7 @@ function buildAt(sx, sy) {
   lastTile = [tx, ty];
   function apply(x, y) {
     if (tool.erase) { const r = Math.max(0, brushSize - 2); for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { demolish(grid, x + dx, y + dy); clearRuinAt(world, grid, x + dx, y + dy); removePileAt(world, grid, village, x + dx, y + dy); } }
-    else placePlan(grid, x, y, tool.build);
+    else placePlan(grid, x, y, tool.build, Math.max(0, grid.terr?.[y * grid.w + x] ?? 0));   // lo levanta el pueblo que tiene ese suelo
   }
 }
 // Vida → Flores, Panal, Mariposas, Saltamontes, Hormiguero, Patos, Ranas, Búho, Águila, Golondrinas y Tiburón.
@@ -1873,10 +1873,10 @@ function treeCard(i) {
   if (left > SAPLING_TICKS) return { img, tiles: [regrow(left, REGROW)], title: `Tocón de ${name.toLowerCase()}`, act: `Rebrota en ${days(left - SAPLING_TICKS)}`, body: '<p>Lo talaron los aldeanos por la madera. Si nadie lo arranca, del tocón vuelve a crecer el árbol.</p>' };
   return { img, tiles: [regrow(left, REGROW)], title: `Brote de ${name.toLowerCase()}`, act: `Árbol grande en ${days(left)}`, body: '<p>Un arbolito nuevo. Si no lo pisan ni lo comen, en pocos días es un árbol.</p>' };
 }
-// Las casillas del mismo campo (vecinas).
+// Las casillas del mismo campo: vecinas y del mismo pueblo.
 function fieldTiles(i) {
   const seen = new Set([i]), q = [i];
-  while (q.length && seen.size < 500) { const k = q.pop(); for (const d of [1, -1, grid.w, -grid.w]) { const j = k + d; if (!seen.has(j) && j >= 0 && j < grid.farm.length && grid.farm[j] && Math.abs((j % grid.w) - (k % grid.w)) <= 1) { seen.add(j); q.push(j); } } }
+  while (q.length && seen.size < 500) { const k = q.pop(); for (const d of [1, -1, grid.w, -grid.w]) { const j = k + d; if (!seen.has(j) && j >= 0 && j < grid.farm.length && grid.farm[j] && fieldOwner(grid, j) === fieldOwner(grid, i) && Math.abs((j % grid.w) - (k % grid.w)) <= 1) { seen.add(j); q.push(j); } } }
   return seen;
 }
 // Ficha de un campo: en qué etapa está la casilla tocada, cuánto falta y de qué tamaño es el campo.
@@ -1891,9 +1891,8 @@ function farmCard(i) {
     : g > ROT_DAYS * 0.6 ? `¡Se está pasando! Se pierde en ${days(ROT_DAYS - g)}` : 'Maduro: listo para cosechar';
   let hurt = 0; for (const j of seen) hurt += cropHurt(grid, j);
   const pests = hurt / Math.max(1, n) > 0.02 ? ` · comido por plagas ${Math.round(cropHurt(grid, i) * 100)}%` : '';
-  const own = new Map(); if (village && grid.terr) for (const j of seen) { const o = grid.terr[j]; if (o >= 0) own.set(o, (own.get(o) ?? 0) + 1); }   // de quién es cada parte
-  const named = o => factionOf(villageById(village, o)).name, mine = grid.terr?.[i] ?? -1, whose = mine < 0 || !village ? '' : own.size < 2 ? `<p>Es de <b>${named(mine)}</b>.</p>`
-    : `<p>Esta parte es de <b>${named(mine)}</b>. El campo está repartido: ${[...own].sort((a, b) => b[1] - a[1]).map(([o, k]) => `${named(o)} ${k}`).join(', ')}. Cada pueblo trabaja solo su lado.</p>`;
+  const named = o => factionOf(villageById(village, o)).name, mine = fieldOwner(grid, i), ground = grid.terr?.[i] ?? -1;
+  const whose = !village || !grid.terr ? '' : `<p>Es de <b>${named(mine)}</b>${ground >= 0 && ground !== mine ? `, en suelo de ${named(ground)}. Si lo terminan de arar, ese pedazo pasa a ser de ${named(mine)}` : ''}.</p>`;
   const eaten = hurt / Math.max(1, n);
   return { img: landIcon('farm'), tiles: [res('plant', st === FARM.RIPE ? 'Maduro' : 'Crecido', st === FARM.RIPE ? 1 : st === FARM.SOWN ? g : 0, '#8fd45f', null, 'cuánto creció la casilla que tocaste.'), res('home', 'Casillas', null, '#c89a5a', n, 'el tamaño de todo el campo.'), eaten > 0.02 ? res('bug', 'Plagas', eaten, '#e07a5a', null, 'cuánto del campo se comieron los bichos y los animales.', 'Comido', eaten > 0.2) : null], title: other ? `Campo de ${crop.name}` : 'Campo de trigo', act: act + pests,
     body: whose + (other ? `<p>${crop.id === 'sunflower' ? 'Los granjeros guardan semillas de los girasoles y las vuelven a sembrar. Cada casilla da 5 semillas, y con 5 la prensa hace 2 de aceite.' : 'Cada casilla da 4 de algodón, que ya trae las semillas adentro. Sirve para tejer abrigos y para las vendas del sanador.'} Se siembra solo cuando el pan está asegurado. Crece en unos ${GROW_DAYS} días. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días.</p>` : `<p>Los granjeros lo aran, lo siembran y lo cosechan: cada casilla da 5 de trigo (para el molino y el ganado) y 2 semillas. Crece en unos ${GROW_DAYS} días, más rápido con lluvia y en la pradera. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días. Ratones, conejos, gallinas sueltas, saltamontes y orugas se comen los brotes y las espigas: si se comen toda una casilla, hay que volver a sembrarla.</p>`) };

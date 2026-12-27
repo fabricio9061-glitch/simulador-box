@@ -4,7 +4,7 @@ import { skill, TASK_SKILL } from './skills.js';
 // Reparto de tareas: la aldea mira qué le hace falta (campos sin trabajar, obras, madera, comida, animales)
 // y reparte a sus adultos entre las tareas en proporción. No son oficios fijos: cada pocas horas se vuelve a
 // repartir, y quien no tiene nada que hacer en su tarea ayuda en lo que haya.
-import { FARM } from './farm.js';
+import { fieldOwner, FARM } from './farm.js';
 import { demand } from './build.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -33,7 +33,7 @@ function needs(w, grid, v, tick) {
   const vid = v.id ?? 0, [cx, cy] = v.center, store = v.storage != null ? w.get(v.storage, 'Inventory') : null;
   let fields = 0, till = 0;
   for (const i of grid.farmList) {
-    if (Math.max(0, grid.terr?.[i] ?? 0) !== vid) continue;    // los campos del vecino los trabaja el vecino
+    if (fieldOwner(grid, i) !== vid) continue;    // los campos del vecino los trabaja el vecino
     if (Math.hypot(i % grid.w - cx, ((i / grid.w) | 0) - cy) > 40) continue;
     const f = grid.farm[i];
     if (f === FARM.ZONED) till++;

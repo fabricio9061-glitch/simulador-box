@@ -10,7 +10,7 @@ import { TICKS_PER_DAY } from '../../core/time.js';
 import { tileOf } from '../senses.js';
 import { SPECIES } from '../../data/species.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
-import { FARM, farmWork } from '../../world/farm.js';
+import { fieldOwner, FARM, farmWork } from '../../world/farm.js';
 import { cutTree, plantSpot, plantTree, uprootStump } from '../../world/trees.js';
 import { dirty, planClear } from '../../world/clearing.js';
 import { penWithRoom, penOf } from '../../world/ranch.js';
@@ -90,15 +90,18 @@ export const foodIn = inv => (inv ? Object.keys(FOODS).reduce((a, f) => a + coun
 // Casilla de granja con trabajo pendiente más cercana que nadie tenga tomada.
 export function findFarmWork(ctx, e, x, y, seedsAvailable) {
   const { grid, w } = ctx, st = w.get(e, 'Home')?.storage, tills = canTill(w, e, st != null ? w.get(st, 'Inventory') : null);   // sin azada (ni una en el almacén) no se ara
-  let best = -1, bd = Infinity;
+  let best = -1, bd = Infinity, bar;
   const vid = ctx.village?.id ?? 0;
   for (const i of grid.farmList) {
-    if (grid.terr && (grid.terr[i] < 0 ? 0 : grid.terr[i]) !== vid) continue;   // solo los campos de su territorio
+    if (fieldOwner(grid, i) !== vid) continue;                    // solo los campos de su pueblo
+    const grab = grabAt(ctx.village, i);
+    if (grab && bar === undefined) bar = respect(ctx, e, 'land');
+    if (grab && bar?.(i) === Infinity) continue;                  // está en tierra de otro reino y no se anima
     const work = farmWork(grid, i);
     if (!work || (work === 'sow' && !seedsAvailable) || (work === 'till' && !tills)) continue;
     const r = grid.farmReserved.get(i);
     if (r != null && r !== e) continue;
-    const d = Math.hypot((i % grid.w) - x, ((i / grid.w) | 0) - y) - (work === 'harvest' ? 6 : 0);   // cosechar primero
+    const d = Math.hypot((i % grid.w) - x, ((i / grid.w) | 0) - y) * (grab ? 0.35 : 1) + (grab && work === 'sow' ? 8 : 0) - (work === 'harvest' ? 6 : 0);   // cosechar primero; lo del otro lado de la frontera apura
     if (d < bd) { bd = d; best = i; }
   }
   const across = best >= 0 && grid.farm[best] === FARM.RIPE ? -1 : findCropAcross(ctx, e, x, y);
@@ -858,6 +861,11 @@ export const VILLAGER_JOBS = {
   // Arar, sembrar o cosechar una casilla de granja.
   Farm: {
     label: 'Trabajando en la granja',
+    across(ctx, job) {                                                 // un campo que se animaron a hacer del otro lado de la frontera
+      if (!grabAt(ctx.village, job.tile)) return;
+      goAbroad(ctx, job, job.tile, 'land');
+      if (job.abroad) { job.abroad.doing = 'haciendo un campo'; job.label = `${WORK_LABEL[job.work]}${abroadText(ctx, job)}`; }
+    },
     start(ctx, e, job) {
       const { w, grid } = ctx, [x, y] = posOf(w, e), st = w.get(e, 'Home')?.storage;
       const seeds = st != null ? countOf(w.get(st, 'Inventory'), 'seeds') : 0;
@@ -873,6 +881,7 @@ export const VILLAGER_JOBS = {
       }
       job.ok = goTo(ctx, e, job.tile % grid.w, (job.tile / grid.w) | 0, { maxNodes: 4000 });
       if (job.ok && job.work === 'harvest') goAbroad(ctx, job, job.tile, 'wheat');
+      else if (job.ok) this.across(ctx, job);
     },
     step(ctx, e, job) {
       if (!job.ok) return 'FAIL';
@@ -885,6 +894,7 @@ export const VILLAGER_JOBS = {
         if (st == null || !takeHoe(w, e, w.get(st, 'Inventory'), ctx.village)) return 'FAIL';   // otro se llevó la última
         job.phase = null; job.left = Math.round(job.left * HOES[hoeOf(w, e).kind].slow);
         job.ok = goTo(ctx, e, i % grid.w, (i / grid.w) | 0, { maxNodes: 4000 });
+        if (job.ok) this.across(ctx, job);
         return job.ok ? 'RUNNING' : 'FAIL';
       }
       if (job.work === 'till' && !hoeOf(w, e)) return 'FAIL';
