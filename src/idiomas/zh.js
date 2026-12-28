@@ -2,7 +2,7 @@
 export default {
   'Cómo anda en este aparato': '在这台设备上的运行情况',
   'Mostrar los FPS': '显示帧率',
-  'Cuadros por segundo y lo que tarda cada uno, en una esquina': '在角落显示每秒帧数和每帧耗时',
+  'Cuadros por segundo y lo que tarda cada uno, junto al reloj': '在时钟旁显示每秒帧数和每帧耗时',
   'Medir el rendimiento': '测试性能',
   'Prueba este mundo a varias distancias y velocidades, y arma un resumen para copiar': '以不同远近和速度测试这个世界，并生成可复制的摘要',
   'Entrá a un mundo para poder medir': '进入一个世界后才能测试',

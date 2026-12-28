@@ -42,8 +42,8 @@ html[lang=zh-Hans]{--px:"Tiny5","PingFang SC","Microsoft YaHei","Noto Sans CJK S
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
 /* contador de FPS y medición (ui/meter.js) */
-#fps{position:absolute;left:var(--sl,16px);bottom:16px;z-index:4;padding:4px 10px;border-radius:8px;background:rgba(20,29,24,.86);color:var(--mute);font:500 13px/1.5 Inter,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none}
-@media (max-width:700px),(max-height:520px){#fps{bottom:auto;top:calc(var(--st) + 150px);z-index:3}body:has(#panel:not([hidden])) #fps{top:calc(var(--st) + 60px)}}   /* en el celular, sobre el borde izquierdo: abajo sale el cartel del terreno y arriba los avisos */
+#fps{margin-left:auto;padding-left:8px;white-space:nowrap;font-variant-numeric:tabular-nums}#fps[hidden]{display:none}   /* adentro de la barra de arriba, debajo de la fecha: ahí no se abre nada encima */
+#season:has(#paceTxt:not(:empty)) #fps i,body.duel #fps i{display:none}
 #fps b{color:#9fd67a;font-weight:700}#fps[data-how=so] b{color:var(--acc)}#fps[data-how=bad] b{color:#f08a78}#fps i{font-style:normal;margin-left:3px}
 #meter{position:fixed;inset:0;z-index:31;display:grid;place-items:end center;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
 #meter[data-how=end]{place-items:center;background:rgba(10,15,12,.72)}
@@ -405,6 +405,7 @@ button,select,input{touch-action:manipulation}
   .spd.cyc{display:grid}
   #hourTxt{display:none}#hourLow{display:inline}                    /* año y día arriba, la hora abajo: en un renglón tapaba el botón de velocidad */
   #paceTxt::before{content:none}
+  #season:has(#fps:not([hidden])) #seasonTxt,#fps i{display:none}#fps{margin-left:0;padding-left:0}   /* no entran los dos: con los FPS a la vista se guarda el tiempo que hace */
   #season:has(#paceTxt:not(:empty)) #seasonTxt{display:none}   /* no entran los dos: queda el dibujo del tiempo y la velocidad real */
   .spd{min-width:42px;height:36px;font-size:14px}
   .top,.pop{height:46px}
@@ -783,8 +784,6 @@ button.sbox{cursor:pointer}button.sbox:hover{background:#26362d;border-color:var
 .hx:hover{background:rgba(255,107,107,.18)}.hx img{width:24px;height:24px;image-rendering:pixelated}
 @media (min-width:701px) and (min-height:521px){
   body:has(#panel:not([hidden])) .side{left:346px}                    /* al lado de la ficha */
-  #fps{bottom:calc(var(--barh,58px) + 12px)}
-  body:has(.side:not([hidden])) #fps{left:calc(104px*var(--ui,1))}
 }
 @media (min-width:701px) and (min-height:521px) and (max-width:1240px){.tip{bottom:calc(var(--barh,58px)/var(--ui,1) + 12px)}}   /* ventana angosta: el cartel, arriba de las pestañas */
 @media (max-width:700px),(max-height:520px){
@@ -862,7 +861,7 @@ button.sbox{cursor:pointer}button.sbox:hover{background:#26362d;border-color:var
 .chaser [data-stop]{flex:none;width:36px;justify-content:center;padding:0;font-size:20px;line-height:1}.chaser [data-stop]:hover{color:var(--ink)}
 @media (min-width:701px) and (min-height:521px){body:has(#chaser:not([hidden])) .panel{top:120px;max-height:calc(100% - 132px - var(--barh,62px)/var(--ui,1))}}
 @media (max-width:700px),(max-height:520px){.chaser{left:var(--sl);top:calc(var(--st) + 92px);max-width:calc(100% - var(--sl) - var(--sr))}.chaser button{height:40px}.chaser [data-stop]{width:44px}}
-@media (max-width:700px) and (min-height:521px){body:has(#chaser:not([hidden])) .toast{top:calc(var(--st) + 140px)}body.duel .chaser{top:calc(var(--st) + 140px)}body.duel:has(#chaser:not([hidden])) .toast{top:calc(var(--st) + 188px)}body:has(#chaser:not([hidden])) #fps{top:calc(var(--st) + 188px)}}
+@media (max-width:700px) and (min-height:521px){body:has(#chaser:not([hidden])) .toast{top:calc(var(--st) + 140px)}body.duel .chaser{top:calc(var(--st) + 140px)}body.duel:has(#chaser:not([hidden])) .toast{top:calc(var(--st) + 188px)}}
 @media (max-height:520px){.chaser{top:calc(var(--st) + 46px);max-width:min(330px,44%)}body:has(#chaser:not([hidden])) .panel{top:calc(var(--st) + 92px);max-height:calc(100% - var(--st) - 100px - var(--dockH))}}
 </style>
 </head>
@@ -873,7 +872,7 @@ button.sbox{cursor:pointer}button.sbox:hover{background:#26362d;border-color:var
   <canvas id="top2d" hidden></canvas>
 
   <header class="glass top">
-    <span id="clock"><span id="clockTxt"><span id="dateTxt">Año 1 · Día 1</span><span id="hourTxt"> · 06:00</span></span><span id="season"><b id="hourLow">06:00</b><span id="seasonTxt">Despejado</span><img id="wx" alt="" hidden><span id="paceTxt" title="La velocidad real: tu aparato no llega a la que pediste, y el mundo va a la que puede"></span></span></span>
+    <span id="clock"><span id="clockTxt"><span id="dateTxt">Año 1 · Día 1</span><span id="hourTxt"> · 06:00</span></span><span id="season"><b id="hourLow">06:00</b><span id="seasonTxt">Despejado</span><img id="wx" alt="" hidden><span id="paceTxt" title="La velocidad real: tu aparato no llega a la que pediste, y el mundo va a la que puede"></span><span id="fps" data-nolang aria-hidden="true" hidden></span></span></span>
     <div class="speed" id="speed" role="group" aria-label="Velocidad"></div>
     <button class="btn icon" id="uiBtn" aria-pressed="false" aria-label="Interfaz mínima" title="Interfaz mínima: solo el mundo (H)"><img alt="" data-icon="minimal"></button>
   </header>
@@ -930,7 +929,6 @@ button.sbox{cursor:pointer}button.sbox:hover{background:#26362d;border-color:var
   <div class="radial" id="radial" hidden></div>
   <div class="toast glass" id="toast" hidden></div>
   <button class="feat glass" id="feat" hidden aria-live="polite" title="Ver los logros"></button>
-  <div id="fps" data-nolang aria-hidden="true" hidden></div>
   <div class="tooltip" id="tooltip" hidden></div>
   <div class="side" id="side" role="group" aria-label="Lo que tenés en la mano" hidden></div>
   <nav class="toolbar" id="toolbar" aria-label="Herramientas"></nav>
@@ -938,6 +936,6 @@ button.sbox{cursor:pointer}button.sbox:hover{background:#26362d;border-color:var
 <div id="meter" hidden></div>
 <div class="menu" id="menu" data-screen="load"><div class="mhome"><div class="mtitle"><h1>Wild<em>mote</em></h1></div><div class="mload" id="mload" role="status"><span>Cargando…</span><i></i></div></div></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
-<script type="module" src="src/main.js?v=562" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
+<script type="module" src="src/main.js?v=563" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
 </body>
 </html>
