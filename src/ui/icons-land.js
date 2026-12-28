@@ -134,6 +134,11 @@ const ART = {
       return m > 0.7 && land > 0.16 ? [ROCK, 3.5 + (vnoise(x / 1.6, y / 1.6, 8) - 0.5) * 5] : [GRASS, 2.8 + (vnoise(x / 1.9, y / 1.6, 64) - 0.5) * (m < 0.45 ? 5.5 : 2) - (m < 0.45 ? 1.2 : 0)];
     });
   },
+  follow(p) {                                                               // una huella dentro del marco de la cámara
+    clod(p);
+    for (const [x, y, rx, ry] of [[20, 24, 6.4, 5.2], [11, 17, 2.6, 3.4], [17, 12, 2.7, 3.7], [23.5, 12, 2.7, 3.7], [29, 17, 2.6, 3.4]]) p.each((X, Y) => { const u = (X - x) / rx, v = (Y - y) / ry; return u * u + v * v < 1 ? [EARTH, 1.6 - u * 0.5 + v * 0.7] : null; });
+    for (const [x, y, a, b] of [[2, 2, 1, 1], [37, 2, -1, 1], [2, 37, 1, -1], [37, 37, -1, -1]]) for (let i = 0; i < 9; i++) for (let k = 0; k < 3; k++) { p.dot(x + i * a, y + k * b, GOLD, 4 - k); p.dot(x + k * a, y + i * b, GOLD, 4 - k); }
+  },
   farm(p) {                                                                 // tierra arada con surcos y tres hileras de trigo maduro
     clod(p, GRASS, { top: (x, y, u, v) => (Math.hypot(u / 0.88, v / 0.86) < 1 ? [EARTH, 2.2 + Math.sin(y * 1.9 + x * 0.12) * 1.1 + (hash(x, y, 61) - 0.5) * 0.9] : null) });
     for (const [y, x0, x1] of [[23, 9, 31], [28, 6, 34], [33, 10, 30]]) for (let x = x0; x <= x1; x += 2) {

@@ -24,6 +24,7 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
+- **Seguir con la cámara (v499), lo que no se probó:** un celular de verdad (pellizcar mientras sigue), una compu con placa (si se ve parejo a 60 cuadros a x10) y el barco.
 - **Historial (v484), lo que no se probó:** un celular de verdad y una partida de muchos años (se midieron dos años con 16 aldeanos en las semillas 11, 777 y 2026: unos 125 sucesos por año, de los que de 3 a 5 son grandes; pasados los 1500 chicos se olvidan los más viejos, y ese recorte no se vio en una partida real). Qué sucesos son grandes lo elegimos nosotros (`BIG`, en `world/history.js`): si al dueño alguno le parece de más o de menos, se cambia ahí.
 - **La lava en el hielo (v483), lo que no se probó:** se probó con chorros en 2026, 11 y 777, sobre una placa, un iceberg y un pico, con un volcán en erupción en la isla (2026), y guardando y abriendo con la lava encendida. Falta un celular de verdad y que el dueño diga si le gusta cuánto derrite: un chorro abre un agujero de unas 15 casillas, que no se vuelve a cerrar.
 - **Cactus quemados (v487), lo que no se probó:** un celular de verdad, y los 48 días seguidos hasta que nace otro cactus gigante (la caída se miró adelantando su reloj). Con fuego, lava y rayo se probó en 2026, 11 y 777, guardando y abriendo: el fuego se apaga solo y no se lleva el desierto entero. Los agaves todavía no se queman, y los demás árboles siguen desapareciendo de golpe cuando la lava les pasa por encima (el cactus gigante ya arde primero).

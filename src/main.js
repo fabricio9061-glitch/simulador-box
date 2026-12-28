@@ -15,7 +15,7 @@ import { critName } from './world/remains.js';
 import { annalsOf, countSpecies, historySystem, noteDown, openHistory, takeAlert } from './world/history.js?v=497';
 import { buildAnnals } from './ui/annals.js?v=497';
 import { drawClouds } from './render/clouds.js?v=497';
-import { setPanel, cardTap, forgetTip, firstLine, bar, stat, ico, tag, sec, res, tileOf } from './ui/card.js?v=497';
+import { setPanel, setChase, cardTap, forgetTip, firstLine, bar, stat, ico, tag, sec, res, tileOf } from './ui/card.js?v=497';
 import { cap, points, head, row, rows, split, chips, facts, pole, nerves, gene, ageBar, wantBars, planSteps, foodMenu, recallIcon, recalls, few, thingIcon, foodIcon, foodName } from './ui/card-bits.js?v=497';
 import { iceTown, iceTownSystem, driftSystem, castaways, iceKnowText, BLOCKS } from './world/ice-folk.js?v=497';
 import { whalingSystem, tripText, held as heldIn } from './world/whaling.js?v=497';
@@ -243,6 +243,7 @@ import { humanFrame } from './render/rig-human.js?v=497';
 import { dressed } from './render/realm-cloth.js?v=497';
 import { beastFrame } from './render/beasts.js?v=497';
 import { Camera } from './render/camera.js';
+import { Follow } from './render/follow.js?v=497';
 import { Shaders } from './render/shaders.js?v=497';
 import { GpuPainter } from './render/gpu.js?v=497';
 import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=497';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
@@ -267,7 +268,7 @@ const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // 
 const params = { seed: 2026, sea: 0.45, shape: 0.25, size: 1, start: 'god', fauna: 1, lifeless: false, id: null, name: '' };   // id y name: qué mundo guardado es; lifeless: el mundo sin vida (world/lifeless.js)
 const clock = new SliceClock();
 let treeLayer = null;                                    // los árboles vistos de lejos (render/plants-far.js)
-const cam = new Camera();
+const cam = new Camera(), chase = new Follow();
 const sound = createSound(TILE);                                         // música, ambiente y voces (src/audio)
 let map = null, world = null, grid = null, rng = null, stats = null, village = null, villagers = 0, popByVillage = [];
 let treesDrawn = -1, bushesDrawn = 0, treesAt = -1e9;
@@ -1014,6 +1015,7 @@ function resize() {
 }
 // Ver todo: encuadra la tierra (con un margen de mar), no el rectángulo entero; el mar sigue más allá del mapa.
 function fitView() {
+  chase.stop();
   let x0 = map.W, y0 = map.H, x1 = -1, y1 = -1;
   for (let y = 0; y < map.H; y++) for (let x = 0; x < map.W; x++) if (map.bio[y * map.W + x] >= FIRST_LAND) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   if (x1 < 0) { cam.fit(stage.clientWidth, stage.clientHeight, map.W * TILE, map.H * TILE); return; }
@@ -1385,8 +1387,53 @@ function boatCard(e) {
     secs: [on.length ? sec('viven', 'A bordo', on.map(o => nameOf(world, o)).join(', '), `<div class="gen">${on.map(o => kin(o)).join('')}</div>`) : null, hold.length ? sec('guarda', 'En la bodega', few(hold.map(([k, n]) => `${n} ${ITEM_NAMES[k]}`)), thingChips(hold.map(q => q[0]), k => bt.hold.items[k])) : null],
     body: `<p>${BOAT_USE[bt.kind]}</p>` };
 }
+// ---- seguir con la cámara (render/follow.js) ----
+// A quién se puede seguir de lo que está elegido: todo lo que anda por su cuenta. Los corales no se mueven.
+function mover() {
+  if (selected != null) return world.has(selected, 'Position') && (world.has(selected, 'Mover') || world.has(selected, 'Boat')) ? selected : null;
+  return (thing?.k === 'critter' && thing.o.k !== 'coral') || thing?.k === 'bug' ? thing.o.gone ? null : thing.o : null;
+}
+// Dónde se lo ve ahora: entre su lugar del paso anterior y el de este, igual que su dibujo.
+function seenAt(who) {
+  if (typeof who === 'object') return [who.rx ?? who.x, who.ry ?? who.y];
+  const p = world.get(who, 'Position'), m = world.get(who, 'Mover'), near = m?.lx != null && Math.hypot(p.x - m.lx, p.y - m.ly) < 1.4;
+  return near ? [m.lx + (p.x - m.lx) * clock.alpha, m.ly + (p.y - m.ly) * clock.alpha] : [p.x, p.y];
+}
+// En qué punto de la pantalla va: el medio de lo que la ficha deja libre. Se mide de a ratos, porque preguntarlo rehace la página.
+let clear = [0, 0], clearAt = 0;
+function clearSpot(fresh) {
+  const now = performance.now(); if (!fresh && now - clearAt < 250) return clear;
+  clearAt = now;
+  const r = $('panel').getBoundingClientRect(), s = stage.getBoundingClientRect(), wide = r.width / s.width;
+  let x = s.width / 2, y = s.height / 2;
+  if (wide > 0.6) y = r.top - s.top > s.height * 0.35 ? (r.top - s.top + 90) / 2 : y;   // de lado a lado, abajo: queda libre lo de arriba, menos el reloj
+  else if (wide > 0.3) x = r.left - s.left < s.width / 2 - r.width / 2 ? (r.right - s.left + s.width) / 2 : (r.left - s.left) / 2;
+  return clear = [x, y];
+}
+function follow() { const who = mover(); if (who == null) return false; chase.start(who, cam, clearSpot(true), TILE); showPanel(); return true; }
+function unfollow() { if (chase.stop()) showPanel(); }
+// Recién elegido: si «Seguir de cerca» está prendido en Ver, o ya se venía siguiendo a otro, la cámara se va con este.
+function chosen() { if (settings.follow || chase.who != null) follow() || unfollow(); }
+function followStep(ms) {
+  if (chase.who == null || menu.isOpen || meter.busy || !playing) return;
+  if (mover() !== chase.who) { unfollow(); return; }                     // se cerró su ficha, se eligió otra cosa o ya no está
+  chase.step(ms, cam, ...seenAt(chase.who), clearSpot(), TILE, Math.min(viewW, viewH));
+}
+// Tecla G: sigue al elegido o, si no hay ninguno, al que está debajo del puntero. Otra vez: lo suelta.
+function toggleChase() {
+  if (chase.who != null) { unfollow(); return; }
+  if (mover() == null && infoAt) selectAt(...infoAt);
+  if (chase.who == null && !follow()) toast('Apuntá a un animal o a una persona y apretá G para seguirlo');
+}
+function toggleFollow() {
+  setSetting('follow', !settings.follow);
+  document.querySelector('[data-v="follow"]')?.setAttribute('aria-pressed', settings.follow);
+  if (settings.follow) follow(); else unfollow();
+  toast(settings.follow ? 'Seguir de cerca, prendido: la cámara va con el que toques' : 'Seguir de cerca, apagado');
+}
 function showPanel() {
-  const el = $('panel');
+  const el = $('panel'), who = mover();
+  setChase(who == null ? null : who === chase.who);
   if (selected == null && thing) {                                  // algo que no es entidad: un bicho, un panal, una cueva, un volcán
     const card = thingCard(thing);
     if (card) { setPanel(el, card); return; }
@@ -1534,7 +1581,7 @@ function heed() {
 let stopFor = null;
 const slices = new Slices(clock, worldStep);
 for (const k of ['pointerdown', 'pointerup', 'click', 'dblclick', 'contextmenu', 'keydown', 'change']) addEventListener(k, () => slices.finish(), true);   // quien juega va a tocar algo: el paso a medias se termina antes
-let last = performance.now(), uiTimer = 0;
+let last = performance.now(), uiTimer = 0, followAt = 0;
 const setText = (id, text) => { const el = $(id); if (el._t !== text) { el._t = text; el.textContent = text; } };   // solo si cambió: escribir lo mismo rehace la página
 function frame(now) {
   requestAnimationFrame(frame);                                          // se pide al principio: si algo falla en este cuadro, el juego sigue en el que viene
@@ -1567,7 +1614,7 @@ function frame(now) {
   if (now - uiTimer > 200) { uiTimer = now; checkNews(); showPanel(); showPopulation(); if (!$('summary').hidden) drawPop(); annals.draw(); }
   if (menu.atHome) homeView(now);
   if (held) holdStep(step);
-  if (!runs || pace.mayDraw(t0, plan, !!held || panKeys.size > 0 || now - usedAt < 400)) { const d0 = performance.now(); draw(); drawMs = performance.now() - d0; pace.drew(t0, drawMs); }
+  if (!runs || pace.mayDraw(t0, plan, !!held || panKeys.size > 0 || now - usedAt < 400)) { const d0 = performance.now(); followStep(d0 - followAt); followAt = d0; draw(); drawMs = performance.now() - d0; pace.drew(t0, drawMs); }
   sound.update({ world, grid, map, clock, village, cam, vw: viewW, vh: viewH, selected, thing, menu: menu.isOpen, home: menu.atHome });
   const work = performance.now() - w0; if (runs) endFrame(work); meter.frame(now, simMs, drawMs, work);
 }
@@ -1720,7 +1767,8 @@ stage.addEventListener('pointermove', e => {
   if (!dragging) return;
   moved += Math.abs(e.offsetX - lastPt[0]) + Math.abs(e.offsetY - lastPt[1]);
   if (held) { held.x = e.offsetX; held.y = e.offsetY; }
-  else if (panOnly || tool.id === 'move' || isDrop(tool)) cam.pan(e.offsetX - lastPt[0], e.offsetY - lastPt[1]);
+  else if (chase.who != null && moved < 8) { /* un toque que tembló: lo sigue igual */ }
+  else if (panOnly || tool.id === 'move' || isDrop(tool)) unfollow(), cam.pan(e.offsetX - lastPt[0], e.offsetY - lastPt[1]);
   else if (waiting) { if (moved > 8) { startStroke(); strokeAt(e.offsetX, e.offsetY, false); } }
   else strokeAt(e.offsetX, e.offsetY, false);
   lastPt = [e.offsetX, e.offsetY];
@@ -1987,7 +2035,7 @@ function beingAt(sx, sy, touch, ok) {
 const entityAt = (sx, sy, touch) => { const t = pickAt(sx, sy, touch); return t?.e != null && !t.k ? t.e : null; };
 function selectAt(sx, sy, touch) {
   const t = pickAt(sx, sy, touch), whole = t?.e != null && !t.k;          // (los huevos de un nido también tienen e, pero son una cosa)
-  selected = whole ? t.e : null; thing = whole ? null : t; showPanel();
+  selected = whole ? t.e : null; thing = whole ? null : t; showPanel(); chosen();
 }
 // Los huevos de las criaturas, donde están: el nido del pato o de la hembra de cocodrilo (con su madre), la nidada de la tortuga
 // enterrada en la playa, la puesta de las ranas y los huevos de los peces en el agua.
@@ -2426,15 +2474,16 @@ function focusVillage(to = null) {                                  // to: a esa
 }
 $('panel').addEventListener('pointerdown', ev => {                 // elegir a un pariente desde el árbol familiar
   if (ev.target.closest('[data-close]')) { selected = null; thing = null; showPanel(); return; }
+  if (ev.target.closest('[data-chase]')) { if (chase.who != null) unfollow(); else follow(); return; }
   if (cardTap(ev.target)) { showPanel(); return; }
   const b = ev.target.closest('[data-id]');
-  if (b && world.has(+b.dataset.id, 'Position')) { selected = +b.dataset.id; forgetTip(); showPanel(); }
+  if (b && world.has(+b.dataset.id, 'Position')) { selected = +b.dataset.id; forgetTip(); showPanel(); chosen(); }
   const q = ev.target.closest('[data-being]'), id = +q?.dataset.being;   // una criatura chica de un nido
-  if (q) { const c = grid.critters.find(o => o.e === id && !o.gone), g = !c && grid.bugs.find(o => o.e === id && !o.gone); if (c || g) { selected = null; thing = { k: c ? 'critter' : 'bug', o: c || g }; forgetTip(); showPanel(); } }
+  if (q) { const c = grid.critters.find(o => o.e === id && !o.gone), g = !c && grid.bugs.find(o => o.e === id && !o.gone); if (c || g) { selected = null; thing = { k: c ? 'critter' : 'bug', o: c || g }; forgetTip(); showPanel(); chosen(); } }
 });
 document.querySelectorAll('.glass, .toolbar, .summon').forEach(el => el.addEventListener('pointerdown', e => e.stopPropagation()));   // los paneles no pintan el mapa
 
-// Atajos de teclado: espacio pausa, 1-3 velocidades, F ver todo, V ir a la aldea siguiente, Esc deseleccionar.
+// Atajos de teclado: espacio pausa, 1-3 velocidades, F ver todo, G seguir al elegido, V ir a la aldea siguiente, Esc deseleccionar.
 window.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveGame(); return; }
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
@@ -2444,6 +2493,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); tools.togglePause(); }
   else if (e.key === '1') pick(1); else if (e.key === '2') pick(3); else if (e.key === '3') pick(10);
   else if (e.key === 'f' || e.key === 'F') fitView();
+  else if ((e.key === 'g' || e.key === 'G') && !e.ctrlKey && !e.metaKey) toggleChase();
   else if (e.key === 'v' || e.key === 'V') focusVillage();
   else if (e.key === 'h' || e.key === 'H') toggleMinimal();
   else if (e.key === 'o' || e.key === 'O') toggleScent();
@@ -2479,6 +2529,7 @@ function panStep(t) {
 window.addEventListener('keydown', e => {
   if (!PAN[e.code] || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
   e.preventDefault();
+  unfollow();
   if (!panKeys.size) requestAnimationFrame(panStep);
   panKeys.add(e.code);
 });
@@ -2505,6 +2556,7 @@ const tools = buildPanel($('toolbar'), {
   speeds: PACES, speed: clock.speed, onSpeed: s => { const was = clock.speed; clock.speed = s; pace.reset(); if (playing) annals.speed(was, s, stopFor); }, speedEl: $('speed'), infoEl: $('info'), onOpen: () => { if (PHONE.matches) closeSides(); },
   // Los de cat 'civ' salen en Civilizaciones; los demás, en Ver.
   viewButtons: [{ id: 'fit', label: 'Ver todo', icon: 'fit', tip: 'Aleja la cámara hasta ver el mundo entero (F)', onClick: () => fitView() },
+    { id: 'follow', label: 'Seguir de cerca', icon: 'follow', tip: 'Prendido, la cámara va sola con el animal o la persona que toques. Si arrastrás el mapa, lo suelta. Para seguir a uno solo, usá el botón de su ficha (G)', on: () => settings.follow, onClick: () => toggleFollow() },
     { id: 'sum', label: 'Resumen', on: () => !$('summary').hidden, icon: 'speed', tip: 'Gráficos de población, nacimientos, muertes y almacén', onClick: () => toggleSummary() },
     { id: 'annals', label: 'Historial', on: () => annals.isOpen, icon: 'annals', tip: 'Lo que pasó en el mundo, con su año y su día (J)', onClick: () => toggleAnnals() },
     { id: 'smell', label: 'Olores', icon: 'nose', tip: 'Muestra los olores como una bruma que el viento corre: rojo cazadores, verde los que comen plantas, azul la gente, violeta carroña, ámbar marcas de territorio, amarillo nidos y hormigueros, rosa hembras en celo, gris humo (O)', on: () => showScent, onClick: () => toggleScent() },
@@ -2519,7 +2571,7 @@ const tools = buildPanel($('toolbar'), {
 // Iconos pixel de los botones (en vez de emojis) y el candado de las fichas bloqueadas.
 document.querySelectorAll('img[data-icon]').forEach(img => { img.src = iconURL(img.dataset.icon) ?? landIcon(img.dataset.icon); });
 document.documentElement.style.setProperty('--lock', `url(${iconURL('lock')})`);
-const radial = buildRadial($('radial'), { icons, hidden: cat => tools?.isHidden(cat), onPick: id => tools.pick(id), onInspect: e => { selected = e; thing = null; showPanel(); } });
+const radial = buildRadial($('radial'), { icons, hidden: cat => tools?.isHidden(cat), onPick: id => tools.pick(id), onInspect: e => { selected = e; thing = null; showPanel(); chosen(); } });
 const annals = buildAnnals({                                    // el Historial y el resumen al salir de la velocidad rápida (ui/annals.js)
   annals: () => annalsOf(stats), tick: () => clock.tick, sample: () => popSample(clock.tick), species: SPECIES_NAMES.filter(([k]) => k !== 'human' && k !== 'hives' && k !== 'anthills' && k !== 'krill' && k !== 'swallow' && !SMALL.has(k)), animals: animalsIn, icon: faunaIcon,
   speed: () => clock.speed, setSpeed: s => tools.setSpeed(s), go: lookAt, onOption: v => { setSetting('onBig', v); applySetting('onBig'); },
@@ -2527,6 +2579,7 @@ const annals = buildAnnals({                                    // el Historial 
 });
 // Lleva la cámara a un lugar, cerca. En el celular el Historial tapa el mapa: se cierra.
 function lookAt(x, y) {
+  unfollow();
   if (PHONE.matches) { annals.close(); annals.closeRecap(); }
   const z = Math.max(cam.z, 2.5); cam.z = z; cam.x = stage.clientWidth / 2 - (x + 0.5) * TILE * z; cam.y = stage.clientHeight / 2 - (y + 0.5) * TILE * z;
 }

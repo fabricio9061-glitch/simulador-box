@@ -97,7 +97,7 @@ try { more = localStorage.getItem('simuladorbox.panelOpen') === '1'; } catch {}
 export function setPanel(el, { img, title, sub, top, tags, act, tiles, secs, body, dead = false, face = false }) {
   const T = (tiles ?? []).filter(Boolean), S = (secs ?? []).filter(Boolean);
   if (body) S.push(['que', 'Qué es', firstLine(body), points(body)]);
-  const any = T.length || S.length, labels = [tags].flat().filter(Boolean).join('');
+  const any = T.length || S.length, labels = chaseTag() + [tags].flat().filter(Boolean).join('');
   el.hidden = false;
   el.classList.toggle('open', more); el.classList.toggle('has-more', !!any);
   const html = '<button class="pclose" data-close aria-label="Cerrar ficha" title="Cerrar (Esc)">×</button>'
@@ -112,6 +112,11 @@ export function setPanel(el, { img, title, sub, top, tags, act, tiles, secs, bod
     if (at) el.querySelector('.flags')?.scrollTo(0, at);
   }   // sin cambios no se toca: el dedo puede desplazar la ficha tranquilo
 }
+// El botón «Seguir» (render/follow.js): null si lo elegido no se mueve; si no, si la cámara lo está siguiendo.
+let chase = null;
+export const setChase = on => { chase = on; };
+const AIM = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="2.5"/></svg>';
+const chaseTag = () => chase == null ? '' : `<button class="tag chase" data-chase aria-pressed="${chase}" title="${chase ? 'Dejar de seguirlo con la cámara (G)' : 'Seguirlo con la cámara (G)'}">${AIM}<span>${chase ? 'Siguiendo' : 'Seguir de cerca'}</span></button>`;
 export const forgetTip = () => { tip = null; };
 // Lo que se tocó adentro de la ficha. Devuelve si hay que volver a dibujarla.
 export function cardTap(target) {
