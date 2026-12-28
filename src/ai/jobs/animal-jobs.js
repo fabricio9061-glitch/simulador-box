@@ -933,7 +933,7 @@ export const JOBS = {
         return n.hunger >= 0.97 ? 'DONE' : 'RUNNING';
       }
       const mb = w.get(mom, 'Brain'), me = w.get(e, 'Position');
-      if (n.hunger < 0.4 && mb && !mb.asleep && Math.hypot(q.x - me.x, q.y - me.y) < 9) mb.hold = { until: tick + 20, label: 'Espera a su cría, que la llama con hambre', score: 0.95, face: e };   // la oye chillar y la espera: si ella sigue caminando, no la alcanza nunca
+      if (n.hunger < 0.4 && mb && !mb.asleep && Math.hypot(q.x - me.x, q.y - me.y) < 13) mb.hold = { until: tick + 20, label: 'Espera a su cría, que la llama con hambre', score: 0.95, face: e };   // la oye chillar y la espera: si ella sigue caminando, no la alcanza nunca
       if (tick >= job.repathAt) {
         if (!goTo(ctx, e, bx, by, { adjacent: true, maxNodes: 800 })) return 'FAIL';
         job.repathAt = tick + 20;
