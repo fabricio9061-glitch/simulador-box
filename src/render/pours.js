@@ -3,7 +3,7 @@
 import { hash } from '../core/rng.js';
 import { vnoise } from './noise.js';
 import { FIRST_LAND } from '../world/biomes.js';
-import { WET_R } from '../world/elements.js?v=553';
+import { WET_R } from '../world/elements.js?v=554';
 
 const LAVA = ['#681c14', '#9c2612', '#cc3e12', '#ec6416', '#fc9022', '#ffbc3e', '#ffe076', '#fff6ce'], FLAME = ['#aa3228', '#e05826', '#f88a2a', '#ffb842', '#ffde7a', '#fff6ce'];
 const DROP = ['#3f7fb0', '#6cabd0', '#a8d4e4', '#dceef4'], CLOUD = [[58, 66, 88], [76, 86, 112], [102, 114, 138], [135, 146, 164], [174, 182, 192], [210, 214, 214]];
