@@ -11,10 +11,9 @@
 1. **Rendimiento: 60 FPS como mínimo en todos los dispositivos** (28 dic). Nada a medias: la rama `claude/project-thread-cum7cs` ya está en `main` (v495 y v499), y la v504 sacó los tirones del suelo y de los icebergs. Con la v495 la PC del dueño da cerca de 50 cuadros a x1, 40 a x3 y 30 a x10 con shaders. **Falta** que mida la v504 y seguir según eso: «Cómo seguir», en «Optimizar para todos los aparatos», más abajo.
 2. **Equilibrio de especies, tercera parte**: a medias en la rama `claude/project-thread-2zwlmv`. Suricatas y ranas con hambre ya están cambiadas, sin medir. **Falta:** los zorros, que nada los frena, los conejos de la isla 11, y medir 26 días en 2026, 11 y 777. Los pasos están en el `docs/PENDIENTES.md` de la rama.
 3. ~~Gente en la isla de hielo: los botes de cuero~~: **publicado (v503)**. Lo que no se probó, más abajo.
-4. **Ordenar las etiquetas de «Qué come» y revisar la dieta de cada animal** (28 dic: "organiza mejor las tag y revisa bien que come cada animal"): a medias en la rama `claude/project-thread-nvq1bm`. Las etiquetas por grupo y las dietas corregidas ya están. **Falta** que el oso pesque y paste de verdad, medir, traducir y publicar. Toca las mismas especies que el punto 2: uní una y después medí la otra.
-5. ~~Que la cámara siga sola al animal elegido~~: **publicado (v500)**. Falta lo de «Seguir con la cámara», más abajo.
-6. ~~Poses propias de los leones para pelear entre ellos y para cazar~~: **publicado (v502)**. Falta lo de «Leones que pelean y cazan», más abajo.
-7. **Lo demás de este archivo, en orden.** Incluye lo que no se probó de lo ya publicado, las preguntas para el dueño, lo que hay que ver en un celular de verdad, Steam y las partidas de varios años con pueblos grandes.
+4. ~~Que la cámara siga sola al animal elegido~~: **publicado (v500)**. Falta lo de «Seguir con la cámara», más abajo.
+5. ~~Poses propias de los leones para pelear entre ellos y para cazar~~: **publicado (v502)**. Falta lo de «Leones que pelean y cazan», más abajo.
+6. **Lo demás de este archivo, en orden.** Incluye lo que no se probó de lo ya publicado, las preguntas para el dueño, lo que hay que ver en un celular de verdad, Steam y las partidas de varios años con pueblos grandes.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
@@ -88,6 +87,12 @@ De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
 Lo que sigue son ideas ya habladas, sin empezar:
 
 - **Barro cocido, hecho en la v448.** Medido con 8 aldeanos en 2026, 11 y 777, con el almacén lleno de comida y leña para verlo antes: en 2026 y 777 cocieron sus primeras 2 vasijas entre el día 2 y el 4; en la 11 iban por cavar el barro al día 3. Una casa de ladrillo la terminó un aldeano solo, con los ladrillos ya puestos en la obra. Falta ver: un pueblo que arranque sin ayuda, uno que junte los 8 ladrillos por su cuenta, y cuánta comida se salva en una partida larga.
+
+### «Qué come» y las dietas, hecho en la v505: qué no se probó
+
+- **Contra fuentes** se compararon las dietas de estos: oso (https://www.nps.gov/articles/yell-wildlife-bear-food-habits.htm, https://ielc.libguides.com/sdzg/factsheets/brownbear/diet y, para cómo pesca, https://www.nps.gov/katm/photosmultimedia/brown-bear-frequently-asked-questions.htm), zorro (https://hal.inrae.fr/hal-03695675v1/document), gato (https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10716121/), tortugas marinas (https://www.seeturtles.org/sea-turtle-diet), culebra (https://www.countryfile.com/wildlife/grass-snake-diet), jaguar (https://ielc.libguides.com/sdzg/factsheets/jaguar/diet), tejón de la miel (https://ielc.libguides.com/sdzg/factsheets/ratel/diet), cocodrilo (https://ielc.libguides.com/sdzg/factsheets/nile_crocodile/diet), león (https://ielc.libguides.com/sdzg/factsheets/lions/diet), tucán (https://animaldiversity.org/accounts/Ramphastos_toco/), suricata (https://www.neuroscience.ox.ac.uk/publications/907797), nutria (https://animaldiversity.org/accounts/Lutra_lutra/), garza (https://biokids.umich.edu/critters/Ardea_cinerea), topo (https://animaldiversity.org/accounts/Condylura_cristata/) y jabalí (https://pmc.ncbi.nlm.nih.gov/articles/PMC6791346). **Las demás, solo contra el código:** que la ficha diga lo que de verdad hacen.
+- **Medido** 14 días en 2026, 11 y 777 contra la v500: sin errores, y las cantidades quedan parecidas. Los osos siguen en 4, 4 y 5 (antes 4, 4 y 6), pescan unas 5 veces, pastan entre 19 y 35 y rompen entre 2 y 5 hormigueros. El hambre no mató a más: un cerdo en 2026 y una suricata en la 11. Al día 14 hay menos ranas (16, 10 y 16; antes 18, 17 y 20) y las hormigas quedan parecidas salvo en la 777 (143, 330 y 160; antes 153, 324 y 220). Mirarlas en una partida larga.
+- **Sin ver:** el gato con el bicho en la boca, de cerca (las cuentas dicen que los caza); el oso que pesca en un lago congelado; las fichas nuevas en un celular de verdad.
 
 ## Preguntas abiertas para el dueño
 

@@ -2,7 +2,7 @@
 // viento de la isla y se apagan al tocar el suelo (los que ya cayeron los pinta ground.js). Se calculan del reloj, sin estado: el
 // mismo pétalo cae siempre del mismo árbol. Florecen siempre los del cerezal; un cerezo suelto en otro bioma, no.
 import { B } from '../world/biomes.js';
-import { TILE } from './terrain-render.js?v=504';
+import { TILE } from './terrain-render.js?v=505';
 import { treeAt } from '../world/trees.js';
 import { hash } from '../core/rng.js';
 
