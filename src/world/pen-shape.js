@@ -4,7 +4,7 @@
 import { BUILD } from './build.js';
 import { hash } from '../core/rng.js';
 import { canPlow, nearDen } from './ground.js';
-import { detectPens } from './ranch.js?v=582';
+import { detectPens } from './ranch.js?v=584';
 import { fellYard, yardOf } from './pen-yard.js';
 
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]], ROUND = [...SIDES, [1, 1], [1, -1], [-1, 1], [-1, -1]];
