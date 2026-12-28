@@ -5,11 +5,14 @@
 // ser va corrido hasta el lugar exacto donde está en ese momento (gpu.js, over), y la lluvia, las chispas, el fuego y las luces se hacen de nuevo.
 // Lo que cambia más de a poco es la postura, que ya iba a unas 15 por segundo (pose.js). Un aparato al que le sobra no usa nada de esto.
 //
-// Los seres viven igual: esto es solo cómo se reparte el dibujo. Con la cámara en movimiento, algo en la mano o la tierra temblando, se dibuja entero.
+// Los seres viven igual: esto es solo cómo se reparte el dibujo. Con algo en la mano o la tierra temblando, se dibuja entero.
+//
+// Si la cámara se mueve (arrastrar, acercar, seguir a uno), el último dibujo se corre o se agranda con ella. Para que no falte un borde, Eye mira hacia
+// dónde va la cámara y el dibujo se arma con un margen de ese lado. Si igual no alcanza, ese cuadro se dibuja entero.
 const MOST = 4, LEAST = 2;                                                // en cuántos cuadros se reparte cada dibujo
 
 export class Relay {
-  on = false; full = 0; light = 1; #sim = 0; #since = 0;                   // full: lo que cuesta un dibujo entero; light: mostrarlo de nuevo con lo de encima
+  on = false; full = 0; light = 1; cuts = 0; #sim = 0; #since = 0;                   // full: lo que cuesta un dibujo entero; light: mostrarlo de nuevo con lo de encima; cuts: cuántos cuadros hubo que dibujar enteros igual
   // Cuánto queda en el cuadro (ms) para el dibujo y para el mundo.
   #left(period) { return period * 0.9 - this.light - 0.8; }
   // Una vez por cuadro. sim: ms que llevó el mundo; behind: el mundo viene atrasado y usaría todo lo que le den. Contesta si conviene repartir.
@@ -25,4 +28,21 @@ export class Relay {
   share(period, behind) { const need = behind ? 1e9 : this.#sim * 1.15; return Math.max(1, this.full / MOST, Math.min(this.full / LEAST, this.#left(period) - need)); }
   // Y los que puede usar el mundo a x10.
   room(period, behind) { return Math.max(3, this.#left(period) - this.share(period, behind)); }
+}
+
+// Hacia dónde va la cámara: cuánto se movió por cuadro, de a poco.
+export class Eye {
+  #x = null; #y = 0; #z = 1; #vx = 0; #vy = 0; #vz = 0;
+  see(cam, vw, vh) {
+    const k = cam.z / this.#z, dx = this.#x == null ? 1e9 : cam.x - this.#x, dy = cam.y - this.#y;
+    if (Math.abs(dx) > vw || Math.abs(dy) > vh || k > 1.5 || k < 0.66) this.#vx = this.#vy = this.#vz = 0;   // saltó a otro lado
+    else { this.#vx += (dx - this.#vx) * 0.4; this.#vy += (dy - this.#vy) * 0.4; this.#vz += (Math.log(k) - this.#vz) * 0.4; }
+    this.#x = cam.x; this.#y = cam.y; this.#z = cam.z;
+  }
+  // El margen de cada lado (izquierda, arriba, derecha, abajo), en píxeles de la página: lo que se va a ver mientras ese dibujo esté en uso.
+  pad(cam, vw, vh, frames = MOST * 2 + 1) {
+    const k = Math.exp(-this.#vz * frames), px = cam.x + this.#vx * frames, py = cam.y + this.#vy * frames;
+    const side = (v, most) => (v < 1 ? 0 : Math.min(Math.ceil(most * 0.25 / 32), Math.ceil(v * 1.15 / 32)) * 32);
+    return [side(px * k - cam.x, vw), side(py * k - cam.y, vh), side((vw - px) * k + cam.x - vw, vw), side((vh - py) * k + cam.y - vh, vh)];
+  }
 }
