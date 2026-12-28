@@ -327,7 +327,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un animal. Para medir, `herramientas/medir-fauna.mjs` (16 días: con eso alcanza, ver REGLAS; unos 13 minutos con las tres islas a la vez).
 
-- **Con cuántos empieza cada especie (`world/start-count.js`, v563):** `startPairs` para los que se reparten por la isla y `startFew` para los que viven en un lugar o en familia. Solo cuentan al crear el mundo. Las presas chicas no se achican con la isla: con 5 parejas de ratones y 3 de conejos en una chica casi no quedaba ninguno al día 16.
+- **Con cuántos empieza cada especie (`world/start-count.js`, v564):** `startPairs` para los que se reparten por la isla y `startFew` para los que viven en un lugar o en familia. Solo cuentan al crear el mundo. Las presas chicas no se achican con la isla: con 5 parejas de ratones y 3 de conejos en una chica casi no quedaba ninguno al día 16.
 - `condNeeded` (`data/species.js`): con qué estado físico promedio entra en celo la hembra. Jabalina y cerda también lo tienen. `offFed` (ratón): puede criar fuera de época si viene comiendo muy bien.
 - `trail`: hasta dónde rastrea a una pareja por el olor (`mateNear` en `ai/senses.js`), aunque no la vea.
 - `o.cond` (topo, `world/star-mole.js`): promedio de dos días de panza; decide si cría y cuántos.
@@ -686,6 +686,8 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 
 ### La peste (v529)
 - `src/world/plague.js`: el contagio, el curso de la enfermedad y lo que piensa la gente. Vive en `Sick` (gente) y `Vital.ill` (animales) con el tipo `peste`; `disease.js` y `vitality.js` la saltean para que no la cuenten dos veces. Corre cada 20 pasos y solo si existe `grid.plague` (la cuenta del brote, se guarda; pasa a null cuando no queda nadie enfermo).
+- `src/world/sick-ways.js` (v563): cómo la pasa cada animal. `WAY` dice la manera de cada especie (aparte, mata, cueva, junto, sol, agua, rama): una especie nueva que no esté ahí se aparta. De ahí salen el lugar donde se echa (`restPlace`), las ganas que se apagan (`sickScores`, `sickScoresC`) y la ficha (`plagueRows`). Una tarea alegre nueva va en `LIVELY`.
+- **Trampa:** los animales se curan solos comiendo (`needs.js` y `vitals.js`), y eso tapaba el daño de la peste. Toda enfermedad que gaste salud tiene que frenar esa cura (`illHeal`).
 - Los inmunes: `Immune.peste` y `Vital.imm.peste`. `disease.js` también escribe en `Immune`: tiene que sumar, no pisar el componente.
 - Un mamífero nuevo va en `FURRY`, y si cae fácil o se salva distinto, en `EASY` y `SAVES`. Las demás especies se contagian solo entre ellas.
 - `ShunSick` (`ai/jobs/plague-jobs.js`) es alejarse de un enfermo; el enfermo que se aparta usa `SickBed` con `job.apart`.

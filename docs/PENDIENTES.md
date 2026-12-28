@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v563 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v564 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -8,7 +8,30 @@
 
 **Antes de tocar nada, mirá las ramas `claude/` sin unir más recientes y los pull requests abiertos** (`git fetch origin` y `git branch -r --no-merged origin/main --sort=-committerdate`). Lo que dice «a medias» está ahí, no en `main`, y cada rama lleva sus notas en su propio `docs/PENDIENTES.md`. No lo empieces de cero. Si algo ya figura en el README, está publicado: borralo de acá.
 
-~~Nacimientos que se ven~~ (28 dic: "Los nacimientos de todos los animales parecen un simple spawn no me gusta", "Todas las criaturas mas bien"): **publicado (v548, v556 y v560)**. Cada especie se filmó naciendo a propósito; sin mirar: el nacimiento de los krill (son larvas de medio milímetro en el fondo, no se dibujan una por una) y el de hormigas, abejas y termitas, que nacen adentro del nido y salen por la puerta. En los 16 días de 2026, 11 y 777 quedaron menos moscas que antes (4, 41 y 19): se las comían recién nacidas, posadas. Se acortó ese rato y ahora muere así 1 de cada 15; falta volver a medir los 16 días con eso.
+**Lo pedido el 28 dic que quedó sin terminar (el dueño sigue desde otra cuenta). Empezá por acá.** Cada rama lleva sus notas en su propio `docs/PENDIENTES.md`: leelas con `git show origin/RAMA:docs/PENDIENTES.md`. Las que dicen v562 o v563 eligieron el número a la vez: hay que renumerarlas al unir (AGENTS.md, paso 3). Si una ya figura en el README, borrala de acá.
+
+*Hechas o casi, falta unir y publicar:*
+- **La gran ola rompe plantas, y el cactus no deja tocón de árbol:** `claude/project-thread-1ipjje`.
+- **Nidos de gorila fuera de las plantas y nidos que se pueden tocar:** `claude/project-thread-hkd88q` (pull request 610).
+
+*A medias:*
+- **Susurros de locura y de paz:** `claude/project-thread-z02ddi`. Andan en la primera prueba.
+- **Que nada se encime (colisiones):** `claude/project-thread-mtf92g`. Casi sin probar.
+- **Los aldeanos sacan arbustos, árboles y madrigueras que molestan:** `claude/project-thread-ki15ia`.
+
+*Sin empezar, con lo averiguado en su rama:*
+- **Animales que parecen flotar al cruzar agua, y el camaleón que trepe de verdad:** `claude/project-thread-nx7z9q`.
+- **Cuevas de cangrejo más chicas y que se rompan con mucha agua; pulpos que pesquen más si faltan cangrejos y almejas; osos hormigueros que se mueren de hambre:** `claude/project-thread-hkd88q`.
+- **Una fila con todos los animales para revisar los tamaños:** `claude/project-thread-rjiiy9`.
+- **Que el x10 sea de verdad (en su PC llega a x3,4) y 60 FPS en todos lados:** `claude/project-thread-dhmt99`.
+
+*Sin rama con avances a la vista el 28 dic a las 18:10 de Uruguay (fijate si apareció una más nueva):*
+- **Hambre de las águilas.**
+- **Los jaguares bajaron de 4 a 1 en una isla en 16 días** (v557): falta saber por qué.
+- **Hambre de los aldeanos con y sin comercio** (v554): comparar las muertes.
+- **Las moscas siguen bajando después de la v560.** Medición cortada en el día 10 u 11, una corrida por isla: 135 a 30 en la 2026, 59 a 9 en la 11 y 82 a 9 en la 777. Sin averiguar por qué. Al nacer muere 1 de cada 15, así que mirar lo demás: en esos días las que más comieron moscas fueron ranas (unas 130 por isla), golondrinas y murciélagos, y en 2026 y 777 se ahogaron unas 100. Las larvas también bajan. Se mide con `node herramientas/medir-fauna.mjs . 2026 16 /tmp/moscas.json`.
+
+~~Nacimientos que se ven~~ (28 dic: "Los nacimientos de todos los animales parecen un simple spawn no me gusta", "Todas las criaturas mas bien"): **publicado (v548, v556 y v560)**. Cada especie se filmó naciendo a propósito; sin mirar: el nacimiento de los krill (son larvas de medio milímetro en el fondo, no se dibujan una por una) y el de hormigas, abejas y termitas, que nacen adentro del nido y salen por la puerta. En los 16 días de 2026, 11 y 777 quedaron menos moscas que antes (4, 41 y 19): se las comían recién nacidas, posadas. Se acortó ese rato y ahora muere así 1 de cada 15, pero siguen bajando (ver «Las moscas», arriba).
 
 **Falta que el dueño conteste o mida:**
 
@@ -32,7 +55,7 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
-- **Islas menos cargadas (v563), lo que falta:** medido 16 días sin aldeanos, una corrida por isla, con el código final en 2026, 11 y 777 chicas (`TAM=0`): murieron de hambre o sed 58 en total; antes, 119. En la 777 no quedaba ningún jabalí el último día (antes, ahí se acababan ovejas y gallinas); a los cuatro días llega una pareja nadando. Los ratones de la 2026 quedaron en 1 y no quedaron ranas en dos de las tres islas, donde antes ya quedaban 1 y ninguna. En las medianas, medido con la v550 de base y una pareja menos de cerdos: en 2026, 11 y 777 no se perdió ninguna especie grande; en la 2026 y la 777 no había jaguares al final (en la 777, tampoco al empezar). «Pocos» en la 777 mediana: ninguna especie grande perdida y 1 muerto de hambre o sed.
+- **Islas menos cargadas (v564), lo que falta:** medido 16 días sin aldeanos, una corrida por isla, con el código final en 2026, 11 y 777 chicas (`TAM=0`): murieron de hambre o sed 58 en total; antes, 119. En la 777 no quedaba ningún jabalí el último día (antes, ahí se acababan ovejas y gallinas); a los cuatro días llega una pareja nadando. Los ratones de la 2026 quedaron en 1 y no quedaron ranas en dos de las tres islas, donde antes ya quedaban 1 y ninguna. En las medianas, medido con la v550 de base y una pareja menos de cerdos: en 2026, 11 y 777 no se perdió ninguna especie grande; en la 2026 y la 777 no había jaguares al final (en la 777, tampoco al empezar). «Pocos» en la 777 mediana: ninguna especie grande perdida y 1 muerto de hambre o sed.
   - **Sin medir:** la isla grande (se cortó; `TAM=2 node herramientas/medir-fauna.mjs . 2026 16 salida.json`), «Muchos», y un celular de verdad.
   - **A mejorar:** en una isla chica «Pocos» da lo mismo que «Normal», porque ya está en el piso de dos parejas.
   - **Preguntarle al dueño:** si la isla chica todavía le parece cargada, lo que queda es que no aparezcan todas las especies en todos los mundos. No se hizo porque cambia lo que es un mundo.
@@ -47,6 +70,7 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 - **La gran ola (v550), lo que no se probó:** un celular de verdad, una compu con placa, y un pueblo grande con muralla y muelle. Se probó en 2026, 11 y 777 con 16 personas y casas en la costa, dos olas con un día en el medio: cada una arrastró de 0 a 4 personas y de 5 a 8 animales grandes y volteó 1 o 2 casas; en esas pruebas no se ahogó ninguna persona. Con la segunda, de 2 a 5 que ya la habían vivido avisaron a los demás. También se guardó y se abrió en plena ola: la ola no se guarda, el mundo abre con el mar en su lugar. En el simulador de peleas no hay mar, así que no sale. No rompe los botes ni los muelles. Falta que el dueño diga si la quiere más fuerte.
 - **La espuma pegada a la orilla (v533), lo que no se probó:** una compu con placa de verdad y un celular de verdad. El error del video del dueño se repitió igual en la nube, arrastrando el mapa, y con el arreglo ya no sale en 2026, 11 y 777. Para repetirlo: `MOVER=arrastrar node herramientas/relevos.cjs . 1.6 1 777 /tmp/relevos costa`.
 - **Construir (v532), lo que no se probó:** un celular de verdad (se miró con pantallas de 360 y 390 de ancho), una partida con muchos pueblos en la fila de nombres, y una obra mandada a un pueblo en tierra de otro. **Derribar casas en Modo Dios (v538)** no salió de un pedido del dueño: se lo propusimos y falta que diga si le gusta. No se probó con enfermos o mascotas adentro ni con iglús.
+- **La peste en los animales (v563):** medido 4 días en 2026, 11 y 777 con dos de cada especie: se cura el 64 % y todos pierden salud (el que se salva baja a un 37 % en promedio). Falta: los que están bajo el agua (peces, tortuga marina, caimán, tiburón, ballena) cambian de conducta pero no se les ven las manchas, y no se probó en un celular de verdad.
 - **La peste (v529), lo que no se probó:** un celular de verdad, un pueblo grande con sanador y casa de sanación, y si a alguien lo convence de mudarse. Medido una corrida por semilla: con 16 personas, 5 días en 2026, 11 y 777, se enfermaron de 12 a 14 y murieron de 2 a 5 con el brote todavía andando; desde un ratón solo se apagó en 4 enfermos, y desde un conejo en la 11 seguía a los 10 días con 33 enfermos, 15 muertos y 10 curados. Ninguna especie desapareció. La fuerza y las especies que caen fácil las eligió la IA: falta su opinión.
 - **Gorilas (v528), lo que no se probó:** un celular de verdad y una compu con placa. Medido una vez 16 días sin aldeanos en 2026, 11 y 777: quedaron 11 en cada isla (8 al empezar, 3 nacidos), ninguno murió y ninguno pasó hambre. **A mirar en partidas largas:** viven mucho y casi nadie los caza, así que pueden terminar siendo muchos; no se vio un jaguar llevarse una cría ni a una hembra sin leche. Los duelos y las peleas contra gente y lobos se vieron de cerca puestos a propósito. En la selva cerrada las copas los tapan bastante. **Preguntarle al dueño** si le gustan el dibujo, cuántos son y cómo pelean.
 - **Nombres propios (v541, v543 y v558):** falta probarlos en un celular de verdad (escribir con su teclado en la ficha), y ver cómo queda el nombre cuando el oso o el gorila se paran en dos patas. Los animales del mundo no se pueden rebautizar: pidió solo los aldeanos. Lo ya escrito en el Historial, y algún recuerdo suelto, sigue con el nombre de antes.
