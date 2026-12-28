@@ -2344,6 +2344,17 @@ export function eagleHome(grid, rng, taken) {
 // Presas al alcance del águila: lo que ve desde el aire (patos que no vuelan, animales chicos afuera). No sabe cuántos hay
 // de cada uno en la isla: elige entre lo que ve, según lo que le gusta y lo que le viene saliendo bien. Si una presa se le
 // escapa una y otra vez, la deja de lado y prueba con otra; lo que escasea, de por sí lo ve poco.
+// La suricata que escarba con su grupo tiene ojos de más: si hay un centinela cerca, el grito llega antes que las garras y se mete en el pozo. Sola, no.
+function katOdds(w, e) {
+  const p = w.get(e, 'Position'); let pals = 0;
+  for (const o of w.query('Species', 'Brain', 'Position', 'Health')) {
+    if (o === e || w.get(o, 'Species').id !== 'meerkat') continue;
+    const b = w.get(o, 'Brain'), q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y); if (b.asleep || b.inDen || d > 11) continue;
+    if (b.job?.type === 'Sentinel') return 0.08;
+    if (d < 8) pals++;
+  }
+  return pals >= 2 ? 0.16 : pals ? 0.24 : 0.35;
+}
 const EAGLE_PREY = new Set(['meerkat', 'mouse', 'rabbit', 'chicken', 'snake', 'viper', 'cobra']);
 function eaglePrey(grid, env, e) {
   const out = [];
@@ -2485,7 +2496,7 @@ function eagleStep(grid, rng, o, tick, env) {
       const fb = vic != null ? fightBack(w, rng, tick, o, vic, { surprise: true }) : null;   // el búho clava las garras, la víbora pica, la tropa de monos la corre
       if (o.gone) return;                                                // murió peleando
       const brush = p?.q != null && p.id !== 'carrion' && w?.has(p.q, 'Position') ? brushMul(grid, w.get(p.q, 'Position').x, w.get(p.q, 'Position').y) : 1;   // bajo una mata, las ramas la frenan
-      const odds = fb?.quit ? 0 : (fb ? 0.7 : 1) * brush * (p?.id === 'carrion' ? 1 : p?.id === 'duck' ? (p.c?.s === 'under' ? 0.04 : 0.4) : p?.id === 'mouse' ? 0.5 : p?.id === 'fish' ? 0.45 : p?.id === 'monkey' ? 0.2 : p?.id === 'parrot' || p?.id === 'toucan' ? 0.2 : p?.id === 'frog' ? (p.c?.pad != null ? 0.15 : 0.3) : p?.id === 'hatchling' ? 0.7 : p?.id === 'tortoise' ? 0.45 : 0.35);   // los monos se avisan y escapan
+      const odds = fb?.quit ? 0 : (fb ? 0.7 : 1) * brush * (p?.id === 'carrion' ? 1 : p?.id === 'duck' ? (p.c?.s === 'under' ? 0.04 : 0.4) : p?.id === 'mouse' ? 0.5 : p?.id === 'fish' ? 0.45 : p?.id === 'monkey' ? 0.2 : p?.id === 'parrot' || p?.id === 'toucan' ? 0.2 : p?.id === 'frog' ? (p.c?.pad != null ? 0.15 : 0.3) : p?.id === 'hatchling' ? 0.7 : p?.id === 'tortoise' ? 0.45 : p?.id === 'meerkat' ? katOdds(w, p.q) : 0.35);   // los monos se avisan y escapan
       if (p?.id === 'tortoise' && (p.c.sz ?? 1) >= 0.4 && rng() < odds) {   // con ese caparazón no puede a picotazos: la levanta y la suelta sobre las piedras
         const c = p.c, r = rockNear(grid, o.x, o.y, 14);
         c.s = 'carried'; c.by = o; c.via = null; c.next = null; o.load = c; o.prey = null; o.s = 'lift'; [o.tx, o.ty] = r ?? [o.x + 2, o.y]; o.drops = 0;
