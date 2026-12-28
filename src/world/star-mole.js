@@ -108,7 +108,7 @@ function makeHome(grid, rng, o) {
 // ---- comer ----
 // Lo que siente adelante: las isocas las huele y las toca a través de la tierra; lo de arriba, solo si le pasa encima.
 function feel(grid, o, tick) {
-  const vf = o.vf ?? 1; if (vf > 0.93) return null;
+  const vf = o.vf ?? 1; if (vf > 0.82) return null;                       // una lombriz grande llena un tercio de la panza: lleno no caza
   const r = 3 + (1 - vf) * 5, worm = smellWorm(grid, o.x, o.y, r, tick, true), grub = smellIsoca(grid, o.x, o.y, r, tick);
   const iso = worm && (!grub || Math.hypot(worm.x - o.x, worm.y - o.y) < Math.hypot(grub.x - o.x, grub.y - o.y) + 0.6) ? worm : grub;   // la mitad de lo que come son lombrices
   let best = iso && straight(grid, o.x, o.y, iso.x, iso.y) ? iso : null, bd = best ? Math.hypot(iso.x - o.x, iso.y - o.y) : r;

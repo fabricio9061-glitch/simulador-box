@@ -198,7 +198,7 @@ export function flyLife(w, grid, rng, tick, env) {
   for (const b of grubs) { const k = homeKey(b.home); if (k) larvae.set(k, (larvae.get(k) ?? 0) + 1); }
   for (const e of eggs) if (!e.done) { const k = homeKey(e.home); if (k) larvae.set(k, (larvae.get(k) ?? 0) + e.n); }
   const mob = new Map(); for (const b of flies) if (b.home?.t === 'shore') mob.set(b.home.L, (mob.get(b.home.L) ?? 0) + 1);
-  for (const b of flies) b.lone = b.home?.t === 'shore' && mob.get(b.home.L) < 14;
+  for (const b of flies) b.lone = b.home?.t === 'shore' && mob.get(b.home.L) < 18;
   const snap = o => (o?.mi ? { e: o.e, mi: o.mi, gen: o.gen ?? 0 } : null);
   for (const b of flies) {
     if (b.sex !== 'F' || tick - b.born < DAY * 0.3) continue;
@@ -224,7 +224,7 @@ export function flyLife(w, grid, rng, tick, env) {
       if (L) { const at = shoreSpot(grid, rng, L, b.home.x, b.home.y, 8); if (at) b.lay = at; }
     } else if (no(b.home)) { wait(); continue; }
     const home = b.lay ?? b.home;
-    const n = 16 + Math.floor(rng() * 16);
+    const n = 22 + Math.floor(rng() * 18);
     eggs.push({ x: home.t === 'shore' ? home.x : b.x, y: home.t === 'shore' ? home.y : (homePos(w, grid, home)?.[1] ?? b.y) + BODY - 0.05, n, home: home.t === 'shore' ? { ...home } : { t: home.t, e: home.e }, at: tick + Math.floor((0.2 + rng() * 0.2) * DAY), par: [snap(b), b.sp?.mi ? b.sp : snap(b)].filter(Boolean) });
     const k = homeKey(home); if (k) larvae.set(k, (larvae.get(k) ?? 0) + n);
     b.layAt = tick + Math.floor(0.65 * DAY); b.vf -= 0.15; b.lay = null; b.moved = 0; b.layWhy = null;
