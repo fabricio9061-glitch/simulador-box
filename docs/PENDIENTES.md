@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v490 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v492 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -85,6 +85,7 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
+- Las piedras y el agua (v492): si en su partida ya no ve ninguna sobre el lago. Probado en 2026, 11 y 777, abriendo una partida de la v490 y con una piedra puesta a propósito en la orilla de un lago. Cuando no hay lugar cerca, la piedra se queda en la orilla, recortada. El carbón y la obsidiana no se corren: solo se recortan. Falta un celular de verdad.
 - Leones (v477): si le gustan el dibujo, cuántos son y cuánto duermen. Los números de la manada los eligió la IA. Probado sin aldeanos en 2026, 11 y 777, cinco días en cada una: siguen los siete, ninguno pasó hambre y no acabaron con ninguna presa; forzados, un duelo entre machos, un parto, un león muerto, guardar y abrir, y una partida de antes. **Falta medir:** un año entero o más (que nazcan crías, que los machos jóvenes se vayan y que la manada no desaparezca ni sea plaga), las crías ajenas que echa el macho nuevo, leones con aldeanos cerca, y verlos nadar.
 - **Pantalla de mundo nuevo (v470):** se vio en navegadores simulados (PC, notebook, celular parado y acostado). Falta en un celular de verdad: si mover «Forma» va fluido (cada cambio rehace la isla) y cómo queda con el teclado abierto.
 - Filtro de calor (v462): si le gustan los colores. Probado: en PC (2026) de día, de noche, de lejos y de cerca, y en pantalla de celular simulada (777), solo de lejos y de día. De noche se ve oscuro, como el resto del mapa: si molesta, pintarlo después de la noche. Falta un celular de verdad y tocar una casilla para ver los grados ahí.
