@@ -27,6 +27,7 @@ import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
 import { isSnake } from '../data/snake-kinds.js?v=517';
 import { lifeStage } from '../entities/spawn.js';
+import { kidSize } from '../data/kid-size.js';
 import { particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
 import { animalRig, walkPhase, rigSweep } from './rig.js?v=517';
@@ -57,7 +58,7 @@ import { fireSpot } from '../world/camp-fire.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { blazes, climb, spent } from '../world/burn-up.js?v=517';
 import { hash } from '../core/rng.js';
-import { drawDead, heapFrame, bloody } from './dead.js?v=517';
+import { drawDead, deadFrame, heapFrame, bloody } from './dead.js?v=517';
 import { tallItems, drawTall } from './flowers.js?v=517';
 import { termiteItems, drawTermite } from './termites.js';
 import { webItems, drawWeb } from './spiders.js?v=517';
@@ -98,7 +99,6 @@ export function bodyNow(w, e, alpha, was = false) {
   if (m?.lx != null && alpha < 1 && w.has(e, 'Species')) { const dx = q.x - m.lx, dy = q.y - m.ly; if (dx * dx + dy * dy < 2) return [m.lx + dx * alpha, m.ly + dy * alpha]; }
   return [q.x, q.y];
 }
-const kidSize = f => Math.round((0.42 + 0.36 * Math.min(1, f)) * 20) / 20;   // el que crece de a poco (el elefante): de recién nacido, menos de la mitad
 const BUILDINGS = new Set(['barracks', 'smithy', 'mill', 'healer', 'storage', 'granary', 'apiary', 'tavern', 'press']);
 // Copia achicada píxel a píxel (vecino más cercano), para dibujar crías y animales chicos con el mismo tamaño de píxel.
 const shrunk = new WeakMap();
@@ -370,11 +370,11 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     if (indoors(w, grid, e)) continue;                                       // adentro de un edificio o de la mina: no se lo ve, tampoco si está elegido
     const species = w.get(e, 'Species').id, sex = w.get(e, 'Sex')?.sex ?? 'F';
     const g = w.get(e, 'Genes'), carcass = w.get(e, 'Carcass'), brain = w.get(e, 'Brain'), mover = w.get(e, 'Mover');
-    const young = w.has(e, 'Age') && lifeStage(w, e) === 'young';
+    const kid = carcass?.small, young = kid > 0 || (w.has(e, 'Age') && lifeStage(w, e) === 'young');   // (small: el cuerpo de una cría, del tamaño que tenía)
     const hd = (species === 'human' || hasAnimalHD(species)) && cam.z >= HD_Z;   // de cerca: aldeano 32x32, animales 32x24
     // Un píxel del sprite mide siempre lo mismo: medio píxel del arte de los edificios (así un aldeano tiene el alto de una puerta
     // y una vaca el largo de un cuarto de casa). Crías y especies chicas se achican en el dibujo, no en el píxel.
-    const shrink = (!young ? 1 : SPECIES[species].grows ? kidSize(w.get(e, 'Age').ticks / (SPECIES[species].adultDays * TICKS_PER_DAY)) : 0.65) * (SPECIES[species].scale ?? 1), scale = PIXEL * cam.z * (hd ? 0.5 * BODY : BODY_FAR);
+    const shrink = (!young ? 1 : kid ?? kidSize(species, w.get(e, 'Age').ticks)) * (SPECIES[species].scale ?? 1), scale = PIXEL * cam.z * (hd ? 0.5 * BODY : BODY_FAR);
     const phase = (e * 977) % 3000;                                           // cada animal con su propio ritmo
     const air = mover?.aloft, high = air ? (air.lz + (air.z - air.lz) * Math.min(1, alpha)) * TILE * cam.z : brain?.held != null ? 0.2 * TILE * cam.z : 0;   // un cachorro cuelga de la boca de la madre (world/fox-move.js); a otros lo levantaron (world/powers.js): su sombra queda en el suelo
     const up = riding.get(e), cx = cam.x + p.x * TILE * cam.z + (up?.it.lean?.(up.row()) ?? 0), floor = cam.y + p.y * TILE * cam.z + 0.35 * TILE * cam.z, by = floor - high;
@@ -1032,5 +1032,5 @@ function deadCritter(ctx, cam, it, selected, timeMs, grid, vw, vh) {
   const t = TILE * cam.z, x = cam.x + it.x * t, y = cam.y + it.y * t, L = it.dead;
   if (x < -80 || x > vw + 80 || y < -60 || y > vh + 80) return;
   const S = t / 16 * BODY * (cam.z < HD_Z * 0.8 ? 1.4 : 1) * (CRITTERS.SIZE?.[L.k] ?? 1);
-  drawDead(ctx, { k: L.k, sex: L.sex, young: L.young, sz: L.sz, sp: L.sp, seed: L.seed ?? 0.5, car: it.car, tick: grid?.tickNow ?? 0, pick: it.e != null && it.e === selected, at: it }, x, y, S, it.face, wetAt(grid, it.x, it.y), timeMs, pxOval);
+  drawDead(ctx, { k: L.k, shrink: deadFrame.shrink?.(L), sex: L.sex, young: L.young, sz: L.sz, sp: L.sp, seed: L.seed ?? 0.5, car: it.car, tick: grid?.tickNow ?? 0, pick: it.e != null && it.e === selected, at: it }, x, y, S * (deadFrame.size?.(L) ?? 1), it.face, wetAt(grid, it.x, it.y), timeMs, pxOval);
 }

@@ -188,7 +188,7 @@ function fish(o, st, rot) {
 // ('back': la especie ya sabe dibujarse patas para arriba, como las tortugas.)
 // Los que tienen el cuerpo dibujado de otra manera (aves, tortuga, cangrejo, murciélago): el mismo cuerpo, patas para arriba
 // o tumbado de costado, sin su contorno (el borde se vuelve a pintar con todo junto).
-const POSE = { octopus: ['back', 'dead', 0], seaotter: ['side', 'float', 0], orca: ['flip', 'dead', 0], seal: ['flip', 'rest', 0], penguin: ['side', 'stand', 0], turtle: ['back', 'flip', 0], tortoise: ['back', 'flip', 0], scorpion: ['flip', 'home', 0], chameleon: ['flip', 'still', 0], hedgehog: ['flip', 'walk', 0], mole: ['flip', 'walk', 0], crab: ['flip', 'home', 0], heron: ['side', 'stand', 0], eagle: ['side', 'nest', 0], vulture: ['side', 'wait', 0], owl: ['side', 'perch', 0], parrot: ['side', 'perch', 0], toucan: ['side', 'perch', 0], sloth: ['flip', 'lost', 0], swallow: ['flip', 'roost', 0], bat: ['flip', 'fly', 0.5] };
+const POSE = { octopus: ['flat', 'dead', 0], seaotter: ['back', 'sleep', 0], orca: ['flip', 'dead', 0], seal: ['flip', 'rest', 0], penguin: ['side', 'stand', 0], turtle: ['back', 'flip', 0], tortoise: ['back', 'flip', 0], scorpion: ['flip', 'home', 0], chameleon: ['flip', 'still', 0], hedgehog: ['flip', 'walk', 0], mole: ['flip', 'walk', 0], crab: ['flip', 'home', 0], heron: ['side', 'stand', 0], eagle: ['side', 'nest', 0], vulture: ['side', 'wait', 0], owl: ['side', 'perch', 0], parrot: ['side', 'perch', 0], toucan: ['side', 'perch', 0], sloth: ['flip', 'lost', 0], swallow: ['flip', 'roost', 0], bat: ['flip', 'fly', 0.5] };
 function flipped(id, o, st, rot, blood) {
   const [how, s, z] = POSE[id] ?? ['flip', 'walk', 0];
   const c = { k: id, s, x: 5, y: 5, z, ph: o.seed, face: 1, dead: true, sex: o.sex, young: !!o.young, vf: 1, sz: o.sz ?? 1, t: 0, sp: o.sp };
@@ -200,7 +200,7 @@ function flipped(id, o, st, rot, blood) {
     const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : d[y * w + x] >>> 24 > 120 ? d[y * w + x] : 0);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const v = at(x, y); if (!v || !at(x - 1, y) || !at(x + 1, y) || !at(x, y - 1) || !at(x, y + 1)) continue;
-      const X = how === 'side' ? -y : x, Y = how === 'back' ? y : how === 'flip' ? -y : Math.round(x * 0.62);     // patas para arriba, o caído hacia atrás sobre el lomo
+      const X = how === 'side' ? -y : x, Y = how === 'back' ? y : how === 'flat' ? Math.round(y * 0.55) : how === 'flip' ? -y : Math.round(x * 0.62);     // patas para arriba, o caído hacia atrás sobre el lomo
       pts.push([X, Y, '#' + ((1 << 24) | ((v & 255) << 16) | (v >>> 8 & 255) << 8 | (v >>> 16 & 255)).toString(16).slice(1)]);
       x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y);
     }
@@ -292,6 +292,13 @@ export function drawDead(ctx, o, x, y, S, face, wet, timeMs, pxOval) {
   ctx.restore();
   if (lit) flamesFront(ctx, x, y, f.w, f.h, S, timeMs, seed);
 }
+// Cuánto mide el cuerpo de una criatura chica respecto del de un grande: lo mismo que medía viva (critters.js). Los que ya tienen
+// su cuerpo de cría dibujado aparte (jaguar, pato) van en 1; el osito polar se achica con sus proporciones (shrink).
+const BY_SZ = { octopus: [0.36, 0.64], chameleon: [0.4, 0.6], hedgehog: [0.42, 0.58], mole: [0.5, 0.5], tortoise: [0.4, 0.6], scorpion: [0.5, 0.5], orca: [0, 1] };
+const YOUNG = { crab: 0.6, heron: 0.75, anteater: 0.7, monkey: 0.75, caiman: 0.42, turtle: 0.45, shark: 0.5, sloth: 0.55, bat: 0.6, owl: 0.65, eagle: 0.65, vulture: 0.65, parrot: 0.65, toucan: 0.65, swallow: 0.7, penguin: 0.75 };
+deadFrame.size = o => { const z = o.sz ?? 1, q = BY_SZ[o.k]; return q ? q[0] + q[1] * z : !o.young ? 1 : o.k === 'seal' || o.k === 'seaotter' ? Math.min(1, Math.max(0.6, z)) : YOUNG[o.k] ?? 1; };
+deadFrame.shrink = o => (o.k === 'polar' && o.young ? Math.round(Math.min(0.85, Math.max(0.35, o.sz ?? 0.5)) * 20) / 20 : undefined);
+
 // Solo el montón, para tapar a un aldeano (su cuerpo acostado lo dibuja rig-human.js).
 const HEAPS = new Map();
 export function heapFrame(how, hid, w, h, seed) {

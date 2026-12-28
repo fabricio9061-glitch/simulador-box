@@ -138,10 +138,10 @@ export const YIELD = {
 // Subproductos de un animal (los cuernos y astas, solo los machos, van como huesos).
 export function partsOf(w, c) {
   const id = w.get(c, 'Species').id, y = YIELD[id]; if (!y) return {};
-  const male = w.get(c, 'Sex')?.sex === 'M', out = {};
+  const kid = w.get(c, 'Carcass')?.small, male = !kid && w.get(c, 'Sex')?.sex === 'M', out = {};   // (la cría no tiene cuernos)
   for (const [k, n] of Object.entries(y)) {
     if (k === 'horn') { if (male) out.bones = (out.bones ?? 0) + n; continue; }
-    out[k] = (out[k] ?? 0) + n;
+    out[k] = (out[k] ?? 0) + (kid ? Math.ceil(n * kid * kid) : n);
   }
   return out;
 }
