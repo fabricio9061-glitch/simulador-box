@@ -543,6 +543,14 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - Trampa: quien mata una criatura y se la lleva entera tiene que tener su causa en `WHOLE` (`world/remains.js`); si no, el cuerpo queda en el mapa.
 - `world/bow.js`: cuchillo, cuerda, arco, flechas, caña y red; qué falta fabricar (`wantedGear`, que usa `workshops.js`) y el vuelo de la flecha (`grid.arrows`). `ai/jobs/bow-jobs.js`: defender, cazar patos, juntar plumas y flechas. Se dibujan en `render/arrows.js`.
 
+### El simulador de peleas (`world/arena.js`, v526)
+
+- Se abre desde Mundo nuevo (`ui/arena-menu.js`). `params.arena` guarda lo elegido y `grid.arena` la pelea; con eso puesto, `worldStep` en `main.js` corre `arenaStep` en vez del mundo entero: nadie nace, come ni envejece, no se guarda y los logros quedan apagados (`off` en `core/achievements.js`).
+- **Una especie nueva aparece sola** si tiene su herramienta en Vida y está en `SPECIES`, o en `DEFENSE` y `BODY` (`ai/fight.js`) si es criatura chica. A una criatura chica ponele además lo que corre (`RUN`) y su medio largo (`LONG`) en `arena.js`. Las que solo pelean en el agua o volando van a `NOT_HERE`.
+- No hay tabla de quién gana: cuentan la vida, el golpe de `DEFENSE` y las armas de `military.js`. Lo único propio es `hide`: cuánto pasa el cuero según el tamaño del que pega (la piña casi nada contra uno enorme).
+- Los que pelean se mueven con `settle`, no con `movementSystem`; `Mover.path` se llena solo para el dibujo.
+- Para probar sin la pantalla: `__sb.fight({ sides: [[['man', 100]], [['bear', 1]]], place: 'meadow', mode: 'end' })` y `__sb.simulate(n)`; el resultado queda en `__sb.grid.arena.over`.
+
 ### Lo que siente cada uno (v344)
 
 - `emotionOf` (`world/feelings.js`) mira a uno y devuelve lo más fuerte que siente y por qué; `feelingsSystem` lo deja en `brain.emo` cada 10 ticks. `critterFelt` hace lo mismo con las criaturas chicas, en el momento de abrir la ficha.

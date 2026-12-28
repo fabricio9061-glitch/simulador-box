@@ -226,10 +226,11 @@ export const count = () => LIST.filter(a => has(a.id)).length;
 export const old = () => RETIRED.filter(a => has(a.id));                    // los de antes que ganó
 export const progress = a => Math.min(a.goal ?? 1, Math.floor(state.best[a.id] ?? 0));
 // Lo que hace quien juega, contado desde main.js y world/deeds.js: 'tortuga', 'alza_' + especie, 'echa_' + elemento, 'pinta_' + bioma...
-export function did(what, n = 1) { if (n > 0) { state.did[what] = (state.did[what] ?? 0) + n; dirty = true; } }
+export const off = { on: false };                                         // on: en una pelea no se gana nada (world/arena.js)
+export function did(what, n = 1) { if (n > 0 && !off.on) { state.did[what] = (state.did[what] ?? 0) + n; dirty = true; } }
 // Lo mismo, para lo que no se suma: guarda la vez que más.
-export function most(what, n) { if (n > (state.did[what] ?? 0)) { state.did[what] = n; dirty = true; } }
-export function freed(id) { if (!state.freed.includes(id)) { state.freed.push(id); dirty = true; } }
+export function most(what, n) { if (!off.on && n > (state.did[what] ?? 0)) { state.did[what] = n; dirty = true; } }
+export function freed(id) { if (!off.on && !state.freed.includes(id)) { state.freed.push(id); dirty = true; } }
 
 // Una cuenta nueva: guarda la mejor y dice si con esto se gana.
 export function win(a, value, world, day) {
