@@ -22,7 +22,7 @@ await pg.evaluate(async({scene,zoom})=>{
  // claro de sabana
  let c=null;const ok=(x,y)=>g.passable(x,y)&&!g.tree[y*g.w+x]&&m.bio[y*m.W+x]===m.bio[c0];let c0;
  const {B}=await import('/src/world/biomes.js').catch(()=>({}));
- let best=-1;for(let y=12;y<m.H-12;y+=2)for(let x=14;x<m.W-14;x+=2){c0=y*m.W+x;const e=w.query('Species');let n=0;for(let j=-5;j<=5;j++)for(let i=-9;i<=9;i++)if(g.inside(x+i,y+j)&&ok(x+i,y+j))n++;const sav=[...w.query('Species')].some(q=>w.get(q,'Species').id==='lion'&&m.bio[Math.floor(w.get(q,'Position').y)*m.W+Math.floor(w.get(q,'Position').x)]===m.bio[c0]);if(sav)n+=40;if(n>best){best=n;c=[x+.5,y+.5];}}
+ let best=-1;for(let y=12;y<m.H-12;y+=2)for(let x=14;x<m.W-14;x+=2){c0=y*m.W+x;const e=w.query('Species');let n=0;for(let j=-5;j<=5;j++)for(let i=-9;i<=9;i++)if(g.inside(x+i,y+j)&&ok(x+i,y+j))n++;const sav=[...w.query('Species')].some(q=>w.get(q,'Species').id==='lion'&&m.bio[Math.floor(w.get(q,'Position').y)*m.W+Math.floor(w.get(q,'Position').x)]===m.bio[c0]);if(sav&&!scene.meadow)n+=40;if(scene.meadow){if(m.bio[c0]!==B?.meadow)n-=400;if((g.termites??g.mounds??[]).some?.(h=>Math.hypot(h.x-x,h.y-y)<9))n-=60;}if(n>best){best=n;c=[x+.5,y+.5];}}
  for(const e of [...w.query('Species','Position')]){const p=w.get(e,'Position');if(Math.hypot(p.x-c[0],p.y-c[1])<30||w.get(e,'Species').id==='lion')w.destroy?.(e)??w.remove?.(e);}
  if(scene.clear)for(let y=0;y<g.h;y++)for(let x=0;x<g.w;x++)if(Math.hypot(x-c[0],(y-c[1])*1.5)<scene.clear){const i=y*g.w+x;g.tree[i]=0;if(g.berries)g.berries[i]=0;}
  const rng=(()=>{let q=scene.seed??7;return()=>(q=(q*16807)%2147483647)/2147483647})();rng.gauss=(m=0,s=1)=>m+s*(rng()+rng()+rng()+rng()-2); if(scene.rand!==false)Math.random=(()=>{let q=99;return()=>(q=(q*16807)%2147483647)/2147483647})();
@@ -31,9 +31,13 @@ await pg.evaluate(async({scene,zoom})=>{
  for(const [k,m] of scene.mother??[])w.get(E[k],'Family').mother=E[m];for(const k of scene.dead??[]){const h=w.get(E[k],'Health');h.hp=0;h.cause='oso';}
  for(const [k,o] of Object.entries(scene.brain??{})){for(const n in o)if(o[n]?.foe!=null){o[n].foe=E[o[n].foe];if(o[n].until!=null)o[n].until+=S.clock.tick;}Object.assign(w.get(E[k],'Brain'),o);}   // scene.brain: lo que ya tiene en la cabeza (foe: el número de quien está en la escena)
  if(scene.preg){const R=await import('/src/systems/reproduction.js');for(const [m,d,n] of scene.preg){R.conceive(w,E[m],E[d],S.clock.tick);w.get(E[m],'Pregnancy').dueAt=S.clock.tick+n;}}   // [[madre, padre, en cuántos pasos pare]]
+ for(const [a,b] of scene.ire??[])w.get(E[a],'Brain').ire={foe:E[b],v:1,fear:.1,why:'rival',kid:null,care:0,at:S.clock.tick,hurt:0,told:200};   // scene.ire: [[enojado, con quién]], dos machos que se cruzan
  if(scene.not)for(const e of E){const o=w.get(e,'Brain').cooldown??={};for(const n of scene.not)o[n]=1e12;}
  for(const [a,b] of scene.hunt??[]){const o=w.get(E[a],'Brain');o.packHunt={t:E[b],by:E[a],until:S.clock.tick+900};o.cooldown={PawFish:1e12,RaidHive:1e12};}if(scene.hunt)g.berries.fill(0);
- if(scene.cave){const k=g.caves.findIndex(c=>c&&g.passable(c.x-1,c.y+1)&&g.passable(c.x+1,c.y+1)&&g.passable(c.x,c.y+1)),K=await import('/src/world/bear-cave.js'),o=K.caveDen(g,k);E.slice(0,2).forEach((e,i)=>{const p=w.get(e,'Position');p.x=o.x+.5+(i?1:-1);p.y=o.y+1.45;w.get(e,'Brain').duel={foe:E[1-i],den:o.id,lead:!i,side:i?1:-1,until:S.clock.tick+1500,...(i?{}:{stage:'face',t:60,value:.9})};});}   // dos osos en la boca de una cueva
+ if(scene.cave){const ok=c=>g.passable(c.x-1,c.y+1)&&g.passable(c.x+1,c.y+1)&&g.passable(c.x,c.y+1),k=Math.max(0,g.caves.findIndex(ok)),q=g.caves[k],K=await import('/src/world/bear-cave.js');let o=K.caveDen(g,k);
+  if(!o)(g.bearDens??=[]).push(o={id:K.caveId(k),cave:k,x:q.x,y:q.y,name:q.name,prog:1,dmg:0,bed:0,owner:null,dug:S.clock.tick,used:S.clock.tick,births:0,log:[],told:1});
+  for(const e of [...w.query('Species','Position')]){const p=w.get(e,'Position');if(!E.includes(e)&&Math.hypot(p.x-o.x,p.y-o.y)<25)w.destroy?.(e)??w.remove?.(e);}
+  o.owner=E[1];w.get(E[1],'Brain').osera=o.id;E.slice(0,2).forEach((e,i)=>{const p=w.get(e,'Position');p.x=o.x+.5+(i?1:-1);p.y=o.y+1.45;w.get(e,'Brain').duel={foe:E[1-i],den:o.id,lead:!i,side:i?1:-1,until:S.clock.tick+1500,...(i?{}:{stage:'face',t:scene.talk??60,value:.9})};});window.ax=window.ay=undefined;}   // dos osos en la boca de una cueva: el segundo es el dueño
 
  // scene.preg: partos (world/birth.js); las crías se suman solas a lo que imprime
  // scene.phase: el cuarto del año (2: el celo) · scene.hunt: [[cazador, presa]] · scene.skip: cuántos cuadros pasan sin dibujar al principio
@@ -42,7 +46,7 @@ await pg.evaluate(async({scene,zoom})=>{
 fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(out,{recursive:true});let last='';const skip=JSON.parse(await readFile(scene,'utf8')).skip??0;
 for(let i=0;i<frames;i++){
  const r=await pg.evaluate(({i,shot,mute})=>{const S=__sb,w=S.world;__fake+=1000/30;const n=S.clock.advance(1000/30);if(n)S.simulate(n);if(window.kids&&i%15===0)for(const o of w.query('Family','Brain'))if(E.includes(w.get(o,'Family').mother)&&!E.includes(o))E.push(o);aim();if(!mute)S.draw();
-  const t=E.map(e=>{if(!w.has(e,'Brain'))return w.has(e,'Carcass')?'carc':'-';const b=w.get(e,'Brain'),j=b.job,p=w.get(e,'Position');return `${j?.type}${window.lab?"("+(j?.label??"")+")":""}:${j?.stage??''}:${j?.move??''}${w.get(e,'Mover').path.length?'>':''}${w.has(e,'Carcass')?'X':''} hp${w.get(e,'Health')?.hp?.toFixed(0)}`}).join(' | ');
+  const t=E.map(e=>{if(!w.has(e,'Brain'))return w.has(e,'Carcass')?'carc':'-';const b=w.get(e,'Brain'),j=b.job,p=w.get(e,'Position');const I=window.lab&&b.ire;return `${I?`[enojo ${I.v.toFixed(1)} miedo ${I.fear.toFixed(1)} ${I.why}] `:''}${j?.type}${window.lab?"("+(j?.label??"")+")":""}:${j?.stage??''}:${j?.move??''}${w.get(e,'Mover').path.length?'>':''}${w.has(e,'Carcass')?'X':''} hp${w.get(e,'Health')?.hp?.toFixed(0)}`}).join(' | ');
   if(!shot)return{t};const cv=document.createElement('canvas');cv.width=760;cv.height=480;const k=cv.getContext('2d');for(const q of document.querySelectorAll('canvas'))if(q.offsetWidth>600&&q.offsetHeight>400)k.drawImage(q,0,0,760,480);return{t,tick:S.clock.tick,j:cv.toDataURL('image/jpeg',.9)}},{i,shot:i>=skip&&i%every===0,mute:i<skip-60});
  if(r.t!==last){console.log(i,r.t);last=r.t}
  if(r.j)fs.writeFileSync(`${out}/${String(i).padStart(5,'0')}.jpg`,Buffer.from(r.j.split(',')[1],'base64'));

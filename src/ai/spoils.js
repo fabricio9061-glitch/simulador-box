@@ -13,7 +13,7 @@
 // solos alrededor de una ballena (world/critters.js: sharkStep).
 //
 // La mesa de cada cadáver, las disputas y los que esperan viven en grid.spoils (no se guardan con la partida).
-import { fighter, pickBoth, landed } from './fight-moves.js?v=547';
+import { fighter, pickBoth, landed, hugging, HUG } from './fight-moves.js?v=547';
 import { floatText, burst } from '../core/fx.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -181,8 +181,8 @@ function close(w, F, tick) {
 }
 // Dónde se para cada uno (los pies, en el suelo).
 function stand(w, F, x, role, tick) {
-  const id = idOf(w, x), far = F.stage === 'fight' ? 0.02 : 0.5, gap = WIDE[idOf(w, F.a)] + WIDE[idOf(w, F.h)] + far;
-  const since = tick - F.hitAt, push = since < 8 ? (F.hit === (role[0] === 'a' ? 'h' : 'a') ? -0.22 : 0.16) : 0;   // el que pega se tira encima; al que le pegan recula
+  const id = idOf(w, x), far = F.stage === 'fight' ? 0.02 : 0.5, gap = F.stage === 'fight' && hugging(F, tick) ? 2 * HUG : WIDE[idOf(w, F.a)] + WIDE[idOf(w, F.h)] + far;   // los osos que se abrazan, más cerca
+  const since = tick - F.hitAt, push = since < 8 && !hugging(F, tick) ? (F.hit === (role[0] === 'a' ? 'h' : 'a') ? -0.22 : 0.16) : 0;   // el que pega se tira encima; al que le pegan recula
   if (role === 'h') return [F.hx - F.side * push, F.hy];
   if (role === 'a') return F.dy ? [F.hx, F.hy + F.dy - Math.sign(F.dy) * push] : [F.hx + F.side * (gap + push), F.hy];
   const i = (role === 'a+' ? F.allyA : F.allyH).indexOf(x), s = role === 'a+' ? 1 : -1;

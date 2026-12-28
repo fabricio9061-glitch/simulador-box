@@ -1103,7 +1103,7 @@ function fitView() {
   chase.stop();
   let x0 = map.W, y0 = map.H, x1 = -1, y1 = -1;
   if (grid?.arena) {                                                   // una pelea: a los que siguen en pie
-    for (const f of grid.arena.list) { const p = f.dead || f.gone ? null : f.c ?? world.get(f.e, 'Position'); if (p) { x0 = Math.min(x0, p.x - f.a - 1); x1 = Math.max(x1, p.x + f.a + 1); y0 = Math.min(y0, p.y - 2.2); y1 = Math.max(y1, p.y + 1.5); } }
+    for (const f of grid.arena.list) { const p = f.dead ? null : f.c ?? world.get(f.e, 'Position'); if (p) { x0 = Math.min(x0, p.x - f.a - 1); x1 = Math.max(x1, p.x + f.a + 1); y0 = Math.min(y0, p.y - 2.2); y1 = Math.max(y1, p.y + 1.5); } }
     const vw = stage.clientWidth, vh = stage.clientHeight, top = vw < 700 ? 150 : 96, low = 90, w = Math.max(9, x1 - x0) * TILE, h = Math.max(6, y1 - y0) * TILE;
     cam.z = Math.min(vw / w * 0.94, (vh - top - low) / h, 6); cam.x = vw / 2 - (x0 + x1) / 2 * TILE * cam.z; cam.y = top + (vh - top - low) / 2 - (y0 + y1) / 2 * TILE * cam.z; return;
   }
@@ -3100,7 +3100,7 @@ function unitImg(id, side = 0) {
 function fight(setup) {
   later(() => { Object.assign(params, { seed: Math.floor(Math.random() * 99999), sea: 0.45, shape: 0.25, size: 0, start: 'god', fauna: 1, lifeless: true, arena: setup, id: null, name: 'Pelea' }); clock.tick = Math.round(TICKS_PER_DAY * 0.3); regenerate(); play(); });
 }
-const arenaHud = buildArenaHud($('duel'), $('verdict'), { img: unitImg, onAgain: () => fight(params.arena), onEdit: () => { openHome(); menu.fight(); }, onExit: () => openHome() });
+const arenaHud = buildArenaHud($('duel'), $('verdict'), { img: unitImg, onStop: () => { slices.finish(); if (grid?.arena) grid.arena.stop = true; }, onAgain: () => fight(params.arena), onEdit: () => { openHome(); menu.fight(); }, onExit: () => openHome() });
 const QUALITY = { auto: 2, high: 2, mid: 1.5, low: 1 };
 function applySetting(k) {
   if (k === 'onBig') annals.option();
