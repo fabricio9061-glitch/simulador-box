@@ -654,6 +654,7 @@ function homeSec(id, o, p, e = null) {
 }
 const couples = () => { let n = 0; for (const e of world.query('Person', 'Health')) if (world.get(e, 'Family').partner != null) n++; return n / 2; };
 
+function countFolk() { popByVillage = []; for (const e of world.query('Person', 'Health')) { const k = world.get(e, 'Home')?.village ?? 0; popByVillage[k] = (popByVillage[k] ?? 0) + 1; } villagers = popByVillage[village?.id ?? 0] ?? 0; }   // cuánta gente tiene cada pueblo
 // ---- simulación: sistemas en orden, un tick a la vez ----
 // Cada yield es un lugar donde el paso puede quedar a medias hasta el cuadro que sigue (core/slices.js). El de LAST va justo antes de mover a los
 // animales grandes: de ahí en adelante se hace todo junto.
@@ -661,11 +662,11 @@ function simulate() { for (const _ of worldStep()); }
 function* parts(system, ...a) { return system.parts ? yield* system.parts(...a) : system(...a); }
 function* worldStep() {
   const tick = clock.tick;
-  if (tick % 100 === 0) { villagers = 0; popByVillage = []; for (const e of world.query('Person', 'Health')) { const k = world.get(e, 'Home')?.village ?? 0; popByVillage[k] = (popByVillage[k] ?? 0) + 1; if (k === (village?.id ?? 0)) villagers++; } }
+  if (tick % 100 === 0) countFolk();
   for (const d of ruinSystem(world, grid, village, rng, tick)) emptied(d, tick);   // pueblos que quedaron sin nadie, y las ruinas que se van deshaciendo
   const towns = allVillages(village), byId = [];
   for (const v of towns) byId[v.id ?? 0] = v;
-  const sim = { w: world, grid, rng, clock, tick, villagers, village, byId, pop: popByVillage };
+  const sim = { w: world, grid, rng, clock, tick, villagers, village, root: village, byId, pop: popByVillage };
   grid.tickNow = tick;                                           // para dibujar huevos a punto de nacer
   const note = text => {                                          // w: noticia del mundo, no de la aldea (world/history.js). Sin aldea, el aviso sale directo
     if (village) (village.log ??= []).push({ day: clock.day, text, w: 1 }); else { toast(text, 3500); noteDown(annalsOf(stats), grid, text, tick); }
@@ -980,7 +981,7 @@ function villageSystems(tick, towns) {
 function settled(news, tick) {
   if (!news) return;
   territorySystem(grid, village, tick, true); paintFactions(world, village);
-  popByVillage = []; for (const e of world.query('Person', 'Health')) { const k = world.get(e, 'Home')?.village ?? 0; popByVillage[k] = (popByVillage[k] ?? 0) + 1; } villagers = popByVillage[0] ?? 0;   // para el rótulo, sin esperar a la próxima cuenta
+  countFolk();   // para el rótulo, sin esperar a la próxima cuenta
   const [x, y] = news.v.center; burst(x + 0.5, y + 0.3, 'dust');
   epic(`Nace ${factionOf(news.v).name}`, news.free ? `${news.names} se fueron de ${factionOf(news.from).name} por su cuenta y fundaron un reino aparte.` : `${news.names} se fueron de ${factionOf(news.from).name} por su cuenta. El pueblo sigue siendo del ${realmName(news.cap)}.`); sound.chime(true);
 }
@@ -1999,7 +2000,7 @@ function marooned(tick) {
     town ??= newTown(Math.floor(p.x), Math.floor(p.y)); if (!town) return;
     moveTo(world, town, e); world.get(e, 'Brain').marooned = undefined; world.get(e, 'Brain').nextThink = 0;
     (old?.log ?? village.log).push({ day: clock.day, text: born ? `${who} quedó en la isla de hielo y no piensa volver a nado: empieza a vivir ahí` : `${who} se quedó a vivir con la gente del hielo` });
-    popByVillage = []; for (const q of world.query('Person', 'Health')) { const k = world.get(q, 'Home')?.village ?? 0; popByVillage[k] = (popByVillage[k] ?? 0) + 1; } villagers = popByVillage[0] ?? 0;
+    countFolk();
     paintFactions(world, village);
   }
 }
@@ -2741,7 +2742,7 @@ function loadGame(data, quiet = false) {
     rng = makeRng(params.seed * 7919 + clock.tick);
     if (!s.params?.lion) { lions(); params.lion = 1; }                        // la sabana todavía no tenía leones
     if (!s.params?.moose) snowChange();                                       // la nieve cambió de dueños, de antes de la v407
-    villagers = count('human');
+    countFolk();
     params.start = !village || village.godStart != null ? 'god' : village.auto === false ? 'zero' : 'village';
     openHistory(stats, world, grid, village, clock.tick);
     seenLog = village?.log?.at(-1) ?? null; tools.refresh(); tools.hideCats(params.start === 'god' ? ['build'] : []);

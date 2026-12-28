@@ -38,7 +38,7 @@ import { nextArm } from '../world/shield.js';
 import { wantedRecipe, hasTool, toolsIn, TOOL_FOR } from '../world/workshops.js?v=511';
 import { nearestWater, drinkableNear } from '../world/lakes.js';
 import { scaredOf } from '../world/shelter.js?v=511';
-import { applyTask } from '../world/tasks.js';
+import { applyTask, FOOD_JOBS } from '../world/tasks.js';
 import { goalTask } from '../world/goals.js';
 import { hiveNear, hiveForHarvest } from '../world/insects.js';
 import { alarmReaction, planScores, planChose, dangerNear, alarmClass } from './inner.js';
@@ -74,7 +74,7 @@ import { fillScore } from '../world/den-trouble.js';
 import { buryScore, farewellScore } from '../world/farewell.js';
 import { kindred } from '../data/cerdoli.js';
 
-const WORK = ['Honey', 'Uproot', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'PickFruit', 'PlantOrchard', 'Farm', 'Build', 'Chop', 'Mine', 'MineCoal', 'DigClay', 'Tame', 'Feed', 'Fodder', 'Milk', 'Butcher', 'Haul', 'Flense', 'UnloadShip', 'Iglu', 'SkinBoat', 'SealHunt', 'Driftwood', 'TendLamp'];
+const WORK = ['Honey', 'Uproot', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'PickFruit', 'PlantOrchard', 'Farm', 'Build', 'Chop', 'Mine', 'MineIron', 'MineGold', 'MineObsidian', 'MineCoal', 'DigClay', 'Tame', 'Feed', 'Fodder', 'Milk', 'Butcher', 'Haul', 'Flense', 'UnloadShip', 'Iglu', 'SkinBoat', 'SealHunt', 'Driftwood', 'TendLamp'];
 // Cuántos pescan desde la orilla ahora (se cuenta una vez por tick): no más de 1 de cada 4 aldeanos.
 let anglersAt = -1, anglers = 0;
 const anglerCount = (w, tick) => {
@@ -115,7 +115,7 @@ function options(ctx, e) {
       o.Flee = hp.hp < hp.max * 0.3 ? o.Flee : 0;                 // no huye salvo muy herido
       o.Defend = threat ? guardScore(ctx, e, true) : 0;       // lobos, osos o gente de otro reino que vino a atacar (world/invaders.js)
       o.Succor = o.Defend > 0 ? 0 : succorScore(ctx, e);         // humo en un pueblo hermano (world/succor.js)
-      for (const k of WORK) if (o[k]) o[k] *= 0.3;
+      for (const k of WORK) if (o[k]) o[k] *= ctx.village?.lowFood === 2 && FOOD_JOBS.has(k) ? 1 : k === 'Build' && ctx.village?.fortify ? 0.8 : 0.3;   // con el almacén vacío también salen a juntar (eran los primeros en morir de hambre); y la muralla la levanta la guarnición
       o.ArmUp = job === 'ArmUp' || nextArm(w, e, ctx.village) ? 0.4 : 0;
       o.Train = b != null && sol.xp < 120 ? (job === 'Train' ? 0.3 : 0.22) : 0;
       o.Watch = watchScore(ctx, e, n);                          // la guardia de noche y la ronda por la frontera (world/watch.js)
@@ -563,7 +563,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     Flense: adult && inv ? flenseScore(ctx, e, { job, store, room, people, lowStock }) : 0,   // la ballena que dejó el mar (world/whaling.js)
     WhaleHunt: adult && inv ? crewScore(ctx, e, { job, n }) : 0,
     UnloadShip: adult && inv ? unloadScore(ctx, e, { job, room }) : 0,
-    Build: !buildJob ? 0 : home && (home.hut == null || !w.has(home.hut, 'Structure')) && ctx.grid.planList.some(i => ctx.grid.plan[i] === 4) ? 0.6 : ctx.grid.planList.some(i => ctx.grid.plan[i] === 4 && ctx.grid.planOwner[i] === vid) ? 0.5 : 0.33,   // sin techo: primero levantar la casa
+    Build: !buildJob ? 0 : home && (home.hut == null || !w.has(home.hut, 'Structure')) && ctx.grid.planList.some(i => ctx.grid.plan[i] === 4) ? 0.6 : ctx.grid.planList.some(i => ctx.grid.plan[i] === 4 && ctx.grid.planOwner[i] === vid) ? 0.5 : ctx.village?.fortify === 2 ? 0.44 : 0.33,   // sin techo: primero levantar la casa
     Upgrade: adult && (job === 'Upgrade' || (ctx.village?.upgrading != null && (ctx.village?.upgradeBy == null || ctx.village?.upgradeBy === e)
       && Object.entries(ctx.village?.upgradeNeed ?? {}).every(([k, n]) => countOf(store, k) + countOf(inv, k) >= n))) ? 0.32 : 0,
     EatStored: hungry && (carried > 0 || stored > 0) ? Math.max(need(n.hunger) * 1.6 + 0.25, supper ? 0.65 : 0) : 0,

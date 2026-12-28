@@ -5,6 +5,7 @@ import { canHut, spacious } from './housing.js';
 import { landField, chooseSite, wallMask, packMask, solidLand, buildingsOf } from './townplan.js';
 import { onRock } from './ground.js';
 import { allVillages, villageById } from './kingdoms.js';
+import { enemiesOf } from './diplomacy.js';
 import { sameRealm } from './realm.js?v=511';
 import { openWays } from './gates.js';
 
@@ -283,6 +284,10 @@ export function townSystem(w, grid, village, tick, root = village) {
   }
   if (village.auto === false) return;
   const vid = village.id ?? 0, wallsPending = grid.planList.some(i => grid.planOwner[i] === vid && WALL_KINDS.has(grid.plan[i]) && !(grid.plan[i] === BUILD.GATE && !village.gates?.includes(i)));
+  // La muralla: si falta levantarla, cuánto apura (después de un ataque o en guerra, más), y si ya toca juntar piedra para ella.
+  const scared = enemiesOf(village).length || tick - (village.raidedAt ?? -1e9) < 6 * TICKS_PER_DAY;
+  village.fortify = village.walled && wallsPending ? (scared ? 2 : 1) : 0;
+  village.wantStone = !!village.walled && !wallsPending && people >= STONE_PEOPLE && (village.wallTiles ?? []).some(i => grid.built[i] === BUILD.PALISADE);
   let beds = 0; for (const h of village.huts) beds += w.get(h, 'Structure')?.beds ?? 0;
   if (!village.walled && huts >= 4 && people >= WALL_PEOPLE && adults >= WALL_ADULTS && beds >= adults * 0.8) {   // primero un techo para cada uno
     village.walled = true;
