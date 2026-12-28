@@ -231,7 +231,16 @@ export function boatSystem(w, grid) {
 // Ruta por agua entre el muelle de casa y el de otra aldea (o null si no hay salida al mar entre los dos).
 export function seaRoute(grid, from, to, kind = 'cargo') {
   const def = BOATS[kind];
-  return findPath(waterNav(grid, def.water), from[0], from[1], to[0], to[1], { maxNodes: 40000 });
+  const nav = waterNav(grid, def.water), coast = nearCoast(grid), cost = nav.cost;
+  return findPath({ ...nav, cost: (x, y) => cost(x, y) + coast[y * grid.w + x] * 3 }, from[0], from[1], to[0], to[1], { maxNodes: 40000 });
+}
+// Las casillas de mar donde el casco o las velas taparían la playa: se navega un poco más afuera si hay lugar. Las velas suben, así que mira más hacia el norte.
+let coastOf = { sea: null, near: null };
+function nearCoast(grid) {
+  const sea = seaMask(grid), W = grid.w; if (coastOf.sea === sea) return coastOf.near;
+  const near = new Uint8Array(sea.length);
+  for (let y = 3; y < grid.h - 1; y++) for (let x = 2; x < W - 2; x++) { const i = y * W + x; if (!sea[i]) continue; out: for (let b = -3; b <= 1; b++) for (let a = -2; a <= 2; a++) if (!sea[i + b * W + a]) { near[i] = 1; break out; } }
+  coastOf = { sea, near }; return near;
 }
 
 // Lugar para un muelle cerca del centro de la aldea (para la aldea que construye sola).

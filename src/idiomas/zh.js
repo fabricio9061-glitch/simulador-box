@@ -9581,6 +9581,7 @@ export default {
   'Regateando con {0}': '正和{0}讨价还价',
   'Subiendo el bote a la orilla': '正把小船拖上岸',
   'Vino alguien de otro pueblo a comerciar: a ver qué trajo': '别的村庄有人来做买卖：看看带来了什么',
+  'Volviendo a casa con las manos vacías': '正两手空空地回家',
   'Volviendo a casa con {0}': '正带着{0}回家',
   'Volviendo al barco con {0}': '正带着{0}回到船上',
   'Ya casi llego a casa con todo': '我快带着东西到家了',

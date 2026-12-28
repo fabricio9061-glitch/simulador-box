@@ -9581,6 +9581,7 @@ export default {
   'Regateando con {0}': 'Pechinchando com {0}',
   'Subiendo el bote a la orilla': 'Puxando o bote para a margem',
   'Vino alguien de otro pueblo a comerciar: a ver qué trajo': 'Veio alguém de outra vila comerciar: vamos ver o que trouxe',
+  'Volviendo a casa con las manos vacías': 'Voltando para casa de mãos vazias',
   'Volviendo a casa con {0}': 'Voltando para casa com {0}',
   'Volviendo al barco con {0}': 'Voltando ao barco com {0}',
   'Ya casi llego a casa con todo': 'Já estou quase em casa com tudo',

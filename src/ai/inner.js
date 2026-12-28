@@ -233,6 +233,7 @@ function stepFloor(ctx, e, st, S) {
 // Desde think() (ai/utility.js), con los puntajes ya hechos: arma o sigue su plan y le suma ganas al paso que toca.
 export function planScores(ctx, e, S) {
   const b = ctx.w.get(e, 'Brain'), cur = b.job?.type;
+  if (b.trade) { b.plan = null; return; }                                // de viaje para comerciar: su plan es ese (ai/jobs/trade-jobs.js)
   let P = b.plan;
   if (P && P.on && cur !== P.steps[P.i]) { P.i++; P.on = false; }        // terminó ese paso
   if (P && (ctx.tick > P.until || P.i >= P.steps.length)) { if (P.i >= P.steps.length) b.planDone = { text: P.text, at: ctx.tick }; P = b.plan = null; }

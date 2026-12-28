@@ -1,6 +1,6 @@
 // Lo que puede salir mal en un viaje por mar. Se corre desde la raíz del repositorio.
 //   node herramientas/comercio/percances.mjs SEMILLA PARTIDA CARPETA armar          prepara un puerto (o PREP=pueblo-de-hielo.js) y guarda una partida en cada paso del viaje
-//   node herramientas/comercio/percances.mjs SEMILLA CARPETA/sail.json - PERCANCE [días=1.6]    abre una y le hace eso al viaje: muere, barco, almacen, destino, muelle, aire, guardar, nada
+//   node herramientas/comercio/percances.mjs SEMILLA CARPETA/sail.json - PERCANCE [días=1.6]    abre una y le hace eso al viaje: muere, barco, destino (mueren todos allá), muelle, aire, guardar, nada
 import http from 'node:http'; import path from 'node:path'; import fs from 'node:fs'; import { createRequire } from 'node:module';
 const [semilla, partida, carpeta, que, dias = '1.6'] = process.argv.slice(2), RAIZ = process.cwd();
 const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright');
@@ -27,7 +27,7 @@ if (que === 'armar') {
   const ini = await pag.evaluate(q => {
     const S = __sb, w = S.world, e = __who(); if (e == null) return 'nadie de viaje'; const T = w.get(e, 'Brain').trade, b = T.sea.ship, v = __towns().find(t => (t.id ?? 0) === T.from), u = __towns().find(t => (t.id ?? 0) === T.to);
     window.__e = e; window.__b = b; window.__v = v; window.__log = new WeakSet(); for (const t of __towns()) for (const n of t.log ?? []) __log.add(n); const s = __see(e) + ' · ' + __ship(b);
-    if (q === 'muere') { const h = w.get(e, 'Health'); h.hp = 0; h.cause = 'tiburón'; } if (q === 'barco') w.destroy(b); if (q === 'almacen') w.destroy(v.storage); if (q === 'destino') w.destroy(u.storage);
+    if (q === 'muere') { const h = w.get(e, 'Health'); h.hp = 0; h.cause = 'tiburón'; } if (q === 'barco') w.destroy(b); if (q === 'destino') for (const o of [...w.query('Person', 'Health')]) if ((w.get(o, 'Home')?.village ?? 0) === (u.id ?? 0)) { const h = w.get(o, 'Health'); h.hp = 0; h.cause = 'oso'; }
     if (q === 'muelle') { const d = w.get(b, 'Boat').dock; w.destroy(d); v.port = null; v.docks = v.docks?.filter(o => o !== d); } if (q === 'aire') { w.get(e, 'Mover').aloft = 1; } if (q === 'guardar') { S.load(S.snapshot()); }
     return s;
   }, que);

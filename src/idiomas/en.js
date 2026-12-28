@@ -9581,6 +9581,7 @@ export default {
   'Regateando con {0}': 'Bargaining with {0}',
   'Subiendo el bote a la orilla': 'Pulling the boat up onto the shore',
   'Vino alguien de otro pueblo a comerciar: a ver qué trajo': 'Someone from another village came to trade: let\'s see what they brought',
+  'Volviendo a casa con las manos vacías': 'Returning home empty-handed',
   'Volviendo a casa con {0}': 'Returning home with {0}',
   'Volviendo al barco con {0}': 'Returning to the boat with {0}',
   'Ya casi llego a casa con todo': 'I\'m almost home with everything',

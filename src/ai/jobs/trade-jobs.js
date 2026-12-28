@@ -85,7 +85,7 @@ export const TRADE_JOBS = {
         case 'deal': job.label = `Mostrando lo que trajo a ${name}`; return gap(w.get(e, 'Position'), w.get(u.storage, 'Position')) < 3.2 || goTo(ctx, e, to);
         case 'return': job.label = `Volviendo al barco con ${brings}`; return goTo(ctx, e, T.sea.land);
         case 'sailback': job.label = `Navegando de vuelta a casa con ${brings}`; return sail(ctx, T, bt.home);
-        default: T.phase = job.phase = 'back'; job.label = `Volviendo a casa con ${brings}`; return goTo(ctx, e, home);
+        default: T.phase = job.phase = 'back'; job.label = brings === 'nada' ? 'Volviendo a casa con las manos vacías' : `Volviendo a casa con ${brings}`; return goTo(ctx, e, home);
       }
     },
     // El barco ya no está. Si iba a bordo, se hunde con la carga y él nada hasta la orilla; si estaba en tierra, sigue a pie, si se puede.
