@@ -11,7 +11,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { mindOfC, die, dozing } from './critter-mind.js';
 import { hurtF } from '../ai/fight.js';
-import { fighter, pickMove, bout } from '../ai/fight-moves.js?v=561';
+import { fighter, pickMove, bout } from '../ai/fight-moves.js?v=566';
 import { strike } from '../ai/temper.js';
 import { halfOf } from './bodies-apart.js';
 import { FEET } from './solid.js';
