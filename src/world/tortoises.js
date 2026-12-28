@@ -368,7 +368,7 @@ export function tortoiseNests(w, grid, rng, tick, env, cs) {
       for (let k = 0; k < n.n; k++) {
         if (rng() > 0.85) continue;
         const sex = rng() < n.hot ? 'F' : 'M', a = rng() * 6.28;
-        grid.critters.push(newTortoise(rng, n.x + Math.cos(a) * 0.3, n.y + Math.sin(a) * 0.2, sex, { young: true, born: tick, sz: 0.2, par: n.par?.[0] ? n.par : null, vf: 0.8, hx: n.x, hy: n.y }));
+        grid.critters.push(hatch(newTortoise(rng, n.x + Math.cos(a) * 0.3, n.y + Math.sin(a) * 0.2, sex, { young: true, born: tick, sz: 0.2, par: n.par?.[0] ? n.par : null, vf: 0.8, hx: n.x, hy: n.y }), tick, born));
         born++;
       }
       n.n = 0; burst(n.x, n.y, 'dust');

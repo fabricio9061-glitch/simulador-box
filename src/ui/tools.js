@@ -301,8 +301,8 @@ const BUTTONS = new Set(['civ', 'view']);                           // pestañas
 const BRUSHES = [1, 3, 6, 10];
 const PHONE = matchMedia('(max-width:700px),(max-height:520px)');   // celular (vertical u horizontal)
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-// Un grupo de fichas en dos filas. Los nombres (el del grupo y el de cada ficha) se ven solo con el cajón agrandado.
-const pack = (name, html) => html ? `<div class="pack" role="group"${name ? ` aria-label="${name}"` : ''}>${name ? `<b class="pn">${name}</b>` : ''}${html}</div>` : '';
+// Un grupo de fichas en dos filas. Los nombres se ven con el botón de la izquierda (.names).
+const pack = (name, html) => html ? `<div class="pack" role="group"${name ? ` aria-label="${name}"` : ''}>${html}</div>` : '';
 const packsOf = (cat, list, draw) => {
   const groups = PACKS[cat];
   if (!groups) return pack('', list.map(draw).join(''));
@@ -312,13 +312,13 @@ const packsOf = (cat, list, draw) => {
 };
 
 // Interfaz de herramientas (v551): una barra abajo con las pestañas asomadas arriba (Terreno, Construir, Vida, Civilizaciones, Divinidad, Ver).
-// Al tocar una se abre el cajón: a la izquierda cerrar y agrandar, y después las fichas, solo el dibujo, en dos filas por grupos.
+// Al tocar una se abre el cajón: a la izquierda cerrar y ver los nombres, y después las fichas, solo el dibujo, en dos filas por grupos.
 // Afuera de la barra, en el borde izquierdo de la pantalla (ui.sideEl), el pincel y lo que tenés en la mano, con una cruz para soltarlo.
 // Todo el menú se baja arrastrándolo (o tocando la manija) y queda solo la manija; con lo que tenías en la mano se sigue.
 // La velocidad va arriba, junto al reloj (ui.speedEl).
 // ui = { onPick(tool), icons, brushValue(), onBrush(v), speeds, speed, onSpeed(s), viewButtons, speedEl, infoEl, sideEl }
 export function buildPanel(el, ui) {
-  let tab = null, tool = TOOLS[0], speed = ui.speed, lastSpeed = speed || 1, role = 'all', query = '', down = false;   // down: el menú entero bajado, solo queda la manija
+  let tab = null, tool = TOOLS[0], speed = ui.speed, lastSpeed = speed || 1, role = 'all', query = '', named = false, down = false;   // named: las fichas con su nombre; down: el menú entero bajado, solo queda la manija
   const $ = s => el.querySelector(s);
   el.innerHTML = `<div class="dock" role="tablist"></div><div class="base"><button class="grab"><i></i></button><div class="drawer" id="drawer" hidden></div></div>`;
   let hidden = [];
@@ -395,22 +395,22 @@ export function buildPanel(el, ui) {
   const openTab = (id, again = false) => {                              // again: el mismo cajón, con algo nuevo
     if (hidden.includes(id)) id = null;
     tab = id;
-    const d = $('#drawer'), tall = again && d.classList.contains('tall');
+    const d = $('#drawer');
     el.classList.toggle('open', !!id);
     if (!again) { role = 'all'; query = ''; if (id === 'build') ui.towns?.(true); }
     if (!id) { d.hidden = true; d.innerHTML = ''; sync(); return; }
-    // El buscador y los grupos de Vida se ven con el cajón agrandado; si no, todas las barras son iguales.
+    // El buscador y los grupos de Vida se ven con los nombres puestos; si no, todas las barras son iguales.
     const top = id === 'life' ? `<div class="filters"><label class="search"><svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true"><circle cx="5.5" cy="5.5" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 8.5l3 3" stroke="currentColor" stroke-width="1.6"/></svg><input id="find" placeholder="Buscar" enterkeyhint="search" autocomplete="off" autocorrect="off" aria-label="Buscar especie" value="${query}"></label>${
       ROLES.map(r => `<button class="fchip" data-r="${r.id}">${r.label}</button>`).join('')}</div>` : '';
     const html = id === 'life' ? '' : BUTTONS.has(id) ? packsOf(id, ui.viewButtons.filter(v => (v.cat ?? 'view') === id), viewTile) : packsOf(id, TOOLS.filter(t => t.cat === id), t => tile(t, ui.icons, ui.lockOf?.(t.id)));
     d.innerHTML = `<div class="ends"><button class="shut" data-shut aria-label="Cerrar el menú" title="Cerrar el menú"><img src="${iconURL('back')}" alt=""></button><button class="names" data-tall title="${id === 'life' ? 'Ver los nombres y buscar' : 'Ver los nombres'}" aria-label="${id === 'life' ? 'Ver los nombres y buscar' : 'Ver los nombres'}"><img src="${iconURL('names')}" alt=""></button></div>${top}${strip(html, id === 'life' ? ' beings' : '')}${id === 'life' ? '<p class="empty" hidden>No hay ninguna especie con ese nombre</p>' : ''}`;
-    d.hidden = false; setTall(tall);
+    d.hidden = false; setTall(named);
     ui.onOpen?.();
     if (id === 'life') fillLife(); else sync();
     const row = d.querySelector('.tiles'), on = row.querySelector('[data-t][aria-pressed=true]');
     if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;   // que se vea la que tenías elegida
     row.addEventListener('scroll', syncStrip); syncStrip();
-    row.addEventListener('wheel', e => { if (d.classList.contains('tall') || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault(); row.scrollLeft += e.deltaMode ? e.deltaY * 30 : e.deltaY; }, { passive: false });
+    row.addEventListener('wheel', e => { if (!e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault(); row.scrollLeft += e.deltaMode ? e.deltaY * 30 : e.deltaY; }, { passive: false });
     if (id === 'life') {
       const f = d.querySelector('#find');
       f.addEventListener('input', () => { query = f.value; fillLife(); });
@@ -418,9 +418,9 @@ export function buildPanel(el, ui) {
     }
     sync();
   };
-  // Agrandado: todas las fichas con su nombre y el título de cada grupo. Al achicarlo, Vida vuelve a mostrar a todos.
+  // Con nombres: la misma barra, con el nombre debajo de cada dibujo; queda así al cambiar de pestaña. Al sacarlos, Vida vuelve a mostrar a todos.
   const setTall = on => {
-    const d = $('#drawer'); d.classList.toggle('tall', on); d.querySelector('.names').setAttribute('aria-pressed', on);
+    const d = $('#drawer'); named = on; d.classList.toggle('tall', on); d.querySelector('.names').setAttribute('aria-pressed', on);
     if (!on && tab === 'life' && (role !== 'all' || query)) { role = 'all'; query = ''; d.querySelector('#find').value = ''; fillLife(); }
     syncStrip();
   };

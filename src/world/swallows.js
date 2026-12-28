@@ -153,7 +153,7 @@ export function keepSwallows(grid, w, rng, list, env, cs) {
     if (!n.eggs || (!n.gone && tick - n.laid < TICKS_PER_DAY)) continue;
     const chicks = n.gone || !birds.some(b => b.nest === j && !b.young) ? 0 : n.eggs;
     n.eggs = 0;
-    for (let k = 0; k < chicks; k++) list.push({ k: 'swallow', nest: j, sex: rng() < 0.5 ? 'M' : 'F', young: true, inNest: true, x: n.x, y: n.y, z: n.z, s: 'roost', t: 0, face: 1, ph: rng() * 6, born: tick, vf: 0.7 });
+    for (let k = 0; k < chicks; k++) { const c = hatch({ k: 'swallow', nest: j, sex: rng() < 0.5 ? 'M' : 'F', young: true, inNest: true, x: n.x, y: n.y, z: n.z, s: 'roost', t: 0, face: 1, ph: (k % 3) * 0.1 + 0.05 + Math.floor(rng() * 19) * 0.3, born: tick, vf: 0.7 }, tick, k); [c.x, c.y, c.z] = seat(n, c); list.push(c); }
     if (chicks) news ??= `Nacieron ${chicks} pichones de golondrina en un nido de barro: asoman el pico pidiendo comida`;
   }
   for (const b of birds) if (b.young && !b.inNest && tick - (b.born ?? 0) > 3 * TICKS_PER_DAY) b.young = false;   // los del año ya son grandes

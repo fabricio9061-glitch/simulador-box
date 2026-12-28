@@ -293,6 +293,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - El pie se clava en el suelo y queda ahí mientras el cuerpo avanza (nunca patina, tampoco a x3 ni a x10: ver «Los pies no patinan»). Las patas se doblan solas para alcanzarlo, también en una cuesta.
 - La cola y el pelo largo tienen inercia y peso. La cabeza va con resorte hacia lo que mira.
 - **Recién nacidos** (v548, `render/birth-art.js`): salen de atrás de la madre, dibujados detrás de ella, así nunca se ven encimados; el del elefante cae desde arriba. Mojados: el mismo cuadro oscurecido con `#4a2622` al 34 % y unos brillos, que se secan en un minuto (`wetCoat`). Nada de sangre. La madre con cada dolor baja la cabeza y se encoge (`birthPose`). El bebé de la gente va envuelto en una manta de 9x8 puntos contra el pecho.
+- **Huevos que se abren** (v556, `render/hatch-art.js`; medidas y colores en `EGG`): del tamaño justo para que la cría entre, con la rajadura en la punta ancha, en zigzag y del color del contorno (con puntos sueltos parecía una calavera). La cría se dibuja recortada en el borde de la cáscara, y la mitad de abajo va por delante de ella. Mojada, igual que los que nacen vivos. Los que salen de la tierra se recortan a la altura del suelo.
 - Rengos, viejos, enfermos y con frío se mueven distinto.
 - Cada especie anda a su manera: el conejo a saltos, la hormiga de a tres patas, la serpiente ondulando.
 - Pasto y árboles se mecen con el viento, corridos de a píxeles enteros.
@@ -466,6 +467,8 @@ Cómo se dibujan (v252, `render/build-kit.js`):
 
 El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redonda con fogón y aire entre las casas.
 
+- **La manta del comerciante** (`wareFrame` en `src/render/yard.js`): 40 × 18 puntos, con el tamaño de punto de las personas (`BODY`), no el de los edificios. Tela tejida del color de su reino, con dos franjas y flecos claros, y encima hasta tres montones: madera, herramientas, cueros, lana, piedra, vasijas, pescado, carne o comida. Una cosa nueva que se comercie va en `DISH`, o sale como comida.
+
 ### Corrales (v382, `bend` en `src/render/walls.js`)
 
 ![Un corral, antes y desde la v382](img/corrales.jpg)
@@ -500,9 +503,9 @@ El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redo
 
 - Están como variables en `:root` de `index.html`: usalas, no repitas el color.
 - **Letra:** Inter para todo lo que se lee. Tiny5 (pixel) solo para títulos y reloj; la anterior se cambió porque el 5 parecía un 8.
-- **Menú de abajo** (v551, `.toolbar` en `index.html`, `ui/tools.js`): una barra pegada al borde con seis pestañas en trapecio asomadas arriba (Terreno, Construir, Vida, Civilizaciones, Divinidad, Ver). Cerrada, cada pestaña lleva dibujo y nombre; abierta, solo el dibujo, y la elegida en ámbar con su nombre. La pestaña de lo que tenés en la mano lleva el borde ámbar. Adentro, a la izquierda, cerrar (rojo ladrillo `#a5412f`) y agrandar; después las fichas. Arriba de las fichas, la manija: arrastrando la barra hacia abajo (`setDown`) se baja entera y queda solo la manija con una flecha. `--barh` es su alto real. En PC, reloj y velocidad arriba a la izquierda, censo y engranaje arriba a la derecha, ficha a la izquierda y cartel de lo que señalás abajo a la derecha.
+- **Menú de abajo** (v551, `.toolbar` en `index.html`, `ui/tools.js`): una barra pegada al borde con seis pestañas en trapecio asomadas arriba (Terreno, Construir, Vida, Civilizaciones, Divinidad, Ver). Cerrada, cada pestaña lleva dibujo y nombre; abierta, solo el dibujo, y la elegida en ámbar con su nombre. La pestaña de lo que tenés en la mano lleva el borde ámbar. Adentro, a la izquierda, cerrar (rojo ladrillo `#a5412f`) y ver los nombres; después las fichas. Arriba de las fichas, la manija: arrastrando la barra hacia abajo (`setDown`) se baja entera y queda solo la manija con una flecha. `--barh` es su alto real. En PC, reloj y velocidad arriba a la izquierda, censo y engranaje arriba a la derecha, ficha a la izquierda y cartel de lo que señalás abajo a la derecha.
 - **El costado** (v551, `.side`): en el borde izquierdo, afuera de la barra y apoyado encima. De arriba a abajo: el pincel (punto blanco), para qué pueblo es la obra y lo que tenés en la mano, con su nombre y una cruz para soltarlo. Con una ficha abierta en PC se corre a su lado.
-- **Fichas del menú** (v446 y v551): cuadradas, de `--th` (48 px en PC, 46 en el celular, 40 acostado), solo el dibujo, en dos filas por grupos (`.pack`) con una línea de 2 px en el medio. La elegida lleva borde ámbar, no relleno. El nombre sale en el cartel al señalarla, en el costado al elegirla, y en todas con la barra agrandada, que en Vida suma el buscador y los grupos. Los grupos están en `ROLES` y `PACKS` de `ui/tools.js`, y adentro de cada uno los parecidos van seguidos, porque se acomodan de a dos (arriba y abajo).
+- **Fichas del menú** (v446 y v551): cuadradas, de `--th` (48 px en PC, 46 en el celular, 40 acostado), solo el dibujo, en dos filas por grupos (`.pack`) con una línea de 2 px en el medio. La elegida lleva borde ámbar, no relleno. El nombre sale en el cartel al señalarla, en el costado al elegirla, y en todas con el botón de los nombres (v555): la misma barra, con fichas de `--rw` por `--rh` (80 x 72 px en PC) y el nombre debajo, hasta dos renglones; en Vida suma arriba el buscador y los grupos. Los grupos están en `ROLES` y `PACKS` de `ui/tools.js`, y adentro de cada uno los parecidos van seguidos, porque se acomodan de a dos (arriba y abajo).
 
 ![El menú y el costado, desde la v551](img/menu-pestanas.jpg)
 

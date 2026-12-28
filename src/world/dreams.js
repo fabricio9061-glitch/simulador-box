@@ -13,7 +13,7 @@ export const DREAMS = {
   maestro: { label: 'ser experto en su oficio', done: (w, e) => skill(w, e, w.get(e, 'Person').likes) >= 0.6 },
   amigos: { label: 'tener muchos amigos', done: (w, e) => friendsOf(w, e).length >= 3 },
 };
-const KEYS = Object.keys(DREAMS), TRADES = Object.keys(SKILLS).filter(k => k !== 'mine');
+const KEYS = Object.keys(DREAMS), TRADES = Object.keys(SKILLS).filter(k => k !== 'mine' && k !== 'trade');
 const pick = (e, salt, list) => list[((e * 2654435761 + salt * 97) >>> 0) % list.length];
 const TASK_OF = { farm: 'farmer', wood: 'logger', build: 'builder', fish: 'fisher', gather: 'gatherer', herd: 'herder' };
 export const likedTask = (w, e) => TASK_OF[w.get(e, 'Person')?.likes] ?? null;
