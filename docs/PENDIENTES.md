@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v483 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v484 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -12,7 +12,7 @@
 3. ~~Leones en la sabana~~: **publicados (v477)**. Falta lo de «Leones», en «Sin probar en aparatos de verdad».
 4. ~~Pulpos en la costa~~: **publicados (v475)**. Falta lo de «Pulpos», más abajo.
 5. **Equilibrio de especies**, recién cuando estén publicados los cuatro anteriores: casi desaparecen los topos, quedan pocas suricatas y sobran cangrejos. Es la etapa 4 de «El tiempo del mundo», más abajo.
-6. **Historial del mundo** (etapa 5): sin empezar.
+6. ~~Historial del mundo~~ (etapa 5): **publicado (v484)**. Falta lo de «Historial», más abajo.
 7. **Optimización y rendimiento** (etapa 6): cuando el dueño pegue los resultados de `herramientas/prueba.html` medidos en sus aparatos.
 8. ~~Los animales de tierra vuelven nadando de la isla de hielo~~: **publicado (v480)**. Falta lo de «Volver de la isla de hielo», más abajo.
 9. **Lo demás de este archivo.**
@@ -23,6 +23,7 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
+- **Historial (v484), lo que no se probó:** un celular de verdad y una partida de muchos años (se midieron dos años con 16 aldeanos en las semillas 11, 777 y 2026: unos 125 sucesos por año, de los que de 3 a 5 son grandes; pasados los 1500 chicos se olvidan los más viejos, y ese recorte no se vio en una partida real). Qué sucesos son grandes lo elegimos nosotros (`BIG`, en `world/history.js`): si al dueño alguno le parece de más o de menos, se cambia ahí.
 - **La lava en el hielo (v483), lo que no se probó:** se probó con chorros en 2026, 11 y 777, sobre una placa, un iceberg y un pico, con un volcán en erupción en la isla (2026), y guardando y abriendo con la lava encendida. Falta un celular de verdad y que el dueño diga si le gusta cuánto derrite: un chorro abre un agujero de unas 15 casillas, que no se vuelve a cerrar.
 - **Volver de la isla de hielo (v480), lo que no se probó:** se soltaron ahí todas las especies de tierra en 2026, 11 y 777 y se las siguió dos días: ninguna se ahogó y casi todas llegaron a tierra, también con crías y después de guardar y abrir en medio del cruce. Las lentas (ratones, gallinas, conejos) y las vacas tardan hasta dos días o más. De las serpientes, más de la mitad se congela la primera noche, y también parte de los escorpiones y camaleones. Falta verlo en un mapa grande con la isla más lejos y en un celular de verdad. Las personas y los insectos que se sueltan ahí siguen sin saber volver.
 - **Pulpos (v475), lo que no se probó:** un año entero (se midieron 5 a 6 días en las semillas 2026, 11 y 777: quedan entre 4 y 10 pulpos, comen y crían, y no bajan las almejas ni los cangrejos), un celular de verdad, y soltarlos en una laguna o en lava. En esos días comieron muchas almejas y muy pocos cangrejos (cerca de uno por isla): ver si alcanza cuando se haga el equilibrio de especies.
@@ -33,7 +34,7 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
   2. Velocidad «Máx» que casi no dibuja, y la velocidad real junto al reloj: **publicada (v460)**. En la nube, el mismo mundo de 1.162 seres pasó de x2,8 a x4,1 pidiendo x10, y llega a x6,6 en «Máx». Falta verlo en un celular de verdad: a cuánto va y si se calienta con el descanso de `PLAN.maxPhone`.
   3. Año de 8 días, reloj «Año · Día · Hora» y partidas viejas: **publicada (v471)**. Se midió con `herramientas/tiempo/` (tres años en 2026, 11 y 777 con 14 aldeanos, sin errores: la gente pasó de 14 a 16, 16 y 19, con 5 muertos por osos y 1 por gripe, ninguno de hambre; antes de unirla con los corales de la v467, que se probaron con ella solo un año. Partidas viejas de 777, de los días 8 y 24, seguidas 4 días, y una de la 11 del día 8, seguida 2: cada especie quedó en la misma etapa de su vida y no hubo muertes en masa). Falta verlo en un celular de verdad y seguir una partida de muchos años.
   4. Equilibrio: **sin empezar**. Las especies que desaparecen (hacia el día 48 en la 2026, ya antes del cambio, no quedaban gallinas, conejos, ratones ni elefantes) y las que ahora crían más seguido. Más semillas y más años. Visto al medir la v471 (tres años, tres semillas): los topos de nariz estrellada se mueren de hambre en las tres (también con el año viejo), quedan 1 a 5 suricatas de 9, en la 11 desaparecieron conejos y gallinas, y en la 777 pingüinos y águilas bajan mucho. Suben los cangrejos (de 8 a 35), los patos en la 2026 (de 26 a 61) y los osos polares.
-  5. Historial: **sin empezar**. Un registro permanente de lo que pasó, con su año y su día, un resumen al salir de la velocidad rápida, y la opción de frenar o pausar en los sucesos grandes.
+  5. Historial: **publicada (v484)**.
   6. Optimizar: **sin empezar**. Lo que más pesa: criaturas chicas (37 %), animales y personas (23 %) e insectos (12 %). Después, decidir si vale la pena un Web Worker.
 - **Comida de los animales y lombrices (v478), lo que no se probó:** medido una corrida de 16 o 17 días sin aldeanos por semilla. Murieron de hambre, contando solo los grandes, 0 / 2 / 4 (2026 / 11 / 777); topos 3 / 5 / 9 (en la 2026 sin el cambio, 16). Las lombrices van de 200 a un máximo de 365 y bajan solas. Quedan flojos: topos y gallinas de la 777, y los tres cerdos que murieron de hambre ahí. El arreglo que hace que el erizo llegue a la fruta es posterior a esa medición: solo se probó unas horas. Falta: repetir las corridas, un año entero, un pueblo muchos días y un celular de verdad.
   - **Herramientas:** `herramientas/medir-fauna.mjs`, `herramientas/fauna/resumen.py`, `lombrices.mjs`, `poses.mjs` y `cocodrilos.mjs`. Necesitan Playwright.

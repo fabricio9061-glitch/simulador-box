@@ -10,7 +10,7 @@ import { BUILD, KINDS, bigKind, demolish } from './build.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { realmId, joinRealm } from './realm.js?v=483';
+import { realmId, joinRealm } from './realm.js?v=484';
 import { LEVELS } from './housing.js';
 import { burst } from '../core/fx.js';
 
@@ -78,13 +78,13 @@ function die(w, grid, root, v, tick) {
   if (v.center) (grid.ghosts ??= []).push({ name, x: v.center[0], y: v.center[1], at: tick });   // se acuerdan de dónde estaba: otros lo pueden levantar de nuevo
   if (grid.terr) for (let i = 0; i < grid.terr.length; i++) if (grid.terr[i] === id) grid.terr[i] = -1;
   grid.terrKey = null; grid.lastTown = Math.max(grid.lastTown ?? 0, id);
-  // el pueblo que lleva la lista (root) puede ser justo este: la toma otro, con la crónica
+  // el pueblo que lleva la lista (root) puede ser justo este: la toma otro
   let next = root;
   if (v !== root) root.rivals = root.rivals.filter(t => t !== v);
   else if (others.length) {
     next = heir ?? others[0]; next.rivals = others.filter(t => t !== next);
-    for (const k of ['chronicle', 'godStart', 'rivalsCame', 'strangersFree']) if (root[k] != null) next[k] = root[k];
-  } else { next = null; grid.lore = root.chronicle ?? null; }
+    for (const k of ['godStart', 'rivalsCame', 'strangersFree']) if (root[k] != null) next[k] = root[k];
+  } else next = null;
   return { name, homes, heir, root: next };
 }
 
