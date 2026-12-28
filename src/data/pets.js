@@ -12,7 +12,7 @@ SPECIES.dog = {
   colors: ['#c08a52', '#e6dccb', '#4a3c36', '#a8673a', '#8f8a86', '#d9b26e'], spot: '#f3ece0',
 };
 SPECIES.cat = {
-  name: 'Gato', names: { M: 'Gato', F: 'Gata', youngM: 'Gatito', youngF: 'Gatita' }, diet: 'meat', walk: 0.04, run: 0.13, scale: 0.56,
+  name: 'Gato', names: { M: 'Gato', F: 'Gata', youngM: 'Gatito', youngF: 'Gatita' }, diet: 'meat', walk: 0.04, run: 0.13, scale: 0.48, heft: 0.56,
   thirstDays: 5, hungerDays: 3.2, energyDays: 0.45, napAt: 0.45, alert: 1, shelter: 'bush', guards: 6, maxHp: 24, maxAgeDays: 130, adultDays: 10,   // duerme o descansa más de la mitad del día
   nocturnal: true, sight: 10, meat: 5, attack: 7, prey: ['mouse'], preyYoung: ['rabbit'], meal: 2.2,
   gestationDays: 7, restAfterBirth: 4, litter: [2, 4], twinChance: 0, condNeeded: 0.55, breedFed: 0.5,

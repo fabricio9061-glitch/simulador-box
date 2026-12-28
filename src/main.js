@@ -2991,7 +2991,7 @@ window.addEventListener('blur', () => panKeys.clear());
 // Iconos de las criaturas a partir de sus propios sprites.
 // Iconos de las criaturas con su arte de cerca (32x24 o 32x32), recortado al dibujo y centrado en un cuadrado.
 function icon(sp, sex, look, young = false, q = 0.37, mark = null) {
-  const draw = zoom => { const src = sp === 'human' ? humanFrame(look, sex, { young }) : beastFrame(sp, { sex, color: look.color, young, q, zoom, pose: isSnake(sp) ? 'pose' : 'stand', shrink: (young ? 0.65 : sex === 'F' ? SPECIES[sp].fem ?? 1 : 1) * (SPECIES[sp].scale ?? 1) }); return mark ? marked(src, mark, {}, q) : src; };
+  const draw = zoom => { const src = sp === 'human' ? humanFrame(look, sex, { young }) : beastFrame(sp, { sex, color: look.color, young, q, zoom, pose: isSnake(sp) ? 'pose' : 'stand', shrink: (young ? 0.65 : sex === 'F' ? SPECIES[sp].fem ?? 1 : 1) * (SPECIES[sp].heft ?? SPECIES[sp].scale ?? 1) }); return mark ? marked(src, mark, {}, q) : src; };
   return fitIcon(draw(1), 20, sp === 'human' || isSnake(sp) ? null : sp === 'otter' ? () => draw(3) : draw);                                            // misma escala y encuadre que el resto de los íconos
 }
 const icons = { cow: icon('cow', 'F', { color: '#c98b5a' }), wolf: icon('wolf', 'M', { color: '#8d9299' }),

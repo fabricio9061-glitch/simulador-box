@@ -22,7 +22,7 @@ import { myKill, forgetKill, uncover } from '../ai/larder.js';
 import { suckling } from './animal-life.js';
 import { count } from '../ai/ethology.js';
 import { troubleText } from './den-trouble.js';
-import { burrowById, residents, siteScore, bolt, note, hideable, done, NAMES } from './warren.js';
+import { burrowById, residents, siteScore, bolt, note, nextBurrow, hideable, done, NAMES } from './warren.js';
 
 import { fussOver, awayFrom, readyToMove, MOVE_JOBS } from './fox-move.js';
 
@@ -229,7 +229,7 @@ export const DEN_JOBS = {
       if (s.id != null && !o) return 'FAIL';
       if (!o) {
         if (siteScore(grid, w, e, s.x, s.y, 'fox', tick) < 0) return 'FAIL';
-        const id = grid.burrowSeq = (grid.burrowSeq ?? 0) + 1;
+        const id = nextBurrow(grid);
         o = { id, x: s.x, y: s.y, sp: 'fox', name: NAMES[(id * 7) % NAMES.length], prog: 0, rooms: 0, dmg: 0, larder: {}, owner: e, dug: tick, used: tick, log: [] };
         (grid.burrows ??= []).push(o); s.id = id; note(o, tick, 'Una zorra empezó a cavar'); count(grid, 'zorraCava');
       }
