@@ -13,7 +13,7 @@ const NEAR = 3;                                                          // a es
 const NAP = 0.65, FULL = 0.95;                                           // de día duerme hasta acá; de noche, hasta acá
 // Lo que no espera a que duerma.
 const URGENT = new Set(['Rest', 'Flee', 'FleeFire', 'Retreat', 'Hide', 'Defend', 'Succor', 'Repel', 'Stand', 'Protect', 'Rescue', 'Extinguish', 'Evacuate', 'SickBed', 'Breakdown', 'Expel', 'Bury', 'Farewell', 'SeeDead']);
-const AWAY = new Set(['FishBoat', 'Caravan', 'Raid', 'WhaleHunt']);                   // en alta mar o en la guerra no se vuelve a mitad de camino
+const AWAY = new Set(['FishBoat', 'Caravan', 'Raid', 'WhaleHunt', 'Umiak']);                   // en alta mar o en la guerra no se vuelve a mitad de camino
 const FEED = new Set(['EatStored', 'Forage', 'PickFruit', 'HuntGame', 'Farm', 'FishShore']);
 
 export const homeOf = (w, e) => { const h = w.get(e, 'Home')?.hut; return h != null && w.has(h, 'Structure') && w.has(h, 'Position') ? h : null; };
