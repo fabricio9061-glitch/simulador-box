@@ -94,7 +94,7 @@ export const SPECIES = {
     name: 'Ratón de campo', names: { M: 'Ratón', F: 'Ratona', youngM: 'Ratoncito', youngF: 'Ratoncita' }, diet: 'grass', walk: 0.035, run: 0.11, scale: 0.32,
     thirstDays: 3, hungerDays: 1.5, energyDays: 0.35, napAt: 0.3, alert: 0.6, shelter: 'bush', maxHp: 6, maxAgeDays: 24, adultDays: 3, bite: 0.25, seeds: true,
     berries: true,     // como el ratón de campo de verdad: semillas, frutos de los arbustos y bichos (grillos, orugas)
-    nocturnal: true, sight: 6, meat: 1,
+    nocturnal: true, sight: 6, meat: 1, trail: 40,   // en celo el macho anda mucho más lejos que la hembra (el de campo de verdad usa el triple de terreno): así se encuentran aunque queden pocos
     gestationDays: 1.5, restAfterBirth: 0.3, litter: [3, 5], twinChance: 0,
     mateSeasons: [0, 1, 2], offFed: 0.75,   // en el último cuarto del año solo cría la que viene muy bien comida; las demás descansan de criar un cuarto del año, como los de verdad: sin eso llenan la isla
     breedFed: 0.4, urge: 0.65, mateRest: 0.15, greenWater: 0.8,   // los ratones comen de a poco y crían igual (el macho, a las horas puede de nuevo); el agua la sacan de las semillas tiernas y del rocío
