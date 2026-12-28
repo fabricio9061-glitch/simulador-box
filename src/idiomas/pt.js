@@ -2,7 +2,7 @@
 export default {
   'Cómo anda en este aparato': 'Como roda neste aparelho',
   'Mostrar los FPS': 'Mostrar os FPS',
-  'Cuadros por segundo y lo que tarda cada uno, en una esquina': 'Quadros por segundo e quanto cada um demora, em um canto',
+  'Cuadros por segundo y lo que tarda cada uno, junto al reloj': 'Quadros por segundo e quanto cada um demora, ao lado do relógio',
   'Medir el rendimiento': 'Medir o desempenho',
   'Prueba este mundo a varias distancias y velocidades, y arma un resumen para copiar': 'Testa este mundo em várias distâncias e velocidades e monta um resumo para copiar',
   'Entrá a un mundo para poder medir': 'Entre em um mundo para poder medir',

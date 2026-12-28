@@ -2,7 +2,7 @@
 export default {
   'Cómo anda en este aparato': 'How it runs on this device',
   'Mostrar los FPS': 'Show FPS',
-  'Cuadros por segundo y lo que tarda cada uno, en una esquina': 'Frames per second and how long each one takes, in a corner',
+  'Cuadros por segundo y lo que tarda cada uno, junto al reloj': 'Frames per second and how long each one takes, next to the clock',
   'Medir el rendimiento': 'Measure performance',
   'Prueba este mundo a varias distancias y velocidades, y arma un resumen para copiar': 'Tests this world at several distances and speeds, and makes a summary you can copy',
   'Entrá a un mundo para poder medir': 'Enter a world to be able to measure',
