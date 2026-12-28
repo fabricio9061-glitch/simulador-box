@@ -139,6 +139,13 @@ export const GOD_ART = {
     for (const [x, y] of [[8, 20], [30, 19], [13, 26], [27, 26]]) for (let j = 0; j < 5; j++) p.dot(x + j * (x > 20 ? 1 : -1) * 0.9, y + (j % 2 ? 1 : 0), DIRT, 1.4);
     for (const [x, y, r] of [[13, 9, 2.4], [24, 5, 3], [31, 11, 1.8], [18, 12, 1.5]]) limb(p, ROCK, x, y, x, y, r, r, 3.2);
   },
+  whisper(p) {                                                             // una cabeza que escucha y la luz que le entra, enroscada
+    const AURA = hx('6a4fae 8d72d0 b8a0f0 d8c8ff f6eeff ffffff'), HAIR = hx('4a3228 6a4632 8a6040 a87a52'), SHIRT = hx('3c6a52 4f8866 6aa87c 8cc496');
+    limb(p, SHIRT, 9, 38, 24, 38, 5, 5, 2.2); limb(p, SKIN, 16, 30, 16, 33, 3, 3, 0.8);
+    limb(p, SKIN, 15.5, 21.5, 16.4, 24.4, 8.4, 7.8, 3.3); limb(p, HAIR, 11.5, 17.5, 20, 15.6, 5, 4.2, 2.2); limb(p, HAIR, 9.4, 18, 9.2, 26, 3.2, 2.4, 1.4);
+    limb(p, FACE, 13.6, 25.6, 15, 25.6, 0.8, 0.8, 1); limb(p, FACE, 20, 25.6, 21.4, 25.6, 0.8, 0.8, 1);
+    for (let i = 0; i < 46; i++) { const u = i / 45, a = 2.6 + u * 9.4, r = 1.6 + u * 8.4; limb(p, AURA, 30 + Math.cos(a) * r * 0.86, 12 + Math.sin(a) * r * 0.86, 30 + Math.cos(a) * r * 0.86, 12 + Math.sin(a) * r * 0.86, 0.7 + u * 0.7, undefined, 4.6 - u * 2.4); }
+  },
   dynamite(p, { clod }) {
     clod(p, undefined, { cy: 32, ry: 5, deep: 3 });
     for (const [x, t] of [[13, 2.4], [25, 2], [19, 3.2]]) { limb(p, RED, x, 15, x, 30, 3.4, 3.4, t); limb(p, PAPER, x, 14, x, 14.4, 2.7, 2.7, 2.4); }

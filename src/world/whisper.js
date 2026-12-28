@@ -1,0 +1,291 @@
+// El susurro: quien juega le mete una idea en la cabeza a alguien (una persona, un animal, un insecto). Nadie está obligado: primero lo piensa
+// un momento y después decide solo, según su carácter, lo que siente ese rato (hambre, sueño, miedo) y cómo le fue otras veces por hacerle
+// caso a esa voz (faith). Si acepta, lo hace con su propio cuerpo y su propia mente: camina, descansa, se cuida, desconfía de quien manda.
+// La idea que está dando vueltas vive en el Brain de los animales grandes y la gente, y en la misma criatura si es chica:
+//   whisp: { k, at, think, until, yes (null: lo está pensando), why, done, end, x, y, to, hp }   faith: 0 a 1   doubt: { who, w, at }
+//   sway: [valiente, nervioso, hasta] (en Genes o en la criatura): el carácter prestado por un día. Lo suman mindOf y mindOfC; lo heredado no se toca.
+import { TICKS_PER_DAY } from '../core/time.js';
+import { hash } from '../core/rng.js';
+import { clamp } from '../core/math.js';
+import { mindOf, remember } from '../ai/mind.js';
+import { findPath } from '../ai/pathfinding.js';
+import { lifeStage } from '../entities/spawn.js';
+import { SPECIES } from '../data/species.js';
+import { mindOfC, scared } from './critter-mind.js';
+import { nameOf } from './family.js';
+import { bond, foesOf, opinion } from './social.js';
+import { villageById, vidOf } from './kingdoms.js';
+import { capitalOf, kinWord, rankLabel } from './realm.js?v=526';
+import { asAnyone, asWalker } from './height.js';
+
+const TPD = TICKS_PER_DAY, SWAY = TPD, FAR = 140, KEEP = 0.5 * TPD, DOUBT = 8 * TPD, PULL = 4 * TPD;
+// Las ideas, con las palabras que oye. small: también la entienden las criaturas chicas. adult: solo gente grande.
+export const IDEAS = {
+  go: { say: 'Andá a un lugar' }, danger: { say: 'Acá hay peligro', small: true }, rest: { say: 'Descansá', small: true },
+  brave: { say: 'Animate', small: true }, careful: { say: 'Tené cuidado', small: true },
+  doubt: { say: 'Desconfiá de quien manda', adult: true }, leave: { say: 'Fundá otro pueblo', adult: true },
+  peace: { say: 'Hacé las paces', adult: true }, help: { say: 'Juntá comida para todos', adult: true },
+};
+const ROOTED = new Set(['coral', 'clam', 'urchin']);                    // viven pegados al fondo: no pueden ir ni echarse
+const own = (id, k) => hash(id, k.length * 7 + k.charCodeAt(0), 911) - 0.5;
+const holder = (w, o) => (o.e != null ? w.get(o.e, 'Brain') : o.c);
+const alive = (w, o) => (o.e != null ? w.has(o.e, 'Brain') && w.has(o.e, 'Health') && !w.has(o.e, 'Carcass') : !o.c.gone && !!o.c.mi);
+const femOf = (w, o) => (o.e != null ? w.get(o.e, 'Sex')?.sex === 'F' : o.c.sex === 'F');
+const mindFor = (w, o) => (o.e != null ? mindOf(w, o.e) : mindOfC(o.c));
+const idOf = o => o.e ?? o.c.e ?? 0;
+
+// ---- a quién y qué ----
+export const canHear = (w, o) => !!o && alive(w, o);
+// A quién mira el pueblo: al rey del reino o, si no hay, a quien manda ahí.
+export function rulerOf(w, root, e) {
+  const v = root && w.has(e, 'Home') ? villageById(root, vidOf(w, e)) : null, ok = o => o != null && o !== e && w.has(o, 'Health');
+  if (!v) return null;
+  const k = capitalOf(root, v)?.leader; return ok(k) ? k : k !== e && ok(v.leader) ? v.leader : null;
+}
+const foeOf = (w, e) => {
+  const H = w.get(e, 'Brain').hum, near = o => o != null && o !== e && w.has(o, 'Health') && w.has(o, 'Person') && lifeStage(w, o) !== 'young' && vidOf(w, o) === vidOf(w, e);
+  const f = H?.fight && !H.fight.made && near(H.fight.who) ? H.fight.who : near(H?.wrong?.who) ? H.wrong.who : null;
+  return f ?? foesOf(w, e).filter(near).sort((a, b) => opinion(w, e, a) - opinion(w, e, b))[0] ?? null;
+};
+// Las ideas que puede entender: [clave, palabras].
+export function ideasFor(w, root, o) {
+  if (!canHear(w, o)) return [];
+  const person = o.e != null && w.has(o.e, 'Person'), grown = person && lifeStage(w, o.e) !== 'young', L = grown ? rulerOf(w, root, o.e) : null;
+  return Object.entries(IDEAS).filter(([k, I]) => {
+    if (o.e == null) return I.small && !(k === 'rest' && (!o.c.k || ROOTED.has(o.c.k) || o.bug));
+    if (I.adult && !grown) return false;
+    if (k === 'doubt') return L != null;
+    if (k === 'leave') return L !== null || w.get(o.e, 'Home')?.village != null && !w.has(o.e, 'Leader');
+    if (k === 'peace') return foeOf(w, o.e) != null;
+    if (k === 'help') return w.get(o.e, 'Home')?.village != null;
+    return true;
+  }).map(([k, I]) => [k, k === 'doubt' ? `Desconfiá de ${nameOf(w, L)}` : k === 'peace' ? `Hacé las paces con ${nameOf(w, foeOf(w, o.e))}` : I.say]);
+}
+
+// ---- decírselo ----
+const lists = new WeakMap();                                            // a quiénes hay que mirar en cada mundo: los que oyeron algo hace poco
+function hearing(w, grid) {
+  let L = lists.get(grid);
+  if (!L) {                                                              // partida recién abierta: los que ya tenían algo dando vueltas
+    L = [];
+    for (const e of w.query('Brain')) if (w.get(e, 'Brain').whisp || w.get(e, 'Brain').doubt || w.get(e, 'Genes')?.sway) L.push({ e });
+    for (const c of [...grid.critters ?? [], ...grid.bugs ?? []]) if (c.sway || c.whisp) L.push({ c });
+    lists.set(grid, L);
+  }
+  return L;
+}
+export const faithOf = (w, o) => {
+  const b = holder(w, o); if (b.faith != null) return b.faith;
+  const m = mindFor(w, o);
+  return clamp(0.42 + (m.curious - 0.5) * 0.4 + (m.social - 0.5) * 0.2 - (m.bold - 0.5) * 0.1 + own(idOf(o), 'fe') * 0.2, 0.05, 0.9);
+};
+const trust = (w, o, d) => { holder(w, o).faith = Math.round(clamp(faithOf(w, o) + d, 0.03, 0.95) * 100) / 100; };
+// Le susurra. at: el lugar, para «Andá a un lugar». Todavía no decidió nada: lo piensa.
+export function whisper(w, grid, root, o, k, tick, at = null) {
+  if (!canHear(w, o) || !IDEAS[k]) return false;
+  const b = holder(w, o), n = b.whispN && tick - b.whispN[0] < TPD / 4 ? b.whispN[1] + 1 : 0, L = hearing(w, grid);
+  b.whispN = [tick, n];                                                    // cuántas veces le hablaron en este medio día: cansa
+  b.whisp = { k, at: tick, think: tick + 45 + Math.floor(hash(idOf(o), tick, 912) * 50), until: tick + TPD, yes: null, x: at?.[0], y: at?.[1], to: k === 'doubt' ? rulerOf(w, root, o.e) : k === 'peace' ? foeOf(w, o.e) : null };
+  if (o.e == null) o.c.look = { x: o.c.x, y: o.c.y - 2, until: tick + 60 };   // mira para arriba: ¿quién habló?
+  if (!L.some(q => (o.e != null ? q.e === o.e : q.c === o.c))) L.push(o.e != null ? { e: o.e } : { c: o.c });
+  return true;
+}
+
+// ---- lo piensa ----
+const steps = (w, grid, e, x, y) => {
+  const p = w.get(e, 'Position'), sp = SPECIES[w.get(e, 'Species')?.id];
+  asWalker(w, e);
+  const path = findPath(grid, Math.floor(p.x), Math.floor(p.y), x, y, { maxNodes: 20000, gates: w.get(e, 'Mover')?.gates ?? !!sp?.opensGates });
+  asAnyone();
+  return path;
+};
+// Qué contesta: { yes, why }. Cada cosa que pesa suma o resta; si no quiere, dice lo que más pesó en contra.
+function heeds(ctx, o, v) {
+  const { w, grid, tick, clock } = ctx, b = holder(w, o), m = mindFor(w, o), F = femOf(w, o), ga = (a, c) => (F ? c : a), no = [], person = o.e != null && w.has(o.e, 'Person');
+  const n = o.e != null ? w.get(o.e, 'Needs') ?? {} : { hunger: o.c.vf ?? 1, energy: o.c.ve ?? 1, thirst: o.c.vw ?? 1 };
+  let s = faithOf(w, o) + own(idOf(o), v.k) * 0.16 + (hash(idOf(o), Math.floor(tick / TPD), 913) - 0.5) * 0.24;   // y el humor de ese día
+  const less = (d, why) => { if (d > 0) { s -= d; no.push([d, why]); } }, never = why => { s = -9; no.push([9, why]); };
+  less(Math.max(0, (b.whispN?.[1] ?? 0) - 1) * 0.1, 'esa voz ya le habló demasiado hoy');
+  if (v.k !== 'rest' && v.k !== 'danger' && v.k !== 'careful') {
+    if (n.hunger < 0.25) less(0.4, 'tiene hambre y eso va primero');
+    if ((n.thirst ?? 1) < 0.25) less(0.4, 'tiene sed y eso va primero');
+  }
+  if (v.k === 'go') {
+    s += 0.14 + (m.active - 0.5) * 0.25 + (m.curious - 0.5) * 0.25;
+    if (n.energy < 0.25) less(0.4, `está muy ${ga('cansado', 'cansada')} para caminar tanto`);
+    if (person && clock?.isNight) less(0.15, 'es de noche');
+    if (!(v.x >= 0) || !grid.inside(v.x, v.y)) return { yes: false, why: 'no entiende adónde' };
+    const mem = (b.mem?.danger ?? []).some(d => Math.hypot(d.x - v.x, d.y - v.y) < 6); if (mem) less(0.3 + (m.nervous - m.bold) * 0.3, 'recuerda que ese lugar es peligroso');
+    const path = grid.passable(v.x, v.y) ? steps(w, grid, o.e, v.x, v.y) : null;
+    if (!path) never('no hay cómo llegar hasta ahí'); else if (path.length > FAR) never('le queda demasiado lejos'); else less(path.length / 700, 'le queda lejos');
+  } else if (v.k === 'danger') s += 0.2 + (m.nervous - 0.5) * 0.5 - (m.bold - 0.5) * 0.4, less((m.bold - 0.62) * 0.3, 'es valiente y no ve ningún peligro');
+  else if (v.k === 'rest') { if (n.energy > 0.9) never(`no está ${ga('cansado', 'cansada')}`); else if (n.hunger < 0.15) never('tiene hambre y eso va primero'); else s += (1 - n.energy) * 0.7 - (m.active - 0.5) * 0.4, less((m.active - 0.6) * 0.3, 'no le gusta quedarse sin hacer nada'); }
+  else if (v.k === 'brave') s += 0.12 + (m.bold - 0.5) * 0.4, less((m.nervous - 0.5) * 0.5, 'le da miedo');
+  else if (v.k === 'careful') s += 0.12 + (m.nervous - 0.5) * 0.4, less((m.bold - 0.5) * 0.4, 'cree que se las arregla bien');
+  else if (v.k === 'doubt') doubtful(ctx, o.e, v.to, 0.07 + (m.bold - 0.5) * 0.2, (d, why) => (d > 0 ? s += d : less(-d, why)), never);
+  else if (v.k === 'leave') {
+    s += (m.curious + m.bold - 1) * 0.5 + (b.leave?.w ?? 0.2) * 0.7 - 0.12;
+    if (w.has(o.e, 'Leader')) never('tiene un pueblo a su cargo');
+    if (lifeStage(w, o.e) === 'old') less(0.3, `ya está ${ga('viejo', 'vieja')} para empezar de nuevo`);
+    less((0.5 - m.curious) * 0.4, 'le gusta su casa'); if (w.get(o.e, 'Family')?.partner != null) less(0.05, 'piensa en su pareja');
+  } else if (v.k === 'peace') {
+    if (v.to == null || !w.has(v.to, 'Health')) never('ya no hay con quién');
+    else { s += 0.1 + (m.social - 0.5) * 0.5; less(Math.max(0, -opinion(w, o.e, v.to)) * 0.3, 'todavía le dura el enojo'); }
+  } else if (v.k === 'help') s += 0.12 + (m.social - 0.5) * 0.4 + (m.active - 0.5) * 0.3, less((0.45 - m.active) * 0.5, `hoy está ${ga('perezoso', 'perezosa')}`);
+  if (s > 0.5) return { yes: true, why: '' };
+  no.sort((a, c) => c[0] - a[0]);
+  return { yes: false, why: no[0]?.[0] > 0.06 ? no[0][1] : faithOf(w, o) < 0.42 ? 'desconfía de las voces que no sabe de dónde vienen' : 'prefiere seguir con lo suyo' };
+}
+// Lo que lo lleva a desconfiar de quien manda o a defenderlo: cómo lo quiere, cómo es, cómo se vive y si es de su familia.
+function doubtful(ctx, e, who, base, add, never) {
+  const { w } = ctx, root = ctx.root ?? ctx.village;
+  if (who == null || !w.has(who, 'Health')) return never('ya no manda nadie');
+  const kin = kinWord(w, who, e); if (kin) return never('es de su familia y no le cree a nadie que hable mal');
+  const v = villageById(root, vidOf(w, e)), like = opinion(w, e, who), t = w.get(who, 'Person')?.temper;
+  add(base, '');
+  if (like > 0.1) add(-like * 0.6, `quiere a ${nameOf(w, who)}`); else add(-like * 0.4, '');
+  if (t === 'tirano') add(0.2, ''); else if (t === 'generoso') add(-0.12, `cree que ${nameOf(w, who)} es buena persona`);
+  const life = 0.6 - (v?.approval ?? 0.6); add(life * (life < 0 ? 0.45 : 0.8), life < 0 ? 'en su pueblo se vive bien' : '');
+  if ((w.get(e, 'Needs')?.hunger ?? 1) < 0.35) add(0.1, '');
+}
+
+// ---- lo hace ----
+function accept(ctx, o, v) {
+  const { w, grid, tick, rng } = ctx, b = holder(w, o), m = mindFor(w, o);
+  v.hp = o.e != null ? w.get(o.e, 'Health').hp / w.get(o.e, 'Health').max : o.c.vh ?? 1;
+  const sway = (bold, nervous) => { (o.e != null ? w.get(o.e, 'Genes') : o.c).sway = [bold, nervous, tick + SWAY]; v.until = tick + SWAY; };
+  if (v.k === 'go') v.until = tick + TPD;
+  else if (v.k === 'danger') {
+    if (o.e == null) { scared(o.c, o.c.x, o.c.y, tick, undefined, 1); v.done = true; v.end = 'se cuida de ese lugar'; return; }
+    const p = w.get(o.e, 'Position'); remember(b, 'danger', p.x, p.y, tick, 1.3);
+    let best = null;                                                     // se aleja: el lugar más lejos de lo que le da miedo, entre los que puede pisar
+    for (let i = 0; i < 14; i++) {
+      const a = rng() * Math.PI * 2, r = 9 + rng() * 7, x = Math.floor(p.x + Math.cos(a) * r), y = Math.floor(p.y + Math.sin(a) * r);
+      if (!grid.inside(x, y) || !grid.passable(x, y)) continue;
+      const s = r - (b.mem?.danger ?? []).filter(d => Math.hypot(d.x - x, d.y - y) < 7).length * 6 - (grid.fire?.[y * grid.w + x] ? 20 : 0);
+      if (!best || s > best[0]) { const path = steps(w, grid, o.e, x, y); if (path && path.length < 40) best = [s, x, y]; }
+    }
+    if (best) [, v.x, v.y] = best; else { v.done = true; v.end = 'se queda alerta: no tiene adónde ir'; }
+  } else if (v.k === 'rest') v.until = tick + TPD / 3;
+  else if (v.k === 'brave') sway(0.3, -0.2);
+  else if (v.k === 'careful') sway(-0.2, 0.3);
+  else if (v.k === 'doubt') { bond(w, o.e, v.to, -0.25, false); b.doubt = { who: v.to, w: Math.round((0.75 + (m.bold - 0.5) * 0.4) * 100) / 100, at: tick }; v.done = true; v.end = 'empezó a desconfiar, y lo va a hablar con los demás'; }
+  else if (v.k === 'leave') { const L = (b.leave ??= { w: 0.1, why: [], bad: 0 }); L.w = Math.min(1, L.w + 0.35); b.urge = tick; v.done = true; v.end = 'le dieron ganas de irse, y ahora busca compañía'; }
+  else if (v.k === 'help') { const H = (b.hum ??= { y: {} }); H.vow = { what: 'comida', until: tick + TPD, task: 'gatherer', or: 'farmer', by: 'una voz' }; b.task = 'gatherer'; b.nextThink = tick; }
+  if (o.e != null) b.nextThink = Math.min(b.nextThink ?? tick, tick);
+}
+const finish = (w, o, v, tick, end, d = 0) => { v.done = true; v.end = end; v.until = tick + KEEP; if (d) trust(w, o, d); };
+// En qué anda lo que aceptó: si ya está, si no pudo o si salió lastimado por hacerle caso.
+function follow(ctx, o, v) {
+  const { w, tick } = ctx, b = holder(w, o), hp = o.e != null ? w.get(o.e, 'Health').hp / w.get(o.e, 'Health').max : o.c.vh ?? 1, F = femOf(w, o);
+  if (hp < v.hp - 0.15 && v.k !== 'rest' && v.k !== 'help') { finish(w, o, v, tick, `salió ${F ? 'lastimada' : 'lastimado'} y ya no confía tanto en la voz`, -0.2); return; }
+  if (v.k === 'rest') {
+    const energy = o.e != null ? w.get(o.e, 'Needs').energy : o.c.ve ?? 1, down = o.e != null ? b.asleep : b.want === 'Rest' || b.want === 'Sleep';
+    if (down) v.slept = (v.slept ?? 0) + 5;
+    if (energy > 0.95 || v.slept > 500) finish(w, o, v, tick, 'descansó y se siente mejor', 0.08);
+    else if (tick >= v.until) finish(w, o, v, tick, v.slept ? 'descansó un rato' : 'quiso descansar y no pudo');
+  } else if (v.k === 'peace') {
+    const H = b.hum;
+    if (H?.fight?.made && H.fight.at >= v.at) finish(w, o, v, tick, 'hicieron las paces', 0.08);
+    else if (v.to == null || !w.has(v.to, 'Health') || tick >= v.until) finish(w, o, v, tick, 'no encontró el momento');
+    else if (v.asked) finish(w, o, v, tick, 'pidió perdón y no alcanzó', -0.08);
+  } else if (tick >= v.until) finish(w, o, v, tick, { brave: 'ya se le pasó', careful: 'ya se le pasó', help: 'juntó comida para todos' }[v.k] ?? 'no llegó', v.k === 'go' ? -0.05 : 0.05);
+}
+const BUSY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Defend', 'Rescue', 'Extinguish', 'FishBoat', 'WhaleHunt', 'Umiak', 'Raid', 'Breakdown']);
+// Cada 5 pasos. Devuelve lo que contestaron: [{ o, k, yes, why }], para el aviso.
+export function whisperSystem(ctx) {
+  const { w, grid, tick } = ctx, L = hearing(w, grid), out = [];
+  if (tick % 5 || !L.length) return out;
+  for (let i = L.length - 1; i >= 0; i--) {
+    const o = L[i]; if (!alive(w, o)) { L.splice(i, 1); continue; }
+    const b = holder(w, o), g = o.e != null ? w.get(o.e, 'Genes') : o.c, v = b.whisp;
+    if (g?.sway && tick >= g.sway[2]) delete g.sway;
+    if (b.doubt && !(doubtOf(b, b.doubt.who, tick) > 0 && w.has(b.doubt.who, 'Leader'))) delete b.doubt;
+    if (b.doubt && tick % 20 === 0) mutter(ctx, o.e);
+    if (!v) { if (!g?.sway && !b.doubt) L.splice(i, 1); continue; }
+    if (v.yes == null) {
+      if (tick < v.think) continue;
+      const asleep = b.asleep || b.inside, busy = o.e != null && (BUSY.has(b.job?.type) || w.get(o.e, 'Mover')?.aloft || b.canoe != null);
+      if ((asleep || busy || o.c?.aloft) && tick < v.at + TPD) { v.wait = asleep ? 'sleep' : 'busy'; continue; }   // dormido o en un apuro no contesta: después
+      delete v.wait;
+      const A = heeds(ctx, o, v); v.yes = A.yes; v.why = A.why; v.when = tick;
+      if (A.yes) accept(ctx, o, v); if (!A.yes || v.done) v.until = tick + KEEP;
+      out.push({ o, k: v.k, yes: A.yes, why: A.why });
+    } else if (v.yes && !v.done) follow(ctx, o, v);
+    else if (tick >= v.until) b.whisp = null;
+  }
+  return out;
+}
+
+// ---- lo que pesa en su mente ---- (desde think, ai/utility.js, solo para el que aceptó algo y todavía no lo hizo)
+export function heedScores(ctx, e, S) {
+  const { w } = ctx, b = w.get(e, 'Brain'), v = b.whisp, n = w.get(e, 'Needs');
+  if (w.get(e, 'Mood')?.break) return;
+  if ((v.k === 'go' || v.k === 'danger') && v.x != null) S.Heed = n.hunger < 0.12 || (n.thirst ?? 1) < 0.12 ? 0 : v.k === 'danger' ? 1.15 : 0.95;
+  else if (v.k === 'rest') { const k = w.has(e, 'Person') ? 'Rest' : 'Sleep'; S[k] = Math.max(S[k] ?? 0, 1.05); }
+}
+// Llegó adonde le dijeron (o no pudo): lo cuenta el trabajo Heed (ai/jobs/heed-jobs.js).
+export function arrivedAt(w, e, tick, ok) {
+  const v = w.get(e, 'Brain').whisp; if (!v || v.done) return;
+  if (v.k === 'danger') finish(w, { e }, v, tick, ok ? 'se alejó y se siente a salvo' : 'no encontró cómo alejarse', ok ? 0.04 : 0);
+  else finish(w, { e }, v, tick, ok ? 'fue, miró alrededor y no le pasó nada malo' : 'no encontró cómo llegar', ok ? 0.08 : -0.05);
+}
+// Con quién le dijeron que se arregle (world/together.js).
+export const peaceWith = b => (b?.whisp?.k === 'peace' && b.whisp.yes && !b.whisp.done && !b.whisp.asked ? b.whisp.to : null);
+
+// ---- la desconfianza ---- Se contagia hablando y se va sola en unos días.
+export const doubtOf = (b, who, tick) => (b?.doubt && b.doubt.who === who ? Math.max(0, b.doubt.w * (1 - (tick - b.doubt.at) / DOUBT)) : 0);
+// Qué parte de estos adultos desconfía de esa persona (0 a 1): lo leen la aprobación (society.js) y la lealtad (revolt.js).
+export function doubtShare(w, people, who, tick) {
+  if (who == null || !people.length) return 0;
+  let s = 0; for (const e of people) s += Math.min(1, doubtOf(w.get(e, 'Brain'), who, tick) * 1.3);
+  return s / people.length;
+}
+// Se lo cuenta a otro, y el otro decide si le cree. Devuelve si hablaron de eso.
+export function passDoubt(ctx, e, o, faith) {
+  const { w, tick, rng } = ctx, b = w.get(e, 'Brain'), ob = w.get(o, 'Brain'), D = b.doubt, k = D ? doubtOf(b, D.who, tick) : 0;
+  if (k < 0.2 || o === D.who || lifeStage(w, o) === 'young' || doubtOf(ob, D.who, tick) > k * 0.7 || tick < (ob.deafAt ?? 0)) return false;
+  const root = ctx.root ?? ctx.village; let s = faith * 0.75 + own(o, 'duda') * 0.3 + (rng() - 0.5) * 0.1;
+  doubtful({ w, root }, o, D.who, 0, d => { s += d; }, () => { s = -9; });
+  if (s > 0.3) { ob.doubt = { who: D.who, w: Math.round(Math.min(0.9, k * 0.85 + 0.12) * 100) / 100, at: tick, from: e }; bond(w, o, D.who, -0.12, false); }
+  else { ob.deafAt = tick + TPD; bond(w, o, e, -0.04, false); }            // no le gustó que hable mal
+  return true;
+}
+// El que desconfía lo comenta en voz baja con el que tiene al lado (además de cuando charla: human-mind.js).
+function mutter(ctx, e) {
+  const { w, tick, rng } = ctx, b = w.get(e, 'Brain'), p = w.get(e, 'Position');
+  if (b.asleep || b.inside || tick < (b.mutterAt ?? 0) || rng() > 0.15 + mindOf(w, e).social * 0.5) return;
+  for (const o of w.query('Person', 'Brain', 'Health')) {
+    const q = w.get(o, 'Position'), ob = w.get(o, 'Brain'); if (o === e || !q || Math.hypot(q.x - p.x, q.y - p.y) > 3 || ob.asleep || ob.inside || vidOf(w, o) !== vidOf(w, e)) continue;
+    if (!passDoubt(ctx, e, o, clamp(0.45 + opinion(w, o, e) * 0.6, 0.15, 1))) continue;
+    b.mutterAt = tick + 250; (ob.hum ??= { y: {} }).heard = { from: e, what: { t: 'doubt' }, at: tick };
+    const L = hearing(w, ctx.grid); if (ob.doubt && !L.some(x => x.e === o)) L.push({ e: o });
+    return;
+  }
+}
+// Las ganas de irse que le dejó la voz (settlers.js).
+export const urgeOf = (b, tick) => (b?.urge != null ? Math.max(0, 0.4 * (1 - (tick - b.urge) / PULL)) : 0);
+
+// ---- en palabras ----
+const DOING = { go: 'va para allá', danger: 'se aleja de ahí', rest: 'busca dónde descansar', brave: 'por un día se anima a más', careful: 'por un día anda con más cuidado', peace: 'va a buscar a esa persona', help: 'junta comida para el pueblo' };
+export function voiceStatus(w, o) {
+  const v = holder(w, o)?.whisp; if (!v) return null;
+  const say = IDEAS[v.k].say;
+  if (v.yes == null) return { say, tone: 'think', text: v.wait === 'sleep' ? 'Está durmiendo: lo piensa cuando se despierte' : v.wait ? 'Ahora está en un apuro: lo piensa después' : 'Escuchó la voz y lo está pensando' };
+  if (!v.yes) return { say, tone: 'no', text: `No te hizo caso: ${v.why}` };
+  return { say, tone: 'yes', text: `Te hizo caso: ${v.done ? v.end : DOING[v.k]}` };
+}
+export function voiceThought(w, o, tick) {
+  const v = holder(w, o)?.whisp; if (!v || o.e != null && holder(w, o).asleep) return '';
+  if (v.yes == null) return v.wait ? '' : 'Escuché algo adentro de mi cabeza. ¿Quién me habla?';
+  if (tick - v.when > 500 && (v.done || !v.yes)) return '';
+  if (!v.yes) return 'Una voz me dijo algo. No le voy a hacer caso.';
+  return { go: v.done ? 'Vine hasta acá porque algo me lo dijo.' : 'No sé por qué, pero siento que tengo que ir para allá.', danger: 'Algo me dice que acá no estoy a salvo.', rest: 'Tenía razón esa voz: me hace falta descansar.', brave: 'Hoy me animo a más.', careful: 'Hoy mejor ando con cuidado.', doubt: 'No sé si puedo confiar en quien nos manda.', leave: '¿Y si empezamos de nuevo en otro lado?', peace: 'Ya está, no quiero seguir en pelea.', help: 'Voy a juntar comida, que alcance para todos.' }[v.k] ?? '';
+}
+// Renglones para «Qué piensa»: cuánto cree en la voz y de quién desconfía.
+export function voiceText(w, o, tick) {
+  const b = holder(w, o), out = []; if (!b) return '';
+  if (b.faith != null || b.whispN) { const f = faithOf(w, o); out.push(f > 0.65 ? 'Confía en la voz que le habla.' : f > 0.4 ? 'No sabe si creerle a la voz que le habla.' : 'No confía en la voz que le habla.'); }
+  if (b.doubt && doubtOf(b, b.doubt.who, tick) > 0.1 && w.has(b.doubt.who, 'Person')) out.push(b.doubt.from != null && w.has(b.doubt.from, 'Person') ? `Desconfía de ${nameOf(w, b.doubt.who)} por lo que le contó ${nameOf(w, b.doubt.from)}.` : `Desconfía de ${nameOf(w, b.doubt.who)}.`);
+  return out.join(' ');
+}

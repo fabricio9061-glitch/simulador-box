@@ -185,6 +185,9 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 .flags button{display:inline-flex;align-items:center;gap:5px;min-height:34px;box-sizing:border-box;padding:3px 9px 3px 6px;border-radius:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:500 12.5px Inter,sans-serif;cursor:pointer;touch-action:manipulation}
 .flags button:hover{background:var(--soft2)}.flags .war{border-color:rgba(255,107,107,.7)}.flags .ally{border-color:rgba(143,212,95,.7)}.flags [aria-pressed=true]{background:var(--acc-soft);border-color:var(--acc)}
 .panel .dip[data-goto],.panel .dip[data-realm]{min-height:32px;padding:3px 10px;font-size:12px}
+.voice{margin:8px 0 0!important;padding:6px 9px;border-radius:8px;border-left:3px solid #b8a0f0;background:rgba(184,160,240,.12);font-size:12.5px;line-height:1.4;color:var(--ink)}.voice b{font-weight:600}.voice.yes{border-color:#5fd38d;background:rgba(95,211,141,.1)}.voice.no{border-color:var(--mute);background:var(--soft)}
+.ideas{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 2px}
+.ideas button{flex:1 1 auto;min-height:34px;box-sizing:border-box;padding:3px 10px;border-radius:9px;border:1px solid rgba(184,160,240,.45);background:rgba(184,160,240,.12);color:var(--ink);font:500 12.5px Inter,sans-serif;cursor:pointer;touch-action:manipulation}.ideas button:hover{background:rgba(184,160,240,.26)}
 .rel{font-size:11px;padding:1px 6px;border-radius:5px;background:rgba(255,255,255,.1)}.rel.war{background:#c94040;color:#fff}.rel.ally{background:#3f8a34;color:#fff}
 .loyal{margin:2px 0 4px;font-size:12px;color:var(--mute)}.loyal .meter{display:inline-block;width:70px;vertical-align:middle}.dip:disabled{opacity:.45;cursor:default}
 .chron { margin: 2px 0 0; padding-left: 14px; max-height: 150px; overflow-y: auto; font-size: 12px; line-height: 1.45; }
@@ -498,7 +501,7 @@ button,select,input{touch-action:manipulation}
   .bsz{width:40px;height:40px}
   .held .hb .bsz{width:44px;height:40px}
   body.holding{--dockH:calc(var(--sb) + 130px)}
-  body.holding .panel{display:none}                                 /* con algo en la mano, la ficha espera a que lo dejes */
+  body.holding:not(.talking) .panel{display:none}                                 /* con algo en la mano, la ficha espera a que lo dejes */
   /* teclado abierto: el cajón se apoya en él */
   body.kb .toolbar{bottom:calc(var(--kb) + 6px)}
   body.kb .dock{display:none}

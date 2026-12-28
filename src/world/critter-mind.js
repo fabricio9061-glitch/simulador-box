@@ -75,10 +75,11 @@ function inheritMi(a, b, seed) {
 }
 const cache = new WeakMap();
 // El carácter como objeto ({ bold, curious, ... }), igual que el de los animales grandes.
-export function mindOfC(c) {
+export function mindOfC(c, born = false) {
   if (!c.mi) return { bold: 0.5, curious: 0.5, nervous: 0.5, social: 0.5, active: 0.5 };
   let m = cache.get(c);
   if (!m || m._src !== c.mi) { m = Object.fromEntries(TRAITS.map((k, i) => [k, c.mi[i] ?? 0.5])); m._src = c.mi; cache.set(c, m); }
+  if (c.sway && !born) return { ...m, bold: Math.max(0.03, Math.min(0.97, m.bold + c.sway[0])), nervous: Math.max(0.03, Math.min(0.97, m.nervous + c.sway[1])) };   // por un día le hace caso a un susurro (whisper.js)
   return m;
 }
 // Los padres de una cría: la madre (y su pareja), los que cuidan el nido, o las ranas del mismo lago.
