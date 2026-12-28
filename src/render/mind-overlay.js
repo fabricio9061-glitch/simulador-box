@@ -2,13 +2,13 @@
 // · el cono de lo que ve (hasta dónde y hacia dónde mira) y el círculo de hasta dónde oye a alguien que corre;
 // · una línea hacia el peligro que está vigilando, o hacia donde sonó la alarma que oyó;
 // · los lugares que recuerda, cada uno con un cartelito pixel art (peligro, lo que comió ahí, agua); cuanto más fresco, más se ve.
-import { tr } from '../core/lang.js?v=517';
-import { TILE } from './terrain-render.js?v=517';
-import { cada } from '../data/snake-kinds.js?v=517';
+import { tr } from '../core/lang.js?v=518';
+import { TILE } from './terrain-render.js?v=518';
+import { cada } from '../data/snake-kinds.js?v=518';
 import { SPECIES } from '../data/species.js';
 import { sightOf, fovOf, heading, strength, hearRange, alarmFresh, OTHER } from '../ai/mind.js';
 import { FOODWEB, PRODUCERS, FISH_ID } from '../data/foodweb.js';
-import { mindIcon } from './mind-icons.js?v=517';
+import { mindIcon } from './mind-icons.js?v=518';
 import { sightC, hearC, headingC, sensesOf, dozing } from '../world/critter-mind.js';
 import { NOSE, scentTrail } from '../ai/smell.js';
 import { reachAt } from '../world/scent.js';
@@ -144,13 +144,15 @@ function paint(ctx, cam, x, y, mem, tick, sight, ang, fov, hear, focus) {
     pins.push({ x: fx, y: fy, icon: focus[3] ?? 'watch', text: focus[2], col: focus[1], a: 1, big: true });
   }
   ctx.restore();
-  PENDING = [pins, px];                                                  // los carteles van al final, encima del velo de la noche y la lluvia
+  PENDING = [pins, px, { x: cam.x, y: cam.y, z: cam.z }];                                                  // los carteles van al final, encima del velo de la noche y la lluvia
 }
-let PENDING = null;
-export function drawMindPins(ctx) {
-  if (!PENDING) return;
-  ctx.save(); drawPins(ctx, PENDING[0], PENDING[1]); ctx.restore();
-  PENDING = null;
+let PENDING = null, SHOWN = null;
+// done: hay un dibujo nuevo abajo. Si no, son los mismos carteles, corridos con la cámara (relay.js).
+export function drawMindPins(ctx, cam, done = true) {
+  if (done) { SHOWN = PENDING; PENDING = null; }
+  if (!SHOWN) return;
+  const [pins, px, from] = SHOWN, k = cam.z / from.z;
+  ctx.save(); drawPins(ctx, pins.map(p => ({ ...p, x: (p.x - from.x) * k + cam.x, y: (p.y - from.y) * k + cam.y })), px); ctx.restore();
 }
 const nameOf = k => SPECIES[k]?.name.toLowerCase() ?? OTHER[k] ?? (k === 'human' ? 'aldeano' : k);
 const who = k => (k ? `: ${nameOf(k)}` : '');
