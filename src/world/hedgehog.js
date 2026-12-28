@@ -51,8 +51,9 @@ const ME = [0.24, 0.32, 0.03];
 const roomy = (grid, i) => soil(grid, i) && !icy(grid, i) && openSpot(grid, ...doorOf(grid, i), ME);
 const others = (grid, o) => (grid.critters ?? []).filter(c => c !== o && c.k === 'hedgehog' && !c.gone);
 const outside = env => (env.hour >= 18.6 || env.hour < 6) && !(env.wet && env.hour > 5);
-// ¿Se queda durmiendo varios días? Con frío (invierno) y con la panza llena; el hambre lo despierta.
-const torpid = (o, tick) => phaseOf(tick) === 3 && !o.kids && !o.young && (o.vf ?? 1) > (o.slow ? 0.4 : 0.7);
+// ¿Se queda durmiendo varios días? Con frío (invierno) y algo de reservas; el hambre lo despierta.
+// También el joven que ya vive solo, y el que viene flaco: si espera a estar gordo para dormirse, en un invierno sin bichos se muere buscándolos.
+const torpid = (o, tick) => phaseOf(tick) === 3 && !o.kids && !o.mom && (o.vf ?? 1) > (o.slow ? 0.2 : 0.4);
 
 // ---- caminar ----
 function step(grid, o, x, y, v) {
