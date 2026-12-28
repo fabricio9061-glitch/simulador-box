@@ -241,9 +241,16 @@ export const sortedCritter = (grid, c) => !c.gone && (!(c.z > 0.12) || c.k === '
 const SORTED = new Set(['octopus', 'seaotter', 'seal', 'penguin', 'polar', 'sloth', 'duck', 'frog', 'heron', 'tortoise', 'turtle', 'anteater', 'crab', 'scorpion', 'mole', 'hedgehog', 'chameleon', 'monkey', 'jaguar', 'caiman', 'owl', 'eagle', 'vulture']);
 // La cría prendida del lomo de la madre (mono, oso hormiguero): se mueve, se gira y se acomoda con ella, porque se dibuja en
 // el lugar del lomo que la madre dejó en c.carry, no por su cuenta. S: tamaño de la madre; bs: el de la cría.
+// Las crías de cada madre: se juntan una vez por paso del mundo, no una por madre y por cuadro.
+let broodAt = -1, broodOf = null, brood = new Map();
+function kidsOf(grid, c) {
+  const tick = grid.tickNow ?? 0, L = grid.critters;
+  if (broodAt !== tick || broodOf !== L) { broodAt = tick; broodOf = L; brood = new Map(); for (const b of L) if (b.mom && b.young) { const a = brood.get(b.mom); if (a) a.push(b); else brood.set(b.mom, [b]); } }
+  return brood.get(c) ?? [];
+}
 function rider(ctx, grid, c, x, y, S, bs, face, tilt, timeMs, RIG) {
   const k = c.carry;
-  if (k) for (const b of grid.critters) if (b.mom === c && b.young && !b.gone) {
+  if (k) for (const b of kidsOf(grid, c)) if (b.mom === c && b.young && !b.gone) {
     b.look = c.look; b.rx = c.rx; b.ry = c.ry; b.rz = c.rz;
     const r = critterRig(b, c.rx, c.ry, c.rz, timeMs, RIG); owns('critter', b);
     ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (face < 0) ctx.scale(-1, 1); if (tilt) ctx.rotate(tilt);
