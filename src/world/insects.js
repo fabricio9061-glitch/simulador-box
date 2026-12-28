@@ -549,6 +549,7 @@ insectSystem.parts = function* (w, grid, rng, tick) {
   for (const b of bugs) {
     if (!(++turn & 15)) yield;
     if (b.gone) continue;
+    if (b.washed && grid.wave) continue;                                // lo lleva la gran ola (wave-hits.js)
     if (b.aloft) continue;                                              // en la mano del jugador o en un tornado (powers.js)
     if (webCatch(grid, rng, b, tick)) continue;                         // pegado en una tela de araña (spiders.js)
     if (b.k === 'maggot') { maggotStep(w, grid, rng, b, tick); continue; }   // la larva de mosca (maggots.js)

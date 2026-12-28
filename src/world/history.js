@@ -19,18 +19,18 @@ const SMALL_MAX = 1500;                                                   // los
 const BIG = [
   ['reinos', /un reino aparte|un pueblo nuevo del|Lejos de acá nace otro reino|La vida humana llegó|^¡Rebelión!|le declaró la guerra|fue a la guerra|están en guerra|firmaron la paz|firmaron una alianza|rompieron su alianza|se rindió: vuelve|perdió la guerra|^Revuelta: |se coronó|^Ya no queda nadie en|la capital del reino pasa|^Declaraste la guerra|^Firmaste la paz/],
   ['gente', /^Brote de gripe|^La peste|volvió de la muerte$/],
-  ['mundo', /^¡Erupción|prendió fuego|^El fuego destruyó|^La lava sepultó|^El tornado volteó|^El terremoto pasó|quedó radiactiva|^Un meteorito|^La lluvia de meteoritos|^El meteorito|^La balanza/],
+  ['mundo', /^¡Erupción|prendió fuego|^El fuego destruyó|^La lava sepultó|^El tornado volteó|^El terremoto pasó|^La gran ola|quedó radiactiva|^Un meteorito|^La lluvia de meteoritos|^El meteorito|^La balanza/],
 ];
 // Lo de todos los días de un pueblo: metas, charlas y órdenes que todavía no son un hecho. No entra en la historia.
 const NOISE = /^Meta "|la podés ayudar con la Mano|se propuso una meta|abandonó la meta|^El líder ordenó|no encuentra de dónde sacar|^No había nada que la aldea|^No alcanzó lo que sobraba|duermen? sin techo|pasan? frío: no hay leña|^Se juntaron|se calmó después de su crisis|tuvo una crisis nerviosa|mira con ganas la tierra|que queda cerca es de|^Dejaron sin hacer|espantó a|^Llegó un mercader|^Empezó a llover|^La tormenta terminó|calculó|aprendió|^Desbloqueado|^Nace el Reino|dio la alerta|gobierna .* en nombre/;
 const REALM = /guerra|paz|alianza|reino|\brey\b|reina|corona|gobern|\bpueblo\b|ayuntamiento|muralla|empalizada|frontera|atacar|soldado|cuartel|echó|en tierra de|ahora es de/;
-const LAND = /lluvi|tormenta|rayo|incendio|fuego|volc|lava|Se secó|Volvió el agua|terremoto|tornado|radiactiv|meteor|bomba|explot|cayó|El .* retumba|en ruinas/i;
+const LAND = /lluvi|tormenta|rayo|incendio|fuego|volc|lava|Se secó|Volvió el agua|terremoto|tornado|gran ola|radiactiv|meteor|bomba|explot|cayó|El .* retumba|en ruinas/i;
 const FIRE = /fuego|rayo|chispa/;
 // Son una etapa de otro (o gente, que se cuenta aparte): que un día no haya ninguno no quiere decir que la especie se perdió.
 const STAGE = new Set(['human', 'fry', 'roe', 'plankton', 'nymph', 'maggot', 'caterpillar', 'isoca', 'hives', 'anthills']);
 const SWARM = new Set(['krill', 'clam', 'urchin', 'coral', 'fish', 'seapez', 'swallow']);   // crían de a cientos, o vienen y se van con el año: su primera cría no es noticia
 const CROWDS = [10, 25, 50, 100, 200, 400];
-const DIED = { hambre: 'de hambre', sed: 'de sed', frío: 'de frío', vejez: 'de viejo', edad: 'de viejo', fuego: 'en el fuego', explosión: 'en una explosión', terremoto: 'en el terremoto', peste: 'de peste', pelea: 'después de una pelea' };
+const DIED = { hambre: 'de hambre', sed: 'de sed', frío: 'de frío', vejez: 'de viejo', edad: 'de viejo', fuego: 'en el fuego', explosión: 'en una explosión', terremoto: 'en el terremoto', ola: 'en la gran ola', peste: 'de peste', pelea: 'después de una pelea' };
 
 let alert = null;                                                         // el último suceso grande que todavía no miró nadie (main.js decide si frena)
 export const takeAlert = () => { const a = alert; alert = null; return a; };

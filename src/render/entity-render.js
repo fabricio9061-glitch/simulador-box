@@ -312,7 +312,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
         drawFlag(ctx, x0 + 53 * S, y0 + 2 * S, S, st.color ?? '#e0843a', tt, 9, 6, e % 7);
         for (const [tx, k] of [[14, 1], [82, 2]]) drawFlag(ctx, x0 + (tx + 2) * S, y0 + 16 * S, S, st.color ?? '#e0843a', tt, 5, 3, e % 7 + k, null); }
       if (st.merchantUntil > (grid?.tickNow ?? 0)) ctx.drawImage(build(cartFrame(snowy), cam.z), cx + 44 * S, by - 30 * S, 40 * S, 32 * S);   // mercader de visita
-      if (st.kind === 'camp') {                                              // la fogata va al costado del castillo, en tierra firme
+      if (st.kind === 'camp' && !(st.wet > (grid?.tickNow ?? 0))) {          // la fogata va al costado del castillo, en tierra firme
         const [fx, fy] = fireSpot(grid, p);
         drawFire(ctx, fx, fy, cam.x + fx * TILE * cam.z, cam.y + fy * TILE * cam.z, S * 0.9, timeMs, e);
       }
@@ -322,7 +322,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       const S = TILE * cam.z / 16, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.9) * TILE * cam.z, f = Math.floor(timeMs / 140) % 4;
       ctx.fillStyle = 'rgba(0,0,0,0.2)';
       pxOval(ctx, cx, by - 2 * S, 30 * S, 5 * S, S);
-      ctx.drawImage(build(st.char > 0.03 ? sootedFrame(st, st.char, ablaze(w, grid, st), null, snowy, f) : campFrame(f, snowy), cam.z, e === selected), cx - 32 * S, by - 46 * S, 64 * S, 48 * S);
+      ctx.drawImage(build(st.char > 0.03 ? sootedFrame(st, st.char, ablaze(w, grid, st), null, snowy, f) : campFrame(f, snowy, !(st.wet > (grid?.tickNow ?? 0))), cam.z, e === selected), cx - 32 * S, by - 46 * S, 64 * S, 48 * S);
       drawPots(ctx, cam, w.get(e, 'Inventory'), cx + 4 * S, by - 10 * S, S, snowy);
       if (st.color && !(st.char > 0.3)) drawPennant(ctx, cx + 6 * S, by - 40 * S, S * 0.9, st.color, timeMs);
       if (st.merchantUntil > (grid?.tickNow ?? 0)) ctx.drawImage(build(cartFrame(snowy), cam.z), cx + 30 * S, by - 30 * S, 40 * S, 32 * S);   // mercader de visita
@@ -404,7 +404,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       pose = f === 0 ? 'stepA' : f === 2 ? 'stepB' : 'stand';
       bob = hd && species === 'human' ? 0 : f % 2 ? 0 : -1; frame = f === 0 ? 1 : f === 2 ? 3 : 0;
     } else blink = (timeMs + phase) % 3200 < 140;                             // parpadeo
-    const swims = !!mover?.swim && species !== 'human' && !carcass && !air && hasBody(species);   // lo agarró el agua: nada con el lomo y la cabeza afuera
+    const washed = !!mover?.washed && !!grid?.wave && !carcass && !air, swims = !!mover?.swim && !carcass && !air && (species === 'human' ? washed || brain?.canoe == null && !!grid && wetAt(grid, p0.x, p0.y) : hasBody(species));   // lo agarró el agua: nada con el lomo y la cabeza afuera
     if (brain?.sw && swims) { drawOtter(ctx, brain, { x: cx, y: floor, rx, ry, U: TILE * cam.z, p: PIXEL * cam.z * 0.5 * BODY * shrink * 0.95, ms: timeMs, color: look.color, pick: e === selected, run: brain.job?.phase === 'chase' }); continue; }   // la nutria nadando, desde arriba
     let sc = scale, drop = 0, shade = null;                                   // sc: lo que mide un punto del lienzo (las serpientes se pintan con el punto más fino); drop: cuántos sobresalen por debajo de los pies
     let img, dw, dh, iw, ih;                                                  // dw, dh: medida del animal; iw, ih: del lienzo que se dibuja
@@ -438,7 +438,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     p.face = p0.face;
     const u = hd ? scale * 2 : scale, headTop = hd ? by - dh + 3 * scale : by - dh;   // medida para casco y corona
     if (swims) {                                                          // lo que está bajo el agua no se ve, y alrededor se abren unas ondas cortadas
-      const cut = Math.round(swimCut(species, shrink) * (hd ? 1 : 0.7)), n = img.height - cut - (drop ? 1 : 0), w0 = dw * 0.36, k = Math.floor(timeMs / 220 + e) % 4;
+      const cut = species === 'human' ? Math.round((hd ? 11 : 5) * (young ? 0.75 : 1)) : Math.round(swimCut(species, shrink) * (hd ? 1 : 0.7)), n = img.height - cut - (drop ? 1 : 0), w0 = dw * 0.36, k = Math.floor(timeMs / 220 + e) % 4;
       const wave = (dx, dy, len, a) => { ctx.fillStyle = `rgba(214,236,246,${a})`; ctx.fillRect(Math.round(cx + p.face * dx), Math.round(by + dy * scale), Math.round(len), Math.ceil(scale)); };
       wave(-w0 * 1.25 - k * scale, -1, w0 * 0.5, 0.3); wave(w0 * 0.7 + (3 - k) * scale, -1, w0 * 0.45, 0.35);
       ctx.save(); ctx.translate(cx, by); if (p.face < 0) ctx.scale(-1, 1);
