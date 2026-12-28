@@ -53,7 +53,10 @@ export function umiakSystem(w, grid, v, tick) {
   bt.at = null; bt.alone = null; bt.path = []; settle(w, b, bt.land); (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text: 'La corriente trajo de vuelta el bote de cuero, vacío' });
 }
 export function settle(w, b, [x, y]) { const bt = w.get(b, 'Boat'), p = w.get(b, 'Position'); p.x = x + 0.5; p.y = y + 0.5; bt.ashore = true; bt.moving = false; bt.path = []; }
-export const partsText = bt => ((bt.built ?? 0) < FRAME ? `Le faltan ${FRAME - (bt.built ?? 0)} palos y ${SKINS} cueros` : `Ya tiene el armazón. Le faltan ${PARTS - bt.built} cueros`);
+export const partsText = bt => {
+  const b = bt.built ?? 0; if (b < FRAME - 1) return `Le faltan ${FRAME - b} palos y ${SKINS} cueros`;
+  return b < FRAME ? `Le faltan un palo y ${SKINS} cueros` : b < PARTS - 1 ? `Ya tiene el armazón. Le faltan ${PARTS - b} cueros` : 'Ya tiene el armazón. Le falta un cuero';
+};
 
 // ---- hasta dónde ----
 // La costa de enfrente: tierra firme con mar al lado, y mejor si hay árboles o matas cerca.

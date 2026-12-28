@@ -47,13 +47,13 @@ function goals(ctx, e, bt) {
 export function ashoreScores(ctx, e, S) {
   const { w, grid, tick, clock } = ctx, b = w.get(e, 'Brain'), T = b.trip; if (!T) return false;
   const p = w.get(e, 'Position'); if (!w.has(T.boat, 'Boat') || (isleAt(grid, p.x, p.y) && b.canoe == null)) { b.trip = null; return false; }
-  const n = w.get(e, 'Needs'), inv = w.get(e, 'Inventory'), room = (inv?.cap ?? 8) - total(inv), cd = b.cooldown ?? {}, job = b.job?.type, ok = k => tick >= (cd[k] ?? 0);
+  const n = w.get(e, 'Needs'), inv = w.get(e, 'Inventory'), room = (inv?.cap ?? 8) - total(inv), cd = b.cooldown ?? {}, job = b.job?.type, ok = k => tick >= (cd[k] ?? 0), store = storeOf(w, ctx.village), wood = countOf(store, 'wood');
   for (const k of ['Haul', 'EatStored', 'Command', 'Council', 'Craft', 'WarmUp', 'Leisure', 'Bathe']) if (S[k] && !(k === 'EatStored' && total(inv) > 0 && n.hunger < 0.35)) S[k] = 0;   // lo suyo quedó del otro lado del mar
   const late = clock.hour >= 18 || clock.hour < 5, done = room < 2 || late || n.energy < 0.3 || (n.hunger < 0.25 && !countOf(inv, 'berries')) || tick - T.at > TPD * 0.45 || LANDED.every(k => job !== k && !ok(k));
   if (done || job === 'Umiak') { S.Umiak = 2.2; if (S.Rest < 2.4) S.Rest = 0; return true; }
-  if (room >= 3 && ok('Chop')) S.Chop = Math.max(S.Chop ?? 0, countOf(inv, 'wood') >= 6 ? 0.3 : countOf(storeOf(w, ctx.village), 'wood') < 4 && n.hunger > 0.35 ? 1 : 0.55);   // si en casa no queda leña, es lo primero
-  if (ok('Forage')) S.Forage = n.hunger < 0.35 ? 0.9 : countOf(inv, 'wood') < 4 && ok('Chop') ? 0.3 : 0.45;   // primero la leña, que allá no crece
-  if (room >= 3 && ok('Mine') && !countOf(inv, 'stone') && !countOf(storeOf(w, ctx.village), 'stone')) S.Mine = Math.max(S.Mine ?? 0, 0.5);   // para otra lámpara
+  if (room >= 3 && ok('Chop')) S.Chop = Math.max(S.Chop ?? 0, countOf(inv, 'wood') >= 6 || wood >= 12 ? 0.3 : wood < 4 && n.hunger > 0.35 ? 1 : 0.55);   // si en casa no queda leña, es lo primero
+  if (ok('Forage')) S.Forage = n.hunger < 0.35 ? 1 : countOf(inv, 'wood') < 4 && ok('Chop') ? 0.3 : 0.45;   // primero la leña, que allá no crece
+  if (room >= 3 && ok('Mine') && countOf(inv, 'stone') < 2 && countOf(store, 'stone') < 2) S.Mine = Math.max(S.Mine ?? 0, wood >= 4 ? 0.95 : 0.5);   // para otra lámpara: con leña en casa, la piedra va primero
   return true;
 }
 export function boatScores(ctx, e, S) {                                  // desde la isla

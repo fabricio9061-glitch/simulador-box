@@ -137,7 +137,7 @@ export const ICE_JOBS = {
         if (c.gone) return 'FAIL';
         const d = gap(c, p), wet = seaAt(grid, c.x, c.y);
         if (d <= REACH && !c.under && tick >= (job.cd ?? 0)) {      // la tiene a tiro
-          const calm = sealAshore(c), odds = Math.min(0.9, (calm ? 0.62 : 0.42) + skill(w, e, 'hunt') * 0.35 - Math.max(0, d - 1.5) * 0.07);
+          const calm = sealAshore(c), odds = Math.min(0.9, (calm ? 0.62 : 0.52) + skill(w, e, 'hunt') * 0.35 - Math.max(0, d - 1.5) * 0.07);
           toss(ctx, e, job, c, rng() < odds); job.label = 'Le tira la lanza a la foca'; return 'RUNNING';
         }
         if (wet && job.dry && c.s === 'flee') { rest(ctx, e, 'SealHunt', 200); return 'FAIL'; }   // la vio venir: al agua
@@ -250,7 +250,7 @@ function lure(grid, rng, p, tick) {
   const at = seaBy(grid, p.x, p.y, 3); if (!at) return;
   for (const c of grid.critters) {
     if (c.k !== 'seal' || c.gone || c.s !== 'swim' || c.fish || c.trip || (c.nap ?? 0) > tick || gap(c, p) > 13 || dangerAt(c, at[0], at[1], tick) > 0.15) continue;
-    if (rng() < 0.12 + mindOfC(c).curious * 0.35) { c.tx = at[0] + (rng() - 0.5) * 1.6; c.ty = at[1] + (rng() - 0.5) * 1.6; c.t = 420; c.up = tick + 30; }
+    if (rng() < 0.25 + mindOfC(c).curious * 0.4) { c.tx = at[0] + (rng() - 0.5) * 1.6; c.ty = at[1] + (rng() - 0.5) * 1.6; c.t = 420; c.up = tick + 30; }
   }
 }
 // La lanza llegó: la mata, o sale disparada al agua.
@@ -258,7 +258,7 @@ function struck(ctx, e, job, hit) {
   const { w, grid, tick, rng } = ctx, c = job.seal, p = w.get(e, 'Position'), sp = w.get(e, 'Spear'); job.cd = tick + 40;
   if (sp && --sp.uses <= 0) { w.remove(e, 'Spear'); floatText(p.x, p.y - 1.4, 'Se rompió la lanza', '#cfd6dc'); }
   if (c.gone) return 'FAIL';
-  if (!hit) { floatText(c.x, c.y - 0.6, 'Erró', '#cfd6dc'); sealScare(grid, rng, c, { x: p.x, y: p.y, k: 'human' }, tick); practice(ctx, e, 'hunt', 0.012); if (!hasSpear(w, e)) { pickUp(grid, e, job); return 'FAIL'; } return 'RUNNING'; }
+  if (!hit) { floatText(c.x, c.y - 0.6, 'Erró', '#cfd6dc'); sealScare(grid, rng, c, { x: p.x, y: p.y, k: 'human' }, tick); practice(ctx, e, 'hunt', 0.03); if (!hasSpear(w, e)) { pickUp(grid, e, job); return 'FAIL'; } return 'RUNNING'; }
   pickUp(grid, e, job); job.at = { x: c.x, y: c.y, tick }; job.seek = 0; job.phase = 'fetch'; job.label = 'Yendo a buscar la foca que cazó'; die(c, 'cazado');
   for (const o of grid.critters) if (o.k === 'seal' && o !== c && !o.gone && gap(o, c) < 6) sealScare(grid, rng, o, { x: p.x, y: p.y, k: 'human' }, tick);   // las demás la vieron caer
   const m = w.get(e, 'Mover'); m.sneak = m.crawl = false; return 'RUNNING';
