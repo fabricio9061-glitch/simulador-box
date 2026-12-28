@@ -41,6 +41,18 @@ html[lang=zh-Hans]{--px:"Tiny5","PingFang SC","Microsoft YaHei","Noto Sans CJK S
 .sw{width:12px;height:12px;border-radius:3px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
+/* contador de FPS y medición (ui/meter.js) */
+#fps{position:absolute;left:var(--sl,16px);bottom:calc(var(--dockH,8px) + 8px);z-index:2;padding:3px 8px;border-radius:8px;background:rgba(20,29,24,.86);color:var(--mute);font:500 12px/1.5 Inter,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none}
+#fps b{color:#9fd67a;font-weight:700}#fps[data-how=so] b{color:var(--acc)}#fps[data-how=bad] b{color:#f08a78}#fps i{font-style:normal;margin-left:3px}
+#meter{position:fixed;inset:0;z-index:31;display:grid;place-items:end center;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
+#meter[data-how=end]{place-items:center;background:rgba(10,15,12,.72)}
+#meter .mcard{display:grid;gap:10px;width:min(440px,100%);height:auto;max-height:100%;min-height:0;padding:16px 18px;box-sizing:border-box}
+#meter[data-how=end] .mcard{width:min(720px,100%);grid-template-rows:auto auto minmax(0,1fr) auto}
+#meter h2{margin:0;font:400 22px/1.1 var(--px)}#meter p{margin:0}#meter small{color:var(--mute);font-size:12.5px;line-height:1.4}#meter .mbar{width:100%}
+#meter pre{margin:0;padding:10px 12px;overflow:auto;border-radius:10px;background:rgba(0,0,0,.28);white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 ui-monospace,monospace;user-select:text;-webkit-user-select:text}
+.mline>.mb{flex:none;white-space:nowrap}.tip.on~#fps{display:none}
+.mrow{display:flex;gap:8px}.mrow .mb{flex:1}.mb:disabled{opacity:.45;cursor:default}
+
 /* arriba a la izquierda: reloj y velocidad juntos */
 .top{left:16px;top:16px;display:flex;align-items:center;gap:12px;padding:6px 6px 6px 14px;background:var(--glass-solid)}
 #clock{display:flex;flex-direction:column;line-height:1.1;min-width:9.5em}
@@ -912,11 +924,13 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
   <div class="radial" id="radial" hidden></div>
   <div class="toast glass" id="toast" hidden></div>
   <button class="feat glass" id="feat" hidden aria-live="polite" title="Ver los logros"></button>
+  <div id="fps" data-nolang aria-hidden="true" hidden></div>
   <div class="tooltip" id="tooltip" hidden></div>
   <nav class="toolbar" id="toolbar" aria-label="Herramientas"></nav>
 </main>
+<div id="meter" hidden></div>
 <div class="menu" id="menu" data-screen="load"><div class="mhome"><div class="mtitle"><h1>Wild<em>mote</em></h1></div><div class="mload" id="mload" role="status"><span>Cargando…</span><i></i></div></div></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
-<script type="module" src="src/main.js?v=489" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
+<script type="module" src="src/main.js?v=490" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
 </body>
 </html>
