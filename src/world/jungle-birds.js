@@ -7,10 +7,10 @@
 // · Ninguno de los dos arma nido: usan un hueco en el tronco de un árbol grande. Ahí la hembra empolla y el macho le trae comida.
 // Cada uno es un individuo: su carácter, su memoria (dónde comió, dónde lo asustaron) y lo que decide (ai/critter-brain.js).
 import { rateAt, dislike, outOfPlace, nearestHome } from './habitat.js';
-import { SNAKES } from '../data/snake-kinds.js?v=490';
+import { SNAKES } from '../data/snake-kinds.js?v=491';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=490';
+import { PD, YEAR } from '../core/calendar.js?v=491';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';

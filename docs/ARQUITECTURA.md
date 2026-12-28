@@ -614,6 +614,8 @@ No hay archivos de audio: cada sonido se calcula una vez en un hilo aparte (`wor
 
 `herramientas/prueba.html` mide el rendimiento en el aparato donde se abre, y `node herramientas/rendimiento.mjs` la corre en PC y celulares simulados. Abre el juego en un cuadro con memoria propia, así que no toca los mundos guardados. Usa `__sb`, `spawnAnimal` y `makeRng`: si cambian de nombre, hay que tocarla. Ningún navegador da la temperatura: el calor se deduce de que el mismo trabajo empiece a tardar más.
 
+**Medir desde el juego** (`ui/meter.js`, v490): `frame()` de `main.js` le avisa en cada cuadro cuánto tardaron el mundo y el dibujo; `begin()` devuelve la función que deja vista, velocidad y calidad como estaban. Mientras mide (`meter.busy`) no se guarda solo, no baja la calidad sola y un suceso grande no frena el mundo. El resumen va siempre en español. «Placa» es lo que falta para que la placa de video termine después del código: se sabe leyendo un píxel, que frena, así que no se usa jugando. El lienzo 2D se copia a otro antes de leerlo: si se lee directo, el navegador lo pasa al procesador y queda lento.
+
 En la consola del navegador, `__sb` da acceso a todo: `world`, `grid`, `village`, `clock`, `cam`, `map`, `stats`, `simulate(ticks)`, `summon(x, y)` (un aldeano), `select(entidad, cosa)` y `paint(x, y, radio, tipo)`. `grid.eth` cuenta cuántas veces pasó cada conducta: sirve para encontrar las que nunca se disparan.
 
 `?jugar` en la dirección entra directo a un mundo, sin el menú.

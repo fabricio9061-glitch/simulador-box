@@ -1,15 +1,15 @@
 // Menús del juego: el principal (al abrir), el de pausa (engranaje o Esc), mundo nuevo, mis mundos y opciones.
 // Este módulo solo dibuja y avisa; lo que pasa con la partida lo hace main.js con lo que recibe en `ui`.
-import { iconURL } from './icons.js?v=490';
-import { LANGS, langNow } from '../core/lang.js?v=490';
-import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=490';
-import { ON_BIG } from './annals.js?v=490';
-import { dayText } from '../core/calendar.js?v=490';
-import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress } from '../core/achievements.js?v=490';
-import { medal } from './medals.js?v=490';
-import { list, get, newest, nameFor } from '../core/worlds.js?v=490';
-import { makeIsland, floodIsland, drawIsland } from './island-map.js?v=490';
-import { startPic, PIC_W, PIC_H } from './start-pics.js?v=490';
+import { iconURL } from './icons.js?v=491';
+import { LANGS, langNow } from '../core/lang.js?v=491';
+import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=491';
+import { ON_BIG } from './annals.js?v=491';
+import { dayText } from '../core/calendar.js?v=491';
+import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress } from '../core/achievements.js?v=491';
+import { medal } from './medals.js?v=491';
+import { list, get, newest, nameFor } from '../core/worlds.js?v=491';
+import { makeIsland, floodIsland, drawIsland } from './island-map.js?v=491';
+import { startPic, PIC_W, PIC_H } from './start-pics.js?v=491';
 
 const TOUCH = matchMedia('(pointer:coarse)');
 const FULL = matchMedia('(max-width:700px),(max-height:520px)');              // en el celular los menús ocupan la pantalla entera
@@ -100,7 +100,12 @@ export function buildMenu(el, ui) {
           + line('Cuadros por segundo', s.fps === 30 ? 'Se mueve menos parejo, pero gasta menos batería y calienta menos' : s.fps ? 'Con 30 gasta menos batería y calienta menos' : 'En una pantalla rápida trabaja mucho más y calienta más', seg('fps', s.fps, [[30, '30'], [60, '60'], [0, 'Sin tope']]), true)
           + line('Nubes', 'Las que pasan por encima del mapa', sw('clouds', s.clouds))
           + `<div class="mpc">${line('Tamaño de los menús', '', seg('ui', s.ui, [[100, 'Normal'], [115, 'Grande'], [130, 'Muy grande']]), true)}</div>`
-          + (ui.fullscreen.can ? line('Pantalla completa', '', sw('full', ui.fullscreen.on)) : ''),
+          + (ui.fullscreen.can ? line('Pantalla completa', '', sw('full', ui.fullscreen.on)) : '')
+          + '<h3 class="msub">Cómo anda en este aparato</h3>'
+          + line('Mostrar los FPS', 'Cuadros por segundo y lo que tarda cada uno, en una esquina', sw('showFps', s.showFps))
+          + line('Medir el rendimiento', inGame ? 'Prueba este mundo a varias distancias y velocidades, y arma un resumen para copiar' : 'Entrá a un mundo para poder medir', `<button class="mb main" data-go="meter:short"${inGame ? '' : ' disabled'}>Medir (1 min)</button>`)
+          + line('Prueba de calor', 'Para ver si con el tiempo se frena. Dejá la pantalla prendida', `<button class="mb" data-go="meter:long"${inGame ? '' : ' disabled'}>Medir (10 min)</button>`)
+          + (ui.meter.saved ? line('Última medición', '', '<button class="mb" data-go="meter:last">Ver</button>') : ''),
         sound: () => line('Sonido', TOUCH.matches ? 'Si no se oye nada, fijate que el teléfono no esté en silencio' : 'También con la tecla M', sw('sound', !s.mute))
           + [['volume', 'Volumen general', ''], ['volMusic', 'Música', 'Cambia con la hora, la estación y lo que pasa'], ['volNature', 'Ambiente', 'Mar, viento, lluvia, truenos, fuego y volcanes'], ['volLife', 'Animales y gente', 'Cada uno con su propia voz. Se oyen los que tenés cerca']]
             .map(([k, t, note]) => line(`${t} <b class="mval" data-val-of="${k}">${s[k]}%</b>`, note, `<input type="range" data-opt="${k}" min="0" max="100" step="5" value="${s[k]}" aria-label="${t}">`, true)).join(''),
@@ -189,6 +194,7 @@ export function buildMenu(el, ui) {
     else if (act === 'import') ui.onImport();
     else if (act === 'exit') ui.onExit();
     else if (act === 'quit') ui.desk.salir();
+    else if (act === 'meter') { if (arg === 'last') ui.meter.last(); else ui.meter.run(arg); }
     else if (act === 'folder') ui.desk.abrirCarpeta();
     else if (act === 'defaults') { for (const k in DEFAULTS) if (k !== 'lang') { setSetting(k, DEFAULTS[k]); ui.onSetting(k); } ui.shaders.reset(); show('options', false); }
   }
