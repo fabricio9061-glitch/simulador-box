@@ -8,7 +8,7 @@
 //   veces la foca se vuelve a trepar y la dejan.
 // La ola: cs.wash = { bg (iceberg), c (la foca), who (las que están), st, at, n (olas), dx, dy, wave }. No se guarda: al cargar, la piensan de nuevo.
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=570';
+import { YEAR } from '../core/calendar.js?v=571';
 import { burst } from '../core/fx.js';
 import { FISH_ID } from '../data/foodweb.js';
 import { fed } from './vitals.js';
@@ -23,10 +23,12 @@ import { seaOf, farAt } from './plankton.js';
 import { seaWetAt, openSpot, edgeOf, tileI } from './sea.js';
 import { seaWay } from './whales.js';
 import { coldShore, seaAt } from './cold-shore.js';
-import { bergAt, bergById, radius, rim, hitBerg, depthIn, ICE_KINDS } from './icebergs.js?v=570';
+import { bergAt, bergById, radius, rim, hitBerg, depthIn, ICE_KINDS } from './icebergs.js?v=571';
 import { sealScare, isPup } from './seals.js';
 import { seaOtterScare } from './sea-otters.js';
 import { penguinScare } from './penguins.js';
+import { frenzyStep } from './frenzy.js';
+import { calmOf, FED } from './mad.js';
 
 const DAY = TICKS_PER_DAY, CARRY = 1.4 * YEAR, GROWN = 5 * YEAR;
 const CRUISE = 0.03, CHASE = 0.07, RUSH = 0.085;
@@ -74,7 +76,7 @@ export function orcaTick(w, grid, rng, list, tick, env) {
   if (!all.length) { env.cs.wash = null; return; }
   const pods = new Map(); for (const c of all) { if (!pods.has(c.pod)) pods.set(c.pod, []); pods.get(c.pod).push(c); }
   if (env.cs.wash) washTick(grid, rng, tick, env);
-  for (const pod of pods.values()) { const lead = guide(pod); for (const o of pod) if (!o.gone && !bornStep(o, tick)) { laborStep(grid, rng, o, tick, env); step(w, grid, rng, o, lead, pod, tick, env); } }
+  for (const pod of pods.values()) { const lead = guide(pod); for (const o of pod) if (!o.gone && !bornStep(o, tick)) { if (o.mad && frenzyStep(w, grid, rng, o, tick)) { breathe(o, lead, tick); continue; } laborStep(grid, rng, o, tick, env); step(w, grid, rng, o, lead, pod, tick, env); } }
   apart(grid, all);
 }
 // Nadan cerca, pero nunca una encima de la otra: la que quedó pegada se corre de costado, de a poco. (La cría sí va pegada a su madre.)
@@ -153,6 +155,7 @@ function scout(grid, rng, o) {
 const plenty = (grid, k, n) => { let m = 0; for (const c of grid.critters) if (c.k === k && !c.gone && ++m >= n) return true; return false; };
 // La presa que más conviene. ice: también la foca de un iceberg (para la ola hace falta la familia).
 function target(grid, o, r, env, ice) {
+  if (calmOf(o, env.tick) && (o.vf ?? 1) >= FED) return null;            // en paz: solo por hambre
   const cs = env.cs, tick = env.tick, many = { seal: plenty(grid, 'seal', 4), seaotter: plenty(grid, 'seaotter', 5), penguin: plenty(grid, 'penguin', 5), shark: plenty(grid, 'shark', 3) };
   let best = null, bd = r;
   for (const c of grid.critters) {

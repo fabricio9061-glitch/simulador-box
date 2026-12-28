@@ -9,12 +9,11 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { valueNoise } from './noise.js';
 import { countOf } from '../entities/inventory.js';
-import { treeAt, plantable, SAPLING_TICKS } from './trees.js';
-import { hidesHome } from './drawn-room.js';
+import { hidesHome, treeAt, plantable, SAPLING_TICKS } from './trees.js';
 import { canHerb, herbFree } from './no-overlap.js';
 import { FLOWERS } from './insects.js';
 import { dangerAt } from './danger.js';
-import { plantBurn, charStep } from './cactus-fire.js?v=570';
+import { plantBurn, charStep } from './cactus-fire.js?v=571';
 import { wildCactus, settleDesert } from './desert.js';
 import { awaited } from './torn.js';
 

@@ -2,8 +2,8 @@
 // cada píxel sabe en qué placa cae. Abajo, las placas chicas del borde, que sobresale; al costado, tres o cuatro placas grandes; arriba,
 // las del lomo, a contrapaso. Cada placa creció en anillos: el centro viejo claro, el anillo de afuera oscuro y la juntura honda.
 // Estas dos especies se pintan con el píxel más fino (K por cada uno del cuerpo de body.js): son chicas y las placas no entraban.
-import { put, clamp } from './rig-kit.js?v=570';
-import { tones } from './pixel-light.js?v=570';
+import { put, clamp } from './rig-kit.js?v=571';
+import { tones } from './pixel-light.js?v=571';
 
 export const K = 1.5;
 const frac = v => v - Math.floor(v);

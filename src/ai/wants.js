@@ -7,6 +7,7 @@ import { dareOfC } from './dare.js';
 import { JOBS } from '../systems/ai.js';                           // todas las tareas que hay, con su nombre
 import { WANTS } from './critter-brain.js';
 import { WANT_OF } from './need-words.js';
+import { madOf } from '../world/mad.js';
 import { mindOfC, sensesOf } from '../world/critter-mind.js';
 import { dangerAt } from './mind.js';
 
@@ -37,6 +38,7 @@ export function feelings(c, tick, night) {
   return Object.entries(out).filter(([, s]) => s > 0.02).sort((a, b) => b[1] - a[1]).slice(0, 3);
 }
 export function critterWants(c, tick, night) {
+  if (madOf(c, tick)) return 'tirarse encima de todo lo que ve 100%';
   if (c.wrath && c.wrath.st !== 'back') return c.wrath.st === 'charge' ? 'correr al que se le arrimó 100%' : 'hacerle frente al que se le arrimó 100%';
   const list = Array.isArray(c.why) && c.why.length ? c.why : feelings(c, tick, night);
   return pct(list).map(([k, p]) => `${WANT_OF[k]?.[c.k] ?? WANTS[k] ?? k} ${p}%`).join(' · ');

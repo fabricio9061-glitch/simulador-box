@@ -14,11 +14,12 @@ import { opinion } from '../world/social.js';
 import { nameOf } from '../world/family.js';
 import { burst, floatText } from '../core/fx.js';
 import { mindOf, aName, perceives } from './mind.js';
-import { blowNow, engage, jolt } from '../world/melee.js?v=570';
+import { blowNow, engage, jolt } from '../world/melee.js?v=571';
 import { hurtF, BODY } from './fight.js';
 import { fearFor, handled, idOf, at, aliveX, keyOf, byKey } from './temper.js';
 import { driftE } from './inner.js';
 import { count } from './ethology.js';
+import { madOf } from '../world/mad.js';
 
 const HELP = 11;                                                         // hasta dónde llega a ayudar
 const spot = (w, e) => w.get(e, 'Position'), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -32,12 +33,14 @@ export function attackers(w, tick) {
   const list = [], add = (x, v) => { if (ours(w, v) && far(at(w, x), w.get(v, 'Position')) < 9) list.push({ x: keyOf(x), v }); };
   for (const o of w.query('Species', 'Brain', 'Position', 'Health')) {
     const b = w.get(o, 'Brain'); if (w.has(o, 'Person') || b.asleep || !aliveX(w, o) || (b.retreat && tick < b.retreat.until)) continue;
+    if (madOf(b, tick)) { if (b.mad.foe != null) add(o, b.mad.foe); continue; }   // fuera de sí (world/frenzy.js)
     if (b.ire && (b.job?.type === 'Charge' && !b.job.bluff || tick - (b.gored ?? -1e9) < 90)) add(o, b.ire.foe);
     else if (b.job?.type === 'Hunt' && b.job.target != null && !w.has(b.job.target, 'Carcass')) add(o, b.job.target);
   }
   for (const o of w.query('Critter')) {
     const c = w.get(o, 'Critter'); if (!c || !aliveX(w, c) || (c.z ?? 0) > 1.6) continue;
-    if (c.wrath?.st === 'charge') add(c, c.ire?.foe); else if (c.prey?.e != null && !w.has(c.prey.e, 'Carcass')) add(c, c.prey.e);
+    if (madOf(c, tick)) { if (c.mad.foe != null) add(c, c.mad.foe); }
+    else if (c.wrath?.st === 'charge') add(c, c.ire?.foe); else if (c.prey?.e != null && !w.has(c.prey.e, 'Carcass')) add(c, c.prey.e);
   }
   return (L = { at: tick, w, list }).list;
 }

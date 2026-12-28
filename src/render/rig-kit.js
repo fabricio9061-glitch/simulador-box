@@ -3,8 +3,8 @@
 // trozos de sprite), el borde oscuro, los relojes al azar de cada criatura y el seguimiento de cuánto se movió.
 // Todo mira a la derecha; al dibujar se da vuelta si mira a la izquierda. Una casilla son 32 píxeles del dibujo.
 import { HDPAL } from './critter-art.js';
-import { rgba } from './rig.js?v=570';
-import { lightAndOutline } from './pixel-light.js?v=570';
+import { rgba } from './rig.js?v=571';
+import { lightAndOutline } from './pixel-light.js?v=571';
 
 export const C = HDPAL;
 export const TAU = Math.PI * 2, PI = Math.PI;
@@ -136,6 +136,7 @@ export function fan(bx0, by0, bx1, by1, tx, ty, cols) {
 // El borde: tinta oscura, o amarillo (PICK) si es la criatura elegida; la tinta es parte de la llave del cuadro, así se
 // redibuja en el momento en que se la elige o se la suelta.
 const INK = rgba('#20161a'), PICK = rgba('#f2c94c');
+export const PICK_INK = PICK;
 export function bake(s, key, w, h, paint, rim = null) {
   const ink = s.pick ? PICK : rim ? rgba(rim) : INK;
   if (s.out && s.ink === ink && (s.key === key || s.t - s.bt < 0.9 / (s.fps ?? 30))) return s.out;   // los turnos los reparte pose.js

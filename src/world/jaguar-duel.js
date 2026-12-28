@@ -3,13 +3,15 @@
 // zarpazos hasta que uno se cansa o le duele demasiado. Con qué golpe pega cada uno: ai/fight-moves.js; cómo se ve: render/jaguar-acts.js.
 import { burst, floatText } from '../core/fx.js';
 import { hurtF, DEFENSE, BODY } from '../ai/fight.js';
-import { bout, pickBoth, landed, hugging, HUG } from '../ai/fight-moves.js?v=570';
+import { bout, pickBoth, landed, hugging, HUG } from '../ai/fight-moves.js?v=571';
 import { might, beat } from '../ai/relations.js';
 import { mindOfC } from './critter-mind.js';
+import { tickNow } from '../ai/mind.js';
+import { calmOf, madOf } from './mad.js';
 import { tally } from '../ai/wild-ethology.js';
 
 const FACE = 0.98, FIGHT = 0.96;                                           // a cuántas casillas queda cada uno del otro: FACE, cada uno hasta el medio; FIGHT, los dos juntos
-const free = c => !c.gone && !c.young && !c.cp && !c.wrath && c.s === 'walk' && (c.z ?? 0) < 0.3;
+const free = c => !c.gone && !calmOf(c, tickNow()) && !madOf(c, tickNow()) && !c.young && !c.cp && !c.wrath && c.s === 'walk' && (c.z ?? 0) < 0.3;
 export function startDuel(a, b, tick) {
   const D = { a, b, stage: 'come', from: tick, t: 0, next: 0, hitAt: -99, hit: null, mv: null, did: null, hurt: [0, 0], blows: 0, talk: 70 };
   a.clash = b.clash = D; a.trk = b.trk = false;

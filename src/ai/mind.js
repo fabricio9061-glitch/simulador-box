@@ -11,7 +11,7 @@
 //   Las crías aprenden de la madre (nacen sabiendo lo que ella sabe, un poco más borroso).
 // · Caprichos: unas ganas propias que cambian de a poco (hoy pasea más, mañana se echa a rumiar).
 import { SPECIES } from '../data/species.js';
-import { SNAKES } from '../data/snake-kinds.js?v=570';
+import { SNAKES } from '../data/snake-kinds.js?v=571';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
@@ -76,7 +76,7 @@ export function noiseOf(w, o) {
   if (b?.asleep) return 0.3;
   const job = b?.job, moving = m?.path.length > 0;
   let r = moving ? (m.run ? 7 : 2.4) : 0.6;
-  if (job?.type === 'Rut' || job?.type === 'Protect' || job?.type === 'Charge' || job?.type === 'Threaten' || job?.label === '¡Atacando!') r = 8;   // una pelea
+  if (job?.type === 'Rut' || job?.type === 'Protect' || job?.type === 'Charge' || job?.type === 'Frenzy' || job?.type === 'Threaten' || job?.label === '¡Atacando!') r = 8;   // una pelea
   if (sp.stealth) r *= 0.35;
   else if (job?.type === 'Hunt' && !m?.run) r *= 0.5;                  // acecha: pisa despacio
   else if (m?.sneak && !m.run) r *= 0.4;                               // el cazador agachado, pisando con cuidado

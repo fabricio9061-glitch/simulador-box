@@ -13,7 +13,7 @@
 // solos alrededor de una ballena (world/critters.js: sharkStep).
 //
 // La mesa de cada cadáver, las disputas y los que esperan viven en grid.spoils (no se guardan con la partida).
-import { fighter, pickBoth, landed, hugging, HUG, bout } from './fight-moves.js?v=570';
+import { fighter, pickBoth, landed, hugging, HUG, bout } from './fight-moves.js?v=571';
 import { floatText, burst } from '../core/fx.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -26,6 +26,7 @@ import { bodyFood, FEET } from './reach.js';
 import { kin } from './herd.js';
 import { samePride } from './pride.js';
 import { findPath } from './pathfinding.js';
+import { calmOf } from '../world/mad.js';
 
 // Cuánto impone cada uno (un lobo solo contra un oso no tiene chance; cuatro lobos, sí).
 const HEFT = { lion: 88, dog: 15, cat: 2.5, ratel: 30, polar: 125, bear: 100, jaguar: 75, caiman: 75, boar: 40, wolf: 38, pig: 28, cerdoli: 34, eagle: 11, fox: 10, vulture: 8, snake: 6, viper: 4, cobra: 8, boa: 14, owl: 4, crab: 0.4 };
@@ -76,7 +77,7 @@ function side(w, x, list) {
 }
 // Las ganas de plantarse (0,5: se anima). holds: está parado sobre la presa.
 function nerve(w, x, foe, ratio, car, holds, tick) {
-  const m = mind(w, x), L = learner(w, x);
+  const m = mind(w, x), L = learner(w, x); if (calmOf(L, tick)) return -1;   // en paz: no pelea por la comida, la deja o espera su turno
   return 0.5 + 0.35 * Math.log2(Math.max(0.01, ratio)) + 0.3 * (m.bold - 0.5) + 0.8 * clamp(0.45 - hungerOf(w, x), -0.1, 0.35)
     + (car.own === keyOf(x) ? 0.2 : 0) + (holds ? 0.18 : -0.12) - (L ? 0.3 * fearOf(L, idOf(w, foe), tick) : 0);
 }

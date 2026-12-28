@@ -7,7 +7,7 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
-import { mindOf, remember } from '../ai/mind.js';
+import { mindOf, remember, tickNow } from '../ai/mind.js';
 import { findPath } from '../ai/pathfinding.js';
 import { lifeStage } from '../entities/spawn.js';
 import { SPECIES } from '../data/species.js';
@@ -15,9 +15,13 @@ import { mindOfC, scared } from './critter-mind.js';
 import { nameOf } from './family.js';
 import { bond, foesOf, opinion } from './social.js';
 import { villageById, vidOf } from './kingdoms.js';
-import { capitalOf, kinWord, rankLabel } from './realm.js?v=570';
+import { capitalOf, kinWord, rankLabel } from './realm.js?v=571';
 import { asAnyone, asWalker } from './height.js';
 import { arrivals } from './carried.js';
+import { calmOf, FED, madAbout, madOf } from './mad.js';
+import { at, canRage, comeRound, goMad, stuck } from './frenzy.js';
+import { befriend } from '../ai/temper.js';
+import { FOODWEB } from '../data/foodweb.js';
 
 const TPD = TICKS_PER_DAY, SWAY = TPD, FAR = 140, KEEP = 0.5 * TPD, DOUBT = 8 * TPD, PULL = 4 * TPD;
 // Las ideas, con las palabras que oye. small: también la entienden las criaturas chicas. adult: solo gente grande.
@@ -26,6 +30,7 @@ export const IDEAS = {
   brave: { say: 'Animate', small: true }, careful: { say: 'Tené cuidado', small: true },
   doubt: { say: 'Desconfiá de quien manda', adult: true }, leave: { say: 'Fundá otro pueblo', adult: true },
   peace: { say: 'Hacé las paces', adult: true }, help: { say: 'Juntá comida para todos', adult: true },
+  ease: { say: 'Quedate en paz', small: true }, mad: { say: 'Enloquecé', small: true },   // world/mad.js y world/frenzy.js
 };
 const ROOTED = new Set(['coral', 'clam', 'urchin']);                    // viven pegados al fondo: no pueden ir ni echarse
 const own = (id, k) => hash(id, k.length * 7 + k.charCodeAt(0), 911) - 0.5;
@@ -52,7 +57,11 @@ const foeOf = (w, e) => {
 export function ideasFor(w, root, o) {
   if (!canHear(w, o)) return [];
   const person = o.e != null && w.has(o.e, 'Person'), grown = person && lifeStage(w, o.e) !== 'young', L = grown ? rulerOf(w, root, o.e) : null;
+  const b = holder(w, o), tick = tickNow(), crazy = !!madOf(b, tick);
   return Object.entries(IDEAS).filter(([k, I]) => {
+    if (crazy && k !== 'ease') return false;                              // fuera de sí solo puede oír la voz que lo calma
+    if (k === 'mad') return canRage(w, o);
+    if (k === 'ease') return !calmOf(b, tick) && !(o.c && (ROOTED.has(o.c.k) || o.c.k === 'krill'));
     if (o.e == null) return I.small && !(k === 'rest' && (!o.c.k || ROOTED.has(o.c.k) || o.bug));
     if (I.adult && !grown) return false;
     if (k === 'doubt') return L != null;
@@ -69,8 +78,8 @@ function hearing(w, grid) {
   let L = lists.get(grid);
   if (!L) {                                                              // partida recién abierta: los que ya tenían algo dando vueltas
     L = [];
-    for (const e of w.query('Brain')) if (w.get(e, 'Brain').whisp || w.get(e, 'Brain').doubt || w.get(e, 'Genes')?.sway) L.push({ e });
-    for (const c of [...grid.critters ?? [], ...grid.bugs ?? []]) if (c.sway || c.whisp) L.push({ c });
+    for (const e of w.query('Brain')) { const b = w.get(e, 'Brain'); if (b.whisp || b.doubt || b.mad || b.ease || w.get(e, 'Genes')?.sway) L.push({ e }); }
+    for (const c of [...grid.critters ?? [], ...grid.bugs ?? []]) if (c.sway || c.whisp || c.mad || c.ease) L.push({ c });
     lists.set(grid, L);
   }
   return L;
@@ -107,7 +116,9 @@ function heeds(ctx, o, v) {
   let s = faithOf(w, o) + own(idOf(o), v.k) * 0.16 + (hash(idOf(o), Math.floor(tick / TPD), 913) - 0.5) * 0.24;   // y el humor de ese día
   const less = (d, why) => { if (d > 0) { s -= d; no.push([d, why]); } }, never = why => { s = -9; no.push([9, why]); };
   less(Math.max(0, (b.whispN?.[1] ?? 0) - 1) * 0.1, 'esa voz ya le habló demasiado hoy');
-  if (v.k !== 'rest' && v.k !== 'danger' && v.k !== 'careful') {
+  const crazy = madOf(b, tick);
+  if (crazy && v.k !== 'ease') never('está fuera de sí y no escucha otra cosa');
+  if (!['rest', 'danger', 'careful', 'mad', 'ease'].includes(v.k)) {
     if (n.hunger < 0.25) less(0.4, 'tiene hambre y eso va primero');
     if ((n.thirst ?? 1) < 0.25) less(0.4, 'tiene sed y eso va primero');
   }
@@ -133,6 +144,18 @@ function heeds(ctx, o, v) {
     if (v.to == null || !w.has(v.to, 'Health')) never('ya no hay con quién');
     else { s += 0.1 + (m.social - 0.5) * 0.5; less(Math.max(0, -opinion(w, o.e, v.to)) * 0.3, 'todavía le dura el enojo'); }
   } else if (v.k === 'help') s += 0.12 + (m.social - 0.5) * 0.4 + (m.active - 0.5) * 0.3, less((0.45 - m.active) * 0.5, `hoy está ${ga('perezoso', 'perezosa')}`);
+  else if (v.k === 'mad') {                                                // el hambre, los nervios y la bronca lo dejan al borde; el que quiere a los suyos se resiste
+    const stress = (o.e != null ? Math.max(w.get(o.e, 'Mood')?.stress ?? 0, w.get(o.e, 'Vital')?.stress ?? 0) : o.c.vt?.stress) ?? 0;
+    s += 0.16 + (m.bold - 0.5) * 0.3 + (m.nervous - 0.5) * 0.5 + stress * 0.5 + (n.hunger < 0.3 ? 0.12 : 0) + (b.ire || b.brawl ? 0.12 : 0);
+    less((m.social - 0.5) * 0.4, 'no quiere lastimar a los suyos'); less((0.45 - m.nervous) * 0.4, `es muy ${ga('tranquilo', 'tranquila')} y no se deja llevar`);
+    if (calmOf(b, tick)) less(0.25, 'está en paz y no quiere pelear con nadie');
+    if (o.e != null && holder(w, o).job?.type === 'Labor' || o.c?.lab || o.c?.nb) never('está por tener cría y no piensa en otra cosa');
+  } else if (v.k === 'ease') {                                             // al que está fuera de sí le cuesta más oírla, pero puede
+    s += 0.2 + (m.social - 0.5) * 0.4 - (m.bold - 0.5) * 0.2;
+    if (crazy) less(0.15, 'está tan fuera de sí que no la escuchó');
+    if (n.hunger < 0.25 && FOODWEB[o.e != null ? w.get(o.e, 'Species')?.id : o.c.k]?.level >= 3 && !person) less(0.3, 'tiene que cazar para comer');
+    if (b.ire || b.brawl) less((m.bold - 0.3) * 0.4, 'está con bronca y no quiere aflojar');
+  }
   if (s > 0.5) return { yes: true, why: '' };
   no.sort((a, c) => c[0] - a[0]);
   return { yes: false, why: no[0]?.[0] > 0.06 ? no[0][1] : faithOf(w, o) < 0.42 ? 'desconfía de las voces que no sabe de dónde vienen' : 'prefiere seguir con lo suyo' };
@@ -173,12 +196,36 @@ function accept(ctx, o, v) {
   else if (v.k === 'doubt') { bond(w, o.e, v.to, -0.25, false); b.doubt = { who: v.to, w: Math.round((0.75 + (m.bold - 0.5) * 0.4) * 100) / 100, at: tick }; v.done = true; v.end = 'empezó a desconfiar, y lo va a hablar con los demás'; }
   else if (v.k === 'leave') { const L = (b.leave ??= { w: 0.1, why: [], bad: 0 }); L.w = Math.min(1, L.w + 0.35); b.urge = tick; v.done = true; v.end = 'le dieron ganas de irse, y ahora busca compañía'; }
   else if (v.k === 'help') { const H = (b.hum ??= { y: {} }); H.vow = { what: 'comida', until: tick + TPD, task: 'gatherer', or: 'farmer', by: 'una voz' }; b.task = 'gatherer'; b.nextThink = tick; }
+  else if (v.k === 'mad') { v.until = goMad(w, o, tick).until; madAbout(tick); }
+  else if (v.k === 'ease') { settle(w, o, tick); v.until = b.ease.until; }
   if (o.e != null) b.nextThink = Math.min(b.nextThink ?? tick, tick);
+}
+// Se queda en paz por un día: suelta la bronca, la pelea y la presa que venía siguiendo. Si estaba fuera de sí, se le pasa ahí mismo.
+function settle(w, o, tick) {
+  const b = holder(w, o); if (b.whisp) b.whisp.cured = !!madOf(b, tick);
+  comeRound(w, o, tick, true);
+  b.ire = null; b.brawl = null; b.stand = null; b.ease = { at: tick, until: tick + TPD };
+  if (o.e == null) { if (o.c.vt) o.c.vt.stress = Math.min(o.c.vt.stress ?? 0, 0.1); if (o.c.s === 'stalk' || o.c.s === 'hunt') o.c.prey = null; return; }
+  const M = w.get(o.e, 'Mood'), V = w.get(o.e, 'Vital'); if (M) { M.break = null; M.stress = Math.min(M.stress, 0.15); } if (V) V.stress = Math.min(V.stress ?? 0, 0.1);
+}
+// El que está en paz le cae bien a los que tiene cerca: la gente se encariña y los animales se acostumbran a él.
+function kindly(ctx, o, tick) {
+  const { w, grid } = ctx, x = o.e ?? o.c, p = at(w, x), person = o.e != null && w.has(o.e, 'Person'); if (!p) return;
+  for (const e of w.query('Brain', 'Position', 'Health')) {
+    const q = w.get(e, 'Position'), dx = q.x - p.x, dy = q.y - p.y; if (e === o.e || dx * dx + dy * dy > 12 || w.has(e, 'Carcass')) continue;
+    if (w.has(e, 'Person')) { if (person) { bond(w, e, o.e, 0.05); const S = w.get(e, 'Mood'); if (S) S.stress = Math.max(0, S.stress - 0.02); } else befriend(w, x, e, tick); }
+    else { befriend(w, x, e, tick); const V = w.get(e, 'Vital'); if (V?.stress) V.stress = Math.max(0, V.stress - 0.03); }
+  }
+  for (const c of grid.critters ?? []) if (c !== o.c && !c.gone && c.mi && Math.abs(c.x - p.x) < 3.5 && Math.abs(c.y - p.y) < 3.5) befriend(w, x, c, tick);
 }
 const finish = (w, o, v, tick, end, d = 0) => { v.done = true; v.end = end; v.until = tick + KEEP; if (d) trust(w, o, d); };
 // En qué anda lo que aceptó: si ya está, si no pudo o si salió lastimado por hacerle caso.
 function follow(ctx, o, v) {
   const { w, tick } = ctx, b = holder(w, o), hp = o.e != null ? w.get(o.e, 'Health').hp / w.get(o.e, 'Health').max : o.c.vh ?? 1, F = femOf(w, o);
+  if (v.k === 'mad') {
+    if (!madOf(b, tick)) { const n = b.mad?.n ?? 0; finish(w, o, v, tick, n ? (F ? `se le pasó: quedó agotada y confundida después de atacar a ${n}` : `se le pasó: quedó agotado y confundido después de atacar a ${n}`) : F ? 'se le pasó: quedó agotada y confundida' : 'se le pasó: quedó agotado y confundido', -0.1); }
+    return;
+  }
   if (hp < v.hp - 0.15 && v.k !== 'rest' && v.k !== 'help') { finish(w, o, v, tick, `salió ${F ? 'lastimada' : 'lastimado'} y ya no confía tanto en la voz`, -0.2); return; }
   if (v.k === 'rest') {
     const energy = o.e != null ? w.get(o.e, 'Needs').energy : o.c.ve ?? 1, down = o.e != null ? b.asleep : b.want === 'Rest' || b.want === 'Sleep';
@@ -190,10 +237,10 @@ function follow(ctx, o, v) {
     if (H?.fight?.made && H.fight.at >= v.at) finish(w, o, v, tick, 'hicieron las paces', 0.08);
     else if (v.to == null || !w.has(v.to, 'Health') || tick >= v.until) finish(w, o, v, tick, 'no encontró el momento');
     else if (v.asked) finish(w, o, v, tick, 'pidió perdón y no alcanzó', -0.08);
-  } else if (tick >= v.until) finish(w, o, v, tick, { brave: 'ya se le pasó', careful: 'ya se le pasó', help: 'juntó comida para todos' }[v.k] ?? 'no llegó', v.k === 'go' ? -0.05 : 0.05);
+  } else if (tick >= v.until) finish(w, o, v, tick, { brave: 'ya se le pasó', careful: 'ya se le pasó', help: 'juntó comida para todos', ease: 'pasó un día en paz' }[v.k] ?? 'no llegó', v.k === 'go' ? -0.05 : 0.05);
 }
 const BUSY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Defend', 'Rescue', 'Extinguish', 'FishBoat', 'WhaleHunt', 'Umiak', 'Raid', 'Breakdown']);
-// Cada 5 pasos. Devuelve lo que contestaron: [{ o, k, yes, why }], para el aviso.
+// Cada 5 pasos. Devuelve lo que contestaron: [{ o, k, yes, why, cured: lo sacó de la locura }], para el aviso.
 export function whisperSystem(ctx) {
   const { w, grid, tick } = ctx, L = hearing(w, grid), out = [];
   for (const c of arrivals('voice', w)) if (!L.some(q => q.c === c)) L.push({ c });
@@ -201,18 +248,23 @@ export function whisperSystem(ctx) {
   for (let i = L.length - 1; i >= 0; i--) {
     const o = L[i]; if (!alive(w, o) && !(o.c?.gone && o.c.inside)) { L.splice(i, 1); continue; }
     const b = holder(w, o), g = o.e != null ? w.get(o.e, 'Genes') : o.c, v = b.whisp;
+    if (b.mad) {                                                        // fuera de sí: hasta que se le pasa
+      if (b.mad.over == null) { if (tick >= b.mad.until) comeRound(w, o, tick); else madAbout(tick); }
+      else if (!b.mad.o && tick > b.mad.over + KEEP) b.mad = undefined;
+    }
+    if (b.ease) { if (tick >= b.ease.until) b.ease = undefined; else if (tick % 100 === 0 && !b.asleep && !b.inside && !o.c?.away) kindly(ctx, o, tick); }
     if (g?.sway && tick >= g.sway[2]) g.sway = undefined;             // nunca delete: deja lenta a la criatura (shapes.js)
     if (b.doubt && !(doubtOf(b, b.doubt.who, tick) > 0 && w.has(b.doubt.who, 'Leader'))) delete b.doubt;
     if (b.doubt && tick % 20 === 0) mutter(ctx, o.e);
-    if (!v) { if (!g?.sway && !b.doubt) L.splice(i, 1); continue; }
+    if (!v) { if (!g?.sway && !b.doubt && !b.mad && !b.ease) L.splice(i, 1); continue; }
     if (v.yes == null) {
       if (tick < v.think) continue;
-      const asleep = b.asleep || b.inside, busy = o.e != null && (BUSY.has(b.job?.type) || w.get(o.e, 'Mover')?.aloft || b.canoe != null);
+      const asleep = b.asleep || b.inside || b.inDen && !madOf(b, tick), busy = o.e != null && (BUSY.has(b.job?.type) || w.get(o.e, 'Mover')?.aloft || b.canoe != null) || v.k === 'mad' && !!o.c && stuck(o.c);
       if ((asleep || busy || o.c?.aloft) && tick < v.at + TPD) { v.wait = asleep ? 'sleep' : 'busy'; continue; }   // dormido o en un apuro no contesta: después
       delete v.wait;
       const A = heeds(ctx, o, v); v.yes = A.yes; v.why = A.why; v.when = tick;
       if (A.yes) accept(ctx, o, v); if (!A.yes || v.done) v.until = tick + KEEP;
-      out.push({ o, k: v.k, yes: A.yes, why: A.why });
+      out.push({ o, k: v.k, yes: A.yes, why: A.why, cured: v.cured });
     } else if (v.yes && !v.done) follow(ctx, o, v);
     else if (tick >= v.until) b.whisp = null;
   }
@@ -269,7 +321,7 @@ function mutter(ctx, e) {
 export const urgeOf = (b, tick) => (b?.urge != null ? Math.max(0, 0.4 * (1 - (tick - b.urge) / PULL)) : 0);
 
 // ---- en palabras ----
-const DOING = { go: 'va para allá', danger: 'se aleja de ahí', rest: 'busca dónde descansar', brave: 'por un día se anima a más', careful: 'por un día anda con más cuidado', peace: 'va a buscar a esa persona', help: 'junta comida para el pueblo' };
+const DOING = { go: 'va para allá', danger: 'se aleja de ahí', rest: 'busca dónde descansar', brave: 'por un día se anima a más', careful: 'por un día anda con más cuidado', peace: 'va a buscar a esa persona', help: 'junta comida para el pueblo', mad: 'está fuera de sí y se le tira a todo', ease: 'por un día no ataca a nadie' };
 export function voiceStatus(w, o) {
   const v = holder(w, o)?.whisp; if (!v) return null;
   const say = IDEAS[v.k].say;
@@ -282,7 +334,7 @@ export function voiceThought(w, o, tick) {
   if (v.yes == null) return v.wait ? '' : 'Escuché algo adentro de mi cabeza. ¿Quién me habla?';
   if (tick - v.when > 500 && (v.done || !v.yes)) return '';
   if (!v.yes) return 'Una voz me dijo algo. No le voy a hacer caso.';
-  return { go: v.done ? 'Vine hasta acá porque algo me lo dijo.' : 'No sé por qué, pero siento que tengo que ir para allá.', danger: 'Algo me dice que acá no estoy a salvo.', rest: 'Tenía razón esa voz: me hace falta descansar.', brave: 'Hoy me animo a más.', careful: 'Hoy mejor ando con cuidado.', doubt: 'No sé si puedo confiar en quien nos manda.', leave: '¿Y si empezamos de nuevo en otro lado?', peace: 'Ya está, no quiero seguir en pelea.', help: 'Voy a juntar comida, que alcance para todos.' }[v.k] ?? '';
+  return { go: v.done ? 'Vine hasta acá porque algo me lo dijo.' : 'No sé por qué, pero siento que tengo que ir para allá.', danger: 'Algo me dice que acá no estoy a salvo.', rest: 'Tenía razón esa voz: me hace falta descansar.', brave: 'Hoy me animo a más.', careful: 'Hoy mejor ando con cuidado.', doubt: 'No sé si puedo confiar en quien nos manda.', leave: '¿Y si empezamos de nuevo en otro lado?', peace: 'Ya está, no quiero seguir en pelea.', help: 'Voy a juntar comida, que alcance para todos.', mad: v.done ? '¿Qué hice? No me acuerdo de nada.' : '¡No puedo parar! ¡Que nadie se me acerque!', ease: 'Hoy no quiero pelear con nadie.' }[v.k] ?? '';
 }
 // Renglones para «Qué piensa»: cuánto cree en la voz y de quién desconfía.
 export function voiceText(w, o, tick) {

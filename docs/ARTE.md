@@ -30,7 +30,8 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, u
 | Desde qué zoom se usa el arte de cerca | 2,5 (`HD_Z`) | `render/hd.js` |
 | Criaturas respecto de los edificios | 0,5 de cerca y 0,7 de lejos (`BODY`, `BODY_FAR`) | `render/hd.js` |
 | Tamaño de cada especie chica | tabla `SIZE` | `render/critters.js` |
-| Tamaño de cada especie grande | `scale` | `data/species.js` |
+| Tamaño de cada especie grande | `scale` | `data/species.js` y los demás de `data/` |
+| De metros a puntos | unos 16 puntos por metro (una persona, 27 de alto). De 1 a 3 m, tal cual; más grandes se achican (elefante 69 de largo, ballena 140) y los de menos de 1 m se agrandan: 16 × largo^0,55, hasta una vez y media más | `herramientas/fauna/fila.mjs` los mide a todos |
 | Aldeanos | 32x32 | `render/rig-human.js` |
 | Animales grandes | 32x24 | `render/beasts.js` |
 | Casas y talleres (castillo) | 64x64, pie en la fila 58 (96x96, pie en la 88) | `render/houses.js` |
@@ -45,6 +46,9 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, u
 | Hormiguero / madriguera / osera | 4 / 5 / 11 puntos de alto (el hormiguero, unos 7 de ancho: menos de una casilla) | `gather` en `render/diggings.js` |
 
 - Todos los píxeles del mismo tamaño en pantalla: no agrandar un dibujo chico para que combine.
+![La fila de todos los animales, antes y ahora, v571](img/tamanos-antes-y-ahora.png)
+
+- **Un animal nuevo se mira en la fila** antes de subirlo: `node herramientas/fauna/fila.mjs /tmp/fila` lo mide y `herramientas/fauna/lamina.py` arma la lámina. Tiene que quedar en su orden: el largo cuenta la cola.
 - Los animales se dibujan de costado mirando a la **derecha**; el juego los da vuelta.
 - Los edificios van en tres cuartos: frente con luz, costado en sombra.
 - Las crías tienen cuerpo de bebé (cabeza grande, cuerpo corto), no son el adulto achicado. Se salvan peces, tiburones, cangrejos y víboras, que de verdad nacen parecidos al adulto.
@@ -264,7 +268,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 - Una explosión son bolas que se inflan, se enfrían (blanco, amarillo, naranja, rojo) y terminan en humo tibio, nunca gris puro. El punto es el del suelo (8 por casilla) y va a 16 cuadros por segundo. El polvo corre al ras en una franja despareja, no en bolas sueltas.
 - La tierra radiactiva es ceniza `#8d8672` partida en placas, con musgo `#949c3e`. Los árboles son los que había, secos y color óxido. Nada de verde flúor: lo que brilla son pocas motas, de noche.
-- Lo que le crece (v339, `src/render/waste-life.js`): costra negra fina y cortada (si es maciza parece un animal echado), setas, hojarasca óxido y ajenjo gris verdoso de 2 a 5 tallos de distinto alto, corridos de la grilla (parejos parecen una cerca). Las hojas `sickly` son ralas y amarillentas; el pino `forked` no tiene punta. La peste (v529) usa lo mismo: el cuerpo se pone pálido y verdoso y le salen manchas moradas. Desde la v563 se nota de a poco desde que empieza la fiebre (18 %) y crece en cuatro pasos; además el enfermo tiembla de a ratos, baja la cabeza y entrecierra los ojos (`feverish` en `critters.js` para los chicos). Los que se dibujan de frente no se inclinan.
+- Lo que le crece (v339, `src/render/waste-life.js`): costra negra fina y cortada (si es maciza parece un animal echado), setas, hojarasca óxido y ajenjo gris verdoso de 2 a 5 tallos de distinto alto, corridos de la grilla (parejos parecen una cerca). Las hojas `sickly` son ralas y amarillentas; el pino `forked` no tiene punta. La peste (v529) usa lo mismo: el cuerpo se pone pálido y verdoso y le salen manchas moradas. Desde la v563 se nota de a poco desde que empieza la fiebre (18 %) y crece en cuatro pasos; además el enfermo tiembla de a ratos, baja la cabeza y entrecierra los ojos (`feverish` en `critters.js` para los chicos). Los que se dibujan de frente no se inclinan. Bajo el agua (v569) las manchas van pegadas al cuerpo, no al cuadro (`blight.js`): un cuerpo que gira las haría resbalar. En una piel oscura son claras con el borde oscuro, porque lo morado no se ve.
 - Las marcas de los animales (v339, `src/render/marks.js`) son una mezcla sobre el dibujo terminado: manchas blancas, oscuro, blanco entero, pelado. No hay que dibujar cada especie de nuevo.
 - `snag` es el árbol pelado sin nieve; `bare` lleva nieve y es solo para la tierra nevada.
 
@@ -316,7 +320,9 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - **Cabeza:** se diseña en píxeles finales y no se achica con la especie, para que ojo, hocico y oreja se lean siempre. Rasgo propio de cada una: antifaz del lobo, colmillo del jabalí, cuernos, astas, cresta.
 - **Cerdolí** (v338): entre el jabalí y el cerdo en todo. Cuerpo panzón con crin corta solo en la cruz, oreja caída chica, jeta rosada apagada, pezuña oscura, colmillo chico el macho. Pelo `#7a5d4c`, `#66503f`, `#8c6c5a` o `#58463c`; algo más de la mitad tiene manchas `#c8a08c` mezcladas con su color.
 - **De lejos y en los íconos,** el mismo cuerpo: `beastFrame` y `portrait`, a la mitad (`half`). No dibujar aparte un ícono de una especie que ya tiene cuerpo.
-- **Nadando:** se corta el cuerpo a la altura del agua (`swimCut`) y se suman ondas cortadas, no un anillo entero.
+- **En el agua** (`render/wade.js`, v567; el dueño: "pasan flotando el agua ???"): el cuerpo baja tantos puntos como se hunde, de la superficie para abajo se ve apagado (`fadeRows`, `putSunk`), sin sombra, y alrededor van ondas cortadas (`ripples`), nunca un anillo entero. Vadeando, hasta 8 puntos según la distancia a la orilla (`wadeRows`); si el agua le llega a la cadera ya no hace pie y nada: afuera quedan la cabeza, el cuello y la línea del lomo (`swimCut`; en los chicos, `FLOAT`). Entra y sale de a poco (`ease`).
+
+![Cruzando la crecida, antes y desde la v567; abajo, nadando](img/cruzar-el-agua.jpg)
 
 ### Aves, agua e insectos (v247)
 
