@@ -8,10 +8,11 @@
 //   veces la foca se vuelve a trepar y la dejan.
 // La ola: cs.wash = { bg (iceberg), c (la foca), who (las que están), st, at, n (olas), dx, dy, wave }. No se guarda: al cargar, la piensan de nuevo.
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=541';
+import { YEAR } from '../core/calendar.js?v=543';
 import { burst } from '../core/fx.js';
 import { FISH_ID } from '../data/foodweb.js';
 import { fed } from './vitals.js';
+import { onBirth, labor, laborStep, bornStep } from './critter-birth.js';
 import { die, attacked } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
@@ -22,7 +23,7 @@ import { seaOf, farAt } from './plankton.js';
 import { seaWetAt, openSpot, edgeOf, tileI } from './sea.js';
 import { seaWay } from './whales.js';
 import { coldShore, seaAt } from './cold-shore.js';
-import { bergAt, bergById, radius, rim, hitBerg, depthIn, ICE_KINDS } from './icebergs.js?v=541';
+import { bergAt, bergById, radius, rim, hitBerg, depthIn, ICE_KINDS } from './icebergs.js?v=543';
 import { sealScare, isPup } from './seals.js';
 import { seaOtterScare } from './sea-otters.js';
 import { penguinScare } from './penguins.js';
@@ -62,13 +63,18 @@ function go(grid, o, tx, ty, v, tick, R = v > 0.05 ? 0.7 : 1.4) {
 }
 const near = (grid, rng, x, y, r) => openSpot(grid, rng, 2, [x, y], r);
 
+onBirth('orca', (grid, rng, f, tick) => {
+  const k = newOrca(rng() < 0.5 ? 'M' : 'F', f.x - f.hx * 0.8, f.y - f.hy * 0.8, rng, { young: true, mom: f, pod: f.pod, L: f.L, born: tick, sz: 0.45, vf: 0.8, air: 0.28, dp: f.dp ?? 0.2, par: [mind(f), { mi: Array.from({ length: 5 }, () => Math.round(rng() * 100) / 100), gen: f.gen ?? 0 }] });
+  grid.critters.push(k); return k;
+}, (grid, rng, f, tick, env) => env.news?.('Nació una orca: toda la familia la cuida'));
+
 // ---- cada paso, toda la familia ----
 export function orcaTick(w, grid, rng, list, tick, env) {
   const all = []; for (const c of list) if (c.k === 'orca' && !c.gone && !c.aloft && !c.away) all.push(c);
   if (!all.length) { env.cs.wash = null; return; }
   const pods = new Map(); for (const c of all) { if (!pods.has(c.pod)) pods.set(c.pod, []); pods.get(c.pod).push(c); }
   if (env.cs.wash) washTick(grid, rng, tick, env);
-  for (const pod of pods.values()) { const lead = guide(pod); for (const o of pod) if (!o.gone) step(w, grid, rng, o, lead, pod, tick, env); }
+  for (const pod of pods.values()) { const lead = guide(pod); for (const o of pod) if (!o.gone && !bornStep(o, tick)) { laborStep(grid, rng, o, tick, env); step(w, grid, rng, o, lead, pod, tick, env); } }
   apart(grid, all);
 }
 // Nadan cerca, pero nunca una encima de la otra: la que quedó pegada se corre de costado, de a poco. (La cría sí va pegada a su madre.)
@@ -310,9 +316,7 @@ export function orcaDay(grid, rng, list, tick, env, cs) {
     if (f.sex !== 'F' || f.young || f.s === 'beached') continue;
     if (f.preg != null) {
       if (tick - f.preg < CARRY || !seaWetAt(grid, f.x, f.y)) continue;
-      const k = newOrca(rng() < 0.5 ? 'M' : 'F', f.x - f.hx * 0.8, f.y - f.hy * 0.8, rng, { young: true, mom: f, pod: f.pod, L: f.L, born: tick, sz: 0.45, vf: 0.8, air: 0.5, par: [mind(f), { mi: Array.from({ length: 5 }, () => Math.round(rng() * 100) / 100), gen: f.gen ?? 0 }] });
-      if (!seaWetAt(grid, k.x, k.y)) { k.x = f.x; k.y = f.y; }
-      list.push(k); f.preg = null; f.calved = tick; news ??= 'Nació una orca: toda la familia la cuida';
+      f.preg = null; f.calved = tick; labor(f, tick);
       continue;
     }
     const pod = all.filter(c => c.pod === f.pod), age = tick - (f.born ?? 0);

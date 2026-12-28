@@ -6,16 +6,17 @@
 // por año, que viaja colgada del lomo de la madre hasta el año siguiente. Si hay poca comida,
 // los flacos pasan hambre. Si la tropa crece mucho, algunos jóvenes se van a formar otra en otro bosque.
 import { rateAt, outOfPlace, goalOf, goingHome } from './habitat.js';
-import { SNAKES } from '../data/snake-kinds.js?v=541';
+import { SNAKES } from '../data/snake-kinds.js?v=543';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { plantOf, eatFallen, fallenNear } from './harvest.js';
 import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=541';
+import { PD, YEAR } from '../core/calendar.js?v=543';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
+import { onBirth, labor } from './critter-birth.js';
 import { B, isWood } from './biomes.js';
 import { clamp, perchOf } from './critters.js';
 import { treeAt } from './trees.js';
@@ -506,6 +507,8 @@ export function monkeyScare(grid, rng, c, from) {
 }
 
 // Una vez por día: crías, destete, tropas que se parten, vejez.
+onBirth('monkey', (grid, rng, f, tick) => { const c = newMonkey(rng, f.troop, f.x, f.y, f.z + 0.28, { young: true, mom: f, born: tick, vf: 0.8, s: 'ride' }); grid.critters.push(c); return c; },
+  (grid, rng, f, tick, env) => env.news?.('Nació un monito: viaja colgado del lomo de su madre'));
 export function monkeyDay(w, grid, rng, list, tick, env, cs) {
   const all = list.filter(c => c.k === 'monkey' && !c.gone);
   cs.troops = (cs.troops ?? []).filter(T => all.some(c => c.troop === T.id));   // tropas que se quedaron sin monos
@@ -522,8 +525,7 @@ export function monkeyDay(w, grid, rng, list, tick, env, cs) {
     const mates = all.some(m => m.sex === 'M' && !m.young && m.troop === f.troop), troop = all.filter(c => c.troop === f.troop).length;
     if (!mates || (f.vf ?? 0.6) < 0.5 || breedBlockC(f) || all.some(c => c.mom === f) || rng() > 0.8 * Math.max(0, 1 - all.length / Math.max(1, room))) continue;
     if (troop >= TROOP_MAX + 2) continue;
-    list.push(newMonkey(rng, f.troop, f.x, f.y, f.z + 0.28, { young: true, mom: f, born: tick, vf: 0.8, s: 'ride' }));
-    news ??= 'Nació un monito: viaja colgado del lomo de su madre';
+    labor(f, tick);
   }
   if (phase === 2 && sd === PD[2]) for (const T of cs.troops ?? []) {      // la tropa se parte: unos jóvenes se van a otro bosque
     const mem = all.filter(c => c.troop === T.id && !c.mom);

@@ -11,9 +11,10 @@ import { INCUBATE, atNest, waitsFood } from './brood.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { packDrink } from './drinking.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=541';
+import { PD, YEAR } from '../core/calendar.js?v=543';
 import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
+import { onBirth, labor } from './critter-birth.js';
 import {
   clamp, coastOf, duckLake, frogLake, duckCap, waterNear, ringOf, waterBeside, pointIn, perchOf, owlHome, eagleHome,
   spawnDucks, liveHills, newAnteater, colony, newBat, OWL_RANGE,
@@ -407,19 +408,16 @@ function sharkDay(grid, rng, list, tick, env, cs) {
   if (!sharks.length) return null;
   if (env.phase === 0 && env.sd === PD[0]) for (const c of sharks) if (c.young && tick - (c.born ?? 0) > YEAR * 0.75) c.young = false;
   if (env.phase !== 0 || env.sd !== PD[2] || !sharks.some(c => c.sex === 'M' && !c.young)) return null;
-  let born = 0;
   for (const f of sharks) {
     if (f.sex !== 'F' || f.young || f.bredYear === env.year) continue;
     f.bredYear = env.year;
     if ((f.vf ?? 0.6) < 0.5 || breedBlockC(f) || rng() < (tick - (f.met ?? -1e9) < 3 * TICKS_PER_DAY ? 0.2 : 0.6)) continue;   // crían despacio: más si se encontraron con el macho estos días
-    const L = grid.lakes[f.L];
-    for (let k = 0, n = 1 + (rng() < 0.5 ? 1 : 0); k < n && L; k++) {
-      const p = waterNear(grid, L, f.x, f.y, 3, rng) ?? [f.x, f.y];
-      list.push(newShark(L, p[0], p[1], rng() < 0.5 ? 'M' : 'F', rng, { young: true, born: tick, vf: 0.8 })); born++;
-    }
+    if (grid.lakes[f.L]) labor(f, tick, 1 + (rng() < 0.5 ? 1 : 0));
   }
-  return born ? `Nacieron ${born} tiburoncitos cerca de la costa` : null;
+  return null;
 }
+onBirth('shark', (grid, rng, f, tick) => { const L = grid.lakes[f.L]; if (!L) return null; const c = newShark(L, f.x, f.y, rng() < 0.5 ? 'M' : 'F', rng, { young: true, born: tick, vf: 0.8 }); grid.critters.push(c); return c; },
+  (grid, rng, f, tick, env) => env.news?.('Nacieron tiburoncitos cerca de la costa'));
 
 // Oso hormiguero: una cría por año, que viaja montada en el lomo de la madre hasta que crece.
 function anteaterDay(grid, rng, list, tick, env) {
@@ -435,12 +433,14 @@ function anteaterDay(grid, rng, list, tick, env) {
     f.bredYear = env.year;
     if ((f.vf ?? 0.6) < 0.45 || breedBlockC(f) || all.some(c => c.mom === f)) continue;
     if (!all.some(m => m.sex === 'M' && !m.young && Math.hypot(m.x - f.x, m.y - f.y) < 90)) continue;
-    list.push(newAnteater(grid, rng, f.x, f.y, { young: true, mom: f, sex: rng() < 0.5 ? 'M' : 'F', born: tick, vf: 0.8, z: 0.24 }));
-    news ??= 'Nació un osito hormiguero: viaja montado en el lomo de su madre';
+    labor(f, tick);
   }
   return news;
 }
+onBirth('anteater', (grid, rng, f, tick) => { const c = newAnteater(grid, rng, f.x, f.y, { young: true, mom: f, sex: rng() < 0.5 ? 'M' : 'F', born: tick, vf: 0.8, z: 0.24 }); grid.critters.push(c); return c; },
+  (grid, rng, f, tick, env) => env.news?.('Nació un osito hormiguero: viaja montado en el lomo de su madre'));
 
+onBirth('bat', (grid, rng, m, tick) => { const c = newBat(grid, m.cave, rng, { young: true, mom: m, born: tick, par: [snapP(m), snapP(m.mate?.mi ? m.mate : m)], vf: 0.9 }); grid.critters.push(c); return c; }, (grid, rng, m) => { m.mate = null; });
 // ---- murciélagos: la colonia de cada cueva, al amanecer ----
 // Comen solo lo que atraparon, uno por uno (critters.js). Una vez por año nace una cría por hembra
 // sin comer y al despertar faltan algunos (más si llegaron flacos).
@@ -460,8 +460,7 @@ export function batDay(grid, rng, env, cs) {
       let pups = 0;
       for (const m of here) {
         if (m.sex !== 'F' || m.young || (m.vf ?? 0) < 0.5 || breedBlockC(m) || here.length + pups >= BAT_MAX || !dads.length) continue;
-        const dad = dads[Math.floor(rng() * dads.length)];
-        grid.critters.push(newBat(grid, k, rng, { young: true, mom: m, born: env.tick, par: [snapP(m), snapP(dad)], vf: 0.9 })); pups++;
+        m.mate = dads[Math.floor(rng() * dads.length)]; labor(m, env.tick + Math.floor(rng() * 1500)); pups++;   // cada una a su hora, colgada en la cueva
       }
       if (pups >= 2) news ??= `Nacieron ${pups} murcielaguitos en la ${c.name ?? 'cueva'}`;
     }

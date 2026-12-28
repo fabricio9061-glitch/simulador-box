@@ -5,48 +5,50 @@
 import { isPup } from '../world/seals.js';
 import { seaAt } from '../world/cold-shore.js';
 import { tucked } from '../world/scorpions.js';
-import { drawTongue } from './chameleon-body.js?v=541';
-import { drawBeds } from './hedgehog-body.js?v=541';
-import { tunnelled, drawHills, moleWater, SOAK } from './mole-body.js?v=541';
+import { drawTongue } from './chameleon-body.js?v=543';
+import { drawBeds } from './hedgehog-body.js?v=543';
+import { tunnelled, drawHills, moleWater, SOAK } from './mole-body.js?v=543';
 import { inEarth } from '../world/star-mole.js';
-import { markOf } from './marks.js?v=541';
+import { markOf } from './marks.js?v=543';
 import { spreadOut } from './spread.js';
-import { TILE } from './terrain-render.js?v=541';
+import { TILE } from './terrain-render.js?v=543';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { depthAt } from './water.js?v=541';
-import { critterRig, putRig, putSunk, sear, KID } from './critter-rig.js?v=541';
-import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=541';
+import { depthAt } from './water.js?v=543';
+import { critterRig, putRig, putSunk, sear, KID } from './critter-rig.js?v=543';
+import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=543';
 import { searNow } from '../world/sear.js';
-import { fishFrame } from './fish.js?v=541';
-import { drawLeap, drawFlop } from './fish-leap.js?v=541';
-import { flooded } from './nests.js?v=541';
-import { drawFishNests, fishMarks } from './fish-nests.js?v=541';
-import { lookOf, fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=541';
-import { swimChain, paintSwimmer } from './swimmers.js?v=541';
-import { owns } from './pointed.js?v=541';
+import { arriving, dampC, pushing } from '../world/critter-birth.js';
+import { wetCoat } from './birth-art.js?v=543';
+import { fishFrame } from './fish.js?v=543';
+import { drawLeap, drawFlop } from './fish-leap.js?v=543';
+import { flooded } from './nests.js?v=543';
+import { drawFishNests, fishMarks } from './fish-nests.js?v=543';
+import { lookOf, fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=543';
+import { swimChain, paintSwimmer } from './swimmers.js?v=543';
+import { owns } from './pointed.js?v=543';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TAD_LEGS, LEAP, FISH_SP } from '../world/pond-life.js';
-import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=541';
+import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=543';
 import { perchOf } from '../world/critters.js';
 import { cliffPerch } from '../world/vultures.js';
-import { drawLilies } from './lilies.js?v=541';
+import { drawLilies } from './lilies.js?v=543';
 import { padBy } from '../world/lilies.js';
-import { drawOrca } from './orca.js?v=541';
-import { drawBergs } from './icebergs.js?v=541';
-import { drawLogs } from './ice-camp.js?v=541';
-import { drawIsles } from './ice-isle.js?v=541';
-import { drawLavaOnIce } from './lava.js?v=541';
-import { footing } from './shore-hop.js?v=541';
+import { drawOrca } from './orca.js?v=543';
+import { drawBergs } from './icebergs.js?v=543';
+import { drawLogs } from './ice-camp.js?v=543';
+import { drawIsles } from './ice-isle.js?v=543';
+import { drawLavaOnIce } from './lava.js?v=543';
+import { footing } from './shore-hop.js?v=543';
 import { isleAt } from '../world/ice-isle.js';
-import { onIce } from '../world/icebergs.js?v=541';
-import { drawCorals } from './coral-body.js?v=541';
-import { drawSeaOtter, drawShells } from './sea-otter-body.js?v=541';
-import { drawOctopus, drawOctopuses, octoUnder } from './octopus-body.js?v=541';
-import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=541';
+import { onIce } from '../world/icebergs.js?v=543';
+import { drawCorals } from './coral-body.js?v=543';
+import { drawSeaOtter, drawShells } from './sea-otter-body.js?v=543';
+import { drawOctopus, drawOctopuses, octoUnder } from './octopus-body.js?v=543';
+import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=543';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
 // La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.
@@ -238,7 +240,7 @@ export function sortedNear(grid, c, cam, vw, vh) {                         // la
   if (!inSight(cam, TILE * cam.z, vw, vh, c.x, c.y, c.z ?? 0)) { c.rx = null; return false; }
   return sortedCritter(grid, c);
 }
-export const sortedCritter = (grid, c) => !c.gone && (!(c.z > 0.12) || c.k === 'chameleon') && c.cp == null && !c.climb && SORTED.has(c.k) && !(c.k === 'owl' && c.s === 'roost') && !(c.young && c.mom && c.k !== 'jaguar' && c.k !== 'polar' && c.k !== 'seal' && c.k !== 'seaotter') && !onCrop(grid, c)
+export const sortedCritter = (grid, c) => !c.gone && (!(c.z > 0.12) || c.k === 'chameleon') && c.cp == null && !c.climb && SORTED.has(c.k) && !(c.k === 'owl' && c.s === 'roost') && !(c.young && c.mom && c.k !== 'jaguar' && c.k !== 'polar' && c.k !== 'seal' && c.k !== 'seaotter') && !(c.nb && arriving(c, grid.tickNow ?? 0)) && !onCrop(grid, c)
   && grid.passable(Math.floor(c.x), Math.floor(c.y));
 const SORTED = new Set(['octopus', 'seaotter', 'seal', 'penguin', 'polar', 'sloth', 'duck', 'frog', 'heron', 'tortoise', 'turtle', 'anteater', 'crab', 'scorpion', 'mole', 'hedgehog', 'chameleon', 'monkey', 'jaguar', 'caiman', 'owl', 'eagle', 'vulture']);
 // La cría prendida del lomo de la madre (mono, oso hormiguero): se mueve, se gira y se acomoda con ella, porque se dibuja en
@@ -252,12 +254,12 @@ function kidsOf(grid, c) {
 }
 function rider(ctx, grid, c, x, y, S, bs, face, tilt, timeMs, RIG) {
   const k = c.carry;
-  if (k) for (const b of kidsOf(grid, c)) if (b.mom === c && b.young && !b.gone) {
+  if (k) for (const b of kidsOf(grid, c)) if (b.mom === c && b.young && !b.gone && !arriving(b, grid.tickNow ?? 0)) {
     b.look = c.look; b.rx = c.rx; b.ry = c.ry; b.rz = c.rz;
     const r = critterRig(b, c.rx, c.ry, c.rz, timeMs, RIG); owns('critter', b);
     ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (face < 0) ctx.scale(-1, 1); if (tilt) ctx.rotate(tilt);
     ctx.translate((k.x - 1) * S, (k.y - 1) * S); ctx.rotate(k.a);
-    ctx.drawImage(r.img, Math.round(-(r.ax + 1) * bs), Math.round(-(r.ay + 1) * bs), Math.ceil(r.img.width * bs), Math.ceil(r.img.height * bs));
+    ctx.drawImage(b.nb ? wetCoat(r.img, dampC(b, grid.tickNow ?? 0)) : r.img, Math.round(-(r.ax + 1) * bs), Math.round(-(r.ay + 1) * bs), Math.ceil(r.img.width * bs), Math.ceil(r.img.height * bs));
     ctx.restore();
   }
 }
@@ -274,13 +276,15 @@ function pickShown(grid, list, cam, vw, vh) {
     shown.push(c);
   }
 }
-function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = false) {
+function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = false, born = false) {
   const far = cam.z < HD_Z * 0.8, t = TILE * cam.z, SB = t / 16 * BODY * (far ? FAR : 1), all = whole || list === shown;
   let S = SB;
-  const lit = [];                                                         // los que arden: sus llamas de adelante van al final
+  const now = (grid.tickNow ?? 0) + (grid.tickAlpha ?? 0), lit = [];                                                         // los que arden: sus llamas de adelante van al final
   for (const c of list) {
     owns('critter', c);
     sear.k = 0; sear.mark = c.mut || c.scar || c.dose > 0 || c.vt?.ill?.k === 'peste' ? markOf(c.k, c.mut, c.scar, c.vt?.ill) : null; sear.who = c;
+    sear.wet = c.nb ? dampC(c, now) : 0;
+    if (c.nb && !born && arriving(c, now) && c.mom && !c.mom.gone && !c.aloft) continue;   // naciendo: la dibuja su madre, detrás de ella
     if (all && layer === 'air') { if (hosted.has(c)) continue; if (c._bough) c._bough = false; }   // ya se dibujó con su árbol (in-trees.js)
     if (layer === 'ground' && pace.hold && all && sortedCritter(grid, c)) continue;   // la dibuja drawEntities cuando le toca
     if (c.k === 'pfish' && c.aloft && layer === 'air') {                  // un pez en la mano (o en un tornado): coletea
@@ -288,9 +292,13 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
       drawFlop(ctx, c, cam.x + c.x * t, cam.y + (c.y - c.z) * t + c.z * 16 * SB, timeMs, { sp: lookOf(c), L: Math.round(Math.max(4, Math.round(3 + 8 * (FISH_LEN[c.sp ?? 0] ?? 0.7) * (c.sz ?? 1))) * 2.4), U: t / (SB / 2), p: SB / 2, night: dark > 0.45, pick: c === PICKED, fps: RIG.fps });
       continue;
     }
-    if (c.k === 'ring' || c.gone || c.k === 'pfish' || c.k === 'tadpole' || c.k === 'krill' || ((c.k === 'urchin' || c.k === 'clam' || c.k === 'coral') && !c.aloft && seaAt(grid, c.x, c.y)) || octoUnder(grid, c) || (c.k === 'bat' && (c.s === 'roost' || c.s === 'hib')) || isAir(c) !== (layer === 'air')) continue;   // los del agua, bajo el agua (drawSpawn)
-    if (layer !== 'air' && (layer === 'farm') !== onCrop(grid, c)) continue;   // en el huerto: se dibuja después del trigo (encima de las plantas)
+    if (c.k === 'ring' || c.gone || c.k === 'pfish' || c.k === 'tadpole' || c.k === 'krill' || ((c.k === 'urchin' || c.k === 'clam' || c.k === 'coral') && !c.aloft && seaAt(grid, c.x, c.y)) || octoUnder(grid, c) || (c.k === 'bat' && (c.s === 'roost' || c.s === 'hib')) || (!born && isAir(c) !== (layer === 'air'))) continue;   // los del agua, bajo el agua (drawSpawn)
+    if (!born && layer !== 'air' && (layer === 'farm') !== onCrop(grid, c)) continue;   // en el huerto: se dibuja después del trigo (encima de las plantas)
     if (!inSight(cam, t, vw, vh, c.x, c.y, c.z ?? 0)) { c.rx = null; continue; }
+    if (c.lab && c.lab[2]) {                                             // las que le están saliendo: primero ellas, y ella encima
+      const kin = kidsOf(grid, c).filter(b => !b.gone && arriving(b, now)), keep = { ...sear };
+      if (kin.length) { drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, kin, k, false, true); Object.assign(sear, keep); owns('critter', c); }
+    }
     S = SB * (SIZE[c.k] ?? 1); RIG.size = S * 32 / t;                     // cada especie a su tamaño de verdad, al lado de las otras
     if (c.aloft) c.rx = null;                                             // en el aire va pegado a la mano, sin suavizar
     if ((c.k === 'crab' && (c.s === 'hole' || c.s === 'hib')) || (c.k === 'scorpion' && tucked(c))) { c.rx = null; continue; }
@@ -330,7 +338,8 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
     c.rx = q.rx + c._ox; c.ry = q.ry + c._oy; c.rz = q.rz + c._oz;
     const V = c.vt, moving = Math.abs(cx - c.rx) + Math.abs(cy - c.ry) > 0.002;
     const bob = !far && V?.injury && V.injury.sev > 0.12 && moving ? Math.max(0, Math.sin(timeMs / 110 + c.ph * 5)) * V.injury.sev * 1.6 * S : 0;   // renguea: cabecea al andar
-    const x = cam.x + c.rx * t, gy = cam.y + c.ry * t, y = gy - c.rz * t + bob;
+    const v = c.lab && pushing(c) ? ((now - c.lab[4]) / 70) % 1 : 0, push = v > 0 && v < 0.55 ? Math.round(Math.sin(v / 0.55 * Math.PI) * 1.6) * Math.max(1, S) * 0.8 : 0;   // de parto: con cada dolor se encoge y baja un poco
+    const x = cam.x + c.rx * t, gy = cam.y + c.ry * t, y = gy - c.rz * t + bob + push;
     if (x < -40 || x > vw + 40 || y < -40 || gy > vh + 40) continue;
     const face = c.face ?? 1, tl = lean(c, grid, face);
     if (c.s === 'bring' && !far && (c.k === 'owl' || c.k === 'eagle')) drawCatch(ctx, x, y + (c.k === 'owl' ? 4 : 5) * S, S, c.ate, face);   // la presa, entre las garras
@@ -351,8 +360,8 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
       if (c.s !== 'nest' && !c.sit) shadow(ctx, x, gy, (up ? 6 : 3.5) * S, (up ? 1.6 : 1.1) * S, up || c.rz > 0.3 ? 0.1 : 0.2);
       putRig(ctx, r, x, y, S, face);
     } else if (c.k === 'sloth') {
-      if (c.young && c.mom && !c.mom.gone) continue;                      // la cría va dibujada en la panza de la madre
-      if ((c._kidAt ?? -1) !== (grid.tickNow ?? 0) >> 5) { c._kidAt = (grid.tickNow ?? 0) >> 5; c._kid = c.sex === 'F' ? grid.critters.find(b => b.k === 'sloth' && b.mom === c && !b.gone) ?? null : null; }
+      if (c.young && c.mom && !c.mom.gone && !born) continue;             // la cría va dibujada en la panza de la madre
+      if ((c._kidAt ?? -1) !== (grid.tickNow ?? 0) >> 5) { c._kidAt = (grid.tickNow ?? 0) >> 5; c._kid = c.sex === 'F' ? grid.critters.find(b => b.k === 'sloth' && b.mom === c && !b.gone && !arriving(b, now)) ?? null : null; }
       const low = c.z < 0.25 && !c.climb; if (!c.swim) shadow(ctx, x, gy, (low ? 9 : 6) * S, (low ? 1.8 : 1.2) * S, low ? 0.22 : 0.1);
       putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y + (c.swim ? 4 * S : 0), S, face, c.swim ? 7 : 0, low && !c.swim ? tl : 0);   // nadando: medio cuerpo bajo el agua
     } else if (c.k === 'heron') {
@@ -364,7 +373,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
     } else if (c.k === 'shark') { if (c.aloft || (c.s === 'beached' && !c.fresh)) drawStranded(ctx, c, x, gy, S, timeMs, gy - y); else drawShark(ctx, c, cam, t, S, timeMs); }   // varado: el mismo tiburón, fuera del agua
     else if (c.k === 'stranded') drawStranded(ctx, c, x, gy, S, timeMs);
     else if (c.k === 'anteater') {
-      if (c.young && c.mom && !c.mom.gone) continue;                      // la cría la dibuja la madre, sobre su lomo
+      if (c.young && c.mom && !c.mom.gone && !born) continue;             // la cría la dibuja la madre, sobre su lomo
       const s2 = c.young ? S * KID.anteater : S;
       shadow(ctx, x, gy, 8 * s2, 1.8 * s2, 0.22);
       RIG.slope = Math.tan(tl); const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG); RIG.slope = 0;
@@ -410,7 +419,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
     else if (c.k === 'seal' || c.k === 'penguin' || c.k === 'polar') drawCold(ctx, c, grid, x, gy, y, S, t, timeMs, tl);
     else if (c.k === 'caiman') drawCaiman(ctx, c, grid, x, gy, y, S, t, timeMs, tl);
     else if (c.k === 'monkey') {
-      if (c.young && c.mom) { if (!c.mom.carry || c.mom.gone) { c.look = c.mom.look; putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, S, face); } continue; }   // la cría la dibuja la madre, sobre su lomo
+      if (c.young && c.mom) { if (born || !c.mom.carry || c.mom.gone) { c.look = c.mom.look; putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, S, face); } continue; }   // la cría la dibuja la madre, sobre su lomo
       const s2 = c.young ? S * KID.monkey : S;
       if (c.z < 0.25) shadow(ctx, x, gy, 4 * s2, 1.2 * s2, 0.2); else shadow(ctx, x, gy, 3 * s2, s2, 0.08);
       const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), tt = r.tilt ?? (c.z < 0.25 ? tl : 0);
@@ -437,7 +446,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
     }
   }
   owns(null);
-  sear.k = 0; sear.mark = null; sear.who = null;
+  sear.k = 0; sear.mark = null; sear.who = null; sear.wet = 0;
   for (const [x, y, w, h, u, seed] of lit) flamesFront(ctx, x, y, w, h, u, timeMs, seed);
 }
 const grown = c => 0.5 + 0.5 * (c.sz ?? 1);                              // el escorpión joven, más chico; crece de a poco
