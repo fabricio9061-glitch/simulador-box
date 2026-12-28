@@ -9033,4 +9033,8 @@ export default {
   '{0} terminó el bote de cuero: palos atados y cueros de foca cosidos': '{0}造好了皮船：绑好的木杆和缝起来的海豹皮',
   '{0} y {1} terminaron el bote de cuero: palos atados y cueros de foca cosidos': '{0}和{1}造好了皮船：绑好的木杆和缝起来的海豹皮',
   '¡Un bote!': '一条船！',
+  'cruzando el mar: se va de la isla de hielo, donde no hay nada para comer': '正在飞越大海：离开什么吃的都没有的冰岛',
+  'No doy más. Que aparezca la costa de una vez': '我撑不住了。海岸快点出现吧',
+  'Agua y más agua. Si dejo de aletear me enfrío: derecho a la costa': '除了水还是水。一停下翅膀就会变冷：直奔海岸',
+  'Hay un oso en la orilla: espera en el bote a que se vaya': '岸边有熊：在船上等它离开',
 };

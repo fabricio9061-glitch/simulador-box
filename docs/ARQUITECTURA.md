@@ -352,6 +352,8 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - La cría no se tira hasta que su madre está en el agua, y la madre no se va sin ella salvo a la quinta vez que no llega.
 - De dónde sale: alces (sciencenorway.no), elefantes, perezosos y erizos (a-z-animals.com).
 
+- **Los insectos** (`world/bug-exit.js`, v512): `bugExit` corre justo antes de `bugChill`. `b.cross` es adonde va, y se guarda. Una especie nueva con alas va en `WING` y `FLYS`. Volando sienten un tercio del frío (`WARMTH`): sin eso se entumecen antes de llegar. **Trampa:** sus propios pasos (`flyStep`, `butterflyStep`…) no corren mientras cruza, así que lo que guarden de su lugar viejo (`home`, `perch`, `mate`) hay que soltarlo al salir.
+
 ### La gente de la isla de hielo (`world/ice-folk.js`, `ai/jobs/ice-jobs.js`, v496)
 
 - `iceTown(grid, v)` dice si el pueblo está en la isla; `iceTownSystem` lo marca con `v.ice`, y con eso no hay campos, corrales, calles, fogón ni metas de pueblo. Lo que sabe cada uno está en `Brain.ice` (`iglu`, `foca`, `lampara`) y quién lo inventó en `v.lore`: se le ocurre a uno (`ideas`) y los demás lo aprenden mirando.
@@ -367,6 +369,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - Uno por pueblo. Es un `Boat` con `kind: 'umiak'`: `built` (0 a 7: cuatro palos y tres cueros), `land` y `home` (dónde se guarda y la casilla de agua al lado), `ashore` (subido al hielo) y `at` (esperando en la otra costa). No usa muelle: donde se cuentan barcos de pesca, preguntar `fishes(kind)` (`world/fishing.js`).
 - Trabajos `SkinBoat` (armarlo) y `Umiak` (los viajes: `fish`, `seal`, `shore`, `home`). `goals` elige para qué se sale según lo que falta en casa; `ashoreScores` decide qué hace el que ya bajó del otro lado, con los trabajos de siempre (`Chop`, `Mine`, `Forage`).
 - **Trampa: al guardar se pierde la tarea.** `Brain.canoe` dice que va a bordo y `Brain.trip` que está en la otra costa. Con eso, al abrir vuelve a casa. Todo lo que saque a la gente del agua o la mande lejos tiene que mirar los dos.
+- Con un oso polar a menos de 5 casillas del lugar, el que vuelve espera a flote (`bearBy`, `job.hold` guarda lo que le falta remar).
 - **Trampa:** del otro lado, si la leña siempre vale más que la piedra, nunca traen piedra y el viaje queda como urgente para siempre.
 
 ### Nutrias (`data/otters.js`, `ai/otters.js`, `world/otter-swim.js`, v397)
