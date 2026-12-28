@@ -1,21 +1,21 @@
 // Las medallas de los logros: un aro de bronce, plata u oro con una escena adentro, hecha con los dibujos del juego (el mismo animal, la misma
 // casa). Si una especie o un edificio se redibuja, su medalla cambia sola. Sin ganar, la misma medalla en gris; las secretas, con un candado.
 import { readPixels } from '../render/read-pixels.js';
-import { beastFrame } from '../render/beasts.js?v=482';
-import { humanFrame } from '../render/rig-human.js?v=482';
-import { portrait } from '../render/portrait.js?v=482';
-import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=482';
-import { boatArt } from '../render/yard.js?v=482';
+import { beastFrame } from '../render/beasts.js?v=483';
+import { humanFrame } from '../render/rig-human.js?v=483';
+import { portrait } from '../render/portrait.js?v=483';
+import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=483';
+import { boatArt } from '../render/yard.js?v=483';
 import { SPECIES } from '../data/species.js';
-import { potsFrame } from '../render/pots.js?v=482';
+import { potsFrame } from '../render/pots.js?v=483';
 import { hash } from '../core/rng.js';
-import { iconCanvas } from './icons.js?v=482';
-import { tombFrame } from '../render/tombs.js?v=482';
-import { mineCanvas } from '../render/mine.js?v=482';
-import { ruinFrame } from '../render/ruins.js?v=482';
-import { lifeCanvas } from './icons-life.js?v=482';
-import { landCanvas } from './icons-land.js?v=482';
-import { townCanvas } from './icons-town.js?v=482';
+import { iconCanvas } from './icons.js?v=483';
+import { tombFrame } from '../render/tombs.js?v=483';
+import { mineCanvas } from '../render/mine.js?v=483';
+import { ruinFrame } from '../render/ruins.js?v=483';
+import { lifeCanvas } from './icons-life.js?v=483';
+import { landCanvas } from './icons-land.js?v=483';
+import { townCanvas } from './icons-town.js?v=483';
 
 export const SIZE = 48;
 const hx = s => s.split(' ').map(c => '#' + c), { hypot, max, min, round } = Math;
@@ -29,7 +29,7 @@ const SCENE = {
   night: [hx('1c2c58 1a3a6a 18305a'), hx('8a86a0 6c6a88 545272 3c3a58')],   // lo mismo, de noche
   savanna: [hx('e0a060 ecbc78 f6dc9c'), hx('e6cf78 c9b95a a8944a 84743c')], desert: [hx('3a3560 5a4a78 8c6480'), hx('eec486 dca764 b8844e 94683e')], jungle: [hx('3f8a80 5aa890 86c8a0'), hx('4f9c58 2c7348 235c3c 1a4630')],
 };
-const LAND = { pichon: 'frost', hielo: 'ice', blanco: 'frost', orcas: 'sea', crac: 'savanna', velorio: 'savanna', escuela: 'savanna', pinzas: 'desert', perezoso: 'jungle', boa: 'jungle', pisada: 'desert', piedrita: 'frost', carnada: 'sea', lago: 'sea', soga: 'sea', alcecito: 'frost', planta: 'frost', cruce: 'ice', rompehielos: 'ice', puas: 'savanna', espuma: 'savanna', torre: 'savanna', baobab: 'savanna', clan: 'savanna', crecida: 'sea', nadadora: 'sea', martillo: 'sea', cunamar: 'sea', balsa: 'sea', pradera: 'deep', corriente: 'deep', hondo: 'deep', limpieza: 'deep', colonia: 'deep', pedazo: 'deep', nochecoral: 'night', color: 'deep', lentos: 'deep', pulpocangrejo: 'sea', puertapiedra: 'deep', tinta: 'deep', invisible: 'deep', ochobrazos: 'deep', coraje: 'sea', lombrihoja: 'night', lombricitas: 'night', manadanueva: 'savanna', vuelvecasa: 'ice', arrebato: 'sea' };   // las que pasan en una tierra con sus propios colores
+const LAND = { rugido: 'savanna', leoncito: 'savanna', pichon: 'frost', hielo: 'ice', blanco: 'frost', orcas: 'sea', crac: 'savanna', velorio: 'savanna', escuela: 'savanna', pinzas: 'desert', perezoso: 'jungle', boa: 'jungle', pisada: 'desert', piedrita: 'frost', carnada: 'sea', lago: 'sea', soga: 'sea', alcecito: 'frost', planta: 'frost', cruce: 'ice', rompehielos: 'ice', puas: 'savanna', espuma: 'savanna', torre: 'savanna', baobab: 'savanna', clan: 'savanna', crecida: 'sea', nadadora: 'sea', martillo: 'sea', cunamar: 'sea', balsa: 'sea', pradera: 'deep', corriente: 'deep', hondo: 'deep', limpieza: 'deep', colonia: 'deep', pedazo: 'deep', nochecoral: 'night', color: 'deep', lentos: 'deep', pulpocangrejo: 'sea', puertapiedra: 'deep', tinta: 'deep', invisible: 'deep', ochobrazos: 'deep', coraje: 'sea', lombrihoja: 'night', lombricitas: 'night', manadanueva: 'savanna', vuelvecasa: 'ice', arrebato: 'sea' };   // las que pasan en una tierra con sus propios colores
 const make = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 function trim(src) {                                                    // el dibujo sin lo vacío de alrededor
   const W = src.width, H = src.height, d = readPixels(src.getContext('2d')).data;
