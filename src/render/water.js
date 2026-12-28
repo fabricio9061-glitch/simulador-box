@@ -5,15 +5,15 @@
 // 2) La superficie: el oleaje de mar abierto y la red de luz que baila sobre el fondo. Son dibujos que se repiten sin costura.
 // 3) La rompiente: cada ola del mar viene de afuera, se encrespa, rompe en espuma, sube por la arena y se retira. En los
 //    lagos no hay olas: el agua apenas lame la orilla. Se calcula solo en la franja de la costa que está en pantalla.
-import { TILE, aroundMap } from './terrain-render.js?v=532';
+import { TILE, aroundMap } from './terrain-render.js?v=534';
 import { FIRST_LAND } from '../world/biomes.js';
 import { icyTile } from '../world/ice-sea.js';
 import { isleTile } from '../world/ice-isle.js';
 import { openUp } from '../world/puddle.js';
 import { bayer } from './noise.js';
-import { noiseAt, plateAt } from './lava-texture.js?v=532';
-import { TX, P, FRAMES, STEP, BAND, WASH, rgba, clamp, setWater, swellFrame, begin, advance } from './water-motion.js?v=532';
-import { late } from '../core/budget.js?v=532';
+import { noiseAt, plateAt } from './lava-texture.js?v=534';
+import { TX, P, FRAMES, STEP, BAND, WASH, rgba, clamp, setWater, swellFrame, begin, advance } from './water-motion.js?v=534';
+import { late } from '../core/budget.js?v=534';
 
 // De la orilla a lo hondo. El mar es turquesa sobre la arena; el lago, más verdoso y oscuro.
 const SEA = [[158, 216, 196], [118, 201, 199], [82, 180, 201], [58, 156, 196], [46, 131, 184], [39, 108, 166], [33, 88, 146], [28, 71, 127], [24, 59, 110]];
@@ -169,7 +169,7 @@ let hand;
 function thread() {
   if (hand !== undefined) return hand;
   try {
-    hand = new Worker(new URL('./water-worker.js?v=532', import.meta.url), { type: 'module' });
+    hand = new Worker(new URL('./water-worker.js?v=534', import.meta.url), { type: 'module' });
     hand.onmessage = ({ data }) => { if (job?.away && data.id === job.id) { job.buf = data.buf; show(); } else spare ??= data.buf; };
     hand.onerror = () => { hand = null; if (job?.away) job = null; };
   } catch { hand = null; }
@@ -207,7 +207,7 @@ export function drawWaterMotion(ctx, cam, now, vw, vh) {
 // El cuadro nuevo ya está: reemplaza al anterior. La placa copia los puntos de gpuRaw; el lienzo se pinta solo si alguien lo va a leer (filled).
 function show() {
   const { buf, box, key, now } = job, old = front;
-  let cv = old?.cv; if (!cv || cv.width !== buf.w || cv.height !== buf.h) cv = canvasOf(buf.w, buf.h);
+  let cv = old?.cv; if (!cv || cv.width !== buf.w || cv.height !== buf.h) { cv = canvasOf(buf.w, buf.h); cv.gpuTwo = true; }   // gpuTwo: cada cuadro es de otro lugar del mapa (gpu.js)
   cv.gpuRaw = new Uint8Array(buf.raw.buffer); cv.gpuPx = cv.gpuBits = null; cv.gpuV = (cv.gpuV | 0) + 1;
   front = { cv, buf, box, key, map, now, filled: false }; spare = old?.buf ?? spare; job = null;
 }

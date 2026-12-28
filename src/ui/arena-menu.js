@@ -1,7 +1,7 @@
 // La pantalla de «Pelea» (Mundo nuevo): los bandos (de dos a seis), a quién sumar, dónde y cómo pelean. Dibuja y guarda lo elegido; la pelea la arma main.js.
-import { SIDES, PLACES, PEOPLE, MOST, ALL, canFight } from '../world/arena.js?v=532';
-import { TOOLS, ROLES } from './tools.js?v=532';
-import { unitName } from './arena-hud.js?v=532';
+import { SIDES, PLACES, PEOPLE, MOST, ALL, canFight } from '../world/arena.js?v=534';
+import { TOOLS, ROLES } from './tools.js?v=534';
+import { unitName } from './arena-hud.js?v=534';
 
 const KEEP = 'simuladorbox.pelea', HAS = new Set([...PEOPLE.map(p => p.id), ...TOOLS.filter(canFight).map(t => t.spawn ?? t.bug)]);
 const STAR = HAS.has('gorilla') ? ['100 hombres contra un gorila', [['man', 100]], [['gorilla', 1]]] : ['100 hombres contra un oso', [['man', 100]], [['bear', 1]]];
