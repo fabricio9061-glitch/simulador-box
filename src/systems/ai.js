@@ -35,6 +35,7 @@ import { RUIN_JOBS } from '../ai/jobs/ruin-jobs.js?v=557';
 import { ORDER_JOBS } from '../ai/jobs/order-jobs.js?v=557';
 import { HEED_JOBS } from '../ai/jobs/heed-jobs.js?v=557';
 import { BOW_JOBS } from '../ai/jobs/bow-jobs.js?v=557';
+import { TRADE_JOBS } from '../ai/jobs/trade-jobs.js';
 import { ICE_BOAT_JOBS } from '../ai/jobs/ice-boat-jobs.js?v=557';
 import { PLAGUE_JOBS } from '../ai/jobs/plague-jobs.js';
 import { LUCK_JOBS } from '../ai/jobs/luck-jobs.js';

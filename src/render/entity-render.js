@@ -1,3 +1,5 @@
+import { PIP } from '../world/hatching.js';
+import { sinkIn, openShell, drawHatch } from './hatch-art.js?v=557';
 import { emerging, wetCoat, wetness, wetGround, drawSwaddled } from './birth-art.js?v=557';
 import { hourOf } from '../core/calendar.js?v=557';
 import { SHIELD } from '../world/shield.js';
@@ -49,7 +51,7 @@ import { heads } from '../world/farewell.js';
 import { shroudFrame, graveFrame, pyreFrame, pyreFire, tombFrame } from './tombs.js?v=557';
 
 import { drawPot, drawSkiff, drawRope, drawHeat } from './whaling-art.js?v=557';
-import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, pileFrame, pileGround } from './yard.js?v=557';
+import { pierFrame, boatArt, campFrame, cartFrame, wareFrame, plazaFrame, firePitFrame, wellFrame, bonfire, pileFrame, pileGround } from './yard.js?v=557';
 import { potsFrame } from './pots.js?v=557';
 import { houseLook } from '../world/pottery.js';
 import { ruinFrame, ruinPier, ruinPlaza, sootedFrame, stubFrame } from './ruins.js?v=557';

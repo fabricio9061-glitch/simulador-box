@@ -6,6 +6,7 @@ import { findPath } from './pathfinding.js';
 import { tileOf } from './senses.js';
 import { coldFor } from '../world/frost.js';
 import { underAttack } from '../world/invaders.js?v=557';
+import { onRoad } from '../world/on-road.js';
 import { bedHour, offHours } from '../world/watch.js?v=557';
 
 const DRAIN = 0.0045;                                                    // energía que gasta caminar una casilla

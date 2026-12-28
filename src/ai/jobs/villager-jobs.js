@@ -37,7 +37,6 @@ import { goesApart, plagued } from '../../world/plague.js';
 import { clearSpot } from './plague-jobs.js';
 import { BREAKS, ate, moodOf } from '../../world/stress.js';
 import { factionOf } from '../../world/kingdoms.js';
-import { closeDeal, LOAD } from '../../world/trade.js';
 import { blow, swing, wrong, rageArm, rampage } from '../../world/brawl.js?v=557';
 import { mindOf } from '../mind.js';
 import { RANGE, bowReady, canShoot, wantsGear, gearUp, takeNet, castNet, hasTackle, takeTackle, ROD_USES, hasKnife, wearKnife, aim, shotLands, bowOdds, arrowDamage, pullArrows } from '../../world/bow.js?v=557';

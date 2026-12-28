@@ -73,6 +73,7 @@ import { bearScores } from '../world/bear-den.js';
 import { humanMindScores } from './human-mind.js';
 import { bedtime, sleepy } from './bedtime.js';
 import { iceScores } from './jobs/ice-jobs.js?v=557';
+import { aboard, tradeScores } from './jobs/trade-jobs.js';
 import { offHours, watchScore } from '../world/watch.js?v=557';
 import { fillScore } from '../world/den-trouble.js';
 import { buryScore, farewellScore } from '../world/farewell.js';

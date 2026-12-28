@@ -11,6 +11,7 @@
 // · Después la hembra busca tierra pelada al sol, cava un pozo, entierra de 3 a 6 huevos y no vuelve. El
 //   calor de la tierra decide si nacen hembras o machos. Los zorros, los jabalíes y las serpientes desentierran nidos,
 //   sobre todo las primeras noches, cuando todavía se huelen.
+import { hatch } from './hatching.js';
 import { tipOver } from './turtle-hand.js?v=557';
 import { homeward, goingHome, dislike, rate, WORTH } from './habitat.js';
 import { SNAKES, isSnake } from '../data/snake-kinds.js?v=557';
