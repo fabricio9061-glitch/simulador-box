@@ -12,9 +12,8 @@
 
 - **Comercio por tierra y por mar entre pueblos y reinos.** Rama `claude/project-thread-g4wyh1`. Andan los viajes a pie y el bote de cuero; falta ver el barco de carga de punta a punta, medir 16 días y publicar. Toca los mismos archivos que el pueblo del hielo (`ice-folk.js`, `housing.js`), que ya está en `main`: traelo antes de publicar.
 
-**Nacimientos que se ven** (28 dic: "Los nacimientos de todos los animales parecen un simple spawn no me gusta", "Todas las criaturas mas bien"). Las que nacen vivas y la gente: publicado (v548). Falta, una versión por parte:
+**Nacimientos que se ven** (28 dic: "Los nacimientos de todos los animales parecen un simple spawn no me gusta", "Todas las criaturas mas bien"). Las que nacen vivas y la gente: publicado (v548). Las que salen de un huevo: publicado (v551). Falta:
 
-- **Los que salen del huevo:** gallina, pato, pingüino, garza, loro, tucán, búho, águila, buitre, golondrina, tortugas, cocodrilo, camaleón y las serpientes que ponen huevos. El huevo se raja, el pichón sale mojado y rendido, se seca, y los padres lo tapan o lo llevan.
 - **Los más chicos:** peces, renacuajos, pulpos, erizos de mar, almejas, corales, krill, cangrejos, insectos, arañas, gusanos y lombrices.
 
 **Falta que el dueño conteste o mida:**
