@@ -18,7 +18,7 @@ import { nameOf } from './family.js';
 
 const SMALL = new Set(['umiak', 'raft', 'boat']);                         // a los barcos grandes no se les arrima
 export const STARVING = 0.5;                                             // muerto de hambre: el que ya sigue a los cardúmenes por todo el mar (critters.js). Con 0,12 no llegaba nunca ninguno
-const SEES = 9, SMELLS = 15;                                             // a cuántas casillas nota el bote; la sangre de una foca o el pescado, desde más lejos
+const SEES = 14, SMELLS = 30;                                            // a cuántas casillas nota el bote; la sangre de una foca o el pescado, desde mucho más lejos
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const count = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };
 const day = tick => Math.floor(tick / TPD) + 1;
