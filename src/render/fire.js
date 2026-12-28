@@ -3,7 +3,7 @@
 // naranja y puntas rojas que se cortan; el fuego crece al prender, ruge y se apaga dejando brasas.
 // El suelo quemado es una mancha de carbón y ceniza de borde torcido, con un anillo de pasto
 // chamuscado, que se achica de a poco mientras el pasto vuelve a crecer.
-import { TILE } from './terrain-render.js?v=487';
+import { TILE } from './terrain-render.js?v=488';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { vnoise, bilerp } from './noise.js';
@@ -145,6 +145,7 @@ function strength(grid, i, big) {
 // arbustos y tocones, a media altura; las casas, llamaradas grandes. s = tamaño, w = ancho, up = cuánto más arriba nace.
 const KIND = new Map(Object.entries(FUEL).map(([k, v]) => [v, k]));
 const LOOK = { grass: { s: 0.42, w: 1.1, up: 0, twin: true }, crop: { s: 0.5, w: 1.1, up: 0, twin: true }, bush: { s: 0.5, w: 1, up: 0 }, stump: { s: 0.55, w: 0.9, up: 0 },
+  cactus: { s: 0.62, w: 0.62, up: 1.5 }, pads: { s: 0.5, w: 0.85, up: 0.1 },
   tree: { s: 0.9, w: 0.95, up: 0.45 }, wood: { s: 1, w: 1, up: 0 }, house: { s: 1.8, w: 1, up: 0 }, stone: { s: 1.8, w: 1, up: 0 }, big: { s: 1.8, w: 1, up: 0 } };
 let lastPuff = 0;
 export function drawFires(ctx, grid, cam, tilePx, vw, vh, now, dark = 0) {
@@ -181,13 +182,14 @@ export function drawFires(ctx, grid, cam, tilePx, vw, vh, now, dark = 0) {
   for (const [i, x, y, sx, sy, big, k, kind] of vis) {
     const f = Math.floor(now / 85 + hash(i, 0, 44) * FRAMES) % FRAMES, img = flameFrame(f, i % VARIANTS);
     const L = LOOK[kind] ?? LOOK.stump, m = L.s * (0.45 + 0.55 * k), w = FW * S * m * L.w, h = FH * S * m;
-    const jx = (hash(i, 2, 45) - 0.5) * t * 0.5, jh = 0.8 + hash(i, 3, 46) * 0.4, ay = sy - L.up * t;
+    const jx = kind === 'cactus' ? 0 : (hash(i, 2, 45) - 0.5) * t * 0.5, jh = 0.8 + hash(i, 3, 46) * 0.4, ay = sy - L.up * t;
     ctx.drawImage(img, sx + jx - w / 2, ay - (BASE / FH) * h * jh, w, h * jh);
     if (L.twin) {                                                         // pasto y sembrados: dos llamitas bajas, la línea del frente
       const img2 = flameFrame((f + 4) % FRAMES, (i + 2) % VARIANTS), jx2 = -jx * 0.8 + (hash(i, 5, 47) - 0.5) * t * 0.4;
       ctx.drawImage(img2, sx + jx2 - w * 0.4, sy + t * 0.12 - (BASE / FH) * h * 0.75, w * 0.8, h * 0.75);
     }
     if (kind === 'tree') { const img2 = flameFrame((f + 2) % FRAMES, (i + 3) % VARIANTS); ctx.drawImage(img2, sx - jx - w * 0.3, sy - (BASE / FH) * h * 0.45, w * 0.6, h * 0.45); }   // y el pie del tronco
+    if (kind === 'cactus') for (const [q, up, side] of [[2, 0.75, 1], [4, 0.05, -1]]) { const img2 = flameFrame((f + q) % FRAMES, (i + q) % VARIANTS); ctx.drawImage(img2, sx + side * t * 0.12 - w * 0.42, sy - up * t - (BASE / FH) * h * 0.8, w * 0.84, h * 0.8); }   // las espinas prenden a lo largo de todo el tronco
     if (big) { const img2 = flameFrame((f + 3) % FRAMES, (i + 1) % VARIANTS); ctx.drawImage(img2, sx - w * 0.85, sy - (BASE / FH) * h * 0.75, w * 0.7, h * 0.75); ctx.drawImage(img2, sx + w * 0.15, sy - (BASE / FH) * h * 0.7, w * 0.7, h * 0.7); }
     ctx.globalAlpha = 1;
     if (puff && hash(i, Math.floor(now / 140), 3) < (L.twin ? 0.3 : 0.55)) {
