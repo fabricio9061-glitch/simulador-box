@@ -15,7 +15,7 @@ import { mindOfC, scared } from './critter-mind.js';
 import { nameOf } from './family.js';
 import { bond, foesOf, opinion } from './social.js';
 import { villageById, vidOf } from './kingdoms.js';
-import { capitalOf, kinWord, rankLabel } from './realm.js?v=529';
+import { capitalOf, kinWord, rankLabel } from './realm.js?v=530';
 import { asAnyone, asWalker } from './height.js';
 
 const TPD = TICKS_PER_DAY, SWAY = TPD, FAR = 140, KEEP = 0.5 * TPD, DOUBT = 8 * TPD, PULL = 4 * TPD;

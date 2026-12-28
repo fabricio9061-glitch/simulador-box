@@ -608,7 +608,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - **El sol fuerte** (v417, `src/world/sun.js`): `grid.sun` es el tick hasta el que dura; no se guarda, como el resto del tiempo. Mientras está, `weatherSystem` no sortea nada y `grid.hot` queda en verdadero. La lluvia de Divinidad lo apaga. El dibujo es `src/render/sun.js`.
 - **La balanza** (v332, `src/world/balance.js`): elige a todos al tocar y la onda (`grid.balance`) los va alcanzando. Causa de muerte `balanza`: no deja cuerpo (`death.js`, `remains.js`). Una criatura nueva que viva fuera de `grid.critters`, `grid.bugs`, los nidos o las entidades con `Health` hay que sumarla en `everyone`. No se guarda: `endBalance` la termina antes de guardar.
 
-- **El susurro** (v529, `src/world/whisper.js`): `whisper` deja la idea en `whisp` (en el `Brain` o en la criatura) y `whisperSystem` la hace pensar y contestar (`heeds`). Nada obliga: lo aceptado solo suma en `think` (`heedScores`) y la tarea `Heed` camina hasta el lugar. `sway` es el carácter prestado por un día: lo suman `mindOf` y `mindOfC`, y quien quiera el heredado pide `born`. `faith` es cuánto cree en la voz. `doubt` es la desconfianza hacia quien manda: `doubtShare` la leen `society.js` (aprobación) y `revolt.js` (lealtad). Una idea nueva va en `IDEAS`, `heeds`, `accept`, `follow` y `DOING`. Trampas: `ctx.village` llega cambiado después de la IA, usá `ctx.root ?? ctx.village`; las ranas ya usan `c.voice` y la gente `b.told`. En el celular la ficha se esconde con una herramienta en la mano, salvo con la clase `talking`.
+- **El susurro** (v530, `src/world/whisper.js`): `whisper` deja la idea en `whisp` (en el `Brain` o en la criatura) y `whisperSystem` la hace pensar y contestar (`heeds`). Nada obliga: lo aceptado solo suma en `think` (`heedScores`) y la tarea `Heed` camina hasta el lugar. `sway` es el carácter prestado por un día: lo suman `mindOf` y `mindOfC`, y quien quiera el heredado pide `born`. `faith` es cuánto cree en la voz. `doubt` es la desconfianza hacia quien manda: `doubtShare` la leen `society.js` (aprobación) y `revolt.js` (lealtad). Una idea nueva va en `IDEAS`, `heeds`, `accept`, `follow` y `DOING`. Trampas: `ctx.village` llega cambiado después de la IA, usá `ctx.root ?? ctx.village`; las ranas ya usan `c.voice` y la gente `b.told`. En el celular la ficha se esconde con una herramienta en la mano, salvo con la clase `talking`.
 
 ### Bombas, meteoritos y radiación (v325)
 
@@ -629,6 +629,13 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `src/world/mutants.js` (v339): `genes.mut` (en los bichos chicos, `c.mut`) es la marca de nacimiento y se hereda; `scar` es la secuela del que estuvo muy enfermo (ve menos, puede quedar estéril). La gente no lleva marcas.
 - En el dibujo del suelo, un tono NaN deja la casilla transparente: cuidado con elevar un número negativo (así quedó un agujerito en los cráteres de la v325 a la v330).
 - `src/render/blasts.js`: lo que cae, la explosión (`grid.blasts`, en tiempo real), el temblor y las motas de noche.
+
+### La peste (v529)
+- `src/world/plague.js`: el contagio, el curso de la enfermedad y lo que piensa la gente. Vive en `Sick` (gente) y `Vital.ill` (animales) con el tipo `peste`; `disease.js` y `vitality.js` la saltean para que no la cuenten dos veces. Corre cada 20 pasos y solo si existe `grid.plague` (la cuenta del brote, se guarda; pasa a null cuando no queda nadie enfermo).
+- Los inmunes: `Immune.peste` y `Vital.imm.peste`. `disease.js` también escribe en `Immune`: tiene que sumar, no pisar el componente.
+- Un mamífero nuevo va en `FURRY`, y si cae fácil o se salva distinto, en `EASY` y `SAVES`. Las demás especies se contagian solo entre ellas.
+- `ShunSick` (`ai/jobs/plague-jobs.js`) es alejarse de un enfermo; el enfermo que se aparta usa `SickBed` con `job.apart`.
+- El cuerpo muerto de una persona puede conservar `Sick`: antes de dibujar a un enfermo hay que mirar que no sea un cuerpo.
 
 ### Fuego, lava, agua y terremoto de Divinidad (v416)
 

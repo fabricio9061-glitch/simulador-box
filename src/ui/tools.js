@@ -24,6 +24,7 @@ export const TOOLS = [
   { id: 'quake', label: 'Terremoto', color: '#8a6646', cat: 'god', god: 'quake' },
   { id: 'balance', label: 'Balanza', color: '#ecbb42', cat: 'god', god: 'balance' },
   { id: 'whisper', label: 'Susurro', color: '#b8a0f0', cat: 'god', god: 'whisper' },
+  { id: 'plague', label: 'Peste', color: '#8a9440', cat: 'god', god: 'plague' },
   { id: 'dynamite', label: 'Dinamita', color: '#c0483a', cat: 'god', god: 'dynamite' },
   { id: 'bomb', label: 'Bomba', color: '#4a5266', cat: 'god', god: 'bomb' },
   { id: 'nuke', label: 'Bomba gigante', color: '#b9c43c', cat: 'god', god: 'nuke' },
@@ -150,7 +151,7 @@ export const ROLES = [
 // Grupos de las otras pestañas. Una herramienta nueva que no esté acá cae en el último.
 const PACKS = {
   terrain: [['Relieve', 'raise lower'], ['Verdes', 'wet cherry jungle savanna'], ['Secos', 'dry desert waste'], ['Hielo', 'frost icesea iceisle']],
-  god: [['Criaturas', 'hand balance whisper'], ['Cielo', 'rain sun bolt tornado'], ['Elementos', 'water fire lava quake volcano erupt'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
+  god: [['Criaturas', 'hand whisper plague balance'], ['Cielo', 'rain sun bolt tornado'], ['Elementos', 'water fire lava quake volcano erupt'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
 };
 export const CATS = [
   { id: 'terrain', label: 'Terreno', brush: true },
@@ -163,12 +164,12 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=529';
-import { iconURL } from './icons.js?v=529';
-import { townIcon } from './icons-town.js?v=529';
-import { landIcon } from './icons-land.js?v=529';
-import { iconHD } from './icons-hd.js?v=529';
-import { lifeIcon } from './icons-life.js?v=529';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=530';
+import { iconURL } from './icons.js?v=530';
+import { townIcon } from './icons-town.js?v=530';
+import { landIcon } from './icons-land.js?v=530';
+import { iconHD } from './icons-hd.js?v=530';
+import { lifeIcon } from './icons-life.js?v=530';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -183,6 +184,7 @@ const TIPS = {
   lava: 'Un chorro de lava que corre cuesta abajo, quema y se hace roca. En el mar, echando varias, asoma tierra nueva. En el hielo, lo derrite y se hunde', quake: 'Tiembla la tierra: se abren grietas, caen casas, muros y árboles, y todos corren. La piedra cae antes que la madera',
   balance: 'Se lleva a la mitad de todos los que viven, elegidos al azar: personas, animales e insectos. No se puede deshacer',
   whisper: 'Tocá a una persona, un animal o un insecto y metele una idea en la cabeza. Cada uno decide si te hace caso, según su carácter y cómo le fue antes',
+  plague: 'Enfermás a uno y se contagia de verdad, por cercanía: las pulgas la pasan de un animal a otro y a la gente. Algunos se curan y no se la agarran nunca más',
   dynamite: 'Dinamita con la mecha prendida: explota a los pocos segundos y deja un pozo', bomb: 'Una bomba que cae del cielo: voltea árboles y casas, y deja un cráter',
   nuke: 'Arrasa todo alrededor y deja la tierra radiactiva: enferma al que se queda, y sana de a poco desde el borde. Con Bosque se limpia',
   meteor: 'Cae prendido fuego, abre un cráter y deja una veta de hierro en el medio', shower: 'Una docena de meteoritos chicos, uno atrás del otro, alrededor de donde toques',
@@ -281,7 +283,7 @@ const TIPS = {
 };
 const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}${t.id === 'human' ? ' key' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
 const TAB_ICON = { move: 'move', terrain: 'raise', build: 'fence', life: null, civ: 'hall', god: 'divine', view: 'view' };
-const TAB_TIP = { move: 'Mové la cámara y tocá aldeanos, animales o edificios para ver su ficha', terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, mar helado, sequía, desierto y tierra radiactiva', god: 'Agarrar criaturas con la mano, rayos, tornados, lluvia, sol, agua, fuego, lava, terremotos, la balanza, bombas, meteoritos y volcanes',
+const TAB_TIP = { move: 'Mové la cámara y tocá aldeanos, animales o edificios para ver su ficha', terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, mar helado, sequía, desierto y tierra radiactiva', god: 'Agarrar criaturas con la mano, rayos, tornados, lluvia, sol, agua, fuego, lava, terremotos, la peste, la balanza, bombas, meteoritos y volcanes',
   build: 'Granjas, chozas, cercas, muros y más', life: 'Todas las especies, ordenadas por grupos: elegí un grupo o buscá por nombre', civ: 'Las aldeas, los reinos y los planos de lo que construyen',
   view: 'Cámara, seguir, resumen, olores, carteles, shaders e interfaz mínima' };
 // Pestañas de botones (ui.viewButtons, según su cat) y no de herramientas, con su renglón de arriba.

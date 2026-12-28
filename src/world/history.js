@@ -8,7 +8,7 @@
 // De dónde sale: de las noticias que ya da cada sistema (note, en main.js, y el diario de cada pueblo), y de lo que se ve al mirar el mundo
 // cada tanto: quién nació, quién murió y de qué, qué especies faltan o volvieron, y cuánta gente hay.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { YEAR, yearOf } from '../core/calendar.js?v=529';
+import { YEAR, yearOf } from '../core/calendar.js?v=530';
 import { allVillages, factionOf } from './kingdoms.js';
 import { heads, howText, titleOf } from './farewell.js';
 import { nameOf } from './family.js';
@@ -18,7 +18,7 @@ const SMALL_MAX = 1500;                                                   // los
 // Lo que cambia la historia del mundo. Lo demás queda como suceso chico.
 const BIG = [
   ['reinos', /un reino aparte|un pueblo nuevo del|Lejos de acá nace otro reino|La vida humana llegó|^¡Rebelión!|le declaró la guerra|fue a la guerra|están en guerra|firmaron la paz|firmaron una alianza|rompieron su alianza|se rindió: vuelve|perdió la guerra|^Revuelta: |se coronó|^Ya no queda nadie en|la capital del reino pasa|^Declaraste la guerra|^Firmaste la paz/],
-  ['gente', /^Brote de gripe/],
+  ['gente', /^Brote de gripe|^La peste/],
   ['mundo', /^¡Erupción|prendió fuego|^El fuego destruyó|^La lava sepultó|^El tornado volteó|^El terremoto pasó|quedó radiactiva|^Un meteorito|^La lluvia de meteoritos|^El meteorito|^La balanza/],
 ];
 // Lo de todos los días de un pueblo: metas, charlas y órdenes que todavía no son un hecho. No entra en la historia.
@@ -30,7 +30,7 @@ const FIRE = /fuego|rayo|chispa/;
 const STAGE = new Set(['human', 'fry', 'roe', 'plankton', 'nymph', 'maggot', 'caterpillar', 'isoca', 'hives', 'anthills']);
 const SWARM = new Set(['krill', 'clam', 'urchin', 'coral', 'fish', 'seapez', 'swallow']);   // crían de a cientos, o vienen y se van con el año: su primera cría no es noticia
 const CROWDS = [10, 25, 50, 100, 200, 400];
-const DIED = { hambre: 'de hambre', sed: 'de sed', frío: 'de frío', vejez: 'de viejo', edad: 'de viejo', fuego: 'en el fuego', explosión: 'en una explosión', terremoto: 'en el terremoto', pelea: 'después de una pelea' };
+const DIED = { hambre: 'de hambre', sed: 'de sed', frío: 'de frío', vejez: 'de viejo', edad: 'de viejo', fuego: 'en el fuego', explosión: 'en una explosión', terremoto: 'en el terremoto', peste: 'de peste', pelea: 'después de una pelea' };
 
 let alert = null;                                                         // el último suceso grande que todavía no miró nadie (main.js decide si frena)
 export const takeAlert = () => { const a = alert; alert = null; return a; };
