@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v577 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v578 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -24,10 +24,10 @@
 
 ~~Nacimientos que se ven~~ (28 dic: "Los nacimientos de todos los animales parecen un simple spawn no me gusta", "Todas las criaturas mas bien"): **publicado (v548, v556 y v560)**. Cada especie se filmó naciendo a propósito; sin mirar: el nacimiento de los krill (son larvas de medio milímetro en el fondo, no se dibujan una por una) y el de hormigas, abejas y termitas, que nacen adentro del nido y salen por la puerta. En los 16 días de 2026, 11 y 777 quedaron menos moscas que antes (4, 41 y 19): se las comían recién nacidas, posadas. Se acortó ese rato y ahora muere así 1 de cada 15 (lo que las seguía bajando se arregló en la v577).
 
-**Que nada se encime** (28 dic: "Agregale fisicas a todo para evitar las super posiciones que todo tenga una estructura que tengan colisión"). **La versión 1, casas cavadas y algas, está publicada (v568).** Faltan dos:
+**Que nada se encime** (28 dic: "Agregale fisicas a todo para evitar las super posiciones que todo tenga una estructura que tengan colisión"). **Ya están publicadas las casas cavadas y las algas (v568), y las golondrinas y los cuerpos.** Falta una:
 
 - **Qué mostraban sus diez capturas** (leídas por la IA, alguna puede estar mal): un búho con la rama a la altura de los ojos y no de las patas; un tucán en un hueco dibujado sobre las hojas del árbol de adelante; un árbol tapando la boca de una osera; una mata delante de una madriguera grande y otra sobre el borde de una; un erizo parado sobre el lomo de una madriguera; algas sobre una cueva que parece de pulpo; una cosa redonda y oscura (¿erizo de mar, almeja?) sobre un alga; un tiburón cruzado sobre la orilla y otros cuerpos grises uno encima del otro; y golondrinas amontonadas, con 8 viviendo en un solo nido.
-- **Versión 2, los cuerpos.** Golondrinas: la que crece se queda para siempre con el nido donde nació (`b.nest`, `swallows.js`). `keepApart` (`bodies-apart.js`) no separa a las criaturas chicas entre ellas ni a los que nadan, y nadie rodea el lomo de una madriguera (no tiene huella en `solid.js`). El tiburón (`sharkStep`, `critters.js`) mira la orilla con el centro y no con el largo del cuerpo. No cambiar cómo nadan los peces: le encanta así.
+- **Golondrinas y cuerpos, lo medido y lo que no se probó:** 6 días en la 2026 sin aldeanos: nada encimado, y cada nido con una sola pareja y sus pichones. En otra corrida de 12 días, 18 golondrinas en 11 nidos (antes, 18 en 3). Los peces que se cruzan bajaron más o menos a la mitad en 2026, 11 y 777. Con 30 golondrinas puestas a propósito ninguna puso huevos (el tope es una cada cuatro moscas o mariposas, mínimo seis). Falta: varios años seguidos, un pueblo con muchos aleros, y un celular de verdad. Las nutrias marinas con la cría en la panza y los escorpiones con las crías en el lomo se tocan a propósito. No cambiar cómo nadan los peces: le encanta así.
 - **Versión 3, aves en árboles.** El hueco del tucán y el loro se elige descontando los árboles de adelante (`covered`, `jungle-birds.js`) pero no se los descarta; la rama del búho sale de `limbIn` (`in-trees.js`).
 - **Para medir:** `node herramientas/encimado/servidor.cjs . 2026 9001`, y en otra consola `python3 herramientas/encimado/pedir.py 9001 "$PWD/herramientas/encimado/contar.js"`. También acepta código suelto (`__sb.simulate(300)`) o `shot archivo.png x y zoom`.
 - **Casas cavadas (v568), lo que no se probó:** un celular de verdad, una partida larga con un pueblo grande, y los hormigueros con un árbol justo al costado. Medido dos días sin aldeanos en 2026, 11 y 777: nada encimado (en la 11 con la v566, 21 cosas) y la misma cantidad de madrigueras.
