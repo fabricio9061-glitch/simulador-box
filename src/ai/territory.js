@@ -57,6 +57,20 @@ export function marksNear(b, x, y, r, tick) {
 // Su zona está tomada: en su querencia olió marcas de rivales varias veces estos días.
 export const zoneTaken = (b, id, tick) => !!b.home && marksNear(b, b.home[0], b.home[1], TERRITORY[id] ?? 0, tick) >= 3;
 
+// La zorra joven que sigue viviendo en la zona de otra más vieja (casi siempre, su madre) no entra en celo: la que manda la tiene a raya, y la
+// ayuda a criar o espera a tener zona propia. Con mucha comida a veces cría igual, como las de verdad (wildlifeonline.me.uk: con lo justo
+// cría cerca de un tercio de las hembras; con mucha comida y pocas zorras, casi todas).
+export function underVixen(w, e) {
+  if (w.get(e, 'Species')?.id !== 'fox' || w.get(e, 'Sex')?.sex !== 'F' || w.has(e, 'Livestock')) return false;
+  const h = w.get(e, 'Brain')?.home, a = w.get(e, 'Age')?.ticks ?? 0; if (!h || (w.get(e, 'Needs')?.cond ?? 0) > 0.88) return false;
+  for (const o of w.query('Species', 'Brain', 'Health', 'Sex')) {
+    if (o === e || w.get(o, 'Species').id !== 'fox' || w.get(o, 'Sex').sex !== 'F') continue;
+    const q = w.get(o, 'Brain').home, t = w.get(o, 'Age')?.ticks ?? 0;
+    if (q && (t > a || (t === a && o < e)) && Math.hypot(q[0] - h[0], q[1] - h[1]) < TERRITORY.fox * 1.6) return true;
+  }
+  return false;
+}
+
 // La cría ya grande se va a buscar una zona propia. Los que ya estaban en la isla al empezar tienen la suya; el lobo
 // tranquilo (poco curioso) se queda en la manada de sus padres. Devuelve adónde va (o null si ya tiene zona).
 export function seekZone(w, e, id, b, x, y, tick, rng, grid, curious) {

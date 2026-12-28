@@ -1,5 +1,5 @@
 import { SPECIES } from '../data/species.js';
-import { SNAKES } from '../data/snake-kinds.js?v=508';
+import { SNAKES } from '../data/snake-kinds.js?v=509';
 import { canBreed } from '../systems/reproduction.js';
 import { GAME, huntingNow } from '../world/hunting.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -236,7 +236,8 @@ export const preyNear = (w, e, r, tick) => {
     if (mine && !starving && b.spotted?.some(s => s.e === o && t < s.until)) return false;   // esa lo vio venir hace un rato: la deja
     const seen = showsUp(w, G, o);
     if (seen < 1 && !starving) { const q = w.get(o, 'Position'); if (Math.hypot(q.x - at.x, q.y - at.y) > r * seen) return false; }   // blanco sobre la nieve: recién de cerca
-    if (risky(w.get(o, 'Species').id) && hunger > RISKY_HUNGER) return false;   // otro cazador: solo con mucha hambre
+    const q = w.get(o, 'Position'), rival = me === 'wolf' && w.get(o, 'Species').id === 'fox' && Math.hypot(q.x - at.x, q.y - at.y) < 7;   // al zorro que agarra cerca lo mata aunque no esté muerto de hambre: le roba las presas
+    if (!rival && risky(w.get(o, 'Species').id) && hunger > RISKY_HUNGER) return false;   // otro cazador: solo con mucha hambre
     return starving ? hash(o, e, Math.floor(t / 600)) < 0.35 || !hidden(w, o, tick) : !guarded(w, o) && !hidden(w, o, tick);
   }, like);
 };

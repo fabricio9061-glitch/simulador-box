@@ -3642,6 +3642,7 @@ export default {
   'En mi laguna ya no quedaba qué comer: camino por tierra a buscar otra': 'There was nothing left to eat in my pond: I walk over land to find another',
   'Donde vivíamos no había qué comer: nos mudamos juntos a otro lado': 'There was nothing to eat where we lived: we\'re moving together somewhere else',
   'En mi grupo son todos de mi familia: voy a otro a ver si encuentro pareja': 'Everyone in my group is family: I\'m going to another one to see if I find a mate',
+  'Vivo en la zona de otra zorra más vieja: mientras mande ella, yo no crío': 'I live in an older vixen\'s territory: while she\'s in charge, I don\'t breed',
   'Donde vivo ya casi no hay agua': 'There\'s hardly any water left where I live',
   'Hace días que donde vivo no encuentro qué comer': 'I haven\'t found food where I live for days',
   'Me acuerdo de uno donde comí bien': 'I remember one where I ate well',
