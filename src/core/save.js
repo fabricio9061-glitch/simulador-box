@@ -7,7 +7,7 @@ import { changeYear } from './year-change.js?v=539';
 import { packBugs, unpackBugs } from '../world/insect-life.js';
 // Guardar y cargar partida: todo el estado en un objeto JSON (los arreglos numéricos van en base64).
 export const SAVE_VERSION = 489;                                         // el formato, NO la versión del juego: si se cambia, dejan de abrir todas las partidas guardadas
-const READS = [SAVE_VERSION, 533, 535];                                  // la v535 y la v536 guardaron con otro número por error, con el mismo formato
+const READS = [SAVE_VERSION, 1, 533, 535];                               // 1: hasta la v488; 535: la v535 y la v536. Cambió por error, siempre con el mismo formato
 
 const TYPES = { Float32Array, Uint8Array, Uint16Array, Int16Array, Int32Array, Uint32Array };
 function packArray(a) {

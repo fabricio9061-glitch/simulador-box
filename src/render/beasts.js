@@ -14,6 +14,7 @@ import { snakeCanvas } from './snake-body.js?v=539';
 import { SPECIES } from '../data/species.js';
 import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=539';
 import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=539';
+import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=539';
 
 const CREAM = '#f1ead8';
 const pal = (base, o = {}) => ({ base, back: shade(base, 0.76), belly: mix(base, CREAM, 0.45), far: shade(base, 0.74), near: mix(base, CREAM, 0.12),
@@ -73,6 +74,9 @@ function head(h) {
   };
 }
 
+// Los cuernos y las astas van fijos a la cabeza: al embestir la agacha y apuntan para adelante (fight-acts.js). Gira un punto alrededor de (x, y).
+const pivot = (B, x, y) => { const a = B.tilt ? B.ha * 0.85 : 0, c = Math.cos(a), s = Math.sin(a); return (X, Y) => [x + (X - x) * c - (Y - y) * s, y + (X - x) * s + (Y - y) * c]; };
+
 // ---- posturas comunes (cada especie cambia lo que haga falta) ----
 function poses(T, o = {}) {
   const gy = o.gy ?? 12;
@@ -125,6 +129,11 @@ B.wolf = { ...WOLF, W: 46, H: 26, r: [3.4, 3, 3.8, 4.4], bk: [0.04, 0.16, 0.02, 
   head: head({ sk: [2.9, 2.6], sn: [1.4, 0.6, 4, 2.8, 1.7], tip: 0.8, nose: '#1a1618', ear: ['point', 3.4, 3], earAt: [-1.3, -1.5], eye: [1.4, -0.3], iris: '#e0b04a',
     mid: (B, P, x, y, a) => { const [dx, dy] = rot(a * 0.6, 0.2, 1.5); R(Math.round(x + dx - 1), Math.round(y + dy), 3, 1, P.col.muzzle); } }),
   neckCol: { bellyAt: 0.3 },
+  over: (B, P) => {                                                      // enojado: el pelo del lomo de punta, de la nuca al anca
+    if (!B.bris || P.baby) return;
+    const S = B.spine;
+    for (let k = 0; k < 9; k++) { const u = 0.5 + k * 0.31, i = Math.min(2, Math.floor(u)), f = u - i, x = S[i][0] + (S[i + 1][0] - S[i][0]) * f, y = S[i][1] + (S[i + 1][1] - S[i][1]) * f - (P.r[i] + (P.r[i + 1] - P.r[i]) * f); line(x, y + 1, x - 1, y - (k > 4 ? 1.8 : 1), k & 1 ? P.col.dark : P.col.back, 1); }
+  },
   pal: c => { const w = wolfPal(c), lt = mix(c, '#f0e6d4', 0.6); return { ...w, back: shade(c, 0.62), backAt: -0.25, belly: lt, bellyAt: 0.55, near: mix(c, lt, 0.25), limb: c, limb2: mix(c, lt, 0.5), sock: lt, far: shade(c, 0.62), farSock: shade(c, 0.72), paw: lt, farPaw: shade(c, 0.6), muzzle: lt, crown: shade(c, 0.78), ear: shade(c, 0.6), inEar: mix(c, '#d8b0a0', 0.4), dark: shade(c, 0.36) }; } };
 
 // zorro: el mismo cuerpo que el lobo, más fino; anaranjado, pecho y punta de la cola blancos, medias oscuras, cola peluda
@@ -181,14 +190,14 @@ B.cow = { W: 52, H: 32, hipX: -8, shX: 8, hipH: 10.5, shH: 10.5, r: [4.5, 4.4, 4
   head: head({ sk: [2.8, 2.9], sn: [1.1, 1.1, 3.4, 3.6, 3.4], tip: 0.42, nose: '#a85c5a', noseAt: [0.6, -0.4], ear: ['side', 3.2, 2], earAt: [-1.3, -1.3], eye: [1.1, -0.5], tall: true, glint: '#ffffff',
     behind: (B, P, x, y) => {                                             // el cuerno del otro lado
       if (P.baby) return;
-      const L = P.sex === 'M' ? 1 : 0.55; limb(x + 0.8, y - 2, x + 2.2, y - 2.6 - 2 * L, 1, 1, '#b8a888');
+      const L = P.sex === 'M' ? 1 : 0.55, at = pivot(B, x, y); limb(...at(x + 0.8, y - 2), ...at(x + 2.2, y - 2.6 - 2 * L), 1, 1, '#b8a888');
     },
     extra: (B, P, x, y, a) => {
       const T = P.col;
       if (P.sex === 'M') R(Math.round(x - 1), Math.round(y - 3), 2, 1, T.back);   // el toro, con el flequillo oscuro
       if (P.baby) return;
-      const L = P.sex === 'M' ? 1 : 0.55;                                 // cuernos: salen de costado y suben, la punta oscura
-      line(x - 0.6, y - 2.6, x - 1.5, y - 3 - 1.4 * L, '#efe4c8', L === 1 ? 2 : 1); px(Math.round(x - 1.4 + L), Math.round(y - 4 - 2 * L), L === 1 ? '#6a5a4a' : '#cfc0a0');
+      const L = P.sex === 'M' ? 1 : 0.55, at = pivot(B, x, y), [tx, ty] = at(x - 1.4 + L, y - 4 - 2 * L);   // cuernos: salen de costado y suben, la punta oscura
+      line(...at(x - 0.6, y - 2.6), ...at(x - 1.5, y - 3 - 1.4 * L), '#efe4c8', L === 1 ? 2 : 1); px(Math.round(tx), Math.round(ty), L === 1 ? '#6a5a4a' : '#cfc0a0');
     } }),
   over: (B, P) => { if (P.sex === 'F' && B.mode !== 'lie' && B.mode !== 'sleep') { const [x, y] = B.spine[1], r = P.r[1]; if (P.baby) return; voval(x + 1, y + r - 0.2, 2.2, 1.6, '#eba898'); px(Math.round(x), Math.round(y + r + 1), '#c87a78'); px(Math.round(x + 2), Math.round(y + r + 1), '#c87a78'); } },   // ubre
   pal: (c, sp) => pal(c, { spot: lum(c) < 120 ? mix(sp, c, 0.25) : sp, back: c, belly: c, muzzle: '#f0bfae', near: c, far: shade(c, 0.74), paw: '#3a2e2a', farPaw: '#2a2224', hoof: true, ear: shade(c, 0.86), inEar: '#e0a090' }),
@@ -219,17 +228,17 @@ B.goat = { W: 44, H: 28, hipX: -6, shX: 6, hipH: 9, shH: 9.2, r: [3.5, 3.5, 3.6,
   tail: { root: [-3, -2.2], n: 2, len: 1.5, w: [2, 2], rest: G_TAIL.rest, k: 12, grav: 10 },
   pose: poses(G_TAIL, { head: [2, -2], gy: 12 }),
   head: head({ sk: [2.2, 2.2], sn: [1, 0.7, 3.4, 2.4, 1.7], tip: 0.4, nose: '#3a2a2a', ear: ['side', 3, 2], earAt: [-1, -0.6], eye: [0.9, -0.4], iris: '#e0b04a',
-    behind: (B, P, x, y) => horn(P, x + 1, y, '#6a5e54'),
+    behind: (B, P, x, y) => horn(B, P, x + 1, y, '#6a5e54'),
     extra: (B, P, x, y, a) => {
-      horn(P, x, y, '#a89878');
+      horn(B, P, x, y, '#a89878');
       if (P.baby) return;
       const [bx, by] = rot(a, 2.6, 2.2), n = P.sex === 'M' ? 3 : 2; line(x + bx, y + by, x + bx - 0.4, y + by + n - 1, P.col.beard, 1); if (n > 2) px(Math.round(x + bx - 1), Math.round(y + by), P.col.beard);   // la barba
     } }),
   pal: c => pal(c, { back: lum(c) > 180 ? shade(c, 0.94) : shade(c, 0.72), belly: mix(c, CREAM, 0.6), muzzle: mix(c, '#fff4e0', 0.4), near: c, limb2: mix(c, shade(c, 0.7), 0.5), beard: lum(c) > 180 ? '#b8ac9c' : shade(c, 0.55), paw: '#2e2626', hoof: true, inEar: '#d8a090' }) };
-function horn(P, x, y, c) {                                               // hacia arriba y atrás, en arco; los del chivo, casi hasta la cruz
+function horn(B, P, x, y, c) {                                               // hacia arriba y atrás, en arco; los del chivo, casi hasta la cruz
   if (P.baby) return;
-  const n = P.sex === 'M' ? 6 : 4;
-  for (let k = 0; k < n; k++) { const u = k / 5, X = Math.round(x - 0.6 - u * u * 4.6), Y = Math.round(y - 2.4 - Math.sin(u * 2.2) * 3.4); R(X, Y, k < n / 2 ? 2 : 1, 1, k % 2 && k < n - 1 ? shade(c, 0.8) : c); }
+  const n = P.sex === 'M' ? 6 : 4, at = pivot(B, x, y);
+  for (let k = 0; k < n; k++) { const u = k / 5, [X, Y] = at(x - 0.6 - u * u * 4.6, y - 2.4 - Math.sin(u * 2.2) * 3.4).map(Math.round); R(X, Y, k < n / 2 ? 2 : 1, 1, k % 2 && k < n - 1 ? shade(c, 0.8) : c); }
 }
 
 // ciervo: patas largas y finas, cuello largo, orejas grandes; el macho con astas; colita blanca que levanta al huir;
@@ -241,7 +250,7 @@ B.deer = { W: 46, H: 34, hipX: -6.5, shX: 6.5, hipH: 11, shH: 11.5, r: [3.6, 3.1
   tail: { root: [-3.2, -2], n: 2, len: 1.6, w: [3, 2], rest: D_TAIL.rest, k: 12, grav: 15, col: () => CREAM },
   pose: { ...poses(D_TAIL, { head: [2, -3], walkHead: [3, -2], alertHead: [1, -5], gy: 14, df: 0.72 }), graze: { h: 1, f: 0.86, fx: [0, 2], head: [3, 14], snout: 1.3, ground: true } },
   head: head({ sk: [2.1, 2], sn: [1, 0.5, 3.6, 2.4, 1.5], tip: 0.35, nose: '#231c1e', ear: ['high', 4.2, 2], earAt: [-1.2, -1], eye: [0.9, -0.3], tall: true, glint: '#f6ead0',
-    behind: (B, P, x, y) => antler(P, x + 1.2, y, 1, '#6e523a'), extra: (B, P, x, y) => antler(P, x - 0.4, y, -1, '#b08e62') }),
+    behind: (B, P, x, y) => antler(B, P, x + 1.2, y, 1, '#6e523a'), extra: (B, P, x, y) => antler(B, P, x - 0.4, y, -1, '#b08e62') }),
   neckCol: { bellyAt: 0.62 },
   pal: c => pal(c, { back: shade(c, 0.8), belly: mix(c, CREAM, 0.72), bellyAt: 0.66, muzzle: mix(c, CREAM, 0.55), near: c, limb2: mix(c, CREAM, 0.12), sock: mix(c, '#5a4236', 0.35), farSock: shade(c, 0.55), paw: '#2e2424', spot: '#f8eccc', inEar: '#f0d8b8', ear: shade(c, 0.88) }),
   spotsOf: (q, sex, young) => (sex === 'M' && !young ? null : dots(q, 9)) };
@@ -254,25 +263,31 @@ B.moose = { W: 58, H: 42, hipX: -7, shX: 7, hipH: 14, shH: 15.2, r: [4.2, 4.2, 4
   tail: { root: [-3.6, -2.2], n: 2, len: 1.2, w: [2, 1], rest: MO_TAIL.rest, k: 12, grav: 25 },
   pose: { ...poses(MO_TAIL, { head: [2.6, -0.4], walkHead: [3.2, 0.4], alertHead: [2.2, -2.4], sn: 0.42, gy: 18, df: 0.7 }), graze: { h: 0.96, f: 0.74, fx: [0, 3], head: [4, 18], snout: 1.3, ground: true }, reach: { h: 1, f: 1.05, head: [3.4, -4.2], snout: -0.25 } },
   head: head({ sk: [2.4, 2.3], sn: [1.3, 0.7, 6.4, 3, 3.6], tip: 0.42, nose: '#1c1614', noseAt: [0.6, -0.4], ear: ['side', 3.8, 2], earAt: [-1.5, -1.2], eye: [1, -0.6], tall: true, glint: '#e8d8c0',
-    behind: (B, P, x, y) => palm(P, x + 1.4, y, true),
+    behind: (B, P, x, y) => palm(B, P, x + 1.4, y, true),
     extra: (B, P, x, y, a) => {
       if (!P.baby) { const [bx, by] = rot(a * 0.3, 0.8, 2.4), n = P.sex === 'M' ? 4 : 2, sw = Math.round(Math.sin((B.ph ?? 0) * 6.283)); line(x + bx, y + by, x + bx + sw * 0.5, y + by + n, P.col.beard, P.sex === 'M' ? 2 : 1); }   // la barba
-      palm(P, x - 1, y, false);
+      palm(B, P, x - 1, y, false);
     } }),
   neckCol: { bellyAt: 0.8 },
   pal: c => pal(c, { back: shade(c, 0.72), belly: shade(c, 0.86), muzzle: mix(c, '#a89078', 0.34), near: c, limb: shade(c, 0.96), limb2: mix(c, '#cbb79c', 0.62), sock: mix(c, '#d8c8b0', 0.68), far: shade(c, 0.66), farSock: mix(c, '#8a7a68', 0.5), paw: '#241c1a', farPaw: '#1c1614', hoof: true, ear: shade(c, 0.9), inEar: mix(c, '#c8a890', 0.5), beard: shade(c, 0.55), dark: shade(c, 0.45) }) };
-function palm(P, x, y, far) {                                             // el asta en pala: ancha, con las puntas para arriba y para adelante
+function palm(B, P, x, y, far) {                                             // el asta en pala: ancha, con las puntas para arriba y para adelante
   if (P.sex !== 'M' || P.baby) return;
   const h = far ? '#8a7050' : '#c8a878', d = far ? '#6a543a' : '#97794f', X = Math.round(x - (far ? 1 : 9)), Y = Math.round(y - 11);
+  if (B.tilt && B.ha > 0.3) {                                             // con la cabeza gacha: el mismo dibujo, girado punto por punto
+    const at = pivot(B, x, y), [cx, cy] = at(X + 5, Y + 3.5), a = B.ha * 0.85, c = Math.cos(a), s = Math.sin(a);
+    line(...at(x, y - 2), ...at(x + (far ? 2 : -2.4), y - 5), d, 1);
+    for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) { const u = Math.floor(i * c + j * s + 5), r = Math.floor(-i * s + j * c + 3.5), ch = r < 0 || r > 6 || u < 0 || u > 9 ? '.' : ANTLER[r][far ? u : 9 - u]; if (ch !== '.') px(Math.round(cx + i), Math.round(cy + j), ch === 'h' ? (r < 3 ? shade(h, 1.12) : h) : d); }
+    return;
+  }
   line(x, y - 2, x + (far ? 2 : -2.4), y - 5, d, 1);
   for (let r = 0; r < ANTLER.length; r++) for (let k = 0; k < 10; k++) { const ch = ANTLER[r][far ? k : 9 - k]; if (ch !== '.') px(X + k, Y + r, ch === 'h' ? (r < 3 ? shade(h, 1.12) : h) : d); }
 }
-function antler(P, x, y, s, c) {                                          // asta: un tronco que se arquea hacia adelante con sus puntas
+function antler(B, P, x, y, s, c) {                                          // asta: un tronco que se arquea hacia adelante con sus puntas
   if (P.sex !== 'M' || P.baby) return;
-  const L = shade(c, 1.2);
-  line(x, y - 2, x + s * 1.2 - 0.6, y - 4.6, c, 1); line(x + s * 1.2 - 0.6, y - 4.6, x + s * 2 + 0.6, y - 8, c, 1);
-  line(x + s * 0.8, y - 3.6, x + s * 0.8 + 2.4, y - 5, c, 1); line(x + s * 1.6, y - 6, x + s * 1.6 - 2, y - 8, c, 1);
-  px(Math.round(x + s * 2 + 0.6), Math.round(y - 8), L); px(Math.round(x + s * 0.8 + 2.4), Math.round(y - 5), L); px(Math.round(x + s * 1.6 - 2), Math.round(y - 8), L);
+  const L = shade(c, 1.2), at = pivot(B, x, y), seg = (a, b, u, v) => line(...at(a, b), ...at(u, v), c, 1), dot = (a, b) => { const [X, Y] = at(a, b); px(Math.round(X), Math.round(Y), L); };
+  seg(x, y - 2, x + s * 1.2 - 0.6, y - 4.6); seg(x + s * 1.2 - 0.6, y - 4.6, x + s * 2 + 0.6, y - 8);
+  seg(x + s * 0.8, y - 3.6, x + s * 0.8 + 2.4, y - 5); seg(x + s * 1.6, y - 6, x + s * 1.6 - 2, y - 8);
+  dot(x + s * 2 + 0.6, y - 8); dot(x + s * 0.8 + 2.4, y - 5); dot(x + s * 1.6 - 2, y - 8);
 }
 
 // jabalí: macizo, más alto adelante, jeta larga, cerdas en el lomo, colmillos el macho
@@ -289,7 +304,7 @@ B.boar = { W: 48, H: 28, hipX: -7, shX: 7, hipH: 7.6, shH: 8.4, r: [3.9, 4.1, 4.
     if (P.baby) return;
     for (let k = 0; k < 9; k++) {
       const u = 0.75 + k * 0.28, i = Math.min(2, Math.floor(u)), f = u - i, x = S[i][0] + (S[i + 1][0] - S[i][0]) * f, y = S[i][1] + (S[i + 1][1] - S[i][1]) * f - (P.r[i] + (P.r[i + 1] - P.r[i]) * f) * (1 + (P.bk?.[i + 1] ?? 0) * 0.8);
-      line(x, y + 1, x - 0.8, y - (k > 3 ? 1.4 : 0.5), k & 1 ? P.col.dark : P.col.mane, 1);
+      line(x, y + 1, x - 0.8, y - (k > 3 ? 1.4 : 0.5) - (B.bris ? 1.4 : 0), k & 1 ? P.col.dark : P.col.mane, 1);   // enojado, la eriza
     }
   },
   pal: c => pal(c, { spot: '#c9a878', muzzle: '#a07c70', paw: '#241c1c', back: shade(c, 0.7), belly: mix(c, '#a08a72', 0.4), near: c, limb2: shade(c, 0.66), far: shade(c, 0.6), mane: shade(c, 0.6), dark: shade(c, 0.45), cheek: mix(c, '#b09a80', 0.35) }),
@@ -320,7 +335,7 @@ B.cerdoli = { W: 48, H: 28, hipX: -7, shX: 7, hipH: 7.8, shH: 8.3, r: [4.3, 4.6,
     if (P.baby) return;
     for (let k = 0; k < 5; k++) {
       const u = 1.7 + k * 0.28, i = Math.min(2, Math.floor(u)), f = u - i, x = S[i][0] + (S[i + 1][0] - S[i][0]) * f, y = S[i][1] + (S[i + 1][1] - S[i][1]) * f - (P.r[i] + (P.r[i + 1] - P.r[i]) * f);
-      line(x, y + 1, x - 0.6, y - 0.4, k & 1 ? P.col.dark : P.col.mane, 1);
+      line(x, y + 1, x - 0.6, y - 0.4 - (B.bris ? 1.2 : 0), k & 1 ? P.col.dark : P.col.mane, 1);
     }
   },
   pal: (c, sp) => pal(c, { spot: mix(c, sp, 0.75), muzzle: mix(c, '#d08a86', 0.55), ear: shade(c, 0.72), paw: '#33282a', farPaw: '#282022', hoof: true, back: shade(c, 0.8), belly: mix(c, '#d0a898', 0.35), near: c, limb2: shade(c, 0.76), far: shade(c, 0.64), mane: shade(c, 0.62), dark: shade(c, 0.48), cheek: mix(c, '#d8a898', 0.3), rim: shade(c, 0.45) }),
@@ -400,9 +415,9 @@ B.elephant = { big: true, W: 60, H: 34, hipX: -5.2, shX: 5.6, hipH: 10.8, shH: 1
   pal: c => pal(c, { back: shade(c, 1.04), belly: shade(c, 0.84), near: c, limb: c, limb2: shade(c, 0.93), far: shade(c, 0.68), sock: shade(c, 0.93), farSock: shade(c, 0.66), paw: mix(c, '#d8ccb8', 0.45), farPaw: shade(c, 0.6), hoof: false,
     ear: shade(c, 0.87), inEar: mix(c, '#b08a80', 0.28), earFar: shade(c, 0.64), muzzle: c, tusk: '#f2e8cf', tuskFar: '#c8bca0', dark: shade(c, 0.55), rim: shade(c, 0.36) }) };
 // Lo que hace la trompa: [punta x, y, codo x, y] desde donde nace, en píxeles de un adulto; oreja: cuánto la abre (0 a 1).
-const TRUNK = { hang: [3, 21, 4, 9], ground: [9, 23, 6, 8], mouth: [-2, 5, 12, 13], up: [9, -17, 14, 5], sniff: [15, 0, 6, 13], call: [11, -13, 15, 3], back: [-12, -19, 9, -15], run: [8, 14, 7, 5], touch: [14, 19, 9, 6], limp: [1, 23, 3, 10], floor: [13, 9, 6, 9] };
+const TRUNK = { hang: [3, 21, 4, 9], ground: [9, 23, 6, 8], mouth: [-2, 5, 12, 13], up: [9, -17, 14, 5], sniff: [15, 0, 6, 13], call: [11, -13, 15, 3], back: [-12, -19, 9, -15], run: [8, 14, 7, 5], touch: [14, 19, 9, 6], limp: [1, 23, 3, 10], floor: [13, 9, 6, 9], curl: [1, 10, 10, 9], twine: [15, 7, 10, 15] };   // curl: enrollada contra la boca, para no lastimarla · twine: enredada con la del otro
 const wave = (t, q, per, on) => ((t / per + q) % 1) < on;
-function trunkAt(act, mode, t, s, still) {
+function trunkAt(act, mode, t, s, still, L) {
   const q = s.q ?? 0;
   let k = 'hang', ear = 0.32 + 0.3 * Math.max(0, Math.sin(t * 1.5 + q * 6)) ** 2;   // abanica: las orejas le sacan el calor
   if (act === 'dust' || act === 'spray') k = wave(t, q, 3.2, 0.5) ? 'ground' : 'back';
@@ -417,6 +432,7 @@ function trunkAt(act, mode, t, s, still) {
   else if (mode === 'doze') { k = 'limp'; ear = 0.25; }
   else if (mode === 'sleep' || mode === 'lie') k = 'floor';
   else if (mode === 'swim') k = 'up';
+  if (L?.trunk) { k = L.trunk; ear = L.ear ?? 1; }                        // peleando (fight-acts.js)
   const T = TRUNK[k], sway = still ? 0 : Math.sin(t * 1.7 + q * 6) * (k === 'hang' || k === 'touch' ? 2 : k === 'limp' ? 0.5 : 1);
   return [T[0] + sway, T[1] - Math.abs(sway) * 0.3, T[2] + sway * 0.4, T[3], ear * 6];
 }
@@ -559,13 +575,15 @@ B.chicken = { W: 32, H: 30, biped: true, hipX: -2.5, shX: 3, hipH: 8.2, shH: 8.8
   },
   pal: c => ({ base: c, back: shade(c, 0.88), belly: mix(c, '#fff4e0', 0.2), hackleC: mix(c, '#f0b850', 0.55), far: '#b87c2a', near: '#e8b23a', paw: '#e8b23a', farPaw: '#b87c2a', muzzle: '#f0b840', wing: shade(c, 0.9), wing2: shade(c, 0.66), dark: shade(c, 0.5), rim: shade(c, 0.45) }) };
 
+for (const [sp, T] of Object.entries({ wolf: { ...W_TAIL, low: W_TAIL.stalk }, bear: BE_TAIL, elephant: E_TAIL, cow: C_TAIL, sheep: S_TAIL, goat: G_TAIL, deer: D_TAIL, moose: MO_TAIL, boar: BO_TAIL, pig: P_TAIL, cerdoli: CE_TAIL })) B[sp].pose = { ...B[sp].pose, ...fightPoses(sp, T) };   // las de pelea y de caza (fight-acts.js)
+
 // manchas grandes al azar (vaca) y pintas chicas (cierva, cervato)
 function rng(q) { let r = Math.floor(q * 1e6) || 7; return () => (r = (r * 16807) % 2147483647) / 2147483647; }
 function patches(q, n, a, b) { const r = rng(q), S = []; for (let i = 0; i < n; i++) S.push([r() * 18, -0.8 + r() * 1.3, a + r() * (b - a), null]); return S; }
 function streaks(q) { const r = rng(q), S = []; for (let j = 0; j < 2; j++) for (let i = 0; i < 5; i++) S.push([2 + i * 4.4 + j * 2 + r(), -0.5 + j * 0.62, 1.5, null]); return S; }   // el jabalí bebé: pintas claras en hileras
 function dots(q, n) { const r = rng(q), S = []; for (let i = 0; i < n; i++) S.push([3 + r() * 13, -0.55 + r() * 0.5, 0.5, null]); return S; }
 
-const MODE = { ...WOLF_MODE, tall: 'tall', mob: 'mob', held: 'held', snarl: 'bite', graze: 'graze', root: 'root', eat: 'browse', butt: 'butt', peck: 'peck', flat: 'flat', low: 'low', listen: 'listen', leap: 'leap', rear: 'rear', rub: 'rub', scrape: 'stand', lick: 'lick', reach: 'reach', crow: 'crow', proud: 'proud', wash: 'wash', sit: 'sit', glad: 'glad', bark: 'bark', arch: 'arch', dust: 'lie', feed: 'eat', lap: 'browse', sink: 'sink', ...LION_MODE, ...GORILLA_MODE };
+const MODE = { ...WOLF_MODE, tall: 'tall', mob: 'mob', held: 'held', snarl: 'bite', graze: 'graze', root: 'root', eat: 'browse', butt: 'butt', peck: 'peck', flat: 'flat', low: 'low', listen: 'listen', leap: 'leap', rear: 'rear', rub: 'rub', scrape: 'stand', lick: 'lick', reach: 'reach', crow: 'crow', proud: 'proud', wash: 'wash', sit: 'sit', glad: 'glad', bark: 'bark', arch: 'arch', dust: 'lie', feed: 'eat', lap: 'browse', sink: 'sink', ...LION_MODE, ...GORILLA_MODE, ...FIGHT_MODE };
 // El pelaje de invierno (world/winter-coat.js): '#rrggbb~n', de 1 a 8. Empieza por las patas, sigue por la cara y los flancos, y el
 // lomo es lo último: a medio mudar tiene manchas blancas.
 const WHITE = '#f4f5f4', SNOW_AT = { paw: 0, farPaw: 0, sock: 0, farSock: 0, limb2: 0.05, muzzle: 0.05, cheek: 0.15, belly: 0.1, limb: 0.2, near: 0.25, ear: 0.3, earFar: 0.3, inEar: 0.3, far: 0.3, crown: 0.35, head: 0.35, base: 0.4, back: 0.55 };
@@ -610,7 +628,7 @@ export function beastBody(e, o) {
   if (!s.body) s.q = (e * 0.6180339) % 1;                                // sus manchas son siempre las mismas: de cerca, de lejos y muerto
   if (!s.body || s.k !== k || s.sp !== sp) { s.body = newBody(P); s.k = k; s.sp = sp; s.Pc = null; }
   s.pick = !!o.pick; s.fps = o.fps ?? 30;
-  const Bd = s.body, act = activity(sp, o.brain, o.mover);
+  const Bd = s.body, act = activity(sp, o.brain, o.mover, o.sex);
   let mode = MODE[act] ?? 'stand';
   if (sp !== 'dog' && sp !== 'cat' && sp !== 'wolf' && sp !== 'fox' && sp !== 'bear' && sp !== 'lion' && sp !== 'ratel' && sp !== 'aardvark' && sp !== 'otter' && sp !== 'gorilla' && mode === 'eat') mode = 'browse';
   if (o.wet && act !== 'drink') mode = 'swim';
@@ -665,26 +683,26 @@ export function beastBody(e, o) {
   if (V?.pant && (mode === 'stand' || mode === 'walk' || mode === 'lie')) gape = Math.max(gape, sp === 'chicken' ? 0.5 : 0.45 + Math.max(0, Math.sin(t * 13 + s.q * 5)) * 0.2);
   const shiver = Math.max(ill && (ill.k === 'fiebre' || ill.k === 'infeccion') && sick > 0.35 ? sick : 0, V?.cold ? 0.6 : 0);
   const roll = act === 'dust' || (o.brain?.job?.type === 'Wallow' && !o.mover?.path.length);
-  const L = sp === 'lion' && mode !== 'swim' ? lionMotion(act, o.brain?.job, k, o.foe, t, o.alpha) : sp === 'gorilla' && mode !== 'swim' ? gorillaMotion(act, o.brain?.job, k, t, s.q, o.foe, o.brain, o.alpha) : null;   // sus golpes y cómo agarra (lion-acts.js)
+  const L = sp === 'lion' && mode !== 'swim' ? lionMotion(act, o.brain?.job, k, o.foe, t, o.alpha) : sp === 'gorilla' && mode !== 'swim' ? gorillaMotion(act, o.brain?.job, k, t, s.q, o.foe, o.brain, o.alpha) : FIGHTS.has(sp) && mode !== 'swim' ? fightMotion(act, sp, o.brain?.job, P, k, o.foe, t, o.alpha, o.brain, o.sex, s.q) : null;   // sus golpes y cómo agarra (lion-acts.js)
   Bd.leaf = !!L?.hold;
   if (L) { gape = Math.max(L.gape ?? 0, gape === 1 ? 1 : 0); if (L.lash) Bd.swish = L.lash; }
-  if (sp === 'lion' && o.brain?.reel != null && tickNow() - o.brain.reel < 4 && tickNow() >= o.brain.reel) { look[0] -= 2.4; look[1] -= 1.2; look[2] = (look[2] ?? 0) - 0.35; }   // le dieron vuelta la cara
-  Bd.flat = !!L?.flat || sp === 'lion' && mode === 'stalk'; Bd.strike = L?.strike ?? null;
+  if ((sp === 'lion' || FIGHTS.has(sp)) && o.brain?.reel != null && tickNow() - o.brain.reel < 4 && tickNow() >= o.brain.reel) { look[0] -= 2.4; look[1] -= 1.2; look[2] = (look[2] ?? 0) - 0.35; }   // le dieron vuelta la cara
+  Bd.flat = !!L?.flat || sp === 'lion' && mode === 'stalk'; Bd.strike = L?.strike ?? null; Bd.tilt = !!L?.tilt; Bd.bris = !!L?.bris;
   if (mode === 'sink') gape = Math.sin(t * 4 + s.q * 6) > -0.4 ? 0.8 : 0.2;   // muge
   const paws = mode === 'wash' && Bd.head ? P.legs.map((J, i) => (J.front ? [Bd.head[0] + (1.6 + Math.sin(t * 13) * 0.9) * k, Bd.head[1] + (0.6 + (i % 2 ? 0.5 : 0) + Math.cos(t * 13) * 1.5) * k] : null)) : null;   // las manos por la cara
-  stepBody(Bd, P, { mode, step: s.step, v: s.v * 32 / k, run: !!o.run || mode === 'run' || mode === 'flee', slope: o.slope ?? 0, look: look.map(v => v * k), gape, tear, wet: mode === 'swim',
+  stepBody(Bd, P, { mode, step: L?.back ? -s.step : s.step, v: s.v * 32 / k, run: !!o.run || mode === 'run' || mode === 'flee', slope: o.slope ?? 0, look: look.map(v => v * k), gape, tear, wet: mode === 'swim',
     limp: V?.limp ?? null, old: V?.old ?? 0, shiver, scratch, pant: !!V?.pant, roll, rub: act === 'rub' || act === 'scrape', reach: paws ?? L?.reach, pose: L?.pose, z: act === 'rub' ? (1 + Math.sin(t * 5)) * 0.9 : 0 }, s.dt);
   if (sp === 'elephant') {                                               // la trompa va de a poco adonde tiene que ir
-    const T = trunkAt(act, mode, t, s), f = Math.min(1, s.dt * (mode === 'run' || act === 'snarl' ? 9 : 4.5));
+    const T = trunkAt(act, mode, t, s, false, L), f = Math.min(1, s.dt * (mode === 'run' || act === 'snarl' ? 9 : 4.5));
     Bd.tk = Bd.tk ? Bd.tk.map((v, i) => v + (T[i] - v) * f) : T;
   }
   Bd.shut = mode === 'sleep' || mode === 'doze' || blink(s, t, 2, 6) || (ill?.k === 'mixo' && sick > 0.4 && Math.sin(t * 0.7 + s.q * 6) > -0.3);   // los ojos hinchados, casi cerrados
   Bd.earF = !(sick > 0.4) && now(s, 'ear', t, 2, 7, 0.25) >= 0;
   Bd.food = (sp === 'mouse' || sp === 'rabbit') && o.brain?.carry?.n > 0 && mode !== 'sleep' ? o.brain.carry.k : sp === 'bear' && o.brain?.litter > 0 ? 'litter' : act === 'lap' ? 'tongue' : null;   // lo que lleva a la despensa
-  const W = Math.ceil(D0.W * Math.max(k, 0.5)), H = Math.ceil((D0.H + (mode === 'rear' || mode === 'rub' || mode === 'clinch' || mode === 'cling' || TALL.has(mode) || (s.tallU ?? 0) > t ? 12 : 0)) * Math.max(k, 0.5));   // parado en dos patas no entra en el cuadro de siempre
-  if (mode === 'rear' || mode === 'rub' || mode === 'clinch' || mode === 'cling' || TALL.has(mode)) s.tallU = t + 0.8;
+  const W = Math.ceil((D0.W + (FIGHT_MODE[act] ? 16 : 0)) * Math.max(k, 0.5)), H = Math.ceil((D0.H + (STANDS_UP.has(mode) || mode === 'rear' || mode === 'rub' || mode === 'clinch' || mode === 'cling' || TALL.has(mode) || (s.tallU ?? 0) > t ? 12 : 0)) * Math.max(k, 0.5));   // parado en dos patas no entra en el cuadro de siempre
+  if (STANDS_UP.has(mode) || mode === 'rear' || mode === 'rub' || mode === 'clinch' || mode === 'cling' || TALL.has(mode)) s.tallU = t + 0.8;
   const mange = ill?.k === 'sarna' ? Math.round(sick * 6) : 0, grey = Math.round((V?.old ?? 0) * 4), dull = Math.round(sick * 3), mud = V?.mud ? 1 : 0;
-  const key = bodyKey(Bd) + (Bd.tk ? Bd.tk.map(v => Math.round(v * (P.k ** 2) / 2)) + '|' : '') + (Bd.shut ? 1 : 0) + (Bd.earF ? 1 : 0) + (o.color ?? '') + (o.sex ?? '') + (Bd.food ?? '') + (Bd.collar ?? '') + mange;
+  const key = bodyKey(Bd) + (Bd.tk ? Bd.tk.map(v => Math.round(v * (P.k ** 2) / 2)) + '|' : '') + (Bd.shut ? 1 : 0) + (Bd.earF ? 1 : 0) + (o.color ?? '') + (o.sex ?? '') + (Bd.food ?? '') + (Bd.collar ?? '') + mange + (Bd.tilt ? 't' : '') + (Bd.bris ? 'b' : '');
   const look2 = `${o.color}|${grey}|${dull}|${mud}`;
   if (!s.Pc || s.Pc.src !== P || s.colOf !== look2 || s.Pc.sex !== o.sex) {
     s.colOf = look2;

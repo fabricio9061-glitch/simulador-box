@@ -190,6 +190,7 @@ import { settlerSystem, leaveText } from './world/settlers.js?v=539';
 import { encroachSystem, startField } from './world/encroach.js?v=539';
 import { buildNow, crowded, lineFits, plowNow, raiseWorks } from './world/raise-works.js?v=539';
 import { markHand } from './world/by-hand.js?v=539';
+import { buildingAt, takeDown } from './world/take-down.js?v=539';
 import { claimSystem, claimText, grudgeText, THE } from './world/claims.js?v=539';
 import { needSystem, needText, settleWars } from './world/royal-needs.js?v=539';
 import { drawMarksFar } from './render/landmarks.js?v=539';
@@ -2164,6 +2165,10 @@ function buildAt(sx, sy) {
     return;
   }
   const [tx, ty] = tileAt(sx, sy), [fx, fy] = lastTile ?? [tx, ty];
+  if (tool.erase && !lastTile && instant() && grid.inside(tx, ty)) {   // en Modo Dios, un toque sobre un edificio lo saca. Solo al apoyar: arrastrando se borran cercas y caminos sin llevarse la casa de al lado
+    const i = ty * grid.w + tx, d = grid.farm[i] || grid.plan[i] || grid.road[i] === 3 || (grid.built[i] && grid.built[i] !== BUILD.PLAZA) ? null : buildingAt(world, grid, tx, ty);
+    if (d) { const no = takeDown(world, grid, village, d, clock.tick); if (no) toast(no, 3500); else { territorySystem(grid, village, clock.tick, true); noOverlap(grid, world, clock.tick); showPanel(); } lastTile = [tx, ty]; return; }
+  }
   const n = Math.max(Math.abs(tx - fx), Math.abs(ty - fy));
   let px = fx, py = fy;
   for (let s = 0; s <= n; s++) {

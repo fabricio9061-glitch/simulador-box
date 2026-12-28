@@ -64,7 +64,7 @@ export const FOODWEB = {
   whale: { name: 'Ballena', level: 2, eats: ['krill'] },   // la más grande come de lo más chico: cuela krill con las barbas (a la cría la puede atacar un tiburón; a la grande solo le hacen frente las personas, en un barco ballenero)
   penguin: { name: 'Pingüino', level: 3, eats: ['sardina', 'caballa', 'krill'] },
   // 3 · cazadores medianos
-  seaotter: { name: 'Nutria marina', level: 3, eats: ['urchin', 'clam'] },   // los abre arriba de su panza, muchas veces con una piedra (world/sea-otters.js)
+  seaotter: { name: 'Nutria marina', level: 3, eats: ['urchin', 'clam', 'crab', 'lenguado'] },   // los abre arriba de su panza, muchas veces con una piedra; al cangrejo lo desarma con las manos; el lenguado, solo si falta lo demás (world/sea-otters.js)
   octopus: { name: 'Pulpo', level: 3, eats: ['crab', 'clam', 'sardina', 'pezloro', 'lenguado', 'octopus'] },   // salta del agua para agarrar al cangrejo; al pez que pasa cerca le cae encima con los brazos abiertos; con mucha hambre, a otro más chico (world/octopus.js)
   seal: { name: 'Foca', level: 3, eats: ['sardina', 'caballa', 'lisa', 'lenguado', 'pezloro', 'krill'] },
   fox: { name: 'Zorro', level: 3, eats: ['rabbit', 'mouse', 'chicken', 'frog', 'worm', 'beetle', 'cricket', 'hopper', 'caterpillar', 'duck', 'crab', 'scorpion', 'mole', 'turtle', 'tortoise', 'huevos', 'bayas', 'frutos', 'carroña', 'snake'] },   // a la víbora la caza a veces (y se arriesga a que lo pique)

@@ -1,4 +1,4 @@
-// Cómo pelea y cómo agarra a su presa el león (San Diego Zoo Wildlife Alliance; African Lion & Environmental Research Trust).
+// Cómo pelea y cómo agarra a su presa el león; cómo se prenden de la suya el lobo y el oso, cada uno a su manera, está en WAY (San Diego Zoo Wildlife Alliance; African Lion & Environmental Research Trust).
 // Lo que se ve lo dibuja render/lion-acts.js, que lee lo que queda anotado en la tarea:
 //   job.move  el golpe que prepara ('swat' manotazo, 'snap' tarascón, 'clinch' los dos parados y agarrados) o cómo tiene a la presa
 //             ('pounce' le salta, 'cling' prendido del anca, 'choke' de la garganta, 'throat' se la aprieta ya caída)
@@ -29,37 +29,47 @@ export function pickMove(ctx, e, foe, job) {
 export const gapFor = (job, tick) => (job.move === 'clinch' && job.next - tick < PREPARE + 3 ? 0.08 : 0.5);
 
 // ---- con la presa ----
+// Cómo la agarra cada uno. air: con qué entra · small: lo que le hace a la chica · far: a qué distancia queda · drag: cuánto puede correr la presa con uno
+// encima y con dos · slip: qué tan fácil se le zafa. El lobo muerde de atrás, arriba de las patas, o del hocico, y se deja arrastrar: frena poco cada uno,
+// por eso cazan juntos; a las medianas les va a la garganta. El oso le echa una mano por encima, la sujeta con la otra y le muerde la nuca.
+// (en.wikipedia.org/wiki/Hunting_behavior_of_gray_wolves; Arctic 31-4: osos cazando caribúes.)
+const WAY = {
+  lion: { air: 'pounce', high: 0.3, small: 'swat', far: 0.4, hold: front => (front ? 'choke' : 'cling'), drag: [0.42, 0.2], slip: 0.2, say: 'Le salta encima', tag: 'leonSeAgarra', free: 'seZafaDelLeon' },
+  wolf: { air: 'spring', high: 0.07, small: 'nip', far: 0.42, hold: (front, half) => (!front ? 'haunch' : half < 0.36 ? 'gullet' : 'nose'), drag: [0.75, 0.5], slip: 0.42, say: 'Se le prende con los dientes', tag: 'loboSePrende', free: 'seZafaDelLobo' },
+  bear: { air: 'spring', high: 0.05, small: 'maul', far: 0.36, hold: () => 'pin', drag: [0.55, 0.4], slip: 0.2, say: 'Le echa las manos encima', tag: 'osoAgarra', free: 'seZafaDelOso' },
+};
+export const holder = (w, e) => WAY[w.get(e, 'Species')?.id] ?? null;
 const holders = (w, t, e) => { const out = []; for (const o of w.query('Species', 'Brain')) { if (o === e) continue; const j = w.get(o, 'Brain').job; if (j?.grab && !j.grab.small && j.target === t) out.push(j.grab); } return out; };
 const canStand = (grid, q, x, y) => grid.inside(Math.floor(x), Math.floor(y)) && grid.passable(Math.floor(x), Math.floor(y), false) && openWay(grid, q.x, q.y + FEET, x, y + FEET);
-export function letGo(ctx, e, job) { const m = ctx.w.get(e, 'Mover'); if (m) m.on = null; job.grab = null; job.pz = 0; if (job.move !== 'swat') job.move = null; }
+export function letGo(ctx, e, job) { const m = ctx.w.get(e, 'Mover'); if (m) m.on = null; job.grab = null; job.pz = 0; if (!(job.move === 'swat' || job.move === 'nip' || job.move === 'maul')) job.move = null; }
 // A la presa grande le salta encima y se queda prendido. Hay lugar para dos leones, uno de cada lado: el de atrás del anca y el de adelante de la
 // garganta. Devuelve true mientras está en el aire; prendido, muerde como siempre.
 export function grab(ctx, e, t, job) {
-  const { w, grid, tick } = ctx, p = at(w, e), q = at(w, t), m = w.get(e, 'Mover'), tm = w.get(t, 'Mover');
+  const { w, grid, tick } = ctx, K = holder(w, e), p = at(w, e), q = at(w, t), m = w.get(e, 'Mover'), tm = w.get(t, 'Mover');
   let g = job.grab;
   if (!g) {
     if (tick < (job.loose ?? 0) || !tm || w.has(t, 'Person') || lifeStage(w, e) === 'young') return false;
     const small = halfLong(w, t) < BIG; if (small && tick < job.nextBite - LEAP) return false;
-    const L = small ? 0.62 : halfLong(w, t) + 0.4, busy = holders(w, t, e), side = p.x < q.x ? -1 : 1, s = [side, -side].find(k => !busy.some(o => o.side === k) && canStand(grid, q, q.x + k * L, q.y));
+    const L = small ? 0.62 : halfLong(w, t) + K.far, busy = holders(w, t, e), side = p.x < q.x ? -1 : 1, s = [side, -side].find(k => !busy.some(o => o.side === k) && canStand(grid, q, q.x + k * L, q.y));
     if (!s || (s !== side && Math.abs(p.x - q.x) > 0.5)) return false;     // ese costado ya es de otra
-    g = job.grab = { side: s, L, small, at: tick, fx: p.x - q.x, fy: p.y - q.y }; if (!small) count(grid, 'leonSeAgarra');
+    g = job.grab = { side: s, L, small, at: tick, fx: p.x - q.x, fy: p.y - q.y }; if (!small) count(grid, K.tag);
   }
   const u = Math.min(1, (tick - g.at + 1) / LEAP), dx = g.fx + (g.side * g.L - g.fx) * u, dy = g.fy + (0.05 - g.fy) * u;
   if (Math.hypot(p.x - q.x, p.y - q.y) > 1.9 || !canStand(grid, q, q.x + dx, q.y + dy)) { const n = g.small ? 0 : 12; letGo(ctx, e, job); job.loose = tick + n; return false; }
   m.path.length = 0; m.run = false; m.on = { e: t, dx, dy, until: tick + 2 }; p.face = -g.side;
-  if (u < 1) { job.move = 'pounce'; job.pz = Math.sin(Math.PI * u) * 0.3; job.label = 'Le salta encima'; return true; }
+  if (u < 1) { job.move = K.air; job.pz = Math.sin(Math.PI * u) * K.high; job.label = K.say; return true; }
   if (job.pz) { job.pz = 0; burst(q.x, q.y, 'dust', ctx.rng); }
-  if (g.small) { job.move = 'swat'; return false; }                       // a la chica le cae al lado y le pega un manotazo
-  const front = (q.face ?? 1) === g.side; job.move = front ? 'choke' : 'cling';
-  tm.clung = tick; tm.drag = holders(w, t, e).length ? 0.2 : 0.42;          // con un león encima casi no puede correr
+  if (g.small) { job.move = K.small; return false; }                      // a la chica le cae al lado: un manotazo o un tarascón
+  const front = (q.face ?? 1) === g.side; job.move = K.hold(front, halfLong(w, t));
+  tm.clung = tick; tm.drag = K.drag[holders(w, t, e).length ? 1 : 0];        // con uno encima corre mucho menos
   return false;
 }
 // Después de cada mordisco, la presa se sacude: la que todavía está entera a veces se zafa.
 export function shaken(ctx, e, t, job, h) {
   if (!job.grab || h.hp <= 0) return false;
   if (job.grab.small) { letGo(ctx, e, job); job.loose = ctx.tick + 5; return false; }
-  const n = 1 + holders(ctx.w, t, e).length; if (ctx.rng() >= 0.2 * (h.hp / h.max) * (halfLong(ctx.w, t) / 0.4) / n) return false;
-  letGo(ctx, e, job); job.loose = ctx.tick + 14; job.nextBite = ctx.tick + 14; ctx.w.get(e, 'Brain').reel = ctx.tick; count(ctx.grid, 'seZafaDelLeon');
+  const K = holder(ctx.w, e), n = 1 + holders(ctx.w, t, e).length; if (ctx.rng() >= K.slip * (h.hp / h.max) * (halfLong(ctx.w, t) / 0.4) / n) return false;
+  letGo(ctx, e, job); job.loose = ctx.tick + 14; job.nextBite = ctx.tick + 14; ctx.w.get(e, 'Brain').reel = ctx.tick; count(ctx.grid, K.free);
   return true;
 }
 // Ya cayó: el que la bajó le aprieta la garganta un rato antes de comer. Devuelve true mientras tanto.
