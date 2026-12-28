@@ -7,13 +7,13 @@ import { hash } from '../core/rng.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { onRock } from '../world/ground.js';
 import { burrowLook } from '../world/warren.js';
-import { TILE } from './terrain-render.js?v=555';
+import { TILE } from './terrain-render.js?v=556';
 import { vnoise, lerpArr } from './noise.js';
 import { bedOf, fullness, lineOf, seedOf } from '../world/brook.js';
 import { ORE, ORE_HITS } from '../world/ores.js';
 import { isTermite } from '../world/savanna.js';
-import { craterAge } from '../world/bombs.js?v=555';
-import { crackAge, canCrack } from '../world/quake.js?v=555';
+import { craterAge } from '../world/bombs.js?v=556';
+import { crackAge, canCrack } from '../world/quake.js?v=556';
 
 const G = 8;                                               // puntos por casilla (GX de ground.js)
 export const M = { NONE: 0, EARTH: 1, WET: 2, HOLE: 3, STRAW: 4, ROOT: 5, BONE: 6, DIRT: 7, TRAIL: 8, STONE: 9, PEBBLE: 10, TURF: 11,
@@ -262,7 +262,7 @@ export function fieldPatch(grid, tiles, up = 0) {
 // ---- qué hay en el suelo de este mundo ----
 // Dónde pisa cada piedra, apenas corrida de su casilla (world/solid.js y ores.js usan el mismo corrimiento).
 export const oreFoot = (x, y, s) => ({ cx: x * G + 4 + Math.round((hash(x, y, s + 78) - 0.5) * 6) / 2, foot: y * G + 7 + Math.round((hash(x, y, s + 80) - 0.5) * 7) / 2 });
-const NESTY = c => (c.k === 'caiman' && c.nest && !c.nest.done) || (c.k === 'duck' && c.eggs > 0 && c.nx != null) || (c.k === 'crab' && c.home != null) || (c.k === 'scorpion' && (c.home ?? c.site) != null && (c.home != null || c.dug > 0.1));
+const NESTY = c => (c.k === 'caiman' && c.nest && (!c.nest.done || c.nest.open)) || (c.k === 'duck' && (c.eggs > 0 || c.tend) && c.nx != null) || (c.k === 'crab' && c.home != null) || (c.k === 'scorpion' && (c.home ?? c.site) != null && (c.home != null || c.dug > 0.1));
 export function gather(grid, tick) {
   const list = [], W = grid.w;
   const add = (key, sig, make, p, [l, r, up, down]) => list.push({ key, sig: `${sig}|${p.cx}|${p.foot}`, make, p, x0: Math.floor(p.cx - l), x1: Math.ceil(p.cx + r), y0: Math.floor(p.foot - up), y1: Math.ceil(p.foot + down) });

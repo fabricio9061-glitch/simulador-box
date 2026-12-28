@@ -6,11 +6,12 @@
 // Una vez por año la pareja hace el nido en ese árbol; los pichones se quedan arriba hasta que vuelan, los padres les traen
 // comida, y más grandes los jóvenes se van a buscar su propia laguna. Cada garza es un individuo: su carácter, su memoria,
 // sus gustos (taste) y lo que aprende cazando (learnHunt), como cualquier criatura.
+import { hatch } from './hatching.js';
 import { rateLake, lakesFor } from './habitat.js';
 import { toNest, bringStep } from './bite.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=555';
+import { PD, YEAR } from '../core/calendar.js?v=556';
 import { fed } from './vitals.js';
 import { frogLake, ringOf, waterBeside, fly3, perchOf } from './critters.js';
 import { die, attacked } from './critter-mind.js';
@@ -242,7 +243,7 @@ export function heronDay(grid, rng, list, tick, env, cs) {
   }
   for (const f of herons) if (f.eggs && tick - f.eggs.at >= 4 * TICKS_PER_DAY) {
     const [x, y, z] = perchOf(grid, f.home);
-    for (let k = 0; k < f.eggs.n; k++) list.push(newHeron(rng() < 0.5 ? 'M' : 'F', x, y, rng, { z, young: true, nest: true, home: f.home, L: f.L, born: tick, mom: null, s: 'nest', vf: 0.7, par: null }));
+    for (let k = 0; k < f.eggs.n; k++) list.push(hatch(newHeron(rng() < 0.5 ? 'M' : 'F', x, y, rng, { z, young: true, nest: true, home: f.home, L: f.L, born: tick, mom: null, s: 'nest', vf: 0.7, par: null }), tick, k));
     f.eggs = null; news ??= 'Nacieron pichones de garza en el nido: los padres les traen ranitas y renacuajos';
   }
   // Los pichones dejan el nido, y los jóvenes buscan su propia laguna.
