@@ -375,7 +375,7 @@ function oldWarrens() {
     const p = world.get(e, 'Position'), b = world.get(e, 'Brain'), x = Math.floor(p.x), y = Math.floor(p.y);
     if (!den || mates === 2 || Math.hypot(den.x - x, den.y - y) > 9) {
       den = null; mates = 0;
-      for (let k = 0; k < 40 && !den; k++) { const t = grid.nearbyTile(rng, x, y, 5); if (t && homeFits(grid, t[0], t[1]) && findPath(grid, x, y, t[0], t[1], { maxNodes: 200 })) den = foundWarren(grid, 'rabbit', t[0], t[1], clock.tick); }
+      for (let k = 0; k < 40 && !den; k++) { const t = grid.nearbyTile(rng, x, y, 5); if (t && homeFits(grid, t[0], t[1], 'rabbit') && findPath(grid, x, y, t[0], t[1], { maxNodes: 200 })) den = foundWarren(grid, 'rabbit', t[0], t[1], clock.tick); }
       if (!den) continue;
       den.owner = e;
     }
