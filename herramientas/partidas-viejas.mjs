@@ -37,7 +37,7 @@ const abrir = async (carpeta, url, antes) => {
 const jugando = p => p.waitForFunction(() => window.__sb?.playing, null, { timeout: 180000 }).then(() => p.evaluate(() => { __sb.clock.speed = 0; }));
 const mirar = p => p.evaluate(() => {
   const { world: w, grid: g, village: v, clock } = __sb, gente = [], especies = {}, obras = {};
-  for (const e of w.query('Person')) { const q = w.get(e, 'Person'), h = w.get(e, 'Home'); gente.push([e, q.name ?? '', Math.round((w.get(e, 'Health')?.hp ?? 0) * 100) / 100, JSON.stringify(h ?? null), w.has?.(e, 'Soldier') ? 'soldado' : ''].join('|')); }
+  for (const e of w.query('Person')) { const q = w.get(e, 'Person'), h = w.get(e, 'Home'); gente.push([e, q.name ?? '', Math.round((w.get(e, 'Health')?.hp ?? 0) / 5), JSON.stringify(h ?? null), w.has?.(e, 'Soldier') ? 'soldado' : ''].join('|')); }
   for (const e of w.query('Species')) if (!w.get(e, 'Critter')) { const id = w.get(e, 'Species').id; especies[id] = (especies[id] ?? 0) + 1; }
   for (const c of g.critters) if (!c.gone) especies[c.k] = (especies[c.k] ?? 0) + 1;
   for (const e of w.query('Structure')) { const k = w.get(e, 'Structure').kind ?? w.get(e, 'Structure').type; obras[k] = (obras[k] ?? 0) + 1; }
