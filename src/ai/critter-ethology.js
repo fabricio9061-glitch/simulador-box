@@ -7,6 +7,7 @@
 // · Abeja: la que encontró flores baila en el panal y las que la siguen salen derecho para allá.
 // · Hormigas: unas pocas exploran; la que encuentra comida deja rastro y cada una que vuelve cargada lo refuerza.
 // Lo que aprende cada una queda en ella (c.nut, c.pals, c.told...), con la partida.
+import { inEgg } from '../world/hatching.js';
 import { afraid, kidThought } from '../world/croc-kids.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SNAKES } from '../data/snake-kinds.js?v=556';
@@ -205,12 +206,12 @@ export function crackStep(grid, rng, o, tick) {                 // en el suelo, 
 export function ferryStep(grid, o, tick, wet, waterAt) {
   if (o.s === 'eat' || o.s === 'lunge' || o.s === 'stalk') return false;
   const kids = (grid._cayoung ??= { at: -1, l: [] });
-  if (kids.at !== tick) { kids.at = tick; kids.l = grid.critters.filter(c => c.k === 'caiman' && c.young && c.mom && !c.gone); }
+  if (kids.at !== tick) { kids.at = tick; kids.l = grid.critters.filter(c => c.k === 'caiman' && c.young && c.mom && !c.gone && !inEgg(c, tick)); }
   const mine = kids.l.filter(c => c.mom === o);
   if (!mine.length) { o.ferry = null; return false; }
   let k = mine.find(c => c.inMouth);
   if (!k) {
-    k = mine.filter(c => tick - (c.born ?? 0) < TPD * 0.6 && !c.wetOnce).sort((a, b) => gap(a, o) - gap(b, o))[0];
+    k = mine.filter(c => tick - (c.born ?? 0) < TPD * 0.6 && !c.wetOnce && !c.egg).sort((a, b) => gap(a, o) - gap(b, o))[0];
     if (!k) { const cry = mine.find(c => c.cry > tick); if (!cry) { o.ferry = null; return false; }   // una cría chilla: va derecho
       if (gap(cry, o) < 1) { cry.cry = 0; o.ferry = null; return false; }
       o.ferry = 'cry'; step(o, cry.x, cry.y, 0.05); return true; }

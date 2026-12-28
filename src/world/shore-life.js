@@ -10,6 +10,7 @@
 //   tortuguitas, de noche, y corren hacia el agua: los cangrejos, los zorros y las águilas se comen algunas. Las que llegan
 //   al mar pasan años afuera y casi todas mueren; las pocas que sobreviven vuelven a la misma playa ya grandes. El calor de
 //   la arena decide si salen machos o hembras. Los zorros, los jabalíes y las serpientes desentierran nidos.
+import { hatch } from './hatching.js';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { lineDry } from './ground-path.js';
 import { glideTo } from './steer.js';
@@ -421,7 +422,7 @@ function nestStep(w, grid, rng, tick, env, cs) {
       const shown = Math.min(born, 14);
       for (let k = 0; k < shown; k++) {
         const t = newTurtle(grid, n.x + (rng() - 0.5) * 0.8, n.y + (rng() - 0.5) * 0.4, rng() < n.hot ? 'F' : 'M', rng, { young: true, s: 'run', w: born / shown, born: tick });
-        grid.critters.push(t);
+        grid.critters.push(hatch(t, tick, k));
       }
       news = `Nacieron ${born} tortuguitas en la playa: corren de noche hacia el mar (${n.hot > 0.6 ? 'la arena caliente hizo más hembras que machos' : n.hot < 0.4 ? 'la arena estuvo fresca: hay más machos que hembras' : 'hay machos y hembras por igual'})`;
     }

@@ -10,6 +10,7 @@
 // · La hembra que acepta se pone rosada; preñada, casi negra con rayas naranjas, y corre a los machos a bufidos. Baja al suelo, cava un
 //   pozo, pone de 10 a 46 huevos y lo tapa. Las crías nacen sabiendo todo y se arreglan solas: casi ninguna llega a grande.
 // Decisiones del juego: un mes son dos días (el año tiene 24). De cada puesta se siguen solo las pocas crías que pasan los primeros días.
+import { hatch } from './hatching.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { BIOMES, FIRST_LAND } from './biomes.js';
@@ -301,7 +302,7 @@ export function chameleonDay(grid, rng, list, tick, env, cs) {
   const N = cs.chamNests ?? [];
   for (const q of N) if (tick - q.at > HATCH) {
     q.gone = true; const live = 1 + Math.floor(rng() * 2 + Math.min(1, (q.n ?? 20) / 30));   // de todos los huevos, las pocas crías que pasan los primeros días
-    for (let k = 0; k < live; k++) list.push(newChameleon(rng() < 0.5 ? 'M' : 'F', q.x + (k - 1) * 0.14, q.y, rng, { sz: 0.35, young: true, tone: 'kid', vf: 0.75, born: tick, ...(q.par ? { par: q.par } : {}) }));
+    for (let k = 0; k < live; k++) list.push(hatch(newChameleon(rng() < 0.5 ? 'M' : 'F', q.x + (k - 1) * 0.14, q.y, rng, { sz: 0.35, young: true, tone: 'kid', vf: 0.75, born: tick, ...(q.par ? { par: q.par } : {}) }), tick, k));
     burst(q.x, q.y, 'soil', rng); tallyMove(grid, 'camaleonNace'); news ??= 'Salieron camaleones chiquitos de un pozo en la tierra';
   }
   if (N.some(q => q.gone)) cs.chamNests = N.filter(q => !q.gone);

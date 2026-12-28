@@ -262,7 +262,7 @@ export function fieldPatch(grid, tiles, up = 0) {
 // ---- qué hay en el suelo de este mundo ----
 // Dónde pisa cada piedra, apenas corrida de su casilla (world/solid.js y ores.js usan el mismo corrimiento).
 export const oreFoot = (x, y, s) => ({ cx: x * G + 4 + Math.round((hash(x, y, s + 78) - 0.5) * 6) / 2, foot: y * G + 7 + Math.round((hash(x, y, s + 80) - 0.5) * 7) / 2 });
-const NESTY = c => (c.k === 'caiman' && c.nest && !c.nest.done) || (c.k === 'duck' && c.eggs > 0 && c.nx != null) || (c.k === 'crab' && c.home != null) || (c.k === 'scorpion' && (c.home ?? c.site) != null && (c.home != null || c.dug > 0.1));
+const NESTY = c => (c.k === 'caiman' && c.nest && (!c.nest.done || c.nest.open)) || (c.k === 'duck' && (c.eggs > 0 || c.tend) && c.nx != null) || (c.k === 'crab' && c.home != null) || (c.k === 'scorpion' && (c.home ?? c.site) != null && (c.home != null || c.dug > 0.1));
 export function gather(grid, tick) {
   const list = [], W = grid.w;
   const add = (key, sig, make, p, [l, r, up, down]) => list.push({ key, sig: `${sig}|${p.cx}|${p.foot}`, make, p, x0: Math.floor(p.cx - l), x1: Math.ceil(p.cx + r), y0: Math.floor(p.foot - up), y1: Math.ceil(p.foot + down) });

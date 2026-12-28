@@ -6,6 +6,7 @@
 //   pichones de otros nidos cuando los padres no están.
 // · Ninguno de los dos arma nido: usan un hueco en el tronco de un árbol grande. Ahí la hembra empolla y el macho le trae comida.
 // Cada uno es un individuo: su carácter, su memoria (dónde comió, dónde lo asustaron) y lo que decide (ai/critter-brain.js).
+import { hatch } from './hatching.js';
 import { rateAt, dislike, outOfPlace, nearestHome } from './habitat.js';
 import { SNAKES } from '../data/snake-kinds.js?v=556';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
@@ -346,7 +347,7 @@ export function jungleBirdDay(grid, rng, list, tick, env, cs) {
     }
     for (const f of grown) if (f.eggs && tick - f.eggs.at >= S.hatch * DAY - 600) {
       const n = f.eggs.home === f.home && f.home >= 0 ? f.eggs.n : 0, [x, y, z] = n ? holeOf(grid, f.home) : [];
-      for (let q = 0; q < n; q++) list.push(newJungleBird(k, rng() < 0.5 ? 'M' : 'F', x, y, rng, { z, young: true, nest: true, home: f.home, born: tick, s: 'nest', vf: 0.75, dadU: f.mate?.uid }));
+      for (let q = 0; q < n; q++) list.push(hatch(newJungleBird(k, rng() < 0.5 ? 'M' : 'F', x, y, rng, { z, young: true, nest: true, home: f.home, born: tick, s: 'nest', vf: 0.75, dadU: f.mate?.uid }), tick, q));
       f.eggs = null; f.sit = false; if (n) news ??= `Nacieron ${n} pichones de ${k === 'parrot' ? 'loro' : 'tucán'} en el hueco de un árbol`;
     }
     // falta uno de los dos (o no hay ninguno y ya creció una selva): llega volando

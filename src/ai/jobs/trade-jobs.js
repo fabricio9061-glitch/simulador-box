@@ -1,0 +1,237 @@
+// El viaje del comerciante, paso a paso (quién va y adónde lo decide world/trade.js; cuánto vale cada cosa, world/market.js).
+// Todo lo que hace falta para seguir está en Brain.trade: si lo interrumpe un lobo, el sueño o que se cierre la partida, retoma desde ahí.
+//   load: arma el fardo en su almacén · dock: va al barco · sail: navega · visit: camina al almacén del otro pueblo · deal: habla con alguien de allá y
+//   cambian · return: vuelve al barco · sailback · back: camina a su almacén y guarda lo que trajo
+// A pie no hay dock, sail, return ni sailback. A bordo lleva Brain.canoe (el barco), igual que el del bote de cuero.
+import { findPath } from '../pathfinding.js';
+import { tileOf } from '../senses.js';
+import { mindOf } from '../mind.js';
+import { floatText as fxText, burst } from '../../core/fx.js';
+import { TICKS_PER_DAY as TPD } from '../../core/time.js';
+import { countOf, put, take } from '../../entities/inventory.js';
+import { lifeStage } from '../../entities/spawn.js';
+import { GOOD_FOODS } from '../../data/harvest.js';
+import { ate } from '../../world/stress.js';
+import { temperOf } from '../../world/society.js?v=556';
+import { practice, skill } from '../../world/skills.js';
+import { bond } from '../../world/social.js';
+import { nameOf } from '../../world/family.js';
+import { allVillages, factionOf } from '../../world/kingdoms.js';
+import { seaRoute } from '../../world/fishing.js';
+import { settle } from '../../world/umiak.js?v=556';
+import { riding, fallIn } from '../../world/shark-boat.js?v=556';
+import { seaAt } from '../../world/cold-shore.js';
+import { ITEM_NAMES } from '../../world/build.js';
+import { bundle, count } from '../../world/market.js';
+import { atWarWith, closeDeal, HOLD, loadFor, log, poor, storeOf } from '../../world/trade.js?v=556';
+
+const MEALS = { fish: 0.35, meat: 0.45, bread: 0.4, wheat: 0.12, berries: 0.1, egg: 0.2, milk: 0.2, honey: 0.25, fat: 0.25, ...GOOD_FOODS };
+const KEEPS = ['walnut', 'baobab', 'date', 'bread', 'coconut', 'apple', 'orange', 'fat', 'honey', 'meat', 'fish', 'berries', 'wheat'];   // para el camino, primero lo que más aguanta
+const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), arrived = (ctx, e) => !ctx.w.get(e, 'Mover').path.length;
+const goTo = (ctx, e, [tx, ty], opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, { adjacent: true, maxNodes: 20000, ...opts }); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
+const townOf = (ctx, k) => allVillages(ctx.root).find(v => (v.id ?? 0) === k) ?? null;
+export const aboard = (w, e) => { const T = w.get(e, 'Brain')?.trade; return !!T?.sea && w.get(e, 'Brain').canoe === T.sea.ship; };
+
+// ---- las ganas ----
+// Lo que puede sacarlo del viaje: lo que le pasa al cuerpo, un peligro o alguien que está en apuros ahí mismo. Y si se quedó sin comida, buscarla por el camino.
+const ROAD = new Set(['Caravan', 'Rest', 'Flee', 'FleeFire', 'Hide', 'Retreat', 'Defend', 'Succor', 'Stand', 'Rescue', 'DrinkWater', 'WarmUp', 'SickBed', 'Breakdown', 'SeeDead', 'TakeCover', 'ArmUp', 'Nurse', 'Wander', 'Labor', 'AfterBirth']), HUNGRY = new Set(['Forage', 'PickFruit']);
+export function tradeScores(ctx, e, S) {
+  const { w } = ctx, b = w.get(e, 'Brain'), T = b.trade, n = w.get(e, 'Needs'), cur = b.job?.type;
+  const cd = b.cooldown ?? {}, may = k => cur === k || ctx.tick >= (cd[k] ?? 0);   // si recién falló (no había camino), un rato después prueba de nuevo
+  if (b.host) { if (!hostGood(ctx, b.host)) b.host = null; else if (may('Attend')) { const m = mindOf(w, e); S.Attend = 1.15 + 0.3 * m.social + 0.2 * m.curious; } }   // vino alguien de afuera: el curioso y el que se da con la gente dejan casi todo por ir a ver
+  if (!T) return;
+  const out = T.phase !== 'load' && T.phase !== 'dock', overseas = T.sea && out && T.phase !== 'back';
+  if (may('Caravan') || aboard(w, e)) S.Caravan = cur === 'Caravan' ? 1.3 : out ? 1.25 : 1.05;
+  if (!out) return;
+  const eats = Object.values(T.food).some(k => k > 0);
+  for (const k in S) if (!ROAD.has(k) && !(HUNGRY.has(k) && !eats && !overseas)) S[k] = 0;   // lo suyo quedó lejos: mientras viaja, no se pone a otra cosa
+  if (S.SickBed > S.Caravan && !T.sea && (T.phase === 'visit' || T.phase === 'deal')) T.phase = 'back';   // se enfermó: a casa, y otra vez será
+  if (overseas) { if (S.WarmUp) S.WarmUp = 0; if (n.energy > 0.12 && S.Rest) S.Rest = 0; if (!eats && n.hunger < 0.35) S.Forage = 1; }
+}
+const hostGood = (ctx, H) => { const T = ctx.w.get(H.e, 'Brain')?.trade; return !!T && T.phase === 'deal' && ctx.tick < H.until && !ctx.w.has(H.e, 'Carcass'); };
+
+// ---- con quién habla ----
+// El que esté despierto y más a mano. Al que manda le toca más seguido, y al que le gusta regatear también.
+function findHost(ctx, e, u, skip = {}) {
+  const { w } = ctx, p = w.get(e, 'Position'); let best = null, bs = 24;
+  for (const o of w.query('Person', 'Health', 'Home')) {
+    if ((w.get(o, 'Home').village ?? 0) !== (u.id ?? 0) || lifeStage(w, o) === 'young' || w.has(o, 'Carcass') || w.has(o, 'Sick') || w.get(o, 'Mood')?.break || ctx.tick < (skip[o] ?? 0)) continue;
+    const b = w.get(o, 'Brain'); if (b.asleep || b.inside || b.inDen || b.host || b.trade || b.canoe != null || /^(Rest|Flee|FleeFire|Hide|Defend|Succor|Repel|Rescue|Extinguish|Evacuate|FishBoat|Umiak|Raid|Stand)$/.test(b.job?.type ?? '')) continue;
+    const s = gap(p, w.get(o, 'Position')) - (w.has(o, 'Leader') ? 6 : 0) - skill(w, o, 'trade') * 8 - mindOf(w, o).social * 3; if (s < bs) { bs = s; best = o; }
+  }
+  return best;
+}
+// Quién regatea mejor: el que ya sabe, el que manda con mano dura; el generoso afloja.
+const pull = (w, e) => skill(w, e, 'trade') * 0.2 + ({ tirano: 0.08, generoso: -0.08 }[temperOf(w, e)] ?? 0);
+
+const sail = (ctx, T, to) => { const { w, grid } = ctx, bt = w.get(T.sea.ship, 'Boat'), q = w.get(T.sea.ship, 'Position'), at = [Math.floor(q.x), Math.floor(q.y)]; bt.path = at[0] === to[0] && at[1] === to[1] ? [] : seaRoute(grid, at, to, bt.kind) ?? []; return bt.path.length > 0 || (at[0] === to[0] && at[1] === to[1]); };
+
+const footOf = (w, bt) => (w.has(bt.dock, 'Position') ? tileOf(w.get(bt.dock, 'Position')) : bt.home);   // el muelle; si se lo llevó algo, el lugar donde amarraba
+
+export const TRADE_JOBS = {
+  Caravan: {
+    label: 'Comerciando con otro pueblo',
+    start(ctx, e, job) { job.phase = null; job.ok = this.go(ctx, e, job); },
+    // Sale hacia donde le toca según el paso en que está. false si no hay cómo llegar.
+    go(ctx, e, job) {
+      const { w, grid, tick } = ctx, br = w.get(e, 'Brain'), T = br.trade; if (!T) return false;
+      const v = townOf(ctx, T.from) ?? ctx.village, u = townOf(ctx, T.to), bt = T.sea && w.has(T.sea.ship, 'Boat') ? w.get(T.sea.ship, 'Boat') : null, name = u ? factionOf(u).name : 'el otro pueblo', to = u && storeOf(w, u) && w.has(u.storage, 'Position') ? tileOf(w.get(u.storage, 'Position')) : null;
+      if (!v || v.storage == null || !w.has(v.storage, 'Position')) { this.drop(ctx, e); return false; }
+      const home = tileOf(w.get(v.storage, 'Position')), swim = aboard(w, e);
+      if (T.sea && !bt) this.wreck(ctx, e, v);
+      if (!to && !['back', 'return', 'sailback'].includes(T.phase)) T.phase = swim ? 'sailback' : T.phase === 'load' || T.phase === 'dock' || !T.sea ? 'back' : 'return';   // el pueblo ya no existe
+      if (T.phase === 'sail' && !swim) T.phase = 'dock'; if (T.phase === 'sailback' && !swim) T.phase = 'return';
+      if (bt) { bt.crew = e; job.boat = T.sea.ship; }
+      job.phase = T.phase; job.spread = false; job.host = null; job.talk = null;
+      const has = bundle(T.bag), brings = count(T.got) ? bundle(T.got) : has;
+      let none = null; if (!count(T.bag) && !count(T.got) && T.phase !== 'load' && T.phase !== 'deal') {   // fue a buscar algo a un pueblo hermano, sin nada para dar
+        none = ['dock', 'sail', 'visit'].includes(T.phase) && T.want ? `Yendo a buscar ${ITEM_NAMES[T.want]} a ${name}` : 'Volviendo a casa con las manos vacías';
+      }
+      switch (T.phase) {
+        case 'load': job.label = `Armando un fardo para comerciar con ${name}`; return goTo(ctx, e, home);
+        case 'dock': job.label = none ?? `Llevando ${has} al barco`; return goTo(ctx, e, bt.kind === 'umiak' ? bt.land : footOf(w, bt), { adjacent: bt.kind === 'umiak' });
+        case 'sail': job.label = none ?? `Navegando hacia ${name} con ${has}`; return sail(ctx, T, T.sea.water);
+        case 'visit': job.label = none ?? `Yendo a comerciar a ${name} con ${has}`; return goTo(ctx, e, to);
+        case 'deal': job.label = `Mostrando lo que trajo a ${name}`; return gap(w.get(e, 'Position'), w.get(u.storage, 'Position')) < 3.2 || goTo(ctx, e, to);
+        case 'return': job.label = none ?? `Volviendo al barco con ${brings}`; return goTo(ctx, e, T.sea.land);
+        case 'sailback': job.label = none ?? `Navegando de vuelta a casa con ${brings}`; return sail(ctx, T, bt.home);
+        default: T.phase = job.phase = 'back'; job.label = none ?? `Volviendo a casa con ${brings}`; return goTo(ctx, e, home);
+      }
+    },
+    // El barco ya no está. Si iba a bordo, se hunde con la carga y él nada hasta la orilla; si estaba en tierra, sigue a pie, si se puede.
+    wreck(ctx, e, v) {
+      const { w, tick, rng } = ctx, br = w.get(e, 'Brain'), T = br.trade, p = w.get(e, 'Position'), m = w.get(e, 'Mover'), sunk = br.canoe != null || T.phase === 'sail' || T.phase === 'sailback'; br.canoe = null;
+      if (T.phase !== 'load' && T.phase !== 'dock') T.phase = 'back'; T.sea = null;
+      if (!sunk) return;
+      const load = count(T.got) ? T.got : T.bag, who = nameOf(w, e), text = count(load) ? `${who} perdió el barco en el mar, con todo lo que llevaba: ${bundle(load)}` : `${who} perdió el barco en el mar`; T.bag = {}; T.got = {}; T.food = {}; m.path.length = 0; if (!m.aloft) { m.swim = 1; burst(p.x, p.y, 'splash', rng); }
+      log(v, tick, text);
+    },
+    next(ctx, e, job, phase) { ctx.w.get(e, 'Brain').trade.phase = phase; job.ok = this.go(ctx, e, job); return job.ok ? 'RUNNING' : this.stuck(ctx, e); },
+    // No hay camino: prueba de nuevo más tarde. A la tercera se vuelve, y si tampoco puede volver, se queda con lo que lleva encima.
+    stuck(ctx, e) {
+      const T = ctx.w.get(e, 'Brain').trade; if (!T) return 'FAIL';
+      T.fails = (T.fails ?? 0) + 1;
+      if (T.fails >= 3 && !aboard(ctx.w, e)) { if (['load', 'dock'].includes(T.phase) || T.fails > 12) this.drop(ctx, e); else if (T.phase === 'visit' || T.phase === 'deal') T.phase = T.sea ? 'return' : 'back'; }
+      return 'FAIL';
+    },
+    // Se terminó el viaje, bien o mal: lo que tenga pasa a su bolsa (o al almacén, si está al lado).
+    drop(ctx, e, home = false) {
+      const { w } = ctx, br = w.get(e, 'Brain'), T = br.trade; if (!T) return;
+      const v = townOf(ctx, T.from), st = storeOf(w, v), near = st && w.has(v.storage, 'Position') && (home || gap(w.get(e, 'Position'), w.get(v.storage, 'Position')) < 3.2), to = near ? st : w.get(e, 'Inventory');
+      for (const bag of [T.bag, T.got, T.food]) for (const k in bag) if (to) put(to, k, bag[k]);
+      if (v?.caravan?.trader === e) v.caravan = null;
+      if (T.sea && w.has(T.sea.ship, 'Boat')) { const bt = w.get(T.sea.ship, 'Boat'); if (bt.out === e) bt.out = null; if (bt.crew === e) bt.crew = null; }
+      br.trade = null; br.tradeAt = ctx.tick;
+    },
+    step(ctx, e, job) {
+      const { w, grid, tick, rng, root } = ctx, br = w.get(e, 'Brain'), T = br.trade, n = w.get(e, 'Needs'), p = w.get(e, 'Position'), m = w.get(e, 'Mover');
+      if (!T) return 'FAIL';
+      if (!job.ok) return this.stuck(ctx, e);
+      if (n.hunger < 0.5 && tick % 20 === 0) { const k = Object.keys(T.food).find(k => T.food[k] > 0); if (k) { T.food[k]--; ate(w, e, k); n.hunger = Math.min(1, n.hunger + MEALS[k]); } }   // come de lo que llevó
+      const v = townOf(ctx, T.from), u = townOf(ctx, T.to), bt = T.sea ? w.get(T.sea.ship, 'Boat') : null, q = T.sea ? w.get(T.sea.ship, 'Position') : null, skin = bt?.kind === 'umiak';
+      if (!v || (T.sea && !bt)) { job.ok = this.go(ctx, e, job); return job.ok ? 'RUNNING' : this.stuck(ctx, e); }
+      if (!T.sea && (T.phase === 'visit' || T.phase === 'deal') && u && tick - T.left > 2.5 * TPD) {   // entre sustos y desvíos se le fue el tiempo
+        log(v, tick, `${nameOf(w, e)} pegó la vuelta sin comerciar con ${factionOf(u).name}: el viaje se hizo muy largo`); return this.next(ctx, e, job, 'back');
+      }
+      // El bote de cuero se empuja hasta el agua, y al llegar se lo sube a la orilla.
+      if (job.shove) {
+        const s = job.shove, k = 1 - --s.left / 45; q.x = s.a[0] + 0.5 + (s.b[0] - s.a[0]) * k; q.y = s.a[1] + 0.5 + (s.b[1] - s.a[1]) * k; if (s.in) { p.x = q.x; p.y = q.y - 0.15; }
+        if (s.left > 0) return 'RUNNING';
+        job.shove = null; job.act = null; return s.then();
+      }
+      if (T.phase === 'load') {
+        if (!arrived(ctx, e)) return 'RUNNING';
+        const st = storeOf(w, v), inv = w.get(e, 'Inventory');
+        for (const k of Object.keys(inv.items)) put(st, k, take(inv, k, countOf(inv, k)));   // deja lo que traía
+        if (!u || atWarWith(root, v, u)) { this.drop(ctx, e); return 'DONE'; }
+        const bag = loadFor(w, root, v, u, T, T.sea ? HOLD : Math.max(4, inv.cap)); if (count(bag) < (T.want ? (T.gift ? 0 : 1) : 3)) { this.drop(ctx, e); return 'DONE'; }   // ya no sobra nada que valga el viaje
+        for (const k in bag) { const q = take(st, k, bag[k]); if (q) T.bag[k] = q; }
+        for (const k of KEEPS) while (n.hunger < 0.9 && take(st, k, 1)) { ate(w, e, k); n.hunger = Math.min(1, n.hunger + MEALS[k]); }   // come bien antes de salir y lleva para el camino
+        let left = 5; for (const k of KEEPS) { const q = left > 0 ? take(st, k, left) : 0; if (q) { T.food[k] = q; left -= q; } }
+        T.left = tick; if (v.caravan) v.caravan.left = tick;
+        const U = factionOf(u).name; log(v, tick, !count(T.bag) ? `${nameOf(w, e)} fue a ${U} a buscar ${ITEM_NAMES[T.want]}` : T.sea ? `${nameOf(w, e)} zarpó a comerciar con ${U}: lleva ${bundle(T.bag)}` : `${nameOf(w, e)} salió a comerciar con ${U}: lleva ${bundle(T.bag)}`);
+        return this.next(ctx, e, job, T.sea ? 'dock' : 'visit');
+      }
+      if (T.phase === 'dock' || T.phase === 'return') {
+        if (!arrived(ctx, e)) return 'RUNNING';
+        if (T.phase === 'dock' && grid.storm && !br.canoe) { job.label = 'Esperando que pase la tormenta para salir al mar'; return 'RUNNING'; }
+        if (skin && gap(p, q) > 3) return this.stuck(ctx, e);
+        const back = T.phase === 'return', on = () => { br.canoe = T.sea.ship; bt.ashore = false; bt.at = null; m.path.length = 0; p.x = q.x; p.y = q.y - 0.15; burst(q.x, q.y, 'splash', rng); return this.next(ctx, e, job, back ? 'sailback' : 'sail'); };
+        if (!skin) return on();
+        job.act = 'shake'; job.label = 'Empujando el bote al agua'; p.dir = 'side'; p.face = Math.sign(q.x - p.x) || p.face;
+        job.shove = { a: back ? T.sea.land : bt.land, b: back ? T.sea.water : bt.home, left: 45, then: on }; return 'RUNNING';
+      }
+      if (T.phase === 'sail' || T.phase === 'sailback') {
+        m.path.length = 0; m.vx = m.vy = 0; p.dir = 'side'; p.x = q.x; p.y = q.y - 0.15; if (n.warm != null) n.warm = Math.min(1, n.warm + 0.0006);
+        if (skin) {                                                      // un tiburón (world/shark-boat.js). Al barco de carga no se le arriman
+          const sh = riding(ctx, e, job, bt, q);
+          if (sh === 'fight') return 'RUNNING';
+          if (sh === 'over') { fallIn(ctx, e, T.sea.ship, seaAt); return 'DONE'; }   // la carga va atada: queda en el bote
+          if (T.phase === 'sail' && (sh === 'home' || bt.torn)) { const scared = job.vsShark && job.label, r = this.next(ctx, e, job, 'sailback'); if (scared) { job.was = job.label; job.label = scared; } return r; }
+        }
+        if (bt.path.length) return 'RUNNING';
+        const back = T.phase === 'sailback', land = back ? (skin ? bt.land : footOf(w, bt)) : T.sea.land;
+        const off = () => {
+          br.canoe = null; if (skin) { settle(w, T.sea.ship, land); bt.at = back ? null : land; bt.atSea = back ? null : T.sea.water; if (back) bt.out = null; }
+          else if (back) { bt.out = null; q.x = bt.home[0] + 0.5; q.y = bt.home[1] + 0.5; }
+          const s = step1(grid, land, back ? bt.home : T.sea.water); p.x = s[0] + 0.5; p.y = s[1] + 0.5; burst(p.x, p.y, 'splash', rng); if (!grid.passable(...s)) m.swim = 1; return this.next(ctx, e, job, back ? 'back' : 'visit');
+        };
+        if (!skin) return off();
+        job.label = 'Subiendo el bote a la orilla'; job.shove = { a: back ? bt.home : T.sea.water, b: land, left: 45, in: true, then: off }; return 'RUNNING';
+      }
+      if (T.phase === 'visit') {
+        if (!arrived(ctx, e)) return 'RUNNING';
+        if (!u) { job.ok = this.go(ctx, e, job); return job.ok ? 'RUNNING' : 'FAIL'; }
+        if (atWarWith(root, v, u)) { log(v, tick, `${nameOf(w, e)} se volvió sin comerciar: ${factionOf(u).name} está en guerra con los suyos`); return this.next(ctx, e, job, T.sea ? 'return' : 'back'); }
+        T.wait = 0; return this.next(ctx, e, job, 'deal');
+      }
+      if (T.phase === 'deal') {
+        if (!arrived(ctx, e)) return 'RUNNING';
+        const away = () => { job.host = null; return this.next(ctx, e, job, T.sea ? 'return' : 'back'); };
+        if (!u || atWarWith(root, v, u) || (T.wait = (T.wait ?? 0) + 1) > 2600) { if (u) log(v, tick, `${nameOf(w, e)} volvió de ${factionOf(u).name} con lo que había llevado: nadie salió a comerciar`); return away(); }
+        job.spread = true;                                                // tiende la manta con lo que trajo (render/yard.js)
+        let h = job.host; const near = h != null && w.has(h, 'Brain') && gap(p, w.get(h, 'Position')) < 2.4, called = h != null && w.get(h, 'Brain')?.host?.e === e;
+        if (called && w.get(h, 'Brain').job?.type !== 'Attend' && tick - (job.askedAt ?? tick) > 50) { (job.busy ??= {})[h] = tick + 400; w.get(h, 'Brain').host = null; job.host = null; h = null; }   // lo llamó y sigue en lo suyo: le pide a otro
+        if (h == null || !w.has(h, 'Brain') || !called) {
+          job.host = null; job.talk = null; if (tick % 40) return 'RUNNING';
+          h = findHost(ctx, e, u, job.busy); if (h == null) { job.label = ctx.clock.isNight ? `Esperando que se despierte alguien en ${factionOf(u).name}` : `Esperando que alguien de ${factionOf(u).name} pueda atender`; return 'RUNNING'; }
+          job.host = h; job.askedAt = tick; w.get(h, 'Brain').host = { e, until: tick + 900 }; w.get(h, 'Brain').nextThink = tick; return 'RUNNING';
+        }
+        if (!near) { job.label = `Mostrando lo que trajo a ${factionOf(u).name}`; return 'RUNNING'; }
+        const o = w.get(h, 'Position'); p.dir = 'side'; p.face = Math.sign(o.x - p.x) || p.face; job.talk ??= 150; job.label = `Regateando con ${nameOf(w, h)}`; job.act = job.talk % 60 < 22 ? 'pat' : null;
+        if (--job.talk > 0) return 'RUNNING';
+        const d = closeDeal(w, root, v, u, T, T.sea ? HOLD : w.get(e, 'Inventory').cap, e, h, tick, 1 + pull(w, e) - pull(w, h)); job.act = null;
+        if (count(d.give) + count(d.get)) { fxText(p.x, p.y - 1, '¡Trato hecho!', '#f2c94c', 'people'); practice(ctx, e, 'trade', 0.08); practice({ ...ctx, village: u }, h, 'trade', 0.04); bond(w, e, h, 0.06, false); bond(w, h, e, 0.06, false); }
+        else log(v, tick, poor(w, u) ? `${nameOf(w, e)} volvió de ${factionOf(u).name} con lo que había llevado: allá no les sobraba nada` : `${nameOf(w, e)} no llegó a un trato en ${factionOf(u).name}`);
+        T.want = null; if (w.has(h, 'Brain')) w.get(h, 'Brain').host = null;
+        return away();
+      }
+      // de vuelta en casa
+      if (!arrived(ctx, e)) return 'RUNNING';
+      this.drop(ctx, e, true); return 'DONE';   // el castillo es ancho: ya llegó aunque el centro quede lejos
+    },
+    end(ctx, e, job) {
+      const { w } = ctx; job.act = null;
+      if (job.host != null && w.get(job.host, 'Brain')?.host?.e === e) w.get(job.host, 'Brain').host = null;
+      if (job.boat == null || !w.has(job.boat, 'Boat')) return;
+      const bt = w.get(job.boat, 'Boat'), br = w.get(e, 'Brain'); if (bt.crew === e) { bt.crew = null; bt.path = []; bt.moving = false; }
+      if (w.get(e, 'Mover')?.aloft) br.canoe = null;                      // se lo llevaron por el aire
+      if (job.shove && bt.kind === 'umiak' && br.canoe == null && br.trade) settle(w, job.boat, br.trade.phase === 'return' ? br.trade.sea.land : bt.land);
+    },
+  },
+
+  // El que atiende al que vino a comerciar: se acerca y se queda hasta que se ponen de acuerdo.
+  Attend: {
+    label: 'Yendo a ver qué trajo el comerciante',
+    start(ctx, e, job) { const H = ctx.w.get(e, 'Brain').host; job.to = H?.e; job.ok = H != null && ctx.w.has(H.e, 'Position') && goTo(ctx, e, tileOf(ctx.w.get(H.e, 'Position')), { maxNodes: 6000 }); if (!job.ok) ctx.w.get(e, 'Brain').host = null; },
+    step(ctx, e, job) {
+      const { w } = ctx, b = w.get(e, 'Brain'); if (!job.ok) return 'FAIL'; if (!b.host || !w.has(job.to, 'Position')) return 'DONE';
+      if (!arrived(ctx, e)) return 'RUNNING';
+      const p = w.get(e, 'Position'), q = w.get(job.to, 'Position'); if (gap(p, q) > 2.4) return 'FAIL';
+      p.dir = 'side'; p.face = Math.sign(q.x - p.x) || p.face; job.label = `Regateando con ${nameOf(w, job.to)}`; return 'RUNNING';
+    },
+    end(ctx, e) { ctx.w.get(e, 'Brain').host = null; },
+  },
+};
+// El primer lugar firme al bajar del barco.
+function step1(grid, [x, y], [wx, wy]) { const dx = Math.sign(x - wx), dy = Math.sign(y - wy); for (const [a, b] of [[0, 0], [dx, dy], [dy, dx], [-dy, -dx]]) if (grid.passable(x + a, y + b)) return [x + a, y + b]; return [x, y]; }

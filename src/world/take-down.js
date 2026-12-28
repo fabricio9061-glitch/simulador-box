@@ -24,7 +24,7 @@ export function takeDown(w, grid, root, d, tick) {
   const { e, st, x, y } = d, W = grid.w, v = villageById(root, st.village ?? 0);
   if (!v || e === v.storage || st.hall || st.kind === 'camp' || st.kind === 'stash') return 'Ese es el centro del pueblo: no se puede derribar';
   const boats = st.kind === 'dock' ? [...w.query('Boat')].filter(b => w.get(b, 'Boat').dock === e) : [];
-  if (boats.some(b => w.get(b, 'Boat').crew != null || w.get(b, 'Boat').trip)) return 'Hay gente navegando que tiene que volver a ese muelle: esperá a que lleguen';
+  if (boats.some(b => w.get(b, 'Boat').crew != null || w.get(b, 'Boat').out != null || w.get(b, 'Boat').trip)) return 'Hay gente navegando que tiene que volver a ese muelle: esperá a que lleguen';
   const store = v.storage != null ? w.get(v.storage, 'Inventory') : null, inside = guestsOf(w, e), lived = [...(st.owners ?? [])].filter(o => w.has(o, 'Brain'));
   if (store) for (const [k, n] of [...Object.entries(w.get(e, 'Inventory')?.items ?? {}), ...Object.entries(st.upgrade?.have ?? {})]) if (n > 0) put(store, k, n);
   for (const o of inside) { const b = w.get(o, 'Brain'); b.inside = b.inTavern = b.asleep = false; b.job = null; b.nextThink = tick; b.label = 'Pensando'; }
