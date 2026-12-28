@@ -1,4 +1,5 @@
 import { hash } from '../core/rng.js';
+import { luckOf, times } from '../world/luck.js';
 
 // Suma edad. La vejez no llega de golpe: desde el 80% de los años que suele vivir su especie, cada día es un poco más
 // probable morirse (la curva de Gompertz de los animales de verdad: el riesgo se duplica cada pocos días de vejez). Así
@@ -12,6 +13,6 @@ export function agingSystem(w) {
     if (!healths.has(e)) continue;
     const f = ++a.ticks / a.max;
     if (f < 0.8) continue;
-    if (f > 1.25 || hash(e, a.ticks, 9137) < GC * GB * Math.exp(GB * (f - 1)) / a.max) { const h = w.get(e, 'Health'); h.hp = 0; h.cause = 'vejez'; }
+    if (f > 1.25 || hash(e, a.ticks, 9137) < GC * GB * Math.exp(GB * (f - 1)) / a.max * times(luckOf(w, e), 0.45, 1.8)) { const h = w.get(e, 'Health'); h.hp = 0; h.cause = 'vejez'; }
   }
 }

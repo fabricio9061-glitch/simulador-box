@@ -146,6 +146,23 @@ export const GOD_ART = {
     limb(p, FACE, 13.6, 25.6, 15, 25.6, 0.8, 0.8, 1); limb(p, FACE, 20, 25.6, 21.4, 25.6, 0.8, 0.8, 1);
     for (let i = 0; i < 46; i++) { const u = i / 45, a = 2.6 + u * 9.4, r = 1.6 + u * 8.4; limb(p, AURA, 30 + Math.cos(a) * r * 0.86, 12 + Math.sin(a) * r * 0.86, 30 + Math.cos(a) * r * 0.86, 12 + Math.sin(a) * r * 0.86, 0.7 + u * 0.7, undefined, 4.6 - u * 2.4); }
   },
+  bless(p, { clod }) {                                                     // una estrella de luz que baja sobre el pasto en flor
+    clod(p, undefined, { cy: 33, ry: 4.8, deep: 3 });
+    for (const [x, y] of [[11, 32], [17, 34], [25, 33], [30, 31]]) { p.dot(x, y, WOOL, 4); p.dot(x + 1, y, LIGHT, 1); p.dot(x, y + 1, GRASS, 0); }
+    for (let k = 0; k < 10; k++) { const a = k * 0.628 + 0.31, c = Math.cos(a), s = Math.sin(a); limb(p, LIGHT, 20 + c * 11.6, 15 + s * 11.6, 20 + c * 14.4, 15 + s * 14, 0.9, 0.5, 1.2); }
+    p.each((x, y) => {                                                     // cinco puntas, cada una con su lado de luz y su lado de sombra
+      const u = x + 0.5 - 20, v = y + 0.5 - 15.4, d = Math.hypot(u, v), a = Math.atan2(u, -v), w = 1.2566, t = ((a % w) + w * 1.5) % w - w / 2, R = 4.9 + (10.8 - 4.9) * Math.max(0, 1 - Math.abs(t) / 0.6283) ** 1.25;
+      return d > R ? null : [LIGHT, 2.5 + (t < 0 ? 0.9 : -0.7) - (u + v) * 0.07 + (d < 2.4 ? 0.8 : 0)];
+    });
+    for (const [x, y] of [[7, 9], [33, 7], [34, 24], [6, 23]]) { p.dot(x, y, LIGHT, 4); p.dot(x + 1, y, LIGHT, 2); p.dot(x - 1, y, LIGHT, 2); p.dot(x, y + 1, LIGHT, 2); p.dot(x, y - 1, LIGHT, 2); }
+  },
+  curse(p, { clod }) {                                                     // un ojo que mira desde el humo violeta, sobre pasto marchito
+    const HEX = hx('2a2144 41336a 5f4a90 8468b4 ac92d2 d6c6ee'), EYE = hx('8a86a8 c4c0d8 eceaf4 ffffff');
+    clod(p, SICK, { cy: 33, ry: 4.8, deep: 3 });
+    for (const [x, y, r, t] of [[9, 25, 4.4, 0.8], [30, 26, 4.6, 0.6], [20, 28, 5, 1], [8, 17, 5, 1.4], [32, 16, 5, 1], [13, 9, 5.4, 2.2], [27, 8, 5.6, 1.8], [20, 6, 5, 2.4], [20, 17, 9, 1.6]]) p.each((X, Y) => { const u = (X + 0.5 - x) / r, v = (Y + 0.5 - y) / r, d = Math.hypot(u, v) + (vnoise(X / 2, Y / 2, 9) - 0.5) * 0.35; return d < 1 ? [HEX, t - u * 0.9 - v * 1.3] : null; });
+    p.each((X, Y) => { const u = (X + 0.5 - 20) / 10, v = (Y + 0.5 - 16.5) / 6.4, lid = 1 - u * u; return Math.abs(u) < 1 && Math.abs(v) < lid ? Math.abs(v) > lid - 0.24 ? [HEX, v < 0 ? 0 : 4] : [EYE, 2.6 - v * 1.4 - Math.abs(u) * 1.2] : null; });
+    limb(p, HEX, 20, 16.5, 20, 16.5, 3.9, 3.9, 2.8); limb(p, DIRT, 20, 14.6, 20, 18.4, 1.3, 1.3, 0.4); p.dot(18, 14, EYE, 3); p.dot(19, 14, EYE, 3); p.dot(18, 15, EYE, 3);
+  },
   plague(p, { clod }) {                                                    // una calavera en una nube de aire malo, sobre la tierra enferma
     const MIASMA = hx('3e4630 5c6638 7e8a40 a2ac52 c6cc78 e4e6a8'), BONE = hx('6a6250 978d74 c4bb9c e6dfc4 fbf7e6');
     clod(p, SICK, { cy: 33, ry: 4.8, deep: 3 });
