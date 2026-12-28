@@ -13,7 +13,7 @@
 // · Aguanta un rato fuera del agua: camina con los brazos hasta el mar. Vive uno o dos años.
 import { hatchTiny, cloud } from './tiny-birth.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=577';
+import { YEAR } from '../core/calendar.js?v=578';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { scared, attacked, notices, fleeScale, mindOfC, die } from './critter-mind.js';

@@ -28,8 +28,8 @@ import { nearestWater } from '../world/lakes.js';
 import { isleAt } from '../world/ice-isle.js';
 import { rateAt, rate, outOfPlace, startHome, endHome, goingHome, trail, homeThought, rateLake, lakesFor, kindId } from '../world/habitat.js';
 import { coldAt } from '../world/frost.js';
-import { suits } from '../world/body-heat.js?v=577';
-import { inClan, clanFood, callClan, followClan, guideOf, settleClan, towardGoal, arrivedClan, goodHour, rove } from '../world/clan-move.js?v=577';
+import { suits } from '../world/body-heat.js?v=578';
+import { inClan, clanFood, callClan, followClan, guideOf, settleClan, towardGoal, arrivedClan, goodHour, rove } from '../world/clan-move.js?v=578';
 
 const DAY = TICKS_PER_DAY, LOW = 0.45, FULL = 0.65;
 const r2 = v => Math.round(v * 100) / 100;
