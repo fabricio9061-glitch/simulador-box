@@ -36,6 +36,7 @@ import { alarmFresh, mindOf } from './mind.js';
 import { rollOf } from '../core/roll.js';
 import { mindOfC, dozing } from '../world/critter-mind.js';
 import { kindred } from '../data/cerdoli.js';
+import { sickScoresC, restThought, illHeal } from '../world/sick-ways.js';
 
 export const STEP = 20;                                   // cada cuánto se actualiza (ticks)
 const DT = STEP / TICKS_PER_DAY;                          // en días
@@ -138,7 +139,7 @@ export function hungerMul(w, e) {
 }
 // Los viejos se cansan antes (systems/needs.js) y se curan más despacio.
 export const tireMul = (w, e) => 1 + 0.5 * senescence(w, e);
-export const healMul = (w, e) => (1 - 0.5 * senescence(w, e)) * (w.get(e, 'Vital')?.ill ? 0.3 : 1) * times(luckOf(w, e), 1.7, 0.6);
+export const healMul = (w, e) => (1 - 0.5 * senescence(w, e)) * illHeal(w.get(e, 'Vital')) * times(luckOf(w, e), 1.7, 0.6);
 // Estrés de ahora (0..1): los nerviosos de por sí más; para la vigilancia y la huida.
 export const stressOf = (w, e) => w.get(e, 'Vital')?.stress ?? 0;
 
@@ -373,6 +374,7 @@ export function vitalScoresC(c, S) {
   if (hurt > 0.3) { if (S.Play) S.Play = 0; if (S.Rest != null) S.Rest += 0.25 * hurt; if (S.Explore) S.Explore *= 0.5; }
   if (stress > 0.5) { if (S.Play) S.Play = 0; if (S.Explore) S.Explore *= 0.3; }
   if (old > 0.4) { if (S.Play) S.Play = 0; if (S.Rest != null) S.Rest += 0.15 * old; }
+  if (v?.ill?.k === 'peste') sickScoresC(c, S);
 }
 
 // La madre estresada (o enferma) tiene crías más nerviosas: el carácter de la cría se corre hacia lo miedoso.
@@ -423,7 +425,7 @@ export function vitalThought(w, e, tick, fem) {
     if (job === 'Convalesce') return k === 'sarna' ? `Me pica todo y se me cae el pelo. Me aparto a un lugar tranquilo a rascarme.`
       : k === 'mixo' ? 'Tengo los ojos hinchados, casi no veo. Me quedo quieto en un rincón.'
       : k === 'infeccion' ? 'La herida se me infectó: tengo fiebre. Me echo lejos de los demás.'
-      : k === 'peste' ? 'Ardo de fiebre y no quiero que nadie se me acerque. Me echo aparte.'
+      : k === 'peste' ? restThought(w, e)
       : k === 'radiacion' ? 'Me siento muy mal desde que estuve en esa tierra gris. Me echo a descansar.'
       : `Tengo fiebre y tos, no tengo hambre. Me aparto de los demás a descansar.`;
     if (k === 'sarna') return v.ill.sev > 0.6 ? `La sarna me tiene ${a('flaco', 'flaca')} y sin fuerzas. Ya ni miedo tengo.` : 'Me pica todo. No paro de rascarme.';
@@ -452,7 +454,7 @@ export function vitalText(w, e, tick) {
   const v = w.get(e, 'Vital'), old = senescence(w, e), fem = femE(w, e), out = [];
   const a = (m, f) => fem ? f : m;
   if (v?.injury) out.push(`${v.injury.limb ? `Tiene ${limbOf(v.injury)} lastimada` : `${a('Rengo', 'Renga')} de ${limbOf(v.injury)}`} (${Math.round(v.injury.sev * 100)}%)${v.injury.by ? `: ${a('lo', 'la')} lastimó ${byWho(v.injury.by)}` : ''}. ${v.injury.limb === 'ala' ? 'Vuela' : v.injury.limb === 'aleta' ? 'Nada' : 'Camina'} más lento y se cura de a poco si come bien.`);
-  if (v?.ill) {
+  if (v?.ill && v.ill.k !== 'peste') {                                     // la peste tiene su propia sección (world/sick-ways.js)
     const d = ILLS[v.ill.k], days = Math.max(0, Math.floor((tick - v.ill.at) / TICKS_PER_DAY));
     out.push(`${a('Enfermo', 'Enferma')} de ${d.name} (${Math.round(v.ill.sev * 100)}%) hace ${days === 0 ? 'menos de un día' : days === 1 ? '1 día' : `${days} días`}${d.itch ? ': le pica, se rasca y se le cae el pelo' : d.blind ? ': los ojos hinchados, ve poco' : d.weak ? ': se le aflojan el cuello y las alas, casi no se mueve' : d.skin ? ': tiene la piel lastimada' : d.fever ? ': tiene fiebre y la piel amarilla' : d.cough ? ': tose, tiene fiebre' : ''}. Come poco, se aparta de los suyos y descansa.`);
   }

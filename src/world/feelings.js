@@ -22,6 +22,7 @@ const SAW = { pena: ['tristeza', n => `vio muerto a ${n}`], miedo: ['miedo', n =
 const near = (w, a, b, r) => { const p = w.get(a, 'Position'), q = w.get(b, 'Position'); return !!p && !!q && Math.hypot(p.x - q.x, p.y - q.y) < r; };
 const awake = (w, e) => w.has(e, 'Health') && !w.get(e, 'Brain')?.asleep;
 const BEAST = { gorilla: 'un gorila', lion: 'un león', dog: 'un perro', cat: 'un gato', polar: 'un oso polar', wolf: 'un lobo', bear: 'un oso', fox: 'un zorro', jaguar: 'un jaguar', caiman: 'un cocodrilo', snake: 'una culebra', viper: 'una víbora', cobra: 'una cobra', boa: 'una boa', scorpion: 'un escorpión', chameleon: 'un camaleón', hedgehog: 'un erizo', mole: 'un topo', human: 'la gente', eagle: 'un águila', fire: 'el fuego' };
+const FEVER = 'tiene fiebre y le duele todo', HEALS = 'se siente un poco mejor';
 const SCARED = new Set(['Flee', 'FleeFire', 'Hide', 'Retreat', 'DenHide']);
 const LOVING = { Mate: 'está con su pareja', Court: 'corteja', Rub: 'se frota con uno de los suyos', Lick: 'lame a uno de los suyos', Nurse: 'está con su cría', BearNurse: 'está con sus crías', FeedPups: 'les da de comer a sus cachorros' };
 const CROSS = { BearDuel: 'pelea con otro oso', Contest: 'no deja que le saquen la comida', Protect: 'defiende a su cría', Rut: 'compite con otro macho' };
@@ -51,7 +52,9 @@ export function emotionOf(w, e, tick) {
     const soc = w.get(e, 'Needs')?.social;
     if (soc != null && soc < 0.2) add('tristeza', 0.35 + 0.3 * m.social, 'no encuentra a los suyos');
     const inj = w.get(e, 'Vital')?.injury; if (inj) add('tristeza', 0.45, 'le duele la herida');
-    calm(add, w.get(e, 'Needs'), m, soc != null && soc > 0.7);
+    const ill = w.get(e, 'Vital')?.ill, bad = ill?.k === 'peste' && ill.sev > 0.2;
+    if (bad) add(ill.won === 1 ? 'alegria' : 'tristeza', 0.65, ill.won === 1 ? HEALS : FEVER);   // con fiebre no se pone contento por tener la panza llena
+    else calm(add, w.get(e, 'Needs'), m, soc != null && soc > 0.7);
     return top(out);
   }
   const S = b.saw, of = S && tick - S.at < 900 && SAW[S.k];                // el cuerpo que se encontró (world/farewell.js)
@@ -127,6 +130,6 @@ const day = c => { const f = c.vf ?? 1, t = c.vw ?? 1, r = c.ve ?? 1, low = Math
 export function critterFelt(c, fem, tick) {
   if (c.s === 'sleep' || c.s === 'hib' || c.k === 'coral') return null;
   const t = temperFelt(null, c); if (t) return { word: FEELS[t.k][fem ? 1 : 0], why: t.why, color: FEELS[t.k][2], k: t.k };
-  const f = DOING[c.s] ?? (c.pose && tick < c.pose.until ? POSED[c.pose.k] : null) ?? WANTING[c.want] ?? day(c), F = f && FEELS[f[0]];
+  const f = DOING[c.s] ?? (c.pose && tick < c.pose.until ? POSED[c.pose.k] : null) ?? WANTING[c.want] ?? (c.vt?.ill?.k === 'peste' && c.vt.ill.sev > 0.2 ? c.vt.ill.won === 1 ? ['alegria', HEALS] : ['tristeza', FEVER] : null) ?? day(c), F = f && FEELS[f[0]];
   return F ? { word: F[fem ? 1 : 0], why: f[1], color: F[2], k: f[0] } : null;
 }
