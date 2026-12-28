@@ -620,7 +620,7 @@ export function thoughtC(c, tick, top) {
   if (c.k === 'frog' && c.found && tick - c.found < 600) return '¡Encontré otra laguna! Me quedo a vivir acá.';
   if (c.k === 'fly' && c.s === 'float') return c.bank ? '¡Caí al agua! Se me pegaron las alas: pataleo hasta la orilla.' : '¡Caí al agua! Se me pegaron las alas y no veo la orilla.';
   if (c.k === 'termite' && !c.cold) { const tt = termiteThought(c, tick); if (tt) return tt; }
-  const cold = c.cold && coldBugThought(c); if (cold) return cold;
+  const cold = (c.cold || c.cross) && coldBugThought(c); if (cold) return cold;
   if (c.k === 'maggot') return maggotThought(c);
   if (c.k === 'beetle') return beetleThought(c);
   if (c.k === 'spider') return spiderThought(c, tick);

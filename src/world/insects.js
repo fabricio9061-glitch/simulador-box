@@ -37,6 +37,7 @@ import { hushBugs } from './lifeless.js?v=512';
 import { flyStep, flyLife } from './flies.js';
 import { tiredRest } from './tired.js';
 import { bugChill, isNumb, coldTile, coldBug } from './bug-cold.js';
+import { bugExit } from './bug-exit.js';
 import { fallIn, floatStep, driftStep } from './fly-water.js';
 import { mindTick, release, die, notices, fleeScale, scared, mindOfC } from './critter-mind.js';
 import { flowerClash, isTall } from './flower-room.js';
@@ -553,6 +554,7 @@ insectSystem.parts = function* (w, grid, rng, tick) {
     if (b.k === 'nymph') { nymphStep(w, grid, rng, b, tick); continue; }     // la cría de libélula (dragonflies.js)
     if (bugOut(grid, b)) continue;                                      // cayó al agua: patalea hasta la orilla (anywhere.js)
     if (b.k === 'fly' && b.s === 'float') { floatStep(grid, b, tick, rng); continue; }   // atrapada en el agua (fly-water.js)
+    if (bugExit(grid, b, tick)) continue;                               // en la isla de hielo: se va volando (bug-exit.js)
     if (bugChill(grid, b, tick)) { if (b.k === 'fly' && !b.gone) fallIn(grid, b); continue; }   // en la nieve se entumece (bug-cold.js)
     if (b.k === 'spider') { spiderStep(w, grid, rng, b, tick, spiderEnv); continue; }   // descansa quieta en su tela (spiders.js)
     if (!(b.k === 'dragonfly' && b.s === 'dry') && tiredRest(b, grid)) { if (b.k === 'fly') fallIn(grid, b); continue; }   // sin energía: posado en el suelo, descansando (tired.js)
@@ -832,7 +834,7 @@ export function bugInfo(grid, best) {
   if (best.k === 'beetle') return coldBug(best) ? `<strong>Escarabajo</strong>${coldBug(best)}` : beetleText(best, grid.tickNow ?? 0);
   if (best.k === 'caterpillar') return `<strong>Oruga de ${BUTTERFLIES[best.c ?? 0].name.toLowerCase()}</strong>${best.s === 'pupa' ? 'en su capullo, colgada de un tallo: se está volviendo mariposa' : 'comiendo hojas y pasto'} · En unos días se encierra en un capullo y sale mariposa. Las gallinas y los patos se las comen`;
   if (best.k === 'cricket') return `<strong>Grillo</strong>${isNumb(best) ? coldBug(best) : (best.sing ?? 0) > (grid.tickNow ?? 0) - 200 && best.s === 'sit' ? 'cantando: frota las alas para llamar a las hembras' : best.s === 'hop' ? 'saltando' : 'escondido en el pasto'} · De noche canta y come; lo cazan las gallinas y las ranas`;
-  return `<strong>Saltamontes${best.young ? ' (ninfa)' : ''}</strong>${isNumb(best) ? coldBug(best) : DOING.hopper[best.s]}${isNumb(best) ? '' : ' · si alguien se acerca, salta lejos'}; las gallinas y las ranas se los comen`;
+  return `<strong>Saltamontes${best.young ? ' (ninfa)' : ''}</strong>${best.cross || isNumb(best) ? coldBug(best) : DOING.hopper[best.s]}${best.cross || isNumb(best) ? '' : ' · si alguien se acerca, salta lejos'}; las gallinas y las ranas se los comen`;
 }
 export function bugCounts(grid) {
   const c = { bee: 0, butterfly: 0, fly: 0, hopper: 0, ant: 0, termite: 0, cricket: 0, caterpillar: 0, maggot: 0, beetle: 0, spider: 0, dragonfly: 0, nymph: 0, isoca: 0, torito: 0, worm: 0 };
