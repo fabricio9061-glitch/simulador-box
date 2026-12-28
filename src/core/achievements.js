@@ -42,6 +42,8 @@ export const LIST = [
   { id: 'sol', group: 'power', tier: 1, name: 'Que salga el sol', text: 'Usá el poder Sol', test: f => f.did.sol > 0 },
   { id: 'rayo', group: 'power', tier: 1, name: 'Del cielo', text: 'Prendé fuego el bosque con un rayo', test: f => f.did.rayo > 0 },
   { id: 'elementos', group: 'power', tier: 2, name: 'Los elementos', text: 'Usá fuego, lava, agua y terremoto', goal: 4, test: f => ['fire', 'lava', 'water', 'quake'].filter(k => f.did['echa_' + k] > 0).length },
+  { id: 'ola', group: 'power', tier: 1, name: 'El mar enojado', text: 'Mandá una gran ola', test: f => f.did.ola > 0 },
+  { id: 'avisaola', group: 'power', tier: 3, name: 'El que ya la vivió', text: 'Que alguien que sobrevivió a una gran ola avise a tiempo a los demás en la siguiente', test: f => f.did.avisaola > 0 },
   { id: 'balanza', group: 'power', tier: 2, name: 'La mitad', text: 'Usá la balanza', test: f => f.did.balanza > 0 },
   { id: 'choque', group: 'power', tier: 1, name: 'Chau, lava', text: 'Echá agua sobre la lava hasta templarla', test: f => f.did.choque > 0 },
   { id: 'vaca', group: 'power', tier: 1, name: 'Vaca voladora', text: 'Que un tornado tuyo levante una vaca', test: f => f.did.vaca > 0 },

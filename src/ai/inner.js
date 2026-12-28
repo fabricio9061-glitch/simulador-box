@@ -39,14 +39,14 @@ import { denThought } from '../world/fox-den.js';
 import { bearDenThought } from '../world/bear-den.js';
 import { gridNow } from '../world/warren.js';
 import { inHeat, wellFed, broody, crowded } from '../systems/reproduction.js';
-import { phaseOf } from '../core/calendar.js?v=549';
+import { phaseOf } from '../core/calendar.js?v=550';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking, firstBreeder, youngCrowded, underVixen } from './territory.js';
 import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
 import { spoilsThought } from './spoils.js';
 import { standThought } from './stand.js';
-import { repelThought } from '../world/invaders.js?v=549';
-import { watchThought } from '../world/watch.js?v=549';
+import { repelThought } from '../world/invaders.js?v=550';
+import { watchThought } from '../world/watch.js?v=550';
 import { temperThought, soloWish, LONER } from './temper.js';
 import { vitalThought } from './vitality.js';
 import { dayPlan, humanThought } from './human-mind.js';
@@ -55,21 +55,21 @@ import { birthThought } from './jobs/birth-jobs.js';
 import { laborThought } from '../world/critter-birth.js';
 import { elephantThought } from './elephants.js';
 import { meerkatThought } from './meerkats.js';
-import { lodgerThought } from './lodgers.js?v=549';
+import { lodgerThought } from './lodgers.js?v=550';
 import { ratelThought } from './ratel.js';
 import { aardvarkThought } from './aardvarks.js';
-import { petThought } from './pets.js?v=549';
-import { iceExitThought } from '../world/ice-exit.js?v=549';
-import { fareThought } from './small-fare.js?v=549';
-import { otterThought } from './otters.js?v=549';
-import { mooseThought } from './moose.js?v=549';
-import { lionThought } from './lions.js?v=549';
-import { gorillaThought } from './gorillas.js?v=549';
-import { snakeThought } from './snakes.js?v=549';
+import { petThought } from './pets.js?v=550';
+import { iceExitThought } from '../world/ice-exit.js?v=550';
+import { fareThought } from './small-fare.js?v=550';
+import { otterThought } from './otters.js?v=550';
+import { mooseThought } from './moose.js?v=550';
+import { lionThought } from './lions.js?v=550';
+import { gorillaThought } from './gorillas.js?v=550';
+import { snakeThought } from './snakes.js?v=550';
 import { critterEthThought } from './critter-ethology.js';
 import { moveThought } from './moving.js';
 import { rateAt } from '../world/habitat.js';
-import { awayThought } from '../world/body-heat.js?v=549';
+import { awayThought } from '../world/body-heat.js?v=550';
 import { kindred } from '../data/cerdoli.js';
 
 // Lo que piensa de su manada y del clima: la caza en equipo, la hembra que lo rechazó, el barro con calor, dormir apiñado.
@@ -460,7 +460,7 @@ export function thoughtE(w, e, tick) {
     if (b.job?.label === 'Huyendo al medio de la manada') return `¡Vi ${al?.k ? aName(al.k) : 'a un cazador'} muy cerca! Corro al medio de los míos, entre ${g(fem, 'los otros', 'las otras')}.`;
     return `¡Vi ${al?.k ? aName(al.k) : 'a un cazador'} muy cerca! ¡Corro!`;
   }
-  if (cur === 'FleeFire') { const l = b.job?.label ?? ''; return /tornado/.test(l) ? '¡Un tornado! Corro para el otro lado.' : /cae del cielo/.test(l) ? '¡Algo cae del cielo! ¡Corro!' : /Tiembla/.test(l) ? '¡Se mueve el suelo! ¡Lejos de las paredes!' : /rayo|explosión|meteorito/.test(l) ? '¡Qué estruendo! Me voy de acá.' : '¡Fuego! Me alejo de las llamas.'; }
+  if (cur === 'FleeFire') { const l = b.job?.label ?? ''; return /tierra adentro/.test(l) ? '¡Viene el mar! ¡Lejos de la orilla!' : /tornado/.test(l) ? '¡Un tornado! Corro para el otro lado.' : /cae del cielo/.test(l) ? '¡Algo cae del cielo! ¡Corro!' : /Tiembla/.test(l) ? '¡Se mueve el suelo! ¡Lejos de las paredes!' : /rayo|explosión|meteorito/.test(l) ? '¡Qué estruendo! Me voy de acá.' : '¡Fuego! Me alejo de las llamas.'; }
   if (cur === 'Protect') return '¡Nadie toca a mi cría!';
   if (cur === 'Retreat') return 'Perdí. Mejor me voy.';
   if (b.waitWhy && tick - b.waitWhy.at < 120 && cur !== 'Drink') return `${(n.thirst ?? 1) >= FULL ? 'Iba a tomar agua' : thirstSay(n.thirst ?? 1)}, pero vi ${b.waitWhy.k ? aName(b.waitWhy.k) : 'peligro'} en el agua y espero.`;

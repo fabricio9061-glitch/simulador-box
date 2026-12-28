@@ -22,6 +22,7 @@ export const TOOLS = [
   { id: 'fire', label: 'Fuego', color: '#ee8e3a', cat: 'god', god: 'fire' },
   { id: 'lava', label: 'Lava', color: '#e2542a', cat: 'god', god: 'lava' },
   { id: 'quake', label: 'Terremoto', color: '#8a6646', cat: 'god', god: 'quake' },
+  { id: 'wave', label: 'Gran ola', color: '#3a86b4', cat: 'god', god: 'wave' },
   { id: 'balance', label: 'Balanza', color: '#ecbb42', cat: 'god', god: 'balance' },
   { id: 'bless', label: 'Bendición', color: '#f0c85a', cat: 'god', god: 'bless' },
   { id: 'curse', label: 'Maldición', color: '#6e5490', cat: 'god', god: 'curse' },
@@ -154,7 +155,7 @@ export const ROLES = [
 // Grupos de las otras pestañas. Una herramienta nueva que no esté acá cae en el último.
 const PACKS = {
   terrain: [['Relieve', 'raise lower'], ['Verdes', 'wet cherry jungle savanna'], ['Secos', 'dry desert waste'], ['Hielo', 'frost icesea iceisle']],
-  god: [['Criaturas', 'hand whisper bless curse revive plague balance'], ['Cielo', 'rain sun bolt tornado'], ['Elementos', 'water fire lava quake volcano erupt'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
+  god: [['Criaturas', 'hand whisper bless curse revive plague balance'], ['Cielo', 'rain sun bolt tornado'], ['Elementos', 'water wave fire lava quake volcano erupt'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
 };
 export const CATS = [
   { id: 'terrain', label: 'Terreno', brush: true },
@@ -167,12 +168,12 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=549';
-import { iconURL } from './icons.js?v=549';
-import { townIcon } from './icons-town.js?v=549';
-import { landIcon } from './icons-land.js?v=549';
-import { iconHD } from './icons-hd.js?v=549';
-import { lifeIcon } from './icons-life.js?v=549';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=550';
+import { iconURL } from './icons.js?v=550';
+import { townIcon } from './icons-town.js?v=550';
+import { landIcon } from './icons-land.js?v=550';
+import { iconHD } from './icons-hd.js?v=550';
+import { lifeIcon } from './icons-life.js?v=550';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -184,7 +185,7 @@ const TIPS = {
   tornado: 'Un tornado que deambula: levanta criaturas por el aire, arranca árboles y voltea lo que es de madera', rain: 'Hace llover en todo el mundo (en la tierra nevada, nevar). Usala de nuevo para despejar',
   sun: 'Lo contrario de la lluvia: despeja y trae un día de sol fuerte en todo el mundo. Bajan las lagunas, el pasto crece menos y el fuego corre más. Usalo de nuevo para que afloje',
   water: 'Un chaparrón donde toques: apaga incendios, enfría la lava, riega los campos y llena las lagunas', fire: 'Una bola de fuego: prende lo que toque y se propaga si hay con qué. Se apaga con Agua o con lluvia',
-  lava: 'Un chorro de lava que corre cuesta abajo, quema y se hace roca. En el mar, echando varias, asoma tierra nueva. En el hielo, lo derrite y se hunde', quake: 'Tiembla la tierra: se abren grietas, caen casas, muros y árboles, y todos corren. La piedra cae antes que la madera',
+  lava: 'Un chorro de lava que corre cuesta abajo, quema y se hace roca. En el mar, echando varias, asoma tierra nueva. En el hielo, lo derrite y se hunde', wave: 'Tocá una costa: el mar se retira, entra tres veces y se lleva lo que encuentra. Muchos animales la sienten venir; la gente, no siempre. Cuanto más alto y más lejos de la orilla, más a salvo', quake: 'Tiembla la tierra: se abren grietas, caen casas, muros y árboles, y todos corren. La piedra cae antes que la madera',
   balance: 'Se lleva a la mitad de todos los que viven, elegidos al azar: personas, animales e insectos. No se puede deshacer',
   bless: 'Marcás a uno y vive más sano y con más suerte: se cura rápido, acierta más y a veces se salva de milagro. Los demás se dan cuenta y lo siguen',
   revive: 'Tocá un cuerpo o una tumba y el que murió vuelve a ser quien era, con sus recuerdos. Unos corren a abrazarlo, otros le tienen miedo. Del que se comieron entero o ya se pudrió no queda a quién traer',
