@@ -200,6 +200,7 @@ import { foundRivals, allVillages, scoped, territorySystem, territoryRadius, pai
 import { ranchSystem, penOf } from './world/ranch.js?v=526';
 import { countOf, put } from './entities/inventory.js';
 import { aiSystem } from './systems/ai.js';
+import { fightGrid } from './ai/fight.js';
 import { otterHomes } from './world/otter-swim.js?v=526';
 import { movementSystem } from './systems/movement.js';
 import { keepApart } from './world/bodies-apart.js';
@@ -231,6 +232,9 @@ import { spaceFlowers } from './world/flower-room.js';
 import { noOverlap, overlaps } from './world/no-overlap.js';
 import { sowSunflowers } from './world/sunflowers.js';
 import { deathSystem } from './systems/death.js?v=526';
+import { startArena, arenaSystem, arenaTerrain, clearField, fighterOf } from './world/arena.js?v=526';
+import { buildArenaHud, fighterCard } from './ui/arena-hud.js?v=526';
+import { drawSides } from './render/arena.js?v=526';
 import { TILE } from './render/terrain-render.js?v=526';
 import { farTrees, bushSum } from './render/plants-far.js?v=526';
 import { pointed, tellOwner, COVER } from './render/pointed.js?v=526';
@@ -255,6 +259,7 @@ import { GpuPainter } from './render/gpu.js?v=526';
 import { Relay, Eye } from './render/relay.js?v=526';
 import { glided, worldTime } from './render/from-above.js?v=526';
 import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=526';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
+import { TOOLS, art as toolArt, buildPanel, buildRadial } from './ui/tools.js?v=526';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
 import { serialize, deserialize, toText } from './core/save.js?v=526';
 import * as worlds from './core/worlds.js?v=526';
 import { settings, setSetting } from './core/settings.js?v=526';
@@ -274,7 +279,7 @@ const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d'); let topV = -1, topIdle = 0;   // shaders, y encima lo que se lee siempre igual (carteles)
 
 // Estado del juego. La simulación (world, grid, clock) no toca el canvas.
-const params = { seed: 2026, sea: 0.45, shape: 0.25, size: 1, start: 'god', fauna: 1, lifeless: false, id: null, name: '' };   // id y name: qué mundo guardado es; lifeless: el mundo sin vida (world/lifeless.js)
+const params = { seed: 2026, sea: 0.45, shape: 0.25, size: 1, start: 'god', fauna: 1, lifeless: false, arena: null, id: null, name: '' };   // arena: los bandos, si es una pelea (world/arena.js); id y name: qué mundo guardado es; lifeless: el mundo sin vida (world/lifeless.js)
 const clock = new SliceClock();
 let treeLayer = null;                                    // los árboles vistos de lejos (render/plants-far.js)
 const cam = new Camera(), chase = new Follow();
@@ -289,7 +294,7 @@ let tool = TOOLS[0], terrainDirty = false, dryAt = 0, dpr = 1, selected = null, 
 function regenerate() {
   slices.drop(); dropPaint(); forgetDeeds();
   treesDrawn = -1;
-  map = generateTerrain(params);
+  if (params.arena) classify(map = arenaTerrain({ ...params, place: params.arena.place }), params.sea); else map = generateTerrain(params);
   world = new World(); grid = new Grid(map); grid.lifeless = !!params.lifeless; initFish(grid); initOres(grid); for (const v of grid.volcanoes) clearCone(grid, v.x, v.y); initCaves(grid); tidyGround(grid, world); plantTrees(grid, false); spaceBushes(grid); raiseHeights(grid, params.sea); layCoal(grid); syncGround(map, params.sea, grid); initFlowers(grid); bareRock(grid); initHarvest(grid); spaceFlowers(grid, canFlower); sowSunflowers(grid); if (grid.lifeless) { grid.hives = []; grid.anthills = []; } else { initHives(grid); initAnthills(grid); } rng = makeRng(params.seed * 7919 + 1);
   stats = { deaths: {}, births: {}, history: [] }; selected = null;
   village = params.start === 'god' ? null : foundVillage(world, grid, rng, params.start !== 'village');   // modo Dios: nadie, hasta que invoques
@@ -299,6 +304,9 @@ function regenerate() {
   seenLog = null; openHistory(stats, world, grid, village, clock.tick);
   tools?.refresh(); tools?.hideCats(params.start === 'god' ? ['build'] : []);
   if (grid.lifeless) params.moose = params.lion = params.gorilla = 1; else populate();
+  tools?.refresh(); tools?.hideCats(params.arena ? ['build', 'life', 'civ', 'terrain'] : params.start === 'god' ? ['build'] : []);
+  if (params.arena) { clearField(grid); startArena(world, grid, rng, params.arena, clock.tick); }
+  if (grid.lifeless) params.moose = params.lion = 1; else populate();
   offWalls(grid, world, (grid.critters ?? []).filter(onFoot));
   showStats(); fitView();
 }
@@ -681,6 +689,7 @@ function simulate() { for (const _ of worldStep()); }
 function* parts(system, ...a) { return system.parts ? yield* system.parts(...a) : system(...a); }
 function* worldStep() {
   const tick = clock.tick;
+  if (grid.arena) { yield* arenaStep(tick); return; }
   if (tick % 100 === 0) countFolk();
   for (const d of ruinSystem(world, grid, village, rng, tick)) emptied(d, tick);   // pueblos que quedaron sin nadie, y las ruinas que se van deshaciendo
   const towns = allVillages(village), byId = [];
@@ -808,6 +817,19 @@ function* worldStep() {
   }
   if (stats.history.length > 480) stats.history.shift();
   if (tick % 120 === 0) lookFeats();
+}
+// El simulador de peleas (world/arena.js): solo la pelea y los poderes de quien juega. Nadie tiene hambre, sueño ni vejez.
+function* arenaStep(tick) {
+  grid.tickNow = tick;
+  const fire = fireSystem(grid, rng, tick, world), gust = tornadoTick(world, grid, rng, tick), blast = bombsTick(world, grid, rng, tick);
+  const spill = poursTick(world, grid, rng, tick, params.sea); quakeTick(world, grid, rng, tick); volcanoSystem(grid, rng, tick, world);
+  if (spill?.land || blast?.land) terrainDirty = true;
+  fightGrid(grid); vegetationSystem(grid, tick);
+  yield LAST;
+  arenaSystem(world, grid, rng, tick); arrowSystem(world, grid, tick);
+  ecsSwim(world, grid, tick); ecsOut(world, grid, tick); airTick(world, grid, rng, tick, held?.up ? held.o : null);
+  { const n = balanceTick(world, grid); if (n) toast(`La balanza se llevó a la mitad: ${takenText(n)}`, 3500); }
+  deathSystem(world, tick, stats);
 }
 const takenText = n => [[n.people, 'persona', 'personas'], [n.animals, 'animal', 'animales'], [n.bugs, 'insecto', 'insectos']].filter(q => q[0]).map(([k, one, many]) => `${k} ${k === 1 ? one : many}`).join(', ').replace(/, ([^,]*)$/, ' y $1');
 // Cuántos hay de cada especie ahora, para el gráfico de poblaciones.
@@ -1062,6 +1084,11 @@ function resize() {
 function fitView() {
   chase.stop();
   let x0 = map.W, y0 = map.H, x1 = -1, y1 = -1;
+  if (grid?.arena) {                                                   // una pelea: a los que siguen en pie
+    for (const f of grid.arena.list) { const p = f.dead || f.gone ? null : f.c ?? world.get(f.e, 'Position'); if (p) { x0 = Math.min(x0, p.x - f.a - 1); x1 = Math.max(x1, p.x + f.a + 1); y0 = Math.min(y0, p.y - 2.2); y1 = Math.max(y1, p.y + 1.5); } }
+    const vw = stage.clientWidth, vh = stage.clientHeight, top = vw < 700 ? 150 : 96, low = 90, w = Math.max(9, x1 - x0) * TILE, h = Math.max(6, y1 - y0) * TILE;
+    cam.z = Math.min(vw / w * 0.94, (vh - top - low) / h, 6); cam.x = vw / 2 - (x0 + x1) / 2 * TILE * cam.z; cam.y = top + (vh - top - low) / 2 - (y0 + y1) / 2 * TILE * cam.z; return;
+  }
   for (let y = 0; y < map.H; y++) for (let x = 0; x < map.W; x++) if (map.bio[y * map.W + x] >= FIRST_LAND) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   if (x1 < 0) { cam.fit(stage.clientWidth, stage.clientHeight, map.W * TILE, map.H * TILE); return; }
   const m = 6; x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(map.W - 1, x1 + m); y1 = Math.min(map.H - 1, y1 + m);
@@ -1181,6 +1208,7 @@ function* worldParts(ctx, cam, vw, vh, now) {
   yield; drawAlgae(ctx, grid, cam, vw, vh, now); meter.part('plantas del suelo'); yield;                                   // algas en el agua bajita de la orilla
   drawBugs(ctx, grid, cam, vw, vh, now, clock.darkness(), 'ground', thing?.k === 'bug' ? thing.o : null);   // hormigas, saltamontes y mariposas posadas: a ras del suelo
   meter.part('bichos'); yield;
+  if (grid.arena) drawSides(ctx, world, grid, cam, vw, vh, clock.alpha);   // el color de cada bando, a los pies
   yield* critterParts(ctx, grid, cam, vw, vh, now, clock.darkness(), 'ground', thing);   // patos en el agua, ranas en la orilla, peces y ondas
   meter.part('animales chicos');
   if (now - treesAt > 400 && (treesDrawn !== grid.treeVersion || (cam.z < HD_Z && now - treesAt > 2000))) {
@@ -1566,6 +1594,11 @@ function toggleFollow() {
 function showPanel() {
   const el = $('panel'), who = mover();
   setChase(who == null ? null : who === chase.who);
+  if (grid.arena) {
+    const f = fighterOf(grid, selected, selected == null && thing?.k === 'critter' ? thing.o : null);
+    if (f) { setPanel(el, fighterCard(world, f, unitImg(f.unit, f.side))); return; }
+    selected = null; thing = null; el.hidden = true; el._html = null; return;
+  }
   if (selected == null && thing) {                                  // algo que no es entidad: un bicho, un panal, una cueva, un volcán
     const card = thingCard(thing);
     if (card) { setPanel(el, card); return; }
@@ -1744,6 +1777,7 @@ function frame(now) {
   if ($('wx').dataset.w !== wx) { $('wx').dataset.w = wx; $('wx').hidden = !wx; if (wx) { $('wx').src = wx === 'sun' ? landIcon(wx) : iconURL(wx); $('wx').title = wx === 'rain' ? 'Lluvia' : 'Sol fuerte'; } }
   showFeat(step);
   if (now - uiTimer > 200) { uiTimer = now; checkNews(); showPanel(); showPopulation(); if (!$('summary').hidden) drawPop(); annals.draw(); }
+  if (playing) arenaHud.draw(world, grid, clock.tick);
   if (menu.atHome) homeView(now);
   if (held) holdStep(step);
   if (!runs || pace.mayDraw(t0, plan, !!held || panKeys.size > 0 || now - usedAt < 400)) { const d0 = performance.now(); followStep(d0 - followAt); followAt = d0; relaying = relay.look(now, frameTime(now), simMs, runs && behind()) && gpuOn && clock.speed < MAX_SPEED && !held && relayPref; draw(relaying); drawMs = performance.now() - d0; pace.drew(t0, drawMs); }
@@ -2761,7 +2795,7 @@ const NOT_FREED = new Set(['hive', 'anthill']);                 // un panal o un
 let featQueue = [], featLeft = 0;                                       // cuánto le queda al cartel, en milisegundos (contados de a cuadros: si el juego se traba, no se pierde)
 const deedWorld = () => ({ world, grid, village, stats, tick: clock.tick });
 function lookFeats() {
-  if (!playing) return;                                                  // el mundo de muestra del menú no gana nada
+  if (!playing || grid.arena) return;                                    // el mundo de muestra del menú no gana nada
   const fresh = checkFeats({ grid, params, clock });
   if (!fresh.length) return;
   if (fresh.length > 3) featQueue.push({ a: fresh.reduce((m, a) => (a.tier > m.tier ? a : m)), many: fresh.length }); else for (const a of fresh) featQueue.push({ a });   // al abrir una partida ya crecida llegan juntos: un solo cartel
@@ -2790,7 +2824,7 @@ function worldInfo() {
   return { day: clock.day, people, animals: animalsIn(popSample(clock.tick)), thumb: c.toDataURL('image/jpeg', 0.8) };
 }
 async function saveGame(kind = 'manual', closing = false) {
-  if (!playing) return false;
+  if (!playing || grid.arena) return false;
   endBalance(world, grid);                                             // no se guarda un mundo a medio pesar
   const label = dateText(clock.tick), ok = await worlds.save(kind, snapshot(), worldInfo(), closing);
   if (kind === 'manual') toast(ok ? `Partida guardada · ${label}` : `No se pudo guardar en ${PLACE}: usá Descargar una copia`, ok ? 2200 : 5000);
@@ -2799,7 +2833,7 @@ async function saveGame(kind = 'manual', closing = false) {
 function loadGame(data, quiet = false) {
   try {
     const s = deserialize(data, World); slices.drop(); dropPaint(); forgetDeeds();
-    Object.assign(params, { fauna: 1, lifeless: false, id: null, name: '' }, s.params);
+    Object.assign(params, { fauna: 1, lifeless: false, arena: null, id: null, name: '' }, s.params);
     params.id ??= worlds.newId(); params.name ||= worlds.nameFor(params.seed);
     map = s.map; classify(map, params.sea);
     grid = new Grid(map); s.applyGrid(grid); grid.lifeless = !!params.lifeless;
@@ -2862,13 +2896,13 @@ setInterval(() => {                                                    // guarda
 }, 5000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame('auto'); });   // en el celular, cambiar de aplicación puede ser el último aviso
 window.addEventListener('pagehide', () => { feats.flush(); saveGame('auto', true); });
-desk?.alCerrar(async () => !playing || await saveGame('auto'));        // el programa de Windows espera a que termine antes de cerrarse
+desk?.alCerrar(async () => !playing || !!grid.arena || await saveGame('auto'));        // el programa de Windows espera a que termine antes de cerrarse
 
 // ---- menús ----
 let worldReady = null;                                                 // id del mundo guardado que ya está abierto detrás del menú
 const later = f => { menu.wait(); setTimeout(f, 40); };                // deja dibujar «Preparando el mundo» antes del trabajo pesado
 function play() {
-  playing = true; wild = false; worldReady = params.id; savedAt = performance.now();
+  playing = true; wild = false; worldReady = grid.arena ? null : params.id; feats.off.on = !!grid.arena; document.body.classList.toggle('duel', !!grid.arena); savedAt = performance.now();
   annals.reset(); takeAlert(); godAt = -1e9; for (const k in heeded) delete heeded[k];
   menu.close(); $('panel').hidden = true; tools.setSpeed(1); resize(); fitView();
 }
@@ -2877,7 +2911,7 @@ function openPause() {
   tools.pick('move'); tools.close(); closeSides(); annals.closeRecap(); radial.close(); $('toast').hidden = true; menu.pause();
 }
 function openHome() {
-  featQueue = []; $('feat').hidden = true; annals.reset();
+  featQueue = []; $('feat').hidden = true; annals.reset(); arenaHud.hide(); document.body.classList.remove('duel'); feats.off.on = false;
   playing = false; selected = null; thing = null; showPanel(); showScent = showHeat = false; $('toast').hidden = true;
   if (document.body.classList.contains('minimal')) toggleMinimal();
   menu.home();
@@ -2896,6 +2930,16 @@ function homeView(now) {
   cam.z = z;
   cam.x = viewW / 2 - W * z * (0.5 + 0.13 * Math.sin(t / 41)); cam.y = viewH / 2 - H * z * (0.5 + 0.12 * Math.cos(t / 53));
 }
+// ---- el simulador de peleas ---- (world/arena.js, ui/arena-menu.js)
+const FOLK_LOOK = { man: ['M', {}], woman: ['F', { hair: '#7a4a26' }], spear: ['M', { lance: true, helm: true }], sword: ['M', { sword: true, helm: true, shield: 1 }], bow: ['M', { hair: '#2b1d14' }] }, unitPics = {};
+function unitImg(id, side = 0) {
+  const F = FOLK_LOOK[id]; if (!F) return toolArt(TOOLS.find(t => (t.spawn ?? t.bug) === id) ?? { id }, icons);
+  return unitPics[id + side] ??= fitIcon(humanFrame({ color: side ? '#3f73c0' : '#c0504d', hair: '#5a3a22', skin: '#d9a47a' }, F[0], F[1]), 20);
+}
+function fight(setup) {
+  later(() => { Object.assign(params, { seed: Math.floor(Math.random() * 99999), sea: 0.45, shape: 0.25, size: 0, start: 'god', fauna: 1, lifeless: true, arena: setup, id: null, name: 'Pelea' }); clock.tick = Math.round(TICKS_PER_DAY * 0.3); regenerate(); play(); });
+}
+const arenaHud = buildArenaHud($('duel'), $('verdict'), { img: unitImg, onAgain: () => fight(params.arena), onEdit: () => { openHome(); menu.fight(); }, onExit: () => openHome() });
 const QUALITY = { auto: 2, high: 2, mid: 1.5, low: 1 };
 function applySetting(k) {
   if (k === 'onBig') annals.option();
@@ -2949,7 +2993,8 @@ const menu = buildMenu($('menu'), {
   meter: { run: kind => { menu.close(); meter.run(kind); }, last: () => meter.result(), get saved() { return meter.saved; } },
   onSetting: applySetting, onLang: setLang, onVolume: () => sound.volumes(), onResume: () => menu.close(), onSave: () => saveGame(), onExport: exportGame, onImport: () => $('importFile').click(),
   onRestore: () => openWorld(params.id, 'manual'), onOpen: id => openWorld(id),
-  onCreate: d => later(() => { Object.assign(params, d, { lifeless: d.start === 'empty', start: d.start === 'empty' ? 'god' : d.start, id: worlds.newId() }); clock.tick = TICKS_PER_DAY * 0.25; regenerate(); play(); welcome(); saveGame('auto'); }),
+  onCreate: d => later(() => { Object.assign(params, d, { lifeless: d.start === 'empty', start: d.start === 'empty' ? 'god' : d.start, arena: null, id: worlds.newId() }); clock.tick = TICKS_PER_DAY * 0.25; regenerate(); play(); welcome(); saveGame('auto'); }),
+  unitImg, onFight: setup => fight(setup), onEditFight: () => { openHome(); menu.fight(); }, onLeaveFight: () => openHome(),
   onDelete: async id => { if (worldReady === id) worldReady = null; await worlds.remove(id); },
   onExit: async () => { if (await saveGame('auto')) openHome(); else toast(`No se pudo guardar en ${PLACE}. Descargá una copia antes de salir`, 5000); },
   onRename: name => { params.name = name; worlds.rename(params.id, name); },
@@ -3094,7 +3139,7 @@ async function start(saved) {
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 // Para pruebas automáticas: acceso al estado y un atajo para simular rápido.
-window.__sb = { relay: v => (v === undefined || (relay.full = v), { on: relaying, full: relay.full, light: relay.light, cuts: relay.cuts }), poses: poseLoad, pick: (x, y, touch) => pickAt(x, y, touch), snapshot: () => toText(snapshot()), load: s => loadGame(JSON.parse(s), true), overlaps: () => overlaps(grid, world), god: (id, x, y) => (slices.finish(), id === 'sun' ? toggleSun(grid, clock.tick) : id === 'rain' ? toggleRain(grid) : id === 'balance' ? tipBalance(world, grid, rng, x, y, clock.speed) : id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : POUR_TOOLS.has(id) ? pour(grid, id, x, y, clock.tick, rng) : id === 'quake' ? startQuake(world, grid, x, y, clock.tick, rng) : BOMB_TOOLS.has(id) ? drop(grid, id, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => { startFrame(); draw(); }, get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { slices.finish(); for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => { slices.finish(); return summonVillager(x, y); }, params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind, params.sea); terrainDirty = true; } };
+window.__sb = { fight: setup => fight(setup), relay: v => (v === undefined || (relay.full = v), { on: relaying, full: relay.full, light: relay.light, cuts: relay.cuts }), poses: poseLoad, pick: (x, y, touch) => pickAt(x, y, touch), snapshot: () => toText(snapshot()), load: s => loadGame(JSON.parse(s), true), overlaps: () => overlaps(grid, world), god: (id, x, y) => (slices.finish(), id === 'sun' ? toggleSun(grid, clock.tick) : id === 'rain' ? toggleRain(grid) : id === 'balance' ? tipBalance(world, grid, rng, x, y, clock.speed) : id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : POUR_TOOLS.has(id) ? pour(grid, id, x, y, clock.tick, rng) : id === 'quake' ? startQuake(world, grid, x, y, clock.tick, rng) : BOMB_TOOLS.has(id) ? drop(grid, id, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => { startFrame(); draw(); }, get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { slices.finish(); for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => { slices.finish(); return summonVillager(x, y); }, params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind, params.sea); terrainDirty = true; } };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
