@@ -34,7 +34,6 @@ import { kidSize } from '../data/kid-size.js';
 import { particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
 import { animalRig, walkPhase, rigSweep } from './rig.js?v=569';
-import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=569';
 import { beastBody, beastFrame, hasBody, hipOf, swimCut } from './beasts.js?v=569';
 import { ease, fadeRows, ripples, wadeRows } from './wade.js?v=569';
 import { snakeShadow } from './snake-body.js?v=569';
