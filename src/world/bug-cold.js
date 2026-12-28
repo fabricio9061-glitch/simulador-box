@@ -10,6 +10,7 @@ import { die } from './critter-mind.js';
 
 const NUMBS = 380, DEAD = 1500, WARMS = 260;                              // ticks de frío hasta entumecerse, hasta morir, y cuánto tarda en sacárselo de encima
 const DOWN = { fly: 'rest', spider: 'rest', dragonfly: 'rest', caterpillar: 'crawl', beetle: 'rest' }, FLIES = { fly: 0.06, dragonfly: 0.1, butterfly: 0.04, beetle: 0.05 };
+export const COLD_TICK = 1 / DEAD;                                         // lo que sube b.cold por tick, quieto en la nieve
 export const NUMB = NUMBS / DEAD;                                         // b.cold va de 0 a 1: desde acá no se puede mover
 export const isNumb = b => (b.cold ?? 0) >= NUMB;
 export const coldTile = (grid, x, y) => grid.inside(Math.floor(x), Math.floor(y)) && coldAt(grid, x, y);
@@ -64,5 +65,5 @@ export function bugChill(grid, b, tick) {
 // Dura, en el suelo.
 function lieDown(b) { if (b.s !== 'pupa') b.s = DOWN[b.k] ?? (b.k === 'ant' ? b.s : 'sit'); b.perch = null; if (b.k === 'hopper' || b.k === 'cricket') b.t = Math.max(b.t ?? 0, 40); b.z = Math.max(b.k === 'butterfly' ? 0.12 : 0.02, (b.z ?? 0) - 0.03); }
 
-export const coldBug = b => (isNumb(b) ? `${b.k === 'cricket' || b.k === 'hopper' || b.k === 'beetle' ? 'duro' : 'dura'} de frío en el suelo: si no se templa, se muere` : (b.cold ?? 0) > 0.01 ? 'con frío: cada vez vuela más lento y busca salir de la nieve' : null);
-export const coldBugThought = b => (isNumb(b) ? 'No me puedo mover del frío…' : (b.cold ?? 0) > 0.01 ? (b.warm ? '¡Qué frío! Me vuelvo para donde no hay nieve.' : 'Hace mucho frío y hay nieve por todos lados. No sé para dónde ir.') : null);
+export const coldBug = b => (b.cross ? 'cruzando el mar: se va de la isla de hielo, donde no hay nada para comer' : isNumb(b) ? `${b.k === 'cricket' || b.k === 'hopper' || b.k === 'beetle' ? 'duro' : 'dura'} de frío en el suelo: si no se templa, se muere` : (b.cold ?? 0) > 0.01 ? 'con frío: cada vez vuela más lento y busca salir de la nieve' : null);
+export const coldBugThought = b => (b.cross ? ((b.ve ?? 1) < 0.2 ? 'No doy más. Que aparezca la costa de una vez.' : 'Agua y más agua. Si dejo de aletear me enfrío: derecho a la costa.') : isNumb(b) ? 'No me puedo mover del frío…' : (b.cold ?? 0) > 0.01 ? (b.warm ? '¡Qué frío! Me vuelvo para donde no hay nieve.' : 'Hace mucho frío y hay nieve por todos lados. No sé para dónde ir.') : null);
