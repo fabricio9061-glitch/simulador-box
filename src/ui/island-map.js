@@ -5,7 +5,7 @@ import { B, RGB, FIRST_LAND } from '../world/biomes.js';
 import { isleTile } from '../world/ice-isle.js';
 import { hash } from '../core/rng.js';
 import { vnoise, lerpArr, bayer } from '../render/noise.js';
-import { hueShade } from '../render/pixel-light.js?v=518';
+import { hueShade } from '../render/pixel-light.js?v=517';
 
 const pack = c => ((255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

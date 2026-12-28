@@ -8,13 +8,13 @@
 // · Los dos largan huevos en el agua y las crías viajan con la corriente unos días hasta que se asientan en el fondo. Casi todas se pierden.
 // Un erizo o una almeja fuera del mar se reseca: vuelve arrastrándose, si llega.
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=518';
+import { YEAR } from '../core/calendar.js?v=517';
 import { fed } from './vitals.js';
 import { eatAlgae, algaeOf } from './algae.js';
 import { eatPlankton, planktonAt } from './plankton.js';
 import { seaAt, seaBy } from './cold-shore.js';
 import { seaBed, weedAt } from './sea-bed.js';
-import { urchinClean, weedyCoral } from './corals.js?v=518';
+import { urchinClean, weedyCoral } from './corals.js?v=517';
 import { parSnap } from './pond-life.js';
 import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
