@@ -251,7 +251,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 
 - "Me encantó lo que hiciste con la lava" (2026-12-24, v232): ese es el nivel de dibujo que quiere para el resto del juego.
 - **Los nidos y refugios se pueden tocar, y nada queda encima** (28 dic: "super posicion", "Creo que son nidos de gorila", "pero no puedo seleccionarlos", "no puedo seleccionar los nidos de cangrejo tampoco y si les entra mucha agua se pueden romper", "Los nidos ademas son muy grandes"). Todo nido nuevo lleva su ficha. Los de cangrejo, más chicos y que el agua los rompe, en la v570. Que cada cangrejo decida si tapa la boca, la arregla o se muda más arriba lo decidimos nosotros.
-- **Para medir a los animales alcanza con 16 días por isla** (28 dic: "es suficiente con 10 dias" y, unos minutos después, "Es suficiente con 16 Dias"). No los hagas de 26 ni de 32: lo hacen esperar.
+- **Para medir a los animales alcanza con 6 días en una sola isla** (28 dic: "Medir todo 6 Dias en una sola isla para evitar tantas demoras"; antes había dicho 16). No los hagas más largos: lo hacen esperar.
 - "Siempre subilo": cada versión terminada se fusiona sin preguntar, y se sigue con lo próximo (lo confirmó el 25 dic).
 - Mira de cerca y encuentra lo que los números no muestran (tocones en el pueblo, campos sobre la hoguera, un árbol tapando un pato). Revisá con capturas de cerca, en tierra y en agua, antes de dar algo por listo.
 - Antes de decir "todas las especies", revisalas una por una.
