@@ -8,17 +8,18 @@ import { BUILD, placePlan } from './build.js';
 import { cutTree, isCactus } from './trees.js';
 import { tear, treeFalls } from './torn.js';
 import { structures } from './fire.js';
-import { stub } from './ruins.js?v=572';
-import { topple } from './bombs.js?v=572';
+import { stub } from './ruins.js?v=573';
+import { topple } from './bombs.js?v=573';
 import { drownAnthills } from './flood.js';
 import { die, scared } from './critter-mind.js';
 import { burst } from '../core/fx.js';
-import { HOUR } from '../core/calendar.js?v=572';
+import { HOUR } from '../core/calendar.js?v=573';
 import { remember } from '../ai/mind.js';
 import { lifeStage } from '../entities/spawn.js';
 import { SPECIES } from '../data/species.js';
 import { good, bad, times, luckOf } from './luck.js';
 import { REACH, OUT, FRONT, depthOf, shoreOf, inland, pushAt, flowWave, endWave, surgeNow, levelAt } from './wave.js';
+import { lose as loseHole } from './crab-hole.js';
 
 const PEAK = [8, REACH, 5], WOODEN = new Set([BUILD.FENCE, BUILD.GATE, BUILD.PALISADE]);
 const KEEP = new Set(['storage', 'stash', 'camp', 'well', 'plaza', 'memorial', 'pile', 'dock', 'ruin']), S = { the: 'La gran ola', r: 1, hole: 0 };
@@ -89,7 +90,7 @@ function flood(w, grid, rng, V, s, tick, res) {
   for (const c of grid.critters ?? []) {
     if (c.gone || c.away) continue;
     if (c.k === 'duck' && c.eggs > 0 && c.nx != null && wet(c.nx, c.ny)) c.eggs = 0;
-    if (c.k === 'crab' && c.home != null && wet(c.home % W, (c.home / W) | 0)) { c.home = c.site = null; c.plug = false; if (UNDER.has(c.s)) c.s = 'walk'; }   // su cueva es de arena: cava otra
+    if (c.k === 'crab' && c.home != null && wet(c.home % W, (c.home / W) | 0)) { const s = c.s; loseHole(c); if (!UNDER.has(s)) c.s = s; }   // su cueva es de arena: cava otra
     if (UNDER.has(c.s) && !SEAFOLK.has(c.k) && !FIXED.has(c.k) && wet(c.x, c.y) && rng() < bad(luckOf(null, c), 0.2)) die(c, 'ahogado');   // la agarró abajo de la tierra
   }
 }
