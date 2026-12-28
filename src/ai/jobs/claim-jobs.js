@@ -8,10 +8,10 @@ import { nameOf } from '../../world/family.js';
 import { factionOf } from '../../world/kingdoms.js';
 import { bond } from '../../world/social.js';
 import { mindOf } from '../mind.js';
-import { jolt, squareUp, toeToToe } from '../../world/melee.js?v=566';
-import { dropSite, grabAt } from '../../world/encroach.js?v=566';
-import { blow, swing } from '../../world/brawl.js?v=566';
-import { SOME, THE, force, log, offend, sentAway } from '../../world/claims.js?v=566';
+import { jolt, squareUp, toeToToe } from '../../world/melee.js?v=568';
+import { dropSite, grabAt } from '../../world/encroach.js?v=568';
+import { blow, swing } from '../../world/brawl.js?v=568';
+import { SOME, THE, force, log, offend, sentAway } from '../../world/claims.js?v=568';
 
 const over = k => (k === 'game' || k === 'fish' ? THE[k] : SOME[k]);            // "se pelearon por la caza"
 const spotOf = (w, e) => w.get(e, 'Position');
