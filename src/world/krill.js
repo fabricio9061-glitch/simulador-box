@@ -18,7 +18,7 @@
 //   individuo no le queda ninguno de sus n, se murió. También se mueren de a poco por otros bichos del mar, de hambre
 //   y de viejos.
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=529';
+import { PD, YEAR } from '../core/calendar.js?v=533';
 import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
 import { ate } from '../ai/diet.js';

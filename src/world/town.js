@@ -6,7 +6,7 @@ import { landField, chooseSite, wallMask, packMask, solidLand, buildingsOf } fro
 import { onRock, onCave } from './ground.js';
 import { allVillages, villageById } from './kingdoms.js';
 import { enemiesOf } from './diplomacy.js';
-import { sameRealm } from './realm.js?v=529';
+import { sameRealm } from './realm.js?v=533';
 import { openWays } from './gates.js';
 
 // El pueblo crece: con 4 viviendas y 8 habitantes el almacén pasa a ser el ayuntamiento (un castillo en el centro),
