@@ -20,7 +20,7 @@ import { tileOf } from '../ai/senses.js';
 import { mindOf, dangerAt } from '../ai/mind.js';
 import { marksNear } from '../ai/territory.js';
 import { count } from '../ai/ethology.js';
-import { YEAR_DAYS, phaseOf } from '../core/calendar.js?v=551';
+import { YEAR_DAYS, phaseOf } from '../core/calendar.js?v=552';
 import { B } from './biomes.js';
 import { icy } from './ice-isle.js';
 import { chooseDen, duelOn, squatter, caveThought, caveNoText } from './bear-cave.js';
@@ -94,7 +94,7 @@ export function digScore(ctx, e, x, y) {
   }
   s += Math.min(5, trees) * 0.08 - Math.min(4, water) * 0.5;
   for (const [dx, dy] of [[-1, 1], [0, 1], [1, 1], [0, 2], [-1, 2], [1, 2], [-1, 3], [0, 3], [1, 3]]) if (grid.tree[i + dy * W + dx] || grid.bush?.[i + dy * W + dx]) s -= dy < 3 ? 1.1 : 0.7;   // con la entrada despejada
-  for (const dx of [-1, 1]) if (grid.tree[i + dx] || grid.bush?.[i + dx]) s -= 1.3;
+  for (const dx of [-1, 1]) if (grid.tree[i + dx] || grid.bush?.[i + dx] || grid.herb?.[i + dx]) s -= 1.3;
   return s - dangerAt(b, x, y) * 2 - Math.min(3, marksNear(b, x, y, 6, tick)) * 0.3;
 }
 function pickSite(ctx, e) {

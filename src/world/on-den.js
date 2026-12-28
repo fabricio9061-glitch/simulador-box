@@ -4,6 +4,7 @@ import { isTermite } from './savanna.js';
 
 const OWN = [[0, 0]], WIDE = [[0, 0], [-1, 0], [1, 0]], TOWER = [...WIDE, [0, -1]], DEN = [...WIDE, [-1, -1], [0, -1], [1, -1]];
 const BIG = new Set(['fox', 'aardvark']);                                 // las madrigueras que se dibujan más anchas que su casilla (diggings.js)
+export const plantByMouth = (grid, i, sp) => (BIG.has(sp) ? WIDE : OWN).some(([dx]) => grid.herb?.[i + dx]);   // para elegir dónde cavar: ¿la tierra de la boca taparía una planta?
 function dug(grid) {
   const now = grid.tickNow ?? 0, n = (grid.anthills?.length ?? 0) * 1e6 + (grid.burrows?.length ?? 0) * 1e3 + (grid.bearDens?.length ?? 0), C = grid.dugAt;
   if (C && C.n === n && now >= C.at && now - C.at < 100) return C;
