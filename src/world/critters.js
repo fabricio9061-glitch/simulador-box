@@ -34,6 +34,7 @@ import { nearestWater, drinkableNear, fishCap } from './lakes.js';
 import { FIRST_LAND, B } from './biomes.js';
 import { keepSwallows, swallowStep, releaseSwallows, swallowText, swNests } from './swallows.js';
 import { broodStep } from './brood.js';
+import { hushCritters } from './lifeless.js?v=494';
 import { newCritterState, countTrees, initCritters, lifeDay, batDay, batsOf, feedYoung, hungriestChick, newFrog, newShark, freeHome, raptor, frogRoom } from './critter-life.js';
 import { walker, critterSolid } from './solid.js';
 import { vultureStep, cliffHome, cliffPerch, VULTURE_DOING } from './vultures.js';
@@ -237,6 +238,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
   env.small = cs.small ?? [];
   let news = null;
   countTrees(grid, tick, cs);
+  if (grid.lifeless) hushCritters(grid, cs, tick);                       // el mundo sin vida: nadie sembrado, nadie que llegue (lifeless.js)
   const wasInit = !!cs.init;
   if (!cs.init) { initCritters(grid, rng, list, tick, env, cs); cs.init = true; }   // el mundo arranca con algunas; después, solo nacen
   if (!cs.lily) initLilies(grid, cs);                                    // nenúfares en los lagos (también en partidas viejas)
@@ -258,7 +260,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
   if (!cs.moleInit) { initMoles(grid, rng, list, tick); cs.moleInit = true; }   // topos de nariz estrellada (también en partidas viejas)
   if (!cs.piranhaInit) { if (!wasInit) { const L = piranhaLake(grid, B.jungle); if (L) addPondFish(grid, L, L.tiles[0] % grid.w, (L.tiles[0] / grid.w) | 0, Math.max(8, Math.min(14, Math.round(L.size * 0.12))), rng, PIRANHA); } cs.piranhaInit = true; }
   if (!cs.whaleInit) { initSeaLife(grid, rng, list, tick, cs); cs.whaleInit = true; }   // krill y ballenas en el mar abierto (también en partidas viejas)   // garzas en las lagunas con ranas (también en partidas viejas)   // cocodrilos en los lagos grandes (también en partidas viejas)
-  if (!cs.orcaInit) { if (wasInit) grid._cold = null; if (!cs.bergs) initBergs(grid, rng, tick, cs); initOrcas(grid, rng, list, tick, cs); cs.orcaInit = true; }   // orcas e icebergs (también en partidas viejas)
+  if (!cs.orcaInit) { if (wasInit) grid._cold = null; if (!cs.bergs) initBergs(grid, rng, tick, cs); if (!grid.lifeless) initOrcas(grid, rng, list, tick, cs); cs.orcaInit = true; }   // orcas e icebergs (también en partidas viejas)
   yield;
   bergTick(w, grid, rng, tick, cs);                                     // los icebergs se mueven, y con ellos los que tienen encima
   news = mindTick(w, list, tick) ?? news;                              // cada una: entidad con su carácter, sentidos, memoria y vida

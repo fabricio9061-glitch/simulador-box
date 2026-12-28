@@ -27,7 +27,7 @@ function landing(grid, rng, near) {
 }
 // Una vez por día. Devuelve la noticia, si llegó alguien.
 export function castawayDay(w, grid, rng, tick) {
-  const cs = grid.critterState; if (!cs) return null;
+  const cs = grid.critterState; if (!cs || grid.lifeless) return null;
   const C = (cs.castaways ??= {}), now = {};
   for (const e of w.query('Species', 'Sex', 'Health', 'Position')) {
     if (w.has(e, 'Livestock') || w.has(e, 'Carcass')) continue;

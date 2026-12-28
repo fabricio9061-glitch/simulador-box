@@ -139,7 +139,8 @@ function solve(s, depth = 0) {
   const m = /^([\s·,;:.)»(«"“¡¿]*)([\s\S]*?)([\s·,;:.(«)»"”]*)$/.exec(s);
   let r = null;
   const q0 = /^([«"“(]+)([\s\S]*?)([.»"”)]+)$/.exec(s);                    // «¡Fuera!»: las comillas afuera, los signos adentro
-  for (const [a, k, z] of [['', s, ''], q0 ? q0.slice(1) : ['', '', ''], [m[1], m[2], m[3]]]) {
+  const bare = [m[1], m[2], m[3]], sure = dict.has(m[2]) || dict.has(flip(m[2]));   // «Nivel del mar » con un espacio al final: está entero en el diccionario, va antes que cualquier molde
+  for (const [a, k, z] of [...(sure ? [bare] : []), ['', s, ''], q0 ? q0.slice(1) : ['', '', ''], bare]) {
     if (r && r[1] < 0.1) break;
     if (!k || (a === '' && z === '' && r)) continue;
     let q = null;

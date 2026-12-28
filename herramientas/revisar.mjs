@@ -85,6 +85,23 @@ try {
     const f = path.join(salida, `${nombre}-${semilla}.png`); await pag.screenshot({ path: f }); console.log('Captura:', f);
   };
   await foto('isla', 0); await foto('cerca', zoom);
+  if (!celular && !comparar) {                                           // el mundo sin vida (src/world/lifeless.js) tiene que seguir vacío pasados los días en que llegan los de afuera
+    const p = await nav.newPage({ viewport: { width: 1280, height: 800 } }); p.on('pageerror', e => errores.push(e.stack ?? String(e)));
+    await p.goto(base); await p.click('[data-go=new]', { timeout: 60000 }); await p.fill('#mseed', semilla); await p.click('[data-val=empty]'); await p.click('[data-go=create]');
+    await p.waitForFunction(() => window.__sb?.playing, null, { timeout: 60000 }); await p.evaluate(() => { __sb.clock.speed = 0; });
+    for (let i = 0; i < 100; i++) await p.evaluate(() => __sb.simulate(360));
+    const quien = await p.evaluate(() => {
+      const { world: w, grid: g } = __sb, n = {}, uno = k => { n[k] = (n[k] ?? 0) + 1; };
+      for (const e of w.query('Species')) uno(w.get(e, 'Species').id);
+      for (const c of [...(g.critters ?? []), ...(g.bugs ?? [])]) uno(c.k);
+      if (g.hives.length) n.panales = g.hives.length; if (g.anthills.length) n.hormigueros = g.anthills.length;
+      const b = g.bugLife; for (const k of ['eggs', 'flyEggs', 'beetleEggs', 'dfEggs']) if (b?.[k]?.length) n[k] = b[k].length;
+      return n;
+    });
+    console.log('Mundo sin vida, 10 días después:', JSON.stringify(quien));
+    if (Object.keys(quien).length) errores.push(`En el mundo sin vida apareció alguien: ${JSON.stringify(quien)}`);
+    await p.close();
+  }
   if (placa && !await pag.evaluate(() => !!__sb.gpu)) errores.push('Se pidió la placa y el juego siguió con el lienzo 2D');
   if (comparar) for (const z of [1.2, 2.2, zoom, 6]) {                    // con el reloj quieto, se dibuja dos veces y se restan los píxeles
     const r = await pag.evaluate(([x, y, z]) => {

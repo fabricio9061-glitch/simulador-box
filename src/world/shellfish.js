@@ -96,7 +96,7 @@ export function shellDay(grid, rng, list, tick, cs) {
     }
     // con la corriente llegan crías de otras costas: si acá casi no quedan, son las que la vuelven a poblar
     const room = shellRoom(grid, k), src = homeOf(b, k);
-    if (src.length && all[k].length < room * 0.25) for (let n = 0; n < 2; n++) { const i = src[Math.floor(rng() * src.length)]; cs.larvae.push([k === 'clam' ? 1 : 0, i % grid.w + 0.5, ((i / grid.w) | 0) + 0.5, tick, -1, -1]); }
+    if (src.length && !grid.lifeless && all[k].length < room * 0.25) for (let n = 0; n < 2; n++) { const i = src[Math.floor(rng() * src.length)]; cs.larvae.push([k === 'clam' ? 1 : 0, i % grid.w + 0.5, ((i / grid.w) | 0) + 0.5, tick, -1, -1]); }
   }
   const later = [];
   for (const l of cs.larvae) {
