@@ -49,7 +49,7 @@ import { heads } from '../world/farewell.js';
 import { shroudFrame, graveFrame, pyreFrame, pyreFire, tombFrame } from './tombs.js?v=554';
 
 import { drawPot, drawSkiff, drawRope, drawHeat } from './whaling-art.js?v=554';
-import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, pileFrame, pileGround } from './yard.js?v=554';
+import { pierFrame, boatArt, campFrame, cartFrame, wareFrame, plazaFrame, firePitFrame, wellFrame, bonfire, pileFrame, pileGround } from './yard.js?v=554';
 import { potsFrame } from './pots.js?v=554';
 import { houseLook } from '../world/pottery.js';
 import { ruinFrame, ruinPier, ruinPlaza, sootedFrame, stubFrame } from './ruins.js?v=554';
@@ -473,6 +473,10 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     if (carcass && bloody(carcass)) { ctx.fillStyle = 'rgba(122,32,26,0.55)'; pxOval(ctx, cx, by, dw * 0.3, dh * 0.08, scale); }
     // Quemándose: las llamas de atrás, el cuerpo chamuscado y, después, las de adelante (burning.js).
     const nowT = grid?.tickNow ?? 0, H = carcass ? null : w.get(e, 'Health'), burnt = carcass ? (BURNT.has(carcass.cause) ? 1 : 0) : searNow(H, nowT), lit = (carcass ?? H)?.aflame > nowT && !wetAt(grid, p.x, p.y);
+    if (species === 'human' && brain?.job?.spread && !carcass) {              // el comerciante, con su manta tendida delante (ai/jobs/trade-jobs.js)
+      const kinds = Object.entries(brain.trade?.bag ?? {}).filter(([, q]) => q > 0).sort((a, b) => b[1] - a[1]).map(([k]) => k), S = TILE * cam.z / 16 * BODY;   // con el punto de las personas
+      if (kinds.length) ctx.drawImage(build(wareFrame(kinds.slice(0, 3), grid?.terrColors?.[home?.village ?? 0] ?? '#a8463c'), cam.z), Math.round(cx - 20 * S), Math.round(by + S), 40 * S, 18 * S);
+    }
     const lying = pose === 'lie' || pose === 'dead', fw = species === 'human' ? (lying ? 22 : 11) * (young ? 0.7 : 1) : dw / scale * 0.72, fh = species === 'human' ? (lying ? 8 : 21) * (young ? 0.7 : 1) : dh / scale * 0.62;
     if (!carcass && species === 'human' && w.get(e, 'Sick')?.kind === 'peste') { const mk = markOf(species, null, 0, { k: 'peste', sev: w.get(e, 'Sick').severity }); if (mk) img = marked(img, mk, H, (e * 0.6180339) % 1); }
     if (!carcass && species !== 'human' && (g?.mut || H?.scar || H?.dose > 0 || w.get(e, 'Vital')?.ill?.k === 'peste')) { const mk = markOf(species, g?.mut, H?.scar, w.get(e, 'Vital')?.ill); if (mk) img = marked(img, mk, H, (e * 0.6180339) % 1); }   // secuelas de la radiación
@@ -499,7 +503,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     const fishAt = brain?.job && (brain.job.type === 'FishShore' && brain.job.phase === 'cast' ? brain.job.water : brain.job.type === 'FishBoat' && brain.job.phase === 'fish' && !brain.job.vsShark ? brain.job.spot : null);
     if (fishAt && !carcass) (w.has(e, 'Net') && brain.job.type === 'FishShore' ? drawNet : drawLine)(ctx, cam, cx, by - dh * 0.7, p, fishAt, scale, timeMs + phase);
     if (brain?.job?.type === 'FishBoat' && brain.job.vsShark === 'fight' && !carcass && w.get(brain.job.boat, 'Boat')?.oar) { ctx.save(); ctx.translate(Math.round(cx), Math.round(by)); if (p.face < 0) ctx.scale(-1, 1); drawOar(ctx, TILE * cam.z / 32, timeMs, w.get(brain.job.boat, 'Boat')); ctx.restore(); }   // a golpes de remo desde un bote de madera
-    if (species === 'human' && brain?.canoe != null && !carcass) { const q = w.get(brain.canoe, 'Position'), t = TILE * cam.z; if (q) { drawUmiak(ctx, cam.x + q.x * t, cam.y + q.y * t, t, w.get(brain.canoe, 'Boat'), q.face ?? 1, timeMs, false, true); if (brain.job?.body != null && w.has(brain.job.body, 'Position')) { const z = w.get(brain.job.body, 'Position'); drawTow(ctx, cam.x + (q.x - 0.7 * (q.face ?? 1)) * t, cam.y + q.y * t, cam.x + z.x * t, cam.y + z.y * t, scale); } } }
+    if (species === 'human' && brain?.canoe != null && !carcass) { const q = w.get(brain.canoe, 'Position'), t = TILE * cam.z; if (q && w.get(brain.canoe, 'Boat').kind === 'cargo') drawBoat(ctx, cam, q, w.get(brain.canoe, 'Boat'), timeMs, brain.canoe === selected, grid?.terrColors?.[w.get(brain.canoe, 'Boat').village ?? 0] ?? '#d23a4a', true); else if (q) { drawUmiak(ctx, cam.x + q.x * t, cam.y + q.y * t, t, w.get(brain.canoe, 'Boat'), q.face ?? 1, timeMs, false, true); if (brain.job?.body != null && w.has(brain.job.body, 'Position')) { const z = w.get(brain.job.body, 'Position'); drawTow(ctx, cam.x + (q.x - 0.7 * (q.face ?? 1)) * t, cam.y + q.y * t, cam.x + z.x * t, cam.y + z.y * t, scale); } } }
     if (brain?.job?.type === 'WhaleHunt' && brain.job.aboard && !carcass) {   // de la borda para abajo no se los ve; si van y vienen del muelle, en el bote chico
       const b = brain.job.ship, bp = w.get(b, 'Position');
       if (brain.job.row) drawSkiff(ctx, cx, by, TILE * cam.z / 16, p.face, timeMs + phase); else if (bp) drawBoat(ctx, cam, bp, w.get(b, 'Boat'), timeMs, b === selected, grid?.terrColors?.[w.get(b, 'Boat').village ?? 0] ?? '#d23a4a', true);
@@ -720,7 +724,7 @@ function drawTree(ctx, cam, it, timeMs, grid, vw = 1e9, vh = 1e9) {
 // Lo que lleva puesto o cargado, dibujado con su cuerpo (rig-human.js).
 function outfit(w, e, brain) {
   const sol = w.get(e, 'Soldier'), job = brain?.job, inv = w.get(e, 'Inventory')?.items;
-  const load = job?.type === 'Caravan' && job.phase !== 'load' ? 'pack' : job?.type === 'Fodder' && job.phase === 'carry' ? 'grass' : (job?.type === 'Haul' || (job?.type === 'Farm' && w.get(e, 'Mover')?.path.length)) && inv?.wheat >= 10 ? 'sheaf' : job?.type === 'Iglu' && (job.phase === 'carry' || job.phase === 'lay') ? 'snow' : (job?.type === 'HuntGame' || job?.type === 'Flense' || job?.type === 'UnloadShip') && job.phase === 'home' ? 'game' : null;
+  const load = job?.type === 'Caravan' && job.phase !== 'load' && !job.spread ? 'pack' : job?.type === 'Fodder' && job.phase === 'carry' ? 'grass' : (job?.type === 'Haul' || (job?.type === 'Farm' && w.get(e, 'Mover')?.path.length)) && inv?.wheat >= 10 ? 'sheaf' : job?.type === 'Iglu' && (job.phase === 'carry' || job.phase === 'lay') ? 'snow' : (job?.type === 'HuntGame' || job?.type === 'Flense' || job?.type === 'UnloadShip') && job.phase === 'home' ? 'game' : null;
   return { bag: load ? null : bagOf(job, inv, w.has(e, 'Basket')), helm: !!sol, crown: w.has(e, 'Leader') ? (w.get(e, 'Leader').rank === 'gov' ? 2 : 1) : 0, sword: !!sol?.weapon && sol.weapon !== 'lanza', lance: sol?.weapon === 'lanza', shield: sol?.shield > 0 ? (sol.shield > SHIELD.lasts * 0.35 ? 1 : 2) : 0, load, bones: load === 'game' && (inv?.bones ?? 0) > 0, feather: load === 'game' && (inv?.feather ?? 0) > 0 };
 }
 // La bolsa de juntar: se ve mientras cosecha y mientras lleve fruta, bayas u hojas encima, llena según cuánto tenga.

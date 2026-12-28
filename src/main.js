@@ -194,8 +194,9 @@ import { buildingAt, takeDown } from './world/take-down.js?v=554';
 import { claimSystem, claimText, grudgeText, THE } from './world/claims.js?v=554';
 import { needSystem, needText, settleWars } from './world/royal-needs.js?v=554';
 import { drawMarksFar } from './render/landmarks.js?v=554';
-import { tradeSystem } from './world/trade.js';
-import { realmTies } from './world/ties.js?v=554';
+import { bundle, count as amount } from './world/market.js';
+import { tradeSystem } from './world/trade.js?v=554';
+import { ago, dealText, realmTies } from './world/ties.js?v=554';
 import { watchName } from './world/watch.js?v=554';
 import { realmCard } from './ui/realm-card.js?v=554';
 import { diplomacySystem, playerOrder, relation, STATES } from './world/diplomacy.js';
@@ -1574,24 +1575,33 @@ function bodyCard(e, c) {
         own.map(([o, [rel]]) => row(rel === 'amigo' ? 'pals' : 'heart', world.get(+o, 'Brain')?.loss?.some(L => L.e === e) ? 'todavía no lo sabe' : 'ya lo sabe', `${cap(relText(rel, W.fem).replace(/^su /, ''))} de ${nameOf(world, +o)}:`)).join(''), 'heart'),
     ] };
 }
+// Comercio de un pueblo: quién anda afuera y los últimos cambios (world/trade.js).
+function tradeSec(v) {
+  if (!v) return null;
+  const T = v.caravan && world.get(v.caravan.trader, 'Brain')?.trade, all = allVillages(village), who = k => { const u = all.find(t => (t.id ?? 0) === k); return u ? factionOf(u).name : 'un pueblo que ya no está'; }, rows = [];
+  if (T) rows.push(row('sack', T.phase === 'load' ? `prepara un viaje a ${who(T.to)}` : amount(T.got) ? `vuelve de ${who(T.to)} con ${bundle(T.got)}` : amount(T.bag) ? `va a ${who(T.to)} con ${bundle(T.bag)}` : T.want ? `va a ${who(T.to)} a buscar ${ITEM_NAMES[T.want]}` : `vuelve de ${who(T.to)} con las manos vacías`, `${nameOf(world, v.caravan.trader)}:`));
+  const done = all.flatMap(t => (t.deals ?? []).filter(D => t === v || D.to === (v.id ?? 0)).map(D => ({ ...D, by: factionOf(t).name, with: who(D.to) }))).sort((a, b) => b.at - a.at);
+  for (const D of done.slice(0, 4)) rows.push(row('bread', dealText(D), `Cambio ${ago(clock.tick, D.at)}:`));
+  return rows.length ? sec('comercio', 'Comercio', T ? (T.sea ? 'Hay un barco en viaje' : 'Hay alguien en viaje') : done.length === 1 ? `${done.length} cambio hace poco` : `${done.length} cambios hace poco`, rows.join('')) : null;
+}
 // Un barco: de quién es, qué está haciendo y qué lleva. El ballenero, además, su tripulación y cómo está el casco.
-const BOAT_USE = { umiak: 'Palos que trajo el mar, atados con tiras de cuero y forrados con cueros de foca cosidos. Es liviano: lo suben al hielo a pulso. Con él pescan mar adentro, cazan focas y cruzan a la costa a buscar leña, piedra y bayas.', raft: 'Balsa de troncos para pescar cerca de la orilla.', boat: 'Bote de pesca con vela: llega más lejos que la balsa y trae más pescado.', cargo: 'Lleva lo que sobra a los pueblos que tienen puerto y trae lo que falta. Entran 16 cosas en la bodega.',
+const BOAT_USE = { umiak: 'Palos que trajo el mar, atados con tiras de cuero y forrados con cueros de foca cosidos. Es liviano: lo suben al hielo a pulso. Con él pescan mar adentro, cazan focas y cruzan a la costa a buscar leña, piedra y bayas, o a comerciar con otros pueblos.', raft: 'Balsa de troncos para pescar cerca de la orilla.', boat: 'Bote de pesca con vela: llega más lejos que la balsa y trae más pescado.', cargo: 'Lleva lo que sobra a los pueblos de la costa y trae lo que falta. Si allá no hay muelle, arrima en la playa. Zarpa con hasta 16 cosas en la bodega.',
   whaler: 'Lo llevan entre tres y cuatro personas que se animan a subir. Buscan ballenas donde las vieron, les clavan el arpón y aguantan mientras la ballena arrastra el barco. Puede cortar la soga o golpear el casco con la cola. Al costado del barco le sacan la grasa y la derriten a bordo. No cazan crías, madres ni preñadas, y si vieron pocas ballenas no salen.' };
 const boatPics = new Map();
 const boatPic = (kind, color) => { const k = `${kind}|${color}`; if (!boatPics.has(k)) boatPics.set(k, boatArt(kind, color).c.toDataURL()); return boatPics.get(k); };
 function boatCard(e) {
-  const bt = world.get(e, 'Boat'), v = villageById(village, bt.village ?? 0), T = bt.trip, on = (bt.hands?.length ? bt.hands : bt.crew != null ? [bt.crew] : []).filter(o => world.has(o, 'Person')), hold = Object.entries(bt.hold?.items ?? {}).filter(([, n]) => n > 0), big = bt.kind === 'whaler';
+  const bt = world.get(e, 'Boat'), v = villageById(village, bt.village ?? 0), T = bt.trip, on = (bt.hands?.length ? bt.hands : bt.crew != null ? [bt.crew] : []).filter(o => world.has(o, 'Person')), load = bt.out != null && world.has(bt.out, 'Brain') && world.get(bt.out, 'Brain').trade, hold = Object.entries(load && load.sea && load.left ? { ...load.bag, ...load.got } : bt.hold?.items ?? {}).filter(([, n]) => n > 0), big = bt.kind === 'whaler';
   if (bt.kind === 'umiak') {
     const ok = seaworthy(bt), made = [...new Set(bt.by ?? [])].filter(o => world.has(o, 'Person')), r = riderOf(world, e);
     return { img: umiakPic(bt.built ?? 0).toDataURL(), title: ok ? BOATS.umiak.name : 'Bote de cuero a medio hacer', sub: v ? `De ${factionOf(v).name}` : null, act: !ok ? partsText(bt) : bt.at ? 'Esperando en la costa de enfrente' : bt.ashore ? 'Guardado sobre el hielo' : 'En el mar',
       tiles: ok ? null : [res('build', 'Armado', (bt.built ?? 0) / PARTS, '#f2c94c', `${Math.round((bt.built ?? 0) / PARTS * 100)}%`, 'cuántas piezas ya tiene puestas.')],
-      secs: [r != null ? sec('viven', 'Quién lo lleva', nameOf(world, r), `<div class="gen">${kin(r)}</div>`) : null, made.length ? sec('viven', 'Lo hicieron', made.map(o => nameOf(world, o)).join(', '), `<div class="gen">${made.map(o => kin(o)).join('')}</div>`) : null],
+      secs: [r != null ? sec('viven', 'Quién lo lleva', nameOf(world, r), `<div class="gen">${kin(r)}</div>`) : null, made.length ? sec('viven', 'Lo hicieron', made.map(o => nameOf(world, o)).join(', '), `<div class="gen">${made.map(o => kin(o)).join('')}</div>`) : null, hold.length ? sec('guarda', 'Lleva', few(hold.map(([k, n]) => `${n} ${ITEM_NAMES[k]}`)), thingChips(hold.map(q => q[0]), k => hold.find(q => q[0] === k)?.[1] ?? 0)) : null],
       body: `<p>${BOAT_USE.umiak}</p>` };
   }
-  const act = big ? (T ? tripText(T) : v?.whaleCall?.ship === e ? 'Esperando que suba la gente' : heldIn(bt) > 0 ? 'En el puerto, con la bodega cargada' : 'En el puerto') : bt.moving ? 'Navegando' : on.length ? 'Con gente a bordo' : 'Amarrado';
+  const act = big ? (T ? tripText(T) : v?.whaleCall?.ship === e ? 'Esperando que suba la gente' : heldIn(bt) > 0 ? 'En el puerto, con la bodega cargada' : 'En el puerto') : bt.moving ? 'Navegando' : load && ['visit', 'deal', 'return'].includes(load.phase) ? 'Esperando al comerciante' : on.length ? 'Con gente a bordo' : 'Amarrado';
   return { img: boatPic(bt.kind, grid.terrColors?.[bt.village ?? 0] ?? '#d23a4a'), title: BOATS[bt.kind].name, sub: v ? `De ${factionOf(v).name}` : null, act,
     tiles: big ? [res('build', 'Casco', bt.hull ?? 1, (bt.hull ?? 1) < 0.5 ? '#e05d5d' : '#8fd45f', `${Math.round((bt.hull ?? 1) * 100)}%`, 'cómo está el barco. Los coletazos lo rompen y en el puerto lo arreglan.'), res('home', 'Bodega', heldIn(bt) / BOATS.whaler.hold, '#d8c23c', heldIn(bt), `lo que trae guardado. Entran ${BOATS.whaler.hold} cosas.`)] : null,
-    secs: [on.length ? sec('viven', 'A bordo', on.map(o => nameOf(world, o)).join(', '), `<div class="gen">${on.map(o => kin(o)).join('')}</div>`) : null, hold.length ? sec('guarda', 'En la bodega', few(hold.map(([k, n]) => `${n} ${ITEM_NAMES[k]}`)), thingChips(hold.map(q => q[0]), k => bt.hold.items[k])) : null],
+    secs: [on.length ? sec('viven', 'A bordo', on.map(o => nameOf(world, o)).join(', '), `<div class="gen">${on.map(o => kin(o)).join('')}</div>`) : null, hold.length ? sec('guarda', 'En la bodega', few(hold.map(([k, n]) => `${n} ${ITEM_NAMES[k]}`)), thingChips(hold.map(q => q[0]), k => hold.find(q => q[0] === k)?.[1] ?? 0)) : null],
     body: `<p>${BOAT_USE[bt.kind]}</p>` };
 }
 // ---- seguir con la cámara (render/follow.js) ----
@@ -1732,7 +1742,7 @@ function showPanel() {
       const inv = world.get(selected, 'Inventory'), have = k => countOf(inv, k), all = Object.keys(inv.items).filter(have), food = foodIn(inv), people = popByVillage[st.village ?? 0] ?? villagers;
       setPanel(el, { img: townIcon('cache'), title: st.name, sub: `Comen de acá ${people} ${people === 1 ? 'persona' : 'personas'}`,
         tiles: [res('food', 'Comida', food / Math.max(8, (people || 1) * 8), '#f2c94c', Math.round(food), 'lo que hay para comer. La barra se llena cuando alcanza para varios días de todo el pueblo.'), res('fire', 'Grasa', have('blubber') / 12, '#f0d9c4', have('blubber'), 'lo que queman las lámparas de los iglús.'), res('wood', 'Madera', have('wood') / 10, '#b07a45', have('wood'), 'los troncos que trae el mar: para lanzas y cañas.')],
-        secs: [all.length ? sec('guarda', 'Guarda', few(all.map(k => `${have(k)} ${ITEM_NAMES[k]}`)), thingChips(all, have)) : null],
+        secs: [all.length ? sec('guarda', 'Guarda', few(all.map(k => `${have(k)} ${ITEM_NAMES[k]}`)), thingChips(all, have)) : null, tradeSec(villageById(village, st.village ?? 0))],
         body: '<p>Un corral de bloques de nieve donde guardan todo. Con este frío la carne queda helada y dura mucho más. Acá también hacen las lanzas, las cañas y las lámparas.</p>' });
       return;
     }
@@ -1748,6 +1758,7 @@ function showPanel() {
           sec('comida', 'Comida', sum(eat) || 'Nada guardado', list(eat) + (eat.some(have) ? '' : row('danger', 'No queda nada para comer'))),
           stuff.some(have) ? sec('guarda', 'Guarda', sum(stuff), list(stuff)) : null,
           tools2.some(have) ? sec('utiles', 'Útiles', sum(tools2), list(tools2)) : null,
+          tradeSec(v),
           hunt?.kills ? sec('caza', 'Caza', `${hunt.kills} ${hunt.kills === 1 ? 'presa' : 'presas'}`, facts([['meat', hunt.kills, hunt.kills === 1 ? 'presa' : 'presas'], [thingIcon('meat'), hunt.meat, 'de carne']]) + chips(Object.entries(hunt.parts).map(([k, n]) => [thingIcon(Object.keys(ITEM_NAMES).find(q => ITEM_NAMES[q] === k) ?? k), `<b>${n}</b> ${k}`])) + row('meat', 'se come primero, porque se echa a perder', 'La carne') + row('tuft', 'se cosen en abrigos con agujas de hueso', 'El cuero, las plumas y la lana') + row('bone', 'también hacen puntas de lanza', 'Los huesos') + row('sack', 'se guarda como comida', 'La grasa')) : null],
         body: '<p>Los aldeanos traen aquí lo que recolectan, cosechan, talan, pican, ordeñan y carnean, y vienen a comer cuando tienen hambre.</p>' });
     }

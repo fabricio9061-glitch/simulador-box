@@ -64,7 +64,7 @@ export function boatScores(ctx, e, S) {                                  // desd
   if (!seaworthy(bt)) { if (can('SkinBoat') && n.hunger > 0.35 && (job === 'SkinBoat' || nextPart(bt, storeOf(w, v)))) S.SkinBoat = 0.47; return; }
   if (job === 'Umiak') { S.Umiak = 0.7; return; }
   if ((w.get(e, 'Pregnancy')?.dueAt ?? Infinity) - tick < TPD) return;   // le falta poco para parir: se queda en tierra
-  if (!bt.ashore || bt.at || bt.crew != null || !can('Umiak') || clock.hour < 6.5 || clock.hour > 14 || n.hunger < 0.4 || n.energy < 0.45 || (n.warm ?? 1) < 0.2 || ctx.storm) return;   // se sale temprano, con la panza llena y con todo el día por delante
+  if (!bt.ashore || bt.at || bt.crew != null || bt.out != null || !can('Umiak') || clock.hour < 6.5 || clock.hour > 14 || n.hunger < 0.4 || n.energy < 0.45 || (n.warm ?? 1) < 0.2 || ctx.storm) return;   // se sale temprano, con la panza llena y con todo el día por delante
   const g = goals(ctx, e, bt); if (g) S.Umiak = g[1] * (0.85 + skill(w, e, 'fish') * 0.3);
 }
 

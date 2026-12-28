@@ -149,6 +149,13 @@ function solve(s, depth = 0) {
   if (!s || !L.test(s)) return [zhDots(s), 0];
   const had = cache.get(s); if (had && (!had[1] || had[2] <= depth)) return had;   // lo que muy adentro de otra frase salió a medias (a esa hondura ya no se busca), afuera se vuelve a probar
   const of = /^(\d+) de (\d+)$/.exec(s); if (of) return [of[1] + (lang === 'zh' ? '/' : lang === 'en' ? ' of ' : ' de ') + of[2], 0];   // «12 de 80»: en chino, el orden de siempre daría vuelta la cuenta
+  const goods = /^(?:\d+|una?) \p{Ll}[^.:;·]*$/u.test(s) ? s.split(/, | y (?=\d|una? )/) : [];   // lo que lleva un comerciante: «6 de madera, 3 lanzas y un hacha»
+  if (goods.length > 1 && goods.every(g => /^(?:\d+|una?) \p{Ll}/u.test(g))) {
+    const got = goods.map(g => solve(g, depth + 1)), last = got.pop()[0], miss = got.reduce((n, g) => n + g[1], 0);
+    if (!miss) return [got.map(g => g[0]).join(lang === 'zh' ? '、' : ', ') + AND[lang] + last, 0];
+  }
+  const mass = /^(\d+) de (\p{Ll}(?:(?! y )[^\d.,:;·])*)$/u.exec(s), thing = mass && solve(mass[2], depth + 1);   // «6 de madera»: solo la cantidad y la cosa
+  if (thing?.[1] === 0) return [`${mass[1]}${lang === 'zh' ? '' : lang === 'en' ? ' ' : ' de '}${thing[0]}`, 0];
   const m = /^([\s·,;:.)»(«"“¡¿]*)([\s\S]*?)([\s·,;:.(«)»"”]*)$/.exec(s);
   let r = null;
   const q0 = /^([«"“(]+)([\s\S]*?)([.»"”)]+)$/.exec(s);                    // «¡Fuera!»: las comillas afuera, los signos adentro

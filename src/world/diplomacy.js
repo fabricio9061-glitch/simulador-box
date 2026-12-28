@@ -1,3 +1,4 @@
+import { PARTNERS } from './market.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
 import { temperOf } from './society.js?v=554';
@@ -88,6 +89,7 @@ export function diplomacySystem(w, grid, root, rng, tick) {
       if (lost > 0.1) d += 0.35 * lost;                                      // cuantos más muertos, menos ganas de seguir
     }
     if (ra.state === 'ally') d += 0.01;
+    if ((ra.trades ?? 0) >= PARTNERS && tick - (ra.tradeAt ?? -1e9) < 6 * TICKS_PER_DAY) d += 0.015;   // socios: mientras sigan comerciando, a ninguno le conviene pelearse
     ra.opinion = rb.opinion = Math.max(kin ? 0.3 : -1, Math.min(1, ra.opinion + d));
     const age = tick - ra.since;
     if (ra.state === 'neutral' && ra.opinion < -0.6 && !enemiesOf(a).length && !enemiesOf(b).length && Math.min(pop[a.id ?? 0] ?? 0, pop[b.id ?? 0] ?? 0) >= HOST) setState(root, a, b, 'war', tick, overWhat(a, b, ra, rb));
