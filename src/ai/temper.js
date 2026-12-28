@@ -45,6 +45,7 @@ import { defenseOf } from '../world/military.js';
 import { guardHit } from '../world/shield.js';
 import { engage, jolt } from '../world/melee.js?v=570';
 import { count } from './ethology.js';
+import { madOf, calmOf, anyMad } from '../world/mad.js';
 
 // Cómo viene de fábrica cada especie (después, cada uno con su carácter). care: cuánto le importa la cría; dad: lo que
 // siente el padre; irrit: cuánto le molesta que se le metan en su lugar, con cría o sin ella; bluff: cuánto más que otras
@@ -195,7 +196,8 @@ function huntsKid(w, o, kids) {
 // ---- sentir ----
 // Mira a su alrededor y actualiza su enojo y su miedo. Es lo único que decide de quién se cuida y cuánto.
 function feel(w, grid, x, tick) {
-  const T = temperOf(w, x), H = holder(w, x), id = idOf(w, x), kids = kidsOf(w, x), p = at(w, x), adultM = sexX(w, x) === 'M';
+  const H = holder(w, x); if (calmOf(H, tick) || madOf(H, tick)) { H.ire = null; return; }   // en paz no se enoja con nadie; fuera de sí ya se le tira a todo (world/frenzy.js)
+  const T = temperOf(w, x), id = idOf(w, x), kids = kidsOf(w, x), p = at(w, x), adultM = sexX(w, x) === 'M';
   const rival = T.duel && adultM && isE(x) && lifeStage(w, x) === 'adult' && !w.has(x, 'Livestock');
   if (!kids && T.irrit < 0.15 && !H.ire && !H.folk) return;
   const m = mindX(w, x), care = adultM ? T.dad ?? 0 : T.care, tame = isE(x) && w.has(x, 'Livestock'), asleep = isE(x) ? H.asleep : dozing(x);
@@ -211,7 +213,8 @@ function feel(w, grid, x, tick) {
     let v = 0, y = null, k0 = null, lv = 0, off = false;
     if (same) { v = rivalry(w, x, o.x, d, m, tick) * (0.5 + 0.7 * T.irrit) * sap; y = 'rival'; }
     else {
-      const danger = o.person ? (o.child ? 0.5 : 0.8) : eats(o.id, id) ? 1 : tame ? 0 : FOODWEB[o.id]?.level >= 3 && HEFT[o.id] > HEFT[id] * 0.15 ? 0.6 : HEFT[o.id] > HEFT[id] * 1.1 ? 0.28 : 0;   // un cazador cualquiera cerca de los míos, mala espina
+      const oH = holder(w, o.x), wild = anyMad(tick) && madOf(oH, tick);
+      const danger = wild ? 1 : o.person ? (o.child ? 0.5 : 0.8) : eats(o.id, id) ? 1 : tame ? 0 : FOODWEB[o.id]?.level >= 3 && HEFT[o.id] > HEFT[id] * 0.15 ? 0.6 : HEFT[o.id] > HEFT[id] * 1.1 ? 0.28 : 0;   // un cazador cualquiera cerca de los míos, mala espina
       if (!danger) continue;
       const way = closing(w, x, o), come = Math.max(0, way), out = isE(o.x) ? !!w.get(o.x, 'Brain')?.asleep : dozing(o.x), high = !isE(o.x) && (o.x.z ?? 0) > 1.6 && o.x.s !== 'dive' && o.x.s !== 'swoop';
       const [used, grudge] = o.person ? folk(H, o.k, tick) : [0, folk(H, o.k, tick)[1]];
@@ -239,6 +242,7 @@ function feel(w, grid, x, tick) {
         if (d < 6 && !come && v < 0.5) note(H, o.k, 0.004 * (1 - used), 0, tick);                 // otra vez este, y no pasó nada: se va acostumbrando
       }
     }
+    if (calmOf(holder(w, o.x), tick)) v *= 0.3;                          // se lo ve en paz: no inquieta
     if (how === 2) v *= 0.8;                                             // lo oye y no lo ve: no sabe bien qué es
     if (v > top) { top = v; best = o; why = y; kid = k0; love = lv; gone = off; }
   }
@@ -279,7 +283,7 @@ function heatNear(w, x, tick) {
 }
 // Algo se lo hizo sentir de golpe: le dolió, o ve que se le tiran encima a la cría.
 export function provoke(w, x, foe, amount, tick, why, kid = null) {
-  const T = temperOf(w, x), H = holder(w, x); if (!T || !H || youngX(w, x)) return;
+  const T = temperOf(w, x), H = holder(w, x); if (!T || !H || youngX(w, x) || calmOf(H, tick) || madOf(H, tick)) return;
   const I = H.ire ??= { foe: keyOf(foe), v: 0, fear: 0, why, kid, care: 0, at: tick };
   if (I.foe !== keyOf(foe) && amount < I.v) return;
   I.foe = keyOf(foe); I.why = why; if (kid != null) { I.kid = kid; I.care = T.care; }
@@ -346,6 +350,18 @@ export function menacing(w, o, person) {
 // ¿Ese bicho lo corrió hace poco? (la persona se acuerda y no lo elige para domar)
 export const chasedMe = (w, person, animal, tick) => (w.get(person, 'Brain')?.ranFrom?.[animal] ?? -1e9) > tick - 3 * TICKS_PER_DAY;
 
+// ¿Le tiene miedo a ese que anda fuera de sí? Lo compara con él, como siempre; el valiente lo aguanta más. Entre vecinos se asustan los chicos, los nerviosos y los lastimados.
+export function dreads(w, e, o, tick) {
+  if (w.has(e, 'Person') && w.has(o, 'Person')) return youngX(w, e) || mindOf(w, e).nervous > 0.62 || hpX(w, e) < 0.5;
+  return youngX(w, e) || fearFor(w, e, o, tick, 0) > 0.18 + 0.25 * mindOf(w, e).bold;
+}
+// En paz con los que tiene cerca (world/whisper.js): se les pasa la bronca con él, y él se acostumbra a ellos.
+export function befriend(w, x, o, tick) {
+  const H = holder(w, x), O = holder(w, o), k = keyOf(x); if (!H || !O) return;
+  if (O.ire?.foe === k) O.ire = null; if (O.aware?.e === k) O.aware = null;
+  if (isP(w, o) !== isP(w, x)) { note(H, keyOf(o), 0.12, -0.25, tick); note(O, k, 0.12, -0.25, tick); }
+}
+
 // ---- andar solo ----
 // Cuánto le pesa la compañía a un jabalí macho grande (0: nada, 1: quiere estar solo). Con la hembra en celo cerca se le
 // pasa. Sale de su sangre, su edad y lo sociable que es: algunos andan de a dos, otros no aguantan a nadie.
@@ -395,12 +411,12 @@ export function nightClock(ctx, e, o, n) {
 }
 
 // ---- pegar ----
-function strike(w, grid, rng, tick, x, foe, I) {
-  const id = idOf(w, x), fid = idOf(w, foe), D = DEFENSE[id] ?? { hit: HEFT[id] * 0.12, did: 'me pegó' }, male = sexX(w, x) === 'M', duel = I.why === 'rival', q = at(w, foe), p = at(w, x), H = holder(w, x);
+export function strike(w, grid, rng, tick, x, foe, I) {
+  const id = idOf(w, x), fid = idOf(w, foe), D = DEFENSE[id] ?? { hit: (HEFT[id] ?? (BODY[id] ?? 2) * 0.4) * 0.12, did: 'me pegó' }, male = sexX(w, x) === 'M', duel = I.why === 'rival', q = at(w, foe), p = at(w, x), H = holder(w, x);
   // Entre machos se pegan en la paleta, donde tienen el cuero grueso como un escudo: duele, pero casi nunca mata.
   const dmg = (male && D.male ? D.male : id === 'boar' && male ? D.hit * 1.25 : D.hit) * sizeX(w, x) * (0.6 + 0.7 * rng()) * (duel ? 0.34 : 1);
-  const max = isE(foe) ? w.get(foe, 'Health').max : BODY[foe.k] ?? 10, frac = dmg / max, fem = !male, name = SPECIES[id]?.names?.[fem ? 'F' : 'M'] ?? FOODWEB[id]?.name;
-  const dead = hurtF(w, foe, isP(w, foe) && w.has(foe, 'Soldier') ? guardHit(w, foe, at(w, x), dmg * (1 - defenseOf(w.get(foe, 'Soldier'))), tick, rng) : dmg, isP(w, foe) || duel ? (duel ? 'una pelea entre machos' : FOODWEB[id]?.name?.toLowerCase() ?? id) : `${fem ? 'una' : 'un'} ${name?.toLowerCase()}${I.kid != null ? ' que defendía a su cría' : ''}`);
+  const max = isE(foe) ? w.get(foe, 'Health').max : BODY[foe.k] ?? 10, frac = dmg / max, fem = !male, own = isE(x) && SPECIES[id]?.names?.[fem ? 'F' : 'M'], who = own && !/ (hembra|macho)$/.test(own) ? `${fem ? 'una' : 'un'} ${own.toLowerCase()}` : aName(id);
+  const dead = hurtF(w, foe, isP(w, foe) && w.has(foe, 'Soldier') ? guardHit(w, foe, at(w, x), dmg * (1 - defenseOf(w.get(foe, 'Soldier'))), tick, rng) : dmg, isP(w, foe) || duel ? (duel ? 'una pelea entre machos' : FOODWEB[id]?.name?.toLowerCase() ?? id) : `${who}${I.kid != null ? ' que defendía a su cría' : I.why === 'locura' ? ' fuera de sí' : ''}`);
   burst(q.x, q.y - 0.3, 'dust'); floatText(q.x, q.y - 0.9, '¡Zas!', '#ffb070');
   count(grid, `${duel ? 'duelo' : 'embiste'}:${id}>${fid}`); if (dead) count(grid, `mata:${id}>${fid}`);
   if (!isE(x)) x.hitAt = tick; else if (H.job) H.job.hitAt = tick;
@@ -438,6 +454,7 @@ function runFrom(w, grid, e, q) {
 }
 // Al que le pegaron también decide con su cabeza: devuelve, aguanta o se va.
 function hurtBeast(w, grid, rng, tick, x, foe, I, frac, duel) {
+  if (madOf(holder(w, foe), tick)) return;                                // fuera de sí no siente ni miedo ni dolor
   const m = mindX(w, foe), F = holder(w, foe), id = idOf(w, x), p = at(w, x), q = at(w, foe), J = F.ire?.foe === keyOf(x) ? F.ire : null;
   if (duel) {
     provoke(w, foe, x, 0.16, tick, 'rival'); const R = F.ire; if (!R) return;
@@ -450,13 +467,15 @@ function hurtBeast(w, grid, rng, tick, x, foe, I, frac, duel) {
   const stays = !hunting && F.ire && F.ire.foe === keyOf(x) && F.ire.v > F.ire.fear + 0.25 && J;
   if (stays || rng() > 0.3 + frac * 3 + 0.35 * m.nervous - (hungry ? 0.3 : 0)) return;   // aguanta
   learnHurt(F, id, Math.min(0.7, 0.12 + frac * 2), tick, false, hunting);
-  F.fight = { k: id, at: tick, role: hunting ? 'att' : 'hit', quit: true, did: I.kid != null ? 'me atacó para defender a su cría' : 'me corrió de su lugar' };
+  F.fight = { k: id, at: tick, role: hunting ? 'att' : 'hit', quit: true, did: I.why === 'locura' ? 'me atacó fuera de sí' : I.kid != null ? 'me atacó para defender a su cría' : 'me corrió de su lugar' };
   F.ire = null; giveWay(w, grid, foe, p, tick);
   floatText(q.x, q.y - 1.4, '¡Huye!', '#c8c8c8');
+  if (I.why === 'locura') return;
   if (isE(x)) driftE(w, x, 'bold', 0.015, 'corrió a uno que lo molestaba', tick); else driftC(x, 'bold', 0.015, 'corrió a uno que la molestaba', tick);
 }
 // Una persona le devolvió el golpe (ai/stand.js): le duele, le toma miedo y le guarda rencor. true: se va.
 export function handled(w, grid, rng, x, person, frac, tick) {
+  if (madOf(holder(w, x), tick)) return false;                             // fuera de sí no se va por más que le peguen
   const H = holder(w, x), p = at(w, person), kid = H.ire?.kid != null;
   learnFear(H, 'human', 0.1, tick); note(H, person, -1, 0.25, tick);
   provoke(w, x, person, 0.25 + frac * 3, tick, 'dolor');                  // cada golpe lo enoja más: por eso el que aguanta termina embistiendo
@@ -571,6 +590,7 @@ const LEASH = { caiman: 3.5, duck: 4, anteater: 2.5 };
 export const raging = c => !!c.wrath;
 export function temperStep(w, grid, rng, c, tick) {
   if (!TEMPER[c.k] || c.young || c.flock) return false;
+  if (calmOf(c, tick)) { c.ire = null; if (!c.wrath) return false; }        // en paz: si estaba corriendo a alguno, lo deja y vuelve
   if (!c.wrath && (tick + c.e) % SENSE_EVERY && !c.ire) return false;
   if ((tick + c.e) % SENSE_EVERY === 0) { refresh(w, grid, tick); if (c.wrath || c.ire || kidsOf(w, c) || TEMPER[c.k].irrit > 0.15) feel(w, grid, c, tick); }
   const I = c.ire, m = mindOfC(c); let W = c.wrath;

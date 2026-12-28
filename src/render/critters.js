@@ -13,7 +13,7 @@ import { drawTongue } from './chameleon-body.js?v=570';
 import { drawBeds } from './hedgehog-body.js?v=570';
 import { tunnelled, drawHills, moleWater, SOAK } from './mole-body.js?v=570';
 import { inEarth } from '../world/star-mole.js';
-import { markOf } from './marks.js?v=570';
+import { markOf, marked } from './marks.js?v=570';
 import { spreadOut } from './spread.js';
 import { TILE } from './terrain-render.js?v=570';
 import { HD_Z, BODY } from './hd.js';
@@ -31,6 +31,7 @@ import { drawLeap, drawFlop } from './fish-leap.js?v=570';
 import { flooded } from './nests.js?v=570';
 import { drawFishNests, fishMarks } from './fish-nests.js?v=570';
 import { lookOf, fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=570';
+import { pestOf } from './blight.js?v=570';
 import { swimChain, paintSwimmer } from './swimmers.js?v=570';
 import { owns } from './pointed.js?v=570';
 import { hash } from '../core/rng.js';
@@ -631,7 +632,7 @@ function drawStranded(ctx, c, x, gy, S, timeMs, up = 0) {               // up: a
   else ctx.rotate((k === 0 ? -1 : k === 2 ? 1 : 0) * (shark ? 0.12 : 0.3));
   if (c.fresh && !up) ctx.globalAlpha *= 0.75;
   if ((c.face ?? 1) < 0) ctx.scale(-1, 1);
-  ctx.drawImage(img, -Math.round(w / 2), -Math.round(h / 2), Math.ceil(w), Math.ceil(h));
+  ctx.drawImage(sear.mark ? marked(img, sear.mark, c, c.ph ?? 0) : img, -Math.round(w / 2), -Math.round(h / 2), Math.ceil(w), Math.ceil(h));
   ctx.restore();
 }
 // Tiburón: desde arriba, bajo el agua (from-above.js). Va entero hundido, sin espuma ni salpicaduras alrededor: esos
@@ -870,8 +871,8 @@ function drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt = 16) {
       const legs = (c.age ?? 0) >= TAD_LEGS, wag = Math.floor(timeMs / (c.s === 'flee' ? 50 : 120) + (c.ph ?? 0) * 3) % 2;
       if (picked) { px(-4, -1, 7, PICK); px(-4, 0, 7, PICK); px(-4, 1, 7, PICK); px(-3, 2, 5, PICK); }
       const tail = legs ? 3 : 4, pts = swimChain(c, c.rx, c.ry - (c.aloft ? c.z ?? 0 : 0), tail + 1, P / t * 1.2, dt, c.s === 'flee', f);   // la colita sigue el camino de la cabeza, ondulando
-      paintSwimmer(ctx, pts, [2, 1, 1, 1, 1].slice(0, tail + 1), cam, t, P, '#2a2a1e', null, 0);
-      px(1, 0, 1, '#5a5a3e');
+      const pest = pestOf(c.vt?.ill); paintSwimmer(ctx, pts, [2, 1, 1, 1, 1].slice(0, tail + 1), cam, t, P, pest > 0.6 ? '#8b8a78' : pest ? '#5c5b4b' : '#2a2a1e', null, 0);
+      px(1, 0, 1, pest ? '#8a4f9c' : '#5a5a3e');
       if (legs) { px(-1, 2, 1, '#3a3a26'); px(1, 2, 1, '#3a3a26'); }
       continue;
     }

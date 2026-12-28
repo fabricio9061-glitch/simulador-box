@@ -9,13 +9,15 @@ export function packCarried(c, o) {
   if (c.sway) o.sway = [...c.sway];
   if (c.whispN) o.whispN = [...c.whispN];
   if (c.whisp) o.whisp = { ...c.whisp };
+  if (c.ease) o.ease = { ...c.ease };
+  if (c.mad) { const M = c.mad; o.mad = { at: M.at, until: M.until, style: M.style, n: M.n, hits: 0, foe: null, last: null, next: 0, over: M.over }; }   // fuera de sí (world/frenzy.js)
   if (c.omen) o.omen = JSON.parse(JSON.stringify(c.omen));
   return o;
 }
 const waiting = { luck: [], voice: [] };
 export function carries(c) {                                             // desde adopt (critter-mind.js), al entrar al mundo
   if (c.luck) waiting.luck.push(c);
-  if (c.whisp || c.sway) waiting.voice.push(c);
+  if (c.whisp || c.sway || c.mad || c.ease) waiting.voice.push(c);
 }
 // Los que entraron desde la última vez y siguen en este mundo.
 export function arrivals(kind, w) {
