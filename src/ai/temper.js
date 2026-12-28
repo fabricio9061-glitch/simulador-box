@@ -20,7 +20,7 @@
 // que lo dejen en paz; al que anda en lo suyo y no se le viene encima lo aguanta más cerca. Y la que sabe que no puede con el otro no se tira a pegarle.
 // No están los que en la vida real no cuidan a la cría o la esconden y se van: conejos, ratones, serpientes, tortugas,
 // ranas, cangrejos y peces.
-import { phaseOf, YEAR } from '../core/calendar.js?v=527';
+import { phaseOf, YEAR } from '../core/calendar.js?v=528';
 import { SPECIES } from '../data/species.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -40,7 +40,7 @@ import { remember1v1, view } from './rank.js';
 import { findPath } from './pathfinding.js';
 import { defenseOf } from '../world/military.js';
 import { guardHit } from '../world/shield.js';
-import { engage, jolt } from '../world/melee.js?v=527';
+import { engage, jolt } from '../world/melee.js?v=528';
 import { count } from './ethology.js';
 
 // Cómo viene de fábrica cada especie (después, cada uno con su carácter). care: cuánto le importa la cría; dad: lo que
@@ -50,13 +50,14 @@ export const TEMPER = {
   dog: { care: 0.7, irrit: 0.03 }, cat: { care: 0.7, irrit: 0.03 }, meerkat: { care: 0.5, dad: 0.4, irrit: 0.02 }, ratel: { care: 1, irrit: 0.6, bluff: 0.35 }, otter: { care: 1.1, irrit: 0.12 }, aardvark: { care: 0.5, irrit: 0.05 },
   boar: { care: 0.95, irrit: 0.7, duel: true }, cerdoli: { care: 0.9, irrit: 0.45, duel: true }, pig: { care: 0.8, irrit: 0.2, duel: true },
   bear: { care: 1, irrit: 0.35, bluff: 0.3 }, lion: { care: 0.95, dad: 0.5, irrit: 0.2, bluff: 0.2 }, cow: { care: 0.8, irrit: 0.12 }, wolf: { care: 0.7, dad: 0.6, irrit: 0.1 }, fox: { care: 0.55, dad: 0.4, irrit: 0.05 },
+  gorilla: { care: 1, dad: 1, irrit: 0.16, bluff: 0.5 },                 // amaga y frena a un metro: casi nunca toca a nadie
   elephant: { care: 1, irrit: 0.18, bluff: 0.35 }, deer: { care: 0.45, irrit: 0.04 }, moose: { care: 1.15, irrit: 0.3, bluff: 0.25 }, goat: { care: 0.55, irrit: 0.1 }, sheep: { care: 0.4, irrit: 0.03 }, chicken: { care: 0.85, dad: 0.45, irrit: 0.1 },
   jaguar: { care: 1, irrit: 0.2 }, polar: { care: 1, irrit: 0.1 }, caiman: { care: 0.95, irrit: 0.2 }, anteater: { care: 0.7, irrit: 0.1 }, duck: { care: 0.75, irrit: 0.03 },
   monkey: { care: 0.6, irrit: 0.05 }, owl: { care: 0.75, dad: 0.5, irrit: 0.05 }, eagle: { care: 0.8, dad: 0.6, irrit: 0.05 }, vulture: { care: 0.4, dad: 0.3, irrit: 0 }, heron: { care: 0.5, dad: 0.4, irrit: 0.05 }, parrot: { care: 0.6, dad: 0.5, irrit: 0.05 }, toucan: { care: 0.45, dad: 0.4, irrit: 0.05 },
 };
 // Lo que pesa cada uno en una pelea (la misma vara que ai/spoils.js).
-const HEFT = { lion: 88, dog: 15, cat: 2.5, ratel: 26, otter: 9, aardvark: 34, meerkat: 0.8, elephant: 450, polar: 125, seal: 30, seaotter: 12, octopus: 2, penguin: 4, cow: 110, bear: 100, jaguar: 75, caiman: 75, boar: 40, wolf: 38, human: 36, deer: 36, moose: 115, cerdoli: 34, anteater: 30, pig: 28, goat: 18, sheep: 17, eagle: 11, fox: 10, vulture: 8, monkey: 7, snake: 6, viper: 4, cobra: 9, boa: 14, owl: 4, heron: 4, parrot: 2, toucan: 1.5, sloth: 6, duck: 1.6, chicken: 1.5 };
-const VOICE = { lion: '¡Rroaar!', dog: '¡Grrr!', cat: '¡Jssss!', ratel: '¡Jrrrrak!', otter: '¡Fsss!', aardvark: '¡Mmmrrr!', meerkat: '¡Jjj! ¡Jjj!', boar: '¡Grrr-oinc!', cerdoli: '¡Grrr-oinc!', pig: '¡Grrr-oinc!', bear: '¡GRAAA!', cow: '¡Muuu!', elephant: '¡Pruuuh!', wolf: '¡Grrr!', fox: '¡Grrr!', deer: '¡Fff!', moose: '¡Bruuf!', goat: '¡Beee!', sheep: '¡Beee!', chicken: '¡Cooo-co-co!',
+const HEFT = { lion: 88, gorilla: 95, dog: 15, cat: 2.5, ratel: 26, otter: 9, aardvark: 34, meerkat: 0.8, elephant: 450, polar: 125, seal: 30, seaotter: 12, octopus: 2, penguin: 4, cow: 110, bear: 100, jaguar: 75, caiman: 75, boar: 40, wolf: 38, human: 36, deer: 36, moose: 115, cerdoli: 34, anteater: 30, pig: 28, goat: 18, sheep: 17, eagle: 11, fox: 10, vulture: 8, monkey: 7, snake: 6, viper: 4, cobra: 9, boa: 14, owl: 4, heron: 4, parrot: 2, toucan: 1.5, sloth: 6, duck: 1.6, chicken: 1.5 };
+const VOICE = { lion: '¡Rroaar!', gorilla: '¡Uogh! ¡Uogh!', dog: '¡Grrr!', cat: '¡Jssss!', ratel: '¡Jrrrrak!', otter: '¡Fsss!', aardvark: '¡Mmmrrr!', meerkat: '¡Jjj! ¡Jjj!', boar: '¡Grrr-oinc!', cerdoli: '¡Grrr-oinc!', pig: '¡Grrr-oinc!', bear: '¡GRAAA!', cow: '¡Muuu!', elephant: '¡Pruuuh!', wolf: '¡Grrr!', fox: '¡Grrr!', deer: '¡Fff!', moose: '¡Bruuf!', goat: '¡Beee!', sheep: '¡Beee!', chicken: '¡Cooo-co-co!',
   polar: '¡GRAAA!', jaguar: '¡Rrraaar!', caiman: '¡Jjjsss!', anteater: '¡Fff!', duck: '¡Cuac! ¡Cuac!', monkey: '¡Uh-uh-ah!', owl: '¡Craaa!', eagle: '¡Kiii!', vulture: '¡Craaa!', heron: '¡Craaa!', parrot: '¡Raaac!', toucan: '¡Croc!' };
 const SWINE = { pig: 0, cerdoli: 0.5, boar: 1 };
 const BIRDS = new Set(['parrot', 'toucan', 'owl', 'eagle', 'vulture', 'heron']);
@@ -114,6 +115,13 @@ function survey(w, grid, tick) {
     if (w.get(e, 'Species').id !== 'elephant' || lifeStage(w, e) !== 'young') continue;
     const p = w.get(e, 'Position'), m = w.get(e, 'Family').mother;
     for (const o of cows) if (o.k !== m && dist(o.p, p) < 9) add(o.k, e);
+  }
+  // Y el gorila de lomo plateado, a todas las crías de su familia.
+  const apes = list.filter(o => o.id === 'gorilla' && w.get(o.x, 'Sex')?.sex === 'M' && w.get(o.x, 'Brain')?.eth?.pride != null);
+  if (apes.length) for (const e of w.query('Species', 'Position', 'Health', 'Family')) {
+    if (w.get(e, 'Species').id !== 'gorilla' || lifeStage(w, e) !== 'young') continue;
+    const p = w.get(e, 'Position'), id = w.get(e, 'Brain')?.eth?.pride, f = w.get(e, 'Family').father;
+    for (const o of apes) if (o.k !== f && id != null && w.get(o.x, 'Brain').eth.pride === id && dist(o.p, p) < 9) add(o.k, e);
   }
   return V = { at: tick, w, list, kids };
 }

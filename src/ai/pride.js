@@ -7,5 +7,6 @@ export const samePride = (w, a, b) => {
   const A = w.get(a, 'Brain')?.eth, B = w.get(b, 'Brain')?.eth; if (!A || !B) return false;
   return A.pride != null || B.pride != null ? A.pride === B.pride : A.band != null && A.band === B.band;
 };
-// ¿Son leones de manadas distintas? Para cualquier otro animal, no.
-export const foreign = (w, a, b) => w.get(a, 'Species')?.id === 'lion' && !samePride(w, a, b);
+// ¿Son leones de manadas distintas, o gorilas de otra familia (ai/gorillas.js)? Para cualquier otro animal, no.
+const OWNED = new Set(['lion', 'gorilla']);
+export const foreign = (w, a, b) => OWNED.has(w.get(a, 'Species')?.id) && !samePride(w, a, b);

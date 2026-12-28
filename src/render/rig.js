@@ -10,10 +10,11 @@
 // · la cola es una cadena con física de resorte: se queda atrás al arrancar, se balancea con el paso y espanta las moscas.
 // Cada animal tiene sus propios tiempos al azar, así que nunca hay dos que se muevan igual ni uno que repita lo mismo.
 import { paintRig, restPose, HEAD_DOWN, RIG_W, RIG_H, RIG_OX, RIG_OY, SHUT, GLINT } from './hd-animals.js';
-import { isSnake } from '../data/snake-kinds.js?v=527';
+import { isSnake } from '../data/snake-kinds.js?v=528';
 import { paintSmall, hasSmall } from './small-animals.js';
 import { tickNow } from '../ai/mind.js';
-import { lionAct } from './lion-acts.js?v=527';
+import { lionAct } from './lion-acts.js?v=528';
+import { gorillaAct } from './gorilla-acts.js?v=528';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -48,6 +49,7 @@ const SP = {
   elephant: { walk: [WALK, 5, 1], run: [WALK, 7, 1], breath: 3.4, nerv: 0.4, tail: 'flag', ears: true },
   cerdoli: { walk: [TROT, 4, 1], run: [GALLOP, 6, 2], breath: 2.7, nerv: 0.6, tail: 'chain', a0: Math.PI, wiggle: true },
   lion: { walk: [WALK, 5, 1], run: [GALLOP, 9, 2], breath: 3, nerv: 0.25, tail: 'chain', a0: 2.6 },
+  gorilla: { walk: [WALK, 5, 1], run: [GALLOP, 8, 2], breath: 3.2, nerv: 0.25 },
   bear: { walk: [AMBLE, 5, 1], run: [GALLOP, 7, 2], breath: 3.6, nerv: 0.2 },
   meerkat: { walk: [TROT, 4, 1], run: [GALLOP, 6, 2], breath: 1.1, nerv: 1, tail: 'chain', a0: 2.6 },
   dog: { walk: [TROT, 4, 1], run: [GALLOP, 8, 2], breath: 2, nerv: 0.5, tail: 'chain', a0: 3.8, ears: true },
@@ -152,6 +154,7 @@ export function activity(species, brain, mover) {
   if (brain.air && !moving && AIR_OK.has(ty ?? 'Wander')) return 'air';  // le llegó un olor: el hocico en alto, oliendo el viento
   if (ty === 'Track') return moving ? 'track' : 'sniff';                // siguiendo un rastro: la nariz al suelo
   if (ty === 'Flee' || ty === 'FleeFire' || ty === 'Retreat') return moving ? 'flee' : 'alert';
+  if (species === 'gorilla') { const a = gorillaAct(job, moving, brain.eth?.silver, brain); if (a !== undefined) return a ?? (moving ? (mover.run ? 'run' : 'walk') : 'idle'); }   // (gorilla-acts.js)
   const own = OWN[ty]?.(species, job, moving, brain);                  // lo propio de cada especie (ai/ethology.js)
   if (own) return own;
   if (ty === 'Hunt') {

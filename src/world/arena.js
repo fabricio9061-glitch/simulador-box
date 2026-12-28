@@ -20,7 +20,7 @@ import { B } from './biomes.js';
 import { halfLong } from './bodies-apart.js';
 import { attackOf, defenseOf } from './military.js';
 import { SHIELD, guardHit } from './shield.js';
-import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=527';
+import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=528';
 import { adopt, die, mindOfC, release } from './critter-mind.js';
 import { bindCritters, sweepCritters } from './critter-store.js';
 import { leaveRemains } from './remains.js';
@@ -42,9 +42,9 @@ const FOLK = Object.fromEntries(PEOPLE.map(p => [p.id, p]));
 const NOT_HERE = new Set(['whale', 'orca', 'shark', 'octopus', 'seaotter', 'eagle', 'owl', 'vulture', 'heron', 'parrot', 'toucan', 'human']);
 export const canFight = t => t.cat === 'life' && !NOT_HERE.has(t.id) && (t.spawn ? !!SPECIES[t.spawn] : !!(DEFENSE[t.bug] && BODY[t.bug]));
 // Lo que corre cada criatura chica en una pelea, en casillas por tick (una persona: 0,09). Las demás especies lo traen en SPECIES.
-const RUN = { polar: 0.11, gorilla: 0.13, jaguar: 0.15, caiman: 0.065, monkey: 0.11, anteater: 0.06, seal: 0.03, penguin: 0.035, crab: 0.045, scorpion: 0.045, hedgehog: 0.035, sloth: 0.01, chameleon: 0.01, tortoise: 0.008 };
+const RUN = { polar: 0.11, jaguar: 0.15, caiman: 0.065, monkey: 0.11, anteater: 0.06, seal: 0.03, penguin: 0.035, crab: 0.045, scorpion: 0.045, hedgehog: 0.035, sloth: 0.01, chameleon: 0.01, tortoise: 0.008 };
 // La mitad del largo del cuerpo (bodies-apart.js tiene los de los grandes).
-const LONG = { polar: 0.46, gorilla: 0.32, seal: 0.36, penguin: 0.14, sloth: 0.2, jaguar: 0.42, anteater: 0.4, caiman: 0.55, monkey: 0.15, scorpion: 0.09, chameleon: 0.1, hedgehog: 0.13, crab: 0.12, tortoise: 0.22 };
+const LONG = { polar: 0.46, seal: 0.36, penguin: 0.14, sloth: 0.2, jaguar: 0.42, anteater: 0.4, caiman: 0.55, monkey: 0.15, scorpion: 0.09, chameleon: 0.1, hedgehog: 0.13, crab: 0.12, tortoise: 0.22 };
 const ARM = { fists: 0.5, chop: 0.42, thrust: 0.68 };                      // lo mismo que en melee.js
 const FIST = 6;                                                            // una piña, en vida (una persona tiene 100)
 const HANDS = 90;                                                          // a uno con más vida que esto, la mano limpia le hace cada vez menos
@@ -272,7 +272,7 @@ const BODIED = new Set(['polar', 'jaguar', 'caiman']);                     // lo
 function rest(ctx, f) {                                                     // terminó: los que ganaron festejan
   f.wx = f.wy = 0; f.land = -1; f.spot = null; if (f.shot) { f.shot = false; }
   if (f.c) { f.c.spo = null; f.c.ox = 0; return; }
-  const b = ctx.w.get(f.e, 'Brain'); if (!b?.job) return; b.job.shot = null; b.job.act = f.kind === 'human' && f.side === ctx.A.over.won && !f.gone && f.e % 3 && ctx.tick - ctx.A.over.at < 200 ? 'shake' : null;
+  const b = ctx.w.get(f.e, 'Brain'); if (!b?.job) return; b.job.shot = null; const won = f.side === ctx.A.over.won && !f.gone && ctx.tick - ctx.A.over.at < 200; b.job.act = won && f.kind === 'gorilla' ? 'beat' : won && f.kind === 'human' && f.e % 3 ? 'shake' : null;   // el gorila que gana se golpea el pecho
 }
 // ---- moverse ---- En campo abierto se va derecho. Nadie se encima: los que ya están pegando no se corren y los demás los rodean.
 function settle(ctx, live) {

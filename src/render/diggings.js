@@ -7,13 +7,13 @@ import { hash } from '../core/rng.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { onRock } from '../world/ground.js';
 import { burrowLook } from '../world/warren.js';
-import { TILE } from './terrain-render.js?v=527';
+import { TILE } from './terrain-render.js?v=528';
 import { vnoise, lerpArr } from './noise.js';
 import { bedOf, fullness, lineOf, seedOf } from '../world/brook.js';
 import { ORE, ORE_HITS } from '../world/ores.js';
 import { isTermite } from '../world/savanna.js';
-import { craterAge } from '../world/bombs.js?v=527';
-import { crackAge, canCrack } from '../world/quake.js?v=527';
+import { craterAge } from '../world/bombs.js?v=528';
+import { crackAge, canCrack } from '../world/quake.js?v=528';
 
 const G = 8;                                               // puntos por casilla (GX de ground.js)
 export const M = { NONE: 0, EARTH: 1, WET: 2, HOLE: 3, STRAW: 4, ROOT: 5, BONE: 6, DIRT: 7, TRAIL: 8, STONE: 9, PEBBLE: 10, TURF: 11,
@@ -310,6 +310,11 @@ export function gather(grid, tick) {
     if (!n || old > 7) continue;
     const gone = Math.max(0, Math.floor((old - 3) * 2) / 9);              // se va deshaciendo de a medio día
     add(`sow${b.x},${b.y}`, `${n}|${gone}`, bed, { nest: true, cx: b.x * G + 4, foot: b.y * G + 5.5, rx: 4 + n * 0.55, ry: 2.9 + n * 0.36, thin: gone, sd: seed(b.x, b.y) }, [12, 12, 9, 9]);
+  }
+  for (const b of grid.apeNests ?? []) {                              // el nido de hojas del gorila: verde esta noche, marrón y deshecho mañana (ai/gorillas.js)
+    const old = (tick - b.at) / TICKS_PER_DAY, n = Math.min(6, b.n ?? 6), dry = Math.min(4, Math.max(0, Math.floor((old - 0.6) * 4))), gone = Math.max(0, Math.floor((old - 1.2) * 5)) / 9;
+    if (!n || old > 2.5) continue;
+    add(`ape${b.x},${b.y}`, `${n}|${dry}|${gone}`, bed, { nest: true, leaf: true, cx: b.x * G + 4, foot: b.y * G + 5.5, rx: (b.big ? 5.2 : 4.4) + n * 0.45, ry: (b.big ? 3.3 : 2.8) + n * 0.28, n, dry: dry / 4, thin: gone, sd: seed(b.x, b.y) }, [12, 12, 9, 9]);
   }
   for (const q of grid.clayPits ?? []) add(`cly${q.x},${q.y}`, q.n, clayPit, { cx: q.x * G + 4, foot: q.y * G + 4, sd: seed(q.x, q.y), rx: 2.4 + q.n * 0.5, ry: 1.6 + q.n * 0.4 }, [7, 7, 5, 5]);   // de donde sacaron barro (world/pottery.js)
   for (const r of grid.rills ?? []) {                                  // la crecida que junta dos lagos (world/fish-cross.js)
