@@ -1284,7 +1284,7 @@ function croaks(grid, rng, list, tick, env) {
 }
 
 // ---- búhos ----
-const owlTree = (grid, i) => { const k = grid.tree[i] && !grid.fire?.[i] ? treeAt(grid, i)?.[0] : null; return !!k && k !== 'palm' && k !== 'date' && k !== 'saguaro' && k !== 'fern'; };
+const owlTree = (grid, i) => { const k = grid.tree[i] && !grid.fire?.[i] ? treeAt(grid, i)?.[0] : null; return !!k && k !== 'palm' && k !== 'date' && k !== 'saguaro' && k !== 'fern' && k !== 'bush'; };
 export function perchOf(grid, i, alt = false) {                    // alt: el lugar de la pareja, del otro lado del tronco
   const x = i % grid.w, y = (i / grid.w) | 0, side = (hash(x, y, 5) < 0.5 ? -0.3 : 0.28) * (alt ? -1 : 1), [z, near] = perchFit(grid, i);
   return [x + 0.5 + treeJitter(x, y) + side * near, y + 0.95, z];
@@ -1459,7 +1459,7 @@ function owlStep(grid, rng, o, tick, env) {
       const far = (o.lean ?? 0) >= 1 ? 80 : 40;                          // que es donde andan los ratones (con hambre de días, más lejos)
       for (let k = 0; k < 24; k++) {
         const x = o.x + (rng() - 0.5) * far, y = o.y + (rng() - 0.5) * far, i = tileI(grid, x, y);
-        if (i < 0 || !grid.tree[i] || !inTerritory(grid, o, x, y)) continue;
+        if (i < 0 || !owlTree(grid, i) || !inTerritory(grid, o, x, y)) continue;
         let open = 0;
         for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const j = tileI(grid, x + dx, y + dy); if (j >= 0 && !grid.tree[j] && (grid.grass[j] ?? 0) > 0.3) open++; }
         const sc = open + rng() * 4;
@@ -1518,7 +1518,7 @@ function perchToward(grid, rng, o, x, y, d) {
   let best = -1, bd = Math.min(6, d - 4);
   for (let k = 0; k < 24; k++) {
     const tx = x + (rng() - 0.5) * 12, ty = y + (rng() - 0.5) * 12, i = tileI(grid, tx, ty);
-    if (i < 0 || !grid.tree[i] || !inTerritory(grid, o, tx, ty)) continue;
+    if (i < 0 || !owlTree(grid, i) || !inTerritory(grid, o, tx, ty)) continue;
     const r = Math.hypot((i % grid.w) + 0.5 - x, ((i / grid.w) | 0) + 0.5 - y);
     if (r < bd) { bd = r; best = i; }
   }
@@ -1529,7 +1529,7 @@ function perchToward(grid, rng, o, x, y, d) {
 function flyNear(grid, rng, o, x, y) {
   for (let k = 0; k < 30; k++) {
     const r = k < 15 ? 8 : 18, tx = x + (rng() - 0.5) * r, ty = y + (rng() - 0.5) * r, i = tileI(grid, tx, ty);
-    if (i >= 0 && grid.tree[i] && inTerritory(grid, o, tx, ty)) { [o.tx, o.ty, o.tz] = perchOf(grid, i); o.s = 'fly'; return true; }
+    if (i >= 0 && owlTree(grid, i) && inTerritory(grid, o, tx, ty)) { [o.tx, o.ty, o.tz] = perchOf(grid, i); o.s = 'fly'; return true; }
   }
   return false;
 }
