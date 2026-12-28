@@ -7,16 +7,16 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { BUILD, placePlan } from './build.js';
-import { cutTree } from './trees.js';
+import { cutTree, isCactus } from './trees.js';
 import { structures } from './fire.js';
-import { stub } from './ruins.js?v=565';
+import { stub } from './ruins.js?v=566';
 import { remember } from '../ai/mind.js';
 import { die, scared } from './critter-mind.js';
 import { onRock, onCave } from './ground.js';
 import { tileAt, wetAt } from './anywhere.js';
 import { mineFall } from './mine-fall.js';
-import { blastIce } from './ice-break.js?v=565';
-import { topple } from './bombs.js?v=565';
+import { blastIce } from './ice-break.js?v=566';
+import { topple } from './bombs.js?v=566';
 
 export const QUAKE_R = 15, SHAKE = 130;                                   // hasta dónde se siente fuerte, y cuánto dura (ticks)
 const KEEP = new Set(['storage', 'stash', 'camp', 'well', 'plaza', 'memorial', 'pile', 'dock', 'ruin']);
@@ -103,7 +103,7 @@ function crush(w, e, k, q, tick) {
 // Un árbol que cae: el que estaba justo ahí recibe el golpe.
 function fellTree(w, grid, i, tick, q) {
   const x = i % grid.w + 0.5, y = ((i / grid.w) | 0) + 0.5;
-  cutTree(grid, i, tick); burst(x, y - 0.4, 'leaf'); burst(x, y, 'wood');
+  const soft = isCactus(grid, i); cutTree(grid, i, tick); burst(x, y - 0.4, 'leaf'); burst(x, y, soft ? 'leaf' : 'wood');
   for (const e of w.query('Health', 'Position', 'Mover')) { const p = w.get(e, 'Position'), b = w.get(e, 'Brain'); if (!b?.inDen && !b?.inside && Math.hypot(p.x - x, p.y - y) < 0.7) crush(w, e, 0.3, q, tick); }
   for (const c of grid.critters ?? []) if (!c.gone && !c.away && !c.aloft && c.mi && (c.z ?? 0) < 0.5 && c.s !== 'hib' && c.s !== 'hole' && c.s !== 'under' && Math.hypot(c.x - x, c.y - y) < 0.6) { c.vh = Math.max(0, (c.vh ?? 1) - 0.3); if (c.vh <= 0) die(c, 'terremoto'); }
 }

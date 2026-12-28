@@ -10,9 +10,10 @@ import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { fruitLevel, fruitSum } from '../world/harvest.js';
 import { treeAt, SAPLING_TICKS, ROT_TICKS } from '../world/trees.js';
 import { readPixels } from './read-pixels.js';
-import { half, foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, termiteFrame, snagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, VARIANTS } from './plants.js?v=565';
+import { half, foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, termiteFrame, snagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, tornBushFrame, VARIANTS } from './plants.js?v=566';
 
-import { burntStage } from '../world/cactus-fire.js?v=565';
+import { tornState } from '../world/torn.js';
+import { burntStage, stumpLook } from '../world/cactus-fire.js?v=566';
 const G = 8;                                                              // puntos por casilla
 let layer = null;
 // Rehacer la capa entera son miles de dibujos y copiar el mapa a la placa: trababa un cuadro cada vez que alguien talaba un árbol o maduraba una
@@ -68,14 +69,14 @@ function* look(map, grid) {
       img = st === 'up' ? treeFrame(shape, 'char', Math.floor(hash(x, y, 91) * VARIANTS)) : fallenCactusFrame(Math.floor(hash(x, y, 61) * 5) % 2);
     }
     else if (left <= ROT_TICKS) continue;                                  // el tocón ya se pudrió
-    else img = grid.snag?.[i] ? snagFrame(grid.snag[i] === 1, Math.floor(hash(x, y, 91) * 3)) : stumpFrame(shape, bio[i] === B.frost);
+    else img = grid.snag?.[i] ? snagFrame(grid.snag[i] === 1, Math.floor(hash(x, y, 91) * 3)) : stumpFrame(shape, bio[i] === B.frost, false, stumpLook(shape, x, y, left));
     items.push([Math.round((x + 0.5 + (hash(x, y, 77) - 0.5) * 5 / 16) * G), Math.round((y + 1) * G), half(img), grid.tree[i] && bio[i + 1] >= FIRST_LAND ? half(shadowFrame(shape, isBare(leaves))) : null, i]);
   }
   yield;
   for (const i of grid.bushList) {
     if (grid.grassMax(i) === 0) continue;
     const x = i % W, y = (i / W) | 0, b = grid.map.rad?.[i] ? BUSH_CHAR + 1 : grid.burnt?.[i] ?? 0;
-    items.push([Math.round((x + 0.5) * G), Math.round((y + 0.98) * G), half(b > BUSH_CHAR ? burntBushFrame(b <= BUSH_SPROUT) : berryBushFrame(Math.floor(grid.berries[i]), lookOf(bio[i]), Math.floor(hash(x, y, 91) * 3))), null, -1 - i]);
+    items.push([Math.round((x + 0.5) * G), Math.round((y + 0.98) * G), half(b > BUSH_CHAR ? burntBushFrame(b <= BUSH_SPROUT) : tornState(grid, i) ? tornBushFrame(tornState(grid, i) === 'mend', lookOf(bio[i]), Math.floor(hash(x, y, 91) * 3)) : berryBushFrame(Math.floor(grid.berries[i]), lookOf(bio[i]), Math.floor(hash(x, y, 91) * 3))), null, -1 - i]);
   }
   for (const a of grid.anthills ?? []) if (!a.dead && isTermite(grid, a)) items.push([Math.round((a.x + 0.5) * G), Math.round((a.y + 0.78) * G), half(termiteFrame(termiteLook(a))), null, `t${a.x},${a.y}`]);
   items.sort((a, b) => a[1] - b[1]);

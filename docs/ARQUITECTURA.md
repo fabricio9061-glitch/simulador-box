@@ -109,7 +109,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | **Que nada se encime con nada** (v328) | `world/drawn-room.js` (qué casillas tapa cada construcción: si agregás una, poné su medida en `BOX`), `world/no-overlap.js` (corre lo que quedó mal y, con `overlaps`, lo cuenta), `render/apart.js` (aparta el dibujo de las plantas bajas de lo macizo que tengan al lado) |
 | Que nada crezca sobre la roca | `world/bare-rock.js` (pasto y flores), `world/trees.js` (árboles y matas) |
 | Que árboles, matas y piedras no se encimen | `world/plant-room.js` (corre la mata), `plantable` en `world/trees.js` (lo que se planta) |
-| `src/world/beds.js` | Los nidos y refugios del suelo que no son madriguera (gorila, jabalina, erizo, cangrejo, escorpión): dónde está cada uno, de quién es y si se lo toca (v565). La ficha sale de `pileCard` y `lairCard` en `main.js`; uno nuevo se suma en `bedsOf` y ya no lo tapa ninguna planta |
+| `src/world/beds.js` | Los nidos y refugios del suelo que no son madriguera (gorila, jabalina, erizo, cangrejo, escorpión): dónde está cada uno, de quién es y si se lo toca (v566). La ficha sale de `pileCard` y `lairCard` en `main.js`; uno nuevo se suma en `bedsOf` y ya no lo tapa ninguna planta |
 | `src/world/on-den.js` | Qué casillas ocupa el dibujo de cada casa cavada (hormiguero, termitero, madriguera, osera) y de cada nido con huevos. Las plantas preguntan `onDen` y los caminos `onDig` (v514). Un refugio nuevo en el suelo va ahí |
 | `src/world/flower-room.js` | Que los girasoles y las demás flores no queden encimados (v320); los girasoles, en `sunflowers.js`: dónde entran, cómo se siembran y que no pisen el dibujo de una casa (v322) |
 | Frutales, matas útiles, girasoles y algodón sembrados | `plants.js` (árboles), `herbs.js` (matas e hileras), con lo que cuelga según `world/harvest.js` |
@@ -671,6 +671,11 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `world/wave-hits.js` es lo que hace: `washed` marca a quien lleva el agua. Mientras lo tiene **y hay ola**, no piensa ni camina (`systems/ai.js`, `critters.js`, `insects.js`, `flood.js` lo saltean). Preguntá siempre por las dos cosas, porque `washed` puede quedar guardado.
 - `world/wave-mind.js` es quién se entera y cómo (`V.know`). `brain.wave` es el recuerdo de haber vivido una y sí se guarda. Huyen con `FleeFire`, para arriba y lejos del mar.
 - El fondo al aire se hace poniendo `grid.lakeWet` en 0 en casillas de mar; al terminar vuelven todas a 1. Los lagos no se tocan.
+
+### Plantas rotas (v565)
+
+- `world/torn.js`: `grid.torn` guarda cada planta que rompió la ola: quebrada (`cut`, rebrota), tirada (`out`, se seca y se deshace) o por nacer (`seed`). `hold` dice cuánta agua aguanta cada especie. Mientras espera nacer, `growCacti` no la repone (`awaited`).
+- Lo que queda de un árbol cortado o quebrado lo dibuja `stumpFrame`; el cactus gigante tiene lo suyo (`brokenCactus`, `stumpLook` en `cactus-fire.js`). Si aparece una planta que no es de madera, dale ahí su propio dibujo.
 
 ### Revivir (v544)
 

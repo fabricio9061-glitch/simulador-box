@@ -61,7 +61,7 @@ export const treeKind = (map, i) => wildTreeKind(map, i);
 export const REGROW_DAYS = 8;
 const CACTUS_DAYS = 48;                              // el cactus gigante crece lentísimo: talado, tarda dos años del juego
 export const isCactus = (grid, i) => treeAt(grid, i)?.[0] === 'saguaro';
-const HALF_DAY = TICKS_PER_DAY / 2;
+const HALF_DAY = TICKS_PER_DAY / 2, DRY = (CACTUS_DAYS - 6) * TICKS_PER_DAY;   // DRY: el cactus roto ya se secó (driedOut, cactus-fire.js)
 export const SAPLING_TICKS = 2 * TICKS_PER_DAY;   // los últimos 2 días el tocón ya muestra un brote
 export const ROT_TICKS = (REGROW_DAYS - 3) * TICKS_PER_DAY;   // a los 3 días el tocón se pudre y queda tierra hasta que brota
 
@@ -97,7 +97,7 @@ export function treeSystem(grid, tick) {
   for (let i = 0; i < grid.tree.length; i++) {
     const t = grid.treeCutUntil[i];
     if (!t) continue;
-    if (t > tick) { const r = t - tick; if ((r <= SAPLING_TICKS && r > SAPLING_TICKS - HALF_DAY) || (r <= ROT_TICKS && r > ROT_TICKS - HALF_DAY)) grid.treeVersion++; continue; }   // asoma el brote / se pudre el tocón
+    if (t > tick) { const r = t - tick; if ((r <= SAPLING_TICKS && r > SAPLING_TICKS - HALF_DAY) || (r <= ROT_TICKS && r > ROT_TICKS - HALF_DAY) || (r <= DRY && r > DRY - HALF_DAY)) grid.treeVersion++; continue; }   // asoma el brote / se pudre el tocón / se seca el cactus roto
     if (grid.pen?.[i] >= 0) { grid.treeCutUntil[i] = 0; grid.cleared[i] = 1; grid.planted[i] = 0; continue; }   // dentro de un corral no vuelve a crecer
     if (grid.farm[i] || grid.built[i] || grid.plan[i] || hidesHome(grid, i)) continue;
     if ((grid.map.rad?.[i] && !(grid.map.wild?.[i] >= WILD.birch)) || grid.craterAt?.[i]) { grid.treeCutUntil[i] = tick + SAPLING_TICKS + HALF_DAY; continue; }   // en tierra envenenada o en un cráter no brota nada: espera

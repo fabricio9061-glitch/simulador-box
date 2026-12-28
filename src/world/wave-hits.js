@@ -5,14 +5,15 @@
 //   fuegos, inunda hormigueros, madrigueras y nidos. Los peces que entraron con ella quedan coleteando cuando se va.
 import { FARM } from './farm.js';
 import { BUILD, placePlan } from './build.js';
-import { cutTree } from './trees.js';
+import { cutTree, isCactus } from './trees.js';
+import { tear, treeFalls } from './torn.js';
 import { structures } from './fire.js';
-import { stub } from './ruins.js?v=565';
-import { topple } from './bombs.js?v=565';
+import { stub } from './ruins.js?v=566';
+import { topple } from './bombs.js?v=566';
 import { drownAnthills } from './flood.js';
 import { die, scared } from './critter-mind.js';
 import { burst } from '../core/fx.js';
-import { HOUR } from '../core/calendar.js?v=565';
+import { HOUR } from '../core/calendar.js?v=566';
 import { remember } from '../ai/mind.js';
 import { lifeStage } from '../entities/spawn.js';
 import { SPECIES } from '../data/species.js';
@@ -63,9 +64,9 @@ function flood(w, grid, rng, V, s, tick, res) {
     if (grid.fire?.[i]) { grid.fire[i] = 0; burst(x + 0.5, y + 0.3, 'steam'); }
     if (grid.flower?.[i] && rng() < 0.7) { grid.flower[i] = 0; if (grid.nectar) grid.nectar[i] = 0; }
     if (grid.grass?.[i]) grid.grass[i] *= Math.max(0.15, 1 - d * 0.12);   // la sal lo quema: tarda en volver a crecer
-    if (grid.bush?.[i] && grid.berries[i] > 0 && d > 1) grid.berries[i] = 0;
+    const torn = tear(grid, i, d, inland(V, x + 0.5, y + 0.5), tick, rng); if (torn) { burst(x + 0.5, y + 0.3, 'leaf'); V.res.plants++; }   // arbustos, cactus bajos y matas (torn.js)
     if ((grid.farm[i] === FARM.SOWN || grid.farm[i] === FARM.RIPE) && d > 0.6) { grid.farm[i] = FARM.ZONED; grid.growth[i] = 0; burst(x + 0.5, y + 0.4, 'grass'); }
-    if (grid.tree[i] && d > 3 && rng() < 0.2 * Math.min(1, d / 9)) { cutTree(grid, i, tick); burst(x + 0.5, y, 'leaf'); burst(x + 0.5, y, 'wood'); }
+    if (grid.tree[i] && treeFalls(grid, i, d, rng)) { const soft = isCactus(grid, i); cutTree(grid, i, tick); burst(x + 0.5, y, 'leaf'); burst(x + 0.5, y, soft ? 'leaf' : 'wood'); V.res.trees++; }
     const k = grid.built[i];
     if ((WOODEN.has(k) && d > 1.2 && rng() < 0.65) || (k === BUILD.WALL && d > 6 && rng() < 0.1)) {
       grid.built[i] = BUILD.NONE; grid.buildVersion++; stub(grid, i, k, 'wind', tick); burst(x + 0.5, y + 0.4, k === BUILD.WALL ? 'stone' : 'wood');

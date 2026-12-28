@@ -73,7 +73,7 @@ export function startWave(grid, x, y, tick, rng = Math.random) {
   run(true, REACH + 3); run(false, SEA);
   if (!land.length || !bed.length) return null;
   grid.surge = new Uint8Array(W * H);
-  return grid.wave = { x: cx + 0.5, y: cy + 0.5, born: tick, until: tick + LONG, seed, x0, y0, w, h, f, tap, land, bed, know: new Map(), hit: new Map(), took: new Set(), res: { people: 0, animals: 0, bugs: 0, fell: 0, homeless: 0, fish: 0 } };
+  return grid.wave = { x: cx + 0.5, y: cy + 0.5, born: tick, until: tick + LONG, seed, x0, y0, w, h, f, tap, land, bed, know: new Map(), hit: new Map(), took: new Set(), res: { plants: 0, trees: 0, people: 0, animals: 0, bugs: 0, fell: 0, homeless: 0, fish: 0 } };
 }
 const cell = (V, x, y) => { const a = Math.floor(x) - V.x0, b = Math.floor(y) - V.y0; return a < 0 || b < 0 || a >= V.w || b >= V.h ? -1 : b * V.w + a; };
 // Cuánta agua de la ola hay en ese lugar (en casillas de empuje: 1 ya voltea a una persona). 0 en seco; en el mar de siempre, 0 también.

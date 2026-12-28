@@ -2,16 +2,17 @@
 // árboles. A la escala de los demás sprites: 16 píxeles por casilla, con luz de arriba a la izquierda y sombra al pie. Lo que se ve en
 // cada mata es lo que tiene de verdad (grid.fruit): los capullos abiertos, las flores o las hojas que todavía no juntaron.
 import { frostTile } from '../world/frost.js';
-import { TILE } from './terrain-render.js?v=565';
+import { TILE } from './terrain-render.js?v=566';
 import { HD_Z } from './hd.js';
-import { half } from './plants.js?v=565';
-import { windAt } from './grass.js?v=565';
+import { half, berryBushFrame } from './plants.js?v=566';
+import { idOf, isDry, lying, lyingAt, tornState } from '../world/torn.js';
+import { windAt } from './grass.js?v=566';
 import { FARM } from '../world/farm.js';
 import { hash } from '../core/rng.js';
 import { plantOf, fruitLevel } from '../world/harvest.js';
 import { rimOf } from './pick-rim.js';
 import { nudge } from './apart.js';
-import { plantBurn } from '../world/cactus-fire.js?v=565';
+import { plantBurn } from '../world/cactus-fire.js?v=566';
 import { CACTUS } from '../world/solid.js';
 
 const UP = 14, GREEN = ['#22503a', '#35703c', '#52963f', '#84bc50', '#b6d870'], DRY = ['#4c3a30', '#6e5238', '#957444', '#b8985a', '#d6bc7c'];
@@ -67,12 +68,12 @@ function herbTile(id, lv, v, fr, dry, st = null) {
       return;
     }
     if (id === 'nopal') {                                                  // pencas ovaladas, una sobre otra; las tunas van en el canto de las de arriba
-      const FRESH = ['#1f4640', '#2f6650', '#4a8a5c', '#74ad6a', '#a8d088'], T = ['#8a1e4a', '#d8447a', '#ff9ab0'], tops = [], gone = st && st !== 'burn'; let N = st === 'burn' ? SINGED : gone ? SOOT : FRESH; if (gone) { R(1, 13, '#6f6868', 14); R(3, 14, '#8a8280', 9); } R(2, 13, SHADE, 13); R(4, 14, SHADE, 9);
+      const FRESH = ['#1f4640', '#2f6650', '#4a8a5c', '#74ad6a', '#a8d088'], T = ['#8a1e4a', '#d8447a', '#ff9ab0'], tops = [], torn = st === 'cut' || st === 'mend', gone = st && st !== 'burn'; let N = st === 'burn' ? SINGED : gone && !torn ? SOOT : FRESH; if (gone && !torn) { R(1, 13, '#6f6868', 14); R(3, 14, '#8a8280', 9); } R(2, 13, SHADE, 13); R(4, 14, SHADE, 9);
       const pad = (x, y, w, h, a) => { for (let j = -h; j <= h; j++) for (let i = -w - 2; i <= w + 2; i++) { const u = (i - j * a) / w, k = j / h; if (u * u + k * k > 1) continue; const d = 2.5 - u * 1.1 - k * 1.1 + (u * u + k * k > 0.6 && u + k < -0.3 ? 0.9 : 0); R(x + i, y + j, N[Math.max(0, Math.min(4, Math.round(d)))]); if (!st && (i + j * 2 + 40) % 4 === 0 && (j + 40) % 2 === 0 && u * u + k * k < 0.7) R(x + i, y + j, '#f0e8c4'); } tops.push([x + Math.round(-h * a), y - h]); };
       const L = v % 2 ? 1 : -1;
       if (gone) {                                                          // las pencas de arriba se cayeron cocidas; las de abajo quedan negras y vencidas
-        pad(8 - L * 5, 12, 3.4, 1.6, 0); pad(8, 10, 3, 4, 0); pad(8 + L * 4, 7.5, 2.4, 3.2, -L * 0.7); R(8 - L * 2, 7, '#8a8280'); R(8 + L * 3, 9, '#6f6868');
-        if (st === 'sprout') { N = FRESH; pad(8 - L * 2, 5, 1.7, 2.2, L * 0.3); pad(8 + L * 6, 3, 1.4, 1.8, 0); }
+        pad(8 - L * 5, 12, 3.4, 1.6, 0); pad(8, 10, 3, 4, 0); pad(8 + L * 4, torn ? 12.4 : 7.5, torn ? 3.2 : 2.4, torn ? 1.5 : 3.2, torn ? 0 : -L * 0.7); if (torn) { R(7, 6, '#dfe6b0', 3); R(8, 7, '#b4c07a'); } else { R(8 - L * 2, 7, '#8a8280'); R(8 + L * 3, 9, '#6f6868'); }   // quebrado: las pencas en el suelo y el corte claro
+        if (st === 'sprout' || st === 'mend') { N = FRESH; pad(8 - L * 2, 5, 1.7, 2.2, L * 0.3); pad(8 + L * 6, 3, 1.4, 1.8, 0); }
         return;
       }
       pad(8, 10, 3, 4, 0); pad(8 - L * 4, 8, 2.6, 3.4, L * 0.35); pad(8 + L * 4, 6, 2.8, 3.6, -L * 0.35); pad(8, 3, 2.8, 3.8, v % 3 === 0 ? 0.2 : -0.1);
@@ -103,6 +104,47 @@ function herbTile(id, lv, v, fr, dry, st = null) {
       if (k < [0, 2, 4, 6][lv]) { R(X - 1, y - h, '#fffdf4', 3); R(X, y - h - 1, '#fff2b0'); R(X, y - h, '#f4c030'); R(X, y - h + 1, '#c8cce0'); R(X + 1, y - h + 1, '#aeb4cc'); } else R(X, y - h, GREEN[4]);
     }
   }));
+}
+
+// ---- las que rompió la ola (world/torn.js) ----
+const solid = img => { const c = blank(img.width, img.height).getContext('2d', { willReadFrequently: true }); c.drawImage(img, 0, 0); const d = c.getImageData(0, 0, img.width, img.height); for (let k = 3; k < d.data.length; k += 4) if (d.data[k] < 200) d.data[k] = 0; return d; };
+const blank = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+// Quebrada: el pie con el borde desparejo y lo de arriba tirado al lado.
+function snapped(id, v) {
+  return kept(`snap|${id}|${v}`, () => {
+    const d = solid(herbTile(id, 1, v, 1, false)), W = d.width, H = d.height, c = blank(W, H), x = c.getContext('2d'), px = (X, Y, k) => { if (X < 0 || Y < 0 || X >= W || Y >= H) return; x.fillStyle = `rgb(${d.data[k]},${d.data[k + 1]},${d.data[k + 2]})`; x.fillRect(X, Y, 1, 1); };
+    x.fillStyle = SHADE; x.fillRect(2, UP + 14, 12, 1);
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+      const k = (Y * W + X) * 4; if (!d.data[k + 3]) continue; const edge = UP + 8 + (hash(X, v, 58) < 0.5 ? 1 : 0);
+      if (Y > edge) px(X, Y, k); else if ((X + Y) % 2 === 0) px(X + (v & 1 ? 1 : -1) * Math.round((edge - Y) * 0.7), UP + 12 + (Y + X) % 4, k);
+    }
+    return c;
+  });
+}
+// Arrancada: la planta entera acostada, con las raíces al aire. dry: seca, del color de la paja.
+export function lyingArt(grid, t) {
+  const tx = t.i % grid.w, ty = (t.i / grid.w) | 0, v = Math.floor(hash(tx, ty, 961) * 6), dry = isDry(grid, t), id = idOf(t.k);
+  return kept(`lie|${id}|${v}|${t.side}|${dry}`, () => {
+    const src = t.k ? herbTile(id, id === 'aloe' || id === 'mint' ? 1 : 0, v, 1, false) : berryBushFrame(0, 1, v % 3), d = solid(src), W = d.width, H = d.height; let x0 = W, x1 = 0, y0 = H, y1 = 0;
+    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) if (d.data[(Y * W + X) * 4 + 3]) { x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
+    const w = y1 - y0 + 1, h = x1 - x0 + 1, sq = h > 9 ? 0.72 : 1, hh = Math.ceil(h * sq), c = blank(w + 7, hh + 2), x = c.getContext('2d'), at = (X, Y, col, n = 1) => { x.fillStyle = col; x.fillRect(t.side ? c.width - X - n : X, Y, n, 1); };
+    at(4, hh - 1, SHADE, w + 1); at(6, hh, SHADE, Math.max(1, w - 3));
+    for (let Y = 0; Y < hh; Y++) for (let X = 0; X < w; X++) {              // acostada: lo que era alto queda a un costado
+      const k = ((y1 - X) * W + x0 + Math.min(h - 1, Math.floor(Y / sq))) * 4; if (!d.data[k + 3]) continue;
+      let [r, g, b] = [d.data[k], d.data[k + 1], d.data[k + 2]]; if (dry) { const l = (r * 0.3 + g * 0.6 + b * 0.1) / 255; r = 58 + l * 170; g = 44 + l * 150; b = 32 + l * 96; }
+      at(X + 6, Y, `rgb(${r | 0},${g | 0},${b | 0})`);
+    }
+    const m = hh >> 1; for (const [a, b, n, q] of [[4, 0, 3, 0], [2, -2, 3, 1], [1, -3, 2, 0], [2, 1, 4, 1], [0, 2, 3, 0], [3, 3, 3, 1], [4, -1, 3, 0]]) at(a, Math.max(0, Math.min(hh, m + b)), q ? '#8a6a48' : '#5e4430', n);   // las raíces
+    return c;
+  });
+}
+function drawLying(ctx, grid, cam, vw, vh, hd, picked) {
+  const t = TILE * cam.z, S = t / 16;
+  for (const [i, o] of lying(grid)) {
+    const x = cam.x + (i % grid.w + 0.5) * t, y = cam.y + ((i / grid.w | 0) + 0.95) * t; if (x < -2 * t || y < -t || x > vw + 2 * t || y > vh + 2 * t || !lyingAt(grid, i)) continue;
+    const a = lyingArt(grid, o), X = x - a.width / 2 * S, Y = y - a.height * S; ctx.drawImage(hd ? a : half(a), X, Y, a.width * S, a.height * S);
+    if (picked === i) { const r = rimOf(a).c; ctx.drawImage(r, X - S, Y - S, r.width * S, r.height * S); }
+  }
 }
 
 // ---- los campos de girasol y de algodón: hileras derechas ----
@@ -140,7 +182,7 @@ const FALL = { apple: ['#e2553c', '#8a2434'], cherry: ['#d23a50', '#701634'], or
 function herbArt(grid, i, fr) {
   const p = plantOf(grid, i), tx = i % grid.w, ty = (i / grid.w) | 0, seed = grid.map.seed ?? 0;
   if (!p?.herb || ((p.id === 'chamomile' || p.id === 'mint') && frostTile(grid, i))) return null;   // en la nieve, la manzanilla y la menta quedan bajo tierra
-  const st = plantBurn(grid, i), lv = st ? 0 : fruitLevel(grid, i), tile = f => herbTile(p.id, lv, Math.floor(hash(tx, ty, seed + 961) * 6), f, p.id === 'cotton' && lv === 3, st), b = rimOf(tile(1));   // se mide con el viento quieto, que no tiemble
+  const st = plantBurn(grid, i) ?? (p.id === 'nopal' ? tornState(grid, i) : null), low = !st && tornState(grid, i) === 'cut', lv = st ? 0 : fruitLevel(grid, i), tile = f => low ? snapped(p.id, Math.floor(hash(tx, ty, seed + 961) * 6)) : herbTile(p.id, lv, Math.floor(hash(tx, ty, seed + 961) * 6), f, p.id === 'cotton' && lv === 3, st), b = rimOf(tile(1));   // se mide con el viento quieto, que no tiemble
   const [dx, dy] = nudge(grid, i, Math.round((hash(tx, ty, seed + 962) - 0.5) * 6), Math.round((hash(tx, ty, seed + 963) - 0.5) * 4), { x0: b.x0, x1: b.x1, y0: b.y0 - UP });
   return { img: tile(fr), dx, dy };
 }
@@ -170,9 +212,9 @@ function putHerb(ctx, a, img, X, Y, t, S, picked) {
   ctx.drawImage(img, X, Y, t, t + UP * S);
   if (picked) { const r = rimOf(a.img).c; ctx.drawImage(r, X - S, Y - S, r.width * S, r.height * S); }
 }
-export function drawHerbs(ctx, grid, cam, vw, vh, now = 0, picked = -1) {
+export function drawHerbs(ctx, grid, cam, vw, vh, now = 0, picked = -1, lain = -1) {
   if (!grid.plantList || cam.z < 1.1) return;
-  const t = TILE * cam.z, S = t / 16, hd = cam.z >= HD_Z * 0.8, W = grid.w;
+  const t = TILE * cam.z, S = t / 16, hd = cam.z >= HD_Z * 0.8, W = grid.w; if (grid.torn?.length) drawLying(ctx, grid, cam, vw, vh, hd, lain);
   for (const i of grid.plantList) {
     const tx = i % W, ty = (i / W) | 0, x = cam.x + tx * t, y = cam.y + ty * t; if (x < -t || y < -t || x > vw + t || y > vh + 2 * t) continue;
     if (grid.tree[i] || (grid.fallen[i] >= 1 && FALL[plantOf(grid, i)?.item])) {
