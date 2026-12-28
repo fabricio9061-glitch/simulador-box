@@ -53,7 +53,8 @@ export function fightAct(sp, j, moving, brain, sex) {
     case 'Contest': return moving ? null : j.stage === 'fight' ? blow() : sp === 'bear' && j.up ? 'rear' : menaceOf(sp);
     case 'Threaten': return moving ? null : sp === 'bear' && (j.t ?? 0) % 110 > 70 ? 'rear' : menaceOf(sp);
     case 'Arena': return moving ? null : blowAt(sp, j, T, sex)?.[0] ?? (T - (j.hitAt ?? -99) < 50 ? menaceOf(sp) : null);
-    case 'Charge': case 'Protect': return blow();
+    case 'Charge': if (!moving && T - (j.grip ?? -99) < 4) return blowAt(sp, j, T, sex)?.[0] ?? 'lock'; return blow();   // los jabalíes, trabados paleta con paleta entre tajo y tajo
+    case 'Protect': return blow();
     case 'StandGround': return j.kick > 26 || (j.close && j.kick < 7) ? 'stomp' : 'square';
   }
   return undefined;
@@ -106,9 +107,10 @@ export function fightMotion(act, sp, j, P, k, foe, t, alpha = 0, brain = null, s
         reach: u > 4.6 ? null : B => [null, null, chest(B, 5 + (up ? 0 : 2), up ? 1 : 3.5), palm(B, hx, hy)] };
     }
     case 'wrestle': {
-      const up = clamp((u + PRE) / 4, 0, 1) * clamp((9 - u) / 3, 0, 1), w = Math.sin(t * 7), bite = u > -2 && u < 3, lean = clamp((meet - P.shX - 2 * k) / k, -4, 5);
-      return { flat: true, gape: bite ? 0.15 : 0.95, strike: 3, pose: { f: mix(1.1, 2.08, up), dx: [6 * up * k, (mix(0, -4.5 + lean, up) + w * 0.8) * k], fx: [6 * up * k, 0], head: [((bite ? 4.6 : 2.6) + w * 0.5) * k, (bite ? 0.6 : -2.4) * k], snout: bite ? 0.5 : -0.1 },
-        reach: up < 0.45 ? null : B => [null, null, palm(B, 9, -2.6 + w), palm(B, 8.6, 1.6 - w)] };   // abrazados: uno empuja y el otro cede
+      // Bien derechos y pecho con pecho, boca contra boca. El que acertó le muerde el cuello; el otro echa la cabeza para atrás.
+      const up = clamp((u + PRE) / 3, 0, 1) * clamp((9 - u) / 3, 0, 1), w = Math.sin(t * 7), bite = u > -0.5 && u < 5 && brain?.reel !== j?.hitAt, X = clamp((meet - P.shX) / k - 7.5, -7, 3);
+      return { flat: true, gape: bite ? 0.2 : 0.95, strike: 3, pose: { f: mix(1.1, 2.35, up), dx: [4 * up * k, (mix(0, X, up) + w * 0.6) * k], fx: [8 * up * k, 0], head: [((bite ? 5 : 2.4) + w * 0.4) * k, (bite ? 0.4 : -2.8) * k], snout: bite ? 0.45 : -0.05 },
+        reach: up < 0.45 ? null : B => [null, null, palm(B, 8.5, -1 + w), palm(B, 7.5, 3.4 - w)] };   // abrazados: uno empuja y el otro cede
     }
     case 'gnaw': {
       if (u < -2.4) return { flat: true, gape: 1, pose: { h: 0.94, f: 1.08, dx: [-1 * k, -1.6 * k], head: [2 * k, -1.8 * k], snout: 0.05 } };
@@ -141,7 +143,7 @@ export function fightMotion(act, sp, j, P, k, foe, t, alpha = 0, brain = null, s
     }
     case 'lock': {
       const el = sp === 'elephant', w = Math.sin(T * 0.32), tw = Math.sin(T * 0.47) * 1.1, tusk = sp === 'boar' || sp === 'pig' || sp === 'cerdoli';
-      const p = to(meet + 0.6 * k, (el ? -P.shH * 1.16 : tusk ? -P.shH * 0.6 : brow) + tw * k, el ? 0.98 : 0.86, 1, [2.6, 0], 7);
+      const p = to(meet + (tusk ? 3.6 : 0.6) * k, (el ? -P.shH * 1.16 : tusk ? -P.shH * 0.6 : brow) + tw * k, el ? 0.98 : 0.86, 1, [2.6, 0], 7);
       return { tilt: 1, ear: 0.7, trunk: 'twine', gape: tusk ? 0.35 + 0.3 * Math.sin(t * 9) : 0, pose: { h: 0.93 + w * 0.02, ...p, fx: [-2.4 * k, -0.8 * k], snout: el ? 0.1 + tw * 0.08 : tusk ? 0.35 : 1.2 + tw * 0.12 } };   // la frente contra la frente, las patas de atrás clavadas
     }
     case 'hook': {
