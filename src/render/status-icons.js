@@ -4,7 +4,7 @@
 // anda perdido; la salud es una cosa que se reconoce (termómetro, bicho verde, trébol, cruz de hojas, venda).
 // Luz de arriba a la izquierda y borde del color de cada parte, nunca negro.
 // Un estado nuevo: su dibujo en ART (hasta 13x13, sin el borde, que se pone solo) y quién lo lleva, en statesOf.
-import { hueShadeHex } from './pixel-light.js?v=540';
+import { hueShadeHex } from './pixel-light.js?v=543';
 
 const PAL = {
   // nube: gris, azul y roja, de la sombra a la luz
@@ -54,6 +54,9 @@ const ART = {
     ['.BB.....AB.', 'BCC.....BCA', 'BCC.....CwC', 'BCB.....BCA', 'BCB.....BAA', 'BCB.....BBA', '.BwB...BBA.', '.BBCCCBBBA.', '..ABBBBAA..', '....AAA....']],
   malasuerte: [700, ['....mmm....', '..mnnnnnm..', '.mnpuuupnm.', 'mnpuDDuuunm', 'mnuuDwDuunm', '.mnuuDDuum.', '..mnnuunm..', '....mmm....', '...o...n...', '....n.o....'],
     ['....mmm....', '..mnnnnnm..', '.mnpuuupnm.', 'mnuuuDDupnm', 'mnuuDwDuunm', '.mnuuDDuum.', '..mnnuunm..', '....mmm....', '....n.o....', '...o...n...']],
+  // El que volvió de la muerte (world/risen.js): una brasa que se apagaba y prende otra vez, con su aro de luz.
+  volvio: [420, ['...BCCCB...', '..B.....B..', '...ABBBA...', '...........', '.....y.....', '....yCY....', '...yCwCY...', '...YwuwY...', '...YCwCY...', '....YYY....'],
+    ['...CwwwC...', '..C.....C..', '...BCCCB...', '.....y.....', '....yC.....', '....CwY....', '...ywuCY...', '...YuuwY...', '...YCwCY...', '....YYY....']],
   // Lo que siente (world/feelings.js): el sol del contento, el corazón, el corazón partido del duelo, la lágrima, la llama del enojo,
   // el sobresalto del miedo, los tufos del asco, la estrella del orgullo, la pregunta del curioso y los puntos del que se aburre.
   alegria: [320, ['.....y.....', '.y.......y.', '...CyyY....', '..CwyyyY...', '..wyyyyY...', 'y.CyyyyY..y', '..yyyyYA...', '...YYYA....', '.y.......y.', '.....y.....'],

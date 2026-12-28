@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v540 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v544 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -11,7 +11,6 @@
 **A medias al 28 dic, 13:36 UTC, en ramas sin unir** (el dueño se quedó sin límite y sigue desde otra cuenta). Terminá esto primero. Cada rama explica qué anda, qué falta y cómo seguir en su propio `docs/PENDIENTES.md`; si alguna ya figura en el README, borrala de acá:
 
 - **Comercio por tierra y por mar entre pueblos y reinos.** Rama `claude/project-thread-g4wyh1`. Andan los viajes a pie y el bote de cuero; falta ver el barco de carga de punta a punta, medir 16 días y publicar. Toca los mismos archivos que el pueblo del hielo (`ice-folk.js`, `housing.js`), que ya está en `main`: traelo antes de publicar.
-- **Revivir:** aprobado y sin empezar; cómo seguir, en el punto 7 de abajo. El susurro (v531) y la bendición y la maldición (v536) están publicados.
 - **La peste y la gran ola.** La peste está publicada (v529). La gran ola está aprobada y sin empezar: no hay código en ninguna rama, y el plan está más abajo, en este archivo.
 
 **Falta que el dueño conteste o mida:**
@@ -27,11 +26,7 @@
 7. **Poderes de Divinidad que trabajan con la mente** (28 dic; el dueño aprobó cada uno: "Me gustan todos"). Uno por versión, en este orden. La peste y la gran ola van aparte; el terremoto ya existía.
    - ~~Susurro~~: hecho (v531, `src/world/whisper.js`). Lo que no se probó, más abajo.
    - ~~Bendición y maldición~~: hecho (v536, `src/world/bless.js`). Lo que no se probó, más abajo.
-   - **Revivir.** Sin empezar. Lo aprobado: «traés de vuelta a un muerto con sus recuerdos, y el pueblo reacciona al verlo». Mirar antes `src/systems/death.js`, `src/world/remains.js` (cuerpos de criaturas chicas: `car.crit`) y `src/world/farewell.js` (duelo, velorio y tumba). Falta ver qué queda de la mente cuando alguien muere y guardarla con el cuerpo o la tumba. Lo que ya se averiguó (28 dic, sin código en ninguna rama):
-     - Al morir, `systems/death.js` le saca al mismo ser `Health, Needs, Mover, Brain, Age, Home, Inventory, Vital` y, a la gente, `Person, Soldier, Mood`; le quedan `Genes, Family, Sex, Species, Bonds`. Para revivir con recuerdos hay que guardar esos componentes en el `Carcass` antes de sacarlos (y que se guarden con la partida). `carneada` y `balanza` no dejan cuerpo.
-     - Las criaturas chicas son otro ser: `world/remains.js` solo anota `Carcass.crit = { k, sex, young, sz, sp, seed }`. La mente se pierde: hay que guardarla ahí.
-     - `farewell.js` guarda quién era en `Carcass.who`, y `makeTomb` **destruye el cuerpo** y deja un `Structure` de tipo `memorial`: lo guardado tiene que pasar a la tumba, y revivir desde la tumba.
-     - Al volver hay que deshacer el duelo: `Grief`, `brain.loss`, `dead` y `saw`, `Mood.lostFriend` y `lostName`, y la pareja, que quedó en null (puede tener otra). El pueblo reacciona según su carácter: alegría, susto o desconfianza. `world/bless.js` (`personFeels`) sirve de modelo.
+   - ~~Revivir~~: hecho (v544, `src/world/revive.js`). Lo que no se probó, en «Revivir», más abajo.
 8. **Lo demás de este archivo, en orden.** Incluye lo que no se probó de lo ya publicado, las preguntas para el dueño, lo que hay que ver en un celular de verdad, Steam y las partidas de varios años con pueblos grandes.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
@@ -40,6 +35,7 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
+- **Revivir (v544), lo que no se probó:** un celular de verdad, y a un rey con otro ya coronado durante muchos días. Se probó en 2026, 11 y 777 matando y reviviendo a uno de cada especie (todos siguen su vida), a quien mandaba desde su tumba y después de guardar y abrir. Los insectos, el que se tragaron entero y el tiburón no dejan cuerpo, así que no se los puede traer.
 - **Partidas de antes (v540), lo que no se probó:** un celular de verdad, el programa de Windows y una partida de muchos años con un pueblo grande. Se guardó con la v488 (semilla 2026), la v534 (777) y la v536 (11), con 14 personas en dos reinos y dos días jugados, y se abrió desde «Mis mundos»: misma gente, casas y animales (a la v488 le llegan los gorilas, a propósito), siguió medio día, se guardó y se volvió a abrir.
 - **Bendición y maldición (v536), lo que no se probó:** un celular de verdad y partidas largas con muchos marcados a la vez. Se probó en 2026, 11 y 777 marcando a todas las especies: los suyos se dan cuenta en uno a tres días. A las hormigas, abejas y termitas que duermen adentro del nido se les borra la marca al cerrar y abrir la partida, porque el nido las guarda a todas juntas.
 - **Susurro (v531), lo que no se probó:** un celular de verdad. Se probó con gente, animales grandes, bichos chicos e insectos en 2026, 11 y 777. Con el rey, una vez Brisaclara se separó del reino tras cinco días de desconfianza (semilla 11) y otra hubo guerra (777); con un jefe querido y el pueblo bien comido no pasa nada, a propósito. Unido con la peste (v529) se jugó 6 días en las tres islas, con 18 personas y más de mil susurros a gente, animales, bichos chicos e insectos, guardando y abriendo en el medio: sin errores y sin especies perdidas. «Hacé las paces» se vio entero dos veces en la 2026. No se vio que alguien funde un pueblo solo por el susurro. En las criaturas chicas la idea que están pensando no se guarda con la partida; el carácter prestado y cuánto creen en la voz, sí.

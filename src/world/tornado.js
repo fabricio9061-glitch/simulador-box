@@ -4,7 +4,7 @@
 // y voltea lo que es de madera; la piedra aguanta. La aldea vuelve a trazar lo que perdió.
 // gale: el tornado (o el lugar donde acaba de caer un rayo) más cercano; galeRun: las criaturas chicas se alejan de él. Los
 // animales grandes y la gente usan su tarea de siempre para huir del fuego (hazardNear, en volcano.js).
-import { RUBBLE, leaveRuin, stub } from './ruins.js?v=540';
+import { RUBBLE, leaveRuin, stub } from './ruins.js?v=543';
 import { BUILD, placePlan } from './build.js';
 import { FARM } from './farm.js';
 import { cutTree } from './trees.js';
@@ -92,7 +92,7 @@ export function gale(grid, x, y, r) {
   let best = null, bd = r;
   for (const T of grid.tornados ?? []) { const d = Math.hypot(T.x - x, T.y - y); if (d < bd) { bd = d; best = T; } }
   const b = grid.boom;
-  if (b && b.until > (grid.tickNow ?? 0)) { const d = Math.hypot(b.x - x, b.y - y); if (d < (best ? bd : b.r ?? r)) { bd = d; best = b; } }
+  if (b && b.until > (grid.tickNow ?? 0)) { const d = Math.hypot(b.x - x, b.y - y); if (b.k === 'revivir' && d < 0.7) { /* es él el que volvió (revive.js) */ } else if (d < (best ? bd : b.r ?? r)) { bd = d; best = b; } }
   let fall = false;
   for (const f of grid.falling ?? []) {                                   // se lo ve venir: al rato ya saben dónde va a caer
     if ((grid.tickNow ?? 0) < f.hit - 16) continue;
