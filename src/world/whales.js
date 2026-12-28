@@ -15,6 +15,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { PD, YEAR } from '../core/calendar.js?v=549';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
+import { onBirth, labor, laborStep, bornStep } from './critter-birth.js';
 import { die, attacked } from './critter-mind.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
 import { ate } from '../ai/diet.js';
@@ -510,8 +511,13 @@ export function seaTick(grid, rng, list, tick, env) {
     }
   }
   krillTick(grid, rng, krill, tick, env);
-  for (const c of whales) if (!c.gone) whaleStep(grid, rng, c, tick, env);
+  for (const c of whales) if (!c.gone && !bornStep(c, tick)) { laborStep(grid, rng, c, tick, env); whaleStep(grid, rng, c, tick, env); }
 }
+// Nace con la cola para adelante, bajo el agua, y con el aire justo: enseguida sube a respirar por primera vez, con la madre al lado.
+onBirth('whale', (grid, rng, f, tick) => {
+  const calf = newWhale(rng() < 0.5 ? 'M' : 'F', f.x - (f.hx ?? 1) * 1.2, f.y + 0.6, rng, { young: true, mom: f, sz: 0.38, born: tick, fat: 0.3, vf: 0.8, air: 0.3, dp: f.dp ?? 0.2, ...(f._par ? { par: f._par } : {}) });
+  grid.critters.push(calf); return calf;
+}, (grid, rng, f, tick, env) => { f.s = 'rest'; f.t = 500; env.news?.('Nació una ballenita en el agua tranquila de la costa: mama de la madre y la sigue pegada a su costado'); });
 // Una vez por día: el krill pone larvas y crece, nacen las ballenitas, los que se fueron vuelven, y llega lo que falta.
 export function seaLifeDay(grid, rng, list, tick, env) {
   if (!seaOf(grid)) return null;
@@ -525,9 +531,7 @@ export function seaLifeDay(grid, rng, list, tick, env) {
     if (c.young && c.born != null && tick - c.born > YEAR) { c.young = false; c.mom = null; c.s = 'swim'; c.t = 0; news ??= 'Una ballenita ya es grande: deja a su madre y se va sola por el mar'; }
   }
   for (const f of whales) if (f.preg && !f.away && (env.phase === 3 || tick - f.preg > YEAR * 0.85)) {   // nace la ballenita
-    const calf = newWhale(rng() < 0.5 ? 'M' : 'F', f.x - (f.hx ?? 1) * 1.2, f.y + 0.6, rng, { young: true, mom: f, sz: 0.38, born: tick, fat: 0.3, vf: 0.8, ...(f._par ? { par: f._par } : {}) });
-    list.push(calf); f.preg = null; f.restUntil = tick + YEAR * 2;
-    news ??= 'Nació una ballenita en el agua tranquila de la costa: mama de la madre y la sigue pegada a su costado';
+    f.preg = null; f.restUntil = tick + YEAR * 2; labor(f, tick);
   }
   for (const c of whales) if (c.away && rng() < 0.6) {                   // vuelven las que se habían ido (partidas viejas)
     const e = edgeOf(grid, rng() * grid.w, rng() * grid.h); if (!e) continue;

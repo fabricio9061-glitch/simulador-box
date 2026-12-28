@@ -20,7 +20,7 @@
 // que lo dejen en paz; al que anda en lo suyo y no se le viene encima lo aguanta más cerca. Y la que sabe que no puede con el otro no se tira a pegarle.
 // No están los que en la vida real no cuidan a la cría o la esconden y se van: conejos, ratones, serpientes, tortugas,
 // ranas, cangrejos y peces.
-import { fighter, pickMove, spareFor } from './fight-moves.js?v=549';
+import { fighter, pickMove, spareFor, tuskers, shoulder } from './fight-moves.js?v=549';
 import { phaseOf, YEAR } from '../core/calendar.js?v=549';
 import { SPECIES } from '../data/species.js';
 import { FOODWEB } from '../data/foodweb.js';
@@ -530,7 +530,9 @@ export const TEMPER_JOBS = {
       calls(w, e, tick, job);
       if (job.t === 4 && isP(w, F)) { spook(w, grid, F, e, tick, false); w.get(F, 'Brain').nextThink = tick; }
       if (job.bluff && d < 2.2) { I.feint = (I.feint ?? 0) + 1; I.v = Math.min(I.v * 0.75, 0.5); mv.path.length = 0; return 'DONE'; }
-      const near = engage(ctx, e, F, job, { gap: fighter(w, e) ? spareFor(w, F) : 0 });                // hasta tocarlo (world/melee.js)
+      const fj = rival && tuskers(w, e, F) ? w.get(F, 'Brain').job : null, both = fj?.type === 'Charge' && fj.foe === keyOf(e);   // los dos quieren pelea
+      const near = both && job.grip && tick - job.grip < 30 && d < 1.8 ? 'there' : engage(ctx, e, F, job, { gap: fighter(w, e) ? spareFor(w, F) : 0 });                // hasta tocarlo (world/melee.js)
+      if (near === 'there' && both) { mv.path.length = 0; mv.run = false; shoulder(ctx, e, F, job); }   // paleta contra paleta (ai/fight-moves.js)
       if (near === 'no' && d > 2) return 'FAIL';
       if (near !== 'there') return 'RUNNING';
       if (!job.next && job.move) job.next = tick + 4;                     // recién llega: toma impulso, y el primer golpe se ve venir

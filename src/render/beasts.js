@@ -2,6 +2,7 @@
 // cerdo y oso. Cada uno con sus medidas, su andar, sus posturas, su cabeza y su color (el de sus genes), y lo que hace en
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
+import { birthPose } from './birth-art.js?v=549';
 import { tickNow } from '../ai/mind.js';
 import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=549';
 import { isSnake } from '../data/snake-kinds.js?v=549';
@@ -583,7 +584,7 @@ function patches(q, n, a, b) { const r = rng(q), S = []; for (let i = 0; i < n; 
 function streaks(q) { const r = rng(q), S = []; for (let j = 0; j < 2; j++) for (let i = 0; i < 5; i++) S.push([2 + i * 4.4 + j * 2 + r(), -0.5 + j * 0.62, 1.5, null]); return S; }   // el jabalí bebé: pintas claras en hileras
 function dots(q, n) { const r = rng(q), S = []; for (let i = 0; i < n; i++) S.push([3 + r() * 13, -0.55 + r() * 0.5, 0.5, null]); return S; }
 
-const MODE = { ...WOLF_MODE, tall: 'tall', mob: 'mob', held: 'held', snarl: 'bite', graze: 'graze', root: 'root', eat: 'browse', butt: 'butt', peck: 'peck', flat: 'flat', low: 'low', listen: 'listen', leap: 'leap', rear: 'rear', rub: 'rub', scrape: 'stand', lick: 'lick', reach: 'reach', crow: 'crow', proud: 'proud', wash: 'wash', sit: 'sit', glad: 'glad', bark: 'bark', arch: 'arch', dust: 'lie', feed: 'eat', lap: 'browse', sink: 'sink', ...LION_MODE, ...GORILLA_MODE, ...FIGHT_MODE };
+const MODE = { ...WOLF_MODE, strain: 'lie', rise: 'stand', wobble: 'stand', tall: 'tall', mob: 'mob', held: 'held', snarl: 'bite', graze: 'graze', root: 'root', eat: 'browse', butt: 'butt', peck: 'peck', flat: 'flat', low: 'low', listen: 'listen', leap: 'leap', rear: 'rear', rub: 'rub', scrape: 'stand', lick: 'lick', reach: 'reach', crow: 'crow', proud: 'proud', wash: 'wash', sit: 'sit', glad: 'glad', bark: 'bark', arch: 'arch', dust: 'lie', feed: 'eat', lap: 'browse', sink: 'sink', ...LION_MODE, ...GORILLA_MODE, ...FIGHT_MODE };
 // El pelaje de invierno (world/winter-coat.js): '#rrggbb~n', de 1 a 8. Empieza por las patas, sigue por la cara y los flancos, y el
 // lomo es lo último: a medio mudar tiene manchas blancas.
 const WHITE = '#f4f5f4', SNOW_AT = { paw: 0, farPaw: 0, sock: 0, farSock: 0, limb2: 0.05, muzzle: 0.05, cheek: 0.15, belly: 0.1, limb: 0.2, near: 0.25, ear: 0.3, earFar: 0.3, inEar: 0.3, far: 0.3, crown: 0.35, head: 0.35, base: 0.4, back: 0.55 };
@@ -634,7 +635,7 @@ export function beastBody(e, o) {
   if (o.wet && act !== 'drink') mode = 'swim';
   const face = o.face ?? 1;
   if (s.face !== face) { s.face = face; Bd.legs.forEach((L, i) => { L.plant = Bd.trk + P.legs[i].x; L.air = false; }); }   // se dio vuelta: pisa de nuevo
-  if (sp === 'elephant') { if (mode === 'sleep' && !baby) mode = 'doze'; else if (act === 'touch' || act === 'spray' || act === 'dust') mode = 'stand'; }   // el grande duerme parado; la cría, echada
+  if (sp === 'elephant') { if (act === 'strain') mode = 'stand'; if (mode === 'sleep' && !baby) mode = 'doze'; else if (act === 'touch' || act === 'spray' || act === 'dust') mode = 'stand'; }   // el grande duerme parado; la cría, echada
   let gape = 0, tear = 0;
   if (act === 'snarl') { gape = Math.sin(t * 7 + s.q * 5) > -0.3 ? 0.7 : 0.35; if (sp === 'bear') mode = 'alert'; }   // gruñe mostrando los dientes, sin tirar el mordisco todavía
   else if (mode === 'bite' && o.brain?.job?.hitAt != null) gape = 1;          // el mordisco que llega
@@ -688,15 +689,17 @@ export function beastBody(e, o) {
   if (L) { gape = Math.max(L.gape ?? 0, gape === 1 ? 1 : 0); if (L.lash) Bd.swish = L.lash; }
   if ((sp === 'lion' || FIGHTS.has(sp)) && o.brain?.reel != null && tickNow() - o.brain.reel < 4 && tickNow() >= o.brain.reel) { look[0] -= 2.4; look[1] -= 1.2; look[2] = (look[2] ?? 0) - 0.35; }   // le dieron vuelta la cara
   Bd.flat = !!L?.flat || sp === 'lion' && mode === 'stalk'; Bd.strike = L?.strike ?? null; Bd.tilt = !!L?.tilt; Bd.bris = !!L?.bris;
+  const BP = act === 'strain' || act === 'rise' || act === 'wobble' ? birthPose(act, sp, t, s.q) : null;   // pariendo o parándose por primera vez (birth-art.js)
+  if (BP) { gape = BP.gape ?? 0; for (let i = 0; i < 3; i++) look[i] = (look[i] ?? 0) * 0.3 + BP.look[i]; }
   if (mode === 'sink') gape = Math.sin(t * 4 + s.q * 6) > -0.4 ? 0.8 : 0.2;   // muge
   const paws = mode === 'wash' && Bd.head ? P.legs.map((J, i) => (J.front ? [Bd.head[0] + (1.6 + Math.sin(t * 13) * 0.9) * k, Bd.head[1] + (0.6 + (i % 2 ? 0.5 : 0) + Math.cos(t * 13) * 1.5) * k] : null)) : null;   // las manos por la cara
   stepBody(Bd, P, { mode, step: L?.back ? -s.step : s.step, v: s.v * 32 / k, run: !!o.run || mode === 'run' || mode === 'flee', slope: o.slope ?? 0, look: look.map(v => v * k), gape, tear, wet: mode === 'swim',
-    limp: V?.limp ?? null, old: V?.old ?? 0, shiver, scratch, pant: !!V?.pant, roll, rub: act === 'rub' || act === 'scrape', reach: paws ?? L?.reach, pose: L?.pose, z: act === 'rub' ? (1 + Math.sin(t * 5)) * 0.9 : 0 }, s.dt);
+    limp: V?.limp ?? null, old: V?.old ?? 0, shiver, scratch, pant: !!V?.pant, roll, rub: act === 'rub' || act === 'scrape', reach: paws ?? L?.reach, pose: BP?.pose ?? L?.pose, z: act === 'rub' ? (1 + Math.sin(t * 5)) * 0.9 : 0 }, s.dt);
   if (sp === 'elephant') {                                               // la trompa va de a poco adonde tiene que ir
     const T = trunkAt(act, mode, t, s, false, L), f = Math.min(1, s.dt * (mode === 'run' || act === 'snarl' ? 9 : 4.5));
     Bd.tk = Bd.tk ? Bd.tk.map((v, i) => v + (T[i] - v) * f) : T;
   }
-  Bd.shut = mode === 'sleep' || mode === 'doze' || blink(s, t, 2, 6) || (ill?.k === 'mixo' && sick > 0.4 && Math.sin(t * 0.7 + s.q * 6) > -0.3);   // los ojos hinchados, casi cerrados
+  Bd.shut = !!BP?.shut || mode === 'sleep' || mode === 'doze' || blink(s, t, 2, 6) || (ill?.k === 'mixo' && sick > 0.4 && Math.sin(t * 0.7 + s.q * 6) > -0.3);   // los ojos hinchados, casi cerrados
   Bd.earF = !(sick > 0.4) && now(s, 'ear', t, 2, 7, 0.25) >= 0;
   Bd.food = (sp === 'mouse' || sp === 'rabbit') && o.brain?.carry?.n > 0 && mode !== 'sleep' ? o.brain.carry.k : sp === 'bear' && o.brain?.litter > 0 ? 'litter' : act === 'lap' ? 'tongue' : null;   // lo que lleva a la despensa
   const W = Math.ceil((D0.W + (FIGHT_MODE[act] ? 16 : 0)) * Math.max(k, 0.5)), H = Math.ceil((D0.H + (STANDS_UP.has(mode) || mode === 'rear' || mode === 'rub' || mode === 'clinch' || mode === 'cling' || TALL.has(mode) || (s.tallU ?? 0) > t ? 12 : 0)) * Math.max(k, 0.5));   // parado en dos patas no entra en el cuadro de siempre

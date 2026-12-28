@@ -17,6 +17,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { YEAR } from '../core/calendar.js?v=549';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
+import { onBirth, labor } from './critter-birth.js';
 import { scared, attacked, notices, fleeScale, mindOfC, die } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
@@ -155,7 +156,7 @@ export function seaOtterStep(w, grid, rng, o, tick, env) {
     o.meal = f.meal; o.mealSz = f.mealSz; f.meal = null; floatNow(f, 40); o.with = null; o.s = 'crack'; o.t = hits(o); burst(o.x, o.y, 'splash'); count(grid, 'marinaRoba'); f.robbed = tick; return;
   }
   coast(o, (x, y) => seaAt(grid, x, y));                                   // float, sleep, groom
-  if (o.due && tick >= o.due && !o.young) { birth(grid, rng, o, tick); return; }
+  if (o.due && tick >= o.due && !o.young) { o.due = null; labor(o, tick); return; }
   if (o.s === 'sleep' && env.night && (o.vf ?? 1) > 0.2 && o.t <= 1) o.t = 300;
   if (--o.t <= 0) think(w, grid, rng, o, tick, env);
 }
@@ -209,11 +210,11 @@ function court(grid, rng, o, tick) {
   o.near = (o.near ?? 0) + 1; if (o.near < 220) return;
   o.near = 0; f.due = tick + PREGNANT; f.bred = tick; f.nose = 1; f.sire = o.e ?? -1; f.sireMi = o.mi ? [...o.mi] : null; bond(f, o, tick); o.wooed = tick + 2 * DAY; floatNow(o, 200); floatNow(f, 200); count(grid, 'marinaPareja');
 }
-function birth(grid, rng, o, tick) {
-  const mom = parSnap(o), dad = o.sireMi ? { e: o.sire, mi: o.sireMi, gen: o.gen ?? 0 } : mom; o.due = null; o.sireMi = null;
-  grid.critters.push(newSeaOtter(rng() < 0.5 ? 'M' : 'F', o.x, o.y, rng, { s: 'belly', young: true, mom: o, born: tick, sz: 0.4, vf: 0.8, tool: Math.max(0, Math.min(1, (o.tool ?? 0.5) + (rng() - 0.5) * 0.2)), taste: o.taste ? JSON.parse(JSON.stringify(o.taste)) : undefined, ...(mom ? { par: [mom, dad] } : {}) }));
-  count(grid, 'marinaNace'); o.s = 'float'; o.t = 300; if (grid.critterState) grid.critterState.marinaNews = 'Nació una nutria marina: la madre la lleva sobre la panza';
-}
+onBirth('seaotter', (grid, rng, o, tick) => {
+  const mom = parSnap(o), dad = o.sireMi ? { e: o.sire, mi: o.sireMi, gen: o.gen ?? 0 } : mom; o.sireMi = null;
+  const c = newSeaOtter(rng() < 0.5 ? 'M' : 'F', o.x, o.y, rng, { s: 'belly', young: true, mom: o, born: tick, sz: 0.4, vf: 0.8, tool: Math.max(0, Math.min(1, (o.tool ?? 0.5) + (rng() - 0.5) * 0.2)), taste: o.taste ? JSON.parse(JSON.stringify(o.taste)) : undefined, ...(mom ? { par: [mom, dad] } : {}) });
+  grid.critters.push(c); count(grid, 'marinaNace'); return c;
+}, (grid, rng, o, tick, env) => { o.s = 'groom'; o.t = 300; env.news?.('Nació una nutria marina: la madre la lleva sobre la panza'); });
 // La cría. true: ya está, no hace nada más.
 function pupStep(grid, rng, o, tick) {
   const m = o.mom, age = tick - (o.born ?? tick), d = gap(o, m);

@@ -34,7 +34,7 @@ export const aboard = (w, e) => { const T = w.get(e, 'Brain')?.trade; return !!T
 
 // ---- las ganas ----
 // Lo que puede sacarlo del viaje: lo que le pasa al cuerpo, un peligro o alguien que está en apuros ahí mismo. Y si se quedó sin comida, buscarla por el camino.
-const ROAD = new Set(['Caravan', 'Rest', 'Flee', 'FleeFire', 'Hide', 'Retreat', 'Defend', 'Succor', 'Stand', 'Rescue', 'DrinkWater', 'WarmUp', 'SickBed', 'Breakdown', 'SeeDead', 'TakeCover', 'ArmUp', 'Nurse', 'Wander']), HUNGRY = new Set(['Forage', 'PickFruit']);
+const ROAD = new Set(['Caravan', 'Rest', 'Flee', 'FleeFire', 'Hide', 'Retreat', 'Defend', 'Succor', 'Stand', 'Rescue', 'DrinkWater', 'WarmUp', 'SickBed', 'Breakdown', 'SeeDead', 'TakeCover', 'ArmUp', 'Nurse', 'Wander', 'Labor', 'AfterBirth']), HUNGRY = new Set(['Forage', 'PickFruit']);
 export function tradeScores(ctx, e, S) {
   const { w } = ctx, b = w.get(e, 'Brain'), T = b.trade, n = w.get(e, 'Needs'), cur = b.job?.type;
   const cd = b.cooldown ?? {}, may = k => cur === k || ctx.tick >= (cd[k] ?? 0);   // si recién falló (no había camino), un rato después prueba de nuevo

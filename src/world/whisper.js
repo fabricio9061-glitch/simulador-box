@@ -17,6 +17,7 @@ import { bond, foesOf, opinion } from './social.js';
 import { villageById, vidOf } from './kingdoms.js';
 import { capitalOf, kinWord, rankLabel } from './realm.js?v=549';
 import { asAnyone, asWalker } from './height.js';
+import { arrivals } from './carried.js';
 
 const TPD = TICKS_PER_DAY, SWAY = TPD, FAR = 140, KEEP = 0.5 * TPD, DOUBT = 8 * TPD, PULL = 4 * TPD;
 // Las ideas, con las palabras que oye. small: también la entienden las criaturas chicas. adult: solo gente grande.
@@ -195,9 +196,10 @@ const BUSY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Defend', 'Rescue',
 // Cada 5 pasos. Devuelve lo que contestaron: [{ o, k, yes, why }], para el aviso.
 export function whisperSystem(ctx) {
   const { w, grid, tick } = ctx, L = hearing(w, grid), out = [];
+  for (const c of arrivals('voice', w)) if (!L.some(q => q.c === c)) L.push({ c });
   if (tick % 5 || !L.length) return out;
   for (let i = L.length - 1; i >= 0; i--) {
-    const o = L[i]; if (!alive(w, o)) { L.splice(i, 1); continue; }
+    const o = L[i]; if (!alive(w, o) && !(o.c?.gone && o.c.inside)) { L.splice(i, 1); continue; }
     const b = holder(w, o), g = o.e != null ? w.get(o.e, 'Genes') : o.c, v = b.whisp;
     if (g?.sway && tick >= g.sway[2]) g.sway = undefined;             // nunca delete: deja lenta a la criatura (shapes.js)
     if (b.doubt && !(doubtOf(b, b.doubt.who, tick) > 0 && w.has(b.doubt.who, 'Leader'))) delete b.doubt;
