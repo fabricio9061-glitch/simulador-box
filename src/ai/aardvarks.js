@@ -155,7 +155,7 @@ export const AARDVARK_JOBS = {
         if (job.up === 0 && q && d < 3 && rng() < 0.45) { const fb = w.get(t.e, 'Brain'); if (fb) { fb.retreat = { x: p.x, y: p.y, until: tick + 200 }; fb.nextThink = tick; (fb.cooldown ??= {}).Hunt = tick + 400; remember(fb, 'danger', p.x, p.y, tick, 0.7, 'aardvark'); } }
         return 'RUNNING';
       }
-      const can = siteScore(grid, w, e, x, y, 'mouse', tick) >= 0;
+      const can = siteScore(grid, w, e, x, y, 'aardvark', tick) >= 0;
       if (!can || (d < 5 && job.dug < 20)) {                              // muy cerca o piedra: corre en zigzag y prueba más allá
         const away = q ? Math.atan2(p.y - q.y, p.x - q.x) : rng() * 6.283;
         for (let k = 0; k < 6; k++) { const a = away + (rng() - 0.5) * 1.8, tx = Math.round(x + Math.cos(a) * 6), ty = Math.round(y + Math.sin(a) * 6); if (grid.inside(tx, ty) && goTo(ctx, e, tx, ty, { maxNodes: 250 })) { job.run = 90; job.dug = 0; w.get(e, 'Mover').run = true; job.label = 'Corre en zigzag'; return 'RUNNING'; } }
