@@ -2,10 +2,10 @@
 // animal (su tarea, su estado, lo que le llamó la atención) en lo que el cuerpo intenta hacer.
 // Sin borde negro: el contorno es un tono oscuro del propio pelaje; sin rayas: el jaguar lleva rosetas sueltas, al azar,
 // distintas en cada uno.
-import { jaguarAct, jaguarMotion, jaguarPoses, foePoints, nowTick } from './jaguar-acts.js?v=575';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=575';
-import { motion, bake, now, blink, clamp } from './rig-kit.js?v=575';
-import { babyScaled } from './young.js?v=575';
+import { jaguarAct, jaguarMotion, jaguarPoses, foePoints, nowTick } from './jaguar-acts.js?v=576';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=576';
+import { motion, bake, now, blink, clamp } from './rig-kit.js?v=576';
+import { babyScaled } from './young.js?v=576';
 
 const DOWN = Math.PI / 2;
 // ---------------------------------------------------------------- lobo
@@ -150,11 +150,11 @@ export function jaguarBody(c, s, t, o) {
     else if (cp === 'jump') { mode = 'leap'; want = -1.25; }
     else if (cp === 'up') { mode = 'climb'; want = -1.42; step = Math.max(0, rise); v = 20; }
     else if (cp === 'on') { mode = 'haul'; want = c.cn < 4 ? -1.0 : 0; }
-    else if (cp === 'off') { mode = c.cn < 5 ? 'haul' : 'back'; want = c.cn < 5 ? -0.35 : -1.3; step = -s.step * 0.85; v = 20; }
+    else if (cp === 'off') { mode = c.cn < 5 ? 'haul' : 'back'; want = c.cn < 5 ? -0.35 : -1.3; step = -s.step * 1.08; v = 20; }
     else if (cp === 'back') { mode = 'back'; want = -1.42; step = Math.min(0, rise); v = 20; }
     else if (cp === 'leap') { mode = 'leap'; want = c.cn < 3 ? -0.5 : 0.45; }
     else mode = 'land';
-    step /= 0.85;                                                        // (el jaguar se dibuja a 0,85: así las garras no resbalan)
+    step /= 1.08;                                                        // (el jaguar se dibuja a 1,08: así las garras no resbalan)
   } else if (up && st === 'eat') mode = 'branch';
   else if (st === 'rest' || st === 'hide') mode = up ? now(s, 'nap', t, 10, 30, 14) >= 0 ? 'nap' : 'branch' : now(s, 'doze', t, 6, 16, 8) >= 0 ? 'sleep' : 'lie';
   else if (st === 'eat') mode = 'eat';

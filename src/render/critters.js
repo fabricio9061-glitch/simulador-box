@@ -2,59 +2,59 @@
 // del arte (16 píxeles por casilla). De cerca se ven enteros; de media distancia, los patos son puntitos sobre el lago.
 // layer 'ground': lo que está en el agua o en la orilla (antes que árboles y animales, que lo tapan).
 // layer 'air': lo que vuela o está posado en lo alto (patos en vuelo, búhos, murciélagos), encima de todo.
-import { drawFry, drawClouds } from './tiny-art.js?v=575';
+import { drawFry, drawClouds } from './tiny-art.js?v=576';
 import { tinyStage } from '../world/tiny-birth.js';
-import { drawHatch, drawShellBits } from './hatch-art.js?v=575';
+import { drawHatch, drawShellBits } from './hatch-art.js?v=576';
 import { eggStage, eggDamp, fromSoil, shellsOf } from '../world/hatching.js';
 import { isPup } from '../world/seals.js';
 import { seaAt } from '../world/cold-shore.js';
 import { tucked } from '../world/scorpions.js';
-import { drawTongue } from './chameleon-body.js?v=575';
-import { drawBeds } from './hedgehog-body.js?v=575';
-import { tunnelled, drawHills, moleWater, SOAK } from './mole-body.js?v=575';
+import { drawTongue } from './chameleon-body.js?v=576';
+import { drawBeds } from './hedgehog-body.js?v=576';
+import { tunnelled, drawHills, moleWater, SOAK } from './mole-body.js?v=576';
 import { inEarth } from '../world/star-mole.js';
-import { markOf, marked } from './marks.js?v=575';
+import { markOf, marked } from './marks.js?v=576';
 import { spreadOut } from './spread.js';
-import { TILE } from './terrain-render.js?v=575';
+import { TILE } from './terrain-render.js?v=576';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { depthAt } from './water.js?v=575';
-import { brookDepth, critterSink, ripples } from './wade.js?v=575';
-import { critterRig, putRig, putSunk, sear, KID } from './critter-rig.js?v=575';
-import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=575';
+import { depthAt } from './water.js?v=576';
+import { brookDepth, critterSink, ripples } from './wade.js?v=576';
+import { critterRig, putRig, putSunk, sear, KID } from './critter-rig.js?v=576';
+import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=576';
 import { searNow } from '../world/sear.js';
 import { arriving, dampC, pushing } from '../world/critter-birth.js';
-import { wetCoat } from './birth-art.js?v=575';
-import { fishFrame } from './fish.js?v=575';
-import { drawLeap, drawFlop } from './fish-leap.js?v=575';
-import { flooded } from './nests.js?v=575';
-import { drawFishNests, fishMarks } from './fish-nests.js?v=575';
-import { lookOf, fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=575';
-import { pestOf } from './blight.js?v=575';
-import { swimChain, paintSwimmer } from './swimmers.js?v=575';
-import { owns } from './pointed.js?v=575';
+import { wetCoat } from './birth-art.js?v=576';
+import { fishFrame } from './fish.js?v=576';
+import { drawLeap, drawFlop } from './fish-leap.js?v=576';
+import { flooded } from './nests.js?v=576';
+import { drawFishNests, fishMarks } from './fish-nests.js?v=576';
+import { lookOf, fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=576';
+import { pestOf } from './blight.js?v=576';
+import { swimChain, paintSwimmer } from './swimmers.js?v=576';
+import { owns } from './pointed.js?v=576';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TAD_LEGS, LEAP, FISH_SP } from '../world/pond-life.js';
-import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=575';
+import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=576';
 import { perchOf } from '../world/critters.js';
 import { cliffPerch } from '../world/vultures.js';
-import { drawLilies } from './lilies.js?v=575';
+import { drawLilies } from './lilies.js?v=576';
 import { padBy } from '../world/lilies.js';
-import { drawOrca } from './orca.js?v=575';
-import { drawBergs } from './icebergs.js?v=575';
-import { drawLogs } from './ice-camp.js?v=575';
-import { drawIsles } from './ice-isle.js?v=575';
-import { drawLavaOnIce } from './lava.js?v=575';
-import { footing } from './shore-hop.js?v=575';
+import { drawOrca } from './orca.js?v=576';
+import { drawBergs } from './icebergs.js?v=576';
+import { drawLogs } from './ice-camp.js?v=576';
+import { drawIsles } from './ice-isle.js?v=576';
+import { drawLavaOnIce } from './lava.js?v=576';
+import { footing } from './shore-hop.js?v=576';
 import { isleAt } from '../world/ice-isle.js';
-import { onIce } from '../world/icebergs.js?v=575';
-import { drawCorals } from './coral-body.js?v=575';
-import { drawSeaOtter, drawShells } from './sea-otter-body.js?v=575';
-import { drawOctopus, drawOctopuses, octoUnder } from './octopus-body.js?v=575';
-import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=575';
+import { onIce } from '../world/icebergs.js?v=576';
+import { drawCorals } from './coral-body.js?v=576';
+import { drawSeaOtter, drawShells } from './sea-otter-body.js?v=576';
+import { drawOctopus, drawOctopuses, octoUnder } from './octopus-body.js?v=576';
+import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=576';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
 // La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.
@@ -128,8 +128,8 @@ let up = false;                                                              // 
 const shadow = (ctx, x, y, rx, ry, a = 0.2) => { if (up || sear.sink) return; ctx.fillStyle = `rgba(0,0,0,${a})`; pxOval(ctx, x, y, rx, ry); };
 
 // Cuánto ocupa cada una a lo ancho (en casillas), para acomodar a las que están quietas en el mismo lugar.
-const WIDE = { octopus: 0.7, seaotter: 1.05, seal: 1.05, penguin: 0.42, polar: 1.25, parrot: 0.34, toucan: 0.4, sloth: 0.7, heron: 0.4, monkey: 0.34, owl: 0.32, eagle: 0.42, vulture: 0.4, duck: 0.46, frog: 0.36, swallow: 0.28, scorpion: 0.4, chameleon: 0.28, hedgehog: 0.42, mole: 0.42, crab: 0.42, turtle: 0.62, tortoise: 0.5, jaguar: 0.85, anteater: 0.95, stranded: 0.5, bat: 0.4, caiman: 1.3 };
-const TALL = { octopus: 0.5, seaotter: 0.36, seal: 0.34, penguin: 0.5, polar: 0.6, parrot: 0.5, toucan: 0.4, sloth: 0.6, heron: 0.75, monkey: 0.42, owl: 0.4, eagle: 0.42, vulture: 0.42, duck: 0.28, frog: 0.24, swallow: 0.2, scorpion: 0.24, chameleon: 0.26, hedgehog: 0.36, mole: 0.24, crab: 0.22, turtle: 0.26, tortoise: 0.26, jaguar: 0.45, anteater: 0.42, stranded: 0.2, bat: 0.26, caiman: 0.3 };
+const WIDE = { octopus: 0.7, seaotter: 0.83, seal: 0.91, penguin: 0.42, polar: 1.25, parrot: 0.34, toucan: 0.33, sloth: 0.54, heron: 0.27, monkey: 0.34, owl: 0.24, eagle: 0.42, vulture: 0.4, duck: 0.46, frog: 0.29, swallow: 0.21, scorpion: 0.26, chameleon: 0.24, hedgehog: 0.24, mole: 0.28, crab: 0.42, turtle: 0.62, tortoise: 0.39, jaguar: 1.08, anteater: 0.95, stranded: 0.5, bat: 0.26, caiman: 1.57 };
+const TALL = { octopus: 0.5, seaotter: 0.28, seal: 0.29, penguin: 0.5, polar: 0.6, parrot: 0.5, toucan: 0.33, sloth: 0.46, heron: 0.51, monkey: 0.42, owl: 0.3, eagle: 0.42, vulture: 0.42, duck: 0.28, frog: 0.19, swallow: 0.15, scorpion: 0.15, chameleon: 0.22, hedgehog: 0.2, mole: 0.16, crab: 0.22, turtle: 0.26, tortoise: 0.2, jaguar: 0.57, anteater: 0.42, stranded: 0.2, bat: 0.17, caiman: 0.36 };
 // Los pichones de un nido: uno al lado del otro en el hueco, hundidos hasta que el borde de adelante les tapa las patas y la panza.
 const inNest = (grid, c) => c.young && (c.k === 'swallow' ? c.inNest && c.s === 'roost' && grid.swallowNests?.[c.nest] : c.nest && NESTS[c.k] && c.home >= 0);
 const atHome = c => c.k === 'owl' && c.s === 'roost' && !c.floater;       // el búho duerme al lado de su nido: se lo ve entero
@@ -169,9 +169,9 @@ function spreadStill(grid, list, timeMs, cam, vw, vh) {
 export const isAir = c => !!c.aloft || (c.k === 'tortoise' && (c.z ?? 0) > 0.05) || (c.k === 'heron' && (c.z ?? 0) > 0.3) || c.k === 'parrot' || c.k === 'toucan' || ((c.k === 'monkey' || c.k === 'jaguar' || c.k === 'sloth') && (c.z > 0.3 || (c.k === 'sloth' && !!c.climb))) || (c.k === 'jaguar' && !!c.cp && c.cp !== 'go' && c.cp !== 'land') || c.k === 'owl' || c.k === 'bat' || c.k === 'eagle' || c.k === 'swallow' || (c.k === 'vulture' && c.s !== 'eat' && c.s !== 'wait') || (c.k === 'duck' && (!!c.flock || c.z > 0.25));
 const last = { ground: 0, air: 0, farm: 0 };
 const FAR = 1.4;
-// Tamaño de cada especie respecto del dibujo (mismo píxel que la vaca y el zorro): un cangrejo es del largo de un ratón,
-// una rana más chica que un pato, el pato más chico que un zorro, el jaguar más chico que una vaca.
-export const SIZE = { octopus: 0.8, seaotter: 0.84, urchin: 0.62, clam: 0.55, coral: 0.8, orca: 1.1, seal: 0.95, penguin: 0.62, polar: 1.15, parrot: 0.75, toucan: 0.75, sloth: 0.8, scorpion: 0.5, chameleon: 0.38, hedgehog: 0.6, mole: 0.62, crab: 0.5, frog: 0.65, duck: 0.8, swallow: 0.75, monkey: 0.75, jaguar: 0.85, anteater: 0.75, turtle: 0.9, tortoise: 0.8, caiman: 0.95 };                                                          // de lejos, un poco más grandes (como los animales grandes)
+// Tamaño de cada especie respecto del dibujo (mismo píxel que la vaca y el zorro): la rana entra en la
+// mano, el erizo y el escorpión son más chicos que un conejo, el jaguar más largo que un lobo. La fila completa: herramientas/fauna/fila.mjs.
+export const SIZE = { octopus: 0.8, seaotter: 0.66, urchin: 0.62, clam: 0.55, coral: 0.8, orca: 1.1, seal: 0.82, penguin: 0.62, polar: 1.15, parrot: 0.75, toucan: 0.62, sloth: 0.62, scorpion: 0.32, chameleon: 0.32, hedgehog: 0.34, mole: 0.42, crab: 0.5, frog: 0.52, duck: 0.8, swallow: 0.55, heron: 0.68, owl: 0.74, bat: 0.65, monkey: 0.75, jaguar: 1.08, anteater: 0.75, turtle: 0.9, tortoise: 0.62, caiman: 1.15 };                                                          // de lejos, un poco más grandes (como los animales grandes)
 const RIG = { fps: 30, pick: null, tick: 0 };
 // Inclinación del cuerpo según la pendiente del terreno hacia donde mira (solo los que van por el suelo): en la subida la
 // cabeza va más alta que la cola. Cambia de a poco, como el cuerpo que se acomoda.

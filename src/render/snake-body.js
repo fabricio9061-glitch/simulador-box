@@ -2,18 +2,18 @@
 // El cuerpo es una cadena que pasa por donde pasó la cabeza: las curvas quedan quietas contra el suelo y el cuerpo se desliza por ellas,
 // también cuando dobla, sube o baja. La víbora cornuda anda de costado, levantando el cuerpo en lazos; la boa va casi derecha y despacio.
 // Acá se arma la postura (los puntos del cuerpo) y se pinta: escamas, dibujo del lomo de cada una, cabeza con sus ojos, lengua y capuchón.
-import { px, put, bake, clamp } from './rig-kit.js?v=575';
-import { mix, shade } from './body.js?v=575';
-import { tones, dimOf } from './pixel-light.js?v=575';
+import { px, put, bake, clamp } from './rig-kit.js?v=576';
+import { mix, shade } from './body.js?v=576';
+import { tones, dimOf } from './pixel-light.js?v=576';
 import { SPECIES } from '../data/species.js';
 
 export const K = 2;                                                       // puntos finos por píxel de los demás animales
 const TILE = 32 * K;                                                      // una casilla, en puntos finos
 // len: largo de la adulta; r: medio grosor; amp, wave: alto y largo de las curvas; neck: el cuello; tail: qué parte es la cola en punta
 const FORM = {
-  snake: { len: 70, r: 2.5, amp: 4.8, wave: 27, neck: 0.8, tail: 0.3 },
-  viper: { len: 46, r: 3.4, amp: 6.5, wave: 24, neck: 0.6, tail: 0.18 },
-  cobra: { len: 88, r: 2.8, amp: 5.6, wave: 35, neck: 0.9, tail: 0.28 },
+  snake: { len: 52, r: 2, amp: 3.8, wave: 21, neck: 0.8, tail: 0.3 },
+  viper: { len: 36, r: 2.8, amp: 5.1, wave: 19, neck: 0.6, tail: 0.18 },
+  cobra: { len: 74, r: 2.5, amp: 4.9, wave: 30, neck: 0.9, tail: 0.28 },
   boa: { len: 118, r: 4.3, amp: 6.2, wave: 47, neck: 0.6, tail: 0.22 },
 };
 const N = 48;                                                             // puntos del cuerpo, de la cabeza (0) a la cola
