@@ -1,11 +1,11 @@
 // Tareas de los animales. Cada una es una pequeña máquina de estados:
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
 import { GOOD_NAMES } from '../../data/harvest.js';
-import { isSnake } from '../../data/snake-kinds.js?v=490';
+import { isSnake } from '../../data/snake-kinds.js?v=491';
 import { fruitFor, pickings, biteFruit, fruitName, juicy } from '../forage.js';
 import { openWay } from '../../world/height.js';
 import { nearestBurrow } from '../../world/burrows.js';
-import { unwelcome, notToSleep } from '../lodgers.js?v=490';
+import { unwelcome, notToSleep } from '../lodgers.js?v=491';
 import { WARREN_JOBS, burrowById, hideable, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
 // Las tareas de la madriguera viven en world/warren.js; acá se enganchan (se buscan al usarlas, no al cargar).
 const WJ = (k, label) => ({ label, start: (...a) => WARREN_JOBS[k].start?.(...a), step: (...a) => WARREN_JOBS[k].step(...a), end: (...a) => WARREN_JOBS[k].end?.(...a) });
@@ -17,7 +17,7 @@ import { ateCrop, attacked } from '../../world/den-trouble.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
-import { squeeze } from '../snakes.js?v=490';
+import { squeeze } from '../snakes.js?v=491';
 import { canBreed, conceive, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
@@ -57,7 +57,7 @@ import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, b
 import { HASTY, thirstDare } from '../dare.js';
 import { crossable, kindred } from '../../data/cerdoli.js';
 import { alonePlace, soloWish, LONER } from '../temper.js';
-import { engage, jolt } from '../../world/melee.js?v=490';
+import { engage, jolt } from '../../world/melee.js?v=491';
 // Lo que comen los del norte donde casi no hay pasto: el reno escarba con la mano para llegar al liquen, la liebre roe ramitas.
 const SNOW_FARE = { moose: 'Escarba la nieve y come ramitas tapadas', rabbit: 'Roe ramitas y brotes entre la nieve' };
 
@@ -305,8 +305,9 @@ export const JOBS = {
       const food = t.kind === 'carc' ? bodyFood(w, t.e) : spotFood(x, y);
       if (job.near || closeTo(w, e, food, 1.6)) {
         const r = closeIn(ctx, e, food, job);                            // hasta tenerlo en el hocico
+        if (r === 'no' && t.kind === 'carc') w.get(e, 'Brain').noCarc = { e: t.e, until: ctx.tick + 1500 };
         if (r !== 'there') return r === 'no' || ctx.tick > job.giveUpAt ? 'FAIL' : 'RUNNING';
-        if (t.kind === 'bug') { if (t.b.gone) return 'FAIL'; die(t.b, SPECIES[w.get(e, 'Species').id].name.toLowerCase()); n.hunger = Math.min(1, n.hunger + (t.b.k === 'worm' ? 0.04 : 0.02)); if (t.b.k === 'worm') { burst(t.b.x, t.b.y, 'soil', ctx.rng); count(ctx.grid, 'hozaLombriz'); } }
+        if (t.kind === 'bug') { if (t.b.gone) return 'FAIL'; die(t.b, SPECIES[w.get(e, 'Species').id].name.toLowerCase()); n.hunger = Math.min(1, n.hunger + (t.b.k === 'worm' ? 0.06 : 0.02)); if (t.b.k === 'worm') { burst(t.b.x, t.b.y, 'soil', ctx.rng); count(ctx.grid, 'hozaLombriz'); } }
         else if (t.kind === 'egg') {
           if (henOnEggs(ctx, e, t.e) === 'quit') return 'FAIL';           // la clueca lo echó a picotazos
           w.destroy(t.e); n.hunger = Math.min(1, n.hunger + 0.2); floatText(x, y - 0.6, '¡Se comió un huevo!', '#f2e8c8');
@@ -332,7 +333,7 @@ export const JOBS = {
       }
       if (ctx.tick > job.giveUpAt) return 'FAIL';
       if (ctx.tick >= job.repathAt || !w.get(e, 'Mover').path.length) {
-        if (!goTo(ctx, e, Math.floor(x), Math.floor(y), { maxNodes: 1500 })) return 'FAIL';
+        if (!goTo(ctx, e, Math.floor(x), Math.floor(y), { maxNodes: 1500 })) { if (t.kind === 'carc') w.get(e, 'Brain').noCarc = { e: t.e, until: ctx.tick + 1500 }; return 'FAIL'; }   // no hay por dónde llegar: que no lo intente una y otra vez mientras pasa hambre
         job.repathAt = ctx.tick + 30;
       }
       return 'RUNNING';
@@ -922,6 +923,8 @@ export const JOBS = {
         n.hunger = Math.min(1, n.hunger + 0.012); mn.hunger = Math.max(0.05, mn.hunger - 0.003);   // la leche le cuesta a la madre
         return n.hunger >= 0.97 ? 'DONE' : 'RUNNING';
       }
+      const mb = w.get(mom, 'Brain'), me = w.get(e, 'Position');
+      if (n.hunger < 0.4 && mb && !mb.asleep && Math.hypot(q.x - me.x, q.y - me.y) < 9) mb.hold = { until: tick + 20, label: 'Espera a su cría, que la llama con hambre', score: 0.95, face: e };   // la oye chillar y la espera: si ella sigue caminando, no la alcanza nunca
       if (tick >= job.repathAt) {
         if (!goTo(ctx, e, bx, by, { adjacent: true, maxNodes: 800 })) return 'FAIL';
         job.repathAt = tick + 20;

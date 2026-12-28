@@ -4,11 +4,11 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { spawnAnimal, lifeStage } from '../entities/spawn.js';
 import { inherit } from './genetics.js';
 import { breedBlock, stressedMother } from '../ai/vitality.js';
-import { radGenes, lost, sterile } from '../world/mutants.js?v=490';
+import { radGenes, lost, sterile } from '../world/mutants.js?v=491';
 import { teachYoung } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
 import { KIND as WARREN, residents, burrowOf } from '../world/warren.js';
-import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=490';
+import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=491';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, firstBreeder } from '../ai/territory.js';
 import { offspring } from '../data/cerdoli.js';
 
@@ -23,7 +23,7 @@ export function canBreed(w, e, tick) {
   if (h.hp < h.max * 0.7 || n.hunger < (SPECIES[w.get(e, 'Species').id].breedFed ?? 0.6) || n.energy < 0.3) return false;   // ratones y conejos crían sin estar llenos
   if ((w.get(e, 'Breeding')?.restUntil ?? 0) > tick) return false;
   if (w.has(e, 'Vital') && breedBlock(w, e)) return false;            // estrés de días, enfermo, muy rengo o vieja (ai/vitality.js)
-  if (!inSeason(SPECIES[w.get(e, 'Species').id], tick)) return false;   // los que tienen su época de celo
+  if (!inSeason(SPECIES[w.get(e, 'Species').id], tick, n)) return false;   // los que tienen su época de celo
   if (sterile(h, e)) return false;                                     // le quedó de la radiación
   if (crowded(w, e, tick)) return false;
   if (w.get(e, 'Species').id === 'meerkat' && w.get(e, 'Sex')?.sex === 'F' && !leads(w, e)) return false;   // en el grupo cría una sola: la que manda
@@ -52,21 +52,21 @@ export function roomForBaby(w, e, tick) {
 // ¿Viene comiendo bien estos días? (su cuerpo lo sabe: no cuenta presas, siente si está fuerte para criar)
 export const wellFed = (n, sp) => (n?.cond ?? n?.hunger ?? 1) >= (sp?.condNeeded ?? 0);
 // ¿Es su época? Los que tienen época de celo, solo en ella.
-export const inSeason = (sp, tick) => !sp.mateSeasons || sp.mateSeasons.includes(phaseOf(tick));
+export const inSeason = (sp, tick, n = null) => !sp.mateSeasons || sp.mateSeasons.includes(phaseOf(tick)) || (sp.offFed != null && (n?.cond ?? 0) > sp.offFed);
 // En celo: hembra adulta, sana, comida y descansada, en su época (lo que dice su olor; ai/smell.js).
 export function inHeat(w, e, tick) {
   if (w.get(e, 'Sex')?.sex !== 'F' || w.has(e, 'Pregnancy') || !w.has(e, 'Health') || lifeStage(w, e) !== 'adult') return false;
   const sp = SPECIES[w.get(e, 'Species').id], h = w.get(e, 'Health'), n = w.get(e, 'Needs');
   if (h.hp < h.max * 0.7 || n.hunger < (sp.breedFed ?? 0.6) || n.energy < 0.3 || (w.get(e, 'Breeding')?.restUntil ?? 0) > tick) return false;
   if (NEST_ZONE[w.get(e, 'Species').id] && crowded(w, e, tick)) return false;   // la ratona sin lugar para su nido no entra en celo
-  return inSeason(sp, tick) && (!sp.condNeeded || wellFed(n, sp));
+  return inSeason(sp, tick, n) && (!sp.condNeeded || wellFed(n, sp));
 }
 // En celo (el macho): adulto, sano, comido y descansado, en su época. Lo siente su cuerpo: sale a buscar hembra.
 export function rutting(w, e, tick) {
   if (w.get(e, 'Sex')?.sex !== 'M' || !w.has(e, 'Health') || lifeStage(w, e) !== 'adult') return false;
   const sp = SPECIES[w.get(e, 'Species').id], h = w.get(e, 'Health'), n = w.get(e, 'Needs');
   if (h.hp < h.max * 0.7 || n.hunger < (sp.breedFed ?? 0.6) || n.energy < 0.3 || (w.get(e, 'Breeding')?.restUntil ?? 0) > tick) return false;
-  return inSeason(sp, tick) && (!sp.condNeeded || wellFed(n, sp));
+  return inSeason(sp, tick, n) && (!sp.condNeeded || wellFed(n, sp));
 }
 // ¿Le falta lugar para criar? Lo sabe por lo que vive, no por una cuenta:
 // · conejos y ratones: si en su madriguera no hay lugar para la cría (vive ahí: lo ve). Si no da abasto, primero cava otra.

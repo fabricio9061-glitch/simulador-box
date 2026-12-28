@@ -14,9 +14,9 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { BIOMES, FIRST_LAND } from './biomes.js';
 import { coldAt } from './frost.js';
-import { COLD, canopy, freezing, heatSay, pace, warmOf } from './cold-blood.js?v=490';
+import { COLD, canopy, freezing, heatSay, pace, warmOf } from './cold-blood.js?v=491';
 import { burst } from '../core/fx.js';
-import { YEAR, phaseOf } from '../core/calendar.js?v=490';
+import { YEAR, phaseOf } from '../core/calendar.js?v=491';
 import { fed } from './vitals.js';
 import { groundVia, lineDry } from './ground-path.js';
 import { goingHome, homeward, rateAt } from './habitat.js';
@@ -142,11 +142,11 @@ function shoot(grid, rng, o, tick) {
 }
 
 // ---- los otros ----
-const season = tick => phaseOf(tick) <= 1;
-const ready = (o, env) => !o.young && o.bredYear !== env.year && (o.vf ?? 0) > 0.45 && !breedBlockC(o);
+const season = tick => phaseOf(tick) <= 2, AGAIN = 2.5 * DAY;                 // las de verdad ponen varias veces por año; entre puesta y puesta, se reponen
+const ready = (o, env) => !o.young && env.tick > (o.againAt ?? 0) && (o.vf ?? 0) > 0.45 && !breedBlockC(o);
 const willing = (f, env, tick) => f.sex === 'F' && ready(f, env) && f.preg == null && tick > (f.noT ?? 0);
 function findBride(grid, o, env, tick) {
-  if (!season(tick)) return null; let best = null, bd = 26;
+  if (!season(tick)) return null; let best = null, bd = 60;                // en celo camina lejos: baja al suelo y cruza el campo hasta dar con una hembra
   for (const f of others(grid, o)) if (willing(f, env, tick) && o.no !== f.e && f.s !== 'court') { const d = Math.hypot(f.x - o.x, f.y - o.y); if (d < bd) { bd = d; best = f; } }
   return best;
 }
@@ -160,7 +160,7 @@ function finish(grid, rng, o, env, tick) {                                // ter
     const dx = lose.x - win.x || 1, dy = lose.y - win.y, d = Math.hypot(dx, dy) || 1; leave(grid, lose, pick(grid, rng, lose, lose.x + dx / d * 5, lose.y + dy / d * 5, 5, tick)); return;
   }
   const m = o.sex === 'M' ? o : f, h = m === o ? f : o;
-  if (rng() < 0.4 + 0.5 * (m.vf ?? 0.5)) { m.bredYear = h.bredYear = env.year; h.preg = tick; h.mate = m; tallyMove(grid, 'camaleonPareja'); } else { m.no = h.e; h.noT = tick + 600; }
+  if (rng() < 0.4 + 0.5 * (m.vf ?? 0.5)) { m.againAt = tick + 0.6 * DAY; h.againAt = tick + CARRY + AGAIN; h.preg = tick; h.mate = m; tallyMove(grid, 'camaleonPareja'); } else { m.no = h.e; h.noT = tick + 600; }
   halt(m, 60); halt(h, 90);
 }
 function lookAround(grid, rng, o, env, tick) {                            // ¿hay otro camaleón a la vista?
@@ -282,7 +282,7 @@ export function chameleonDay(grid, rng, list, tick, env, cs) {
   for (const c of all) if (c.young) { if ((c.vf ?? 0) > 0.3) c.sz = Math.min(1, Math.round(((c.sz ?? 0.35) + 0.65 * DAY / GROW) * 100) / 100); if (c.sz >= 0.95) c.young = false; }
   const N = cs.chamNests ?? [];
   for (const q of N) if (tick - q.at > HATCH) {
-    q.gone = true; const live = Math.min(1 + Math.floor(rng() * 3), Math.max(0, 14 - all.length)); if (!live) continue;
+    q.gone = true; const live = 1 + Math.floor(rng() * 2 + Math.min(1, (q.n ?? 20) / 30));   // de todos los huevos, las pocas crías que pasan los primeros días
     for (let k = 0; k < live; k++) list.push(newChameleon(rng() < 0.5 ? 'M' : 'F', q.x + (k - 1) * 0.14, q.y, rng, { sz: 0.35, young: true, tone: 'kid', vf: 0.75, born: tick, ...(q.par ? { par: q.par } : {}) }));
     burst(q.x, q.y, 'soil', rng); tallyMove(grid, 'camaleonNace'); news ??= 'Salieron camaleones chiquitos de un pozo en la tierra';
   }

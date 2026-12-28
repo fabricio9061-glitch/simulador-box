@@ -1,5 +1,5 @@
 import { SPECIES } from '../data/species.js';
-import { SNAKES } from '../data/snake-kinds.js?v=490';
+import { SNAKES } from '../data/snake-kinds.js?v=491';
 import { canBreed } from '../systems/reproduction.js';
 import { GAME, huntingNow } from '../world/hunting.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -251,7 +251,7 @@ export function mateNear(w, e, tick) {
     && (id !== 'human' || w.get(e, 'Family')?.partner === o)          // los aldeanos, solo con su pareja
     && (id === 'human' || w.has(e, 'Livestock') || (!kin(w, e, o) && !((no?.[o] ?? 0) > tick)));   // no con su madre, hija o hermana (se reconocen)
   const ok = o => fit(o, w.get(o, 'Species').id === id);
-  return nearest(w, e, sp.sight * 2, ok)
+  return nearest(w, e, Math.max(sp.sight * 2, w.has(e, 'Livestock') ? 0 : sp.trail ?? 0), ok)   // trail: el que en celo sigue rastros de lejos (la víbora, el macho de suricata que visita a otros grupos)
     ?? (id === 'human' || w.has(e, 'Livestock') ? null : scentedMate(w, e, tick, ok))   // si no la ve: la que le trajo el viento (el olor de su celo)
     ?? (CROSSES.has(id) ? cousinNear(w, e, id, sp, tick, fit) : null);
 }

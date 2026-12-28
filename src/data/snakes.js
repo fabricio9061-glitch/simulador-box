@@ -12,7 +12,7 @@ Object.assign(base, {
 });
 SPECIES.viper = {
   ...base, name: 'Víbora cornuda', names: { M: 'Víbora cornuda macho', F: 'Víbora cornuda', youngM: 'Viborita', youngF: 'Viborita' }, scale: 0.44, walk: 0.026, run: 0.06,
-  thirstDays: 20, hungerDays: 14, maxHp: 16, maxAgeDays: 110, nocturnal: true, sight: 5, meat: 2, attack: 16, prey: ['mouse'], preyYoung: ['rabbit', 'meerkat'], eatsEggs: false, stealth: 0.3, strike: 1.5, meal: 1.2,
+  thirstDays: 20, hungerDays: 14, maxHp: 16, maxAgeDays: 110, nocturnal: true, sight: 5, trail: 45, meat: 2, attack: 16, prey: ['mouse'], preyYoung: ['rabbit', 'meerkat'], eatsEggs: false, stealth: 0.3, strike: 1.5, meal: 1.2,
   swims: false, burySand: true, litter: [2, 3], colors: ['#c9a468', '#d1ae76', '#bd955c', '#d8b988'], spot: '#8a6238',   // el agua la saca de lo que come
 };
 SPECIES.cobra = {
