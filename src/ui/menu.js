@@ -1,16 +1,16 @@
 // Menús del juego: el principal (al abrir), el de pausa (engranaje o Esc), mundo nuevo, mis mundos y opciones.
 // Este módulo solo dibuja y avisa; lo que pasa con la partida lo hace main.js con lo que recibe en `ui`.
-import { iconURL } from './icons.js?v=540';
-import { LANGS, langNow } from '../core/lang.js?v=540';
-import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=540';
-import { ON_BIG } from './annals.js?v=540';
-import { dayText } from '../core/calendar.js?v=540';
-import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress, old } from '../core/achievements.js?v=540';
-import { medal } from './medals.js?v=540';
-import { list, get, newest, nameFor } from '../core/worlds.js?v=540';
-import { makeIsland, floodIsland, drawIsland } from './island-map.js?v=540';
-import { startPic, PIC_W, PIC_H } from './start-pics.js?v=540';
-import { arenaScreen } from './arena-menu.js?v=540';
+import { iconURL } from './icons.js?v=541';
+import { LANGS, langNow } from '../core/lang.js?v=541';
+import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=541';
+import { ON_BIG } from './annals.js?v=541';
+import { dayText } from '../core/calendar.js?v=541';
+import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress, old } from '../core/achievements.js?v=541';
+import { medal } from './medals.js?v=541';
+import { list, get, newest, nameFor } from '../core/worlds.js?v=541';
+import { makeIsland, floodIsland, drawIsland } from './island-map.js?v=541';
+import { startPic, PIC_W, PIC_H } from './start-pics.js?v=541';
+import { arenaScreen } from './arena-menu.js?v=541';
 
 const TOUCH = matchMedia('(pointer:coarse)');
 const FULL = matchMedia('(max-width:700px),(max-height:520px)');              // en el celular los menús ocupan la pantalla entera
@@ -221,7 +221,7 @@ export function buildMenu(el, ui) {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.go) go(b.dataset.go);
-    else if (b.dataset.ar || b.dataset.unit) { if (arena.tap(b)) { const q = b.dataset.unit ? `[data-unit="${b.dataset.unit}"]` : `[data-ar="${b.dataset.ar}"]${b.dataset.s ? `[data-s="${b.dataset.s}"]` : ''}${b.dataset.i ? `[data-i="${b.dataset.i}"]` : ''}`; show('arena', false); el.querySelector(q)?.focus({ preventScroll: true, focusVisible: false }); } }
+    else if (b.dataset.ar || b.dataset.unit) { if (arena.tap(b)) { const q = b.dataset.unit ? `[data-unit="${b.dataset.unit}"]` : `[data-ar="${b.dataset.ar}"]${b.dataset.s ? `[data-s="${b.dataset.s}"]` : ''}${b.dataset.i ? `[data-i="${b.dataset.i}"]` : ''}`; show('arena', false); el.querySelector(q)?.focus({ preventScroll: true, focusVisible: false }); if (b.dataset.ar === 'names') el.querySelector('.names input')?.focus(); } }
     else if (b.dataset.tab) { tab = b.dataset.tab; show('options', false); el.querySelector('.mopts').scrollTop = 0; }
     else if (b.dataset.sw) {
       const k = b.dataset.sw;
@@ -242,6 +242,7 @@ export function buildMenu(el, ui) {
   el.addEventListener('input', e => {
     const t = e.target, text = (id, v) => { el.querySelector(id).textContent = v; };
     if (t.dataset.n) arena.typed(t, el);
+    else if (t.dataset.nm) arena.named(t, el);
     else if (t.id === 'mname') draft.name = t.value;
     else if (t.id === 'mseed') setSeed(parseInt(t.value, 10) || 0, true);
     else if (t.id === 'mrename') { if (t.value.trim()) ui.onRename(t.value.trim()); }
@@ -258,6 +259,7 @@ export function buildMenu(el, ui) {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') e.preventDefault();
     if (e.key === 'Escape') { e.preventDefault(); if (screen !== 'wait') back(); return; }
     if (e.key === 'Enter' && e.target.id === 'mseed') { preview(); return; }
+    if (e.key === 'Enter' && e.target.dataset.nm) { const next = e.target.nextElementSibling; e.preventDefault(); if (next) next.focus(); else e.target.blur(); return; }   // Enter pasa al nombre que sigue
     const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
     if (step && e.target.tagName !== 'INPUT') {
       const all = [...el.querySelectorAll('button')], i = all.indexOf(document.activeElement);
