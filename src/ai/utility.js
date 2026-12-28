@@ -49,6 +49,7 @@ import { social, suckling, shelterReason, rivalNear, playmateNear, shelterAt } f
 import { warrenOptions, safeInside, refuge, isBurrower } from '../world/warren.js';
 import { scentTrail } from './smell.js';
 import { vitalScores, elderWater } from './vitality.js';
+import { sickScores } from '../world/sick-ways.js';
 import { hotNow } from '../world/climate.js';
 import { pullHome } from '../world/body-heat.js?v=563';
 import { KEEP, myKill } from './larder.js';
@@ -229,6 +230,7 @@ function options(ctx, e) {
       o.Sleep = Math.max(o.Sleep, 1.05);
     }
   }
+  sickScores(ctx, e, o);                                          // con la peste: lo que deja de hacer cada uno (world/sick-ways.js)
   return o;
 }
 

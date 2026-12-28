@@ -149,6 +149,7 @@ import { drawChart, chartIndex, GROUPS } from './render/chart.js?v=563';
 import { FOODWEB, CAUSE, FISH_ID } from './data/foodweb.js';
 import { foodWord, waterWord, restWord } from './ai/need-words.js';
 import { needsSystem } from './systems/needs.js';
+import { plagueRows } from './world/sick-ways.js';
 import { ILLS, vitalitySystem, vitalText, vitalOf, vitalThought, hasBody } from './ai/vitality.js';
 import { socialText, rankSystem } from './ai/herd.js';
 import { movingSystem } from './ai/moving.js';
@@ -1421,7 +1422,7 @@ const LIFE = {
 function stateTags(e, ga, { cold = null, heat = null, asleep = false, venom = 0, rad = false, felt = null, salt = 0 } = {}) {
   const tick = clock.tick, get = c => e != null ? world.get(e, c) : null, sick = get('Sick'), mood = get('Mood'), g = get('Grief'), v = e != null ? vitalOf(world, e) : null, stress = mood?.stress ?? v?.stress ?? 0, out = [];
   if (sick) out.push(tag(`${ga('Enfermo', 'Enferma')}: ${sickLabel(sick)}${sick.treatedUntil > tick ? ' · tratado' : ''}`, 'red', stateURL(statesOf(sick, null, tick)[0])));
-  if (v?.ill) out.push(tag(`${ga('Enfermo', 'Enferma')}: ${illName(v.ill)}`, 'red', stateURL(v.ill.k)));
+  if (v?.ill) out.push(tag(`${ga('Enfermo', 'Enferma')}: ${illName(v.ill)} ${Math.round(v.ill.sev * 100)}%`, 'red', stateURL(v.ill.k)));
   if (e != null && luckOf(world, e)) out.push(luckOf(world, e) > 0 ? tag(ga('Bendecido', 'Bendecida'), 'gold', stateURL('suerte')) : tag(ga('Maldito', 'Maldita'), 'red', stateURL('malasuerte')));
   if (e != null && backOf(world, world.get(e, 'Critter') ?? e)) out.push(tag('Volvió de la muerte', 'gold', stateURL('volvio')));
   if (e != null && pestProof(world, e, tick)) out.push(tag('Inmune a la peste', 'green', stateURL('tratado')));
@@ -1448,7 +1449,7 @@ function moodSec(e, female, extra = '', felt = null) {
   const why = vit?.why && stv > 0.25 ? (female ? vit.why.replace(/^lo /, 'la ').replace('está enfermo', 'está enferma').replace('está solo', 'está sola') : vit.why) : '';
   const vt = e != null ? vitalText(world, e, clock.tick) : '';
   const sum = `${felt ? `${felt.word}: ${felt.why}` : calmWord(stv, ga)}${why && !felt ? ` · ${why}` : ''}${vit?.injury ? ` · ${ga('lastimado', 'lastimada')}` : ''}${vit?.ill ? ` · ${ga('enfermo', 'enferma')}` : ''}`;
-  const html = `${feltRow(felt)}${vit ? `${nerves(stv, ga)}${why ? row('tense', why, 'Ahora:') : ''}${vit.injury ? stat('Herida', vit.injury.sev, '#e0a060') : ''}${vit.ill ? stat('Enfermedad', vit.ill.sev, '#c05050') : ''}` : ''}
+  const html = `${feltRow(felt)}${vit ? `${nerves(stv, ga)}${why ? row('tense', why, 'Ahora:') : ''}${vit.injury ? stat('Herida', vit.injury.sev, '#e0a060') : ''}${vit.ill && vit.ill.k !== 'peste' ? stat('Enfermedad', vit.ill.sev, '#c05050') : ''}` : ''}
       ${vt ? rows(vit?.injury ? cardIcon('blood') : 'info', vt) : ''}${extra}${vit ? nervesWhy(ga) : vt || extra ? '' : row('calm', 'Sin heridas ni enfermedades')}`;
   return ['animo', 'Cómo se siente', sum, html, felt ? stateURL(felt.k) : stv >= 0.5 ? 'tense' : 'calm'];
 }
@@ -1456,6 +1457,10 @@ function moodSec(e, female, extra = '', felt = null) {
 function luckSec(x) {
   const L = luckRows(world, grid, x, clock.tick); if (!L.length) return null;
   const v = luckOf(world, x), others = L.at(-1); return sec('suerte', 'Su suerte', `${others[2]} ${others[1]}`, L.map(([ic, t, lab]) => row(ic, t, lab)).join(''), stateURL(v > 0 ? 'suerte' : 'malasuerte'));
+}
+// La peste: cómo va, qué le hace y cómo la pasa su especie (world/sick-ways.js).
+function plagueSec(e, fem) {
+  const L = e != null ? plagueRows(world, e, clock.tick, fem) : null; return L ? sec('peste', 'Su enfermedad', L.sum, stat('Peste', vitalOf(world, e).ill.sev, '#c05050') + L.rows.map(([ic, t, lab]) => row(ic, t, lab)).join(''), stateURL('peste')) : null;
 }
 // El que volvió de la muerte: qué le pasó y quién se alegra, le teme o desconfía (world/risen.js).
 function backSec(x, fem) {
@@ -1836,7 +1841,7 @@ function showPanel() {
   const cue = brain.hes && !brain.hes.cower && clock.tick < brain.hes.until ? 'duda entre dos cosas' : brain.air ? 'levanta el hocico y huele el viento' : brain.job?.type === 'Track' ? 'va con la nariz al suelo, siguiendo el rastro' : '';
   const sight = Math.round(sightOf(world, e, mind));
   const secs = [
-    moodSec(e, female, rows('info', lifeText(world, e, clock.tick)), felt),
+    plagueSec(e, female), moodSec(e, female, rows('info', lifeText(world, e, clock.tick)), felt),
     thinkSec({ say, plan, wants, cue, learnt: lessonsText(brain, clock.tick), more: voiceRows({ e }) }),
     backSec(e, female), luckSec(e), radSec(g.mut, h.scar, female),
     social2 || warren ? sec('grupo', 'Su grupo', (social2 || warren).split(/[:.]/)[0], `${rows('pals', social2)}${rows('home', warren)}`) : null,
@@ -2777,7 +2782,7 @@ function thingCard(t) {
     const plan = planText(o, tick), wants = critterWants(o, tick, clock.isNight), rel = [o.k === 'coral' ? coralSelf(o, tick) : '', o.k ? troopText(grid, o, tick) || whaleText(grid, o, tick) || orcaText(grid, o) || shoalText(grid, o, tick) || duckText(grid, o, tick) : '', o.k ? relationsText(o, grid.critters, tick) : '', o.k ? critterEthText(o, tick, grid.critters) : ''].filter(Boolean).join(' · ');
     const sight = Math.round(sightC(o, clock.isNight)), desc = c.body ? c.body.replace(/<[^>]+>/g, '') : '';
     c.secs = [
-      hasBody(o) || felt ? moodSec(hasBody(o) ? o.e : null, fem, '', felt) : null,
+      hasBody(o) ? plagueSec(o.e, fem) : null, hasBody(o) || felt ? moodSec(hasBody(o) ? o.e : null, fem, '', felt) : null,
       thinkSec({ say, plan, wants, cue: o.pose && tick < o.pose.until ? bodyText(o.pose) : '', learnt: lessonsText(o, tick), more: voiceRows({ c: o }) }),
       backSec(o, fem), luckSec(o), radSec(o.mut, o.scar, fem),
       rel ? sec('grupo', 'Su grupo', cap(rel.split(/[,;.·]/)[0]), rows('pals', rel)) : null,
