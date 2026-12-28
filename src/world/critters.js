@@ -2473,7 +2473,7 @@ function eaglePrey(grid, env, e) {
     const p = w.get(q, 'Position'), d = Math.hypot(p.x - e.x, p.y - e.y);
     if (d < bd) { bd = d; best = { q, id: 'carrion', x: p.x, y: p.y }; }
   }
-  if (!best && hungry) {                                                // si no, baja a pescar a un lago o al mar
+  if (hungry && (!best || best.id !== 'carrion' && (e.slips ?? 0) % 2)) {   // si no hay, o lo último se le escapó, baja a pescar a un lago o al mar
     const wt = nearestWater(grid, Math.floor(e.x), Math.floor(e.y), 30), L = wt && drinkableNear(grid, wt[0], wt[1]);
     let f = null, fd = 6;                                               // un pez de verdad, que nade en el agua baja (de lo hondo no lo ve)
     if (L) for (const c of grid.critters) if (c.k === 'pfish' && !c.gone && c.L === L.id && (c.sz ?? 1) >= 0.4 && !c.hide && grid.lakeRank[Math.floor(c.y) * grid.w + Math.floor(c.x)] <= 2) { const d = Math.hypot(c.x - wt[0], c.y - wt[1]); if (d < fd) { fd = d; f = c; } }

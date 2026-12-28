@@ -316,9 +316,10 @@ function alarm(w, grid, rng, o, tick, env) {
   for (const [d, m, sea, seen] of near) {
     const after = m.prey === o || m.prey?.c === o; if (!notices(w, o, seen, d, false)) continue;
     if (inDen(o)) { if (sea) scared(o, m.x, m.y, tick, hunterName(m), 0.2); return false; }      // en la cueva está a salvo: se mete más adentro
-    if (after ? d < 2.6 : d < (sea ? 1.2 : 0.9) * fleeScale(o, tick)) { octopusScare(grid, rng, o, m, tick); return true; }
-    if (o.cam) return sea; if (tick < (o.calm ?? 0) && (!sea || d > 2)) continue;   // el que anda cerca sin haberlo visto: después de un rato ve que no pasa nada
-    if (d < (sea ? 5 : 2.2) * fleeScale(o, tick)) { still(o, 90); o.cam = true; o.sv = 0; o.menace = sea ? 1 : 0; o.calm = tick + (sea ? 90 + Math.max(0, 0.6 - (o.vf ?? 1)) * 900 : 700);   // con hambre no se puede quedar duro todo el día
+    const idle = !after && (m.s === 'rest' || tick < (o.calm ?? 0) || (o.vf ?? 1) < 0.5);   // el mero que descansa o pasa de largo no es el que viene por él: se queda duro, no vuelve a la cueva cada vez
+    if (after ? d < 2.6 : d < (idle ? 0.5 : (sea ? 1.2 : 0.9) * fleeScale(o, tick))) { octopusScare(grid, rng, o, m, tick); return true; }
+    if (o.cam) return sea; if (tick < (o.calm ?? 0) && (!sea || d > (idle ? 0.8 : 2))) continue;   // el que anda cerca sin haberlo visto: después de un rato ve que no pasa nada
+    if (d < (sea ? (idle ? 2.5 : 5) : 2.2) * Math.min(1.3, fleeScale(o, tick))) { still(o, 90); o.cam = true; o.sv = 0; o.menace = sea ? 1 : 0; o.calm = tick + (sea ? 90 + Math.max(0, 0.6 - (o.vf ?? 1)) * 900 : 700);   // con hambre no se puede quedar duro todo el día
       scared(o, m.x, m.y, tick, hunterName(m), 0.3); return true; }   // se queda duro, del color del fondo
   }
   return false;
