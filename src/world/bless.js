@@ -16,10 +16,10 @@ import { lifeStage } from '../entities/spawn.js';
 import { mindOf, remember, perceives, bestMemory } from '../ai/mind.js';
 import { mindOfC, notices, attend, hasMind, dozing } from './critter-mind.js';
 import { kindred } from '../data/cerdoli.js';
-import { kin } from './brawl.js?v=550';
+import { kin } from './brawl.js?v=551';
 import { bond, opinion } from './social.js';
 import { nameOf } from './family.js';
-import { hourOf } from '../core/calendar.js?v=550';
+import { hourOf } from '../core/calendar.js?v=551';
 import { luckOf, luckTime, escapes } from './luck.js';
 import { arrivals } from './carried.js';
 
