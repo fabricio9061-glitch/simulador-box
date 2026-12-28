@@ -11,14 +11,16 @@ import { closeIn, muzzleOf, treeFood, bushFood, FEET } from '../reach.js';
 import { mindOf, dangerAt, remember } from '../mind.js';
 import { coverAt, shelterAt } from '../../world/animal-life.js';
 import { coldAt } from '../../world/frost.js';
-import { warmOf } from '../../world/cold-blood.js?v=497';
+import { warmOf } from '../../world/cold-blood.js?v=498';
 import { groupOf, rankOf, kin } from '../herd.js';
 import { vitalOf } from '../vitality.js';
 import { noteMark } from '../territory.js';
+import { trunkAt } from '../../world/monkeys.js';
 import { learnHunt } from '../learning.js';
 import { memoOf, count, hiddenKids, bondPal, treeBy, rubAt, takeLeaves, leafBy, findBite } from '../ethology.js';
 
 const TPD = TICKS_PER_DAY;
+const BACK = 0.42, FLANK = 0.4;                                          // del medio del tronco al del cuerpo: el oso parado, con el lomo apoyado; el jabalí, con el costado
 const goTo = (ctx, e, tx, ty, opts) => {
   const [x, y] = tileOf(ctx.w.get(e, 'Position'));
   const gates = ctx.w.get(e, 'Mover').gates ?? !!SPECIES[ctx.w.get(e, 'Species').id].opensGates;
@@ -202,8 +204,10 @@ export const ETHOLOGY_JOBS = {
     label: 'Va a rascarse contra un árbol',
     start(ctx, e, job) {
       const { w, grid } = ctx, [x, y] = tileOf(w.get(e, 'Position')), bear = w.get(e, 'Species').id === 'bear';
-      let i = bear ? treeBy(grid, x, y, 9, q => !!rubAt(grid, q)) : -1;   // prefieren los que ya usan los osos
-      if (i < 0) i = treeBy(grid, x, y, 9, () => true);
+      const no = mem(ctx, e).noRub, busy = new Set([...w.query('Brain')].filter(o => o !== e && w.get(o, 'Brain').job?.type === 'Rub').map(o => w.get(o, 'Brain').job.tree));   // uno por tronco
+      const free = q => !busy.has(q) && !(no && no.i === q && ctx.tick < no.until);
+      let i = bear ? treeBy(grid, x, y, 9, q => free(q) && !!rubAt(grid, q)) : -1;   // prefieren los que ya usan los osos
+      if (i < 0) i = treeBy(grid, x, y, 9, free);
       job.tree = i; job.t = 0;
       if (i < 0) { job.ok = false; return; }
       const tx = i % grid.w, ty = (i / grid.w) | 0;
@@ -212,22 +216,26 @@ export const ETHOLOGY_JOBS = {
     step(ctx, e, job) {
       const { w, tick, grid, rng } = ctx, b = w.get(e, 'Brain');
       if (!job.ok || !grid.tree[job.tree]) return 'FAIL';
-      if (walking(ctx, e)) return 'RUNNING';
-      const tx = job.tree % grid.w + 0.5, ty = ((job.tree / grid.w) | 0) + 0.5, bear = w.get(e, 'Species').id === 'bear', p = w.get(e, 'Position');
+      if (walking(ctx, e) && !job.near) return 'RUNNING';
+      const [tx, ty] = trunkAt(grid, job.tree), bear = w.get(e, 'Species').id === 'bear', p = w.get(e, 'Position');
+      // pegado al tronco, de costado: hasta tocarlo no se para ni empieza
+      const reach = (bear ? BACK : FLANK) * (w.get(e, 'Genes')?.size ?? 1), at = closeIn(ctx, e, { x: tx, y: ty, r: 0 }, job, { gap: reach - muzzleOf(w, e) });
+      if (at === 'going') { job.at = false; return 'RUNNING'; }
+      if (at === 'no' || Math.abs(Math.abs(tx - p.x) - reach) > 0.1 || Math.abs(p.y + FEET - ty) > 0.25) { if (!job.t) mem(ctx, e).noRub = { i: job.tree, until: tick + TPD }; return 'FAIL'; }   // no hay lugar al lado: la próxima, otro árbol
+      if (bear) p.face = tx > p.x ? -1 : 1;                                 // de espaldas al tronco
       if (!job.at) {
-        job.at = true; count(grid, bear ? 'rascaOso' : 'rascaJabali');
-        if (Math.abs(tx - p.x) > 0.05) p.face = bear ? (tx > p.x ? -1 : 1) : (tx > p.x ? 1 : -1);   // el oso, de espaldas al tronco
+        job.at = true; if (!job.t) count(grid, bear ? 'rascaOso' : 'rascaJabali');
         const r = bear && rubAt(grid, job.tree);
         if (r && r.e !== e) { job.rival = r.sex === w.get(e, 'Sex')?.sex; if (job.rival) noteMark(b, tx, ty, tick, r.e); remember(b, 'smell', Math.floor(tx), Math.floor(ty), tick, 0.5, 'bear'); }
       }
       job.label = bear ? 'Parado en dos patas, se rasca el lomo contra un árbol' : 'Se rasca contra un tronco para sacarse el barro';
       if (w.get(e, 'Sex')?.sex === 'F') job.label = job.label.replace('Parado', 'Parada');
-      if (job.t % 45 === 20) burst(tx, ty - 0.4, 'dust', rng);
+      if (job.t % 45 === 20) burst(tx, ty - 0.8, 'dust', rng);
       return ++job.t > (bear ? 170 : 100) ? 'DONE' : 'RUNNING';
     },
     end(ctx, e, job) {
       const { w, grid, tick } = ctx, M = mem(ctx, e), male = w.get(e, 'Sex')?.sex === 'M', bear = w.get(e, 'Species').id === 'bear';
-      if (!job.at) { M.rub = tick + 400; return; }
+      if (!job.t) { M.rub = tick + 400; return; }
       M.rub = days(ctx, 0.6, 1.1) + (bear && !male ? Math.round(1.3 * TPD) : 0);   // el macho casi el triple
       relax(w, e, 0.12);
       if (!bear) { w.get(e, 'Brain').mudUntil = tick; return; }

@@ -3,14 +3,14 @@
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
 import { tickNow } from '../ai/mind.js';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=497';
-import { isSnake } from '../data/snake-kinds.js?v=497';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=497';
-import { motion, recall, bake, now, blink, clamp } from './rig-kit.js?v=497';
-import { holdPose, posed } from './pose.js?v=497';
-import { babyScaled, chickPal } from './young.js?v=497';
-import { activity } from './rig.js?v=497';
-import { snakeCanvas } from './snake-body.js?v=497';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=498';
+import { isSnake } from '../data/snake-kinds.js?v=498';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=498';
+import { motion, recall, bake, now, blink, clamp } from './rig-kit.js?v=498';
+import { holdPose, posed } from './pose.js?v=498';
+import { babyScaled, chickPal } from './young.js?v=498';
+import { activity } from './rig.js?v=498';
+import { snakeCanvas } from './snake-body.js?v=498';
 import { SPECIES } from '../data/species.js';
 
 const CREAM = '#f1ead8';
@@ -328,7 +328,8 @@ B.bear = { W: 54, H: 32, hipX: -8, shX: 8, hipH: 9.6, shH: 10, r: [5, 5, 5.3, 5.
   legs: legs(-8, 8, { a: 3.4, c: 2, w: 4, w2: 3, paw: 4, m: 6 }, { a: 3.6, c: 1.8, w: 4, w2: 3, paw: 4, m: 5 }),
   gaits: { walk: { duty: 0.66, offs: [0, 0.5, 0.12, 0.62], stride: 5, lift: 1.2, bob: 0.6 }, run: GALLOP(9, 2.2, 1) },
   tail: { root: [-4.6, -1.5], n: 2, len: 1.2, w: [2, 2], rest: BE_TAIL.rest, k: 10, grav: 20 },
-  pose: poses(BE_TAIL, { head: [2, 1], walkHead: [3, 2], gy: 11, gf: 0.82, up: 2.35, upx: [2, -11], upHead: [1.5, -3], hand: [3, 5] }),
+  pose: { ...poses(BE_TAIL, { head: [2, 1], walkHead: [3, 2], gy: 11, gf: 0.82, up: 2.35, upx: [2, -11], upHead: [1.5, -3], hand: [3, 5] }),
+    rub: { h: 0.96, f: 2.35, dx: [2, -14.5], legs: 'rear', hand: [3.5, 5], head: [1.5, -3], snout: -0.45, tail: BE_TAIL.rest } },   // el lomo derecho, apoyado en el tronco
   head: head({ sk: [3.4, 3.2], sn: [1.9, 1, 3.2, 3.2, 2.2], tip: 0.72, nose: '#1c1516', nose2: false, ear: ['round', 1.7], earAt: [-1.8, -2.5], eye: [1.6, -0.5], eyeC: '#120d0c' }),
   pal: c => pal(c, { back: shade(c, 0.82), belly: shade(c, 0.86), muzzle: mix(c, '#d8b080', 0.55), near: c, limb2: shade(c, 0.84), far: shade(c, 0.62), paw: shade(c, 0.46), farPaw: shade(c, 0.38), ear: shade(c, 0.9), inEar: shade(c, 0.5), crown: c }) };
 
@@ -542,7 +543,7 @@ function patches(q, n, a, b) { const r = rng(q), S = []; for (let i = 0; i < n; 
 function streaks(q) { const r = rng(q), S = []; for (let j = 0; j < 2; j++) for (let i = 0; i < 5; i++) S.push([2 + i * 4.4 + j * 2 + r(), -0.5 + j * 0.62, 1.5, null]); return S; }   // el jabalí bebé: pintas claras en hileras
 function dots(q, n) { const r = rng(q), S = []; for (let i = 0; i < n; i++) S.push([3 + r() * 13, -0.55 + r() * 0.5, 0.5, null]); return S; }
 
-const MODE = { ...WOLF_MODE, tall: 'tall', mob: 'mob', held: 'held', snarl: 'bite', graze: 'graze', root: 'root', eat: 'browse', butt: 'butt', peck: 'peck', flat: 'flat', low: 'low', listen: 'listen', leap: 'leap', rear: 'rear', rub: 'rear', scrape: 'stand', lick: 'lick', reach: 'reach', crow: 'crow', proud: 'proud', wash: 'wash', sit: 'sit', glad: 'glad', bark: 'bark', arch: 'arch', dust: 'lie', feed: 'eat', lap: 'browse' };
+const MODE = { ...WOLF_MODE, tall: 'tall', mob: 'mob', held: 'held', snarl: 'bite', graze: 'graze', root: 'root', eat: 'browse', butt: 'butt', peck: 'peck', flat: 'flat', low: 'low', listen: 'listen', leap: 'leap', rear: 'rear', rub: 'rub', scrape: 'stand', lick: 'lick', reach: 'reach', crow: 'crow', proud: 'proud', wash: 'wash', sit: 'sit', glad: 'glad', bark: 'bark', arch: 'arch', dust: 'lie', feed: 'eat', lap: 'browse' };
 // El pelaje de invierno (world/winter-coat.js): '#rrggbb~n', de 1 a 8. Empieza por las patas, sigue por la cara y los flancos, y el
 // lomo es lo último: a medio mudar tiene manchas blancas.
 const WHITE = '#f4f5f4', SNOW_AT = { paw: 0, farPaw: 0, sock: 0, farSock: 0, limb2: 0.05, muzzle: 0.05, cheek: 0.15, belly: 0.1, limb: 0.2, near: 0.25, ear: 0.3, earFar: 0.3, inEar: 0.3, far: 0.3, crown: 0.35, head: 0.35, base: 0.4, back: 0.55 };
@@ -651,8 +652,8 @@ export function beastBody(e, o) {
   Bd.shut = mode === 'sleep' || mode === 'doze' || blink(s, t, 2, 6) || (ill?.k === 'mixo' && sick > 0.4 && Math.sin(t * 0.7 + s.q * 6) > -0.3);   // los ojos hinchados, casi cerrados
   Bd.earF = !(sick > 0.4) && now(s, 'ear', t, 2, 7, 0.25) >= 0;
   Bd.food = (sp === 'mouse' || sp === 'rabbit') && o.brain?.carry?.n > 0 && mode !== 'sleep' ? o.brain.carry.k : sp === 'bear' && o.brain?.litter > 0 ? 'litter' : act === 'lap' ? 'tongue' : null;   // lo que lleva a la despensa
-  const W = Math.ceil(D0.W * Math.max(k, 0.5)), H = Math.ceil((D0.H + (mode === 'rear' || (s.tallU ?? 0) > t ? 12 : 0)) * Math.max(k, 0.5));   // parado en dos patas no entra en el cuadro de siempre
-  if (mode === 'rear') s.tallU = t + 0.8;
+  const W = Math.ceil(D0.W * Math.max(k, 0.5)), H = Math.ceil((D0.H + (mode === 'rear' || mode === 'rub' || (s.tallU ?? 0) > t ? 12 : 0)) * Math.max(k, 0.5));   // parado en dos patas no entra en el cuadro de siempre
+  if (mode === 'rear' || mode === 'rub') s.tallU = t + 0.8;
   const mange = ill?.k === 'sarna' ? Math.round(sick * 6) : 0, grey = Math.round((V?.old ?? 0) * 4), dull = Math.round(sick * 3), mud = V?.mud ? 1 : 0;
   const key = bodyKey(Bd) + (Bd.tk ? Bd.tk.map(v => Math.round(v * (P.k ** 2) / 2)) + '|' : '') + (Bd.shut ? 1 : 0) + (Bd.earF ? 1 : 0) + (o.color ?? '') + (o.sex ?? '') + (Bd.food ?? '') + (Bd.collar ?? '') + mange;
   const look2 = `${o.color}|${grey}|${dull}|${mud}`;

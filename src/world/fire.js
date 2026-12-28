@@ -8,8 +8,8 @@ import { burnCritters } from './fire-life.js';
 import { B } from './biomes.js';
 import { DAMP } from './jungle.js';
 import { DAMP as SNOW_DAMP } from './frost.js';
-import { lowCactus, cactusState } from './cactus-fire.js?v=497';
-import { RUBBLE, leaveRuin, stub } from './ruins.js?v=497';
+import { lowCactus, cactusState } from './cactus-fire.js?v=498';
+import { RUBBLE, leaveRuin, stub } from './ruins.js?v=498';
 
 // Incendios: durante una tormenta eléctrica y con el bosque seco, puede caer un rayo sobre un árbol (o saltar una chispa del fogón a una choza). El fuego dura un rato en cada árbol,
 // salta a los árboles vecinos y, al apagarse, deja un tocón y el suelo quemado. La lluvia y la nieve lo apagan
@@ -43,7 +43,7 @@ export function structures(w, grid) {
   if (!w) return m;
   for (const e of w.query('Structure', 'Position')) {
     const st = w.get(e, 'Structure'), p = w.get(e, 'Position'), ax = Math.floor(p.x), ay = Math.floor(p.y);
-    const fireproof = FIREPROOF.has(st.kind) || !!st.hall || (st.kind === 'ruin' && (st.how !== 'old' || st.wear > RUBBLE || FIREPROOF.has(st.was) || st.was === 'hall')), stone = STONE.has(st.was ?? st.kind) || ((st.was ?? st.kind) === 'hut' && (st.level ?? 1) >= 3);
+    const fireproof = FIREPROOF.has(st.kind) || st.igloo || st.kind === 'igloo' || !!st.hall || (st.kind === 'ruin' && (st.how !== 'old' || st.wear > RUBBLE || FIREPROOF.has(st.was) || st.was === 'hall')), stone = STONE.has(st.was ?? st.kind) || ((st.was ?? st.kind) === 'hut' && (st.level ?? 1) >= 3);
     const s = { e, st, fireproof, stone, store: STORE.has(st.kind), ax, ay };
     const r = SMALL.has(st.kind) ? 0 : 1;
     for (let dy = -2 * r; dy <= 0; dy++) for (let dx = -r; dx <= r; dx++) if (grid.inside(ax + dx, ay + dy)) { const j = (ay + dy) * grid.w + ax + dx; if (!m.has(j) || (!dx && !dy)) m.set(j, s); }

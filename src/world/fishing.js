@@ -5,6 +5,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
 import { FARM } from './farm.js';
 import { findPath } from '../ai/pathfinding.js';
+import { isleTile } from './ice-isle.js';
 
 // Pesca y barcos. Cada casilla de agua tiene peces (0-4) que se reponen de a poco.
 // Los barcos son entidades que navegan solo por agua: la balsa por aguas bajas, el bote también por el océano.
@@ -73,11 +74,13 @@ export function waterNav(grid, kinds) {
 }
 
 // Pesca desde la orilla: casilla de aguas bajas con peces junto a tierra firme, cerca de (x, y).
+const beside = (grid, x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => grid.inside(x + dx, y + dy) && isleTile(grid.map, (y + dy) * grid.w + x + dx) && grid.passable(x + dx, y + dy));
 export function shoreSpot(grid, x, y, r = 22, bar = null) {      // bar: cuánto respeta el agua de otro reino (claims.js)
   let best = null, bd = Infinity;
   for (let ty = Math.max(1, y - r); ty <= Math.min(grid.h - 2, y + r); ty++) for (let tx = Math.max(1, x - r); tx <= Math.min(grid.w - 2, x + r); tx++) {
     const i = ty * grid.w + tx;
-    if (grid.map.bio[i] !== B.shallow || fishAt(grid, i) < 1) continue;
+    const open = grid.map.bio[i] !== B.shallow;                             // desde el borde de la isla de hielo se pesca en agua honda
+    if ((open && (!isWater(grid, tx, ty, [B.ocean, B.deep]) || !beside(grid, tx, ty))) || fishAt(grid, i) < 1) continue;
     let d = Math.hypot(tx - x, ty - y);
     if (d >= bd || (bar && (d += bar(i)) >= bd)) continue;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (grid.passable(tx + dx, ty + dy)) { best = { water: [tx, ty], land: [tx + dx, ty + dy] }; bd = d; break; }

@@ -1,9 +1,9 @@
 // Clima en pantalla: la lluvia y, sobre la tierra nevada, los copos que caen (el manto de nieve está en ground.js).
 import { coldAt } from '../world/frost.js';
 import { icyAt } from '../world/ice-sea.js';
-import { lampLit } from '../world/lamps.js?v=497';
-import { torchLights } from './torch.js?v=497';
-import { TILE } from './terrain-render.js?v=497';
+import { lampLit } from '../world/lamps.js?v=498';
+import { torchLights } from './torch.js?v=498';
+import { TILE } from './terrain-render.js?v=498';
 import { hash } from '../core/rng.js';
 import { outlined } from './sprites.js';
 import { burst } from '../core/fx.js';
@@ -47,7 +47,7 @@ export function drawNightLights(ctx, w, cam, tilePx, vw, vh, dark, t, tick = 0) 
   if (dark < 0.15) return;
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const e of w.query('Structure', 'Position')) {
-    const st = w.get(e, 'Structure'), k = st.hall ? 1.8 : st.kind === 'plaza' ? (st.lit ? 2 : 0) : (GLOW[st.kind] ?? 0) * (lampLit(st, tick) ? 1.55 : 1);   // el fogón, solo prendido
+    const st = w.get(e, 'Structure'), k = st.hall ? 1.8 : st.igloo ? (st.lit ? 0.55 : 0) : st.kind === 'plaza' ? (st.lit ? 2 : 0) : (GLOW[st.kind] ?? 0) * (lampLit(st, tick) ? 1.55 : 1);   // el fogón, solo prendido
     if (!k) continue;
     const p = w.get(e, 'Position'), x = cam.x + p.x * tilePx * cam.z, y = cam.y + (p.y - 0.2) * tilePx * cam.z;
     const r = tilePx * cam.z * 2.6 * k * (1 + Math.sin(t / 300 + e) * 0.04);                 // titila un poco
