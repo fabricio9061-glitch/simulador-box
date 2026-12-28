@@ -11,6 +11,7 @@
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
+import { tinyStep, tinyText } from './tiny-birth.js';
 import { hatch, hatchStep, tendStep, onTended, lastDry, hatchText } from './hatching.js';
 import { waveRun } from './wave-mind.js';
 import { strandedWhaleText } from './whaling.js?v=562';
@@ -305,6 +306,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
     if (c.nb && bornStep(c, tick)) continue;                             // está naciendo (critter-birth.js)
     if (c.lab && laborStep(grid, rng, c, tick, env)) continue;            // de parto
     if (c.egg && hatchStep(grid, c, tick)) continue;                     // saliendo del huevo (hatching.js)
+    if (c.em && c.k !== 'pfish' && c.k !== 'tadpole' && tinyStep(c, tick)) continue;   // los más chicos (tiny-birth.js)
     if (c.tend && tendStep(grid, rng, c, tick)) continue;                 // mirando nacer a los suyos
     if (drinkStep(grid, rng, c, tick, env)) continue;                  // yendo a tomar agua (o tomando)
     if (bodyPause(c, tick)) continue;                                   // dudando, duro de miedo u olfateando: no avanza
@@ -1916,7 +1918,7 @@ export function critterNear(grid, x, y, r = 0.8) {
   return best;
 }
 export function critterInfo(grid, best) {
-  const html = infoText(grid, best), now = html && (laborText(best, grid.tickNow ?? 0) ?? hatchText(best, grid.tickNow ?? 0) ?? iceExitDoing(best) ?? spoilsDoing(best) ?? temperDoing(best));     // peleando por la comida o esperando las sobras: eso va primero
+  const html = infoText(grid, best), now = html && (laborText(best, grid.tickNow ?? 0) ?? hatchText(best, grid.tickNow ?? 0) ?? tinyText(best, grid.tickNow ?? 0) ?? iceExitDoing(best) ?? spoilsDoing(best) ?? temperDoing(best));     // peleando por la comida o esperando las sobras: eso va primero
   return now ? html.replace(/(<\/strong>)[^·]*/, `$1${now} `) : html;
 }
 function infoText(grid, best) {

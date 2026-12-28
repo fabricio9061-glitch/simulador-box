@@ -139,6 +139,25 @@ function tidy(grid, out, box, keep, { rock, parts }, foreign, mates, home) {
   out.set(one);
 }
 
+// Delante de la boca de una cueva, de una osera o de una mina no se puede levantar nada, así que si el borde pasa por ahí queda un hueco. Si la
+// boca da para afuera se deja afuera y la muralla la rodea; si está casi toda adentro, el borde se corre un poco para terminar de encerrarla.
+function clearMouths(grid, out, rock, foreign, home) {
+  const W = grid.w, land = i => grid.inside(i % W, (i / W) | 0) && grid.terrainPassable(i % W, (i / W) | 0), seen = new Set(), around = [1, -1, W, -W, W + 1, W - 1, 1 - W, -1 - W];
+  const mouth = i => !rock[i] && land(i) && onCave(grid, i % W, (i / W) | 0); let cut = 0;
+  for (let s = 0; s < out.length; s++) {
+    if (!out[s] || seen.has(s) || !mouth(s)) continue;
+    const part = [s], edge = new Set(), rim = new Set(); seen.add(s);
+    for (const i of part) for (const d of around) { const j = i + d; if (seen.has(j) || !land(j) || rock[j]) continue; if (!out[j]) { edge.add(i); rim.add(j); } else if (mouth(j)) { seen.add(j); part.push(j); } }
+    if (!edge.size) continue;
+    if (edge.size * 3 <= part.length && ![...rim].some(j => foreign(j) || mouth(j))) for (const j of rim) out[j] = 1;
+    else { for (const i of part) out[i] = 0; cut++; }
+  }
+  if (!cut) return;
+  const one = new Uint8Array(out.length), q = [home]; one[home] = 1;         // lo que el corte dejó suelto no se amuralla
+  for (const i of q) for (const [dx, dy] of FOUR) { const x = i % W + dx, y = ((i / W) | 0) + dy, j = y * W + x; if (grid.inside(x, y) && out[j] && !one[j]) { one[j] = 1; q.push(j); } }
+  out.set(one);
+}
+
 const realmMates = (root, village) => allVillages(root).filter(t => t !== village && sameRealm(t, village) && t.walled && t.wallMask);
 export function townMask(w, grid, village, root = village) {
   const W = grid.w, H = grid.h, n = W * H, [cx, cy] = village.center, land = landField(grid, village.center, 60, village.id ?? 0), { D, prev } = land;
@@ -183,6 +202,7 @@ export function townMask(w, grid, village, root = village) {
   let mates = null;                                                          // lo que ya amurallaron los pueblos más viejos del mismo reino
   for (const t of allVillages(root)) if ((t.id ?? 0) < vid && sameRealm(t, village) && t.wallMask) { mates ??= new Uint8Array(n); const m = wallMask(grid, t); for (let i = 0; i < n; i++) if (m[i]) mates[i] = 1; }
   tidy(grid, out, [x0, y0, x1, y1], keep, cliffs, i => (foreign(i) ? !(mates && sameRealm(villageById(root, terr[i]), village)) : !mates && !!block[i]), mates, cy * W + cx);
+  clearMouths(grid, out, cliffs.rock, i => foreign(i) || !!mates?.[i], cy * W + cx);
   const kin = mates ? mates.slice() : new Uint8Array(n);                     // y los más nuevos: entre dos pueblos del mismo reino que se tocan no hay muralla, un solo contorno los rodea a los dos
   for (const t of realmMates(root, village)) { const m = wallMask(grid, t); for (let i = 0; i < n; i++) if (m[i] && !out[i]) kin[i] = 1; }
   return { m: out, box: [x0, y0, x1, y1], keep, open: i => !rock[i] && !kin[i] };
@@ -251,7 +271,8 @@ function mendWall(w, grid, village, root, tick) {
   }
   const { rock } = bigRock(grid);
   const gap = outline(grid, { m: mask, open: i => !rock[i] && !kin.some(m => m[i]), box: [0, 0, W - 1, grid.h - 1] }).filter(i => !ring.has(i) && grid.terrainPassable(i % W, (i / W) | 0));
-  if (!gap.length || gap.length > PATCH) { village.leakAt = tick + 8 * TICKS_PER_DAY; return made + planWalls(w, grid, village, root).n; }   // hay que trazarla de nuevo: no más de una vez cada tanto
+  const dead = village.wallTiles.some(i => onCave(grid, i % W, (i / W) | 0) && !rock[i]);   // trazada por la boca de una cueva (antes de clearMouths): con un remiendo no alcanza
+  if (!gap.length || gap.length > PATCH || dead) { village.leakAt = tick + 8 * TICKS_PER_DAY; return made + planWalls(w, grid, village, root).n; }   // hay que trazarla de nuevo: no más de una vez cada tanto
   for (const i of gap) if (lay(i)) village.wallTiles.push(i);
   return made;
 }

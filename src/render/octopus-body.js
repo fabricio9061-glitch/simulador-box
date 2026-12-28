@@ -3,6 +3,8 @@
 // · Gateando va con los brazos por delante y abiertos, tanteando; a chorro va para atrás: el manto adelante y los brazos juntos, a la rastra.
 // · El color dice cómo está: el del fondo si se esconde, rojo oscuro cuando caza, pelea o corteja, casi blanco del susto. Dormido, le cambia solo.
 // · En la cueva asoman la cabeza y la punta de dos brazos. Cada piedra, cada resto y cada huevo que se ve existe de verdad (octoDens).
+import { sinking } from './tiny-art.js?v=562';
+import { tinyStage } from '../world/tiny-birth.js';
 import { bake, put, origin, clamp, TAU } from './rig-kit.js?v=562';
 import { tones } from './pixel-light.js?v=562';
 import { critterRig, putRig } from './critter-rig.js?v=562';
@@ -125,10 +127,11 @@ export function drawOctopuses(ctx, grid, cam, vw, vh, picked, denPick, timeMs, R
     const [x, y] = at(c.rx, c.ry); if (!seen(x, y)) { c.rx = null; continue; }
     owns('critter', c); const floor = floorOf(grid, c);
     if (c === picked) { ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = P; if (inDen(c)) { ctx.beginPath(); ctx.ellipse(x, y, 10 * P, 7 * P, 0, 0, TAU); ctx.stroke(); } }
+    const em = c.em && tinyStage(c, grid.tickNow ?? 0); const [ex, ey] = em ? sinking(ctx, c, em, P, timeMs) : [0, 0];   // chiquito y casi transparente, baja al fondo (tiny-art.js)
     if (inDen(c) && !far) { let s = PEEK.get(c); if (!s) PEEK.set(c, s = { t: sec }); s.dt = clamp(sec - s.t, 0, 0.1); s.t = sec; drawPeek(ctx, c, x, y, P, s, sec, floor); continue; }
     if (inDen(c)) continue;
     const s2 = body * sizeOf(c); RIG.wet = true; RIG.floor = floor;
-    putRig(ctx, critterRig(c, c.rx, c.ry, 0, timeMs, RIG), x, y, s2, 1); RIG.wet = false;
+    putRig(ctx, critterRig(c, c.rx, c.ry, 0, timeMs, RIG), x + ex, y + ey, s2, 1); RIG.wet = false; ctx.globalAlpha = 1;
     if ((c.s === 'dig' || c.s === 'pull' || c.s === 'poke') && !far) for (let i = 0; i < 6; i++) { const u = (sec * 0.9 + i / 6) % 1, a = i * 1.05 + 0.4; ctx.fillStyle = `rgba(206,186,140,${((c.s === 'poke' ? 0.3 : 0.6) * (1 - u)).toFixed(2)})`; ctx.fillRect(Math.round(x + Math.cos(a) * (4 + u * 9) * P), Math.round(y + Math.sin(a) * (3 + u * 6) * P), 2 * P, P); }   // la arena que levanta
   }
   owns(null);

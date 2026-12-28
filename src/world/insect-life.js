@@ -4,6 +4,7 @@
 // · Mariposas: la hembra pone huevos en las flores; al día sale la oruga, que come, hace el capullo y sale mariposa.
 // · Moscas: crían en los cadáveres y en el estiércol del ganado.
 // Si a una especie se la comen toda (o el pasto y las flores no alcanzan), desaparece de la isla.
+import { hatchTiny } from './tiny-birth.js';
 import { hourOf } from '../core/calendar.js?v=562';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { packFlyHome } from './flies.js';
@@ -84,11 +85,11 @@ export function bugLifeStep(grid, rng, tick, h) {
     const k = e.k === 'butterfly' ? 'caterpillar' : e.k, crowd = have[k] / Math.max(1, room[k]);
     const n = Math.round(e.n * (crowd >= 1 ? 0.1 : 1 - crowd * 0.7));      // cuanto más lleno, menos sobreviven
     for (let q = 0; q < n; q++) {
-      const x = e.x + (rng() - 0.5) * 2, y = e.y + (rng() - 0.5) * 1.5;
+      const near = k === 'caterpillar' ? 0.35 : 0.5, x = e.x + (rng() - 0.5) * near, y = e.y + (rng() - 0.5) * near * 0.7;   // salen todos de la misma puesta, y después se reparten solos
       if (!grid.inside(Math.floor(x), Math.floor(y))) continue;
       const kid = h[k](x, y, e.c, tick, rng);
       if (e.par) kid.par = e.par;                                      // hereda el carácter de los padres (critter-mind.js)
-      bugs.push(kid); have[k]++;
+      bugs.push(hatchTiny(kid, tick, q)); have[k]++;
     }
   }
   if (bl.eggs.some(e => e.done)) bl.eggs = bl.eggs.filter(e => !e.done);
@@ -118,7 +119,7 @@ export function packBugs(grid) {
   const r = v => Math.round(v * 100) / 100;
   return {
     life: grid.bugLife ? { ...grid.bugLife, eggs: grid.bugLife.eggs.map(e => ({ ...e, x: r(e.x), y: r(e.y) })), flyEggs: (grid.bugLife.flyEggs ?? []).map(e => ({ ...e, x: r(e.x), y: r(e.y), home: e.home.t === 'shore' ? e.home : { t: 'carcass', e: -1 } })), beetleEggs: packBeetleEggs(grid.bugLife.beetleEggs) } : null,
-    list: (grid.bugs ?? []).filter(b => KEEP.has(b.k) && !b.gone).map(b => packCarried(b, { e: b.e, k: b.k, x: r(b.x), y: r(b.y), sex: b.sex, young: b.young || undefined, born: b.born, dies: b.dies, c: b.c, laid: b.laid || undefined, layAt: b.layAt,
+    list: (grid.bugs ?? []).filter(b => KEEP.has(b.k) && !b.gone).map(b => packCarried(b, { e: b.e, k: b.k, em: b.em ?? undefined, x: r(b.x), y: r(b.y), sex: b.sex, young: b.young || undefined, born: b.born, dies: b.dies, c: b.c, laid: b.laid || undefined, layAt: b.layAt,
       mi: b.mi, mem: b.mem && JSON.parse(JSON.stringify(b.mem)), age: b.age, agemax: b.agemax, vf: b.vf, vh: b.vh, home: b.k === 'fly' ? packFlyHome(b.home) : undefined, cross: b.cross ? { ...b.cross } : undefined, wt: b.s === 'float' ? b.wt : undefined, cold: b.cold ? Math.round(b.cold * 1000) / 1000 : undefined, sp: b.k === 'fly' && b.sp ? { ...b.sp } : undefined, ...(b.k === 'maggot' ? packMaggot(b) : b.k === 'beetle' ? packBeetle(b) : b.k === 'spider' ? packSpider(b) : b.k === 'dragonfly' || b.k === 'nymph' ? packDragon(b) : b.k === 'isoca' || b.k === 'torito' ? packTorito(b) : b.k === 'worm' ? packWorm(b) : null) })),   // sp: el esperma que guarda la hembra   // su carácter, lo que recuerda y su edad
   };
 }

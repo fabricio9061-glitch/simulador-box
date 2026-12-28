@@ -2,6 +2,8 @@
 // La nutria se ve casi siempre de costado y panza arriba, con la línea del agua a media altura: arriba quedan la cabeza clara, las manos
 // cortas sobre el pecho, la panza y los pies grandes; lo de abajo se ve apagado por el agua. Buceando se la ve desde arriba, como a la otra
 // nutria (from-above.js), más oscura y más gorda. En tierra camina arqueada.
+import { drawSettler } from './tiny-art.js?v=562';
+import { tinyStage } from '../world/tiny-birth.js';
 import { flesh, limb, voval } from './flesh.js?v=562';
 import { bake, now, blink, px, R, line } from './rig-kit.js?v=562';
 import { critterRig, putRig, putSunk } from './critter-rig.js?v=562';
@@ -137,6 +139,7 @@ export function drawShells(ctx, grid, cam, vw, vh, picked, timeMs) {
     owns('critter', c); c.rx = c.x; c.ry = c.y; c.rz = 0;
     const z = 0.55 + 0.45 * (c.sz ?? 1), hide = c.s === 'hide', far = t < 20, dot = (a, b, w, h, col, al = 0.85) => { ctx.fillStyle = sunk(col, al); ctx.fillRect(x + a * P, y + b * P, w * P, h * P); };
     if (c === picked) { ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = P; ctx.beginPath(); ctx.ellipse(x, y, 7 * P, 5.5 * P, 0, 0, 6.283); ctx.stroke(); }
+    ctx.globalAlpha = 1; const em = c.em && tinyStage(c, grid.tickNow ?? 0); if (em && drawSettler(ctx, c, em, x, y, P, timeMs)) continue;   // baja al fondo (tiny-art.js)
     if (c.k === 'urchin') {
       if (far) { dot(-1, -1, 2, 2, '#5f3782'); continue; }
       const sway = Math.sin(timeMs / 600 + (c.ph ?? 0) * 5) * 0.08, len = (hide ? 5.6 : 4.9) * z;
@@ -151,5 +154,5 @@ export function drawShells(ctx, grid, cam, vw, vh, picked, timeMs) {
       if (o) for (let i = 0; i < 2; i++) { const u = (timeMs / 1600 + i * 0.5 + (c.ph ?? 0)) % 1; ctx.fillStyle = `rgba(225,240,235,${(0.45 * (1 - u)).toFixed(2)})`; ctx.fillRect(x + (2 + Math.round(u * 4)) * P, y - (2 + Math.round(u * 3)) * P, P, P); }   // el agua que tira
     }
   }
-  owns(null);
+  ctx.globalAlpha = 1; owns(null);
 }
