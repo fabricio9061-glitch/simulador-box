@@ -6,9 +6,10 @@
 // · Pescan de día, cerca de la costa: peces chicos y krill. De noche duermen juntos. En la nieve, para ir más rápido, se tiran de panza.
 // · En el agua los cazan las orcas y los tiburones: toman velocidad y saltan arriba de un iceberg. Antes de volver a tirarse miran un buen rato.
 // Los de verdad y los osos polares viven en polos opuestos y nunca se ven; en esta isla sí.
+import { being } from './being.js';
 import { hatch } from './hatching.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=584';
+import { PD, YEAR } from '../core/calendar.js?v=585';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { frostTile } from './frost.js';
@@ -25,7 +26,7 @@ const DAY = TICKS_PER_DAY;
 const HATCH = 2.3 * DAY, GUARD = 1.4 * DAY, FLEDGE = 5 * DAY, CHILL = 0.35 * DAY;   // los huevos nacen, los dejan en la guardería, van al mar; cuánto aguantan sin nadie encima
 const WALK = 0.013, SLIDE = 0.03, CRUISE = 0.036, HUNT = 0.06, STONES = 9;
 const FISHING = { v: HUNT, reach: 0.4, odds: 0.45, cause: 'pingüino', kg: 0.6 };
-export const newPenguin = (sex, x, y, rng, extra = {}) => ({ k: 'penguin', x, y, z: 0, s: 'stand', t: Math.floor(rng() * 200), face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, sex, ph: rng() * 6, tx: x, ty: y, ...extra });
+export const newPenguin = (sex, x, y, rng, extra = {}) => (being({ k: 'penguin', x, y, z: 0, s: 'stand', t: Math.floor(rng() * 200), face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, sex, ph: rng() * 6, tx: x, ty: y, ...extra }));
 export const penguinRoom = grid => { const c = coldShore(grid); return Math.max(6, Math.min(24, Math.round((c.land.length + c.back.length) / 9))); };
 const nests = cs => (cs.penguinNests ??= []);
 export const nestOf = (cs, o) => (o.nid == null ? null : nests(cs).find(n => n.id === o.nid) ?? null);

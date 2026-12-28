@@ -10,7 +10,8 @@
 //   si hay vecinas y de seis o siete en tierra vacía: el dueño pidió que se reproduzcan menos, y 120 al empezar cada isla).
 // · Los frenan el hambre, un hongo que se contagia de una a otra, y los que cavan: en el Uruguay, zorrillos y peludos.
 // Decisiones del juego: la vida entera va en unos doce días; y los machos se empujan con el cuerno en la boca de la galería.
-import { hourOf } from '../core/calendar.js?v=584';
+import { being, plain } from './being.js';
+import { hourOf } from '../core/calendar.js?v=585';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die, mindOfC, scared } from './critter-mind.js';
@@ -42,10 +43,10 @@ export const buried = b => (b.k === 'isoca' && b.s !== 'out' && b.s !== 'back') 
 export const mound = b => (b.k === 'isoca' ? b.g >= DEEP && b.s !== 'pupa' : b.k === 'torito' && b.s === 'nest');
 
 const sexOf = rng => (rng() < 0.5 ? 'M' : 'F');
-export const newIsoca = (x, y, tick, rng, extra = {}) => ({ k: 'isoca', x, y, hx: x, hy: y, z: 0, s: 'under', g: 0, young: true, sex: sexOf(rng), sz: 0.85 + rng() * 0.3,
-  born: tick, dies: tick + 22 * DAY, t: Math.floor(rng() * 200), ph: rng() * 6, face: rng() < 0.5 ? -1 : 1, ...extra });
-export const newTorito = (x, y, tick, rng, extra = {}) => { const sex = extra.sex ?? sexOf(rng); return { k: 'torito', x, y, hx: x, hy: y, z: 0, s: 'under', sex, sz: (sex === 'M' ? 1 : 0.85) * (0.9 + rng() * 0.25),
-  born: tick, dies: tick + (3.5 + rng() * 2.5) * DAY, t: Math.floor(rng() * 60), ph: rng() * 6, face: rng() < 0.5 ? -1 : 1, ...extra }; };
+export const newIsoca = (x, y, tick, rng, extra = {}) => (being({ k: 'isoca', x, y, hx: x, hy: y, z: 0, s: 'under', g: 0, young: true, sex: sexOf(rng), sz: 0.85 + rng() * 0.3,
+  born: tick, dies: tick + 22 * DAY, t: Math.floor(rng() * 200), ph: rng() * 6, face: rng() < 0.5 ? -1 : 1, ...extra }));
+export const newTorito = (x, y, tick, rng, extra = {}) => { const sex = extra.sex ?? sexOf(rng); return being({ k: 'torito', x, y, hx: x, hy: y, z: 0, s: 'under', sex, sz: (sex === 'M' ? 1 : 0.85) * (0.9 + rng() * 0.25),
+  born: tick, dies: tick + (3.5 + rng() * 2.5) * DAY, t: Math.floor(rng() * 60), ph: rng() * 6, face: rng() < 0.5 ? -1 : 1, ...extra }); };
 
 // ---- quién está cerca (se arma una vez cada 20 ticks, para todos) ----
 let near = { at: -1, cells: new Map() };
@@ -147,10 +148,11 @@ export function duck(b, from, tick) {
 }
 // Terminó la transformación: es el mismo, ahora adulto. Espera bajo tierra a que llueva.
 function hatch(grid, rng, b, tick) {
-  const a = newTorito(b.hx, b.hy, tick, rng, { sex: b.sex }); delete a.x; delete a.y; delete a.ph; a.sz *= 0.75 + 0.25 * (b.sz ?? 1);
+  const a = newTorito(b.hx, b.hy, tick, rng, { sex: b.sex }); a.sz *= 0.75 + 0.25 * (b.sz ?? 1);
   for (const q of ['g', 'at', 'on', 'nib', 'to', 'moho']) b[q] = undefined;
-  if (b.agemax != null) b.agemax = tick - b.born + 7.5 * DAY; delete a.born;
-  Object.assign(b, a, { young: false, s: 'wait', at: tick + 2 * DAY, dies: tick + (5 + rng() * 2) * DAY, vf: 1 }); b.x = b.hx; b.y = b.hy; tallyMove(grid, 'toritoNace');
+  if (b.agemax != null) b.agemax = tick - b.born + 7.5 * DAY;
+  for (const [q, v] of Object.entries(plain(a))) if (v !== undefined && q !== 'x' && q !== 'y' && q !== 'ph' && q !== 'born') b[q] = v;   // (los que no trae quedan como estaban)
+  Object.assign(b, { young: false, s: 'wait', at: tick + 2 * DAY, dies: tick + (5 + rng() * 2) * DAY, vf: 1 }); b.x = b.hx; b.y = b.hy; tallyMove(grid, 'toritoNace');
 }
 
 // ---- el adulto ----

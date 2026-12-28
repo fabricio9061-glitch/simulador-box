@@ -73,7 +73,8 @@ export function keepApart(w, grid, tick) {
 const FLAT = { pfish: 0.17, shark: 0.6 }, HIDDEN = new Set(['hole', 'hib', 'den', 'under', 'deep', 'dig', 'brood']);
 const CLOSE = new Set(['belly', 'nurse', 'pup', 'court', 'mate', 'ride', 'chase', 'hunt', 'eat', 'pull', 'poke', 'nest', 'sit', 'jump', 'flop', 'ford', 'flee', 'fight', 'duel', 'spawn', 'birth', 'climb', 'tree', 'roost', 'dive', 'dry']);   // lo que se hace pegado a otro, o apurado
 const was = new WeakMap();
-const tied = (A, B) => { for (const k in A) if (A[k] === B && k !== 'mate' && k !== 'dad') return !(k === 'mom' && !A.nurse); return false; };
+const named = (F, B) => { for (const k in F) if (F[k] === B && k !== 'mate' && k !== 'dad') return true; return false; };
+const tied = (A, B) => A.mom === B ? !!A.nurse : named(A, B) || (!!A._x && named(A._x, B));   // _x: los campos de pocas especies, que no salen al recorrerla (being.js)
 export function smallApart(grid, list) {
   const cells = new Map(), all = [], W = grid.w;
   for (const c of list) {

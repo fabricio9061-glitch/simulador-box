@@ -14,6 +14,7 @@
 //   comen es el polen que se pega en la tela.
 // Nadie les dice qué hacer: cada una pesa lo que siente (think) y lo deja en b.why.
 // Las telas están en grid.webs; su dueña, por número (b.sid y web.own), así se guardan con la partida.
+import { being } from './being.js';
 import { TICKS_PER_DAY as DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
@@ -48,8 +49,8 @@ export const inOpen = b => b.k === 'spider' && !b.gone && (b.z ?? 0) < 0.3 && (b
 export const webOf = (grid, b) => (b.web == null ? null : (grid.webs ?? []).find(q => q.id === b.web && !q.gone) ?? null);
 export const ownerOf = (grid, q) => (q.own == null ? null : (grid.bugs ?? []).find(b => b.sid === q.own && !b.gone) ?? null);
 const nextId = grid => { grid.webSeq ??= 1 + Math.max(0, ...(grid.webs ?? []).map(q => q.id), ...(grid.bugs ?? []).map(b => b.sid ?? 0)); return grid.webSeq++; };
-export const makeSpider = (grid, x, y, tick, rng, o = {}) => ({ k: 'spider', sid: nextId(grid), x, y, z: 0, s: 'rest', t: Math.floor(rng() * 60), face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, sex: rng() < 0.5 ? 'M' : 'F', c: Math.floor(rng() * 4),
-  g: 0, sz: 0.85 + rng() * 0.3, web: null, young: true, born: tick, agemax: Math.round((20 + rng() * 6) * DAY), ...o });
+export const makeSpider = (grid, x, y, tick, rng, o = {}) => (being({ k: 'spider', sid: nextId(grid), x, y, z: 0, s: 'rest', t: Math.floor(rng() * 60), face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, sex: rng() < 0.5 ? 'M' : 'F', c: Math.floor(rng() * 4),
+  g: 0, sz: 0.85 + rng() * 0.3, web: null, young: true, born: tick, agemax: Math.round((20 + rng() * 6) * DAY), ...o }));
 
 // ---- dónde se puede tejer ----
 const soft = (grid, i) => !grid.tree[i] && !(grid.treeCutUntil?.[i] > 0) && !grid.bush[i] && !grid.farm?.[i] && !grid.built?.[i] && !grid.plan?.[i] && !grid.road?.[i] && !grid.blocked?.[i] && !grid.ore?.[i] && !grid.herb?.[i] && !grid.fire?.[i];

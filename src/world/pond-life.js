@@ -10,12 +10,13 @@
 // · Renacuajos: de cada puesta de ranas salen renacuajos (uno por uno, que se pueden tocar), que comen la lama del fondo,
 //   escapan de los peces y los patos, echan patas y, si sobreviven, salen del agua convertidos en ranitas.
 // · Si el lago se seca, mueren los peces y los renacuajos; si se congela un lago bajito, muere una parte.
+import { being } from './being.js';
 import { hatchTiny, tinyStep, frogEggAt, roeAt } from './tiny-birth.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fishCap } from './lakes.js';
 import { coldShore, ENOUGH } from './cold-shore.js';
-import { PD, YEAR, PHASE_DAYS } from '../core/calendar.js?v=584';
+import { PD, YEAR, PHASE_DAYS } from '../core/calendar.js?v=585';
 import { floatText } from '../core/fx.js';
 import { hash } from '../core/rng.js';
 import { frogEggs } from './frog-eggs.js';
@@ -25,7 +26,7 @@ import { burst } from '../core/fx.js';
 import { decide } from '../ai/critter-brain.js';
 import { eats, FISH_ID } from '../data/foodweb.js';
 import { alarmCue } from '../ai/wild-ethology.js';
-import { reefBite, reefHides } from './corals.js?v=584';
+import { reefBite, reefHides } from './corals.js?v=585';
 import { algaeOf, eatAlgae, algaeDay } from './algae.js';
 import { planktonAt, eatPlankton } from './plankton.js';
 import { fishEatsKrill } from './krill.js';
@@ -66,8 +67,8 @@ const BATCH = 4 * DAY;                                                   // lo q
 export const LEAP = { n: 14, v: 0.065, z: 0.6 };                         // el salto: ticks, casillas por tick y altura (el dibujo sigue la misma curva: render/fish-leap.js)
 
 export const isPond = c => c.k === 'pfish' || c.k === 'tadpole';
-export const newPondFish = (L, x, y, sp, sex, rng, extra = {}) => ({ k: 'pfish', L: L.id, x, y, z: 0, s: 'swim', t: 0, sp, sz: 0.8, sex, face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, tx: x, ty: y, ph: rng() * 6, ...extra });
-export const newTadpole = (L, x, y, sex, rng, extra = {}) => ({ k: 'tadpole', L: L.id, x, y, z: 0, s: 'swim', t: 0, sex, young: true, face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, tx: x, ty: y, ph: rng() * 6, ...extra });
+export const newPondFish = (L, x, y, sp, sex, rng, extra = {}) => (being({ k: 'pfish', L: L.id, x, y, z: 0, s: 'swim', t: 0, sp, sz: 0.8, sex, face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, tx: x, ty: y, ph: rng() * 6, ...extra }));
+export const newTadpole = (L, x, y, sex, rng, extra = {}) => (being({ k: 'tadpole', L: L.id, x, y, z: 0, s: 'swim', t: 0, sex, young: true, face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, tx: x, ty: y, ph: rng() * 6, ...extra }));
 const len = c => c.k === 'tadpole' ? 0.22 : c.k === 'octopus' ? 0.8 * (c.sz ?? 1) : FISH_SP[c.sp ?? 0].len * (c.sz ?? 1);   // largo del cuerpo (en «tamaños de pez»)
 
 const tileI = (grid, x, y) => { const tx = Math.floor(x), ty = Math.floor(y); return grid.inside(tx, ty) ? ty * grid.w + tx : -1; };
@@ -316,7 +317,7 @@ function metamorph(grid, rng, c, L, env) {
   if (full) c.leave = true;                                              // la orilla ya está llena: se va a buscar otra laguna
   c.voice = c.sex === 'M'; c.face = c.tx >= c.x ? -1 : 1;
   c.agemax = Math.round((3 + hash(c.e ?? 0, 5, 77) * 1.5) * YEAR);      // ahora vive lo que vive una rana
-  delete c.tx; delete c.ty; delete c.hx; delete c.hy;
+  c.tx = undefined; c.ty = undefined; c.hx = undefined; c.hy = undefined;
   env.cs.metaToday = (env.cs.metaToday ?? 0) + 1; env.cs.metaLake = L.name;
 }
 

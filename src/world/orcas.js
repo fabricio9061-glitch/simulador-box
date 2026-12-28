@@ -7,8 +7,9 @@
 //   nadan juntas y rápido hacia el hielo. La ola que levantan lo sacude y lo barre. Hacen falta unas cuatro olas para que salga bien, y muchas
 //   veces la foca se vuelve a trepar y la dejan.
 // La ola: cs.wash = { bg (iceberg), c (la foca), who (las que están), st, at, n (olas), dx, dy, wave }. No se guarda: al cargar, la piensan de nuevo.
+import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=584';
+import { YEAR } from '../core/calendar.js?v=585';
 import { burst } from '../core/fx.js';
 import { FISH_ID } from '../data/foodweb.js';
 import { fed } from './vitals.js';
@@ -23,7 +24,7 @@ import { seaOf, farAt } from './plankton.js';
 import { seaWetAt, openSpot, edgeOf, tileI } from './sea.js';
 import { seaWay } from './whales.js';
 import { coldShore, seaAt } from './cold-shore.js';
-import { bergAt, bergById, radius, rim, hitBerg, depthIn, ICE_KINDS } from './icebergs.js?v=584';
+import { bergAt, bergById, radius, rim, hitBerg, depthIn, ICE_KINDS } from './icebergs.js?v=585';
 import { sealScare, isPup } from './seals.js';
 import { seaOtterScare } from './sea-otters.js';
 import { penguinScare } from './penguins.js';
@@ -34,7 +35,7 @@ const DAY = TICKS_PER_DAY, CARRY = 1.4 * YEAR, GROWN = 5 * YEAR;
 const CRUISE = 0.03, CHASE = 0.07, RUSH = 0.085;
 const ODDS = { seal: 0.34, seaotter: 0.24, penguin: 0.3, shark: 0.3, fish: 0.75 }, FILL = 70;   // cuántos kilos llenan a una
 const FISH = new Set(['sardina', 'caballa', 'lisa', 'mero', 'pezloro', 'lenguado']);
-export const newOrca = (sex, x, y, rng, extra = {}) => ({ k: 'orca', x, y, z: 0, dp: 0.3, air: 0.6 + rng() * 0.4, s: 'swim', t: 0, sex, face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, tx: x, ty: y, ph: rng() * 6, sz: 1, slim: true, ...extra });
+export const newOrca = (sex, x, y, rng, extra = {}) => (being({ k: 'orca', x, y, z: 0, dp: 0.3, air: 0.6 + rng() * 0.4, s: 'swim', t: 0, sex, face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, tx: x, ty: y, ph: rng() * 6, sz: 1, slim: true, ...extra }));
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const wetOk = grid => (x, y) => seaWetAt(grid, x, y);
 const tallyE = (grid, k) => { (grid.eth ??= {})[k] = (grid.eth[k] ?? 0) + 1; };
@@ -220,7 +221,7 @@ function breach(grid, o) {
   if (o.jp < 0.3) { glide(grid, o, o.x + o.hx * 3, o.y + o.hy * 3, 0.045, 1); return; }
   const p = (o.jp - 0.3) / 0.7; o.z = Math.sin(Math.min(1, p) * Math.PI) * 1.25 * o.sz;
   glide(grid, o, o.x + o.hx * 3, o.y + o.hy * 3, 0.03, 1.4);
-  if (p >= 1) { o.z = 0; o.jp = 0; o.s = 'swim'; o.t = 0; grid.critters.push({ k: 'ring', x: o.x, y: o.y, z: 0, t: 0, life: 38, big: true }); burst(o.x, o.y, 'splash'); }
+  if (p >= 1) { o.z = 0; o.jp = 0; o.s = 'swim'; o.t = 0; grid.critters.push(being({ k: 'ring', x: o.x, y: o.y, z: 0, t: 0, life: 38, big: true })); burst(o.x, o.y, 'splash'); }
 }
 // Fuera del mar: queda varada, coletea hacia el agua si la tiene cerca y, si no llega, se muere.
 function beached(grid, rng, o, tick) {

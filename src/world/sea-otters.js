@@ -13,8 +13,9 @@
 // · Una sola cría por vez. Va sobre la panza de la madre; cuando ella bucea la deja flotando envuelta en algas. Si hay peligro la agarra y se
 //   zambulle con ella. Más grande, la sigue y aprende a bucear.
 // · Las cazan la orca y el tiburón, y el águila a la cría que quedó sola. Se salvan metiéndose en lo bajito, entre las algas.
+import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=584';
+import { YEAR } from '../core/calendar.js?v=585';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
@@ -37,7 +38,7 @@ const DAY = TICKS_PER_DAY;
 const PREGNANT = YEAR / 3, CLING = YEAR / 6, WEAN = 0.46 * YEAR, GROWN = 0.8 * YEAR;   // cuánto lleva la panza, cuándo empieza a bucear con ella, cuándo se arregla sola, cuándo es grande
 const WALK = 0.009, CRUISE = 0.021, HASTE = 0.034, DIVE = 0.042, FLEE = 0.058;
 const UP = new Set(['float', 'sleep', 'groom', 'crack', 'swim']);         // panza arriba, con lugar para la cría
-export const newSeaOtter = (sex, x, y, rng, extra = {}) => ({ k: 'seaotter', x, y, z: 0, s: 'float', t: Math.floor(rng() * 200), face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, sex, ph: rng() * 6, tx: x, ty: y, sz: 1, tool: Math.round((0.15 + rng() * 0.85) * 100) / 100, ...extra });
+export const newSeaOtter = (sex, x, y, rng, extra = {}) => (being({ k: 'seaotter', x, y, z: 0, s: 'float', t: Math.floor(rng() * 200), face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, sex, ph: rng() * 6, tx: x, ty: y, sz: 1, tool: Math.round((0.15 + rng() * 0.85) * 100) / 100, ...extra }));
 export const seaOtterRoom = grid => { const b = seaBed(grid); return b ? Math.max(4, Math.min(10, Math.round(b.open.length / 60))) : 0; };
 const count = (grid, k) => { (grid.eth ??= {})[k] = (grid.eth[k] ?? 0) + 1; };
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);

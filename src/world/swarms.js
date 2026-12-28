@@ -6,6 +6,7 @@
 // · Hormigas: primero llegan las exploradoras y, cuando son varias, trasladan a las demás y a la reina (pratt.lab.asu.edu).
 // · Sin la reina no hay nido posible: la abeja busca otro panal que la acepte; a la hormiga no la acepta nadie.
 // b.sw es lo que comparte el grupo: { id, x, y (dónde está parado), z, born, to (el lugar elegido), dig }.
+import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mindOfC } from './critter-mind.js';
 import { packCarried } from './carried.js';
@@ -189,7 +190,7 @@ export const packSwarms = grid => (grid.looseSwarms ?? []).concat((grid.bugs ?? 
 export function unpackSwarms(grid) {
   if (!grid.looseSwarms) return;
   const by = new Map();
-  for (const o of grid.looseSwarms) { const S = by.get(o.sw.id) ?? by.set(o.sw.id, o.sw).get(o.sw.id); grid.swarmId = Math.max(grid.swarmId ?? 0, S.id); (grid.bugs ??= []).push({ ...o, sw: S, s: 'home', t: 60, ph: rnd() * 6, dir: 1, p: 1 }); }
+  for (const o of grid.looseSwarms) { const S = by.get(o.sw.id) ?? by.set(o.sw.id, o.sw).get(o.sw.id); grid.swarmId = Math.max(grid.swarmId ?? 0, S.id); (grid.bugs ??= []).push(being({ ...o, sw: S, s: 'home', t: 60, ph: rnd() * 6, dir: 1, p: 1 })); }
   grid.looseSwarms = null;
 }
 

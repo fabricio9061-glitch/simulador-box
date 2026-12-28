@@ -1,3 +1,4 @@
+import { newBrain, newMover } from '../world/being.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { randomGenes } from '../systems/genetics.js';
@@ -19,8 +20,8 @@ export function spawnAnimal(w, rng, speciesId, x, y, { ageFrac = 0.3, genes = nu
   const life = Math.round(sp.maxHp * (sp.femHp && w.get(e, 'Sex').sex === 'F' ? sp.femHp : 1));   // la hembra del gorila pesa la mitad que él
   w.add(e, 'Health', { hp: life, max: life });
   w.add(e, 'Needs', mother ? { hunger: 1, energy: 1, thirst: 1 } : { hunger: 0.6 + rng() * 0.4, energy: 0.35 + rng() * 0.65, thirst: 0.6 + rng() * 0.4 });
-  w.add(e, 'Mover', { path: [], run: false });
-  w.add(e, 'Brain', { job: null, nextThink: Math.floor(rng() * 10), asleep: false, label: 'Pensando', ...(speciesId !== 'human' ? { home: [x, y] } : {}) });   // su querencia: donde nació
+  w.add(e, 'Mover', newMover({ path: [], run: false }));
+  w.add(e, 'Brain', newBrain({ job: null, nextThink: Math.floor(rng() * 10), asleep: false, label: 'Pensando', ...(speciesId !== 'human' ? { home: [x, y] } : {}) }));   // su querencia: donde nació
   w.add(e, 'Family', { mother, generation: mother != null ? (w.get(mother, 'Family')?.generation ?? 0) + 1 : 0, children: 0 });
   if (speciesId === 'human') giveName(w, e, rng);                        // los aldeanos tienen nombre propio
   return e;

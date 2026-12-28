@@ -3,6 +3,7 @@
 // suelo, o dormidos en los árboles, porque trepa), ciervos, jabalíes, conejos y tortugas que salen a la playa. Lo que deja
 // lo aprovechan los buitres. Los monos lo ven y dan la alarma. La hembra tiene una o dos crías por año, si
 // comió bien y hay un macho en la isla; las crías la siguen casi un año.
+import { being } from './being.js';
 import { tagAlong } from '../ai/tag-along.js';
 import { homeward, dislike } from './habitat.js';
 import { mindOfC } from './critter-mind.js';
@@ -17,7 +18,7 @@ import { ONLY_YOUNG } from '../data/prey-age.js';
 import { lifeStage } from '../entities/spawn.js';
 import { preyIn } from '../data/foodweb.js';
 import { taste, ate, mealFrac } from '../ai/diet.js';
-import { PD, YEAR } from '../core/calendar.js?v=584';
+import { PD, YEAR } from '../core/calendar.js?v=585';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
@@ -39,7 +40,7 @@ import { blockedFrom } from '../ai/spoils.js';
 import { remember } from '../ai/mind.js';
 import { rivalOf, bond } from '../ai/relations.js';
 import { FEET } from './solid.js';
-import { startDuel, duelStep } from './jaguar-duel.js?v=584';
+import { startDuel, duelStep } from './jaguar-duel.js?v=585';
 import { scentTrail, nextScent, NOSE } from '../ai/smell.js';
 import { claim, myKill, biteC, cover, killText } from '../ai/larder.js';
 
@@ -83,7 +84,7 @@ function restTree(grid, rng, x, y, r) {
 // El cerezal es más ralo que el bosque: cada árbol suyo cuenta un poco más, así da el mismo lugar por casilla.
 export const jaguarRoom = grid => { let n = 0; const { bio } = grid.map; for (let i = 0; i < bio.length; i += 7) if (isWood(bio[i]) && grid.tree[i]) n += bio[i] === B.cherry ? 1.35 : 1; return clamp(Math.floor(n * 7 / 550), 0, 4); };
 export function newJaguar(rng, x, y, extra = {}) {
-  return { k: 'jaguar', x, y, z: 0, s: 'walk', t: 0, face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, sex: rng() < 0.5 ? 'M' : 'F', tx: x, ty: y, tz: 0, hx: x, hy: y, ...extra };
+  return being({ k: 'jaguar', x, y, z: 0, s: 'walk', t: 0, face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, sex: rng() < 0.5 ? 'M' : 'F', tx: x, ty: y, tz: 0, hx: x, hy: y, ...extra });
 }
 
 // La presa grande la arrastra hasta lo tupido del monte (al pie de un árbol cercano) antes de comer: ahí no la ven los buitres.

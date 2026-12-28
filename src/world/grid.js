@@ -5,6 +5,7 @@ import { initBuild, blocks } from './build.js';
 import { plantTrees } from './trees.js';
 import { initRoads, ROAD_MUL } from './roads.js';
 import { who } from './height.js';
+import { crittersOf, putCritters } from './critter-view.js';
 import { wasteGrass } from './waste-grass.js';
 import { isleTile } from './ice-isle.js';
 import { initVolcano, basaltGrass } from './volcano.js';
@@ -25,8 +26,28 @@ GRASS_MAX[B.desert] = 0.12; GRASS_MAX[B.waste] = 0.12; GRASS_MAX[B.frost] = 0.3;
 
 export const BERRY_MAX = 5;
 
+// Todos los campos que suele llegar a tener la grilla, anotados desde el principio. Con más de 128 agregados de a uno, V8 la guarda como una tabla y
+// leerle cualquier cosa (grid.tree, grid.w) sale mucho más caro, en lo que más se lee de todo el juego. Un campo que falte anda igual; si son
+// muchos, vuelve a ser tabla. Tampoco le cambies el modo a uno que ya está con defineProperty (los HIDDEN ya nacen escondidos).
+const HIDDEN = ['_cw', '_tied', '_loose', '_solid', '_ways', '_w', '_air', '_webAt', '_bergCells', '_rich', '_sands', '_back', 'height'];
 export class Grid {
+  map; w; h; grass; berries; bushList; bush; blocked; farm; growth; crop; farmList; maker; farmReserved; built; plan; planHave; planList; planReserved;
+  planOwner; usedUntil; buildVersion; pens; ranch; tree; treeCutUntil; cleared; planted; treeVersion; dugAt; wear; road; lava; lavaHeat; basalt; ash;
+  fertile; quench; lavaList; volcanoes; lavaDelta; lavaVX; lavaVY; cone; coneDirty; fish; ore; oreLeft; flower; nectar; burnt; fruit; fallen; herb;
+  oreList; caves; hives; anthills; burrows; bearDens; swallowNests; rubs; claws; apeNests; sunned; tidied; coalMines; coalLaid; bushRoom; rills;
+  looseTermites; webs; looseSwarms; lakes; lakeId; lakeRank; lakesFor; lakeWet; lakeFlooded; lakeVersion; critterState; bugLife; bugs; tamers; lifeless;
+  pen; pensVersion; terrPens; terrUp; terrKey; madeAt; terr; terrVersion; terrColors; terrRealm; rocky; hadDesert; plantV; plantK; plantList; plantAt;
+  sunRoofs; lore; densSeen; apartSum; roofs; drawnOver; drawnFront; tickNow; fire; fireList; wind; _cold; _monkeys; _beach; _cayoung; _menace;
+  streetsOf; street; moveNews; spoils; browse; eth; pickReserved; halfDone; stumpReserved; bushReserved; cowReserved; aloft; shipsOut; dead; dangers;
+  soak; brookKey; brook; brookSeen; beetleNose; flowerAcc; flowerCursor; drift; escortReq; saveSpots; weather; hot; dryDays; obsidianCount; claimKey;
+  mojones; claim; apiaries; flowerCapN; flowerCount; starved; blooming; bloomSample; grassyCount; grassSample; monkeyAte; caimanKills; scraps; newHuts;
+  roofsAt; homesAt; inks; spraints; spraintSeq; arena; arrows; balance; blasts; bolt; boom; brawls; burrowSeq; byHand; clayPits; cracks; craterAt;
+  craters; cropHurt; cropLost; deserted; dried; falling; fauna; fieldsLost; filled; fireKills; fireMax; fireSince; fireTaken; fireTop; floodedAt;
+  ghosts; jagKills; landLost; lastTown; lavaCrops; lavaRock; lavaSunk; lavaWas; midStep; moult; nextUpgradeAt; noWay; nuts; oreVersion; plague;
+  polarKills; pours; quakes; quarry; raised; seaMask; snag; sowNests; spears; speed; storm; stubs; sun; surge; swarmId; swarmNews; termiteNews;
+  tickAlpha; torn; tornados; volcVersion; wave; webSeq;
   constructor(map) {
+    for (const k of HIDDEN) Object.defineProperty(this, k, { value: undefined, writable: true, configurable: true, enumerable: false });
     this.map = map; this.w = map.W; this.h = map.H;
     this.grass = new Float32Array(this.w * this.h);
     for (let i = 0; i < this.grass.length; i++) this.grass[i] = isleTile(map, i) ? 0 : GRASS_MAX[map.bio[i]];
@@ -46,6 +67,8 @@ export class Grid {
     initRoads(this);
     initVolcano(this);
   }
+  get critters() { return crittersOf(this); }                              // las criaturas chicas viven en el mundo (critter-view.js)
+  set critters(list) { putCritters(this, list); }
   inside(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h; }
   // gates: si puede abrir puertas (los aldeanos sí, los animales no).
   cost(x, y, gates = true) {

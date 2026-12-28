@@ -6,12 +6,13 @@
 // · Pican para defenderse (al que los pisa o los quiere cazar). Duele mucho, pero no mata a uno grande y sano.
 // · El macho busca a la hembra por el olor y bailan agarrados de las pinzas. Nacen vivos, blanquitos, y viajan en el lomo de la
 //   madre los primeros días. Después cada uno se va y cava su cueva.
+import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
 import { B } from './biomes.js';
 import { icy } from './ice-isle.js';
-import { YEAR } from '../core/calendar.js?v=584';
+import { YEAR } from '../core/calendar.js?v=585';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
 import { lineDry, groundVia } from './ground-path.js';
@@ -33,7 +34,7 @@ const WALK = 0.012, RUN = 0.045, DIG = 260, FEEL = 2.6, RIDE = 2 * DAY, CARRY = 
 const BITE = { cricket: 0.35, hopper: 0.3, caterpillar: 0.3, butterfly: 0.15, fly: 0.1, beetle: 0.2, ant: 0.07, termite: 0.08, spider: 0.15 };
 const NAME = { cricket: 'un grillo', hopper: 'un saltamontes', caterpillar: 'una oruga', butterfly: 'una mariposa', fly: 'una mosca', beetle: 'un escarabajo', ant: 'una hormiga', termite: 'una termita', spider: 'una araña', scorpion: 'un escorpión más chico' };
 
-export const newScorpion = (sex, x, y, rng, extra = {}) => ({ k: 'scorpion', x, y, z: 0, s: 'walk', t: 0, face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, sz: 0.9 + rng() * 0.2, home: null, site: null, tx: x, ty: y, ...extra });
+export const newScorpion = (sex, x, y, rng, extra = {}) => (being({ k: 'scorpion', x, y, z: 0, s: 'walk', t: 0, face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, sz: 0.9 + rng() * 0.2, home: null, site: null, tx: x, ty: y, ...extra }));
 export const tucked = c => c.s === 'hole' || c.s === 'ride';             // adentro de la cueva, o en el lomo de la madre: no se lo ve suelto
 const upAndAbout = env => (env.hour >= 18.3 || env.hour < 6.2) && !env.wet;
 const tileOf = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) ? Y * grid.w + X : -1; };

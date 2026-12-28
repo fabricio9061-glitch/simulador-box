@@ -15,7 +15,7 @@ import { mindOfC, scared } from './critter-mind.js';
 import { nameOf } from './family.js';
 import { bond, foesOf, opinion } from './social.js';
 import { villageById, vidOf } from './kingdoms.js';
-import { capitalOf, kinWord, rankLabel } from './realm.js?v=584';
+import { capitalOf, kinWord, rankLabel } from './realm.js?v=585';
 import { asAnyone, asWalker } from './height.js';
 import { arrivals } from './carried.js';
 import { calmOf, FED, madAbout, madOf } from './mad.js';
@@ -253,8 +253,8 @@ export function whisperSystem(ctx) {
       else if (!b.mad.o && tick > b.mad.over + KEEP) b.mad = undefined;
     }
     if (b.ease) { if (tick >= b.ease.until) b.ease = undefined; else if (tick % 100 === 0 && !b.asleep && !b.inside && !o.c?.away) kindly(ctx, o, tick); }
-    if (g?.sway && tick >= g.sway[2]) g.sway = undefined;             // nunca delete: deja lenta a la criatura (shapes.js)
-    if (b.doubt && !(doubtOf(b, b.doubt.who, tick) > 0 && w.has(b.doubt.who, 'Leader'))) delete b.doubt;
+    if (g?.sway && tick >= g.sway[2]) g.sway = undefined;             // nunca delete: deja lenta a la criatura (being.js)
+    if (b.doubt && !(doubtOf(b, b.doubt.who, tick) > 0 && w.has(b.doubt.who, 'Leader'))) b.doubt = undefined;
     if (b.doubt && tick % 20 === 0) mutter(ctx, o.e);
     if (!v) { if (!g?.sway && !b.doubt && !b.mad && !b.ease) L.splice(i, 1); continue; }
     if (v.yes == null) {

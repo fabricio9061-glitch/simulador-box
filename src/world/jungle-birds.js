@@ -6,12 +6,13 @@
 //   pichones de otros nidos cuando los padres no están.
 // · Ninguno de los dos arma nido: usan un hueco en el tronco de un árbol grande. Ahí la hembra empolla y el macho le trae comida.
 // Cada uno es un individuo: su carácter, su memoria (dónde comió, dónde lo asustaron) y lo que decide (ai/critter-brain.js).
+import { being } from './being.js';
 import { hatch } from './hatching.js';
 import { rateAt, dislike, outOfPlace, nearestHome } from './habitat.js';
-import { SNAKES } from '../data/snake-kinds.js?v=584';
+import { SNAKES } from '../data/snake-kinds.js?v=585';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=584';
+import { PD, YEAR } from '../core/calendar.js?v=585';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';
@@ -44,7 +45,7 @@ const NO_PERCH = new Set(['saguaro', 'fern', 'bush']), NO_HOLE = new Set(['sagua
 const kindAt = (grid, i) => treeAt(grid, i)?.[0];
 const canPerch = (grid, i) => !!grid.tree[i] && !grid.fire?.[i] && i >= grid.w * 3 && !NO_PERCH.has(kindAt(grid, i));
 
-export const newJungleBird = (k, sex, x, y, rng, extra = {}) => ({ k, x, y, z: 0, s: 'perch', t: 20 + Math.floor(rng() * 80), face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, home: -1, ...extra });
+export const newJungleBird = (k, sex, x, y, rng, extra = {}) => being({ k, x, y, z: 0, s: 'perch', t: 20 + Math.floor(rng() * 80), face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, home: -1, ...extra });
 
 // ---- el hueco del tronco ----
 const HOLE_TOP = { ceiba: 0.98 };

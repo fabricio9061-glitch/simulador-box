@@ -7,6 +7,7 @@
 // · La hembra se aparea una sola vez, cerca de donde nació, y guarda el esperma para todas sus posturas (como los
 //   mosquitos). Antes de poner, "prueba" el agua: si no tiene algas para las larvas o ya está llena de larvas, se va
 //   volando a otra laguna (la encuentra por el olor y la humedad del agua) y pone allá.
+import { being } from './being.js';
 import { hatchTiny } from './tiny-birth.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
@@ -23,7 +24,7 @@ const GRAZERS = new Set(['gorilla', 'cow', 'elephant', 'sheep', 'goat', 'deer', 
 const sexOf = rng => (rng() < 0.5 ? 'M' : 'F');
 
 export function newFly(x, y, tick, rng, home = null, extra = {}) {
-  return { k: 'fly', x, y, z: 0.5, s: 'buzz', t: 0, home, sex: sexOf(rng), born: tick, dies: tick + (4 + rng() * 4) * DAY, ph: rng() * 6, ox: 0, oy: 0, oz: 0.5, ...extra };
+  return being({ k: 'fly', x, y, z: 0.5, s: 'buzz', t: 0, home, sex: sexOf(rng), born: tick, dies: tick + (4 + rng() * 4) * DAY, ph: rng() * 6, ox: 0, oy: 0, oz: 0.5, ...extra });
 }
 
 // Cuántas caben (lo que da de comer el lugar): cada cadáver, cada laguna según su orilla, un poco por cada animal de pastoreo.

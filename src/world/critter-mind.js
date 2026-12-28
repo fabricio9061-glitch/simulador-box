@@ -15,16 +15,16 @@
 //   vive cada especie: envejece con agingSystem y se muere de vieja) y familia (Family: madre, padre, generación y crías).
 //   Cuando se muere (de hambre, de sed, de vieja o cazada) cuenta en las estadísticas del mundo como cualquier animal,
 //   y cada nacimiento también.
-import { shapeUp } from './shapes.js?v=584';
+import { isBeing } from './being.js';
 import { dareOfC } from '../ai/dare.js';
 import { learnFear, wariness, teach } from '../ai/learning.js';
 import { TRAITS } from '../systems/genetics.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=584';
+import { YEAR } from '../core/calendar.js?v=585';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { remember, dangerAt, strength, tidyMemory, noiseOf } from '../ai/mind.js';
-import { radBorn } from './mutants.js?v=584';
+import { radBorn } from './mutants.js?v=585';
 import { survivedC } from '../ai/inner.js';
 import { escapes } from './luck.js';
 import { carries } from './carried.js';
@@ -137,11 +137,10 @@ function lifeOf(w, c, tick, ps) {
   c.vh ??= 1; c.vf ??= 0.65 + ((c.ph ?? 0.5) % 1) * 0.3; c.ve ??= 0.8; c.vw ??= 1;
   c.age ??= c.born != null ? Math.max(0, tick - c.born) : Math.round(hash(c.e, 4, 77) * max * (c.young ? 0.05 : 0.5));   // las del principio, de edades distintas
   c.agemax ??= c.dies != null && c.born != null ? Math.max(1, c.dies - c.born) + (c.k === 'caterpillar' ? TICKS_PER_DAY : 30) : max;   // la mariposa, el saltamontes: lo que vive su especie (la oruga no muere: se hace mariposa)
-  shapeUp(c);
   const H = new HealthOf(c);
   w.add(c.e, 'Health', H); w.add(c.e, 'Needs', new NeedsOf(c)); w.add(c.e, 'Age', new AgeOf(c)); w.add(c.e, 'Family', new FamilyOf(c));
   Object.defineProperty(c, '_H', { value: H, writable: true, configurable: true, enumerable: false });
-  if (!Object.hasOwn(c, 'gen')) Object.defineProperty(c, 'gen', GEN);
+  if (!isBeing(c) && !Object.hasOwn(c, 'gen')) Object.defineProperty(c, 'gen', GEN);
 }
 // Se murió (cazada, de frío...): la misma muerte que la de cualquier animal, con su causa.
 export function die(c, cause) {
