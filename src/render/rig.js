@@ -10,9 +10,10 @@
 // · la cola es una cadena con física de resorte: se queda atrás al arrancar, se balancea con el paso y espanta las moscas.
 // Cada animal tiene sus propios tiempos al azar, así que nunca hay dos que se muevan igual ni uno que repita lo mismo.
 import { paintRig, restPose, HEAD_DOWN, RIG_W, RIG_H, RIG_OX, RIG_OY, SHUT, GLINT } from './hd-animals.js';
-import { isSnake } from '../data/snake-kinds.js?v=501';
+import { isSnake } from '../data/snake-kinds.js?v=506';
 import { paintSmall, hasSmall } from './small-animals.js';
 import { tickNow } from '../ai/mind.js';
+import { lionAct } from './lion-acts.js?v=506';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -59,11 +60,11 @@ const SP = {
 // Lo propio de cada especie (ai/ethology.js), hecho postura. Mientras camina hacia el lugar, camina.
 const HOOVED = new Set(['elephant', 'boar', 'pig', 'cerdoli', 'cow', 'deer', 'moose', 'goat', 'sheep']);   // los que rascan el suelo y embisten con la cabeza
 // Peleando de cerca: el golpe se ve en el momento en que llega (job.hitAt); entre uno y otro muestra los dientes, y el oso se levanta en dos patas para tirar el zarpazo.
-const blowPose = (sp, j) => { const u = tickNow() - (j.hitAt ?? -99); return u >= 0 && u < 5 ? (HOOVED.has(sp) ? 'butt' : 'bite') : (sp === 'bear' || sp === 'lion') && (j.next ?? 0) > tickNow() && j.next - tickNow() < 9 ? 'rear' : HOOVED.has(sp) ? 'scrape' : 'snarl'; };
+const blowPose = (sp, j) => { if (sp === 'lion') return lionAct(j, false); const u = tickNow() - (j.hitAt ?? -99); return u >= 0 && u < 5 ? (HOOVED.has(sp) ? 'butt' : 'bite') : sp === 'bear' && (j.next ?? 0) > tickNow() && j.next - tickNow() < 9 ? 'rear' : HOOVED.has(sp) ? 'scrape' : 'snarl'; };
 const OWN = {
   DigNest: (sp, j, mv) => mv ? null : j.eat ? 'tear' : j.t ? 'dig' : 'sniff',
   RaidBurrow: (sp, j, mv) => !mv && j.eat ? 'tear' : null,
-  Hunt: (sp, j) => j.squeeze ? 'squeeze' : j.leap ? 'leap' : j.listen ? 'listen' : null,
+  Hunt: (sp, j, mv) => sp === 'lion' ? (j.glare > tickNow() ? 'menace' : lionAct(j, mv)) : j.squeeze ? 'squeeze' : j.leap ? 'leap' : j.listen ? 'listen' : null,
   DenDig: (sp, j, mv) => mv ? null : 'dig',
   BearDig: (sp, j, mv) => mv ? null : j.id == null && j.sniff ? (j.sniff % 24 < 9 ? 'dig' : 'sniff') : 'dig',
   BearCave: (sp, j, mv) => mv ? null : 'sniff',
@@ -92,6 +93,10 @@ const OWN = {
   RutPit: (sp, j) => j.lie ? 'lie' : j.t < 110 ? 'scrape' : j.t < 150 ? 'idle' : 'air',
   OpenMound: (sp, j, mv) => mv ? (j.hill ? null : 'sniff') : j.eat ? 'lap' : 'dig',   // el cerdo hormiguero (ai/aardvarks.js)
   Fish: (sp, j, mv) => mv ? null : j.meal ? 'tear' : j.phase === 'look' ? 'alert' : null,   // la nutria (ai/otters.js)
+  NabBug: (sp, j, mv) => j.got ? 'tear' : mv ? 'stalk' : 'sniff',           // la comida chica (ai/small-fare.js)
+  OpenAnts: (sp, j, mv) => mv ? null : j.eat ? 'lap' : 'dig',
+  BearGraze: (sp, j, mv) => mv ? null : 'graze',
+  PawFish: (sp, j, mv) => tickNow() - j.hitAt < 8 ? 'bite' : j.phase === 'dash' || j.phase === 'back' || mv ? null : j.phase === 'eat' ? 'tear' : 'alert',
   PetBark: (sp, j, mv) => mv ? null : 'bark',                            // el perro y el gato (ai/pets.js)
   PetHiss: () => 'arch',
   PetScrap: (sp, j, mv) => mv ? null : j.eat ? 'tear' : 'sniff',
@@ -106,7 +111,7 @@ const OWN = {
   HeadRub: (sp, j, mv) => mv ? null : j.rub ? 'lick' : 'idle',
   NurseAunt: (sp, j, mv) => mv ? null : j.fed ? 'lap' : 'idle',
   TailPlay: (sp, j, mv) => mv ? 'stalk' : j.leap ? 'leap' : j.on ? 'low' : 'idle',
-  LionDuel: (sp, j, mv) => mv ? null : j.stage === 'fight' ? blowPose(sp, j) : j.stage === 'roar' ? 'snarl' : 'alert',
+  LionDuel: (sp, j, mv) => lionAct(j, mv),                              // (lion-acts.js)
   OustCub: (sp, j, mv) => mv ? null : blowPose(sp, j),
   HoodUp: () => 'hood',                                                  // las serpientes (ai/snakes.js)
   BurySand: (sp, j, mv, b) => mv ? null : b.buried ? 'buried' : 'wriggle',
@@ -130,7 +135,7 @@ const OWN = {
   Tidbit: (sp, j, mv) => mv ? null : j.came ? 'alert' : 'peck',
   Wash: () => 'wash',
   Binky: (sp, j) => j.pz > 0.05 ? 'leap' : 'idle',
-  Hold: (sp, j, mv, b) => mv ? null : b.hold?.label === 'Se deja acariciar' ? 'glad' : b.hold?.label === 'Se deja lamer' ? 'idle' : b.hold?.label === 'Come lo que le trajeron' || b.hold?.label === 'Come lo que atrapó' ? 'feed' : null,
+  Hold: (sp, j, mv, b) => mv ? null : b.hold?.roar ? 'crow' : b.hold?.label === 'Se deja acariciar' ? 'glad' : b.hold?.label === 'Se deja lamer' ? 'idle' : b.hold?.label === 'Come lo que le trajeron' || b.hold?.label === 'Come lo que atrapó' ? 'feed' : null,
 };
 const AIR_OK = new Set(['Wander', 'Graze', 'Alert', 'Loaf', 'Investigate', 'Drink', 'EatBerries', 'Track', 'Hold', 'Regroup', 'Follow']);
 // Qué está haciendo, según su tarea (lo que se ve: no es lo mismo pastar que huir).
@@ -139,6 +144,8 @@ export function activity(species, brain, mover) {
   const moving = mover?.path.length > 0;
   if (!brain) return moving ? 'walk' : 'idle';
   if (brain.asleep) return 'sleep';
+  if (brain.hes?.cower) return 'cower';                                 // perdió la pelea: aplastado, antes de irse (ai/lions.js)
+  if (mover && tickNow() - (mover.clung ?? -9) < 3) return 'sink';      // tiene un león prendido encima (ai/lion-moves.js)
   if (brain.hes) return 'hes';                                          // dudando: frena y mira a un lado y al otro
   const job = brain.job, ty = job?.type;
   if (brain.air && !moving && AIR_OK.has(ty ?? 'Wander')) return 'air';  // le llegó un olor: el hocico en alto, oliendo el viento

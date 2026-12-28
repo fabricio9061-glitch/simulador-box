@@ -15,13 +15,13 @@ import { glideTo } from './steer.js';
 import { smellsNest } from '../ai/jobs/dig-nest.js';
 import { mouthTo, meatAt, pounceOn } from './bite.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=501';
+import { PD, YEAR } from '../core/calendar.js?v=506';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { coldAt } from './frost.js';
 import { icyAt } from './ice-sea.js';
-import { NUMB, freezing, isCold, pace, warmOf } from './cold-blood.js?v=501';
+import { NUMB, freezing, isCold, pace, warmOf } from './cold-blood.js?v=506';
 import { B } from './biomes.js';
 import { clamp, coastOf, waterNear, hunterName } from './critters.js';
 import { fightBack } from '../ai/fight.js';
@@ -484,7 +484,7 @@ export function shoreReact(w, grid, rng, list, tick, env, closest, seen) {
     if (c.k === 'crab' && crabOut(c) && c.s !== 'home') {
       const ok = o => (o.kind === 'person' || o.kind === 'hunter' || o.kind === 'grazer') && !o.asleep;
       const t = closest(c.x, c.y, 2.4, ok);
-      if (t && t.o.kind === 'hunter' && t.d < 1 && env.night && rng() < 0.35) {   // ¡lo agarró un zorro!
+      if (t && t.o.kind === 'hunter' && eats(t.o.id, 'crab') && t.d < 1 && env.night && rng() < 0.35) {   // ¡lo agarró un zorro!
         if (fightBack(w, rng, tick, t.o.e, c, {})?.quit) { c.s = 'home'; c.v = 0.06; c.prey = null; continue; }   // le apretó la pinza en el hocico: lo soltó
         if (!pounceOn(w, grid, t.o.e, c.x, c.y, tick, 30)) continue;
         die(c, hunterName(w, t.o.e)); burst(c.x, c.y, 'dust');

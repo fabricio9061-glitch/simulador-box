@@ -12,7 +12,8 @@ import { lifeStage } from '../entities/spawn.js';
 import { SPECIES } from '../data/species.js';
 import { shelterAt } from '../world/animal-life.js';
 import { dislike } from '../world/habitat.js';
-import { engage, jolt, facing } from '../world/melee.js?v=501';
+import { engage, jolt, facing } from '../world/melee.js?v=506';
+import { pickMove, gapFor, PREPARE } from './lion-moves.js?v=506';
 import { tileOf, carcassNear } from './senses.js';
 import { mindOf, dangerAt, remember } from './mind.js';
 import { memoOf, count, treeBy, hidingYoung } from './ethology.js';
@@ -163,6 +164,8 @@ function giveUp(ctx, loser, win) {
   const { w, tick, grid } = ctx, b = w.get(loser, 'Brain'), M = memoOf(b), id = M.pride, q = at(w, win), W = memo(w, win);
   b.retreat = { x: q.x, y: q.y, until: tick + 300 }; b.beatenUntil = tick + 3 * TPD; M.duelAt = tick + 2 * TPD; b.nextThink = tick; b.asleep = false; W.duelAt = tick + 120;
   remember(b, 'danger', q.x, q.y, tick, 0.8, 'lion'); count(grid, 'leonPierdeDuelo'); floatText(at(w, loser).x, at(w, loser).y - 1, 'Se va herido', '#c8c8c8');
+  b.hes = { until: tick + 11, cower: true };                              // se agacha y muestra los dientes, y recién ahí se va; el otro ruge
+  w.get(win, 'Brain').hold = { until: tick + 32, label: 'Ruge: el lugar es suyo', score: 9, face: loser, roar: true }; w.get(win, 'Brain').nextThink = tick + 4;
   if (id != null && W.pride == null) {
     M.pride = null; M.band = loser; M.roam = 1; M.lost = tick; M.born = null;
     const left = kings(w, id).filter(o => w.get(o, 'Health').hp > w.get(o, 'Health').max * 0.6);   // el compañero que queda entero todavía la puede defender
@@ -331,12 +334,12 @@ export const LION_JOBS = {
       if (job.stage === 'roar') {
         facing(w, e, f); job.label = 'Ruge y muestra los dientes'; if (tick - job.at < 70) return 'RUNNING';
         if (!dares(w, e, f, memo(w, e))) { giveUp(ctx, e, f); return 'DONE'; }
-        job.stage = 'fight';
+        job.stage = 'fight'; job.next = tick + PREPARE + Math.floor(rng() * 8); pickMove(ctx, e, f, job);
       }
       job.label = 'Pelea a zarpazos por la manada';
-      const r = engage(ctx, e, f, job); if (r === 'no') return 'FAIL';
+      const r = engage(ctx, e, f, job, { gap: gapFor(job, tick) }); if (r === 'no') return 'FAIL';
       if (r === 'there' && tick >= job.next) {
-        job.next = tick + 26 + Math.floor(rng() * 14); job.hitAt = tick; const fh = w.get(f, 'Health');
+        job.next = tick + 26 + Math.floor(rng() * 14); job.hitAt = tick; job.did = job.move; pickMove(ctx, e, f, job); const fh = w.get(f, 'Health');
         fh.hp -= fh.max * (0.03 + 0.04 * rng()) * Math.min(1.6, might(w, e) / Math.max(0.3, might(w, f))); fh.cause = 'león'; jolt(ctx, f, e); burst(q.x, q.y, 'dust', rng);
         if (fh.hp > 0 && fh.hp < fh.max * (0.42 + 0.25 * mindOf(w, f).nervous)) { giveUp(ctx, f, e); return 'DONE'; }
       }

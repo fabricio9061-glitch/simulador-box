@@ -1,7 +1,7 @@
 import { animalFrame } from './hd-animals.js';
-import { isSnake } from '../data/snake-kinds.js?v=501';
+import { isSnake } from '../data/snake-kinds.js?v=506';
 import { readPixels } from './read-pixels.js';
-import { outlineOf, rimOf } from './pixel-light.js?v=501';
+import { outlineOf, rimOf } from './pixel-light.js?v=506';
 // Sprites pixel art de 16x12 mirando a la derecha, armados con letras.
 // Cada especie tiene un cuerpo (filas 0-7) y patas (filas 8-11) que cambian por cuadro.
 // Letras: W cuerpo, L cuerpo claro, w cuerpo oscuro, S mancha, H cuerno, h cuerno claro, T cola,

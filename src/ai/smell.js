@@ -11,7 +11,7 @@
 //   hambre sigue el rastro de gotita en gotita, de lo viejo a lo fresco, hasta tener la presa a la vista (ai/jobs: Track).
 // · En el cuerpo: levanta el hocico al aire hacia donde viene el olor; siguiendo un rastro, va con la nariz al suelo.
 import { SPECIES } from '../data/species.js';
-import { cada } from '../data/snake-kinds.js?v=501';
+import { cada } from '../data/snake-kinds.js?v=506';
 import { FOODWEB, FISH_ID } from '../data/foodweb.js';
 import { remember, strength, aName, OTHER, alarmFresh, mindOf } from './mind.js';
 import { fearOf } from './learning.js';
@@ -51,6 +51,7 @@ export const foodKind = c => c.k === 'pfish' ? FISH_ID[c.sp] ?? 'carpa' : c.k ==
 // ---- qué es para él cada olor ----
 // 1 su cazador · 2 su comida · 3 carroña que come · 4 humo · 0 nada.
 const REL = new Map();
+const NO_TRAIL = new Set(['fox', 'cat', 'bear']);                         // al bicho lo agarran cuando lo ven (ai/small-fare.js): nadie rastrea una hormiga
 function relOf(me, k, t) {
   if (t === SMOKE) return 4;
   let m = REL.get(me);
@@ -63,7 +64,7 @@ function relOf(me, k, t) {
   else if (t === NEST) r = eats.includes('huevos') ? 2 : 0;
   else if (k === me) r = 0;
   else if ((FOODWEB[k]?.eats ?? []).includes(me) || (SPECIES[me]?.fears ?? []).includes(k) || (k === 'human' && me !== 'human' && !!FOODWEB.human.eats.includes(me))) r = 1;
-  else if (eats.includes(k)) r = 2;
+  else if (eats.includes(k)) r = FOODWEB[k]?.bug && NO_TRAIL.has(me) ? 0 : 2;
   else r = 0;
   m.set(key, r);
   return r;

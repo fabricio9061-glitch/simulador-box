@@ -28,6 +28,8 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - **El paso repartido** (`core/slices.js`, v489): a x1, x3 y x10 cada paso se hace en pedazos: uno por cuadro, o los que entren en `room` si va atrasado. `worldStep()` de `main.js` es un generador y cada `yield` es un lugar donde puede quedar a medias; `aiSystem`, `critterSystem` y el de los insectos tienen además su versión cortada en `.parts`. Desde `yield LAST` (justo antes de `movementSystem`) va todo junto. Con un tornado o algo en la mano, y a «Máx», el paso va entero. `core/budget.js` dice si el cuadro ya viene cargado (`late(ms)`): lo que se puede pintar un cuadro después, espera.
 - **Las posturas tienen tiempo contado** (`render/pose.js`, v495): volver a pintar el cuerpo de un animal es lo más caro del dibujo. `holdPose` decide si le toca este cuadro y `posed` guarda la postura: de lejos unas 8 por segundo, a media distancia 15, de cerca 24, y nunca más de unos 3 ms por cuadro entre todos. Lo que se mueve en la pantalla (la posición) sigue siendo de cada cuadro. Un cuerpo nuevo que se pinte por cuadro tiene que pasar por ahí. `effort.strain` (`core/budget.js`) dice de 0 a 1 cuán apurada está la máquina.
 - **La forma de las criaturas** (`world/shapes.js`, v499): al entrar al mundo, `shapeUp` les anota de una vez todos los campos que suele tener su especie, vacíos. Así las de una especie son iguales por dentro y V8 las lee rápido. La lista la arma `node herramientas/formas.mjs`: corrélo al agregar una especie o muchos campos. Su vida (`vh`, `vf`, `ve`, `vw`, `age`, `agemax`, `fam`) está en la criatura, y sus componentes `Health`, `Needs`, `Age` y `Family` son vistas de esos campos (`critter-mind.js`).
+- **El suelo y los icebergs se pintan de a pocas filas** (`ground.js` e `icebergs.js`, v504): `painting` es un generador, cada `yield` es un lugar donde puede quedar por la mitad, y el dibujo se copia entero al final. `repaint` tiene un solo pedazo en marcha (`job`); si cambia el mapa, `syncGround` lo deja y vuelve a anotar sus casillas. `paint(...)` sigue haciendo todo de una vez (al abrir la isla y con el pincel).
+- **`plantedNear` guarda `plant: true` en árboles, tocones y troncos** (v504): es lo que más hay en la lista de dibujo y se pregunta primero. Las huellas de árboles y matas de `solid.js` se comparten entre todos y están congeladas: no les escribas nada.
 - **El agua que se mueve va en un hilo aparte** (`render/water-worker.js`, v499): `water.js` le manda el mapa cuando cambia la orilla y le pide un cuadro de olas por vez; la cuenta está en `water-motion.js`, que no puede tocar nada de la página. Sin hilo se hace en el juego, de a pedazos.
 - **Lo plantado no se ordena en cada cuadro** (`plantedNear` en `render/entity-render.js`, v495): árboles, arbustos, muros, cultivos y demás cosas quietas se juntan y ordenan cada 200 ms o al mover la vista, y se intercalan con lo que se mueve.
 - **ECS** (`core/ecs.js`): la entidad es un número y los componentes son datos (`Position`, `Needs`, `Health`, `Species`...).
@@ -47,6 +49,8 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | El pato sin comida: moscas y otras aguas (`d.nada`, `d.bare`, `d.trip`) | `world/duck-food.js` |
 | Pareja, rivales, jerarquía | `ai/relations.js`, `ai/rank.js`, `ai/herd.js` |
 | Gustos y dieta de cada uno | `ai/diet.js` |
+| Comida chica de zorro, gato y oso: bichos, hormigueros, pesca y pasto (`NabBug`, `OpenAnts`, `PawFish`, `BearGraze`) | `ai/small-fare.js` (v505). Al pescar, el oso entra al agua bajita con `wade` y `Mover.stroke`: `dryOff` lo saca siempre al terminar |
+| Qué bichos toma cada especie | `data/bug-menu.js`, sacado de `foodweb.js` |
 | Estrés, heridas, enfermedad, vejez | `ai/vitality.js` |
 | Conductas propias de especies grandes | `ai/ethology.js`, `ai/jobs/ethology-jobs.js` |
 | Conductas propias de las chicas | `ai/critter-ethology.js`, `ai/wild-ethology.js` |
@@ -109,7 +113,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Construcciones: materiales y piezas | `build-kit.js` |
 | Casas, talleres, molino y ayuntamiento | `houses.js`, `flags.js` |
 | Campamento, fogones, carreta, pozo, plaza, muelles, barcos, acopio, memorial | `yard.js` |
-| Iglú, depósito en la nieve, troncos del mar y soga de la foca | `ice-camp.js` |
+| Iglú, depósito en la nieve, troncos del mar, bote de cuero y soga de la foca | `ice-camp.js` |
 | Olla de la grasa, soga y arpón, bote del ballenero | `whaling-art.js` |
 | Cercas, puertas, empalizadas y murallas | `walls.js` |
 | Territorio y fronteras | `borders.js` |
@@ -261,6 +265,10 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 - La manada está en la mente de cada uno: `Brain.eth.pride`. Los machos sueltos que andan juntos comparten `eth.band`. `foreign(w, a, b)` dice si son de manadas distintas; `herd.js`, `animal-life.js`, `spoils.js`, `smell.js` y `senses.js` lo usan para que un león ajeno no cuente como compañero.
 - `pride.js` no importa nada a propósito. `lions.js` y `herd.js` se importan entre sí: usalos solo adentro de funciones.
+- **Pelear y cazar** (`ai/lion-moves.js`, v502): la tarea anota `job.move` (el golpe que prepara, o cómo tiene a la presa), `job.next`, `job.hitAt` y `job.did`; `render/lion-acts.js` lo lee y arma la postura (`D.pose`), las manos (`D.reach`, que puede ser una función del cuerpo) y las orejas. En `clinch` los dos quedan con la misma hora en su tarea.
+- El que va prendido de otro lleva `Mover.on { e, dx, dy, until }`: `movementSystem` lo coloca al final, cuando la presa ya se movió, y por eso se dibuja parejo. No muevas `Position` desde la tarea: iría a saltos. A la presa la frenan `Mover.clung` y `Mover.drag`. Las dos marcas vencen solas en 2 o 3 ticks, así que no puede quedar nadie pegado.
+- `brain.hes.cower` es el que perdió: se queda aplastado y después sale corriendo. `brain.hold.roar`, el que ganó.
+- **Filmar una escena:** `node herramientas/filmar/filmar.mjs ESCENA.json CARPETA CUADROS ZOOM CADA` (la carpeta se borra). Con `clear` en la escena saca los árboles de alrededor.
 - `rush` y `sprint` (campos de la especie, los lee `Hunt`): a cuántas casillas recién corre, y cuántos ticks aguanta corriendo. `wean`: hasta qué parte de la infancia mama.
 - `params.lion` marca que la isla ya los tuvo. Sin esa marca, `lions()` (`main.js`) los trae al abrir una partida vieja con sabana.
 
@@ -342,6 +350,13 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - Los troncos son `critterState.drift`, se guardan y llegan de a uno.
 - **Trampa: `iceScores` va antes de `planScores`**, para que valga la inercia; al revés, dejaban cada trabajo a los pocos pasos.
 - **Trampa: cuando un trabajo falla, `ai.js` pisa `cooldown[trabajo]` con 60 ticks.** Para esperar más, usar otra clave (`'no' + trabajo`).
+
+### El bote de cuero (`world/umiak.js`, `ai/jobs/ice-boat-jobs.js`, v503)
+
+- Uno por pueblo. Es un `Boat` con `kind: 'umiak'`: `built` (0 a 7: cuatro palos y tres cueros), `land` y `home` (dónde se guarda y la casilla de agua al lado), `ashore` (subido al hielo) y `at` (esperando en la otra costa). No usa muelle: donde se cuentan barcos de pesca, preguntar `fishes(kind)` (`world/fishing.js`).
+- Trabajos `SkinBoat` (armarlo) y `Umiak` (los viajes: `fish`, `seal`, `shore`, `home`). `goals` elige para qué se sale según lo que falta en casa; `ashoreScores` decide qué hace el que ya bajó del otro lado, con los trabajos de siempre (`Chop`, `Mine`, `Forage`).
+- **Trampa: al guardar se pierde la tarea.** `Brain.canoe` dice que va a bordo y `Brain.trip` que está en la otra costa. Con eso, al abrir vuelve a casa. Todo lo que saque a la gente del agua o la mande lejos tiene que mirar los dos.
+- **Trampa:** del otro lado, si la leña siempre vale más que la piedra, nunca traen piedra y el viaje queda como urgente para siempre.
 
 ### Nutrias (`data/otters.js`, `ai/otters.js`, `world/otter-swim.js`, v397)
 
@@ -658,12 +673,13 @@ La pantalla de carga está escrita en `index.html` (no espera a ningún módulo)
 
 ## Los logros
 
-- `core/achievements.js`: la lista (`LIST`) y lo ganado (`state`, en localStorage, clave `simuladorbox.logros`). No importa nada del mundo. Los `id` no se cambian: con ellos se pierden o se guardan las medallas, y son los que se van a cargar en Steam.
-- `world/feats.js`: los hechos que mira cada logro. Solo lee el mundo, una vez cada 120 ticks (unos 0,1 ms). Lo que hace quien juega se anota con `did` y `freed` desde `main.js`. Lo que hay que recordar de un mundo (quién reinaba, desde cuándo vive un pueblo en la nieve) va en `stats.feats`, que se guarda con la partida.
+- `core/achievements.js`: la lista (`LIST`), los que ya no se ganan (`RETIRED`) y lo ganado (`state`, en localStorage, clave `simuladorbox.logros`). No importa nada del mundo. Los `id` no se cambian: con ellos se pierden o se guardan las medallas, y son los que se van a cargar en Steam. Uno que se saca de `LIST` va a `RETIRED` con su medalla y sus traducciones: si no, al que lo ganó se le borra.
+- `world/deeds.js`: lo que hace quien juega. `lifted` le saca una foto al que levanta (se quemaba, lo cazaban, se helaba) y `dropped` mira si quedó mejor; `boltAim`/`boltFell`, los rayos; `strokeStart`/`shaped`, la tierra que arma; `deedsTick`, cada 10 ticks, lo que tarda en verse. Las esperas cortas no se guardan; las de días van en `stats.feats.later`. Lo que se cuenta por mundo (`stats.feats.founded`), también con la partida.
+- `world/feats.js`: cada 120 ticks, y al hacer algo, pregunta a cada logro si se ganó. Lo que hace quien juega se anota con `did` (suma), `most` (la vez que más) y `freed`, desde `main.js` y `deeds.js`.
 - `ui/medals.js`: cada medalla se arma con los sprites del juego.
-- **Agregar uno:** su renglón en `LIST`, su hecho en `facts` si no existe, y su escena en `ART`. Tiene que mirar algo que pasó de verdad.
-- **Trampa:** una cría que se pone al crear la isla con `born` de hace menos de dos días cuenta como nacida ahí (`adopt`, en `critter-mind.js`) y regala «Nueva vida»: ponele `first: 1`.
-- **Trampa:** importar `world/build.js` antes que el resto del juego da error por un ciclo de imports; por eso la lista y los hechos están separados.
+- **Agregar uno:** su renglón en `LIST`, quién lo anota (`did`), y su escena en `ART`. Tiene que pasar de verdad y por algo que hizo quien juega.
+- **Trampa:** las cuentas de `grid.eth` las suma también el mundo solo. Las tortugas se dan vuelta sin ayuda: por eso la que voló cuenta aparte (`tortugaVuela`). Para probarlo, dejá correr el mundo unos días sin tocar nada: no se tiene que ganar ninguno.
+- **Trampa:** importar `world/build.js` antes que el resto del juego da error por un ciclo de imports; por eso la lista está separada del mundo.
 
 ## El programa de Windows
 
