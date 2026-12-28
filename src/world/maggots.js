@@ -108,7 +108,7 @@ export function maggotLife(w, grid, rng, tick) {
     if (!ok && b.s !== 'pupa') { b.off = (b.off ?? 0) + 1; if (b.off > 18) { die(b, b.wet ? 'sequía' : 'ahogada'); continue; } } else b.off = 0;   // fuera de lo suyo no dura
     const cold = coldTile(grid, b.x, b.y);
     if (cold) { b.cold = (b.cold ?? 0) + EVERY / 1500; if (b.cold >= 1) { die(b, 'frío'); continue; } } else if (b.cold) b.cold = undefined;
-    if (b.s === 'pupa') { if (tick >= b.up && !cold) emerge(grid, rng, b, tick); continue; }
+    if (b.s === 'pupa') { if (tick >= b.up && !cold && !(b.wet && grid.weather === 'rain')) emerge(grid, rng, b, tick); continue; }   // la del agua siente las gotas y espera a que pare: con las alas blandas, una la tira al agua
     if (cold || b.s === 'go') { if (b.s === 'go') b.vf = Math.max(b.vf ?? 1, 0.3); continue; }   // (la que ya creció vive de su grasa)
     const n = crowd.get(at(b)) ?? 1;
     if (b.wet) {
@@ -138,7 +138,7 @@ function emerge(grid, rng, b, tick) {
   b.gone = true;
   const f = newFly(b.x, b.y, tick, rng, b.wet && b.home ? { t: 'shore', L: b.L, x: b.home.x, y: b.home.y } : null, { sex: b.sex, z: 0.3 });
   if (b.mi) { f.mi = b.mi; f.mem = b.mem; f.fam = b.fam && [...b.fam]; }
-  f.z = 0; grid.bugs.push(hatchTiny(f, tick));
+  f.z = 0; if (b.wet) f.rise = true; grid.bugs.push(hatchTiny(f, tick));   // rise: parada sobre su capullito vacío, que flota: de ahí sube derecho (flies.js)
 }
 
 // ---- soltarlas, guardarlas y contarlas ----

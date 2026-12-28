@@ -119,7 +119,7 @@ function say(grid, key, tick, wait, x, y, text, color = '#f2e0b8') {
   cs.said[key] = tick + wait;
   floatText(x, y, text, color);
 }
-const SPINY = new Set(['palm', 'saguaro', 'date', 'fern']);
+const SPINY = new Set(['palm', 'saguaro', 'date', 'fern', 'bush']);
 export const monkeyTree = (grid, i) => !!grid.tree[i] && !grid.fire?.[i] && !SPINY.has(treeAt(grid, i)?.[0]);
 // Un árbol cerca de (x, y) (radio r), o -1.
 export function treeNear(grid, rng, x, y, r) {

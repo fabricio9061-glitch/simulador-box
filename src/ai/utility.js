@@ -77,6 +77,7 @@ import { iceScores } from './jobs/ice-jobs.js?v=581';
 import { aboard, tradeScores } from './jobs/trade-jobs.js';
 import { offHours, watchScore } from '../world/watch.js?v=581';
 import { fillScore } from '../world/den-trouble.js';
+import { myBother } from '../world/in-the-way.js?v=581';
 import { buryScore, farewellScore } from '../world/farewell.js';
 import { kindred } from '../data/cerdoli.js';
 import { calmOf, FED, madOf } from '../world/mad.js';
@@ -259,11 +260,18 @@ function fruitScore(ctx, e, sp, n, smell) {
   if (n.hunger >= (at ? 0.95 : id === 'bear' ? 0.75 : id === 'wolf' || sp.diet === 'dig' ? 0.45 : 0.6) || !at && fruitFor(ctx, e) < 0) return 0;
   return v + (sp.diet !== 'dig' && preyNear(w, e, smell, tick) ? 0.12 : 0.25);                    // con una presa a la vista, primero la caza; si se le escapa, no se queda con hambre al lado de un frutal
 }
-// Los chicos caminan poco y afuera del pasto los cazan: con comida bajo las patas, no cruzan medio campo por una fruta.
+// Los chicos caminan poco y afuera del pasto los cazan: con comida al lado, no cruzan medio campo por una fruta. Cuanta más hambre, menos se arriesgan:
+// medido en una isla chica, el hambriento que iba atrás de las bayas gastaba más de lo que comía, con pasto de sobra alrededor.
+// Y si llegó y ya se las habían comido, por un rato come lo que tiene cerca (b.fruitless, lo anota EatBerries).
 function farFruit(ctx, e, sp) {
   if (sp.diet !== 'grass' || (sp.scale ?? 1) > 0.5) return 0;
-  const { w, grid } = ctx, i = fruitFor(ctx, e), p = w.get(e, 'Position'); if (i < 0 || (grid.grass[Math.floor(p.y) * grid.w + Math.floor(p.x)] ?? 0) < 0.25) return 0;
-  return Math.max(0, Math.hypot(i % grid.w + 0.5 - p.x, ((i / grid.w) | 0) + 0.5 - p.y) - 4) * 0.02;
+  const { w, grid, tick } = ctx, i = fruitFor(ctx, e), p = w.get(e, 'Position'); if (i < 0 || !grassBy(grid, Math.floor(p.x), Math.floor(p.y))) return 0;
+  const d = Math.hypot(i % grid.w + 0.5 - p.x, ((i / grid.w) | 0) + 0.5 - p.y) - 3; if (d <= 0) return 0;
+  return tick < (w.get(e, 'Brain').fruitless ?? 0) ? 1 : d * (0.02 + 0.03 * need(w.get(e, 'Needs').hunger));
+}
+function grassBy(grid, x, y) {                                           // ¿hay un buen bocado de pasto a tres pasos?
+  for (let b = Math.max(0, y - 3); b <= Math.min(grid.h - 1, y + 3); b++) for (let a = Math.max(0, x - 3); a <= Math.min(grid.w - 1, x + 3); a++) if (grid.grass[b * grid.w + a] > 0.3 && grid.passable(a, b)) return true;
+  return false;
 }
 function drinkScore(ctx, e, t) {
   const brain = ctx.w.get(e, 'Brain'), drinking = brain.job?.type === 'Drink';
@@ -282,6 +290,14 @@ function drinkScore(ctx, e, t) {
 // Prefiere su aguada de siempre si no le queda mucho más lejos (así cada manada tiene su lugar para tomar).
 // Si el lago creció o bajó, la orilla se corrió: busca el borde nuevo de esa misma aguada (no se queda mirando el lugar inundado).
 const shoreOk = (grid, t) => grid.passable(t[0], t[1], false) && !!drinkableNear(grid, t[0], t[1]);
+function uprootScore(ctx, e, job) {
+  const v = ctx.village; if (!v) return 0;
+  const block = v.clutterWorks ? 0.45 : v.clutterBlock ? 0.3 : 0, mine = myBother(ctx, e);
+  const rest = (v.stumps?.length ?? 0) - (v.clutterBlock ?? 0), tidy = (v.huts?.length ?? 0) >= 3 && rest > 0 && v.stumps.some((i, k) => k >= (v.clutterBlock ?? 0) && !ctx.grid.tree[i] && !ctx.grid.bush[i]) ? Math.min(0.42, 0.16 + rest * 0.012) : 0;
+  const s = Math.max(block, tidy, mine ? Math.min(0.5, 0.32 + mine.by * 0.3) : 0);
+  if (job === 'Uproot' && ctx.w.get(e, 'Brain').job.phase === 'plant') return 0.6;   // ya la tiene en la mano: la planta antes de ponerse con otra cosa
+  return s || (job === 'Uproot' ? 0.2 : 0);
+}
 export function waterFor(ctx, e) {
   const { w, grid, tick } = ctx, brain = w.get(e, 'Brain'), p = w.get(e, 'Position'), c = brain.water;
   if (!c || tick - c.at > 300 || (c.t && !shoreOk(grid, c.t))) {
@@ -571,7 +587,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     CollectEgg: job === 'CollectEgg' || (free(r.eggs ?? []) && room >= 1) ? 0.3 : 0,   // también los niños juntan huevos
     Butcher: adult && (job === 'Butcher' || (free(r.cull) && room >= 7)) ? 0.3 : 0,
     Chop: gatherScore('wood', 'Chop'),
-    Uproot: adult && room >= 1 && (job === 'Uproot' || (ctx.village?.stumps?.length && ((ctx.village.huts?.length ?? 0) >= 3 || ctx.village.clutterBlock))) ? (ctx.village?.clutterWorks ? 0.45 : ctx.village?.clutterBlock ? 0.3 : Math.min(0.42, 0.16 + (ctx.village?.stumps?.length ?? 0) * 0.012)) : 0,   // despejar: lo que frena una obra o un campo va primero
+    Uproot: adult && room >= 1 ? uprootScore(ctx, e, job) : 0,   // despejar: lo que frena una obra o un campo va primero; lo que estorba, según cada uno
     Mine: gatherScore('stone', 'Mine'),
     MineIron: gatherScore('iron', 'MineIron') * (ctx.grid.oreList?.length ? 1.2 : 0),
     MineGold: gatherScore('gold', 'MineGold') * (ctx.grid.oreList?.length ? 0.9 : 0),

@@ -12,9 +12,10 @@ import { TICKS_PER_DAY } from '../../core/time.js';
 import { tileOf } from '../senses.js';
 import { SPECIES } from '../../data/species.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
-import { fieldOwner, FARM, farmWork } from '../../world/farm.js';
+import { fieldOwner, FARM, farmWork, zoneFarm } from '../../world/farm.js';
 import { cutTree, plantSpot, plantTree, uprootStump } from '../../world/trees.js';
 import { dirty, planClear } from '../../world/clearing.js?v=581';
+import { bushSpot, plantBush } from '../../world/in-the-way.js?v=581';
 import { penWithRoom, penOf } from '../../world/ranch.js?v=581';
 import { lifeStage, displayName } from '../../entities/spawn.js';
 import { upgradeMissing, finishUpgrade } from '../../world/housing.js';
@@ -798,9 +799,12 @@ export const VILLAGER_JOBS = {
     label: 'Despejando el terreno',
     start(ctx, e, job) {
       const { w, grid, village } = ctx, [x, y] = posOf(w, e), res = (grid.stumpReserved ??= new Set()), list = village?.stumps ?? [], nb = village?.clutterBlock ?? 0, nw = village?.clutterWorks ?? 0;
+      const mine = w.get(e, 'Brain').bother, way = new Map(village?.bothers ?? []);   // lo que estorba, según él (in-the-way.js)
       let best = -1, bd = Infinity;
-      for (let k = 0; k < list.length; k++) {
-        const i = list[k];
+      const want = mine?.go ? [...list, mine.i] : list;
+      for (let k = 0; k < want.length; k++) {
+        const i = want[k];
+        if (k >= nb && way.has(i) && !(mine?.go && mine.i === i)) continue;       // no frena nada: solo si a él le molesta
         if (res.has(i) || !dirty(grid, i) || (grid.tree[i] && grid.usedUntil[i] > ctx.tick) || (grid.noWay?.get(i) ?? 0) > ctx.tick) continue;
         const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y) * (k < nw ? 0.2 : k < nb ? 0.5 : 1);   // lo que frena una obra, primero; después, lo que frena un campo
         if (d < bd) { bd = d; best = i; }
@@ -808,6 +812,7 @@ export const VILLAGER_JOBS = {
       job.tile = best;
       if (best < 0) { job.ok = false; return; }
       res.add(best);
+      if (way.has(best)) job.way = way.get(best);
       job.what = grid.tree[best] ? 'tree' : grid.bush?.[best] ? 'bush' : 'stump';
       if (job.what === 'tree' && goForTool(ctx, e, job, 'axe', best)) return;   // el árbol queda a su nombre mientras va por el hacha
       this.toWork(ctx, e, job);
@@ -837,24 +842,31 @@ export const VILLAGER_JOBS = {
         if (--job.left > 0) return 'RUNNING';
         const i = job.tile;
         grid.stumpReserved?.delete(i); half(grid).delete(i);
+        const done = () => { if (job.way === 'field') zoneFarm(grid, i % grid.w, (i / grid.w) | 0, ctx.village?.id ?? 0); if (job.way) { const E = (grid.eth ??= {}), k = `despeja_${job.what}`; E[k] = (E[k] ?? 0) + 1; ctx.w.get(e, 'Brain').bother = null; } };   // el hueco pasa a ser campo
         if (job.what === 'bush') {
           const b = Math.floor(grid.berries[i] ?? 0);
           grid.bush[i] = 0; grid.berries[i] = 0; const k = grid.bushList.indexOf(i); if (k >= 0) grid.bushList.splice(k, 1);
           grid.treeVersion++;
           if (b > 0) { put(inv, 'berries', b); plus(mx, my - 0.5, b, 'berries'); }
-          return 'DONE';
+          done();
+          const to = job.way && ctx.village?.center ? bushSpot(ctx.w, grid, ctx.village, i, ctx.tick) : -1;   // la saca con raíz: la planta donde no moleste
+          if (to < 0) return 'DONE';
+          job.phase = 'plant'; job.tile = to; job.left = 25; job.label = 'Plantando la mata en otro lado';
+          job.ok = goTo(ctx, e, to % grid.w, (to / grid.w) | 0, { adjacent: true, maxNodes: 4000 });
+          return job.ok ? 'RUNNING' : 'DONE';
         }
         const wood = job.what === 'tree' ? 3 : 1;
         if (grid.tree[i]) { cutTree(grid, i, ctx.tick); burst(mx, my - 0.6, 'leaf', ctx.rng); practice(ctx, e, 'wood'); wearTool(ctx.w, e, 'axe'); }
-        uprootStump(grid, i);
+        uprootStump(grid, i); done();
         put(inv, 'wood', wood); plus(mx, my - 0.5, wood, 'wood');
         const spot = ctx.village?.center ? plantSpot(grid, ctx.village, ctx.rng) : -1;
-        if (spot < 0 || ctx.village.clutterBlock > 1 || ctx.rng() < 0.5) return 'DONE';   // a veces lo replanta afuera, si no hay una obra esperando el lugar
+        if (spot < 0 || (!(job.way && job.what === 'tree') && (ctx.village.clutterBlock > 1 || ctx.rng() < 0.5))) return 'DONE';   // a veces lo replanta afuera, si no hay una obra esperando el lugar
         job.phase = 'plant'; job.tile = spot; job.left = 25; job.label = 'Plantando un árbol fuera del pueblo';
         job.ok = goTo(ctx, e, spot % grid.w, (spot / grid.w) | 0, { adjacent: true, maxNodes: 4000 });
         return job.ok ? 'RUNNING' : 'DONE';
       }
       if (--job.left > 0) return 'RUNNING';
+      if (job.what === 'bush') { if (plantBush(grid, job.tile)) { burst(mx, my, 'leaf', ctx.rng); const E = grid.eth ??= {}; E.despejaMuda = (E.despejaMuda ?? 0) + 1; } return 'DONE'; }
       if (!grid.tree[job.tile] && !grid.treeCutUntil[job.tile] && !grid.built[job.tile] && !grid.plan[job.tile] && !grid.farm[job.tile]) { plantTree(grid, job.tile, ctx.tick, ctx.rng); burst(mx, my, 'leaf', ctx.rng); }
       return 'DONE';
     },

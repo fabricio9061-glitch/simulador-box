@@ -9,6 +9,8 @@
 // · Dos machos se encuentran y se inflan, se ponen de los colores más fuertes y se miden. El que pierde se apaga, marrón oscuro, y se va.
 // · La hembra que acepta se pone rosada; preñada, casi negra con rayas naranjas, y corre a los machos a bufidos. Baja al suelo, cava un
 //   pozo, pone de 10 a 46 huevos y lo tapa. Las crías nacen sabiendo todo y se arreglan solas: casi ninguna llega a grande.
+// · Trepan despacio y sin saltar: cada pinza se cierra apenas apoya, tiran del cuerpo doblando las patas, van pegados a la corteza y la cola
+//   enroscada hace de ancla (Higham y Jayne 2004, biomechanics.ucr.edu; biorxiv 10.1101/2020.08.21.260596). Que bajen de cabeza lo elegimos nosotros.
 // Decisiones del juego: un mes son dos días (el año tiene 24). De cada puesta se siguen solo las pocas crías que pasan los primeros días.
 import { being } from './being.js';
 import { hatch } from './hatching.js';
@@ -49,17 +51,19 @@ const sunny = env => env.hour >= 6.6 && env.hour < 19;
 const free = (grid, x, y) => grid.passable(Math.floor(x), Math.floor(y), false);
 
 // ---- dónde se trepa ----
-// Una mata (arriba de las hojas) o un árbol (a una rama baja, al costado del tronco). [x, y, altura, y del pie].
+// Una mata (arriba de las hojas) o un árbol (a una rama baja, al costado del tronco). [x, y, altura, y del pie, y en un árbol: de qué lado sale la rama,
+// el x de la corteza por donde trepa, el x del pie]. Sube por el lado de atrás, cruza por delante del tronco y sale por la rama.
+const GRIP = 0.05, FOOT = 0.24, HANG = 0.2, SAG = 0.2;                   // HANG: a esta altura ya tiene todo el cuerpo en el tronco; SAG: cuánto más abajo nace la rama
 export function perchAt(grid, i) {
   if (i < 0 || grid.fire?.[i] || (grid.burnt?.[i] ?? 0) > 40) return null;
   const tx = i % grid.w, ty = (i / grid.w) | 0;
   if (grid.bush?.[i]) return [tx + 0.5, ty + 1.02, 0.5, 0.14];
   if (!branchy(grid, i)) return null;
-  const [x, y] = trunkAt(grid, i), side = (tx * 7 + ty * 13) % 2 ? 1 : -1; return [x + side * reachOf(grid, i, 0.34), y + 0.07, 0.62, 0.14, side];
+  const [x, y] = trunkAt(grid, i), side = (tx * 7 + ty * 13) % 2 ? 1 : -1; return [x + side * reachOf(grid, i, 0.34), y + 0.07, 0.62, 0.14, side, x - side * GRIP, x - side * FOOT];
 }
 const holds = (grid, o) => o.at >= 0 && !!perchAt(grid, o.at);
 const taken = (grid, i, o) => others(grid, o).some(c => c.at === i || c.goal === i);
-const footOf = p => [p[0], p[1] + p[3]];
+const footOf = p => [p[6] ?? p[0], p[1] + p[3]];
 function pick(grid, rng, o, cx, cy, r, tick, any = false) {
   let best = -1, bs = 1e9; const X = Math.floor(cx), Y = Math.floor(cy), R = Math.ceil(r);
   for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
@@ -82,6 +86,23 @@ function leave(grid, o, i) {
   if (i < 0) return false; const p = perchAt(grid, i); if (!p) return false; o.goal = i;
   if (o.z > 0.03) { o.was = o.at; o.s = 'down'; o.at = -1; return true; }
   if (walkTo(grid, o, ...footOf(p), 'up')) return true; o.goal = null; return false;
+}
+// Por el tronco, de a tirones: agarra, tira, y descansa un momento agarrado. o.cl es la etapa (el cuerpo la lee para acomodarse, render/chameleon-body.js):
+// subiendo, 1 se prende, 2 trepa, 3 sale por la rama; bajando, 4 vuelve al tronco, 5 baja de cabeza, 6 apoya las manos en el suelo. true: llegó.
+function climbTree(o, p, up, v, tick) {
+  const f = p[4], [fx, fy] = footOf(p); v *= ((tick >> 1) + Math.floor(o.ph * 5)) % 6 > 3 ? 0 : 1.5;
+  if (up ? !(o.cl >= 1 && o.cl <= 3) : !(o.cl >= 4)) o.cl = up ? 1 : o.z > p[2] - 0.1 && Math.abs(o.x - p[0]) < 0.06 ? 4 : o.z > HANG ? 5 : 6;
+  const near = () => { const k = clamp(o.z / HANG, 0, 1); o.x = fx + (p[5] - fx) * k; o.y = fy + (p[1] - fy) * k; }, hug = () => { o.x += clamp(p[5] - o.x, -0.02, 0.02); o.y += clamp(p[1] - o.y, -0.02, 0.02); };
+  const onLimb = () => p[2] - SAG * clamp(1 - f * (o.x - p[5] - f * GRIP) / Math.abs(p[0] - p[5] - f * GRIP), 0, 1) ** 1.7;   // la rama sube desde el tronco (limbIn, render/in-trees.js)
+  o.face = up ? f : -f;
+  switch (o.cl) {
+    case 1: o.z = Math.min(HANG, o.z + v); near(); if (o.z >= HANG) o.cl = 2; return false;
+    case 2: hug(); o.z = Math.min(p[2] - SAG, o.z + v); if (o.z >= p[2] - SAG) o.cl = 3; return false;
+    case 3: o.x += clamp(p[0] - o.x, -v, v); o.z = onLimb(); if (Math.abs(p[0] - o.x) > 0.001) return false; o.cl = 0; return true;
+    case 4: o.x += clamp(p[5] - o.x, -v, v); o.z = onLimb(); if (Math.abs(p[5] - o.x) < 0.001) o.cl = 5; return false;
+    case 5: hug(); o.z = Math.max(HANG, o.z - v); if (o.z <= HANG) o.cl = 6; return false;
+    default: o.z = Math.max(0, o.z - v); near(); if (o.z > 0) return false; o.cl = 0; return true;
+  }
 }
 function step(grid, o, x, y, v) {
   v *= pace(o) * (o.sk ?? 1) * (0.6 + 0.4 * (o.sz ?? 1)); const p = o.via?.[0]; if (p) { x = p[0]; y = p[1]; }
@@ -111,7 +132,7 @@ export function toneFor(o, env, tick) {
 }
 // Sobre qué está, para tomarle el color: su mata, la corteza de su árbol, lo quemado o el suelo de ese bioma. En el agua queda como venía.
 export function coverOf(grid, o) {
-  if (o.at >= 0 && o.z > 0.3) return grid.bush?.[o.at] ? 'bush' : 'tree';
+  const up = o.at >= 0 ? o.at : o.tr >= 0 ? o.tr : -1; if (up >= 0 && o.z > (grid.bush?.[up] ? 0.3 : 0.15)) return grid.bush?.[up] ? 'bush' : 'tree';
   const i = tileOf(grid, o.x, o.y), b = i < 0 ? -1 : grid.map.bio[i]; if (b < FIRST_LAND) return o.on ?? 'meadow';
   return (grid.burnt?.[i] ?? 0) > 40 ? 'ash' : BIOMES[b].id;
 }
@@ -178,7 +199,7 @@ function finish(grid, rng, o, env, tick) {                                // ter
 function lookAround(grid, rng, o, env, tick) {                            // ¿hay otro camaleón a la vista?
   if (o.young || o.with || o.preg != null && o.sex !== 'F' || warmOf(o) < COLD) return false;
   for (const c of others(grid, o)) {
-    if (c.young || c.with || warmOf(c) < COLD || c.s === 'sleep' || c.s === 'dig' || Math.hypot(c.x - o.x, c.y - o.y) > 2.6) continue;
+    if (c.young || c.with || warmOf(c) < COLD || c.s === 'sleep' || c.s === 'dig' || c.s === 'up' || c.s === 'down' || Math.hypot(c.x - o.x, c.y - o.y) > 2.6) continue;
     if (o.sex === 'M' && c.sex === 'M' && (o.beatAt == null || tick - o.beatAt > 1.5 * DAY) && (c.beatAt == null || tick - c.beatAt > 1.5 * DAY)) { pairUp(o, c, 'display', 260); return true; }
     if (o.sex === 'M' && willing(c, env, tick) && ready(o, env) && season(tick) && o.no !== c.e) { pairUp(o, c, 'court', 300); return true; }
   }
@@ -194,6 +215,7 @@ function lay(grid, rng, o, tick) {
 // ---- cada tick ----
 export function chameleonStep(w, grid, rng, o, tick, env) {
   paint(grid, o, env, tick);
+  if (o.at >= 0) { o.tr = o.at; if (o.s === 'down') o.at = -1; } else if (!(o.z > 0) && o.tr >= 0) { o.tr = -1; o.cl = 0; }   // tr: por dónde trepó, para bajar por ahí mismo
   const beat = (tick + Math.floor(o.ph * 100)) % 100;
   if (o.z > 0.03 && o.s !== 'down' && o.s !== 'up' && !holds(grid, o)) { o.at = -1; o.s = 'down'; o.goal = null; }   // le talaron o le quemaron la mata
   if (beat === 0 && !goingHome(o)) {
@@ -202,8 +224,8 @@ export function chameleonStep(w, grid, rng, o, tick, env) {
   }
   const day = sunny(env), climb = CLIMB * pace(o);
   switch (o.s) {
-    case 'down': o.z = Math.max(0, o.z - climb); if (o.z > 0) return; { const p = o.goal != null ? perchAt(grid, o.goal) : null, y = o.y + 0.14; if (free(grid, o.x, y)) o.y = y; if (o.stalk) { const [a, b] = o.stalk; o.stalk = null; if (!walkTo(grid, o, a, b, 'on')) halt(o, 30); return; } if (o.next === 'dig') { o.next = null; if (!digSpot(grid, rng, o)) halt(o, 60); return; } if (o.next === 'woo') { o.next = null; const f = findBride(grid, o, env, tick); if (f) woo(grid, o, f, tick); else halt(o, 30); return; } if (!p || !walkTo(grid, o, ...footOf(p), 'up')) { o.goal = null; halt(o, 30); } } return;
-    case 'up': { const p = perchAt(grid, o.at); if (!p) { o.at = -1; o.s = 'down'; return; } o.z = Math.min(p[2], o.z + climb); o.x += clamp(p[0] - o.x, -0.01, 0.01); o.y += clamp(p[1] - o.y, -0.01, 0.01); if (o.z < p[2]) return; o.upAt = tick; o.x = p[0]; o.y = p[1]; if (p[4]) o.face = p[4]; halt(o, 60 + Math.floor(rng() * 80)); return; }
+    case 'down': { const on = o.tr >= 0 ? perchAt(grid, o.tr) : null; if (on?.[4]) { if (!climbTree(o, on, false, climb, tick)) return; } else { o.z = Math.max(0, o.z - climb); if (o.z > 0) return; o.cl = 0; if (free(grid, o.x, o.y + 0.14)) o.y += 0.14; } } { const p = o.goal != null ? perchAt(grid, o.goal) : null; if (o.stalk) { const [a, b] = o.stalk; o.stalk = null; if (!walkTo(grid, o, a, b, 'on')) halt(o, 30); return; } if (o.next === 'dig') { o.next = null; if (!digSpot(grid, rng, o)) halt(o, 60); return; } if (o.next === 'woo') { o.next = null; const f = findBride(grid, o, env, tick); if (f) woo(grid, o, f, tick); else halt(o, 30); return; } if (!p || !walkTo(grid, o, ...footOf(p), 'up')) { o.goal = null; halt(o, 30); } } return;
+    case 'up': { const p = perchAt(grid, o.at); if (!p) { o.at = -1; o.s = 'down'; return; } if (p[4]) { if (!climbTree(o, p, true, climb, tick)) return; } else o.z = Math.min(p[2], o.z + climb); o.x += clamp(p[0] - o.x, -0.01, 0.01); o.y += clamp(p[1] - o.y, -0.01, 0.01); if (o.z < p[2]) return; o.upAt = tick; o.x = p[0]; o.y = p[1]; if (p[4]) o.face = p[4]; halt(o, 60 + Math.floor(rng() * 80)); return; }
     case 'walk': {
       if ((tick + Math.floor(o.ph * 10)) % 10 === 0 && day && o.next !== 'dig') { const b = spy(grid, o); if (b && (o.vf ?? 1) < 0.8) { o.keep = o.goal; o.prey = b; o.s = 'aim'; o.t = 26; return; } if (lookAround(grid, rng, o, env, tick)) return; }
       if (o.frozen > tick) return;                                        // duro, hasta que pase el susto

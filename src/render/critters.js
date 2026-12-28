@@ -128,8 +128,8 @@ let up = false;                                                              // 
 const shadow = (ctx, x, y, rx, ry, a = 0.2) => { if (up || sear.sink) return; ctx.fillStyle = `rgba(0,0,0,${a})`; pxOval(ctx, x, y, rx, ry); };
 
 // Cuánto ocupa cada una a lo ancho (en casillas), para acomodar a las que están quietas en el mismo lugar.
-const WIDE = { octopus: 0.7, seaotter: 1.05, seal: 1.05, penguin: 0.42, polar: 1.25, parrot: 0.34, toucan: 0.4, sloth: 0.7, heron: 0.4, monkey: 0.34, owl: 0.32, eagle: 0.42, vulture: 0.4, duck: 0.46, frog: 0.36, swallow: 0.28, scorpion: 0.4, chameleon: 0.28, hedgehog: 0.42, mole: 0.42, crab: 0.42, turtle: 0.62, tortoise: 0.5, jaguar: 0.85, anteater: 0.95, stranded: 0.5, bat: 0.4, caiman: 1.3 };
-const TALL = { octopus: 0.5, seaotter: 0.36, seal: 0.34, penguin: 0.5, polar: 0.6, parrot: 0.5, toucan: 0.4, sloth: 0.6, heron: 0.75, monkey: 0.42, owl: 0.4, eagle: 0.42, vulture: 0.42, duck: 0.28, frog: 0.24, swallow: 0.2, scorpion: 0.24, chameleon: 0.26, hedgehog: 0.36, mole: 0.24, crab: 0.22, turtle: 0.26, tortoise: 0.26, jaguar: 0.45, anteater: 0.42, stranded: 0.2, bat: 0.26, caiman: 0.3 };
+const WIDE = { octopus: 0.7, seaotter: 0.83, seal: 0.91, penguin: 0.42, polar: 1.25, parrot: 0.34, toucan: 0.33, sloth: 0.54, heron: 0.27, monkey: 0.34, owl: 0.24, eagle: 0.42, vulture: 0.4, duck: 0.46, frog: 0.29, swallow: 0.21, scorpion: 0.26, chameleon: 0.24, hedgehog: 0.24, mole: 0.28, crab: 0.42, turtle: 0.62, tortoise: 0.39, jaguar: 1.08, anteater: 0.95, stranded: 0.5, bat: 0.26, caiman: 1.57 };
+const TALL = { octopus: 0.5, seaotter: 0.28, seal: 0.29, penguin: 0.5, polar: 0.6, parrot: 0.5, toucan: 0.33, sloth: 0.46, heron: 0.51, monkey: 0.42, owl: 0.3, eagle: 0.42, vulture: 0.42, duck: 0.28, frog: 0.19, swallow: 0.15, scorpion: 0.15, chameleon: 0.22, hedgehog: 0.2, mole: 0.16, crab: 0.22, turtle: 0.26, tortoise: 0.2, jaguar: 0.57, anteater: 0.42, stranded: 0.2, bat: 0.17, caiman: 0.36 };
 // Los pichones de un nido: uno al lado del otro en el hueco, hundidos hasta que el borde de adelante les tapa las patas y la panza.
 const inNest = (grid, c) => c.young && (c.k === 'swallow' ? c.inNest && c.s === 'roost' && grid.swallowNests?.[c.nest] : c.nest && NESTS[c.k] && c.home >= 0);
 const atHome = c => c.k === 'owl' && c.s === 'roost' && !c.floater;       // el búho duerme al lado de su nido: se lo ve entero
@@ -169,9 +169,9 @@ function spreadStill(grid, list, timeMs, cam, vw, vh) {
 export const isAir = c => !!c.aloft || (c.k === 'tortoise' && (c.z ?? 0) > 0.05) || (c.k === 'heron' && (c.z ?? 0) > 0.3) || c.k === 'parrot' || c.k === 'toucan' || ((c.k === 'monkey' || c.k === 'jaguar' || c.k === 'sloth') && (c.z > 0.3 || (c.k === 'sloth' && !!c.climb))) || (c.k === 'jaguar' && !!c.cp && c.cp !== 'go' && c.cp !== 'land') || c.k === 'owl' || c.k === 'bat' || c.k === 'eagle' || c.k === 'swallow' || (c.k === 'vulture' && c.s !== 'eat' && c.s !== 'wait') || (c.k === 'duck' && (!!c.flock || c.z > 0.25));
 const last = { ground: 0, air: 0, farm: 0 };
 const FAR = 1.4;
-// Tamaño de cada especie respecto del dibujo (mismo píxel que la vaca y el zorro): un cangrejo es del largo de un ratón,
-// una rana más chica que un pato, el pato más chico que un zorro, el jaguar más chico que una vaca.
-export const SIZE = { octopus: 0.8, seaotter: 0.84, urchin: 0.62, clam: 0.55, coral: 0.8, orca: 1.1, seal: 0.95, penguin: 0.62, polar: 1.15, parrot: 0.75, toucan: 0.75, sloth: 0.8, scorpion: 0.5, chameleon: 0.38, hedgehog: 0.6, mole: 0.62, crab: 0.5, frog: 0.65, duck: 0.8, swallow: 0.75, monkey: 0.75, jaguar: 0.85, anteater: 0.75, turtle: 0.9, tortoise: 0.8, caiman: 0.95 };                                                          // de lejos, un poco más grandes (como los animales grandes)
+// Tamaño de cada especie respecto del dibujo (mismo píxel que la vaca y el zorro): la rana entra en la
+// mano, el erizo y el escorpión son más chicos que un conejo, el jaguar más largo que un lobo. La fila completa: herramientas/fauna/fila.mjs.
+export const SIZE = { octopus: 0.8, seaotter: 0.66, urchin: 0.62, clam: 0.55, coral: 0.8, orca: 1.1, seal: 0.82, penguin: 0.62, polar: 1.15, parrot: 0.75, toucan: 0.62, sloth: 0.62, scorpion: 0.32, chameleon: 0.32, hedgehog: 0.34, mole: 0.42, crab: 0.5, frog: 0.52, duck: 0.8, swallow: 0.55, heron: 0.68, owl: 0.74, bat: 0.65, monkey: 0.75, jaguar: 1.08, anteater: 0.75, turtle: 0.9, tortoise: 0.62, caiman: 1.15 };                                                          // de lejos, un poco más grandes (como los animales grandes)
 const RIG = { fps: 30, pick: null, tick: 0 };
 // Inclinación del cuerpo según la pendiente del terreno hacia donde mira (solo los que van por el suelo): en la subida la
 // cabeza va más alta que la cola. Cambia de a poco, como el cuerpo que se acomoda.
@@ -411,7 +411,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
       const s2 = S * (0.4 + 0.6 * (c.sz ?? 1)); c._now = grid.tickNow ?? 0; c._stiff = c.frozen > c._now; RIG.size = s2 * 32 / t;
       if (c.rz < 0.2) shadow(ctx, x, gy, 9 * s2, 1.8 * s2, 0.2);
       if (c.s === 'tongue') drawTongue(ctx, c, x, y, s2, face, cam.x + c.lx * t, cam.y + c.ly * t);
-      putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, s2, face, 0, c.rz < 0.1 ? tl : 0);
+      const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG); putRig(ctx, r, x, y, s2, face, 0, r.tilt || (c.rz < 0.1 ? tl : 0));   // trepando: parado contra el tronco
     } else if (c.k === 'hedgehog') {
       const s2 = S * (0.42 + 0.58 * (c.sz ?? 1)); c._now = grid.tickNow ?? 0; RIG.size = s2 * 32 / t;
       shadow(ctx, x, gy, 10 * s2, 2.4 * s2, 0.24);
@@ -787,9 +787,9 @@ function drawShoreMarks(ctx, grid, cam, t, S, vw, vh, t2 = 0) {
     }
     const x = Math.round(cam.x + (c.home % grid.w + 0.5) * t), y = Math.round(cam.y + (((c.home / grid.w) | 0) + 0.6) * t);
     if (x < -10 || x > vw + 10 || y < -10 || y > vh + 10) continue;
-    if (c.s === 'hole' && !flooded(c.home, grid.w) && Math.floor((grid.tickNow ?? 0) / 90 + c.ph * 7) % 4 !== 0) {   // asoma los ojitos desde la cueva
+    if (c.s === 'hole' && !c.plug && !flooded(c.home, grid.w) && Math.floor((grid.tickNow ?? 0) / 90 + c.ph * 7) % 4 !== 0) {   // asoma los ojitos desde la cueva
       const u = t / 24, cy = cam.y + (((c.home / grid.w) | 0) + 5 / 8) * t, w = Math.max(1, Math.round(u)), dot = (a, b, n, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x + a * u), Math.round(cy + b * u), n * w, h * w); };   // con el grano de la cueva (nests.js)
-      for (const a of [-2, 1]) { dot(a, -3, 1, 1, '#141018'); dot(a, -2, 1, 2, '#d8643c'); dot(a, 0, 1, 1, '#8e3a24'); }   // los ojitos; el resto queda en la sombra del hoyo
+      for (const a of [-2, 1]) { dot(a, -2, 1, 1, '#141018'); dot(a, -1, 1, 1, '#d8643c'); dot(a, 0, 1, 1, '#8e3a24'); }   // los ojitos; el resto queda en la sombra del hoyo
     }
   }
 }
@@ -820,6 +820,7 @@ export function drawCritterGlow(ctx, grid, cam, dark) {
   for (const c of grid.critters) {
     if (c.k !== 'owl' || !c.eyes || c.s !== 'perch') continue;
     for (const [ex, ey] of c.eyes) ctx.fillRect(Math.round(ex), Math.round(ey), Math.ceil(S), Math.ceil(S));
+    c.eyes = null;                                                       // valen para este cuadro: si el búho queda fuera de la vista, sus ojos no se quedan flotando
   }
 }
 

@@ -251,6 +251,10 @@ export function wildThought(c, tick) {
     case 'hedgehog': return hedgehogThought(c);
     case 'chameleon': return chameleonThought(c);
     case 'crab':
+      if (c.s === 'mend') return 'El agua me aflojó las paredes: saco la arena caída antes de que se venga todo abajo.';
+      if (c.seal) return 'Está entrando agua: tapé la boca y espero acá abajo a que baje.';
+      if (c.s === 'hole' && (c.flood ?? 0) > 0.5) return 'Se me está llenando la cueva de agua.';
+      if (c.home == null && c.washed) return c.s === 'pick' ? 'Acá el agua no llega tanto: me hago una cueva nueva.' : 'El agua me tiró abajo la cueva: busco arena más alta.';
       if (c.home == null) return c.s === 'pick' ? 'Esta arena está firme: me hago una cueva nueva.' : 'Me quedé sin cueva: busco arena sana para cavar otra.';
       if (c.s === 'wave') return 'Levanto la pinza grande y la muevo: que las cangrejas vean mi cueva y los otros machos no se arrimen.';
       if (c.s === 'dip') return 'Se me secaban las branquias. Un ratito en el agua y salgo.';
@@ -318,6 +322,7 @@ export function wildText(c) {
   if (c.k === 'crab') {
     if (c.courts) out.push(`Saludando con la pinza atrajo a su cueva a ${times(c.courts, 'una cangreja', 'cangrejas')}`);
     if (c.duels) out.push(`Le ganó ${times(c.duels, 'un duelo', 'duelos')} de pinzas a otro macho`);
+    if (c.mended) out.push(`Arregló su cueva ${times(c.mended, 'una vez', 'veces')} después de que le entró agua`);
   }
   if (c.k === 'tortoise') { const t = tortoiseText(c); if (t) out.push(t); }
   if (c.k === 'heron') {

@@ -1,4 +1,4 @@
-// Dos cuerpos no ocupan el mismo lugar: el que camina se abre del que está parado, y dos que se quedaron encimados se corren
+// Dos cuerpos no ocupan el mismo lugar (los grandes, keepApart; las criaturas chicas y los peces, smallApart): el que camina se abre del que está parado, y dos que se quedaron encimados se corren
 // un paso cada uno. Cada cuerpo es una elipse apoyada en el suelo: larga hacia los costados (se los ve de perfil) y angosta
 // hacia el fondo, porque el que está atrás de otro se ve bien.
 // · No se separan los que se buscan: el que caza, pelea, amamanta, ordeña, cura o juega con el otro (lo nombra en su trabajo).
@@ -11,8 +11,8 @@ import { openWay } from './height.js';
 import { FEET, freeAt, walker } from './solid.js';
 
 // La mitad del largo del cuerpo, en casillas (medido en los dibujos).
-const LONG = { lion: 0.5, gorilla: 0.42, dog: 0.33, cat: 0.22, meerkat: 0.15, ratel: 0.26, otter: 0.28, aardvark: 0.36, elephant: 0.85, cow: 0.48, bear: 0.5, deer: 0.42, moose: 0.56, wolf: 0.4, boar: 0.36, pig: 0.36, cerdoli: 0.36, sheep: 0.32, goat: 0.3, fox: 0.28, snake: 0.24, viper: 0.19, cobra: 0.3, boa: 0.4, human: 0.25, chicken: 0.16, rabbit: 0.17, mouse: 0.11 };
-const SMALL = { polar: 0.46, seal: 0.36, seaotter: 0.3, octopus: 0.16, penguin: 0.14, sloth: 0.2, parrot: 0.12, toucan: 0.12, jaguar: 0.42, anteater: 0.4, caiman: 0.55, turtle: 0.28, tortoise: 0.22, duck: 0.18, heron: 0.16, monkey: 0.15, scorpion: 0.09, chameleon: 0.1, hedgehog: 0.13, mole: 0.1, crab: 0.12, frog: 0.1, vulture: 0.18, eagle: 0.18 };
+const LONG = { lion: 0.5, gorilla: 0.42, dog: 0.33, cat: 0.2, meerkat: 0.13, ratel: 0.22, otter: 0.21, aardvark: 0.32, elephant: 0.95, cow: 0.48, bear: 0.5, deer: 0.42, moose: 0.56, wolf: 0.4, boar: 0.36, pig: 0.36, cerdoli: 0.36, sheep: 0.32, goat: 0.3, fox: 0.28, snake: 0.19, viper: 0.15, cobra: 0.26, boa: 0.4, human: 0.25, chicken: 0.16, rabbit: 0.17, mouse: 0.08 };
+const SMALL = { polar: 0.46, seal: 0.31, seaotter: 0.24, octopus: 0.16, penguin: 0.14, sloth: 0.16, parrot: 0.12, toucan: 0.1, jaguar: 0.48, anteater: 0.4, caiman: 0.66, turtle: 0.28, tortoise: 0.17, duck: 0.18, heron: 0.16, monkey: 0.15, scorpion: 0.07, chameleon: 0.09, hedgehog: 0.09, mole: 0.08, crab: 0.12, frog: 0.08, vulture: 0.18, eagle: 0.18 };
 export const halfLong = (w, e) => { const id = w.get(e, 'Species').id; return (LONG[id] ?? 0.32 * (SPECIES[id]?.scale ?? 1)) * (w.has(e, 'Age') && lifeStage(w, e) === 'young' ? 0.65 : 1); };
 // Lo mismo para cualquiera, también las criaturas chicas (que no son un número).
 export const halfOf = (w, x) => typeof x === 'number' ? (w.has(x, 'Species') ? halfLong(w, x) : 0.25) : (SMALL[x.k] ?? 0.2) * (x.young ? 0.6 : 1);
@@ -63,5 +63,40 @@ export function keepApart(w, grid, tick) {
     if (!freeAt(grid, w, x, y + FEET, 0.1) && freeAt(grid, w, p.x, p.y + FEET, 0.1)) continue;   // ni adentro de un tronco
     if (!openWay(grid, p.x, p.y + FEET, x, y + FEET)) continue;             // ni por encima de un filo
     p.x = x; p.y = y;
+  }
+}
+
+// ---- las criaturas chicas y los peces ----
+// Cada una anda con su propio código, así que acá solo se corrige el paso: la que se mueve se abre de la que tiene al lado, menos de lo que
+// avanzó, y nadie cambia de rumbo ni deja de llegar. Las quietas no se tocan: las acomoda el dibujo (render/spread.js).
+// Los peces nadan como nadaban: apenas se corren un poquito a lo alto cuando uno pasaría por el medio del otro.
+const FLAT = { pfish: 0.17, shark: 0.6 }, HIDDEN = new Set(['hole', 'hib', 'den', 'under', 'deep', 'dig', 'brood']);
+const CLOSE = new Set(['belly', 'nurse', 'pup', 'court', 'mate', 'ride', 'chase', 'hunt', 'eat', 'pull', 'poke', 'nest', 'sit', 'jump', 'flop', 'ford', 'flee', 'fight', 'duel', 'spawn', 'birth', 'climb', 'tree', 'roost', 'dive', 'dry']);   // lo que se hace pegado a otro, o apurado
+const was = new WeakMap();
+const tied = (A, B) => { for (const k in A) if (A[k] === B && k !== 'mate' && k !== 'dad') return !(k === 'mom' && !A.nurse); return false; };
+export function smallApart(grid, list) {
+  const cells = new Map(), all = [], W = grid.w;
+  for (const c of list) {
+    const fish = c.k === 'pfish', a0 = FLAT[c.k] ?? SMALL[c.k];
+    if (!a0 || c.gone || c.away || c.aloft || c.deep || (c.z ?? 0) > 0.12 || c.em || c.egg || HIDDEN.has(c.s) || c.cam || c.cp != null) continue;
+    const a = a0 * (fish ? c.sz ?? 1 : c.young ? 0.6 : 1), l = was.get(c), b = { c, a, b: fish ? a * 0.5 : deep(a), x: c.x, y: c.y, v: l ? Math.hypot(c.x - l[0], c.y - l[1]) : 0 };
+    if (l) { l[0] = c.x; l[1] = c.y; } else was.set(c, [c.x, c.y]);
+    all.push(b); const k = Math.floor(c.y) * W + Math.floor(c.x), q = cells.get(k); if (q) q.push(b); else cells.set(k, [b]);
+  }
+  for (const A of all) {
+    if (A.v < 1e-4 || A.v > 0.3 || CLOSE.has(A.c.s)) continue;
+    const cx = Math.floor(A.x), cy = Math.floor(A.y); let sx = 0, sy = 0;
+    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) { const cell = cells.get((cy + oy) * W + cx + ox); if (cell) for (const B of cell) {
+      if (B === A || (B.v > 1e-4 && CLOSE.has(B.c.s))) continue;
+      const rx = A.a + B.a, ry = A.b + B.b, dx = A.x - B.x, dy = A.y - B.y, d = Math.hypot(dx / rx, dy / ry);
+      if (d >= 1 || tied(A.c, B.c) || tied(B.c, A.c)) continue;
+      const up = Math.abs(dy) > 0.01 ? Math.sign(dy) : (A.c.ph ?? 0) > (B.c.ph ?? 0) ? 1 : -1;
+      sx += Math.sign(dx) * (1 - d) * 0.3; sy += up * (1 - d);
+    } }
+    const l = Math.hypot(sx, sy); if (l < 0.02) continue;
+    const v = Math.min(1, l * 2.5) * A.v * 0.6, c = A.c, x = c.x + sx / l * v, y = c.y + sy / l * v, i = cy * W + cx, j = Math.floor(y) * W + Math.floor(x);
+    if (i !== j && (!grid.inside(Math.floor(x), Math.floor(y)) || grid.lakeWet?.[i] !== grid.lakeWet?.[j] || grid.lakeId?.[i] !== grid.lakeId?.[j] || grid.passable(Math.floor(x), Math.floor(y), false) !== grid.passable(cx, cy, false))) continue;   // ni a la orilla ni al agua
+    if (grid.lakeWet?.[i] !== 1 && walker(c) && !freeAt(grid, grid._w, x, y, 0.05)) continue;   // ni adentro de un tronco
+    c.x = x; c.y = y; const q = was.get(c); q[0] = x; q[1] = y;
   }
 }

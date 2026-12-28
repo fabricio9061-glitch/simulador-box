@@ -136,6 +136,10 @@ const move = (b, tx, ty, tz, v) => {
 export function flyStep(w, grid, rng, b, tick, env) {
   if (tick > b.dies) { die(b, 'vejez'); return; }
   const shore = b.home?.t === 'shore';
+  if (b.rise) {                                                          // recién salida del agua: despega para arriba desde su capullito. Antes arrancaba de costado, a ras del agua, y se ahogaban casi todas
+    b.z += 0.05; b.s = 'buzz'; if (b.z < 0.45) return;
+    b.rise = undefined; b.t = 0;
+  }
   if (!env.wet) b.rainAt = null;
   if (env.rain) rainHit(b, rng);
   if (b.dryAt > tick) { b.s = 'rest'; b.z = 0.02; return; }               // salió del agua: se seca y se limpia las alas antes de volar

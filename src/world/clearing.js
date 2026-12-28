@@ -14,7 +14,7 @@ const SMALL = new Set(['pile', 'memorial', 'stash', 'well', 'dock']);           
 export const planBox = kind => kind === BUILD.PLAZA ? BOX.plaza : bigKind(kind) ? BOX.big : BOX.one;
 const WALLS = new Set([BUILD.PALISADE, BUILD.WALL, BUILD.GATE]);
 const SOON = 5;                                                             // casillas de campo que se despejan por vez
-const structBox = st => st.hall ? BOX.hall : st.kind === 'plaza' ? BOX.plaza : SMALL.has(st.kind) ? BOX.one : BOX.big;
+export const structBox = st => st.hall ? BOX.hall : st.kind === 'plaza' ? BOX.plaza : SMALL.has(st.kind) ? BOX.one : BOX.big;
 
 function eachIn(grid, i, box, f) {
   const x = i % grid.w, y = (i / grid.w) | 0;
