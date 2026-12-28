@@ -12,12 +12,12 @@ import { countOf } from '../entities/inventory.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalOf, sameRealm } from './realm.js?v=544';
+import { capitalOf, sameRealm } from './realm.js?v=545';
 import { relation } from './diplomacy.js';
 import { nameOf } from './family.js';
 import { skill } from './skills.js';
 import { BOATS, berthAt, dockWater, seaMask, seaRoute } from './fishing.js';
-import { boatOf, seaworthy, riderOf } from './umiak.js?v=544';
+import { boatOf, seaworthy, riderOf } from './umiak.js?v=545';
 import { bargain, bundle, count, pack, PARTNERS, spare, townView, VALUE } from './market.js';
 
 export const LOAD = 8, HOLD = 16;                                                    // lo que entra en el barco (lo que se lleva a pie es lo que carga cada uno: 8, o 16 con cesta)
@@ -132,6 +132,7 @@ function plan(w, grid, root, towns, v, rng, tick) {
   if (people.length < (v.ice ? 3 : 4)) return;                             // en un pueblo de tres o cuatro, que uno falte dos días lo frena todo (v454)
   const e = volunteer(w, v, people, best.sea, rng, tick); if (e == null) return;   // nadie tuvo ganas: otro día será
   const { u } = best;
+  w.get(e, 'Brain').plan = null;                                            // lo que pensaba hacer hoy queda para otro día
   w.get(e, 'Brain').trade = { from: id(v), to: id(u), phase: 'load', bag: {}, got: {}, food: {}, at: tick, want: best.want, gift: best.kin, sea: best.sea ? { ship, ...best.W.sea } : null };
   if (best.sea) w.get(ship, 'Boat').out = e;
   v.caravan = { trader: e, to: id(u), sea: best.sea, want: best.want, at: tick };

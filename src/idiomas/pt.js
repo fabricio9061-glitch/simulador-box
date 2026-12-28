@@ -9575,7 +9575,7 @@ export default {
   'Hay un barco en viaje': 'Há um barco em viagem',
   'La corriente trajo de vuelta el barco de carga, vacío': 'A corrente trouxe de volta o barco de carga, vazio',
   'Listo, me vuelvo': 'Pronto, vou voltar',
-  'Lleva lo que sobra a los pueblos de la costa y trae lo que falta. Si allá no hay muelle, arrima en la playa. Entran 16 cosas en la bodega': 'Leva o que sobra às vilas da costa e traz o que falta. Se lá não houver cais, encosta na praia. Cabem 16 coisas no porão',
+  'Lleva lo que sobra a los pueblos de la costa y trae lo que falta. Si allá no hay muelle, arrima en la playa. Zarpa con hasta 16 cosas en la bodega': 'Leva o que sobra às vilas da costa e traz o que falta. Se lá não houver cais, encosta na praia. Zarpa com até 16 coisas no porão',
   'Llevando {0} al barco': 'Levando {0} ao barco',
   'Mostrando lo que trajo a {0}': 'Mostrando a {0} o que trouxe',
   'Navegando de vuelta a casa con {0}': 'Navegando de volta para casa com {0}',

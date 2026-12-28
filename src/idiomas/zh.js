@@ -9575,7 +9575,7 @@ export default {
   'Hay un barco en viaje': '有船在路上',
   'La corriente trajo de vuelta el barco de carga, vacío': '海流把空货船送了回来',
   'Listo, me vuelvo': '好了，我回去了',
-  'Lleva lo que sobra a los pueblos de la costa y trae lo que falta. Si allá no hay muelle, arrima en la playa. Entran 16 cosas en la bodega': '把多余的东西运到海边的村庄，再把缺少的带回来。那边没有码头时，就停靠在海滩上。货舱能装16件东西',
+  'Lleva lo que sobra a los pueblos de la costa y trae lo que falta. Si allá no hay muelle, arrima en la playa. Zarpa con hasta 16 cosas en la bodega': '把多余的东西运到海边的村庄，再把缺少的带回来。那边没有码头时，就停靠在海滩上。出航时货舱最多装16件东西',
   'Llevando {0} al barco': '正把{0}搬到船上',
   'Mostrando lo que trajo a {0}': '正向{0}展示带来的东西',
   'Navegando de vuelta a casa con {0}': '正带着{0}航行回家',

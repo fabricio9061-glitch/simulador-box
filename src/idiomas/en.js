@@ -9575,7 +9575,7 @@ export default {
   'Hay un barco en viaje': 'A boat is travelling',
   'La corriente trajo de vuelta el barco de carga, vacío': 'The current brought the cargo ship back, empty',
   'Listo, me vuelvo': 'Done, I\'m heading back',
-  'Lleva lo que sobra a los pueblos de la costa y trae lo que falta. Si allá no hay muelle, arrima en la playa. Entran 16 cosas en la bodega': 'It carries what is left over to villages on the coast and brings back what is missing. If there is no dock there, it lands on the beach. The hold fits 16 things',
+  'Lleva lo que sobra a los pueblos de la costa y trae lo que falta. Si allá no hay muelle, arrima en la playa. Zarpa con hasta 16 cosas en la bodega': 'It carries what is left over to villages on the coast and brings back what is missing. If there is no dock there, it lands on the beach. It sets sail with up to 16 things in the hold',
   'Llevando {0} al barco': 'Carrying {0} to the boat',
   'Mostrando lo que trajo a {0}': 'Showing {0} what they brought',
   'Navegando de vuelta a casa con {0}': 'Sailing back home with {0}',
