@@ -65,7 +65,7 @@ export const FOODWEB = {
   penguin: { name: 'Pingüino', level: 3, eats: ['sardina', 'caballa', 'krill'] },
   // 3 · cazadores medianos
   seaotter: { name: 'Nutria marina', level: 3, eats: ['urchin', 'clam'] },   // los abre arriba de su panza, muchas veces con una piedra (world/sea-otters.js)
-  octopus: { name: 'Pulpo', level: 3, eats: ['crab', 'clam', 'octopus'] },   // salta del agua para agarrar al cangrejo; con mucha hambre, a otro más chico (world/octopus.js)
+  octopus: { name: 'Pulpo', level: 3, eats: ['crab', 'clam', 'sardina', 'pezloro', 'lenguado', 'octopus'] },   // salta del agua para agarrar al cangrejo; al pez que pasa cerca le cae encima con los brazos abiertos; con mucha hambre, a otro más chico (world/octopus.js)
   seal: { name: 'Foca', level: 3, eats: ['sardina', 'caballa', 'lisa', 'lenguado', 'pezloro', 'krill'] },
   fox: { name: 'Zorro', level: 3, eats: ['rabbit', 'chicken', 'mouse', 'frog', 'duck', 'crab', 'scorpion', 'mole', 'turtle', 'tortoise', 'huevos', 'bayas', 'frutos', 'snake'] },   // a la víbora la caza a veces (y se arriesga a que lo pique)
   snake: { name: 'Serpiente', level: 3, eats: ['mouse', 'rabbit', 'chicken', 'frog', 'duck', 'crab', 'tortoise', 'huevos'] },   // a una persona la muerde solo para defenderse

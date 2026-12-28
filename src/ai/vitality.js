@@ -182,7 +182,8 @@ function bodyStep(w, e, v, s, tick) {
   // tranquilo se le pasa (más rápido echado y con los suyos al lado). El nervioso lo siente más.
   let top = 0, why = null, extra = 0;
   const push = (k, w0) => { if (k > top) { top = k; why = w0; } extra += k > 0.1 ? 0.06 : 0; };
-  if (s.fleeing) push(0.95, s.fleeing === true ? 'lo persiguieron' : s.fleeing);
+  if (s.fleeing && s.told) push(0.45, 'oyó alarmas');                    // corrió por el aviso de otro, sin ver a nadie: se sobresalta, no es lo mismo que una persecución
+  else if (s.fleeing) push(0.95, s.fleeing === true ? 'lo persiguieron' : s.fleeing);
   else if (s.alert) push(0.45, 'vio a un cazador cerca');
   else if (s.aware) push(0.3, 'tiene a un cazador a la vista');
   if (s.alarm) push(0.35, 'oyó alarmas');
@@ -243,7 +244,7 @@ export function vitalitySystem(ctx) {
     const social = (sp.herd || sp.pack) && !ls?.penned;
     const dmg = bodyStep(w, e, v, {
       hp: h.hp, max: h.max, cause: h.cause, at: w.get(e, 'Position'), id, weatherBad, chilly: chilly(w.get(e, 'Position')),
-      fleeing: job === 'Flee' || job === 'FleeFire' || job === 'Retreat', alert: job === 'Alert', aware: !!(b.aware && tick < b.aware.until), alarm: alarmFresh(b, tick),
+      fleeing: job === 'Flee' || job === 'FleeFire' || job === 'Retreat', told: job === 'Flee' && b.job?.told != null, alert: job === 'Alert', aware: !!(b.aware && tick < b.aware.until), alarm: alarmFresh(b, tick),
       hunger: n?.hunger ?? 1, thirst: n?.thirst ?? 1, cond: n?.cond ?? n?.hunger ?? 1, alone: social && (n?.social ?? 1) < 0.3, together: social && (n?.social ?? 0) > 0.6,
       nervous: mind.nervous, resting: b.asleep || b.resting || job === 'Convalesce',
     }, tick);

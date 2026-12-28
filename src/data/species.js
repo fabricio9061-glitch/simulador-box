@@ -32,7 +32,7 @@ export const SPECIES = {
     nocturnal: false, sight: 6, meat: 4, fears: ['snake'],   // a la víbora la cuida (por los pollitos y los huevos)
     trail: 30,         // el gallo canta y las gallinas lo oyen de lejos: así se encuentran las que quedaron solas
     berries: true,     // como la gallina silvestre de verdad: semillas, bichos y los frutos que caen de las matas
-    gestationDays: 1, restAfterBirth: 1, litter: [1, 3], clutch: [4, 8], twinChance: 0, hatchDays: 3,   // clutch: la silvestre junta varios huevos y los empolla
+    gestationDays: 1, restAfterBirth: 1, litter: [1, 3], clutch: [4, 8], twinChance: 0, hatchDays: 3, breedFed: 0.45,   // clutch: la silvestre junta varios huevos y los empolla
     colors: ['#f4f1ea', '#c8783a', '#8a5634'], spot: '#d23a3a',
   },
   rabbit: {

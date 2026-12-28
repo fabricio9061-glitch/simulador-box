@@ -1,8 +1,8 @@
-import { phaseOf } from '../core/calendar.js?v=498';
+import { phaseOf } from '../core/calendar.js?v=499';
 import { dislike, goingHome } from '../world/habitat.js';
 import { standScore } from './stand.js';
 import { dareOf, thirstDare } from './dare.js';
-import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=498';
+import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=499';
 import { temperScores, nightClock, soloWish } from './temper.js';
 import { digNestScore } from './jobs/dig-nest.js';
 import { FARM } from '../world/farm.js';
@@ -23,19 +23,19 @@ import { findHarvest, plantOf } from '../world/harvest.js';
 import { foodIn, findFarmWork, gleanSpot, findPlan, wildCowNear, openEscort } from './jobs/villager-jobs.js';
 import { huntScore } from '../world/hunting.js';
 import { demand } from '../world/build.js';
-import { noneLeft, stoneStock, ironStock } from '../world/quarry.js?v=498';
+import { noneLeft, stoneStock, ironStock } from '../world/quarry.js?v=499';
 import { mineScore } from '../world/coal-mine.js';
 import { fishes } from '../world/fishing.js';
 import { WHALER_COST } from '../data/harvest.js';
-import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=498';
-import { workFactor } from '../world/society.js?v=498';
+import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=499';
+import { workFactor } from '../world/society.js?v=499';
 import { hostilesNear, yielded } from '../world/military.js';
 import { succorScore } from '../world/succor.js';
 import { clayScore } from '../world/pottery.js';
 import { nextArm } from '../world/shield.js';
-import { wantedRecipe, hasTool, toolsIn, TOOL_FOR } from '../world/workshops.js?v=498';
+import { wantedRecipe, hasTool, toolsIn, TOOL_FOR } from '../world/workshops.js?v=499';
 import { nearestWater, drinkableNear } from '../world/lakes.js';
-import { scaredOf } from '../world/shelter.js?v=498';
+import { scaredOf } from '../world/shelter.js?v=499';
 import { applyTask } from '../world/tasks.js';
 import { goalTask } from '../world/goals.js';
 import { hiveNear, hiveForHarvest } from '../world/insects.js';
@@ -45,29 +45,29 @@ import { warrenOptions, safeInside, refuge, isBurrower } from '../world/warren.j
 import { scentTrail } from './smell.js';
 import { vitalScores, elderWater } from './vitality.js';
 import { hotNow } from '../world/climate.js';
-import { pullHome } from '../world/body-heat.js?v=498';
+import { pullHome } from '../world/body-heat.js?v=499';
 import { KEEP, myKill } from './larder.js';
 import { contesting, waiting } from './spoils.js';
 import { ethologyScores } from './ethology.js';
 import { elephantScores } from './elephants.js';
 import { meerkatScores } from './meerkats.js';
 import { ratelScores } from './ratel.js';
-import { petScores, isPet } from './pets.js?v=498';
-import { petPeopleScores } from './jobs/pet-jobs.js?v=498';
+import { petScores, isPet } from './pets.js?v=499';
+import { petPeopleScores } from './jobs/pet-jobs.js?v=499';
 import { aardvarkScores } from './aardvarks.js';
-import { iceExitScores } from '../world/ice-exit.js?v=498';
-import { otterScores } from './otters.js?v=498';
-import { mooseScores } from './moose.js?v=498';
-import { lionScores } from './lions.js?v=498';
+import { iceExitScores } from '../world/ice-exit.js?v=499';
+import { otterScores } from './otters.js?v=499';
+import { mooseScores } from './moose.js?v=499';
+import { lionScores } from './lions.js?v=499';
 import { PLANT_FOOD, fruitFor } from './forage.js';
 import { smellWorm } from '../world/worms.js';
-import { snakeScores } from './snakes.js?v=498';
+import { snakeScores } from './snakes.js?v=499';
 import { denScores } from '../world/fox-den.js';
 import { bearScores } from '../world/bear-den.js';
 import { humanMindScores } from './human-mind.js';
 import { bedtime, sleepy } from './bedtime.js';
-import { iceScores } from './jobs/ice-jobs.js?v=498';
-import { offHours, watchScore } from '../world/watch.js?v=498';
+import { iceScores } from './jobs/ice-jobs.js?v=499';
+import { offHours, watchScore } from '../world/watch.js?v=499';
 import { fillScore } from '../world/den-trouble.js';
 import { buryScore, farewellScore } from '../world/farewell.js';
 import { kindred } from '../data/cerdoli.js';
@@ -396,6 +396,14 @@ export function childInFire(ctx, e) {
   }
   return null;
 }
+// Pegado a la boca de su cueva deja que el cazador que anda en otra cosa se le acerque más: está a un salto de meterse. Así son los conejos
+// y las marmotas de verdad: cuanto más lejos de la cueva, antes corren. Al que viene derecho o acecha, no le da esa ventaja.
+const MINDS_OWN = new Set(['quieto', 'ocupado', 'pasa', 'come', 'oído']);
+function holeSide(grid, w, e, t) {
+  if (!isBurrower(w.get(e, 'Species').id) || !MINDS_OWN.has(t.intent)) return 1;
+  const p = w.get(e, 'Position'), o = refuge(grid, w.get(e, 'Brain'), p.x, p.y, 5, grid.tickNow ?? 0); if (!o) return 1;
+  const d = Math.hypot(o.x + 0.5 - p.x, o.y + 0.5 - p.y); return d < t.d ? 0.5 + 0.1 * d : 1;
+}
 const firefighters = ctx => ctx.firefighters ??= [...ctx.w.query('Person', 'Brain')].filter(o => ctx.w.get(o, 'Brain').job?.type === 'Extinguish').length;
 
 // Hasta dónde encuentra comida sin olerla: lo que ve alrededor (con hambre mira más lejos). Más allá, la encuentra solo
@@ -430,7 +438,7 @@ function common(ctx, e, sp) {
     if (person) flee = scaredOf(w, e, t, ctx.tick) ? 2 : 0;
     else if (sit && t) { if (t.d <= 1.3 || (t.seen && charging(w, t.e, e) && t.d < 2.2)) flee = 2; }
     else if (t) {                                                       // según lo que lo ve hacer: huye, se pone alerta o lo vigila de reojo
-      const fd = fleeDistance(w, e) * (1 - 0.7 * dare), rush = t.seen && charging(w, t.e, e);
+      const rush = t.seen && charging(w, t.e, e), fd = fleeDistance(w, e) * (1 - 0.7 * dare) * (rush ? 1 : holeSide(ctx.grid, w, e, t));
       const r = rush && (dare < 0.4 || t.d < fd * 1.8) ? 'flee' : reactTo(w, e, rush ? { ...t, intent: 'viene' } : t, fd, ctx.tick);
       if (r === 'flee') flee = dare > 0 && t.seen && t.d < 2.5 ? 3.2 : 2;   // lo tiene encima: ni la sed más grande lo deja ahí parado
       else if (r === 'alert' && dare < 0.6) alert = 1.3 * (1 - dare);
@@ -440,13 +448,19 @@ function common(ctx, e, sp) {
       const b = w.get(e, 'Brain'), al = alarmNow(w, e, b, ctx.tick), p = w.get(e, 'Position');
       if (al && !al.checked && (al.panic || dare < 0.45) && Math.hypot(al.x - p.x, al.y - p.y) < 12) {   // (si ya miró bien y no vio nada, sigue con lo suyo)
         const m = mindOf(w, e), r = alarmReaction(w, e, al, b.job?.type);   // cada aviso pide otra cosa: esconderse del águila, salir del agua...
-        if (r === 'flee') flee = 1.9;
+        // Si hace un rato ya corrió por un aviso igual y no había nadie, el que tiene su cueva cerca levanta la cabeza y mira;
+        // y con la panza floja tampoco pierde la comida por un grito de lejos. Al cazador que ve él mismo le corre igual.
+        const hunger = w.get(e, 'Needs').hunger, been = b.looked?.k === al.k && ctx.tick < b.looked.until;
+        const doubt = !person && !al.saw && isBurrower(w.get(e, 'Species').id) && (been || (hunger < 0.45 && Math.hypot(al.x - p.x, al.y - p.y) > 5));
+        if (doubt) alert = 1.2 * (1 - dare);
+        else if (r === 'flee') flee = 1.9;
         else if (r === 'alert') alert = 1.2;
         else if (r === 'ground') {
           // Un ave de presa: a la cueva si la tiene a mano (con la sombra encima, a un paso); si no, quieto. Correr por el
           // campo abierto es lo peor, y el búho caza de oído: al que no se mueve le cuesta encontrarlo.
           const air = (al.cls ?? alarmClass(al.k)) === 'air' && isBurrower(w.get(e, 'Species').id);
           if (air && !refuge(ctx.grid, b, p.x, p.y, al.panic ? 3.5 : 9, ctx.tick, al.panic)) alert = al.panic ? 1.95 : 1.2;
+          else if (!al.panic && been) alert = 1.2;   // hace un rato corrió por un aviso así y no había nadie: ahora levanta la cabeza y mira
           else if (al.panic || m.nervous * 0.6 + (1 - m.bold) * 0.4 > 0.6) flee = 1.9; else alert = 1.2;
         }
       }
