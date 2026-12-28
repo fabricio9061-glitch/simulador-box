@@ -1,7 +1,10 @@
 // Caminos. Los que se forman solos: cada vez que un aldeano pisa una casilla la gasta un poco;
 // con mucho paso el pasto queda pisado (sendero) y después tierra (camino de tierra). Si dejan de pasar, vuelve el pasto.
 // Los de piedra los traza el jugador y los construyen los aldeanos (1 de piedra por casilla). No se gastan ni se borran solos.
+// Donde hay un hormiguero, una madriguera o una osera no queda camino: lo rodean.
 // Moverse por un camino cuesta menos: A* los prefiere y se camina más rápido.
+import { onDig } from './on-den.js';
+
 export const ROAD = { NONE: 0, TRAIL: 1, DIRT: 2, STONE: 3 };
 export const ROAD_MUL = [1, 0.85, 0.7, 0.5];
 const TRAIL_AT = 5, DIRT_AT = 14, MAX_WEAR = 40, DECAY = 0.95, STEP = 600;
@@ -13,7 +16,7 @@ export function initRoads(grid) {
 }
 
 const levelOf = v => (v >= DIRT_AT ? ROAD.DIRT : v >= TRAIL_AT ? ROAD.TRAIL : ROAD.NONE);
-const wearable = (grid, i) => !grid.built[i] && !grid.blocked[i] && !grid.farm[i] && !grid.tree?.[i];
+const wearable = (grid, i) => !grid.built[i] && !grid.blocked[i] && !grid.farm[i] && !grid.tree?.[i] && !onDig(grid, i);
 
 // Un aldeano llegó a la casilla i. Devuelve el tipo de camino que pisa (para el polvo o el ruido de las piedras).
 export function stepOn(grid, i) {

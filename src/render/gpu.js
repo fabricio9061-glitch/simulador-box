@@ -10,6 +10,9 @@
 //   suman uno a su cuenta (spy). Quien hace un sprite no tiene que avisar nada.
 // · Las formas que la placa no sabe hacer (arcos, curvas, polígonos) se pintan en un lienzo aparte y se pegan. Son lentas:
 //   sirven para lo elegido o algo suelto, no para lo que se repite por animal.
+// · Un cuadro son dos listas: el mundo (de begin a over) y lo de encima, que se rehace siempre (de over a end). El mundo queda anotado: si el
+//   aparato no llega, main.js lo arma de a pedazos entre varios cuadros y mientras tanto over() vuelve a mostrar el último, con cada ser
+//   (mark) corrido hasta donde está ahora. Ver render/relay.js.
 // Si no hay WebGL2, o se pierde la placa, main.js sigue con el lienzo 2D.
 
 const VS = `#version 300 es
@@ -126,16 +129,22 @@ const on2d = (style, ctx) => (typeof style === 'string' ? style : style.on2d(ctx
 
 const DEFAULT = { m: [1, 0, 0, 1, 0, 0], fill: '#000000', stroke: '#000000', alpha: 1, comp: 'source-over', soft: false, quality: 'low', filter: 'none', lw: 1, cap: 'butt', join: 'miter', dash: [], shift: 0, font: '10px sans-serif', align: 'start', base: 'alphabetic', clip: null };
 
+// Lo anotado de un dibujo. marks: de quién es cada tramo, y dónde estaba al dibujarlo.
+const newList = () => ({ data: new Float32Array(CAP * N), rampPx: new Float32Array(ROWS * 12 * 4), n: 0, rows: 0, segs: [], own: null, segClip: null, marks: [], key: '', s: { ...DEFAULT }, stack: [], path: [], straight: true });
+
 export class GpuPainter {
   ok = false; canvas = { width: 0, height: 0, clientWidth: 0, clientHeight: 0 };
   calls = 0; quads = 0; uploads = 0;                                    // lo que costó el último cuadro (para medir)
-  #gl; #p; #u; #vao; #buf; #atlas; #ramps; #rampPx = new Float32Array(ROWS * 12 * 4); #rows = 0;
-  #data = new Float32Array(CAP * N); #n = 0; #segs = []; #own = null; #segClip = null;
+  #gl; #p; #u; #vao; #buf; #atlas; #ramps; #rampPx; #rows = 0;
+  #data; #n = 0; #segs; #own = null; #segClip = null;
+  #world = newList(); #shown = newList(); #over = newList(); #cur = null; #open = null; #drawn = false; #trash = [];   // el que se está armando, el que se ve, lo de encima
+  where = null;                                                         // (tipo, quién, al dibujarlo) => dónde está ahora, en casillas, o null si no se mueve (la pone main.js)
+  spilled = false; ready = false;                                       // spilled: el que se arma no entró en una lista y ya se pintó una parte; ready: hay uno entero para volver a mostrar
   #gen = 0; #shelves = []; #tops = []; #texs = new Set(); #frame = 0; #target = null; #flip = 1; #fb = null; #tex = null; #texSize = '';
   #s = { ...DEFAULT }; #stack = []; #path = []; #straight = true; #forms = []; #formAdd = false; #pads = new Map(); #texts = new Map(); #pen;
 
   constructor(gl) {
-    this.#gl = gl;
+    this.#gl = gl; this.#use(this.#world);
     this.#pen = document.createElement('canvas').getContext('2d');
     const cv = gl.canvas;
     cv.addEventListener('webglcontextlost', () => { this.ok = false; });
@@ -174,7 +183,7 @@ export class GpuPainter {
       for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
       if (gl.getError()) throw new Error('la placa no tiene lugar');
       gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-      this.#gen = ++GEN; this.#shelves = []; this.#tops = Array(LAYERS).fill(0); this.#texs.clear(); this.#fb = this.#tex = null; this.#texSize = '';
+      this.#gen = ++GEN; this.ready = false; this.#trash.length = 0; this.#shelves = []; this.#tops = Array(LAYERS).fill(0); this.#texs.clear(); this.#fb = this.#tex = null; this.#texSize = '';
       spy(); this.ok = true;
     } catch (err) { console.warn('Los sprites van sin placa de video:', err); this.ok = false; }
   }
@@ -184,6 +193,7 @@ export class GpuPainter {
   begin(W, H, toTexture, dpr = 1) {
     const gl = this.#gl;
     if (!this.ok || gl.isContextLost() || !W || !H) return false;
+    const key = `${W}|${H}|${toTexture}`; if (key !== this.#shown.key) this.ready = false;
     if (gl.canvas.width !== W || gl.canvas.height !== H) { gl.canvas.width = W; gl.canvas.height = H; }
     this.canvas.width = W; this.canvas.height = H; this.canvas.clientWidth = W / dpr; this.canvas.clientHeight = H / dpr;
     if (toTexture && this.#texSize !== `${W}|${H}`) {
@@ -193,31 +203,73 @@ export class GpuPainter {
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.#fb ??= gl.createFramebuffer()); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.#tex, 0);
     }
     this.#target = toTexture ? this.#fb : null; this.#flip = toTexture ? 1 : -1;   // en la textura la fila 0 es la de arriba, como en un lienzo
-    this.#frame++; this.calls = this.quads = this.uploads = this.sent = 0;
-    this.#s = { ...DEFAULT }; this.#stack.length = 0; this.#n = 0; this.#rows = 0; this.#segs.length = 0; this.#own = this.#segClip = null; this.#forms.length = 0;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.#target); gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    this.#frame++; this.calls = this.quads = this.uploads = this.sent = 0; this.spilled = this.#drawn = false;
+    this.#use(this.#world); this.#fresh(); this.#world.key = key; this.#world.marks.length = 0;
     if (this.#frame % 120 === 0) for (const t of this.#texs) if (this.#frame - t.used > IDLE) { gl.deleteTexture(t.tex); t.gen = -1; this.#texs.delete(t); }
     return true;
   }
+  #fresh() { this.#s = { ...DEFAULT }; this.#stack = []; this.#path = []; this.#straight = true; this.#n = 0; this.#rows = 0; this.#segs.length = 0; this.#own = this.#segClip = null; this.#forms.length = 0; }
+  // Cambia de lista: guarda por dónde iba la otra (se puede seguir después con back()).
+  #use(l) {
+    const c = this.#cur;
+    if (c) { this.#stamp(); this.#close(); c.n = this.#n; c.rows = this.#rows; c.own = this.#own; c.segClip = this.#segClip; c.s = this.#s; c.stack = this.#stack; c.path = this.#path; c.straight = this.#straight; }
+    this.#cur = l; this.#data = l.data; this.#rampPx = l.rampPx; this.#n = l.n; this.#rows = l.rows; this.#segs = l.segs; this.#own = l.own; this.#segClip = l.segClip; this.#s = l.s; this.#stack = l.stack; this.#path = l.path; this.#straight = l.straight;
+  }
+  // De quién es lo que se dibuja desde acá.
+  mark(kind, o) {
+    if (!this.where || this.#cur !== this.#world) return;
+    if (this.#forms.length) this.#stamp();
+    this.#close(); if (o != null) this.#open = { kind, o, from: this.#n, to: 0, x: 0, y: 0, dx: 0, dy: 0 };
+  }
+  #close() {
+    const m = this.#open; if (!m) return; this.#open = null;
+    if (m.from >= this.#n) return;                                       // no llegó a dibujarse nada
+    const at = this.where?.(m.kind, m.o, true); if (!at) return;
+    m.to = this.#n; m.x = at[0]; m.y = at[1]; this.#cur.marks.push(m);
+  }
+  back() { this.#use(this.#world); }                                     // sigue con el mundo que quedó a medias
+  // El mundo ya está anotado entero (done), o a medias y se vuelve a mostrar el último. tile: lo que mide una casilla en la página; dpr: puntos del aparato
+  // por cada uno de la página. Desde acá, lo que se dibuja va encima.
+  over(done, tile = 0, dpr = 1) {
+    this.#use(this.#over); this.#fresh();
+    if (done) { const w = this.#world; this.#world = this.#shown; this.#shown = w; this.ready = !this.spilled; this.#toss(); }
+    const l = this.#shown;
+    if (this.ready && this.where) for (const m of l.marks) {               // cada uno, hasta donde está ahora. Se corta para abajo: así nunca retrocede cuando llega el dibujo nuevo, que redondea
+      const at = this.where(m.kind, m.o); if (!at) continue;
+      const dx = Math.trunc((at[0] - m.x) * tile) * dpr, dy = Math.trunc((at[1] - m.y) * tile) * dpr;
+      if ((dx === m.dx && dy === m.dy) || Math.abs(dx) + Math.abs(dy) > 6 * tile * dpr) continue;   // (apareció en otro lado: lo muestra el dibujo que viene)
+      for (let i = m.from; i < m.to; i++) { l.data[i * N + 4] += dx - m.dx; l.data[i * N + 5] += dy - m.dy; }
+      m.dx = dx; m.dy = dy;
+    }
+    this.#paintList(l.data, l.n, l.segs, l.rampPx, l.rows);
+  }
+  #toss() { for (const t of this.#trash) this.#gl.deleteTexture(t); this.#trash.length = 0; }
   end() {
-    this.#stamp(); this.#flush();
+    this.#stamp(); this.#flush(); this.#use(this.#world); this.#drawn = false;
     return this.#target ? { tex: this.#tex, width: this.canvas.width, height: this.canvas.height } : null;
   }
+  // No entra más, o hay que cambiar una textura que ya se usó: se pinta lo que hay y la lista empieza de nuevo.
   #flush() {
-    if (!this.#n) return;
+    if (this.#cur === this.#world && this.#n) { this.spilled = true; this.#open = null; this.#world.marks.length = 0; }
+    this.#paintList(this.#data, this.#n, this.#segs, this.#rampPx, this.#rows);
+    this.#n = 0; this.#rows = 0; this.#segs.length = 0; this.#own = null; this.#segClip = null;
+  }
+  #paintList(data, n, segs, rampPx, rows) {
     const gl = this.#gl, u = this.#u, { width: W, height: H } = this.canvas;
+    if (!this.#drawn) { this.#drawn = true; gl.bindFramebuffer(gl.FRAMEBUFFER, this.#target); gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+    if (!n) return;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.#target); gl.viewport(0, 0, W, H);
     gl.useProgram(this.#p); gl.uniform2f(u.view, W, H); gl.uniform1f(u.flip, this.#flip);
     gl.uniform1i(u.atlas, 0); gl.uniform1i(u.one, 1); gl.uniform1i(u.ramps, 2);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.#ramps);
-    if (this.#rows) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 12, this.#rows, gl.RGBA, gl.FLOAT, this.#rampPx);
+    if (rows) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 12, rows, gl.RGBA, gl.FLOAT, rampPx);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.#atlas);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null);
     gl.bindVertexArray(this.#vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.#buf);
-    gl.bufferData(gl.ARRAY_BUFFER, CAP * N * 4, gl.DYNAMIC_DRAW); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.#data, 0, this.#n * N);
+    gl.bufferData(gl.ARRAY_BUFFER, CAP * N * 4, gl.DYNAMIC_DRAW); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n * N);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    this.#segs.forEach((g, k) => {
-      const to = this.#segs[k + 1]?.from ?? this.#n;
+    segs.forEach((g, k) => {
+      const to = segs[k + 1]?.from ?? n;
       if (to === g.from) return;
       if (g.own) gl.bindTexture(gl.TEXTURE_2D, g.own.tex);
       if (g.clip) { const [x, y, w, h] = g.clip; gl.enable(gl.SCISSOR_TEST); gl.scissor(x, this.#flip > 0 ? y : H - y - h, w, h); } else gl.disable(gl.SCISSOR_TEST);
@@ -225,7 +277,7 @@ export class GpuPainter {
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, to - g.from); this.calls++;
     });
     gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST); gl.bindVertexArray(null); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0);
-    this.quads += this.#n; this.#n = 0; this.#rows = 0; this.#segs.length = 0; this.#own = null; this.#segClip = null;
+    this.quads += n;
   }
   // Un rectángulo más: esquina (x, y) y sus dos lados, en píxeles del aparato.
   #push(ax, ay, bx, by, x, y, mode, layer, u, v, w, h, r, g, b, a, own = null) {
@@ -275,13 +327,13 @@ export class GpuPainter {
       const small = !big && w <= 200 && h <= 200 && w * h <= 20000;
       if (small) {
         let at = this.#place(w, h);
-        if (!at) { this.#flush(); this.#gen = ++GEN; this.#shelves = []; this.#tops.fill(0); this.#regen(); at = this.#place(w, h); }   // lleno (casi todo, sprites que ya no se usan): se empieza de nuevo
+        if (!at) { this.#flush(); this.ready = false; this.#gen = ++GEN; this.#shelves = []; this.#tops.fill(0); this.#regen(); at = this.#place(w, h); }   // lleno (casi todo, sprites que ya no se usan): se empieza de nuevo
         e = { ...at, w, h, tex: null };
       } else {
         const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex);
         gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(Math.max(w, h))) + 1, gl.RGBA8, w, h);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        if (cv.gpuAt?.tex) { gl.deleteTexture(cv.gpuAt.tex); this.#texs.delete(cv.gpuAt); }
+        if (cv.gpuAt?.tex) { this.#trash.push(cv.gpuAt.tex); this.#texs.delete(cv.gpuAt); }   // (puede estar en el dibujo que se sigue mostrando)
         e = { w, h, tex, x: 0, y: 0, layer: 0, mip: -1 }; this.#texs.add(e);
       }
       e.gen = this.#gen; cv.gpuAt = e;

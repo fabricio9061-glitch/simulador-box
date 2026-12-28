@@ -12,12 +12,13 @@ import { readPixels } from './read-pixels.js';
 
 export const COVER = { k: 'cover' };
 const REACH = 26, SIDE = REACH * 2 + 1, SOLID = 200;                          // hasta dónde se mira alrededor (un dedo), y desde qué opacidad un punto es cuerpo y no sombra ni espuma
-let look = null, pad = null;
+let look = null, pad = null, told = null;
+export const tellOwner = f => { told = f; };                                   // a quién más avisarle de quién es lo que sigue: el pincel de la placa, para moverlo después (relay.js)
 const nothing = () => {};
 
 // low: además es algo a ras del suelo (la plaza, el lomo de tierra del topo): solo si no hay otra cosa.
 export function owns(kind, o, low = false) {
-  if (!look) return;
+  if (!look) { told?.(kind, o); return; }
   flush(); look.low = low;
   look.who = kind === 'e' ? { e: o } : typeof kind === 'string' ? { k: kind, o } : kind;
 }

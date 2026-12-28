@@ -15,7 +15,7 @@
 //   salen con la costumbre de la madre. Si se la asaltaron, puede mudarse a otra parte.
 import { dislike } from './habitat.js';
 import { icy } from './ice-isle.js';
-import { isSnake } from '../data/snake-kinds.js?v=515';
+import { isSnake } from '../data/snake-kinds.js?v=516';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
@@ -31,7 +31,7 @@ import { floatText, burst } from '../core/fx.js';
 import { clamp } from '../core/math.js';
 import { denCard } from './fox-den.js';
 import { ateCrop, troubleText } from './den-trouble.js';
-import { unwelcome, lodgerLine, lodgerGrid } from '../ai/lodgers.js?v=515';
+import { unwelcome, lodgerLine, lodgerGrid } from '../ai/lodgers.js?v=516';
 import { NEST_ZONE, nestTaken, marksNear, firstBreeder } from '../ai/territory.js';
 
 // Cómo cava, guarda y cría cada especie. days: días de trabajo para terminar el túnel. carry: bocados que lleva en la
@@ -164,10 +164,12 @@ export function larderGoal(w, e, b) {
 }
 
 // ---------------- dónde cavar ----------------
+// ¿El dibujo de una piedra taparía la boca? Es más ancha y más alta que su casilla.
+const stony = (grid, i) => !!grid.ore && [0, -1, 1, grid.w, grid.w - 1, grid.w + 1].some(d => grid.ore[i + d]);
 export function siteScore(grid, w, e, x, y, sp, tick = 0) {
   if (!grid.inside(x, y) || !grid.passable(x, y)) return -1;
   const i = y * grid.w + x;
-  if (!GOOD.has(grid.map.bio[i]) || icy(grid, i) || grid.brook?.[i] || grid.blocked[i] || grid.built[i] || grid.plan?.[i] || grid.farm?.[i] || grid.tree[i] || grid.road?.[i] || grid.bush?.[i]) return -1;
+  if (!GOOD.has(grid.map.bio[i]) || icy(grid, i) || grid.brook?.[i] || grid.blocked[i] || grid.built[i] || grid.plan?.[i] || grid.farm?.[i] || grid.tree[i] || grid.road?.[i] || grid.bush?.[i] || grid.herb?.[i] || stony(grid, i)) return -1;
   if ((grid.fire?.[i] ?? 0) > 0 || (grid.burnt?.[i] ?? 0) > 40) return -1;
   const gap = sp === 'mouse' ? 2.5 : 4;
   for (const o of list(grid)) if (Math.hypot(o.x - x, o.y - y) < (o.sp === 'fox' && sp !== 'fox' ? gap + 4 : gap)) return -1;   // al lado de los zorros, no
@@ -227,7 +229,7 @@ function emptyHole(ctx, e, id) {
   return best;
 }
 // Una madriguera que ya estaba cuando empezó la isla (main.js: el grupo de suricatas).
-export const homeFits = (grid, x, y) => { const i = y * grid.w + x; if (!grid.inside(x, y) || !grid.passable(x, y) || !GOOD.has(grid.map.bio[i]) || grid.tree[i] || grid.bush?.[i] || grid.built?.[i] || grid.brook?.[i]) return false;
+export const homeFits = (grid, x, y) => { const i = y * grid.w + x; if (!grid.inside(x, y) || !grid.passable(x, y) || !GOOD.has(grid.map.bio[i]) || grid.tree[i] || grid.bush?.[i] || grid.built?.[i] || grid.brook?.[i] || grid.herb?.[i] || stony(grid, i)) return false;
   for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (!grid.inside(x + dx, y + dy) || !grid.passable(x + dx, y + dy, false)) return false;
   return !(grid.anthills ?? []).some(a => Math.hypot(a.x - x, a.y - y) < 2) && !list(grid).some(o => Math.hypot(o.x - x, o.y - y) < 5); };
 export function foundWarren(grid, sp, x, y, tick) {
