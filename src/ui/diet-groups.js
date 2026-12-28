@@ -2,8 +2,8 @@
 // en el orden en que esa especie los come más (el de su lista en data/foodweb.js). Lo que come solo a veces lleva una nota y va al final de su grupo.
 import { FOODWEB } from '../data/foodweb.js';
 import { SPECIES } from '../data/species.js';
-import { chipGrid, head } from './card-bits.js?v=518';
-import { trimIcon } from './trim-icon.js?v=518';
+import { chipGrid, head } from './card-bits.js?v=519';
+import { trimIcon } from './trim-icon.js?v=519';
 
 const set = t => new Set(t.split(' '));
 const KINDS = [

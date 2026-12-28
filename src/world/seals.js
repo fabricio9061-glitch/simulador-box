@@ -6,7 +6,7 @@
 // · Las cazan los osos polares, cuando salen a respirar o a descansar, y, en el agua, las orcas y los tiburones: ahí se
 //   salvan trepándose a un iceberg o a la orilla, y no se tiran mientras las orcas sigan dando vueltas.
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=518';
+import { PD, YEAR } from '../core/calendar.js?v=519';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { frostTile } from './frost.js';
@@ -15,7 +15,7 @@ import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { dangerAt } from '../ai/mind.js';
 import { bond } from '../ai/relations.js';
-import { coldShore, seaAt, amble, goTo, swimSpot, landingNear, seaBy, catchNear, chaseFish, menaces, iceNear, iceOf, refuge, lurking, hopStep, surfacing, setOut, voyage, tripLabel, ENOUGH } from './cold-shore.js';
+import { coldShore, seaAt, canStep, amble, goTo, swimSpot, landingNear, seaBy, catchNear, chaseFish, menaces, iceNear, iceOf, refuge, lurking, hopStep, surfacing, setOut, voyage, tripLabel, ENOUGH } from './cold-shore.js';
 
 const DAY = TICKS_PER_DAY;
 const NURSE = 1.6 * DAY, MOLT = 3 * DAY, GROWN = 0.7 * YEAR;            // hasta cuándo mama, cuándo se pone gris y cuándo es grande
@@ -141,7 +141,8 @@ export function sealDay(grid, rng, list, tick, env, cs) {
     if (all.length >= sealRoom(grid) + 3) break;
     if (f.s !== 'rest') continue;                                        // nace en la orilla: si está nadando, otro día
     f.bredYear = env.year; const dad = males[Math.floor(rng() * males.length)]; bond(f, dad, tick);
-    list.push(newSeal(rng() < 0.5 ? 'M' : 'F', f.x - 0.7 * (f.face ?? 1), f.y + 0.06, rng, { s: 'pup', young: true, mom: f, born: tick, vf: 0.7, sz: 0.36, face: f.face }));
+    const side = [-0.7, 0.7, -0.45, 0.45, 0].find(q => canStep(grid, f.x + q * (f.face ?? 1), f.y + 0.06) && !seaAt(grid, f.x + q * (f.face ?? 1), f.y + 0.06)) ?? 0; if (side > 0) f.face = -(f.face ?? 1);   // en lo seco: la blanca todavía no sabe nadar
+    list.push(newSeal(rng() < 0.5 ? 'M' : 'F', f.x - Math.abs(side) * (f.face ?? 1), f.y + 0.06, rng, { s: 'pup', young: true, mom: f, born: tick, vf: 0.7, sz: 0.36, face: f.face }));
     f.s = 'nurse'; f.t = 900; f.face = -(f.face ?? 1); news ??= 'Nació una foquita blanca en la orilla helada';
   }
   const { size } = coldShore(grid), F = grown.some(c => c.sex === 'F');

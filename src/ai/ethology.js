@@ -15,9 +15,9 @@
 // · Gallina: se baña en tierra. · Conejo: pega saltos de contento. · Conejo y ratón: se lavan la cara y las orejas.
 // · Serpiente: de mañana, o si tiene frío, se estira al sol; caliente es más rápida y digiere mejor (world/cold-blood.js).
 import { SPECIES } from '../data/species.js';
-import { isSnake } from '../data/snake-kinds.js?v=518';
+import { isSnake } from '../data/snake-kinds.js?v=519';
 import { goingHome, dislike } from '../world/habitat.js';
-import { isCold, warmOf } from '../world/cold-blood.js?v=518';
+import { isCold, warmOf } from '../world/cold-blood.js?v=519';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, dangerAt } from './mind.js';
@@ -39,6 +39,19 @@ export const hidingYoung = (w, e) => {
   const m = w.get(e, 'Family')?.mother;
   return m != null && w.has(m, 'Health') && ((HIDE_DAYS[w.get(e, 'Species').id] && !SPECIES[w.get(e, 'Species').id].wallows) || !!w.get(m, 'Brain')?.farrow);
 };
+// ---- la que anda al lado de su madre desde que nace (elefante, vaca, alce, oveja) ----
+// El recién nacido duerme mucho: si la madre se fue a comer lejos, vuelve por él (hacen lo mismo las que escondían a la
+// suya, cuando ya la sacaron del escondite).
+const WALKERS = new Set(['elephant', 'cow', 'moose', 'sheep', 'goat', 'deer', 'boar', 'pig', 'cerdoli']), CLOSE_DAYS = 2.5;
+export function straggler(w, e, r = 0) {
+  let best = null, bd = r;
+  for (const o of w.query('Family', 'Species', 'Health', 'Age')) {
+    if (w.get(o, 'Family').mother !== e || w.get(o, 'Age').ticks > CLOSE_DAYS * TPD || hidingYoung(w, o)) continue;
+    const d = dist(w, e, o);
+    if (d > bd) { bd = d; best = o; }
+  }
+  return best;
+}
 // Echada y quieta en su escondite: no se la ve ni se la huele casi (ai/senses.js, ai/smell.js).
 export const lyingLow = (w, e) => w.get(e, 'Brain')?.job?.type === 'LieLow' && !!w.get(e, 'Brain').job.down;
 export function hiddenKids(w, e) {
@@ -143,11 +156,16 @@ export function ethologyScores(ctx, e, o) {
       if (far > 11) o.Regroup = 0;                                   // no se va con el resto y la deja sola
     }
   }
+  // ---- el recién nacido que quedó atrás ----
+  if (!male && stage !== 'young' && WALKERS.has(id) && !penned && tick >= (M.fetch ?? 0)) {
+    if (job === 'FetchKid' || lookEvery(b, 'behind', tick, 40, () => straggler(w, e, 7)) != null) o.FetchKid = n.hunger < 0.12 || (n.thirst ?? 1) < 0.12 ? 0 : job === 'FetchKid' ? 1.05 : 0.92;
+    if (o.FetchKid) o.Regroup = 0;
+  }
   // ---- por parir: el nido (jabalina y chancha) ----
   if ((id === 'boar' || id === 'pig' || id === 'cerdoli') && wild && w.has(e, 'Pregnancy')) {
     const left = w.get(e, 'Pregnancy').dueAt - tick;
     if (left < TPD) {
-      o.NestBuild = n.hunger > 0.25 && (n.thirst ?? 1) > 0.25 ? (job === 'NestBuild' ? 1.1 : 0.95) : 0;
+      o.NestBuild = n.hunger > 0.25 && (n.thirst ?? 1) > 0.25 ? (left < 0.08 * TPD ? 1.7 : job === 'NestBuild' ? 1.1 : 0.95) : 0;   // con los dolores, deja todo y vuelve al nido
       if (o.NestBuild) { o.Regroup = 0; o.Follow = 0; }
     }
   } else if (b.farrow && !w.has(e, 'Pregnancy') && !hiddenKids(w, e).length) b.farrow = null;
@@ -275,6 +293,7 @@ export function ethologyThought(w, e, tick, fem) {
   switch (j?.type) {
     case 'LieLow': return !j.down ? 'Mamá me dejó acá: busco dónde echarme.' : w.get(e, 'Needs').hunger < 0.6 ? 'Tengo hambre, pero no me muevo ni hago ruido: mamá ya va a volver.'
       : id === 'boar' || id === 'pig' || id === 'cerdoli' ? 'Me quedo en el nido, calentito con mis hermanos.' : 'Me quedo echadito, sin moverme: así nadie me ve ni me huele. Mamá vuelve sola.';
+    case 'FetchKid': return 'Mi cría quedó atrás: es muy chica para andar sola. Vuelvo con ella.';
     case 'VisitKid': return j.near ? 'Acá estoy: le doy de mamar y después me voy a pastar lejos, para no llamar la atención sobre el escondite.' : 'Dejé a mi cría escondida: ya es hora de volver a darle de mamar.';
     case 'NestBuild': return j.lying ? 'El nido está listo. Me echo a esperar que nazcan.' : 'Falta poco para parir: me aparto de los demás y junto pasto para el nido.';
     case 'FeedPups': return j.near ? 'Comí por los dos: le devuelvo parte de lo que traigo en la panza.' : 'Vengo con la panza llena y los chicos piden: les llevo comida.';
