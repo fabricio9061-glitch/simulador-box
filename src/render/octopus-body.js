@@ -7,8 +7,10 @@ import { sinking } from './tiny-art.js?v=569';
 import { tinyStage } from '../world/tiny-birth.js';
 import { bake, put, origin, clamp, TAU } from './rig-kit.js?v=569';
 import { tones } from './pixel-light.js?v=569';
-import { critterRig, putRig } from './critter-rig.js?v=569';
+import { critterRig, putRig, sear } from './critter-rig.js?v=569';
 import { glide, wet } from './from-above.js?v=569';
+import { markOf } from './marks.js?v=569';
+import { pestOf } from './blight.js?v=569';
 import { seaAt } from '../world/cold-shore.js';
 import { weedAt, bedAt } from '../world/sea-bed.js';
 import { densOf, inDen, inkNow, INK } from '../world/octopus.js?v=569';
@@ -110,6 +112,7 @@ function drawPeek(ctx, c, x, y, P, s, t, floor) {
   const dot = brush(ctx, x, y, P), k = sizeOf(c), nap = asleep(c), breath = Math.sin(t * 1.6 + (c.ph ?? 0) * 6) > 0 ? 1 : 0, col = skin(c, s, t, floor), T = tones(col), css = v => `#${[v & 255, v >> 8 & 255, v >> 16 & 255].map(n => n.toString(16).padStart(2, '0')).join('')}`, hi = css(T[4]), lo = css(T[2]);
   const R = Math.max(2, Math.round(4.6 * k)), h = nap ? 0 : -1;
   disc(dot, 0, h, R, Math.max(2, 3.2 * k) + breath * 0.4, lo); disc(dot, 0, h - 1, R - 1, Math.max(1, 2.2 * k), col); dot(-1, h - 2, 2, 1, hi);
+  if (pestOf(c.vt?.ill)) { dot(-R + 2, h, 2, 1, '#8a4f9c'); dot(1, h - 1, 2, 2, '#8a4f9c'); }   // las manchas de la peste
   for (const sd of [-1, 1]) {
     const X = sd * (R - 1) - (sd > 0 ? 1 : 0); dot(X, h - 2, 2, 2, nap ? lo : '#e8c76a'); if (!nap) dot(X, h - 1, 2, 1, '#15110f');
     const w = Math.round(Math.sin(t * 0.9 + sd * 1.7 + (c.ph ?? 0) * 5) * 1.4), n = Math.round(4 * k); for (let i = 0; i <= n; i++) dot(sd * (R + 1 + i) + (sd < 0 ? -1 : 0), 2 + Math.round(i * i * 0.12 * (c.s === 'brood' ? -3 : 1)) + (i === n ? w : 0), 2, i > n - 2 ? 1 : 2, i % 2 ? col : hi);
@@ -130,8 +133,8 @@ export function drawOctopuses(ctx, grid, cam, vw, vh, picked, denPick, timeMs, R
     const em = c.em && tinyStage(c, grid.tickNow ?? 0); const [ex, ey] = em ? sinking(ctx, c, em, P, timeMs) : [0, 0];   // chiquito y casi transparente, baja al fondo (tiny-art.js)
     if (inDen(c) && !far) { let s = PEEK.get(c); if (!s) PEEK.set(c, s = { t: sec }); s.dt = clamp(sec - s.t, 0, 0.1); s.t = sec; drawPeek(ctx, c, x, y, P, s, sec, floor); continue; }
     if (inDen(c)) continue;
-    const s2 = body * sizeOf(c); RIG.wet = true; RIG.floor = floor;
-    putRig(ctx, critterRig(c, c.rx, c.ry, 0, timeMs, RIG), x + ex, y + ey, s2, 1); RIG.wet = false; ctx.globalAlpha = 1;
+    const s2 = body * sizeOf(c); sear.mark = c.vt?.ill ? markOf('octopus', null, 0, c.vt.ill) : null; sear.who = c; RIG.wet = true; RIG.floor = floor;
+    putRig(ctx, critterRig(c, c.rx, c.ry, 0, timeMs, RIG), x + ex, y + ey, s2, 1); sear.mark = sear.who = null; RIG.wet = false; ctx.globalAlpha = 1;
     if ((c.s === 'dig' || c.s === 'pull' || c.s === 'poke') && !far) for (let i = 0; i < 6; i++) { const u = (sec * 0.9 + i / 6) % 1, a = i * 1.05 + 0.4; ctx.fillStyle = `rgba(206,186,140,${((c.s === 'poke' ? 0.3 : 0.6) * (1 - u)).toFixed(2)})`; ctx.fillRect(Math.round(x + Math.cos(a) * (4 + u * 9) * P), Math.round(y + Math.sin(a) * (3 + u * 6) * P), 2 * P, P); }   // la arena que levanta
   }
   owns(null);
