@@ -3,9 +3,9 @@
 // Abandonado: 1) agujeros en el techo, musgo y yuyos; 2) el techo hundido, con las varas a la vista; 3) sin techo y con las paredes mordidas;
 // 4) escombros cada vez más bajos. Quemado: paredes tiznadas y sin techo, y después escombros negros. Volteado: escombros desde el principio.
 import { BUILD } from '../world/build.js';
-import { Art, M, boulder, framed, made, nz } from './build-kit.js?v=491';
-import { buildingArt, hallArt, houseArt } from './houses.js?v=491';
-import { campArt, plazaFrame, wellArt } from './yard.js?v=491';
+import { Art, M, boulder, framed, made, nz } from './build-kit.js?v=492';
+import { buildingArt, hallArt, houseArt } from './houses.js?v=492';
+import { campArt, plazaFrame, wellArt } from './yard.js?v=492';
 import { vnoise } from './noise.js';
 import { houseLook } from '../world/pottery.js';
 

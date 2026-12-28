@@ -6,7 +6,7 @@
 // · La hembra tiene uno o dos cachorros, que la siguen dos años y aprenden mirándola. Los adultos se evitan.
 import { tagAlong } from '../ai/tag-along.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=491';
+import { PD, YEAR } from '../core/calendar.js?v=492';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { mouthTo, meatAt } from './bite.js';
