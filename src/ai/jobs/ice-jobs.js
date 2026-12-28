@@ -51,8 +51,8 @@ export function iceScores(ctx, e, S) {
   else if (job === 'SealHunt' && (w.get(e, 'Brain').job.body != null || w.get(e, 'Brain').job.phase === 'fetch')) S.SealHunt = 0.9;   // con la foca cazada no la deja tirada
   else if (can('SealHunt') && knows(w, e, 'foca') && (job === 'SealHunt' || (hasSpear(w, e) || countOf(store, 'spear') > 0) && doing(w, 'SealHunt', e) < Math.max(2, Math.ceil(people / (food < people * 2 ? 2 : 3))))) {
     const lamps = igloosOf(w, v).length;
-    const lack = Math.max(food < people * 3 ? 1 : food < people * 7 ? 0.4 : 0, countOf(store, 'blubber') < lamps * 4 ? 0.8 : 0, countOf(store, 'hide') < 2 && !w.has(e, 'Coat') ? 0.7 : 0);
-    if (job === 'SealHunt' || (lack && sealsToSpare(grid))) S.SealHunt = 0.28 + need * 0.6 + lack * 0.3 + skill(w, e, 'hunt') * 0.05;
+    const spare = sealsToSpare(grid), lack = Math.max(food < people * (spare?.plenty ? 3 : 1.5) ? 1 : food < people * 7 && spare?.plenty ? 0.4 : 0, countOf(store, 'blubber') < lamps * 4 ? 0.8 : 0, countOf(store, 'hide') < 2 && !w.has(e, 'Coat') ? 0.7 : 0);
+    if (job === 'SealHunt' || (lack && spare)) S.SealHunt = 0.28 + need * 0.6 + lack * 0.3 + skill(w, e, 'hunt') * 0.05;
   }
   if (can('Driftwood') && (job === 'Driftwood' || (total(inv) + 2 <= (inv?.cap ?? 8) && logsAshore(grid).some(o => o.by == null || o.by === e || !w.has(o.by, 'Brain') || w.get(o.by, 'Brain').job?.type !== 'Driftwood')))) S.Driftwood = countOf(store, 'wood') < 2 ? 0.46 : countOf(store, 'wood') < 12 ? 0.27 : 0;
 }

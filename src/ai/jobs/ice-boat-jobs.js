@@ -39,7 +39,7 @@ function wetSeal(grid, p, r) {                                           // una 
 function goals(ctx, e, bt) {
   const { w, grid, village: v, tick } = ctx, store = storeOf(w, v), people = ctx.villagers ?? 4, food = countOf(store, 'fish') + countOf(store, 'meat') + countOf(store, 'berries'), at = { x: bt.home[0], y: bt.home[1] }, G = {};
   if (hasTackle(w, e) && food < people * 5 && total(w.get(e, 'Inventory')) < 3) G.fish = food < people * 2 ? 0.68 : 0.54;   // mar adentro se saca más que desde el borde: el que está libre a la mañana sale, y los otros pescan en la orilla
-  if (hasSpear(w, e) && (countOf(store, 'blubber') < igloosOf(w, v).length * 4 || food < people * 3) && wetSeal(grid, at, 22)) G.seal = countOf(store, 'blubber') < 2 ? 0.6 : 0.5;
+  if (hasSpear(w, e) && (countOf(store, 'blubber') < igloosOf(w, v).length * 4 || food < people * (sealsToSpare(grid)?.plenty ? 3 : 1.5)) && wetSeal(grid, at, 22)) G.seal = countOf(store, 'blubber') < 2 ? 0.6 : 0.5;
   if (ctx.clock.hour < 10 && tick >= (v.shoreAt ?? 0) && total(w.get(e, 'Inventory')) < 3) G.shore = countOf(store, 'wood') < 6 || !countOf(store, 'stone') || food < people * 2 ? 0.72 : 0.3;   // allá hay leña, piedra y bayas
   return Object.entries(G).sort((a, b) => b[1] - a[1])[0] ?? null;
 }

@@ -2594,6 +2594,7 @@ function beachedStep(grid, rng, o, tick) {
 }
 // El tiburón es largo: dobla en curvas amplias, y más cerradas cuando ataca (steer.js): nunca gira en el lugar.
 const cruise = (grid, o, tx, ty, v) => logTo(o, tx, ty, v, (o.young ? 0.5 : 1) * (v >= 0.05 ? 0.5 : 1.3), (x, y) => seaWet(grid, x, y));
+const onBoard = (w, e) => { const b = w.get(e, 'Brain'); return b?.canoe != null || !!b?.job?.aboard; };   // va arriba de un bote: no está en el agua, aunque su lugar sea el mar
 function sharkStep(grid, rng, o, tick, cs) {
   if (o.s === 'beached') return beachedStep(grid, rng, o, tick);
   if (tick < (o.backUntil ?? 0)) { if (move(o, o.tx, o.ty, 0.05)) o.backUntil = 0; else { o.face = o.tx >= o.x ? 1 : -1; return; } }   // recién vuelto: nada mar adentro
@@ -2625,7 +2626,7 @@ function sharkStep(grid, rng, o, tick, cs) {
   if (o.s === 'hunt') {
     const P = o.prey, c = P?.c, e = P?.e;
     const pos = c ? (!c.gone && !c.flock && (c.z ?? 0) <= 0.3 && seaWet(grid, c.x, c.y) ? [c.x, c.y] : null)
-      : (w?.has(e, 'Health') && !w.has(e, 'Carcass') ? (q => seaWet(grid, q.x, q.y) ? [q.x, q.y] : null)(w.get(e, 'Position')) : null);
+      : (w?.has(e, 'Health') && !w.has(e, 'Carcass') && !onBoard(w, e) ? (q => seaWet(grid, q.x, q.y) ? [q.x, q.y] : null)(w.get(e, 'Position')) : null);
     if (!pos) { o.prey = null; o.s = 'swim'; return; }
     if (!cruise(grid, o, pos[0], pos[1], 0.06)) { if (--o.t <= 0) { o.prey = null; o.s = 'swim'; } return; }
     addRing(grid, o.x, o.y, true); burst(o.x, o.y, 'splash');
@@ -2740,7 +2741,7 @@ function sharkStep(grid, rng, o, tick, cs) {
     else if (c.swim && seaWet(grid, c.x, c.y)) pick({ c, id: c.k }, c.x, c.y);
   }
   if (w) for (const e of w.query('Position', 'Health', 'Species')) {
-    const q = w.get(e, 'Position'); if (Math.abs(q.x - o.x) > 9 || Math.abs(q.y - o.y) > 9 || w.has(e, 'Carcass') || !seaWet(grid, q.x, q.y)) continue;
+    const q = w.get(e, 'Position'); if (Math.abs(q.x - o.x) > 9 || Math.abs(q.y - o.y) > 9 || w.has(e, 'Carcass') || onBoard(w, e) || !seaWet(grid, q.x, q.y)) continue;
     pick({ e, id: w.get(e, 'Species').id }, q.x, q.y);
   }
   if (best) { o.s = 'hunt'; o.prey = best; o.t = 200; }
