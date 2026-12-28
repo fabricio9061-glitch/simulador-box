@@ -274,7 +274,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 - El chaparrón sale de una nube con volumen, en rayitas de tres celestes, y oscurece el suelo donde moja; se seca de a poco.
 - La grieta es un hueco del terreno (`crack` en `diggings.js`), no una raya negra: ancha en el medio y fina en las puntas, hueco negro, un borde con luz y terrones afuera. Con los días se angosta y se tapa.
 
-### La gran ola (v549, `src/render/wave.js`)
+### La gran ola (v550, `src/render/wave.js`)
 
 - El agua que entra se pinta en un lienzo aparte, en tercios (uno por cuadro), para que no pese. Es turbia y verdosa en lo bajo y azul en lo hondo, sin contorno; la espuma es una línea fina de un punto en el borde y pedacitos sueltos, nunca bloques.
 - El fondo que queda al aire es arena mojada marrón con charcos y manchas de algas; el frente de la ola, una franja azul oscuro con espuma detrás. Donde pasó el agua el suelo queda más oscuro y se seca de a poco.
