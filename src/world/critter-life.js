@@ -511,7 +511,7 @@ export function packCritters(grid) {
     if (c.k === 'chameleon') { for (const k of ['with', 'lost', 'got', 'keep', 'goal', 'mate', 'stalk']) delete o[k]; if (!['sleep', 'bask'].includes(c.s) || !(c.at >= 0)) { o.s = c.at >= 0 && c.s !== 'up' ? 'still' : c.z > 0.03 ? 'down' : 'still'; o.t = 20; o.next = null; } }
     if (c.k === 'hedgehog') { delete o.bride; delete o.lost; delete o.huff; if (!['den', 'pup'].includes(c.s)) { o.s = c.mom ? 'pup' : 'still'; o.t = 20; o.next = null; } }
     if (c.k === 'mole') { delete o.stroke; delete o.goal; if (!['nest', 'pup'].includes(c.s)) { o.s = 'still'; o.t = 20; o.next = null; o.deep = true; if (c.shore && (c.s === 'paddle' || c.s === 'dive')) { o.x = c.shore[0]; o.y = c.shore[1]; } } }   // de vuelta en su galería
-    if (c.k === 'shark' && c.s === 'hunt') o.s = 'swim';
+    if (c.k === 'shark' && (c.s === 'hunt' || c.s === 'boat')) { o.s = 'swim'; o.bt = null; }
     if (c.k === 'orca' && c.s !== 'rest' && c.s !== 'beached') { o.s = 'swim'; o.t = 0; o.z = 0; o.jp = 0; }
     if (o.away && o.s !== 'south') delete o.away;                      // (partidas viejas: «away» solo es para los que migraron)
     if (c.k === 'bat' && o.s !== 'hib') { o.s = 'roost'; o.prey = undefined; }
@@ -530,6 +530,8 @@ export function packCritters(grid) {
     if (c.eggs?.n) o.eggs = { ...c.eggs };                               // los del búho, el águila, el buitre y la garza
     if (c.lost) o.lost = { ...c.lost };                                  // la pata a la que le comieron el nido (va a poner de nuevo)
     if (c.taste) o.taste = JSON.parse(JSON.stringify(c.taste));         // sus gustos (y lo que copió de la madre y de los demás)         // lo que aprendió viviendo                // lo que recuerda (peligros, comida, agua)
+    if (c.reborn) o.reborn = { ...c.reborn };                            // volvió de la muerte (risen.js)
+    if (c.soul) o.soul = c.soul;                                         // la ballena muerta: quién era (soul.js)
     packDrink(c, o);
     return o;
   });

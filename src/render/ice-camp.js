@@ -134,6 +134,12 @@ function umiakArt(built, part) {                                           // pa
   if (part !== 'land') for (let y = WL; y < BH; y++) for (let x = 0; x < BW; x++) A.cut(x, y);
   const c = A.done(0); boats.set(key, c); return c;
 }
+// El remo: entra adelante y sale atrás, o le pega al tiburón (bt.oar, world/shark-boat.js). El que llama ya puso el lienzo en el bote, mirando a la derecha.
+export function drawOar(ctx, S, timeMs, bt) {
+  const a = timeMs / 380, go = bt.moving ? 1 : 0.15, jab = bt.oar ? Math.max(0, Math.sin(timeMs / 170)) : 0, px = bt.oar ? 15 + jab * 10 : 5 + Math.cos(a) * 9 * go, py = bt.oar ? -4 + jab * 13 : 9 + Math.sin(a) * 3.5 * go;
+  ctx.strokeStyle = '#6b4a34'; ctx.lineWidth = 1.6 * S; ctx.beginPath(); ctx.moveTo(1 * S, -14 * S); ctx.lineTo(px * S, py * S); ctx.stroke();
+  ctx.strokeStyle = '#a67c52'; ctx.lineWidth = 3.2 * S; ctx.beginPath(); ctx.moveTo((1 + (px - 1) * 0.76) * S, (-14 + (py + 14) * 0.76) * S); ctx.lineTo(px * S, py * S); ctx.stroke();
+}
 export function drawUmiak(ctx, x, y, t, bt, face, timeMs, sel, side = false) {
   const S = t / 32, built = bt.built ?? 0, ashore = bt.ashore, rock = ashore ? 0 : Math.sin(timeMs / 460 + (bt.village ?? 0)) * 0.9 * S;
   const c = umiakArt(built, ashore ? 'land' : side ? 'side' : 'sea'), f = sel && !side ? framed(c, true) : framed(c), o = 1;
@@ -143,13 +149,10 @@ export function drawUmiak(ctx, x, y, t, bt, face, timeMs, sel, side = false) {
     if (built === 0) { ctx.fillStyle = 'rgba(120,150,196,0.5)'; ctx.fillRect(x - 28 * S, y + 11 * S, 56 * S, S); }   // la marca en la nieve
   }
   ctx.save(); ctx.translate(Math.round(x), Math.round(y + rock)); if (face < 0) ctx.scale(-1, 1);
+  if (bt.sway > 0) ctx.rotate(Math.sin(timeMs / 95) * 0.17 * bt.sway);     // lo chocó un tiburón (world/shark-boat.js)
   ctx.drawImage(f, (-BM - o) * S, (-20 - o) * S, f.width * S, f.height * S);
   if (!ashore && !side) { ctx.fillStyle = 'rgba(230,242,252,0.75)'; const p = Math.floor(timeMs / 300) % 4; for (let k = -24 + p; k < 24; k += 4) ctx.fillRect(k * S, (WL - 20) * S, 2 * S, S); }
-  if (side) {                                                              // el remo, que entra adelante y sale atrás
-    const a = timeMs / 380, go = bt.moving ? 1 : 0.15, px = 5 + Math.cos(a) * 9 * go, py = 9 + Math.sin(a) * 3.5 * go;
-    ctx.strokeStyle = '#6b4a34'; ctx.lineWidth = 1.6 * S; ctx.beginPath(); ctx.moveTo(1 * S, -14 * S); ctx.lineTo(px * S, py * S); ctx.stroke();
-    ctx.strokeStyle = '#a67c52'; ctx.lineWidth = 3.2 * S; ctx.beginPath(); ctx.moveTo((1 + (px - 1) * 0.76) * S, (-14 + (py + 14) * 0.76) * S); ctx.lineTo(px * S, py * S); ctx.stroke();
-  }
+  if (side) drawOar(ctx, S, timeMs, bt);
   ctx.restore();
 }
 export const umiakPic = built => umiakArt(built, 'land');

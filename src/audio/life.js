@@ -290,6 +290,10 @@ export function createSound(tilePx) {
         [[38, 0, 0.6], [45, 0.9, 0.42], [38, 2.2, 0.5]].forEach(([midi, at, gain]) => eng.play({ t: 'note', id: 'bell', midi }, { at: eng.now + at, gain, bus: 'nature', send: eng.bus.echoMusic, echo: 0.6, late: 3, must: true }));
         [86, 81, 78, 74, 69, 66, 62].forEach((midi, i) => eng.play({ t: 'note', id: 'kalimba', midi }, { at: eng.now + 1 + i * 0.42, gain: 0.16 - i * 0.012, pan: i % 2 ? 0.5 : -0.5, bus: 'nature', send: eng.bus.echoMusic, echo: 0.7, late: 3 }));
       }
+      if (s.grid.raised && !s.grid.raised.heard && !S.quiet) {            // alguien volvió de la muerte: cuatro campanitas que suben
+        s.grid.raised.heard = true;
+        [62, 69, 74, 81].forEach((midi, i) => eng.play({ t: 'note', id: 'kalimba', midi }, { at: eng.now + i * 0.17, gain: 0.3 - i * 0.04, bus: 'nature', send: eng.bus.echoMusic, echo: 0.6 }));
+      }
       for (const b of s.grid.blasts ?? []) if (!b.heard) {                // cada explosión, según el tamaño y lo lejos que está
         b.heard = true; if (S.quiet && b.t == null) continue;
         const d = Math.hypot((b.x - V.x) / V.hw, (b.y - V.y) / V.hh), big = b.k === 'nuke';

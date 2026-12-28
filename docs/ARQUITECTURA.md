@@ -406,6 +406,13 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - **Trampa:** el que va en un bote está parado en una casilla de mar. Lo que ataque a los que nadan tiene que descartarlo (`onBoard` en `critters.js`): los tiburones se los comían. Y lo que aparezca al lado de alguien, también: un bebé nacía en el agua, su madre seguía viaje y él se moría de sed. Ahora el parto espera a que ella baje en su casa (`atSea`, `reproduction.js`; en la costa de enfrente, hasta un día), y a la que le falta menos de un día para parir no sale a remar.
 - **Trampa:** del otro lado, si la leña siempre vale más que la piedra, nunca traen piedra y el viaje queda como urgente para siempre.
 
+### El tiburón y los botes (`world/shark-boat.js`, v545)
+
+- **El tiburón** (`o.s = 'boat'`, `o.bt`): `tempted` lo llama `sharkStep` cuando no encontró nada mejor que cazar, y `sharkBoat` lo lleva (`come`, `ring`, `ram`). `STARVING` es cuánta hambre hace falta; `SEES` y `SMELLS`, desde dónde nota el bote. `o.boatNo` es hasta cuándo no le interesan. `grid.eth.tiburonBote` y `tiburonChoca` cuentan los intentos y los golpes.
+- **El que rema:** no hay un trabajo aparte. El tiburón escribe en el bote (`bt.shark`: dónde está; `bt.hit`: qué pasó; `bt.torn`: cuero roto) y el trabajo de ese bote llama a `riding` en cada paso, que le contesta `fight`, `home` u `over`. **Un trabajo nuevo que saque gente en balsa, bote de pesca o de cuero tiene que llamar a `riding`:** si no, lo chocan y no hace nada. A los barcos grandes no se les arriman (`SMALL`).
+- **Trampa: el que cayó al agua no tiene tarea.** `Brain.over` dice que nada hacia su bote y se guarda con la partida; lo mueve `overboard`, no `flood.js`. Mientras lo tenga, `systems/ai.js` no le da trabajo y `rescueStranded` no lo saca a la orilla. Lo que mueva o mande gente tiene que mirarlo, igual que `Brain.canoe`.
+- La gente que nada se dibuja hundida hasta el pecho (`swims`, `render/entity-render.js`), se haya caído de un bote o la haya agarrado el agua.
+
 ### Nutrias (`data/otters.js`, `ai/otters.js`, `world/otter-swim.js`, v397)
 
 - Un animal grande que entra al agua porque quiere lleva `Mover.stroke` (así `flood.js` no lo arrastra a la orilla) y un cuerpo de nado en `Brain.sw`, que es lo que mueve `steer.js`. `dipIn`, `paddle`, `along`, `cross` y `dipOut` sirven para cualquier otro que haya que hacer nadar. Con `Brain.sw` no lo agarran desde tierra (`senses.js`).
@@ -644,6 +651,13 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 
 ### Si hay varias IA publicando a la vez
 - Antes de unir, `git fetch origin main` y que tu commit salga **de ese** `main`. Nunca muevas la rama a un `main` nuevo dejando tus archivos viejos en el disco (`git reset --soft`): el commit borraría lo que publicó el otro. Pasá tu cambio con `git cherry-pick`.
+
+### Revivir (v544)
+
+- **El alma va con el cuerpo.** `world/soul.js` guarda lo que se pierde al morir en `Carcass.soul` (los grandes y la gente: los componentes tal cual, con su número; las chicas: una copia de la criatura). `makeTomb` lo pasa a la tumba (`Structure.soul`). Si un componente nuevo se saca al morir, sumalo a `LOSES`; si una criatura chica tiene un objeto propio que importa, sumalo a `DEEP`.
+- `world/revive.js` trae de vuelta; los números de los seres no se repiten, así que vuelve con el mismo y todos lo reconocen. Lo levanta con `fling`: al apoyarse, `powers.js` (`settle`) le da un estado válido en tierra, en el agua o en la lava.
+- `world/risen.js` decide cómo lo toma cada uno: solo reacciona el que sabía que había muerto (`brain.dead`) y lo ve, o se lo cuentan. El que volvió lleva `reborn`; los demás, `risen`. **Ojo:** `back` ya lo usan las criaturas chicas para otra cosa.
+- No se puede traer a los insectos, al que tragaron entero ni al tiburón (no dejan cuerpo), al que se pudrió, ni a los de tumbas anteriores a la v544.
 
 ### La suerte: bendición y maldición (v536)
 - `src/world/luck.js` no importa nada, así se usa desde cualquier lado: `luckOf(w, quién)` da 1, -1 o 0, y `good(suerte, p)`, `bad(suerte, p)` y `times(suerte, siBien, siMal)` corren una probabilidad o un número. **Todo azar nuevo que le toque a un ser vivo (enfermarse, acertar, sanar) pasa por ahí.** `escapes()` decide si se salva de milagro; `NEVER` son las causas de las que nadie se salva.

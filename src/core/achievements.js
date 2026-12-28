@@ -49,6 +49,8 @@ export const LIST = [
   { id: 'rayocaza', group: 'power', tier: 3, name: 'Justicia divina', text: 'Con un rayo, salvá a un animal del que lo venía cazando', test: f => f.did.rayocaza > 0 },
   { id: 'milagro', group: 'power', tier: 2, name: 'Nacido con estrella', text: 'Bendecí a alguien y que se salve de milagro', test: f => f.did.milagro > 0 },
   { id: 'seguidores', group: 'power', tier: 3, name: 'Algo tiene', text: 'Bendecí a una persona y que cinco vecinos se den cuenta y la sigan', goal: 5, test: f => f.did.seguidores ?? 0 },
+  { id: 'revive', group: 'power', tier: 1, name: 'De vuelta', text: 'Reviví a alguien', test: f => f.did.revive > 0 },
+  { id: 'reencuentro', group: 'power', tier: 3, name: 'El abrazo', text: 'Reviví a una persona y que corran a abrazarla', test: f => f.did.reencuentro > 0 },
   { id: 'rebelion', group: 'power', tier: 2, name: 'Mal consejero', text: 'Convencé a un pueblo de rebelarse contra su corona', test: f => f.did.rebelion > 0 },
   { id: 'firma', group: 'power', tier: 2, name: 'Bajen las armas', text: 'Firmá la paz con un reino que estaba en guerra con el tuyo', test: f => f.did.firma > 0 },
 
