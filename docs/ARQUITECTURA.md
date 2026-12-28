@@ -109,7 +109,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | **Que nada se encime con nada** (v328) | `world/drawn-room.js` (qué casillas tapa cada construcción: si agregás una, poné su medida en `BOX`), `world/no-overlap.js` (corre lo que quedó mal y, con `overlaps`, lo cuenta), `render/apart.js` (aparta el dibujo de las plantas bajas de lo macizo que tengan al lado) |
 | Que nada crezca sobre la roca | `world/bare-rock.js` (pasto y flores), `world/trees.js` (árboles y matas) |
 | Que árboles, matas y piedras no se encimen | `world/plant-room.js` (corre la mata), `plantable` en `world/trees.js` (lo que se planta) |
-| `src/world/beds.js` | Los nidos y refugios del suelo que no son madriguera (gorila, jabalina, erizo, cangrejo, escorpión): dónde está cada uno, de quién es y si se lo toca (v563). La ficha sale de `pileCard` y `lairCard` en `main.js`; uno nuevo se suma en `bedsOf` y ya no lo tapa ninguna planta |
+| `src/world/beds.js` | Los nidos y refugios del suelo que no son madriguera (gorila, jabalina, erizo, cangrejo, escorpión): dónde está cada uno, de quién es y si se lo toca (v564). La ficha sale de `pileCard` y `lairCard` en `main.js`; uno nuevo se suma en `bedsOf` y ya no lo tapa ninguna planta |
 | `src/world/on-den.js` | Qué casillas ocupa el dibujo de cada casa cavada (hormiguero, termitero, madriguera, osera) y de cada nido con huevos. Las plantas preguntan `onDen` y los caminos `onDig` (v514). Un refugio nuevo en el suelo va ahí |
 | `src/world/flower-room.js` | Que los girasoles y las demás flores no queden encimados (v320); los girasoles, en `sunflowers.js`: dónde entran, cómo se siembran y que no pisen el dibujo de una casa (v322) |
 | Frutales, matas útiles, girasoles y algodón sembrados | `plants.js` (árboles), `herbs.js` (matas e hileras), con lo que cuelga según `world/harvest.js` |
@@ -686,6 +686,8 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 
 ### La peste (v529)
 - `src/world/plague.js`: el contagio, el curso de la enfermedad y lo que piensa la gente. Vive en `Sick` (gente) y `Vital.ill` (animales) con el tipo `peste`; `disease.js` y `vitality.js` la saltean para que no la cuenten dos veces. Corre cada 20 pasos y solo si existe `grid.plague` (la cuenta del brote, se guarda; pasa a null cuando no queda nadie enfermo).
+- `src/world/sick-ways.js` (v563): cómo la pasa cada animal. `WAY` dice la manera de cada especie (aparte, mata, cueva, junto, sol, agua, rama): una especie nueva que no esté ahí se aparta. De ahí salen el lugar donde se echa (`restPlace`), las ganas que se apagan (`sickScores`, `sickScoresC`) y la ficha (`plagueRows`). Una tarea alegre nueva va en `LIVELY`.
+- **Trampa:** los animales se curan solos comiendo (`needs.js` y `vitals.js`), y eso tapaba el daño de la peste. Toda enfermedad que gaste salud tiene que frenar esa cura (`illHeal`).
 - Los inmunes: `Immune.peste` y `Vital.imm.peste`. `disease.js` también escribe en `Immune`: tiene que sumar, no pisar el componente.
 - Un mamífero nuevo va en `FURRY`, y si cae fácil o se salva distinto, en `EASY` y `SAVES`. Las demás especies se contagian solo entre ellas.
 - `ShunSick` (`ai/jobs/plague-jobs.js`) es alejarse de un enfermo; el enfermo que se aparta usa `SickBed` con `job.apart`.
