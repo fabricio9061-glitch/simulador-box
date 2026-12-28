@@ -3220,6 +3220,8 @@ export default {
   'azada de hierro': 'enxada de ferro',
   'caña de pescar': 'vara de pescar',
   'Arando': 'Arando',
+  'Sacando una oruga del campo': 'Tirando uma lagarta da plantação',
+  'Corriendo un saltamontes del campo': 'Espantando um gafanhoto da plantação',
   'Sembrando': 'Semeando',
   'Cosechando': 'Colhendo',
   'Levantando un mojón para marcar la veta': 'Erguendo um marco para marcar o veio',
