@@ -18,6 +18,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};
 const SIZE = ['Pequeño', 'Mediano', 'Grande'];
 const FAUNA = [[0.4, 'Pocos'], [1, 'Normal'], [2, 'Muchos']];
 const START = [['god', 'Modo Dios', 'Un mundo salvaje, sin humanos. Vos creás al primero.'], ['empty', 'Sin vida', 'Solo terreno y plantas. A los seres los ponés vos.'], ['zero', 'Desde cero', 'Una pareja y un campamento.'], ['village', 'Aldea fundada', 'Un pueblo ya en marcha, con reinos vecinos.']];
+const startText = id => START.find(s => s[0] === id)?.[2] ?? '';
+const startTile = (id, name) => `<img src="${startPic(id)}" width="${PIC_W * 2}" height="${PIC_H * 2}" alt=""><b>${name}</b>`;   // todos los modos iguales: dibujo y nombre
 const TABS = [['gfx', 'Gráficos'], ['sound', 'Sonido'], ['game', 'Partida'], ['keys', 'Controles']];
 export const shapeName = v => (v < 0.34 ? 'Isla' : v < 0.67 ? 'Islas' : 'Archipiélago');
 export function ago(iso) {
@@ -78,8 +80,8 @@ export function buildMenu(el, ui) {
         <label class="mfield"><span>Forma <b id="mshape">${shapeName(d.shape)}</b></span><input type="range" data-d="shape" min="0" max="100" value="${Math.round(d.shape * 100)}"><small class="mends"><i>Una sola</i><i>Muchas chicas</i></small></label>
         <label class="mfield"><span>Nivel del mar <b id="msea">${Math.round(d.sea * 100)}%</b></span><input type="range" data-d="sea" min="30" max="65" value="${Math.round(d.sea * 100)}"><small class="mends"><i>Más tierra</i><i>Más agua</i></small></label>
         <div class="mfield" id="mfauna"${d.start === 'empty' ? ' inert' : ''}><span>Animales al empezar</span>${seg('d.fauna', d.fauna, FAUNA)}</div></div>
-        <div class="mfield mstart"><span>Cómo empieza</span><div class="mpick">${START.map(([v, l, t]) => `<button data-set="d.start" data-val="${v}" aria-pressed="${v === d.start}"><img src="${startPic(v)}" width="${PIC_W * 2}" height="${PIC_H * 2}" alt=""><span><b>${l}</b><small>${t}</small></span></button>`).join('')}</div>
-        <button class="mduel" data-go="arena"><img src="${startPic('fight')}" width="${PIC_W * 2}" height="${PIC_H * 2}" alt=""><span><b>Simulador de peleas</b><small>Elegís dos bandos y los ponés a pelear, como 100 hombres contra un animal enorme</small></span><i>›</i></button></div></div>`,
+        <div class="mfield mstart"><span>Cómo empieza</span><div class="mpick">${START.map(([v, l, t]) => `<button data-set="d.start" data-val="${v}" aria-pressed="${v === d.start}" title="${t}">${startTile(v, l)}</button>`).join('')}<button data-go="arena" title="Elegís dos bandos y los ponés a pelear, como 100 hombres contra un animal enorme">${startTile('fight', 'Simulador de peleas')}</button></div>
+        <p id="mabout">${startText(d.start)}</p></div></div>`,
       `<button class="mbtn main" data-go="create"><b>Crear mundo</b></button>`, 'new');
     },
     worlds() {
@@ -230,7 +232,7 @@ export function buildMenu(el, ui) {
       show('options', false); el.querySelector(`[data-sw="${k}"]`)?.focus({ preventScroll: true });
     } else if (b.dataset.set) {
       const k = b.dataset.set, v = num(b.dataset.val);
-      if (k.startsWith('d.')) { draft[k.slice(2)] = v; b.parentElement.querySelectorAll('button').forEach(q => q.setAttribute('aria-pressed', q === b)); if (k === 'd.size') preview(); if (k === 'd.start') el.querySelector('#mfauna').inert = v === 'empty'; return; }
+      if (k.startsWith('d.')) { draft[k.slice(2)] = v; b.parentElement.querySelectorAll('button').forEach(q => q.setAttribute('aria-pressed', q === b)); if (k === 'd.size') preview(); if (k === 'd.start') { el.querySelector('#mfauna').inert = v === 'empty'; el.querySelector('#mabout').textContent = startText(v); } return; }
       if (k.startsWith('ar.')) { arena.set(k.slice(3), v); show('arena', false); return; }
       if (k === 'lang') { setSetting(k, v); ui.onLang(v).then(() => { if (screen === 'options') show('options', false); }); return; }
       if (k === 'w.fauna') ui.onFauna(v); else { setSetting(k, v); ui.onSetting(k); }
