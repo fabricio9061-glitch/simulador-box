@@ -4,7 +4,7 @@
 // · cuerpo chato y alto, casco en la cabeza, crestita en el lomo, patas de pinza y la cola enroscada;
 // · los ojos son torrecitas que miran cada una por su lado; al apuntar quedan fijas en el bicho;
 // · la lengua se dibuja aparte (drawTongue), porque sale del cuadro. La rama donde está agarrado es de su árbol (in-trees.js).
-import { bake, clamp, frac, line, px, R, stepOn } from './rig-kit.js?v=572';
+import { bake, clamp, frac, line, px, R, stepOn } from './rig-kit.js?v=573';
 import { hash } from '../core/rng.js';
 import { BIOMES } from '../world/biomes.js';
 
@@ -36,19 +36,23 @@ const TURN = 70;                                          // TURN: cuántos tick
 const turned = (k, f) => clamp(k * 1.7 - f * 0.7, 0, 1);
 
 export function chameleonBody(c, s, t, o) {
-  const W = 62, H = 46, ox = 31, oy = 38, S = c.dead ? 'still' : c.s, up = (c.z ?? 0) > 0.3 || S === 'up' || S === 'down', walk = S === 'walk' && !c._stiff, r1 = v => Math.round(v * 2) / 2, now = c._now ?? 0;
+  const W = 72, H = 56, ox = 41, oy = 38, S = c.dead ? 'still' : c.s, up = (c.z ?? 0) > 0.3 || S === 'up' || S === 'down', scale = S === 'up' || S === 'down', cl = scale ? c.cl ?? 0 : 0, trunk = cl && cl !== 3 && cl !== 4, walk = scale || S === 'walk' && !c._stiff, r1 = v => Math.round(v * 2) / 2, now = c._now ?? 0;
   const k = c.dead ? 1 : Math.round(clamp((now - (c.toneAt ?? -1e9)) / TURN, 0, 1) * 10) / 10, A = skinOf(c.tone0 ?? c.tone, c.sex, c.on0 ?? c.on), B = skinOf(c.tone ?? 'calm', c.sex, c.on), P = (i, f) => blend(A[i], B[i], turned(k, f));
+  // trepando: el cuerpo gira de a poco hasta quedar parado contra el tronco (en una mata, inclinado); las patas se mueven según lo que subió
+  if (scale) s.step = Math.hypot(s.step, s.vz * s.dt * 32 / (o?.size ?? 1));
+  const slow = clamp((c.rz ?? c.z ?? 0) / 0.2, 0, 1), want = !scale ? 0 : !cl ? (S === 'up' ? -0.85 : 0.75) : cl === 1 ? -1.45 * slow : cl === 2 ? -1.45 : cl === 5 ? 1.45 : cl === 6 ? 1.45 * slow : (cl === 3 ? -0.7 : 0.7) * clamp((0.62 - (c.rz ?? c.z)) / 0.2, 0, 1) ** 0.5;   // por la rama, inclinado como ella
+  s.lean = (s.lean ?? want) + (want - (s.lean ?? want)) * Math.min(1, s.dt * 4); const tilt = Math.abs(s.lean) < 0.04 ? 0 : Math.round(s.lean * 30) / 30, hold = Math.min(1, Math.abs(s.lean) / 1.2);
   const big = S === 'display' ? 1 : S === 'court' && c.sex === 'M' ? 0.7 : S === 'bask' ? 0.5 : 0, row = stepOn(s, 9), sleep = S === 'sleep', gape = S === 'display' || (c.fearAt != null && now - c.fearAt < 90 && !c.dead);
-  const sway = r1(walk ? Math.sin(t * 5) * 0.9 : S === 'court' ? Math.sin(t * 6) * 1.2 : Math.sin(t * 0.9 + s.q * 6) * 0.4), breath = r1(Math.sin(t * 1.6 + s.ph) * 0.35), curl = sleep || !walk ? 1 : 0.55;
+  const sway = r1(scale ? Math.sin(row * 6.283) * 0.7 : walk ? Math.sin(t * 5) * 0.9 : S === 'court' ? Math.sin(t * 6) * 1.2 : Math.sin(t * 0.9 + s.q * 6) * 0.4), breath = r1(Math.sin(t * 1.6 + s.ph) * 0.35), curl = sleep || !walk ? 1 : 0.55, wrap = trunk || hold > 0.5;   // wrap: la cola abraza el tronco
   const aim = S === 'aim' || S === 'tongue', eye = q => (aim ? [1, 0] : sleep ? null : [Math.round(Math.sin(Math.floor(t * 0.7 + q * 3.1 + s.q * 9) * 12.9) * 1.4), Math.round(Math.cos(Math.floor(t * 0.9 + q * 5.3 + s.q * 4) * 7.7) * 1.4)]), e1 = eye(0), e2 = eye(1);
-  const key = [c.tone0, c.tone, c.on0, c.on, c.sex, k, big, gape ? 1 : 0, walk ? Math.round(frac(row) * 8) : up ? 'u' : 'g', sway, breath, curl, S === 'eat' ? Math.floor(t * 6) % 3 : 0, S === 'tongue' ? 1 : 0, S === 'dig' ? Math.floor(t * 7) % 4 : 0, e1, e2].join('|');
+  const key = [wrap ? 'w' : '', Math.round(hold * 3), c.tone0, c.tone, c.on0, c.on, c.sex, k, big, gape ? 1 : 0, walk ? Math.round(frac(row) * 8) : up ? 'u' : 'g', sway, breath, curl, S === 'eat' ? Math.floor(t * 6) % 3 : 0, S === 'tongue' ? 1 : 0, S === 'dig' ? Math.floor(t * 7) % 4 : 0, e1, e2].join('|');
   const img = bake(s, key, W, H, () => {
-    const cx = ox - 1 + sway * 0.5, cy = oy - 10.4 - big * 0.8, rx = 10.5, ry = 5.4 + big * 1.9 + breath * 0.4;
+    const cx = ox - 1 + sway * 0.5, cy = oy - 10.4 + hold * 2 - big * 0.8, rx = 10.5, ry = 5.4 + big * 1.9 + breath * 0.4;
     // la cola: sale del anca y se enrosca para abajo
-    let a = Math.PI * 0.98, X = cx - rx + 1.5, Y = cy + 1.2; const n = 46;
-    for (let i = 0; i < n; i++) { const f = i / n, w = Math.max(1, Math.round(3.6 * (1 - f))), col = Math.floor(i / 4) % 2 ? P(1, 1) : P(0, 1); R(Math.round(X), Math.round(Y - w / 2), Math.max(1, w - 1), w, lit(col, 0.25 - f * 0.4)); X += Math.cos(a) * 0.82; Y -= Math.sin(a) * 0.82; a += (0.06 + f * f * 0.42) * curl * (up ? 1 : 0.9); }
+    let a = Math.PI * (wrap ? 1.16 : 0.98), X = cx - rx + 1.5, Y = cy + 1.2; const n = 46;
+    for (let i = 0; i < n; i++) { const f = i / n, w = Math.max(1, Math.round(3.6 * (1 - f))), col = Math.floor(i / 4) % 2 ? P(1, 1) : P(0, 1); R(Math.round(X), Math.round(Y - w / 2), Math.max(1, w - 1), w, lit(col, 0.25 - f * 0.4)); X += Math.cos(a) * 0.82; Y -= Math.sin(a) * 0.82; a += wrap ? (f < 0.3 ? -0.035 : (f - 0.3) * 0.5 + Math.sin(row * 6.283) * 0.012) : (0.06 + f * f * 0.42) * curl * (up ? 1 : 0.9); }   // trepando va derecha por la corteza y la punta da la vuelta: es su ancla
     const leg = (x, off, near) => {                                       // pata flaca, con codo y pinza
-      const u = frac(row + off), st = !walk ? 0 : u < 0.6 ? 1 - u / 0.6 * 2 : (u - 0.6) / 0.4 * 2 - 1, li = !walk || u < 0.6 ? 0 : Math.sin((u - 0.6) / 0.4 * Math.PI) * 2.6, dig = S === 'dig' && x > 0 ? (Math.floor(t * 7) % 4) - 1.5 : 0, X0 = ox + x + sway * 0.4, X1 = ox + x + st * 3 + dig, Y1 = oy - (near ? 0 : 1) - li, col = lit(P(near ? 0 : 1, 0.5), near ? 0.1 : -0.35), kx = (X0 + X1) / 2 + (x > 0 ? 2.4 : -2.4);
+      const u = frac(row + off), st = !walk ? 0 : u < 0.6 ? 1 - u / 0.6 * 2 : (u - 0.6) / 0.4 * 2 - 1, li = !walk || u < 0.6 ? 0 : Math.sin((u - 0.6) / 0.4 * Math.PI) * 2.6, dig = S === 'dig' && x > 0 ? (Math.floor(t * 7) % 4) - 1.5 : 0, X0 = ox + x + sway * 0.4, X1 = ox + x + st * (3 + hold * 1.6) + dig, Y1 = oy - (near ? 0 : 1) - li, col = lit(P(near ? 0 : 1, 0.5), near ? 0.1 : -0.35), kx = (X0 + X1) / 2 + (x > 0 ? 2.4 : -2.4);
       line(X0, cy + 2, kx, oy - 5 - li * 0.6, col, 2); line(kx, oy - 5 - li * 0.6, X1, Y1 - 1.4, col, 2); R(Math.round(X1) - 2, Math.round(Y1) - 1, 2, 2, col); R(Math.round(X1) + 1, Math.round(Y1) - 1, 2, 2, col);
     };
     leg(-5.5, 0.5, false); leg(6, 0, false);
@@ -72,7 +76,7 @@ const top = i < -5 ? -7.6 + (-5 - i) * 2.2 : i < 3 ? -7.6 + (i + 5) * 0.42 : -4.
     if (e1) { const a1 = Math.round(ex + e1[0]), b1 = Math.round(ey + e1[1]); px(a1, b1, '#0e0c0a'); px(a1 - 1, b1, '#0e0c0a'); px(a1, b1 - 1, '#3a3428'); } else line(ex - 1.5, ey, ex + 1.5, ey, '#2a241c', 1);
     leg(-7, 0, true); leg(4.5, 0.5, true);
   }, hex(blend(P(0, 0.5), [16, 18, 18], 0.74)));
-  return { img, ax: ox, ay: oy };
+  return { img, ax: ox, ay: oy, tilt };
 }
 // La lengua: sale de golpe y vuelve con el bicho en la punta. (x, y): el pie del camaleón; (tx, ty): adónde apuntó.
 export function drawTongue(ctx, c, x, y, S, face, tx, ty) {
