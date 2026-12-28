@@ -13,17 +13,17 @@
 // · Peces: cuando uno se asusta, los de su especie que están cerca lo notan: unos se quedan duros, otros salen disparados, y se juntan.
 // · Ballena: la madre descansa panza arriba para que la cría no mame un rato; y cada tanto asoma la cabeza, parada, a mirar.
 // Lo que aprende cada uno queda en él, con la partida.
-import { coralThought } from '../world/corals.js?v=573';
-import { YEAR } from '../core/calendar.js?v=573';
+import { coralThought } from '../world/corals.js?v=574';
+import { YEAR } from '../core/calendar.js?v=574';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
 import { seaOtterThought } from '../world/sea-otters.js';
-import { octopusThought } from '../world/octopus.js?v=573';
+import { octopusThought } from '../world/octopus.js?v=574';
 import { tortoiseThought, tortoiseText } from '../world/tortoises.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { chameleonThought } from '../world/chameleons.js';
-import { freezing } from '../world/cold-blood.js?v=573';
+import { freezing } from '../world/cold-blood.js?v=574';
 import { hedgehogThought } from '../world/hedgehog.js';
 import { moleThought } from '../world/star-mole.js';
 import { scorpionThought } from '../world/scorpions.js';
@@ -251,6 +251,10 @@ export function wildThought(c, tick) {
     case 'hedgehog': return hedgehogThought(c);
     case 'chameleon': return chameleonThought(c);
     case 'crab':
+      if (c.s === 'mend') return 'El agua me aflojó las paredes: saco la arena caída antes de que se venga todo abajo.';
+      if (c.seal) return 'Está entrando agua: tapé la boca y espero acá abajo a que baje.';
+      if (c.s === 'hole' && (c.flood ?? 0) > 0.5) return 'Se me está llenando la cueva de agua.';
+      if (c.home == null && c.washed) return c.s === 'pick' ? 'Acá el agua no llega tanto: me hago una cueva nueva.' : 'El agua me tiró abajo la cueva: busco arena más alta.';
       if (c.home == null) return c.s === 'pick' ? 'Esta arena está firme: me hago una cueva nueva.' : 'Me quedé sin cueva: busco arena sana para cavar otra.';
       if (c.s === 'wave') return 'Levanto la pinza grande y la muevo: que las cangrejas vean mi cueva y los otros machos no se arrimen.';
       if (c.s === 'dip') return 'Se me secaban las branquias. Un ratito en el agua y salgo.';
@@ -318,6 +322,7 @@ export function wildText(c) {
   if (c.k === 'crab') {
     if (c.courts) out.push(`Saludando con la pinza atrajo a su cueva a ${times(c.courts, 'una cangreja', 'cangrejas')}`);
     if (c.duels) out.push(`Le ganó ${times(c.duels, 'un duelo', 'duelos')} de pinzas a otro macho`);
+    if (c.mended) out.push(`Arregló su cueva ${times(c.mended, 'una vez', 'veces')} después de que le entró agua`);
   }
   if (c.k === 'tortoise') { const t = tortoiseText(c); if (t) out.push(t); }
   if (c.k === 'heron') {
