@@ -14,6 +14,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { B } from './biomes.js';
 import { bindColony, enter, kill } from './colony-members.js';
 import { adopt, die, mindOfC, scared, notices } from './critter-mind.js';
+import { packCarried } from './carried.js';
 import { remember, bestMemory, dangerAt } from '../ai/mind.js';
 import { lineDry } from './ground-path.js';
 import { antSpot, clearing } from './spacing.js';
@@ -49,7 +50,7 @@ export function bindTermites(grid, a) {
   if (!old) for (const b of a._m) b.born = tick - Math.round(b.agemax * (b.core ? 0.05 + rnd() * 0.1 : rnd() * 0.7));   // de edades distintas
 }
 const SAVED = ['e', 'role', 'sex', 'core', 'born', 'agemax', 'age', 'mi', 'vf', 'vh', 've', 'vw', 'fam', 'trips', 'mud', 'free', 'from'];
-const packOne = b => { const o = {}; for (const k of SAVED) if (b[k] != null) o[k] = typeof b[k] === 'number' ? Math.round(b[k] * 1000) / 1000 : b[k]; if (b.mem) o.mem = JSON.parse(JSON.stringify(b.mem)); return o; };
+const packOne = b => { const o = {}; for (const k of SAVED) if (b[k] != null) o[k] = typeof b[k] === 'number' ? Math.round(b[k] * 1000) / 1000 : b[k]; if (b.mem) o.mem = JSON.parse(JSON.stringify(b.mem)); return packCarried(b, o); };
 // Lo que se guarda: cada termita con lo suyo, y las que andan volando o buscando pareja.
 export const packMounds = grid => grid.anthills?.map(a => (a._m ? { ...a, target: null, folk: folkOf(a).map(packOne) } : a));
 export const packHives = grid => grid.hives?.map(h => (h._m ? { ...h, folk: folkOf(h).map(packOne) } : h));   // cada abeja, igual

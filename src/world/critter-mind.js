@@ -27,6 +27,7 @@ import { remember, dangerAt, strength, tidyMemory, noiseOf } from '../ai/mind.js
 import { radBorn } from './mutants.js?v=545';
 import { survivedC } from '../ai/inner.js';
 import { escapes } from './luck.js';
+import { carries } from './carried.js';
 
 // Sentidos de cada una: vista (casillas), oído (cuánto más lejos que lo normal), medio ángulo de vista, y si vive de noche.
 // Los cazadores miran al frente (los ojos adelante); las presas, casi todo alrededor.
@@ -159,7 +160,7 @@ export function adopt(w, c, list, tick) {
   const fresh = !c.mi && (!!c.par || (c.young && (c.born == null || tick - c.born < 2 * TICKS_PER_DAY)));
   const ps = fresh ? parentsOf(c, list) : null;
   lifeOf(w, c, tick, ps);
-  if (c.mi) return;
+  if (c.mi) { carries(c); return; }
   if (fresh && c.born != null && !c.first) lifeLog.births.push(c.k);   // first: ya venía con la isla, no nació acá
   const seed = c.e * 7919 + (++seq);
   c.mi = ps ? inheritMi(ps[0].mi, ps[1].mi, seed) : randomMi(seed);
