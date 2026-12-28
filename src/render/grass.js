@@ -3,15 +3,15 @@
 // De cerca (16 píxeles por casilla, la escala de los sprites) cada mata tiene sus briznas, oscuras en la raíz y con luz
 // en la punta, y se mecen con ráfagas de viento que pasan por el campo. De lejos, una capa del tamaño del mapa con
 // puntitos de pasto y el suelo pelado donde se comió. Sin contornos negros: los colores salen del suelo de cada bioma.
-import { TILE } from './terrain-render.js?v=534';
+import { TILE } from './terrain-render.js?v=535';
 import { hash } from '../core/rng.js';
 import { B, RGB, FIRST_LAND } from '../world/biomes.js';
 import { HD_Z } from './hd.js';
 import { vnoise } from './noise.js';
-import { hueShade } from './pixel-light.js?v=534';
-import { dugAt } from './ground.js?v=534';
-import { onCrag, onCliff } from './mountain.js?v=534';
-import { late } from '../core/budget.js?v=534';
+import { hueShade } from './pixel-light.js?v=535';
+import { dugAt } from './ground.js?v=535';
+import { onCrag, onCliff } from './mountain.js?v=535';
+import { late } from '../core/budget.js?v=535';
 
 // Cómo es el pasto de cada bioma: matas por casilla, alto máximo (píxeles de arte), color propio mezclado con el del suelo.
 const KIND = {
@@ -124,47 +124,67 @@ function grassy(grid, i) {
 const coast = (grid, i) => { const b = grid.map.bio, W = grid.w; return b[i - 1] < FIRST_LAND || b[i + 1] < FIRST_LAND || b[i - W] < FIRST_LAND || b[i + W] < FIRST_LAND; };   // franja de arena junto al agua
 const level = (grid, i) => { const g = grid.grass[i], m = Math.max(0.05, grid.grassMax(i)); return g <= 0.02 ? -1 : g / m < 0.15 ? 0 : g / m < 0.42 ? 1 : g / m < 0.75 ? 2 : 3; };
 
-// De lejos: capa del mapa (6 píxeles por casilla) que se rehace cada tanto con lo que hay de pasto.
-let far = null, farAt = -1e9;
-function farLayer(grid, now) {
-  const { w: W, h: H } = grid;
-  if (far && far.w === W && far.h === H && now - farAt < 2500 && far.map === grid.map && far.v === grid.map.version) return far.c;
-  const c = far?.c && far.w === W && far.h === H ? far.c : Object.assign(document.createElement('canvas'), { width: W * TILE, height: H * TILE });
-  const x = c.getContext('2d'), img = x.createImageData(W * TILE, H * TILE), p = img.data, seed = grid.map.seed ?? 0;
-  const pals = new Map();
-  const put = (X, Y, col) => { const o = (Y * W * TILE + X) * 4; p[o] = col[0]; p[o + 1] = col[1]; p[o + 2] = col[2]; p[o + 3] = col[3] ?? 255; };
-  for (let ty = 0; ty < H; ty++) for (let tx = 0; tx < W; tx++) {
-    const i = ty * W + tx;
-    if (!grassy(grid, i)) continue;
-    const q = level(grid, i), b = grid.map.bio[i];
-    if (q < 0 && grid.grassMax(i) < 0.2 || onCrag(grid.map, i)) continue;
-    if (onCrag(grid.map, i) && hash(tx, ty, seed + 949) > 0.2) continue;                  // roca de una cueva: solo en las grietas
-    if ((b === B.beach || b === B.desert || (b === B.waste && (grid.map.radDays?.[i] ?? 0) < 6 + hash(ty, tx, seed + 946) * 16) || coast(grid, i)) && hash(tx, ty, seed + 945) > 0.3) continue;   // en la arena, pasto solo de a ratos
-    let pal = pals.get(b);
-    if (!pal) {
-      const k = KIND[b];
-      const c0 = mix(RGB[b], k.tint, k.mix);
-      pal = { dark: [...mix(c0, [0, 0, 0], 0.24).map(Math.round), 255], tip: [...mix(c0, [236, 232, 150], 0.3).map(v => Math.min(255, Math.round(v * 1.06))), 255],
-        dirt: [...mix(RGB[b], [146, 116, 76], 0.62).map(Math.round), 235], dirt2: [...mix(RGB[b], [130, 100, 66], 0.62).map(Math.round), 235] };
-      pals.set(b, pal);
-    }
-    const X0 = tx * TILE, Y0 = ty * TILE;
-    if (q <= 1 && b !== B.frost) {                                                      // comido: la tierra asoma (más cuanto más al ras)
-      const dens = q < 0 ? 0.85 : q === 0 ? 0.6 : 0.22;
-      for (let yy = 0; yy < TILE; yy++) for (let a = 0; a < TILE; a++) if (hash(X0 + a, Y0 + yy, seed + 940) < dens) put(X0 + a, Y0 + yy, (a + yy) & 1 ? pal.dirt : pal.dirt2);
-      if (q <= 0) continue;
-    }
-    const tufts = q + (KIND[b].n > 2 ? 1 : 0);
-    for (let n = 0; n < tufts; n++) {                                  // matitas de 2 píxeles: raíz oscura y punta con luz
-      const a = Math.floor(hash(tx * 3 + n, ty, seed + 942) * (TILE - 1)), yy = 1 + Math.floor(hash(tx, ty * 3 + n, seed + 943) * (TILE - 1));
-      put(X0 + a, Y0 + yy, pal.dark);
-      if (q >= 2) put(X0 + a, Y0 + yy - 1, pal.tip); else put(X0 + a + 1, Y0 + yy, pal.tip);
-      if (q === 3 && a < TILE - 2) put(X0 + a + 1, Y0 + yy, pal.dark);
-    }
+// De lejos: capa del mapa (6 píxeles por casilla). Rehacerla entera cada tanto trababa un cuadro (son miles de casillas y hay que copiar el mapa
+// entero a la placa): se la recorre de a pedazos de BLOCK casillas, toda en 2,5 segundos, y se repinta solo el pedazo donde el pasto cambió.
+const BLOCK = 8, ROUND = 2500, MOST = 40;                                 // MOST: cuántos pedazos se repintan por cuadro, a lo sumo
+let far = null;
+const farPals = new Map();
+function farPal(b) {
+  let pal = farPals.get(b);
+  if (!pal) {
+    const k = KIND[b], c0 = mix(RGB[b], k.tint, k.mix);
+    pal = { dark: [...mix(c0, [0, 0, 0], 0.24).map(Math.round), 255], tip: [...mix(c0, [236, 232, 150], 0.3).map(v => Math.min(255, Math.round(v * 1.06))), 255],
+      dirt: [...mix(RGB[b], [146, 116, 76], 0.62).map(Math.round), 235], dirt2: [...mix(RGB[b], [130, 100, 66], 0.62).map(Math.round), 235] };
+    farPals.set(b, pal);
   }
-  x.putImageData(img, 0, 0);
-  far = { c, w: W, h: H, map: grid.map, v: grid.map.version }; farAt = now;
-  return c;
+  return pal;
+}
+// Qué se ve en una casilla: 0, nada; si no, su bioma y el alto del pasto en un solo número. Mientras no cambie, el dibujo es el mismo.
+function farSeen(grid, i, tx, ty, seed) {
+  if (!grassy(grid, i)) return 0;
+  const q = level(grid, i), b = grid.map.bio[i];
+  if ((q < 0 && grid.grassMax(i) < 0.2) || onCrag(grid.map, i)) return 0;
+  if ((b === B.beach || b === B.desert || (b === B.waste && (grid.map.radDays?.[i] ?? 0) < 6 + hash(ty, tx, seed + 946) * 16) || coast(grid, i)) && hash(tx, ty, seed + 945) > 0.3) return 0;   // en la arena, pasto solo de a ratos
+  return b * 5 + q + 2;
+}
+function farTile(p, wide, X, Y, tx, ty, what, seed) {                       // X, Y: su esquina en la imagen; tx, ty: la casilla del mapa
+  const b = Math.floor((what - 1) / 5), q = (what - 1) % 5 - 1, pal = farPal(b), X0 = tx * TILE, Y0 = ty * TILE;
+  const put = (a, c, col) => { const o = ((Y + c) * wide + X + a) * 4; p[o] = col[0]; p[o + 1] = col[1]; p[o + 2] = col[2]; p[o + 3] = col[3]; };
+  if (q <= 1 && b !== B.frost) {                                                      // comido: la tierra asoma (más cuanto más al ras)
+    const dens = q < 0 ? 0.85 : q === 0 ? 0.6 : 0.22;
+    for (let yy = 0; yy < TILE; yy++) for (let a = 0; a < TILE; a++) if (hash(X0 + a, Y0 + yy, seed + 940) < dens) put(a, yy, (a + yy) & 1 ? pal.dirt : pal.dirt2);
+    if (q <= 0) return;
+  }
+  const tufts = q + (KIND[b].n > 2 ? 1 : 0);
+  for (let n = 0; n < tufts; n++) {                                    // matitas de 2 píxeles: raíz oscura y punta con luz
+    const a = Math.floor(hash(tx * 3 + n, ty, seed + 942) * (TILE - 1)), yy = 1 + Math.floor(hash(tx, ty * 3 + n, seed + 943) * (TILE - 1));
+    put(a, yy, pal.dark);
+    if (q >= 2) put(a, yy - 1, pal.tip); else put(a + 1, yy, pal.tip);
+    if (q === 3 && a < TILE - 2) put(a + 1, yy, pal.dark);
+  }
+}
+function farLayer(grid, now) {
+  const { w: W, h: H, map } = grid, seed = map.seed ?? 0;
+  if (!far || far.w !== W || far.h !== H || far.map !== map) {              // otro mundo: toda de una vez
+    const c = far?.w === W && far.h === H ? far.c : Object.assign(document.createElement('canvas'), { width: W * TILE, height: H * TILE });
+    const x = c.getContext('2d'), img = x.createImageData(W * TILE, H * TILE), seen = new Uint8Array(W * H);
+    for (let ty = 0; ty < H; ty++) for (let tx = 0; tx < W; tx++) { const i = ty * W + tx, what = seen[i] = farSeen(grid, i, tx, ty, seed); if (what) farTile(img.data, W * TILE, tx * TILE, ty * TILE, tx, ty, what, seed); }
+    x.putImageData(img, 0, 0);
+    far = { c, x, w: W, h: H, map, v: map.version, seen, next: 0, due: 0, at: now };
+    return c;
+  }
+  const bw = Math.ceil(W / BLOCK), all = bw * Math.ceil(H / BLOCK);
+  far.due = far.v === map.version ? Math.min(all, far.due + all * Math.max(0, now - far.at) / ROUND) : all; far.v = map.version; far.at = now;   // cambió el terreno: se mira todo ya
+  for (let done = 0; far.due >= 1 && done < MOST; far.due--) {
+    const k = far.next; far.next = (k + 1) % all;
+    const x0 = (k % bw) * BLOCK, y0 = Math.floor(k / bw) * BLOCK, x1 = Math.min(W, x0 + BLOCK), y1 = Math.min(H, y0 + BLOCK); let other = false;
+    for (let ty = y0; ty < y1; ty++) for (let tx = x0; tx < x1; tx++) { const i = ty * W + tx, what = farSeen(grid, i, tx, ty, seed); if (what !== far.seen[i]) { far.seen[i] = what; other = true; } }
+    if (!other) continue;
+    const wide = (x1 - x0) * TILE, img = far.x.createImageData(wide, (y1 - y0) * TILE);
+    for (let ty = y0; ty < y1; ty++) for (let tx = x0; tx < x1; tx++) { const what = far.seen[ty * W + tx]; if (what) farTile(img.data, wide, (tx - x0) * TILE, (ty - y0) * TILE, tx, ty, what, seed); }
+    far.x.putImageData(img, x0 * TILE, y0 * TILE); done++;
+  }
+  return far.c;
 }
 
 // Viento: ráfagas que cruzan el campo en diagonal (el cuadro de cada mata sale de ahí).
