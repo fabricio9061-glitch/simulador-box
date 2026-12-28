@@ -33,6 +33,7 @@ import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
 import { animalRig, walkPhase, rigSweep } from './rig.js?v=529';
 import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=529';
 import { snakeShadow } from './snake-body.js?v=529';
+import { FIGHTS as BRAWLERS } from './fight-acts.js?v=529';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
 import { foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, burningBush, burningTree, half, VARIANTS } from './plants.js?v=529';
@@ -234,7 +235,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   }
   drawnAt = drawPos;
   const posOf = e => drawPos.get(e) ?? w.get(e, 'Position');
-  const foeOf = (e, j, x) => { const o = j?.foe ?? j?.target ?? j?.cub; return o == null || !w.has(o, 'Species') ? null : { d: Math.abs(posOf(o).x - x) * 32, half: halfLong(w, o) * 32 }; };   // a cuántos puntos del dibujo está con quien pelea o a quien agarra (lion-acts.js)
+  const foeOf = (e, j, x) => { const o = j?.foe ?? j?.target ?? j?.cub; return o == null || !w.has(o, 'Species') ? null : { d: Math.abs(posOf(o).x - x) * 32, half: halfLong(w, o) * 32, kin: w.get(o, 'Species').id === w.get(e, 'Species').id }; };   // a cuántos puntos del dibujo está con quien pelea o a quien agarra (lion-acts.js)
   if (near) {
     for (const c of grid.critters ?? []) if (CRITTERS.sortedNear(grid, c, cam, vw, vh)) list.push({ critter: c, x: c.x, y: c.y - 0.15 });
   }
@@ -416,7 +417,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       dw = 32 * scale; dh = 32 * scale; iw = (img.width - 2) * scale; ih = (img.height - 2) * scale;
     } else if (rigged) {
       img = hasBody(species)                                               // cuerpo físico (body.js, beasts.js): pies que pisan, cola con inercia
-        ? beastBody(e, { species, color: look.color, sex, young, shrink, x: rx, y: ry, run: !!mover?.run, wet: swims, brain, mover, mind: g?.mind, t: timeMs, pick: e === selected, face: p0.face ?? 1, vital: weather(w, e, grid, brain), fps: cam.z >= 5 ? 24 : 15, alpha, foe: species === 'lion' || species === 'gorilla' ? foeOf(e, brain?.job, rx) : null })
+        ? beastBody(e, { species, color: look.color, sex, young, shrink, x: rx, y: ry, run: !!mover?.run, wet: swims, brain, mover, mind: g?.mind, t: timeMs, pick: e === selected, face: p0.face ?? 1, vital: weather(w, e, grid, brain), fps: cam.z >= 5 ? 24 : 15, alpha, foe: species === 'lion' || species === 'gorilla' || BRAWLERS.has(species) ? foeOf(e, brain?.job, rx) : null })
         : animalRig(e, { species, sex, look, young, shrink, x: rx, y: ry, run: !!mover?.run, brain, mover, mind: g?.mind, t: timeMs, ink: e === selected ? PICK : INK });
       dw = Math.round(ANIMAL_W * shrink) * scale; dh = Math.round(ANIMAL_H * shrink) * scale;
       if (img.k) { sc = scale / img.k; drop = img.drop; if (!brain?.buried && !(brain?.perched != null)) shade = snakeShadow(img); }

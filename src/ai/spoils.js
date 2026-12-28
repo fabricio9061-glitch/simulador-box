@@ -13,6 +13,7 @@
 // solos alrededor de una ballena (world/critters.js: sharkStep).
 //
 // La mesa de cada cadáver, las disputas y los que esperan viven en grid.spoils (no se guardan con la partida).
+import { fighter, pickBoth, landed } from './fight-moves.js?v=529';
 import { floatText, burst } from '../core/fx.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -209,7 +210,7 @@ function feudStep(w, grid, rng, tick, F) {
     const na = nerve(w, A, H, sa / sh, car, false, tick) + (rng() - 0.5) * 0.14, nh = nerve(w, H, A, sh / sa, car, true, tick) + (rng() - 0.5) * 0.14;   // de cerca se ven bien
     if (na < NERVE && na <= nh) { settle(w, grid, rng, tick, F, H, A, false); return; }
     if (nh < NERVE) { settle(w, grid, rng, tick, F, A, H, false); return; }
-    F.stage = 'fight'; F.next = tick + 14; tally(grid, 'comidaPelea');
+    F.stage = 'fight'; F.next = tick + 14; F.mv = pickBoth({ w, rng }, A, H); tally(grid, 'comidaPelea');
     floatText((pa.x + ph.x) / 2, Math.min(pa.y, ph.y) - hi(idh) - 0.2, '¡Se pelean por la comida!', '#ff9a80');
     return;
   }
@@ -218,6 +219,7 @@ function feudStep(w, grid, rng, tick, F) {
   const hitsA = rng() < sh / (sa + sh), vic = hitsA ? A : H, att = hitsA ? H : A, D = DEFENSE[idOf(w, att)], q = posOf(w, vic);
   const max = isE(vic) ? w.get(vic, 'Health').max : BODY[vic.k] ?? 10, size = isE(att) ? w.get(att, 'Genes')?.size ?? 1 : att.sz ?? 1;
   const dmg = Math.min(max * 0.2, (D?.hit ?? 3) * size * (0.5 + 0.7 * rng()));   // tarascones y zarpazos para echarlo, no para matarlo
+  F.did = F.mv; F.mv = pickBoth({ w, rng }, A, H); if (isE(vic)) w.get(vic, 'Brain').reel = tick;
   F.blows++; F.hitAt = tick; F.hit = hitsA ? 'a' : 'h'; if (hitsA) F.hurtA += dmg / max; else F.hurtH += dmg / max;
   burst(q.x, q.y - 0.3, DEFENSE[idOf(w, vic)] && !isE(vic) && (vic.k === 'eagle' || vic.k === 'vulture' || vic.k === 'owl') ? 'feather' : 'dust');
   if (rng() < 0.7) floatText(q.x, q.y - 0.9, ['¡Zas!', '¡Ñam!', '¡Zarpazo!'][Math.floor(rng() * (idOf(w, att) === 'bear' || idOf(w, att) === 'jaguar' ? 3 : 2))], '#ffb070');
@@ -324,6 +326,7 @@ export const SPOILS_JOBS = {
       if (!r) return 'DONE';
       const F = r.F, [x, fy] = stand(w, F, e, r.role, tick), y = fy - FEET, d = Math.hypot(p.x - x, p.y - y), foe = posOf(w, r.role[0] === 'a' ? F.h : F.a);
       job.stage = F.stage; job.mine = r.role[0] === 'h'; job.hit = tick - F.hitAt < 12 && F.hit !== r.role[0];
+      if (r.role.length === 1) { const k = job.mine ? 1 : 0, o = job.mine ? F.a : F.h; job.foe = isE(o) ? o : null; if (fighter(w, e)) { job.next = F.next; job.move = F.mv?.[k]; if (F.did) landed(job, F.hitAt, F.did[k], F.hit !== r.role[0]); } }   // el golpe se ve venir (ai/fight-moves.js)
       job.up = F.stage === 'face' && (tick + (job.mine ? 50 : 0)) % 100 < 46;   // el oso se para en dos patas para verse más grande
       job.label = F.stage === 'fight' ? '¡Pelea por la comida!' : job.mine ? 'Le gruñe al que le quiere sacar la comida' : 'Le gruñe al que está comiendo para que se la deje';
       if (d > 2 && F.stage === 'come') { if (!mv.path.length && tick >= (job.pathAt ?? 0)) { job.pathAt = tick + 25; if (!goTo(ctx, e, x, y)) ease(grid, p, x, y, 0.05); } mv.run = false; return 'RUNNING'; }
