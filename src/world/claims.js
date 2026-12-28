@@ -11,8 +11,8 @@
 // Lo que un reino hace cuando le falta algo (comerciar, fundar, pelear) está en royal-needs.js.
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { realmId, capitalOf } from './realm.js?v=566';
-import { temperOf } from './society.js?v=566';
+import { realmId, capitalOf } from './realm.js?v=570';
+import { temperOf } from './society.js?v=570';
 import { relation } from './diplomacy.js';
 import { bond } from './social.js';
 import { nameOf } from './family.js';

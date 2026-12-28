@@ -11,7 +11,7 @@
 //   hambre sigue el rastro de gotita en gotita, de lo viejo a lo fresco, hasta tener la presa a la vista (ai/jobs: Track).
 // · En el cuerpo: levanta el hocico al aire hacia donde viene el olor; siguiendo un rastro, va con la nariz al suelo.
 import { SPECIES } from '../data/species.js';
-import { cada } from '../data/snake-kinds.js?v=566';
+import { cada } from '../data/snake-kinds.js?v=570';
 import { FOODWEB, FISH_ID } from '../data/foodweb.js';
 import { remember, strength, aName, OTHER, alarmFresh, mindOf } from './mind.js';
 import { fearOf } from './learning.js';
@@ -118,7 +118,7 @@ export function smellSystem(w, grid, tick) {
 function layECS(w, grid, e, tick) {
   const id = w.get(e, 'Species').id, sp = SPECIES[id], p = w.get(e, 'Position'), b = w.get(e, 'Brain');
   if (b?.inDen) return;
-  const s = id === 'human' ? 0.8 : 0.45 + 0.45 * Math.min(1.4, sp?.scale ?? 1);
+  const s = id === 'human' ? 0.8 : 0.45 + 0.45 * Math.min(1.4, sp?.heft ?? sp?.scale ?? 1);
   deposit(grid, p.x, p.y, lyingLow(w, e) ? s * 0.08 : s, tick, e, id);   // la cría escondida casi no huele
   if (id !== 'human' && NOSE[id] && !w.has(e, 'Livestock') && inHeat(w, e, tick)) deposit(grid, p.x, p.y, 1.3, tick, e, id, HEAT);   // en celo: su olor avisa a los machos (y llega lejos con el viento)
   if (MARKERS.has(id) && !w.has(e, 'Livestock') && lifeStage(w, e) === 'adult' && w.get(e, 'Mover')?.path.length && tick >= (b?.markAt ?? 0)) {

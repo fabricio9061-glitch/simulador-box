@@ -3,7 +3,7 @@
 // Acá lo decide ella (ai/moving.js), sintiendo su hambre y la de los suyos. Los demás eligen: el sociable y el que tiene hambre la siguen; el que
 // está bien comido o cuidando crías se puede quedar, y si después le falta comida se irá por su cuenta.
 // Donde vuelven a comer bien se quedan: en una madriguera vacía, si hay una cerca, o empezando otra entre todos.
-import { hourOf } from '../core/calendar.js?v=566';
+import { hourOf } from '../core/calendar.js?v=570';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { leads, gang } from '../ai/meerkats.js';
 import { kin } from '../ai/herd.js';

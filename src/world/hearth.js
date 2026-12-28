@@ -4,7 +4,7 @@ import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { FARM } from './farm.js';
 import { lifeStage } from '../entities/spawn.js';
 import { coldFor } from './frost.js';
-import { iceTown, burnLamp } from './ice-folk.js?v=566';
+import { iceTown, burnLamp } from './ice-folk.js?v=570';
 
 // Lo que se guarda y el fuego de las casas. El líder hace la cuenta todos los días: comida para tres días (unas 2 comidas por persona) y,
 // si hay casas en la tierra nevada, leña para seis. Ahí cada casa habitada quema 1 de leña por día: sin leña, la familia pasa frío (salud

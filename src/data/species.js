@@ -2,6 +2,8 @@ import { FOODWEB, preyIn, eats } from './foodweb.js';
 // Valores base por especie. Tiempos en días de juego; velocidades en casillas por tick.
 // herd / pack: viven en grupo y necesitan compañía. guards: la madre defiende a sus crías (daño por golpe).
 // rut: los machos pelean en la época de celo (astas o cuernos); el que pierde no se aparea por un día.
+// scale: el largo del dibujo respecto de la vaca. heft: cuánto se hace notar (lo que se lo ve, oye y huele, y su ícono) cuando el dibujo
+// cambió de tamaño y el animal no (v571): así una medida de arte no toca el equilibrio.
 export const SPECIES = {
   cow: {
     name: 'Vaca', names: { M: 'Toro', F: 'Vaca', youngM: 'Ternero', youngF: 'Ternera' }, diet: 'grass', walk: 0.045, run: 0.085, tameable: true, product: 'milk',
@@ -91,7 +93,7 @@ export const SPECIES = {
   },
   // Ratón de campo: come pasto, semillas y el trigo de los campos; cría mucho y rápido. Lo cazan el zorro, la serpiente y el búho.
   mouse: {
-    name: 'Ratón de campo', names: { M: 'Ratón', F: 'Ratona', youngM: 'Ratoncito', youngF: 'Ratoncita' }, diet: 'grass', walk: 0.035, run: 0.11, scale: 0.32,
+    name: 'Ratón de campo', names: { M: 'Ratón', F: 'Ratona', youngM: 'Ratoncito', youngF: 'Ratoncita' }, diet: 'grass', walk: 0.035, run: 0.11, scale: 0.2, heft: 0.32,
     thirstDays: 3, hungerDays: 1.5, energyDays: 0.35, napAt: 0.3, alert: 0.6, shelter: 'bush', maxHp: 6, maxAgeDays: 24, adultDays: 3, bite: 0.25, seeds: true,
     berries: true,     // como el ratón de campo de verdad: semillas, frutos de los arbustos y bichos (grillos, orugas)
     nocturnal: true, sight: 6, meat: 1, trail: 40,   // en celo el macho anda mucho más lejos que la hembra (el de campo de verdad usa el triple de terreno): así se encuentran aunque queden pocos
@@ -111,7 +113,7 @@ export const SPECIES = {
   // Elefante de la sabana: vive en familias de hembras emparentadas que sigue a la más vieja; el macho grande anda solo o con
   // otros machos. Come sin parar pasto, hojas, ramas y corteza, y a veces voltea un árbol para comérselo (ai/elephants.js).
   elephant: {
-    name: 'Elefante', names: { M: 'Elefante', F: 'Elefanta', youngM: 'Elefantito', youngF: 'Elefantita' }, diet: 'grass', walk: 0.045, run: 0.095, scale: 2,
+    name: 'Elefante', names: { M: 'Elefante', F: 'Elefanta', youngM: 'Elefantito', youngF: 'Elefantita' }, diet: 'grass', walk: 0.045, run: 0.095, scale: 2.3, heft: 2, fem: 0.86,
     thirstDays: 1.8, hungerDays: 1, energyDays: 1.1, napAt: 0.25, alert: 0.4, shelter: 'tree', herd: true, guards: 45, maxHp: 700, maxAgeDays: 330, adultDays: 36, grows: true,
     nocturnal: false, sight: 9, meat: 500, wallows: true, bite: 2,         // no transpira: se embarra y abanica las orejas
     rut: 'colmillos', gestationDays: 20, restAfterBirth: 1.6, litter: [1, 1], twinChance: 0.01,   // casi dos años de preñez y una cría cada cuatro o cinco

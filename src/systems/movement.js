@@ -22,7 +22,7 @@ export const restSpot = (e, grid = null, x = 0, y = 0) => {
   return (grid && spotBeside(grid, x, y, ox, oy)) || [ox, oy];
 };
 // El ancho del que pasa (media pisada, en casillas).
-const girth = (w, e, sp, id) => id === 'human' ? 0.15 : (0.08 + 0.2 * (sp.scale ?? 1)) * (lifeStage(w, e) === 'young' ? 0.65 : 1);
+const girth = (w, e, sp, id) => id === 'human' ? 0.15 : (0.08 + 0.2 * Math.min(2, sp.scale ?? 1)) * (lifeStage(w, e) === 'young' ? 0.65 : 1);
 // Corrige el paso de (x0, y0) a donde está p para que no atraviese nada. Devuelve la huella que tocó, o null.
 function collide(w, grid, e, m, p, x0, y0, sp, gates, tick) {
   const br = w.get(e, 'Brain'), id = w.get(e, 'Species').id;
