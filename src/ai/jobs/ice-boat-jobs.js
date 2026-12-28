@@ -8,18 +8,18 @@ import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { practice, pace, skill } from '../../world/skills.js';
 import { hasSpear } from '../../world/hunting.js';
-import { hasTackle, castNet } from '../../world/bow.js?v=511';
-import { toss, tossLands, pickUp } from '../../world/spear.js?v=511';
+import { hasTackle, castNet } from '../../world/bow.js?v=512';
+import { toss, tossLands, pickUp } from '../../world/spear.js?v=512';
 import { seaSpot, takeFish } from '../../world/fishing.js';
 import { nameOf } from '../../world/family.js';
 import { die } from '../../world/critter-mind.js';
 import { lakeAt } from '../../world/lakes.js';
-import { REACH as LINE, willFish, catchPlan, noBite } from '../fisher-mind.js?v=511';
+import { REACH as LINE, willFish, catchPlan, noBite } from '../fisher-mind.js?v=512';
 import { isleAt } from '../../world/ice-isle.js';
 import { seaAt } from '../../world/cold-shore.js';
 import { sealScare, sealAshore, isPup } from '../../world/seals.js';
-import { iceTown, knows, storeOf, igloosOf, sealsToSpare } from '../../world/ice-folk.js?v=511';
-import { boatOf, seaworthy, settle, farShore, route, umiakDone, FRAME, PARTS } from '../../world/umiak.js?v=511';
+import { iceTown, knows, storeOf, igloosOf, sealsToSpare } from '../../world/ice-folk.js?v=512';
+import { boatOf, seaworthy, settle, farShore, route, umiakDone, FRAME, PARTS } from '../../world/umiak.js?v=512';
 
 const floatText = (x, y, text, color) => fxText(x, y, text, color, 'people');
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
@@ -170,6 +170,11 @@ export const ICE_BOAT_JOBS = {
       // de vuelta
       job.label = job.body != null ? 'Remando a casa con una foca atada al costado' : labels.home;
       if (!job.plotted) { job.plotted = true; const at = [Math.floor(q.x), Math.floor(q.y)]; bt.path = at[0] === bt.home[0] && at[1] === bt.home[1] ? [] : route(grid, at, bt.home) ?? [bt.home]; }
+      if (job.hold ? job.left2 == null : bt.path.length <= 4 && job.left2 == null) {   // hay un oso en la orilla: no baja encima de él, se queda flotando hasta que se vaya
+        const near = (job.held ?? 0) < 900 && bearBy(grid, bt.land);
+        if (near) { if (!job.hold) { job.hold = bt.path; bt.path = []; } job.held = (job.held ?? 0) + 1; job.label = 'Hay un oso en la orilla: espera en el bote a que se vaya'; return 'RUNNING'; }
+        if (job.hold) { bt.path = job.hold; job.hold = null; }
+      }
       if (bt.path.length) return 'RUNNING';
       if (job.left2 == null) { job.left2 = 45; burst(q.x, q.y, 'splash', rng); }
       const k = 1 - --job.left2 / 45; q.x = bt.home[0] + 0.5 + (bt.land[0] - bt.home[0]) * k; q.y = bt.home[1] + 0.5 + (bt.land[1] - bt.home[1]) * k; job.label = 'Subiendo el bote al hielo';
@@ -188,4 +193,5 @@ export const ICE_BOAT_JOBS = {
   },
 };
 const tow = (w, job, q) => { if (!w.has(job.body, 'Position')) { job.body = null; return; } const z = w.get(job.body, 'Position'), d = gap(z, q); if (d > 1.1) { const k = (d - 1.1) / d; z.x += (q.x - z.x) * k; z.y += (q.y - z.y) * k; } };
+const bearBy = (grid, [x, y]) => grid.critters.some(c => c.k === 'polar' && !c.gone && c.s !== 'sleep' && Math.hypot(c.x - x - 0.5, c.y - y - 0.5) < 5);
 const stand = (grid, [x, y], [wx, wy]) => { const dx = Math.sign(x - wx), dy = Math.sign(y - wy); for (const [a, b] of [[dx, dy], [dy, dx], [-dy, -dx], [0, 0]]) if (grid.passable(x + a, y + b)) return [x + a, y + b]; return [x, y]; };

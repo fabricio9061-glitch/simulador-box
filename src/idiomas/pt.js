@@ -9033,4 +9033,8 @@ export default {
   '{0} terminó el bote de cuero: palos atados y cueros de foca cosidos': '{0} terminou o barco de couro: paus amarrados e couros de foca costurados',
   '{0} y {1} terminaron el bote de cuero: palos atados y cueros de foca cosidos': '{0} e {1} terminaram o barco de couro: paus amarrados e couros de foca costurados',
   '¡Un bote!': 'Um barco!',
+  'cruzando el mar: se va de la isla de hielo, donde no hay nada para comer': 'cruzando o mar: vai embora da ilha de gelo, onde não há nada para comer',
+  'No doy más. Que aparezca la costa de una vez': 'Não aguento mais. Que a costa apareça de uma vez',
+  'Agua y más agua. Si dejo de aletear me enfrío: derecho a la costa': 'Água e mais água. Se eu parar de bater as asas, esfrio: direto para a costa',
+  'Hay un oso en la orilla: espera en el bote a que se vaya': 'Há um urso na margem: espera no barco até ele ir embora',
 };

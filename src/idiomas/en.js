@@ -9033,4 +9033,8 @@ export default {
   '{0} terminó el bote de cuero: palos atados y cueros de foca cosidos': '{0} finished the skin boat: lashed poles and sewn sealskins',
   '{0} y {1} terminaron el bote de cuero: palos atados y cueros de foca cosidos': '{0} and {1} finished the skin boat: lashed poles and sewn sealskins',
   '¡Un bote!': 'A boat!',
+  'cruzando el mar: se va de la isla de hielo, donde no hay nada para comer': 'crossing the sea: leaving the ice island, where there is nothing to eat',
+  'No doy más. Que aparezca la costa de una vez': "I can't go on. Let the coast show up already",
+  'Agua y más agua. Si dejo de aletear me enfrío: derecho a la costa': 'Water and more water. If I stop flapping I get cold: straight to the coast',
+  'Hay un oso en la orilla: espera en el bote a que se vaya': 'There is a bear on the shore: waits in the boat for it to leave',
 };
