@@ -5,10 +5,10 @@
 //   levanta: las patas se estiran solas (eso es el empujón); en el aire va estirada, las manos adelante; al caer apoya
 //   las manos primero y recoge las patas de golpe. Respira con la garganta y al croar infla el buche.
 import { TICKS_PER_DAY } from '../core/time.js';
-import { newBody, stepBody, paintBody, bodyKey, mix, shade, px, R, line, voval, flesh, limb } from './body.js?v=507';
-import { tones } from './pixel-light.js?v=507';
-import { put, bake, now, blink, frac, clamp } from './rig-kit.js?v=507';
-import { lookOf } from './bodies.js?v=507';
+import { newBody, stepBody, paintBody, bodyKey, mix, shade, px, R, line, voval, flesh, limb } from './body.js?v=509';
+import { tones } from './pixel-light.js?v=509';
+import { put, bake, now, blink, frac, clamp } from './rig-kit.js?v=509';
+import { lookOf } from './bodies.js?v=509';
 
 // ---------------------------------------------------------------- rana
 const F_COL = { base: '#6bb544', back: '#478f34', belly: '#eee0a8', far: '#3c7a2e', near: '#5ba53c', paw: '#86c456', farPaw: '#4a8a38', limb: '#5ba53c', limb2: '#6bb544',

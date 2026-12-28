@@ -4,12 +4,12 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { spawnAnimal, lifeStage } from '../entities/spawn.js';
 import { inherit } from './genetics.js';
 import { breedBlock, stressedMother } from '../ai/vitality.js';
-import { radGenes, lost, sterile } from '../world/mutants.js?v=507';
+import { radGenes, lost, sterile } from '../world/mutants.js?v=509';
 import { teachYoung } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
 import { KIND as WARREN, residents, burrowOf } from '../world/warren.js';
-import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=507';
-import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, firstBreeder } from '../ai/territory.js';
+import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=509';
+import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, firstBreeder, underVixen } from '../ai/territory.js';
 import { offspring } from '../data/cerdoli.js';
 
 // No hay topes por especie ni cuentas de la isla: ningún animal sabe cuántos hay. Los frena lo que viven ellos: la
@@ -25,7 +25,7 @@ export function canBreed(w, e, tick) {
   if (w.has(e, 'Vital') && breedBlock(w, e)) return false;            // estrés de días, enfermo, muy rengo o vieja (ai/vitality.js)
   if (!inSeason(SPECIES[w.get(e, 'Species').id], tick, n)) return false;   // los que tienen su época de celo
   if (sterile(h, e)) return false;                                     // le quedó de la radiación
-  if (crowded(w, e, tick)) return false;
+  if (underVixen(w, e) || crowded(w, e, tick)) return false;           // la zorra que vive en la zona de otra más vieja no cría
   if (w.get(e, 'Species').id === 'meerkat' && w.get(e, 'Sex')?.sex === 'F' && !leads(w, e)) return false;   // en el grupo cría una sola: la que manda
   if (SPECIES[w.get(e, 'Species').id].eggs && !w.has(e, 'Livestock') && broody(w, e)) return false;   // la gallina que empolla o cuida pollitos chicos no vuelve a poner
   if (w.has(e, 'Person') && !roomForBaby(w, e, tick)) return false;      // aldeanos: sin casa ni cama libre, no hay bebé
@@ -58,6 +58,7 @@ export function inHeat(w, e, tick) {
   if (w.get(e, 'Sex')?.sex !== 'F' || w.has(e, 'Pregnancy') || !w.has(e, 'Health') || lifeStage(w, e) !== 'adult') return false;
   const sp = SPECIES[w.get(e, 'Species').id], h = w.get(e, 'Health'), n = w.get(e, 'Needs');
   if (h.hp < h.max * 0.7 || n.hunger < (sp.breedFed ?? 0.6) || n.energy < 0.3 || (w.get(e, 'Breeding')?.restUntil ?? 0) > tick) return false;
+  if (underVixen(w, e)) return false;
   if (NEST_ZONE[w.get(e, 'Species').id] && crowded(w, e, tick)) return false;   // la ratona sin lugar para su nido no entra en celo
   return inSeason(sp, tick, n) && (!sp.condNeeded || wellFed(n, sp));
 }

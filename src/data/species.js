@@ -84,7 +84,7 @@ export const SPECIES = {
   // barro. Se doma y vive en el corral de la aldea; da carne. Lo cazan lobos, osos y jaguares.
   pig: {
     name: 'Cerdo', names: { M: 'Cerdo', F: 'Cerda', youngM: 'Lechón', youngF: 'Lechona' }, diet: 'grass', walk: 0.035, run: 0.09, scale: 0.8, berries: true, eatsEggs: true, omni: true, tameable: true, product: 'meat',
-    thirstDays: 2, hungerDays: 2, energyDays: 0.45, napAt: 0.35, alert: 0.4, shelter: 'tree', herd: true, guards: 6, maxHp: 80, maxAgeDays: 110, adultDays: 16,
+    thirstDays: 2.6, hungerDays: 2.4, energyDays: 0.5, napAt: 0.35, wean: 0.55, alert: 0.4, shelter: 'tree', herd: true, guards: 6, maxHp: 80, maxAgeDays: 110, adultDays: 16,
     nocturnal: false, sight: 6, meat: 55, wallows: true,
     gestationDays: 8, restAfterBirth: 1, litter: [3, 7], twinChance: 0, condNeeded: 0.62,   // la cerda que vive suelta tiene de 4 a 6 lechones por camada (a veces más)
     colors: ['#f0b4a4', '#e8a898', '#d8a088'], spot: '#5a4038',
