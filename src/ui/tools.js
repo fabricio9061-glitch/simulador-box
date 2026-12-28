@@ -169,12 +169,12 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=548';
-import { iconURL } from './icons.js?v=548';
-import { townIcon } from './icons-town.js?v=548';
-import { landIcon } from './icons-land.js?v=548';
-import { iconHD } from './icons-hd.js?v=548';
-import { lifeIcon } from './icons-life.js?v=548';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=549';
+import { iconURL } from './icons.js?v=549';
+import { townIcon } from './icons-town.js?v=549';
+import { landIcon } from './icons-land.js?v=549';
+import { iconHD } from './icons-hd.js?v=549';
+import { lifeIcon } from './icons-life.js?v=549';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -313,12 +313,13 @@ const packsOf = (cat, list, draw) => {
 // Interfaz de herramientas (v549): una barra abajo con las pestañas asomadas arriba (Terreno, Construir, Vida, Civilizaciones, Divinidad, Ver).
 // Al tocar una se abre el cajón: a la izquierda cerrar y agrandar, y después las fichas, solo el dibujo, en dos filas por grupos.
 // Afuera de la barra, en el borde izquierdo de la pantalla (ui.sideEl), el pincel y lo que tenés en la mano, con una cruz para soltarlo.
+// Todo el menú se baja arrastrándolo (o tocando la manija) y queda solo la manija; con lo que tenías en la mano se sigue.
 // La velocidad va arriba, junto al reloj (ui.speedEl).
 // ui = { onPick(tool), icons, brushValue(), onBrush(v), speeds, speed, onSpeed(s), viewButtons, speedEl, infoEl, sideEl }
 export function buildPanel(el, ui) {
-  let tab = null, tool = TOOLS[0], speed = ui.speed, lastSpeed = speed || 1, role = 'all', query = '';
+  let tab = null, tool = TOOLS[0], speed = ui.speed, lastSpeed = speed || 1, role = 'all', query = '', down = false;   // down: el menú entero bajado, solo queda la manija
   const $ = s => el.querySelector(s);
-  el.innerHTML = `<div class="dock" role="tablist"></div><div class="base"><div class="drawer" id="drawer" hidden></div></div>`;
+  el.innerHTML = `<div class="dock" role="tablist"></div><div class="base"><button class="grab"><i></i></button><div class="drawer" id="drawer" hidden></div></div>`;
   let hidden = [];
   const docks = () => ['terrain', 'build', 'life', 'civ', 'god', 'view'].filter(id => !hidden.includes(id));
   const label = id => CATS.find(c => c.id === id).label;
@@ -347,15 +348,15 @@ export function buildPanel(el, ui) {
   const side = ui.sideEl; let sideKey = '';
   const sized = t => !!(t.brush || t.erase || (t.zone && t.zone !== 'pile'));
   const syncSide = () => {
-    const on = tool.id !== 'move', build = tab === 'build' || (on && tool.cat === 'build' && !tool.erase), T = build ? ui.towns?.() : null, mine = T?.list.find(t => t.id === T.now);
-    const brush = tab === 'terrain' || (on && sized(tool)), now = build && ui.instant?.(), key = `${tool.id}|${brush}|${mine ? `${mine.id}${mine.name}${mine.color}${T.list.length}` : ''}|${now}`;
+    const on = tool.id !== 'move', open = down ? null : tab, build = open === 'build' || (on && tool.cat === 'build' && !tool.erase), T = build ? ui.towns?.() : null, mine = T?.list.find(t => t.id === T.now);
+    const brush = open === 'terrain' || (on && sized(tool)), now = build && ui.instant?.(), key = `${tool.id}|${brush}|${mine ? `${mine.id}${mine.name}${mine.color}${T.list.length}` : ''}|${now}`;
     if (key !== sideKey) {
       sideKey = key;
       side.innerHTML = `${brush ? '<button class="sbox bsz" data-brush><i></i></button>' : ''}${mine ? `<button class="sbox stown" data-nexttown${T.list.length < 2 ? ' disabled' : ' title="Cambiar de pueblo"'}><i style="background:${mine.color}"></i><small>Para</small><b>${mine.name}</b></button>` : ''}${on ? `<div class="sbox hand"><img src="${art(tool, ui.icons)}" alt=""><b>${tool.label}</b>${now && tool.cat === 'build' && !tool.erase ? '<small>Al instante</small>' : ''}<button class="hx" data-drop aria-label="Dejar ${tool.label}" title="Dejar (Esc)"><img src="${iconURL('drop')}" alt=""></button></div>` : ''}`;
       syncBrush();
     }
     side.hidden = !side.firstChild;
-    document.body.classList.toggle('holding', on && !tab); document.body.classList.toggle('talking', on && !tab && tool.id === 'whisper');   // con el Susurro la ficha no se esconde: ahí están las ideas
+    document.body.classList.toggle('holding', on && !open); document.body.classList.toggle('talking', on && !open && tool.id === 'whisper');   // con el Susurro la ficha no se esconde: ahí están las ideas
   };
   const sync = () => {
     syncSide();
@@ -422,6 +423,15 @@ export function buildPanel(el, ui) {
     if (!on && tab === 'life' && (role !== 'all' || query)) { role = 'all'; query = ''; d.querySelector('#find').value = ''; fillLife(); }
     syncStrip();
   };
+  // Bajar y subir el menú entero. Al subirlo vuelve como estaba: la misma pestaña, corrida hasta el mismo lugar.
+  let kept = 0;
+  const setDown = on => {
+    const row = $('.tiles'), g = $('.grab'), name = on ? 'Subir el menú' : 'Bajar el menú';
+    if (on && !down && row) kept = row.scrollLeft;
+    down = on; el.classList.toggle('down', on); g.title = name; g.setAttribute('aria-label', name); g.setAttribute('aria-expanded', !on);
+    if (!on && row) { row.scrollLeft = kept; syncStrip(); }
+    sync();
+  };
   const syncBrush = () => side.querySelectorAll('[data-brush]').forEach(b => {
     const n = nearBrush(), d = 5 + Math.round(Math.sqrt(n) * 5) + 'px', i = BRUSHES.indexOf(n) + 1;
     b.firstChild.style.width = b.firstChild.style.height = d;
@@ -432,14 +442,16 @@ export function buildPanel(el, ui) {
     const lock = ui.lockOf?.(id);
     if (lock) { ui.onLocked?.(TOOLS.find(t => t.id === id), lock); return; }
     tool = TOOLS.find(t => t.id === id); ui.onPick(tool);
-    if (tool.id !== 'move' && tool.cat !== tab) openTab(tool.cat);
+    if (tool.id !== 'move' && tool.cat !== tab && !down) openTab(tool.cat);
     if (tool.id !== 'move' && TOUCH.matches && ui.onAbout) ui.onAbout(`<small>${tool.cat === 'life' ? 'Soltar en el mapa' : 'Herramienta'}</small><strong>${tool.label}</strong>${HOW[tool.id] ?? TIPS[tool.id] ?? ''}`);   // las fichas van sin nombre: con el dedo, se dice qué es al elegirla
     sync();
   };
   const onClick = e => {
+    if (dragged) { dragged = false; return; }                            // soltó el arrastre arriba de un botón
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.t) pick(b.dataset.t === tool.id && tool.id !== 'move' ? 'move' : b.dataset.t);   // tocar de nuevo la herramienta activa la suelta
+    if (b.classList.contains('grab')) setDown(!down);
+    else if (b.dataset.t) pick(b.dataset.t === tool.id && tool.id !== 'move' ? 'move' : b.dataset.t);   // tocar de nuevo la herramienta activa la suelta
     else if (b.dataset.c) openTab(b.dataset.c === tab ? null : b.dataset.c);                     // tocar la pestaña abierta cierra el cajón
     else if (b.dataset.r) { role = b.dataset.r; query = ''; const f = $('#find'); if (f) f.value = ''; fillLife(); }
     else if ('brush' in b.dataset) { ui.onBrush(BRUSHES[(BRUSHES.indexOf(nearBrush()) + 1) % BRUSHES.length]); syncBrush(); }
@@ -456,6 +468,30 @@ export function buildPanel(el, ui) {
     else if (b.dataset.sarr) { const t = $('.tiles.many'); t.scrollBy({ left: b.dataset.sarr * t.clientWidth * 0.8, behavior: 'smooth' }); }
     if ((b.dataset.t || b.dataset.v) && tab && PHONE.matches && (b.dataset.v ? !ui.viewButtons.find(v => v.id === b.dataset.v).stay : tool.id !== 'move')) openTab(null);   // celular: al elegir algo del cajón, se cierra y queda el mapa libre (el puntito del dock dice de qué pestaña es). Los que se tocan varias veces seguidas (stay) lo dejan abierto
   };
+  // Arrastrarlo: con el mouse, desde cualquier parte; con el dedo, desde la manija o las pestañas (en las fichas el dedo las desliza).
+  let from = null, dragged = false;
+  const DRAG = 5, HIDE = 45;                                             // px para que cuente como arrastre, y para que se baje (menos si se agarró casi en el borde de la pantalla)
+  el.addEventListener('pointerdown', e => {
+    dragged = false;
+    if (e.button || !e.isPrimary || e.target.closest('input') || (e.pointerType !== 'mouse' && !e.target.closest('.grab,.dock'))) return;
+    from = { x: e.clientX, y: e.clientY };
+  });
+  el.addEventListener('pointermove', e => {
+    if (!from || !e.isPrimary) return;
+    const dy = e.clientY - from.y;
+    if (!dragged) {
+      if (Math.abs(dy) < DRAG || Math.abs(dy) < Math.abs(e.clientX - from.x)) return;
+      dragged = true; el.setPointerCapture(e.pointerId); el.classList.add('drag');
+    }
+    el.style.translate = `0 ${down ? Math.max(-14, Math.min(0, dy)) : Math.max(0, dy)}px`;
+  });
+  const letGo = e => {
+    if (!from || !e.isPrimary) return;
+    const dy = e.clientY - from.y, room = innerHeight - from.y; from = null; el.style.translate = ''; el.classList.remove('drag');
+    if (dragged && e.type === 'pointerup' && (down ? dy < -DRAG : dy > Math.min(HIDE, room / 2))) setDown(!down);
+  };
+  el.addEventListener('pointerup', letGo); el.addEventListener('pointercancel', letGo);
+  el.addEventListener('dragstart', e => e.preventDefault());             // si no, el navegador arrastra el dibujo de la ficha
   el.addEventListener('click', onClick); side.addEventListener('click', onClick);
   new ResizeObserver(() => { document.body.style.setProperty('--barh', el.offsetHeight + 'px'); syncStrip(); }).observe(el);   // la ficha y el cartel terminan donde empieza la barra
   // Con el teclado del celular abierto, el cajón sube hasta quedar justo encima (si no, tapa los resultados de la búsqueda).
@@ -477,14 +513,14 @@ export function buildPanel(el, ui) {
     info.innerHTML = `<small>${kind}</small><strong>${name}</strong>${b.dataset.tip}`; info.classList.add('on');
   });
   el.addEventListener('pointerout', e => { if (saved != null && !e.relatedTarget?.closest?.('[data-tip]')) { info.innerHTML = saved; saved = null; } });
-  drawDock(); openTab(null); syncSpeed();
+  drawDock(); openTab(null); setDown(false); syncSpeed();
   // Pestañas ocultas (en una pelea del simulador no se construye ni se suelta a nadie).
   const hideCats = ids => {
     hidden = ids; drawDock();
     if (ids.includes(tab)) openTab(null);
     if (tool.cat && ids.includes(tool.cat)) pick('move');
   };
-  return { pick, setSpeed, close: () => openTab(null), get isOpen() { return !!tab; }, hideCats, isHidden: cat => hidden.includes(cat), get speed() { return speed; }, togglePause() { setSpeed(speed ? 0 : lastSpeed); }, refresh() { if (tab && !BUTTONS.has(tab)) { const x = $('.tiles').scrollLeft; openTab(tab, true); $('.tiles').scrollLeft = x; } else syncSide(); } };
+  return { pick, setSpeed, close: () => openTab(null), get isOpen() { return !!tab && !down; }, hideCats, isHidden: cat => hidden.includes(cat), get speed() { return speed; }, togglePause() { setSpeed(speed ? 0 : lastSpeed); }, refresh() { if (tab && !BUTTONS.has(tab)) { const x = $('.tiles').scrollLeft; openTab(tab, true); $('.tiles').scrollLeft = x; } else syncSide(); } };
 }
 
 // Menú radial alrededor del cursor. Devuelve { open(x, y, target), close(), isOpen }.

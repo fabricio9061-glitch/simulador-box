@@ -710,7 +710,7 @@ body.duel #popbar,body.duel #censusFold{display:none}body.duel .pop{padding:5px}
 .toolbar.open{left:0;width:100%;transform:none}
 .dock,.base,.side>*{pointer-events:auto}
 .dock{display:flex;align-items:flex-end;gap:2px;max-width:100%;margin-bottom:-1px}
-.dk{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:76px;height:50px;padding:3px 13px 0;border:0;background:none;color:var(--mute);font:600 11px Inter,sans-serif;white-space:nowrap;cursor:pointer;touch-action:manipulation;--edge:#46564b;--face:#1a251f}
+.dk{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:76px;height:50px;padding:3px 13px 0;border:0;background:none;color:var(--mute);font:600 11px Inter,sans-serif;white-space:nowrap;cursor:pointer;touch-action:none;--edge:#46564b;--face:#1a251f}
 .dk::before,.dk::after{content:'';position:absolute;inset:0;z-index:-1;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 100%,0 100%);background:var(--edge)}
 .dk::after{inset:2px 2px 0;background:var(--face)}
 .dk img{width:28px;height:28px;image-rendering:pixelated;object-fit:contain}
@@ -720,8 +720,18 @@ body.duel #popbar,body.duel #censusFold{display:none}body.duel .pop{padding:5px}
 .dk:focus-visible{outline:none;--edge:var(--ink)}
 .open .dk{flex-direction:row;gap:6px;min-width:66px;height:36px;font-size:12.5px}
 .open .dk:not([aria-selected=true]) span{display:none}
-.base{width:100%;min-height:8px;background:var(--glass-solid);border-top:2px solid #46564b;box-shadow:0 -6px 24px rgba(0,0,0,.3)}
-.drawer{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 10px;padding:7px 12px 8px}
+.base{width:100%;background:var(--glass-solid);border-top:2px solid #46564b;box-shadow:0 -6px 24px rgba(0,0,0,.3)}
+.grab{display:grid;place-items:center;width:100%;height:14px;padding:0;border:0;background:none;color:var(--mute);cursor:grab;touch-action:none}
+.grab i{width:46px;height:4px;border-radius:2px;background:rgba(214,232,196,.35)}.grab:hover i{background:var(--acc)}
+.toolbar.drag,.toolbar.drag *{cursor:grabbing}
+/* bajado: solo asoma la manija, con una flecha */
+.toolbar.down{left:50%;width:max-content;transform:translateX(-50%)}
+.down .dock,.down .drawer{display:none}
+.down .base{min-height:0;border:2px solid #46564b;border-bottom:0;border-radius:10px 10px 0 0}
+.down .grab{width:96px;height:24px;cursor:pointer}
+.down .grab i{width:10px;height:10px;margin-top:5px;border-radius:0;background:none;border:solid currentColor;border-width:3px 0 0 3px;transform:rotate(45deg)}
+.down .grab:hover{color:var(--acc)}.down .grab:hover i{background:none}
+.drawer{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 10px;padding:0 12px 8px}
 .ends{display:grid;gap:4px;grid-template-rows:repeat(2,var(--th));align-self:start;padding-right:10px;border-right:2px solid var(--line)}
 .shut,.names{width:var(--th);padding:0;border:1px solid var(--line);border-radius:9px;background:var(--soft);display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
 .shut{background:#a5412f;border-color:#c9604a}.shut:hover{background:#bb4e39}
@@ -787,10 +797,11 @@ button.sbox{cursor:pointer}button.sbox:hover{background:#26362d;border-color:var
   .toolbar{left:0;width:100%;transform:none}
   .base{padding-bottom:env(safe-area-inset-bottom,0px)}
   .dock{padding:0 var(--sr) 0 var(--sl)}
+  .grab{height:18px}.down .grab{width:110px;height:32px}
   .dk{flex:0 1 auto;min-width:50px;padding:3px 7px 0;font-size:10.5px;letter-spacing:-.02em}
   .dk::before,.dk::after{clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 100%,0 100%)}
   .open .dk{min-width:46px;padding:3px 9px 0;height:38px}
-  .drawer{gap:0 8px;padding:7px 0 8px var(--sl)}
+  .drawer{gap:0 8px;padding:0 0 8px var(--sl)}
   .ends{padding-right:8px}
   .sarr{display:none}
   .tiles{padding-right:var(--sr)}.strip.fits .tiles{justify-content:flex-start}
@@ -924,6 +935,6 @@ button.sbox{cursor:pointer}button.sbox:hover{background:#26362d;border-color:var
 <div id="meter" hidden></div>
 <div class="menu" id="menu" data-screen="load"><div class="mhome"><div class="mtitle"><h1>Wild<em>mote</em></h1></div><div class="mload" id="mload" role="status"><span>Cargando…</span><i></i></div></div></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
-<script type="module" src="src/main.js?v=548" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
+<script type="module" src="src/main.js?v=549" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
 </body>
 </html>

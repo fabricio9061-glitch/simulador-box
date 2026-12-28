@@ -11,7 +11,7 @@ import { closeIn, muzzleOf, treeFood, bushFood, FEET } from '../reach.js';
 import { mindOf, dangerAt, remember } from '../mind.js';
 import { coverAt, shelterAt } from '../../world/animal-life.js';
 import { coldAt } from '../../world/frost.js';
-import { warmOf } from '../../world/cold-blood.js?v=548';
+import { warmOf } from '../../world/cold-blood.js?v=549';
 import { groupOf, rankOf, kin } from '../herd.js';
 import { vitalOf } from '../vitality.js';
 import { noteMark } from '../territory.js';
@@ -21,7 +21,7 @@ import { memoOf, count, hiddenKids, straggler, bondPal, treeBy, rubAt, takeLeave
 
 const TPD = TICKS_PER_DAY;
 const BACK = 0.42, FLANK = 0.4;                                          // del medio del tronco al del cuerpo: el oso parado, con el lomo apoyado; el jabalí, con el costado
-const goTo = (ctx, e, tx, ty, opts) => {
+export const goTo = (ctx, e, tx, ty, opts) => {
   const [x, y] = tileOf(ctx.w.get(e, 'Position'));
   const gates = ctx.w.get(e, 'Mover').gates ?? !!SPECIES[ctx.w.get(e, 'Species').id].opensGates;
   const path = findPath(ctx.grid, x, y, tx, ty, { gates, ...opts });
@@ -45,7 +45,7 @@ function beside(ctx, e, o, job, near = 1.35) {
   return false;
 }
 // El mejor lugar a menos de r casillas según score(x, y).
-function pick(ctx, e, r, score, bed = false) {                             // bed: es para echarse ahí, así que en seco
+export function pick(ctx, e, r, score, bed = false) {                             // bed: es para echarse ahí, así que en seco
   const [x, y] = tileOf(ctx.w.get(e, 'Position'));
   const dry = bed ? dryFor(ctx.w, e, ctx.grid) : null;
   const id = ctx.w.get(e, 'Species')?.id, own = !ctx.w.has(e, 'Livestock');

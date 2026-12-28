@@ -2,15 +2,15 @@
 // La nutria se ve casi siempre de costado y panza arriba, con la línea del agua a media altura: arriba quedan la cabeza clara, las manos
 // cortas sobre el pecho, la panza y los pies grandes; lo de abajo se ve apagado por el agua. Buceando se la ve desde arriba, como a la otra
 // nutria (from-above.js), más oscura y más gorda. En tierra camina arqueada.
-import { flesh, limb, voval } from './flesh.js?v=548';
-import { bake, now, blink, px, R, line } from './rig-kit.js?v=548';
-import { critterRig, putRig, putSunk } from './critter-rig.js?v=548';
-import { otterAbove, wet } from './from-above.js?v=548';
+import { flesh, limb, voval } from './flesh.js?v=549';
+import { bake, now, blink, px, R, line } from './rig-kit.js?v=549';
+import { critterRig, putRig, putSunk } from './critter-rig.js?v=549';
+import { otterAbove, wet } from './from-above.js?v=549';
 import { seaAt } from '../world/cold-shore.js';
 import { usesStone } from '../world/sea-otters.js';
 import { isShell } from '../world/shellfish.js';
-import { TILE } from './terrain-render.js?v=548';
-import { owns } from './pointed.js?v=548';
+import { TILE } from './terrain-render.js?v=549';
+import { owns } from './pointed.js?v=549';
 
 const OLD = { base: '#5b4030', back: '#6e5040', belly: '#4a3326', head: '#d9c4a0', headT: '#c3aa84', muz: '#efe2c8', paw: '#483226', foot: '#33241c', nose: '#1b1412', rim: '#241812' };
 const KID = { base: '#b8935f', back: '#d0ad78', belly: '#96754a', head: '#dfc799', headT: '#cbb07c', muz: '#f3e6c9', paw: '#7d5f3d', foot: '#6a5036', nose: '#1b1412', rim: '#4d3a25' };
@@ -112,7 +112,7 @@ export function drawSeaOtter(ctx, c, grid, x, gy, y, S, t, timeMs, RIG, picked) 
   const b = c.sex === 'F' ? babyOf(grid, c) : null;
   if (b) { b.rx = c.rx; b.ry = c.ry; b.rz = 0; owns('critter', b); const q = critterRig(b, c.rx, c.ry, 0, timeMs, RIG), kb = S * (0.32 + 0.5 * (b.sz ?? 0.4)); putRig(ctx, q, x - face * 3 * s2, Y - 4.6 * s2, kb, face, q.img.height - q.ay - 4); owns('critter', c); }
 }
-const babyOf = (grid, m) => { if ((m._kidAt ?? -1) !== (grid.tickNow ?? 0) >> 3) { m._kidAt = (grid.tickNow ?? 0) >> 3; m._kid = grid.critters.find(b => b.k === 'seaotter' && b.mom === m && !b.gone) ?? null; } return m._kid && !m._kid.gone && m._kid.s === 'belly' ? m._kid : null; };
+const babyOf = (grid, m) => { if ((m._kidAt ?? -1) !== (grid.tickNow ?? 0) >> 3) { m._kidAt = (grid.tickNow ?? 0) >> 3; m._kid = grid.critters.find(b => b.k === 'seaotter' && b.mom === m && !b.gone && b.s === 'belly') ?? null; } return m._kid && !m._kid.gone && m._kid.s === 'belly' ? m._kid : null; };
 
 // ---- el erizo y la almeja ----
 const LEGS = 14;

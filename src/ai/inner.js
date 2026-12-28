@@ -39,35 +39,37 @@ import { denThought } from '../world/fox-den.js';
 import { bearDenThought } from '../world/bear-den.js';
 import { gridNow } from '../world/warren.js';
 import { inHeat, wellFed, broody, crowded } from '../systems/reproduction.js';
-import { phaseOf } from '../core/calendar.js?v=548';
+import { phaseOf } from '../core/calendar.js?v=549';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking, firstBreeder, youngCrowded, underVixen } from './territory.js';
 import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
 import { spoilsThought } from './spoils.js';
 import { standThought } from './stand.js';
-import { repelThought } from '../world/invaders.js?v=548';
-import { watchThought } from '../world/watch.js?v=548';
+import { repelThought } from '../world/invaders.js?v=549';
+import { watchThought } from '../world/watch.js?v=549';
 import { temperThought, soloWish, LONER } from './temper.js';
 import { vitalThought } from './vitality.js';
 import { dayPlan, humanThought } from './human-mind.js';
 import { ethologyThought } from './ethology.js';
+import { birthThought } from './jobs/birth-jobs.js';
+import { laborThought } from '../world/critter-birth.js';
 import { elephantThought } from './elephants.js';
 import { meerkatThought } from './meerkats.js';
-import { lodgerThought } from './lodgers.js?v=548';
+import { lodgerThought } from './lodgers.js?v=549';
 import { ratelThought } from './ratel.js';
 import { aardvarkThought } from './aardvarks.js';
-import { petThought } from './pets.js?v=548';
-import { iceExitThought } from '../world/ice-exit.js?v=548';
-import { fareThought } from './small-fare.js?v=548';
-import { otterThought } from './otters.js?v=548';
-import { mooseThought } from './moose.js?v=548';
-import { lionThought } from './lions.js?v=548';
-import { gorillaThought } from './gorillas.js?v=548';
-import { snakeThought } from './snakes.js?v=548';
+import { petThought } from './pets.js?v=549';
+import { iceExitThought } from '../world/ice-exit.js?v=549';
+import { fareThought } from './small-fare.js?v=549';
+import { otterThought } from './otters.js?v=549';
+import { mooseThought } from './moose.js?v=549';
+import { lionThought } from './lions.js?v=549';
+import { gorillaThought } from './gorillas.js?v=549';
+import { snakeThought } from './snakes.js?v=549';
 import { critterEthThought } from './critter-ethology.js';
 import { moveThought } from './moving.js';
 import { rateAt } from '../world/habitat.js';
-import { awayThought } from '../world/body-heat.js?v=548';
+import { awayThought } from '../world/body-heat.js?v=549';
 import { kindred } from '../data/cerdoli.js';
 
 // Lo que piensa de su manada y del clima: la caza en equipo, la hembra que lo rechazó, el barro con calor, dormir apiñado.
@@ -422,6 +424,7 @@ export function thoughtE(w, e, tick) {
   const lt = lodgerThought(w, e, tick);                          // se metió alguien en su madriguera, o se metió él en la de otros
   if (lt) return lt;
   const fem = w.get(e, 'Sex')?.sex === 'F', cur = b.job?.type, n = w.get(e, 'Needs') ?? {}, al = alarmFresh(b, tick, 200);
+  const bt = birthThought(w, e, fem); if (bt) return bt;         // pariendo o recién nacida (ai/jobs/birth-jobs.js)
   const wt = cur !== 'Flee' && cur !== 'FleeFire' ? denThought(w, e) || bearDenThought(w, gridNow(), e) || warrenThought(w, e, tick) : '';   // madriguera, despensa, nido (world/warren.js)
   if (wt) return wt;
   if (b.asleep && cur === 'Brood') return 'Zzz... duermo encima de mis huevos, para que no se enfríen.';
@@ -563,6 +566,7 @@ export function thoughtP(w, e, tick) {
   if (!b) return '';
   const fem = w.get(e, 'Sex')?.sex === 'F', cur = b.job?.type, n = w.get(e, 'Needs') ?? {};
   if (b.asleep) return 'Zzz...';
+  const bh = birthThought(w, e, fem); if (bh) return bh;
   const ht = humanThought(w, e, tick, fem);                             // (ai/human-mind.js)
   if (ht) return ht;
   switch (cur) {
@@ -607,6 +611,8 @@ export function thoughtC(c, tick, top) {
   const fem = c.sex === 'F';
   if (c.aloft) return inAir(c.aloft);
   if (c.tired) return `Estoy ${g(fem, 'rendido', 'rendida')}: me poso en el suelo hasta recuperarme.`;
+  const lb = c.lab || c.nb ? laborThought(c, tick) : null;               // pariendo o naciendo (world/critter-birth.js)
+  if (lb) return lb;
   const st = spoilsThought(c);                                          // frente a otro por la comida (ai/spoils.js)
   if (st) return st;
   const tt = temperThought(null, c, tick);                              // haciéndole frente a uno que se arrimó (ai/temper.js)

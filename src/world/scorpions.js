@@ -11,8 +11,9 @@ import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
 import { B } from './biomes.js';
 import { icy } from './ice-isle.js';
-import { YEAR } from '../core/calendar.js?v=548';
+import { YEAR } from '../core/calendar.js?v=549';
 import { fed } from './vitals.js';
+import { onBirth, labor } from './critter-birth.js';
 import { lineDry, groundVia } from './ground-path.js';
 import { bornAt, goingHome, homeward, rateAt } from './habitat.js';
 import { die, mindOfC, notices, scared } from './critter-mind.js';
@@ -148,11 +149,11 @@ function dance(grid, o, env, tick) {
   o.mate2 = f.mate2 = null; o.bredYear = f.bredYear = env.year; f.mate = o; f.preg = tick; tallyMove(grid, 'escorpionBaila');
   lie(f, 80); if (!fleeHome(grid, o)) lie(o, 40);                          // él se va rápido: no vaya a ser que tenga hambre
 }
-function giveBirth(grid, rng, f, tick) {
-  const n = 4 + Math.floor(rng() * 4 + (f.vf ?? 0.5)); f.preg = null; f.kids = n;
-  for (let k = 0; k < n; k++) grid.critters.push(newScorpion(rng() < 0.5 ? 'M' : 'F', f.x, f.y, rng, { sz: 0.3, young: true, mom: f, born: tick, vf: 0.9, s: 'ride' }));
-  tallyMove(grid, 'escorpionNace');
-}
+function giveBirth(grid, rng, f, tick) { f.preg = null; f.kids = 0; labor(f, tick, 4 + Math.floor(rng() * 4 + (f.vf ?? 0.5))); }
+onBirth('scorpion', (grid, rng, f, tick, k, n) => {
+  const c = newScorpion(rng() < 0.5 ? 'M' : 'F', f.x, f.y, rng, { sz: 0.3, young: true, mom: f, born: tick, vf: 0.9, s: 'ride' });
+  grid.critters.push(c); f.kids = k + 1; if (!k) tallyMove(grid, 'escorpionNace'); return c;
+});
 
 // ---- cada tick ----
 export function scorpionStep(w, grid, rng, o, tick, env) {
