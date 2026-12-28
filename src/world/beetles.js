@@ -6,7 +6,7 @@
 // · La hembra entierra unos pocos huevos junto a la carroña. La cría también caza larvas, se entierra, se hace pupa y sale escarabajo.
 //   Amontonados y con hambre, se comen a las crías más chicas de su especie.
 // Cada uno decide con lo que siente (hambre, sueño, miedo, ganas de pareja), su carácter y lo que recuerda: think(), más abajo.
-import { hourOf } from '../core/calendar.js?v=550';
+import { hourOf } from '../core/calendar.js?v=553';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die, mindOfC, scared } from './critter-mind.js';
