@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v539 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v540 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -24,8 +24,6 @@
 
 - **Rendimiento:** su medición con `prueba.html` en la PC y en el iPhone (punto 1).
 
-**URGENTE, antes que nada: partidas guardadas que no abren** (28 dic; el dueño pidió anotarlo, no está publicado). `SAVE_VERSION`, en `src/core/save.js`, es el formato de guardado y no se cambia con cada versión del juego, pero un script de unir ramas lo cambió dos veces: de 1 a 489 (v489) y de 489 a 535 (v535). Desde la v535 no abren las partidas de antes («de otra versión»); no se borran ni las pisa el autoguardado (probado con partidas de la v488 y la v534). El arreglo está hecho en la rama `claude/project-thread-dqs8ks`, solo ese archivo: volver a 489 y aceptar también 1, 533 y 535. Probado en la 11: abren, se vuelven a guardar y se reabren partidas de la v488, v534, v535 y v536. Falta: probar una con aldeanos, publicarlo con número nuevo y anotar en AGENTS.md que `SAVE_VERSION` no se toca. En `claude/project-thread-c4h4ik` hay otra copia del arreglo, sin el formato 1 (y con comercio sin terminar): usar la de arriba.
-
 1. **Rendimiento: 60 FPS como mínimo en todos los dispositivos** (28 dic). Nada a medias. Con la v509 la PC del dueño daba 58 cuadros de cerca, 59 con el mundo entero, 52 a media distancia, 45 a x3 y 31 a x10. La v515 reparte el dibujo entre varios cuadros: en la nube, sin placa de verdad, da 60 a x1, x3 y x10; la v517 hace lo mismo al mover el mapa, acercar y seguir a un animal (55 a 60). La v535 hace que un celular flojo tampoco baje a x3, y sacó los saltos de los árboles y el pasto vistos de lejos. **Falta** que el dueño la mida en su PC y en el iPhone, y seguir según eso: «Cómo seguir», en «Optimizar para todos los aparatos», más abajo.
 2. ~~Equilibrio de especies~~: **publicado (v516, v518, v522 y v523)**. El hambre de los pueblos, en la v525. Los números y lo que sigue flojo, en la etapa 4 de «El tiempo del mundo», más abajo.
 3. ~~Gente en la isla de hielo: los botes de cuero~~: **publicado (v503)**. Lo que no se probó, más abajo.
@@ -48,6 +46,7 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
+- **Partidas de antes (v540), lo que no se probó:** un celular de verdad, el programa de Windows y una partida de muchos años con un pueblo grande. Se guardó con la v488 (semilla 2026), la v534 (777) y la v536 (11), con 14 personas en dos reinos y dos días jugados, y se abrió desde «Mis mundos»: misma gente, casas y animales (a la v488 le llegan los gorilas, a propósito), siguió medio día, se guardó y se volvió a abrir.
 - **Bendición y maldición (v536), lo que no se probó:** un celular de verdad y partidas largas con muchos marcados a la vez. Se probó en 2026, 11 y 777 marcando a todas las especies: los suyos se dan cuenta en uno a tres días. A las hormigas, abejas y termitas que duermen adentro del nido se les borra la marca al cerrar y abrir la partida, porque el nido las guarda a todas juntas.
 - **Susurro (v531), lo que no se probó:** un celular de verdad. Se probó con gente, animales grandes, bichos chicos e insectos en 2026, 11 y 777. Con el rey, una vez Brisaclara se separó del reino tras cinco días de desconfianza (semilla 11) y otra hubo guerra (777); con un jefe querido y el pueblo bien comido no pasa nada, a propósito. Unido con la peste (v529) se jugó 6 días en las tres islas, con 18 personas y más de mil susurros a gente, animales, bichos chicos e insectos, guardando y abriendo en el medio: sin errores y sin especies perdidas. «Hacé las paces» se vio entero dos veces en la 2026. No se vio que alguien funde un pueblo solo por el susurro. En las criaturas chicas la idea que están pensando no se guarda con la partida; el carácter prestado y cuánto creen en la voz, sí.
 - **La gran ola: aprobada por el dueño (28 dic), sin empezar a programar.** La idea: «el mar entra en la costa, arrastra a los que alcanza y después se retira». La peste, su compañera de lista, ya está publicada (v529). No hay código a medias: la rama `claude/project-thread-y9p20n` solo tiene esta nota. Los otros poderes aprobados (susurro, bendición y maldición, revivir) van en otra conversación y tocan `src/ui/tools.js`, `src/ui/icons-god.js` y `useGod` de `src/main.js`. Cómo se pensó hacer: (Al 28 dic, 14:20 UTC: sigue sin código en ninguna rama. La bendición y la maldición ya salieron, v536.)

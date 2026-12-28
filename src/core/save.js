@@ -6,8 +6,10 @@ import { YEAR_DAYS } from './calendar.js?v=540';
 import { changeYear } from './year-change.js?v=540';
 import { packBugs, unpackBugs } from '../world/insect-life.js';
 // Guardar y cargar partida: todo el estado en un objeto JSON (los arreglos numéricos van en base64).
-export const SAVE_VERSION = 489;                                         // el formato, NO la versión del juego: si se cambia, dejan de abrir todas las partidas guardadas
-const READS = [SAVE_VERSION, 1, 533, 535];                               // 1: hasta la v488; 535: la v535 y la v536. Cambió por error, siempre con el mismo formato
+// SAVE_FORMAT es el formato del archivo, NO la versión del juego: no se toca al numerar una versión. Si se cambia, dejan de abrir todas las partidas
+// guardadas (pasó en la v489 y en la v535, por un script que cambiaba todos los números). Si un día cambia de verdad, el viejo se queda en READS.
+export const SAVE_FORMAT = 489;
+const READS = new Set([SAVE_FORMAT, 1, 533, 535]);                       // 1: hasta la v488; 535: de la v535 a la v539. Es siempre el mismo formato
 
 const TYPES = { Float32Array, Uint8Array, Uint16Array, Int16Array, Int32Array, Uint32Array };
 function packArray(a) {
@@ -37,7 +39,7 @@ export function serialize({ params, map, grid, world, clock, stats, village }) {
     stores[name] = [...store].filter(([id]) => !critters.has(id)).map(([id, data]) => [id, fix ? fix(data) : data]);
   }
   return {
-    v: SAVE_VERSION, savedAt: new Date().toISOString(), params, tick: clock.tick, yearDays: YEAR_DAYS,
+    v: SAVE_FORMAT, savedAt: new Date().toISOString(), params, tick: clock.tick, yearDays: YEAR_DAYS,
     map: { W: map.W, H: map.H, seed: map.seed, elev: packArray(map.elev), moist: packArray(map.moist), volcanoes: grid.volcanoes ?? map.volcanoes ?? [], groves: map.groves ?? [], painted: map.painted && packArray(map.painted), rad: map.rad && packArray(map.rad), radDays: map.radDays && packArray(map.radDays), wild: map.wild && packArray(map.wild) },
     grid: Object.fromEntries([...GRID_ARRAYS.filter(k => grid[k]).map(k => [k, packArray(grid[k])]), ...GRID_LISTS.map(k => [k, k === 'anthills' ? packMounds(grid) : k === 'looseTermites' ? packLoose(grid) : k === 'hives' ? packHives(grid) : k === 'looseSwarms' ? packSwarms(grid) : grid[k]])]),
     world: { nextId: world.nextId, stores }, lakes: lakeLevels(grid), critters: packCritters(grid), bugs: packBugs(grid),   // patos, ranas, búhos... con sus parejas y crías
@@ -59,7 +61,7 @@ function renameOld(v) {
 
 // Devuelve las piezas para que main.js arme el juego: map (sin clasificar), un aplicador para la cuadrícula y el mundo.
 export function deserialize(save, World) {
-  if (!READS.includes(save?.v)) throw new Error('Archivo de partida no válido o de otra versión');
+  if (!READS.has(save?.v)) throw new Error('Archivo de partida no válido o de otra versión');
   save = changeYear(renameOld(save));
   const map = { W: save.map.W, H: save.map.H, seed: save.map.seed, elev: unpackArray(save.map.elev), moist: unpackArray(save.map.moist), volcanoes: save.map.volcanoes ?? [], groves: save.map.groves ?? [], painted: save.map.painted ? unpackArray(save.map.painted) : null, rad: save.map.rad ? unpackArray(save.map.rad) : null, radDays: save.map.radDays ? unpackArray(save.map.radDays) : null, wild: save.map.wild ? unpackArray(save.map.wild) : null,
     bio: new Uint8Array(save.map.W * save.map.H), stats: null };
