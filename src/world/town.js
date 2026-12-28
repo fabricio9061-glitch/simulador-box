@@ -6,7 +6,7 @@ import { landField, chooseSite, wallMask, packMask, solidLand, buildingsOf } fro
 import { onRock, onCave } from './ground.js';
 import { allVillages, villageById } from './kingdoms.js';
 import { enemiesOf } from './diplomacy.js';
-import { sameRealm } from './realm.js?v=517';
+import { sameRealm } from './realm.js?v=518';
 import { openWays } from './gates.js';
 
 // El pueblo crece: con 4 viviendas y 8 habitantes el almacén pasa a ser el ayuntamiento (un castillo en el centro),
@@ -241,7 +241,13 @@ function mendWall(w, grid, village, root, tick) {
     seen[j] = 1; if (!mask[j]) out++;
     q.push(j);
   }
-  if (out <= LEAK) return made;                                              // casi siempre termina acá, en un par de milisegundos
+  if (out <= LEAK) {                                                         // casi siempre termina acá, en un par de milisegundos
+    // un tramo en obra que no toca nada de lo de adentro quedó del otro lado de la muralla ya cerrada: no hace falta, y esperarlo trababa todo lo demás
+    const spare = new Set(village.wallTiles.filter(i => WALL_KINDS.has(grid.plan[i]) && !grid.built[i] && ![-W - 1, -W, -W + 1, -1, 0, 1, W - 1, W, W + 1].some(d => seen[i + d])));
+    for (const i of spare) demolish(grid, i % W, (i / W) | 0);
+    if (spare.size) { village.wallTiles = village.wallTiles.filter(i => !spare.has(i)); village.gates = (village.gates ?? []).filter(i => !spare.has(i)); }
+    return made;
+  }
   const { rock } = bigRock(grid);
   const gap = outline(grid, { m: mask, open: i => !rock[i] && !kin.some(m => m[i]), box: [0, 0, W - 1, grid.h - 1] }).filter(i => !ring.has(i) && grid.terrainPassable(i % W, (i / W) | 0));
   if (!gap.length || gap.length > PATCH) { village.leakAt = tick + 8 * TICKS_PER_DAY; return made + planWalls(w, grid, village, root).n; }   // hay que trazarla de nuevo: no más de una vez cada tanto

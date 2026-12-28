@@ -1,9 +1,9 @@
-import { phaseOf } from '../core/calendar.js?v=517';
-import { fareScores } from './small-fare.js?v=517';
+import { phaseOf } from '../core/calendar.js?v=518';
+import { fareScores } from './small-fare.js?v=518';
 import { dislike, goingHome } from '../world/habitat.js';
 import { standScore } from './stand.js';
 import { dareOf, thirstDare } from './dare.js';
-import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=517';
+import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=518';
 import { temperScores, nightClock, soloWish } from './temper.js';
 import { digNestScore } from './jobs/dig-nest.js';
 import { FARM } from '../world/farm.js';
@@ -25,19 +25,19 @@ import { foodIn, findFarmWork, gleanSpot, findPlan, wildCowNear, openEscort } fr
 import { huntScore } from '../world/hunting.js';
 import { hasTackle } from '../world/bow.js';
 import { demand } from '../world/build.js';
-import { noneLeft, stoneStock, ironStock } from '../world/quarry.js?v=517';
+import { noneLeft, stoneStock, ironStock } from '../world/quarry.js?v=518';
 import { mineScore } from '../world/coal-mine.js';
 import { fishes } from '../world/fishing.js';
 import { WHALER_COST } from '../data/harvest.js';
-import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=517';
-import { workFactor } from '../world/society.js?v=517';
+import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=518';
+import { workFactor } from '../world/society.js?v=518';
 import { hostilesNear, yielded } from '../world/military.js';
 import { succorScore } from '../world/succor.js';
 import { clayScore } from '../world/pottery.js';
 import { nextArm } from '../world/shield.js';
-import { wantedRecipe, hasTool, toolsIn, TOOL_FOR } from '../world/workshops.js?v=517';
+import { wantedRecipe, hasTool, toolsIn, TOOL_FOR } from '../world/workshops.js?v=518';
 import { nearestWater, drinkableNear } from '../world/lakes.js';
-import { scaredOf } from '../world/shelter.js?v=517';
+import { scaredOf } from '../world/shelter.js?v=518';
 import { applyTask, FOOD_JOBS } from '../world/tasks.js';
 import { goalTask } from '../world/goals.js';
 import { hiveNear, hiveForHarvest } from '../world/insects.js';
@@ -47,29 +47,29 @@ import { warrenOptions, safeInside, refuge, isBurrower } from '../world/warren.j
 import { scentTrail } from './smell.js';
 import { vitalScores, elderWater } from './vitality.js';
 import { hotNow } from '../world/climate.js';
-import { pullHome } from '../world/body-heat.js?v=517';
+import { pullHome } from '../world/body-heat.js?v=518';
 import { KEEP, myKill } from './larder.js';
 import { contesting, waiting } from './spoils.js';
 import { ethologyScores } from './ethology.js';
 import { elephantScores } from './elephants.js';
 import { meerkatScores } from './meerkats.js';
 import { ratelScores } from './ratel.js';
-import { petScores, isPet } from './pets.js?v=517';
-import { petPeopleScores } from './jobs/pet-jobs.js?v=517';
+import { petScores, isPet } from './pets.js?v=518';
+import { petPeopleScores } from './jobs/pet-jobs.js?v=518';
 import { aardvarkScores } from './aardvarks.js';
-import { iceExitScores } from '../world/ice-exit.js?v=517';
-import { otterScores } from './otters.js?v=517';
-import { mooseScores } from './moose.js?v=517';
-import { lionScores } from './lions.js?v=517';
+import { iceExitScores } from '../world/ice-exit.js?v=518';
+import { otterScores } from './otters.js?v=518';
+import { mooseScores } from './moose.js?v=518';
+import { lionScores } from './lions.js?v=518';
 import { PLANT_FOOD, fruitFor } from './forage.js';
 import { smellWorm } from '../world/worms.js';
-import { snakeScores } from './snakes.js?v=517';
+import { snakeScores } from './snakes.js?v=518';
 import { denScores } from '../world/fox-den.js';
 import { bearScores } from '../world/bear-den.js';
 import { humanMindScores } from './human-mind.js';
 import { bedtime, sleepy } from './bedtime.js';
-import { iceScores } from './jobs/ice-jobs.js?v=517';
-import { offHours, watchScore } from '../world/watch.js?v=517';
+import { iceScores } from './jobs/ice-jobs.js?v=518';
+import { offHours, watchScore } from '../world/watch.js?v=518';
 import { fillScore } from '../world/den-trouble.js';
 import { buryScore, farewellScore } from '../world/farewell.js';
 import { kindred } from '../data/cerdoli.js';
@@ -528,7 +528,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
   const camping = !ctx.village?.ice && home?.storage != null && w.get(home.storage, 'Structure')?.kind === 'stash' && countOf(store, 'wood') + countOf(inv, 'wood') < 8;   // sin campamento no hay casas: esa madera es lo primero
   const roofless = home?.hut == null && home?.storage != null && countOf(store, 'wood') + countOf(inv, 'wood') < 6 && ctx.grid.planList.some(i => ctx.grid.plan[i] === 4 && ctx.grid.planOwner[i] === vid);   // la casa marcada y ni un tronco para levantarla
   const gatherScore = (item, me) => !adult || (room < 3 && job !== me) || (job !== me && noneLeft(ctx.village, item, ctx.tick)) ? 0
-    : (camping || roofless) && item === 'wood' ? 0.5 : want(item) > 0 || (urged(item) && countOf(store, item) < reserve[item]) ? 0.31 : countOf(store, item) < reserve[item] ? (TOOL_FOR[item] === 'pick' && (hasTool(w, e, 'pick') || toolsIn(store, 'pick') > 0) ? 0.2 : item === 'iron' || item === 'obsidian' ? 0.15 : 0.1) : 0;   // con un pico a mano dan más ganas
+    : (camping || roofless) && item === 'wood' ? 0.5 : want(item) > 0 || (item === 'stone' && ctx.village?.wantStone && countOf(store, item) < reserve[item]) || (urged(item) && countOf(store, item) < reserve[item]) ? 0.31 : countOf(store, item) < reserve[item] ? (TOOL_FOR[item] === 'pick' && (hasTool(w, e, 'pick') || toolsIn(store, 'pick') > 0) ? 0.2 : item === 'iron' || item === 'obsidian' ? 0.15 : 0.1) : 0;   // con un pico a mano dan más ganas
   const buildJob = adult && (job === 'Build' || (ctx.grid.planList.length > 0
     && findPlan(ctx, e, Math.floor(p.x), Math.floor(p.y), inv, store) >= 0));
   // Ganadería: domar si hay lugar en un corral, dar de comer, ordeñar y carnear.
