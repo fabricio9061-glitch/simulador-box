@@ -17,6 +17,16 @@ app.commandLine.appendSwitch('force_high_performance_gpu');            // en not
 // Un origen propio y fijo: con file:// no andan los módulos, y sin origen fijo se perderían las opciones guardadas.
 protocol.registerSchemesAsPrivileged([{ scheme: 'juego', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
+// Los avisos los muestra el programa, no la página: van acá, en los mismos idiomas que el juego (docs/IDIOMAS.md).
+const AVISOS = {
+  es: { corto: 'El juego se cortó.', sigue: 'Se abre de nuevo con el último guardado automático.', abrir: 'Abrir de nuevo', falla: 'No se pudo guardar la partida.', pierde: 'Si cerrás ahora, se pierde lo que pasó desde el último guardado.', volver: 'Volver al juego', cerrar: 'Cerrar igual' },
+  en: { corto: 'The game crashed.', sigue: 'It will reopen from the last autosave.', abrir: 'Reopen', falla: "The game couldn't be saved.", pierde: 'If you close now, you will lose everything since the last save.', volver: 'Back to the game', cerrar: 'Close anyway' },
+  pt: { corto: 'O jogo travou.', sigue: 'Ele será reaberto a partir do último salvamento automático.', abrir: 'Reabrir', falla: 'Não foi possível salvar o jogo.', pierde: 'Se você fechar agora, perderá o que aconteceu desde o último salvamento.', volver: 'Voltar ao jogo', cerrar: 'Fechar mesmo assim' },
+  zh: { corto: '游戏意外中断。', sigue: '将从最近的自动存档重新打开。', abrir: '重新打开', falla: '无法保存游戏。', pierde: '如果现在关闭，上次保存之后的进度将会丢失。', volver: '返回游戏', cerrar: '仍然关闭' },
+};
+let idioma = null;                                                     // el elegido en Opciones: lo cuenta la página (puente.cjs)
+const aviso = () => AVISOS[idioma ?? app.getPreferredSystemLanguages()[0]?.slice(0, 2)] ?? AVISOS[idioma ? 'es' : 'en'];
+
 let ventana = null, cerrando = false, cargado = false;
 const archivoVentana = () => path.join(app.getPath('userData'), 'ventana.json');
 function leerVentana() {
@@ -58,7 +68,8 @@ function abrir() {
   });
   web.on('render-process-gone', (_, d) => {
     if (cerrando || d.reason === 'clean-exit') return;
-    dialog.showMessageBoxSync(ventana, { type: 'error', title: 'Wildmote', message: 'El juego se cortó.', detail: 'Se abre de nuevo con el último guardado automático.', buttons: ['Abrir de nuevo'] });
+    const a = aviso();
+    dialog.showMessageBoxSync(ventana, { type: 'error', title: 'Wildmote', message: a.corto, detail: a.sigue, buttons: [a.abrir] });
     web.reload();
   });
   // Cerrar: primero se guarda. Si no se pudo, decide quien juega.
@@ -68,7 +79,7 @@ function abrir() {
     if (cerrando) return;
     cerrando = true; recordarVentana();
     if (cargado && !await guardarAntes()) {
-      const r = dialog.showMessageBoxSync(ventana, { type: 'warning', title: 'Wildmote', message: 'No se pudo guardar la partida.', detail: 'Si cerrás ahora, se pierde lo que pasó desde el último guardado.', buttons: ['Volver al juego', 'Cerrar igual'], defaultId: 0, cancelId: 0 });
+      const a = aviso(), r = dialog.showMessageBoxSync(ventana, { type: 'warning', title: 'Wildmote', message: a.falla, detail: a.pierde, buttons: [a.volver, a.cerrar], defaultId: 0, cancelId: 0 });
       if (r === 0) { cerrando = false; return; }
     }
     await partidas.terminar();
@@ -103,6 +114,7 @@ else {
     ipcMain.on('pantalla:estado', e => { e.returnValue = ventana.isFullScreen(); });
     ipcMain.on('pantalla:cambiar', pantallaCompleta);
     ipcMain.on('carpeta', () => shell.openPath(partidas.carpeta()));
+    ipcMain.on('idioma', (_, id) => { idioma = String(id).slice(0, 2); });
     ipcMain.on('salir', () => ventana.close());
     abrir();
   });

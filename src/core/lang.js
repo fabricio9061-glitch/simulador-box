@@ -74,6 +74,15 @@ const ARTS = {
   un: { en: 'a ', pt: 'um ', zh: '一个' }, una: { en: 'a ', pt: 'uma ', zh: '一个' }, ese: { en: 'that ', pt: 'esse ', zh: '那个' }, esa: { en: 'that ', pt: 'essa ', zh: '那个' },
   este: { en: 'this ', pt: 'este ', zh: '这个' }, esta: { en: 'this ', pt: 'esta ', zh: '这个' },
 };
+// «el rey Tomás», «Gobernadora Ana»: un cargo con el nombre de una persona.
+const TITLES = { rey: { en: 'King', pt: 'rei', zh: '国王' }, reina: { en: 'Queen', pt: 'rainha', zh: '女王' }, gobernador: { en: 'Governor', pt: 'governador', zh: '总督' }, gobernadora: { en: 'Governor', pt: 'governadora', zh: '总督' }, líder: { en: 'Leader', pt: 'líder', zh: '首领' } };
+const TITLED = /^(?:([Ee]l|[Ll]a) )?([Rr]ey|[Rr]eina|[Gg]obernadora?|[Ll]íder) ((\p{Lu}\p{L}*)(?: \p{Lu}\p{L}*)*)$/u;
+function titled(s) {
+  const m = TITLED.exec(s); if (!m || !names.has(m[4])) return null;
+  const word = TITLES[m[2].toLowerCase()][lang];
+  if (lang === 'pt') return likeFirst(s, `${m[1] ? ARTS[m[1].toLowerCase()].pt : ''}${word} ${m[3]}`);
+  return lang === 'zh' ? word + m[3] : `${word} ${m[3]}`;                   // en inglés va sin artículo y siempre con mayúscula
+}
 // ¿El texto calza en el molde? Devuelve lo que va en cada hueco, siempre lo más corto. A mano y no con una expresión regular:
 // con cinco o seis huecos seguidos, una regular que no calza prueba todas las combinaciones y congela el juego.
 function fit(t, s) {
@@ -84,7 +93,7 @@ function fit(t, s) {
   got.push(s.slice(at, z)); return got;
 }
 const weigh = s => { let n = 0; for (const m of s.matchAll(WORD)) n += /^\p{Lu}/u.test(m[0]) ? 0.3 : m[0].length; return n; };   // cuánto queda en español; un nombre propio casi no cuenta
-const zhDots = s => (lang === 'zh' ? s.replace(/, */g, '，').replace(/\. *$/g, '。').replace(/\. +/g, '。').replace(/; */g, '；').replace(/: */g, '：') : s);
+const zhDots = s => (lang === 'zh' ? s.replace(/,(?!\d) */g, '，').replace(/\. *$/g, '。').replace(/\. +/g, '。').replace(/; */g, '；').replace(/: */g, '：') : s);
 
 function fill(t, m, depth) {
   let miss = 0; const got = {};                                          // un molde de una sola palabra («los {0}») no se traga una lista entera
@@ -93,10 +102,11 @@ function fill(t, m, depth) {
     if ((glued || before) && SUFFIX.test(v)) { got[n] = !v || lang === 'zh' ? '' : lang === 'en' ? (/s$/.test(v) ? 's' : '') : v === 'es' ? 's' : v; continue; }
     if ((glued && L.test(v[0])) || (before && L.test(v.slice(-1)))) return null;
     if (!t.out.includes(`{${n}}`)) continue;
+    if (i === t.slots.length - 1 && /[^.][.:,;]$/.test(v) && !t.lits.at(-1) && !t.out.endsWith(`{${n}}`)) return null;   // el punto del final es de la frase, no de lo que se completa: se prueba de nuevo sin él
     const r = solve(v, depth + 1); miss += r[1] + (v.includes(' · ') || /[^.][.!?] /.test(v) || (t.size < 5 && / y |, |[.,;:]$/.test(v)) ? 0.5 : 0); got[n] = lang === 'zh' ? r[0].trim() : r[0];
   }
   const out = t.out.replace(/\{(\d+)\}/g, (_, n) => got[n] ?? '');
-  if (lang === 'en') return [out.replace(/\b([Aa]) (?=[aeio](?!ne\b))/g, '$1n '), miss];   // «a {0}» con elefante: «an elephant»
+  if (lang === 'en') return [out.replace(/(?<!\p{L})([Aa]) (?=[aeio](?!ne\b))/gu, '$1n '), miss];   // «a {0}» con elefante: «an elephant»
   return [lang === 'pt' ? out.replace(/(^| )(de|em|por) (os?|as?) (?=\p{L}{3})/gu, (_, b, p, a) => b + { de: 'd', em: 'n', por: 'pel' }[p] + a + ' ') : out, miss];   // «medo de {0}» con «os leões»: «dos leões»
 }
 function byTemplate(s, depth) {
@@ -115,7 +125,7 @@ function byTemplate(s, depth) {
   if (best?.[1] !== 0) test(loose);
   return best;
 }
-const CUTS = [/([.!?…] +)/, /( · )/, /(; )/, /(: )/, /( \(|\) ?)/, /(, )/, /( → | \+ | — )/, /( y | e )/];
+const CUTS = [/([.!?…] +)/, /(\s·\s)/, /(; )/, /(: )/, /( \(|\) ?)/, /(, )/, /( → | \+ | — )/, /( y | e )/];
 const AND = { en: ' and ', pt: ' e ', zh: '和' };
 function byParts(s, depth) {
   let best = null;
@@ -134,7 +144,7 @@ function byParts(s, depth) {
 // Devuelve [traducción, cuánto quedó sin traducir].
 function solve(s, depth = 0) {
   if (!s || !L.test(s)) return [zhDots(s), 0];
-  const had = cache.get(s); if (had) return had;
+  const had = cache.get(s); if (had && (!had[1] || had[2] <= depth)) return had;   // lo que muy adentro de otra frase salió a medias (a esa hondura ya no se busca), afuera se vuelve a probar
   const of = /^(\d+) de (\d+)$/.exec(s); if (of) return [of[1] + (lang === 'zh' ? '/' : lang === 'en' ? ' of ' : ' de ') + of[2], 0];   // «12 de 80»: en chino, el orden de siempre daría vuelta la cuenta
   const m = /^([\s·,;:.)»(«"“¡¿]*)([\s\S]*?)([\s·,;:.(«)»"”]*)$/.exec(s);
   let r = null;
@@ -145,7 +155,9 @@ function solve(s, depth = 0) {
     if (!k || (a === '' && z === '' && r)) continue;
     let q = null;
     const key = k.replace(/\s+/g, ' ');
+    const who = titled(key);
     if (names.has(key)) q = [k, 0];
+    else if (who) q = [who, 0];
     else if (dict.has(key)) q = [dict.get(key), 0];
     else if (dict.has(flip(key)) && !names.has(flip(key))) q = [likeFirst(key, dict.get(flip(key))), 0];
     else if (depth < 7) {
@@ -156,6 +168,8 @@ function solve(s, depth = 0) {
     if ((!q || q[1] > 0.1) && depth < 7) {                               // «los girasoles», «esa vaca»: el artículo aparte (una lista ya resuelta por partes no: cada uno lleva el suyo)
       const art = /^(el|la|los|las|un|una|ese|esa|este|esta) (\p{Ll}[^.,:;·]*)$/iu.exec(key), r2 = art && ARTS[art[1].toLowerCase()][lang], rest = r2 != null && solve(art[2], depth + 1);
       const num = /^(<?[\d.,]+) (\p{Ll}[^.,:;·]*)$/u.exec(key), what = num && solve(num[2], depth + 1);   // «45 bayas»
+      const tail = /^(\p{L}[^\d.,:;·]*) ([\d.,]+%?)$/u.exec(key), word = tail && (dict.get(tail[1]) ?? dict.get(flip(tail[1])));   // «Guerras 1»
+      if (word) q = [likeFirst(key, word) + ' ' + tail[2], 0];
       if (what?.[1] === 0) q = [num[1] + (lang === 'zh' ? '' : ' ') + what[0], 0];
       if (rest && rest[1] === 0) q = [likeFirst(key, (r2 === 'a ' && /^[aeiou]/i.test(rest[0]) ? 'an ' : r2) + rest[0]), 0];
     }
@@ -164,7 +178,7 @@ function solve(s, depth = 0) {
   }
   if (lang === 'zh' && r[1] < 1) r = [zhDots(r[0]), r[1]];
   if (cache.size > 30000) cache.clear();
-  cache.set(s, r); return r;
+  r[2] = depth; cache.set(s, r); return r;
 }
 // Traduce un texto. Lo que no conoce lo deja en español.
 export function tr(s) {

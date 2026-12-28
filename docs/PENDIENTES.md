@@ -356,6 +356,6 @@ Ninguna está pedida; sirven para proponer si el dueño pregunta qué sigue:
 ## Idiomas: qué falta probar (v476)
 
 - Inglés, portugués de Brasil y chino simplificado los eligió la IA; el dueño los puede cambiar. Antes de Steam conviene que los lea alguien que hable cada uno: son traducciones de la IA.
-- Se probaron unas 8.500 frases salidas de tres islas por 4 días. No se miraron en pantalla las fichas de pueblos grandes, reinos y guerras, ni todos los avisos: puede quedar alguna frase suelta en español. Se ven jugando con `?faltan` (`__faltan` en la consola).
-- Siguen en español los avisos propios del programa de Windows (`escritorio/principal.cjs`), los nombres de reinos y los sonidos («¡Cuac!»).
+- Se probaron unas 8.500 frases salidas de tres islas por 4 días. La ficha de reinos se miró en pantalla con tres reinos, una guerra y una alianza puestas a mano (v513); las rebeliones, herencias, juicios y viajes solo se revisaron como lista de frases. Falta mirar la ficha de un pueblo grande: puede quedar alguna frase suelta en español. Se ven jugando con `?faltan` (`__faltan` en la consola).
+- Siguen en español, a propósito, los nombres de personas y los sonidos («¡Cuac!»). Los avisos del programa de Windows (v513) se probaron con el programa armado para Linux; falta verlos en Windows, y el .zip entregado es anterior.
 - Leones, lombrices y comida (v479): vistas en pantalla las fichas de los tres idiomas en 2026, 11 y 777; los avisos y las fichas de mata y de frutal solo se revisaron en la lista de frases. Un aldeano llamado León en una partida de antes se ve «Lion» en los otros idiomas (los nuevos se llaman Leonel).

@@ -55,10 +55,12 @@ ver(await p.evaluate(() => __sb.clock.tick) >= tick, 'Continuar sigue donde qued
 await p.keyboard.press('Escape'); await p.click('[data-go=options]'); await p.click('[data-tab=game]'); await p.fill('#mrename', 'Otro nombre'); await p.waitForTimeout(500);
 ver((await lee('ficha.json')).name === 'Otro nombre', 'cambiar el nombre llega al archivo');
 // Un disco que no deja escribir: el programa avisa y, si se elige volver, no se cierra.
-await a.evaluate(({ dialog }) => { globalThis.avisos = 0; dialog.showMessageBoxSync = () => { globalThis.avisos++; return 0; }; });
+await a.evaluate(({ dialog }) => { globalThis.avisos = 0; dialog.showMessageBoxSync = (_, o) => { globalThis.avisos++; globalThis.dice = o.message; return 0; }; });
 await a.evaluate(() => { const fs = process.getBuiltinModule('node:fs/promises'); globalThis.abre = fs.open; fs.open = async () => { throw Object.assign(new Error('lleno'), { code: 'ENOSPC' }); }; });
 await a.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close()); await p.waitForTimeout(2500);
 ver(await a.evaluate(() => globalThis.avisos) === 1 && await p.evaluate(() => __sb.playing), 'si no se puede guardar, avisa y deja volver al juego');
+await p.evaluate(() => { document.documentElement.lang = 'zh-CN'; }); await p.waitForTimeout(200); await a.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close()); await p.waitForTimeout(2500);
+ver(await a.evaluate(() => globalThis.dice) === '无法保存游戏。', 'el aviso sale en el idioma del juego');
 await a.evaluate(() => { process.getBuiltinModule('node:fs/promises').open = globalThis.abre; });
 await p.keyboard.press('Escape'); await p.click('[data-go=exit]'); await p.waitForSelector('.mhome'); await p.click('[data-go=worlds]');
 await p.click(`[data-go="sure:${id}"]`); await p.click(`[data-go="delete:${id}"]`); await p.waitForSelector('.mhome');
