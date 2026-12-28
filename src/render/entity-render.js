@@ -403,7 +403,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       pose = f === 0 ? 'stepA' : f === 2 ? 'stepB' : 'stand';
       bob = hd && species === 'human' ? 0 : f % 2 ? 0 : -1; frame = f === 0 ? 1 : f === 2 ? 3 : 0;
     } else blink = (timeMs + phase) % 3200 < 140;                             // parpadeo
-    const swims = !!mover?.swim && species !== 'human' && !carcass && !air && hasBody(species);   // lo agarró el agua: nada con el lomo y la cabeza afuera
+    const swims = !carcass && !air && (species === 'human' ? (mover?.swim > 1 || brain?.over != null) && brain?.canoe == null && !brain?.job?.aboard : !!mover?.swim && hasBody(species));   // lo agarró el agua: nada con el lomo y la cabeza afuera
     if (brain?.sw && swims) { drawOtter(ctx, brain, { x: cx, y: floor, rx, ry, U: TILE * cam.z, p: PIXEL * cam.z * 0.5 * BODY * shrink * 0.95, ms: timeMs, color: look.color, pick: e === selected, run: brain.job?.phase === 'chase' }); continue; }   // la nutria nadando, desde arriba
     let sc = scale, drop = 0, shade = null;                                   // sc: lo que mide un punto del lienzo (las serpientes se pintan con el punto más fino); drop: cuántos sobresalen por debajo de los pies
     let img, dw, dh, iw, ih;                                                  // dw, dh: medida del animal; iw, ih: del lienzo que se dibuja
@@ -437,7 +437,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     p.face = p0.face;
     const u = hd ? scale * 2 : scale, headTop = hd ? by - dh + 3 * scale : by - dh;   // medida para casco y corona
     if (swims) {                                                          // lo que está bajo el agua no se ve, y alrededor se abren unas ondas cortadas
-      const cut = Math.round(swimCut(species, shrink) * (hd ? 1 : 0.7)), n = img.height - cut - (drop ? 1 : 0), w0 = dw * 0.36, k = Math.floor(timeMs / 220 + e) % 4;
+      const cut = species === 'human' ? Math.round((young ? 9 : 13) * (hd ? 1 : 0.5)) : Math.round(swimCut(species, shrink) * (hd ? 1 : 0.7)), n = img.height - cut - (drop ? 1 : 0), w0 = dw * 0.36, k = Math.floor(timeMs / 220 + e) % 4;
       const wave = (dx, dy, len, a) => { ctx.fillStyle = `rgba(214,236,246,${a})`; ctx.fillRect(Math.round(cx + p.face * dx), Math.round(by + dy * scale), Math.round(len), Math.ceil(scale)); };
       wave(-w0 * 1.25 - k * scale, -1, w0 * 0.5, 0.3); wave(w0 * 0.7 + (3 - k) * scale, -1, w0 * 0.45, 0.35);
       ctx.save(); ctx.translate(cx, by); if (p.face < 0) ctx.scale(-1, 1);
@@ -853,6 +853,7 @@ function drawBoat(ctx, cam, p, boat, timeMs, picked, color, hull = false) {
   }
   ctx.save(); ctx.translate(Math.round(cx), Math.round(wy + rock));
   if (p.face < 0) ctx.scale(-1, 1);
+  if (boat.sway > 0) ctx.rotate(Math.sin(timeMs / 95) * 0.13 * boat.sway);       // lo chocó un tiburón (world/shark-boat.js)
   if (hull) {                                                                    // solo el costado, por delante de los que van a bordo
     const c = build(art.c, cam.z, picked), k = c.width / (art.c.width + 2), y0 = art.ay - 10;
     ctx.drawImage(c, 0, (y0 + 1) * k, c.width, c.height - (y0 + 1) * k, (-art.ax - 1) * S, -10 * S, (art.c.width + 2) * S, (art.c.height + 1 - y0) * S); ctx.restore(); return;

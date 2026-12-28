@@ -208,6 +208,7 @@ import { movementSystem } from './systems/movement.js';
 import { keepApart } from './world/bodies-apart.js';
 import { dietText, dietOf, idOf } from './ai/diet.js';
 import { socialTick, humanTasteText } from './ai/social.js';
+import { overboard } from './world/shark-boat.js?v=534';
 import { terrainChanged, ecsSwim } from './world/flood.js';
 import { giveHand, onItsFeet } from './world/turtle-hand.js?v=534';
 import { ecsOut, landedOn } from './world/anywhere.js';
@@ -804,7 +805,7 @@ function* worldStep() {
   yield;
   yield* parts(aiSystem, sim);
   yield LAST;
-  movementSystem(world, grid, tick); keepApart(world, grid, tick); ecsSwim(world, grid, tick); ecsOut(world, grid, tick);
+  movementSystem(world, grid, tick); keepApart(world, grid, tick); overboard(world, grid, tick); ecsSwim(world, grid, tick); ecsOut(world, grid, tick);
   airTick(world, grid, rng, tick, held?.up ? held.o : null);     // los que están en el aire: en la mano, en un tornado o cayendo
   whalingSystem(world, grid, village, rng, tick);                // las ballenas varadas y el barco ballenero (world/whaling.js)
   driftSystem(grid, rng, tick);                                  // los troncos que trae el mar a la isla de hielo (world/ice-folk.js)
@@ -833,7 +834,7 @@ function* arenaStep(tick) {
   fightGrid(grid); vegetationSystem(grid, tick);
   yield LAST;
   arenaSystem(world, grid, rng, tick); arrowSystem(world, grid, tick);
-  ecsSwim(world, grid, tick); ecsOut(world, grid, tick); airTick(world, grid, rng, tick, held?.up ? held.o : null);
+  overboard(world, grid, tick); ecsSwim(world, grid, tick); ecsOut(world, grid, tick); airTick(world, grid, rng, tick, held?.up ? held.o : null);
   { const n = balanceTick(world, grid); if (n) toast(`La balanza se llevó a la mitad: ${takenText(n)}`, 3500); }
   deathSystem(world, tick, stats);
 }
