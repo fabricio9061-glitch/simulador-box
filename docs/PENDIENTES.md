@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v550 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v551 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -41,6 +41,7 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 
 - **Los partos que se ven (v548), lo que no se probó:** un celular de verdad y una compu con placa. Medido 16 días sin aldeanos en 2026, 11 y 777, una corrida por isla: sin errores, ninguna especie grande se perdió y quedaron parecidas a antes (la 2026 se midió también con la versión anterior). En la 777 murió de hambre una elefanta adulta que no estaba preñada: falta ver por qué. Se filmaron de cerca los partos de vaca, elefanta, leona, cerda, gorila, oveja, loba, perra, una reina, mona, osa hormiguera, ballena, orca, tiburón, foca, nutria marina, perezosa, eriza y osa polar. Del murciélago, el topo y el escorpión no se ve nada: nacen adentro de su cueva o su nido.
 - **Seguir la pelea cuando huyen (v546), lo que no se probó:** un celular de verdad, y las criaturas chicas (cangrejos, erizos) persiguiendo. 10 hombres contra un gorila, 13 veces a x1: de 3 minutos y medio a 6, siempre hasta el último. Con 20 espadachines contra 20 arqueros, 80 peleas sin que ninguna quedara trabada. Falta que el dueño diga si le parece larga.
+- **Menú nuevo (v551), lo que no se probó:** un celular de verdad (se miró con pantallas de 360 y 390 de ancho y con el celular acostado), sobre todo el buscador de Vida con el teclado abierto, y una partida con muchos pueblos (el botón del costado pasa de a uno). **Preguntarle al dueño** si extraña el botón Mover.
 - **Revivir (v544), lo que no se probó:** un celular de verdad, y a un rey con otro ya coronado durante muchos días. Se probó en 2026, 11 y 777 matando y reviviendo a uno de cada especie (todos siguen su vida), a quien mandaba desde su tumba y después de guardar y abrir. Los insectos, el que se tragaron entero y el tiburón no dejan cuerpo, así que no se los puede traer.
 - **Partidas de antes (v540), lo que no se probó:** un celular de verdad, el programa de Windows y una partida de muchos años con un pueblo grande. Se guardó con la v488 (semilla 2026), la v534 (777) y la v536 (11), con 14 personas en dos reinos y dos días jugados, y se abrió desde «Mis mundos»: misma gente, casas y animales (a la v488 le llegan los gorilas, a propósito), siguió medio día, se guardó y se volvió a abrir.
 - **Bendición y maldición (v536), lo que no se probó:** un celular de verdad y partidas largas con muchos marcados a la vez. Se probó en 2026, 11 y 777 marcando a todas las especies: los suyos se dan cuenta en uno a tres días.

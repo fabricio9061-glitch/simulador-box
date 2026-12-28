@@ -150,12 +150,14 @@ export const ROLES = [
   { id: 'water', label: 'Agua' },
   { id: 'birds', label: 'Aves' },
   { id: 'small', label: 'Bichos' },
-  { id: 'nature', label: 'Nidos y flores' },                    // no son animales: van solo en su sección (y al buscarlos)
+  { id: 'nature', label: 'Nidos y flores' },                    // no son animales: van en su propio grupo, al final
 ];
 // Grupos de las otras pestañas. Una herramienta nueva que no esté acá cae en el último.
 const PACKS = {
   terrain: [['Relieve', 'raise lower'], ['Verdes', 'wet cherry jungle savanna'], ['Secos', 'dry desert waste'], ['Hielo', 'frost icesea iceisle']],
-  god: [['Criaturas', 'hand whisper bless curse revive plague balance'], ['Cielo', 'rain sun bolt tornado'], ['Elementos', 'water wave fire lava quake volcano erupt'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
+  build: [['Campos y caminos', 'farm pile road erase'], ['Muros', 'fence palisade wall gate'], ['Casas', 'hut barracks healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press']],
+  view: [['Cámara', 'fit follow'], ['El mundo', 'sum annals'], ['En el mapa', 'smell heat signs shaders'], ['Pantalla', 'min']],
+  god: [['Criaturas', 'hand whisper bless curse revive plague balance'], ['Cielo', 'rain sun bolt tornado'], ['Elementos', 'water wave fire lava volcano erupt quake'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
 };
 export const CATS = [
   { id: 'terrain', label: 'Terreno', brush: true },
@@ -288,17 +290,18 @@ const TIPS = {
   termite: 'Termitas: una pareja que recién perdió las alas. Se buscan, cavan juntas y fundan un termitero, donde van a ser la reina y el rey',
   mound: 'Termitero: una torre de barro con su reina, su rey, obreras y soldados. Cortan pasto seco de noche, arreglan la torre y la defienden',
 };
-const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}${t.id === 'human' ? ' key' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
-const TAB_ICON = { move: 'move', terrain: 'raise', build: 'fence', life: null, civ: 'hall', god: 'divine', view: 'view' };
-const TAB_TIP = { move: 'Mové la cámara y tocá aldeanos, animales o edificios para ver su ficha', terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, mar helado, sequía, desierto y tierra radiactiva', god: 'Agarrar criaturas con la mano, rayos, tornados, lluvia, sol, agua, fuego, lava, terremotos, la bendición y la maldición, revivir, la peste, la balanza, bombas, meteoritos y volcanes',
+// Con el dedo, cómo se usan los que no son «tocá el mapa».
+const HOW = { hand: 'Agarrá una criatura y arrastrala', whisper: 'Tocá a alguien para hablarle' };
+const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
+const TAB_ICON = { terrain: 'raise', build: 'fence', life: null, civ: 'hall', god: 'divine', view: 'view' };
+const TAB_TIP = { terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, mar helado, sequía, desierto y tierra radiactiva', god: 'Agarrar criaturas con la mano, rayos, tornados, lluvia, sol, agua, fuego, lava, terremotos, la bendición y la maldición, revivir, la peste, la balanza, bombas, meteoritos y volcanes',
   build: 'Granjas, chozas, cercas, muros y más, y para qué pueblo son', life: 'Todas las especies, ordenadas por grupos: elegí un grupo o buscá por nombre', civ: 'Las aldeas, los reinos y los planos de lo que construyen',
   view: 'Cámara, seguir, resumen, olores, carteles, shaders e interfaz mínima' };
-// Pestañas de botones (ui.viewButtons, según su cat) y no de herramientas, con su renglón de arriba.
-const BUTTONS = { civ: 'Mirá cómo les va a los pueblos', view: 'Elegí qué ver en el mapa' };
+const BUTTONS = new Set(['civ', 'view']);                           // pestañas de botones (ui.viewButtons, según su cat) y no de herramientas
 const BRUSHES = [1, 3, 6, 10];
 const PHONE = matchMedia('(max-width:700px),(max-height:520px)');   // celular (vertical u horizontal)
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-// Un grupo de fichas en dos filas. El nombre se ve solo con el cajón agrandado.
+// Un grupo de fichas en dos filas. Los nombres (el del grupo y el de cada ficha) se ven solo con el cajón agrandado.
 const pack = (name, html) => html ? `<div class="pack" role="group"${name ? ` aria-label="${name}"` : ''}>${name ? `<b class="pn">${name}</b>` : ''}${html}</div>` : '';
 const packsOf = (cat, list, draw) => {
   const groups = PACKS[cat];
@@ -308,16 +311,19 @@ const packsOf = (cat, list, draw) => {
   return groups.map((g, i) => pack(g[0], list.filter(t => at(t) === i).sort((a, b) => place(a) - place(b)).map(draw).join(''))).join('');
 };
 
-// Interfaz de herramientas: dock chico abajo al centro (Mover, Terreno, Vida, Civilizaciones, Divinidad, Ver) y un cajón con las fichas
-// que sube solo cuando se abre una pestaña. La velocidad va arriba, junto al reloj (ui.speedEl).
-// ui = { onPick(tool), icons, brushValue(), onBrush(v), speeds, speed, onSpeed(s), viewButtons, speedEl, infoEl }
+// Interfaz de herramientas (v551): una barra abajo con las pestañas asomadas arriba (Terreno, Construir, Vida, Civilizaciones, Divinidad, Ver).
+// Al tocar una se abre el cajón: a la izquierda cerrar y agrandar, y después las fichas, solo el dibujo, en dos filas por grupos.
+// Afuera de la barra, en el borde izquierdo de la pantalla (ui.sideEl), el pincel y lo que tenés en la mano, con una cruz para soltarlo.
+// Todo el menú se baja arrastrándolo (o tocando la manija) y queda solo la manija; con lo que tenías en la mano se sigue.
+// La velocidad va arriba, junto al reloj (ui.speedEl).
+// ui = { onPick(tool), icons, brushValue(), onBrush(v), speeds, speed, onSpeed(s), viewButtons, speedEl, infoEl, sideEl }
 export function buildPanel(el, ui) {
-  let tab = null, tool = TOOLS[0], speed = ui.speed, lastSpeed = speed || 1, role = 'all', query = '';
+  let tab = null, tool = TOOLS[0], speed = ui.speed, lastSpeed = speed || 1, role = 'all', query = '', down = false;   // down: el menú entero bajado, solo queda la manija
   const $ = s => el.querySelector(s);
-  el.innerHTML = `<div class="drawer" id="drawer" hidden></div><div class="held" hidden></div><div class="dock" role="tablist"></div>`;
+  el.innerHTML = `<div class="dock" role="tablist"></div><div class="base"><button class="grab"><i></i></button><div class="drawer" id="drawer" hidden></div></div>`;
   let hidden = [];
-  const docks = () => ['move', 'terrain', 'build', 'life', 'civ', 'god', 'view'].filter(id => !hidden.includes(id));
-  const label = id => id === 'move' ? 'Mover' : CATS.find(c => c.id === id).label;
+  const docks = () => ['terrain', 'build', 'life', 'civ', 'god', 'view'].filter(id => !hidden.includes(id));
+  const label = id => CATS.find(c => c.id === id).label;
   const drawDock = () => {
     $('.dock').innerHTML = docks().map(id => `<button class="dk" role="tab" data-c="${id}" data-tip="${TAB_TIP[id]}" aria-label="${label(id)}"><img src="${TAB_ICON[id] ? landIcon(TAB_ICON[id]) ?? townIcon(TAB_ICON[id]) : ui.icons.cow}" alt=""><span>${label(id)}</span></button>`).join('');
     sync();
@@ -336,38 +342,34 @@ export function buildPanel(el, ui) {
     const b = e.target.closest('[data-s]'); if (!b) return; const s = +b.dataset.s; setSpeed(s === 0 && !speed ? lastSpeed : s);
   });
 
-  // Lo que tenés en la mano, con el cajón cerrado: qué es, cómo se usa (o el tamaño del pincel) y una cruz para soltarlo.
   // Un solo botón de pincel: el punto blanco es su tamaño y cada toque pasa al siguiente (después del más grande, vuelve al más chico).
   const nearBrush = () => BRUSHES.reduce((a, n) => Math.abs(n - ui.brushValue()) < Math.abs(a - ui.brushValue()) ? n : a, BRUSHES[0]);
-  const brushes = () => '<button class="bsz" data-brush><i></i></button>';
   const TOUCH = matchMedia('(pointer:coarse)');
-  // Construir: para qué pueblo es la obra. En el cajón, una ficha por pueblo con su color; con el cajón cerrado, un botón que pasa al siguiente.
-  const chip = t => `<button class="fchip town" data-town="${t.id}"><i style="background:${t.color}"></i><span>${t.name}</span></button>`;
-  const townChips = again => { const { list } = ui.towns?.(again) ?? {}; return `${list?.length ? `<span class="flab">Para</span>${list.map(chip).join('')}` : ''}${ui.instant?.() ? '<span class="flab now">Aparece al instante</span>' : ''}`; };
-  const syncTowns = () => { const now = ui.towns?.().now; el.querySelectorAll('.filters [data-town]').forEach(b => b.setAttribute('aria-selected', +b.dataset.town === now)); };
-  const syncHeld = () => {
-    const h = $('.held'), on = tool.id !== 'move' && !tab, T = on && tool.cat === 'build' && !tool.erase ? ui.towns?.() : null, mine = T?.list.find(t => t.id === T.now), key = `${tool.id}${T ? `|${T.now}|${T.list.length}` : ''}`;
-    if (on && h.dataset.for !== key) {
-      h.dataset.for = key;
-      const brush = tool.brush || tool.zone, how = tool.cat === 'life' ? 'el mapa para soltar' : tool.id === 'hand' ? null : 'el mapa para usar';
-      h.innerHTML = `<img src="${art(tool, ui.icons)}" alt=""><span class="hn"><b>${tool.label}</b>${brush ? '' : `<small>${tool.id === 'whisper' ? TOUCH.matches ? 'Tocá a alguien para hablarle' : 'Hacé clic en alguien para hablarle' : how ? `${TOUCH.matches ? 'Tocá' : 'Hacé clic en'} ${how}` : 'Agarrá una criatura y arrastrala'}</small>`}</span>${brush ? `<span class="hb">${brushes()}</span>` : ''}${mine ? `<button class="fchip town on" data-nexttown${T.list.length < 2 ? ' disabled' : ' title="Cambiar de pueblo"'}><i style="background:${mine.color}"></i><small>Para</small><span>${mine.name}</span></button>` : ''}<button class="hx" data-drop aria-label="Dejar ${tool.label}" title="Dejar (Esc)">×</button>`;
+  // El costado: de arriba a abajo, el pincel (si lo que usás tiene tamaño), para qué pueblo es la obra (cada toque pasa al siguiente) y lo que tenés en la mano.
+  const side = ui.sideEl; let sideKey = '';
+  const sized = t => !!(t.brush || t.erase || (t.zone && t.zone !== 'pile'));
+  const syncSide = () => {
+    const on = tool.id !== 'move', open = down ? null : tab, build = open === 'build' || (on && tool.cat === 'build' && !tool.erase), T = build ? ui.towns?.() : null, mine = T?.list.find(t => t.id === T.now);
+    const brush = open === 'terrain' || (on && sized(tool)), now = build && ui.instant?.(), key = `${tool.id}|${brush}|${mine ? `${mine.id}${mine.name}${mine.color}${T.list.length}` : ''}|${now}`;
+    if (key !== sideKey) {
+      sideKey = key;
+      side.innerHTML = `${brush ? '<button class="sbox bsz" data-brush><i></i></button>' : ''}${mine ? `<button class="sbox stown" data-nexttown${T.list.length < 2 ? ' disabled' : ' title="Cambiar de pueblo"'}><i style="background:${mine.color}"></i><small>Para</small><b>${mine.name}</b></button>` : ''}${on ? `<div class="sbox hand"><img src="${art(tool, ui.icons)}" alt=""><b>${tool.label}</b>${now && tool.cat === 'build' && !tool.erase ? '<small>Al instante</small>' : ''}<button class="hx" data-drop aria-label="Dejar ${tool.label}" title="Dejar (Esc)"><img src="${iconURL('drop')}" alt=""></button></div>` : ''}`;
       syncBrush();
     }
-    if (!on) delete h.dataset.for;
-    h.hidden = !on;
-    document.body.classList.toggle('holding', on); document.body.classList.toggle('talking', on && tool.id === 'whisper');   // con el Susurro la ficha no se esconde: ahí están las ideas
+    side.hidden = !side.firstChild;
+    document.body.classList.toggle('holding', on && !open); document.body.classList.toggle('talking', on && !open && tool.id === 'whisper');   // con el Susurro la ficha no se esconde: ahí están las ideas
   };
   const sync = () => {
-    syncHeld();
+    syncSide();
     el.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === tool.id));
     el.querySelectorAll('[data-c]').forEach(b => {
-      const c = b.dataset.c, on = c === 'move' ? tool.id === 'move' && !tab : c === tab;
-      b.setAttribute('aria-selected', on); b.classList.toggle('has', c !== 'move' && tool.cat === c);   // puntito: la herramienta elegida es de esa pestaña
+      const c = b.dataset.c;
+      b.setAttribute('aria-selected', c === tab); b.classList.toggle('has', tool.cat === c);   // puntito: la herramienta elegida es de esa pestaña
     });
   };
   const lifeTiles = () => {
     const q = norm(query.trim());
-    const list = TOOLS.filter(t => t.cat === 'life' && (q ? norm(t.label).includes(q) : role === 'all' ? t.role !== 'nature' : t.role === role));
+    const list = TOOLS.filter(t => t.cat === 'life' && (q ? norm(t.label).includes(q) : role === 'all' || t.role === role));
     const draw = t => tile(t, ui.icons, ui.lockOf?.(t.id));
     if (q || role !== 'all') return pack('', list.map(draw).join(''));
     return ROLES.map(r => pack(r.label, list.filter(t => t.role === r.id).map(draw).join(''))).join('');
@@ -382,33 +384,27 @@ export function buildPanel(el, ui) {
   };
   const fillLife = () => {
     const html = lifeTiles(), d = $('#drawer');
-    d.querySelector('.tiles').classList.toggle('bare', role === 'all' && !query.trim());   // todas juntas: solo el dibujo (el nombre sale al señalarla, al elegirla y con el cajón agrandado)
     d.querySelector('.tiles').innerHTML = html; d.querySelector('.tiles').scrollTo(0, 0); syncStrip();
     d.querySelector('.empty').hidden = !!html;
     d.querySelectorAll('[data-r]').forEach(b => b.setAttribute('aria-selected', !query && b.dataset.r === role));
     sync();
   };
   // La misma tira de dos filas para todas las pestañas: se desliza con el dedo, la rueda o las flechas.
-  const strip = (html, big = ' big') => `<div class="strip"><button class="sarr" data-sarr="-1" aria-label="Ver los anteriores">‹</button><div class="tiles many packs${big}">${html}</div><button class="sarr" data-sarr="1" aria-label="Ver los que siguen">›</button></div>`;
+  const strip = (html, cls = '') => `<div class="strip"><button class="sarr" data-sarr="-1" aria-label="Ver los anteriores">‹</button><div class="tiles many${cls}">${html}</div><button class="sarr" data-sarr="1" aria-label="Ver los que siguen">›</button></div>`;
+  const viewTile = v => `<button class="tile" data-v="${v.id}" aria-pressed="${!!v.on?.()}" aria-label="${v.label}" data-tip="${v.tip ?? ''}"><img src="${landIcon(v.icon) ?? iconURL(v.icon)}" alt=""><span>${v.label}</span></button>`;
   const openTab = (id, again = false) => {                              // again: el mismo cajón, con algo nuevo
     if (hidden.includes(id)) id = null;
     tab = id;
-    const d = $('#drawer');
+    const d = $('#drawer'), tall = again && d.classList.contains('tall');
+    el.classList.toggle('open', !!id);
+    if (!again) { role = 'all'; query = ''; if (id === 'build') ui.towns?.(true); }
     if (!id) { d.hidden = true; d.innerHTML = ''; sync(); return; }
-    let body = '';
-    if (id === 'life') {
-      body = `<div class="filters"><label class="search"><svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true"><circle cx="5.5" cy="5.5" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 8.5l3 3" stroke="currentColor" stroke-width="1.6"/></svg><input id="find" placeholder="Buscar" enterkeyhint="search" autocomplete="off" autocorrect="off" aria-label="Buscar especie" value="${query}"></label>${
-        ROLES.map(r => `<button class="fchip" data-r="${r.id}">${r.label}</button>`).join('')}</div>
-        ${strip('', '')}<p class="empty" hidden>No hay ninguna especie con ese nombre</p>`;
-    } else if (BUTTONS[id]) {
-      body = `<div class="filters"><span class="flab">${BUTTONS[id]}</span></div>
-        ${strip(pack('', ui.viewButtons.filter(v => (v.cat ?? 'view') === id).map(v => `<button class="tile" data-v="${v.id}" aria-pressed="${!!v.on?.()}" aria-label="${v.label}" data-tip="${v.tip ?? ''}"><img src="${landIcon(v.icon) ?? iconURL(v.icon)}" alt=""><span>${v.label}</span></button>`).join('')))}`;
-    } else {
-      const list = TOOLS.filter(t => t.cat === id);
-      body = `<div class="filters">${CATS.find(c => c.id === id).brush ? `<span class="flab">Pincel</span>${brushes()}${id === 'build' ? townChips(!again) : ''}` : `<span class="flab">Elegí un poder y ${TOUCH.matches ? 'tocá' : 'hacé clic en'} el mapa</span>`}</div>
-        ${strip(packsOf(id, list, t => tile(t, ui.icons, ui.lockOf?.(t.id))))}`;
-    }
-    d.innerHTML = '<button class="grab" aria-label="Agrandar, achicar o cerrar el menú" title="Ver todas con su nombre, en dos filas, o cerrar"></button>' + body; d.hidden = false; d.classList.remove('tall');
+    // El buscador y los grupos de Vida se ven con el cajón agrandado; si no, todas las barras son iguales.
+    const top = id === 'life' ? `<div class="filters"><label class="search"><svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true"><circle cx="5.5" cy="5.5" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 8.5l3 3" stroke="currentColor" stroke-width="1.6"/></svg><input id="find" placeholder="Buscar" enterkeyhint="search" autocomplete="off" autocorrect="off" aria-label="Buscar especie" value="${query}"></label>${
+      ROLES.map(r => `<button class="fchip" data-r="${r.id}">${r.label}</button>`).join('')}</div>` : '';
+    const html = id === 'life' ? '' : BUTTONS.has(id) ? packsOf(id, ui.viewButtons.filter(v => (v.cat ?? 'view') === id), viewTile) : packsOf(id, TOOLS.filter(t => t.cat === id), t => tile(t, ui.icons, ui.lockOf?.(t.id)));
+    d.innerHTML = `<div class="ends"><button class="shut" data-shut aria-label="Cerrar el menú" title="Cerrar el menú"><img src="${iconURL('back')}" alt=""></button><button class="names" data-tall title="${id === 'life' ? 'Ver los nombres y buscar' : 'Ver los nombres'}" aria-label="${id === 'life' ? 'Ver los nombres y buscar' : 'Ver los nombres'}"><img src="${iconURL('names')}" alt=""></button></div>${top}${strip(html, id === 'life' ? ' beings' : '')}${id === 'life' ? '<p class="empty" hidden>No hay ninguna especie con ese nombre</p>' : ''}`;
+    d.hidden = false; setTall(tall);
     ui.onOpen?.();
     if (id === 'life') fillLife(); else sync();
     const row = d.querySelector('.tiles'), on = row.querySelector('[data-t][aria-pressed=true]');
@@ -420,9 +416,24 @@ export function buildPanel(el, ui) {
       f.addEventListener('input', () => { query = f.value; fillLife(); });
       f.addEventListener('keydown', e => { if (e.key === 'Escape') { query = ''; f.value = ''; fillLife(); f.blur(); } if (e.key === 'Enter') d.querySelector('.tiles [data-t]')?.click(); });
     }
-    syncBrush(); syncTowns(); sync();
+    sync();
   };
-  const syncBrush = () => el.querySelectorAll('[data-brush]').forEach(b => {
+  // Agrandado: todas las fichas con su nombre y el título de cada grupo. Al achicarlo, Vida vuelve a mostrar a todos.
+  const setTall = on => {
+    const d = $('#drawer'); d.classList.toggle('tall', on); d.querySelector('.names').setAttribute('aria-pressed', on);
+    if (!on && tab === 'life' && (role !== 'all' || query)) { role = 'all'; query = ''; d.querySelector('#find').value = ''; fillLife(); }
+    syncStrip();
+  };
+  // Bajar y subir el menú entero. Al subirlo vuelve como estaba: la misma pestaña, corrida hasta el mismo lugar.
+  let kept = 0;
+  const setDown = on => {
+    const row = $('.tiles'), g = $('.grab'), name = on ? 'Subir el menú' : 'Bajar el menú';
+    if (on && !down && row) kept = row.scrollLeft;
+    down = on; el.classList.toggle('down', on); g.title = name; g.setAttribute('aria-label', name); g.setAttribute('aria-expanded', !on);
+    if (!on && row) { row.scrollLeft = kept; syncStrip(); }
+    sync();
+  };
+  const syncBrush = () => side.querySelectorAll('[data-brush]').forEach(b => {
     const n = nearBrush(), d = 5 + Math.round(Math.sqrt(n) * 5) + 'px', i = BRUSHES.indexOf(n) + 1;
     b.firstChild.style.width = b.firstChild.style.height = d;
     b.title = 'Cambiar el tamaño del pincel'; b.setAttribute('aria-label', `Tamaño del pincel: ${i} de ${BRUSHES.length}. Tocá para cambiarlo`);
@@ -432,43 +443,58 @@ export function buildPanel(el, ui) {
     const lock = ui.lockOf?.(id);
     if (lock) { ui.onLocked?.(TOOLS.find(t => t.id === id), lock); return; }
     tool = TOOLS.find(t => t.id === id); ui.onPick(tool);
-    if (tool.id === 'move') { if (tab) openTab(null); }
-    else if (tool.cat !== tab) { if (tool.cat === 'life' && tool.role && role !== 'all' && tool.role !== role) role = 'all'; openTab(tool.cat); }
+    if (tool.id !== 'move' && tool.cat !== tab && !down) openTab(tool.cat);
+    if (tool.id !== 'move' && TOUCH.matches && ui.onAbout) ui.onAbout(`<small>${tool.cat === 'life' ? 'Soltar en el mapa' : 'Herramienta'}</small><strong>${tool.label}</strong>${HOW[tool.id] ?? TIPS[tool.id] ?? ''}`);   // las fichas van sin nombre: con el dedo, se dice qué es al elegirla
     sync();
   };
-  el.addEventListener('click', e => {
+  const onClick = e => {
+    if (dragged) { dragged = false; return; }                            // soltó el arrastre arriba de un botón
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.t) pick(b.dataset.t === tool.id && tool.id !== 'move' ? 'move' : b.dataset.t);   // tocar de nuevo la herramienta activa la suelta
-    else if (b.dataset.c === 'move') pick('move');
+    if (b.classList.contains('grab')) setDown(!down);
+    else if (b.dataset.t) pick(b.dataset.t === tool.id && tool.id !== 'move' ? 'move' : b.dataset.t);   // tocar de nuevo la herramienta activa la suelta
     else if (b.dataset.c) openTab(b.dataset.c === tab ? null : b.dataset.c);                     // tocar la pestaña abierta cierra el cajón
     else if (b.dataset.r) { role = b.dataset.r; query = ''; const f = $('#find'); if (f) f.value = ''; fillLife(); }
     else if ('brush' in b.dataset) { ui.onBrush(BRUSHES[(BRUSHES.indexOf(nearBrush()) + 1) % BRUSHES.length]); syncBrush(); }
     else if (b.dataset.v) { ui.viewButtons.find(v => v.id === b.dataset.v).onClick(); el.querySelectorAll('[data-v]').forEach(q => q.setAttribute('aria-pressed', !!ui.viewButtons.find(v => v.id === q.dataset.v).on?.())); }
+    else if ('shut' in b.dataset) openTab(null);
+    else if ('tall' in b.dataset) setTall(!$('#drawer').classList.contains('tall'));
     else if ('drop' in b.dataset) pick('move');
-    else if (b.dataset.town != null || 'nexttown' in b.dataset) {
-      const { now, list } = ui.towns(); ui.onTown(b.dataset.town != null ? +b.dataset.town : list[(list.findIndex(t => t.id === now) + 1) % list.length].id);
+    else if ('nexttown' in b.dataset) {
+      const { now, list } = ui.towns(); ui.onTown(list[(list.findIndex(t => t.id === now) + 1) % list.length].id);
       const lock = tool.cat === 'build' && ui.lockOf?.(tool.id);          // ese pueblo todavía no la sabe hacer
-      if (lock) { ui.onLocked?.(tool, lock); pick('move'); if (!tab && !PHONE.matches) openTab('build', true); }
-      else if (tab) { const x = $('.tiles').scrollLeft, f = $('.filters').scrollLeft; openTab(tab, true); $('.tiles').scrollLeft = x; $('.filters').scrollLeft = f; } else sync();
+      if (lock) { ui.onLocked?.(tool, lock); pick('move'); }
+      if (tab) { const x = $('.tiles').scrollLeft; openTab(tab, true); $('.tiles').scrollLeft = x; } else sync();
     }
     else if (b.dataset.sarr) { const t = $('.tiles.many'); t.scrollBy({ left: b.dataset.sarr * t.clientWidth * 0.8, behavior: 'smooth' }); }
     if ((b.dataset.t || b.dataset.v) && tab && PHONE.matches && (b.dataset.v ? !ui.viewButtons.find(v => v.id === b.dataset.v).stay : tool.id !== 'move')) openTab(null);   // celular: al elegir algo del cajón, se cierra y queda el mapa libre (el puntito del dock dice de qué pestaña es). Los que se tocan varias veces seguidas (stay) lo dejan abierto
+  };
+  // Arrastrarlo: con el mouse, desde cualquier parte; con el dedo, desde la manija o las pestañas (en las fichas el dedo las desliza).
+  let from = null, dragged = false;
+  const DRAG = 5, HIDE = 45;                                             // px para que cuente como arrastre, y para que se baje (menos si se agarró casi en el borde de la pantalla)
+  el.addEventListener('pointerdown', e => {
+    dragged = false;
+    if (e.button || !e.isPrimary || e.target.closest('input') || (e.pointerType !== 'mouse' && !e.target.closest('.grab,.dock'))) return;
+    from = { x: e.clientX, y: e.clientY };
   });
+  el.addEventListener('pointermove', e => {
+    if (!from || !e.isPrimary) return;
+    const dy = e.clientY - from.y;
+    if (!dragged) {
+      if (Math.abs(dy) < DRAG || Math.abs(dy) < Math.abs(e.clientX - from.x)) return;
+      dragged = true; el.setPointerCapture(e.pointerId); el.classList.add('drag');
+    }
+    el.style.translate = `0 ${down ? Math.max(-14, Math.min(0, dy)) : Math.max(0, dy)}px`;
+  });
+  const letGo = e => {
+    if (!from || !e.isPrimary) return;
+    const dy = e.clientY - from.y, room = innerHeight - from.y; from = null; el.style.translate = ''; el.classList.remove('drag');
+    if (dragged && e.type === 'pointerup' && (down ? dy < -DRAG : dy > Math.min(HIDE, room / 2))) setDown(!down);
+  };
+  el.addEventListener('pointerup', letGo); el.addEventListener('pointercancel', letGo);
+  el.addEventListener('dragstart', e => e.preventDefault());             // si no, el navegador arrastra el dibujo de la ficha
+  el.addEventListener('click', onClick); side.addEventListener('click', onClick);
   new ResizeObserver(() => { document.body.style.setProperty('--barh', el.offsetHeight + 'px'); syncStrip(); }).observe(el);   // la ficha y el cartel terminan donde empieza la barra
-  // La manija del cajón se arrastra (arriba lo agranda, abajo lo cierra); un toque lo agranda o lo achica.
-  let grabY = null;
-  el.addEventListener('pointerdown', e => { const g = e.target.closest('.grab'); if (g) { grabY = e.clientY; g.setPointerCapture(e.pointerId); } });
-  el.addEventListener('pointerup', e => {
-    if (grabY == null) return;
-    const dy = e.clientY - grabY, d = $('#drawer'); grabY = null;
-    if (dy < -20) d.classList.toggle('tall', d.classList.contains('tall') || !$('.strip').classList.contains('fits'));
-    else if (dy > 20) d.classList.contains('tall') ? d.classList.remove('tall') : openTab(null);
-    else if (d.classList.contains('tall')) d.classList.remove('tall');
-    else if ($('.strip').classList.contains('fits')) openTab(null);   // ya se ven todas: la manija la cierra
-    else d.classList.add('tall');
-  });
-  el.addEventListener('pointercancel', () => { grabY = null; });
   // Con el teclado del celular abierto, el cajón sube hasta quedar justo encima (si no, tapa los resultados de la búsqueda).
   const vv = window.visualViewport;
   const onKeyboard = () => {
@@ -488,14 +514,14 @@ export function buildPanel(el, ui) {
     info.innerHTML = `<small>${kind}</small><strong>${name}</strong>${b.dataset.tip}`; info.classList.add('on');
   });
   el.addEventListener('pointerout', e => { if (saved != null && !e.relatedTarget?.closest?.('[data-tip]')) { info.innerHTML = saved; saved = null; } });
-  drawDock(); openTab(null); syncSpeed();
+  drawDock(); openTab(null); setDown(false); syncSpeed();
   // Pestañas ocultas (en una pelea del simulador no se construye ni se suelta a nadie).
   const hideCats = ids => {
     hidden = ids; drawDock();
     if (ids.includes(tab)) openTab(null);
     if (tool.cat && ids.includes(tool.cat)) pick('move');
   };
-  return { pick, setSpeed, close: () => openTab(null), get isOpen() { return !!tab; }, hideCats, isHidden: cat => hidden.includes(cat), get speed() { return speed; }, togglePause() { setSpeed(speed ? 0 : lastSpeed); }, refresh() { if (tab && !BUTTONS[tab]) openTab(tab, true); else syncHeld(); } };
+  return { pick, setSpeed, close: () => openTab(null), get isOpen() { return !!tab && !down; }, hideCats, isHidden: cat => hidden.includes(cat), get speed() { return speed; }, togglePause() { setSpeed(speed ? 0 : lastSpeed); }, refresh() { if (tab && !BUTTONS.has(tab)) { const x = $('.tiles').scrollLeft; openTab(tab, true); $('.tiles').scrollLeft = x; } else syncSide(); } };
 }
 
 // Menú radial alrededor del cursor. Devuelve { open(x, y, target), close(), isOpen }.

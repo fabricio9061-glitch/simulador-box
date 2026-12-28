@@ -276,46 +276,8 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 :lang(en) .tip{--ve:'Pointing at'}:lang(pt) .tip{--ve:'Apontando'}:lang(zh) .tip{--ve:'指向'}
 .tip:not(:has(small))::before{content:var(--ve,'Señalás');display:block;font:500 10px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:1px}
 
-/* Dock de abajo al centro: 4-5 botones; las fichas salen en un cajón encima, solo al abrirlo */
-.toolbar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
-.toolbar>*{pointer-events:auto}
-.dock{display:flex;gap:6px;padding:6px;background:var(--glass-solid);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.32)}
-.dk{position:relative;width:64px;height:60px;border:1px solid transparent;border-radius:13px;background:transparent;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:500 11px var(--px);cursor:pointer;transition:background 140ms,color 140ms,transform 140ms,box-shadow 140ms}
-.dk img{width:28px;height:28px;image-rendering:pixelated;object-fit:contain}
-.dk:hover{background:var(--soft);color:var(--ink);transform:translateY(-1px)}
-.dk[aria-selected=true]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
-.dk.has::after{content:'';position:absolute;top:6px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 2px var(--glass-solid)}
-.dk[aria-selected=true].has::after{display:none}
-.drawer{padding:12px;background:var(--glass-solid);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.32);display:flex;flex-direction:column;gap:10px;animation:rise 140ms ease-out}
-.filters{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.search{display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:9px;background:var(--soft);color:var(--mute);width:160px}
-.search svg{flex:none}
-.search input{border:0;background:none;outline:none;color:var(--ink);font:12px Inter,sans-serif;width:100%}
-.search:focus-within{box-shadow:inset 0 0 0 1px var(--acc)}
-.fchip{height:30px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:var(--mute);font:500 12px var(--px);cursor:pointer;transition:color 120ms,background 120ms}
-.fchip.town{display:flex;align-items:center;gap:6px;white-space:nowrap}.fchip.town i{width:10px;height:10px;border-radius:3px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.28)}
-.fchip.town.on{flex:none;color:var(--ink);background:var(--soft)}.fchip.town.on small{color:var(--mute);font-size:11.5px}.fchip.town:disabled{cursor:default}
-.fchip:hover{color:var(--ink);background:var(--soft)}
-.fchip[aria-selected=true]{color:var(--ink);background:var(--acc-soft);box-shadow:inset 0 0 0 1px var(--acc)}
-.tiles{display:grid;grid-template-columns:repeat(var(--cols,11),48px);gap:6px}
-.tile{position:relative;width:48px;height:48px;border:1px solid transparent;border-radius:11px;background:var(--soft);display:grid;place-items:center;cursor:pointer;padding:0;transition:background 120ms,transform 120ms,box-shadow 120ms}
-.tile img{width:34px;height:34px;image-rendering:pixelated;object-fit:contain}
-.tile span{display:none}
-.tile:hover{background:var(--soft2);transform:translateY(-1px)}
-.tile:active{transform:scale(.95)}
-.tile[aria-pressed=true]{background:var(--acc);border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
-.tile.key{box-shadow:inset 0 0 0 1px var(--acc)}
-.tile.key[aria-pressed=true]{box-shadow:0 0 0 3px var(--acc-soft)}
-.tile.locked{opacity:.45;filter:grayscale(.7)}
-.tile.locked::after{content:'';position:absolute;top:1px;right:1px;width:16px;height:16px;background:var(--lock) center/contain no-repeat;image-rendering:pixelated}
-.empty{font-size:12px;color:var(--mute);padding:6px 2px}
-.bsz{width:44px;height:30px;padding:0;border-radius:8px;border:1px solid var(--acc);background:var(--soft);color:var(--ink);display:grid;place-items:center;cursor:pointer}
-.bsz i{display:block;border-radius:50%;background:currentColor}
-.bsz:hover{background:var(--soft2)}.bsz:active{transform:scale(.94)}.bsz i{background:#fff;transition:width 120ms,height 120ms}
-.flab{flex:none;font-size:12px;color:var(--mute);white-space:nowrap}
-
 /* menú radial (clic derecho) */
-.minimal .toolbar,.minimal #popbar,.minimal .zoom,.minimal .tip,.minimal .summary{display:none!important}
+.minimal .toolbar,.minimal .side,.minimal #popbar,.minimal .zoom,.minimal .tip,.minimal .summary{display:none!important}
 .minimal .top{opacity:.75}
 .toast{left:50%;top:72px;transform:translateX(-50%);max-width:min(560px,calc(100% - 28px));text-align:center;z-index:4;pointer-events:none;padding:8px 16px;font:500 15px var(--px);color:var(--ink);animation:rise 160ms ease-out}
 .radial{position:absolute;width:0;height:0;z-index:5}
@@ -341,7 +303,6 @@ button,select,input{touch-action:manipulation}
   .pop{left:max(8px,env(safe-area-inset-left,0px));right:auto;top:calc(max(8px,env(safe-area-inset-top,0px)) + 50px)}
   .toast,.invite{top:110px}
   .summary{left:8px;right:8px;width:auto;top:calc(max(8px,env(safe-area-inset-top,0px)) + 50px);max-height:calc(100% - 104px)}
-
   .panel{left:8px;right:8px;width:auto;top:auto;bottom:44px;max-height:44%;overflow:auto;z-index:3;padding:10px 12px}
 }
 /* Celular (vertical u horizontal): la ficha es una tarjeta chica; el detalle se abre con «Más». */
@@ -359,7 +320,6 @@ button,select,input{touch-action:manipulation}
 /* Horizontal: poca altura, así que las fichas van en columnas a los costados. */
 @media (max-height:520px){
   .summary{top:calc(max(8px,env(safe-area-inset-top,0px)) + 50px);bottom:8px;max-height:none;width:min(320px,48%);right:max(8px,env(safe-area-inset-right,0px))}
-
   .panel{left:max(8px,env(safe-area-inset-left,0px));top:calc(max(8px,env(safe-area-inset-top,0px)) + 50px);bottom:auto;max-height:calc(100% - 104px);width:min(330px,48%);overflow:auto;padding:10px 12px}
   .zoom{flex-direction:row;bottom:8px}
   .toast{top:56px;left:calc(50% + min(170px,24%));max-width:calc(52% - 24px)}   /* a la derecha de la ficha, sin taparla */
@@ -381,19 +341,6 @@ button,select,input{touch-action:manipulation}
   .count{margin-right:6px;font-size:13px;gap:3px;flex:none}
   .count img{width:18px;height:15px}
   #worldBtn{flex:none}
-  /* dock y cajón */
-  .toolbar{bottom:var(--sb);gap:8px;width:calc(100% - var(--sl) - var(--sr));z-index:4}
-  .dock{gap:4px;padding:4px;border-radius:15px}
-  .dk{width:58px;height:54px;font-size:10px;gap:2px;border-radius:11px}
-  .dk img{width:24px;height:24px}
-  .drawer{width:100%;max-width:560px;padding:10px;gap:8px;max-height:min(60vh,calc(100vh - var(--dockH) - var(--st) - 60px));max-height:min(60dvh,calc(100dvh - var(--dockH) - var(--st) - 60px));overflow:hidden}
-  .filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;flex:none;margin:0 -2px;padding:0 2px}
-  .filters::-webkit-scrollbar{display:none}
-  .search{width:130px;flex:none}
-  .fchip{flex:none}
-  .tiles{grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;overflow-y:auto;overscroll-behavior:contain;min-height:0;justify-items:center}
-  .tile{width:46px;height:46px}
-  .tile img{width:32px;height:32px}
   /* cartel de la casilla y ficha: arriba del dock, de lado a lado */
   .tip{left:var(--sl);right:var(--sr);width:auto;bottom:calc(var(--dockH) + 8px);padding:8px 12px;font-size:12px}
   .tip strong{font-size:14px}
@@ -417,15 +364,12 @@ button,select,input{touch-action:manipulation}
    la ficha y el Resumen van en columnas a los costados, el cajón arriba del dock. */
 @media (max-height:520px){
   :root{--dockH:calc(var(--sb) + 62px)}
-  .dk{height:48px;width:56px}
-  .dk img{width:22px;height:22px}
   .pop{left:auto;right:var(--sr);top:var(--st);max-width:calc(100% - var(--sl) - var(--sr) - 300px)}
   .toast,.invite{top:calc(var(--st) + 48px)}
   .toast{max-width:min(460px,calc(100% - 24px))}
   body:has(#panel:not([hidden])) .toast{left:calc(var(--sl) + min(330px,44%) + 8px)}
   .panel{right:auto;width:min(330px,44%);top:calc(var(--st) + 46px);bottom:auto;max-height:calc(100% - var(--st) - 54px - var(--dockH))}
   .summary{left:auto;width:min(330px,44%);top:calc(var(--st) + 46px);bottom:calc(var(--dockH) + 8px)}
-  .drawer{max-height:calc(100vh - var(--dockH) - 16px);max-height:calc(100dvh - var(--dockH) - 16px);max-width:640px}
   .tip{left:auto;width:min(300px,36%)}
   body:has(.summary:not([hidden])) .tip{display:none}
 }
@@ -445,8 +389,7 @@ button,select,input{touch-action:manipulation}
 }
 /* v226 — Interfaz más cómoda. PC y celular: fichas con nombre y dibujo grande, letra Inter en los botones (la pixel era difícil de leer
    en chico), y un cartelito con lo que tenés en la mano. Celular: una sola barra arriba y un cajón que deja ver el mundo. */
-.dk{font:600 11px Inter,sans-serif}
-.fchip{font:600 12px Inter,sans-serif}
+
 .spd{font:600 13px Inter,sans-serif}
 .count.total img{width:24px;height:24px}
 .toast{font:500 14px/1.4 Inter,sans-serif}   /* sin desenfoque detrás de los paneles: sobre un mapa animado se recalcula en cada cuadro */
@@ -454,23 +397,9 @@ button,select,input{touch-action:manipulation}
 .spd.cyc{display:none}
 .sumhead{position:sticky;top:-14px;z-index:2;margin:-14px -16px 0;padding:12px 10px 8px 16px;background:#141d18}
 .sumhead h2{flex:1}
-.sclose,.hx{flex:none;width:34px;height:34px;border:0;border-radius:9px;background:var(--soft);color:var(--ink);font:500 20px/1 Inter,sans-serif;cursor:pointer}
-.sclose:hover,.hx:hover{background:var(--soft2)}
-.tiles{grid-template-columns:repeat(var(--cols,9),84px)}
-.tiles{grid-auto-rows:max-content}
-.tiles.many{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));overflow-y:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin;scrollbar-color:var(--soft2) transparent}
-.tile{width:100%;height:auto;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;padding:5px 2px 6px}
-.tile img{width:48px;height:48px;margin:-9px 0 -1px}
-.tiles.big .tile img{width:38px;height:38px;margin:0}
-.tile span{display:block;max-width:100%;font:500 11px/1.15 Inter,sans-serif;color:var(--mute);text-align:center}
-.tile:hover span{color:var(--ink)}
-.tile[aria-pressed=true] span{color:var(--acc-ink);font-weight:600}
-.grab{display:none}
-.held{display:flex;align-items:center;gap:10px;padding:5px 6px 5px 8px;background:var(--glass-solid);border:1px solid var(--acc);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.32);animation:rise 140ms ease-out;max-width:100%}
-.held>img{width:36px;height:36px;image-rendering:pixelated;object-fit:contain;flex:none}
-.held .hn{display:flex;flex-direction:column;line-height:1.25}
-.held b{font:600 13px Inter,sans-serif}.held small{font-size:11.5px;color:var(--mute)}
-.held .hb{display:flex;gap:5px}
+.sclose{flex:none;width:34px;height:34px;border:0;border-radius:9px;background:var(--soft);color:var(--ink);font:500 20px/1 Inter,sans-serif;cursor:pointer}
+.sclose:hover{background:var(--soft2)}
+
 @media (max-width:700px),(max-height:520px){
   .spd[data-s]:not(#pauseBtn){display:none}
   .spd.cyc{display:grid}
@@ -485,29 +414,8 @@ button,select,input{touch-action:manipulation}
   .toast,.invite{top:calc(var(--st) + 54px);font-size:13px}
   .summary{top:calc(var(--st) + 52px)}
   .sumhead{top:-12px;margin:-12px -12px 0;padding:8px 8px 8px 12px}
-  .sclose,.hx{width:40px;height:40px}
-  .dk{width:74px;height:56px;font-size:11px}
-  .drawer,.drawer:has(.many){width:100%;max-width:560px;padding:0 10px 10px;gap:8px;max-height:min(330px,44vh);max-height:min(330px,44dvh)}
-  .drawer.tall{max-height:calc(100vh - var(--dockH) - var(--st) - 62px);max-height:calc(100dvh - var(--dockH) - var(--st) - 62px)}
-  .grab{display:block;flex:none;height:20px;margin:0 -10px -8px;touch-action:none;cursor:grab;position:relative}
-  .grab::before{content:'';position:absolute;left:50%;top:8px;width:42px;height:4px;margin-left:-21px;border-radius:2px;background:rgba(214,232,196,.35)}
-  .filters{gap:4px}
-  .search{height:38px;width:104px;transition:width 160ms}
-  .search:focus-within,.search:has(input:not(:placeholder-shown)){width:200px}
-  .search input{font-size:16px}                                     /* con menos de 16px, el iPhone agranda la página al escribir */
-  .fchip{height:38px;padding:0 12px;font-size:13px}
-  .tiles,.tiles.many{grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;justify-items:stretch}
-  .tile{width:100%;height:auto;min-height:66px}
-  .tile img{width:50px;height:50px;margin:-9px 0 -1px}
-  .tile span{font-size:10.5px;letter-spacing:-.01em}
-  .bsz{width:40px;height:40px}
-  .held .hb .bsz{width:44px;height:40px}
-  body.holding{--dockH:calc(var(--sb) + 130px)}
+  .sclose{width:40px;height:40px}
   body.holding:not(.talking) .panel{display:none}                                 /* con algo en la mano, la ficha espera a que lo dejes */
-  /* teclado abierto: el cajón se apoya en él */
-  body.kb .toolbar{bottom:calc(var(--kb) + 6px)}
-  body.kb .dock{display:none}
-  body.kb .drawer{max-height:min(330px,calc(var(--vvh) - var(--st) - 62px))}
 }
 @media (max-width:700px) and (min-height:521px){
   .top{right:auto}
@@ -533,56 +441,14 @@ button,select,input{touch-action:manipulation}
   .pop .count.total,.pop.folded .count.total{display:none}
 }
 @media (max-height:520px){
-  .dk{width:66px;height:48px}
   .pop{max-width:calc(100% - var(--sl) - var(--sr) - 230px)}
-  .drawer,.drawer:has(.many){max-width:660px;max-height:calc(100vh - var(--dockH) - 62px);max-height:calc(100dvh - var(--dockH) - 62px)}
-  .grab{display:none}.drawer{padding-top:10px}
-  body.holding{--dockH:calc(var(--sb) + 62px)}
-  .toolbar{flex-direction:column}
-  body.holding .toolbar{flex-direction:row;justify-content:center;align-items:center}
 }
-/* v228 — Celular: el menú es un panel bajo pegado al borde de abajo. Las fichas van en una sola fila que se desliza de costado,
-   para que se vea casi todo el mundo; la manija hacia arriba las muestra todas en grilla. */
+/* Lo que ocupa la barra de abajo cerrada: de ahí para arriba van la ficha y los carteles. */
 @media (max-width:700px),(max-height:520px){
   :root{--dockH:calc(env(safe-area-inset-bottom,0px) + 58px)}
-  body.holding{--dockH:calc(env(safe-area-inset-bottom,0px) + 108px)}
-  .toolbar{left:0;right:0;bottom:0;width:auto;transform:none;gap:0;padding:0 var(--sr) env(safe-area-inset-bottom,0px) var(--sl);background:var(--glass-solid);border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.3);pointer-events:auto}
-  .dock{width:100%;max-width:420px;gap:0;padding:3px 0;background:none;border:0;border-radius:0;box-shadow:none}
-  .dk{flex:1 1 auto;width:auto;min-width:44px;padding:0 1px;height:52px}                /* cada botón, según su nombre: Civilizaciones es largo */
-  .drawer,.drawer:has(.many){width:100%;max-width:none;max-height:none;padding:0;gap:4px;background:none;border:0;border-radius:0;box-shadow:none}
-  .grab{height:16px;margin:0 0 -4px}
-  .grab::before{top:6px}
-  .drawer,.drawer:has(.many){overflow:visible}
-  .grab{width:100%;padding:0;border:0;background:none}
-  .grab::after{content:'';position:absolute;inset:-16px 0 0}         /* el dedo la agarra también un poco más arriba */
-  .search,.fchip{height:34px}
-  .filters{height:34px;align-items:center;justify-content:safe center}
-  .filters .bsz{width:44px;height:34px}
-  .fchip{font-size:12.5px;padding:0 10px}
-  .tiles,.tiles.many{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;scrollbar-width:none;margin:0 calc(-1*var(--sr)) 0 calc(-1*var(--sl));padding:0 var(--sr) 2px var(--sl)}
-  .tiles::-webkit-scrollbar{display:none}
-  .tile{flex:1 0 auto;width:auto;min-width:58px;min-height:62px;padding:4px 5px 5px}
-  .tiles.many .tile{flex:0 0 auto;min-width:64px}
-  .tiles.big .tile{flex:1 0 auto;min-width:56px}                    /* pocas: se reparten el ancho */
-  .tiles.big .tile img{width:40px;height:40px}
-  .tile span{white-space:nowrap}
-  .drawer.tall{max-height:calc(100vh - var(--dockH) - var(--st) - 62px);max-height:calc(100dvh - var(--dockH) - var(--st) - 62px)}
-  .drawer.tall .tiles.many{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));overflow-x:hidden;overflow-y:auto}
-  .drawer.tall .tiles.many .tile{min-width:0;padding:4px 1px 5px}
-  .drawer.tall .tile span{white-space:normal}
-  .held{width:100%;max-width:420px;padding:4px 0;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}
-  .held .hn{flex:1}
-  body.kb .toolbar{bottom:var(--kb);padding-bottom:6px}
 }
-/* Horizontal: los botones a la izquierda y la tira al lado, para no sumar altura. */
 @media (max-height:520px){
-  :root,body.holding{--dockH:calc(env(safe-area-inset-bottom,0px) + 54px)}
-  .toolbar,body.holding .toolbar{flex-direction:row;justify-content:center;align-items:center;gap:10px}
-  .dock{order:-1;flex:none;width:356px}
-  .dk{height:48px}
-  .drawer,.drawer:has(.many){flex:1;width:auto;padding:6px 0}
-  .tiles,.tiles.many{margin-left:0;padding-left:0}
-  .held{width:auto;border-bottom:0}
+  :root{--dockH:calc(env(safe-area-inset-bottom,0px) + 54px)}
 }
 body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 76px)}   /* con un menú abierto, los avisos van abajo para no tapar el título */
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -751,7 +617,7 @@ body.duel #popbar,body.duel #censusFold{display:none}body.duel .pop{padding:5px}
 @media (max-height:520px){.feat{left:auto;width:320px}}
 /* tamaño de los menús (Opciones): solo en pantallas grandes, en el celular ya van al tamaño del dedo */
 @media (min-width:701px) and (min-height:521px){
-  .top,.pop,.panel,.summary,.tip,.held,.drawer,.dock,.toast,.feat{zoom:var(--ui,1)}
+  .top,.pop,.panel,.summary,.tip,.side,.drawer,.dock,.toast,.feat{zoom:var(--ui,1)}
 }
 @media (max-width:700px),(max-height:520px){
   .mpc,.mends{display:none}
@@ -827,39 +693,7 @@ body.duel #popbar,body.duel #censusFold{display:none}body.duel .pop{padding:5px}
 /* Deshabilitado: tiembla al tocarlo, para que se note que falta algo. */
 .tile.locked:active{animation:nope 260ms}
 @keyframes nope{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
-/* Todas las pestañas usan la misma barra: manija, un renglón arriba (buscar, pincel, una ayuda o los colores del mapa) y una fila que
-   se desliza. .big: dibujos que llenan todo el cuadro (Terreno, Civilizaciones, Divinidad, Ver); se achican para medir lo mismo que las especies. */
-/* v234 — PC: el mismo menú bajo que en el celular. Una barra pegada al borde de abajo, con las especies en una tira que se
-   desliza (rueda, flechas o la manija para verlas todas). --barh es el alto real de la barra (lo mide ui/tools.js). */
-.sarr{display:none}.strip{display:contents}
 @media (min-width:701px) and (min-height:521px){
-  .toolbar{bottom:0;gap:0;padding:0 12px;width:max-content;max-width:100%;background:var(--glass-solid);border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.3);pointer-events:auto}
-  .toolbar:has(.many){left:0;right:0;width:100%;transform:none;border-width:1px 0 0}
-  .dock,.held,.drawer{background:none;border:0;border-radius:0;box-shadow:none}
-  .dock{padding:4px 0}
-  .dk{width:auto;min-width:clamp(60px,6.2vw,76px);padding:0 6px;height:52px}
-  .dk:hover{transform:none}
-  .held{padding:5px 0;border-bottom:1px solid var(--line)}
-  .drawer:has(.many){flex-direction:column;align-items:stretch;gap:5px;width:100%;padding:0}
-  .drawer:has(.many) .grab{display:block;position:relative;flex:none;width:100%;height:14px;margin-bottom:-4px;padding:0;border:0;background:none;cursor:pointer}
-  .grab::before{content:'';position:absolute;left:50%;top:6px;width:46px;height:4px;margin-left:-23px;border-radius:2px;background:rgba(214,232,196,.35);transition:background 120ms}
-  .grab:hover::before{background:var(--acc)}
-  .filters{flex-wrap:nowrap;justify-content:safe center;height:30px;overflow-x:auto;scrollbar-width:none}
-  .filters>*{flex:none}
-  .strip{display:flex;align-items:center;gap:6px;min-height:0}
-  .sarr{flex:none;display:grid;place-items:center;width:32px;height:62px;border:0;border-radius:10px;background:var(--soft);color:var(--ink);font:500 22px/1 Inter,sans-serif;cursor:pointer}
-  .sarr:hover{background:var(--soft2)}
-  .sarr:disabled{opacity:.25;cursor:default}
-  .strip.fits .sarr{display:none}
-  .tiles.many{flex:1;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:2px}
-  .tiles.many::-webkit-scrollbar{display:none}
-  .strip.fits .tiles.many{justify-content:center}
-  .tiles.many .tile{flex:0 0 auto;width:auto;min-width:72px;padding:5px 7px 6px}
-  .tiles.many .tile span{white-space:nowrap}
-  .drawer.tall .sarr{display:none}
-  .drawer.tall .tiles.many{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;max-height:calc(46vh/var(--ui,1))}
-  .drawer.tall .tiles.many .tile{min-width:0;padding:5px 2px 6px}
-  .drawer.tall .tiles.many .tile span{white-space:normal}
   /* lo de los costados termina donde empieza la barra */
   .panel{max-height:calc(100% - 88px - var(--barh,62px)/var(--ui,1))}
   .summary{max-height:calc(100% - 190px)}
@@ -867,32 +701,131 @@ body.duel #popbar,body.duel #censusFold{display:none}body.duel .pop{padding:5px}
   body:has(.drawer:not([hidden])) .tip{bottom:calc(var(--barh,62px)/var(--ui,1) + 12px)}
   body:has(.drawer:not([hidden])):has(.summary:not([hidden])) .tip{display:none}
 }
-/* v446 — Las fichas van en dos filas y por grupos, con un separador entre uno y otro, en todas las pestañas y con el mismo alto (--th).
-   El nombre va al lado del dibujo; en Vida → Todas (.bare) solo el dibujo. Agrandado: cada grupo con su título y los nombres abajo. */
-:root{--th:42px}
-.tiles.many.packs{display:flex;align-items:flex-start;gap:0;padding-top:4px;padding-bottom:4px}
-.pack{flex:none;display:grid;grid-template-rows:repeat(2,var(--th));grid-auto-flow:column;grid-auto-columns:max-content;gap:4px}
-.pack+.pack{margin-left:9px;padding-left:9px;border-left:2px solid var(--line)}
-.pn{display:none}
-.tiles.many.packs .tile{flex-direction:row;justify-content:flex-start;width:auto;min-width:0;height:var(--th);min-height:0;padding:0 10px 0 5px;gap:6px}
-.tiles.many.packs .tile img{flex:none;width:38px;height:38px;margin:0}
-.tiles.many.packs.big .tile img{width:32px;height:32px}
-.tiles.many.packs .tile span{font-size:12px;white-space:nowrap}
-.tiles.many.packs.bare .tile{width:46px;padding:0;justify-content:center}
-.tiles.many.packs.bare .tile img{width:46px;height:46px;margin-top:-4px}   /* los dibujos traen aire arriba */
-.tiles.many.packs.bare .tile span{display:none}
-.tiles.many.packs.bare .tile.key{grid-row:span 2;flex-direction:column;width:62px;height:auto;gap:2px}
-.tiles.many.packs.bare .tile.key img{width:50px;height:50px}
-.tiles.many.packs.bare .tile.key span{display:block;font-size:11px}
-.sarr{height:calc(var(--th)*2 + 4px)}
-.drawer.tall .tiles.many.packs{display:block}
-.drawer.tall .tiles.many.packs .pack{grid-template:none;grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px}
-.drawer.tall .pack+.pack{margin:10px 0 0;padding:8px 0 0;border-left:0;border-top:2px solid var(--line)}
-.drawer.tall .pn{display:block;grid-column:1/-1;font:600 12px Inter,sans-serif;color:var(--mute)}
-.drawer.tall .tiles.many.packs .tile,.drawer.tall .tiles.many.packs.bare .tile.key{grid-row:auto;flex-direction:column;justify-content:flex-start;width:auto;height:auto;min-height:62px;padding:3px 2px 6px;gap:1px}
-.drawer.tall .tiles.many.packs .tile :is(img,.key img){width:42px;height:42px}
-.drawer.tall .tiles.many.packs .tile span{display:block;font-size:11px;white-space:normal}
-@media (max-height:520px){:root{--th:38px}.tiles.many.packs .tile img,.tiles.many.packs.bare .tile img{width:36px;height:36px}}
+/* v551 — El menú de abajo (ui/tools.js). Una barra pegada al borde con las pestañas asomadas arriba; abierta, a la izquierda van cerrar y agrandar,
+   y después las fichas en dos filas por grupos, solo con el dibujo. Agrandada, cada ficha con su nombre y cada grupo con su título.
+   Todas las pestañas miden lo mismo (--th). --barh es el alto real de la barra (lo mide ui/tools.js). El pincel y lo que tenés en la mano van
+   afuera, en el borde izquierdo de la pantalla (.side). */
+:root{--th:48px}
+.toolbar{position:absolute;left:50%;bottom:0;transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;width:max-content;max-width:100%;pointer-events:none}
+.toolbar.open{left:0;width:100%;transform:none}
+.dock,.base,.side>*{pointer-events:auto}
+.dock{display:flex;align-items:flex-end;gap:2px;max-width:100%;margin-bottom:-1px}
+.dk{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:76px;height:50px;padding:3px 13px 0;border:0;background:none;color:var(--mute);font:600 11px Inter,sans-serif;white-space:nowrap;cursor:pointer;touch-action:none;--edge:#46564b;--face:#1a251f}
+.dk::before,.dk::after{content:'';position:absolute;inset:0;z-index:-1;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 100%,0 100%);background:var(--edge)}
+.dk::after{inset:2px 2px 0;background:var(--face)}
+.dk img{width:28px;height:28px;image-rendering:pixelated;object-fit:contain}
+.dk:hover{color:var(--ink);--face:#2a382f}
+.dk.has{--edge:var(--acc)}   /* lo que tenés en la mano es de esta pestaña */
+.dk[aria-selected=true]{color:var(--acc-ink);--edge:var(--acc);--face:var(--acc)}
+.dk:focus-visible{outline:none;--edge:var(--ink)}
+.open .dk{flex-direction:row;gap:6px;min-width:66px;height:36px;font-size:12.5px}
+.open .dk:not([aria-selected=true]) span{display:none}
+.base{width:100%;background:var(--glass-solid);border-top:2px solid #46564b;box-shadow:0 -6px 24px rgba(0,0,0,.3)}
+.grab{display:grid;place-items:center;width:100%;height:14px;padding:0;border:0;background:none;color:var(--mute);cursor:grab;touch-action:none}
+.grab i{width:46px;height:4px;border-radius:2px;background:rgba(214,232,196,.35)}.grab:hover i{background:var(--acc)}
+.toolbar.drag,.toolbar.drag *{cursor:grabbing}
+/* bajado: solo asoma la manija, con una flecha */
+.toolbar.down{left:50%;width:max-content;transform:translateX(-50%)}
+.down .dock,.down .drawer{display:none}
+.down .base{min-height:0;border:2px solid #46564b;border-bottom:0;border-radius:10px 10px 0 0}
+.down .grab{width:96px;height:24px;cursor:pointer}
+.down .grab i{width:10px;height:10px;margin-top:5px;border-radius:0;background:none;border:solid currentColor;border-width:3px 0 0 3px;transform:rotate(45deg)}
+.down .grab:hover{color:var(--acc)}.down .grab:hover i{background:none}
+.drawer{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 10px;padding:0 12px 8px}
+.ends{display:grid;gap:4px;grid-template-rows:repeat(2,var(--th));align-self:start;padding-right:10px;border-right:2px solid var(--line)}
+.shut,.names{width:var(--th);padding:0;border:1px solid var(--line);border-radius:9px;background:var(--soft);display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
+.shut{background:#a5412f;border-color:#c9604a}.shut:hover{background:#bb4e39}
+.names:hover{background:var(--soft2)}.names[aria-pressed=true]{background:var(--acc-soft);border-color:var(--acc)}
+.shut img,.names img{width:32px;height:32px;image-rendering:pixelated}
+.strip{grid-column:2;display:flex;align-items:center;gap:6px;min-width:0}
+.sarr{flex:none;display:grid;place-items:center;width:26px;height:calc(var(--th)*2 + 4px);border:0;border-radius:9px;background:none;color:var(--acc);font:600 26px/1 Inter,sans-serif;cursor:pointer}
+.sarr:hover{background:var(--soft2)}.sarr:disabled{opacity:.2;cursor:default}
+.strip.fits .sarr{display:none}
+.tiles{flex:1;display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;scrollbar-width:none}
+.tiles::-webkit-scrollbar{display:none}
+.strip.fits .tiles{justify-content:center}
+.pack{flex:none;display:grid;grid-template-rows:repeat(2,var(--th));grid-auto-flow:column;grid-auto-columns:var(--th);gap:4px}
+.pack+.pack{margin-left:10px;padding-left:10px;border-left:2px solid var(--line)}
+.pn,.tile span,.filters{display:none}
+.tile{position:relative;min-width:0;padding:0;border:1px solid var(--line);border-radius:9px;background:rgba(0,0,0,.28);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;transition:background 120ms}
+.tile img{flex:none;width:40px;height:40px;image-rendering:pixelated;object-fit:contain}
+.beings .tile img{width:46px;height:46px;margin-top:-4px}   /* los dibujos traen aire arriba */
+.tile:hover{background:var(--soft2)}
+.tile[aria-pressed=true]{background:var(--acc-soft);border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.tile.locked{opacity:.45;filter:grayscale(.7)}
+.tile.locked::after{content:'';position:absolute;top:1px;right:1px;width:16px;height:16px;background:var(--lock) center/contain no-repeat;image-rendering:pixelated}
+.empty{grid-column:2;font-size:12px;color:var(--mute);margin:0;padding:6px 2px}
+/* agrandada */
+.drawer.tall{align-items:start}.tall .ends{grid-row:1/span 2}
+.tall .filters{grid-column:2;display:flex;align-items:center;gap:6px;height:38px;margin-bottom:6px;overflow-x:auto;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}.filters>*{flex:none}
+.search{display:flex;align-items:center;gap:6px;width:160px;height:34px;padding:0 10px;border-radius:9px;background:var(--soft);color:var(--mute)}
+.search svg{flex:none}
+.search input{width:100%;border:0;background:none;outline:none;color:var(--ink);font:13px Inter,sans-serif}
+.search:focus-within{box-shadow:inset 0 0 0 1px var(--acc)}
+.fchip{height:34px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:var(--mute);font:600 12.5px Inter,sans-serif;cursor:pointer;touch-action:manipulation}
+.fchip:hover{color:var(--ink);background:var(--soft)}
+.fchip[aria-selected=true]{color:var(--ink);background:var(--acc-soft);box-shadow:inset 0 0 0 1px var(--acc)}
+.tall .sarr{display:none}
+.tall .tiles{display:block;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--soft2) transparent;max-height:calc(46vh/var(--ui,1))}
+.tall .pack{grid-template:none;grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px}
+.tall .pack+.pack{margin:10px 0 0;padding:8px 0 0;border-left:0;border-top:2px solid var(--line)}
+.tall .pn{display:block;grid-column:1/-1;font:600 12px Inter,sans-serif;color:var(--mute)}
+.tall .tile{justify-content:flex-start;min-height:66px;padding:4px 2px 6px;gap:2px}
+.tall .tile span{display:block;max-width:100%;font:500 11px/1.15 Inter,sans-serif;color:var(--mute);text-align:center}
+.tall .tile:is(:hover,[aria-pressed=true]) span{color:var(--ink)}
+/* el costado: el pincel, el pueblo de la obra y lo que tenés en la mano */
+.side{position:absolute;left:16px;bottom:calc(var(--barh,58px)/var(--ui,1) + 12px);z-index:3;display:flex;flex-direction:column;gap:8px;width:72px;pointer-events:none}
+.sbox{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;padding:6px 4px;border:1px solid #46564b;border-radius:10px;background:var(--glass-solid);box-shadow:0 6px 18px rgba(0,0,0,.32);color:var(--ink);touch-action:manipulation}
+.sbox b{max-width:100%;font:600 11.5px/1.2 Inter,sans-serif;text-align:center;overflow-wrap:anywhere}.sbox small{font:500 10.5px/1.2 Inter,sans-serif;color:var(--mute);text-align:center}
+button.sbox{cursor:pointer}button.sbox:hover{background:#26362d;border-color:var(--acc)}button.sbox:active{transform:scale(.96)}
+.stown i{width:22px;height:14px;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.28)}.stown:disabled{cursor:default;border-color:#46564b;background:var(--glass-solid)}
+.bsz{height:62px;justify-content:center}
+.bsz i{display:block;border-radius:50%;background:#fff;transition:width 120ms,height 120ms}
+.hand{border-color:var(--acc);padding-bottom:4px}
+.hand>img{width:44px;height:44px;image-rendering:pixelated;object-fit:contain}
+.hx{width:100%;height:36px;padding:0;border:0;border-radius:7px;background:none;display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
+.hx:hover{background:rgba(255,107,107,.18)}.hx img{width:24px;height:24px;image-rendering:pixelated}
+@media (min-width:701px) and (min-height:521px){
+  body:has(#panel:not([hidden])) .side{left:346px}                    /* al lado de la ficha */
+  #fps{bottom:calc(var(--barh,58px) + 12px)}
+  body:has(.side:not([hidden])) #fps{left:calc(104px*var(--ui,1))}
+}
+@media (min-width:701px) and (min-height:521px) and (max-width:1240px){.tip{bottom:calc(var(--barh,58px)/var(--ui,1) + 12px)}}   /* ventana angosta: el cartel, arriba de las pestañas */
+@media (max-width:700px),(max-height:520px){
+  :root{--th:46px}
+  .toolbar{left:0;width:100%;transform:none}
+  .base{padding-bottom:env(safe-area-inset-bottom,0px)}
+  .dock{padding:0 var(--sr) 0 var(--sl)}
+  .grab{height:18px}.down .grab{width:110px;height:32px}
+  .dk{flex:0 1 auto;min-width:50px;padding:3px 7px 0;font-size:10.5px;letter-spacing:-.02em}
+  .dk::before,.dk::after{clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 100%,0 100%)}
+  .open .dk{min-width:46px;padding:3px 9px 0;height:38px}
+  .drawer{gap:0 8px;padding:0 0 8px var(--sl)}
+  .ends{padding-right:8px}
+  .sarr{display:none}
+  .tiles{padding-right:var(--sr)}.strip.fits .tiles{justify-content:flex-start}
+  .tall .tiles{max-height:calc(100dvh - var(--st) - 270px)}
+  .tall .pack{grid-template-columns:repeat(auto-fill,minmax(70px,1fr))}
+  .search,.fchip{height:38px}.search{width:130px}
+  .search input{font-size:16px}                                       /* con menos de 16px, el iPhone agranda la página al escribir */
+  .side{left:var(--sl);bottom:calc(var(--barh,58px) + 8px);width:64px;gap:6px}
+  .bsz{height:56px}.hx{height:40px}.hand>img{width:40px;height:40px}
+  body.holding .tip,body.talking .panel{left:calc(var(--sl) + 72px)}
+  /* teclado abierto: la barra se apoya en él */
+  body.kb .toolbar{bottom:var(--kb)}body.kb .dock{display:none}body.kb .base{padding-bottom:0}
+  body.kb .tall .tiles{max-height:calc(var(--vvh) - var(--st) - 130px)}
+  body.kb .side{display:none}
+}
+@media (max-height:520px){
+  :root{--th:40px}
+  .dk{flex-direction:row;gap:5px;height:42px;font-size:11.5px;padding:3px 11px 0}.open .dk{height:34px}
+  .dk img{width:24px;height:24px}
+  .tile img{width:36px;height:36px}.beings .tile img{width:40px;height:40px;margin-top:-3px}
+  .shut img,.names img{width:26px;height:26px}
+  .tall .tiles{max-height:calc(100dvh - var(--st) - 162px)}
+  .sbox:is(.bsz){height:44px}.hand>img{width:32px;height:32px}.hx{height:32px}
+}
 @media (max-height:520px){body:has(.summary:not([hidden])) .feat{right:auto;left:var(--sl)}body:has(.summary:not([hidden])) .toast{left:var(--sl);transform:none;max-width:calc(56% - 24px)}}
 /* El Historial y el resumen al salir de la velocidad rápida (ui/annals.js) */
 .abig{display:grid;gap:5px}.abig>span{font-size:12px;color:var(--mute)}
@@ -996,6 +929,7 @@ body.duel #popbar,body.duel #censusFold{display:none}body.duel .pop{padding:5px}
   <button class="feat glass" id="feat" hidden aria-live="polite" title="Ver los logros"></button>
   <div id="fps" data-nolang aria-hidden="true" hidden></div>
   <div class="tooltip" id="tooltip" hidden></div>
+  <div class="side" id="side" role="group" aria-label="Lo que tenés en la mano" hidden></div>
   <nav class="toolbar" id="toolbar" aria-label="Herramientas"></nav>
 </main>
 <div id="meter" hidden></div>
