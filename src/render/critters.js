@@ -787,9 +787,9 @@ function drawShoreMarks(ctx, grid, cam, t, S, vw, vh, t2 = 0) {
     }
     const x = Math.round(cam.x + (c.home % grid.w + 0.5) * t), y = Math.round(cam.y + (((c.home / grid.w) | 0) + 0.6) * t);
     if (x < -10 || x > vw + 10 || y < -10 || y > vh + 10) continue;
-    if (c.s === 'hole' && !flooded(c.home, grid.w) && Math.floor((grid.tickNow ?? 0) / 90 + c.ph * 7) % 4 !== 0) {   // asoma los ojitos desde la cueva
+    if (c.s === 'hole' && !c.plug && !flooded(c.home, grid.w) && Math.floor((grid.tickNow ?? 0) / 90 + c.ph * 7) % 4 !== 0) {   // asoma los ojitos desde la cueva
       const u = t / 24, cy = cam.y + (((c.home / grid.w) | 0) + 5 / 8) * t, w = Math.max(1, Math.round(u)), dot = (a, b, n, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x + a * u), Math.round(cy + b * u), n * w, h * w); };   // con el grano de la cueva (nests.js)
-      for (const a of [-2, 1]) { dot(a, -3, 1, 1, '#141018'); dot(a, -2, 1, 2, '#d8643c'); dot(a, 0, 1, 1, '#8e3a24'); }   // los ojitos; el resto queda en la sombra del hoyo
+      for (const a of [-2, 1]) { dot(a, -2, 1, 1, '#141018'); dot(a, -1, 1, 1, '#d8643c'); dot(a, 0, 1, 1, '#8e3a24'); }   // los ojitos; el resto queda en la sombra del hoyo
     }
   }
 }
