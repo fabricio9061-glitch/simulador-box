@@ -30,7 +30,7 @@ export const kin = (w, a, b) => {
 export function fit(w, o) {
   const h = w.get(o, 'Health'), b = w.get(o, 'Brain');
   return !!h && w.has(o, 'Person') && !w.has(o, 'Carcass') && awake(b) && lifeStage(w, o) !== 'young' && !w.has(o, 'Pregnancy') && !(w.get(o, 'Sick')?.severity > 0.2)
-    && h.hp > h.max * 0.55 && !w.get(o, 'Mover')?.aloft && !w.get(o, 'Mood')?.break && !['FishBoat', 'WhaleHunt', 'Flee', 'FleeFire', 'Evacuate', 'Rescue', 'Raid', 'Defend', 'Succor', 'Repel', 'Caravan'].includes(b.job?.type);
+    && h.hp > h.max * 0.55 && !w.get(o, 'Mover')?.aloft && !w.get(o, 'Mood')?.break && !['FishBoat', 'WhaleHunt', 'Umiak', 'Flee', 'FleeFire', 'Evacuate', 'Rescue', 'Raid', 'Defend', 'Succor', 'Repel', 'Caravan'].includes(b.job?.type);
 }
 
 // Dos caracteres que chocan: dos mandones, uno de mecha corta, uno que no para con otro que se toma todo con calma. Se conocen en el trato: cada rato

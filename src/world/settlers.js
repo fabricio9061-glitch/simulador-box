@@ -76,7 +76,7 @@ export function leaveGoal(w, root, v, e, tick, people, adults, ghosts = []) {
 // Lo que hoy no lo deja irse, tenga las ganas que tenga.
 function bound(w, v, e) {
   return w.has(e, 'Leader') || w.has(e, 'Pregnancy') || (w.has(e, 'Sick') && w.get(e, 'Sick').severity > 0.2) || w.get(e, 'Mood')?.break || w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.7
-    || w.get(e, 'Mover')?.swim || (w.get(e, 'Needs')?.hunger ?? 1) < 0.3 || (w.has(e, 'Soldier') && v.raid) || v.caravan?.trader === e || w.get(e, 'Brain')?.job?.type === 'FishBoat' || w.get(e, 'Brain')?.job?.type === 'WhaleHunt';
+    || w.get(e, 'Mover')?.swim || (w.get(e, 'Needs')?.hunger ?? 1) < 0.3 || (w.has(e, 'Soldier') && v.raid) || v.caravan?.trader === e || w.get(e, 'Brain')?.job?.type === 'FishBoat' || w.get(e, 'Brain')?.job?.type === 'WhaleHunt' || w.get(e, 'Brain')?.canoe != null || w.get(e, 'Brain')?.trip != null;
 }
 
 // Habla con los suyos y arma el grupo. null: por ahora no se da, y b.leave.no dice por qué.

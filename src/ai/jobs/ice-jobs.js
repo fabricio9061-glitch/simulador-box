@@ -18,6 +18,8 @@ import { seaAt, seaBy } from '../../world/cold-shore.js';
 import { sealScare, sealAshore } from '../../world/seals.js';
 import { iceTown, knows, openIgloo, igloosOf, storeOf, layBlock, iglooDone, sealFor, edgeBy, logsAshore, sealsToSpare, LAMP_FULL } from '../../world/ice-folk.js?v=500';
 
+import { ashoreScores, boatScores } from './ice-boat-jobs.js?v=500';
+
 const REACH = THROW.spear + 1.6;                                         // el arpón va liviano, atado y con un palo que alarga el brazo: llega bastante más que la lanza de caza
 const floatText = (x, y, text, color) => fxText(x, y, text, color, 'people');
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
@@ -31,7 +33,9 @@ const doing = (w, type, not) => { let n = 0; for (const e of w.query('Person', '
 const BARE = ['PlantOrchard', 'Forage', 'PickFruit', 'Farm', 'Chop', 'Mine', 'MineIron', 'MineGold', 'MineObsidian', 'MineCoal', 'DigClay', 'Uproot', 'Honey'];
 export function iceScores(ctx, e, S) {
   const { w, grid, village: v, tick } = ctx; if (!iceTown(grid, v) || lifeStage(w, e) === 'young') return;
+  if (ashoreScores(ctx, e, S)) return;                                     // cruzó en el bote y está juntando cosas en la costa
   const p = w.get(e, 'Position'); if (!isleAt(grid, p.x, p.y)) return;
+  boatScores(ctx, e, S);
   const job = w.get(e, 'Brain').job?.type, n = w.get(e, 'Needs'), home = w.get(e, 'Home'), store = storeOf(w, v), inv = w.get(e, 'Inventory'), hungry = n.hunger < 0.35, site = openIgloo(w, v);
   const cd = w.get(e, 'Brain').cooldown ?? {}, can = k => job === k || (tick >= (cd[k] ?? 0) && tick >= (cd['no' + k] ?? 0));   // si recién no pudo, no insiste enseguida
   for (const k of BARE) if (S[k]) S[k] = 0;                                // en el hielo no crece nada: ni leña, ni fruta, ni piedra que picar

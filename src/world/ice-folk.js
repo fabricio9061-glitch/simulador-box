@@ -17,6 +17,7 @@ import { isleAt, isleTile } from './ice-isle.js';
 import { canHut, rehome } from './housing.js';
 import { coldShore, seaAt } from './cold-shore.js';
 import { isPup } from './seals.js';
+import { umiakSystem } from './umiak.js?v=500';
 
 export const BLOCKS = 16, IGLOO_BEDS = 3, LAMP_FULL = 3;                 // bloques que lleva un iglú, camas de adulto, y cuántas cargas de grasa entran en la lámpara
 const DRIFT_MAX = 4, DRIFT_EVERY = Math.round(TPD * 0.55);               // troncos que puede haber a la vez, y cada cuánto llega uno
@@ -37,9 +38,10 @@ export const storeOf = (w, v) => (v?.storage != null && w.has(v.storage, 'Invent
 const IDEA = {
   iglu: { from: 'cold', text: n => `A ${n} se le ocurrió que la nieve dura se puede cortar en bloques y hacer una casa` },
   foca: { from: 'seal', text: n => `${n} miró un rato largo a las focas: tienen carne, cuero y grasa, y si uno se arrastra despacio no se asustan` },
+  bote: { from: 'sea', text: n => `${n} se quedó mirando el mar: con palos atados y cueros de foca cosidos se puede armar un bote liviano` },
   lampara: { from: 'fat', text: n => `${n} vio que la grasa de foca arde sin humo: puesta en un cuenco, da luz y calor adentro del iglú` },
 };
-const LIKE = { Iglu: 'iglu', SealHunt: 'foca', TendLamp: 'lampara' };     // qué se aprende mirando a otro hacer cada cosa
+const LIKE = { Iglu: 'iglu', SealHunt: 'foca', TendLamp: 'lampara', SkinBoat: 'bote', Umiak: 'bote' };     // qué se aprende mirando a otro hacer cada cosa
 function ideas(w, grid, v, rng, tick, people) {
   const store = storeOf(w, v), tents = igloosOf(w, v).length;
   for (const e of people) {
@@ -47,6 +49,7 @@ function ideas(w, grid, v, rng, tick, people) {
     const m = mindOf(w, e), I = (b.ice ??= {}), worry = {
       cold: w.get(e, 'Home').hut == null ? Math.max(0, 0.75 - (n.warm ?? 1)) : 0,
       seal: grid.critters.some(c => c.k === 'seal' && !c.gone && Math.hypot(c.x - p.x, c.y - p.y) < 11) ? 0.25 + Math.max(0, 0.9 - (n.hunger ?? 1)) : 0,
+      sea: v.drifted && v.seals ? 0.3 + Math.max(0, 0.8 - (n.hunger ?? 1)) : 0,   // ya sabe que el mar trae madera, y ya tuvo un cuero en la mano
       fat: tents && countOf(store, 'blubber') > 0 ? 0.4 + Math.max(0, 0.7 - (n.warm ?? 1)) : 0,
     };
     for (const k in IDEA) {
@@ -101,7 +104,7 @@ export function iceTownSystem(w, grid, v, rng, tick) {
   const st = w.get(v.storage, 'Structure'); v.ice = true;
   if (st?.kind === 'stash') st.name = 'Depósito en la nieve';             // lo guardado, a la vista y helado: la carne dura mucho más
   if (tick % 20 === 0) ideas(w, grid, v, rng, tick, folk(w, v));
-  if (tick % 100 === 0) { planIgloo(w, grid, v, tick, folk(w, v)); if (tick % 300 === 0) rehome(w, v); }
+  if (tick % 100 === 0) { planIgloo(w, grid, v, tick, folk(w, v)); umiakSystem(w, grid, v, tick); if (tick % 300 === 0) rehome(w, v); }
 }
 // Una vez por día: la lámpara de cada iglú se come una carga de grasa. Sin grasa se apaga.
 export const burnLamp = st => (st.lit = !!st.qulliq && (st.fat ?? 0) > 0 && (st.fat--, true));
@@ -119,6 +122,7 @@ export function iceRecipe(w, v, store, adults) {
     if (need > 0) { if (have('stone')) return 'lamp'; if (have('bones') >= 2) return 'blamp'; if (all('knife', 'Knife', /knife$/)) return null; }   // los huesos que haya se guardan para la lámpara
   }
   if (have('bones') && all('knife', 'Knife', /knife$/) < Math.ceil(adults / 3)) return 'iknife';
+  if (v.lore?.bote && !v.boated) return null;                             // los cueros que haya, para el bote
   if (all('coat', 'Coat', /coat$/) < mine.length && have('bones')) { if (have('hide') >= 1 && have('feather') >= 4) return 'dcoat'; if (have('hide') >= 2) return 'coat'; }
   return null;
 }
@@ -191,6 +195,8 @@ export function iceThought(w, e) {
   const b = w.get(e, 'Brain'), j = b.job, t = j?.type;
   if (t === 'Iglu') return j.phase === 'cut' ? 'La nieve tiene que estar dura: si se deshace, no sirve.' : j.phase === 'carry' ? 'Este va arriba, un poco inclinado para adentro.' : 'Que calce bien: por la junta entra el viento.';
   if (t === 'SealHunt') return j.phase === 'crawl' ? 'Despacito... levanta la cabeza: quieto.' : j.phase === 'wait' ? 'En algún momento sale a respirar. No me muevo.' : j.phase === 'drag' || j.phase === 'flay' ? 'Hoy comemos todos, y hay grasa para la lámpara.' : 'Voy a ver si hay focas echadas.';
+  if (t === 'SkinBoat') return j.phase === 'fit' ? 'Cada costura, dos veces: si entra agua, no se vuelve.' : 'Con esto el mar deja de ser una pared.';
+  if (t === 'Umiak') return j.goal === 'home' ? 'A casa, antes de que se levante viento.' : j.goal === 'shore' ? 'Del otro lado hay árboles. Traigo lo que pueda cargar.' : j.goal === 'seal' ? 'Despacio con el remo, que oyen todo.' : 'Mar adentro pican más.';
   if (t === 'TendLamp') return 'Que no se apague: es lo único caliente que tenemos.';
   if (t === 'Driftwood') return 'Un tronco. Acá no crece ninguno: lo trajo el mar.';
   if (!j && b.ice?._iglu > 6) return 'Tanta nieve, y tan dura... Algo se tiene que poder hacer.';
@@ -198,6 +204,6 @@ export function iceThought(w, e) {
 }
 export const iceKnowText = (w, e) => {
   const I = w.get(e, 'Brain')?.ice; if (!I) return '';
-  return [I.iglu && 'Aprendió a levantar un iglú.', I.foca && 'Aprendió a cazar focas arrastrándose por el hielo.', I.lampara && 'Aprendió a cuidar la lámpara de grasa.'].filter(Boolean).join(' ');
+  return [I.iglu && 'Aprendió a levantar un iglú.', I.foca && 'Aprendió a cazar focas arrastrándose por el hielo.', I.lampara && 'Aprendió a cuidar la lámpara de grasa.', I.bote && 'Aprendió a armar y a llevar el bote de cuero.'].filter(Boolean).join(' ');
 };
 export const layBlock = (w, e, who) => { const st = w.get(e, 'Structure'); st.blocks++; if (!st.by.includes(who)) st.by.push(who); return st.blocks >= BLOCKS; };
