@@ -23,7 +23,8 @@ export function fussOver(ctx, e, home, cubs, scare) {
   b.fuss = Math.min(2, Math.max(0, (b.fuss ?? 0) + (scare || hurt ? dt / (TPD * 0.16) : -dt / TPD)));
   if (b.moving) {
     const left = cubs.some(c => w.get(c, 'Brain').warren === b.moving.from);
-    if (!left || tick - b.moving.since > 2.5 * TPD) { b.moving = null; b.fuss = 0; b.movedAt = tick; }
+    const dug = b.warren !== b.moving.from && burrowById(ctx.grid, b.warren)?.prog > 0;   // si la nueva ya está empezada no la deja a medias: cavarla le puede llevar más de dos días
+    if (!left || tick - b.moving.since > (dug ? 4 : 2.5) * TPD) { b.moving = null; b.fuss = 0; b.movedAt = tick; }
     return;
   }
   if (b.fuss < 1.5 - mindOf(w, e).nervous || tick - (b.movedAt ?? -1e9) < TPD || cubs.some(c => ageOf(w, c) < 0.25)) return;   // la nerviosa se va antes
