@@ -11,12 +11,12 @@
 **Lo pedido el 28 dic que quedó sin terminar (el dueño sigue desde otra cuenta). Empezá por acá.** Cada rama lleva sus notas en su propio `docs/PENDIENTES.md`: leelas con `git show origin/RAMA:docs/PENDIENTES.md`. Las que dicen v562 o v563 eligieron el número a la vez: hay que renumerarlas al unir (AGENTS.md, paso 3). Si una ya figura en el README, borrala de acá.
 
 *Hechas o casi, falta unir y publicar:*
-- **La peste que se nota en los animales:** `claude/project-thread-uk6x3k` (pull request 608). Casi lista.
 - **La gran ola rompe plantas, y el cactus no deja tocón de árbol:** `claude/project-thread-1ipjje`.
-- **Nidos de gorila fuera de las plantas y nidos que se pueden tocar:** `claude/project-thread-hkd88q`.
+- **Nidos de gorila fuera de las plantas y nidos que se pueden tocar:** `claude/project-thread-hkd88q` (pull request 610).
+- **Menos animales al empezar un mundo:** `claude/project-thread-es0ybf`. Medida en islas chicas; sus notas dicen qué falta.
 
 *A medias:*
-- **Menos animales al empezar un mundo:** `claude/project-thread-es0ybf`. Faltan las presas chicas, la isla grande y el registro.
+- **Susurros de locura y de paz:** `claude/project-thread-z02ddi`. Andan en la primera prueba.
 - **Que nada se encime (colisiones):** `claude/project-thread-mtf92g`. Casi sin probar.
 - **Los aldeanos sacan arbustos, árboles y madrigueras que molestan:** `claude/project-thread-ki15ia`.
 
@@ -27,7 +27,6 @@
 - **Que el x10 sea de verdad (en su PC llega a x3,4) y 60 FPS en todos lados:** `claude/project-thread-dhmt99`.
 
 *Sin rama con avances a la vista el 28 dic a las 18:10 de Uruguay (fijate si apareció una más nueva):*
-- **Susurros de locura y de paz.** El de locura hace que la criatura ataque a todo.
 - **Hambre de las águilas.**
 - **Los jaguares bajaron de 4 a 1 en una isla en 16 días** (v557): falta saber por qué.
 - **Hambre de los aldeanos con y sin comercio** (v554): comparar las muertes.
