@@ -18,7 +18,7 @@ const SMALL_MAX = 1500;                                                   // los
 // Lo que cambia la historia del mundo. Lo demás queda como suceso chico.
 const BIG = [
   ['reinos', /un reino aparte|un pueblo nuevo del|Lejos de acá nace otro reino|La vida humana llegó|^¡Rebelión!|le declaró la guerra|fue a la guerra|están en guerra|firmaron la paz|firmaron una alianza|rompieron su alianza|se rindió: vuelve|perdió la guerra|^Revuelta: |se coronó|^Ya no queda nadie en|la capital del reino pasa|^Declaraste la guerra|^Firmaste la paz/],
-  ['gente', /^Brote de gripe|^La peste/],
+  ['gente', /^Brote de gripe|^La peste|volvió de la muerte$/],
   ['mundo', /^¡Erupción|prendió fuego|^El fuego destruyó|^La lava sepultó|^El tornado volteó|^El terremoto pasó|quedó radiactiva|^Un meteorito|^La lluvia de meteoritos|^El meteorito|^La balanza/],
 ];
 // Lo de todos los días de un pueblo: metas, charlas y órdenes que todavía no son un hecho. No entra en la historia.
