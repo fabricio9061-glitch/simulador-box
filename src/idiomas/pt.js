@@ -9530,7 +9530,7 @@ export default {
   'No sabe si creerle a la voz que le habla': 'Não sabe se acredita na voz que fala com ele',
   'No confía en la voz que le habla': 'Não confia na voz que fala com ele',
   'Desconfía de {0} por lo que le contó {1}': 'Desconfia de {0} pelo que {1} contou',
-  // La peste en los animales (v560)
+  // La peste en los animales (v562)
   'Con fiebre: vuelve a su madriguera': 'Com febre: volta para a toca',
   'Con fiebre: busca a los suyos': 'Com febre: procura os seus',
   'Con fiebre: busca el sol': 'Com febre: procura o sol',

@@ -1,4 +1,4 @@
-// Cómo pasa la peste cada animal (v560): qué deja de hacer, dónde se echa y qué dice su ficha. El contagio y el curso están en plague.js.
+// Cómo pasa la peste cada animal (v562): qué deja de hacer, dónde se echa y qué dice su ficha. El contagio y el curso están en plague.js.
 // Copiado de los de verdad: el enfermo come menos, se mueve poco, no juega ni se acicala y tiembla de fiebre (es una defensa, no solo debilidad).
 // La gallina se queda encogida, con las plumas infladas, la cabeza metida en el pecho y los ojos cerrados, y no se baña en tierra
 // (Universidad de Maryland). El de manada queda rezagado; el roedor y el zorro se hacen una bola (PMC8292637). El elefante sigue con su
@@ -8,7 +8,7 @@ import { burrowOf } from './warren.js';
 import { senescence } from '../ai/vitality.js';
 import { mindOf } from '../ai/mind.js';
 import { mindOfC } from './critter-mind.js';
-import { isSnake } from '../data/snake-kinds.js?v=559';
+import { isSnake } from '../data/snake-kinds.js?v=561';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 
 // aparte: se aleja de los suyos · mata: se esconde entre las matas · cueva: no se despega de su madriguera · junto: se queda con los suyos ·

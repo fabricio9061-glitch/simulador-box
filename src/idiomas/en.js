@@ -9530,7 +9530,7 @@ export default {
   'No sabe si creerle a la voz que le habla': 'Isn\'t sure whether to believe the voice',
   'No confía en la voz que le habla': 'Doesn\'t trust the voice that speaks to them',
   'Desconfía de {0} por lo que le contó {1}': 'Distrusts {0} because of what {1} said',
-  // La peste en los animales (v560)
+  // La peste en los animales (v562)
   'Con fiebre: vuelve a su madriguera': 'With a fever: going back to its burrow',
   'Con fiebre: busca a los suyos': 'With a fever: looking for its own',
   'Con fiebre: busca el sol': 'With a fever: looking for the sun',

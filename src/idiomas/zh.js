@@ -9530,7 +9530,7 @@ export default {
   'No sabe si creerle a la voz que le habla': '不知道该不该信那个声音',
   'No confía en la voz que le habla': '不相信那个跟自己说话的声音',
   'Desconfía de {0} por lo que le contó {1}': '听了{1}的话，信不过{0}',
-  // La peste en los animales (v560)
+  // La peste en los animales (v562)
   'Con fiebre: vuelve a su madriguera': '发烧了：回自己的洞',
   'Con fiebre: busca a los suyos': '发烧了：去找同伴',
   'Con fiebre: busca el sol': '发烧了：去找太阳',
