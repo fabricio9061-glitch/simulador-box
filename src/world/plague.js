@@ -18,6 +18,7 @@ import { mindOf } from '../ai/mind.js';
 import { kindred } from '../data/cerdoli.js';
 import { nameOf } from './family.js';
 import { opinion } from './social.js';
+import { bad, luckOf, times } from './luck.js';
 
 const STEP = 20, DT = STEP / TPD, HUSH = 0.12, FOREVER = 9999 * TPD;       // HUSH: desde cuándo contagia, en días. Antes de que se le note
 const NEAR = 1.7, CATCH = 0.02, FLEAS = 0.35;                              // hasta dónde salta, cuánto por paso, y cuánto menos entre especies distintas
@@ -93,7 +94,7 @@ export function plagueSystem(w, grid, tick) {
       const d = Math.hypot(q.x - p.x, q.y - p.y); if (d > NEAR) continue;
       safe *= 1 - CATCH * q.k * (same ? 1 : FLEAS) * (d < 0.8 ? 1.5 : 1) * (id === 'human' && same ? 1.6 : 1);   // entre personas, además, va en la tos
     }
-    if (safe < 1 && hash(e, tick, 614) < (1 - safe) * easy(id) && give(w, grid, e, tick)) now++;
+    if (safe < 1 && hash(e, tick, 614) < bad(luckOf(w, e), (1 - safe) * easy(id)) && give(w, grid, e, tick)) now++;
   }
   P.top = Math.max(P.top, now);
   for (const n of [5, 20, 60, 150]) if (now >= n && (P.said ?? 0) < n) { P.said = n; news.push(`La peste se contagia: ya hay ${n} enfermos`); }
@@ -109,7 +110,7 @@ function course(w, grid, e, id, s, H, tick) {
   const fed = n?.hunger ?? c?.vf ?? 1, care = person && s.treatedUntil > tick;
   if (s.won == null && tick >= s.end) {                                     // la crisis
     const old = person ? (lifeStage(w, e) !== 'adult' ? 1 : 0) : senescence(w, e), worn = v?.chronic ?? w.get(e, 'Mood')?.stress ?? 0.3;
-    s.won = hash(e, s.end, 615) < clamp(saves(id) + (fed - 0.55) * 0.35 - old * 0.15 - worn * 0.2 + (s.cared ? 0.25 : 0), 0.05, 0.95) ? 1 : 0;
+    s.won = hash(e, s.end, 615) < clamp(saves(id) + (fed - 0.55) * 0.35 - old * 0.15 - worn * 0.2 + (s.cared ? 0.25 : 0) + luckOf(w, e) * 0.35, 0.05, 0.95) ? 1 : 0;
   }
   if (care) s.cared = 1;
   const up = s.won == null ? 0.52 * (care ? 0.6 : 1) : s.won ? -0.65 : 0.4;

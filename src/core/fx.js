@@ -26,6 +26,8 @@ const KINDS = {
   sootlet: { colors: ['rgba(52,46,50,0.75)', 'rgba(74,66,68,0.65)'], n: 1, up: 0.7, life: 1200, g: -0.35, size: 2 },
   heal: { colors: ['#8fd45f', '#c8f5a8', '#ffffff'], n: 3, up: 0.8, life: 900, g: -0.3, size: 1.5 },
   miasma: { colors: ['rgba(120,132,58,0.75)', 'rgba(86,96,52,0.7)', 'rgba(150,120,150,0.55)'], n: 3, up: 0.6, life: 1700, g: -0.25, size: 2, drift: true },   // el aire malo de la peste
+  grace: { colors: ['#fff6d6', '#f8d766', '#ffe9a0'], n: 3, up: 0.5, life: 1300, g: -0.3, size: 1.2 },   // la bendición: chispas de oro que suben
+  gloom: { colors: ['rgba(92,74,122,0.8)', 'rgba(58,48,86,0.8)', 'rgba(134,108,150,0.7)'], n: 3, up: 0.35, life: 1500, g: 0.05, size: 1.7, drift: true },   // la maldición: hilachas oscuras
   heart: { colors: ['#e86a8a', '#f4a8bc'], n: 3, up: 0.9, life: 1100, g: -0.3, size: 1.6 },
   spark: { colors: ['#f2c94c', '#f2a65a', '#ffffff'], n: 4, up: 2.6, life: 380 },
   steam: { colors: ['rgba(245,248,252,0.8)', 'rgba(220,228,236,0.7)'], n: 3, up: 0.7, life: 1600, g: -0.35, size: 2.4 },

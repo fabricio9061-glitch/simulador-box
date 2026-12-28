@@ -5,6 +5,7 @@
 //   prefiere lo que mejor le sale (un cocodrilo que siempre pierde a los peces se dedica a los patos).
 // · Las crías aprenden de la madre: nacen con parte de sus miedos (lo vieron en ella) y de su experiencia de caza.
 // Se guarda en c.learn (las criaturas) o en el Brain (los animales grandes), con la partida.
+import { good } from '../world/luck.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 
 const FEAR_FADE = 12 * TICKS_PER_DAY;                                   // a los ~12 días sin sustos, el miedo baja a un tercio
@@ -47,7 +48,7 @@ export function learnHunt(c, id, ok) {
 // Qué tan bien le sale cazar eso (lo que no probó nunca: lo que le diga la especie, 'base').
 export function huntSkill(c, id, base = 0.35) {
   const r = c.learn?.hunt?.[id];
-  return r ? (r[1] + base * 2) / (r[0] + 2) : base;
+  return good(c.luck ?? 0, r ? (r[1] + base * 2) / (r[0] + 2) : base);
 }
 // La cría aprende de la madre: parte de sus miedos y de lo que sabe cazar.
 export function teach(child, mom, tick) {
