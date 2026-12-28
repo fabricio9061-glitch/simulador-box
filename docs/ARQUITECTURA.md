@@ -327,6 +327,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un animal. Para medir, `herramientas/medir-fauna.mjs` (16 días: con eso alcanza, ver REGLAS; unos 13 minutos con las tres islas a la vez).
 
+- **Con cuántos empieza cada especie (`world/start-count.js`, v564):** `startPairs` para los que se reparten por la isla y `startFew` para los que viven en un lugar o en familia. Solo cuentan al crear el mundo. Las presas chicas no se achican con la isla: con 5 parejas de ratones y 3 de conejos en una chica casi no quedaba ninguno al día 16.
 - `condNeeded` (`data/species.js`): con qué estado físico promedio entra en celo la hembra. Jabalina y cerda también lo tienen. `offFed` (ratón): puede criar fuera de época si viene comiendo muy bien.
 - `trail`: hasta dónde rastrea a una pareja por el olor (`mateNear` en `ai/senses.js`), aunque no la vea.
 - `o.cond` (topo, `world/star-mole.js`): promedio de dos días de panza; decide si cría y cuántos.
@@ -670,7 +671,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `world/wave-mind.js` es quién se entera y cómo (`V.know`). `brain.wave` es el recuerdo de haber vivido una y sí se guarda. Huyen con `FleeFire`, para arriba y lejos del mar.
 - El fondo al aire se hace poniendo `grid.lakeWet` en 0 en casillas de mar; al terminar vuelven todas a 1. Los lagos no se tocan.
 
-### Plantas rotas (v564)
+### Plantas rotas (v565)
 
 - `world/torn.js`: `grid.torn` guarda cada planta que rompió la ola: quebrada (`cut`, rebrota), tirada (`out`, se seca y se deshace) o por nacer (`seed`). `hold` dice cuánta agua aguanta cada especie. Mientras espera nacer, `growCacti` no la repone (`awaited`).
 - Lo que queda de un árbol cortado o quebrado lo dibuja `stumpFrame`; el cactus gigante tiene lo suyo (`brokenCactus`, `stumpLook` en `cactus-fire.js`). Si aparece una planta que no es de madera, dale ahí su propio dibujo.

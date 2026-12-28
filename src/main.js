@@ -39,7 +39,7 @@ import { humanMindText } from './ai/human-mind.js';
 import { critterEthText } from './ai/critter-ethology.js';
 import { bodyText } from './ai/body.js';
 import { bergAt, bergInfo, bergsOf, isBerg, freezeSea } from './world/icebergs.js?v=564';
-import { mapArea } from './world/area.js';
+import { startPairs, startFew } from './world/start-count.js';
 import { icyTile } from './world/ice-sea.js';
 import { isleTile } from './world/ice-isle.js';
 import { iconHD, fitIcon } from './ui/icons-hd.js?v=564';
@@ -313,7 +313,7 @@ function regenerate() {
   slices.drop(); dropPaint(); forgetDeeds();
   treesDrawn = -1;
   if (params.arena) classify(map = arenaTerrain({ ...params, place: params.arena.place }), params.sea); else map = generateTerrain(params);
-  world = new World(); grid = new Grid(map); grid.lifeless = !!params.lifeless; initFish(grid); initOres(grid); for (const v of grid.volcanoes) clearCone(grid, v.x, v.y); initCaves(grid); tidyGround(grid, world); plantTrees(grid, false); spaceBushes(grid); raiseHeights(grid, params.sea); layCoal(grid); syncGround(map, params.sea, grid); initFlowers(grid); bareRock(grid); initHarvest(grid); spaceFlowers(grid, canFlower); sowSunflowers(grid); if (grid.lifeless) { grid.hives = []; grid.anthills = []; } else { initHives(grid); initAnthills(grid); } rng = makeRng(params.seed * 7919 + 1);
+  world = new World(); grid = new Grid(map); grid.lifeless = !!params.lifeless; grid.fauna = params.fauna ?? 1; initFish(grid); initOres(grid); for (const v of grid.volcanoes) clearCone(grid, v.x, v.y); initCaves(grid); tidyGround(grid, world); plantTrees(grid, false); spaceBushes(grid); raiseHeights(grid, params.sea); layCoal(grid); syncGround(map, params.sea, grid); initFlowers(grid); bareRock(grid); initHarvest(grid); spaceFlowers(grid, canFlower); sowSunflowers(grid); if (grid.lifeless) { grid.hives = []; grid.anthills = []; } else { initHives(grid); initAnthills(grid); } rng = makeRng(params.seed * 7919 + 1);
   stats = { deaths: {}, births: {}, history: [] }; selected = null; buildFor = null;
   village = params.start === 'god' ? null : foundVillage(world, grid, rng, params.start !== 'village');   // modo Dios: nadie, hasta que invoques
   if (village) { foundRivals(world, grid, rng, village, 2); territorySystem(grid, village, 0, true); paintFactions(world, village); }
@@ -339,11 +339,11 @@ function populate() {
   const snowy = map.bio.reduce((n, b, i) => n + (b === B.frost && !isleTile(map, i)), 0) > 250;
   // Los del norte: la primera manada nace en la tierra nevada (si hay bastante) y las demás, afuera.
   const spotN = (id, k) => (snowy && NORTHERN.has(id) ? bornAt(grid, rng, id, i => (!wet || wet[i]) && (map.bio[i] === B.frost) === (k === 0) && !isleTile(map, i)) : null) ?? spot(id);
-  const herd = (id, n, groups) => {
-    for (let k = 0; k < groups; k++) {
+  const herd = (id, pairs) => {                                     // manadas de dos parejas; si sobra una, va aparte
+    for (let k = 0; k * 2 < pairs; k++) {
       const c = spotN(id, k);
       if (!c) return;
-      for (let i = 0; i < n; i++) {
+      for (let i = 0, n = Math.min(4, pairs * 2 - k * 4); i < n; i++) {
         let t = c;
         for (let q = 0; q < 8; q++) { const s = grid.nearbyTile(rng, c[0], c[1], 3); if (s && rateAt(grid, id, s[0], s[1]) === rateAt(grid, id, c[0], c[1])) { t = s; break; } }
         if (!findPath(grid, c[0], c[1], t[0], t[1], { maxNodes: 200 })) t = c;   // misma orilla que la manada
@@ -351,12 +351,11 @@ function populate() {
       }
     }
   };
-  const scale = mapArea(map.W, map.H) / (160 * 120) * (params.fauna ?? 1);   // la cantidad de fauna: con cuántos empieza la isla
-  // Los cazadores empiezan con 2 parejas; las presas, con varias manadas de 2 parejas cada una (tiene que haber muchas
-  // más presas que cazadores para que se mantengan sin que lleguen animales de afuera). Con más fauna, más grupos.
-  const g = Math.max(2, Math.round(2 * scale));
-  for (const id of ['cow', 'sheep', 'chicken', 'rabbit', 'wolf', 'fox', 'bear', 'deer', 'goat', 'boar', 'pig', 'mouse'])
-    herd(id, ['wolf', 'fox', 'bear'].includes(id) ? 2 : id === 'mouse' ? 6 : 4, ['wolf', 'fox', 'bear'].includes(id) ? 2 : id === 'mouse' ? g + 1 : g);   // presas: manadas de 2 parejas
+  // Con cuántos empieza cada uno sale del tamaño de la isla y de «Animales al empezar» (world/start-count.js). Los cazadores, 2 parejas; los grandes
+  // que pastan, pocos, porque viven mucho y son los que más se ven; las presas chicas, las mismas aunque la isla sea chica, porque de ellas comen casi todos
+  // los cazadores (con 3 parejas de conejos y 5 de ratones casi no quedaba ninguno al día 16).
+  const PAIRS = { cow: 3, sheep: [3, 3], chicken: [5, 5], rabbit: [5, 5], wolf: 0, fox: 0, bear: 0, deer: 3, goat: 3, boar: 3, pig: [4, 3], mouse: [9, 9] };   // en una isla mediana y, si es otra cosa que 2, el piso
+  for (const [id, n] of Object.entries(PAIRS)) herd(id, n ? startPairs(grid, ...[n].flat()) : 2);
   oldWarrens();
   elephants(spot); meerkats(spot); ratels(spot); aardvarks(spot); snakes(spot); otters(); mooses(); params.moose = 1; lions(); params.lion = 1; gorillas(); params.gorilla = 1;
   for (const e of world.query('Species', 'Health', 'Brain')) {
@@ -380,17 +379,19 @@ function oldWarrens() {
     b.warren = den.id; b.home = [den.x, den.y]; mates++;
   }
 }
-// Una familia de elefantes: la más vieja, otras dos hembras y dos crías; y un macho grande aparte.
+// Una familia de elefantes: la más vieja, otras dos hembras y dos crías (una, en una isla chica); y un macho grande aparte.
 function elephants(spot) {
+  const few = startFew(grid, 6) < 6;                                  // en una isla chica, una cría menos
   const c = spot('elephant'); if (!c) return;
   const near = r => { for (let q = 0; q < 10; q++) { const s = grid.nearbyTile(rng, c[0], c[1], r); if (s && findPath(grid, c[0], c[1], s[0], s[1], { maxNodes: 300 })) return s; } return c; };
   const add = (r, sex, ageFrac, mother = null) => { const [x, y] = near(r), e = spawnAnimal(world, rng, 'elephant', x, y, { sex, ageFrac }); if (mother != null) world.get(e, 'Family').mother = mother; return e; };
   const old = add(1, 'F', 0.58 + rng() * 0.12), a = add(3, 'F', 0.3 + rng() * 0.1, old), b = add(3, 'F', 0.17 + rng() * 0.08, old);
-  add(3, rng() < 0.5 ? 'F' : 'M', 0.03 + rng() * 0.02, a); add(3, rng() < 0.5 ? 'F' : 'M', 0.05 + rng() * 0.03, rng() < 0.5 ? b : old);
+  if (!few) add(3, rng() < 0.5 ? 'F' : 'M', 0.03 + rng() * 0.02, a);
+  add(3, rng() < 0.5 ? 'F' : 'M', 0.05 + rng() * 0.03, rng() < 0.5 ? b : old);
   add(9, 'M', 0.32 + rng() * 0.15);
 }
 // Dos grupos de suricatas, cada uno por su lado (si hubiera uno solo serían todos parientes y no habría con quién criar). El segundo es más chico.
-function meerkats(spot) { const a = meerkatClan(spot, null, 5, 2); if (a) meerkatClan(spot, a, 2, 1); }
+function meerkats(spot) { const few = startFew(grid, 10) < 10, a = meerkatClan(spot, null, few ? 2 : 3, 1); if (a) meerkatClan(spot, a, 1, few ? 0 : 1); }
 // Un grupo con su madriguera ya cavada: la hembra que manda, un macho que vino de afuera, los hijos grandes que ayudan y dos crías.
 function meerkatClan(spot, far, helpers, pups) {
   let site = null;
@@ -424,18 +425,18 @@ function snakes(spot) {
   }
 }
 // Los alces: dos machos y dos hembras (una con su cría), cada uno por su lado, en la tierra nevada. Si la isla no tiene nieve, no aparecen.
-// Una manada de leones: dos machos que vinieron de afuera, tres leonas y dos crías. Solo si la isla tiene sabana.
+// Una manada de leones: dos machos que vinieron de afuera, tres leonas y dos crías (en una isla chica, dos leonas y una cría). Solo si la isla tiene sabana.
 function lions() {
   if (!map.bio.includes(B.savanna)) return 0;
   const c = bornAt(grid, rng, 'lion', i => map.bio[i] === B.savanna && !isleTile(map, i)); if (!c) return 0;
-  const near = r => { for (let q = 0; q < 10; q++) { const s = grid.nearbyTile(rng, c[0], c[1], r); if (s && findPath(grid, c[0], c[1], s[0], s[1], { maxNodes: 300 })) return s; } return c; };
+  const few = startFew(grid, 7, 5) < 7, near = r => { for (let q = 0; q < 10; q++) { const s = grid.nearbyTile(rng, c[0], c[1], r); if (s && findPath(grid, c[0], c[1], s[0], s[1], { maxNodes: 300 })) return s; } return c; };
   const pride = clock.tick * 1000 + 1, add = (r, sex, ageFrac, mother = null) => { const [x, y] = near(r), e = spawnAnimal(world, rng, 'lion', x, y, { sex, ageFrac }); if (mother != null) world.get(e, 'Family').mother = mother; (world.get(e, 'Brain').eth ??= {}).pride = pride; return e; };
-  const a = add(2, 'F', 0.4 + rng() * 0.1), b = add(3, 'F', 0.3 + rng() * 0.1); add(3, 'F', 0.26 + rng() * 0.08);
+  const a = add(2, 'F', 0.4 + rng() * 0.1), b = add(3, 'F', 0.3 + rng() * 0.1); if (!few) add(3, 'F', 0.26 + rng() * 0.08);
   add(4, 'M', 0.36 + rng() * 0.1); add(5, 'M', 0.3 + rng() * 0.08);
-  add(2, 'F', 0.09 + rng() * 0.03, a); add(2, 'M', 0.07 + rng() * 0.03, b);
-  return 7;
+  add(2, 'F', 0.09 + rng() * 0.03, a); if (!few) add(2, 'M', 0.07 + rng() * 0.03, b);
+  return few ? 5 : 7;
 }
-// Una familia de gorilas: el lomo plateado, tres hembras y dos crías; y aparte, un macho que anda solo y otra hembra. Solo si la isla tiene selva.
+// Una familia de gorilas: el lomo plateado, tres hembras y dos crías (en una isla chica, dos y una); y aparte, un macho que anda solo y otra hembra. Solo si la isla tiene selva.
 function gorillas() {
   if (!map.bio.includes(B.jungle)) return 0;
   const home = far => { for (let q = 0; q < 30; q++) { const c = bornAt(grid, rng, 'gorilla', i => map.bio[i] === B.jungle && !isleTile(map, i)); if (!c || !far || Math.hypot(c[0] - far[0], c[1] - far[1]) > (q < 20 ? 16 : 9)) return c; } return null; };
@@ -445,10 +446,10 @@ function gorillas() {
     const e = spawnAnimal(world, rng, 'gorilla', t[0], t[1], { sex, ageFrac }); if (mother != null) world.get(e, 'Family').mother = mother; if (pride != null) (world.get(e, 'Brain').eth ??= {}).pride = pride; return e;
   };
   const id = clock.tick * 1000 + 7; add(c, 1, 'M', 0.42 + rng() * 0.1, id);
-  const a = add(c, 3, 'F', 0.34 + rng() * 0.08, id), b = add(c, 3, 'F', 0.26 + rng() * 0.08, id); add(c, 3, 'F', 0.18 + rng() * 0.05, id);
-  add(c, 1, rng() < 0.5 ? 'F' : 'M', 0.015 + rng() * 0.012, id, a); add(c, 2, rng() < 0.5 ? 'F' : 'M', 0.075 + rng() * 0.03, id, b);
+  const a = add(c, 3, 'F', 0.34 + rng() * 0.08, id), b = add(c, 3, 'F', 0.26 + rng() * 0.08, id), few = startFew(grid, 8, 6) < 8; if (!few) add(c, 3, 'F', 0.18 + rng() * 0.05, id);
+  add(c, 1, rng() < 0.5 ? 'F' : 'M', 0.015 + rng() * 0.012, id, a); if (!few) add(c, 2, rng() < 0.5 ? 'F' : 'M', 0.075 + rng() * 0.03, id, b);
   const d = home(c); if (d) { add(d, 1, 'M', 0.22 + rng() * 0.08); add(d, 4, 'F', 0.17 + rng() * 0.05); }
-  return 8;
+  return few ? 6 : 8;
 }
 function mooses() {
   if (!map.bio.includes(B.frost)) return 0;

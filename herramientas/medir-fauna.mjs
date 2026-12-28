@@ -1,4 +1,5 @@
 // Mide de qué muere cada especie sin aldeanos: node herramientas/medir-fauna.mjs REPO SEMILLA DIAS salida.json [especies,a,seguir]
+// Con TAM=0, 1 o 2 delante se elige el tamaño de la isla (chica, mediana o grande) y con FAUNA=0.4, 1 o 2 la opción «Animales al empezar».
 // Anota por día cuántos hay y, de cada muerte de los animales grandes, con cuánta hambre y sed murió. De las especies elegidas guarda además
 // (en low, qué hace a cada rato todo el que anda con el hambre por debajo de 0.12)
 // cada tarea (cuánto duró, cómo terminó, cuánto comió, qué quiso hacer después y, si huía, de quién): sirve para ver por qué uno con comida al lado no come.
@@ -12,7 +13,7 @@ const T={'.html':'text/html','.js':'text/javascript','.woff2':'font/woff2','.png
 const s=http.createServer(async(q,r)=>{const f=path.join(RAIZ,decodeURIComponent(new URL(q.url,'http://x').pathname).replace(/\/$/,'/index.html'));try{let d=await readFile(f);r.writeHead(200,{'content-type':T[path.extname(f)]??'application/octet-stream'}).end(d)}catch{r.writeHead(404).end()}});
 await new Promise(o=>s.listen(0,'127.0.0.1',o));const base=`http://127.0.0.1:${s.address().port}/`;
 const nav=await chromium.launch(),pag=await nav.newPage({viewport:{width:900,height:600}});const errs=[];pag.on('pageerror',e=>errs.push(String(e)));pag.on('console',m=>m.type()==='error'&&errs.push(m.text()));
-await pag.addInitScript(seed=>{window.claude={hot:{data:{seed}}}},+semilla);
+await pag.addInitScript(data=>{window.claude={hot:{data}}},{seed:+semilla,size:+(process.env.TAM??1),fauna:+(process.env.FAUNA??1)});
 await pag.goto(base+'?jugar&sprites=2d');await pag.waitForFunction(()=>window.__sb?.playing&&__sb.grid?.critters,null,{timeout:120000});
 await pag.evaluate(async sigue=>{
   const S=__sb;S.clock.speed=0;window.requestAnimationFrame=()=>0;

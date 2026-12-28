@@ -29,6 +29,7 @@ import { seaAt, seaBy, goTo, menaces, coldShore } from './cold-shore.js';
 import { seaBed, weedAt, seaPath } from './sea-bed.js';
 import { swimTo, clear, place } from './sea-swim.js';
 import { crabOut } from './shore-life.js';
+import { startFew } from './start-count.js';
 
 const DAY = TICKS_PER_DAY, GROWN = 0.45 * YEAR, ADULT = 0.55 * YEAR, BROOD = YEAR / 7, DRIFT = YEAR / 12, SETTLES = 0.3;
 const CRAWL = 0.013, CREEP = 0.008, SWIM = 0.03, JET = 0.085, SHORE = 0.0075;
@@ -378,7 +379,7 @@ function putIn(grid, rng, list, tick, n, sex, settled) {
   }
   return out;
 }
-export function initOctopus(grid, rng, list, tick) { const r = octoRoom(grid); if (r) putIn(grid, rng, list, tick, Math.max(4, Math.round(r * 0.6)), null, true); }
+export function initOctopus(grid, rng, list, tick) { const r = octoRoom(grid); if (r) putIn(grid, rng, list, tick, startFew(grid, Math.max(4, Math.round(r * 0.6))), null, true); }
 export function releaseOctopus(grid, x, y, rng, tick) {
   if (!grid.lakes?.some(L => L.sea)) return 'Los pulpos viven en el mar: en este mapa no hay mar';
   const near = grid.critters.filter(c => c.k === 'octopus' && !c.gone && !c.young), sex = near.filter(c => c.sex === 'F').length <= near.filter(c => c.sex === 'M').length ? 'F' : 'M';
