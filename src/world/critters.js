@@ -11,6 +11,8 @@
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
+import { tinyStep, tinyText } from './tiny-birth.js';
+import { hatch, hatchStep, tendStep, onTended, lastDry, hatchText } from './hatching.js';
 import { waveRun } from './wave-mind.js';
 import { strandedWhaleText } from './whaling.js?v=561';
 import { isSnake } from '../data/snake-kinds.js?v=561';
@@ -303,6 +305,9 @@ critterSystem.parts = function* (w, grid, rng, tick) {
     if (temperStep(w, grid, rng, c, tick)) continue;                    // le hace frente a uno que se arrimó a su cría (ai/temper.js)
     if (c.nb && bornStep(c, tick)) continue;                             // está naciendo (critter-birth.js)
     if (c.lab && laborStep(grid, rng, c, tick, env)) continue;            // de parto
+    if (c.egg && hatchStep(grid, c, tick)) continue;                     // saliendo del huevo (hatching.js)
+    if (c.em && c.k !== 'pfish' && c.k !== 'tadpole' && tinyStep(c, tick)) continue;   // los más chicos (tiny-birth.js)
+    if (c.tend && tendStep(grid, rng, c, tick)) continue;                 // mirando nacer a los suyos
     if (drinkStep(grid, rng, c, tick, env)) continue;                  // yendo a tomar agua (o tomando)
     if (bodyPause(c, tick)) continue;                                   // dudando, duro de miedo u olfateando: no avanza
     if (c.k === 'duck') duckStep(grid, rng, c, tick, env);
@@ -689,20 +694,26 @@ function bedtime(grid, rng, d, L, env) {
 // Rompen los huevos: los patitos salen del nido detrás de la madre, que los lleva al agua.
 function hatchDucks(grid, rng, m, L, tick) {
   const list = grid.critters, par = [parSnap(m), parSnap(grid.critters.find(o => o.e === m.dad)) ?? parSnap(m)];
-  let lead = m;
+  let lead = m; const kids = [];
   for (let k = 0; k < m.eggs; k++) {
-    const c = newDuck(L, m.nx - (m.face ?? 1) * 0.2 * (k + 1), m.ny + 0.05 * k, rng() < 0.5 ? 'M' : 'F', rng, { young: true, mom: m, lead, born: tick, par: par[0] ? par : undefined });
-    list.push(c); lead = c;
+    const c = newDuck(L, m.nx + ((k % 4) - 1.5) * 0.17 + (k >> 2) * 0.06, m.ny - 0.3 + 0.09 * (k >> 2), rng() < 0.5 ? 'M' : 'F', rng, { land: true, s: 'rest', young: true, mom: m, lead, born: tick, par: par[0] ? par : undefined });
+    list.push(hatch(c, tick, k)); kids.push(c); lead = c;
   }
   say(grid, `q${m.L}`, tick, 300, m.x, m.y - 0.8, `¡Nacieron ${m.eggs} patitos!`, '#eaf2d0');
-  m.eggs = 0; m.nx = m.ny = m.hatch = m.laid = undefined;
+  // Se corre a un costado del nido y espera a que estén secos; recién ahí los lleva al agua.
+  m.x = m.nx - (m.face ?? 1) * 0.62; m.y = m.ny - 0.2; m.s = 'rest'; m.land = true; m.tend = kids.length ? lastDry(kids) : tick + 1;
+  m.eggs = 0; m.hatch = m.laid = undefined;
+}
+onTended('duck', (grid, rng, m) => {
+  m.nx = m.ny = undefined;
+  const L = grid.lakes[m.L]; if (!L) { m.s = 'idle'; m.t = 30; return; }
   const p = backToWater(grid, L, m.x, m.y);
   if (p) {                                                              // y sigue un poco agua adentro, para que entre toda la fila
     const far = Math.hypot(p[0] - m.x, p[1] - m.y) || 1, ux = (p[0] - m.x) / far, uy = (p[1] - m.y) / far;
     for (let k = 0; k < 5 && duckWater(grid, p[0] + ux * 0.5, p[1] + uy * 0.5); k++) { p[0] += ux * 0.5; p[1] += uy * 0.5; }
     m.s = 'go'; m.tx = p[0]; m.ty = p[1]; m.v = 0.01; m.then = 'idle';
   } else { m.s = 'idle'; m.t = 30; }
-}
+});
 // Patito: va en fila detrás de su madre (o del hermano de adelante) y hace lo mismo que ella.
 // El patito tiene su propia cabeza: va detrás de la madre (o del hermano de adelante), pero el curioso se aparta a
 // picotear algo, el valiente se aleja un poco más, y cuando se ve lejos o se asusta vuelve apurado piando. Aprende
@@ -1907,7 +1918,7 @@ export function critterNear(grid, x, y, r = 0.8) {
   return best;
 }
 export function critterInfo(grid, best) {
-  const html = infoText(grid, best), now = html && (laborText(best, grid.tickNow ?? 0) ?? iceExitDoing(best) ?? spoilsDoing(best) ?? temperDoing(best));     // peleando por la comida o esperando las sobras: eso va primero
+  const html = infoText(grid, best), now = html && (laborText(best, grid.tickNow ?? 0) ?? hatchText(best, grid.tickNow ?? 0) ?? tinyText(best, grid.tickNow ?? 0) ?? iceExitDoing(best) ?? spoilsDoing(best) ?? temperDoing(best));     // peleando por la comida o esperando las sobras: eso va primero
   return now ? html.replace(/(<\/strong>)[^·]*/, `$1${now} `) : html;
 }
 function infoText(grid, best) {

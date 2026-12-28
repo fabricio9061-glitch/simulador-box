@@ -26,6 +26,9 @@ export function guessLang(list = web ? navigator.languages ?? [navigator.languag
   return list.length ? 'en' : 'es';
 }
 export function properNames(list) { for (const n of list) names.add(n); cache.clear(); }
+const given = new Set();                                                 // los que puso quien juega. Si es también una palabra del juego («Oso»), manda la palabra: si no, el animal quedaría sin traducir
+export function givenNames(list) { for (const n of list) given.add(n); cache.clear(); }
+const isName = n => names.has(n) || (given.has(n) && !dict.has(n) && !dict.has(flip(n)));
 
 // La clave de un texto: sin los espacios, comas y puntos de los bordes.
 export function clave(s) {
@@ -78,7 +81,7 @@ const ARTS = {
 const TITLES = { rey: { en: 'King', pt: 'rei', zh: '国王' }, reina: { en: 'Queen', pt: 'rainha', zh: '女王' }, gobernador: { en: 'Governor', pt: 'governador', zh: '总督' }, gobernadora: { en: 'Governor', pt: 'governadora', zh: '总督' }, líder: { en: 'Leader', pt: 'líder', zh: '首领' } };
 const TITLED = /^(?:([Ee]l|[Ll]a) )?([Rr]ey|[Rr]eina|[Gg]obernadora?|[Ll]íder) ((\p{Lu}\p{L}*)(?: \p{Lu}\p{L}*)*)$/u;
 function titled(s) {
-  const m = TITLED.exec(s); if (!m || !names.has(m[4])) return null;
+  const m = TITLED.exec(s); if (!m || !isName(m[4])) return null;
   const word = TITLES[m[2].toLowerCase()][lang];
   if (lang === 'pt') return likeFirst(s, `${m[1] ? ARTS[m[1].toLowerCase()].pt : ''}${word} ${m[3]}`);
   return lang === 'zh' ? word + m[3] : `${word} ${m[3]}`;                   // en inglés va sin artículo y siempre con mayúscula
@@ -149,6 +152,13 @@ function solve(s, depth = 0) {
   if (!s || !L.test(s)) return [zhDots(s), 0];
   const had = cache.get(s); if (had && (!had[1] || had[2] <= depth)) return had;   // lo que muy adentro de otra frase salió a medias (a esa hondura ya no se busca), afuera se vuelve a probar
   const of = /^(\d+) de (\d+)$/.exec(s); if (of) return [of[1] + (lang === 'zh' ? '/' : lang === 'en' ? ' of ' : ' de ') + of[2], 0];   // «12 de 80»: en chino, el orden de siempre daría vuelta la cuenta
+  const goods = /^(?:\d+|una?) \p{Ll}[^.:;·]*$/u.test(s) ? s.split(/, | y (?=\d|una? )/) : [];   // lo que lleva un comerciante: «6 de madera, 3 lanzas y un hacha»
+  if (goods.length > 1 && goods.every(g => /^(?:\d+|una?) \p{Ll}/u.test(g))) {
+    const got = goods.map(g => solve(g, depth + 1)), last = got.pop()[0], miss = got.reduce((n, g) => n + g[1], 0);
+    if (!miss) return [got.map(g => g[0]).join(lang === 'zh' ? '、' : ', ') + AND[lang] + last, 0];
+  }
+  const mass = /^(\d+) de (\p{Ll}(?:(?! y )[^\d.,:;·])*)$/u.exec(s), thing = mass && solve(mass[2], depth + 1);   // «6 de madera»: solo la cantidad y la cosa
+  if (thing?.[1] === 0) return [`${mass[1]}${lang === 'zh' ? '' : lang === 'en' ? ' ' : ' de '}${thing[0]}`, 0];
   const m = /^([\s·,;:.)»(«"“¡¿]*)([\s\S]*?)([\s·,;:.(«)»"”]*)$/.exec(s);
   let r = null;
   const q0 = /^([«"“(]+)([\s\S]*?)([.»"”)]+)$/.exec(s);                    // «¡Fuera!»: las comillas afuera, los signos adentro
@@ -159,7 +169,7 @@ function solve(s, depth = 0) {
     let q = null;
     const key = k.replace(/\s+/g, ' ');
     const who = titled(key);
-    if (names.has(key)) q = [k, 0];
+    if (isName(key)) q = [k, 0];
     else if (who) q = [who, 0];
     else if (dict.has(key)) q = [dict.get(key), 0];
     else if (dict.has(flip(key)) && !names.has(flip(key))) q = [likeFirst(key, dict.get(flip(key))), 0];

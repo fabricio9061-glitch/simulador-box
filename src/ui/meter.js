@@ -97,6 +97,7 @@ export function buildMeter(box, corner, game) {
       const r = await record(57000), p = probe(8), c = at([sum(), sum(), sum()], 0.5); rows.push({ p: p.all, c });
       if (!slow && m > 1 && (p.all > rows[0].p * 1.25 || c > rows[0].c * 1.25)) slow = m;
       out[head] = say1(m); out.push(`min ${m}: ${row(r)} · ${full(p)} · cuenta fija ${num(c)} ms`);
+      if (r.jams.length) out.push(`  saltos de más de 60 ms: ${r.jams.length} · ${r.jams.sort((a, b) => b[0] - a[0]).slice(0, 3).map(j => `${num(j[0])} ms (mundo ${num(j[1])}, dibujo ${num(j[2])})`).join(' · ')}`);
     }
   }
 

@@ -194,8 +194,9 @@ import { buildingAt, takeDown } from './world/take-down.js?v=561';
 import { claimSystem, claimText, grudgeText, THE } from './world/claims.js?v=561';
 import { needSystem, needText, settleWars } from './world/royal-needs.js?v=561';
 import { drawMarksFar } from './render/landmarks.js?v=561';
-import { tradeSystem } from './world/trade.js';
-import { realmTies } from './world/ties.js?v=561';
+import { bundle, count as amount } from './world/market.js';
+import { tradeSystem } from './world/trade.js?v=561';
+import { ago, dealText, realmTies } from './world/ties.js?v=561';
 import { watchName } from './world/watch.js?v=561';
 import { realmCard } from './ui/realm-card.js?v=561';
 import { diplomacySystem, playerOrder, relation, STATES } from './world/diplomacy.js';
@@ -248,7 +249,7 @@ import { sowSunflowers } from './world/sunflowers.js';
 import { deathSystem } from './systems/death.js?v=561';
 import { SIDES, startArena, arenaSystem, arenaTerrain, clearField, fighterOf } from './world/arena.js?v=561';
 import { buildArenaHud, fighterCard } from './ui/arena-hud.js?v=561';
-import { drawSides, drawNames, hasNames } from './render/arena.js?v=561';
+import { drawSides, drawNames, namesNow } from './render/arena.js?v=561';
 import { TILE } from './render/terrain-render.js?v=561';
 import { farTrees, farTodo, bushSum } from './render/plants-far.js?v=561';
 import { pointed, tellOwner, COVER } from './render/pointed.js?v=561';
@@ -275,9 +276,10 @@ import { glided, worldTime } from './render/from-above.js?v=561';
 import { TOOLS, art as toolArt, buildPanel, buildRadial } from './ui/tools.js?v=561';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
 import { serialize, deserialize, toText } from './core/save.js?v=561';
 import * as worlds from './core/worlds.js?v=561';
+import { NAME, renamePerson, ownNames } from './world/own-name.js?v=561';
 import { settings, setSetting } from './core/settings.js?v=561';
 import { buildMeter } from './ui/meter.js?v=561';
-import { setLang, tr, properNames } from './core/lang.js?v=561';
+import { setLang, tr, properNames, givenNames } from './core/lang.js?v=561';
 import { createSound } from './audio/life.js?v=561';
 import { buildMenu } from './ui/menu.js?v=561';
 import { check as checkFeats } from './world/feats.js?v=561';
@@ -1271,9 +1273,11 @@ function* worldParts(ctx, cam, vw, vh, now) {
   yield* critterParts(ctx, grid, cam, vw, vh, now, clock.darkness(), 'air', thing); meter.part('animales chicos');      // patos en vuelo, búhos y murciélagos
   if (thing?.k === 'nest' && cam.z >= HD_Z) drawNestPick(ctx, grid, cam, thing);
 }
+let hadNames = false;                                                      // si el cuadro anterior tenía nombres: hay que borrarlos
+const clothOf = e => factionOf(villageById(village, world.get(e, 'Home')?.village ?? 0)).color;
 // Lo que va por el aire, el clima, la noche y los carteles: se hace en todos los cuadros. done: además hay un dibujo nuevo abajo.
 function paintOver(ctx, vw, vh, now, fx, done) {
-  const seen = camKey(), named = settings.signs && hasNames(grid), whole = done || named || topKey !== seen; topKey = seen;   // los carteles se rehacen también si se movió la cámara, y los nombres de una pelea siguen a cada uno
+  const seen = camKey(), named = settings.names ? namesNow(world, grid, cam, vw, vh, clock.alpha, clothOf) : [], whole = done || named.length > 0 || hadNames || topKey !== seen; topKey = seen; hadNames = named.length > 0;   // los carteles se rehacen también si se movió la cámara, y los nombres puestos siguen a cada uno
   const top = fx || gpuOn ? topCtx : ctx;                             // encima de todo, los carteles
   drawPetals(ctx, grid, cam, vw, vh, now, grid.wind ?? windAt(grid, clock.tick));
   drawParticles(ctx, cam, now); meter.part('otros');
@@ -1311,7 +1315,7 @@ function paintOver(ctx, vw, vh, now, fx, done) {
     drawHeatBadge(top, at && grid.inside(at[0], at[1]) ? degreesAt(grid, at[0], at[1], clock.hour) : null, tb?.width ? tb.right : vw - 12, tb?.height ? tb.bottom + 8 : 60);
   }
   drawTownLabels(top, vw, vh);
-  if (named) drawNames(top, world, grid, cam, vw, vh, clock.alpha, f => (f.c ? thing?.o === f.c : selected === f.e));   // los nombres que puso quien juega en una pelea
+  if (named.length) drawNames(top, named, f => (f.c ? thing?.o === f.c : selected === f.e));   // los nombres que puso quien juega
   drawBalance(top, grid, cam, TILE, vw, vh, now, clock.alpha, landCanvas, k => TOOLS.find(t => (t.spawn ?? t.bug) === (k === 'pfish' ? 'fish' : k))?.color);   // la balanza: la onda de luz y los que se deshacen
   if (topCtx === top) restTop();
   meter.part('carteles'); meter.part('(de eso, poses nuevas)', poseLoad().spent); if (gpuOn) meter.part('(y copiar dibujos a la placa)', gpu.sent);
@@ -1362,7 +1366,7 @@ function portraitOf(e) {
 function kin(o, cls = '') {
   if (o == null || !world.has(o, 'Person')) return '';
   const alive = world.has(o, 'Health');
-  return `<button class="kin ${cls}${alive ? '' : ' gone'}" ${alive ? `data-id="${o}"` : 'disabled'}><img src="${portraitOf(o)}" alt="">${nameOf(world, o)}${alive ? '' : ' †'}</button>`;
+  return `<button class="kin ${cls}${alive ? '' : ' gone'}" ${alive ? `data-id="${o}"` : 'disabled'}><img src="${portraitOf(o)}" alt=""><span data-nolang>${nameOf(world, o)}${alive ? '' : ' †'}</span></button>`;
 }
 // Quiénes están adentro de un edificio ahora (world/indoors.js): se los toca desde acá, porque en el mapa no se los ve. skip: los que la ficha ya nombra.
 function insideSec(h, skip = []) {
@@ -1494,7 +1498,7 @@ function personPanel(el, e) {
   const foods = foodMenu([], brain?.taste, {}, k => cap(ITEM_NAMES[k] ?? k), k => !!ITEM_NAMES[k]);
   const gear = [world.has(e, 'Coat') ? 'Lleva un abrigo hecho con cuero, plumas o lana de los animales' : '', world.has(e, 'Spear') ? `Tiene una lanza de caza (${world.get(e, 'Spear').uses} usos)` : '', basketText(world, e), ...gearText(world, e), hoeText(world, e), toolText(world, e)].filter(Boolean).join('. ');
   setPanel(el, {
-    face: true, top: voiceTop({ e }), img: portraitOf(e), title: displayName(world, e), sub: `${who} · ${days(a.ticks)} días · generación ${fam.generation}`, tags,
+    face: true, top: voiceTop({ e }), img: portraitOf(e), title: `<span data-nolang>${displayName(world, e)}</span>`, pen: 'Cambiarle el nombre', sub: `${who} · ${days(a.ticks)} días · generación ${fam.generation}`, tags,
     act: `${taskName(world, e) ? `<b>${taskName(world, e)}</b> · ` : ''}${brain.label}`,
     tiles: livingTiles([LIFE.hp(h.hp / h.max, ga), LIFE.food(n.hunger, ga), LIFE.nrg(n.energy, ga, brain.asleep), LIFE.water(n.thirst ?? 1, ga),
       ['clean', 'Higiene', n.clean ?? 1, '#8ad0c8', v => v >= 0.7 ? ga('Limpio', 'Limpia') : v >= 0.45 ? 'Con polvo' : ga('Sucio', 'Sucia')],
@@ -1575,31 +1579,41 @@ function bodyCard(e, c) {
         own.map(([o, [rel]]) => row(rel === 'amigo' ? 'pals' : 'heart', world.get(+o, 'Brain')?.loss?.some(L => L.e === e) ? 'todavía no lo sabe' : 'ya lo sabe', `${cap(relText(rel, W.fem).replace(/^su /, ''))} de ${nameOf(world, +o)}:`)).join(''), 'heart'),
     ] };
 }
+// Comercio de un pueblo: quién anda afuera y los últimos cambios (world/trade.js).
+function tradeSec(v) {
+  if (!v) return null;
+  const T = v.caravan && world.get(v.caravan.trader, 'Brain')?.trade, all = allVillages(village), who = k => { const u = all.find(t => (t.id ?? 0) === k); return u ? factionOf(u).name : 'un pueblo que ya no está'; }, rows = [];
+  if (T) rows.push(row('sack', T.phase === 'load' ? `prepara un viaje a ${who(T.to)}` : amount(T.got) ? `vuelve de ${who(T.to)} con ${bundle(T.got)}` : amount(T.bag) ? `va a ${who(T.to)} con ${bundle(T.bag)}` : T.want ? `va a ${who(T.to)} a buscar ${ITEM_NAMES[T.want]}` : `vuelve de ${who(T.to)} con las manos vacías`, `${nameOf(world, v.caravan.trader)}:`));
+  const done = all.flatMap(t => (t.deals ?? []).filter(D => t === v || D.to === (v.id ?? 0)).map(D => ({ ...D, by: factionOf(t).name, with: who(D.to) }))).sort((a, b) => b.at - a.at);
+  for (const D of done.slice(0, 4)) rows.push(row('bread', dealText(D), `Cambio ${ago(clock.tick, D.at)}:`));
+  return rows.length ? sec('comercio', 'Comercio', T ? (T.sea ? 'Hay un barco en viaje' : 'Hay alguien en viaje') : done.length === 1 ? `${done.length} cambio hace poco` : `${done.length} cambios hace poco`, rows.join('')) : null;
+}
 // Un barco: de quién es, qué está haciendo y qué lleva. El ballenero, además, su tripulación y cómo está el casco.
-const BOAT_USE = { umiak: 'Palos que trajo el mar, atados con tiras de cuero y forrados con cueros de foca cosidos. Es liviano: lo suben al hielo a pulso. Con él pescan mar adentro, cazan focas y cruzan a la costa a buscar leña, piedra y bayas.', raft: 'Balsa de troncos para pescar cerca de la orilla.', boat: 'Bote de pesca con vela: llega más lejos que la balsa y trae más pescado.', cargo: 'Lleva lo que sobra a los pueblos que tienen puerto y trae lo que falta. Entran 16 cosas en la bodega.',
+const BOAT_USE = { umiak: 'Palos que trajo el mar, atados con tiras de cuero y forrados con cueros de foca cosidos. Es liviano: lo suben al hielo a pulso. Con él pescan mar adentro, cazan focas y cruzan a la costa a buscar leña, piedra y bayas, o a comerciar con otros pueblos.', raft: 'Balsa de troncos para pescar cerca de la orilla.', boat: 'Bote de pesca con vela: llega más lejos que la balsa y trae más pescado.', cargo: 'Lleva lo que sobra a los pueblos de la costa y trae lo que falta. Si allá no hay muelle, arrima en la playa. Zarpa con hasta 16 cosas en la bodega.',
   whaler: 'Lo llevan entre tres y cuatro personas que se animan a subir. Buscan ballenas donde las vieron, les clavan el arpón y aguantan mientras la ballena arrastra el barco. Puede cortar la soga o golpear el casco con la cola. Al costado del barco le sacan la grasa y la derriten a bordo. No cazan crías, madres ni preñadas, y si vieron pocas ballenas no salen.' };
 const boatPics = new Map();
 const boatPic = (kind, color) => { const k = `${kind}|${color}`; if (!boatPics.has(k)) boatPics.set(k, boatArt(kind, color).c.toDataURL()); return boatPics.get(k); };
 function boatCard(e) {
-  const bt = world.get(e, 'Boat'), v = villageById(village, bt.village ?? 0), T = bt.trip, on = (bt.hands?.length ? bt.hands : bt.crew != null ? [bt.crew] : []).filter(o => world.has(o, 'Person')), hold = Object.entries(bt.hold?.items ?? {}).filter(([, n]) => n > 0), big = bt.kind === 'whaler';
+  const bt = world.get(e, 'Boat'), v = villageById(village, bt.village ?? 0), T = bt.trip, on = (bt.hands?.length ? bt.hands : bt.crew != null ? [bt.crew] : []).filter(o => world.has(o, 'Person')), load = bt.out != null && world.has(bt.out, 'Brain') && world.get(bt.out, 'Brain').trade, hold = Object.entries(load && load.sea && load.left ? { ...load.bag, ...load.got } : bt.hold?.items ?? {}).filter(([, n]) => n > 0), big = bt.kind === 'whaler';
   if (bt.kind === 'umiak') {
     const ok = seaworthy(bt), made = [...new Set(bt.by ?? [])].filter(o => world.has(o, 'Person')), r = riderOf(world, e);
     return { img: umiakPic(bt.built ?? 0).toDataURL(), title: ok ? BOATS.umiak.name : 'Bote de cuero a medio hacer', sub: v ? `De ${factionOf(v).name}` : null, act: !ok ? partsText(bt) : bt.at ? 'Esperando en la costa de enfrente' : bt.ashore ? 'Guardado sobre el hielo' : 'En el mar',
       tiles: ok ? null : [res('build', 'Armado', (bt.built ?? 0) / PARTS, '#f2c94c', `${Math.round((bt.built ?? 0) / PARTS * 100)}%`, 'cuántas piezas ya tiene puestas.')],
-      secs: [r != null ? sec('viven', 'Quién lo lleva', nameOf(world, r), `<div class="gen">${kin(r)}</div>`) : null, made.length ? sec('viven', 'Lo hicieron', made.map(o => nameOf(world, o)).join(', '), `<div class="gen">${made.map(o => kin(o)).join('')}</div>`) : null],
+      secs: [r != null ? sec('viven', 'Quién lo lleva', nameOf(world, r), `<div class="gen">${kin(r)}</div>`) : null, made.length ? sec('viven', 'Lo hicieron', made.map(o => nameOf(world, o)).join(', '), `<div class="gen">${made.map(o => kin(o)).join('')}</div>`) : null, hold.length ? sec('guarda', 'Lleva', few(hold.map(([k, n]) => `${n} ${ITEM_NAMES[k]}`)), thingChips(hold.map(q => q[0]), k => hold.find(q => q[0] === k)?.[1] ?? 0)) : null],
       body: `<p>${BOAT_USE.umiak}</p>` };
   }
-  const act = big ? (T ? tripText(T) : v?.whaleCall?.ship === e ? 'Esperando que suba la gente' : heldIn(bt) > 0 ? 'En el puerto, con la bodega cargada' : 'En el puerto') : bt.moving ? 'Navegando' : on.length ? 'Con gente a bordo' : 'Amarrado';
+  const act = big ? (T ? tripText(T) : v?.whaleCall?.ship === e ? 'Esperando que suba la gente' : heldIn(bt) > 0 ? 'En el puerto, con la bodega cargada' : 'En el puerto') : bt.moving ? 'Navegando' : load && ['visit', 'deal', 'return'].includes(load.phase) ? 'Esperando al comerciante' : on.length ? 'Con gente a bordo' : 'Amarrado';
   return { img: boatPic(bt.kind, grid.terrColors?.[bt.village ?? 0] ?? '#d23a4a'), title: BOATS[bt.kind].name, sub: v ? `De ${factionOf(v).name}` : null, act,
     tiles: big ? [res('build', 'Casco', bt.hull ?? 1, (bt.hull ?? 1) < 0.5 ? '#e05d5d' : '#8fd45f', `${Math.round((bt.hull ?? 1) * 100)}%`, 'cómo está el barco. Los coletazos lo rompen y en el puerto lo arreglan.'), res('home', 'Bodega', heldIn(bt) / BOATS.whaler.hold, '#d8c23c', heldIn(bt), `lo que trae guardado. Entran ${BOATS.whaler.hold} cosas.`)] : null,
-    secs: [on.length ? sec('viven', 'A bordo', on.map(o => nameOf(world, o)).join(', '), `<div class="gen">${on.map(o => kin(o)).join('')}</div>`) : null, hold.length ? sec('guarda', 'En la bodega', few(hold.map(([k, n]) => `${n} ${ITEM_NAMES[k]}`)), thingChips(hold.map(q => q[0]), k => bt.hold.items[k])) : null],
+    secs: [on.length ? sec('viven', 'A bordo', on.map(o => nameOf(world, o)).join(', '), `<div class="gen">${on.map(o => kin(o)).join('')}</div>`) : null, hold.length ? sec('guarda', 'En la bodega', few(hold.map(([k, n]) => `${n} ${ITEM_NAMES[k]}`)), thingChips(hold.map(q => q[0]), k => hold.find(q => q[0] === k)?.[1] ?? 0)) : null],
     body: `<p>${BOAT_USE[bt.kind]}</p>` };
 }
 // ---- seguir con la cámara (render/follow.js) ----
 // A quién se puede seguir de lo que está elegido: todo lo que anda por su cuenta. Los corales no se mueven.
+const goes = who => (typeof who === 'object' ? !who.gone : world.has(who, 'Position') && (world.has(who, 'Mover') || world.has(who, 'Boat')));
 function mover() {
-  if (selected != null) return world.has(selected, 'Position') && (world.has(selected, 'Mover') || world.has(selected, 'Boat')) ? selected : null;
-  return (thing?.k === 'critter' && thing.o.k !== 'coral') || thing?.k === 'bug' ? thing.o.gone ? null : thing.o : null;
+  const who = selected ?? ((thing?.k === 'critter' && thing.o.k !== 'coral') || thing?.k === 'bug' ? thing.o : null);
+  return who != null && goes(who) ? who : null;
 }
 // Dónde se lo ve ahora: entre su lugar del paso anterior y el de este, igual que su dibujo.
 function seenAt(who) {
@@ -1620,11 +1634,14 @@ function clearSpot(fresh) {
 }
 function follow() { const who = mover(); if (who == null) return false; chase.start(who, cam, clearSpot(true), TILE); showPanel(); return true; }
 function unfollow() { if (chase.stop()) showPanel(); }
-// Recién elegido: si «Seguir de cerca» está prendido en Ver, o ya se venía siguiendo a otro, la cámara se va con este.
-function chosen() { if (settings.follow || chase.who != null) follow() || unfollow(); }
+// Recién elegido: si «Seguir de cerca» está prendido en Ver, la cámara se va con este. Si no, sigue con el que venía, aunque se mire la ficha de otro.
+function chosen() { if (settings.follow) follow(); }
 function followStep(ms) {
   if (chase.who == null || menu.isOpen || meter.busy || !playing) return;
-  if (mover() !== chase.who) { unfollow(); return; }                     // se cerró su ficha, se eligió otra cosa o ya no está
+  if (!goes(chase.who)) {                                                // murió o se fue. Si su ficha estaba cerrada, se avisa
+    const b = $('chaser').hidden ? null : $('chaser').querySelector('b'), name = b && ('nolang' in b.dataset ? `\u2060${b._t}\u2060` : b._t);
+    unfollow(); if (name) toast(`${name}: ya no está, la cámara deja de seguir`); return;
+  }
   chase.step(ms, cam, ...seenAt(chase.who), clearSpot(), TILE, Math.min(viewW, viewH));
 }
 // Tecla G: sigue al elegido o, si no hay ninguno, al que está debajo del puntero. Otra vez: lo suelta.
@@ -1633,6 +1650,23 @@ function toggleChase() {
   if (mover() == null && infoAt) selectAt(...infoAt);
   if (chase.who == null && !follow()) toast('Apuntá a un animal o a una persona y apretá G para seguirlo');
 }
+// Mientras la cámara sigue a alguien y su ficha no está abierta, un cartelito dice a quién. Tocar el nombre abre su ficha; la cruz lo suelta.
+function showChaser() {
+  const who = chase.who, el = $('chaser');
+  if (who != null && !goes(who)) return;                                 // murió o se fue: lo cierra followStep, que avisa
+  if (who == null || who === mover()) { el.hidden = true; return; }
+  const o = typeof who === 'object' ? { c: who } : { e: who }, b = el.querySelector('b');
+  const own = fighterOf(grid, o.e, o.c)?.name, name = own ?? (o.e != null && world.has(o.e, 'Boat') ? BOATS[world.get(o.e, 'Boat').kind].name : whoIs(o));
+  b.toggleAttribute('data-nolang', !!own || !!world.get(o.e, 'Person')?.own);   // el nombre que puso quien juega no se traduce
+  if (b._t !== name) b.textContent = b._t = name;
+  el.hidden = false;
+}
+$('chaser').addEventListener('click', ev => {
+  if (ev.target.closest('[data-stop]')) { unfollow(); return; }
+  const who = chase.who; if (who == null) return;
+  selected = typeof who === 'object' ? null : who; thing = selected != null ? null : { k: grid.bugs?.includes(who) ? 'bug' : 'critter', o: who };
+  forgetTip(); showPanel();
+});
 function toggleFollow() {
   setSetting('follow', !settings.follow);
   document.querySelector('[data-v="follow"]')?.setAttribute('aria-pressed', settings.follow);
@@ -1683,8 +1717,25 @@ function drawVoices(ctx, vw, vh, now) {
   }
   if (L.length || spots.length) drawWhispers(ctx, cam, TILE, vw, vh, now, L, spots);
 }
+// Cambiarle el nombre a una persona, desde el lápiz de su ficha. Mientras se escribe, la ficha no se vuelve a dibujar: si no, se perdería el cursor.
+let naming = null;                                                         // { e, input }; sin input, recién apretó el lápiz
+function endNaming(keep = true) {
+  const N = naming; naming = null; if (!N) return;
+  if (keep && N.input && world.has(N.e, 'Health') && renamePerson(world, N.e, N.input.value)) givenNames([world.get(N.e, 'Person').name]);
+  $('panel')._html = null; showPanel();
+}
+function startNaming() {
+  const h = $('panel').querySelector('.pt h2'); if (selected == null || !h) return;
+  const input = Object.assign(document.createElement('input'), { value: world.get(selected, 'Person').name, maxLength: NAME, autocomplete: 'off', spellcheck: false, enterKeyHint: 'done', className: 'rename' });
+  input.setAttribute('aria-label', 'Nombre'); input.setAttribute('data-nolang', '');
+  naming = { e: selected, input }; h.replaceChildren(input); input.focus(); input.select();
+  input.onkeydown = ev => { ev.stopPropagation(); if (ev.isComposing) return; if (ev.key === 'Enter') endNaming(); else if (ev.key === 'Escape') endNaming(false); };
+  input.onblur = () => { if (naming?.input === input) endNaming(); };
+}
 function showPanel() {
+  if (naming) { if (naming.e === selected && world.has(selected, 'Health')) return; endNaming(); return; }
   const el = $('panel'), who = mover();
+  showChaser();
   setChase(who == null ? null : who === chase.who);
   if (grid.arena) {
     const f = fighterOf(grid, selected, selected == null && thing?.k === 'critter' ? thing.o : null);
@@ -1711,7 +1762,7 @@ function showPanel() {
       const inv = world.get(selected, 'Inventory'), have = k => countOf(inv, k), all = Object.keys(inv.items).filter(have), food = foodIn(inv), people = popByVillage[st.village ?? 0] ?? villagers;
       setPanel(el, { img: townIcon('cache'), title: st.name, sub: `Comen de acá ${people} ${people === 1 ? 'persona' : 'personas'}`,
         tiles: [res('food', 'Comida', food / Math.max(8, (people || 1) * 8), '#f2c94c', Math.round(food), 'lo que hay para comer. La barra se llena cuando alcanza para varios días de todo el pueblo.'), res('fire', 'Grasa', have('blubber') / 12, '#f0d9c4', have('blubber'), 'lo que queman las lámparas de los iglús.'), res('wood', 'Madera', have('wood') / 10, '#b07a45', have('wood'), 'los troncos que trae el mar: para lanzas y cañas.')],
-        secs: [all.length ? sec('guarda', 'Guarda', few(all.map(k => `${have(k)} ${ITEM_NAMES[k]}`)), thingChips(all, have)) : null],
+        secs: [all.length ? sec('guarda', 'Guarda', few(all.map(k => `${have(k)} ${ITEM_NAMES[k]}`)), thingChips(all, have)) : null, tradeSec(villageById(village, st.village ?? 0))],
         body: '<p>Un corral de bloques de nieve donde guardan todo. Con este frío la carne queda helada y dura mucho más. Acá también hacen las lanzas, las cañas y las lámparas.</p>' });
       return;
     }
@@ -1727,6 +1778,7 @@ function showPanel() {
           sec('comida', 'Comida', sum(eat) || 'Nada guardado', list(eat) + (eat.some(have) ? '' : row('danger', 'No queda nada para comer'))),
           stuff.some(have) ? sec('guarda', 'Guarda', sum(stuff), list(stuff)) : null,
           tools2.some(have) ? sec('utiles', 'Útiles', sum(tools2), list(tools2)) : null,
+          tradeSec(v),
           hunt?.kills ? sec('caza', 'Caza', `${hunt.kills} ${hunt.kills === 1 ? 'presa' : 'presas'}`, facts([['meat', hunt.kills, hunt.kills === 1 ? 'presa' : 'presas'], [thingIcon('meat'), hunt.meat, 'de carne']]) + chips(Object.entries(hunt.parts).map(([k, n]) => [thingIcon(Object.keys(ITEM_NAMES).find(q => ITEM_NAMES[q] === k) ?? k), `<b>${n}</b> ${k}`])) + row('meat', 'se come primero, porque se echa a perder', 'La carne') + row('tuft', 'se cosen en abrigos con agujas de hueso', 'El cuero, las plumas y la lana') + row('bone', 'también hacen puntas de lanza', 'Los huesos') + row('sack', 'se guarda como comida', 'La grasa')) : null],
         body: '<p>Los aldeanos traen aquí lo que recolectan, cosechan, talan, pican, ordeñan y carnean, y vienen a comer cuando tienen hambre.</p>' });
     }
@@ -1946,7 +1998,7 @@ function holdStep(ms) {
   if (!held.up) {
     if (moved < 5 && held.t < 260) return;
     held.up = true; handCursor(); if (playing) lifted(deedWorld(), o); lift(world, grid, o); turnTurtle(o.c); lookFeats();
-    selected = null; thing = null; showPanel();                        // sin ficha ni carteles encima mientras lo lleva
+    selected = null; thing = null; chase.stop(); showPanel();          // sin ficha ni carteles encima mientras lo lleva
   }
   const edge = 46, v = ms * 0.45, px = held.x < edge ? v : held.x > viewW - edge ? -v : 0, py = held.y < edge ? v : held.y > viewH - edge ? -v : 0;
   if (px || py) cam.pan(px, py);
@@ -2062,7 +2114,7 @@ function infectAt(sx, sy, touch) {
   toast({ ok: `${name}: tiene la peste, y se la va a pasar a los que tenga cerca`, ya: `${name}: ya tiene la peste`, inmune: `${name}: ya se salvó de la peste y no se la agarra más`, nada: 'A los insectos y a los corales la peste no les hace nada' }[sicken(world, grid, o, clock.tick)], 3500);
 }
 stage.addEventListener('pointermove', e => {
-  if (e.target !== cv && e.target.closest?.('.glass, .toolbar, .radial')) return;   // sobre los paneles y el dock no se lee el mapa (el cartel muestra la ficha)
+  if (e.target !== cv && e.target.closest?.('.glass, .toolbar, .side, .radial')) return;   // sobre los paneles y el dock no se lee el mapa (el cartel muestra la ficha)
   if (touchPts.has(e.pointerId)) {
     touchPts.set(e.pointerId, [e.offsetX, e.offsetY]);
     if (pinch && touchPts.size === 2) {
@@ -2135,7 +2187,7 @@ stage.addEventListener('pointerup', e => {
   dragging = false;
 });
 stage.addEventListener('pointercancel', e => { endTouch(e); release(); dropWaiting(); dragging = false; });
-stage.addEventListener('wheel', e => { if (e.target.closest('.summary, .toolbar, .panel')) return; e.preventDefault(); cam.zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.offsetX, e.offsetY); }, { passive: false });
+stage.addEventListener('wheel', e => { if (e.target.closest('.summary, .toolbar, .side, .panel')) return; e.preventDefault(); cam.zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.offsetX, e.offsetY); }, { passive: false });
 const landTiles = () => { let n = 0; for (const b of map.bio) if (b >= FIRST_LAND) n++; return n; };
 // Para el logro de pintar cada tierra: cuenta las casillas de ese bioma, solo mientras falte. (El mar helado no está en map.bio: ice-sea.js.)
 const newLand = k => (feats.LANDS.includes(k) && k !== 'icesea' && !feats.state.did['pinta_' + k] ? () => map.bio.reduce((n, b) => n + (b === B[k]), 0) : null);
@@ -2759,6 +2811,7 @@ function thingCard(t) {
         body: '<p>Es alargado y de cáscara blanda. La madre lo dejó en un lugar tibio y escondido, y se fue: la cría nace sola y sabe cazar desde el primer día.</p>' },
         g.fertile ? [res('life', 'Empollado', (clock.tick - g.laidAt) / Math.max(1, g.hatchAt - g.laidAt), '#f2c94c', null, 'cuánto creció la cría. Al llegar a 100% nace.')] : []);
     }
+    if (g.pip <= clock.tick) return withTiles({ img: icons.chicken, title: wild ? 'Huevo de gallina salvaje' : 'Huevo del gallinero', act: 'Se mueve: el pollito lo rompe desde adentro', body: '<p>Tiene un pinchito en la punta del pico. Con eso da la vuelta al huevo, hasta que salta la tapa.</p>' });
     const act = g.fertile ? (left < TICKS_PER_DAY / 2 ? '¡Se está rompiendo: ya sale el pollito!' : `Tiene pollito adentro: nace en ${left < TICKS_PER_DAY ? 'menos de un día' : `unos ${Math.round(left / TICKS_PER_DAY)} días`}`) : 'Sin pollito: es para comer';
     return withTiles({ img: icons.chicken, title: wild ? 'Huevo de gallina salvaje' : 'Huevo del gallinero', act,
       body: `<p>${wild ? 'Lo puso una gallina suelta en un nido de paja escondido en el pasto. Los zorros y las serpientes se los comen.' : 'Lo puso una gallina del corral. Los aldeanos juntan los huevos para comer; si tiene pollito, lo dejan empollar.'}</p>` },
@@ -2818,7 +2871,9 @@ function focusVillage(to = null) {                                  // to: a esa
 }
 $('panel').addEventListener('pointerdown', ev => {                 // elegir a un pariente desde el árbol familiar
   if (ev.target.closest('[data-close]')) { selected = null; thing = null; showPanel(); return; }
-  if (ev.target.closest('[data-chase]')) { if (chase.who != null) unfollow(); else follow(); return; }
+  if (ev.target.closest('[data-rename]')) { naming ??= { e: selected }; return; }   // la ficha se queda quieta hasta que suelte: el toque cuenta al soltar
+  if (naming?.input?.contains(ev.target)) return;
+  if (ev.target.closest('[data-chase]')) { if (chase.who === mover()) unfollow(); else follow(); return; }
   const idea = ev.target.closest('[data-whisper]')?.dataset.whisper;     // la idea que le susurra (world/whisper.js)
   if (idea) {
     const o = chosenOne(); if (idea === 'no') calling = null; else if (o && idea === 'go') calling = o; else if (o) sayTo(o, idea);
@@ -2830,7 +2885,9 @@ $('panel').addEventListener('pointerdown', ev => {                 // elegir a u
   const q = ev.target.closest('[data-being]'), id = +q?.dataset.being;   // una criatura chica de un nido
   if (q) { const c = grid.critters.find(o => o.e === id && !o.gone), g = !c && grid.bugs.find(o => o.e === id && !o.gone); if (c || g) { selected = null; thing = { k: c ? 'critter' : 'bug', o: c || g }; forgetTip(); showPanel(); chosen(); } }
 });
-document.querySelectorAll('.glass, .toolbar, .summon').forEach(el => el.addEventListener('pointerdown', e => e.stopPropagation()));   // los paneles no pintan el mapa
+$('panel').addEventListener('click', ev => { if (ev.target.closest('[data-rename]')) startNaming(); });
+for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { if (naming && !naming.input) setTimeout(() => { if (naming && !naming.input) naming = null; }, 60); });
+document.querySelectorAll('.glass, .toolbar, .side, .summon').forEach(el => el.addEventListener('pointerdown', e => e.stopPropagation()));   // los paneles no pintan el mapa
 
 // Atajos de teclado: espacio pausa, 1-3 velocidades, F ver todo, G seguir al elegido, V ir a la aldea siguiente, Esc deseleccionar.
 window.addEventListener('keydown', e => {
@@ -2849,6 +2906,7 @@ window.addEventListener('keydown', e => {
   else if ((e.key === 't' || e.key === 'T') && !e.ctrlKey && !e.metaKey) toggleHeat();
   else if (e.key === 'p' || e.key === 'P') togglePlans();
   else if ((e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey) toggleSigns();
+  else if ((e.key === 'n' || e.key === 'N') && !e.ctrlKey && !e.metaKey) toggleNames();
   else if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey) toggleRealms();
   else if ((e.key === 'j' || e.key === 'J') && !e.ctrlKey && !e.metaKey) toggleAnnals();
   else if (e.key === 'l' || e.key === 'L') toggleShaders();
@@ -2861,6 +2919,7 @@ window.addEventListener('keydown', e => {
     else if (annals.recapOpen) annals.closeRecap();
     else if (!$('summary').hidden || annals.isOpen) closeSides();
     else if (selected != null || thing) { selected = null; thing = null; showPanel(); }
+    else if (chase.who != null) unfollow();
     else openPause();
   }
 });
@@ -2904,15 +2963,16 @@ const tools = buildPanel($('toolbar'), {
   towns: again => { const v = village && townToBuild(again); return { now: v ? v.id ?? 0 : null, list: buildTowns().map(t => ({ id: t.id ?? 0, name: factionOf(t).name, color: factionOf(t).color })) }; },
   onTown: id => { buildFor = { id, picked: true }; }, instant: () => instant(),
   onLocked: (t, need) => toast(`${t.label}: se desbloquea con ${need}`), brushValue: () => brushSize, onBrush: v => { brushSize = v; },
-  speeds: PACES, speed: clock.speed, onSpeed: s => { const was = clock.speed; clock.speed = s; pace.reset(); if (playing) annals.speed(was, s, stopFor); }, speedEl: $('speed'), infoEl: $('info'), onOpen: () => { if (PHONE.matches) closeSides(); },
+  speeds: PACES, speed: clock.speed, onSpeed: s => { const was = clock.speed; clock.speed = s; pace.reset(); if (playing) annals.speed(was, s, stopFor); }, speedEl: $('speed'), infoEl: $('info'), sideEl: $('side'), onAbout: html => { $('info').innerHTML = html; flashInfo(); }, onOpen: () => { if (PHONE.matches) closeSides(); },
   // Los de cat 'civ' salen en Civilizaciones; los demás, en Ver.
   viewButtons: [{ id: 'fit', label: 'Ver todo', icon: 'fit', tip: 'Aleja la cámara hasta ver el mundo entero (F)', onClick: () => fitView() },
-    { id: 'follow', label: 'Seguir de cerca', icon: 'follow', tip: 'Prendido, la cámara va sola con el animal o la persona que toques. Si arrastrás el mapa, lo suelta. Para seguir a uno solo, usá el botón de su ficha (G)', on: () => settings.follow, onClick: () => toggleFollow() },
+    { id: 'follow', label: 'Seguir de cerca', icon: 'follow', tip: 'Prendido, la cámara va sola con el animal o la persona que toques. Tocar en otro lado no lo suelta; arrastrar el mapa, sí. Para seguir a uno solo, usá el botón de su ficha (G)', on: () => settings.follow, onClick: () => toggleFollow() },
     { id: 'sum', label: 'Resumen', on: () => !$('summary').hidden, icon: 'speed', tip: 'Gráficos de población, nacimientos, muertes y almacén', onClick: () => toggleSummary() },
     { id: 'annals', label: 'Historial', on: () => annals.isOpen, icon: 'annals', tip: 'Lo que pasó en el mundo, con su año y su día (J)', onClick: () => toggleAnnals() },
     { id: 'smell', label: 'Olores', icon: 'nose', tip: 'Muestra los olores como una bruma que el viento corre: rojo cazadores, verde los que comen plantas, azul la gente, violeta carroña, ámbar marcas de territorio, amarillo nidos y hormigueros, rosa hembras en celo, gris humo (O)', on: () => showScent, onClick: () => toggleScent() },
     { id: 'heat', label: 'Calor', icon: 'heat', tip: 'Pinta el mapa por temperatura, de azul (helado) a rojo (mucho calor). Es la misma que sienten los animales, y cambia con la hora, la lluvia y la sombra (T)', on: () => showHeat, onClick: () => toggleHeat() },
     { id: 'signs', label: 'Carteles', icon: 'signs', tip: 'Muestra o esconde todo lo que se dibuja alrededor del animal elegido: los carteles de lo que recuerda, y hasta dónde ve, oye y huele. Su ficha sigue igual (C)', on: () => settings.signs, onClick: () => toggleSigns() },
+    { id: 'names', label: 'Nombres', icon: 'names', tip: 'Muestra o esconde los nombres que pusiste, arriba de cada uno: los de una pelea y los de los aldeanos a los que les cambiaste el nombre con el lápiz de su ficha (N)', on: () => settings.names, onClick: () => toggleNames() },
     { id: 'shaders', label: 'Shaders', icon: 'shine', tip: 'Prende o apaga los shaders: sol y sombras, agua que brilla, bruma y noche con luces (L)', on: () => shadersOn, onClick: () => toggleShaders() },
     { id: 'min', label: 'Sin menús', icon: 'minimal', tip: 'Esconde toda la interfaz (H)', onClick: () => toggleMinimal() },
     { id: 'home', label: 'Aldeas', cat: 'civ', icon: 'home', stay: true, tip: 'Lleva la cámara a una aldea. Cada toque pasa a la siguiente (V)', onClick: () => focusVillage() },
@@ -3016,7 +3076,7 @@ function loadGame(data, quiet = false) {
     params.id ??= worlds.newId(); params.name ||= worlds.nameFor(params.seed);
     map = s.map; classify(map, params.sea);
     grid = new Grid(map); s.applyGrid(grid); grid.lifeless = !!params.lifeless;
-    world = s.world; clock.tick = s.tick; stats = s.stats; village = s.village;  selected = null; thing = null; treesDrawn = -1;
+    world = s.world; givenNames(ownNames(world)); clock.tick = s.tick; stats = s.stats; village = s.village;  selected = null; thing = null; chase.stop(); treesDrawn = -1;
     grid._cw = world;                                                         // para saber dónde están las casas: antes de la frontera, o al abrir quedan todas afuera de la zona
     if (village) { setRealms(village); freeStrangers(world, village, clock.tick); roundPens(world, grid, [village, ...(village.rivals ?? [])]); territorySystem(grid, village, clock.tick, true); paintFactions(world, village); }
     if (!grid.fish) initFish(grid);
@@ -3091,7 +3151,7 @@ function openPause() {
 }
 function openHome() {
   featQueue = []; $('feat').hidden = true; annals.reset(); arenaHud.hide(); document.body.classList.remove('duel'); feats.off.on = false;
-  playing = false; selected = null; thing = null; showPanel(); showScent = showHeat = false; $('toast').hidden = true;
+  playing = false; selected = null; thing = null; chase.stop(); showPanel(); showScent = showHeat = false; $('toast').hidden = true;
   if (document.body.classList.contains('minimal')) toggleMinimal();
   menu.home();
 }
@@ -3206,6 +3266,12 @@ function toggleSigns() {
   setSetting('signs', !settings.signs);
   document.querySelector('[data-v="signs"]')?.setAttribute('aria-pressed', settings.signs);
   toast(settings.signs ? 'Carteles a la vista: tocá un animal para verlos' : 'Carteles escondidos');
+}
+// Los nombres que puso quien juega (render/arena.js): aparte de los carteles, porque los pidió con su propio botón (tecla N).
+function toggleNames() {
+  setSetting('names', !settings.names);
+  document.querySelector('[data-v="names"]')?.setAttribute('aria-pressed', settings.names);
+  toast(settings.names ? 'Nombres a la vista' : 'Nombres escondidos');
 }
 // Shaders: se prenden y apagan desde Ver (tecla L) y se recuerda la elección.
 let shaders = null, shadersOn = false, speedWatch = null;

@@ -45,9 +45,15 @@ export function R(x, y, w, h, c) {
 export function tilt(k, x = 0) { shear = k; sx0 = x; }
 export const px = (x, y, c) => R(x, y, 1, 1, c);
 // Un píxel suelto ya convertido a entero (tones() de pixel-light.js), y leer el que hay: para las partes con luz (flesh.js).
+// Se llama cientos de miles de veces por segundo: así de corta el navegador la mete adentro de quien la usa y no crea nada en cada punto.
 export function put(x, y, v) {
+  if (Z > 1 || shear) { bentPut(x, y, v); return; }
+  x = Math.floor(x + OX); y = Math.floor(y + OY);
+  if (x >= 0 && y >= 0 && x < FW && y < FH) buf[y * BW + x] = v;
+}
+function bentPut(x, y, v) {
   if (Z > 1) { fine(k => { x = Math.floor(x * k); y = Math.floor(y * k); for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) put(x + i, y + j, v); }); return; }
-  if (shear) y += Math.round(shear * (x - sx0));
+  y += Math.round(shear * (x - sx0));
   x = Math.floor(x + OX); y = Math.floor(y + OY);
   if (x >= 0 && y >= 0 && x < FW && y < FH) buf[y * BW + x] = v;
 }

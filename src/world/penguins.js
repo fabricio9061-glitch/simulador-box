@@ -6,6 +6,7 @@
 // · Pescan de día, cerca de la costa: peces chicos y krill. De noche duermen juntos. En la nieve, para ir más rápido, se tiran de panza.
 // · En el agua los cazan las orcas y los tiburones: toman velocidad y saltan arriba de un iceberg. Antes de volver a tirarse miran un buen rato.
 // Los de verdad y los osos polares viven en polos opuestos y nunca se ven; en esta isla sí.
+import { hatch } from './hatching.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { PD, YEAR } from '../core/calendar.js?v=561';
 import { burst } from '../core/fx.js';
@@ -232,7 +233,7 @@ export function penguinNestTick(grid, rng, list, tick, cs) {
     if (tick - N.at < HATCH) continue;
     const f = by.find(c => c.sex === 'F') ?? by[0]; if (!f) { N.eggs = 0; continue; }
     const m = by.find(c => c !== f) ?? f, snap = c => ({ e: c.e, mi: c.mi, gen: c.gen ?? 0 });
-    for (let k = 0; k < N.eggs; k++) if (rng() < 0.85) list.push(newPenguin(rng() < 0.5 ? 'M' : 'F', N.x + (k ? 0.22 : -0.22), N.y + 0.12, rng, { young: true, born: tick, nid: N.id, s: 'nest', vf: 0.75, sz: 0.4, par: [snap(f), snap(m)] }));
+    for (let k = 0; k < N.eggs; k++) if (rng() < 0.85) list.push(hatch(newPenguin(rng() < 0.5 ? 'M' : 'F', N.x + (k ? 0.22 : -0.22), N.y + 0.12, rng, { young: true, born: tick, nid: N.id, s: 'nest', vf: 0.75, sz: 0.4, par: [snap(f), snap(m)] }), tick, k));
     N.eggs = 0; news ??= 'Nacieron pichones de pingüino en la colonia';
   }
   return news;

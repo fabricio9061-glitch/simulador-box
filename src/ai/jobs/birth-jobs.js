@@ -3,6 +3,7 @@
 //   ciegas o débiles se queda echada mientras maman por primera vez. La mujer pare en su casa, y sale con el bebé en brazos.
 // · La cría: sale mojada y descansa. El ternero prueba a pararse, se cae y vuelve a probar; el cachorro se arrastra hasta la panza.
 // · Los suyos: las elefantas rodean a la que pare mirando para afuera y tocan al recién nacido; el padre y el sanador esperan en la puerta.
+import { leaveShell } from '../../world/hatching.js';
 import { SPECIES } from '../../data/species.js';
 import { TICKS_PER_DAY } from '../../core/time.js';
 import { floatText } from '../../core/fx.js';
@@ -152,7 +153,13 @@ export const BIRTH_JOBS = {
         if (on) { const q = w.get(mom, 'Position'); p.x = q.x; p.y = q.y; b.inDen = !!mb.inDen; b.inside = !!mb.inside; if (b.inside) job.hut = roofOver(w, mom); job.label = 'Recién nacido, con su madre'; return 'RUNNING'; }
         nb.up = 1; if (b.inDen) b.wasIn = 1; b.inside = false; return 'DONE';
       }
-      const t = tick - nb.at - nb.out; if (t < 0) { job.label = 'Está naciendo'; return 'RUNNING'; }
+      const t = tick - nb.at - nb.out;
+      if (nb.egg) {                                                       // sale del huevo, queda rendida y se seca (la serpiente asoma la cabeza y mira un buen rato)
+        job.inside = t < 0; job.pose = t < 0 ? (nb.egg === 'snake' ? 'lie' : null) : t < 90 ? 'sleep' : t < 200 ? 'lie' : null; job.label = t < 0 ? (nb.egg === 'snake' ? 'Asoma la cabeza del huevo y mira' : 'Saliendo del huevo') : t < 90 ? 'Recién salida del huevo: descansa' : 'Se seca';
+        if (t === 0) { leaveShell(grid, p.x, p.y + 0.3, 0, nb.egg, tick); count(grid, 'naceUno'); }
+        if (t < 260) return 'RUNNING'; nb.up = 1; return 'DONE';
+      }
+      if (t < 0) { job.label = 'Está naciendo'; return 'RUNNING'; }
       if (t === 1 || !job.out) { job.out = true; if (t < 10) count(grid, 'naceUno'); }
       if (B.up) {                                                         // se para: descansa, prueba, se cae, prueba, y al final se sostiene
         const u = t / (B.up * (0.8 + (e * 0.618 % 1) * 0.45)); job.near = true;
@@ -218,7 +225,7 @@ export function birthThought(w, e, fem) {
   switch (j?.type) {
     case 'Labor': return !j.down ? (H ? 'Ya viene. Quiero estar en casa.' : 'Algo se mueve adentro mío. Quiero estar sola, en un lugar tranquilo.') : w.get(e, 'Pregnancy')?.lab?.k ? (H ? 'Ya está acá...' : '¡Ya salió una! Y todavía falta.') : H ? 'Duele. Respiro hondo. Ya falta poco.' : 'Duele... una fuerza más.';
     case 'AfterBirth': return H ? 'Hola. Al fin te veo la cara.' : j.licks ? 'Hola. Así huele la mía. ¡Arriba, vamos!' : 'Son míos. Que nadie se acerque.';
-    case 'Newborn': return b.nb?.hid ? 'Oscuro y calentito.' : j.pose === 'rise' ? '¿Cómo se usan estas patas?' : j.pose === 'wobble' ? '¡Me paré! Se mueve todo...' : j.on ? 'Leche. Calor. Mamá.' : j.pose === 'low' ? 'No veo nada. Huelo leche, por ahí.' : 'Hay luz. Hace frío. ¿Quién me toca?';
+    case 'Newborn': return b.nb?.egg ? (j.inside ? 'Está apretado acá. ¡Empujo!' : 'Afuera es enorme. Tengo frío.') : b.nb?.hid ? 'Oscuro y calentito.' : j.pose === 'rise' ? '¿Cómo se usan estas patas?' : j.pose === 'wobble' ? '¡Me paré! Se mueve todo...' : j.on ? 'Leche. Calor. Mamá.' : j.pose === 'low' ? 'No veo nada. Huelo leche, por ahí.' : 'Hay luz. Hace frío. ¿Quién me toca?';
     case 'InArms': return j.eats ? 'Leche...' : 'Mamá camina y me hamaca.';
     case 'Attend': return H ? (w.get(j.mom, 'Pregnancy')?.fatherId === e ? 'Que salga todo bien. Que salga todo bien.' : 'Me quedo cerca: puede hacer falta una mano.') : j.touch ? '¡Uno nuevo! Que me conozca el olor.' : 'Mientras ella puja, nadie pasa.';
   }

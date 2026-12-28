@@ -6,6 +6,7 @@
 // queda echado en la orilla con la boca abierta (así se refresca) y al menor peligro se tira al agua. Una vez por año la hembra hace un nido de pasto en la
 // orilla, lo cuida y a los días nacen los cocodrilitos, que se quedan cerca de ella. Cada uno decide con su propia cabeza
 // (el mismo cerebro de utilidad que el resto): con hambre caza, lleno toma sol o flota tranquilo.
+import { hatch, lastDry } from './hatching.js';
 import { rateLake, lakesFor } from './habitat.js';
 import { logTo } from './steer.js';
 import { mouthTo, mouthOf, meatAt, afloat } from './bite.js';
@@ -197,6 +198,7 @@ export function caimanStep(w, grid, rng, o, tick, env) {
     case 'nest': {                                                       // la hembra cuida el nido en la orilla
       if (!o.nest || tick > o.nest.hatch + DAY) { o.s = 'float'; o.t = 0; o.nest = null; return; }
       if ((o.vf ?? 1) < 0.3 && rng() < 0.01) { o.s = 'float'; o.t = 0; return; }   // con mucha hambre lo deja un rato
+      if (o.nest.open > tick && Math.hypot(o.x - o.nest.x, o.y - o.nest.y) <= 1.1) { const by = o.nest.y - 0.5; if (Math.abs(o.y - by) > 0.02 && landAt(grid, o.x, by)) o.y += Math.sign(by - o.y) * 0.015; o.face = o.nest.x >= o.x ? 1 : -1; if (o.nest.open - tick > 200 && tick % 14 === 0) burst(o.nest.x, o.nest.y, 'soil'); return; }   // escarba y espera a que salgan
       if (Math.hypot(o.x - o.nest.x, o.y - o.nest.y) > 0.8) { move(o, o.nest.x + 0.6, o.nest.y + 0.2, 0.02); return; }
       return;
     }
@@ -407,7 +409,8 @@ export function caimanDay(grid, rng, list, tick, env, cs) {
     const dad = males.includes(f.mate) ? f.mate : males.sort((a, b) => (b.wins ?? 0) - (a.wins ?? 0))[0];
     if (dad) bond(f, dad, tick);
     const par = [parSnap(f), parSnap(dad) ?? parSnap(f)];   // hijos de los dos: heredan su carácter
-    for (let k = 0; k < n; k++) list.push(newCaiman(L, f.nest.x + (rng() - 0.5), f.nest.y + 0.3, rng() < 0.5 ? 'M' : 'F', rng, { young: true, mom: f, born: tick, vf: 0.8, par }));
+    const kids = []; for (let k = 0; k < n; k++) kids.push(hatch(newCaiman(L, f.nest.x + (k - (n - 1) / 2) * 0.13, f.nest.y - 0.16 + (k % 2) * 0.1, rng() < 0.5 ? 'M' : 'F', rng, { young: true, mom: f, born: tick, vf: 0.8, par }), tick, k));
+    list.push(...kids); f.nest.open = lastDry(kids);                    // los oye llamar desde adentro de los huevos, y abre el nido (su paso, más arriba)
     news ??= `Nacieron ${n} cocodrilitos en la orilla del ${L.name}: se quedan cerca de su madre`;
   }
   return news;

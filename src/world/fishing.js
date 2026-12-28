@@ -14,7 +14,7 @@ export const fishes = kind => kind !== 'cargo' && kind !== 'whaler' && kind !== 
 export const BOATS = {
   raft: { name: 'Balsa', water: [B.shallow], speed: 0.04, catch: 3, range: 14 },
   boat: { name: 'Bote de pesca', water: [B.shallow, B.ocean], speed: 0.06, catch: 6, range: 32 },
-  cargo: { name: 'Barco de carga', water: [B.shallow, B.ocean], speed: 0.08, catch: 0, range: 0, hold: 16 },   // comercio por mar
+  cargo: { name: 'Barco de carga', water: [B.shallow, B.ocean, B.deep], speed: 0.08, catch: 0, range: 0, hold: 16 },   // comercio por mar (world/trade.js). Cruza el mar hondo: si no, no llegaba a la isla de hielo
   whaler: { name: 'Barco ballenero', water: [B.shallow, B.ocean, B.deep], speed: 0.055, catch: 0, range: 0, hold: 90 },   // lo llevan cuatro (world/whaling.js)
   umiak: { name: 'Bote de cuero', water: [B.shallow, B.ocean, B.deep], speed: 0.05, catch: 5, range: 16 },   // el de la isla de hielo: sin muelle (world/umiak.js)
 };
@@ -231,7 +231,16 @@ export function boatSystem(w, grid) {
 // Ruta por agua entre el muelle de casa y el de otra aldea (o null si no hay salida al mar entre los dos).
 export function seaRoute(grid, from, to, kind = 'cargo') {
   const def = BOATS[kind];
-  return findPath(waterNav(grid, def.water), from[0], from[1], to[0], to[1], { maxNodes: 40000 });
+  const nav = waterNav(grid, def.water), coast = nearCoast(grid), cost = nav.cost;
+  return findPath({ ...nav, cost: (x, y) => cost(x, y) + coast[y * grid.w + x] * 3 }, from[0], from[1], to[0], to[1], { maxNodes: 40000 });
+}
+// Las casillas de mar donde el casco o las velas taparían la playa: se navega un poco más afuera si hay lugar. Las velas suben, así que mira más hacia el norte.
+let coastOf = { sea: null, near: null };
+function nearCoast(grid) {
+  const sea = seaMask(grid), W = grid.w; if (coastOf.sea === sea) return coastOf.near;
+  const near = new Uint8Array(sea.length);
+  for (let y = 3; y < grid.h - 1; y++) for (let x = 2; x < W - 2; x++) { const i = y * W + x; if (!sea[i]) continue; out: for (let b = -3; b <= 1; b++) for (let a = -2; a <= 2; a++) if (!sea[i + b * W + a]) { near[i] = 1; break out; } }
+  coastOf = { sea, near }; return near;
 }
 
 // Lugar para un muelle cerca del centro de la aldea (para la aldea que construye sola).

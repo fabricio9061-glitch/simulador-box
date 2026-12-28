@@ -10,6 +10,7 @@
 // · Renacuajos: de cada puesta de ranas salen renacuajos (uno por uno, que se pueden tocar), que comen la lama del fondo,
 //   escapan de los peces y los patos, echan patas y, si sobreviven, salen del agua convertidos en ranitas.
 // · Si el lago se seca, mueren los peces y los renacuajos; si se congela un lago bajito, muere una parte.
+import { hatchTiny, tinyStep, frogEggAt, roeAt } from './tiny-birth.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fishCap } from './lakes.js';
@@ -164,6 +165,7 @@ export function pondStep(grid, rng, c, tick, env) {
   if (c.s === 'flop') { c.s = 'swim'; c.z = 0; c.t = 0; burst(c.x, c.y, 'splash'); }   // ¡volvió al agua!
   c.stuck = 0;
   const P = env.pond?.get(L.id), cold = false, night = env.hour < 5 || env.hour >= 21;
+  if (c.em) { const o = P?.hunted?.get(c); if (tinyStep(c, tick, !!o && Math.hypot(o.x - c.x, o.y - c.y) < 0.8)) return; }   // naciendo (tiny-birth.js)
   if (c.k === 'tadpole') return tadStep(grid, rng, c, tick, env, L, P, cold);
   const sp = FISH_SP[c.sp ?? 0], big = len(c);
   if ((c.sp === PIRANHA || c.sp === BAGRE) && piranhaStep(grid, rng, c, tick, L)) return;
@@ -366,11 +368,11 @@ export function pondDay(grid, rng, list, tick, env, cs) {
     const spots = cs.spawn?.[L.id];
     if (spots?.length) {
       let n = 0;
-      cs.spawn[L.id] = spots.filter(s => {
+      cs.spawn[L.id] = spots.filter((s, si) => {
         if (s.out || tick - s.at < 2 * DAY) return true;
         for (let k = 0, m = frogEggs(s); k < m; k++) {
-          const p = spot(grid, L, rng, s.x, s.y, 0.6, true); if (!p) continue;
-          list.push(newTadpole(L, p[0], p[1], rng() < 0.5 ? 'M' : 'F', rng, { born: tick, par: s.par ?? undefined }));
+          const q = frogEggAt(s, si, L.id, k), p = wetIn(grid, L, q[0], q[1]) ? q : spot(grid, L, rng, s.x, s.y, 0.6, true); if (!p) continue;
+          list.push(hatchTiny(newTadpole(L, p[0], p[1], rng() < 0.5 ? 'M' : 'F', rng, { born: tick, par: s.par ?? undefined }), tick, k));   // cada uno sale de su bolita
           n++;
         }
         return false;                                                   // ya salieron: la puesta deja de verse
@@ -394,8 +396,8 @@ function hatch(grid, rng, list, cs, L, tick) {
     if (tick - r.at < HATCH) return true;
     const kept = r.sp === SOL || r.sp === BAGRE ? { kx: r.x, ky: r.y, ku: tick + 2 * DAY } : {};
     for (let k = 0; k < r.n; k++) {
-      const p = spot(grid, L, rng, r.x, r.y, 0.6, !L.sea); if (!p) continue;
-      list.push(newPondFish(L, p[0], p[1], r.sp, bornSex(r.sp, rng), rng, { sz: 0.15, young: true, born: tick, par: r.par ?? undefined, ...kept }));
+      const q = roeAt(r, L.id, k, L.sea), p = wetIn(grid, L, q[0], q[1]) ? q : spot(grid, L, rng, r.x, r.y, 0.6, !L.sea); if (!p) continue;
+      list.push(hatchTiny(newPondFish(L, p[0], p[1], r.sp, bornSex(r.sp, rng), rng, { sz: 0.15, young: true, born: tick, par: r.par ?? undefined, ...kept }), tick, k));
       n++;
     }
     return false;

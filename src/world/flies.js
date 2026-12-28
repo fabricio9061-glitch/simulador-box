@@ -7,6 +7,7 @@
 // · La hembra se aparea una sola vez, cerca de donde nació, y guarda el esperma para todas sus posturas (como los
 //   mosquitos). Antes de poner, "prueba" el agua: si no tiene algas para las larvas o ya está llena de larvas, se va
 //   volando a otra laguna (la encuentra por el olor y la humedad del agua) y pone allá.
+import { hatchTiny } from './tiny-birth.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
@@ -243,7 +244,7 @@ export function flyLife(w, grid, rng, tick, env) {
     for (let q = 0; q < e.n; q++) {
       let x = e.x + (rng() - 0.5) * 0.4, y = e.y + (rng() - 0.5) * 0.3;
       if (L) { const p = spot(grid, L, rng, e.x, e.y, 1.3, true); if (!p) break; [x, y] = p; }   // (si el agua se retiró, se secaron)
-      const m = newMaggot(x, y, tick, rng, { ...e.home });
+      const m = hatchTiny(newMaggot(x, y, tick, rng, { ...e.home }), tick, q);
       if (e.par?.length) m.par = e.par;
       bugs.push(m);
     }

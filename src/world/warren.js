@@ -20,6 +20,7 @@ import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
 import { covered } from './drawn-room.js';
+import { plantByMouth } from './on-den.js';
 import { coldAt, coldFor } from './frost.js';
 import { FARM, nibbleCrop } from './farm.js';
 import { findPath } from '../ai/pathfinding.js';
@@ -169,7 +170,7 @@ const stony = (grid, i) => !!grid.ore && [0, -1, 1, grid.w, grid.w - 1, grid.w +
 export function siteScore(grid, w, e, x, y, sp, tick = 0) {
   if (!grid.inside(x, y) || !grid.passable(x, y)) return -1;
   const i = y * grid.w + x;
-  if (!GOOD.has(grid.map.bio[i]) || icy(grid, i) || grid.brook?.[i] || grid.blocked[i] || grid.built[i] || grid.plan?.[i] || grid.farm?.[i] || grid.tree[i] || grid.road?.[i] || grid.bush?.[i] || grid.herb?.[i] || stony(grid, i)) return -1;
+  if (!GOOD.has(grid.map.bio[i]) || icy(grid, i) || grid.brook?.[i] || grid.blocked[i] || grid.built[i] || grid.plan?.[i] || grid.farm?.[i] || grid.tree[i] || grid.road?.[i] || grid.bush?.[i] || plantByMouth(grid, i, sp) || stony(grid, i)) return -1;
   if ((grid.fire?.[i] ?? 0) > 0 || (grid.burnt?.[i] ?? 0) > 40) return -1;
   const gap = sp === 'mouse' ? 2.5 : 4;
   for (const o of list(grid)) if (Math.hypot(o.x - x, o.y - y) < (o.sp === 'fox' && sp !== 'fox' ? gap + 4 : gap)) return -1;   // al lado de los zorros, no

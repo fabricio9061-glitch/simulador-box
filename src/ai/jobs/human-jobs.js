@@ -10,6 +10,7 @@ import { nameOf } from '../../world/family.js';
 import { bond, friendsOf } from '../../world/social.js';
 import { gossip } from '../human-mind.js';
 import { waterFor } from '../utility.js';
+import { nearTown } from '../../world/on-road.js';
 import { wellOf, fireOf } from '../../world/human-needs.js';
 import { plazaFire, plazaSeat, seatTile, tavernOf } from '../../world/commons.js';
 import { byTheFire, tellerNear } from '../../world/together.js?v=561';
@@ -228,19 +229,19 @@ export const HUMAN_JOBS = {
   WarmUp: {
     label: 'Buscando calor',
     start(ctx, e, job) {
-      const { w } = ctx, hut = w.get(e, 'Home')?.hut, st = hut != null && w.has(hut, 'Structure') ? w.get(hut, 'Structure') : null;
-      const fire = fireOf(w, ctx.village);
+      const { w } = ctx, town = nearTown(ctx, e), away = town !== ctx.village, hut = away ? null : w.get(e, 'Home')?.hut, st = hut != null && w.has(hut, 'Structure') ? w.get(hut, 'Structure') : null;
+      const fire = fireOf(w, town);
       job.t = 0;
       if (st?.lit) { const [x, y] = tileOf(w.get(hut, 'Position')); job.home = true; job.ok = goTo(ctx, e, x, y, { adjacent: true, maxNodes: 6000 }); job.label = 'Volviendo a casa a calentarse'; }
       if (!job.ok && fire) {
         job.home = false;
-        const plaza = plazaFire(w, ctx.village), s = plaza && plazaSeat(w, ctx.grid, ctx.village, ctx.rng, seatsTaken(w, e));
+        const plaza = plazaFire(w, town), s = plaza && plazaSeat(w, ctx.grid, town, ctx.rng, seatsTaken(w, e));
         const tx = s ? s[0] : Math.floor(fire[0] + (ctx.rng() < 0.5 ? -2 : 2)), ty = s ? s[1] : Math.floor(fire[1] + 1);
         job.ok = (ctx.grid.passable(tx, ty) && goTo(ctx, e, tx, ty, { maxNodes: 6000 })) || goTo(ctx, e, Math.floor(fire[0]), Math.floor(fire[1]), { adjacent: true, maxNodes: 6000 });
         if (s && job.ok) job.seatAt = s[1] * ctx.grid.w + s[0];
         job.label = plaza ? 'Yendo al fogón de la plaza a calentarse' : 'Yendo al fuego a calentarse';
       }
-      const tav = tavernOf(w, ctx.village);
+      const tav = tavernOf(w, town);
       if (!job.ok && tav != null) { job.home = false; job.tav = tav; job.ok = goToDoor(ctx, e, tav); job.label = 'Yendo a la taberna a calentarse'; }
     },
     step(ctx, e, job) {
@@ -252,7 +253,7 @@ export const HUMAN_JOBS = {
         if (!w.has(job.tav, 'Structure')) return 'DONE';
         b.inside = true; b.inTavern = true; job.label = 'Calentándose en la taberna';
       }
-      else job.label = plazaFire(w, ctx.village) ? 'Calentándose junto al fogón de la plaza' : 'Calentándose junto al fuego';
+      else job.label = plazaFire(w, nearTown(ctx, e)) ? 'Calentándose junto al fogón de la plaza' : 'Calentándose junto al fuego';
       return (n.warm ?? 1) >= 0.95 || ++job.t > 2600 ? 'DONE' : 'RUNNING';
     },
     end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.inside = false; b.inTavern = false; },

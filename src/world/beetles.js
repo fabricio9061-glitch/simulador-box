@@ -6,6 +6,7 @@
 // · La hembra entierra unos pocos huevos junto a la carroña. La cría también caza larvas, se entierra, se hace pupa y sale escarabajo.
 //   Amontonados y con hambre, se comen a las crías más chicas de su especie.
 // Cada uno decide con lo que siente (hambre, sueño, miedo, ganas de pareja), su carácter y lo que recuerda: think(), más abajo.
+import { hatchTiny } from './tiny-birth.js';
 import { hourOf } from '../core/calendar.js?v=561';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
@@ -246,7 +247,7 @@ export function beetleLife(w, grid, rng, tick) {
   for (const e of eggs) {
     if (e.at > tick) continue;
     e.done = true; if (!good(grid, e.x, e.y)) continue;                   // se inundó o se heló
-    for (let q = 0; q < e.n; q++) grid.bugs.push(newBeetle(e.x + (rng() - 0.5) * 0.3, e.y + (rng() - 0.5) * 0.2, tick, rng, { young: true, g: 0, s: 'rest', t: 20, par: e.par }));
+    for (let q = 0; q < e.n; q++) grid.bugs.push(hatchTiny(newBeetle(e.x + (rng() - 0.5) * 0.3, e.y + (rng() - 0.5) * 0.2, tick, rng, { young: true, g: 0, s: 'rest', t: 20, par: e.par }), tick, q));
   }
   if (eggs.some(e => e.done)) bl.beetleEggs = eggs.filter(e => !e.done);
 }

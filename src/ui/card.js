@@ -83,7 +83,7 @@ try { const o = JSON.parse(localStorage.getItem('simuladorbox.secs') ?? 'null');
 const isOpen = k => OPEN.has(k) ? !secsOpen.has('-' + k) : secsOpen.has(k);
 // El dibujo de cada sección: con él se la encuentra sin leer.
 const SEC_ICON = { animo: 'calm', piensa: 'think', familia: 'heart', grupo: 'pals', come: 'berry', como: 'self', sabe: 'book', soldado: 'sword', sentidos: 'watch', casa: 'home', vida: 'life', que: 'info', es: 'info',
-  viven: 'home', historia: 'scroll', despensa: 'chest', quejas: 'alarm', lealtad: 'crown', comida: 'bread', guarda: 'chest', utiles: 'axe', caza: 'meat' };
+  viven: 'home', historia: 'scroll', despensa: 'chest', quejas: 'alarm', lealtad: 'crown', comida: 'bread', guarda: 'chest', utiles: 'axe', caza: 'meat', comercio: 'sack' };
 function section([k, name, sum, html, icon]) {
   const open = isOpen(k), short = plain(sum), twice = open && plain(html).includes(short.slice(0, 30));   // abierta no repite lo que ya se lee abajo
   return `<div class="nsec${open ? ' open' : ''}"><button data-sec="${k}" aria-expanded="${open}"><span class="ni"><img class="pix" src="${icon?.startsWith('data:') ? icon : cardIcon(icon ?? SEC_ICON[k] ?? 'info') ?? cardIcon('info')}" alt=""></span><span class="nt"><span class="nn">${name}</span>${twice || !short ? '' : `<span class="ns">${short}</span>`}</span><span class="na" aria-hidden="true"></span></button>${open ? `<div class="nb">${html}</div>` : ''}</div>`;
@@ -94,7 +94,8 @@ export const firstLine = html => plain(html).split(/(?<=[.!?:]) /)[0].replace(/[
 // En el celular arranca plegada para no tapar el mapa (retrato, qué hace y los cuadros chicos) y se abre con «Más» (se recuerda).
 let more = false;
 try { more = localStorage.getItem('simuladorbox.panelOpen') === '1'; } catch {}
-export function setPanel(el, { img, title, sub, top, tags, act, tiles, secs, body, dead = false, face = false }) {
+export const PEN = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M13 7l4 4"/></svg>';
+export function setPanel(el, { img, title, pen, sub, top, tags, act, tiles, secs, body, dead = false, face = false }) {
   const T = (tiles ?? []).filter(Boolean), S = (secs ?? []).filter(Boolean);
   if (body) S.push(['que', 'Qué es', firstLine(body), points(body)]);
   const any = T.length || S.length, labels = chaseTag() + [tags].flat().filter(Boolean).join('');
@@ -102,7 +103,7 @@ export function setPanel(el, { img, title, sub, top, tags, act, tiles, secs, bod
   el.classList.toggle('open', more); el.classList.toggle('has-more', !!any);
   const html = '<button class="pclose" data-close aria-label="Cerrar ficha" title="Cerrar (Esc)">×</button>'
     + (any ? `<button class="pmore" data-more aria-expanded="${more}">${more ? 'Menos ▴' : 'Más ▾'}</button>` : '')
-    + `<div class="ph">${img ? `<img class="pic${face ? ' face' : ''}${dead ? ' dead' : ''}" src="${img}" alt="">` : ''}<div class="pt"><h2>${title}</h2>${sub ? `<p class="psub">${sub.replace(/ (?=\d)|(?<=\d) /g, '&nbsp;')}</p>` : ''}</div></div>`
+    + `<div class="ph">${img ? `<img class="pic${face ? ' face' : ''}${dead ? ' dead' : ''}" src="${img}" alt="">` : ''}<div class="pt"><h2>${title}${pen ? `<button class="pen" data-rename aria-label="${pen}" title="${pen}">${PEN}</button>` : ''}</h2>${sub ? `<p class="psub">${sub.replace(/ (?=\d)|(?<=\d) /g, '&nbsp;')}</p>` : ''}</div></div>`
     + (top ?? '') + (labels ? `<div class="tags">${labels}</div>` : '') + (act ? `<p class="act">${act}</p>` : '')
     + (T.length ? `<div class="mini nrow">${T.slice(0, 4).map(t => cell(t, false)).join('')}</div>` : '')
     + (any ? `<div class="pd">${T.length ? tileGrid(T) : ''}${S.map(section).join('')}</div>` : '');

@@ -11,6 +11,7 @@
 // · Después la hembra busca tierra pelada al sol, cava un pozo, entierra de 3 a 6 huevos y no vuelve. El
 //   calor de la tierra decide si nacen hembras o machos. Los zorros, los jabalíes y las serpientes desentierran nidos,
 //   sobre todo las primeras noches, cuando todavía se huelen.
+import { hatch } from './hatching.js';
 import { tipOver } from './turtle-hand.js?v=561';
 import { homeward, goingHome, dislike, rate, WORTH } from './habitat.js';
 import { SNAKES, isSnake } from '../data/snake-kinds.js?v=561';
@@ -369,7 +370,7 @@ export function tortoiseNests(w, grid, rng, tick, env, cs) {
       for (let k = 0; k < n.n; k++) {
         if (rng() > 0.85) continue;
         const sex = rng() < n.hot ? 'F' : 'M', a = rng() * 6.28;
-        grid.critters.push(newTortoise(rng, n.x + Math.cos(a) * 0.3, n.y + Math.sin(a) * 0.2, sex, { young: true, born: tick, sz: 0.2, par: n.par?.[0] ? n.par : null, vf: 0.8, hx: n.x, hy: n.y }));
+        grid.critters.push(hatch(newTortoise(rng, n.x + Math.cos(a) * 0.3, n.y + Math.sin(a) * 0.2, sex, { young: true, born: tick, sz: 0.2, par: n.par?.[0] ? n.par : null, vf: 0.8, hx: n.x, hy: n.y }), tick, born));
         born++;
       }
       n.n = 0; burst(n.x, n.y, 'dust');

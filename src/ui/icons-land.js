@@ -172,6 +172,23 @@ const ART = {
       });
     }
   },
+  names(p) {                                                                // alguien del pueblo con su nombre arriba
+    clod(p);
+    const SKIN = hx('8a5a50 b0785f d09a76 e6be94 f5dcb6'), HAIR = hx('3a2620 543a2e 6e4e38 8a6646'), SHIRT = hx('2c4a7a 3c64a0 5080c0 74a2d8');
+    p.each((x, y) => {
+      const u = x + 0.5 - 20, v = y + 0.5;
+      if (v > 26 && v < 34 && Math.abs(u) < 4.6 + Math.min(2, (v - 26) * 0.9)) return [SHIRT, 2.6 - u * 0.25 - (v > 32 ? 1 : 0)];
+      const d = Math.hypot(u / 5.2, (v - 21) / 5.6); if (d >= 1) return null;
+      if (v < 19 || (Math.abs(u) > 3.8 && v < 22)) return [HAIR, 2 - u * 0.2 + (v < 17.4 ? 0.8 : 0)];
+      return v > 20.6 && v < 22.4 && Math.abs(Math.abs(u) - 2) < 0.7 ? [HAIR, 0] : [SKIN, 3.1 - u * 0.25 - (d > 0.85 ? 1 : 0)];
+    });
+    p.each((x, y) => {
+      const X = x - 4, Y = y - 2, w = 32, h = 11; if (X < 0 || Y < 0 || X >= w || Y >= h || ((X === 0 || X === w - 1) && (Y === 0 || Y === h - 1))) return null;
+      if (X > 2 && X < 6 && Y > 2 && Y < 8) return [GOLD, 3.4 - (Y - 3) * 0.3];
+      if (Y > 2 && Y < 8 && ((X > 8 && X < 17) || (X > 18 && X < 28)) && (Y !== 5 || X % 3) && hash(X >> 1, Y, 91) > 0.28) return [PAPER, 4];
+      return [ROCK, Y === 0 ? 1.4 : 0];
+    });
+  },
   realms(p) {                                                               // las banderas de dos reinos, frente a frente
     clod(p);
     for (const [x, dir, y, pal] of [[7, 1, 4, hx('5e1f2a 8a2c32 b03c38 c4473d dc6a54 f09a7c')], [32, -1, 7, hx('1c2f5e 27488c 3262b4 3d7bd9 66a0ea 9cc8f6')]]) {

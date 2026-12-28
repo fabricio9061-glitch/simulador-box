@@ -2,23 +2,29 @@
 // Lo elige su cabeza: el valiente se prende o se agarra, el prudente tira y sale. Queda anotado en su tarea y lo dibuja render/fight-acts.js:
 //   job.move el golpe que prepara · job.next cuándo llega · job.hitAt y job.did cuándo llegó el último y cuál fue.
 // Fuentes: lobos, en.wikipedia.org/wiki/Wolf_communication · osos, livescience.com (duelo de dos machos en Katmai) · elefantes, elephantvoices.org (dueling, tusking) ·
-// carneros y chivos, sheep101.info/sheepandgoats.html · alces, nps.gov (aps-v5-i1-c7) · ciervas que boxean, Scientific American · cerdos, msdvetmanual.com.
+// carneros y chivos, sheep101.info/sheepandgoats.html · alces, nps.gov (aps-v5-i1-c7) · ciervas que boxean, Scientific American · cerdos, msdvetmanual.com ·
+// jaguar, ielc.libguides.com/sdzg/factsheets/jaguar (mata de un mordisco en el cráneo o de un manotazo) · oso polar, polarbearsinternational.org (la cabeza gacha y las orejas para atrás; parados, a los empujones).
 import { SPECIES } from '../data/species.js';
 import { openWay } from '../world/height.js';
-import { halfLong } from '../world/bodies-apart.js';
+import { halfLong, halfOf } from '../world/bodies-apart.js';
 import { FEET } from '../world/solid.js';
 import { mindOf } from './mind.js';
+import { mindOfC } from '../world/critter-mind.js';
 import { muzzleOf } from './reach.js';
 
 const FIGHTERS = new Set(['wolf', 'bear', 'elephant', 'cow', 'sheep', 'goat', 'deer', 'moose', 'boar', 'pig', 'cerdoli']);
-const idOf = (w, e) => w.get(e, 'Species')?.id, male = (w, e) => w.get(e, 'Sex')?.sex === 'M';
-export const fighter = (w, e) => typeof e === 'number' && FIGHTERS.has(idOf(w, e));
+const CLAWS = new Set(['jaguar', 'polar']);                                // criaturas (world/critters.js) que pelean con golpes propios
+const idOf = (w, e) => typeof e === 'number' ? w.get(e, 'Species')?.id : e?.k, male = (w, e) => w.get(e, 'Sex')?.sex === 'M';
+export const fighter = (w, e) => typeof e === 'number' ? FIGHTERS.has(idOf(w, e)) : CLAWS.has(e?.k);
 
+const boldOf = (w, e) => (typeof e === 'number' ? mindOf(w, e) : mindOfC(e)).bold;
 export function pickMove(ctx, e, foe) {
-  const { w, rng } = ctx, id = idOf(w, e), bold = mindOf(w, e).bold, r = rng(), tiny = typeof foe === 'number' && w.has(foe, 'Species') ? halfLong(w, foe) < 0.26 : false;
+  const { w, rng } = ctx, id = idOf(w, e), bold = boldOf(w, e), r = rng(), tiny = foe != null && halfOf(w, foe) < 0.26;
   switch (id) {
     case 'wolf': return r < 0.12 + 0.35 * bold ? 'grip' : 'nip';           // el que se siente seguro le aprieta el hocico y no lo suelta
     case 'bear': return r < 0.15 + 0.2 * bold ? 'gnaw' : 'maul';
+    case 'jaguar': return r < 0.2 + 0.3 * bold ? 'crunch' : 'swat';        // el mordisco es su arma, pero hay que animarse a entrar
+    case 'polar': return tiny || r < 0.3 ? 'slam' : r < 0.45 + 0.25 * bold ? 'gnaw' : 'maul';
     case 'elephant': return r < 0.3 && !tiny ? 'ram' : 'gore';
     case 'cow': return r < 0.35 && !tiny ? 'ram' : 'hook';
     case 'sheep': return 'ram';
@@ -31,16 +37,24 @@ export function pickMove(ctx, e, foe) {
   return null;
 }
 // Dos que pelean parejo eligen a la vez. A los osos les hacen falta los dos para agarrarse parados.
+const BEARS = new Set(['bear', 'polar']), BOTH = new Set(['wrestle', 'clinch']);   // BOTH: agarrados, lo hacen los dos a la vez
 export function pickBoth(ctx, a, b) {
   const { w, rng } = ctx, two = fighter(w, a) && fighter(w, b);
-  if (two && idOf(w, a) === 'bear' && idOf(w, b) === 'bear' && rng() < 0.15 + 0.2 * (mindOf(w, a).bold + mindOf(w, b).bold)) return ['wrestle', 'wrestle'];
+  const grab = !two ? null : BEARS.has(idOf(w, a)) && BEARS.has(idOf(w, b)) ? 'wrestle' : idOf(w, a) === 'jaguar' && idOf(w, b) === 'jaguar' ? 'clinch' : null;
+  if (grab && rng() < 0.15 + 0.2 * (boldOf(w, a) + boldOf(w, b))) return [grab, grab];
   return [fighter(w, a) ? pickMove(ctx, a, b) : null, fighter(w, b) ? pickMove(ctx, b, a) : null];
 }
 // Agarrados parados están pecho con pecho: dan un paso adelante antes de abrazarse y lo desandan al soltarse. HUG: a cuánto queda cada uno del medio.
 export const HUG = 0.34;
-export const hugging = (f, tick) => !!(f.mv?.[0] === 'wrestle' && f.next - tick < 10 || f.did?.[0] === 'wrestle' && tick - (f.hitAt ?? -99) < 8);
+export const hugging = (f, tick) => !!(BOTH.has(f.mv?.[0]) && f.next - tick < 10 || BOTH.has(f.did?.[0]) && tick - (f.hitAt ?? -99) < 8);
 // Lo que se ve de un golpe que ya llegó: lo muestra el que lo dio (agarrados, los dos).
-export function landed(job, at, did, mine) { if (mine || did === 'wrestle') { job.hitAt = at; job.did = did; } }
+export function landed(job, at, did, mine) { if (mine || BOTH.has(did)) { job.hitAt = at; job.did = did; } }
+// Lo mismo para el jaguar y el oso polar, que no tienen tarea: va en su gesto (c.spo). st: en qué anda · o: { hit, move, did, next, hitAt, reel }.
+export function bout(w, c, foe, st, o) {
+  if (!CLAWS.has(c.k) || foe == null) return { st, hit: o.hit };
+  const q = typeof foe === 'number' ? w.get(foe, 'Position') : foe;
+  return { st, ...o, foe: q ? { d: Math.abs(q.x - c.x), half: halfOf(w, foe), kin: idOf(w, foe) === c.k } : null };
+}
 
 // ---- frente a frente ----
 // A qué distancia, de medio a medio, se tocan estirándose.

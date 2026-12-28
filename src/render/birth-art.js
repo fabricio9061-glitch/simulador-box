@@ -11,7 +11,7 @@ const smooth = u => u * u * (3 - 2 * u);
 // Dónde se dibuja la que está saliendo, o null. at: dónde se dibuja la madre. now: el paso, con lo que va del siguiente.
 export function emerging(w, e, at, now) {
   const nb = w.get(e, 'Brain')?.nb, m = nb && !nb.hid ? w.get(e, 'Family')?.mother : null;
-  if (m == null || !nb.out || now >= nb.at + nb.out || !w.has(m, 'Position')) return null;
+  if (m == null || nb.egg || !nb.out || now >= nb.at + nb.out || !w.has(m, 'Position')) return null;
   const q = at(m), f = nb.face, u = outBy(nb, now), k = halfLong(w, e), tall = birthOf(w.get(m, 'Species').id).how === 'stand', rump = q.x - f * halfLong(w, m) * (tall ? 0.7 : 0.92);
   const out = tall ? Math.min(1, u / 0.72) : u, fall = tall && u > 0.72 ? (u - 0.72) / 0.28 : 0;
   return { mom: m, line: rump, side: -f, x: rump - f * k * (2 * out - 1), y: q.y, lift: tall ? 0.42 * (1 - fall * fall) : 0, tip: tall ? 0.6 * (1 - fall) : 0, out };

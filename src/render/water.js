@@ -207,7 +207,7 @@ export function drawWaterMotion(ctx, cam, now, vw, vh) {
 // El cuadro nuevo ya está: reemplaza al anterior. La placa copia los puntos de gpuRaw; el lienzo se pinta solo si alguien lo va a leer (filled).
 function show() {
   const { buf, box, key, now } = job, old = front;
-  let cv = old?.cv; if (!cv || cv.width !== buf.w || cv.height !== buf.h) { cv = canvasOf(buf.w, buf.h); cv.gpuTwo = true; }   // gpuTwo: cada cuadro es de otro lugar del mapa (gpu.js)
+  let cv = old?.cv; if (!cv || cv.width !== buf.w || cv.height !== buf.h) { cv = canvasOf(buf.w, buf.h); cv.gpuTwo = true; cv.gpuAt = old?.cv.gpuAt; }   // gpuTwo: cada cuadro es de otro lugar del mapa (gpu.js). gpuAt: con otro tamaño, así la placa suelta las texturas de antes
   cv.gpuRaw = new Uint8Array(buf.raw.buffer); cv.gpuPx = cv.gpuBits = null; cv.gpuV = (cv.gpuV | 0) + 1;
   front = { cv, buf, box, key, map, now, filled: false }; spare = old?.buf ?? spare; job = null;
 }

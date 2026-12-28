@@ -9,6 +9,8 @@
 // · Comunicación: la alarma depende de quién viene (ave de presa, cazador de a pie, algo en el agua) y cada uno reacciona
 //   distinto según el aviso, aunque lo dé otra especie. Los de manada se llaman para juntarse.
 // · Una frase en primera persona con lo que piensa ahora, para la ficha.
+import { tinyThought } from '../world/tiny-birth.js';
+import { hatchThought } from '../world/hatching.js';
 import { termiteThought } from '../world/termites.js';
 import { dragonThought } from '../world/dragonflies.js';
 import { toritoThought } from '../world/toritos.js';
@@ -235,6 +237,7 @@ function stepFloor(ctx, e, st, S) {
 // Desde think() (ai/utility.js), con los puntajes ya hechos: arma o sigue su plan y le suma ganas al paso que toca.
 export function planScores(ctx, e, S) {
   const b = ctx.w.get(e, 'Brain'), cur = b.job?.type;
+  if (b.trade) { b.plan = null; return; }                                // de viaje para comerciar: su plan es ese (ai/jobs/trade-jobs.js)
   let P = b.plan;
   if (P && P.on && cur !== P.steps[P.i]) { P.i++; P.on = false; }        // terminó ese paso
   if (P && (ctx.tick > P.until || P.i >= P.steps.length)) { if (P.i >= P.steps.length) b.planDone = { text: P.text, at: ctx.tick }; P = b.plan = null; }
@@ -590,6 +593,8 @@ export function thoughtP(w, e, tick) {
     case 'Repel': return repelThought(w, e);
     case 'Stand': return standThought(w, e) ?? '¡Acá no pasa!';
     case 'Mourn': return 'Extraño a quien se fue...';
+    case 'Attend': return 'Vino alguien de otro pueblo a comerciar: a ver qué trajo.';
+    case 'Caravan': return { load: 'Quiero ir a ver qué tienen en el otro pueblo. Llevo lo que acá nos sobra.', deal: 'A ver cuánto me dan por esto.', back: 'Ya casi llego a casa con todo.', return: 'Listo, me vuelvo.', sailback: 'De vuelta a casa.' }[b.trade?.phase] ?? 'Ojalá allá tengan lo que nos falta.';
   }
   const label = b.label ? lc(b.label) : '';
   return label ? `Me toca: ${label}.` : 'Pienso qué hacer.';
@@ -613,6 +618,10 @@ export function thoughtC(c, tick, top) {
   if (c.tired) return `Estoy ${g(fem, 'rendido', 'rendida')}: me poso en el suelo hasta recuperarme.`;
   const lb = c.lab || c.nb ? laborThought(c, tick) : null;               // pariendo o naciendo (world/critter-birth.js)
   if (lb) return lb;
+  const hc = c.egg || c.tend ? hatchThought(c, tick) : null;
+  if (hc) return hc;
+  const ty = c.em ? tinyThought(c, tick) : null;
+  if (ty) return ty;
   const st = spoilsThought(c);                                          // frente a otro por la comida (ai/spoils.js)
   if (st) return st;
   const tt = temperThought(null, c, tick);                              // haciéndole frente a uno que se arrimó (ai/temper.js)
