@@ -10,6 +10,19 @@
 
 ~~Nacimientos que se ven~~ (28 dic: "Los nacimientos de todos los animales parecen un simple spawn no me gusta", "Todas las criaturas mas bien"): **publicado (v548, v556 y v560)**. Cada especie se filmó naciendo a propósito; sin mirar: el nacimiento de los krill (son larvas de medio milímetro en el fondo, no se dibujan una por una) y el de hormigas, abejas y termitas, que nacen adentro del nido y salen por la puerta. En los 16 días de 2026, 11 y 777 quedaron menos moscas que antes (4, 41 y 19): se las comían recién nacidas, posadas. Se acortó ese rato y ahora muere así 1 de cada 15; falta volver a medir los 16 días con eso.
 
+**Cruzar el agua y trepar** (28 dic, dos capturas del dueño). Sin empezar a programar: se leyó el código y no se cambió nada. Rama de esta nota: `claude/project-thread-nx7z9q`. Son dos versiones aparte.
+
+- **«pasan flotando el agua ???»**: una vaca cruza un arroyo angosto dibujada entera encima del agua, con su sombra.
+  - Por qué (leído en el código, sin reproducirlo): ese arroyo parece la crecida que junta dos lagos (`grid.rills`, `src/world/brook.js`). Se camina como tierra, así que nadie lleva `Mover.swim`, y `src/render/entity-render.js` solo hunde al que tiene `swims`. `depthAt` (`src/render/water.js`) tampoco la cuenta, porque mide solo mar y lagos.
+  - Idea: una sola medida de hondura para lagos y crecida (`bedOf`, `lineOf` y `fullness` de `brook.js` dan el cauce) y bajar el cuerpo según ella. Al grande le tapa las patas; el chico, cuando no hace pie, flota y nada (`wet` en `beastBody`). Copiar a la garza: `drawHeron` y `putSunk` (patas apagadas bajo el agua, ondas cortadas, sin sombra, entra y sale de a poco).
+  - Mirar también a la gente, las criaturas chicas (`src/render/critters.js`), el dibujo de lejos y a los que toman en la orilla. `swimCut` tapa solo el 55 % del alto de la cadera: ver si nadando quedan demasiado afuera.
+- **«no tiene animaciones de escalar realistas»**: un camaleón al lado de un tronco, con el cuerpo acostado, como en el aire.
+  - Por qué: en `up` y `down` (`src/world/chameleons.js`) solo le cambia la altura `z`, a 0,34 casillas del tronco (`perchAt`), y `chameleonBody` (`src/render/chameleon-body.js`) lo dibuja siempre horizontal; las patas se mueven solo en `walk`.
+  - Idea: que vaya hasta la corteza, suba con el cuerpo pegado al tronco, moviendo las patas según lo que avanza y agarrándose con la cola, y arriba pase a la rama (`limbIn`, `src/render/in-trees.js`); al bajar, al revés. En las matas, inclinado. El jaguar ya lo hace por etapas (`src/world/cat-climb.js` y `cp` en `src/render/bodies.js`) y sirve de modelo.
+  - Falta filmar a los demás que trepan: mono y perezoso (ya tienen postura de tronco), jaguar, boa y suricata (sube a la mata en `src/ai/meerkats.js`).
+- **Falta buscar cómo lo hacen de verdad.** Solo se hizo una búsqueda rápida, sin leer los artículos. Para el camaleón apareció [Locomotion of lizards on inclines and perches](https://biomechanics.ucr.edu/Higham_Jayne_2004a.pdf), de Higham y Jayne.
+- Otro hilo está sumando colisiones y puede tocar `src/systems/movement.js`: traer `main` antes de empezar.
+
 **Falta que el dueño conteste o mida:**
 
 - **Rendimiento:** su medición de la v561 con Opciones → Gráficos en la PC y en el iPhone (punto 1).
