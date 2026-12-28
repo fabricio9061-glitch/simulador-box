@@ -11,7 +11,7 @@
 //   va, se va herido, y si ninguno larga la cueva, uno muere. La madre con oseznos adentro no afloja.
 //   (Los osos grandes a veces matan a otro en su osera: está registrado en osos polares, Amstrup y otros, 2006.)
 // Una cueva usada por osos es una osera más de grid.bearDens, con `cave`: el número de la cueva en grid.caves.
-import { pickBoth, landed, armsLength, hugging, HUG } from '../ai/fight-moves.js?v=580';
+import { pickBoth, landed, armsLength, hugging, HUG } from '../ai/fight-moves.js?v=579';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
@@ -22,7 +22,7 @@ import { mindOf, dangerAt } from '../ai/mind.js';
 import { view, remember1v1 } from '../ai/rank.js';
 import { senescence } from '../ai/vitality.js';
 import { count } from '../ai/ethology.js';
-import { YEAR } from '../core/calendar.js?v=580';
+import { YEAR } from '../core/calendar.js?v=579';
 import { caveForm } from './caves.js';
 import { denById, insideDen } from './bear-den.js';
 
