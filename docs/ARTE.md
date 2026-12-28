@@ -211,9 +211,9 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 - **Medallas de los logros** (`ui/medals.js`, v280): 48x48, aro redondeado de bronce, plata u oro con seis tonos, y adentro un cielo de tres franjas, una lomita y los sprites del juego. Las que pasan en una tierra (nieve, sabana, desierto, selva, mar) llevan los colores de esa tierra (`LAND`, v398). Cada grupo tiene su fondo en `SCENE`: los poderes y la mano, de noche; el rescate y hacer mundo, de día. **Un animal oscuro no se ve en el fondo de noche:** ponele otro en `LAND` (v506). Las de abajo del mar van en `deep`: agua y arena (v466). Sin ganar, la misma medalla en los verdes grises del panel.
 
 - **Mapa de «Mundo nuevo»** (`ui/island-map.js`, v470): se pinta por punto y no por casilla. Un punto es 1 píxel de pantalla (2 en pantallas de mucha densidad), así que el lienzo se hace a la medida del cuadro. La costa sale de la altura interpolada, los biomas van con el borde torcido, seis tonos por suelo con la luz arriba a la izquierda, y cada bosque con sus copas. Un bioma nuevo que nazca con la isla necesita su color en `SOIL` y, si tiene árboles, su renglón en `TREES`.
-- **Dibujos de «Cómo empieza»** (`ui/start-pics.js`, v470; son cuatro desde la v494): 52x42 a una vez y media, armados con los sprites del juego a la mitad.
+- **Dibujos de «Cómo empieza»** (`ui/start-pics.js`, v470; uno por modo, con el Simulador de peleas): 52x42, estirados al ancho del botón y recortados a 2 de ancho por 1 de alto (lo importante, en la mitad de abajo), armados con los sprites del juego a la mitad.
 
-![Mundo nuevo, v494](img/mundo-nuevo.jpg)
+![Mundo nuevo, v527](img/mundo-nuevo.jpg)
 
 ### Nidos de aves (`src/render/bird-nests.js`, v271)
 
