@@ -258,7 +258,6 @@ import { Shaders } from './render/shaders.js?v=526';
 import { GpuPainter } from './render/gpu.js?v=526';
 import { Relay, Eye } from './render/relay.js?v=526';
 import { glided, worldTime } from './render/from-above.js?v=526';
-import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=526';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
 import { TOOLS, art as toolArt, buildPanel, buildRadial } from './ui/tools.js?v=526';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
 import { serialize, deserialize, toText } from './core/save.js?v=526';
 import * as worlds from './core/worlds.js?v=526';
@@ -2860,7 +2859,7 @@ function loadGame(data, quiet = false) {
     for (const e of [...world.query('Carcass')]) if (world.get(e, 'Carcass').cause === 'pescado') world.destroy(e);   // peces ya guardados en el almacén que seguían flotando, de antes de la v357
     rescueStranded(world, grid); offWalls(grid, world, (grid.critters ?? []).filter(onFoot));
     rng = makeRng(params.seed * 7919 + clock.tick);
-    if (!s.params?.gorilla) { gorillas(); params.gorilla = 1; }               // ni la selva gorilas, de antes de la v525
+    if (!s.params?.gorilla) { gorillas(); params.gorilla = 1; }               // ni la selva gorilas, de antes de la v527
     if (!s.params?.lion) { lions(); params.lion = 1; }                        // la sabana todavía no tenía leones
     if (!s.params?.moose) snowChange();                                       // la nieve cambió de dueños, de antes de la v407
     countFolk();

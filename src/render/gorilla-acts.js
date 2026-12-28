@@ -10,7 +10,8 @@ const PRE = 10, POST = 6, HURT = 6;
 const LAST = new WeakMap(), pick = n => { const h = Math.abs(Math.imul(Math.floor(n) ^ 0x5bd1, 2654435761)) % 100; return h < 46 ? 'swing' : h < 74 ? 'slam' : 'clinch'; };
 // [qué golpe, en qué momento está, en ticks]: negativo mientras lo prepara, 0 cuando llega. null: ninguno a la vista.
 function blowAt(j, T) {
-  const u = T - (j.hitAt ?? -99), v = T - (j.next ?? 1e12);
+  const arena = j.type === 'Arena', u = T - (j.hitAt ?? -99), v = T - (j.next ?? 1e12) - (arena ? 3 : 0);   // en el simulador de peleas la mano sale un poco antes de llegar (world/arena.js)
+  if (arena && u < 0 && u > -6) return [LAST.get(j) ?? 'swing', u];
   if (u >= 0 && u < POST) return [LAST.get(j) ?? 'swing', u];
   if (v > -PRE && v < 4) { const m = pick(j.next); LAST.set(j, m); return [m, Math.min(0, v)]; }
   return null;
@@ -88,6 +89,7 @@ export function gorillaAct(j, moving, silver, brain = null) {
     case 'ChestBeat': return j.up ? 'beat' : j.t >= 84 ? 'strut' : 'hoot';
     case 'ApeCalm': return moving ? null : j.show ? 'hoot' : 'strut';
     case 'ApeDuel': return moving && j.stage !== 'show' ? null : j.stage === 'go' ? 'strut' : j.stage === 'fight' ? fighting(j) : j.act;
+    case 'Arena': return j.act === 'beat' ? 'beat' : moving ? null : blowAt(j, T)?.[0] ?? (T - (j.hitAt ?? -99) < 50 ? 'guard' : null);
     case 'Charge': case 'Protect': return moving ? null : fighting(j);
     case 'Retreat': return moving ? null : 'guard';
     case 'Threaten': { if (moving) return null; const k = (j.t ?? 0) % 120; return silver !== false ? (k < 30 ? 'hoot' : k < 74 ? 'beat' : k < 104 ? 'strut' : 'pound') : k < 60 ? 'strut' : 'hoot'; }
