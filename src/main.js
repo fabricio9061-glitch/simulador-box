@@ -1596,9 +1596,10 @@ function boatCard(e) {
 }
 // ---- seguir con la cámara (render/follow.js) ----
 // A quién se puede seguir de lo que está elegido: todo lo que anda por su cuenta. Los corales no se mueven.
+const goes = who => (typeof who === 'object' ? !who.gone : world.has(who, 'Position') && (world.has(who, 'Mover') || world.has(who, 'Boat')));
 function mover() {
-  if (selected != null) return world.has(selected, 'Position') && (world.has(selected, 'Mover') || world.has(selected, 'Boat')) ? selected : null;
-  return (thing?.k === 'critter' && thing.o.k !== 'coral') || thing?.k === 'bug' ? thing.o.gone ? null : thing.o : null;
+  const who = selected ?? ((thing?.k === 'critter' && thing.o.k !== 'coral') || thing?.k === 'bug' ? thing.o : null);
+  return who != null && goes(who) ? who : null;
 }
 // Dónde se lo ve ahora: entre su lugar del paso anterior y el de este, igual que su dibujo.
 function seenAt(who) {
@@ -1619,11 +1620,14 @@ function clearSpot(fresh) {
 }
 function follow() { const who = mover(); if (who == null) return false; chase.start(who, cam, clearSpot(true), TILE); showPanel(); return true; }
 function unfollow() { if (chase.stop()) showPanel(); }
-// Recién elegido: si «Seguir de cerca» está prendido en Ver, o ya se venía siguiendo a otro, la cámara se va con este.
-function chosen() { if (settings.follow || chase.who != null) follow() || unfollow(); }
+// Recién elegido: si «Seguir de cerca» está prendido en Ver, la cámara se va con este. Si no, sigue con el que venía, aunque se mire la ficha de otro.
+function chosen() { if (settings.follow) follow(); }
 function followStep(ms) {
   if (chase.who == null || menu.isOpen || meter.busy || !playing) return;
-  if (mover() !== chase.who) { unfollow(); return; }                     // se cerró su ficha, se eligió otra cosa o ya no está
+  if (!goes(chase.who)) {                                                // murió o se fue. Si su ficha estaba cerrada, se avisa
+    const b = $('chaser').hidden ? null : $('chaser').querySelector('b'), name = b && ('nolang' in b.dataset ? `\u2060${b._t}\u2060` : b._t);
+    unfollow(); if (name) toast(`${name}: ya no está, la cámara deja de seguir`); return;
+  }
   chase.step(ms, cam, ...seenAt(chase.who), clearSpot(), TILE, Math.min(viewW, viewH));
 }
 // Tecla G: sigue al elegido o, si no hay ninguno, al que está debajo del puntero. Otra vez: lo suelta.
@@ -1632,6 +1636,23 @@ function toggleChase() {
   if (mover() == null && infoAt) selectAt(...infoAt);
   if (chase.who == null && !follow()) toast('Apuntá a un animal o a una persona y apretá G para seguirlo');
 }
+// Mientras la cámara sigue a alguien y su ficha no está abierta, un cartelito dice a quién. Tocar el nombre abre su ficha; la cruz lo suelta.
+function showChaser() {
+  const who = chase.who, el = $('chaser');
+  if (who != null && !goes(who)) return;                                 // murió o se fue: lo cierra followStep, que avisa
+  if (who == null || who === mover()) { el.hidden = true; return; }
+  const o = typeof who === 'object' ? { c: who } : { e: who }, b = el.querySelector('b');
+  const own = fighterOf(grid, o.e, o.c)?.name, name = own ?? (o.e != null && world.has(o.e, 'Boat') ? BOATS[world.get(o.e, 'Boat').kind].name : whoIs(o));
+  b.toggleAttribute('data-nolang', !!own);                               // el nombre que puso quien juega no se traduce
+  if (b._t !== name) b.textContent = b._t = name;
+  el.hidden = false;
+}
+$('chaser').addEventListener('click', ev => {
+  if (ev.target.closest('[data-stop]')) { unfollow(); return; }
+  const who = chase.who; if (who == null) return;
+  selected = typeof who === 'object' ? null : who; thing = selected != null ? null : { k: grid.bugs?.includes(who) ? 'bug' : 'critter', o: who };
+  forgetTip(); showPanel();
+});
 function toggleFollow() {
   setSetting('follow', !settings.follow);
   document.querySelector('[data-v="follow"]')?.setAttribute('aria-pressed', settings.follow);
@@ -1684,6 +1705,7 @@ function drawVoices(ctx, vw, vh, now) {
 }
 function showPanel() {
   const el = $('panel'), who = mover();
+  showChaser();
   setChase(who == null ? null : who === chase.who);
   if (grid.arena) {
     const f = fighterOf(grid, selected, selected == null && thing?.k === 'critter' ? thing.o : null);
@@ -1945,7 +1967,7 @@ function holdStep(ms) {
   if (!held.up) {
     if (moved < 5 && held.t < 260) return;
     held.up = true; handCursor(); if (playing) lifted(deedWorld(), o); lift(world, grid, o); turnTurtle(o.c); lookFeats();
-    selected = null; thing = null; showPanel();                        // sin ficha ni carteles encima mientras lo lleva
+    selected = null; thing = null; chase.stop(); showPanel();          // sin ficha ni carteles encima mientras lo lleva
   }
   const edge = 46, v = ms * 0.45, px = held.x < edge ? v : held.x > viewW - edge ? -v : 0, py = held.y < edge ? v : held.y > viewH - edge ? -v : 0;
   if (px || py) cam.pan(px, py);
@@ -2817,7 +2839,7 @@ function focusVillage(to = null) {                                  // to: a esa
 }
 $('panel').addEventListener('pointerdown', ev => {                 // elegir a un pariente desde el árbol familiar
   if (ev.target.closest('[data-close]')) { selected = null; thing = null; showPanel(); return; }
-  if (ev.target.closest('[data-chase]')) { if (chase.who != null) unfollow(); else follow(); return; }
+  if (ev.target.closest('[data-chase]')) { if (chase.who === mover()) unfollow(); else follow(); return; }
   const idea = ev.target.closest('[data-whisper]')?.dataset.whisper;     // la idea que le susurra (world/whisper.js)
   if (idea) {
     const o = chosenOne(); if (idea === 'no') calling = null; else if (o && idea === 'go') calling = o; else if (o) sayTo(o, idea);
@@ -2860,6 +2882,7 @@ window.addEventListener('keydown', e => {
     else if (annals.recapOpen) annals.closeRecap();
     else if (!$('summary').hidden || annals.isOpen) closeSides();
     else if (selected != null || thing) { selected = null; thing = null; showPanel(); }
+    else if (chase.who != null) unfollow();
     else openPause();
   }
 });
@@ -2906,7 +2929,7 @@ const tools = buildPanel($('toolbar'), {
   speeds: PACES, speed: clock.speed, onSpeed: s => { const was = clock.speed; clock.speed = s; pace.reset(); if (playing) annals.speed(was, s, stopFor); }, speedEl: $('speed'), infoEl: $('info'), sideEl: $('side'), onAbout: html => { $('info').innerHTML = html; flashInfo(); }, onOpen: () => { if (PHONE.matches) closeSides(); },
   // Los de cat 'civ' salen en Civilizaciones; los demás, en Ver.
   viewButtons: [{ id: 'fit', label: 'Ver todo', icon: 'fit', tip: 'Aleja la cámara hasta ver el mundo entero (F)', onClick: () => fitView() },
-    { id: 'follow', label: 'Seguir de cerca', icon: 'follow', tip: 'Prendido, la cámara va sola con el animal o la persona que toques. Si arrastrás el mapa, lo suelta. Para seguir a uno solo, usá el botón de su ficha (G)', on: () => settings.follow, onClick: () => toggleFollow() },
+    { id: 'follow', label: 'Seguir de cerca', icon: 'follow', tip: 'Prendido, la cámara va sola con el animal o la persona que toques. Tocar en otro lado no lo suelta; arrastrar el mapa, sí. Para seguir a uno solo, usá el botón de su ficha (G)', on: () => settings.follow, onClick: () => toggleFollow() },
     { id: 'sum', label: 'Resumen', on: () => !$('summary').hidden, icon: 'speed', tip: 'Gráficos de población, nacimientos, muertes y almacén', onClick: () => toggleSummary() },
     { id: 'annals', label: 'Historial', on: () => annals.isOpen, icon: 'annals', tip: 'Lo que pasó en el mundo, con su año y su día (J)', onClick: () => toggleAnnals() },
     { id: 'smell', label: 'Olores', icon: 'nose', tip: 'Muestra los olores como una bruma que el viento corre: rojo cazadores, verde los que comen plantas, azul la gente, violeta carroña, ámbar marcas de territorio, amarillo nidos y hormigueros, rosa hembras en celo, gris humo (O)', on: () => showScent, onClick: () => toggleScent() },
@@ -3015,7 +3038,7 @@ function loadGame(data, quiet = false) {
     params.id ??= worlds.newId(); params.name ||= worlds.nameFor(params.seed);
     map = s.map; classify(map, params.sea);
     grid = new Grid(map); s.applyGrid(grid); grid.lifeless = !!params.lifeless;
-    world = s.world; clock.tick = s.tick; stats = s.stats; village = s.village;  selected = null; thing = null; treesDrawn = -1;
+    world = s.world; clock.tick = s.tick; stats = s.stats; village = s.village;  selected = null; thing = null; chase.stop(); treesDrawn = -1;
     grid._cw = world;                                                         // para saber dónde están las casas: antes de la frontera, o al abrir quedan todas afuera de la zona
     if (village) { setRealms(village); freeStrangers(world, village, clock.tick); roundPens(world, grid, [village, ...(village.rivals ?? [])]); territorySystem(grid, village, clock.tick, true); paintFactions(world, village); }
     if (!grid.fish) initFish(grid);
@@ -3090,7 +3113,7 @@ function openPause() {
 }
 function openHome() {
   featQueue = []; $('feat').hidden = true; annals.reset(); arenaHud.hide(); document.body.classList.remove('duel'); feats.off.on = false;
-  playing = false; selected = null; thing = null; showPanel(); showScent = showHeat = false; $('toast').hidden = true;
+  playing = false; selected = null; thing = null; chase.stop(); showPanel(); showScent = showHeat = false; $('toast').hidden = true;
   if (document.body.classList.contains('minimal')) toggleMinimal();
   menu.home();
 }
