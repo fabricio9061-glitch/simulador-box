@@ -247,7 +247,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 - **No hay sprite:** cada obra dice qué queda a la vista en cada punto y `ground.js` lo pinta. El lomo de una madriguera es el pasto de ahí, con una rampa más ancha de sombra a luz (`P.turf`).
 ![Nido de pasto, v259 y v262](img/nido-antes-y-ahora.jpg)
 
-**Cueva del cangrejo** (v264, `paintCrabHole` en `render/nests.js`): el suelo tiene 8 puntos por casilla y un hoyo de dos puntos es un cuadrado. Lo que mida menos de media casilla se dibuja aparte, a 24 puntos, y todo menos el hoyo es luz y sombra transparente sobre la arena de ahí, así combina con la seca y con la mojada.
+**Cueva del cangrejo** (v264, `paintCrabHole` en `render/nests.js`): el suelo tiene 8 puntos por casilla y un hoyo de dos puntos es un cuadrado. Lo que mida menos de media casilla se dibuja aparte, a 24 puntos, y todo menos el hoyo es luz y sombra transparente sobre la arena de ahí, así combina con la seca y con la mojada. Desde la v567 la boca mide unos 6 puntos de ancho y 4 de alto, dos tercios de lo que abre el cangrejo con las patas (`crabK`; la de una cría, menos): el dibujo, el agua de adentro y los ojitos que asoman se achican juntos.
 
 - **Un nido de pasto** se hace brizna por brizna, con el grano del pasto y no el del suelo (`nests.js`): curvas que siguen la vuelta, la ronda con luz de un lado y el hueco en sombra. El suelo solo pone el lugar pisado (`bed`). Con el grano del suelo quedaba una mancha marrón y amarilla (v259).
 - El pasto del borde cuelga sobre la tierra llana, pero no sobre lo que está levantado (`UP`): si no, le come la punta.
