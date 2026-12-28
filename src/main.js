@@ -241,7 +241,7 @@ import { sowSunflowers } from './world/sunflowers.js';
 import { deathSystem } from './systems/death.js?v=543';
 import { SIDES, startArena, arenaSystem, arenaTerrain, clearField, fighterOf } from './world/arena.js?v=543';
 import { buildArenaHud, fighterCard } from './ui/arena-hud.js?v=543';
-import { drawSides } from './render/arena.js?v=543';
+import { drawSides, drawNames, hasNames } from './render/arena.js?v=543';
 import { TILE } from './render/terrain-render.js?v=543';
 import { farTrees, farTodo, bushSum } from './render/plants-far.js?v=543';
 import { pointed, tellOwner, COVER } from './render/pointed.js?v=543';
@@ -1254,7 +1254,7 @@ function* worldParts(ctx, cam, vw, vh, now) {
 }
 // Lo que va por el aire, el clima, la noche y los carteles: se hace en todos los cuadros. done: además hay un dibujo nuevo abajo.
 function paintOver(ctx, vw, vh, now, fx, done) {
-  const seen = camKey(), whole = done || topKey !== seen; topKey = seen;   // los carteles se rehacen también si se movió la cámara
+  const seen = camKey(), named = settings.signs && hasNames(grid), whole = done || named || topKey !== seen; topKey = seen;   // los carteles se rehacen también si se movió la cámara, y los nombres de una pelea siguen a cada uno
   const top = fx || gpuOn ? topCtx : ctx;                             // encima de todo, los carteles
   drawPetals(ctx, grid, cam, vw, vh, now, grid.wind ?? windAt(grid, clock.tick));
   drawParticles(ctx, cam, now); meter.part('otros');
@@ -1292,6 +1292,7 @@ function paintOver(ctx, vw, vh, now, fx, done) {
     drawHeatBadge(top, at && grid.inside(at[0], at[1]) ? degreesAt(grid, at[0], at[1], clock.hour) : null, tb?.width ? tb.right : vw - 12, tb?.height ? tb.bottom + 8 : 60);
   }
   drawTownLabels(top, vw, vh);
+  if (named) drawNames(top, world, grid, cam, vw, vh, clock.alpha, f => (f.c ? thing?.o === f.c : selected === f.e));   // los nombres que puso quien juega en una pelea
   drawBalance(top, grid, cam, TILE, vw, vh, now, clock.alpha, landCanvas, k => TOOLS.find(t => (t.spawn ?? t.bug) === (k === 'pfish' ? 'fish' : k))?.color);   // la balanza: la onda de luz y los que se deshacen
   if (topCtx === top) restTop();
   meter.part('carteles'); meter.part('(de eso, poses nuevas)', poseLoad().spent); if (gpuOn) meter.part('(y copiar dibujos a la placa)', gpu.sent);
