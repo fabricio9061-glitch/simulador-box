@@ -79,6 +79,7 @@ import { offHours, watchScore } from '../world/watch.js?v=570';
 import { fillScore } from '../world/den-trouble.js';
 import { buryScore, farewellScore } from '../world/farewell.js';
 import { kindred } from '../data/cerdoli.js';
+import { calmOf, FED, madOf } from '../world/mad.js';
 import { luckScores } from '../world/bless.js';
 import { risenScores } from '../world/risen.js';
 import { waveFlee, waveScores } from '../world/wave-mind.js';
@@ -197,7 +198,7 @@ function options(ctx, e) {
   if (n.energy < 0.35 && w.get(e, 'Brain').job?.type === 'Sleep' && !(o.Flee > 0)) o.Sleep = Math.max(o.Sleep, 2.3);
   fareScores(ctx, e, o, milk, kill);                                     // bichos, hormigas, pasto y pescado: lo chico que come entre presa y presa (ai/small-fare.js)
   o.DigNest = milk ? 0 : digNestScore(ctx, e);                     // olió un nido de tortuga enterrado (ai/jobs/dig-nest.js)
-  if (contesting(e)) { o.Contest = 8; for (const k in o) if (k !== 'Contest' && k !== 'FleeFire') o[k] = 0; return o; }   // frente a otro por la comida (ai/spoils.js)
+  if (contesting(e) && !madOf(w.get(e, 'Brain'), ctx.tick) && !calmOf(w.get(e, 'Brain'), ctx.tick)) { o.Contest = 8; for (const k in o) if (k !== 'Contest' && k !== 'FleeFire') o[k] = 0; return o; }   // frente a otro por la comida (ai/spoils.js)
   if (waiting(e)) { o.Scraps = 0.95; o.Track = 0; }                                // espera a que el más fuerte deje las sobras
   o.Larder = larderScore(ctx, e, n, kill);                         // lo que sobró de la presa: taparlo, enterrarlo, cuidarlo
   const ph = w.get(e, 'Brain').packHunt;                           // lo llamó su manada a cazar (ai/herd.js)
@@ -628,15 +629,26 @@ function humanNeeds(ctx, e, n, job, adult) {
 }
 
 const VITAL = new Set(['Drink', 'EatBerries', 'Graze', 'Root', 'Grub', 'Fish', 'OpenMound', 'EatLarder', 'NabBug', 'OpenAnts', 'BearGraze', 'PawFish']);
-const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Hunt', 'Defend', 'Succor', 'Stand', 'Protect', 'Threaten', 'Charge', 'LeadAway', 'Rescue', 'Evacuate', 'Sleep', 'DrinkWater', 'Drink', 'DenHide', 'DenFood', 'DenStay', 'BearCub', 'BearNurse', 'BearDuel', 'Contest', 'Scraps', 'Oust']);
+const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Hunt', 'Defend', 'Succor', 'Stand', 'Protect', 'Threaten', 'Charge', 'Frenzy', 'LeadAway', 'Rescue', 'Evacuate', 'Sleep', 'DrinkWater', 'Drink', 'DenHide', 'DenFood', 'DenStay', 'BearCub', 'BearNurse', 'BearDuel', 'Contest', 'Scraps', 'Oust']);
 // Las ganas de caminar: pocas, salvo que esté yendo a su bioma (world/habitat.js); de la nieve se va con apuro.
 const homePull = b => (b?.mv?.bio == null ? 0.08 : b.mv.cold ? 1 : pullHome(b));
+// En paz (world/whisper.js): no ataca ni se pelea con nadie. Si lo atacan se va, y el cazador sale a cazar solo cuando el hambre aprieta.
+const FIGHTS = ['Charge', 'Threaten', 'Contest', 'Raid', 'Defend', 'Stand', 'Repel', 'Succor', 'Brawl', 'Protect', 'Rut', 'RutPit', 'BearDuel', 'LionDuel', 'ApeDuel', 'Oust', 'OustCub', 'StandGround', 'FaceOff', 'Mob', 'PetScrap', 'PetShoo', 'PetHiss', 'Filch', 'Expel', 'RaidHive', 'RaidBurrow', 'Punish', 'KeepApart'];
+const KILLS = ['Hunt', 'Track', 'HuntGame', 'SealHunt', 'WhaleHunt', 'FrogHunt'];
+function peaceful(ctx, e, o) {
+  const { w } = ctx, b = w.get(e, 'Brain'), eating = b.job?.type === 'Hunt' && b.job.target != null && w.has(b.job.target, 'Carcass');
+  b.brawl = null; for (const k of FIGHTS) if (o[k]) o[k] = 0;
+  if (w.get(e, 'Needs').hunger >= FED) for (const k of KILLS) if (o[k] && !(k === 'Hunt' && eating)) o[k] = 0;
+  for (const k of ['Leisure', 'Groom', 'ApeGroom', 'Rub', 'Lick', 'Regroup', 'Greet']) if (o[k] > 0) o[k] *= 1.3;   // y busca más la compañía de los suyos
+}
 export function think(ctx, e) {
   const brain = ctx.w.get(e, 'Brain'); if (brain.job?.type === 'WhaleHunt' && brain.job.aboard) return 'WhaleHunt';   // en alta mar no se baja nadie: decide de nuevo al volver
   if (brain.canoe != null) return aboard(ctx.w, e) ? 'Caravan' : 'Umiak';   // ni del bote de cuero o del barco de carga
   const scores = options(ctx, e);
   const birth = birthJob(ctx, e, scores);                           // pariendo, recién nacida o ayudando en un parto (ai/jobs/birth-jobs.js)
   if (birth) { brain.why = [[birth, 3]]; return birth; }
+  if (madOf(brain, ctx.tick) && !(scores.FleeFire > 0)) { brain.why = [['Frenzy', 3]]; return 'Frenzy'; }   // fuera de sí (world/frenzy.js): solo las llamas lo frenan
+  if (calmOf(brain, ctx.tick)) peaceful(ctx, e, scores);
   for (const [job, until] of Object.entries(brain.cooldown ?? {})) if (ctx.tick < until) scores[job] = 0;
   if (!ctx.w.has(e, 'Person')) {                                  // cada animal con sus ganas del momento (ver ai/mind.js)
     const n = ctx.w.get(e, 'Needs');
