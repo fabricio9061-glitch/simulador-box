@@ -271,7 +271,8 @@ function mendWall(w, grid, village, root, tick) {
   }
   const { rock } = bigRock(grid);
   const gap = outline(grid, { m: mask, open: i => !rock[i] && !kin.some(m => m[i]), box: [0, 0, W - 1, grid.h - 1] }).filter(i => !ring.has(i) && grid.terrainPassable(i % W, (i / W) | 0));
-  if (!gap.length || gap.length > PATCH) { village.leakAt = tick + 8 * TICKS_PER_DAY; return made + planWalls(w, grid, village, root).n; }   // hay que trazarla de nuevo: no más de una vez cada tanto
+  const dead = village.wallTiles.some(i => onCave(grid, i % W, (i / W) | 0) && !rock[i]);   // trazada por la boca de una cueva (antes de clearMouths): con un remiendo no alcanza
+  if (!gap.length || gap.length > PATCH || dead) { village.leakAt = tick + 8 * TICKS_PER_DAY; return made + planWalls(w, grid, village, root).n; }   // hay que trazarla de nuevo: no más de una vez cada tanto
   for (const i of gap) if (lay(i)) village.wallTiles.push(i);
   return made;
 }
