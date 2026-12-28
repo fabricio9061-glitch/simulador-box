@@ -6,8 +6,8 @@ import { penYard } from './pen-yard.js';
 
 // [x0, x1, y0, y1] en casillas alrededor del pie. Son las medidas del dibujo de verdad (entity-render.js), sin aire de más.
 const HOUSE = [-2, 2, -3, 1], TINY = [0, 0, -1, 0], MINE = [-2, 2, -1, 1];
-const BOX = { camp: [-2, 2, -2, 1], plaza: [-2, 2, -2, 2], well: TINY, pile: TINY, stash: TINY, memorial: TINY }, TOMB = [-1, 1, -1, 0];
-export const drawnBox = st => st.kind === 'ruin' ? drawnBox({ kind: st.was, hall: st.was === 'hall' }) : st.hall ? [-3, 3, -4, 1] : st.kind === 'memorial' && st.rank && st.rank !== 'gov' ? TOMB : BOX[st.kind] ?? HOUSE;
+const BOX = { camp: [-2, 2, -2, 1], plaza: [-2, 2, -2, 2], well: TINY, pile: TINY, stash: TINY, memorial: TINY, igloo: [-1, 1, -2, 0] }, TOMB = [-1, 1, -1, 0];
+export const drawnBox = st => st.kind === 'ruin' ? drawnBox({ kind: st.was, hall: st.was === 'hall' }) : st.hall ? [-3, 3, -4, 1] : st.kind === 'memorial' && st.rank && st.rank !== 'gov' ? TOMB : st.igloo ? BOX.igloo : BOX[st.kind] ?? HOUSE;
 
 // Cada dibujo que hay en pie: { e, st, x, y, box }. La fogata del castillo va aparte, con su propio lugar.
 export function drawings(grid, w) {

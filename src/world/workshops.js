@@ -5,9 +5,10 @@ import { hutSite } from './housing.js';
 import { countOf, put, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dockSite, fishes } from './fishing.js';
+import { iceRecipe } from './ice-folk.js?v=497';
 import { wantedHoe } from './hoe.js';
-import { wantsBasket } from './basket.js?v=495';
-import { wantedGear, wantedRod } from './bow.js?v=495';
+import { wantsBasket } from './basket.js?v=497';
+import { wantedGear, wantedRod } from './bow.js?v=497';
 import { wantedPottery, potsKeep, breakPots } from './pottery.js';
 import { commonsWant, tavernOf, drinksIn } from './commons.js';
 
@@ -37,6 +38,13 @@ export const RECIPES = {
   bhoe: { at: 'storage', label: 'Haciendo una azada con un omóplato y un palo', cost: { wood: 1, bones: 1 }, out: { bhoe: 1 }, ticks: 110 },
   whoe: { at: 'storage', label: 'Haciendo una azada de madera endurecida al fuego', cost: { wood: 2 }, out: { whoe: 1 }, ticks: 100 },
   ihoe: { at: 'smithy', label: 'Forjando una azada de hierro', cost: { iron: 1, wood: 1 }, out: { ihoe: 1 }, ticks: 160 },
+  // En la isla de hielo (ice-folk.js), con lo que hay: huesos, cuero y algún tronco que trae el mar.
+  ispear: { at: 'storage', label: 'Haciendo una lanza con un tronco que trajo el mar', cost: { wood: 1 }, out: { spear: 1 }, ticks: 120 },
+  iknife: { at: 'storage', label: 'Afilando un hueso para cortar nieve y cuero', cost: { bones: 1 }, out: { knife: 1 }, ticks: 80 },
+  wrod: { at: 'storage', label: 'Haciendo una caña con una astilla de tronco y un hilo de su ropa', cost: { wood: 1 }, out: { rod: 1 }, ticks: 100 },
+  irod: { at: 'storage', label: 'Haciendo un anzuelo de hueso con un hilo de cuero', cost: { bones: 1, hide: 1 }, out: { rod: 1 }, ticks: 100 },
+  lamp: { at: 'storage', label: 'Ahuecando una piedra para hacer una lámpara de grasa', cost: { stone: 1 }, out: { lamp: 1 }, ticks: 170, into: true },
+  blamp: { at: 'storage', label: 'Ahuecando un hueso grande para hacer una lámpara de grasa', cost: { bones: 2 }, out: { lamp: 1 }, ticks: 150, into: true },
   spear: { at: 'storage', label: 'Tallando una lanza con punta de piedra', cost: { wood: 1, stone: 1 }, out: { spear: 1 }, ticks: 110 },   // para cazar
   bspear: { at: 'storage', label: 'Tallando una lanza con punta de hueso', cost: { wood: 1, bones: 1 }, out: { spear: 1 }, ticks: 100 },
   basket: { at: 'storage', label: 'Tejiendo una cesta con ramas finas', cost: { wood: 3 }, out: { basket: 1 }, ticks: 150, into: true },   // para cargar el doble (world/basket.js); queda en el almacén, a mano del que la pidió
@@ -118,6 +126,7 @@ const has = (w, e) => e != null && w.has(e, 'Structure');
 // Qué receta conviene hacer ahora (o null): pan si falta comida buena, herramientas hasta tener una cada dos adultos.
 export function wantedRecipe(w, village, store, adults) {
   if (!store) return null;
+  if (village.ice) return iceRecipe(w, village, store, adults);           // en la isla de hielo se hace otra cosa
   if (w.get(village.storage, 'Structure')?.kind === 'stash') return null;   // recién llegados: la madera es para el campamento, no para cañas ni lanzas (v454)
   const O = village.order;                                             // lo que otro pueblo encargó se aparta: no se gasta en el taller (royal-needs.js)
   if (O && countOf(store, O.item) > 0) store = { ...store, items: { ...store.items, [O.item]: Math.max(0, countOf(store, O.item) - 8) } };
@@ -238,7 +247,7 @@ const SPOIL_NAME = { fish: 'pescado', meat: 'carne', milk: 'leche', berries: 'ba
 export function spoilSystem(w, village, tick) {
   if (!village || tick % TICKS_PER_DAY || village.storage == null) return null;
   const inv = w.get(village.storage, 'Inventory'); if (!inv) return null;
-  const keep = (has(w, village.granary) ? 0.3 : 1) * potsKeep(inv), acc = (village.spoilAcc ??= {}), lost = [];
+  const keep = (village.ice ? 0.12 : has(w, village.granary) ? 0.3 : 1) * potsKeep(inv), acc = (village.spoilAcc ??= {}), lost = [];
   for (const [item, rate] of Object.entries(SPOIL)) {
     const n = inv.items[item] ?? 0; if (!n) continue;
     acc[item] = (acc[item] ?? 0) + n * rate * keep;

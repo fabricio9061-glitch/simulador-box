@@ -5,7 +5,7 @@
 // hojas y el pasto, o los que flotan en el agua. Se mojan, y vuelven al nido a secarse. Una vez por año, si comieron bien, nacen de 2 a 4 pichones que asoman el pico pidiendo comida y los padres
 // les llevan bichos; a los dos días ya vuelan. (En partidas viejas pueden quedar algunas de viaje: vuelven las que aguantaron el
 // viaje (más los pichones de ese año): no aparecen de la nada.
-import { PD, YEAR } from '../core/calendar.js?v=495';
+import { PD, YEAR } from '../core/calendar.js?v=497';
 import { mapArea } from './area.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -41,7 +41,7 @@ function nestSpot(grid, w, rng) {
   const spots = [];
   if (w) for (const e of w.query('Position', 'Structure')) {
     const st = w.get(e, 'Structure');
-    if (st.kind !== 'hut') continue;
+    if (st.kind !== 'hut' || st.igloo) continue;
     const p = w.get(e, 'Position');
     for (const side of [-1, 1]) spots.push({ x: p.x + side * 1.15, y: p.y + 0.9, z: 1.45, on: 'eave' });   // bajo el alero, a los costados
   }
