@@ -8,6 +8,7 @@ import { flesh, limb, voval } from './flesh.js?v=569';
 import { bake, now, blink, px, R, line } from './rig-kit.js?v=569';
 import { critterRig, putRig, putSunk } from './critter-rig.js?v=569';
 import { otterAbove, wet } from './from-above.js?v=569';
+import { pestOf } from './blight.js?v=569';
 import { seaAt } from '../world/cold-shore.js';
 import { usesStone } from '../world/sea-otters.js';
 import { isShell } from '../world/shellfish.js';
@@ -142,15 +143,17 @@ export function drawShells(ctx, grid, cam, vw, vh, picked, timeMs) {
     ctx.globalAlpha = 1; const em = c.em && tinyStage(c, grid.tickNow ?? 0); if (em && drawSettler(ctx, c, em, x, y, P, timeMs)) continue;   // baja al fondo (tiny-art.js)
     if (c.k === 'urchin') {
       if (far) { dot(-1, -1, 2, 2, '#5f3782'); continue; }
-      const sway = Math.sin(timeMs / 600 + (c.ph ?? 0) * 5) * 0.08, len = (hide ? 5.6 : 4.9) * z;
-      for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + sway * (i % 2 ? 1 : -1); for (let d = 2; d <= len; d++) dot(Math.round(Math.cos(a) * d), Math.round(Math.sin(a) * d * 0.9), 1, 1, d > len - 1.2 ? '#b98ae0' : '#7d4ba6', 0.85); }
+      const sway = Math.sin(timeMs / 600 + (c.ph ?? 0) * 5) * 0.08, len = (hide ? 5.6 : 4.9) * z, pest = pestOf(c.vt?.ill), bald = Math.floor((c.ph ?? 0) * 12);
+      for (let i = 0; i < 12; i++) { if (pest && ((i + bald) % 12 < 5 * pest || (pest > 0.6 && i % 4 === 0))) continue;   // enfermo se le caen las púas, de a parches, como a los de verdad
+        const a = i / 12 * 6.283 + sway * (i % 2 ? 1 : -1); for (let d = 2; d <= len; d++) dot(Math.round(Math.cos(a) * d), Math.round(Math.sin(a) * d * 0.9), 1, 1, d > len - 1.2 ? '#b98ae0' : '#7d4ba6', 0.85); }
       const b = Math.max(1, Math.round(2.4 * z)); dot(-b, -b + 1, 2 * b + 1, 2 * b - 1, '#4c2a6b', 0.95); dot(-b + 1, -b, 2 * b - 1, 2 * b + 1, '#4c2a6b', 0.95); dot(-1, -b + 1, 2, 1, '#7d4ba6', 0.95);
+      if (pest) { dot(-b + 1, -b + 1, 2 * b - 1, 2 * b - 1, '#a89aa8', 0.95); dot(0, 0, 1, 1, '#6a387c', 1); if (b > 1) dot(-1, -1, 1, 1, '#6a387c', 1); }
     } else {
       if (far) { if (!hide) dot(-1, 0, 1, 1, '#f0e2c0', 0.7); continue; }
       if (c.s === 'walk') { dot(-3, -1, 6, 3, '#cbb78e'); dot(-2, -2, 4, 1, '#e2d3ae'); dot(-3, 1, 6, 1, '#94805a'); continue; }
       dot(-4, 0, 8, 2, '#a08a5e', 0.35); dot(-3, -1, 6, 1, '#d8c79c', 0.3);                                   // el montoncito de arena
       if (hide || (c.deep ?? 0) > 0.85) { dot(-1, 0, 2, 1, '#6e5c3c', 0.6); continue; }                        // enterrada: queda un hoyito
-      const o = Math.sin(timeMs / 900 + (c.ph ?? 0) * 7) > -0.6 ? 1 : 0; for (const d of [-2, 1]) { dot(d, -1, 2, 2, '#f2ddb6', 0.95); if (o) dot(d + (d < 0 ? 0 : 1), -1, 1, 1, '#5b3a34', 0.9); }     // los dos tubitos
+      const o = Math.sin(timeMs / 900 + (c.ph ?? 0) * 7) > -0.6 ? 1 : 0, sick = pestOf(c.vt?.ill); for (const d of [-2, 1]) { dot(d, -1, 2, 2, sick ? '#b9b0a4' : '#f2ddb6', 0.95); if (sick) dot(d, 0, 1, 1, '#8a4f9c', 1); if (o) dot(d + (d < 0 ? 0 : 1), -1, 1, 1, '#5b3a34', 0.9); }     // los dos tubitos
       if (o) for (let i = 0; i < 2; i++) { const u = (timeMs / 1600 + i * 0.5 + (c.ph ?? 0)) % 1; ctx.fillStyle = `rgba(225,240,235,${(0.45 * (1 - u)).toFixed(2)})`; ctx.fillRect(x + (2 + Math.round(u * 4)) * P, y - (2 + Math.round(u * 3)) * P, P, P); }   // el agua que tira
     }
   }

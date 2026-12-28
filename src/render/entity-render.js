@@ -424,7 +424,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       bob = hd && species === 'human' ? 0 : f % 2 ? 0 : -1; frame = f === 0 ? 1 : f === 2 ? 3 : 0;
     } else blink = (timeMs + phase) % 3200 < 140;                             // parpadeo
     const washed = !!mover?.washed && !!grid?.wave && !carcass && !air; let swims = !carcass && !air && (species === 'human' ? washed || (mover?.swim > 1 || brain?.over != null) && brain?.canoe == null && !brain?.job?.aboard : !!mover?.swim && hasBody(species));   // lo agarró el agua, o ya no hace pie: nada con el lomo y la cabeza afuera
-    if (brain?.sw && swims) { drawOtter(ctx, brain, { x: cx, y: floor, rx, ry, U: TILE * cam.z, p: PIXEL * cam.z * 0.5 * BODY * shrink * 0.95, ms: timeMs, color: look.color, pick: e === selected, run: brain.job?.phase === 'chase' }); continue; }   // la nutria nadando, desde arriba
+    if (brain?.sw && swims) { drawOtter(ctx, brain, { x: cx, y: floor, rx, ry, U: TILE * cam.z, p: PIXEL * cam.z * 0.5 * BODY * shrink * 0.95, ms: timeMs, color: look.color, pick: e === selected, run: brain.job?.phase === 'chase', ill: w.get(e, 'Vital')?.ill }); continue; }   // la nutria nadando, desde arriba
     let sunk = 0;                                                         // cuántos puntos del cuerpo quedan bajo el agua (wade.js)
     if (!carcass && !air && !bo && grid) {
       const human = species === 'human', full = human ? (young ? 9 : 13) : hasBody(species) ? swimCut(species, shrink) : 0, dry = brain?.perched != null || brain?.held != null || brain?.buried || brain?.nb?.egg || brain?.canoe != null || brain?.over != null || brain?.job?.aboard || brain?.job?.pz > 0;
