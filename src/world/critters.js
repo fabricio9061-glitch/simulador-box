@@ -11,8 +11,9 @@
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
-import { strandedWhaleText } from './whaling.js?v=548';
-import { isSnake } from '../data/snake-kinds.js?v=548';
+import { hatch, hatchStep, tendStep, onTended, lastDry, hatchText } from './hatching.js';
+import { strandedWhaleText } from './whaling.js?v=550';
+import { isSnake } from '../data/snake-kinds.js?v=550';
 import { mouthTo, meatAt, pounceOn, toNest, bringStep } from './bite.js';
 import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
 import { chorus, chorusPull, frogSuitor, hearBuzz, sharkBoss, tally } from '../ai/wild-ethology.js';
@@ -21,7 +22,7 @@ import { fireRun } from './fire-life.js';
 import { lavaRun } from './lava-life.js';
 import { galeRun } from './tornado.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, hourOf, YEAR, YEAR_DAYS, PHASE_DAYS, phaseOf } from '../core/calendar.js?v=548';
+import { PD, hourOf, YEAR, YEAR_DAYS, PHASE_DAYS, phaseOf } from '../core/calendar.js?v=550';
 import { SPECIES } from '../data/species.js';
 import { floatText, burst } from '../core/fx.js';
 import { hash } from '../core/rng.js';
@@ -34,7 +35,7 @@ import { nearestWater, drinkableNear, fishCap } from './lakes.js';
 import { FIRST_LAND, B } from './biomes.js';
 import { keepSwallows, swallowStep, releaseSwallows, swallowText, swNests } from './swallows.js';
 import { broodStep } from './brood.js';
-import { hushCritters } from './lifeless.js?v=548';
+import { hushCritters } from './lifeless.js?v=550';
 import { newCritterState, countTrees, initCritters, lifeDay, batDay, batsOf, feedYoung, hungriestChick, newFrog, newShark, freeHome, raptor, frogRoom } from './critter-life.js';
 import { walker, critterSolid } from './solid.js';
 import { vultureStep, cliffHome, cliffPerch, VULTURE_DOING } from './vultures.js';
@@ -48,13 +49,13 @@ import { caimanStep, caimanDay, initCaimans, caimanInfo, releaseCaiman } from '.
 import { monkeyStep, monkeyDay, monkeyReact, monkeyScare, initMonkeys, monkeyInfo, troopsTick, newMonkey } from './monkeys.js';
 import { jungleBirdStep, jungleBirdDay, jungleBirdReact, initJungleBirds, releaseJungleBird, jungleBirdInfo, birdScare, isJungleBird } from './jungle-birds.js';
 import { seaOtterStep, seaOtterTick, seaOtterDay, seaOtterScare, initSeaOtters, releaseSeaOtter, seaOtterInfo } from './sea-otters.js';
-import { initOctopus, octopusStep, octopusDay, octopusScare, octopusInfo, releaseOctopus, inDen } from './octopus.js?v=548';
-import { coralStep, coralDay, coralBones, coralScare, initCorals, releaseCoral, coralInfo, isCoral } from './corals.js?v=548';
+import { initOctopus, octopusStep, octopusDay, octopusScare, octopusInfo, releaseOctopus, inDen } from './octopus.js?v=550';
+import { coralStep, coralDay, coralBones, coralScare, initCorals, releaseCoral, coralInfo, isCoral } from './corals.js?v=550';
 import { shellStep, shellDay, shellScare, initShells, releaseShell, shellInfo, isShell } from './shellfish.js';
 import { sealStep, sealDay, sealScare, initSeals, releaseSeal, sealInfo } from './seals.js';
 import { penguinStep, penguinDay, penguinNestTick, penguinScare, initPenguins, releasePenguin, penguinInfo } from './penguins.js';
 import { orcaTick, orcaDay, initOrcas, releaseOrca, orcaInfo } from './orcas.js';
-import { bergTick, bergDay, initBergs } from './icebergs.js?v=548';
+import { bergTick, bergDay, initBergs } from './icebergs.js?v=550';
 import { polarStep, polarDay, polarScare, initPolars, releasePolar, polarInfo } from './polar-bears.js';
 import { buriedBeetle, beetleAloft } from './beetles.js';
 import { chameleonStep, chameleonDay, chameleonReact, chameleonScare, initChameleons, releaseChameleon, chameleonInfo } from './chameleons.js';
@@ -66,7 +67,7 @@ import { slothStep, slothDay, slothScare, initSloths, releaseSloth, slothInfo } 
 import { piranhaTick, piranhaLake, PIRANHA } from './piranhas.js';
 import { MERO, LENGUADO } from './fish-ways.js';
 import { FISH_ID, FOODWEB, eats } from '../data/foodweb.js';
-import { bugMenu } from '../data/bug-menu.js?v=548';
+import { bugMenu } from '../data/bug-menu.js?v=550';
 import { kindsName } from '../ai/learning.js';
 import { drinkStep, drinkText } from './drinking.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
@@ -86,8 +87,8 @@ import { bond } from '../ai/relations.js';
 import { encounter, view, metRecently } from '../ai/rank.js';
 import { bodyPause, freeze } from '../ai/body.js';
 import { critterSwim } from './flood.js';
-import { tempted, sharkBoat, boatText } from './shark-boat.js?v=548';
-import { iceExitStep, iceExitDoing } from './ice-exit.js?v=548';
+import { tempted, sharkBoat, boatText } from './shark-boat.js?v=550';
+import { iceExitStep, iceExitDoing } from './ice-exit.js?v=550';
 import { critterOut, landedOn } from './anywhere.js';
 import { eatAlgae, algaeOf } from './algae.js';
 import { taste, ate, mealFrac, idOf } from '../ai/diet.js';
@@ -301,6 +302,8 @@ critterSystem.parts = function* (w, grid, rng, tick) {
     if (temperStep(w, grid, rng, c, tick)) continue;                    // le hace frente a uno que se arrimó a su cría (ai/temper.js)
     if (c.nb && bornStep(c, tick)) continue;                             // está naciendo (critter-birth.js)
     if (c.lab && laborStep(grid, rng, c, tick, env)) continue;            // de parto
+    if (c.egg && hatchStep(grid, c, tick)) continue;                     // saliendo del huevo (hatching.js)
+    if (c.tend && tendStep(grid, rng, c, tick)) continue;                 // mirando nacer a los suyos
     if (drinkStep(grid, rng, c, tick, env)) continue;                  // yendo a tomar agua (o tomando)
     if (bodyPause(c, tick)) continue;                                   // dudando, duro de miedo u olfateando: no avanza
     if (c.k === 'duck') duckStep(grid, rng, c, tick, env);
@@ -687,20 +690,26 @@ function bedtime(grid, rng, d, L, env) {
 // Rompen los huevos: los patitos salen del nido detrás de la madre, que los lleva al agua.
 function hatchDucks(grid, rng, m, L, tick) {
   const list = grid.critters, par = [parSnap(m), parSnap(grid.critters.find(o => o.e === m.dad)) ?? parSnap(m)];
-  let lead = m;
+  let lead = m; const kids = [];
   for (let k = 0; k < m.eggs; k++) {
-    const c = newDuck(L, m.nx - (m.face ?? 1) * 0.2 * (k + 1), m.ny + 0.05 * k, rng() < 0.5 ? 'M' : 'F', rng, { young: true, mom: m, lead, born: tick, par: par[0] ? par : undefined });
-    list.push(c); lead = c;
+    const c = newDuck(L, m.nx + ((k % 4) - 1.5) * 0.17 + (k >> 2) * 0.06, m.ny - 0.3 + 0.09 * (k >> 2), rng() < 0.5 ? 'M' : 'F', rng, { land: true, s: 'rest', young: true, mom: m, lead, born: tick, par: par[0] ? par : undefined });
+    list.push(hatch(c, tick, k)); kids.push(c); lead = c;
   }
   say(grid, `q${m.L}`, tick, 300, m.x, m.y - 0.8, `¡Nacieron ${m.eggs} patitos!`, '#eaf2d0');
-  m.eggs = 0; m.nx = m.ny = m.hatch = m.laid = undefined;
+  // Se corre a un costado del nido y espera a que estén secos; recién ahí los lleva al agua.
+  m.x = m.nx - (m.face ?? 1) * 0.62; m.y = m.ny - 0.2; m.s = 'rest'; m.land = true; m.tend = kids.length ? lastDry(kids) : tick + 1;
+  m.eggs = 0; m.hatch = m.laid = undefined;
+}
+onTended('duck', (grid, rng, m) => {
+  m.nx = m.ny = undefined;
+  const L = grid.lakes[m.L]; if (!L) { m.s = 'idle'; m.t = 30; return; }
   const p = backToWater(grid, L, m.x, m.y);
   if (p) {                                                              // y sigue un poco agua adentro, para que entre toda la fila
     const far = Math.hypot(p[0] - m.x, p[1] - m.y) || 1, ux = (p[0] - m.x) / far, uy = (p[1] - m.y) / far;
     for (let k = 0; k < 5 && duckWater(grid, p[0] + ux * 0.5, p[1] + uy * 0.5); k++) { p[0] += ux * 0.5; p[1] += uy * 0.5; }
     m.s = 'go'; m.tx = p[0]; m.ty = p[1]; m.v = 0.01; m.then = 'idle';
   } else { m.s = 'idle'; m.t = 30; }
-}
+});
 // Patito: va en fila detrás de su madre (o del hermano de adelante) y hace lo mismo que ella.
 // El patito tiene su propia cabeza: va detrás de la madre (o del hermano de adelante), pero el curioso se aparta a
 // picotear algo, el valiente se aleja un poco más, y cuando se ve lejos o se asusta vuelve apurado piando. Aprende
@@ -1905,7 +1914,7 @@ export function critterNear(grid, x, y, r = 0.8) {
   return best;
 }
 export function critterInfo(grid, best) {
-  const html = infoText(grid, best), now = html && (laborText(best, grid.tickNow ?? 0) ?? iceExitDoing(best) ?? spoilsDoing(best) ?? temperDoing(best));     // peleando por la comida o esperando las sobras: eso va primero
+  const html = infoText(grid, best), now = html && (laborText(best, grid.tickNow ?? 0) ?? hatchText(best, grid.tickNow ?? 0) ?? iceExitDoing(best) ?? spoilsDoing(best) ?? temperDoing(best));     // peleando por la comida o esperando las sobras: eso va primero
   return now ? html.replace(/(<\/strong>)[^·]*/, `$1${now} `) : html;
 }
 function infoText(grid, best) {

@@ -1,14 +1,16 @@
+import { isSnake } from '../data/snake-kinds.js';
+import { PIP, OUT } from '../world/hatching.js';
 import { leads } from '../ai/meerkats.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { spawnAnimal, lifeStage } from '../entities/spawn.js';
 import { inherit } from './genetics.js';
 import { breedBlock, stressedMother } from '../ai/vitality.js';
-import { radGenes, lost, sterile } from '../world/mutants.js?v=548';
+import { radGenes, lost, sterile } from '../world/mutants.js?v=550';
 import { teachYoung } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
 import { KIND as WARREN, residents, burrowOf } from '../world/warren.js';
-import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=548';
+import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=550';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, firstBreeder, underVixen } from '../ai/territory.js';
 import { offspring } from '../data/cerdoli.js';
 import { laborTick, birthOf } from '../world/birth.js';
@@ -165,10 +167,13 @@ export function hatchSystem(ctx, stats) {
       else if ((g.cold = (g.cold ?? 0) + 20) > TICKS_PER_DAY * 0.5) { g.fertile = false; g.laidAt = tick; continue; }   // abandonado medio día: se enfrió y ya no nace
       if (g.dev < SPECIES[g.species].hatchDays * TICKS_PER_DAY * 0.8) continue;
     } else if (tick < g.hatchAt) continue;
+    g.pip ??= tick + egg * 37 % 7 * 40;                                                       // se raja: la cría la rompe desde adentro
+    if (tick - g.pip < PIP) continue;
     const p = w.get(egg, 'Position');
     const chick = spawnAnimal(w, rng, g.species, Math.floor(p.x), Math.floor(p.y), { ageFrac: 0, genes: g.genes, mother: w.has(g.mother, 'Health') ? g.mother : null });
     if (w.has(g.mother, 'Brain')) teachYoung(w.get(g.mother, 'Brain'), w.get(chick, 'Brain'), tick);
     w.get(chick, 'Family').father = g.father ?? null;
+    const q = w.get(chick, 'Position'), cb = w.get(chick, 'Brain'); q.x = p.x; q.y = p.y - 0.3; cb.nb = { at: tick, out: OUT[isSnake(g.species) ? 'snake' : 'chicken'], k: 0, face: 1, hid: 0, egg: isSnake(g.species) ? 'snake' : 'chicken' }; cb.nextThink = tick;
     if (g.penned) w.add(chick, 'Livestock', { milk: 0, led: false });
     if (w.has(g.mother, 'Family')) w.get(g.mother, 'Family').children++;
     stats.births[g.species] = (stats.births[g.species] ?? 0) + 1;

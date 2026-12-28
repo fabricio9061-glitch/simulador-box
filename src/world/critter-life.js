@@ -5,13 +5,14 @@
 // oso hormiguero carga la suya en el lomo, las golondrinas crían en los aleros y cada cueva tiene su colonia de
 // murciélagos, que cría una vez por año y pasa hambre si faltan insectos. También mueren de viejos.
 // Este módulo también guarda y carga las criaturas con la partida (packCritters / unpackCritters).
+import { hatch } from './hatching.js';
 import { mapArea } from './area.js';
 import { lakesFor, rateLake, rateAt, bornAt, WORTH } from './habitat.js';
 import { INCUBATE, atNest, waitsFood } from './brood.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { packDrink } from './drinking.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=548';
+import { PD, YEAR } from '../core/calendar.js?v=550';
 import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
@@ -357,7 +358,7 @@ function raptorDay(grid, rng, list, tick, env, cs, kind) {
   }
   for (const f of birds) if (f.eggs && tick - f.eggs.at >= INCUBATE - 600) {   // nacen (el cuidado del nido, en brood.js)
     const n = f.eggs.home === f.home ? f.eggs.n : 0;
-    for (let k = 0; k < n; k++) list.push(raptor(kind, f.home, rng() < 0.5 ? 'M' : 'F', grid, rng, tick, { young: true, nest: true, vf: 0.85 }));
+    for (let k = 0; k < n; k++) list.push(hatch(raptor(kind, f.home, rng() < 0.5 ? 'M' : 'F', grid, rng, tick, { young: true, nest: true, vf: 0.85 }), tick, k));
     f.eggs = null; f.sit = false; if (n) news ??= CHICKS[kind](n);
   }
   if (phase === 0 && sd === PD[R.lay]) for (const f of birds) {
