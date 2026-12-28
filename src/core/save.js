@@ -1,9 +1,10 @@
+import { restBrain } from '../world/soul.js';
 import { lakeLevels, restoreLevels } from '../world/lakes.js';
 import { packCritters, unpackCritters } from '../world/critter-life.js';
 import { packMounds, packHives, packLoose } from '../world/termites.js';
 import { packSwarms } from '../world/swarms.js';
-import { YEAR_DAYS } from './calendar.js?v=543';
-import { changeYear } from './year-change.js?v=543';
+import { YEAR_DAYS } from './calendar.js?v=544';
+import { changeYear } from './year-change.js?v=544';
 import { packBugs, unpackBugs } from '../world/insect-life.js';
 // Guardar y cargar partida: todo el estado en un objeto JSON (los arreglos numéricos van en base64).
 // SAVE_FORMAT es el formato del archivo, NO la versión del juego: no se toca al numerar una versión. Si se cambia, dejan de abrir todas las partidas
@@ -28,7 +29,7 @@ function unpackArray({ $t, b64 }) {
 const GRID_ARRAYS = ['grass', 'berries', 'bush', 'blocked', 'farm', 'growth', 'built', 'plan', 'planHave', 'usedUntil', 'tree', 'treeCutUntil', 'cleared', 'planted', 'fish', 'wear', 'road', 'ore', 'oreLeft', 'quarry', 'lava', 'lavaHeat', 'basalt', 'ash', 'fertile', 'quench', 'flower', 'nectar', 'burnt', 'snag', 'fruit', 'fallen', 'herb', 'crop', 'maker', 'planOwner'];
 const GRID_LISTS = ['bushList', 'farmList', 'planList', 'oreList', 'lavaList', 'volcanoes', 'caves', 'hives', 'anthills', 'burrows', 'bearDens', 'swallowNests', 'rubs', 'claws', 'sowNests', 'apeNests', 'filled', 'sunned', 'tidied', 'coalMines', 'coalLaid', 'bushRoom', 'craters', 'cracks', 'clayPits', 'rills', 'stubs', 'deserted', 'lastTown', 'lore', 'ghosts', 'looseTermites', 'webs', 'looseSwarms', 'plague', 'byHand'];
 // Datos de cada entidad que dependen de la tarea en curso: se vacían y la IA vuelve a decidir.
-const TRANSIENT = { Brain: b => ({ ...b, job: null, nextThink: 0, asleep: false, hibernating: false, inDen: false, den: null, litter: 0, burrow: null, label: 'Pensando', inside: false, inTavern: false, hold: null, resting: false, protect: null, ire: null, stand: null, retreat: null, call: null, rutFoe: null, duel: null, playWith: null, chatWith: null, aware: null, alarm: null, curio: null, lodge: null, resting: false, brawl: null, swing: null }), Mover: m => ({ path: [], run: false }),
+const TRANSIENT = { Brain: restBrain, Mover: m => ({ path: [], run: false }),
   Livestock: l => ({ ...l, led: false, leader: null }), Boat: b => ({ ...b, crew: null, hands: null, trip: null, path: [], moving: false }), Sick: s => ({ ...s, doctor: null }) };
 
 export function serialize({ params, map, grid, world, clock, stats, village }) {
