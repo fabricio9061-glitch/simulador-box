@@ -12,7 +12,7 @@ import { grade, onWall, openWay } from './height.js';
 import { groundVia } from './ground-path.js';
 import { fireSpot } from './camp-fire.js';
 import { ROT_TICKS } from './trees.js';
-import { burntStage } from './cactus-fire.js?v=502';
+import { burntStage } from './cactus-fire.js?v=504';
 
 export const FEET = 0.35;                                                       // los pies de los animales grandes se dibujan un poco más abajo que su Position
 export const CACTUS = new Set(PLANTS.map(p => (p?.id === 'nopal' || p?.id === 'barrel' ? p.herb : 0)).filter(Boolean));   // las espinas no se atraviesan
@@ -22,17 +22,21 @@ const ell = (k, x, y, rx, ry) => ({ k, x, y, rx, ry });
 const box = (k, x0, y0, x1, y1, e = null) => ({ k, box: 1, x0, y0, x1, y1, x: (x0 + x1) / 2, y: (y0 + y1) / 2, rx: (x1 - x0) / 2, ry: (y1 - y0) / 2, e });
 
 // Las huellas de lo que ocupa una sola casilla (salen de la grilla: valen al instante cuando talan, pican o crece algo).
+// La de un tronco y la de una mata dependen solo de la casilla: se arman una vez (a cada paso de cada uno se preguntan nueve casillas). Nadie las modifica.
+const TREES = new Map(), BUSHES = new Map();
+const treeEll = (x, y) => { const k = y * 4096 + x; let s = TREES.get(k); if (!s) TREES.set(k, s = Object.freeze(ell('tree', x + 0.5 + treeJit(x, y), y + 0.9, 0.17, 0.13))); return s; };
+const bushEll = (x, y) => { const k = y * 4096 + x; let s = BUSHES.get(k); if (!s) BUSHES.set(k, s = Object.freeze(ell('bush', x + 0.5, y + 0.72, 0.3, 0.14))); return s; };
 function tileShape(grid, x, y) {
   if (!grid.inside(x, y)) return null;
   const i = y * grid.w + x;
-  if (grid.tree[i]) return ell('tree', x + 0.5 + treeJit(x, y), y + 0.9, 0.17, 0.13);
+  if (grid.tree[i]) return treeEll(x, y);
   if (grid.ore?.[i]) {                                                    // igual que en render/ores.js
     const s = grid.map.seed ?? 1, ox = Math.round((hash(x, y, s + 78) - 0.5) * 6), oy = Math.round((hash(x, y, s + 80) - 0.5) * 7);
     return ell('ore', x + 0.5 + ox / 16, y + 0.68 + oy / 16, 0.46, 0.26);
   }
   if (grid.mojones?.has(i)) return ell('stone', x + 0.5, y + 0.78, 0.3, 0.12);   // el mojón de una veta (claims.js)
   if (grid.herb && SPINY[grid.herb[i]]) return ell('cactus', x + 0.5 + Math.round((hash(x, y, (grid.map.seed ?? 0) + 962) - 0.5) * 6) / 16, y + 0.82, 0.3, 0.13);   // corrido como en render/herbs.js
-  if (grid.bush[i]) return grid.grassMax(i) === 0 ? null : ell('bush', x + 0.5, y + 0.72, 0.3, 0.14);
+  if (grid.bush[i]) return grid.grassMax(i) === 0 ? null : bushEll(x, y);
   if (grid.treeCutUntil?.[i] && !grid.farm[i] && !grid.blocked[i] && grid.treeCutUntil[i] - (grid.tickNow ?? 0) > ROT_TICKS && !(grid.snag?.[i] && burntStage(grid, i, grid.treeCutUntil[i] - (grid.tickNow ?? 0)) !== 'up')) return ell('stump', x + 0.5 + treeJit(x, y), y + 0.88, 0.17, 0.12);
   return null;
 }
@@ -62,6 +66,7 @@ function bigShapes(grid, w) {
     else if (st.kind !== 'dock') add(box('house', p.x - 1.62, p.y - 1.05, p.x + 1.62, p.y + 0.82, e));
     if (st.hall && st.kind === 'camp') { const [fx, fy] = fireSpot(grid, p); add(ell('fire', fx, fy - 0.2, 0.55, 0.25)); }
   }
+  if (w) for (const e of w.query('Boat', 'Position')) if (w.get(e, 'Boat').ashore) { const p = w.get(e, 'Position'); add(ell('igloo', p.x, p.y + 0.3, 0.9, 0.22)); }   // el bote de cuero, subido al hielo
   for (const c of grid.caves ?? []) add(box('cave', c.x - 1.8, c.y - 1.5, c.x + 2.8, c.y + 0.9), [c.x, c.y]);
   for (const m of grid.coalMines ?? []) add(box('cave', m.x - 0.7, m.y - 1, m.x + 1.7, m.y + 0.9), [m.x, m.y]);
   for (const o of grid.bearDens ?? []) if (o.cave == null) add(box('den', o.x - 0.6, o.y - 0.3, o.x + 1.6, o.y + 0.85), [o.x, o.y]);

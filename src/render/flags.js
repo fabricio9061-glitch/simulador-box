@@ -2,7 +2,7 @@
 // mástil hasta la punta (más amplia en la punta) y la luz según la pendiente de cada columna (la cara que mira arriba,
 // más clara; la que mira abajo, en sombra fría). La grande termina en dos puntas; los banderines de las torres, en una.
 // Cada bandera con su ritmo; el viento sopla en ráfagas.
-import { hueShadeHex } from './pixel-light.js?v=502';
+import { hueShadeHex } from './pixel-light.js?v=504';
 
 const kept = new Map();
 function toneOf(color) {

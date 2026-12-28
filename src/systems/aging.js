@@ -6,8 +6,11 @@ import { hash } from '../core/rng.js';
 // Por tick: C·b·e^(b·(f−1))/max, con f la edad sobre la de su especie; C = 0,76 hace que a f = 1 haya muerto la mitad.
 const GB = 12, GC = 0.763;
 export function agingSystem(w) {
-  for (const e of w.query('Age', 'Health')) {
-    const a = w.get(e, 'Age'), f = ++a.ticks / a.max;
+  const ages = w.stores.get('Age'), healths = w.stores.get('Health');     // son miles (con las criaturas y los insectos): directo de sus listas
+  if (!ages || !healths) return;
+  for (const [e, a] of ages) {
+    if (!healths.has(e)) continue;
+    const f = ++a.ticks / a.max;
     if (f < 0.8) continue;
     if (f > 1.25 || hash(e, a.ticks, 9137) < GC * GB * Math.exp(GB * (f - 1)) / a.max) { const h = w.get(e, 'Health'); h.hp = 0; h.cause = 'vejez'; }
   }

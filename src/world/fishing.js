@@ -9,13 +9,14 @@ import { isleTile } from './ice-isle.js';
 
 // Pesca y barcos. Cada casilla de agua tiene peces (0-4) que se reponen de a poco.
 // Los barcos son entidades que navegan solo por agua: la balsa por aguas bajas, el bote también por el océano.
-// Los que salen a pescar: ni el de carga ni el ballenero.
-export const fishes = kind => kind !== 'cargo' && kind !== 'whaler';
+// Los que salen a pescar desde un muelle: ni el de carga, ni el ballenero, ni el de cuero.
+export const fishes = kind => kind !== 'cargo' && kind !== 'whaler' && kind !== 'umiak';
 export const BOATS = {
   raft: { name: 'Balsa', water: [B.shallow], speed: 0.04, catch: 3, range: 14 },
   boat: { name: 'Bote de pesca', water: [B.shallow, B.ocean], speed: 0.06, catch: 6, range: 32 },
   cargo: { name: 'Barco de carga', water: [B.shallow, B.ocean], speed: 0.08, catch: 0, range: 0, hold: 16 },   // comercio por mar
   whaler: { name: 'Barco ballenero', water: [B.shallow, B.ocean, B.deep], speed: 0.055, catch: 0, range: 0, hold: 90 },   // lo llevan cuatro (world/whaling.js)
+  umiak: { name: 'Bote de cuero', water: [B.shallow, B.ocean, B.deep], speed: 0.05, catch: 5, range: 16 },   // el de la isla de hielo: sin muelle (world/umiak.js)
 };
 const FISH_MAX = { [B.shallow]: 2, [B.ocean]: 3, [B.deep]: 4 };
 
@@ -258,7 +259,7 @@ export function dockSite(grid, [cx, cy], r = 26, sea = false) {
 export function rescueStranded(w, grid) {
   for (const e of w.query('Mover', 'Position')) {
     const p = w.get(e, 'Position'), x0 = Math.floor(p.x), y0 = Math.floor(p.y), m = w.get(e, 'Mover');
-    if (m.swim || m.out || w.get(e, 'Brain')?.crossing || grid.terrainPassable(x0, y0)) continue;       // (el que ya nada o está saliendo llega solo: anywhere.js)
+    if (m.swim || m.out || w.get(e, 'Brain')?.crossing || w.get(e, 'Brain')?.canoe != null || grid.terrainPassable(x0, y0)) continue;       // (el que ya nada o está saliendo llega solo: anywhere.js)
     let done = false;
     for (let r = 1; r < 30 && !done; r++) for (let dy = -r; dy <= r && !done; dy++) for (let dx = -r; dx <= r && !done; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || !grid.passable(x0 + dx, y0 + dy)) continue;
