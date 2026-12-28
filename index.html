@@ -701,8 +701,8 @@ body.duel #popbar,body.duel #censusFold{display:none}body.duel .pop{padding:5px}
   body:has(.drawer:not([hidden])) .tip{bottom:calc(var(--barh,62px)/var(--ui,1) + 12px)}
   body:has(.drawer:not([hidden])):has(.summary:not([hidden])) .tip{display:none}
 }
-/* v551 — El menú de abajo (ui/tools.js). Una barra pegada al borde con las pestañas asomadas arriba; abierta, a la izquierda van cerrar y agrandar,
-   y después las fichas en dos filas por grupos, solo con el dibujo. Agrandada, cada ficha con su nombre y cada grupo con su título.
+/* v551 — El menú de abajo (ui/tools.js). Una barra pegada al borde con las pestañas asomadas arriba; abierta, a la izquierda van cerrar y ver los nombres,
+   y después las fichas en dos filas por grupos, solo con el dibujo. Con el botón de los nombres es igual, con el nombre debajo de cada dibujo.
    Todas las pestañas miden lo mismo (--th). --barh es el alto real de la barra (lo mide ui/tools.js). El pincel y lo que tenés en la mano van
    afuera, en el borde izquierdo de la pantalla (.side). */
 :root{--th:48px}
@@ -738,15 +738,15 @@ body.duel #popbar,body.duel #censusFold{display:none}body.duel .pop{padding:5px}
 .names:hover{background:var(--soft2)}.names[aria-pressed=true]{background:var(--acc-soft);border-color:var(--acc)}
 .shut img,.names img{width:32px;height:32px;image-rendering:pixelated}
 .strip{grid-column:2;display:flex;align-items:center;gap:6px;min-width:0}
-.sarr{flex:none;display:grid;place-items:center;width:26px;height:calc(var(--th)*2 + 4px);border:0;border-radius:9px;background:none;color:var(--acc);font:600 26px/1 Inter,sans-serif;cursor:pointer}
+.sarr{flex:none;display:grid;place-items:center;width:26px;height:calc(var(--rh,var(--th))*2 + 4px);border:0;border-radius:9px;background:none;color:var(--acc);font:600 26px/1 Inter,sans-serif;cursor:pointer}
 .sarr:hover{background:var(--soft2)}.sarr:disabled{opacity:.2;cursor:default}
 .strip.fits .sarr{display:none}
 .tiles{flex:1;display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;scrollbar-width:none}
 .tiles::-webkit-scrollbar{display:none}
 .strip.fits .tiles{justify-content:center}
-.pack{flex:none;display:grid;grid-template-rows:repeat(2,var(--th));grid-auto-flow:column;grid-auto-columns:var(--th);gap:4px}
+.pack{flex:none;display:grid;grid-template-rows:repeat(2,var(--rh,var(--th)));grid-auto-flow:column;grid-auto-columns:var(--rw,var(--th));gap:4px}
 .pack+.pack{margin-left:10px;padding-left:10px;border-left:2px solid var(--line)}
-.pn,.tile span,.filters{display:none}
+.tile span,.filters{display:none}
 .tile{position:relative;min-width:0;padding:0;border:1px solid var(--line);border-radius:9px;background:rgba(0,0,0,.28);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;transition:background 120ms}
 .tile img{flex:none;width:40px;height:40px;image-rendering:pixelated;object-fit:contain}
 .beings .tile img{width:46px;height:46px;margin-top:-4px}   /* los dibujos traen aire arriba */
@@ -755,8 +755,8 @@ body.duel #popbar,body.duel #censusFold{display:none}body.duel .pop{padding:5px}
 .tile.locked{opacity:.45;filter:grayscale(.7)}
 .tile.locked::after{content:'';position:absolute;top:1px;right:1px;width:16px;height:16px;background:var(--lock) center/contain no-repeat;image-rendering:pixelated}
 .empty{grid-column:2;font-size:12px;color:var(--mute);margin:0;padding:6px 2px}
-/* agrandada */
-.drawer.tall{align-items:start}.tall .ends{grid-row:1/span 2}
+/* con nombres: la misma barra, con las fichas más altas y el nombre abajo */
+.drawer.tall{--rw:80px;--rh:72px;align-items:start}.tall .ends{grid-row:1/span 2}
 .tall .filters{grid-column:2;display:flex;align-items:center;gap:6px;height:38px;margin-bottom:6px;overflow-x:auto;scrollbar-width:none}
 .filters::-webkit-scrollbar{display:none}.filters>*{flex:none}
 .search{display:flex;align-items:center;gap:6px;width:160px;height:34px;padding:0 10px;border-radius:9px;background:var(--soft);color:var(--mute)}
@@ -766,12 +766,7 @@ body.duel #popbar,body.duel #censusFold{display:none}body.duel .pop{padding:5px}
 .fchip{height:34px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:var(--mute);font:600 12.5px Inter,sans-serif;cursor:pointer;touch-action:manipulation}
 .fchip:hover{color:var(--ink);background:var(--soft)}
 .fchip[aria-selected=true]{color:var(--ink);background:var(--acc-soft);box-shadow:inset 0 0 0 1px var(--acc)}
-.tall .sarr{display:none}
-.tall .tiles{display:block;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--soft2) transparent;max-height:calc(46vh/var(--ui,1))}
-.tall .pack{grid-template:none;grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px}
-.tall .pack+.pack{margin:10px 0 0;padding:8px 0 0;border-left:0;border-top:2px solid var(--line)}
-.tall .pn{display:block;grid-column:1/-1;font:600 12px Inter,sans-serif;color:var(--mute)}
-.tall .tile{justify-content:flex-start;min-height:66px;padding:4px 2px 6px;gap:2px}
+.tall .tile{justify-content:flex-start;padding:2px 2px 0;gap:1px}.tall .tile img{width:40px;height:40px;margin-top:0}   /* debajo entran dos renglones */
 .tall .tile span{display:block;max-width:100%;font:500 11px/1.15 Inter,sans-serif;color:var(--mute);text-align:center}
 .tall .tile:is(:hover,[aria-pressed=true]) span{color:var(--ink)}
 /* el costado: el pincel, el pueblo de la obra y lo que tenés en la mano */
@@ -805,8 +800,7 @@ button.sbox{cursor:pointer}button.sbox:hover{background:#26362d;border-color:var
   .ends{padding-right:8px}
   .sarr{display:none}
   .tiles{padding-right:var(--sr)}.strip.fits .tiles{justify-content:flex-start}
-  .tall .tiles{max-height:calc(100dvh - var(--st) - 270px)}
-  .tall .pack{grid-template-columns:repeat(auto-fill,minmax(70px,1fr))}
+  .drawer.tall{--rw:74px}
   .search,.fchip{height:38px}.search{width:130px}
   .search input{font-size:16px}                                       /* con menos de 16px, el iPhone agranda la página al escribir */
   .side{left:var(--sl);bottom:calc(var(--barh,58px) + 8px);width:64px;gap:6px}
@@ -814,7 +808,6 @@ button.sbox{cursor:pointer}button.sbox:hover{background:#26362d;border-color:var
   body.holding .tip,body.talking .panel{left:calc(var(--sl) + 72px)}
   /* teclado abierto: la barra se apoya en él */
   body.kb .toolbar{bottom:var(--kb)}body.kb .dock{display:none}body.kb .base{padding-bottom:0}
-  body.kb .tall .tiles{max-height:calc(var(--vvh) - var(--st) - 130px)}
   body.kb .side{display:none}
 }
 @media (max-height:520px){
@@ -823,7 +816,7 @@ button.sbox{cursor:pointer}button.sbox:hover{background:#26362d;border-color:var
   .dk img{width:24px;height:24px}
   .tile img{width:36px;height:36px}.beings .tile img{width:40px;height:40px;margin-top:-3px}
   .shut img,.names img{width:26px;height:26px}
-  .tall .tiles{max-height:calc(100dvh - var(--st) - 162px)}
+  .drawer.tall{--rw:78px;--rh:62px}.tall .tile img{width:30px;height:30px}
   .sbox:is(.bsz){height:44px}.hand>img{width:32px;height:32px}.hx{height:32px}
 }
 @media (max-height:520px){body:has(.summary:not([hidden])) .feat{right:auto;left:var(--sl)}body:has(.summary:not([hidden])) .toast{left:var(--sl);transform:none;max-width:calc(56% - 24px)}}
@@ -935,6 +928,6 @@ button.sbox{cursor:pointer}button.sbox:hover{background:#26362d;border-color:var
 <div id="meter" hidden></div>
 <div class="menu" id="menu" data-screen="load"><div class="mhome"><div class="mtitle"><h1>Wild<em>mote</em></h1></div><div class="mload" id="mload" role="status"><span>Cargando…</span><i></i></div></div></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
-<script type="module" src="src/main.js?v=551" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
+<script type="module" src="src/main.js?v=553" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
 </body>
 </html>
