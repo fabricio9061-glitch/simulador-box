@@ -3,7 +3,7 @@
 // naranja y puntas rojas que se cortan; el fuego crece al prender, ruge y se apaga dejando brasas.
 // El suelo quemado es una mancha de carbón y ceniza de borde torcido, con un anillo de pasto
 // chamuscado, que se achica de a poco mientras el pasto vuelve a crecer.
-import { TILE } from './terrain-render.js?v=500';
+import { TILE } from './terrain-render.js?v=502';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { vnoise, bilerp } from './noise.js';
@@ -145,7 +145,7 @@ function strength(grid, i, big) {
 // arbustos y tocones, a media altura; las casas, llamaradas grandes. s = tamaño, w = ancho, up = cuánto más arriba nace.
 const KIND = new Map(Object.entries(FUEL).map(([k, v]) => [v, k]));
 const LOOK = { grass: { s: 0.42, w: 1.1, up: 0, twin: true }, crop: { s: 0.5, w: 1.1, up: 0, twin: true }, bush: { s: 0.5, w: 1, up: 0 }, stump: { s: 0.55, w: 0.9, up: 0 },
-  cactus: { s: 0.62, w: 0.62, up: 1.5 }, pads: { s: 0.5, w: 0.85, up: 0.1 },
+  cactus: { s: 0.62, w: 0.62, up: 1.5 }, pads: { s: 0.5, w: 0.85, up: 0.1 }, cotton: { s: 0.5, w: 0.9, up: 0.1 }, aloe: { s: 0.42, w: 0.85, up: 0 }, herb: { s: 0.4, w: 1, up: 0, twin: true },
   tree: { s: 0.9, w: 0.95, up: 0.45 }, wood: { s: 1, w: 1, up: 0 }, house: { s: 1.8, w: 1, up: 0 }, stone: { s: 1.8, w: 1, up: 0 }, big: { s: 1.8, w: 1, up: 0 } };
 let lastPuff = 0;
 export function drawFires(ctx, grid, cam, tilePx, vw, vh, now, dark = 0) {
