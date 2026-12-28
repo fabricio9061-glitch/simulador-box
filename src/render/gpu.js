@@ -189,7 +189,7 @@ export class GpuPainter {
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.#fb ??= gl.createFramebuffer()); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.#tex, 0);
     }
     this.#target = toTexture ? this.#fb : null; this.#flip = toTexture ? 1 : -1;   // en la textura la fila 0 es la de arriba, como en un lienzo
-    this.#frame++; this.calls = this.quads = this.uploads = 0;
+    this.#frame++; this.calls = this.quads = this.uploads = this.sent = 0;
     this.#s = { ...DEFAULT }; this.#stack.length = 0; this.#n = 0; this.#rows = 0; this.#segs.length = 0; this.#own = this.#segClip = null; this.#forms.length = 0;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.#target); gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     if (this.#frame % 120 === 0) for (const t of this.#texs) if (this.#frame - t.used > IDLE) { gl.deleteTexture(t.tex); t.gen = -1; this.#texs.delete(t); }
@@ -282,8 +282,10 @@ export class GpuPainter {
       }
       e.gen = this.#gen; cv.gpuAt = e;
     }
+    const t0 = performance.now();
     if (e.tex) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, e.tex); this.#upload(gl.TEXTURE_2D, 0, 0, 0, w, h, cv, bits); }
     else { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.#atlas); this.#upload(gl.TEXTURE_2D_ARRAY, e.x, e.y, e.layer, w, h, cv); }
+    this.sent += performance.now() - t0;                                  // ms de este cuadro copiando dibujos a la placa (para medir)
     e.v = v; e.used = this.#frame; cv.gpuPx = cv.gpuBits = cv.gpuRaw = null;          // ya copiado: no retener esos píxeles
     return e;
   }
