@@ -24,8 +24,8 @@ export function herbClash(grid, i, h) {
   }
   return false;
 }
-export const herbFree = (grid, i) => !grid.rocky?.[i] && !grid.brook?.[i] && grid.terrainPassable(i % grid.w, (i / grid.w) | 0) && !grid.tree[i] && !grid.treeCutUntil[i] && !grid.bush[i] && !grid.farm[i] && !grid.built[i] && !grid.plan[i] && !grid.road?.[i] && !grid.blocked[i]
-  && !(grid.lava?.[i] > 0.02) && !grid.basalt?.[i] && !grid.ore?.[i] && !grid.cone?.[i] && !grid.fire?.[i] && !(grid.burnt?.[i] > 30);
+export const herbFree = (grid, i, singed = false) => !grid.rocky?.[i] && !grid.brook?.[i] && grid.terrainPassable(i % grid.w, (i / grid.w) | 0) && !grid.tree[i] && !grid.treeCutUntil[i] && !grid.bush[i] && !grid.farm[i] && !grid.built[i] && !grid.plan[i] && !grid.road?.[i] && !grid.blocked[i]
+  && !(grid.lava?.[i] > 0.02) && !grid.basalt?.[i] && !grid.ore?.[i] && !grid.cone?.[i] && (singed || (!grid.fire?.[i] && !(grid.burnt?.[i] > 30)));   // singed: sin mirar si se quemó
 export const canHerb = (grid, i, h) => plantable(grid, i % grid.w, (i / grid.w) | 0) && herbFree(grid, i) && !herbClash(grid, i, h);
 
 // La casilla más cercana a i donde ok(j), o -1. Un poco al azar, que no queden en fila.

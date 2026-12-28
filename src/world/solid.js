@@ -12,6 +12,7 @@ import { grade, onWall, openWay } from './height.js';
 import { groundVia } from './ground-path.js';
 import { fireSpot } from './camp-fire.js';
 import { ROT_TICKS } from './trees.js';
+import { burntStage } from './cactus-fire.js?v=487';
 
 export const FEET = 0.35;                                                       // los pies de los animales grandes se dibujan un poco más abajo que su Position
 export const CACTUS = new Set(PLANTS.map(p => (p?.id === 'nopal' || p?.id === 'barrel' ? p.herb : 0)).filter(Boolean));   // las espinas no se atraviesan
@@ -31,7 +32,7 @@ function tileShape(grid, x, y) {
   if (grid.mojones?.has(i)) return ell('stone', x + 0.5, y + 0.78, 0.3, 0.12);   // el mojón de una veta (claims.js)
   if (CACTUS.has(grid.herb?.[i])) return ell('cactus', x + 0.5 + Math.round((hash(x, y, (grid.map.seed ?? 0) + 962) - 0.5) * 6) / 16, y + 0.82, 0.3, 0.13);   // corrido como en render/herbs.js
   if (grid.bush[i]) return grid.grassMax(i) === 0 ? null : ell('bush', x + 0.5, y + 0.72, 0.3, 0.14);
-  if (grid.treeCutUntil?.[i] && !grid.farm[i] && !grid.blocked[i] && grid.treeCutUntil[i] - (grid.tickNow ?? 0) > ROT_TICKS) return ell('stump', x + 0.5 + treeJit(x, y), y + 0.88, 0.17, 0.12);
+  if (grid.treeCutUntil?.[i] && !grid.farm[i] && !grid.blocked[i] && grid.treeCutUntil[i] - (grid.tickNow ?? 0) > ROT_TICKS && !(grid.snag?.[i] && burntStage(grid, i, grid.treeCutUntil[i] - (grid.tickNow ?? 0)) !== 'up')) return ell('stump', x + 0.5 + treeJit(x, y), y + 0.88, 0.17, 0.12);
   return null;
 }
 
