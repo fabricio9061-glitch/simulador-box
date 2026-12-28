@@ -7,7 +7,7 @@
 // · En el agua los cazan las orcas y los tiburones: toman velocidad y saltan arriba de un iceberg. Antes de volver a tirarse miran un buen rato.
 // Los de verdad y los osos polares viven en polos opuestos y nunca se ven; en esta isla sí.
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=513';
+import { PD, YEAR } from '../core/calendar.js?v=514';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { frostTile } from './frost.js';
