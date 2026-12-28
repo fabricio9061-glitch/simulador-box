@@ -46,7 +46,7 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, u
 | Hormiguero / madriguera / osera | 4 / 5 / 11 puntos de alto (el hormiguero, unos 7 de ancho: menos de una casilla) | `gather` en `render/diggings.js` |
 
 - Todos los píxeles del mismo tamaño en pantalla: no agrandar un dibujo chico para que combine.
-![La fila de todos los animales, antes y ahora, v571](img/tamanos-antes-y-ahora.png)
+![La fila de todos los animales, antes y ahora, v572](img/tamanos-antes-y-ahora.png)
 
 - **Un animal nuevo se mira en la fila** antes de subirlo: `node herramientas/fauna/fila.mjs /tmp/fila` lo mide y `herramientas/fauna/lamina.py` arma la lámina. Tiene que quedar en su orden: el largo cuenta la cola.
 - Los animales se dibujan de costado mirando a la **derecha**; el juego los da vuelta.
@@ -251,7 +251,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 - **No hay sprite:** cada obra dice qué queda a la vista en cada punto y `ground.js` lo pinta. El lomo de una madriguera es el pasto de ahí, con una rampa más ancha de sombra a luz (`P.turf`).
 ![Nido de pasto, v259 y v262](img/nido-antes-y-ahora.jpg)
 
-**Cueva del cangrejo** (v264, `paintCrabHole` en `render/nests.js`): el suelo tiene 8 puntos por casilla y un hoyo de dos puntos es un cuadrado. Lo que mida menos de media casilla se dibuja aparte, a 24 puntos, y todo menos el hoyo es luz y sombra transparente sobre la arena de ahí, así combina con la seca y con la mojada.
+**Cueva del cangrejo** (v264, `paintCrabHole` en `render/nests.js`): el suelo tiene 8 puntos por casilla y un hoyo de dos puntos es un cuadrado. Lo que mida menos de media casilla se dibuja aparte, a 24 puntos, y todo menos el hoyo es luz y sombra transparente sobre la arena de ahí, así combina con la seca y con la mojada. Desde la v571 la boca mide unos 6 puntos de ancho y 4 de alto, dos tercios de lo que abre el cangrejo con las patas (`crabK`; la de una cría, menos): el dibujo, el agua de adentro y los ojitos que asoman se achican juntos.
 
 - **Un nido de pasto** se hace brizna por brizna, con el grano del pasto y no el del suelo (`nests.js`): curvas que siguen la vuelta, la ronda con luz de un lado y el hueco en sombra. El suelo solo pone el lugar pisado (`bed`). Con el grano del suelo quedaba una mancha marrón y amarilla (v259).
 - El pasto del borde cuelga sobre la tierra llana, pero no sobre lo que está levantado (`UP`): si no, le come la punta.

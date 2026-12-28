@@ -3,7 +3,7 @@ import { FOODWEB, preyIn, eats } from './foodweb.js';
 // herd / pack: viven en grupo y necesitan compañía. guards: la madre defiende a sus crías (daño por golpe).
 // rut: los machos pelean en la época de celo (astas o cuernos); el que pierde no se aparea por un día.
 // scale: el largo del dibujo respecto de la vaca. heft: cuánto se hace notar (lo que se lo ve, oye y huele, y su ícono) cuando el dibujo
-// cambió de tamaño y el animal no (v571): así una medida de arte no toca el equilibrio.
+// cambió de tamaño y el animal no (v572): así una medida de arte no toca el equilibrio.
 export const SPECIES = {
   cow: {
     name: 'Vaca', names: { M: 'Toro', F: 'Vaca', youngM: 'Ternero', youngF: 'Ternera' }, diet: 'grass', walk: 0.045, run: 0.085, tameable: true, product: 'milk',
