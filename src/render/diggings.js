@@ -344,6 +344,7 @@ export function gather(grid, tick) {
 export function digAt(w, X, Y, white) {
   out.m = 0; out.t = 0; out.lift = 0; out.body = false;
   (w.at ??= w.make(w.p))(X, Y, white);
+  if (out.body && w.dry && !w.dry(X, Y)) { out.body = false; out.m = 0; }      // una piedra termina donde empieza el agua (ground.js): ahí no hay roca pintada
   return out;
 }
 // La elegida: el borde amarillo que sigue su forma.

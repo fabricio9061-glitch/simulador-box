@@ -79,6 +79,15 @@ const sandyB = b => b === B.beach || b === B.desert, P = {
 let map = null, seaLvl = 0, W = 0, H = 0, bioWas = null, elevWas = null, placesWas = '';
 let soil = null, soft = null, lakeSide = null;            // por casilla: qué suelo es (el del pie en la sierra, el de la orilla en el agua), cuánta tierra hay alrededor, ¿da a un lago?
 let rampsWas = [];
+// Cuánta tierra hay en un punto (0 agua, 1 tierra), con la misma curva que usa la orilla del agua. Desde DRY hay roca; antes, no se pinta.
+const DRY = 0.55;
+function landAt(X, Y) {
+  const tx = X >> 3, ty = Y >> 3;
+  if (soft[ty * W + tx] === 1 && soft[Math.min(H - 1, ty + 1) * W + tx] === 1 && soft[Math.max(0, ty - 1) * W + tx] === 1 && soft[ty * W + Math.min(W - 1, tx + 1)] === 1 && soft[ty * W + Math.max(0, tx - 1)] === 1) return 1;
+  const fx = (X + 0.5) / GX, fy = (Y + 0.5) / GX;
+  return lerpArr(soft, W, H, fx + (noiseAt(fx * 2.6 + 31, fy * 2.6) - 0.5) * 0.85, fy + (noiseAt(fx * 2.6, fy * 2.6 + 77) - 0.5) * 0.85);
+}
+const dryAt = (X, Y) => X >= 0 && Y >= 0 && X < W * GX && Y < H * GX && landAt(X, Y) >= DRY;
 let ground = null, snow = null, snowBox = null;
 const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 export const groundCanvas = () => ground;
@@ -155,6 +164,7 @@ export function syncDigs(grid, now = performance.now()) {
   for (const w of gather(grid, tick)) {
     const was = digs.get(w.key); seen.add(w.key);
     if (was?.sig === w.sig) continue;
+    if (w.p.kind) w.dry = dryAt;
     if (was) { cover(was, -1); markTiles(was.x0, was.y0, was.x1, was.y1); }
     digs.set(w.key, w); cover(w, 1); markTiles(w.x0, w.y0, w.x1, w.y1);
   }
@@ -243,6 +253,7 @@ export function syncGround(m, sea, grid = null) {
     x0 = Math.max(0, x0 - 8); y0 = Math.max(0, y0 - 8); x1 = Math.min(W - 1, x1 + 8); y1 = Math.min(H - 1, y1 + 8);  // la altura de la sierra depende de lo que tiene cerca
   }
   layout();
+  for (const w of digs.values()) if (w.dry && w.x1 >= x0 * GX && w.x0 < (x1 + 1) * GX && w.y1 >= y0 * GX && w.y0 < (y1 + 1) * GX) w.cut = w.cutSnow = w.bare = w.bareSnow = w.tops = w.edge = w.url = undefined;   // cambió la orilla: la piedra se recorta de nuevo
   if (fresh && grid) { syncDigs(grid, Infinity); syncPetals(grid); digsAt = performance.now(); stale.clear(); }        // lo cavado entra en la primera pintada
   paint(x0, y0, x1, y1, false);
   if (fresh) { snowAll(); return; }
@@ -333,7 +344,7 @@ function outcrops(OX, OY, bw, bh, level, mass, shore, wall, wallH, loose, vein, 
       if (X < OX || X >= OX + bw) continue;
       for (let k = 1; k <= back; k++) {
         const Y = foot - k, o = (Y - OY) * bw + X - OX;
-        if (Y < OY || Y >= OY + bh || shore[o] < 0.55) continue;
+        if (Y < OY || Y >= OY + bh || shore[o] < DRY) continue;
         loose[o] = 1; mass[o] = 0.8;
         if (k <= high) { wall[o] = high - k + 1; wallH[o] = high; level[o] = base; } else { wall[o] = 0; level[o] = base + 1; }
       }
@@ -410,9 +421,7 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
   for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
     const X = clamp(OX + x, 0, W * GX - 1), Y = clamp(OY + y, 0, H * GX - 1), fx = (X + 0.5) / GX, fy = (Y + 0.5) / GX, tx = X >> 3, ty = Y >> 3, o = y * bw + x;
     // cuánta tierra hay (la misma curva que usa la orilla del agua)
-    let L = 1;
-    if (soft[ty * W + tx] < 1 || soft[Math.min(H - 1, ty + 1) * W + tx] < 1 || soft[Math.max(0, ty - 1) * W + tx] < 1 || soft[ty * W + Math.min(W - 1, tx + 1)] < 1 || soft[ty * W + Math.max(0, tx - 1)] < 1)
-      L = lerpArr(soft, W, H, fx + (noiseAt(fx * 2.6 + 31, fy * 2.6) - 0.5) * 0.85, fy + (noiseAt(fx * 2.6, fy * 2.6 + 77) - 0.5) * 0.85);
+    const L = landAt(X, Y);
     shore[o] = L;
     if (L < 0.3) continue;                                              // agua: la tapa water.js
     lie[o] = lerpArr(elev, W, H, fx, fy);
