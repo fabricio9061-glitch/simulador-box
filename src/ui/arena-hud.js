@@ -1,9 +1,9 @@
 // Lo que se ve durante una pelea (world/arena.js): el tanteador de arriba, el resultado al terminar y la ficha del que se toca.
-import { SIDES, PEOPLE } from '../world/arena.js?v=545';
+import { SIDES, PEOPLE } from '../world/arena.js?v=546';
 import { aName } from '../ai/mind.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { shieldLeft } from '../world/shield.js';
-import { res } from './card.js?v=545';
+import { res } from './card.js?v=546';
 
 const FOLK = Object.fromEntries(PEOPLE.map(p => [p.id, p]));
 export const unitName = (id, label) => FOLK[id]?.label ?? FOODWEB[id]?.name ?? label ?? id;
@@ -16,20 +16,23 @@ const span = ticks => { const s = Math.round(ticks / 10); return s < 60 ? plural
 export function buildArenaHud(el, end, ui) {
   let shown = '', told = null;
   end.addEventListener('click', e => { const k = e.target.closest('[data-do]')?.dataset.do; if (!k) return; if (k === 'watch') { end.hidden = true; return; } ({ again: ui.onAgain, edit: ui.onEdit, exit: ui.onExit })[k](); });
-  const side = (T, s, over) => `<div class="ds s${s}" data-side="${s}" style="--c:${SIDES[s].color}"><b>${SIDES[s].name}</b><span class="dn"><strong>${T.up}</strong> / ${T.all}</span><i class="db"><u style="width:${Math.round(T.hp * 100)}%"></u></i>${T.fled ? `<small>${T.loose && !over ? `${T.loose} huyendo` : plural(T.fled, 'huyó', 'huyeron')}</small>` : ''}</div>`;
+  // Al apretar y no al soltar: el tanteador se vuelve a escribir mientras pelean y el botón podría cambiar en el medio.
+  el.addEventListener('pointerdown', e => { if (e.target.closest('[data-do=stop]')) ui.onStop(); });
+  el.addEventListener('click', e => { if (e.detail === 0 && e.target.closest('[data-do=stop]')) ui.onStop(); });
+  const side = (T, s, stop) => `<div class="ds s${s}" data-side="${s}" style="--c:${SIDES[s].color}"><b>${SIDES[s].name}</b><span class="dn"><strong>${T.live}</strong> / ${T.all}</span><i class="db"><u style="width:${Math.round(T.hp * 100)}%"></u></i>${T.fled ? `<small>${T.fled} huyendo</small>` : ''}${stop ? '<button class="dstop" data-do="stop">Terminar</button>' : ''}</div>`;
   const verdict = (w, A) => {
     const O = A.over, W = O.won < 0 ? null : A.tally[O.won], best = O.best, who = best && (best.name ?? w.get(best.e, 'Person')?.name ?? w.get(best.e, 'Carcass')?.who?.name), alone = W?.all === 1 && A.list.find(f => f.side === O.won)?.name;
-    const title = !W ? 'Empate' : alone ? `Ganó ${asOwn(alone)}` : `Ganó el bando ${SIDES[O.won].name.toLowerCase()}`;
+    const title = O.cut ? 'Pelea terminada' : !W ? 'Empate' : alone ? `Ganó ${asOwn(alone)}` : `Ganó el bando ${SIDES[O.won].name.toLowerCase()}`;
     // Los que tienen nombre puesto: primero los que quedaron en pie, después los que huyeron y los que cayeron, tachados.
-    const known = s => { const l = A.list.filter(f => f.side === s && f.name).sort((a, b) => a.dead - b.dead || (a.gone || a.flee ? 1 : 0) - (b.gone || b.flee ? 1 : 0)); return l.length ? `<span class="known" data-nolang>${l.map(f => f.dead ? `<s>${f.name}</s>` : f.name).join(', ')}</span>` : ''; };
-    const row = s => { const T = A.tally[s], dead = T.all - T.up - T.fled; return `<li style="--c:${SIDES[s].color}"><b>${SIDES[s].name}</b><span>${T.up} de ${T.all} en pie</span><span>${plural(dead, 'baja', 'bajas')}${T.fled ? ` · ${plural(T.fled, 'huyó', 'huyeron')}` : ''}</span>${known(s)}</li>`; };
+    const known = s => { const l = A.list.filter(f => f.side === s && f.name).sort((a, b) => a.dead - b.dead || a.flee - b.flee); return l.length ? `<span class="known" data-nolang>${l.map(f => f.dead ? `<s>${f.name}</s>` : f.name).join(', ')}</span>` : ''; };
+    const row = s => { const T = A.tally[s], dead = T.all - T.live; return `<li style="--c:${SIDES[s].color}"><b>${SIDES[s].name}</b><span>${T.live} de ${T.all} en pie</span><span>${plural(dead, 'baja', 'bajas')}${T.fled ? ` · ${plural(T.fled, 'huyó', 'huyeron')}` : ''}</span>${known(s)}</li>`; };
     return `<h2${W ? ` style="--c:${SIDES[O.won].color}"` : ''}>${title}</h2><p>Duró ${span(O.took)}</p><ul>${A.tally.map((T, s) => T.all ? row(s) : '').join('')}</ul>${best && best.downs > 0 ? `<div class="dbest"><img src="${ui.img(best.unit, best.side)}" alt=""><span><small>El que más derribó</small><b><span>${unitName(best.unit)}</span>${who ? `, ${ownName(who)}` : ''}</b><i>${plural(best.downs, 'rival', 'rivales')} · ${SIDES[best.side].name}</i></span></div>` : ''}
       <div class="dact"><button class="mbtn main" data-do="again"><b>Otra vez</b></button><button class="mb" data-do="edit">Cambiar los bandos</button><button class="mb" data-do="watch">Mirar el campo</button><button class="mb" data-do="exit">Salir</button></div>`;
   };
   return {
     draw(w, grid, tick) {
       const A = grid?.arena; el.hidden = !A; if (!A) { end.hidden = true; told = null; shown = ''; return; }
-      const html = A.tally.map((T, s) => T.all ? side(T, s, A.over) : '').join(''); if (html !== shown) { shown = html; el.innerHTML = html; el.classList.toggle('many', el.children.length > 2); }
+      const last = A.tally.findLastIndex(T => T.all), html = A.tally.map((T, s) => T.all ? side(T, s, s === last && !A.over && (tick - A.hitAt > 600 || A.tally.some(t => t.live && !t.up))) : '').join(''); if (html !== shown) { shown = html; el.innerHTML = html; el.classList.toggle('many', el.children.length > 2); }
       if (A.over && told !== A && tick - A.over.at > 25) { told = A; end.innerHTML = verdict(w, A); end.hidden = false; }
       if (!A.over && told !== A) end.hidden = true;
     },
@@ -41,7 +44,7 @@ export function fighterCard(w, f, img) {
   const S = SIDES[f.side], name = f.name ?? w.get(f.e, 'Person')?.name, hp = Math.max(0, f.dead ? 0 : f.c ? f.c.vh ?? 1 : (w.get(f.e, 'Health')?.hp ?? 0) / f.max), sol = f.c ? null : w.get(f.e, 'Soldier'), bow = f.c ? null : w.get(f.e, 'Bow');
   const foe = f.foe && (f.foe.name ? asOwn(f.foe.name) : w.get(f.foe.e, 'Person')?.name ?? aName(f.foe.kind)), busy = f.foe && !f.dead;
   return { img, title: name ? ownName(name) : unitName(f.unit), sub: name ? unitName(f.unit) : '', tags: [`<span class="tag" style="background:${S.color};color:${S.ink}">Bando ${S.name.toLowerCase()}</span>`],
-    act: f.dead ? 'Cayó en la pelea' : f.gone ? 'Se escapó del campo' : f.flee ? 'No aguantó más: se está escapando' : busy && f.after ? `Corriendo a ${foe}, que se escapa` : busy ? f.spot || f.bow ? `Peleando con ${foe}` : `Esperando un hueco para atacar a ${foe}` : 'Sin rivales a la vista',
+    act: f.dead ? 'Cayó en la pelea' : f.hide ? 'Se escapó y está recuperando el aliento' : f.flee ? 'No aguantó más: se está escapando' : busy && f.seek ? `Buscando a ${foe}` : busy && f.after ? `Corriendo a ${foe}, que se escapa` : busy ? f.spot || f.bow ? `Peleando con ${foe}` : `Esperando un hueco para atacar a ${foe}` : 'Sin rivales a la vista',
     tiles: [res('hp', 'Salud', hp, hp > 0.5 ? '#8fd45f' : hp > 0.25 ? '#f2c94c' : '#e05d5d', null, 'lo que le queda de vida.', 'Salud', hp < 0.45), res('nrg', 'Aliento', 1 - f.tired, '#f2c94c', null, 'cada golpe cansa. Sin aliento pega más despacio y más flojo, y corre menos.', 'Aliento', f.tired > 0.6),
       res('sword', 'Derribó', null, '#f2a65a', f.downs, 'a cuántos rivales tiró.'), sol?.shield != null ? res('shield', 'Escudo', sol.shield / 130, '#9fd7ff', shieldLeft(sol), 'lo que aguanta el escudo antes de partirse.') : null, bow ? res('dig', 'Flechas', null, '#d9c08a', bow.arrows, 'las que le quedan. Sin flechas pelea a las piñas.') : null] };
 }
