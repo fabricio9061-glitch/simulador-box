@@ -1,11 +1,11 @@
 // Los que nadan bajo el agua, vistos desde arriba: peces, tiburón, tortuga marina y ballena. Se ve el lomo, las aletas abiertas a los costados y la
 // cola que ondula, y el cuerpo entero gira hacia donde nada. Cómo nada cada uno: spine().
 // Fuera del agua (saltando, varados, muertos, en los íconos) los mismos animales se ven de costado: fish.js y rig-water.js.
-import { holdPose, posed } from './pose.js?v=566';
-import { put, bake, origin, clamp } from './rig-kit.js?v=566';
-import { tones } from './pixel-light.js?v=566';
-import { tuft } from './flesh.js?v=566';
-import { SEA_COL } from './sea-turtle.js?v=566';
+import { holdPose, posed } from './pose.js?v=567';
+import { put, bake, origin, clamp } from './rig-kit.js?v=567';
+import { tones } from './pixel-light.js?v=567';
+import { tuft } from './flesh.js?v=567';
+import { SEA_COL } from './sea-turtle.js?v=567';
 
 const ST = new WeakMap(), GL = new WeakMap(), TAU = Math.PI * 2;
 const turnTo = d => d - Math.round(d / TAU) * TAU;

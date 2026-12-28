@@ -2,20 +2,20 @@
 // cerdo y oso. Cada uno con sus medidas, su andar, sus posturas, su cabeza y su color (el de sus genes), y lo que hace en
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
-import { birthPose } from './birth-art.js?v=566';
+import { birthPose } from './birth-art.js?v=567';
 import { tickNow } from '../ai/mind.js';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=566';
-import { isSnake } from '../data/snake-kinds.js?v=566';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=566';
-import { motion, recall, bake, now, blink, clamp } from './rig-kit.js?v=566';
-import { holdPose, posed } from './pose.js?v=566';
-import { babyScaled, chickPal } from './young.js?v=566';
-import { activity } from './rig.js?v=566';
-import { snakeCanvas } from './snake-body.js?v=566';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=567';
+import { isSnake } from '../data/snake-kinds.js?v=567';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=567';
+import { motion, recall, bake, now, blink, clamp } from './rig-kit.js?v=567';
+import { holdPose, posed } from './pose.js?v=567';
+import { babyScaled, chickPal } from './young.js?v=567';
+import { activity } from './rig.js?v=567';
+import { snakeCanvas } from './snake-body.js?v=567';
 import { SPECIES } from '../data/species.js';
-import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=566';
-import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=566';
-import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=566';
+import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=567';
+import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=567';
+import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=567';
 
 const CREAM = '#f1ead8';
 const pal = (base, o = {}) => ({ base, back: shade(base, 0.76), belly: mix(base, CREAM, 0.45), far: shade(base, 0.74), near: mix(base, CREAM, 0.12),
@@ -756,7 +756,9 @@ export function deadDef(sp, o) {
 }
 
 // Nadando: cuántas filas del cuerpo quedan bajo el agua (asoman el lomo, el cuello y la cabeza).
-export const swimCut = (sp, k = 1) => (isSnake(sp) ? 0 : Math.max(1, Math.round((B[sp].hipH ?? 8) * 0.55 * k - 0.5)));
+// hipOf: el alto de la cadera. Si el agua le llega ahí, ya no hace pie (wade.js).
+export const swimCut = (sp, k = 1) => (isSnake(sp) ? 1 : Math.max(1, Math.round((B[sp].hipH ?? 8) * 0.92 * k - 0.5)));
+export const hipOf = (sp, k = 1) => (isSnake(sp) ? 0 : (B[sp].hipH ?? 8) * k);
 
 // Un cuadro quieto del mismo cuerpo: para verlo de lejos (a la mitad), para los íconos del menú y para el retrato de la ficha.
 // o: { color, sex, young, shrink, pose: 'stand' | 'stepA' | 'stepB' | 'lie', q (sus manchas), pick }. Guardado: se pinta una vez.

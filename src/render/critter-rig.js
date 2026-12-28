@@ -8,33 +8,33 @@
 // · la cabeza mira alrededor, parpadean, respiran, se rascan, se acicalan, y cada una con sus propios tiempos al azar:
 //   nunca hay dos que hagan lo mismo a la vez.
 // critterRig(c, x, y, z, ms) da el cuadro de la criatura (un lienzo con su borde) y dónde apoyarlo; putRig lo dibuja.
-import { wetCoat } from './birth-art.js?v=566';
-import { motion, recall } from './rig-kit.js?v=566';
-import { holdPose, posed } from './pose.js?v=566';
-import { charred } from './burning.js?v=566';
-import { marked } from './marks.js?v=566';
-import { monkeyBody } from './primate.js?v=566';
-import { monkeyBaby } from './monkey-baby.js?v=566';
-import { anteaterBaby } from './anteater-baby.js?v=566';
-import { nestling } from './young.js?v=566';
-import { anteaterDraw } from './rig-beasts.js?v=566';
-import { frogBody, crabBody } from './shore-bodies.js?v=566';
-import { scorpionBody } from './scorpion-body.js?v=566';
-import { chameleonBody } from './chameleon-body.js?v=566';
-import { hedgehogBody } from './hedgehog-body.js?v=566';
-import { moleBody } from './mole-body.js?v=566';
-import { turtleBody } from './sea-turtle.js?v=566';
-import { tortoiseBody } from './tortoise-body.js?v=566';
-import { fishDraw, sharkDraw, orcaDraw, chickDraw, babyDraw } from './rig-water.js?v=566';
-import { jaguarBody, caimanBody, anteaterBody } from './bodies.js?v=566';
-import { heronDraw } from './rig-heron.js?v=566';
-import { parrotBody, toucanBody } from './jungle-birds-body.js?v=566';
-import { slothBody } from './sloth-body.js?v=566';
-import { coralBody } from './coral-body.js?v=566';
-import { seaOtterBody, urchinBody, clamBody } from './sea-otter-body.js?v=566';
-import { octopusBody } from './octopus-body.js?v=566';
-import { sealBody, penguinBody, polarBody } from './cold-bodies.js?v=566';
-import { duckBody, raptorBody, owlFly, owlPerch, swallowBody, batBody } from './avian.js?v=566';
+import { wetCoat } from './birth-art.js?v=567';
+import { motion, recall } from './rig-kit.js?v=567';
+import { holdPose, posed } from './pose.js?v=567';
+import { charred } from './burning.js?v=567';
+import { marked } from './marks.js?v=567';
+import { monkeyBody } from './primate.js?v=567';
+import { monkeyBaby } from './monkey-baby.js?v=567';
+import { anteaterBaby } from './anteater-baby.js?v=567';
+import { nestling } from './young.js?v=567';
+import { anteaterDraw } from './rig-beasts.js?v=567';
+import { frogBody, crabBody } from './shore-bodies.js?v=567';
+import { scorpionBody } from './scorpion-body.js?v=567';
+import { chameleonBody } from './chameleon-body.js?v=567';
+import { hedgehogBody } from './hedgehog-body.js?v=567';
+import { moleBody } from './mole-body.js?v=567';
+import { turtleBody } from './sea-turtle.js?v=567';
+import { tortoiseBody } from './tortoise-body.js?v=567';
+import { fishDraw, sharkDraw, orcaDraw, chickDraw, babyDraw } from './rig-water.js?v=567';
+import { jaguarBody, caimanBody, anteaterBody } from './bodies.js?v=567';
+import { heronDraw } from './rig-heron.js?v=567';
+import { parrotBody, toucanBody } from './jungle-birds-body.js?v=567';
+import { slothBody } from './sloth-body.js?v=567';
+import { coralBody } from './coral-body.js?v=567';
+import { seaOtterBody, urchinBody, clamBody } from './sea-otter-body.js?v=567';
+import { octopusBody } from './octopus-body.js?v=567';
+import { sealBody, penguinBody, polarBody } from './cold-bodies.js?v=567';
+import { duckBody, raptorBody, owlFly, owlPerch, swallowBody, batBody } from './avian.js?v=567';
 
 const DRAW = { octopus: octopusBody, seaotter: seaOtterBody, urchin: urchinBody, coral: coralBody, clam: clamBody, seal: sealBody, penguin: penguinBody, polar: polarBody, parrot: parrotBody, toucan: toucanBody, sloth: slothBody, monkey: (c, s, t, o) => (c.young && c.mom ? monkeyBaby : monkeyBody)(c, s, t, o), duck: duckBody, owl: (c, s, t, o) => c.young && c.nest ? nestling(c, s, t) : (c.s === 'perch' || c.s === 'eat' || c.s === 'roost' ? owlPerch(c, s, t, o) : owlFly(c, s, t)), eagle: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), vulture: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), heron: (c, s, t, o) => (c.young && c.nest ? nestling : heronDraw)(c, s, t, o),
   swallow: (c, s, t, o) => (c.young && c.inNest && c.s === 'roost' ? nestling : swallowBody)(c, s, t, o), fish: fishDraw, shark: sharkDraw, orca: orcaDraw, bat: batBody, jaguar: jaguarBody, anteater: (c, s, t, o) => (c.young && c.mom && c.mom.carry ? anteaterBaby : anteaterBody)(c, s, t, o), frog: frogBody, crab: crabBody, scorpion: scorpionBody, mole: moleBody, hedgehog: hedgehogBody, chameleon: chameleonBody, turtle: turtleBody, tortoise: tortoiseBody, caiman: caimanBody };
@@ -66,7 +66,7 @@ export function critterRig(c, x, y, z, timeMs, o) {
 // Lo de abajo del agua: las últimas `cut` filas del cuadro, apagadas, y más cuanto más hondo.
 export function putSunk(ctx, r, x, y, S, face, cut) {
   const own = sear.mark ? marked(r.img, sear.mark, sear.who, sear.who.ph ?? 0) : r.img, h = own.height, a = ctx.globalAlpha;
-  ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (face < 0) ctx.scale(-1, 1);
+  S /= r.k ?? 1; ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (face < 0) ctx.scale(-1, 1);
   for (let row = h - cut, n = 0; row < h; row += 2, n++) {
     const m = Math.min(2, h - row), y0 = Math.round((row - r.ay - 1) * S), y1 = Math.round((row + m - r.ay - 1) * S);
     ctx.globalAlpha = a * Math.max(0.16, 0.46 - n * 0.08);
@@ -83,9 +83,11 @@ export function putSunk(ctx, r, x, y, S, face, cut) {
 // sear: cuánto está chamuscado el que se está dibujando (critters.js lo pone antes y lo saca después).
 // sear.mark: las secuelas de la radiación que se le ven (marks.js); sear.who: de quién son.
 // sear.wet: recién nacido, con el pelo mojado (birth-art.js).
+// sear.sink: cuántos píxeles de pantalla está hundido (wade.js): de la superficie para abajo se lo ve apagado.
 // sear.sick: con la peste (0 a 1): baja la cabeza (droop) y tiembla (shake), critters.js.
-export const sear = { k: 0, seed: 0, mark: null, who: null, wet: 0, droop: 0, shake: 0 };
+export const sear = { k: 0, seed: 0, mark: null, who: null, wet: 0, droop: 0, shake: 0, sink: 0 };
 export function putRig(ctx, r, x, y, S, face = 1, cut = 0, tilt = 0) {
+  if (sear.sink && !cut) { cut = r.img.height - r.ay - 1 + Math.round(sear.sink / S * (r.k ?? 1)); if (cut > 0) { tilt = 0; putSunk(ctx, r, x, y, S, face, cut); } else cut = 0; }
   S /= r.k ?? 1; if (sear.shake) x += sear.shake * S; if (sear.droop && !cut) tilt += sear.droop;
   const own = sear.mark ? marked(r.img, sear.mark, sear.who, sear.who.ph ?? 0) : r.img, img = sear.k > 0 ? charred(own, sear.k, sear.seed) : sear.wet > 0 ? wetCoat(own, sear.wet) : own, w = img.width, h = img.height - cut;
   if (h <= 0) return;
