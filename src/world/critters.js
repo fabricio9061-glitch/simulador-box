@@ -1455,7 +1455,8 @@ function smallPrey(w, tick) {
   if (!w) return out;
   for (const e of w.query('Species', 'Position', 'Health')) {
     const id = w.get(e, 'Species').id;
-    if ((id !== 'mouse' && id !== 'rabbit') || w.has(e, 'Livestock') || w.get(e, 'Brain')?.inDen || (id === 'rabbit' && hidden(w, e, tick))) continue;   // al ratón escondido en el pasto el búho lo oye igual
+    if ((id !== 'mouse' && id !== 'rabbit') || w.has(e, 'Livestock') || w.get(e, 'Brain')?.inDen || (id === 'rabbit' && hidden(w, e, tick))) continue;     // al ratón escondido en el pasto el búho lo oye igual
+    if (id === 'rabbit' && (w.get(e, 'Age')?.ticks ?? 0) > SPECIES.rabbit.adultDays * 0.6 * TICKS_PER_DAY) continue;   // el conejo grande pesa el triple que él: solo se lleva gazapos (en.wikipedia.org/wiki/Dietary_biology_of_the_tawny_owl)
     const p = w.get(e, 'Position'); out.push({ e, id, x: p.x, y: p.y });
   }
   return out;

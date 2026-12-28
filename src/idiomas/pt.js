@@ -3556,6 +3556,7 @@ export default {
   'En mi laguna ya no quedaba qué comer: camino por tierra a buscar otra': 'Na minha lagoa não restava o que comer: caminho por terra em busca de outra',
   'Donde vivíamos no había qué comer: nos mudamos juntos a otro lado': 'Onde vivíamos não havia o que comer: nos mudamos juntos para outro lado',
   'En mi grupo son todos de mi familia: voy a otro a ver si encuentro pareja': 'No meu grupo são todos da minha família: vou a outro para ver se encontro um par',
+  'Vivo en la zona de otra zorra más vieja: mientras mande ella, yo no crío': 'Vivo na área de outra raposa mais velha: enquanto ela mandar, eu não crio',
   'Donde vivo ya casi no hay agua': 'Onde vivo já quase não há água',
   'Hace días que donde vivo no encuentro qué comer': 'Há dias não acho o que comer onde vivo',
   'Me acuerdo de uno donde comí bien': 'Me lembro de um onde comi bem',

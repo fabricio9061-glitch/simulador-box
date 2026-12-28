@@ -40,7 +40,7 @@ import { bearDenThought } from '../world/bear-den.js';
 import { gridNow } from '../world/warren.js';
 import { inHeat, wellFed, broody, crowded } from '../systems/reproduction.js';
 import { phaseOf } from '../core/calendar.js?v=500';
-import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking, firstBreeder, youngCrowded } from './territory.js';
+import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking, firstBreeder, youngCrowded, underVixen } from './territory.js';
 import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
 import { spoilsThought } from './spoils.js';
@@ -536,6 +536,7 @@ function breedThought(w, e, tick, fem) {
   const b = w.get(e, 'Brain'), season = !sp?.mateSeasons || sp.mateSeasons.includes(phaseOf(tick));
   if (TERRITORY[id] && looking(b)) return 'Ya soy grande: me voy lejos a buscar una zona propia, donde no huela marcas de otros.';
   if (sp?.condNeeded && season && !wellFed(w.get(e, 'Needs'), sp)) return 'Es época de criar, pero vengo comiendo poco: así no tengo fuerzas para una cría.';
+  if (fem && season && underVixen(w, e)) return 'Vivo en la zona de otra zorra más vieja: mientras mande ella, yo no crío.';
   if (TERRITORY[id] && season && b && zoneTaken(b, id, tick) && (w.get(e, 'Needs')?.cond ?? w.get(e, 'Needs')?.hunger ?? 1) < 0.8) return 'En mi zona huelo marcas de otros una y otra vez: así, sin comer de sobra, no puedo criar.';
   if (fem && b?.warren != null && season && crowded(w, e, tick)) {
     const o = burrowOf(b.warren);

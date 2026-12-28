@@ -3556,6 +3556,7 @@ export default {
   'En mi laguna ya no quedaba qué comer: camino por tierra a buscar otra': '我的池塘没吃的了：走陆路去找别的',
   'Donde vivíamos no había qué comer: nos mudamos juntos a otro lado': '原来的地方没吃的：我们一起搬走',
   'En mi grupo son todos de mi familia: voy a otro a ver si encuentro pareja': '我们群里都是亲戚：我去别的群看看能不能找到伴侣',
+  'Vivo en la zona de otra zorra más vieja: mientras mande ella, yo no crío': '我住在一只更老的雌狐的地盘里：她管着的时候，我不生崽',
   'Donde vivo ya casi no hay agua': '我住的地方快没水了',
   'Hace días que donde vivo no encuentro qué comer': '我住的地方好几天找不到吃的',
   'Me acuerdo de uno donde comí bien': '我记得一个吃得好的地方',
