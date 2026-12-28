@@ -83,7 +83,7 @@ export function iglooDone(w, grid, v, e, tick, by) {
   Object.assign(st, { kind: 'hut', name: 'Iglú', igloo: true, beds: IGLOO_BEDS, level: 1, owners: [] }); delete st.blocks;
   v.huts.push(e); v.iglooAt = null; rehome(w, v);
   const who = [...new Set(by)].map(o => (w.has(o, 'Person') ? nameOf(w, o).split(' ')[0] : null)).filter(Boolean);
-  if (first) say(v, tick, `${who.length > 1 ? `${who.slice(0, -1).join(', ')} y ${who.at(-1)} terminaron` : `${who[0] ?? 'Alguien'} terminó`} el primer iglú: bloques de nieve, uno arriba del otro, hasta cerrar el techo`, true);
+  if (first) say(v, tick, who.length > 1 ? `${who.slice(0, -1).join(', ')} y ${who.at(-1)} terminaron el primer iglú: bloques de nieve, uno arriba del otro, hasta cerrar el techo` : `${who[0] ?? nameOf(w, by.at(-1))} terminó el primer iglú: bloques de nieve, uno arriba del otro, hasta cerrar el techo`, true);
   else say(v, tick, `Hay un iglú nuevo: ya son ${igloosOf(w, v).length}`);
 }
 function planIgloo(w, grid, v, tick, people) {
@@ -112,7 +112,7 @@ export function iceRecipe(w, v, store, adults) {
   const all = (item, comp, re) => mine.reduce((n, e) => n + (comp && w.has(e, comp) ? 1 : 0) + countOf(w.get(e, 'Inventory'), item) + (w.get(e, 'Brain').job?.type === 'Craft' && re.test(w.get(e, 'Brain').job.recipe ?? '') ? 1 : 0), have(item));
   const rods = all('rod', 'Rod', /^[iw]?rod$/) + have('net'), few = Math.max(1, Math.ceil(adults / 2));
   const spears = all('spear', 'Spear', /spear$/);
-  if (spears < Math.max(1, Math.ceil(adults / (rods < few ? 3 : 2))) && have('wood')) return have('bones') ? 'bspear' : 'ispear';
+  if (spears < (rods ? Math.max(1, Math.ceil(adults / (rods < few ? 3 : 2))) : 1) && have('wood')) return have('bones') ? 'bspear' : 'ispear';
   if (rods < few) { if (have('bones') > 2 && have('hide') > 2) return 'irod'; if (have('wood')) return 'wrod'; }   // sin cuero ni huesos todavía: una vara del tronco, con un hilo sacado de la ropa
   if (v.lore?.lampara) {
     const need = igloosOf(w, v).filter(h => !w.get(h, 'Structure').qulliq).length - all('lamp', null, /lamp$/);
@@ -136,7 +136,7 @@ export function sealFor(grid, p, tick, r = 45, busy = null) {            // la m
   for (const c of grid.critters) {
     if (c.k !== 'seal' || c.gone || isPup(c, tick) || (c.young ? (c.sz ?? 1) < 0.72 : !spare[c.sex]) || busy?.has(c) || c.s === 'flee') continue;
     const dry = isleAt(grid, c.x, c.y), d = Math.hypot(c.x - p.x, c.y - p.y) + (dry ? 0 : 12);
-    if (d >= bd || (!dry && (c.under || !seaAt(grid, c.x, c.y) || !edgeBy(grid, c.x, c.y, 5))) || nursing(grid, c)) continue;
+    if (d >= bd || (!dry && (c.under || !seaAt(grid, c.x, c.y) || !edgeBy(grid, c.x, c.y, 9))) || nursing(grid, c)) continue;
     bd = d; best = c;
   }
   return best;
@@ -197,7 +197,7 @@ export function iceThought(w, e) {
   return '';
 }
 export const iceKnowText = (w, e) => {
-  const I = w.get(e, 'Brain')?.ice, L = I ? [I.iglu && 'levantar un iglú', I.foca && 'cazar focas arrastrándose por el hielo', I.lampara && 'cuidar la lámpara de grasa'].filter(Boolean) : [];
-  return L.length ? `Aprendió a ${L.length > 1 ? `${L.slice(0, -1).join(', ')} y a ${L.at(-1)}` : L[0]}.` : '';
+  const I = w.get(e, 'Brain')?.ice; if (!I) return '';
+  return [I.iglu && 'Aprendió a levantar un iglú.', I.foca && 'Aprendió a cazar focas arrastrándose por el hielo.', I.lampara && 'Aprendió a cuidar la lámpara de grasa.'].filter(Boolean).join(' ');
 };
 export const layBlock = (w, e, who) => { const st = w.get(e, 'Structure'); st.blocks++; if (!st.by.includes(who)) st.by.push(who); return st.blocks >= BLOCKS; };

@@ -8,16 +8,17 @@ import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { practice, pace, skill } from '../../world/skills.js';
 import { hasSpear, SPEAR_USES, THROW } from '../../world/hunting.js';
-import { hasKnife, hasTackle, gearUp, wearKnife } from '../../world/bow.js?v=495';
-import { toss, tossLands, pickUp } from '../../world/spear.js?v=495';
+import { hasKnife, hasTackle, gearUp, wearKnife } from '../../world/bow.js?v=496';
+import { toss, tossLands, pickUp } from '../../world/spear.js?v=496';
 import { nameOf } from '../../world/family.js';
-import { die } from '../../world/critter-mind.js';
+import { die, mindOfC } from '../../world/critter-mind.js';
 import { isleAt, isleTile } from '../../world/ice-isle.js';
-import { seaAt } from '../../world/cold-shore.js';
+import { dangerAt } from '../mind.js';
+import { seaAt, seaBy } from '../../world/cold-shore.js';
 import { sealScare, sealAshore } from '../../world/seals.js';
-import { iceTown, knows, openIgloo, igloosOf, storeOf, layBlock, iglooDone, sealFor, edgeBy, logsAshore, sealsToSpare, LAMP_FULL } from '../../world/ice-folk.js?v=495';
+import { iceTown, knows, openIgloo, igloosOf, storeOf, layBlock, iglooDone, sealFor, edgeBy, logsAshore, sealsToSpare, LAMP_FULL } from '../../world/ice-folk.js?v=496';
 
-const REACH = THROW.spear + 0.6;                                         // el arpón va liviano y atado: llega un poco más que la lanza de caza
+const REACH = THROW.spear + 1.6;                                         // el arpón va liviano, atado y con un palo que alarga el brazo: llega bastante más que la lanza de caza
 const floatText = (x, y, text, color) => fxText(x, y, text, color, 'people');
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const arrived = (ctx, e) => !ctx.w.get(e, 'Mover').path.length;
@@ -39,15 +40,15 @@ export function iceScores(ctx, e, S) {
   if (site != null && can('Iglu') && knows(w, e, 'iglu')) S.Iglu = hungry && countOf(store, 'fish') + countOf(store, 'meat') + countOf(store, 'berries') > 0 ? 0.3 : home?.hut == null ? 0.95 : 0.42;
   const h = home?.hut, st = h != null && w.has(h, 'Structure') ? w.get(h, 'Structure') : null;
   if (st?.igloo && can('TendLamp') && knows(w, e, 'lampara') && (job === 'TendLamp' || (!doingAt(w, h, e) && (st.fat ?? 0) < (st.lit ? 1 : 2) && countOf(store, 'blubber') > 0 && (st.qulliq || countOf(store, 'lamp') > 0)))) S.TendLamp = st.lit ? 0.4 : 0.7;
-  const food = countOf(store, 'fish') + countOf(store, 'meat') + countOf(store, 'berries'), people = ctx.villagers ?? 4;
-  if (can('FishShore') && food < people * 4 && (job === 'FishShore' || ((hasTackle(w, e) || countOf(store, 'rod') > 0) && total(inv) + 2 <= (inv?.cap ?? 8)))) S.FishShore = Math.max(S.FishShore ?? 0, food < people * 2 ? 0.52 : 0.4);   // acá no hay otra cosa que comer: el que tiene caña, pesca
+  const food = countOf(store, 'fish') + countOf(store, 'meat') + countOf(store, 'berries'), people = ctx.villagers ?? 4, need = food ? 0 : (1 - n.hunger) * 0.35;   // sin nada guardado, cuanta más hambre, más se apura
+  if (can('FishShore') && food < people * 4 && (job === 'FishShore' || ((hasTackle(w, e) || countOf(store, 'rod') > 0) && total(inv) + 2 <= (inv?.cap ?? 8)))) S.FishShore = Math.max(S.FishShore ?? 0, (food < people * 2 ? 0.52 : 0.4) + need);   // acá no hay otra cosa que comer: el que tiene caña, pesca
   const dead = can('SealHunt') && job !== 'SealHunt' ? deadSeal(w, grid, p, tick) : null;
   if (dead != null) S.SealHunt = 0.6;                                      // una foca que otro dejó por el camino: no se tira nada
   else if (job === 'SealHunt' && (w.get(e, 'Brain').job.body != null || w.get(e, 'Brain').job.phase === 'fetch')) S.SealHunt = 0.9;   // con la foca cazada no la deja tirada
   else if (can('SealHunt') && knows(w, e, 'foca') && (job === 'SealHunt' || (hasSpear(w, e) || countOf(store, 'spear') > 0) && doing(w, 'SealHunt', e) < Math.max(2, Math.ceil(people / (food < people * 2 ? 2 : 3))))) {
     const lamps = igloosOf(w, v).length;
     const lack = Math.max(food < people * 3 ? 1 : food < people * 7 ? 0.4 : 0, countOf(store, 'blubber') < lamps * 4 ? 0.8 : 0, countOf(store, 'hide') < 2 && !w.has(e, 'Coat') ? 0.7 : 0);
-    if (job === 'SealHunt' || (lack && sealsToSpare(grid))) S.SealHunt = 0.28 + lack * 0.3 + skill(w, e, 'hunt') * 0.05;
+    if (job === 'SealHunt' || (lack && sealsToSpare(grid))) S.SealHunt = 0.28 + need * 0.6 + lack * 0.3 + skill(w, e, 'hunt') * 0.05;
   }
   if (can('Driftwood') && (job === 'Driftwood' || (total(inv) + 2 <= (inv?.cap ?? 8) && logsAshore(grid).some(o => o.by == null || o.by === e || !w.has(o.by, 'Brain') || w.get(o.by, 'Brain').job?.type !== 'Driftwood')))) S.Driftwood = countOf(store, 'wood') < 2 ? 0.46 : countOf(store, 'wood') < 12 ? 0.27 : 0;
 }
@@ -117,7 +118,7 @@ export const ICE_JOBS = {
         const busy = new Set(); for (const o of w.query('Person', 'Brain')) { const j = w.get(o, 'Brain').job; if (o !== e && j?.type === 'SealHunt' && j.seal) busy.add(j.seal); }
         const c = sealFor(grid, p, tick, 45, busy); if (!c) { rest(ctx, e, 'SealHunt', 500); return 'FAIL'; }
         job.seal = c; job.label = 'Yendo a buscar focas'; job.near = 0;
-        const dry = isleAt(grid, c.x, c.y), at = dry ? [Math.floor(c.x), Math.floor(c.y)] : edgeBy(grid, c.x, c.y, 6);
+        const dry = isleAt(grid, c.x, c.y), at = dry ? [Math.floor(c.x), Math.floor(c.y)] : edgeBy(grid, c.x, c.y, 10);
         if (!at || !goTo(ctx, e, at[0], at[1], { adjacent: dry, maxNodes: 4000 })) { rest(ctx, e, 'SealHunt', 400); return 'FAIL'; }
         job.phase = 'go'; job.dry = dry; return 'RUNNING';
       }
@@ -132,7 +133,7 @@ export const ICE_JOBS = {
         if (c.gone) return 'FAIL';
         const d = gap(c, p), wet = seaAt(grid, c.x, c.y);
         if (d <= REACH && !c.under && tick >= (job.cd ?? 0)) {      // la tiene a tiro
-          const calm = sealAshore(c), odds = Math.min(0.9, (calm ? 0.62 : 0.42) + skill(w, e, 'hunt') * 0.35 - Math.max(0, d - 1.5) * 0.08);
+          const calm = sealAshore(c), odds = Math.min(0.9, (calm ? 0.62 : 0.42) + skill(w, e, 'hunt') * 0.35 - Math.max(0, d - 1.5) * 0.07);
           toss(ctx, e, job, c, rng() < odds); job.label = 'Le tira la lanza a la foca'; return 'RUNNING';
         }
         if (wet && job.dry && c.s === 'flee') { rest(ctx, e, 'SealHunt', 200); return 'FAIL'; }   // la vio venir: al agua
@@ -151,15 +152,21 @@ export const ICE_JOBS = {
           if (arrived(ctx, e) || tick >= job.next) { job.next = tick + 40; if (!goTo(ctx, e, Math.floor(c.x), Math.floor(c.y), { adjacent: true, maxNodes: 600 })) return 'FAIL'; }
           return 'RUNNING';
         }
-        job.label = 'Esperando en el borde a que asome una foca'; m.sneak = true; m.crawl = true; p.dir = 'side'; p.face = c.x > p.x ? 1 : -1;   // sin moverse
+        if (job.left % 70 === 0) lure(grid, rng, p, tick); if (job.left % 70 > 45) { job.label = 'Rascando el hielo para que se acerque una foca curiosa'; job.act = 'knife'; } else { job.act = null; job.label = 'Esperando en el borde a que asome una foca'; }
+        m.sneak = true; m.crawl = true; p.dir = 'side'; p.face = c.x > p.x ? 1 : -1;   // sin moverse
         if (--job.left > 0) { if (tick % 10 === 0) { const o = sealFor(grid, p, tick, 9); if (o && o !== c) { job.seal = o; if (isleAt(grid, o.x, o.y)) { job.dry = true; job.phase = 'crawl'; job.next = 0; } } } return 'RUNNING'; }
         rest(ctx, e, 'SealHunt', 500); return 'FAIL';
       }
       const B = job.body, K = B != null && w.has(B, 'Carcass') ? w.get(B, 'Carcass') : null;
       if (job.phase === 'fetch') {                                        // va hasta el cuerpo
-        if (!K) { const f = findBody(w, job.at, tick); if (f != null) { job.body = f; w.get(f, 'Carcass').taken = e; return goTo(ctx, e, ...tileOf(w.get(f, 'Position')), { adjacent: true, maxNodes: 2000 }) || gap(w.get(f, 'Position'), p) < 3.2 ? 'RUNNING' : 'FAIL'; } return ++job.seek > 6 ? 'FAIL' : 'RUNNING'; }
+        if (!K) { const f = findBody(w, job.at, tick); if (f != null) { job.body = f; w.get(f, 'Carcass').taken = e; if (!reach(ctx, e, job)) return 'FAIL'; return 'RUNNING'; } return ++job.seek > 40 ? 'FAIL' : 'RUNNING'; }
         if (!arrived(ctx, e)) return 'RUNNING';
-        job.phase = 'drag'; job.label = 'Arrastrando la foca hasta el pueblo'; job.tail = [];
+        const q = w.get(B, 'Position'), d = gap(q, p);
+        if (d > 1.1 && seaAt(grid, q.x, q.y)) {                           // cayó en el agua: el arpón va atado con una soga, y la saca tirando
+          job.reel = true; job.label = 'Sacando la foca del agua con la soga del arpón'; job.act = 'shake'; p.dir = 'side'; p.face = Math.sign(q.x - p.x) || p.face; const k = 0.035 / d; q.x += (p.x - q.x) * k; q.y += (p.y - q.y) * k;
+          if (tick % 25 === 0) burst(q.x, q.y, 'splash', rng); return 'RUNNING';
+        }
+        job.act = null; job.reel = false; job.phase = 'drag'; job.label = 'Arrastrando la foca hasta el pueblo'; job.tail = [];
         return goTo(ctx, e, ...tileOf(w.get(w.get(e, 'Home').storage, 'Position')), { adjacent: true, maxNodes: 5000 }) ? 'RUNNING' : 'FAIL';
       }
       if (!K) return 'FAIL';
@@ -227,6 +234,20 @@ function toCut(ctx, e, job) {
   const at = cutSpot(ctx, e, job.site); if (!at) return false;
   job.cut = at; job.phase = 'cut'; job.left = Math.round((hasKnife(ctx.w, e) ? 20 : 36) * pace(ctx.w, e, 'build')); job.label = 'Buscando nieve dura para el iglú';
   return goTo(ctx, e, at[0], at[1], { maxNodes: 800 });
+}
+// Cómo llega al cuerpo: caminando si quedó en el hielo; si cayó al agua cerca, no hace falta, lo trae la soga.
+function reach(ctx, e, job) {
+  const q = ctx.w.get(job.body, 'Position'); if (gap(q, ctx.w.get(e, 'Position')) < 5.5 && seaAt(ctx.grid, q.x, q.y)) { ctx.w.get(e, 'Mover').path.length = 0; return true; }
+  return goTo(ctx, e, ...tileOf(q), { adjacent: true, maxNodes: 2000 });
+}
+// Las focas oyen de lejos y son curiosas: los inuit rascaban el hielo con unas garras atadas a un palo, y la foca venía a ver. Va la que quiere: ni la
+// que persigue un pez, ni la que está de viaje, ni la que ya pasó un susto ahí.
+function lure(grid, rng, p, tick) {
+  const at = seaBy(grid, p.x, p.y, 3); if (!at) return;
+  for (const c of grid.critters) {
+    if (c.k !== 'seal' || c.gone || c.s !== 'swim' || c.fish || c.trip || (c.nap ?? 0) > tick || gap(c, p) > 13 || dangerAt(c, at[0], at[1], tick) > 0.15) continue;
+    if (rng() < 0.12 + mindOfC(c).curious * 0.35) { c.tx = at[0] + (rng() - 0.5) * 1.6; c.ty = at[1] + (rng() - 0.5) * 1.6; c.t = 420; c.up = tick + 30; }
+  }
 }
 // La lanza llegó: la mata, o sale disparada al agua.
 function struck(ctx, e, job, hit) {
