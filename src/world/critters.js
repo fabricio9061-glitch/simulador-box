@@ -2415,7 +2415,8 @@ function eaglePrey(grid, env, e) {
     const d = fearCost(e, tid, env.tick) * Math.hypot(p.x - e.x, p.y - e.y) * (1.3 - huntSkill(e, p.id)) / like;   // lo que mejor le sale cazar y lo que más le gusta
     if (d < bd) { bd = d; best = p; }
   }
-  if (!best && hungry && w) for (const q of w.query('Carcass', 'Position')) {   // con hambre baja a la carroña (cuando falta caza es lo que más come)
+  const weak = (e.vf ?? 1) < 0.3; if (weak && best) bd *= 1.6;            // débil, prefiere la carne que no se escapa aunque quede algo más lejos
+  if ((weak || !best && hungry) && w) for (const q of w.query('Carcass', 'Position')) {   // con hambre baja a la carroña (cuando falta caza es lo que más come)
     if (w.get(q, 'Carcass').meat <= 3 || blockedFrom(e, q, env.tick) || (!seenFromSky(w.get(q, 'Carcass')) && e.kill?.kid !== w.get(q, 'Carcass').kid)) continue;   // tapada: no la ve (salvo la suya)
     const p = w.get(q, 'Position'), d = Math.hypot(p.x - e.x, p.y - e.y);
     if (d < bd) { bd = d; best = { q, id: 'carrion', x: p.x, y: p.y }; }
@@ -2458,6 +2459,9 @@ function nestAway(grid, rng, o, tick) {
   tallyMove(grid, 'vuelve_' + o.k);
   for (const c of [o, o.mate]) if (c && !c.gone) { c.home = best; if (!c.prey && !c.preyE) { c.s = 'home'; [c.tx, c.ty, c.tz] = perchOf(grid, best, c.sex === 'F'); } }
 }
+// Cuánto planea antes de volver a mirar abajo. Al águila de verdad le sale uno de cada cinco ataques, así que con hambre (o con pichones que piden) no
+// espera: después de errar vuelve a buscar enseguida, más la que es valiente. Llena, se toma su tiempo.
+const eagleWait = (o, rng, least, more) => { const h = Math.max(0, Math.min(1, ((o.kidsHungry ? 0.95 : 0.8) - (o.vf ?? 1)) / 0.5)); return Math.round((least + rng() * more) * (1 - h * (0.6 + 0.25 * mindOfC(o).bold))); };
 function eagleStep(grid, rng, o, tick, env) {
   if (o.young && o.nest) { if (owlTree(grid, o.home)) { [o.x, o.y, o.z] = perchOf(grid, o.home); o.x = (o.x + perchOf(grid, o.home, true)[0]) / 2; o.s = 'nest'; } else o.gone = true; return; }   // el aguilucho no sale del nido
   if (!owlTree(grid, o.home)) {                                        // talaron o quemaron el árbol del nido
@@ -2476,7 +2480,7 @@ function eagleStep(grid, rng, o, tick, env) {
   const day = Math.floor(tick / TICKS_PER_DAY), up = env.hour >= 7 && env.hour < 18.3 && (!env.wet || (o.vf ?? 1) < 0.6);   // con lluvia espera en el nido, pero el hambre la saca igual
   if (o.day !== day) { o.day = day; o.fed = 0; }
   if (o.s === 'nest') {
-    if (up && rng() < 0.01) { o.s = 'soar'; [o.cx, o.cy] = perchOf(grid, o.home, o.sex === 'F'); o.t = 300 + Math.floor(rng() * 500); }
+    if (up && rng() < 0.01) { o.s = 'soar'; [o.cx, o.cy] = perchOf(grid, o.home, o.sex === 'F'); o.t = eagleWait(o, rng, 300, 500); }
     return;
   }
   if (!up && o.s !== 'home' && o.s !== 'eat' && o.s !== 'lift' && o.s !== 'drop') { o.s = 'home'; [o.tx, o.ty, o.tz] = perchOf(grid, o.home, o.sex === 'F'); }
@@ -2509,7 +2513,7 @@ function eagleStep(grid, rng, o, tick, env) {
       if (--o.t > 0) return;
       learnHunt(o, 'tortoise', false); o.s = 'climb'; return;            // aguantó: esta vez se queda sin comer
     }
-    case 'climb': if (fly3(o, o.x, o.y, 3.6, 0.06)) { o.s = 'soar'; o.cx = o.x; o.cy = o.y; o.t = 400 + Math.floor(rng() * 600); } return;
+    case 'climb': if (fly3(o, o.x, o.y, 3.6, 0.06)) { o.s = 'soar'; o.cx = o.x; o.cy = o.y; o.t = eagleWait(o, rng, 400, 600); } return;
     case 'dive': {
       const p = o.prey, w = env.w;
       if (p?.c) { if (p.c.gone || p.c.flock || (p.c.k === 'crab' && !crabOut(p.c))) { o.prey = null; o.s = 'climb'; return; } o.tx = p.c.x; o.ty = p.c.y; }
@@ -2555,8 +2559,7 @@ function eagleStep(grid, rng, o, tick, env) {
   o.face = Math.cos(o.a + 1.57) > 0 ? 1 : -1;
   fly3(o, tx, ty, 3.6, 0.07);
   if (--o.t > 0) return;
-  o.t = 300 + Math.floor(rng() * 400);
-  const chicks = begging(grid, o); o.kidsHungry = chicks;               // los aguiluchos piden comida: caza para ellos
+  const chicks = begging(grid, o); o.kidsHungry = chicks; o.t = eagleWait(o, rng, 300, 400);   // los aguiluchos piden comida: caza para ellos
   const own = myKill(env.w, o, tick);                                   // lo que dejó de su presa: vuelve a comer antes de cazar otra
   if (own && ((o.vf ?? 1) < 0.85 || chicks) && Math.hypot(own.x - o.x, own.y - o.y) < 60) { o.s = 'dive'; o.prey = { q: own.e, id: 'carrion', x: own.x, y: own.y, own: true }; o.tx = own.x; o.ty = own.y; return; }
   if (o.fed >= 2 && (o.vf ?? 1) > 0.5 && !chicks) return;                                   // dos presas por día le alcanzan
