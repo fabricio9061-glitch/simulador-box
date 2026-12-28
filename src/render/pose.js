@@ -6,12 +6,13 @@
 // · Se reparten: por cuadro cambian los que tocan en promedio y un poco más, así nunca caen todos juntos. El que espera de más pasa igual.
 // · Hay un tope de tiempo (ROOM). Se mide lo que cuesta cada pose en este aparato y, si todas juntas no entran, cambian todas un poco menos
 //   seguido (ease). Sin el tope era un círculo: un aparato lento hace menos cuadros, en cada uno caen más poses, y tarda todavía más.
-import { effort } from '../core/budget.js?v=508';
+import { effort } from '../core/budget.js?v=509';
 
 const ROOM = 3.2, LEAST = 0.45;                                            // ms de poses por cuadro (la mitad si el aparato no llega a 60); y hasta dónde se las puede espaciar
-let asked = 0, room = 1e9, last = 0, dt = 0, ease = 1, since = 0, cost = 0.2;
-const closePose = now => { if (since) { cost += (Math.min(2, now - since) - cost) * 0.02; since = 0; } };
+let asked = 0, room = 1e9, last = 0, dt = 0, ease = 1, since = 0, cost = 0.2, spent = 0;
+const closePose = now => { if (since) { spent += now - since; cost += (Math.min(2, now - since) - cost) * 0.02; since = 0; } };
 export function startPoses(now) {                                         // una vez por cuadro, antes de dibujar
+  spent = 0;
   since = 0;
   dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
   const most = ROOM * (1 - effort.strain * 0.5), each = asked * dt;                                                 // cuántas tocarían por cuadro si nadie esperara
@@ -29,4 +30,4 @@ export function holdPose(s, t, fps, who = '') {
   room--; s.poseAt = t; s.who = who; since = performance.now();
   return false;
 }
-export const poseLoad = () => ({ ease, cost, room });                      // para medir (window.__sb.poses)
+export const poseLoad = () => ({ ease, cost, room, spent });                      // para medir (window.__sb.poses)
