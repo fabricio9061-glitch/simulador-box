@@ -879,8 +879,8 @@ export function warrenSystem(ctx, news) {
     const o = l[k];
     fix(grid, o);
     const i = o.y * grid.w + o.x, R = residents(w, o.id, tick);
-    if (!grid.passable(o.x, o.y, false) || grid.brook?.[i] || grid.built[i] || grid.farm?.[i] || grid.road?.[i] || covered(grid, i) || grid.craterAt?.[i] || (icy(grid, i) && !R.kits.length)) {   // hielo (las de antes de la v474; si hay crías, cuando crezcan), agua, una obra o su dibujo, un campo, un camino o el cráter de una bomba
-      const wet = !grid.passable(o.x, o.y, false) || !!grid.brook?.[i];   // también el agua que desborda entre dos lagos (brook.js)
+    if (!grid.passable(o.x, o.y, false) || grid.brook?.[i] || grid.surge?.[i] || grid.built[i] || grid.farm?.[i] || grid.road?.[i] || covered(grid, i) || grid.craterAt?.[i] || (icy(grid, i) && !R.kits.length)) {   // hielo (las de antes de la v474; si hay crías, cuando crezcan), agua, una obra o su dibujo, un campo, un camino o el cráter de una bomba
+      const wet = !grid.passable(o.x, o.y, false) || !!grid.brook?.[i] || !!grid.surge?.[i];   // también el agua que desborda entre dos lagos (brook.js)
       let drowned = 0;
       for (const v of new Set([...R.inside, ...R.kits])) {
         const vb = w.get(v, 'Brain'); if (!vb) continue;
