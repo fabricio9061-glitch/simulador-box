@@ -3,8 +3,8 @@
 // amigos, sus padres, un cargo o que el pueblo quede con muy pocos. El que lo tiene decidido habla con su pareja y con los que quiere, y cada
 // uno contesta según lo suyo. Si se juntan, eligen un lugar, cargan provisiones de verdad, viajan caminando (job Settle, ai/jobs/settle-jobs.js)
 // y arrancan de cero, como la gente que pone quien juega: un lugar de reunión y lo que llevan encima.
-import { hourOf } from '../core/calendar.js?v=530';
-import { ghostTowns, nextTownId, reviveGhost } from './ruins.js?v=530';
+import { hourOf } from '../core/calendar.js?v=532';
+import { ghostTowns, nextTownId, reviveGhost } from './ruins.js?v=532';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -18,10 +18,11 @@ import { nearDen, rockIn } from './ground.js';
 import { waterIn, CASTLE_AIR } from './dry-land.js';
 import { nearestWater } from './lakes.js';
 import { eruptingNear, lavaNear, nearestVolcano } from './volcano.js';
-import { temperOf, seatLeader } from './society.js?v=530';
-import { TOWN_NAMES, capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=530';
+import { temperOf, seatLeader } from './society.js?v=532';
+import { TOWN_NAMES, capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=532';
 import { relation } from './diplomacy.js';
-import { SOME } from './claims.js?v=530';
+import { urgeOf } from './whisper.js?v=532';
+import { SOME } from './claims.js?v=532';
 
 const TPD = TICKS_PER_DAY, STEP = 300;
 export const DECIDED = 0.4;                                    // con estas ganas ya lo tiene decidido
@@ -45,6 +46,7 @@ export function leaveGoal(w, root, v, e, tick, people, adults, ghosts = []) {
   push((m.curious - 0.5) * 0.5, 'quiere ver qué hay más allá'); push((m.bold - 0.5) * 0.4, 'se anima a empezar de cero');
   if (m.curious < 0.5) t -= (0.5 - m.curious) * 0.4;
   if (m.bold < 0.5) t -= (0.5 - m.bold) * 0.3;
+  push(urgeOf(w.get(e, 'Brain'), tick), 'siente el llamado de otras tierras');   // un susurro (whisper.js)
   push(Math.min(0.25, (people - 8) / 50), 'ya son muchos en el pueblo');
   { const g = v.center && ghosts.find(g => Math.hypot(g.x - v.center[0], g.y - v.center[1]) < 70), back = g && w.get(e, 'Brain').moved?.from === g.name;   // el que vivió ahí quiere volver
     if (g) push(back ? 0.25 : 0.06 + Math.max(0, m.active - 0.4) * 0.2, back ? `quiere volver a levantar ${g.name}` : `le gustaría levantar de nuevo ${g.name}`); }

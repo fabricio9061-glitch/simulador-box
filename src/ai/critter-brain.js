@@ -50,6 +50,7 @@ export function decide(c, tick, rng, o) {
   for (const [k, f] of Object.entries(o.scale ?? {})) if (S[k] != null) S[k] *= f;   // lo que hay para eso acá (fruta en el árbol...)
   Object.assign(S, o.extra ?? {});
   for (const [k, v] of Object.entries(o.add ?? {})) S[k] = (S[k] ?? 0) + v;   // ganas que se suman a las suyas (la pata que oye piar de hambre a sus patitos)
+  if (c.whisp?.k === 'rest' && c.whisp.yes && !c.whisp.done) { const k = o.can.includes('Rest') ? 'Rest' : 'Sleep'; S[k] = (S[k] ?? 0) + 0.9; }   // se lo susurraron y le hizo caso (world/whisper.js)
   vitalScoresC(c, S);                                                      // enfermo, rengo, estresado o viejo: lo que le pide el cuerpo
   for (const k of Object.keys(S)) if (!o.can.includes(k) || !(S[k] > 0)) delete S[k];
   if (c.cd) for (const [k, until] of Object.entries(c.cd)) if (tick < until) delete S[k];

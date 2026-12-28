@@ -387,7 +387,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `iceRecipe` es lo que se fabrica ahí. **La primera caña va antes que la segunda lanza**: sin caña pasaban hambre.
 - `lure` es rascar el hielo: cada foca decide con su curiosidad y su miedo si viene. La que muere en el agua la trae la soga (`job.reel`); si no, el cuerpo quedaba donde nadie llega.
 - Los troncos son `critterState.drift`, se guardan y llegan de a uno.
-- **Crecer** (v531): con techo para todos, `crowdedHomes` pide otro iglú si quedan menos de dos camas de más, hay una mujer en edad de tener hijos y el depósito guarda `FED` comidas por persona. `roomForBaby` (`reproduction.js`) es lo que exige la cama libre.
+- **Crecer** (v532): con techo para todos, `crowdedHomes` pide otro iglú si quedan menos de dos camas de más, hay una mujer en edad de tener hijos y el depósito guarda `FED` comidas por persona. `roomForBaby` (`reproduction.js`) es lo que exige la cama libre.
 - **Trampa: `ctx.w` es el mundo entero; el `w` de los sistemas de cada pueblo es solo el suyo** (`scoped`). Algo que se llama desde un trabajo y recorre gente tiene que filtrar por `Home.village`: `rehome` no lo hacía y metía a los de otro pueblo en los iglús.
 - **Trampa: `iceScores` va antes de `planScores`**, para que valga la inercia; al revés, dejaban cada trabajo a los pocos pasos.
 - **Trampa: cuando un trabajo falla, `ai.js` pisa `cooldown[trabajo]` con 60 ticks.** Para esperar más, usar otra clave (`'no' + trabajo`).
@@ -612,6 +612,8 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 
 - **El sol fuerte** (v417, `src/world/sun.js`): `grid.sun` es el tick hasta el que dura; no se guarda, como el resto del tiempo. Mientras está, `weatherSystem` no sortea nada y `grid.hot` queda en verdadero. La lluvia de Divinidad lo apaga. El dibujo es `src/render/sun.js`.
 - **La balanza** (v332, `src/world/balance.js`): elige a todos al tocar y la onda (`grid.balance`) los va alcanzando. Causa de muerte `balanza`: no deja cuerpo (`death.js`, `remains.js`). Una criatura nueva que viva fuera de `grid.critters`, `grid.bugs`, los nidos o las entidades con `Health` hay que sumarla en `everyone`. No se guarda: `endBalance` la termina antes de guardar.
+
+- **El susurro** (v531, `src/world/whisper.js`): `whisper` deja la idea en `whisp` (en el `Brain` o en la criatura) y `whisperSystem` la hace pensar y contestar (`heeds`). Nada obliga: lo aceptado solo suma en `think` (`heedScores`) y la tarea `Heed` camina hasta el lugar. `sway` es el carácter prestado por un día: lo suman `mindOf` y `mindOfC`, y quien quiera el heredado pide `born`. `faith` es cuánto cree en la voz. `doubt` es la desconfianza hacia quien manda: `doubtShare` la leen `society.js` (aprobación) y `revolt.js` (lealtad). Una idea nueva va en `IDEAS`, `heeds`, `accept`, `follow` y `DOING`. Trampas: `ctx.village` llega cambiado después de la IA, usá `ctx.root ?? ctx.village`; las ranas ya usan `c.voice` y la gente `b.told`. En el celular la ficha se esconde con una herramienta en la mano, salvo con la clase `talking`.
 
 ### Bombas, meteoritos y radiación (v325)
 
