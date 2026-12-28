@@ -6,8 +6,9 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SPECIES } from '../data/species.js';
 import { spawnAnimal } from '../entities/spawn.js';
-import { coastOf } from './critters.js?v=497';
+import { coastOf } from './critters.js?v=498';
 import { isleAt } from './ice-isle.js';
+import { kin } from '../ai/herd.js';
 
 const DAY = TICKS_PER_DAY, WAIT = 4 * DAY;                                 // con cuántos días de ausencia, y cada cuánto prueba otro
 const HOUSE = new Set(['human', 'dog', 'cat', 'cerdoli']);                // no son de la isla, o salen de un cruce
@@ -32,8 +33,10 @@ export function castawayDay(w, grid, rng, tick) {
   for (const e of w.query('Species', 'Sex', 'Health', 'Position')) {
     if (w.has(e, 'Livestock') || w.has(e, 'Carcass')) continue;
     const id = w.get(e, 'Species').id; if (HOUSE.has(id) || !SPECIES[id]) continue;
-    (now[id] ??= {})[w.get(e, 'Sex').sex] = e;
+    const s = w.get(e, 'Sex').sex; (now[id] ??= {})[s] = e; ((now[id].all ??= { M: [], F: [] })[s]).push(e);
   }
+  // Hay macho y hembra, pero son todos hermanos, o padres e hijos: entre ellos no crían, así que falta uno de otra sangre.
+  for (const id in now) { const n = now[id]; if (n.M != null && n.F != null && n.all.M.length * n.all.F.length < 40 && n.all.M.every(m => n.all.F.every(f => kin(w, m, f)))) n[n.all.M.length <= n.all.F.length ? 'M' : 'F'] = null; }
   for (const id in now) if (now[id].M != null && now[id].F != null) C[id] = 0;   // hay de los dos: 0. Si no, desde cuándo falta
   let news = null;
   for (const id in C) {

@@ -9,7 +9,7 @@
 // · A la serpiente no le escapan: la rodean con la cola parada y le bufan hasta que se va.
 // · A la mañana salen a la puerta y se paran a tomar sol de frente, con la panza oscura al calor.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { isSnake } from '../data/snake-kinds.js?v=497';
+import { isSnake } from '../data/snake-kinds.js?v=498';
 import { floatText, burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { hash } from '../core/rng.js';
@@ -18,6 +18,7 @@ import { onRock } from '../world/ground.js';
 import { isTermite } from '../world/savanna.js';
 import { burrowById, residents, hideable } from '../world/warren.js';
 import { bugToPeck } from '../world/insects.js';
+import { pounceOn } from '../world/bite.js';
 import { smellIsoca, isocaMeal } from '../world/toritos.js';
 import { onwardSpot } from './moving.js';
 import { die } from '../world/critter-mind.js';
@@ -25,7 +26,7 @@ import { findPath } from './pathfinding.js';
 import { tileOf, threatNear } from './senses.js';
 import { mindOf, dangerAt, remember, bestMemory } from './mind.js';
 import { memoOf, count } from './ethology.js';
-import { lodgerScores, lodgingIn } from './lodgers.js?v=497';
+import { lodgerScores, lodgingIn } from './lodgers.js?v=498';
 
 export const isMeerkat = (w, e) => w.get(e, 'Species')?.id === 'meerkat';
 const grown = (w, e) => lifeStage(w, e) !== 'young';
@@ -150,6 +151,11 @@ export const GRUB = {
       if (job.bug.gone) { job.bug = null; return 'DONE'; }
       const d = dist(job.bug, p);
       if (d < 0.8) { const k = job.bug.k; die(job.bug, kat ? 'suricata' : 'tejón'); job.food = { name: BUG[k] ?? 'un bicho', v: k === 'ant' ? 0.02 : k === 'termite' ? (kat ? 0.06 : 0.03) : !kat ? 0.08 : k === 'torito' ? 0.4 : k === 'isoca' ? 0.3 : k === 'fly' || k === 'maggot' ? 0.1 : 0.22 }; job.bug = null; job.eat = 14; job.label = `Se come ${job.food.name}`; return 'RUNNING'; }
+      // El grillo salta apenas la tiene cerca: por eso, a un paso, se le tira encima con las dos manos. Si le erra, lo corre un rato más.
+      if (d < 1.35 && job.bug.s !== 'hop' && tick >= (job.snap ?? 0)) {
+        job.snap = tick + 25;
+        if (rng() < (kat ? 0.6 : 0.35) && pounceOn(w, grid, e, job.bug.x, job.bug.y, tick)) return 'RUNNING';   // cayó justo encima: en el próximo paso lo muerde
+      }
       if (walking(ctx, e)) return 'RUNNING';
       if (++job.t > 4 || d > 6 || !goTo(ctx, e, Math.floor(job.bug.x), Math.floor(job.bug.y), { maxNodes: 200 })) return 'DONE';
       return 'RUNNING';
@@ -242,7 +248,7 @@ export function meerkatScores(ctx, e, o) {
   if (n.hunger < 0.85 && o.Grub > 0 && !(o.Flee > 0)) o.Grub = Math.max(o.Grub, 0.5 + (0.8 - n.hunger) * 0.9);
   if (o.EatBerries > 0) o.EatBerries = Math.max(o.EatBerries, (o.Grub ?? 0) + 0.04);   // el hambre aprieta y hay fruta a mano: la come, y de paso toma agua
   // Una serpiente: si hay con quién, van todos.
-  const sn = tick >= (M.mobAt ?? 0) && n.hunger > 0.1 && !b.asleep && !b.inDen ? snakeBy(w, e, job === 'Mob' ? 9 : 6.5) : null, near = sn == null ? [] : pals.filter(x => grown(w, x) && dist(w.get(x, 'Position'), p) < 12);
+  const sn = tick >= (M.mobAt ?? 0) && n.hunger > 0.25 && !b.asleep && !b.inDen ? snakeBy(w, e, job === 'Mob' ? 9 : 6.5) : null, near = sn == null ? [] : pals.filter(x => grown(w, x) && dist(w.get(x, 'Position'), p) < 12);
   if (sn != null && adult && near.length >= 1) { o.Mob = 2.3; o.Flee = 0; o.Alert = 0; o.Hunt = 0; M.snake = sn; return; }
   // Con hambre no corre a la madriguera por uno que pasa lejos: se para, lo mira y sigue comiendo. Se les iba la quinta parte del día en corridas.
   if (o.Flee > 0 && n.hunger < 0.5 && !b.inDen) { const t = threatNear(w, e); if (!t || t.d > 6) { o.Flee = 0; o.Alert = Math.min(o.Alert ?? 0, 0.5); } }

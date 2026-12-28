@@ -289,6 +289,13 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - **Los que llegan nadando (`world/castaways.js`, `castawayDay`):** cuando a una especie grande que ya vivió en la isla le falta el macho o la hembra hace cuatro días, llega uno (o una pareja, si no queda nadie) por el mar. No mira cuántos hay, solo si pueden criar. Las criaturas chicas ya tenían lo suyo en cada archivo.
 - **El mundo sin vida (`world/lifeless.js`, `grid.lifeless`, v494):** antes de cada paso, `hushCritters` y `hushBugs` marcan cada especie como ya sembrada y como si la última de afuera acabara de llegar. **Trampa:** una especie nueva tiene que sumar sus marcas (`xxInit`, `xxIn` o `xxCame`) a las listas de ese archivo, o aparece sola en el mundo vacío. `revisar.mjs` lo comprueba con 10 días.
 - `b.noCarc` (`ai/utility.js`): la carroña a la que no pudo llegar, para no volver a intentarlo con hambre.
+- **Susto y madriguera (v498):** `holeSide` (`ai/utility.js`) deja comer al lado de su boca a los que tienen madriguera (`MINDS_OWN`) si el cazador no los mira. El susto de oídas (`job.told` en `Flee`) no se cree dos veces: el que corrió por un aviso y no vio a nadie, un rato después solo levanta la cabeza (`b.looked`, `doubt`), y con hambre tampoco corre por un grito de lejos. Correr por un aviso ajeno cuenta menos en el estrés que una persecución (`told` en `ai/vitality.js`); antes ese estrés dejaba a las conejas sin criar. `oldWarrens` (`main.js`) da a cada pareja de conejos de un mundo nuevo una madriguera ya cavada: sin ella morían casi todos en los primeros días.
+- **Gallina:** `b.noBug` (`Graze`) es el rato en que no corre bichos; antes, ocho de cada diez salidas a comer no le daban nada.
+- **Rana:** `frogRipe` y `frogDay` (`critter-life.js`) llevan la puesta de cada hembra; no pone en un lago lleno de renacuajos.
+- **Pulpo:** cada uno madura a su edad y los primeros empiezan con edades distintas; `pounce` es la caza de peces.
+- **Víbora y cobra:** `bothers` y `SLIGHT` (`ai/fight.js`) hacen raro que muerdan a un animal chico que solo pasa. La suricata que las enfrenta (`Mob`) sí se arriesga.
+- **Parientes:** `castawayDay` también trae a uno de afuera si todos los adultos que quedan son familia.
+- **Trampa al medir:** el embarazo del león (10 días) y el del alce (9) duran más que el año de 8 días. En una prueba de un año nunca se los ve parir: medí 20 días o más.
 
 ### Suricatas y tejón de la miel (`data/diggers.js`, `ai/meerkats.js`, `ai/ratel.js`, v387)
 
