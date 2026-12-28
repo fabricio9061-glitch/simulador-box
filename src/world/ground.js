@@ -2,7 +2,7 @@
 // construir, los aldeanos miran qué hay: nadie ara encima de la cueva de un oso ni levanta la casa al lado de su puerta.
 import { B } from './biomes.js';
 import { CASTLE, CASTLE_AIR, HOUSE, waterIn } from './dry-land.js';
-import { nearRock, rockMass } from '../render/mountain.js?v=567';   // la forma de la sierra (cuentas, no dibujo)
+import { nearRock, rockMass } from '../render/mountain.js?v=568';   // la forma de la sierra (cuentas, no dibujo)
 import { findPath } from '../ai/pathfinding.js';
 
 // El dibujo de la cueva ocupa 5 casillas de ancho y 3 de alto (de c.y - 2 a c.y), con la boca hacia abajo.
@@ -42,7 +42,7 @@ function homes(grid) {
   if (C && C.n === n && now >= C.at && now - C.at < 100) return C.set;
   const set = new Set(), add = (x, y) => set.add(Math.floor(y) * grid.w + Math.floor(x));
   for (const a of grid.anthills ?? []) if (!a.dead) add(a.x, a.y);
-  for (const b of grid.burrows ?? []) add(b.x, b.y);
+  for (const b of grid.burrows ?? []) if (!b.gone) { add(b.x, b.y); if (b.sp !== 'mouse') { add(b.x - 1, b.y); add(b.x + 1, b.y); } }   // el lomo es más ancho que la boca (on-den.js)
   for (const h of grid.hives ?? []) if (!h.dead && !h.kept) add(h.x, h.y);
   for (const s of grid.swallowNests ?? []) if (s.on === 'rock') add(s.x, s.y);
   for (const c of grid.critters ?? []) {

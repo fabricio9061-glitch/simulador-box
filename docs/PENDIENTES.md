@@ -15,7 +15,6 @@
 
 *A medias:*
 - **Susurros de locura y de paz:** `claude/project-thread-z02ddi`. Andan en la primera prueba.
-- **Que nada se encime (colisiones):** `claude/project-thread-mtf92g`. Casi sin probar.
 - **Los aldeanos sacan arbustos, árboles y madrigueras que molestan:** `claude/project-thread-ki15ia`.
 
 *Sin empezar, con lo averiguado en su rama:*
@@ -33,6 +32,14 @@
 - **Las moscas siguen bajando después de la v560.** Medición cortada en el día 10 u 11, una corrida por isla: 135 a 30 en la 2026, 59 a 9 en la 11 y 82 a 9 en la 777. Sin averiguar por qué. Al nacer muere 1 de cada 15, así que mirar lo demás: en esos días las que más comieron moscas fueron ranas (unas 130 por isla), golondrinas y murciélagos, y en 2026 y 777 se ahogaron unas 100. Las larvas también bajan. Se mide con `node herramientas/medir-fauna.mjs . 2026 16 /tmp/moscas.json`.
 
 ~~Nacimientos que se ven~~ (28 dic: "Los nacimientos de todos los animales parecen un simple spawn no me gusta", "Todas las criaturas mas bien"): **publicado (v548, v556 y v560)**. Cada especie se filmó naciendo a propósito; sin mirar: el nacimiento de los krill (son larvas de medio milímetro en el fondo, no se dibujan una por una) y el de hormigas, abejas y termitas, que nacen adentro del nido y salen por la puerta. En los 16 días de 2026, 11 y 777 quedaron menos moscas que antes (4, 41 y 19): se las comían recién nacidas, posadas. Se acortó ese rato y ahora muere así 1 de cada 15, pero siguen bajando (ver «Las moscas», arriba).
+
+**Que nada se encime** (28 dic: "Agregale fisicas a todo para evitar las super posiciones que todo tenga una estructura que tengan colisión"). **La versión 1, casas cavadas y algas, está publicada (v568).** Faltan dos:
+
+- **Qué mostraban sus diez capturas** (leídas por la IA, alguna puede estar mal): un búho con la rama a la altura de los ojos y no de las patas; un tucán en un hueco dibujado sobre las hojas del árbol de adelante; un árbol tapando la boca de una osera; una mata delante de una madriguera grande y otra sobre el borde de una; un erizo parado sobre el lomo de una madriguera; algas sobre una cueva que parece de pulpo; una cosa redonda y oscura (¿erizo de mar, almeja?) sobre un alga; un tiburón cruzado sobre la orilla y otros cuerpos grises uno encima del otro; y golondrinas amontonadas, con 8 viviendo en un solo nido.
+- **Versión 2, los cuerpos.** Golondrinas: la que crece se queda para siempre con el nido donde nació (`b.nest`, `swallows.js`). `keepApart` (`bodies-apart.js`) no separa a las criaturas chicas entre ellas ni a los que nadan, y nadie rodea el lomo de una madriguera (no tiene huella en `solid.js`). El tiburón (`sharkStep`, `critters.js`) mira la orilla con el centro y no con el largo del cuerpo. No cambiar cómo nadan los peces: le encanta así.
+- **Versión 3, aves en árboles.** El hueco del tucán y el loro se elige descontando los árboles de adelante (`covered`, `jungle-birds.js`) pero no se los descarta; la rama del búho sale de `limbIn` (`in-trees.js`).
+- **Para medir:** `node herramientas/encimado/servidor.cjs . 2026 9001`, y en otra consola `python3 herramientas/encimado/pedir.py 9001 "$PWD/herramientas/encimado/contar.js"`. También acepta código suelto (`__sb.simulate(300)`) o `shot archivo.png x y zoom`.
+- **Casas cavadas (v568), lo que no se probó:** un celular de verdad, una partida larga con un pueblo grande, y los hormigueros con un árbol justo al costado. Medido dos días sin aldeanos en 2026, 11 y 777: nada encimado (en la 11 con la v566, 21 cosas) y la misma cantidad de madrigueras.
 
 **Falta que el dueño conteste o mida:**
 
