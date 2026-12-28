@@ -273,6 +273,14 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - La brama es `RutPit`: deja `eth.call` en los alces que la oyen, y ellos contestan con `AnswerCall`. El apareamiento y la pelea de astas son los comunes (`Mate`, `Rut`).
 - `params.moose` marca que la isla ya los tuvo. Sin esa marca, `snowChange` (`main.js`) los trae al abrir una partida vieja con nieve.
 
+### Gorilas (`data/gorilla.js`, `ai/gorillas.js`, `render/gorilla-acts.js`, v528)
+
+- La familia usa el mismo `Brain.eth.pride` que la manada del león (`foreign` en `pride.js` mira a los dos). El que manda es `bossOf(w, pride)`; `eth.silver` dice si ya tiene el lomo plateado y cambia el dibujo.
+- Los nidos están en `grid.apeNests` (uno por animal y por noche, `apeBed` dice cuál es el suyo) y `nestsRot` los borra a los dos días y medio. Se guardan con la partida.
+- `gorillaAct` decide la pose de casi todo y se llama antes que las comunes en `rig.js`: si devuelve `undefined`, sigue el camino de siempre. Qué golpe es (manotazo, dos puños, agarre) sale de `job.next`, así sirve para el duelo, para `Charge` y `Protect` y para el simulador de peleas, sin guardar nada.
+- `params.gorilla` marca que la isla ya los tuvo; una partida vieja con selva los recibe al abrirse.
+- `herramientas/revisar.mjs` muestra cuántos hay de cada especie al empezar; mirá ese renglón después de unir ramas: si una unión de ramas duplica `populate()` en `main.js`, todas salen al doble (pasó acá).
+
 ### Leones (`data/lion.js`, `ai/lions.js`, `ai/pride.js`, v477)
 
 - La manada está en la mente de cada uno: `Brain.eth.pride`. Los machos sueltos que andan juntos comparten `eth.band`. `foreign(w, a, b)` dice si son de manadas distintas; `herd.js`, `animal-life.js`, `spoils.js`, `smell.js` y `senses.js` lo usan para que un león ajeno no cuente como compañero.
@@ -379,7 +387,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `iceRecipe` es lo que se fabrica ahí. **La primera caña va antes que la segunda lanza**: sin caña pasaban hambre.
 - `lure` es rascar el hielo: cada foca decide con su curiosidad y su miedo si viene. La que muere en el agua la trae la soga (`job.reel`); si no, el cuerpo quedaba donde nadie llega.
 - Los troncos son `critterState.drift`, se guardan y llegan de a uno.
-- **Crecer** (v527): con techo para todos, `crowdedHomes` pide otro iglú si quedan menos de dos camas de más, hay una mujer en edad de tener hijos y el depósito guarda `FED` comidas por persona. `roomForBaby` (`reproduction.js`) es lo que exige la cama libre.
+- **Crecer** (v530): con techo para todos, `crowdedHomes` pide otro iglú si quedan menos de dos camas de más, hay una mujer en edad de tener hijos y el depósito guarda `FED` comidas por persona. `roomForBaby` (`reproduction.js`) es lo que exige la cama libre.
 - **Trampa: `ctx.w` es el mundo entero; el `w` de los sistemas de cada pueblo es solo el suyo** (`scoped`). Algo que se llama desde un trabajo y recorre gente tiene que filtrar por `Home.village`: `rehome` no lo hacía y metía a los de otro pueblo en los iglús.
 - **Trampa: `iceScores` va antes de `planScores`**, para que valga la inercia; al revés, dejaban cada trabajo a los pocos pasos.
 - **Trampa: cuando un trabajo falla, `ai.js` pisa `cooldown[trabajo]` con 60 ticks.** Para esperar más, usar otra clave (`'no' + trabajo`).
@@ -622,6 +630,13 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `src/world/mutants.js` (v339): `genes.mut` (en los bichos chicos, `c.mut`) es la marca de nacimiento y se hereda; `scar` es la secuela del que estuvo muy enfermo (ve menos, puede quedar estéril). La gente no lleva marcas.
 - En el dibujo del suelo, un tono NaN deja la casilla transparente: cuidado con elevar un número negativo (así quedó un agujerito en los cráteres de la v325 a la v330).
 - `src/render/blasts.js`: lo que cae, la explosión (`grid.blasts`, en tiempo real), el temblor y las motas de noche.
+
+### La peste (v529)
+- `src/world/plague.js`: el contagio, el curso de la enfermedad y lo que piensa la gente. Vive en `Sick` (gente) y `Vital.ill` (animales) con el tipo `peste`; `disease.js` y `vitality.js` la saltean para que no la cuenten dos veces. Corre cada 20 pasos y solo si existe `grid.plague` (la cuenta del brote, se guarda; pasa a null cuando no queda nadie enfermo).
+- Los inmunes: `Immune.peste` y `Vital.imm.peste`. `disease.js` también escribe en `Immune`: tiene que sumar, no pisar el componente.
+- Un mamífero nuevo va en `FURRY`, y si cae fácil o se salva distinto, en `EASY` y `SAVES`. Las demás especies se contagian solo entre ellas.
+- `ShunSick` (`ai/jobs/plague-jobs.js`) es alejarse de un enfermo; el enfermo que se aparta usa `SickBed` con `job.apart`.
+- El cuerpo muerto de una persona puede conservar `Sick`: antes de dibujar a un enfermo hay que mirar que no sea un cuerpo.
 
 ### Fuego, lava, agua y terremoto de Divinidad (v416)
 

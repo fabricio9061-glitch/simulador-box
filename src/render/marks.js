@@ -2,7 +2,7 @@
 // así el borde, los ojos y las sombras del dibujo siguen estando.
 import { vnoise } from './noise.js';
 
-const SIDE = 96, HAIR = new Set(['lion', 'dog', 'cat', 'meerkat', 'ratel', 'aardvark', 'otter', 'seal', 'seaotter', 'polar', 'elephant', 'cow', 'sheep', 'wolf', 'bear', 'deer', 'moose', 'goat', 'boar', 'pig', 'cerdoli', 'fox', 'rabbit', 'mouse', 'jaguar', 'monkey', 'sloth', 'anteater', 'bat']), sheets = new Map();
+const SIDE = 96, HAIR = new Set(['gorilla', 'lion', 'dog', 'cat', 'meerkat', 'ratel', 'aardvark', 'otter', 'seal', 'seaotter', 'polar', 'elephant', 'cow', 'sheep', 'wolf', 'bear', 'deer', 'moose', 'goat', 'boar', 'pig', 'cerdoli', 'fox', 'rabbit', 'mouse', 'jaguar', 'monkey', 'sloth', 'anteater', 'bat']), sheets = new Map();
 // Un cuadro de manchones de un solo color. cut: cuánto del cuerpo cubre (más bajo, más).
 function sheet(col, cut, s) {
   const key = `${col}|${cut}|${s}`; let c = sheets.get(key);
@@ -15,8 +15,9 @@ function sheet(col, cut, s) {
 }
 // Qué se le ve: con qué nació, lo que le quedó y, si está muy enfermo ahora, el pelo que se le cae. null: nada.
 export function markOf(kind, mut, scar, ill) {
+  const pest = ill?.k === 'peste' && ill.sev > 0.35;
   const bald = ill?.k === 'radiacion' && ill.sev > 0.45 && HAIR.has(kind), m = mut && mut.k !== 'small' ? mut.k : null;
-  return m || bald || scar > 0 ? { m, bald, tuft: scar > 0 && !bald } : null;
+  return m || bald || pest || scar > 0 ? { m, bald, pest, tuft: scar > 0 && !bald } : null;
 }
 const skins = new WeakMap();
 // owner: de quién es el lienzo (cada animal el suyo). seed: 0 a 1, dónde le tocan las manchas.
@@ -33,6 +34,7 @@ export function marked(img, k, owner, seed = 0) {
   x.globalCompositeOperation = 'copy'; x.drawImage(img, 0, 0);
   if (k.m === 'white') pale(q => q); else if (k.m === 'dark') all('multiply', '#6a6272'); else if (k.m === 'spots') pale(q => sheet(q, 0.52, v));
   if (k.bald) { all('color', sheet('#d09a8c', 0.5, v + 5)); all('color-dodge', sheet('#4a3e3c', 0.5, v + 5)); } else if (k.tuft) pale(q => sheet(q, 0.62, v + 10));
+  if (k.pest) { all('multiply', '#d3d8bc'); all('multiply', sheet('#8a6f8c', 0.56, v + 20)); }   // pálido, con las manchas moradas de la peste
   x.globalCompositeOperation = 'destination-in'; x.drawImage(img, 0, 0);   // lo pintado afuera del cuerpo se va
   x.globalCompositeOperation = 'source-over';
   return c;

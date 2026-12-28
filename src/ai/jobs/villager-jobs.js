@@ -1,5 +1,5 @@
 // Tareas de los aldeanos: recolectar bayas, llevarlas al almacén, comer y dormir en su choza.
-import { raised } from '../../world/together.js?v=526';
+import { raised } from '../../world/together.js?v=529';
 import { GOOD_FOODS, GOOD_ONE, GOOD_COLOR, PLANTS, CROPS, REMEDY_TEXT } from '../../data/harvest.js';
 import { findHarvest, plantOf, plantIt, cropFor, remedyFor } from '../../world/harvest.js';
 import { closeIn, besideLive, bodyFood, bushFood, treeFood, spotFood } from '../reach.js';
@@ -12,8 +12,8 @@ import { SPECIES } from '../../data/species.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { fieldOwner, FARM, farmWork } from '../../world/farm.js';
 import { cutTree, plantSpot, plantTree, uprootStump } from '../../world/trees.js';
-import { dirty, planClear } from '../../world/clearing.js?v=526';
-import { penWithRoom, penOf } from '../../world/ranch.js?v=526';
+import { dirty, planClear } from '../../world/clearing.js?v=529';
+import { penWithRoom, penOf } from '../../world/ranch.js?v=529';
 import { lifeStage, displayName } from '../../entities/spawn.js';
 import { upgradeMissing, finishUpgrade } from '../../world/housing.js';
 import { potteryOut, upgradeOf } from '../../world/pottery.js';
@@ -21,7 +21,7 @@ import { BOATS, fishes, shoreSpot, seaSpot, waterNav, makeBoat, rescueStranded, 
 import { floatText as fxText, burst } from '../../core/fx.js';
 const floatText = (x, y, text, color) => fxText(x, y, text, color, 'people');   // textos de la gente: se ven con cualquier zoom
 import { childInFire } from '../utility.js';
-import { dropScrap } from '../pets.js?v=526';
+import { dropScrap } from '../pets.js?v=529';
 import { headHome, walkHome, beside, homeOf } from '../bedtime.js';
 import { dangerAt } from '../../world/danger.js';
 import { practice, pace, skill } from '../../world/skills.js';
@@ -31,18 +31,20 @@ import { dropPoint } from '../../world/stockpile.js';
 import { memorialOf } from '../../world/memorial.js';
 import { nameOf } from '../../world/family.js';
 import { patientFor, DISEASES } from '../../world/disease.js';
+import { goesApart, plagued } from '../../world/plague.js';
+import { clearSpot } from './plague-jobs.js';
 import { BREAKS, ate, moodOf } from '../../world/stress.js';
 import { factionOf } from '../../world/kingdoms.js';
 import { closeDeal, LOAD } from '../../world/trade.js';
-import { blow, swing, wrong, rageArm, rampage } from '../../world/brawl.js?v=526';
+import { blow, swing, wrong, rageArm, rampage } from '../../world/brawl.js?v=529';
 import { mindOf } from '../mind.js';
-import { RANGE, bowReady, canShoot, wantsGear, gearUp, takeNet, castNet, hasTackle, takeTackle, ROD_USES, hasKnife, wearKnife, aim, shotLands, bowOdds, arrowDamage, pullArrows } from '../../world/bow.js?v=526';
+import { RANGE, bowReady, canShoot, wantsGear, gearUp, takeNet, castNet, hasTackle, takeTackle, ROD_USES, hasKnife, wearKnife, aim, shotLands, bowOdds, arrowDamage, pullArrows } from '../../world/bow.js?v=529';
 import { nearestFire } from '../../world/fire.js';
 import { mineOre } from '../../world/ores.js';
 import { coalForge } from '../../world/coal-mine.js';
-import { digQuarry, foundNone, tookSome, stoneStock } from '../../world/quarry.js?v=526';
+import { digQuarry, foundNone, tookSome, stoneStock } from '../../world/quarry.js?v=529';
 import { HOES, hoeOf, canTill, takeHoe, returnHoe, keepMadeHoe } from '../../world/hoe.js';
-import { grabBasket, unloaded, keepBasket } from '../../world/basket.js?v=526';
+import { grabBasket, unloaded, keepBasket } from '../../world/basket.js?v=529';
 import { hiveForHarvest, honeyToTake, pestAt, stirHive } from '../../world/insects.js';
 import { die } from '../../world/critter-mind.js';
 const tileMid = (grid, i, dy = 0.4) => [i % grid.w + 0.5, ((i / grid.w) | 0) + dy];
@@ -51,16 +53,16 @@ const ONE = { axe: 'hacha', pick: 'pico', saxe: 'hacha de piedra', spick: 'pico 
 const nItem = (n, k) => `${n} ${(n === 1 && ONE[k]) || ITEM_NAMES[k] || k}`;
 const PLURAL = { hueso: 'huesos', pluma: 'plumas', abrigo: 'abrigos' };
 const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) || ITEM_NAMES[item] || item}`, ITEM_COLOR[item]);
-import { grabAt } from '../../world/encroach.js?v=526';
-import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=526';
-import { goForTool, toolStep } from './tool-trip.js?v=526';
-import { RECIPES, TOOL_FOR, toolSpeed, wearTool, wantedRecipe } from '../../world/workshops.js?v=526';
+import { grabAt } from '../../world/encroach.js?v=529';
+import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=529';
+import { goForTool, toolStep } from './tool-trip.js?v=529';
+import { RECIPES, TOOL_FOR, toolSpeed, wearTool, wantedRecipe } from '../../world/workshops.js?v=529';
 import { guardHit, nextArm, SHIELD } from '../../world/shield.js';
 import { attackOf, defenseOf, hostilesNear, GUARD_RADIUS, giveUp, yielded } from '../../world/military.js';
-import { pickUp, toss, tossLands } from '../../world/spear.js?v=526';
-import { armKind, armReach, blowNow, engage, jolt } from '../../world/melee.js?v=526';
-import { inTown, sendOff, stillFoe, struckBy, warWith } from '../../world/invaders.js?v=526';
-import { offHours } from '../../world/watch.js?v=526';
+import { pickUp, toss, tossLands } from '../../world/spear.js?v=529';
+import { armKind, armReach, blowNow, engage, jolt } from '../../world/melee.js?v=529';
+import { inTown, sendOff, stillFoe, struckBy, warWith } from '../../world/invaders.js?v=529';
+import { offHours } from '../../world/watch.js?v=529';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, finishPlan, bigKind, demand, BUILD } from '../../world/build.js';
 
 export const FOODS = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // grasa: llena mucho y no se echa a perder
@@ -390,7 +392,7 @@ import { wounded, chasedMe, handled } from '../temper.js';
 import { foodValue } from '../human-mind.js';
 import { lakeAt } from '../../world/lakes.js';
 import { treeAt } from '../../world/trees.js';
-import { REACH, sparing, willFish, catchPlan, noBite } from '../fisher-mind.js?v=526';
+import { REACH, sparing, willFish, catchPlan, noBite } from '../fisher-mind.js?v=529';
 const HAY_LOAD = 4.5;                                                    // cuánto pasto carga de una vez (en casillas de pasto)
 const tallGrass = (grid, x, y) => { let s = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (grid.inside(x + dx, y + dy)) s += grid.grass[(y + dy) * grid.w + x + dx]; return Math.min(3.5, s); };
 // Para pescar hace falta una caña (o una red). true si ya la tiene. Si no: la que haya en el almacén; y si no hay, se la hace él
@@ -1639,6 +1641,10 @@ export const VILLAGER_JOBS = {
     label: 'Enfermo, buscando cama',
     start(ctx, e, job) {
       const { w, village } = ctx, hut = w.get(e, 'Home')?.hut;
+      if (plagued(w, e) && !(village?.healers ?? []).some(h => w.has(h, 'Structure')) && goesApart(w, e, ctx.tick)) {   // con peste, y sin casa de sanación: se va a echar lejos de los suyos
+        const from = hut != null && w.has(hut, 'Structure') ? posOf(w, hut) : [w.get(e, 'Position').x, w.get(e, 'Position').y], path = clearSpot(ctx, e, [{ x: from[0], y: from[1] }], 11);
+        if (path?.length) { w.get(e, 'Mover').path = path; job.going = job.apart = true; job.bed = null; job.label = 'Se aparta para no contagiar a los suyos'; return; }
+      }
       const bed = (village?.healers ?? []).find(h => w.has(h, 'Structure')) ?? (hut != null && w.has(hut, 'Structure') ? hut : null);
       job.going = bed != null && goTo(ctx, e, ...posOf(w, bed), { adjacent: true, maxNodes: 6000 });
       job.bed = bed;
@@ -1651,7 +1657,7 @@ export const VILLAGER_JOBS = {
         if (n.energy > 0.03 && job.walk < 600) return 'RUNNING';
         job.going = false; w.get(e, 'Mover') && (w.get(e, 'Mover').path = []);
       }
-      if (!brain.asleep) { brain.asleep = true; brain.inside = !!job.going && beside(w, e, job.bed); job.label = `Enfermo de ${DISEASES[s?.kind ?? 'gripe'].name}, ${brain.inside ? job.place : 'echado al aire libre'}`; }
+      if (!brain.asleep) { brain.asleep = true; brain.inside = !!job.going && !job.apart && beside(w, e, job.bed); job.label = `Enfermo de ${DISEASES[s?.kind ?? 'gripe'].name}, ${brain.inside ? job.place : job.apart ? 'lejos para no contagiar' : 'echado al aire libre'}`; }
       if (brain.inside && !beside(w, e, job.bed)) { brain.inside = false; job.label = `Enfermo de ${DISEASES[s?.kind ?? 'gripe'].name}, echado al aire libre`; }   // el edificio ya no está
       return !s || s.severity < 0.12 || n.hunger < 0.3 ? 'DONE' : 'RUNNING';
     },

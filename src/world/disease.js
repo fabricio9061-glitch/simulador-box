@@ -7,6 +7,7 @@ import { lifeStage } from '../entities/spawn.js';
 export const DISEASES = {
   gripe: { name: 'gripe', grow: 0.12, rest: 0.45, damage: 0.45, contagious: true },
   infeccion: { name: 'infección', grow: 0.25, rest: 0.32, damage: 0.6, contagious: false },
+  peste: { name: 'peste', grow: 0, rest: 0, damage: 0, contagious: true },   // la manda quien juega: cómo se contagia y cómo sigue está en plague.js
   radiacion: { name: 'radiación', grow: -0.06, rest: 0.2, damage: 0.5, contagious: false },   // empeora solo mientras sigue ahí: de la tierra que deja la bomba gigante (radiation.js)
 };
 const BITES = ['lobo', 'oso', 'zorro'], STEP = 20, DT = STEP / TICKS_PER_DAY;
@@ -28,11 +29,11 @@ export function diseaseSystem(w, village, rng, tick) {
     if (h.seenHp != null && h.hp < h.seenHp - 1 && BITES.includes(h.cause) && rng() < 0.15) infect(w, e, 'infeccion', tick, village, 0.25);   // mordida
     h.seenHp = h.hp;
     const s = w.get(e, 'Sick');
-    if (!s) continue;
+    if (!s || s.kind === 'peste') continue;
     const d = DISEASES[s.kind], n = w.get(e, 'Needs'), resting = w.get(e, 'Brain')?.asleep;
     if (tick < s.treatedUntil) s.severity -= 0.7 * DT;                                     // tratado: mejora rápido
     else s.severity += (d.grow + (n.hunger < 0.2 ? 0.2 : 0) - (resting && n.hunger > 0.25 ? d.rest : 0)) * DT;
-    if (s.severity <= 0) { w.remove(e, 'Sick'); w.add(e, 'Immune', { until: tick + 8 * TICKS_PER_DAY }); continue; }
+    if (s.severity <= 0) { w.remove(e, 'Sick'); w.add(e, 'Immune', { ...w.get(e, 'Immune'), until: tick + 8 * TICKS_PER_DAY }); continue; }
     s.severity = Math.min(1, s.severity);
     const bad = Math.max(0, s.severity - 0.35) / 0.65;                                    // leve no daña; grave, sí
     if (bad > 0 && h.hp > 0) { h.hp -= h.max * d.damage * bad * DT; if (h.hp <= 0 || bad > 0.4) h.cause = d.name; }
@@ -75,7 +76,7 @@ export function patientFor(w, healer, tick) {
   for (const e of w.query('Sick', 'Health')) {
     const s = w.get(e, 'Sick');
     if (e === healer || s.treatedUntil > tick || (s.doctor != null && s.doctor !== healer && w.has(s.doctor, 'Healer'))) continue;
-    const urgency = s.severity + (s.kind === 'infeccion' ? 0.3 : 0);
+    const urgency = s.severity + (s.kind === 'infeccion' || s.kind === 'peste' ? 0.3 : 0);
     if (urgency > bs) { bs = urgency; best = e; }
   }
   return best;

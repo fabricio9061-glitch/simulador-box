@@ -46,10 +46,12 @@ const DT = STEP / TICKS_PER_DAY;                          // en días
 export const ILLS = {
   sarna: { name: 'sarna', sp: ['lion', 'dog', 'cat', 'ratel', 'aardvark', 'otter', 'fox', 'wolf', 'bear', 'boar', 'cerdoli'], r: 1.4, touch: 0.03, wild: 0.004, grow: 0.07, heal: 0.1, dmg: 0.06, imm: 25, itch: true, hunger: 1.25,
     sev: { fox: 1.4, wolf: 1, bear: 0.7, boar: 0.8, cerdoli: 0.8} },
-  fiebre: { name: 'tos y fiebre', sp: ['cow', 'elephant', 'sheep', 'goat', 'deer', 'moose', 'pig', 'cerdoli', 'boar', 'chicken'], r: 2.2, touch: 0.005, wild: 0.0015, grow: 0.22, heal: 0.3, dmg: 0.22, imm: 20, cough: true, hunger: 1.1 },
+  fiebre: { name: 'tos y fiebre', sp: ['cow', 'gorilla', 'elephant', 'sheep', 'goat', 'deer', 'moose', 'pig', 'cerdoli', 'boar', 'chicken'], r: 2.2, touch: 0.005, wild: 0.0015, grow: 0.22, heal: 0.3, dmg: 0.22, imm: 20, cough: true, hunger: 1.1 },
   mixo: { name: 'mixomatosis', sp: ['rabbit'], r: 1.2, touch: 0.015, wild: 0.0008, grow: 0.16, heal: 0.12, dmg: 0.3, imm: 60, blind: true, hunger: 1.1,
     bite: { r: 7, odds: 0.0012 } },   // además la llevan de un conejo a otro los mosquitos y las pulgas, que pican al enfermo y después al sano (Fenner, Day y Woodroofe, 1956): donde hay muchos juntos corre sola, y donde hay pocos se apaga. Con frío no pican
   infeccion: { name: 'infección', sp: null, r: 0, touch: 0, wild: 0, grow: 0.22, heal: 0.26, dmg: 0.35, imm: 6, hunger: 1.15 },
+  // La peste la manda quien juega (world/plague.js): de ahí sale cómo se contagia, cómo sigue y cuánto daño hace.
+  peste: { name: 'peste', sp: null, r: 0, touch: 0, wild: 0, grow: 0, heal: 0, dmg: 0, imm: 9999, hunger: 1.1 },
   // Radiación: no se contagia ni sale sola. La agarra el que juntó mucha dosis en la tierra que dejó la bomba gigante (radiation.js):
   //   vómitos, debilidad y se cae el pelo. Lejos de ahí se cura despacio; si se queda, no.
   radiacion: { name: 'radiación', sp: null, r: 0, touch: 0, wild: 0, grow: 0.02, heal: 0.2, dmg: 0.4, imm: 0, weak: true, hunger: 1.1 },
@@ -78,7 +80,7 @@ export const ILLS = {
 // El jaguar también se agarra la sarna (como los felinos de verdad, aunque menos que el zorro).
 ILLS.sarna.sp.push('jaguar', 'seal'); ILLS.sarna.sev.jaguar = 0.8; ILLS.sarna.sev.seal = 0.7;
 // Lo que no deja una pata lastimada (lo demás —mordidas, cornadas, garras, lanzas— sí).
-const NO_WOUND = new Set(['hambre', 'sed', 'serpiente', 'culebra', 'víbora cornuda', 'cobra', 'boa', 'escorpión', 'fuego', 'vejez', 'picaduras', 'frío', 'agotamiento', 'tos y fiebre', 'sarna', 'mixomatosis', 'infección', 'radiación', 'explosión']);
+const NO_WOUND = new Set(['hambre', 'sed', 'serpiente', 'culebra', 'víbora cornuda', 'cobra', 'boa', 'escorpión', 'fuego', 'vejez', 'picaduras', 'frío', 'agotamiento', 'tos y fiebre', 'sarna', 'mixomatosis', 'infección', 'peste', 'radiación', 'explosión']);
 const LEGS = ['trasera lejana', 'trasera', 'delantera lejana', 'delantera'];
 // La parte lastimada, en palabras: la pata (los de cuatro patas), el ala (las aves y los murciélagos) o una aleta.
 const limbOf = j => j.limb === 'ala' ? `el ala ${j.leg % 2 ? 'derecha' : 'izquierda'}` : j.limb === 'aleta' ? 'una aleta' : `la pata ${LEGS[j.leg]}`;
@@ -211,7 +213,7 @@ function bodyStep(w, e, v, s, tick) {
   }
   // ---- enfermedad: empeora o se cura ----
   let dmg = 0;
-  if (v.ill) {
+  if (v.ill?.k === 'peste') { /* plague.js */ } else if (v.ill) {
     const d = ILLS[v.ill.k];
     const cond = clamp((s.cond - 0.25) / 0.6, 0, 1) * (1 - 0.6 * v.chronic) * (1 - 0.4 * senescence(w, e));   // bien comido y tranquilo se defiende mejor
     const k = d.sev?.[s.id] ?? 1;
@@ -281,7 +283,7 @@ const FINS = new Set(['pfish', 'shark', 'whale', 'orca', 'tadpole', 'turtle']);
 // De sangre caliente y sin cueva ni sur: sienten el frío de una nevada a la intemperie.
 const WARM = new Set(['seal', 'seaotter', 'penguin', 'polar', 'parrot', 'toucan', 'sloth', 'duck', 'owl', 'eagle', 'vulture', 'heron', 'swallow', 'monkey', 'jaguar', 'anteater']);
 export const hasBody = c => !!c && !c.gone && c.e != null && !!c._H && !NO_BODY.has(c.k);
-function critterVital(w, c, tick) {
+export function critterVital(w, c, tick) {
   let v = c.vt;
   if (!v) {
     v = { stress: 0, chronic: 0, why: null, injury: null, ill: null, imm: {}, hpSeen: c._H.hp, at: tick };
@@ -420,10 +422,12 @@ export function vitalThought(w, e, tick, fem) {
     if (job === 'Convalesce') return k === 'sarna' ? `Me pica todo y se me cae el pelo. Me aparto a un lugar tranquilo a rascarme.`
       : k === 'mixo' ? 'Tengo los ojos hinchados, casi no veo. Me quedo quieto en un rincón.'
       : k === 'infeccion' ? 'La herida se me infectó: tengo fiebre. Me echo lejos de los demás.'
+      : k === 'peste' ? 'Ardo de fiebre y no quiero que nadie se me acerque. Me echo aparte.'
       : k === 'radiacion' ? 'Me siento muy mal desde que estuve en esa tierra gris. Me echo a descansar.'
       : `Tengo fiebre y tos, no tengo hambre. Me aparto de los demás a descansar.`;
     if (k === 'sarna') return v.ill.sev > 0.6 ? `La sarna me tiene ${a('flaco', 'flaca')} y sin fuerzas. Ya ni miedo tengo.` : 'Me pica todo. No paro de rascarme.';
     if (k === 'radiacion') return v.ill.sev > 0.6 ? 'Vomito, se me cae el pelo y no me dan las patas.' : 'Tengo náuseas. Esa tierra gris me hizo mal.';
+    if (k === 'peste') return v.ill.won === 1 ? 'La fiebre me está bajando. Creo que de esta salgo.' : v.ill.sev > 0.6 ? 'Tengo bultos en el cuello y me arde todo. No me dan las patas.' : 'Me siento raro: tengo fiebre y me duele todo.';
     if (k === 'mixo') return 'Veo borroso, se me hinchan los ojos.';
     if (k === 'botulismo') return v.ill.sev > 0.5 ? 'No puedo levantar el cuello ni abrir las alas. Me quedo flotando en la orilla.' : 'Siento las alas flojas y pesadas.';
     if (k === 'gripe') return v.ill.sev > 0.5 ? 'Me da vueltas la cabeza, no puedo volar derecho.' : 'Estoy medio decaído, estornudo.';
@@ -451,8 +455,9 @@ export function vitalText(w, e, tick) {
     const d = ILLS[v.ill.k], days = Math.max(0, Math.floor((tick - v.ill.at) / TICKS_PER_DAY));
     out.push(`${a('Enfermo', 'Enferma')} de ${d.name} (${Math.round(v.ill.sev * 100)}%) hace ${days === 0 ? 'menos de un día' : days === 1 ? '1 día' : `${days} días`}${d.itch ? ': le pica, se rasca y se le cae el pelo' : d.blind ? ': los ojos hinchados, ve poco' : d.weak ? ': se le aflojan el cuello y las alas, casi no se mueve' : d.skin ? ': tiene la piel lastimada' : d.fever ? ': tiene fiebre y la piel amarilla' : d.cough ? ': tose, tiene fiebre' : ''}. Come poco, se aparta de los suyos y descansa.`);
   }
-  const imm = Object.entries(v?.imm ?? {}).filter(([, t]) => t > tick).map(([k]) => ILLS[k].name);
+  const imm = Object.entries(v?.imm ?? {}).filter(([k, t]) => t > tick && k !== 'peste').map(([k]) => ILLS[k].name);
   if (imm.length) out.push(`Ya tuvo ${imm.join(' y ')}: por un tiempo no se le pega.`);
+  if (v?.imm?.peste > tick) out.push('Se salvó de la peste: no se la agarra nunca más.');
   if (v && v.chronic > 0.5) out.push(`Viene muy ${a('estresado', 'estresada')} estos días (${v.why ?? 'muchos sustos'}): no entra en celo, vigila más y come menos.`);
   if (old > 0.05) out.push(old > 0.6 ? `Muy ${a('viejo', 'vieja')}: camina lento, ve y oye menos, se cansa enseguida${fem ? ' y ya no cría' : ''}.${w.has(e, 'Brain') ? ` Sabe mucho: los suyos ${a('lo', 'la')} siguen al agua cuando no saben dónde hay.` : ''}` : `Se está poniendo ${a('viejo', 'vieja')}: un poco más lento y se cansa antes.`);
   return out.join(' ');

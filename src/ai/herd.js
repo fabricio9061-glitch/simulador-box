@@ -25,7 +25,8 @@ import { mindOf, strength } from './mind.js';
 import { senescence, vitalOf } from './vitality.js';
 import { ethologyText } from './ethology.js';
 import { meerkatText } from './meerkats.js';
-import { lionText } from './lions.js?v=526';
+import { lionText } from './lions.js?v=529';
+import { gorillaText } from './gorillas.js?v=529';
 import { foreign, prideOf } from './pride.js';
 import { encounter, view, standing, metRecently, winsText } from './rank.js';
 import { kindred } from '../data/cerdoli.js';
@@ -45,7 +46,8 @@ export function rankOf(w, e) {
   let r = (g?.size ?? 1) * (0.6 + 0.4 * h.hp / h.max) * (1 - 0.5 * sen) * (1 - 0.45 * (v?.injury?.sev ?? 0)) * (1 - 0.35 * (v?.ill?.sev ?? 0));
   if (MATRIARCH.has(id)) r *= 1 + 0.8 * Math.min(1, a.ticks / a.max / 0.6);
   if (id === 'chicken' && male) r *= 1.6;
-  if (male && (id === 'deer' || id === 'moose' || id === 'goat' || id === 'boar' || id === 'cerdoli' || id === 'elephant')) r *= 1.25;   // astas, cuernos y colmillos
+  if (male && (id === 'deer' || id === 'moose' || id === 'goat' || id === 'boar' || id === 'cerdoli' || id === 'elephant')) r *= 1.25;
+  if (male && id === 'gorilla') r *= 1.8;                                 // pesa el doble que ella   // astas, cuernos y colmillos
   return r;
 }
 // Cuánto sabe del lugar: las aguadas y los pastos que recuerda (cada uno, lo que vivió; los viejos, más y más lejos).
@@ -64,7 +66,7 @@ export function groupOf(w, e, r = 10) {
 }
 // Dos del mismo grupo se cruzan comiendo o en el mismo lugar: cada uno decide si cede o se mide (ai/rank.js).
 // Cada 20 ticks, de a pares. Devuelve una noticia si el de abajo le ganó el lugar al que mandaba.
-const STYLE = { lion: '¡Rroaar!', meerkat: '¡Empujón!', chicken: '¡Pic!', cow: '¡Cabezazo!', elephant: '¡Empujón!', goat: '¡Topetazo!', sheep: '¡Topetazo!', deer: '¡Choque de astas!', moose: '¡Choque de astas!', boar: '¡Empujón!', pig: '¡Empujón!', cerdoli: '¡Empujón!', wolf: '¡Grrr!', rabbit: '¡Pum!', mouse: '¡Iii!' };
+const STYLE = { gorilla: '¡Uogh!', lion: '¡Rroaar!', meerkat: '¡Empujón!', chicken: '¡Pic!', cow: '¡Cabezazo!', elephant: '¡Empujón!', goat: '¡Topetazo!', sheep: '¡Topetazo!', deer: '¡Choque de astas!', moose: '¡Choque de astas!', boar: '¡Empujón!', pig: '¡Empujón!', cerdoli: '¡Empujón!', wolf: '¡Grrr!', rabbit: '¡Pum!', mouse: '¡Iii!' };
 const BUSY = new Set(['Graze', 'Root', 'EatBerries', 'Drink', 'Loaf', 'Wander', 'Regroup']);
 export function rankSystem(w, tick, floatText) {
   if (tick % 20 !== 7) return null;
@@ -92,7 +94,7 @@ export function rankSystem(w, tick, floatText) {
       const r = encounter(A, B, tick, a * 31 + b);
       if (!r) continue;
       const L = w.get(r.lose.key, 'Brain');
-      L.yieldFrom = { e: r.win.key, until: tick + 120 };                // se aparta de ese
+      L.yieldFrom = { e: r.win.key, until: tick + 120, hit: r.kind === 'pelea' ? tick : 0 };                // se aparta de ese
       if (r.kind === 'pelea') {
         const q = w.get(r.win.key, 'Position'); floatText?.(q.x, q.y - 1.1, STYLE[id] ?? '¡Ey!', '#f0d080');
         const v = w.get(r.lose.key, 'Vital'); if (v) { v.stress = Math.min(1, v.stress + 0.15); v.why = 'perdió una pelea con uno de los suyos'; }
@@ -112,6 +114,7 @@ function trust(w, e, o, id, tick, me) {
     if (extra <= 0.3 || old <= me) return 0;                             // si sabe lo mismo que ella, no la necesita
     return extra * (w.get(e, 'Brain').water ? 1 : 2) + old + (v < 0 ? -v * 0.3 : 0);   // sin aguada propia (o se le secó), la sigue más
   }
+  if (id === 'gorilla') return w.get(o, 'Sex')?.sex === 'M' && (w.get(e, 'Sex')?.sex === 'F' || old > me) ? 2 + old : 0;   // todos, al lomo plateado
   if (id === 'chicken') return w.get(o, 'Sex')?.sex === 'M' && w.get(e, 'Sex')?.sex === 'F' ? 2 : v < -0.1 ? -v : 0;   // la gallina, al gallo
   return v < -0.1 ? -v : 0;                                              // al que le gana
 }
@@ -132,25 +135,25 @@ export function rankText(w, e, tick) {
   leaderOf(w, e, tick);
   const L = w.get(e, 'Brain').lead, fem = w.get(e, 'Sex')?.sex === 'F', id = w.get(e, 'Species').id;
   if (!L || L.n < 2) return '';
-  const flock = sp.roosts || sp.eggs ? 'la bandada' : 'la manada', who = L.e != null ? (w.get(L.e, 'Sex')?.sex === 'F' ? 'a una hembra' : 'a un macho') : '';
+  const flock = id === 'gorilla' ? 'la familia' : sp.roosts || sp.eggs ? 'la bandada' : 'la manada', who = L.e != null ? (w.get(L.e, 'Sex')?.sex === 'F' ? 'a una hembra' : 'a un macho') : '';
   const knows = L.s?.known ? `${L.n - 1 === 1 ? 'Con el único que tiene cerca' : `De los ${L.n - 1} que tiene cerca`}: ${winsText(L.s, fem)}` : 'Todavía no se midió con los de su grupo';
   const top = L.s?.known >= 2 && L.s.above === 0;
   const follows = id === 'deer' ? 'Los ciervos no tienen jefe: se mueven cuando la mayoría del grupo se pone en marcha.'
     : L.e != null ? (id === 'wolf' && isParent(w, e, L.e) ? `Sigue a ${w.get(L.e, 'Sex')?.sex === 'F' ? 'su madre' : 'su padre'}: la manada es su familia.`
-      : MATRIARCH.has(id) ? (w.get(L.e, 'Sex')?.sex === 'F' ? `Sigue a una más vieja que conoce aguadas y pastos que ${fem ? 'ella' : 'él'} no.` : `Sigue a uno más viejo que conoce aguadas y pastos que ${fem ? 'ella' : 'él'} no.`) : `Sigue ${who} que le gana.`)
+      : id === 'gorilla' ? 'Sigue al macho de lomo plateado.' : MATRIARCH.has(id) ? (w.get(L.e, 'Sex')?.sex === 'F' ? `Sigue a una más vieja que conoce aguadas y pastos que ${fem ? 'ella' : 'él'} no.` : `Sigue a uno más viejo que conoce aguadas y pastos que ${fem ? 'ella' : 'él'} no.`) : `Sigue ${who} que le gana.`)
     : top ? `Nadie de ${flock} le gana: ${fem ? 'ella' : 'él'} va adelante y los otros le dejan el mejor lugar.` : 'No sigue a nadie en especial.';
   return `${knows}. ${follows}`;
 }
 // Para la ficha: su lugar en la manada, y cómo le fue buscando pareja.
 export function socialText(w, e, tick) {
-  const b = w.get(e, 'Brain'), out = [], r = rankText(w, e, tick), et = [ethologyText(w, e, tick), meerkatText(w, e), lionText(w, e, tick)].filter(Boolean).join(' ');
+  const b = w.get(e, 'Brain'), out = [], r = rankText(w, e, tick), et = [ethologyText(w, e, tick), meerkatText(w, e), lionText(w, e, tick), gorillaText(w, e, tick)].filter(Boolean).join(' ');
   if (r) out.push(r);
   if (et) out.push(et);
   const tp = temperText(w, e, tick); if (tp) out.push(`${tp}.`);
   if (b?.rutWins) out.push(`Ganó ${b.rutWins === 1 ? 'una pelea' : b.rutWins + ' peleas'} por las hembras.`);
   if (b?.rejected && tick - b.rejected.at < TICKS_PER_DAY * 2)
     out.push(b.rejected.why === 'pariente' ? 'Hace poco una hembra lo rechazó: era de su familia, y no se cruzan entre parientes.'
-      : b.rejected.why === 'ajeno' ? 'Hace poco una leona lo rechazó: no es de su manada.'
+      : b.rejected.why === 'ajeno' ? w.get(e, 'Species').id === 'gorilla' ? 'Hace poco una hembra lo rechazó: es de otra familia.' : 'Hace poco una leona lo rechazó: no es de su manada.'
       : b.rejected.why === 'flojo' ? 'Hace poco una hembra lo rechazó: lo vio flaco o débil, y busca uno más fuerte.' : 'Hace poco una hembra lo rechazó.');
   return out.join(' ');
 }
@@ -185,7 +188,7 @@ export function disperseSpot(ctx, e, x, y) {
   if (b.left || w.has(e, 'Livestock') || lifeStage(w, e) !== 'adult' || a.ticks > sp.adultDays * TICKS_PER_DAY * 2.5) return null;
   leaderOf(w, e, tick);
   const L = b.lead;
-  if (id === 'lion') return null;                                         // el león se va de otra manera, con sus hermanos (ai/lions.js)
+  if (id === 'lion' || id === 'gorilla') return null;                                         // el león se va de otra manera, con sus hermanos (ai/lions.js), y el gorila también (ai/gorillas.js)
   if (id === 'meerkat') { if (w.get(e, 'Sex')?.sex !== 'M' || rng() > 0.04) return null; b.warren = null; }   // el macho grande se va a buscar otro grupo, donde no sean todos sus parientes
   else if (id === 'elephant') { if (w.get(e, 'Sex')?.sex !== 'M' || rng() > 0.08) return null; }   // el macho siempre se va al hacerse grande; las hembras se quedan con la madre toda la vida
   else if (sp.pack) { if (!L || L.e == null || !isParent(w, e, L.e) || rng() > 0.04) return null; }

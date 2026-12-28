@@ -139,6 +139,15 @@ export const GOD_ART = {
     for (const [x, y] of [[8, 20], [30, 19], [13, 26], [27, 26]]) for (let j = 0; j < 5; j++) p.dot(x + j * (x > 20 ? 1 : -1) * 0.9, y + (j % 2 ? 1 : 0), DIRT, 1.4);
     for (const [x, y, r] of [[13, 9, 2.4], [24, 5, 3], [31, 11, 1.8], [18, 12, 1.5]]) limb(p, ROCK, x, y, x, y, r, r, 3.2);
   },
+  plague(p, { clod }) {                                                    // una calavera en una nube de aire malo, sobre la tierra enferma
+    const MIASMA = hx('3e4630 5c6638 7e8a40 a2ac52 c6cc78 e4e6a8'), BONE = hx('6a6250 978d74 c4bb9c e6dfc4 fbf7e6');
+    clod(p, SICK, { cy: 33, ry: 4.8, deep: 3 });
+    for (const [x, y, r, t] of [[8, 24, 4.6, 1.2], [32, 23, 5, 1], [12, 11, 5.4, 2.2], [29, 10, 5.6, 1.8], [20, 27, 6, 1.6], [20, 7, 5, 2.6], [6, 16, 3.6, 1.8], [34, 16, 3.4, 1.4]]) p.each((X, Y) => { const u = (X + 0.5 - x) / r, v = (Y + 0.5 - y) / r, d = Math.hypot(u, v) + (vnoise(X / 2, Y / 2, 9) - 0.5) * 0.35; return d < 1 ? [MIASMA, t - u * 0.9 - v * 1.3] : null; });
+    limb(p, BONE, 16, 22, 24, 22, 3.2, 3.2, 2.4);
+    p.each((X, Y) => { const u = (X + 0.5 - 20) / 9, v = (Y + 0.5 - 15) / 8, d = Math.hypot(u, v); return d < 1 ? [BONE, 3.5 - u * 1.2 - v * 1 - (d > 0.8 && u > 0 ? 0.8 : 0)] : null; });
+    for (const x of [16.4, 23.6]) p.each((X, Y) => (Math.hypot((X + 0.5 - x) / 2.5, (Y + 0.5 - 16) / 2.7) < 1 ? [DIRT, Y < 15 ? 0 : 1] : null));
+    for (const [x, y] of [[19, 20], [20, 19], [20, 20], [17, 24], [20, 24], [23, 24], [17, 23], [20, 23], [23, 23]]) p.dot(x, y, DIRT, 1);
+  },
   dynamite(p, { clod }) {
     clod(p, undefined, { cy: 32, ry: 5, deep: 3 });
     for (const [x, t] of [[13, 2.4], [25, 2], [19, 3.2]]) { limb(p, RED, x, 15, x, 30, 3.4, 3.4, t); limb(p, PAPER, x, 14, x, 14.4, 2.7, 2.7, 2.4); }

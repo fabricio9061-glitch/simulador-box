@@ -4,7 +4,7 @@
 // anda perdido; la salud es una cosa que se reconoce (termómetro, bicho verde, trébol, cruz de hojas, venda).
 // Luz de arriba a la izquierda y borde del color de cada parte, nunca negro.
 // Un estado nuevo: su dibujo en ART (hasta 13x13, sin el borde, que se pone solo) y quién lo lleva, en statesOf.
-import { hueShadeHex } from './pixel-light.js?v=526';
+import { hueShadeHex } from './pixel-light.js?v=529';
 
 const PAL = {
   // nube: gris, azul y roja, de la sombra a la luz
@@ -43,6 +43,8 @@ const ART = {
     ['........uu.', '.......uvts', '......uxvs.', '.....uxvs..', '....uxvs...', '...uxvs....', '..uxvs.....', '.uxvvs.....', '.uvvVs.....', '..sss......']],
   infeccion: [380, ['....I.....', '.I..J..H..', '..JJJII...', '..JIIIIH..', 'IIIKIIKHHG', '..IIIIHH..', '..IHKKHG..', '...HHGG...', '.H..G..G..', '....G.....'],
     ['..........', '..I.J.H...', '..JJJIIH..', '.JJIIIIHH.', '.IIKIIKHG.', '.IIIIIHHG.', '..IHKKHG..', '..HHHGG...', '..H.G.G...', '..........']],
+  peste: [560, ['..ttuuut..', '.tuuuuuut.', 'tuuuuuuuts', 'tuKKuKKuts', 'tuKKuKKuts', '.tuuKuuts.', '..tuuuts..', '..uKuKus..', '..tststs..'],
+    ['..ttuuut..', '.tuuuuuut.', 'tuuuuuuuts', 'tuKKuKKuts', 'tuKIuIKuts', '.tuuKuuts.', '..tuuuts..', '..uKuKus..', '..tststs..']],
   radiacion: [520, ['.....CCC.....', '...CCCCBBB...', '..CDCCBBBDB..', '.CDDDBBBDDDB.', '.DDDDBBBDDDD.', 'CDDDDBDBDDDDA', 'CDDDDDDDDDDDA', 'CBBBBBDBBAAAA', '.BBBBDDDAAAA.', '.BBBBDDDAAAA.', '..BBDDDDDAA..', '...BDDDDDA...', '.....AAA.....'],
     ['.....www.....', '...wwwwCCC...', '..wDwwCCCDC..', '.wDDDCCCDDDC.', '.DDDDCCCDDDD.', 'wDDDDCDCDDDDB', 'wDDDDDDDDDDDB', 'wCCCCCDCCBBBB', '.CCCCDDDBBBB.', '.CCCCDDDBBBB.', '..CCDDDDDBB..', '...CDDDDDB...', '.....BBB.....']],
   tratado: [600, ['...uuuu...', '.uuuJJutt.', '.uuuJIttt.', 'uuuuJItttt', 'uJJJIIIHHt', 'uIIIIHHGGs', 'uuttIHttts', '.uttHGtts.', '.tttHGtss.', '...ssss...']],
@@ -100,6 +102,7 @@ export function statesOf(sick, mood, tick) {
 // Para la ficha: el mismo dibujo, centrado en 16x16.
 const urls = new Map();
 export function stateURL(k) {
+  if (!ART[k]) k = 'infeccion';
   if (!urls.has(k)) { const c = document.createElement('canvas'), i = framesOf(k)[0]; c.width = c.height = 16; c.getContext('2d').drawImage(i, (16 - i.width) >> 1, (16 - i.height) >> 1); urls.set(k, c.toDataURL()); }
   return urls.get(k);
 }
