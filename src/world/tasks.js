@@ -16,6 +16,7 @@ import { hoesIn } from './hoe.js';
 import { vowOf } from './together.js?v=566';
 import { stoneStock, ironStock, noneLeft } from './quarry.js?v=566';
 import { clutterIn } from './clearing.js?v=566';
+import { bothersIn } from './in-the-way.js?v=566';
 import { pensOf } from './ranch.js?v=566';
 
 export const TASKS = {
@@ -74,6 +75,7 @@ function needs(w, grid, v, tick) {
 export function tasksSystem(w, grid, v, tick) {
   if (tick % 200 || !v.center) return;
   v.coreR = coreRadius(w, v); [v.stumps, v.clutterBlock, v.clutterWorks] = clutterIn(w, grid, v);   // lo que hay que despejar (árboles, tocones, arbustos)
+  v.bothers = bothersIn(w, grid, v, tick);                      // lo que estorba sin frenar nada: cada uno decide (in-the-way.js)
   v.orchardPlan = !v.rooted ? null : orchardPlan(grid, v, v.storage != null ? w.get(v.storage, 'Inventory') : null, [...w.query('Person')].length, tick);   // qué frutal o qué mata conviene plantar (world/harvest.js)
   const adults = [];
   for (const e of w.query('Person', 'Brain')) {
