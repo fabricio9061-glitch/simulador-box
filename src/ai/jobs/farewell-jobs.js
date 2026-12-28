@@ -58,7 +58,7 @@ export const FAREWELL_JOBS = {
     },
     step(ctx, e, job) {
       const { w } = ctx;
-      if (!job.ok) return 'FAIL';
+      if (!job.ok || w.has(job.dead, 'Health')) return 'FAIL';           // volvió: ya no hay a quién llorar (world/revive.js)
       if (walking(ctx, e) && ++job.t < 400) { if (job.k === 'pena' && far(w, e, job.x, w.get(job.dead, 'Position')?.y ?? 0) < 1.1) w.get(e, 'Mover').path.length = 0; else return 'RUNNING'; }
       w.get(e, 'Mover').run = false; job.act = job.act0; face(w, e, job.x);
       return --job.left > 0 ? 'RUNNING' : 'DONE';

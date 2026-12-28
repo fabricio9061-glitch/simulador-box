@@ -9,8 +9,8 @@
 // Lo que aprende cada una queda en ella (c.nut, c.pals, c.told...), con la partida.
 import { afraid, kidThought } from '../world/croc-kids.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { SNAKES } from '../data/snake-kinds.js?v=544';
-import { freezing, heatSay, isCold } from '../world/cold-blood.js?v=544';
+import { SNAKES } from '../data/snake-kinds.js?v=545';
+import { freezing, heatSay, isCold } from '../world/cold-blood.js?v=545';
 import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
 import { fed } from '../world/vitals.js';

@@ -2,11 +2,11 @@
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
 import { good, luckOf } from '../../world/luck.js';
 import { GOOD_NAMES } from '../../data/harvest.js';
-import { isSnake } from '../../data/snake-kinds.js?v=544';
+import { isSnake } from '../../data/snake-kinds.js?v=545';
 import { fruitFor, pickings, biteFruit, fruitName, juicy } from '../forage.js';
 import { openWay } from '../../world/height.js';
 import { nearestBurrow } from '../../world/burrows.js';
-import { unwelcome, notToSleep } from '../lodgers.js?v=544';
+import { unwelcome, notToSleep } from '../lodgers.js?v=545';
 import { WARREN_JOBS, burrowById, hideable, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
 // Las tareas de la madriguera viven en world/warren.js; acá se enganchan (se buscan al usarlas, no al cargar).
 const WJ = (k, label) => ({ label, start: (...a) => WARREN_JOBS[k].start?.(...a), step: (...a) => WARREN_JOBS[k].step(...a), end: (...a) => WARREN_JOBS[k].end?.(...a) });
@@ -18,10 +18,10 @@ import { ateCrop, attacked } from '../../world/den-trouble.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
-import { squeeze } from '../snakes.js?v=544';
-import { apeBed } from '../gorillas.js?v=544';
-import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=544';
-import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=544';
+import { squeeze } from '../snakes.js?v=545';
+import { apeBed } from '../gorillas.js?v=545';
+import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=545';
+import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=545';
 import { canBreed, conceive, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
@@ -61,7 +61,7 @@ import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, b
 import { HASTY, thirstDare } from '../dare.js';
 import { crossable, kindred } from '../../data/cerdoli.js';
 import { alonePlace, soloWish, LONER } from '../temper.js';
-import { engage, jolt } from '../../world/melee.js?v=544';
+import { engage, jolt } from '../../world/melee.js?v=545';
 // Lo que comen los del norte donde casi no hay pasto: el reno escarba con la mano para llegar al liquen, la liebre roe ramitas.
 const SNOW_FARE = { moose: 'Escarba la nieve y come ramitas tapadas', rabbit: 'Roe ramitas y brotes entre la nieve' };
 
@@ -488,7 +488,7 @@ export const JOBS = {
       const { w, grid } = ctx, p = w.get(e, 'Position'), f = fireNear(grid, p.x, p.y, 8);
       if (f < 0) { job.ok = false; return; }
       const g = gale(grid, p.x, p.y, 9);
-      job.label = g ? g.k === 'cae' ? '¡Algo cae del cielo!' : g.k === 'terremoto' ? '¡Tiembla la tierra!' : g.k ? `¡Huyendo ${g.k === 'meteorito' ? 'del meteorito' : 'de la explosión'}!` : g.bolt ? '¡Huyendo del rayo!' : '¡Huyendo del tornado!' : null;
+      job.label = g ? g.k === 'cae' ? '¡Algo cae del cielo!' : g.k === 'terremoto' ? '¡Tiembla la tierra!' : g.k === 'revivir' ? '¡Huyendo de la luz!' : g.k ? `¡Huyendo ${g.k === 'meteorito' ? 'del meteorito' : 'de la explosión'}!` : g.bolt ? '¡Huyendo del rayo!' : '¡Huyendo del tornado!' : null;
       const [x, y] = tileOf(p), path = escapePath(grid, x, y, (tx, ty) => { const q = fireNear(grid, tx + 0.5, ty + 0.5, 6); return q < 0 ? 6 : Math.hypot(q % grid.w - tx, ((q / grid.w) | 0) - ty); }, { gates: w.get(e, 'Mover').gates ?? !!SPECIES[w.get(e, 'Species').id].opensGates });
       w.get(e, 'Brain').hes = null;                                      // con el fuego encima no se duda
       job.ok = !!path; job.n = flames(grid, path);               // cuántas llamas tiene que cruzar sí o sí (si está rodeado)

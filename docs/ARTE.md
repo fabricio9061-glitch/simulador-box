@@ -502,6 +502,7 @@ El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redo
 - **«Qué come» en la ficha** (`ui/diet-groups.js`, `ui/chip-rows.js`, v524): fichitas de 26 puntos de alto y 4 de separación, todas juntas y sin títulos por grupo. `chipRows` mide cada una y las reparte en los renglones justos; lo que sobra lo rellenan ensanchándose, así el borde derecho queda parejo y no hay huecos. La favorita va primera, con borde ámbar. Lo que come solo a veces va al final, con su título ámbar adentro del renglón («Si pasa hambre:»). Los dibujos se recortan al borde (`ui/trim-icon.js`).
 - Íconos: 12x12 en `ui/icons.js`, 24x24 en `ui/icons-hd.js`, 32x24 en `ui/icons-life.js` (solo lo que no tiene retrato).
 - **Filtro de calor** (`render/heat-layer.js`, v462): los colores por grado están en `STOPS`; va debajo de los animales con 62 % de opacidad.
+- **Nombre en una pelea** (`drawNames` en `render/arena.js`, v543): Inter 12 px sobre el verde del panel, 18 px de alto, rayita del color del bando a la izquierda; el elegido, con borde ámbar. `HEAD` dice a cuántas casillas de su punto le llega la cabeza a cada especie: una nueva que sea alta va ahí.
 - Rechazado: azul marino con violeta y amarillo, carteles en el medio de la pantalla, demasiados íconos.
 
 <img src="img/isla-celular.jpg" width="300" alt="La isla en el celular, v230">
