@@ -141,8 +141,11 @@ function byParts(s, depth) {
   }
   return best;
 }
+// Un nombre que escribió quien juega, adentro de una frase («Ganó Oso»): va entre dos marcas que no se ven (asOwn, en ui/arena-hud.js), y no se traduce aunque sea una palabra conocida.
+const OWN = '\u2060';
 // Devuelve [traducción, cuánto quedó sin traducir].
 function solve(s, depth = 0) {
+  if (s?.[0] === OWN && s.indexOf(OWN, 1) === s.length - 1) return [s, 0];
   if (!s || !L.test(s)) return [zhDots(s), 0];
   const had = cache.get(s); if (had && (!had[1] || had[2] <= depth)) return had;   // lo que muy adentro de otra frase salió a medias (a esa hondura ya no se busca), afuera se vuelve a probar
   const of = /^(\d+) de (\d+)$/.exec(s); if (of) return [of[1] + (lang === 'zh' ? '/' : lang === 'en' ? ' of ' : ' de ') + of[2], 0];   // «12 de 80»: en chino, el orden de siempre daría vuelta la cuenta

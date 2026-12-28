@@ -405,7 +405,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - **Trampa:** el que va en un bote está parado en una casilla de mar. Lo que ataque a los que nadan tiene que descartarlo (`onBoard` en `critters.js`): los tiburones se los comían. Y lo que aparezca al lado de alguien, también: un bebé nacía en el agua, su madre seguía viaje y él se moría de sed. Ahora el parto espera a que ella baje en su casa (`atSea`, `reproduction.js`; en la costa de enfrente, hasta un día), y a la que le falta menos de un día para parir no sale a remar.
 - **Trampa:** del otro lado, si la leña siempre vale más que la piedra, nunca traen piedra y el viaje queda como urgente para siempre.
 
-### El tiburón y los botes (`world/shark-boat.js`, v541)
+### El tiburón y los botes (`world/shark-boat.js`, v542)
 
 - **El tiburón** (`o.s = 'boat'`, `o.bt`): `tempted` lo llama `sharkStep` cuando no encontró nada mejor que cazar, y `sharkBoat` lo lleva (`come`, `ring`, `ram`). `STARVING` es cuánta hambre hace falta; `SEES` y `SMELLS`, desde dónde nota el bote. `o.boatNo` es hasta cuándo no le interesan. `grid.eth.tiburonBote` y `tiburonChoca` cuentan los intentos y los golpes.
 - **El que rema:** no hay un trabajo aparte. El tiburón escribe en el bote (`bt.shark`: dónde está; `bt.hit`: qué pasó; `bt.torn`: cuero roto) y el trabajo de ese bote llama a `riding` en cada paso, que le contesta `fight`, `home` u `over`. **Un trabajo nuevo que saque gente en balsa, bote de pesca o de cuero tiene que llamar a `riding`:** si no, lo chocan y no hace nada. A los barcos grandes no se les arriman (`SMALL`).
@@ -572,6 +572,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - No hay tabla de quién gana: cuentan la vida, el golpe de `DEFENSE` y las armas de `military.js`. Lo único propio es `hide`: cuánto pasa el cuero según el tamaño del que pega (la piña casi nada contra uno enorme).
 - **Los bandos** (v530): `SIDES` son los seis que puede haber y el número de un bando es su lugar ahí. En `sides`, `null` o vacío quiere decir que ese bando no juega: no supongas que son dos ni que van seguidos. `homes` da hacia qué lado del campo está cada uno, y también hacia dónde escapa.
 - **Trampa:** nada de la pelea puede salir del número de entidad (`f.e`): los de un bando los tienen seguidos y siempre les tocaban los mismos turnos y lugares, así que uno ganaba más. Para repartir se usa `f.luck`. Para comprobarlo, muchas peleas entre bandos iguales.
+- **Nombres** (v541): cada unidad de `sides` puede llevar un tercer dato, la lista de nombres en orden (`['wolf', 4, ['Luna']]`). `tidyNames` les saca `<>&"` al guardar y al leer, por eso se escriben sin escapar; al mostrarlos van con `ownName` para que no se traduzcan, y adentro de una frase con `asOwn` (dos marcas invisibles que lee `core/lang.js`): si no, un lobo llamado «Oso» salía «Bear» en inglés. En la pelea están en `f.name`.
 - Los que pelean se mueven con `settle`, no con `movementSystem`; `Mover.path` se llena solo para el dibujo.
 - Para probar sin la pantalla: `__sb.fight({ sides: [[['man', 100]], [['bear', 1]]], place: 'meadow', mode: 'end' })` y `__sb.simulate(n)`; el resultado queda en `__sb.grid.arena.over`.
 
