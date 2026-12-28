@@ -9712,4 +9712,6 @@ export default {
   'En {0} una casa desapareció de golpe: quedaron {1} sin techo': 'Em {0} uma casa sumiu de repente: {1} ficaram sem teto',
   'En {0} una casa desapareció de golpe: sus dueños se mudaron a otra': 'Em {0} uma casa sumiu de repente: os donos se mudaram para outra',
   'En {0} una casa desapareció de golpe: quedó una persona sin techo': 'Em {0} uma casa sumiu de repente: uma pessoa ficou sem teto',
+  '{0} perdió el barco en el mar': '{0} perdeu o barco no mar',
+  '{0} perdió el barco en el mar, con todo lo que llevaba: {1}': '{0} perdeu o barco no mar, com tudo o que levava: {1}',
 };

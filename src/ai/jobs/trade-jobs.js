@@ -93,8 +93,8 @@ export const TRADE_JOBS = {
       const { w, tick, rng } = ctx, br = w.get(e, 'Brain'), T = br.trade, p = w.get(e, 'Position'), m = w.get(e, 'Mover'), sunk = br.canoe != null; br.canoe = null;
       if (T.phase !== 'load' && T.phase !== 'dock') T.phase = 'back'; T.sea = null;
       if (!sunk) return;
-      const load = count(T.got) ? T.got : T.bag, lost = count(load) ? `, con todo lo que llevaba: ${bundle(load)}` : ''; T.bag = {}; T.got = {}; T.food = {}; m.path.length = 0; if (!m.aloft) { m.swim = 1; burst(p.x, p.y, 'splash', rng); }
-      log(v, tick, `${nameOf(w, e)} perdió el barco en el mar${lost}`);
+      const load = count(T.got) ? T.got : T.bag, who = nameOf(w, e), text = count(load) ? `${who} perdió el barco en el mar, con todo lo que llevaba: ${bundle(load)}` : `${who} perdió el barco en el mar`; T.bag = {}; T.got = {}; T.food = {}; m.path.length = 0; if (!m.aloft) { m.swim = 1; burst(p.x, p.y, 'splash', rng); }
+      log(v, tick, text);
     },
     next(ctx, e, job, phase) { ctx.w.get(e, 'Brain').trade.phase = phase; job.ok = this.go(ctx, e, job); return job.ok ? 'RUNNING' : this.stuck(ctx, e); },
     // No hay camino: prueba de nuevo más tarde. A la tercera se vuelve, y si tampoco puede volver, se queda con lo que lleva encima.

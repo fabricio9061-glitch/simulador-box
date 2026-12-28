@@ -9712,4 +9712,6 @@ export default {
   'En {0} una casa desapareció de golpe: quedaron {1} sin techo': 'In {0} a house suddenly vanished: {1} left homeless',
   'En {0} una casa desapareció de golpe: sus dueños se mudaron a otra': 'In {0} a house suddenly vanished: its owners moved to another',
   'En {0} una casa desapareció de golpe: quedó una persona sin techo': 'In {0} a house suddenly vanished: one person was left homeless',
+  '{0} perdió el barco en el mar': '{0} lost the ship at sea',
+  '{0} perdió el barco en el mar, con todo lo que llevaba: {1}': '{0} lost the ship at sea, with everything on board: {1}',
 };

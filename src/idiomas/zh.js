@@ -9712,4 +9712,6 @@ export default {
   'En {0} una casa desapareció de golpe: quedaron {1} sin techo': '{0}有一座房子突然消失了：{1}人无家可归',
   'En {0} una casa desapareció de golpe: sus dueños se mudaron a otra': '{0}有一座房子突然消失了：主人搬到了另一座',
   'En {0} una casa desapareció de golpe: quedó una persona sin techo': '{0}有一座房子突然消失了：一人无家可归',
+  '{0} perdió el barco en el mar': '{0}在海上失去了船',
+  '{0} perdió el barco en el mar, con todo lo que llevaba: {1}': '{0}在海上失去了船，连同船上的所有东西：{1}',
 };
