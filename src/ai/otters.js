@@ -122,6 +122,7 @@ function preyIn(grid, s, r) {
   for (const c of grid.critters ?? []) {
     if (c.gone || c.z > 0.2 || Math.abs(c.x - s.x) > r || Math.abs(c.y - s.y) > r) continue;
     if (c.k === 'pfish' ? !EATS.has(FISH_ID[c.sp ?? 0]) || (c.sz ?? 1) < 0.3 : c.k !== 'frog' && c.k !== 'crab') continue;
+    if (c.k === 'frog' && c.s === 'under' && Math.hypot(c.x - s.x, c.y - s.y) > 1.4) continue;   // quieta en el fondo parece una piedra: la nota casi cuando la toca
     const d = Math.hypot(c.x - s.x, c.y - s.y) - lenOf(c) * 0.8 + (c.k === 'pfish' ? 0 : 3); if (d < bd && wetAt(grid, c.x, c.y) && clearWater(grid, s.x, s.y, c.x, c.y)) { bd = d; best = c; }
   }
   return best;

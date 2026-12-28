@@ -995,7 +995,6 @@ function frogStep(grid, rng, f, tick, env) {
   }
   if (f.s === 'under') {                                                // abajo del agua
     if (--f.t > 0) return;
-    if (f.leave) { f.gone = true; return; }
     const tar = env.pond?.get(L.id)?.fish.find(q => q.sp === 1 && !q.gone && (q.sz ?? 1) >= 1 && (q.vf ?? 1) < 0.6 && Math.hypot(q.x - f.x, q.y - f.y) < 4);
     if (tar && rng() < (f.young ? 0.06 : 0.015)) {                        // una trucha grande la estaba esperando abajo
       if (tar.s !== 'chase' && tar.s !== 'eat') { tar.s = 'chase'; tar.prey = f; tar.t = 200; }   // la persigue: se la come si la alcanza (world/pond-life.js)
@@ -1036,7 +1035,11 @@ function frogStep(grid, rng, f, tick, env) {
   }
   if (--f.t > 0) return;                                               // cantando (o al acecho) no se mueve
   f.sing = false;
-  if (f.leave) { f.trip = null; dive(grid, rng, f); return; }
+  if (f.leave) {                                                        // recién salida del agua y la orilla está llena: se va por tierra a buscar otra laguna
+    f.leave = null; const o = waterBeside(grid, f.x, f.y) ?? [f.x - f.face, f.y];
+    frogLeaves(f, L, Math.atan2(f.y - o[1], f.x - o[0]) + (rng() - 0.5) * 2, tick, grid, false); f.dispFull = 1; tallyMove(grid, 'ranitaSinLugar');
+    if (frogDisperse(grid, rng, f, tick, env)) return;
+  }
   if ((f.dispU ?? 0) > tick && frogDisperse(grid, rng, f, tick, env)) return;   // ranita que se fue de su laguna: sigue su camino
   if (f.trip && frogTrip(grid, rng, f, L, tick, env)) return;          // de recorrida tierra adentro, buscando bichos
   // La que pasa hambre días seguidos en su laguna, o ve que se seca, se va (las jóvenes, antes; la grande aguanta más): no sabe dónde
@@ -1152,7 +1155,6 @@ function frogLeaves(f, L, a, tick, grid, dry = true) {
   tallyMove(grid, 'ranaSeVa');
 }
 function frogDisperse(grid, rng, f, tick, env) {
-  if (f.leave) { f.dispU = 0; return false; }
   const w = waterBeside(grid, f.x, f.y), away = goingHome(f);
   if (away && tick - f.mv.at > 8 * TICKS_PER_DAY) f.mv = null;
   if (w) {
@@ -1763,8 +1765,9 @@ function reactions(w, grid, rng, list, tick, env) {
     const ft = closest(f.x, f.y, 1.5 * fleeScale(f, tick), () => true);
     if (ft && notices(w, f, ft.o, ft.d, env.night)) {
       scared(f, ft.o.x, ft.o.y, tick, sp(ft.o), 0.4); f.trip = null;
-      if (waterBeside(grid, f.x, f.y)) dive(grid, rng, f);
-      else if ((f.dispU ?? 0) > tick) { const a = Math.atan2(f.y - ft.o.y, f.x - ft.o.x), x = f.x + Math.cos(a) * 1.6, y = f.y + Math.sin(a) * 1.6; if (grid.inside(Math.floor(x), Math.floor(y)) && grid.terrainPassable(Math.floor(x), Math.floor(y))) hopTo(f, x, y, 0.45, 'hop'); }   // lejos de su laguna: salta lejos del peligro
+      if (waterBeside(grid, f.x, f.y) && !w.get(ft.o.e, 'Brain')?.sw) dive(grid, rng, f);
+      else if ((f.dispU ?? 0) > tick || waterBeside(grid, f.x, f.y)) {   // (o el peligro viene nadando, como la nutria: tirarse al agua sería ir a su boca)
+        const a = Math.atan2(f.y - ft.o.y, f.x - ft.o.x), x = f.x + Math.cos(a) * 1.6, y = f.y + Math.sin(a) * 1.6; if (grid.inside(Math.floor(x), Math.floor(y)) && grid.terrainPassable(Math.floor(x), Math.floor(y))) hopTo(f, x, y, 0.45, 'hop'); }   // lejos de su laguna: salta lejos del peligro
       else frogBack(grid, f, grid.lakes[f.L]);
       continue;
     }

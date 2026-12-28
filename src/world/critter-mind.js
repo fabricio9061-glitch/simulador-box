@@ -229,7 +229,7 @@ export function scared(c, x, y, tick, k, w = 0.6) {
 // Lo atacaron de verdad y se salvó: además de acordarse del lugar, aprende a tenerle miedo a ese animal.
 export function attacked(c, x, y, tick, k) {
   scared(c, x, y, tick, k, 0.8);
-  learnFear(c, k, 0.3, tick);
+  learnFear(c, k, 0.3, tick); if (c.calm?.[k]) delete c.calm[k];         // creía que no hacía nada (world/harmless.js)
   if (c.mi && tick >= (c.survAt ?? 0)) { c.survAt = tick + 200; survivedC(c, tick); }   // salió vivo: más desconfiado
 }
 // Vio cómo atacaban a uno de los suyos: aprende un poco (de lejos se aprende menos).

@@ -23,12 +23,13 @@ import { hunterName } from './critters.js';
 import { tucked } from './scorpions.js';
 import { smellIsoca, isocaMeal } from './toritos.js';
 import { smellWorm, wormMeal } from './worms.js';
+import { ignore, unbothered, usedTo } from './harmless.js';
 import { pounceOn, mouthTo } from './bite.js';
 import { findFruit, biteFruit, fruitName, juicy } from '../ai/forage.js';
 import { plantOf } from './harvest.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
-import { fightBack } from '../ai/fight.js';
+import { fightBack, shunned } from '../ai/fight.js';
 import { restless, setOff, settle, leg, tallyMove } from '../ai/moving.js';
 import { remember } from '../ai/mind.js';
 import { ate } from '../ai/diet.js';
@@ -286,7 +287,8 @@ export function hedgehogReact(w, grid, rng, list, tick, env, closest) {
     if (c.k !== 'hedgehog' || c.gone || c.aloft || c.swim) continue;
     const t = closest(c.x, c.y, 3.4, o => o.kind !== 'boat' && !o.asleep); if (!t) continue;
     const { o, d } = t, foe = eats(o.id, 'hedgehog');
-    if (foe && d < 1.1 && (w.get(o.e, 'Needs')?.hunger ?? 1) < 0.8 && rng() < 0.16) {
+    const eager = foe && d < 1.1 ? w.get(o.e, 'Needs')?.hunger ?? 1 : 1;
+    if (eager < 0.8 && rng() < 0.16 && !shunned(w.get(o.e, 'Brain'), 'hedgehog', tick, eager < 0.15)) {   // el que ya se pinchó feo no insiste, salvo muerto de hambre
       const ball = balled(c); hedgehogScare(grid, c, 160); c.huff = tick;
       const f = fightBack(w, rng, tick, o.e, c, { cornered: true }); tallyMove(grid, 'erizoPincha');   // las púas (DEFENSE, en ai/fight.js)
       if (f?.quit) { scared(c, o.x, o.y, tick, o.id, 0.4); continue; }
@@ -296,10 +298,12 @@ export function hedgehogReact(w, grid, rng, list, tick, env, closest) {
     }
     if (c.s === 'den' || c.s === 'pup') continue;
     const big = o.id !== 'mouse' && w.get(o.e, 'Mover')?.path?.length > 0;
-    if (c.s === 'curl') { if ((foe || big) && d < 2) { c.t = Math.max(c.t, 60); if (d < 1) c.huff = tick; } continue; }
+    if (c.s === 'curl') { if (foe ? d < 2 : big && d < 0.9 && !usedTo(c, o.id)) { c.t = Math.max(c.t, 60); if (d < 1) c.huff = tick; } continue; }
     if (!(foe || (big && d < 1.8)) || !notices(w, c, o, d, env.night)) continue;
+    if (!foe && unbothered(c, o.id, tick, rng)) continue;                  // la cabra que pasa todas las noches y nunca le hizo nada (harmless.js)
+    if (!foe && rng() > 0.35 + mindOfC(c).nervous * 0.6) { ignore(c, o.id, tick, 100); continue; }
     scared(c, o.x, o.y, tick, o.id, foe ? 0.45 : 0.15);
-    if (foe || rng() < 0.35 + mindOfC(c).nervous * 0.6) hedgehogScare(grid, c, foe ? 170 : 90);
+    hedgehogScare(grid, c, foe ? 170 : 90);
   }
 }
 

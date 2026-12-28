@@ -310,7 +310,7 @@ function metamorph(grid, rng, c, L, env) {
   }
   if (!best) { c.t = 30; return; }
   const full = env.frogs(L) >= env.room(L);
-  c.k = 'frog'; c.x = best[0]; c.y = best[1]; c.z = 0; c.young = true; c.s = full ? 'under' : 'sit'; c.t = full ? 40 : 60 + Math.floor(rng() * 100);
+  c.k = 'frog'; c.x = best[0]; c.y = best[1]; c.z = 0; c.young = true; c.s = 'sit'; c.t = full ? 40 : 60 + Math.floor(rng() * 100);
   if (full) c.leave = true;                                              // la orilla ya está llena: se va a buscar otra laguna
   c.voice = c.sex === 'M'; c.face = c.tx >= c.x ? -1 : 1;
   c.agemax = Math.round((3 + hash(c.e ?? 0, 5, 77) * 1.5) * YEAR);      // ahora vive lo que vive una rana
