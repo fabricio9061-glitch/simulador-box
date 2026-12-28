@@ -7,7 +7,7 @@
 import { RUBBLE, leaveRuin, stub } from './ruins.js?v=558';
 import { BUILD, placePlan } from './build.js';
 import { FARM } from './farm.js';
-import { cutTree } from './trees.js';
+import { cutTree, isCactus } from './trees.js';
 import { structures } from './fire.js';
 import { burst } from '../core/fx.js';
 
@@ -57,7 +57,7 @@ function ravage(w, grid, rng, tick, T, sAt, res) {
     const x = cx + dx, y = cy + dy;
     if (!grid.inside(x, y) || Math.hypot(x + 0.5 - T.x, y + 0.5 - T.y) > CORE) continue;
     const i = y * grid.w + x;
-    if (grid.tree[i] && rng() < 0.16) { cutTree(grid, i, tick); burst(x + 0.5, y, 'leaf'); burst(x + 0.5, y, 'wood'); }
+    if (grid.tree[i] && rng() < 0.16) { const soft = isCactus(grid, i); cutTree(grid, i, tick); burst(x + 0.5, y, 'leaf'); burst(x + 0.5, y, soft ? 'leaf' : 'wood'); }
     if (grid.bush?.[i] && grid.berries[i] > 0 && rng() < 0.3) { grid.berries[i] = 0; burst(x + 0.5, y + 0.3, 'leaf'); }
     if (grid.flower?.[i] && rng() < 0.3) { grid.flower[i] = 0; if (grid.nectar) grid.nectar[i] = 0; }
     if (grid.grass?.[i]) grid.grass[i] *= 0.93;
