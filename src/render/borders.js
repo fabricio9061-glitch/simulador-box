@@ -2,9 +2,10 @@
 // un río, el mar o la sierra no hay línea: el propio terreno lo marca (world/townplan.js decide hasta dónde llega cada pueblo).
 // De cerca se pinta por trozos a 16 píxeles por casilla, con el mismo píxel que el terreno; de lejos, un solo lienzo de todo el
 // mapa que además tiñe el territorio. Los dos se rehacen solo cuando la frontera cambia.
-import { TILE } from './terrain-render.js?v=488';
+import { TILE } from './terrain-render.js?v=489';
 import { HD_Z } from './hd.js';
 import { onRock } from '../world/ground.js';
+import { late } from '../core/budget.js?v=489';
 
 const CH = 12, T = 16, FT = 8, MAX = 60;
 const hex = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16));
@@ -96,7 +97,7 @@ export function drawBorders(ctx, grid, cam, vw, vh, budget = 4) {
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const k = y * 1000 + x;
     let e = cache.get(k);
-    if ((!e || e.old) && budget > 0) { budget--; e = { c: paint(x * CH, y * CH, Math.min(CH, grid.w - x * CH), Math.min(CH, grid.h - y * CH), T, 0), old: false }; }
+    if ((!e || (e.old && !late(7))) && budget > 0) { budget = late(7) ? 0 : budget - 1; e = { c: paint(x * CH, y * CH, Math.min(CH, grid.w - x * CH), Math.min(CH, grid.h - y * CH), T, 0), old: false }; }
     if (!e) continue;
     cache.delete(k); cache.set(k, e);
     if (cache.size > MAX) cache.delete(cache.keys().next().value);

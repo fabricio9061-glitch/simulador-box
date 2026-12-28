@@ -5,7 +5,7 @@
 // saltan si alguien se acerca y las gallinas se los comen. Los osos asaltan panales y los aldeanos sacan miel.
 // Los insectos son livianos (no son entidades), pero nacen de huevos que ponen sus padres (ver insect-life.js) y se
 // guardan con la partida, igual que flores, panales y hormigueros.
-import { hourOf } from '../core/calendar.js?v=488';
+import { hourOf } from '../core/calendar.js?v=489';
 import { maggotStep, maggotLife, maggotText, inWaterBug, antTakes, looseGrub } from './maggots.js';
 import { beetleStep, beetleLife, beetleText, beetleScare, buriedBeetle, beetleAloft } from './beetles.js';
 import { webCatch, spiderStep, spiderSense, spiderLife, tearWebs, spiderInfo, inOpen } from './spiders.js';
@@ -516,7 +516,9 @@ const MAKE = {
   butterfly: (x, y, c, tick, rng) => ({ k: 'butterfly', x, y, z: 0.12, s: 'sit', t: 40, f: -1, c: c ?? Math.floor(rng() * BUTTERFLIES.length), sex: sexOf(rng), born: tick, dies: tick + (3 + rng() * 2) * TICKS_PER_DAY, ph: rng() * 6 }),
 };
 // Lo que corre cada tick. Devuelve una noticia (enjambres, colonias que mueren) o null.
-export function insectSystem(w, grid, rng, tick) {
+// Va de a pedazos (core/slices.js): cada yield es un lugar donde puede esperar al cuadro que sigue. Lo que se deja entre dos seres tiene que servir igual si en el medio se dibuja.
+export function insectSystem(w, grid, rng, tick) { const it = insectSystem.parts(w, grid, rng, tick); let r; do r = it.next(); while (!r.done); return r.value; }
+insectSystem.parts = function* (w, grid, rng, tick) {
   if (!grid.flower) initFlowers(grid);
   if (!grid.hives) initHives(grid, rng);
   if (!grid.anthills) initAnthills(grid);
@@ -535,7 +537,10 @@ export function insectSystem(w, grid, rng, tick) {
     else { h.target = null; h.targetPos = null; }
   }
   news = mindTick(w, bugs, tick) ?? news;                               // cada uno con su propia mente y su propia vida (critter-mind.js)
+  yield;
+  let turn = 0;
   for (const b of bugs) {
+    if (!(++turn & 15)) yield;
     if (b.gone) continue;
     if (b.aloft) continue;                                              // en la mano del jugador o en un tornado (powers.js)
     if (webCatch(grid, rng, b, tick)) continue;                         // pegado en una tela de araña (spiders.js)
@@ -563,8 +568,10 @@ export function insectSystem(w, grid, rng, tick) {
   }
   if (!hopDay && !wet && tick % 40 === 0) chirp(grid, rng, bugs, tick);
   maggotLife(w, grid, rng, tick);
+  yield;
   if (tick % 10 === 0) driftStep(grid, tick);
   if (tick % 10 === 0) reactions(w, grid, rng, bugs, tick);
+  yield;
   if (tick % 50 === 0) {
     unpackSwarms(grid);
     for (const b of bugs) if (b.sw) swarmFed(b, tick);
@@ -593,7 +600,7 @@ export function insectSystem(w, grid, rng, tick) {
     grid.bugs = bugs.filter(b => !b.gone);
   }
   return news;
-}
+};
 
 // Recorre las flores de a pedazos: néctar que se repone, flores que ya no pueden estar, conteos y muestras al azar.
 function flowerPass(grid, rng, tick) {

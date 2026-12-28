@@ -6,16 +6,16 @@ import { VITAL_JOBS } from '../ai/jobs/vital-jobs.js';
 import { ETHOLOGY_JOBS } from '../ai/jobs/ethology-jobs.js';
 import { ELEPHANT_JOBS } from '../ai/elephants.js';
 import { MEERKAT_JOBS } from '../ai/meerkats.js';
-import { LODGER_JOBS } from '../ai/lodgers.js?v=488';
+import { LODGER_JOBS } from '../ai/lodgers.js?v=489';
 import { RATEL_JOBS } from '../ai/ratel.js';
 import { AARDVARK_JOBS } from '../ai/aardvarks.js';
-import { OTTER_JOBS } from '../ai/otters.js?v=488';
-import { PET_JOBS } from '../ai/pets.js?v=488';
-import { PET_PEOPLE_JOBS } from '../ai/jobs/pet-jobs.js?v=488';
-import { MOOSE_JOBS } from '../ai/moose.js?v=488';
-import { ICE_EXIT_JOBS } from '../world/ice-exit.js?v=488';
-import { LION_JOBS } from '../ai/lions.js?v=488';
-import { SNAKE_JOBS } from '../ai/snakes.js?v=488';
+import { OTTER_JOBS } from '../ai/otters.js?v=489';
+import { PET_JOBS } from '../ai/pets.js?v=489';
+import { PET_PEOPLE_JOBS } from '../ai/jobs/pet-jobs.js?v=489';
+import { MOOSE_JOBS } from '../ai/moose.js?v=489';
+import { ICE_EXIT_JOBS } from '../world/ice-exit.js?v=489';
+import { LION_JOBS } from '../ai/lions.js?v=489';
+import { SNAKE_JOBS } from '../ai/snakes.js?v=489';
 import { MIND_JOBS } from '../ai/jobs/mind-jobs.js';
 import { SETTLE_JOBS } from '../ai/jobs/settle-jobs.js';
 import { FILL_JOBS } from '../ai/jobs/fill-jobs.js';
@@ -23,13 +23,13 @@ import { FAREWELL_JOBS } from '../ai/jobs/farewell-jobs.js';
 import { SUCCOR_JOBS } from '../world/succor.js';
 import { CLAY_JOBS } from '../ai/jobs/clay-jobs.js';
 import { COAL_JOBS } from '../ai/jobs/coal-jobs.js';
-import { WHALE_JOBS } from '../ai/jobs/whale-jobs.js?v=488';
-import { CLAIM_JOBS } from '../ai/jobs/claim-jobs.js?v=488';
-import { BRAWL_JOBS } from '../ai/jobs/brawl-jobs.js?v=488';
-import { TOGETHER_JOBS } from '../ai/jobs/together-jobs.js?v=488';
-import { RUIN_JOBS } from '../ai/jobs/ruin-jobs.js?v=488';
-import { ORDER_JOBS } from '../ai/jobs/order-jobs.js?v=488';
-import { BOW_JOBS } from '../ai/jobs/bow-jobs.js?v=488';
+import { WHALE_JOBS } from '../ai/jobs/whale-jobs.js?v=489';
+import { CLAIM_JOBS } from '../ai/jobs/claim-jobs.js?v=489';
+import { BRAWL_JOBS } from '../ai/jobs/brawl-jobs.js?v=489';
+import { TOGETHER_JOBS } from '../ai/jobs/together-jobs.js?v=489';
+import { RUIN_JOBS } from '../ai/jobs/ruin-jobs.js?v=489';
+import { ORDER_JOBS } from '../ai/jobs/order-jobs.js?v=489';
+import { BOW_JOBS } from '../ai/jobs/bow-jobs.js?v=489';
 import { jobStarted, jobEnded } from '../ai/human-mind.js';
 import { setNow } from '../ai/mind.js';
 import { rallyTick, driftTick } from '../ai/inner.js';
@@ -38,8 +38,8 @@ import { fightGrid, snakeGuard } from '../ai/fight.js';
 import { asWalker, asAnyone } from '../world/height.js';
 import { spoilsTick } from '../ai/spoils.js';
 import { STAND_JOBS } from '../ai/stand.js';
-import { REPEL_JOBS } from '../world/invaders.js?v=488';
-import { WATCH_JOBS } from '../world/watch.js?v=488';
+import { REPEL_JOBS } from '../world/invaders.js?v=489';
+import { WATCH_JOBS } from '../world/watch.js?v=489';
 import { temperTick, TEMPER_JOBS } from '../ai/temper.js';
 import { headingDry, leaveWetBed } from '../ai/dry-bed.js';
 
@@ -56,7 +56,9 @@ function freeReserved(w, grid) {
 }
 
 // Cada animal piensa cada ~1-2 s de juego y avanza un paso de su tarea cada tick.
-export function aiSystem(ctx) {
+// Va de a pedazos (core/slices.js): cada yield es un lugar donde puede esperar al cuadro que sigue. Lo que se deja entre dos seres tiene que servir igual si en el medio se dibuja.
+export function aiSystem(ctx) { const it = aiSystem.parts(ctx); let r; do r = it.next(); while (!r.done); return r.value; }
+aiSystem.parts = function* (ctx) {
   const { w, tick, rng } = ctx;
   const base = ctx.village, people = ctx.villagers;
   setNow(tick, ctx.clock?.isNight);                              // los sentidos necesitan la hora
@@ -65,10 +67,13 @@ export function aiSystem(ctx) {
   snakeGuard(w, rng, tick);                                       // la víbora pica al que la pisa
   spoilsTick(w, ctx.grid, rng, tick);                             // cada uno defiende su comida (ai/spoils.js)
   temperTick(w, ctx.grid, tick, ctx.clock?.isNight);              // el enojo y el miedo de cada uno (ai/temper.js)
+  yield;
   if (tick % 600 === 300) freeReserved(w, ctx.grid);
   if (tick % 40 === 0) rallyTick(ctx);                            // los de manada se llaman para juntarse
   if (tick % 300 === 150) driftTick(ctx);                         // el carácter cambia de a poco con la vida (ai/inner.js)
+  let turn = 0;
   for (const e of [...w.query('Brain')]) {
+    if (!(++turn & 3)) { asAnyone(); yield; }                     // en el medio se puede dibujar: que nadie quede como el que camina
     const brain = w.get(e, 'Brain');
     asWalker(w, e);                                               // por dónde puede ir depende de quién es y cómo está
     if (ctx.byId) {                                               // cada aldeano piensa con su propia aldea
@@ -107,4 +112,4 @@ export function aiSystem(ctx) {
     }
   }
   asAnyone();
-}
+};
