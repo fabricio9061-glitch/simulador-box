@@ -1,16 +1,16 @@
 // Menús del juego: el principal (al abrir), el de pausa (engranaje o Esc), mundo nuevo, mis mundos y opciones.
 // Este módulo solo dibuja y avisa; lo que pasa con la partida lo hace main.js con lo que recibe en `ui`.
-import { iconURL } from './icons.js?v=529';
-import { LANGS, langNow } from '../core/lang.js?v=529';
-import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=529';
-import { ON_BIG } from './annals.js?v=529';
-import { dayText } from '../core/calendar.js?v=529';
-import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress, old } from '../core/achievements.js?v=529';
-import { medal } from './medals.js?v=529';
-import { list, get, newest, nameFor } from '../core/worlds.js?v=529';
-import { makeIsland, floodIsland, drawIsland } from './island-map.js?v=529';
-import { startPic, PIC_W, PIC_H } from './start-pics.js?v=529';
-import { arenaScreen } from './arena-menu.js?v=529';
+import { iconURL } from './icons.js?v=531';
+import { LANGS, langNow } from '../core/lang.js?v=531';
+import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=531';
+import { ON_BIG } from './annals.js?v=531';
+import { dayText } from '../core/calendar.js?v=531';
+import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress, old } from '../core/achievements.js?v=531';
+import { medal } from './medals.js?v=531';
+import { list, get, newest, nameFor } from '../core/worlds.js?v=531';
+import { makeIsland, floodIsland, drawIsland } from './island-map.js?v=531';
+import { startPic, PIC_W, PIC_H } from './start-pics.js?v=531';
+import { arenaScreen } from './arena-menu.js?v=531';
 
 const TOUCH = matchMedia('(pointer:coarse)');
 const FULL = matchMedia('(max-width:700px),(max-height:520px)');              // en el celular los menús ocupan la pantalla entera
@@ -80,7 +80,7 @@ export function buildMenu(el, ui) {
         <label class="mfield"><span>Forma <b id="mshape">${shapeName(d.shape)}</b></span><input type="range" data-d="shape" min="0" max="100" value="${Math.round(d.shape * 100)}"><small class="mends"><i>Una sola</i><i>Muchas chicas</i></small></label>
         <label class="mfield"><span>Nivel del mar <b id="msea">${Math.round(d.sea * 100)}%</b></span><input type="range" data-d="sea" min="30" max="65" value="${Math.round(d.sea * 100)}"><small class="mends"><i>Más tierra</i><i>Más agua</i></small></label>
         <div class="mfield" id="mfauna"${d.start === 'empty' ? ' inert' : ''}><span>Animales al empezar</span>${seg('d.fauna', d.fauna, FAUNA)}</div></div>
-        <div class="mfield mstart"><span>Cómo empieza</span><div class="mpick">${START.map(([v, l, t]) => `<button data-set="d.start" data-val="${v}" aria-pressed="${v === d.start}" title="${t}">${startTile(v, l)}</button>`).join('')}<button data-go="arena" title="Elegís dos bandos y los ponés a pelear, como 100 hombres contra un animal enorme">${startTile('fight', 'Simulador de peleas')}</button></div>
+        <div class="mfield mstart"><span>Cómo empieza</span><div class="mpick">${START.map(([v, l, t]) => `<button data-set="d.start" data-val="${v}" aria-pressed="${v === d.start}" title="${t}">${startTile(v, l)}</button>`).join('')}<button data-go="arena" title="Elegís de dos a seis bandos y los ponés a pelear, como 100 hombres contra un animal enorme">${startTile('fight', 'Simulador de peleas')}</button></div>
         <p id="mabout">${startText(d.start)}</p></div></div>`,
       `<button class="mbtn main" data-go="create"><b>Crear mundo</b></button>`, 'new');
     },
