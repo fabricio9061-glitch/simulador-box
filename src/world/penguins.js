@@ -8,7 +8,7 @@
 // Los de verdad y los osos polares viven en polos opuestos y nunca se ven; en esta isla sí.
 import { hatch } from './hatching.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=564';
+import { PD, YEAR } from '../core/calendar.js?v=565';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { frostTile } from './frost.js';
@@ -19,6 +19,7 @@ import { breedBlockC } from '../ai/vitality.js';
 import { dangerAt } from '../ai/mind.js';
 import { bond } from '../ai/relations.js';
 import { coldShore, seaAt, amble, goTo, swimSpot, landingNear, seaBy, catchNear, chaseFish, searchSpot, diveTo, menaces, iceNear, iceOf, refuge, lurking, hopStep, surfacing, setOut, voyage, sideOf, tripLabel, ENOUGH } from './cold-shore.js';
+import { startFew } from './start-count.js';
 
 const DAY = TICKS_PER_DAY;
 const HATCH = 2.3 * DAY, GUARD = 1.4 * DAY, FLEDGE = 5 * DAY, CHILL = 0.35 * DAY;   // los huevos nacen, los dejan en la guardería, van al mar; cuánto aguantan sin nadie encima
@@ -245,7 +246,7 @@ function putIn(grid, rng, list, tick, n, C, sea = true) {
 }
 export function initPenguins(grid, rng, list, tick, cs) {
   const C = colony(grid, cs); if (!C || coldShore(grid).land.length < ENOUGH) return;
-  putIn(grid, rng, list, tick, Math.min(14, 2 * Math.round(penguinRoom(grid) * 0.35)), C, false);
+  putIn(grid, rng, list, tick, startFew(grid, Math.min(14, 2 * Math.round(penguinRoom(grid) * 0.35)), 8), C, false);
   penguinDay(grid, rng, list, tick, { phase: 2, sd: 0 }, cs);
 }
 export function releasePenguin(grid, x, y, rng, tick) {

@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v562 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v564 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -12,7 +12,8 @@
 
 *Hechas o casi, falta unir y publicar:*
 - **La gran ola rompe plantas, y el cactus no deja tocón de árbol:** `claude/project-thread-1ipjje`.
-- **Menos animales al empezar un mundo:** `claude/project-thread-es0ybf`. Medida en islas chicas; sus notas dicen qué falta.
+
+- **Que las águilas no se mueran de hambre:** `claude/project-thread-hkd88q`, último commit, solo `src/world/critters.js`. La que tiene hambre espera menos entre una caza y otra, y la que está flaca prefiere la carroña. En 13 a 15 días de 2026, 11 y 777 murió de hambre 1 adulta (antes, 9 en 16 días); `revisar.mjs` sin errores en las tres. Falta unirla con el `main`, numerarla y publicarla.
 
 *A medias:*
 - **Susurros de locura y de paz:** `claude/project-thread-z02ddi`. Andan en la primera prueba.
@@ -29,7 +30,6 @@
 - **Que el x10 sea de verdad (en su PC llega a x3,4) y 60 FPS en todos lados:** `claude/project-thread-dhmt99`.
 
 *Sin rama con avances a la vista el 28 dic a las 18:10 de Uruguay (fijate si apareció una más nueva):*
-- **Hambre de las águilas.**
 - **Los jaguares bajaron de 4 a 1 en una isla en 16 días** (v557): falta saber por qué.
 - **Hambre de los aldeanos con y sin comercio** (v554): comparar las muertes.
 - **Las moscas siguen bajando después de la v560.** Medición cortada en el día 10 u 11, una corrida por isla: 135 a 30 en la 2026, 59 a 9 en la 11 y 82 a 9 en la 777. Sin averiguar por qué. Al nacer muere 1 de cada 15, así que mirar lo demás: en esos días las que más comieron moscas fueron ranas (unas 130 por isla), golondrinas y murciélagos, y en 2026 y 777 se ahogaron unas 100. Las larvas también bajan. Se mide con `node herramientas/medir-fauna.mjs . 2026 16 /tmp/moscas.json`.
@@ -58,6 +58,10 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
+- **Islas menos cargadas (v564), lo que falta:** medido 16 días sin aldeanos, una corrida por isla, con el código final en 2026, 11 y 777 chicas (`TAM=0`): murieron de hambre o sed 58 en total; antes, 119. En la 777 no quedaba ningún jabalí el último día (antes, ahí se acababan ovejas y gallinas); a los cuatro días llega una pareja nadando. Los ratones de la 2026 quedaron en 1 y no quedaron ranas en dos de las tres islas, donde antes ya quedaban 1 y ninguna. En las medianas, medido con la v550 de base y una pareja menos de cerdos: en 2026, 11 y 777 no se perdió ninguna especie grande; en la 2026 y la 777 no había jaguares al final (en la 777, tampoco al empezar). «Pocos» en la 777 mediana: ninguna especie grande perdida y 1 muerto de hambre o sed.
+  - **Sin medir:** la isla grande (se cortó; `TAM=2 node herramientas/medir-fauna.mjs . 2026 16 salida.json`), «Muchos», y un celular de verdad.
+  - **A mejorar:** en una isla chica «Pocos» da lo mismo que «Normal», porque ya está en el piso de dos parejas.
+  - **Preguntarle al dueño:** si la isla chica todavía le parece cargada, lo que queda es que no aparezcan todas las especies en todos los mundos. No se hizo porque cambia lo que es un mundo.
 - **Los partos que se ven (v548), lo que no se probó:** un celular de verdad y una compu con placa. Medido 16 días sin aldeanos en 2026, 11 y 777, una corrida por isla: sin errores, ninguna especie grande se perdió y quedaron parecidas a antes (la 2026 se midió también con la versión anterior). En la 777 murió de hambre una elefanta adulta que no estaba preñada: falta ver por qué. Se filmaron de cerca los partos de vaca, elefanta, leona, cerda, gorila, oveja, loba, perra, una reina, mona, osa hormiguera, ballena, orca, tiburón, foca, nutria marina, perezosa, eriza y osa polar. Del murciélago, el topo y el escorpión no se ve nada: nacen adentro de su cueva o su nido.
 - **Seguir la pelea cuando huyen (v546), lo que no se probó:** un celular de verdad, y las criaturas chicas (cangrejos, erizos) persiguiendo. 10 hombres contra un gorila, 13 veces a x1: de 3 minutos y medio a 6, siempre hasta el último. Con 20 espadachines contra 20 arqueros, 80 peleas sin que ninguna quedara trabada. Falta que el dueño diga si le parece larga.
 - **Menú nuevo (v551), lo que no se probó:** un celular de verdad (se miró con pantallas de 360 y 390 de ancho y con el celular acostado), sobre todo el buscador de Vida con el teclado abierto, y una partida con muchos pueblos (el botón del costado pasa de a uno). **Preguntarle al dueño** si extraña el botón Mover.
@@ -77,7 +81,7 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 - **Simulador de peleas (v526), lo que no se probó:** un celular de verdad y 200 contra 200 en un aparato lento (en la nube la cuenta tarda 1,5 ms por paso). Resultados medidos: 100 hombres le ganan a un oso con 4 a 6 bajas, 20 con la mitad, y 10 pierden; un elefante les gana a 100 desarmados y pierde con 30 lanceros. Faltan los que pelean en el agua o volando (tiburón, orca, águila). **El gorila** ya está (v528) y se miró de cerca: 100 hombres le ganan con unas 15 bajas, 50 con 18, y 20 pierden.
 - **Nacer y morir (v519), lo que no se probó:** un celular de verdad. Se hizo nacer una cría de 24 especies de tierra y se miraron solas, de 12 a 13 días en 2026, 11 y 777, las del mar, el hielo, la selva y las aves. No se vio: el nacimiento de una orca (tarda casi un año y medio) y los huevos de serpiente, cobra y víbora hasta que se abren. Los lechones que se dispersan con un susto pueden quedar lejos unas horas: la madre los visita uno por uno. Ratones, búhos y suricatas van con el equilibrio de especies.
 - **Preguntarle al dueño** cuánto quiere que la osa polar y la jaguar se queden con las recién nacidas (ahora, algo más de un día).
-- **Nidos que se tocan (v564), lo que no se probó:** el dedo en un celular de verdad, y una jabalina pariendo en su nido con la ficha abierta (el nido se puso a mano). En una selva cerrada el nido del gorila todavía puede quedar pegado a un árbol: 6 de 27 nidos medidos.
+- **Nidos que se tocan (v565), lo que no se probó:** el dedo en un celular de verdad, y una jabalina pariendo en su nido con la ficha abierta (el nido se puso a mano). En una selva cerrada el nido del gorila todavía puede quedar pegado a un árbol: 6 de 27 nidos medidos.
 - **Nada encimado (v514), lo que no se probó:** un celular de verdad, una crecida que salga sola en una partida larga, y un pueblo grande con muralla de muchos días. El canal con rocas se armó a propósito en 2026, 11 y 777, también como en una partida ya empezada; el frutal suelto, en la 777. Con 24 aldeanos se miró cada 10 pasos: 4 días en 2026 y 11 y 2 días en 777. Lo que nace o se construye todavía puede quedar encimado unos segundos hasta que se acomoda: de lo que duró más que eso no quedó nada. La obsidiana y el carbón no se corren si el agua ya estaba.
 - **Preguntarle al dueño** si el «???» de la captura de la palmera era por el círculo azul.
 - **Partidas largas con pueblos grandes (v520).** Cuatro pueblos y 64 personas al empezar, de 20 a 39 días en 2026, 11 y 777 con `herramientas/medir-reinos.mjs`, sin errores del juego. Salieron solas: guerras por comida y por animales, alarmas, saqueos, paces, alianzas, el permiso del que gana para sacar en la tierra del vencido, minas y murallas de madera. En la 2026 un pueblo de 23 cerró la suya y la empezó a pasar a piedra, pero dándole trigo a mano: con hambre todos salen a juntar comida.

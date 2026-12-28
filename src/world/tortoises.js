@@ -12,19 +12,19 @@
 //   calor de la tierra decide si nacen hembras o machos. Los zorros, los jabalíes y las serpientes desentierran nidos,
 //   sobre todo las primeras noches, cuando todavía se huelen.
 import { hatch } from './hatching.js';
-import { tipOver } from './turtle-hand.js?v=564';
+import { tipOver } from './turtle-hand.js?v=565';
 import { homeward, goingHome, dislike, rate, WORTH } from './habitat.js';
-import { SNAKES, isSnake } from '../data/snake-kinds.js?v=564';
+import { SNAKES, isSnake } from '../data/snake-kinds.js?v=565';
 import { restless, setOff, settle, leg, tallyMove } from '../ai/moving.js';
 import { smellsNest } from '../ai/jobs/dig-nest.js';
 import { pounceOn } from './bite.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=564';
+import { YEAR } from '../core/calendar.js?v=565';
 import { floatText, burst } from '../core/fx.js';
 import { B, isWood } from './biomes.js';
 import { fed } from './vitals.js';
 import { coldAt } from './frost.js';
-import { freezing, heatSay, isCold, offSnow, pace } from './cold-blood.js?v=564';
+import { freezing, heatSay, isCold, offSnow, pace } from './cold-blood.js?v=565';
 import { clamp, hunterName, nearestLand } from './critters.js';
 import { scared, attacked, die, notices, fleeScale, mindOfC } from './critter-mind.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
@@ -37,6 +37,7 @@ import { dryBody, dryNear, dryTile } from './waterline.js';
 import { parSnap } from './pond-life.js';
 import { beachOf } from './shore-life.js';
 import { tally } from '../ai/wild-ethology.js';
+import { startFew } from './start-count.js';
 
 const DAY = TICKS_PER_DAY;
 export const TORT_NEST_DAYS = 7;                                         // días que tardan los huevos en nacer
@@ -410,7 +411,7 @@ export function initTortoises(grid, rng, list, tick) {
   spots.sort((a, b) => b[0] - a[0]);
   const a = spots[0]; if (!a) return;
   const b = spots.find(q => { const d = Math.hypot(q[1] - a[1], q[2] - a[2]); return d > 12 && d < 45; }) ?? a;
-  for (const [q, n] of [[a, 2], [b, 1]]) for (let k = 0; k < n * 2; k++) {
+  for (const [q, n] of [[a, startFew(grid, 6) > 4 ? 2 : 1], [b, 1]]) for (let k = 0; k < n * 2; k++) {
     const p = pick(grid, rng, q[1], q[2], 4, 20, () => 1) ?? [q[1] + 0.5, q[2] + 0.5];
     const o = newTortoise(rng, p[0], p[1], k % 2 ? 'F' : 'M', { born: tick - Math.floor((3 + rng() * 14) * YEAR), hx: q[1], hy: q[2] });
     list.push(o);

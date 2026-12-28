@@ -109,7 +109,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | **Que nada se encime con nada** (v328) | `world/drawn-room.js` (qué casillas tapa cada construcción: si agregás una, poné su medida en `BOX`), `world/no-overlap.js` (corre lo que quedó mal y, con `overlaps`, lo cuenta), `render/apart.js` (aparta el dibujo de las plantas bajas de lo macizo que tengan al lado) |
 | Que nada crezca sobre la roca | `world/bare-rock.js` (pasto y flores), `world/trees.js` (árboles y matas) |
 | Que árboles, matas y piedras no se encimen | `world/plant-room.js` (corre la mata), `plantable` en `world/trees.js` (lo que se planta) |
-| `src/world/beds.js` | Los nidos y refugios del suelo que no son madriguera (gorila, jabalina, erizo, cangrejo, escorpión): dónde está cada uno, de quién es y si se lo toca (v564). La ficha sale de `pileCard` y `lairCard` en `main.js`; uno nuevo se suma en `bedsOf` y ya no lo tapa ninguna planta |
+| `src/world/beds.js` | Los nidos y refugios del suelo que no son madriguera (gorila, jabalina, erizo, cangrejo, escorpión): dónde está cada uno, de quién es y si se lo toca (v565). La ficha sale de `pileCard` y `lairCard` en `main.js`; uno nuevo se suma en `bedsOf` y ya no lo tapa ninguna planta |
 | `src/world/on-den.js` | Qué casillas ocupa el dibujo de cada casa cavada (hormiguero, termitero, madriguera, osera) y de cada nido con huevos. Las plantas preguntan `onDen` y los caminos `onDig` (v514). Un refugio nuevo en el suelo va ahí |
 | `src/world/flower-room.js` | Que los girasoles y las demás flores no queden encimados (v320); los girasoles, en `sunflowers.js`: dónde entran, cómo se siembran y que no pisen el dibujo de una casa (v322) |
 | Frutales, matas útiles, girasoles y algodón sembrados | `plants.js` (árboles), `herbs.js` (matas e hileras), con lo que cuelga según `world/harvest.js` |
@@ -328,6 +328,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un animal. Para medir, `herramientas/medir-fauna.mjs` (16 días: con eso alcanza, ver REGLAS; unos 13 minutos con las tres islas a la vez).
 
+- **Con cuántos empieza cada especie (`world/start-count.js`, v564):** `startPairs` para los que se reparten por la isla y `startFew` para los que viven en un lugar o en familia. Solo cuentan al crear el mundo. Las presas chicas no se achican con la isla: con 5 parejas de ratones y 3 de conejos en una chica casi no quedaba ninguno al día 16.
 - `condNeeded` (`data/species.js`): con qué estado físico promedio entra en celo la hembra. Jabalina y cerda también lo tienen. `offFed` (ratón): puede criar fuera de época si viene comiendo muy bien.
 - `trail`: hasta dónde rastrea a una pareja por el olor (`mateNear` en `ai/senses.js`), aunque no la vea.
 - `o.cond` (topo, `world/star-mole.js`): promedio de dos días de panza; decide si cría y cuántos.

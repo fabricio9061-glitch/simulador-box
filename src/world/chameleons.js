@@ -15,9 +15,9 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { BIOMES, FIRST_LAND } from './biomes.js';
 import { coldAt } from './frost.js';
-import { COLD, canopy, freezing, heatSay, pace, warmOf } from './cold-blood.js?v=564';
+import { COLD, canopy, freezing, heatSay, pace, warmOf } from './cold-blood.js?v=565';
 import { burst } from '../core/fx.js';
-import { YEAR, phaseOf } from '../core/calendar.js?v=564';
+import { YEAR, phaseOf } from '../core/calendar.js?v=565';
 import { fed } from './vitals.js';
 import { groundVia, lineDry } from './ground-path.js';
 import { goingHome, homeward, rateAt } from './habitat.js';
@@ -34,6 +34,7 @@ import { restless, setOff, settle, leg, tallyMove } from '../ai/moving.js';
 import { dangerAt, remember } from '../ai/mind.js';
 import { ate } from '../ai/diet.js';
 import { eats } from '../data/foodweb.js';
+import { startFew } from './start-count.js';
 
 const DAY = TICKS_PER_DAY;
 const CREEP = 0.011, CLIMB = 0.008, REACH = 1.4, CARRY = 2 * DAY, HATCH = 0.3 * YEAR, GROW = 0.375 * YEAR;   // REACH: hasta dónde llega la lengua
@@ -295,7 +296,7 @@ function putIn(grid, rng, list, tick, sex, near = null) {
   }
   return false;
 }
-export function initChameleons(grid, rng, list, tick) { for (let k = 0; k < 7; k++) putIn(grid, rng, list, tick, k % 2 ? 'M' : 'F', k % 2 && list.at(-1)?.k === 'chameleon' ? list.at(-1) : null); }
+export function initChameleons(grid, rng, list, tick) { for (let k = 0, n = startFew(grid, 7); k < n; k++) putIn(grid, rng, list, tick, k % 2 ? 'M' : 'F', k % 2 && list.at(-1)?.k === 'chameleon' ? list.at(-1) : null); }
 export function chameleonDay(grid, rng, list, tick, env, cs) {
   const all = list.filter(c => c.k === 'chameleon' && !c.gone); let news = null;
   for (const c of all) if (c.young) { if ((c.vf ?? 0) > 0.3) c.sz = Math.min(1, Math.round(((c.sz ?? 0.35) + 0.65 * DAY / GROW) * 100) / 100); if (c.sz >= 0.95) c.young = false; }
