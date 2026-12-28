@@ -395,6 +395,14 @@ export function childInFire(ctx, e) {
   }
   return null;
 }
+// Pegado a la boca de su cueva deja que el cazador que anda en otra cosa se le acerque más: está a un salto de meterse. Así son los conejos
+// y las marmotas de verdad: cuanto más lejos de la cueva, antes corren. Al que viene derecho o acecha, no le da esa ventaja.
+const MINDS_OWN = new Set(['quieto', 'ocupado', 'pasa', 'come', 'oído']);
+function holeSide(grid, w, e, t) {
+  if (!isBurrower(w.get(e, 'Species').id) || !MINDS_OWN.has(t.intent)) return 1;
+  const p = w.get(e, 'Position'), o = refuge(grid, w.get(e, 'Brain'), p.x, p.y, 5, grid.tickNow ?? 0); if (!o) return 1;
+  const d = Math.hypot(o.x + 0.5 - p.x, o.y + 0.5 - p.y); return d < t.d ? 0.5 + 0.1 * d : 1;
+}
 const firefighters = ctx => ctx.firefighters ??= [...ctx.w.query('Person', 'Brain')].filter(o => ctx.w.get(o, 'Brain').job?.type === 'Extinguish').length;
 
 // Hasta dónde encuentra comida sin olerla: lo que ve alrededor (con hambre mira más lejos). Más allá, la encuentra solo
@@ -429,7 +437,7 @@ function common(ctx, e, sp) {
     if (person) flee = scaredOf(w, e, t, ctx.tick) ? 2 : 0;
     else if (sit && t) { if (t.d <= 1.3 || (t.seen && charging(w, t.e, e) && t.d < 2.2)) flee = 2; }
     else if (t) {                                                       // según lo que lo ve hacer: huye, se pone alerta o lo vigila de reojo
-      const fd = fleeDistance(w, e) * (1 - 0.7 * dare), rush = t.seen && charging(w, t.e, e);
+      const rush = t.seen && charging(w, t.e, e), fd = fleeDistance(w, e) * (1 - 0.7 * dare) * (rush ? 1 : holeSide(ctx.grid, w, e, t));
       const r = rush && (dare < 0.4 || t.d < fd * 1.8) ? 'flee' : reactTo(w, e, rush ? { ...t, intent: 'viene' } : t, fd, ctx.tick);
       if (r === 'flee') flee = dare > 0 && t.seen && t.d < 2.5 ? 3.2 : 2;   // lo tiene encima: ni la sed más grande lo deja ahí parado
       else if (r === 'alert' && dare < 0.6) alert = 1.3 * (1 - dare);
@@ -446,6 +454,7 @@ function common(ctx, e, sp) {
           // campo abierto es lo peor, y el búho caza de oído: al que no se mueve le cuesta encontrarlo.
           const air = (al.cls ?? alarmClass(al.k)) === 'air' && isBurrower(w.get(e, 'Species').id);
           if (air && !refuge(ctx.grid, b, p.x, p.y, al.panic ? 3.5 : 9, ctx.tick, al.panic)) alert = al.panic ? 1.95 : 1.2;
+          else if (!al.panic && b.looked?.k === al.k && ctx.tick < b.looked.until) alert = 1.2;   // hace un rato corrió por un aviso así y no había nadie: ahora levanta la cabeza y mira
           else if (al.panic || m.nervous * 0.6 + (1 - m.bold) * 0.4 > 0.6) flee = 1.9; else alert = 1.2;
         }
       }

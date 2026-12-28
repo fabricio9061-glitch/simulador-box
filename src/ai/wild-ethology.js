@@ -171,7 +171,7 @@ export function chorus(grid, rng, list, tick, say) {
 export const chorusPull = (grid, f) => grid.critters.some(q => q !== f && q.k === 'frog' && q.sing && !q.gone && q.L === f.L) ? 0.4 : 0;
 // La hembra, en su época de cría: escucha y va hacia el que mejor canta. Devuelve el macho (o null).
 export function frogSuitor(grid, f, tick, env) {
-  if (f.sex !== 'F' || f.young || env.phase !== 0 || !env.frogSing || f.pickY === env.year || (f.vf ?? 1) < 0.45 || f.trip) return null;
+  if (f.sex !== 'F' || f.young || !env.frogSing || f.chose != null || tick - (f.laidAt ?? -1e9) < YEAR / 3 || (f.vf ?? 1) < 0.45 || f.trip) return null;
   let best = null, bs = 0;
   for (const m of grid.critters) {
     if (m.k !== 'frog' || m.gone || m.young || !m.sing || m.L !== f.L || m.sex !== 'M') continue;
@@ -180,7 +180,7 @@ export function frogSuitor(grid, f, tick, env) {
   }
   if (!best) return null;
   if (gap(best, f) < 1.1) {
-    f.pickY = env.year; f.chose = uidOf(best); best.picked = (best.picked ?? 0) + 1;
+    f.chose = uidOf(best); best.picked = (best.picked ?? 0) + 1;
     tally(grid, 'ranaElige'); floatText(f.x, f.y - 0.7, 'Eligió al que mejor canta', '#c8e8a0');
     return null;
   }

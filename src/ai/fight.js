@@ -215,6 +215,10 @@ export function learnedThreat(w, e, o, tick) {
 
 // ---- la víbora pica al que la pisa o la molesta (cada 10 ticks, desde systems/ai.js) ----
 const HUGE = new Set(['elephant', 'cow', 'moose', 'bear', 'lion']);
+// Al chico que le pasa al lado y no la molesta casi nunca lo muerde: el veneno le cuesta días juntarlo y lo guarda para cazar o para el que la puede
+// aplastar. La víbora cornuda se refriega las escamas, que suenan como una sierra, y el otro se aparta. A la suricata que la rodea sí le tira.
+const SLIGHT = new Set(['chicken', 'rabbit', 'mouse', 'meerkat']);
+const bothers = (w, o, id) => !SLIGHT.has(id) || w.get(o, 'Brain')?.job?.type === 'Mob';
 const GROUND = new Set(['seal', 'seaotter', 'penguin', 'polar', 'jaguar', 'anteater', 'monkey', 'caiman', 'sloth']);
 export function snakeGuard(w, rng, tick) {
   if (tick % 10) return;
@@ -241,7 +245,7 @@ export function snakeGuard(w, rng, tick) {
       const id = w.get(o, 'Species').id, mv = w.get(o, 'Mover');
       if (isSnake(id) || prey.includes(id) || ((SPECIES[sid].preyYoung ?? []).includes(id) && lifeStage(w, o) === 'young') || w.has(o, 'Person') || w.has(o, 'Carcass') || w.get(o, 'Livestock')?.penned || w.get(o, 'Brain')?.asleep || !mv.path?.length) continue;
       const d = Math.hypot(q.x - p.x, q.y - p.y), saw = w.get(o, 'Brain') && perceives(w, o, s, d, p);
-      if (rng() >= 0.06 * (0.6 + sm.nervous) * (mv.run ? 1.5 : 1) * (saw ? 0.3 : 1)) continue;
+      if (rng() >= 0.06 * (0.6 + sm.nervous) * (mv.run ? 1.5 : 1) * (saw ? 0.3 : 1) * (bothers(w, o, id) ? 1 : 0.1)) continue;
       stepBite(w, rng, tick, s, o, q);
     }
     for (const c of ground ?? []) {
