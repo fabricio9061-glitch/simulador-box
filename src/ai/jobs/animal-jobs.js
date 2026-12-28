@@ -166,7 +166,7 @@ const DJ = k => ({ get label() { return DEN_JOBS[k].label; }, start: (...a) => D
 const bj = k => BEAR_JOBS[k] ?? CAVE_JOBS[k];
 const BJ = k => ({ get label() { return bj(k).label; }, start: (...a) => bj(k).start?.(...a), step: (...a) => bj(k).step(...a), end: (...a) => bj(k).end?.(...a) });   // la osera de los osos
 
-const noFruit = (ctx, e, i) => { ctx.w.get(e, 'Brain').noFruit = { i, until: ctx.tick + 500 }; };   // no llega (un cerco, un barranco): por un rato prueba con otra
+const noFruit = (ctx, e, i) => { ctx.w.get(e, 'Brain').noFruit = { i, until: ctx.tick + 900 }; };   // no llega (un cerco, un barranco): por un rato prueba con otra
 const ART = s => `${/^(cocos|dátiles|frutos)/.test(s) ? 'los' : 'las'} ${s}`;
 export const JOBS = {
   ...Object.fromEntries(['DenDig', 'DenMove', 'DenCarried', 'DenNest', 'DenTend', 'DenFood', 'DenStay', 'DenRoam', 'DenEat', 'DenHide'].map(k => [k, DJ(k)])),
@@ -451,8 +451,8 @@ export const JOBS = {
     step(ctx, e, job) {
       if (!job.ok) return 'FAIL';
       if (!arrived(ctx, e)) return 'RUNNING';
-      if (job.burrow == null) return 'DONE';
       const b = ctx.w.get(e, 'Brain');
+      if (job.burrow == null) { if (job.told != null && !threatNear(ctx.w, e)) b.looked = { k: job.told, until: ctx.tick + 900 }; return 'DONE'; }
       if (job.hideUntil == null) {                                      // adentro: nadie lo alcanza; espera un rato y se asoma
         if (!enterBurrow(ctx, e, job)) return 'DONE';
         job.hideUntil = ctx.tick + Math.round((150 + rng01(ctx) * 150) * (job.told != null || ctx.w.get(e, 'Species').id === 'meerkat' && ctx.w.get(e, 'Needs').hunger < 0.6 ? 0.4 : 1)); ctx.w.get(e, 'Mover').run = false;   // la suricata con hambre se asoma antes; y el que solo oyó el aviso de otro, también: va a ver si era cierto
@@ -465,7 +465,7 @@ export const JOBS = {
       b.inDen = false; b.asleep = false;
       const t = threatNear(ctx.w, e);
       if (t && t.d < 2.5 && n.hunger > 0.08 && (n.thirst ?? 1) > 0.08) { job.hideUntil = ctx.tick + 60; b.inDen = true; return 'RUNNING'; }   // lo tiene en la puerta: ni con hambre sale
-      if (!t && job.told != null) b.looked = { k: job.told, until: ctx.tick + 500 };   // salió y no había nadie: al próximo aviso igual primero mira
+      if (!t && job.told != null) b.looked = { k: job.told, until: ctx.tick + 900 };   // salió y no había nadie: al próximo aviso igual primero mira
       if (n.hunger < 0.3 && !burrowById(ctx.grid, job.burrow)?.larder) return 'DONE';
       const empty = !Object.values(burrowById(ctx.grid, job.burrow)?.larder ?? {}).some(v => v >= 1);
       if (n.hunger < 0.3 && empty) return 'DONE';                        // con hambre y sin despensa: sale igual, con cuidado

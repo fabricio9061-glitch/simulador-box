@@ -447,14 +447,19 @@ function common(ctx, e, sp) {
       const b = w.get(e, 'Brain'), al = alarmNow(w, e, b, ctx.tick), p = w.get(e, 'Position');
       if (al && !al.checked && (al.panic || dare < 0.45) && Math.hypot(al.x - p.x, al.y - p.y) < 12) {   // (si ya miró bien y no vio nada, sigue con lo suyo)
         const m = mindOf(w, e), r = alarmReaction(w, e, al, b.job?.type);   // cada aviso pide otra cosa: esconderse del águila, salir del agua...
-        if (r === 'flee') flee = 1.9;
+        // Si hace un rato ya corrió por un aviso igual y no había nadie, el que tiene su cueva cerca levanta la cabeza y mira;
+        // y con la panza floja tampoco pierde la comida por un grito de lejos. Al cazador que ve él mismo le corre igual.
+        const hunger = w.get(e, 'Needs').hunger, been = b.looked?.k === al.k && ctx.tick < b.looked.until;
+        const doubt = !person && !al.saw && isBurrower(w.get(e, 'Species').id) && (been || (hunger < 0.45 && Math.hypot(al.x - p.x, al.y - p.y) > 5));
+        if (doubt) alert = 1.2 * (1 - dare);
+        else if (r === 'flee') flee = 1.9;
         else if (r === 'alert') alert = 1.2;
         else if (r === 'ground') {
           // Un ave de presa: a la cueva si la tiene a mano (con la sombra encima, a un paso); si no, quieto. Correr por el
           // campo abierto es lo peor, y el búho caza de oído: al que no se mueve le cuesta encontrarlo.
           const air = (al.cls ?? alarmClass(al.k)) === 'air' && isBurrower(w.get(e, 'Species').id);
           if (air && !refuge(ctx.grid, b, p.x, p.y, al.panic ? 3.5 : 9, ctx.tick, al.panic)) alert = al.panic ? 1.95 : 1.2;
-          else if (!al.panic && b.looked?.k === al.k && ctx.tick < b.looked.until) alert = 1.2;   // hace un rato corrió por un aviso así y no había nadie: ahora levanta la cabeza y mira
+          else if (!al.panic && been) alert = 1.2;   // hace un rato corrió por un aviso así y no había nadie: ahora levanta la cabeza y mira
           else if (al.panic || m.nervous * 0.6 + (1 - m.bold) * 0.4 > 0.6) flee = 1.9; else alert = 1.2;
         }
       }
