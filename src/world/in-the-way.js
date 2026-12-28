@@ -96,15 +96,15 @@ const SOIL = new Set([B.forest, B.meadow, B.cherry, B.jungle]);
 const bushRoom = (grid, j, x, y) => SOIL.has(grid.map.bio[j]) && grid.passable(x, y) && !grid.bush[j] && !grid.farm[j] && !grid.built[j] && !grid.plan[j] && !grid.road?.[j] && !grid.blocked[j] && !grid.street?.[j]
   && !(grid.pen?.[j] >= 0) && !(grid.lakeId?.[j] >= 0) && !(grid.lava?.[j] > 0.02) && !grid.basalt?.[j] && !grid.cone?.[j] && !grid.herb?.[j] && !grid.brook?.[j]
   && !atRock(grid, x, y) && !onShore(grid, j) && !nearDen(grid, x, y, 2) && !(grid.burrows ?? []).some(o => Math.abs(o.x - x) <= 1 && Math.abs(o.y - y) <= 1) && !(grid.anthills ?? []).some(o => !o.dead && Math.hypot(o.x - x, o.y - y) < 2) && !bushClash(grid, j);
-export function bushSpot(w, grid, v, i, tick) {
+export function bushSpot(w, grid, v, i, tick, reach = 13) {
   const x0 = i % grid.w, y0 = (i / grid.w) | 0, N = nearTiles(w, grid, v, tick), W = grid.w; let best = -1, bd = 1e9;
-  for (let y = Math.max(3, y0 - 13); y <= Math.min(grid.h - 4, y0 + 13); y++) for (let x = Math.max(3, x0 - 13); x <= Math.min(W - 4, x0 + 13); x++) {
+  for (let y = Math.max(3, y0 - reach); y <= Math.min(grid.h - 4, y0 + reach); y++) for (let x = Math.max(3, x0 - reach); x <= Math.min(W - 4, x0 + reach); x++) {
     const j = y * W + x, d = Math.hypot(x - x0, y - y0) + hash(x, y, 77) * 2;
     if (d < 4 || d >= bd || N.house.has(j) || !bushRoom(grid, j, x, y)) continue;
     let crop = false; for (let dy = -3; dy <= 3 && !crop; dy++) for (let dx = -3; dx <= 3; dx++) if (grid.farm[j + dy * W + dx] || grid.plan[j + dy * W + dx]) { crop = true; break; }
     if (!crop) { bd = d; best = j; }
   }
-  return best;
+  return best < 0 && reach < 24 ? bushSpot(w, grid, v, i, tick, 24) : best;   // en un pueblo apretado, la lleva más lejos
 }
 export function plantBush(grid, i) {
   if (!bushRoom(grid, i, i % grid.w, (i / grid.w) | 0)) return false;
