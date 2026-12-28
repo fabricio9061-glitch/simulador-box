@@ -77,6 +77,10 @@ let spying = false;
 function spy() {
   if (spying) return;
   spying = true;
+  // Los dibujos sueltos (los que no están en la página) se guardan en la memoria común. Si no, el navegador los pinta con la placa, y pasar uno
+  // al atlas la hace esperar a que termine todo lo anterior: cada flor o hierba que aparecía por primera vez costaba un cuadro (v510).
+  const H = HTMLCanvasElement.prototype, get = H.getContext;
+  H.getContext = function (kind, how) { return get.call(this, kind, kind === '2d' && !this.isConnected ? { willReadFrequently: true, ...how } : how); };
   const C = CanvasRenderingContext2D.prototype, put = C.putImageData;
   for (const k of PAINT) { const f = C[k]; C[k] = function (...a) { const c = this.canvas; c.gpuV = (c.gpuV | 0) + 1; c.gpuPx = c.gpuBits = c.gpuRaw = null; return f.apply(this, a); }; }
   C.putImageData = function (img, x, y, ...r) {
