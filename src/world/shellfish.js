@@ -7,6 +7,7 @@
 //   temblar la arena cierra las valvas y se entierra más hondo. De chica todavía se corre; de grande casi no se mueve.
 // · Los dos largan huevos en el agua y las crías viajan con la corriente unos días hasta que se asientan en el fondo. Casi todas se pierden.
 // Un erizo o una almeja fuera del mar se reseca: vuelve arrastrándose, si llega.
+import { hatchTiny } from './tiny-birth.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { YEAR } from '../core/calendar.js?v=561';
 import { fed } from './vitals.js';
@@ -104,7 +105,7 @@ export function shellDay(grid, rng, list, tick, cs) {
     const k = l[0] ? 'clam' : 'urchin', room = shellRoom(grid, k), n = all[k].length; if (rng() < (n / Math.max(1, room)) ** 2) continue;   // el fondo ya está ocupado: se pierde
     const o = { k, x: l[1], y: l[2] }, p = spotNear(grid, rng, o, 5, (x, y) => (k === 'urchin' && weedAt(grid, x, y) ? 0.6 : 0)); if (!p) continue;
     const pa = e => parSnap(all[k].find(c => c.e === e)), A = pa(l[4]), Z = pa(l[5]) ?? A;
-    const c = newShell(k, p[0], p[1], rng, { young: true, born: tick, sz: 0.3, vf: 0.7, ...(A ? { par: [A, Z] } : {}) }); list.push(c); all[k].push(c); if (A) (grid.eth ??= {}).criaSeAsienta = (grid.eth.criaSeAsienta ?? 0) + 1;
+    const c = newShell(k, p[0], p[1], rng, { young: true, born: tick, sz: 0.3, vf: 0.7, ...(A ? { par: [A, Z] } : {}) }); list.push(hatchTiny(c, tick)); all[k].push(c); if (A) (grid.eth ??= {}).criaSeAsienta = (grid.eth.criaSeAsienta ?? 0) + 1;
   }
   cs.larvae = later;
 }

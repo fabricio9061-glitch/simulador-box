@@ -2,6 +2,8 @@
 // del arte (16 píxeles por casilla). De cerca se ven enteros; de media distancia, los patos son puntitos sobre el lago.
 // layer 'ground': lo que está en el agua o en la orilla (antes que árboles y animales, que lo tapan).
 // layer 'air': lo que vuela o está posado en lo alto (patos en vuelo, búhos, murciélagos), encima de todo.
+import { drawFry, drawClouds } from './tiny-art.js?v=561';
+import { tinyStage } from '../world/tiny-birth.js';
 import { drawHatch, drawShellBits } from './hatch-art.js?v=561';
 import { eggStage, eggDamp, fromSoil, shellsOf } from '../world/hatching.js';
 import { isPup } from '../world/seals.js';
@@ -200,7 +202,7 @@ export function* critterParts(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'gro
   if (layer === 'ground') drawCorals(ctx, grid, cam, vw, vh, PICKED, timeMs);                                 // pegados al fondo: abajo de todos los que nadan
   if (layer === 'ground' && pick?.k === 'swimfish' && cam.z >= HD_Z * 0.8) drawSchools(ctx, grid, cam, TILE * cam.z, vw, vh, timeMs, dark, pick.o);
   else if (layer === 'ground' && cam.z >= HD_Z * 0.8) drawSchools(ctx, grid, cam, TILE * cam.z, vw, vh, timeMs, dark);
-  if (layer === 'ground') { drawPlankton(ctx, grid, cam, timeMs, dark); drawShells(ctx, grid, cam, vw, vh, pick?.k === 'critter' ? pick.o : null, timeMs); drawOctopuses(ctx, grid, cam, vw, vh, PICKED, pick?.k === 'octoden' ? pick.o : null, timeMs, RIG, TILE * cam.z / 16 * BODY * (cam.z < HD_Z * 0.8 ? FAR : 1) * SIZE.octopus); drawKrill(ctx, grid, cam, vw, vh, pick?.k === 'critter' ? pick.o : null, dark, timeMs); }   // el mar abierto: plancton y krill
+  if (layer === 'ground') { drawClouds(ctx, grid, cam, TILE * cam.z, vw, vh, timeMs); drawPlankton(ctx, grid, cam, timeMs, dark); drawShells(ctx, grid, cam, vw, vh, pick?.k === 'critter' ? pick.o : null, timeMs); drawOctopuses(ctx, grid, cam, vw, vh, PICKED, pick?.k === 'octoden' ? pick.o : null, timeMs, RIG, TILE * cam.z / 16 * BODY * (cam.z < HD_Z * 0.8 ? FAR : 1) * SIZE.octopus); drawKrill(ctx, grid, cam, vw, vh, pick?.k === 'critter' ? pick.o : null, dark, timeMs); }   // el mar abierto: plancton y krill
   const lily = () => { if (layer === 'ground') drawLilies(ctx, grid, cam, vw, vh, timeMs, pick?.k === 'lily' ? pick.o : null); };
   if (!list?.length) return lily();
   const far = cam.z < HD_Z * 0.8, t = TILE * cam.z, SB = t / 16 * BODY * (far ? FAR : 1);
@@ -288,9 +290,9 @@ function feverish(c, timeMs) {
 function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = false, born = false) {
   const far = cam.z < HD_Z * 0.8, t = TILE * cam.z, SB = t / 16 * BODY * (far ? FAR : 1), all = whole || list === shown;
   let S = SB;
-  const now = (grid.tickNow ?? 0) + (grid.tickAlpha ?? 0), lit = [];                                                         // los que arden: sus llamas de adelante van al final
+  const now = (grid.tickNow ?? 0) + (grid.tickAlpha ?? 0), lit = []; let dim = false;                                                         // los que arden: sus llamas de adelante van al final
   for (const c of list) {
-    owns('critter', c);
+    owns('critter', c); if (dim) { ctx.globalAlpha = 1; dim = false; }
     sear.k = 0; sear.mark = c.mut || c.scar || c.dose > 0 || c.vt?.ill?.k === 'peste' ? markOf(c.k, c.mut, c.scar, c.vt?.ill) : null; sear.who = c; feverish(c, timeMs);
     sear.wet = c.nb ? dampC(c, now) : c.egg ? eggDamp(c, now) : 0;
     if (c.nb && !born && arriving(c, now) && c.mom && !c.mom.gone && !c.aloft) continue;   // naciendo: la dibuja su madre, detrás de ella
@@ -352,6 +354,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
     if (x < -40 || x > vw + 40 || y < -40 || gy > vh + 40) continue;
     const face = c.face ?? 1, tl = lean(c, grid, face);
     if (c.s === 'bring' && !far && (c.k === 'owl' || c.k === 'eagle')) drawCatch(ctx, x, y + (c.k === 'owl' ? 4 : 5) * S, S, c.ate, face);   // la presa, entre las garras
+    if (c.k === 'crab' && c.em) { const st = tinyStage(c, now); if (st) dim = true, ctx.globalAlpha = st[0] === 'in' ? 0 : st[0] === 'out' ? Math.min(1, 0.15 + st[1] * 1.3) : 1; }   // sale del agua
     if (c.egg && !born) {                                                // saliendo del huevo o de abajo de la tierra (hatch-art.js)
       const st = eggStage(c, now), whole = () => { const keep = { ...sear }, s2 = S; drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, [c], k, false, true); Object.assign(sear, keep); S = s2; RIG.size = S * 32 / t; };
       if (st && fromSoil(c)) {
@@ -463,7 +466,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
       putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y + 3 * S, S, c.dir ?? 1, 0, Math.round((c.p - 0.5) * 1.4 * 10) / 10);
     }
   }
-  owns(null);
+  owns(null); if (dim) ctx.globalAlpha = 1;
   sear.k = 0; sear.mark = null; sear.who = null; sear.wet = 0; sear.droop = sear.shake = 0;
   for (const [x, y, w, h, u, seed] of lit) flamesFront(ctx, x, y, w, h, u, timeMs, seed);
 }
@@ -859,6 +862,7 @@ function drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt = 16) {
     if (!inView(x0, y0)) continue;
     const f = (out ? c.face ?? c.hx ?? 1 : c.hx ?? c.face ?? 1) >= 0 ? 1 : -1, picked = PICKED === c;
     const px = (dx, dy, w, col) => { ctx.fillStyle = col; ctx.fillRect(f > 0 ? x0 + dx * P : x0 - (dx + w) * P, y0 + dy * P, w * P, P); };
+    if (c.em && !c.aloft) { const st = tinyStage(c, tick); if (st) { drawFry(ctx, c, st, x0, y0, P, timeMs); continue; } }   // naciendo (tiny-art.js)
     if (c.k === 'tadpole') {
       const legs = (c.age ?? 0) >= TAD_LEGS, wag = Math.floor(timeMs / (c.s === 'flee' ? 50 : 120) + (c.ph ?? 0) * 3) % 2;
       if (picked) { px(-4, -1, 7, PICK); px(-4, 0, 7, PICK); px(-4, 1, 7, PICK); px(-3, 2, 5, PICK); }

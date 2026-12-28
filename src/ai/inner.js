@@ -9,6 +9,7 @@
 // · Comunicación: la alarma depende de quién viene (ave de presa, cazador de a pie, algo en el agua) y cada uno reacciona
 //   distinto según el aviso, aunque lo dé otra especie. Los de manada se llaman para juntarse.
 // · Una frase en primera persona con lo que piensa ahora, para la ficha.
+import { tinyThought } from '../world/tiny-birth.js';
 import { hatchThought } from '../world/hatching.js';
 import { termiteThought } from '../world/termites.js';
 import { dragonThought } from '../world/dragonflies.js';
@@ -619,6 +620,8 @@ export function thoughtC(c, tick, top) {
   if (lb) return lb;
   const hc = c.egg || c.tend ? hatchThought(c, tick) : null;
   if (hc) return hc;
+  const ty = c.em ? tinyThought(c, tick) : null;
+  if (ty) return ty;
   const st = spoilsThought(c);                                          // frente a otro por la comida (ai/spoils.js)
   if (st) return st;
   const tt = temperThought(null, c, tick);                              // haciéndole frente a uno que se arrimó (ai/temper.js)

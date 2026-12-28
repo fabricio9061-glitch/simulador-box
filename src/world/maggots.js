@@ -7,6 +7,7 @@
 //   de 50 larvas llega a mosca más de la mitad, y de 1000 apiñadas, una de cada diez o menos (PMC12295159).
 // Se las comen: en el agua, los peces, los renacuajos, los patos y las crías de libélula; en tierra, las hormigas (que también se llevan los
 // huevos), las gallinas, los patos, las ranas y los ratones.
+import { hatchTiny } from './tiny-birth.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
@@ -136,7 +137,7 @@ function emerge(grid, rng, b, tick) {
   b.gone = true;
   const f = newFly(b.x, b.y, tick, rng, b.wet && b.home ? { t: 'shore', L: b.L, x: b.home.x, y: b.home.y } : null, { sex: b.sex, z: 0.3 });
   if (b.mi) { f.mi = b.mi; f.mem = b.mem; f.fam = b.fam && [...b.fam]; }
-  grid.bugs.push(f);
+  f.z = 0; grid.bugs.push(hatchTiny(f, tick));
 }
 
 // ---- soltarlas, guardarlas y contarlas ----
