@@ -322,6 +322,8 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 ![El mar helado](img/mar-helado.jpg)
 
 - **La isla de hielo** (`render/ice-isle.js`, v410): los mismos colores que los icebergs (`SNOW`, `WALL`, `DEEP`), a 32 puntos por casilla, pintada entera una sola vez. Nieve con ondas de viento, grietas finas y charcos celestes; pared azul de 15 puntos hacia el sur; en el borde norte, picos de varias agujas con la cara del sol blanca y la otra celeste. Alrededor, pocas placas y pegadas a ella: lo grande es la isla.
+- **El iglú** (`render/ice-camp.js`, v496): cúpula de bloques en espiral con los tonos de `SNOW` y `WALL`, luz arriba a la izquierda, túnel de entrada al sur y una ventanita de hielo; en obra se ven los bloques que ya puso cada uno. A 32 puntos por casilla. La luz amarilla de adentro solo aparece si la lámpara está prendida de verdad (`st.lit`), y el resplandor es suave: sobre la nieve blanca quema enseguida.
+- **Gente en el hielo** (`proneView` en `render/rig-human.js`, v496): el que acecha a una foca va cuerpo a tierra, y el que carga nieve lleva el bloque en brazos. La soga de la foca (`drawTow`) sale de las manos, no de los pies.
 - **Lava sobre el hielo** (`POOL` en `render/lava.js`, v483): no lleva el borde chamuscado del suelo sino agua derretida, en tres tonos de `WALL`, del más oscuro junto a la lava al más claro.
 - **Hielo rajado** (`b.crk` en `render/icebergs.js`, v401): grietas torcidas que cruzan la tapa, del azul más oscuro de la pared con un canto celeste al lado. Al romperse saltan astillas blancas y celestes (`ice` en `core/fx.js`).
 

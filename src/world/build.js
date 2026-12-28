@@ -5,7 +5,7 @@ import { GOOD_NAMES } from '../data/harvest.js';
 import { cutTree, inOrchard } from './trees.js';
 import { ROAD } from './roads.js';
 import { onCave, onRock } from './ground.js';
-import { canQuarry } from './quarry.js?v=495';
+import { canQuarry } from './quarry.js?v=496';
 
 // Construcciones de una casilla: cercas, muros y puertas.
 // Un plano (plan) espera materiales; cuando los tiene, un aldeano lo construye.
@@ -31,7 +31,7 @@ export const KINDS = {
   [BUILD.TAVERN]: { name: 'Taberna', art: 'una', item: 'wood', need: 14, ticks: 420 },
   [BUILD.PRESS]: { name: 'Prensa de aceite', art: 'una', item: 'stone', need: 10, ticks: 380 },
 };
-export const ITEM_NAMES = { honey: 'miel', berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra', milk: 'leche', meat: 'carne', hide: 'cuero', bones: 'huesos', wool: 'lana', egg: 'huevos', bread: 'pan', axe: 'hachas', pick: 'picos', saxe: 'hachas de piedra', spick: 'picos de piedra', fish: 'pescado', iron: 'hierro', gold: 'oro', obsidian: 'obsidiana', clay: 'barro', rawpot: 'vasijas secándose', pot: 'vasijas', rawbrick: 'ladrillos secándose', brick: 'ladrillos', coal: 'carbón', mead: 'hidromiel', beer: 'cerveza', spear: 'lanzas', knife: 'cuchillos', cord: 'cuerda', bow: 'arcos', arrow: 'flechas', net: 'redes', rod: 'cañas de pescar', basket: 'cestas', hoe: 'azadas de piedra', bhoe: 'azadas de hueso', whoe: 'azadas de madera', ihoe: 'azadas de hierro', fat: 'grasa', feather: 'plumas', coat: 'abrigos', ...GOOD_NAMES };
+export const ITEM_NAMES = { honey: 'miel', berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra', milk: 'leche', meat: 'carne', hide: 'cuero', bones: 'huesos', wool: 'lana', egg: 'huevos', bread: 'pan', axe: 'hachas', pick: 'picos', saxe: 'hachas de piedra', spick: 'picos de piedra', fish: 'pescado', iron: 'hierro', gold: 'oro', obsidian: 'obsidiana', clay: 'barro', rawpot: 'vasijas secándose', pot: 'vasijas', rawbrick: 'ladrillos secándose', brick: 'ladrillos', coal: 'carbón', mead: 'hidromiel', beer: 'cerveza', spear: 'lanzas', knife: 'cuchillos', cord: 'cuerda', bow: 'arcos', arrow: 'flechas', net: 'redes', rod: 'cañas de pescar', basket: 'cestas', hoe: 'azadas de piedra', bhoe: 'azadas de hueso', whoe: 'azadas de madera', ihoe: 'azadas de hierro', fat: 'grasa', feather: 'plumas', coat: 'abrigos', lamp: 'lámparas de grasa', ...GOOD_NAMES };
 
 // Recursos naturales. El árbol talado rebrota; la piedra y los minerales salen de rocas, vetas y sierra que se ven, y no vuelven (quarry.js).
 export const RESOURCES = {

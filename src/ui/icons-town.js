@@ -1,12 +1,13 @@
 // Íconos de lo que se construye: el mismo dibujo que se ve en el mapa, a la mitad, para la ficha de cada edificio y para la pestaña
 // Construir. Si un edificio se redibuja, su ícono cambia solo.
-import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=495';
-import { tombFrame } from '../render/tombs.js?v=495';
-import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=495';
-import { wallArt } from '../render/walls.js?v=495';
-import { framed } from '../render/build-kit.js?v=495';
-import { half } from '../render/plants.js?v=495';
-import { fitIcon } from './icons-hd.js?v=495';
+import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=496';
+import { tombFrame } from '../render/tombs.js?v=496';
+import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=496';
+import { iglooArt, cacheArt } from '../render/ice-camp.js?v=496';
+import { wallArt } from '../render/walls.js?v=496';
+import { framed } from '../render/build-kit.js?v=496';
+import { half } from '../render/plants.js?v=496';
+import { fitIcon } from './icons-hd.js?v=496';
 
 function stack(w, h, ...parts) {                                            // varios dibujos en un mismo lienzo
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -23,7 +24,7 @@ const small = c => half(framed(c));
 const ART = {
   hut: () => small(houseFrame(1)), hut2: () => small(houseFrame(2)), hut3: () => small(houseFrame(3)), hut3b: () => small(houseFrame('3b')),
   hall: color => small(hallFrame(color)), camp: () => small(campFrame(0)), well: () => small(wellFrame()), memorial: () => framed(tombFrame({ rite: 'bury', seed: 1 })),
-  pile: () => framed(pileFrame(2, 2, 1)), stash: () => ART.pile(),
+  igloo: () => iglooArt(1, false), iglooHalf: () => iglooArt(0.5, false), cache: () => framed(cacheArt(() => 8)), pile: () => framed(pileFrame(2, 2, 1)), stash: () => ART.pile(),
   plaza: () => half(stack(80, 80, [plazaFrame(), 0, 0], [firePitFrame(true, 0), 24, 18])),
   dock: () => { const p = pierFrame('E', 1); return stack(p.c.width, p.c.height, [p.u, 0, 0], [p.c, 0, 0]); },
   fence: () => row(1), palisade: () => row(11), wall: () => row(2), gate: () => row(3, 1),

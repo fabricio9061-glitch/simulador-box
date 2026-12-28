@@ -106,6 +106,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Construcciones: materiales y piezas | `build-kit.js` |
 | Casas, talleres, molino y ayuntamiento | `houses.js`, `flags.js` |
 | Campamento, fogones, carreta, pozo, plaza, muelles, barcos, acopio, memorial | `yard.js` |
+| Iglú, depósito en la nieve, troncos del mar y soga de la foca | `ice-camp.js` |
 | Olla de la grasa, soga y arpón, bote del ballenero | `whaling-art.js` |
 | Cercas, puertas, empalizadas y murallas | `walls.js` |
 | Territorio y fronteras | `borders.js` |
@@ -321,6 +322,16 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - **Trampa: al guardar se pierden la tarea y `Mover.swim`.** `Brain.crossing` (grandes) e `iced` (chicos) dicen que estaba cruzando: `rescueStranded` no los toca y retoman desde donde estaban. Otro animal que cruce mar abierto necesita lo mismo, o al abrir la partida vuelve a la orilla de la que salió.
 - La cría no se tira hasta que su madre está en el agua, y la madre no se va sin ella salvo a la quinta vez que no llega.
 - De dónde sale: alces (sciencenorway.no), elefantes, perezosos y erizos (a-z-animals.com).
+
+### La gente de la isla de hielo (`world/ice-folk.js`, `ai/jobs/ice-jobs.js`, v496)
+
+- `iceTown(grid, v)` dice si el pueblo está en la isla; `iceTownSystem` lo marca con `v.ice`, y con eso no hay campos, corrales, calles, fogón ni metas de pueblo. Lo que sabe cada uno está en `Brain.ice` (`iglu`, `foca`, `lampara`) y quién lo inventó en `v.lore`: se le ocurre a uno (`ideas`) y los demás lo aprenden mirando.
+- Trabajos: `Iglu`, `SealHunt`, `Driftwood` y `TendLamp`. El iglú en obra es una construcción `igloo`; terminado pasa a ser `hut` con `igloo: true`, así que todo lo de las casas anda igual. `st.qulliq` es que tiene lámpara, `st.fat` la grasa y `st.lit` si está prendida.
+- `iceRecipe` es lo que se fabrica ahí. **La primera caña va antes que la segunda lanza**: sin caña pasaban hambre.
+- `lure` es rascar el hielo: cada foca decide con su curiosidad y su miedo si viene. La que muere en el agua la trae la soga (`job.reel`); si no, el cuerpo quedaba donde nadie llega.
+- Los troncos son `critterState.drift`, se guardan y llegan de a uno.
+- **Trampa: `iceScores` va antes de `planScores`**, para que valga la inercia; al revés, dejaban cada trabajo a los pocos pasos.
+- **Trampa: cuando un trabajo falla, `ai.js` pisa `cooldown[trabajo]` con 60 ticks.** Para esperar más, usar otra clave (`'no' + trabajo`).
 
 ### Nutrias (`data/otters.js`, `ai/otters.js`, `world/otter-swim.js`, v397)
 

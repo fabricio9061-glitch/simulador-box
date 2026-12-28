@@ -6,9 +6,9 @@ import { canSettle } from './ground.js';
 import { chooseSite } from './townplan.js';
 import { lifeStage } from '../entities/spawn.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { landSite, startGrab } from './encroach.js?v=495';
+import { landSite, startGrab } from './encroach.js?v=496';
 import { makeBarracks } from './military.js';
-import { makeWorkshop } from './workshops.js?v=495';
+import { makeWorkshop } from './workshops.js?v=496';
 import { makeDock } from './fishing.js';
 import { makeApiary, makePlaza, makeTavern } from './commons.js';
 
@@ -135,7 +135,7 @@ function planUpgrade(w, grid, village, tick) {
   let best = null, score = -1;
   for (const h of village.huts) {
     const st = w.get(h, 'Structure'), lv = st.level ?? 1;
-    if (lv >= 3 || st.owners.length <= st.beds || (lv === 2 && adults < 8)) continue;
+    if (st.igloo || lv >= 3 || st.owners.length <= st.beds || (lv === 2 && adults < 8)) continue;
     const s = (3 - lv) * 10 + st.owners.length;
     if (s > score) { score = s; best = h; }
   }
