@@ -240,6 +240,9 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - `floeRoom` y `bergRoom` son bajos a propósito; si sobran placas (partidas viejas) se marcan `melt` y se derriten. Con isla, los icebergs se desprenden solo de ella.
 - `breakIsle` (`ice-break.js`): la bomba le saca casillas y pide rehacer el terreno. Los picos (`map.peaks`, no se pisan) se recalculan de la forma en `classify`: no se guardan.
 
+- **La lava en el hielo** (v483): el lienzo de la isla se dibuja después del suelo y de la lava (`critters.js`), así que **tapa todo lo que se pinte antes**. `drawLavaOnIce` (`render/lava.js`) la vuelve a poner arriba, solo ahí; otra cosa que vaya en el piso de la isla necesita lo mismo. En `volcanoSystem`, la casilla de hielo se enfría `ICE_COOL` veces más rápido y, cada `SINK` ticks, `meltIsle` abre juntas las que ya se apagaron. `meltBerg` es para placas e icebergs.
+- `paint` (`render/ice-isle.js`) repinta solo el pedazo que cambió si el cuadro y los picos siguen iguales. Si cambia hasta dónde mira cada punto, cambiá el margen; se comprueba comparando con `forgetIsles()` (tiene que dar cero puntos distintos). Cada isla pinta solo sus casillas: un pedazo que quedó suelto en un agujero es otra isla.
+
 ### Alces (`data/moose.js`, `ai/moose.js`, v407)
 
 - Solo la nieve es su casa (`LIVES.moose`), y no está en `NORTHERN`. Sobre la nieve nunca va a tomar agua: `EatSnow`.

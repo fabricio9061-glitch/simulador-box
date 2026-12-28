@@ -161,12 +161,12 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=482';
-import { iconURL } from './icons.js?v=482';
-import { townIcon } from './icons-town.js?v=482';
-import { landIcon } from './icons-land.js?v=482';
-import { iconHD } from './icons-hd.js?v=482';
-import { lifeIcon } from './icons-life.js?v=482';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=483';
+import { iconURL } from './icons.js?v=483';
+import { townIcon } from './icons-town.js?v=483';
+import { landIcon } from './icons-land.js?v=483';
+import { iconHD } from './icons-hd.js?v=483';
+import { lifeIcon } from './icons-life.js?v=483';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -178,7 +178,7 @@ const TIPS = {
   tornado: 'Un tornado que deambula: levanta criaturas por el aire, arranca árboles y voltea lo que es de madera', rain: 'Hace llover en todo el mundo (en la tierra nevada, nevar). Usala de nuevo para despejar',
   sun: 'Lo contrario de la lluvia: despeja y trae un día de sol fuerte en todo el mundo. Bajan las lagunas, el pasto crece menos y el fuego corre más. Usalo de nuevo para que afloje',
   water: 'Un chaparrón donde toques: apaga incendios, enfría la lava, riega los campos y llena las lagunas', fire: 'Una bola de fuego: prende lo que toque y se propaga si hay con qué. Se apaga con Agua o con lluvia',
-  lava: 'Un chorro de lava que corre cuesta abajo, quema y se hace roca. En el mar, echando varias, asoma tierra nueva', quake: 'Tiembla la tierra: se abren grietas, caen casas, muros y árboles, y todos corren. La piedra cae antes que la madera',
+  lava: 'Un chorro de lava que corre cuesta abajo, quema y se hace roca. En el mar, echando varias, asoma tierra nueva. En el hielo, lo derrite y se hunde', quake: 'Tiembla la tierra: se abren grietas, caen casas, muros y árboles, y todos corren. La piedra cae antes que la madera',
   balance: 'Se lleva a la mitad de todos los que viven, elegidos al azar: personas, animales e insectos. No se puede deshacer',
   dynamite: 'Dinamita con la mecha prendida: explota a los pocos segundos y deja un pozo', bomb: 'Una bomba que cae del cielo: voltea árboles y casas, y deja un cráter',
   nuke: 'Arrasa todo alrededor y deja la tierra radiactiva: enferma al que se queda, y sana de a poco desde el borde. Con Bosque se limpia',
