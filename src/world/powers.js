@@ -321,7 +321,7 @@ export function strike(w, grid, rng, tick, x, y) {
   if (wet) { for (let k = 0; k < 3; k++) burst(x + (rng() - 0.5) * 0.6, y, k ? 'splash' : 'steam'); return { kind: null, dead }; }
   burst(x, y, 'spark'); burst(x, y, 'spark'); burst(x, y, 'soil'); burst(x, y, 'smoke');
   if (grid.lava?.[i] > 0.02) return { kind: null, dead };
-  const kind = fuelAt(grid, i, tick, structures(w, grid)), lit = kind && (kind !== 'stone' || rng() < 0.5) && ignite(grid, i, tick, kind);
+  const kind = fuelAt(grid, i, tick, structures(w, grid)), lit = kind && (kind !== 'stone' || rng() < 0.5) && ignite(grid, i, tick, kind, true);
   if (!lit && !grid.built[i] && grid.map.bio[i] >= FIRST_LAND) {          // la marca negra en el suelo
     if (grid.burnt) grid.burnt[i] = Math.max(grid.burnt[i], 40);
     if (grid.grass) grid.grass[i] = 0;

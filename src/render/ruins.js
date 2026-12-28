@@ -8,6 +8,8 @@ import { buildingArt, hallArt, houseArt } from './houses.js?v=507';
 import { campArt, plazaFrame, wellArt } from './yard.js?v=507';
 import { vnoise } from './noise.js';
 import { houseLook } from '../world/pottery.js';
+import { climb } from '../world/burn-up.js?v=507';
+import { readPixels } from './read-pixels.js';
 
 const RUBBLE = 0.72, STONY = new Set([M.stone, M.brick, M.sand, M.cobble]), SOFT = new Set([M.straw, M.cloth, M.leaf, M.glass, M.fire]);
 const SIZE = { hall: [96, 96, 88], camp: [64, 48, 42], well: [20, 26, 24] };
@@ -101,8 +103,46 @@ export function ruinFrame(st, snow = 0) {
   const s = { ...st, wear: Math.max(q, st.wear >= RUBBLE ? RUBBLE : 0) };
   return { c: made(`RUIN|${st.was}|${houseLook(st)}|${st.was === 'hall' || st.was === 'barracks' ? st.color : ''}|${st.how}|${s.wear}|${(st.seed ?? 1) % 5}|${snow}`, () => piece({ ...s, seed: (st.seed ?? 1) % 5 + 1 }, snow)), w, h, foot, shade: st.was !== 'well' && st.was !== 'camp' };
 }
-// Una casa con gente que el fuego alcanzó y se apagó a tiempo.
-export const scorchedHouse = (level, char, snow = 0) => { const q = Math.ceil(char * 6) / 6; return made(`CHAR|${level}|${q}|${snow}`, () => { const a = houseArt(level); soot(a, 0.25 + q * 0.6, 4); if (q > 0.3) holes(a, 0.14 + q * 0.36, 4, true); return a.done(snow, parseInt(level, 10)); }); };
+// ---- mientras se quema, y si lo apagaron a tiempo (v508) ----
+// El fuego sube: lo negro va del pie para arriba (o del techo para abajo, si le pegó un rayo), con el borde ondulado y brasas si todavía arde.
+// reach: por qué fila va el fuego en la columna x. La usan el tizne y las llamas (fire.js), así salen justo de ahí.
+const lit = st => ({ ...st, was: st.was ?? st.kind });
+export const reach = (F, x, w) => F * 1.3 - 0.15 + (vnoise(x / (w / 7), 3, 57) - 0.5) * 0.3;
+const extent = a => { let y0 = a.h, y1 = 0; for (let i = 0; i < a.r.length; i++) if (a.r[i]) { const y = (i / a.w) | 0; if (y < y0) y0 = y; if (y > y1) y1 = y; } return [y0, y1]; };
+export function sootedFrame(st, char, live, color, snow = 0, f = 0) {
+  const s = lit(st), q = Math.max(1, Math.round(climb(char) * 16)), late = Math.round(Math.max(0, char - 0.6) * 10), camp = s.was === 'camp';
+  return made(`CHAR|${s.was}|${houseLook(s)}|${color ?? ''}|${q}|${late}|${live ? 1 : 0}|${st.fromTop ? 1 : 0}|${snow}|${camp ? f : 0}`, () => {
+    const a = camp ? campArt(f) : whole({ ...s, color }), [y0, y1] = extent(a);
+    for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) {
+      const i = y * a.w + x, r = a.r[i]; if (!r || (camp && r === M.fire)) continue;
+      const u = (y1 - y) / (y1 - y0), d = reach(q / 16, x, a.w) - (st.fromTop ? 1 - u : u) + (nz(x >> 1, y >> 1, 58) - 0.5) * 0.05;   // cuánto hace que pasó por acá
+      if (d < -0.07) continue;
+      const stony = STONY.has(r), open = r === M.glass || r === M.dark;
+      if (d < 0) { a.t[i] -= stony ? 0.6 : 1.2; continue; }                // lo que tiene justo encima se tuesta antes de prender
+      if (open) { if (live) { a.r[i] = M.fire; a.t[i] = 2 + nz(x, y, 59) * 2.4; } else { a.r[i] = M.dark; a.t[i] = 0.6; } continue; }   // por la ventana se ve el fuego de adentro
+      if (stony) { a.t[i] -= 1.2; if (vnoise(x / 6, y / 7, 60) > 0.58) { a.r[i] = M.coal; a.t[i] += 1.2; } continue; }   // la piedra no arde: se tizna
+      if (a.top[i] && d > 0.16 && vnoise(x / 5.5, y / 4, 61) < Math.min(0.5, (d - 0.16) * 0.55 + late * 0.05)) {   // el techo se agujerea y asoman las varas
+        const beam = (x + (y >> 1)) % 7 < 1.5; a.r[i] = beam ? M.coal : live ? M.fire : M.dark; a.t[i] = beam ? 2.4 : live ? 0.4 + nz(x, y, 62) * 1.4 : 0.5; continue;
+      }
+      if (live && (d < 0.045 ? nz(x, y, 63) < 0.6 : nz(x, y, 64) < 0.03)) { a.r[i] = M.fire; a.t[i] = 1.6 + nz(x, y, 65) * 2.4; continue; }
+      const brown = d < 0.12 || vnoise(x / 7, y / 6, 66) > 0.66; a.r[i] = brown ? M.tar : M.coal; a.t[i] = a.t[i] * (brown ? 0.65 : 0.9) + (nz(x, y, 67) < 0.05 ? 1 : 0);
+    }
+    return a.done(snow, 4);
+  });
+}
+// La silueta de un edificio, para saber de dónde salen las llamas: por columna, dónde empieza (top) y dónde pisa (bot); `burns` dice si ahí hay algo que arda.
+const faces = new WeakMap(), keptFace = new Map();
+export function faceOf(st) {
+  if (st.kind === 'ruin') { const r = ruinFrame(st); let o = faces.get(r.c); if (!o) { const d = readPixels(r.c.getContext('2d')).data; faces.set(r.c, o = outlineOf(r.w, r.h, r.foot, i => d[i * 4 + 3] > 200, () => true)); } return o; }
+  const s = lit(st), key = `${s.was}|${houseLook(s)}`; let o = keptFace.get(key);
+  if (!o) { const a = whole(s); keptFace.set(key, o = outlineOf(a.w, a.h, s.was === 'camp' ? 45 : 61, i => !!a.r[i], i => !STONY.has(a.r[i]))); }
+  return o;
+}
+function outlineOf(w, h, foot, full, soft) {
+  const top = [], bot = []; let y0 = h, y1 = 0, x0 = w, x1 = 0;
+  for (let x = 0; x < w; x++) { top[x] = -1; for (let y = 0; y < h; y++) if (full(y * w + x)) { if (top[x] < 0) top[x] = y; bot[x] = y; } if (top[x] >= 0) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, top[x]); y1 = Math.max(y1, bot[x]); } }
+  return { w, h, foot, top, bot, x0, x1, y0, y1, burns: (x, y) => x >= 0 && y >= 0 && x < w && y < h && full(y * w + x) && soft(y * w + x) };
+}
 
 const bite = (src, k, seed, step = 1) => { const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const x = c.getContext('2d'); x.drawImage(src, 0, 0); for (let j = 0; j < c.height; j += step) for (let i = 0; i < c.width; i += step) if (vnoise(i / 5, j / 4, seed) < k) x.clearRect(i, j, step, step); return c; };
 export const ruinPlaza = wear => { const q = Math.floor(wear * 10) / 10; return made(`RPLAZA|${q}`, () => bite(plazaFrame(), 0.2 + q * 0.75, 21)); };   // el pasto se la va comiendo

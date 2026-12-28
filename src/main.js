@@ -1131,18 +1131,18 @@ function paintWorld() {
   drawSun(ctx, grid, vw, vh, clock.hour, clock.tick);
   const dark = clock.darkness();                       // noche: velo azul oscuro
   if (fx) {
-    drawFires(ctx, grid, cam, TILE, vw, vh, now, 0);
+    drawFires(ctx, grid, cam, TILE, vw, vh, now, 0, world);
     shaders.render(gpuOn ? gpu.end() : cv, { cam, vw, vh, map, grid, world, sea: params.sea, now, clock });
     clearTop();
   } else {
     if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${dark * 0.45})`; ctx.fillRect(0, 0, vw, vh); }
     drawNightLights(ctx, world, cam, TILE, vw, vh, dark, now, clock.tick);
     if (dark > 0.1) drawLava(ctx, grid, cam, now, vw, vh, dark);     // la lava brilla en la oscuridad
-    if (gpuOn) { drawFires(ctx, grid, cam, TILE, vw, vh, now, dark); gpu.end(); clearTop(); }
+    if (gpuOn) { drawFires(ctx, grid, cam, TILE, vw, vh, now, dark, world); gpu.end(); clearTop(); }
   }
   drawGlow(top, grid, cam, TILE, vw, vh, now, dark);                 // las motas de la tierra radiactiva
   drawCritterGlow(top, grid, cam, dark);                             // ojos de búho en la oscuridad
-  if (!fx && !gpuOn) drawFires(ctx, grid, cam, TILE, vw, vh, now, dark);       // el fuego brilla aunque sea de noche
+  if (!fx && !gpuOn) drawFires(ctx, grid, cam, TILE, vw, vh, now, dark, world);       // el fuego brilla aunque sea de noche
   drawBolt(top, grid, cam, TILE, vw, vh, now);                       // el rayo: encima de la noche
   if (held?.up) drawHand(top, held.x, held.y - held.rise, landCanvas('handGrip'));
   drawMindPins(top);                                                 // los carteles de la mente del elegido: siempre claros, de día o de noche

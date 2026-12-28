@@ -9,6 +9,7 @@
 // treeFrame y compañía dan el cuadro ya con su borde (dos píxeles más de ancho y de alto); con pick, el borde amarillo.
 import { alike, readPixels } from './read-pixels.js';
 import { cv, nz } from './hd.js';
+import { vnoise } from './noise.js';
 import { hueShade } from './pixel-light.js?v=507';
 import { outlined } from './sprites.js';
 import { HIVE_AT } from '../world/insects.js';
@@ -515,6 +516,39 @@ function drawTreePic(shape, leaves, v, hive, much = 0) {
 }
 // much: cuánta fruta le cuelga (0 nada a 3 cargado, world/harvest.js).
 export const treeFrame = (shape, leaves, v = 0, hive = false, pick = false, much = 0) => frame(`T|${shape}|${leaves}|${v}|${hive ? 1 : 0}|${much}`, pick, () => drawTreePic(shape, leaves, v, hive, much));
+
+// Una planta que se quema (v508): el mismo dibujo, y el fuego le va subiendo desde el pie (o bajando desde la punta, si le pegó un rayo). Por donde ya
+// pasó queda negra, en el borde está tostada y con brasas, y lo que falta sigue como estaba. f: hasta dónde llegó, de 0 a 1 (climb, world/burn-up.js).
+export const BURN_STEPS = 16;
+const luma = c => (c & 255) * 0.3 + ((c >>> 8) & 255) * 0.59 + ((c >>> 16) & 255) * 0.11;
+function burningFrame(key, base, f, top, pick, toasted, black) {
+  const q = Math.round(f * BURN_STEPS); if (!q) return outline0(base, pick);
+  return frame(`F|${key}|${q}|${top ? 1 : 0}`, pick, () => {
+    const s = pixelsOf(base), p = pic(s.w, s.h), { top: y0, foot } = spanOf(base), tones = []; p.fine = s.fine; p.sink = s.sink;
+    for (const c of s.px) if (c >>> 24 > 200) tones.push(luma(c));
+    tones.sort((a, b) => a - b); const lo = tones[Math.floor(tones.length * 0.05)] ?? 0, hi = tones[Math.floor(tones.length * 0.95)] ?? 255;
+    for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) {
+      const c = s.at(x, y); if (!c) continue;
+      const u = (foot - y) / Math.max(1, foot - y0), h = top ? 1 - u : u, d = (q / BURN_STEPS) * 1.24 - 0.12 + (vnoise(x / 4, y / 5, 71) - 0.5) * 0.24 - h;   // d: cuánto hace que pasó el fuego por acá
+      if (d < -0.1 || c >>> 24 <= 200) { p.put(x, y, c); continue; }
+      const t = Math.max(0, Math.min(5, Math.round((luma(c) - lo) / Math.max(1, hi - lo) * 5)));
+      const ember = d > -0.02 && d < 0.06 ? nz(x, y, 72) < 0.45 : d >= 0.06 && nz(x, y, 73) < 0.035;
+      p.put(x, y, ember ? EMBER[Math.min(2, Math.floor(nz(x, y, 74) * 3))] : (d < 0.09 ? toasted : black)[Math.min(t, (d < 0.09 ? toasted : black).length - 1)]);
+    }
+    return p;
+  });
+}
+const outline0 = (img, pick) => { const o = pixelsOf(img); return pick ? outlined(o.done(), PICK) : img; };
+// Dónde empieza y termina un dibujo, y su ancho fila por fila: para saber de dónde salen las llamas (fire.js).
+const spans = new WeakMap();
+export function spanOf(img) {
+  let o = spans.get(img); if (o) return o;
+  const p = pixelsOf(img), L = [], R = []; let top = p.h, foot = 0;
+  for (let y = 0; y < p.h; y++) { L[y] = p.w; R[y] = -1; for (let x = 0; x < p.w; x++) if (p.at(x, y) >>> 24 > 200) { if (x < L[y]) L[y] = x; R[y] = x; } if (R[y] >= 0) { if (y < top) top = y; foot = y; } }
+  spans.set(img, o = { w: p.w, h: p.h, top, foot, L, R }); return o;
+}
+export const burningTree = (shape, leaves, v, hive, f, top, pick = false) => burningFrame(`T|${shape}|${leaves}|${v}|${hive ? 1 : 0}`, treeFrame(shape, leaves, v, hive), f, top, pick, shape === 'saguaro' ? TOASTED : LEAF.scorch, shape === 'saguaro' ? CINDER : LEAF.char);
+export const burningBush = (n, look, v, f, pick = false) => burningFrame(`BB|${n}|${look}|${v}`, berryBushFrame(n, look, v), f, false, pick, LEAF.scorch, LEAF.char);
 
 // Sombra en el suelo, corrida hacia el sureste. Con la copa pelada, apenas la del tronco y las ramas.
 export const shadowFrame = (shape, bare) => kept(`S|${shape}|${bare}`, () => {
