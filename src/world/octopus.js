@@ -11,8 +11,9 @@
 // · El macho la toca con un brazo estirado, sin arrimarse. Ella cuelga los huevos del techo de su cueva, los limpia y les tira agua limpia, no
 //   come más y se muere poco después de que nacen. Las crías viajan con la corriente y casi todas se pierden.
 // · Aguanta un rato fuera del agua: camina con los brazos hasta el mar. Vive uno o dos años.
+import { hatchTiny, cloud } from './tiny-birth.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=559';
+import { YEAR } from '../core/calendar.js?v=560';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { scared, attacked, notices, fleeScale, mindOfC, die } from './critter-mind.js';
@@ -294,7 +295,7 @@ function brood(grid, rng, o, tick) {
   const d = denOf(grid, o); if (!d || !(d.eggs > 0)) { still(o, 30); return; }
   if (tick - d.at < BROOD) return;
   const cs = grid.critterState; (cs.octoLarvae ??= []); for (let n = 0; n < d.eggs; n++) cs.octoLarvae.push({ x: d.x, y: d.y, at: tick + DRIFT * (0.8 + rng() * 0.5), par: d.par });
-  d.eggs = 0; d.par = null; o.spent = tick; o.agemax = Math.min(o.agemax ?? 1e9, (o.age ?? 0) + 0.5 * DAY); o.s = 'den'; o.t = 300; count(grid, 'pulpoNacen'); cs.octoNews = 'Nacieron los pulpitos: se los llevó la corriente. La madre los cuidó sin comer y ya no le queda mucho';
+  cloud(grid, d.x, d.y, d.eggs, tick); d.eggs = 0; d.par = null; o.spent = tick; o.agemax = Math.min(o.agemax ?? 1e9, (o.age ?? 0) + 0.5 * DAY); o.s = 'den'; o.t = 300; count(grid, 'pulpoNacen'); cs.octoNews = 'Nacieron los pulpitos: se los llevó la corriente. La madre los cuidó sin comer y ya no le queda mucho';
 }
 
 // ---- cuando algo lo asusta ----
@@ -358,7 +359,7 @@ export function octopusDay(grid, rng, list, tick, cs) {
     if (tick < l.at) { later.push(l); continue; }
     if (rng() > SETTLES * (1 - Math.min(1, n / room) ** 2)) continue;       // se la comió alguien, o no encontró lugar
     const p = place(grid, rng, l, 16, (i, x, y) => (icy(grid, x, y) ? -99 : weedAt(grid, x, y) ? 1 : 0)); if (!p || icy(grid, p[0], p[1])) continue;
-    list.push(newOctopus(rng() < 0.5 ? 'M' : 'F', p[0], p[1], rng, { young: true, sz: 0.25, vf: 0.75, born: tick, ...(l.par ? { par: l.par } : {}) })); n++; count(grid, 'pulpitoSeAsienta');
+    list.push(hatchTiny(newOctopus(rng() < 0.5 ? 'M' : 'F', p[0], p[1], rng, { young: true, sz: 0.25, vf: 0.75, born: tick, ...(l.par ? { par: l.par } : {}) }), tick)); n++; count(grid, 'pulpitoSeAsienta');
   }
   cs.octoLarvae = later;
   const F = all.some(c => c.sex === 'F' && !c.spent), M = all.some(c => c.sex === 'M');   // la corriente trae alguno de otras costas
