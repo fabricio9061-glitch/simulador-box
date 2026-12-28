@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-27, con la v482 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-27, con la v483 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -23,6 +23,7 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
+- **La lava en el hielo (v483), lo que no se probó:** se probó con chorros en 2026, 11 y 777, sobre una placa, un iceberg y un pico, con un volcán en erupción en la isla (2026), y guardando y abriendo con la lava encendida. Falta un celular de verdad y que el dueño diga si le gusta cuánto derrite: un chorro abre un agujero de unas 15 casillas, que no se vuelve a cerrar.
 - **Volver de la isla de hielo (v480), lo que no se probó:** se soltaron ahí todas las especies de tierra en 2026, 11 y 777 y se las siguió dos días: ninguna se ahogó y casi todas llegaron a tierra, también con crías y después de guardar y abrir en medio del cruce. Las lentas (ratones, gallinas, conejos) y las vacas tardan hasta dos días o más. De las serpientes, más de la mitad se congela la primera noche, y también parte de los escorpiones y camaleones. Falta verlo en un mapa grande con la isla más lejos y en un celular de verdad. Las personas y los insectos que se sueltan ahí siguen sin saber volver.
 - **Pulpos (v475), lo que no se probó:** un año entero (se midieron 5 a 6 días en las semillas 2026, 11 y 777: quedan entre 4 y 10 pulpos, comen y crían, y no bajan las almejas ni los cangrejos), un celular de verdad, y soltarlos en una laguna o en lava. En esos días comieron muchas almejas y muy pocos cangrejos (cerca de uno por isla): ver si alcanza cuando se haga el equilibrio de especies.
 - **El tiempo del mundo** (27 dic, aprobado; una versión por etapa, en orden, y cada una se publica al terminar de probarla). Van publicadas las etapas 1 a 3; sigue la 4.
