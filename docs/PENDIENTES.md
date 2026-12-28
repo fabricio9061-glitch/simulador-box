@@ -24,7 +24,12 @@
    - ~~Susurro~~: hecho (v531, `src/world/whisper.js`). Lo que no se probó, más abajo.
    - ~~Bendición y maldición~~: hecho (v536, `src/world/bless.js`). Lo que no se probó, más abajo.
    - ~~Revivir~~: hecho (v544, `src/world/revive.js`). Lo que no se probó, en «Revivir», más abajo.
-8. **Lo demás de este archivo, en orden.** Incluye lo que no se probó de lo ya publicado, las preguntas para el dueño, lo que hay que ver en un celular de verdad, Steam y las partidas de varios años con pueblos grandes.
+8. **Revisar el tamaño de cada animal** (28 dic: "Haz una fila con todos los animales y verifica que cada uno tenga el tamaño adecuado"). **Sin empezar:** no hay código ni medidas hechas. La idea:
+   - Una imagen con todas las criaturas en fila, a la escala que tienen en el juego, con una persona de referencia.
+   - Comparar cada una con su tamaño real (buscarlo) y corregir las que desentonen. Las más chicas no pueden ir a escala exacta, porque hay que verlas y poder tocarlas: que se respete el orden y que las proporciones sean creíbles.
+   - Al cambiar un tamaño, revisar huellas, peleas, el toque con el dedo y el dibujo de las crías.
+   - Mostrarle al dueño la fila de antes y la de después.
+9. **Lo demás de este archivo, en orden.** Incluye lo que no se probó de lo ya publicado, las preguntas para el dueño, lo que hay que ver en un celular de verdad, Steam y las partidas de varios años con pueblos grandes.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
