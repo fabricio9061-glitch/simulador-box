@@ -10,10 +10,10 @@
 // La pintura es la misma que la de los animales (flesh.js): seis tonos planos por tela, sombra fría y luz tibia de arriba.
 // La cabeza se diseña en píxeles finales (FACE). El peinado, la barba y la ropa salen de la semilla de cada uno (styleOf):
 // son siempre los mismos, de cerca, de lejos, dormido y en la ficha.
-import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=493';
-import { limb as taper } from './flesh.js?v=493';
-import { hueShadeHex } from './pixel-light.js?v=493';
-import { half } from './plants.js?v=493';
+import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=495';
+import { limb as taper } from './flesh.js?v=495';
+import { hueShadeHex } from './pixel-light.js?v=495';
+import { half } from './plants.js?v=495';
 import { hexMix } from './hd.js';
 import { GOOD_COLOR } from '../data/harvest.js';
 
@@ -139,6 +139,10 @@ export function humanRig(key, o) {
   s.pick = o.pick; s.fps = o.fps ?? 30;
   const st = styleOf(o), P = pal(o.look, o, o.lie === 'dead'), B = build(o.young, o.old, o.sex === 'F'), long = o.sex === 'F' && st.hair !== 'bun', side = o.dir === 'side' || !!o.act;
   const who = [o.young ? 1 : 0, o.old ? 1 : 0, o.look.color, o.look.hair, o.look.skin, o.sex, st.id].join('|'), gear = [o.helm ? 1 : 0, +(o.crown ?? 0), o.sword ? 1 : 0, o.load ?? '', o.feather ? 1 : 0, o.bones ? 1 : 0, o.bruise ? 1 : 0, o.reel ? 1 : 0, o.bow ? 1 : 0, +(o.shield ?? 0), o.shield && o.block ? 1 : 0, bagKey(o), o.pluck ? o.pluck.item + (o.pluck.got ? 1 : 0) + (o.pluck.ate ? 1 : 0) : ''].join('|');
+  if (o.crawl && side) {                                              // cuerpo a tierra: se arrastra sobre los codos hacia la foca (ai/jobs/ice-jobs.js)
+    const f = Math.floor(stepOn(s, 9, 1.4) * 4) % 4, up = o.crawl === 'peek' ? 0 : 1, bl = blinkOf(s, o.t, 2.5, 6);
+    return bake(s, ['crawl', f, up, bl ? 1 : 0, o.spear ? 1 : 0, who].join('|'), 48, 32, () => { origin(8, 0); proneView(P, B, st, o, f, up, bl); });
+  }
   if (o.lie) {                                                        // acostado: dormido (respira) o muerto (quieto, pálido)
     const dead = o.lie === 'dead', breathe = dead ? 0 : Math.sin((o.t + (o.seed ?? 0) * 7) * 1.1) > 0.3 ? 1 : 0;
     return bake(s, ['lie', dead ? 1 : 0, breathe, who].join('|'), 32, 32, () => lieView(P, B, st, o, breathe));
@@ -318,6 +322,21 @@ function lieView(P, B, st, o, breathe) {
   taper(t0 + 1.5, top + 2.5, t0 + 4, G - 2, 2, 2, P.shirtC, -1); taper(t0 + 4, G - 2.5, t0 + tl - 1, top + 2, 2, 2, P.skinC); hand(P, t0 + tl, top + 2);
 }
 
+// Boca abajo, mirando a la derecha: la panza en el hielo, los codos adelante y la cabeza asomada. f: el paso (0 a 3); up: cabeza arriba o pegada al suelo.
+function proneView(P, B, st, o, f, up, bl) {
+  const G = 30, kid = B.kid, S = P.shirt, sw = [0, 1, 0, -1][f], x0 = 1, hx = kid ? 15 : 17, hy = G - (up ? 13 : 11), F = o.sex === 'F';
+  if (o.spear) { R(x0 + 6, G - 2, 27, 1, '#8a6238'); R(x0 + 33, G - 3, 2, 2, '#b8bec6'); R(x0 + 35, G - 2, 1, 1, '#dfe4e8'); }
+  for (const [k, far] of [[-sw, 1], [sw, 0]]) {                          // las piernas, que empujan de a una
+    const lx = x0 - 1 + k, y = G - (far ? 4 : 3); R(lx + 2, y, 9 - k, 1, P.pants[far ? 2 : 4]); R(lx + 2, y + 1, 9 - k, 2, P.pants[far ? 1 : 3]); R(lx - 1, y - 1, 3, 4, P.boot[far ? 1 : 3]); if (!far) R(lx - 1, y - 1, 1, 4, P.boot[4]);
+  }
+  for (let i = 0; i < 11; i++) { const y0 = G - 6 - (i > 4 ? 1 : 0) - (i > 8 ? 1 : 0); for (let y = y0; y < G; y++) R(x0 + 8 + i, y, 1, 1, S[y === y0 ? 4 : y >= G - 1 ? 1 : y >= G - 2 ? 2 : 3]); }
+  R(x0 + 8, G - 6, 1, 6, P.belt[2]);
+  taper(x0 + 17, G - 5, x0 + 21 - sw, G - 1.5, 2, 2, P.shirtC, -1);
+  if (F && st.hair !== 'bun') { R(hx - 2, hy + 4, 4, 5, P.hair[2]); R(hx - 3, hy + 7, 3, 3, P.hair[1]); }
+  R(hx, G - 7, 3, 2, P.skin[2]); face(P, st, o, 'side', hx, hy, { bl, up: 0 });
+  taper(x0 + 18, G - 5, x0 + 21 + sw, G - 1.5, 2, 2, P.shirtC); taper(x0 + 21 + sw, G - 1.5, x0 + 26 + sw, G - 2, 2, 2, P.skinC); hand(P, x0 + 27 + sw, G - 2);
+}
+
 // ---- de costado ----
 function sideView(P, B, st, o, q) {
   const { run, work, act } = q, F = o.sex === 'F';
@@ -375,6 +394,7 @@ function sideView(P, B, st, o, q) {
   else if (act === 'stir') stir(P, B, shX, shY, work);
   else if (act === 'twine') twine(P, B, shX, shY, work);
   else if (act) tool(P, B, shX, shY, work, act);
+  else if (o.load === 'snow') { snowBlock(shX + 6, shY + 2); armTo(P, B, shX, shY + 1, shX + 4, shY + 6); }
   else if (o.load === 'grass') { grass(shX + 4, shY + 5); armTo(P, B, shX, shY + 1, shX + 5, shY + 5); }
   else if (q.spear) { const [ax, ay] = arm(false), sx = sneak ? ax + 1 : ax, sy = sneak ? shY + 3 : ay; if (sneak) { spearAt(sx, sy, 0.12, 11, 7); armTo(P, B, shX, shY + 1, sx, sy); } else { spearAt(shX + 4, shY + 4, -PI / 2 + 0.1, 15, 9); armTo(P, B, shX, shY + 1, shX + 4, shY + 4); } }
   else { const [ax, ay] = arm(false); armTo(P, B, shX, shY + 1, ax, ay); }
@@ -423,6 +443,8 @@ function game(x, y, o) {                                                   // la
   if (o.bones) { R(x - 4, y + 1, 3, 1, '#ece3cf'); R(x - 4, y, 1, 3, '#ece3cf'); }
   if (o.feather) { R(x + 2, y - 2, 1, 2, '#f4f1ea'); R(x + 4, y - 1, 1, 1, '#d8d4cc'); }
 }
+// Un bloque de nieve dura, abrazado contra el pecho.
+function snowBlock(x, y) { R(x - 4, y, 9, 7, '#dfe8f2'); R(x - 4, y, 9, 2, '#fbfdff'); R(x + 3, y + 2, 2, 5, '#b8c6de'); R(x - 4, y + 6, 9, 1, '#98a8c8'); }
 function grass(x, y, w = 9) {                                              // un brazado de pasto recién cortado, atado con paja
   for (let i = 0; i < w; i++) { const k = i - (w - 1) / 2, up = 5 - Math.round(Math.abs(k) * 0.6) + (i * 5 % 3), a = Math.round(x + k), c = HAY[[3, 4, 2, 5, 3][i * 3 % 5]]; line(x + k * 0.6, y, a + Math.sign(k) * 0.5, y - up, c); line(x + k * 0.6, y, a, y + 3, HAY[2]); }
   R(x - 3, y, 6, 1, '#d8b45a');
@@ -704,7 +726,7 @@ function frontView(P, B, st, o, back, q) {
   R(x0 + 1, waist, tw - 2, 1, P.belt[3]); if (!back) R(cx - 1, waist, 2, 1, GOLD[4]);
   if (!back) { R(cx - 1, top, 2, 1, P.skin[2]); R(cx - 2, top, 1, 1, P.linen[4]); R(cx + 1, top, 1, 1, P.linen[4]); R(cx - 1, top + 1, 2, 1, F ? P.linen[3] : P.skin[2]); if (!kid && !F) R(cx - 1, top + 2, 1, 1, P.linen[2]); }
   // brazos: manga hasta el codo, antebrazo y mano
-  const aH = Math.round(B.arm), aw = kid ? 1 : 2, carry = o.load === 'grass' && !back;
+  const aH = Math.round(B.arm), aw = kid ? 1 : 2, carry = (o.load === 'grass' || o.load === 'snow') && !back;
   for (const i of [0, 1]) {
     const x = i ? cx + Math.ceil(tw / 2) - (F && !kid ? 0 : 0) : cx - Math.ceil(tw / 2) - aw, y = top + 1 + (i ? -aL : aL), sl = Math.round(aH * 0.5);
     if (carry) { R(x, y, aw, sl, S[2]); continue; }
@@ -716,7 +738,7 @@ function frontView(P, B, st, o, back, q) {
     R(x, y, aw, sl + 1, S[3]); R(x, y, aw, 1, S[4]); R(i ? x + aw - 1 : x, y + 1, 1, sl, S[2]);
     R(x, y + sl + 1, aw, aH - sl, P.skin[3]); R(i ? x + aw - 1 : x, y + sl + 1, 1, aH - sl, P.skin[2]); R(x, y + aH, aw, 1, P.skin[4]);
   }
-  if (carry) { grass(cx, top + 6, 10); R(cx - 4, top + 6, 3, 2, P.skin[3]); R(cx + 1, top + 6, 3, 2, P.skin[3]); }
+  if (carry) { o.load === 'snow' ? snowBlock(cx, top + 2) : grass(cx, top + 6, 10); R(cx - 4, top + 6, 3, 2, P.skin[3]); R(cx + 1, top + 6, 3, 2, P.skin[3]); }
   if (o.shield && back && !o.load) shieldFace(cx, top + 6, o.shield);
   if (o.bow && back && !o.load) {                                           // de espaldas: el arco cruzado, de un hombro a la cadera, y el carcaj
     for (let j = -7; j <= 7; j++) { const v = j / 7, k = (1 - v * v) * 2.4; R(Math.round(cx - 0.5 + j * 0.55 - k), Math.round(top + 5 + j * 0.8 + k * 0.6), 1, 1, BOWW[j < -1 ? 4 : 2]); }

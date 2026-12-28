@@ -14,7 +14,7 @@ import { hidesHome } from './drawn-room.js';
 import { canHerb, herbFree } from './no-overlap.js';
 import { FLOWERS } from './insects.js';
 import { dangerAt } from './danger.js';
-import { cactusState, charStep } from './cactus-fire.js?v=493';
+import { cactusState, charStep } from './cactus-fire.js?v=495';
 import { wildCactus, settleDesert } from './desert.js';
 
 const STEP = 50;
