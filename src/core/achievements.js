@@ -69,7 +69,7 @@ export const LIST = [
   { id: 'otravez', group: 'secret', tier: 1, name: '¿Otra vez vos?', text: 'Levantaste cinco veces al mismo', test: f => f.did.mismo >= 5 },
   { id: 'tortugavuela', group: 'secret', tier: 1, name: 'Tortuga sin escalas', text: 'Un tornado o una explosión tuya hizo volar a una tortuga, que cayó patas arriba', test: f => f.eth.tortugaVuela > 0 },
 ];
-// Los de antes de la v504, que se ganaban solos con el mundo andando. El dueño los sacó: ya no se pueden ganar ni cuentan en el total. Quedan
+// Los de antes de la v506, que se ganaban solos con el mundo andando. El dueño los sacó: ya no se pueden ganar ni cuentan en el total. Quedan
 // acá, con su medalla y su traducción, para que a quien los ganó no se le borren: el menú se los muestra aparte.
 export const RETIRED = [
   { id: 'cria', group: 'wild', tier: 1, name: 'Nueva vida', text: 'Que nazca la primera cría de un animal' },

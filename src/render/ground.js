@@ -15,16 +15,16 @@
 import { hash } from '../core/rng.js';
 import { B, BIOMES, RGB, FIRST_LAND } from '../world/biomes.js';
 import { vnoise as grid2, lerpArr } from './noise.js';
-import { noiseAt } from './lava-texture.js?v=505';
-import { hueShade } from './pixel-light.js?v=505';
-import { coneShape, coneSeed } from './volcano.js?v=505';
+import { noiseAt } from './lava-texture.js?v=506';
+import { hueShade } from './pixel-light.js?v=506';
+import { coneShape, coneSeed } from './volcano.js?v=506';
 import { FARM } from '../world/farm.js';
 import { treeAt } from '../world/trees.js';
 import { slopeAt, RAMP_R } from '../world/height.js';
 import { onRock } from '../world/ground.js';
-import { gather, digAt, roadsIn, cropOf, seamAt, seamTone, M as DIG, UP } from './diggings.js?v=505';
-import { GX, rockMass, rockHeight, snowMass, nearRock, footBiome, stepOf, tallAt, dropChips, caveWalls } from './mountain.js?v=505';
-import { late } from '../core/budget.js?v=505';
+import { gather, digAt, roadsIn, cropOf, seamAt, seamTone, M as DIG, UP } from './diggings.js?v=506';
+import { GX, rockMass, rockHeight, snowMass, nearRock, footBiome, stepOf, tallAt, dropChips, caveWalls } from './mountain.js?v=506';
+import { late } from '../core/budget.js?v=506';
 
 export { GX };
 const PAD_ROCK = 26;                                           // puntos de más que se calculan alrededor: lo más alto que puede ser un paredón
@@ -210,7 +210,14 @@ let sight = null, asideAt = 0, put = 0;
 export function groundView(cam, vw, vh, tile) { const z = tile * cam.z; sight = [-cam.x / z - 3, -cam.y / z - 3, (vw - cam.x) / z + 3, (vh - cam.y) / z + 3]; }
 const seen = i => { const x = i % W, y = (i / W) | 0; return !sight || (x >= sight[0] && y >= sight[1] && x <= sight[2] && y <= sight[3]); };
 const frostNear = (x0, y0, x1, y1) => { for (let y = Math.max(0, y0 - 5); y <= Math.min(H - 1, y1 + 5); y++) for (let x = Math.max(0, x0 - 5); x <= Math.min(W - 1, x1 + 5); x++) if (soil[y * W + x] === B.frost || map.bio[y * W + x] === B.frost) return true; return false; };
+// Un pedazo grande tarda varios milésimos: se pinta de a pocas filas por cuadro (SLICE) y aparece entero cuando está. Si mientras tanto cambió otra
+// casilla de ahí, quedó anotada y se pinta después; si cambió el mapa (syncGround), se deja y se anota de nuevo.
+let job = null;                                                          // { g: lo que falta pintar, box, white }
+const SLICE = 1.2;
+function goOn() { const end = performance.now() + (late(5) ? SLICE / 2 : SLICE); do if (job.g.next().done) { job = null; return true; } while (performance.now() < end); return false; }
+function dropJob() { if (!job) return; const [x0, y0, x1, y1] = job.box, set = job.white ? staleSnow : stale; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) set.add(y * W + x); job = null; }
 function repaint(set, white) {
+  if (job) { if (job.white === white) goOn(); return; }
   if (!set.size) return;
   if (late(5) && ++put < 6) return;                                       // este cuadro ya viene cargado: en uno de los que siguen
   put = 0;
@@ -222,7 +229,7 @@ function repaint(set, white) {
     x0 = Math.max(0, x0 - 2); y0 = Math.max(0, y0 - 2); x1 = Math.min(W - 1, x1 + 2); y1 = Math.min(H - 1, y1 + 2);
     let rock = false; for (let y = Math.max(0, y0 - 2); y <= Math.min(H - 1, y1 + 2) && !rock; y++) for (let x = Math.max(0, x0 - 2); x <= Math.min(W - 1, x1 + 2); x++) if (nearRock(map, x, y)) { rock = true; break; }
     rock ||= crags.some(c => c.x > x0 - 4 && c.x < x1 + 5 && c.y > y0 - 1 && c.y < y1 + 6);
-    if (!white || frostNear(x0, y0, x1, y1)) paint(x0, y0, x1, y1, white, rock ? PAD_ROCK : 12);         // lejos de la sierra no hay paredones: alcanza con mirar poco alrededor
+    if (!white || frostNear(x0, y0, x1, y1)) { job = { g: painting(x0, y0, x1, y1, white, rock ? PAD_ROCK : 12), box: [x0, y0, x1, y1], white }; if (!goOn()) return; }         // lejos de la sierra no hay paredones: alcanza con mirar poco alrededor
     if (first < 0 || performance.now() > end) break;
     first = -1; for (const j of set) if (seen(j)) { first = j; break; }
     if (first < 0) break;
@@ -234,6 +241,7 @@ export function syncGround(m, sea, grid = null) {
   const places = JSON.stringify([m.caves?.map(c => [c.x, c.y]), m.volcanoes?.map(v => [v.x, v.y])]);
   const wereRamps = rampsWas; rampsWas = m.ramps ?? [];
   const fresh = m !== map || sea !== seaLvl || m.W !== W || m.H !== H || places !== placesWas;
+  if (fresh) job = null; else dropJob();
   if (m !== map || till?.length !== m.W * m.H) { till = new Float32Array(m.W * m.H); zone = new Float32Array(m.W * m.H); fields.clear(); stale.clear(); staleSnow.clear(); dug = null; digs.clear(); crags = []; roadWas = new Uint8Array(m.W * m.H); }
   map = m; seaLvl = sea; W = m.W; H = m.H; placesWas = places;
   const N = W * H;
@@ -264,6 +272,7 @@ function snowAll() {
   let x0 = W, y0 = H, x1 = -1, y1 = -1;
   for (let i = 0; i < W * H; i++) if (soil[i] === B.frost || map.bio[i] === B.frost) { const x = i % W, y = (i / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   snowBox = null; staleSnow.clear();
+  if (job?.white) job = null;
   if (x1 < 0) { snow = null; return; }
   if (snow?.width !== W * GX || snow.height !== H * GX) snow = canvasOf(W * GX, H * GX); else snow.getContext('2d').clearRect(0, 0, snow.width, snow.height);
   const m = 5;                                                 // paint tuerce los bordes: la nieve puede asomar hasta unas 4 casillas afuera de las suyas
@@ -414,11 +423,14 @@ function pitAt(q, X, Y, s) {
 const TILLED_AT = 0.4;                                    // desde cuánta tierra arada alrededor el punto es surco (un poco afuera de la casilla)
 
 const count = new Float32Array(BIOMES.length), LAST = BIOMES.length - 1;
-function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
+// Pinta un pedazo del suelo de una vez.
+function paint(...box) { const g = painting(...box); while (!g.next().done); }
+// Lo mismo, de a pocas filas: se puede dejar por la mitad y seguir en el cuadro que viene (repaint). Hasta que termina no se ve nada nuevo.
+function* painting(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
   const { elev, seed } = map, s = seed ?? 1, OX = tx0 * GX - PAD, OY = ty0 * GX - PAD, bw = (tx1 - tx0 + 1) * GX + PAD * 2, bh = (ty1 - ty0 + 1) * GX + PAD * 2;
   const kind = new Uint8Array(bw * bh), other = new Uint8Array(bw * bh), level = new Uint8Array(bw * bh), rh = new Float32Array(bw * bh), mass = new Float32Array(bw * bh), edge = new Float32Array(bw * bh).fill(1), cone = new Uint8Array(bw * bh), tilt = new Float32Array(bw * bh), shore = new Float32Array(bw * bh).fill(1), lie = new Float32Array(bw * bh), field = new Float32Array(bw * bh), marked = new Uint8Array(bw * bh);
   // 1. Qué hay en cada punto
-  for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+  for (let y = 0; y < bh; y++) { yield; for (let x = 0; x < bw; x++) {
     const X = clamp(OX + x, 0, W * GX - 1), Y = clamp(OY + y, 0, H * GX - 1), fx = (X + 0.5) / GX, fy = (Y + 0.5) / GX, tx = X >> 3, ty = Y >> 3, o = y * bw + x;
     // cuánta tierra hay (la misma curva que usa la orilla del agua)
     const L = landAt(X, Y);
@@ -456,7 +468,8 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
         level[o] = rise ? 1 + Math.floor(Math.min(1.2, h) + rise) : stepOf(h, fx, fy, s);
       }
     }
-  }
+  } }
+  yield;
   dropChips(level, mass, bw, bh);
   // Lo que cavaron y pisaron: material, tono y cuánto se levanta el suelo en cada punto
   const mat = new Uint8Array(bw * bh), tone = new Float32Array(bw * bh), lift = new Float32Array(bw * bh);
@@ -469,10 +482,13 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
       if (r.lift) lift[o] = r.lift;
     }
   }
+  yield;
   const wall = new Uint8Array(bw * bh), wallH = new Uint8Array(bw * bh);
   caveWalls(map, crags, OX, OY, bw, bh, level, mass, shore, wall, wallH);
+  yield;
   const loose = new Uint8Array(bw * bh), vein = new Uint8Array(bw * bh), veinT = new Float32Array(bw * bh);
   outcrops(OX, OY, bw, bh, level, mass, shore, wall, wallH, loose, vein, veinT);
+  yield;
   // Las cuestas (world/height.js): por ahí el escalón se gastó y se puede subir
   const ramp = new Uint8Array(bw * bh), rampT = new Float32Array(bw * bh);
   for (const r of map.ramps ?? []) {
@@ -500,7 +516,7 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
   }
   // 2. Pintarlo
   const cw = bw - PAD * 2, chh = bh - PAD * 2, cv = white ? snow : ground, ctx = cv.getContext('2d'), img = ctx.createImageData(cw, chh), px = new Uint32Array(img.data.buffer);
-  for (let y = PAD; y < bh - PAD; y++) for (let x = PAD; x < bw - PAD; x++) {
+  for (let y = PAD; y < bh - PAD; y++) { yield; for (let x = PAD; x < bw - PAD; x++) {
     const o = y * bw + x, L = shore[o];
     if (L < 0.3) { if (!white) px[(y - PAD) * cw + x - PAD] = P.soil[B.beach][2]; continue; }
     const X = OX + x, Y = OY + y, q = level[o], k = kind[o], out = (y - PAD) * cw + x - PAD;
@@ -712,7 +728,8 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
     t = clamp(Math.round(t), 0, 5);
     const m = edge[o], k2 = other[o];                                      // entre dos pastos: un medio tono desparejo y matas de uno dentro del otro
     px[out] = !sandy(k2) && m < 0.16 + (fine - 0.5) * 0.16 ? P.blend[k][k2][t] : R[t];
-  }
+  } }
+  yield;
   ctx.putImageData(img, tx0 * GX, ty0 * GX);
   for (const w of digs.values()) if (w.p.kind && w.x1 >= tx0 * GX && w.x0 < (tx1 + 1) * GX && w.y1 >= ty0 * GX && w.y0 < (ty1 + 1) * GX) w[white ? 'cutSnow' : 'cut'] = null, w[white ? 'bareSnow' : 'bare'] = undefined;
 }

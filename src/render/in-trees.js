@@ -5,15 +5,15 @@
 //
 // De quién es cada uno: si la copa de otro árbol de más adelante lo taparía casi entero, se lo dibuja entre las hojas de ese. Así
 // siempre se ve y siempre está metido en la copa que uno tiene a la vista.
-import { TILE } from './terrain-render.js?v=505';
-import { owns, COVER } from './pointed.js?v=505';
+import { TILE } from './terrain-render.js?v=506';
+import { owns, COVER } from './pointed.js?v=506';
 import { hash } from '../core/rng.js';
 import { branchy } from '../world/boughs.js';
 import { vnoise } from './noise.js';
-import { hueShade } from './pixel-light.js?v=505';
-import { pixelsOf, treeFrame, barkTones, isBare, VARIANTS } from './plants.js?v=505';
-import { nestsNow, drawNest, nestKey, KIND } from './bird-nests.js?v=505';
-import * as CRITTERS from './critters.js?v=505';
+import { hueShade } from './pixel-light.js?v=506';
+import { pixelsOf, treeFrame, barkTones, isBare, VARIANTS } from './plants.js?v=506';
+import { nestsNow, drawNest, nestKey, KIND } from './bird-nests.js?v=506';
+import * as CRITTERS from './critters.js?v=506';
 
 const shade = (c, k) => { const [r, g, b] = hueShade(c & 255, (c >>> 8) & 255, (c >>> 16) & 255, k, 0.7); return (0xff000000 | (b << 16) | (g << 8) | r) >>> 0; };
 const canvasOf = (px, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer), w, h), 0, 0); return c; };
@@ -113,10 +113,13 @@ const BODY = { owl: [3, 6, 0], eagle: [4, 6.5, 0], heron: [3.5, 7, 0], swallow: 
 // Busca quién va en cada árbol y suma a la lista de dibujo un grupo por árbol, justo después de él.
 // boas: las que están en su rama o llegando, [quién, x, y, altura, ya acomodada]. Las dibuja entity-render.js entre la rama y las hojas:
 // devuelve, de cada una, en qué orden va y con qué árbol se mece.
+const woods = new WeakMap();
 export function treeGuests(grid, cam, vw, vh, fixed, list, boas = []) {
   const riding = new Map();
   CRITTERS.hosted.clear();
-  const trees = new Map(); for (const it of fixed) if (it.k && !it.stump && !it.snag) trees.set(Math.floor(it.y) * grid.w + it.x, it);
+  let F = woods.get(fixed);                                                // la lista dura unos cuantos cuadros (plantedNear): los árboles y el de cada nido se buscan una vez
+  if (!F) { woods.set(fixed, F = { trees: new Map(), nests: new Map() }); for (const it of fixed) if (it.plant && it.k && !it.stump && !it.snag) F.trees.set(Math.floor(it.y) * grid.w + it.x, it); }
+  const trees = F.trees;
   if (!trees.size) return riding;
   const t = TILE * cam.z, seen = (X, Y) => { const x = cam.x + X * t, y = cam.y + Y * t; return x > -2 * t && y > -2 * t && x < vw + 2 * t && y < vh + 2 * t; }, groups = new Map();
   // La copa que se ve en esos puntos: la del árbol de más adelante que tape a más de un tercio.
@@ -137,9 +140,10 @@ export function treeGuests(grid, cam, vw, vh, fixed, list, boas = []) {
   const join = it => { let g = groups.get(it); if (!g) { groups.set(it, g = { host: it, x: it.x, y: it.y + 0.0005, nests: [], who: [], limbs: [] }); list.push(g); } return g; };
   for (const n of nestsNow(grid, CRITTERS.nestMid)) {
     const [kind, X, Y] = n; if (!seen(X, Y) || !(KIND[kind] || kind === 'swallow') || kind === 'vulture' || (kind === 'swallow' && !n[5])) continue;
-    const hw = (KIND[kind]?.rx ?? 10.4) / 32, it = hostOf([-0.8, -0.4, 0, 0.4, 0.8].flatMap(a => [[a * hw, -0.06], [a * hw, 0.12]]), X, Y) ?? trees.get(n[6]); if (!it) continue;   // sin hojas atrás (un pino flaco): con el suyo
+    const hw = (KIND[kind]?.rx ?? 10.4) / 32, key = nestKey(n); let it = F.nests.get(key);
+    if (it === undefined) F.nests.set(key, it = hostOf([-0.8, -0.4, 0, 0.4, 0.8].flatMap(a => [[a * hw, -0.06], [a * hw, 0.12]]), X, Y) ?? trees.get(n[6]) ?? null); if (!it) continue;   // sin hojas atrás (un pino flaco): con el suyo
    
-    join(it).nests.push(n); CRITTERS.hosted.add(nestKey(n));
+    join(it).nests.push(n); CRITTERS.hosted.add(key);
   }
   for (const c of grid.critters ?? []) {
     if (!CRITTERS.inTree(grid, c)) continue;

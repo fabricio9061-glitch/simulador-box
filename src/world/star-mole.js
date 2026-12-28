@@ -12,7 +12,7 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
-import { YEAR, phaseOf } from '../core/calendar.js?v=505';
+import { YEAR, phaseOf } from '../core/calendar.js?v=506';
 import { fed } from './vitals.js';
 import { groundVia } from './ground-path.js';
 import { bornAt, goingHome, homeward, rateAt } from './habitat.js';
@@ -28,7 +28,7 @@ import { breedBlockC } from '../ai/vitality.js';
 import { restless, setOff, settle, leg, tallyMove } from '../ai/moving.js';
 import { remember } from '../ai/mind.js';
 import { ate } from '../ai/diet.js';
-import { eats, FISH_ID } from '../data/foodweb.js';
+import { eats } from '../data/foodweb.js';
 
 const DAY = TICKS_PER_DAY;
 const GO = { tunnel: 0.022, dash: 0.05, walk: 0.02, swim: 0.032 };
@@ -161,7 +161,7 @@ function paddle(grid, rng, o, tick) {
   if (o.prey && !cold) {
     if (o.prey.gone || !wetAt(grid, o.prey.x, o.prey.y)) o.prey = null;
     else if (Math.hypot(o.prey.x - o.x, o.prey.y - o.y) < 0.28) {
-      const b = o.prey, v = b.k === 'nymph' ? BITE.nymph : b.k === 'tadpole' ? 0.2 : 0.24; o.prey = null; if (rng() < (b.k === 'pfish' ? 0.45 : 0.65)) { die(b, 'topo'); fed(o, v); o.ate = b.k; o.caught = (o.caught ?? 0) + 1; ate(o, b.k === 'pfish' ? FISH_ID[b.sp] ?? 'sardina' : b.k, true, v); tallyMove(grid, 'topoPesca'); } else o.t -= 60;
+      const b = o.prey, v = b.k === 'nymph' ? BITE.nymph : b.k === 'tadpole' ? 0.2 : 0.24; o.prey = null; if (rng() < (b.k === 'pfish' ? 0.45 : 0.65)) { die(b, 'topo'); fed(o, v); o.ate = b.k; o.caught = (o.caught ?? 0) + 1; ate(o, b.k === 'pfish' ? 'alevines' : b.k, true, v); tallyMove(grid, 'topoPesca'); } else o.t -= 60;
       return;
     }
   }

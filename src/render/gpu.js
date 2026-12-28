@@ -296,9 +296,9 @@ export class GpuPainter {
   }
 
   // ---- lo mismo que un lienzo 2D ----
-  drawImage(img, ...a) {
-    let sx = 0, sy = 0, sw = img.width, sh = img.height, x = a[0], y = a[1], w = sw, h = sh;
-    if (a.length === 4) { w = a[2]; h = a[3]; } else if (a.length === 8) [sx, sy, sw, sh, x, y, w, h] = a;
+  drawImage(img, a, b, c, d, e2, f, g, i) {                              // (se llama miles de veces por cuadro: sin juntar los números en una lista)
+    let sx = 0, sy = 0, sw = img.width, sh = img.height, x = a, y = b, w = sw, h = sh;
+    if (i !== undefined) { sx = a; sy = b; sw = c; sh = d; x = e2; y = f; w = g; h = i; } else if (d !== undefined) { w = c; h = d; }
     if (this.#forms.length) this.#stamp();
     const s = this.#s, al = s.alpha;
     if (!(w && h && sw > 0 && sh > 0 && al > 0)) return;
