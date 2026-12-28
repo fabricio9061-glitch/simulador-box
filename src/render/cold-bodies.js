@@ -5,6 +5,8 @@ import { babyScaled } from './young.js?v=558';
 import { deadDef } from './beasts.js?v=558';
 import { lookOf } from './bodies.js?v=558';
 import { isPup } from '../world/seals.js';
+import { fightMotion, boutAt, STANDS_UP } from './fight-acts.js?v=558';
+import { foePoints, nowTick } from './jaguar-acts.js?v=558';
 import { flesh, limb, voval } from './flesh.js?v=558';
 import { bake, now, blink, px, R, line } from './rig-kit.js?v=558';
 
@@ -12,6 +14,14 @@ import { bake, now, blink, px, R, line } from './rig-kit.js?v=558';
 const plans = new Map();
 function plan(k) { if (!plans.has(k)) { const D = deadDef('polar', {}); plans.set(k, k < 1 ? { ...babyScaled(D, k, 'polar'), col: D.col } : D); } return plans.get(k); }
 const POLAR = { wait: 'stalk', stalk: 'stalk', pounce: 'run', eat: 'eat', rest: 'lie', took: 'eat' };
+// Qué golpe se le ve (ai/fight-moves.js: bout) o cómo caza. null: lo de siempre.
+function polarAct(c, s, moving, T) {
+  const f = c.spo;
+  if (!f) return c.s === 'pounce' && c.near < 1.3 ? 'lunge' : (c.s === 'eat' || c.s === 'took') && c.grip > T ? 'press' : null;
+  if (f.st === 'wait') return null;
+  const blow = boutAt(f, T); if (blow) return blow[0];
+  return f.st === 'fight' || !moving ? 'loom' : f.st === 'come' ? 'drive' : null;
+}
 export function polarBody(c, s, t, o) {
   const k = c.young ? Math.round(Math.min(0.85, Math.max(0.35, c.sz ?? 0.5)) * 20) / 20 : 1, P = plan(k), moving = s.v > 0.04;
   if (!s.body || s.k !== k) { s.body = newBody(P); s.k = k; }
@@ -21,13 +31,19 @@ export function polarBody(c, s, t, o) {
   else if (mode === 'stalk' && c.s === 'wait') mode = now(s, 'up', t, 6, 14, 3) >= 0 ? 'alert' : 'low';                      // echado contra el borde; cada tanto levanta la cabeza
   else if (mode === 'stand' && moving) mode = s.v > 1.6 ? 'run' : 'walk';
   else if (mode === 'eat' && moving) mode = 'stalk';
-  if (spo) mode = spo.st === 'wait' ? 'lie' : spo.hit ? 'rear' : 'alert';
+  if (spo?.st === 'wait') mode = 'lie';
+  const T = nowTick(o), act = o?.wet || c.young ? null : polarAct(c, s, moving, T), L = act && fightMotion(act, 'polar', act === 'lunge' ? { u: Math.max(0, 1 - Math.max(0, c.near - 0.3)) } : spo ?? {}, P, k, foePoints(spo, o), t, T % 1, { reel: spo?.reel }, 'M', s.q);
+  if (L) mode = act;
   if (mode === 'stand' && (s.att || s.mood === 'freeze' || s.mood === 'air')) mode = 'alert';
   if (s.face !== face) { s.face = face; B.legs.forEach((L, i) => { L.plant = B.trk + P.legs[i].x; L.air = false; }); }
-  const tear = mode === 'eat' ? Math.max(0, Math.sin(t * 4 + s.q * 5)) : 0, gape = spo && spo.st !== 'wait' ? 0.8 : tear > 0.5 ? 0.5 : c.s === 'pounce' ? 0.6 : mode === 'lie' && now(s, 'yawn', t, 16, 36, 1.4) >= 0 ? 1 : 0;
-  stepBody(B, P, { mode, step: s.step, v: s.v * 32 / k, run: mode === 'run', slope: o?.wet ? 0 : o?.slope ?? 0, look: s.att?.behind ? [-1, -1, -0.3] : lookOf(s, t, mode), gape, tear }, s.dt);
+  const tear = mode === 'eat' ? Math.max(0, Math.sin(t * 4 + s.q * 5)) : 0, gape = L ? L.gape : tear > 0.5 ? 0.5 : c.s === 'pounce' ? 0.6 : mode === 'lie' && now(s, 'yawn', t, 16, 36, 1.4) >= 0 ? 1 : 0;
+  const look = L ? [0, 0, 0] : s.att?.behind ? [-1, -1, -0.3] : lookOf(s, t, mode);
+  if (spo?.reel != null && T >= spo.reel && T - spo.reel < 4) { look[0] -= 2.4 * k; look[1] -= 1.2 * k; look[2] -= 0.35; }   // le dieron vuelta la cara
+  B.flat = !!L?.flat; B.strike = L?.strike ?? null;
+  stepBody(B, P, { mode, step: s.step, v: s.v * 32 / k, run: mode === 'run' || mode === 'lunge' || mode === 'drive' && s.v > 1.6, slope: o?.wet ? 0 : o?.slope ?? 0, look, gape, tear, reach: L?.reach, pose: L?.pose }, s.dt);
   B.shut = mode === 'sleep' || blink(s, t, 2, 6);
-  const W = 58, H = mode === 'rear' ? 46 : 34, ox = 27, oy = H - 2;
+  if (STANDS_UP.has(mode)) s.tallU = t + 0.8;
+  const W = L ? 76 : 58, H = mode === 'rear' || (s.tallU ?? 0) > t ? 48 : 34, ox = L ? 34 : 27, oy = H - 2;
   const img = bake(s, bodyKey(B) + (B.shut ? 1 : 0) + mode, W, H, () => paintBody(B, P, ox, oy, {}), P.col.rim);
   return { img, ax: ox, ay: oy };
 }

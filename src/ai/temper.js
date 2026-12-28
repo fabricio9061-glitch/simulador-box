@@ -20,7 +20,9 @@
 // que lo dejen en paz; al que anda en lo suyo y no se le viene encima lo aguanta más cerca. Y la que sabe que no puede con el otro no se tira a pegarle.
 // No están los que en la vida real no cuidan a la cría o la esconden y se van: conejos, ratones, serpientes, tortugas,
 // ranas, cangrejos y peces.
-import { fighter, pickMove, spareFor, tuskers, shoulder } from './fight-moves.js?v=558';
+import { halfOf } from '../world/bodies-apart.js';
+import { FEET } from '../world/solid.js';
+import { fighter, pickMove, spareFor, tuskers, shoulder, bout } from './fight-moves.js?v=558';
 import { phaseOf, YEAR } from '../core/calendar.js?v=558';
 import { SPECIES } from '../data/species.js';
 import { FOODWEB } from '../data/foodweb.js';
@@ -579,25 +581,31 @@ export function temperStep(w, grid, rng, c, tick) {
     W = c.wrath = { st: 'face', t: 0, x: c.x, y: c.y, z: c.z ?? 0, s: c.s, n: 0 }; count(grid, `avisa:${versus(w, c)}`);
   }
   W.t++;
-  const F = I ? byKey(w, I.foe) : null, ok = I && aliveX(w, F), q = ok ? at(w, F) : null, bird = BIRDS.has(c.k), v = PACE[c.k] ?? 0.04;
+  const F = I ? byKey(w, I.foe) : null, ok = I && aliveX(w, F), bird = BIRDS.has(c.k), v = PACE[c.k] ?? 0.04, p0 = ok ? at(w, F) : null, q = p0 && isE(F) && !bird ? { x: p0.x, y: p0.y + FEET } : p0;   // a la altura de sus patas
   if (W.st !== 'back' && (!ok || I.v < 0.25 || W.t > 500)) go(c, W, 'back', tick);
   if (W.st === 'face') {
     if (Math.abs(q.x - c.x) > 0.08) c.face = q.x > c.x ? 1 : -1;
     if (W.t % 110 === 5) floatText(c.x, c.y - 1, VOICE[c.k], '#ffb070');
-    c.spo = { st: 'face', hit: false }; c.look = { x: q.x, y: q.y, until: tick + 20 };
+    c.spo = bout(w, c, F, 'face', { hit: false }); c.look = { x: q.x, y: q.y, until: tick + 20 };
     I.told = (I.told ?? 0) + 1;
     if (W.t > 25 && PACE[c.k] && dist(q, W) < (LEASH[c.k] ?? 6) + 1 && wantsHit(I, m) > 1.15) { W.st = 'charge'; W.t = 0; count(grid, `carga:${versus(w, c)}`); if (isP(w, F)) spook(w, grid, F, c, tick, false); }
     return true;
   }
   if (W.st === 'charge') {
-    const d = dist(q, c); c.spo = { st: d < 1 ? 'fight' : 'come', hit: tick - (c.hitAt ?? -99) < 12 };
+    const d = dist(q, c); if (!W.mv && fighter(w, c)) W.mv = pickMove({ w, rng }, c, F);
+    c.spo = bout(w, c, F, d < 1.2 ? 'fight' : 'come', { hit: tick - (c.hitAt ?? -99) < 12, move: W.mv, next: d < 1.2 ? W.next : undefined, hitAt: c.hitAt, did: W.did });
     if (dist(c, W) > (LEASH[c.k] ?? 6) || wantsHit(I, m) < 0.5 || W.t > 260) { go(c, W, 'back', tick); return true; }
     if (Math.abs(q.x - c.x) > 0.08) c.face = q.x > c.x ? 1 : -1;
     if (bird) { c.s = WING[c.k]; c.z += clamp(0.7 - c.z, -0.09, 0.09); }
-    if (d > 0.75) { step(grid, c, q.x, q.y, v, bird); return true; }
+    if (W.mv) {                                                           // de costado y a la distancia justa: los golpes se tiran para adelante
+      const L = halfOf(w, c) + halfOf(w, F) + 0.1, tx = q.x + (c.x < q.x ? -L : L), off = Math.hypot(tx - c.x, q.y - c.y);
+      if (off > 0.12) { const x0 = c.x, y0 = c.y; step(grid, c, tx, q.y, Math.min(v, off), bird); if (d < 1.4 && Math.abs(q.x - c.x) > 0.08) c.face = q.x > c.x ? 1 : -1; W.stuck = c.x === x0 && c.y === y0 ? (W.stuck ?? 0) + 1 : 0; if (off > 0.3 && !(d < 1 && W.stuck > 10)) return true; }
+    } else if (d > 0.75) { step(grid, c, q.x, q.y, v, bird); return true; }
+    if (W.mv && W.next == null) W.next = tick + 8;                        // toma impulso: el primer golpe también se ve venir
     if (tick < (W.next ?? 0)) return true;
     W.next = tick + 24 + Math.floor(rng() * 10); W.n++;
     strike(w, grid, rng, tick, c, F, I);
+    if (W.mv) { W.did = W.mv; W.mv = pickMove({ w, rng }, c, F); }
     return true;
   }
   c.spo = null;                                                          // vuelve adonde estaba
@@ -611,7 +619,7 @@ function step(grid, c, x, y, v, fly) {
   const dx = x - c.x, dy = y - c.y, d = Math.hypot(dx, dy); if (d < 0.02) return true;
   const k = Math.min(1, v * (c.sk ?? 1) / d), nx = c.x + dx * k, ny = c.y + dy * k, tx = Math.floor(nx), ty = Math.floor(ny);
   if (!fly) { const wet = grid.inside(tx, ty) && grid.lakeWet?.[ty * grid.w + tx]; if (!grid.inside(tx, ty) || !(grid.terrainPassable(tx, ty) || (wet && (c.k === 'duck' || c.k === 'caiman')))) return true; }
-  c.x = nx; c.y = ny; c.hx = dx / d; c.hy = dy / d; if (Math.abs(dx) > d * 0.2) c.face = dx > 0 ? 1 : -1;
+  c.x = nx; c.y = ny; if (c.k !== 'jaguar') { c.hx = dx / d; c.hy = dy / d; } if (Math.abs(dx) > d * 0.2) c.face = dx > 0 ? 1 : -1;
   return d <= v;
 }
 
