@@ -19,6 +19,7 @@ import { nameOf } from './family.js';
 const SMALL = new Set(['umiak', 'raft', 'boat']);                         // a los barcos grandes no se les arrima
 export const STARVING = 0.12;                                            // menos que esto: solo el que está muerto de hambre
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const count = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };
 const day = tick => Math.floor(tick / TPD) + 1;
 // El que va arriba de ese bote, si está en el agua.
 export function crewOf(w, b) {
@@ -35,7 +36,7 @@ export function tempted(w, grid, rng, o, tick, seaWet) {
     const e = crewOf(w, b); if (e == null) continue;
     const blood = towing(w, e) != null || (w.get(e, 'Inventory')?.items.fish ?? 0) > 0;
     if (rng() > (blood ? 0.5 : 0.25) * (0.5 + mindOfC(o).bold)) { o.boatNo = tick + TPD * 0.5; return false; }
-    o.s = 'boat'; o.prey = null; o._fish = null; o.bt = { b, ph: 'come', t: 500, n: 0 }; return true;
+    count(grid, 'tiburonBote'); o.s = 'boat'; o.prey = null; o._fish = null; o.bt = { b, ph: 'come', t: 500, n: 0 }; return true;
   }
   return false;
 }
@@ -56,7 +57,7 @@ export function sharkBoat(w, grid, rng, o, tick, S) {
   }
   S.cruise(grid, o, q.x, q.y + 0.2, 0.085); if (gap(q, o) > 1.05) return;
   // ---- el golpe ----
-  T.n++; burst(q.x, q.y + 0.3, 'splash', rng); S.ring(grid, q.x, q.y, true);
+  T.n++; count(grid, 'tiburonChoca'); burst(q.x, q.y + 0.3, 'splash', rng); S.ring(grid, q.x, q.y, true);
   const arm = armedOf(w, e), B = w.get(e, 'Brain'), fights = B.job?.vsShark === 'fight', name = nameOf(w, e).split(' ')[0];
   if (fights && rng() < Math.min(0.85, (arm >= 1 ? 0.55 : 0.35) + skill(w, e, 'hunt') * 0.3)) {
     o.vh = Math.max(0.05, (o.vh ?? 1) - strikeBack(Math.max(arm, 0.3))); learnHurt(o, 'human', 0.5, tick); o.fight = { k: 'human', at: tick, role: 'att', quit: true, did: arm >= 1 ? 'me dio con la lanza desde un bote' : 'me dio con el remo desde un bote' };
@@ -69,7 +70,7 @@ export function sharkBoat(w, grid, rng, o, tick, S) {
     floatText(q.x, q.y - 1.2, '¡El tiburón le arrancó la foca que llevaba atada!', '#cfe8ff'); o.s = 'swim'; o.bt = null; o.boatNo = tick + TPD * 4; return;
   }
   const skin = bt.kind === 'umiak', over = skin && rng() < 0.24, bite = !over && rng() < 0.4;
-  bt.hit = { at: tick, how: over ? 'over' : bite ? 'bite' : 'bump', from: [o.x, o.y] }; if (bite) bt.torn = true;
+  bt.hit = { at: tick, how: over ? 'over' : bite ? 'bite' : 'bump', from: [o.x, o.y] }; if (bite && skin) bt.torn = true;
   floatText(q.x, q.y - 1.2, over ? `¡${name} cayó al agua!` : bite ? '¡El tiburón mordió el bote!' : '¡Toc! Un tiburón chocó el bote', '#ffb0a0');
   if (over && rng() < 0.25) { o.s = 'hunt'; o.prey = { e, id: 'human' }; o.t = 260; o.bt = null; o.boatNo = 0; return; }   // casi siempre se va; alguna vez, sigue al que cayó
   if (over || rng() < [0.35, 0.65, 1][Math.min(2, T.n - 1)] + (bite ? 0.3 : 0)) {   // probó, y era cuero o madera: no se come
@@ -89,7 +90,7 @@ export function riding(ctx, e, job, bt, q) {
   if (S && tick - S.at > 60) bt.shark = null;
   else if (S) {
     if (!job.vsShark) {                                                  // lo ve dar vueltas y decide: su carácter, y lo que tiene en la mano
-      const bold = mindOf(w, e).bold + (armedOf(w, e) >= 1 ? 0.2 : 0); job.vsShark = bold > 0.5 ? 'fight' : 'row'; bt.held = bt.path;
+      const bold = mindOf(w, e).bold + (armedOf(w, e) >= 1 ? 0.2 : 0); job.vsShark = bold > 0.5 ? 'fight' : 'row'; bt.held = bt.path; job.was = job.label;
       feel(w, e, 'miedo', 'un tiburón da vueltas alrededor del bote', tick, 400); floatText(q.x, q.y - 1.3, '¡Cuidado, un tiburón!', '#ffd890');
     }
     if (job.vsShark === 'fight') {
@@ -98,8 +99,8 @@ export function riding(ctx, e, job, bt, q) {
       p.dir = 'side'; if (Math.abs(S.x - q.x) > 0.3) p.face = q.face = S.x > q.x ? 1 : -1; out = 'fight';
     } else { job.label = SCARED; if (!job.ran) { job.ran = true; out = 'home'; } }
   }
-  if (H && H.at !== job.hitSeen) {
-    job.hitSeen = H.at; bt.sway = 1; const M = w.get(e, 'Mood'), name = nameOf(w, e).split(' ')[0], first = !job.told; job.told = true;
+  if (H && !H.seen && tick - H.at < 80) {                                 // (la marca va en el golpe, que se guarda: al abrir la partida no lo cuenta dos veces)
+    H.seen = true; bt.sway = 1; const M = w.get(e, 'Mood'), name = nameOf(w, e).split(' ')[0], first = !job.told; job.told = true;
     if (M) M.stress = Math.min(0.95, M.stress + (H.how === 'won' ? 0.05 : 0.15));
     const tell = (text, big = false) => { (v.log ??= []).push({ day: day(tick), w: big ? 1 : 0, text }); };
     if (H.how === 'won') { practice(ctx, e, 'hunt', 0.04); feel(w, e, 'orgullo', 'echó a un tiburón desde el bote', tick, 900); tell(H.arm ? `Un tiburón con hambre atacó el bote de ${name}, que lo echó con la lanza` : `Un tiburón con hambre atacó el bote de ${name}, que lo echó a golpes de remo`, true); }
@@ -110,10 +111,11 @@ export function riding(ctx, e, job, bt, q) {
   }
   if (H && tick - H.at > 80) bt.hit = null;
   if (!bt.shark && job.vsShark) {                                        // ya se fue
-    const was = job.vsShark; job.vsShark = null; job.act = null; bt.oar = 0; if (bt.held && !bt.path.length && was === 'fight') bt.path = bt.held; bt.held = null;
+    const was = job.vsShark; job.vsShark = null; job.act = null; bt.oar = 0; job.label = job.was ?? job.label; job.was = null; if (bt.held && !bt.path.length && was === 'fight') bt.path = bt.held; bt.held = null;
     if (job.after || was === 'row') { job.after = null; out = 'home'; }
-    const B = w.get(e, 'Brain'); (B.cooldown ??= {})['no' + job.type] = tick + Math.round(TPD * (0.4 + 3 * (1 - mindOf(w, e).bold)));   // el miedo le dura según cómo es
+    const B = w.get(e, 'Brain'); (B.cooldown ??= {})[(bt.kind === 'umiak' ? 'no' : '') + job.type] = tick + Math.round(TPD * (0.4 + 3 * (1 - mindOf(w, e).bold)));   // el miedo le dura según cómo es
   }
+  if (out === 'home' && job.vsShark !== 'row' && bt.kind !== 'umiak') job.label = 'Volviendo al muelle';   // (el de cuero ya lo dice en su trabajo)
   return out;
 }
 // Cayó al agua: nada hasta el bote y se sube. Brain.over se guarda con la partida.
@@ -129,7 +131,7 @@ export function overboard(w, grid, tick) {
     if (m.aloft || !H || w.has(e, 'Carcass')) { B.over = null; m.stroke = false; continue; }
     const q = w.has(O.boat, 'Boat') ? w.get(O.boat, 'Position') : null, d = q ? gap(p, q) : 99;
     if (d > 8 || w.get(O.boat, 'Boat').ashore || tick - O.at > 600) { B.over = null; m.stroke = false; m.swim = tick - O.at + 2; continue; }   // el bote ya no está: a la orilla, como cualquiera
-    m.path.length = 0; m.vx = m.vy = 0; m.swim = tick - O.at + 2; B.asleep = false; B.nextThink = Math.max(B.nextThink, tick + 2); B.label = d > 0.5 ? 'Nada hasta su bote' : 'Se sube al bote'; m.shore = [q.x, q.y];
+    m.path.length = 0; m.vx = m.vy = 0; m.stroke = true; m.swim = tick - O.at + 2; B.asleep = false; B.nextThink = Math.max(B.nextThink, tick + 2); B.label = d > 0.5 ? 'Nada hasta su bote' : 'Se sube al bote'; m.shore = [q.x, q.y];
     if (d > 0.45) { m.lx = p.x; m.ly = p.y; p.x += (q.x - p.x) / d * 0.028; p.y += (q.y - p.y) / d * 0.028; O.up = tick; if (Math.abs(q.x - p.x) > 0.1) p.face = q.x > p.x ? 1 : -1; continue; }
     if (tick - (O.up ?? tick) < 45) continue;                             // le cuesta subirse
     B.over = null; B.canoe = O.boat; m.stroke = false; m.swim = 0; m.wet = tick; B.nextThink = tick; w.get(O.boat, 'Boat').crew = e; burst(q.x, q.y + 0.3, 'splash'); floatText(q.x, q.y - 1, 'Se volvió a subir al bote', '#cfe8ff');
