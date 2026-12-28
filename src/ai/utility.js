@@ -626,13 +626,13 @@ export function rootNear(ctx, e, full = false) {
     if (!smelt && dist > see) continue;
     const q = dist * (omni ? 1 : 0.7); if (q < bd) { bd = q; best = { kind: 'nest', d }; }
   }
-  const c = omni ? carcassNear(w, e, Math.min(bd, r)) : null; if (c && c.d < bd) best = { kind: 'carc', e: c.e };
+  const c = omni ? carcassNear(w, e, Math.min(bd, r)) : null; if (c && c.d < bd && !(b.noCarc?.e === c.e && ctx.tick < b.noCarc.until)) best = { kind: 'carc', e: c.e };
   if (!best && omni && ctx.rng && ctx.rng() < 0.03) for (const g of grid.bugs ?? []) {   // muy de vez en cuando, una oruga o un grillo que pasa por el suelo
     if (g.gone || (g.z ?? 0) > 0.2 || !(g.k === 'caterpillar' || g.k === 'cricket' || g.k === 'hopper')) continue;
     if (Math.hypot(g.x - p.x, g.y - p.y) < 2.5) { best = { kind: 'bug', b: g }; break; }
   }
   // hozar es eso: da vuelta la tierra con el hocico y saca la lombriz que sintió ahí abajo
-  if (!best && omni && ctx.rng && w.get(e, 'Needs').hunger < 0.8 && (full || ctx.rng() < 0.12)) { const o = smellWorm(grid, p.x, p.y, 3, ctx.tick, true); if (o && o.s !== 'deep') best = { kind: 'bug', b: o }; }
+  if (!best && omni && ctx.rng && w.get(e, 'Needs').hunger < 0.8) { const hun = 1 - w.get(e, 'Needs').hunger, o = full || ctx.rng() < 0.12 + hun * 0.7 ? smellWorm(grid, p.x, p.y, 2 + hun * 5, ctx.tick, true) : null; if (o && o.s !== 'deep') best = { kind: 'bug', b: o }; }
   b.root = !!best; b.rootAt = ctx.tick + 60;
   return full ? best : !!best;
 }

@@ -122,7 +122,7 @@ function catchIt(grid, rng, o, b, tick) {
 const ready = (o, env) => !o.young && !o.mom && o.bredYear !== env.year && (o.vf ?? 0) > 0.4 && !breedBlockC(o);
 const willing = (f, env, tick) => f.sex === 'F' && ready(f, env) && f.preg == null && !f.kids && !f.mate2 && tick > (f.noT ?? 0);
 function findBride(grid, o, env, tick) {
-  let best = null, bd = 11;                                              // la encuentra por el olor
+  let best = null, bd = 26;                                              // la encuentra por el olor
   for (const f of others(grid, o)) if (willing(f, env, tick) && f.s !== 'dig' && o.no !== f.e) { const d = Math.hypot(f.x - o.x, f.y - o.y); if (d < bd) { bd = d; best = f; } }
   return best;
 }
@@ -149,7 +149,7 @@ function dance(grid, o, env, tick) {
   lie(f, 80); if (!fleeHome(grid, o)) lie(o, 40);                          // él se va rápido: no vaya a ser que tenga hambre
 }
 function giveBirth(grid, rng, f, tick) {
-  const n = 3 + Math.floor(rng() * 4); f.preg = null; f.kids = n;
+  const n = 4 + Math.floor(rng() * 4 + (f.vf ?? 0.5)); f.preg = null; f.kids = n;
   for (let k = 0; k < n; k++) grid.critters.push(newScorpion(rng() < 0.5 ? 'M' : 'F', f.x, f.y, rng, { sz: 0.3, young: true, mom: f, born: tick, vf: 0.9, s: 'ride' }));
   tallyMove(grid, 'escorpionNace');
 }

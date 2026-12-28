@@ -56,10 +56,10 @@ export const FOODWEB = {
   anteater: { name: 'Oso hormiguero', level: 2, eats: ['ant', 'termite'] },
   chameleon: { name: 'Camaleón', level: 2, eats: ['fly', 'cricket', 'hopper', 'caterpillar', 'butterfly', 'spider', 'beetle', 'dragonfly', 'bee', 'ant', 'termite'] },
   hedgehog: { name: 'Erizo africano', level: 2, eats: ['cricket', 'hopper', 'beetle', 'spider', 'caterpillar', 'maggot', 'isoca', 'torito', 'scorpion', 'termite', 'ant', 'frutos', 'bayas', 'worm'] },
-  mole: { name: 'Topo de nariz estrellada', level: 2, eats: ['isoca', 'torito', 'maggot', 'nymph', 'cricket', 'beetle', 'spider', 'caterpillar', 'tadpole', 'ant', 'termite', 'worm'] },
+  mole: { name: 'Topo de nariz estrellada', level: 2, eats: ['isoca', 'torito', 'maggot', 'nymph', 'cricket', 'beetle', 'spider', 'caterpillar', 'tadpole', 'ant', 'termite', 'worm', 'carpa', 'pezsol', 'bagre', 'trucha', 'lisa', 'sardina'] },   // (de los peces, los recién nacidos que se arriman a la orilla)
   scorpion: { name: 'Escorpión', level: 2, eats: ['cricket', 'hopper', 'caterpillar', 'ant', 'termite', 'fly', 'butterfly', 'spider', 'scorpion', 'beetle'] },   // al acecho, de noche; con hambre, también a otros más chicos
   spider: { name: 'Araña', level: 2, eats: ['fly', 'butterfly', 'hopper', 'cricket', 'bee', 'dragonfly', 'termite', 'ant', 'spider'], bug: true },   // lo que cae en su tela; la hembra a veces se come al macho
-  crab: { name: 'Cangrejo', level: 2, eats: ['algas', 'turtle', 'carroña'] },   // las tortuguitas recién nacidas
+  crab: { name: 'Cangrejo', level: 2, eats: ['algas', 'turtle', 'crab', 'carroña'] },   // las tortuguitas recién nacidas, y los cangrejitos (se comen entre ellos: así no llenan la playa)
   turtle: { name: 'Tortuga marina', level: 2, eats: ['algas', 'sardina', 'lisa'] },
   whale: { name: 'Ballena', level: 2, eats: ['krill'] },   // la más grande come de lo más chico: cuela krill con las barbas (a la cría la puede atacar un tiburón; a la grande solo le hacen frente las personas, en un barco ballenero)
   penguin: { name: 'Pingüino', level: 3, eats: ['sardina', 'caballa', 'krill'] },

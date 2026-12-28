@@ -2,11 +2,13 @@
 // Cómo es el de verdad (Condylura cristata; animaldiversity.org), y qué se tomó de ahí:
 // · Casi no ve. Alrededor de la nariz tiene 22 dedos rosados con los que toca todo lo que hay adelante; reconoce y come un bicho en un instante.
 // · Cava galerías en tierra húmeda y cada tanto saca la que sobra: son los montoncitos. El nido es una cámara forrada con hojas secas.
-// · Varias galerías salen abajo del agua. Nada muy bien, en zigzag, y come larvas del fondo.
+// · Varias galerías salen abajo del agua. Nada muy bien, en zigzag, y come larvas del fondo, renacuajos y pececitos: lo del agua es una parte
+//   grande de su comida, sobre todo cuando en la tierra hay poco.
 // · Anda de día y de noche, y todo el año. Come muchísimo para su tamaño: a cada rato sale de nuevo.
 // · En primavera forman pareja por esa temporada. La madre cría de 2 a 7 (casi siempre unas 5) en el nido; al mes cada una se va a
 //   buscar su propio lugar, y ahí, caminando por arriba, es cuando más las cazan búhos, zorros y gatos.
-// Decisiones del juego: un mes son dos días (el año tiene 24), y come lo que haya bajo tierra, porque no hay lombrices.
+// Decisiones del juego: un mes son dos días. La que viene mal comida no entra en celo, y la que comió justo tiene menos crías: así no nacen
+// más topos que los que la tierra puede llenar.
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
@@ -26,13 +28,13 @@ import { breedBlockC } from '../ai/vitality.js';
 import { restless, setOff, settle, leg, tallyMove } from '../ai/moving.js';
 import { remember } from '../ai/mind.js';
 import { ate } from '../ai/diet.js';
-import { eats } from '../data/foodweb.js';
+import { eats, FISH_ID } from '../data/foodweb.js';
 
 const DAY = TICKS_PER_DAY;
 const GO = { tunnel: 0.022, dash: 0.05, walk: 0.02, swim: 0.032 };
 const CARRY = 3 * DAY, NURSE = 2.2 * DAY, HILLS = 7, HILL_LIFE = 3 * DAY;   // la preñez, cuánto tarda en irse la cría, cuántos montoncitos tiene cada uno y cuánto duran
 const BITE = { maggot: 0.12, cricket: 0.22, beetle: 0.25, spider: 0.15, caterpillar: 0.2, ant: 0.04, termite: 0.06, nymph: 0.22 };
-const NAME = { worm: 'una lombriz', isoca: 'una isoca', torito: 'un bicho torito', maggot: 'una larva', cricket: 'un grillo', beetle: 'un escarabajo', spider: 'una araña', caterpillar: 'una oruga', ant: 'una hormiga', termite: 'una termita', nymph: 'una cría de libélula', tadpole: 'un renacuajo' };
+const NAME = { worm: 'una lombriz', isoca: 'una isoca', torito: 'un bicho torito', maggot: 'una larva', cricket: 'un grillo', beetle: 'un escarabajo', spider: 'una araña', caterpillar: 'una oruga', ant: 'una hormiga', termite: 'una termita', nymph: 'una cría de libélula', pfish: 'un pececito', tadpole: 'un renacuajo' };
 
 export const newMole = (sex, x, y, rng, extra = {}) => ({ k: 'mole', x, y, z: 0, s: 'under', deep: true, t: 0, face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, sz: 0.9 + rng() * 0.2, home: null, hills: [], tx: x, ty: y, ...extra });
 const r1 = v => Math.round(v * 10) / 10;
@@ -141,7 +143,7 @@ function pool(grid, rng, o, r = 12) {
 function catchWet(grid, o) {
   if ((o.vf ?? 1) > 0.95) return null; let best = null, bd = 3.2;
   for (const b of grid.bugs ?? []) if (b.k === 'nymph' && b.wet && !b.gone) { const d = Math.hypot(b.x - o.x, b.y - o.y); if (d < bd) { bd = d; best = b; } }
-  for (const b of grid.critters ?? []) if (b.k === 'tadpole' && !b.gone) { const d = Math.hypot(b.x - o.x, b.y - o.y); if (d < bd) { bd = d; best = b; } }
+  for (const b of grid.critters ?? []) if ((b.k === 'tadpole' || b.k === 'pfish' && (b.sz ?? 1) < 0.45 && !b.hide) && !b.gone) { const d = Math.hypot(b.x - o.x, b.y - o.y); if (d < bd) { bd = d; best = b; } }
   return best;
 }
 function paddle(grid, rng, o, tick) {
@@ -159,7 +161,7 @@ function paddle(grid, rng, o, tick) {
   if (o.prey && !cold) {
     if (o.prey.gone || !wetAt(grid, o.prey.x, o.prey.y)) o.prey = null;
     else if (Math.hypot(o.prey.x - o.x, o.prey.y - o.y) < 0.28) {
-      const b = o.prey, v = b.k === 'tadpole' ? 0.2 : BITE.nymph; o.prey = null; if (rng() < 0.65) { die(b, 'topo'); fed(o, v); o.ate = b.k; o.caught = (o.caught ?? 0) + 1; ate(o, b.k, true, v); tallyMove(grid, 'topoPesca'); } else o.t -= 60;
+      const b = o.prey, v = b.k === 'nymph' ? BITE.nymph : b.k === 'tadpole' ? 0.2 : 0.24; o.prey = null; if (rng() < (b.k === 'pfish' ? 0.45 : 0.65)) { die(b, 'topo'); fed(o, v); o.ate = b.k; o.caught = (o.caught ?? 0) + 1; ate(o, b.k === 'pfish' ? FISH_ID[b.sp] ?? 'sardina' : b.k, true, v); tallyMove(grid, 'topoPesca'); } else o.t -= 60;
       return;
     }
   }
@@ -176,7 +178,8 @@ function paddle(grid, rng, o, tick) {
 
 // ---- pareja y crías ----
 const spring = tick => phaseOf(tick) === 0;
-const ready = (o, env) => !o.young && o.bredYear !== env.year && (o.vf ?? 0) > 0.45 && !breedBlockC(o);
+// cond: cómo vino comiendo los últimos dos días. La que viene flaca no entra en celo, y la que comió justo tiene menos crías.
+const ready = (o, env) => !o.young && o.bredYear !== env.year && (o.vf ?? 0) > 0.45 && (o.cond ?? o.vf ?? 0) > 0.55 && !breedBlockC(o);
 const willing = (f, env, tick) => f.sex === 'F' && ready(f, env) && f.preg == null && !f.kids && (!f.mate || f.mate.gone) && tick > (f.noT ?? 0);
 function findBride(grid, o, env, tick) {
   if (!spring(tick)) return null; if (o.mate && !o.mate.gone) return willing({ ...o.mate, mate: null }, env, tick) ? o.mate : null;
@@ -189,7 +192,7 @@ function meet(grid, rng, o, f, env, tick) {
   o.mate = f; f.mate = o; o.bredYear = f.bredYear = env.year; f.preg = tick; tallyMove(grid, 'topoPareja'); rest(o, 120); rest(f, 140);
 }
 function giveBirth(grid, rng, f, tick) {
-  const n = clamp(2 + Math.floor(rng() * 3 + (f.vf ?? 0.5) * 2), 2, 6), par = [f, f.mate && !f.mate.gone ? f.mate : null].map(p => (p?.mi ? { e: p.e, mi: p.mi, gen: p.gen ?? 0 } : null)).filter(Boolean); f.preg = null; f.kids = n;
+  const n = clamp(2 + Math.floor(((f.cond ?? f.vf ?? 0.6) - 0.55) * 7 + rng() * 1.8), 2, 6), par = [f, f.mate && !f.mate.gone ? f.mate : null].map(p => (p?.mi ? { e: p.e, mi: p.mi, gen: p.gen ?? 0 } : null)).filter(Boolean); f.preg = null; f.kids = n;
   for (let k = 0; k < n; k++) grid.critters.push(newMole(rng() < 0.5 ? 'M' : 'F', f.x, f.y, rng, { sz: 0.3, young: true, mom: f, born: tick, vf: 0.8, s: 'pup', home: null, ...(par.length ? { par: [par[0], par[1] ?? par[0]] } : {}) }));
   tallyMove(grid, 'topoNace');
 }
@@ -216,6 +219,7 @@ export function moleStep(w, grid, rng, o, tick, env) {
   o.stroke = false;
   const beat = (tick + Math.floor(o.ph * 100)) % 100;
   if (beat === 0) {
+    o.cond = Math.round(((o.cond ?? o.vf ?? 0.8) + ((o.vf ?? 0.8) - (o.cond ?? o.vf ?? 0.8)) * 0.014) * 1000) / 1000;
     while (o.hills.length && tick - o.hills[2] > HILL_LIFE) o.hills.splice(0, 3);
     if (o.home != null && !earthy(grid, ...doorOf(grid, o.home))) { o.home = null; if (o.s === 'nest') rest(o, 1); }   // le inundaron o le taparon el nido
     if (!goingHome(o)) {
@@ -283,11 +287,11 @@ function think(w, grid, rng, o, tick, env) {
   const kids = o.kids ? (grid.critters ?? []).filter(c => c.mom === o && !c.gone) : [], crying = kids.length ? 1 - Math.min(...kids.map(k => k.vf ?? 1)) : 0;
   const wet = tick > (o.poolAt ?? 0);
   const want = decide(o, tick, rng, { can: ['Rest', 'Hunt', 'Explore', ...(wet ? ['Swim'] : []), ...(bride ? ['Court'] : []), ...(kids.length ? ['Nurse'] : [])], prey: 0.6, huntBelow: 0.95,
-    extra: { Rest: 0.12 + (1 - (o.ve ?? 1)) * 0.8 + (o.preg != null ? 0.12 : 0), ...(wet ? { Swim: 0.1 + hungry * 0.9 + (o.dry1 ? 0.25 : 0) } : {}), ...(bride ? { Court: 0.7 } : {}), ...(kids.length ? { Nurse: 0.1 + crying * 1.6 } : {}) } });
+    extra: { Rest: 0.12 + (1 - (o.ve ?? 1)) * 0.8 + (o.preg != null ? 0.12 : 0), ...(wet ? { Swim: 0.2 + hungry * 1.1 + (o.dry1 ? 0.25 : 0) } : {}), ...(bride ? { Court: 0.7 } : {}), ...(kids.length ? { Nurse: 0.1 + crying * 1.6 } : {}) } });
   if (want === 'Rest' || want === 'Nurse') { if (o.s === 'nest') { o.t = 120 + Math.floor(rng() * 160); return; } if (!goNest(grid, o)) { o.home = null; rest(o, 30); } return; }
   if (want === 'Court') { if (goTo(grid, o, bride.x, bride.y, 'mate', GO.tunnel * 1.5)) { o.bride = bride; return; } o.no = bride.e; }
   if (want === 'Swim') {
-    const p = pool(grid, rng, o); o.poolAt = tick + (p ? 700 : 2400); o.dry1 = 0;
+    const p = pool(grid, rng, o, 12 + hungry * 8); o.poolAt = tick + (p ? 700 - Math.round(hungry * 450) : 1800); o.dry1 = 0;   // con hambre vuelve al agua enseguida, y va más lejos por una orilla
     if (p && goTo(grid, o, p[0], p[1], 'pool')) { o.shore = p; return; }
   }
   o.dry1 = 1;                                                             // la próxima le tira más el agua
@@ -356,12 +360,12 @@ export function moleDoing(o) {
 }
 export function moleInfo(grid, o) {
   const kids = o.kids ? ` · Cría a ${o.kids === 1 ? 'una' : o.kids}` : o.preg != null ? ' · Está preñada' : o.mate && !o.mate.gone ? ' · Tiene pareja esta primavera' : '';
-  return `<strong>${o.young ? 'Topo de nariz estrellada joven' : 'Topo de nariz estrellada'}</strong>${o.mom ? 'Con su madre' : o.home != null ? 'Con nido propio' : 'Todavía sin nido'} · ${o.swim ? 'nadando hacia la orilla' : moleDoing(o)}${kids} · Casi no ve: toca todo con los 22 dedos de la nariz. Vive bajo tierra cerca del agua, anda de día y de noche, y come sobre todo lombrices, isocas y otras larvas${o.caught ? ` · Atrapó ${o.caught} ${o.caught === 1 ? 'presa' : 'presas'}` : ''}`;
+  return `<strong>${o.young ? 'Topo de nariz estrellada joven' : 'Topo de nariz estrellada'}</strong>${o.mom ? 'Con su madre' : o.home != null ? 'Con nido propio' : 'Todavía sin nido'} · ${o.swim ? 'nadando hacia la orilla' : moleDoing(o)}${kids} · Casi no ve: toca todo con los 22 dedos de la nariz. Vive bajo tierra cerca del agua, anda de día y de noche, y come sobre todo lombrices, isocas, y lo que pesca en el agua${o.caught ? ` · Atrapó ${o.caught} ${o.caught === 1 ? 'presa' : 'presas'}` : ''}`;
 }
 export function moleThought(o) {
   if (o.s === 'pup') return '¿Ya vuelve mamá?';
   if (o.s === 'chase') return '¡Blandito! Eso es comida.';
-  if (o.s === 'paddle') return 'En el fondo hay larvas. Toco, toco, toco...';
+  if (o.s === 'paddle') return 'En el fondo hay larvas y pececitos. Toco, toco, toco...';
   if (o.s === 'up') return 'Mucha luz. Mejor sigo tocando.';
   if (o.s === 'dig') return 'Esta tierra sobra. ¡Para afuera!';
   if (o.s === 'eat') return 'Ya está. ¿Hay otra?';

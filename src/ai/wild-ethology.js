@@ -43,7 +43,7 @@ export function waveWant(grid, rng, o, tick, env) {
   o.waveAt = tick + 250;
   return false;
 }
-const might = o => (o.vh ?? 1) * 0.5 + (o.vf ?? 0.7) * 0.2 + mindOfC(o).bold * 0.4 + Math.min(3, (o.age ?? 0) / YEAR) * 0.1;
+export const might = o => (o.vh ?? 1) * 0.5 + (o.vf ?? 0.7) * 0.2 + mindOfC(o).bold * 0.4 + Math.min(3, (o.age ?? 0) / YEAR) * 0.1;
 // Parado al lado de la cueva, sube y baja la pinza. true: terminó.
 export function waveStep(grid, rng, o, tick, env) {
   if (--o.t <= 0) { o.waveAt = tick + 500 + Math.floor(rng() * 700); return true; }

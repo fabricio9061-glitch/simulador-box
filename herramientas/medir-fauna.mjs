@@ -30,7 +30,7 @@ await pag.evaluate(async sigue=>{
     for(const[e,o]of M.known)if(!now.has(e)){M.known.delete(e);const c=w.get(e,'Carcass')?.cause??o.c;M.dead.push({e,d:+(S.clock.tick/3600).toFixed(2),...o,c,h:+o.h.toFixed(2),t:o.t==null?null:+o.t.toFixed(2),en:+o.en.toFixed(2)})}};
   M.day=()=>{const n={},hun={};for(const o of M.known.values()){n[o.id]=(n[o.id]??0)+1;if(o.h<.3)hun[o.id]=(hun[o.id]??0)+1}const c={};for(const o of S.grid.critters)if(!o.gone)c[o.k]=(c[o.k]??0)+1;const g={};for(const o of S.grid.bugs)if(!o.gone)g[o.k]=(g[o.k]??0)+1;return{d:S.clock.tick/3600,n,hun,c,g,hills:(S.grid.anthills??[]).filter(a=>!a.dead).map(a=>[a.x,a.y,a.ants|0]),of:JSON.parse(JSON.stringify(S.stats.deathsOf??{}))}};
 },sigue.split(',').filter(Boolean));
-const D=[],t0=Date.now();
+const D=[await pag.evaluate(()=>{__m.sample();return __m.day()})],t0=Date.now();
 for(let d=0;d<+dias;d++){await pag.evaluate(()=>{for(let i=0;i<72;i++){__sb.simulate(50);__m.sample()}});const r=await pag.evaluate(()=>__m.day());D.push(r);
  const fin=await pag.evaluate(()=>({dead:__m.dead,jobs:__m.jobs,low:__m.low,need:__m.need,eth:__sb.grid.eth}));
  console.log(`${semilla} d${d+1} ${(Date.now()-t0)/1000|0}s`,JSON.stringify(r.n),'hambre',JSON.stringify(fin.dead.filter(o=>o.h<=.02).reduce((a,o)=>(a[o.id]=(a[o.id]??0)+1,a),{})));

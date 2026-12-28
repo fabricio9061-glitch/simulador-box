@@ -214,6 +214,7 @@ export function learnedThreat(w, e, o, tick) {
 }
 
 // ---- la víbora pica al que la pisa o la molesta (cada 10 ticks, desde systems/ai.js) ----
+const HUGE = new Set(['elephant', 'cow', 'moose', 'bear', 'lion']);
 const GROUND = new Set(['seal', 'seaotter', 'penguin', 'polar', 'jaguar', 'anteater', 'monkey', 'caiman', 'sloth']);
 export function snakeGuard(w, rng, tick) {
   if (tick % 10) return;
@@ -229,6 +230,10 @@ export function snakeGuard(w, rng, tick) {
   for (const c of G?.critters ?? []) if (GROUND.has(c.k) && !c.gone && (c.z ?? 0) < 0.3 && !dozing(c)) (ground ??= []).push(c);
   for (const s of snakes) {
     const p = w.get(s, 'Position'), sm = mindOf(w, s), sid = w.get(s, 'Species').id, prey = SPECIES[sid].prey ?? [];
+    // Siente temblar el suelo: a algo tan enorme no lo muerde, se corre antes de que le pase por encima.
+    const huge = w.query('Species', 'Position', 'Mover', 'Health'); let big = null, bd = 2.6;
+    for (const o of huge) { if (!HUGE.has(w.get(o, 'Species').id) || w.has(o, 'Carcass') || !w.get(o, 'Mover').path?.length) continue; const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; big = q; } }
+    if (big) { const b = w.get(s, 'Brain'); if (!b.retreat && rng() < 0.6) { b.retreat = { x: big.x, y: big.y, until: tick + 70 }; b.nextThink = tick; } if (rng() < 0.85) continue; }
     for (const o of w.query('Species', 'Position', 'Mover', 'Health')) {
       if (o === s) continue;
       const q = w.get(o, 'Position');
@@ -261,7 +266,7 @@ function stepBite(w, rng, tick, s, o, q) {
   floatText(q.x, q.y - 1.1, dead ? `¡${cap(biterName(by))} mató ${aName(id).replace(/^un /, 'a un ').replace(/^una /, 'a una ')}!` : `¡Lo picó ${biterName(by)}!`, '#c8e07a');
   note(`pisó:${id}`, r => { if (dead) r.dead++; });
   // El grande y valiente a veces le devuelve el golpe (un zarpazo, una pisada): la víbora también se juega la vida.
-  if (!dead && rng() < 0.35 * mindF(w, o).bold) {
+  if (!dead && rng() < 0.12 * mindF(w, o).bold) {
     fightBack(w, rng, tick, s, o, { cornered: true, retaliate: true });
   }
 }

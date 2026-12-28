@@ -149,7 +149,7 @@ const season = tick => phaseOf(tick) <= 1;
 const ready = (o, env) => !o.young && !o.mom && o.bredYear !== env.year && (o.vf ?? 0) > 0.45 && !breedBlockC(o);
 const willing = (f, env, tick) => f.sex === 'F' && ready(f, env) && f.preg == null && !f.kids && tick > (f.noT ?? 0);
 function findBride(grid, o, env, tick) {
-  if (!season(tick)) return null; let best = null, bd = 30;
+  if (!season(tick)) return null; let best = null, bd = 55;
   for (const f of others(grid, o)) if (willing(f, env, tick) && f.s !== 'court' && o.no !== f.e) { const d = Math.hypot(f.x - o.x, f.y - o.y); if (d < bd) { bd = d; best = f; } }
   return best;
 }
