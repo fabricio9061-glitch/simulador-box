@@ -55,7 +55,7 @@ import { drawWeather, drawStorm, drawNightLights } from './render/weather.js';
 import { drawPetals } from './render/petals.js?v=501';
 import { drawBurnt, drawFires } from './render/fire.js?v=501';
 import { fireSystem } from './world/fire.js';
-import { burntStage, cactusState, CACTUS_BACK } from './world/cactus-fire.js?v=501';
+import { burntStage, plantBurn, CACTUS_BACK } from './world/cactus-fire.js?v=501';
 import { clearRuinAt, nextTownId, reviveGhost, ruinSystem, ruinText } from './world/ruins.js?v=501';
 import { clearCone, clearConeOfBeings, volcanoSystem, ashSystem, evacSystem, addVolcano, nearestVolcano, triggerEruption, lavaAt, CONE_R } from './world/volcano.js';
 import { drawVolcanoes, drawCraters, coneAt } from './render/volcano.js?v=501';
@@ -261,7 +261,7 @@ import * as feats from './core/achievements.js?v=501';
 import { medal } from './ui/medals.js?v=501';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 500;
+export const VERSION = 501;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
@@ -2262,11 +2262,13 @@ const plantBar = i => { const p = plantOf(grid, i); return p ? [res(p.herb ? 'pl
 const woodTile = () => res('wood', 'Madera', null, '#b07a45', RESOURCES.wood.amount, 'lo que da si lo talan.');
 const nestTile = i => { const l = nestsInTree(grid, i), n = l.reduce((t, q) => t + q.F.n, 0); return l.length ? [res('home', l.length === 1 ? 'Nido' : 'Nidos', null, '#8fd45f', n, `cuántas aves tienen acá su nido, también las que salieron.`, n === 1 ? 'Ave en el nido' : 'Aves del nido')] : []; };
 const regrow = (left, all) => res('life', 'Días que faltan', 1 - left / all, '#8fd45f', Math.max(1, Math.round(left / TICKS_PER_DAY)), 'hasta que vuelva a haber un árbol grande.');
+const BURNT_TEXT = { cotton: 'El fuego le quemó las hojas y los capullos y dejó las ramas negras. Rebrota desde abajo en unos días.', mint: 'Ardió todo lo que asomaba. Las raíces siguen vivas bajo la tierra: en unos días salen hojas nuevas.',
+  chamomile: 'Se quemó entera. En el suelo quedaron sus semillas: en unos días nacen plantas nuevas.', aloe: 'Las hojas de afuera se quemaron. Las secas del pie protegen el tallo del calor: casi siempre se salva el corazón y de ahí salen hojas nuevas.' };
 function herbCard(i) {
   const p = grid.tree[i] ? null : plantOf(grid, i); if (!p) return null;
-  const burnt = cactusState(grid, i);
+  const burnt = plantBurn(grid, i);
   if (burnt) return withTiles({ img: plantPic(grid, i, clock.tick), title: p.name, act: grid.fire?.[i] ? '¡Se está quemando!' : burnt === 'sprout' ? 'Rebrotando después del fuego' : 'Quedó negro por el fuego',
-    body: p.id === 'nopal' ? '<p>El fuego le quemó las espinas y le cocinó las pencas. La raíz sigue viva: en unos días saca pencas nuevas.</p>' : '<p>El fuego le quemó las espinas y le tostó la piel. Si no se le quemó el corazón, que está arriba, se recupera. Si no, se seca.</p>' }, plantBar(i));
+    body: BURNT_TEXT[p.id] ? `<p>${BURNT_TEXT[p.id]}</p>` : p.id === 'nopal' ? '<p>El fuego le quemó las espinas y le cocinó las pencas. La raíz sigue viva: en unos días saca pencas nuevas.</p>' : '<p>El fuego le quemó las espinas y le tostó la piel. Si no se le quemó el corazón, que está arriba, se recupera. Si no, se seca.</p>' }, plantBar(i));
   return withTiles({ img: plantPic(grid, i, clock.tick), title: p.name, act: GOT(i) ? `Tiene ${GOT(i)}` : frostTile(grid, i) ? 'Con este frío no crece' : 'Nada para juntar ahora: está creciendo', body: `${plantText(p)}<p>${grid.herb[i] ? 'Se cosecha sin arrancarla y vuelve a crecer de la raíz. Los aldeanos también la plantan cerca del pueblo.' : 'Crece solo en la pradera. Con las semillas, los aldeanos también lo siembran en el campo.'}</p>` }, plantBar(i));
 }
 const REGROW = 8 * TICKS_PER_DAY;                                       // lo que tarda un árbol talado (world/trees.js)

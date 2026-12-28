@@ -11,8 +11,7 @@ import { isleTile } from './ice-isle.js';
 import { meltIsle, ICE_COOL, SINK } from './ice-break.js?v=501';
 import { FARM } from './farm.js';
 import { BUILD } from './build.js';
-import { ignite, fuelAt, fireNear, structures } from './fire.js';
-import { isCactus } from './trees.js';
+import { ignite, fuelAt, fireNear, structures, charredBush } from './fire.js';
 import { ORE, ORE_HITS } from './ores.js';
 import { findPath } from '../ai/pathfinding.js';
 import { burst } from '../core/fx.js';
@@ -225,17 +224,18 @@ function structureMap(w, grid) {
 }
 const obstacle = (w, e) => { const st = w.get(e, 'Structure'); return OBSTACLE.has(st.kind) || st.hall; };
 
-const IN_LAVA = 120;                                                    // ticks que aguanta de pie un cactus en la lava
+const IN_LAVA = 120, BUSH_IN_LAVA = 60;                                 // ticks que aguanta de pie en la lava un árbol, y una mata de bayas
 // La lava entra en una casilla: arrasa con lo que hay.
 function engulf(w, grid, i, tick, sAt, news) {
-  const torch = grid.fire && grid.tree[i] && isCactus(grid, i);          // el cactus gigante arde de pie en la lava y después se hunde (consume, fire.js)
-  if (torch) { if (!grid.fire[i]) ignite(grid, i, tick); grid.fire[i] = Math.min(grid.fire[i], IN_LAVA); }
+  const torch = grid.fire && (grid.tree[i] || (grid.bush[i] && !charredBush(grid, i)));   // el árbol y la mata arden de pie en la lava; con el pie quemado, se hunden (consume, fire.js)
+  if (torch) { if (!grid.fire[i]) ignite(grid, i, tick, grid.tree[i] ? 'tree' : 'bush'); grid.fire[i] = Math.min(grid.fire[i], grid.tree[i] ? IN_LAVA : BUSH_IN_LAVA); }
   else if (grid.tree[i]) { grid.tree[i] = 0; grid.treeVersion++; }
   if (grid.treeCutUntil[i]) { grid.treeCutUntil[i] = 0; if (grid.snag) grid.snag[i] = 0; }
   if (!torch) { grid.cleared[i] = 1; grid.planted[i] = 0; if (grid.fire?.[i]) grid.fire[i] = 0; }
   grid.grass[i] = 0;
   if (grid.flower?.[i]) { grid.flower[i] = 0; if (grid.nectar) grid.nectar[i] = 0; }
-  if (grid.bush[i]) { grid.bush[i] = 0; grid.berries[i] = 0; const k = grid.bushList.indexOf(i); if (k >= 0) grid.bushList.splice(k, 1); }
+  if (torch) grid.berries[i] = 0;
+  else if (grid.bush[i]) { grid.bush[i] = 0; grid.berries[i] = 0; const k = grid.bushList.indexOf(i); if (k >= 0) grid.bushList.splice(k, 1); }
   if (grid.farm[i]) { if (grid.farm[i] >= FARM.SOWN) news.crops = (news.crops ?? 0) + 1; grid.farm[i] = FARM.NONE; grid.growth[i] = 0; const k = grid.farmList.indexOf(i); if (k >= 0) grid.farmList.splice(k, 1); }
   if (grid.built[i]) { grid.built[i] = BUILD.NONE; grid.buildVersion++; }
   if (grid.plan[i]) { grid.plan[i] = 0; grid.planHave[i] = 0; const k = grid.planList.indexOf(i); if (k >= 0) grid.planList.splice(k, 1); grid.buildVersion++; }

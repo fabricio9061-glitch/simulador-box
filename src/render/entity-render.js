@@ -530,7 +530,7 @@ function treeItems(grid, cam, vw, vh, list) {
   const x1 = Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t) + 2), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t) + 4);
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
     const i = ty * grid.w + tx;
-    if (grid.tree[i]) { const k = treeAt(grid, i), burn = grid.fire?.[i]; if (k) list.push({ x: tx, y: ty + 0.85, much: burn ? 0 : fruitLevel(grid, i), hv: hives.get(i), k: [k[0], burn ? (burn > 200 ? 'scorch' : 'char') : leavesOf(k, tx, ty)] }); continue; }   // hv: panal colgado   // el que arde se tuesta y se ennegrece
+    if (grid.tree[i]) { const k = treeAt(grid, i), burn = grid.fire?.[i]; if (k) list.push({ x: tx, y: ty + 0.85, much: burn ? 0 : fruitLevel(grid, i), hv: hives.get(i), k: [k[0], burn ? (burn > (grid.lava?.[i] > 0.02 ? 80 : 200) ? 'scorch' : 'char') : leavesOf(k, tx, ty)] }); continue; }   // hv: panal colgado   // el que arde se tuesta y se ennegrece
     const until = grid.treeCutUntil[i];
     if (!until || grid.built[i] || grid.plan[i] || grid.farm[i] || grid.blocked[i]) continue;
     const kind = treeAt(grid, i); if (!kind) continue;
@@ -658,7 +658,11 @@ function drawTree(ctx, cam, it, timeMs, grid) {
   const [shape, leaves] = it.k, shade = it.shade ??= shadowFrame(shape, isBare(leaves));
   ctx.drawImage(shade, cx + (4 - shade.width / 2) * S, bottom - (1.5 + shade.height / 2) * S, shade.width * S, shade.height * S);
   if (it.pick !== pick) { it.pick = pick; it.img = treeFrame(shape, leaves, Math.floor(hash(it.x, it.y | 0, 91) * VARIANTS), !!it.hv, pick, it.much); }
-  const img = it.img, w = img.width * S;
+  const img = it.img, w = img.width * S, at = grid ? Math.floor(it.y) * grid.w + it.x : -1;
+  if (grid?.lava?.[at] > 0.02 && grid.fire?.[at]) {                          // metido en la lava: se le quema el pie y se va hundiendo
+    const left = grid.fire[at] - (grid.tickNow ?? 0) % 10, d = Math.round(Math.max(0, 1 - Math.max(0, left) / 60) * (img.height - 6));
+    if (d) { ctx.drawImage(img, 0, 0, img.width, img.height - d, cx - w / 2, bottom - (img.height - 2 - d) * S, w, (img.height - d) * S); return; }
+  }
   const fa = canopyAlpha(it, it.x + 0.5 + jit / (TILE * cam.z), timeMs);
   if (fa < 1) ctx.globalAlpha = fa;
   const stiff = shape === 'saguaro' ? 0 : shape === 'pine' ? 0.6 : 1, crown = o => swayDraw(ctx, o, cx - w / 2, bottom - (img.height - 2) * S, w, img.height * S, S, it, timeMs, stiff);

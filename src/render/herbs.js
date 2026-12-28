@@ -11,7 +11,7 @@ import { hash } from '../core/rng.js';
 import { plantOf, fruitLevel } from '../world/harvest.js';
 import { rimOf } from './pick-rim.js';
 import { nudge } from './apart.js';
-import { cactusState } from '../world/cactus-fire.js?v=501';
+import { plantBurn } from '../world/cactus-fire.js?v=501';
 import { CACTUS } from '../world/solid.js';
 
 const UP = 14, GREEN = ['#22503a', '#35703c', '#52963f', '#84bc50', '#b6d870'], DRY = ['#4c3a30', '#6e5238', '#957444', '#b8985a', '#d6bc7c'];
@@ -25,19 +25,41 @@ const SHADE = 'rgba(24,34,44,.3)';
 const boll = (R, x, y) => { R(x, y, '#ffffff', 2); R(x - 1, y + 1, '#fbfaf4', 3); R(x + 2, y + 1, '#d2d4e2'); R(x, y + 2, '#c6c8da', 2); R(x - 1, y + 2, '#7a5a3a'); R(x + 2, y + 2, '#5c4230'); };
 // Mata de algodón con el pie en (x, y). h: alto · bolls: capullos abiertos · dry: con todos los capullos abiertos, la hoja se seca.
 function cottonBush(R, x, y, h, bolls, dry, r, lean) {
-  const C = dry ? DRY : GREEN; R(x - 3, y, SHADE, 7);
+  const C = Array.isArray(dry) ? dry : dry ? DRY : GREEN; R(x - 3, y, SHADE, 7);
   for (let q = 0; q < h; q++) R(x + lean(q), y - q, q < 3 ? '#5a4030' : '#7a5a3c');
   const arms = [[-3, 0.35], [3, 0.42], [-4, 0.62], [4, 0.68], [-2, 0.88], [2, 0.92], [0, 1]].filter(a => h * a[1] > 2);
   for (const [dx, f] of arms) { const ay = y - Math.round(h * f), w = Math.round(dx * Math.min(1, h / 9)) + lean(h * f); R(x + w, ay, C[3], 2); R(x + w - 1, ay + 1, C[2], 3); R(x + w + 1, ay + 1, C[1]); R(x + w, ay + 2, C[1], 2); R(x + w - (dx < 0 ? 1 : 0), ay, C[4]); if (Math.abs(dx) > 1) R(x + Math.round(w / 2), ay + 2, '#5a4030'); }
   arms.slice().reverse().slice(0, bolls).forEach(([dx, f], k) => boll(R, x + Math.round(dx * Math.min(1, h / 9)) + lean(h * f), y - Math.round(h * f) + (k + r & 1)));
 }
 const SOOT = ['#1f191c', '#3a302f', '#5c4f49', '#7e7066', '#a59686'], SINGED = ['#2a2a26', '#453f2c', '#6a5c38', '#8c7a4a', '#b09c64'];   // quemado, y recién prendido: la piel se tuesta
+// Una mata después del fuego: palitos negros y ceniza; si rebrota, lo verde sale de abajo (el aloe, del corazón).
+function burntHerb(R, id, v, r, sprout) {
+  const ash = (x, y, w) => { R(x, y, '#6f6868', w); R(x + 1, y + 1, '#8a8280', Math.max(1, w - 2)); };
+  if (id === 'cotton') {
+    ash(4, 13, 9); for (let q = 0; q < 8; q++) R(8 + (q > 4 ? (v & 1 ? 1 : -1) : 0), 13 - q, SOOT[q < 3 ? 0 : 1]);
+    for (const [s, y, l] of [[-1, 10, 3], [1, 9, 4], [-1, 7, 2]]) for (let q = 1; q <= l; q++) R(8 + s * q, y - (q >> 1), SOOT[q === l ? 2 : 1]);
+    if (sprout) { for (const [x, y] of [[5, 12], [10, 12], [7, 11]]) { R(x, y, GREEN[2], 2); R(x, y - 1, GREEN[3]); R(x + 1, y - 2, GREEN[4]); } }
+    return;
+  }
+  if (id === 'aloe') {
+    ash(3, 13, 11); for (const [a, len] of [[-1.35, 7], [1.35, 7], [-0.95, 6], [0.95, 6], [-0.5, 5], [0.5, 5]]) for (let t = 0; t <= len; t++) R(8 + Math.sin(a) * t - (t < 3 ? 1 : 0), 13 - Math.cos(a) * t * 0.8, SOOT[t > len - 2 ? 3 : a < 0 ? 2 : 1], t < 3 ? 2 : 1);
+    if (sprout) for (const [a, len] of [[0, 7], [-0.4, 6], [0.42, 6]]) for (let t = 0; t <= len; t++) R(8 + Math.sin(a) * t, 12 - Math.cos(a) * t, t > len - 2 ? '#b4dcae' : a > 0.3 ? '#4c8f70' : '#7cb88c', t < 3 ? 2 : 1);
+    return;
+  }
+  const n = id === 'mint' ? 5 : 6;
+  for (let k = 0; k < n; k++) {
+    const x = 2 + Math.floor((k + r(k) * 0.8) / n * 12), y = 6 + Math.floor(((k * 0.618 + r(k + 9) * 0.4) % 1) * 8), h = 2 + (r(k + 20) < 0.5 ? 1 : 0);
+    ash(x - 1, y, 3); for (let q = 0; q < h; q++) R(x + (q === h - 1 && k & 1 ? 1 : 0), y - q, SOOT[q ? 2 : 0]);
+    if (sprout) { R(x + 1, y - 1, GREEN[3]); R(x - 1, y - 1, GREEN[2]); R(x + 1, y - 2, GREEN[4]); }
+  }
+}
 function herbTile(id, lv, v, fr, dry, st = null) {
   return kept(`${id}|${lv}|${v}|${fr}|${dry}|${st}`, () => sheet(R => {
     const r = n => hash(n, v, 57), lean = q => Math.round((fr - 1) * (q / 11) ** 2 * 1.3);
-    if (id === 'cotton') { cottonBush(R, 8, 13, 10 + v % 3, [0, 2, 4, 7][lv], dry, v, lean); return; }
+    if (st === 'char' || st === 'sprout') if (id === 'cotton' || id === 'aloe' || id === 'mint' || id === 'chamomile') { burntHerb(R, id, v, r, st === 'sprout'); return; }
+    if (id === 'cotton') { cottonBush(R, 8, 13, 10 + v % 3, st ? 0 : [0, 2, 4, 7][lv], st ? SINGED : dry, v, lean); return; }
     if (id === 'aloe') {                                                   // roseta de hojas gruesas en punta; con todas las hojas, la vara con flores
-      const A = ['#1f4a48', '#2f6a5a', '#4c8f70', '#7cb88c', '#b4dcae'], n = [3, 5, 7, 9][lv]; R(3, 13, SHADE, 11); R(5, 14, SHADE, 7);
+      const A = st ? SINGED : ['#1f4a48', '#2f6a5a', '#4c8f70', '#7cb88c', '#b4dcae'], n = st ? 7 : [3, 5, 7, 9][lv]; R(3, 13, SHADE, 11); R(5, 14, SHADE, 7);
       if (lv === 3 && v % 3 === 0) { for (let q = 0; q < 13; q++) R(8 + lean(q), 11 - q, '#8a6a4a'); for (let q = 0; q < 5; q++) { R(7 + lean(12), -1 - q + 2, q % 2 ? '#f28a4a' : '#d8583a', 3 - (q >> 1)); } }
       for (const [a, len] of [[0, 9], [-0.5, 9], [0.5, 9], [-0.95, 8], [0.95, 8], [-1.35, 7], [1.35, 7], [-0.25, 6], [0.28, 6]].slice(0, n)) for (let t = 0; t <= len; t++) {
         const x = 8 + Math.sin(a) * t, y = 13 - Math.cos(a) * t * 0.95, w = t < len * 0.4 ? 3 : t < len * 0.8 ? 2 : 1; R(x - (w >> 1), y, A[t > len - 2 ? 3 : 2], w); R(x - (w >> 1), y, A[a > 0.6 ? 2 : 4 - (t < 2 ? 1 : 0)]); if (w > 1) R(x - (w >> 1) + w - 1, y, A[a < -0.3 ? 1 : 0]);
@@ -70,12 +92,13 @@ function herbTile(id, lv, v, fr, dry, st = null) {
     const n = id === 'mint' ? 5 : 6, spots = Array.from({ length: n }, (_, k) => [2 + Math.floor((k + r(k) * 0.8) / n * 12), 6 + Math.floor(((k * 0.618 + r(k + 9) * 0.4) % 1) * 8), k]).sort((a, b) => a[1] - b[1]);
     for (const [x, y, k] of spots) {
       if (id === 'mint') {                                                 // tallitos con hojas de a pares, cortas si la cosecharon
-        const h = 3 + lv + (r(k + 20) < 0.5 ? 1 : 0), M = ['#17483a', '#23694a', '#3a9058', '#6cc07a', '#aee6a2']; R(x - 1, y, SHADE, 4);
+        const h = 3 + (st ? 2 : lv) + (r(k + 20) < 0.5 ? 1 : 0), M = st ? SINGED : ['#17483a', '#23694a', '#3a9058', '#6cc07a', '#aee6a2']; R(x - 1, y, SHADE, 4);
         for (let q = 0; q < h; q++) { const X = x + lean(q * 1.5); R(X, y - q, M[1]); if (q % 2 === 1) { R(X - 2, y - q, M[3], 2); R(X - 2, y - q + 1, M[2]); R(X + 1, y - q, M[2], 2); R(X + 2, y - q + 1, M[1]); } }
         const X = x + lean(h * 1.5); R(X - 1, y - h, M[4]); R(X, y - h, M[3]); R(X + 1, y - h, M[2]); if (lv === 3 && k % 2) { R(X, y - h - 1, '#c8a4ec'); R(X, y - h - 2, '#a47ad4'); }
         continue;
       }
       const h = 4 + (r(k + 20) < 0.5 ? 1 : 0), X = x + lean(h * 1.8); R(x - 1, y, SHADE, 3);   // manzanilla: hojas finitas y margaritas chicas con el centro alto
+      if (st) { R(x - 1, y - 1, SINGED[2]); R(x + 1, y - 2, SINGED[3]); for (let q = 0; q < h; q++) R(x + lean(q * 1.8), y - q, SINGED[1]); R(X, y - h, SINGED[4]); continue; }
       R(x - 1, y - 1, GREEN[3]); R(x + 1, y - 2, GREEN[2]); R(x - 2, y - 2, GREEN[2]); R(x + 2, y - 1, GREEN[1]); for (let q = 0; q < h; q++) R(x + lean(q * 1.8), y - q, GREEN[q < 2 ? 1 : 2]);
       if (k < [0, 2, 4, 6][lv]) { R(X - 1, y - h, '#fffdf4', 3); R(X, y - h - 1, '#fff2b0'); R(X, y - h, '#f4c030'); R(X, y - h + 1, '#c8cce0'); R(X + 1, y - h + 1, '#aeb4cc'); } else R(X, y - h, GREEN[4]);
     }
@@ -117,7 +140,7 @@ const FALL = { apple: ['#e2553c', '#8a2434'], cherry: ['#d23a50', '#701634'], or
 function herbArt(grid, i, fr) {
   const p = plantOf(grid, i), tx = i % grid.w, ty = (i / grid.w) | 0, seed = grid.map.seed ?? 0;
   if (!p?.herb || ((p.id === 'chamomile' || p.id === 'mint') && frostTile(grid, i))) return null;   // en la nieve, la manzanilla y la menta quedan bajo tierra
-  const st = cactusState(grid, i), lv = st ? 0 : fruitLevel(grid, i), tile = f => herbTile(p.id, lv, Math.floor(hash(tx, ty, seed + 961) * 6), f, p.id === 'cotton' && lv === 3, st), b = rimOf(tile(1));   // se mide con el viento quieto, que no tiemble
+  const st = plantBurn(grid, i), lv = st ? 0 : fruitLevel(grid, i), tile = f => herbTile(p.id, lv, Math.floor(hash(tx, ty, seed + 961) * 6), f, p.id === 'cotton' && lv === 3, st), b = rimOf(tile(1));   // se mide con el viento quieto, que no tiemble
   const [dx, dy] = nudge(grid, i, Math.round((hash(tx, ty, seed + 962) - 0.5) * 6), Math.round((hash(tx, ty, seed + 963) - 0.5) * 4), { x0: b.x0, x1: b.x1, y0: b.y0 - UP });
   return { img: tile(fr), dx, dy };
 }

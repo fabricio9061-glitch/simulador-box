@@ -45,6 +45,10 @@ for (const f of await readdir(path.join(RAIZ, 'src'), { recursive: true })) if (
 }
 const pag = await nav.newPage(celular ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 800 }, deviceScaleFactor: comparar ? 1 : 2 });
 pag.on('pageerror', e => errores.push(e.stack ?? String(e)));
+{ // cada voz tiene que devolver su sonido: una que devuelva otra cosa corta el hilo del audio y no se oye
+  const { SPECIES_WITH_VOICE, callsOf, renderVoice } = await import(new URL('../src/audio/voices.js', import.meta.url));
+  for (const id of SPECIES_WITH_VOICE) for (const c of callsOf(id)) { let b; try { b = renderVoice(id, c, { seed: 0.4, sex: 'F' }); } catch (e) { b = e; } if (!(b instanceof Float32Array) || !b.length) errores.push(`La voz ${id}:${c} no suena (${b})`); }
+}
 pag.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.location().url)) errores.push(`${m.text()} ${m.location().url}`); });
 await pag.addInitScript(seed => {
   localStorage.setItem('simuladorbox.shaders', '1');                      // sin placa de video se apagarían solos por lentos
