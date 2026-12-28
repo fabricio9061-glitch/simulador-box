@@ -9,7 +9,7 @@
 //   nunca hay dos que hagan lo mismo a la vez.
 // critterRig(c, x, y, z, ms) da el cuadro de la criatura (un lienzo con su borde) y dónde apoyarlo; putRig lo dibuja.
 import { motion, recall } from './rig-kit.js?v=493';
-import { holdPose } from './pose.js?v=493';
+import { holdPose, posed } from './pose.js?v=493';
 import { charred } from './burning.js?v=493';
 import { marked } from './marks.js?v=493';
 import { monkeyBody } from './primate.js?v=493';
@@ -58,7 +58,7 @@ export function critterRig(c, x, y, z, timeMs, o) {
   // lo que muestra el cuerpo (ai/body.js): dudando, duro de miedo u olfateando
   s.mood = c.pose && (tick == null || tick < c.pose.until) ? c.pose.k : null;
   if (s.mood === 'freeze') s.att = { behind: false };                     // de frente a lo que lo asusta
-  return s.held = f(c, s, t, o);
+  return posed(s, f(c, s, t, o));
 }
 
 // Lo de abajo del agua: las últimas `cut` filas del cuadro, apagadas, y más cuanto más hondo.

@@ -129,6 +129,23 @@ function settle(e, off, tMs) {
   return [s[0], s[1]];
 }
 
+// Lo que está clavado en su lugar y se ordena con los que andan: árboles, muros, cultivos, matas, piedras, cactus, telas. Son cientos y casi nunca
+// cambian: la lista, ya ordenada, sirve para varios cuadros. Se rehace unas cinco veces por segundo o cuando la vista se corre una casilla, y por eso
+// se arma con una casilla de más a cada lado.
+let planted = { key: '', at: 0, grid: null, list: [] };
+function plantedNear(grid, cam, vw, vh, timeMs) {
+  const T = TILE * cam.z, key = `${Math.floor(cam.x / T)}|${Math.floor(cam.y / T)}|${cam.z}|${vw}|${vh}`;
+  if (planted.grid === grid && planted.key === key && timeMs - planted.at < 200 && timeMs >= planted.at) return planted.list;
+  const list = [], c = { ...cam, x: cam.x + T, y: cam.y + T }, w = vw + 2 * T, h = vh + 2 * T;
+  for (const i of grid.bushList) if (grid.grassMax(i) !== 0) { const x = i % grid.w, y = (i / grid.w) | 0; if (cam.x + x * T > -3 * T && cam.y + y * T > -3 * T && cam.x + x * T < vw + 3 * T && cam.y + y * T < vh + 3 * T) list.push({ bush: i, x, y: y + BUSH_FOOT }); }
+  treeItems(grid, c, w, h, list); wallItems(grid, c, w, h, list); if (grid.farmList) cropItems(grid, c, w, h, list);
+  tallItems(grid, c, w, h, list); oreItems(grid, c, w, h, list); markItems(grid, c, w, h, list); termiteItems(grid, c, w, h, list); webItems(grid, c, w, h, list); cactusItems(grid, c, w, h, list);
+  list.sort((a, b) => a.y - b.y);
+  planted = { key, at: timeMs, grid, list };
+  return list;
+}
+let apart = { at: 0, w: null, map: new Map() };                               // el corrimiento de los quietos (spread.js): diez veces por segundo alcanza, settle() lo suaviza
+
 // Dibuja cada animal con su animación: caminar (patas alternan), parpadeo, acostado al dormir, cadáver.
 // alpha: cuánto pasó del tick actual al siguiente (0..1), para dibujar a cada uno entre donde estaba y donde está.
 export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
@@ -147,12 +164,8 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   for (const e of w.query('Position', 'Structure')) if (w.get(e, 'Structure').kind === 'dock') { owns('e', e, true); drawPier(ctx, cam, grid, w.get(e, 'Position'), e === selected, vw, vh); }   // muelles: al ras del agua, debajo de todo
   owns(null);
   if (grid?.dead) drawGraves(ctx, w, cam, grid, vw, vh);                      // la tumba abierta, al ras del suelo
-  const sortBush = grid && cam.z >= HD_Z, bushItems = [];                                     // de cerca, los arbustos se ordenan con los árboles (no quedan debajo)
-  if (grid) for (const i of grid.bushList) {                                  // arbustos de bayas
-    if (grid.grassMax(i) === 0) continue;
-    if (sortBush) { bushItems.push({ bush: i, x: i % grid.w, y: ((i / grid.w) | 0) + BUSH_FOOT }); continue; }
-    if (picked?.k === 'bush' && picked.i === i) drawBush(ctx, cam, grid, i, timeMs, vw, vh);   // de lejos ya están en la capa de árboles (plants-far.js): solo el elegido
-  }
+  const near = grid && cam.z >= HD_Z, fixed = near ? plantedNear(grid, cam, vw, vh, timeMs) : [];   // de cerca, árboles, matas, trigo y piedras se ordenan con todo lo demás
+  if (grid && !near && picked?.k === 'bush' && grid.bushList.includes(picked.i)) drawBush(ctx, cam, grid, picked.i, timeMs, vw, vh);   // de lejos ya están en la capa de árboles (plants-far.js): solo el elegido
   for (const egg of w.query('Egg', 'Position')) {                            // nidos con huevos: pixel art del tamaño de las gallinas
     const p = w.get(egg, 'Position'), g = w.get(egg, 'Egg');
     const sx = cam.x + p.x * TILE * cam.z, sy = cam.y + p.y * TILE * cam.z, S = TILE * cam.z / 16 * BODY;
@@ -170,10 +183,8 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     return (x > -room && x < vw + room && y > -room && y < vh + room) || !!w.get(e, 'Mover')?.aloft;
   };
   const list = [...[...w.query('Position', 'Species')].filter(inView), ...w.query('Position', 'Structure'), ...w.query('Position', 'Boat')];
-  list.push(...bushItems);
   for (const e of w.query('Carcass', 'Position')) { const car = w.get(e, 'Carcass'); if (car.crit) { const q = w.get(e, 'Position'); list.push({ dead: car.crit, car, e, x: q.x, y: q.y, face: q.face ?? 1 }); } }   // el cuerpo de las criaturas chicas (world/remains.js)
   for (const s of scrapsNow(grid, grid?.tickNow ?? 0)) list.push({ dead: s, car: scrapCar(s, grid.tickNow ?? 0), e: null, x: s.x, y: s.y, face: s.face });
-  if (grid && cam.z >= HD_Z) { treeItems(grid, cam, vw, vh, list); wallItems(grid, cam, vw, vh, list); if (grid.farmList) cropItems(grid, cam, vw, vh, list); }   // de cerca, árboles y trigo se ordenan con todo lo demás
   const denIn = new Map();                                                    // quiénes están en cada osera (no se dibujan)
   for (const e of w.query('Brain')) { const b = w.get(e, 'Brain'); if (b.inDen && b.den != null) { const d = denIn.get(b.den) ?? { zz: 0, dig: 0 }; b.asleep ? d.zz++ : b.job?.type === 'BearDig' && d.dig++; denIn.set(b.den, d); } }
   if (cam.z >= HD_Z) for (const o of grid?.bearDens ?? []) if (o.cave == null) list.push({ osera: o, x: o.x, y: o.y + 0.2 });
@@ -183,8 +194,8 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     for (const m of grid.coalMines) list.push({ mina: m, lit: busyIn.has(m.id), x: m.x, y: m.y + 0.8 });
   }
   // Quietos en la misma casilla (una manada durmiendo, gallinas echadas juntas): uno al lado del otro, no encimados.
-  const still = [];
-  for (const e of list) {
+  const spread = apart.w !== w || timeMs < apart.at || timeMs - apart.at > 100, still = [];
+  if (spread) for (const e of list) {
     if (typeof e === 'object' || !w.has(e, 'Species') || w.has(e, 'Structure')) continue;
     const b = w.get(e, 'Brain'); if (b?.inDen || (b?.inside && indoors(w, grid, e))) continue;
     if (w.get(e, 'Mover')?.path.length || w.has(e, 'Carcass') || b?.job?.near || b?.job?.seat || b?.job?.type === 'Contest') continue;   // (el que come se queda pegado a su comida, y el cuerpo, donde cayó)
@@ -192,7 +203,8 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   }
   const bodyW = e => halfLong(w, e) * 2;
   const bodySize = e => { const k = bodyW(e) * 1.2; return [k, Math.max(0.22, k * 0.36)]; };   // (spreadOut deja que se tapen un poco: 0.8)
-  const shifted = spreadOut(still, e => { const q = w.get(e, 'Position'); return [q.x, q.y]; }, bodySize, e => e);
+  if (spread) apart = { at: timeMs, w, map: spreadOut(still, e => { const q = w.get(e, 'Position'); return [q.x, q.y]; }, bodySize, e => e) };
+  const shifted = apart.map;
   // Dónde se dibuja cada uno: entre su lugar del tick anterior y el de ahora (el mundo avanza 10 veces por segundo y la pantalla
   // 60: así se mueven parejo, sin saltitos), más el corrimiento de los que están quietos juntos, que se acomodan de a poco.
   const drawPos = new Map();
@@ -204,16 +216,14 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     const pull = !m && alpha < 1 ? w.get(e, 'Carcass')?.pull : null;         // un cuerpo que alguien arrastra (croc-haul.js): parejo, como el que lo lleva
     if (pull && pull.at === grid?.tickNow) { if (grid.midStep) { x = pull.x; y = pull.y; } else { x = pull.x + (q.x - pull.x) * alpha; y = pull.y + (q.y - pull.y) * alpha; } }
     const [du, dv] = settle(e, shifted.get(e), timeMs);
-    drawPos.set(e, { ...q, x: x + du, y: y + dv, rx: x, ry: y });
+    drawPos.set(e, { ...q, x: x + du, y: y + dv, rx: x, ry: y });   // (los de afuera de la pantalla no llegan hasta acá)
   }
   drawnAt = drawPos;
   const posOf = e => drawPos.get(e) ?? w.get(e, 'Position');
-  if (grid && cam.z >= HD_Z) {
-    tallItems(grid, cam, vw, vh, list);
-    oreItems(grid, cam, vw, vh, list); markItems(grid, cam, vw, vh, list); termiteItems(grid, cam, vw, vh, list); webItems(grid, cam, vw, vh, list); cactusItems(grid, cam, vw, vh, list);
+  if (near) {
     for (const c of grid.critters ?? []) if (CRITTERS.sortedNear(grid, c, cam, vw, vh)) list.push({ critter: c, x: c.x, y: c.y - 0.15 });
   }
-  let riding = NONE; CRITTERS.hosted.clear(); if (grid && cam.z >= HD_Z) riding = treeGuests(grid, cam, vw, vh, list, boasUp(w, list, posOf));   // los nidos y los que están en los árboles, cada uno con el suyo
+  let riding = NONE; CRITTERS.hosted.clear(); if (near) riding = treeGuests(grid, cam, vw, vh, fixed, list, boasUp(w, list, posOf));   // los nidos y los que están en los árboles, cada uno con el suyo
   const FOOT = 0.2;                                                            // se ordena por los pies (dibujados 0.35 más abajo), contra el pie de cada cosa menos 0.15
   const front = new Map();                                                     // el que junta de un árbol o una mata se ve entero, delante de la copa: si no, no se ve qué hace
   for (const b of w.query('Boat')) for (const e of w.get(b, 'Boat').hands ?? []) if (w.has(e, 'Position')) front.set(e, w.get(b, 'Position').y + 0.01);   // la tripulación del ballenero, sobre la cubierta
@@ -222,23 +232,25 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     const row = j.hv ? Math.floor(j.hv.y) : ((j.type === 'Forage' ? j.bush : j.tile) / grid.w) | 0; front.set(e, row + 0.87);
   }
   const yOf = e => (typeof e === 'object' ? e.y : riding.has(e) ? riding.get(e).y : Math.max(front.get(e) ?? 0, posOf(e).y + (w.has(e, 'Species') ? w.get(e, 'Mover')?.aloft ? 3 : FOOT : 0)));   // en el aire: delante de todo lo que tiene al lado
-  list.sort((a, b) => yOf(a) - yOf(b));                                       // los de abajo tapan a los de arriba
+  const row = new Map(); for (const e of list) row.set(e, yOf(e));
+  list.sort((a, b) => row.get(a) - row.get(b));                               // los de abajo tapan a los de arriba
   // Quién está detrás de una copa, de una mata o de una piedra: se vuelve medio transparente para que se lo vea (no lo "pisa").
   // Solo por animales y aldeanos: una mata detrás de la copa no cuenta, si no el árbol queda transparente para siempre.
   // Por cada uno: x, y, su lugar en el orden de dibujo (null: no aclara las matas ni las piedras, porque está trepado o en su cueva) y su medio ancho.
   hidden.clear();
   if (grid && cam.z >= HD_Z) {
     const addH = (x, y, ord, wide = 0.3) => { const k = Math.floor(x) + Math.floor(y) * 4096; let a = hidden.get(k); if (!a) hidden.set(k, a = []); a.push(x, y, ord, wide); };
-    for (const e of list) if (typeof e !== 'object' && w.has(e, 'Species') && !w.has(e, 'Structure') && !w.get(e, 'Brain')?.inDen && !indoors(w, grid, e)) { const q = posOf(e); addH(q.x, Math.max(q.y, front.get(e) ?? 0), yOf(e), bodyW(e)); }
+    for (const e of list) if (typeof e !== 'object' && w.has(e, 'Species') && !w.has(e, 'Structure') && !w.get(e, 'Brain')?.inDen && !indoors(w, grid, e)) { const q = posOf(e); addH(q.x, Math.max(q.y, front.get(e) ?? 0), row.get(e), bodyW(e)); }
     // Lo que está en su nido o en una rama se dibuja delante de la copa: no la aclara. Tampoco un murciélago guardado, que no se ve.
     for (const c of grid.critters ?? []) if (!c.gone && !CRITTERS.isAir(c) && (c.z ?? 0) < 0.6 && c.k !== 'ring' && c.k !== 'pfish' && c.k !== 'tadpole') addH(c.x, c.y, CRITTERS.sortedCritter(grid, c) ? c.y - 0.15 : c.z > 0.12 || c.climb || c.cp != null || c.s === 'roost' || c.s === 'hib' || c.s === 'hole' ? null : -1);   // -1: se dibuja antes que todo, siempre queda debajo
   }
-  if (cam.z >= HD_Z) for (const e of list) if (e.ore != null) {                // primero el suelo de abajo: así se lo ve detrás de la piedra y no parado encima
+  for (const e of fixed) if (e.ore != null) {                // primero el suelo de abajo: así se lo ve detrás de la piedra y no parado encima
     const who = behindOre(e); e.fa = fadeTo(`o${e.ore}`, who ? 0.5 : 1, timeMs);
     if (e.fa < 1 && who !== 'flat') underOre(ctx, cam, e.ore, coldAt(grid, e.ore % grid.w, e.ore / grid.w), Math.min(1, (1 - e.fa) * 2));
   }
-  const cssW = vw, cssH = vh;
-  for (const e of list) {
+  const cssW = vw, cssH = vh, moving = list.length;
+  for (let a = 0, b = 0; a < moving || b < fixed.length;) {                    // las dos listas ya están ordenadas: se van tomando de una o de la otra
+    const e = b >= fixed.length || (a < moving && row.get(list[a]) <= fixed[b].y) ? list[a++] : fixed[b++];
     if (typeof e !== 'object') owns('e', e); else if (e.dead && e.e != null) owns('e', e.e); else if (e.termite) owns('anthill', e.termite); else owns(e.dead || e.host || e.web || e.critter ? null : COVER);   // de quién es lo que sigue (pointed.js)
     if (e.host) { if (e.host.put) drawGuests(ctx, grid, cam, vw, vh, e, timeMs, e.host.put, e.host.lean); continue; }
     if (typeof e === 'object') { if (e.ore != null) { drawOres(ctx, grid, cam, timeMs, vw, vh, e.ore, e.fa ?? 1); continue; } if (e.cactus != null) { drawCactus(ctx, grid, cam, e.cactus, timeMs, picked?.k === 'herb' && picked.i === e.cactus, fadeTo(-1 - e.cactus, behindBush(e.x, Math.floor(e.cactus / grid.w), e.top) ? 0.42 : 1, timeMs)); continue; } if (e.termite) { drawTermite(ctx, cam, e.termite, picked?.k === 'anthill' && picked.o === e.termite, timeMs, grid, picked?.k === 'bug' ? picked.o : null); continue; } if (e.web) { drawWeb(ctx, cam, grid, e.web, timeMs, picked); continue; } if (e.mojon) { drawMark(ctx, cam, e, grid.terrColors?.[e.mojon.v] ?? '#d23a4a', coldAt(grid, e.x, e.y), picked?.k === 'mojon' && picked.o === e.mojon.m, timeMs); continue; } if (e.critter) { CRITTERS.drawCritters(ctx, grid, cam, vw, vh, timeMs, 0, 'ground', null, e.critter); continue; } if (e.dead) { deadCritter(ctx, cam, e, selected, timeMs, grid, cssW, cssH); continue; } if (e.bush != null) { drawBush(ctx, cam, grid, e.bush, timeMs, vw, vh); continue; } if (e.tall != null) { drawTall(ctx, grid, cam, e.tall, timeMs, picked?.k === 'herb' && picked.i === e.tall); continue; } if (e.wall != null) { const t = TILE * cam.z; drawWallPiece(ctx, grid, e.wall, e.kind, cam.x + (e.wall % grid.w) * t, cam.y + ((e.wall / grid.w) | 0) * t, t, coldAt(grid, e.wall % grid.w, e.wall / grid.w) ? 1 : 0); continue; } if (e.mina) drawMine(ctx, cam, grid, e.mina, e.lit, picked?.k === 'mina' && picked.o === e.mina); else if (e.osera) drawBearDen(ctx, cam, grid, e.osera, denIn.get(e.osera.id), timeMs, picked?.k === 'osera' && picked.o === e.osera); else if (e.cave != null) drawCave(ctx, cam, grid, e, picked?.k === 'cave' && picked.i === e.cave, denIn.get(`c${e.cave}`), timeMs); else if (e.crop != null || e.scare != null) drawCrop(ctx, cam, grid, e, timeMs); else drawTree(ctx, cam, e, timeMs, grid); continue; }
@@ -568,12 +580,13 @@ let picked = null;
 export function setPicked(t) { picked = t ?? null; }
 const treePicked = (grid, it) => picked && ((picked.k === 'tree' && picked.i === Math.floor(it.y) * grid.w + it.x) || (picked.k === 'hive' && it.hv && picked.o === it.hv));
 function behindCanopy(it, cx) {                                 // ¿hay algún animal debajo de la copa, detrás del tronco?
+  if (it.hides !== undefined) return it.hides;                              // (se mira cada vez que se rehace la lista de árboles: después se aclara de a poco)
   const base = it.y + 0.15, big = it.k?.[0] === 'ceiba', up = big ? 3.5 : 2.6, half = big ? 1.4 : 0.95;
   for (let ty = Math.floor(base - up); ty <= Math.floor(it.y); ty++) for (let tx = Math.floor(cx - half); tx <= Math.floor(cx + half); tx++) {
     const a = hidden.get(tx + ty * 4096); if (!a) continue;
-    for (let i = 0; i < a.length; i += 4) if (a[i + 1] < it.y - 0.05 && a[i + 1] > base - up && Math.abs(a[i] - cx) < (a[i + 1] > base - 0.75 ? 0.2 + a[i + 3] / 2 : half)) return true;   // al pie, solo lo tapa el tronco
+    for (let i = 0; i < a.length; i += 4) if (a[i + 1] < it.y - 0.05 && a[i + 1] > base - up && Math.abs(a[i] - cx) < (a[i + 1] > base - 0.75 ? 0.2 + a[i + 3] / 2 : half)) return it.hides = true;   // al pie, solo lo tapa el tronco
   }
-  return false;
+  return it.hides = false;
 }
 function behindBush(x, y, top = y - 0.35) {                                       // ¿hay algún animal o aldeano tapado por la mata de la casilla (x, y)?
   for (let ty = y - 1; ty <= y + 1; ty++) for (let tx = x - 2; tx <= x + 2; tx++) {
@@ -636,9 +649,10 @@ function drawTree(ctx, cam, it, timeMs, grid) {
   }
   if (it.snag && it.sag) { put(treeFrame('saguaro', it.hot ? 'ember' : 'char', Math.floor(hash(it.x, it.y | 0, 91) * VARIANTS), false, pick)); return; }
   if (it.snag) { put(snagFrame(it.snag === 1, Math.floor(hash(it.x, it.y | 0, 91) * 3), it.hot, pick)); return; }
-  const [shape, leaves] = it.k, shade = shadowFrame(shape, isBare(leaves));
+  const [shape, leaves] = it.k, shade = it.shade ??= shadowFrame(shape, isBare(leaves));
   ctx.drawImage(shade, cx + (4 - shade.width / 2) * S, bottom - (1.5 + shade.height / 2) * S, shade.width * S, shade.height * S);
-  const img = treeFrame(shape, leaves, Math.floor(hash(it.x, it.y | 0, 91) * VARIANTS), !!it.hv, pick, it.much), w = img.width * S;
+  if (it.pick !== pick) { it.pick = pick; it.img = treeFrame(shape, leaves, Math.floor(hash(it.x, it.y | 0, 91) * VARIANTS), !!it.hv, pick, it.much); }
+  const img = it.img, w = img.width * S;
   const fa = canopyAlpha(it, it.x + 0.5 + jit / (TILE * cam.z), timeMs);
   if (fa < 1) ctx.globalAlpha = fa;
   const stiff = shape === 'saguaro' ? 0 : shape === 'pine' ? 0.6 : 1, crown = o => swayDraw(ctx, o, cx - w / 2, bottom - (img.height - 2) * S, w, img.height * S, S, it, timeMs, stiff);

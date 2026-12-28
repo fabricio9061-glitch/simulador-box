@@ -75,6 +75,7 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     if (b.wrap || (withWeb(b) && cam.z >= HD_Z)) continue;                 // la araña en su tela y lo que ya envolvió: con la tela (spiders.js)
     if (onGround(b, grid) !== (layer === 'ground')) continue;
     if (b.k === 'termite' && onWall(b)) { b.rx = null; gait(b, dt); continue; }   // la que trepa la torre se dibuja con la torre (termites.js)
+    { const x = cam.x + b.x * t, y = cam.y + b.y * t; if (b !== pick && (x < -6 * t || y < -6 * t || x > vw + 6 * t || y > vh + 6 * t + (b.z ?? 0) * t)) { b.rx = b._px = null; continue; } }   // lejos de la vista no se calcula nada
     if (!(b.k === 'ant' && b.s !== 'wing')) {
       if (b.rx == null || Math.abs(b.rx - b.x) > 3 || Math.abs(b.ry - b.y) > 3) { b.rx = b.x; b.ry = b.y; b.rz = b.z; }
       else { b.rx += (b.x - b.rx) * k; b.ry += (b.y - b.ry) * k; b.rz += (b.z - b.rz) * k; }

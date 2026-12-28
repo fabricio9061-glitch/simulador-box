@@ -7,7 +7,7 @@ import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, l
 import { isSnake } from '../data/snake-kinds.js?v=493';
 import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=493';
 import { motion, recall, bake, now, blink, clamp } from './rig-kit.js?v=493';
-import { holdPose } from './pose.js?v=493';
+import { holdPose, posed } from './pose.js?v=493';
 import { babyScaled, chickPal } from './young.js?v=493';
 import { activity } from './rig.js?v=493';
 import { snakeCanvas } from './snake-body.js?v=493';
@@ -667,7 +667,7 @@ export function beastBody(e, o) {
   }
   const Pc = s.Pc;
   const over = D0.over || mange ? { over: () => { D0.over?.(Bd, Pc); if (mange) bald(Bd, Pc, mange, s.q); } } : null;
-  return s.held = bake(s, key, W, H, () => paintBody(Bd, Pc, W / 2, H, over), Pc.col.rim);
+  return posed(s, bake(s, key, W, H, () => paintBody(Bd, Pc, W / 2, H, over), Pc.col.rim));
 }
 // La sarna: se le cae el pelo a manchas (la piel gris rosada, con costras), primero en el lomo y la cola, después en todo
 // el cuerpo. Cada animal con sus manchas en su lugar.
@@ -691,7 +691,7 @@ function snakeBody(e, o) {
   { const was = recall(h); if (was && holdPose(was, t, o.fps ?? 30, `${!!o.pick}|${o.face}|${o.act}`)) return was.held; }
   const s = motion(h, o.x, o.y, 0, t);
   s.pick = !!o.pick; s.fps = o.fps ?? 30;
-  return s.held = snakeCanvas(s, o.act ?? activity(sp, o.brain, o.mover), { ...o, species: sp });
+  return posed(s, snakeCanvas(s, o.act ?? activity(sp, o.brain, o.mover), { ...o, species: sp }));
 }
 
 // El mismo cuerpo, para cuando se muere (dead.js): sus medidas y sus colores.
