@@ -19,6 +19,8 @@ import { nameOf } from '../../world/family.js';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
 import { seaRoute } from '../../world/fishing.js';
 import { settle } from '../../world/umiak.js?v=546';
+import { riding, fallIn } from '../../world/shark-boat.js?v=546';
+import { seaAt } from '../../world/cold-shore.js';
 import { ITEM_NAMES } from '../../world/build.js';
 import { bundle, count } from '../../world/market.js';
 import { atWarWith, closeDeal, HOLD, loadFor, log, poor, storeOf } from '../../world/trade.js?v=546';
@@ -98,7 +100,7 @@ export const TRADE_JOBS = {
     },
     // El barco ya no está. Si iba a bordo, se hunde con la carga y él nada hasta la orilla; si estaba en tierra, sigue a pie, si se puede.
     wreck(ctx, e, v) {
-      const { w, tick, rng } = ctx, br = w.get(e, 'Brain'), T = br.trade, p = w.get(e, 'Position'), m = w.get(e, 'Mover'), sunk = br.canoe != null; br.canoe = null;
+      const { w, tick, rng } = ctx, br = w.get(e, 'Brain'), T = br.trade, p = w.get(e, 'Position'), m = w.get(e, 'Mover'), sunk = br.canoe != null || T.phase === 'sail' || T.phase === 'sailback'; br.canoe = null;
       if (T.phase !== 'load' && T.phase !== 'dock') T.phase = 'back'; T.sea = null;
       if (!sunk) return;
       const load = count(T.got) ? T.got : T.bag, who = nameOf(w, e), text = count(load) ? `${who} perdió el barco en el mar, con todo lo que llevaba: ${bundle(load)}` : `${who} perdió el barco en el mar`; T.bag = {}; T.got = {}; T.food = {}; m.path.length = 0; if (!m.aloft) { m.swim = 1; burst(p.x, p.y, 'splash', rng); }
@@ -161,6 +163,12 @@ export const TRADE_JOBS = {
       }
       if (T.phase === 'sail' || T.phase === 'sailback') {
         m.path.length = 0; m.vx = m.vy = 0; p.dir = 'side'; p.x = q.x; p.y = q.y - 0.15; if (n.warm != null) n.warm = Math.min(1, n.warm + 0.0006);
+        if (skin) {                                                      // un tiburón (world/shark-boat.js). Al barco de carga no se le arriman
+          const sh = riding(ctx, e, job, bt, q);
+          if (sh === 'fight') return 'RUNNING';
+          if (sh === 'over') { fallIn(ctx, e, T.sea.ship, seaAt); return 'DONE'; }   // la carga va atada: queda en el bote
+          if (T.phase === 'sail' && (sh === 'home' || bt.torn)) { const scared = job.vsShark && job.label, r = this.next(ctx, e, job, 'sailback'); if (scared) { job.was = job.label; job.label = scared; } return r; }
+        }
         if (bt.path.length) return 'RUNNING';
         const back = T.phase === 'sailback', land = back ? (skin ? bt.land : footOf(w, bt)) : T.sea.land;
         const off = () => {

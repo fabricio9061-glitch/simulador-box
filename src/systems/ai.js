@@ -99,6 +99,10 @@ aiSystem.parts = function* (ctx) {
       M.dropped = 0;
       if (M.aloft) { brain.asleep = brain.inDen = brain.inside = false; brain.nextThink = tick; brain.label = M.aloft.by === 'mano' ? '¡Algo lo levantó por el aire!' : M.aloft.by ? '¡Se lo lleva el tornado!' : '¡Cae!'; continue; }
     }
+    if (brain.over) {                                             // lo tiró del bote un tiburón: hasta subirse no piensa en otra cosa (world/shark-boat.js)
+      if (brain.job) { JOBS[brain.job.type].end?.(ctx, e, brain.job); jobEnded(ctx, e, brain.job, 'RUNNING'); brain.job = null; }
+      continue;
+    }
     if (tick >= brain.nextThink) {
       brain.nextThink = tick + 10 + Math.floor(rng() * 10);
       const choice = think(ctx, e);

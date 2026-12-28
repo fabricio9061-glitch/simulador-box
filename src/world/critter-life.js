@@ -512,7 +512,7 @@ export function packCritters(grid) {
     if (c.k === 'chameleon') { for (const k of ['with', 'lost', 'got', 'keep', 'goal', 'mate', 'stalk']) delete o[k]; if (!['sleep', 'bask'].includes(c.s) || !(c.at >= 0)) { o.s = c.at >= 0 && c.s !== 'up' ? 'still' : c.z > 0.03 ? 'down' : 'still'; o.t = 20; o.next = null; } }
     if (c.k === 'hedgehog') { delete o.bride; delete o.lost; delete o.huff; if (!['den', 'pup'].includes(c.s)) { o.s = c.mom ? 'pup' : 'still'; o.t = 20; o.next = null; } }
     if (c.k === 'mole') { delete o.stroke; delete o.goal; if (!['nest', 'pup'].includes(c.s)) { o.s = 'still'; o.t = 20; o.next = null; o.deep = true; if (c.shore && (c.s === 'paddle' || c.s === 'dive')) { o.x = c.shore[0]; o.y = c.shore[1]; } } }   // de vuelta en su galería
-    if (c.k === 'shark' && c.s === 'hunt') o.s = 'swim';
+    if (c.k === 'shark' && (c.s === 'hunt' || c.s === 'boat')) { o.s = 'swim'; o.bt = null; }
     if (c.k === 'orca' && c.s !== 'rest' && c.s !== 'beached') { o.s = 'swim'; o.t = 0; o.z = 0; o.jp = 0; }
     if (o.away && o.s !== 'south') delete o.away;                      // (partidas viejas: «away» solo es para los que migraron)
     if (c.k === 'bat' && o.s !== 'hib') { o.s = 'roost'; o.prey = undefined; }

@@ -38,7 +38,7 @@ export function drawNames(ctx, w, grid, cam, vw, vh, alpha, first) {
     if (k === SPOTS.length) { f.tag = 0; continue; } f.tag = k;
     const [bx, by] = at(k); put.push([bx, by, W]);
     if (SPOTS[k][1]) { ctx.globalAlpha = 0.8; ctx.fillStyle = SIDES[f.side].color; ctx.fillRect(Math.round(x) - 1, by + HIGH, 2, Math.round(y) - by - HIGH + 3); }   // el que tuvo que subir lleva un hilo hasta su dueño
-    ctx.globalAlpha = f.flee || f.gone ? 0.65 : 1;
+    ctx.globalAlpha = f.flee ? 0.65 : 1;
     ctx.fillStyle = 'rgba(20,29,24,.84)'; ctx.beginPath(); ctx.roundRect(bx, by, W, HIGH, 5); ctx.fill();
     if (first(f)) { ctx.strokeStyle = '#e7b35a'; ctx.beginPath(); ctx.roundRect(bx + 0.5, by + 0.5, W - 1, HIGH - 1, 5); ctx.stroke(); }
     ctx.fillStyle = SIDES[f.side].color; ctx.fillRect(bx + 5, by + 4, 3, HIGH - 8);

@@ -603,12 +603,19 @@ function drawStranded(ctx, c, x, gy, S, timeMs, up = 0) {               // up: a
 }
 // Tiburón: desde arriba, bajo el agua (from-above.js). Va entero hundido, sin espuma ni salpicaduras alrededor: esos
 // puntitos blancos parecían píxeles sueltos (v295).
+const FIN = [[-6, 11], [-5, 10], [-5, 9], [-4, 7], [-4, 6], [-4, 5], [-4, 4], [-5, 4], [-5, 3], [-5, 2]];   // la aleta de lomo, de abajo para arriba: desde y ancho (la punta, echada para atrás)
 function drawShark(ctx, c, cam, t, S, timeMs) {
   const p = S * (c.young ? 0.5 : 1), r = sharkAbove(c, c.rx, c.ry, timeMs, { U: t / p, pick: c === PICKED, fps: RIG.fps });
   const x = cam.x + c.rx * t, y = cam.y + c.ry * t, w = Math.ceil(r.img.width * p);
-  ctx.globalAlpha = c === PICKED ? 1 : c.s === 'hunt' ? 0.98 : 0.86;     // cazando sube: se lo ve un poco más
+  ctx.globalAlpha = c === PICKED ? 1 : c.s === 'hunt' || c.s === 'boat' ? 0.98 : 0.86;     // cazando sube: se lo ve un poco más
   ctx.drawImage(r.img, Math.round(x - r.ax * p), Math.round(y - r.ay * p), w, w);
   ctx.globalAlpha = 1;
+  if (c.s === 'boat' && c.bt?.ph !== 'come') {                           // alrededor de un bote nada a flor de agua: asoma la aleta, con su estela
+    const f = c.hx < 0 ? -1 : 1, q = Math.max(1, Math.round(p)), X = Math.round(x), Y = Math.round(y - 2 * q);
+    ctx.fillStyle = 'rgba(240,248,255,0.92)'; for (let k = 0; k < 5; k++) ctx.fillRect(X - f * (7 + k * 4) * q, Y + ((k + Math.floor(timeMs / 160)) % 3 - 1) * q, 3 * q, q);
+    ctx.fillRect(X - 7 * q, Y + q, 14 * q, q);
+    for (let k = 0; k < FIN.length; k++) { const [a, l] = FIN[k], put = (o, n, col) => { ctx.fillStyle = col; ctx.fillRect(X + (f > 0 ? o : -o - n) * q, Y - k * q, n * q, q); }; put(a, l, '#1f2b38'); if (l > 2) { put(a + 1, l - 2, '#4a5d70'); put(a + l - 2, 1, '#8499ab'); } }
+  }
 }
 
 // Nadando: desde arriba (from-above.js), apagada por el agua. Cada tanto sube a respirar: se la ve nítida, con un anillo de agua

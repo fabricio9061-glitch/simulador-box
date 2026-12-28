@@ -1,4 +1,5 @@
 // Tareas de los aldeanos: recolectar bayas, llevarlas al almacén, comer y dormir en su choza.
+import { riding } from '../../world/shark-boat.js?v=546';
 import { good, luckOf } from '../../world/luck.js';
 import { raised } from '../../world/together.js?v=546';
 import { GOOD_FOODS, GOOD_ONE, GOOD_COLOR, PLANTS, CROPS, REMEDY_TEXT } from '../../data/harvest.js';
@@ -1447,6 +1448,9 @@ export const VILLAGER_JOBS = {
         job.label = `Navegando en ${def.name === 'Balsa' ? 'la balsa' : 'el bote'}`;
         return 'RUNNING';
       }
+      const sh = riding(ctx, e, job, bt, w.get(job.boat, 'Position'));    // un tiburón (world/shark-boat.js)
+      if (sh === 'fight') return 'RUNNING';
+      if (sh === 'home' && job.phase !== 'return') { const q = w.get(job.boat, 'Position'); bt.path = findPath(waterNav(grid, def.water), Math.floor(q.x), Math.floor(q.y), bt.home[0], bt.home[1], { maxNodes: 6000 }) ?? []; job.abroad = null; job.phase = 'return'; }
       if (job.phase === 'sail') { if (bt.path.length) return 'RUNNING'; job.phase = 'fish'; job.left = 220; goAbroad(ctx, job, job.spot[1] * grid.w + job.spot[0], 'fish'); if (job.abroad) job.abroad.sea = true; job.label = job.abroad ? `Pescando${abroadText(ctx, job).replace('en tierra', 'en la costa')}` : 'Pescando en el mar'; return 'RUNNING'; }
       if (job.phase === 'fish') {
         if (--job.left > 0) return 'RUNNING';
