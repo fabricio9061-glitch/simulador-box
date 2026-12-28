@@ -417,7 +417,7 @@ export function shoreDay(w, grid, rng, list, tick, env, cs) {
     if (F && crabs.some(c => c.sex === 'M' && !c.young)) { cs.crabLarvae = (cs.crabLarvae ?? 0) + moms.reduce((a, c) => a + (c.mateY === year ? 7 : 5), 0); news = `Las cangrejas soltaron sus huevos en el mar: las larvas viajan con la corriente y en unos días vuelven a la playa`; }
   }
   if (phase === 2 && sd === PD[1] && (cs.crabLarvae ?? 0) > 0) {
-    const n = Math.round(cs.crabLarvae * 0.24);                          // las que el mar devolvió: casi todas se las comieron los peces
+    const n = Math.round(cs.crabLarvae * 0.3);                          // las que el mar devolvió: casi todas se las comieron los peces
     cs.crabLarvae = 0;
     const grown = crabs.filter(c => !c.young && c.home != null), S = (grid.eth ??= {});
     let made = 0;

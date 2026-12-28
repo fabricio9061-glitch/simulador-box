@@ -272,6 +272,17 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - La cueva se dibuja en `render/diggings.js`, como la del cangrejo.
 - La picadura es `stepSting` en `ai/fight.js`: nunca saca más de un quinto de la vida. `Health.venomBy` dice de quién es el veneno; si un animal nuevo envenena, pasalo ahí o la ficha va a culpar a una serpiente.
 
+### Lo que mantiene parejas a las especies
+
+No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un animal. Para medir, `herramientas/medir-fauna.mjs` (32 días, unos 17 minutos por isla con tres a la vez).
+
+- `condNeeded` (`data/species.js`): con qué estado físico promedio entra en celo la hembra. Jabalina y cerda también lo tienen. `offFed` (ratón): puede criar fuera de época si viene comiendo muy bien.
+- `trail`: hasta dónde rastrea a una pareja por el olor (`mateNear` en `ai/senses.js`), aunque no la vea.
+- `o.cond` (topo, `world/star-mole.js`): promedio de dos días de panza; decide si cría y cuántos.
+- `ELBOW` (cangrejo, `world/shore-life.js`): lugar que defiende alrededor de su cueva (`crabElbow`). El grande se come al cangrejito que sale del mar en su puerta (`shoreDay`) o que ve afuera (`crablet`).
+- El búho pone según lo que cazó la pareja (`raptorDay` en `critter-life.js`): con pocos ratones, ninguno.
+- `b.noCarc` (`ai/utility.js`): la carroña a la que no pudo llegar, para no volver a intentarlo con hambre.
+
 ### Suricatas y tejón de la miel (`data/diggers.js`, `ai/meerkats.js`, `ai/ratel.js`, v387)
 
 - `data/diggers.js` agrega las dos especies a `SPECIES` y `FOODWEB`. `main.js` lo importa antes que nada: las listas que se arman al empezar ya las encuentran.
@@ -280,6 +291,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Tejón: `FaceOff` lo planta frente a un cazador grande; el olor hace que el otro se retire.
 - Las madrigueras son las de `world/warren.js`, con `cap: 0` en `KIND`: no guardan comida, así que con lluvia o de noche aguantan adentro con más hambre que un conejo.
 - **La mudanza del grupo (`world/clan-move.js`, v452):** la cuenta de los días malos sigue en `ai/moving.js`; para la que manda, `clanFood` mezcla su hambre con la del grupo. `callClan` elige el lugar (`b.mv.goal`) y cada una decide si la sigue (`b.mv.with`). `settleClan` elige la casa: una con otras suricatas, una vacía, o un raspón nuevo que cavan entre todas.
+- **Buscar pareja en otro grupo (`rove`, en `clan-move.js`):** el macho grande que en su grupo solo tiene madre, hermanas o hijas sale de mañana, comido, hacia otra madriguera donde haya una hembra que no sea pariente (`b.mv.rove`, con `b.mv.goal`); la hembra también, menos seguido. Una isla arranca con dos grupos (`meerkats` en `main.js`). **Trampa:** hasta entonces había uno solo, todos hermanos, y al morir el padre no nacía nadie más: si una especie de familia se extingue comiendo bien, mirá `kin` antes que la comida.
 - **Trampa:** sin un lugar fijo adonde ir (solo un rumbo), cada noche y cada susto las devolvía a la madriguera vieja y se morían ahí. Mientras viajan, la vieja deja de contar a las diez casillas.
 - **Trampa:** muchos bichos cerca no es mucha comida: casi todo lo que hay alrededor de la madriguera son hormigas (llenan 0,02), abejas y larvas que están en el agua. Antes de tocar números, contá lo que de verdad pueden agarrar.
 - **Intrusos (`ai/lodgers.js`, v447):** conejos, ratones, nutrias, cerdos hormigueros y tejones metidos en una madriguera de suricatas. Cada una calcula su `annoyance` y opina en `b.lodge` (`tolera`, `vigila` o `echa`; no se guarda); la que echa hace la tarea `Oust`. El echado guarda `b.ousted` (un día). `unwelcome` y `notToSleep` son los filtros que usan `refuge` y `nearestBurrow` para elegir dónde meterse.

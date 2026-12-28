@@ -39,7 +39,7 @@ export const SPECIES = {
     name: 'Conejo', names: { M: 'Conejo', F: 'Coneja', youngM: 'Conejito', youngF: 'Conejita' }, diet: 'grass', walk: 0.04, run: 0.13, scale: 0.5,
     thirstDays: 3, hungerDays: 2, energyDays: 0.35, napAt: 0.3, alert: 0.55, shelter: 'bush', burrow: true, crops: true, maxHp: 20, maxAgeDays: 50, adultDays: 7,
     nocturnal: false, sight: 7, meat: 8,
-    gestationDays: 3, restAfterBirth: 0.4, litter: [3, 6], twinChance: 0,   // la coneja vuelve a quedar preñada enseguida (descansa 0,4 de una preñez)
+    gestationDays: 3, restAfterBirth: 0.4, litter: [3, 6], twinChance: 0, trail: 30,   // se encuentran por el olor (trail); la coneja vuelve a quedar preñada enseguida (descansa 0,4 de una preñez)
     breedFed: 0.42, urge: 0.6, mateRest: 0.15, greenWater: 0.6,   // como el ratón: cría aunque no esté lleno, el macho busca a la hembra con ganas (y a las horas puede de nuevo) y casi toda el agua la saca del pasto
     colors: ['#b59a7a', '#9a8a78', '#e8e2d6'], spot: '#6e5a48',
   },

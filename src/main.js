@@ -106,6 +106,7 @@ import { tasksSystem, taskName } from './world/tasks.js';
 import { planPens } from './world/ranch.js?v=485';
 import { roundPens } from './world/pen-shape.js';
 import { drawMind, drawCritterMind, drawMindPins, setWind } from './render/mind-overlay.js?v=485';
+import { castawayDay } from './world/castaways.js';
 import { feelingsSystem, feltText, critterFelt } from './world/feelings.js';
 import { statesOf, stateURL } from './render/status-icons.js?v=485';
 import { smellSystem, smellText, NOSE, noseWord } from './ai/smell.js';
@@ -697,6 +698,7 @@ function simulate() {
   vitalitySystem(sim);                                           // estrés, heridas, enfermedades y vejez de los animales (ai/vitality.js)
   { const rn = rankSystem(world, tick, floatText); if (rn) note(rn); }   // se cruzan los de un grupo: ceden o se miden (ai/rank.js)
   { const mn = movingSystem(world, grid, rng, tick); if (mn) note(mn); }   // los que se mudan porque donde viven no hay comida o agua (ai/moving.js)
+  if (tick % TICKS_PER_DAY === 1500) { const cn = castawayDay(world, grid, rng, tick); if (cn) note(cn); }   // a la especie que se quedó sin macho o sin hembra le llega uno nadando
   animalLifeSystem(world, grid, rng, tick, clock.isNight);     // compañía, grasa, crías amenazadas y aullidos
   feelingsSystem(world, tick);                                  // lo que siente cada uno (world/feelings.js)
   humanNeedsSystem(world, grid, towns, tick);                   // aldeanos: higiene, diversión y calor
