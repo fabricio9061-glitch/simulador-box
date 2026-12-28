@@ -10,7 +10,7 @@
 import { solidAt } from './drawn-room.js';
 import { coldFor } from './frost.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { dayParts } from '../core/calendar.js?v=481';
+import { dayParts } from '../core/calendar.js?v=482';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf, remember } from '../ai/mind.js';
@@ -28,11 +28,13 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const townOf = (w, e) => w.get(e, 'Home')?.village ?? 0;
 // Qué fue de cada uno. scare: cuánto asusta una muerte así; ill: se contagia.
 const HOW = { lobo: [0.75, 'lo mató un lobo'], oso: [0.8, 'lo mató un oso'], zorro: [0.4, 'lo atacó un zorro'], jaguar: [0.8, 'lo mató un jaguar'], cocodrilo: [0.8, 'lo agarró un cocodrilo'], serpiente: [0.6, 'lo picó una serpiente'], cobra: [0.6, 'lo picó una cobra'], 'víbora cornuda': [0.6, 'lo picó una víbora'],
+  león: [0.8, 'lo mató un león'], 'oso polar': [0.8, 'lo mató un oso polar'], jabalí: [0.7, 'lo mató un jabalí'], cerdolí: [0.7, 'lo mató un cerdolí'], alce: [0.7, 'lo mató un alce'], elefante: [0.75, 'lo mató un elefante'], boa: [0.7, 'lo mató una boa'], tiburón: [0.8, 'lo mató un tiburón'], orca: [0.8, 'lo mató una orca'], pirañas: [0.8, 'lo mataron las pirañas'],
+  escorpión: [0.6, 'lo picó un escorpión'], picaduras: [0.5, 'lo mataron las picaduras'], caída: [0.6, 'se cayó de muy alto'], agotamiento: [0.35, 'murió de agotamiento'],
   guerra: [0.55, 'cayó en la guerra'], soldados: [0.55, 'cayó en la guerra'], rayo: [0.7, 'le cayó un rayo'], fuego: [0.6, 'murió en el fuego'], lava: [0.7, 'lo alcanzó la lava'], explosión: [0.7, 'murió en una explosión'], meteorito: [0.8, 'le cayó un meteorito'], terremoto: [0.6, 'murió en el terremoto'],
   enfermedad: [0.4, 'se lo llevó una enfermedad', 1], gripe: [0.4, 'se lo llevó la gripe', 1], infección: [0.4, 'se lo llevó una infección', 1], infeccion: [0.4, 'se lo llevó una infección', 1], radiación: [0.6, 'lo mató la radiación', 1],
   hambre: [0.35, 'murió de hambre'], sed: [0.35, 'murió de sed'], frío: [0.35, 'murió de frío'], vejez: [0.05, 'murió de viejo'], edad: [0.05, 'murió de viejo'], ahogado: [0.45, 'se ahogó'], ahogada: [0.45, 'se ahogó'],
   ejecución: [0.75, 'lo mataron por orden de quien manda'], pelea: [0.5, 'murió después de una pelea'] };
-export const howText = (cause, fem) => { const t = HOW[cause]?.[1] ?? 'murió'; return fem ? t.replace(/^lo /, 'la ').replace('se lo ', 'se la ').replace('viejo', 'vieja') : t; };
+export const howText = (cause, fem) => { const t = HOW[cause]?.[1] ?? (/^una? .+ que defendía a su cría$/.test(cause ?? '') ? `lo mató ${cause}` : 'murió'); return fem ? t.replace(/^lo /, 'la ').replace('se lo ', 'se la ').replace('viejo', 'vieja') : t; };
 const KIN = new Set(['pareja', 'hijo', 'padre', 'hermano']);
 const REL = { pareja: ['su pareja', 'su pareja'], hijo: ['su hijo', 'su hija'], padre: ['su padre', 'su madre'], hermano: ['su hermano', 'su hermana'], amigo: ['su amigo', 'su amiga'] };
 export const relText = (rel, fem) => REL[rel]?.[fem ? 1 : 0] ?? '';
@@ -168,6 +170,7 @@ export function graveSite(ctx, dead, here = false) {
   const free = (x, y) => canPile(grid, x, y) && !grid.tree[y * grid.w + x] && !grid.bush?.[y * grid.w + x] && !grid.road?.[y * grid.w + x] && !grid.street?.[y * grid.w + x];
   const good = (x, y, near) => {
     const R = king ? 2 : 1; for (let b = -R; b <= R; b++) for (let a = -R; a <= R; a++) if (!grid.inside(x + a, y + b) || solidAt(grid, (y + b) * grid.w + x + a)) return false;   // que la lápida no se encime con una piedra o un árbol
+    for (let a = king ? -1 : 0; a <= (king ? 1 : 0); a++) { const i = (y - 1) * grid.w + x + a; if (grid.farm[i] || grid.plan[i] || grid.built[i]) return false; }   // la lápida sube hasta la casilla de atrás
     if (!free(x, y) || !free(x, y + 1) || (king && (!free(x - 1, y) || !free(x + 1, y)))) return false;
     for (const g of near) if (Math.abs(g[0] - x) < 2 + (king ? 1 : 0) && Math.abs(g[1] - y) < 2 + (king ? 1 : 0)) return false;
     for (const l of [grid.burrows, grid.bearDens, grid.caves]) for (const o of l ?? []) if (Math.hypot(o.x - x, o.y - y) < 4) return false;
