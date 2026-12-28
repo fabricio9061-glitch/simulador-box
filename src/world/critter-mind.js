@@ -15,16 +15,16 @@
 //   vive cada especie: envejece con agingSystem y se muere de vieja) y familia (Family: madre, padre, generación y crías).
 //   Cuando se muere (de hambre, de sed, de vieja o cazada) cuenta en las estadísticas del mundo como cualquier animal,
 //   y cada nacimiento también.
-import { shapeUp } from './shapes.js?v=538';
+import { shapeUp } from './shapes.js?v=539';
 import { dareOfC } from '../ai/dare.js';
 import { learnFear, wariness, teach } from '../ai/learning.js';
 import { TRAITS } from '../systems/genetics.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=538';
+import { YEAR } from '../core/calendar.js?v=539';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { remember, dangerAt, strength, tidyMemory, noiseOf } from '../ai/mind.js';
-import { radBorn } from './mutants.js?v=538';
+import { radBorn } from './mutants.js?v=539';
 import { survivedC } from '../ai/inner.js';
 import { escapes } from './luck.js';
 
@@ -59,7 +59,7 @@ const SLEEP = { octopus: ['den'], seaotter: ['sleep'], penguin: ['sleep'], parro
 export const dozing = c => SLEEP[c.k]?.includes(c.s) ?? false;
 // Comiendo: así recuerda dónde hay comida. (La mariposa no está acá: posada no quiere decir que coma; anota la flor
 // cuando de verdad le dio néctar, en insects.js.)
-const EAT = { octopus: ['eat'], seaotter: ['crack'], urchin: ['graze'], coral: ['feed'], clam: ['feed'], penguin: ['feed'], polar: ['eat'], parrot: ['eat'], toucan: ['eat', 'bush'], sloth: ['eat'], heron: ['eat'], tortoise: ['graze', 'eat'], bee: ['sip'], hopper: ['sit'], cricket: ['sit'], caterpillar: ['crawl'], beetle: ['eat'], duck: ['dabble', 'forage'], owl: ['eat'], eagle: ['eat'], vulture: ['eat'], monkey: ['eat'], anteater: ['dig'], scorpion: ['eat'], chameleon: ['eat'], hedgehog: ['eat'], mole: ['eat'], crab: ['pick', 'eat'], jaguar: ['eat'], caiman: ['eat'], turtle: ['eat'], pfish: ['eat'], tadpole: ['graze'], whale: ['feed'], krill: ['graze'] };
+const EAT = { octopus: ['eat'], seaotter: ['crack'], urchin: ['graze'], coral: ['feed'], clam: ['feed'], penguin: ['feed'], polar: ['eat'], parrot: ['eat'], toucan: ['eat', 'bush'], sloth: ['eat'], heron: ['eat'], tortoise: ['graze', 'eat'], bee: ['sip'], hopper: ['sit'], cricket: ['sit'], caterpillar: ['crawl'], beetle: ['eat'], duck: ['dabble', 'forage'], owl: ['eat'], eagle: ['eat'], vulture: ['eat'], monkey: ['eat'], anteater: ['dig'], scorpion: ['eat'], chameleon: ['eat'], hedgehog: ['eat'], mole: ['eat'], crab: ['pick', 'eat', 'dip'], jaguar: ['eat'], caiman: ['eat'], turtle: ['eat'], pfish: ['eat'], tadpole: ['graze'], whale: ['feed'], krill: ['graze'] };
 
 // ---- carácter ----
 // c.mi: [valiente, curioso, nervioso, sociable, inquieto] (números: se guardan con la partida tal cual).

@@ -5,48 +5,48 @@
 import { isPup } from '../world/seals.js';
 import { seaAt } from '../world/cold-shore.js';
 import { tucked } from '../world/scorpions.js';
-import { drawTongue } from './chameleon-body.js?v=538';
-import { drawBeds } from './hedgehog-body.js?v=538';
-import { tunnelled, drawHills, moleWater, SOAK } from './mole-body.js?v=538';
+import { drawTongue } from './chameleon-body.js?v=539';
+import { drawBeds } from './hedgehog-body.js?v=539';
+import { tunnelled, drawHills, moleWater, SOAK } from './mole-body.js?v=539';
 import { inEarth } from '../world/star-mole.js';
-import { markOf } from './marks.js?v=538';
+import { markOf } from './marks.js?v=539';
 import { spreadOut } from './spread.js';
-import { TILE } from './terrain-render.js?v=538';
+import { TILE } from './terrain-render.js?v=539';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { depthAt } from './water.js?v=538';
-import { critterRig, putRig, putSunk, sear, KID } from './critter-rig.js?v=538';
-import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=538';
+import { depthAt } from './water.js?v=539';
+import { critterRig, putRig, putSunk, sear, KID } from './critter-rig.js?v=539';
+import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=539';
 import { searNow } from '../world/sear.js';
-import { fishFrame } from './fish.js?v=538';
-import { drawLeap, drawFlop } from './fish-leap.js?v=538';
-import { flooded } from './nests.js?v=538';
-import { drawFishNests, fishMarks } from './fish-nests.js?v=538';
-import { lookOf, fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=538';
-import { swimChain, paintSwimmer } from './swimmers.js?v=538';
-import { owns } from './pointed.js?v=538';
+import { fishFrame } from './fish.js?v=539';
+import { drawLeap, drawFlop } from './fish-leap.js?v=539';
+import { flooded } from './nests.js?v=539';
+import { drawFishNests, fishMarks } from './fish-nests.js?v=539';
+import { lookOf, fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=539';
+import { swimChain, paintSwimmer } from './swimmers.js?v=539';
+import { owns } from './pointed.js?v=539';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TAD_LEGS, LEAP, FISH_SP } from '../world/pond-life.js';
-import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=538';
+import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=539';
 import { perchOf } from '../world/critters.js';
 import { cliffPerch } from '../world/vultures.js';
-import { drawLilies } from './lilies.js?v=538';
+import { drawLilies } from './lilies.js?v=539';
 import { padBy } from '../world/lilies.js';
-import { drawOrca } from './orca.js?v=538';
-import { drawBergs } from './icebergs.js?v=538';
-import { drawLogs } from './ice-camp.js?v=538';
-import { drawIsles } from './ice-isle.js?v=538';
-import { drawLavaOnIce } from './lava.js?v=538';
-import { footing } from './shore-hop.js?v=538';
+import { drawOrca } from './orca.js?v=539';
+import { drawBergs } from './icebergs.js?v=539';
+import { drawLogs } from './ice-camp.js?v=539';
+import { drawIsles } from './ice-isle.js?v=539';
+import { drawLavaOnIce } from './lava.js?v=539';
+import { footing } from './shore-hop.js?v=539';
 import { isleAt } from '../world/ice-isle.js';
-import { onIce } from '../world/icebergs.js?v=538';
-import { drawCorals } from './coral-body.js?v=538';
-import { drawSeaOtter, drawShells } from './sea-otter-body.js?v=538';
-import { drawOctopus, drawOctopuses, octoUnder } from './octopus-body.js?v=538';
-import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=538';
+import { onIce } from '../world/icebergs.js?v=539';
+import { drawCorals } from './coral-body.js?v=539';
+import { drawSeaOtter, drawShells } from './sea-otter-body.js?v=539';
+import { drawOctopus, drawOctopuses, octoUnder } from './octopus-body.js?v=539';
+import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=539';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
 // La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.
@@ -390,8 +390,13 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
       if (c.stroke) { const cut = r.img.height - r.ay - 1 + SOAK, y1 = y + SOAK * s2; moleWater(ctx, x, y, s2, face, timeMs, false); putSunk(ctx, r, x, y1, s2, face, cut); putRig(ctx, r, x, y1, s2, face, cut); moleWater(ctx, x, y, s2, face, timeMs, true); } else putRig(ctx, r, x, y, s2, face, 0, out ? 0 : tl);
     } else if (c.k === 'crab') {
       const s2 = S * (c.young ? KID.crab : 1);
-      shadow(ctx, x, gy, 7 * s2, 1.6 * s2, 0.2);
-      putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, s2, 1, 0, tl);    // de frente: no se da vuelta
+      const soak = !c.aloft && c.rz < 0.1 && (c.s === 'dip' || c.swim) && seaAt(grid, c.rx, c.ry);
+      if (!soak) shadow(ctx, x, gy, 7 * s2, 1.6 * s2, 0.2);
+      const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG);
+      if (soak) {                                                          // en el agua bajita: asoman los ojos y el lomo, y las patas se ven por debajo
+        const y1 = y + 3 * s2, cut = r.img.height - r.ay + 2, P = Math.max(1, Math.round(S)); putSunk(ctx, r, x, y1, s2, 1, cut); putRig(ctx, r, x, y1, s2, 1, cut);
+        ctx.fillStyle = 'rgba(232,246,255,0.6)'; for (let i = -3; i <= 3; i++) if (Math.sin(timeMs / 420 + i * 1.7 + (c.ph ?? 0)) > -0.2) ctx.fillRect(Math.round(x + i * 2.6 * s2 - P), Math.round(y + (0.4 + (3 - Math.abs(i)) * 0.35) * s2), 2 * P, P);
+      } else putRig(ctx, r, x, y, s2, 1, 0, tl);    // de frente: no se da vuelta
     } else if (c.k === 'turtle') drawTurtle(ctx, c, grid, cam, t, x, gy, y, S, timeMs);
     else if (c.k === 'tortoise') {
       const s2 = S * (0.34 + 0.66 * (c.sz ?? 1)) * ((c.sz ?? 1) < 0.45 ? 1.15 : 1);

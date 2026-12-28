@@ -13,17 +13,17 @@
 // · Peces: cuando uno se asusta, los de su especie que están cerca lo notan: unos se quedan duros, otros salen disparados, y se juntan.
 // · Ballena: la madre descansa panza arriba para que la cría no mame un rato; y cada tanto asoma la cabeza, parada, a mirar.
 // Lo que aprende cada uno queda en él, con la partida.
-import { coralThought } from '../world/corals.js?v=538';
-import { YEAR } from '../core/calendar.js?v=538';
+import { coralThought } from '../world/corals.js?v=539';
+import { YEAR } from '../core/calendar.js?v=539';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
 import { seaOtterThought } from '../world/sea-otters.js';
-import { octopusThought } from '../world/octopus.js?v=538';
+import { octopusThought } from '../world/octopus.js?v=539';
 import { tortoiseThought, tortoiseText } from '../world/tortoises.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { chameleonThought } from '../world/chameleons.js';
-import { freezing } from '../world/cold-blood.js?v=538';
+import { freezing } from '../world/cold-blood.js?v=539';
 import { hedgehogThought } from '../world/hedgehog.js';
 import { moleThought } from '../world/star-mole.js';
 import { scorpionThought } from '../world/scorpions.js';
@@ -253,6 +253,7 @@ export function wildThought(c, tick) {
     case 'crab':
       if (c.home == null) return c.s === 'pick' ? 'Esta arena está firme: me hago una cueva nueva.' : 'Me quedé sin cueva: busco arena sana para cavar otra.';
       if (c.s === 'wave') return 'Levanto la pinza grande y la muevo: que las cangrejas vean mi cueva y los otros machos no se arrimen.';
+      if (c.s === 'dip') return 'Se me secaban las branquias. Un ratito en el agua y salgo.';
       if (c.lured && c.s === 'walk') return 'Aquel me saluda con la pinza: voy a mirar su cueva.';
       if (c.s === 'hole' && c.plug) return 'Tapé la entrada con arena: acá abajo está fresco y nadie me encuentra.';
       return '';

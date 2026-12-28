@@ -7,7 +7,7 @@ import { FIRST_LAND } from './biomes.js';
 import { initLakes } from './lakes.js';
 import { floatText, burst } from '../core/fx.js';
 import { die } from './critter-mind.js';
-import { dropQuarry } from './quarry.js?v=538';
+import { dropQuarry } from './quarry.js?v=539';
 
 const LAND = new Set(['sloth', 'jaguar', 'monkey', 'anteater', 'crab', 'scorpion', 'mole', 'hedgehog', 'chameleon', 'tortoise']);      // se mojan y nadan hasta la orilla
 const WATER = new Set(['pfish', 'tadpole', 'shark', 'orca', 'duck', 'caiman', 'turtle', 'frog']);   // tienen lago (o mar) propio
@@ -91,9 +91,9 @@ export function critterSwim(grid, c, tick) {
   if (!LAND.has(c.k) || (c.z ?? 0) > 0.3 || c.mom || c.stroke) return false;
   const i = Math.floor(c.y) * grid.w + Math.floor(c.x);
   if (!inWater(grid, i)) { if (c.swim) { c.swim = 0; burst(c.x, c.y, 'splash'); } return false; }
-  if (c.k === 'crab' && c.s === 'hib') return false;
+  if (c.k === 'crab' && c.s === 'dip') return false;                      // se metió solo (shore-life.js)
   if (!c.swim) c.swim = 1;
-  if (c.swim === 25 && tick - (c.swimSaid ?? -1e9) > 2400) { c.swimSaid = tick; floatText(c.x, c.y - 0.6, '¡Al agua! Nada hasta la orilla', '#cfe8ff'); }   // solo si de verdad quedó nadando (no al mojarse las patas tomando agua), y no a cada rato
+  if (c.swim === 25 && c.k !== 'crab' && tick - (c.swimSaid ?? -1e9) > 2400) { c.swimSaid = tick; floatText(c.x, c.y - 0.6, '¡Al agua! Nada hasta la orilla', '#cfe8ff'); }   // solo si de verdad quedó nadando (no al mojarse las patas tomando agua), y no a cada rato
   c.swim++;
   if (c.swim % 30 === 1) c.shore = shoreDir(grid, c.x, c.y);
   const p = c.shore;
