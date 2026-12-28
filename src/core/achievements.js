@@ -4,9 +4,9 @@
 // Regla del dueño (28 dic): un logro se gana HACIENDO algo. Ninguno puede salir solo por tener el juego abierto. Si el mundo puede cumplirlo
 // sin que nadie toque nada, no va en LIST. Los `id` no se cambian: son los que después se cargan en Steam.
 //
-// test(f) recibe los hechos del mundo (world/feats.js) y contesta sí o no, o un número si el logro lleva cuenta (`goal`).
-import { YEAR_DAYS } from './calendar.js?v=508';
-export const GROUPS = [['wild', 'Vida salvaje'], ['lands', 'Cada tierra'], ['people', 'La gente'], ['realm', 'Pueblo y reino'], ['god', 'Tu mano'], ['secret', 'Secretos']];
+// test(f) recibe lo que hizo quien juega (world/feats.js: did, freed y la cuenta eth del mundo) y contesta sí o no, o un número si el logro
+// lleva cuenta (`goal`). Lo que hace falta mirar con más cuidado (a quién salvó, qué juntó) lo mira world/deeds.js y lo anota con did().
+export const GROUPS = [['rescue', 'Al rescate'], ['god', 'Tu mano'], ['power', 'Tus poderes'], ['world', 'Hacer mundo'], ['secret', 'Secretos']];
 export const LANDS = ['cherry', 'jungle', 'savanna', 'desert', 'frost', 'icesea'];   // los pinceles que ponen un bioma
 // tier: 1 bronce, 2 plata, 3 oro.
 export const LIST = [

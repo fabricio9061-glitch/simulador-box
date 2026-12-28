@@ -1,13 +1,6 @@
-// Los hechos que miran los logros (core/achievements.js): nacimientos, muertes, casas, reyes, frío. Acá solo se mira el mundo, nada cambia.
-import { CAUSE, FOODWEB } from '../data/foodweb.js';
-import { SPECIES } from '../data/species.js';
-import { TICKS_PER_DAY } from '../core/time.js';
+// Mira si quien juega ganó algún logro (core/achievements.js). Lo que se mira es lo que hizo: did y freed (los anotan main.js y world/deeds.js)
+// y grid.eth, la cuenta de lo que pasó en el mundo, para los pocos que dependen de algo que él soltó.
 import { LIST, flush, has, state, win } from '../core/achievements.js?v=508';
-import { allVillages } from './kingdoms.js';
-import { isCapital, realmId, townsOf } from './realm.js?v=508';
-import { BUILD } from './build.js';
-import { coldAt } from './frost.js';
-import { weedAt } from './sea-bed.js';
 
 // Devuelve los logros recién ganados.
 export function check({ grid, params, clock }) {

@@ -260,6 +260,7 @@ import { createSound } from './audio/life.js?v=508';
 import { buildMenu } from './ui/menu.js?v=508';
 import { check as checkFeats } from './world/feats.js?v=508';
 import * as feats from './core/achievements.js?v=508';
+import { boltAim, boltFell, deedsTick, dropped as deedDone, forget as forgetDeeds, founded as deedFounded, lifted, shaped, strokeStart } from './world/deeds.js?v=508';
 import { medal } from './ui/medals.js?v=508';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
