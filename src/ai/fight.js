@@ -105,7 +105,7 @@ export function hurtF(w, x, dmg, cause) {
   if (x.gone) return false;
   const m = BODY[x.k] ?? 10;
   x.vh = Math.max(0, (x.vh ?? 1) - dmg / m); x.hitBy = cause;
-  if (x.vh <= 0.001) { die(x, cause); return true; }
+  if (x.vh <= 0.001) { die(x, cause); return x.gone; }
   return false;
 }
 // El veneno: a los grandes les sigue doliendo un rato (systems/needs.js lo va descontando); a las criaturas, de una.

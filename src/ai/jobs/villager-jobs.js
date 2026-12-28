@@ -1,5 +1,6 @@
 // Tareas de los aldeanos: recolectar bayas, llevarlas al almacén, comer y dormir en su choza.
 import { riding } from '../../world/shark-boat.js?v=539';
+import { good, luckOf } from '../../world/luck.js';
 import { raised } from '../../world/together.js?v=539';
 import { GOOD_FOODS, GOOD_ONE, GOOD_COLOR, PLANTS, CROPS, REMEDY_TEXT } from '../../data/harvest.js';
 import { findHarvest, plantOf, plantIt, cropFor, remedyFor } from '../../world/harvest.js';
@@ -509,9 +510,9 @@ export const VILLAGER_JOBS = {
         const thrown = !!job.lanced && arrow != null; job.lanced = false;
         if (arrow == null && !spear && !bowReady(w, e) && !SMALL_GAME.has(w.get(P, 'Species').id)) return 'FAIL';   // se quedó sin flechas: a un animal grande no se le anima con las manos
         const bow = arrow == null && bowReady(w, e) && d > (spear ? THROW.spear : 1);   // con arco, desde lejos; ya encima, la lanza
-        if (bow && d <= RANGE && tick >= (job.cd ?? 0)) { aim(ctx, e, job, px, py, rng() < bowOdds(hitChance(w, P, 2, skill(w, e, 'hunt'), true, fleeing), d)); return 'RUNNING'; }
+        if (bow && d <= RANGE && tick >= (job.cd ?? 0)) { aim(ctx, e, job, px, py, rng() < bowOdds(good(luckOf(w, e), hitChance(w, P, 2, skill(w, e, 'hunt'), true, fleeing)), d)); return 'RUNNING'; }
         const arm = spear ? armKind(w, e) : 'fists', touch = armReach(w, e, P, arm) + 0.4;
-        if (arrow == null && d > touch && reach > THROW.hands && d <= reach && tick >= (job.cd ?? 0)) { toss(ctx, e, job, P, rng() < hitChance(w, P, d, skill(w, e, 'hunt'), spear, fleeing)); return 'RUNNING'; }
+        if (arrow == null && d > touch && reach > THROW.hands && d <= reach && tick >= (job.cd ?? 0)) { toss(ctx, e, job, P, rng() < good(luckOf(w, e), hitChance(w, P, d, skill(w, e, 'hunt'), spear, fleeing))); return 'RUNNING'; }
         let stab = null;                                              // de cerca: se le tira encima y se la clava (o lo agarra con las manos)
         if (arrow == null && (job.lands || d <= Math.max(touch, THROW.hands) && tick >= (job.cd ?? 0))) {
           const near = engage(ctx, e, P, job, { arm, maxNodes: 300 }); if (near === 'no' && !job.lands) return 'FAIL';
@@ -524,7 +525,7 @@ export const VILLAGER_JOBS = {
           const p = w.get(e, 'Position'); p.face = px > ex ? 1 : -1; p.dir = 'side';
           job.tile = Math.floor(py) * grid.w + Math.floor(px);
           const sk = skill(w, e, 'hunt'), sp0 = w.get(e, 'Spear');
-          if (arrow ?? (stab === 'hit' && rng() < hitChance(w, P, d, sk, spear, fleeing))) {
+          if (arrow ?? (stab === 'hit' && rng() < good(luckOf(w, e), hitChance(w, P, d, sk, spear, fleeing)))) {
             const h = w.get(P, 'Health'), dmg = (arrow && !thrown ? arrowDamage(rng) * 1.2 : spearDamage(spear, sp0?.stone || w.has(e, 'Soldier'))) * (0.8 + rng() * 0.4) * (SMALL_GAME.has(w.get(P, 'Species').id) ? 4 : 1);
             h.hp -= dmg; h.cause = 'cazado'; sawHarm(w, e, P, tick);   // las ovejas que lo vieron no se olvidan de su cara
             burst(px, py, 'dust');

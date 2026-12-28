@@ -2,7 +2,8 @@
 // · Cangrejos: cada uno tiene su cueva en la arena de la playa. Salen al atardecer, de noche y temprano a la mañana
 //   (al mediodía el sol los cocina); recorren la orilla mojada comiendo restos que deja el mar, carroña y alguna
 //   tortuguita recién nacida. Si alguien se acerca, corren de costado a su cueva. Los zorros los cazan de noche y las
-//   águilas de día. Una vez por año las hembras sueltan los huevos en el mar; las larvas viajan
+//   águilas de día. A veces se meten un rato al agua bajita: mojan las branquias, que se les secan, y raspan algas del
+//   fondo. Ahí los pueden agarrar las nutrias marinas y los pulpos. Una vez por año las hembras sueltan los huevos en el mar; las larvas viajan
 //   con la corriente y después salen del agua los cangrejitos (si hay lugar en la playa).
 // · Tortugas marinas: viven en el mar cerca de la costa comiendo medusas y pastos marinos. De noche, cada
 //   hembra (no todos los años) sale a la playa, cava un pozo, pone unos 100 huevos y vuelve al mar. A los días nacen las
@@ -29,6 +30,8 @@ import { blockedFrom } from '../ai/spoils.js';
 import { scared, die } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
 import { algaeOf, eatAlgae } from './algae.js';
+import { seaAt } from './cold-shore.js';
+import { dangerAt } from '../ai/mind.js';
 import { FISH_ID, eats } from '../data/foodweb.js';
 import { ate, mealFrac } from '../ai/diet.js';
 import { might, waveWant, waveStep, sandBall, baskWant, tally } from '../ai/wild-ethology.js';
@@ -190,6 +193,7 @@ export function crabStep(w, grid, rng, o, tick, env) {
     if (f && --o.t > 0 && (o.vf ?? 0) < 0.98) return;
     o.meal = null; o.s = 'walk'; crabThink(grid, rng, o, tick, env); return;
   }
+  if (o.s === 'dip') { dipStep(grid, rng, o, tick, b); return; }
   if (o.s === 'chase' && o.prey?.k === 'crab') {                         // tras un cangrejito
     const h = o.prey, r = h.gone || !crabOut(h) || --o.t <= 0 ? 'wall' : crabMove(grid, o, h.x, h.y, 0.05);
     if (r === 'wall') { o.prey = null; o.s = 'walk'; crabTarget(grid, rng, o); return; }
@@ -221,11 +225,33 @@ export function crabStep(w, grid, rng, o, tick, env) {
   if (r === 'wall') { o.toMeal = o.toWave = o.toWet = false; o.lured = null; crabTarget(grid, rng, o); return; }
   if (r) {
     if (o.toMeal && o.meal != null) { o.toMeal = false; o.s = 'eat'; o.face = o.hx < 0 ? -1 : 1; o.t = 120 + Math.floor(rng() * 120); return; }
+    if (o.toWet && rng() < DIPS && wadeIn(grid, rng, o)) { o.toWet = false; tallyMove(grid, 'cangrejoSeMoja'); return; }
     if (o.toWet) { o.toWet = false; o.s = 'pick'; o.t = 40 + Math.floor(rng() * 140); if (b.sea && b.wet.has(Math.floor(o.y) * grid.w + Math.floor(o.x)) && eatAlgae(grid, b.sea, 0.02)) fed(o, 0.15); return; }   // llegó a la arena mojada: escarba y come
     if (o.toWave) { o.toWave = false; o.s = 'wave'; o.t = 260 + Math.floor(rng() * 260); o.waves = (o.waves ?? 0) + 1; tally(grid, 'cangrejoSaluda'); return; }
     if (o.lured) { o.lured = null; o.s = 'pick'; o.t = 50; return; }     // llegó al lado del que la saludaba: mira
     o.toMeal = false; crabThink(grid, rng, o, tick, env);
   }
+}
+// Se mete al mar por la orilla donde está, a una casilla o menos. Si ahí lo asustaron hace poco, no se anima.
+const DIPS = 0.45;                                                        // cuántas de las veces que baja a la arena mojada sigue hasta el agua
+function wadeIn(grid, rng, o) {
+  if (dangerAt(o, o.x, o.y) > 0.35) return false;
+  for (let k = 0, a = rng() * 6.283; k < 8; k++, a += 0.785) {
+    const r = 0.8 + rng() * 0.6, x = o.x + Math.cos(a) * r, y = o.y + Math.sin(a) * r;
+    if (!seaAt(grid, x, y) || !seaAt(grid, x + Math.cos(a) * 0.2, y + Math.sin(a) * 0.2) || icyAt(grid, Math.floor(x), Math.floor(y))) continue;
+    o.s = 'dip'; o.t = 260 + Math.floor(rng() * 420); o.land = [o.x, o.y]; o.back = 0; o.tx = x; o.ty = y; return true;
+  }
+  return false;
+}
+function dipStep(grid, rng, o, tick, b) {
+  if (o.back || !o.land) {                                                // vuelve por donde entró
+    if (!o.land || move(o, o.land[0], o.land[1], 0.022)) { o.land = null; o.back = 0; o.wetAt = tick; o.s = 'pick'; o.t = 40 + Math.floor(rng() * 60); }
+    return;
+  }
+  if (--o.t <= 0) { o.back = 1; return; }
+  if (!move(o, o.tx, o.ty, 0.018)) return;
+  if ((tick + (o.e ?? 0)) % 90 === 0 && b.sea && seaAt(grid, o.x, o.y) && eatAlgae(grid, b.sea, 0.01)) fed(o, 0.05);
+  if (rng() < 0.012) { const x = o.x + (rng() - 0.5) * 0.7, y = o.y + (rng() - 0.5) * 0.3; if (seaAt(grid, x, y) && Math.hypot(x - o.land[0], y - o.land[1]) < 1.8) { o.tx = x; o.ty = y; } }   // unos pasos de costado por el fondo
 }
 // Qué hace ahora, con el mismo cerebro que todos (ai/critter-brain.js): una tortuguita que corre al mar, un pescado
 // muerto, escarbar la arena mojada, ir a ver otra parte de la playa o volver a la cueva. opp: solo si aparece algo mejor.
@@ -244,12 +270,13 @@ function crabThink(grid, rng, o, tick, env, opp = false) {
   const want = decide(o, tick, rng, {
     can: [...(hatch ? ['Hunt'] : []), ...(meal != null ? ['Eat'] : []), 'Forage', 'Explore', 'Hide', 'Rest'],
     prey: hatch ? 1 - hd / 3.5 : 0, huntBelow: 0.9, food: meal != null ? 1 : 0, share: { Forage: 0.7 },
-    extra: meal != null ? {} : { Eat: 0 },
+    extra: meal != null ? {} : { Eat: 0 }, add: { Forage: Math.min(0.35, (tick - (o.wetAt ?? o.born ?? 0)) / DAY * 0.35) },   // hace rato que no se moja: se le secan las branquias
   });
   if (want === 'Hunt') { o.s = 'chase'; o.prey = hatch; o.t = 160; return true; }
   if (want === 'Eat') { const f = meatAt(w2, meal), s = o.x < f.x ? -1 : 1; o.meal = meal; o.tx = f.x + s * (f.r + 0.1); o.ty = f.y + (rng() - 0.5) * 0.12; o.s = 'walk'; o.toMeal = true; return true; }
   if (opp) return false;
   if (want === 'Forage') {
+    if (rng() < DIPS && wadeIn(grid, rng, o)) { tallyMove(grid, 'cangrejoSeMoja'); return true; }
     const b = beachOf(grid), wetTile = q => b.wet.has(q);
     if (!wetTile(Math.floor(o.y) * grid.w + Math.floor(o.x))) {          // el mar deja las algas en la arena mojada: primero baja hasta ahí
       let i = -1, bd = 9; for (const j of b.wet) { const d = Math.hypot(j % grid.w + 0.5 - o.x, ((j / grid.w) | 0) + 0.5 - o.y) + rng(); if (d < bd) { bd = d; i = j; } }
@@ -508,9 +535,9 @@ export function shoreReact(w, grid, rng, list, tick, env, closest, seen) {
   }
 }
 
-export const CRAB_DOING = { wave: 'saludando con la pinza grande al lado de su cueva: llama a las cangrejas y corre a los rivales', hole: 'escondido en su cueva de la arena', home: 'corriendo de costado a su cueva', pick: 'escarbando la arena mojada: come las algas que trae el mar', walk: 'caminando de costado por la orilla', eat: 'comiendo carroña', chase: '¡persiguiendo una tortuguita!' };
+export const CRAB_DOING = { wave: 'saludando con la pinza grande al lado de su cueva: llama a las cangrejas y corre a los rivales', hole: 'escondido en su cueva de la arena', home: 'corriendo de costado a su cueva', pick: 'escarbando la arena mojada: come las algas que trae el mar', walk: 'caminando de costado por la orilla', dip: 'metido en el agua bajita: moja las branquias y raspa algas del fondo', eat: 'comiendo carroña', chase: '¡persiguiendo una tortuguita!' };
 export function shoreInfo(grid, c) {
-  if (c.k === 'crab') return `<strong>${c.young ? 'Cangrejito' : 'Cangrejo'}</strong>En la playa · ${c.home == null ? (c.s === 'pick' ? 'cavando una cueva nueva' : 'sin cueva: busca dónde cavar otra') : (c.s === 'chase' && c.prey?.k === 'crab' ? '¡persiguiendo a un cangrejito para comérselo!' : CRAB_DOING[c.s]) ?? 'en la playa'} · Sale al atardecer y de noche; al mediodía se esconde del sol. Come algas que trae el mar, carroña, alguna tortuguita y a los cangrejitos que se descuidan. Cada grande defiende su pedazo de playa. Lo cazan los zorros y las águilas. Una vez por año las hembras sueltan sus huevos en el mar`;
+  if (c.k === 'crab') return `<strong>${c.young ? 'Cangrejito' : 'Cangrejo'}</strong>En la playa · ${c.home == null ? (c.s === 'pick' ? 'cavando una cueva nueva' : 'sin cueva: busca dónde cavar otra') : (c.s === 'chase' && c.prey?.k === 'crab' ? '¡persiguiendo a un cangrejito para comérselo!' : CRAB_DOING[c.s]) ?? 'en la playa'} · Sale al atardecer y de noche; al mediodía se esconde del sol. Come algas que trae el mar, carroña, alguna tortuguita y a los cangrejitos que se descuidan. Cada grande defiende su pedazo de playa. Cada tanto se mete al agua bajita para mojarse las branquias. Lo cazan los zorros, las águilas, los pulpos y las nutrias marinas. Una vez por año las hembras sueltan sus huevos en el mar`;
   if (c.k === 'turtle' && c.young) return `<strong>Tortuguita</strong>Recién nacida · ¡corriendo hacia el mar! · Nacen de noche y van hacia el brillo del agua. Los cangrejos, los zorros y las águilas se comen muchas; las que llegan pasan años en el mar abierto y pocas vuelven, ya grandes, a esta misma playa`;
   if (c.k === 'turtle') {
     const doing = { bask: 'tomando sol en la arena', swim: (c.nap ?? 0) > (grid.tickNow ?? 0) ? 'durmiendo quieta bajo el agua' : (c.up ?? 0) > (grid.tickNow ?? 0) ? 'asomando la cabeza para respirar' : 'nadando despacio cerca de la costa', out: c.sun ? 'nadando hacia la playa para tomar sol' : 'nadando hacia la playa para poner sus huevos', crawl: c.sun ? 'arrastrándose por la arena para tomar sol' : 'arrastrándose por la arena, buscando dónde cavar', dig: 'cavando el nido con las aletas de atrás y poniendo los huevos', back: 'volviendo al mar después de poner' }[c.s] ?? 'nadando';

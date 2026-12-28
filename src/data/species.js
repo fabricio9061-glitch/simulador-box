@@ -5,7 +5,7 @@ import { FOODWEB, preyIn, eats } from './foodweb.js';
 export const SPECIES = {
   cow: {
     name: 'Vaca', names: { M: 'Toro', F: 'Vaca', youngM: 'Ternero', youngF: 'Ternera' }, diet: 'grass', walk: 0.045, run: 0.085, tameable: true, product: 'milk',
-    thirstDays: 2.5, hungerDays: 2, energyDays: 0.45, napAt: 0.3, alert: 0.45, shelter: 'tree', herd: true, guards: 7, maxHp: 100, maxAgeDays: 120, adultDays: 20,
+    thirstDays: 2.5, hungerDays: 2, energyDays: 0.45, napAt: 0.3, alert: 0.45, shelter: 'tree', herd: true, rut: 'cuernos', guards: 7, maxHp: 100, maxAgeDays: 120, adultDays: 20,
     nocturnal: false, sight: 7, meat: 60,
     gestationDays: 6, restAfterBirth: 0.5, litter: [1, 1], twinChance: 0.15,
     colors: ['#f4f1ea', '#c98b5a', '#8a5634'], spot: '#2e2620',
@@ -21,7 +21,7 @@ export const SPECIES = {
   },
   sheep: {
     name: 'Oveja', names: { M: 'Carnero', F: 'Oveja', youngM: 'Cordero', youngF: 'Cordera' }, diet: 'grass', walk: 0.04, run: 0.09, scale: 0.75,
-    thirstDays: 2.5, hungerDays: 2, energyDays: 0.45, napAt: 0.3, alert: 0.45, shelter: 'tree', herd: true, maxHp: 60, maxAgeDays: 100, adultDays: 15, tameable: true, product: 'wool',
+    thirstDays: 2.5, hungerDays: 2, energyDays: 0.45, napAt: 0.3, alert: 0.45, shelter: 'tree', herd: true, rut: 'cuernos', maxHp: 60, maxAgeDays: 100, adultDays: 15, tameable: true, product: 'wool',
     nocturnal: false, sight: 7, meat: 40,
     gestationDays: 7, restAfterBirth: 0.5, litter: [1, 2], twinChance: 0,
     colors: ['#eeeae0', '#e2dccd', '#d8d2c4', '#4a4440'], spot: '#2e2a28',

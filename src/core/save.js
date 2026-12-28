@@ -6,7 +6,7 @@ import { YEAR_DAYS } from './calendar.js?v=539';
 import { changeYear } from './year-change.js?v=539';
 import { packBugs, unpackBugs } from '../world/insect-life.js';
 // Guardar y cargar partida: todo el estado en un objeto JSON (los arreglos numéricos van en base64).
-export const SAVE_VERSION = 489;
+export const SAVE_VERSION = 535;
 
 const TYPES = { Float32Array, Uint8Array, Uint16Array, Int16Array, Int32Array, Uint32Array };
 function packArray(a) {

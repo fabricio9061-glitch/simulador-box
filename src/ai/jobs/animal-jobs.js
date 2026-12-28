@@ -1,5 +1,6 @@
 // Tareas de los animales. Cada una es una pequeña máquina de estados:
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
+import { good, luckOf } from '../../world/luck.js';
 import { GOOD_NAMES } from '../../data/harvest.js';
 import { isSnake } from '../../data/snake-kinds.js?v=539';
 import { fruitFor, pickings, biteFruit, fruitName, juicy } from '../forage.js';
@@ -19,7 +20,8 @@ import { SPECIES } from '../../data/species.js';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
 import { squeeze } from '../snakes.js?v=539';
 import { apeBed } from '../gorillas.js?v=539';
-import { grab, shaken, throttle, letGo, isLion } from '../lion-moves.js?v=539';
+import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=539';
+import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=539';
 import { canBreed, conceive, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
@@ -680,10 +682,10 @@ export const JOBS = {
         return 'RUNNING';
       }
       job.eat = false;
-      const lion = isLion(w, e);
+      const lion = isLion(w, e), hold = holder(w, e);                     // cómo agarra a su presa: el león, el lobo y el oso
       if (lion && carcass && throttle(ctx, e, t, job)) return 'RUNNING';   // primero la garganta (ai/lion-moves.js)
-      if (lion && job.grab && (carcass || !touching)) letGo(ctx, e, job);
-      if (lion && !carcass && touching && !(job.pack && job.role === 'wait') && grab(ctx, e, t, job)) return 'RUNNING';   // en el aire, saltándole encima
+      if (hold && job.grab && (carcass || !touching)) letGo(ctx, e, job);
+      if (hold && !carcass && touching && !(job.pack && job.role === 'wait') && grab(ctx, e, t, job)) return 'RUNNING';   // en el aire, saltándole encima
       if (carcass && (touching || job.near)) {                 // muerta y al lado: se arrima hasta tenerla en la boca (ai/reach.js)
         const r = closeIn(ctx, e, bodyFood(w, t), job);
         if (r === 'no') { forgetKill(w.get(e, 'Brain')); return 'FAIL'; }
@@ -737,7 +739,7 @@ export const JOBS = {
             if (r) return r;
           }
           job.nextBite = ctx.tick + 10;
-          if (lion) { if (h.hp <= 0) job.felled = ctx.tick; if (!job.grab || job.grab.small) { job.hitAt = ctx.tick; job.did = 'swat'; } shaken(ctx, e, t, job, h); }
+          if (hold) { if (lion && h.hp <= 0) job.felled = ctx.tick; if (!job.grab || job.grab.small) { job.hitAt = ctx.tick; job.did = hold.small; } shaken(ctx, e, t, job, h); }
         }
         return 'RUNNING';
       }
@@ -831,7 +833,7 @@ export const JOBS = {
         job.label = 'Apareándose';
         if (++job.together < 40) return 'RUNNING';
         const chance = (w.get(e, 'Genes').fertility + w.get(f, 'Genes').fertility) / 2;
-        if (rng() < chance) conceive(w, f, e, tick);
+        if (rng() < good(luckOf(w, f) || luckOf(w, e), chance)) conceive(w, f, e, tick);
         const msp = SPECIES[w.get(e, 'Species').id];                      // el ratón y el conejo pueden de nuevo a las horas
         rest(w, e, tick, msp.mateRest ?? 1); rest(w, f, tick, msp.mateRest ?? 0.5);
         return 'DONE';
@@ -1040,7 +1042,7 @@ export const JOBS = {
       const { w, tick, rng } = ctx, f = job.foe;
       if (f == null || !w.has(f, 'Health')) return 'FAIL';
       const p = w.get(e, 'Position'), q = w.get(f, 'Position'), sp = SPECIES[w.get(e, 'Species').id];
-      const [ax, ay] = tileOf(p), [bx, by] = tileOf(q), close = Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= 1;
+      const [ax, ay] = tileOf(p), [bx, by] = tileOf(q), close = squared(w, e, f, job);
       if (q.x !== p.x) p.face = q.x > p.x ? 1 : -1;
       if (job.passive) {                                                   // el desafiado: le hace frente y espera
         const fj = w.get(f, 'Brain').job;
@@ -1056,9 +1058,17 @@ export const JOBS = {
         return 'RUNNING';
       }
       w.get(e, 'Mover').path.length = 0;
-      job.label = sp.rut === 'astas' ? 'Chocando astas' : 'Peleando a cabezazos';
-      if (tick < job.next) return 'RUNNING';
-      job.next = tick + 18;
+      const fj = w.get(f, 'Brain').job;
+      if (fj?.type === 'Rut' && fj.foe === e && fj.passive) {             // el otro le hace frente: se miden, y pelean como los de su especie (ai/fight-moves.js)
+        const hit = spar(ctx, e, f, job, fj);
+        job.label = job.stage === 'show' ? 'Se miden con otro macho' : sp.rut === 'astas' ? 'Chocando astas' : job.stage === 'back' ? 'Recula para tomar envión' : 'Peleando a cabezazos';
+        if (!hit) return 'RUNNING';
+        burst((p.x + q.x) / 2, p.y, 'dust', rng);
+      } else {
+        job.label = sp.rut === 'astas' ? 'Chocando astas' : 'Peleando a cabezazos'; job.on = 0; job.hold = null;
+        if (tick < job.next) return 'RUNNING';
+        job.next = tick + 24; job.hitAt = tick; job.did = 'ram';
+      }
       const he = w.get(e, 'Health'), hf = w.get(f, 'Health');
       he.hp -= he.max * 0.02; hf.hp -= hf.max * 0.02; he.cause = hf.cause = 'una pelea de celo';
       if (rng() < 0.5) floatText((p.x + q.x) / 2, Math.min(p.y, q.y) - 1.2, sp.rut === 'astas' ? '¡Clac!' : '¡Pum!', '#f4e6c8');
@@ -1076,7 +1086,7 @@ export const JOBS = {
       return 'DONE';
     },
     end(ctx, e, job) {
-      const b = ctx.w.get(e, 'Brain');
+      const b = ctx.w.get(e, 'Brain'); ctx.w.get(e, 'Mover').run = false;
       if (job.passive) b.rutFoe = null;
       else if (job.foe != null && ctx.w.has(job.foe, 'Brain') && ctx.w.get(job.foe, 'Brain').rutFoe?.foe === e) ctx.w.get(job.foe, 'Brain').rutFoe = null;
       b.rutUntil = Math.max(b.rutUntil ?? 0, ctx.tick + 300);
@@ -1107,7 +1117,7 @@ export const JOBS = {
     label: '¡Defiende a su cría!',
     start(ctx, e, job) {
       const { w } = ctx, p = w.get(e, 'Position');
-      job.foe = w.get(e, 'Brain').protect?.foe; job.cub = w.get(e, 'Brain').protect?.cub; job.next = 0; job.repathAt = 0; job.t = 0;
+      job.foe = w.get(e, 'Brain').protect?.foe; job.cub = w.get(e, 'Brain').protect?.cub; job.next = 0; job.repathAt = 0; job.t = 0; if (job.foe != null && fighter(w, e)) job.move = pickMove(ctx, e, job.foe);
       floatText(p.x, p.y - 1.5, '¡Defiende a su cría!', '#ffb070');
     },
     step(ctx, e, job) {
@@ -1115,9 +1125,10 @@ export const JOBS = {
       if (f == null || !w.has(f, 'Health') || ++job.t > 400 || (job.cub != null && !w.has(job.cub, 'Health'))) return 'DONE';   // ya no hay a quién defender
       const p = w.get(e, 'Position'), q = w.get(f, 'Position'), mover = w.get(e, 'Mover');
       if (Math.hypot(q.x - p.x, q.y - p.y) > 18) return 'DONE';
-      const near = engage(ctx, e, f, job, { maxNodes: 800 }); if (near === 'no') return 'FAIL';   // hasta tocarlo (world/melee.js)
+      const near = engage(ctx, e, f, job, { maxNodes: 800, gap: fighter(w, e) ? spareFor(w, f) : 0 }); if (near === 'no') return 'FAIL';   // hasta tocarlo (world/melee.js)
+      if (near === 'there' && !job.next && job.move) job.next = tick + 4;   // toma impulso: el primer golpe se ve venir
       if (near !== 'there' || tick < job.next) return 'RUNNING';
-      job.next = tick + 12; job.hitAt = tick;
+      job.next = tick + 12; job.hitAt = tick; job.did = job.move; if (fighter(w, e)) job.move = pickMove(ctx, e, f);
       const sp = SPECIES[w.get(e, 'Species').id], h = w.get(f, 'Health');
       h.hp -= sp.guards * w.get(e, 'Genes').size; h.cause = `una ${sp.names.F.toLowerCase()} que defendía a su cría`; burst(q.x, q.y - 0.3, 'dust'); jolt(ctx, f, e);
       if (rng() < 0.4 && h.hp > 0) {                                     // lo espanta
