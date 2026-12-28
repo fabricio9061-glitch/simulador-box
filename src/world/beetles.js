@@ -7,7 +7,7 @@
 //   Amontonados y con hambre, se comen a las crías más chicas de su especie.
 // Cada uno decide con lo que siente (hambre, sueño, miedo, ganas de pareja), su carácter y lo que recuerda: think(), más abajo.
 import { hatchTiny } from './tiny-birth.js';
-import { hourOf } from '../core/calendar.js?v=577';
+import { hourOf } from '../core/calendar.js?v=579';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die, mindOfC, scared } from './critter-mind.js';

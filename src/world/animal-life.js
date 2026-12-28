@@ -8,7 +8,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { floatText } from '../core/fx.js';
 import { B, isWood } from './biomes.js';
 import { HARDY, coldAt } from './frost.js';
-import { feltOf } from './body-heat.js?v=577';
+import { feltOf } from './body-heat.js?v=579';
 import { NORTHERN } from './habitat.js';
 import { MOLTS, molt } from './winter-coat.js';
 import { hotNow } from './climate.js';
