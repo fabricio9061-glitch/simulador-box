@@ -655,6 +655,40 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
 @media (min-width:701px) and (max-width:900px) and (min-height:521px){
   .mpick button{flex-direction:column;align-items:stretch;gap:7px;padding:7px 7px 10px}.mpick img{width:100%;height:auto;aspect-ratio:2;object-fit:cover}
 }
+/* simulador de peleas (ui/arena-menu.js): los dos bandos arriba, abajo a quién sumar */
+.mduel{display:flex;align-items:center;gap:14px;width:100%;margin-top:2px;padding:7px 16px 7px 8px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);text-align:left;cursor:pointer;touch-action:manipulation}
+.mduel:hover{background:var(--soft2)}.mduel img{flex:none;width:78px;height:50px;object-fit:cover;object-position:50% 80%;border-radius:7px;image-rendering:pixelated}
+.mduel span{flex:1;display:grid;gap:2px}.mduel b{font:600 15px/1.3 Inter,sans-serif}.mduel small{font:400 12.5px/1.4 Inter,sans-serif;color:var(--mute)}.mduel i{font:500 24px/1 Inter,sans-serif;color:var(--mute)}
+.afight{display:grid;gap:16px}
+.aready{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:0 18px}
+.aready button{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font:600 13px Inter,sans-serif;cursor:pointer;touch-action:manipulation}.aready button:hover{background:var(--soft2)}
+.asides{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.aside{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-top:4px solid var(--c);border-radius:12px;background:var(--soft)}.aside.on{border-color:var(--c)}
+.aside header{display:flex;align-items:baseline;justify-content:space-between}.aside h3{margin:0;font:400 20px/1.1 var(--px)}.aside header small{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.aside ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}.aside li{display:flex;align-items:center;gap:9px;min-height:44px}
+.aside li img,.aunits img{flex:none;width:34px;height:34px;object-fit:contain;image-rendering:pixelated}.aside li b{flex:1;min-width:0;font:600 14px/1.25 Inter,sans-serif}
+.step{flex:none;display:flex;align-items:center;border-radius:10px;background:rgba(0,0,0,.3)}.step button,.mx{width:38px;height:40px;border:0;background:none;color:var(--ink);font:500 20px/1 Inter,sans-serif;cursor:pointer;touch-action:manipulation}.step button:hover,.mx:hover{color:var(--acc)}
+.menu .step input{width:44px;height:40px;padding:0;border:0;background:none;text-align:center;font:600 16px Inter,sans-serif;font-variant-numeric:tabular-nums}.mx{flex:none;width:30px;color:var(--mute)}
+.pickme{margin-top:auto}.aside.on .pickme{background:var(--c);border-color:var(--c);color:#fff}
+.aset{display:grid;align-items:start;grid-template-columns:1.2fr 1fr;gap:14px}.anote{font-size:12.5px;color:var(--mute)}
+.aroster>p{margin:0 0 10px;font-size:14px}.aroster>p b{padding:2px 8px;border-radius:6px;background:var(--c);color:#fff;font-weight:600}
+.aroster h4{margin:12px 0 6px;font:500 13px Inter,sans-serif;color:var(--mute)}
+.aunits{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+.aunits button{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:74px;padding:7px 4px;border:1px solid transparent;border-radius:10px;background:var(--soft);color:var(--ink);font:500 12px/1.2 Inter,sans-serif;text-align:center;cursor:pointer;touch-action:manipulation}.aunits button:hover{border-color:var(--c);background:var(--soft2)}
+.arena .mbtn:disabled{opacity:.4;cursor:default}
+/* durante la pelea: cuántos quedan de cada lado y, al final, quién ganó */
+.dhud[hidden],.verdict[hidden]{display:none}
+.dhud{position:absolute;z-index:3;left:50%;top:16px;transform:translateX(-50%);width:min(520px,calc(100% - 868px));display:grid;grid-template-columns:1fr 1fr;gap:4px;pointer-events:none}
+.ds{position:relative;display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:5px 8px;padding:7px 12px 9px;background:var(--glass-solid);border-radius:12px 4px 4px 12px}.ds.s1{border-radius:4px 12px 12px 4px}
+.ds b{font:400 17px/1.1 var(--px)}.ds .dn{text-align:right;font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}.ds strong{font-size:19px;color:var(--ink)}
+.db{grid-column:1/-1;display:flex;height:9px;border-radius:3px;overflow:hidden;background:rgba(0,0,0,.45)}.db u{display:block;height:100%;background:var(--c);transition:width 180ms linear}.s0 .db{justify-content:flex-end}
+.ds small{position:absolute;left:12px;top:calc(100% + 3px);padding:2px 8px;border-radius:6px;background:var(--glass-solid);font-size:12px;color:var(--mute)}
+.verdict{z-index:6;right:16px;top:50%;transform:translateY(-50%);width:min(380px,calc(100% - 28px));box-sizing:border-box;padding:16px 18px;display:grid;gap:10px;background:var(--glass-solid)}
+.verdict h2{margin:0;padding-left:12px;border-left:6px solid var(--c,var(--mute));font:400 26px/1.15 var(--px)}.verdict p{margin:0;font-size:13.5px;color:var(--mute)}
+.verdict ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}.verdict li{display:grid;grid-template-columns:58px 1fr auto;gap:8px;font-size:13.5px;font-variant-numeric:tabular-nums}.verdict li b{color:var(--c);filter:brightness(1.35)}.verdict li span:last-child{color:var(--mute)}
+.dbest{display:flex;align-items:center;gap:12px}.dbest img{width:44px;height:44px;object-fit:contain;image-rendering:pixelated}.dbest span{display:grid;gap:1px}.dbest small,.dbest i{font:400 12.5px/1.35 Inter,sans-serif;color:var(--mute)}.dbest b{font:600 15px/1.3 Inter,sans-serif}
+.dact{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}.dact .mbtn{grid-column:1/-1;align-items:center;min-height:46px}.dact .mb{padding:0 6px;font-size:13px}
+body.duel #popbar,body.duel #censusFold{display:none}body.duel .pop{padding:5px}body:has(#verdict:not([hidden])) #info{display:none}
 /* mis mundos */
 .mworlds{display:grid;gap:8px}
 .mworlds article{display:flex;align-items:center;gap:14px;padding:8px 12px 8px 8px;border-radius:12px;background:var(--soft)}
@@ -746,6 +780,19 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
   .mmap{position:sticky;top:0;align-self:start}
   .mpick{grid-template-columns:minmax(0,1fr)}.mpick img{width:78px;height:63px}
 }
+
+@media (max-width:1240px),(max-height:520px){
+  .dhud{top:calc(var(--st,16px) + 54px);width:min(520px,calc(100% - 28px));min-width:0}
+}
+@media (max-width:700px),(max-height:520px){
+  .aready{margin:0 -14px;padding:0 14px}.verdict{top:auto;right:14px;bottom:calc(var(--sb) + 78px);transform:none;padding:14px}
+  body.duel .pop{left:auto;right:var(--sr);top:var(--st)}
+}
+@media (max-width:700px){
+  .asides,.aset{grid-template-columns:minmax(0,1fr)}.aunits{grid-template-columns:repeat(4,minmax(0,1fr))}.aunits button{font-size:11.5px}
+  body.duel .top{max-width:calc(100% - var(--sl) - var(--sr) - 58px)}
+}
+@media (max-height:520px){.dhud{top:var(--st);width:min(360px,calc(100% - 420px))}.verdict{bottom:var(--sb);max-height:calc(100% - var(--sb) - var(--st));overflow:auto}}
 
 /* ---- Modo Dios ---- */
 /* Censo: los humanos primero; con 0, invita a crear el primero. Los números saltan cuando cambian. */
@@ -894,6 +941,9 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
     <button class="btn icon" id="worldBtn" aria-label="Menú" title="Menú: guardar, opciones y salir (Esc)"><img alt="" data-icon="gear"></button>
   </div>
 
+  <div class="dhud" id="duel" hidden></div>
+  <section class="glass verdict" id="verdict" role="dialog" aria-label="Resultado de la pelea" hidden></section>
+
   <aside class="glass summary" id="summary" hidden>
     <div class="sumhead"><h2>Resumen</h2><span class="sum-when" id="sumWhen"></span><button class="sclose" data-close aria-label="Cerrar Resumen" title="Cerrar (Esc)">×</button></div>
     <div class="sum-tiles" id="sumTiles"></div>
@@ -941,6 +991,6 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
 <div id="meter" hidden></div>
 <div class="menu" id="menu" data-screen="load"><div class="mhome"><div class="mtitle"><h1>Wild<em>mote</em></h1></div><div class="mload" id="mload" role="status"><span>Cargando…</span><i></i></div></div></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
-<script type="module" src="src/main.js?v=525" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
+<script type="module" src="src/main.js?v=526" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
 </body>
 </html>

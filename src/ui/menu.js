@@ -1,15 +1,16 @@
 // Menús del juego: el principal (al abrir), el de pausa (engranaje o Esc), mundo nuevo, mis mundos y opciones.
 // Este módulo solo dibuja y avisa; lo que pasa con la partida lo hace main.js con lo que recibe en `ui`.
-import { iconURL } from './icons.js?v=525';
-import { LANGS, langNow } from '../core/lang.js?v=525';
-import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=525';
-import { ON_BIG } from './annals.js?v=525';
-import { dayText } from '../core/calendar.js?v=525';
-import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress, old } from '../core/achievements.js?v=525';
-import { medal } from './medals.js?v=525';
-import { list, get, newest, nameFor } from '../core/worlds.js?v=525';
-import { makeIsland, floodIsland, drawIsland } from './island-map.js?v=525';
-import { startPic, PIC_W, PIC_H } from './start-pics.js?v=525';
+import { iconURL } from './icons.js?v=526';
+import { LANGS, langNow } from '../core/lang.js?v=526';
+import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=526';
+import { ON_BIG } from './annals.js?v=526';
+import { dayText } from '../core/calendar.js?v=526';
+import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress, old } from '../core/achievements.js?v=526';
+import { medal } from './medals.js?v=526';
+import { list, get, newest, nameFor } from '../core/worlds.js?v=526';
+import { makeIsland, floodIsland, drawIsland } from './island-map.js?v=526';
+import { startPic, PIC_W, PIC_H } from './start-pics.js?v=526';
+import { arenaScreen } from './arena-menu.js?v=526';
 
 const TOUCH = matchMedia('(pointer:coarse)');
 const FULL = matchMedia('(max-width:700px),(max-height:520px)');              // en el celular los menús ocupan la pantalla entera
@@ -37,7 +38,9 @@ export function buildMenu(el, ui) {
   const card = (title, body, foot = '', cls = '') => `<section class="mcard ${cls}" role="dialog" aria-label="${title}"><header><button class="mback" data-go="back" aria-label="Volver" title="Volver (Esc)">‹</button><h2>${title}</h2></header><div class="mbody">${body}</div>${foot ? `<footer>${foot}</footer>` : ''}</section>`;
   const big = (go, label, sub = '', main = false) => `<button class="mbtn${main ? ' main' : ''}" data-go="${go}"><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</button>`;
 
+  const arena = arenaScreen({ img: ui.unitImg }, { card, seg });
   const SCREENS = {
+    arena: () => arena.html(),
     home() {
       const all = list(), last = all[0];
       return `<div class="mhome"><div class="mtitle"><h1>Wild<em>mote</em></h1></div><nav>
@@ -50,6 +53,12 @@ export function buildMenu(el, ui) {
     },
     pause() {
       const w = ui.current(), back = get(w.id)?.manual;
+      if (w.arena) return `<section class="mcard small" role="dialog" aria-label="Pausa"><header><h2>Pelea</h2></header><div class="mbody mlist">
+        ${big('resume', 'Seguir mirando', '', true)}
+        ${big('again', 'Empezar de nuevo', 'La misma pelea, desde el principio')}
+        ${big('edit', 'Cambiar los bandos')}
+        ${big('options', 'Opciones')}
+        ${big('leave', 'Salir al menú principal', 'Las peleas no se guardan')}</div></section>`;
       return `<section class="mcard small" role="dialog" aria-label="Pausa"><header><h2>${esc(w.name)}</h2><small>${ui.clockText()}</small></header><div class="mbody mlist">
         ${big('resume', 'Seguir jugando', '', true)}
         ${big('save', 'Guardar', back ? `Último: ${dayText(back.day).toLowerCase()}, ${ago(back.savedAt)}` : 'Deja un punto al que podés volver')}
@@ -69,7 +78,8 @@ export function buildMenu(el, ui) {
         <label class="mfield"><span>Forma <b id="mshape">${shapeName(d.shape)}</b></span><input type="range" data-d="shape" min="0" max="100" value="${Math.round(d.shape * 100)}"><small class="mends"><i>Una sola</i><i>Muchas chicas</i></small></label>
         <label class="mfield"><span>Nivel del mar <b id="msea">${Math.round(d.sea * 100)}%</b></span><input type="range" data-d="sea" min="30" max="65" value="${Math.round(d.sea * 100)}"><small class="mends"><i>Más tierra</i><i>Más agua</i></small></label>
         <div class="mfield" id="mfauna"${d.start === 'empty' ? ' inert' : ''}><span>Animales al empezar</span>${seg('d.fauna', d.fauna, FAUNA)}</div></div>
-        <div class="mfield mstart"><span>Cómo empieza</span><div class="mpick">${START.map(([v, l, t]) => `<button data-set="d.start" data-val="${v}" aria-pressed="${v === d.start}"><img src="${startPic(v)}" width="${PIC_W * 2}" height="${PIC_H * 2}" alt=""><span><b>${l}</b><small>${t}</small></span></button>`).join('')}</div></div></div>`,
+        <div class="mfield mstart"><span>Cómo empieza</span><div class="mpick">${START.map(([v, l, t]) => `<button data-set="d.start" data-val="${v}" aria-pressed="${v === d.start}"><img src="${startPic(v)}" width="${PIC_W * 2}" height="${PIC_H * 2}" alt=""><span><b>${l}</b><small>${t}</small></span></button>`).join('')}</div>
+        <button class="mduel" data-go="arena"><img src="${startPic('fight')}" width="${PIC_W * 2}" height="${PIC_H * 2}" alt=""><span><b>Simulador de peleas</b><small>Elegís dos bandos y los ponés a pelear, como 100 hombres contra un animal enorme</small></span><i>›</i></button></div></div>`,
       `<button class="mbtn main" data-go="create"><b>Crear mundo</b></button>`, 'new');
     },
     worlds() {
@@ -142,7 +152,7 @@ export function buildMenu(el, ui) {
     if (id === 'new') preview();
     if (focus && !TOUCH.matches) (el.querySelector('.mbtn.main') ?? el.querySelector('button'))?.focus({ focusVisible: false, preventScroll: true });
   }
-  const back = () => { sure = null; if (screen === base) { if (base === 'pause') ui.onResume(); } else show(base); };
+  const back = () => { sure = null; if (screen === 'arena') { arena.settle(); draft ??= freshDraft(); show('new'); return; } if (screen === base) { if (base === 'pause') ui.onResume(); } else show(base); };
 
   // El mapa de la isla que se va a crear. onlySea: mientras se arrastra el nivel del mar solo sube o baja el agua, que es rápido; al soltar
   // se rehace entera, porque las lagunas y los volcanes también dependen del mar y así el mapa es igual al mundo que se crea.
@@ -185,6 +195,11 @@ export function buildMenu(el, ui) {
     else if (act === 'dice') { draft.past.push(draft.seed); setSeed(Math.floor(Math.random() * 99999)); }
     else if (act === 'prev') { if (draft.past.length) setSeed(draft.past.pop()); if (!draft.past.length) el.querySelector('[data-go=dice]').focus({ preventScroll: true, focusVisible: false }); }
     else if (act === 'create') { const { past, ...d } = draft; ui.onCreate({ ...d, name: d.name.trim() || nameFor(d.seed) }); }
+    else if (act === 'arena') show('arena');
+    else if (act === 'fight') { arena.settle(); if (arena.ok) ui.onFight(structuredClone(arena.setup)); }
+    else if (act === 'again') ui.onFight(ui.current().arena);
+    else if (act === 'edit') ui.onEditFight();
+    else if (act === 'leave') ui.onLeaveFight();
     else if (act === 'continue') ui.onOpen(list()[0].id);
     else if (act === 'open') ui.onOpen(arg);
     else if (act === 'delete') { await ui.onDelete(arg); show(list().length ? 'worlds' : 'home'); }
@@ -204,6 +219,7 @@ export function buildMenu(el, ui) {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.go) go(b.dataset.go);
+    else if (b.dataset.ar || b.dataset.unit) { if (arena.tap(b)) { const q = b.dataset.unit ? `[data-unit="${b.dataset.unit}"]` : `[data-ar="${b.dataset.ar}"]${b.dataset.s ? `[data-s="${b.dataset.s}"]` : ''}${b.dataset.i ? `[data-i="${b.dataset.i}"]` : ''}`; show('arena', false); el.querySelector(q)?.focus({ preventScroll: true, focusVisible: false }); } }
     else if (b.dataset.tab) { tab = b.dataset.tab; show('options', false); el.querySelector('.mopts').scrollTop = 0; }
     else if (b.dataset.sw) {
       const k = b.dataset.sw;
@@ -215,6 +231,7 @@ export function buildMenu(el, ui) {
     } else if (b.dataset.set) {
       const k = b.dataset.set, v = num(b.dataset.val);
       if (k.startsWith('d.')) { draft[k.slice(2)] = v; b.parentElement.querySelectorAll('button').forEach(q => q.setAttribute('aria-pressed', q === b)); if (k === 'd.size') preview(); if (k === 'd.start') el.querySelector('#mfauna').inert = v === 'empty'; return; }
+      if (k.startsWith('ar.')) { arena.set(k.slice(3), v); show('arena', false); return; }
       if (k === 'lang') { setSetting(k, v); ui.onLang(v).then(() => { if (screen === 'options') show('options', false); }); return; }
       if (k === 'w.fauna') ui.onFauna(v); else { setSetting(k, v); ui.onSetting(k); }
       show('options', false); el.querySelector(`[data-set="${k}"][data-val="${b.dataset.val}"]`)?.focus({ preventScroll: true });
@@ -222,14 +239,15 @@ export function buildMenu(el, ui) {
   });
   el.addEventListener('input', e => {
     const t = e.target, text = (id, v) => { el.querySelector(id).textContent = v; };
-    if (t.id === 'mname') draft.name = t.value;
+    if (t.dataset.n) arena.typed(t, el);
+    else if (t.id === 'mname') draft.name = t.value;
     else if (t.id === 'mseed') setSeed(parseInt(t.value, 10) || 0, true);
     else if (t.id === 'mrename') { if (t.value.trim()) ui.onRename(t.value.trim()); }
     else if (t.dataset.d) { draft[t.dataset.d] = t.value / 100; t.dataset.d === 'sea' ? text('#msea', t.value + '%') : text('#mshape', shapeName(draft.shape)); preview(t.dataset.d === 'sea'); }
     else if (t.dataset.live) { ui.onSea(t.value / 100); text('#msea', t.value + '%'); el.classList.add('peek'); }   // mientras se mueve, el menú se corre a un lado y se ve la costa
     else if (t.dataset.opt) { setSetting(t.dataset.opt, +t.value); text(`[data-val-of="${t.dataset.opt}"]`, t.value + '%'); ui.onVolume(); }
   });
-  el.addEventListener('change', e => { el.classList.remove('peek'); if (e.target.dataset.opt) ui.onSetting(e.target.dataset.opt); if (e.target.dataset.d === 'sea') preview(); });
+  el.addEventListener('change', e => { if (e.target.dataset.n) { arena.settle(); show('arena', false); return; } el.classList.remove('peek'); if (e.target.dataset.opt) ui.onSetting(e.target.dataset.opt); if (e.target.dataset.d === 'sea') preview(); });
   document.addEventListener('fullscreenchange', () => { if (screen === 'options') show('options', false); });
   // Con un menú abierto, las teclas son del menú: Esc vuelve y las flechas recorren los botones.
   window.addEventListener('keydown', e => {
@@ -247,10 +265,11 @@ export function buildMenu(el, ui) {
   return {
     home() { base = 'home'; sure = null; show('home'); },
     pause() { base = 'pause'; sure = null; show('pause'); },
+    fight() { base = 'home'; sure = null; draft = null; show('arena'); },
     feats() { if (base) show('feats'); },
     wait() { show('wait'); },
     close() { base = null; show(null); },
     get isOpen() { return !!screen; }, get atHome() { return base === 'home'; },
-    get covers() { return screen === 'new' ? (FULL.matches ? 2 : 1) : 0; },   // 1: armando un mundo nuevo; 2: y además la pantalla tapa todo el fondo
+    get covers() { return screen === 'new' || screen === 'arena' ? (FULL.matches ? 2 : 1) : 0; },   // 1: armando un mundo nuevo; 2: y además la pantalla tapa todo el fondo
   };
 }

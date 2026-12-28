@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v525 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v526 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -21,6 +21,7 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
+- **Simulador de peleas (v526), lo que no se probó:** un celular de verdad y 200 contra 200 en un aparato lento (en la nube la cuenta tarda 1,5 ms por paso). Resultados medidos: 100 hombres le ganan a un oso con 4 a 6 bajas, 20 con la mitad, y 10 pierden; un elefante les gana a 100 desarmados y pierde con 30 lanceros. Faltan los que pelean en el agua o volando (tiburón, orca, águila). **El gorila** entra solo a la lista cuando se publique, con su botón «100 hombres contra un gorila»: hay que mirar esa pelea de cerca.
 - **Nacer y morir (v519), lo que no se probó:** un celular de verdad. Se hizo nacer una cría de 24 especies de tierra y se miraron solas, de 12 a 13 días en 2026, 11 y 777, las del mar, el hielo, la selva y las aves. No se vio: el nacimiento de una orca (tarda casi un año y medio) y los huevos de serpiente, cobra y víbora hasta que se abren. Los lechones que se dispersan con un susto pueden quedar lejos unas horas: la madre los visita uno por uno. Ratones, búhos y suricatas van con el equilibrio de especies.
 - **Preguntarle al dueño** cuánto quiere que la osa polar y la jaguar se queden con las recién nacidas (ahora, algo más de un día).
 - **Nada encimado (v514), lo que no se probó:** un celular de verdad, una crecida que salga sola en una partida larga, y un pueblo grande con muralla de muchos días. El canal con rocas se armó a propósito en 2026, 11 y 777, también como en una partida ya empezada; el frutal suelto, en la 777. Con 24 aldeanos se miró cada 10 pasos: 4 días en 2026 y 11 y 2 días en 777. Lo que nace o se construye todavía puede quedar encimado unos segundos hasta que se acomoda: de lo que duró más que eso no quedó nada, salvo una planta sobre una madriguera, 740 pasos en la 11 y 560 en la 777 (las hierbas se revisan cuatro veces por día). La obsidiana y el carbón no se corren si el agua ya estaba.
