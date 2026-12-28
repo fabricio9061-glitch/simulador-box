@@ -68,7 +68,7 @@ const footOf = (w, bt) => (w.has(bt.dock, 'Position') ? tileOf(w.get(bt.dock, 'P
 
 export const TRADE_JOBS = {
   Caravan: {
-    label: 'Preparando el fardo',
+    label: 'Comerciando con otro pueblo',
     start(ctx, e, job) { job.phase = null; job.ok = this.go(ctx, e, job); },
     // Sale hacia donde le toca según el paso en que está. false si no hay cómo llegar.
     go(ctx, e, job) {

@@ -9595,6 +9595,7 @@ export default {
   '{0} vuelve de {1} a {2} con las manos vacías': '{0} volta de {1} a {2} de mãos vazias',
   '{0} pegó la vuelta sin comerciar con {1}: el viaje se hizo muy largo': '{0} deu meia-volta sem comerciar com {1}: a viagem ficou longa demais',
   'Lleva': 'Leva',
+  'Comerciando con otro pueblo': 'Negociando com outra vila',
   'Volviendo a casa con {0}': 'Voltando para casa com {0}',
   'Volviendo al barco con {0}': 'Voltando ao barco com {0}',
   'Ya casi llego a casa con todo': 'Já estou quase em casa com tudo',
