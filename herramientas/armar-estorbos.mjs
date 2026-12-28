@@ -32,4 +32,4 @@ for(let k=0;k<+horas/2;k++){for(let i=0;i<20;i++){const q=await pag.evaluate(()=
  return {t:+(S.clock.tick/3600).toFixed(2),o:__w.map(q=>q[0]==='bush'?['bush',g.bush[q[2]*W+q[1]],g.farm[q[2]*W+q[1]]]:[q[0],!!g.burrows.find(o=>o.id===q[3]),g.farm[q[2]*W+q[1]],g.burrows.find(o=>o.id===q[3])?.nag?.n?.toFixed(2)]),low:v.lowFood,hold:(v.holeAt??0)>S.clock.tick,both:v.bothers?.length,holes:v.holes?.map(h=>h.k+h.much),hum:hum.join('  '),eth:Object.fromEntries(Object.entries(g.eth??{}).filter(([k])=>/^tapa|cavaDe|desp|reabre/.test(k)))}});
  console.log(JSON.stringify(r));}
 console.log(JSON.stringify(await pag.evaluate(()=>__sb.village.log?.slice(-12))));
-await nav.close();s.close();
+await shot('-fin');await nav.close();s.close();
