@@ -11,6 +11,7 @@
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
+import { waveRun } from './wave-mind.js';
 import { strandedWhaleText } from './whaling.js?v=550';
 import { isSnake } from '../data/snake-kinds.js?v=550';
 import { mouthTo, meatAt, pounceOn, toNest, bringStep } from './bite.js';
@@ -292,6 +293,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
     if (c.aloft) continue;                                              // en la mano del jugador o en un tornado (powers.js)
     if (isCoral(c)) { coralStep(w, grid, rng, c, tick, env); continue; }  // pegado al fondo: no huye, no toma agua ni se muda
     if (iceExitStep(grid, rng, c, tick)) continue;                      // se va nadando de la isla de hielo (ice-exit.js)
+    if (grid.wave && (c.washed || waveRun(grid, c, tick))) continue;    // la gran ola: la lleva el agua, o corre tierra adentro (wave-hits.js, wave-mind.js)
     if (critterSwim(grid, c, tick)) continue;                           // le hundieron el suelo: nada hasta la orilla
     if (critterOut(grid, c, tick)) continue;                            // lo soltaron donde no se pisa (lava, cumbre, un muro): sale por su cuenta
     if (lavaRun(grid, c, tick)) continue;                               // ¡lava!, o quedó parado sobre el cono del volcán: se va
