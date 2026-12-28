@@ -31,6 +31,8 @@ const townOf = (ctx, k) => allVillages(ctx.root).find(v => (v.id ?? 0) === k) ??
 export const aboard = (w, e) => { const T = w.get(e, 'Brain')?.trade; return !!T?.sea && w.get(e, 'Brain').canoe === T.sea.ship; };
 
 // ---- las ganas ----
+// Lo que puede sacarlo del viaje: lo que le pasa al cuerpo, un peligro o alguien que está en apuros ahí mismo. Y si se quedó sin comida, buscarla por el camino.
+const ROAD = new Set(['Caravan', 'Rest', 'Flee', 'FleeFire', 'Hide', 'Retreat', 'Defend', 'Succor', 'Stand', 'Rescue', 'DrinkWater', 'WarmUp', 'SickBed', 'Breakdown', 'SeeDead', 'TakeCover', 'ArmUp', 'Nurse', 'Wander']), HUNGRY = new Set(['Forage', 'PickFruit']);
 export function tradeScores(ctx, e, S) {
   const { w } = ctx, b = w.get(e, 'Brain'), T = b.trade, n = w.get(e, 'Needs'), cur = b.job?.type;
   const cd = b.cooldown ?? {}, may = k => cur === k || ctx.tick >= (cd[k] ?? 0);   // si recién falló (no había camino), un rato después prueba de nuevo
@@ -40,7 +42,7 @@ export function tradeScores(ctx, e, S) {
   if (may('Caravan') || aboard(w, e)) S.Caravan = cur === 'Caravan' ? 1.3 : out ? 1.25 : 1.05;
   if (!out) return;
   const eats = Object.values(T.food).some(k => k > 0);
-  for (const k of ['Haul', 'Command', 'Council', 'Craft', 'Leisure', 'Bathe', 'Farm', 'Build', 'Chop', 'Mine', 'Bury', 'Farewell', 'Extinguish', 'EatStored', ...(eats || overseas ? ['Forage', 'PickFruit'] : [])]) if (S[k]) S[k] = 0;   // lo suyo quedó lejos: mientras viaja, no se pone a otra cosa
+  for (const k in S) if (!ROAD.has(k) && !(HUNGRY.has(k) && !eats && !overseas)) S[k] = 0;   // lo suyo quedó lejos: mientras viaja, no se pone a otra cosa
   if (overseas) { if (S.WarmUp) S.WarmUp = 0; if (n.energy > 0.12 && S.Rest) S.Rest = 0; if (!eats && n.hunger < 0.35) S.Forage = 1; }
 }
 const hostGood = (ctx, H) => { const T = ctx.w.get(H.e, 'Brain')?.trade; return !!T && T.phase === 'deal' && ctx.tick < H.until && !ctx.w.has(H.e, 'Carcass'); };
