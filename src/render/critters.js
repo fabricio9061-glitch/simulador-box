@@ -5,48 +5,48 @@
 import { isPup } from '../world/seals.js';
 import { seaAt } from '../world/cold-shore.js';
 import { tucked } from '../world/scorpions.js';
-import { drawTongue } from './chameleon-body.js?v=545';
-import { drawBeds } from './hedgehog-body.js?v=545';
-import { tunnelled, drawHills, moleWater, SOAK } from './mole-body.js?v=545';
+import { drawTongue } from './chameleon-body.js?v=546';
+import { drawBeds } from './hedgehog-body.js?v=546';
+import { tunnelled, drawHills, moleWater, SOAK } from './mole-body.js?v=546';
 import { inEarth } from '../world/star-mole.js';
-import { markOf } from './marks.js?v=545';
+import { markOf } from './marks.js?v=546';
 import { spreadOut } from './spread.js';
-import { TILE } from './terrain-render.js?v=545';
+import { TILE } from './terrain-render.js?v=546';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { depthAt } from './water.js?v=545';
-import { critterRig, putRig, putSunk, sear, KID } from './critter-rig.js?v=545';
-import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=545';
+import { depthAt } from './water.js?v=546';
+import { critterRig, putRig, putSunk, sear, KID } from './critter-rig.js?v=546';
+import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=546';
 import { searNow } from '../world/sear.js';
-import { fishFrame } from './fish.js?v=545';
-import { drawLeap, drawFlop } from './fish-leap.js?v=545';
-import { flooded } from './nests.js?v=545';
-import { drawFishNests, fishMarks } from './fish-nests.js?v=545';
-import { lookOf, fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=545';
-import { swimChain, paintSwimmer } from './swimmers.js?v=545';
-import { owns } from './pointed.js?v=545';
+import { fishFrame } from './fish.js?v=546';
+import { drawLeap, drawFlop } from './fish-leap.js?v=546';
+import { flooded } from './nests.js?v=546';
+import { drawFishNests, fishMarks } from './fish-nests.js?v=546';
+import { lookOf, fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=546';
+import { swimChain, paintSwimmer } from './swimmers.js?v=546';
+import { owns } from './pointed.js?v=546';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TAD_LEGS, LEAP, FISH_SP } from '../world/pond-life.js';
-import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=545';
+import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=546';
 import { perchOf } from '../world/critters.js';
 import { cliffPerch } from '../world/vultures.js';
-import { drawLilies } from './lilies.js?v=545';
+import { drawLilies } from './lilies.js?v=546';
 import { padBy } from '../world/lilies.js';
-import { drawOrca } from './orca.js?v=545';
-import { drawBergs } from './icebergs.js?v=545';
-import { drawLogs } from './ice-camp.js?v=545';
-import { drawIsles } from './ice-isle.js?v=545';
-import { drawLavaOnIce } from './lava.js?v=545';
-import { footing } from './shore-hop.js?v=545';
+import { drawOrca } from './orca.js?v=546';
+import { drawBergs } from './icebergs.js?v=546';
+import { drawLogs } from './ice-camp.js?v=546';
+import { drawIsles } from './ice-isle.js?v=546';
+import { drawLavaOnIce } from './lava.js?v=546';
+import { footing } from './shore-hop.js?v=546';
 import { isleAt } from '../world/ice-isle.js';
-import { onIce } from '../world/icebergs.js?v=545';
-import { drawCorals } from './coral-body.js?v=545';
-import { drawSeaOtter, drawShells } from './sea-otter-body.js?v=545';
-import { drawOctopus, drawOctopuses, octoUnder } from './octopus-body.js?v=545';
-import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=545';
+import { onIce } from '../world/icebergs.js?v=546';
+import { drawCorals } from './coral-body.js?v=546';
+import { drawSeaOtter, drawShells } from './sea-otter-body.js?v=546';
+import { drawOctopus, drawOctopuses, octoUnder } from './octopus-body.js?v=546';
+import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=546';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
 // La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.
@@ -603,12 +603,19 @@ function drawStranded(ctx, c, x, gy, S, timeMs, up = 0) {               // up: a
 }
 // Tiburón: desde arriba, bajo el agua (from-above.js). Va entero hundido, sin espuma ni salpicaduras alrededor: esos
 // puntitos blancos parecían píxeles sueltos (v295).
+const FIN = [[-6, 11], [-5, 10], [-5, 9], [-4, 7], [-4, 6], [-4, 5], [-4, 4], [-5, 4], [-5, 3], [-5, 2]];   // la aleta de lomo, de abajo para arriba: desde y ancho (la punta, echada para atrás)
 function drawShark(ctx, c, cam, t, S, timeMs) {
   const p = S * (c.young ? 0.5 : 1), r = sharkAbove(c, c.rx, c.ry, timeMs, { U: t / p, pick: c === PICKED, fps: RIG.fps });
   const x = cam.x + c.rx * t, y = cam.y + c.ry * t, w = Math.ceil(r.img.width * p);
-  ctx.globalAlpha = c === PICKED ? 1 : c.s === 'hunt' ? 0.98 : 0.86;     // cazando sube: se lo ve un poco más
+  ctx.globalAlpha = c === PICKED ? 1 : c.s === 'hunt' || c.s === 'boat' ? 0.98 : 0.86;     // cazando sube: se lo ve un poco más
   ctx.drawImage(r.img, Math.round(x - r.ax * p), Math.round(y - r.ay * p), w, w);
   ctx.globalAlpha = 1;
+  if (c.s === 'boat' && c.bt?.ph !== 'come') {                           // alrededor de un bote nada a flor de agua: asoma la aleta, con su estela
+    const f = c.hx < 0 ? -1 : 1, q = Math.max(1, Math.round(p)), X = Math.round(x), Y = Math.round(y - 2 * q);
+    ctx.fillStyle = 'rgba(240,248,255,0.92)'; for (let k = 0; k < 5; k++) ctx.fillRect(X - f * (7 + k * 4) * q, Y + ((k + Math.floor(timeMs / 160)) % 3 - 1) * q, 3 * q, q);
+    ctx.fillRect(X - 7 * q, Y + q, 14 * q, q);
+    for (let k = 0; k < FIN.length; k++) { const [a, l] = FIN[k], put = (o, n, col) => { ctx.fillStyle = col; ctx.fillRect(X + (f > 0 ? o : -o - n) * q, Y - k * q, n * q, q); }; put(a, l, '#1f2b38'); if (l > 2) { put(a + 1, l - 2, '#4a5d70'); put(a + l - 2, 1, '#8499ab'); } }
+  }
 }
 
 // Nadando: desde arriba (from-above.js), apagada por el agua. Cada tanto sube a respirar: se la ve nítida, con un anillo de agua

@@ -20,8 +20,8 @@
 // que lo dejen en paz; al que anda en lo suyo y no se le viene encima lo aguanta más cerca. Y la que sabe que no puede con el otro no se tira a pegarle.
 // No están los que en la vida real no cuidan a la cría o la esconden y se van: conejos, ratones, serpientes, tortugas,
 // ranas, cangrejos y peces.
-import { fighter, pickMove, spareFor } from './fight-moves.js?v=545';
-import { phaseOf, YEAR } from '../core/calendar.js?v=545';
+import { fighter, pickMove, spareFor } from './fight-moves.js?v=546';
+import { phaseOf, YEAR } from '../core/calendar.js?v=546';
 import { SPECIES } from '../data/species.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -41,7 +41,7 @@ import { remember1v1, view } from './rank.js';
 import { findPath } from './pathfinding.js';
 import { defenseOf } from '../world/military.js';
 import { guardHit } from '../world/shield.js';
-import { engage, jolt } from '../world/melee.js?v=545';
+import { engage, jolt } from '../world/melee.js?v=546';
 import { count } from './ethology.js';
 
 // Cómo viene de fábrica cada especie (después, cada uno con su carácter). care: cuánto le importa la cría; dad: lo que
