@@ -1,0 +1,28 @@
+// El dibujo por relevos: que la pantalla vaya a 60 cuadros por segundo aunque el aparato no llegue a armar el mundo entero en cada uno.
+//
+// Armar un dibujo (cada árbol, cada animal, cada ola) puede costar más que lo que dura un cuadro, y a x3 o x10 el mundo también pide su parte. En vez de
+// mostrar menos cuadros, el dibujo se arma de a pedazos en 2 a 4 cuadros. Mientras tanto se vuelve a mostrar el último, y no como una foto: cada
+// ser va corrido hasta el lugar exacto donde está en ese momento (gpu.js, over), y la lluvia, las chispas, el fuego y las luces se hacen de nuevo.
+// Lo que cambia más de a poco es la postura, que ya iba a unas 15 por segundo (pose.js). Un aparato al que le sobra no usa nada de esto.
+//
+// Los seres viven igual: esto es solo cómo se reparte el dibujo. Con la cámara en movimiento, algo en la mano o la tierra temblando, se dibuja entero.
+const MOST = 4, LEAST = 2;                                                // en cuántos cuadros se reparte cada dibujo
+
+export class Relay {
+  on = false; full = 0; light = 1; #sim = 0; #since = 0;                   // full: lo que cuesta un dibujo entero; light: mostrarlo de nuevo con lo de encima
+  // Cuánto queda en el cuadro (ms) para el dibujo y para el mundo.
+  #left(period) { return period * 0.9 - this.light - 0.8; }
+  // Una vez por cuadro. sim: ms que llevó el mundo; behind: el mundo viene atrasado y usaría todo lo que le den. Contesta si conviene repartir.
+  look(now, period, sim, behind) {
+    this.#sim += (sim - this.#sim) * 0.05;
+    if (now - this.#since < 700) return this.on;
+    const all = this.full + this.#sim + 1, on = this.on ? behind || all > period * 0.65 : (behind && this.full > 4) || all > period * 0.85;
+    if (on !== this.on) { this.on = on; this.#since = now; }
+    return on;
+  }
+  whole(ms) { this.full += (ms - this.full) * (this.full ? 0.1 : 1); }
+  // Los ms de este cuadro para seguir armando el dibujo: lo que deja el mundo, sin tardar más de MOST cuadros ni apurarse a menos de LEAST.
+  share(period, behind) { const need = behind ? 1e9 : this.#sim * 1.15; return Math.max(1, this.full / MOST, Math.min(this.full / LEAST, this.#left(period) - need)); }
+  // Y los que puede usar el mundo a x10.
+  room(period, behind) { return Math.max(3, this.#left(period) - this.share(period, behind)); }
+}

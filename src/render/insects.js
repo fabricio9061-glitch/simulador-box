@@ -1,14 +1,14 @@
 // Dibujo de panales e insectos (las flores, en flowers.js; los hormigueros son parte del suelo, en diggings.js), a la misma escala de píxel que el resto del arte (16 píxeles por casilla).
 // Los insectos se ven solo de cerca.
 import { isTall } from '../world/flower-room.js';
-import { owns } from './pointed.js?v=511';
-import { TILE } from './terrain-render.js?v=511';
+import { owns } from './pointed.js?v=512';
+import { TILE } from './terrain-render.js?v=512';
 import { HD_Z } from './hd.js';
 import { outlined } from './sprites.js';
 import { mound, buried } from '../world/toritos.js';
 import { wormIn, casts } from '../world/worms.js';
-import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame, dragonFrame, nymphFrame, isocaFrame, toritoFrame } from './bug-frames.js?v=511';
-import { withWeb, spiderBody } from './spiders.js?v=511';
+import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame, dragonFrame, nymphFrame, isocaFrame, toritoFrame } from './bug-frames.js?v=512';
+import { withWeb, spiderBody } from './spiders.js?v=512';
 import { termiteBody } from './termites.js';
 import { onWall } from '../world/termites.js';
 import { FLOWERS, BUTTERFLIES, HIVE_AT, bloomOf } from '../world/insects.js';
@@ -55,6 +55,12 @@ function gait(b, dt) {
   const air = z > 0.02;
   b._ext = air ? 1 : Math.max(0, (b._ext ?? 0) - dt / 300);
   b._px = x; b._py = y; b._pz = z;
+}
+// Dónde va ahora un insecto que ya se dibujó: sigue yendo de a poco hacia su lugar, igual que cuando le toque dibujarse de nuevo (relay.js).
+export function bugNow(b, now) {
+  if (b.rx == null) return b.k === 'ant' && b.s !== 'wing' ? [b.x, b.y - (b.z ?? 0)] : null;
+  const k = 1 - Math.exp(-Math.min(200, Math.max(0, now - Math.max(lastMs.ground, lastMs.air))) / 70);
+  return [b.rx + (b.x - b.rx) * k, b.ry + (b.y - b.ry) * k - (b.rz + (b.z - b.rz) * k)];
 }
 export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pick = null) {
   const bugs = grid.bugs;

@@ -1,11 +1,11 @@
 // Los que nadan bajo el agua, vistos desde arriba: peces, tiburón, tortuga marina y ballena. Se ve el lomo, las aletas abiertas a los costados y la
 // cola que ondula, y el cuerpo entero gira hacia donde nada. Cómo nada cada uno: spine().
 // Fuera del agua (saltando, varados, muertos, en los íconos) los mismos animales se ven de costado: fish.js y rig-water.js.
-import { holdPose, posed } from './pose.js?v=511';
-import { put, bake, origin, clamp } from './rig-kit.js?v=511';
-import { tones } from './pixel-light.js?v=511';
-import { tuft } from './flesh.js?v=511';
-import { SEA_COL } from './sea-turtle.js?v=511';
+import { holdPose, posed } from './pose.js?v=512';
+import { put, bake, origin, clamp } from './rig-kit.js?v=512';
+import { tones } from './pixel-light.js?v=512';
+import { tuft } from './flesh.js?v=512';
+import { SEA_COL } from './sea-turtle.js?v=512';
 
 const ST = new WeakMap(), GL = new WeakMap(), TAU = Math.PI * 2;
 const turnTo = d => d - Math.round(d / TAU) * TAU;
@@ -16,6 +16,8 @@ export const worldTime = (t, mid = false) => { world = t; midway = mid; };
 // dos últimos que se vieron: así va parejo a cualquier velocidad. No medirlo con el reloj real: a x10 hay un paso nuevo en cada
 // cuadro, el recorrido volvía a empezar siempre y la criatura quedaba clavada hasta que saltaba.
 export const unglide = c => { GL.delete(c); };                             // que arranque de nuevo en su lugar exacto (en la mano, o recién salida de un escondite)
+// Dónde va ahora uno que ya se está dibujando (null: va pegado a su lugar, sin suavizar).
+export const glided = c => (GL.has(c) ? glide(c, c.x, c.y, c.z ?? 0) : null);
 export function glide(c, x, y, z = 0) {
   const n = Math.floor(world);
   let s = GL.get(c);
