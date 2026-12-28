@@ -107,7 +107,7 @@ function party(w, v, e, adults) {
 // Dónde: un claro donde entre un pueblo, al que se llegue caminando, lejos de los demás, con agua dulce y monte cerca y sin peligros. Al curioso
 // le gusta más lejos; nadie va adonde recuerda haber visto un lobo.
 export function chooseSite(w, grid, root, v, e, rng, near = null, safe = null) {   // near: que quede al lado de esto (la veta que quiere el rey). safe: { dread, max }, cuando escapan de un lugar peligroso (safe-place.js)
-  const towns = allVillages(root).filter(t => t.center), headed = towns.filter(t => t !== v && t.trek && !t.trek.home).map(t => t.trek.to);   // adonde ya va otro grupo
+  const towns = allVillages(root).filter(t => t.center), headed = towns.filter(t => t !== v).flatMap(t => [t.trek && !t.trek.home && t.trek.to, (t.evac?.safe || t.evac?.rad) && t.evac.to].filter(Boolean));   // adonde ya va otro grupo: a fundar, o escapando
   const taken = (x, y) => towns.some(t => Math.hypot(t.center[0] - x, t.center[1] - y) < territoryRadius(t) + GAP) || headed.some(q => Math.hypot(q[0] - x, q[1] - y) < 12 + GAP);
   const m = mindOf(w, e), mem = w.get(e, 'Brain').mem?.danger ?? [], W = grid.w, found = [];
   // Una aldea vacía ya tiene paredes, pozo y campo: si no le da miedo el lugar, prefiere levantarla de nuevo.

@@ -67,6 +67,10 @@ export const FOODS = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 
 const EAT_ORDER = ['fish', 'meat', 'milk', 'egg', 'cherry', 'banana', 'bread', 'pitaya', 'tuna', 'berries', 'orange', 'apple', 'coconut', 'biznaga', 'baobab', 'walnut', 'date', 'honey', 'oil', 'fat', 'wheat'];   // primero lo que se echa a perder; el trigo queda para las vacas   // cuánto quita el hambre cada unidad
 const WORK_TICKS = { till: 40, sow: 20, harvest: 30 };
 const SHEAF = 7;                                                                 // lo que da una casilla de trigo: 5 de grano y 2 semillas
+// Lo segado se ata en gavillas y se lleva abrazado: al que cosecha le entran tres casillas más que en la bolsa. Antes cada casilla era un viaje entero
+// al almacén, así que maduraban 17 por día, juntaban 5 y el resto se pudría con el almacén vacío.
+const BUNDLE = 3 * SHEAF, reach = inv => inv.cap + BUNDLE - total(inv);
+const tieUp = (inv, k, n) => { const cap = inv.cap; inv.cap = cap + BUNDLE; const got = put(inv, k, n); inv.cap = cap; return got; };
 // Vacía la bolsa en el almacén.
 function unload({ w, grid }, e, st) {
   const inv = w.get(e, 'Inventory'), store = w.get(st, 'Inventory'), n = total(inv);
@@ -78,11 +82,29 @@ const EARS = 0.45, EAR_COST = 0.05, HANDFUL = 6;                                
 export function gleanSpot(ctx, e, x, y) {
   const { grid, w, village } = ctx, st = w.get(e, 'Home')?.storage, inv = w.get(e, 'Inventory');
   if (!((village?.toSow ?? 0) > 0) || !inv || countOf(inv, 'seeds') > 0 || total(inv) + 3 > inv.cap || (st != null && countOf(w.get(st, 'Inventory'), 'seeds') > 0)) return -1;
-  for (let r = 1; r <= 12; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx += Math.abs(dy) === r ? 1 : 2 * r) {
+  const b = w.get(e, 'Brain'); if ((b.noEars ?? 0) > ctx.tick) return -1;
+  for (let r = 1; r <= 26; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx += Math.abs(dy) === r ? 1 : 2 * r) {   // con el campo comido y ni una semilla, vale la pena caminar
     const tx = x + dx, ty = y + dy, i = ty * grid.w + tx;
     if (grid.inside(tx, ty) && grid.grass[i] > EARS && !grid.farm[i] && !grid.farmReserved.has(i) && (grid.pen?.[i] ?? -1) < 0 && grid.passable(tx, ty)) return i;
   }
+  b.noEars = ctx.tick + 150;                                                       // no hay por acá: vuelve a mirar en un rato
   return -1;
+}
+// Al ratón que está royendo el trigo al lado suyo le tira un azadazo. Casi siempre erra, pero los que andan cerca disparan.
+function chaseMouse(ctx, e, job, x, y) {
+  const { w, grid, tick } = ctx, at = p => grid.farm[Math.floor(p.y) * grid.w + Math.floor(p.x)], mice = [];
+  for (const o of w.query('Species', 'Position', 'Health', 'Brain')) {
+    if (w.get(o, 'Species').id !== 'mouse') continue;
+    const p = w.get(o, 'Position'), d = Math.hypot(p.x - x, p.y - y); if (d < 4) mice.push([d, o, p]);
+  }
+  mice.sort((a, b) => a[0] - b[0]);
+  if (!mice.length || mice[0][0] > 1.6 || at(mice[0][2]) < FARM.SOWN) return false;
+  const [, m, q] = mice[0], T = (grid.eth ??= {}), h = w.get(m, 'Health');
+  w.get(e, 'Position').face = q.x >= x ? 1 : -1; job.left--; job.pick = 22; job.label = 'Corriendo a los ratones del campo';
+  if (ctx.rng() < 0.3) { h.hp = 0; h.cause = 'cazado'; T.ratonGolpe = (T.ratonGolpe ?? 0) + 1; }
+  for (const [, o] of mice) { const b = w.get(o, 'Brain'); b.alertUntil = tick + 250; b.alertAt = [x, y]; b.nextThink = tick; }
+  T.correRatones = (T.correRatones ?? 0) + 1;
+  return true;
 }
 const WORK_LABEL = { till: 'Arando', sow: 'Sembrando', harvest: 'Cosechando' };
 
@@ -969,7 +991,7 @@ export const VILLAGER_JOBS = {
         return;
       }
       const inv = w.get(e, 'Inventory');                                 // lo que trae cada casilla no le entra: primero deja lo que lleva en el almacén (pedido del dueño)
-      if (job.work === 'harvest' && st != null && total(inv) > 0 && inv.cap - total(inv) < SHEAF && foreignAt(grid, ctx.village, job.tile) < 0) {
+      if (job.work === 'harvest' && st != null && total(inv) > 0 && reach(inv) < SHEAF && foreignAt(grid, ctx.village, job.tile) < 0) {
         const to = dropPoint(w, ctx.village, st, ...posF(w, e));
         if (goTo(ctx, e, ...posOf(w, to), { adjacent: true, maxNodes: 4000 })) { job.phase = 'drop'; job.ok = true; job.label = 'Dejando lo que lleva en el almacén para poder cosechar'; return; }
       }
@@ -1015,6 +1037,7 @@ export const VILLAGER_JOBS = {
       if (job.left % 10 === 5 && !job.abroad) {
         const [px, py] = posF(w, e), b = pestAt(grid, px, py);
         if (b) { w.get(e, 'Position').face = b.x >= px ? 1 : -1; job.left--; job.pick = 14; job.label = b.k === 'caterpillar' ? 'Sacando una oruga del campo' : 'Corriendo un saltamontes del campo'; if (ctx.rng() < (b.k === 'caterpillar' ? 0.8 : 0.3)) { die(b, 'aldeano'); const T = (grid.eth ??= {}); T.sacaPlaga = (T.sacaPlaga ?? 0) + 1; } return 'RUNNING'; }
+        if (chaseMouse(ctx, e, job, px, py)) return 'RUNNING';
       }
       if (job.left % 20 === 0 && job.work === 'till') burst(...tileMid(grid, i, 0.7), 'soil', ctx.rng);
       if (--job.left > 0) return 'RUNNING';
@@ -1029,7 +1052,7 @@ export const VILLAGER_JOBS = {
         grid.crop[i] = k; grid.farm[i] = FARM.SOWN; grid.growth[i] = 0;
       } else {                                                          // cosechar: lo que se sembró y sus semillas
         const inv = w.get(e, 'Inventory'), out = Object.entries(CROPS[grid.crop[i]].out);
-        for (const [k, n] of [...out].reverse()) put(inv, k, n);      // primero las semillas: con la bolsa casi llena eran lo que se perdía, y sin ellas no hay otra siembra
+        for (const [k, n] of [...out].reverse()) tieUp(inv, k, n);      // primero las semillas: con la bolsa casi llena eran lo que se perdía, y sin ellas no hay otra siembra
         plus(...tileMid(grid, i, 0), out[0][1], out[0][0]);
         grid.farm[i] = FARM.TILLED; grid.growth[i] = 0;
         tookAbroad(ctx, e, job);
@@ -1040,11 +1063,11 @@ export const VILLAGER_JOBS = {
     // Ya que está en el campo, sigue con la casilla de al lado: antes cada una era un viaje entero, y los campos quedaban sin sembrar.
     another(ctx, e, job) {
       const { w, grid } = ctx, n = w.get(e, 'Needs'), inv = w.get(e, 'Inventory'), st = w.get(e, 'Home')?.storage, [x, y] = posOf(w, e);
-      if (job.abroad || (job.rows = (job.rows ?? 0) + 1) >= 12 || n.hunger < 0.3 || n.energy < 0.25 || (n.thirst ?? 1) < 0.25 || (st != null && total(inv) >= inv.cap)) return false;
+      if (job.abroad || (job.rows = (job.rows ?? 0) + 1) >= 12 || n.hunger < 0.3 || n.energy < 0.25 || (n.thirst ?? 1) < 0.25 || (st != null && reach(inv) < SHEAF)) return false;
       const seeds = countOf(inv, 'seeds') + (st != null ? countOf(w.get(st, 'Inventory'), 'seeds') : 0), t = findFarmWork(ctx, e, x, y, seeds > 0);
       if (t < 0 || grabAt(ctx.village, t) || foreignAt(grid, ctx.village, t) >= 0 || Math.hypot(t % grid.w - x, ((t / grid.w) | 0) - y) > 6) return false;
       const work = farmWork(grid, t);
-      if ((work === 'till' && !hoeOf(w, e)) || (work === 'harvest' && inv.cap - total(inv) < SHEAF) || !goTo(ctx, e, t % grid.w, (t / grid.w) | 0, { maxNodes: 1500 })) return false;
+      if ((work === 'till' && !hoeOf(w, e)) || (work !== 'harvest' && total(inv) >= inv.cap) || !goTo(ctx, e, t % grid.w, (t / grid.w) | 0, { maxNodes: 1500 })) return false;
       if (grid.farmReserved.get(job.tile) === e) grid.farmReserved.delete(job.tile);
       grid.farmReserved.set(t, e); job.tile = t; job.work = work;
       job.left = Math.round(WORK_TICKS[work] * pace(w, e, 'farm') * (work === 'till' ? HOES[hoeOf(w, e)?.kind]?.slow ?? 1 : 1));

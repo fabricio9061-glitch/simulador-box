@@ -125,7 +125,7 @@ function build(young, old, F) {
 
 // o: { look, sex, dir ('side'|'down'|'up'), act ('chop'|'pick'|'hammer'|null), run, young, old, tired (0..1), tense (0..1),
 //      lookAt ({ dx, dy } hacia dónde mira, en casillas; null), slope (inclinación del suelo hacia adelante), t (s), pick, seed,
-//      helm, crown, sword, shield (1 entero, 2 astillado; block: lo está levantando para parar un golpe), load ('pack' fardo | 'grass' brazado de pasto | 'game' la caza, con feather y bones) }
+//      helm, crown, sword, shield (1 entero, 2 astillado; block: lo está levantando para parar un golpe), load ('pack' fardo | 'grass' brazado de pasto | 'sheaf' gavilla de trigo | 'game' la caza, con feather y bones) }
 // Algo le llama la atención a sus espaldas. Un cuello gira unos 80 grados para cada lado, nunca la media vuelta: la cabeza
 // llega hasta el hombro (se la ve de frente) y ahí se queda. Caminando es un vistazo corto y vuelve a
 // mirar por dónde va; parado, dura más. Trabajando no deja de mirar lo que hace (por eso humanRig no lo pide con act).
@@ -395,6 +395,7 @@ function sideView(P, B, st, o, q) {
   else if (act === 'twine') twine(P, B, shX, shY, work);
   else if (act) tool(P, B, shX, shY, work, act);
   else if (o.load === 'snow') { snowBlock(shX + 6, shY + 2); armTo(P, B, shX, shY + 1, shX + 4, shY + 6); }
+  else if (o.load === 'sheaf') { sheaf(shX + 4, shY + 4); armTo(P, B, shX, shY + 1, shX + 5, shY + 4); }
   else if (o.load === 'grass') { grass(shX + 4, shY + 5); armTo(P, B, shX, shY + 1, shX + 5, shY + 5); }
   else if (q.spear) { const [ax, ay] = arm(false), sx = sneak ? ax + 1 : ax, sy = sneak ? shY + 3 : ay; if (sneak) { spearAt(sx, sy, 0.12, 11, 7); armTo(P, B, shX, shY + 1, sx, sy); } else { spearAt(shX + 4, shY + 4, -PI / 2 + 0.1, 15, 9); armTo(P, B, shX, shY + 1, shX + 4, shY + 4); } }
   else { const [ax, ay] = arm(false); armTo(P, B, shX, shY + 1, ax, ay); }
@@ -432,7 +433,7 @@ function sorrow(P, B, shX, shY, hx, hy, act, work, back) {
   else armTo(P, B, shX, shY + 1, face[0] - (back ? 0 : 1), face[1] + (back ? 0 : 1), back ? -1 : 0);
 }
 // ---- lo que cargan ----
-const SACK = ramp('#c9a06a'), HIDE = ramp('#a5744a'), MEAT = ramp('#b8473c'), HAY = ramp('#8cba4a');
+const SACK = ramp('#c9a06a'), HIDE = ramp('#a5744a'), MEAT = ramp('#b8473c'), HAY = ramp('#8cba4a'), WHEAT = ramp('#dcb04a');
 function pack(x, y) {                                                      // fardo de tela atado, con su manta enrollada arriba
   for (let j = 0; j < 9; j++) { const e = j === 0 || j === 8 ? 1 : 0; for (let i = e; i < 7 - e; i++) R(x - 4 + i, y - 1 + j, 1, 1, SACK[j < 2 ? 4 : j > 6 || i < 1 ? 2 : 3]); }
   R(x - 4, y + 3, 7, 1, SACK[1]); R(x - 1, y - 1, 1, 9, SACK[1]); R(x - 5, y - 4, 8, 3, MEAT[2]); R(x - 5, y - 4, 8, 1, MEAT[4]); R(x - 3, y - 4, 1, 3, SACK[2]); R(x + 1, y - 4, 1, 3, SACK[2]);
@@ -445,6 +446,14 @@ function game(x, y, o) {                                                   // la
 }
 // Un bloque de nieve dura, abrazado contra el pecho.
 function snowBlock(x, y) { R(x - 4, y, 9, 7, '#dfe8f2'); R(x - 4, y, 9, 2, '#fbfdff'); R(x + 3, y + 2, 2, 5, '#b8c6de'); R(x - 4, y + 6, 9, 1, '#98a8c8'); }
+function sheaf(x, y) {                                                    // la gavilla: tallos largos atados por el medio, con las espigas arriba
+  for (let i = 0; i < 9; i++) {
+    const k = i - 4, up = 7 - Math.round(Math.abs(k) * 0.7) + (i * 5 % 2), top = Math.round(x + k * 1.2);
+    line(x + k * 0.5, y, top, y - up, WHEAT[2 + i % 2]); line(x + k * 0.5, y + 1, Math.round(x + k * 0.8), y + 5, WHEAT[1 + i % 2]);
+    R(top, y - up - 1, 1, 3, WHEAT[i % 3 ? 5 : 4]);
+  }
+  R(x - 3, y, 6, 2, '#8a5a2c'); R(x - 3, y, 6, 1, '#b07a3c');
+}
 function grass(x, y, w = 9) {                                              // un brazado de pasto recién cortado, atado con paja
   for (let i = 0; i < w; i++) { const k = i - (w - 1) / 2, up = 5 - Math.round(Math.abs(k) * 0.6) + (i * 5 % 3), a = Math.round(x + k), c = HAY[[3, 4, 2, 5, 3][i * 3 % 5]]; line(x + k * 0.6, y, a + Math.sign(k) * 0.5, y - up, c); line(x + k * 0.6, y, a, y + 3, HAY[2]); }
   R(x - 3, y, 6, 1, '#d8b45a');
@@ -726,7 +735,7 @@ function frontView(P, B, st, o, back, q) {
   R(x0 + 1, waist, tw - 2, 1, P.belt[3]); if (!back) R(cx - 1, waist, 2, 1, GOLD[4]);
   if (!back) { R(cx - 1, top, 2, 1, P.skin[2]); R(cx - 2, top, 1, 1, P.linen[4]); R(cx + 1, top, 1, 1, P.linen[4]); R(cx - 1, top + 1, 2, 1, F ? P.linen[3] : P.skin[2]); if (!kid && !F) R(cx - 1, top + 2, 1, 1, P.linen[2]); }
   // brazos: manga hasta el codo, antebrazo y mano
-  const aH = Math.round(B.arm), aw = kid ? 1 : 2, carry = (o.load === 'grass' || o.load === 'snow') && !back;
+  const aH = Math.round(B.arm), aw = kid ? 1 : 2, carry = (o.load === 'grass' || o.load === 'sheaf' || o.load === 'snow') && !back;
   for (const i of [0, 1]) {
     const x = i ? cx + Math.ceil(tw / 2) - (F && !kid ? 0 : 0) : cx - Math.ceil(tw / 2) - aw, y = top + 1 + (i ? -aL : aL), sl = Math.round(aH * 0.5);
     if (carry) { R(x, y, aw, sl, S[2]); continue; }
@@ -738,7 +747,7 @@ function frontView(P, B, st, o, back, q) {
     R(x, y, aw, sl + 1, S[3]); R(x, y, aw, 1, S[4]); R(i ? x + aw - 1 : x, y + 1, 1, sl, S[2]);
     R(x, y + sl + 1, aw, aH - sl, P.skin[3]); R(i ? x + aw - 1 : x, y + sl + 1, 1, aH - sl, P.skin[2]); R(x, y + aH, aw, 1, P.skin[4]);
   }
-  if (carry) { o.load === 'snow' ? snowBlock(cx, top + 2) : grass(cx, top + 6, 10); R(cx - 4, top + 6, 3, 2, P.skin[3]); R(cx + 1, top + 6, 3, 2, P.skin[3]); }
+  if (carry) { o.load === 'snow' ? snowBlock(cx, top + 2) : o.load === 'sheaf' ? sheaf(cx, top + 6) : grass(cx, top + 6, 10); R(cx - 4, top + 6, 3, 2, P.skin[3]); R(cx + 1, top + 6, 3, 2, P.skin[3]); }
   if (o.shield && back && !o.load) shieldFace(cx, top + 6, o.shield);
   if (o.bow && back && !o.load) {                                           // de espaldas: el arco cruzado, de un hombro a la cadera, y el carcaj
     for (let j = -7; j <= 7; j++) { const v = j / 7, k = (1 - v * v) * 2.4; R(Math.round(cx - 0.5 + j * 0.55 - k), Math.round(top + 5 + j * 0.8 + k * 0.6), 1, 1, BOWW[j < -1 ? 4 : 2]); }

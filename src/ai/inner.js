@@ -541,6 +541,7 @@ function breedThought(w, e, tick, fem) {
   if (sp?.condNeeded && season && !wellFed(w.get(e, 'Needs'), sp)) return 'Es época de criar, pero vengo comiendo poco: así no tengo fuerzas para una cría.';
   if (fem && season && underVixen(w, e)) return 'Vivo en la zona de otra zorra más vieja: mientras mande ella, yo no crío.';
   if (TERRITORY[id] && season && b && zoneTaken(b, id, tick) && (w.get(e, 'Needs')?.cond ?? w.get(e, 'Needs')?.hunger ?? 1) < 0.8) return 'En mi zona huelo marcas de otros una y otra vez: así, sin comer de sobra, no puedo criar.';
+  if (fem && id === 'mouse' && season && crowded(w, e, tick) && b?.packed) return 'Huelo demasiados ratones por acá: así, tan amontonados, no entro en celo.';
   if (fem && b?.warren != null && season && crowded(w, e, tick)) {
     const o = burrowOf(b.warren);
     if (!o || !nestTaken(b, o.x, o.y, id, tick, w.get(e, 'Needs')?.cond ?? w.get(e, 'Needs')?.hunger ?? 1, firstBreeder(w, e))) return 'En la cueva ya vivimos muchos grandes: no queda lugar para otro nido. Tengo que cavarme una para mí.';
@@ -573,6 +574,7 @@ export function thoughtP(w, e, tick) {
     case 'WarmUp': return 'Tengo frío: me acerco al fuego.';
     case 'Bathe': return 'Me voy a lavar.';
     case 'Forage': return n.hunger < 0.4 ? 'No hay comida guardada: salgo a juntar algo.' : 'Junto bayas para el almacén.';
+    case 'Farm': if (n.hunger < 0.55 && ['till', 'sow', 'glean'].includes(b.job.work)) return 'Tengo hambre, pero si hoy no trabajo la tierra, mañana va a faltar más.'; break;
     case 'PlantOrchard': return 'Planto uno nuevo: en unos días va a dar para todos.';
     case 'HuntGame': return 'Salgo a cazar para la aldea.';
     case 'Extinguish': return '¡Fuego! Hay que apagarlo.';
