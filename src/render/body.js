@@ -11,9 +11,9 @@
 // · La cabeza: va con un resorte hacia donde mira la mente (adelante, arriba si algo la alarmó, abajo a comer o tomar
 //   agua) y el cuello se estira entre los hombros y la cabeza.
 // Todo en píxeles del dibujo, mirando a la derecha (x adelante, y abajo, el suelo en y = 0 bajo el centro del cuerpo).
-import { R, px, line, oval, origin, clamp, frac, PI } from './rig-kit.js?v=503';
-import { hueShadeHex } from './pixel-light.js?v=503';
-import { flesh, limb, voval } from './flesh.js?v=503';
+import { R, px, line, oval, origin, clamp, frac, PI } from './rig-kit.js?v=504';
+import { hueShadeHex } from './pixel-light.js?v=504';
+import { flesh, limb, voval } from './flesh.js?v=504';
 
 // ---- colores ----
 const hex2 = c => { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -44,7 +44,7 @@ const FAST = 6.5;
 export function stepBody(B, P, D, dt) {
   const real = dt;                                                      // el tiempo de verdad: con pocos cuadros por segundo, el ritmo se mide igual
   dt = clamp(dt, 0, 1 / 20);
-  let pose = P.pose[D.mode] ?? P.pose.stand;
+  let pose = P.pose[D.mode] ?? P.pose.stand; if (D.pose) pose = { ...pose, ...D.pose };   // D.pose: lo que este momento le cambia a la postura (lion-acts.js)
   const g = x => x * (D.slope ?? 0), old = D.old ?? 0;
   if (D.scratch) pose = { ...pose, h: 0.5, f: 1, head: [1, 1], snout: 0.7, legs: null, fx: [0, 0] };   // sentado sobre el anca
   else if (old > 0.05 && pose.legs !== 'fold' && pose.legs !== 'paddle') pose = { ...pose, h: pose.h * (1 - 0.05 * old), sag: (pose.sag ?? 0) + 0.9 * old, head: [pose.head[0], pose.head[1] + Math.round(old * 1.5)] };
@@ -152,6 +152,7 @@ export function stepBody(B, P, D, dt) {
   }
   if (B.swish) B.swish *= Math.max(0, 1 - dt * 4);
   // ---- dónde pisa cada pie (y la pata, con cinemática inversa) ----
+  const reach = typeof D.reach === 'function' ? D.reach(B) : D.reach;
   B.legs.forEach((L, i) => {
     const J = P.legs[i], top = J.front ? [shX + J.dx, shY + J.dy] : [hipX + J.dx, hipY + J.dy];
     let fx = L.x, fy = g(L.x) - L.lift;
@@ -171,7 +172,7 @@ export function stepBody(B, P, D, dt) {
     else if (pose.legs === 'leap') { fx = top[0] + (J.front ? 4 : -5); fy = top[1] + (J.a + J.b) * 0.7; }   // en el aire: las manos adelante, las patas atrás
     if (D.roll) { fx += Math.sin(B.br * 1.6 + i * 2.1) * 1.5; fy = Math.min(fy, top[1] + (J.a + J.b) * 0.8 + Math.cos(B.br * 1.6 + i * 2.1) * 1.4); }   // en el barro: patalea panza arriba
     if (D.scratch && i === 1 && !P.legs[i].front) { fx = shX - 1.5 + Math.sin(B.br * 9) * 0.9; fy = shY + 2 + Math.cos(B.br * 9) * 0.6; }   // se rasca: la pata de atrás al cuello, a sacudones
-    const rc = D.reach?.[i];
+    const rc = reach?.[i]; L.hand = rc?.[2] ?? null;                      // con un tercer número, la palma apunta hacia ese ángulo (un zarpazo)
     if (rc) { fx = rc[0]; fy = rc[1]; }                                  // la mano va a algo (la boca, la cabeza, el suelo adelante)
     L.fx = fx; L.fy = fy; L.top = top;
   });
@@ -208,15 +209,22 @@ function legPaint(B, P, L, J, near) {
   if (J.pillar) return pillar(P, L, J, near);
   const [hx, hy] = L.top, fx = L.fx, fy = L.fy, c = J.c, sw = L.air || L.lift > 0.2, C = P.col, col = near ? C.near ?? C.base : C.far;
   let wx, wy;                                                             // corvejón (atrás) o muñeca (adelante)
-  if (J.front) { const k = sw ? 0.75 : 0; wx = fx + c * 0.6 * k; wy = fy - c * (1 - 0.3 * k); }
+  if (L.hand != null) { wx = fx - Math.cos(L.hand) * c; wy = fy - Math.sin(L.hand) * c; }
+  else if (J.front) { const k = sw ? 0.75 : 0; wx = fx + c * 0.6 * k; wy = fy - c * (1 - 0.3 * k); }
   else { const k = sw ? 0.9 : 0.4; wx = fx - c * 0.45 * (0.6 + k * 0.5); wy = fy - c * 0.9; }
   const [kx, ky, ex, ey] = ik(hx, hy, wx, wy, J.a, J.b, J.front ? -1 : 1);
   const dfx = ex - wx, dfy = ey - wy;                                     // si no llegaba, la pata queda estirada
   const w = J.w ?? 2, w2 = J.w2 ?? 1, m = J.m ?? (J.front ? w * 1.35 : w * 1.75), sock = near ? C.sock ?? C.near ?? C.base : C.farSock ?? C.sock ?? C.far, dim = near ? 0 : -1;
+  if (L.hand != null && near && C.rim && w > 2) { const a = Math.cos(L.hand) * c, b = Math.sin(L.hand) * c; limb(kx, ky, ex, ey, w + 2, w2 + 2, C.rim, 0, false); limb(ex, ey, ex + a, ey + b, w2 + 2, w2 + 2, C.rim, 0, false); R(Math.round(ex + a - 2), Math.round(ey + b - 2), 5, 5, C.rim); }   // el brazo pasa por delante de la melena: su borde lo despega
   // el muslo (o la paleta) ancho arriba, que nace del cuerpo; se afina hasta la rodilla; la caña y el pie, finos
   limb(hx, hy, kx, ky, m, (m + w * 2) / 3, near ? C.limb ?? col : col, dim, near, near ? hy + 0.6 : -99);
   limb(kx, ky, ex, ey, w, w2, near ? C.limb2 ?? col : col, dim, near);
   limb(ex, ey, fx + dfx, fy + dfy - 1, w2, w2, sock, dim, false);
+  if (L.hand != null) {                                                    // la mano abierta, con las uñas afuera
+    const x = Math.round(ex + Math.cos(L.hand) * c - 1), y = Math.round(ey + Math.sin(L.hand) * c - 1), p = near ? C.paw ?? col : C.farPaw ?? col;
+    const n = w > 2 ? 3 : 2;
+    limb(ex, ey, x + 1, y + 1, w2, w2, sock, dim, false); R(x, y, n, n, p); if (n > 2) { px(x + 3, y, C.claw ?? p); px(x + 3, y + 2, C.claw ?? p); } return;
+  }
   const pw = J.paw ?? 2, X = Math.round(fx + dfx + (J.px ?? (J.front ? 0 : -1))), Y = Math.round(fy + dfy - 1);
   R(X, Y, pw, 1, near ? C.paw ?? col : C.farPaw ?? col);
   if (C.hoof && w2 > 1) R(X, Y - 1, Math.min(pw, 2), 1, near ? C.paw : C.farPaw ?? C.paw);
@@ -237,10 +245,11 @@ export function paintBody(B, P, ox, oy, extra) {
   const H = B.head;
   flesh(S, P.col, { spots: P.spots, fur: P.fur });
   flesh([[B.spine[3][0] - 1, B.spine[3][1], P.r[3] * 0.85], [B.nb[0], B.nb[1], P.neckR], [H[0], H[1], P.neckR * 0.9]], P.neckCol ? { ...P.col, ...P.neckCol, ...(P.neckCol.hackle && P.sex === 'M' ? { base: P.col.hackleC ?? P.col.base } : null) } : P.col, { fur: P.fur, u: 31 });
-  for (const i of near) legPaint(B, P, B.legs[i], P.legs[i], true);
+  for (const i of near) if (i !== B.strike) legPaint(B, P, B.legs[i], P.legs[i], true);
   if (front) tail(B, P);                                                  // durmiendo: la cola enroscada por delante
   extra?.over?.();
   P.head(B, P, H[0], H[1], B.ha);
+  if (B.strike != null) legPaint(B, P, B.legs[B.strike], P.legs[B.strike], true);   // la mano que pega va por delante de la cara
   origin(0, 0);
 }
 
@@ -256,7 +265,7 @@ function tail(B, P) {
 export function bodyKey(B) {
   let k = '' + Math.round(B.head[0] * 2) + ',' + Math.round(B.head[1] * 2) + ',' + Math.round(B.ha * 8) + ',' + Math.round(B.gape * 4) + '|';
   for (const [x, y] of B.spine) k += Math.round(x * 2) + ',' + Math.round(y * 2) + ';';
-  k += Math.round(B.breathe * 4) + '|';
+  k += Math.round(B.breathe * 4) + (B.strike != null ? 's' : '') + (B.flat ? 'f' : '') + '|';
   for (const L of B.legs) k += Math.round(L.fx) + ',' + Math.round(L.fy) + ';';
   for (const p of B.tail) k += Math.round(p.x) + ',' + Math.round(p.y) + ';';
   return k;
