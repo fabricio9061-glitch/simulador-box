@@ -177,7 +177,7 @@ export function drawGrass(ctx, grid, cam, vw, vh, now) {
   const span = z * CHUNK, S = z / 16, dp = ctx.getTransform().a || 1, snap = v => Math.round(v * dp) / dp;
   const x0 = Math.max(0, Math.floor((-cam.x - 4 * S) / span)), y0 = Math.max(0, Math.floor((-cam.y - 4 * S) / span));
   const x1 = Math.min(Math.ceil(grid.w / CHUNK) - 1, Math.floor((vw - cam.x + 4 * S) / span)), y1 = Math.min(Math.ceil(grid.h / CHUNK) - 1, Math.floor((vh - cam.y + UP * S) / span));
-  const every = cam.z >= 3.2 ? 110 : 240;
+  const every = cam.z >= 5 ? 170 : 280;
   if (chunkGrid !== grid) { chunks.clear(); chunkGrid = grid; }
   for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
     const k = cy * 1000 + cx;

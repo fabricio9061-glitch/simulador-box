@@ -1,5 +1,5 @@
 import { onCave, onRock } from './ground.js';
-import { takePondFish } from './pond-life.js';
+import { pondFishOf, takePondFish } from './pond-life.js';
 import { lakeAt } from './lakes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
@@ -39,17 +39,27 @@ export function fishSystem(grid, tick) {
   }
 }
 const hash01 = (i, tick) => ((i * 2654435761 + Math.floor(tick / TICKS_PER_DAY) * 40503) >>> 0) / 4294967296;
+// En el mundo sin vida del mar no viene nada: solo se pescan los que quien juega soltó, si andan cerca.
+let seen = { at: -1, list: [] };
+function seaFishBy(grid, L, i) {
+  if (!L) return 0;
+  if (seen.grid !== grid || seen.at !== grid.tickNow) seen = { grid, at: grid.tickNow, list: pondFishOf(grid, L).filter(c => (c.sz ?? 1) >= 0.5) };
+  const x = i % grid.w + 0.5, y = ((i / grid.w) | 0) + 0.5;
+  let n = 0; for (const c of seen.list) if (!c.gone && Math.abs(c.x - x) < 6 && Math.abs(c.y - y) < 6 && Math.hypot(c.x - x, c.y - y) < 6) n++;
+  return n;
+}
 // ¿Cuántos peces se pueden sacar de esta casilla? En un lago, los que le queden al lago (y que haya agua ahí).
 export function fishAt(grid, i) {
   const L = lakeAt(grid, i);
   if (L && !L.sea) return grid.lakeWet?.[i] ? Math.min(4, Math.floor(L.fish ?? 0)) : 0;
-  return grid.fish[i];
+  return grid.lifeless ? Math.min(grid.fish[i], seaFishBy(grid, L, i)) : grid.fish[i];
 }
 // Saca hasta k peces; devuelve cuántos sacó. Lo que se pesca en el mar baja la población de la costa.
 // opt: hasta dónde llega el anzuelo y qué pez devuelve (ai/fisher-mind.js).
 export function takeFish(grid, i, k, opt) {
   const L = lakeAt(grid, i);
   if (L && !L.sea) return takePondFish(grid, L, i % grid.w + 0.5, ((i / grid.w) | 0) + 0.5, 'pescado', Math.min(k, Math.floor(L.fish ?? 0)), opt);   // uno de los peces de verdad del lago
+  if (grid.lifeless) return L ? takePondFish(grid, L, i % grid.w + 0.5, ((i / grid.w) | 0) + 0.5, 'pescado', Math.min(k, fishAt(grid, i))) : 0;
   const n = Math.min(k, grid.fish[i]); grid.fish[i] -= n;
   if (n && L?.sea) takePondFish(grid, L, i % grid.w + 0.5, ((i / grid.w) | 0) + 0.5, 'pescado', 1);   // si había uno de verdad cerca, es ese
   if (n && grid.critterState && (FISH_MAX[grid.map.bio[i]] ?? 0) > 0) grid.critterState.seaFish = Math.max(0, seaFish(grid) - n * 0.0008);

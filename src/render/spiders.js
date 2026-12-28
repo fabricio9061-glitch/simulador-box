@@ -15,6 +15,19 @@ const home = b => (b.s === 'court' || b.s === 'duel' ? b.cw : b.web);
 let have = new Set();
 // ¿La dibuja su tela?
 export const withWeb = b => b.k === 'spider' && b.net == null && ON.has(b.s) && have.has(home(b));
+// Quiénes hay en cada tela: se reparten una vez por cuadro. Recorrer los mil bichos de la isla para cada tela a la vista tardaba.
+let homes = new Map(), homesAt = -1, homesOf = null;
+function living(grid, q, now) {
+  if (homesAt !== now || homesOf !== grid) {
+    homes = new Map(); homesAt = now; homesOf = grid;
+    for (const b of grid.bugs ?? []) {
+      if (b.gone) continue;
+      const id = b.wrap && b.net != null ? b.net : withWeb(b) ? home(b) : null; if (id == null) continue;
+      const l = homes.get(id); if (l) l.push(b); else homes.set(id, [b]);
+    }
+  }
+  return homes.get(q.id) ?? [];
+}
 export function webItems(grid, cam, vw, vh, list) {
   const t = TILE * cam.z; have = new Set();
   for (const q of grid.webs ?? []) {
@@ -91,8 +104,7 @@ export function drawWeb(ctx, cam, grid, q, now, picked) {
     for (let r = 3; r < 7 + k % 3; r++) ctx.fillRect(Math.round(X + Math.cos(a) * r * u), Math.round(Y + Math.sin(a) * r * u), Math.ceil(u), Math.ceil(u));
   }
   if (q.sac) stamp(sacFrame(), q.sac.dx, q.sac.dz, u * 0.95);
-  for (const b of grid.bugs ?? []) {
-    if (b.gone) continue;
+  for (const b of living(grid, q, now)) {
     owns('bug', b);
     if (b.wrap && b.net === q.id) { stamp(packetFrame(b.k !== 'fly'), b.x - q.x, b.z - q.z, u * 0.8); continue; }
     if (!withWeb(b) || home(b) !== q.id) continue;

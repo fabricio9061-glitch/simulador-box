@@ -5,7 +5,6 @@
 import { HDPAL } from './critter-art.js';
 import { rgba } from './rig.js?v=495';
 import { lightAndOutline } from './pixel-light.js?v=495';
-import { late } from '../core/budget.js?v=495';
 
 export const C = HDPAL;
 export const TAU = Math.PI * 2, PI = Math.PI;
@@ -133,7 +132,7 @@ export function fan(bx0, by0, bx1, by1, tx, ty, cols) {
 const INK = rgba('#20161a'), PICK = rgba('#f2c94c');
 export function bake(s, key, w, h, paint, rim = null) {
   const ink = s.pick ? PICK : rim ? rgba(rim) : INK;
-  if (s.out && s.ink === ink && (s.key === key || s.t - s.bt < 1 / (s.fps ?? 30) || (s.t - s.bt < 0.1 && late(9)))) return s.out;   // si este cuadro ya viene cargado, sigue un momento con la misma pose
+  if (s.out && s.ink === ink && (s.key === key || s.t - s.bt < 0.9 / (s.fps ?? 30))) return s.out;   // los turnos los reparte pose.js
   s.key = key; s.bt = s.t; s.ink = ink;
   const zoom = s.zoom ?? 1; w *= zoom; h *= zoom;
   FW = w; FH = h; shear = 0; OX = OY = 0; Z = zoom;
@@ -148,13 +147,14 @@ export function bake(s, key, w, h, paint, rim = null) {
   const pix = s.pix;
   pix.fill(0);
   // luz de borde y contorno del color de cada parte (pixel-light.js); la elegida, con el borde amarillo
-  lightAndOutline(pix, ow, w, h, (i, j) => buf[j * BW + i], s.pick ? PICK : s.soft === 'deep' ? -2 : s.soft ? -1 : 0);   // soft: bajo el agua, sin contorno; 'deep': entero hundido, tampoco le da el sol en el borde
+  lightAndOutline(pix, ow, w, h, buf, BW, s.pick ? PICK : s.soft === 'deep' ? -2 : s.soft ? -1 : 0);   // soft: bajo el agua, sin contorno; 'deep': entero hundido, tampoco le da el sol en el borde
   s.out.getContext('2d').putImageData(s.img, 0, 0);
   return s.out;
 }
 
 // ---- cada criatura: dónde estaba, cuánto se movió y sus relojes ----
 const ST = new WeakMap();
+export const recall = c => ST.get(c);
 export function motion(c, x, y, z, t) {
   let s = ST.get(c);
   if (!s) ST.set(c, s = { x, y, z, t, v: 0, vx: 0, vz: 0, ax: 0, dist: 0, step: 0, dt: 0, q: Math.random(), ph: Math.random(), wing: Math.random(), tt: 0, tw: 0, tl: [0, 0, 0, 0, 0, 0], key: '', out: null });

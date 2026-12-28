@@ -137,6 +137,7 @@ function tuckIn(grid, kids) {
 const SUNK = 1.5;
 // ¿Puede verse? Con lugar de sobra para el más grande, el que vuela alto y el que tiene al lado. A los que no, ni se los calcula.
 const inSight = (cam, t, vw, vh, x, y, z) => { const X = cam.x + x * t, Y = cam.y + y * t, m = 60 + 4 * t; return X > -m && X < vw + m && Y < vh + m && Y - z * t > -m; };
+let spreadAt = 0, spreadOf = null;
 function spreadStill(grid, list, timeMs, cam, vw, vh) {
   const still = [], broods = new Map(), t = TILE * cam.z;
   for (const c of list) {
@@ -199,11 +200,11 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
   const far = cam.z < HD_Z * 0.8, t = TILE * cam.z, SB = t / 16 * BODY * (far ? FAR : 1);
   let S = SB;   // mismo tamaño de píxel que aldeanos y animales
   PX = Math.max(1, S);
-  RIG.fps = far ? 8 : S >= 1.5 ? 30 : 15; RIG.tick = grid.tickNow ?? 0;
+  RIG.fps = far ? 8 : cam.z >= 5 ? 24 : 15; RIG.tick = grid.tickNow ?? 0;
   const k = 1 - Math.exp(-dt / 70);
   ctx.imageSmoothingEnabled = false;
   if (layer === 'ground') pickShown(grid, list, cam, vw, vh);
-  if (layer === 'ground') spreadStill(grid, list, timeMs, cam, vw, vh);     // los que duermen o descansan juntos, uno al lado del otro
+  if (layer === 'ground' && (timeMs - spreadAt > 90 || timeMs < spreadAt || spreadOf !== grid)) { spreadAt = timeMs; spreadOf = grid; spreadStill(grid, list, timeMs, cam, vw, vh); }   // los que duermen o descansan juntos, uno al lado del otro (una vez por paso del mundo alcanza: se acomodan de a poco)
   if (layer === 'ground' && !far) for (const c of list) if (c.k === 'ring') drawRing(ctx, c, cam, t, S, timeMs);
   if (layer === 'air' && !far) drawBirdNests(ctx, grid, cam, vw, vh, false, nestMid, hosted);   // nidos (antes que los pájaros)
   if (layer === 'ground' && !far) drawShoreMarks(ctx, grid, cam, t, S, vw, vh, timeMs);

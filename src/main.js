@@ -119,7 +119,8 @@ import { mindOfC, sightC, hearC, sensesOf, lifeStats, dozing } from './world/cri
 import { mindOf, traitWords, memorySummary, sightOf, hearRange, hunter } from './ai/mind.js';
 import { TICKS_PER_DAY } from './core/time.js';
 import { Pace, PACES, MAX_SPEED } from './core/pace.js?v=495';
-import { startFrame } from './core/budget.js?v=495';
+import { startFrame, endFrame } from './core/budget.js?v=495';
+import { startPoses, poseLoad } from './render/pose.js?v=495';
 import { Slices, SliceClock, LAST } from './core/slices.js?v=495';
 import { makeRng, hash } from './core/rng.js';
 import { generateTerrain, classify, brush, RAD_PAINTED } from './world/terrain.js';
@@ -257,13 +258,13 @@ import * as feats from './core/achievements.js?v=495';
 import { medal } from './ui/medals.js?v=495';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 493;
+export const VERSION = 495;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
 
 // Estado del juego. La simulación (world, grid, clock) no toca el canvas.
-const params = { seed: 2026, sea: 0.45, shape: 0.25, size: 1, start: 'god', fauna: 1, id: null, name: '' };   // id y name: qué mundo guardado es
+const params = { seed: 2026, sea: 0.45, shape: 0.25, size: 1, start: 'god', fauna: 1, lifeless: false, id: null, name: '' };   // id y name: qué mundo guardado es; lifeless: el mundo sin vida (world/lifeless.js)
 const clock = new SliceClock();
 let treeLayer = null;                                    // los árboles vistos de lejos (render/plants-far.js)
 const cam = new Camera();
@@ -279,7 +280,7 @@ function regenerate() {
   slices.drop();
   treesDrawn = -1;
   map = generateTerrain(params);
-  world = new World(); grid = new Grid(map); initFish(grid); initOres(grid); for (const v of grid.volcanoes) clearCone(grid, v.x, v.y); initCaves(grid); tidyGround(grid, world); plantTrees(grid, false); spaceBushes(grid); raiseHeights(grid, params.sea); layCoal(grid); syncGround(map, params.sea, grid); initFlowers(grid); bareRock(grid); initHarvest(grid); spaceFlowers(grid, canFlower); sowSunflowers(grid); initHives(grid); initAnthills(grid); rng = makeRng(params.seed * 7919 + 1);
+  world = new World(); grid = new Grid(map); grid.lifeless = !!params.lifeless; initFish(grid); initOres(grid); for (const v of grid.volcanoes) clearCone(grid, v.x, v.y); initCaves(grid); tidyGround(grid, world); plantTrees(grid, false); spaceBushes(grid); raiseHeights(grid, params.sea); layCoal(grid); syncGround(map, params.sea, grid); initFlowers(grid); bareRock(grid); initHarvest(grid); spaceFlowers(grid, canFlower); sowSunflowers(grid); if (grid.lifeless) { grid.hives = []; grid.anthills = []; } else { initHives(grid); initAnthills(grid); } rng = makeRng(params.seed * 7919 + 1);
   stats = { deaths: {}, births: {}, history: [] }; selected = null;
   village = params.start === 'god' ? null : foundVillage(world, grid, rng, params.start !== 'village');   // modo Dios: nadie, hasta que invoques
   if (village) { foundRivals(world, grid, rng, village, 2); territorySystem(grid, village, 0, true); paintFactions(world, village); }
@@ -287,11 +288,13 @@ function regenerate() {
   noOverlap(grid, world);                                             // y nada encimado con nada (no-overlap.js)
   seenLog = null; openHistory(stats, world, grid, village, clock.tick);
   tools?.refresh(); tools?.hideCats(params.start === 'god' ? ['build'] : []);
-  populate(); offWalls(grid, world, (grid.critters ?? []).filter(onFoot));
+  if (grid.lifeless) params.moose = params.lion = 1; else populate();
+  offWalls(grid, world, (grid.critters ?? []).filter(onFoot));
   showStats(); fitView();
 }
 function welcome() {
-  if (params.start === 'god') setTimeout(() => toast(`Un mundo salvaje, sin humanos. En Vida → Aldeano, ${matchMedia('(pointer:coarse)').matches ? 'tocá' : 'hacé clic en'} el mapa para crear al primero`, 7000), 600);
+  if (params.lifeless) setTimeout(() => toast('Un mundo sin vida: solo terreno, agua y plantas. En Vida elegís a quién soltar, y nadie más llega por su cuenta', 7000), 600);
+  else if (params.start === 'god') setTimeout(() => toast(`Un mundo salvaje, sin humanos. En Vida → Aldeano, ${matchMedia('(pointer:coarse)').matches ? 'tocá' : 'hacé clic en'} el mapa para crear al primero`, 7000), 600);
   else if (params.start !== 'village') setTimeout(() => toast('Desde cero: una pareja y un campamento. Trazá chozas y una granja; solo nacen hijos si sobra una cama, y en Vida → Aldeano sumás gente', 7000), 600);
 }
 // Manadas de vacas en praderas y sabanas; pocas manadas de lobos en bosques y colinas.
@@ -1044,7 +1047,7 @@ function paintWorld() {
   const ctx = gpuOn ? gpu : ctx2d, top = fx || gpuOn ? topCtx : ctx;   // quién pinta los sprites; y encima de todo, los carteles
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = false;
-  const now = paintedAt = performance.now();
+  const now = paintedAt = performance.now(); startPoses(now);
   grid.speed = clock.speed; grid.tickAlpha = clock.now - (grid.tickNow ?? clock.tick); grid.midStep = clock.mid;                          // para dibujar lo que nada entre un paso y el siguiente
   syncWater(map, params.sea, grid);
   drawOpenWater(ctx, cam, now, vw, vh);
@@ -1549,9 +1552,9 @@ function frame(now) {
   const t0 = performance.now();
   simming = true;
   const plan = pace.plan(clock.speed), runs = clock.speed > 0 && !menu.isOpen; let done = 0;
-  if (clock.speed <= 3) {                                                // un pedazo del paso por cuadro: así ninguno tarda más que los otros
+  if (clock.speed < MAX_SPEED) {                                                // un pedazo del paso por cuadro: así ninguno tarda más que los otros
     if (!clock.speed || (menu.isOpen && !(menu.atHome && wild))) slices.finish();
-    else { done = slices.run(ticks, step, !!held || !!grid.tornados?.length, heed); pace.ran(t0, performance.now() - t0, done, plan); }
+    else { done = slices.run(ticks, step, !!held || !!grid.tornados?.length, heed, clock.speed > 3 ? pace.room() : 0); pace.ran(t0, performance.now() - t0, done, plan); }
   } else if (slices.finish(), clock.lag = clock.queue = 0, plan.duty === 1 || pace.mayRun(t0)) { while (done < ticks) { clock.step(); simulate(); done++; if (heed() || performance.now() - t0 > plan.ms) break; } pace.ran(t0, performance.now() - t0, done, plan); }
   simming = false; const simMs = performance.now() - t0; let drawMs = 0;
   if (runs) pace.measure(t0);
@@ -1566,7 +1569,7 @@ function frame(now) {
   if (held) holdStep(step);
   if (!runs || pace.mayDraw(t0, plan, !!held || panKeys.size > 0 || now - usedAt < 400)) { const d0 = performance.now(); draw(); drawMs = performance.now() - d0; pace.drew(t0, drawMs); }
   sound.update({ world, grid, map, clock, village, cam, vw: viewW, vh: viewH, selected, thing, menu: menu.isOpen, home: menu.atHome });
-  meter.frame(now, simMs, drawMs, performance.now() - w0);
+  const work = performance.now() - w0; if (runs) endFrame(work); meter.frame(now, simMs, drawMs, work);
 }
 
 // ---- entrada ----
@@ -2605,10 +2608,10 @@ async function saveGame(kind = 'manual', closing = false) {
 function loadGame(data, quiet = false) {
   try {
     const s = deserialize(data, World); slices.drop();
-    Object.assign(params, { fauna: 1, id: null, name: '' }, s.params);
+    Object.assign(params, { fauna: 1, lifeless: false, id: null, name: '' }, s.params);
     params.id ??= worlds.newId(); params.name ||= worlds.nameFor(params.seed);
     map = s.map; classify(map, params.sea);
-    grid = new Grid(map); s.applyGrid(grid);
+    grid = new Grid(map); s.applyGrid(grid); grid.lifeless = !!params.lifeless;
     world = s.world; clock.tick = s.tick; stats = s.stats; village = s.village;  selected = null; thing = null; treesDrawn = -1;
     grid._cw = world;                                                         // para saber dónde están las casas: antes de la frontera, o al abrir quedan todas afuera de la zona
     if (village) { setRealms(village); freeStrangers(world, village, clock.tick); roundPens(world, grid, [village, ...(village.rivals ?? [])]); territorySystem(grid, village, clock.tick, true); paintFactions(world, village); }
@@ -2711,12 +2714,15 @@ function applySetting(k) {
 }
 // El contador de FPS y la medición (ui/meter.js). begin() deja todo quieto para medir y devuelve cómo volver a lo de antes.
 const pixel = new Uint8Array(4); let drop1 = null;
-const meter = buildMeter($('meter'), $('fps'), {
-  version: VERSION, tick: () => clock.tick, cap: () => settings.fps, speed: v => tools.setSpeed(v), draw: () => { startFrame(); draw(); },
+const drawn = {
   settle() {                                                              // espera a que la placa termine: le pide un píxel. El lienzo 2D se copia a otro, porque leerlo lo dejaría lento para siempre
     if (gpuOn || shadersOn) { const gl = shaders.gl; gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); return; }
     drop1 ??= new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true }); drop1.drawImage(cv, 0, 0, 1, 1, 0, 0, 1, 1); drop1.getImageData(0, 0, 1, 1);
   },
+};
+const meter = buildMeter($('meter'), $('fps'), {
+  settle: drawn.settle,
+  version: VERSION, tick: () => clock.tick, cap: () => settings.fps, speed: v => tools.setSpeed(v), draw: () => { startFrame(); draw(); },
   view(kind) {
     if (kind === 'far') { fitView(); return; }
     const [cx, cy] = village?.center ?? [map.W / 2, map.H / 2], z = kind === 'near' ? 6 : 3;
@@ -2751,7 +2757,7 @@ const menu = buildMenu($('menu'), {
   meter: { run: kind => { menu.close(); meter.run(kind); }, last: () => meter.result(), get saved() { return meter.saved; } },
   onSetting: applySetting, onLang: setLang, onVolume: () => sound.volumes(), onResume: () => menu.close(), onSave: () => saveGame(), onExport: exportGame, onImport: () => $('importFile').click(),
   onRestore: () => openWorld(params.id, 'manual'), onOpen: id => openWorld(id),
-  onCreate: d => later(() => { Object.assign(params, d, { id: worlds.newId() }); clock.tick = TICKS_PER_DAY * 0.25; regenerate(); play(); welcome(); saveGame('auto'); }),
+  onCreate: d => later(() => { Object.assign(params, d, { lifeless: d.start === 'empty', start: d.start === 'empty' ? 'god' : d.start, id: worlds.newId() }); clock.tick = TICKS_PER_DAY * 0.25; regenerate(); play(); welcome(); saveGame('auto'); }),
   onDelete: async id => { if (worldReady === id) worldReady = null; await worlds.remove(id); },
   onExit: async () => { if (await saveGame('auto')) openHome(); else toast(`No se pudo guardar en ${PLACE}. Descargá una copia antes de salir`, 5000); },
   onRename: name => { params.name = name; worlds.rename(params.id, name); },
@@ -2812,33 +2818,49 @@ function toggleShaders() {
   if (!setShaders(on)) { toast('Este dispositivo no puede usar shaders'); return; }
   pref(on ? '1' : '0'); slowPref(false); toast(on ? 'Shaders prendidos' : 'Shaders apagados');
 }
-// Cuida que el juego ande fluido: si va a menos de 45 cuadros por segundo, prueba de a una cosa (dibujar con menos
+// Cuida que el juego ande fluido: si va a menos de 50 cuadros por segundo, prueba de a una cosa (dibujar con menos
 // píxeles, apagar los shaders si la persona no los eligió) y la deja solo si sirvió. Si nada sirve (el teléfono en ahorro
 // de batería va a 30 por más que se dibuje menos), deja todo como estaba y no insiste.
+// Pasar los sprites de la placa al lienzo 2D no es un paso más: entre una medición y la otra el mundo cambia, a veces parecía que servía
+// y el juego quedaba sin la placa, a la mitad de velocidad (le pasó al dueño en su PC). Eso lo decide solo softwareGl().
 let steps = null;
-function qualitySteps() {
+function qualitySteps(avg) {
   const real = window.devicePixelRatio || 1, res = v => ({ on: () => { const old = maxRes; maxRes = v; resize(); return () => { maxRes = old; resize(); }; } }), out = [];
   if (Math.min(real, maxRes) > 1.5) out.push(res(1.5));
-  if (shadersOn && pref() !== '1') out.push({ shaders: true, on: () => { setShaders(false); return () => setShaders(true); } });
-  if (gpuOn && !spritesPref) out.push({ on: () => { setGpu(false); return () => setGpu(true); } });
   if (Math.min(real, maxRes) > 1) out.push(res(1));
+  if (shadersOn && pref() !== '1') out.push({ shaders: true, on: () => { setShaders(false); return () => setShaders(true); } });
+  if (gpuOn && !spritesPref) out[avg > 50 ? 'unshift' : 'push']({ on: () => { if (softwareGl()) { setGpu(false); if (pref() !== '1') setShaders(false); noBoard(); } return null; } });
   return out;
 }
+// Algunos navegadores (Brave) esconden el nombre de la placa, así que no se sabe si es de verdad o si la imitan con el procesador porque la aceleración
+// está apagada. Se prueba: el mismo momento dibujado de las dos maneras, intercalado y esperando a que termine. Todo en un solo cuadro, no se llega a ver.
+function softwareGl() {
+  const time = on => { setGpu(on); const a = performance.now(); draw(); drawn.settle(); return performance.now() - a; }, best = { true: [], false: [] };
+  time(false); const first = time(true);
+  const times = first > 100 ? 2 : 4;                     // si va lentísimo, menos veces: que no se note el parate
+  for (let i = 0; i < times; i++) for (const on of [true, false]) best[on].push(time(on));
+  setGpu(true); draw();
+  const mid = l => l.sort((a, b) => a - b)[l.length >> 2];
+  return mid(best.true) > 30 && mid(best.false) < mid(best.true) * 0.75;
+}
+let boardTold = false;
+function noBoard() { if (boardTold || spritesPref) return; boardTold = true; toast('El navegador no está usando la placa de video y por eso el juego va lento. Prendé la «aceleración por hardware» en su configuración.', 12000); }
 function watchSpeed(dt) {
   if (shadersOn && !shaders.ok) setShaders(false);              // el navegador soltó la placa de video
-  if (!speedWatch || meter.busy || dt > 250 || clock.speed > 3 || !viewW) return;   // a x10 lo que pesa es la simulación, no el dibujo
+  if (!speedWatch || meter.busy || dt > 1500 || clock.speed > 3 || !viewW) return;   // a x10 lo que pesa es la simulación, no el dibujo
   const w = speedWatch;
   if (w.skip > 0) { w.skip--; return; }                         // los primeros cuadros después de un cambio no cuentan
   w.sum += dt;
-  if (++w.n < 60) return;
+  if (++w.n < 60 && w.sum < 4000) return;                       // si va lentísimo no se esperan 60 cuadros
   const avg = w.sum / w.n; w.sum = w.n = 0;
   if (w.undo) {                                                 // ¿sirvió lo último que se probó?
     if (avg > w.was * 0.88) w.undo();
     else if (w.step.shaders) { pref('0'); slowPref(true); toast('Apagué los shaders porque el juego iba lento. Se prenden en Opciones → Gráficos.', 5000); }
     w.undo = null; w.skip = 20; return;
   }
-  if (avg < (settings.fps === 30 ? 44 : 22)) return;
-  steps ??= qualitySteps();
+  if (avg < (settings.fps === 30 ? 44 : 20)) return;
+  if (!gpuOn) noBoard();                                       // va lento y no hay placa que ayude
+  steps ??= qualitySteps(avg);
   w.step = steps.shift();
   if (!w.step) { speedWatch = null; return; }
   if (w.step.shaders && (!shadersOn || pref() === '1')) return;   // ya están apagados, o los eligió la persona
@@ -2879,7 +2901,7 @@ async function start(saved) {
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 // Para pruebas automáticas: acceso al estado y un atajo para simular rápido.
-window.__sb = { pick: (x, y, touch) => pickAt(x, y, touch), snapshot: () => toText(snapshot()), load: s => loadGame(JSON.parse(s), true), overlaps: () => overlaps(grid, world), god: (id, x, y) => (slices.finish(), id === 'sun' ? toggleSun(grid, clock.tick) : id === 'rain' ? toggleRain(grid) : id === 'balance' ? tipBalance(world, grid, rng, x, y, clock.speed) : id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : POUR_TOOLS.has(id) ? pour(grid, id, x, y, clock.tick, rng) : id === 'quake' ? startQuake(world, grid, x, y, clock.tick, rng) : BOMB_TOOLS.has(id) ? drop(grid, id, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => { startFrame(); draw(); }, get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { slices.finish(); for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => { slices.finish(); return summonVillager(x, y); }, params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind, params.sea); terrainDirty = true; } };
+window.__sb = { poses: poseLoad, pick: (x, y, touch) => pickAt(x, y, touch), snapshot: () => toText(snapshot()), load: s => loadGame(JSON.parse(s), true), overlaps: () => overlaps(grid, world), god: (id, x, y) => (slices.finish(), id === 'sun' ? toggleSun(grid, clock.tick) : id === 'rain' ? toggleRain(grid) : id === 'balance' ? tipBalance(world, grid, rng, x, y, clock.speed) : id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : POUR_TOOLS.has(id) ? pour(grid, id, x, y, clock.tick, rng) : id === 'quake' ? startQuake(world, grid, x, y, clock.tick, rng) : BOMB_TOOLS.has(id) ? drop(grid, id, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => { startFrame(); draw(); }, get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { slices.finish(); for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => { slices.finish(); return summonVillager(x, y); }, params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind, params.sea); terrainDirty = true; } };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics

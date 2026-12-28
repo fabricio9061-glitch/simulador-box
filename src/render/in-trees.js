@@ -113,10 +113,10 @@ const BODY = { owl: [3, 6, 0], eagle: [4, 6.5, 0], heron: [3.5, 7, 0], swallow: 
 // Busca quién va en cada árbol y suma a la lista de dibujo un grupo por árbol, justo después de él.
 // boas: las que están en su rama o llegando, [quién, x, y, altura, ya acomodada]. Las dibuja entity-render.js entre la rama y las hojas:
 // devuelve, de cada una, en qué orden va y con qué árbol se mece.
-export function treeGuests(grid, cam, vw, vh, list, boas = []) {
+export function treeGuests(grid, cam, vw, vh, fixed, list, boas = []) {
   const riding = new Map();
   CRITTERS.hosted.clear();
-  const trees = new Map(); for (const it of list) if (typeof it === 'object' && it.k && !it.stump && !it.snag) trees.set(Math.floor(it.y) * grid.w + it.x, it);
+  const trees = new Map(); for (const it of fixed) if (it.k && !it.stump && !it.snag) trees.set(Math.floor(it.y) * grid.w + it.x, it);
   if (!trees.size) return riding;
   const t = TILE * cam.z, seen = (X, Y) => { const x = cam.x + X * t, y = cam.y + Y * t; return x > -2 * t && y > -2 * t && x < vw + 2 * t && y < vh + 2 * t; }, groups = new Map();
   // La copa que se ve en esos puntos: la del árbol de más adelante que tape a más de un tercio.
