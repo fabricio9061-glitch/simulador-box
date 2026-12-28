@@ -119,6 +119,7 @@ import { mindOf, traitWords, memorySummary, sightOf, hearRange, hunter } from '.
 import { TICKS_PER_DAY } from './core/time.js';
 import { Pace, PACES, MAX_SPEED } from './core/pace.js?v=493';
 import { startFrame } from './core/budget.js?v=493';
+import { startPoses, poses } from './render/pose.js?v=493';
 import { Slices, SliceClock, LAST } from './core/slices.js?v=493';
 import { makeRng, hash } from './core/rng.js';
 import { generateTerrain, classify, brush, RAD_PAINTED } from './world/terrain.js';
@@ -1040,7 +1041,7 @@ function paintWorld() {
   const ctx = gpuOn ? gpu : ctx2d, top = fx || gpuOn ? topCtx : ctx;   // quién pinta los sprites; y encima de todo, los carteles
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = false;
-  const now = paintedAt = performance.now();
+  const now = paintedAt = performance.now(); startPoses(now);
   grid.speed = clock.speed; grid.tickAlpha = clock.now - (grid.tickNow ?? clock.tick); grid.midStep = clock.mid;                          // para dibujar lo que nada entre un paso y el siguiente
   syncWater(map, params.sea, grid);
   drawOpenWater(ctx, cam, now, vw, vh);

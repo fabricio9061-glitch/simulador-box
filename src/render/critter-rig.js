@@ -8,7 +8,8 @@
 // · la cabeza mira alrededor, parpadean, respiran, se rascan, se acicalan, y cada una con sus propios tiempos al azar:
 //   nunca hay dos que hagan lo mismo a la vez.
 // critterRig(c, x, y, z, ms) da el cuadro de la criatura (un lienzo con su borde) y dónde apoyarlo; putRig lo dibuja.
-import { motion } from './rig-kit.js?v=493';
+import { motion, recall } from './rig-kit.js?v=493';
+import { holdPose } from './pose.js?v=493';
 import { charred } from './burning.js?v=493';
 import { marked } from './marks.js?v=493';
 import { monkeyBody } from './primate.js?v=493';
@@ -46,7 +47,9 @@ export const rigged = c => !!DRAW[c.k];
 export function critterRig(c, x, y, z, timeMs, o) {
   const f = DRAW[c.k];
   if (!f) return null;
-  const t = timeMs / 1000, s = motion(c, x, y, z, t);
+  const t = timeMs / 1000, was = recall(c), fps = o?.fps ?? 30;
+  if (was && holdPose(was, t, fps, `${o?.pick === c}|${o?.zoom ?? 1}`)) return was.held;
+  const s = motion(c, x, y, z, t);
   if (o?.size && PACED.has(c.k)) s.step /= o.size * (c.young ? KID[c.k] ?? 1 : 1);   // un animal dibujado más chico da más pasos para el mismo camino: si no, los pies patinan
   s.fps = o?.fps ?? 30; s.pick = o?.pick === c; s.zoom = o?.zoom ?? 1;
   // en qué está su atención (lo que vio u oyó, critter-mind.js): adelante o atrás, según hacia dónde mira el dibujo
@@ -55,7 +58,7 @@ export function critterRig(c, x, y, z, timeMs, o) {
   // lo que muestra el cuerpo (ai/body.js): dudando, duro de miedo u olfateando
   s.mood = c.pose && (tick == null || tick < c.pose.until) ? c.pose.k : null;
   if (s.mood === 'freeze') s.att = { behind: false };                     // de frente a lo que lo asusta
-  return f(c, s, t, o);
+  return s.held = f(c, s, t, o);
 }
 
 // Lo de abajo del agua: las últimas `cut` filas del cuadro, apagadas, y más cuanto más hondo.
