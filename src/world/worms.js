@@ -6,9 +6,10 @@
 // · Con la tierra seca o helada baja al fondo y espera. Cuando llueve de noche sale entera y se va a otro lado.
 // · Cada una es macho y hembra a la vez. Dos vecinas se juntan arriba sin soltar cada una su galería; después las dos dejan sus capullos,
 //   con forma de limón, en una camarita al lado de la suya.
+// · Del encuentro guarda esperma por meses: sigue dejando capullos sin volver a juntarse (hasta ocho meses; en.wikipedia.org/wiki/Lumbricus_terrestris).
 // · La mitad de lo que come el topo de nariz estrellada son gusanos de este tipo.
 // Decisiones del juego: la vida entera va en unos doce días, y donde hay muchas juntas no se reproducen: la comida no alcanza.
-import { hourOf } from '../core/calendar.js?v=515';
+import { hourOf } from '../core/calendar.js?v=517';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die, mindOfC, scared } from './critter-mind.js';
@@ -20,6 +21,7 @@ import { B } from './biomes.js';
 
 const DAY = TICKS_PER_DAY, GROW = 1.6;                                    // días para hacerse grande comiendo bien
 const START = 170, MANY = 5, NEAR = 5;                                    // cuántas al empezar una isla; con cuántas vecinas (a NEAR casillas) ya no ponen
+const KEEP = 4 * DAY;                                                     // cuánto le dura el esperma que guardó (la vida entera va en unos doce días)
 const GO = { peek: 0.005, crawl: 0.0042, duck: 0.05, dig: 0.0015 };
 const night = h => h >= 19.5 || h < 7;
 const r2 = v => (v == null ? undefined : Math.round(v * 100) / 100);
@@ -96,6 +98,10 @@ export function wormStep(grid, rng, b, tick) {
   if (wet && rng() < 0.05 + m.curious * 0.12) {                           // llueve: la tierra mojada la deja irse lejos sin secarse
     const p = place(grid, rng, b, tick, 3, 7); if (p) { b.s = 'roam'; b.to = p; b.t = 2600; tallyMove(grid, 'lombrizLluvia'); return; }
   }
+  if (b.g >= 1 && !b.clutch && b.seed && tick > (b.nextLay ?? 0) && pals < MANY && (b.vf ?? 1) > 0.6) {   // todavía guarda esperma del último encuentro: pone otra vez
+    if (tick < b.seed.until) { b.clutch = { at: tick + Math.floor((0.12 + rng() * 0.2) * DAY), par: b.seed.par }; b.nextLay = tick + Math.floor((0.9 + rng() * 0.6) * DAY); tallyMove(grid, 'lombrizGuarda'); return; }
+    b.seed = null;
+  }
   if (b.g >= 1 && !b.clutch && tick > (b.nextLay ?? 0) && pals < MANY && (b.vf ?? 1) > 0.5) {   // una vecina que también quiera: se encuentran arriba, a mitad de camino
     const o = around(grid, b.x, b.y, 1.9, tick).find(o => o !== b && free(o) && !o.clutch && tick > (o.nextLay ?? 0) && (o.vf ?? 1) > 0.4);
     if (o) { const mx = (b.hx + o.hx) / 2, my = (b.hy + o.hy) / 2; for (const [q, p] of [[b, o], [o, b]]) { q.s = 'mate'; q.pal = p; q.to = [mx + (q === b ? -0.05 : 0.05) * (b.hx <= o.hx ? 1 : -1), my]; q.t = 0; q.leaf = false; } return; }
@@ -140,7 +146,7 @@ function mating(grid, rng, b, tick) {
   b.face = o.x >= b.x ? 1 : -1; if (++b.t < 420) return;
   if (o.t < 420) return;
   const gene = q => (q.mi ? { e: q.e, mi: q.mi, gen: q.gen ?? 0 } : null);
-  for (const [q, p] of [[b, o], [o, b]]) { q.clutch = { at: tick + Math.floor((0.12 + rng() * 0.2) * DAY), par: [gene(q), gene(p)].filter(Boolean) }; q.s = 'back'; q.nextLay = tick + Math.floor((0.7 + rng() * 0.5) * DAY); }
+  for (const [q, p] of [[b, o], [o, b]]) { q.clutch = { at: tick + Math.floor((0.12 + rng() * 0.2) * DAY), par: [gene(q), gene(p)].filter(Boolean) }; q.seed = { par: q.clutch.par, until: tick + KEEP }; q.s = 'back'; q.nextLay = tick + Math.floor((0.7 + rng() * 0.5) * DAY); }
   b.pal = o.pal = null; tallyMove(grid, 'lombrizPareja');
 }
 function cocoon(grid, rng, b, tick) {
@@ -171,7 +177,7 @@ export function releaseWorms(grid, x, y, tick, rng = Math.random) {
   let n = 0; for (let k = 0; k < 20 && n < 4; k++) { const X = x + 0.5 + (rng() - 0.5) * 1.6, Y = y + 0.5 + (rng() - 0.5) * 1.2; if (grid.inside(Math.floor(X), Math.floor(Y)) && grid.passable(Math.floor(X), Math.floor(Y))) { n++; (grid.bugs ??= []).push(newWorm(X, Y, tick, rng, { g: 1, young: false, s: 'roam', to: [X + (rng() - 0.5) * 0.6, Y + (rng() - 0.5) * 0.4], t: 400, born: tick - 2 * DAY })); } }
   return !n ? 'Ahí no se pueden meter en la tierra' : moist(grid, x + 0.5, y + 0.5) ? 'Soltaste lombrices: se meten en la tierra y de noche asoman a buscar hojas' : 'Soltaste lombrices, pero ahí la tierra es muy seca o muy fría: van al fondo a esperar';
 }
-export const packWorm = b => ({ g: r2(b.g), sz: r2(b.sz), s: b.s === 'egg' || b.s === 'deep' ? b.s : 'under', hx: r2(b.s === 'roam' ? b.x : b.hx), hy: r2(b.s === 'roam' ? b.y : b.hy), x: r2(b.s === 'roam' ? b.x : b.hx), y: r2(b.s === 'roam' ? b.y : b.hy), at: b.at, par: b.s === 'egg' ? b.par : undefined, clutch: b.clutch ?? undefined, nextLay: b.nextLay });
+export const packWorm = b => ({ g: r2(b.g), sz: r2(b.sz), s: b.s === 'egg' || b.s === 'deep' ? b.s : 'under', hx: r2(b.s === 'roam' ? b.x : b.hx), hy: r2(b.s === 'roam' ? b.y : b.hy), x: r2(b.s === 'roam' ? b.x : b.hx), y: r2(b.s === 'roam' ? b.y : b.hy), at: b.at, par: b.s === 'egg' ? b.par : undefined, clutch: b.clutch ?? undefined, seed: b.seed ?? undefined, nextLay: b.nextLay });
 export function wormText(b) {
   const doing = { egg: 'todavía adentro de su capullo, enterrado', under: 'en su galería, comiendo hojas y raíces muertas', deep: 'bien en el fondo de su galería: arriba la tierra está muy seca o muy fría', dig: 'cavando hacia otro lugar', out: 'asomada, con la cola agarrada a su galería: tantea buscando hojas', drag: 'arrastrando una hoja para su galería', back: 'volviendo a su galería', duck: '¡sintió pasos! Se mete de un tirón', roam: 'yéndose a otro lugar, ahora que la tierra está mojada', mate: 'con una vecina: cada una sigue agarrada a su galería' }[b.s] ?? '';
   return `<strong>Lombriz${b.young ? ' joven' : ''}</strong>${doing}${b.s !== 'egg' && b.g < 1 ? ` · Creció ${Math.round(b.g * 100)}%` : ''}${b.clutch ? ' · Está por dejar un capullo' : ''} · Cada una es macho y hembra a la vez. De día no sale; de noche asoma a buscar hojas. La comen los topos, los erizos, las gallinas y las ranas`;

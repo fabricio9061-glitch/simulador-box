@@ -4,14 +4,14 @@
 // tranquilo; por el camino siguen mirando, y si adonde van también hay peligro, eligen otro. Cuanto más construyeron, más les cuesta irse: con
 // varias casas ya no se muda el pueblo entero (lo defienden), pero el que tiene miedo lo suma a sus ganas de irse (settlers.js).
 // El viaje y la mudanza son los de la radiación (Evacuate en villager-jobs.js y settleAt en radiation.js).
-import { hourOf } from '../core/calendar.js?v=515';
+import { hourOf } from '../core/calendar.js?v=517';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf } from '../ai/mind.js';
 import { nameOf } from './family.js';
-import { chooseSite } from './settlers.js?v=515';
-import { settleAt } from './radiation.js?v=515';
+import { chooseSite } from './settlers.js?v=517';
+import { settleAt } from './radiation.js?v=517';
 import { campNear } from './ground.js';
 import { lavaNear } from './volcano.js';
 

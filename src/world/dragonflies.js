@@ -8,7 +8,7 @@
 // · El macho maduro se queda con un pedazo de orilla y corre a los otros machos. La hembra elige: si acepta, van unidos a poner los huevos
 //   en las plantas de su orilla, y él la cuida mientras pone.
 // Se las comen: de crías, los peces y los patos; de adultas, las ranas, las golondrinas y las gallinas (posadas).
-import { hourOf, HOUR } from '../core/calendar.js?v=515';
+import { hourOf, HOUR } from '../core/calendar.js?v=517';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die, mindOfC, scared } from './critter-mind.js';
