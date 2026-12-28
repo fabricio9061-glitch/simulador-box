@@ -109,7 +109,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Construcciones: materiales y piezas | `build-kit.js` |
 | Casas, talleres, molino y ayuntamiento | `houses.js`, `flags.js` |
 | Campamento, fogones, carreta, pozo, plaza, muelles, barcos, acopio, memorial | `yard.js` |
-| Iglú, depósito en la nieve, troncos del mar y soga de la foca | `ice-camp.js` |
+| Iglú, depósito en la nieve, troncos del mar, bote de cuero y soga de la foca | `ice-camp.js` |
 | Olla de la grasa, soga y arpón, bote del ballenero | `whaling-art.js` |
 | Cercas, puertas, empalizadas y murallas | `walls.js` |
 | Territorio y fronteras | `borders.js` |
@@ -346,6 +346,13 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - Los troncos son `critterState.drift`, se guardan y llegan de a uno.
 - **Trampa: `iceScores` va antes de `planScores`**, para que valga la inercia; al revés, dejaban cada trabajo a los pocos pasos.
 - **Trampa: cuando un trabajo falla, `ai.js` pisa `cooldown[trabajo]` con 60 ticks.** Para esperar más, usar otra clave (`'no' + trabajo`).
+
+### El bote de cuero (`world/umiak.js`, `ai/jobs/ice-boat-jobs.js`, v503)
+
+- Uno por pueblo. Es un `Boat` con `kind: 'umiak'`: `built` (0 a 7: cuatro palos y tres cueros), `land` y `home` (dónde se guarda y la casilla de agua al lado), `ashore` (subido al hielo) y `at` (esperando en la otra costa). No usa muelle: donde se cuentan barcos de pesca, preguntar `fishes(kind)` (`world/fishing.js`).
+- Trabajos `SkinBoat` (armarlo) y `Umiak` (los viajes: `fish`, `seal`, `shore`, `home`). `goals` elige para qué se sale según lo que falta en casa; `ashoreScores` decide qué hace el que ya bajó del otro lado, con los trabajos de siempre (`Chop`, `Mine`, `Forage`).
+- **Trampa: al guardar se pierde la tarea.** `Brain.canoe` dice que va a bordo y `Brain.trip` que está en la otra costa. Con eso, al abrir vuelve a casa. Todo lo que saque a la gente del agua o la mande lejos tiene que mirar los dos.
+- **Trampa:** del otro lado, si la leña siempre vale más que la piedra, nunca traen piedra y el viaje queda como urgente para siempre.
 
 ### Nutrias (`data/otters.js`, `ai/otters.js`, `world/otter-swim.js`, v397)
 

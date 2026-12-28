@@ -1,7 +1,7 @@
 // Lo que levanta la gente en la isla de hielo (world/ice-folk.js): el iglú bloque por bloque, el depósito de nieve y los troncos que trae el mar.
 // A 32 puntos por casilla, como el hielo. El iglú se calcula como una media esfera de verdad mirada desde arriba y adelante: cada punto sabe a qué
 // bloque pertenece, así que a medio hacer se ven los que faltan, el piso y la pared de adentro.
-import { Art, M, framed, nz } from './build-kit.js?v=502';
+import { Art, M, framed, nz } from './build-kit.js?v=503';
 
 const EL = 0.62, SE = Math.sin(EL), CE = Math.cos(EL), R = 42, W = 108, H = 90, CX = 50, CY = 50;   // inclinación de la mirada, radio y lugar del centro del piso
 const COURSES = 5, PER = [14, 13, 11, 8, 4], ALL = PER.reduce((a, b) => a + b, 0), L = [-0.52, -0.34, 0.78];   // hiladas y bloques de cada una; la luz viene de arriba a la izquierda
@@ -109,3 +109,47 @@ export function drawTow(ctx, x0, y0, x1, y1, S) {
   const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / S)); ctx.fillStyle = '#6b4a34';
   for (let i = 0; i <= n; i++) { const k = i / n; ctx.fillRect(Math.round(x0 + (x1 - x0) * k), Math.round(y0 + (y1 - y0) * k + Math.sin(k * PI) * 2.5 * S), Math.ceil(S), Math.ceil(S)); }
 }
+
+// ---- el bote de cuero ----
+// Palos atados y cueros de foca cosidos: el cuero es fino y claro, y al trasluz se ven las costillas. built: piezas puestas (4 del armazón y 3 cueros).
+const BW = 72, BH = 36, BM = 35, WL = 28, boats = new Map();
+const lip = x => 19 - 7 * Math.abs((x - BM) / 32) ** 2.6, foot = x => 32 - 13 * Math.max(0, (Math.abs(x - BM) / 32 - 0.55) / 0.45) ** 1.7, deep = x => 6 * Math.sqrt(Math.max(0, 1 - ((x - BM) / 32) ** 2));
+function umiakArt(built, part) {                                           // part: entero, en el agua o solo el costado de adelante
+  const key = built + part; if (boats.has(key)) return boats.get(key);
+  const A = new Art(BW, BH), W = M.log, K = M.sand, ribs = built >= 4 ? 1 : built === 3 ? 2 : 0, skins = Math.max(0, built - 4);
+  for (let x = BM - 32; x <= BM + 32; x++) {
+    const g = Math.round(lip(x)), f = Math.round(foot(x)), b = Math.round(lip(x) - deep(x)), sk = x < BM - 11 ? 1 : x < BM + 11 ? 2 : 3, on = skins >= sk, rib = ribs && (x - 3) % (6 * ribs) < 2;
+    if (part !== 'side') {
+      if (on) for (let y = b; y < g; y++) A.put(x, y, K, y < b + 2 ? 2.2 : 1.5 + (rib ? -0.5 : 0));       // adentro, en sombra
+      else if (rib) for (let y = b; y < g; y++) A.put(x, y, W, 1.8);
+      if (built >= 2) { A.put(x, b, W, 4); A.put(x, b + 1, W, 2.2); }
+    }
+    if (on) for (let y = g; y <= f; y++) { const v = (y - g) / Math.max(1, f - g); A.put(x, y, K, 4.5 - v * 1.9 - (rib ? 0.85 : 0) + (nz(x >> 2, y >> 1, 11) - 0.5) * 0.5 - (x > BM + 22 ? 0.5 : 0)); }
+    else if (rib) for (let y = g; y <= f; y++) A.put(x, y, W, 3.4 - (y - g) * 0.08);
+    if (on && (x === BM - 11 || x === BM + 11)) for (let y = g + 1; y < f; y++) A.put(x, y, y % 2 ? M.dark : K, y % 2 ? 2.6 : 2.6);     // la costura
+    A.put(x, f, W, on ? 2 : 3); if (!on) A.put(x, f - 1, W, 4.2);                                                                       // la quilla
+    if (built >= 2) { A.put(x, g, W, 4.8); A.put(x, g + 1, W, 3); if (on && x % 4 === 0) A.put(x, g + 2, M.rope, 2); }
+  }
+  if (built >= 4 && part !== 'side') for (const x of [BM - 15, BM + 13]) { const b = Math.round(lip(x) - deep(x)) + 1, g = Math.round(lip(x)); for (let y = b; y < g; y++) { A.box(x, y, 4, 1, W, 3.8); } }  // los bancos
+  if (part !== 'land') for (let y = WL; y < BH; y++) for (let x = 0; x < BW; x++) A.cut(x, y);
+  const c = A.done(0); boats.set(key, c); return c;
+}
+export function drawUmiak(ctx, x, y, t, bt, face, timeMs, sel, side = false) {
+  const S = t / 32, built = bt.built ?? 0, ashore = bt.ashore, rock = ashore ? 0 : Math.sin(timeMs / 460 + (bt.village ?? 0)) * 0.9 * S;
+  const c = umiakArt(built, ashore ? 'land' : side ? 'side' : 'sea'), f = sel && !side ? framed(c, true) : framed(c), o = 1;
+  if (!side) {
+    ctx.fillStyle = ashore ? 'rgba(58,82,130,0.26)' : 'rgba(10,28,46,0.3)'; ctx.beginPath(); ctx.ellipse(x + (ashore ? 4 : 0) * S, y + (ashore ? 11 : 9) * S, (ashore ? 31 : 27) * S, (ashore ? 6 : 4) * S, 0, 0, PI * 2); ctx.fill();
+    if (bt.moving) { ctx.fillStyle = '#eef6ff'; const b = -(face || 1); for (let k = 0; k < 5; k++) { const d = 26 + k * 5 + (timeMs / 90) % 5, s = 2 + k * 1.6; ctx.globalAlpha = 0.7 - k * 0.13; ctx.fillRect(x + b * d * S, y + (6 - s) * S, 3 * S, S); ctx.fillRect(x + b * d * S, y + (6 + s) * S, 3 * S, S); } ctx.globalAlpha = 1; }
+    if (built === 0) { ctx.fillStyle = 'rgba(120,150,196,0.5)'; ctx.fillRect(x - 28 * S, y + 11 * S, 56 * S, S); }   // la marca en la nieve
+  }
+  ctx.save(); ctx.translate(Math.round(x), Math.round(y + rock)); if (face < 0) ctx.scale(-1, 1);
+  ctx.drawImage(f, (-BM - o) * S, (-20 - o) * S, f.width * S, f.height * S);
+  if (!ashore && !side) { ctx.fillStyle = 'rgba(230,242,252,0.75)'; const p = Math.floor(timeMs / 300) % 4; for (let k = -24 + p; k < 24; k += 4) ctx.fillRect(k * S, (WL - 20) * S, 2 * S, S); }
+  if (side) {                                                              // el remo, que entra adelante y sale atrás
+    const a = timeMs / 380, go = bt.moving ? 1 : 0.15, px = 5 + Math.cos(a) * 9 * go, py = 9 + Math.sin(a) * 3.5 * go;
+    ctx.strokeStyle = '#6b4a34'; ctx.lineWidth = 1.6 * S; ctx.beginPath(); ctx.moveTo(1 * S, -14 * S); ctx.lineTo(px * S, py * S); ctx.stroke();
+    ctx.strokeStyle = '#a67c52'; ctx.lineWidth = 3.2 * S; ctx.beginPath(); ctx.moveTo((1 + (px - 1) * 0.76) * S, (-14 + (py + 14) * 0.76) * S); ctx.lineTo(px * S, py * S); ctx.stroke();
+  }
+  ctx.restore();
+}
+export const umiakPic = built => umiakArt(built, 'land');
