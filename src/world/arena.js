@@ -22,9 +22,10 @@ import { hash } from '../core/rng.js';
 import { fbm } from './noise.js';
 import { B } from './biomes.js';
 import { halfLong } from './bodies-apart.js';
+import { bout, fighter, pickMove } from '../ai/fight-moves.js?v=559';
 import { attackOf, defenseOf } from './military.js';
 import { SHIELD, guardHit } from './shield.js';
-import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=558';
+import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=559';
 import { adopt, die, mindOfC, release } from './critter-mind.js';
 import { bindCritters, sweepCritters } from './critter-store.js';
 import { leaveRemains } from './remains.js';
@@ -273,7 +274,7 @@ function freeSpot(ctx, f, p, t, q, L, claims) {
 function swing(ctx, f, job) {
   const { w, tick, rng } = ctx, after = f.arm === 'thrust' ? 6 : f.arm === 'chop' ? 7 : f.arm ? 4 : 3;
   f.land = tick + after; f.next = tick + Math.round(f.pace * (0.85 + rng() * 0.3) * (1 + f.tired * 0.8)); f.tired = Math.min(1, f.tired + 0.014);
-  if (f.c) { f.c.hitAt = f.land; return; }
+  if (f.c) { f.c.hitAt = f.land; if (fighter(w, f.c)) { f.didC = f.mvC ?? pickMove(ctx, f.c, f.foe?.c ?? f.foe?.e); f.mvC = pickMove(ctx, f.c, f.foe?.c ?? f.foe?.e); } return; }
   const b = w.get(f.e, 'Brain');
   if (f.arm === 'fists') b.swing = tick; else if (f.arm) b.strike = tick;
   job.move = 'swat'; job.hitAt = f.land; job.next = f.next;
@@ -361,7 +362,7 @@ function run(ctx, f, p) {
 // Cómo se lo ve: en guardia, con el arma lista o con los dientes a la vista.
 function pose(ctx, f, job, close) {
   const { tick } = ctx;
-  if (f.c) { const u = tick - (f.c.hitAt ?? -99), hit = u >= -4 && u < 5; f.c.spo = close || hit ? { st: 'me', hit } : null; f.c.s = f.c.k === 'caiman' ? 'trek' : 'walk'; f.c.ox = hit && !BODIED.has(f.c.k) ? (f.c.face ?? 1) * 0.16 : 0; return; }
+  if (f.c) { const u = tick - (f.c.hitAt ?? -99), hit = u >= -4 && u < 5; f.c.spo = close || hit ? bout(ctx.w, f.c, f.foe && !f.foe.dead ? f.foe.c ?? f.foe.e : null, 'me', { hit, move: f.mvC, did: f.didC, next: f.next + 3, hitAt: f.c.hitAt }) : null; f.c.s = f.c.k === 'caiman' ? 'trek' : 'walk'; f.c.ox = hit && !BODIED.has(f.c.k) ? (f.c.face ?? 1) * 0.16 : 0; return; }
   if (f.shot) return;
   job.act = !close || !f.arm ? null : f.arm === 'fists' ? 'guard' : f.arm === 'thrust' ? 'thrust' : 'slash';
 }

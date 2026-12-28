@@ -156,7 +156,7 @@ export const ROLES = [
 const PACKS = {
   terrain: [['Relieve', 'raise lower'], ['Verdes', 'wet cherry jungle savanna'], ['Secos', 'dry desert waste'], ['Hielo', 'frost icesea iceisle']],
   build: [['Campos y caminos', 'farm pile road erase'], ['Muros', 'fence palisade wall gate'], ['Casas', 'hut barracks healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press']],
-  view: [['Cámara', 'fit follow'], ['El mundo', 'sum annals'], ['En el mapa', 'smell heat signs shaders'], ['Pantalla', 'min']],
+  view: [['Cámara', 'fit follow'], ['El mundo', 'sum annals'], ['En el mapa', 'smell heat signs names shaders'], ['Pantalla', 'min']],
   god: [['Criaturas', 'hand whisper bless curse revive plague balance'], ['Cielo', 'rain sun bolt tornado'], ['Elementos', 'water wave fire lava volcano erupt quake'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
 };
 export const CATS = [
@@ -170,12 +170,12 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=558';
-import { iconURL } from './icons.js?v=558';
-import { townIcon } from './icons-town.js?v=558';
-import { landIcon } from './icons-land.js?v=558';
-import { iconHD } from './icons-hd.js?v=558';
-import { lifeIcon } from './icons-life.js?v=558';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=559';
+import { iconURL } from './icons.js?v=559';
+import { townIcon } from './icons-town.js?v=559';
+import { landIcon } from './icons-land.js?v=559';
+import { iconHD } from './icons-hd.js?v=559';
+import { lifeIcon } from './icons-life.js?v=559';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -296,7 +296,7 @@ const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}" d
 const TAB_ICON = { terrain: 'raise', build: 'fence', life: null, civ: 'hall', god: 'divine', view: 'view' };
 const TAB_TIP = { terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, mar helado, sequía, desierto y tierra radiactiva', god: 'Agarrar criaturas con la mano, rayos, tornados, lluvia, sol, agua, fuego, lava, terremotos, la bendición y la maldición, revivir, la peste, la balanza, bombas, meteoritos y volcanes',
   build: 'Granjas, chozas, cercas, muros y más, y para qué pueblo son', life: 'Todas las especies, ordenadas por grupos: elegí un grupo o buscá por nombre', civ: 'Las aldeas, los reinos y los planos de lo que construyen',
-  view: 'Cámara, seguir, resumen, olores, carteles, shaders e interfaz mínima' };
+  view: 'Cámara, seguir, resumen, olores, carteles, nombres, shaders e interfaz mínima' };
 const BUTTONS = new Set(['civ', 'view']);                           // pestañas de botones (ui.viewButtons, según su cat) y no de herramientas
 const BRUSHES = [1, 3, 6, 10];
 const PHONE = matchMedia('(max-width:700px),(max-height:520px)');   // celular (vertical u horizontal)
