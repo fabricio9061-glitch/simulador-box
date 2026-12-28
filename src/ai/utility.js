@@ -1,9 +1,9 @@
-import { phaseOf } from '../core/calendar.js?v=506';
-import { fareScores } from './small-fare.js?v=506';
+import { phaseOf } from '../core/calendar.js?v=508';
+import { fareScores } from './small-fare.js?v=508';
 import { dislike, goingHome } from '../world/habitat.js';
 import { standScore } from './stand.js';
 import { dareOf, thirstDare } from './dare.js';
-import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=506';
+import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=508';
 import { temperScores, nightClock, soloWish } from './temper.js';
 import { digNestScore } from './jobs/dig-nest.js';
 import { FARM } from '../world/farm.js';
@@ -23,20 +23,21 @@ import { GOOD_FOODS } from '../data/harvest.js';
 import { findHarvest, plantOf } from '../world/harvest.js';
 import { foodIn, findFarmWork, gleanSpot, findPlan, wildCowNear, openEscort } from './jobs/villager-jobs.js';
 import { huntScore } from '../world/hunting.js';
+import { hasTackle } from '../world/bow.js';
 import { demand } from '../world/build.js';
-import { noneLeft, stoneStock, ironStock } from '../world/quarry.js?v=506';
+import { noneLeft, stoneStock, ironStock } from '../world/quarry.js?v=508';
 import { mineScore } from '../world/coal-mine.js';
 import { fishes } from '../world/fishing.js';
 import { WHALER_COST } from '../data/harvest.js';
-import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=506';
-import { workFactor } from '../world/society.js?v=506';
+import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=508';
+import { workFactor } from '../world/society.js?v=508';
 import { hostilesNear, yielded } from '../world/military.js';
 import { succorScore } from '../world/succor.js';
 import { clayScore } from '../world/pottery.js';
 import { nextArm } from '../world/shield.js';
-import { wantedRecipe, hasTool, toolsIn, TOOL_FOR } from '../world/workshops.js?v=506';
+import { wantedRecipe, hasTool, toolsIn, TOOL_FOR } from '../world/workshops.js?v=508';
 import { nearestWater, drinkableNear } from '../world/lakes.js';
-import { scaredOf } from '../world/shelter.js?v=506';
+import { scaredOf } from '../world/shelter.js?v=508';
 import { applyTask } from '../world/tasks.js';
 import { goalTask } from '../world/goals.js';
 import { hiveNear, hiveForHarvest } from '../world/insects.js';
@@ -46,29 +47,29 @@ import { warrenOptions, safeInside, refuge, isBurrower } from '../world/warren.j
 import { scentTrail } from './smell.js';
 import { vitalScores, elderWater } from './vitality.js';
 import { hotNow } from '../world/climate.js';
-import { pullHome } from '../world/body-heat.js?v=506';
+import { pullHome } from '../world/body-heat.js?v=508';
 import { KEEP, myKill } from './larder.js';
 import { contesting, waiting } from './spoils.js';
 import { ethologyScores } from './ethology.js';
 import { elephantScores } from './elephants.js';
 import { meerkatScores } from './meerkats.js';
 import { ratelScores } from './ratel.js';
-import { petScores, isPet } from './pets.js?v=506';
-import { petPeopleScores } from './jobs/pet-jobs.js?v=506';
+import { petScores, isPet } from './pets.js?v=508';
+import { petPeopleScores } from './jobs/pet-jobs.js?v=508';
 import { aardvarkScores } from './aardvarks.js';
-import { iceExitScores } from '../world/ice-exit.js?v=506';
-import { otterScores } from './otters.js?v=506';
-import { mooseScores } from './moose.js?v=506';
-import { lionScores } from './lions.js?v=506';
+import { iceExitScores } from '../world/ice-exit.js?v=508';
+import { otterScores } from './otters.js?v=508';
+import { mooseScores } from './moose.js?v=508';
+import { lionScores } from './lions.js?v=508';
 import { PLANT_FOOD, fruitFor } from './forage.js';
 import { smellWorm } from '../world/worms.js';
-import { snakeScores } from './snakes.js?v=506';
+import { snakeScores } from './snakes.js?v=508';
 import { denScores } from '../world/fox-den.js';
 import { bearScores } from '../world/bear-den.js';
 import { humanMindScores } from './human-mind.js';
 import { bedtime, sleepy } from './bedtime.js';
-import { iceScores } from './jobs/ice-jobs.js?v=506';
-import { offHours, watchScore } from '../world/watch.js?v=506';
+import { iceScores } from './jobs/ice-jobs.js?v=508';
+import { offHours, watchScore } from '../world/watch.js?v=508';
 import { fillScore } from '../world/den-trouble.js';
 import { buryScore, farewellScore } from '../world/farewell.js';
 import { kindred } from '../data/cerdoli.js';
@@ -105,8 +106,8 @@ function options(ctx, e) {
   const restTime = sp.diet === 'village' ? offHours(w, e, clock) : sp.nocturnal ? !clock.isNight : clock.isNight;
   if (sp.diet === 'village') {
     if (w.get(e, 'Mood')?.break && fleeFire(ctx, e, 'adult', w.get(e, 'Health'))) return { FleeFire: 10, Breakdown: 0.5 };   // ni en crisis se queda sentado entre las llamas
-    if (w.get(e, 'Mood')?.break) return n.hunger < 0.12 ? { EatStored: 1, Breakdown: 0.5 } : (n.thirst ?? 1) < 0.1 ? { DrinkWater: 1, Breakdown: 0.5 } : n.energy < 0.12 || (w.get(e, 'Brain').job?.type === 'Rest' && w.get(e, 'Brain').asleep && sleepy(n, restTime)) ? { Rest: 1, Breakdown: 0.5 } : { Breakdown: 10 };   // ni en crisis se deja morir de cansancio   // en crisis no hace caso a nada
-    const o = { ...common(ctx, e, sp), ...villagerOptions(ctx, e, sp, n, restTime) };
+    if (w.get(e, 'Mood')?.break) return n.hunger < 0.12 ? { ...(famished(ctx, e, n) ? foodHunt(villagerOptions(ctx, e, sp, n, restTime), n) : { EatStored: 1 }), Breakdown: 0.5 } : (n.thirst ?? 1) < 0.1 ? { DrinkWater: 1, Breakdown: 0.5 } : n.energy < 0.12 || (w.get(e, 'Brain').job?.type === 'Rest' && w.get(e, 'Brain').asleep && sleepy(n, restTime)) ? { Rest: 1, Breakdown: 0.5 } : { Breakdown: 10 };   // ni en crisis se deja morir de cansancio   // en crisis no hace caso a nada
+    const o = { ...common(ctx, e, sp), ...villagerOptions(ctx, e, sp, n, restTime) }, urgent = famished(ctx, e, n) ? foodHunt(o, n) : null;
     const sol = w.get(e, 'Soldier');
     if (sol) {                                                   // soldado: primero la defensa, después entrenar y patrullar
       const job = w.get(e, 'Brain').job?.type, hp = w.get(e, 'Health');
@@ -138,9 +139,10 @@ function options(ctx, e) {
     if ((w.get(e, 'Mood')?.stress ?? 0) > 0.75) for (const k of WORK) if (o[k]) o[k] *= 0.8;   // muy estresado: trabaja con menos ganas
     if (ctx.village?.caravan?.trader === e) { const j = w.get(e, 'Brain').job; o.Caravan = j?.type === 'Caravan' ? (j.aboard ? 4 : 1.3) : 1.05; }   // comerciante de la caravana (en alta mar no se baja)
     if (w.has(e, 'Healer')) o.TreatPatient = cur === 'TreatPatient' || patientFor(w, e, ctx.tick) != null ? 1.1 : 0;
+    if (urgent) for (const k in urgent) if (o[k] < urgent[k]) o[k] = urgent[k];   // de duelo, enfermo o sin ganas de trabajar, el que no tiene qué comer sale a buscarlo igual
     humanMindScores(ctx, e, o);                                    // lo que aprendió y lo que hace por los demás (ai/human-mind.js)
     { const s = w.get(e, 'Brain').saw, j = w.get(e, 'Brain').job?.type;   // los muertos (world/farewell.js)
-      o.SeeDead = o.Flee > 0 || o.FleeFire > 0 || o.Hide > 0 || o.Defend > 0 ? 0 : j === 'SeeDead' ? 1.5 : s && !s.done && ctx.tick - s.at < 200 ? 1.45 : 0;
+      o.SeeDead = o.Flee > 0 || o.FleeFire > 0 || o.Hide > 0 || o.Defend > 0 ? 0 : j === 'SeeDead' ? 1.5 : s && !s.done && ctx.tick - s.at < 200 && !(urgent && n.hunger < 0.1) ? 1.45 : 0;
       o.Bury = buryScore(ctx, e, o); o.Farewell = farewellScore(ctx, e, o); }
     petPeopleScores(ctx, e, o);                                    // los perros y gatos del pueblo (ai/jobs/pet-jobs.js)
     o.FillDen = fillScore(ctx, e, o);                              // tapar la madriguera que les come el campo (world/den-trouble.js)
@@ -483,6 +485,22 @@ function common(ctx, e, sp) {
   };
 }
 
+// Con hambre de verdad y nada guardado, buscar comida no es trabajo: ni el duelo, ni la gripe, ni una crisis le sacan las ganas.
+// Primero lo seguro (bayas, fruta, el campo maduro, la orilla si tiene caña) y después la caza, que casi siempre se escapa.
+const famished = (ctx, e, n) => {
+  if (!(n.hunger < 0.35) || lifeStage(ctx.w, e) === 'young') return false;
+  const st = ctx.w.get(e, 'Home')?.storage;
+  return !foodIn(ctx.w.get(e, 'Inventory')) && !(st != null && foodIn(ctx.w.get(st, 'Inventory')));
+};
+const FAR_FOOD = 60;                                                    // hasta dónde camina por comida el que no tiene nada (lo normal son 34 a 40 casillas; también en villager-jobs.js)
+const FOOD_HUNT = ['Forage', 'PickFruit', 'Farm', 'FishShore', 'HuntGame'];
+function foodHunt(o, n) {
+  const u = {}; for (const k of FOOD_HUNT) if (o[k] >= 1) u[k] = o[k];
+  if (o.DrinkWater > 0) u.DrinkWater = o.DrinkWater;
+  if (n.energy < 0.12) u.Rest = o.Rest;
+  return u;
+}
+
 // Aldeanos: comer del almacén, recolectar si falta comida, llevar lo recolectado, dormir en casa.
 function villagerOptions(ctx, e, sp, n, restTime) {
   const { w } = ctx, job = w.get(e, 'Brain').job?.type;
@@ -528,7 +546,8 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     Fodder: adult && (job === 'Fodder' || (r.hay?.length && free(r.hay))) ? 0.4 : 0,   // cortar pasto afuera para los del corral pelado (así no se gasta el trigo)
     Milk: adult && (job === 'Milk' || (free(r.milkable) && room >= 3)) ? 0.32 : 0,
     Craft: !adult ? 0 : job === 'Craft' ? 0.3 : !(room >= 3 && ctx.village) ? 0 : craftScore(wantedRecipe(w, ctx.village, store, ctx.villagers ?? 6)),
-    FishShore: adult && room >= 2 && ctx.grid.fish && (job === 'FishShore' || !noneLeft(ctx.village, 'fish', ctx.tick)) && (job === 'FishShore' || anglerCount(w, ctx.tick) < Math.max(1, people / 4)) ? (lowStock ? 0.29 : 0.12) : 0,
+    FishShore: adult && room >= 1 && ctx.grid.fish && hungry && n.hunger < 0.35 && stored === 0 && carried === 0 && (job === 'FishShore' || hasTackle(w, e) || countOf(store, 'rod') + countOf(store, 'net') > 0) ? 1.16   // sin nada que comer y con caña: a la orilla
+      : adult && room >= 2 && ctx.grid.fish && (job === 'FishShore' || !noneLeft(ctx.village, 'fish', ctx.tick)) && (job === 'FishShore' || anglerCount(w, ctx.tick) < Math.max(1, people / 4)) ? (lowStock ? 0.29 : 0.12) : 0,
     FishBoat: adult && room >= 4 && (job === 'FishBoat' || freeBoat(w, ctx.village?.id ?? 0)) ? (lowStock ? 0.33 : 0.2) : 0,
     Shear: adult && (job === 'Shear' || (free(r.shearable ?? []) && room >= 2)) ? 0.31 : 0,
     CollectEgg: job === 'CollectEgg' || (free(r.eggs ?? []) && room >= 1) ? 0.3 : 0,   // también los niños juntan huevos
@@ -548,15 +567,16 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     Upgrade: adult && (job === 'Upgrade' || (ctx.village?.upgrading != null && (ctx.village?.upgradeBy == null || ctx.village?.upgradeBy === e)
       && Object.entries(ctx.village?.upgradeNeed ?? {}).every(([k, n]) => countOf(store, k) + countOf(inv, k) >= n))) ? 0.32 : 0,
     EatStored: hungry && (carried > 0 || stored > 0) ? Math.max(need(n.hunger) * 1.6 + 0.25, supper ? 0.65 : 0) : 0,
-    Forage: !adult || (inv && total(inv) >= inv.cap) ? 0 : (hungry && stored === 0 && carried === 0) ? 1.2 : lowStock ? 0.36 : 0.05,
+    Forage: !adult || (inv && total(inv) >= inv.cap && !(n.hunger < 0.35 && stored === 0 && carried === 0)) ? 0 : (hungry && stored === 0 && carried === 0) ? 1.2 : lowStock ? 0.36 : 0.05,
     PickFruit: !adult || !inv ? 0 : pickScore(ctx, e, { job, n, store, people, stored, carried, room, lowStock }),
     PlantOrchard: adult && room >= 1 && (job === 'PlantOrchard' || (ctx.village?.orchardPlan && ctx.village.orchardBy == null && home?.storage != null)) && !(hungry && stored === 0) ? 0.3 : 0,   // un frutal nuevo de lo que ya juntaron
-    Farm: !farmJob ? 0 : ripe && hungry && stored === 0 && carried === 0 ? 1.3 : ripe && lowStock ? 0.6 : (ctx.village?.sowGap ?? 0) > 0 ? 0.5 : 0.34,   // cosechar lo maduro antes que pasar hambre                             // la granja va antes que recolectar si no falta comida
+    Farm: !farmJob ? 0 : hungry && stored === 0 && carried === 0 && (job === 'Farm' ? w.get(e, 'Brain').job.work === 'harvest' : tile >= 0 && ctx.grid.farm[tile] === FARM.RIPE) ? 1.3 : n.hunger < 0.35 && stored === 0 && carried === 0 ? 0.2 : ripe && lowStock ? 0.6 : (ctx.village?.sowGap ?? 0) > 0 ? 0.5 : 0.34,   // cosechar lo maduro antes que pasar hambre                             // la granja va antes que recolectar si no falta comida
     // Miel de un panal silvestre: se ahúma y se saca lo que sobra.
     Honey: adult && room >= 3 && (job === 'Honey' || (ctx.grid.hives?.length && hiveForHarvest(ctx.grid, p.x, p.y, 30, ctx.tick, e))) ? (lowStock ? 0.3 : 0.17) : 0,
     Haul: carriedAll >= (inv?.cap ?? 8) ? 0.6 : carriedAll > 0 && job !== 'Forage' && job !== 'Farm' && !['PickFruit', 'PlantOrchard', 'Honey', 'Build', 'Upgrade', 'Craft', 'FishShore', 'FishBoat', 'Tame', 'Feed', 'Fodder', 'Milk', 'Shear', 'CollectEgg', 'Butcher', 'HuntGame', 'Flense', 'WhaleHunt', 'UnloadShip', 'Driftwood', 'Iglu', 'SkinBoat', 'SealHunt', 'TendLamp'].includes(job) && !busy ? 0.25 : 0,
     HuntGame: huntScore(ctx, e, { adult, busy, job, stored, carried, hunger: n.hunger, lowStock, people, store, room }),   // cazar: más cuanto menos comida hay (world/hunting.js)
-    Rest: n.hunger < 0.15 && (carried > 0 || stored > 0) && w.get(e, 'Brain').job?.type === 'EatStored' ? 0.9 : n.energy < 0.05 ? 2.5 : n.energy < 0.12 ? 1.6 : restTime ? 0.45 + need(n.energy) * 0.5 : need(n.energy) ** 1.5,   // el que va a comer porque se muere de hambre llega: antes el sueño lo hacía volver a la cama a mitad de camino, una y otra vez
+    Rest: n.hunger < 0.15 && (carried > 0 || stored > 0) && w.get(e, 'Brain').job?.type === 'EatStored' ? 0.9 : famished(ctx, e, n) && n.energy < 0.35 && (FOOD_HUNT.includes(job) || job === 'Rest') ? (job !== 'Rest' ? (n.energy < 0.03 ? 2.5 : 0.5) : 2)   // salió a buscar comida: sigue hasta no dar más; si cae rendido, junta fuerzas de verdad (despertarse a cada rato lo dejaba dando dos pasos y volviendo a caer)
+      : n.energy < 0.05 ? 2.5 : n.energy < 0.12 ? 1.6 : restTime ? 0.45 + need(n.energy) * 0.5 : need(n.energy) ** 1.5,   // el que va a comer porque se muere de hambre llega: antes el sueño lo hacía volver a la cama a mitad de camino, una y otra vez
     ...humanNeeds(ctx, e, n, job, adult),
   };
 }
@@ -564,13 +584,14 @@ function villagerOptions(ctx, e, sp, n, restTime) {
 // Ganas de ir a cosechar: según lo que falta en el almacén y lo que hay maduro a mano. Se piensa cada tanto, no en cada paso.
 function pickScore(ctx, e, { job, n, store, people, stored, carried, room, lowStock }) {
   const b = ctx.w.get(e, 'Brain'), starving = n.hunger < 0.35 && stored === 0 && carried === 0;
-  if (job === 'PickFruit') return starving ? 1.18 : 0.3;
-  if (room < 3 || (!store && !starving)) return 0;
+  const eager = b.pickMuch ? 1.24 : 1.18;                                  // un árbol cargado llena más que una mata: va antes
+  if (job === 'PickFruit') return starving ? eager : 0.3;
+  if ((room < 3 || !store) && !starving) return 0;                        // el que se muere de hambre come del árbol aunque traiga la bolsa llena de leña
   if (!(b.pickAt > ctx.tick) || b.pickHungry !== starving) {
-    const p = ctx.w.get(e, 'Position'), f = findHarvest(ctx.grid, Math.floor(p.x), Math.floor(p.y), { store, people, foodOnly: starving, self: e, tick: ctx.tick });
-    b.pickAt = ctx.tick + 60; b.pickHungry = starving; b.pickWant = f?.want ?? 0; b.pickEat = !!f && !!GOOD_FOODS[plantOf(ctx.grid, f.i).item];
+    const p = ctx.w.get(e, 'Position'), f = findHarvest(ctx.grid, Math.floor(p.x), Math.floor(p.y), { store, people, foodOnly: starving, self: e, tick: ctx.tick, max: starving ? FAR_FOOD : undefined });
+    b.pickAt = ctx.tick + 60; b.pickHungry = starving; b.pickWant = f?.want ?? 0; b.pickEat = !!f && !!GOOD_FOODS[plantOf(ctx.grid, f.i).item]; b.pickMuch = !!f && ctx.grid.fruit[f.i] >= 2;
   }
-  return !b.pickWant ? 0 : starving ? 1.18 : lowStock && b.pickEat ? 0.37 : 0.08 + 0.22 * b.pickWant;
+  return !b.pickWant ? 0 : starving ? (b.pickMuch ? 1.24 : 1.18) : lowStock && b.pickEat ? 0.37 : 0.08 + 0.22 * b.pickWant;
 }
 
 // Sed, higiene, diversión y calor (ver world/human-needs.js).
