@@ -11,8 +11,8 @@
 // Lo que un reino hace cuando le falta algo (comerciar, fundar, pelear) está en royal-needs.js.
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { realmId, capitalOf } from './realm.js?v=519';
-import { temperOf } from './society.js?v=519';
+import { realmId, capitalOf } from './realm.js?v=520';
+import { temperOf } from './society.js?v=520';
 import { relation } from './diplomacy.js';
 import { bond } from './social.js';
 import { nameOf } from './family.js';
@@ -77,7 +77,7 @@ export function respect(ctx, e, item) {
   return bar;
 }
 export function daring(ctx, e, item, tv) {
-  const { w, tick, village: v } = ctx, m = mindOf(w, e), b = w.get(e, 'Brain'), st = v.storage != null ? w.get(v.storage, 'Inventory') : null, king = capitalOf(ctx.byId?.[0] ?? v, v), r = v.relations?.[tv.id ?? 0];
+  const { w, tick, village: v } = ctx, m = mindOf(w, e), b = w.get(e, 'Brain'), st = v.storage != null ? w.get(v.storage, 'Inventory') : null, king = capitalOf(ctx.root ?? v, v), r = v.relations?.[tv.id ?? 0];
   const have = LIVING.has(item) ? (v.lowFood ? 0 : item === 'game' ? countOf(st, 'meat') : item === 'fish' ? countOf(st, 'fish') : 9) : countOf(st, item);
   let d = 0.15 + m.bold * 0.5 + (have < 3 ? 0.25 : 0) + (king.need?.item === item ? 0.15 : 0) - Math.max(0, r?.opinion ?? 0) * 0.3;
   const t = v.leader != null && w.has(v.leader, 'Person') ? temperOf(w, v.leader) : null;
@@ -123,7 +123,7 @@ export function toMark(grid, v, i, k, tick) {
 export function mark(ctx, e, i, k, [x, y]) {
   const { grid, village: v, tick, w } = ctx;
   if (claimAt(grid, i) >= 0) return;                                     // otro la marcó mientras tanto
-  (v.mines ??= []).push({ i, k, x, y, at: tick }); refreshClaims(grid, ctx.byId?.[0] ?? v);
+  (v.mines ??= []).push({ i, k, x, y, at: tick }); refreshClaims(grid, ctx.root ?? v);
   burst(x + 0.5, y + 0.5, 'stone'); tally(grid, 'marcaVeta');
   log(v, tick, `${nameOf(w, e)} encontró ${SOME[VEIN[k]]} en tierra de nadie y levantó un mojón: ahora es de ${factionOf(v).name}`);
 }

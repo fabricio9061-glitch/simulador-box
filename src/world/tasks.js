@@ -13,10 +13,10 @@ import { orchardPlan } from './harvest.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { coreRadius } from './trees.js';
 import { hoesIn } from './hoe.js';
-import { vowOf } from './together.js?v=519';
-import { stoneStock, ironStock, noneLeft } from './quarry.js?v=519';
-import { clutterIn } from './clearing.js?v=519';
-import { pensOf } from './ranch.js?v=519';
+import { vowOf } from './together.js?v=520';
+import { stoneStock, ironStock, noneLeft } from './quarry.js?v=520';
+import { clutterIn } from './clearing.js?v=520';
+import { pensOf } from './ranch.js?v=520';
 
 export const TASKS = {
   farmer: { name: 'Granjero', nameF: 'Granjera', jobs: ['Farm', 'Craft', 'PlantOrchard'] },
@@ -105,7 +105,7 @@ export function tasksSystem(w, grid, v, tick) {
 }
 
 // En la IA: lo de su tarea pesa más, lo demás menos; si en su tarea no hay nada para hacer, ayuda en lo que haya.
-const FOOD_JOBS = new Set(['Forage', 'PickFruit', 'HuntGame', 'FishShore', 'FishBoat', 'Farm', 'Honey']);
+export const FOOD_JOBS = new Set(['Forage', 'PickFruit', 'HuntGame', 'FishShore', 'FishBoat', 'Farm', 'Honey']);
 export function applyTask(o, task, lowFood = false) {
   const t = TASKS[task];
   if (lowFood === 2 && !(t?.jobs ?? []).some(k => FOOD_JOBS.has(k))) {   // hambre: constructores, leñadores y demás dejan lo suyo y salen a juntar

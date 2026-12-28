@@ -7385,6 +7385,7 @@ export default {
   'La aldea levantó su ayuntamiento en el centro': '村子在中心建了市政厅',
   'La aldea trazó una empalizada de madera siguiendo la forma del pueblo': '村子沿外形围了木栅栏',
   'La aldea enderezó su muralla: desarmaron los tramos que sobraban y guardaron el material': '村子理直了城墙：拆掉多余部分并收好材料',
+  'Quedó un hueco en la muralla: lo van a cerrar': '城墙出现了缺口：他们要把它补上',
   '{0} edificios nuevos': '{0}座新建筑',
   'un edificio nuevo': '一座新建筑',
   'El pueblo creció fuera de la muralla: la amplían para cubrir {0}': '村庄扩到墙外：扩建城墙以覆盖{0}',

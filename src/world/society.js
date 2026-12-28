@@ -3,7 +3,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { childrenOf, nameOf } from './family.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { factionOf } from './kingdoms.js';
-import { rankIn, rankLabel, heirOf, appoint, moveTo, capitalOf, isCapital, kinWord } from './realm.js?v=519';
+import { rankIn, rankLabel, heirOf, appoint, moveTo, capitalOf, isCapital, kinWord } from './realm.js?v=520';
 
 // Orden social: quien manda (votado, heredero o nombrado por el rey, ver realm.js), su carácter y la aprobación del pueblo.
 // carácter: justo (+aprobación), generoso (mucha aprobación, se trabaja un poco menos), tirano (-aprobación, se trabaja más).
@@ -56,7 +56,11 @@ function elect(w, village, tick, exclude = null, root = null) {
     }
     votes.set(best, (votes.get(best) ?? 0) + 1);
   }
-  const [winner, n] = [...votes].sort((a, b) => b[1] - a[1])[0];
+  let [[winner, n], second] = [...votes].sort((a, b) => b[1] - a[1] || respect(w, b[0]) - respect(w, a[0]));
+  if (second && n * 2 <= people.length) {                                  // nadie juntó a la mitad (cada uno quería a los suyos): se vuelve a votar entre los dos primeros
+    const like = (o, c) => respect(w, c) + (kin(w, o, c) ? 15 : 0) + (c === o ? 5 : 0), a = winner, b = second[0], forA = people.filter(o => like(o, a) >= like(o, b)).length;
+    [winner, n] = forA * 2 >= people.length ? [a, forA] : [b, people.length - forA];
+  }
   setLeader(w, village, winner, rankIn(w, root, village));
   if (people.length === 1 && w.get(winner, 'Leader').rank === 'king') log(village, tick, `${nameOf(w, winner)} se coronó ${rankLabel(w, winner)} de ${factionOf(village).name}`);   // vive solo: no hay nadie más que vote
   else log(village, tick, `${nameOf(w, winner)} fue ${w.get(winner, 'Sex').sex === 'F' ? 'elegida' : 'elegido'} ${rankLabel(w, winner)} con ${n} de ${people.length} votos (${temperLabel(w, winner)})`);

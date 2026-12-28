@@ -8,10 +8,10 @@ import { nameOf } from '../../world/family.js';
 import { factionOf } from '../../world/kingdoms.js';
 import { bond } from '../../world/social.js';
 import { mindOf } from '../mind.js';
-import { jolt, squareUp, toeToToe } from '../../world/melee.js?v=519';
-import { dropSite, grabAt } from '../../world/encroach.js?v=519';
-import { blow, swing } from '../../world/brawl.js?v=519';
-import { SOME, THE, force, log, offend, sentAway } from '../../world/claims.js?v=519';
+import { jolt, squareUp, toeToToe } from '../../world/melee.js?v=520';
+import { dropSite, grabAt } from '../../world/encroach.js?v=520';
+import { blow, swing } from '../../world/brawl.js?v=520';
+import { SOME, THE, force, log, offend, sentAway } from '../../world/claims.js?v=520';
 
 const over = k => (k === 'game' || k === 'fish' ? THE[k] : SOME[k]);            // "se pelearon por la caza"
 const spotOf = (w, e) => w.get(e, 'Position');
@@ -70,7 +70,7 @@ export const CLAIM_JOBS = {
     },
     fought(ctx, e, o, A, won) {
       const { w, tick, village } = ctx, ov = ctx.byId?.[w.get(o, 'Home')?.village ?? 0]; if (!ov) return;
-      offend(w, ctx.byId[0] ?? village, village, ov, A.item, 0.6);
+      offend(w, ctx.root ?? village, village, ov, A.item, 0.6);
       for (const v of [village, ov]) log(v, tick, `${nameOf(w, e)} y ${nameOf(w, o)}, de ${factionOf(ov).name}, se pelearon por ${over(A.item)}: ${won ? `${nameOf(w, o)} se fue golpeado`.replace('golpeado', w.get(o, 'Sex')?.sex === 'F' ? 'golpeada' : 'golpeado') : `${nameOf(w, o)} no se dejó echar`}`);
     },
     end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.expel = null; ctx.w.get(e, 'Mover').run = false; (b.cooldown ??= {}).Expel = ctx.tick + TICKS_PER_DAY / 40; },

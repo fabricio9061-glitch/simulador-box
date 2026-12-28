@@ -13,7 +13,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { ORE, ORE_HITS } from './ores.js';
 import { onCave, onRock, nearDen } from './ground.js';
-import { foreignAt } from './claims.js?v=519';
+import { foreignAt } from './claims.js?v=520';
 import { cutTree, uprootStump } from './trees.js';
 import { findPath } from '../ai/pathfinding.js';
 import { countOf, total } from '../entities/inventory.js';
@@ -160,7 +160,7 @@ export function mineScore(ctx, e, { job, store, room, inv }) {
   const on = job === 'MineCoal';
   if (!on && minersOf(w, m).length >= CREW) return 0;
   // lo mandado se posterga unos días si hay otra cosa que hacer, pero cada día que pasa pesa más: si no, un pueblo ocupado no la empieza nunca
-  if (m.prog < 1) return on || (m.wood > m.prog * MINE_WOOD + 0.01) || countOf(store, 'wood') + countOf(inv, 'wood') > 0 && room > 0 ? 0.3 + Math.min(0.2, (ctx.tick - (m.since ?? ctx.tick)) / TPD * 0.08) : 0;
+  if (m.prog < 1) return on || (m.wood > m.prog * MINE_WOOD + 0.01) || countOf(store, 'wood') + countOf(inv, 'wood') > 0 && room > 0 ? 0.3 + Math.min(0.45, (ctx.tick - (m.since ?? ctx.tick)) / TPD * 0.08) : 0;
   const have = countOf(store, 'coal'), goal = coalGoal(w, village);
   if (!on && (room < COAL_LOAD || (inv && total(inv) > inv.cap / 2) || have >= goal)) return 0;
   const cold = !!village.plan?.cold;                                        // hay casas en la tierra nevada

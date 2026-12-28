@@ -9,7 +9,7 @@ import { bearDen, insideDen } from './bear-den.js';
 import { caveDen } from './bear-cave.js';
 import { folkOf, moundFolk } from './termites.js';
 import { ownerOf } from './spiders.js';
-import { ownerOfDen, inDen } from './octopus.js?v=519';
+import { ownerOfDen, inDen } from './octopus.js?v=520';
 
 export const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
 const live = (w, e) => e != null && w.has(e, 'Health') && w.has(e, 'Species');
