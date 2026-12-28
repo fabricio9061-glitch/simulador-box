@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v517 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v518 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -59,7 +59,8 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 
      - Esa medición lleva las dietas de la v505 pero **no** la v507 (el hambriento busca comida), que se unió al final. Con ella solo se corrió `revisar.mjs`.
      - **Cuarta parte (v516), dos corridas de 16 días por isla (2026, 11 y 777, sin aldeanos), la segunda con los camaleones y las lombrices de la suricata.** Al día 16 de la segunda: ranas 24, 9 y 15; suricatas 19, 16 y 14; topos 21, 22 y 17; erizos 16, 8 y 9; camaleones 3, 3 y 8 (nacieron 2, 5 y 9; en la primera, 2, 0 y 12); lombrices 172, 275 y 108 (llegaron a 355, 368 y 273); moscas 69, 3 y 25; conejos 66, 43 y 32. Sin errores. La medición se hizo con la v511 de base, antes de unir las v512 a v515; ya unida solo se corrió `revisar.mjs` en las tres islas.
-     - **Lo que sigue flojo:** en la 11 de la segunda corrida se acabaron los ratones (en los primeros cuatro días los búhos, las águilas y las culebras cazaron más de los que nacieron; en la primera corrida quedaron 31) y las moscas bajaron a 3. En la 777 se acabaron los búhos (en la primera quedaron 5), los ratones subieron a 66 y murieron 7 suricatas de hambre en cada corrida, aunque nacen otras y quedan 14 o más. Los ratones y los búhos vuelven solos de afuera a los días (`castawayDay` y `critter-life.js`); en estas corridas no se llegó a ver. La nutria es la que más ranas come (de 9 a 30 por isla). Mueren de hambre 2 o 3 águilas por isla: no miramos si son las crías recién salidas del nido. Los pulpos siguen muriendo de hambre (hasta 5).
+     - **Quinta parte (v518), dos corridas más de 16 días por isla (2026, 11 y 777, sin aldeanos): no se acabó ninguna especie en ninguna.** Al día 16 (o 15), primera y segunda corrida: ratones 31, 17 y 6; 9, 25 y 19. Búhos 8, 10 y 4; 5, 11 y 5. Suricatas 20, 17 y 12; 24, 23 y 26, con una sola muerta de hambre en las seis. Ranas 17, 8 y 18; 6, 5 y 8 (con 23, 143 y 40 renacuajos). Entre las dos corridas solo cambió que el búho elige más seguido la lombriz. Sin errores. Se midió con la v516 de base.
+     - **Lo que sigue flojo:** los erizos (en la segunda corrida quedó 1 en la 11 y 4 en la 777, donde 8 murieron de hambre), los camaleones (de 2 a 9), las ranas, que el día 16 vienen bajando, y las moscas de la 777 (1). Mueren de hambre de 2 a 4 águilas y de 2 a 5 pulpos por isla: no miramos si las águilas son las crías recién salidas del nido. Los ratones de la 777 bajaron a 6 en una corrida.
      - **No se probó:** varios años seguidos, aldeanos en las tres islas, un brote grande de mixomatosis visto de cerca (en la 2026 de una corrida anterior hubo dos muertes y en esta ninguna: con 60 a 70 conejos por isla el freno todavía no se notó), ni un celular de verdad.
      - Para seguir: `node herramientas/medir-fauna.mjs REPO SEMILLA 16 salida.json`, las tres islas a la vez. Con 16 días alcanza (lo dijo el dueño).
   5. Historial: **publicada (v484)**.

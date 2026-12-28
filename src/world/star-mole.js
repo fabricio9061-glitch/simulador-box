@@ -12,7 +12,7 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
-import { YEAR, phaseOf } from '../core/calendar.js?v=517';
+import { YEAR, phaseOf } from '../core/calendar.js?v=518';
 import { fed } from './vitals.js';
 import { groundVia } from './ground-path.js';
 import { bornAt, goingHome, homeward, rateAt } from './habitat.js';
