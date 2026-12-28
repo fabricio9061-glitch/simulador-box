@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v540 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v541 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -40,6 +40,7 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
+- **Seguir la pelea cuando huyen (v541), lo que no se probó:** un celular de verdad, y las criaturas chicas (cangrejos, erizos) persiguiendo. Se midieron unas 150 peleas. 10 hombres contra un gorila, 10 veces: antes duraba unos 30 segundos con 1 a 3 bajas; ahora 65 a 80 con 2 a 7. Con «Hasta el final» da lo mismo que antes.
 - **Partidas de antes (v540), lo que no se probó:** un celular de verdad, el programa de Windows y una partida de muchos años con un pueblo grande. Se guardó con la v488 (semilla 2026), la v534 (777) y la v536 (11), con 14 personas en dos reinos y dos días jugados, y se abrió desde «Mis mundos»: misma gente, casas y animales (a la v488 le llegan los gorilas, a propósito), siguió medio día, se guardó y se volvió a abrir.
 - **Bendición y maldición (v536), lo que no se probó:** un celular de verdad y partidas largas con muchos marcados a la vez. Se probó en 2026, 11 y 777 marcando a todas las especies: los suyos se dan cuenta en uno a tres días. A las hormigas, abejas y termitas que duermen adentro del nido se les borra la marca al cerrar y abrir la partida, porque el nido las guarda a todas juntas.
 - **Susurro (v531), lo que no se probó:** un celular de verdad. Se probó con gente, animales grandes, bichos chicos e insectos en 2026, 11 y 777. Con el rey, una vez Brisaclara se separó del reino tras cinco días de desconfianza (semilla 11) y otra hubo guerra (777); con un jefe querido y el pueblo bien comido no pasa nada, a propósito. Unido con la peste (v529) se jugó 6 días en las tres islas, con 18 personas y más de mil susurros a gente, animales, bichos chicos e insectos, guardando y abriendo en el medio: sin errores y sin especies perdidas. «Hacé las paces» se vio entero dos veces en la 2026. No se vio que alguien funde un pueblo solo por el susurro. En las criaturas chicas la idea que están pensando no se guarda con la partida; el carácter prestado y cuánto creen en la voz, sí.
