@@ -19,6 +19,7 @@ import { parSnap } from './pond-life.js';
 import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { scared, notices } from './critter-mind.js';
+import { startFew } from './start-count.js';
 
 const DAY = TICKS_PER_DAY, GROWN = 0.35 * YEAR, DRIFT = YEAR / 12, BATCH = YEAR / 8;
 const CREEP = { urchin: 0.0035, clam: 0.0016 };
@@ -111,7 +112,7 @@ export function shellDay(grid, rng, list, tick, cs) {
 export function initShells(grid, rng, list, tick) {
   const b = seaBed(grid); if (!b) return;
   for (const k of ['urchin', 'clam']) {
-    const src = homeOf(b, k), n = Math.round(shellRoom(grid, k) * 0.75); if (!src.length) continue;
+    const src = homeOf(b, k), n = startFew(grid, Math.round(shellRoom(grid, k) * 0.75), 30); if (!src.length) continue;
     for (let q = 0, tries = 0; q < n && tries < n * 6; tries++) {
       const i = src[Math.floor(rng() * src.length)], x = i % grid.w + 0.2 + rng() * 0.6, y = ((i / grid.w) | 0) + 0.2 + rng() * 0.6; if (list.some(c => c.k === k && Math.hypot(c.x - x, c.y - y) < 0.5) || (k === 'urchin' && !weedAt(grid, x, y) && rng() < 0.6)) continue;
       q++; const young = rng() < 0.25; list.push(newShell(k, x, y, rng, { young, sz: young ? 0.4 + rng() * 0.4 : 1, born: tick - Math.floor((young ? 0.12 : 0.5 + rng() * 3) * YEAR), laid: tick - Math.floor(rng() * BATCH) }));

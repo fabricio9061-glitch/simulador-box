@@ -30,6 +30,7 @@ import { restless, setOff, settle, leg, tallyMove } from '../ai/moving.js';
 import { remember } from '../ai/mind.js';
 import { ate } from '../ai/diet.js';
 import { eats } from '../data/foodweb.js';
+import { startFew } from './start-count.js';
 
 const DAY = TICKS_PER_DAY;
 const GO = { tunnel: 0.022, dash: 0.05, walk: 0.02, swim: 0.032 };
@@ -328,7 +329,7 @@ function putIn(grid, rng, list, tick, sex) {
   const p = bornAt(grid, rng, 'mole', i => suited(grid, i)); if (!p) return false;
   const i = p[1] * grid.w + p[0], [x, y] = doorOf(grid, i); list.push(newMole(sex, x, y, rng, { home: i, s: 'nest', vf: 0.85 + rng() * 0.1, t: Math.floor(rng() * 200), hills: [r1(x), r1(y), tick], born: tick - Math.floor((0.5 + rng() * 1.5) * YEAR) })); return true;
 }
-export function initMoles(grid, rng, list, tick) { for (let k = 0; k < 6; k++) putIn(grid, rng, list, tick, k % 2 ? 'M' : 'F'); }
+export function initMoles(grid, rng, list, tick) { for (let k = 0, n = startFew(grid, 6); k < n; k++) putIn(grid, rng, list, tick, k % 2 ? 'M' : 'F'); }
 export function moleDay(grid, rng, list, tick, env, cs) {
   const all = list.filter(c => c.k === 'mole' && !c.gone); let news = null;
   for (const c of all) {

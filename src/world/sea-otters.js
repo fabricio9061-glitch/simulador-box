@@ -31,6 +31,7 @@ import { seaBed, bedAt, weedAt, seaPath } from './sea-bed.js';
 import { clear, swimTo, place } from './sea-swim.js';
 import { isShell } from './shellfish.js';
 import { crabOut } from './shore-life.js';
+import { startFew } from './start-count.js';
 
 const DAY = TICKS_PER_DAY;
 const PREGNANT = YEAR / 3, CLING = YEAR / 6, WEAN = 0.46 * YEAR, GROWN = 0.8 * YEAR;   // cuánto lleva la panza, cuándo empieza a bucear con ella, cuándo se arregla sola, cuándo es grande
@@ -287,7 +288,7 @@ function putIn(grid, rng, list, tick, n, sex = null) {
 }
 export function initSeaOtters(grid, rng, list, tick) {
   const b = seaBed(grid); if (!b || b.open.length < 60) return;
-  const out = putIn(grid, rng, list, tick, Math.max(4, Math.round(seaOtterRoom(grid) * 0.7))), f = out.filter(o => o.sex === 'F');
+  const out = putIn(grid, rng, list, tick, startFew(grid, Math.max(4, Math.round(seaOtterRoom(grid) * 0.7)))), f = out.filter(o => o.sex === 'F');
   if (f[0]) { f[0].nose = 1; f[0].bred = tick - PREGNANT; list.push(newSeaOtter(rng() < 0.5 ? 'M' : 'F', f[0].x, f[0].y, rng, { s: 'belly', young: true, mom: f[0], born: tick - Math.floor(YEAR / 48), sz: 0.41, vf: 0.8, tool: f[0].tool, first: 1 })); }   // una ya tiene cría
   if (f[1]) { f[1].nose = 1; f[1].bred = tick - Math.floor(YEAR / 24); f[1].due = tick + Math.floor((2 + rng() * 4) / 24 * YEAR); }     // y otra viene en camino
 }
