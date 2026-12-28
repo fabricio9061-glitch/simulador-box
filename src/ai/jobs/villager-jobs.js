@@ -817,7 +817,7 @@ export const VILLAGER_JOBS = {
       job.phase = 'dig';
       job.left = job.what === 'tree' ? Math.round(90 * pace(w, e, 'wood') * toolSpeed(w, e, 'axe')) : job.what === 'bush' ? 35 : 45;
       job.full = job.left; job.left = resume(grid, best, job.what, job.full);
-      job.label = job.what === 'tree' ? 'Talando un árbol para despejar el terreno' : job.what === 'bush' ? 'Sacando un arbusto para despejar el terreno' : 'Arrancando un tocón';
+      job.label = job.what === 'tree' ? 'Talando un árbol para despejar el terreno' : job.what === 'bush' ? 'Sacando un arbusto para despejar el terreno' : treeAt(grid, best)?.[0] === 'saguaro' ? 'Sacando un cactus roto' : 'Arrancando un tocón';
       job.ok = goTo(ctx, e, best % grid.w, (best / grid.w) | 0, { adjacent: true, maxNodes: 4000 });
       if (!job.ok) (grid.noWay ??= new Map()).set(best, ctx.tick + TICKS_PER_DAY / 8);   // desde acá no se llega: por un rato prueban con otra, y no con la misma una y otra vez
     },

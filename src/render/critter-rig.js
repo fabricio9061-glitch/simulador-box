@@ -52,6 +52,7 @@ export function critterRig(c, x, y, z, timeMs, o) {
   if (was && holdPose(was, t, fps, `${o?.pick === c}|${o?.zoom ?? 1}`)) return was.held;
   const s = motion(c, x, y, z, t);
   if (o?.size && PACED.has(c.k)) s.step /= o.size * (c.young ? KID[c.k] ?? 1 : 1);   // un animal dibujado más chico da más pasos para el mismo camino: si no, los pies patinan
+  s.sick = c.vt?.ill?.k === 'peste' && c.vt.ill.sev > 0.2 ? c.vt.ill.sev : 0;
   s.fps = o?.fps ?? 30; s.pick = o?.pick === c; s.zoom = o?.zoom ?? 1;
   // en qué está su atención (lo que vio u oyó, critter-mind.js): adelante o atrás, según hacia dónde mira el dibujo
   const L = c.look, tick = o?.tick;
@@ -82,9 +83,10 @@ export function putSunk(ctx, r, x, y, S, face, cut) {
 // sear: cuánto está chamuscado el que se está dibujando (critters.js lo pone antes y lo saca después).
 // sear.mark: las secuelas de la radiación que se le ven (marks.js); sear.who: de quién son.
 // sear.wet: recién nacido, con el pelo mojado (birth-art.js).
-export const sear = { k: 0, seed: 0, mark: null, who: null, wet: 0 };
+// sear.sick: con la peste (0 a 1): baja la cabeza (droop) y tiembla (shake), critters.js.
+export const sear = { k: 0, seed: 0, mark: null, who: null, wet: 0, droop: 0, shake: 0 };
 export function putRig(ctx, r, x, y, S, face = 1, cut = 0, tilt = 0) {
-  S /= r.k ?? 1;
+  S /= r.k ?? 1; if (sear.shake) x += sear.shake * S; if (sear.droop && !cut) tilt += sear.droop;
   const own = sear.mark ? marked(r.img, sear.mark, sear.who, sear.who.ph ?? 0) : r.img, img = sear.k > 0 ? charred(own, sear.k, sear.seed) : sear.wet > 0 ? wetCoat(own, sear.wet) : own, w = img.width, h = img.height - cut;
   if (h <= 0) return;
   const top = Math.round(y - (r.ay + 1) * S), dw = Math.ceil(w * S), dh = Math.ceil(h * S);

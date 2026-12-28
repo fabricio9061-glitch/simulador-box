@@ -91,3 +91,13 @@ export function drawBeds(ctx, grid, cam, vw, vh) {
   const t = TILE * cam.z, p = t / 32 * 0.8;
   for (const [X, Y, full] of hedgeBeds(grid)) { const x = cam.x + X * t, y = cam.y + Y * t; if (x < -t || y < -t || x > vw + t || y > vh + t) continue; const c = bed(Math.floor(hash(X * 2, Y * 2, 3) * 5), full); ctx.drawImage(c, Math.round(x - 20 * p), Math.round(y - 15 * p), Math.round(c.width * p), Math.round(c.height * p)); }
 }
+// El borde amarillo del refugio elegido.
+let edge = null;
+export function drawBedPick(ctx, cam, X, Y) {
+  if (!edge) {
+    const src = bed(0, 1), w = src.width, h = src.height, a = src.getContext('2d').getImageData(0, 0, w, h).data, on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && a[(y * w + x) * 4 + 3] > 200;
+    edge = document.createElement('canvas'); edge.width = w + 2; edge.height = h + 2; const g = edge.getContext('2d'); g.fillStyle = '#f2c94c';
+    for (let y = -1; y <= h; y++) { const xs = []; for (let x = 0; x < w; x++) if (on(x, y) || on(x, y - 1) || on(x, y + 1)) xs.push(x); if (!xs.length) continue; const l = Math.min(...xs), r = Math.max(...xs), solid = xs.filter(x => on(x, y)).length; if (solid < 3) g.fillRect(l + 1, y + 1, r - l + 1, 1); else { g.fillRect(l, y + 1, 1, 1); g.fillRect(r + 2, y + 1, 1, 1); } }
+  }
+  const t = TILE * cam.z, p = t / 32 * 0.8; ctx.drawImage(edge, Math.round(cam.x + X * t - 21 * p), Math.round(cam.y + Y * t - 16 * p), Math.round(edge.width * p), Math.round(edge.height * p));
+}

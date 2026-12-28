@@ -226,6 +226,7 @@ export function now(s, k, t, a, b, d, ok = true) {
 }
 // Parpadeo: cada tanto (a veces dos seguidos).
 export function blink(s, t, a = 2, b = 6) {
+  if (s.sick > 0 && Math.sin(t * 0.7 + s.q * 6) > 0.6 - s.sick) return true;   // con la peste se le cierran los ojos (critter-rig.js)
   if (t >= (s.blinkAt ??= t + rnd(0.3, b))) { s.blinkU = t + 0.12; s.blinkAt = t + (Math.random() < 0.2 ? 0.3 : rnd(a, b)); }
   return t < (s.blinkU ?? 0);
 }

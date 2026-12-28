@@ -28,6 +28,7 @@ import { decide } from '../ai/critter-brain.js';
 import { palOf, groomStep, startGroom, crackStep } from '../ai/critter-ethology.js';
 import { alertAnimals, bestMemory, dangerAt, remember, forget } from '../ai/mind.js';
 import { encounter, view, standing, metRecently, winsText } from '../ai/rank.js';
+import { startFew } from './start-count.js';
 
 const DAY = TICKS_PER_DAY;
 const TROOP_MAX = 14;
@@ -560,7 +561,7 @@ export function initMonkeys(grid, rng, list, tick, env, cs) {
     const i = pts.find(p => (cs.troops ?? []).every(o => Math.hypot(p % grid.w - o.hx, ((p / grid.w) | 0) - o.hy) > 25));
     if (i == null) break;
     const T = newTroop(cs, i % grid.w + 0.5, ((i / grid.w) | 0) + 0.5, rng);
-    const n = 8 + Math.floor(rng() * 4);
+    const n = startFew(grid, 8, 5) + Math.floor(rng() * 4);
     for (let q = 0; q < n; q++) {
       const t = treeNear(grid, rng, T.x, T.y, 3); if (t < 0) continue;
       const m = newMonkey(rng, T.id, 0, 0, 0, { sex: q % 2 ? 'F' : 'M', born: tick - Math.floor((2 + rng() * 5) * YEAR) });

@@ -280,13 +280,20 @@ function pickShown(grid, list, cam, vw, vh) {
     shown.push(c);
   }
 }
+// Con la peste: tiembla de a ratos y, si está parado en el suelo, baja la cabeza. Los que se dibujan de frente no se inclinan.
+const UPRIGHT = new Set(['owl', 'crab', 'octopus', 'spider', 'urchin', 'clam', 'coral', 'bat', 'sloth', 'turtle', 'penguin', 'whale', 'orca', 'shark']);
+function feverish(c, timeMs) {
+  const s = c.vt?.ill, sick = s?.k === 'peste' && s.sev > 0.2 ? Math.min(1, s.sev) : 0, t = timeMs / 1000, q = (c.ph ?? 0) * 7;
+  sear.shake = sick && Math.sin(t * 0.9 + q) > -0.4 ? Math.sign(Math.sin(t * 40)) * (0.25 + sick * 0.3) : 0;
+  sear.droop = sick && !((c.z ?? 0) > 0.05) && !UPRIGHT.has(c.k) ? 0.05 + sick * 0.1 : 0;
+}
 function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = false, born = false) {
   const far = cam.z < HD_Z * 0.8, t = TILE * cam.z, SB = t / 16 * BODY * (far ? FAR : 1), all = whole || list === shown;
   let S = SB;
   const now = (grid.tickNow ?? 0) + (grid.tickAlpha ?? 0), lit = []; let dim = false;                                                         // los que arden: sus llamas de adelante van al final
   for (const c of list) {
     owns('critter', c); if (dim) { ctx.globalAlpha = 1; dim = false; }
-    sear.k = 0; sear.mark = c.mut || c.scar || c.dose > 0 || c.vt?.ill?.k === 'peste' ? markOf(c.k, c.mut, c.scar, c.vt?.ill) : null; sear.who = c;
+    sear.k = 0; sear.mark = c.mut || c.scar || c.dose > 0 || c.vt?.ill?.k === 'peste' ? markOf(c.k, c.mut, c.scar, c.vt?.ill) : null; sear.who = c; feverish(c, timeMs);
     sear.wet = c.nb ? dampC(c, now) : c.egg ? eggDamp(c, now) : 0;
     if (c.nb && !born && arriving(c, now) && c.mom && !c.mom.gone && !c.aloft) continue;   // naciendo: la dibuja su madre, detrás de ella
     if (all && layer === 'air') { if (hosted.has(c)) continue; if (c._bough) c._bough = false; }   // ya se dibujó con su árbol (in-trees.js)
@@ -460,7 +467,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
     }
   }
   owns(null); if (dim) ctx.globalAlpha = 1;
-  sear.k = 0; sear.mark = null; sear.who = null; sear.wet = 0;
+  sear.k = 0; sear.mark = null; sear.who = null; sear.wet = 0; sear.droop = sear.shake = 0;
   for (const [x, y, w, h, u, seed] of lit) flamesFront(ctx, x, y, w, h, u, timeMs, seed);
 }
 const grown = c => 0.5 + 0.5 * (c.sz ?? 1);                              // el escorpión joven, más chico; crece de a poco

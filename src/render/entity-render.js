@@ -39,7 +39,7 @@ import { snakeShadow } from './snake-body.js?v=566';
 import { FIGHTS as BRAWLERS } from './fight-acts.js?v=566';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
-import { foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, burningBush, burningTree, half, VARIANTS } from './plants.js?v=566';
+import { foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, tornBushFrame, burningBush, burningTree, half, VARIANTS } from './plants.js?v=566';
 import { GOOD_COLOR } from '../data/harvest.js';
 import { humanRig, humanFar } from './rig-human.js?v=566';
 import { dressed } from './realm-cloth.js?v=566';
@@ -66,7 +66,8 @@ import { drawDead, deadFrame, heapFrame, bloody } from './dead.js?v=566';
 import { tallItems, drawTall } from './flowers.js?v=566';
 import { termiteItems, drawTermite } from './termites.js';
 import { webItems, drawWeb } from './spiders.js?v=566';
-import { burntStage } from '../world/cactus-fire.js?v=566';
+import { tornState } from '../world/torn.js';
+import { burntStage, stumpLook } from '../world/cactus-fire.js?v=566';
 import { cactusItems, drawCactus } from './herbs.js?v=566';
 import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=566';
 import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=566';
@@ -595,7 +596,7 @@ function treeItems(grid, cam, vw, vh, list) {
       continue;
     }
     if (left > SAPLING_TICKS && left <= ROT_TICKS) continue;                  // el tocón ya se pudrió y todavía no brota
-    if (left > SAPLING_TICKS) list.push({ plant: true, x: tx, y: ty + 0.8, stump: 'stump', shape: kind[0], snow: grid.map.bio[i] === B.frost });
+    if (left > SAPLING_TICKS) list.push({ plant: true, x: tx, y: ty + 0.8, stump: 'stump', v: stumpLook(kind[0], tx, ty, left), shape: kind[0], snow: grid.map.bio[i] === B.frost });
     else list.push({ plant: true, x: tx, y: ty + 0.8, stump: 'sapling', shape: kind[0], leaves: leavesOf(kind, tx, ty), v: left < SAPLING_TICKS / 2 ? 1 : 0 });   // brote y, al otro día, arbolito
   }
 }
@@ -685,7 +686,7 @@ function drawBush(ctx, cam, grid, i, timeMs, vw, vh) {
     if (burnt > BUSH_CHAR) {                                                  // quemado: ramitas negras (rebrota a la semana)
       const img = burntBushFrame(burnt <= BUSH_SPROUT, isPicked); standing(ctx, cam.z >= HD_Z * 0.8 ? img : half(img), sx, sy, TILE * cam.z / 16, cam.z >= HD_Z * 0.8 ? 1 : 2); return;
     }
-    const u = TILE * cam.z / 16, x = i % grid.w, y = (i / grid.w) | 0, bv = Math.floor(hash(x, y, 91) * 3), look = lookOf(grid.map.bio[i]), img = grid.fire?.[i] ? burningBush(n, look, bv, climb(spent(grid, i)), isPicked) : berryBushFrame(n, look, bv, isPicked);
+    const u = TILE * cam.z / 16, x = i % grid.w, y = (i / grid.w) | 0, bv = Math.floor(hash(x, y, 91) * 3), look = lookOf(grid.map.bio[i]), img = grid.fire?.[i] ? burningBush(n, look, bv, climb(spent(grid, i)), isPicked) : tornState(grid, i) ? tornBushFrame(tornState(grid, i) === 'mend', look, bv, isPicked) : berryBushFrame(n, look, bv, isPicked);
     if (cam.z >= HD_Z * 0.8) {
       const fa = cam.z >= HD_Z ? fadeTo(-1 - i, behindBush(x, y) ? 0.42 : 1, timeMs) : 1;
       if (fa < 1) ctx.globalAlpha = fa;
@@ -701,7 +702,7 @@ function drawTree(ctx, cam, it, timeMs, grid, vw = 1e9, vh = 1e9) {
   const cx = cam.x + (it.x + 0.5) * TILE * cam.z + jit, bottom = cam.y + (it.y + 0.15) * TILE * cam.z;
   const put = img => ctx.drawImage(img, cx - img.width / 2 * S, bottom + 2 * S - img.height * S, img.width * S, img.height * S);
   if (it.stump) {
-    const img = it.stump === 'stump' ? stumpFrame(it.shape, it.snow, pick) : it.stump === 'fallen' ? (it.sag ? fallenCactusFrame(it.v % 2, pick) : fallenSnagFrame(it.v, pick)) : saplingFrame(it.shape, it.leaves, it.v, pick);
+    const img = it.stump === 'stump' ? stumpFrame(it.shape, it.snow, pick, it.v) : it.stump === 'fallen' ? (it.sag ? fallenCactusFrame(it.v % 2, pick) : fallenSnagFrame(it.v, pick)) : saplingFrame(it.shape, it.leaves, it.v, pick);
     if (it.flip) { ctx.save(); ctx.translate(2 * cx, 0); ctx.scale(-1, 1); put(img); ctx.restore(); return; }
     put(img); return;
   }

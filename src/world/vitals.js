@@ -2,6 +2,7 @@ import { hourOf } from '../core/calendar.js?v=566';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { FARM } from './farm.js';
 import { hungerMulC } from '../ai/vitality.js';
+import { illHeal } from './sick-ways.js';
 import { thrift } from './cold-blood.js?v=566';
 const cropAt = (g, i) => g.farm[i] === FARM.SOWN || g.farm[i] === FARM.RIPE;
 // Salud, hambre y energía de las criaturas chicas (patos, ranas, búhos, murciélagos y bichos), para que su ficha
@@ -104,7 +105,7 @@ function step(o, tick, grid) {
   o.ve = Math.max(0, Math.min(1, o.ve + (rest ? 0.012 : -0.004)));
   thirst(o, tick, grid, eat);
   const dry = (o.vw ?? 1) < 0.03;
-  o.vh = Math.max(0, Math.min(1, o.vh + (o.vf < 0.1 || dry ? -0.006 : 0.004)));
+  o.vh = Math.max(0, Math.min(1, o.vh + (o.vf < 0.1 || dry ? -0.006 : 0.004 * illHeal(o.vt))));
   if (o.vh <= 0 && grid && !o.gone) {               // se murió de hambre (o de sed)
     if (o._H) o._H.cause = dry && o.vf >= 0.1 ? 'sed' : 'hambre'; else o.gone = true;   // las criaturas: su muerte la cierra critter-mind (como la de todo animal)
     if (dry && o.vf >= 0.1) { o.dried = true; grid.dried = grid.dried ?? {}; grid.dried[o.k] = (grid.dried[o.k] ?? 0) + 1; }

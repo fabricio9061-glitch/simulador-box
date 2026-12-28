@@ -16,6 +16,7 @@ import { FLOWERS } from './insects.js';
 import { dangerAt } from './danger.js';
 import { plantBurn, charStep } from './cactus-fire.js?v=566';
 import { wildCactus, settleDesert } from './desert.js';
+import { awaited } from './torn.js';
 
 const STEP = 50;
 export const FALLEN_MAX = 6;
@@ -67,7 +68,7 @@ export function initHarvest(grid) {
 export function growCacti(grid, fresh = false) {
   settleDesert(grid);
   for (let i = 0; i < grid.herb.length; i++) {
-    const h = wildCactus(grid.map, i); if (!h || grid.herb[i] || !(fresh ? soil(grid, i) : canHerb(grid, i, h))) continue;
+    const h = wildCactus(grid.map, i); if (!h || grid.herb[i] || awaited(grid, i) || !(fresh ? soil(grid, i) : canHerb(grid, i, h))) continue;
     grid.herb[i] = h; if (grid.flower?.[i]) { grid.flower[i] = 0; grid.flowerCount--; }
   }
   if (grid.fruit) grid.plantV = -1;                                         // rehacer la lista de plantas
