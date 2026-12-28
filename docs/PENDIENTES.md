@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v573 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v574 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -19,7 +19,6 @@
 *Sin empezar, con lo averiguado en su rama:*
 - **El pulpo tendría que comer más peces** ("El pulpo deberia comer mas peces no?"). Los de verdad comen sobre todo cangrejos y almejas; se le contestó que va a pescar más cuando le falte lo otro. En `findPrey` (`src/world/octopus.js`) solo mira peces con la panza por debajo de 0,6 y a menos de 4 casillas, y con menos peso. Además se mueren de hambre adultos: en 16 días, 7 en la 2026; con la v551, a partir del día 5 en la 11.
 - **Los osos hormigueros se mueren de hambre** (medido, no lo pidió): adultos, 3 en la 2026 y 3 en la 11, entre los días 8 y 14. Caminan casi todo el día y cavan poco: en `anteaterStep` (`src/world/critters.js`) solo conocen los hormigueros a menos de 9 casillas, por olor o de memoria, y suelen volver al mismo hormiguero, que ya tiene pocas hormigas. Los de verdad visitan muchos nidos por día, un rato corto en cada uno ([Animal Diversity Web](https://animaldiversity.org/accounts/Myrmecophaga/)).
-- **Una fila con todos los animales para revisar los tamaños:** `claude/project-thread-rjiiy9`.
 - **Que el x10 sea de verdad (en su PC llega a x3,4) y 60 FPS en todos lados:** `claude/project-thread-dhmt99`.
 
 *Sin rama con avances a la vista el 28 dic a las 18:10 de Uruguay (fijate si apareció una más nueva):*
@@ -59,6 +58,7 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
+- **Tamaño de cada animal (v574), lo que no se probó:** un celular de verdad (tocar con el dedo al ratón, el erizo y el escorpión, que ahora son más chicos). La ballena, la orca y el tiburón siguen más chicos que en la realidad, a propósito: a escala no entrarían. Las crías se achican en la misma proporción. **A mirar:** las cuevas del escorpión, el topo, el erizo y el ratón quedaron grandes para su dueño (va con «Las cuevas de los cangrejos son muy grandes»). **Preguntarle al dueño** si alguno le sigue pareciendo mal.
 - **Islas menos cargadas (v564), lo que falta:** medido 16 días sin aldeanos, una corrida por isla, con el código final en 2026, 11 y 777 chicas (`TAM=0`): murieron de hambre o sed 58 en total; antes, 119. En la 777 no quedaba ningún jabalí el último día (antes, ahí se acababan ovejas y gallinas); a los cuatro días llega una pareja nadando. Los ratones de la 2026 quedaron en 1 y no quedaron ranas en dos de las tres islas, donde antes ya quedaban 1 y ninguna. En las medianas, medido con la v550 de base y una pareja menos de cerdos: en 2026, 11 y 777 no se perdió ninguna especie grande; en la 2026 y la 777 no había jaguares al final (en la 777, tampoco al empezar). «Pocos» en la 777 mediana: ninguna especie grande perdida y 1 muerto de hambre o sed.
   - **Sin medir:** la isla grande (se cortó; `TAM=2 node herramientas/medir-fauna.mjs . 2026 16 salida.json`), «Muchos», y un celular de verdad.
   - **A mejorar:** en una isla chica «Pocos» da lo mismo que «Normal», porque ya está en el piso de dos parejas.

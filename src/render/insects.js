@@ -1,16 +1,16 @@
 // Dibujo de panales e insectos (las flores, en flowers.js; los hormigueros son parte del suelo, en diggings.js), a la misma escala de píxel que el resto del arte (16 píxeles por casilla).
 // Los insectos se ven solo de cerca.
-import { drawBugBirth } from './tiny-art.js?v=573';
+import { drawBugBirth } from './tiny-art.js?v=574';
 import { tinyStage } from '../world/tiny-birth.js';
 import { isTall } from '../world/flower-room.js';
-import { owns } from './pointed.js?v=573';
-import { TILE } from './terrain-render.js?v=573';
+import { owns } from './pointed.js?v=574';
+import { TILE } from './terrain-render.js?v=574';
 import { HD_Z } from './hd.js';
 import { outlined } from './sprites.js';
 import { mound, buried } from '../world/toritos.js';
 import { wormIn, casts } from '../world/worms.js';
-import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame, dragonFrame, nymphFrame, isocaFrame, toritoFrame } from './bug-frames.js?v=573';
-import { withWeb, spiderBody } from './spiders.js?v=573';
+import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame, dragonFrame, nymphFrame, isocaFrame, toritoFrame } from './bug-frames.js?v=574';
+import { withWeb, spiderBody } from './spiders.js?v=574';
 import { termiteBody } from './termites.js';
 import { onWall } from '../world/termites.js';
 import { FLOWERS, BUTTERFLIES, HIVE_AT, bloomOf } from '../world/insects.js';
@@ -224,7 +224,7 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     const flap = Math.floor(timeMs / 45 + (b.ph ?? 0) * 5) % 2;
     if (b.k === 'termite') termiteBody(R, b, x, y, S * 1.1, timeMs);
     else if (b.k === 'bee') {
-      show(beeFrame(flap), x, y + 1.5 * S, (b.x - (b._ox ?? b.x)) < -1e-3 ? (b._bf = -1) : (b.x - (b._ox ?? b.x)) > 1e-3 ? (b._bf = 1) : b._bf ?? 1, S * (b.role === 'queen' ? 1.3 : 1)); b._ox = b.x;
+      show(beeFrame(flap), x, y + 1.5 * S, (b.x - (b._ox ?? b.x)) < -1e-3 ? (b._bf = -1) : (b.x - (b._ox ?? b.x)) > 1e-3 ? (b._bf = 1) : b._bf ?? 1, S * (b.role === 'queen' ? 0.85 : 0.62)); b._ox = b.x;
     } else if (b.k === 'butterfly') {
       const B = BUTTERFLIES[b.c], sit = b.s === 'sit';
       // las alas tienen bisagra: el ángulo va y viene de verdad (en vuelo, rápido; posada, las abre y cierra despacio al sol,
@@ -265,12 +265,12 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
       R(hx, y - 2.1 * s, 1.4 * s, 1.6 * s, L[1]); R(hx + (f > 0 ? 0.8 : 0.1) * s, y - 1.7 * s, 0.5 * s, 0.5 * s, '#141018'); R(hx + (f > 0 ? 1 : 0) * s, y - 2.8 * s, 0.4 * s, 0.7 * s, L[1]);
     } else if (b.k === 'cricket') {                                       // grillo: oscuro, con antenas largas; cantando levanta las alas
       const sing = (b.sing ?? 0) > (grid.tickNow ?? 0), ext = b._ext ?? 0;
-      show(cricketFrame(ext > 0.5 ? 2 : ext > 0.2 ? 1 : 0, sing && ext <= 0.2 ? 1 + Math.floor(timeMs / 60) % 2 : 0), x, y, b.face ?? 1, S * 0.8, clamp(-(b._vz ?? 0) * 1.6, -0.35, 0.35));
+      show(cricketFrame(ext > 0.5 ? 2 : ext > 0.2 ? 1 : 0, sing && ext <= 0.2 ? 1 + Math.floor(timeMs / 60) % 2 : 0), x, y, b.face ?? 1, S * 0.62, clamp(-(b._vz ?? 0) * 1.6, -0.35, 0.35));
     } else {                                                             // saltamontes de costado
       // en el aire el cuerpo sigue la curva del salto (la cabeza arriba al subir, abajo al caer) y las patas van estiradas;
       // al caer las recoge de a poco (resorte) hasta tenerlas dobladas, listas para el próximo salto
       const ext = b._ext ?? 0;
-      show(hopperFrame(b.young, ext > 0.5 ? 2 : ext > 0.2 ? 1 : 0), x, y, b.face ?? 1, S * (b.young ? 0.6 : 0.85), clamp(-(b._vz ?? 0) * 1.6, -0.4, 0.4));
+      show(hopperFrame(b.young, ext > 0.5 ? 2 : ext > 0.2 ? 1 : 0), x, y, b.face ?? 1, S * (b.young ? 0.5 : 0.72), clamp(-(b._vz ?? 0) * 1.6, -0.4, 0.4));
     }
   }
 }
