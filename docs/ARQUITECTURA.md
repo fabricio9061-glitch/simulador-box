@@ -273,6 +273,14 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - La brama es `RutPit`: deja `eth.call` en los alces que la oyen, y ellos contestan con `AnswerCall`. El apareamiento y la pelea de astas son los comunes (`Mate`, `Rut`).
 - `params.moose` marca que la isla ya los tuvo. Sin esa marca, `snowChange` (`main.js`) los trae al abrir una partida vieja con nieve.
 
+### Gorilas (`data/gorilla.js`, `ai/gorillas.js`, `render/gorilla-acts.js`, v528)
+
+- La familia usa el mismo `Brain.eth.pride` que la manada del león (`foreign` en `pride.js` mira a los dos). El que manda es `bossOf(w, pride)`; `eth.silver` dice si ya tiene el lomo plateado y cambia el dibujo.
+- Los nidos están en `grid.apeNests` (uno por animal y por noche, `apeBed` dice cuál es el suyo) y `nestsRot` los borra a los dos días y medio. Se guardan con la partida.
+- `gorillaAct` decide la pose de casi todo y se llama antes que las comunes en `rig.js`: si devuelve `undefined`, sigue el camino de siempre. Qué golpe es (manotazo, dos puños, agarre) sale de `job.next`, así sirve para el duelo, para `Charge` y `Protect` y para el simulador de peleas, sin guardar nada.
+- `params.gorilla` marca que la isla ya los tuvo; una partida vieja con selva los recibe al abrirse.
+- `herramientas/revisar.mjs` muestra cuántos hay de cada especie al empezar; mirá ese renglón después de unir ramas: si una unión de ramas duplica `populate()` en `main.js`, todas salen al doble (pasó acá).
+
 ### Leones (`data/lion.js`, `ai/lions.js`, `ai/pride.js`, v477)
 
 - La manada está en la mente de cada uno: `Brain.eth.pride`. Los machos sueltos que andan juntos comparten `eth.band`. `foreign(w, a, b)` dice si son de manadas distintas; `herd.js`, `animal-life.js`, `spoils.js`, `smell.js` y `senses.js` lo usan para que un león ajeno no cuente como compañero.

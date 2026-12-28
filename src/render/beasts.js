@@ -3,17 +3,17 @@
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
 import { tickNow } from '../ai/mind.js';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=526';
-import { isSnake } from '../data/snake-kinds.js?v=526';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=526';
-import { motion, recall, bake, now, blink, clamp } from './rig-kit.js?v=526';
-import { holdPose, posed } from './pose.js?v=526';
-import { babyScaled, chickPal } from './young.js?v=526';
-import { activity } from './rig.js?v=526';
-import { snakeCanvas } from './snake-body.js?v=526';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=527';
+import { isSnake } from '../data/snake-kinds.js?v=527';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=527';
+import { motion, recall, bake, now, blink, clamp } from './rig-kit.js?v=527';
+import { holdPose, posed } from './pose.js?v=527';
+import { babyScaled, chickPal } from './young.js?v=527';
+import { activity } from './rig.js?v=527';
+import { snakeCanvas } from './snake-body.js?v=527';
 import { SPECIES } from '../data/species.js';
-import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=526';
-import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=526';
+import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=527';
+import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=527';
 
 const CREAM = '#f1ead8';
 const pal = (base, o = {}) => ({ base, back: shade(base, 0.76), belly: mix(base, CREAM, 0.45), far: shade(base, 0.74), near: mix(base, CREAM, 0.12),
