@@ -21,7 +21,7 @@ import { B } from './biomes.js';
 import { halfLong } from './bodies-apart.js';
 import { attackOf, defenseOf } from './military.js';
 import { SHIELD, guardHit } from './shield.js';
-import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=537';
+import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=538';
 import { adopt, die, mindOfC, release } from './critter-mind.js';
 import { bindCritters, sweepCritters } from './critter-store.js';
 import { leaveRemains } from './remains.js';

@@ -11,6 +11,7 @@
 //   va, se va herido, y si ninguno larga la cueva, uno muere. La madre con oseznos adentro no afloja.
 //   (Los osos grandes a veces matan a otro en su osera: está registrado en osos polares, Amstrup y otros, 2006.)
 // Una cueva usada por osos es una osera más de grid.bearDens, con `cave`: el número de la cueva en grid.caves.
+import { pickBoth, landed } from '../ai/fight-moves.js?v=538';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
@@ -21,7 +22,7 @@ import { mindOf, dangerAt } from '../ai/mind.js';
 import { view, remember1v1 } from '../ai/rank.js';
 import { senescence } from '../ai/vitality.js';
 import { count } from '../ai/ethology.js';
-import { YEAR } from '../core/calendar.js?v=537';
+import { YEAR } from '../core/calendar.js?v=538';
 import { caveForm } from './caves.js';
 import { denById, insideDen } from './bear-den.js';
 
@@ -203,7 +204,8 @@ export const CAVE_JOBS = {
       if (dist(ctx, e, o) > 3) return 'FAIL';
       const L = d.lead ? d : fb.duel, gap = L.stage === 'fight' ? 0.62 : 1.05;
       ease(p, o.x + 0.5 + d.side * gap, o.y + 1.45, L.stage === 'fight' ? 0.06 : 0.04); p.face = -d.side;
-      job.stage = L.stage; job.t++;
+      job.stage = L.stage; job.t++; job.foe = foe; job.next = L.next; job.move = L.mv?.[d.lead ? 0 : 1];
+      if (L.hitAt) landed(job, L.hitAt, L.did[d.lead ? 0 : 1], L.by === e);   // con qué pegó cada uno (ai/fight-moves.js)
       job.up = L.stage === 'fight' ? (tick + (d.lead ? 0 : 35)) % 70 < 38 : L.stage === 'face' && (tick + (d.lead ? 0 : 60)) % 120 < 60;   // se para en dos patas para verse más grande
       job.label = L.stage === 'fight' ? '¡Pelea por la cueva!' : d.lead ? 'Le ruge al dueño de la cueva' : 'Le hace frente al que quiere su cueva';
       if (!d.lead) return 'RUNNING';
@@ -219,12 +221,13 @@ export const CAVE_JOBS = {
         const r = mine / theirs, na = nerve(w, e, foe, r * (0.94 + 0.12 * rng()), d.value, tick), nf = nerve(w, foe, e, 1 / r * (0.94 + 0.12 * rng()), 0.85, tick) + (mom ? 1 : 0);   // de cerca se ven bien; el dueño juega en su casa
         if (na < 0.48 && na <= nf) { settle(ctx, foe, e, o, 'sin llegar a pelear'); return 'DONE'; }
         if (nf < 0.48) { settle(ctx, e, foe, o, 'sin llegar a pelear'); return 'DONE'; }
-        d.stage = 'fight'; d.t = 0; d.next = tick + 40; floatText(o.x + 0.5, o.y - 0.2, '¡Se pelean!', '#ff9a80');
+        d.stage = 'fight'; d.t = 0; d.next = tick + 40; d.mv = pickBoth(ctx, e, foe); floatText(o.x + 0.5, o.y - 0.2, '¡Se pelean!', '#ff9a80');
         return 'RUNNING';
       }
       if (tick < d.next) return 'RUNNING';
       d.next = tick + 26 + Math.floor(rng() * 16);
       const hitE = rng() < theirs / (mine + theirs), [vic, hv, att] = hitE ? [e, bh, foe] : [foe, fh, e], q = w.get(vic, 'Position');   // el más fuerte pega más seguido
+      d.hitAt = tick; d.by = att; d.did = d.mv ?? ['maul', 'maul']; d.mv = pickBoth(ctx, e, foe); w.get(vic, 'Brain').reel = tick;
       const crit = rng() < 0.08;                                           // un mordisco en el cuello
       hv.hp -= HIT * sizeOf(w, att) * (0.5 + 0.8 * rng()) * (crit ? 2 : 1); hv.cause = 'otro oso';
       burst(q.x, q.y - 0.5, 'dust', rng); if (rng() < 0.6) floatText(q.x, q.y - 1.3, crit ? '¡Lo mordió en el cuello!' : ['¡Zas!', '¡Ñam!', '¡Zarpazo!'][Math.floor(rng() * 3)], '#ffb070');

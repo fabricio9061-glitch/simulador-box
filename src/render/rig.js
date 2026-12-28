@@ -10,11 +10,12 @@
 // · la cola es una cadena con física de resorte: se queda atrás al arrancar, se balancea con el paso y espanta las moscas.
 // Cada animal tiene sus propios tiempos al azar, así que nunca hay dos que se muevan igual ni uno que repita lo mismo.
 import { paintRig, restPose, HEAD_DOWN, RIG_W, RIG_H, RIG_OX, RIG_OY, SHUT, GLINT } from './hd-animals.js';
-import { isSnake } from '../data/snake-kinds.js?v=537';
+import { isSnake } from '../data/snake-kinds.js?v=538';
 import { paintSmall, hasSmall } from './small-animals.js';
 import { tickNow } from '../ai/mind.js';
-import { lionAct } from './lion-acts.js?v=537';
-import { gorillaAct } from './gorilla-acts.js?v=537';
+import { lionAct } from './lion-acts.js?v=538';
+import { gorillaAct } from './gorilla-acts.js?v=538';
+import { FIGHTS, fightAct } from './fight-acts.js?v=538';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -142,19 +143,22 @@ const OWN = {
 };
 const AIR_OK = new Set(['Wander', 'Graze', 'Alert', 'Loaf', 'Investigate', 'Drink', 'EatBerries', 'Track', 'Hold', 'Regroup', 'Follow']);
 // Qué está haciendo, según su tarea (lo que se ve: no es lo mismo pastar que huir).
-export function activity(species, brain, mover) {
+export function activity(species, brain, mover, sex) {
   if (mover?.aloft) return 'held';                                      // por el aire (world/powers.js)
   const moving = mover?.path.length > 0;
   if (!brain) return moving ? 'walk' : 'idle';
   if (brain.asleep) return 'sleep';
   if (brain.hes?.cower) return 'cower';                                 // perdió la pelea: aplastado, antes de irse (ai/lions.js)
-  if (mover && tickNow() - (mover.clung ?? -9) < 3) return 'sink';      // tiene un león prendido encima (ai/lion-moves.js)
+  if (mover && tickNow() - (mover.clung ?? -9) < 3) {                    // tiene a su cazador prendido encima (ai/lion-moves.js): se hunde, o se da vuelta y pega
+    const a = !moving && FIGHTS.has(species) && (brain.job?.type === 'StandGround' || brain.fight?.role === 'def') ? fightAct(species, brain.job, false, brain, sex) : null; return a && a !== 'square' ? a : 'sink';
+  }
   if (brain.hes) return 'hes';                                          // dudando: frena y mira a un lado y al otro
   const job = brain.job, ty = job?.type;
   if (brain.air && !moving && AIR_OK.has(ty ?? 'Wander')) return 'air';  // le llegó un olor: el hocico en alto, oliendo el viento
   if (ty === 'Track') return moving ? 'track' : 'sniff';                // siguiendo un rastro: la nariz al suelo
   if (ty === 'Flee' || ty === 'FleeFire' || ty === 'Retreat') return moving ? 'flee' : 'alert';
   if (species === 'gorilla') { const a = gorillaAct(job, moving, brain.eth?.silver, brain); if (a !== undefined) return a ?? (moving ? (mover.run ? 'run' : 'walk') : 'idle'); }   // (gorilla-acts.js)
+  if (FIGHTS.has(species)) { const a = fightAct(species, job, moving, brain, sex); if (a) return a; }   // peleando o prendido de su presa (fight-acts.js)
   const own = OWN[ty]?.(species, job, moving, brain);                  // lo propio de cada especie (ai/ethology.js)
   if (own) return own;
   if (ty === 'Hunt') {
