@@ -20,7 +20,8 @@
 // que lo dejen en paz; al que anda en lo suyo y no se le viene encima lo aguanta más cerca. Y la que sabe que no puede con el otro no se tira a pegarle.
 // No están los que en la vida real no cuidan a la cría o la esconden y se van: conejos, ratones, serpientes, tortugas,
 // ranas, cangrejos y peces.
-import { phaseOf, YEAR } from '../core/calendar.js?v=536';
+import { fighter, pickMove, spareFor } from './fight-moves.js?v=537';
+import { phaseOf, YEAR } from '../core/calendar.js?v=537';
 import { SPECIES } from '../data/species.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -40,7 +41,7 @@ import { remember1v1, view } from './rank.js';
 import { findPath } from './pathfinding.js';
 import { defenseOf } from '../world/military.js';
 import { guardHit } from '../world/shield.js';
-import { engage, jolt } from '../world/melee.js?v=536';
+import { engage, jolt } from '../world/melee.js?v=537';
 import { count } from './ethology.js';
 
 // Cómo viene de fábrica cada especie (después, cada uno con su carácter). care: cuánto le importa la cría; dad: lo que
@@ -515,6 +516,7 @@ export const TEMPER_JOBS = {
       const { w, rng, grid } = ctx, I = w.get(e, 'Brain').ire, m = mindOf(w, e); job.t = 0; job.next = 0; if (!I) return;
       job.bluff = I.why !== 'rival' && I.why !== 'caza' && I.why !== 'dolor' && I.v - 0.5 * I.fear + (rng() - 0.5) * 0.3 < 0.62 + (patient(I) ? 0.15 + (TEMPER[idOf(w, e)]?.bluff ?? 0) : 0) - 0.2 * (m.bold - 0.5) - 0.12 * (I.feint ?? 0);
       count(grid, `${job.bluff ? 'amaga' : 'carga'}:${versus(w, e)}`);
+      if (fighter(w, e)) job.move = pickMove(ctx, e, byKey(w, I.foe));      // con qué va a pegar (ai/fight-moves.js)
     },
     step(ctx, e, job) {
       const { w, tick, rng, grid } = ctx, b = w.get(e, 'Brain'), I = b.ire, F = I && byKey(w, I.foe), mv = w.get(e, 'Mover'), p = w.get(e, 'Position');
@@ -528,12 +530,14 @@ export const TEMPER_JOBS = {
       calls(w, e, tick, job);
       if (job.t === 4 && isP(w, F)) { spook(w, grid, F, e, tick, false); w.get(F, 'Brain').nextThink = tick; }
       if (job.bluff && d < 2.2) { I.feint = (I.feint ?? 0) + 1; I.v = Math.min(I.v * 0.75, 0.5); mv.path.length = 0; return 'DONE'; }
-      const near = engage(ctx, e, F, job);                // hasta tocarlo (world/melee.js)
+      const near = engage(ctx, e, F, job, { gap: fighter(w, e) ? spareFor(w, F) : 0 });                // hasta tocarlo (world/melee.js)
       if (near === 'no' && d > 2) return 'FAIL';
       if (near !== 'there') return 'RUNNING';
+      if (!job.next && job.move) job.next = tick + 4;                     // recién llega: toma impulso, y el primer golpe se ve venir
       if (tick < job.next) return 'RUNNING';
       job.next = tick + 20 + Math.floor(rng() * 8);
       strike(w, grid, rng, tick, e, F, I); if (aliveX(w, F)) jolt(ctx, F, e, 0.12);
+      if (fighter(w, e)) { job.did = job.move; job.move = pickMove(ctx, e, F); }
       return 'RUNNING';
     },
     end(ctx, e) { ctx.w.get(e, 'Mover').run = false; },
