@@ -1,15 +1,15 @@
 // Menús del juego: el principal (al abrir), el de pausa (engranaje o Esc), mundo nuevo, mis mundos y opciones.
 // Este módulo solo dibuja y avisa; lo que pasa con la partida lo hace main.js con lo que recibe en `ui`.
-import { iconURL } from './icons.js?v=499';
-import { LANGS, langNow } from '../core/lang.js?v=499';
-import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=499';
-import { ON_BIG } from './annals.js?v=499';
-import { dayText } from '../core/calendar.js?v=499';
-import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress } from '../core/achievements.js?v=499';
-import { medal } from './medals.js?v=499';
-import { list, get, newest, nameFor } from '../core/worlds.js?v=499';
-import { makeIsland, floodIsland, drawIsland } from './island-map.js?v=499';
-import { startPic, PIC_W, PIC_H } from './start-pics.js?v=499';
+import { iconURL } from './icons.js?v=500';
+import { LANGS, langNow } from '../core/lang.js?v=500';
+import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=500';
+import { ON_BIG } from './annals.js?v=500';
+import { dayText } from '../core/calendar.js?v=500';
+import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress } from '../core/achievements.js?v=500';
+import { medal } from './medals.js?v=500';
+import { list, get, newest, nameFor } from '../core/worlds.js?v=500';
+import { makeIsland, floodIsland, drawIsland } from './island-map.js?v=500';
+import { startPic, PIC_W, PIC_H } from './start-pics.js?v=500';
 
 const TOUCH = matchMedia('(pointer:coarse)');
 const FULL = matchMedia('(max-width:700px),(max-height:520px)');              // en el celular los menús ocupan la pantalla entera
@@ -119,8 +119,8 @@ export function buildMenu(el, ui) {
             ${line('Animales salvajes', 'Si bajás la cantidad, una parte se va de la isla. Si la subís, crían solos', seg('w.fauna', w.fauna, FAUNA), true)}
             <p class="mnote">Semilla <b>${Number(w.seed)}</b> · ${SIZE[w.size]} · ${shapeName(w.shape)}<br>${ui.landText()}</p>` : ''),
         keys: () => `<dl class="mkeys">${(TOUCH.matches
-          ? [['Arrastrar', 'Mover el mapa'], ['Dos dedos', 'Acercar y alejar'], ['Tocar un animal', 'Ver su ficha'], ['Mantener apretado', 'Menú rápido'], ['Tocar con algo en la mano', 'Soltarlo ahí']]
-          : [['Arrastrar, WASD o flechas', 'Mover el mapa'], ['Rueda, + y −', 'Acercar y alejar'], ['Clic', 'Ver la ficha'], ['Clic derecho', 'Menú rápido'], ['Espacio', 'Pausa'], ['1, 2, 3', 'Velocidad x1, x3 y x10'], ['F', 'Ver todo el mundo'], ['V', 'Ir a la aldea'], ['J', 'Historial'], ['O', 'Olores'], ['P', 'Mostrar o esconder los planos'], ['L', 'Shaders'], ['M', 'Prender o apagar el sonido'], ['H', 'Esconder los menús'], ...(ui.desk ? [['F11 o Alt + Enter', 'Pantalla completa']] : []), ['Ctrl + S', 'Guardar'], ['Esc', 'Soltar, cerrar o abrir el menú']]).map(([k, t]) => `<div><dt>${k}</dt><dd>${t}</dd></div>`).join('')}</dl>`,
+          ? [['Arrastrar', 'Mover el mapa'], ['Dos dedos', 'Acercar y alejar'], ['Tocar un animal', 'Ver su ficha'], ['Seguir de cerca, en su ficha', 'La cámara va con él'], ['Mantener apretado', 'Menú rápido'], ['Tocar con algo en la mano', 'Soltarlo ahí']]
+          : [['Arrastrar, WASD o flechas', 'Mover el mapa'], ['Rueda, + y −', 'Acercar y alejar'], ['Clic', 'Ver la ficha'], ['Clic derecho', 'Menú rápido'], ['Espacio', 'Pausa'], ['1, 2, 3', 'Velocidad x1, x3 y x10'], ['F', 'Ver todo el mundo'], ['G', 'Seguir al animal que apuntás'], ['V', 'Ir a la aldea'], ['J', 'Historial'], ['O', 'Olores'], ['P', 'Mostrar o esconder los planos'], ['L', 'Shaders'], ['M', 'Prender o apagar el sonido'], ['H', 'Esconder los menús'], ...(ui.desk ? [['F11 o Alt + Enter', 'Pantalla completa']] : []), ['Ctrl + S', 'Guardar'], ['Esc', 'Soltar, cerrar o abrir el menú']]).map(([k, t]) => `<div><dt>${k}</dt><dd>${t}</dd></div>`).join('')}</dl>`,
       }[tab]();
       return card('Opciones', `<div class="mtabs" role="tablist">${TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${l}</button>`).join('')}</div><div class="mopts">${body}</div>`,
         '<button class="mlink" data-go="defaults">Volver a las opciones de fábrica</button>', 'opts');

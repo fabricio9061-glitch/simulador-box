@@ -161,12 +161,12 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=499';
-import { iconURL } from './icons.js?v=499';
-import { townIcon } from './icons-town.js?v=499';
-import { landIcon } from './icons-land.js?v=499';
-import { iconHD } from './icons-hd.js?v=499';
-import { lifeIcon } from './icons-life.js?v=499';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=500';
+import { iconURL } from './icons.js?v=500';
+import { townIcon } from './icons-town.js?v=500';
+import { landIcon } from './icons-land.js?v=500';
+import { iconHD } from './icons-hd.js?v=500';
+import { lifeIcon } from './icons-life.js?v=500';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -279,7 +279,7 @@ const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}${t
 const TAB_ICON = { move: 'move', terrain: 'raise', build: 'fence', life: null, civ: 'hall', god: 'divine', view: 'view' };
 const TAB_TIP = { move: 'Mové la cámara y tocá aldeanos, animales o edificios para ver su ficha', terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, mar helado, sequía, desierto y tierra radiactiva', god: 'Agarrar criaturas con la mano, rayos, tornados, lluvia, sol, agua, fuego, lava, terremotos, la balanza, bombas, meteoritos y volcanes',
   build: 'Granjas, chozas, cercas, muros y más', life: 'Todas las especies, ordenadas por grupos: elegí un grupo o buscá por nombre', civ: 'Las aldeas, los reinos y los planos de lo que construyen',
-  view: 'Cámara, resumen, olores, carteles, shaders e interfaz mínima' };
+  view: 'Cámara, seguir, resumen, olores, carteles, shaders e interfaz mínima' };
 // Pestañas de botones (ui.viewButtons, según su cat) y no de herramientas, con su renglón de arriba.
 const BUTTONS = { civ: 'Mirá cómo les va a los pueblos', view: 'Elegí qué ver en el mapa' };
 const BRUSHES = [1, 3, 6, 10];
