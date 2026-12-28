@@ -11,7 +11,7 @@ import { openWay } from './height.js';
 import { FEET, freeAt, walker } from './solid.js';
 
 // La mitad del largo del cuerpo, en casillas (medido en los dibujos).
-const LONG = { lion: 0.5, dog: 0.33, cat: 0.22, meerkat: 0.15, ratel: 0.26, otter: 0.28, aardvark: 0.36, elephant: 0.85, cow: 0.48, bear: 0.5, deer: 0.42, moose: 0.56, wolf: 0.4, boar: 0.36, pig: 0.36, cerdoli: 0.36, sheep: 0.32, goat: 0.3, fox: 0.28, snake: 0.24, viper: 0.19, cobra: 0.3, boa: 0.4, human: 0.25, chicken: 0.16, rabbit: 0.17, mouse: 0.11 };
+const LONG = { lion: 0.5, gorilla: 0.42, dog: 0.33, cat: 0.22, meerkat: 0.15, ratel: 0.26, otter: 0.28, aardvark: 0.36, elephant: 0.85, cow: 0.48, bear: 0.5, deer: 0.42, moose: 0.56, wolf: 0.4, boar: 0.36, pig: 0.36, cerdoli: 0.36, sheep: 0.32, goat: 0.3, fox: 0.28, snake: 0.24, viper: 0.19, cobra: 0.3, boa: 0.4, human: 0.25, chicken: 0.16, rabbit: 0.17, mouse: 0.11 };
 const SMALL = { polar: 0.46, seal: 0.36, seaotter: 0.3, octopus: 0.16, penguin: 0.14, sloth: 0.2, parrot: 0.12, toucan: 0.12, jaguar: 0.42, anteater: 0.4, caiman: 0.55, turtle: 0.28, tortoise: 0.22, duck: 0.18, heron: 0.16, monkey: 0.15, scorpion: 0.09, chameleon: 0.1, hedgehog: 0.13, mole: 0.1, crab: 0.12, frog: 0.1, vulture: 0.18, eagle: 0.18 };
 export const halfLong = (w, e) => { const id = w.get(e, 'Species').id; return (LONG[id] ?? 0.32 * (SPECIES[id]?.scale ?? 1)) * (w.has(e, 'Age') && lifeStage(w, e) === 'young' ? 0.65 : 1); };
 const deep = long => 0.07 + long * 0.22;

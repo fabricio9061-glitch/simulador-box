@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v526 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v529 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -13,7 +13,15 @@
 3. ~~Gente en la isla de hielo: los botes de cuero~~: **publicado (v503)**. Lo que no se probó, más abajo.
 4. ~~Que la cámara siga sola al animal elegido~~: **publicado (v500)**. Falta lo de «Seguir con la cámara», más abajo.
 5. ~~Poses propias de los leones para pelear entre ellos y para cazar~~: **publicado (v502)**. Falta lo de «Leones que pelean y cazan», más abajo.
-6. **Lo demás de este archivo, en orden.** Incluye lo que no se probó de lo ya publicado, las preguntas para el dueño, lo que hay que ver en un celular de verdad, Steam y las partidas de varios años con pueblos grandes.
+6. **El botón Construir** (28 dic, pedido por el dueño: "En el modo Dios no tengo el botón de construir que debería ser al instante y no entiendo cómo funciona en los demás modos porque puedes seleccionar construir muchas cosas pero no te dice para qué pueblo lo tiene que construir"). Sin empezar. Son dos cosas:
+   - **En Modo Dios, que esté la pestaña Construir y que lo que se ponga aparezca terminado al instante.** Hoy está escondida a propósito con `tools.hideCats(['build'])` (dos veces en `src/main.js`), también en «Sin vida», que por dentro es Modo Dios: falta decidir si ahí también va. Los aldeanos siguen construyendo lo suyo por su cuenta.
+   - **En los demás modos («Desde cero» y «Aldea fundada»), que al mandar construir se vea y se elija para qué pueblo es.** Hoy no lo dice en ningún lado. Las obras de la pestaña están en `src/ui/tools.js` (`cat: 'build'`).
+   - Cambia su regla anterior, que decía que no hay pestaña Construir (ver `docs/REGLAS.md`, «El mundo»).
+7. **Poderes de Divinidad que trabajan con la mente** (28 dic; el dueño aprobó cada uno: "Me gustan todos"). Uno por versión, en este orden. La peste y la gran ola van aparte; el terremoto ya existía.
+   - ~~Susurro~~: hecho (v529, `src/world/whisper.js`). Lo que no se probó, más abajo.
+   - **Bendición y maldición.** Sin empezar. Lo aprobado: «marcás a uno y vive más sano y con más suerte, o al revés. Los demás se dan cuenta y lo siguen o lo evitan». Cómo seguir: guardar la marca en `Genes` (o en la criatura chica) como ya se hace con `sway` del susurro, que persiste solo; que la salud y la suerte pesen donde se deciden (enfermarse, sanar, golpes, cría), y que los demás lo noten **mirándolo**, cada uno según su carácter, con la opinión de `social.js`.
+   - **Revivir.** Sin empezar. Lo aprobado: «traés de vuelta a un muerto con sus recuerdos, y el pueblo reacciona al verlo». Mirar antes `src/systems/death.js`, `src/world/remains.js` (cuerpos de criaturas chicas: `car.crit`) y `src/world/farewell.js` (duelo, velorio y tumba). Falta ver qué queda de la mente cuando alguien muere y guardarla con el cuerpo o la tumba.
+8. **Lo demás de este archivo, en orden.** Incluye lo que no se probó de lo ya publicado, las preguntas para el dueño, lo que hay que ver en un celular de verdad, Steam y las partidas de varios años con pueblos grandes.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
@@ -21,7 +29,9 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
-- **Simulador de peleas (v526), lo que no se probó:** un celular de verdad y 200 contra 200 en un aparato lento (en la nube la cuenta tarda 1,5 ms por paso). Resultados medidos: 100 hombres le ganan a un oso con 4 a 6 bajas, 20 con la mitad, y 10 pierden; un elefante les gana a 100 desarmados y pierde con 30 lanceros. Faltan los que pelean en el agua o volando (tiburón, orca, águila). **El gorila** entra solo a la lista cuando se publique, con su botón «100 hombres contra un gorila»: hay que mirar esa pelea de cerca.
+- **Susurro (v529), lo que no se probó:** un celular de verdad. Se probó con gente, animales grandes, bichos chicos e insectos en 2026, 11 y 777. Con el rey, una vez Brisaclara se separó del reino tras cinco días de desconfianza (semilla 11) y otra hubo guerra (777); con un jefe querido y el pueblo bien comido no pasa nada, a propósito. No se vio de punta a punta «Hacé las paces» ni que alguien funde un pueblo solo por el susurro. En las criaturas chicas la idea que están pensando no se guarda con la partida; el carácter prestado y cuánto creen en la voz, sí.
+- **Gorilas (v528), lo que no se probó:** un celular de verdad y una compu con placa. Medido una vez 16 días sin aldeanos en 2026, 11 y 777: quedaron 11 en cada isla (8 al empezar, 3 nacidos), ninguno murió y ninguno pasó hambre. **A mirar en partidas largas:** viven mucho y casi nadie los caza, así que pueden terminar siendo muchos; no se vio un jaguar llevarse una cría ni a una hembra sin leche. Los duelos y las peleas contra gente y lobos se vieron de cerca puestos a propósito. En la selva cerrada las copas los tapan bastante. **Preguntarle al dueño** si le gustan el dibujo, cuántos son y cómo pelean.
+- **Simulador de peleas (v526), lo que no se probó:** un celular de verdad y 200 contra 200 en un aparato lento (en la nube la cuenta tarda 1,5 ms por paso). Resultados medidos: 100 hombres le ganan a un oso con 4 a 6 bajas, 20 con la mitad, y 10 pierden; un elefante les gana a 100 desarmados y pierde con 30 lanceros. Faltan los que pelean en el agua o volando (tiburón, orca, águila). **El gorila** ya está (v528) y se miró de cerca: 100 hombres le ganan con unas 15 bajas, 50 con 18, y 20 pierden.
 - **Nacer y morir (v519), lo que no se probó:** un celular de verdad. Se hizo nacer una cría de 24 especies de tierra y se miraron solas, de 12 a 13 días en 2026, 11 y 777, las del mar, el hielo, la selva y las aves. No se vio: el nacimiento de una orca (tarda casi un año y medio) y los huevos de serpiente, cobra y víbora hasta que se abren. Los lechones que se dispersan con un susto pueden quedar lejos unas horas: la madre los visita uno por uno. Ratones, búhos y suricatas van con el equilibrio de especies.
 - **Preguntarle al dueño** cuánto quiere que la osa polar y la jaguar se queden con las recién nacidas (ahora, algo más de un día).
 - **Nada encimado (v514), lo que no se probó:** un celular de verdad, una crecida que salga sola en una partida larga, y un pueblo grande con muralla de muchos días. El canal con rocas se armó a propósito en 2026, 11 y 777, también como en una partida ya empezada; el frutal suelto, en la 777. Con 24 aldeanos se miró cada 10 pasos: 4 días en 2026 y 11 y 2 días en 777. Lo que nace o se construye todavía puede quedar encimado unos segundos hasta que se acomoda: de lo que duró más que eso no quedó nada, salvo una planta sobre una madriguera, 740 pasos en la 11 y 560 en la 777 (las hierbas se revisan cuatro veces por día). La obsidiana y el carbón no se corren si el agua ya estaba.

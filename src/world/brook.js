@@ -69,6 +69,7 @@ function wash(grid, w, tick) {
   if (trees) grid.treeVersion++;
   if (herbs) grid.plantV = -1;                                             // rehacer la lista de plantas (harvest.js)
   drownAnthills(grid, a => under(a.x, a.y));
+  if (grid.apeNests) grid.apeNests = grid.apeNests.filter(o => !under(o.x, o.y));
   if (grid.sowNests) grid.sowNests = grid.sowNests.filter(o => !under(o.x, o.y));
   for (const c of grid.critters ?? []) {                                   // los nidos en el suelo pierden los huevos
     if (c.gone) continue;

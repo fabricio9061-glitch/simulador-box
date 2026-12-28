@@ -273,6 +273,14 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - La brama es `RutPit`: deja `eth.call` en los alces que la oyen, y ellos contestan con `AnswerCall`. El apareamiento y la pelea de astas son los comunes (`Mate`, `Rut`).
 - `params.moose` marca que la isla ya los tuvo. Sin esa marca, `snowChange` (`main.js`) los trae al abrir una partida vieja con nieve.
 
+### Gorilas (`data/gorilla.js`, `ai/gorillas.js`, `render/gorilla-acts.js`, v528)
+
+- La familia usa el mismo `Brain.eth.pride` que la manada del león (`foreign` en `pride.js` mira a los dos). El que manda es `bossOf(w, pride)`; `eth.silver` dice si ya tiene el lomo plateado y cambia el dibujo.
+- Los nidos están en `grid.apeNests` (uno por animal y por noche, `apeBed` dice cuál es el suyo) y `nestsRot` los borra a los dos días y medio. Se guardan con la partida.
+- `gorillaAct` decide la pose de casi todo y se llama antes que las comunes en `rig.js`: si devuelve `undefined`, sigue el camino de siempre. Qué golpe es (manotazo, dos puños, agarre) sale de `job.next`, así sirve para el duelo, para `Charge` y `Protect` y para el simulador de peleas, sin guardar nada.
+- `params.gorilla` marca que la isla ya los tuvo; una partida vieja con selva los recibe al abrirse.
+- `herramientas/revisar.mjs` muestra cuántos hay de cada especie al empezar; mirá ese renglón después de unir ramas: si una unión de ramas duplica `populate()` en `main.js`, todas salen al doble (pasó acá).
+
 ### Leones (`data/lion.js`, `ai/lions.js`, `ai/pride.js`, v477)
 
 - La manada está en la mente de cada uno: `Brain.eth.pride`. Los machos sueltos que andan juntos comparten `eth.band`. `foreign(w, a, b)` dice si son de manadas distintas; `herd.js`, `animal-life.js`, `spoils.js`, `smell.js` y `senses.js` lo usan para que un león ajeno no cuente como compañero.
@@ -599,6 +607,8 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 
 - **El sol fuerte** (v417, `src/world/sun.js`): `grid.sun` es el tick hasta el que dura; no se guarda, como el resto del tiempo. Mientras está, `weatherSystem` no sortea nada y `grid.hot` queda en verdadero. La lluvia de Divinidad lo apaga. El dibujo es `src/render/sun.js`.
 - **La balanza** (v332, `src/world/balance.js`): elige a todos al tocar y la onda (`grid.balance`) los va alcanzando. Causa de muerte `balanza`: no deja cuerpo (`death.js`, `remains.js`). Una criatura nueva que viva fuera de `grid.critters`, `grid.bugs`, los nidos o las entidades con `Health` hay que sumarla en `everyone`. No se guarda: `endBalance` la termina antes de guardar.
+
+- **El susurro** (v529, `src/world/whisper.js`): `whisper` deja la idea en `whisp` (en el `Brain` o en la criatura) y `whisperSystem` la hace pensar y contestar (`heeds`). Nada obliga: lo aceptado solo suma en `think` (`heedScores`) y la tarea `Heed` camina hasta el lugar. `sway` es el carácter prestado por un día: lo suman `mindOf` y `mindOfC`, y quien quiera el heredado pide `born`. `faith` es cuánto cree en la voz. `doubt` es la desconfianza hacia quien manda: `doubtShare` la leen `society.js` (aprobación) y `revolt.js` (lealtad). Una idea nueva va en `IDEAS`, `heeds`, `accept`, `follow` y `DOING`. Trampas: `ctx.village` llega cambiado después de la IA, usá `ctx.root ?? ctx.village`; las ranas ya usan `c.voice` y la gente `b.told`. En el celular la ficha se esconde con una herramienta en la mano, salvo con la clase `talking`.
 
 ### Bombas, meteoritos y radiación (v325)
 
