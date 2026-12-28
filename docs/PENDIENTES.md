@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v492 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v493 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -54,6 +54,8 @@ De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
 - **Escarabajos, hechos en la v422.** Medido ocho días en las semillas 2026, 11 y 777: quedan de 7 a 15 escarabajos. Cuántas larvas comen depende de si las moscas ponen en tierra firme: en unas partidas 27 a 51 en ocho días, en otras ninguna, y ahí viven de carne. A las de un cadáver metido en el agua no llegan. En la semilla 11 las moscas bajan a unas 10 con o sin escarabajos (también con la v421 sola): mirar eso en el freno de las moscas. Falta: un pueblo con mucha gente, un celular real, y que el dueño diga si le gusta cuántos hay.
 
 - **Optimizar para todos los aparatos: falta medir la placa de video en un aparato de verdad** (27 dic: "pongas a prueba la GPU a ver hasta cuánto puede aguantar sin calentarse es para optimizar el juego en todos los dispositivos"). Hecho en la v440: tope de 60 cuadros, menos en pausa y con el menú, no calcular lo que está fuera de la pantalla, y buscar vecinos más rápido. La prueba está en https://fabricio9061-glitch.github.io/simulador-box/herramientas/prueba.html: el dueño la corre en su celular y en su PC y pega el resultado. Con eso decidir:
+  - A veces una voz sale mal del hilo del sonido (`audio/worker.js`: «Failed to convert value to 'object'», porque `render` no devuelve un arreglo). Se vio dos veces en las pruebas, sin saber con qué voz; el juego sigue;
+  - **Por dónde seguir (28 dic):** nada a medias en ninguna rama. Falta que el dueño pegue lo que copia Opciones → Gráficos → Medir el rendimiento (v490) en cada aparato, y la Prueba de calor en el celular que más se caliente. Con eso se elige qué aliviar. El contador de FPS que no se veía quedó arreglado en la v493;
   - **60 cuadros como mínimo** (27 dic): la v489 repartió el trabajo entre los cuadros. Medido sin placa de video, con 8 aldeanos en la 2026: los que pasan de 16,7 ms bajaron de 16,7 % a 5,5 % de cerca y de 10,5 % a 4 % de lejos. **Un celular flojo todavía no llega:** con el procesador a la mitad, el cuadro promedio da 24 ms (unos 42 por segundo). Lo que queda está repartido parejo (dibujar, unos 9 ms; el mundo, 2 ms). Próximo paso, con números de un aparato de verdad: volver a usar lo ya dibujado en un cuadro de cada dos, o una calidad automática más liviana. A x3 los animales frenan un poquito más seguido que antes (1,2 % de los cuadros contra 0,7 %);
   - si el celular se frena a 60 cuadros y no a 30, bajar solo a 30 cuando se detecte;
   - si pesan los shaders o la nitidez (comparar las líneas de calidad), bajarlos de fábrica en los aparatos chicos.

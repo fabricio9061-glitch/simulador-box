@@ -42,7 +42,8 @@ html[lang=zh-Hans]{--px:"Tiny5","PingFang SC","Microsoft YaHei","Noto Sans CJK S
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
 /* contador de FPS y medición (ui/meter.js) */
-#fps{position:absolute;left:var(--sl,16px);bottom:calc(var(--dockH,8px) + 8px);z-index:2;padding:3px 8px;border-radius:8px;background:rgba(20,29,24,.86);color:var(--mute);font:500 12px/1.5 Inter,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none}
+#fps{position:absolute;left:var(--sl,16px);bottom:16px;z-index:4;padding:4px 10px;border-radius:8px;background:rgba(20,29,24,.86);color:var(--mute);font:500 13px/1.5 Inter,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none}
+@media (max-width:700px),(max-height:520px){#fps{bottom:auto;top:calc(var(--st) + 150px);z-index:3}body:has(#panel:not([hidden])) #fps{top:calc(var(--st) + 60px)}}   /* en el celular, sobre el borde izquierdo: abajo sale el cartel del terreno y arriba los avisos */
 #fps b{color:#9fd67a;font-weight:700}#fps[data-how=so] b{color:var(--acc)}#fps[data-how=bad] b{color:#f08a78}#fps i{font-style:normal;margin-left:3px}
 #meter{position:fixed;inset:0;z-index:31;display:grid;place-items:end center;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
 #meter[data-how=end]{place-items:center;background:rgba(10,15,12,.72)}
@@ -50,7 +51,7 @@ html[lang=zh-Hans]{--px:"Tiny5","PingFang SC","Microsoft YaHei","Noto Sans CJK S
 #meter[data-how=end] .mcard{width:min(720px,100%);grid-template-rows:auto auto minmax(0,1fr) auto}
 #meter h2{margin:0;font:400 22px/1.1 var(--px)}#meter p{margin:0}#meter small{color:var(--mute);font-size:12.5px;line-height:1.4}#meter .mbar{width:100%}
 #meter pre{margin:0;padding:10px 12px;overflow:auto;border-radius:10px;background:rgba(0,0,0,.28);white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 ui-monospace,monospace;user-select:text;-webkit-user-select:text}
-.mline>.mb{flex:none;white-space:nowrap}.tip.on~#fps{display:none}
+.mline>.mb{flex:none;white-space:nowrap}
 .mrow{display:flex;gap:8px}.mrow .mb{flex:1}.mb:disabled{opacity:.45;cursor:default}
 
 /* arriba a la izquierda: reloj y velocidad juntos */
@@ -931,6 +932,6 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
 <div id="meter" hidden></div>
 <div class="menu" id="menu" data-screen="load"><div class="mhome"><div class="mtitle"><h1>Wild<em>mote</em></h1></div><div class="mload" id="mload" role="status"><span>Cargando…</span><i></i></div></div></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
-<script type="module" src="src/main.js?v=492" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
+<script type="module" src="src/main.js?v=493" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
 </body>
 </html>
