@@ -117,7 +117,7 @@ const raided = (b, tick) => (b.raid?.until ?? 0) > tick;
 export function note(b, tick, txt) { (b.log ??= []).unshift({ t: tick, txt }); if (b.log.length > 5) b.log.length = 5; }
 // Una madriguera vieja (de una partida anterior) se completa con lo nuevo.
 function fix(grid, b) {
-  if (b.id == null) b.id = grid.burrowSeq = (grid.burrowSeq ?? 0) + 1;
+  if (b.id == null) b.id = nextBurrow(grid);
   b.sp ??= 'rabbit'; b.prog ??= 1; b.larder ??= {}; b.rooms ??= 0; b.dmg ??= 0;
   b.used ??= grid.tickNow ?? 0;
 }
@@ -133,6 +133,8 @@ const near = (ctx, e, b, r = 1.5) => { const p = ctx.w.get(e, 'Position'); retur
 
 // ---------------- quiénes viven en cada una (se cuenta una vez por tick) ----------------
 let who = { tick: -1, w: null, m: new Map() };
+// El número de una madriguera nueva. burrowSeq no se guarda con la partida: al abrirla empezaba de 1 y repetía el de otra que ya estaba.
+export const nextBurrow = grid => (grid.burrowSeq = (grid.burrows ?? []).reduce((m, o) => Math.max(m, o.id ?? 0), grid.burrowSeq ?? 0) + 1);
 export function residents(w, id, tick) {
   if (who.tick !== tick || who.w !== w) {
     const m = new Map(), nurse = new Map();
@@ -238,7 +240,7 @@ export const homeFits = (grid, x, y) => { const i = y * grid.w + x; if (!grid.in
   for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (!grid.inside(x + dx, y + dy) || !grid.passable(x + dx, y + dy, false)) return false;
   return !(grid.anthills ?? []).some(a => Math.hypot(a.x - x, a.y - y) < 2) && !list(grid).some(o => Math.hypot(o.x - x, o.y - y) < 5); };
 export function foundWarren(grid, sp, x, y, tick) {
-  const id = grid.burrowSeq = (grid.burrowSeq ?? 0) + 1, o = { id, x, y, sp, name: NAMES[(id * 7) % NAMES.length], prog: 1, rooms: 0, dmg: 0, larder: {}, owner: null, dug: tick, used: tick, log: [] };
+  const id = nextBurrow(grid), o = { id, x, y, sp, name: NAMES[(id * 7) % NAMES.length], prog: 1, rooms: 0, dmg: 0, larder: {}, owner: null, dug: tick, used: tick, log: [] };
   list(grid).push(o); return o;
 }
 
@@ -494,7 +496,7 @@ export const WARREN_JOBS = {
       if (!o) {                                                          // primer palazo: ya queda el raspón
         const [x, y] = tileOf(w.get(e, 'Position'));
         if (siteScore(grid, w, e, x, y, id, tick) < 0) return 'FAIL';
-        const l = list(grid), seq = grid.burrowSeq = (grid.burrowSeq ?? 0) + 1;
+        const l = list(grid), seq = nextBurrow(grid);
         o = { id: seq, x, y, sp: id, name: NAMES[(seq * 7) % NAMES.length], prog: 0, rooms: 0, dmg: 0, larder: {}, owner: e, dug: tick, used: tick, log: [] };
         l.push(o); job.id = o.id;
         if (b.moveOut) { note(o, tick, `${aName(e, w)} se mudó acá ${b.moveWhy ?? 'después de que le asaltaran la otra'}`); b.moveOut = null; b.moveWhy = null; }
