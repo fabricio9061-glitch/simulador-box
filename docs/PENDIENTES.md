@@ -2,26 +2,6 @@
 
 Última revisión: 2026-12-28, con la v565 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
-## A medias: los susurros de locura y de paz (rama `claude/project-thread-z02ddi`, 28 dic)
-
-El dueño pidió un susurro de locura «que lo vuelva loco y empiece a atacar a todo», «y también lo contrario». **Está escrito y anda en la primera prueba, pero no está publicado.** La rama sale de la v561: para seguir, uní `main` como dice `AGENTS.md` y tomá el número que siga.
-
-**Qué hace.** «Enloquecé»: dura de 2 a 4 minutos a velocidad normal (lo elegimos nosotros), le pega unas veces a uno y va por otro, los suyos quedan para lo último y el modo sale de su carácter. A los chicos de la gente no los toca. Al pasársele queda agotado y confundido. «Quedate en paz»: un día (también lo elegimos nosotros) sin atacar a nadie, y el cazador solo caza con hambre (menos de 0,35 de comida); mejora el trato con los que tiene cerca y saca de la locura. Cada uno decide si hace caso.
-
-**Dónde está.** `src/world/mad.js` (el estado), `src/world/frenzy.js` (a quién ataca y el cuerpo de los chicos), `src/ai/jobs/frenzy-jobs.js` (los grandes y la gente), las ideas `mad` y `ease` en `src/world/whisper.js`, `peaceful` en `src/ai/utility.js`, `dreads` y `befriend` en `src/ai/temper.js`. También las etiquetas de la ficha y el logro `envos` con su medalla.
-
-**Lo único probado:** un ser de cada especie de la semilla 2026, obligado a hacer caso, durante 2600 pasos. No hubo errores de página. Casi todos atacan y después se les pasa.
-
-**Falta:**
-- Revisar lo que mostró esa prueba. La ballena, el erizo y el murciélago aceptaron y no atacaron a nadie. La mosca murió antes de contestar. Unos cuantos murieron estando fuera de sí (lobo, zorro, león, gorila, jaguar y otros): no se miró de qué. El erizo de mar, la almeja, el coral, el krill y la lombriz aparecen como locos sin moverse, porque la prueba les habló sin pasar por la ficha; `ideasFor` no debería ofrecerles «Enloquecé» y eso no se comprobó.
-- Probar a la gente: que se peguen sin matarse, que los vecinos sujeten al que está fuera de sí y que los guardias defiendan. La prueba no tenía aldeanos.
-- Probar «Quedate en paz», que no se corrió nunca: en cazadores, en aldeanos y en uno fuera de sí.
-- Guardar y abrir una partida en medio de cada susurro, y `herramientas/partidas-viejas.mjs`.
-- `herramientas/revisar.mjs`, varios días en 2026, 11 y 777, y mirar de cerca los golpes, la ficha en computadora y celular y la medalla.
-- Sumar `mad` y `ease` a `src/world/shapes.js` (`herramientas/formas.mjs`).
-- Traducir los textos nuevos (`herramientas/idiomas.mjs --faltan en`, `pt` y `zh`).
-- El registro: `README.md`, `docs/REGLAS.md`, `docs/ARQUITECTURA.md` y sacar esta sección.
-
 ## Pedidos del dueño sin hacer
 
 **Empezá por acá, en este orden** (28 dic 2026, con la v536 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
@@ -34,7 +14,6 @@ El dueño pidió un susurro de locura «que lo vuelva loco y empiece a atacar a 
 - **Que las águilas no se mueran de hambre:** `claude/project-thread-hkd88q`, último commit, solo `src/world/critters.js`. La que tiene hambre espera menos entre una caza y otra, y la que está flaca prefiere la carroña. En 13 a 15 días de 2026, 11 y 777 murió de hambre 1 adulta (antes, 9 en 16 días); `revisar.mjs` sin errores en las tres. Falta unirla con el `main`, numerarla y publicarla.
 
 *A medias:*
-- **Susurros de locura y de paz:** `claude/project-thread-z02ddi`. Andan en la primera prueba.
 - **Que nada se encime (colisiones):** `claude/project-thread-mtf92g`. Casi sin probar.
 - **Los aldeanos sacan arbustos, árboles y madrigueras que molestan:** `claude/project-thread-ki15ia`.
 
@@ -86,6 +65,7 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 - **Revivir (v544), lo que no se probó:** un celular de verdad, y a un rey con otro ya coronado durante muchos días. Se probó en 2026, 11 y 777 matando y reviviendo a uno de cada especie (todos siguen su vida), a quien mandaba desde su tumba y después de guardar y abrir. Los insectos, el que se tragaron entero y el tiburón no dejan cuerpo, así que no se los puede traer.
 - **Partidas de antes (v540), lo que no se probó:** un celular de verdad, el programa de Windows y una partida de muchos años con un pueblo grande. Se guardó con la v488 (semilla 2026), la v534 (777) y la v536 (11), con 14 personas en dos reinos y dos días jugados, y se abrió desde «Mis mundos»: misma gente, casas y animales (a la v488 le llegan los gorilas, a propósito), siguió medio día, se guardó y se volvió a abrir.
 - **Bendición y maldición (v536), lo que no se probó:** un celular de verdad y partidas largas con muchos marcados a la vez. Se probó en 2026, 11 y 777 marcando a todas las especies: los suyos se dan cuenta en uno a tres días.
+- **Susurros de locura y de paz, lo que no se probó:** un celular de verdad, y qué hacen los guardias de un pueblo con soldados armados cuando un vecino se vuelve loco (en la prueba lo sujetó un vecino). Los campos `mad` y `ease` no están en `src/world/shapes.js`, a propósito: solo los lleva el que oyó esa voz.
 - **Susurro (v531), lo que no se probó:** un celular de verdad. Se probó con gente, animales grandes, bichos chicos e insectos en 2026, 11 y 777. Con el rey, una vez Brisaclara se separó del reino tras cinco días de desconfianza (semilla 11) y otra hubo guerra (777); con un jefe querido y el pueblo bien comido no pasa nada, a propósito. Unido con la peste (v529) se jugó 6 días en las tres islas, con 18 personas y más de mil susurros a gente, animales, bichos chicos e insectos, guardando y abriendo en el medio: sin errores y sin especies perdidas. «Hacé las paces» se vio entero dos veces en la 2026. No se vio que alguien funde un pueblo solo por el susurro.
 - **Comercio por tierra y por mar (v554), lo que no se probó:** un celular de verdad, y qué pasa si algo levanta por el aire a un comerciante que va en barco (se probó con un tornado cerca y no lo agarró). Se midieron 16 días en 2026, 11 y 777: 40 salidas, 20 tratos, nadie murió viajando y ningún error. Casi la mitad de los viajes vuelve sin trato, porque allá no sobra nada o no se ponen de acuerdo. Entre los días 8 y 15 hubo nueve muertes de hambre en las tres islas (cinco en la 11): los pueblos que pasaron hambre en la 11 no habían mandado comida afuera, salvo dos bayas el día 1, así que no parece ser por el comercio, pero no se midió al lado una isla igual sin comercio. Herramientas para repetirlo en `herramientas/comercio/`.
 - **Plantas rotas por la ola (v565), lo que no se probó:** un celular de verdad, y verlas de cerca en la selva y la playa (se miraron de cerca en el desierto de la 11). Cuatro olas seguidas y tres días en 2026, 11 y 777: rompió de 0 a 40 de cada 100 matas de la zona mojada y de 0 a 9 árboles por ola; todas volvieron a nacer al apurarles el tiempo, y se guardan con la partida. El tornado y el terremoto todavía no rompen arbustos ni matas, solo árboles. Falta que el dueño diga si la ola rompe lo suficiente (los números están en `hold`, `src/world/torn.js`).

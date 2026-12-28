@@ -59,7 +59,8 @@ export function ideasFor(w, root, o) {
   const person = o.e != null && w.has(o.e, 'Person'), grown = person && lifeStage(w, o.e) !== 'young', L = grown ? rulerOf(w, root, o.e) : null;
   const b = holder(w, o), tick = tickNow(), crazy = !!madOf(b, tick);
   return Object.entries(IDEAS).filter(([k, I]) => {
-    if (k === 'mad') return !crazy && canRage(w, o);
+    if (crazy && k !== 'ease') return false;                              // fuera de sí solo puede oír la voz que lo calma
+    if (k === 'mad') return canRage(w, o);
     if (k === 'ease') return !calmOf(b, tick) && !(o.c && (ROOTED.has(o.c.k) || o.c.k === 'krill'));
     if (o.e == null) return I.small && !(k === 'rest' && (!o.c.k || ROOTED.has(o.c.k) || o.bug));
     if (I.adult && !grown) return false;
