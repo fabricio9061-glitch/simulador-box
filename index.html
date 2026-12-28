@@ -701,7 +701,7 @@ body.duel #popbar,body.duel #censusFold{display:none}body.duel .pop{padding:5px}
   body:has(.drawer:not([hidden])) .tip{bottom:calc(var(--barh,62px)/var(--ui,1) + 12px)}
   body:has(.drawer:not([hidden])):has(.summary:not([hidden])) .tip{display:none}
 }
-/* v546 — El menú de abajo (ui/tools.js). Una barra pegada al borde con las pestañas asomadas arriba; abierta, a la izquierda van cerrar y agrandar,
+/* v549 — El menú de abajo (ui/tools.js). Una barra pegada al borde con las pestañas asomadas arriba; abierta, a la izquierda van cerrar y agrandar,
    y después las fichas en dos filas por grupos, solo con el dibujo. Agrandada, cada ficha con su nombre y cada grupo con su título.
    Todas las pestañas miden lo mismo (--th). --barh es el alto real de la barra (lo mide ui/tools.js). El pincel y lo que tenés en la mano van
    afuera, en el borde izquierdo de la pantalla (.side). */
@@ -778,9 +778,10 @@ button.sbox{cursor:pointer}button.sbox:hover{background:#26362d;border-color:var
 .hx:hover{background:rgba(255,107,107,.18)}.hx img{width:24px;height:24px;image-rendering:pixelated}
 @media (min-width:701px) and (min-height:521px){
   body:has(#panel:not([hidden])) .side{left:346px}                    /* al lado de la ficha */
-  body:has(.side:not([hidden])) #fps{left:104px}
+  #fps{bottom:calc(var(--barh,58px) + 12px)}
+  body:has(.side:not([hidden])) #fps{left:calc(104px*var(--ui,1))}
 }
-#fps{bottom:calc(var(--barh,8px) + 12px)}
+@media (min-width:701px) and (min-height:521px) and (max-width:1240px){.tip{bottom:calc(var(--barh,58px)/var(--ui,1) + 12px)}}   /* ventana angosta: el cartel, arriba de las pestañas */
 @media (max-width:700px),(max-height:520px){
   :root{--th:46px}
   .toolbar{left:0;width:100%;transform:none}
@@ -923,6 +924,6 @@ button.sbox{cursor:pointer}button.sbox:hover{background:#26362d;border-color:var
 <div id="meter" hidden></div>
 <div class="menu" id="menu" data-screen="load"><div class="mhome"><div class="mtitle"><h1>Wild<em>mote</em></h1></div><div class="mload" id="mload" role="status"><span>Cargando…</span><i></i></div></div></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
-<script type="module" src="src/main.js?v=547" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
+<script type="module" src="src/main.js?v=548" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
 </body>
 </html>
