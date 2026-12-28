@@ -10,8 +10,9 @@ import { tileOf } from '../senses.js';
 import { closeIn, muzzleOf, treeFood, bushFood, FEET } from '../reach.js';
 import { mindOf, dangerAt, remember } from '../mind.js';
 import { coverAt, shelterAt } from '../../world/animal-life.js';
+import { plantByMouth } from '../../world/on-den.js';
 import { coldAt } from '../../world/frost.js';
-import { warmOf } from '../../world/cold-blood.js?v=565';
+import { warmOf } from '../../world/cold-blood.js?v=566';
 import { groupOf, rankOf, kin } from '../herd.js';
 import { vitalOf } from '../vitality.js';
 import { noteMark } from '../territory.js';
@@ -134,7 +135,7 @@ export const ETHOLOGY_JOBS = {
       if (!b.farrow) {
         const others = groupOf(w, e, 14).map(o => w.get(o, 'Position'));
         const s = pick(ctx, e, 9, (x, y, d) => (coverAt(grid, sp, x, y) ? 1.5 : 0) + shelterAt(grid, x, y) * 1.2 + around(grid, x, y) * 1.6 - d * 0.04 - dangerAt(b, x, y) * 1.5
-          - others.reduce((t, q) => t + Math.max(0, 5 - Math.hypot(q.x - x, q.y - y)) * 0.25, 0) - (grid.farm[y * grid.w + x] ? 5 : 0), true);
+          - others.reduce((t, q) => t + Math.max(0, 5 - Math.hypot(q.x - x, q.y - y)) * 0.25, 0) - (grid.farm[y * grid.w + x] ? 5 : 0) - (plantByMouth(grid, y * grid.w + x, 'fox') || grid.bush[y * grid.w + x] ? 4 : 0), true);   // ni encima de una planta: el nido la taparía
         if (!s) { job.ok = false; return; }
         b.farrow = { x: s[0], y: s[1], n: 0, at: ctx.tick };
         (grid.sowNests ??= []).push({ x: s[0], y: s[1], n: 0, at: ctx.tick });

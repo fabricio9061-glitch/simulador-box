@@ -6,7 +6,7 @@
 // les llevan bichos; a los dos días ya vuelan. (En partidas viejas pueden quedar algunas de viaje: vuelven las que aguantaron el
 // viaje (más los pichones de ese año): no aparecen de la nada.
 import { hatch } from './hatching.js';
-import { PD, YEAR } from '../core/calendar.js?v=565';
+import { PD, YEAR } from '../core/calendar.js?v=566';
 import { mapArea } from './area.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';

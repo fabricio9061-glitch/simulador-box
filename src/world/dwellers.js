@@ -9,7 +9,8 @@ import { bearDen, insideDen } from './bear-den.js';
 import { caveDen } from './bear-cave.js';
 import { folkOf, moundFolk } from './termites.js';
 import { ownerOf } from './spiders.js';
-import { ownerOfDen, inDen } from './octopus.js?v=565';
+import { makerOf, inBed } from './beds.js';
+import { ownerOfDen, inDen } from './octopus.js?v=566';
 
 export const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
 const live = (w, e) => e != null && w.has(e, 'Health') && w.has(e, 'Species');
@@ -93,4 +94,16 @@ export function octoFolk(grid, d) {
 // ---- los nidos de huevos que alguien cuida: la pata, la cocodrila, el pez macho ----
 export function clutchFolk(parent, near, eggs, title) {
   return pack(parent ? [parent] : [], parent && near ? 1 : 0, [parent ? ['pals', title, near ? 'Está acá, con los huevos' : 'Salió, y vuelve al nido'] : null, ['egg', many(eggs, 'huevo', 'huevos'), 'Todavía sin nacer']], { eggs, who: parent ? [parent] : [], here: 'acá' });
+}
+// ---- los nidos y refugios del suelo (world/beds.js) ----
+// De ramas o de pasto: quién lo armó y quiénes están acostados ahí ahora.
+export function pileFolk(w, b) {
+  const maker = makerOf(w, b), inside = inBed(w, b), all = [...new Set([...(maker != null ? [maker] : []), ...inside])];
+  return { ...beasts(w, all, inside, { big: GROWN, kid: ['cría', 'crías'] }), maker, inside };
+}
+// La cueva o el refugio de uno solo: el dueño y, si tiene, las crías que duermen con él.
+const IN_LAIR = { crab: c => c.s === 'hole' || c.s === 'hib', scorpion: c => c.s === 'hole', hedgehog: c => c.s === 'den' || c.s === 'pup' };
+export function lairFolk(grid, b) {
+  const o = b.o, inn = IN_LAIR[b.kind], f = o.sex === 'F', kids = (grid.critters ?? []).filter(c => c.k === o.k && !c.gone && c.mom === o), kin = kids.filter(inn).length;
+  return pack([o, ...kids], (inn(o) ? 1 : 0) + kin, [['crown', f ? 'La dueña' : 'El dueño', inn(o) ? 'Está adentro' : 'Salió, y vuelve a dormir acá'], kids.length ? ['heart', many(kids.length, 'cría', 'crías'), kin ? 'Duermen adentro' : 'Afuera, con la madre'] : null], { who: [o, ...kids] });
 }
