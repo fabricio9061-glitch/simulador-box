@@ -106,7 +106,7 @@ Seis tonos por suelo, sacados del color del bioma con `hueShade`: el cuarto es e
 ![El trigo antes y ahora, v250](img/trigo-antes-y-ahora.jpg)
 
 - **Una planta que cubre el suelo no se arma por casilla:** cada mata sale de su lugar en el mundo (`render/wheat.js`), con color, alto y edad que cambian de a manchones. Por casilla se ven las filas y los cortes rectos.
-- **El trigo** llega al pecho de un aldeano (7 puntos más la espiga).
+- **El trigo** llega al pecho de un aldeano (7 puntos más la espiga). La **gavilla** (v524, `sheaf` en `rig-human.js`) va cruzada en los dos brazos, con las espigas hacia un lado y un atado en el medio, en los mismos dorados.
 - **Los surcos** van cada 4 puntos, apenas torcidos y con terrones: muy lisos parecen tablas de madera.
 - **Los pétalos del suelo salen de cada cerezo en pie** (`syncPetals`): amontonados bajo las copas y sueltos en el borde. Los que caen por el aire son de `render/petals.js`.
 

@@ -20,6 +20,7 @@ const FADE = 5 * TPD, EYES = 7, NEAR_FIELD = 18;
 const ENOUGH = { meerkat: 9, ratel: 0.8, otter: 3, aardvark: 1, rabbit: 0.2, mouse: 0.2, fox: 1, bear: 1 };
 // Cuánto le tira ir, comparado con las tareas de todos los días: por el trigo deja lo que hace cuando termina; por el oso, en el momento.
 const CALL = { meerkat: 0.8, ratel: 1, otter: 1, aardvark: 1.2, rabbit: 0.85, mouse: 0.8, fox: 1.1, bear: 1.3 };
+const CROP_THIEF = new Set(['mouse', 'rabbit']);
 export const FILLED_DAYS = 5;
 export const WHO = { meerkat: 'suricatas', ratel: 'tejón de la miel', otter: 'nutrias', aardvark: 'cerdo hormiguero', rabbit: 'conejos', mouse: 'ratones', fox: 'zorros', bear: 'oso' };
 export const harmOf = (o, tick) => (o.harm ?? 0) * Math.exp(-(tick - (o.harmAt ?? tick)) / FADE);
@@ -105,8 +106,9 @@ export function fillScore(ctx, e, o) {
     const d = holeById(grid, P);
     return d && !P.go && !P.done && P.members.length < P.need + 1 && !w.has(e, 'Pregnancy') && viewOf(ctx, e, P, d, tick).go ? CALL[P.k] : 0;
   }
-  if (tick < (v.holeAt ?? 0) || v.lowFood === 2) return 0;               // sin comida en el almacén, tapar ratoneras puede esperar
-  for (const h of v.holes) { const d = holeById(grid, h); if (d && !(w.has(e, 'Pregnancy') && h.k === 'bear') && viewOf(ctx, e, h, d, tick).go) return CALL[h.k] + Math.min(0.1, h.harm / ENOUGH[h.k] * 0.02); }
+  if (tick < (v.holeAt ?? 0)) return 0;
+  const spared = h => v.lowFood === 2 && !(CROP_THIEF.has(h.k) && h.harm >= 1);   // sin comida en el almacén, las madrigueras pueden esperar; menos la de los que se les comen el campo: por eso no hay comida
+  for (const h of v.holes) { if (spared(h)) continue; const d = holeById(grid, h); if (d && !(w.has(e, 'Pregnancy') && h.k === 'bear') && viewOf(ctx, e, h, d, tick).go) return CALL[h.k] + Math.min(0.1, h.harm / ENOUGH[h.k] * 0.02); }
   return 0;
 }
 export function newParty(ctx, e) {

@@ -10,7 +10,7 @@ import { shunned } from './shunned.js';
 import { onDig } from './on-den.js';
 import { dangerAt } from './danger.js';
 import { canPlow, onCave, onRock } from './ground.js';
-import { dirty } from './clearing.js?v=523';
+import { dirty } from './clearing.js?v=524';
 
 const EFFORT = { [B.beach]: 1.2, [B.savanna]: 1, [B.meadow]: 1, [B.forest]: 1.2, [B.hills]: 1.25, [B.cherry]: 1.1, [B.jungle]: 1.6, [B.frost]: 1.5, [B.desert]: 1.5, [B.waste]: 6 };   // lo que cuesta andar y vivir ahí
 export const solidLand = (grid, x, y) => grid.terrainPassable(x, y) && !onRock(grid, x, y);
@@ -176,7 +176,7 @@ export function nearOthers(grid, i, id) {
 export function chooseField(grid, village) {
   const [cx, cy] = village.center, W = grid.w, { D } = landField(grid, village.center, 40, village.id ?? 0), homes = buildingsOf(grid, village), old = village.fields ??= [], mask = wallMask(grid, village), tick = grid.tickNow ?? 0;
   const vid = village.id ?? 0, shut = new Map(), taken = j => { let s = shut.get(j); if (s === undefined) shut.set(j, s = nearOthers(grid, j, vid)); return s; }, tight = grid.terr?.some(o => o >= 0 && o !== vid);
-  let best = null, bs = Infinity;
+  let best = null, bs = Infinity, scrap = null, ss = Infinity;
   for (let y = cy - 30; y <= cy + 30; y += 2) for (let x = cx - 30; x <= cx + 30; x += 2) {
     if (!grid.inside(x, y) || !(D[y * W + x] >= 9) || D[y * W + x] === Infinity || shunned(village, x, y, FIELD_R * 1.7, tick) || old.some(f => Math.hypot(f[0] - x, f[1] - y) < FIELD_R * 1.7) || near(homes, x, y) < 7) continue;
     let room = 0, rich = 0, water = 0, own = 0, wild = 0;
@@ -190,10 +190,14 @@ export function chooseField(grid, village) {
       room++; if (grid.map.bio[j] === B.meadow) rich++;
       if (r < 4 && dirty(grid, j)) wild++;                                     // lo primero que van a arar: cuántos árboles y matas hay que sacar
     }
-    if (room + own < (tight ? 28 : 55)) continue;                            // apretados contra un vecino, se arreglan con un campo más chico
+    if (room + own < (tight ? 28 : 55)) {                                    // apretados contra un vecino, se arreglan con un campo más chico
+      const t = D[y * W + x] - room; if (room >= 10 && t < ss) { ss = t; scrap = [x, y]; }
+      continue;
+    }
     const s = (room + own < 55 ? 30 : 0) + D[y * W + x] + Math.max(0, D[y * W + x] - Math.hypot(x - cx, y - cy) * 1.15 - 3) * 1.5 - (room + own) * 0.2 - rich * 0.06 + wild * 0.9 - own * 0.25 - water * 3 + (mask && !mask[y * W + x] ? 6 : 0) + dangerAt(grid, x, y, tick) * 0.5 + behindDen(grid, village.center, x, y) + (old.length ? near(old, x, y) * 0.4 : 0);
     if (s < bs) { bs = s; best = [x, y]; }
   }
+  best ??= scrap;                                                            // entre rocas y vecinos no entra otro campo: una huerta en el pedazo que quede, antes que pasar hambre
   if (best) old.push(best);
   return best;
 }

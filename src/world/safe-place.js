@@ -4,14 +4,15 @@
 // tranquilo; por el camino siguen mirando, y si adonde van también hay peligro, eligen otro. Cuanto más construyeron, más les cuesta irse: con
 // varias casas ya no se muda el pueblo entero (lo defienden), pero el que tiene miedo lo suma a sus ganas de irse (settlers.js).
 // El viaje y la mudanza son los de la radiación (Evacuate en villager-jobs.js y settleAt en radiation.js).
-import { hourOf } from '../core/calendar.js?v=523';
+import { hourOf } from '../core/calendar.js?v=524';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf } from '../ai/mind.js';
 import { nameOf } from './family.js';
-import { chooseSite } from './settlers.js?v=523';
-import { settleAt } from './radiation.js?v=523';
+import { chooseSite } from './settlers.js?v=524';
+import { settleAt } from './radiation.js?v=524';
+import { allVillages, territoryRadius } from './kingdoms.js';
 import { campNear } from './ground.js';
 import { lavaNear } from './volcano.js';
 
@@ -100,6 +101,9 @@ function saferSite(all, grid, root, v, lead, seen, rng, tick, many, limit) {
 }
 const pool = (w, folk) => { const by = new Map(); for (const e of folk) for (const s of w.get(e, 'Brain').place?.seen ?? []) if (!((by.get(s.key)?.at ?? -1) >= s.at)) by.set(s.key, s); return [...by.values()]; };
 
+// ¿Hay otro pueblo instalado donde pensaban ir? Dos pueblos encima no tienen tierra para los dos.
+const townAt = (root, v, to) => allVillages(root).some(t => t !== v && t.center && Math.hypot(t.center[0] - to[0], t.center[1] - to[1]) < territoryRadius(t) + 8);
+
 // w: la gente de este pueblo; all: el mundo entero. Devuelve { text, moved } o null.
 export function safePlaceSystem(w, all, grid, root, v, rng, tick) {
   if (tick % LOOK || !v?.center || !w.has(v.storage, 'Structure')) return null;
@@ -131,7 +135,8 @@ export function safePlaceSystem(w, all, grid, root, v, rng, tick) {
 
 function onTheWay(w, all, grid, root, v, folk, adults, rng, tick) {
   const ev = v.evac, seen = pool(w, adults);
-  if (ev.turns < 3 && dreadAt(seen, ev.to[0], ev.to[1], tick, adults.length) > 0.5) {          // de cerca, tampoco era seguro
+  const full = townAt(root, v, ev.to);                                                         // mientras viajaban, otros se instalaron ahí
+  if (ev.turns < 3 && (full || dreadAt(seen, ev.to[0], ev.to[1], tick, adults.length) > 0.5)) {   // de cerca, tampoco era seguro
     ev.turns++;
     const to = saferSite(all, grid, root, v, adults.includes(v.leader) ? v.leader : adults[0], seen, rng, tick, adults.length, 0.35);
     if (to) { ev.to = to; for (const e of folk) if (w.get(e, 'Brain').job?.type === 'Evacuate') w.get(e, 'Brain').job.turn = true; }
