@@ -101,7 +101,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | **Que nada se encime con nada** (v328) | `world/drawn-room.js` (qué casillas tapa cada construcción: si agregás una, poné su medida en `BOX`), `world/no-overlap.js` (corre lo que quedó mal y, con `overlaps`, lo cuenta), `render/apart.js` (aparta el dibujo de las plantas bajas de lo macizo que tengan al lado) |
 | Que nada crezca sobre la roca | `world/bare-rock.js` (pasto y flores), `world/trees.js` (árboles y matas) |
 | Que árboles, matas y piedras no se encimen | `world/plant-room.js` (corre la mata), `plantable` en `world/trees.js` (lo que se planta) |
-| `src/world/on-den.js` | Qué casillas ocupa el dibujo de cada casa cavada (hormiguero, termitero, madriguera, osera) y de cada nido con huevos. Las plantas preguntan `onDen` y los caminos `onDig` (v513). Un refugio nuevo en el suelo va ahí |
+| `src/world/on-den.js` | Qué casillas ocupa el dibujo de cada casa cavada (hormiguero, termitero, madriguera, osera) y de cada nido con huevos. Las plantas preguntan `onDen` y los caminos `onDig` (v514). Un refugio nuevo en el suelo va ahí |
 | `src/world/flower-room.js` | Que los girasoles y las demás flores no queden encimados (v320); los girasoles, en `sunflowers.js`: dónde entran, cómo se siembran y que no pisen el dibujo de una casa (v322) |
 | Frutales, matas útiles, girasoles y algodón sembrados | `plants.js` (árboles), `herbs.js` (matas e hileras), con lo que cuelga según `world/harvest.js` |
 | Flores, pasto, trigo | `flowers.js`, `grass.js`, `wheat.js` (lo pinta) y `farms.js` (lo ordena con quienes caminan) |

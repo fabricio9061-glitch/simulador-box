@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v513 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v514 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -24,7 +24,7 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
-- **Nada encimado (v513), lo que no se probó:** un celular de verdad, una crecida que salga sola en una partida larga, y un pueblo grande con muralla de muchos días. El canal con rocas se armó a propósito en 2026, 11 y 777, también como en una partida ya empezada; el frutal suelto, en la 777. Con 24 aldeanos se miró cada 10 pasos: 4 días en 2026 y 11 y 2 días en 777. Lo que nace o se construye todavía puede quedar encimado unos segundos hasta que se acomoda: de lo que duró más que eso no quedó nada, salvo una planta sobre una madriguera, 740 pasos en la 11 y 560 en la 777 (las hierbas se revisan cuatro veces por día). La obsidiana y el carbón no se corren si el agua ya estaba.
+- **Nada encimado (v514), lo que no se probó:** un celular de verdad, una crecida que salga sola en una partida larga, y un pueblo grande con muralla de muchos días. El canal con rocas se armó a propósito en 2026, 11 y 777, también como en una partida ya empezada; el frutal suelto, en la 777. Con 24 aldeanos se miró cada 10 pasos: 4 días en 2026 y 11 y 2 días en 777. Lo que nace o se construye todavía puede quedar encimado unos segundos hasta que se acomoda: de lo que duró más que eso no quedó nada, salvo una planta sobre una madriguera, 740 pasos en la 11 y 560 en la 777 (las hierbas se revisan cuatro veces por día). La obsidiana y el carbón no se corren si el agua ya estaba.
 - **Preguntarle al dueño** si el «???» de la captura de la palmera era por el círculo azul.
 - **El fuego sube (v511), lo que no se probó:** un celular de verdad, una compu con placa y un incendio que empiece solo en una partida larga. Se probó con pueblos armados y prendidos a mano en 2026, 11 y 777 (con contagio, guardando y abriendo), de día, de noche y con rayo; y en 2026 y 11, que los vecinos arreglen el campamento tiznado. El fuego activo no se guarda, como antes: al abrir la partida queda lo tiznado. Que el rayo empiece por arriba lo decidimos nosotros.
 - **Leones que pelean y cazan (v502), lo que no se probó:** un celular de verdad; un duelo y una cacería que pasen solos en una partida larga vistos de cerca (se filmaron escenas armadas con `herramientas/filmar/`); el macho que va por una cría ajena (`OustCub`), que usa el mismo manotazo. El jaguar, el oso y el lobo siguen con las poses comunes: si al dueño le gustan estas, `job.move` y `lion-acts.js` sirven de modelo.
@@ -356,6 +356,6 @@ Ninguna está pedida; sirven para proponer si el dueño pregunta qué sigue:
 ## Idiomas: qué falta probar (v476)
 
 - Inglés, portugués de Brasil y chino simplificado los eligió la IA; el dueño los puede cambiar. Antes de Steam conviene que los lea alguien que hable cada uno: son traducciones de la IA.
-- Se probaron unas 8.500 frases salidas de tres islas por 4 días. No se miraron en pantalla las fichas de pueblos grandes, reinos y guerras, ni todos los avisos: puede quedar alguna frase suelta en español. Se ven jugando con `?faltan` (`__faltan` en la consola).
-- Siguen en español los avisos propios del programa de Windows (`escritorio/principal.cjs`), los nombres de reinos y los sonidos («¡Cuac!»).
+- Se probaron unas 8.500 frases salidas de tres islas por 4 días. La ficha de reinos se miró en pantalla con tres reinos, una guerra y una alianza puestas a mano (v513); las rebeliones, herencias, juicios y viajes solo se revisaron como lista de frases. Falta mirar la ficha de un pueblo grande: puede quedar alguna frase suelta en español. Se ven jugando con `?faltan` (`__faltan` en la consola).
+- Siguen en español, a propósito, los nombres de personas y los sonidos («¡Cuac!»). Los avisos del programa de Windows (v513) se probaron con el programa armado para Linux; falta verlos en Windows, y el .zip entregado es anterior.
 - Leones, lombrices y comida (v479): vistas en pantalla las fichas de los tres idiomas en 2026, 11 y 777; los avisos y las fichas de mata y de frutal solo se revisaron en la lista de frases. Un aldeano llamado León en una partida de antes se ve «Lion» en los otros idiomas (los nuevos se llaman Leonel).
