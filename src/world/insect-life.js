@@ -4,7 +4,7 @@
 // · Mariposas: la hembra pone huevos en las flores; al día sale la oruga, que come, hace el capullo y sale mariposa.
 // · Moscas: crían en los cadáveres y en el estiércol del ganado.
 // Si a una especie se la comen toda (o el pasto y las flores no alcanzan), desaparece de la isla.
-import { hourOf } from '../core/calendar.js?v=501';
+import { hourOf } from '../core/calendar.js?v=503';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { packFlyHome } from './flies.js';
 import { packDragon } from './dragonflies.js';

@@ -47,6 +47,8 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | El pato sin comida: moscas y otras aguas (`d.nada`, `d.bare`, `d.trip`) | `world/duck-food.js` |
 | Pareja, rivales, jerarquía | `ai/relations.js`, `ai/rank.js`, `ai/herd.js` |
 | Gustos y dieta de cada uno | `ai/diet.js` |
+| Comida chica de zorro, gato y oso: bichos, hormigueros, pesca y pasto (`NabBug`, `OpenAnts`, `PawFish`, `BearGraze`) | `ai/small-fare.js` (v504). Al pescar, el oso entra al agua bajita con `wade` y `Mover.stroke`: `dryOff` lo saca siempre al terminar |
+| Qué bichos toma cada especie | `data/bug-menu.js`, sacado de `foodweb.js` |
 | Estrés, heridas, enfermedad, vejez | `ai/vitality.js` |
 | Conductas propias de especies grandes | `ai/ethology.js`, `ai/jobs/ethology-jobs.js` |
 | Conductas propias de las chicas | `ai/critter-ethology.js`, `ai/wild-ethology.js` |

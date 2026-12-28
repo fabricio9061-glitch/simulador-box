@@ -1,4 +1,4 @@
-// La comida chica (v498): lo que el zorro, el gato y el oso comen de verdad entre presa y presa, y que acá no tocaban.
+// La comida chica (v504): lo que el zorro, el gato y el oso comen de verdad entre presa y presa, y que acá no tocaban.
 // · Zorro: después de los ratones y los conejos, lo que más aparece en lo que come son lombrices, escarabajos y otros bichos (HAL, INRAE).
 // · Gato: grillos y saltamontes, de a uno (PMC10716121).
 // · Oso: es omnívoro y casi todo lo que come son plantas y bichos. Pasta como una vaca, rompe hormigueros y pesca truchas en lo bajito (National Park
@@ -11,7 +11,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { bugToPeck, antEaten } from '../world/insects.js';
 import { isTermite } from '../world/savanna.js';
 import { frostTile } from '../world/frost.js';
-import { shores, wetAt } from '../world/otter-swim.js?v=501';
+import { shores, wetAt } from '../world/otter-swim.js?v=503';
 import { pounceOn } from '../world/bite.js';
 import { die } from '../world/critter-mind.js';
 import { carcassNear } from './senses.js';

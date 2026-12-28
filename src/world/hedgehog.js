@@ -13,7 +13,7 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
-import { YEAR, phaseOf } from '../core/calendar.js?v=501';
+import { YEAR, phaseOf } from '../core/calendar.js?v=503';
 import { fed } from './vitals.js';
 import { lineDry, groundVia } from './ground-path.js';
 import { icy } from './ice-isle.js';

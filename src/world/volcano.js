@@ -8,7 +8,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { B, FIRST_LAND } from './biomes.js';
 import { isleTile } from './ice-isle.js';
-import { meltIsle, ICE_COOL, SINK } from './ice-break.js?v=501';
+import { meltIsle, ICE_COOL, SINK } from './ice-break.js?v=503';
 import { FARM } from './farm.js';
 import { BUILD } from './build.js';
 import { ignite, fuelAt, fireNear, structures, charredBush } from './fire.js';
