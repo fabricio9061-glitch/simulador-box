@@ -2,9 +2,9 @@
 import { CAUSE, FOODWEB } from '../data/foodweb.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { LIST, flush, has, state, win } from '../core/achievements.js?v=481';
+import { LIST, flush, has, state, win } from '../core/achievements.js?v=485';
 import { allVillages } from './kingdoms.js';
-import { isCapital, realmId, townsOf } from './realm.js?v=481';
+import { isCapital, realmId, townsOf } from './realm.js?v=485';
 import { BUILD } from './build.js';
 import { coldAt } from './frost.js';
 import { weedAt } from './sea-bed.js';
@@ -25,6 +25,7 @@ function facts({ world: w, grid, village, stats, params, clock, missing }) {
     walled: v => { const t = v.wallTiles ?? []; return !!v.stoneWalls && t.length > 0 && t.filter(i => grid.built[i] === BUILD.WALL || grid.built[i] === BUILD.GATE).length >= t.length * 0.95; },   // algún tramo puede no tener lugar
     has: k => { for (const _ of w.query(k, 'Person')) return true; return false; },
     dealt: ok => own.some(v => Object.values(v.relations ?? {}).some(r => r.past?.some(ok))),   // lo que firmaron alguna vez (diplomacy.js)
+    bigNews: stats.annals?.bigs ?? 0,   // sucesos grandes del historial (history.js)
     newKing: false, kings: [], goodWinter: false,
   };
   const heads = once('heads', () => { const m = new Map(); for (const e of w.query('Person', 'Health')) { const k = w.get(e, 'Home')?.village ?? 0; m.set(k, (m.get(k) ?? 0) + 1); } return m; });

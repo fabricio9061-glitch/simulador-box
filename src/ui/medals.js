@@ -1,21 +1,21 @@
 // Las medallas de los logros: un aro de bronce, plata u oro con una escena adentro, hecha con los dibujos del juego (el mismo animal, la misma
 // casa). Si una especie o un edificio se redibuja, su medalla cambia sola. Sin ganar, la misma medalla en gris; las secretas, con un candado.
 import { readPixels } from '../render/read-pixels.js';
-import { beastFrame } from '../render/beasts.js?v=481';
-import { humanFrame } from '../render/rig-human.js?v=481';
-import { portrait } from '../render/portrait.js?v=481';
-import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=481';
-import { boatArt } from '../render/yard.js?v=481';
+import { beastFrame } from '../render/beasts.js?v=485';
+import { humanFrame } from '../render/rig-human.js?v=485';
+import { portrait } from '../render/portrait.js?v=485';
+import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=485';
+import { boatArt } from '../render/yard.js?v=485';
 import { SPECIES } from '../data/species.js';
-import { potsFrame } from '../render/pots.js?v=481';
+import { potsFrame } from '../render/pots.js?v=485';
 import { hash } from '../core/rng.js';
-import { iconCanvas } from './icons.js?v=481';
-import { tombFrame } from '../render/tombs.js?v=481';
-import { mineCanvas } from '../render/mine.js?v=481';
-import { ruinFrame } from '../render/ruins.js?v=481';
-import { lifeCanvas } from './icons-life.js?v=481';
-import { landCanvas } from './icons-land.js?v=481';
-import { townCanvas } from './icons-town.js?v=481';
+import { iconCanvas } from './icons.js?v=485';
+import { tombFrame } from '../render/tombs.js?v=485';
+import { mineCanvas } from '../render/mine.js?v=485';
+import { ruinFrame } from '../render/ruins.js?v=485';
+import { lifeCanvas } from './icons-life.js?v=485';
+import { landCanvas } from './icons-land.js?v=485';
+import { townCanvas } from './icons-town.js?v=485';
 
 export const SIZE = 48;
 const hx = s => s.split(' ').map(c => '#' + c), { hypot, max, min, round } = Math;
@@ -29,7 +29,7 @@ const SCENE = {
   night: [hx('1c2c58 1a3a6a 18305a'), hx('8a86a0 6c6a88 545272 3c3a58')],   // lo mismo, de noche
   savanna: [hx('e0a060 ecbc78 f6dc9c'), hx('e6cf78 c9b95a a8944a 84743c')], desert: [hx('3a3560 5a4a78 8c6480'), hx('eec486 dca764 b8844e 94683e')], jungle: [hx('3f8a80 5aa890 86c8a0'), hx('4f9c58 2c7348 235c3c 1a4630')],
 };
-const LAND = { pichon: 'frost', hielo: 'ice', blanco: 'frost', orcas: 'sea', crac: 'savanna', velorio: 'savanna', escuela: 'savanna', pinzas: 'desert', perezoso: 'jungle', boa: 'jungle', pisada: 'desert', piedrita: 'frost', carnada: 'sea', lago: 'sea', soga: 'sea', alcecito: 'frost', planta: 'frost', cruce: 'ice', rompehielos: 'ice', puas: 'savanna', espuma: 'savanna', torre: 'savanna', baobab: 'savanna', clan: 'savanna', crecida: 'sea', nadadora: 'sea', martillo: 'sea', cunamar: 'sea', balsa: 'sea', pradera: 'deep', corriente: 'deep', hondo: 'deep', limpieza: 'deep', colonia: 'deep', pedazo: 'deep', nochecoral: 'night', color: 'deep', lentos: 'deep', pulpocangrejo: 'sea', puertapiedra: 'deep', tinta: 'deep', invisible: 'deep', ochobrazos: 'deep', coraje: 'sea', lombrihoja: 'night', lombricitas: 'night', manadanueva: 'savanna', vuelvecasa: 'ice', arrebato: 'sea' };   // las que pasan en una tierra con sus propios colores
+const LAND = { rugido: 'savanna', leoncito: 'savanna', pichon: 'frost', hielo: 'ice', blanco: 'frost', orcas: 'sea', crac: 'savanna', velorio: 'savanna', escuela: 'savanna', pinzas: 'desert', perezoso: 'jungle', boa: 'jungle', pisada: 'desert', piedrita: 'frost', carnada: 'sea', lago: 'sea', soga: 'sea', alcecito: 'frost', planta: 'frost', cruce: 'ice', rompehielos: 'ice', puas: 'savanna', espuma: 'savanna', torre: 'savanna', baobab: 'savanna', clan: 'savanna', crecida: 'sea', nadadora: 'sea', martillo: 'sea', cunamar: 'sea', balsa: 'sea', pradera: 'deep', corriente: 'deep', hondo: 'deep', limpieza: 'deep', colonia: 'deep', pedazo: 'deep', nochecoral: 'night', color: 'deep', lentos: 'deep', pulpocangrejo: 'sea', puertapiedra: 'deep', tinta: 'deep', invisible: 'deep', ochobrazos: 'deep', coraje: 'sea', lombrihoja: 'night', lombricitas: 'night', manadanueva: 'savanna', vuelvecasa: 'ice', arrebato: 'sea' };   // las que pasan en una tierra con sus propios colores
 const make = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 function trim(src) {                                                    // el dibujo sin lo vacío de alrededor
   const W = src.width, H = src.height, d = readPixels(src.getContext('2d')).data;
@@ -44,6 +44,7 @@ const who = (color, sex = 'M', o = {}) => humanFrame({ color, hair: o.hair ?? '#
 const RED = '#c0504d', BLUE = '#4a78a8', GREEN = '#5a8a4a', OCHRE = '#c8963c';
 // Qué se ve en cada una: [dibujo, x del centro, y del pie, espejo, entero aunque el aro lo corte]. El centro de la medalla es 24, y el suelo empieza en 32.
 const ART = {
+  cronica: () => [[landCanvas('annals'), 24, 44]],
   cria: () => [[beast('deer', 'F'), 20, 38], [beast('deer', 'F', true), 34, 40]], crias: () => [[beast('rabbit'), 14, 34], [beast('rabbit', 'F'), 34, 35, 1], [beast('rabbit', 'F', true), 19, 41], [beast('rabbit', 'M', true), 30, 42, 1]],
   caceria: () => [[beast('wolf'), 24, 38]], viejo: () => [[portrait('tortoise'), 24, 38]], osera: () => [[beast('bear'), 24, 40, 0, 1]], nuez: () => [[portrait('monkey'), 24, 39]],
   cerdoli: () => [[beast('cerdoli'), 27, 34], [beast('cerdoli', 'F', true), 21, 41]], ballenita: () => [[portrait('whale'), 23, 37, 0, 1]], duelo: () => [[portrait('jaguar'), 21, 31], [portrait('caiman'), 26, 41, 1, 1]],
@@ -125,7 +126,7 @@ const pebble = () => shapes(8, 6, [['#5c667e', [[0, 6], [1, 2], [4, 0], [7, 2], 
 const rope = () => shapes(16, 14, [['#6a4a2a', [[14, 0], [16, 1], [8, 8], [9, 11], [4, 14], [3, 12], [7, 10], [6, 7]]], ['#d8b070', [[14, 0], [15, 1], [7, 8], [8, 10], [4, 13], [3, 12], [7, 10], [6, 7]]]]);
 
 function draw(a) {
-  const [c, g] = make(SIZE), [sky, land] = SCENE[LAND[a.id] ?? a.group], rim = RIM[a.tier], M = SIZE / 2;
+  const [c, g] = make(SIZE), [sky, land] = SCENE[LAND[a.id] ?? a.group] ?? SCENE.wild, rim = RIM[a.tier], M = SIZE / 2;
   for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {        // adentro del aro: cielo en tres franjas y una lomita
     if (hypot(x + 0.5 - M, y + 0.5 - M) > 20) continue;
     const top = 30 + ((x - M) / 14) ** 2 * 1.4 + (hash(x >> 1, 3, 7) - 0.5) * 1.2, k = y - top;

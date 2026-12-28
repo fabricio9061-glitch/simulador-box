@@ -64,6 +64,12 @@ export function raisePeaks(map) {
     const x = i % W, y = (i / W) | 0; all++;
     if (!on(x, y - 1) && [1, 2, 3, 4].every(k => on(x, y + k)) && on(x - 1, y + 1) && on(x + 1, y + 1)) rim.push([valueNoise(x * 0.7, y * 0.7, map.seed + 1203) * 0.6 + 0.2, x, y]);
   }
+  if (rim.length) {                                                      // el borde de un agujero (el que abre la lava o una bomba) no es el borde de la isla: ahí no crece un pico
+    const open = new Uint8Array(N), T = []; const go = j => { if (!open[j] && !isleTile(map, j)) { open[j] = 1; T.push(j); } };
+    for (let x = 0; x < W; x++) { go(x); go(N - 1 - x); } for (let y = 0; y < H; y++) { go(y * W); go(y * W + W - 1); }
+    while (T.length) { const j = T.pop(); if (j % W) go(j - 1); if (j % W < W - 1) go(j + 1); if (j >= W) go(j - W); if (j < N - W) go(j + W); }
+    for (let k = rim.length - 1; k >= 0; k--) { const [, x, y] = rim[k]; if (y && !open[(y - 1) * W + x]) rim.splice(k, 1); }
+  }
   const mid = rim.reduce((s, r) => s + r[1], 0) / (rim.length || 1); rim.sort((a, b) => b[0] - Math.abs(b[1] - mid) * 0.03 - a[0] + Math.abs(a[1] - mid) * 0.03);   // el más alto, por el medio
   map.peak = new Uint8Array(N);
   for (const [v, x, y] of rim) {

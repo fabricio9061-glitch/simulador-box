@@ -15,9 +15,10 @@ import { LAVA_COOL, BASALT_DAYS, lavaAt } from './volcano.js';
 import { drink } from './lakes.js';
 import { tileAt, wetAt } from './anywhere.js';
 import { isleAt } from './ice-isle.js';
+import { meltBerg } from './ice-break.js?v=485';
 import { scared, die } from './critter-mind.js';
 import { singe } from './sear.js';
-import { scour } from './bombs.js?v=481';
+import { scour } from './bombs.js?v=485';
 
 export const FALL = { fire: 16, lava: 14, water: 10 }, LAST = { fire: 1, lava: 54, water: 110 };   // cuánto tarda en llegar y cuánto dura
 export const WET_R = 2.7, DRY_OUT = 420;                                  // hasta dónde moja, y cuánto tarda en secarse el suelo
@@ -64,8 +65,9 @@ function kindle(w, grid, p, tick) {
 
 // ---- lava ----
 function melt(w, grid, p, tick, sea, res) {
-  const i = tileAt(grid, p.x, p.y);
+  let i = tileAt(grid, p.x, p.y);
   if (i < 0) return;
+  for (let k = 0; k < 4 && grid.map.peak?.[i]; k++) i += grid.w;           // sobre un pico de hielo: chorrea hasta el pie
   burst(p.x, p.y, 'lavabomb');
   if (wetAt(grid, i)) { harden(grid, p, i, tick, sea, res); return; }
   const spot = firm(w, grid, i) ? N4.map(([dx, dy]) => i + dy * grid.w + dx).find(j => j >= 0 && j < grid.lava.length && !wetAt(grid, j) && !firm(w, grid, j)) : i;   // sobre el castillo o el almacén resbala al costado
@@ -91,8 +93,8 @@ function cover(w, grid, i, res) {
 // En el agua: vapor, el fondo que sube, y el agua hierve alrededor.
 function harden(grid, p, mid, tick, sea, res) {
   burst(p.x + (hash(tick, 1, p.seed) - 0.5) * 1.6, p.y, 'steam'); burst(p.x, p.y, 'splash');
-  const top = sea + 0.022;
-  around(grid, p.x, p.y, 1.9, (i, d, tx, ty) => {
+  const top = sea + 0.022, ice = meltBerg(grid, p.x, p.y, tick);          // si hay un iceberg o una placa, la lava se gasta en derretirlo
+  if (!ice) around(grid, p.x, p.y, 1.9, (i, d, tx, ty) => {
     if (!wetAt(grid, i)) return;
     const was = grid.map.elev[i], up = 0.011 * (1.15 - d / 2.1) * (0.6 + hash(tx, ty, 67) * 0.8);
     grid.map.elev[i] = Math.min(top, was + up);

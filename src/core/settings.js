@@ -1,6 +1,7 @@
 // Opciones de quien juega: valen para todos los mundos y se recuerdan en este navegador.
 const KEY = 'simuladorbox.opciones';
-export const DEFAULTS = { quality: 'auto', fps: 60, clouds: true, volume: 70, volMusic: 60, volNature: 80, volLife: 80, mute: false, autosave: 2, ui: 100, plans: true, signs: true, lang: '' };
+export const DEFAULTS = { quality: 'auto', fps: 60, clouds: true, volume: 70, volMusic: 60, volNature: 80, volLife: 80, mute: false, autosave: 2, ui: 100, plans: true, signs: true, onBig: 'go', lang: '' };
+// onBig: qué hace el mundo cuando pasa algo grande: 'go' sigue, 'slow' baja a x1, 'pause' se frena (world/history.js).
 // lang vacío: el idioma del navegador (core/lang.js). Quien ya jugaba antes de que hubiera idiomas sigue en español.
 export const settings = { ...DEFAULTS };
 try {

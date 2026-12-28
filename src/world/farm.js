@@ -5,6 +5,7 @@ import { ashMul } from './volcano.js';
 import { treeAt } from './trees.js';
 import { canPlow, byStone } from './ground.js';
 import { growField } from './townplan.js';
+import { covered } from './drawn-room.js';
 
 // Estados de una casilla de granja.
 export const FARM = { NONE: 0, ZONED: 1, TILLED: 2, SOWN: 3, RIPE: 4 };
@@ -30,7 +31,7 @@ export const fieldOwner = (grid, i) => (grid.maker?.[i] ? grid.maker[i] - 1 : Ma
 export function zoneFarm(grid, x, y, id = null) {
   if (!grid.passable(x, y)) return false;
   const i = y * grid.w + x;
-  if (grid.farm[i] !== FARM.NONE || grid.blocked?.[i] || !canPlow(grid, x, y)) return false;   // si hay árboles o arbustos, los aldeanos despejan antes de arar
+  if (grid.farm[i] !== FARM.NONE || grid.blocked?.[i] || covered(grid, i) || !canPlow(grid, x, y)) return false;   // si hay árboles o arbustos, los aldeanos despejan antes de arar
   grid.farm[i] = FARM.ZONED; grid.farmList.push(i); grid.maker[i] = id == null ? 0 : id + 1;
   return true;
 }
@@ -82,7 +83,7 @@ export function farmSystem(grid, tick) {
   const step = 20 / (GROW_DAYS * TICKS_PER_DAY) * growMul(grid);   // estación y lluvia
   for (let k = grid.farmList.length - 1; k >= 0; k--) {
     const i = grid.farmList[k];
-    if (!grid.passable(i % grid.w, (i / grid.w) | 0) || (grid.farm[i] <= FARM.TILLED && byStone(grid, i))) {   // quedó bajo el agua al pintar, o pegado a una piedra que lo tapa
+    if (!grid.passable(i % grid.w, (i / grid.w) | 0) || (grid.farm[i] <= FARM.TILLED && (covered(grid, i) || byStone(grid, i)))) {   // quedó bajo el agua al pintar, debajo de una casa o una tumba nuevas (lo sembrado se cosecha antes), o pegado a una piedra que lo tapa
       grid.farm[i] = FARM.NONE; grid.farmList.splice(k, 1); continue;
     }
     if (grid.cropHurt?.has(i) && grid.farm[i] !== FARM.SOWN && grid.farm[i] !== FARM.RIPE) grid.cropHurt.delete(i);   // cosechado o perdido: arranca de cero

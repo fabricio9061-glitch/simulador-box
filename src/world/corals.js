@@ -15,7 +15,7 @@
 //   se pegan a algo duro, tibio y sin algas, mejor si hay otros corales. Pegadas, no se mueven más.
 // · Cuando muere queda el esqueleto de piedra, que se cubre de algas y el mar gasta. Ahí puede pegarse una cría.
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR, PD, phaseOf, yearOf, hourOf, PHASE_DAYS } from '../core/calendar.js?v=481';
+import { YEAR, PD, phaseOf, yearOf, hourOf, PHASE_DAYS } from '../core/calendar.js?v=485';
 import { hash } from '../core/rng.js';
 import { hotNow } from './climate.js';
 import { fed } from './vitals.js';

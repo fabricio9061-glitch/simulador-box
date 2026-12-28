@@ -10,10 +10,10 @@
 // La pintura es la misma que la de los animales (flesh.js): seis tonos planos por tela, sombra fría y luz tibia de arriba.
 // La cabeza se diseña en píxeles finales (FACE). El peinado, la barba y la ropa salen de la semilla de cada uno (styleOf):
 // son siempre los mismos, de cerca, de lejos, dormido y en la ficha.
-import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=481';
-import { limb as taper } from './flesh.js?v=481';
-import { hueShadeHex } from './pixel-light.js?v=481';
-import { half } from './plants.js?v=481';
+import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=485';
+import { limb as taper } from './flesh.js?v=485';
+import { hueShadeHex } from './pixel-light.js?v=485';
+import { half } from './plants.js?v=485';
 import { hexMix } from './hd.js';
 import { GOOD_COLOR } from '../data/harvest.js';
 
@@ -185,20 +185,24 @@ export const humanFar = (look, sex, o) => half(humanFrame(look, sex, o));
 const smooth = k => k * k * (3 - 2 * k);
 function physics(s, B, o, q) {
   const dt = clamp(s.dt ?? 0, 0, 0.05);
-  const stride = q.run ? 10 : q.sneak ? B.leg - 1 : B.leg + 1.5, duty = q.run ? 0.42 : 0.6, lift = q.run ? 3 : q.sneak ? 1 : 1.6, cyc = stride / duty;
-  const dtrk = Math.min(s.step ?? 0, dt * stride * 4.5 / duty);
+  const stride = q.run ? 10 : q.sneak ? B.leg - 1 : B.leg + 1.5, duty0 = q.run ? 0.42 : 0.6;
+  // Las piernas no dan más de 4,5 ciclos por segundo. A x3 y x10 el cuerpo avanza más que eso: en vez de patinar, cada pie toca
+  // menos tiempo y vuela más (hop, de 0 a 1), como en los animales (stepBody, en body.js). El que toca el suelo queda clavado.
+  const dtrk = s.step ?? 0; if (dt > 0) s.spd = (s.spd ?? 0) + (dtrk / s.dt - (s.spd ?? 0)) * Math.min(1, dt * 12);
+  const cyc = Math.max(stride / duty0, (s.spd ?? 0) / 4.5), duty = stride / cyc, hop = 1 - duty / duty0, lift = (q.run ? 3 : q.sneak ? 1 : 1.6) + hop, far = stride * 0.6 + 0.5;
+  const drag = Math.min(dtrk, dt * stride * 4.5 / duty0);                // lo que siente el pelo
   s.trk = (s.trk ?? 0) + dtrk;
   if (!s.ft) s.ft = [{ plant: s.trk - 1, air: false, x: -1, lift: 0 }, { plant: s.trk + 1, air: false, x: 1, lift: 0 }];
   if (q.moving && !q.act) {
-    s.gph = (s.gph ?? 0) + dtrk / cyc;
+    const dph = Math.min(0.45, dtrk / cyc); s.gph = (s.gph ?? 0) + dph;
     s.ft.forEach((F, i) => {
       const u = frac(s.gph + (i ? 0 : 0.5));
-      if (u >= duty) {
+      if (u >= duty && !(hop > 0.02 && F.air && u < dph)) {               // (si pisó entre un cuadro y el otro, que se vea la pisada)
         const k = (u - duty) / (1 - duty);
         if (!F.air || F.timed) { F.from = F.air ? F.x + s.trk : F.plant; F.air = true; F.timed = false; }
         const land = s.trk + (1 - k) * (1 - duty) * cyc + stride / 2;
-        F.x = F.from + (land - F.from) * smooth(k) - s.trk; F.lift = Math.sin(PI * k) * lift;
-      } else { if (F.air) { F.air = false; F.plant = F.x + s.trk; } F.x = F.plant - s.trk; F.lift = 0; }
+        F.x = F.from + (land - F.from) * smooth(k) - s.trk; if (hop > 0.02) F.x = clamp(F.x, -far, far); F.lift = Math.sin(PI * k) * lift;
+      } else { if (F.air) { F.air = false; F.plant = hop > 0.02 ? s.trk + stride * (0.5 - Math.min(1, u / duty)) : F.x + s.trk; } F.x = F.plant - s.trk; F.lift = 0; }
     });
   } else {                                                                 // quieto: los pies que quedaron mal se acomodan, de a uno
     const rest = q.act ? [-2, 2] : [-1, 1];
@@ -237,7 +241,7 @@ function physics(s, B, o, q) {
     H[0].x = nx; H[0].y = ny;
     for (let i = 1; i < H.length; i++) {
       const p = H[i], vx = (p.x - p.px) * 0.86, vy = (p.y - p.py) * 0.86;
-      p.px = p.x - dtrk; p.py = p.y; p.x += vx - dtrk; p.y += vy + g;
+      p.px = p.x - drag; p.py = p.y; p.x += vx - drag; p.y += vy + g;
     }
     for (let it = 0; it < 3; it++) for (let i = 1; i < H.length; i++) {
       const a = H[i - 1], b = H[i], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, k = (d - 2.6) / d;
