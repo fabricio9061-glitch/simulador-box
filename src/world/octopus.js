@@ -12,7 +12,7 @@
 //   come más y se muere poco después de que nacen. Las crías viajan con la corriente y casi todas se pierden.
 // · Aguanta un rato fuera del agua: camina con los brazos hasta el mar. Vive uno o dos años.
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=552';
+import { YEAR } from '../core/calendar.js?v=556';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { scared, attacked, notices, fleeScale, mindOfC, die } from './critter-mind.js';
