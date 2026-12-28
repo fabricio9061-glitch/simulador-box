@@ -261,6 +261,10 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 - La manada está en la mente de cada uno: `Brain.eth.pride`. Los machos sueltos que andan juntos comparten `eth.band`. `foreign(w, a, b)` dice si son de manadas distintas; `herd.js`, `animal-life.js`, `spoils.js`, `smell.js` y `senses.js` lo usan para que un león ajeno no cuente como compañero.
 - `pride.js` no importa nada a propósito. `lions.js` y `herd.js` se importan entre sí: usalos solo adentro de funciones.
+- **Pelear y cazar** (`ai/lion-moves.js`, v502): la tarea anota `job.move` (el golpe que prepara, o cómo tiene a la presa), `job.next`, `job.hitAt` y `job.did`; `render/lion-acts.js` lo lee y arma la postura (`D.pose`), las manos (`D.reach`, que puede ser una función del cuerpo) y las orejas. En `clinch` los dos quedan con la misma hora en su tarea.
+- El que va prendido de otro lleva `Mover.on { e, dx, dy, until }`: `movementSystem` lo coloca al final, cuando la presa ya se movió, y por eso se dibuja parejo. No muevas `Position` desde la tarea: iría a saltos. A la presa la frenan `Mover.clung` y `Mover.drag`. Las dos marcas vencen solas en 2 o 3 ticks, así que no puede quedar nadie pegado.
+- `brain.hes.cower` es el que perdió: se queda aplastado y después sale corriendo. `brain.hold.roar`, el que ganó.
+- **Filmar una escena:** `node herramientas/filmar/filmar.mjs ESCENA.json CARPETA CUADROS ZOOM CADA` (la carpeta se borra). Con `clear` en la escena saca los árboles de alrededor.
 - `rush` y `sprint` (campos de la especie, los lee `Hunt`): a cuántas casillas recién corre, y cuántos ticks aguanta corriendo. `wean`: hasta qué parte de la infancia mama.
 - `params.lion` marca que la isla ya los tuvo. Sin esa marca, `lions()` (`main.js`) los trae al abrir una partida vieja con sabana.
 
@@ -298,6 +302,12 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - **Pulpo:** cada uno madura a su edad y los primeros empiezan con edades distintas; `pounce` es la caza de peces.
 - **Víbora y cobra:** `bothers` y `SLIGHT` (`ai/fight.js`) hacen raro que muerdan a un animal chico que solo pasa. La suricata que las enfrenta (`Mob`) sí se arriesga.
 - **Parientes:** `castawayDay` también trae a uno de afuera si todos los adultos que quedan son familia.
+- **Zorro (tercera parte):** `underVixen` (`ai/territory.js`, lo usa `systems/reproduction.js`) deja sin celo a la zorra que tiene su casa dentro de la zona de otra más vieja, salvo que venga muy bien comida ([Wildlife Online](https://www.wildlifeonline.me.uk/animals/article/red-fox-breeding-number-of-breeding-vixens)). El lobo mata al zorro que tiene a menos de 7 casillas aunque no tenga hambre (`rival`, en `preyNear`, `ai/senses.js`; [estudio](https://link.springer.com/article/10.1007/s00442-018-4133-3)). **Trampa:** quién come a quién lo manda `data/foodweb.js`; un bucle al final de `data/species.js` pisa lo que se ponga ahí.
+- **Búho y conejo:** `smallPrey` (`world/critters.js`) solo le deja los gazapos: el cárabo de verdad no puede con un conejo adulto ([fuente](https://en.wikipedia.org/wiki/Dietary_biology_of_the_tawny_owl)).
+- **Mixomatosis:** `bite` en `ILLS` (`ai/vitality.js`): además del contacto, los mosquitos y las pulgas la llevan a los conejos de alrededor cuando no hace frío ([Fenner, Day y Woodroofe, 1956](https://www.cambridge.org/core/journals/epidemiology-and-infection/article/epidemiological-consequences-of-the-mechanical-transmission-of-myxomatosis-by-mosquitoes/593B366B47C89F99C45CEAA2F766B684)). Donde hay muchos juntos corre sola; donde hay pocos se apaga. No mira cuántos hay en la isla. El mosquito que la lleva no se dibuja. La distancia y la chance las elegimos nosotros.
+- **Águila y suricata:** `katOdds` (`world/critters.js`) da la chance de que acierte según haya centinela cerca y cuántas compañeras vigilen. Los números los elegimos nosotros.
+- **Suricata y rana con hambre:** `HoleUp` (`world/warren.js`) la hace esperar echada hasta las 5; `frogThrift` (`world/vitals.js`) baja lo que gasta la rana con menos de 0,45 de panza.
+- **Lechones:** `wean` (`data/species.js`) es qué parte de la infancia mama una cría; en el cerdo, 0,55. La madre espera a la cría que la llama con hambre a menos de 13 casillas (`Nurse`).
 - **Trampa al medir:** el embarazo del león (10 días) y el del alce (9) duran más que el año de 8 días. En una prueba de un año nunca se los ve parir: medí 20 días o más.
 
 ### Suricatas y tejón de la miel (`data/diggers.js`, `ai/meerkats.js`, `ai/ratel.js`, v387)

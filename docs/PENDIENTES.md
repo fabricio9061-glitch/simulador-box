@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v501 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v502 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -13,7 +13,7 @@
 3. **Gente en la isla de hielo: los botes de cuero**: a medias en la rama `claude/project-thread-fqftu8`. Los iglús, las lámparas y las focas ya están publicados (v496). El bote ya lo arman, cruza y pesca; **falta** sobre todo probarlo varios días y al guardar en medio del mar. El detalle está en el `docs/PENDIENTES.md` de la rama; lo que no se probó de la v496, más abajo.
 4. **Ordenar las etiquetas de «Qué come» y revisar la dieta de cada animal** (28 dic: "organiza mejor las tag y revisa bien que come cada animal"): a medias en la rama `claude/project-thread-nvq1bm`. Las etiquetas por grupo y las dietas corregidas ya están. **Falta** que el oso pesque y paste de verdad, medir, traducir y publicar. Toca las mismas especies que el punto 2: uní una y después medí la otra.
 5. ~~Que la cámara siga sola al animal elegido~~: **publicado (v500)**. Falta lo de «Seguir con la cámara», más abajo.
-6. **Poses propias de los leones para pelear entre ellos y para cazar** (28 dic: "Los leones no tienen sprites de pelea entre ellos o casando a otros animales?"): en la rama `claude/project-thread-28ckls` están la investigación, el plan y una herramienta para filmarlos. Del juego todavía no se cambió nada.
+6. ~~Poses propias de los leones para pelear entre ellos y para cazar~~: **publicado (v502)**. Falta lo de «Leones que pelean y cazan», más abajo.
 7. **Lo demás de este archivo, en orden.** Incluye lo que no se probó de lo ya publicado, las preguntas para el dueño, lo que hay que ver en un celular de verdad, Steam y las partidas de varios años con pueblos grandes.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
@@ -22,6 +22,7 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
+- **Leones que pelean y cazan (v502), lo que no se probó:** un celular de verdad; un duelo y una cacería que pasen solos en una partida larga vistos de cerca (se filmaron escenas armadas con `herramientas/filmar/`); el macho que va por una cría ajena (`OustCub`), que usa el mismo manotazo. El jaguar, el oso y el lobo siguen con las poses comunes: si al dueño le gustan estas, `job.move` y `lion-acts.js` sirven de modelo.
 - **Seguir con la cámara (v500), lo que no se probó:** un celular de verdad (pellizcar mientras sigue), una compu con placa (si se ve parejo a 60 cuadros a x10) y el barco.
 - **Historial (v484), lo que no se probó:** un celular de verdad y una partida de muchos años (se midieron dos años con 16 aldeanos en las semillas 11, 777 y 2026: unos 125 sucesos por año, de los que de 3 a 5 son grandes; pasados los 1500 chicos se olvidan los más viejos, y ese recorte no se vio en una partida real). Qué sucesos son grandes lo elegimos nosotros (`BIG`, en `world/history.js`): si al dueño alguno le parece de más o de menos, se cambia ahí.
 - **La lava en el hielo (v483), lo que no se probó:** se probó con chorros en 2026, 11 y 777, sobre una placa, un iceberg y un pico, con un volcán en erupción en la isla (2026), y guardando y abriendo con la lava encendida. Falta un celular de verdad y que el dueño diga si le gusta cuánto derrite: un chorro abre un agujero de unas 15 casillas, que no se vuelve a cerrar.
