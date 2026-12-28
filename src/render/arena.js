@@ -1,9 +1,9 @@
 // El color de cada bando, en el suelo a los pies de los que pelean (world/arena.js). Va antes que los seres, así nadie queda tapado.
-import { TILE } from './terrain-render.js?v=542';
+import { TILE } from './terrain-render.js?v=543';
 import { HD_Z, pxOval } from './hd.js';
-import { bodyNow } from './entity-render.js?v=542';
-import { owns } from './pointed.js?v=542';
-import { SIDES } from '../world/arena.js?v=542';
+import { bodyNow } from './entity-render.js?v=543';
+import { owns } from './pointed.js?v=543';
+import { SIDES } from '../world/arena.js?v=543';
 
 const FEET = 0.35;                                                         // los grandes se dibujan con los pies un poco más abajo que su punto
 export function drawSides(ctx, w, grid, cam, vw, vh, alpha) {

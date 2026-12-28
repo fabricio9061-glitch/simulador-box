@@ -1,7 +1,7 @@
 // La pantalla de «Pelea» (Mundo nuevo): los bandos (de dos a seis), a quién sumar, dónde y cómo pelean. Dibuja y guarda lo elegido; la pelea la arma main.js.
-import { SIDES, PLACES, PEOPLE, MOST, ALL, canFight } from '../world/arena.js?v=542';
-import { TOOLS, ROLES } from './tools.js?v=542';
-import { unitName, ownName } from './arena-hud.js?v=542';
+import { SIDES, PLACES, PEOPLE, MOST, ALL, canFight } from '../world/arena.js?v=543';
+import { TOOLS, ROLES } from './tools.js?v=543';
+import { unitName, ownName } from './arena-hud.js?v=543';
 
 const KEEP = 'simuladorbox.pelea', HAS = new Set([...PEOPLE.map(p => p.id), ...TOOLS.filter(canFight).map(t => t.spawn ?? t.bug)]);
 const STAR = HAS.has('gorilla') ? ['100 hombres contra un gorila', [['man', 100]], [['gorilla', 1]]] : ['100 hombres contra un oso', [['man', 100]], [['bear', 1]]];
@@ -46,7 +46,7 @@ export function arenaScreen(ui, bits) {
         <div class="asides${on().length > 2 ? ' many' : ''}">${on().map(side).join('')}${on().length < SIDES.length ? '<button class="anew" data-ar="new"><b>+</b> Agregar otro bando</button>' : ''}</div>
         ${all() >= ALL ? `<p class="mnote">Ya son ${ALL} entre todos, lo máximo. Para sumar más, sacá de otro bando</p>` : ''}
         <div class="aset"><div class="mfield"><span>Dónde</span>${bits.seg('ar.place', S.place, PLACES)}</div>
-        <div class="mfield"><span>Hasta cuándo</span>${bits.seg('ar.mode', S.mode, [['end', 'Hasta el final'], ['own', 'Cada uno decide']])}<small class="anote">${S.mode === 'own' ? 'El que se asusta puede escaparse y volver, y cada rival decide si lo corre. Termina cuando los que huyen ya están lejos' : 'Nadie se escapa ni se rinde: pelean hasta que quede un solo bando vivo'}</small></div></div>
+        <div class="mfield"><span>Hasta cuándo</span>${bits.seg('ar.mode', S.mode, [['end', 'Hasta el final'], ['own', 'Cada uno decide']])}<small class="anote">${S.mode === 'own' ? 'El que se asusta puede escaparse, descansar y volver, y cada rival decide si lo busca. Sigue mientras queden vivos dos bandos' : 'Nadie se escapa ni se rinde: pelean hasta que quede un solo bando vivo'}</small></div></div>
         <div class="aroster" style="--c:${SIDES[to].color}"><div class="aim"><p>Tocá a quién sumar al bando</p>${on().map(s => `<button data-ar="aim" data-s="${s}" aria-pressed="${to === s}" style="--c:${SIDES[s].color};--k:${SIDES[s].ink}">${SIDES[s].name}</button>`).join('')}</div>${units().map(g => `<div><h4>${g.label}</h4><div class="aunits">${g.ids.map(id => `<button data-unit="${id}"><img src="${ui.img(id, to)}" alt=""><span>${unitName(id)}</span></button>`).join('')}</div></div>`).join('')}</div></div>`,
       `<button class="mbtn main" data-go="fight"${ready() ? '' : ' disabled'}><b>¡A pelear!</b></button>`, 'new arena');
     },
