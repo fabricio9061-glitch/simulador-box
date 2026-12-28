@@ -8,9 +8,10 @@
 // · Consuelan al que está de duelo o al borde de una crisis.
 // · Los chicos grandes acompañan a su madre o a su padre al trabajo y aprenden el oficio mirando.
 // Todo queda en b.hum (con la partida).
-import { HOUR } from '../core/calendar.js?v=529';
+import { passDoubt } from '../world/whisper.js?v=532';
+import { HOUR } from '../core/calendar.js?v=532';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { biterName } from '../data/snake-kinds.js?v=529';
+import { biterName } from '../data/snake-kinds.js?v=532';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { floatText } from '../core/fx.js';
@@ -20,25 +21,25 @@ import { SKILLS, practice, skill } from '../world/skills.js';
 import { nameOf } from '../world/family.js';
 import { remember, mindOf } from './mind.js';
 import { GOOD_FOODS } from '../data/harvest.js';
-import { basketThought } from '../world/basket.js?v=529';
-import { expelScore } from '../world/claims.js?v=529';
-import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=529';
-import { shelterScore, shelterThought } from '../world/shelter.js?v=529';
-import { mendWish, toMend } from '../world/ruins.js?v=529';
-import { orderScores, ordersThought, ordersText } from '../world/orders.js?v=529';
-import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=529';
-import { bowScores, bowThought } from './jobs/bow-jobs.js?v=529';
+import { basketThought } from '../world/basket.js?v=532';
+import { expelScore } from '../world/claims.js?v=532';
+import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=532';
+import { shelterScore, shelterThought } from '../world/shelter.js?v=532';
+import { mendWish, toMend } from '../world/ruins.js?v=532';
+import { orderScores, ordersThought, ordersText } from '../world/orders.js?v=532';
+import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=532';
+import { bowScores, bowThought } from './jobs/bow-jobs.js?v=532';
 import { settleScore } from './jobs/settle-jobs.js';
 import { fillThought, fillText } from './jobs/fill-jobs.js';
 import { farewellThought } from '../world/farewell.js';
-import { quitThought } from '../world/give-up.js?v=529';
-import { placeThought } from '../world/safe-place.js?v=529';
+import { quitThought } from '../world/give-up.js?v=532';
+import { placeThought } from '../world/safe-place.js?v=532';
 import { coalThought } from './jobs/coal-jobs.js';
-import { toolThought } from './jobs/tool-trip.js?v=529';
-import { iceThought } from '../world/ice-folk.js?v=529';
-import { whaleThought } from './jobs/whale-jobs.js?v=529';
-import { petPersonThought } from './jobs/pet-jobs.js?v=529';
-import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=529';
+import { toolThought } from './jobs/tool-trip.js?v=532';
+import { iceThought } from '../world/ice-folk.js?v=532';
+import { whaleThought } from './jobs/whale-jobs.js?v=532';
+import { petPersonThought } from './jobs/pet-jobs.js?v=532';
+import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=532';
 
 const TPD = TICKS_PER_DAY;
 const VALUE = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // cuánto llena cada cosa (como FOODS)
@@ -161,6 +162,7 @@ export function gossip(ctx, e, o) {
   if (!b || !ob || tick < (humOf(b).toldAt ?? 0)) return;
   const trust = Math.max(0.15, Math.min(1, 0.45 + opinion(w, o, e) * 0.6)), H = humOf(b), O = humOf(ob);
   const say = (what, txt) => { H.toldAt = tick + 150; O.heard = { from: e, what, at: tick }; const p = w.get(e, 'Position'); floatText(p.x, p.y - 1.3, txt, '#f4e6c8', 'people'); tally(grid, 'cuenta'); return true; };
+  if (passDoubt(ctx, e, o, trust)) return say({ t: 'doubt' }, 'Yo no confiaría tanto...');   // le metieron la duda (world/whisper.js)
   const danger = (b.mem?.danger ?? []).filter(d => tick - d.at < 3 * TPD && !(ob.mem?.danger ?? []).some(x => Math.hypot(x.x - d.x, x.y - d.y) < 5)).sort((a, c) => c.at - a.at)[0];
   if (danger) { remember(ob, 'danger', danger.x, danger.y, tick, 0.7 * trust, danger.k); return say({ t: 'danger', k: danger.k ?? null }, '¡Cuidado por allá!'); }
   const dry = lakeNews(ctx, e, o, trust); if (dry) return say({ t: 'lake', k: dry }, 'Quedan pocos peces...');
@@ -223,7 +225,7 @@ export function humanMindText(w, e, tick) {
   if (best) out.push(`Por experiencia sabe que lo que más le rinde es ${FOOD_JOBS[best.k]}${best.worst !== best.k ? ` y lo que menos, ${FOOD_JOBS[best.worst]}` : ''}.`);
   if (H.heard && tick - H.heard.at < 2 * TPD && w.has(H.heard.from, 'Person')) {
     const q = H.heard.what;
-    out.push(`${nameOf(w, H.heard.from)} le contó ${q.t === 'danger' ? 'de un lugar peligroso' : q.t === 'lake' ? `que en el ${q.k} quedan pocos peces` : q.t === 'food' ? `que conviene ${FOOD_JOBS[q.k]}` : `cómo se hace mejor lo de ${SKILLS[q.k].name}`}.`);
+    out.push(`${nameOf(w, H.heard.from)} le contó ${q.t === 'danger' ? 'de un lugar peligroso' : q.t === 'doubt' ? 'que no confía en quien manda' : q.t === 'lake' ? `que en el ${q.k} quedan pocos peces` : q.t === 'food' ? `que conviene ${FOOD_JOBS[q.k]}` : `cómo se hace mejor lo de ${SKILLS[q.k].name}`}.`);
   }
   const ft = fillText(w, e, tick); if (ft) out.push(ft);
   const bt = brawlText(w, e, tick); if (bt) out.push(bt);

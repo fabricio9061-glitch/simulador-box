@@ -1,4 +1,4 @@
-// El simulador de peleas (Mundo nuevo → Pelea): dos bandos en un campo abierto y a ver quién queda en pie.
+// El simulador de peleas (Mundo nuevo → Pelea): de dos a seis bandos en un campo abierto, todos contra todos, y a ver quién queda en pie.
 //
 // No es un mundo: no se guarda, nadie nace, come ni envejece, y no da logros. Pero los que pelean son los mismos seres del juego, con su vida, su
 // golpe (DEFENSE en ai/fight.js, las armas en military.js) y su carácter: acá no hay una tabla aparte que diga quién gana. Una especie nueva que
@@ -20,14 +20,16 @@ import { B } from './biomes.js';
 import { halfLong } from './bodies-apart.js';
 import { attackOf, defenseOf } from './military.js';
 import { SHIELD, guardHit } from './shield.js';
-import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=529';
+import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=532';
 import { adopt, die, mindOfC, release } from './critter-mind.js';
 import { bindCritters, sweepCritters } from './critter-store.js';
 import { leaveRemains } from './remains.js';
 import { newCritterState } from './critter-life.js';
 
-export const SIDES = [{ name: 'Rojo', color: '#d8483c' }, { name: 'Azul', color: '#3f7fd6' }];
+// Los bandos que puede haber. ink: el color de las letras que van encima. El número de un bando es su lugar acá, así que no cambia de color si se saca otro.
+export const SIDES = [{ name: 'Rojo', color: '#d8483c', ink: '#fff' }, { name: 'Azul', color: '#3f7fd6', ink: '#fff' }, { name: 'Amarillo', color: '#e9bf2f', ink: '#2b1d05' }, { name: 'Violeta', color: '#9a56d2', ink: '#fff' }, { name: 'Verde', color: '#1f9d63', ink: '#fff' }, { name: 'Blanco', color: '#eef0ea', ink: '#2b1d05' }];
 export const MOST = 200;                                                   // cuántos entran por bando
+export const ALL = 400;                                                    // y entre todos: más que eso ya no va a 60 cuadros
 export const PLACES = [['meadow', 'Pradera'], ['savanna', 'Sabana'], ['desert', 'Desierto'], ['frost', 'Nieve']];
 // La gente, con lo que lleva puesto. xp: ya pelearon antes.
 export const PEOPLE = [
@@ -75,14 +77,17 @@ export function clearField(grid) {
 }
 
 // ---- los bandos ----
-// setup: { sides: [[[unidad, cuántos], …], […]], place, mode: 'end' (hasta el final) | 'own' (cada uno decide si se escapa) }.
+// setup: { sides: [[[unidad, cuántos], …], […], null], place, mode: 'end' (hasta el final) | 'own' (cada uno decide si se escapa) }. Un bando null o vacío no juega.
 export function startArena(w, grid, rng, setup, tick) {
   bindCritters(grid, w); grid.critterState ??= newCritterState(); grid.critters.length;
   const A = grid.arena = { setup, list: [], tally: [], from: tick, hitAt: tick, over: null, own: setup.mode === 'own' };
+  const teams = [];
   setup.sides.forEach((units, side) => {
-    const all = units.flatMap(([id, n]) => Array.from({ length: Math.min(MOST, n) }, (_, k) => enlist(w, grid, rng, id, side, k, tick))).slice(0, MOST).filter(Boolean);
-    lineUp(w, all, side); A.list.push(...all);
+    const all = (units ?? []).flatMap(([id, n]) => Array.from({ length: Math.min(MOST, n) }, (_, k) => enlist(w, grid, rng, id, side, k, tick))).slice(0, MOST).filter(Boolean);
+    if (all.length) teams.push({ side, all }); A.list.push(...all);
   });
+  for (let i = A.list.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [A.list[i], A.list[j]] = [A.list[j], A.list[i]]; }   // en cada paso va uno de cada bando, mezclados: si no, el primero pegaba siempre antes
+  A.home = homes(teams, rng); lineUp(w, teams, A.home);
   A.tally = SIDES.map((_, s) => { const n = A.list.filter(f => f.side === s).length; return { all: n, up: n, fled: 0, hp: 1 }; });
   return A;
 }
@@ -100,9 +105,10 @@ function enlist(w, grid, rng, unit, side, k, tick) {
     grid.critters.push(c); adopt(w, c, grid.critters, tick); e = c.e;
   } else return null;
   const D = DEFENSE[kind], S = F?.soldier, a = c ? LONG[kind] ?? 0.3 : halfLong(w, e), size = c ? c.sz : w.get(e, 'Genes')?.size ?? 1, arm = F ? (S ? S.weapon === 'lanza' ? 'thrust' : 'chop' : 'fists') : null;
-  const f = { e, c, side, unit, kind, a: F ? 0.2 : a * size, b: F ? 0.18 : 0.07 + a * size * 0.22, arm, bow: !!F?.arrows, reach: F ? ARM[arm] : (c ? a : muzzleOf(w, e)) * 0.9 * size,
+  const f = { e, c, side, unit, kind, luck: Math.floor(rng() * 1e6), a: F ? 0.2 : a * size, b: F ? 0.18 : 0.07 + a * size * 0.22, arm, bow: !!F?.arrows, reach: F ? ARM[arm] : (c ? a : muzzleOf(w, e)) * 0.9 * size,
     hit: F ? (S ? attackOf(w.get(e, 'Soldier')) : FIST) : (sex === 'M' && D?.male ? D.male : D?.hit ?? 2) * size, venom: D?.venom ?? 0, max: c ? BODY[kind] : w.get(e, 'Health').max,
     run: c ? RUN[kind] ?? 0.09 : SPECIES[kind].run * (w.get(e, 'Genes')?.speed ?? 1), bold: (c ? mindOfC(c) : mindOf(w, e))?.bold ?? 0.5,
+    // luck: su número de la suerte. Reparte turnos y lugares; con el de la entidad, cada bando llevaba siempre los mismos y uno ganaba más
     foe: null, spot: null, next: 0, land: -1, tired: 0, kx: 0, ky: 0, vx: 0, vy: 0, think: 0, downs: 0, dose: 0, by: null, flee: false, dead: false };
   f.wide = a >= 0.7 ? 4 : a >= 0.4 && f.hit >= 20 ? 2 : 1;                  // a cuántos alcanza de un golpe
   f.pace = Math.round(F ? (S ? 19 : 15) : 11 + a * 17);                    // cada cuánto pega, descansado
@@ -110,16 +116,32 @@ function enlist(w, grid, rng, unit, side, k, tick) {
   return f;
 }
 const shade = (hex, rng) => { const k = 0.86 + rng() * 0.26; return '#' + [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k)).toString(16).padStart(2, '0')).join(''); };
-// En fila, mirando al otro bando: adelante los que pelean de cerca, atrás los arqueros. Los grandes ocupan más lugar.
-function lineUp(w, all, side) {
-  const dir = side ? 1 : -1, tall = Math.min(FIELD.ry * 1.25, Math.max(3, Math.sqrt(all.reduce((s, f) => s + (f.a * 2 + 0.25) * (f.b * 2 + 0.3), 0) * 2.6)));
-  const order = [...all].sort((p, q) => p.bow - q.bow || q.a - p.a); let x = 5, y = 0, col = [], wide = 0;
-  const close = () => { const h = col.reduce((s, f) => s + f.b * 2 + 0.3, 0); let at = -h / 2; for (const f of col) { const g = f.b + 0.15; at += g; place(w, f, FIELD.x + dir * (x + wide), FIELD.y + at, -dir); at += g; } x += wide * 2 + 0.25; col = []; y = 0; wide = 0; };
+// En fila, mirando al centro: adelante los que pelean de cerca, atrás los arqueros. Los grandes ocupan más lugar.
+// Con dos bandos, uno a cada lado. Con más, en ronda alrededor del centro, a la misma distancia uno del otro (gap cuenta un poco más lo vertical).
+const START = { 3: Math.PI, 4: Math.PI * 1.25, 5: Math.PI, 6: Math.PI };    // nunca justo arriba o abajo: pelean de costado
+function homes(teams, rng) {                                                    // hacia qué lado del campo está cada bando (y hacia dónde escapa)
+  const n = teams.length, out = [], first = n < 3 ? 0 : Math.floor(rng() * n);   // en la ronda, el lugar de cada uno se sortea: los de arriba ganaban más seguido
+  teams.forEach((T, i) => { const a = START[n] + (i + first) / n * Math.PI * 2; out[T.side] = n < 3 ? [i ? 1 : -1, 0] : [Math.cos(a), Math.sin(a) / 1.15]; });
+  return out;
+}
+function lineUp(w, teams, home) {
+  const few = teams.length < 3, blocks = teams.map(({ all, side }) => ({ h: home[side], ...ranks(all, FIELD.ry * (few ? 1.25 : 0.7)) }));
+  if (few) { for (const b of blocks) for (const [f, x, y] of b.spots) place(w, f, FIELD.x + b.h[0] * (5 + x), FIELD.y + y, -b.h[0]); return; }
+  let r = 6; const apart = () => blocks.every((p, i) => blocks.every((q, j) => j <= i || Math.max(Math.abs(p.h[0] - q.h[0]) * r - (p.wide + q.wide) / 2, Math.abs(p.h[1] - q.h[1]) * r - (p.tall + q.tall) / 2) >= 5));
+  while (r < 19 && !apart()) r += 0.5;
+  for (const b of blocks) { const dir = b.h[0] < 0 ? -1 : 1; for (const [f, x, y] of b.spots) place(w, f, FIELD.x + b.h[0] * r + dir * (x - b.wide / 2), FIELD.y + b.h[1] * r + y, -dir); }
+}
+// Las filas de un bando: [quién, a cuánto del frente, a qué altura], y lo que ocupa.
+function ranks(all, most) {
+  const spots = [], tall = Math.min(most, Math.max(3, Math.sqrt(all.reduce((s, f) => s + (f.a * 2 + 0.25) * (f.b * 2 + 0.3), 0) * 2.6)));
+  const order = [...all].sort((p, q) => p.bow - q.bow || q.a - p.a); let x = 0, y = 0, col = [], wide = 0, high = 0;
+  const close = () => { const h = col.reduce((s, f) => s + f.b * 2 + 0.3, 0); let at = -h / 2; high = Math.max(high, h); for (const f of col) { const g = f.b + 0.15; at += g; spots.push([f, x + wide, at]); at += g; } x += wide * 2 + 0.25; col = []; y = 0; wide = 0; };
   for (const f of order) { const h = f.b * 2 + 0.3; if (col.length && (y + h > tall || f.bow !== col[0].bow)) close(); col.push(f); y += h; wide = Math.max(wide, f.a); }
   if (col.length) close();
+  return { spots, wide: x, tall: high };
 }
 function place(w, f, x, y, face) {
-  const p = at(w, f), j = hash(f.e, 3, 9) - 0.5; p.x = x + j * 0.16; p.y = y + (hash(f.e, 5, 9) - 0.5) * 0.1; p.face = face;
+  const p = at(w, f), j = hash(f.luck, 3, 9) - 0.5; p.x = x + j * 0.16; p.y = y + (hash(f.luck, 5, 9) - 0.5) * 0.1; p.face = face;
   if (f.c) { f.c.tx = p.x; f.c.ty = f.c.y; f.c.rx = null; } else p.dir = 'side';
 }
 // Dónde está parado. Las criaturas chicas se dibujan justo en su punto y los grandes un poco más abajo: acá se miden todos igual.
@@ -139,8 +161,8 @@ export function arenaSystem(w, grid, rng, tick) {
   }
   const claims = new Map();                                                // a quién rodean, y en qué lugares
   for (const f of live) if (f.foe && !f.foe.dead && !f.foe.gone && f.spot) (claims.get(f.foe) ?? claims.set(f.foe, []).get(f.foe)).push(f);
-  const sides = [[], []]; for (const f of live) if (!f.gone && !f.flee) sides[f.side].push(f);
-  if (!A.over) for (const f of live) if (!f.gone && !f.dead) act(ctx, f, sides[1 - f.side], claims);
+  const foes = A.tally.map(() => []); for (const f of live) if (!f.gone && !f.flee) for (let s = 0; s < foes.length; s++) if (s !== f.side) foes[s].push(f);   // para cada bando, todos los demás
+  if (!A.over) for (const f of live) if (!f.gone && !f.dead) act(ctx, f, foes[f.side], claims);
   if (A.over) for (const f of live) rest(ctx, f);
   settle(ctx, live);
   for (const f of A.list) if (!f.dead && hpOf(w, f) <= 0) fall(ctx, f);
@@ -154,7 +176,7 @@ const gap = (p, q) => Math.hypot(p.x - q.x, (p.y - q.y) * 1.15);
 function act(ctx, f, foes, claims) {
   const { w, tick, rng, A } = ctx, p = at(w, f), job = f.c ? null : w.get(f.e, 'Brain')?.job;
   f.wx = f.wy = 0; if (airborne(w, f)) return;
-  if (A.own && tick % 15 === f.e % 15 && !f.flee) f.flee = scared(ctx, f, foes);
+  if (A.own && tick % 15 === f.luck % 15 && !f.flee) f.flee = scared(ctx, f, foes);
   if (f.flee) return run(ctx, f, p);
   if (f.land >= 0) { pose(ctx, f, job, true); if (tick >= f.land) { f.land = -1; lands(ctx, f, p, foes); } return; }   // el golpe ya salió
   if (f.shot) { const q = (f.foe && at(w, f.foe)) ?? p, r = shotLands(ctx, f.e, job, q.x, q.y); if (r == null) return; f.shot = false; f.next = tick + 12 + Math.round(f.tired * 10); if (r && f.foe && !f.foe.dead) strike(ctx, f, f.foe, arrowDamage(rng) * hide(f, f.foe), 0.05, true); return; }
@@ -173,11 +195,11 @@ function act(ctx, f, foes, claims) {
     return;
   }
   // todavía no le llega: va a su lugar, o espera que se haga uno
-  if (!f.spot || tick % 8 === f.e % 8) f.spot = freeSpot(ctx, f, p, t, q, L, claims);
+  if (!f.spot || tick % 8 === f.luck % 8) f.spot = freeSpot(ctx, f, p, t, q, L, claims);
   pose(ctx, f, job, false);
   if (f.spot) { const [ox, oy] = f.spot; f.wx = q.x + ox - p.x; f.wy = q.y + oy - p.y; const s = Math.hypot(f.wx, f.wy); if (s < 0.05) look(f, p, q); return; }
-  const R = t.a + 0.95 + (f.e % 6) * 0.28, k = d - R, turn = f.e % 2 ? 0.35 : -0.35; look(f, p, q);
-  if (Math.abs(k) > 0.25) { const m = k > 0 ? 1 : -0.6; f.wx = (q.x - p.x) / (d || 1) * m; f.wy = (q.y - p.y) / (d || 1) * m; } else if ((tick >> 5) % 3 === f.e % 3) { f.wx = -(q.y - p.y) / d * turn; f.wy = (q.x - p.x) / d * turn; f.walk = true; }   // le da vueltas
+  const R = t.a + 0.95 + (f.luck % 6) * 0.28, k = d - R, turn = f.luck % 2 ? 0.35 : -0.35; look(f, p, q);
+  if (Math.abs(k) > 0.25) { const m = k > 0 ? 1 : -0.6; f.wx = (q.x - p.x) / (d || 1) * m; f.wy = (q.y - p.y) / (d || 1) * m; } else if ((tick >> 5) % 3 === f.luck % 3) { f.wx = -(q.y - p.y) / d * turn; f.wy = (q.x - p.x) / d * turn; f.walk = true; }   // le da vueltas
 }
 // ¿Lo tiene a mano? De costado: a uno que está justo arriba o abajo no se le pega.
 const near = (f, p, t, q, L) => Math.abs(p.x - q.x) <= L + 0.12 && Math.abs(p.x - q.x) > Math.min(0.16, L * 0.35) && Math.abs(p.y - q.y) <= t.b + 0.3 + f.b;
@@ -193,7 +215,7 @@ function choose(ctx, f, p, foes, claims) {
     if (d < bd) { bd = d; best = t; }
   }
   if (best !== f.foe) { f.spot = null; f.foe = best; }
-  f.think = ctx.tick + 14 + f.e % 9;
+  f.think = ctx.tick + 14 + f.luck % 9;
 }
 // Un lugar libre alrededor del otro: de los dos costados, a distintas alturas. El más cercano que no tenga dueño.
 function freeSpot(ctx, f, p, t, q, L, claims) {
@@ -257,9 +279,9 @@ function scared(ctx, f, foes) {
   return hurtBy * 0.75 + lost * 0.4 + f.tired * 0.12 + big * 0.22 + (T.all === 1 ? -0.1 : 0) - (by ? 0 : 0.25) > 0.38 + f.bold * 0.75 + ctx.rng() * 0.12;
 }
 function run(ctx, f, p) {
-  const dx = p.x - FIELD.x, dy = p.y - FIELD.y, side = f.side ? 1 : -1; f.wx = side + dx * 0.02; f.wy = dy * 0.03; f.spot = f.foe = null; f.land = -1;
+  const dx = p.x - FIELD.x, dy = p.y - FIELD.y, [hx, hy] = ctx.A.home[f.side]; f.wx = hx + dx * 0.02; f.wy = hy + dy * 0.03; f.spot = f.foe = null; f.land = -1;
   if (!f.c) { const j = ctx.w.get(f.e, 'Brain').job; j.act = null; j.shot = null; }
-  if (!inField(p.x, p.y, 0.97) && dx * side > 0) { f.gone = true; f.wx = f.wy = 0; }   // salió del campo: ya no pelea
+  if (!inField(p.x, p.y, 0.97) && dx * hx + dy * hy > 0) { f.gone = true; f.wx = f.wy = 0; }   // salió del campo: ya no pelea
 }
 // Cómo se lo ve: en guardia, con el arma lista o con los dientes a la vista.
 function pose(ctx, f, job, close) {
@@ -272,7 +294,7 @@ const BODIED = new Set(['polar', 'jaguar', 'caiman']);                     // lo
 function rest(ctx, f) {                                                     // terminó: los que ganaron festejan
   f.wx = f.wy = 0; f.land = -1; f.spot = null; if (f.shot) { f.shot = false; }
   if (f.c) { f.c.spo = null; f.c.ox = 0; return; }
-  const b = ctx.w.get(f.e, 'Brain'); if (!b?.job) return; b.job.shot = null; const won = f.side === ctx.A.over.won && !f.gone && ctx.tick - ctx.A.over.at < 200; b.job.act = won && f.kind === 'gorilla' ? 'beat' : won && f.kind === 'human' && f.e % 3 ? 'shake' : null;   // el gorila que gana se golpea el pecho
+  const b = ctx.w.get(f.e, 'Brain'); if (!b?.job) return; b.job.shot = null; const won = f.side === ctx.A.over.won && !f.gone && ctx.tick - ctx.A.over.at < 200; b.job.act = won && f.kind === 'gorilla' ? 'beat' : won && f.kind === 'human' && f.luck % 3 ? 'shake' : null;   // el gorila que gana se golpea el pecho
 }
 // ---- moverse ---- En campo abierto se va derecho. Nadie se encima: los que ya están pegando no se corren y los demás los rodean.
 function settle(ctx, live) {
@@ -287,7 +309,7 @@ function settle(ctx, live) {
     for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) for (const o of cells.get(y * grid.w + x) ?? []) {
       if (o === f) continue;
       const dx = f.px - o.px, dy = f.py - o.py, rx = f.a + o.a, ry = f.b + o.b + 0.05, d = Math.hypot(dx / rx, dy / ry); if (d >= 1) continue;
-      const give = o.max / (o.max + f.max) * (planted ? 0.35 : 1), up = dy || (f.e > o.e ? 0.01 : -0.01), l = Math.hypot(dx, up * 2) || 1;   // se abre más hacia arriba o abajo, que es donde hay lugar
+      const give = o.max / (o.max + f.max) * (planted ? 0.35 : 1), up = dy || (f.luck > o.luck ? 0.01 : -0.01), l = Math.hypot(dx, up * 2) || 1;   // se abre más hacia arriba o abajo, que es donde hay lugar
       sx += dx / l * (1 - d) * give; sy += up * 2 / l * (1 - d) * give;
     }
     const slow = 1 - f.tired * 0.35, hurry = f.walk || A.over ? 0.45 : wl < 0.5 && !f.flee ? 0.6 : 1, v = f.run * slow * hurry; f.walk = false;
@@ -307,8 +329,8 @@ function score(ctx) {
   const { A, tick } = ctx; if (A.over && tick - A.over.at > 200) return;
   A.tally.forEach((T, s) => { T.up = T.fled = 0; T.hp = 0; for (const f of A.list) if (f.side === s && !f.dead) { if (f.gone || f.flee) T.fled++; else { T.up++; T.hp += Math.max(0, f.hp ?? f.max) / f.max; } } T.hp /= T.all || 1; });
   if (A.over) return;
-  const [a, b] = A.tally; if (a.up && b.up && tick - A.hitAt < REST) return;
+  const up = A.tally.flatMap((T, s) => T.up ? [s] : []); if (up.length > 1 && tick - A.hitAt < REST) return;
   const best = A.list.reduce((m, f) => (f.downs > (m?.downs ?? 0) ? f : m), null);
-  A.over = { at: tick, won: a.up && !b.up ? 0 : b.up && !a.up ? 1 : -1, took: tick - A.from, best };
+  A.over = { at: tick, won: up.length === 1 ? up[0] : -1, took: tick - A.from, best };
 }
 export const fighterOf = (grid, e, c) => grid.arena?.list.find(f => (c ? f.c === c : f.e === e && !f.c)) ?? null;

@@ -39,35 +39,35 @@ import { denThought } from '../world/fox-den.js';
 import { bearDenThought } from '../world/bear-den.js';
 import { gridNow } from '../world/warren.js';
 import { inHeat, wellFed, broody, crowded } from '../systems/reproduction.js';
-import { phaseOf } from '../core/calendar.js?v=529';
+import { phaseOf } from '../core/calendar.js?v=532';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking, firstBreeder, youngCrowded, underVixen } from './territory.js';
 import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
 import { spoilsThought } from './spoils.js';
 import { standThought } from './stand.js';
-import { repelThought } from '../world/invaders.js?v=529';
-import { watchThought } from '../world/watch.js?v=529';
+import { repelThought } from '../world/invaders.js?v=532';
+import { watchThought } from '../world/watch.js?v=532';
 import { temperThought, soloWish, LONER } from './temper.js';
 import { vitalThought } from './vitality.js';
 import { dayPlan, humanThought } from './human-mind.js';
 import { ethologyThought } from './ethology.js';
 import { elephantThought } from './elephants.js';
 import { meerkatThought } from './meerkats.js';
-import { lodgerThought } from './lodgers.js?v=529';
+import { lodgerThought } from './lodgers.js?v=532';
 import { ratelThought } from './ratel.js';
 import { aardvarkThought } from './aardvarks.js';
-import { petThought } from './pets.js?v=529';
-import { iceExitThought } from '../world/ice-exit.js?v=529';
-import { fareThought } from './small-fare.js?v=529';
-import { otterThought } from './otters.js?v=529';
-import { mooseThought } from './moose.js?v=529';
-import { lionThought } from './lions.js?v=529';
-import { gorillaThought } from './gorillas.js?v=529';
-import { snakeThought } from './snakes.js?v=529';
+import { petThought } from './pets.js?v=532';
+import { iceExitThought } from '../world/ice-exit.js?v=532';
+import { fareThought } from './small-fare.js?v=532';
+import { otterThought } from './otters.js?v=532';
+import { mooseThought } from './moose.js?v=532';
+import { lionThought } from './lions.js?v=532';
+import { gorillaThought } from './gorillas.js?v=532';
+import { snakeThought } from './snakes.js?v=532';
 import { critterEthThought } from './critter-ethology.js';
 import { moveThought } from './moving.js';
 import { rateAt } from '../world/habitat.js';
-import { awayThought } from '../world/body-heat.js?v=529';
+import { awayThought } from '../world/body-heat.js?v=532';
 import { kindred } from '../data/cerdoli.js';
 
 // Lo que piensa de su manada y del clima: la caza en equipo, la hembra que lo rechazó, el barro con calor, dormir apiñado.
@@ -337,13 +337,13 @@ function shift(mind, log, trait, d, why, tick) {
 export function driftE(w, e, trait, d, why, tick) {
   const b = w.get(e, 'Brain'), g = w.get(e, 'Genes');
   if (!b || !g) return;
-  const m = mindOf(w, e), real = shift(m, b, trait, d, why, tick);
+  const m = mindOf(w, e, true), real = shift(m, b, trait, d, why, tick);
   if (real) m[trait] = Math.round(clamp(m[trait] + real, 0.03, 0.97) * 1000) / 1000;
 }
 // Criatura chica (el carácter vive en c.mi; se cambia el arreglo entero para que mindOfC lo vuelva a leer).
 export function driftC(c, trait, d, why, tick) {
   if (!c?.mi) return;
-  const i = TRAITS.indexOf(trait), m = mindOfC(c), real = shift(m, c, trait, d, why, tick);
+  const i = TRAITS.indexOf(trait), m = mindOfC(c, true), real = shift(m, c, trait, d, why, tick);
   if (!real || i < 0) return;
   const mi = [...c.mi]; mi[i] = Math.round(clamp((mi[i] ?? 0.5) + real, 0.03, 0.97) * 1000) / 1000; c.mi = mi;
 }

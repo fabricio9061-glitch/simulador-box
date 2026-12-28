@@ -1,9 +1,10 @@
+import { doubtShare } from './whisper.js?v=532';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { childrenOf, nameOf } from './family.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { factionOf } from './kingdoms.js';
-import { rankIn, rankLabel, heirOf, appoint, moveTo, capitalOf, isCapital, kinWord } from './realm.js?v=529';
+import { rankIn, rankLabel, heirOf, appoint, moveTo, capitalOf, isCapital, kinWord } from './realm.js?v=532';
 
 // Orden social: quien manda (votado, heredero o nombrado por el rey, ver realm.js), su carácter y la aprobación del pueblo.
 // carácter: justo (+aprobación), generoso (mucha aprobación, se trabaja un poco menos), tirano (-aprobación, se trabaja más).
@@ -75,7 +76,7 @@ function setLeader(w, village, e, rank = 'leader') {
 }
 
 // Aprobación objetivo según cómo vive la gente; la real se acerca de a poco.
-function targetApproval(w, village) {
+function targetApproval(w, village, tick) {
   const people = adults(w);
   if (!people.length) return 0.5;
   const store = village.storage != null ? w.get(village.storage, 'Inventory') : null;
@@ -91,7 +92,7 @@ function targetApproval(w, village) {
   let houses = 0; for (const h of village.huts) if ((w.get(h, 'Structure')?.level ?? 1) > 1) houses++;
   t -= (village.cruel ?? 0) * 0.45;                                   // los que echó o mandó matar quien manda (orders.js)
   t += Math.min(0.1, houses * 0.03);                                  // buenas casas
-  if (village.leader != null) t += TEMPERS[temperOf(w, village.leader)].approval;
+  if (village.leader != null) t += TEMPERS[temperOf(w, village.leader)].approval - 0.75 * doubtShare(w, people, village.leader, tick);   // y si corre la voz de que no es de fiar (whisper.js)
   t += Math.min(0.1, (store?.items?.gold ?? 0) * 0.01);              // el tesoro de oro enorgullece al pueblo
   return Math.max(0, Math.min(1, t));
 }
@@ -117,7 +118,7 @@ export function societySystem(w, village, tick, root = null, grid = null) {
     }
     else { log(village, tick, rank === 'king' ? `Murió ${name} sin nadie que heredara la corona: la capital vota` : rank === 'gov' ? `Murió ${name}, ${was}` : `Murió ${name}, ${was}; la aldea vota de nuevo`); choose(w, grid, root, village, tick); }
   } else if (leader == null) choose(w, grid, root, village, tick);
-  village.approval += (targetApproval(w, village) - village.approval) * 0.25;
+  village.approval += (targetApproval(w, village, tick) - village.approval) * 0.25;
   if (village.approval < 0.25) {                                      // descontento: si dura 2 días, revuelta
     village.lowSince ??= tick;
     if (tick - village.lowSince >= 2 * TICKS_PER_DAY && village.leader != null) {
