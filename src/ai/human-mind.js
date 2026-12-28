@@ -9,10 +9,10 @@
 // · Los chicos grandes acompañan a su madre o a su padre al trabajo y aprenden el oficio mirando.
 // Todo queda en b.hum (con la partida).
 import { tellLuck } from '../world/bless.js';
-import { passDoubt } from '../world/whisper.js?v=536';
-import { HOUR } from '../core/calendar.js?v=536';
+import { passDoubt } from '../world/whisper.js?v=539';
+import { HOUR } from '../core/calendar.js?v=539';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { biterName } from '../data/snake-kinds.js?v=536';
+import { biterName } from '../data/snake-kinds.js?v=539';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { floatText } from '../core/fx.js';
@@ -22,25 +22,25 @@ import { SKILLS, practice, skill } from '../world/skills.js';
 import { nameOf } from '../world/family.js';
 import { remember, mindOf } from './mind.js';
 import { GOOD_FOODS } from '../data/harvest.js';
-import { basketThought } from '../world/basket.js?v=536';
-import { expelScore } from '../world/claims.js?v=536';
-import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=536';
-import { shelterScore, shelterThought } from '../world/shelter.js?v=536';
-import { mendWish, toMend } from '../world/ruins.js?v=536';
-import { orderScores, ordersThought, ordersText } from '../world/orders.js?v=536';
-import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=536';
-import { bowScores, bowThought } from './jobs/bow-jobs.js?v=536';
+import { basketThought } from '../world/basket.js?v=539';
+import { expelScore } from '../world/claims.js?v=539';
+import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=539';
+import { shelterScore, shelterThought } from '../world/shelter.js?v=539';
+import { mendWish, toMend } from '../world/ruins.js?v=539';
+import { orderScores, ordersThought, ordersText } from '../world/orders.js?v=539';
+import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=539';
+import { bowScores, bowThought } from './jobs/bow-jobs.js?v=539';
 import { settleScore } from './jobs/settle-jobs.js';
 import { fillThought, fillText } from './jobs/fill-jobs.js';
 import { farewellThought } from '../world/farewell.js';
-import { quitThought } from '../world/give-up.js?v=536';
-import { placeThought } from '../world/safe-place.js?v=536';
+import { quitThought } from '../world/give-up.js?v=539';
+import { placeThought } from '../world/safe-place.js?v=539';
 import { coalThought } from './jobs/coal-jobs.js';
-import { toolThought } from './jobs/tool-trip.js?v=536';
-import { iceThought } from '../world/ice-folk.js?v=536';
-import { whaleThought } from './jobs/whale-jobs.js?v=536';
-import { petPersonThought } from './jobs/pet-jobs.js?v=536';
-import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=536';
+import { toolThought } from './jobs/tool-trip.js?v=539';
+import { iceThought } from '../world/ice-folk.js?v=539';
+import { whaleThought } from './jobs/whale-jobs.js?v=539';
+import { petPersonThought } from './jobs/pet-jobs.js?v=539';
+import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=539';
 
 const TPD = TICKS_PER_DAY;
 const VALUE = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // cuánto llena cada cosa (como FOODS)
