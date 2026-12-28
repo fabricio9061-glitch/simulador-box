@@ -6063,6 +6063,8 @@ export default {
   'yendo a un árbol para trepar': '去爬树',
   'trepando a un árbol, abrazado al tronco': '抱着树干往上爬',
   'bajando del árbol de cola, agarrado al tronco': '抓着树干倒退着下来',
+  'peleando con otro macho por la zona': '正在和另一头雄兽争夺地盘',
+  'gruñéndole a otro macho que entró en su zona': '正对闯入地盘的另一头雄兽低吼',
   'recorriendo su zona, en silencio': '悄悄巡视地盘',
   '¡acechando una presa, agachado!': '伏低潜近猎物！',
   '¡saltando sobre la presa!': '扑向猎物！',

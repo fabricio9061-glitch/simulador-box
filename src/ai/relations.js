@@ -25,11 +25,13 @@ function note(c, o, k, extra, tick) {
 // Dos machos se miden: gana el más grande, el más valiente y el que tiene hambre de pelea; un poco de suerte también.
 // Devuelve [ganador, perdedor].
 export function contest(a, b, tick, rng) {
-  const power = c => (c.age ?? 0) / (c.agemax || 1) * 0.6 + mindOfC(c).bold * 0.8 + (c.vh ?? 1) * 0.3 + (rivalOf(c, c === a ? b : a, tick)?.won ? 0.3 : 0) + rng() * 0.5;
-  const [w, l] = power(a) >= power(b) ? [a, b] : [b, a];
-  note(w, l, 'rival', { won: true }, tick); note(l, w, 'rival', { won: false }, tick);
+  const [w, l] = might(a, b, tick) + rng() * 0.5 >= might(b, a, tick) + rng() * 0.5 ? [a, b] : [b, a];
+  beat(w, l, tick);
   return [w, l];
 }
+// Cuánto puede uno contra otro, y anotar quién ganó.
+export const might = (c, o, tick) => (c.age ?? 0) / (c.agemax || 1) * 0.6 + mindOfC(c).bold * 0.8 + (c.vh ?? 1) * 0.3 + (rivalOf(c, o, tick)?.won ? 0.3 : 0);
+export function beat(w, l, tick) { note(w, l, 'rival', { won: true }, tick); note(l, w, 'rival', { won: false }, tick); }
 export function bond(a, b, tick) {
   if (!a || !b || a === b) return;
   a.mate = b; b.mate = a;

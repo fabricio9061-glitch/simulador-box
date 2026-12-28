@@ -13,7 +13,7 @@
 // solos alrededor de una ballena (world/critters.js: sharkStep).
 //
 // La mesa de cada cadáver, las disputas y los que esperan viven en grid.spoils (no se guardan con la partida).
-import { fighter, pickBoth, landed, hugging, HUG } from './fight-moves.js?v=548';
+import { fighter, pickBoth, landed, hugging, HUG, bout } from './fight-moves.js?v=548';
 import { floatText, burst } from '../core/fx.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -393,7 +393,9 @@ export function spoilStep(w, grid, rng, c, tick) {
   const r = S.who.get(c.e);
   if (r) {
     const F = r.F, [x, y] = stand(w, F, c, r.role, tick), foe = posOf(w, r.role === 'a' ? F.h : F.a), bird = c.k === 'eagle' || c.k === 'vulture' || c.k === 'owl';
-    c.spo = { st: F.stage, hit: tick - F.hitAt < 12 && F.hit !== r.role };
+    const one = r.role.length === 1 ? r.role === 'h' ? 1 : 0 : -1, blow = { hit: tick - F.hitAt < 12 && F.hit !== r.role };
+    if (one >= 0) { blow.next = F.next; blow.move = F.mv?.[one]; if (F.did) landed(blow, F.hitAt, F.did[one], F.hit !== r.role); if (F.hit === r.role) blow.reel = F.hitAt; }
+    c.spo = bout(w, c, r.role[0] === 'a' ? F.h : F.a, F.stage, blow);
     if (c.k === 'eagle' || c.k === 'owl') { if (c.s !== 'eat' && Math.hypot(x - c.x, y - c.y) < 1.2) { c.s = 'eat'; c.meal = F.ce; c.t = 200; } }   // se posa
     else if (c.k === 'vulture') { c.s = 'wait'; c.carc = F.ce; }
     if (c.k !== 'caiman' || Math.hypot(x - c.x, y - c.y) > 1.2) {

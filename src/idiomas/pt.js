@@ -6063,6 +6063,8 @@ export default {
   'yendo a un árbol para trepar': 'indo a uma árvore para subir',
   'trepando a un árbol, abrazado al tronco': 'subindo numa árvore, abraçada ao tronco',
   'bajando del árbol de cola, agarrado al tronco': 'descendo da árvore de costas, agarrada ao tronco',
+  'peleando con otro macho por la zona': 'brigando com outro macho por sua área',
+  'gruñéndole a otro macho que entró en su zona': 'rosnando para outro macho que entrou em sua área',
   'recorriendo su zona, en silencio': 'percorrendo sua área, em silêncio',
   '¡acechando una presa, agachado!': 'espreitando uma presa, agachada!',
   '¡saltando sobre la presa!': 'saltando sobre a presa!',

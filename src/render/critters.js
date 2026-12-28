@@ -204,7 +204,7 @@ export function* critterParts(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'gro
   const far = cam.z < HD_Z * 0.8, t = TILE * cam.z, SB = t / 16 * BODY * (far ? FAR : 1);
   let S = SB;   // mismo tamaño de píxel que aldeanos y animales
   PX = Math.max(1, S);
-  yield; RIG.fps = far ? 8 : cam.z >= 5 ? 24 : 15; RIG.tick = grid.tickNow ?? 0;
+  yield; RIG.fps = far ? 8 : cam.z >= 5 ? 24 : 15; RIG.tick = grid.tickNow ?? 0; RIG.alpha = grid.tickAlpha ?? 0;
   const k = 1 - Math.exp(-dt / 70);
   ctx.imageSmoothingEnabled = false;
   if (layer === 'ground') pickShown(grid, list, cam, vw, vh);

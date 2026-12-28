@@ -4,6 +4,7 @@
 // Cada golpe se ve venir y se descarga justo cuando llega. La cabeza no va a un lugar fijo: se estira hasta tocar al otro, esté donde esté.
 //   Lobo: tarascón que entra y sale (nip), le aprieta el hocico y lo sacude (grip) · cazando, prendido de la pata de atrás (haunch), del hocico (nose) o de la garganta (gullet).
 //   Oso: se para y baja el manotazo (maul), los dos parados y agarrados (wrestle), mordisco en el cuello (gnaw) · cazando, le echa las manos encima y le muerde la nuca (pin).
+//   Oso polar: lo mismo que el oso, más la cabeza gacha al cargar (drive), las dos manos juntas de arriba (slam) y, cazando, se para, cae encima (lunge) y la aprieta contra el suelo (press).
 //   Elefante: alto y con las orejas abiertas (tower), choca de frente (ram), empuja con los colmillos trabados (lock), los clava de abajo para arriba (gore).
 //   Con cuernos: baja la cabeza y rasca el suelo (square), choca (ram), traba y empuja (lock), engancha para arriba (hook), se para y cae de golpe (crash: el chivo), patea con las manos (stomp: la cierva y el alce).
 //   Con colmillos: mastica y eriza la crin (champ), tajo de costado para arriba (slash), se empujan paleta con paleta (lock).
@@ -11,11 +12,12 @@ import { tickNow } from '../ai/mind.js';
 
 const IDS = ['wolf', 'bear', 'elephant', 'cow', 'sheep', 'goat', 'deer', 'moose', 'boar', 'pig', 'cerdoli'];
 export const FIGHTS = new Set(IDS);
-const NAMES = ['bristle', 'nip', 'grip', 'spring', 'haunch', 'nose', 'gullet', 'loom', 'maul', 'wrestle', 'gnaw', 'pin', 'tower', 'gore', 'square', 'ram', 'lock', 'hook', 'crash', 'stomp', 'champ', 'slash'];
+const NAMES = ['bristle', 'nip', 'grip', 'spring', 'haunch', 'nose', 'gullet', 'loom', 'maul', 'wrestle', 'gnaw', 'pin', 'tower', 'gore', 'square', 'ram', 'lock', 'hook', 'crash', 'stomp', 'champ', 'slash', 'slam', 'drive', 'lunge', 'press'];
 export const FIGHT_MODE = Object.fromEntries(NAMES.map(k => [k, k]));
-export const STANDS_UP = new Set(['maul', 'wrestle', 'pin', 'crash', 'stomp']);   // parados no entran en el cuadro de siempre
+export const STANDS_UP = new Set(['maul', 'wrestle', 'pin', 'crash', 'stomp', 'slam', 'lunge']);   // parados no entran en el cuadro de siempre
 const MENACE = { wolf: 'bristle', bear: 'loom', elephant: 'tower', boar: 'champ', pig: 'champ', cerdoli: 'champ' };
 const HOLDS = new Set(['spring', 'haunch', 'nose', 'gullet', 'pin']);
+const BOTH = new Set(['wrestle', 'clinch', 'crunch']);
 const PRE = 9, POST = { grip: 9, wrestle: 9, crash: 7 }, post = m => POST[m] ?? 6;
 export const menaceOf = sp => MENACE[sp] ?? 'square';
 
@@ -27,7 +29,14 @@ export function wayOf(sp, sex, n) {
   const L = WAYS[sp]; return L[Math.abs(Math.imul(Math.floor(n) ^ 0x5bd1, 2654435761)) % L.length];
 }
 // En qué momento del golpe está, en ticks: negativo mientras lo prepara, 0 cuando llega. null: ninguno a la vista.
+// El oso polar y el jaguar no tienen tarea: lo suyo está en c.spo (ai/fight-moves.js: bout).
+export function boutAt(j, T) {
+  const u = T - (j.hitAt ?? -99), v = T - (j.next ?? 1e9);
+  if (j.did && u > -3.6 && u < Math.min(BOTH.has(j.did) ? 9 : post(j.did), Math.max(3, (j.next ?? 1e9) - (j.hitAt ?? 0) - PRE + 2))) return [j.did, u];
+  return j.move && v > -PRE && v < 4 ? [j.move, Math.min(0, v)] : null;
+}
 function blowAt(sp, j, T, sex) {
+  if (sp === 'polar') return boutAt(j, T);
   const u = T - (j.hitAt ?? -99);
   if (j.type === 'Arena') {                                               // ahí el golpe se anota un poco antes de que llegue (world/arena.js)
     const m = wayOf(sp, sex, j.hitAt ?? 0); if (u > -5 && u < post(m)) return [m, u];
@@ -63,9 +72,10 @@ export function fightAct(sp, j, moving, brain, sex) {
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, k) => a + (b - a) * clamp(k, 0, 1);
 function along(K, u) { let i = 0; while (i < K.length - 2 && u > K[i + 1][0]) i++; const a = K[i], b = K[i + 1], k = (u - a[0]) / (b[0] - a[0]); return a.slice(1).map((v, n) => mix(v, b[n + 1], k)); }
 // Qué parte de la cabeza toca al otro: a cuántos puntos del centro de la cabeza está.
-const TIP = { wolf: 5, bear: 4.6, cow: 3.6, sheep: 3.4, goat: 3.6, deer: 6.4, moose: 7.4, boar: 5, pig: 4.6, cerdoli: 4.8, elephant: 3.8 };
+const TIP = { wolf: 5, bear: 4.6, polar: 4.8, cow: 3.6, sheep: 3.4, goat: 3.6, deer: 6.4, moose: 7.4, boar: 5, pig: 4.6, cerdoli: 4.8, elephant: 3.8 };
 // La mano del oso, desde el hombro: [cuándo, adelante, abajo].
 const PAW = [[-9, 4, 3], [-5.5, 1.5, -7], [-2.4, 6, -10], [0, 10.5, -1], [1.4, 10, 3], [3.5, 6, 7], [6, 3, 7]];
+const PAW_LONG = [[-9, 4, 3], [-5.5, 0, -6], [-2.4, 0.5, -10], [0, 10.5, -1], [1.4, 10, 3], [3.5, 6, 7], [6, 3, 7]];   // el oso polar, de cuello largo, la levanta por atrás de la nuca: si no, le tapa la cara
 const HOOVES = [[-9, 2, 7], [-5, 3.4, 1], [-2, 4.5, -2.5], [0, 10, 1.5], [1.4, 9, 6], [3.4, 4, 9], [6, 0, 11]];
 
 // Lo que cambia de la postura en este momento: { pose, reach (las manos), flat (orejas), gape, strike (la mano que va delante de la cara), tilt (los cuernos siguen la cabeza), trunk, back }.
@@ -102,8 +112,8 @@ export function fightMotion(act, sp, j, P, k, foe, t, alpha = 0, brain = null, s
     // ---- oso ----
     case 'loom': { const s = Math.sin(t * 2.6 + q * 6); return { flat: true, gape: Math.sin(t * 5 + q * 4) > -0.2 ? 0.75 : 0.35, pose: { head: [(3.8 + s * 0.5) * k, (2.2 + Math.cos(t * 2.6 + q * 6) * 0.7) * k] } }; }   // la cabeza gacha, hamacándola
     case 'maul': {
-      const [hx, hy] = along(PAW, u), up = u < -1.6, lean = clamp((meet - P.shX - 11 * k) / k, -2, 5);
-      return { flat: true, gape: u > -6 && u < 3 ? 0.9 : 0.5, strike: 3, pose: up ? { f: 2.05, dx: [4 * k, -6 * k], fx: [4.5 * k, 0], head: [2 * k, -2.4 * k], snout: 0.05 } : u < 3 ? { f: 1.6, dx: [4 * k, (-1 + lean) * k], fx: [4.5 * k, 0], head: [3.4 * k, -1.4 * k], snout: 0.3 } : { f: 1.2, dx: [0, -1 * k], head: [3 * k, 0], snout: 0.2 },
+      const long = sp === 'polar', [hx, hy] = along(long ? PAW_LONG : PAW, u), up = u < -1.6, lean = clamp((meet - P.shX - 11 * k) / k, -2, 5);
+      return { flat: true, gape: u > -6 && u < 3 ? 0.9 : 0.5, strike: long && up ? null : 3, pose: up ? { f: 2.05, dx: [4 * k, -6 * k], fx: [4.5 * k, 0], head: [2 * k, -2.4 * k], snout: 0.05 } : u < 3 ? { f: 1.6, dx: [4 * k, (-1 + lean) * k], fx: [4.5 * k, 0], head: [3.4 * k, -1.4 * k], snout: 0.3 } : { f: 1.2, dx: [0, -1 * k], head: [3 * k, 0], snout: 0.2 },
         reach: u > 4.6 ? null : B => [null, null, chest(B, 5 + (up ? 0 : 2), up ? 1 : 3.5), palm(B, hx, hy)] };
     }
     case 'wrestle': {
@@ -121,6 +131,22 @@ export function fightMotion(act, sp, j, P, k, foe, t, alpha = 0, brain = null, s
       const x = far - half, tall = half * 0.95, s = Math.sin(t * 5), n = Math.max(0, Math.sin(t * 3.1)), f = clamp(0.8 + tall / P.shH * 0.75, 0.9, 1.75);
       return { flat: true, gape: n > 0.6 ? 0.5 : 0.15, strike: 3, pose: { f, dx: [2 * k, clamp(x - P.shX - 2 * k, -4 * k, 3 * k)], head: [3.8 * k, -tall - 1.5 * k - ny(f) + n * 1.4 * k], snout: 0.65 },
         reach: () => [null, null, [x + 9 * k, -tall * 0.96, 0.35], [x + 6 * k, -tall * 0.6 + s * 0.5, 0.75]] };   // una mano por encima del lomo, la otra lo sujeta del costado
+    }
+    // ---- oso polar ----
+    case 'drive': return { flat: true, gape: 0.55, pose: { h: 0.94, f: 0.86, head: [5 * k, 3.4 * k], snout: 0.1 } };                                      // carga con la cabeza gacha y las orejas para atrás
+    case 'slam': {                                                        // se levanta y cae con las dos manos y todo el peso
+      const up = u < -1.6, [hx, hy] = along(PAW_LONG, u), lean = clamp((meet - P.shX - 11 * k) / k, -2, 5);
+      return { flat: true, gape: u < 2 ? 0.8 : 0.4, strike: up ? null : 3, pose: up ? { f: 1.95, dx: [3 * k, -5 * k], fx: [4 * k, 0], head: [2.6 * k, -1.2 * k], snout: 0.35 } : u < 3 ? { h: 0.96, f: 1.18, dx: [2 * k, (1 + lean) * k], fx: [2 * k, 0], head: [4 * k, 0.6 * k], snout: 0.45 } : { f: 1, head: [3.4 * k, 1 * k], snout: 0.3 },
+        reach: u > 4.6 ? null : B => [null, null, palm(B, hx + 1, hy + 1), palm(B, hx, hy)] };
+    }
+    case 'lunge': {                                                       // u: de 0 a 1, cuánto le falta para caerle encima
+      const n = j.u, up = Math.sin(Math.min(1, n * 1.15) * Math.PI), [hx, hy] = n < 0.6 ? [mix(5, 0.5, n / 0.6), mix(2, -9, n / 0.6)] : [mix(0.5, 11, (n - 0.6) / 0.4), mix(-9, 6, (n - 0.6) / 0.4)];
+      return { flat: true, gape: 0.8, strike: n < 0.75 ? null : 3, pose: { h: 1, f: mix(1, 1.75, up), dx: [2 * up * k, -3 * up * k], head: [3.6 * k, 0], snout: mix(0.1, 0.6, n) }, reach: B => [null, null, palm(B, hx + 1, hy + 1), palm(B, hx, hy)] };
+    }
+    case 'press': {                                                       // las manos apretándola contra el suelo, los dientes en la nuca, y el tirón
+      const tug = Math.max(0, Math.sin(t * 5)) ** 3, w = Math.max(0, Math.sin(t * 5 + 1)) * 0.7;
+      return { flat: true, gape: 0.12, strike: 3, pose: { h: 1, f: 0.92, dx: [-1 * k, (0.5 - tug * 1.6) * k], fx: [-1.5 * k, 0], head: [(4.6 - tug * 1.4) * k, 5 * k + (shake * 0.6 - tug * 1.4) * k], snout: 0.9 },
+        reach: B => [null, null, [B.spine[3][0] + 6.5 * k, -3.2 * k + w, 0.9], [B.spine[3][0] + 4.5 * k, -2.4 * k - w, 1]] };
     }
     // ---- elefante ----
     case 'tower': { const s = Math.sin(t * 1.9 + q * 6), kick = Math.max(0, Math.sin(t * 3.1 + q * 9)); return { gape: 0.25, ear: 0.85 + 0.15 * Math.sin(t * 9), trunk: s > 0.55 ? 'call' : 'hang', pose: { head: [(2 + s * 0.3) * k, -2.4 * k] }, reach: kick > 0.05 ? B => [null, null, null, [B.legs[3].x + (kick * 2.2 - 0.8) * k, -kick * 1.3 * k]] : null }; }   // alto, las orejas a golpes, pateando tierra

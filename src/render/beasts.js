@@ -576,7 +576,7 @@ B.chicken = { W: 32, H: 30, biped: true, hipX: -2.5, shX: 3, hipH: 8.2, shH: 8.8
   },
   pal: c => ({ base: c, back: shade(c, 0.88), belly: mix(c, '#fff4e0', 0.2), hackleC: mix(c, '#f0b850', 0.55), far: '#b87c2a', near: '#e8b23a', paw: '#e8b23a', farPaw: '#b87c2a', muzzle: '#f0b840', wing: shade(c, 0.9), wing2: shade(c, 0.66), dark: shade(c, 0.5), rim: shade(c, 0.45) }) };
 
-for (const [sp, T] of Object.entries({ wolf: { ...W_TAIL, low: W_TAIL.stalk }, bear: BE_TAIL, elephant: E_TAIL, cow: C_TAIL, sheep: S_TAIL, goat: G_TAIL, deer: D_TAIL, moose: MO_TAIL, boar: BO_TAIL, pig: P_TAIL, cerdoli: CE_TAIL })) B[sp].pose = { ...B[sp].pose, ...fightPoses(sp, T) };   // las de pelea y de caza (fight-acts.js)
+for (const [sp, T] of Object.entries({ wolf: { ...W_TAIL, low: W_TAIL.stalk }, bear: BE_TAIL, polar: BE_TAIL, elephant: E_TAIL, cow: C_TAIL, sheep: S_TAIL, goat: G_TAIL, deer: D_TAIL, moose: MO_TAIL, boar: BO_TAIL, pig: P_TAIL, cerdoli: CE_TAIL })) B[sp].pose = { ...B[sp].pose, ...fightPoses(sp, T) };   // las de pelea y de caza (fight-acts.js)
 
 // manchas grandes al azar (vaca) y pintas chicas (cierva, cervato)
 function rng(q) { let r = Math.floor(q * 1e6) || 7; return () => (r = (r * 16807) % 2147483647) / 2147483647; }
