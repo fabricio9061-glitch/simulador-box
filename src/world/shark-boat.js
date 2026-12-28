@@ -17,7 +17,7 @@ import { feel } from './feelings.js';
 import { nameOf } from './family.js';
 
 const SMALL = new Set(['umiak', 'raft', 'boat']);                         // a los barcos grandes no se les arrima
-export const STARVING = 0.12;                                            // menos que esto: solo el que está muerto de hambre
+export const STARVING = 0.35;                                            // mucha hambre, como para buscar tortugas y ballenitas (critters.js)
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const count = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };
 const day = tick => Math.floor(tick / TPD) + 1;
