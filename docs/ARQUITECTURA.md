@@ -557,6 +557,8 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - Se abre desde Mundo nuevo (`ui/arena-menu.js`). `params.arena` guarda lo elegido y `grid.arena` la pelea; con eso puesto, `worldStep` en `main.js` corre `arenaStep` en vez del mundo entero: nadie nace, come ni envejece, no se guarda y los logros quedan apagados (`off` en `core/achievements.js`).
 - **Una especie nueva aparece sola** si tiene su herramienta en Vida y está en `SPECIES`, o en `DEFENSE` y `BODY` (`ai/fight.js`) si es criatura chica. A una criatura chica ponele además lo que corre (`RUN`) y su medio largo (`LONG`) en `arena.js`. Las que solo pelean en el agua o volando van a `NOT_HERE`.
 - No hay tabla de quién gana: cuentan la vida, el golpe de `DEFENSE` y las armas de `military.js`. Lo único propio es `hide`: cuánto pasa el cuero según el tamaño del que pega (la piña casi nada contra uno enorme).
+- **Los bandos** (v530): `SIDES` son los seis que puede haber y el número de un bando es su lugar ahí. En `sides`, `null` o vacío quiere decir que ese bando no juega: no supongas que son dos ni que van seguidos. `homes` da hacia qué lado del campo está cada uno, y también hacia dónde escapa.
+- **Trampa:** nada de la pelea puede salir del número de entidad (`f.e`): los de un bando los tienen seguidos y siempre les tocaban los mismos turnos y lugares, así que uno ganaba más. Para repartir se usa `f.luck`. Para comprobarlo, muchas peleas entre bandos iguales.
 - Los que pelean se mueven con `settle`, no con `movementSystem`; `Mover.path` se llena solo para el dibujo.
 - Para probar sin la pantalla: `__sb.fight({ sides: [[['man', 100]], [['bear', 1]]], place: 'meadow', mode: 'end' })` y `__sb.simulate(n)`; el resultado queda en `__sb.grid.arena.over`.
 
