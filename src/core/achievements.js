@@ -5,7 +5,7 @@
 // que muestra el Resumen. Los `id` no se cambian: son los que después se cargan en Steam.
 //
 // test(f) recibe los hechos del mundo (world/feats.js) y contesta sí o no, o un número si el logro lleva cuenta (`goal`).
-import { YEAR_DAYS } from './calendar.js?v=479';
+import { YEAR_DAYS } from './calendar.js?v=481';
 export const GROUPS = [['wild', 'Vida salvaje'], ['lands', 'Cada tierra'], ['people', 'La gente'], ['realm', 'Pueblo y reino'], ['god', 'Tu mano'], ['secret', 'Secretos']];
 export const LANDS = ['cherry', 'jungle', 'savanna', 'desert', 'frost', 'icesea'];   // los pinceles que ponen un bioma
 // tier: 1 bronce, 2 plata, 3 oro.
@@ -47,6 +47,10 @@ export const LIST = [
   { id: 'invisible', group: 'wild', tier: 2, name: 'Acá no hay nadie', text: 'Que un cazador pase de largo al lado de un pulpo que se puso del color del fondo', test: f => f.eth.pulpoInvisible > 0 },
   { id: 'ochobrazos', group: 'wild', tier: 2, name: 'Ocho brazos para cuidar', text: 'Que nazcan los pulpitos que una madre cuidó sin comer', test: f => f.eth.pulpoNacen > 0 },
   { id: 'coraje', group: 'wild', tier: 1, name: 'La sed puede más', text: 'Que un animal muerto de sed se anime a tomar agua aunque sepa que ahí hay peligro', test: f => f.eth.tomaConMiedo > 0 },
+  { id: 'lombrihoja', group: 'wild', tier: 1, name: 'Jardinera de noche', text: 'Que una lombriz asome de noche y se lleve una hoja a su galería', test: f => f.eth.lombrizHoja > 0 },
+  { id: 'lombricitas', group: 'wild', tier: 2, name: 'Las dos son mamá', text: 'Que dos lombrices se encuentren y las dos queden listas para poner capullos', test: f => f.eth.lombrizPareja > 0 },
+  { id: 'hocico', group: 'wild', tier: 1, name: 'Arado con hocico', text: 'Que un cerdo o un jabalí saque una lombriz revolviendo la tierra', test: f => f.eth.hozaLombriz > 0 },
+  { id: 'rama', group: 'wild', tier: 1, name: 'En puntas de pie', text: 'Que un oso se pare en dos patas y baje una rama para comer la fruta', test: f => f.eth.osoBajaRama > 0 },
   { id: 'limpieza', group: 'wild', tier: 1, name: 'Limpieza a domicilio', text: 'Que un erizo de mar o un pez loro le saque las algas de encima a un coral', test: f => f.eth.erizoLimpiaCoral > 0 || f.eth.loroLimpiaCoral > 0 },
   { id: 'colonia', group: 'wild', tier: 2, name: 'Un lugar para siempre', text: 'Que una cría de coral encuentre dónde pegarse y forme su colonia', test: f => f.eth.coralNace > 0 },
   { id: 'pedazo', group: 'wild', tier: 2, name: 'De una astilla', text: 'Que un pedazo que la tormenta le quebró a un coral forme otra colonia', test: f => f.eth.coralPedazo > 0 },
@@ -65,9 +69,11 @@ export const LIST = [
   { id: 'boa', group: 'lands', tier: 2, name: 'La rama equivocada', text: 'Que una boa atrape a alguien que se posó en su árbol', test: f => f.eth.boaAtrapaEnArbol > 0 },
   { id: 'rugido', group: 'lands', tier: 1, name: 'Se oye hasta la otra punta', text: 'Que un león ruja para avisar dónde vive su manada', test: f => f.eth.leonRuge > 0 },
   { id: 'leoncito', group: 'lands', tier: 2, name: 'Uno más en la manada', text: 'Que nazca un león', test: f => f.births.lion > 0 },
+  { id: 'manadanueva', group: 'lands', tier: 3, name: 'Cambio de rey', text: 'Que un león se quede con una manada que no era suya', test: f => f.eth.leonTomaManada > 0 },
   { id: 'alcecito', group: 'lands', tier: 2, name: 'Patas largas', text: 'Que nazca un alce', test: f => f.births.moose > 0 },
   { id: 'planta', group: 'lands', tier: 1, name: 'De acá no me muevo', text: 'Que un alce se plante y canse a los que lo querían cazar', test: f => f.eth.alceLosCansa > 0 },
   { id: 'cruce', group: 'lands', tier: 1, name: 'La otra costa', text: 'Que una foca, un pingüino o un oso polar cruce nadando entre la costa nevada y la isla de hielo', test: f => f.eth.cruzaElMar > 0 },
+  { id: 'vuelvecasa', group: 'lands', tier: 2, name: 'Nadando a casa', text: 'Que un animal de tierra se vaya nadando de la isla de hielo y llegue a la costa', test: f => f.eth.dejaElHielo > 0 },
   { id: 'puas', group: 'lands', tier: 1, name: 'No me toques', text: 'Que un erizo pinche a quien se lo quería comer', test: f => f.eth.erizoPincha > 0 },
   { id: 'torre', group: 'lands', tier: 2, name: 'La primera piedra', text: 'Que una pareja de termitas funde un termitero nuevo', test: f => f.eth.termiteroNuevo > 0 },
   { id: 'baobab', group: 'lands', tier: 1, name: 'Lluvia de fruta', text: 'Que un elefante sacuda un baobab y se coma lo que cae', test: f => f.eth.elefanteBaobab > 0 },
