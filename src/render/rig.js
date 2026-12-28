@@ -10,7 +10,7 @@
 // · la cola es una cadena con física de resorte: se queda atrás al arrancar, se balancea con el paso y espanta las moscas.
 // Cada animal tiene sus propios tiempos al azar, así que nunca hay dos que se muevan igual ni uno que repita lo mismo.
 import { paintRig, restPose, HEAD_DOWN, RIG_W, RIG_H, RIG_OX, RIG_OY, SHUT, GLINT } from './hd-animals.js';
-import { isSnake } from '../data/snake-kinds.js?v=495';
+import { isSnake } from '../data/snake-kinds.js?v=496';
 import { paintSmall, hasSmall } from './small-animals.js';
 import { tickNow } from '../ai/mind.js';
 
@@ -78,7 +78,7 @@ const OWN = {
   LieLow: (sp, j, mv) => mv ? null : j.nest ? 'lie' : 'low',
   NestBuild: (sp, j, mv) => mv ? null : j.lying ? 'lie' : 'root',
   FeedPups: (sp, j, mv) => mv ? null : j.near ? 'feed' : 'idle',
-  Rub: (sp, j, mv) => mv ? null : sp === 'bear' ? 'rub' : 'scrape',
+  Rub: (sp, j, mv) => mv || !j.at ? null : sp === 'bear' ? 'rub' : 'scrape',
   Lick: (sp, j, mv) => mv ? null : j.t ? 'lick' : 'idle',
   EatBerries: (sp, j, mv) => mv || !j.high ? null : sp === 'goat' || sp === 'bear' ? 'rear' : 'reach',   // la fruta que cuelga (ai/forage.js)
   Browse: (sp, j, mv) => mv ? null : j.bush ? 'eat' : sp === 'goat' ? 'rear' : 'reach',
