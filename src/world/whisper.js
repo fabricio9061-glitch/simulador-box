@@ -199,7 +199,7 @@ export function whisperSystem(ctx) {
   for (let i = L.length - 1; i >= 0; i--) {
     const o = L[i]; if (!alive(w, o)) { L.splice(i, 1); continue; }
     const b = holder(w, o), g = o.e != null ? w.get(o.e, 'Genes') : o.c, v = b.whisp;
-    if (g?.sway && tick >= g.sway[2]) delete g.sway;
+    if (g?.sway && tick >= g.sway[2]) g.sway = undefined;             // nunca delete: deja lenta a la criatura (shapes.js)
     if (b.doubt && !(doubtOf(b, b.doubt.who, tick) > 0 && w.has(b.doubt.who, 'Leader'))) delete b.doubt;
     if (b.doubt && tick % 20 === 0) mutter(ctx, o.e);
     if (!v) { if (!g?.sway && !b.doubt) L.splice(i, 1); continue; }
