@@ -2,11 +2,12 @@ import { lakeLevels, restoreLevels } from '../world/lakes.js';
 import { packCritters, unpackCritters } from '../world/critter-life.js';
 import { packMounds, packHives, packLoose } from '../world/termites.js';
 import { packSwarms } from '../world/swarms.js';
-import { YEAR_DAYS } from './calendar.js?v=535';
-import { changeYear } from './year-change.js?v=535';
+import { YEAR_DAYS } from './calendar.js?v=536';
+import { changeYear } from './year-change.js?v=536';
 import { packBugs, unpackBugs } from '../world/insect-life.js';
 // Guardar y cargar partida: todo el estado en un objeto JSON (los arreglos numéricos van en base64).
-export const SAVE_VERSION = 535;
+export const SAVE_VERSION = 489;                                         // el formato, NO la versión del juego: si se cambia, dejan de abrir todas las partidas guardadas
+const READS = [SAVE_VERSION, 533, 535];                                  // la v535 y la v536 guardaron con otro número por error, con el mismo formato
 
 const TYPES = { Float32Array, Uint8Array, Uint16Array, Int16Array, Int32Array, Uint32Array };
 function packArray(a) {
@@ -58,7 +59,7 @@ function renameOld(v) {
 
 // Devuelve las piezas para que main.js arme el juego: map (sin clasificar), un aplicador para la cuadrícula y el mundo.
 export function deserialize(save, World) {
-  if (save?.v !== SAVE_VERSION) throw new Error('Archivo de partida no válido o de otra versión');
+  if (!READS.includes(save?.v)) throw new Error('Archivo de partida no válido o de otra versión');
   save = changeYear(renameOld(save));
   const map = { W: save.map.W, H: save.map.H, seed: save.map.seed, elev: unpackArray(save.map.elev), moist: unpackArray(save.map.moist), volcanoes: save.map.volcanoes ?? [], groves: save.map.groves ?? [], painted: save.map.painted ? unpackArray(save.map.painted) : null, rad: save.map.rad ? unpackArray(save.map.rad) : null, radDays: save.map.radDays ? unpackArray(save.map.radDays) : null, wild: save.map.wild ? unpackArray(save.map.wild) : null,
     bio: new Uint8Array(save.map.W * save.map.H), stats: null };

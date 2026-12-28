@@ -1,17 +1,23 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v535 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v536 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-**Empezá por acá, en este orden** (28 dic 2026, con la v499 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
+**Empezá por acá, en este orden** (28 dic 2026, con la v536 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
 
 **Antes de tocar nada, mirá las ramas `claude/` sin unir más recientes y los pull requests abiertos** (`git fetch origin` y `git branch -r --no-merged origin/main --sort=-committerdate`). Lo que dice «a medias» está ahí, no en `main`, y cada rama lleva sus notas en su propio `docs/PENDIENTES.md`. No lo empieces de cero. Si algo ya figura en el README, está publicado: borralo de acá.
 
 **A medias al 28 dic, 13:36 UTC, en ramas sin unir** (el dueño se quedó sin límite y sigue desde otra cuenta). Terminá esto primero. Cada rama explica qué anda, qué falta y cómo seguir en su propio `docs/PENDIENTES.md`; si alguna ya figura en el README, borrala de acá:
 
-- **Comercio por tierra y por mar entre pueblos y reinos.** Rama `claude/project-thread-g4wyh1`. Andan los viajes a pie y el bote de cuero; falta ver el barco de carga de punta a punta, medir 16 días y publicar. Toca los mismos archivos que el pueblo del hielo (`ice-folk.js`, `housing.js`), que ya está en `main`: traelo antes de publicar.
-- **Bendición, maldición y revivir:** aprobados y sin empezar; cómo seguir, en el punto 7 de abajo. El susurro está publicado (v531).
+- **URGENTE: las partidas guardadas antes de la v535 no abren** («Archivo de partida no válido o de otra versión»). Al subir el número del juego se cambió también `SAVE_VERSION` en `src/core/save.js` (489 pasó a 535). El arreglo está hecho y probado en la rama `claude/project-thread-c4h4ik` (`src/core/save.js`: vuelve a 489 y lee también 533 y 535). Se puede publicar solo ese archivo sin esperar al comercio.
+- **Comercio por tierra y por mar entre pueblos y reinos.** Rama **`claude/project-thread-c4h4ik`** (reemplaza a `claude/project-thread-g4wyh1`), con `main` v536 ya juntado y sin número nuevo.
+  - **Visto andando:** el viaje entero del barco de carga en 777 (carga, zarpa, arrima en la playa, cambia, vuelve y guarda); un cambio de la gente del hielo en 2026 con el bote de cuero (cueros, grasa y pescado por lana, piedra, madera y una lanza); cambios a pie en 2026 y 777; guardar y abrir en alta mar; una guerra o el pueblo de destino borrado en medio del viaje (se vuelven). El barco con su marinero, visto de cerca en pantalla.
+  - **Medido a medias:** 8 de los 16 días en 2026, 11 y 777, sobre la v531 y sin errores. Gente al día 8, sin y con comercio: 58 y 57 (2026), 62 y 58 (11), 54 y 59 (777). La medición completa está sin hacer.
+  - **Falta:** los 16 días sobre el `main` de ahora; el barco cuyo comerciante murió (se le agregó que quede a la deriva y vuelva solo al medio día; sin probar); el barco o el almacén propio perdido en medio del viaje; mirar en pantalla el bote de cuero cargado, la manta con su tamaño nuevo y las fichas del almacén, los reinos y el barco, en PC y en celular; `revisar.mjs` después de juntar la v535 y la v536.
+  - **Herramientas:** `herramientas/comercio/puerto.js` (un puerto con su barco de carga) y `pueblo-de-hielo.js` preparan la partida; `seguir.mjs` anota cada paso y `capturas.mjs` saca fotos.
+  - **Para publicar:** la versión siguiente en los tres lugares y los `?v=`, README, el pedido en REGLAS (28 dic: «Si comercio entre pueblos y reinos», «Comercio marítimo también»), los archivos nuevos en ARQUITECTURA (`market.js`, `trade.js`, `trade-jobs.js`), la manta en ARTE, y sacar de más abajo «que los pueblos que pone el jugador usen el comercio».
+- **Revivir:** aprobado y sin empezar; cómo seguir, en el punto 7 de abajo. El susurro (v531) y la bendición y la maldición (v536) están publicados.
 - **La peste y la gran ola.** La peste está publicada (v529). La gran ola está aprobada y sin empezar: no hay código en ninguna rama, y el plan está más abajo, en este archivo.
 
 **Falta que el dueño conteste o mida:**
@@ -27,7 +33,7 @@
 6. ~~El botón Construir~~: **publicado (v532)**. Falta lo de «Construir», más abajo.
 7. **Poderes de Divinidad que trabajan con la mente** (28 dic; el dueño aprobó cada uno: "Me gustan todos"). Uno por versión, en este orden. La peste y la gran ola van aparte; el terremoto ya existía.
    - ~~Susurro~~: hecho (v531, `src/world/whisper.js`). Lo que no se probó, más abajo.
-   - **Bendición y maldición.** Sin empezar. Lo aprobado: «marcás a uno y vive más sano y con más suerte, o al revés. Los demás se dan cuenta y lo siguen o lo evitan». Cómo seguir: guardar la marca en `Genes` (o en la criatura chica) como ya se hace con `sway` del susurro, que persiste solo; que la salud y la suerte pesen donde se deciden (enfermarse, sanar, golpes, cría), y que los demás lo noten **mirándolo**, cada uno según su carácter, con la opinión de `social.js`.
+   - ~~Bendición y maldición~~: hecho (v536, `src/world/bless.js`). Lo que no se probó, más abajo.
    - **Revivir.** Sin empezar. Lo aprobado: «traés de vuelta a un muerto con sus recuerdos, y el pueblo reacciona al verlo». Mirar antes `src/systems/death.js`, `src/world/remains.js` (cuerpos de criaturas chicas: `car.crit`) y `src/world/farewell.js` (duelo, velorio y tumba). Falta ver qué queda de la mente cuando alguien muere y guardarla con el cuerpo o la tumba.
 8. **Lo demás de este archivo, en orden.** Incluye lo que no se probó de lo ya publicado, las preguntas para el dueño, lo que hay que ver en un celular de verdad, Steam y las partidas de varios años con pueblos grandes.
 
@@ -37,6 +43,7 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
+- **Bendición y maldición (v536), lo que no se probó:** un celular de verdad y partidas largas con muchos marcados a la vez. Se probó en 2026, 11 y 777 marcando a todas las especies: los suyos se dan cuenta en uno a tres días. A las hormigas, abejas y termitas que duermen adentro del nido se les borra la marca al cerrar y abrir la partida, porque el nido las guarda a todas juntas.
 - **Susurro (v531), lo que no se probó:** un celular de verdad. Se probó con gente, animales grandes, bichos chicos e insectos en 2026, 11 y 777. Con el rey, una vez Brisaclara se separó del reino tras cinco días de desconfianza (semilla 11) y otra hubo guerra (777); con un jefe querido y el pueblo bien comido no pasa nada, a propósito. Unido con la peste (v529) se jugó 6 días en las tres islas, con 18 personas y más de mil susurros a gente, animales, bichos chicos e insectos, guardando y abriendo en el medio: sin errores y sin especies perdidas. «Hacé las paces» se vio entero dos veces en la 2026. No se vio que alguien funde un pueblo solo por el susurro. En las criaturas chicas la idea que están pensando no se guarda con la partida; el carácter prestado y cuánto creen en la voz, sí.
 - **La gran ola: aprobada por el dueño (28 dic), sin empezar a programar.** La idea: «el mar entra en la costa, arrastra a los que alcanza y después se retira». La peste, su compañera de lista, ya está publicada (v529). No hay código a medias: la rama `claude/project-thread-y9p20n` solo tiene esta nota. Los otros poderes aprobados (susurro, bendición y maldición, revivir) van en otra conversación y tocan `src/ui/tools.js`, `src/ui/icons-god.js` y `useGod` de `src/main.js`. Cómo se pensó hacer:
   - Herramienta `wave`, «Gran ola», en Elementos de Divinidad. Se toca el mapa y sale de la costa de mar más cercana (no de lagos). Archivos nuevos: `src/world/wave.js` y `src/render/wave.js`.
