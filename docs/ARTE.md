@@ -466,6 +466,8 @@ Cómo se dibujan (v252, `render/build-kit.js`):
 
 El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redonda con fogón y aire entre las casas.
 
+- **La manta del comerciante** (`wareFrame` en `src/render/yard.js`): 40 × 18 puntos, con el tamaño de punto de las personas (`BODY`), no el de los edificios. Tela tejida del color de su reino, con dos franjas y flecos claros, y encima hasta tres montones: madera, herramientas, cueros, lana, piedra, vasijas, pescado, carne o comida. Una cosa nueva que se comercie va en `DISH`, o sale como comida.
+
 ### Corrales (v382, `bend` en `src/render/walls.js`)
 
 ![Un corral, antes y desde la v382](img/corrales.jpg)

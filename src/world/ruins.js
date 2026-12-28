@@ -10,7 +10,7 @@ import { BUILD, KINDS, bigKind, demolish } from './build.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { realmId, joinRealm } from './realm.js?v=553';
+import { realmId, joinRealm } from './realm.js?v=554';
 import { LEVELS } from './housing.js';
 import { burst } from '../core/fx.js';
 
@@ -64,7 +64,6 @@ function die(w, grid, root, v, tick) {
   for (const m of grid.coalMines ?? []) if (m.v === id) m.empty = tick;
   for (const t of others) {                                               // los demás dejan de contar con él
     if (t.raid?.target === id) t.raid = null;
-    if (t.caravan?.to === id) t.caravan = null;
     if (t.relations) delete t.relations[id];
   }
   const mine = others.filter(t => realmId(t) === id);

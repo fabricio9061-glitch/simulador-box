@@ -1,7 +1,7 @@
 // Tareas de los aldeanos: recolectar bayas, llevarlas al almacén, comer y dormir en su choza.
-import { riding } from '../../world/shark-boat.js?v=553';
+import { riding } from '../../world/shark-boat.js?v=554';
 import { good, luckOf } from '../../world/luck.js';
-import { raised } from '../../world/together.js?v=553';
+import { raised } from '../../world/together.js?v=554';
 import { GOOD_FOODS, GOOD_ONE, GOOD_COLOR, PLANTS, CROPS, REMEDY_TEXT } from '../../data/harvest.js';
 import { findHarvest, plantOf, plantIt, cropFor, remedyFor } from '../../world/harvest.js';
 import { closeIn, besideLive, bodyFood, bushFood, treeFood, spotFood } from '../reach.js';
@@ -14,16 +14,16 @@ import { SPECIES } from '../../data/species.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { fieldOwner, FARM, farmWork } from '../../world/farm.js';
 import { cutTree, plantSpot, plantTree, uprootStump } from '../../world/trees.js';
-import { dirty, planClear } from '../../world/clearing.js?v=553';
-import { penWithRoom, penOf } from '../../world/ranch.js?v=553';
+import { dirty, planClear } from '../../world/clearing.js?v=554';
+import { penWithRoom, penOf } from '../../world/ranch.js?v=554';
 import { lifeStage, displayName } from '../../entities/spawn.js';
 import { upgradeMissing, finishUpgrade } from '../../world/housing.js';
 import { potteryOut, upgradeOf } from '../../world/pottery.js';
-import { BOATS, fishes, shoreSpot, seaSpot, waterNav, makeBoat, rescueStranded, dockWater, berthAt, seaRoute, takeFish } from '../../world/fishing.js';
+import { BOATS, fishes, shoreSpot, seaSpot, waterNav, makeBoat, rescueStranded, takeFish } from '../../world/fishing.js';
 import { floatText as fxText, burst } from '../../core/fx.js';
 const floatText = (x, y, text, color) => fxText(x, y, text, color, 'people');   // textos de la gente: se ven con cualquier zoom
 import { childInFire } from '../utility.js';
-import { dropScrap } from '../pets.js?v=553';
+import { dropScrap } from '../pets.js?v=554';
 import { headHome, walkHome, beside, homeOf } from '../bedtime.js';
 import { dangerAt } from '../../world/danger.js';
 import { practice, pace, skill } from '../../world/skills.js';
@@ -37,16 +37,15 @@ import { goesApart, plagued } from '../../world/plague.js';
 import { clearSpot } from './plague-jobs.js';
 import { BREAKS, ate, moodOf } from '../../world/stress.js';
 import { factionOf } from '../../world/kingdoms.js';
-import { closeDeal, LOAD } from '../../world/trade.js';
-import { blow, swing, wrong, rageArm, rampage } from '../../world/brawl.js?v=553';
+import { blow, swing, wrong, rageArm, rampage } from '../../world/brawl.js?v=554';
 import { mindOf } from '../mind.js';
-import { RANGE, bowReady, canShoot, wantsGear, gearUp, takeNet, castNet, hasTackle, takeTackle, ROD_USES, hasKnife, wearKnife, aim, shotLands, bowOdds, arrowDamage, pullArrows } from '../../world/bow.js?v=553';
+import { RANGE, bowReady, canShoot, wantsGear, gearUp, takeNet, castNet, hasTackle, takeTackle, ROD_USES, hasKnife, wearKnife, aim, shotLands, bowOdds, arrowDamage, pullArrows } from '../../world/bow.js?v=554';
 import { nearestFire } from '../../world/fire.js';
 import { mineOre } from '../../world/ores.js';
 import { coalForge } from '../../world/coal-mine.js';
-import { digQuarry, foundNone, tookSome, stoneStock } from '../../world/quarry.js?v=553';
+import { digQuarry, foundNone, tookSome, stoneStock } from '../../world/quarry.js?v=554';
 import { HOES, hoeOf, canTill, takeHoe, returnHoe, keepMadeHoe } from '../../world/hoe.js';
-import { grabBasket, unloaded, keepBasket } from '../../world/basket.js?v=553';
+import { grabBasket, unloaded, keepBasket } from '../../world/basket.js?v=554';
 import { hiveForHarvest, honeyToTake, pestAt, stirHive } from '../../world/insects.js';
 import { die } from '../../world/critter-mind.js';
 const tileMid = (grid, i, dy = 0.4) => [i % grid.w + 0.5, ((i / grid.w) | 0) + dy];
@@ -55,16 +54,16 @@ const ONE = { axe: 'hacha', pick: 'pico', saxe: 'hacha de piedra', spick: 'pico 
 const nItem = (n, k) => `${n} ${(n === 1 && ONE[k]) || ITEM_NAMES[k] || k}`;
 const PLURAL = { hueso: 'huesos', pluma: 'plumas', abrigo: 'abrigos' };
 const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) || ITEM_NAMES[item] || item}`, ITEM_COLOR[item]);
-import { grabAt } from '../../world/encroach.js?v=553';
-import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=553';
-import { goForTool, toolStep } from './tool-trip.js?v=553';
-import { RECIPES, TOOL_FOR, toolSpeed, wearTool, wantedRecipe } from '../../world/workshops.js?v=553';
+import { grabAt } from '../../world/encroach.js?v=554';
+import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=554';
+import { goForTool, toolStep } from './tool-trip.js?v=554';
+import { RECIPES, TOOL_FOR, toolSpeed, wearTool, wantedRecipe } from '../../world/workshops.js?v=554';
 import { guardHit, nextArm, SHIELD } from '../../world/shield.js';
 import { attackOf, defenseOf, hostilesNear, GUARD_RADIUS, giveUp, yielded } from '../../world/military.js';
-import { pickUp, toss, tossLands } from '../../world/spear.js?v=553';
-import { armKind, armReach, blowNow, engage, jolt } from '../../world/melee.js?v=553';
-import { inTown, sendOff, stillFoe, struckBy, warWith } from '../../world/invaders.js?v=553';
-import { offHours } from '../../world/watch.js?v=553';
+import { pickUp, toss, tossLands } from '../../world/spear.js?v=554';
+import { armKind, armReach, blowNow, engage, jolt } from '../../world/melee.js?v=554';
+import { inTown, sendOff, stillFoe, struckBy, warWith } from '../../world/invaders.js?v=554';
+import { offHours } from '../../world/watch.js?v=554';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, finishPlan, bigKind, demand, BUILD } from '../../world/build.js';
 
 export const FOODS = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // grasa: llena mucho y no se echa a perder
@@ -394,7 +393,7 @@ import { wounded, chasedMe, handled } from '../temper.js';
 import { foodValue } from '../human-mind.js';
 import { lakeAt } from '../../world/lakes.js';
 import { treeAt } from '../../world/trees.js';
-import { REACH, sparing, willFish, catchPlan, noBite } from '../fisher-mind.js?v=553';
+import { REACH, sparing, willFish, catchPlan, noBite } from '../fisher-mind.js?v=554';
 const HAY_LOAD = 4.5;                                                    // cuánto pasto carga de una vez (en casillas de pasto)
 const tallGrass = (grid, x, y) => { let s = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (grid.inside(x + dx, y + dy)) s += grid.grass[(y + dy) * grid.w + x + dx]; return Math.min(3.5, s); };
 // Para pescar hace falta una caña (o una red). true si ya la tiene. Si no: la que haya en el almacén; y si no hay, se la hace él
@@ -1832,103 +1831,6 @@ export const VILLAGER_JOBS = {
       return arrived(ctx, e) ? 'DONE' : 'RUNNING';
     },
     end(ctx, e) { ctx.w.get(e, 'Mover').run = false; },
-  },
-
-  // Caravana: carga lo que sobra en su almacén, camina hasta el reino vecino, cambia y vuelve.
-  // Por mar: carga la bodega del barco de carga en el muelle, navega hasta el muelle del otro reino, cambia ahí y vuelve.
-  Caravan: {
-    label: 'Preparando la caravana',
-    start(ctx, e, job) {
-      const { w, village } = ctx, c = village?.caravan;
-      job.u = c && ctx.byId?.[c.to];
-      if (!job.u || job.u.storage == null || !w.has(job.u.storage, 'Position')) { job.ok = false; return; }
-      if (c.sea && (!w.has(c.sea.ship, 'Boat') || !w.has(c.sea.port, 'Structure') || (w.get(c.sea.ship, 'Boat').crew ?? e) !== e)) c.sea = null;   // el barco ya no está: va a pie
-      job.phase = 'load';
-      job.ok = goTo(ctx, e, ...posOf(w, village.storage), { adjacent: true, maxNodes: 6000 });
-    },
-    step(ctx, e, job) {
-      const { w, grid, village, tick } = ctx, c = village?.caravan, inv = w.get(e, 'Inventory');
-      if (!job.ok || !c || c.trader !== e) return 'FAIL';
-      if (w.get(e, 'Needs').hunger < 0.5) { const k = Object.keys(job.food ?? {}).find(q => job.food[q] > 0); if (k) { job.food[k]--; ate(w, e, k); w.get(e, 'Needs').hunger += FOODS[k]; } }   // come de lo que llevó
-      const U = factionOf(job.u).name, ship = c.sea?.ship, bt = ship != null ? w.get(ship, 'Boat') : null;
-      const hold = bt ? (bt.hold ??= { items: {}, cap: 2 * LOAD }) : inv;
-      const deal = () => {
-        const { given, got } = closeDeal(w, village, job.u, hold, tick);
-        const p = w.get(bt ? ship : e, 'Position');
-        floatText(p.x, p.y - 1, `${given} ${ITEM_NAMES[c.give]} → ${got} ${ITEM_NAMES[c.get]}`, '#f2c94c');
-        const text = `${bt ? 'Barco de carga' : 'Caravana'} de ${factionOf(village).name} en ${U}: cambió ${given} de ${ITEM_NAMES[c.give]} por ${got} de ${ITEM_NAMES[c.get]}`;
-        for (const v of [village, job.u]) (v.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text });
-        return got;
-      };
-      if (job.phase === 'load') {
-        if (!arrived(ctx, e)) return 'RUNNING';
-        const st = w.get(village.storage, 'Inventory');
-        for (const k of Object.keys(inv.items)) put(st, k, take(inv, k, countOf(inv, k)));   // deja lo que traía
-        const n = w.get(e, 'Needs'), rations = k => k !== c.give && countOf(st, k) > 0;   // come bien antes de salir y lleva para el viaje: iban con lo puesto y volvían muertos de hambre
-        for (const k of EAT_ORDER.filter(rations)) while (n.hunger < 0.9 && take(st, k, 1)) { ate(w, e, k); n.hunger = Math.min(1, n.hunger + FOODS[k]); }
-        job.food = {}; let left = 6;
-        for (const k of [...EAT_ORDER].reverse().filter(rations)) { const q = left > 0 ? take(st, k, left) : 0; if (q) { job.food[k] = q; left -= q; } }   // lo que más dura
-        put(hold, c.give, take(st, c.give, c.load ?? LOAD));
-        if (bt) {                                                    // al muelle, a subir al barco
-          bt.crew = e; job.phase = 'dock'; job.label = `Llevando ${countOf(hold, c.give)} de ${ITEM_NAMES[c.give]} al barco de carga`;
-          job.ok = goTo(ctx, e, ...posOf(w, bt.dock), { maxNodes: 6000 });
-          return job.ok ? 'RUNNING' : 'FAIL';
-        }
-        job.phase = 'go'; job.label = `En caravana hacia ${U} con ${countOf(inv, c.give)} de ${ITEM_NAMES[c.give]}`;
-        job.ok = goTo(ctx, e, ...posOf(w, job.u.storage), { adjacent: true, maxNodes: 20000 });
-        return job.ok ? 'RUNNING' : 'FAIL';
-      }
-      if (job.phase === 'dock') {
-        if (!arrived(ctx, e)) return 'RUNNING';
-        const pp = w.get(c.sea.port, 'Position'), to = berthAt(grid, Math.floor(pp.x), Math.floor(pp.y), 'cargo') ?? dockWater(grid, Math.floor(pp.x), Math.floor(pp.y));
-        bt.path = (to && seaRoute(grid, bt.home, to)) ?? [];
-        if (!bt.path.length) return 'FAIL';
-        job.aboard = true; job.phase = 'sail'; job.label = `Navegando hacia ${U} con ${countOf(hold, c.give)} de ${ITEM_NAMES[c.give]}`;
-        return 'RUNNING';
-      }
-      if (job.phase === 'sail') {
-        if (bt.path.length) return 'RUNNING';
-        const got = deal();
-        bt.path = seaRoute(grid, [Math.floor(w.get(ship, 'Position').x), Math.floor(w.get(ship, 'Position').y)], bt.home) ?? [];
-        job.phase = 'sailback'; job.label = `Volviendo de ${U} con ${got} de ${ITEM_NAMES[c.get]}`;
-        return 'RUNNING';
-      }
-      if (job.phase === 'sailback') {
-        if (bt.path.length) return 'RUNNING';
-        const bp = w.get(ship, 'Position'); bp.x = bt.home[0] + 0.5; bp.y = bt.home[1] + 0.5;
-        const d = w.get(bt.dock, 'Position'), p = w.get(e, 'Position'); p.x = d.x; p.y = d.y;
-        bt.crew = null; job.aboard = false;
-        for (const k of Object.keys(hold.items)) put(inv, k, take(hold, k, countOf(hold, k)));   // lo que no entra en la mano queda en la bodega
-        job.phase = 'back';
-        job.ok = goTo(ctx, e, ...posOf(w, village.storage), { adjacent: true, maxNodes: 6000 });
-        return job.ok ? 'RUNNING' : 'FAIL';
-      }
-      if (job.phase === 'go') {
-        if (!arrived(ctx, e)) return 'RUNNING';
-        const got = deal();
-        job.phase = 'back'; job.label = `Volviendo de ${U} con ${got} de ${ITEM_NAMES[c.get]}`;
-        job.ok = goTo(ctx, e, ...posOf(w, village.storage), { adjacent: true, maxNodes: 20000 });
-        return job.ok ? 'RUNNING' : 'FAIL';
-      }
-      if (!arrived(ctx, e)) return 'RUNNING';
-      const st = w.get(village.storage, 'Inventory');
-      for (const k of Object.keys(inv.items)) put(st, k, take(inv, k, countOf(inv, k)));
-      if (bt?.hold) for (const k of Object.keys(bt.hold.items)) put(st, k, take(bt.hold, k, countOf(bt.hold, k)));   // el resto de la bodega lo descargan después
-      village.caravan = null;
-      return 'DONE';
-    },
-    end(ctx, e, job) {
-      const { w, grid, village } = ctx, ship = village?.caravan?.sea?.ship;
-      for (const k in job.food ?? {}) if (w.has(e, 'Inventory')) put(w.get(e, 'Inventory'), k, job.food[k]);   // lo que sobró del viaje sigue siendo suyo
-      if (ship == null || !w.has(ship, 'Boat')) return;
-      const bt = w.get(ship, 'Boat');
-      if (bt.crew === e && job.phase !== 'back') bt.crew = null;
-      if (job.aboard) {                                              // si lo interrumpen en el mar, el barco vuelve al muelle
-        bt.path = []; const bp = w.get(ship, 'Position'); bp.x = bt.home[0] + 0.5; bp.y = bt.home[1] + 0.5;
-        if (w.has(bt.dock, 'Position')) { const d = w.get(bt.dock, 'Position'), p = w.get(e, 'Position'); p.x = d.x; p.y = d.y; }
-        rescueStranded(w, grid);
-      }
-    },
   },
 
   // (También la usan los que dejan la tierra radiactiva o un lugar peligroso: radiation.js y safe-place.js.)

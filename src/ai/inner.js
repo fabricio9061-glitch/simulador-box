@@ -39,14 +39,14 @@ import { denThought } from '../world/fox-den.js';
 import { bearDenThought } from '../world/bear-den.js';
 import { gridNow } from '../world/warren.js';
 import { inHeat, wellFed, broody, crowded } from '../systems/reproduction.js';
-import { phaseOf } from '../core/calendar.js?v=553';
+import { phaseOf } from '../core/calendar.js?v=554';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking, firstBreeder, youngCrowded, underVixen } from './territory.js';
 import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
 import { spoilsThought } from './spoils.js';
 import { standThought } from './stand.js';
-import { repelThought } from '../world/invaders.js?v=553';
-import { watchThought } from '../world/watch.js?v=553';
+import { repelThought } from '../world/invaders.js?v=554';
+import { watchThought } from '../world/watch.js?v=554';
 import { temperThought, soloWish, LONER } from './temper.js';
 import { vitalThought } from './vitality.js';
 import { dayPlan, humanThought } from './human-mind.js';
@@ -55,21 +55,21 @@ import { birthThought } from './jobs/birth-jobs.js';
 import { laborThought } from '../world/critter-birth.js';
 import { elephantThought } from './elephants.js';
 import { meerkatThought } from './meerkats.js';
-import { lodgerThought } from './lodgers.js?v=553';
+import { lodgerThought } from './lodgers.js?v=554';
 import { ratelThought } from './ratel.js';
 import { aardvarkThought } from './aardvarks.js';
-import { petThought } from './pets.js?v=553';
-import { iceExitThought } from '../world/ice-exit.js?v=553';
-import { fareThought } from './small-fare.js?v=553';
-import { otterThought } from './otters.js?v=553';
-import { mooseThought } from './moose.js?v=553';
-import { lionThought } from './lions.js?v=553';
-import { gorillaThought } from './gorillas.js?v=553';
-import { snakeThought } from './snakes.js?v=553';
+import { petThought } from './pets.js?v=554';
+import { iceExitThought } from '../world/ice-exit.js?v=554';
+import { fareThought } from './small-fare.js?v=554';
+import { otterThought } from './otters.js?v=554';
+import { mooseThought } from './moose.js?v=554';
+import { lionThought } from './lions.js?v=554';
+import { gorillaThought } from './gorillas.js?v=554';
+import { snakeThought } from './snakes.js?v=554';
 import { critterEthThought } from './critter-ethology.js';
 import { moveThought } from './moving.js';
 import { rateAt } from '../world/habitat.js';
-import { awayThought } from '../world/body-heat.js?v=553';
+import { awayThought } from '../world/body-heat.js?v=554';
 import { kindred } from '../data/cerdoli.js';
 
 // Lo que piensa de su manada y del clima: la caza en equipo, la hembra que lo rechazó, el barro con calor, dormir apiñado.
@@ -235,6 +235,7 @@ function stepFloor(ctx, e, st, S) {
 // Desde think() (ai/utility.js), con los puntajes ya hechos: arma o sigue su plan y le suma ganas al paso que toca.
 export function planScores(ctx, e, S) {
   const b = ctx.w.get(e, 'Brain'), cur = b.job?.type;
+  if (b.trade) { b.plan = null; return; }                                // de viaje para comerciar: su plan es ese (ai/jobs/trade-jobs.js)
   let P = b.plan;
   if (P && P.on && cur !== P.steps[P.i]) { P.i++; P.on = false; }        // terminó ese paso
   if (P && (ctx.tick > P.until || P.i >= P.steps.length)) { if (P.i >= P.steps.length) b.planDone = { text: P.text, at: ctx.tick }; P = b.plan = null; }
@@ -590,6 +591,8 @@ export function thoughtP(w, e, tick) {
     case 'Repel': return repelThought(w, e);
     case 'Stand': return standThought(w, e) ?? '¡Acá no pasa!';
     case 'Mourn': return 'Extraño a quien se fue...';
+    case 'Attend': return 'Vino alguien de otro pueblo a comerciar: a ver qué trajo.';
+    case 'Caravan': return { load: 'Quiero ir a ver qué tienen en el otro pueblo. Llevo lo que acá nos sobra.', deal: 'A ver cuánto me dan por esto.', back: 'Ya casi llego a casa con todo.', return: 'Listo, me vuelvo.', sailback: 'De vuelta a casa.' }[b.trade?.phase] ?? 'Ojalá allá tengan lo que nos falta.';
   }
   const label = b.label ? lc(b.label) : '';
   return label ? `Me toca: ${label}.` : 'Pienso qué hacer.';
