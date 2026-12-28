@@ -1,10 +1,10 @@
 import { birthJob } from './jobs/birth-jobs.js';
-import { phaseOf } from '../core/calendar.js?v=575';
-import { fareScores } from './small-fare.js?v=575';
+import { phaseOf } from '../core/calendar.js?v=576';
+import { fareScores } from './small-fare.js?v=576';
 import { dislike, goingHome } from '../world/habitat.js';
 import { standScore } from './stand.js';
 import { dareOf, thirstDare } from './dare.js';
-import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=575';
+import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=576';
 import { temperScores, nightClock, soloWish } from './temper.js';
 import { digNestScore } from './jobs/dig-nest.js';
 import { FARM } from '../world/farm.js';
@@ -17,7 +17,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { patientFor } from '../world/disease.js';
 import { shunScore } from '../world/plague.js';
 import { threatNear, carcassNear, preyNear, mateNear, nearest, eggNear, isPredatorOf, sitting, reactTo } from './senses.js';
-import { heedScores } from '../world/whisper.js?v=575';
+import { heedScores } from '../world/whisper.js?v=576';
 import { mindOf, fleeDistance, charging, alarmFresh, alarmNow, applyWhims, tidyMemory, hunter, RUMINANT, bestMemory, forget, dangerAt } from './mind.js';
 import { canBreed, eggsOf } from '../systems/reproduction.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -28,19 +28,19 @@ import { foodIn, findFarmWork, gleanSpot, findPlan, wildCowNear, openEscort } fr
 import { huntScore } from '../world/hunting.js';
 import { hasTackle } from '../world/bow.js';
 import { demand } from '../world/build.js';
-import { noneLeft, stoneStock, ironStock } from '../world/quarry.js?v=575';
+import { noneLeft, stoneStock, ironStock } from '../world/quarry.js?v=576';
 import { mineScore } from '../world/coal-mine.js';
 import { fishes } from '../world/fishing.js';
 import { WHALER_COST } from '../data/harvest.js';
-import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=575';
-import { workFactor } from '../world/society.js?v=575';
+import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=576';
+import { workFactor } from '../world/society.js?v=576';
 import { hostilesNear, yielded } from '../world/military.js';
 import { succorScore } from '../world/succor.js';
 import { clayScore } from '../world/pottery.js';
 import { nextArm } from '../world/shield.js';
-import { wantedRecipe, hasTool, toolsIn, TOOL_FOR } from '../world/workshops.js?v=575';
+import { wantedRecipe, hasTool, toolsIn, TOOL_FOR } from '../world/workshops.js?v=576';
 import { nearestWater, drinkableNear } from '../world/lakes.js';
-import { scaredOf } from '../world/shelter.js?v=575';
+import { scaredOf } from '../world/shelter.js?v=576';
 import { applyTask, FOOD_JOBS } from '../world/tasks.js';
 import { goalTask } from '../world/goals.js';
 import { hiveNear, hiveForHarvest } from '../world/insects.js';
@@ -51,32 +51,33 @@ import { scentTrail } from './smell.js';
 import { vitalScores, elderWater } from './vitality.js';
 import { sickScores } from '../world/sick-ways.js';
 import { hotNow } from '../world/climate.js';
-import { pullHome } from '../world/body-heat.js?v=575';
+import { pullHome } from '../world/body-heat.js?v=576';
 import { KEEP, myKill } from './larder.js';
 import { contesting, waiting } from './spoils.js';
 import { ethologyScores } from './ethology.js';
 import { elephantScores } from './elephants.js';
 import { meerkatScores } from './meerkats.js';
 import { ratelScores } from './ratel.js';
-import { petScores, isPet } from './pets.js?v=575';
-import { petPeopleScores } from './jobs/pet-jobs.js?v=575';
+import { petScores, isPet } from './pets.js?v=576';
+import { petPeopleScores } from './jobs/pet-jobs.js?v=576';
 import { aardvarkScores } from './aardvarks.js';
-import { iceExitScores } from '../world/ice-exit.js?v=575';
-import { otterScores } from './otters.js?v=575';
-import { mooseScores } from './moose.js?v=575';
-import { lionScores } from './lions.js?v=575';
-import { gorillaScores } from './gorillas.js?v=575';
+import { iceExitScores } from '../world/ice-exit.js?v=576';
+import { otterScores } from './otters.js?v=576';
+import { mooseScores } from './moose.js?v=576';
+import { lionScores } from './lions.js?v=576';
+import { gorillaScores } from './gorillas.js?v=576';
 import { PLANT_FOOD, fruitFor } from './forage.js';
 import { smellWorm } from '../world/worms.js';
-import { snakeScores } from './snakes.js?v=575';
+import { snakeScores } from './snakes.js?v=576';
 import { denScores } from '../world/fox-den.js';
 import { bearScores } from '../world/bear-den.js';
 import { humanMindScores } from './human-mind.js';
 import { bedtime, sleepy } from './bedtime.js';
-import { iceScores } from './jobs/ice-jobs.js?v=575';
+import { iceScores } from './jobs/ice-jobs.js?v=576';
 import { aboard, tradeScores } from './jobs/trade-jobs.js';
-import { offHours, watchScore } from '../world/watch.js?v=575';
+import { offHours, watchScore } from '../world/watch.js?v=576';
 import { fillScore } from '../world/den-trouble.js';
+import { myBother } from '../world/in-the-way.js?v=576';
 import { buryScore, farewellScore } from '../world/farewell.js';
 import { kindred } from '../data/cerdoli.js';
 import { calmOf, FED, madOf } from '../world/mad.js';
@@ -289,6 +290,14 @@ function drinkScore(ctx, e, t) {
 // Prefiere su aguada de siempre si no le queda mucho más lejos (así cada manada tiene su lugar para tomar).
 // Si el lago creció o bajó, la orilla se corrió: busca el borde nuevo de esa misma aguada (no se queda mirando el lugar inundado).
 const shoreOk = (grid, t) => grid.passable(t[0], t[1], false) && !!drinkableNear(grid, t[0], t[1]);
+function uprootScore(ctx, e, job) {
+  const v = ctx.village; if (!v) return 0;
+  const block = v.clutterWorks ? 0.45 : v.clutterBlock ? 0.3 : 0, mine = myBother(ctx, e);
+  const rest = (v.stumps?.length ?? 0) - (v.clutterBlock ?? 0), tidy = (v.huts?.length ?? 0) >= 3 && rest > 0 && v.stumps.some((i, k) => k >= (v.clutterBlock ?? 0) && !ctx.grid.tree[i] && !ctx.grid.bush[i]) ? Math.min(0.42, 0.16 + rest * 0.012) : 0;
+  const s = Math.max(block, tidy, mine ? Math.min(0.5, 0.32 + mine.by * 0.3) : 0);
+  if (job === 'Uproot' && ctx.w.get(e, 'Brain').job.phase === 'plant') return 0.6;   // ya la tiene en la mano: la planta antes de ponerse con otra cosa
+  return s || (job === 'Uproot' ? 0.2 : 0);
+}
 export function waterFor(ctx, e) {
   const { w, grid, tick } = ctx, brain = w.get(e, 'Brain'), p = w.get(e, 'Position'), c = brain.water;
   if (!c || tick - c.at > 300 || (c.t && !shoreOk(grid, c.t))) {
@@ -578,7 +587,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     CollectEgg: job === 'CollectEgg' || (free(r.eggs ?? []) && room >= 1) ? 0.3 : 0,   // también los niños juntan huevos
     Butcher: adult && (job === 'Butcher' || (free(r.cull) && room >= 7)) ? 0.3 : 0,
     Chop: gatherScore('wood', 'Chop'),
-    Uproot: adult && room >= 1 && (job === 'Uproot' || (ctx.village?.stumps?.length && ((ctx.village.huts?.length ?? 0) >= 3 || ctx.village.clutterBlock))) ? (ctx.village?.clutterWorks ? 0.45 : ctx.village?.clutterBlock ? 0.3 : Math.min(0.42, 0.16 + (ctx.village?.stumps?.length ?? 0) * 0.012)) : 0,   // despejar: lo que frena una obra o un campo va primero
+    Uproot: adult && room >= 1 ? uprootScore(ctx, e, job) : 0,   // despejar: lo que frena una obra o un campo va primero; lo que estorba, según cada uno
     Mine: gatherScore('stone', 'Mine'),
     MineIron: gatherScore('iron', 'MineIron') * (ctx.grid.oreList?.length ? 1.2 : 0),
     MineGold: gatherScore('gold', 'MineGold') * (ctx.grid.oreList?.length ? 0.9 : 0),

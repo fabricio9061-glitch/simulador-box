@@ -8,9 +8,9 @@ import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { closeIn, spotFood, FEET } from '../reach.js';
 import { mindOf, remember } from '../mind.js';
-import { armKind, blowNow, engage, jolt } from '../../world/melee.js?v=575';
+import { armKind, blowNow, engage, jolt } from '../../world/melee.js?v=576';
 import { SPECIES } from '../../data/species.js';
-import { isSnake, VENOMOUS } from '../../data/snake-kinds.js?v=575';
+import { isSnake, VENOMOUS } from '../../data/snake-kinds.js?v=576';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst, floatText } from '../../core/fx.js';
 import { countOf, take, put } from '../../entities/inventory.js';
@@ -21,7 +21,9 @@ import { residents, bolt, note, larderText } from '../../world/warren.js';
 import { insideDen } from '../../world/bear-den.js';
 import { HOES, hoeOf, takeHoe } from '../../world/hoe.js';
 import { hasSpear, hitChance, spearDamage, SPEAR_USES, partsOf, GAME } from '../../world/hunting.js';
-import { holeById, newParty, needed, viewOf, wantsHoe } from '../../world/den-trouble.js';
+import { holeById, newParty, needed, viewOf, wantsHoe, harmOf } from '../../world/den-trouble.js';
+import { nagOf, placeText } from '../../world/in-the-way.js?v=576';
+import { zoneFarm } from '../../world/farm.js';
 
 const WORK = { meerkat: 300, ratel: 200, otter: 300, aardvark: 420, rabbit: 200, mouse: 110, fox: 280, bear: 800 };             // cuánta tierra hay que mover (pasos de uno solo)
 const NAME = { meerkat: 'una madriguera de suricatas', ratel: 'la madriguera de un tejón de la miel', otter: 'la guarida de una nutria', aardvark: 'la madriguera de un cerdo hormiguero', rabbit: 'una madriguera de conejos', mouse: 'una ratonera', fox: 'una madriguera de zorros', bear: 'una osera' };
@@ -116,14 +118,18 @@ function evictAll(ctx, P, o) {
   if (P.k === 'bear') { for (const x of w.query('Brain', 'Species')) { const b = w.get(x, 'Brain'); if (b.osera === o.id) { b.osera = null; b.denPlan = null; b.home = null; b.evicted = null; remember(b, 'danger', o.x, o.y, tick, 2, 'human'); } } }
   else for (const x of residents(w, o.id, tick).home) homeless(w, x, o, tick);
 }
+// Si la taparon por el lugar donde estaba: dónde (lo pensó así el que empezó).
+const wayOfFill = (ctx, o, P) => { const h = ctx.w.get(P.by, 'Brain')?.hole; return nagOf(o) >= 1 && (h?.id === o.id && h.k === P.k ? h.why === 'estorbo' : harmOf(o, ctx.tick) < 0.1) ? o.nag.way : null; };
 function finish(ctx, e, P, o) {
-  const { w, grid, tick, village: v } = ctx, wheat = Math.floor((o.larder?.wheat ?? 0) / 6), who = nameOf(w, P.by), others = P.members.length - 1;
+  const way = wayOfFill(ctx, o, P), { w, grid, tick, village: v } = ctx, wheat = Math.floor((o.larder?.wheat ?? 0) / 6), who = nameOf(w, P.by), others = P.members.length - 1;
   const list = P.k === 'bear' ? grid.bearDens : grid.burrows, k = list.indexOf(o);
   if (k >= 0) list.splice(k, 1);
   (grid.filled ??= []).push({ x: o.x, y: o.y, at: tick, k: P.k });
   if (wheat) put(w.get(e, 'Inventory'), 'wheat', wheat);                  // el trigo que le habían guardado
   P.done = true; v.holeAt = tick + 0.25 * TPD; count(grid, 'tapa_' + P.k);
-  say(ctx, `${who}${others ? ` y ${others === 1 ? 'otro' : `otros ${others}`}` : ''} ${others ? 'taparon' : 'tapó'} ${NAME[P.k]}${P.k === 'bear' ? ': el oso andaba demasiado cerca' : P.k === 'fox' ? ': rondaban a las gallinas' : ': se comían el trigo'}${P.kits ? '; a las crías las dejaron entre el pasto' : ''}${wheat ? ` (había ${wheat} de trigo guardado)` : ''}`);
+  if (way === 'field' && zoneFarm(grid, o.x, o.y, v.id ?? 0)) count(grid, 'tapaCampo');   // ese pedazo pasa a ser campo
+  if (way) count(grid, 'tapaEstorbo');
+  say(ctx, `${who}${others ? ` y ${others === 1 ? 'otro' : `otros ${others}`}` : ''} ${others ? 'taparon' : 'tapó'} ${NAME[P.k]}${way ? `: estorbaba ${placeText(way)}` : P.k === 'bear' ? ': el oso andaba demasiado cerca' : P.k === 'fox' ? ': rondaban a las gallinas' : ': se comían el trigo'}${P.kits ? '; a las crías las dejaron entre el pasto' : ''}${wheat ? ` (había ${wheat} de trigo guardado)` : ''}`);
 }
 function giveUp(ctx, P, o, text) {
   P.done = true; ctx.village.holeAt = ctx.tick + TPD;
@@ -269,14 +275,14 @@ export function fillThought(w, e, tick) {
     if (j.phase === 'fill') return 'Que se busquen otro lugar, lejos de acá.';
     if (j.P.heard) return j.P.kits ? 'Hay crías... Las saco con cuidado y las dejo entre el pasto.' : '¡Vamos, afuera todos!';
     if (j.phase === 'at') return '¿Hay alguien ahí adentro?';
-    return h?.why === 'hambre' ? 'Se comen nuestro trigo y falta comida: les tapo la cueva, y si alguno se deja agarrar...' : k === 'bear' ? 'Ese oso duerme demasiado cerca de los chicos.' : k === 'fox' ? 'Ese zorro anda atrás de las gallinas.' : 'Se están comiendo nuestro trigo. Les voy a tapar la cueva.';
+    return h?.why === 'estorbo' && h.way ? `Esa madriguera estorba ${placeText(h.way)}. Que se hagan otra más lejos.` : h?.why === 'hambre' ? 'Se comen nuestro trigo y falta comida: les tapo la cueva, y si alguno se deja agarrar...' : k === 'bear' ? 'Ese oso duerme demasiado cerca de los chicos.' : k === 'fox' ? 'Ese zorro anda atrás de las gallinas.' : 'Se están comiendo nuestro trigo. Les voy a tapar la cueva.';
   }
-  if (h && !h.go && tick - h.at < 150) return { pena: 'Se comen el trigo, sí... pero también tienen que vivir. Yo no se la tapo.', crías: 'Hay crías ahí adentro. Que la tape otro.', miedo: 'Yo a esa cueva no me acerco.' }[h.why] ?? '';
+  if (h && !h.go && tick - h.at < 150) return { pena: h.way ? 'Estorba un poco, pero es su casa. Yo no se la tapo.' : 'Se comen el trigo, sí... pero también tienen que vivir. Yo no se la tapo.', últimas: 'Quedan muy pocos de esos en la isla. Yo los dejo tranquilos.', crías: 'Hay crías ahí adentro. Que la tape otro.', miedo: 'Yo a esa cueva no me acerco.' }[h.why] ?? '';
   return '';
 }
 export function fillText(w, e, tick) {
   const h = w.get(e, 'Brain')?.hole;
   if (!h || tick - h.at > TPD) return '';
   const what = { meerkat: 'la madriguera de las suricatas', ratel: 'la madriguera del tejón', otter: 'la guarida de la nutria', aardvark: 'la madriguera del cerdo hormiguero', rabbit: 'la madriguera de los conejos', mouse: 'la ratonera', fox: 'la madriguera del zorro', bear: 'la osera' }[h.k];
-  return { bronca: `Quiere tapar ${what}.`, hambre: `Quiere tapar ${what}: falta comida.`, pena: `No quiere tapar ${what}: le dan pena los animales.`, crías: `No quiere tapar ${what}: hay crías adentro.`, miedo: `No se anima a ir a ${what}.` }[h.why];
+  return { bronca: `Quiere tapar ${what}.`, estorbo: `Quiere tapar ${what}: estorba ${placeText(h.way)}.`, últimas: `No quiere tapar ${what}: quedan muy pocas en la isla.`, hambre: `Quiere tapar ${what}: falta comida.`, pena: `No quiere tapar ${what}: le dan pena los animales.`, crías: `No quiere tapar ${what}: hay crías adentro.`, miedo: `No se anima a ir a ${what}.` }[h.why];
 }
