@@ -9,7 +9,7 @@
 // · Después de una lluvia, al anochecer, salen volando las que nacieron con alas. Bajan, pierden las alas, la hembra llama, el macho la sigue y
 //   juntos cavan un termitero nuevo. Casi todas mueren en el intento: se las come medio mundo.
 // Nadie les dice qué hacer: cada una pesa sola lo que falta en la casa, el sol, su cansancio, su carácter y el miedo (urges), y lo deja en b.why.
-import { hourOf } from '../core/calendar.js?v=497';
+import { hourOf } from '../core/calendar.js?v=498';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { B } from './biomes.js';
 import { bindColony, enter, kill } from './colony-members.js';
