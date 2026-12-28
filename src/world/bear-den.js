@@ -20,12 +20,13 @@ import { tileOf } from '../ai/senses.js';
 import { mindOf, dangerAt } from '../ai/mind.js';
 import { marksNear } from '../ai/territory.js';
 import { count } from '../ai/ethology.js';
-import { YEAR_DAYS, phaseOf } from '../core/calendar.js?v=566';
+import { YEAR_DAYS, phaseOf } from '../core/calendar.js?v=570';
 import { B } from './biomes.js';
 import { icy } from './ice-isle.js';
 import { chooseDen, duelOn, squatter, caveThought, caveNoText } from './bear-cave.js';
 import { troubleText } from './den-trouble.js';
 import { coldAt } from './frost.js';
+import { denRoom } from './on-den.js';
 
 const DIG_DAYS = 0.8, ROCKY = 0.2, CUB_IN = 1.5;                   // días de trabajo; cuántos lugares tienen roca abajo; edad mínima para asomarse
 const NAMES = ['de las Raíces', 'del Helecho', 'de la Barranca', 'del Pino Viejo', 'de la Loma', 'del Musgo', 'Honda', 'del Zarzal', 'de la Umbría', 'del Tronco Caído', 'de la Hojarasca', 'del Risco'];
@@ -82,7 +83,8 @@ export function digScore(ctx, e, x, y) {
   if ((grid.hives ?? []).some(h => !h.dead && Math.hypot(h.x - x, h.y - y) < 2.5)) return -1;
   if (list(grid).some(o => Math.hypot(o.x - x, o.y - y) < (o.owner != null && o.owner !== e ? 12 : 5))) return -1;
   if (b.denNo?.some(([a, c]) => Math.hypot(a - x, c - y) < 2.5)) return -1;   // ahí ya probó: hay roca
-  let s = 1, trees = 0, water = 0;
+  const dim = denRoom(grid, 'bear', x, y); if (dim < 0) return -1;          // la osera entera, sin pisar nada ni quedar detrás de una copa (on-den.js)
+  let s = 1 - dim, trees = 0, water = 0;
   const elev = grid.map.elev, up = elev[i - 2 * W] - elev[i + 2 * W];
   s += clamp(up * 14, -0.6, 1.1);                                       // la ladera que baja hacia la entrada: no se le junta el agua
   s += { [B.hills]: 0.5, [B.forest]: 0.6, [B.meadow]: 0, [B.savanna]: -0.3, [B.cherry]: 0.4, [B.jungle]: 0.2, [B.frost]: 0.5 }[grid.map.bio[i]] ?? 0;
@@ -105,7 +107,7 @@ function pickSite(ctx, e) {
     const s = 1.6 + o.prog - (o.dmg ?? 0) * 1.5 - Math.hypot(o.x - p.x, o.y - p.y) * 0.05;
     if (s > bs) { bs = s; best = { x: o.x, y: o.y, id: o.id, s }; }
   }
-  for (let k = 0; k < 140; k++) {
+  for (let k = 0; k < 260; k++) {
     const a = rng() * 6.283, r = 2 + rng() * 14, near = k % 3 === 0, x = Math.round((near ? hx : p.x) + Math.cos(a) * r), y = Math.round((near ? hy : p.y) + Math.sin(a) * r);
     let s = digScore(ctx, e, x, y);
     if (s <= 0) continue;

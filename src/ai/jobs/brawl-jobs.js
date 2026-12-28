@@ -7,9 +7,9 @@ import { countOf, put, take } from '../../entities/inventory.js';
 import { nameOf } from '../../world/family.js';
 import { bond } from '../../world/social.js';
 import { mindOf } from '../mind.js';
-import { force } from '../../world/claims.js?v=566';
-import { NEAR, jolt, squareUp } from '../../world/melee.js?v=566';
-import { SWING, WHY, blow, fit, foodOn, filchFrom, gap, humOf, rage, swing, tally, toPart, wrong } from '../../world/brawl.js?v=566';
+import { force } from '../../world/claims.js?v=570';
+import { NEAR, jolt, squareUp } from '../../world/melee.js?v=570';
+import { SWING, WHY, blow, fit, foodOn, filchFrom, gap, humOf, rage, swing, tally, toPart, wrong } from '../../world/brawl.js?v=570';
 
 const TPD = TICKS_PER_DAY;
 const posOf = (w, e) => w.get(e, 'Position');
@@ -149,7 +149,7 @@ export const BRAWL_JOBS = {
       if (job.k < 16) return 'RUNNING';
       const ja = w.get(job.a, 'Brain')?.job, jb = w.get(job.b, 'Brain')?.job;
       if (row.mad) {                                                      // al que está en crisis lo sujeta hasta que afloja
-        if (ja?.type !== 'Breakdown') return 'DONE';
+        if (ja?.type !== 'Breakdown' && ja?.type !== 'Frenzy') return 'DONE';
         ja.held = true; tally(grid, 'loAgarran'); grid.brawls = grid.brawls.filter(f => f !== row); bond(w, job.b, e, 0.05, false);
         const M = w.get(job.a, 'Mood'); if (M) M.stress = Math.max(0.4, M.stress - 0.15);
         log(ctx.village, ctx.tick, `${nameOf(w, e)} agarró a ${nameOf(w, job.a)}, que estaba fuera de sí`);

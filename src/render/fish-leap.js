@@ -3,10 +3,10 @@
 // · El salto: sale de cabeza por donde venía, el cuerpo sigue la curva del vuelo (cada parte pasa por donde pasó la cabeza),
 //   arriba se dobla y entra de cabeza. Lo que todavía está abajo del agua se ve teñido, y donde corta la superficie hay espuma.
 // · En la orilla: acostado, golpea con la cola y se arquea para un lado y para el otro.
-import { put, bake, origin, clamp } from './rig-kit.js?v=566';
-import { tones } from './pixel-light.js?v=566';
-import { FISHES } from './fish.js?v=566';
-import { at, wet, glide, TOPS, NIGHT } from './from-above.js?v=566';
+import { put, bake, origin, clamp } from './rig-kit.js?v=570';
+import { tones } from './pixel-light.js?v=570';
+import { FISHES } from './fish.js?v=570';
+import { at, wet, glide, ailing, TOPS, NIGHT } from './from-above.js?v=570';
 import { LEAP } from '../world/pond-life.js';
 
 const ST = new WeakMap(), DEEP = 0.22;                                    // casillas bajo el agua que todavía se alcanzan a ver
@@ -83,7 +83,7 @@ export function drawLeap(ctx, c, x, y, ms, { sp, L, U, p, night, pick, fps }) {
   s.pick = pick; s.t = ms / 1000; s.fps = fps; s.soft = true;
   const flick = r.p < 0.45 ? Math.sin(ms / 45) * 0.5 * (1 - r.p / 0.45) : Math.sin(r.p * 9) * 0.18, belly = (c.jdx ?? 1) >= 0 ? 1 : -1;   // colea fuerte para salir y arriba se deja llevar
   const img = bake(s, `${keyOf(Q)}|${Math.round(flick * 6)}|${L}|${night ? 1 : 0}|${r.Z.map(z => Math.round(z * 14)).join()}`, D, D, () => { origin(m, m); side(Q, L, sp, night, belly, flick, depth); origin(0, 0); });
-  ctx.drawImage(img, X(cx - m), Y(cy - m), img.width * p, img.height * p);
+  ctx.drawImage(ailing(c, s, Q, () => L * 0.15, m, img), X(cx - m), Y(cy - m), img.width * p, img.height * p);
   // la espuma donde el cuerpo corta el agua y las gotas que se lleva
   for (let i = 1; i < 9; i++) {
     if (r.Z[i - 1] > 0 === r.Z[i] > 0) continue;
@@ -108,5 +108,5 @@ export function drawFlop(ctx, c, x, y, ms, { sp, L, p, night, pick, fps }) {
   const w = Math.round(L * 0.45), sx = Math.round(x / p) * p, sy = Math.round(y / p) * p;
   ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(sx - w * p, sy + Math.round(L * 0.16) * p, w * 2 * p, p); ctx.fillRect(sx - (w - 2) * p, sy + Math.round(L * 0.16 + 1) * p, (w - 2) * 2 * p, p);
   const img = bake(s, `f${keyOf(Q)}|${L}|${night ? 1 : 0}|${f}`, D, D, () => { origin(m, m); side(Q, L, sp, night, f, hit * 0.8, () => -1); origin(0, 0); });
-  ctx.drawImage(img, sx - m * p, sy - (m + Math.round(lift)) * p, img.width * p, img.height * p);
+  ctx.drawImage(ailing(c, s, Q, () => L * 0.15, m, img), sx - m * p, sy - (m + Math.round(lift)) * p, img.width * p, img.height * p);
 }

@@ -10,14 +10,14 @@ import { Engine } from './engine.js';
 import { Player } from './player.js';
 import { callOf } from './voices.js';
 import * as fx from '../core/fx.js';                                    // entero: si el navegador todavía guarda el fx.js viejo, sin heard, el juego abre igual
-import { settings } from '../core/settings.js?v=566';
+import { settings } from '../core/settings.js?v=570';
 import { B, FIRST_LAND, isWood } from '../world/biomes.js';
 import { SPECIES } from '../data/species.js';
 import { roar, surgeNow } from '../world/wave.js';
 import { icyTile } from '../world/ice-sea.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dozing } from '../world/critter-mind.js';
-import { phaseOf } from '../core/calendar.js?v=566';
+import { phaseOf } from '../core/calendar.js?v=570';
 import { windAt } from '../world/scent.js';
 import { hash } from '../core/rng.js';
 
@@ -120,7 +120,7 @@ export function createSound(tilePx) {
     const young = lifeStage(w, e) === 'young', hp = w.get(e, 'Health');
     if (job === 'Flee' || job === 'FleeFire') return ['alarm', 7, loud * 1.4];
     if (job === 'Hunt' || job === 'Track' || job === 'LieLow') return null;               // al acecho, ni un ruido
-    if (job === 'Rut' || job === 'Protect' || job === 'Contest' || job === 'Threaten' || job === 'Charge') return ['angry', 3, loud * 1.5];
+    if (job === 'Rut' || job === 'Protect' || job === 'Contest' || job === 'Threaten' || job === 'Charge' || job === 'Frenzy') return ['angry', 3, loud * 1.5];
     if (hp && hp.hp < hp.max * 0.35) return ['hurt', 14, loud];
     if (job === 'Mate') return ['love', 5, loud * 1.4];
     if (young && (n?.hunger ?? 1) < 0.5) return ['baby', 9, loud * 0.9];

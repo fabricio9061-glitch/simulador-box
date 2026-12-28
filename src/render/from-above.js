@@ -1,11 +1,12 @@
 // Los que nadan bajo el agua, vistos desde arriba: peces, tiburón, tortuga marina y ballena. Se ve el lomo, las aletas abiertas a los costados y la
 // cola que ondula, y el cuerpo entero gira hacia donde nada. Cómo nada cada uno: spine().
 // Fuera del agua (saltando, varados, muertos, en los íconos) los mismos animales se ven de costado: fish.js y rig-water.js.
-import { holdPose, posed } from './pose.js?v=566';
-import { put, bake, origin, clamp } from './rig-kit.js?v=566';
-import { tones } from './pixel-light.js?v=566';
-import { tuft } from './flesh.js?v=566';
-import { SEA_COL } from './sea-turtle.js?v=566';
+import { holdPose, posed } from './pose.js?v=570';
+import { put, bake, origin, clamp } from './rig-kit.js?v=570';
+import { tones } from './pixel-light.js?v=570';
+import { tuft } from './flesh.js?v=570';
+import { SEA_COL } from './sea-turtle.js?v=570';
+import { blight, pestOf } from './blight.js?v=570';
 
 const ST = new WeakMap(), GL = new WeakMap(), TAU = Math.PI * 2;
 const turnTo = d => d - Math.round(d / TAU) * TAU;
@@ -41,7 +42,7 @@ function spine(c, x, y, ms, U, L, n, fast, { turn = fast ? 9 : 3.6, wave = 1, be
   let s = ST.get(c);
   if (!s) ST.set(c, s = { ms, x, y, a: Math.atan2(c.hy ?? 0, c.hx ?? c.face ?? 1), w: 0, k: 0, v: 0, vx: 0, vy: 0, f: Math.random() * 6, e: 0.2 });
   else if (ms - s.ms > 400) { s.a = Math.atan2(c.hy ?? 0, c.hx ?? c.face ?? 1); s.w = s.k = 0; s.Q = null; s.x = x; s.y = y; }   // recién vuelve al agua (o a la pantalla): no arranca con el rumbo de antes
-  const dt = clamp((ms - s.ms) / 1000, 0, 0.1), dx = x - s.x, dy = y - s.y;
+  const dt = clamp((ms - s.ms) / 1000, 0, 0.1), dx = x - s.x, dy = y - s.y, weak = 1 - 0.5 * pestOf(c.vt?.ill);   // weak: con la peste colea flojo
   const td = Math.max(dt, clamp((world - (s.wt ?? world)) / 10, 0, 0.6)); s.wt = world;   // lo que pasó en el mundo: a x10 dobla y avanza diez veces más rápido, y el cuerpo tiene que seguirlo
   s.ms = ms; s.x = x; s.y = y;   // (s.t es de bake, en segundos)
   if (dt > 0) {
@@ -52,8 +53,8 @@ function spine(c, x, y, ms, U, L, n, fast, { turn = fast ? 9 : 3.6, wave = 1, be
     for (let k = 0, m = Math.ceil(td * 60); k < m; k++) { const h = td / m; s.w = clamp(s.w + (turnTo(to - s.a) * o * o - 2 * o * s.w) * h, -turn, turn); s.a += s.w * h; }
     const len = L / U, b = s.v / len, push = Math.max(0, (s.v - was) / td) / len;   // b: largos de cuerpo por segundo; push: el envión
     s.k += (clamp(s.w * Math.min(0.5, 1 / Math.max(0.1, b)), -bend, bend) - s.k) * Math.min(1, td * 8);
-    s.e += (clamp((fast ? 0.7 : base) + b * 0.4 + push * 0.5, 0, 1) - s.e) * Math.min(1, dt * 6);
-    s.f += dt * TAU * Math.min(5, 0.35 + b * 1.2 + s.e * 0.9 + (fast ? 1.6 : 0));
+    s.e += (clamp((fast ? 0.7 : base) + b * 0.4 + push * 0.5, 0, 1) * weak - s.e) * Math.min(1, dt * 6);
+    s.f += dt * TAU * Math.min(5, 0.35 + b * 1.2 + s.e * 0.9 + (fast ? 1.6 : 0)) * weak;
   }
   const P = [[0, 0]], seg = L / (n - 1), T = trail ? follow(s, x, y, n, seg / U, L * 0.45 / U, trail / (n - 1)) : (s.Q = null);
   for (let i = 1; i < n; i++) {
@@ -80,6 +81,8 @@ function follow(s, x, y, n, seg, ahead, bend) {
   }
   return T;
 }
+// Con la peste: el mismo cuadro, pálido y con las manchas en su lugar del cuerpo (blight.js). W(u): el medio ancho; ill: su enfermedad.
+export const ailing = (c, s, P, W, mid, img, ill = c.vt?.ill) => { const k = pestOf(ill); return k ? blight(s, k, c.ph ?? 0.37, mid, (u, v) => { const [x, y, ax, ay] = at(P, u), w = W(u) * v; return [x - ay * w, y + ax * w]; }, W(0.36)) : img; };
 // Un punto del cuerpo: u de 0 (hocico) a 1 (nacimiento de la cola), con su dirección.
 export function at(P, u) {
   const n = P.length - 1, k = Math.min(n - 1, Math.max(0, Math.floor(u * n))), f = u * n - k, a = P[k], b = P[k + 1];
@@ -148,7 +151,8 @@ export function fishAbove(c, x, y, ms, { sp = 0, L, U, fast, pick, night, tint =
   const was = ST.get(c); if (was && holdPose(was, ms / 1000, fps, `${pick}|${L}|${night}|${kid}`)) return was.held;
   const s = spine(c, x, y, ms, U, L, 9, fast, { turn: fast ? 9 : 4.5, amp: 0.8, trail: 1.9, base: 0.3 }), F = (night ? NIGHT : TOPS)[sp] ?? TOPS[0], P = s.P, H0 = Math.max(1.3, L * F.w) * (kid ? 0.8 : 1), H = H0 + ball * L * 0.24, D = Math.ceil(L * 1.9 + 8 + ball * 6) | 1, mid = D / 2;
   s.pick = pick; s.t = ms / 1000; s.fps = fps; s.soft = 'deep';
-  const flap = Math.sin(ms / 300 + (c.ph ?? 0) * 9) * (1 - s.e), fold = fast ? 1 : Math.round(s.e * 3) / 3, key = P.map(p => `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`).join() + `${Math.round(flap * 2)}|${fold}|${Math.round(s.flick * 6)}|${L}|${night ? 1 : 0}|${tint}|${sp}${kid ? 'k' : ''}${ball},${bury}`;
+  const list = pestOf(c.vt?.ill) > 0.6 && !kid && !F.flat ? Math.round(Math.sin(ms / 1300 + (c.ph ?? 0) * 9) * 2) * 0.22 : 0;   // grave, no se puede tener derecho: se ladea y se le ve el costado
+  const flap = Math.sin(ms / 300 + (c.ph ?? 0) * 9) * (1 - s.e), fold = fast ? 1 : Math.round(s.e * 3) / 3, key = P.map(p => `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`).join() + `${Math.round(flap * 2)}|${fold}|${Math.round(s.flick * 6)}|${L}|${night ? 1 : 0}|${tint}|${sp}${kid ? 'k' : ''}${ball},${bury},${list}`;
   const img = bake(s, key, D, D, () => {
     origin(mid, mid);
     const A = (kid ? 0.9 : 1) * (1 - bury * 0.62), pale = h => (kid ? mixHex(h, '#fbf2d2', 0.62) : h);
@@ -161,8 +165,8 @@ export function fishAbove(c, x, y, ms, { sp = 0, L, U, fast, pick, night, tint =
       if (L >= 9) fin(P, 0.3, 0.42, W(0.32) * 0.8, sd, L * (0.19 - fold * 0.09) + flap * 0.8, L * (0.09 + fold * 0.13), T);   // las de los costados: abiertas y remando quieto, pegadas al cuerpo en el envión
       if (L >= 14) fin(P, 0.62, 0.7, W(0.64) * 0.8, sd, L * 0.07, L * 0.07, T);
     }
-    hull(P, L, W, (u, v) => {
-      const V = Math.abs(v);
+    hull(P, L, W, (u, v0) => {
+      const v = v0 + list, V = Math.abs(v);
       if (ball > 0) return V > 0.5 && u > 0.12 ? (Math.floor(u * 9) % 2 ? side : wet('#f4efd4', tint, 0.9)) : (Math.floor(u * 7) + Math.floor(v * 3 + 9)) % 3 === 0 ? dark : back;
       if (kid) return V > 0.55 ? side : back;
       if (F.mark === 'sand') { const n = tuft(u * L * 0.5 + 3, v * H * 0.8 + 7); return V > 0.86 ? side : n > 0.42 ? side : n < -0.42 ? dark : back; }
@@ -183,7 +187,7 @@ export function fishAbove(c, x, y, ms, { sp = 0, L, U, fast, pick, night, tint =
     else for (const sd of [-1, 1]) { put(e[0] - e[3] * sd * w, e[1] + e[2] * sd * w, ink); if (kid) put(e[0] - e[3] * sd * (w + 0.8), e[1] + e[2] * sd * (w + 0.8), ink); }
     origin(0, 0);
   });
-  return posed(ST.get(c), { img, ax: mid, ay: mid, s });
+  return posed(ST.get(c), { img: ailing(c, s, P, u => H * (u < 0.5 ? 0.9 : 0.55), mid, img), ax: mid, ay: mid, s });
 }
 const mixHex = (a, b, k) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16), f = q => Math.round(((A >> q) & 255) * (1 - k) + ((B >> q) & 255) * k); return '#' + ((1 << 24) | (f(16) << 16) | (f(8) << 8) | f(0)).toString(16).slice(1); };
 
@@ -206,7 +210,7 @@ export function sharkAbove(c, x, y, ms, { U, pick, fps = 30 }) {
     for (const sd of [-1, 1]) { put(e[0] - e[3] * sd * w, e[1] + e[2] * sd * w, wet('#0e1218', 0.3)[3]); }
     origin(0, 0);
   });
-  return posed(ST.get(c), { img, ax: mid, ay: mid, s, fin: at(P, 0.47), tail: at(P, 1) });
+  return posed(ST.get(c), { img: ailing(c, s, P, SW, mid, img), ax: mid, ay: mid, s, fin: at(P, 0.47), tail: at(P, 1) });
 }
 
 // La foca: un huso que se dobla mucho, empuja con las aletas de atrás de lado a lado y lleva las de adelante pegadas. El arpa oscura, en el lomo.
@@ -225,13 +229,13 @@ export function sealAbove(c, x, y, ms, { U, pick, fps = 30 }) {
     const n = at(P, 0.015), e = at(P, 0.075), ink = wet('#101216', 0.15)[3]; put(n[0], n[1], ink); for (const sd of [-1, 1]) put(e[0] - e[3] * sd * 2.9, e[1] + e[2] * sd * 2.9, ink);
     origin(0, 0);
   });
-  return posed(ST.get(c), { img, ax: mid, ay: mid, s, head: at(P, 0.06) });
+  return posed(ST.get(c), { img: ailing(c, s, P, EW, mid, img), ax: mid, ay: mid, s, head: at(P, 0.06) });
 }
 // La nutria: larga y finita, con la cabeza chata y ancha, las patas con membranas y una cola gruesa que se afina y la empuja. Mojada se ve
 // casi negra. o.under: va por abajo, estirada y con las patas pegadas; si no, asoma la cabeza y el lomo, y rema con las patas.
 const shadeHex = (h, k) => { const n = parseInt(h.slice(1), 16); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.min(255, Math.round(v * k)).toString(16).padStart(2, '0')).join(''); };
 const NUT_L = 33, NUT_D = 67, NUT_W = u => (u < 0.07 ? 1.5 + 1.5 * Math.sin(u / 0.07 * Math.PI / 2) : u < 0.17 ? 3 : u < 0.24 ? 2.5 + (u - 0.17) * 8 : u < 0.56 ? 3.1 + 0.7 * Math.sin((u - 0.24) / 0.32 * Math.PI) : Math.max(0.6, 3.1 * (1 - (u - 0.56) / 0.44) ** 0.75));
-export function otterAbove(c, x, y, ms, { U, pick, fps = 30, color = '#6b4a34', under = false, fast = false, fish = null }) {
+export function otterAbove(c, x, y, ms, { U, pick, fps = 30, color = '#6b4a34', under = false, fast = false, fish = null, ill = c.vt?.ill }) {
   const was = ST.get(c); if (was && holdPose(was, ms / 1000, fps, `${pick}|${color}|${under}|${!!fish}`)) return was.held;
   const s = spine(c, x, y, ms, U, NUT_L, 12, fast, { turn: fast ? 7 : 3, wave: under ? 1 : 0.5, trail: 2, base: 0.18 }), P = s.P, mid = NUT_D / 2, now = ms / 1000;
   s.beat = (s.beat ?? 0) + (under ? 5 : 8) * Math.min(3, 0.5 + s.v) * Math.min(0.1, now - (s.bt2 ?? now)); s.bt2 = s.t = now; s.soft = 'deep'; s.pick = pick; s.fps = fps;
@@ -246,7 +250,7 @@ export function otterAbove(c, x, y, ms, { U, pick, fps = 30, color = '#6b4a34', 
     if (fish) { const F = wet(fish.side, 0.05, 1), B = wet(fish.back, 0.05, 1), t = wet(fish.fin, 0.05, 1); for (let d = -4.5; d <= 4.5; d += 0.5) { const w = Math.max(0.3, 1.5 * Math.cos(d / 5 * Math.PI / 2)); for (let q = -w; q <= w; q += 0.5) put(n[0] + n[2] * (1.4 + q) - n[3] * d, n[1] + n[3] * (1.4 + q) + n[2] * d, (q > 0 ? F : B)[3]); } for (const q of [-1.3, 0, 1.3]) put(n[0] + n[2] * (1.4 + q) - n[3] * 5.6, n[1] + n[3] * (1.4 + q) + n[2] * 5.6, t[3]); }   // el pez, atravesado en la boca
     origin(0, 0);
   });
-  return posed(ST.get(c), { img, ax: mid, ay: mid, s, head: at(P, 0.05) });
+  return posed(ST.get(c), { img: ailing(c, s, P, NUT_W, mid, img, ill), ax: mid, ay: mid, s, head: at(P, 0.05) });
 }
 // El pingüino: vuela bajo el agua, batiendo las dos aletas a la vez. El cuerpo es duro; la cola corta y las patas hacen de timón.
 const PENG = { back: '#2f3742', side: '#566270', fin: '#353e4a', beak: '#f07a2c', white: '#f4f3ee', foot: '#f08a34' }, GL2 = 19, GD = 39;
@@ -268,7 +272,7 @@ export function penguinAbove(c, x, y, ms, { U, pick, fps = 30 }) {
     const e = at(P, 0.15); for (const k of [-1.8, -0.9, 0, 0.9, 1.8]) put(e[0] - e[3] * k, e[1] + e[2] * k, white[3]);   // la vincha blanca, de ojo a ojo
     origin(0, 0);
   });
-  return posed(ST.get(c), { img, ax: mid, ay: mid, s, head: at(P, 0.05) });
+  return posed(ST.get(c), { img: ailing(c, s, P, GW, mid, img), ax: mid, ay: mid, s, head: at(P, 0.05) });
 }
 
 // La tortuga marina: el caparazón en forma de corazón con sus placas, la cabeza, las aletas de adelante, largas, que baten las dos
@@ -332,7 +336,7 @@ export function turtleAbove(c, x, y, ms, { U, pick, doze = false, night = false,
     }
     origin(0, 0);
   });
-  return posed(ST.get(c), { img, ax: mid, ay: mid, head: [16 * ca, 16 * sa], a });
+  return posed(ST.get(c), { img: ailing(c, s, [[12 * ca, 12 * sa], [-12 * ca, -12 * sa]], u => SHELL_W * (u < 0.6 ? 0.8 : 0.5), mid, img), ax: mid, ay: mid, head: [16 * ca, 16 * sa], a });
 }
 
 // La ballena: enorme y ancha, la cabeza un tercio del cuerpo, con las callosidades blancas y los dos orificios para soplar;
@@ -382,7 +386,7 @@ export function whaleAbove(c, x, y, ms, { U, pick, open = 0, belly = false, tint
     }
     origin(0, 0);
   });
-  return posed(ST.get(c), { img, ax: mid, ay: mid, blow: at(P, 0.225), tail: at(P, 1), P });
+  return posed(ST.get(c), { img: ailing(c, s, P, u => WW(u, 0), mid, img), ax: mid, ay: mid, blow: at(P, 0.225), tail: at(P, 1), P });
 }
 // La orca: negra, con las manchas blancas de los ojos y la montura gris detrás de la aleta. La aleta del lomo sale para arriba cuando asoma: en el
 // macho grande es altísima y derecha; en la hembra, baja y echada para atrás. La cola va acostada, como la de la ballena.
@@ -416,7 +420,7 @@ export function orcaAbove(c, x, y, ms, { U, pick, tint = 0.3, surf = 0, bull = f
     }
     origin(0, 0);
   });
-  return posed(ST.get(c), { img, ax: mid, ay: mid, blow: at(P, 0.215), tail: at(P, 1), P });
+  return posed(ST.get(c), { img: ailing(c, s, P, OW, mid, img), ax: mid, ay: mid, blow: at(P, 0.215), tail: at(P, 1), P });
 }
 // La cola de la ballena: dos medias lunas acostadas, con la muesca al medio.
 function flukes(P, len, span, T) {
@@ -476,7 +480,7 @@ export function caimanAbove(c, x, y, ms, { U, pick, gape = 0, show = 'float', fp
     origin(0, 0);
   };
   const under = bake(s, `${key}|${show}`, CD, CD, () => paint(false)), top = show === 'hib' ? null : bake(up, `${key}|${show}|t`, CD, CD, () => paint(true));
-  return posed(ST.get(c), { img: under, top, ax: mid, ay: mid, P, nose: at(P, 0), eyes: at(P, 0.158), v: s.v });
+  return posed(ST.get(c), { img: ailing(c, s, P, CW, mid, under), top: top && ailing(c, up, P, CW, mid, top), ax: mid, ay: mid, P, nose: at(P, 0), eyes: at(P, 0.158), v: s.v });
 }
 // Una pata: el muslo, la pierna y la mano abierta. ang: 0 hacia adelante, π hacia atrás, pegada al cuerpo.
 function limb(P, u, sd, len, ang, T) {

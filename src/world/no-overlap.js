@@ -12,7 +12,7 @@ import { flowerClash, isTall, spaceFlowers } from './flower-room.js';
 import { canFlower } from './insects.js';
 import { antSpotNear } from './spacing.js';
 import { ORE } from './ores.js';
-import { onDen, onDig } from './on-den.js';
+import { densSign, onDen, onDig, oreOnDen, treeOnDen, bushOnDen } from './on-den.js';
 
 // ---- matas que sirven (algodón, manzanilla, menta, aloe, cactus) ----
 const LOW = new Set([2, 3]);                                                 // manzanilla y menta: alfombras bajas, pueden ir pegadas entre sí
@@ -76,16 +76,22 @@ const inRills = grid => new Set((grid.rills ?? []).flatMap(r => r.path.slice(1, 
 function moveOres(grid) {
   const rills = inRills(grid); let n = 0;
   for (const i of [...(grid.oreList ?? [])]) {
-    const kind = grid.ore[i], hid = kind && covered(grid, i);
+    const kind = grid.ore[i], hid = kind && (covered(grid, i) || oreOnDen(grid, i));
     if (!kind || (!hid && (kind === ORE.OBSIDIAN || kind === ORE.COAL || !(overWater(grid, i) || rills.has(i))))) continue;   // la obsidiana queda donde se enfrió la lava, y el carbón, al alcance de su mina
     const left = grid.oreLeft[i], bio = grid.map.bio, rocky = !hid && onRock(grid, i % grid.w, (i / grid.w) | 0);   // una veta de la sierra se queda en la sierra
-    const room = same => nearest(grid, i, 12, k => { const x = k % grid.w, y = (k / grid.w) | 0; return (!same || bio[k] === bio[i]) && herbFree(grid, k) && !grid.herb?.[k] && !covered(grid, k) && !onCave(grid, x, y, 1) && onRock(grid, x, y) === rocky && !overWater(grid, k) && !rills.has(k) && ![-1, 1, grid.w, -grid.w].some(d => grid.ore[k + d] || grid.tree[k + d] || grid.bush[k + d] || grid.farm[k + d]); });
+    const room = same => nearest(grid, i, 12, k => { const x = k % grid.w, y = (k / grid.w) | 0; return (!same || bio[k] === bio[i]) && herbFree(grid, k) && !grid.herb?.[k] && !covered(grid, k) && !oreOnDen(grid, k) && !onCave(grid, x, y, 1) && onRock(grid, x, y) === rocky && !overWater(grid, k) && !rills.has(k) && ![-1, 1, grid.w, -grid.w].some(d => grid.ore[k + d] || grid.tree[k + d] || grid.bush[k + d] || grid.farm[k + d]); });
     let j = room(true); if (j < 0 && rills.has(i)) j = room(false);           // en un bosque cerrado, al claro más cercano aunque sea de otro bioma
     if (j < 0) continue;
     grid.ore[i] = 0; grid.oreLeft[i] = 0; grid.ore[j] = kind; grid.oreLeft[j] = left; grid.oreList[grid.oreList.indexOf(i)] = j; n++;
     if (grid.flower?.[j]) { grid.flower[j] = 0; grid.nectar[j] = 0; grid.flowerCount = Math.max(0, (grid.flowerCount ?? 1) - 1); }   // la piedra cayó sobre una flor
   }
   if (n) grid.oreVersion = (grid.oreVersion ?? 0) + 1;
+}
+// Los árboles que le tapan la boca a una madriguera o a una osera, o que crecieron arriba: las raíces quedaron en el aire y el árbol ya no está.
+function fellOnDens(grid) {
+  let n = 0;
+  for (let i = 0; i < grid.tree.length; i++) if ((grid.tree[i] || grid.treeCutUntil[i]) && treeOnDen(grid, i)) { grid.tree[i] = 0; grid.treeCutUntil[i] = 0; grid.cleared[i] = 1; grid.planted[i] = 0; if (grid.snag) grid.snag[i] = 0; n++; }
+  if (n) grid.treeVersion++;
 }
 function moveAnthills(grid) {
   for (const a of grid.anthills ?? []) {
@@ -113,6 +119,7 @@ function moveNests(grid) {
 export function noOverlap(grid, w, tick = 0, now = true) {
   if (!now && tick % 5) return;
   if (grid.brook && grid.brookKey !== grid.brookSeen) { grid.brookSeen = grid.brookKey; moveOres(grid); }   // las piedras que habían quedado en el paso, en partidas de antes
+  const dens = densSign(grid); if (dens !== grid.densSeen) { grid.densSeen = dens; fellOnDens(grid); moveOres(grid); spaceBushes(grid); }   // se cavó una casa nueva, o la partida es de antes
   const list = drawings(grid, w); let sum = 7;
   for (const d of list) sum = (Math.imul(sum, 31) + d.x * 1021 + d.y * 7 + d.box[0] * 3 + d.box[2]) | 0;
   if (!now && sum === grid.apartSum && tick % (TICKS_PER_DAY / 4)) { if (tick % 10 === 0) { spaceHerbs(grid); spaceFlowers(grid, canFlower); } return; }
@@ -140,6 +147,7 @@ export function overlaps(grid, w) {
     const here = [grid.tree[i], grid.bush[i], grid.ore?.[i], h, f, grid.farm[i] > 1].filter(Boolean).length; if (here > 1) add('dos en una casilla', i);
   }
   for (let i = 0; i < (grid.road?.length ?? 0); i++) if (grid.road[i] && onDig(grid, i)) add('camino sobre una casa cavada', i);
+  for (let i = 0; i < grid.tree.length; i++) for (const [name, is] of [['árbol', (grid.tree[i] || grid.treeCutUntil[i]) && treeOnDen(grid, i)], ['mata', grid.bush[i] && bushOnDen(grid, i)], ['piedra', grid.ore?.[i] && oreOnDen(grid, i)]]) if (is) add(`${name} y casa cavada`, i);
   const rills = inRills(grid); for (const i of grid.oreList ?? []) if (grid.ore[i] && rills.has(i)) add('piedra en la crecida', i);
   for (const [name, l] of [['hormiguero', grid.anthills], ['madriguera', grid.burrows]]) for (const a of l ?? []) { const i = Math.floor(a.y) * grid.w + Math.floor(a.x), o = over.get(i); if (o && !a.dead && !a.gone) add(`${name} y ${o.me}`, i); }
   for (const c of grid.critters ?? []) { const q = nestOf(c); if (q && nestCovered(grid, q.x, q.y)) add('nido y edificio', Math.floor(q.y) * grid.w + Math.floor(q.x)); }

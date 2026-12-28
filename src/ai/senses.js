@@ -1,5 +1,5 @@
 import { SPECIES } from '../data/species.js';
-import { SNAKES } from '../data/snake-kinds.js?v=566';
+import { SNAKES } from '../data/snake-kinds.js?v=570';
 import { canBreed } from '../systems/reproduction.js';
 import { GAME, huntingNow } from '../world/hunting.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -15,7 +15,8 @@ import { foreign } from './pride.js';
 import { smellMul, KEEP } from './larder.js';
 import { blockedFrom } from './spoils.js';
 import { lyingLow, faceOf } from './ethology.js';
-import { menacing } from './temper.js';
+import { menacing, dreads } from './temper.js';
+import { anyMad, calmOf, FED, madOf } from '../world/mad.js';
 import { crossable, tempted } from '../data/cerdoli.js';
 import { showsUp } from '../world/winter-coat.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -58,7 +59,9 @@ export const isPredatorOf = (w, hunter, prey) => {
 const mayScare = (id, k) => k === 'human' || !!eats(k, id) || !!SPECIES[id].fears?.includes(k);
 const learned = (b, id, now) => { for (const k in b.learn?.fear) if (SPECIES[k] && DEFENSE[k] && !mayScare(id, k) && fearOf(b, k, now) >= 0.5) return true; return false; };   // le quedó miedo a alguno que por su especie no asusta: hay que mirar a todos
 export function fears(w, e, o) {
-  const id = w.get(e, 'Species').id, folk = w.has(o, 'Person');
+  const id = w.get(e, 'Species').id, folk = w.has(o, 'Person'), oB = w.get(o, 'Brain'), now = tickNow();
+  if (anyMad(now) && madOf(oB, now)) return dreads(w, e, o, now);          // anda fuera de sí: se le tira a cualquiera, sea lo que sea
+  if (calmOf(oB, now) && (w.get(o, 'Needs')?.hunger ?? 1) >= FED && oB.job?.type !== 'Hunt') return false;   // está en paz, y se le nota
   if ((w.has(e, 'Person') && menacing(w, o, e)) || (folk && faceOf(w.get(e, 'Brain'), o) <= -0.5) || isPredatorOf(w, o, e)) return true;
   if (folk && GAME.has(id) && !w.has(e, 'Livestock') && huntingNow(w, o)) return true;
   if (SPECIES[id].prey && w.has(o, 'Soldier') && w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.65) return true;
@@ -119,7 +122,7 @@ function animalThreat(w, e) {
   // Mira alrededor (también cada tanto mientras vigila a uno: puede aparecer otro que asusta más).
   const R = Math.max(sp.sight * 1.2, 12);
   let best = null, bd = Infinity, bs = Infinity, bi = null;
-  const id = w.get(e, 'Species').id, all = w.has(e, 'Person') || learned(b, id, now) ? roll(w) : rollOf(w, id, k => mayScare(id, k));
+  const id = w.get(e, 'Species').id, all = w.has(e, 'Person') || anyMad(now) || learned(b, id, now) ? roll(w) : rollOf(w, id, k => mayScare(id, k));
   for (let i = 0; i < all.length; i += 2) {
     const o = all[i], q = all[i + 1], dx = q.x - p.x, dy = q.y - p.y;
     if (dx > R || dx < -R || dy > R || dy < -R || o === e) continue;

@@ -11,6 +11,7 @@ import { nameOf } from './family.js';
 import { mindOfC } from './critter-mind.js';
 import { opinion } from './social.js';
 import { temperFelt } from '../ai/temper.js';
+import { calmOf, madOf } from './mad.js';
 
 const EVERY = 10, FIRST = 90;
 // Cómo se dice en la ficha: [él, ella, color de la etiqueta].
@@ -41,6 +42,9 @@ export function emotionOf(w, e, tick) {
   const b = w.get(e, 'Brain'), m = mindOf(w, e), j = b.job?.type, person = w.has(e, 'Person'), out = [];
   if (b.asleep) return null;
   const add = (k, s, why) => { if (s > 0.2) out.push({ k, s, why }); };
+  if (madOf(b, tick)) return { k: 'enojo', s: 2, why: 'está fuera de sí' };   // lo que le dijo una voz (world/whisper.js)
+  if (calmOf(b, tick)) add('alegria', 0.7, 'está en paz con todos');
+  if (b.mad?.over != null && tick - b.mad.over < TPD / 4) add('tristeza', 0.65, person && b.mad.n ? 'le pesa lo que hizo' : 'no entiende qué le pasó');
   if (b.moment && tick < b.moment.until) add(b.moment.k, 0.85, b.moment.why);
   const f = fearIn(b, tick); if (f) add('miedo', f.s * (1.25 - 0.5 * m.bold), f.why);
   if (!person) {
@@ -128,7 +132,11 @@ const DOING = { flee: SCARE, hunted: SCARE, decoy: ['miedo', 'aleja al peligro d
 const WANTING = { Hide: SCARE, Court: COURT, Nurse: CARE, Play: PLAY }, POSED = { freeze: ['miedo', 'se quedó quieto, por si acaso'], sniff: ['curioso', 'olfatea a ver qué hay'], air: ['curioso', 'le llegó un olor'] };
 const day = c => { const f = c.vf ?? 1, t = c.vw ?? 1, r = c.ve ?? 1, low = Math.min(f, t, r), ner = mindOfC(c)?.nervous ?? 0.5; return low < 0.2 ? ['tristeza', low === f ? 'pasa hambre' : low === t ? 'tiene mucha sed' : 'está sin fuerzas'] : low > 0.5 && f + r - ner * 0.7 > 1.25 ? ['alegria', f > 0.75 ? 'comió bien' : 'no le falta nada'] : null; };
 export function critterFelt(c, fem, tick) {
+  const say = (k, why) => ({ word: FEELS[k][fem ? 1 : 0], why, color: FEELS[k][2], k });
+  if (madOf(c, tick)) return say('enojo', 'está fuera de sí');
   if (c.s === 'sleep' || c.s === 'hib' || c.k === 'coral') return null;
+  if (c.mad?.over != null && tick - c.mad.over < TPD / 4) return say('tristeza', 'no entiende qué le pasó');
+  if (calmOf(c, tick)) return say('alegria', 'está en paz con todos');
   const t = temperFelt(null, c); if (t) return { word: FEELS[t.k][fem ? 1 : 0], why: t.why, color: FEELS[t.k][2], k: t.k };
   const f = DOING[c.s] ?? (c.pose && tick < c.pose.until ? POSED[c.pose.k] : null) ?? WANTING[c.want] ?? (c.vt?.ill?.k === 'peste' && c.vt.ill.sev > 0.2 ? c.vt.ill.won === 1 ? ['alegria', HEALS] : ['tristeza', FEVER] : null) ?? day(c), F = f && FEELS[f[0]];
   return F ? { word: F[fem ? 1 : 0], why: f[1], color: F[2], k: f[0] } : null;

@@ -2,20 +2,20 @@
 // cerdo y oso. Cada uno con sus medidas, su andar, sus posturas, su cabeza y su color (el de sus genes), y lo que hace en
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
-import { birthPose } from './birth-art.js?v=566';
+import { birthPose } from './birth-art.js?v=570';
 import { tickNow } from '../ai/mind.js';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=566';
-import { isSnake } from '../data/snake-kinds.js?v=566';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=566';
-import { motion, recall, bake, now, blink, clamp } from './rig-kit.js?v=566';
-import { holdPose, posed } from './pose.js?v=566';
-import { babyScaled, chickPal } from './young.js?v=566';
-import { activity } from './rig.js?v=566';
-import { snakeCanvas } from './snake-body.js?v=566';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=570';
+import { isSnake } from '../data/snake-kinds.js?v=570';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=570';
+import { motion, recall, bake, now, blink, clamp } from './rig-kit.js?v=570';
+import { holdPose, posed } from './pose.js?v=570';
+import { babyScaled, chickPal } from './young.js?v=570';
+import { activity } from './rig.js?v=570';
+import { snakeCanvas } from './snake-body.js?v=570';
 import { SPECIES } from '../data/species.js';
-import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=566';
-import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=566';
-import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=566';
+import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=570';
+import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=570';
+import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=570';
 
 const CREAM = '#f1ead8';
 const pal = (base, o = {}) => ({ base, back: shade(base, 0.76), belly: mix(base, CREAM, 0.45), far: shade(base, 0.74), near: mix(base, CREAM, 0.12),
@@ -660,7 +660,7 @@ export function beastBody(e, o) {
   if (mode === 'alert' && o.brain?.job?.tall && P.pose.tall) mode = 'tall';   // la liebre se para en dos patas para que el cazador sepa que lo vio
   if (sp === 'chicken') {                                                // la gallina: picotea, cabecea y aletea al huir
     if (act === 'peck' || (mode === 'stand' && now(s, 'peck', t, 2, 7, 0.25) >= 0)) mode = now(s, 'pk', t, 0.3, 1.1, 0.22) >= 0 || act !== 'peck' ? 'peck' : 'stand';
-    Bd.flap = mode === 'flee' && s.v > 0.3 ? Math.sin(t * 40) : act === 'dust' && Math.sin(t * 1.9 + s.q * 6) > 0.1 ? Math.sin(t * 26) : act === 'proud' && Math.sin(t * 3) > 0.5 ? Math.sin(t * 30) : act === 'bite' || o.brain?.job?.type === 'Charge' ? Math.sin(t * 34) : act === 'snarl' ? 0.55 + Math.sin(t * 9) * 0.3 : 0;   // bañándose en tierra, y antes de cantar
+    Bd.flap = mode === 'flee' && s.v > 0.3 ? Math.sin(t * 40) : act === 'dust' && Math.sin(t * 1.9 + s.q * 6) > 0.1 ? Math.sin(t * 26) : act === 'proud' && Math.sin(t * 3) > 0.5 ? Math.sin(t * 30) : act === 'bite' || o.brain?.job?.type === 'Charge' || o.brain?.job?.type === 'Frenzy' ? Math.sin(t * 34) : act === 'snarl' ? 0.55 + Math.sin(t * 9) * 0.3 : 0;   // bañándose en tierra, y antes de cantar
   }
   // El cuerpo por dentro (ai/vitality.js): el enfermo con la cabeza gacha y las orejas caídas; el de sarna se sienta a rascarse;
   // con fiebre tiembla; el viejo, el lomo hundido; con los nervios de punta, mira alrededor mucho más seguido.
@@ -756,7 +756,9 @@ export function deadDef(sp, o) {
 }
 
 // Nadando: cuántas filas del cuerpo quedan bajo el agua (asoman el lomo, el cuello y la cabeza).
-export const swimCut = (sp, k = 1) => (isSnake(sp) ? 0 : Math.max(1, Math.round((B[sp].hipH ?? 8) * 0.55 * k - 0.5)));
+// hipOf: el alto de la cadera. Si el agua le llega ahí, ya no hace pie (wade.js).
+export const swimCut = (sp, k = 1) => (isSnake(sp) ? 1 : Math.max(1, Math.round((B[sp].hipH ?? 8) * 0.92 * k - 0.5)));
+export const hipOf = (sp, k = 1) => (isSnake(sp) ? 0 : (B[sp].hipH ?? 8) * k);
 
 // Un cuadro quieto del mismo cuerpo: para verlo de lejos (a la mitad), para los íconos del menú y para el retrato de la ficha.
 // o: { color, sex, young, shrink, pose: 'stand' | 'stepA' | 'stepB' | 'lie', q (sus manchas), pick }. Guardado: se pinta una vez.
