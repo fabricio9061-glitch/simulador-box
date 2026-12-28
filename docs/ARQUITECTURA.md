@@ -671,6 +671,11 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `world/wave-mind.js` es quién se entera y cómo (`V.know`). `brain.wave` es el recuerdo de haber vivido una y sí se guarda. Huyen con `FleeFire`, para arriba y lejos del mar.
 - El fondo al aire se hace poniendo `grid.lakeWet` en 0 en casillas de mar; al terminar vuelven todas a 1. Los lagos no se tocan.
 
+### Plantas rotas (v565)
+
+- `world/torn.js`: `grid.torn` guarda cada planta que rompió la ola: quebrada (`cut`, rebrota), tirada (`out`, se seca y se deshace) o por nacer (`seed`). `hold` dice cuánta agua aguanta cada especie. Mientras espera nacer, `growCacti` no la repone (`awaited`).
+- Lo que queda de un árbol cortado o quebrado lo dibuja `stumpFrame`; el cactus gigante tiene lo suyo (`brokenCactus`, `stumpLook` en `cactus-fire.js`). Si aparece una planta que no es de madera, dale ahí su propio dibujo.
+
 ### Revivir (v544)
 
 - **El alma va con el cuerpo.** `world/soul.js` guarda lo que se pierde al morir en `Carcass.soul` (los grandes y la gente: los componentes tal cual, con su número; las chicas: una copia de la criatura). `makeTomb` lo pasa a la tumba (`Structure.soul`). Si un componente nuevo se saca al morir, sumalo a `LOSES`; si una criatura chica tiene un objeto propio que importa, sumalo a `DEEP`.

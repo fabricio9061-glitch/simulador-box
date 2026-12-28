@@ -10,7 +10,7 @@
 import { alike, readPixels } from './read-pixels.js';
 import { cv, nz } from './hd.js';
 import { vnoise } from './noise.js';
-import { hueShade } from './pixel-light.js?v=564';
+import { hueShade } from './pixel-light.js?v=565';
 import { outlined } from './sprites.js';
 import { HIVE_AT } from '../world/insects.js';
 import { termiteHoles } from '../world/termite-tower.js';
@@ -589,23 +589,47 @@ export const saplingFrame = (shape = 'oak', leaves = 'green0', stage = 0, pick =
   return p;
 });
 const CUT = P('a87848 c89a60 e0ba80 f0d6a2');
-export const stumpFrame = (shape = 'oak', snow = false, pick = false) => frame(`K|${shape}|${snow}`, pick, () => {
-  const p = pic(32, 20), bark = barkOf(shape), thin = shape === 'birch' || shape === 'palm' || shape === 'acacia' || shape === 'banana' || shape === 'date' || shape === 'saguaro' || shape === 'fern', rx = thin ? 4.2 : 5.6, cy = 9;
+// Cactus gigante roto: el pie quebrado y el pedazo que cayó al lado. Por dentro es pulpa clara y mojada, con un anillo de varas de madera, sin
+// anillos de árbol ni raíces. dry: pasaron los días, la pulpa se secó y asoman las varas. v: de qué lado quedó el pedazo.
+const RIBS = P('6a5644 94795a baa07a'), PULP = P('7f9a5c a9c07a cfdb9c e8ecc0'), HUSK = P('3a302a 5a4a3a 7c6a50 9a8766 b8a682');
+function brokenCactus(v, dry) {
+  const p = pic(40, 20), cx = 20, side = v ? -1 : 1, skin = dry ? HUSK : CACTUS, at = (x, y, c) => p.put(side > 0 ? x : 2 * cx - 1 - x, y, c);
+  spill(p, 20 + side * 5, 17, 14, 2, DIRT);
+  const tone = (u, rib) => skin[Math.max(0, Math.min(skin.length - 1, Math.round(3 - u * side * 1.7 - (rib === 2 ? 1.15 : rib === 0 ? 0.35 : 0))))];
+  for (let i = -4; i < 4; i++) {                                          // el pie: costillas verdes y el borde quebrado, más alto de un lado
+    const u = (i + 0.5) / 4, rib = (i + 60) % 3, top = 8 + [0, -2, 0, 1, 0, 2, 1, 3][i + 4], foot = 17 - (Math.abs(i + 0.5) > 3 ? 1 : 0);
+    for (let y = top; y <= foot; y++) at(cx + i, y, y < top + 2 && Math.abs(u) < 0.9 ? (dry ? HUSK[y === top ? 1 : 0] : PULP[y === top ? 3 : i > 1 ? 1 : 2]) : dry && rib !== 2 && y < 13 ? RIBS[rib ? 1 : 2] : !dry && rib === 0 && (y * 5 + i * 7) % 11 < 3 ? SPINE[u < 0.2 ? 0 : 1] : tone(u, rib));
+  }
+  for (const [i, h] of [[-3, 2], [-1, 3], [2, 2]]) for (let q = 0; q < h + (dry ? 2 : 0); q++) at(cx + i, 8 + (i > 0 ? 1 : 0) - q, RIBS[q ? 2 : 1]);   // las varas que asoman
+  for (let x = 26; x <= 37; x++) for (let q = 0; q < 6; q++) {              // el pedazo tirado, con la punta redonda y la pulpa del lado roto
+    const end = 37 - [2, 1, 0, 0, 1, 2][q], from = 26 + [1, 0, 1, 0, 0, 1][q]; if (x > end || x < from) continue;
+    const y = 12 + q, rib = q % 3, gap = dry && rib === 2 && x < 33; if (gap) continue;
+    at(x, y, !dry && x < from + 2 && q > 0 && q < 5 ? PULP[q < 3 ? 3 : 1] : dry && x < 32 ? RIBS[q < 2 ? 2 : q < 4 ? 1 : 0] : !dry && rib === 1 && (x * 5 + q) % 11 < 3 ? SPINE[q < 3 ? 0 : 1] : skin[Math.max(0, Math.min(skin.length - 1, Math.round(4.2 - q * 0.6 - (rib === 2 ? 1 : 0))))]);
+  }
+  if (!dry) for (const [x, y] of [[25, 17], [24, 18], [15, 18], [28, 18]]) at(x, y, PULP[1]);   // pedacitos de pulpa
+  return p;
+}
+// Lo que queda de un árbol cortado o quebrado. La palmera, el helecho y el bananero no son de madera con anillos: por dentro son fibra o vainas.
+const FIBER = P('6a4c34 8e6c48 b08e60 ccae7c'), SHEATH = P('6e8a4a 9cb06a ccd49a eceac4');
+export const stumpFrame = (shape = 'oak', snow = false, pick = false, v = 0) => frame(`K|${shape}|${snow}|${v}`, pick, () => {
+  if (shape === 'saguaro') return brokenCactus(v & 1, v > 1);
+  const soft = shape === 'palm' || shape === 'date' || shape === 'fern', stalk = shape === 'banana';
+  const p = pic(32, 20), bark = barkOf(shape), thin = shape === 'birch' || shape === 'palm' || shape === 'acacia' || shape === 'banana' || shape === 'date' || shape === 'fern', rx = thin ? 4.2 : 5.6, cy = 9;
   spill(p, 16.5, 17, rx + 5, 2, DIRT);
-  for (const [a, b, d, e] of [[-1, 14, -6, 17], [1, 14, 6, 17], [-0.4, 15, -2.6, 18], [0.5, 15, 2.6, 18]]) for (let t = 0; t <= 1; t += 0.14) { const x = 16.5 + (a * rx * (1 - t) + d * t), y = b + (e - b) * t; p.put(Math.round(x), Math.round(y) - 1, bark[a < 0 ? 3 : 2]); p.put(Math.round(x), Math.round(y), bark[1]); }
+  if (!soft && !stalk) for (const [a, b, d, e] of [[-1, 14, -6, 17], [1, 14, 6, 17], [-0.4, 15, -2.6, 18], [0.5, 15, 2.6, 18]]) for (let t = 0; t <= 1; t += 0.14) { const x = 16.5 + (a * rx * (1 - t) + d * t), y = b + (e - b) * t; p.put(Math.round(x), Math.round(y) - 1, bark[a < 0 ? 3 : 2]); p.put(Math.round(x), Math.round(y), bark[1]); }
   for (let y = cy; y <= 16; y++) for (let x = Math.round(16.5 - rx); x < 16.5 + rx; x++) {
     const u = (x + 0.5 - 16.5) / rx; if (y > 16 - u * u * 2) continue;
-    p.put(x, y, shape === 'birch' && nz(x >> 1, y, 8) < 0.2 ? INKY : bark[Math.max(0, Math.min(4, Math.round(2.5 - u * 1.5 - (nz(x, 1, 21) < 0.4 ? 1 : 0))))]);
+    p.put(x, y, soft && y % 3 === 0 ? bark[u < 0 ? 2 : 1] : shape === 'birch' && nz(x >> 1, y, 8) < 0.2 ? INKY : bark[Math.max(0, Math.min(4, Math.round(2.5 - u * 1.5 - (nz(x, 1, 21) < 0.4 ? 1 : 0))))]);
   }
   for (let y = 5; y <= 13; y++) for (let x = 9; x <= 24; x++) {               // el corte: anillos, con luz a la izquierda
     const d = Math.hypot((x + 0.5 - 16.5) / rx, (y + 0.5 - cy) / 2.8); if (d > 1) continue;
     const ring = Math.floor(d * (thin ? 4 : 5) + 0.3) % 2;
-    p.put(x, y, d > 0.84 ? bark[x < 17 ? 4 : 2] : CUT[Math.max(0, Math.min(3, 2 - ring + (x < 15 ? 1 : 0) - (d < 0.18 ? 1 : 0)))]);
+    p.put(x, y, d > 0.84 ? bark[x < 17 ? 4 : 2] : soft ? FIBER[Math.max(0, Math.min(3, (nz(x, y, 31) < 0.35 ? 0 : 2) + (x < 15 ? 1 : 0)))] : stalk ? SHEATH[ring ? 0 : x < 16 ? 3 : 2] : CUT[Math.max(0, Math.min(3, 2 - ring + (x < 15 ? 1 : 0) - (d < 0.18 ? 1 : 0)))]);
   }
-  for (let q = 0; q < 3; q++) p.put(17 + q, cy - (q >> 1), CUT[0]);             // la rajadura del secado
+  if (!soft && !stalk) for (let q = 0; q < 3; q++) p.put(17 + q, cy - (q >> 1), CUT[0]);             // la rajadura del secado
   if (snow) { for (let y = 5; y <= 12; y++) for (let x = 9; x <= 24; x++) { const d = Math.hypot((x + 0.5 - 16.3) / (rx + 0.4), (y + 0.5 - cy + 0.8) / 2.7); if (d < 1) p.put(x, y, SNOW[d > 0.7 && x > 17 ? 2 : y < 8 ? 4 : 3]); } return p; }
   const moss = LEAF.green1; for (const [x, y, t] of [[20, 14, 2], [19, 15, 3], [20, 15, 2], [21, 15, 1], [18, 16, 3], [20, 16, 1]]) if (!thin) p.put(x, y, moss[t]);
-  for (const [a, b, w] of [[5, 16, 2], [26, 15, 2], [24, 18, 1], [8, 18, 1]]) for (let q = 0; q < w; q++) { p.put(a + q, b, CUT[2]); }   // astillas del hachazo
+  for (const [a, b, w] of [[5, 16, 2], [26, 15, 2], [24, 18, 1], [8, 18, 1]]) for (let q = 0; q < w; q++) { p.put(a + q, b, (soft ? FIBER : stalk ? SHEATH : CUT)[2]); }   // astillas del hachazo
   return p;
 });
 // Árbol quemado en pie: ramas partidas y carbonizadas sobre su ceniza. hot: brasas en las grietas.
@@ -639,7 +663,6 @@ export const fallenSnagFrame = (v = 0, pick = false) => frame(`F|${v}`, pick, ()
 });
 
 // Cactus gigante quemado, ya caído: la pulpa se deshizo y asoman las varas de madera que lo sostenían.
-const RIBS = P('6a5644 94795a baa07a');
 export const fallenCactusFrame = (v = 0, pick = false) => frame(`FC|${v}`, pick, () => {
   const p = pic(32, 20), C = CINDER, x0 = v ? 8 : 4, x1 = v ? 25 : 28; spill(p, 16, 17, (x1 - x0) / 2 + 3, 2.4, ASH);
   for (let x = x0; x <= x1; x++) for (let q = 0; q < 6; q++) {
@@ -670,6 +693,14 @@ export const berryBushFrame = (n, look = 1, v = 0, pick = false) => frame(`BB|${
     p.put(x, y, BERRY[i ? 2 : 3]); p.put(x + 1, y, BERRY[1]); p.put(x, y + 1, BERRY[1]); p.put(x + 1, y + 1, BERRY[0]);
   }
   return p;
+});
+// Arbusto quebrado por la ola: los tallos cortos, con la punta clara donde se partieron, y unas hojas caídas. mend: rebrotando.
+export const tornBushFrame = (mend, look = 1, v = 0, pick = false) => frame(`BT|${mend ? 1 : 0}|${look}|${v}`, pick, () => {
+  const p = pic(32, 24), rnd = seeded(311 + v * 17), g = BUSH[look === 3 ? 2 : look], C = BARK.oak; spill(p, 16, 20, 7, 1.8, DIRT);
+  for (const [x, a, h] of [[12, -2.2, 4], [14, -1.8, 6], [16, -1.5, 4.5], [18, -1.2, 6.5], [20, -0.8, 4]]) { const L = h + rnd() * 2, X = Math.round(x + Math.cos(a) * L), Y = Math.round(20 + Math.sin(a) * L); for (let t = 0; t <= L; t += 0.5) { const X = Math.round(x + Math.cos(a) * t), Y = Math.round(20 + Math.sin(a) * t); p.put(X, Y, C[3]); p.put(X + 1, Y, C[1]); } p.put(X, Y - 1, CUT[3]); p.put(X + 1, Y, CUT[1]); }
+  for (let k = 0; k < 9; k++) { const x = 6 + Math.floor(rnd() * 20), y = 18 + Math.floor(rnd() * 4); p.put(x, y, g[k % 2 ? 3 : 4]); p.put(x + 1, y, g[2]); }   // hojas en el suelo
+  if (mend) for (let k = 0; k < 12; k++) { const x = 9 + Math.floor(rnd() * 14), y = 12 + Math.floor(rnd() * 7); p.put(x, y, g[4]); p.put(x + 1, y, g[3]); p.put(x, y + 1, g[2]); p.put(x + 1, y - 1, g[5]); }
+  p.fine = 17; return p;
 });
 export const burntBushFrame = (sprout, pick = false) => frame(`BX|${sprout ? 1 : 0}`, pick, () => {
   const p = pic(32, 24), rnd = seeded(88), g = LEAF.green0;

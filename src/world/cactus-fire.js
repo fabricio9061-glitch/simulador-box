@@ -34,6 +34,9 @@ export function charStep(grid, i) {
   grid.fruit[i] = 0; grid.fallen[i] = 0;
   return !grid.fire?.[i] && grid.burnt[i] === BLACK + 1 && !survives(grid, i);
 }
+// Cactus gigante roto sin fuego (la ola, un tornado, un elefante, un hacha): la pulpa se seca en unos seis días y quedan las varas (true: ya está seco).
+export const driedOut = left => left <= CACTUS_BACK - 6 * TICKS_PER_DAY;
+export const stumpLook = (shape, x, y, left) => (shape === 'saguaro' ? (hash(x, y, 62) < 0.5 ? 1 : 0) + (driedOut(left) ? 2 : 0) : 0);   // para stumpFrame
 // Qué se ve de un árbol quemado al que le faltan `left` ticks para volver: 'up' (negro, de pie), 'down' (caído), 'gone' (nada) o 'sprout'.
 export function burntStage(grid, i, left) {
   if (left <= SAPLING_TICKS) return 'sprout';
