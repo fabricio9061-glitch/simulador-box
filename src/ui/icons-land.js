@@ -3,10 +3,10 @@
 import { readPixels } from '../render/read-pixels.js';
 import { vnoise } from '../render/noise.js';
 import { hash } from '../core/rng.js';
-import { half, treeFrame, termiteFrame } from '../render/plants.js?v=524';
-import { houseFrame } from '../render/houses.js?v=524';
-import { GOD_ART } from './icons-god.js?v=524';
-import { NATURE_ART } from './icons-nature.js?v=524';
+import { half, treeFrame, termiteFrame } from '../render/plants.js?v=525';
+import { houseFrame } from '../render/houses.js?v=525';
+import { GOD_ART } from './icons-god.js?v=525';
+import { NATURE_ART } from './icons-nature.js?v=525';
 
 const N = 40, hx = s => s.split(' ').map(c => '#' + c);
 const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');

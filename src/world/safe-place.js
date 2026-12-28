@@ -4,21 +4,21 @@
 // tranquilo; por el camino siguen mirando, y si adonde van también hay peligro, eligen otro. Cuanto más construyeron, más les cuesta irse: con
 // varias casas ya no se muda el pueblo entero (lo defienden), pero el que tiene miedo lo suma a sus ganas de irse (settlers.js).
 // El viaje y la mudanza son los de la radiación (Evacuate en villager-jobs.js y settleAt en radiation.js).
-import { hourOf } from '../core/calendar.js?v=524';
+import { hourOf } from '../core/calendar.js?v=525';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf } from '../ai/mind.js';
 import { nameOf } from './family.js';
-import { chooseSite } from './settlers.js?v=524';
-import { settleAt } from './radiation.js?v=524';
+import { chooseSite } from './settlers.js?v=525';
+import { settleAt } from './radiation.js?v=525';
 import { campNear } from './ground.js';
 import { lavaNear } from './volcano.js';
 
 const TPD = TICKS_PER_DAY, LOOK = 20, SEE = 14, REACH = 22, FADE = 1.5 * TPD, KEEP = 14;
 // Cuánto asusta cada cosa cerca de casa, y cómo se la nombra: [cuánto, uno, varios].
 const DREAD = {
-  wolf: [0.38, 'un lobo', 'lobos'], lion: [0.5, 'un león', 'leones'], bear: [0.45, 'un oso', 'osos'], polar: [0.45, 'un oso polar', 'osos polares'], jaguar: [0.45, 'un jaguar', 'jaguares'], caiman: [0.35, 'un cocodrilo', 'cocodrilos'], boar: [0.12, 'un jabalí', 'jabalíes'],
+  wolf: [0.38, 'un lobo', 'lobos'], lion: [0.5, 'un león', 'leones'], gorilla: [0.1, 'un gorila', 'gorilas'], bear: [0.45, 'un oso', 'osos'], polar: [0.45, 'un oso polar', 'osos polares'], jaguar: [0.45, 'un jaguar', 'jaguares'], caiman: [0.35, 'un cocodrilo', 'cocodrilos'], boar: [0.12, 'un jabalí', 'jabalíes'],
   den: [0.35, 'una osera', 'oseras'], volcano: [1.2, 'un volcán', 'volcanes'], lava: [1.2, 'lava', 'lava'], hurt: [0.45, 'un ataque', 'ataques'],
 };
 const FIXED = new Set(['den', 'volcano', 'lava']);                       // no caminan: no se le olvidan tan rápido

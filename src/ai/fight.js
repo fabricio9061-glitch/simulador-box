@@ -17,7 +17,7 @@ import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, remember, aName, perceives } from './mind.js';
 import { mindOfC, die, dozing } from '../world/critter-mind.js';
-import { isSnake, VENOMOUS, biterName } from '../data/snake-kinds.js?v=524';
+import { isSnake, VENOMOUS, biterName } from '../data/snake-kinds.js?v=525';
 import { fearOf, learnHurt, kindsName } from './learning.js';
 import { driftE, driftC } from './inner.js';
 import { kindred } from '../data/cerdoli.js';
@@ -25,6 +25,7 @@ import { kindred } from '../data/cerdoli.js';
 // Cómo se defiende cada uno: daño por golpe (en vida: un lobo tiene 80), qué le hace al que lo ataca (did) y cuánto lo
 // ayudan los suyos (ally: la chance de que cada uno de los que están cerca se meta). male: el macho pega más fuerte.
 export const DEFENSE = {
+  gorilla: { hit: 18, did: 'me tiró un manotazo y me mordió', ally: 0.5, allyDid: 'se me vino encima toda la familia', male: 36, maleDid: 'me levantó por el aire y me mordió' },
   lion: { hit: 26, did: 'me dio un zarpazo', ally: 0.6 },
   wolf: { hit: 11, did: 'me mordió', ally: 0.6 },
   fox: { hit: 5, did: 'me mordió' }, dog: { hit: 8, did: 'me mordió', ally: 0.4 }, cat: { hit: 2, did: 'me arañó' },
@@ -68,7 +69,7 @@ export const DEFENSE = {
 };
 // La vida de las criaturas, con la misma vara.
 export const BODY = { seal: 90, seaotter: 28, octopus: 3, urchin: 0.5, coral: 3, clam: 0.4, penguin: 9, polar: 240, jaguar: 140, caiman: 140, anteater: 70, eagle: 26, owl: 14, monkey: 18, scorpion: 1.2, chameleon: 2, hedgehog: 5, mole: 0.5, crab: 2, parrot: 6, toucan: 5, sloth: 22, heron: 12, whale: 3000, duck: 6, vulture: 26, shark: 300, orca: 1600, turtle: 90, tortoise: 40, frog: 1.5, bat: 0.6, swallow: 0.6 };
-const ALLIED = { lion: 'la manada', wolf: 'la manada', boar: 'la piara', pig: 'los otros cerdos', cerdoli: 'la piara', cow: 'las otras vacas', elephant: 'la familia', monkey: 'la tropa', penguin: 'los otros pingüinos', whale: 'las otras ballenas', orca: 'la familia' };
+const ALLIED = { gorilla: 'su familia', lion: 'la manada', wolf: 'la manada', boar: 'la piara', pig: 'los otros cerdos', cerdoli: 'la piara', cow: 'las otras vacas', elephant: 'la familia', monkey: 'la tropa', penguin: 'los otros pingüinos', whale: 'las otras ballenas', orca: 'la familia' };
 
 let G = null;
 export const fightGrid = grid => { G = grid; };
@@ -214,7 +215,7 @@ export function learnedThreat(w, e, o, tick) {
 }
 
 // ---- la víbora pica al que la pisa o la molesta (cada 10 ticks, desde systems/ai.js) ----
-const HUGE = new Set(['elephant', 'cow', 'moose', 'bear', 'lion']);
+const HUGE = new Set(['elephant', 'gorilla', 'cow', 'moose', 'bear', 'lion']);
 // Al chico que le pasa al lado y no la molesta casi nunca lo muerde: el veneno le cuesta días juntarlo y lo guarda para cazar o para el que la puede
 // aplastar. La víbora cornuda se refriega las escamas, que suenan como una sierra, y el otro se aparta. A la suricata que la rodea sí le tira.
 const SLIGHT = new Set(['chicken', 'rabbit', 'mouse', 'meerkat']);

@@ -1,21 +1,21 @@
 // Las medallas de los logros: un aro de bronce, plata u oro con una escena adentro, hecha con los dibujos del juego (el mismo animal, la misma
 // casa). Si una especie o un edificio se redibuja, su medalla cambia sola. Sin ganar, la misma medalla en gris; las secretas, con un candado.
 import { readPixels } from '../render/read-pixels.js';
-import { beastFrame } from '../render/beasts.js?v=524';
-import { humanFrame } from '../render/rig-human.js?v=524';
-import { portrait } from '../render/portrait.js?v=524';
-import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=524';
-import { boatArt } from '../render/yard.js?v=524';
+import { beastFrame } from '../render/beasts.js?v=525';
+import { humanFrame } from '../render/rig-human.js?v=525';
+import { portrait } from '../render/portrait.js?v=525';
+import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=525';
+import { boatArt } from '../render/yard.js?v=525';
 import { SPECIES } from '../data/species.js';
-import { potsFrame } from '../render/pots.js?v=524';
+import { potsFrame } from '../render/pots.js?v=525';
 import { hash } from '../core/rng.js';
-import { iconCanvas } from './icons.js?v=524';
-import { tombFrame } from '../render/tombs.js?v=524';
-import { mineCanvas } from '../render/mine.js?v=524';
-import { ruinFrame } from '../render/ruins.js?v=524';
-import { lifeCanvas } from './icons-life.js?v=524';
-import { landCanvas } from './icons-land.js?v=524';
-import { townCanvas } from './icons-town.js?v=524';
+import { iconCanvas } from './icons.js?v=525';
+import { tombFrame } from '../render/tombs.js?v=525';
+import { mineCanvas } from '../render/mine.js?v=525';
+import { ruinFrame } from '../render/ruins.js?v=525';
+import { lifeCanvas } from './icons-life.js?v=525';
+import { landCanvas } from './icons-land.js?v=525';
+import { townCanvas } from './icons-town.js?v=525';
 
 export const SIZE = 48;
 const hx = s => s.split(' ').map(c => '#' + c), { hypot, max, min, round } = Math;
@@ -41,8 +41,8 @@ function trim(src) {                                                    // el di
   if (x1 < 0) return src;
   const [c, g] = make(x1 - x0 + 1, y1 - y0 + 1); g.drawImage(src, -x0, -y0); return c;
 }
-const COL = { lion: '#cfa05c', bear: '#6b4a2e', rabbit: '#b59a7a', wolf: '#8d9299', fox: '#d9772b', deer: '#a8703f', moose: '#5a4030', cow: '#c98b5a', sheep: '#eeeae0', cerdoli: '#7a5d4c', goat: SPECIES.goat.colors[0], elephant: SPECIES.elephant.colors[0], meerkat: SPECIES.meerkat.colors[0], otter: SPECIES.otter.colors[0], dog: SPECIES.dog.colors[0], cat: SPECIES.cat.colors[0], snake: SPECIES.snake.colors[0], boa: SPECIES.boa.colors[0] };
-const beast = (id, sex = 'M', young = false, color = COL[id]) => beastFrame(id, { sex, color, young, q: 0.37, shrink: (young ? 0.65 : 1) * (SPECIES[id].scale ?? 1) });
+const COL = { gorilla: '#4a4446', lion: '#cfa05c', bear: '#6b4a2e', rabbit: '#b59a7a', wolf: '#8d9299', fox: '#d9772b', deer: '#a8703f', moose: '#5a4030', cow: '#c98b5a', sheep: '#eeeae0', cerdoli: '#7a5d4c', goat: SPECIES.goat.colors[0], elephant: SPECIES.elephant.colors[0], meerkat: SPECIES.meerkat.colors[0], otter: SPECIES.otter.colors[0], dog: SPECIES.dog.colors[0], cat: SPECIES.cat.colors[0], snake: SPECIES.snake.colors[0], boa: SPECIES.boa.colors[0] };
+const beast = (id, sex = 'M', young = false, color = COL[id]) => beastFrame(id, { sex, color, young, q: 0.37, shrink: (young ? 0.65 : sex === 'F' ? SPECIES[id].fem ?? 1 : 1) * (SPECIES[id].scale ?? 1) });
 const who = (color, sex = 'M', o = {}) => humanFrame({ color, hair: o.hair ?? '#5a3a22', skin: '#d9a47a' }, sex, o);
 const RED = '#c0504d', BLUE = '#4a78a8', GREEN = '#5a8a4a', OCHRE = '#c8963c';
 // Qué se ve en cada una: [dibujo, x del centro, y del pie, espejo, entero aunque el aro lo corte]. El centro de la medalla es 24, y el suelo empieza en 32.

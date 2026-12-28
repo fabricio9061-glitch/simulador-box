@@ -58,7 +58,7 @@ function friends(w, a, b) {
   const id = idOf(w, a);
   if (id !== idOf(w, b)) return false;
   if (COLONY.has(id)) return true;
-  if (isE(a)) return kin(w, a, b) || parents(w, a, b) || id === 'lion' && samePride(w, a, b);
+  if (isE(a)) return kin(w, a, b) || parents(w, a, b) || (id === 'lion' || id === 'gorilla') && samePride(w, a, b);
   return a.mom === b || b.mom === a || (a.mom && a.mom === b.mom) || a.mate === b || b.mate === a;
 }
 // ¿Tienen cachorros juntos? (la pareja de zorros)

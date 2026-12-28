@@ -1,9 +1,9 @@
 // Lo que crece en la tierra radiactiva al ras del suelo (world/waste-life.js): la costra de hongo negro, las setas y el ajenjo. A la
 // escala de los demás sprites, 16 puntos por casilla, con luz de arriba a la izquierda. Los árboles nuevos están en plants.js.
-import { TILE } from './terrain-render.js?v=524';
+import { TILE } from './terrain-render.js?v=525';
 import { HD_Z } from './hd.js';
-import { half } from './plants.js?v=524';
-import { windAt } from './grass.js?v=524';
+import { half } from './plants.js?v=525';
+import { windAt } from './grass.js?v=525';
 import { vnoise } from './noise.js';
 import { hash } from '../core/rng.js';
 import { WILD } from '../world/trees.js';

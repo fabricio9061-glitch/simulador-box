@@ -2,10 +2,10 @@
 // El suelo pone el lugar pisado (straw en diggings.js) y acá van las briznas: curvas cortas que siguen la vuelta y se tapan unas a
 // otras, la ronda levantada con luz de un lado y sombra del otro, el hueco oscuro, y algunas sueltas que se pierden en el pasto.
 // También la cueva del cangrejo, que necesita un grano más fino que el del suelo.
-import { TILE } from './terrain-render.js?v=524';
+import { TILE } from './terrain-render.js?v=525';
 import { hash } from '../core/rng.js';
-import { digEntries, GX } from './ground.js?v=524';
-import { washAt, washOver, inWater } from './water.js?v=524';
+import { digEntries, GX } from './ground.js?v=525';
+import { washAt, washOver, inWater } from './water.js?v=525';
 
 const TONES = ['#4a3c2a', '#665232', '#867040', '#a68e50', '#c4ac66', '#dcc884', '#efe2ac'], MUD = ['#4e3a2c', '#664c36', '#7e6044'], GREEN = ['#5f7d3a', '#7f9c48'];
 function paint(p) {
@@ -32,6 +32,36 @@ function paint(p) {
       const out = z > 0.76 ? 1 : -1, lit = (-Math.cos(b) * 0.7 - Math.sin(b) * 0.75) * (p.heap ? 1 : out);       // la luz viene de arriba a la izquierda
       const t = Math.max(0, Math.min(6, Math.round(3.1 + lit * 1.5 + (r(i, 9) - 0.5) * 2.6 + (k === 0 || k >= len - 1 ? -0.8 : 0))));
       dot(X, Y, mud ? MUD[Math.min(2, t >> 1)] : fresh ? GREEN[t > 3 ? 1 : 0] : TONES[t]);
+    }
+  }
+  return c;
+}
+// El nido del gorila: ramas dobladas en ronda y encima hojas anchas, una por una, con la punta para adentro. Adentro queda un colchón más oscuro.
+// dry: de 0 (recién cortadas) a 1 (marrones). n: cuánto lleva armado, de 1 a 6.
+const LEAF = [['#1f3d22', '#2c5429', '#3c6d30', '#53883a', '#74a548', '#9cc45f'], ['#33271c', '#4d3a26', '#6a5231', '#8a6e3f', '#a88b52', '#c6aa6c']];
+function paintLeafNest(p) {
+  const RX = p.rx * 2, RY = p.ry * 2, w = Math.ceil(RX * 2 + 16), h = Math.ceil(RY * 2 + 16), cx = w / 2, cy = h / 2, c = document.createElement('canvas'), x = c.getContext('2d'), r = (i, k) => hash(i, k, p.sd), full = p.n / 6;
+  c.width = w; c.height = h;
+  const tone = (i, t) => LEAF[r(i, 20) < p.dry ? 1 : 0][Math.max(0, Math.min(5, Math.round(t)))], dot = (X, Y, col) => { x.fillStyle = col; x.fillRect(Math.round(X), Math.round(Y), 1, 1); };
+  for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) {                 // el colchón, en sombra atrás
+    const u = (X + 0.5 - cx) / RX, v = (Y + 0.5 - cy) / RY, q = Math.hypot(u, v), g = hash(X >> 1, Y >> 1, p.sd + 3);
+    if (q < 0.86 * full + (g - 0.5) * 0.16 && hash(X, Y, p.sd + 8) > p.thin) dot(X, Y, tone((X >> 1) * 31 + (Y >> 1), (v < -0.2 ? 0.2 : 1) + g * 1.4));
+  }
+  for (let i = 0; i < Math.round(9 * full); i++) {                        // las ramas que dobló y pisó
+    if (r(i, 41) < p.thin) continue;
+    const a0 = r(i, 42) * 6.283, len = 0.7 + r(i, 43) * 0.9, z = 0.78 + r(i, 44) * 0.24;
+    for (let k = 0; k <= 26; k++) { const a = a0 + len * k / 26; dot(cx + Math.cos(a) * z * RX, cy + Math.sin(a) * z * RY - 1, k % 5 === 0 ? '#8a6a44' : '#5a4430'); }
+  }
+  const n = Math.round((RX + RY) * 2.5 * full), all = [];
+  for (let i = 0; i < n; i++) all.push([r(i, 1) * 6.283, i % 8 === 0 ? 1.12 + r(i, 2) * 0.2 : 0.6 + r(i, 2) * 0.42, i]);
+  all.sort((s, t) => Math.sin(s[0]) * s[1] - Math.sin(t[0]) * t[1]);
+  for (const [a, q, i] of all) {
+    if (r(i, 6) < p.thin) continue;
+    const X = cx + Math.cos(a) * q * RX, Y = cy + Math.sin(a) * q * RY, to = Math.atan2(-Math.sin(a) * 0.75, -Math.cos(a)) + (r(i, 4) - 0.5) * 2.4, len = 4 + r(i, 3) * 3.5 - p.dry * 1.2, wide = 1.5 + r(i, 5) * 0.8 - p.dry * 0.5;
+    const out = q > 0.82 ? 1 : -1, lit = 2.6 + (-Math.cos(a) * 0.7 - Math.sin(a) * 0.75) * out * 1.3 + (r(i, 9) - 0.5) * 1.5;   // la luz viene de arriba a la izquierda
+    for (let k = 0; k <= len * 2; k++) {
+      const u = k / (len * 2), hw = wide * Math.sin(Math.PI * Math.min(1, u * 0.9 + 0.08)); if (hw <= 0) continue;
+      for (let s = -hw; s <= hw; s += 0.5) dot(X + Math.cos(to) * u * len - Math.sin(to) * s, Y + Math.sin(to) * u * len * 0.8 + Math.cos(to) * s * 0.8 - 1.4 * Math.sin(Math.PI * u), tone(i, Math.abs(s) < 0.3 ? lit + 1.1 : s < 0 ? lit + 0.2 : lit - 0.9));   // la nervadura clara, un lado a la sombra
     }
   }
   return c;
@@ -130,7 +160,7 @@ export function drawNests(ctx, cam, vw, vh, now = 0) {
     if (!w.p.nest && !w.p.crab && !w.p.sting) continue;
     const { p } = w, x = cam.x + p.cx * s, y = cam.y + p.foot * s;
     if (x < -40 * s || y < -40 * s || x > vw + 40 * s || y > vh + 40 * s) continue;
-    w.pic ??= p.crab ? ashore(paintCrabHole(p), p) : p.sting ? paintScorpionHole(p) : paint(p);
+    w.pic ??= p.crab ? ashore(paintCrabHole(p), p) : p.sting ? paintScorpionHole(p) : p.leaf ? paintLeafNest(p) : paint(p);
     const c = p.crab && cam.z >= 2 ? floodHole(w, key, now) : w.pic, k = s / (p.crab || p.sting ? 3 : 2);
     ctx.drawImage(c, x - c.width / 2 * k, y - c.height / 2 * k, c.width * k, c.height * k);
   }

@@ -70,6 +70,7 @@ export const TOOLS = [
   { id: 'bat', label: 'Murciélagos', color: '#6a5446', cat: 'life', role: 'wild', bug: 'bat' },
   { id: 'aardvark', label: 'Cerdo hormiguero', color: '#b39a84', cat: 'life', role: 'wild', spawn: 'aardvark' },
   { id: 'anteater', label: 'Oso hormiguero', color: '#7e6e5c', cat: 'life', role: 'wild', bug: 'anteater' },
+  { id: 'gorilla', label: 'Gorila', color: '#4a4446', cat: 'life', role: 'wild', spawn: 'gorilla' },
   { id: 'elephant', label: 'Elefante', color: '#8b8683', cat: 'life', role: 'wild', spawn: 'elephant' },
   { id: 'wolf',  label: 'Lobo',     color: '#8d9299', cat: 'life', role: 'hunt', spawn: 'wolf' },
   { id: 'lion', label: 'León', color: '#cfa05c', cat: 'life', role: 'hunt', spawn: 'lion' },
@@ -161,12 +162,12 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=524';
-import { iconURL } from './icons.js?v=524';
-import { townIcon } from './icons-town.js?v=524';
-import { landIcon } from './icons-land.js?v=524';
-import { iconHD } from './icons-hd.js?v=524';
-import { lifeIcon } from './icons-life.js?v=524';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=525';
+import { iconURL } from './icons.js?v=525';
+import { townIcon } from './icons-town.js?v=525';
+import { landIcon } from './icons-land.js?v=525';
+import { iconHD } from './icons-hd.js?v=525';
+import { lifeIcon } from './icons-life.js?v=525';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -209,6 +210,7 @@ const TIPS = {
   viper: 'Víbora cornuda: vive en el desierto. Se entierra en la arena con los ojos y los cuernitos afuera, y espera a que pase un ratón. Es venenosa',
   cobra: 'Cobra: vive en la sabana. Caza ratones y otras serpientes. Si alguien se le arrima, se para y abre el capuchón: es venenosa',
   boa: 'Boa: vive en la selva, casi siempre enroscada en un árbol. No tiene veneno: atrapa a la presa y la aprieta', bear: 'Osos: fuertes; cada uno elige una cueva o cava su osera, donde duerme y tiene la cría; a veces dos pelean por la misma cueva', human: 'Aldeano: se suma a la aldea',
+  gorilla: 'Gorilas: viven en familia en la selva, con un macho de lomo plateado que los guía. Comen hojas y tallos, y cada noche se arman un nido nuevo. Para avisar, el macho se golpea el pecho',
   lion: 'Leones: viven en manada en la sabana. Duermen casi todo el día a la sombra, cazan juntos cuando baja el sol y rugen para que se sepa dónde viven',
   moose: 'Alces: viven en la tierra nevada, cada uno por su lado. Comen ramitas y corteza; frente a los lobos muchas veces se plantan y patean',
   deer: 'Ciervos: andan en manada por el bosque, comen pasto, hojas, bayas y fruta, y huyen rápido; los cazan lobos, osos y aldeanos', goat: 'Cabras: trepan colinas y montañas y les gustan más las hojas que el pasto; se doman y dan leche',
