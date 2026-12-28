@@ -12,7 +12,7 @@ import { grade, onWall, openWay } from './height.js';
 import { groundVia } from './ground-path.js';
 import { fireSpot } from './camp-fire.js';
 import { ROT_TICKS } from './trees.js';
-import { burntStage } from './cactus-fire.js?v=583';
+import { burntStage } from './cactus-fire.js?v=584';
 
 export const FEET = 0.35;                                                       // los pies de los animales grandes se dibujan un poco más abajo que su Position
 export const CACTUS = new Set(PLANTS.map(p => (p?.id === 'nopal' || p?.id === 'barrel' ? p.herb : 0)).filter(Boolean));   // las espinas no se atraviesan
