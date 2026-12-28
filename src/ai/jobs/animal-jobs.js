@@ -1,11 +1,11 @@
 // Tareas de los animales. Cada una es una pequeña máquina de estados:
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
 import { GOOD_NAMES } from '../../data/harvest.js';
-import { isSnake } from '../../data/snake-kinds.js?v=498';
+import { isSnake } from '../../data/snake-kinds.js?v=499';
 import { fruitFor, pickings, biteFruit, fruitName, juicy } from '../forage.js';
 import { openWay } from '../../world/height.js';
 import { nearestBurrow } from '../../world/burrows.js';
-import { unwelcome, notToSleep } from '../lodgers.js?v=498';
+import { unwelcome, notToSleep } from '../lodgers.js?v=499';
 import { WARREN_JOBS, burrowById, hideable, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
 // Las tareas de la madriguera viven en world/warren.js; acá se enganchan (se buscan al usarlas, no al cargar).
 const WJ = (k, label) => ({ label, start: (...a) => WARREN_JOBS[k].start?.(...a), step: (...a) => WARREN_JOBS[k].step(...a), end: (...a) => WARREN_JOBS[k].end?.(...a) });
@@ -17,7 +17,7 @@ import { ateCrop, attacked } from '../../world/den-trouble.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
-import { squeeze } from '../snakes.js?v=498';
+import { squeeze } from '../snakes.js?v=499';
 import { canBreed, conceive, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
@@ -57,7 +57,7 @@ import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, b
 import { HASTY, thirstDare } from '../dare.js';
 import { crossable, kindred } from '../../data/cerdoli.js';
 import { alonePlace, soloWish, LONER } from '../temper.js';
-import { engage, jolt } from '../../world/melee.js?v=498';
+import { engage, jolt } from '../../world/melee.js?v=499';
 // Lo que comen los del norte donde casi no hay pasto: el reno escarba con la mano para llegar al liquen, la liebre roe ramitas.
 const SNOW_FARE = { moose: 'Escarba la nieve y come ramitas tapadas', rabbit: 'Roe ramitas y brotes entre la nieve' };
 
@@ -166,7 +166,7 @@ const DJ = k => ({ get label() { return DEN_JOBS[k].label; }, start: (...a) => D
 const bj = k => BEAR_JOBS[k] ?? CAVE_JOBS[k];
 const BJ = k => ({ get label() { return bj(k).label; }, start: (...a) => bj(k).start?.(...a), step: (...a) => bj(k).step(...a), end: (...a) => bj(k).end?.(...a) });   // la osera de los osos
 
-const noFruit = (ctx, e, i) => { ctx.w.get(e, 'Brain').noFruit = { i, until: ctx.tick + 500 }; };   // no llega (un cerco, un barranco): por un rato prueba con otra
+const noFruit = (ctx, e, i) => { ctx.w.get(e, 'Brain').noFruit = { i, until: ctx.tick + 900 }; };   // no llega (un cerco, un barranco): por un rato prueba con otra
 const ART = s => `${/^(cocos|dátiles|frutos)/.test(s) ? 'los' : 'las'} ${s}`;
 export const JOBS = {
   ...Object.fromEntries(['DenDig', 'DenMove', 'DenCarried', 'DenNest', 'DenTend', 'DenFood', 'DenStay', 'DenRoam', 'DenEat', 'DenHide'].map(k => [k, DJ(k)])),
@@ -409,7 +409,7 @@ export const JOBS = {
       let q = t ? w.get(t.e, 'Position') : null;
       if (!q && !person) {                                             // no lo vio: huye de donde vino la alarma
         const al = alarmFresh(b, ctx.tick);
-        if (al) { q = { x: al.x, y: al.y }; job.label = fleeLabel(al); }
+        if (al) { q = { x: al.x, y: al.y }; job.label = fleeLabel(al); job.told = al.saw ? null : al.k ?? '?'; }
       }
       if (!q) { job.ok = false; return; }
       const p = w.get(e, 'Position');
@@ -451,11 +451,11 @@ export const JOBS = {
     step(ctx, e, job) {
       if (!job.ok) return 'FAIL';
       if (!arrived(ctx, e)) return 'RUNNING';
-      if (job.burrow == null) return 'DONE';
       const b = ctx.w.get(e, 'Brain');
+      if (job.burrow == null) { if (job.told != null && !threatNear(ctx.w, e)) b.looked = { k: job.told, until: ctx.tick + 900 }; return 'DONE'; }
       if (job.hideUntil == null) {                                      // adentro: nadie lo alcanza; espera un rato y se asoma
         if (!enterBurrow(ctx, e, job)) return 'DONE';
-        job.hideUntil = ctx.tick + Math.round((150 + rng01(ctx) * 150) * (ctx.w.get(e, 'Species').id === 'meerkat' && ctx.w.get(e, 'Needs').hunger < 0.6 ? 0.45 : 1)); ctx.w.get(e, 'Mover').run = false;   // la suricata con hambre se asoma antes
+        job.hideUntil = ctx.tick + Math.round((150 + rng01(ctx) * 150) * (job.told != null || ctx.w.get(e, 'Species').id === 'meerkat' && ctx.w.get(e, 'Needs').hunger < 0.6 ? 0.4 : 1)); ctx.w.get(e, 'Mover').run = false;   // la suricata con hambre se asoma antes; y el que solo oyó el aviso de otro, también: va a ver si era cierto
         job.label = 'Escondido en la madriguera';
       }
       const n = ctx.w.get(e, 'Needs');
@@ -463,10 +463,13 @@ export const JOBS = {
       if (snack(ctx.grid, b, n, ctx.tick)) job.label = 'Escondido, come de la despensa';
       if (ctx.tick < job.hideUntil) return 'RUNNING';
       b.inDen = false; b.asleep = false;
+      const t = threatNear(ctx.w, e);
+      if (t && t.d < 2.5 && n.hunger > 0.08 && (n.thirst ?? 1) > 0.08) { job.hideUntil = ctx.tick + 60; b.inDen = true; return 'RUNNING'; }   // lo tiene en la puerta: ni con hambre sale
+      if (!t && job.told != null) b.looked = { k: job.told, until: ctx.tick + 900 };   // salió y no había nadie: al próximo aviso igual primero mira
       if (n.hunger < 0.3 && !burrowById(ctx.grid, job.burrow)?.larder) return 'DONE';
       const empty = !Object.values(burrowById(ctx.grid, job.burrow)?.larder ?? {}).some(v => v >= 1);
       if (n.hunger < 0.3 && empty) return 'DONE';                        // con hambre y sin despensa: sale igual, con cuidado
-      const t = threatNear(ctx.w, e);                                    // sigue ahí cerca: se vuelve a meter. Lejos, o si ya esperó mucho, sale con un ojo encima: si no, un zorro echado a diez pasos los dejaba todo el día adentro sin comer
+      // sigue ahí cerca: se vuelve a meter. Lejos, o si ya esperó mucho, sale con un ojo encima: si no, un zorro echado a diez pasos los dejaba todo el día adentro sin comer
       return t && t.d < ((job.peeks = (job.peeks ?? 0) + 1) > 4 ? 2.5 : 5.5) ? (job.hideUntil = ctx.tick + 120, b.inDen = true, 'RUNNING') : 'DONE';
     },
     end(ctx, e) { ctx.w.get(e, 'Mover').run = false; const b = ctx.w.get(e, 'Brain'); if (b.burrow != null) { b.inDen = false; b.burrow = null; b.asleep = false; } },
@@ -505,8 +508,9 @@ export const JOBS = {
       let best = null, bs = 0.2;
       const here = y * grid.w + x;
       job.bug = null; job.crop = false; job.pounce = 0;
-      if (w.get(e, 'Species').id === 'chicken' && !w.get(e, 'Livestock')?.penned) {
-        const b = bugToPeck(grid, x + 0.5, y + 0.5, 6);
+      // La gallina corre detrás del bicho que ve cerca; si se le escapó hace poco no vuelve a correr: escarba y picotea semillas donde está.
+      if (w.get(e, 'Species').id === 'chicken' && !w.get(e, 'Livestock')?.penned && ctx.tick >= (w.get(e, 'Brain').noBug ?? 0)) {
+        const b = bugToPeck(grid, x + 0.5, y + 0.5, (w.get(e, 'Needs')?.hunger ?? 1) < 0.5 ? 3 : 6);
         if (b) { job.bug = b; job.label = 'Picoteando bichos'; job.ok = goTo(ctx, e, Math.floor(b.x), Math.floor(b.y), { maxNodes: 300 }); if (job.ok) return; job.bug = null; }
       }
       if (sp.seeds && !w.has(e, 'Livestock')) {                         // el ratón de campo también caza bichos, más el curioso y el valiente
@@ -570,7 +574,11 @@ export const JOBS = {
       if (!arrived(ctx, e)) return 'RUNNING';
       const { grid, w } = ctx, [x, y] = tileOf(w.get(e, 'Position')), i = y * grid.w + x, n = w.get(e, 'Needs'), sp = SPECIES[w.get(e, 'Species').id];
       if (job.bug) {                                                    // llegó a donde estaba el bicho: el picotazo (o el manotazo del ratón) lo resuelven los insectos
-        if (!sp.seeds || job.bug.gone) return 'DONE';                   // el ratón se queda un momento al acecho, por si el bicho se mueve
+        if (!sp.seeds) {                                                // la gallina: agarrado o perdido, ahí mismo rasca el suelo y sigue con las semillas
+          job.bug = null; w.get(e, 'Brain').noBug = ctx.tick + 150 + Math.floor(ctx.rng() * 200);
+          return grid.grass[i] > 0.1 ? 'RUNNING' : 'DONE';
+        }
+        if (job.bug.gone) return 'DONE';                                // el ratón se queda un momento al acecho, por si el bicho se mueve
         const q = w.get(e, 'Position');
         if (++job.pounce > 20 || Math.hypot(job.bug.x - q.x, job.bug.y - q.y) > 1.2) return 'DONE';
         job.label = 'Al acecho de un bicho'; return 'RUNNING';
@@ -921,6 +929,7 @@ export const JOBS = {
         if (at !== 'there') return at === 'no' ? 'FAIL' : 'RUNNING';
         job.label = 'Mamando';
         n.hunger = Math.min(1, n.hunger + 0.012); mn.hunger = Math.max(0.05, mn.hunger - 0.003);   // la leche le cuesta a la madre
+        if (n.thirst != null) { n.thirst = Math.min(1, n.thirst + 0.012); if (mn.thirst != null) mn.thirst = Math.max(0.05, mn.thirst - 0.003); }   // y es casi toda agua: a la cría le saca la sed
         return n.hunger >= 0.97 ? 'DONE' : 'RUNNING';
       }
       const mb = w.get(mom, 'Brain'), me = w.get(e, 'Position');

@@ -2,13 +2,13 @@
 // · el cono de lo que ve (hasta dónde y hacia dónde mira) y el círculo de hasta dónde oye a alguien que corre;
 // · una línea hacia el peligro que está vigilando, o hacia donde sonó la alarma que oyó;
 // · los lugares que recuerda, cada uno con un cartelito pixel art (peligro, lo que comió ahí, agua); cuanto más fresco, más se ve.
-import { tr } from '../core/lang.js?v=498';
-import { TILE } from './terrain-render.js?v=498';
-import { cada } from '../data/snake-kinds.js?v=498';
+import { tr } from '../core/lang.js?v=499';
+import { TILE } from './terrain-render.js?v=499';
+import { cada } from '../data/snake-kinds.js?v=499';
 import { SPECIES } from '../data/species.js';
 import { sightOf, fovOf, heading, strength, hearRange, alarmFresh, OTHER } from '../ai/mind.js';
 import { FOODWEB, PRODUCERS, FISH_ID } from '../data/foodweb.js';
-import { mindIcon } from './mind-icons.js?v=498';
+import { mindIcon } from './mind-icons.js?v=499';
 import { sightC, hearC, headingC, sensesOf, dozing } from '../world/critter-mind.js';
 import { NOSE, scentTrail } from '../ai/smell.js';
 import { reachAt } from '../world/scent.js';

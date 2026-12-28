@@ -13,17 +13,17 @@
 // · Peces: cuando uno se asusta, los de su especie que están cerca lo notan: unos se quedan duros, otros salen disparados, y se juntan.
 // · Ballena: la madre descansa panza arriba para que la cría no mame un rato; y cada tanto asoma la cabeza, parada, a mirar.
 // Lo que aprende cada uno queda en él, con la partida.
-import { coralThought } from '../world/corals.js?v=498';
-import { YEAR } from '../core/calendar.js?v=498';
+import { coralThought } from '../world/corals.js?v=499';
+import { YEAR } from '../core/calendar.js?v=499';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
 import { seaOtterThought } from '../world/sea-otters.js';
-import { octopusThought } from '../world/octopus.js?v=498';
+import { octopusThought } from '../world/octopus.js?v=499';
 import { tortoiseThought, tortoiseText } from '../world/tortoises.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { chameleonThought } from '../world/chameleons.js';
-import { freezing } from '../world/cold-blood.js?v=498';
+import { freezing } from '../world/cold-blood.js?v=499';
 import { hedgehogThought } from '../world/hedgehog.js';
 import { moleThought } from '../world/star-mole.js';
 import { scorpionThought } from '../world/scorpions.js';
@@ -171,7 +171,7 @@ export function chorus(grid, rng, list, tick, say) {
 export const chorusPull = (grid, f) => grid.critters.some(q => q !== f && q.k === 'frog' && q.sing && !q.gone && q.L === f.L) ? 0.4 : 0;
 // La hembra, en su época de cría: escucha y va hacia el que mejor canta. Devuelve el macho (o null).
 export function frogSuitor(grid, f, tick, env) {
-  if (f.sex !== 'F' || f.young || env.phase !== 0 || !env.frogSing || f.pickY === env.year || (f.vf ?? 1) < 0.45 || f.trip) return null;
+  if (f.sex !== 'F' || f.young || !env.frogSing || f.chose != null || tick - (f.laidAt ?? -1e9) < YEAR / 3 || (f.vf ?? 1) < 0.45 || f.trip) return null;
   let best = null, bs = 0;
   for (const m of grid.critters) {
     if (m.k !== 'frog' || m.gone || m.young || !m.sing || m.L !== f.L || m.sex !== 'M') continue;
@@ -180,7 +180,7 @@ export function frogSuitor(grid, f, tick, env) {
   }
   if (!best) return null;
   if (gap(best, f) < 1.1) {
-    f.pickY = env.year; f.chose = uidOf(best); best.picked = (best.picked ?? 0) + 1;
+    f.chose = uidOf(best); best.picked = (best.picked ?? 0) + 1;
     tally(grid, 'ranaElige'); floatText(f.x, f.y - 0.7, 'Eligió al que mejor canta', '#c8e8a0');
     return null;
   }
