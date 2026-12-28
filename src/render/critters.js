@@ -186,7 +186,11 @@ function lean(c, grid, face) {
   }
   c._tilt = (c._tilt ?? a) + (a - (c._tilt ?? a)) * 0.12;
   return Math.abs(c._tilt) < 0.02 ? 0 : Math.round(c._tilt * 50) / 50;
-}                                                  // cuadros nuevos por segundo de cada criatura (de lejos, menos)
+}
+// Las tortugas: el caparazón es una pieza rígida y bajo un pasto casi plano no se entiende verlo de punta (quedaba hasta a 30 grados: el dibujo
+// giraba con la cuesta y el cuerpo, además, ya la pisaba). La cuesta la siguen solo los pies, y el caparazón va casi derecho.
+const shellSlope = tl => Math.tan(Math.max(-0.1, Math.min(0.1, tl)));
+// RIG.fps: cuadros nuevos por segundo de cada criatura (de lejos, menos)
 // pick: lo que eligió el jugador (la criatura, o el pez que nada bajo el agua), que se dibuja con el borde amarillo.
 // De lejos se dibujan igual que de cerca (el mismo cuerpo animado), un poco agrandadas como los animales grandes de lejos,
 // así todas las criaturas se ven, se pueden tocar y se resaltan con cualquier zoom.
@@ -434,8 +438,8 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
     else if (c.k === 'tortoise') {
       const s2 = S * (0.34 + 0.66 * (c.sz ?? 1)) * ((c.sz ?? 1) < 0.45 ? 1.15 : 1);
       if (c.s !== 'hib') shadow(ctx, x, gy, 9 * s2, 1.8 * s2, c.rz > 0.3 ? 0.1 : 0.22);
-      RIG.slope = c.rz > 0.05 ? 0 : Math.tan(tl); const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG); RIG.slope = 0;
-      putRig(ctx, r, x, y, s2, face, 0, c.rz > 0.05 ? 0 : tl);
+      RIG.slope = c.rz > 0.05 ? 0 : shellSlope(tl); const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG); RIG.slope = 0;
+      putRig(ctx, r, x, y, s2, face);
     }
     else if (c.k === 'octopus') drawOctopus(ctx, c, grid, x, gy, y, S, timeMs, RIG);
     else if (c.k === 'seaotter') drawSeaOtter(ctx, c, grid, x, gy, y, S, t, timeMs, RIG, c === PICKED);
@@ -674,9 +678,9 @@ function drawTurtle(ctx, c, grid, cam, t, x, gy, y, S, timeMs) {
   c.dozing = (c.nap ?? 0) > (grid.tickNow ?? 0);                         // durmiendo en el fondo: se ve apagada
   if (wet) { drawSwimmingTurtle(ctx, c, cam, t, S, timeMs); return; }
   const tl = lean(c, grid, face);                                        // (la cuesta de la playa)
-  const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, { ...RIG, slope: Math.tan(tl) });
+  const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, { ...RIG, slope: shellSlope(tl) });
   shadow(ctx, x, gy, 12 * S, 1.8 * S, 0.22);
-  putRig(ctx, r, x, y, S, face, 0, Math.round((c._tilt ?? 0) * 50) / 50);   // en la playa, se inclina con la pendiente
+  putRig(ctx, r, x, y, S, face);
 }
 // Los de la costa helada. En tierra, de costado (cold-bodies.js). En el mar, la foca y el pingüino se ven desde arriba, teñidos por el agua; al
 // oso le asoman el lomo y la cabeza.

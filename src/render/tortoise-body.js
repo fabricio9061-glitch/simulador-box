@@ -39,11 +39,11 @@ const paw = (x, front, near, dx) => ({ x, front, near, dx, dy: 0.8, a: 1.9, b: 1
 const TORT = {
   hipX: -4.6, shX: 4.4, hipH: 3.8, shH: 3.8, r: [2, 2.2, 2.2, 2], neck: [3, -0.9], neckR: 1.4, headR: 1.7,
   legs: [paw(-4, false, false, 0.6), paw(-5.4, false, true, -0.4), paw(6, true, false, 0.8), paw(4.8, true, true, 0.2)],
-  gaits: { walk: { duty: 0.78, offs: [0, 0.5, 0.75, 0.25], stride: 3.4, lift: 1.3, bob: 0.35, beats: 2 }, run: { duty: 0.72, offs: [0, 0.5, 0.75, 0.25], stride: 4, lift: 1.4, bob: 0.4, beats: 2 } },
+  gaits: { walk: { duty: 0.78, offs: [0, 0.5, 0.75, 0.25], stride: 3.4, lift: 1.3, bob: 0.35, beats: 2, rock: 0.22 }, run: { duty: 0.72, offs: [0, 0.5, 0.75, 0.25], stride: 4, lift: 1.4, bob: 0.4, beats: 2 } },
   tail: { root: [-3.6, 0.6], n: 1, len: 1.8, w: [1], rest: [2.6], k: 10, grav: 12 },
   pose: {
     stand: { h: 1, f: 1, head: [3, -0.8], snout: 0.05 },
-    walk: { h: 1.02, f: 1.02, head: [3.6, -0.4], snout: 0.1 },
+    walk: { h: 1.3, f: 1.3, head: [3.6, -0.4], snout: 0.1 },
     look: { h: 1, f: 1.12, head: [3.2, -3], snout: -0.25 },
     graze: { h: 1, f: 0.85, head: [3.6, 3.2], snout: 0.6, ground: true },
     reach: { h: 1, f: 1.35, head: [3.4, -3.4], snout: -0.3 },              // estira el cuello hacia las bayas
@@ -92,7 +92,7 @@ export function tortoiseBody(c, s, t, o) {
   if (peek) mode = 'peek';
   const chew = mode === 'graze' || mode === 'reach' ? Math.max(0, Math.sin(t * 5 + s.q * 6)) : 0, thrust = knock ? Math.sin(t * 9) * 1.2 : 0;
   const look = mode === 'walk' || mode === 'stand' ? lookOf(s, t, 'stand').map(v => v * 0.5) : [0, 0];
-  stepBody(B, TORT, { mode, step: s.step / ((0.34 + 0.66 * (c.sz ?? 1)) * ((c.sz ?? 1) < 0.45 ? 1.15 : 1)), v: air ? 0 : s.v * 60, slope: air ? 0 : o?.slope ?? 0, look, gape: chew, tear: mode === 'graze' ? Math.max(0, Math.sin(t * 2.5 + s.q * 6)) * 0.6 : 0 }, s.dt);
+  stepBody(B, TORT, { mode, step: s.step / ((0.34 + 0.66 * (c.sz ?? 1)) * ((c.sz ?? 1) < 0.45 ? 1.15 : 1)), v: air ? 0 : mode === 'walk' ? Math.max(3, s.v * 60) : s.v * 60, slope: air ? 0 : o?.slope ?? 0, look, gape: chew, tear: mode === 'graze' ? Math.max(0, Math.sin(t * 2.5 + s.q * 6)) * 0.6 : 0 }, s.dt);
   B.tuck = (B.tuck ?? 0) + ((mode === 'shell' ? 1 : 0) - (B.tuck ?? 0)) * Math.min(1, s.dt * 9);
   B.shut = nap || (mode === 'bask' && now(s, 'doze', t, 4, 10, 6) >= 0) || blink(s, t, 3, 8);
   const soil = (c.s === 'dig' || c.s === 'digin') && Math.sin(t * 6 + s.q * 4) > 0.5, th = Math.round(thrust * K);
