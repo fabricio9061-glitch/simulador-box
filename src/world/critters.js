@@ -14,8 +14,8 @@
 import { tinyStep, tinyText } from './tiny-birth.js';
 import { hatch, hatchStep, tendStep, onTended, lastDry, hatchText } from './hatching.js';
 import { waveRun } from './wave-mind.js';
-import { strandedWhaleText } from './whaling.js?v=569';
-import { isSnake } from '../data/snake-kinds.js?v=569';
+import { strandedWhaleText } from './whaling.js?v=570';
+import { isSnake } from '../data/snake-kinds.js?v=570';
 import { mouthTo, meatAt, pounceOn, toNest, bringStep } from './bite.js';
 import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
 import { chorus, chorusPull, frogSuitor, hearBuzz, sharkBoss, tally } from '../ai/wild-ethology.js';
@@ -24,7 +24,7 @@ import { fireRun } from './fire-life.js';
 import { lavaRun } from './lava-life.js';
 import { galeRun } from './tornado.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, hourOf, YEAR, YEAR_DAYS, PHASE_DAYS, phaseOf } from '../core/calendar.js?v=569';
+import { PD, hourOf, YEAR, YEAR_DAYS, PHASE_DAYS, phaseOf } from '../core/calendar.js?v=570';
 import { SPECIES } from '../data/species.js';
 import { floatText, burst } from '../core/fx.js';
 import { hash } from '../core/rng.js';
@@ -37,7 +37,7 @@ import { nearestWater, drinkableNear, fishCap } from './lakes.js';
 import { FIRST_LAND, B } from './biomes.js';
 import { keepSwallows, swallowStep, releaseSwallows, swallowText, swNests } from './swallows.js';
 import { broodStep } from './brood.js';
-import { hushCritters } from './lifeless.js?v=569';
+import { hushCritters } from './lifeless.js?v=570';
 import { newCritterState, countTrees, initCritters, lifeDay, batDay, batsOf, feedYoung, hungriestChick, newFrog, newShark, freeHome, raptor, frogRoom } from './critter-life.js';
 import { walker, critterSolid } from './solid.js';
 import { vultureStep, cliffHome, cliffPerch, VULTURE_DOING } from './vultures.js';
@@ -51,13 +51,13 @@ import { caimanStep, caimanDay, initCaimans, caimanInfo, releaseCaiman } from '.
 import { monkeyStep, monkeyDay, monkeyReact, monkeyScare, initMonkeys, monkeyInfo, troopsTick, newMonkey } from './monkeys.js';
 import { jungleBirdStep, jungleBirdDay, jungleBirdReact, initJungleBirds, releaseJungleBird, jungleBirdInfo, birdScare, isJungleBird } from './jungle-birds.js';
 import { seaOtterStep, seaOtterTick, seaOtterDay, seaOtterScare, initSeaOtters, releaseSeaOtter, seaOtterInfo } from './sea-otters.js';
-import { initOctopus, octopusStep, octopusDay, octopusScare, octopusInfo, releaseOctopus, inDen } from './octopus.js?v=569';
-import { coralStep, coralDay, coralBones, coralScare, initCorals, releaseCoral, coralInfo, isCoral } from './corals.js?v=569';
+import { initOctopus, octopusStep, octopusDay, octopusScare, octopusInfo, releaseOctopus, inDen } from './octopus.js?v=570';
+import { coralStep, coralDay, coralBones, coralScare, initCorals, releaseCoral, coralInfo, isCoral } from './corals.js?v=570';
 import { shellStep, shellDay, shellScare, initShells, releaseShell, shellInfo, isShell } from './shellfish.js';
 import { sealStep, sealDay, sealScare, initSeals, releaseSeal, sealInfo } from './seals.js';
 import { penguinStep, penguinDay, penguinNestTick, penguinScare, initPenguins, releasePenguin, penguinInfo } from './penguins.js';
 import { orcaTick, orcaDay, initOrcas, releaseOrca, orcaInfo } from './orcas.js';
-import { bergTick, bergDay, initBergs } from './icebergs.js?v=569';
+import { bergTick, bergDay, initBergs } from './icebergs.js?v=570';
 import { polarStep, polarDay, polarScare, initPolars, releasePolar, polarInfo } from './polar-bears.js';
 import { buriedBeetle, beetleAloft } from './beetles.js';
 import { chameleonStep, chameleonDay, chameleonReact, chameleonScare, initChameleons, releaseChameleon, chameleonInfo } from './chameleons.js';
@@ -69,7 +69,7 @@ import { slothStep, slothDay, slothScare, initSloths, releaseSloth, slothInfo } 
 import { piranhaTick, piranhaLake, PIRANHA } from './piranhas.js';
 import { MERO, LENGUADO } from './fish-ways.js';
 import { FISH_ID, FOODWEB, eats } from '../data/foodweb.js';
-import { bugMenu } from '../data/bug-menu.js?v=569';
+import { bugMenu } from '../data/bug-menu.js?v=570';
 import { kindsName } from '../ai/learning.js';
 import { drinkStep, drinkText } from './drinking.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
@@ -89,9 +89,11 @@ import { bond } from '../ai/relations.js';
 import { encounter, view, metRecently } from '../ai/rank.js';
 import { bodyPause, freeze } from '../ai/body.js';
 import { critterSwim } from './flood.js';
-import { tempted, sharkBoat, boatText } from './shark-boat.js?v=569';
-import { iceExitStep, iceExitDoing } from './ice-exit.js?v=569';
+import { tempted, sharkBoat, boatText } from './shark-boat.js?v=570';
+import { iceExitStep, iceExitDoing } from './ice-exit.js?v=570';
 import { critterOut, landedOn } from './anywhere.js';
+import { frenzyStep, hooks } from './frenzy.js';
+import { calmOf, FED, madOf } from './mad.js';
 import { eatAlgae, algaeOf } from './algae.js';
 import { taste, ate, mealFrac, idOf } from '../ai/diet.js';
 import { armedOf, strikeBack } from './armed.js';
@@ -288,6 +290,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
   if (cs.flocks.some(f => f.done)) cs.flocks = cs.flocks.filter(f => !f.done);
   const from = [];                                                       // dónde estaba cada una antes de su paso (para que no atraviese nada)
   for (const c of list) if (walker(c) && !c.aloft) from.push(c, c.x, c.y);
+  hooks.flee = (c, o, t) => escaped(grid, rng, c, o, t);                // cómo se escapa cada uno del que está fuera de sí
   let turn = 0;
   for (const c of list) {
     if (!(++turn & 7)) yield;
@@ -301,6 +304,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
     if (lavaRun(grid, c, tick)) continue;                               // ¡lava!, o quedó parado sobre el cono del volcán: se va
     if (fireRun(grid, c, tick)) continue;                               // ¡fuego! deja todo y se aleja de las llamas
     if (galeRun(grid, c, tick)) continue;                               // un tornado, o el rayo que cayó al lado (tornado.js)
+    if (c.mad && frenzyStep(w, grid, rng, c, tick)) continue;            // fuera de sí: se le tira a todo (frenzy.js)
     if (spoilStep(w, grid, rng, c, tick)) continue;                     // frente a otro por la comida, o esperando las sobras (ai/spoils.js)
     if (temperStep(w, grid, rng, c, tick)) continue;                    // le hace frente a uno que se arrimó a su cría (ai/temper.js)
     if (c.nb && bornStep(c, tick)) continue;                             // está naciendo (critter-birth.js)
@@ -1685,7 +1689,7 @@ function reactions(w, grid, rng, list, tick, env) {
     const b = w.get(e, 'Brain');
     if (b?.inside || b?.inDen) continue;
     const p = w.get(e, 'Position'), sp = SPECIES[w.get(e, 'Species').id];
-    add({ x: p.x, y: p.y, e, id: w.get(e, 'Species').id, kind: w.has(e, 'Person') ? 'person' : sp?.diet === 'meat' ? 'hunter' : 'grazer', asleep: !!b?.asleep });
+    add({ x: p.x, y: p.y, e, id: w.get(e, 'Species').id, kind: madOf(b, tick) ? 'hunter' : w.has(e, 'Person') ? 'person' : sp?.diet === 'meat' && !(calmOf(b, tick) && w.get(e, 'Needs')?.hunger >= FED) ? 'hunter' : 'grazer', asleep: !!b?.asleep });
   }
   for (const e of w.query('Position', 'Boat')) { const p = w.get(e, 'Position'); add({ x: p.x, y: p.y, e, kind: 'boat' }); }
   if (!near.size) return;
@@ -1846,6 +1850,7 @@ function hearAlarms(grid, rng, list, tick) {
 }
 // Se le escapó a un cazador (el águila que erró la picada, el tiburón): cada uno huye a su manera.
 function escaped(grid, rng, c, from, tick, fright = 0.6) {
+  if (madOf(c, tick)) return;                                          // fuera de sí no le teme a nada
   if (from.k && fright >= 0.5) attacked(c, from.x, from.y, tick, from.k); else scared(c, from.x, from.y, tick, from.k ?? null, fright);   // si fue un ataque de verdad, aprende
   if (c.k === 'duck') { if (!c.young && c.s !== 'under') flee(grid, rng, c, from, tick); }   // el patito se queda pegado a la madre; el zambullido sigue abajo
   else if (c.k === 'crab') { c.s = 'home'; c.v = 0.06; c.prey = null; }      // corre de costado a su cueva
@@ -1918,7 +1923,7 @@ export function critterNear(grid, x, y, r = 0.8) {
   return best;
 }
 export function critterInfo(grid, best) {
-  const html = infoText(grid, best), now = html && (laborText(best, grid.tickNow ?? 0) ?? hatchText(best, grid.tickNow ?? 0) ?? tinyText(best, grid.tickNow ?? 0) ?? iceExitDoing(best) ?? spoilsDoing(best) ?? temperDoing(best));     // peleando por la comida o esperando las sobras: eso va primero
+  const html = infoText(grid, best), now = html && (madOf(best, grid.tickNow ?? 0) ? 'fuera de sí: se le tira a todo lo que ve' : best.mad?.o ? 'se le pasó: vuelve adonde estaba, sin entender qué pasó' : null) || html && (laborText(best, grid.tickNow ?? 0) ?? hatchText(best, grid.tickNow ?? 0) ?? tinyText(best, grid.tickNow ?? 0) ?? iceExitDoing(best) ?? spoilsDoing(best) ?? temperDoing(best));     // peleando por la comida o esperando las sobras: eso va primero
   return now ? html.replace(/(<\/strong>)[^·]*/, `$1${now} `) : html;
 }
 function infoText(grid, best) {
@@ -2732,7 +2737,7 @@ function sharkStep(grid, rng, o, tick, cs) {
       const q = Math.hypot(mate.x - o.x, mate.y - o.y) > 2.5 ? waterNear(grid, L, mate.x + (rng() - 0.5) * 2, mate.y + (rng() - 0.5) * 2, 4, rng) : null;
       if (q) { o.tx = q[0]; o.ty = q[1]; o.t = 120; o.court = mate.uid ?? true; }
       else if (Math.hypot(mate.x - o.x, mate.y - o.y) <= 2.5) { o.met = tick; if (o.sex === 'M') say(grid, 'sharkmate', tick, 2400, o.x, o.y - 0.8, 'Dos tiburones nadan juntos: es la época de cría', '#cfe8ff'); }
-    } else if ((o.vf ?? 1) < (o.young ? 0.92 : 0.85)) {                       // con hambre (la cría come seguido), va por los peces de verdad: los busca y se lanza
+    } else if ((o.vf ?? 1) < (calmOf(o, tick) ? FED : o.young ? 0.92 : 0.85)) {                       // con hambre (la cría come seguido), va por los peces de verdad: los busca y se lanza
       const body = grid.critters.find(b => b.k === 'stranded' && b.what === 'whale' && b.dead && !b.gone && !b.bones && (b.meat ?? 0) > 3 && Math.hypot(b.x - o.x, b.y - o.y) < 80);   // (la sangre en el agua se huele de lejísimos)
       const at = body ? biteSpot(grid, body) : null;
       if (at && swimClear(grid, o.x, o.y, at[0], at[1])) { o.s = 'scav'; o._body = body; o._at = at; o.t = 900; o.tx = at[0]; o.ty = at[1]; return; }
@@ -2747,6 +2752,7 @@ function sharkStep(grid, rng, o, tick, cs) {
     }
   }
   if (tick - o.fedAt < TICKS_PER_DAY * 0.8 && (o.vf ?? 1) > 0.5) return;   // lleno: no caza
+  if (calmOf(o, tick) && (o.vf ?? 1) >= FED) return;                    // en paz: solo por hambre
   if (rng() >= ((o.vf ?? 1) < 0.4 ? 0.08 : 0.02)) return;               // ¿se larga a atacar ahora? (las mismas chances de siempre); recién ahí elige a quién
   // Todo lo que entra al mar: patos, tortugas, y cualquiera que nade (una persona, un ciervo, un mono que cayó al agua).
   let ducks = 0, best = null, bd = 9;
