@@ -7,13 +7,14 @@ import { hash } from '../core/rng.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { onRock } from '../world/ground.js';
 import { burrowLook } from '../world/warren.js';
-import { TILE } from './terrain-render.js?v=570';
+import { FALL_DAYS } from '../world/crab-hole.js';
+import { TILE } from './terrain-render.js?v=571';
 import { vnoise, lerpArr } from './noise.js';
 import { bedOf, fullness, lineOf, seedOf } from '../world/brook.js';
 import { ORE, ORE_HITS } from '../world/ores.js';
 import { isTermite } from '../world/savanna.js';
-import { craterAge } from '../world/bombs.js?v=570';
-import { crackAge, canCrack } from '../world/quake.js?v=570';
+import { craterAge } from '../world/bombs.js?v=571';
+import { crackAge, canCrack } from '../world/quake.js?v=571';
 
 const G = 8;                                               // puntos por casilla (GX de ground.js)
 export const M = { NONE: 0, EARTH: 1, WET: 2, HOLE: 3, STRAW: 4, ROOT: 5, BONE: 6, DIRT: 7, TRAIL: 8, STONE: 9, PEBBLE: 10, TURF: 11,
@@ -117,8 +118,9 @@ function cache({ cx, foot, rx, ry, own, tracks, sd }) {
     if (tracks && v < -ry && v > -14) { const a = Math.abs(u + Math.sin(v / 5) * 1.5), q = ((v % 3) + 3) % 3; if ((a > 1.7 && a < 3.4 && q < 1.6) || a < 0.6) out.lift = -1.1; }
   };
 }
+const seqs = new WeakMap(); let seqN = 0; const idOf = c => seqs.get(c) ?? (seqs.set(c, ++seqN), seqN);   // la cueva sabe de quién es: el agua que tiene adentro la lee nests.js
 // La cueva del cangrejo es más chica que el grano del suelo (un hoyo salía cuadrado): la pinta entera nests.js, con grano más fino.
-const crabHole = ({ cx, foot }) => (X, Y) => { out.body = ((X + 0.5 - cx) / 2.6) ** 2 + ((foot - Y - 0.5) / 1.8) ** 2 < 1; };
+const crabHole = ({ cx, foot, crab }) => (X, Y) => { out.body = ((X + 0.5 - cx) / (crab ? 1.9 : 2.6)) ** 2 + ((foot - Y - 0.5) / (crab ? 1.5 : 1.8)) ** 2 < 1; };
 // Un nido de pasto: acá solo queda el lugar pisado, con el pasto aplastado y algo de tierra. Las briznas las pone nests.js.
 function bed({ cx, foot, rx, ry, sd }) {
   return (X, Y) => {
@@ -262,7 +264,7 @@ export function fieldPatch(grid, tiles, up = 0) {
 // ---- qué hay en el suelo de este mundo ----
 // Dónde pisa cada piedra, apenas corrida de su casilla (world/solid.js y ores.js usan el mismo corrimiento).
 export const oreFoot = (x, y, s) => ({ cx: x * G + 4 + Math.round((hash(x, y, s + 78) - 0.5) * 6) / 2, foot: y * G + 7 + Math.round((hash(x, y, s + 80) - 0.5) * 7) / 2 });
-const NESTY = c => (c.k === 'caiman' && c.nest && (!c.nest.done || c.nest.open)) || (c.k === 'duck' && (c.eggs > 0 || c.tend) && c.nx != null) || (c.k === 'crab' && c.home != null) || (c.k === 'scorpion' && (c.home ?? c.site) != null && (c.home != null || c.dug > 0.1));
+const NESTY = c => (c.k === 'caiman' && c.nest && (!c.nest.done || c.nest.open)) || (c.k === 'duck' && (c.eggs > 0 || c.tend) && c.nx != null) || (c.k === 'crab' && c.home != null && !c.ruin) || (c.k === 'scorpion' && (c.home ?? c.site) != null && (c.home != null || c.dug > 0.1));
 export function gather(grid, tick) {
   const list = [], W = grid.w;
   const add = (key, sig, make, p, [l, r, up, down]) => list.push({ key, sig: `${sig}|${p.cx}|${p.foot}`, make, p, x0: Math.floor(p.cx - l), x1: Math.ceil(p.cx + r), y0: Math.floor(p.foot - up), y1: Math.ceil(p.foot + down) });
@@ -336,9 +338,13 @@ export function gather(grid, tick) {
   const cs = grid.critterState;
   for (const n of cs?.tortNests ?? []) add(`tor${n.x},${n.y}`, '', cache, { cx: n.x * G, foot: n.y * G, rx: 3.4, ry: 1.9, sd: seed(n.x, n.y) }, [6, 6, 4, 4]);
   for (const n of cs?.turtleNests ?? []) add(`tur${n.x},${n.y}`, '', cache, { cx: n.x * G, foot: n.y * G, rx: 4.6, ry: 2.6, own: true, tracks: true, sd: seed(n.x, n.y) }, [8, 8, 5, 15]);
+  for (const f of cs?.crabFalls ?? []) {                              // la cueva de cangrejo que tiró abajo el agua: queda la hoyita, que se va borrando
+    const old = Math.floor((tick - f.at) / TICKS_PER_DAY * 4), x = f.i % W, y = (f.i / W) | 0; if (old >= FALL_DAYS * 4 || old < 0) continue;
+    add(`caf${f.i}`, `${old}`, nothing, { crab: true, fall: old / (FALL_DAYS * 4), kid: f.kid, cx: x * G + 4, foot: y * G + 5, sd: seed(x, y) }, [5, 5, 4, 4]);
+  }
   for (const c of grid.critters ?? []) {
     if (c.gone || !NESTY(c)) continue;
-    if (c.k === 'crab') { const x = c.home % W, y = (c.home / W) | 0, wet = i => !!grid.lakeWet?.[i]; add(`cra${c.home}`, c.plug ? 1 : 0, crabHole, { crab: true, side: wet(c.home + 1) || wet(c.home + 1 + W) ? -1 : wet(c.home - 1) || wet(c.home - 1 + W) ? 1 : 0, plug: !!c.plug, cx: x * G + 4, foot: y * G + 5, sd: seed(x, y) }, [5, 5, 4, 4]); }
+    if (c.k === 'crab') { const x = c.home % W, y = (c.home / W) | 0, wet = i => !!grid.lakeWet?.[i]; const worn = (c.dmg ?? 0) > 0.66 ? 2 : (c.dmg ?? 0) > 0.25 ? 1 : 0; add(`cra${c.home}`, `${c.plug ? 1 : 0}${worn}${c.young ? 'j' : ''}|${idOf(c)}`, crabHole, { crab: true, o: c, worn, kid: !!c.young, side: wet(c.home + 1) || wet(c.home + 1 + W) ? -1 : wet(c.home - 1) || wet(c.home - 1 + W) ? 1 : 0, plug: !!c.plug, cx: x * G + 4, foot: y * G + 5, sd: seed(x, y) }, [5, 5, 4, 4]); }
     else if (c.k === 'scorpion') { const i = c.home ?? c.site, x = i % W, y = (i / W) | 0, st = c.home != null ? 3 : Math.floor(c.dug * 3); add(`sco${i}`, `${st}${c.young ? 'j' : ''}`, crabHole, { sting: true, st, kid: !!c.young, cx: x * G + 4, foot: y * G + 5, sd: seed(x, y) }, [5, 5, 4, 4]); }
     else if (c.k === 'duck') add(`duc${c.nx},${c.ny}`, '', bed, { nest: true, cx: c.nx * G, foot: c.ny * G - 1, rx: 4.4, ry: 3, sd: seed(c.nx, c.ny) }, [8, 8, 6, 6]);
     else add(`cai${c.nest.x},${c.nest.y}`, '', bed, { nest: true, cx: c.nest.x * G, foot: c.nest.y * G - 1, rx: 6, ry: 4, heap: true, sd: seed(c.nest.x, c.nest.y) }, [10, 10, 8, 8]);

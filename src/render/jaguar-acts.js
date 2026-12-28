@@ -2,7 +2,7 @@
 // garganta como el león, muerde el cráneo o la nuca (ielc.libguides.com/sdzg/factsheets/jaguar). Con qué pega lo decide ai/fight-moves.js y queda en c.spo:
 //   snarl: agazapado, las orejas aplastadas, los dientes a la vista y la cola a latigazos · swat: el manotazo · crunch: entra, muerde el cuello y sacude.
 //   clinch: los dos parados, agarrados con las manos · cazando, spring: el salto · skull: encima de la presa, los colmillos en la nuca.
-import { boutAt } from './fight-acts.js?v=570';
+import { boutAt } from './fight-acts.js?v=571';
 
 export const nowTick = o => (o?.tick ?? 0) + (o?.alpha ?? 0);
 // Dónde está el otro, en puntos de este dibujo (o.size: critter-rig.js).
