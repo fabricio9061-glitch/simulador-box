@@ -2529,8 +2529,8 @@ const LAIR_CARD = {
 };
 function lairCard(b) {
   const [title, what, about] = LAIR_CARD[b.kind], F = lairFolk(grid, b), o = b.o, digging = b.kind === 'scorpion' && o.home == null;
-  return withTiles({ img: birdPic(b.kind), title, act: digging ? 'La está cavando' : `${homeCount(F, what)}${o.plug ? ' · tapada con arena' : ''}`, body: `<p>${about}</p>${b.kind === 'crab' ? '<p>Cuando calienta el sol tapa la boca con arena para que no se seque, y la abre a la tarde.</p>' : ''}` },
-    [res('pals', 'Viven acá', null, '#8fd45f', F.n, 'cuántos tienen acá su casa, los de adentro y los que salieron.'), digging ? res('dig', 'Cavada', Math.min(1, o.dug ?? 0), '#c89a5a', null, 'cuánto le falta para estar terminada.') : null], [livesSec(F, what)]);
+  return withTiles({ img: birdPic(b.kind), title, act: digging ? 'La está cavando' : `${homeCount(F, what)}${b.kind !== 'crab' ? '' : o.s === 'mend' ? ' · la está arreglando' : o.seal ? ' · tapada para que no entre agua' : o.plug ? ' · tapada con arena' : (o.flood ?? 0) > 0.5 ? ' · se está inundando' : ''}`, body: `<p>${about}</p>${b.kind === 'crab' ? '<p>Cuando calienta el sol tapa la boca con arena para que no se seque, y la abre a la tarde. Si le entra mucha agua, del mar o de la lluvia, las paredes se aflojan y se derrumba.</p>' : ''}` },
+    [res('pals', 'Viven acá', null, '#8fd45f', F.n, 'cuántos tienen acá su casa, los de adentro y los que salieron.'), digging ? res('dig', 'Cavada', Math.min(1, o.dug ?? 0), '#c89a5a', null, 'cuánto le falta para estar terminada.') : null, ...(b.kind === 'crab' ? [res('water', 'Agua adentro', o.flood ?? 0, '#58aab0', null, 'cuánta agua le entró. Casi llena, la arena se ablanda.', undefined, (o.flood ?? 0) > 0.5), res('dig', 'Paredes', 1 - (o.dmg ?? 0), '#c89a5a', null, 'qué tan firmes están. Si llegan a cero, la cueva se derrumba.', undefined, (o.dmg ?? 0) > 0.6)] : [])], [livesSec(F, what)]);
 }
 function clutchCard(t) {
   const o = t.o, now = clock.tick, days = at => { const d = (at - now) / TICKS_PER_DAY; return d <= 0 ? 'ya están naciendo' : d < 1 ? 'nacen en menos de un día' : `nacen en unos ${Math.round(d)} días`; };

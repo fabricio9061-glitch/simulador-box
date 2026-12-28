@@ -27,7 +27,7 @@ Este archivo es para la IA (o la persona) que siga el proyecto sin haber visto l
 3. Antes de subir, volvé a traer `main` y tomá el número de versión siguiente al que haya ahí. Si `main` ya cambió de número, poné primero en tu rama el mismo que tiene `main` (en todos los `?v=`), subí ese cambio a un commit y recién ahí uní: si no, chocan cientos de archivos por el número. Después pasá todo al siguiente.
 4. Cambiá el número en los tres lugares: `VERSION` en `src/main.js`, `src/main.js?v=N` en `index.html` y el `?v=N` de cada módulo que cambió y que `main.js` importa con versión (GitHub Pages guarda los módulos unos 10 minutos y mezcla los viejos con los nuevos).
    **`SAVE_FORMAT`, en `src/core/save.js`, no se toca nunca al numerar:** es el formato de las partidas guardadas, no la versión. Cambiarlo dejó a todos sin poder abrir sus mundos (v489 y v535). Si cambiaste cómo se guarda, corré `node herramientas/partidas-viejas.mjs` con una versión anterior.
-5. Corré `node herramientas/revisar.mjs` (abre el juego entero y avisa de errores) y **mirá las capturas de cerca**. Si tocaste la simulación, medí 6 días en una sola isla (lo pidió el dueño para no demorar).
+5. Corré `node herramientas/revisar.mjs` (abre el juego entero y avisa de errores) y **mirá las capturas de cerca**. Si tocaste la simulación, medí 6 días en una sola isla (28 dic).
 6. Actualizá el registro (abajo), abrí el pull request y fusionalo. El dueño dejó dicho "siempre subilo": no hace falta preguntarle por cada versión terminada. Preguntá solo antes de algo que no se pueda deshacer o que cambie el rumbo del juego.
 7. Contale el resultado en español, corto y sin tecnicismos, con una captura. Decí qué no pudiste probar.
 
