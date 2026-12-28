@@ -1,15 +1,15 @@
 // Menús del juego: el principal (al abrir), el de pausa (engranaje o Esc), mundo nuevo, mis mundos y opciones.
 // Este módulo solo dibuja y avisa; lo que pasa con la partida lo hace main.js con lo que recibe en `ui`.
-import { iconURL } from './icons.js?v=505';
-import { LANGS, langNow } from '../core/lang.js?v=505';
-import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=505';
-import { ON_BIG } from './annals.js?v=505';
-import { dayText } from '../core/calendar.js?v=505';
-import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress } from '../core/achievements.js?v=505';
-import { medal } from './medals.js?v=505';
-import { list, get, newest, nameFor } from '../core/worlds.js?v=505';
-import { makeIsland, floodIsland, drawIsland } from './island-map.js?v=505';
-import { startPic, PIC_W, PIC_H } from './start-pics.js?v=505';
+import { iconURL } from './icons.js?v=506';
+import { LANGS, langNow } from '../core/lang.js?v=506';
+import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=506';
+import { ON_BIG } from './annals.js?v=506';
+import { dayText } from '../core/calendar.js?v=506';
+import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress, old } from '../core/achievements.js?v=506';
+import { medal } from './medals.js?v=506';
+import { list, get, newest, nameFor } from '../core/worlds.js?v=506';
+import { makeIsland, floodIsland, drawIsland } from './island-map.js?v=506';
+import { startPic, PIC_W, PIC_H } from './start-pics.js?v=506';
 
 const TOUCH = matchMedia('(pointer:coarse)');
 const FULL = matchMedia('(max-width:700px),(max-height:520px)');              // en el celular los menús ocupan la pantalla entera
@@ -82,15 +82,16 @@ export function buildMenu(el, ui) {
     },
     feats() {
       const bar = (n, of) => `<span class="mbar"><i style="width:${Math.round(n / of * 100)}%"></i></span>`;
+      const was = old();                                               // los que ganó y ya no están en la lista (RETIRED)
       const one = a => {
         const g = feats.got[a.id], hidden = a.group === 'secret' && !g, n = progress(a);
         const foot = g ? `<em>${esc(g.world)}${g.world ? ' · ' : ''}${dayText(g.day).toLowerCase()}</em>` : a.goal ? `${bar(n, a.goal)}<em>${n} de ${a.goal}</em>` : '';
-        return `<li class="${g ? 'won' : ''}"><img src="${medal(a, !!g)}" alt=""><div><b>${hidden ? 'Secreto' : a.name}</b><p>${hidden ? 'Se descubre cuando pasa' : a.text}</p>${foot ? `<div class="mfoot">${foot}</div>` : ''}</div></li>`;
+        return `<li class="${g ? 'won' : ''}"><img src="${medal(a, !!g)}" alt=""><div><b>${hidden ? 'Secreto' : a.name}</b><p>${hidden ? 'Se descubre cuando lo hacés' : a.text}</p>${foot ? `<div class="mfoot">${foot}</div>` : ''}</div></li>`;
       };
       return card('Logros', `<div class="mall"><b>${count()} de ${total}</b>${bar(count(), total)}</div>${FEAT_GROUPS.map(([id, name]) => {
         const all = FEATS.filter(a => a.group === id);
         return `<h3 class="msub">${name} <small>${all.filter(a => has(a.id)).length} de ${all.length}</small></h3><ul class="mfeats">${all.map(one).join('')}</ul>`;
-      }).join('')}`, '', 'wide');
+      }).join('')}${was.length ? `<h3 class="msub">Los de antes <small>${was.length}</small></h3><p class="mnote">Se ganaban solos con el tiempo. Ya no se pueden ganar, pero estos son tuyos</p><ul class="mfeats">${was.map(one).join('')}</ul>` : ''}`, '', 'wide');
     },
     options() {
       const s = settings, inGame = base === 'pause', w = ui.current();

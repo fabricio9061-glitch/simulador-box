@@ -15,10 +15,10 @@ import { LAVA_COOL, BASALT_DAYS, lavaAt } from './volcano.js';
 import { drink } from './lakes.js';
 import { tileAt, wetAt } from './anywhere.js';
 import { isleAt } from './ice-isle.js';
-import { meltBerg } from './ice-break.js?v=505';
+import { meltBerg } from './ice-break.js?v=506';
 import { scared, die } from './critter-mind.js';
 import { singe } from './sear.js';
-import { scour } from './bombs.js?v=505';
+import { scour } from './bombs.js?v=506';
 
 export const FALL = { fire: 16, lava: 14, water: 10 }, LAST = { fire: 1, lava: 54, water: 110 };   // cuánto tarda en llegar y cuánto dura
 export const WET_R = 2.7, DRY_OUT = 420;                                  // hasta dónde moja, y cuánto tarda en secarse el suelo
@@ -32,19 +32,20 @@ export function pour(grid, k, x, y, tick, rng = Math.random) {
   list.push({ k, x, y, born: tick, from, until, wetEnd: k === 'water' ? until + DRY_OUT : until, seed: Math.floor(rng() * 9999) });
   if (list.length > MAX) list.shift();
 }
-// Un paso. Devuelve { news, destroyed, land } si pasó algo que contar. land: asomó tierra nueva.
+// Un paso. Devuelve { news, destroyed, land, doused, saved, tempered } si hay algún chorro. land: asomó tierra nueva. Lo que hizo el agua:
+// doused, casillas apagadas; saved, seres que se quemaban y apagó; tempered, casillas de lava templadas.
 export function poursTick(w, grid, rng, tick, sea) {
   const list = grid.pours;
   if (!list?.length) return null;
-  const res = { news: [], destroyed: false, land: false };
+  const res = { news: [], destroyed: false, land: false, doused: 0, saved: 0, tempered: 0 };
   for (const p of list) {
     if (tick < p.from || tick >= p.until) continue;
     if (p.k === 'fire') kindle(w, grid, p, tick);
     else if (p.k === 'lava' && (tick - p.from) % 6 === 0) melt(w, grid, p, tick, sea, res);
-    else if (p.k === 'water' && (tick - p.from) % 10 === 0) soak(w, grid, p, rng, tick);
+    else if (p.k === 'water' && (tick - p.from) % 10 === 0) soak(w, grid, p, rng, tick, res);
   }
   if (list.some(p => tick >= p.wetEnd)) grid.pours = list.filter(p => tick < p.wetEnd);
-  return res.news.length || res.destroyed || res.land ? res : null;
+  return res;
 }
 const around = (grid, x, y, R, f) => {
   for (let ty = Math.floor(y - R); ty <= y + R; ty++) for (let tx = Math.floor(x - R); tx <= x + R; tx++) if (grid.inside(tx, ty)) { const d = Math.hypot(tx + 0.5 - x, ty + 0.5 - y); if (d <= R) f(ty * grid.w + tx, d, tx, ty); }
@@ -109,15 +110,15 @@ function harden(grid, p, mid, tick, sea, res) {
 }
 
 // ---- agua ----
-function soak(w, grid, p, rng, tick) {
+function soak(w, grid, p, rng, tick, res) {
   const lakes = new Map();
   around(grid, p.x, p.y, WET_R, i => {
     const L = grid.lakes?.[grid.lakeId?.[i] ?? -1]; if (L && !L.sea) lakes.set(L, (lakes.get(L) ?? 0) + 1);
     if (grid.fire?.[i]) {                                                  // apagado antes de consumirse: queda chamuscado, como cuando lo apaga la gente
       grid.fire[i] = Math.max(0, grid.fire[i] - 90); burst(i % grid.w + 0.5, ((i / grid.w) | 0) + 0.3, 'steam');
-      if (!grid.fire[i]) grid.burnt[i] = Math.max(grid.burnt[i], 25);
+      if (!grid.fire[i]) { grid.burnt[i] = Math.max(grid.burnt[i], 25); res.doused++; }
     }
-    if (lavaAt(grid, i)) { grid.quench[i] = 1; grid.lavaHeat[i] = Math.min(grid.lavaHeat[i], 30); if (rng() < 0.5) burst(i % grid.w + 0.5, ((i / grid.w) | 0) + 0.5, 'steam'); }
+    if (lavaAt(grid, i)) { if (!grid.quench[i]) res.tempered++; grid.quench[i] = 1; grid.lavaHeat[i] = Math.min(grid.lavaHeat[i], 30); if (rng() < 0.5) burst(i % grid.w + 0.5, ((i / grid.w) | 0) + 0.5, 'steam'); }
     if (wetAt(grid, i)) return;
     if (grid.ash?.[i]) { grid.ash[i] = Math.max(0, grid.ash[i] - 8); if (!grid.ash[i]) grid.fertile[i] = 40; }
     if (grid.burnt?.[i] && !grid.fire?.[i]) grid.burnt[i] = Math.max(0, grid.burnt[i] - 1);
@@ -126,6 +127,6 @@ function soak(w, grid, p, rng, tick) {
   });
   for (const [L, n] of lakes) if (L.level < 100) { const add = Math.min(100 - L.level, n / L.size * 9); drink(grid, L, -add * L.size * 0.8); }   // un trago al revés: el lago sube
   const near = q => Math.hypot(q.x - p.x, q.y - p.y) < WET_R;
-  for (const e of [...w.query('OnFire', 'Position')]) if (near(w.get(e, 'Position'))) { w.remove(e, 'OnFire'); const H = w.get(e, 'Health'); if (H) H.aflame = 0; }
-  for (const c of grid.critters ?? []) if (!c.gone && c.aflame > tick && near(c)) c.aflame = 0;
+  for (const e of [...w.query('OnFire', 'Position')]) if (near(w.get(e, 'Position'))) { w.remove(e, 'OnFire'); res.saved++; const H = w.get(e, 'Health'); if (H) H.aflame = 0; }
+  for (const c of grid.critters ?? []) if (!c.gone && c.aflame > tick && near(c)) { c.aflame = 0; res.saved++; }
 }
