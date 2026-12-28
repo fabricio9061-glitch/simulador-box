@@ -32,6 +32,7 @@ import { orderScores, ordersThought, ordersText } from '../world/orders.js?v=575
 import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=575';
 import { bowScores, bowThought } from './jobs/bow-jobs.js?v=575';
 import { settleScore } from './jobs/settle-jobs.js';
+import { botherThought } from '../world/in-the-way.js?v=575';
 import { fillThought, fillText } from './jobs/fill-jobs.js';
 import { farewellThought } from '../world/farewell.js';
 import { quitThought } from '../world/give-up.js?v=575';
@@ -213,7 +214,7 @@ export function humanThought(w, e, tick, fem) {
   const tg = togetherThought(w, e, tick); if (tg) return tg;
   const y = b.yielded;
   if (y && tick - y.at < 1200) return y.to != null && w.has(y.to, 'Person') ? `Bajé las armas y ${who(y.to)} me dejó ir. Quiero volver a casa.` : 'Bajé las armas: no quiero morir acá.';
-  const ft = fillThought(w, e, tick) || toolThought(w, e) || coalThought(w, e) || whaleThought(w, e) || iceThought(w, e) || fishThought(w, e, tick); if (ft) return ft;
+  const ft = fillThought(w, e, tick) || botherThought(w, e, tick) || toolThought(w, e) || coalThought(w, e) || whaleThought(w, e) || iceThought(w, e) || fishThought(w, e, tick); if (ft) return ft;
   if (H?.comfortedBy != null && tick - (H.comfortedAt ?? -1e9) < 200) return `${who(H.comfortedBy)} se quedó conmigo: me siento menos sol${fem ? 'a' : 'o'}.`;
   if (j && FOOD_JOBS[j.type]) {
     const best = bestYield(b);

@@ -117,7 +117,7 @@ const raided = (b, tick) => (b.raid?.until ?? 0) > tick;
 export function note(b, tick, txt) { (b.log ??= []).unshift({ t: tick, txt }); if (b.log.length > 5) b.log.length = 5; }
 // Una madriguera vieja (de una partida anterior) se completa con lo nuevo.
 function fix(grid, b) {
-  if (b.id == null) b.id = grid.burrowSeq = (grid.burrowSeq ?? 0) + 1;
+  if (b.id == null) b.id = nextBurrow(grid);
   b.sp ??= 'rabbit'; b.prog ??= 1; b.larder ??= {}; b.rooms ??= 0; b.dmg ??= 0;
   b.used ??= grid.tickNow ?? 0;
 }
@@ -133,6 +133,8 @@ const near = (ctx, e, b, r = 1.5) => { const p = ctx.w.get(e, 'Position'); retur
 
 // ---------------- quiénes viven en cada una (se cuenta una vez por tick) ----------------
 let who = { tick: -1, w: null, m: new Map() };
+// El número de una madriguera nueva. burrowSeq no se guarda con la partida: al abrirla empezaba de 1 y repetía el de otra que ya estaba.
+export const nextBurrow = grid => (grid.burrowSeq = (grid.burrows ?? []).reduce((m, o) => Math.max(m, o.id ?? 0), grid.burrowSeq ?? 0) + 1);
 export function residents(w, id, tick) {
   if (who.tick !== tick || who.w !== w) {
     const m = new Map(), nurse = new Map();
@@ -198,12 +200,16 @@ export function siteScore(grid, w, e, x, y, sp, tick = 0) {
   return s;
 }
 const evictedFrom = (b, tick) => (b.evicted && tick - b.evicted.at < 6 * TPD ? b.evicted : null);
-const evictGap = (w, e) => 15 - 6 * mindOf(w, e).bold;                   // el atrevido se queda más cerca
+// Cuánto se aleja del lugar que le taparon. El ratón se muda cerca (vive en unas pocas casillas); los demás, bien lejos, y el atrevido menos.
+// El conejo cabeza dura vuelve una vez a abrir la misma boca, como los de verdad cuando la tierra quedó floja.
+const reopens = (w, e) => w.get(e, 'Species').id === 'rabbit' && !w.get(e, 'Brain').stubborn && mindOf(w, e).bold > 0.62;
+const evictGap = (w, e) => (reopens(w, e) ? 0 : w.get(e, 'Species').id === 'mouse' ? 8 - 3 * mindOf(w, e).bold : 15 - 6 * mindOf(w, e).bold);
 const farmNear = (grid, x, y) => { for (let dy = -6; dy <= 6; dy += 2) for (let dx = -6; dx <= 6; dx += 2) if (grid.inside(x + dx, y + dy) && grid.farm?.[(y + dy) * grid.w + x + dx]) return true; return false; };
 function pickSite(ctx, e, sp) {
   const { w, grid, rng } = ctx, p = w.get(e, 'Position'), b = w.get(e, 'Brain');
   const away = b.moveOut ? burrowById(grid, b.moveOut) : null;           // se muda: lejos de la que asaltaron
   const ev = evictedFrom(b, ctx.tick), gap = ev ? evictGap(w, e) : 0;     // la gente le tapó la suya: bien lejos de ahí y de los campos
+  if (ev && !gap) for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) if (siteScore(grid, w, e, ev.x + dx, ev.y + dy, sp, ctx.tick) >= 0) return [ev.x + dx, ev.y + dy];
   const [cx, cy] = away || ev ? [p.x, p.y] : b.home ?? [p.x, p.y];
   let best = null, bs = 0.2;
   for (let k = 0; k < (ev ? 90 : 40); k++) {
@@ -235,7 +241,7 @@ export const homeFits = (grid, x, y, sp = 'meerkat') => { const i = y * grid.w +
   for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (!grid.inside(x + dx, y + dy) || !grid.passable(x + dx, y + dy, false)) return false;
   return !(grid.anthills ?? []).some(a => Math.hypot(a.x - x, a.y - y) < 2) && !list(grid).some(o => Math.hypot(o.x - x, o.y - y) < 5); };
 export function foundWarren(grid, sp, x, y, tick) {
-  const id = grid.burrowSeq = (grid.burrowSeq ?? 0) + 1, o = { id, x, y, sp, name: NAMES[(id * 7) % NAMES.length], prog: 1, rooms: 0, dmg: 0, larder: {}, owner: null, dug: tick, used: tick, log: [] };
+  const id = nextBurrow(grid), o = { id, x, y, sp, name: NAMES[(id * 7) % NAMES.length], prog: 1, rooms: 0, dmg: 0, larder: {}, owner: null, dug: tick, used: tick, log: [] };
   list(grid).push(o); return o;
 }
 
@@ -491,11 +497,14 @@ export const WARREN_JOBS = {
       if (!o) {                                                          // primer palazo: ya queda el raspón
         const [x, y] = tileOf(w.get(e, 'Position'));
         if (siteScore(grid, w, e, x, y, id, tick) < 0) return 'FAIL';
-        const l = list(grid), seq = grid.burrowSeq = (grid.burrowSeq ?? 0) + 1;
+        const l = list(grid), seq = nextBurrow(grid);
         o = { id: seq, x, y, sp: id, name: NAMES[(seq * 7) % NAMES.length], prog: 0, rooms: 0, dmg: 0, larder: {}, owner: e, dug: tick, used: tick, log: [] };
         l.push(o); job.id = o.id;
         if (b.moveOut) { note(o, tick, `${aName(e, w)} se mudó acá ${b.moveWhy ?? 'después de que le asaltaran la otra'}`); b.moveOut = null; b.moveWhy = null; }
-        if (b.evicted) { note(o, tick, `${aName(e, w)} vino a cavar acá después de que la gente le tapara la otra`); b.home = [x, y]; b.evicted = null; (grid.eth ??= {}).cavaDeNuevo = (grid.eth.cavaDeNuevo ?? 0) + 1; }
+        if (b.evicted && Math.hypot(b.evicted.x - x, b.evicted.y - y) < 2) {
+          note(o, tick, `${aName(e, w)} volvió a abrir la boca que la gente le había tapado`); (grid.eth ??= {}).reabre = (grid.eth.reabre ?? 0) + 1;
+          b.stubborn = true; b.home = [x, y]; b.evicted = null; grid.filled = grid.filled?.filter(f => f.x !== x || f.y !== y);
+        } else if (b.evicted) { note(o, tick, `${aName(e, w)} vino a cavar acá después de que la gente le tapara la otra`); b.home = [x, y]; b.evicted = null; (grid.eth ??= {}).cavaDeNuevo = (grid.eth.cavaDeNuevo ?? 0) + 1; }
         note(o, tick, `${aName(e, w)} empezó a cavar`);
         b.warren = o.id;
       }

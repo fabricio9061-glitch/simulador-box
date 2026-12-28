@@ -81,7 +81,7 @@ function ik2(x0, y0, x1, y1, a, b, side) {                                // rod
   return [x0 + Math.cos(ang) * a, y0 + Math.sin(ang) * a, x0 + dx, y0 + dy];
 }
 export function crabBody(c, s, t) {
-  const dt = clamp(s.dt, 0, 0.05), pick = c.s === 'pick' || c.s === 'eat', chase = c.s === 'chase';
+  const dt = clamp(s.dt, 0, 0.05), pick = c.s === 'pick' || c.s === 'eat' || c.s === 'mend', chase = c.s === 'chase';
   const dir = Math.abs(s.vx ?? 0) > 0.01 ? Math.sign(s.vx) : (s.lastDir ?? 1); s.lastDir = dir;
   s.trk = (s.trk ?? 0) + (s.step ?? 0) * dir;                       // lo que caminó de costado, en píxeles del dibujo
   if (!s.feet) s.feet = [-1, 1].flatMap(sd => K_REST.map((r, i) => ({ sd, i, plant: s.trk + sd * r, air: false, x: sd * r, lift: 0, t: 0, from: 0 })));

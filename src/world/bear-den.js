@@ -88,7 +88,7 @@ export function digScore(ctx, e, x, y) {
   const elev = grid.map.elev, up = elev[i - 2 * W] - elev[i + 2 * W];
   s += clamp(up * 14, -0.6, 1.1);                                       // la ladera que baja hacia la entrada: no se le junta el agua
   s += { [B.hills]: 0.5, [B.forest]: 0.6, [B.meadow]: 0, [B.savanna]: -0.3, [B.cherry]: 0.4, [B.jungle]: 0.2, [B.frost]: 0.5 }[grid.map.bio[i]] ?? 0;
-  if (grid.tree[i - W]) s += 0.9;                                       // las raíces del árbol de atrás sostienen el techo
+  if (grid.tree[i - 2 * W]) s += 0.9;                                   // las raíces del árbol de atrás sostienen el techo: el tronco queda detrás del lomo, no encima (28 dic)
   for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
     const j = i + dy * W + dx;
     if (grid.tree[j]) trees++;
@@ -211,7 +211,7 @@ export const BEAR_JOBS = {
           return 'DONE';
         }
         let id = tick; while (denById(grid, id)) id++;
-        o = { id, x: at.x, y: at.y, name: NAMES[Math.floor(hash(at.x, at.y, 57) * NAMES.length)], prog: 0, bed: 0, dmg: 0, owner: e, dug: tick, used: tick, root: !!grid.tree[(at.y - 1) * grid.w + at.x], births: 0, log: [] };
+        o = { id, x: at.x, y: at.y, name: NAMES[Math.floor(hash(at.x, at.y, 57) * NAMES.length)], prog: 0, bed: 0, dmg: 0, owner: e, dug: tick, used: tick, root: !!grid.tree[(at.y - 2) * grid.w + at.x], births: 0, log: [] };
         list(grid).push(o); job.id = id; note(o, tick, `${she ? 'Una osa' : 'Un oso'} empezó a cavar`); count(grid, 'oseraEmpieza');
       }
       if (b.osera !== o.id) {

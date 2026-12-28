@@ -77,6 +77,7 @@ import { iceScores } from './jobs/ice-jobs.js?v=575';
 import { aboard, tradeScores } from './jobs/trade-jobs.js';
 import { offHours, watchScore } from '../world/watch.js?v=575';
 import { fillScore } from '../world/den-trouble.js';
+import { myBother } from '../world/in-the-way.js?v=575';
 import { buryScore, farewellScore } from '../world/farewell.js';
 import { kindred } from '../data/cerdoli.js';
 import { calmOf, FED, madOf } from '../world/mad.js';
@@ -282,6 +283,14 @@ function drinkScore(ctx, e, t) {
 // Prefiere su aguada de siempre si no le queda mucho más lejos (así cada manada tiene su lugar para tomar).
 // Si el lago creció o bajó, la orilla se corrió: busca el borde nuevo de esa misma aguada (no se queda mirando el lugar inundado).
 const shoreOk = (grid, t) => grid.passable(t[0], t[1], false) && !!drinkableNear(grid, t[0], t[1]);
+function uprootScore(ctx, e, job) {
+  const v = ctx.village; if (!v) return 0;
+  const block = v.clutterWorks ? 0.45 : v.clutterBlock ? 0.3 : 0, mine = myBother(ctx, e);
+  const rest = (v.stumps?.length ?? 0) - (v.clutterBlock ?? 0), tidy = (v.huts?.length ?? 0) >= 3 && rest > 0 && v.stumps.some((i, k) => k >= (v.clutterBlock ?? 0) && !ctx.grid.tree[i] && !ctx.grid.bush[i]) ? Math.min(0.42, 0.16 + rest * 0.012) : 0;
+  const s = Math.max(block, tidy, mine ? Math.min(0.5, 0.32 + mine.by * 0.3) : 0);
+  if (job === 'Uproot' && ctx.w.get(e, 'Brain').job.phase === 'plant') return 0.6;   // ya la tiene en la mano: la planta antes de ponerse con otra cosa
+  return s || (job === 'Uproot' ? 0.2 : 0);
+}
 export function waterFor(ctx, e) {
   const { w, grid, tick } = ctx, brain = w.get(e, 'Brain'), p = w.get(e, 'Position'), c = brain.water;
   if (!c || tick - c.at > 300 || (c.t && !shoreOk(grid, c.t))) {
@@ -571,7 +580,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     CollectEgg: job === 'CollectEgg' || (free(r.eggs ?? []) && room >= 1) ? 0.3 : 0,   // también los niños juntan huevos
     Butcher: adult && (job === 'Butcher' || (free(r.cull) && room >= 7)) ? 0.3 : 0,
     Chop: gatherScore('wood', 'Chop'),
-    Uproot: adult && room >= 1 && (job === 'Uproot' || (ctx.village?.stumps?.length && ((ctx.village.huts?.length ?? 0) >= 3 || ctx.village.clutterBlock))) ? (ctx.village?.clutterWorks ? 0.45 : ctx.village?.clutterBlock ? 0.3 : Math.min(0.42, 0.16 + (ctx.village?.stumps?.length ?? 0) * 0.012)) : 0,   // despejar: lo que frena una obra o un campo va primero
+    Uproot: adult && room >= 1 ? uprootScore(ctx, e, job) : 0,   // despejar: lo que frena una obra o un campo va primero; lo que estorba, según cada uno
     Mine: gatherScore('stone', 'Mine'),
     MineIron: gatherScore('iron', 'MineIron') * (ctx.grid.oreList?.length ? 1.2 : 0),
     MineGold: gatherScore('gold', 'MineGold') * (ctx.grid.oreList?.length ? 0.9 : 0),

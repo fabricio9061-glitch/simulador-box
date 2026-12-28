@@ -2529,8 +2529,8 @@ const LAIR_CARD = {
 };
 function lairCard(b) {
   const [title, what, about] = LAIR_CARD[b.kind], F = lairFolk(grid, b), o = b.o, digging = b.kind === 'scorpion' && o.home == null;
-  return withTiles({ img: birdPic(b.kind), title, act: digging ? 'La está cavando' : `${homeCount(F, what)}${o.plug ? ' · tapada con arena' : ''}`, body: `<p>${about}</p>${b.kind === 'crab' ? '<p>Cuando calienta el sol tapa la boca con arena para que no se seque, y la abre a la tarde.</p>' : ''}` },
-    [res('pals', 'Viven acá', null, '#8fd45f', F.n, 'cuántos tienen acá su casa, los de adentro y los que salieron.'), digging ? res('dig', 'Cavada', Math.min(1, o.dug ?? 0), '#c89a5a', null, 'cuánto le falta para estar terminada.') : null], [livesSec(F, what)]);
+  return withTiles({ img: birdPic(b.kind), title, act: digging ? 'La está cavando' : `${homeCount(F, what)}${b.kind !== 'crab' ? '' : o.s === 'mend' ? ' · la está arreglando' : o.seal ? ' · tapada para que no entre agua' : o.plug ? ' · tapada con arena' : (o.flood ?? 0) > 0.5 ? ' · se está inundando' : ''}`, body: `<p>${about}</p>${b.kind === 'crab' ? '<p>Cuando calienta el sol tapa la boca con arena para que no se seque, y la abre a la tarde. Si le entra mucha agua, del mar o de la lluvia, las paredes se aflojan y se derrumba.</p>' : ''}` },
+    [res('pals', 'Viven acá', null, '#8fd45f', F.n, 'cuántos tienen acá su casa, los de adentro y los que salieron.'), digging ? res('dig', 'Cavada', Math.min(1, o.dug ?? 0), '#c89a5a', null, 'cuánto le falta para estar terminada.') : null, ...(b.kind === 'crab' ? [res('water', 'Agua adentro', o.flood ?? 0, '#58aab0', null, 'cuánta agua le entró. Casi llena, la arena se ablanda.', undefined, (o.flood ?? 0) > 0.5), res('dig', 'Paredes', 1 - (o.dmg ?? 0), '#c89a5a', null, 'qué tan firmes están. Si llegan a cero, la cueva se derrumba.', undefined, (o.dmg ?? 0) > 0.6)] : [])], [livesSec(F, what)]);
 }
 function clutchCard(t) {
   const o = t.o, now = clock.tick, days = at => { const d = (at - now) / TICKS_PER_DAY; return d <= 0 ? 'ya están naciendo' : d < 1 ? 'nacen en menos de un día' : `nacen en unos ${Math.round(d)} días`; };
@@ -2991,7 +2991,7 @@ window.addEventListener('blur', () => panKeys.clear());
 // Iconos de las criaturas a partir de sus propios sprites.
 // Iconos de las criaturas con su arte de cerca (32x24 o 32x32), recortado al dibujo y centrado en un cuadrado.
 function icon(sp, sex, look, young = false, q = 0.37, mark = null) {
-  const draw = zoom => { const src = sp === 'human' ? humanFrame(look, sex, { young }) : beastFrame(sp, { sex, color: look.color, young, q, zoom, pose: isSnake(sp) ? 'pose' : 'stand', shrink: (young ? 0.65 : sex === 'F' ? SPECIES[sp].fem ?? 1 : 1) * (SPECIES[sp].scale ?? 1) }); return mark ? marked(src, mark, {}, q) : src; };
+  const draw = zoom => { const src = sp === 'human' ? humanFrame(look, sex, { young }) : beastFrame(sp, { sex, color: look.color, young, q, zoom, pose: isSnake(sp) ? 'pose' : 'stand', shrink: (young ? 0.65 : sex === 'F' ? SPECIES[sp].fem ?? 1 : 1) * (SPECIES[sp].heft ?? SPECIES[sp].scale ?? 1) }); return mark ? marked(src, mark, {}, q) : src; };
   return fitIcon(draw(1), 20, sp === 'human' || isSnake(sp) ? null : sp === 'otter' ? () => draw(3) : draw);                                            // misma escala y encuadre que el resto de los íconos
 }
 const icons = { cow: icon('cow', 'F', { color: '#c98b5a' }), wolf: icon('wolf', 'M', { color: '#8d9299' }),
