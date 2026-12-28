@@ -10,7 +10,7 @@
 //   si hay vecinas y de seis o siete en tierra vacía: el dueño pidió que se reproduzcan menos, y 120 al empezar cada isla).
 // · Los frenan el hambre, un hongo que se contagia de una a otra, y los que cavan: en el Uruguay, zorrillos y peludos.
 // Decisiones del juego: la vida entera va en unos doce días; y los machos se empujan con el cuerno en la boca de la galería.
-import { hourOf } from '../core/calendar.js?v=507';
+import { hourOf } from '../core/calendar.js?v=508';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die, mindOfC, scared } from './critter-mind.js';

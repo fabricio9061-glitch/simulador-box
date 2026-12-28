@@ -290,7 +290,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 ### Lo que mantiene parejas a las especies
 
-No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un animal. Para medir, `herramientas/medir-fauna.mjs` (32 días, unos 17 minutos por isla con tres a la vez).
+No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un animal. Para medir, `herramientas/medir-fauna.mjs` (16 días: con eso alcanza, ver REGLAS; unos 13 minutos con las tres islas a la vez).
 
 - `condNeeded` (`data/species.js`): con qué estado físico promedio entra en celo la hembra. Jabalina y cerda también lo tienen. `offFed` (ratón): puede criar fuera de época si viene comiendo muy bien.
 - `trail`: hasta dónde rastrea a una pareja por el olor (`mateNear` en `ai/senses.js`), aunque no la vea.
@@ -306,7 +306,13 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - **Pulpo:** cada uno madura a su edad y los primeros empiezan con edades distintas; `pounce` es la caza de peces.
 - **Víbora y cobra:** `bothers` y `SLIGHT` (`ai/fight.js`) hacen raro que muerdan a un animal chico que solo pasa. La suricata que las enfrenta (`Mob`) sí se arriesga.
 - **Parientes:** `castawayDay` también trae a uno de afuera si todos los adultos que quedan son familia.
-- **Trampa al medir:** el embarazo del león (10 días) y el del alce (9) duran más que el año de 8 días. En una prueba de un año nunca se los ve parir: medí 20 días o más.
+- **Zorro (v508):** `underVixen` (`ai/territory.js`, lo usa `systems/reproduction.js`) deja sin celo a la zorra que tiene su casa dentro de la zona de otra más vieja, salvo que venga muy bien comida ([Wildlife Online](https://www.wildlifeonline.me.uk/animals/article/red-fox-breeding-number-of-breeding-vixens)). El lobo mata al zorro que tiene a menos de 7 casillas aunque no tenga hambre (`rival`, en `preyNear`, `ai/senses.js`; [estudio](https://link.springer.com/article/10.1007/s00442-018-4133-3)). **Trampa:** quién come a quién lo manda `data/foodweb.js`; un bucle al final de `data/species.js` pisa lo que se ponga ahí.
+- **Búho y conejo:** `smallPrey` (`world/critters.js`) solo le deja los gazapos: el cárabo de verdad no puede con un conejo adulto ([fuente](https://en.wikipedia.org/wiki/Dietary_biology_of_the_tawny_owl)).
+- **Mixomatosis:** `bite` en `ILLS` (`ai/vitality.js`): además del contacto, los mosquitos y las pulgas la llevan a los conejos de alrededor cuando no hace frío ([Fenner, Day y Woodroofe, 1956](https://www.cambridge.org/core/journals/epidemiology-and-infection/article/epidemiological-consequences-of-the-mechanical-transmission-of-myxomatosis-by-mosquitoes/593B366B47C89F99C45CEAA2F766B684)). Donde hay muchos juntos corre sola; donde hay pocos se apaga. No mira cuántos hay en la isla. El mosquito que la lleva no se dibuja. La distancia y la chance las elegimos nosotros.
+- **Águila y suricata:** `katOdds` (`world/critters.js`) da la chance de que acierte según haya centinela cerca y cuántas compañeras vigilen. Los números los elegimos nosotros.
+- **Suricata y rana con hambre:** `HoleUp` (`world/warren.js`) la hace esperar echada hasta las 5; `frogThrift` (`world/vitals.js`) baja lo que gasta la rana con menos de 0,45 de panza.
+- **Lechones:** `wean` (`data/species.js`) es qué parte de la infancia mama una cría; en el cerdo, 0,55. La madre espera a la cría que la llama con hambre a menos de 13 casillas (`Nurse`).
+- **Trampa al medir:** el embarazo del león (10 días) y el del alce (9) duran más que el año de 8 días. En una prueba de un año nunca se los ve parir: en los 16 días de una medición se ven pocos.
 
 ### Suricatas y tejón de la miel (`data/diggers.js`, `ai/meerkats.js`, `ai/ratel.js`, v387)
 

@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v507 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v508 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -9,7 +9,7 @@
 **Antes de tocar nada, mirá las ramas `claude/` sin unir más recientes y los pull requests abiertos** (`git fetch origin` y `git branch -r --no-merged origin/main --sort=-committerdate`). Lo que dice «a medias» está ahí, no en `main`, y cada rama lleva sus notas en su propio `docs/PENDIENTES.md`. No lo empieces de cero. Si algo ya figura en el README, está publicado: borralo de acá.
 
 1. **Rendimiento: 60 FPS como mínimo en todos los dispositivos** (28 dic). Nada a medias: la rama `claude/project-thread-cum7cs` ya está en `main` (v495 y v499), y la v504 sacó los tirones del suelo y de los icebergs. Con la v495 la PC del dueño da cerca de 50 cuadros a x1, 40 a x3 y 30 a x10 con shaders. **Falta** que mida la v504 y seguir según eso: «Cómo seguir», en «Optimizar para todos los aparatos», más abajo.
-2. **Equilibrio de especies, tercera parte**: a medias en la rama `claude/project-thread-2zwlmv`. Suricatas y ranas con hambre ya están cambiadas, sin medir. **Falta:** los zorros, que nada los frena, los conejos de la isla 11, y medir 26 días en 2026, 11 y 777. Los pasos están en el `docs/PENDIENTES.md` de la rama.
+2. ~~Equilibrio de especies, tercera parte~~: **publicado (v508)**. Lo que sigue flojo (ranas, suricatas de la 777, topos y erizos) está en la etapa 4 de «El tiempo del mundo», más abajo.
 3. ~~Gente en la isla de hielo: los botes de cuero~~: **publicado (v503)**. Lo que no se probó, más abajo.
 4. ~~Que la cámara siga sola al animal elegido~~: **publicado (v500)**. Falta lo de «Seguir con la cámara», más abajo.
 5. ~~Poses propias de los leones para pelear entre ellos y para cazar~~: **publicado (v502)**. Falta lo de «Leones que pelean y cazan», más abajo.
@@ -40,7 +40,23 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
   1. Todo el tiempo en `core/calendar.js`: **publicada (v459)**.
   2. Velocidad «Máx» que casi no dibuja, y la velocidad real junto al reloj: **publicada (v460)**. En la nube, el mismo mundo de 1.162 seres pasó de x2,8 a x4,1 pidiendo x10, y llega a x6,6 en «Máx». Falta verlo en un celular de verdad: a cuánto va y si se calienta con el descanso de `PLAN.maxPhone`.
   3. Año de 8 días, reloj «Año · Día · Hora» y partidas viejas: **publicada (v471)**. Se midió con `herramientas/tiempo/` (tres años en 2026, 11 y 777 con 14 aldeanos, sin errores: la gente pasó de 14 a 16, 16 y 19, con 5 muertos por osos y 1 por gripe, ninguno de hambre; antes de unirla con los corales de la v467, que se probaron con ella solo un año. Partidas viejas de 777, de los días 8 y 24, seguidas 4 días, y una de la 11 del día 8, seguida 2: cada especie quedó en la misma etapa de su vida y no hubo muertes en masa). Falta verlo en un celular de verdad y seguir una partida de muchos años.
-  4. Equilibrio: **primera parte publicada (v491), segunda (v498)**. Medido sin aldeanos en 2026, 11 y 777, 26 días, sin errores. Cuántos quedaron (antes, con la v493, días 25 a 29 / con la v498, día 26): gallinas 2, 3 y 2 / 22, 12 y 8; conejos 79, 28 y 7 / 93, 3 y 36; cerdos 13, 14 y 9 / 17, 14 y 11; ranas 2, 0 y 4 / 2, 11 y 0 (en el medio llegaron a 19, 16 y 23); pulpos 2, 2 y 2 / 8, 2 y 4; suricatas 10, 12 y 6 / 16, 7 y 3. Un año con 10 aldeanos en la 777, sin errores (antes de darles la madriguera hecha a los conejos): 26 conejos, 5 gallinas, 21 ranas, 12 suricatas. Leones y alces **sí crían**, pero el embarazo dura más que un año del juego. **Lo que sigue flojo:** los conejos de la 11 (la zorra tiene la cueva al lado y el búho los caza de noche: de 20 bajan a 3, 5 de ellos de hambre); las ranas suben y se desploman (en la 777 murieron 36 de hambre cuando eran muchas, y la garza y la nutria se llevan el resto); las suricatas de la 777 (17 de hambre: mirar qué encuentran en la tarea `Grub`); los pulpos siguen muriendo casi todos de viejos y algunos de hambre; los zorros llegan a 7 a 10 y nada los frena; los ratones terminan en 2, 1 y 39. **Dietas que cambió la v498** (`data/foodweb.js`): solo la del pulpo, que ahora también come sardina, pez loro y lenguado, porque los pulpos de verdad comen peces y pasaban hambre buscando nada más que cangrejos y almejas. **No se probó:** más de 26 días, aldeanos en otras islas, una partida vieja con estos cambios ni un celular de verdad. Para seguir: `node herramientas/medir-fauna.mjs REPO SEMILLA 26 salida.json` (también cuenta nacimientos y de qué escapan), las tres islas a la vez.
+  4. Equilibrio: **publicado en tres partes (v491, v498 y v508)**. Medido sin aldeanos en 2026, 11 y 777, una corrida por isla, sin errores. Cuántos quedaron en 2026, 11 y 777:
+
+     | | v498, día 26 | v508, días 23 a 25 |
+     |---|---|---|
+     | Conejos | 93, 3 y 36 | 64, 67 y 69 |
+     | Zorros | de 7 a 10 | 8, 10 y 6 |
+     | Gallinas | 22, 12 y 8 | 32, 8 y 5 |
+     | Cerdos | 17, 14 y 11 | 7, 22 y 24 |
+     | Suricatas | 16, 7 y 3 | 11, 10 y 1 |
+     | Ranas | 2, 11 y 0 | 9, 0 y 8 |
+     | Pulpos | 8, 2 y 4 | 3, 2 y 4 |
+     | Ratones | 2, 1 y 39 | 16, 19 y 27 |
+
+     - Esa medición lleva las dietas de la v505 pero **no** la v507 (el hambriento busca comida), que se unió al final. Con ella solo se corrió `revisar.mjs`.
+     - **Lo que sigue flojo:** las ranas se apagan en la 11 (las cazan la nutria, la garza y el cocodrilo) y en la 777 suben a 40 y se desploman; las suricatas de la 777 llegan a 21, se quedan sin comida (17 de hambre) y queda una sola; topos (2026: de 25 a 4) y erizos (de 17 a 2) crecen y después pasan hambre; las águilas también (de 2 a 4 por isla mueren de hambre); los camaleones de la 2026 bajan a uno. Mirar primero de qué se alimentan los insectívoros cuando son muchos: parece que se comen los bichos más rápido de lo que vuelven (no lo comprobamos).
+     - **No se probó:** varios años seguidos, aldeanos en las tres islas, un brote grande de mixomatosis visto de cerca (en la 2026 de una corrida anterior hubo dos muertes y en esta ninguna: con 60 a 70 conejos por isla el freno todavía no se notó), ni un celular de verdad.
+     - Para seguir: `node herramientas/medir-fauna.mjs REPO SEMILLA 16 salida.json`, las tres islas a la vez. Con 16 días alcanza (lo dijo el dueño).
   5. Historial: **publicada (v484)**.
   6. Optimizar: **empezado** (v499 y v504; ver «Optimizar para todos los aparatos»). Lo que más pesa: criaturas chicas (37 %), animales y personas (23 %) e insectos (12 %). Después, decidir si vale la pena un Web Worker.
 - **Comida de los animales y lombrices (v478), lo que no se probó:** medido una corrida de 16 o 17 días sin aldeanos por semilla. Murieron de hambre, contando solo los grandes, 0 / 2 / 4 (2026 / 11 / 777); topos 3 / 5 / 9 (en la 2026 sin el cambio, 16). Las lombrices van de 200 a un máximo de 365 y bajan solas. Quedan flojos: topos y gallinas de la 777, y los tres cerdos que murieron de hambre ahí. El arreglo que hace que el erizo llegue a la fruta es posterior a esa medición: solo se probó unas horas. Falta: repetir las corridas, un año entero, un pueblo muchos días y un celular de verdad.

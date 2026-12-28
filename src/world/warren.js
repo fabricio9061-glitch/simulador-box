@@ -15,7 +15,7 @@
 //   salen con la costumbre de la madre. Si se la asaltaron, puede mudarse a otra parte.
 import { dislike } from './habitat.js';
 import { icy } from './ice-isle.js';
-import { isSnake } from '../data/snake-kinds.js?v=507';
+import { isSnake } from '../data/snake-kinds.js?v=508';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
@@ -31,7 +31,7 @@ import { floatText, burst } from '../core/fx.js';
 import { clamp } from '../core/math.js';
 import { denCard } from './fox-den.js';
 import { ateCrop, troubleText } from './den-trouble.js';
-import { unwelcome, lodgerLine, lodgerGrid } from '../ai/lodgers.js?v=507';
+import { unwelcome, lodgerLine, lodgerGrid } from '../ai/lodgers.js?v=508';
 import { NEST_ZONE, nestTaken, marksNear, firstBreeder } from '../ai/territory.js';
 
 // Cómo cava, guarda y cría cada especie. days: días de trabajo para terminar el túnel. carry: bocados que lleva en la
@@ -685,7 +685,10 @@ export const WARREN_JOBS = {
       if (!own || !near(ctx, e, own)) return 'FAIL';
       b.inDen = true; b.burrow = own.id; own.used = tick; b.asleep = n.energy < 0.9;
       job.label = { lluvia: 'Espera que pare la lluvia adentro', nieve: 'Espera que pare la nieve adentro', susto: 'Se quedó adentro después del susto', día: 'Duerme en el nido hasta que oscurezca', ave: 'Se queda adentro: anda un ave cazando cerca' }[job.why];
-      if (n.hunger < (KIND[w.get(e, 'Species').id]?.cap ? 0.45 : 0.15) || (n.thirst ?? 1) < 0.35 || tick > job.until) return 'DONE';   // (los que no guardan nada aguantan hasta la mañana)
+      // El que no guarda comida y duerme de noche no gana nada con asomarse a oscuras: aguanta echado hasta que aclara, por más hambre que tenga. Las
+      // suricatas flacas entraban y salían toda la noche sin dormir, y de día se caían de sueño en vez de buscar comida.
+      const wait = !KIND[w.get(e, 'Species').id]?.cap && !SPECIES[w.get(e, 'Species').id].nocturnal && (ctx.clock.hour < 5 || ctx.clock.hour >= 20.5);
+      if (wait ? tick > job.until : n.hunger < (KIND[w.get(e, 'Species').id]?.cap ? 0.45 : 0.15) || (n.thirst ?? 1) < 0.35 || tick > job.until) return 'DONE';
       return 'RUNNING';
     },
     end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.inDen = false; b.burrow = null; b.asleep = false; },
