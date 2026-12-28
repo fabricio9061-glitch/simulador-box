@@ -16,7 +16,7 @@ for (const que of ['barco', 'comerciante', 'almacen', 'reino']) {
     const p = w.get(o, 'Position'), s = document.querySelector('.stage'), c = S.cam; c.z = que === 'reino' ? 2 : 6; c.x = s.clientWidth / 2 - p.x * 6 * c.z - (cel ? 0 : 150); c.y = s.clientHeight * (cel ? 0.25 : 0.5) - p.y * 6 * c.z;
   }, [que, cel]);
   await pag.waitForTimeout(2500); if (cel) await pag.locator('#panel').getByText('Más', { exact: false }).first().click({ timeout: 3000 }).catch(() => {});
-  const abrir = { barco: 'En la bodega', almacen: 'Comercio', reino: 'Reino de Sauceda' }[que]; if (abrir) await pag.locator('#panel').getByText(abrir).last().click({ timeout: 3000 }).catch(e => console.log(que, String(e).slice(0, 200)));
+  const abrir = { barco: /^(En la bodega|Lleva)$/, almacen: 'Comercio', reino: 'Reino de Sauceda' }[que]; if (abrir) await pag.locator('#panel').getByText(abrir).last().click({ timeout: 3000 }).catch(e => console.log(que, String(e).slice(0, 200)));
   await pag.waitForTimeout(400); await pag.screenshot({ path: `${sal}-${que}${cel ? '-cel' : ''}.png` });
 }
 await nav.close(); srv.close();

@@ -36,6 +36,8 @@ export const atWarWith = (root, v, u) => tieOf(root, v, u)?.state === 'war';
 export const partners = r => (r?.trades ?? 0) >= PARTNERS;
 
 // ---- el camino ----
+// El bote de cuero se sube a la playa: que entre entero, sin quedar encima de un árbol, una mata o una casa.
+const roomy = (grid, x, y) => { for (let b = -1; b <= 1; b++) for (let a = -2; a <= 2; a++) { const i = (y + b) * grid.w + x + a; if (grid.tree[i] || grid.blocked[i] || grid.berries?.[i] > 0) return false; } return true; };
 // Una orilla donde arrimar cerca del pueblo: tierra firme con mar abierto al lado, desde donde se llegue caminando al almacén.
 function landing(w, grid, u, kind, from) {
   const water = BOATS[kind].water, sea = seaMask(grid), W = grid.w, [cx, cy] = u.center, to = tileOf(w, u.storage), L = [], deep = kind === 'umiak' ? 1 : 2;
@@ -44,7 +46,7 @@ function landing(w, grid, u, kind, from) {
     if (!grid.passable(x, y) || grid.blocked[y * W + x]) continue;
     for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) {
       let ok = true; for (let k = 1; k <= deep + 1 && ok; k++) { const i = (y + dy * k) * W + x + dx * k; ok = grid.inside(x + dx * k, y + dy * k) && !!sea[i] && water.includes(grid.map.bio[i]); }
-      if (ok) { L.push([Math.hypot(x - to[0], y - to[1]), x, y, x + dx * deep, y + dy * deep]); break; }
+      if (ok) { L.push([Math.hypot(x - to[0], y - to[1]) + (kind === 'umiak' && !roomy(grid, x, y) ? 25 : 0), x, y, x + dx * deep, y + dy * deep]); break; }
     }
   }
   L.sort((a, b) => a[0] - b[0]);

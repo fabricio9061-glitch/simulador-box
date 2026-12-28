@@ -9594,6 +9594,7 @@ export default {
   '{0} va de {1} a {2} a buscar {3}': '{0}正从{1}去{2}取{3}',
   '{0} vuelve de {1} a {2} con las manos vacías': '{0}正两手空空地从{1}回{2}',
   '{0} pegó la vuelta sin comerciar con {1}: el viaje se hizo muy largo': '{0}没跟{1}做成买卖就折返了：路上花的时间太长',
+  'Lleva': '载着',
   'Volviendo a casa con {0}': '正带着{0}回家',
   'Volviendo al barco con {0}': '正带着{0}回到船上',
   'Ya casi llego a casa con todo': '我快带着东西到家了',

@@ -9594,6 +9594,7 @@ export default {
   '{0} va de {1} a {2} a buscar {3}': '{0} is going from {1} to {2} to fetch {3}',
   '{0} vuelve de {1} a {2} con las manos vacías': '{0} is coming back from {1} to {2} empty-handed',
   '{0} pegó la vuelta sin comerciar con {1}: el viaje se hizo muy largo': '{0} turned back without trading with {1}: the trip got too long',
+  'Lleva': 'Carries',
   'Volviendo a casa con {0}': 'Returning home with {0}',
   'Volviendo al barco con {0}': 'Returning to the boat with {0}',
   'Ya casi llego a casa con todo': 'I\'m almost home with everything',
