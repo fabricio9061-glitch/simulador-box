@@ -9,7 +9,7 @@ import { burst } from '../core/fx.js';
 import { hash } from '../core/rng.js';
 import { B } from './biomes.js';
 import { isleTile } from './ice-isle.js';
-import { bergsOf, radius, rim, firm, fits, make } from './icebergs.js?v=483';
+import { bergsOf, radius, rim, firm, fits, make, depthIn } from './icebergs.js?v=484';
 
 const MAX_BITS = 90;
 // La isla de hielo (ice-isle.js) también se rompe: donde pega se abre un boquete de mar, con el borde quebrado, y el hielo que estaba ahí sale
@@ -23,6 +23,26 @@ export function breakIsle(grid, rng, tick, x, y, S) {
   }
   if (n) { cracked(grid); shed(grid, rng, tick, x, y, R, Math.min(24, 4 + n), x, y); for (let k = 0; k < Math.min(8, 2 + n); k++) burst(x + (rng() - 0.5) * R * 1.5, y + (rng() - 0.5) * R, 'ice'); }
   return n > 0;
+}
+// La lava sobre el hielo (volcano.js y elements.js). En los experimentos de verdad corre arriba casi flotando sobre su propio vapor, el agua
+// derretida la bordea, se enfría mucho más rápido que en la tierra y termina hundiéndose por el agujero que abrió: no deja roca encima.
+export const ICE_COOL = 4, SINK = 120;                                    // cuántas veces más rápido se enfría ahí, y cada cuántos ticks se abren los agujeros (de a varios: rehacer el terreno es caro)
+export function meltIsle(grid, cells, tick) {
+  const { map, w } = grid; let x = 0, y = 0;
+  for (const i of cells) {
+    map.painted[i] = B.icesea; map.elev[i] = Math.min(map.elev[i] * 0.5, 0.25); map.bio[i] = B.shallow; if (grid.basalt) grid.basalt[i] = 0; if (grid.ash) grid.ash[i] = 0;
+    const X = i % w + 0.5, Y = ((i / w) | 0) + 0.5; x += X; y += Y; burst(X, Y, 'steam'); if (hash(i, tick, 7) < 0.4) burst(X, Y, 'splash');
+  }
+  const n = cells.length, cs = grid.critterState; (grid.eth ??= {}).hieloDerretido = (grid.eth.hieloDerretido ?? 0) + n;
+  if (cs) openWater(cs, x / n, y / n, Math.sqrt(n / Math.PI) + 0.5, tick);
+}
+// Un chorro de lava que cae sobre un iceberg o una placa: lo derrite de a poco, y el chico no aguanta. Devuelve si había hielo ahí.
+export function meltBerg(grid, x, y, tick) {
+  const b = bergsOf(grid).find(b => Math.abs(x - b.x) < b.r * 1.4 && Math.abs(y - b.y) < b.r * 1.4 && depthIn(b, x, y) <= 1.05); if (!b) return false;
+  b.m = Math.max(0.02, b.m - (b.flat ? 0.6 : 0.4) / (b.r * b.r)); b.rock = Math.max(b.rock, 0.5); if (firm(b) && b.m < 0.75) b.crk = Math.max(b.crk ?? 0, b.m < 0.5 ? 2 : 1);
+  burst(x, y, 'steam'); burst(b.x + (hash(tick, b.id, 3) - 0.5) * radius(b), b.y + (hash(tick, b.id, 4) - 0.5) * radius(b), 'steam');
+  if (b.m <= 0.05) { burst(b.x, b.y, 'splash'); openWater(grid.critterState, b.x, b.y, b.r, tick); }
+  return true;
 }
 // Hasta dónde llega la fuerza y cuánta es en el centro, para una bomba de BOMBS (bombs.js). Se compara con el radio del hielo.
 export const iceForce = S => ({ reach: S.r * 0.85, power: S.hole * (S.rad ? 2.2 : 1.5) });

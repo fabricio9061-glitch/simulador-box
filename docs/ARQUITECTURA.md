@@ -240,6 +240,9 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - `floeRoom` y `bergRoom` son bajos a propósito; si sobran placas (partidas viejas) se marcan `melt` y se derriten. Con isla, los icebergs se desprenden solo de ella.
 - `breakIsle` (`ice-break.js`): la bomba le saca casillas y pide rehacer el terreno. Los picos (`map.peaks`, no se pisan) se recalculan de la forma en `classify`: no se guardan.
 
+- **La lava en el hielo** (v483): el lienzo de la isla se dibuja después del suelo y de la lava (`critters.js`), así que **tapa todo lo que se pinte antes**. `drawLavaOnIce` (`render/lava.js`) la vuelve a poner arriba, solo ahí; otra cosa que vaya en el piso de la isla necesita lo mismo. En `volcanoSystem`, la casilla de hielo se enfría `ICE_COOL` veces más rápido y, cada `SINK` ticks, `meltIsle` abre juntas las que ya se apagaron. `meltBerg` es para placas e icebergs.
+- `paint` (`render/ice-isle.js`) repinta solo el pedazo que cambió si el cuadro y los picos siguen iguales. Si cambia hasta dónde mira cada punto, cambiá el margen; se comprueba comparando con `forgetIsles()` (tiene que dar cero puntos distintos). Cada isla pinta solo sus casillas: un pedazo que quedó suelto en un agujero es otra isla.
+
 ### Alces (`data/moose.js`, `ai/moose.js`, v407)
 
 - Solo la nieve es su casa (`LIVES.moose`), y no está en `NORTHERN`. Sobre la nieve nunca va a tomar agua: `EatSnow`.
@@ -604,7 +607,7 @@ La pantalla de carga está escrita en `index.html` (no espera a ningún módulo)
 
 **Mundo nuevo** (`ui/menu.js`, pantalla `new`): `draft` es el mundo que se está armando y `preview()` lo dibuja con `ui/island-map.js`. Las lagunas y los volcanes dependen del nivel del mar: mientras se arrastra solo se mueve el agua (`classify`), y al soltar se rehace la isla entera, para que el mapa sea igual al mundo que se crea. **Trampa:** `island-map.js` no se puede importar suelto en una página de prueba, por el ciclo de imports; hay que hacerlo con el juego abierto.
 
-## El historial (v483)
+## El historial (v484)
 
 - `world/history.js` anota y no cambia nada del mundo. Vive en `stats.annals`, que se guarda con la partida, y no en un pueblo.
 - **Un sistema nuevo no tiene que hacer nada:** cada 10 pasos lee lo nuevo del diario de cada pueblo (`v.log`, con `h: 1` en lo ya leído). Las noticias del mundo pasan por `note` en `main.js`, que las marca con `w: 1`. Si la noticia es grande, sumá su texto a `BIG`; si es de todos los días, a `NOISE`. Al cambiar el texto de una noticia, fijate si alguna de esas dos listas lo busca.
