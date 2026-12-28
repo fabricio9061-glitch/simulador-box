@@ -386,6 +386,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - El suelo, la arena y las montañas nuevos (v239): si le gustan y si el celular los arma rápido al abrir un mundo (en la nube, medio segundo).
 - Los árboles y las plantas nuevos (v243): si le gustan, y si está de acuerdo con que ya no haya árboles naranjas en primavera y verano.
 - La cueva del cangrejo (v264): la anterior la marcó el dueño como "pixel cuadrado". Falta que diga si esta le gusta.
+- Cómo caminan las tortugas (v583): si ahora le parece natural. Se miró en llano, subiendo, bajando, con frío, la cría y a x10, y la marina en tierra; falta verlo en un celular de verdad.
 - Las tortugas (v263): si le gustan. La marina se dibujó nadando desde arriba para que haga juego con los peces; el dueño pidió actualizarlas, no dijo cómo.
 - Los peces, el tiburón (v258) y la ballena (v260) desde arriba: si le gustan. La ballena fue idea nuestra, no la pidió: si no le gusta, `ABOVE` en `false` en `render/whale.js` la vuelve de costado.
 - Los animales nuevos (de tierra v246; aves, agua e insectos v247): si le gustan.
