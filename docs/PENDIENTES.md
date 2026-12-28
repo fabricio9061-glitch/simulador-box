@@ -13,7 +13,11 @@
 3. ~~Gente en la isla de hielo: los botes de cuero~~: **publicado (v503)**. Lo que no se probó, más abajo.
 4. ~~Que la cámara siga sola al animal elegido~~: **publicado (v500)**. Falta lo de «Seguir con la cámara», más abajo.
 5. ~~Poses propias de los leones para pelear entre ellos y para cazar~~: **publicado (v502)**. Falta lo de «Leones que pelean y cazan», más abajo.
-6. **Lo demás de este archivo, en orden.** Incluye lo que no se probó de lo ya publicado, las preguntas para el dueño, lo que hay que ver en un celular de verdad, Steam y las partidas de varios años con pueblos grandes.
+6. **El botón Construir** (28 dic, pedido por el dueño: "En el modo Dios no tengo el botón de construir que debería ser al instante y no entiendo cómo funciona en los demás modos porque puedes seleccionar construir muchas cosas pero no te dice para qué pueblo lo tiene que construir"). Sin empezar. Son dos cosas:
+   - **En Modo Dios, que esté la pestaña Construir y que lo que se ponga aparezca terminado al instante.** Hoy está escondida a propósito con `tools.hideCats(['build'])` (dos veces en `src/main.js`), también en «Sin vida», que por dentro es Modo Dios: falta decidir si ahí también va. Los aldeanos siguen construyendo lo suyo por su cuenta.
+   - **En los demás modos («Desde cero» y «Aldea fundada»), que al mandar construir se vea y se elija para qué pueblo es.** Hoy no lo dice en ningún lado. Las obras de la pestaña están en `src/ui/tools.js` (`cat: 'build'`).
+   - Cambia su regla anterior, que decía que no hay pestaña Construir (ver `docs/REGLAS.md`, «El mundo»).
+7. **Lo demás de este archivo, en orden.** Incluye lo que no se probó de lo ya publicado, las preguntas para el dueño, lo que hay que ver en un celular de verdad, Steam y las partidas de varios años con pueblos grandes.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
