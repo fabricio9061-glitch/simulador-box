@@ -167,7 +167,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 .panel p{margin:6px 0 0;color:var(--mute);font-size:13px;line-height:1.45}
 .pclose{position:absolute;top:6px;right:6px;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--mute);font:500 20px/1 Inter,sans-serif;cursor:pointer;touch-action:manipulation}.pclose:hover{background:rgba(255,255,255,.08);color:var(--ink)}
 .ph{display:flex;gap:10px;align-items:center;padding-right:30px}
-.ph .pt{min-width:0}.ph h2{overflow-wrap:anywhere}
+.ph .pt{min-width:0;flex:1}.pen{display:inline-grid;place-items:center;width:32px;height:32px;margin:-8px 0 -8px 2px;padding:0;border:0;border-radius:8px;background:none;color:var(--mute);vertical-align:middle;cursor:pointer;touch-action:manipulation}.pen:hover,.pen:focus-visible{color:var(--acc);background:rgba(255,255,255,.08)}.rename{width:100%;box-sizing:border-box;height:36px;padding:0 9px;border:1px solid var(--acc);border-radius:8px;background:rgba(0,0,0,.35);color:var(--ink);font:600 16px Inter,sans-serif}.ph h2{overflow-wrap:anywhere}
 .psub{margin:3px 0 0!important;font-size:12px}
 .pic{flex:none;width:44px;height:44px;image-rendering:pixelated;border-radius:9px;background:linear-gradient(160deg,#3a5a46,#1f2e26);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);object-fit:contain;padding:3px;box-sizing:border-box}
 .pic.face{padding:0}.pic.dead{filter:grayscale(.85) brightness(.8)}
@@ -938,6 +938,6 @@ button.sbox{cursor:pointer}button.sbox:hover{background:#26362d;border-color:var
 <div id="meter" hidden></div>
 <div class="menu" id="menu" data-screen="load"><div class="mhome"><div class="mtitle"><h1>Wild<em>mote</em></h1></div><div class="mload" id="mload" role="status"><span>Cargando…</span><i></i></div></div></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
-<script type="module" src="src/main.js?v=557" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
+<script type="module" src="src/main.js?v=558" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
 </body>
 </html>
