@@ -281,6 +281,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `o.cond` (topo, `world/star-mole.js`): promedio de dos días de panza; decide si cría y cuántos.
 - `ELBOW` (cangrejo, `world/shore-life.js`): lugar que defiende alrededor de su cueva (`crabElbow`). El grande se come al cangrejito que sale del mar en su puerta (`shoreDay`) o que ve afuera (`crablet`).
 - El búho pone según lo que cazó la pareja (`raptorDay` en `critter-life.js`): con pocos ratones, ninguno.
+- **Los que llegan nadando (`world/castaways.js`, `castawayDay`):** cuando a una especie grande que ya vivió en la isla le falta el macho o la hembra hace cuatro días, llega uno (o una pareja, si no queda nadie) por el mar. No mira cuántos hay, solo si pueden criar. Las criaturas chicas ya tenían lo suyo en cada archivo.
 - `b.noCarc` (`ai/utility.js`): la carroña a la que no pudo llegar, para no volver a intentarlo con hambre.
 
 ### Suricatas y tejón de la miel (`data/diggers.js`, `ai/meerkats.js`, `ai/ratel.js`, v387)
