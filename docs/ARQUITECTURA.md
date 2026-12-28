@@ -36,6 +36,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - **Las partes del dibujo en la medición** (`meter.part` en `paintWorld`, v509): cada llamada cierra la parte que termina ahí. Fuera de la medición no hacen nada. Un dibujo nuevo cae en la parte donde lo pongas.
 - **`plantedNear` guarda `plant: true` en árboles, tocones y troncos** (v504): es lo que más hay en la lista de dibujo y se pregunta primero. Las huellas de árboles y matas de `solid.js` se comparten entre todos y están congeladas: no les escribas nada.
 - **El agua que se mueve va en un hilo aparte** (`render/water-worker.js`, v499): `water.js` le manda el mapa cuando cambia la orilla y le pide un cuadro de olas por vez; la cuenta está en `water-motion.js`, que no puede tocar nada de la página. Sin hilo se hace en el juego, de a pedazos.
+- **Las capas de lejos se retocan, no se rehacen** (v535): `farLayer` (`grass.js`) recorre el mapa de a pedazos de 8x8 casillas, todo en 2,5 segundos, y repinta el pedazo donde `farSeen` cambió. `farTrees` (`plants-far.js`) mira el mapa de a 12 filas, compara con lo pintado y retoca alrededor de cada cambio; mientras `farTodo()` diga que falta, hay que seguir llamándola con `more`. Los retoques van con `putImageData` para que a la placa se copie solo ese pedazo: con `drawImage` se copia el mapa entero. Algo nuevo que se vea en esas capas tiene que cambiar el número de `farSeen` o la imagen del árbol, o no se va a actualizar.
 - **Lo plantado no se ordena en cada cuadro** (`plantedNear` en `render/entity-render.js`, v495): árboles, arbustos, muros, cultivos y demás cosas quietas se juntan y ordenan cada 200 ms o al mover la vista, y se intercalan con lo que se mueve.
 - **ECS** (`core/ecs.js`): la entidad es un número y los componentes son datos (`Position`, `Needs`, `Health`, `Species`...).
 - **`grid`** guarda lo que es del mapa: pasto, árboles, lagos, fuego, madrigueras.
@@ -388,6 +389,8 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `iceRecipe` es lo que se fabrica ahí. **La primera caña va antes que la segunda lanza**: sin caña pasaban hambre.
 - `lure` es rascar el hielo: cada foca decide con su curiosidad y su miedo si viene. La que muere en el agua la trae la soga (`job.reel`); si no, el cuerpo quedaba donde nadie llega.
 - Los troncos son `critterState.drift`, se guardan y llegan de a uno.
+- **Crecer** (v534): con techo para todos, `crowdedHomes` pide otro iglú si quedan menos de dos camas de más, hay una mujer en edad de tener hijos y el depósito guarda `FED` comidas por persona. `roomForBaby` (`reproduction.js`) es lo que exige la cama libre.
+- **Trampa: `ctx.w` es el mundo entero; el `w` de los sistemas de cada pueblo es solo el suyo** (`scoped`). Algo que se llama desde un trabajo y recorre gente tiene que filtrar por `Home.village`: `rehome` no lo hacía y metía a los de otro pueblo en los iglús.
 - **Trampa: `iceScores` va antes de `planScores`**, para que valga la inercia; al revés, dejaban cada trabajo a los pocos pasos.
 - **Trampa: cuando un trabajo falla, `ai.js` pisa `cooldown[trabajo]` con 60 ticks.** Para esperar más, usar otra clave (`'no' + trabajo`).
 
@@ -397,6 +400,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - Trabajos `SkinBoat` (armarlo) y `Umiak` (los viajes: `fish`, `seal`, `shore`, `home`). `goals` elige para qué se sale según lo que falta en casa; `ashoreScores` decide qué hace el que ya bajó del otro lado, con los trabajos de siempre (`Chop`, `Mine`, `Forage`).
 - **Trampa: al guardar se pierde la tarea.** `Brain.canoe` dice que va a bordo y `Brain.trip` que está en la otra costa. Con eso, al abrir vuelve a casa. Todo lo que saque a la gente del agua o la mande lejos tiene que mirar los dos.
 - Con un oso polar a menos de 5 casillas del lugar, el que vuelve espera a flote (`bearBy`, `job.hold` guarda lo que le falta remar).
+- **Trampa:** el que va en un bote está parado en una casilla de mar. Lo que ataque a los que nadan tiene que descartarlo (`onBoard` en `critters.js`): los tiburones se los comían. Y lo que aparezca al lado de alguien, también: un bebé nacía en el agua, su madre seguía viaje y él se moría de sed. Ahora el parto espera a que ella baje en su casa (`atSea`, `reproduction.js`; en la costa de enfrente, hasta un día), y a la que le falta menos de un día para parir no sale a remar.
 - **Trampa:** del otro lado, si la leña siempre vale más que la piedra, nunca traen piedra y el viaje queda como urgente para siempre.
 
 ### Nutrias (`data/otters.js`, `ai/otters.js`, `world/otter-swim.js`, v397)
@@ -559,6 +563,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - No hay tabla de quién gana: cuentan la vida, el golpe de `DEFENSE` y las armas de `military.js`. Lo único propio es `hide`: cuánto pasa el cuero según el tamaño del que pega (la piña casi nada contra uno enorme).
 - **Los bandos** (v530): `SIDES` son los seis que puede haber y el número de un bando es su lugar ahí. En `sides`, `null` o vacío quiere decir que ese bando no juega: no supongas que son dos ni que van seguidos. `homes` da hacia qué lado del campo está cada uno, y también hacia dónde escapa.
 - **Trampa:** nada de la pelea puede salir del número de entidad (`f.e`): los de un bando los tienen seguidos y siempre les tocaban los mismos turnos y lugares, así que uno ganaba más. Para repartir se usa `f.luck`. Para comprobarlo, muchas peleas entre bandos iguales.
+- **Nombres** (v537): cada unidad de `sides` puede llevar un tercer dato, la lista de nombres en orden (`['wolf', 4, ['Luna']]`). `tidyNames` les saca `<>&"` al guardar y al leer, por eso se escriben sin escapar; al mostrarlos van con `ownName` para que no se traduzcan. En la pelea están en `f.name`.
 - Los que pelean se mueven con `settle`, no con `movementSystem`; `Mover.path` se llena solo para el dibujo.
 - Para probar sin la pantalla: `__sb.fight({ sides: [[['man', 100]], [['bear', 1]]], place: 'meadow', mode: 'end' })` y `__sb.simulate(n)`; el resultado queda en `__sb.grid.arena.over`.
 
@@ -632,6 +637,10 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `src/world/mutants.js` (v339): `genes.mut` (en los bichos chicos, `c.mut`) es la marca de nacimiento y se hereda; `scar` es la secuela del que estuvo muy enfermo (ve menos, puede quedar estéril). La gente no lleva marcas.
 - En el dibujo del suelo, un tono NaN deja la casilla transparente: cuidado con elevar un número negativo (así quedó un agujerito en los cráteres de la v325 a la v330).
 - `src/render/blasts.js`: lo que cae, la explosión (`grid.blasts`, en tiempo real), el temblor y las motas de noche.
+
+### La suerte: bendición y maldición (v536)
+- `src/world/luck.js` no importa nada, así se usa desde cualquier lado: `luckOf(w, quién)` da 1, -1 o 0, y `good(suerte, p)`, `bad(suerte, p)` y `times(suerte, siBien, siMal)` corren una probabilidad o un número. **Todo azar nuevo que le toque a un ser vivo (enfermarse, acertar, sanar) pasa por ahí.** `escapes()` decide si se salva de milagro; `NEVER` son las causas de las que nadie se salva.
+- La marca es `luck` en el `Brain` o en la criatura. `world/bless.js`: `bless` marca, `luckSystem` corre justo antes de `deathSystem` (compara la vida con la del paso anterior y corrige el golpe), y `omen` es lo que cada uno sospecha de otro. Las tareas `FollowLuck` y `ShunLuck`, en `ai/jobs/luck-jobs.js`.
 
 ### La peste (v529)
 - `src/world/plague.js`: el contagio, el curso de la enfermedad y lo que piensa la gente. Vive en `Sick` (gente) y `Vital.ill` (animales) con el tipo `peste`; `disease.js` y `vitality.js` la saltean para que no la cuenten dos veces. Corre cada 20 pasos y solo si existe `grid.plague` (la cuenta del brote, se guarda; pasa a null cuando no queda nadie enfermo).

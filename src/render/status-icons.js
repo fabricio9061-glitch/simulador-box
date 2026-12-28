@@ -4,7 +4,7 @@
 // anda perdido; la salud es una cosa que se reconoce (termómetro, bicho verde, trébol, cruz de hojas, venda).
 // Luz de arriba a la izquierda y borde del color de cada parte, nunca negro.
 // Un estado nuevo: su dibujo en ART (hasta 13x13, sin el borde, que se pone solo) y quién lo lleva, en statesOf.
-import { hueShadeHex } from './pixel-light.js?v=533';
+import { hueShadeHex } from './pixel-light.js?v=537';
 
 const PAL = {
   // nube: gris, azul y roja, de la sombra a la luz
@@ -49,6 +49,11 @@ const ART = {
     ['.....www.....', '...wwwwCCC...', '..wDwwCCCDC..', '.wDDDCCCDDDC.', '.DDDDCCCDDDD.', 'wDDDDCDCDDDDB', 'wDDDDDDDDDDDB', 'wCCCCCDCCBBBB', '.CCCCDDDBBBB.', '.CCCCDDDBBBB.', '..CCDDDDDBB..', '...CDDDDDB...', '.....BBB.....']],
   tratado: [600, ['...uuuu...', '.uuuJJutt.', '.uuuJIttt.', 'uuuuJItttt', 'uJJJIIIHHt', 'uIIIIHHGGs', 'uuttIHttts', '.uttHGtts.', '.tttHGtss.', '...ssss...']],
   herido: [600, ['.......NNN.', '......NNMMN', '.....NNMMML', '....uuuMML.', '...uLutLL..', '..NuuLuuL..', '.NMuLutt...', 'NNMMttt....', 'NMMML......', '.MML.......']],
+  // La suerte que le dio quien juega (world/bless.js): una herradura de oro que brilla, y un ojo violeta que mira para los dos lados.
+  suerte: [520, ['.BB.....AB.', 'BCC.....BBA', 'BwC.....BBA', 'BCB.....BBA', 'BCB.....BAA', 'BCB.....BBA', '.BCB...BBA.', '.BBCCCBBBA.', '..ABBBBAA..', '....AAA....'],
+    ['.BB.....AB.', 'BCC.....BCA', 'BCC.....CwC', 'BCB.....BCA', 'BCB.....BAA', 'BCB.....BBA', '.BwB...BBA.', '.BBCCCBBBA.', '..ABBBBAA..', '....AAA....']],
+  malasuerte: [700, ['....mmm....', '..mnnnnnm..', '.mnpuuupnm.', 'mnpuDDuuunm', 'mnuuDwDuunm', '.mnuuDDuum.', '..mnnuunm..', '....mmm....', '...o...n...', '....n.o....'],
+    ['....mmm....', '..mnnnnnm..', '.mnpuuupnm.', 'mnuuuDDupnm', 'mnuuDwDuunm', '.mnuuDDuum.', '..mnnuunm..', '....mmm....', '....n.o....', '...o...n...']],
   // Lo que siente (world/feelings.js): el sol del contento, el corazón, el corazón partido del duelo, la lágrima, la llama del enojo,
   // el sobresalto del miedo, los tufos del asco, la estrella del orgullo, la pregunta del curioso y los puntos del que se aburre.
   alegria: [320, ['.....y.....', '.y.......y.', '...CyyY....', '..CwyyyY...', '..wyyyyY...', 'y.CyyyyY..y', '..yyyyYA...', '...YYYA....', '.y.......y.', '.....y.....'],

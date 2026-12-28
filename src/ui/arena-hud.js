@@ -1,9 +1,9 @@
 // Lo que se ve durante una pelea (world/arena.js): el tanteador de arriba, el resultado al terminar y la ficha del que se toca.
-import { SIDES, PEOPLE } from '../world/arena.js?v=533';
+import { SIDES, PEOPLE } from '../world/arena.js?v=537';
 import { aName } from '../ai/mind.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { shieldLeft } from '../world/shield.js';
-import { res } from './card.js?v=533';
+import { res } from './card.js?v=537';
 
 const FOLK = Object.fromEntries(PEOPLE.map(p => [p.id, p]));
 export const unitName = (id, label) => FOLK[id]?.label ?? FOODWEB[id]?.name ?? label ?? id;

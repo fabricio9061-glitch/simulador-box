@@ -6,8 +6,8 @@ import { canSettle } from './ground.js';
 import { chooseSite } from './townplan.js';
 import { lifeStage } from '../entities/spawn.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { landSite, startGrab } from './encroach.js?v=533';
-import { raiseWorks } from './raise-works.js?v=533';
+import { landSite, startGrab } from './encroach.js?v=537';
+import { raiseWorks } from './raise-works.js?v=537';
 
 // Viviendas: cuando faltan camas, la aldea traza el plano de una choza nueva y los aldeanos la levantan.
 export const BEDS_PER_HUT = 2;
@@ -84,16 +84,18 @@ export function rehome(w, village) {
   const huts = village.huts.filter(h => w.has(h, 'Structure'));
   village.huts = huts;
   const roomy = () => huts.find(h => { const s = w.get(h, 'Structure'); return adultsIn(w, s) < s.beds; });
-  for (const h of huts) { const s = w.get(h, 'Structure'); s.owners = s.owners.filter(o => w.has(o, 'Home')); }
+  const id = village.id ?? 0, ours = e => (w.get(e, 'Home').village ?? 0) === id;   // solo la gente de este pueblo: w puede ser el mundo entero
+  for (const h of huts) { const s = w.get(h, 'Structure'); s.owners = s.owners.filter(o => w.has(o, 'Home') && ours(o)); }
   const homeless = [];
   for (const e of w.query('Home')) {
+    if (!ours(e)) continue;
     const home = w.get(e, 'Home'), mom = w.get(e, 'Family')?.mother;
     if (!isAdult(w, e)) {                                            // el niño sigue a su madre
       const mh = mom != null && w.has(mom, 'Home') ? w.get(mom, 'Home').hut : home.hut;
       if (mh !== home.hut && mh != null && w.has(mh, 'Structure')) setHut(w, e, mh);
       continue;
     }
-    if (home.hut == null || !w.has(home.hut, 'Structure')) { home.hut = null; homeless.push(e); }
+    if (home.hut == null || !w.has(home.hut, 'Structure') || !w.get(home.hut, 'Structure').owners.includes(e)) { home.hut = null; homeless.push(e); }   // o su casa era de otro pueblo (partidas de antes de la v534)
   }
   for (const h of huts) {
     const s = w.get(h, 'Structure');

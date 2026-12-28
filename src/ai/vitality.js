@@ -28,6 +28,7 @@ import { coldAt } from '../world/frost.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
+import { bad, luckOf, times } from '../world/luck.js';
 import { hash } from '../core/rng.js';
 import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -137,7 +138,7 @@ export function hungerMul(w, e) {
 }
 // Los viejos se cansan antes (systems/needs.js) y se curan más despacio.
 export const tireMul = (w, e) => 1 + 0.5 * senescence(w, e);
-export const healMul = (w, e) => (1 - 0.5 * senescence(w, e)) * (w.get(e, 'Vital')?.ill ? 0.3 : 1);
+export const healMul = (w, e) => (1 - 0.5 * senescence(w, e)) * (w.get(e, 'Vital')?.ill ? 0.3 : 1) * times(luckOf(w, e), 1.7, 0.6);
 // Estrés de ahora (0..1): los nerviosos de por sí más; para la vigilancia y la huida.
 export const stressOf = (w, e) => w.get(e, 'Vital')?.stress ?? 0;
 
@@ -170,10 +171,10 @@ export function infect(w, e, k, tick, sev = 0.12) {
 // thirst, cond, alone, ill/injury, nervous, resting, id, sick (riesgos de la estación), shout (dónde mostrar textos) }.
 function bodyStep(w, e, v, s, tick) {
   // ---- lo lastimaron: ¿le quedó una pata mal? ----
-  const drop = (v.hpSeen ?? s.hp) - s.hp;
+  const drop = (v.hpSeen ?? s.hp) - s.hp, luck = luckOf(w, e);
   if (drop > s.max * 0.06 && s.hp > 0 && !NO_WOUND.has(s.cause) && !s.noWound) {
     const f = drop / s.max;
-    if (rnd(e, tick, 11) < Math.min(0.95, f * 3)) {
+    if (rnd(e, tick, 11) < bad(luck, Math.min(0.95, f * 3))) {
       const sev = clamp(f * 2.2 + (v.injury?.sev ?? 0), 0.25, 1);
       v.injury = { leg: v.injury?.leg ?? Math.floor(rnd(e, tick, 12) * 4), sev: Math.round(sev * 100) / 100, at: tick, by: s.cause ?? null, ...(s.limb && s.limb !== 'pata' ? { limb: s.limb } : {}) };
       if (s.at) floatText(s.at.x, s.at.y - 1.2, s.limb === 'ala' ? 'Ala lastimada' : s.limb === 'aleta' ? 'Aleta lastimada' : 'Quedó rengo', '#e0a060');
@@ -207,7 +208,7 @@ function bodyStep(w, e, v, s, tick) {
   const fed = s.cond > 0.45 && s.hunger > 0.3;
   if (v.injury) {
     v.injury.sev -= (fed ? 0.14 : 0.03) * (s.resting ? 1.8 : 1) * healMul(w, e) * DT;
-    if (v.injury.sev > 0.5 && !fed && !v.ill && rnd(e, tick, 13) < 0.25 * DT) infect(w, e, 'infeccion', tick, 0.2);
+    if (v.injury.sev > 0.5 && !fed && !v.ill && rnd(e, tick, 13) < bad(luck, 0.25 * DT)) infect(w, e, 'infeccion', tick, 0.2);
     if (v.injury.sev <= 0.04) v.injury = null;
     else v.injury.sev = Math.round(v.injury.sev * 1000) / 1000;
   }
@@ -217,7 +218,7 @@ function bodyStep(w, e, v, s, tick) {
     const d = ILLS[v.ill.k];
     const cond = clamp((s.cond - 0.25) / 0.6, 0, 1) * (1 - 0.6 * v.chronic) * (1 - 0.4 * senescence(w, e));   // bien comido y tranquilo se defiende mejor
     const k = d.sev?.[s.id] ?? 1;
-    v.ill.sev += (d.grow * k - d.heal * cond * (s.resting ? 1.3 : 1)) * DT;
+    v.ill.sev += (d.grow * k * times(luck, 0.6, 1.4) - d.heal * cond * (s.resting ? 1.3 : 1)) * DT;
     if (v.ill.sev <= 0) { v.imm[v.ill.k] = tick + d.imm * TICKS_PER_DAY; v.ill = null; }
     else {
       v.ill.sev = Math.round(Math.min(1, v.ill.sev) * 1000) / 1000;
@@ -231,7 +232,7 @@ function bodyStep(w, e, v, s, tick) {
       const odds = d.when ? (s.sick?.[d.when] ?? 0) : 1;
       if (!(odds > 0)) continue;
       const risk = d.wild * odds * (1 + 3 * v.chronic) * (fed ? 1 : 2.5) * (1 + senescence(w, e)) * (k === 'fiebre' ? (s.weatherBad ? 2 : 1) * (s.chilly ? 1.5 : 1) : 1);
-      if (rnd(e, tick, 15 + k.length) < risk / (DT * 2) * DT) { infect(w, e, k, tick); break; }
+      if (rnd(e, tick, 15 + k.length) < bad(luck, risk / (DT * 2) * DT)) { infect(w, e, k, tick); break; }
     }
   }
   return dmg;
@@ -264,11 +265,11 @@ export function vitalitySystem(ctx) {
       if (ov.ill || (ov.imm[v.ill.k] ?? 0) > tick) continue;
       const ob = w.get(o, 'Brain'), close = (b?.asleep && ob?.asleep) || (b?.inDen && ob?.inDen) || (b?.burrow != null && b.burrow === ob?.burrow);
       const chance = d.touch * v.ill.sev * (close ? 2 : 1) * (1 + 2 * ov.chronic);
-      if (rnd(o, tick, 31 + e % 97) < chance) infect(w, o, v.ill.k, tick);
+      if (rnd(o, tick, 31 + e % 97) < bad(luckOf(w, o), chance)) infect(w, o, v.ill.k, tick);
     }
     if (d.bite && !chilly(w.get(e, 'Position'))) for (const o of sameKindNear(w, e, w.get(e, 'Species').id, d.bite.r)) {
       const ov = w.get(o, 'Vital');
-      if (!ov.ill && !((ov.imm[v.ill.k] ?? 0) > tick) && rnd(o, tick, 53 + e % 97) < d.bite.odds * v.ill.sev) infect(w, o, v.ill.k, tick);
+      if (!ov.ill && !((ov.imm[v.ill.k] ?? 0) > tick) && rnd(o, tick, 53 + e % 97) < bad(luckOf(w, o), d.bite.odds * v.ill.sev)) infect(w, o, v.ill.k, tick);
     }
   }
   critterBodies(w, grid, tick, weatherBad, chilly);

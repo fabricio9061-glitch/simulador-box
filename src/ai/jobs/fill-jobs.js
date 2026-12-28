@@ -3,13 +3,14 @@
 // golpea el suelo para que salgan los de adentro, saca a las crías y las deja entre las matas, y recién con la cueva vacía la
 // tapa con tierra. Nadie queda enterrado. El que tiene hambre puede quedarse con un conejo de los que escapan.
 // Con un zorro o un oso van armados o en grupo, y pueden salir lastimados: la madre defiende a sus crías.
+import { good, luckOf } from '../../world/luck.js';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { closeIn, spotFood, FEET } from '../reach.js';
 import { mindOf, remember } from '../mind.js';
-import { armKind, blowNow, engage, jolt } from '../../world/melee.js?v=533';
+import { armKind, blowNow, engage, jolt } from '../../world/melee.js?v=537';
 import { SPECIES } from '../../data/species.js';
-import { isSnake, VENOMOUS } from '../../data/snake-kinds.js?v=533';
+import { isSnake, VENOMOUS } from '../../data/snake-kinds.js?v=537';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst, floatText } from '../../core/fx.js';
 import { countOf, take, put } from '../../entities/inventory.js';
@@ -80,7 +81,7 @@ function flush(ctx, e, job, P, o, last) {
     if (cubs.length ? rng() < 0.75 : id === 'bear' && rng() < mindOf(w, x).bold * 0.6) { if (turnOn(ctx, x, P, cubs[0])) { P.fight = tick; continue; } }
     if (id === 'rabbit' && GAME.has(id) && !P.meat && !w.has(x, 'Pregnancy') && hungryFor(ctx, e)) {   // a mano y con hambre: prueba
       P.meat = 'probó';
-      if (rng() < hitChance(w, x, 1, skill(w, e, 'hunt'), hasSpear(w, e), true)) {
+      if (rng() < good(luckOf(w, e), hitChance(w, x, 1, skill(w, e, 'hunt'), hasSpear(w, e), true))) {
         const h = w.get(x, 'Health'), q = w.get(x, 'Position'); h.hp = 0; h.cause = 'cazado';
         q.x = o.x + 0.5 + (me.x < o.x + 0.5 ? 0.7 : -0.7); q.y = o.y + 0.75 - FEET; w.get(x, 'Mover').path.length = 0;
         P.meat = x; practice(ctx, e, 'hunt', 0.04); (ctx.village.kills ??= []).push(x); count(grid, 'tapaCaza');

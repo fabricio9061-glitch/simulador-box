@@ -18,9 +18,11 @@ export class SliceClock extends GameClock {
 }
 
 export class Slices {
-  #clock; #make; #it = null; #ready = false; #spent = 0; #kind = 0; #cost = [6, 10, 14, 18]; #beat = 1 / 6;
+  #clock; #make; #it = null; #ready = false; #spent = 0; #kind = 0; #cost = [6, 10, 14, 18]; #beat = 1 / 6; #all = 0; #mean = 0;
   constructor(clock, make) { this.#clock = clock; this.#make = make; }
   get mid() { return !!this.#it; }
+  // Lo menos que hay que darle por cuadro (ms) para que x3 y x10 no terminen yendo más lento que x1: alcanza para x1,5, y nunca más de medio cuadro.
+  least(frame) { return Math.min(frame / 2, this.#mean * 1.5 * frame / 100); }
 
   // Un paso a medias se termina ya: antes de que quien juega toque algo, de guardar, de pausar.
   finish() { if (!this.#it) return 0; while (!this.#it.next().done); this.#end(); return 1; }
@@ -30,7 +32,7 @@ export class Slices {
 
   // Lo que toca en este cuadro. due: pasos nuevos; dt: lo que duró el cuadro anterior; whole: sin cortar (hay algo en la mano o un tornado, que se dibujan
   // con lo que el paso va cambiando). stop: si después de un paso hay que frenar. room: cuántos ms puede usar, si
-  // quien llama ya hizo la cuenta (a x10). Devuelve cuántos pasos terminó.
+  // quien llama ya hizo la cuenta (a x3 y x10). Devuelve cuántos pasos terminó.
   run(due, dt, whole, stop = () => false, room = 0) {
     const c = this.#clock, t0 = performance.now(); let done = 0;
     this.#beat += (Math.min(1, dt / 100 * c.speed) - this.#beat) * 0.1;  // cuántos pasos pasan por cuadro
@@ -56,6 +58,7 @@ export class Slices {
       if (stop()) { c.queue = 0; break; }                               // pasó algo grande y el mundo se frena en este paso
       if (performance.now() - t0 > cap) break;
     }
+    this.#all += performance.now() - t0; if (done) { const each = this.#all / done; this.#mean += (each - this.#mean) * 0.05; this.#all = 0; }   // lo que cuesta un paso entero
     return done;
   }
 }

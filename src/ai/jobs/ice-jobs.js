@@ -8,17 +8,17 @@ import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { practice, pace, skill } from '../../world/skills.js';
 import { hasSpear, SPEAR_USES, THROW } from '../../world/hunting.js';
-import { hasKnife, hasTackle, gearUp, wearKnife } from '../../world/bow.js?v=533';
-import { toss, tossLands, pickUp } from '../../world/spear.js?v=533';
+import { hasKnife, hasTackle, gearUp, wearKnife } from '../../world/bow.js?v=537';
+import { toss, tossLands, pickUp } from '../../world/spear.js?v=537';
 import { nameOf } from '../../world/family.js';
 import { die, mindOfC } from '../../world/critter-mind.js';
 import { isleAt, isleTile } from '../../world/ice-isle.js';
 import { dangerAt } from '../mind.js';
 import { seaAt, seaBy } from '../../world/cold-shore.js';
 import { sealScare, sealAshore } from '../../world/seals.js';
-import { iceTown, knows, openIgloo, igloosOf, storeOf, layBlock, iglooDone, sealFor, edgeBy, logsAshore, sealsToSpare, LAMP_FULL } from '../../world/ice-folk.js?v=533';
+import { iceTown, knows, openIgloo, igloosOf, storeOf, layBlock, iglooDone, sealFor, edgeBy, logsAshore, sealsToSpare, LAMP_FULL } from '../../world/ice-folk.js?v=537';
 
-import { ashoreScores, boatScores } from './ice-boat-jobs.js?v=533';
+import { ashoreScores, boatScores } from './ice-boat-jobs.js?v=537';
 
 const REACH = THROW.spear + 1.6;                                         // el arpón va liviano, atado y con un palo que alarga el brazo: llega bastante más que la lanza de caza
 const floatText = (x, y, text, color) => fxText(x, y, text, color, 'people');
@@ -51,8 +51,8 @@ export function iceScores(ctx, e, S) {
   else if (job === 'SealHunt' && (w.get(e, 'Brain').job.body != null || w.get(e, 'Brain').job.phase === 'fetch')) S.SealHunt = 0.9;   // con la foca cazada no la deja tirada
   else if (can('SealHunt') && knows(w, e, 'foca') && (job === 'SealHunt' || (hasSpear(w, e) || countOf(store, 'spear') > 0) && doing(w, 'SealHunt', e) < Math.max(2, Math.ceil(people / (food < people * 2 ? 2 : 3))))) {
     const lamps = igloosOf(w, v).length;
-    const lack = Math.max(food < people * 3 ? 1 : food < people * 7 ? 0.4 : 0, countOf(store, 'blubber') < lamps * 4 ? 0.8 : 0, countOf(store, 'hide') < 2 && !w.has(e, 'Coat') ? 0.7 : 0);
-    if (job === 'SealHunt' || (lack && sealsToSpare(grid))) S.SealHunt = 0.28 + need * 0.6 + lack * 0.3 + skill(w, e, 'hunt') * 0.05;
+    const spare = sealsToSpare(grid), lack = Math.max(food < people * (spare?.plenty ? 3 : 1.5) ? 1 : food < people * 7 && spare?.plenty ? 0.4 : 0, countOf(store, 'blubber') < lamps * 4 ? 0.8 : 0, countOf(store, 'hide') < 2 && !w.has(e, 'Coat') ? 0.7 : 0);
+    if (job === 'SealHunt' || (lack && spare)) S.SealHunt = 0.28 + need * 0.6 + lack * 0.3 + skill(w, e, 'hunt') * 0.05;
   }
   if (can('Driftwood') && (job === 'Driftwood' || (total(inv) + 2 <= (inv?.cap ?? 8) && logsAshore(grid).some(o => o.by == null || o.by === e || !w.has(o.by, 'Brain') || w.get(o.by, 'Brain').job?.type !== 'Driftwood')))) S.Driftwood = countOf(store, 'wood') < 2 ? 0.46 : countOf(store, 'wood') < 12 ? 0.27 : 0;
 }

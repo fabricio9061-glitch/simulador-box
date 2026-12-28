@@ -1,21 +1,21 @@
 // Las medallas de los logros: un aro de bronce, plata u oro con una escena adentro, hecha con los dibujos del juego (el mismo animal, la misma
 // casa). Si una especie o un edificio se redibuja, su medalla cambia sola. Sin ganar, la misma medalla en gris; las secretas, con un candado.
 import { readPixels } from '../render/read-pixels.js';
-import { beastFrame } from '../render/beasts.js?v=533';
-import { humanFrame } from '../render/rig-human.js?v=533';
-import { portrait } from '../render/portrait.js?v=533';
-import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=533';
-import { boatArt } from '../render/yard.js?v=533';
+import { beastFrame } from '../render/beasts.js?v=537';
+import { humanFrame } from '../render/rig-human.js?v=537';
+import { portrait } from '../render/portrait.js?v=537';
+import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=537';
+import { boatArt } from '../render/yard.js?v=537';
 import { SPECIES } from '../data/species.js';
-import { potsFrame } from '../render/pots.js?v=533';
+import { potsFrame } from '../render/pots.js?v=537';
 import { hash } from '../core/rng.js';
-import { iconCanvas } from './icons.js?v=533';
-import { tombFrame } from '../render/tombs.js?v=533';
-import { mineCanvas } from '../render/mine.js?v=533';
-import { ruinFrame } from '../render/ruins.js?v=533';
-import { lifeCanvas } from './icons-life.js?v=533';
-import { landCanvas } from './icons-land.js?v=533';
-import { townCanvas } from './icons-town.js?v=533';
+import { iconCanvas } from './icons.js?v=537';
+import { tombFrame } from '../render/tombs.js?v=537';
+import { mineCanvas } from '../render/mine.js?v=537';
+import { ruinFrame } from '../render/ruins.js?v=537';
+import { lifeCanvas } from './icons-life.js?v=537';
+import { landCanvas } from './icons-land.js?v=537';
+import { townCanvas } from './icons-town.js?v=537';
 
 export const SIZE = 48;
 const hx = s => s.split(' ').map(c => '#' + c), { hypot, max, min, round } = Math;
@@ -115,6 +115,7 @@ const ART = {
   // tus poderes
   choque: () => [[half(landCanvas('lava')), 24, 43], [drops(), 24, 22]], vaca: () => [[twister(), 27, 43, 0, 1], [half(beast('cow', 'F')), 17, 26]], calesita: () => [[twister(), 24, 43, 0, 1], [half(beast('sheep', 'F')), 12, 20], [half(beast('fox')), 36, 28, 1], [portrait('frog'), 14, 37]],
   rayocaza: () => [[beast('wolf'), 17, 41], [bolt(), 17, 28], [half(beast('rabbit')), 36, 40]], rebelion: () => [[who(RED, 'M', { crown: 1 }), 24, 33], [who(GREEN, 'F'), 12, 42], [who(OCHRE), 36, 42], [iconCanvas('sword'), 24, 44]],
+  milagro: () => [[bolt(), 12, 27], [who(OCHRE, 'F'), 24, 38], [iconCanvas('star'), 36, 14]], seguidores: () => [[iconCanvas('star'), 24, 13], [who(RED), 9, 41], [who(BLUE), 39, 41], [who(OCHRE, 'F'), 24, 42]],
   firma: () => [[scroll(), 24, 26], [who(RED, 'M', { crown: 1 }), 12, 42], [who(BLUE, 'F', { crown: 1 }), 36, 42]],
   // hacer mundo
   islita: () => [[isle(), 24, 41], [half(treeFrame('palm', 'palm', 0)), 24, 37]], puente: () => [[isle(), 8, 42], [isle(), 40, 42], [plank(), 24, 41], [half(treeFrame('palm', 'palm', 0)), 10, 37], [half(treeFrame('palm', 'palm', 0)), 38, 37]], lavatierra: () => [[isle(true), 24, 42], [half(landCanvas('lava')), 24, 30]],

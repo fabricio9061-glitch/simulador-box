@@ -47,6 +47,8 @@ export const LIST = [
   { id: 'vaca', group: 'power', tier: 1, name: 'Vaca voladora', text: 'Que un tornado tuyo levante una vaca', test: f => f.did.vaca > 0 },
   { id: 'calesita', group: 'power', tier: 2, name: 'La calesita', text: 'Levantá a 10 seres con un mismo tornado', goal: 10, test: f => f.did.vuelo ?? 0 },
   { id: 'rayocaza', group: 'power', tier: 3, name: 'Justicia divina', text: 'Con un rayo, salvá a un animal del que lo venía cazando', test: f => f.did.rayocaza > 0 },
+  { id: 'milagro', group: 'power', tier: 2, name: 'Nacido con estrella', text: 'Bendecí a alguien y que se salve de milagro', test: f => f.did.milagro > 0 },
+  { id: 'seguidores', group: 'power', tier: 3, name: 'Algo tiene', text: 'Bendecí a una persona y que cinco vecinos se den cuenta y la sigan', goal: 5, test: f => f.did.seguidores ?? 0 },
   { id: 'rebelion', group: 'power', tier: 2, name: 'Mal consejero', text: 'Convencé a un pueblo de rebelarse contra su corona', test: f => f.did.rebelion > 0 },
   { id: 'firma', group: 'power', tier: 2, name: 'Bajen las armas', text: 'Firmá la paz con un reino que estaba en guerra con el tuyo', test: f => f.did.firma > 0 },
 
@@ -228,6 +230,8 @@ export const progress = a => Math.min(a.goal ?? 1, Math.floor(state.best[a.id] ?
 // Lo que hace quien juega, contado desde main.js y world/deeds.js: 'tortuga', 'alza_' + especie, 'echa_' + elemento, 'pinta_' + bioma...
 export const off = { on: false };                                         // on: en una pelea no se gana nada (world/arena.js)
 export function did(what, n = 1) { if (n > 0 && !off.on) { state.did[what] = (state.did[what] ?? 0) + n; dirty = true; } }
+// Lo que no se suma sino que se alcanza (cuántos a la vez): queda el más alto.
+export function didMax(what, n) { if (n > (state.did[what] ?? 0) && !off.on) { state.did[what] = n; dirty = true; } }
 // Lo mismo, para lo que no se suma: guarda la vez que más.
 export function most(what, n) { if (!off.on && n > (state.did[what] ?? 0)) { state.did[what] = n; dirty = true; } }
 export function freed(id) { if (!off.on && !state.freed.includes(id)) { state.freed.push(id); dirty = true; } }
