@@ -15,16 +15,16 @@
 //   vive cada especie: envejece con agingSystem y se muere de vieja) y familia (Family: madre, padre, generación y crías).
 //   Cuando se muere (de hambre, de sed, de vieja o cazada) cuenta en las estadísticas del mundo como cualquier animal,
 //   y cada nacimiento también.
-import { shapeUp } from './shapes.js?v=521';
+import { shapeUp } from './shapes.js?v=522';
 import { dareOfC } from '../ai/dare.js';
 import { learnFear, wariness, teach } from '../ai/learning.js';
 import { TRAITS } from '../systems/genetics.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=521';
+import { YEAR } from '../core/calendar.js?v=522';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { remember, dangerAt, strength, tidyMemory, noiseOf } from '../ai/mind.js';
-import { radBorn } from './mutants.js?v=521';
+import { radBorn } from './mutants.js?v=522';
 import { survivedC } from '../ai/inner.js';
 
 // Sentidos de cada una: vista (casillas), oído (cuánto más lejos que lo normal), medio ángulo de vista, y si vive de noche.
@@ -229,7 +229,7 @@ export function scared(c, x, y, tick, k, w = 0.6) {
 // Lo atacaron de verdad y se salvó: además de acordarse del lugar, aprende a tenerle miedo a ese animal.
 export function attacked(c, x, y, tick, k) {
   scared(c, x, y, tick, k, 0.8);
-  learnFear(c, k, 0.3, tick);
+  learnFear(c, k, 0.3, tick); if (c.calm?.[k]) delete c.calm[k];         // creía que no hacía nada (world/harmless.js)
   if (c.mi && tick >= (c.survAt ?? 0)) { c.survAt = tick + 200; survivedC(c, tick); }   // salió vivo: más desconfiado
 }
 // Vio cómo atacaban a uno de los suyos: aprende un poco (de lejos se aprende menos).

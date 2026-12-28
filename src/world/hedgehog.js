@@ -13,7 +13,7 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
-import { YEAR, phaseOf } from '../core/calendar.js?v=521';
+import { YEAR, phaseOf } from '../core/calendar.js?v=522';
 import { fed } from './vitals.js';
 import { lineDry, groundVia } from './ground-path.js';
 import { icy } from './ice-isle.js';
@@ -23,12 +23,13 @@ import { hunterName } from './critters.js';
 import { tucked } from './scorpions.js';
 import { smellIsoca, isocaMeal } from './toritos.js';
 import { smellWorm, wormMeal } from './worms.js';
+import { ignore, unbothered, usedTo } from './harmless.js';
 import { pounceOn, mouthTo } from './bite.js';
 import { findFruit, biteFruit, fruitName, juicy } from '../ai/forage.js';
 import { plantOf } from './harvest.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
-import { fightBack } from '../ai/fight.js';
+import { fightBack, shunned } from '../ai/fight.js';
 import { restless, setOff, settle, leg, tallyMove } from '../ai/moving.js';
 import { remember } from '../ai/mind.js';
 import { ate } from '../ai/diet.js';
@@ -50,8 +51,9 @@ const ME = [0.24, 0.32, 0.03];
 const roomy = (grid, i) => soil(grid, i) && !icy(grid, i) && openSpot(grid, ...doorOf(grid, i), ME);
 const others = (grid, o) => (grid.critters ?? []).filter(c => c !== o && c.k === 'hedgehog' && !c.gone);
 const outside = env => (env.hour >= 18.6 || env.hour < 6) && !(env.wet && env.hour > 5);
-// ¿Se queda durmiendo varios días? Con frío (invierno) y con la panza llena; el hambre lo despierta.
-const torpid = (o, tick) => phaseOf(tick) === 3 && !o.kids && !o.young && (o.vf ?? 1) > (o.slow ? 0.4 : 0.7);
+// ¿Se queda durmiendo varios días? Con frío (invierno) y algo de reservas; el hambre lo despierta.
+// También el joven que ya vive solo, y el que viene flaco: si espera a estar gordo para dormirse, en un invierno sin bichos se muere buscándolos.
+const torpid = (o, tick) => phaseOf(tick) === 3 && !o.kids && !o.mom && (o.vf ?? 1) > (o.slow ? 0.2 : 0.4);
 
 // ---- caminar ----
 function step(grid, o, x, y, v) {
@@ -286,7 +288,8 @@ export function hedgehogReact(w, grid, rng, list, tick, env, closest) {
     if (c.k !== 'hedgehog' || c.gone || c.aloft || c.swim) continue;
     const t = closest(c.x, c.y, 3.4, o => o.kind !== 'boat' && !o.asleep); if (!t) continue;
     const { o, d } = t, foe = eats(o.id, 'hedgehog');
-    if (foe && d < 1.1 && (w.get(o.e, 'Needs')?.hunger ?? 1) < 0.8 && rng() < 0.16) {
+    const eager = foe && d < 1.1 ? w.get(o.e, 'Needs')?.hunger ?? 1 : 1;
+    if (eager < 0.8 && rng() < 0.16 && !shunned(w.get(o.e, 'Brain'), 'hedgehog', tick, eager < 0.15)) {   // el que ya se pinchó feo no insiste, salvo muerto de hambre
       const ball = balled(c); hedgehogScare(grid, c, 160); c.huff = tick;
       const f = fightBack(w, rng, tick, o.e, c, { cornered: true }); tallyMove(grid, 'erizoPincha');   // las púas (DEFENSE, en ai/fight.js)
       if (f?.quit) { scared(c, o.x, o.y, tick, o.id, 0.4); continue; }
@@ -296,10 +299,12 @@ export function hedgehogReact(w, grid, rng, list, tick, env, closest) {
     }
     if (c.s === 'den' || c.s === 'pup') continue;
     const big = o.id !== 'mouse' && w.get(o.e, 'Mover')?.path?.length > 0;
-    if (c.s === 'curl') { if ((foe || big) && d < 2) { c.t = Math.max(c.t, 60); if (d < 1) c.huff = tick; } continue; }
+    if (c.s === 'curl') { if (foe ? d < 2 : big && d < 0.9 && !usedTo(c, o.id)) { c.t = Math.max(c.t, 60); if (d < 1) c.huff = tick; } continue; }
     if (!(foe || (big && d < 1.8)) || !notices(w, c, o, d, env.night)) continue;
+    if (!foe && unbothered(c, o.id, tick, rng)) continue;                  // la cabra que pasa todas las noches y nunca le hizo nada (harmless.js)
+    if (!foe && rng() > 0.35 + mindOfC(c).nervous * 0.6) { ignore(c, o.id, tick, 100); continue; }
     scared(c, o.x, o.y, tick, o.id, foe ? 0.45 : 0.15);
-    if (foe || rng() < 0.35 + mindOfC(c).nervous * 0.6) hedgehogScare(grid, c, foe ? 170 : 90);
+    hedgehogScare(grid, c, foe ? 170 : 90);
   }
 }
 

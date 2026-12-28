@@ -14,7 +14,7 @@ import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fishCap } from './lakes.js';
 import { coldShore, ENOUGH } from './cold-shore.js';
-import { PD, YEAR, PHASE_DAYS } from '../core/calendar.js?v=521';
+import { PD, YEAR, PHASE_DAYS } from '../core/calendar.js?v=522';
 import { floatText } from '../core/fx.js';
 import { hash } from '../core/rng.js';
 import { frogEggs } from './frog-eggs.js';
@@ -24,7 +24,7 @@ import { burst } from '../core/fx.js';
 import { decide } from '../ai/critter-brain.js';
 import { eats, FISH_ID } from '../data/foodweb.js';
 import { alarmCue } from '../ai/wild-ethology.js';
-import { reefBite, reefHides } from './corals.js?v=521';
+import { reefBite, reefHides } from './corals.js?v=522';
 import { algaeOf, eatAlgae, algaeDay } from './algae.js';
 import { planktonAt, eatPlankton } from './plankton.js';
 import { fishEatsKrill } from './krill.js';
@@ -310,7 +310,7 @@ function metamorph(grid, rng, c, L, env) {
   }
   if (!best) { c.t = 30; return; }
   const full = env.frogs(L) >= env.room(L);
-  c.k = 'frog'; c.x = best[0]; c.y = best[1]; c.z = 0; c.young = true; c.s = full ? 'under' : 'sit'; c.t = full ? 40 : 60 + Math.floor(rng() * 100);
+  c.k = 'frog'; c.x = best[0]; c.y = best[1]; c.z = 0; c.young = true; c.s = 'sit'; c.t = full ? 40 : 60 + Math.floor(rng() * 100);
   if (full) c.leave = true;                                              // la orilla ya está llena: se va a buscar otra laguna
   c.voice = c.sex === 'M'; c.face = c.tx >= c.x ? -1 : 1;
   c.agemax = Math.round((3 + hash(c.e ?? 0, 5, 77) * 1.5) * YEAR);      // ahora vive lo que vive una rana

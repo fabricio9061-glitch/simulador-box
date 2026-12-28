@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v521 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v522 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -9,7 +9,7 @@
 **Antes de tocar nada, mirá las ramas `claude/` sin unir más recientes y los pull requests abiertos** (`git fetch origin` y `git branch -r --no-merged origin/main --sort=-committerdate`). Lo que dice «a medias» está ahí, no en `main`, y cada rama lleva sus notas en su propio `docs/PENDIENTES.md`. No lo empieces de cero. Si algo ya figura en el README, está publicado: borralo de acá.
 
 1. **Rendimiento: 60 FPS como mínimo en todos los dispositivos** (28 dic). Nada a medias. Con la v509 la PC del dueño daba 58 cuadros de cerca, 59 con el mundo entero, 52 a media distancia, 45 a x3 y 31 a x10. La v515 reparte el dibujo entre varios cuadros: en la nube, sin placa de verdad, da 60 a x1, x3 y x10; la v517 hace lo mismo al mover el mapa, acercar y seguir a un animal (55 a 60). **Falta** que el dueño la mida en su PC y en el iPhone, y seguir según eso: «Cómo seguir», en «Optimizar para todos los aparatos», más abajo.
-2. ~~Equilibrio de especies, cuarta parte~~: **publicado (v516)**. Los números y lo que sigue flojo, en la etapa 4 de «El tiempo del mundo», más abajo.
+2. ~~Equilibrio de especies~~: **publicado (v516, v518 y v522)**. Falta que el trigo de los pueblos de la 777 no lo arruinen las plagas. Los números y lo que sigue flojo, en la etapa 4 de «El tiempo del mundo», más abajo.
 3. ~~Gente en la isla de hielo: los botes de cuero~~: **publicado (v503)**. Lo que no se probó, más abajo.
 4. ~~Que la cámara siga sola al animal elegido~~: **publicado (v500)**. Falta lo de «Seguir con la cámara», más abajo.
 5. ~~Poses propias de los leones para pelear entre ellos y para cazar~~: **publicado (v502)**. Falta lo de «Leones que pelean y cazan», más abajo.
@@ -66,7 +66,10 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
      - Esa medición lleva las dietas de la v505 pero **no** la v507 (el hambriento busca comida), que se unió al final. Con ella solo se corrió `revisar.mjs`.
      - **Cuarta parte (v516), dos corridas de 16 días por isla (2026, 11 y 777, sin aldeanos), la segunda con los camaleones y las lombrices de la suricata.** Al día 16 de la segunda: ranas 24, 9 y 15; suricatas 19, 16 y 14; topos 21, 22 y 17; erizos 16, 8 y 9; camaleones 3, 3 y 8 (nacieron 2, 5 y 9; en la primera, 2, 0 y 12); lombrices 172, 275 y 108 (llegaron a 355, 368 y 273); moscas 69, 3 y 25; conejos 66, 43 y 32. Sin errores. La medición se hizo con la v511 de base, antes de unir las v512 a v515; ya unida solo se corrió `revisar.mjs` en las tres islas.
      - **Quinta parte (v518), dos corridas más de 16 días por isla (2026, 11 y 777, sin aldeanos): no se acabó ninguna especie en ninguna.** Al día 16 (o 15), primera y segunda corrida: ratones 31, 17 y 6; 9, 25 y 19. Búhos 8, 10 y 4; 5, 11 y 5. Suricatas 20, 17 y 12; 24, 23 y 26, con una sola muerta de hambre en las seis. Ranas 17, 8 y 18; 6, 5 y 8 (con 23, 143 y 40 renacuajos). Entre las dos corridas solo cambió que el búho elige más seguido la lombriz. Sin errores. Se midió con la v516 de base.
-     - **Lo que sigue flojo:** los erizos (en la segunda corrida quedó 1 en la 11 y 4 en la 777, donde 8 murieron de hambre), los camaleones (de 2 a 9), las ranas, que el día 16 vienen bajando, y las moscas de la 777 (1). Mueren de hambre de 2 a 4 águilas y de 2 a 5 pulpos por isla: no miramos si las águilas son las crías recién salidas del nido. Los ratones de la 777 bajaron a 6 en una corrida.
+     - **Sexta parte (v522), tres corridas por isla (2026, 11 y 777, sin aldeanos, con la v518 de base), arreglando algo entre una y otra. No se acabó ninguna especie en ninguna.** La última es la del código publicado, y la 2026 y la 11 se leyeron al día 14 y 15: erizos 19, 16 y 15, con uno solo muerto de hambre (en la v518 eran 11, 1 y 4, con 10 muertos de hambre); ranas 26, 21 y 29 (antes 6, 5 y 8); camaleones 17, 9 y 16 (antes 2, 7 y 3). Ratones 90, 47 y 4; suricatas 19, 18 y 23. El arreglo que más movió a las ranas fue un error: la ranita que salía del agua con la orilla llena se borraba (entre 15 y 28 por corrida; `ranitaSinLugar` las cuenta ahora).
+     - **Lo que sigue flojo:** los ratones de la 777 (quedaron 4) y los de la 2026, que llegan a 90. Mueren de hambre de 2 a 4 águilas, hasta 3 pulpos y hasta 3 jaguares por isla: no miramos si son las crías que recién se independizan. Quedan 1 o 2 águilas. Las moscas bajan a 2 en la 11.
+     - **Visto una sola vez:** `revisar.mjs` avisó «planta encimada» en (52,66) de la 777 en modo celular; al repetirlo no salió. No tocamos plantas en la v522, así que puede venir de antes.
+     - **Plagas del trigo (777), sin empezar:** todo lo que muerde un campo pasa por `nibbleCrop` (`world/farm.js`). Lo llaman el que pasta en el campo (`ai/jobs/animal-jobs.js`), el que lleva trigo a la madriguera (`world/warren.js`) y saltamontes y orugas (`world/insects.js`). Falta medir cuánto arruina cada uno.
      - **No se probó:** varios años seguidos, aldeanos en las tres islas, un brote grande de mixomatosis visto de cerca (en la 2026 de una corrida anterior hubo dos muertes y en esta ninguna: con 60 a 70 conejos por isla el freno todavía no se notó), ni un celular de verdad.
      - Para seguir: `node herramientas/medir-fauna.mjs REPO SEMILLA 16 salida.json`, las tres islas a la vez. Con 16 días alcanza (lo dijo el dueño).
   5. Historial: **publicada (v484)**.

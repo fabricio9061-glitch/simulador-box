@@ -11,8 +11,8 @@
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
-import { strandedWhaleText } from './whaling.js?v=521';
-import { isSnake } from '../data/snake-kinds.js?v=521';
+import { strandedWhaleText } from './whaling.js?v=522';
+import { isSnake } from '../data/snake-kinds.js?v=522';
 import { mouthTo, meatAt, pounceOn, toNest, bringStep } from './bite.js';
 import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
 import { chorus, chorusPull, frogSuitor, hearBuzz, sharkBoss, tally } from '../ai/wild-ethology.js';
@@ -21,7 +21,7 @@ import { fireRun } from './fire-life.js';
 import { lavaRun } from './lava-life.js';
 import { galeRun } from './tornado.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, hourOf, YEAR, YEAR_DAYS, PHASE_DAYS, phaseOf } from '../core/calendar.js?v=521';
+import { PD, hourOf, YEAR, YEAR_DAYS, PHASE_DAYS, phaseOf } from '../core/calendar.js?v=522';
 import { SPECIES } from '../data/species.js';
 import { floatText, burst } from '../core/fx.js';
 import { hash } from '../core/rng.js';
@@ -34,7 +34,7 @@ import { nearestWater, drinkableNear, fishCap } from './lakes.js';
 import { FIRST_LAND, B } from './biomes.js';
 import { keepSwallows, swallowStep, releaseSwallows, swallowText, swNests } from './swallows.js';
 import { broodStep } from './brood.js';
-import { hushCritters } from './lifeless.js?v=521';
+import { hushCritters } from './lifeless.js?v=522';
 import { newCritterState, countTrees, initCritters, lifeDay, batDay, batsOf, feedYoung, hungriestChick, newFrog, newShark, freeHome, raptor, frogRoom } from './critter-life.js';
 import { walker, critterSolid } from './solid.js';
 import { vultureStep, cliffHome, cliffPerch, VULTURE_DOING } from './vultures.js';
@@ -48,13 +48,13 @@ import { caimanStep, caimanDay, initCaimans, caimanInfo, releaseCaiman } from '.
 import { monkeyStep, monkeyDay, monkeyReact, monkeyScare, initMonkeys, monkeyInfo, troopsTick, newMonkey } from './monkeys.js';
 import { jungleBirdStep, jungleBirdDay, jungleBirdReact, initJungleBirds, releaseJungleBird, jungleBirdInfo, birdScare, isJungleBird } from './jungle-birds.js';
 import { seaOtterStep, seaOtterTick, seaOtterDay, seaOtterScare, initSeaOtters, releaseSeaOtter, seaOtterInfo } from './sea-otters.js';
-import { initOctopus, octopusStep, octopusDay, octopusScare, octopusInfo, releaseOctopus, inDen } from './octopus.js?v=521';
-import { coralStep, coralDay, coralBones, coralScare, initCorals, releaseCoral, coralInfo, isCoral } from './corals.js?v=521';
+import { initOctopus, octopusStep, octopusDay, octopusScare, octopusInfo, releaseOctopus, inDen } from './octopus.js?v=522';
+import { coralStep, coralDay, coralBones, coralScare, initCorals, releaseCoral, coralInfo, isCoral } from './corals.js?v=522';
 import { shellStep, shellDay, shellScare, initShells, releaseShell, shellInfo, isShell } from './shellfish.js';
 import { sealStep, sealDay, sealScare, initSeals, releaseSeal, sealInfo } from './seals.js';
 import { penguinStep, penguinDay, penguinNestTick, penguinScare, initPenguins, releasePenguin, penguinInfo } from './penguins.js';
 import { orcaTick, orcaDay, initOrcas, releaseOrca, orcaInfo } from './orcas.js';
-import { bergTick, bergDay, initBergs } from './icebergs.js?v=521';
+import { bergTick, bergDay, initBergs } from './icebergs.js?v=522';
 import { polarStep, polarDay, polarScare, initPolars, releasePolar, polarInfo } from './polar-bears.js';
 import { buriedBeetle, beetleAloft } from './beetles.js';
 import { chameleonStep, chameleonDay, chameleonReact, chameleonScare, initChameleons, releaseChameleon, chameleonInfo } from './chameleons.js';
@@ -65,7 +65,7 @@ import { slothStep, slothDay, slothScare, initSloths, releaseSloth, slothInfo } 
 import { piranhaTick, piranhaLake, PIRANHA } from './piranhas.js';
 import { MERO, LENGUADO } from './fish-ways.js';
 import { FISH_ID, FOODWEB, eats } from '../data/foodweb.js';
-import { bugMenu } from '../data/bug-menu.js?v=521';
+import { bugMenu } from '../data/bug-menu.js?v=522';
 import { kindsName } from '../ai/learning.js';
 import { drinkStep, drinkText } from './drinking.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
@@ -85,7 +85,7 @@ import { bond } from '../ai/relations.js';
 import { encounter, view, metRecently } from '../ai/rank.js';
 import { bodyPause, freeze } from '../ai/body.js';
 import { critterSwim } from './flood.js';
-import { iceExitStep, iceExitDoing } from './ice-exit.js?v=521';
+import { iceExitStep, iceExitDoing } from './ice-exit.js?v=522';
 import { critterOut, landedOn } from './anywhere.js';
 import { eatAlgae, algaeOf } from './algae.js';
 import { taste, ate, mealFrac, idOf } from '../ai/diet.js';
@@ -995,7 +995,6 @@ function frogStep(grid, rng, f, tick, env) {
   }
   if (f.s === 'under') {                                                // abajo del agua
     if (--f.t > 0) return;
-    if (f.leave) { f.gone = true; return; }
     const tar = env.pond?.get(L.id)?.fish.find(q => q.sp === 1 && !q.gone && (q.sz ?? 1) >= 1 && (q.vf ?? 1) < 0.6 && Math.hypot(q.x - f.x, q.y - f.y) < 4);
     if (tar && rng() < (f.young ? 0.06 : 0.015)) {                        // una trucha grande la estaba esperando abajo
       if (tar.s !== 'chase' && tar.s !== 'eat') { tar.s = 'chase'; tar.prey = f; tar.t = 200; }   // la persigue: se la come si la alcanza (world/pond-life.js)
@@ -1036,7 +1035,11 @@ function frogStep(grid, rng, f, tick, env) {
   }
   if (--f.t > 0) return;                                               // cantando (o al acecho) no se mueve
   f.sing = false;
-  if (f.leave) { f.trip = null; dive(grid, rng, f); return; }
+  if (f.leave) {                                                        // recién salida del agua y la orilla está llena: se va por tierra a buscar otra laguna
+    f.leave = null; const o = waterBeside(grid, f.x, f.y) ?? [f.x - f.face, f.y];
+    frogLeaves(f, L, Math.atan2(f.y - o[1], f.x - o[0]) + (rng() - 0.5) * 2, tick, grid, false); f.dispFull = 1; tallyMove(grid, 'ranitaSinLugar');
+    if (frogDisperse(grid, rng, f, tick, env)) return;
+  }
   if ((f.dispU ?? 0) > tick && frogDisperse(grid, rng, f, tick, env)) return;   // ranita que se fue de su laguna: sigue su camino
   if (f.trip && frogTrip(grid, rng, f, L, tick, env)) return;          // de recorrida tierra adentro, buscando bichos
   // La que pasa hambre días seguidos en su laguna, o ve que se seca, se va (las jóvenes, antes; la grande aguanta más): no sabe dónde
@@ -1152,7 +1155,6 @@ function frogLeaves(f, L, a, tick, grid, dry = true) {
   tallyMove(grid, 'ranaSeVa');
 }
 function frogDisperse(grid, rng, f, tick, env) {
-  if (f.leave) { f.dispU = 0; return false; }
   const w = waterBeside(grid, f.x, f.y), away = goingHome(f);
   if (away && tick - f.mv.at > 8 * TICKS_PER_DAY) f.mv = null;
   if (w) {
@@ -1763,8 +1765,9 @@ function reactions(w, grid, rng, list, tick, env) {
     const ft = closest(f.x, f.y, 1.5 * fleeScale(f, tick), () => true);
     if (ft && notices(w, f, ft.o, ft.d, env.night)) {
       scared(f, ft.o.x, ft.o.y, tick, sp(ft.o), 0.4); f.trip = null;
-      if (waterBeside(grid, f.x, f.y)) dive(grid, rng, f);
-      else if ((f.dispU ?? 0) > tick) { const a = Math.atan2(f.y - ft.o.y, f.x - ft.o.x), x = f.x + Math.cos(a) * 1.6, y = f.y + Math.sin(a) * 1.6; if (grid.inside(Math.floor(x), Math.floor(y)) && grid.terrainPassable(Math.floor(x), Math.floor(y))) hopTo(f, x, y, 0.45, 'hop'); }   // lejos de su laguna: salta lejos del peligro
+      if (waterBeside(grid, f.x, f.y) && !w.get(ft.o.e, 'Brain')?.sw) dive(grid, rng, f);
+      else if ((f.dispU ?? 0) > tick || waterBeside(grid, f.x, f.y)) {   // (o el peligro viene nadando, como la nutria: tirarse al agua sería ir a su boca)
+        const a = Math.atan2(f.y - ft.o.y, f.x - ft.o.x), x = f.x + Math.cos(a) * 1.6, y = f.y + Math.sin(a) * 1.6; if (grid.inside(Math.floor(x), Math.floor(y)) && grid.terrainPassable(Math.floor(x), Math.floor(y))) hopTo(f, x, y, 0.45, 'hop'); }   // lejos de su laguna: salta lejos del peligro
       else frogBack(grid, f, grid.lakes[f.L]);
       continue;
     }

@@ -14,9 +14,9 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { BIOMES, FIRST_LAND } from './biomes.js';
 import { coldAt } from './frost.js';
-import { COLD, canopy, freezing, heatSay, pace, warmOf } from './cold-blood.js?v=521';
+import { COLD, canopy, freezing, heatSay, pace, warmOf } from './cold-blood.js?v=522';
 import { burst } from '../core/fx.js';
-import { YEAR, phaseOf } from '../core/calendar.js?v=521';
+import { YEAR, phaseOf } from '../core/calendar.js?v=522';
 import { fed } from './vitals.js';
 import { groundVia, lineDry } from './ground-path.js';
 import { goingHome, homeward, rateAt } from './habitat.js';
@@ -26,6 +26,7 @@ import { trunkAt } from './monkeys.js';
 import { branchy, reachOf } from './boughs.js';
 import { openSpot } from './open-spot.js';
 import { pounceOn } from './bite.js';
+import { ignore, unbothered } from './harmless.js';
 import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { restless, setOff, settle, leg, tallyMove } from '../ai/moving.js';
@@ -278,19 +279,22 @@ export function chameleonReact(w, grid, rng, list, tick, env, closest) {
     }
     const big = o.id !== 'mouse' && w.get(o.e, 'Mover')?.path?.length > 0;
     if (!(foe || (big && d < 1.5)) || (c.fearAt != null && tick - c.fearAt < 100) || !notices(w, c, o, d, env.night)) continue;
-    scared(c, o.x, o.y, tick, o.id, foe ? 0.4 : 0.12); if (foe || rng() < 0.25 + mindOfC(c).nervous * 0.5) { c.face = o.x >= c.x ? 1 : -1; chameleonScare(grid, c, tick); }
+    if (!foe && unbothered(c, o.id, tick, rng)) continue;                  // el que pasa siempre y no le hace nada: ni se mosquea (harmless.js)
+    if (!foe && rng() > 0.25 + mindOfC(c).nervous * 0.5) { ignore(c, o.id, tick, 100); continue; }
+    scared(c, o.x, o.y, tick, o.id, foe ? 0.4 : 0.12); c.face = o.x >= c.x ? 1 : -1; chameleonScare(grid, c, tick);
   }
 }
 
 // ---- una vez por día ----
-function putIn(grid, rng, list, tick, sex) {
+// near: cerca de quién ponerlo. Las hembras viven en un pedacito y los machos las recorren: los primeros machos ya andan por donde hay una.
+function putIn(grid, rng, list, tick, sex, near = null) {
   for (const need of ['home', 'ok']) for (let k = 0; k < 4000; k++) {
-    const i = Math.floor(rng() * grid.w * grid.h); if (!(grid.bush?.[i] || (k > 700 && grid.tree[i])) || canopy(grid, i) > (k > 900 ? 2 : 0)) continue; const p = perchAt(grid, i); if (!p || !free(grid, ...footOf(p)) || rateAt(grid, 'chameleon', p[0], p[1] - 0.5) !== need || taken(grid, i, null)) continue;
+    const i = near && k < 2500 ? tileOf(grid, near.x + (rng() - 0.5) * 28, near.y + (rng() - 0.5) * 28) : Math.floor(rng() * grid.w * grid.h); if (i < 0) continue; if (!(grid.bush?.[i] || (k > 700 && grid.tree[i])) || canopy(grid, i) > (k > 900 ? 2 : 0)) continue; const p = perchAt(grid, i); if (!p || !free(grid, ...footOf(p)) || rateAt(grid, 'chameleon', p[0], p[1] - 0.5) !== need || taken(grid, i, null) || (near && k < 2500 && !lineDry(grid, near.x, near.y + 0.14, ...footOf(p)))) continue;
     list.push(newChameleon(sex, p[0], p[1], rng, { z: p[2], at: i, face: p[4] ?? (rng() < 0.5 ? -1 : 1), vf: 0.8 + rng() * 0.15, born: tick - Math.floor((0.5 + rng() * 0.6) * YEAR) })); return true;
   }
   return false;
 }
-export function initChameleons(grid, rng, list, tick) { for (let k = 0; k < 7; k++) putIn(grid, rng, list, tick, k % 2 ? 'M' : 'F'); }
+export function initChameleons(grid, rng, list, tick) { for (let k = 0; k < 7; k++) putIn(grid, rng, list, tick, k % 2 ? 'M' : 'F', k % 2 && list.at(-1)?.k === 'chameleon' ? list.at(-1) : null); }
 export function chameleonDay(grid, rng, list, tick, env, cs) {
   const all = list.filter(c => c.k === 'chameleon' && !c.gone); let news = null;
   for (const c of all) if (c.young) { if ((c.vf ?? 0) > 0.3) c.sz = Math.min(1, Math.round(((c.sz ?? 0.35) + 0.65 * DAY / GROW) * 100) / 100); if (c.sz >= 0.95) c.young = false; }
