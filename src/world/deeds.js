@@ -5,9 +5,9 @@
 // quedó mejor. Lo que tarda en verse (que tome agua, que quede preñada, que una familia lo adopte) queda en una lista corta de esperas, que se
 // mira cada tanto y se vence; la que puede llevar días se guarda con la partida. Acá solo se mira el mundo: nada cambia.
 import { TICKS_PER_DAY } from '../core/time.js';
-import { did, has, most } from '../core/achievements.js?v=503';
+import { did, has, most } from '../core/achievements.js?v=504';
 import { CAUSE, eats } from '../data/foodweb.js';
-import { isSnake } from '../data/snake-kinds.js?v=503';
+import { isSnake } from '../data/snake-kinds.js?v=504';
 import { lifeStage } from '../entities/spawn.js';
 import { B, FIRST_LAND } from './biomes.js';
 import { tileAt, wetAt } from './anywhere.js';
@@ -15,7 +15,7 @@ import { drinkableNear, lakeAt } from './lakes.js';
 import { freezing } from './cold-blood.js';
 import { coldAt } from './frost.js';
 import { icyAt } from './ice-sea.js';
-import { isleAt, isleTile } from './ice-isle.js';
+import { isleAt } from './ice-isle.js';
 import { ownerAt, allVillages } from './kingdoms.js';
 
 const FIERCE = new Set(['lion', 'bear', 'caiman', 'shark', 'orca']);      // los cinco que hay que animarse a agarrar
@@ -35,7 +35,6 @@ const spotOf = (w, o) => (o.e != null ? w.get(o.e, 'Position') : bodyOf(o));
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const burning = (w, o, tick) => (o.e != null ? w.has(o.e, 'OnFire') || w.get(o.e, 'Health')?.aflame > tick : bodyOf(o).aflame > tick);
 const inSea = (grid, p) => { const i = tileAt(grid, p.x, p.y); return i >= 0 && wetAt(grid, i) && !!lakeAt(grid, i)?.sea; };
-const inWater = (grid, p) => wetAt(grid, tileAt(grid, p.x, p.y));
 // La madre, si es una cría y ella sigue viva: { x, y }.
 function momOf(w, o) {
   if (o.c) return o.c.young && o.c.mom && !o.c.mom.gone ? o.c.mom : null;
@@ -67,14 +66,15 @@ export function lifted({ world: w, grid, tick }, o) {
   did('mano'); did('alza_' + k);
   const n = (lifts.get(key) ?? 0) + 1; lifts.set(key, n); most('mismo', n);
   if (o.e != null && w.get(o.e, 'Leader')?.rank === 'king') did('rey');
-  if (was && tick - was.at < MEMORY) { was.at = tick; return; }            // lo sigue moviendo: vale lo que le pasaba la primera vez, no lo que le hizo la mano
+  const now = { fire: burning(w, o, tick), hunters: huntersOf(w, grid, o), foe: id === 'human' ? fighting(w, o.e) : null };   // lo que le hace otro: vale siempre
+  if (was && tick - was.at < MEMORY) { Object.assign(was, now, { at: tick }); return; }   // lo sigue moviendo: de lo demás vale lo que le pasaba la primera vez, no lo que le hizo la mano
   const c = o.c, mom = momOf(w, o), needs = o.e != null ? w.get(o.e, 'Needs') : null, i = tileAt(grid, p.x, p.y);
   before.set(key, {
-    at: tick, x: p.x, y: p.y, hunters: huntersOf(w, grid, o),
-    fire: burning(w, o, tick), dry: !!c && c.s === 'beached', flop: c?.k === 'pfish' && c.s === 'flop',
+    at: tick, x: p.x, y: p.y, ...now,
+    dry: !!c && c.s === 'beached', flop: c?.k === 'pfish' && c.s === 'flop',
     chill: freezing(o.e != null ? w.get(o.e, 'Brain') : c), lost: !!mom && gap(mom, p) >= 8,
     parched: needs?.thirst < 0.25 && id !== 'human' ? needs.thirst : null,
-    swims: id === 'human' && w.get(o.e, 'Mover').swim > 0, foe: id === 'human' ? fighting(w, o.e) : null,
+    swims: id === 'human' && w.get(o.e, 'Mover').swim > 0,
     town: PROWL.has(id) && ownerAt(grid, i) >= 0, stray: (id === 'dog' || id === 'cat') && !w.has(o.e, 'Pet'), cherry: c?.on === 'cherry',
   });
 }
@@ -117,7 +117,7 @@ function meal({ world: w, grid, stats }, o, id, p, wait) {
   const near = new Set();
   for (const e of w.query('Species', 'Health')) { const k = w.get(e, 'Species').id; if (e !== o.e && k !== id && eats(k, id) && gap(w.get(e, 'Position'), p) < 5) near.add(k); }
   for (const c of grid.critters ?? []) if (!c.gone && c !== o.c && c.k !== id && eats(c.k, id) && gap(c, p) < 5) near.add(c.k);
-  for (const by of near) { const n = eaten(stats, id, by); wait('domicilio', 500, () => !alive(w, o) && eaten(stats, id, by) > n, () => alive(w, o)); }
+  for (const by of near) { const n = eaten(stats, id, by); wait('domicilio', 900, () => !alive(w, o) && eaten(stats, id, by) > n, () => alive(w, o)); }
 }
 // Macho y hembra que estaban lejos: ¿ella quedó preñada de él? Con un jabalí y un cerdo, lo que viene es un cerdolí.
 const MIX = { pig: 'boar', boar: 'pig' };
@@ -128,7 +128,7 @@ function couple({ world: w, stats, tick }, o, id, p) {
     const k = w.get(e, 'Species').id; if (e === o.e || (k !== id && k !== MIX[id]) || w.get(e, 'Sex').sex === sex || lifeStage(w, e) !== 'adult') continue;
     const q = w.get(e, 'Position'), she = sex === 'F' ? o.e : e, he = sex === 'F' ? e : o.e;
     if (gap(q, p) > 5 || Math.hypot(q.x - s.x, q.y - s.y) < 10 || w.has(she, 'Pregnancy')) continue;
-    later(stats, { what: k === id ? 'celestina' : 'cruza', e: she, he, until: tick + TICKS_PER_DAY * 8 });
+    later(stats, { what: k === id ? 'celestina' : 'cruza', e: she, he, until: tick + TICKS_PER_DAY * 10 });
   }
 }
 
@@ -162,12 +162,20 @@ function patch(map, start, ok) {
   }
   return list;
 }
+// La casilla más cercana a i que cumple ok, hasta 6 casillas; -1 si no hay.
+function near(map, i, ok) {
+  const X = i % map.W, Y = (i / map.W) | 0; let best = -1, bd = 7;
+  for (let y = Math.max(0, Y - 6); y <= Math.min(map.H - 1, Y + 6); y++) for (let x = Math.max(0, X - 6); x <= Math.min(map.W - 1, X + 6); x++) { const d = Math.hypot(x - X, y - Y); if (d < bd && ok(y * map.W + x)) { bd = d; best = y * map.W + x; } }
+  return best;
+}
 // Después de cada pincelada, con el mapa ya al día. i: la última casilla que tocó.
 export function shaped({ grid }, brush, i) {
   const { map } = grid;
   if (!chart || chart.bio.length !== map.bio.length || i == null) return;
   if (brush === 'lower' && !has('oasis') && chart.bio[i] === B.desert && wetAt(grid, i) && lakeAt(grid, i) && !lakeAt(grid, i).sea) did('oasis');
-  if ((brush !== 'raise' && brush !== 'iceisle') || map.bio[i] < FIRST_LAND || (has('islita') && has('puente'))) return;
+  if ((brush !== 'raise' && brush !== 'iceisle') || (has('islita') && has('puente'))) return;
+  if (map.bio[i] < FIRST_LAND) i = near(map, i, j => map.bio[j] >= FIRST_LAND && chart.bio[j] < FIRST_LAND);   // el dedo terminó en el agua: la tierra que salió al lado
+  if (i < 0) return;
   if (made?.length !== map.bio.length) made = new Uint8Array(map.bio.length);
   const land = patch(map, i, j => map.bio[j] >= FIRST_LAND), was = j => chart.bio[j] >= FIRST_LAND;
   for (const j of land) if (!was(j)) made[j] = 1;

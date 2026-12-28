@@ -109,7 +109,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Construcciones: materiales y piezas | `build-kit.js` |
 | Casas, talleres, molino y ayuntamiento | `houses.js`, `flags.js` |
 | Campamento, fogones, carreta, pozo, plaza, muelles, barcos, acopio, memorial | `yard.js` |
-| Iglú, depósito en la nieve, troncos del mar y soga de la foca | `ice-camp.js` |
+| Iglú, depósito en la nieve, troncos del mar, bote de cuero y soga de la foca | `ice-camp.js` |
 | Olla de la grasa, soga y arpón, bote del ballenero | `whaling-art.js` |
 | Cercas, puertas, empalizadas y murallas | `walls.js` |
 | Territorio y fronteras | `borders.js` |
@@ -261,6 +261,10 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 - La manada está en la mente de cada uno: `Brain.eth.pride`. Los machos sueltos que andan juntos comparten `eth.band`. `foreign(w, a, b)` dice si son de manadas distintas; `herd.js`, `animal-life.js`, `spoils.js`, `smell.js` y `senses.js` lo usan para que un león ajeno no cuente como compañero.
 - `pride.js` no importa nada a propósito. `lions.js` y `herd.js` se importan entre sí: usalos solo adentro de funciones.
+- **Pelear y cazar** (`ai/lion-moves.js`, v502): la tarea anota `job.move` (el golpe que prepara, o cómo tiene a la presa), `job.next`, `job.hitAt` y `job.did`; `render/lion-acts.js` lo lee y arma la postura (`D.pose`), las manos (`D.reach`, que puede ser una función del cuerpo) y las orejas. En `clinch` los dos quedan con la misma hora en su tarea.
+- El que va prendido de otro lleva `Mover.on { e, dx, dy, until }`: `movementSystem` lo coloca al final, cuando la presa ya se movió, y por eso se dibuja parejo. No muevas `Position` desde la tarea: iría a saltos. A la presa la frenan `Mover.clung` y `Mover.drag`. Las dos marcas vencen solas en 2 o 3 ticks, así que no puede quedar nadie pegado.
+- `brain.hes.cower` es el que perdió: se queda aplastado y después sale corriendo. `brain.hold.roar`, el que ganó.
+- **Filmar una escena:** `node herramientas/filmar/filmar.mjs ESCENA.json CARPETA CUADROS ZOOM CADA` (la carpeta se borra). Con `clear` en la escena saca los árboles de alrededor.
 - `rush` y `sprint` (campos de la especie, los lee `Hunt`): a cuántas casillas recién corre, y cuántos ticks aguanta corriendo. `wean`: hasta qué parte de la infancia mama.
 - `params.lion` marca que la isla ya los tuvo. Sin esa marca, `lions()` (`main.js`) los trae al abrir una partida vieja con sabana.
 
@@ -275,7 +279,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 - Dónde paran y cavan lo decide `openSpot` (`world/open-spot.js`, v389): cuenta el dibujo entero de piedras, matas, troncos y hormigueros, no solo la huella de `solid.js`. `openRoute`, al lado, busca un camino que las rodee. Sirven para cualquier bicho chico. Al sacar capturas, no los acomodes a mano: usá lugares que ellos eligieron.
 - Los nopales y las biznagas son macizos (`CACTUS` en `solid.js`) y de cerca se dibujan en el orden de los que caminan (`cactusItems` en `render/herbs.js`).
-- Cómo queda cada cactus después del fuego lo decide `world/cactus-fire.js` (`burntStage` para el gigante, `cactusState` para nopal y biznaga); el mapa, la vista de lejos, las fichas y la huella lo leen de ahí. Trampa: en la lista de `entity-render.js` cada elemento se reconoce por el nombre de su campo, y `cactus` ya es de los nopales; si otro elemento lleva ese campo, aunque valga `false`, no se dibuja.
+- Cómo queda cada cactus o mata después del fuego lo decide `world/cactus-fire.js` (`burntStage` para el gigante, `plantBurn` para nopal, biznaga, algodón, manzanilla, menta y aloe; una mata nueva entra sola y rebrota, salvo que esté en `LIVES_ON`, y su clase de fuego va en `herbFuel`); el mapa, la vista de lejos, las fichas y la huella lo leen de ahí. Trampa: en la lista de `entity-render.js` cada elemento se reconoce por el nombre de su campo, y `cactus` ya es de los nopales; si otro elemento lleva ese campo, aunque valga `false`, no se dibuja.
 - Son criaturas de `grid.critters` (`k: 'scorpion'`). `s` dice en qué anda: `hole` (en su cueva), `walk`, `wait` (al acecho), `dash`, `eat`, `dig`, `dance`, `rear` (amenaza), `under` y `ride` (cría en el lomo de la madre). `tucked(o)` es verdadero cuando no se lo ve por su cuenta: usalo antes de dibujarlo, cazarlo o tocarlo.
 - La cueva se dibuja en `render/diggings.js`, como la del cangrejo.
 - La picadura es `stepSting` en `ai/fight.js`: nunca saca más de un quinto de la vida. `Health.venomBy` dice de quién es el veneno; si un animal nuevo envenena, pasalo ahí o la ficha va a culpar a una serpiente.
@@ -342,6 +346,13 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - Los troncos son `critterState.drift`, se guardan y llegan de a uno.
 - **Trampa: `iceScores` va antes de `planScores`**, para que valga la inercia; al revés, dejaban cada trabajo a los pocos pasos.
 - **Trampa: cuando un trabajo falla, `ai.js` pisa `cooldown[trabajo]` con 60 ticks.** Para esperar más, usar otra clave (`'no' + trabajo`).
+
+### El bote de cuero (`world/umiak.js`, `ai/jobs/ice-boat-jobs.js`, v503)
+
+- Uno por pueblo. Es un `Boat` con `kind: 'umiak'`: `built` (0 a 7: cuatro palos y tres cueros), `land` y `home` (dónde se guarda y la casilla de agua al lado), `ashore` (subido al hielo) y `at` (esperando en la otra costa). No usa muelle: donde se cuentan barcos de pesca, preguntar `fishes(kind)` (`world/fishing.js`).
+- Trabajos `SkinBoat` (armarlo) y `Umiak` (los viajes: `fish`, `seal`, `shore`, `home`). `goals` elige para qué se sale según lo que falta en casa; `ashoreScores` decide qué hace el que ya bajó del otro lado, con los trabajos de siempre (`Chop`, `Mine`, `Forage`).
+- **Trampa: al guardar se pierde la tarea.** `Brain.canoe` dice que va a bordo y `Brain.trip` que está en la otra costa. Con eso, al abrir vuelve a casa. Todo lo que saque a la gente del agua o la mande lejos tiene que mirar los dos.
+- **Trampa:** del otro lado, si la leña siempre vale más que la piedra, nunca traen piedra y el viaje queda como urgente para siempre.
 
 ### Nutrias (`data/otters.js`, `ai/otters.js`, `world/otter-swim.js`, v397)
 

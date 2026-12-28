@@ -39,6 +39,7 @@ function collide(w, grid, e, m, p, x0, y0, sp, gates, tick) {
 
 export function movementSystem(w, grid, tick = 0) {
   // quiénes andan en cada casilla (para abrirse de los vecinos)
+  let riders = null;
   const cells = new Map(), solid = solidCost(grid);
   for (const e of w.query('Mover', 'Position')) {
     const p = w.get(e, 'Position'), k = Math.floor(p.y) * grid.w + Math.floor(p.x);
@@ -46,13 +47,14 @@ export function movementSystem(w, grid, tick = 0) {
   }
   for (const e of w.query('Mover', 'Position')) {
     const m = w.get(e, 'Mover'), p = w.get(e, 'Position');
+    if (m.on) (riders ??= []).push([m, p]);                           // va prendido de su presa
     if (m.aloft) continue;                                            // en el aire: lo mueve world/powers.js
     m.lx = p.x; m.ly = p.y;                                           // dónde estaba antes de este tick (para dibujarlo en el medio)
     if (m.path.length && w.get(e, 'Brain')?.asleep) m.path.length = 0;  // dormido no camina (ni lo siguen sus crías)
     const br = w.get(e, 'Brain');
     if (br?.hes && tick >= br.hes.until) br.hes = null;
     if (!m.path.length || br?.hes) {                                  // (el que duda se frena un momento: ai/utility.js)                                             // sin camino: frena (no queda deslizándose)
-      m.run = false;
+      if (!br?.hes?.cower) m.run = false;                               // (el que perdió una pelea se agacha un momento y después corre)
       m.from = null;
       if (!m.path.length && !m.out && !m.swim && tick % 20 === e % 20 && !br?.inDen && !br?.inside && w.has(e, 'Health') && !w.has(e, 'Carcass') && w.get(e, 'Species').id !== 'goat' && grid.height?.cliff[Math.floor(p.y) * grid.w + Math.floor(p.x)] && grid.terrainPassable(Math.floor(p.x), Math.floor(p.y))) m.out = 1;   // quedó en medio de un paredón: baja como puede (anywhere.js)
       if (!m.path.length && !m.out && !m.swim && w.has(e, 'Health')) collide(w, grid, e, m, p, p.x, p.y, SPECIES[w.get(e, 'Species').id], true, tick);   // quedó metido en algo (lo soltaron ahí, creció un árbol): sale de a poco
@@ -71,7 +73,7 @@ export function movementSystem(w, grid, tick = 0) {
     const stage = lifeStage(w, e), ageMul = stage === 'young' ? 0.85 : stage === 'old' && !w.has(e, 'Vital') ? 0.85 : 1;   // las crías son más lentas (los viejos, según cuánto se gastaron: ai/vitality.js)
     const here = Math.floor(p.y + FEET) * grid.w + Math.floor(p.x), H = grid.height, tight = !!H && !!(H.near[here] || H.near[ny * grid.w + nx]);
     const climb = tight ? slopeStep(w, e, grid, here, nx + 0.5 - p.x, ny + 0.5 - p.y) : 1;
-    const speed = climb * (m.run ? sp.run : sp.walk) * (g?.speed ?? 1) * ageMul * (w.has(e, 'Sick') ? 0.5 : 1) * (w.has(e, 'Vital') ? speedMul(w, e, m.run) : 1) * warmth(br, tick) * (m.sneak && !m.run ? 0.55 : 1) * (m.crawl ? 0.6 : 1) * (m.haul || 1) / Math.sqrt(cost);   // rengo, enfermo o viejo: más lento (ai/vitality.js)   // acechando: pasos cortos   // enfermo: a media marcha
+    const speed = climb * (m.run ? sp.run : sp.walk) * (g?.speed ?? 1) * ageMul * (w.has(e, 'Sick') ? 0.5 : 1) * (w.has(e, 'Vital') ? speedMul(w, e, m.run) : 1) * warmth(br, tick) * (m.sneak && !m.run ? 0.55 : 1) * (m.crawl ? 0.6 : 1) * (m.haul || 1) * (tick - (m.clung ?? -9) < 3 ? m.drag : 1) / Math.sqrt(cost);   // rengo, enfermo o viejo: más lento (ai/vitality.js)   // acechando: pasos cortos   // enfermo: a media marcha
     // la casilla que sigue: si ya está cerca y hay otra después, la da por pasada (así redondea las esquinas)
     let last = m.path.length === 1;
     let tx = nx + 0.5, ty = ny + 0.5;
@@ -158,6 +160,12 @@ export function movementSystem(w, grid, tick = 0) {
     if (Math.abs(m.vx) > 0.004) p.face = Math.sign(m.vx);
     if (v > 0.006) m.hd = Math.atan2(m.vy, m.vx);                      // hacia dónde mira (para la vista)
     stepped(w, grid, e, m, p);
+  }
+  // El que va prendido de otro (el león de su presa: ai/lion-moves.js) se mueve con él, ya con el lugar nuevo de este tick.
+  for (const [m, p] of riders ?? []) {
+    const o = m.on, q = tick < o.until && w.get(o.e, 'Position'); if (!q) { m.on = null; continue; }
+    const x = q.x + o.dx, y = q.y + o.dy;
+    if (grid.cost(Math.floor(x), Math.floor(y), false) !== Infinity && openWay(grid, q.x, q.y + FEET, x, y + FEET)) { p.x = x; p.y = y; }
   }
   asAnyone();
 }

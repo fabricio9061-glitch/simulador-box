@@ -12,7 +12,7 @@ import { grade, onWall, openWay } from './height.js';
 import { groundVia } from './ground-path.js';
 import { fireSpot } from './camp-fire.js';
 import { ROT_TICKS } from './trees.js';
-import { burntStage } from './cactus-fire.js?v=503';
+import { burntStage } from './cactus-fire.js?v=504';
 
 export const FEET = 0.35;                                                       // los pies de los animales grandes se dibujan un poco más abajo que su Position
 export const CACTUS = new Set(PLANTS.map(p => (p?.id === 'nopal' || p?.id === 'barrel' ? p.herb : 0)).filter(Boolean));   // las espinas no se atraviesan
@@ -62,6 +62,7 @@ function bigShapes(grid, w) {
     else if (st.kind !== 'dock') add(box('house', p.x - 1.62, p.y - 1.05, p.x + 1.62, p.y + 0.82, e));
     if (st.hall && st.kind === 'camp') { const [fx, fy] = fireSpot(grid, p); add(ell('fire', fx, fy - 0.2, 0.55, 0.25)); }
   }
+  if (w) for (const e of w.query('Boat', 'Position')) if (w.get(e, 'Boat').ashore) { const p = w.get(e, 'Position'); add(ell('igloo', p.x, p.y + 0.3, 0.9, 0.22)); }   // el bote de cuero, subido al hielo
   for (const c of grid.caves ?? []) add(box('cave', c.x - 1.8, c.y - 1.5, c.x + 2.8, c.y + 0.9), [c.x, c.y]);
   for (const m of grid.coalMines ?? []) add(box('cave', m.x - 0.7, m.y - 1, m.x + 1.7, m.y + 0.9), [m.x, m.y]);
   for (const o of grid.bearDens ?? []) if (o.cave == null) add(box('den', o.x - 0.6, o.y - 0.3, o.x + 1.6, o.y + 0.85), [o.x, o.y]);
