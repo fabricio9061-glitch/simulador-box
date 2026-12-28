@@ -8,7 +8,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
-import { mindOf } from '../ai/mind.js';
+import { aName, mindOf } from '../ai/mind.js';
 import { mindOfC, die, dozing } from './critter-mind.js';
 import { hurtF } from '../ai/fight.js';
 import { fighter, pickMove, bout } from '../ai/fight-moves.js?v=566';
@@ -39,7 +39,7 @@ const NAMES = { bee: 'abeja', spider: 'araña', ant: 'hormiga', torito: 'torito'
 const REACH = { whale: 1.6, orca: 1.1, shark: 0.6 };                     // la mitad del cuerpo de los que no están en bodies-apart.js
 const DEEP = new Set(['pfish', 'shark', 'whale', 'orca', 'octopus', 'tadpole', 'urchin', 'clam', 'nymph']);   // andan bajo el agua: desde afuera no se los alcanza
 const SKIP = new Set(['krill', 'coral', 'ring', 'fish', 'stranded']);
-const TUCKED = new Set(['hole', 'hib', 'under', 'den', 'pup', 'belly', 'ride', 'in', 'pupa', 'egg', 'deep', 'float', 'split', 'dry', 'climb', 'drift', 'beached', 'wing']);   // metido en su agujero, encima de la madre o a medio salir del capullo
+const TUCKED = new Set(['hole', 'hib', 'under', 'den', 'pup', 'belly', 'ride', 'in', 'pupa', 'egg', 'deep', 'split', 'dry', 'climb', 'drift', 'beached', 'wing']);   // metido en su agujero, encima de la madre o a medio salir del capullo
 const STILL = new Set(['rest', 'sit', 'perch', 'idle', 'stand', 'bask', 'nest', 'roost', 'sleep', 'hang', 'still', 'float', 'lie']);
 export const isBug = x => GRIT[x?.k] != null;
 const isE = x => typeof x === 'number';
@@ -50,9 +50,14 @@ const keyOf = x => (isE(x) ? x : x.e);
 export const halfX = (w, x) => (isE(x) ? halfOf(w, x) : REACH[x.k] != null ? REACH[x.k] * (x.sz ?? 1) : isBug(x) ? 0.05 : halfOf(w, x));
 const tile = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) ? Y * grid.w + X : -1; };
 const wet = (grid, x, y) => wetAt(grid, tile(grid, x, y));
-const hidden = c => c.nb || c.lab || c.egg || c.deep || c.inMouth || c.net != null || c.wet && c.k === 'maggot' || TUCKED.has(c.s) && !(c.k === 'orca' || c.k === 'eagle' || c.k === 'vulture' || c.k === 'jaguar') || c.k === 'bat' && c.s === 'roost';
+const hidden = c => c.nb || c.lab || c.egg || c.deep || c.inMouth || c.net != null || c.wet && c.k === 'maggot' || (TUCKED.has(c.s) || c.k === 'fly' && c.s === 'float') && !(c.k === 'orca' || c.k === 'eagle' || c.k === 'vulture' || c.k === 'jaguar') || c.k === 'bat' && c.s === 'roost';
 // ¿Puede volverse loco? Los que tienen con qué moverse; ni los chicos de la gente ni las crías que van con la madre.
 export const canRage = (w, o) => (o.e != null ? !(w.has(o.e, 'Person') && lifeStage(w, o.e) === 'young') : !!GO[o.c.k] && !o.c.young);
+
+// ¿Le puede dar ahora? El que está en su cueva, su agujero, bajo tierra o colgado sale de ahí a los apurones; el que está por parir, colgado de la madre,
+// saliendo del capullo o atrapado no puede, y lo piensa después.
+const HOME = new Set(['hole', 'hib', 'under', 'den', 'deep', 'roost']);
+export const stuck = c => !(HOME.has(c.s) || c.deep && c.k === 'mole') && !!hidden(c) || !!(c.nb || c.lab || c.inMouth || c.net != null);
 
 // ---- entrar y salir ----
 // Cuánto le dura (de 2 a 4 minutos a velocidad normal) y cómo le da sale de su carácter.
@@ -143,7 +148,7 @@ export function lash(w, grid, rng, tick, x, F) {
   if (bugF) {
     const o = GRIT[F.k], k = bugX ? 0.45 * GRIT[x.k] / (GRIT[x.k] + o) : 0.55;
     burst(q.x, q.y - (F.z ?? 0), 'dust');
-    if (rng() < k) die(F, bugX ? NAMES[x.k] ?? x.k : 'uno fuera de sí'); dead = !!F.gone;
+    if (rng() < k) die(F, bugX ? NAMES[x.k] ?? x.k : `${aName(isE(x) ? w.get(x, 'Species').id : x.k)} fuera de sí`); dead = !!F.gone;
     if (!isE(x)) x.hitAt = tick;
   } else if (bugX) {
     x.hitAt = tick; const pain = STING[x.k] ?? 0.05;
@@ -164,14 +169,14 @@ export function frenzyStep(w, grid, rng, c, tick) {
   const M = c.mad; if (!M || (M.over != null && !M.o)) return false;
   const K = GO[c.k]; if (!K) return false;
   if (!M.o) {                                                             // recién le da: se acuerda de en qué estaba, para volver
-    if (M.over != null || hidden(c)) return false;                         // (metido en su agujero: cuando salga)
-    M.o = { x: c.x, y: c.y, z: c.z ?? 0, s: c.s, cp: c.cp, via: c.via, tx: c.tx, ty: c.ty, land: c.land, climb: c.climb }; M.trail = [[c.x, c.y]];
+    if (M.over != null || stuck(c)) return false;                         // (metido en su agujero: cuando salga)
+    M.o = { x: c.x, y: c.y, z: c.z ?? 0, s: c.s, cp: c.cp, via: c.via, tx: c.tx, ty: c.ty, land: c.land, climb: c.climb, deep: c.deep, plug: c.plug }; if (c.deep || HOME.has(c.s)) burst(c.x, c.y, 'dust', rng); c.deep = c.plug = false; M.trail = [[c.x, c.y]];
     c.prey = null; c.wrath = null; c.ire = null; c.spo = null; c.clash = null; c.via = null; if (c.cp != null) c.cp = null; if (c.climb) c.climb = false;
   }
   if (M.over != null) return comeHome(grid, c, K, tick);
   c.ve = Math.max(0.05, (c.ve ?? 1) - 0.00015);
   if (!K.air && (c.z ?? 0) > 0.05 && !K.hop) { c.z = Math.max(0, c.z - 0.06); return true; }   // estaba en una rama: se larga
-  const far = K.air ? 14 : Math.min(12, Math.max(3, (K.dry ?? K.wet)[1] * 260));
+  const far = REACH[c.k] ? 24 : K.air ? 14 : Math.min(12, Math.max(3, (K.dry ?? K.wet)[1] * 260));
   let F = M.foe == null ? null : w.has(M.foe, 'Critter') ? w.get(M.foe, 'Critter') : M.foe;
   if (F != null && (!alive(w, F) || !within(grid, K, { id: isE(F) ? '' : F.k, p: at(w, F) }) || Math.hypot(at(w, F).x - M.o.x, at(w, F).y - M.o.y) > far * 1.6)) { leaveFoe(M, tick); F = null; }
   if (F == null && tick >= (M.next ?? 0)) { M.next = tick + 14; F = pickFoe(w, grid, c, tick, far, K); c.spo = null; M.mv = null; }
@@ -234,6 +239,6 @@ function comeHome(grid, c, K, tick) {
   if (d <= Math.max(0.05, v) && !K.air && T.length > 1) { T.pop(); return true; }
   if (Math.abs((c.z ?? 0) - O.z) > 0.08 && M.back < 2600) { if (!K.air) c.z = (c.z ?? 0) + Math.max(-0.04, Math.min(0.04, O.z - (c.z ?? 0))); return true; }   // y vuelve a treparse
   Object.assign(c, { x: O.x, y: O.y, z: O.z, s: O.s, tx: O.tx, ty: O.ty, t: Math.max(c.t ?? 0, 20), calmAt: tick + 120 });
-  if (O.cp !== undefined) c.cp = O.cp; if (O.climb) c.climb = O.climb; if (O.land !== undefined) c.land = O.land; if (O.via) c.via = O.via;
+  if (O.cp !== undefined) c.cp = O.cp; if (O.climb) c.climb = O.climb; if (O.land !== undefined) c.land = O.land; if (O.deep) c.deep = true; if (O.plug) c.plug = true; if (O.via) c.via = O.via;
   M.o = null; M.trail = null; return true;
 }

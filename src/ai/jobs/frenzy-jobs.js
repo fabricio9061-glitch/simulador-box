@@ -46,7 +46,7 @@ export const FRENZY_JOBS = {
       const { w, tick, rng, grid } = ctx, b = w.get(e, 'Brain'), M = madOf(b, tick), mv = w.get(e, 'Mover'), person = w.has(e, 'Person'), fem = w.get(e, 'Sex')?.sex === 'F';
       if (!M) return 'DONE';
       if (job.held) {                                                     // lo sujetaron: forcejea un rato y se va calmando
-        if (!job.spent) { job.spent = true; M.foe = null; mv.run = false; mv.path.length = 0; M.until = Math.min(M.until, tick + 160); job.foe = null; job.label = `Fuera de sí: ${fem ? 'la' : 'lo'} sujetaron y se va calmando`; }
+        if (!job.spent) { job.spent = true; M.foe = null; mv.run = false; mv.path.length = 0; M.until = Math.min(M.until, tick + 160); job.foe = null; job.label = fem ? 'Fuera de sí: la sujetaron y se va calmando' : 'Fuera de sí: lo sujetaron y se va calmando'; }
         return 'RUNNING';
       }
       const n = w.get(e, 'Needs'); if (n) n.energy = Math.max(0.05, n.energy - 0.0002);
@@ -54,7 +54,7 @@ export const FRENZY_JOBS = {
       if (F != null && !alive(w, F)) { leaveFoe(M, tick); F = null; }
       if (F == null && tick >= (M.next ?? 0)) { M.next = tick + 14; F = pickFoe(w, grid, e, tick, 14); job.lands = 0; job.move = null; job.next = 0; job.flank = null; }
       job.foe = M.foe;
-      if (F == null) { job.label = `Fuera de sí: va y viene sin rumbo`; wander(ctx, e, job); return 'RUNNING'; }
+      if (F == null) { job.label = 'Fuera de sí: va y viene sin rumbo'; wander(ctx, e, job); return 'RUNNING'; }
       job.label = `Fuera de sí: se le tira a ${nameX(w, F)}`;
       const small = typeof F !== 'number' && isBug(F), man = typeof F === 'number' && w.has(F, 'Person');
       const near = engage(ctx, e, F, job, { gap: !small && fighter(w, e) ? spareFor(w, F) : 0, maxNodes: 900 });

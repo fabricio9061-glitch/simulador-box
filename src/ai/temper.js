@@ -415,8 +415,8 @@ export function strike(w, grid, rng, tick, x, foe, I) {
   const id = idOf(w, x), fid = idOf(w, foe), D = DEFENSE[id] ?? { hit: (HEFT[id] ?? (BODY[id] ?? 2) * 0.4) * 0.12, did: 'me pegó' }, male = sexX(w, x) === 'M', duel = I.why === 'rival', q = at(w, foe), p = at(w, x), H = holder(w, x);
   // Entre machos se pegan en la paleta, donde tienen el cuero grueso como un escudo: duele, pero casi nunca mata.
   const dmg = (male && D.male ? D.male : id === 'boar' && male ? D.hit * 1.25 : D.hit) * sizeX(w, x) * (0.6 + 0.7 * rng()) * (duel ? 0.34 : 1);
-  const max = isE(foe) ? w.get(foe, 'Health').max : BODY[foe.k] ?? 10, frac = dmg / max, fem = !male, name = SPECIES[id]?.names?.[fem ? 'F' : 'M'] ?? FOODWEB[id]?.name;
-  const dead = hurtF(w, foe, isP(w, foe) && w.has(foe, 'Soldier') ? guardHit(w, foe, at(w, x), dmg * (1 - defenseOf(w.get(foe, 'Soldier'))), tick, rng) : dmg, isP(w, foe) || duel ? (duel ? 'una pelea entre machos' : FOODWEB[id]?.name?.toLowerCase() ?? id) : `${fem ? 'una' : 'un'} ${name?.toLowerCase()}${I.kid != null ? ' que defendía a su cría' : I.why === 'locura' ? ' fuera de sí' : ''}`);
+  const max = isE(foe) ? w.get(foe, 'Health').max : BODY[foe.k] ?? 10, frac = dmg / max, fem = !male, own = isE(x) && SPECIES[id]?.names?.[fem ? 'F' : 'M'], who = own && !/ (hembra|macho)$/.test(own) ? `${fem ? 'una' : 'un'} ${own.toLowerCase()}` : aName(id);
+  const dead = hurtF(w, foe, isP(w, foe) && w.has(foe, 'Soldier') ? guardHit(w, foe, at(w, x), dmg * (1 - defenseOf(w.get(foe, 'Soldier'))), tick, rng) : dmg, isP(w, foe) || duel ? (duel ? 'una pelea entre machos' : FOODWEB[id]?.name?.toLowerCase() ?? id) : `${who}${I.kid != null ? ' que defendía a su cría' : I.why === 'locura' ? ' fuera de sí' : ''}`);
   burst(q.x, q.y - 0.3, 'dust'); floatText(q.x, q.y - 0.9, '¡Zas!', '#ffb070');
   count(grid, `${duel ? 'duelo' : 'embiste'}:${id}>${fid}`); if (dead) count(grid, `mata:${id}>${fid}`);
   if (!isE(x)) x.hitAt = tick; else if (H.job) H.job.hitAt = tick;

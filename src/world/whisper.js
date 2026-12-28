@@ -19,7 +19,7 @@ import { capitalOf, kinWord, rankLabel } from './realm.js?v=566';
 import { asAnyone, asWalker } from './height.js';
 import { arrivals } from './carried.js';
 import { calmOf, FED, madAbout, madOf } from './mad.js';
-import { at, canRage, comeRound, goMad } from './frenzy.js';
+import { at, canRage, comeRound, goMad, stuck } from './frenzy.js';
 import { befriend } from '../ai/temper.js';
 import { FOODWEB } from '../data/foodweb.js';
 
@@ -222,7 +222,7 @@ const finish = (w, o, v, tick, end, d = 0) => { v.done = true; v.end = end; v.un
 function follow(ctx, o, v) {
   const { w, tick } = ctx, b = holder(w, o), hp = o.e != null ? w.get(o.e, 'Health').hp / w.get(o.e, 'Health').max : o.c.vh ?? 1, F = femOf(w, o);
   if (v.k === 'mad') {
-    if (!madOf(b, tick)) { const n = b.mad?.n ?? 0; finish(w, o, v, tick, `se le pasó: quedó ${F ? 'agotada y confundida' : 'agotado y confundido'}${n ? ` después de atacar a ${n}` : ''}`, -0.1); }
+    if (!madOf(b, tick)) { const n = b.mad?.n ?? 0; finish(w, o, v, tick, n ? (F ? `se le pasó: quedó agotada y confundida después de atacar a ${n}` : `se le pasó: quedó agotado y confundido después de atacar a ${n}`) : F ? 'se le pasó: quedó agotada y confundida' : 'se le pasó: quedó agotado y confundido', -0.1); }
     return;
   }
   if (hp < v.hp - 0.15 && v.k !== 'rest' && v.k !== 'help') { finish(w, o, v, tick, `salió ${F ? 'lastimada' : 'lastimado'} y ya no confía tanto en la voz`, -0.2); return; }
@@ -258,7 +258,7 @@ export function whisperSystem(ctx) {
     if (!v) { if (!g?.sway && !b.doubt && !b.mad && !b.ease) L.splice(i, 1); continue; }
     if (v.yes == null) {
       if (tick < v.think) continue;
-      const asleep = b.asleep || b.inside || b.inDen && !madOf(b, tick), busy = o.e != null && (BUSY.has(b.job?.type) || w.get(o.e, 'Mover')?.aloft || b.canoe != null);
+      const asleep = b.asleep || b.inside || b.inDen && !madOf(b, tick), busy = o.e != null && (BUSY.has(b.job?.type) || w.get(o.e, 'Mover')?.aloft || b.canoe != null) || v.k === 'mad' && !!o.c && stuck(o.c);
       if ((asleep || busy || o.c?.aloft) && tick < v.at + TPD) { v.wait = asleep ? 'sleep' : 'busy'; continue; }   // dormido o en un apuro no contesta: después
       delete v.wait;
       const A = heeds(ctx, o, v); v.yes = A.yes; v.why = A.why; v.when = tick;
