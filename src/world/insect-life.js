@@ -5,7 +5,7 @@
 // · Moscas: crían en los cadáveres y en el estiércol del ganado.
 // Si a una especie se la comen toda (o el pasto y las flores no alcanzan), desaparece de la isla.
 import { hatchTiny } from './tiny-birth.js';
-import { hourOf } from '../core/calendar.js?v=580';
+import { hourOf } from '../core/calendar.js?v=581';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { packFlyHome } from './flies.js';
 import { packDragon } from './dragonflies.js';
