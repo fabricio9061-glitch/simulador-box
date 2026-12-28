@@ -285,7 +285,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - **No hay cuadros dibujados: hay cuerpos físicos** (`render/body.js`). La mente pide una postura y el cuerpo la resuelve.
 - El pie se clava en el suelo y queda ahí mientras el cuerpo avanza (nunca patina, tampoco a x3 ni a x10: ver «Los pies no patinan»). Las patas se doblan solas para alcanzarlo, también en una cuesta.
 - La cola y el pelo largo tienen inercia y peso. La cabeza va con resorte hacia lo que mira.
-- **Recién nacidos** (v546, `render/birth-art.js`): salen de atrás de la madre, dibujados detrás de ella, así nunca se ven encimados; el del elefante cae desde arriba. Mojados: el mismo cuadro oscurecido con `#4a2622` al 34 % y unos brillos, que se secan en un minuto (`wetCoat`). Nada de sangre. La madre con cada dolor baja la cabeza y se encoge (`birthPose`). El bebé de la gente va envuelto en una manta de 9x8 puntos contra el pecho.
+- **Recién nacidos** (v548, `render/birth-art.js`): salen de atrás de la madre, dibujados detrás de ella, así nunca se ven encimados; el del elefante cae desde arriba. Mojados: el mismo cuadro oscurecido con `#4a2622` al 34 % y unos brillos, que se secan en un minuto (`wetCoat`). Nada de sangre. La madre con cada dolor baja la cabeza y se encoge (`birthPose`). El bebé de la gente va envuelto en una manta de 9x8 puntos contra el pecho.
 - Rengos, viejos, enfermos y con frío se mueven distinto.
 - Cada especie anda a su manera: el conejo a saltos, la hormiga de a tres patas, la serpiente ondulando.
 - Pasto y árboles se mecen con el viento, corridos de a píxeles enteros.

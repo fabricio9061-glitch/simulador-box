@@ -4,9 +4,9 @@
 // · Tucán: negro, garganta blanca, ojo con aro celeste y el pico enorme naranja con la punta negra. Tira la fruta para arriba y
 //   la ataja con la cabeza echada atrás.
 // · En el hueco del árbol (la hembra que empolla, los pichones) se ve solo la cabeza asomada: el tronco tapa el resto.
-import { leg2, birdHead, foldWing, perched, turning, FLY, flyBody } from './avian.js?v=546';
-import { snout, shade, voval } from './body.js?v=546';
-import { bake, now, blink, frac, px, R, line } from './rig-kit.js?v=546';
+import { leg2, birdHead, foldWing, perched, turning, FLY, flyBody } from './avian.js?v=547';
+import { snout, shade, voval } from './body.js?v=547';
+import { bake, now, blink, frac, px, R, line } from './rig-kit.js?v=547';
 import { GOOD_COLOR } from '../data/harvest.js';
 
 const PERCH = {
