@@ -4,11 +4,11 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { spawnAnimal, lifeStage } from '../entities/spawn.js';
 import { inherit } from './genetics.js';
 import { breedBlock, stressedMother } from '../ai/vitality.js';
-import { radGenes, lost, sterile } from '../world/mutants.js?v=524';
+import { radGenes, lost, sterile } from '../world/mutants.js?v=525';
 import { teachYoung } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
 import { KIND as WARREN, residents, burrowOf } from '../world/warren.js';
-import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=524';
+import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=525';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, firstBreeder, underVixen } from '../ai/territory.js';
 import { offspring } from '../data/cerdoli.js';
 
@@ -72,11 +72,27 @@ export function rutting(w, e, tick) {
 // ¿Le falta lugar para criar? Lo sabe por lo que vive, no por una cuenta:
 // · conejos y ratones: si en su madriguera no hay lugar para la cría (vive ahí: lo ve). Si no da abasto, primero cava otra.
 //   La ratona, además, si junto a su cueva huele una y otra vez las marcas de otra ratona que cría: ahí no hay lugar para
-//   otro nido (bien comida necesita menos lugar; ver ai/territory.js).
+//   otro nido (bien comida necesita menos lugar; ver ai/territory.js). Y si alrededor ya hay demasiados, tampoco (throng).
 // · los que marcan su zona (zorro, lobo, oso): si en su zona huele muchas marcas ajenas y viene comiendo poco, no cría.
 // · los demás (y los aldeanos, que necesitan una cama): los frena la comida que encuentran.
+// La ratona que huele demasiados ratones grandes alrededor no entra en celo, tenga cueva o no, aunque sobre comida. Antes la que no tenía cueva
+// criaba sin freno: con campos grandes la 777 llegaba a 421 ratones al día 20, y se comían la siembra entera de un pueblo.
+const PACKED = 9, REACH = 7;                                                  // cuántos grandes tolera a esa distancia
+function throng(w, e, b, tick) {
+  if (w.get(e, 'Sex')?.sex !== 'F') return false;
+  if (tick < (b.packedAt ?? 0)) return !!b.packed;                            // lo huele cada tanto, no en cada paso
+  const p = w.get(e, 'Position'); let n = 0;
+  for (const o of w.query('Species', 'Health', 'Position')) {
+    if (o === e || w.get(o, 'Species').id !== 'mouse') continue;
+    const q = w.get(o, 'Position');
+    if (Math.abs(q.x - p.x) < REACH && Math.abs(q.y - p.y) < REACH && lifeStage(w, o) === 'adult') n++;
+  }
+  b.packedAt = tick + 200; b.packed = n >= PACKED;
+  return b.packed;
+}
 export function crowded(w, e, tick = 0) {
   const id = w.get(e, 'Species').id, b = w.get(e, 'Brain');
+  if (id === 'mouse' && b && throng(w, e, b, tick)) return true;
   const home = WARREN[id] ? b?.warren : null;
   if (home != null) {
     // Lo que llena la cueva son los grandes: la coneja pare en una cueva aparte (la cueva de cría), y la ratona puede quedar

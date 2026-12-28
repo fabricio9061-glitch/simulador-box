@@ -3,8 +3,8 @@
 // amigos, sus padres, un cargo o que el pueblo quede con muy pocos. El que lo tiene decidido habla con su pareja y con los que quiere, y cada
 // uno contesta según lo suyo. Si se juntan, eligen un lugar, cargan provisiones de verdad, viajan caminando (job Settle, ai/jobs/settle-jobs.js)
 // y arrancan de cero, como la gente que pone quien juega: un lugar de reunión y lo que llevan encima.
-import { hourOf } from '../core/calendar.js?v=524';
-import { ghostTowns, nextTownId, reviveGhost } from './ruins.js?v=524';
+import { hourOf } from '../core/calendar.js?v=525';
+import { ghostTowns, nextTownId, reviveGhost } from './ruins.js?v=525';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -18,10 +18,10 @@ import { nearDen, rockIn } from './ground.js';
 import { waterIn, CASTLE_AIR } from './dry-land.js';
 import { nearestWater } from './lakes.js';
 import { eruptingNear, lavaNear, nearestVolcano } from './volcano.js';
-import { temperOf, seatLeader } from './society.js?v=524';
-import { TOWN_NAMES, capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=524';
+import { temperOf, seatLeader } from './society.js?v=525';
+import { TOWN_NAMES, capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=525';
 import { relation } from './diplomacy.js';
-import { SOME } from './claims.js?v=524';
+import { SOME } from './claims.js?v=525';
 
 const TPD = TICKS_PER_DAY, STEP = 300;
 export const DECIDED = 0.4;                                    // con estas ganas ya lo tiene decidido
@@ -107,7 +107,7 @@ function party(w, v, e, adults) {
 // Dónde: un claro donde entre un pueblo, al que se llegue caminando, lejos de los demás, con agua dulce y monte cerca y sin peligros. Al curioso
 // le gusta más lejos; nadie va adonde recuerda haber visto un lobo.
 export function chooseSite(w, grid, root, v, e, rng, near = null, safe = null) {   // near: que quede al lado de esto (la veta que quiere el rey). safe: { dread, max }, cuando escapan de un lugar peligroso (safe-place.js)
-  const towns = allVillages(root).filter(t => t.center), headed = towns.filter(t => t !== v && t.trek && !t.trek.home).map(t => t.trek.to);   // adonde ya va otro grupo
+  const towns = allVillages(root).filter(t => t.center), headed = towns.filter(t => t !== v).flatMap(t => [t.trek && !t.trek.home && t.trek.to, (t.evac?.safe || t.evac?.rad) && t.evac.to].filter(Boolean));   // adonde ya va otro grupo: a fundar, o escapando
   const taken = (x, y) => towns.some(t => Math.hypot(t.center[0] - x, t.center[1] - y) < territoryRadius(t) + GAP) || headed.some(q => Math.hypot(q[0] - x, q[1] - y) < 12 + GAP);
   const m = mindOf(w, e), mem = w.get(e, 'Brain').mem?.danger ?? [], W = grid.w, found = [];
   // Una aldea vacía ya tiene paredes, pozo y campo: si no le da miedo el lugar, prefiere levantarla de nuevo.

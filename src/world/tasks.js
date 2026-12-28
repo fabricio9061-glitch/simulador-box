@@ -13,10 +13,10 @@ import { orchardPlan } from './harvest.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { coreRadius } from './trees.js';
 import { hoesIn } from './hoe.js';
-import { vowOf } from './together.js?v=524';
-import { stoneStock, ironStock, noneLeft } from './quarry.js?v=524';
-import { clutterIn } from './clearing.js?v=524';
-import { pensOf } from './ranch.js?v=524';
+import { vowOf } from './together.js?v=525';
+import { stoneStock, ironStock, noneLeft } from './quarry.js?v=525';
+import { clutterIn } from './clearing.js?v=525';
+import { pensOf } from './ranch.js?v=525';
 
 export const TASKS = {
   farmer: { name: 'Granjero', nameF: 'Granjera', jobs: ['Farm', 'Craft', 'PlantOrchard'] },
@@ -34,7 +34,7 @@ export const taskName = (w, e) => { const t = TASKS[w.get(e, 'Brain')?.task]; re
 // Cuánto hace falta cada tarea ahora (pesos relativos).
 function needs(w, grid, v, tick) {
   const vid = v.id ?? 0, [cx, cy] = v.center, store = v.storage != null ? w.get(v.storage, 'Inventory') : null;
-  let fields = 0, till = 0, sow = 0, sown = 0;
+  let fields = 0, till = 0, sow = 0, sown = 0, ripe = 0;
   for (const i of grid.farmList) {
     if (fieldOwner(grid, i) !== vid) continue;    // los campos del vecino los trabaja el vecino
     if (Math.hypot(i % grid.w - cx, ((i / grid.w) | 0) - cy) > 40) continue;
@@ -42,8 +42,10 @@ function needs(w, grid, v, tick) {
     if (f === FARM.ZONED) till++;
     if (f === FARM.ZONED || f === FARM.RIPE || f === FARM.TILLED) fields++;
     if (f === FARM.TILLED) sow++;
+    if (f === FARM.RIPE) ripe++;
     if (f >= FARM.SOWN) sown++;
   }
+  v.toReap = ripe;                                             // lo maduro que espera: a los tres días se pudre
   v.toSow = sow;                                               // tierra arada sin sembrar: hacen falta semillas
   v.hoeWood = till && !hoesIn(store) && ![...w.query('Person', 'Hoe')].length ? (countOf(store, 'stone') + countOf(store, 'bones') ? 1 : 2) : 0;   // la madera que las obras dejan en el almacén para la primera azada
   v.toTill = till;                                              // tierra marcada sin arar: hacen falta azadas (world/hoe.js)
@@ -52,11 +54,12 @@ function needs(w, grid, v, tick) {
   const want = (item, reserve) => Math.max(0, demand(grid, item, v) + reserve - countOf(store, item));
   const mine = pensOf(grid, v), livestock = mine.reduce((a, p) => a + p.cows, 0), pens = mine.length, room = mine.some(p => p.cows < p.cap);   // los corrales de este pueblo
   const people = Math.max(1, [...w.query('Person')].length), food = foodIn(store);
-  v.sowGap = till + sow ? Math.max(0, people * 3 - sown) : 0;   // sin trigo para todos (unas tres casillas por persona), sembrar va antes que el resto
+  v.sowGap = till + sow ? Math.max(0, people * 4 - sown) : 0;   // sin trigo para todos (unas cuatro casillas por persona: cada uno come una espiga y media por día, y una casilla da media), sembrar va antes que el resto
+  v.bare = till + sow > 0 && sown < people * 1.5;               // casi nada sembrado: el granjero aguanta un poco de hambre y trabaja igual, o el pueblo no llega nunca a tener campo
   const plan = v.plan, urg = plan?.urgency ?? 0, firewood = plan?.woodGap ?? 0;   // leña para las casas de la tierra nevada
   const dig = mineOf(grid, v);                                 // la mina de carbón
   return {
-    farmer: (Math.min(4, fields / 5) + (v.sowGap > 0 ? 1.5 : 0)) * (1 + urg * 0.3),
+    farmer: (Math.min(4, fields / 5) + Math.min(3, ripe / 6) + (v.sowGap > 0 ? 1.5 : 0)) * (1 + urg * 0.3),
     herder: pens ? Math.min(3, (room ? 1.2 : 0.4) + livestock / 5) : 0,   // corral con lugar: hay que llenarlo
     builder: Math.min(4, plans / 3 + homes * 1.2 + (v.clutterBlock ?? 0) / 6),
     logger: Math.min(3.5, 0.3 + want('wood', 10 + firewood) / 8),
