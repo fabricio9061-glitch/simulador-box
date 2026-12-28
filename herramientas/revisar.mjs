@@ -73,7 +73,7 @@ try {
   console.log('Muertes por causa:', JSON.stringify(await pag.evaluate(() => __sb.stats.deathsOf ?? {})));
   const encimado = await pag.evaluate(() => __sb.overlaps());            // la regla «nada encimado» (src/world/no-overlap.js)
   for (const [que, donde] of Object.entries(encimado)) errores.push(`Encimado: ${que}, ${donde.length} (${donde.slice(0, 4).map(d => d.join(',')).join(' · ')})`);
-  const medallas = await pag.evaluate(async () => {                       // un logro sin medalla frenaba el juego entero al ganarse (v484)
+  const medallas = await pag.evaluate(async () => {                       // un logro sin medalla frenaba el juego entero al ganarse (v485)
     const v = document.querySelector('script[src*="main.js"]').src.match(/\?v=\d+/)?.[0] ?? '', { medal } = await import(`/src/ui/medals.js${v}`), { LIST } = await import(`/src/core/achievements.js${v}`);
     return LIST.map(a => { try { medal(a); medal(a, false); return null; } catch (e) { return `${a.id}: ${e.message}`; } }).filter(Boolean);
   });

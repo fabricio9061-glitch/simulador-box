@@ -290,7 +290,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 .flab{flex:none;font-size:12px;color:var(--mute);white-space:nowrap}
 
 /* menú radial (clic derecho) */
-.minimal .toolbar,.minimal #popbar,.minimal .zoom,.minimal .tip,.minimal #summary{display:none!important}
+.minimal .toolbar,.minimal #popbar,.minimal .zoom,.minimal .tip,.minimal .summary{display:none!important}
 .minimal .top{opacity:.75}
 .toast{left:50%;top:72px;transform:translateX(-50%);max-width:min(560px,calc(100% - 28px));text-align:center;z-index:4;pointer-events:none;padding:8px 16px;font:500 15px var(--px);color:var(--ink);animation:rise 160ms ease-out}
 .radial{position:absolute;width:0;height:0;z-index:5}
@@ -402,7 +402,7 @@ button,select,input{touch-action:manipulation}
   .summary{left:auto;width:min(330px,44%);top:calc(var(--st) + 46px);bottom:calc(var(--dockH) + 8px)}
   .drawer{max-height:calc(100vh - var(--dockH) - 16px);max-height:calc(100dvh - var(--dockH) - 16px);max-width:640px}
   .tip{left:auto;width:min(300px,36%)}
-  body:has(#summary:not([hidden])) .tip{display:none}
+  body:has(.summary:not([hidden])) .tip{display:none}
 }
 /* Pantalla grande: con una ficha abierta, el cartel del terreno sale a la derecha de la ficha (no encima). */
 @media (min-width:701px) and (min-height:521px){
@@ -786,7 +786,7 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
   .summary{max-height:calc(100% - 190px)}
   body:has(.drawer:not([hidden])) :is(.summary){max-height:calc(100% - 82px - var(--barh,62px)/var(--ui,1))}
   body:has(.drawer:not([hidden])) .tip{bottom:calc(var(--barh,62px)/var(--ui,1) + 12px)}
-  body:has(.drawer:not([hidden])):has(#summary:not([hidden])) .tip{display:none}
+  body:has(.drawer:not([hidden])):has(.summary:not([hidden])) .tip{display:none}
 }
 /* v446 — Las fichas van en dos filas y por grupos, con un separador entre uno y otro, en todas las pestañas y con el mismo alto (--th).
    El nombre va al lado del dibujo; en Vida → Todas (.bare) solo el dibujo. Agrandado: cada grupo con su título y los nombres abajo. */
@@ -814,6 +814,42 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
 .drawer.tall .tiles.many.packs .tile :is(img,.key img){width:42px;height:42px}
 .drawer.tall .tiles.many.packs .tile span{display:block;font-size:11px;white-space:normal}
 @media (max-height:520px){:root{--th:38px}.tiles.many.packs .tile img,.tiles.many.packs.bare .tile img{width:36px;height:36px}}
+@media (max-height:520px){body:has(.summary:not([hidden])) .feat{right:auto;left:var(--sl)}body:has(.summary:not([hidden])) .toast{left:var(--sl);transform:none;max-width:calc(56% - 24px)}}
+/* El Historial y el resumen al salir de la velocidad rápida (ui/annals.js) */
+.abig{display:grid;gap:5px}.abig>span{font-size:12px;color:var(--mute)}
+.abig .seg{grid-template-columns:repeat(3,1fr)}
+#annals .chart-chips button{min-height:30px}
+.alist{display:grid;gap:2px;margin:0;padding:0;list-style:none}
+.alist ul,.rstop ul{display:grid;gap:2px;margin:0;padding:0;list-style:none}
+.alist h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin:8px 0 4px;padding-top:8px;border-top:1px solid var(--line)}
+.alist h3:first-child{margin-top:0;padding-top:0;border:0}
+.alist h3 b{font:400 16px/1.1 var(--px);color:var(--acc)}.alist h3 small{font:500 11.5px Inter,sans-serif;color:var(--mute)}
+:is(.alist,.rstop) li>*{all:unset;box-sizing:border-box;width:100%;display:flex;gap:9px;align-items:flex-start;padding:6px;border-radius:9px}
+:is(.alist,.rstop) li>button{cursor:pointer;touch-action:manipulation}
+:is(.alist,.rstop) li>button:hover{background:var(--soft)}:is(.alist,.rstop) li>button:focus-visible{outline:2px solid var(--acc)}
+:is(.alist,.rstop) li img{flex:none;width:18px;height:18px;margin-top:2px;object-fit:contain;image-rendering:pixelated}
+:is(.alist,.rstop) li span{display:grid;gap:1px;min-width:0}
+:is(.alist,.rstop) li time{font:500 11px Inter,sans-serif;color:var(--mute);font-variant-numeric:tabular-nums}
+:is(.alist,.rstop) li b{font:400 13px/1.4 Inter,sans-serif;color:var(--mute);overflow-wrap:anywhere}
+:is(.alist,.rstop) li small{font-size:11px;color:var(--mute)}
+:is(.alist,.rstop) li.big b{color:var(--ink);font-weight:600}.alist li.big time{color:var(--acc)}
+.summary :is(.alist) .btn{justify-content:center;margin-top:6px;border-color:var(--line)}
+.recap{z-index:6}.recap .note{margin:0;font-size:12.5px;color:var(--mute)}
+.rstop{display:grid;gap:4px;padding:8px;border-radius:10px;background:var(--acc-soft);border:1px solid var(--acc)}
+.rstop>small{font:500 12px Inter,sans-serif;color:var(--acc);padding:0 6px}
+.rmoved{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.rmoved span{display:grid;grid-template-columns:22px 1fr;gap:0 7px;align-items:center;padding:5px 7px;border-radius:9px;background:var(--soft);border:1px solid var(--line);min-width:0}
+.rmoved img{grid-row:span 2;width:22px;height:22px;image-rendering:pixelated}
+.rmoved b{font:500 11.5px/1.2 Inter,sans-serif;color:var(--mute);overflow:hidden;text-overflow:ellipsis}.rmoved b::first-letter{text-transform:uppercase}
+.rmoved i{font:600 13px/1.2 Inter,sans-serif;font-variant-numeric:tabular-nums}
+.rbtns{display:flex;gap:6px;position:sticky;bottom:-14px;margin:0 -16px -14px;padding:8px 16px 12px;background:#141d18}
+.rbtns .btn{flex:1;justify-content:center;min-height:38px;border-color:var(--line);color:var(--ink)}.rbtns .go{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+@media (min-width:1100px) and (min-height:521px){body:has(.summary:not([hidden])) .feat{right:372px}}   /* el cartel de un logro, al lado de lo que esté abierto */
+@media (max-width:700px) and (min-height:521px){
+  .recap{top:auto;max-height:46%}   /* en el celular, abajo: el mapa se sigue viendo arriba */
+  body:has(:is(#summary,#annals):not([hidden])) .feat{top:auto;bottom:calc(var(--dockH) + 14px)}   /* un logro no tapa el título ni la cruz */
+  .rbtns{bottom:-12px;margin:0 -12px -12px;padding:8px 12px 12px}
+}
 </style>
 </head>
 <body class="loading">
@@ -858,6 +894,14 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
     </div>
   </aside>
 
+  <aside class="glass summary" id="annals" hidden>
+    <div class="sumhead"><h2>Historial</h2><button class="sclose" data-close aria-label="Cerrar Historial" title="Cerrar (Esc)">×</button></div>
+    <div class="abig"><span>Si pasa algo grande</span><div class="seg" id="annalBig" role="group" aria-label="Si pasa algo grande"></div></div>
+    <div class="chart-chips" id="annalChips" role="group" aria-label="Qué sucesos ver"></div>
+    <div class="alist" id="annalList"></div>
+  </aside>
+  <aside class="glass summary recap" id="recap" aria-live="polite" hidden></aside>
+
   <div class="glass panel" id="panel" hidden></div>
 
 
@@ -873,6 +917,6 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
 </main>
 <div class="menu" id="menu" data-screen="load"><div class="mhome"><div class="mtitle"><h1>Wild<em>mote</em></h1></div><div class="mload" id="mload" role="status"><span>Cargando…</span><i></i></div></div></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
-<script type="module" src="src/main.js?v=484" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
+<script type="module" src="src/main.js?v=485" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
 </body>
 </html>

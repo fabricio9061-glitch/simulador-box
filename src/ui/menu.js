@@ -1,14 +1,15 @@
 // Menús del juego: el principal (al abrir), el de pausa (engranaje o Esc), mundo nuevo, mis mundos y opciones.
 // Este módulo solo dibuja y avisa; lo que pasa con la partida lo hace main.js con lo que recibe en `ui`.
-import { iconURL } from './icons.js?v=484';
-import { LANGS, langNow } from '../core/lang.js?v=484';
-import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=484';
-import { dayText } from '../core/calendar.js?v=484';
-import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress } from '../core/achievements.js?v=484';
-import { medal } from './medals.js?v=484';
-import { list, get, newest, nameFor } from '../core/worlds.js?v=484';
-import { makeIsland, floodIsland, drawIsland } from './island-map.js?v=484';
-import { startPic, PIC_W, PIC_H } from './start-pics.js?v=484';
+import { iconURL } from './icons.js?v=485';
+import { LANGS, langNow } from '../core/lang.js?v=485';
+import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=485';
+import { ON_BIG } from './annals.js?v=485';
+import { dayText } from '../core/calendar.js?v=485';
+import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress } from '../core/achievements.js?v=485';
+import { medal } from './medals.js?v=485';
+import { list, get, newest, nameFor } from '../core/worlds.js?v=485';
+import { makeIsland, floodIsland, drawIsland } from './island-map.js?v=485';
+import { startPic, PIC_W, PIC_H } from './start-pics.js?v=485';
 
 const TOUCH = matchMedia('(pointer:coarse)');
 const FULL = matchMedia('(max-width:700px),(max-height:520px)');              // en el celular los menús ocupan la pantalla entera
@@ -105,6 +106,7 @@ export function buildMenu(el, ui) {
             .map(([k, t, note]) => line(`${t} <b class="mval" data-val-of="${k}">${s[k]}%</b>`, note, `<input type="range" data-opt="${k}" min="0" max="100" step="5" value="${s[k]}" aria-label="${t}">`, true)).join(''),
         game: () => line('Idioma', langNow() === 'es' ? '' : 'Language · 语言', `<div class="mseg" role="group" data-nolang>${LANGS.map(([v, l]) => `<button data-set="lang" data-val="${v}" lang="${v}" aria-pressed="${v === langNow()}">${l}</button>`).join('')}</div>`, true)
           + line('Guardado automático', 'También se guarda al salir', seg('autosave', s.autosave, [[1, '1 min'], [2, '2 min'], [5, '5 min'], [0, 'Nunca']]), true)
+          + line('Si pasa algo grande', 'Una guerra, una erupción, una especie que se pierde. Lo que provocás vos no lo frena', seg('onBig', s.onBig, ON_BIG), true)
           + (ui.desk ? line('Partidas en la compu', 'Un archivo por copia, para guardarlas donde quieras', '<button class="mb" data-go="folder">Abrir carpeta</button>') : '')
           + (inGame ? `<h3 class="msub">Este mundo</h3>
             <label class="mfield"><span>Nombre</span><input id="mrename" maxlength="28" value="${esc(w.name)}" autocomplete="off"></label>
@@ -113,7 +115,7 @@ export function buildMenu(el, ui) {
             <p class="mnote">Semilla <b>${Number(w.seed)}</b> · ${SIZE[w.size]} · ${shapeName(w.shape)}<br>${ui.landText()}</p>` : ''),
         keys: () => `<dl class="mkeys">${(TOUCH.matches
           ? [['Arrastrar', 'Mover el mapa'], ['Dos dedos', 'Acercar y alejar'], ['Tocar un animal', 'Ver su ficha'], ['Mantener apretado', 'Menú rápido'], ['Tocar con algo en la mano', 'Soltarlo ahí']]
-          : [['Arrastrar, WASD o flechas', 'Mover el mapa'], ['Rueda, + y −', 'Acercar y alejar'], ['Clic', 'Ver la ficha'], ['Clic derecho', 'Menú rápido'], ['Espacio', 'Pausa'], ['1, 2, 3', 'Velocidad x1, x3 y x10'], ['F', 'Ver todo el mundo'], ['V', 'Ir a la aldea'], ['O', 'Olores'], ['P', 'Mostrar o esconder los planos'], ['L', 'Shaders'], ['M', 'Prender o apagar el sonido'], ['H', 'Esconder los menús'], ...(ui.desk ? [['F11 o Alt + Enter', 'Pantalla completa']] : []), ['Ctrl + S', 'Guardar'], ['Esc', 'Soltar, cerrar o abrir el menú']]).map(([k, t]) => `<div><dt>${k}</dt><dd>${t}</dd></div>`).join('')}</dl>`,
+          : [['Arrastrar, WASD o flechas', 'Mover el mapa'], ['Rueda, + y −', 'Acercar y alejar'], ['Clic', 'Ver la ficha'], ['Clic derecho', 'Menú rápido'], ['Espacio', 'Pausa'], ['1, 2, 3', 'Velocidad x1, x3 y x10'], ['F', 'Ver todo el mundo'], ['V', 'Ir a la aldea'], ['J', 'Historial'], ['O', 'Olores'], ['P', 'Mostrar o esconder los planos'], ['L', 'Shaders'], ['M', 'Prender o apagar el sonido'], ['H', 'Esconder los menús'], ...(ui.desk ? [['F11 o Alt + Enter', 'Pantalla completa']] : []), ['Ctrl + S', 'Guardar'], ['Esc', 'Soltar, cerrar o abrir el menú']]).map(([k, t]) => `<div><dt>${k}</dt><dd>${t}</dd></div>`).join('')}</dl>`,
       }[tab]();
       return card('Opciones', `<div class="mtabs" role="tablist">${TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${l}</button>`).join('')}</div><div class="mopts">${body}</div>`,
         '<button class="mlink" data-go="defaults">Volver a las opciones de fábrica</button>', 'opts');
