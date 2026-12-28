@@ -6,8 +6,8 @@ import { take } from '../../entities/inventory.js';
 import { practice } from '../../world/skills.js';
 import { burst } from '../../core/fx.js';
 import { TICKS_PER_DAY } from '../../core/time.js';
-import { calmFor, shelterWhy } from '../../world/shelter.js?v=510';
-import { mended, theRuin, toMend } from '../../world/ruins.js?v=510';
+import { calmFor, shelterWhy } from '../../world/shelter.js?v=511';
+import { mended, theRuin, toMend } from '../../world/ruins.js?v=511';
 
 const arrived = (w, e) => !w.get(e, 'Mover').path.length;
 const goBy = (ctx, e, to, maxNodes = 6000) => {
@@ -43,7 +43,7 @@ export const RUIN_JOBS = {
     start(ctx, e, job) {
       const T = toMend(ctx, e); job.t = 0; job.hit = false; job.ok = false; if (!T) return;
       Object.assign(job, { hut: T.hut, item: T.item, n: T.n, old: !!T.old, was: T.was, phase: 'fetch', store: ctx.village.storage });
-      job.ok = goBy(ctx, e, job.store); job.label = `Va a buscar ${T.item === 'stone' ? 'piedra' : 'madera'} para arreglar ${T.old ? theRuin(T.was) : 'su casa'}`;
+      job.ok = goBy(ctx, e, job.store); job.label = `Va a buscar ${T.item === 'stone' ? 'piedra' : 'madera'} para arreglar ${T.was ? theRuin(T.was) : 'su casa'}`;
     },
     step(ctx, e, job) {
       const { w, rng } = ctx; job.hit = false;
@@ -53,7 +53,7 @@ export const RUIN_JOBS = {
         const inv = w.has(job.store, 'Inventory') && w.get(job.store, 'Inventory');
         if (!inv || (inv.items[job.item] ?? 0) < job.n) return 'FAIL';
         take(inv, job.item, job.n); job.phase = 'work'; job.left = job.old ? 180 + job.n * 40 : 160;
-        job.label = job.old ? `Lleva ${job.item === 'stone' ? 'piedra' : 'madera'} para arreglar ${theRuin(job.was)}` : 'Lleva madera para arreglar su casa';
+        job.label = job.was ? `Lleva ${job.item === 'stone' ? 'piedra' : 'madera'} para arreglar ${theRuin(job.was)}` : 'Lleva madera para arreglar su casa';
         return goBy(ctx, e, job.hut) ? 'RUNNING' : 'FAIL';
       }
       const p = w.get(e, 'Position'), q = w.get(job.hut, 'Position'); if (Math.hypot(p.x - q.x, p.y - q.y) > 3.2) return 'FAIL';

@@ -10,7 +10,7 @@ import { BUILD, KINDS, bigKind, demolish } from './build.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { realmId, joinRealm } from './realm.js?v=510';
+import { realmId, joinRealm } from './realm.js?v=511';
 import { LEVELS } from './housing.js';
 import { burst } from '../core/fx.js';
 
@@ -161,6 +161,10 @@ export function toMend(ctx, e) {
   const busy = o => [...w.query('Person', 'Brain')].some(x => x !== e && w.get(x, 'Brain').job?.type === 'Mend' && w.get(x, 'Brain').job.hut === o);
   if (housed) { const st = w.get(h, 'Structure'); if (st.char > 0.06) { const n = st.char > 0.4 ? 2 : 1; return countOf(inv, 'wood') >= n && !busy(h) ? { hut: h, item: 'wood', n } : null; } }
   if (!v.center) return null;
+  for (const o of w.query('Structure', 'Position')) {                      // un edificio del pueblo que el fuego tiznó y sigue en pie
+    const st = w.get(o, 'Structure'); if (!(st.char > 0.06) || st.kind === 'hut' || st.kind === 'ruin' || (st.village ?? 0) !== (v.id ?? 0) || grid.fire?.[tileOf(w, grid, o)]) continue;
+    const n = st.char > 0.4 ? 2 : 1; if (countOf(inv, 'wood') >= n && !busy(o)) return { hut: o, item: 'wood', n, was: st.kind };
+  }
   const p = w.get(e, 'Position'), people = [...w.query('Person', 'Home')].filter(o => (w.get(o, 'Home').village ?? 0) === (v.id ?? 0)).length; let best = null, bd = 40;
   for (const o of w.query('Structure', 'Position')) {
     const st = w.get(o, 'Structure'); if (!savable(st) || st.left === (v.id ?? 0)) continue;   // de la que se fueron por peligrosa, no
@@ -178,7 +182,7 @@ export function mendWish(w, e, T) {
   if (!T.old) return 0.45;
   return T.was === 'hut' ? 0.75 + 0.3 * m.curious : 0.45 + 0.25 * m.active + 0.15 * m.curious + (w.get(e, 'Brain').task === 'builder' ? 0.3 : 0);
 }
-const THE = { hut: 'una casa', mill: 'el molino', smithy: 'la herrería', healer: 'la casa de sanación', granary: 'el granero', barracks: 'el cuartel', apiary: 'el colmenar', plaza: 'la plaza', tavern: 'la taberna', press: 'la prensa de aceite', dock: 'el muelle', well: 'el pozo' };
+const THE = { storage: 'el almacén', camp: 'el campamento', hut: 'una casa', mill: 'el molino', smithy: 'la herrería', healer: 'la casa de sanación', granary: 'el granero', barracks: 'el cuartel', apiary: 'el colmenar', plaza: 'la plaza', tavern: 'la taberna', press: 'la prensa de aceite', dock: 'el muelle', well: 'el pozo' };
 export const theRuin = was => THE[was] ?? 'un edificio';
 export function mended(ctx, e, hut) {
   const { w, grid, village: v, tick } = ctx, st = w.get(hut, 'Structure'), id = v.id ?? 0;

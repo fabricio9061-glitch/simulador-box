@@ -1,78 +1,79 @@
-import { hourOf } from '../core/calendar.js?v=510';
+import { hourOf } from '../core/calendar.js?v=511';
 import { SHIELD } from '../world/shield.js';
 import { MOLTS, coatColor } from '../world/winter-coat.js';
 import { B } from '../world/biomes.js';
-import { drawIgloo, drawCache, drawTow, drawUmiak } from './ice-camp.js?v=510';
-import { iceSeen } from './ice-isle.js?v=510';
-import { markOf, marked } from './marks.js?v=510';
+import { drawIgloo, drawCache, drawTow, drawUmiak } from './ice-camp.js?v=511';
+import { iceSeen } from './ice-isle.js?v=511';
+import { markOf, marked } from './marks.js?v=511';
 import { wetAt as inWater } from '../world/anywhere.js';
-import { SWING } from '../world/brawl.js?v=510';
-import { STRIKE } from '../world/melee.js?v=510';
+import { SWING } from '../world/brawl.js?v=511';
+import { STRIKE } from '../world/melee.js?v=511';
 import { vnoise, bayer } from './noise.js';
 import { spreadOut } from './spread.js';
 import { halfLong } from '../world/bodies-apart.js';
-import { drawCave } from './caves.js?v=510';
-import { drawMine } from './mine.js?v=510';
-import { drawOtter, otterCatch } from './otter-art.js?v=510';
-import { drawBearDen } from './bear-den.js?v=510';
+import { drawCave } from './caves.js?v=511';
+import { drawMine } from './mine.js?v=511';
+import { drawOtter, otterCatch } from './otter-art.js?v=511';
+import { drawBearDen } from './bear-den.js?v=511';
 import { fruitLevel } from '../world/harvest.js';
-import { settings } from '../core/settings.js?v=510';
-import { drawBorders } from './borders.js?v=510';
-import { drawWallPiece, GROUND } from './walls.js?v=510';
-import { drawFields, cropItems, drawCrop } from './farms.js?v=510';
+import { settings } from '../core/settings.js?v=511';
+import { drawBorders } from './borders.js?v=511';
+import { drawWallPiece, GROUND } from './walls.js?v=511';
+import { drawFields, cropItems, drawCrop } from './farms.js?v=511';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { drawHoneyDrip } from './insects.js?v=510';
-import { TILE } from './terrain-render.js?v=510';
+import { drawHoneyDrip } from './insects.js?v=511';
+import { TILE } from './terrain-render.js?v=511';
 import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
-import { isSnake } from '../data/snake-kinds.js?v=510';
+import { isSnake } from '../data/snake-kinds.js?v=511';
 import { lifeStage } from '../entities/spawn.js';
 import { particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
-import { animalRig, walkPhase, rigSweep } from './rig.js?v=510';
-import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=510';
-import { snakeShadow } from './snake-body.js?v=510';
+import { animalRig, walkPhase, rigSweep } from './rig.js?v=511';
+import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=511';
+import { snakeShadow } from './snake-body.js?v=511';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
-import { foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=510';
+import { foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, burningBush, burningTree, half, VARIANTS } from './plants.js?v=511';
 import { GOOD_COLOR } from '../data/harvest.js';
-import { humanRig, humanFar } from './rig-human.js?v=510';
-import { dressed } from './realm-cloth.js?v=510';
-import { drawFlag } from './flags.js?v=510';
+import { humanRig, humanFar } from './rig-human.js?v=511';
+import { dressed } from './realm-cloth.js?v=511';
+import { drawFlag } from './flags.js?v=511';
 import { pxOval, HD_Z, BODY, BODY_FAR } from './hd.js';
-import { framed } from './build-kit.js?v=510';
-import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=510';
+import { framed } from './build-kit.js?v=511';
+import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=511';
 import { heads } from '../world/farewell.js';
-import { shroudFrame, graveFrame, pyreFrame, pyreFire, tombFrame } from './tombs.js?v=510';
+import { shroudFrame, graveFrame, pyreFrame, pyreFire, tombFrame } from './tombs.js?v=511';
 
-import { drawPot, drawSkiff, drawRope, drawHeat } from './whaling-art.js?v=510';
-import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, pileFrame, pileGround } from './yard.js?v=510';
-import { potsFrame } from './pots.js?v=510';
+import { drawPot, drawSkiff, drawRope, drawHeat } from './whaling-art.js?v=511';
+import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, pileFrame, pileGround } from './yard.js?v=511';
+import { potsFrame } from './pots.js?v=511';
 import { houseLook } from '../world/pottery.js';
-import { ruinFrame, ruinPier, ruinPlaza, scorchedHouse, stubFrame } from './ruins.js?v=510';
-import { stubLeft } from '../world/ruins.js?v=510';
+import { ruinFrame, ruinPier, ruinPlaza, sootedFrame, stubFrame } from './ruins.js?v=511';
+import { stubLeft } from '../world/ruins.js?v=511';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
 import { fireSpot } from '../world/camp-fire.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
+import { blazes, climb, spent } from '../world/burn-up.js?v=511';
 import { hash } from '../core/rng.js';
-import { drawDead, heapFrame, bloody } from './dead.js?v=510';
-import { tallItems, drawTall } from './flowers.js?v=510';
+import { drawDead, heapFrame, bloody } from './dead.js?v=511';
+import { tallItems, drawTall } from './flowers.js?v=511';
 import { termiteItems, drawTermite } from './termites.js';
-import { webItems, drawWeb } from './spiders.js?v=510';
-import { burntStage } from '../world/cactus-fire.js?v=510';
-import { cactusItems, drawCactus } from './herbs.js?v=510';
-import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=510';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=510';
+import { webItems, drawWeb } from './spiders.js?v=511';
+import { burntStage } from '../world/cactus-fire.js?v=511';
+import { cactusItems, drawCactus } from './herbs.js?v=511';
+import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=511';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=511';
 import { searNow } from '../world/sear.js';
-import { markItems, drawMark } from './landmarks.js?v=510';
+import { markItems, drawMark } from './landmarks.js?v=511';
 import { lookOf, coldAt } from '../world/frost.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
 import { roofOver, mineOver, indoors } from '../world/indoors.js';
-import * as CRITTERS from './critters.js?v=510';
-import { owns, COVER } from './pointed.js?v=510';
-import { hasTorch, drawTorch } from './torch.js?v=510';
-import { treeGuests, drawGuests } from './in-trees.js?v=510';
+import * as CRITTERS from './critters.js?v=511';
+import { owns, COVER } from './pointed.js?v=511';
+import { hasTorch, drawTorch } from './torch.js?v=511';
+import { treeGuests, drawGuests } from './in-trees.js?v=511';
 import { spriteFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
@@ -84,6 +85,7 @@ const TICKS_HALF_DAY = TICKS_PER_DAY / 2;
 // El plano se ve como el edificio terminado, transparente (el muelle y la plaza tienen su propio dibujo).
 const PLAN_ART = { 5: 'barracks', 6: 'mill', 7: 'smithy', 9: 'healer', 12: 'granary', 13: 'apiary', 15: 'tavern', 16: 'press' };
 // Una construcción con su borde (dorado si está elegida); de lejos, el mismo dibujo a la mitad.
+const ablaze = (w, grid, st) => (grid?.fireList?.length ? blazes(w, grid).list.some(b => b.st === st) : false);   // ¿se está quemando ahora?
 const build = (art, z, picked) => { const c = framed(art, picked); return z < HD_Z && !picked ? half(c) : c; };
 let snowy = 0;                                                                // ¿lo que se está dibujando está en la tierra nevada? 1: con nieve en el techo
 const PIXEL = TILE / 8;
@@ -307,9 +309,9 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       const S = TILE * cam.z / 16, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.9) * TILE * cam.z, f = Math.floor(timeMs / 140) % 4;
       ctx.fillStyle = 'rgba(0,0,0,0.2)';
       pxOval(ctx, cx, by - 2 * S, 30 * S, 5 * S, S);
-      ctx.drawImage(build(campFrame(f, snowy), cam.z, e === selected), cx - 32 * S, by - 46 * S, 64 * S, 48 * S);
+      ctx.drawImage(build(st.char > 0.03 ? sootedFrame(st, st.char, ablaze(w, grid, st), null, snowy, f) : campFrame(f, snowy), cam.z, e === selected), cx - 32 * S, by - 46 * S, 64 * S, 48 * S);
       drawPots(ctx, cam, w.get(e, 'Inventory'), cx + 4 * S, by - 10 * S, S, snowy);
-      if (st.color) drawPennant(ctx, cx + 6 * S, by - 40 * S, S * 0.9, st.color, timeMs);
+      if (st.color && !(st.char > 0.3)) drawPennant(ctx, cx + 6 * S, by - 40 * S, S * 0.9, st.color, timeMs);
       if (st.merchantUntil > (grid?.tickNow ?? 0)) ctx.drawImage(build(cartFrame(snowy), cam.z), cx + 30 * S, by - 30 * S, 40 * S, 32 * S);   // mercader de visita
       if (timeMs - (fireAt.get(e) ?? 0) > 260) { fireAt.set(e, timeMs); burst(p.x - 1.25, p.y - 1.4, Math.random() < 0.6 ? 'ember' : 'smoke'); }
       continue;
@@ -318,7 +320,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       const S = TILE * cam.z / 16, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.9) * TILE * cam.z;
       ctx.fillStyle = 'rgba(0,0,0,0.22)';
       ctx.beginPath(); ctx.moveTo(cx - 26 * S, by - 4 * S); ctx.lineTo(cx + 28 * S, by - 4 * S); ctx.lineTo(cx + 36 * S, by + 4 * S); ctx.lineTo(cx - 18 * S, by + 4 * S); ctx.fill();
-      ctx.drawImage(build(st.char > 0.06 ? scorchedHouse(houseLook(st), st.char, snowy) : houseFrame(houseLook(st), snowy), cam.z, e === selected), cx - 33 * S, by - 62 * S, 66 * S, 66 * S);
+      ctx.drawImage(build(st.char > 0.03 ? sootedFrame(st, st.char, ablaze(w, grid, st), null, snowy) : houseFrame(houseLook(st), snowy), cam.z, e === selected), cx - 33 * S, by - 62 * S, 66 * S, 66 * S);
       const ch = CHIMNEY[houseLook(st)], hour = hourOf(grid?.tickNow ?? 0);
       if (ch && st.owners?.length && (st.lit || (hour >= 6 && hour < 7.5) || (hour >= 18 && hour < 21)) && timeMs - (fireAt.get(e) ?? 0) > 450) {   // humo: hogar prendido o cocinando
         fireAt.set(e, timeMs);
@@ -331,7 +333,8 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       ctx.fillStyle = 'rgba(0,0,0,0.22)';
       ctx.beginPath(); ctx.moveTo(cx - 28 * S, by - 4 * S); ctx.lineTo(cx + 30 * S, by - 4 * S); ctx.lineTo(cx + 38 * S, by + 4 * S); ctx.lineTo(cx - 20 * S, by + 4 * S); ctx.fill();
       const spin = st.kind === 'mill' ? Math.floor(timeMs / 180) % 4 : 0;   // las aspas del molino giran con el viento
-      ctx.drawImage(build(buildingFrame(st.kind, st.color ?? grid?.terrColors?.[st.village ?? 0] ?? '#d23a4a', spin, snowy), cam.z, e === selected), cx - 33 * S, by - 62 * S, 66 * S, 66 * S);
+      const dye = st.color ?? grid?.terrColors?.[st.village ?? 0] ?? '#d23a4a';
+      ctx.drawImage(build(st.char > 0.03 ? sootedFrame(st, st.char, ablaze(w, grid, st), dye, snowy) : buildingFrame(st.kind, dye, spin, snowy), cam.z, e === selected), cx - 33 * S, by - 62 * S, 66 * S, 66 * S);
       if (st.kind === 'smithy' && timeMs - (fireAt.get(e) ?? 0) > 520) {       // humo de la fragua
         const hour = hourOf(grid?.tickNow ?? 0);
         if (hour >= 7 && hour < 19) { fireAt.set(e, timeMs); burst(p.x + (-33 + SMITHY_CHIMNEY[0] * 66 / 64) / 16, p.y + 0.9 + (-62 + SMITHY_CHIMNEY[1] * 66 / 64) / 16, 'smoke'); }
@@ -341,7 +344,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
         if (hour >= 17 || hour < 1 || snowy) { fireAt.set(e, timeMs); burst(p.x + (-33 + TAVERN_CHIMNEY[0] * 66 / 64) / 16, p.y + 0.9 + (-62 + TAVERN_CHIMNEY[1] * 66 / 64) / 16, 'smoke'); }
       }
       if (st.kind === 'storage') drawPots(ctx, cam, w.get(e, 'Inventory'), cx - 25 * S, by - 9 * S, S, snowy);
-      if (st.color && st.kind === 'storage') drawPennant(ctx, cx + 30 * S, by - 4 * S, PIXEL * cam.z * 0.9, st.color, timeMs);
+      if (st.color && !(st.char > 0.3) && st.kind === 'storage') drawPennant(ctx, cx + 30 * S, by - 4 * S, PIXEL * cam.z * 0.9, st.color, timeMs);
       if (st.kind === 'storage' && st.merchantUntil > (grid?.tickNow ?? 0)) ctx.drawImage(build(cartFrame(snowy), cam.z), cx + 34 * S, by - 30 * S, 40 * S, 32 * S);
       continue;
     }
@@ -536,7 +539,7 @@ function treeItems(grid, cam, vw, vh, list) {
   const x1 = Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t) + 2), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t) + 4);
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
     const i = ty * grid.w + tx;
-    if (grid.tree[i]) { const k = treeAt(grid, i), burn = grid.fire?.[i]; if (k) list.push({ plant: true, x: tx, y: ty + 0.85, much: burn ? 0 : fruitLevel(grid, i), hv: hives.get(i), k: [k[0], burn ? (burn > (grid.lava?.[i] > 0.02 ? 80 : 200) ? 'scorch' : 'char') : leavesOf(k, tx, ty)] }); continue; }   // hv: panal colgado   // el que arde se tuesta y se ennegrece
+    if (grid.tree[i]) { const k = treeAt(grid, i), burn = grid.fire?.[i]; if (k) list.push({ plant: true, x: tx, y: ty + 0.85, much: burn ? 0 : fruitLevel(grid, i), hv: hives.get(i), k: [k[0], leavesOf(k, tx, ty)], at: burn ? i : null }); continue; }   // hv: panal colgado   // at: arde, y el fuego le va subiendo
     const until = grid.treeCutUntil[i];
     if (!until || grid.built[i] || grid.plan[i] || grid.farm[i] || grid.blocked[i]) continue;
     const kind = treeAt(grid, i); if (!kind) continue;
@@ -640,7 +643,7 @@ function drawBush(ctx, cam, grid, i, timeMs, vw, vh) {
     if (burnt > BUSH_CHAR) {                                                  // quemado: ramitas negras (rebrota a la semana)
       const img = burntBushFrame(burnt <= BUSH_SPROUT, isPicked); standing(ctx, cam.z >= HD_Z * 0.8 ? img : half(img), sx, sy, TILE * cam.z / 16, cam.z >= HD_Z * 0.8 ? 1 : 2); return;
     }
-    const u = TILE * cam.z / 16, x = i % grid.w, y = (i / grid.w) | 0, img = berryBushFrame(n, lookOf(grid.map.bio[i]), Math.floor(hash(x, y, 91) * 3), isPicked);
+    const u = TILE * cam.z / 16, x = i % grid.w, y = (i / grid.w) | 0, bv = Math.floor(hash(x, y, 91) * 3), look = lookOf(grid.map.bio[i]), img = grid.fire?.[i] ? burningBush(n, look, bv, climb(spent(grid, i)), isPicked) : berryBushFrame(n, look, bv, isPicked);
     if (cam.z >= HD_Z * 0.8) {
       const fa = cam.z >= HD_Z ? fadeTo(-1 - i, behindBush(x, y) ? 0.42 : 1, timeMs) : 1;
       if (fa < 1) ctx.globalAlpha = fa;
@@ -663,7 +666,7 @@ function drawTree(ctx, cam, it, timeMs, grid, vw = 1e9, vh = 1e9) {
   if (it.snag && it.sag) { put(treeFrame('saguaro', it.hot ? 'ember' : 'char', Math.floor(hash(it.x, it.y | 0, 91) * VARIANTS), false, pick)); return; }
   if (it.snag) { put(snagFrame(it.snag === 1, Math.floor(hash(it.x, it.y | 0, 91) * 3), it.hot, pick)); return; }
   const [shape, leaves] = it.k, shade = it.shade ??= shadowFrame(shape, isBare(leaves));
-  const img = it.pick === pick ? it.img : (it.pick = pick, it.img = treeFrame(shape, leaves, Math.floor(hash(it.x, it.y | 0, 91) * VARIANTS), !!it.hv, pick, it.much)), w = img.width * S;
+  const img = it.at != null && grid.fire[it.at] ? burningTree(shape, leaves, Math.floor(hash(it.x, it.y | 0, 91) * VARIANTS), !!it.hv, climb(spent(grid, it.at)), grid.fireTop?.has(it.at), pick) : it.pick === pick ? it.img : (it.pick = pick, it.img = treeFrame(shape, leaves, Math.floor(hash(it.x, it.y | 0, 91) * VARIANTS), !!it.hv, pick, it.much)), w = img.width * S;
   const seen = cx + w > 0 && cx - w < vw && bottom + 12 * S > 0 && bottom - (img.height + 4) * S < vh;   // fuera de la pantalla, solo se lleva la cuenta de si está aclarado
   if (seen) ctx.drawImage(shade, cx + (4 - shade.width / 2) * S, bottom - (1.5 + shade.height / 2) * S, shade.width * S, shade.height * S);
   const at = grid ? Math.floor(it.y) * grid.w + it.x : -1;

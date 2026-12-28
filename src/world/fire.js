@@ -8,8 +8,8 @@ import { burnCritters } from './fire-life.js';
 import { B } from './biomes.js';
 import { DAMP } from './jungle.js';
 import { DAMP as SNOW_DAMP, frostTile } from './frost.js';
-import { lowPlant, plantBurn, herbFuel } from './cactus-fire.js?v=510';
-import { RUBBLE, leaveRuin, stub } from './ruins.js?v=510';
+import { lowPlant, plantBurn, herbFuel } from './cactus-fire.js?v=511';
+import { RUBBLE, leaveRuin, stub } from './ruins.js?v=511';
 
 // Incendios: durante una tormenta eléctrica y con el bosque seco, puede caer un rayo sobre un árbol (o saltar una chispa del fogón a una choza). El fuego dura un rato en cada árbol,
 // salta a los árboles vecinos y, al apagarse, deja un tocón y el suelo quemado. La lluvia y la nieve lo apagan
@@ -32,6 +32,7 @@ const WOODEN = new Set([BUILD.FENCE, BUILD.GATE, BUILD.PALISADE]);
 // El almacén y el campamento se queman pero no se pierden: arde parte de lo guardado.
 const FIREPROOF = new Set(['memorial', 'stash', 'pile', 'well', 'plaza']);
 const STONE = new Set(['smithy', 'press']), STORE = new Set(['storage', 'camp']);
+const CHARS = new Set(['hut', 'mill', 'healer', 'granary', 'barracks', 'apiary', 'tavern', 'press', 'smithy', 'storage', 'camp']);   // los que se ven tiznados mientras arden, y hasta que alguien los arregla
 const SMALL = new Set(['dock', 'pile', 'stash', 'memorial', 'well', 'plaza']);
 const REBUILD = { hut: BUILD.HUT, mill: BUILD.MILL, healer: BUILD.HEALER, granary: BUILD.GRANARY, barracks: BUILD.BARRACKS, apiary: BUILD.APIARY, tavern: BUILD.TAVERN, press: BUILD.PRESS };
 const ART = { hut: 'la choza', mill: 'el molino', healer: 'la casa de sanación', granary: 'el granero', barracks: 'el cuartel', dock: 'el muelle', apiary: 'el colmenar', tavern: 'la taberna', press: 'la prensa de aceite' };
@@ -64,12 +65,13 @@ export function fuelAt(grid, i, tick, structAt) {
   if (dryGrass(grid, i, tick)) return 'grass';
   return null;
 }
-function setFire(grid, i, kind) { grid.fire[i] = FUEL[kind]; (grid.fireMax ??= new Uint16Array(grid.w * grid.h))[i] = FUEL[kind]; }
+function setFire(grid, i, kind, top = false) { if (top) (grid.fireTop ??= new Set()).add(i); else grid.fireTop?.delete(i); grid.fire[i] = FUEL[kind]; (grid.fireMax ??= new Uint16Array(grid.w * grid.h))[i] = FUEL[kind]; }
 
-export function ignite(grid, i, tick, kind = 'tree') {
+// top: le pegó un rayo, así que empieza por arriba; todo lo demás prende por el pie (burn-up.js).
+export function ignite(grid, i, tick, kind = 'tree', top = false) {
   if (!grid.fire || grid.fire[i] || (kind === 'tree' && !grid.tree[i])) return false;
   if (kind === 'tree' && isCactus(grid, i)) kind = 'cactus';
-  setFire(grid, i, kind); (grid.fireList ??= []).push(i); grid.fireSince ??= tick;
+  setFire(grid, i, kind, top); (grid.fireList ??= []).push(i); grid.fireSince ??= tick;
   return true;
 }
 
@@ -86,7 +88,7 @@ function lightning(grid, rng, tick) {
     if (dry < 4 || rng() > Math.min(0.5, (dry - 3) * 0.12)) return null;   // el bosque húmedo no se prende
     let trees = 0;                                           // que prenda en un bosque, no en un árbol suelto
     for (const [dx, dy] of N4) if (grid.tree[i + dy * grid.w + dx]) trees++;
-    if (trees >= 2 && ignite(grid, i, tick)) return i;
+    if (trees >= 2 && ignite(grid, i, tick, 'tree', true)) return i;
     return null;
   }
   return null;
@@ -177,7 +179,7 @@ export function fireSystem(grid, rng, tick, w = null) {
   for (const i of list) {
     if (!grid.fire[i]) continue;
     grid.fire[i] = Math.max(0, grid.fire[i] - STEP * (wet ? 4 : 1));
-    { const s = sAt?.get(i); if (s?.st.kind === 'hut' && !s.fireproof) s.st.char = Math.max(s.st.char ?? 0, 1 - grid.fire[i] / FUEL[s.stone ? 'stone' : 'house']); }   // se va tiznando; si lo apagan, queda chamuscada
+    { const s = sAt?.get(i); if (s && !s.fireproof && CHARS.has(s.st.kind) && grid.fireMax?.[i] >= FUEL.stone) { if (!(s.st.char > 0.06)) s.st.fromTop = grid.fireTop?.has(i) ? 1 : 0; s.st.char = Math.max(s.st.char ?? 0, 1 - grid.fire[i] / FUEL[s.stone ? 'stone' : 'house']); } }   // se va tiznando; si lo apagan, queda chamuscada
     if (!grid.fire[i]) { consume(w, grid, i, tick, sAt?.get(i), news); continue; }
     next.push(i);
     if (wet) continue;

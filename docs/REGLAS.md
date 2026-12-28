@@ -239,3 +239,4 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Antes de decir "todas las especies", revisalas una por una.
 - A veces manda textos largos escritos con otra IA: son pedidos de funciones. Se hacen con el código que ya hay.
 - "Patos muriendo de hambre porque no buscan comida en el mar o otros lagos" y "mirá la cantidad de moscas, no las comen" (2026-12-27): si un animal tiene hambre y al lado hay algo que su ficha dice que come, lo come; y si donde está no hay nada, busca en otro lado.
+- **El fuego consume de abajo para arriba** (28 dic: "El fuego deberia consumir de abajo para arriba lo digo porque una casa quemándose se ve con fuego arriba"). Vale para casas, demás edificios, árboles y cactus: prende el pie y el techo o la copa arden al final. La única excepción es el rayo, que empieza arriba y baja (decisión nuestra, sin confirmar).

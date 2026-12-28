@@ -483,6 +483,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - Una ruina es **otra entidad**: `leaveRuin(w, grid, e, how, tick)` la crea y el que llama destruye el edificio. Su `kind` es `'ruin'` y `was` dice qué era, así ningún sistema la toma por un edificio en uso. Quien destruya un edificio por otro motivo tiene que llamarla.
 - `grid.stubs` son los restos de cercas y murallas; `grid.deserted`, las casillas de un pueblo muerto que se van a ir cayendo.
 - `st.char` (0 a 1) es lo chamuscado de una casa con gente; lo arregla la tarea `Mend`, que también repara casas abandonadas con poco desgaste.
+- **Cómo avanza el fuego** (`src/world/burn-up.js`, v511): `spent` es cuánto se consumió una casilla, `climb` a qué altura va el frente y `blazes` junta las casillas de un edificio en un solo fuego (también el de sus escombros). Si empezó por un rayo lo dicen `grid.fireTop` (árboles) y `st.fromTop` (edificios): quien prenda algo desde arriba le pasa `true` al final a `ignite`. El dibujo quemado sale de `burningTree` y `burningBush` (`render/plants.js`) y de `sootedFrame` (`render/ruins.js`); las llamas, de `faceOf` y `spanOf`, que dan la silueta. Todos los edificios de `CHARS` (`fire.js`) llevan `st.char` y los arregla `Mend`.
 - `src/world/shelter.js`: las ganas de refugiarse (`shelterScore`, desde `humanMindScores`). Adentro es `brain.inside`, igual que al dormir. Nadie entra si la casa se quema, si el peligro está más cerca de la puerta o, si no es de piedra, con un tornado encima.
 
 ### Las minas de carbón (v334)

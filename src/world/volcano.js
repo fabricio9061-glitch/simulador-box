@@ -8,7 +8,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { B, FIRST_LAND } from './biomes.js';
 import { isleTile } from './ice-isle.js';
-import { meltIsle, ICE_COOL, SINK } from './ice-break.js?v=510';
+import { meltIsle, ICE_COOL, SINK } from './ice-break.js?v=511';
 import { FARM } from './farm.js';
 import { BUILD } from './build.js';
 import { ignite, fuelAt, fireNear, structures, charredBush } from './fire.js';
@@ -228,7 +228,7 @@ const IN_LAVA = 120, BUSH_IN_LAVA = 60;                                 // ticks
 // La lava entra en una casilla: arrasa con lo que hay.
 function engulf(w, grid, i, tick, sAt, news) {
   const torch = grid.fire && (grid.tree[i] || (grid.bush[i] && !charredBush(grid, i)));   // el árbol y la mata arden de pie en la lava; con el pie quemado, se hunden (consume, fire.js)
-  if (torch) { if (!grid.fire[i]) ignite(grid, i, tick, grid.tree[i] ? 'tree' : 'bush'); grid.fire[i] = Math.min(grid.fire[i], grid.tree[i] ? IN_LAVA : BUSH_IN_LAVA); }
+  if (torch) { if (!grid.fire[i]) ignite(grid, i, tick, grid.tree[i] ? 'tree' : 'bush'); const cap = grid.tree[i] ? IN_LAVA : BUSH_IN_LAVA; if (grid.fire[i] > cap) { if (grid.fireMax?.[i]) grid.fireMax[i] = Math.round(cap * grid.fireMax[i] / grid.fire[i]); grid.fire[i] = cap; } }   // le queda menos tiempo, y lo que ya subió el fuego se conserva
   else if (grid.tree[i]) { grid.tree[i] = 0; grid.treeVersion++; }
   if (grid.treeCutUntil[i]) { grid.treeCutUntil[i] = 0; if (grid.snag) grid.snag[i] = 0; }
   if (!torch) { grid.cleared[i] = 1; grid.planted[i] = 0; if (grid.fire?.[i]) grid.fire[i] = 0; }

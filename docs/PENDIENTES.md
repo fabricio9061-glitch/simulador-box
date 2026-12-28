@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v510 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v511 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -24,6 +24,7 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
+- **El fuego sube (v511), lo que no se probó:** un celular de verdad, una compu con placa y un incendio que empiece solo en una partida larga. Se probó con pueblos armados y prendidos a mano en 2026, 11 y 777 (con contagio, guardando y abriendo), de día, de noche y con rayo; y en 2026 y 11, que los vecinos arreglen el campamento tiznado. El fuego activo no se guarda, como antes: al abrir la partida queda lo tiznado. Que el rayo empiece por arriba lo decidimos nosotros.
 - **Leones que pelean y cazan (v502), lo que no se probó:** un celular de verdad; un duelo y una cacería que pasen solos en una partida larga vistos de cerca (se filmaron escenas armadas con `herramientas/filmar/`); el macho que va por una cría ajena (`OustCub`), que usa el mismo manotazo. El jaguar, el oso y el lobo siguen con las poses comunes: si al dueño le gustan estas, `job.move` y `lion-acts.js` sirven de modelo.
 - **Cinco años con 40 personas, medido en la v500** (2026 / 11 / 777, tres grupos, una corrida por semilla): sin errores, sin ponerse más lento con los años, la memoria quieta en unos 134 MB y las tres partidas se abren bien. Quedaron 36 / 45 / 20 personas, con 13 / 12 / 6 nacimientos. Corales 127 / 183 / 91 (empezaron 65 / 58 / 66). Historial: entre 650 y 760 sucesos en cinco años, así que el recorte de los 1500 todavía no se vio. Se acabaron el jaguar en la 2026, gallinas y suricatas en la 11 y la culebra en la 777; quedan muy pocas ranas (1, 1 y 2) y, en la 777, 3 moscas: es del equilibrio.
 - **Hambre de los aldeanos y pueblos encimados (v507), lo que no se probó:** desde cero con 40 personas, 12 a 13 días en 2026, 11 y 777: nadie murió de hambre (con la v500, en la 777 quedaban 18 al día 13; ahora, 40). El dueño pidió no seguir la prueba más allá. Mueren igual por osos y leones (6 por osos en la 2026). Falta un celular de verdad, y el reencuentro de dos grupos en el mismo lugar se probó armándolo a mano. Una partida que ya tenga dos pueblos encimados queda como está.

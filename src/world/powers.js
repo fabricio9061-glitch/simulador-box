@@ -8,7 +8,7 @@
 // sigue su vida desde ahí, sea donde sea: del agua sale nadando, de la lava corriendo, los peces coletean.
 // La lista grid.aloft no se guarda; al abrir una partida se arma de nuevo con los que quedaron en el aire, y caen.
 import { SPECIES } from '../data/species.js';
-import { cada } from '../data/snake-kinds.js?v=510';
+import { cada } from '../data/snake-kinds.js?v=511';
 import { FIRST_LAND } from './biomes.js';
 import { lifeStage } from '../entities/spawn.js';
 import { landedOn, tileAt, wetAt } from './anywhere.js';
@@ -21,7 +21,7 @@ import { letGo as offTrunk } from './cat-climb.js';
 import { structures, fuelAt, ignite } from './fire.js';
 import { singe } from './sear.js';
 import { CORE, force } from './tornado.js';
-import { onItsFeet, tipOver } from './turtle-hand.js?v=510';
+import { onItsFeet, tipOver } from './turtle-hand.js?v=511';
 import { burst, floatText } from '../core/fx.js';
 
 export const HAND_Z = 0.95;                                             // a qué altura lo tiene la mano
@@ -321,7 +321,7 @@ export function strike(w, grid, rng, tick, x, y) {
   if (wet) { for (let k = 0; k < 3; k++) burst(x + (rng() - 0.5) * 0.6, y, k ? 'splash' : 'steam'); return { kind: null, dead }; }
   burst(x, y, 'spark'); burst(x, y, 'spark'); burst(x, y, 'soil'); burst(x, y, 'smoke');
   if (grid.lava?.[i] > 0.02) return { kind: null, dead };
-  const kind = fuelAt(grid, i, tick, structures(w, grid)), lit = kind && (kind !== 'stone' || rng() < 0.5) && ignite(grid, i, tick, kind);
+  const kind = fuelAt(grid, i, tick, structures(w, grid)), lit = kind && (kind !== 'stone' || rng() < 0.5) && ignite(grid, i, tick, kind, true);
   if (!lit && !grid.built[i] && grid.map.bio[i] >= FIRST_LAND) {          // la marca negra en el suelo
     if (grid.burnt) grid.burnt[i] = Math.max(grid.burnt[i], 40);
     if (grid.grass) grid.grass[i] = 0;
