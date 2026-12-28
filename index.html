@@ -528,7 +528,7 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
 }
 /* simulador de peleas (ui/arena-menu.js): los bandos arriba, abajo a quién sumar */
 .afight{display:grid;gap:16px}
-.aready{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:0 18px}
+.aready{display:flex;flex-wrap:wrap;gap:7px}
 .aready button{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font:600 13px Inter,sans-serif;cursor:pointer;touch-action:manipulation}.aready button:hover{background:var(--soft2)}
 .asides{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .aside{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-top:4px solid var(--c);border-radius:12px;background:var(--soft)}.aside.on{border-color:var(--c)}
@@ -542,7 +542,7 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
 .pickme{margin-top:auto}.aside.on .pickme{background:var(--c);border-color:var(--c);color:var(--k)}
 .asides.many{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}.aside header small{margin-left:auto}.aside header .mx{align-self:center;height:32px;margin:-8px -6px -8px 4px;font:500 20px/1 Inter,sans-serif}
 .anew{grid-column:1/-1;min-height:48px;border:1px dashed var(--acc);border-radius:12px;background:none;color:var(--acc);font:600 14px Inter,sans-serif;cursor:pointer;touch-action:manipulation}.anew:hover{background:var(--soft)}.anew b{font-size:18px}
-.aset{display:grid;align-items:start;grid-template-columns:1.2fr 1fr;gap:14px}.anote{font-size:12.5px;color:var(--mute)}
+.aset{display:grid;align-items:start;gap:14px}.aplaces{display:flex;flex-wrap:wrap;gap:6px}.aplaces button{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 13px 0 9px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font:600 13px Inter,sans-serif;cursor:pointer;touch-action:manipulation}.aplaces button:hover{background:var(--soft2)}.aplaces button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}.aplaces i{width:18px;height:18px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}.anote{font-size:12.5px;color:var(--mute)}
 .aim{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.aim p{margin:0 6px 0 0;font-size:14px}.aim button{min-height:36px;padding:0 12px;border:1px solid var(--c);border-radius:8px;background:none;color:var(--ink);font:600 13px Inter,sans-serif;cursor:pointer;touch-action:manipulation}.aim button[aria-pressed=true]{background:var(--c);color:var(--k)}
 .aroster h4{margin:12px 0 6px;font:500 13px Inter,sans-serif;color:var(--mute)}
 .aunits{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
@@ -662,11 +662,11 @@ body.duel #popbar,body.duel #censusFold{display:none}body.duel .pop{padding:5px}
   .dhud{top:calc(var(--st,16px) + 54px);width:min(520px,calc(100% - 28px));min-width:0}
 }
 @media (max-width:700px),(max-height:520px){
-  .aready{margin:0 -14px;padding:0 14px}.verdict{top:auto;right:14px;bottom:calc(var(--sb) + 78px);transform:none;padding:14px}
+  .aready{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 34px 0 14px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 42px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 42px),transparent)}.verdict{top:auto;right:14px;bottom:calc(var(--sb) + 78px);transform:none;padding:14px}
   body.duel .pop{left:auto;right:var(--sr);top:var(--st)}
 }
 @media (max-width:700px){
-  .asides,.aset{grid-template-columns:minmax(0,1fr)}.aunits{grid-template-columns:repeat(4,minmax(0,1fr))}.aunits button{font-size:11.5px}
+  .asides{grid-template-columns:minmax(0,1fr)}.aunits{grid-template-columns:repeat(4,minmax(0,1fr))}.aunits button{font-size:11.5px}
   body.duel .top{max-width:calc(100% - var(--sl) - var(--sr) - 58px)}
 }
 @media (max-height:520px){.dhud{top:var(--st);width:min(360px,calc(100% - 420px))}.verdict{bottom:var(--sb);max-height:calc(100% - var(--sb) - var(--st));overflow:auto}}
@@ -953,11 +953,11 @@ const MODULOS = {
   'world/': 'algae animal-life anywhere area arena-free arena armed balance bare-rock basket bear-cave bear-den beds beetles being biomes birth bite bless bodies-apart body-heat bombs boughs bow brawl brood brook bug-cold bug-exit build burn-up burrows by-hand cactus-fire caimans camp-fire carried castaways cat-climb caves chameleons claims clan-move clear-dens clearing climate coal-mine cold-blood cold-shore colony-members commons corals crab-hole critter-birth critter-life critter-mind critter-store critter-view critters croc-haul croc-kids danger deeds den-trouble desert diplomacy disease dragonflies drawn-room dreams drinking dry-land duck-food duck-nest dwellers elements encroach family farewell farm feats feelings fire-life fire fish-cross fish-ways fishing flies flood flower-room fly-water fox-den fox-move frenzy frog-eggs frog-pool frost gates give-up goals grid ground-path ground habitat harmless harvest hatching hearth hedgehog height herons history hoe housing human-needs hunting ice-break ice-exit ice-folk ice-isle ice-sea icebergs in-the-way indoors insect-life insects invaders jaguar-duel jaguars jungle-birds jungle kingdoms krill lakes lamps lava-life lifeless lilies luck mad maggots market melee memorial merchant military mine-fall monkeys mutants no-overlap noise nursery octopus on-den on-road open-spot orcas orders ores otter-swim own-name pen-shape pen-yard penguins piranhas plague plankton plant-room polar-bears pond-life pottery powers puddle quake quarry radiation raise-works ranch realm release-more remains revive revolt risen roads royal-needs ruins safe-place savanna scent scorpions sea-bed sea-otters sea-swim sea seals sear settlers shapes shark-boat shellfish shelter shield shore-life shunned sick-ways skills sloths social society solid soul spacing spear spiders star-mole start-count steer stockpile stress succor sun sunflowers swallows swarms take-down tasks tech termite-tower termites terrain ties tiny-birth tired together toritos torn tornado tortoises town townplan trade trees turtle-hand umiak village vitals volcano vultures wading warren waste-grass waste-life watch waterline wave-hits wave-mind wave whales whaling whisper winter-coat workshops worms',
 };
 {
-  const V = '?v=584', imports = {};
+  const V = '?v=585', imports = {};
   for (const d in MODULOS) for (const m of MODULOS[d].split(' ')) if (m) imports[new URL(`src/${d}${m}.js`, document.baseURI).href] = new URL(`src/${d}${m}.js${V}`, document.baseURI).href;
   const s = document.createElement('script'); s.type = 'importmap'; s.textContent = JSON.stringify({ imports }); document.head.append(s);
 }
 </script>
-<script type="module" src="src/main.js?v=584" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
+<script type="module" src="src/main.js?v=585" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
 </body>
 </html>

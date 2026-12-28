@@ -401,7 +401,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 
 ![Ballena, antes y desde arriba, v260](img/ballena-desde-arriba.jpg)
 
-- **Tortugas** (v263). El cuerpo se mueve con las medidas de siempre pero se pinta con el píxel 1,5 veces más fino (`K` en `render/carapace.js`; el cuadro lo avisa con `k` y `putRig` lo compensa). De costado, el caparazón se calcula píxel por píxel: borde, placas del costado y del lomo, cada una con el centro claro, el anillo oscuro y la juntura honda. **Pocas placas y grandes**: con cuatro por costado y el borde muy dividido, en el juego se veían rayas. Nadando, la marina es `turtleAbove`: rígida, gira entera, y las aletas baten juntas.
+- **Tortugas** (v263). El cuerpo se mueve con las medidas de siempre pero se pinta con el píxel 1,5 veces más fino (`K` en `render/carapace.js`; el cuadro lo avisa con `k` y `putRig` lo compensa). De costado, el caparazón se calcula píxel por píxel: borde, placas del costado y del lomo, cada una con el centro claro, el anillo oscuro y la juntura honda. **Pocas placas y grandes**: con cuatro por costado y el borde muy dividido, en el juego se veían rayas. Nadando, la marina es `turtleAbove`: rígida, gira entera, y las aletas baten juntas. **Nunca de punta** (v583, el dueño: "las tortugas caminan raro"): la cuesta la pisan solo los pies (`shellSlope` en `render/critters.js`, 6 grados como mucho) y el cuadro no se gira; quien ya usa `slope` en `stepBody` no lleva además `tilt` en `putRig`, porque se suma dos veces. Al andar, la de tierra lleva la panza levantada (`walk.h` 1,3), apoya cada pata el 78 % del paso, como *Testudo graeca* medida en una cinta, y se hamaca hasta 3 grados.
 
 ![Tortugas, antes y ahora, v263](img/tortugas-antes-y-ahora.jpg)
 
