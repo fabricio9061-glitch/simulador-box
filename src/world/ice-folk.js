@@ -17,11 +17,11 @@ import { isleAt, isleTile } from './ice-isle.js';
 import { canHut, rehome } from './housing.js';
 import { coldShore, seaAt } from './cold-shore.js';
 import { isPup } from './seals.js';
-import { umiakSystem } from './umiak.js?v=533';
+import { umiakSystem } from './umiak.js?v=535';
 
 export const BLOCKS = 16, IGLOO_BEDS = 3, LAMP_FULL = 3;                 // bloques que lleva un iglú, camas de adulto, y cuántas cargas de grasa entran en la lámpara
 const DRIFT_MAX = 4, DRIFT_EVERY = Math.round(TPD * 0.55);               // troncos que puede haber a la vez, y cada cuánto llega uno
-export const SEAL_KEEP = 4;                                              // con menos focas grandes que estas nadie caza: hay que dejar que críen
+export const SEAL_KEEP = 6;                                              // con menos focas grandes que estas nadie caza: hay que dejar que críen
 
 // ¿Es un pueblo de la isla de hielo? (Si el hielo donde estaba se hundió, deja de serlo.)
 export const iceTown = (grid, v) => !!v?.center && isleAt(grid, v.center[0], v.center[1]);
@@ -89,10 +89,18 @@ export function iglooDone(w, grid, v, e, tick, by) {
   if (first) say(v, tick, who.length > 1 ? `${who.slice(0, -1).join(', ')} y ${who.at(-1)} terminaron el primer iglú: bloques de nieve, uno arriba del otro, hasta cerrar el techo` : `${who[0] ?? nameOf(w, by.at(-1))} terminó el primer iglú: bloques de nieve, uno arriba del otro, hasta cerrar el techo`, true);
   else say(v, tick, `Hay un iglú nuevo: ya son ${igloosOf(w, v).length}`);
 }
+// Todos tienen techo, pero no queda cama para un hijo (roomForBaby, reproduction.js, pide una libre). Si hay quien pueda tenerlo y comida guardada para
+// unos días, hacen lugar. El campamento crece mientras la caza y la pesca alcancen; si el depósito baja, dejan de agrandarse.
+const FED = 3;                                                           // comidas guardadas por persona para animarse
+function crowdedHomes(w, v, people, beds) {
+  if (people.length + 2 <= beds || !people.some(e => w.get(e, 'Sex')?.sex === 'F' && lifeStage(w, e) === 'adult')) return false;
+  const store = storeOf(w, v); return countOf(store, 'fish') + countOf(store, 'meat') + countOf(store, 'berries') >= people.length * FED;
+}
 function planIgloo(w, grid, v, tick, people) {
   if (!v.lore?.iglu || openIgloo(w, v) != null) return;
   let beds = 0; for (const h of v.huts) if (w.has(h, 'Structure')) beds += w.get(h, 'Structure').beds ?? 0;
-  if (people.filter(e => grown(w, e)).length <= beds) return;
+  const roofless = people.filter(e => grown(w, e)).length > beds;
+  if (!roofless && !crowdedHomes(w, v, people, beds)) return;
   const at = iglooSite(w, grid, v); if (!at) return;
   const e = w.create(); w.add(e, 'Position', { x: at[0] + 0.5, y: at[1] + 0.5, face: 1 });
   w.add(e, 'Structure', { kind: 'igloo', name: 'Iglú a medio hacer', blocks: 0, by: [], owners: [], beds: 0, village: v.id ?? 0 });
@@ -131,7 +139,7 @@ export function iceRecipe(w, v, store, adults) {
 // Con cuántas se puede contar: las grandes que hay. Con pocas, nadie las toca.
 export function sealsToSpare(grid) {
   let F = 0, M = 0; for (const c of grid.critters) if (c.k === 'seal' && !c.gone && !c.young) c.sex === 'F' ? F++ : M++;
-  return F + M > SEAL_KEEP && F > 1 ? { F: F > 2, M: M > 1 } : null;
+  return F + M > SEAL_KEEP && F > 1 ? { F: F > 2, M: M > 1, plenty: F + M > SEAL_KEEP * 2 } : null;   // plenty: alcanzan para juntar de más; si no, solo se caza lo que hace falta
 }
 const nursing = (grid, c) => c.sex === 'F' && grid.critters.some(k => k.k === 'seal' && k.mom === c && !k.gone);
 export function sealFor(grid, p, tick, r = 45, busy = null) {            // la mejor para cazar: echada en la isla, o nadando pegada al borde
