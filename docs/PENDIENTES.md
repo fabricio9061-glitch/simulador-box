@@ -10,9 +10,6 @@
 
 **Lo pedido el 28 dic que quedó sin terminar (el dueño sigue desde otra cuenta). Empezá por acá.** Cada rama lleva sus notas en su propio `docs/PENDIENTES.md`: leelas con `git show origin/RAMA:docs/PENDIENTES.md`. Las que dicen v562 o v563 eligieron el número a la vez: hay que renumerarlas al unir (AGENTS.md, paso 3). Si una ya figura en el README, borrala de acá.
 
-*Hechas o casi, falta unir y publicar:*
-- **Que las águilas no se mueran de hambre:** `claude/project-thread-hkd88q`, último commit, solo `src/world/critters.js`. La que tiene hambre espera menos entre una caza y otra, y la que está flaca prefiere la carroña. En 13 a 15 días de 2026, 11 y 777 murió de hambre 1 adulta (antes, 9 en 16 días); `revisar.mjs` sin errores en las tres. Falta unirla con el `main`, numerarla y publicarla.
-
 *A medias:*
 - **Susurros de locura y de paz:** `claude/project-thread-z02ddi`. Andan en la primera prueba.
 - **Que nada se encime (colisiones):** `claude/project-thread-mtf92g`. Casi sin probar.
@@ -22,8 +19,6 @@
 - **Animales que parecen flotar al cruzar agua, y el camaleón que trepe de verdad:** `claude/project-thread-nx7z9q`.
 - **Las cuevas de los cangrejos son muy grandes** ("Los nidos ademas son muy grandes"; se entendió que habla de las de cangrejo). La boca con su labio mide unos 16 puntos de los 24 de la casilla y el cangrejo apenas 10. En la vida real la boca es casi del ancho del caparazón. Se dibujan en `paintCrabHole` y `floodHole` (`src/render/nests.js`, las dos tienen que achicarse juntas), los ojitos que asoman en `src/render/critters.js` y el borde del elegido en `crabHole` (`src/render/diggings.js`). Mirar si a la del escorpión le pasa lo mismo.
 - **Que las cuevas de cangrejo se rompan si les entra mucha agua** ("si les entra mucha agua se pueden romper"). Hoy solo las borra la gran ola (`src/world/wave-hits.js`). El agua que las llena en la orilla es puro dibujo (`floodHole`): falta que cuente en `crabStep` (`src/world/shore-life.js`), con la ola, la marea y la lluvia fuerte, y que cada cangrejo reaccione según su mente: taparla antes, repararla o cavar otra más arriba.
-- **El pulpo tendría que comer más peces** ("El pulpo deberia comer mas peces no?"). Los de verdad comen sobre todo cangrejos y almejas; se le contestó que va a pescar más cuando le falte lo otro. En `findPrey` (`src/world/octopus.js`) solo mira peces con la panza por debajo de 0,6 y a menos de 4 casillas, y con menos peso. Además se mueren de hambre adultos: en 16 días, 7 en la 2026; con la v551, a partir del día 5 en la 11.
-- **Los osos hormigueros se mueren de hambre** (medido, no lo pidió): adultos, 3 en la 2026 y 3 en la 11, entre los días 8 y 14. Caminan casi todo el día y cavan poco: en `anteaterStep` (`src/world/critters.js`) solo conocen los hormigueros a menos de 9 casillas, por olor o de memoria, y suelen volver al mismo hormiguero, que ya tiene pocas hormigas. Los de verdad visitan muchos nidos por día, un rato corto en cada uno ([Animal Diversity Web](https://animaldiversity.org/accounts/Myrmecophaga/)).
 - **Una fila con todos los animales para revisar los tamaños:** `claude/project-thread-rjiiy9`.
 - **Que el x10 sea de verdad (en su PC llega a x3,4) y 60 FPS en todos lados:** `claude/project-thread-dhmt99`.
 

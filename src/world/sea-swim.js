@@ -39,3 +39,13 @@ export function place(grid, rng, o, r, like) {
   }
   return best;
 }
+// Lo mismo, buscando alrededor de él: `place` prueba lugares de toda la costa y, con un paso corto, casi nunca acierta uno que quede cerca.
+export function placeNear(grid, rng, o, r, like) {
+  const b = seaBed(grid); let best = null, top = -1e9; if (!b?.open.length) return null;
+  for (let n = 0; n < 40; n++) {
+    const a = rng() * 6.283, q = r * Math.sqrt(rng()), x = o.x + Math.cos(a) * q, y = o.y + Math.sin(a) * q, X = Math.floor(x), Y = Math.floor(y), i = Y * grid.w + X;
+    if (!grid.inside(X, Y) || !(b.far[i] >= 2 && b.far[i] <= 4) || !seaAt(grid, x, y)) continue;
+    const s = like(i, x, y, b) - (o.ex != null ? Math.min(4, Math.hypot(o.ex - x, o.ey - y) / 4) : 0) - q * 0.12 - dangerAt(o, x, y, 0) * 3 + rng() * 0.6; if (s > top) { top = s; best = [x, y]; }
+  }
+  return best;
+}

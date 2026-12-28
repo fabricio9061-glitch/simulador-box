@@ -10,8 +10,8 @@
 import { inEgg } from '../world/hatching.js';
 import { afraid, kidThought } from '../world/croc-kids.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { SNAKES } from '../data/snake-kinds.js?v=566';
-import { freezing, heatSay, isCold } from '../world/cold-blood.js?v=566';
+import { SNAKES } from '../data/snake-kinds.js?v=570';
+import { freezing, heatSay, isCold } from '../world/cold-blood.js?v=570';
 import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
 import { fed } from '../world/vitals.js';

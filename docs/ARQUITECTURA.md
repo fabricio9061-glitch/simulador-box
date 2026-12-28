@@ -136,9 +136,12 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 ### Por qué un animal se muere de hambre con comida al lado (v458)
 
-- **Medilo antes de tocar nada:** `node herramientas/medir-fauna.mjs CARPETA SEMILLA DIAS salida.json otter,pig` anota cada muerte con su hambre, su sed y su energía, cada tarea de las especies elegidas (cuánto duró y qué quería hacer) y, en `low`, qué hace a cada rato el que tiene hambre. Unos 40 segundos por día simulado con tres a la vez. Dos corridas iguales no dan lo mismo: probá las tres semillas y 20 días.
+- **Medilo antes de tocar nada:** `node herramientas/medir-fauna.mjs CARPETA SEMILLA DIAS salida.json otter,pig` anota cada muerte con su hambre, su sed y su energía, cada tarea de las especies elegidas (cuánto duró y qué quería hacer) y, en `low`, qué hace a cada rato el que tiene hambre. Unos 40 segundos por día simulado con tres a la vez. Dos corridas iguales no dan lo mismo: comparalas con cuidado.
 - **Casi siempre son dos ganas que se turnan.** En `ai/utility.js`: el rendido duerme hasta 0,35 de energía (salvo que lo corran), y con hambre o sed por debajo de 0,35 la tarea de comer o tomar que ya empezó gana 0,3 (`VITAL`). En los aldeanos sin nada que comer (`famished`), `foodHunt` guarda las ganas de buscar comida antes de que el duelo, la gripe o el líder las bajen, y el que cayó rendido duerme hasta 0,35: con el corte en 0,12 se levantaba y volvía a caer cada dos casillas hasta morirse (v507).
 - **Trampa: todas las ganas en 0.** Antes ganaba la primera tarea de la lista (`Follow`), que terminaba y volvía a empezar en cada paso: una suricata pasó así 564 pasos quieta hasta morirse. Ahora, sin ganas de nada, `Wander`. Si ponés en 0 las ganas de alguien, dejale siempre alguna.
+- **Las criaturas chicas también se miden así:** con `octopus,anteater,eagle` (o la que sea) al final, `medir-fauna.mjs` guarda en `crit` qué hace cada una cada 200 pasos y en `critMuertes` cómo estaba al morir. Mirando la fila de una sola se ve enseguida si da vueltas en el mismo lugar.
+- **Trampa: `place` (`world/sea-swim.js`) prueba 40 lugares de toda la costa** y se queda con los que caen a menos de `r`: con un `r` corto casi nunca hay ninguno, devuelve nada y el animal se queda quieto. Así se morían de hambre los pulpos. Para algo cerca, `placeNear`, que prueba alrededor. Las nutrias marinas siguen usando `place` con 8 a 14 casillas: falta mirarlas.
+- **El mapa propio del oso hormiguero** es `o.nests` (de a cuatro números: x, y, cuándo estuvo, y si lo encontró casi vacío); lo aprende de la madre arriba del lomo. Lo que se le escapó al pulpo va en `o.shun` (de a dos: quién y hasta cuándo). Van como listas de números porque es lo único que `packCritters` guarda.
 - **Trampa: la suma de una despensa no es comida.** Medio trébol y media raíz suman 1, pero `EatLarder` solo come cosas enteras: los conejos entraban y salían hasta morirse. Mirar la cosa que más queda, no el total.
 - **Trampa: el olor dura días.** `usedTo` (`ai/smell.js`) hace que no vuelva a dar la alarma por el mismo olor si no es más fuerte.
 - **Trampa: el mar es un solo lago** en `grid.lakes`. Marcar un lago como vacío marcaba todo el mar; la nutria usa `M.bare`, por lugar.
@@ -326,7 +329,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 ### Lo que mantiene parejas a las especies
 
-No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un animal. Para medir, `herramientas/medir-fauna.mjs` (16 días: con eso alcanza, ver REGLAS; unos 13 minutos con las tres islas a la vez).
+No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un animal. Para medir, `herramientas/medir-fauna.mjs` (6 días en una sola isla: con eso alcanza, ver REGLAS).
 
 - **Con cuántos empieza cada especie (`world/start-count.js`, v564):** `startPairs` para los que se reparten por la isla y `startFew` para los que viven en un lugar o en familia. Solo cuentan al crear el mundo. Las presas chicas no se achican con la isla: con 5 parejas de ratones y 3 de conejos en una chica casi no quedaba ninguno al día 16.
 - `condNeeded` (`data/species.js`): con qué estado físico promedio entra en celo la hembra. Jabalina y cerda también lo tienen. `offFed` (ratón): puede criar fuera de época si viene comiendo muy bien.
