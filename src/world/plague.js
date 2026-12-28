@@ -38,7 +38,7 @@ export const plagued = (w, e) => { const s = illOf(w, e); return s ? sevOf(s) : 
 export const pestProof = (w, e, tick) => (w.get(e, 'Immune')?.peste ?? 0) > tick || (w.get(e, 'Vital')?.imm?.peste ?? 0) > tick;
 const born = e => hash(e, 3, 611) < 0.1;                                   // uno de cada diez nace con un cuerpo que no la agarra
 
-function give(w, grid, e, tick, sure) {
+function give(w, grid, e, tick, sure, from = 0.08) {
   if (pestProof(w, e, tick) || (!sure && born(e))) return false;
   const end = tick + Math.round((1.1 + hash(e, tick, 612) * 0.8) * TPD);
   if (w.has(e, 'Person')) {
@@ -48,7 +48,7 @@ function give(w, grid, e, tick, sure) {
   } else {
     const v = w.get(e, 'Vital'); if (v?.ill?.k === 'peste') return false;
     if (v?.ill) v.ill = null;
-    if (!infect(w, e, 'peste', tick, 0.08)) return false;
+    if (!infect(w, e, 'peste', tick, from)) return false;
     w.get(e, 'Vital').ill.end = end;
   }
   const P = grid.plague ??= { at: tick, got: 0, dead: 0, cured: 0, people: 0, top: 0, kinds: {} }, id = idOf(w, e);
@@ -60,7 +60,7 @@ export function sicken(w, grid, o, tick) {
   if (!o || o.b || (o.c && !hasBody(o.c))) return 'nada';
   const e = o.e ?? o.c.e; if (o.c) critterVital(w, o.c, tick);
   if (illOf(w, e)) return 'ya';
-  if (!give(w, grid, e, tick, true)) return 'inmune';
+  if (!give(w, grid, e, tick, true, 0.3)) return 'inmune';                 // al animal que enferma quien juega se le nota enseguida
   const p = o.c ?? w.get(e, 'Position'); burst(p.x, p.y - 0.4, 'miasma'); burst(p.x, p.y - 0.2, 'miasma');
   return 'ok';
 }
@@ -77,7 +77,7 @@ export function plagueSystem(w, grid, tick) {
     if (!s) { well.push([e, p, id]); return; }
     now++; course(w, grid, e, id, s, H, tick);
     const age = (tick - (s.since ?? s.at)) / TPD;
-    if (age > HUSH && !hidden) { shed(p.x, p.y, id, Math.max(0.35, Math.min(1, sevOf(s) * 1.4)), e); if (sevOf(s) > 0.5 && hash(e, tick, 613) < 0.12) burst(p.x, p.y - 0.4, 'miasma'); }
+    if (age > HUSH && !hidden) { shed(p.x, p.y, id, Math.max(0.35, Math.min(1, sevOf(s) * 1.4)), e); if (sevOf(s) > (s.severity != null ? 0.5 : 0.35) && hash(e, tick, 613) < 0.12) burst(p.x, p.y - 0.4, 'miasma'); }
   };
   for (const e of w.query('Brain', 'Health', 'Species', 'Position')) if (!w.has(e, 'Critter')) { const H = w.get(e, 'Health'); if (H.hp > 0) visit(e, w.get(e, 'Position'), w.get(e, 'Species').id, H); }
   for (const c of grid.critters ?? []) if (hasBody(c) && c.vt && !c.away && c._H.hp > 0) visit(c.e, c, c.k, c._H);
@@ -118,6 +118,13 @@ function course(w, grid, e, id, s, H, tick) {
   if (s[key] <= 0) {
     if (person) { w.remove(e, 'Sick'); w.add(e, 'Immune', { until: 0, ...w.get(e, 'Immune'), peste: tick + FOREVER }); } else { v.ill = null; (v.imm ??= {}).peste = tick + FOREVER; }
     grid.plague.cured++; return;
+  }
+  if (!person) {                                                            // el animal: la fiebre lo gasta (y mientras tanto no se cura: healMul), pero lo que mata es perder la crisis
+    if (s.won === 1) return;
+    const max = H.max ?? 1, cost = max * (s.won === 0 ? 1.1 * Math.max(0, s[key] - 0.3) / 0.7 : s[key] > 0.2 ? 0.35 + 0.15 * s[key] : 0) * DT;
+    if (s.won === 0) H.hp -= cost; else if (H.hp > max * 0.3) H.hp = Math.max(max * 0.3, H.hp - cost);
+    if (H.hp <= 0) { H.hp = 0; H.cause = 'peste'; grid.plague.dead++; }
+    return;
   }
   const bad = Math.max(0, s[key] - 0.4) / 0.6;
   if (!bad) return;

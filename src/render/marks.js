@@ -15,7 +15,7 @@ function sheet(col, cut, s) {
 }
 // Qué se le ve: con qué nació, lo que le quedó y, si está muy enfermo ahora, el pelo que se le cae. null: nada.
 export function markOf(kind, mut, scar, ill) {
-  const pest = ill?.k === 'peste' && ill.sev > 0.35;
+  const pest = ill?.k === 'peste' && ill.sev > 0.18 ? Math.min(1, Math.ceil((ill.sev - 0.1) * 8) / 4) : 0;   // de a poco: cuanto más grave, más se le ve
   const bald = ill?.k === 'radiacion' && ill.sev > 0.45 && HAIR.has(kind), m = mut && mut.k !== 'small' ? mut.k : null;
   return m || bald || pest || scar > 0 ? { m, bald, pest, tuft: scar > 0 && !bald } : null;
 }
@@ -34,7 +34,7 @@ export function marked(img, k, owner, seed = 0) {
   x.globalCompositeOperation = 'copy'; x.drawImage(img, 0, 0);
   if (k.m === 'white') pale(q => q); else if (k.m === 'dark') all('multiply', '#6a6272'); else if (k.m === 'spots') pale(q => sheet(q, 0.52, v));
   if (k.bald) { all('color', sheet('#d09a8c', 0.5, v + 5)); all('color-dodge', sheet('#4a3e3c', 0.5, v + 5)); } else if (k.tuft) pale(q => sheet(q, 0.62, v + 10));
-  if (k.pest) { all('multiply', '#d3d8bc'); all('multiply', sheet('#8a6f8c', 0.56, v + 20)); }   // pálido, con las manchas moradas de la peste
+  if (k.pest) { x.globalAlpha = k.pest; x.globalAlpha = 0.55 * k.pest; all('saturation', '#8a8a8a'); all('color-dodge', '#4c4c3c'); x.globalAlpha = k.pest; all('multiply', '#dce2c0'); all('multiply', sheet('#a070a8', 0.62 - 0.08 * k.pest, v + 20)); x.globalAlpha = 1; }   // pálido, con las manchas moradas de la peste
   x.globalCompositeOperation = 'destination-in'; x.drawImage(img, 0, 0);   // lo pintado afuera del cuerpo se va
   x.globalCompositeOperation = 'source-over';
   return c;
