@@ -11,7 +11,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { bugToPeck, antEaten } from '../world/insects.js';
 import { isTermite } from '../world/savanna.js';
 import { frostTile } from '../world/frost.js';
-import { shores } from '../world/otter-swim.js?v=500';
+import { shores, wetAt } from '../world/otter-swim.js?v=501';
 import { pounceOn } from '../world/bite.js';
 import { die } from '../world/critter-mind.js';
 import { carcassNear } from './senses.js';
@@ -69,14 +69,15 @@ export function fareScores(ctx, e, o, milk, kill) {
     if (near) o.NabBug = need(v) * 1.2 + (id === 'bear' ? 0.12 : 0.26);
   }
   if (id !== 'bear') return;
+  if (w.get(e, 'Mover').stroke && job !== 'PawFish' && job !== 'SwimHome' && !b.crossing) dryOff(ctx, e);   // la partida se guardó con él metido en el agua
   if (v < (job === 'OpenAnts' ? 0.95 : 0.75) && (job === 'OpenAnts' || look(M, 'hill', tick, 120, () => !!hillNear(grid, p, M, tick)))) o.OpenAnts = need(v) * 1.5 + 0.28;
-  if (lifeStage(w, e) !== 'young' && v < (job === 'PawFish' ? 0.97 : 0.72) && tick >= (M.pawAt ?? 0) && (job === 'PawFish' || look(M, 'fish', tick, 200, () => !!fishingSpot(ctx, e, M))))
+  if (lifeStage(w, e) !== 'young' && v < (job === 'PawFish' ? 0.97 : 0.8) && tick >= (M.pawAt ?? 0) && (job === 'PawFish' || look(M, 'fish', tick, 200, () => !!fishingSpot(ctx, e, M))))
     o.PawFish = need(v) * 1.6 + 0.34 * Math.min(1.3, taste(b, 'trucha', id) || 1);
   // Cazar un animal grande cansa y es lo menos frecuente: mientras el hambre no apriete, va primero por lo fácil. Un cuerpo ya muerto no se lo pierde.
   if ((o.Hunt > 0 || o.Track > 0) && job !== 'Hunt' && v > 0.35 && !b.packHunt && !kill && !look(M, 'body', tick, 40, () => !!carcassNear(w, e, SPECIES.bear.sight * 1.5))) { o.Hunt *= 0.55; o.Track *= 0.55; }
-  // El pasto llena poco, pero está en todas partes: come cuando no tiene nada mejor a la vista.
+  // El pasto llena poco, pero está en todas partes y es parte de su comida de todos los días: pasta un rato cada tanto, y más si no hay nada mejor.
   const better = ['EatBerries', 'RaidHive', 'OpenAnts', 'PawFish', 'NabBug'].some(k => o[k] > 0);
-  if (v < (job === 'BearGraze' ? 0.8 : 0.6) && (job === 'BearGraze' || !better)) o.BearGraze = need(v) * (better ? 0.9 : 1.3) + 0.12;
+  if (v < (job === 'BearGraze' ? 0.88 : 0.76)) o.BearGraze = need(v) * (better ? 0.9 : 1.3) + (job === 'BearGraze' || tick >= (M.grassAt ?? 0) ? 0.36 : 0.12);
 }
 
 export const FARE_JOBS = {
@@ -153,15 +154,16 @@ export const FARE_JOBS = {
       grid.grass[i] -= k; feed(n, k * 0.16); job.ate += k;                 // no tiene panza de rumiante: del pasto saca menos de la mitad que una vaca
       if (n.hunger < 0.85 && grid.grass[i] >= 0.05 && job.ate < 0.9) return 'RUNNING';
       if (job.ate > 0.2) { count(grid, 'osoPasta'); ate(w.get(e, 'Brain'), 'pasto', true, 0.05, 'bear'); }
-      return 'DONE';
+      memoOf(w.get(e, 'Brain')).grassAt = ctx.tick + 0.3 * TPD; return 'DONE';
     },
   },
-  // El oso pesca: se queda quieto en la orilla y, cuando un pez grande pasa cerca, le tira un zarpazo.
+  // El oso pesca como los de Katmai (National Park Service: «stand and wait» y «dash and grab»): espera quieto en la orilla y, cuando un pez grande
+  // pasa cerca, entra corriendo al agua bajita y lo aprieta contra el fondo. Lo que agarra lo saca a la orilla y lo come ahí.
   PawFish: {
     label: 'Va a pescar',
     start(ctx, e, job) {
       const { w } = ctx, s = fishingSpot(ctx, e, memoOf(w.get(e, 'Brain'))), p = w.get(e, 'Position');
-      Object.assign(job, { shore: s, t: 0, miss: 0, meal: null, hitAt: -99, phase: 'go', ok: !!s && (Math.floor(p.x) === s.x && Math.floor(p.y) === s.y || goTo(ctx, e, s.x, s.y, { maxNodes: 2500 })) });
+      Object.assign(job, { shore: s, t: 0, miss: 0, meal: null, prey: null, hitAt: -99, phase: 'go', ok: !!s && (Math.floor(p.x) === s.x && Math.floor(p.y) === s.y || goTo(ctx, e, s.x, s.y, { maxNodes: 2500 })) });
     },
     step(ctx, e, job) {
       const { w, grid, tick, rng } = ctx, b = w.get(e, 'Brain'), M = memoOf(b), p = w.get(e, 'Position'), n = w.get(e, 'Needs'), s = job.shore;
@@ -175,26 +177,55 @@ export const FARE_JOBS = {
         job.label = `Se come ${FISH_NAME[job.meal.id]}`; if (++job.t < 70) return 'RUNNING';
         feed(n, job.meal.v); job.meal = null; job.phase = 'wait'; job.t = 0; return n.hunger < 0.9 ? 'RUNNING' : 'DONE';
       }
+      if (job.phase === 'dash') return dash(ctx, e, job, b, p);
+      if (job.phase === 'back') {
+        job.label = job.meal ? `Saca ${FISH_NAME[job.meal.id]} a la orilla` : 'Vuelve a la orilla';
+        const there = wade(ctx, e, s.x + 0.5, s.y + 0.5, 0.05); if (!there && ++job.t < 200) return 'RUNNING';
+        dryOff(ctx, e); if (!there) return 'FAIL';
+        job.phase = job.meal ? 'eat' : 'wait'; job.t = 0; return 'RUNNING';
+      }
       if (s.wx !== s.x) p.face = s.wx > s.x ? 1 : -1;
       job.label = 'Espera quieto a que pase un pez';
-      const mx = p.x + (p.face ?? 1) * muzzleOf(w, e), my = p.y + FEET;
-      if (tick >= job.hitAt + 24 && tick % 4 === 0) {
-        let f = null, bd = 0.95; for (const c of grid.critters ?? []) if (c.k === 'pfish' && Math.abs(c.x - mx) < 1 && catchable(grid, c)) { const d = Math.hypot(c.x - mx, c.y - my); if (d < bd) { bd = d; f = c; } }
-        if (f) {
-          job.hitAt = tick; if (Math.abs(f.x - p.x) > 0.1) p.face = f.x > p.x ? 1 : -1; burst(f.x, f.y, 'splash', rng);
-          if (rng() < 0.4) {
-            const id = FISH_ID[f.sp ?? 0], sz = f.sz ?? 1; job.meal = { id, sp: f.sp ?? 0, L: sz, v: Math.max(0.08, mealFrac('bear', id, sz) * 1.5) };
-            die(f, 'oso'); const L = grid.lakes[f.L]; if (L) L.fish = Math.max(0, (L.fish ?? 0) - 1);
-            ate(b, id, true, job.meal.v, 'bear'); remember(b, 'food', p.x, p.y, tick, 1, 'peces'); count(grid, 'osoPesca'); job.phase = 'eat'; job.t = 0; return 'RUNNING';
-          }
-          const a = Math.atan2(f.y - p.y, f.x - p.x); f.s = 'flee'; f.prey = null; f.t = 40; f.tx = f.x + Math.cos(a) * 1.8; f.ty = f.y + Math.sin(a) * 1.8; count(grid, 'osoFallaPez'); job.miss++;
-        }
+      if (tick >= job.hitAt + 40 && tick % 4 === 0) {
+        let f = null, bd = LUNGE; for (const c of grid.critters ?? []) if (c.k === 'pfish' && Math.abs(c.x - p.x) < LUNGE && catchable(grid, c)) { const d = Math.hypot(c.x - p.x, c.y - p.y - FEET); if (d < bd) { bd = d; f = c; } }
+        if (f) { job.prey = f; job.phase = 'dash'; job.t = 0; return 'RUNNING'; }
       }
       if (++job.t < job.long && job.miss < 5) return 'RUNNING';
       (M.noFish ??= {})[s.lake] = tick + 0.4 * TPD; M.pawAt = tick + 0.12 * TPD; return 'DONE';   // acá no pica: prueba en otra agua, o más tarde
     },
+    end(ctx, e) { dryOff(ctx, e); },
   },
 };
+const LUNGE = 2.7;                                                        // a cuántas casillas se le tira a un pez
+// Un paso vadeando hacia (x, y), solo por tierra o por agua donde hace pie. true: llegó; null: no puede seguir.
+function wade(ctx, e, x, y, v) {
+  const { w, grid, rng } = ctx, p = w.get(e, 'Position'), m = w.get(e, 'Mover'), dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy), k = Math.min(1, v / (d || 1)), nx = p.x + dx * k, ny = p.y + dy * k;
+  const i = Math.floor(ny) * grid.w + Math.floor(nx), wet = wetAt(grid, nx, ny);
+  if (!(wet ? grid.lakeRank[i] <= 2 : grid.passable(Math.floor(nx), Math.floor(ny), false))) return null;
+  m.path.length = 0; m.vx = m.vy = 0; m.run = false; m.stroke = true;      // flood.js no lo lleva a la orilla: entró porque quiso
+  if (wet && !m.swim) burst(nx, ny, 'splash', rng);
+  m.swim = wet ? 1 : 0; p.x = nx; p.y = ny; if (Math.abs(dx) > 0.12) p.face = dx > 0 ? 1 : -1;
+  return d <= v;
+}
+function dryOff(ctx, e) { const { w, grid } = ctx, m = w.get(e, 'Mover'), p = w.get(e, 'Position'); if (!m?.stroke) return; m.stroke = false; if (!m.aloft) m.swim = wetAt(grid, p.x, p.y) ? 2 : 0; }
+function dash(ctx, e, job, b, p) {
+  const { w, grid, tick, rng } = ctx, f = job.prey; job.label = 'Se tira al agua atrás de un pez';
+  const back = () => { job.prey = null; job.phase = 'back'; job.t = 0; return 'RUNNING'; };
+  if (f.gone || !catchable(grid, f) || ++job.t > 40) { job.miss++; job.hitAt = tick; return back(); }
+  const side = f.x > p.x ? 1 : -1, at = wade(ctx, e, f.x - side * muzzleOf(w, e), f.y - FEET, 0.13);
+  if (at === null) { job.miss++; job.hitAt = tick; return back(); }
+  p.face = side;
+  if (!at && Math.hypot(f.x - p.x - side * muzzleOf(w, e), f.y - FEET - p.y) > 0.3) return 'RUNNING';
+  job.hitAt = tick; burst(f.x, f.y, 'splash', rng);
+  if (rng() < 0.45) {
+    const id = FISH_ID[f.sp ?? 0], sz = f.sz ?? 1; job.meal = { id, sp: f.sp ?? 0, L: sz, v: Math.max(0.08, mealFrac('bear', id, sz) * 1.5) };
+    die(f, 'oso'); const L = grid.lakes[f.L]; if (L) L.fish = Math.max(0, (L.fish ?? 0) - 1);
+    ate(b, id, true, job.meal.v, 'bear'); remember(b, 'food', job.shore.x, job.shore.y, tick, 1, 'peces'); count(grid, 'osoPesca');
+  } else {                                                                 // se le escapó entre las garras
+    const a = Math.atan2(f.y - p.y, f.x - p.x); f.s = 'flee'; f.prey = null; f.t = 40; f.tx = f.x + Math.cos(a) * 1.8; f.ty = f.y + Math.sin(a) * 1.8; count(grid, 'osoFallaPez'); job.miss++;
+  }
+  return back();
+}
 const FISH_NAME = { trucha: 'una trucha', carpa: 'una carpa', bagre: 'un bagre' };
 function shut(ctx, e, a, days) { const H = (memoOf(ctx.w.get(e, 'Brain')).hills ??= {}); for (const k in H) if (H[k] < ctx.tick) delete H[k]; H[`${a.x},${a.y}`] = ctx.tick + days * TPD; }
 
@@ -202,7 +233,7 @@ export function fareThought(w, e) {
   const j = w.get(e, 'Brain').job; if (!j) return null;
   if (j.type === 'NabBug' && j.bug) return j.got ? 'Chiquito, pero suma.' : j.miss ? 'Casi. A ver si ahora no salta.' : idOf(w, e) === 'cat' ? 'Eso se mueve. Tengo que atraparlo.' : 'Un bicho. Algo es algo.';
   if (j.type === 'OpenAnts') return j.eat ? 'Pican un poco, pero son muchas y están ricas.' : 'Ese montoncito está lleno de hormigas.';
-  if (j.type === 'BearGraze') return 'No hay nada mejor a la vista: como pasto tierno.';
-  if (j.type === 'PawFish') return j.phase === 'eat' ? '¡Te agarré! Fresquito, recién salido del agua.' : j.phase === 'wait' ? 'Quieto... Que se acerque un poco más.' : 'En lo bajito siempre pasa algún pez.';
+  if (j.type === 'BearGraze') return 'Este pasto está tierno. Un rato pastando y sigo.';
+  if (j.type === 'PawFish') return j.meal ? '¡Te agarré! Fresquito, recién salido del agua.' : j.phase === 'dash' ? '¡Ahora!' : j.phase === 'wait' ? 'Quieto... Que se acerque un poco más.' : 'En lo bajito siempre pasa algún pez.';
   return null;
 }

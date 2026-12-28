@@ -56,7 +56,7 @@ export const FOODWEB = {
   anteater: { name: 'Oso hormiguero', level: 2, eats: ['ant', 'termite'] },
   chameleon: { name: 'Camaleón', level: 2, eats: ['fly', 'cricket', 'hopper', 'caterpillar', 'butterfly', 'spider', 'beetle', 'dragonfly', 'bee', 'ant', 'termite'] },
   hedgehog: { name: 'Erizo africano', level: 2, eats: ['cricket', 'hopper', 'beetle', 'spider', 'caterpillar', 'maggot', 'isoca', 'torito', 'scorpion', 'termite', 'ant', 'frutos', 'bayas', 'worm'] },
-  mole: { name: 'Topo de nariz estrellada', level: 2, eats: ['isoca', 'torito', 'maggot', 'nymph', 'cricket', 'beetle', 'spider', 'caterpillar', 'tadpole', 'ant', 'termite', 'worm', 'alevines'] },   // (de los peces, solo los recién nacidos que se arriman a la orilla)
+  mole: { name: 'Topo de nariz estrellada', level: 2, eats: ['worm', 'nymph', 'isoca', 'torito', 'maggot', 'cricket', 'beetle', 'spider', 'caterpillar', 'tadpole', 'ant', 'termite', 'alevines'] },   // (de los peces, solo los recién nacidos que se arriman a la orilla)
   scorpion: { name: 'Escorpión', level: 2, eats: ['cricket', 'hopper', 'caterpillar', 'ant', 'termite', 'fly', 'butterfly', 'spider', 'scorpion', 'beetle'] },   // al acecho, de noche; con hambre, también a otros más chicos
   spider: { name: 'Araña', level: 2, eats: ['fly', 'butterfly', 'hopper', 'cricket', 'bee', 'dragonfly', 'termite', 'ant', 'spider'], bug: true },   // lo que cae en su tela; la hembra a veces se come al macho
   crab: { name: 'Cangrejo', level: 2, eats: ['algas', 'turtle', 'crab', 'carroña'] },   // las tortuguitas recién nacidas, y los cangrejitos (se comen entre ellos: así no llenan la playa)
@@ -70,7 +70,7 @@ export const FOODWEB = {
   fox: { name: 'Zorro', level: 3, eats: ['rabbit', 'mouse', 'chicken', 'frog', 'worm', 'beetle', 'cricket', 'hopper', 'caterpillar', 'duck', 'crab', 'scorpion', 'mole', 'turtle', 'tortoise', 'huevos', 'bayas', 'frutos', 'carroña', 'snake'] },   // a la víbora la caza a veces (y se arriesga a que lo pique)
   snake: { name: 'Serpiente', level: 3, eats: ['mouse', 'rabbit', 'chicken', 'frog', 'duck', 'crab', 'tortoise', 'huevos'] },   // a una persona la muerde solo para defenderse
   owl: { name: 'Búho', level: 3, eats: ['mouse', 'rabbit', 'frog', 'bat', 'swallow', 'cricket', 'hopper', 'scorpion', 'mole', 'hedgehog'] },
-  heron: { name: 'Garza', level: 3, eats: ['frog', 'tadpole', 'carpa', 'pezsol', 'trucha', 'piranha'] },   // la cazadora de ranas: las prefiere; si no hay, un pez de la orilla
+  heron: { name: 'Garza', level: 3, eats: ['carpa', 'pezsol', 'trucha', 'piranha', 'frog', 'tadpole'] },   // sobre todo peces de la orilla; también ranas y renacuajos
   trucha: { name: 'Trucha', level: 3, eats: ['carpa', 'pezsol', 'piranha', 'alevines', 'tadpole', 'nymph', 'maggot', 'frog', 'fly', 'trucha', 'duck'], kind: 'pfish', sp: 1 },
   caballa: { name: 'Caballa', level: 3, eats: ['sardina', 'krill', 'alevines'], kind: 'pfish', sp: 3 },
   lenguado: { name: 'Lenguado', level: 3, eats: ['sardina', 'krill', 'alevines'], kind: 'pfish', sp: 8 },   // espera enterrado en la arena
