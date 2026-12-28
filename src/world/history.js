@@ -8,7 +8,7 @@
 // De dónde sale: de las noticias que ya da cada sistema (note, en main.js, y el diario de cada pueblo), y de lo que se ve al mirar el mundo
 // cada tanto: quién nació, quién murió y de qué, qué especies faltan o volvieron, y cuánta gente hay.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { YEAR, yearOf } from '../core/calendar.js?v=508';
+import { YEAR, yearOf } from '../core/calendar.js?v=509';
 import { allVillages, factionOf } from './kingdoms.js';
 import { heads, howText, titleOf } from './farewell.js';
 import { nameOf } from './family.js';

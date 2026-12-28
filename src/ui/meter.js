@@ -15,7 +15,7 @@ const SETTLE = 1500, STAGE = 6000, MINUTES = 10;
 class Stop extends Error {}
 
 export function buildMeter(box, corner, game) {
-  let shown = false, busy = false, stop = null, rec = null, ring = [], beats = [], lastBeat = 0, lastDraw = 0, prev = null, writeAt = 0;
+  let shown = false, busy = false, stop = null, rec = null, ring = [], beats = [], lastBeat = 0, lastDraw = 0, prev = null, writeAt = 0, cuts = null, cutAt = 0;
 
   // ---- lo que avisa main.js ----
   function beat(now) { if (!busy) return; if (lastBeat) beats.push(now - lastBeat); lastBeat = now; }   // cada vez que la pantalla ofrece un cuadro
@@ -36,6 +36,15 @@ export function buildMeter(box, corner, game) {
   }
   function show(on) { shown = on; corner.hidden = !on; ring = []; if (on && !corner.firstChild) corner.innerHTML = '<b>–</b> FPS <i></i>'; }
 
+  // Cuánto se lleva cada parte del dibujo. main.js avisa al terminar cada una; sin nombre, empieza un cuadro. Fuera de la medición no hace nada.
+  function part(name, ms) {
+    if (!cuts) return;
+    if (ms !== undefined) { cuts[name] = (cuts[name] ?? 0) + ms; return; }   // lo que ya vino medido (está adentro de las otras)
+    const t = performance.now();
+    if (name) cuts[name] = (cuts[name] ?? 0) + t - cutAt; else cuts.n++;
+    cutAt = t;
+  }
+
   // ---- medir ----
   const wait = ms => new Promise((ok, no) => { const t = setTimeout(ok, ms); stop = () => { clearTimeout(t); no(new Stop()); }; });
   function probe(n = 10) {                                                // cuadros completos, hasta que la placa termina
@@ -47,12 +56,12 @@ export function buildMeter(box, corner, game) {
   }
   async function record(ms) {
     await wait(400);                                                      // que pase el tirón de la sonda anterior
-    rec = []; prev = null; lastDraw = 0; beats = []; lastBeat = 0; const tick = game.tick(), t0 = performance.now();
-    try { await wait(ms); } finally { var l = rec; rec = null; }
+    rec = []; cuts = { n: 0 }; prev = null; lastDraw = 0; beats = []; lastBeat = 0; const tick = game.tick(), t0 = performance.now();
+    try { await wait(ms); } finally { var l = rec, parts = cuts; rec = cuts = null; }
     const secs = (performance.now() - t0) / 1000, gaps = l.map(f => f.gap), hz = 1000 / (at(beats, 0.05) || 16.7), due = 1000 / Math.min(Math.max(hz, 60), game.cap() || Infinity);   // un aparato que no llega a 60 cuenta como tarde, no como pantalla lenta
     const late = l.filter(f => f.gap > due * 1.4), why = { mundo: 0, dibujo: 0, placa: 0 };
     for (const f of late) why[f.by && f.by.work > due * 0.8 ? (f.by.sim > f.by.draw ? 'mundo' : 'dibujo') : 'placa']++;   // un cuadro llega tarde por lo que tardó el anterior
-    return { hz, fps: gaps.length / (gaps.reduce((a, b) => a + b, 0) / 1000 || 1), low: 1000 / (at(gaps, 0.99) || 1000), worst: Math.max(0, ...gaps), late: late.length / (l.length || 1) * 100, why,
+    return { hz, parts, fps: gaps.length / (gaps.reduce((a, b) => a + b, 0) / 1000 || 1), low: 1000 / (at(gaps, 0.99) || 1000), worst: Math.max(0, ...gaps), late: late.length / (l.length || 1) * 100, why,
       sim: mean(l.map(f => f.sim)), draw: mean(l.map(f => f.draw)), work: mean(l.map(f => f.work)), top: at(l.map(f => f.work), 0.99), speed: (game.tick() - tick) / secs / 10,
       jams: l.filter(f => f.gap > 60).map(f => [f.gap, f.by?.sim ?? 0, f.by?.draw ?? 0]) };
   }
@@ -62,6 +71,7 @@ export function buildMeter(box, corner, game) {
 
   const row = r => `${num(r.fps)} FPS (peor 1 %: ${num(r.low)}) · tarde ${num(r.late)} % [mundo ${r.why.mundo}, dibujo ${r.why.dibujo}, placa u otro ${r.why.placa}] · trabajo ${num(r.work)} ms (mundo ${num(r.sim)}, dibujo ${num(r.draw)}; peor 1 %: ${num(r.top)}) · salto más largo ${num(r.worst)} ms`;
   const full = p => `cuadro completo ${num(p.all)} ms (placa ${num(p.gpu)})`;
+  const split = ({ n, ...p }) => (n ? `  dibujo por partes: ${Object.entries(p).sort((a, b) => (a[0][0] === '(') - (b[0][0] === '(') || b[1] - a[1]).map(([k, v]) => `${k} ${num(v / n)}`).join(' · ')}` : '');
   const say = (text, part) => { box.querySelector('p').textContent = text; box.querySelector('i').style.width = `${Math.round(part * 100)}%`; };
 
   async function short(out) {
@@ -70,7 +80,7 @@ export function buildMeter(box, corner, game) {
       say(SAY[view](speed), i / (SHORT.length + 1));
       game.view(view); game.speed(speed); await wait(SETTLE);
       const r = await record(STAGE); hz = Math.max(hz, r.hz); for (const j of r.jams) jams.push([...j, `${VIEWS[view]} x${speed}`]);
-      out.push(`${VIEWS[view]}, x${speed}${r.speed < speed * 0.93 ? ` (llega a x${num(r.speed)})` : ''}: ${row(r)}${speed === 1 ? ` · ${full(probe())}` : ''}`);
+      out.push(`${VIEWS[view]}, x${speed}${r.speed < speed * 0.93 ? ` (llega a x${num(r.speed)})` : ''}: ${row(r)}${speed === 1 ? ` · ${full(probe())}` : ''}`, ...[split(r.parts)].filter(Boolean));
     }
     say('Probando las calidades de dibujo', SHORT.length / (SHORT.length + 1));
     game.view('mid'); game.speed(1); out.push('', 'Por calidad (a media distancia):');
@@ -122,5 +132,5 @@ export function buildMeter(box, corner, game) {
     if (e.key === 'Escape') { if (busy) stop?.(); else shut(); }
     if (busy || e.key === 'Escape' || !box.contains(e.target)) { e.stopImmediatePropagation(); e.preventDefault(); }
   }, true);
-  return { beat, frame, show, run, result, get busy() { return busy; }, get saved() { return !!saved(); } };
+  return { beat, frame, part, show, run, result, get busy() { return busy; }, get saved() { return !!saved(); } };
 }
