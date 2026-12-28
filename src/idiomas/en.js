@@ -1857,6 +1857,7 @@ export default {
   'Este dispositivo no puede usar shaders': 'This device can\'t use shaders',
   'Shaders prendidos': 'Shaders on',
   'Shaders apagados': 'Shaders off',
+  'El navegador no está usando la placa de video y por eso el juego va lento. Prendé la «aceleración por hardware» en su configuración': 'The browser is not using your graphics card, so the game runs slow. Turn on “hardware acceleration” in its settings',
   'Apagué los shaders porque el juego iba lento. Se prenden en Opciones → Gráficos': 'Shaders were turned off because the game was running slow. Turn them on in Options → Graphics',
   'Volver a la interfaz de gestión (H)': 'Back to the management interface (H)',
   'Dos dedos para mover y acercar · mantené apretado para el menú rápido': 'Two fingers to move and zoom · press and hold for the quick menu',

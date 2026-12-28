@@ -70,14 +70,15 @@ const N = 20, CAP = 8192, SIDE = 2048, LAYERS = 2, ROWS = 256, IDLE = 600;   // 
 // ---- saber qué lienzo cambió ----
 // drawImage y compañía le suman uno a la cuenta del lienzo que pintan; los píxeles de putImageData se guardan para copiarlos
 // directo a la placa, sin volver a leer el lienzo: el lienzo entero (gpuPx) o los pedazos que cambiaron (gpuBits: así, retocar
-// una casilla del terreno no obliga a copiar el mapa).
+// una casilla del terreno no obliga a copiar el mapa). Un dibujo grande que cambia seguido (water.js) puede dejar además gpuRaw: los mismos
+// puntos con el color ya multiplicado por su transparencia, que la placa copia sin tener que convertirlos.
 const PAINT = ['drawImage', 'fillRect', 'clearRect', 'strokeRect', 'fill', 'stroke', 'fillText', 'strokeText'];
 let spying = false;
 function spy() {
   if (spying) return;
   spying = true;
   const C = CanvasRenderingContext2D.prototype, put = C.putImageData;
-  for (const k of PAINT) { const f = C[k]; C[k] = function (...a) { const c = this.canvas; c.gpuV = (c.gpuV | 0) + 1; c.gpuPx = c.gpuBits = null; return f.apply(this, a); }; }
+  for (const k of PAINT) { const f = C[k]; C[k] = function (...a) { const c = this.canvas; c.gpuV = (c.gpuV | 0) + 1; c.gpuPx = c.gpuBits = c.gpuRaw = null; return f.apply(this, a); }; }
   C.putImageData = function (img, x, y, ...r) {
     const c = this.canvas, all = !x && !y && !r.length && img.width === c.width && img.height === c.height;
     if (all) { c.gpuPx = img; c.gpuBits = null; }
@@ -86,7 +87,7 @@ function spy() {
       c.gpuBits = bits && bits.length < 64 && !r.length && x >= 0 && y >= 0 && x + img.width <= c.width && y + img.height <= c.height && !bits.some(b => b[0] === img) ? [...bits, [img, x, y]] : null;
       c.gpuPx = null;
     }
-    c.gpuV = (c.gpuV | 0) + 1;
+    c.gpuV = (c.gpuV | 0) + 1; c.gpuRaw = null;
     return put.call(this, img, x, y, ...r);
   };
 }
@@ -237,6 +238,7 @@ export class GpuPainter {
   // ---- texturas ----
   #upload(target, x, y, layer, w, h, cv, bits = null) {
     const gl = this.#gl, from = cv.gpuPx ?? cv;
+    if (cv.gpuRaw && !cv.gpuBits && target === gl.TEXTURE_2D) { gl.texSubImage2D(target, 0, 0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, cv.gpuRaw); this.uploads++; return; }   // ya vienen listos (color por transparencia): se copian de un tirón
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     if (target === gl.TEXTURE_2D_ARRAY) gl.texSubImage3D(target, 0, x, y, layer, w, h, 1, gl.RGBA, gl.UNSIGNED_BYTE, from);
     else if (bits) for (const [img, a, b] of bits) gl.texSubImage2D(target, 0, a, b, gl.RGBA, gl.UNSIGNED_BYTE, img);
@@ -282,7 +284,7 @@ export class GpuPainter {
     }
     if (e.tex) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, e.tex); this.#upload(gl.TEXTURE_2D, 0, 0, 0, w, h, cv, bits); }
     else { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.#atlas); this.#upload(gl.TEXTURE_2D_ARRAY, e.x, e.y, e.layer, w, h, cv); }
-    e.v = v; e.used = this.#frame; cv.gpuPx = cv.gpuBits = null;          // ya copiado: no retener esos píxeles
+    e.v = v; e.used = this.#frame; cv.gpuPx = cv.gpuBits = cv.gpuRaw = null;          // ya copiado: no retener esos píxeles
     return e;
   }
   #regen() { for (const t of this.#texs) t.gen = this.#gen; }            // las texturas propias siguen sirviendo

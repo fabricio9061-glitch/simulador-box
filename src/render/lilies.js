@@ -1,7 +1,7 @@
 // Nenúfares: hojas redondas con su tajo, apoyadas en el agua, y flores blancas o rosadas que se abren de día. 32 puntos por casilla,
 // como el cuerpo de las ranas que se les paran encima. Van arriba de los peces y debajo de todo lo que nada en la superficie:
 // un pato o un cocodrilo que pasa las corre, y vuelven a su lugar. Cuáles hay y de qué tamaño: world/lilies.js.
-import { TILE } from './terrain-render.js?v=494';
+import { TILE } from './terrain-render.js?v=495';
 import { rimOf } from './pick-rim.js';
 import { lilyPads, padGrown, padFaded, padBloom } from '../world/lilies.js';
 
@@ -43,13 +43,14 @@ const sizeOf = (o, g) => Math.max(3, Math.round(o.r * 2 * G * g));
 // Cuánto se corre cada hoja ahora mismo, en casillas (o.sx, o.sy): el vaivén del agua y lo que la empuja quien nada. La rana parada lo sigue.
 function shift(o, swimmers, timeMs) {
   let x = Math.sin(timeMs / 1900 + o.x * 0.9 + o.y * 0.6) * 0.022, y = Math.sin(timeMs / 2300 + o.x * 0.5) * 0.012;
-  for (const [sx, sy, R] of swimmers) { const dx = o.x - sx, dy = (o.y - sy) * 1.4, d = Math.hypot(dx, dy) || 0.01, p = R + o.r - d; if (p > 0) { x += dx / d * p * 0.6; y += dy / d * p * 0.45; } }
+  for (const [sx, sy, R] of swimmers) { const dx = o.x - sx, dy = (o.y - sy) * 1.4; if (dx > 2 || dx < -2 || dy > 2 || dy < -2) continue; const d = Math.hypot(dx, dy) || 0.01, p = R + o.r - d; if (p > 0) { x += dx / d * p * 0.6; y += dy / d * p * 0.45; } }
   o.sx = Math.max(-0.4, Math.min(0.4, x)); o.sy = Math.max(-0.3, Math.min(0.3, y));
 }
 export function drawLilies(ctx, grid, cam, vw, vh, timeMs, picked = null) {
   const list = lilyPads(grid), t = TILE * cam.z, tick = grid.tickNow ?? 0; if (!list.length || t < 5) return;
   const S = t / G, swimmers = [];
-  for (const c of grid.critters ?? []) if (!c.gone && ((c.k === 'duck' && !c.land && !c.flock && !(c.z > 0.2)) || (c.k === 'caiman' && c.s !== 'bask' && c.s !== 'nest'))) swimmers.push([c.rx ?? c.x, c.ry ?? c.y, (c.k === 'duck' ? 0.16 : 0.34) * (c.young ? 0.5 : 1)]);
+  const by = c => { const x = cam.x + c.x * t, y = cam.y + c.y * t; return x > -2 * t && y > -2 * t && x < vw + 2 * t && y < vh + 2 * t; };
+  for (const c of grid.critters ?? []) if (!c.gone && ((c.k === 'duck' && !c.land && !c.flock && !(c.z > 0.2)) || (c.k === 'caiman' && c.s !== 'bask' && c.s !== 'nest')) && by(c)) swimmers.push([c.rx ?? c.x, c.ry ?? c.y, (c.k === 'duck' ? 0.16 : 0.34) * (c.young ? 0.5 : 1)]);
   ctx.imageSmoothingEnabled = false;
   const bloom = [];
   for (const o of list) {

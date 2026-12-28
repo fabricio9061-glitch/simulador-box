@@ -8,19 +8,22 @@ export const paceName = s => (s === MAX_SPEED ? 'Máx' : `x${s}`);
 
 const phone = globalThis.matchMedia?.('(pointer:coarse)');
 // ms: lo que puede simular de corrido · duty: parte del tiempo que trabaja (el resto descansa, para que no se caliente) · draw: parte que dibuja
-const PLAN = { calm: { ms: 18, duty: 1, draw: 1 }, fast: { ms: 30, duty: 0.9, draw: 0.3 }, max: { ms: 60, duty: 0.95, draw: 0.08 }, maxPhone: { ms: 34, duty: 0.65, draw: 0.12 } };
+const PLAN = { calm: { ms: 18, duty: 1, draw: 1 }, max: { ms: 60, duty: 0.95, draw: 0.08 }, maxPhone: { ms: 34, duty: 0.65, draw: 0.12 } };
 
 export class Pace {
-  #marks = []; #at = 0; #rest = 0; #drawn = 0; #cost = 0; #ticks = 0; #late = false;
+  #marks = []; #at = 0; #rest = 0; #drawn = 0; #cost = 0; #ticks = 0;
   real = null;                                                            // velocidad real de los últimos dos segundos; null: todavía no se sabe
 
-  reset() { this.#marks.length = 0; this.real = null; this.#ticks = 0; this.#rest = 0; this.#late = false; }
-  // x1 y x3 van siempre parejos. A x10 se dibuja menos solo si el aparato no llega; en «Máx», siempre.
+  reset() { this.#marks.length = 0; this.real = null; this.#ticks = 0; this.#rest = 0; }
+  // x1, x3 y x10 se dibujan en todos los cuadros; en «Máx», cada tanto.
   plan(speed) {
     if (speed >= MAX_SPEED) return phone?.matches ? PLAN.maxPhone : PLAN.max;
-    if (speed >= 10 && this.real != null && this.real < speed * 0.9) this.#late = true;   // queda así hasta que se cambie la velocidad: ir y venir se notaría
-    return this.#late ? PLAN.fast : PLAN.calm;
+    return PLAN.calm;
   }
+  // A x10 el mundo pide más de lo que muchos aparatos pueden. Usa lo que deja el dibujo: hasta completar un cuadro de 60 por segundo si dibujar le lleva
+  // poco, o uno de 30 si no. Lo que no entra se atrasa (y al lado del reloj dice a cuánto va), pero la pantalla sigue pareja. (Antes hacía pasos enteros
+  // y dibujaba cada tanto: en una PC común daba 4 cuadros por segundo.)
+  room() { const d = this.#cost + 2; return d < 9 ? 15.5 - d : Math.max(8, 32 - d); }
   // ¿Le toca simular ahora, o está descansando?
   mayRun(now) { return now >= this.#rest; }
   ran(now, ms, ticks, plan) { this.#ticks += ticks; if (plan.duty < 1) this.#rest = now + ms / plan.duty; }

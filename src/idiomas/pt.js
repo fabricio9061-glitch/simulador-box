@@ -1857,6 +1857,7 @@ export default {
   'Este dispositivo no puede usar shaders': 'Este dispositivo não pode usar shaders',
   'Shaders prendidos': 'Shaders ligados',
   'Shaders apagados': 'Shaders desligados',
+  'El navegador no está usando la placa de video y por eso el juego va lento. Prendé la «aceleración por hardware» en su configuración': 'O navegador não está usando a placa de vídeo e por isso o jogo está lento. Ative a “aceleração por hardware” nas configurações dele',
   'Apagué los shaders porque el juego iba lento. Se prenden en Opciones → Gráficos': 'Desliguei os shaders porque o jogo estava lento. Ligam-se em Opções → Gráficos',
   'Volver a la interfaz de gestión (H)': 'Voltar à interface de gestão (H)',
   'Dos dedos para mover y acercar · mantené apretado para el menú rápido': 'Dois dedos para mover e aproximar · mantenha pressionado para o menu rápido',

@@ -3,15 +3,15 @@
 // De cerca (16 píxeles por casilla, la escala de los sprites) cada mata tiene sus briznas, oscuras en la raíz y con luz
 // en la punta, y se mecen con ráfagas de viento que pasan por el campo. De lejos, una capa del tamaño del mapa con
 // puntitos de pasto y el suelo pelado donde se comió. Sin contornos negros: los colores salen del suelo de cada bioma.
-import { TILE } from './terrain-render.js?v=494';
+import { TILE } from './terrain-render.js?v=495';
 import { hash } from '../core/rng.js';
 import { B, RGB, FIRST_LAND } from '../world/biomes.js';
 import { HD_Z } from './hd.js';
 import { vnoise } from './noise.js';
-import { hueShade } from './pixel-light.js?v=494';
-import { dugAt } from './ground.js?v=494';
-import { onCrag, onCliff } from './mountain.js?v=494';
-import { late } from '../core/budget.js?v=494';
+import { hueShade } from './pixel-light.js?v=495';
+import { dugAt } from './ground.js?v=495';
+import { onCrag, onCliff } from './mountain.js?v=495';
+import { late } from '../core/budget.js?v=495';
 
 // Cómo es el pasto de cada bioma: matas por casilla, alto máximo (píxeles de arte), color propio mezclado con el del suelo.
 const KIND = {
@@ -177,7 +177,7 @@ export function drawGrass(ctx, grid, cam, vw, vh, now) {
   const span = z * CHUNK, S = z / 16, dp = ctx.getTransform().a || 1, snap = v => Math.round(v * dp) / dp;
   const x0 = Math.max(0, Math.floor((-cam.x - 4 * S) / span)), y0 = Math.max(0, Math.floor((-cam.y - 4 * S) / span));
   const x1 = Math.min(Math.ceil(grid.w / CHUNK) - 1, Math.floor((vw - cam.x + 4 * S) / span)), y1 = Math.min(Math.ceil(grid.h / CHUNK) - 1, Math.floor((vh - cam.y + UP * S) / span));
-  const every = cam.z >= 3.2 ? 110 : 240;
+  const every = cam.z >= 5 ? 170 : 280;
   if (chunkGrid !== grid) { chunks.clear(); chunkGrid = grid; }
   for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
     const k = cy * 1000 + cx;
