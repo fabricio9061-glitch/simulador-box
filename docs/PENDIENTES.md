@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v527 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v531 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -12,7 +12,7 @@
 
 - **El pueblo del hielo: camas y crecimiento.** Rama `claude/project-thread-fqftu8`. Hecho: las camas de los iglús, lugar para los hijos, el tiburón que ya no se come al que va en bote, y cazar menos focas si quedan pocas. Falta mirar partidas más largas para que no se acaben las focas, y publicar. Dice «v527», pero ese número ya se usó: tomá el siguiente.
 - **Comercio por tierra y por mar entre pueblos y reinos.** Rama `claude/project-thread-g4wyh1`. Andan los viajes a pie y el bote de cuero; falta ver el barco de carga de punta a punta, medir 16 días y publicar. Toca los mismos archivos que la del hielo (`ice-folk.js`, `housing.js`): uní una y después la otra.
-- **Susurro, bendición, maldición y revivir.** Rama `claude/project-thread-5m35b0`. **Susurro:** terminado y probado en la rama, con el número v530; si el README todavía no lo nombra, falta unirlo. **Bendición, maldición y revivir:** aprobados y sin empezar; cómo seguir está en la rama.
+- **Bendición, maldición y revivir:** aprobados y sin empezar; cómo seguir, en el punto 7 de abajo. El susurro está publicado (v531).
 - **La peste y la gran ola.** La peste está publicada (v529). La gran ola está aprobada y sin empezar: no hay código en ninguna rama, y el plan está más abajo, en este archivo.
 
 **Falta que el dueño conteste o mida:**
@@ -30,7 +30,11 @@
    - **En Modo Dios, que esté la pestaña Construir y que lo que se ponga aparezca terminado al instante.** Hoy está escondida a propósito con `tools.hideCats(['build'])` (dos veces en `src/main.js`), también en «Sin vida», que por dentro es Modo Dios: falta decidir si ahí también va. Los aldeanos siguen construyendo lo suyo por su cuenta.
    - **En los demás modos («Desde cero» y «Aldea fundada»), que al mandar construir se vea y se elija para qué pueblo es.** Hoy no lo dice en ningún lado. Las obras de la pestaña están en `src/ui/tools.js` (`cat: 'build'`).
    - Cambia su regla anterior, que decía que no hay pestaña Construir (ver `docs/REGLAS.md`, «El mundo»).
-7. **Lo demás de este archivo, en orden.** Incluye lo que no se probó de lo ya publicado, las preguntas para el dueño, lo que hay que ver en un celular de verdad, Steam y las partidas de varios años con pueblos grandes.
+7. **Poderes de Divinidad que trabajan con la mente** (28 dic; el dueño aprobó cada uno: "Me gustan todos"). Uno por versión, en este orden. La peste y la gran ola van aparte; el terremoto ya existía.
+   - ~~Susurro~~: hecho (v531, `src/world/whisper.js`). Lo que no se probó, más abajo.
+   - **Bendición y maldición.** Sin empezar. Lo aprobado: «marcás a uno y vive más sano y con más suerte, o al revés. Los demás se dan cuenta y lo siguen o lo evitan». Cómo seguir: guardar la marca en `Genes` (o en la criatura chica) como ya se hace con `sway` del susurro, que persiste solo; que la salud y la suerte pesen donde se deciden (enfermarse, sanar, golpes, cría), y que los demás lo noten **mirándolo**, cada uno según su carácter, con la opinión de `social.js`.
+   - **Revivir.** Sin empezar. Lo aprobado: «traés de vuelta a un muerto con sus recuerdos, y el pueblo reacciona al verlo». Mirar antes `src/systems/death.js`, `src/world/remains.js` (cuerpos de criaturas chicas: `car.crit`) y `src/world/farewell.js` (duelo, velorio y tumba). Falta ver qué queda de la mente cuando alguien muere y guardarla con el cuerpo o la tumba.
+8. **Lo demás de este archivo, en orden.** Incluye lo que no se probó de lo ya publicado, las preguntas para el dueño, lo que hay que ver en un celular de verdad, Steam y las partidas de varios años con pueblos grandes.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
@@ -38,6 +42,7 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
+- **Susurro (v531), lo que no se probó:** un celular de verdad. Se probó con gente, animales grandes, bichos chicos e insectos en 2026, 11 y 777. Con el rey, una vez Brisaclara se separó del reino tras cinco días de desconfianza (semilla 11) y otra hubo guerra (777); con un jefe querido y el pueblo bien comido no pasa nada, a propósito. Unido con la peste (v529) se jugó 6 días en las tres islas, con 18 personas y más de mil susurros a gente, animales, bichos chicos e insectos, guardando y abriendo en el medio: sin errores y sin especies perdidas. «Hacé las paces» se vio entero dos veces en la 2026. No se vio que alguien funde un pueblo solo por el susurro. En las criaturas chicas la idea que están pensando no se guarda con la partida; el carácter prestado y cuánto creen en la voz, sí.
 - **La gran ola: aprobada por el dueño (28 dic), sin empezar a programar.** La idea: «el mar entra en la costa, arrastra a los que alcanza y después se retira». La peste, su compañera de lista, ya está publicada (v529). No hay código a medias: la rama `claude/project-thread-y9p20n` solo tiene esta nota. Los otros poderes aprobados (susurro, bendición y maldición, revivir) van en otra conversación y tocan `src/ui/tools.js`, `src/ui/icons-god.js` y `useGod` de `src/main.js`. Cómo se pensó hacer:
   - Herramienta `wave`, «Gran ola», en Elementos de Divinidad. Se toca el mapa y sale de la costa de mar más cercana (no de lagos). Archivos nuevos: `src/world/wave.js` y `src/render/wave.js`.
   - Como un tsunami de verdad: primero el mar se retira y deja el fondo a la vista con peces varados; muchos animales lo sienten antes y corren tierra adentro, la gente curiosa se acerca a mirar y la prudente huye. Después entra en varias olas según la altura del suelo (`grid.map.elev`), arrastra, y al volver se lleva a algunos mar adentro, que nadan (`ecsSwim`, `critterSwim` en `flood.js`) o se ahogan.
