@@ -2,7 +2,7 @@
 export default {
   'Cómo anda en este aparato': 'How it runs on this device',
   'Mostrar los FPS': 'Show FPS',
-  'Cuadros por segundo y lo que tarda cada uno, en una esquina': 'Frames per second and how long each one takes, in a corner',
+  'Cuadros por segundo y lo que tarda cada uno, junto al reloj': 'Frames per second and how long each one takes, next to the clock',
   'Medir el rendimiento': 'Measure performance',
   'Prueba este mundo a varias distancias y velocidades, y arma un resumen para copiar': 'Tests this world at several distances and speeds, and makes a summary you can copy',
   'Entrá a un mundo para poder medir': 'Enter a world to be able to measure',
@@ -9530,7 +9530,7 @@ export default {
   'No sabe si creerle a la voz que le habla': 'Isn\'t sure whether to believe the voice',
   'No confía en la voz que le habla': 'Doesn\'t trust the voice that speaks to them',
   'Desconfía de {0} por lo que le contó {1}': 'Distrusts {0} because of what {1} said',
-  // La peste en los animales (v562)
+  // La peste en los animales (v563)
   'Con fiebre: vuelve a su madriguera': 'With a fever: going back to its burrow',
   'Con fiebre: busca a los suyos': 'With a fever: looking for its own',
   'Con fiebre: busca el sol': 'With a fever: looking for the sun',

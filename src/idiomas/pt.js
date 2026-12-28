@@ -2,7 +2,7 @@
 export default {
   'Cómo anda en este aparato': 'Como roda neste aparelho',
   'Mostrar los FPS': 'Mostrar os FPS',
-  'Cuadros por segundo y lo que tarda cada uno, en una esquina': 'Quadros por segundo e quanto cada um demora, em um canto',
+  'Cuadros por segundo y lo que tarda cada uno, junto al reloj': 'Quadros por segundo e quanto cada um demora, ao lado do relógio',
   'Medir el rendimiento': 'Medir o desempenho',
   'Prueba este mundo a varias distancias y velocidades, y arma un resumen para copiar': 'Testa este mundo em várias distâncias e velocidades e monta um resumo para copiar',
   'Entrá a un mundo para poder medir': 'Entre em um mundo para poder medir',
@@ -9530,7 +9530,7 @@ export default {
   'No sabe si creerle a la voz que le habla': 'Não sabe se acredita na voz que fala com ele',
   'No confía en la voz que le habla': 'Não confia na voz que fala com ele',
   'Desconfía de {0} por lo que le contó {1}': 'Desconfia de {0} pelo que {1} contou',
-  // La peste en los animales (v562)
+  // La peste en los animales (v563)
   'Con fiebre: vuelve a su madriguera': 'Com febre: volta para a toca',
   'Con fiebre: busca a los suyos': 'Com febre: procura os seus',
   'Con fiebre: busca el sol': 'Com febre: procura o sol',

@@ -2,7 +2,7 @@
 export default {
   'Cómo anda en este aparato': '在这台设备上的运行情况',
   'Mostrar los FPS': '显示帧率',
-  'Cuadros por segundo y lo que tarda cada uno, en una esquina': '在角落显示每秒帧数和每帧耗时',
+  'Cuadros por segundo y lo que tarda cada uno, junto al reloj': '在时钟旁显示每秒帧数和每帧耗时',
   'Medir el rendimiento': '测试性能',
   'Prueba este mundo a varias distancias y velocidades, y arma un resumen para copiar': '以不同远近和速度测试这个世界，并生成可复制的摘要',
   'Entrá a un mundo para poder medir': '进入一个世界后才能测试',
@@ -9530,7 +9530,7 @@ export default {
   'No sabe si creerle a la voz que le habla': '不知道该不该信那个声音',
   'No confía en la voz que le habla': '不相信那个跟自己说话的声音',
   'Desconfía de {0} por lo que le contó {1}': '听了{1}的话，信不过{0}',
-  // La peste en los animales (v562)
+  // La peste en los animales (v563)
   'Con fiebre: vuelve a su madriguera': '发烧了：回自己的洞',
   'Con fiebre: busca a los suyos': '发烧了：去找同伴',
   'Con fiebre: busca el sol': '发烧了：去找太阳',
