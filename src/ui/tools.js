@@ -169,12 +169,12 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=549';
-import { iconURL } from './icons.js?v=549';
-import { townIcon } from './icons-town.js?v=549';
-import { landIcon } from './icons-land.js?v=549';
-import { iconHD } from './icons-hd.js?v=549';
-import { lifeIcon } from './icons-life.js?v=549';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=550';
+import { iconURL } from './icons.js?v=550';
+import { townIcon } from './icons-town.js?v=550';
+import { landIcon } from './icons-land.js?v=550';
+import { iconHD } from './icons-hd.js?v=550';
+import { lifeIcon } from './icons-life.js?v=550';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -310,7 +310,7 @@ const packsOf = (cat, list, draw) => {
   return groups.map((g, i) => pack(g[0], list.filter(t => at(t) === i).sort((a, b) => place(a) - place(b)).map(draw).join(''))).join('');
 };
 
-// Interfaz de herramientas (v549): una barra abajo con las pestañas asomadas arriba (Terreno, Construir, Vida, Civilizaciones, Divinidad, Ver).
+// Interfaz de herramientas (v551): una barra abajo con las pestañas asomadas arriba (Terreno, Construir, Vida, Civilizaciones, Divinidad, Ver).
 // Al tocar una se abre el cajón: a la izquierda cerrar y agrandar, y después las fichas, solo el dibujo, en dos filas por grupos.
 // Afuera de la barra, en el borde izquierdo de la pantalla (ui.sideEl), el pincel y lo que tenés en la mano, con una cruz para soltarlo.
 // Todo el menú se baja arrastrándolo (o tocando la manija) y queda solo la manija; con lo que tenías en la mano se sigue.
