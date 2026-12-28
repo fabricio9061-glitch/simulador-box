@@ -12,7 +12,7 @@ import { toNest, bringStep } from './bite.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { treeAt } from './trees.js';
-import { PD, YEAR } from '../core/calendar.js?v=582';
+import { PD, YEAR } from '../core/calendar.js?v=583';
 import { fed } from './vitals.js';
 import { frogLake, ringOf, waterBeside, fly3, perchOf } from './critters.js';
 import { die, attacked } from './critter-mind.js';

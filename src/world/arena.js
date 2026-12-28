@@ -22,23 +22,27 @@ import { burst, floatText } from '../core/fx.js';
 import { hash } from '../core/rng.js';
 import { fbm } from './noise.js';
 import { B } from './biomes.js';
+import { RAD_PAINTED } from './terrain.js?v=583';
 import { halfLong } from './bodies-apart.js';
-import { bout, fighter, pickMove } from '../ai/fight-moves.js?v=582';
+import { bout, fighter, pickMove } from '../ai/fight-moves.js?v=583';
 import { attackOf, defenseOf } from './military.js';
 import { SHIELD, guardHit } from './shield.js';
-import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=582';
+import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=583';
 import { adopt, die, mindOfC, release } from './critter-mind.js';
 import { bindCritters, sweepCritters } from './critter-store.js';
 import { leaveRemains } from './remains.js';
 import { initLakes } from './lakes.js';
 import { newCritterState } from './critter-life.js';
-import { freeAct, freeMove, setWay, longOf, free, highUp, apart, gasps, inBounds, startHead, TOUGH } from './arena-free.js?v=582';
+import { freeAct, freeMove, setWay, longOf, free, highUp, apart, gasps, inBounds, startHead, TOUGH } from './arena-free.js?v=583';
 
 // Los bandos que puede haber. ink: el color de las letras que van encima. El número de un bando es su lugar acá, así que no cambia de color si se saca otro.
 export const SIDES = [{ name: 'Rojo', color: '#d8483c', ink: '#fff' }, { name: 'Azul', color: '#3f7fd6', ink: '#fff' }, { name: 'Amarillo', color: '#e9bf2f', ink: '#2b1d05' }, { name: 'Violeta', color: '#9a56d2', ink: '#fff' }, { name: 'Verde', color: '#1f9d63', ink: '#fff' }, { name: 'Blanco', color: '#eef0ea', ink: '#2b1d05' }];
 export const MOST = 200;                                                   // cuántos entran por bando
 export const ALL = 400;                                                    // y entre todos: más que eso ya no va a 60 cuadros
-export const PLACES = [['meadow', 'Pradera'], ['savanna', 'Sabana'], ['desert', 'Desierto'], ['frost', 'Nieve'], ['sea', 'Mar']];
+// Dónde pelean: [id, nombre, color de la muestra].
+export const PLACES = [['meadow', 'Pradera', '#6fb04a'], ['forest', 'Bosque', '#3f8a34'], ['jungle', 'Selva', '#1f6a4c'], ['cherry', 'Cerezal', '#eba6c0'], ['savanna', 'Sabana', '#c9b95a'], ['desert', 'Desierto', '#dca764'], ['beach', 'Playa', '#e8d58a'], ['mountain', 'Montaña', '#7b7f87'], ['frost', 'Nieve', '#dfe9f2'], ['waste', 'Tierra radiactiva', '#b9c43c'], ['sea', 'Mar', '#2459a0']];
+// Hasta dónde llega el claro: donde hay monte o sierra es más chico, así se los ve alrededor. De ahí no se sale caminando (can).
+const CLEAR = { forest: 0.68, jungle: 0.68, cherry: 0.68, waste: 0.68, mountain: 0.74 }, clearOf = place => CLEAR[place] ?? 0.9;
 // La gente, con lo que lleva puesto. xp: ya pelearon antes.
 export const PEOPLE = [
   { id: 'man', label: 'Hombre', many: 'hombres', sex: 'M' },
@@ -73,17 +77,21 @@ export function arenaTerrain({ seed, sea, place = 'meadow' }) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const d = Math.hypot((x - cx) / (rx + 6), (y - cy) / (ry + 6)) + (fbm(x * 0.09, y * 0.09, seed, 4) - 0.5) * 0.32, i = y * W + x, flat = sea + (1 - sea) * 0.2;
     elev[i] = Math.max(0, Math.min(flat, flat + (0.93 - d) * 1.1));
-    moist[i] = place === 'savanna' ? 0.3 : 0.47;
+    moist[i] = place === 'savanna' ? 0.3 : place === 'forest' || place === 'jungle' || place === 'waste' ? 0.7 : 0.47;
+    if (place === 'beach') elev[i] = Math.min(elev[i], sea + (1 - sea) * 0.04);
+    if (place === 'mountain') { const r = Math.hypot((x - cx) / rx, (y - cy) / ry) + (fbm(x * 0.12, y * 0.12, seed + 5, 3) - 0.5) * 0.16; if (r > 0.8 && d < 0.95) elev[i] = sea + (1 - sea) * Math.min(0.95, 0.3 + (r - 0.8) * 3.6); }   // un valle cerrado por la sierra
     if (place === 'sea') elev[i] = sea * (0.35 + fbm(x * 0.05, y * 0.05, seed, 3) * 0.25);   // mar hondo hasta el borde
-    if (place === 'desert' || place === 'frost') painted[i] = B[place];
+    if (place === 'desert' || place === 'frost' || place === 'jungle' || place === 'cherry') painted[i] = B[place];
   }
-  return { W, H, seed, elev, moist, bio: new Uint8Array(n), stats: null, painted, volcanoes: [], groves: [] };
+  const sick = place === 'waste' ? { rad: new Uint8Array(n).fill(RAD_PAINTED), radDays: new Uint8Array(n).fill(4) } : null;
+  return { W, H, seed, elev, moist, bio: new Uint8Array(n), stats: null, painted, volcanoes: [], groves: [], ...sick };
 }
 const inField = (x, y, k = 0.9) => Math.hypot((x - FIELD.x) / FIELD.rx, (y - FIELD.y) / FIELD.ry) < k;
 // Saca del medio todo lo que estorba: troncos, matas y piedras.
-export function clearField(grid) {
+export function clearField(grid, place) {
+  const k = clearOf(place);
   for (let y = 0; y < grid.h; y++) for (let x = 0; x < grid.w; x++) {
-    if (!inField(x, y)) continue;
+    if (!inField(x, y, k)) continue;
     const i = y * grid.w + x;
     grid.tree[i] = 0; grid.cleared[i] = 1; grid.bush[i] = 0; grid.berries[i] = 0; if (grid.herb) grid.herb[i] = 0; if (grid.ore) grid.ore[i] = 0;
   }
@@ -104,8 +112,14 @@ export function startArena(w, grid, rng, setup, tick) {
   });
   for (let i = A.list.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [A.list[i], A.list[j]] = [A.list[j], A.list[i]]; }   // en cada paso va uno de cada bando, mezclados: si no, el primero pegaba siempre antes
   A.home = homes(teams, rng); lineUp(w, teams, A.home);
+  if (!A.sea) makeRoom(w, grid, A.list);
   A.tally = SIDES.map((_, s) => { const n = A.list.filter(f => f.side === s).length; return { all: n, up: n, fled: 0, live: n, hp: 1 }; });
   return A;
+}
+// Un ejército grande no entra en el claro: donde arranca cada uno no puede haber un tronco.
+function makeRoom(w, grid, list) {
+  for (const f of list) { const p = at(w, f), r = f.a + 1; for (let y = Math.floor(p.y - 1); y <= p.y + 2; y++) for (let x = Math.floor(p.x - r); x <= p.x + r; x++) if (grid.inside(x, y)) { const i = y * grid.w + x; if (grid.tree[i] || grid.bush[i]) { grid.tree[i] = 0; grid.cleared[i] = 1; grid.bush[i] = 0; grid.berries[i] = 0; } } }
+  grid.bushList = grid.bushList.filter(i => grid.bush[i]); grid.treeVersion++;
 }
 function baptize(w, f, name) { f.name = name; const p = f.c ? null : w.get(f.e, 'Person'); if (p) p.name = name; }
 function enlist(w, grid, rng, unit, side, k, tick) {
@@ -192,7 +206,8 @@ export function arenaSystem(w, grid, rng, tick) {
 }
 const hpOf = (w, f) => f.c ? (f.c.gone ? 0 : (f.c.vh ?? 1) * f.max) : w.get(f.e, 'Health')?.hp ?? 0;
 const airborne = (w, f) => f.c ? !!f.c.aloft : !!(w.get(f.e, 'Mover')?.aloft || (f.how !== 'float' && w.get(f.e, 'Mover')?.swim) || w.get(f.e, 'Mover')?.out);
-const can = (ctx, f, x, y) => ctx.A.sea || f.how === 'fly' ? inBounds(ctx.grid, x, y) : ctx.grid.passable(Math.floor(x), Math.floor(y));   // por dónde puede ir
+// Por dónde puede ir. En los lugares con monte o sierra, solo adentro del claro: si uno se mete entre dos troncos, el que lo corre derecho no llega nunca.
+const can = (ctx, f, x, y) => ctx.A.sea || f.how === 'fly' ? inBounds(ctx.grid, x, y) : ctx.grid.passable(Math.floor(x), Math.floor(y)) && (!CLEAR[ctx.A.setup.place] || inField(x, y, CLEAR[ctx.A.setup.place]));
 const gap = (p, q) => Math.hypot(p.x - q.x, (p.y - q.y) * 1.15);
 
 function act(ctx, f, foes, claims) {
