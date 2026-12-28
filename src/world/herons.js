@@ -6,12 +6,13 @@
 // Una vez por año la pareja hace el nido en ese árbol; los pichones se quedan arriba hasta que vuelan, los padres les traen
 // comida, y más grandes los jóvenes se van a buscar su propia laguna. Cada garza es un individuo: su carácter, su memoria,
 // sus gustos (taste) y lo que aprende cazando (learnHunt), como cualquier criatura.
+import { being } from './being.js';
 import { hatch } from './hatching.js';
 import { rateLake, lakesFor } from './habitat.js';
 import { toNest, bringStep } from './bite.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=570';
+import { PD, YEAR } from '../core/calendar.js?v=581';
 import { fed } from './vitals.js';
 import { frogLake, ringOf, waterBeside, fly3, perchOf } from './critters.js';
 import { die, attacked } from './critter-mind.js';
@@ -24,7 +25,7 @@ import { heronTrick, trickStep, heronRival, alarmCue } from '../ai/wild-ethology
 const STEP_V = 0.012, FLY_V = 0.07;
 // Cada una con sus gustos: la mayoría prefiere los peces, que son casi todo lo que come una garza de verdad (biokids.umich.edu, Ardea cinerea); otras, las ranas o los renacuajos.
 const tasteOf = rng => { const r = v => Math.round(v * 100) / 100, k = rng(), fav = k < 0.6 ? 'carpa' : k < 0.88 ? 'frog' : 'tadpole', of = (id, lo) => r(fav === id ? 1.6 : lo + rng() * 0.2); return { fav, like: { carpa: of('carpa', 1), trucha: r(1 + rng() * 0.2), pezsol: r(1 + rng() * 0.2), frog: of('frog', 0.8), tadpole: of('tadpole', 0.8) }, tried: {} }; };
-export const newHeron = (sex, x, y, rng, extra = {}) => ({ k: 'heron', x, y, z: 0, s: 'wade', t: 60, face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, miss: 0, taste: tasteOf(rng), ...extra });
+export const newHeron = (sex, x, y, rng, extra = {}) => (being({ k: 'heron', x, y, z: 0, s: 'wade', t: 60, face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, miss: 0, taste: tasteOf(rng), ...extra }));
 
 // Un árbol cerca de la laguna para dormir y anidar.
 function roostNear(grid, L, rng) {

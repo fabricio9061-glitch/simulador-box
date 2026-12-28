@@ -10,9 +10,10 @@
 //   grasa de la madre (ella casi no come esos días) y la sigue pegada a un costado. Los tiburones, con mucha
 //   hambre, pueden atacar a una ballenita: la madre la defiende a coletazos. Fuera del mar (en tierra o en agua dulce)
 //   una ballena queda varada: es la misma ballena, se muere aplastada por su peso si no vuelve al agua.
+import { being } from './being.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=570';
+import { PD, YEAR } from '../core/calendar.js?v=581';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { onBirth, labor, laborStep, bornStep } from './critter-birth.js';
@@ -36,7 +37,7 @@ export { seaWetAt };
 const r2 = v => Math.round(v * 100) / 100;
 
 // ---------------------------------------------------------------- ballenas
-export const newWhale = (sex, x, y, rng, extra = {}) => ({ k: 'whale', x, y, z: 0, dp: 0, air: 1, fat: 0.6, s: 'swim', t: 0, sex, face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, tx: x, ty: y, ph: rng() * 6, sz: 1, ...extra });
+export const newWhale = (sex, x, y, rng, extra = {}) => (being({ k: 'whale', x, y, z: 0, dp: 0, air: 1, fat: 0.6, s: 'swim', t: 0, sex, face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, tx: x, ty: y, ph: rng() * 6, sz: 1, ...extra }));
 const head = o => [o.x + (o.hx ?? o.face ?? 1) * 1.7 * (o.sz ?? 1), o.y + (o.hy ?? 0) * 1.7 * (o.sz ?? 1)];
 // Puede estar ahí: mar, y con el cuerpo entero adentro (no se mete en lo bajito de la costa).
 const fits = (grid, x, y, young) => seaWetAt(grid, x, y) && farAt(grid, x, y) >= (young ? 2 : 3);
@@ -372,7 +373,7 @@ function breach(grid, o, tick) {
   if (p >= 1) { o.z = 0; o.s = 'swim'; o.t = 0; o.jp = 0; addSplash(grid, o.x, o.y, true); burst(o.x, o.y, 'splash'); burst(o.x + 0.6, o.y, 'splash'); }
 }
 function splash(env, o, big) { env.splash?.(o.x - (o.hx ?? 1) * 1.8, o.y, big); burst(o.x - (o.hx ?? 1) * 1.8, o.y, 'splash'); }
-function addSplash(grid, x, y) { grid.critters.push({ k: 'ring', x, y, z: 0, t: 0, life: 40, big: true }); }
+function addSplash(grid, x, y) { grid.critters.push(being({ k: 'ring', x, y, z: 0, t: 0, life: 40, big: true })); }
 // La cría: pegada al costado de la madre (en su estela), sube a respirar más seguido, mama cuando tiene hambre y juega.
 function calfStep(grid, rng, o, mom, tick, env) {
   const side = (o.e ?? 1) % 2 ? 1 : -1, tx = mom.x - (mom.hx ?? 1) * 0.6 - (mom.hy ?? 0) * side * 0.9, ty = mom.y - (mom.hy ?? 0) * 0.6 + (mom.hx ?? 1) * side * 0.6;
@@ -436,7 +437,7 @@ function leaveBody(grid, o, afloat) {
   if (o.bodied) return;
   o.bodied = true;
   const meat = Math.round(WHALE_MEAT * (o.sz ?? 1) ** 2);
-  grid.critters.push({ k: 'stranded', what: 'whale', x: o.x, y: o.y, z: 0, t: 12 * DAY, dead: true, fresh: !!o.fresh, afloat, face: o.face, hx: o.hx, ph: o.ph, sex: o.sex, of: o.uid, young: !!o.young, sz: o.sz ?? 1, meat, meat0: meat, cause: o._H?.cause, bid: Math.floor(Math.random() * 1e9), soul: critSoul(o, grid.tickNow ?? 0) });
+  grid.critters.push(being({ k: 'stranded', what: 'whale', x: o.x, y: o.y, z: 0, t: 12 * DAY, dead: true, fresh: !!o.fresh, afloat, face: o.face, hx: o.hx, ph: o.ph, sex: o.sex, of: o.uid, young: !!o.young, sz: o.sz ?? 1, meat, meat0: meat, cause: o._H?.cause, bid: Math.floor(Math.random() * 1e9), soul: critSoul(o, grid.tickNow ?? 0) }));
 }
 function ashore(grid, o) {
   if (!seaWetAt(grid, o.x, o.y)) { o.tide = 0; return; }

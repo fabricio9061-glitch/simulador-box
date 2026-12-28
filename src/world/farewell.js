@@ -10,7 +10,7 @@
 import { solidAt } from './drawn-room.js';
 import { coldFor } from './frost.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { dayParts } from '../core/calendar.js?v=570';
+import { dayParts } from '../core/calendar.js?v=581';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf, remember } from '../ai/mind.js';
@@ -60,7 +60,7 @@ export function whoWas(w, e, tick) {
 // Se entera: ahí empieza el duelo.
 function learn(w, e, L, tick, how) {
   const b = w.get(e, 'Brain'), m = w.get(e, 'Mood');
-  b.loss = b.loss.filter(x => x !== L); if (!b.loss.length) delete b.loss;
+  b.loss = b.loss.filter(x => x !== L); if (!b.loss.length) b.loss = undefined;
   if (KIN.has(L.rel)) { w.add(e, 'Grief', { of: L.of, rel: L.rel, until: tick + GRIEF_DAYS * TPD, how }); if (m) m.stress = Math.min(0.95, m.stress + 0.12); }
   else if (m) { m.stress = Math.min(0.95, m.stress + 0.25 * (L.v || 0.4)); m.lostFriend = L.e; m.lostName = L.of; m.lostSince = tick; }
 }

@@ -11,9 +11,10 @@
 // · El macho la toca con un brazo estirado, sin arrimarse. Ella cuelga los huevos del techo de su cueva, los limpia y les tira agua limpia, no
 //   come más y se muere poco después de que nacen. Las crías viajan con la corriente y casi todas se pierden.
 // · Aguanta un rato fuera del agua: camina con los brazos hasta el mar. Vive uno o dos años.
+import { being, plain } from './being.js';
 import { hatchTiny, cloud } from './tiny-birth.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=570';
+import { YEAR } from '../core/calendar.js?v=581';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { scared, attacked, notices, fleeScale, mindOfC, die } from './critter-mind.js';
@@ -41,7 +42,7 @@ const tileOf = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); ret
 const icy = (grid, x, y) => { const C = coldShore(grid), i = tileOf(grid, x, y); return C.far?.[i] <= 9 || C.chill?.[i] <= 9; };
 const wet = grid => (x, y) => seaAt(grid, x, y);
 export const octoActive = env => env.hour >= 18.5 || env.hour < 6.5;      // sus horas de andar
-export const newOctopus = (sex, x, y, rng, extra = {}) => ({ k: 'octopus', x, y, z: 0, s: 'still', t: Math.floor(rng() * 120), face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, sex, ph: rng() * 6, tx: x, ty: y, sz: 1, ink: 1, ...extra });
+export const newOctopus = (sex, x, y, rng, extra = {}) => (being({ k: 'octopus', x, y, z: 0, s: 'still', t: Math.floor(rng() * 120), face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, sex, ph: rng() * 6, tx: x, ty: y, sz: 1, ink: 1, ...extra }));
 const warm = grid => { const b = seaBed(grid); return b ? (b.warmFor === grid._cold && b.warm) || (b.warmFor = grid._cold, b.warm = b.tiles.filter(i => b.far[i] <= 3 && !icy(grid, i % grid.w, (i / grid.w) | 0))) : []; };
 export const octoRoom = grid => { const n = warm(grid).length; return n < 25 ? 0 : Math.max(4, Math.min(12, Math.round(n / 45))); };
 const others = (grid, o) => grid.critters.filter(c => c !== o && c.k === 'octopus' && !c.gone);
@@ -303,7 +304,7 @@ function brood(grid, rng, o, tick) {
 const hunterName = m => m.k === 'pfish' ? 'mero' : m.k;
 function alarm(w, grid, rng, o, tick, env) {
   const near = []; for (const m of menaces(w, grid, tick)) { const d = gap(m, o); if (m.wet ? d < 6 : d < 2.5 && m.k !== 'fox') near.push([d, m.c ?? m, !!m.wet, m]); }
-  for (const f of env.pond?.get(o.L)?.fish ?? []) if (f.sp === MERO && (f.sz ?? 1) > 0.7 && !f.gone) { const d = gap(f, o); if (d < 3) near.push([d, f, true, { ...f, noise: 1 }]); }
+  for (const f of env.pond?.get(o.L)?.fish ?? []) if (f.sp === MERO && (f.sz ?? 1) > 0.7 && !f.gone) { const d = gap(f, o); if (d < 3) near.push([d, f, true, { ...plain(f), noise: 1 }]); }
   if ((o.sz ?? 1) < 0.5) for (const q of others(grid, o)) if ((q.sz ?? 1) > (o.sz ?? 1) * 2 && q.s === 'stalk' && q.prey === o && gap(q, o) < 1.8) near.push([gap(q, o), q, true, { x: q.x, y: q.y, noise: 0.5 }]);
   near.sort((a, b) => a[0] - b[0]);
   for (const [d, m, sea, seen] of near) {

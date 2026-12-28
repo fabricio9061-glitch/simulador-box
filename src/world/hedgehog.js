@@ -10,10 +10,11 @@
 // · Las crías nacen con las púas tapadas por la piel. Maman unas cinco semanas; después salen detrás de la madre y al final se van.
 // · Con mucho frío o en la seca, si está gordo, se queda durmiendo varios días.
 // Decisiones del juego: un mes son dos días (el año tiene 24). Tienen cría una vez por año, en primavera o verano.
+import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
-import { YEAR, phaseOf } from '../core/calendar.js?v=570';
+import { YEAR, phaseOf } from '../core/calendar.js?v=581';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
 import { lineDry, groundVia } from './ground-path.js';
@@ -44,7 +45,7 @@ const BITE = { cricket: 0.2, hopper: 0.18, beetle: 0.22, spider: 0.15, caterpill
 const NAME = { worm: 'una lombriz', isoca: 'una isoca', torito: 'un bicho torito', maggot: 'una larva', cricket: 'un grillo', hopper: 'un saltamontes', beetle: 'un escarabajo', spider: 'una araña', caterpillar: 'una oruga', ant: 'una hormiga', termite: 'una termita', scorpion: 'un escorpión' };
 const NEW = { worm: 'una lombriz', cricket: 'un grillo', hopper: 'un saltamontes', beetle: 'un escarabajo', spider: 'una araña', scorpion: 'un escorpión', isoca: 'una isoca', torito: 'un bicho torito', caterpillar: 'una oruga' };
 
-export const newHedgehog = (sex, x, y, rng, extra = {}) => ({ k: 'hedgehog', x, y, z: 0, s: 'still', t: 20, face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, sz: 0.9 + rng() * 0.2, home: null, knows: [], tx: x, ty: y, ...extra });
+export const newHedgehog = (sex, x, y, rng, extra = {}) => (being({ k: 'hedgehog', x, y, z: 0, s: 'still', t: 20, face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, sz: 0.9 + rng() * 0.2, home: null, knows: [], tx: x, ty: y, ...extra }));
 export const balled = c => c.s === 'curl' || c.s === 'den' || c.s === 'pup';   // hecho una bola
 const tileOf = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) ? Y * grid.w + X : -1; };
 const doorOf = (grid, i) => [i % grid.w + 0.5, ((i / grid.w) | 0) + 0.7];

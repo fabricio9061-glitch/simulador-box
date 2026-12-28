@@ -5,8 +5,9 @@
 //   que muda el pelo, se pone gris y aprende a pescar. Ese tiempo en la orilla es el más peligroso de su vida.
 // · Las cazan los osos polares, cuando salen a respirar o a descansar, y, en el agua, las orcas y los tiburones: ahí se
 //   salvan trepándose a un iceberg o a la orilla, y no se tiran mientras las orcas sigan dando vueltas.
+import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=570';
+import { PD, YEAR } from '../core/calendar.js?v=581';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
@@ -23,7 +24,7 @@ const DAY = TICKS_PER_DAY;
 const NURSE = 1.6 * DAY, MOLT = 3 * DAY, GROWN = 0.7 * YEAR;            // hasta cuándo mama, cuándo se pone gris y cuándo es grande
 const CRAWL = 0.011, RUSH = 0.028, CRUISE = 0.034, HUNT = 0.062;
 const FISHING = { v: HUNT, reach: 0.5, odds: 0.5, cause: 'foca', kg: 2.5 };
-export const newSeal = (sex, x, y, rng, extra = {}) => ({ k: 'seal', x, y, z: 0, s: 'swim', t: 0, face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, sex, ph: rng() * 6, tx: x, ty: y, sz: 1, ...extra });
+export const newSeal = (sex, x, y, rng, extra = {}) => (being({ k: 'seal', x, y, z: 0, s: 'swim', t: 0, face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, sex, ph: rng() * 6, tx: x, ty: y, sz: 1, ...extra }));
 export const isPup = (c, tick) => c.k === 'seal' && c.young && tick - (c.born ?? 0) < MOLT;
 export const sealRoom = grid => Math.max(4, Math.min(16, Math.round(coldShore(grid).size / 7)));
 export const sealAshore = c => c.s === 'rest' || c.s === 'crawl' || c.s === 'nurse' || c.s === 'pup';

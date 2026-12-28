@@ -10,6 +10,7 @@
 //
 // Escaparse no termina la pelea: nadie sale de la isla y no gana nadie mientras quede vivo alguien de otro bando. El que huye corre hasta que lo pierden de
 // vista, se queda quieto a recuperar el aliento y, según su coraje, vuelve (rally). Cada rival decide si lo corre o si sale a buscarlo (wants).
+import { being } from './being.js';
 import { luckOf, times } from './luck.js';
 import { SPECIES } from '../data/species.js';
 import { spawnAnimal } from '../entities/spawn.js';
@@ -22,12 +23,12 @@ import { hash } from '../core/rng.js';
 import { fbm } from './noise.js';
 import { B } from './biomes.js';
 import { halfLong } from './bodies-apart.js';
-import { bout, fighter, pickMove } from '../ai/fight-moves.js?v=570';
+import { bout, fighter, pickMove } from '../ai/fight-moves.js?v=581';
 import { attackOf, defenseOf } from './military.js';
 import { SHIELD, guardHit } from './shield.js';
-import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=570';
+import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=581';
 import { adopt, die, mindOfC, release } from './critter-mind.js';
-import { bindCritters, sweepCritters } from './critter-store.js';
+import { bindCritters, sweepCritters } from './critter-view.js';
 import { leaveRemains } from './remains.js';
 import { newCritterState } from './critter-life.js';
 
@@ -114,7 +115,7 @@ function enlist(w, grid, rng, unit, side, k, tick) {
     if (F.arrows) w.add(e, 'Bow', { uses: 1e6, arrows: F.arrows });
   } else if (SPECIES[unit]) { kind = unit; e = spawnAnimal(w, rng, unit, x, y, { ageFrac: 0.35 + rng() * 0.15, sex }); }
   else if (BODY[unit]) {
-    kind = unit; c = { k: unit, x, y, z: 0, s: 'walk', t: 0, sex, face: 1, ph: rng() * 6, tx: x, ty: y, sz: 1, born: tick - 1e5, first: 1, vh: 1, vf: 0.8, ve: 1, vw: 1 };
+    kind = unit; c = being({ k: unit, x, y, z: 0, s: 'walk', t: 0, sex, face: 1, ph: rng() * 6, tx: x, ty: y, sz: 1, born: tick - 1e5, first: 1, vh: 1, vf: 0.8, ve: 1, vw: 1 });
     grid.critters.push(c); adopt(w, c, grid.critters, tick); e = c.e;
   } else return null;
   const D = DEFENSE[kind], S = F?.soldier, a = c ? LONG[kind] ?? 0.3 : halfLong(w, e), size = c ? c.sz : w.get(e, 'Genes')?.size ?? 1, arm = F ? (S ? S.weapon === 'lanza' ? 'thrust' : 'chop' : 'fists') : null;

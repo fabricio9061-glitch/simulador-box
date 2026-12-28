@@ -4,9 +4,10 @@
 // · Bajan del árbol más o menos una vez por semana, a hacer caca al pie del tronco. En el suelo apenas se arrastran: es cuando
 //   más los cazan el jaguar y los demás.
 // · Nadan bien, mejor de lo que caminan. Andan solos. La hembra tiene una cría, que viaja abrazada a su panza casi un año.
+import { being } from './being.js';
 import { farFrom, rateAt, trail } from './habitat.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=570';
+import { PD, YEAR } from '../core/calendar.js?v=581';
 import { B } from './biomes.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
@@ -20,7 +21,7 @@ import { dangerAt } from '../ai/mind.js';
 
 const DAY = TICKS_PER_DAY;
 const ARMS = 0.009, CRAWL = 0.006, NEXT = 1.9;                           // por las ramas, por el suelo, y hasta qué árbol llega estirando los brazos
-export const newSloth = (sex, x, y, rng, extra = {}) => ({ k: 'sloth', x, y, z: 0, s: 'hang', t: 60 + Math.floor(rng() * 200), face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, tree: -1, ...extra });
+export const newSloth = (sex, x, y, rng, extra = {}) => (being({ k: 'sloth', x, y, z: 0, s: 'hang', t: 60 + Math.floor(rng() * 200), face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, tree: -1, ...extra }));
 const slothTree = (grid, i) => i >= grid.w * 3 && monkeyTree(grid, i) && treeAt(grid, i)?.[0] !== 'banana';   // el bananero es una hierba: no lo aguanta
 const taken = (grid, i, o) => (grid.critters ?? []).some(c => c !== o && c.k === 'sloth' && !c.gone && !c.mom && (c.tree === i || c.goal === i));
 

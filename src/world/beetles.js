@@ -6,8 +6,9 @@
 // · La hembra entierra unos pocos huevos junto a la carroña. La cría también caza larvas, se entierra, se hace pupa y sale escarabajo.
 //   Amontonados y con hambre, se comen a las crías más chicas de su especie.
 // Cada uno decide con lo que siente (hambre, sueño, miedo, ganas de pareja), su carácter y lo que recuerda: think(), más abajo.
+import { being } from './being.js';
 import { hatchTiny } from './tiny-birth.js';
-import { hourOf } from '../core/calendar.js?v=570';
+import { hourOf } from '../core/calendar.js?v=581';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die, mindOfC, scared } from './critter-mind.js';
@@ -28,7 +29,7 @@ const EGG = 0.25 * DAY, YOUNG = 0.7 * DAY, PUPA = 0.7 * DAY;              // en 
 const ME = [0.2, 0.25, 0.08];                                            // lo que ocupa su dibujo, para no enterrarse pegado a nada
 const r2 = v => Math.round(v * 100) / 100;
 
-export const newBeetle = (x, y, tick, rng, extra = {}) => ({ k: 'beetle', x, y, z: 0, s: 'under', t: Math.floor(rng() * THINK), sex: rng() < 0.5 ? 'M' : 'F', born: tick, dies: tick + Math.floor((20 + rng() * 24) * DAY), ph: rng() * 6, face: rng() < 0.5 ? -1 : 1, ...extra });
+export const newBeetle = (x, y, tick, rng, extra = {}) => (being({ k: 'beetle', x, y, z: 0, s: 'under', t: Math.floor(rng() * THINK), sex: rng() < 0.5 ? 'M' : 'F', born: tick, dies: tick + Math.floor((20 + rng() * 24) * DAY), ph: rng() * 6, face: rng() < 0.5 ? -1 : 1, ...extra }));
 export const buriedBeetle = b => b.k === 'beetle' && (b.s === 'under' || b.s === 'pupa');   // bajo tierra: el que pasa por arriba no lo ve
 export const beetleAloft = b => b.k === 'beetle' && (b.z ?? 0) > 0.3;
 

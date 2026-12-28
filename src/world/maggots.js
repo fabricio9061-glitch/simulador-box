@@ -7,6 +7,7 @@
 //   de 50 larvas llega a mosca más de la mitad, y de 1000 apiñadas, una de cada diez o menos (PMC12295159).
 // Se las comen: en el agua, los peces, los renacuajos, los patos y las crías de libélula; en tierra, las hormigas (que también se llevan los
 // huevos), las gallinas, los patos, las ranas y los ratones.
+import { being } from './being.js';
 import { hatchTiny } from './tiny-birth.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
@@ -25,8 +26,8 @@ const PUPA_WET = 0.35 * DAY, PUPA_DRY = 0.6 * DAY;
 export const BODY = 0.26;                                               // el lomo del cadáver, desde su punto
 const NIGH = 1.6;                                                       // hasta acá está "en" su cadáver
 
-export const newMaggot = (x, y, tick, rng, home, extra = {}) => ({ k: 'maggot', x, y, z: 0, s: home?.t === 'shore' ? 'hang' : 'crawl', wet: home?.t === 'shore', L: home?.t === 'shore' ? home.L : undefined,
-  home, g: 0, young: true, sex: rng() < 0.5 ? 'M' : 'F', born: tick, dies: tick + 6 * DAY, ph: rng() * 6, face: rng() < 0.5 ? -1 : 1, t: Math.floor(rng() * 40), ...extra });
+export const newMaggot = (x, y, tick, rng, home, extra = {}) => (being({ k: 'maggot', x, y, z: 0, s: home?.t === 'shore' ? 'hang' : 'crawl', wet: home?.t === 'shore', L: home?.t === 'shore' ? home.L : undefined,
+  home, g: 0, young: true, sex: rng() < 0.5 ? 'M' : 'F', born: tick, dies: tick + 6 * DAY, ph: rng() * 6, face: rng() < 0.5 ? -1 : 1, t: Math.floor(rng() * 40), ...extra }));
 export const inWaterBug = b => (b.k === 'maggot' || b.k === 'nymph') && !!b.wet;             // la que está bajo el agua: el pico de la gallina o la lengua de la rana no llegan
 
 // Cuántas larvas alimenta un cadáver o la orilla de una laguna. La hembra prueba antes de poner: si ya está lleno, no pone ahí.

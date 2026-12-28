@@ -6,6 +6,7 @@
 // queda echado en la orilla con la boca abierta (así se refresca) y al menor peligro se tira al agua. Una vez por año la hembra hace un nido de pasto en la
 // orilla, lo cuida y a los días nacen los cocodrilitos, que se quedan cerca de ella. Cada uno decide con su propia cabeza
 // (el mismo cerebro de utilidad que el resto): con hambre caza, lleno toma sol o flota tranquilo.
+import { being } from './being.js';
 import { hatch, lastDry } from './hatching.js';
 import { rateLake, lakesFor } from './habitat.js';
 import { logTo } from './steer.js';
@@ -23,10 +24,10 @@ import { taste, ate, mealFrac } from '../ai/diet.js';
 import { armedOf, strikeBack } from './armed.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=570';
+import { PD, YEAR } from '../core/calendar.js?v=581';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
-import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=570';
+import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=581';
 import { FIRST_LAND } from './biomes.js';
 import { die, mindOfC } from './critter-mind.js';
 import { hidden, guarded } from '../ai/senses.js';
@@ -98,7 +99,7 @@ function bankSpot(grid, L, x, y, rng) {
   return null;
 }
 export function newCaiman(L, x, y, sex, rng, extra = {}) {
-  return { k: 'caiman', L: L.id, x, y, z: 0, s: 'float', t: 60 + Math.floor(rng() * 200), face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, sex, tx: x, ty: y, ...extra };
+  return being({ k: 'caiman', L: L.id, x, y, z: 0, s: 'float', t: 60 + Math.floor(rng() * 200), face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, sex, tx: x, ty: y, ...extra });
 }
 
 // Lo que tiene a tiro desde el agua: patos que nadan, ranas en la orilla, peces del lago, y los que bajan a tomar agua.

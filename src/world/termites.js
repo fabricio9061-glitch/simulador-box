@@ -9,7 +9,8 @@
 // · Después de una lluvia, al anochecer, salen volando las que nacieron con alas. Bajan, pierden las alas, la hembra llama, el macho la sigue y
 //   juntos cavan un termitero nuevo. Casi todas mueren en el intento: se las come medio mundo.
 // Nadie les dice qué hacer: cada una pesa sola lo que falta en la casa, el sol, su cansancio, su carácter y el miedo (urges), y lo deja en b.why.
-import { hourOf } from '../core/calendar.js?v=570';
+import { being, plain } from './being.js';
+import { hourOf } from '../core/calendar.js?v=581';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { B } from './biomes.js';
 import { bindColony, enter, kill } from './colony-members.js';
@@ -35,7 +36,7 @@ export const alive = b => !(b._H?.hp <= 0) && (!b.gone || b.inside);
 export const folkOf = a => (a._m ?? []).filter(alive);
 
 // ---- quiénes son ----
-const one = (a, role, sex, o = {}) => ({ k: 'termite', role, sex, s: 'in', a, x: a.x + 0.5, y: a.y + 0.5, z: 0, face: 1, ph: rnd() * 6, agemax: lifeFor(role), ...(ROYAL.has(role) ? { core: 1 } : {}), ...o });
+const one = (a, role, sex, o = {}) => (being({ k: 'termite', role, sex, s: 'in', a, x: a.x + 0.5, y: a.y + 0.5, z: 0, face: 1, ph: rnd() * 6, agemax: lifeFor(role), ...(ROYAL.has(role) ? { core: 1 } : {}), ...o }));
 function make(a) {                                                       // la colonia de un mundo nuevo: la pareja, y después unas cuantas obreras por cada soldado
   const m = a._m ?? [];
   if (!m.some(b => b.role === 'queen')) return one(a, 'queen', 'F');
@@ -44,7 +45,7 @@ function make(a) {                                                       // la c
 }
 export function bindTermites(grid, a) {
   if (a._m) return;
-  if (a.folk) a.pool = a.folk.map(b => ({ ...b, k: 'termite', a, s: 'in', x: a.x + 0.5, y: a.y + 0.5, z: 0, face: 1, ph: rnd() * 6 }));   // de una partida guardada: las mismas de antes
+  if (a.folk) a.pool = a.folk.map(b => being({ ...b, k: 'termite', a, s: 'in', x: a.x + 0.5, y: a.y + 0.5, z: 0, face: 1, ph: rnd() * 6 }));   // de una partida guardada: las mismas de antes
   const old = !!a.folk, tick = grid.tickNow ?? 0; delete a.folk;
   bindColony(grid, a, 'ants', 'termite', 'a', make);
   if (!old) for (const b of a._m) b.born = tick - Math.round(b.agemax * (b.core ? 0.05 + rnd() * 0.1 : rnd() * 0.7));   // de edades distintas
@@ -57,11 +58,11 @@ export const packHives = grid => grid.hives?.map(h => (h._m ? { ...h, folk: folk
 // Al abrir una partida, las abejas y las hormigas del nido son las mismas que se guardaron.
 export function unfold(home, body) {
   if (!home.folk || home._m) return;
-  home.pool = home.folk.map(b => ({ ...body(), ...b })); delete home.folk;
+  home.pool = home.folk.map(b => being({ ...plain(body()), ...b })); delete home.folk;
 }
 export const packLoose = grid => (grid.looseTermites ?? []).concat((grid.bugs ?? []).filter(b => b.k === 'termite' && !b.a && !b.gone).map(b => ({ ...packOne(b), x: b.x, y: b.y, end: b.end })));
 function unpackLoose(grid) {
-  for (const o of grid.looseTermites ?? []) (grid.bugs ??= []).push({ ...o, k: 'termite', a: null, s: 'court', z: 0, face: 1, ph: rnd() * 6 });
+  for (const o of grid.looseTermites ?? []) (grid.bugs ??= []).push(being({ ...o, k: 'termite', a: null, s: 'court', z: 0, face: 1, ph: rnd() * 6 }));
   grid.looseTermites = null;
 }
 
@@ -342,7 +343,7 @@ export function termiteSense(w, grid, b, near, tick, night) {
 }
 // Quien juega suelta una pareja recién salida del vuelo: buscan dónde cavar y fundan un termitero.
 export function releaseTermites(grid, x, y, tick) {
-  for (const [sex, dx] of [['F', 0.3], ['M', 0.8]]) (grid.bugs ??= []).push({ k: 'termite', role: 'alate', sex, a: null, s: 'court', x: x + dx, y: y + 0.55, z: 0, face: 1, ph: rnd() * 6, born: tick - TPD, agemax: lifeFor('alate') + TPD, free: 1, out: 1, end: tick + TPD * 2, path: [] });
+  for (const [sex, dx] of [['F', 0.3], ['M', 0.8]]) (grid.bugs ??= []).push(being({ k: 'termite', role: 'alate', sex, a: null, s: 'court', x: x + dx, y: y + 0.55, z: 0, face: 1, ph: rnd() * 6, born: tick - TPD, agemax: lifeFor('alate') + TPD, free: 1, out: 1, end: tick + TPD * 2, path: [] }));
 }
 export { kill };
 

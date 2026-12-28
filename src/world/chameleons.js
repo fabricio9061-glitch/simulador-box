@@ -10,14 +10,15 @@
 // · La hembra que acepta se pone rosada; preñada, casi negra con rayas naranjas, y corre a los machos a bufidos. Baja al suelo, cava un
 //   pozo, pone de 10 a 46 huevos y lo tapa. Las crías nacen sabiendo todo y se arreglan solas: casi ninguna llega a grande.
 // Decisiones del juego: un mes son dos días (el año tiene 24). De cada puesta se siguen solo las pocas crías que pasan los primeros días.
+import { being } from './being.js';
 import { hatch } from './hatching.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { BIOMES, FIRST_LAND } from './biomes.js';
 import { coldAt } from './frost.js';
-import { COLD, canopy, freezing, heatSay, pace, warmOf } from './cold-blood.js?v=570';
+import { COLD, canopy, freezing, heatSay, pace, warmOf } from './cold-blood.js?v=581';
 import { burst } from '../core/fx.js';
-import { YEAR, phaseOf } from '../core/calendar.js?v=570';
+import { YEAR, phaseOf } from '../core/calendar.js?v=581';
 import { fed } from './vitals.js';
 import { groundVia, lineDry } from './ground-path.js';
 import { goingHome, homeward, rateAt } from './habitat.js';
@@ -41,7 +42,7 @@ const CREEP = 0.011, CLIMB = 0.008, REACH = 1.4, CARRY = 2 * DAY, HATCH = 0.3 * 
 const BITE = { fly: 0.14, cricket: 0.3, hopper: 0.28, caterpillar: 0.26, butterfly: 0.22, spider: 0.18, beetle: 0.22, dragonfly: 0.26, bee: 0.12, ant: 0.05, termite: 0.06 };
 const NAME = { fly: 'una mosca', cricket: 'un grillo', hopper: 'un saltamontes', caterpillar: 'una oruga', butterfly: 'una mariposa', spider: 'una araña', beetle: 'un escarabajo', dragonfly: 'una libélula', bee: 'una abeja', ant: 'una hormiga', termite: 'una termita' };
 
-export const newChameleon = (sex, x, y, rng, extra = {}) => ({ k: 'chameleon', x, y, z: 0, s: 'still', t: 20, face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, sz: 0.9 + rng() * 0.2, at: -1, tone: 'calm', tx: x, ty: y, ...extra });
+export const newChameleon = (sex, x, y, rng, extra = {}) => (being({ k: 'chameleon', x, y, z: 0, s: 'still', t: 20, face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, sz: 0.9 + rng() * 0.2, at: -1, tone: 'calm', tx: x, ty: y, ...extra }));
 const tileOf = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) ? Y * grid.w + X : -1; };
 const others = (grid, o) => (grid.critters ?? []).filter(c => c !== o && c.k === 'chameleon' && !c.gone);
 const sunny = env => env.hour >= 6.6 && env.hour < 19;

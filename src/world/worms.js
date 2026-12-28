@@ -9,7 +9,8 @@
 // · Del encuentro guarda esperma por meses: sigue dejando capullos sin volver a juntarse (hasta ocho meses; en.wikipedia.org/wiki/Lumbricus_terrestris).
 // · La mitad de lo que come el topo de nariz estrellada son gusanos de este tipo.
 // Decisiones del juego: la vida entera va en unos doce días, y donde hay muchas juntas no se reproducen: la comida no alcanza.
-import { hourOf } from '../core/calendar.js?v=570';
+import { being } from './being.js';
+import { hourOf } from '../core/calendar.js?v=581';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die, mindOfC, scared } from './critter-mind.js';
@@ -38,8 +39,8 @@ export function moist(grid, x, y) {
 export const wormIn = b => b.s === 'under' || b.s === 'deep' || b.s === 'egg' || b.s === 'dig';   // no se la ve: está bajo tierra
 export const casts = b => (b.g ?? 0) > 0.5 && b.s !== 'egg' && b.s !== 'roam';
 
-export const newWorm = (x, y, tick, rng, extra = {}) => ({ k: 'worm', x, y, hx: x, hy: y, z: 0, s: 'under', g: 0, young: true, sz: 0.85 + rng() * 0.3, born: tick, dies: tick + (9 + rng() * 6) * DAY,
-  t: Math.floor(rng() * 200), ph: rng() * 6, face: rng() < 0.5 ? -1 : 1, ...extra });
+export const newWorm = (x, y, tick, rng, extra = {}) => (being({ k: 'worm', x, y, hx: x, hy: y, z: 0, s: 'under', g: 0, young: true, sz: 0.85 + rng() * 0.3, born: tick, dies: tick + (9 + rng() * 6) * DAY,
+  t: Math.floor(rng() * 200), ph: rng() * 6, face: rng() < 0.5 ? -1 : 1, ...extra }));
 export const wormMeal = b => 0.12 + 0.2 * (b.g ?? 0);
 
 // ---- quién está cerca (se arma una vez cada 20 ticks, para todas) ----

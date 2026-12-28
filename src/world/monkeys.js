@@ -5,14 +5,15 @@
 // sube a los árboles; a las crías y a los que están en el suelo los caza el águila. Cada hembra bien comida tiene una cría
 // por año, que viaja colgada del lomo de la madre hasta el año siguiente. Si hay poca comida,
 // los flacos pasan hambre. Si la tropa crece mucho, algunos jóvenes se van a formar otra en otro bosque.
+import { being, plain } from './being.js';
 import { rateAt, outOfPlace, goalOf, goingHome } from './habitat.js';
-import { SNAKES } from '../data/snake-kinds.js?v=570';
+import { SNAKES } from '../data/snake-kinds.js?v=581';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { plantOf, eatFallen, fallenNear } from './harvest.js';
 import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=570';
+import { PD, YEAR } from '../core/calendar.js?v=581';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
@@ -56,7 +57,7 @@ function fruitTree(grid, o, r, tick, any = false) {                      // any:
 }
 // El frutal del que se acuerda (aunque desde acá no lo vea), o -1. Si al llegar no hay nada, se le borra el recuerdo.
 function fruitRecall(grid, o, tick, any = false) {
-  const m = o.mem ? bestMemory({ ...o, mem: { ...o.mem, food: (o.mem.food ?? []).filter(f => f.k === 'frutos') } }, 'food', o.x, o.y, 30, tick) : null; if (!m) return -1;
+  const m = o.mem ? bestMemory({ ...plain(o), mem: { ...o.mem, food: (o.mem.food ?? []).filter(f => f.k === 'frutos') } }, 'food', o.x, o.y, 30, tick) : null; if (!m) return -1;
   for (const i of grid.plantList ?? []) { const p = plantOf(grid, i); if (p?.tree && softFruit(p) && monkeyTree(grid, i) && Math.hypot(i % grid.w - m.x, ((i / grid.w) | 0) - m.y) < 3 && !(o.noT === i && tick < o.noAt)) return any || !packed(grid, o, i) ? i : -1; }
   forget(o, 'food', m.x, m.y);                                            // talaron el frutal
   return -1;
@@ -231,7 +232,7 @@ export function forestSample(grid, rng, n = 400) {
 export const monkeyRoom = grid => { let n = 0; const { bio } = grid.map; for (let i = 0; i < bio.length; i += 7) if (isWood(bio[i]) && grid.tree[i]) n++; return clamp(Math.round(n * 7 / 70), 0, 40); };
 
 export function newMonkey(rng, troop, x, y, z, extra = {}) {
-  return { k: 'monkey', troop, x, y, z, s: 'tree', t: Math.floor(rng() * 100), face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, sex: rng() < 0.5 ? 'M' : 'F', tx: x, ty: y, tz: z, ...extra };
+  return being({ k: 'monkey', troop, x, y, z, s: 'tree', t: Math.floor(rng() * 100), face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, sex: rng() < 0.5 ? 'M' : 'F', tx: x, ty: y, tz: z, ...extra });
 }
 const troopOf = (cs, id) => (cs.troops ??= []).find(t => t.id === id);
 

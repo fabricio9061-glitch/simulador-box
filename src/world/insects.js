@@ -5,8 +5,9 @@
 // saltan si alguien se acerca y las gallinas se los comen. Los osos asaltan panales y los aldeanos sacan miel.
 // Los insectos son livianos (no son entidades), pero nacen de huevos que ponen sus padres (ver insect-life.js) y se
 // guardan con la partida, igual que flores, panales y hormigueros.
+import { being } from './being.js';
 import { hatchTiny, tinyStep, tinyText } from './tiny-birth.js';
-import { hourOf } from '../core/calendar.js?v=570';
+import { hourOf } from '../core/calendar.js?v=581';
 import { maggotStep, maggotLife, maggotText, inWaterBug, antTakes, looseGrub } from './maggots.js';
 import { beetleStep, beetleLife, beetleText, beetleScare, buriedBeetle, beetleAloft } from './beetles.js';
 import { webCatch, spiderStep, spiderSense, spiderLife, tearWebs, spiderInfo, inOpen } from './spiders.js';
@@ -36,7 +37,7 @@ import { atRock } from './bare-rock.js';
 import { FARM } from './farm.js';
 import { floatText } from '../core/fx.js';
 import { bugLifeStep, newBugLife } from './insect-life.js';
-import { hushBugs } from './lifeless.js?v=570';
+import { hushBugs } from './lifeless.js?v=581';
 import { flyStep, flyLife } from './flies.js';
 import { tiredRest } from './tired.js';
 import { bugChill, isNumb, coldTile, coldBug } from './bug-cold.js';
@@ -519,10 +520,10 @@ const GRAZERS = new Set(['gorilla', 'cow', 'elephant', 'sheep', 'goat', 'deer', 
 const sexOf = rng => rng() < 0.5 ? 'M' : 'F';
 const MAKE = {
   kinds: BUTTERFLIES.length,
-  hopper: (x, y, c, tick, rng) => ({ k: 'hopper', x, y, z: 0, s: 'sit', t: Math.floor(rng() * 100), face: rng() < 0.5 ? -1 : 1, sex: sexOf(rng), young: true, born: tick, dies: tick + (12 + rng() * 10) * TICKS_PER_DAY }),
-  cricket: (x, y, c, tick, rng) => ({ k: 'cricket', x, y, z: 0, s: 'sit', t: Math.floor(rng() * 200), face: rng() < 0.5 ? -1 : 1, sex: sexOf(rng), young: true, born: tick, dies: tick + (12 + rng() * 10) * TICKS_PER_DAY }),
-  caterpillar: (x, y, c, tick, rng) => ({ k: 'caterpillar', x, y, z: 0, s: 'crawl', t: 0, c: c ?? Math.floor(rng() * BUTTERFLIES.length), face: rng() < 0.5 ? -1 : 1, sex: sexOf(rng), born: tick, dies: tick + (2 + rng() * 2) * TICKS_PER_DAY, ph: rng() * 6 }),
-  butterfly: (x, y, c, tick, rng) => ({ k: 'butterfly', x, y, z: 0.12, s: 'sit', t: 40, f: -1, c: c ?? Math.floor(rng() * BUTTERFLIES.length), sex: sexOf(rng), born: tick, dies: tick + (3 + rng() * 2) * TICKS_PER_DAY, ph: rng() * 6 }),
+  hopper: (x, y, c, tick, rng) => (being({ k: 'hopper', x, y, z: 0, s: 'sit', t: Math.floor(rng() * 100), face: rng() < 0.5 ? -1 : 1, sex: sexOf(rng), young: true, born: tick, dies: tick + (12 + rng() * 10) * TICKS_PER_DAY })),
+  cricket: (x, y, c, tick, rng) => (being({ k: 'cricket', x, y, z: 0, s: 'sit', t: Math.floor(rng() * 200), face: rng() < 0.5 ? -1 : 1, sex: sexOf(rng), young: true, born: tick, dies: tick + (12 + rng() * 10) * TICKS_PER_DAY })),
+  caterpillar: (x, y, c, tick, rng) => (being({ k: 'caterpillar', x, y, z: 0, s: 'crawl', t: 0, c: c ?? Math.floor(rng() * BUTTERFLIES.length), face: rng() < 0.5 ? -1 : 1, sex: sexOf(rng), born: tick, dies: tick + (2 + rng() * 2) * TICKS_PER_DAY, ph: rng() * 6 })),
+  butterfly: (x, y, c, tick, rng) => (being({ k: 'butterfly', x, y, z: 0.12, s: 'sit', t: 40, f: -1, c: c ?? Math.floor(rng() * BUTTERFLIES.length), sex: sexOf(rng), born: tick, dies: tick + (3 + rng() * 2) * TICKS_PER_DAY, ph: rng() * 6 })),
 };
 // Lo que corre cada tick. Devuelve una noticia (enjambres, colonias que mueren) o null.
 // Va de a pedazos (core/slices.js): cada yield es un lugar donde puede esperar al cuadro que sigue. Lo que se deja entre dos seres tiene que servir igual si en el medio se dibuja.
@@ -704,11 +705,11 @@ function colonyDay(grid, rng, tick) {
 // Abejas que salen de cada panal: una por cada ~5 "miles" de la colonia (hasta 6), más las que defienden si lo atacan.
 // Las abejas y hormigas que entran al panal o al hormiguero no desaparecen: esperan adentro (pool) y la próxima que
 // sale es una de ellas, con su carácter y lo que recuerda. Si se murió de vieja adentro, sale su muerte.
-const BEE = h => ({ k: 'bee', sex: 'F', hv: h, s: 'in', t: Math.floor(Math.random() * 200), x: h.x, y: h.y, z: 0, ph: Math.random() * 6, extra: false });
-const ANT = a => ({ k: 'ant', sex: 'F', s: 'walk', a, p: Math.random(), dir: Math.random() < 0.5 ? 1 : -1, off: (Math.random() - 0.5) * 0.1, carry: false, x: a.x + 0.5, y: a.y + 0.5, z: 0 });
+const BEE = h => (being({ k: 'bee', sex: 'F', hv: h, s: 'in', t: Math.floor(Math.random() * 200), x: h.x, y: h.y, z: 0, ph: Math.random() * 6, extra: false }));
+const ANT = a => (being({ k: 'ant', sex: 'F', s: 'walk', a, p: Math.random(), dir: Math.random() < 0.5 ? 1 : -1, off: (Math.random() - 0.5) * 0.1, carry: false, x: a.x + 0.5, y: a.y + 0.5, z: 0 }));
 // (si viene de una partida guardada, son las mismas de antes: unfold)
-export const bindHive = (grid, h) => { unfold(h, () => ({ ...BEE(h) })); bindColony(grid, h, 'bees', 'bee', 'hv', BEE); };
-export const bindAnthill = (grid, a) => { unfold(a, () => ({ ...ANT(a) })); bindColony(grid, a, 'ants', 'ant', 'a', ANT); };
+export const bindHive = (grid, h) => { unfold(h, () => BEE(h)); bindColony(grid, h, 'bees', 'bee', 'hv', BEE); };
+export const bindAnthill = (grid, a) => { unfold(a, () => ANT(a)); bindColony(grid, a, 'ants', 'ant', 'a', ANT); };
 function keepBees(grid, bugs, tick) {
   const by = new Map();
   for (const b of bugs) if (b.k === 'bee' && !b.sw && !b.extra && !b.gone) { const l = by.get(b.hv) ?? []; l.push(b); by.set(b.hv, l); }

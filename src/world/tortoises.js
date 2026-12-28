@@ -11,20 +11,21 @@
 // · Después la hembra busca tierra pelada al sol, cava un pozo, entierra de 3 a 6 huevos y no vuelve. El
 //   calor de la tierra decide si nacen hembras o machos. Los zorros, los jabalíes y las serpientes desentierran nidos,
 //   sobre todo las primeras noches, cuando todavía se huelen.
+import { being } from './being.js';
 import { hatch } from './hatching.js';
-import { tipOver } from './turtle-hand.js?v=570';
+import { tipOver } from './turtle-hand.js?v=581';
 import { homeward, goingHome, dislike, rate, WORTH } from './habitat.js';
-import { SNAKES, isSnake } from '../data/snake-kinds.js?v=570';
+import { SNAKES, isSnake } from '../data/snake-kinds.js?v=581';
 import { restless, setOff, settle, leg, tallyMove } from '../ai/moving.js';
 import { smellsNest } from '../ai/jobs/dig-nest.js';
 import { pounceOn } from './bite.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=570';
+import { YEAR } from '../core/calendar.js?v=581';
 import { floatText, burst } from '../core/fx.js';
 import { B, isWood } from './biomes.js';
 import { fed } from './vitals.js';
 import { coldAt } from './frost.js';
-import { freezing, heatSay, isCold, offSnow, pace } from './cold-blood.js?v=570';
+import { freezing, heatSay, isCold, offSnow, pace } from './cold-blood.js?v=581';
 import { clamp, hunterName, nearestLand } from './critters.js';
 import { scared, attacked, die, notices, fleeScale, mindOfC } from './critter-mind.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
@@ -48,7 +49,7 @@ const HARMLESS = new Set(['lion', 'fox', 'wolf', ...SNAKES, 'bear']);           
 
 export function newTortoise(rng, x, y, sex, extra = {}) {
   const big = Math.round((sex === 'F' ? 0.92 + rng() * 0.22 : 0.78 + rng() * 0.2) * 100) / 100;   // la hembra es más grande
-  return { k: 'tortoise', x, y, z: 0, s: 'walk', t: Math.floor(rng() * 60), face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, sex, tx: x, ty: y, hx: x, hy: y, warm: 0.5, big, sz: big, ...extra };
+  return being({ k: 'tortoise', x, y, z: 0, s: 'walk', t: Math.floor(rng() * 60), face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, sex, tx: x, ty: y, hx: x, hy: y, warm: 0.5, big, sz: big, ...extra });
 }
 const tile = (grid, x, y) => { const tx = Math.floor(x), ty = Math.floor(y); return grid.inside(tx, ty) ? ty * grid.w + tx : -1; };
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
