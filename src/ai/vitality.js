@@ -36,7 +36,7 @@ import { alarmFresh, mindOf } from './mind.js';
 import { rollOf } from '../core/roll.js';
 import { mindOfC, dozing } from '../world/critter-mind.js';
 import { kindred } from '../data/cerdoli.js';
-import { sickScoresC, restThought } from '../world/sick-ways.js';
+import { sickScoresC, restThought, illHeal } from '../world/sick-ways.js';
 
 export const STEP = 20;                                   // cada cuánto se actualiza (ticks)
 const DT = STEP / TICKS_PER_DAY;                          // en días
@@ -139,9 +139,6 @@ export function hungerMul(w, e) {
 }
 // Los viejos se cansan antes (systems/needs.js) y se curan más despacio.
 export const tireMul = (w, e) => 1 + 0.5 * senescence(w, e);
-// Enfermo se cura más despacio; con la peste no se cura nada hasta que el cuerpo le gana (también los chicos: world/vitals.js).
-const illHeal = v => !v?.ill ? 1 : v.ill.k === 'peste' && v.ill.won !== 1 ? 0 : 0.3;
-export const healMulC = c => illHeal(c.vt);
 export const healMul = (w, e) => (1 - 0.5 * senescence(w, e)) * illHeal(w.get(e, 'Vital')) * times(luckOf(w, e), 1.7, 0.6);
 // Estrés de ahora (0..1): los nerviosos de por sí más; para la vigilancia y la huida.
 export const stressOf = (w, e) => w.get(e, 'Vital')?.stress ?? 0;

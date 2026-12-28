@@ -2,6 +2,7 @@
 // animal (su tarea, su estado, lo que le llamó la atención) en lo que el cuerpo intenta hacer.
 // Sin borde negro: el contorno es un tono oscuro del propio pelaje; sin rayas: el jaguar lleva rosetas sueltas, al azar,
 // distintas en cada uno.
+import { jaguarAct, jaguarMotion, jaguarPoses, foePoints, nowTick } from './jaguar-acts.js?v=559';
 import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=559';
 import { motion, bake, now, blink, clamp } from './rig-kit.js?v=559';
 import { babyScaled } from './young.js?v=559';
@@ -75,7 +76,7 @@ export function lookOf(s, t, mode, nerv = 0.5) {
 const J_TAIL = { rest: [2.75, 2.15, 1.85, 1.65, 1.45, 1.0, 0.5], run: [2.95, 2.85, 2.8, 2.9, 3.3, 3.8, 4.2], stalk: [2.95, 2.9, 2.85, 2.8, 2.7, 2.5, 2.2],
   lie: [2.6, 2.9, 3.05, 3.15, 3.4, 3.8, 4.3], hang: [2.4, DOWN, DOWN, DOWN, DOWN, 1.4, 1.2], trunk: [3.0, 3.1, 3.2, 3.2, 3.15, 3.0, 2.8], sleep: [2.5, 2.2, 1.6, 0.9, 0.3, 0.1, 0.0] };
 const J_COL = { base: '#dca040', back: '#cc8c34', belly: '#f3e4c0', bellyAt: 0.62, spot: '#4a2e1c', far: '#a87434', near: '#dca040', paw: '#f0dcb0', farPaw: '#8e6636',
-  muzzle: '#f6ead0', dark: '#3d2618', rim: '#5b3a18', ring: '#b8782e' };
+  muzzle: '#f6ead0', dark: '#3d2618', rim: '#5b3a18', claw: '#fbf6e8', ring: '#b8782e' };
 function jagSpots(seed) {                                                // rosetas sueltas, al azar, propias de cada uno
   let r = Math.floor(seed * 1e6) || 7;
   const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
@@ -86,14 +87,15 @@ function jagSpots(seed) {                                                // rose
 function jagHead(B, P, x, y, a) {
   const c = P.col, g = B.gape, back = B.mode === 'run' || B.mode === 'leap' || B.mode === 'stalk', at = (u, v) => { const [p, q] = rot(a * 0.5, u, v); return [Math.round(x + p - 0.5), Math.round(y + q - 0.5)]; };
   const [ex, ey] = rot(a * 0.4, -1.6, -2.1);
-  voval(x + ex + 2.6, y + ey - 0.3, 1.1, 1.1, c.far);                    // la oreja del otro lado
+  if (!B.flat) voval(x + ex + 2.6, y + ey - 0.3, 1.1, 1.1, c.far);       // la oreja del otro lado
   if (g > 0.15) snout(x + 0.5, y + 1.4, a + g * 0.75, 2.8, 2, 1.6, c.belly, -0.3);
   voval(x, y, 3.2, 2.8, { base: c.base, back: c.base, belly: c.belly, bellyAt: 0.45 }, { seam: true });
   const tip = snout(x + 1.3, y + 0.6, a - g * 0.3, 2.6, 3.2, 2.6, c.muzzle);   // hocico corto y ancho
   const [nx, ny] = rot(a, 0.8, -0.9); px(Math.round(tip[0] + nx - 0.5), Math.round(tip[1] + ny - 0.5), '#8a4a42');
   if (g > 0.15) { const m = rot(a + g * 0.2, 2.8, 1.2); px(Math.round(x + m[0]), Math.round(y + m[1]), '#7a2a24'); px(Math.round(x + m[0] + 1), Math.round(y + m[1] - 1), '#f4f1ea'); }
   for (const [u, v] of [[-1.6, -0.4], [-0.2, -1.8], [-2, 1.2], [0.2, 1.4]]) px(...at(u, v), c.dark);   // pintitas de la cara
-  voval(x + ex - (back ? 0.8 : 0), y + ey, 1.3, 1.3, c.back); px(Math.round(x + ex - (back ? 0.8 : 0) - 0.4), Math.round(y + ey - 0.2), c.dark);   // orejas redondas
+  if (B.flat) voval(x + ex - 1.2, y + ey + 0.9, 1.5, 0.8, c.back);         // aplastadas contra la nuca: enojado
+  else voval(x + ex - (back ? 0.8 : 0), y + ey, 1.3, 1.3, c.back), px(Math.round(x + ex - (back ? 0.8 : 0) - 0.4), Math.round(y + ey - 0.2), c.dark);   // orejas redondas
   const [ix, iy] = at(1.5, -0.4);
   if (B.shut) R(ix - 1, iy, 2, 1, c.dark); else { px(ix - 1, iy, '#f0d050'); px(ix, iy, '#1d1712'); }
 }
@@ -134,6 +136,7 @@ const JAG = {
   },
   head: jagHead,
 };
+Object.assign(JAG.pose, jaguarPoses(J_TAIL));
 export function jaguarBody(c, s, t, o) {
   const k = c.young ? 0.55 : 1, P0 = c.young ? babyScaled(JAG, k, 'jag') : JAG;   // el cachorro: cabezón, patón y corto
   if (!s.body || s.k !== k) { s.body = newBody(P0); s.k = k; s.spots = jagSpots(s.q); }
@@ -159,18 +162,20 @@ export function jaguarBody(c, s, t, o) {
   else if (st === 'pounce') mode = z > 0.12 || s.vz > 0.2 ? 'leap' : 'run';
   else if (st === 'stalk' || st === 'drag') mode = 'stalk';             // (arrastrando la presa: agachado, tirando)
   else if (moving) mode = s.v > 2.2 ? 'run' : 'walk';
-  const spo = up || cp ? null : c.spo;                                   // por la comida (ai/spoils.js): se planta y gruñe, tira zarpazos, o espera echado
-  if (spo) mode = spo.st === 'wait' ? 'lie' : spo.hit ? 'rear' : moving && spo.st === 'come' ? 'stalk' : 'alert';
+  const T = nowTick(o), spo = up || cp ? null : c.spo;                                   // por la comida (ai/spoils.js): se planta y gruñe, tira zarpazos, o espera echado
+  if (spo?.st === 'wait') mode = 'lie';
+  const act = up || cp || c.young ? null : jaguarAct(c, s.v, T), L = act && jaguarMotion(act[0], act[1], P, k, foePoints(spo, o), t, s.q, spo?.reel === spo?.hitAt);
   if (s.mood === 'freeze' || s.mood === 'hes' || (s.att && mode === 'stand')) mode = mode === 'stand' || mode === 'walk' ? 'alert' : mode;
   if (s.mood === 'sniff' && mode === 'stand') mode = 'eat';
   if (s.mood === 'air' && (mode === 'stand' || mode === 'walk')) mode = 'alert';   // oliendo el viento: la cabeza en alto
   if (c.trk && mode === 'walk' && P.pose.track) mode = 'track';
+  if (L) mode = act[0];
   const face = c.face ?? 1;
   if (s.face !== face) { s.face = face; B.legs.forEach((L, i) => { L.plant = B.trk + P.legs[i].x; L.air = false; }); }
   s.tl2 = (s.tl2 ?? 0) + (want - (s.tl2 ?? 0)) * Math.min(1, s.dt * (cp === 'jump' || cp === 'leap' ? 13 : 8));   // el cuerpo gira de a poco, no de golpe
   const tilt = Math.abs(s.tl2) < 0.03 ? 0 : Math.round(s.tl2 * 40) / 40;
   let gape = 0, tear = 0;
-  if (spo && spo.st !== 'wait') { gape = Math.sin(t * 6 + s.q * 5) > -0.4 ? 0.9 : 0.4; tear = spo.hit ? 1 : 0; }
+  if (L) { gape = L.gape; if (L.lash) B.swish = L.lash; }
   else if (up && st === 'eat' && !cp) { tear = Math.max(0, Math.sin(t * 4 + s.q * 5)); gape = tear > 0.4 ? 0.5 : 0.1; }
   else if (mode === 'leap' && st === 'pounce') gape = 1;
   else if (mode === 'rear') tear = Math.sin(t * 6 + s.q * 5) > 0 ? 1 : 0;
@@ -178,13 +183,16 @@ export function jaguarBody(c, s, t, o) {
   else if (mode === 'lie' && now(s, 'yawn', t, 14, 34, 1.4) >= 0) gape = 1;
   if ((mode === 'stand' || mode === 'walk' || mode === 'branch') && t >= (s.swishAt ?? 0)) { B.swish = (Math.random() - 0.5) * 1.4; s.swishAt = t + 1.5 + Math.random() * 4; }
   if (mode === 'stalk' && Math.sin(t * 9 + s.q * 5) > 0.5) B.swish = 0.5;   // la punta de la cola tiembla
-  const look = s.att?.behind ? [-1, -1, -0.3] : lookOf(s, t, mode === 'branch' && st !== 'eat' ? 'lie' : mode);
-  stepBody(B, P, { mode, step, v: v / k, back: cp === 'back' || cp === 'off', run: mode === 'run', slope: up || (cp && cp !== 'go') ? 0 : o?.slope ?? 0, look: look.map(v => v * k), gape, tear, tilt, perch: up }, s.dt);
+  const look = L ? [0, 0, 0] : s.att?.behind ? [-1, -1, -0.3] : lookOf(s, t, mode === 'branch' && st !== 'eat' ? 'lie' : mode);
+  if (spo?.reel != null && T >= spo.reel && T - spo.reel < 4) { look[0] -= 2.2; look[1] -= 1.1; look[2] -= 0.35; }   // le dieron vuelta la cara
+  B.flat = !!L?.flat; B.strike = L?.strike ?? null;
+  stepBody(B, P, { mode, step, v: v / k, back: cp === 'back' || cp === 'off', run: mode === 'run', slope: up || (cp && cp !== 'go') ? 0 : o?.slope ?? 0, look: look.map(v => v * k), gape, tear, tilt, perch: up, z: L?.z ?? 0, reach: L?.reach, pose: L?.pose }, s.dt);
   B.shut = mode === 'sleep' || mode === 'nap' || blink(s, t, 2, 6);
-  const W = 50, H = mode === 'rear' ? 40 : 34, ox = 25, oy = mode === 'rear' ? 38 : up || cp ? 19 : 32;   // en el árbol, lugar para la cola que cuelga
+  if (L?.tall) s.tallU = t + 0.8;
+  const high = mode === 'rear' || (s.tallU ?? 0) > t && !up && !cp, W = L ? 66 : 50, H = high ? 42 : 34, ox = L ? 30 : 25, oy = high ? 40 : up || cp ? 19 : 32;   // en el árbol, lugar para la cola que cuelga
   const key = bodyKey(B) + (B.shut ? 1 : 0) + mode;
   const img = bake(s, key, W, H, () => {
-    paintBody(B, P, ox, oy, { over: () => { jagMarks(B, P); if (mode === 'eat') prey(B, ox, oy); } });
+    paintBody(B, P, ox, oy, { over: () => { jagMarks(B, P); if (mode === 'eat' || mode === 'skull' && c.meal == null) prey(B, ox, oy); } });
   }, J_COL.rim);
   return { img, ax: ox, ay: oy, tilt };
 }

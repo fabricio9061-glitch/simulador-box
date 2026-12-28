@@ -2,6 +2,8 @@
 import { SIDES, PLACES, PEOPLE, MOST, ALL, canFight } from '../world/arena.js?v=559';
 import { TOOLS, ROLES } from './tools.js?v=559';
 import { unitName, ownName } from './arena-hud.js?v=559';
+import { PEN } from './card.js?v=559';
+import { NAME, tidyName } from '../world/own-name.js?v=559';
 
 const KEEP = 'simuladorbox.pelea', HAS = new Set([...PEOPLE.map(p => p.id), ...TOOLS.filter(canFight).map(t => t.spawn ?? t.bug)]);
 const STAR = HAS.has('gorilla') ? ['100 hombres contra un gorila', [['man', 100]], [['gorilla', 1]]] : ['100 hombres contra un oso', [['man', 100]], [['bear', 1]]];
@@ -11,10 +13,7 @@ const READY = [STAR, ['12 lobos contra un oso', [['wolf', 12]], [['bear', 1]]], 
 const units = () => [{ role: 'people', label: 'Gente', ids: PEOPLE.map(p => p.id) }, ...ROLES.filter(r => r.id !== 'all').map(r => ({ role: r.id, label: r.id === 'tame' ? 'Ganado' : r.label, ids: TOOLS.filter(t => t.role === r.id && canFight(t)).map(t => t.spawn ?? t.bug) }))].filter(g => g.ids.length);
 const isFolk = id => PEOPLE.some(p => p.id === id), total = L => L.reduce((s, [, n]) => s + n, 0);
 const clean = L => (Array.isArray(L) ? L : []).filter(q => HAS.has(q?.[0]) && q[1] > 0).map(([id, n, own]) => { const names = tidyNames(own); return [id, Math.min(MOST, Math.round(n)), ...(names.length ? [names] : [])]; });
-// El nombre que se le pone a cada uno. Sin los signos que en la página significan otra cosa, así se puede escribir en cualquier lado.
-const NAME = 20, tidyName = v => String(v ?? '').replace(/[<>&"]/g, '').replace(/\s+/g, ' ').trim().slice(0, NAME);
 function tidyNames(own) { const l = Array.from(Array.isArray(own) ? own.slice(0, MOST) : [], tidyName); while (l.length && !l.at(-1)) l.pop(); return l; }
-const PEN = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M13 7l4 4"/></svg>';
 // Un bando que no juega es null: así, al sacar uno del medio, los demás no cambian de color. Siempre quedan dos por lo menos.
 function tidy(sides) { const out = SIDES.map((_, s) => sides[s] ? clean(sides[s]) : null); for (let s = 0; out.filter(Boolean).length < 2; s++) out[s] ??= []; while (!out.at(-1)) out.pop(); return out; }
 export function lastSetup() {

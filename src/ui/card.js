@@ -94,7 +94,8 @@ export const firstLine = html => plain(html).split(/(?<=[.!?:]) /)[0].replace(/[
 // En el celular arranca plegada para no tapar el mapa (retrato, qué hace y los cuadros chicos) y se abre con «Más» (se recuerda).
 let more = false;
 try { more = localStorage.getItem('simuladorbox.panelOpen') === '1'; } catch {}
-export function setPanel(el, { img, title, sub, top, tags, act, tiles, secs, body, dead = false, face = false }) {
+export const PEN = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M13 7l4 4"/></svg>';
+export function setPanel(el, { img, title, pen, sub, top, tags, act, tiles, secs, body, dead = false, face = false }) {
   const T = (tiles ?? []).filter(Boolean), S = (secs ?? []).filter(Boolean);
   if (body) S.push(['que', 'Qué es', firstLine(body), points(body)]);
   const any = T.length || S.length, labels = chaseTag() + [tags].flat().filter(Boolean).join('');
@@ -102,7 +103,7 @@ export function setPanel(el, { img, title, sub, top, tags, act, tiles, secs, bod
   el.classList.toggle('open', more); el.classList.toggle('has-more', !!any);
   const html = '<button class="pclose" data-close aria-label="Cerrar ficha" title="Cerrar (Esc)">×</button>'
     + (any ? `<button class="pmore" data-more aria-expanded="${more}">${more ? 'Menos ▴' : 'Más ▾'}</button>` : '')
-    + `<div class="ph">${img ? `<img class="pic${face ? ' face' : ''}${dead ? ' dead' : ''}" src="${img}" alt="">` : ''}<div class="pt"><h2>${title}</h2>${sub ? `<p class="psub">${sub.replace(/ (?=\d)|(?<=\d) /g, '&nbsp;')}</p>` : ''}</div></div>`
+    + `<div class="ph">${img ? `<img class="pic${face ? ' face' : ''}${dead ? ' dead' : ''}" src="${img}" alt="">` : ''}<div class="pt"><h2>${title}${pen ? `<button class="pen" data-rename aria-label="${pen}" title="${pen}">${PEN}</button>` : ''}</h2>${sub ? `<p class="psub">${sub.replace(/ (?=\d)|(?<=\d) /g, '&nbsp;')}</p>` : ''}</div></div>`
     + (top ?? '') + (labels ? `<div class="tags">${labels}</div>` : '') + (act ? `<p class="act">${act}</p>` : '')
     + (T.length ? `<div class="mini nrow">${T.slice(0, 4).map(t => cell(t, false)).join('')}</div>` : '')
     + (any ? `<div class="pd">${T.length ? tileGrid(T) : ''}${S.map(section).join('')}</div>` : '');

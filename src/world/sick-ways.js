@@ -1,4 +1,4 @@
-// Cómo pasa la peste cada animal (v557): qué deja de hacer, dónde se echa y qué dice su ficha. El contagio y el curso están en plague.js.
+// Cómo pasa la peste cada animal (v560): qué deja de hacer, dónde se echa y qué dice su ficha. El contagio y el curso están en plague.js.
 // Copiado de los de verdad: el enfermo come menos, se mueve poco, no juega ni se acicala y tiembla de fiebre (es una defensa, no solo debilidad).
 // La gallina se queda encogida, con las plumas infladas, la cabeza metida en el pecho y los ojos cerrados, y no se baña en tierra
 // (Universidad de Maryland). El de manada queda rezagado; el roedor y el zorro se hacen una bola (PMC8292637). El elefante sigue con su
@@ -29,6 +29,8 @@ export function restPlace(w, e, id) {
   return { way, shade, near: near * (1.4 - (mindOf(w, e)?.social ?? 0.5) * 0.8), home: own ? [own.x, own.y] : null };   // al sociable le cuesta más apartarse
 }
 
+// Enfermo se cura más despacio; con la peste no se cura nada hasta que el cuerpo le gana (systems/needs.js y world/vitals.js).
+export const illHeal = v => !v?.ill ? 1 : v.ill.k === 'peste' && v.ill.won !== 1 ? 0 : 0.3;
 const pest = v => v?.ill?.k === 'peste' ? v.ill : null;
 // Las ganas que se apagan. El valiente disimula más tiempo; el que se está curando las recupera de a poco.
 const LIVELY = ['Play', 'Crow', 'DustBath', 'Tidbit', 'Hoard', 'Lick', 'Loaf', 'Binky', 'Groom', 'ApeGroom', 'HeadRub', 'Rub', 'TailPlay', 'WaterPlay', 'Roar', 'Patrol', 'ChestBeat', 'Contest', 'Rut', 'RutPit', 'Spraint',

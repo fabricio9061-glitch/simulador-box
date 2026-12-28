@@ -250,7 +250,7 @@ import { sowSunflowers } from './world/sunflowers.js';
 import { deathSystem } from './systems/death.js?v=559';
 import { SIDES, startArena, arenaSystem, arenaTerrain, clearField, fighterOf } from './world/arena.js?v=559';
 import { buildArenaHud, fighterCard } from './ui/arena-hud.js?v=559';
-import { drawSides, drawNames, hasNames } from './render/arena.js?v=559';
+import { drawSides, drawNames, namesNow } from './render/arena.js?v=559';
 import { TILE } from './render/terrain-render.js?v=559';
 import { farTrees, farTodo, bushSum } from './render/plants-far.js?v=559';
 import { pointed, tellOwner, COVER } from './render/pointed.js?v=559';
@@ -277,9 +277,10 @@ import { glided, worldTime } from './render/from-above.js?v=559';
 import { TOOLS, art as toolArt, buildPanel, buildRadial } from './ui/tools.js?v=559';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
 import { serialize, deserialize, toText } from './core/save.js?v=559';
 import * as worlds from './core/worlds.js?v=559';
+import { NAME, renamePerson, ownNames } from './world/own-name.js?v=559';
 import { settings, setSetting } from './core/settings.js?v=559';
 import { buildMeter } from './ui/meter.js?v=559';
-import { setLang, tr, properNames } from './core/lang.js?v=559';
+import { setLang, tr, properNames, givenNames } from './core/lang.js?v=559';
 import { createSound } from './audio/life.js?v=559';
 import { buildMenu } from './ui/menu.js?v=559';
 import { check as checkFeats } from './world/feats.js?v=559';
@@ -1272,9 +1273,11 @@ function* worldParts(ctx, cam, vw, vh, now) {
   yield* critterParts(ctx, grid, cam, vw, vh, now, clock.darkness(), 'air', thing); meter.part('animales chicos');      // patos en vuelo, búhos y murciélagos
   if (thing?.k === 'nest' && cam.z >= HD_Z) drawNestPick(ctx, grid, cam, thing);
 }
+let hadNames = false;                                                      // si el cuadro anterior tenía nombres: hay que borrarlos
+const clothOf = e => factionOf(villageById(village, world.get(e, 'Home')?.village ?? 0)).color;
 // Lo que va por el aire, el clima, la noche y los carteles: se hace en todos los cuadros. done: además hay un dibujo nuevo abajo.
 function paintOver(ctx, vw, vh, now, fx, done) {
-  const seen = camKey(), named = settings.signs && hasNames(grid), whole = done || named || topKey !== seen; topKey = seen;   // los carteles se rehacen también si se movió la cámara, y los nombres de una pelea siguen a cada uno
+  const seen = camKey(), named = settings.names ? namesNow(world, grid, cam, vw, vh, clock.alpha, clothOf) : [], whole = done || named.length > 0 || hadNames || topKey !== seen; topKey = seen; hadNames = named.length > 0;   // los carteles se rehacen también si se movió la cámara, y los nombres puestos siguen a cada uno
   const top = fx || gpuOn ? topCtx : ctx;                             // encima de todo, los carteles
   drawPetals(ctx, grid, cam, vw, vh, now, grid.wind ?? windAt(grid, clock.tick));
   drawParticles(ctx, cam, now); meter.part('otros');
@@ -1312,7 +1315,7 @@ function paintOver(ctx, vw, vh, now, fx, done) {
     drawHeatBadge(top, at && grid.inside(at[0], at[1]) ? degreesAt(grid, at[0], at[1], clock.hour) : null, tb?.width ? tb.right : vw - 12, tb?.height ? tb.bottom + 8 : 60);
   }
   drawTownLabels(top, vw, vh);
-  if (named) drawNames(top, world, grid, cam, vw, vh, clock.alpha, f => (f.c ? thing?.o === f.c : selected === f.e));   // los nombres que puso quien juega en una pelea
+  if (named.length) drawNames(top, named, f => (f.c ? thing?.o === f.c : selected === f.e));   // los nombres que puso quien juega
   drawBalance(top, grid, cam, TILE, vw, vh, now, clock.alpha, landCanvas, k => TOOLS.find(t => (t.spawn ?? t.bug) === (k === 'pfish' ? 'fish' : k))?.color);   // la balanza: la onda de luz y los que se deshacen
   if (topCtx === top) restTop();
   meter.part('carteles'); meter.part('(de eso, poses nuevas)', poseLoad().spent); if (gpuOn) meter.part('(y copiar dibujos a la placa)', gpu.sent);
@@ -1363,7 +1366,7 @@ function portraitOf(e) {
 function kin(o, cls = '') {
   if (o == null || !world.has(o, 'Person')) return '';
   const alive = world.has(o, 'Health');
-  return `<button class="kin ${cls}${alive ? '' : ' gone'}" ${alive ? `data-id="${o}"` : 'disabled'}><img src="${portraitOf(o)}" alt="">${nameOf(world, o)}${alive ? '' : ' †'}</button>`;
+  return `<button class="kin ${cls}${alive ? '' : ' gone'}" ${alive ? `data-id="${o}"` : 'disabled'}><img src="${portraitOf(o)}" alt=""><span data-nolang>${nameOf(world, o)}${alive ? '' : ' †'}</span></button>`;
 }
 // Quiénes están adentro de un edificio ahora (world/indoors.js): se los toca desde acá, porque en el mapa no se los ve. skip: los que la ficha ya nombra.
 function insideSec(h, skip = []) {
@@ -1499,7 +1502,7 @@ function personPanel(el, e) {
   const foods = foodMenu([], brain?.taste, {}, k => cap(ITEM_NAMES[k] ?? k), k => !!ITEM_NAMES[k]);
   const gear = [world.has(e, 'Coat') ? 'Lleva un abrigo hecho con cuero, plumas o lana de los animales' : '', world.has(e, 'Spear') ? `Tiene una lanza de caza (${world.get(e, 'Spear').uses} usos)` : '', basketText(world, e), ...gearText(world, e), hoeText(world, e), toolText(world, e)].filter(Boolean).join('. ');
   setPanel(el, {
-    face: true, top: voiceTop({ e }), img: portraitOf(e), title: displayName(world, e), sub: `${who} · ${days(a.ticks)} días · generación ${fam.generation}`, tags,
+    face: true, top: voiceTop({ e }), img: portraitOf(e), title: `<span data-nolang>${displayName(world, e)}</span>`, pen: 'Cambiarle el nombre', sub: `${who} · ${days(a.ticks)} días · generación ${fam.generation}`, tags,
     act: `${taskName(world, e) ? `<b>${taskName(world, e)}</b> · ` : ''}${brain.label}`,
     tiles: livingTiles([LIFE.hp(h.hp / h.max, ga), LIFE.food(n.hunger, ga), LIFE.nrg(n.energy, ga, brain.asleep), LIFE.water(n.thirst ?? 1, ga),
       ['clean', 'Higiene', n.clean ?? 1, '#8ad0c8', v => v >= 0.7 ? ga('Limpio', 'Limpia') : v >= 0.45 ? 'Con polvo' : ga('Sucio', 'Sucia')],
@@ -1658,7 +1661,7 @@ function showChaser() {
   if (who == null || who === mover()) { el.hidden = true; return; }
   const o = typeof who === 'object' ? { c: who } : { e: who }, b = el.querySelector('b');
   const own = fighterOf(grid, o.e, o.c)?.name, name = own ?? (o.e != null && world.has(o.e, 'Boat') ? BOATS[world.get(o.e, 'Boat').kind].name : whoIs(o));
-  b.toggleAttribute('data-nolang', !!own);                               // el nombre que puso quien juega no se traduce
+  b.toggleAttribute('data-nolang', !!own || !!world.get(o.e, 'Person')?.own);   // el nombre que puso quien juega no se traduce
   if (b._t !== name) b.textContent = b._t = name;
   el.hidden = false;
 }
@@ -1718,7 +1721,23 @@ function drawVoices(ctx, vw, vh, now) {
   }
   if (L.length || spots.length) drawWhispers(ctx, cam, TILE, vw, vh, now, L, spots);
 }
+// Cambiarle el nombre a una persona, desde el lápiz de su ficha. Mientras se escribe, la ficha no se vuelve a dibujar: si no, se perdería el cursor.
+let naming = null;                                                         // { e, input }; sin input, recién apretó el lápiz
+function endNaming(keep = true) {
+  const N = naming; naming = null; if (!N) return;
+  if (keep && N.input && world.has(N.e, 'Health') && renamePerson(world, N.e, N.input.value)) givenNames([world.get(N.e, 'Person').name]);
+  $('panel')._html = null; showPanel();
+}
+function startNaming() {
+  const h = $('panel').querySelector('.pt h2'); if (selected == null || !h) return;
+  const input = Object.assign(document.createElement('input'), { value: world.get(selected, 'Person').name, maxLength: NAME, autocomplete: 'off', spellcheck: false, enterKeyHint: 'done', className: 'rename' });
+  input.setAttribute('aria-label', 'Nombre'); input.setAttribute('data-nolang', '');
+  naming = { e: selected, input }; h.replaceChildren(input); input.focus(); input.select();
+  input.onkeydown = ev => { ev.stopPropagation(); if (ev.isComposing) return; if (ev.key === 'Enter') endNaming(); else if (ev.key === 'Escape') endNaming(false); };
+  input.onblur = () => { if (naming?.input === input) endNaming(); };
+}
 function showPanel() {
+  if (naming) { if (naming.e === selected && world.has(selected, 'Health')) return; endNaming(); return; }
   const el = $('panel'), who = mover();
   showChaser();
   setChase(who == null ? null : who === chase.who);
@@ -2856,6 +2875,8 @@ function focusVillage(to = null) {                                  // to: a esa
 }
 $('panel').addEventListener('pointerdown', ev => {                 // elegir a un pariente desde el árbol familiar
   if (ev.target.closest('[data-close]')) { selected = null; thing = null; showPanel(); return; }
+  if (ev.target.closest('[data-rename]')) { naming ??= { e: selected }; return; }   // la ficha se queda quieta hasta que suelte: el toque cuenta al soltar
+  if (naming?.input?.contains(ev.target)) return;
   if (ev.target.closest('[data-chase]')) { if (chase.who === mover()) unfollow(); else follow(); return; }
   const idea = ev.target.closest('[data-whisper]')?.dataset.whisper;     // la idea que le susurra (world/whisper.js)
   if (idea) {
@@ -2868,6 +2889,8 @@ $('panel').addEventListener('pointerdown', ev => {                 // elegir a u
   const q = ev.target.closest('[data-being]'), id = +q?.dataset.being;   // una criatura chica de un nido
   if (q) { const c = grid.critters.find(o => o.e === id && !o.gone), g = !c && grid.bugs.find(o => o.e === id && !o.gone); if (c || g) { selected = null; thing = { k: c ? 'critter' : 'bug', o: c || g }; forgetTip(); showPanel(); chosen(); } }
 });
+$('panel').addEventListener('click', ev => { if (ev.target.closest('[data-rename]')) startNaming(); });
+for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { if (naming && !naming.input) setTimeout(() => { if (naming && !naming.input) naming = null; }, 60); });
 document.querySelectorAll('.glass, .toolbar, .side, .summon').forEach(el => el.addEventListener('pointerdown', e => e.stopPropagation()));   // los paneles no pintan el mapa
 
 // Atajos de teclado: espacio pausa, 1-3 velocidades, F ver todo, G seguir al elegido, V ir a la aldea siguiente, Esc deseleccionar.
@@ -2887,6 +2910,7 @@ window.addEventListener('keydown', e => {
   else if ((e.key === 't' || e.key === 'T') && !e.ctrlKey && !e.metaKey) toggleHeat();
   else if (e.key === 'p' || e.key === 'P') togglePlans();
   else if ((e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey) toggleSigns();
+  else if ((e.key === 'n' || e.key === 'N') && !e.ctrlKey && !e.metaKey) toggleNames();
   else if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey) toggleRealms();
   else if ((e.key === 'j' || e.key === 'J') && !e.ctrlKey && !e.metaKey) toggleAnnals();
   else if (e.key === 'l' || e.key === 'L') toggleShaders();
@@ -2952,6 +2976,7 @@ const tools = buildPanel($('toolbar'), {
     { id: 'smell', label: 'Olores', icon: 'nose', tip: 'Muestra los olores como una bruma que el viento corre: rojo cazadores, verde los que comen plantas, azul la gente, violeta carroña, ámbar marcas de territorio, amarillo nidos y hormigueros, rosa hembras en celo, gris humo (O)', on: () => showScent, onClick: () => toggleScent() },
     { id: 'heat', label: 'Calor', icon: 'heat', tip: 'Pinta el mapa por temperatura, de azul (helado) a rojo (mucho calor). Es la misma que sienten los animales, y cambia con la hora, la lluvia y la sombra (T)', on: () => showHeat, onClick: () => toggleHeat() },
     { id: 'signs', label: 'Carteles', icon: 'signs', tip: 'Muestra o esconde todo lo que se dibuja alrededor del animal elegido: los carteles de lo que recuerda, y hasta dónde ve, oye y huele. Su ficha sigue igual (C)', on: () => settings.signs, onClick: () => toggleSigns() },
+    { id: 'names', label: 'Nombres', icon: 'names', tip: 'Muestra o esconde los nombres que pusiste, arriba de cada uno: los de una pelea y los de los aldeanos a los que les cambiaste el nombre con el lápiz de su ficha (N)', on: () => settings.names, onClick: () => toggleNames() },
     { id: 'shaders', label: 'Shaders', icon: 'shine', tip: 'Prende o apaga los shaders: sol y sombras, agua que brilla, bruma y noche con luces (L)', on: () => shadersOn, onClick: () => toggleShaders() },
     { id: 'min', label: 'Sin menús', icon: 'minimal', tip: 'Esconde toda la interfaz (H)', onClick: () => toggleMinimal() },
     { id: 'home', label: 'Aldeas', cat: 'civ', icon: 'home', stay: true, tip: 'Lleva la cámara a una aldea. Cada toque pasa a la siguiente (V)', onClick: () => focusVillage() },
@@ -3055,7 +3080,7 @@ function loadGame(data, quiet = false) {
     params.id ??= worlds.newId(); params.name ||= worlds.nameFor(params.seed);
     map = s.map; classify(map, params.sea);
     grid = new Grid(map); s.applyGrid(grid); grid.lifeless = !!params.lifeless;
-    world = s.world; clock.tick = s.tick; stats = s.stats; village = s.village;  selected = null; thing = null; chase.stop(); treesDrawn = -1;
+    world = s.world; givenNames(ownNames(world)); clock.tick = s.tick; stats = s.stats; village = s.village;  selected = null; thing = null; chase.stop(); treesDrawn = -1;
     grid._cw = world;                                                         // para saber dónde están las casas: antes de la frontera, o al abrir quedan todas afuera de la zona
     if (village) { setRealms(village); freeStrangers(world, village, clock.tick); roundPens(world, grid, [village, ...(village.rivals ?? [])]); territorySystem(grid, village, clock.tick, true); paintFactions(world, village); }
     if (!grid.fish) initFish(grid);
@@ -3245,6 +3270,12 @@ function toggleSigns() {
   setSetting('signs', !settings.signs);
   document.querySelector('[data-v="signs"]')?.setAttribute('aria-pressed', settings.signs);
   toast(settings.signs ? 'Carteles a la vista: tocá un animal para verlos' : 'Carteles escondidos');
+}
+// Los nombres que puso quien juega (render/arena.js): aparte de los carteles, porque los pidió con su propio botón (tecla N).
+function toggleNames() {
+  setSetting('names', !settings.names);
+  document.querySelector('[data-v="names"]')?.setAttribute('aria-pressed', settings.names);
+  toast(settings.names ? 'Nombres a la vista' : 'Nombres escondidos');
 }
 // Shaders: se prenden y apagan desde Ver (tecla L) y se recuerda la elección.
 let shaders = null, shadersOn = false, speedWatch = null;
