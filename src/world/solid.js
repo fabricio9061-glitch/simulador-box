@@ -12,10 +12,11 @@ import { grade, onWall, openWay } from './height.js';
 import { groundVia } from './ground-path.js';
 import { fireSpot } from './camp-fire.js';
 import { ROT_TICKS } from './trees.js';
-import { burntStage } from './cactus-fire.js?v=498';
+import { burntStage } from './cactus-fire.js?v=499';
 
 export const FEET = 0.35;                                                       // los pies de los animales grandes se dibujan un poco más abajo que su Position
 export const CACTUS = new Set(PLANTS.map(p => (p?.id === 'nopal' || p?.id === 'barrel' ? p.herb : 0)).filter(Boolean));   // las espinas no se atraviesan
+const SPINY = Uint8Array.from({ length: 256 }, (_, h) => +CACTUS.has(h));
 const treeJit = (x, y) => (hash(x, y, 77) - 0.5) * 5 / 16;                // el mismo corrimiento con que se dibuja cada árbol
 const ell = (k, x, y, rx, ry) => ({ k, x, y, rx, ry });
 const box = (k, x0, y0, x1, y1, e = null) => ({ k, box: 1, x0, y0, x1, y1, x: (x0 + x1) / 2, y: (y0 + y1) / 2, rx: (x1 - x0) / 2, ry: (y1 - y0) / 2, e });
@@ -30,7 +31,7 @@ function tileShape(grid, x, y) {
     return ell('ore', x + 0.5 + ox / 16, y + 0.68 + oy / 16, 0.46, 0.26);
   }
   if (grid.mojones?.has(i)) return ell('stone', x + 0.5, y + 0.78, 0.3, 0.12);   // el mojón de una veta (claims.js)
-  if (CACTUS.has(grid.herb?.[i])) return ell('cactus', x + 0.5 + Math.round((hash(x, y, (grid.map.seed ?? 0) + 962) - 0.5) * 6) / 16, y + 0.82, 0.3, 0.13);   // corrido como en render/herbs.js
+  if (grid.herb && SPINY[grid.herb[i]]) return ell('cactus', x + 0.5 + Math.round((hash(x, y, (grid.map.seed ?? 0) + 962) - 0.5) * 6) / 16, y + 0.82, 0.3, 0.13);   // corrido como en render/herbs.js
   if (grid.bush[i]) return grid.grassMax(i) === 0 ? null : ell('bush', x + 0.5, y + 0.72, 0.3, 0.14);
   if (grid.treeCutUntil?.[i] && !grid.farm[i] && !grid.blocked[i] && grid.treeCutUntil[i] - (grid.tickNow ?? 0) > ROT_TICKS && !(grid.snag?.[i] && burntStage(grid, i, grid.treeCutUntil[i] - (grid.tickNow ?? 0)) !== 'up')) return ell('stump', x + 0.5 + treeJit(x, y), y + 0.88, 0.17, 0.12);
   return null;
@@ -120,7 +121,7 @@ export function slide(grid, w, st, x0, y0, x1, y1, r, tick, skip = null, hold = 
   out.x = x1; out.y = y1; out.hit = null;
   const step = Math.hypot(x1 - x0, y1 - y0), g = st.sol;
   let inGhost = false;
-  for (let pass = 0; pass < 2; pass++) for (const s of around(grid, w, out.x, out.y).slice()) {
+  for (let pass = 0; pass < 2 && (!pass || out.hit); pass++) for (const s of around(grid, w, out.x, out.y).slice()) {
     if (!within(s, out.x, out.y, r) || skip?.(s)) continue;
     const id = idOf(s);
     if (step > 0 && (g?.ghost || tick < (st.freeTill ?? 0))) { inGhost = true; continue; }

@@ -135,7 +135,7 @@ function grow(b) { fed(b, 0.05); b.g = Math.min(1, b.g + 1 / BITES); }
 function emerge(grid, rng, b, tick) {
   b.gone = true;
   const f = newFly(b.x, b.y, tick, rng, b.wet && b.home ? { t: 'shore', L: b.L, x: b.home.x, y: b.home.y } : null, { sex: b.sex, z: 0.3 });
-  if (b.mi) { f.mi = b.mi; f.mem = b.mem; f.fam = b.fam; }
+  if (b.mi) { f.mi = b.mi; f.mem = b.mem; f.fam = b.fam && [...b.fam]; }
   grid.bugs.push(f);
 }
 

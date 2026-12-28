@@ -8,9 +8,9 @@ import { marked } from '../ai/larder.js';
 const HUMAN_MEAT = 40;
 // Sin salud, el animal se convierte en cadáver con carne; el cadáver se pudre en 3 días.
 export function deathSystem(w, tick, stats) {
-  for (const e of [...w.query('Health')]) {
+  for (const e of w.query('Species', 'Health')) {
     const h = w.get(e, 'Health');
-    if (h.hp > 0 || !w.has(e, 'Species')) continue;                     // las criaturas chicas mueren por su lado (critter-mind.js)
+    if (h.hp > 0) continue;                                             // las criaturas chicas mueren por su lado (critter-mind.js)
     const sp = SPECIES[w.get(e, 'Species').id], size = w.get(e, 'Genes')?.size ?? 1;
     stats.deaths[h.cause ?? 'otra'] = (stats.deaths[h.cause ?? 'otra'] ?? 0) + 1;
     const dk = ((stats.deathsOf ??= {})[w.get(e, 'Species').id] ??= {}); dk[h.cause ?? 'otra'] = (dk[h.cause ?? 'otra'] ?? 0) + 1;   // de qué muere cada especie

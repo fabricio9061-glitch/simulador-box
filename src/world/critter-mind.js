@@ -15,15 +15,16 @@
 //   vive cada especie: envejece con agingSystem y se muere de vieja) y familia (Family: madre, padre, generación y crías).
 //   Cuando se muere (de hambre, de sed, de vieja o cazada) cuenta en las estadísticas del mundo como cualquier animal,
 //   y cada nacimiento también.
+import { shapeUp } from './shapes.js?v=499';
 import { dareOfC } from '../ai/dare.js';
 import { learnFear, wariness, teach } from '../ai/learning.js';
 import { TRAITS } from '../systems/genetics.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=498';
+import { YEAR } from '../core/calendar.js?v=499';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { remember, dangerAt, strength, tidyMemory, noiseOf } from '../ai/mind.js';
-import { radBorn } from './mutants.js?v=498';
+import { radBorn } from './mutants.js?v=499';
 import { survivedC } from '../ai/inner.js';
 
 // Sentidos de cada una: vista (casillas), oído (cuánto más lejos que lo normal), medio ángulo de vista, y si vive de noche.
@@ -106,31 +107,38 @@ const LIFE = { seal: [18, 5], octopus: [1.4, 0.5], seaotter: [12, 4], urchin: [6
   bee: [0.9, 0.45], ant: [1.05, 0.6], fly: [0.3, 0.15], whale: [60, 20], orca: [58, 16], krill: [5, 1.5] };   // (el krill vive 5 o 6 años)   // los otros insectos traen su fecha (dies) de cuando nacen
 export const lifeLog = { births: [], deaths: [] };
 const BUGS = new Set(['bee', 'ant', 'termite', 'fly', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'maggot', 'beetle', 'spider', 'dragonfly', 'nymph', 'isoca', 'torito', 'worm']);                       // para las estadísticas del mundo (main.js)
-// Los campos de siempre (vh salud, vf hambre, ve energía, vw sed, edad y familia) quedan como vistas de los componentes:
-// el código de cada especie sigue leyendo c.vf, pero el dato vive en la entidad. Se guardan con la partida igual que antes.
-function link(c, key, obj, f, def) {
-  const d = Object.getOwnPropertyDescriptor(c, key);
-  if (d?.get) return;
-  obj[f] = d && d.value != null ? d.value : obj[f] ?? def;
-  Object.defineProperty(c, key, { get: () => obj[f], set: v => { obj[f] = v; }, enumerable: true, configurable: true });
+// La vida de una criatura chica está en ella misma (vh salud, vf hambre, ve energía, vw sed, age, agemax, fam): el código de cada especie la lee y la
+// cambia ahí. Sus componentes (Health, Needs, Age, Family) son vistas de esos campos, para los sistemas que tratan a todos por igual.
+// Al revés (el dato en el componente y la criatura con un get por campo) V8 guardaba a cada criatura como una tabla y leerle cualquier cosa costaba el triple.
+class HealthOf { #c; max = 1; cause = null; constructor(c) { this.#c = c; } get hp() { return this.#c.vh; } set hp(v) { this.#c.vh = v; } }
+class NeedsOf {
+  #c; constructor(c) { this.#c = c; }
+  get hunger() { return this.#c.vf; } set hunger(v) { this.#c.vf = v; }
+  get energy() { return this.#c.ve; } set energy(v) { this.#c.ve = v; }
+  get thirst() { return this.#c.vw; } set thirst(v) { this.#c.vw = v; }
 }
+class AgeOf { #c; constructor(c) { this.#c = c; } get ticks() { return this.#c.age; } set ticks(v) { this.#c.age = v; } get max() { return this.#c.agemax; } set max(v) { this.#c.agemax = v; } }
+class FamilyOf {                                                       // fam: [madre, padre, generación, hijos]; -1: no se sabe quién
+  #c; constructor(c) { this.#c = c; }
+  get mother() { const e = this.#c.fam[0]; return e >= 0 ? e : null; } get father() { const e = this.#c.fam[1]; return e >= 0 ? e : null; }
+  get generation() { return this.#c.fam[2]; } get children() { return this.#c.fam[3]; } set children(n) { this.#c.fam[3] = n; }
+}
+const GEN = { get() { return this.fam?.[2]; }, set() {}, enumerable: false, configurable: true };   // siempre el mismo par de funciones: así todas comparten la forma
 function lifeOf(w, c, tick, ps) {
   if (c._H && w.get(c.e, 'Health') === c._H) return;
-  const H = { hp: 1, max: 1, cause: null }, N = { hunger: 0.65 + ((c.ph ?? 0.5) % 1) * 0.3, energy: 0.8, thirst: 1 };
   const [base, spread] = LIFE[c.k] ?? [4, 2], max = Math.round((base + hash(c.e, 3, 77) * spread) * YEAR);
-  const A = { ticks: 0, max }, fam = Array.isArray(c.fam) ? c.fam : null;
-  const F = fam ? { mother: fam[0] >= 0 ? fam[0] : null, father: fam[1] >= 0 ? fam[1] : null, generation: fam[2] ?? 0, children: fam[3] ?? 0 }
-    : { mother: ps?.[0]?.e ?? null, father: ps?.[1] && ps[1] !== ps[0] ? ps[1].e : null, generation: ps ? (ps[0].gen ?? 0) + 1 : 0, children: 0 };
+  const fam = Array.isArray(c.fam) ? c.fam : null;
   if (!fam && ps) for (const p of new Set(ps)) { const pf = w.get(p.e, 'Family'); if (pf) pf.children++; }
-  if (c.age == null) A.ticks = c.born != null ? Math.max(0, tick - c.born) : Math.round(hash(c.e, 4, 77) * max * (c.young ? 0.05 : 0.5));   // las del principio, de edades distintas
-  if (c.agemax != null) A.max = c.agemax;
-  else if (c.dies != null && c.born != null) A.max = Math.max(1, c.dies - c.born) + (c.k === 'caterpillar' ? TICKS_PER_DAY : 30);   // la mariposa, el saltamontes: lo que vive su especie (la oruga no muere: se hace mariposa)
-  w.add(c.e, 'Health', H); w.add(c.e, 'Needs', N); w.add(c.e, 'Age', A); w.add(c.e, 'Family', F);
+  c.fam = fam ? [fam[0] ?? -1, fam[1] ?? -1, fam[2] ?? 0, fam[3] ?? 0]
+    : [ps?.[0]?.e ?? -1, ps?.[1] && ps[1] !== ps[0] ? ps[1].e ?? -1 : -1, ps ? (ps[0].gen ?? 0) + 1 : 0, 0];
+  c.vh ??= 1; c.vf ??= 0.65 + ((c.ph ?? 0.5) % 1) * 0.3; c.ve ??= 0.8; c.vw ??= 1;
+  c.age ??= c.born != null ? Math.max(0, tick - c.born) : Math.round(hash(c.e, 4, 77) * max * (c.young ? 0.05 : 0.5));   // las del principio, de edades distintas
+  c.agemax ??= c.dies != null && c.born != null ? Math.max(1, c.dies - c.born) + (c.k === 'caterpillar' ? TICKS_PER_DAY : 30) : max;   // la mariposa, el saltamontes: lo que vive su especie (la oruga no muere: se hace mariposa)
+  shapeUp(c);
+  const H = new HealthOf(c);
+  w.add(c.e, 'Health', H); w.add(c.e, 'Needs', new NeedsOf(c)); w.add(c.e, 'Age', new AgeOf(c)); w.add(c.e, 'Family', new FamilyOf(c));
   Object.defineProperty(c, '_H', { value: H, writable: true, configurable: true, enumerable: false });
-  link(c, 'vh', H, 'hp', 1); link(c, 'vf', N, 'hunger'); link(c, 've', N, 'energy', 0.8); link(c, 'vw', N, 'thirst', 1);
-  link(c, 'age', A, 'ticks'); link(c, 'agemax', A, 'max');
-  Object.defineProperty(c, 'fam', { get: () => [F.mother ?? -1, F.father ?? -1, F.generation, F.children], set: () => {}, enumerable: true, configurable: true });
-  Object.defineProperty(c, 'gen', { get: () => F.generation, enumerable: false, configurable: true });
+  if (!Object.hasOwn(c, 'gen')) Object.defineProperty(c, 'gen', GEN);
 }
 // Se murió (cazada, de frío...): la misma muerte que la de cualquier animal, con su causa.
 export function die(c, cause) {
