@@ -13,17 +13,17 @@
 // · Peces: cuando uno se asusta, los de su especie que están cerca lo notan: unos se quedan duros, otros salen disparados, y se juntan.
 // · Ballena: la madre descansa panza arriba para que la cría no mame un rato; y cada tanto asoma la cabeza, parada, a mirar.
 // Lo que aprende cada uno queda en él, con la partida.
-import { coralThought } from '../world/corals.js?v=546';
-import { YEAR } from '../core/calendar.js?v=546';
+import { coralThought } from '../world/corals.js?v=547';
+import { YEAR } from '../core/calendar.js?v=547';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
 import { seaOtterThought } from '../world/sea-otters.js';
-import { octopusThought } from '../world/octopus.js?v=546';
+import { octopusThought } from '../world/octopus.js?v=547';
 import { tortoiseThought, tortoiseText } from '../world/tortoises.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { chameleonThought } from '../world/chameleons.js';
-import { freezing } from '../world/cold-blood.js?v=546';
+import { freezing } from '../world/cold-blood.js?v=547';
 import { hedgehogThought } from '../world/hedgehog.js';
 import { moleThought } from '../world/star-mole.js';
 import { scorpionThought } from '../world/scorpions.js';
@@ -268,7 +268,7 @@ export function wildThought(c, tick) {
       if (c.s === 'stir') return 'Revuelvo el barro con la pata: lo que esté escondido va a salir.';
       if (c.s === 'bait') return 'Dejo una pluma en el agua y espero: los peces vienen a ver qué es.';
       return tick - (c.lostAt ?? -1e9) < 300 ? 'Me echaron: este pedazo de orilla ya tenía dueña. Busco otro.' : '';
-    case 'shark': return c.s === 'scav' && c.waits ? 'Ese es más grande que yo: que coma primero. Doy vueltas y agarro lo que se suelta.' : '';
+    case 'shark': return c.s === 'boat' ? 'Desde abajo parece una foca grande. Tengo tanta hambre que voy a probar.' : tick - (c.scram ?? -1e9) < 0 && (c.boatNo ?? 0) > tick + 3600 * 5 ? 'Eso no era comida. No vuelvo a morder una cosa así.' : c.s === 'scav' && c.waits ? 'Ese es más grande que yo: que coma primero. Doy vueltas y agarro lo que se suelta.' : '';
     case 'frog':
       if (c.sing && c.notes > 0) return c.notes > 2 ? '¡Hay otros cantando! Canto más largo, para que me elijan a mí.' : '¡Croac! Acá estoy.';
       if (c.sing && tick - (c.waited ?? -1e9) < 60) return 'Espero que se calle el de al lado: si cantamos juntos no se nos entiende.';

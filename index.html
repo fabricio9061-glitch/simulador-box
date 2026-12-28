@@ -554,6 +554,7 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
 .ds b{font:400 17px/1.1 var(--px)}.ds .dn{text-align:right;font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}.ds strong{font-size:19px;color:var(--ink)}
 .db{grid-column:1/-1;display:flex;height:9px;border-radius:3px;overflow:hidden;background:rgba(0,0,0,.45)}.db u{display:block;height:100%;background:var(--c);transition:width 180ms linear}.s0 .db{justify-content:flex-end}
 .ds small{position:absolute;left:12px;top:calc(100% + 3px);padding:2px 8px;border-radius:6px;background:var(--glass-solid);font-size:12px;color:var(--mute)}
+.dstop{position:absolute;right:0;top:calc(100% + 3px);min-height:28px;padding:3px 12px;border:0;border-radius:6px;background:var(--glass-solid);color:var(--ink);font:500 12.5px Inter,sans-serif;cursor:pointer;pointer-events:auto;touch-action:manipulation}.dstop:hover{background:var(--soft2)}
 .dhud.many{grid-template-columns:repeat(3,1fr)}.dhud.many:has(>:nth-child(4)):not(:has(>:nth-child(5))){grid-template-columns:1fr 1fr}.many .ds{border-radius:6px;padding:5px 9px 7px;gap:3px 6px}.many .ds b{font-size:15px}.many .ds .dn{font-size:11.5px;white-space:nowrap}.many .ds strong{font-size:16px}.many .db{height:6px;justify-content:flex-start}.many .ds small{position:static;grid-column:1/-1;padding:0;background:none;font-size:11.5px}
 .verdict{z-index:6;right:16px;top:50%;transform:translateY(-50%);width:min(380px,calc(100% - 28px));box-sizing:border-box;padding:16px 18px;display:grid;gap:10px;background:var(--glass-solid)}
 .verdict h2{margin:0;padding-left:12px;border-left:6px solid var(--c,var(--mute));font:400 26px/1.15 var(--px)}.verdict p{margin:0;font-size:13.5px;color:var(--mute)}
@@ -922,6 +923,6 @@ button.sbox{cursor:pointer}button.sbox:hover{background:#26362d;border-color:var
 <div id="meter" hidden></div>
 <div class="menu" id="menu" data-screen="load"><div class="mhome"><div class="mtitle"><h1>Wild<em>mote</em></h1></div><div class="mload" id="mload" role="status"><span>Cargando…</span><i></i></div></div></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
-<script type="module" src="src/main.js?v=546" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
+<script type="module" src="src/main.js?v=547" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
 </body>
 </html>
