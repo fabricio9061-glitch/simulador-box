@@ -1,14 +1,14 @@
 // Dibujo de panales e insectos (las flores, en flowers.js; los hormigueros son parte del suelo, en diggings.js), a la misma escala de píxel que el resto del arte (16 píxeles por casilla).
 // Los insectos se ven solo de cerca.
 import { isTall } from '../world/flower-room.js';
-import { owns } from './pointed.js?v=493';
-import { TILE } from './terrain-render.js?v=493';
+import { owns } from './pointed.js?v=495';
+import { TILE } from './terrain-render.js?v=495';
 import { HD_Z } from './hd.js';
 import { outlined } from './sprites.js';
 import { mound, buried } from '../world/toritos.js';
 import { wormIn, casts } from '../world/worms.js';
-import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame, dragonFrame, nymphFrame, isocaFrame, toritoFrame } from './bug-frames.js?v=493';
-import { withWeb, spiderBody } from './spiders.js?v=493';
+import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame, dragonFrame, nymphFrame, isocaFrame, toritoFrame } from './bug-frames.js?v=495';
+import { withWeb, spiderBody } from './spiders.js?v=495';
 import { termiteBody } from './termites.js';
 import { onWall } from '../world/termites.js';
 import { FLOWERS, BUTTERFLIES, HIVE_AT, bloomOf } from '../world/insects.js';
@@ -75,6 +75,7 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     if (b.wrap || (withWeb(b) && cam.z >= HD_Z)) continue;                 // la araña en su tela y lo que ya envolvió: con la tela (spiders.js)
     if (onGround(b, grid) !== (layer === 'ground')) continue;
     if (b.k === 'termite' && onWall(b)) { b.rx = null; gait(b, dt); continue; }   // la que trepa la torre se dibuja con la torre (termites.js)
+    { const x = cam.x + b.x * t, y = cam.y + b.y * t; if (b !== pick && (x < -6 * t || y < -6 * t || x > vw + 6 * t || y > vh + 6 * t + (b.z ?? 0) * t)) { b.rx = b._px = null; continue; } }   // lejos de la vista no se calcula nada
     if (!(b.k === 'ant' && b.s !== 'wing')) {
       if (b.rx == null || Math.abs(b.rx - b.x) > 3 || Math.abs(b.ry - b.y) > 3) { b.rx = b.x; b.ry = b.y; b.rz = b.z; }
       else { b.rx += (b.x - b.rx) * k; b.ry += (b.y - b.ry) * k; b.rz += (b.z - b.rz) * k; }

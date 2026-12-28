@@ -5,7 +5,7 @@
 // saltan si alguien se acerca y las gallinas se los comen. Los osos asaltan panales y los aldeanos sacan miel.
 // Los insectos son livianos (no son entidades), pero nacen de huevos que ponen sus padres (ver insect-life.js) y se
 // guardan con la partida, igual que flores, panales y hormigueros.
-import { hourOf } from '../core/calendar.js?v=493';
+import { hourOf } from '../core/calendar.js?v=495';
 import { maggotStep, maggotLife, maggotText, inWaterBug, antTakes, looseGrub } from './maggots.js';
 import { beetleStep, beetleLife, beetleText, beetleScare, buriedBeetle, beetleAloft } from './beetles.js';
 import { webCatch, spiderStep, spiderSense, spiderLife, tearWebs, spiderInfo, inOpen } from './spiders.js';
@@ -32,7 +32,8 @@ import { treeAt } from './trees.js';
 import { atRock } from './bare-rock.js';
 import { FARM } from './farm.js';
 import { floatText } from '../core/fx.js';
-import { bugLifeStep } from './insect-life.js';
+import { bugLifeStep, newBugLife } from './insect-life.js';
+import { hushBugs } from './lifeless.js?v=495';
 import { flyStep, flyLife } from './flies.js';
 import { tiredRest } from './tired.js';
 import { bugChill, isNumb, coldTile, coldBug } from './bug-cold.js';
@@ -520,6 +521,7 @@ const MAKE = {
 export function insectSystem(w, grid, rng, tick) { const it = insectSystem.parts(w, grid, rng, tick); let r; do r = it.next(); while (!r.done); return r.value; }
 insectSystem.parts = function* (w, grid, rng, tick) {
   if (!grid.flower) initFlowers(grid);
+  if (grid.lifeless) { grid.hives ??= []; grid.anthills ??= []; hushBugs(grid.bugLife ??= newBugLife(), tick); }   // el mundo sin vida (lifeless.js)
   if (!grid.hives) initHives(grid, rng);
   if (!grid.anthills) initAnthills(grid);
   const bugs = grid.bugs ??= [];
@@ -1062,7 +1064,7 @@ function antDay(grid, rng, tick) {
   }
   for (const a of grid.anthills) if (a.dead) disband(grid, a, a.flooded ? 'inundación' : 'sin hormiguero');
   grid.anthills = grid.anthills.filter(a => !a.dead);
-  if (grid.map.painted?.includes(B.savanna) && grid.anthills.filter(a => isTermite(grid, a)).length < 10) {   // en la sabana que no tiene (recién puesta con el pincel), llega volando una pareja
+  if (!grid.lifeless && grid.map.painted?.includes(B.savanna) && grid.anthills.filter(a => isTermite(grid, a)).length < 10) {   // en la sabana que no tiene (recién puesta con el pincel), llega volando una pareja
     for (let k = 0; k < 400; k++) {
       const x = 2 + Math.floor(rng() * (grid.w - 4)), y = 2 + Math.floor(rng() * (grid.h - 4));
       if (grid.map.painted[y * grid.w + x] !== B.savanna || !isTermite(grid, { x, y }) || !antSpot(grid, x, y) || !clearing(grid, x, y) || grid.anthills.some(a => Math.hypot(a.x - x, a.y - y) < TERMITE_GAP)) continue;

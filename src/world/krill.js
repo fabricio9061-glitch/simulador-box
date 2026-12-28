@@ -18,7 +18,7 @@
 //   individuo no le queda ninguno de sus n, se murió. También se mueren de a poco por otros bichos del mar, de hambre
 //   y de viejos.
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=493';
+import { PD, YEAR } from '../core/calendar.js?v=495';
 import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
 import { ate } from '../ai/diet.js';
@@ -289,7 +289,7 @@ export function krillDay(grid, rng, list, tick, env) {
   }
   if (broods && !cs.toldKrill?.[env.phase]) { (cs.toldKrill ??= {})[env.phase] = true; news = env.phase === 0 ? `Floreció el plancton y el krill empezó a poner huevos: ${howMany(eggsAll)} huevos que se hunden a lo hondo` : `Las hembras de krill pusieron ${howMany(eggsAll)} huevos en ${broods} enjambres`; }
   // si casi no queda krill, la corriente trae un enjambre de mar afuera (el mar es más grande que el mapa)
-  if (kgAll < 10000 && room > 30) {
+  if (kgAll < 10000 && room > 30 && !grid.lifeless) {
     const e = edgeOf(grid, grid.w * Math.floor(rng() * 2), grid.h * rng());
     if (e) { seedSwarm(grid, rng, list, cs, e[0], e[1], 24, tick); news ??= 'La corriente trajo un enjambre de krill desde mar afuera'; }
   }

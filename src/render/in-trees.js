@@ -5,15 +5,15 @@
 //
 // De quién es cada uno: si la copa de otro árbol de más adelante lo taparía casi entero, se lo dibuja entre las hojas de ese. Así
 // siempre se ve y siempre está metido en la copa que uno tiene a la vista.
-import { TILE } from './terrain-render.js?v=493';
-import { owns, COVER } from './pointed.js?v=493';
+import { TILE } from './terrain-render.js?v=495';
+import { owns, COVER } from './pointed.js?v=495';
 import { hash } from '../core/rng.js';
 import { branchy } from '../world/boughs.js';
 import { vnoise } from './noise.js';
-import { hueShade } from './pixel-light.js?v=493';
-import { pixelsOf, treeFrame, barkTones, isBare, VARIANTS } from './plants.js?v=493';
-import { nestsNow, drawNest, nestKey, KIND } from './bird-nests.js?v=493';
-import * as CRITTERS from './critters.js?v=493';
+import { hueShade } from './pixel-light.js?v=495';
+import { pixelsOf, treeFrame, barkTones, isBare, VARIANTS } from './plants.js?v=495';
+import { nestsNow, drawNest, nestKey, KIND } from './bird-nests.js?v=495';
+import * as CRITTERS from './critters.js?v=495';
 
 const shade = (c, k) => { const [r, g, b] = hueShade(c & 255, (c >>> 8) & 255, (c >>> 16) & 255, k, 0.7); return (0xff000000 | (b << 16) | (g << 8) | r) >>> 0; };
 const canvasOf = (px, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer), w, h), 0, 0); return c; };
@@ -113,10 +113,10 @@ const BODY = { owl: [3, 6, 0], eagle: [4, 6.5, 0], heron: [3.5, 7, 0], swallow: 
 // Busca quién va en cada árbol y suma a la lista de dibujo un grupo por árbol, justo después de él.
 // boas: las que están en su rama o llegando, [quién, x, y, altura, ya acomodada]. Las dibuja entity-render.js entre la rama y las hojas:
 // devuelve, de cada una, en qué orden va y con qué árbol se mece.
-export function treeGuests(grid, cam, vw, vh, list, boas = []) {
+export function treeGuests(grid, cam, vw, vh, fixed, list, boas = []) {
   const riding = new Map();
   CRITTERS.hosted.clear();
-  const trees = new Map(); for (const it of list) if (typeof it === 'object' && it.k && !it.stump && !it.snag) trees.set(Math.floor(it.y) * grid.w + it.x, it);
+  const trees = new Map(); for (const it of fixed) if (it.k && !it.stump && !it.snag) trees.set(Math.floor(it.y) * grid.w + it.x, it);
   if (!trees.size) return riding;
   const t = TILE * cam.z, seen = (X, Y) => { const x = cam.x + X * t, y = cam.y + Y * t; return x > -2 * t && y > -2 * t && x < vw + 2 * t && y < vh + 2 * t; }, groups = new Map();
   // La copa que se ve en esos puntos: la del árbol de más adelante que tape a más de un tercio.
