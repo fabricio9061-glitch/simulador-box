@@ -1,16 +1,16 @@
 // Menús del juego: el principal (al abrir), el de pausa (engranaje o Esc), mundo nuevo, mis mundos y opciones.
 // Este módulo solo dibuja y avisa; lo que pasa con la partida lo hace main.js con lo que recibe en `ui`.
-import { iconURL } from './icons.js?v=561';
-import { LANGS, langNow } from '../core/lang.js?v=561';
-import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=561';
-import { ON_BIG } from './annals.js?v=561';
-import { dayText } from '../core/calendar.js?v=561';
-import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress, old } from '../core/achievements.js?v=561';
-import { medal } from './medals.js?v=561';
-import { list, get, newest, nameFor } from '../core/worlds.js?v=561';
-import { makeIsland, floodIsland, drawIsland } from './island-map.js?v=561';
-import { startPic, PIC_W, PIC_H } from './start-pics.js?v=561';
-import { arenaScreen } from './arena-menu.js?v=561';
+import { iconURL } from './icons.js?v=562';
+import { LANGS, langNow } from '../core/lang.js?v=562';
+import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=562';
+import { ON_BIG } from './annals.js?v=562';
+import { dayText } from '../core/calendar.js?v=562';
+import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress, old } from '../core/achievements.js?v=562';
+import { medal } from './medals.js?v=562';
+import { list, get, newest, nameFor } from '../core/worlds.js?v=562';
+import { makeIsland, floodIsland, drawIsland } from './island-map.js?v=562';
+import { startPic, PIC_W, PIC_H } from './start-pics.js?v=562';
+import { arenaScreen } from './arena-menu.js?v=562';
 
 const TOUCH = matchMedia('(pointer:coarse)');
 const FULL = matchMedia('(max-width:700px),(max-height:520px)');              // en el celular los menús ocupan la pantalla entera
@@ -115,7 +115,7 @@ export function buildMenu(el, ui) {
           + `<div class="mpc">${line('Tamaño de los menús', '', seg('ui', s.ui, [[100, 'Normal'], [115, 'Grande'], [130, 'Muy grande']]), true)}</div>`
           + (ui.fullscreen.can ? line('Pantalla completa', '', sw('full', ui.fullscreen.on)) : '')
           + '<h3 class="msub">Cómo anda en este aparato</h3>'
-          + line('Mostrar los FPS', 'Cuadros por segundo y lo que tarda cada uno, en una esquina', sw('showFps', s.showFps))
+          + line('Mostrar los FPS', 'Cuadros por segundo y lo que tarda cada uno, junto al reloj', sw('showFps', s.showFps))
           + line('Medir el rendimiento', inGame ? 'Prueba este mundo a varias distancias y velocidades, y arma un resumen para copiar' : 'Entrá a un mundo para poder medir', `<button class="mb main" data-go="meter:short"${inGame ? '' : ' disabled'}>Medir (1 min)</button>`)
           + line('Prueba de calor', 'Para ver si con el tiempo se frena. Dejá la pantalla prendida', `<button class="mb" data-go="meter:long"${inGame ? '' : ' disabled'}>Medir (10 min)</button>`)
           + (ui.meter.saved ? line('Última medición', '', '<button class="mb" data-go="meter:last">Ver</button>') : ''),
