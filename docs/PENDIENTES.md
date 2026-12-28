@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v567 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v570 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -78,7 +78,7 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 - **Simulador de peleas (v526), lo que no se probó:** un celular de verdad y 200 contra 200 en un aparato lento (en la nube la cuenta tarda 1,5 ms por paso). Resultados medidos: 100 hombres le ganan a un oso con 4 a 6 bajas, 20 con la mitad, y 10 pierden; un elefante les gana a 100 desarmados y pierde con 30 lanceros. Faltan los que pelean en el agua o volando (tiburón, orca, águila). **El gorila** ya está (v528) y se miró de cerca: 100 hombres le ganan con unas 15 bajas, 50 con 18, y 20 pierden.
 - **Nacer y morir (v519), lo que no se probó:** un celular de verdad. Se hizo nacer una cría de 24 especies de tierra y se miraron solas, de 12 a 13 días en 2026, 11 y 777, las del mar, el hielo, la selva y las aves. No se vio: el nacimiento de una orca (tarda casi un año y medio) y los huevos de serpiente, cobra y víbora hasta que se abren. Los lechones que se dispersan con un susto pueden quedar lejos unas horas: la madre los visita uno por uno. Ratones, búhos y suricatas van con el equilibrio de especies.
 - **Preguntarle al dueño** cuánto quiere que la osa polar y la jaguar se queden con las recién nacidas (ahora, algo más de un día).
-- **Cuevas de cangrejo y agua (v567), lo que no se probó:** un celular de verdad. Que la boca mida eso, cuánta agua aguanta y que la hoyita dure un día y medio lo decidimos nosotros. La marea no se ve en el mar: solo cambia cuánta agua les entra a las cuevas de la orilla. La cueva del escorpión no se achicó.
+- **Cuevas de cangrejo y agua (v570), lo que no se probó:** un celular de verdad. Que la boca mida eso, cuánta agua aguanta y que la hoyita dure un día y medio lo decidimos nosotros. La marea no se ve en el mar: solo cambia cuánta agua les entra a las cuevas de la orilla. La cueva del escorpión no se achicó.
 - **Nidos que se tocan (v566), lo que no se probó:** el dedo en un celular de verdad, y una jabalina pariendo en su nido con la ficha abierta (el nido se puso a mano). En una selva cerrada el nido del gorila todavía puede quedar pegado a un árbol: 6 de 27 nidos medidos.
 - **Nada encimado (v514), lo que no se probó:** un celular de verdad, una crecida que salga sola en una partida larga, y un pueblo grande con muralla de muchos días. El canal con rocas se armó a propósito en 2026, 11 y 777, también como en una partida ya empezada; el frutal suelto, en la 777. Con 24 aldeanos se miró cada 10 pasos: 4 días en 2026 y 11 y 2 días en 777. Lo que nace o se construye todavía puede quedar encimado unos segundos hasta que se acomoda: de lo que duró más que eso no quedó nada. La obsidiana y el carbón no se corren si el agua ya estaba.
 - **Preguntarle al dueño** si el «???» de la captura de la palmera era por el círculo azul.
