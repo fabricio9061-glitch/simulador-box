@@ -27,7 +27,7 @@ class Being {
 }
 const HIDDEN = ['_H', '_x', 'vt', 'roePar', '_par'];                      // los que no salen al recorrerla (tampoco se guardan solos)
 const RARE = (
-  'roeIn roeAt cond zt adopted alone wings wing loomed bed scares cross ' +
+  'what dead fresh afloat meat cause bid soul t0 ce flood dmg seal ruin tr rise nests bent beat slip slips shun _wade roeIn roeAt cond zt adopted alone wings wing loomed bed scares cross ' +
   '_fish _kid _kidAt _pup _pupAt _ridge _sp _stiff _sunk a againAt air alt askT astray ateN away1 back bare bareAt baskDay beatAt beaten big bitAt ' +
   'blocked boatNo boo bq bred bride bs bt bug bury bush buzz by called calmAt calved cam cant carc cave cf charm chase chose clawAt claws climbSide close ' +
   'clutch cn cold combed cool court courtAt courts crack creep crossAt cryAt ct cue cw cx cy cz dad danced dawdle day decoyAt decoys den di dig dir dispA ' +
@@ -59,7 +59,7 @@ class Brain {
   caveNo; settled2; evicted; clutch; nest; recessAt; recess; mudUntil; raidAt; trade; host; attend; caves; lastCave; turnedDown; rejected; digNest;
   left; survAt; flinch; struck; ranFrom; tradeAt; mad; ease; bless; luck; sway; whisp; loss; doubt; fur; dare; grief; mate; over; wt; watch; risen;
   reborn; washed; whims; peri;
-  expel; repel; noCarc; gored; toLay;
+  expel; repel; noCarc; gored; toLay; fruitless; bother; ice;
 }
 class Mover {
   path; run; lx; ly; vx; vy; from; hd; tile; sol; stroke; swim; sneak; freeTill; dropped; aloft; washed; fire; out; gates;
