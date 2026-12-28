@@ -1,7 +1,7 @@
 // Lo que la aldea pone al aire libre: campamento, fogones, carreta, pozo, plaza, muelles y barcos. Materiales y piezas, en
 // build-kit.js. Medidas que usan otros archivos y no cambian: campamento 64x48, carreta 40x32, plaza 80x80, fogón 32x32
 // (centro en 16, 24), pozo 20x26, y el punto de apoyo de muelles y barcos.
-import { Art, M, dye, made, nz, rubble, crate, barrel, sack, boulder, timber, blaze, ring, roundLight, tiles } from './build-kit.js?v=550';
+import { Art, M, dye, made, nz, rubble, crate, barrel, sack, boulder, timber, blaze, ring, roundLight, tiles } from './build-kit.js?v=551';
 import { vnoise } from './noise.js';
 
 const pit = (a, cx, cy, rx, ry, n, w, lit, f, W, H) => {
@@ -16,7 +16,7 @@ export const firePitFrame = (lit, f = 0) => made(`PIT|${lit ? f : 'x'}`, () => {
 export const bonfire = f => made(`FIRE|${f}`, () => { const a = new Art(32, 32); pit(a, 16, 26, 9, 3.6, 10, 4, true, f, 11, 17); return a.done(); });   // la fogata junto al castillo
 
 // ---- campamento: carpa de lona, fogata, tronco para sentarse y provisiones ----
-export const campFrame = (f, snow = 0) => made(`CAMP|${f}|${snow}`, () => campArt(f).done(snow, 5));
+export const campFrame = (f, snow = 0, lit = true) => made(`CAMP|${lit ? f : 'x'}|${snow}`, () => campArt(f, lit).done(snow, 5));   // lit: false si la apagó la gran ola
 export function campArt(f, lit = true) {
   const a = new Art(64, 48), fold = (x, y, u, v, k) => a.put(x, y, M.cloth, k + (vnoise(u / 2.4, v / 9, 15) - 0.5) * 1.6);
   a.poly([[38, 10], [48, 6], [61, 27], [51, 31]], (x, y) => { const v = y - 10 + (x - 38) * 0.4; fold(x, y, x - v * 0.55, v, 2.6 - v * 0.04); if (v < 14) { const i = a.i(x, y); a.top[i] = 1; } });   // el faldón en sombra

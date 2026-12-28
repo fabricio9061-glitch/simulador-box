@@ -7,7 +7,7 @@ import { FIRST_LAND } from './biomes.js';
 import { initLakes } from './lakes.js';
 import { floatText, burst } from '../core/fx.js';
 import { die } from './critter-mind.js';
-import { dropQuarry } from './quarry.js?v=550';
+import { dropQuarry } from './quarry.js?v=551';
 
 const LAND = new Set(['sloth', 'jaguar', 'monkey', 'anteater', 'crab', 'scorpion', 'mole', 'hedgehog', 'chameleon', 'tortoise']);      // se mojan y nadan hasta la orilla
 const WATER = new Set(['pfish', 'tadpole', 'shark', 'orca', 'duck', 'caiman', 'turtle', 'frog']);   // tienen lago (o mar) propio
@@ -105,7 +105,7 @@ export function critterSwim(grid, c, tick) {
 export function ecsSwim(w, grid, tick) {
   const bio = grid.map.bio;
   for (const e of [...w.query('Mover', 'Position')]) {
-    const m = w.get(e, 'Mover'); if (!m.swim || m.aloft || m.stroke) continue;
+    const m = w.get(e, 'Mover'); if (!m.swim || m.aloft || m.stroke || (m.washed && grid.wave)) continue;   // (washed: lo lleva la gran ola, wave-hits.js)
     const p = w.get(e, 'Position'), i = Math.floor(p.y) * grid.w + Math.floor(p.x);
     if (i < 0 || i >= bio.length) continue;
     if (!m.swim) continue;                                              // (solo los que el agua agarró en tierra: los botes navegan solos)

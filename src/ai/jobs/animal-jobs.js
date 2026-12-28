@@ -2,11 +2,11 @@
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
 import { good, luckOf } from '../../world/luck.js';
 import { GOOD_NAMES } from '../../data/harvest.js';
-import { isSnake } from '../../data/snake-kinds.js?v=550';
+import { isSnake } from '../../data/snake-kinds.js?v=551';
 import { fruitFor, pickings, biteFruit, fruitName, juicy } from '../forage.js';
 import { openWay } from '../../world/height.js';
 import { nearestBurrow } from '../../world/burrows.js';
-import { unwelcome, notToSleep } from '../lodgers.js?v=550';
+import { unwelcome, notToSleep } from '../lodgers.js?v=551';
 import { WARREN_JOBS, burrowById, hideable, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
 // Las tareas de la madriguera viven en world/warren.js; acá se enganchan (se buscan al usarlas, no al cargar).
 const WJ = (k, label) => ({ label, start: (...a) => WARREN_JOBS[k].start?.(...a), step: (...a) => WARREN_JOBS[k].step(...a), end: (...a) => WARREN_JOBS[k].end?.(...a) });
@@ -18,14 +18,15 @@ import { ateCrop, attacked } from '../../world/den-trouble.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
-import { squeeze } from '../snakes.js?v=550';
-import { apeBed } from '../gorillas.js?v=550';
-import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=550';
-import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=550';
+import { squeeze } from '../snakes.js?v=551';
+import { apeBed } from '../gorillas.js?v=551';
+import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=551';
+import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=551';
 import { canBreed, conceive, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
+import { waveFlee, waveWay } from '../../world/wave-mind.js';
 import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lava o erupción
 import { gale } from '../../world/tornado.js';
 import { noteDanger } from '../../world/danger.js';
@@ -61,7 +62,7 @@ import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, b
 import { HASTY, thirstDare } from '../dare.js';
 import { crossable, kindred } from '../../data/cerdoli.js';
 import { alonePlace, soloWish, LONER } from '../temper.js';
-import { engage, jolt } from '../../world/melee.js?v=550';
+import { engage, jolt } from '../../world/melee.js?v=551';
 // Lo que comen los del norte donde casi no hay pasto: el reno escarba con la mano para llegar al liquen, la liebre roe ramitas.
 const SNOW_FARE = { moose: 'Escarba la nieve y come ramitas tapadas', rabbit: 'Roe ramitas y brotes entre la nieve' };
 
@@ -485,7 +486,11 @@ export const JOBS = {
   FleeFire: {
     label: '¡Huyendo del fuego!',
     start(ctx, e, job) {
-      const { w, grid } = ctx, p = w.get(e, 'Position'), f = fireNear(grid, p.x, p.y, 8);
+      const { w, grid } = ctx, p = w.get(e, 'Position'), f = fireNear(grid, p.x, p.y, 8), M = w.get(e, 'Mover');
+      if (f < 0 && grid.wave && waveFlee(grid, e, p)) {                  // la gran ola: para arriba y lejos del mar
+        const [x, y] = tileOf(p), path = waveWay(grid, e, x, y, M.gates ?? !!SPECIES[w.get(e, 'Species').id].opensGates);
+        job.label = '¡Corre tierra adentro!'; w.get(e, 'Brain').hes = null; job.ok = !!path; job.n = 0; if (path) M.path = path; M.run = true; return;
+      }
       if (f < 0) { job.ok = false; return; }
       const g = gale(grid, p.x, p.y, 9);
       job.label = g ? g.k === 'cae' ? '¡Algo cae del cielo!' : g.k === 'terremoto' ? '¡Tiembla la tierra!' : g.k === 'revivir' ? '¡Huyendo de la luz!' : g.k ? `¡Huyendo ${g.k === 'meteorito' ? 'del meteorito' : 'de la explosión'}!` : g.bolt ? '¡Huyendo del rayo!' : '¡Huyendo del tornado!' : null;
