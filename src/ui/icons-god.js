@@ -132,6 +132,17 @@ export const GOD_ART = {
     for (const [x, h] of [[10, 5], [24, 7]]) limb(p, MAGMA, x, 33, x, 33 + h - 3, 1.7, 1.3, 3.4);
     drop(p, 30, 16, 3.4, MAGMA); drop(p, 9, 20, 2.8, MAGMA);
   },
+  wave(p, { clod }) {                                                      // la ola que se enrosca sobre la playa
+    clod(p, undefined, { cy: 33, ry: 4.6, deep: 3 });
+    p.each((x, y) => {                                                     // el cuerpo: sube desde la izquierda y se vuelca a la derecha
+      const X = x + 0.5, Y = y + 0.5, top = 33 - 24 * Math.max(0, Math.min(1, (X - 1) / 17)) ** 1.5, lip = Math.hypot(X - 20, (Y - 17) * 0.95), hole = Math.hypot(X - 25.5, (Y - 21.5) * 1.02);
+      if (Y > 36 - Math.max(0, X - 24) * 0.35 || X > 34 || (X > 19 && hole < 8.4 && Y > 13.5)) return null;
+      if (X <= 19 ? Y < top : lip > 12.4 && Y < 26) return null;
+      const u = X <= 19 ? (Y - top) / 14 : (12.4 - lip) / 6, v = (vnoise(X / 3.2 + Y / 5, Y / 4, 8) - 0.5) * 1.3;
+      return [AQUA, u < 0.16 ? 5 : 3.7 - u * 2 + v];
+    });
+    for (const [x, y, r] of [[31, 19, 2.3], [28, 14, 2], [32, 24, 1.5], [24, 9, 1.7], [17, 9.5, 1.5], [34, 30, 2.2], [29, 33, 2.4], [23, 34, 2]]) limb(p, AQUA, x, y, x, y, r, r, 5);
+  },
   quake(p, { clod }) {                                                     // el terrón partido en dos, un pedazo más hundido, y las piedras que saltan
     const gap = y => 20 + [2.4, 0.4, -2.6, -0.6, 2.2, 0.2, -2.2, 0.8][Math.floor(y / 3.2) % 8];
     clod(p, undefined, { cy: 22, ry: 8, deep: 9 });

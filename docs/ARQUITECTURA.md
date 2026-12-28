@@ -654,6 +654,13 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 ### Si hay varias IA publicando a la vez
 - Antes de unir, `git fetch origin main` y que tu commit salga **de ese** `main`. Nunca muevas la rama a un `main` nuevo dejando tus archivos viejos en el disco (`git reset --soft`): el commit borraría lo que publicó el otro. Pasá tu cambio con `git cherry-pick`.
 
+### La gran ola (v550)
+
+- `world/wave.js` es solo el agua: al tocar mide cada casilla desde la orilla (`shoreOf`: positivo tierra adentro, negativo mar adentro) y cuesta más cuanto más sube el suelo. `levelAt(t)` dice hasta dónde llega en cada momento, y de ahí salen la profundidad (`depthOf`) y el empuje (`pushAt`). Dura 790 pasos y vive en `grid.wave`; **no se guarda con la partida**.
+- `world/wave-hits.js` es lo que hace: `washed` marca a quien lleva el agua. Mientras lo tiene **y hay ola**, no piensa ni camina (`systems/ai.js`, `critters.js`, `insects.js`, `flood.js` lo saltean). Preguntá siempre por las dos cosas, porque `washed` puede quedar guardado.
+- `world/wave-mind.js` es quién se entera y cómo (`V.know`). `brain.wave` es el recuerdo de haber vivido una y sí se guarda. Huyen con `FleeFire`, para arriba y lejos del mar.
+- El fondo al aire se hace poniendo `grid.lakeWet` en 0 en casillas de mar; al terminar vuelven todas a 1. Los lagos no se tocan.
+
 ### Revivir (v544)
 
 - **El alma va con el cuerpo.** `world/soul.js` guarda lo que se pierde al morir en `Carcass.soul` (los grandes y la gente: los componentes tal cual, con su número; las chicas: una copia de la criatura). `makeTomb` lo pasa a la tumba (`Structure.soul`). Si un componente nuevo se saca al morir, sumalo a `LOSES`; si una criatura chica tiene un objeto propio que importa, sumalo a `DEEP`.
@@ -662,6 +669,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - No se puede traer a los insectos, al que tragaron entero ni al tiburón (no dejan cuerpo), al que se pudrió, ni a los de tumbas anteriores a la v544.
 
 ### La suerte: bendición y maldición (v536)
+- **Lo que un ser chico lleva encima al guardar** (`src/world/carried.js`): `packCarried(c, o)` copia la suerte, la fe, el susurro, el carácter prestado y las sospechas. La usan los cuatro lugares que guardan criaturas e insectos (`critter-life.js`, `insect-life.js`, `termites.js`, `swarms.js`); un campo nuevo de ese tipo va ahí una sola vez. **Trampa:** las que duermen adentro del nido entran al mundo un rato después de abrir la partida, cuando las listas de marcados ya están armadas; `adopt` las anota y cada sistema las recoge con `arrivals()`.
 - `src/world/luck.js` no importa nada, así se usa desde cualquier lado: `luckOf(w, quién)` da 1, -1 o 0, y `good(suerte, p)`, `bad(suerte, p)` y `times(suerte, siBien, siMal)` corren una probabilidad o un número. **Todo azar nuevo que le toque a un ser vivo (enfermarse, acertar, sanar) pasa por ahí.** `escapes()` decide si se salva de milagro; `NEVER` son las causas de las que nadie se salva.
 - La marca es `luck` en el `Brain` o en la criatura. `world/bless.js`: `bless` marca, `luckSystem` corre justo antes de `deathSystem` (compara la vida con la del paso anterior y corrige el golpe), y `omen` es lo que cada uno sospecha de otro. Las tareas `FollowLuck` y `ShunLuck`, en `ai/jobs/luck-jobs.js`.
 
