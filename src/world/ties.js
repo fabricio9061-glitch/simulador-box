@@ -9,10 +9,15 @@ import { temperOf } from './society.js?v=526';
 import { nameOf } from './family.js';
 import { SOME, THE, grudgeText } from './claims.js?v=526';
 import { ITEM_NAMES } from './build.js';
+import { bundle, count } from './market.js';
+import { PARTNERS } from './diplomacy.js';
 
 const TRUCE = 6 * TPD, id = v => v.id ?? 0, name = v => factionOf(v).name, thing = k => ITEM_NAMES[k] ?? SOME[k] ?? k;
 export const ago = (tick, at) => { const n = Math.floor(tick / TPD) - Math.floor(at / TPD); return n <= 0 ? 'hoy' : n === 1 ? 'ayer' : `hace ${n} días`; };
 const since = (tick, at) => { const n = Math.floor((tick - at) / TPD); return n < 1 ? 'desde hace menos de un día' : `desde hace ${n} ${n === 1 ? 'día' : 'días'}`; };
+
+// Un cambio ya hecho. D.give y D.get son lo que dio cada uno; en las partidas viejas, una sola cosa y la cantidad aparte.
+export const dealText = D => (typeof D.give === 'string' ? `${D.by} dio ${D.given} de ${thing(D.give)} y ${D.with} dio ${D.got} de ${thing(D.get)}` : !count(D.get) ? `${D.by} dio ${bundle(D.give)}` : !count(D.give) ? `${D.with} dio ${bundle(D.get)}` : `${D.by} dio ${bundle(D.give)}, y ${D.with} dio ${bundle(D.get)}`);
 
 // Qué reinos se tocan en el mapa («1:4»). Solo se rehace cuando cambia la frontera.
 let near = { key: null, set: new Set() };
@@ -54,12 +59,12 @@ function tie(w, grid, root, a, b, tick) {
   for (const [from, to] of [[mine, theirs], [theirs, mine]]) for (const v of from) {
     const u = v.wish && v.wish.until > tick && to.find(t => id(t) === v.wish.from), c = v.caravan;
     if (u) deals.push(['chest', `${name(v)} necesita ${thing(v.wish.item)} y se lo encargó a ${name(u)}`, 'Encargo:']);
-    const d = c && c.until > tick && w.has(c.trader, 'Brain') && to.find(t => id(t) === c.to);
-    if (d) deals.push(['sack', `${nameOf(w, c.trader)} lleva ${thing(c.give)} de ${name(v)} a ${name(d)} para cambiar por ${thing(c.get)}`, c.sea ? 'Barco en camino:' : 'Caravana en camino:']);
+    const T = c && w.get(c.trader, 'Brain')?.trade, d = T && c.left && to.find(t => id(t) === c.to), got = T && count(T.got) > 0;
+    if (d) deals.push(['sack', got ? `${nameOf(w, c.trader)} vuelve de ${name(d)} a ${name(v)} con ${bundle(T.got)}` : `${nameOf(w, c.trader)} va de ${name(v)} a ${name(d)} con ${bundle(T.bag)}`, c.sea ? 'Barco en camino:' : 'Comerciante en camino:']);
     for (const D of v.deals ?? []) { const t = to.find(o => id(o) === D.to); if (t) done.push({ ...D, by: name(v), with: name(t) }); }
   }
   done.sort((x, y) => y.at - x.at);
-  for (const D of done.slice(0, 3)) deals.push(['bread', `${D.by} dio ${D.given} de ${thing(D.give)} y ${D.with} dio ${D.got} de ${thing(D.get)}`, `Cambio ${ago(tick, D.at)}:`]);
+  for (const D of done.slice(0, 3)) deals.push(['bread', dealText(D), `Cambio ${ago(tick, D.at)}:`]);
 
   // ---- por qué están así ----
   const cause = war && r.cause ? `por ${THE[r.cause.item] ?? thing(r.cause.item)}` : '', broke = a.brokeFrom === id(b) ? [A, B] : b.brokeFrom === id(a) ? [B, A] : null;
@@ -84,6 +89,8 @@ function tie(w, grid, root, a, b, tick) {
     if (t === 'tirano') add('tense', `${who} es ${F ? 'una tirana' : 'un tirano'} y empeora las cosas`);
     else if (t === 'generoso') add('calm', `${who} es ${F ? 'generosa' : 'generoso'} y ayuda a que se lleven bien`);
   }
+
+  if (!war && (r.trades ?? 0) >= PARTNERS) add('chest', 'son socios: van y vienen a comerciar, y a ninguno le conviene pelearse');
 
   const past = (r.past ?? []).slice(-5).reverse().map(p => [p.state === 'war' ? 'sword' : p.state === 'ally' ? 'pals' : p.prev === 'war' ? 'leaf' : 'tense', p.state === 'war' ? 'empezó una guerra' : p.state === 'ally' ? 'se hicieron aliados' : p.prev === 'war' ? 'firmaron la paz' : 'rompieron la alianza', `${dayText(p.at / TPD + 1)}:`]);
   const met = r.seeded || r.opinion || r.state !== 'neutral' || why.length || deals.length;
