@@ -31,10 +31,11 @@ export const aboard = (w, e) => { const T = w.get(e, 'Brain')?.trade; return !!T
 // ---- las ganas ----
 export function tradeScores(ctx, e, S) {
   const { w } = ctx, b = w.get(e, 'Brain'), T = b.trade, n = w.get(e, 'Needs'), cur = b.job?.type;
-  if (b.host) { if (!hostGood(ctx, b.host)) b.host = null; else S.Attend = 1.15; }
+  const cd = b.cooldown ?? {}, may = k => cur === k || ctx.tick >= (cd[k] ?? 0);   // si recién falló (no había camino), un rato después prueba de nuevo
+  if (b.host) { if (!hostGood(ctx, b.host)) b.host = null; else if (may('Attend')) { const m = mindOf(w, e); S.Attend = 1.15 + 0.3 * m.social + 0.2 * m.curious; } }   // vino alguien de afuera: el curioso y el que se da con la gente dejan casi todo por ir a ver
   if (!T) return;
   const out = T.phase !== 'load' && T.phase !== 'dock', overseas = T.sea && out && T.phase !== 'back';
-  S.Caravan = cur === 'Caravan' ? 1.3 : out ? 1.25 : 1.05;
+  if (may('Caravan') || aboard(w, e)) S.Caravan = cur === 'Caravan' ? 1.3 : out ? 1.25 : 1.05;
   if (!out) return;
   const eats = Object.values(T.food).some(k => k > 0);
   for (const k of ['Haul', 'Command', 'Council', 'Craft', 'Leisure', 'Bathe', 'Farm', 'Build', 'Chop', 'Mine', 'Bury', 'Farewell', ...(eats || overseas ? ['EatStored', 'Forage', 'PickFruit'] : [])]) if (S[k]) S[k] = 0;   // lo suyo quedó lejos: mientras viaja, no se pone a otra cosa
@@ -44,10 +45,10 @@ const hostGood = (ctx, H) => { const T = ctx.w.get(H.e, 'Brain')?.trade; return 
 
 // ---- con quién habla ----
 // El que esté despierto y más a mano. Al que manda le toca más seguido, y al que le gusta regatear también.
-function findHost(ctx, e, u) {
+function findHost(ctx, e, u, skip = {}) {
   const { w } = ctx, p = w.get(e, 'Position'); let best = null, bs = 24;
   for (const o of w.query('Person', 'Health', 'Home')) {
-    if ((w.get(o, 'Home').village ?? 0) !== (u.id ?? 0) || lifeStage(w, o) === 'young' || w.has(o, 'Carcass') || w.has(o, 'Sick') || w.get(o, 'Mood')?.break) continue;
+    if ((w.get(o, 'Home').village ?? 0) !== (u.id ?? 0) || lifeStage(w, o) === 'young' || w.has(o, 'Carcass') || w.has(o, 'Sick') || w.get(o, 'Mood')?.break || ctx.tick < (skip[o] ?? 0)) continue;
     const b = w.get(o, 'Brain'); if (b.asleep || b.inside || b.inDen || b.host || b.trade || b.canoe != null || /^(Rest|Flee|FleeFire|Hide|Defend|Succor|Repel|Rescue|Extinguish|Evacuate|FishBoat|Umiak|Raid|Stand)$/.test(b.job?.type ?? '')) continue;
     const s = gap(p, w.get(o, 'Position')) - (w.has(o, 'Leader') ? 6 : 0) - skill(w, o, 'trade') * 8 - mindOf(w, o).social * 3; if (s < bs) { bs = s; best = o; }
   }
@@ -161,10 +162,11 @@ export const TRADE_JOBS = {
         if (!u || atWarWith(root, v, u) || (T.wait = (T.wait ?? 0) + 1) > 2600) { if (u) log(v, tick, `${nameOf(w, e)} volvió de ${factionOf(u).name} con lo que había llevado: nadie salió a comerciar`); return away(); }
         job.spread = true;                                                // tiende la manta con lo que trajo (render/yard.js)
         let h = job.host; const near = h != null && w.has(h, 'Brain') && gap(p, w.get(h, 'Position')) < 2.4, called = h != null && w.get(h, 'Brain')?.host?.e === e;
+        if (called && w.get(h, 'Brain').job?.type !== 'Attend' && tick - (job.askedAt ?? tick) > 50) { (job.busy ??= {})[h] = tick + 400; w.get(h, 'Brain').host = null; job.host = null; h = null; }   // lo llamó y sigue en lo suyo: le pide a otro
         if (h == null || !w.has(h, 'Brain') || !called) {
           job.host = null; job.talk = null; if (tick % 40) return 'RUNNING';
-          h = findHost(ctx, e, u); if (h == null) { job.label = ctx.clock.isNight ? `Esperando que se despierte alguien en ${factionOf(u).name}` : `Esperando que alguien de ${factionOf(u).name} pueda atender`; return 'RUNNING'; }
-          job.host = h; w.get(h, 'Brain').host = { e, until: tick + 900 }; w.get(h, 'Brain').nextThink = tick; return 'RUNNING';
+          h = findHost(ctx, e, u, job.busy); if (h == null) { job.label = ctx.clock.isNight ? `Esperando que se despierte alguien en ${factionOf(u).name}` : `Esperando que alguien de ${factionOf(u).name} pueda atender`; return 'RUNNING'; }
+          job.host = h; job.askedAt = tick; w.get(h, 'Brain').host = { e, until: tick + 900 }; w.get(h, 'Brain').nextThink = tick; return 'RUNNING';
         }
         if (!near) { job.label = `Mostrando lo que trajo a ${factionOf(u).name}`; return 'RUNNING'; }
         const o = w.get(h, 'Position'); p.dir = 'side'; p.face = Math.sign(o.x - p.x) || p.face; job.talk ??= 150; job.label = `Regateando con ${nameOf(w, h)}`; job.act = job.talk % 60 < 22 ? 'pat' : null;

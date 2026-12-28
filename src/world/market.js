@@ -58,12 +58,12 @@ export function bargain(A, B, bag, room, { want = null, gift = false, tilt = 1 }
   const T = { ...A, items: { ...A.items } }, U = { ...B, items: { ...B.items } }, left = { ...bag }, give = {}, get = {}; let credit = 0, gain = 0, gainB = 0;
   const mine = k => worth(T, k) * (k === want ? 2.5 : 1), price = k => Math.sqrt(mine(k) * worth(U, k));
   const hand = () => { const k = best(Object.keys(left), k => (worth(U, k) > worth(T, k) * MARGIN || gift ? worth(U, k) / worth(T, k) : 0)); if (!k) return false; credit += price(k) * tilt; gain -= worth(T, k); gainB += worth(U, k); add(left, k, -1); add(give, k); add(U.items, k); return true; };
-  const pick = () => best(GOODS, k => (give[k] || bag[k] || spare(U, k, k === want ? 0.4 : 1) < 1 || (mine(k) < worth(U, k) * MARGIN) ? 0 : mine(k) / worth(U, k) * (k === want ? 4 : 1)));
+  const pick = (most = Infinity) => best(GOODS, k => (give[k] || bag[k] || spare(U, k, k === want ? 0.4 : 1) < 1 || mine(k) < worth(U, k) * MARGIN || (!gift && price(k) > most) ? 0 : (mine(k) - worth(U, k)) * (k === want ? 4 : 1)));   // como entra poco, lo que más vale la pena por bulto
   if (gift) while (hand());                                                // a los suyos les deja todo, y se lleva lo que les sobre
   for (let turn = 0; turn < 90 && count(get) < room; turn++) {
-    const k = pick(); if (!k) break;
+    let k = pick(); if (!k) break;
+    if (!gift && credit < price(k)) { if (hand()) continue; k = pick(credit); if (!k) break; }   // ya dio todo: con lo que le queda a favor, algo más barato
     const p = price(k);
-    if (!gift && credit < p) { if (hand()) continue; break; }
     if (!gift) credit -= p;
     gain += worth(T, k); gainB -= worth(U, k); add(get, k); add(T.items, k); add(U.items, k, -1);
   }
