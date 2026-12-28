@@ -50,6 +50,7 @@ import { drawWeather, drawStorm, drawNightLights } from './render/weather.js';
 import { drawPetals } from './render/petals.js?v=481';
 import { drawBurnt, drawFires } from './render/fire.js?v=481';
 import { fireSystem } from './world/fire.js';
+import { burntStage, cactusState, CACTUS_BACK } from './world/cactus-fire.js?v=481';
 import { clearRuinAt, nextTownId, reviveGhost, ruinSystem, ruinText } from './world/ruins.js?v=481';
 import { clearCone, clearConeOfBeings, volcanoSystem, ashSystem, evacSystem, addVolcano, nearestVolcano, triggerEruption, lavaAt, CONE_R } from './world/volcano.js';
 import { drawVolcanoes, drawCraters, coneAt } from './render/volcano.js?v=481';
@@ -2083,8 +2084,8 @@ function treeHit(wx, wy) {
       if (b && wx > b.x0 - pad && wx < b.x1 + pad && wy > b.y0 - pad && wy < b.y1 + pad) { const d = Math.hypot(wx - (b.x0 + b.x1) / 2, wy - (b.y0 + b.y1) / 2); if (!herb || d < herb.d) herb = { k: 'herb', i, ty, d }; }
     }
     if (!kind) continue;
-    const standing = grid.tree[i] || (grid.snag?.[i] && (grid.treeCutUntil[i] ?? 0) - now > ROT_TICKS);
-    const left = (grid.treeCutUntil[i] ?? 0) - now, low = !standing && left > 0 && !grid.built[i] && !grid.farm[i] && !(left > SAPLING_TICKS && left <= ROT_TICKS && !grid.snag?.[i]);   // el tocón podrido no se ve
+    const standing = grid.tree[i] || (grid.snag?.[i] && burntStage(grid, i, (grid.treeCutUntil[i] ?? 0) - now) === 'up');
+    const left = (grid.treeCutUntil[i] ?? 0) - now, low = !standing && left > 0 && !grid.built[i] && !grid.farm[i] && !(left > SAPLING_TICKS && left <= ROT_TICKS && !grid.snag?.[i]) && !(grid.snag?.[i] && burntStage(grid, i, left) === 'gone');   // el tocón podrido no se ve
     const top = standing ? ty - 1.9 : ty + 0.2, half = standing ? 0.95 : 0.6;
     if ((standing || low) && Math.abs(wx - tx - 0.5) < half && wy > top && wy < ty + 1.05) {
       const d = 0.6 + Math.abs(wx - tx - 0.5) + Math.abs(wy - ty - 0.6) * 0.3;   // un animal cerca del dedo gana
@@ -2103,6 +2104,9 @@ const nestTile = i => { const l = nestsInTree(grid, i), n = l.reduce((t, q) => t
 const regrow = (left, all) => res('life', 'Días que faltan', 1 - left / all, '#8fd45f', Math.max(1, Math.round(left / TICKS_PER_DAY)), 'hasta que vuelva a haber un árbol grande.');
 function herbCard(i) {
   const p = grid.tree[i] ? null : plantOf(grid, i); if (!p) return null;
+  const burnt = cactusState(grid, i);
+  if (burnt) return withTiles({ img: plantPic(grid, i, clock.tick), title: p.name, act: grid.fire?.[i] ? '¡Se está quemando!' : burnt === 'sprout' ? 'Rebrotando después del fuego' : 'Quedó negro por el fuego',
+    body: p.id === 'nopal' ? '<p>El fuego le quemó las espinas y le cocinó las pencas. La raíz sigue viva: en unos días saca pencas nuevas.</p>' : '<p>El fuego le quemó las espinas y le tostó la piel. Si no se le quemó el corazón, que está arriba, se recupera. Si no, se seca.</p>' }, plantBar(i));
   return withTiles({ img: plantPic(grid, i, clock.tick), title: p.name, act: GOT(i) ? `Tiene ${GOT(i)}` : frostTile(grid, i) ? 'Con este frío no crece' : 'Nada para juntar ahora: está creciendo', body: `${plantText(p)}<p>${grid.herb[i] ? 'Se cosecha sin arrancarla y vuelve a crecer de la raíz. Los aldeanos también la plantan cerca del pueblo.' : 'Crece solo en la pradera. Con las semillas, los aldeanos también lo siembran en el campo.'}</p>` }, plantBar(i));
 }
 const REGROW = 8 * TICKS_PER_DAY;                                       // lo que tarda un árbol talado (world/trees.js)
@@ -2117,6 +2121,9 @@ function treeCard(i) {
     return { img, tiles: [...nestTile(i), woodTile()], secs: treeHomes(i, hive), title: name, act: fire ? '¡Se está quemando!' : grid.planted?.[i] ? 'Lo plantaron los aldeanos' : 'Silvestre',
       body: `<p>${{ oak: 'Árbol de hoja ancha, de copa redonda y buena sombra.', birch: 'Tronco blanco y hojas finas que tiemblan con el viento. En la tierra nevada queda pelado.', pine: 'Siempre verde: aguanta el frío y la nieve. En la tierra nevada es casi el único árbol.', acacia: 'Copa ancha y plana que da sombra en la sabana seca.', palm: 'Crece en la arena, cerca del mar.', mesquite: 'Árbol bajo del desierto. Sus raíces bajan muchísimo hasta encontrar agua, y a su sombra crecen los cactus chicos.' }[kind[0]] ?? ''} Talado da 4 de madera; el tocón rebrota solo si no lo arrancan.${hive ? ` Tiene un panal colgado (${hive.name}).` : ''} Los pájaros se posan en él, los monos trepan y los animales buscan su sombra.</p>` };
   }
+  if (grid.snag?.[i] && kind[0] === 'saguaro' && left > SAPLING_TICKS) return burntStage(grid, i, left) === 'up'
+    ? { img, tiles: [regrow(left, CACTUS_BACK)], title: `${name} quemado`, act: 'Carbonizado, todavía en pie', body: '<p>Se le prendieron las espinas y el calor le cocinó la pulpa, que es casi toda agua. No rebrota: en unos días se cae.</p>' }
+    : { img, tiles: [regrow(left, CACTUS_BACK)], title: `Tronco quemado de ${name.toLowerCase()}`, act: `Nace uno nuevo en ${days(left - SAPLING_TICKS)}`, body: '<p>La pulpa se deshizo y quedaron las varas de madera que lo sostenían. Los cactus gigantes crecen lentísimo: otro tarda mucho en nacer.</p>' };
   if (grid.snag?.[i] && left > ROT_TICKS) return { img, tiles: [regrow(left, REGROW)], title: `${name} quemado`, act: 'Carbonizado, todavía en pie', body: `<p>El fuego le quemó las hojas y la corteza. Va a caerse y pudrirse; en unos ${days(left)} brota uno nuevo de la tierra quemada, que queda fértil.</p>` };
   if (grid.snag?.[i]) return { img, tiles: [regrow(left, REGROW)], title: `Tronco quemado de ${name.toLowerCase()}`, act: `Brota uno nuevo en ${days(left - SAPLING_TICKS)}`, body: '<p>Lo que quedó del árbol quemado, tirado en la ceniza. Se va deshaciendo hasta que brota un arbolito.</p>' };
   if (left > SAPLING_TICKS) return { img, tiles: [regrow(left, REGROW)], title: `Tocón de ${name.toLowerCase()}`, act: `Rebrota en ${days(left - SAPLING_TICKS)}`, body: '<p>Lo talaron los aldeanos por la madera. Si nadie lo arranca, del tocón vuelve a crecer el árbol.</p>' };

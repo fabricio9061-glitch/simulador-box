@@ -14,6 +14,7 @@ import { hidesHome } from './drawn-room.js';
 import { canHerb, herbFree } from './no-overlap.js';
 import { FLOWERS } from './insects.js';
 import { dangerAt } from './danger.js';
+import { cactusState, charStep } from './cactus-fire.js?v=481';
 import { wildCactus, settleDesert } from './desert.js';
 
 const STEP = 50;
@@ -78,7 +79,9 @@ export function harvestSystem(grid, rng, tick) {
   const dt = STEP / TICKS_PER_DAY;
   for (const i of grid.plantList) {
     const p = plantOf(grid, i); if (!p) continue;
-    if (p.herb && !herbFree(grid, i)) { grid.herb[i] = 0; grid.plantK[i] = 0; grid.fruit[i] = 0; continue; }   // le pusieron algo encima, se quemó o quedó bajo el agua
+    const charred = p.herb && cactusState(grid, i);                            // un cactus quemado se queda, negro
+    if (p.herb && (!herbFree(grid, i, !!charred) || (charred && charStep(grid, i)))) { grid.herb[i] = 0; grid.plantK[i] = 0; grid.fruit[i] = 0; continue; }   // le pusieron algo encima, se quemó o quedó bajo el agua
+    if (charred) continue;
     const own = 0.75 + hash(i % grid.w, (i / grid.w) | 0, 954) * 0.5;                       // cada planta a su ritmo
     if (!(grid.ash?.[i] > 25) && !(grid.burnt?.[i] > 30)) grid.fruit[i] = Math.min(p.max, grid.fruit[i] + p.grow * own * dt);
     if (grid.fruit[i] > 0 && p.fall) {

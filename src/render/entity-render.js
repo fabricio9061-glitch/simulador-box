@@ -32,7 +32,7 @@ import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=481';
 import { snakeShadow } from './snake-body.js?v=481';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
-import { foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=481';
+import { foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=481';
 import { GOOD_COLOR } from '../data/harvest.js';
 import { humanRig, humanFar } from './rig-human.js?v=481';
 import { dressed } from './realm-cloth.js?v=481';
@@ -58,6 +58,7 @@ import { drawDead, heapFrame, bloody } from './dead.js?v=481';
 import { tallItems, drawTall } from './flowers.js?v=481';
 import { termiteItems, drawTermite } from './termites.js';
 import { webItems, drawWeb } from './spiders.js?v=481';
+import { burntStage } from '../world/cactus-fire.js?v=481';
 import { cactusItems, drawCactus } from './herbs.js?v=481';
 import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=481';
 import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=481';
@@ -516,11 +517,12 @@ function treeItems(grid, cam, vw, vh, list) {
     if (!until || grid.built[i] || grid.plan[i] || grid.farm[i] || grid.blocked[i]) continue;
     const kind = treeAt(grid, i); if (!kind) continue;
     const left = until - now;
-    const snag = grid.snag?.[i];
-    if (snag && left > ROT_TICKS) { list.push({ x: tx, y: ty + 0.85, snag, hot: (grid.burnt?.[i] ?? 0) > 57 }); continue; }   // árbol quemado, en pie
-    if (snag && left > SAPLING_TICKS) {                                      // ya se cayó: tronco en el suelo, la base sola, o se hizo ceniza
+    const snag = grid.snag?.[i], stage = snag && burntStage(grid, i, left), cactus = kind[0] === 'saguaro';
+    if (stage === 'gone') continue;                                           // un cactus quemado que ya se deshizo
+    if (stage === 'up') { list.push({ x: tx, y: ty + 0.85, snag, cactus, hot: (grid.burnt?.[i] ?? 0) > 57 }); continue; }   // árbol quemado, en pie
+    if (stage === 'down') {                                      // ya se cayó: tronco en el suelo, la base sola, o se hizo ceniza
       const v = Math.floor(hash(tx, ty, 61) * 5);
-      if (v < 3) list.push({ x: tx, y: ty + 0.62 + hash(tx, ty, 63) * 0.3, stump: 'fallen', v, flip: hash(tx, ty, 62) < 0.5 });
+      if (v < 3 || cactus) list.push({ x: tx, y: ty + 0.62 + hash(tx, ty, 63) * 0.3, stump: 'fallen', cactus, v, flip: hash(tx, ty, 62) < 0.5 });
       continue;
     }
     if (left > SAPLING_TICKS && left <= ROT_TICKS) continue;                  // el tocón ya se pudrió y todavía no brota
@@ -628,10 +630,11 @@ function drawTree(ctx, cam, it, timeMs, grid) {
   const cx = cam.x + (it.x + 0.5) * TILE * cam.z + jit, bottom = cam.y + (it.y + 0.15) * TILE * cam.z;
   const put = img => ctx.drawImage(img, cx - img.width / 2 * S, bottom + 2 * S - img.height * S, img.width * S, img.height * S);
   if (it.stump) {
-    const img = it.stump === 'stump' ? stumpFrame(it.shape, it.snow, pick) : it.stump === 'fallen' ? fallenSnagFrame(it.v, pick) : saplingFrame(it.shape, it.leaves, it.v, pick);
+    const img = it.stump === 'stump' ? stumpFrame(it.shape, it.snow, pick) : it.stump === 'fallen' ? (it.cactus ? fallenCactusFrame(it.v % 2, pick) : fallenSnagFrame(it.v, pick)) : saplingFrame(it.shape, it.leaves, it.v, pick);
     if (it.flip) { ctx.save(); ctx.translate(2 * cx, 0); ctx.scale(-1, 1); put(img); ctx.restore(); return; }
     put(img); return;
   }
+  if (it.snag && it.cactus) { put(treeFrame('saguaro', it.hot ? 'ember' : 'char', Math.floor(hash(it.x, it.y | 0, 91) * VARIANTS), false, pick)); return; }
   if (it.snag) { put(snagFrame(it.snag === 1, Math.floor(hash(it.x, it.y | 0, 91) * 3), it.hot, pick)); return; }
   const [shape, leaves] = it.k, shade = shadowFrame(shape, isBare(leaves));
   ctx.drawImage(shade, cx + (4 - shade.width / 2) * S, bottom - (1.5 + shade.height / 2) * S, shade.width * S, shade.height * S);
