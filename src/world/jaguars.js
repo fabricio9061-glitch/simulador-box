@@ -11,12 +11,13 @@ import { mouthTo, meatAt } from './bite.js';
 import { crackOdds, hide } from './tortoises.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
+import { mothering, pupStep, cradle, expect, nurseryText } from './nursery.js';
 import { SPECIES } from '../data/species.js';
 import { ONLY_YOUNG } from '../data/prey-age.js';
 import { lifeStage } from '../entities/spawn.js';
 import { preyIn } from '../data/foodweb.js';
 import { taste, ate, mealFrac } from '../ai/diet.js';
-import { PD, YEAR } from '../core/calendar.js?v=520';
+import { PD, YEAR } from '../core/calendar.js?v=521';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
@@ -256,6 +257,7 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
   if (o.young && o.mom) {                                                // la cría sigue a la madre a todos lados
     const m = o.mom;
     if (m.gone) { o.mom = null; if (tick - (o.born ?? tick) < YEAR * 0.5) { die(o, 'huérfano'); return; } o.young = false; }
+    else if (pupStep(grid, o, m, tick)) return;
     else { cubStep(grid, rng, o, m, tick); return; }
   }
   if (climbing(o)) {                                                     // trepando o bajando, agarrado al tronco (cat-climb.js)
@@ -270,6 +272,7 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
   if (o.s === 'rest' && o.z > 0.3 && o.ct != null && !catTree(grid, o.ct)) { startDown(grid, o); return; }   // le talaron el árbol
   if (o.s === 'rest' && o.z < 0.3 && o.ct != null) { letGo(o); o.s = 'walk'; o.t = 0; return; }   // el fuego lo hizo bajar
   if (o.s === 'climb' || o.s === 'down') { startDown(grid, o); return; }   // (de una partida vieja, a mitad de camino)
+  if ((o.s === 'walk' || o.s === 'rest') && o.z < 0.3 && mothering(grid, rng, o, tick, 0.02, 0.02, () => bear(grid, rng, o, tick))) return;
   const active = env.hour >= 17 || env.hour < 8 || (o.vf ?? 1) < 0.3;   // con mucha hambre caza también de día
   switch (o.s) {
     case 'eat': {                                                        // come de a bocados hasta llenarse
@@ -447,6 +450,11 @@ function rivals(grid, rng, o, tick, env) {
   return false;
 }
 
+function bear(grid, rng, f, tick) {
+  const n = rng() < 0.4 ? 2 : 1;
+  for (let k = 0; k < n; k++) { const { x, y, ...at } = cradle(f, k); grid.critters.push(newJaguar(rng, x, y, { young: true, mom: f, born: tick, vf: 0.8, hx: f.hx, hy: f.hy, s: 'rest', ...at })); }
+}
+
 // Una vez por día: crías, independencia, vejez.
 export function jaguarDay(w, grid, rng, list, tick, env, cs) {
   const all = list.filter(c => c.k === 'jaguar' && !c.gone);
@@ -466,10 +474,10 @@ export function jaguarDay(w, grid, rng, list, tick, env, cs) {
     if ((f.vf ?? 0.6) < 0.45 || breedBlockC(f) || all.some(c => c.mom === f) || !all.some(m => m.sex === 'M' && !m.young) || adults >= jaguarRoom(grid) + 1) continue;
     const males = all.filter(m => m.sex === 'M' && !m.young);   // el padre: su pareja de antes, o el macho más cercano
     bond(f, males.includes(f.mate) ? f.mate : males.sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))[0], tick);
-    const n = rng() < 0.4 ? 2 : 1;
-    for (let k = 0; k < n; k++) list.push(newJaguar(rng, f.x - 0.6, f.y + 0.2, { young: true, mom: f, born: tick, vf: 0.8, hx: f.hx, hy: f.hy }));
-    news ??= n === 2 ? 'Nacieron dos cachorros de jaguar: siguen a su madre a todos lados' : 'Nació un cachorro de jaguar: sigue a su madre a todos lados';
+    expect(f, tick);                                                     // le toca parir: se va a buscar dónde (nursery.js)
   }
+  const pups = all.filter(c => c.lair && c.mom && tick - (c.born ?? 0) < TICKS_PER_DAY).length;
+  if (pups) news ??= pups > 1 ? 'Nacieron cachorros de jaguar: su madre los tiene escondidos en el monte' : 'Nació un cachorro de jaguar: su madre lo tiene escondido en el monte';
   return news;
 }
 
@@ -488,10 +496,11 @@ export function initJaguars(grid, rng, list, tick, env, cs) {
 }
 
 export function jaguarInfo(grid, c) {
-  if (c.young) return `<strong>Cachorro de jaguar</strong>${c.mom ? 'siguiendo a su madre' : 'solo'} · Aprende a cazar mirando a su madre; cuando cumple casi un año se va a buscar su propia zona`;
+  const kin = nurseryText(c, grid.tickNow ?? 0);
+  if (c.young) return `<strong>Cachorro de jaguar</strong>${kin ?? (c.mom ? 'siguiendo a su madre' : 'solo')} · Aprende a cazar mirando a su madre; cuando cumple casi un año se va a buscar su propia zona`;
   const doing = { rake: c.t > 150 ? 'yendo a un árbol a dejar su marca' : 'rasguñando un árbol: marca su zona', rest: 'descansando estirado en una rama', climb: c.cp === 'go' ? 'yendo a un árbol para trepar' : 'trepando a un árbol, abrazado al tronco', down: 'bajando del árbol de cola, agarrado al tronco', walk: 'recorriendo su zona, en silencio', stalk: '¡acechando una presa, agachado!', pounce: '¡saltando sobre la presa!', eat: 'comiendo lo que cazó' }[c.s] ?? 'en el bosque';
   const ATE = { monkey: 'un mono', sleeping: 'un mono', sloth: 'un perezoso', hanging: 'un perezoso', parrot: 'un loro', toucan: 'un tucán', turtle: 'una tortuga', tortoise: 'una tortuga de tierra', deer: 'un ciervo', boar: 'un jabalí', pig: 'un cerdo', cerdoli: 'un cerdolí', rabbit: 'un conejo', carrion: 'los restos de un animal muerto' };
   const w = grid._w, own = w ? killText(w, c, c.x, c.y, grid.tickNow ?? 0, c.sex === 'F') : '';
   const back = c.s === 'stalk' && c.prey?.own ? 'volviendo a comer de su presa escondida' : c.s === 'drag' ? 'arrastrando la presa hasta lo tupido del monte, para que no la vean los buitres' : null;
-  return `<strong>Jaguar</strong>${back ?? (c.s === 'eat' && c.ate ? `comiéndose ${ATE[c.ate] ?? 'su presa'}` : doing)}${own ? ` · ${own}` : ''} · El gran felino del bosque: vive solo y caza al atardecer y de noche. Come monos (trepa a buscarlos dormidos), ciervos, jabalíes, conejos y tortugas que salen a la playa. Lo que deja lo aprovechan los buitres`;
+  return `<strong>Jaguar</strong>${back ?? (kin && (c.s === 'walk' || c.s === 'rest') ? kin : c.s === 'eat' && c.ate ? `comiéndose ${ATE[c.ate] ?? 'su presa'}` : doing)}${own ? ` · ${own}` : ''} · El gran felino del bosque: vive solo y caza al atardecer y de noche. Come monos (trepa a buscarlos dormidos), ciervos, jabalíes, conejos y tortugas que salen a la playa. Lo que deja lo aprovechan los buitres`;
 }

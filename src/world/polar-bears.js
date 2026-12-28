@@ -6,7 +6,8 @@
 // · La hembra tiene uno o dos cachorros, que la siguen dos años y aprenden mirándola. Los adultos se evitan.
 import { tagAlong } from '../ai/tag-along.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=520';
+import { mothering, pupStep, cradle, expect, nurseryText } from './nursery.js';
+import { PD, YEAR } from '../core/calendar.js?v=521';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { mouthTo, meatAt } from './bite.js';
@@ -54,8 +55,10 @@ export function polarStep(w, grid, rng, o, tick, env) {
   if (o.young && o.mom) {
     const m = o.mom;
     if (m.gone) { o.mom = null; if (tick - (o.born ?? tick) < YEAR * 0.7) { die(o, 'huérfano'); return; } o.young = false; }
+    else if (pupStep(grid, o, m, tick)) return;
     else { cubStep(w, grid, rng, o, m, tick); return; }
   }
+  if ((o.s === 'walk' || o.s === 'rest') && !o.trip && mothering(grid, rng, o, tick, WALK, SWIM, () => bear(grid, rng, o, tick))) return;
   if (o.s === 'eat') {
     const c = o.meal != null ? w.get(o.meal, 'Carcass') : null;
     if (c && !mouthTo(o, meatAt(w, o.meal), 0.03, (x, y) => canStep(grid, x, y))) return;
@@ -156,18 +159,23 @@ function cubStep(w, grid, rng, o, m, tick) {
 }
 export function polarScare(grid, rng, o, from, tick) { attacked(o, from.x, from.y, tick, from.k ?? null); if (!o.mom) quit(o); }
 
+function bear(grid, rng, f, tick) {
+  const n = rng() < 0.55 ? 2 : 1;
+  for (let k = 0; k < n; k++) { const { x, y, ...at } = cradle(f, k); grid.critters.push(newPolar(rng() < 0.5 ? 'M' : 'F', x, y, rng, { young: true, mom: f, born: tick, vf: 0.8, sz: 0.35, side: k ? 1 : -1, s: 'rest', ...at })); }
+}
+
 // ---- una vez por día ----
 export function polarDay(grid, rng, list, tick, env, cs) {
   const all = list.filter(c => c.k === 'polar' && !c.gone); let news = null;
   for (const c of all) if (c.young && (!c.mom || tick - (c.born ?? 0) > YEAR * 1.6)) { c.mom = null; c.young = false; c.sz = 1; c.s = 'walk'; c.t = 0; news ??= 'Un oso polar joven dejó a su madre y se fue a vivir solo'; }
   const grown = all.filter(c => !c.young), males = grown.filter(c => c.sex === 'M');
-  if (env.phase === 0 && env.sd === PD[1]) for (const f of grown) {
+  if (env.phase === 3 && env.sd === PD[1]) for (const f of grown) {
     if (f.sex !== 'F' || f.bredYear === env.year || !males.length || (f.vf ?? 0) < 0.45 || breedBlockC(f) || tick - (f.born ?? 0) < YEAR * 2 || all.some(c => c.mom === f)) continue;
     f.bredYear = env.year; if (grown.length > polarRoom(grid) + 1) continue;
-    const n = rng() < 0.55 ? 2 : 1; bond(f, males.sort((a, b) => gap(a, f) - gap(b, f))[0], tick);
-    for (let k = 0; k < n; k++) list.push(newPolar(rng() < 0.5 ? 'M' : 'F', f.x - 0.5, f.y + (k ? 0.25 : -0.2), rng, { young: true, mom: f, born: tick, vf: 0.8, sz: 0.35, side: k ? 1 : -1 }));
-    news ??= n === 2 ? 'Nacieron dos ositos polares: siguen a su madre a todos lados' : 'Nació un osito polar: sigue a su madre a todos lados';
+    bond(f, males.sort((a, b) => gap(a, f) - gap(b, f))[0], tick); expect(f, tick);   // le toca parir: se va a buscar dónde (nursery.js)
   }
+  const pups = all.filter(c => c.lair && c.mom && tick - (c.born ?? 0) < DAY).length;
+  if (pups) news ??= pups > 1 ? 'Nacieron dos ositos polares: su madre no se mueve de su lado' : 'Nació un osito polar: su madre no se mueve de su lado';
   const C = coldShore(grid), land = C.land.length ? C.land : C.ice, F = grown.some(c => c.sex === 'F'), seals = list.filter(c => c.k === 'seal' && !c.gone).length;
   if (C.size >= ENOUGH && seals >= 4 && (!F || !males.length) && grown.length < polarRoom(grid) && tick - (cs.polarIn ?? -1e9) > 6 * DAY) {
     cs.polarIn = tick; const i = land[Math.floor(rng() * land.length)], p = seaBy(grid, i % grid.w, (i / grid.w) | 0, 3) ?? [i % grid.w + 0.5, ((i / grid.w) | 0) + 0.5];
@@ -187,6 +195,7 @@ export function releasePolar(grid, x, y, rng, tick) {
 
 // ---- la ficha ----
 export function polarDoing(grid, c) {
+  const kin = nurseryText(c, grid.tickNow ?? 0); if (kin && c.s !== 'eat' && c.s !== 'stalk' && c.s !== 'pounce') return kin;
   if (c.trip && c.s === 'walk') return tripLabel(c);
   if (seaAt(grid, c.x, c.y)) return 'nadando por el mar helado';
   if (c.young && c.mom) return c.s === 'eat' ? 'comiendo de lo que cazó su madre' : c.s === 'rest' ? 'mirando lo que hace su madre' : c.dawdle > (grid.tickNow ?? 0) ? 'mirando algo que le llamó la atención' : 'siguiendo a su madre';

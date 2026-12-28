@@ -28,7 +28,7 @@ export function spawnAnimal(w, rng, speciesId, x, y, { ageFrac = 0.3, genes = nu
 // Etapa de vida: 'young' | 'adult' | 'old'.
 export function lifeStage(w, e) {
   const a = w.get(e, 'Age'), sp = SPECIES[w.get(e, 'Species').id];
-  if (!a) return 'adult';
+  if (!a) return w.get(e, 'Carcass')?.small ? 'young' : 'adult';
   if (a.ticks < sp.adultDays * TICKS_PER_DAY) return 'young';
   return a.ticks > a.max * 0.8 ? 'old' : 'adult';
 }
@@ -39,5 +39,5 @@ export function displayName(w, e) {
   if (person) return person.name;
   const pet = w.get(e, 'Pet'); if (pet) return pet.name;                // el perro o el gato de una familia lleva el nombre que le pusieron
   const sp = SPECIES[w.get(e, 'Species').id], sex = w.get(e, 'Sex')?.sex ?? 'F';
-  return w.has(e, 'Age') && lifeStage(w, e) === 'young' ? sp.names['young' + sex] : sp.names[sex];
+  return lifeStage(w, e) === 'young' ? sp.names['young' + sex] : sp.names[sex];
 }

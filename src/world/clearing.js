@@ -12,6 +12,7 @@ export const dirty = (grid, i) => !!(grid.tree[i] || grid.bush?.[i] || (grid.tre
 const BOX = { big: [-2, 2, -2, 1], hall: [-3, 3, -3, 1], plaza: [-2, 2, -2, 2], one: [0, 0, 0, 0] };
 const SMALL = new Set(['pile', 'memorial', 'stash', 'well', 'dock']);                    // el campamento no: su carpa y su hoguera ocupan lo de una casa
 export const planBox = kind => kind === BUILD.PLAZA ? BOX.plaza : bigKind(kind) ? BOX.big : BOX.one;
+const WALLS = new Set([BUILD.PALISADE, BUILD.WALL, BUILD.GATE]);
 const SOON = 5;                                                             // casillas de campo que se despejan por vez
 const structBox = st => st.hall ? BOX.hall : st.kind === 'plaza' ? BOX.plaza : SMALL.has(st.kind) ? BOX.one : BOX.big;
 
@@ -30,8 +31,9 @@ export function planClear(grid, i) {
 // Lo que hay que despejar en una aldea: primero lo que frena obras y campos (block), después lo que crece
 // encima de las casas y los tocones dentro del pueblo. Devuelve [lista, cuántas frenan algo].
 export function clutterIn(w, grid, v) {
-  const vid = v.id ?? 0, [cx, cy] = v.center, R = v.coreR ?? 10, block = new Set(), rest = new Set(), till = [];
-  for (const i of grid.planList) if (grid.planOwner[i] === vid) eachIn(grid, i, planBox(grid.plan[i]), j => { if (dirty(grid, j)) block.add(j); });
+  const vid = v.id ?? 0, [cx, cy] = v.center, R = v.coreR ?? 10, block = new Set(), rest = new Set(), till = [], hedge = new Set();
+  // Lo que tapa un tramo de muralla no frena la muralla: crece por el tramo de al lado. Contado como obra trabada, los constructores arrancaban tocones días enteros sin levantar un palo.
+  for (const i of grid.planList) if (grid.planOwner[i] === vid) { const to = WALLS.has(grid.plan[i]) ? hedge : block; eachIn(grid, i, planBox(grid.plan[i]), j => { if (dirty(grid, j)) to.add(j); }); }
   for (const i of v.streets ?? []) if (dirty(grid, i)) rest.add(i);                  // un sendero trazado entre los árboles
   for (const i of grid.farmList) {
     if (fieldOwner(grid, i) !== vid) continue;                      // el campo del vecino lo despeja el vecino
@@ -40,7 +42,8 @@ export function clutterIn(w, grid, v) {
   }
   // Del campo, solo lo que van a arar pronto: despejar los cuarenta árboles de una vez dejaba las casas sin hacer (v454).
   const far = i => Math.hypot(i % grid.w - cx, ((i / grid.w) | 0) - cy);
-  const works = block.size; till.sort((a, b) => far(a) - far(b)).slice(0, SOON).forEach(i => block.add(i));
+  const works = block.size; for (const i of hedge) block.add(i);
+  till.sort((a, b) => far(a) - far(b)).slice(0, SOON).forEach(i => block.add(i));
   for (const e of w.query('Structure', 'Position')) {
     const st = w.get(e, 'Structure');
     if ((st.village ?? 0) !== vid) continue;
