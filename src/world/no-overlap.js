@@ -11,6 +11,7 @@ import { bushClash, spaceBushes } from './plant-room.js';
 import { flowerClash, isTall, spaceFlowers } from './flower-room.js';
 import { canFlower } from './insects.js';
 import { antSpotNear } from './spacing.js';
+import { ORE } from './ores.js';
 
 // ---- matas que sirven (algodón, manzanilla, menta, aloe, cactus) ----
 const LOW = new Set([2, 3]);                                                 // manzanilla y menta: alfombras bajas, pueden ir pegadas entre sí
@@ -67,12 +68,15 @@ function fellUnder(grid, w, d) {
   eachTile(grid, d, fell); eachTile(grid, inFront(d), i => fell(i, 1));
   if (n) grid.treeVersion++;
 }
+// ¿El dibujo de una piedra parada en la casilla k cae sobre el agua? Es más ancho y más alto que su casilla (cropOf, en render/diggings.js).
+const overWater = (grid, k) => waterIn(grid, k % grid.w, (k / grid.w) | 0, [-1, 1, -1, 1]);
 function moveOres(grid) {
   let n = 0;
   for (const i of [...(grid.oreList ?? [])]) {
-    if (!grid.ore[i] || !covered(grid, i)) continue;
-    const kind = grid.ore[i], left = grid.oreLeft[i], bio = grid.map.bio;
-    const j = nearest(grid, i, 12, k => { const x = k % grid.w, y = (k / grid.w) | 0; return bio[k] === bio[i] && herbFree(grid, k) && !grid.herb?.[k] && !covered(grid, k) && !onCave(grid, x, y, 1) && !onRock(grid, x, y) && ![-1, 1, grid.w, -grid.w].some(d => grid.ore[k + d] || grid.tree[k + d] || grid.bush[k + d] || grid.farm[k + d]); });
+    const kind = grid.ore[i], hid = kind && covered(grid, i);
+    if (!kind || (!hid && (kind === ORE.OBSIDIAN || kind === ORE.COAL || !overWater(grid, i)))) continue;   // la obsidiana queda donde se enfrió la lava, y el carbón, al alcance de su mina
+    const left = grid.oreLeft[i], bio = grid.map.bio, rocky = !hid && onRock(grid, i % grid.w, (i / grid.w) | 0);   // una veta de la sierra se queda en la sierra
+    const j = nearest(grid, i, 12, k => { const x = k % grid.w, y = (k / grid.w) | 0; return bio[k] === bio[i] && herbFree(grid, k) && !grid.herb?.[k] && !covered(grid, k) && !onCave(grid, x, y, 1) && onRock(grid, x, y) === rocky && !overWater(grid, k) && ![-1, 1, grid.w, -grid.w].some(d => grid.ore[k + d] || grid.tree[k + d] || grid.bush[k + d] || grid.farm[k + d]); });
     if (j < 0) continue;
     grid.ore[i] = 0; grid.oreLeft[i] = 0; grid.ore[j] = kind; grid.oreLeft[j] = left; grid.oreList[grid.oreList.indexOf(i)] = j; n++;
   }

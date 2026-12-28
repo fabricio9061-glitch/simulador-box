@@ -7,13 +7,13 @@ import { hash } from '../core/rng.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { onRock } from '../world/ground.js';
 import { burrowLook } from '../world/warren.js';
-import { TILE } from './terrain-render.js?v=492';
+import { TILE } from './terrain-render.js?v=493';
 import { vnoise, lerpArr } from './noise.js';
 import { bedOf, fullness, lineOf, seedOf } from '../world/brook.js';
 import { ORE, ORE_HITS } from '../world/ores.js';
 import { isTermite } from '../world/savanna.js';
-import { craterAge } from '../world/bombs.js?v=492';
-import { crackAge, canCrack } from '../world/quake.js?v=492';
+import { craterAge } from '../world/bombs.js?v=493';
+import { crackAge, canCrack } from '../world/quake.js?v=493';
 
 const G = 8;                                               // puntos por casilla (GX de ground.js)
 export const M = { NONE: 0, EARTH: 1, WET: 2, HOLE: 3, STRAW: 4, ROOT: 5, BONE: 6, DIRT: 7, TRAIL: 8, STONE: 9, PEBBLE: 10, TURF: 11,
@@ -344,6 +344,7 @@ export function gather(grid, tick) {
 export function digAt(w, X, Y, white) {
   out.m = 0; out.t = 0; out.lift = 0; out.body = false;
   (w.at ??= w.make(w.p))(X, Y, white);
+  if (out.body && w.dry && !w.dry(X, Y)) { out.body = false; out.m = 0; }      // una piedra termina donde empieza el agua (ground.js): ahí no hay roca pintada
   return out;
 }
 // La elegida: el borde amarillo que sigue su forma.

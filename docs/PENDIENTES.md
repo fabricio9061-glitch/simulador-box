@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v492 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v493 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -55,7 +55,7 @@ De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
 
 - **Optimizar para todos los aparatos: falta medir la placa de video en un aparato de verdad** (27 dic: "pongas a prueba la GPU a ver hasta cuánto puede aguantar sin calentarse es para optimizar el juego en todos los dispositivos"). Hecho en la v440: tope de 60 cuadros, menos en pausa y con el menú, no calcular lo que está fuera de la pantalla, y buscar vecinos más rápido. La prueba está en https://fabricio9061-glitch.github.io/simulador-box/herramientas/prueba.html: el dueño la corre en su celular y en su PC y pega el resultado. Con eso decidir:
   - A veces una voz sale mal del hilo del sonido (`audio/worker.js`: «Failed to convert value to 'object'», porque `render` no devuelve un arreglo). Se vio dos veces en las pruebas, sin saber con qué voz; el juego sigue;
-  - **Por dónde seguir (28 dic):** nada a medias en ninguna rama. Falta que el dueño pegue lo que copia Opciones → Gráficos → Medir el rendimiento (v490) en cada aparato, y la Prueba de calor en el celular que más se caliente. Con eso se elige qué aliviar. El contador de FPS que no se veía quedó arreglado en la v492;
+  - **Por dónde seguir (28 dic):** nada a medias en ninguna rama. Falta que el dueño pegue lo que copia Opciones → Gráficos → Medir el rendimiento (v490) en cada aparato, y la Prueba de calor en el celular que más se caliente. Con eso se elige qué aliviar. El contador de FPS que no se veía quedó arreglado en la v493;
   - **60 cuadros como mínimo** (27 dic): la v489 repartió el trabajo entre los cuadros. Medido sin placa de video, con 8 aldeanos en la 2026: los que pasan de 16,7 ms bajaron de 16,7 % a 5,5 % de cerca y de 10,5 % a 4 % de lejos. **Un celular flojo todavía no llega:** con el procesador a la mitad, el cuadro promedio da 24 ms (unos 42 por segundo). Lo que queda está repartido parejo (dibujar, unos 9 ms; el mundo, 2 ms). Próximo paso, con números de un aparato de verdad: volver a usar lo ya dibujado en un cuadro de cada dos, o una calidad automática más liviana. A x3 los animales frenan un poquito más seguido que antes (1,2 % de los cuadros contra 0,7 %);
   - si el celular se frena a 60 cuadros y no a 30, bajar solo a 30 cuando se detecte;
   - si pesan los shaders o la nitidez (comparar las líneas de calidad), bajarlos de fábrica en los aparatos chicos.
@@ -87,6 +87,7 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
+- Las piedras y el agua (v492): si en su partida ya no ve ninguna sobre el lago. Probado en 2026, 11 y 777, abriendo una partida de la v490 y con una piedra puesta a propósito en la orilla de un lago. Cuando no hay lugar cerca, la piedra se queda en la orilla, recortada. El carbón y la obsidiana no se corren: solo se recortan. Falta un celular de verdad.
 - Leones (v477): si le gustan el dibujo, cuántos son y cuánto duermen. Los números de la manada los eligió la IA. Probado sin aldeanos en 2026, 11 y 777, cinco días en cada una: siguen los siete, ninguno pasó hambre y no acabaron con ninguna presa; forzados, un duelo entre machos, un parto, un león muerto, guardar y abrir, y una partida de antes. **Falta medir:** un año entero o más (que nazcan crías, que los machos jóvenes se vayan y que la manada no desaparezca ni sea plaga), las crías ajenas que echa el macho nuevo, leones con aldeanos cerca, y verlos nadar.
 - **Pantalla de mundo nuevo (v470):** se vio en navegadores simulados (PC, notebook, celular parado y acostado). Falta en un celular de verdad: si mover «Forma» va fluido (cada cambio rehace la isla) y cómo queda con el teclado abierto.
 - Filtro de calor (v462): si le gustan los colores. Probado: en PC (2026) de día, de noche, de lejos y de cerca, y en pantalla de celular simulada (777), solo de lejos y de día. De noche se ve oscuro, como el resto del mapa: si molesta, pintarlo después de la noche. Falta un celular de verdad y tocar una casilla para ver los grados ahí.
