@@ -628,6 +628,13 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - En el dibujo del suelo, un tono NaN deja la casilla transparente: cuidado con elevar un número negativo (así quedó un agujerito en los cráteres de la v325 a la v330).
 - `src/render/blasts.js`: lo que cae, la explosión (`grid.blasts`, en tiempo real), el temblor y las motas de noche.
 
+### La peste (v529)
+- `src/world/plague.js`: el contagio, el curso de la enfermedad y lo que piensa la gente. Vive en `Sick` (gente) y `Vital.ill` (animales) con el tipo `peste`; `disease.js` y `vitality.js` la saltean para que no la cuenten dos veces. Corre cada 20 pasos y solo si existe `grid.plague` (la cuenta del brote, se guarda; pasa a null cuando no queda nadie enfermo).
+- Los inmunes: `Immune.peste` y `Vital.imm.peste`. `disease.js` también escribe en `Immune`: tiene que sumar, no pisar el componente.
+- Un mamífero nuevo va en `FURRY`, y si cae fácil o se salva distinto, en `EASY` y `SAVES`. Las demás especies se contagian solo entre ellas.
+- `ShunSick` (`ai/jobs/plague-jobs.js`) es alejarse de un enfermo; el enfermo que se aparta usa `SickBed` con `job.apart`.
+- El cuerpo muerto de una persona puede conservar `Sick`: antes de dibujar a un enfermo hay que mirar que no sea un cuerpo.
+
 ### Fuego, lava, agua y terremoto de Divinidad (v416)
 
 - `src/world/elements.js`: `pour` pone un chorro en `grid.pours` (va por ticks y no se guarda) y `poursTick` lo hace caer. Al tocar el suelo es el fuego de `fire.js` y la lava de `volcano.js`: no hay un segundo sistema. En el agua sube `map.elev`, y si asoma tierra devuelve `land` para que `main.js` vuelva a clasificar el mapa.
