@@ -15,6 +15,7 @@ import { put } from '../entities/inventory.js';
 import { canHut, hutSite, spacious } from './housing.js';
 import { chooseSite, fieldFree, landField } from './townplan.js';
 import { FARM, fieldOwner, zoneFarm } from './farm.js';
+import { handMarks } from './by-hand.js?v=529';
 import { log, offend } from './claims.js?v=529';
 
 const TPD = TICKS_PER_DAY, NEAR = 5, SHY = 8 * TPD, REST = 4 * TPD;      // NEAR: cuánto se mete como mucho; SHY: lo que dura el escarmiento; REST: entre una casa y la otra
@@ -116,8 +117,8 @@ export function encroachSystem(w, grid, root, tick) {
     if (!up || !tv || realmId(tv) === realmId(v)) continue;
     taken(w, grid, root, v, tv, 'levantó una casa', tick);
   }
-  const ours = new Set(towns.flatMap(v => (v.grabs ?? []).flatMap(g => g.tiles ?? [])));   // un campo marcado y sin arar que quedó en suelo de otro se abandona, salvo que se hayan animado a hacerlo ahí
-  for (const i of [...grid.farmList]) if (grid.farm[i] === FARM.ZONED && grid.terr[i] >= 0 && grid.terr[i] !== fieldOwner(grid, i) && !ours.has(i)) demolish(grid, i % grid.w, (i / grid.w) | 0);
+  const ours = new Set(towns.flatMap(v => (v.grabs ?? []).flatMap(g => g.tiles ?? []))), hand = handMarks(grid);   // un campo marcado y sin arar que quedó en suelo de otro se abandona, salvo que se hayan animado a hacerlo ahí
+  for (const i of [...grid.farmList]) if (grid.farm[i] === FARM.ZONED && grid.terr[i] >= 0 && grid.terr[i] !== fieldOwner(grid, i) && !ours.has(i) && !hand.has(i)) demolish(grid, i % grid.w, (i / grid.w) | 0);
   if (tick % TPD !== TPD / 4 || towns.length < 2) return;
   for (const v of towns) {
     if (!v.center || v.auto === false || v.leader == null || !w.has(v.leader, 'Person') || v.grabs?.length || tick - (v.grabAt ?? -1e9) < REST) continue;
