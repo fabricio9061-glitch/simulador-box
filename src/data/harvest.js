@@ -19,7 +19,7 @@ export const GOODS = {
   date: { name: 'dátiles', one: 'dátil', food: 0.16, spoil: 0.005, value: 1.3, color: '#c07a34' },
   baobab: { name: 'frutos de baobab', one: 'fruto de baobab', food: 0.2, spoil: 0, value: 1.3, color: '#a89a5c' },   // la pulpa ya viene seca adentro de la cáscara: no se echa a perder
   oil: { name: 'aceite', one: 'aceite', food: 0.3, spoil: 0, value: 2.4, color: '#d8c23c' },
-  blubber: { name: 'grasa de ballena', one: 'grasa de ballena', spoil: 0.03, value: 0.8, color: '#f0d9c4' },   // no se come: se derrite en una olla y da aceite (world/whaling.js)
+  blubber: { name: 'grasa de foca y ballena', one: 'grasa de foca y ballena', spoil: 0.03, value: 0.8, color: '#f0d9c4' },   // no se come: se derrite en una olla y da aceite (world/whaling.js), o arde en la lámpara de un iglú (world/ice-folk.js)
   olive: { name: 'aceitunas', one: 'aceituna', spoil: 0.04, value: 0.7, color: '#8a9a44' },
   sunseed: { name: 'semillas de girasol', one: 'semilla de girasol', spoil: 0, value: 0.6, color: '#e8c890' },
   cotton: { name: 'algodón', one: 'algodón', spoil: 0, value: 1.3, color: '#f4f1ea' },

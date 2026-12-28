@@ -3,14 +3,15 @@
 import { burst } from '../core/fx.js';
 
 const LETS_GO = 6, SPEED = 0.45;                                          // en qué tick del gesto la suelta, y cuántas casillas hace por tick
+const spotOf = (w, x) => (typeof x === 'object' ? x : w.get(x, 'Position'));   // una criatura chica (la foca) lleva su lugar encima
 export function toss(ctx, e, job, x, hit) {
-  const { w, tick } = ctx, m = w.get(e, 'Mover'), p = w.get(e, 'Position'), q = w.get(x, 'Position');
+  const { w, tick } = ctx, m = w.get(e, 'Mover'), p = w.get(e, 'Position'), q = spotOf(w, x);
   m.path.length = 0; m.vx = m.vy = 0; m.run = m.sneak = false; p.face = q.x > p.x ? 1 : -1; p.dir = 'side';
   job.act = 'thrust'; w.get(e, 'Brain').strike = tick; job.toss = { at: tick + LETS_GO, hit };
 }
 // Un paso del tiro: null mientras vuela; cuando llega, true si le dio y false si no. En job.lance queda dónde cayó.
 export function tossLands(ctx, e, job, x) {
-  const { w, grid, tick, rng } = ctx, S = job.toss, p = w.get(e, 'Position'), q = w.get(x, 'Position');
+  const { w, grid, tick, rng } = ctx, S = job.toss, p = w.get(e, 'Position'), q = spotOf(w, x);
   if (tick < S.at) { p.face = q.x > p.x ? 1 : -1; return null; }
   if (!S.land) {
     const d = Math.hypot(q.x - p.x, q.y - p.y) || 1, over = S.hit ? 0 : 0.6 + rng() * 0.7, x1 = q.x + (q.x - p.x) / d * over, y1 = q.y + (S.hit ? 0 : 0.3) + (q.y - p.y) / d * over;

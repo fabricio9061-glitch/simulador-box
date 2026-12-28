@@ -1,10 +1,10 @@
 // Los cuatro dibujos de «Cómo empieza» (Mundo nuevo): una escena chica hecha con los mismos dibujos del juego, como las medallas. Si un
 // animal, una casa o un aldeano se redibuja, la escena cambia sola.
-import { beastFrame } from '../render/beasts.js?v=495';
-import { humanFrame } from '../render/rig-human.js?v=495';
-import { berryBushFrame, half, treeFrame } from '../render/plants.js?v=495';
-import { campFrame, wellFrame } from '../render/yard.js?v=495';
-import { houseFrame } from '../render/houses.js?v=495';
+import { beastFrame } from '../render/beasts.js?v=498';
+import { humanFrame } from '../render/rig-human.js?v=498';
+import { berryBushFrame, half, treeFrame } from '../render/plants.js?v=498';
+import { campFrame, wellFrame } from '../render/yard.js?v=498';
+import { houseFrame } from '../render/houses.js?v=498';
 import { SPECIES } from '../data/species.js';
 import { vnoise, bayer } from '../render/noise.js';
 

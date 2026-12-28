@@ -10,6 +10,7 @@ import { drinkableNear } from './lakes.js';
 import { bigKind } from './build.js';
 import { plazaFire } from './commons.js';
 import { coldFor } from './frost.js';
+import { isleAt } from './ice-isle.js';
 
 // Trabajos que ensucian más.
 const DIRTY = new Set(['Mine', 'MineIron', 'MineGold', 'MineObsidian', 'MineCoal', 'DigClay', 'Butcher', 'Farm', 'Chop', 'Uproot', 'Build', 'Upgrade', 'Mend', 'LendHand', 'HuntGame', 'Flense', 'WhaleHunt', 'Extinguish', 'Tame']);
@@ -25,6 +26,7 @@ export function humanNeedsSystem(w, grid, villages, tick) {
     const n = w.get(e, 'Needs'), b = w.get(e, 'Brain'), job = b?.job?.type, young = lifeStage(w, e) === 'young', awake = !b?.asleep;
     // Agua al paso: junto al pozo, al almacén (tinajas) o pescando en la orilla de un lago, toman un trago sin hacer un viaje.
     if ((n.thirst ?? 1) < 0.9 && awake && nearWater(w, grid, e, byId[w.get(e, 'Home')?.village ?? 0])) n.thirst = Math.min(1, (n.thirst ?? 1) + 0.08);
+    if (awake && (n.thirst ?? 1) < 0.55 && onIce(w, grid, e)) { n.thirst = Math.min(1, n.thirst + 0.2); n.warm = Math.max(0, (n.warm ?? 1) - 0.05); b.snowAt = tick; }   // en el hielo, sin lámpara que derrita nieve, la come: saca la sed y enfría
     // Higiene: baja de a poco; mucho más trabajando en la mina, el campo o carneando.
     if (awake) n.clean = Math.max(0, (n.clean ?? 1) - K / 4.5 * (DIRTY.has(job) ? 1.5 : 1) * (young ? 1.3 : 1));
     // Diversión: el trabajo la gasta; los chicos se aburren antes.
@@ -53,8 +55,10 @@ function wearCoat(w, e, v, tick) {
 }
 
 // ¿Tiene agua a mano? Pozo o almacén a menos de 2,5 casillas, o un lago de agua dulce al lado.
+const onIce = (w, grid, e) => { const p = w.get(e, 'Position'); return isleAt(grid, p.x, p.y); };
 function nearWater(w, grid, e, v) {
   const p = w.get(e, 'Position');
+  if (onIce(w, grid, e)) return (v?.huts ?? []).some(h => { const s = w.get(h, 'Structure'), q = s?.igloo && s.lit && w.get(h, 'Position'); return q && Math.hypot(q.x - p.x, q.y - p.y) < 2.6; });   // nieve derretida en la lámpara
   for (const s of [v?.well, v?.storage]) {
     if (s == null || !w.has(s, 'Position')) continue;
     const q = w.get(s, 'Position');
@@ -68,7 +72,7 @@ export function heatAt(w, e, v) {
   const b = w.get(e, 'Brain'), p = w.get(e, 'Position'), hut = w.get(e, 'Home')?.hut;
   const st = hut != null && w.has(hut, 'Structure') ? w.get(hut, 'Structure') : null;
   if (b?.inTavern) return 1;                                              // en la taberna arde la chimenea
-  if (b?.inside) return st?.lit ? 1 : 0.3;                                // adentro de casa, aunque esté fría, no hay viento
+  if (b?.inside) return st?.igloo ? (st.lit ? 1.2 : 0.7) : st?.lit ? 1 : 0.3;                                // adentro de casa, aunque esté fría, no hay viento
   if (st?.lit) { const q = w.get(hut, 'Position'); if (Math.hypot(q.x - p.x, q.y - p.y) < 2) return 0.7; }
   const f = v && fireOf(w, v);
   if (f && Math.hypot(f[0] - p.x, f[1] - p.y) < 3.5) return 1;

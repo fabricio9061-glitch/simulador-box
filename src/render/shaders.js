@@ -1,9 +1,9 @@
 // Shaders (WebGL2): el juego se dibuja igual que siempre en su lienzo 2D y la placa de video le pasa por encima
 // la luz del sol, el agua, las sombras de las nubes y la noche con luces. Si no hay WebGL2, el juego queda como estaba.
 // Todo se calcula por «píxel de arte» (16 por casilla de cerca, 6 de lejos), para que las luces sigan siendo pixel art.
-import { lampLit } from '../world/lamps.js?v=495';
-import { torchLights } from './torch.js?v=495';
-import { TILE } from './terrain-render.js?v=495';
+import { lampLit } from '../world/lamps.js?v=498';
+import { torchLights } from './torch.js?v=498';
+import { TILE } from './terrain-render.js?v=498';
 import { HD_Z } from './hd.js';
 import { FIRST_LAND } from '../world/biomes.js';
 import { hash } from '../core/rng.js';
@@ -213,7 +213,7 @@ export class Shaders {
     this.#n = 0;
     for (const p of grid.volcanoes ?? []) if (p.state === 'erupting' || p.state === 'rumbling') { const k = p.state === 'erupting' ? 1 : 0.5; this.#light(p.x + 0.5, p.y, 9 * k, 0.7 * k, 0.26 * k, 0.07 * k, 0.8 * k, v); }
     if (dark > 0.02) for (const e of world.query('Structure', 'Position')) {
-      const st = world.get(e, 'Structure'), k = st.hall ? 1.8 : st.kind === 'plaza' ? (st.lit ? 2 : 0) : (GLOW[st.kind] ?? 0) * (lampLit(st, grid.tickNow ?? 0) ? 1.55 : 1);
+      const st = world.get(e, 'Structure'), k = st.hall ? 1.8 : st.igloo ? (st.lit ? 0.55 : 0) : st.kind === 'plaza' ? (st.lit ? 2 : 0) : (GLOW[st.kind] ?? 0) * (lampLit(st, grid.tickNow ?? 0) ? 1.55 : 1);
       if (!k) continue;
       const p = world.get(e, 'Position'), f = 1 + Math.sin(now / 300 + e) * 0.03 + Math.sin(now / 97 + e * 3) * 0.02;
       this.#light(p.x, p.y + 0.3, 3.6 * k * f, 0.62, 0.39, 0.17, 0, v);
