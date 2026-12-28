@@ -46,7 +46,7 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, u
 | Hormiguero / madriguera / osera | 4 / 5 / 11 puntos de alto (el hormiguero, unos 7 de ancho: menos de una casilla) | `gather` en `render/diggings.js` |
 
 - Todos los píxeles del mismo tamaño en pantalla: no agrandar un dibujo chico para que combine.
-![La fila de todos los animales, antes y ahora, v573](img/tamanos-antes-y-ahora.png)
+![La fila de todos los animales, antes y ahora, v574](img/tamanos-antes-y-ahora.png)
 
 - **Un animal nuevo se mira en la fila** antes de subirlo: `node herramientas/fauna/fila.mjs /tmp/fila` lo mide y `herramientas/fauna/lamina.py` arma la lámina. Tiene que quedar en su orden: el largo cuenta la cola.
 - Los animales se dibujan de costado mirando a la **derecha**; el juego los da vuelta.
