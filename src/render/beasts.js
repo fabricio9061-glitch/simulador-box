@@ -3,18 +3,18 @@
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
 import { tickNow } from '../ai/mind.js';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=544';
-import { isSnake } from '../data/snake-kinds.js?v=544';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=544';
-import { motion, recall, bake, now, blink, clamp } from './rig-kit.js?v=544';
-import { holdPose, posed } from './pose.js?v=544';
-import { babyScaled, chickPal } from './young.js?v=544';
-import { activity } from './rig.js?v=544';
-import { snakeCanvas } from './snake-body.js?v=544';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=548';
+import { isSnake } from '../data/snake-kinds.js?v=548';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=548';
+import { motion, recall, bake, now, blink, clamp } from './rig-kit.js?v=548';
+import { holdPose, posed } from './pose.js?v=548';
+import { babyScaled, chickPal } from './young.js?v=548';
+import { activity } from './rig.js?v=548';
+import { snakeCanvas } from './snake-body.js?v=548';
 import { SPECIES } from '../data/species.js';
-import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=544';
-import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=544';
-import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=544';
+import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=548';
+import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=548';
+import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=548';
 
 const CREAM = '#f1ead8';
 const pal = (base, o = {}) => ({ base, back: shade(base, 0.76), belly: mix(base, CREAM, 0.45), far: shade(base, 0.74), near: mix(base, CREAM, 0.12),
