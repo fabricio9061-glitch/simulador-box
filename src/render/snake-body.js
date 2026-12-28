@@ -287,8 +287,9 @@ export function snakeShadow(img) {
   const d = img.shade; if (!d) return null;
   let e = SH.get(img); if (!e) SH.set(img, e = { c: document.createElement('canvas') });
   if (e.of === d) return e.c;
-  e.of = d; e.c.width = d.w + 2; e.c.height = d.h + 2; const g = e.c.getContext('2d'); g.fillStyle = '#000';
-  for (const [x, y, r, z] of d.pts) { const R = r * 0.95; for (let j = Math.floor(-R); j <= R; j++) { const q = Math.sqrt(Math.max(0, R * R - j * j)); g.fillRect(Math.round(x + 2 - q), Math.round(y + z + 2.5 + j), Math.max(1, Math.round(q * 2)), 1); } }
+  e.of = d; e.c.width = d.w + 2; e.c.height = d.h + 2; const W = d.w + 2, H = d.h + 2, pic = new ImageData(W, H), px = new Uint32Array(pic.data.buffer);   // renglones de puntos, sin pasar uno por uno por el lienzo
+  for (const [x, y, r, z] of d.pts) { const R = r * 0.95; for (let j = Math.floor(-R); j <= R; j++) { const q = Math.sqrt(Math.max(0, R * R - j * j)); const Y = Math.round(y + z + 2.5 + j), X = Math.round(x + 2 - q); if (Y >= 0 && Y < H) px.fill(0xff000000, Y * W + Math.max(0, Math.min(W, X)), Y * W + Math.max(0, Math.min(W, X + Math.max(1, Math.round(q * 2))))); } }
+  e.c.getContext('2d').putImageData(pic, 0, 0);
   return e.c;
 }
 // Muerta: floja, en curvas sueltas, con un tramo que quedó panza arriba (dead.js). Pinta en el lienzo de w × h, con el pie en (gx, gy).

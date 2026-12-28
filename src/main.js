@@ -267,7 +267,7 @@ import { medal } from './ui/medals.js?v=506';
 export const VERSION = 506;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
-const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
+const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d'); let topV = -1, topIdle = 0;   // shaders, y encima lo que se lee siempre igual (carteles)
 
 // Estado del juego. La simulación (world, grid, clock) no toca el canvas.
 const params = { seed: 2026, sea: 0.45, shape: 0.25, size: 1, start: 'god', fauna: 1, lifeless: false, id: null, name: '' };   // id y name: qué mundo guardado es; lifeless: el mundo sin vida (world/lifeless.js)
@@ -1032,7 +1032,7 @@ let viewW = 0, viewH = 0;                                              // medida
 function resize() {
   const real = window.devicePixelRatio || 1;
   dpr = Math.min(real, maxRes); viewW = stage.clientWidth; viewH = stage.clientHeight;
-  topCv.width = Math.round(viewW * dpr); topCv.height = Math.round(viewH * dpr);
+  topCv.width = Math.round(viewW * dpr); topCv.height = Math.round(viewH * dpr); topV = -1;
   cv.width = gpuOn ? 1 : topCv.width; cv.height = gpuOn ? 1 : topCv.height;   // si dibuja la placa, el lienzo 2D no ocupa memoria (sigue recibiendo los toques)
   const soft = Math.abs(real / dpr - Math.round(real / dpr)) > 0.01 ? 'auto' : '';   // si no es un múltiplo justo, estirado parejo
   for (const c of [cv, glCv, topCv]) c.style.imageRendering = soft;
@@ -1049,7 +1049,13 @@ function fitView() {
   cam.z = Math.min(vw / w, vh / h);
   cam.x = (vw - w * cam.z) / 2 - x0 * TILE * cam.z; cam.y = top + (vh - h * cam.z) / 2 - y0 * TILE * cam.z;
 }
-const clearTop = () => { topCtx.setTransform(1, 0, 0, 1, 0, 0); topCtx.clearRect(0, 0, topCv.width, topCv.height); topCtx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+// La capa de los carteles está casi siempre vacía. Borrarla igual en cada cuadro obligaba al navegador a rearmarla y a mezclar una pantalla
+// entera transparente: vacía no se toca y, si sigue así un rato, se esconde. gpuV es la cuenta de lo que se le pinta (render/gpu.js).
+function restTop() {
+  topIdle = topCv.gpuV === topV ? topIdle + 1 : 0;
+  const v = topIdle > 60 ? 'hidden' : ''; if (topCv.style.visibility !== v) topCv.style.visibility = v;
+}
+const clearTop = () => { if (topV >= 0 && topCv.gpuV === topV) return; topCtx.setTransform(1, 0, 0, 1, 0, 0); topCtx.clearRect(0, 0, topCv.width, topCv.height); topCtx.setTransform(dpr, 0, 0, dpr, 0, 0); topV = topCv.gpuV ?? -1; };
 function draw() {
   const [qx, qy] = quake(grid, cam, TILE, viewW, viewH, performance.now());   // una explosión cerca sacude la vista un momento
   const [ex, ey] = tremor(grid, cam, TILE, viewW, viewH, performance.now(), clock.tick, strength);   // y un terremoto, mientras dura
@@ -1073,14 +1079,14 @@ function paintWorld() {
   const ctx = gpuOn ? gpu : ctx2d, top = fx || gpuOn ? topCtx : ctx;   // quién pinta los sprites; y encima de todo, los carteles
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = false;
-  const now = paintedAt = performance.now(); startPoses(now);
+  const now = paintedAt = performance.now(); startPoses(now); meter.part();
   grid.speed = clock.speed; grid.tickAlpha = clock.now - (grid.tickNow ?? clock.tick); grid.midStep = clock.mid;                          // para dibujar lo que nada entre un paso y el siguiente
   syncWater(map, params.sea, grid);
   drawOpenWater(ctx, cam, now, vw, vh);
   const land = c => { ctx.imageSmoothingEnabled = cam.z < 1; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(c, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z); ctx.imageSmoothingEnabled = false; };   // de lejos, achicado suave
   groundView(cam, vw, vh, TILE); syncDigs(grid); syncFields(grid);
   land(groundCanvas());                                 // arena, pastos y sierra
-  drawGrass(ctx, grid, cam, vw, vh, now);              // pasto del alto que tiene de verdad: corto donde pastan, alto donde no
+  meter.part('suelo'); drawGrass(ctx, grid, cam, vw, vh, now); meter.part('pasto');              // pasto del alto que tiene de verdad: corto donde pastan, alto donde no
   const white = snowCanvas(); if (white) land(white);                       // el manto de la tierra nevada
   drawWaterBody(ctx, cam, vw, vh); drawWaterMotion(ctx, cam, now, vw, vh);   // mar y lagos: la orilla corta el pasto y la nieve, y el lago que bajó deja barro
   drawBurnt(ctx, grid, cam, TILE, vw, vh); drawWetGround(ctx, grid, cam, TILE, vw, vh, clock.now);
@@ -1088,13 +1094,15 @@ function paintWorld() {
   drawLava(ctx, grid, cam, now, vw, vh);
   drawCraters(ctx, grid, cam, now, vw, vh, clock.darkness());
   if (cam.z < HD_Z) drawOres(ctx, grid, cam, now, vw, vh);            // de cerca se ordenan con árboles y animales (drawEntities)
-  drawNests(ctx, cam, vw, vh, now);
+  meter.part('agua y volcanes'); drawNests(ctx, cam, vw, vh, now);
   drawFlowers(ctx, grid, cam, vw, vh, now, thing?.k === 'herb' ? thing.i : -1); drawHerbs(ctx, grid, cam, vw, vh, now, thing?.k === 'herb' ? thing.i : -1);   // matas útiles y fruta caída
   if (thing?.k === 'anthill') drawDigPick(ctx, cam, digOf(`ant${thing.o.x},${thing.o.y}`)); else if (thing?.k === 'burrow') drawDigPick(ctx, cam, digOf('bur' + thing.o.id)); else if (thing?.k === 'ore') drawDigPick(ctx, cam, digOf('ore' + thing.i)); else if (thing?.k === 'sierra') drawDigPick(ctx, cam, (thing.w ??= rockPatch(grid, thing.i)));   // hormigueros, madrigueras y nidos son parte del suelo: solo falta el borde del elegido
   drawWasteLife(ctx, grid, cam, vw, vh, now);                        // hongos, setas y ajenjo de la tierra radiactiva
-  drawAlgae(ctx, grid, cam, vw, vh, now);                                   // algas en el agua bajita de la orilla
+  drawAlgae(ctx, grid, cam, vw, vh, now); meter.part('plantas del suelo');                                   // algas en el agua bajita de la orilla
   drawBugs(ctx, grid, cam, vw, vh, now, clock.darkness(), 'ground', thing?.k === 'bug' ? thing.o : null);   // hormigas, saltamontes y mariposas posadas: a ras del suelo
+  meter.part('bichos');
   drawCritters(ctx, grid, cam, vw, vh, now, clock.darkness(), 'ground', thing);   // patos en el agua, ranas en la orilla, peces y ondas
+  meter.part('animales chicos');
   if (now - treesAt > 400 && (treesDrawn !== grid.treeVersion || (cam.z < HD_Z && now - treesAt > 2000))) {
     const b = bushSum(grid); if (treesDrawn !== grid.treeVersion || b !== bushesDrawn) treeLayer = farTrees(map, grid);
     treesDrawn = grid.treeVersion; bushesDrawn = b; treesAt = now;
@@ -1105,7 +1113,7 @@ function paintWorld() {
   if (showHeat) drawHeatLayer(ctx, cam, grid, clock.hour, now);           // el mapa por temperatura (debajo de los animales)
   setPicked(thing);
   drawArrows(ctx, grid, cam, vw, vh, clock.now, false);      // las que quedaron clavadas en el suelo
-  drawEntities(ctx, world, cam, selected, now, grid, clock.alpha);
+  meter.part('otros'); drawEntities(ctx, world, cam, selected, now, grid, clock.alpha); meter.part('grandes, árboles y casas');
   drawArrows(ctx, grid, cam, vw, vh, clock.now, true);       // las que van volando
   drawMarksFar(ctx, grid, cam, vw, vh);                          // de lejos, un punto de color en cada veta marcada
   if (thing?.k === 'farm' && grid.farm[thing.i]) {                     // el borde del campo elegido, por encima de las plantas
@@ -1117,10 +1125,11 @@ function paintWorld() {
   setWind(grid.wind ?? windAt(grid, clock.tick));
   if (settings.signs && typeof selected === 'number') drawMind(ctx, world, cam, selected, clock.alpha, clock.tick);   // lo que ve, oye y recuerda el animal elegido (encima de los árboles)
   else if (settings.signs && (thing?.k === 'critter' || (thing?.k === 'bug' && thing.o.mi))) drawCritterMind(ctx, cam, thing.o, clock.tick, clock.isNight);   // lo mismo, de una criatura chica
+  meter.part('animales chicos');
   drawPetals(ctx, grid, cam, vw, vh, now, grid.wind ?? windAt(grid, clock.tick));
-  drawParticles(ctx, cam, now);
-  drawBugs(ctx, grid, cam, vw, vh, now, clock.darkness(), 'air', thing?.k === 'bug' ? thing.o : null);
-  drawCritters(ctx, grid, cam, vw, vh, now, clock.darkness(), 'air', thing);      // patos en vuelo, búhos y murciélagos
+  drawParticles(ctx, cam, now); meter.part('otros');
+  drawBugs(ctx, grid, cam, vw, vh, now, clock.darkness(), 'air', thing?.k === 'bug' ? thing.o : null); meter.part('bichos');
+  drawCritters(ctx, grid, cam, vw, vh, now, clock.darkness(), 'air', thing); meter.part('animales chicos');      // patos en vuelo, búhos y murciélagos
   if (thing?.k === 'nest' && cam.z >= HD_Z) drawNestPick(ctx, grid, cam, thing);
   drawTornadoes(ctx, grid, cam, TILE, vw, vh, now, clock.tick, clock.alpha);
   drawFalling(ctx, grid, cam, TILE, vw, vh, now, clock.now); drawBlasts(ctx, grid, cam, TILE, vw, vh, now); drawPours(ctx, grid, cam, TILE, vw, vh, clock.now);
@@ -1129,6 +1138,7 @@ function paintWorld() {
   drawWeather(ctx, vw, vh, now, grid, cam);
   drawStorm(ctx, grid, cam, TILE, vw, vh, now, clock.tick);
   drawSun(ctx, grid, vw, vh, clock.hour, clock.tick);
+  meter.part('clima');
   const dark = clock.darkness();                       // noche: velo azul oscuro
   if (fx) {
     drawFires(ctx, grid, cam, TILE, vw, vh, now, 0);
@@ -1140,6 +1150,7 @@ function paintWorld() {
     if (dark > 0.1) drawLava(ctx, grid, cam, now, vw, vh, dark);     // la lava brilla en la oscuridad
     if (gpuOn) { drawFires(ctx, grid, cam, TILE, vw, vh, now, dark); gpu.end(); clearTop(); }
   }
+  meter.part('mandar a la placa');
   drawGlow(top, grid, cam, TILE, vw, vh, now, dark);                 // las motas de la tierra radiactiva
   drawCritterGlow(top, grid, cam, dark);                             // ojos de búho en la oscuridad
   if (!fx && !gpuOn) drawFires(ctx, grid, cam, TILE, vw, vh, now, dark);       // el fuego brilla aunque sea de noche
@@ -1153,13 +1164,16 @@ function paintWorld() {
   }
   drawTownLabels(top, vw, vh);
   drawBalance(top, grid, cam, TILE, vw, vh, now, clock.alpha, landCanvas, k => TOOLS.find(t => (t.spawn ?? t.bug) === (k === 'pfish' ? 'fish' : k))?.color);   // la balanza: la onda de luz y los que se deshacen
+  if (topCtx === top) restTop();
+  meter.part('carteles'); meter.part('(de eso, poses nuevas)', poseLoad().spent); if (gpuOn) meter.part('(y copiar dibujos a la placa)', gpu.sent);
 }
 // Cartel de cada pueblo sobre su centro: corona (la capital), color del reino, nombre y habitantes.
 function drawTownLabels(ctx, vw, vh) {
   if (document.body.classList.contains('minimal')) return;
-  const t = TILE * cam.z;
+  const t = TILE * cam.z, towns = allVillages(village);
+  if (!towns.some(v => v.center)) return;
   ctx.font = '600 13px "Tiny5", sans-serif'; ctx.textBaseline = 'middle';
-  for (const v of allVillages(village)) {
+  for (const v of towns) {
     if (!v.center) continue;
     const f = factionOf(v), mine = isCapital(v), n = popByVillage[v.id ?? 0] ?? (mine ? villagers : 0);
     const x = cam.x + (v.center[0] + 0.5) * t, y = cam.y + (v.center[1] - 2.2) * t - 8;

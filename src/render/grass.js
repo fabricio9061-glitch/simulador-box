@@ -27,10 +27,19 @@ const KIND = {
   [B.beach]: { n: 1, h: 4, tint: [170, 178, 96], mix: 0.6 },
 };
 const HEIGHT = [0.25, 0.5, 0.78, 1];                     // pelado, corto, medio, alto
+const CHUNK = 16, SIDE = 8, UP = 12, DOWN = 8, CW = CHUNK * 16 + SIDE * 2, CH = CHUNK * 16 + UP + DOWN;   // casillas por trozo y margen (en píxeles de arte) para lo que sobresale
+let serial = 0;
 const VARIANTS = 6, FRAMES = 3, PAD = 9;                  // PAD: lugar arriba de la casilla para las puntas
 
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-const css = (c, f = 1) => `rgb(${Math.min(255, c[0] * f) | 0},${Math.min(255, c[1] * f) | 0},${Math.min(255, c[2] * f) | 0})`;
+const css = (c, f = 1) => (255 << 24 | Math.min(255, c[2] * f) << 16 | Math.min(255, c[1] * f) << 8 | Math.min(255, c[0] * f)) >>> 0;   // un color entero, como lo guarda la memoria
+// Las matas y las manchas son listas de puntos (lugar dentro del trozo y color, todos opacos) y no lienzos: juntar un trozo es copiar números.
+// Con lienzos eran 150 copias por cuadro, y el navegador pinta un lienzo del tamaño de un trozo con la placa: pasarlo al juego la hacía esperar.
+function points(px, w) {
+  const at = [], col = [];
+  px.forEach((c, i) => { if (c) { at.push(Math.floor(i / w) * CW + i % w); col.push(c); } });
+  return { at: Uint16Array.from(at), col: Uint32Array.from(col), n: ++serial };
+}
 function palette(bio) {                               // de la raíz en sombra a la punta con sol
   const k = KIND[bio];
   const c = mix(RGB[bio], k.tint, k.mix);
@@ -44,14 +53,13 @@ function tile(bio, q, v, fr) {
   const key = `${bio}|${q}|${v}|${fr}`;
   let c = memo.get(key);
   if (c) return c;
-  c = document.createElement('canvas'); c.width = 16; c.height = 16 + PAD;
-  const x = c.getContext('2d'), k = KIND[bio], P = palette(bio), sway = fr - 1;
-  const R = (a, b, col) => { x.fillStyle = col; x.fillRect(a, b, 1, 1); };
+  const px = new Uint32Array(16 * (16 + PAD)), k = KIND[bio], P = palette(bio), sway = fr - 1;
+  const R = (a, b, col) => { if (a >= 0 && b >= 0 && a < 16 && b < 16 + PAD) px[b * 16 + a] = col; };
   const r = (n) => hash(v * 131 + n, q * 17 + bio, 907);
   if (q === 0) {                                                    // comido al ras: tierra que asoma y briznas cortitas
     for (let n = 0; n < 5; n++) { const a = 1 + Math.floor(r(n) * 13), b = PAD + 2 + Math.floor(r(n + 40) * 12); R(a, b, P.dirt); if (r(n + 80) > 0.5) R(a + 1, b, P.dirt); }
     for (let n = 0; n < 4; n++) { const a = 1 + Math.floor(r(n + 9) * 14), b = PAD + 3 + Math.floor(r(n + 50) * 12); R(a, b, P.blade[1]); R(a, b - 1, P.blade[3]); }
-    memo.set(key, c); return c;
+    memo.set(key, c = points(px, 16)); return c;
   }
   const tufts = Math.max(1, Math.round(k.n * (0.55 + q * 0.18))), roots = [];
   for (let t = 0; t < tufts; t++) roots.push([2 + Math.floor(r(t * 5) * 12), PAD + 4 + Math.floor(r(t * 5 + 1) * 11), t]);
@@ -81,7 +89,7 @@ function tile(bio, q, v, fr) {
       if (bio === B.savanna && q === 3 && s === blades - 1) { const px = Math.round(cx + off + sway * (h / 4)); R(px, by - h, P.seed); R(px, by - h - 1, P.seed); }   // la espiga del pasto alto
     }
   }
-  memo.set(key, c);
+  memo.set(key, c = points(px, 16));
   return c;
 }
 
@@ -93,17 +101,16 @@ function bare(bio, a, v) {
   let c = bareMemo.get(key);
   if (c) return c;
   const N = 16 + M * 2;
-  c = document.createElement('canvas'); c.width = N; c.height = N;
-  const x = c.getContext('2d'), base = mix(RGB[bio], [152, 114, 72], 0.72), n = (p, q, k) => vnoise(p, q, 960 + k + v * 7 + bio);
+  const px = new Uint32Array(N * N), base = mix(RGB[bio], [152, 114, 72], 0.72), n = (p, q, k) => vnoise(p, q, 960 + k + v * 7 + bio);
   const cols = [css(base, 0.86), css(base, 0.94), css(base, 1), css(base, 1.07)];
   for (let y = 0; y < N; y += 2) for (let X = 0; X < N; X += 2) {
     const dx = Math.max(0, M + 2 - X, X + 4 - (16 + M)), dy = Math.max(0, M + 2 - y, y + 4 - (16 + M));   // hacia afuera de la casilla se pierde, con el borde redondeado
     const k = [0, 0.42, 0.66, 1.05][a] - Math.hypot(dx, dy) / (M + 3) * 0.85 - n(X / 6, y / 5, 0) * 0.75;
     if (k < 0) continue;
-    x.fillStyle = cols[k < 0.06 ? 0 : Math.max(0, Math.min(3, Math.round(0.6 + n(X / 5, y / 4, 1) * 2 + (hash(X, y + v, 962) - 0.5))))];
-    x.fillRect(X, y, 2, 2);
+    const o = y * N + X;
+    px[o] = px[o + 1] = px[o + N] = px[o + N + 1] = cols[k < 0.06 ? 0 : Math.max(0, Math.min(3, Math.round(0.6 + n(X / 5, y / 4, 1) * 2 + (hash(X, y + v, 962) - 0.5))))];
   }
-  bareMemo.set(key, c);
+  bareMemo.set(key, c = points(px, N));
   return c;
 }
 
@@ -188,11 +195,11 @@ export function drawGrass(ctx, grid, cam, vw, vh, now) {
     c.seen = now;
     if (!c.items.length) continue;
     const X = snap(cam.x + cx * span - SIDE * S), Y = snap(cam.y + cy * span - UP * S);
+    if (ctx.quads != null) c.c.gpuRaw = c.raw; else fill(c);
     ctx.drawImage(c.c, X, Y, snap(cam.x + (cx + 1) * span + SIDE * S) - X, snap(cam.y + (cy + 1) * span + DOWN * S) - Y);
   }
   if (now > sweepAt) { sweepAt = now + 2000; for (const [k, c] of chunks) if (now - c.seen > 6000) chunks.delete(k); }
 }
-const CHUNK = 16, SIDE = 8, UP = 12, DOWN = 8;                        // casillas por trozo y margen (en píxeles de arte) para lo que sobresale
 const chunks = new Map();
 let chunkGrid = null, sweepAt = 0;
 // Lo que hay en un trozo: primero el suelo pelado, después las matas (de arriba hacia abajo). [dibujo o datos de la mata, x, y]
@@ -217,13 +224,17 @@ function paint(c, t) {
   let sig = c.items.length;
   for (const o of c.items) {
     if (o.b !== undefined) o.img = tile(o.b, o.q, o.v, o.q >= 2 ? windAt(o.tx, o.ty, t) : 1);
-    sig = (Math.imul(sig, 31) + (o.img.n ??= ++serial)) | 0; sig = (Math.imul(sig, 31) + o.x * 512 + o.y) | 0;
+    sig = (Math.imul(sig, 31) + o.img.n) | 0; sig = (Math.imul(sig, 31) + o.x * 512 + o.y) | 0;
   }
   if (c.c && c.sig === sig) return;
   c.sig = sig;
-  if (!c.c) { c.c = document.createElement('canvas'); c.c.width = CHUNK * 16 + SIDE * 2; c.c.height = CHUNK * 16 + UP + DOWN; }
-  const x = c.c.getContext('2d');
-  x.clearRect(0, 0, c.c.width, c.c.height);
-  for (const o of c.items) x.drawImage(o.img, o.x, o.y);
+  if (!c.c) { c.c = Object.assign(document.createElement('canvas'), { width: CW, height: CH }); c.px = new Uint32Array(CW * CH); c.raw = new Uint8Array(c.px.buffer); }
+  const px = c.px; px.fill(0);
+  for (const { img: { at, col }, x, y } of c.items) for (let k = 0, o = y * CW + x; k < at.length; k++) px[o + at[k]] = col[k];
+  c.c.gpuV = (c.c.gpuV | 0) + 1; c.c.gpuPx = c.c.gpuBits = null; c.filled = false;
 }
-let serial = 0;
+// Sin placa, el trozo sí hace falta en su lienzo.
+function fill(c) {
+  if (c.filled) return;
+  c.filled = true; c.c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(c.px.buffer), CW, CH), 0, 0);
+}
