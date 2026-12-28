@@ -1,21 +1,21 @@
 // Las medallas de los logros: un aro de bronce, plata u oro con una escena adentro, hecha con los dibujos del juego (el mismo animal, la misma
 // casa). Si una especie o un edificio se redibuja, su medalla cambia sola. Sin ganar, la misma medalla en gris; las secretas, con un candado.
 import { readPixels } from '../render/read-pixels.js';
-import { beastFrame } from '../render/beasts.js?v=483';
-import { humanFrame } from '../render/rig-human.js?v=483';
-import { portrait } from '../render/portrait.js?v=483';
-import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=483';
-import { boatArt } from '../render/yard.js?v=483';
+import { beastFrame } from '../render/beasts.js?v=485';
+import { humanFrame } from '../render/rig-human.js?v=485';
+import { portrait } from '../render/portrait.js?v=485';
+import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=485';
+import { boatArt } from '../render/yard.js?v=485';
 import { SPECIES } from '../data/species.js';
-import { potsFrame } from '../render/pots.js?v=483';
+import { potsFrame } from '../render/pots.js?v=485';
 import { hash } from '../core/rng.js';
-import { iconCanvas } from './icons.js?v=483';
-import { tombFrame } from '../render/tombs.js?v=483';
-import { mineCanvas } from '../render/mine.js?v=483';
-import { ruinFrame } from '../render/ruins.js?v=483';
-import { lifeCanvas } from './icons-life.js?v=483';
-import { landCanvas } from './icons-land.js?v=483';
-import { townCanvas } from './icons-town.js?v=483';
+import { iconCanvas } from './icons.js?v=485';
+import { tombFrame } from '../render/tombs.js?v=485';
+import { mineCanvas } from '../render/mine.js?v=485';
+import { ruinFrame } from '../render/ruins.js?v=485';
+import { lifeCanvas } from './icons-life.js?v=485';
+import { landCanvas } from './icons-land.js?v=485';
+import { townCanvas } from './icons-town.js?v=485';
 
 export const SIZE = 48;
 const hx = s => s.split(' ').map(c => '#' + c), { hypot, max, min, round } = Math;
@@ -44,6 +44,7 @@ const who = (color, sex = 'M', o = {}) => humanFrame({ color, hair: o.hair ?? '#
 const RED = '#c0504d', BLUE = '#4a78a8', GREEN = '#5a8a4a', OCHRE = '#c8963c';
 // Qué se ve en cada una: [dibujo, x del centro, y del pie, espejo, entero aunque el aro lo corte]. El centro de la medalla es 24, y el suelo empieza en 32.
 const ART = {
+  cronica: () => [[landCanvas('annals'), 24, 44]],
   cria: () => [[beast('deer', 'F'), 20, 38], [beast('deer', 'F', true), 34, 40]], crias: () => [[beast('rabbit'), 14, 34], [beast('rabbit', 'F'), 34, 35, 1], [beast('rabbit', 'F', true), 19, 41], [beast('rabbit', 'M', true), 30, 42, 1]],
   caceria: () => [[beast('wolf'), 24, 38]], viejo: () => [[portrait('tortoise'), 24, 38]], osera: () => [[beast('bear'), 24, 40, 0, 1]], nuez: () => [[portrait('monkey'), 24, 39]],
   cerdoli: () => [[beast('cerdoli'), 27, 34], [beast('cerdoli', 'F', true), 21, 41]], ballenita: () => [[portrait('whale'), 23, 37, 0, 1]], duelo: () => [[portrait('jaguar'), 21, 31], [portrait('caiman'), 26, 41, 1, 1]],
@@ -125,7 +126,7 @@ const pebble = () => shapes(8, 6, [['#5c667e', [[0, 6], [1, 2], [4, 0], [7, 2], 
 const rope = () => shapes(16, 14, [['#6a4a2a', [[14, 0], [16, 1], [8, 8], [9, 11], [4, 14], [3, 12], [7, 10], [6, 7]]], ['#d8b070', [[14, 0], [15, 1], [7, 8], [8, 10], [4, 13], [3, 12], [7, 10], [6, 7]]]]);
 
 function draw(a) {
-  const [c, g] = make(SIZE), [sky, land] = SCENE[LAND[a.id] ?? a.group], rim = RIM[a.tier], M = SIZE / 2;
+  const [c, g] = make(SIZE), [sky, land] = SCENE[LAND[a.id] ?? a.group] ?? SCENE.wild, rim = RIM[a.tier], M = SIZE / 2;
   for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {        // adentro del aro: cielo en tres franjas y una lomita
     if (hypot(x + 0.5 - M, y + 0.5 - M) > 20) continue;
     const top = 30 + ((x - M) / 14) ** 2 * 1.4 + (hash(x >> 1, 3, 7) - 0.5) * 1.2, k = y - top;

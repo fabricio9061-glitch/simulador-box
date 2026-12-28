@@ -8,8 +8,8 @@ import { burnCritters } from './fire-life.js';
 import { B } from './biomes.js';
 import { DAMP } from './jungle.js';
 import { DAMP as SNOW_DAMP } from './frost.js';
-import { lowCactus, cactusState } from './cactus-fire.js?v=483';
-import { RUBBLE, leaveRuin, stub } from './ruins.js?v=483';
+import { lowCactus, cactusState } from './cactus-fire.js?v=485';
+import { RUBBLE, leaveRuin, stub } from './ruins.js?v=485';
 
 // Incendios: durante una tormenta eléctrica y con el bosque seco, puede caer un rayo sobre un árbol (o saltar una chispa del fogón a una choza). El fuego dura un rato en cada árbol,
 // salta a los árboles vecinos y, al apagarse, deja un tocón y el suelo quemado. La lluvia y la nieve lo apagan
@@ -23,7 +23,7 @@ for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if ((dx || dy)
 // Qué arde y cuánto dura: árboles, arbustos de bayas, tocones frescos, cultivos con plantas, cercas y empalizadas de
 // madera, y edificios de madera. Las casas de piedra, el ayuntamiento, la herrería y el muro de piedra no se queman.
 export const FUEL = { tree: FIRE_LIFE, bush: 150, stump: 140, crop: 90, wood: 240, house: 640, stone: 420, grass: 60, cactus: 300, pads: 170 };
-const CATCH = { tree: 1, bush: 1.2, stump: 0.7, crop: 1.6, wood: 0.8, house: 0.55, stone: 0.18, grass: 0.08, cactus: 0.4, pads: 0.5 };    // qué tan fácil se prende
+const CATCH = { tree: 1, bush: 1.2, stump: 0.7, crop: 1.6, wood: 0.8, house: 0.55, stone: 0.18, grass: 0.08, cactus: 0.8, pads: 0.8 };    // qué tan fácil se prende
 // Arbusto quemado: queda en ramitas negras (sin bayas) mientras el suelo sigue muy quemado; rebrota en una semana.
 export const BUSH_CHAR = 30, BUSH_SPROUT = 40;
 export const charredBush = (grid, i) => (grid.burnt?.[i] ?? 0) > BUSH_CHAR;

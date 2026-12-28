@@ -2,8 +2,8 @@ import { lakeLevels, restoreLevels } from '../world/lakes.js';
 import { packCritters, unpackCritters } from '../world/critter-life.js';
 import { packMounds, packHives, packLoose } from '../world/termites.js';
 import { packSwarms } from '../world/swarms.js';
-import { YEAR_DAYS } from './calendar.js?v=483';
-import { changeYear } from './year-change.js?v=483';
+import { YEAR_DAYS } from './calendar.js?v=485';
+import { changeYear } from './year-change.js?v=485';
 import { packBugs, unpackBugs } from '../world/insect-life.js';
 // Guardar y cargar partida: todo el estado en un objeto JSON (los arreglos numéricos van en base64).
 export const SAVE_VERSION = 1;

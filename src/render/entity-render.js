@@ -1,76 +1,76 @@
-import { hourOf } from '../core/calendar.js?v=483';
+import { hourOf } from '../core/calendar.js?v=485';
 import { SHIELD } from '../world/shield.js';
 import { MOLTS, coatColor } from '../world/winter-coat.js';
 import { B } from '../world/biomes.js';
-import { markOf, marked } from './marks.js?v=483';
+import { markOf, marked } from './marks.js?v=485';
 import { wetAt as inWater } from '../world/anywhere.js';
-import { SWING } from '../world/brawl.js?v=483';
-import { STRIKE } from '../world/melee.js?v=483';
+import { SWING } from '../world/brawl.js?v=485';
+import { STRIKE } from '../world/melee.js?v=485';
 import { vnoise, bayer } from './noise.js';
 import { spreadOut } from './spread.js';
 import { halfLong } from '../world/bodies-apart.js';
-import { drawCave } from './caves.js?v=483';
-import { drawMine } from './mine.js?v=483';
-import { drawOtter, otterCatch } from './otter-art.js?v=483';
-import { drawBearDen } from './bear-den.js?v=483';
+import { drawCave } from './caves.js?v=485';
+import { drawMine } from './mine.js?v=485';
+import { drawOtter, otterCatch } from './otter-art.js?v=485';
+import { drawBearDen } from './bear-den.js?v=485';
 import { fruitLevel } from '../world/harvest.js';
-import { settings } from '../core/settings.js?v=483';
-import { drawBorders } from './borders.js?v=483';
-import { drawWallPiece, GROUND } from './walls.js?v=483';
-import { drawFields, cropItems, drawCrop } from './farms.js?v=483';
+import { settings } from '../core/settings.js?v=485';
+import { drawBorders } from './borders.js?v=485';
+import { drawWallPiece, GROUND } from './walls.js?v=485';
+import { drawFields, cropItems, drawCrop } from './farms.js?v=485';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { drawHoneyDrip } from './insects.js?v=483';
-import { TILE } from './terrain-render.js?v=483';
+import { drawHoneyDrip } from './insects.js?v=485';
+import { TILE } from './terrain-render.js?v=485';
 import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
-import { isSnake } from '../data/snake-kinds.js?v=483';
+import { isSnake } from '../data/snake-kinds.js?v=485';
 import { lifeStage } from '../entities/spawn.js';
 import { particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
-import { animalRig, walkPhase, rigSweep } from './rig.js?v=483';
-import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=483';
-import { snakeShadow } from './snake-body.js?v=483';
+import { animalRig, walkPhase, rigSweep } from './rig.js?v=485';
+import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=485';
+import { snakeShadow } from './snake-body.js?v=485';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
-import { foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=483';
+import { foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=485';
 import { GOOD_COLOR } from '../data/harvest.js';
-import { humanRig, humanFar } from './rig-human.js?v=483';
-import { dressed } from './realm-cloth.js?v=483';
-import { drawFlag } from './flags.js?v=483';
+import { humanRig, humanFar } from './rig-human.js?v=485';
+import { dressed } from './realm-cloth.js?v=485';
+import { drawFlag } from './flags.js?v=485';
 import { pxOval, HD_Z, BODY, BODY_FAR } from './hd.js';
-import { framed } from './build-kit.js?v=483';
-import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=483';
+import { framed } from './build-kit.js?v=485';
+import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=485';
 import { heads } from '../world/farewell.js';
-import { shroudFrame, graveFrame, pyreFrame, pyreFire, tombFrame } from './tombs.js?v=483';
+import { shroudFrame, graveFrame, pyreFrame, pyreFire, tombFrame } from './tombs.js?v=485';
 
-import { drawPot, drawSkiff, drawRope, drawHeat } from './whaling-art.js?v=483';
-import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, pileFrame, pileGround } from './yard.js?v=483';
-import { potsFrame } from './pots.js?v=483';
+import { drawPot, drawSkiff, drawRope, drawHeat } from './whaling-art.js?v=485';
+import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, pileFrame, pileGround } from './yard.js?v=485';
+import { potsFrame } from './pots.js?v=485';
 import { houseLook } from '../world/pottery.js';
-import { ruinFrame, ruinPier, ruinPlaza, scorchedHouse, stubFrame } from './ruins.js?v=483';
-import { stubLeft } from '../world/ruins.js?v=483';
+import { ruinFrame, ruinPier, ruinPlaza, scorchedHouse, stubFrame } from './ruins.js?v=485';
+import { stubLeft } from '../world/ruins.js?v=485';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
 import { fireSpot } from '../world/camp-fire.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { hash } from '../core/rng.js';
-import { drawDead, heapFrame, bloody } from './dead.js?v=483';
-import { tallItems, drawTall } from './flowers.js?v=483';
+import { drawDead, heapFrame, bloody } from './dead.js?v=485';
+import { tallItems, drawTall } from './flowers.js?v=485';
 import { termiteItems, drawTermite } from './termites.js';
-import { webItems, drawWeb } from './spiders.js?v=483';
-import { burntStage } from '../world/cactus-fire.js?v=483';
-import { cactusItems, drawCactus } from './herbs.js?v=483';
-import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=483';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=483';
+import { webItems, drawWeb } from './spiders.js?v=485';
+import { burntStage } from '../world/cactus-fire.js?v=485';
+import { cactusItems, drawCactus } from './herbs.js?v=485';
+import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=485';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=485';
 import { searNow } from '../world/sear.js';
-import { markItems, drawMark } from './landmarks.js?v=483';
+import { markItems, drawMark } from './landmarks.js?v=485';
 import { lookOf, coldAt } from '../world/frost.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
 import { roofOver, mineOver, indoors } from '../world/indoors.js';
-import * as CRITTERS from './critters.js?v=483';
-import { owns, COVER } from './pointed.js?v=483';
-import { hasTorch, drawTorch } from './torch.js?v=483';
-import { treeGuests, drawGuests } from './in-trees.js?v=483';
+import * as CRITTERS from './critters.js?v=485';
+import { owns, COVER } from './pointed.js?v=485';
+import { hasTorch, drawTorch } from './torch.js?v=485';
+import { treeGuests, drawGuests } from './in-trees.js?v=485';
 import { spriteFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
@@ -517,12 +517,12 @@ function treeItems(grid, cam, vw, vh, list) {
     if (!until || grid.built[i] || grid.plan[i] || grid.farm[i] || grid.blocked[i]) continue;
     const kind = treeAt(grid, i); if (!kind) continue;
     const left = until - now;
-    const snag = grid.snag?.[i], stage = snag && burntStage(grid, i, left), cactus = kind[0] === 'saguaro';
+    const snag = grid.snag?.[i], stage = snag && burntStage(grid, i, left), sag = kind[0] === 'saguaro';
     if (stage === 'gone') continue;                                           // un cactus quemado que ya se deshizo
-    if (stage === 'up') { list.push({ x: tx, y: ty + 0.85, snag, cactus, hot: (grid.burnt?.[i] ?? 0) > 57 }); continue; }   // árbol quemado, en pie
+    if (stage === 'up') { list.push({ x: tx, y: ty + 0.85, snag, sag, hot: (grid.burnt?.[i] ?? 0) > 57 }); continue; }   // árbol quemado, en pie
     if (stage === 'down') {                                      // ya se cayó: tronco en el suelo, la base sola, o se hizo ceniza
       const v = Math.floor(hash(tx, ty, 61) * 5);
-      if (v < 3 || cactus) list.push({ x: tx, y: ty + 0.62 + hash(tx, ty, 63) * 0.3, stump: 'fallen', cactus, v, flip: hash(tx, ty, 62) < 0.5 });
+      if (v < 3 || sag) list.push({ x: tx, y: ty + 0.62 + hash(tx, ty, 63) * 0.3, stump: 'fallen', sag, v, flip: hash(tx, ty, 62) < 0.5 });
       continue;
     }
     if (left > SAPLING_TICKS && left <= ROT_TICKS) continue;                  // el tocón ya se pudrió y todavía no brota
@@ -630,11 +630,11 @@ function drawTree(ctx, cam, it, timeMs, grid) {
   const cx = cam.x + (it.x + 0.5) * TILE * cam.z + jit, bottom = cam.y + (it.y + 0.15) * TILE * cam.z;
   const put = img => ctx.drawImage(img, cx - img.width / 2 * S, bottom + 2 * S - img.height * S, img.width * S, img.height * S);
   if (it.stump) {
-    const img = it.stump === 'stump' ? stumpFrame(it.shape, it.snow, pick) : it.stump === 'fallen' ? (it.cactus ? fallenCactusFrame(it.v % 2, pick) : fallenSnagFrame(it.v, pick)) : saplingFrame(it.shape, it.leaves, it.v, pick);
+    const img = it.stump === 'stump' ? stumpFrame(it.shape, it.snow, pick) : it.stump === 'fallen' ? (it.sag ? fallenCactusFrame(it.v % 2, pick) : fallenSnagFrame(it.v, pick)) : saplingFrame(it.shape, it.leaves, it.v, pick);
     if (it.flip) { ctx.save(); ctx.translate(2 * cx, 0); ctx.scale(-1, 1); put(img); ctx.restore(); return; }
     put(img); return;
   }
-  if (it.snag && it.cactus) { put(treeFrame('saguaro', it.hot ? 'ember' : 'char', Math.floor(hash(it.x, it.y | 0, 91) * VARIANTS), false, pick)); return; }
+  if (it.snag && it.sag) { put(treeFrame('saguaro', it.hot ? 'ember' : 'char', Math.floor(hash(it.x, it.y | 0, 91) * VARIANTS), false, pick)); return; }
   if (it.snag) { put(snagFrame(it.snag === 1, Math.floor(hash(it.x, it.y | 0, 91) * 3), it.hot, pick)); return; }
   const [shape, leaves] = it.k, shade = shadowFrame(shape, isBare(leaves));
   ctx.drawImage(shade, cx + (4 - shade.width / 2) * S, bottom - (1.5 + shade.height / 2) * S, shade.width * S, shade.height * S);
