@@ -4,7 +4,7 @@
 // Un campo que falte en la lista anda igual, solo es más lento. La lista la arma `node herramientas/formas.mjs`; una especie nueva se suma ahí.
 const FIELDS = {
   ant: 'sex s a p dir off carry x y z inside gone pooled born mi e fam vh vf ve vw age agemax ti grub t tx ty sc learn mem vb face par',
-  anteater: 'x y z s t face ph tx ty hill last ate sex born e _mt _lx _ly _lz oz oy ox _ox _oy _oz rx ry rz _tilt carry fam vh vf ve vw age agemax mi hx hy hitBy cal hab ti lean strayAt astray mem smelt scent pose airAt look sol skip frzAt taste bredYear young mom learn fight smellFear round wallN dug drift ire wrath spo calmAt wallFree dk via climb hitAt lab nb nests',
+  anteater: 'x y z s t face ph tx ty hill last ate sex born e _mt _lx _ly _lz oz oy ox _ox _oy _oz rx ry rz _tilt carry fam vh vf ve vw age agemax mi hx hy hitBy cal hab ti lean strayAt astray mem smelt scent pose airAt look sol skip frzAt taste bredYear young mom learn fight smellFear round wallN dug drift ire wrath spo calmAt wallFree dk via climb hitAt lab nb nests bent',
   bat: 'sex cave x y z zt s t vx vy cx cy face ph born e fam vh vf ve vw age agemax mi ti hitBy lean _mt _lx _ly _lz oz oy ox ate planAt want why _ox _oy _oz rx ry rz _tilt _pupAt _pup look prey chase mem taste buzz heard heards dk via climb plan lab nb',
   bee: 'sex hv s t x y z ph extra inside gone pooled born mi e fam vh vf ve vw age agemax ti load f tx ty visits mem taste ox oy oz told danced learn par vb',
   beetle: 'x y z s t sex born dies ph face vf ve vh vb vw e fam age agemax mi top why ti goal tx ty prey bride look scareAt scareK mem usedAt wooAt sp learn hd warm f meal ate taste em',

@@ -3,6 +3,7 @@
 // tortugas se las comen, se achican. Cada mata entra entera en el agua que se ve, también cuando se mece: ver `placeIn`.
 import { TILE } from './terrain-render.js?v=570';
 import { algaeOf } from '../world/algae.js';
+import { fixed, coralR } from '../world/corals.js?v=570';
 import { vnoise } from './noise.js';
 import { inWater, waterStamp } from './water.js?v=570';
 
@@ -90,6 +91,20 @@ function lightOf(grid) {
   return light;
 }
 
+// Lo que vive pegado al fondo: donde hay una cueva de pulpo, un coral, una almeja o un erizo no se dibuja la mata que quedaría encima o debajo.
+// Se rearma cada medio segundo. busy: por casilla, los [x, y, medio ancho, alto] que la tocan. shown: las matas que se están yendo o volviendo.
+let busy = new Map(), busyAt = -1e9, busyG = null, lastMs = 0; const shown = new Map();
+function bottom(grid, now) {
+  if (busyG === grid && now >= busyAt && now - busyAt < 500) return;
+  if (busyG !== grid) shown.clear();
+  busyG = grid; busyAt = now; busy = new Map();
+  const put = (x, y, r, up) => { const it = [x, y, r, up]; for (let b = Math.floor(y - up); b <= Math.floor(y + 0.9); b++) for (let a = Math.floor(x - r - 0.5); a <= Math.floor(x + r + 0.5); a++) { const k = b * grid.w + a; let l = busy.get(k); if (!l) busy.set(k, l = []); l.push(it); } };
+  for (const d of grid.critterState?.octoDens ?? []) put(d.x, d.y + 0.25, 0.7, 0.8);
+  for (const c of grid.critters ?? []) if (!c.gone && !c.aloft) { if (c.k === 'coral') { if (fixed(c)) put(c.x, c.y + 0.1, coralR(c), coralR(c) * 1.3); } else if (c.k === 'urchin' || c.k === 'clam') put(c.x, c.y + 0.12, 0.24 * (c.sz ?? 1), 0.35); }
+}
+// ¿La mata con el pie en (x, y) pisa algo del fondo? Mide unas 0,3 casillas a cada lado del pie y 0,45 de alto.
+const onBottom = (grid, x, y) => busy.get(Math.floor(y) * grid.w + Math.floor(x))?.some(([a, b, r, up]) => Math.abs(a - x) < r + 0.26 && y > b - up && y - 0.45 < b);
+
 export function drawAlgae(ctx, grid, cam, vw, vh, timeMs) {
   if (!grid.lakeId || !grid.lakes) return;
   const t = TILE * cam.z;
@@ -97,6 +112,7 @@ export function drawAlgae(ctx, grid, cam, vw, vh, timeMs) {
   const near = lightOf(grid), lvl = new Map(), sea0 = 1, w = grid.w, img = clumps(), seed = (grid.map.seed ?? 1) + 611;
   const px = t / 16, sw = Math.ceil(SW * px), sh = Math.ceil(SH * px);
   ctx.imageSmoothingEnabled = false;
+  bottom(grid, timeMs); const fade = Math.min(1, Math.max(0, timeMs - lastMs) / 700); lastMs = timeMs;
   for (const i of lightAll) {
     const X = i % w, Y = (i / w) | 0, bx = cam.x + X * t, by = cam.y + Y * t;
     if (bx < -t || by < -t || bx > vw + t || by > vh + t) continue;
@@ -114,9 +130,12 @@ export function drawAlgae(ctx, grid, cam, vw, vh, timeMs) {
         spots.set(id, at = placeIn(X + 0.1 + h01(i, 3 + s) * 0.8, Y + (s + 0.4 + h01(i, 7 + s) * 0.6) / n, kind, form));
       }
       if (!at) continue;
+      const off = onBottom(grid, at[0], at[1]); let al = shown.get(id) ?? 1;
+      if (off || al < 1) { al = off ? al - fade : al + fade; if (al >= 1) shown.delete(id); else shown.set(id, al = Math.max(0, al)); if (al <= 0) continue; ctx.globalAlpha = al; }   // se va y vuelve de a poco
       const sx = cam.x + at[0] * t, sy = cam.y + at[1] * t;
       const sway = Math.round((Math.sin(timeMs / 1100 + X * 0.6 + Y * 0.35 + s * 0.4) + 1) / 2 * (SWAYS - 1));   // la misma onda recorre la pradera
       ctx.drawImage(img, sway * SW, at[2] * SH, SW, SH, Math.round(sx - 8 * px), Math.round(sy - (SH - 1) * px), sw, sh);
+      if (al < 1) ctx.globalAlpha = 1;
     }
   }
 }

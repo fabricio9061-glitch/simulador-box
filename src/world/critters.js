@@ -92,6 +92,8 @@ import { critterSwim } from './flood.js';
 import { tempted, sharkBoat, boatText } from './shark-boat.js?v=570';
 import { iceExitStep, iceExitDoing } from './ice-exit.js?v=570';
 import { critterOut, landedOn } from './anywhere.js';
+import { frenzyStep, hooks } from './frenzy.js';
+import { calmOf, FED, madOf } from './mad.js';
 import { eatAlgae, algaeOf } from './algae.js';
 import { taste, ate, mealFrac, idOf } from '../ai/diet.js';
 import { armedOf, strikeBack } from './armed.js';
@@ -288,6 +290,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
   if (cs.flocks.some(f => f.done)) cs.flocks = cs.flocks.filter(f => !f.done);
   const from = [];                                                       // dónde estaba cada una antes de su paso (para que no atraviese nada)
   for (const c of list) if (walker(c) && !c.aloft) from.push(c, c.x, c.y);
+  hooks.flee = (c, o, t) => escaped(grid, rng, c, o, t);                // cómo se escapa cada uno del que está fuera de sí
   let turn = 0;
   for (const c of list) {
     if (!(++turn & 7)) yield;
@@ -301,6 +304,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
     if (lavaRun(grid, c, tick)) continue;                               // ¡lava!, o quedó parado sobre el cono del volcán: se va
     if (fireRun(grid, c, tick)) continue;                               // ¡fuego! deja todo y se aleja de las llamas
     if (galeRun(grid, c, tick)) continue;                               // un tornado, o el rayo que cayó al lado (tornado.js)
+    if (c.mad && frenzyStep(w, grid, rng, c, tick)) continue;            // fuera de sí: se le tira a todo (frenzy.js)
     if (spoilStep(w, grid, rng, c, tick)) continue;                     // frente a otro por la comida, o esperando las sobras (ai/spoils.js)
     if (temperStep(w, grid, rng, c, tick)) continue;                    // le hace frente a uno que se arrimó a su cría (ai/temper.js)
     if (c.nb && bornStep(c, tick)) continue;                             // está naciendo (critter-birth.js)
@@ -1685,7 +1689,7 @@ function reactions(w, grid, rng, list, tick, env) {
     const b = w.get(e, 'Brain');
     if (b?.inside || b?.inDen) continue;
     const p = w.get(e, 'Position'), sp = SPECIES[w.get(e, 'Species').id];
-    add({ x: p.x, y: p.y, e, id: w.get(e, 'Species').id, kind: w.has(e, 'Person') ? 'person' : sp?.diet === 'meat' ? 'hunter' : 'grazer', asleep: !!b?.asleep });
+    add({ x: p.x, y: p.y, e, id: w.get(e, 'Species').id, kind: madOf(b, tick) ? 'hunter' : w.has(e, 'Person') ? 'person' : sp?.diet === 'meat' && !(calmOf(b, tick) && w.get(e, 'Needs')?.hunger >= FED) ? 'hunter' : 'grazer', asleep: !!b?.asleep });
   }
   for (const e of w.query('Position', 'Boat')) { const p = w.get(e, 'Position'); add({ x: p.x, y: p.y, e, kind: 'boat' }); }
   if (!near.size) return;
@@ -1846,6 +1850,7 @@ function hearAlarms(grid, rng, list, tick) {
 }
 // Se le escapó a un cazador (el águila que erró la picada, el tiburón): cada uno huye a su manera.
 function escaped(grid, rng, c, from, tick, fright = 0.6) {
+  if (madOf(c, tick)) return;                                          // fuera de sí no le teme a nada
   if (from.k && fright >= 0.5) attacked(c, from.x, from.y, tick, from.k); else scared(c, from.x, from.y, tick, from.k ?? null, fright);   // si fue un ataque de verdad, aprende
   if (c.k === 'duck') { if (!c.young && c.s !== 'under') flee(grid, rng, c, from, tick); }   // el patito se queda pegado a la madre; el zambullido sigue abajo
   else if (c.k === 'crab') { c.s = 'home'; c.v = 0.06; c.prey = null; }      // corre de costado a su cueva
@@ -1918,7 +1923,7 @@ export function critterNear(grid, x, y, r = 0.8) {
   return best;
 }
 export function critterInfo(grid, best) {
-  const html = infoText(grid, best), now = html && (laborText(best, grid.tickNow ?? 0) ?? hatchText(best, grid.tickNow ?? 0) ?? tinyText(best, grid.tickNow ?? 0) ?? iceExitDoing(best) ?? spoilsDoing(best) ?? temperDoing(best));     // peleando por la comida o esperando las sobras: eso va primero
+  const html = infoText(grid, best), now = html && (madOf(best, grid.tickNow ?? 0) ? 'fuera de sí: se le tira a todo lo que ve' : best.mad?.o ? 'se le pasó: vuelve adonde estaba, sin entender qué pasó' : null) || html && (laborText(best, grid.tickNow ?? 0) ?? hatchText(best, grid.tickNow ?? 0) ?? tinyText(best, grid.tickNow ?? 0) ?? iceExitDoing(best) ?? spoilsDoing(best) ?? temperDoing(best));     // peleando por la comida o esperando las sobras: eso va primero
   return now ? html.replace(/(<\/strong>)[^·]*/, `$1${now} `) : html;
 }
 function infoText(grid, best) {
@@ -2029,6 +2034,8 @@ function noteNest(o, a, tick, poor) {
   const N = (o.nests ??= []), i = nestAt(o, a); if (i >= 0) N.splice(i, 4);
   N.push(a.x, a.y, tick, poor ? 1 : 0); if (N.length > NESTS * 4) N.splice(0, 4);   // el que hace más que no visita es el que olvida
 }
+// Las hormigas que andan alrededor de uno donde ya estuvo hoy: ese rastro no lleva a nada nuevo.
+const been = (o, x, y, tick) => { const N = o.nests; if (N) for (let i = 0; i < N.length; i += 4) if (Math.abs(N[i] - x) < 7 && Math.abs(N[i + 1] - y) < 7 && tick - N[i + 2] < 0.6 * POOR) return true; return false; };
 const nestSmell = a => 7 + Math.min(9, a.ants * 0.3);                    // cuantas más hormigas, de más lejos lo huele
 // De qué lado se para a escarbar: el más cercano al que se pueda llegar caminando, y por dónde. null: no hay forma.
 function wayToHill(grid, o, a) {
@@ -2041,17 +2048,19 @@ function wayToHill(grid, o, a) {
 }
 // Con hambre y sin olor a hormigas: camina derecho hacia donde todavía no estuvo, no da vueltas en el mismo lugar.
 function newGround(grid, rng, o) {
-  let best = null, bs = -1e9; const N = o.nests ?? [];
-  for (let k = 0; k < 10; k++) {
-    const a = rng() * 6.283, r = 9 + rng() * 13, x = Math.floor(o.x + Math.cos(a) * r), y = Math.floor(o.y + Math.sin(a) * r);
+  const N = o.nests ?? [], to = o.bent ??= rng() * 6.283, all = [];       // o.bent: el rumbo que lleva
+  for (let k = 0; k < 14; k++) {
+    const a = rng() * 6.283, r = 7 + rng() * 15, x = Math.floor(o.x + Math.cos(a) * r), y = Math.floor(o.y + Math.sin(a) * r);
     if (!grid.inside(x, y) || !grid.terrainPassable(x, y)) continue;
-    let s = rng() * 4 - (dislike(grid, 'anteater', o.x, o.y, x, y, o.likes) ? 8 : 0) + (o.hx || o.hy ? (Math.cos(a) * (o.hx ?? 0) + Math.sin(a) * (o.hy ?? 0)) * 4 : 0);
+    let s = rng() * 3 - (dislike(grid, 'anteater', o.x, o.y, x, y, o.likes) ? 6 : 0) + Math.cos(a - to) * 5 + r * 0.15;
     for (let i = 0; i < N.length; i += 4) s -= Math.max(0, 10 - Math.hypot(N[i] - x, N[i + 1] - y)) * 0.5;
-    if (s > bs) { bs = s; best = [x + 0.5, y + 0.6]; }
+    all.push([s, x + 0.5, y + 0.6]);
   }
-  if (!best) return false;
-  const via = groundVia(grid, o.x, o.y, best[0], best[1], 4000); if (!via) return false;
-  o.via = via.length ? via : null; [o.tx, o.ty] = best; return true;
+  for (const [, x, y] of all.sort((p, q) => q[0] - p[0]).slice(0, 4)) {
+    const via = groundVia(grid, o.x, o.y, x, y, 4000); if (!via) continue;
+    o.bent = Math.atan2(y - o.y, x - o.x); o.via = via.length ? via : null; o.tx = x; o.ty = y; return true;
+  }
+  o.bent = rng() * 6.283; return false;
 }
 export const liveHills = grid => (grid.anthills ?? []).filter(a => !a.dead);
 export function newAnteater(grid, rng, x, y, extra = {}) {
@@ -2080,7 +2089,7 @@ function anteaterStep(grid, rng, o, tick, env) {
       fed(o, 0.04); feedYoung(grid, o, 0.04); o.ate++;
       for (const b of grid.bugs ?? []) if ((b.k === 'ant' || b.k === 'termite') && b.a === a && !b.gone && Math.hypot(b.x - o.x, b.y - o.y) < 1.6 && rng() < 0.5) die(b, 'oso hormiguero');
       const T = a.sp === 'termite';
-      if (a.ants < (T ? 12 : 8) && !a.dead) { noteNest(o, a, tick, true); o.s = 'walk'; o.hill = null; o.last = a; o.t = 0; return null; }   // las soldado lo pican: se va y deja la colonia para otro día
+      if (a.ants < (T ? 12 : 8) * ((o.vf ?? 1) < 0.3 ? 0.5 : 1) && !a.dead) { noteNest(o, a, tick, true); o.s = 'walk'; o.hill = null; o.last = a; o.t = 0; return null; }   // las soldado lo pican: se va y deja la colonia para otro día (muerto de hambre, aguanta más picaduras)
       if (antEaten(a, T ? rng() < 0.4 ? 1 : 0 : rng() < 0.5 ? 1 : 2)) {   // en el termitero saca menos: los soldados tapan las bocas y muerden
         o.s = 'walk'; o.hill = null; o.last = a; o.t = 0;
         return `El oso hormiguero se comió todas las hormigas del ${a.name}: el hormiguero quedó vacío`;
@@ -2106,14 +2115,14 @@ function anteaterStep(grid, rng, o, tick, env) {
       const known = i >= 0 || raw < nestSmell(a) || (sc && Math.hypot(sc.x - a.x, sc.y - a.y) < 3) || mem.some(m => Math.abs(m.x - a.x) <= 2 && Math.abs(m.y - a.y) <= 2);
       if (!known) continue;
       const ago = i >= 0 ? tick - N[i + 2] : 1e9;                          // el que visitó hace un rato todavía está alborotado; al que encontró casi vacío le da días para reponerse
-      if (i >= 0 && N[i + 3] && ago < 0.6 * POOR) continue;               // ahí no queda casi nada: mejor buscar uno nuevo que ir y venir por un lengüetazo
+      if (i >= 0 && N[i + 3] && ago < ((o.vf ?? 1) < 0.3 ? 0.3 : 1) * POOR) continue;               // ahí no queda casi nada: mejor buscar uno nuevo que ir y venir por un lengüetazo
       const d = raw + (N?.[i + 3] ? 70 * Math.max(0, 1 - ago / POOR) : 28 * Math.max(0, 1 - ago / (0.7 * TICKS_PER_DAY)) * (1 - 0.6 * hungry)) + (o.skip?.has(a) ? 200 : 0);
       if (d < bd) { bd = d; best = a; }
     }
     const way = best && wayToHill(grid, o, best);
     if (way) { o.hill = best; o.tx = way.x; o.ty = way.y; o.via = way.via.length ? way.via : null; }
     else if (best) (o.skip ??= new Set()).add(best);                       // no hay por dónde llegar
-    else if (sc && Math.hypot(o.tx - sc.x, o.ty - sc.y) > 2 && lineDry(grid, o.x, o.y, sc.x, sc.y)) { o.tx = sc.x; o.ty = sc.y; o.via = null; o.t = 120; }   // el olor viene de allá
+    else if (sc && !been(o, sc.x, sc.y, tick) && Math.hypot(o.tx - sc.x, o.ty - sc.y) > 2 && lineDry(grid, o.x, o.y, sc.x, sc.y)) { o.tx = sc.x; o.ty = sc.y; o.via = null; o.t = 120; }   // el olor viene de allá
   }
   if (!o.hill && (goingHome(o) || tick % 50 === 7)) {                     // en un bioma que no es el suyo: se va (habitat.js)
     if (!goingHome(o) || Math.hypot(o.tx - o.x, o.ty - o.y) < 0.4 || (tick % 50 === 7)) { const p = homeward(grid, o, mindOfC(o), tick, (x, y) => lineDry(grid, o.x, o.y, x, y)); if (p) { [o.tx, o.ty] = p; o.via = null; o.t = 0; } }
@@ -2785,7 +2794,7 @@ function sharkStep(grid, rng, o, tick, cs) {
       const q = Math.hypot(mate.x - o.x, mate.y - o.y) > 2.5 ? waterNear(grid, L, mate.x + (rng() - 0.5) * 2, mate.y + (rng() - 0.5) * 2, 4, rng) : null;
       if (q) { o.tx = q[0]; o.ty = q[1]; o.t = 120; o.court = mate.uid ?? true; }
       else if (Math.hypot(mate.x - o.x, mate.y - o.y) <= 2.5) { o.met = tick; if (o.sex === 'M') say(grid, 'sharkmate', tick, 2400, o.x, o.y - 0.8, 'Dos tiburones nadan juntos: es la época de cría', '#cfe8ff'); }
-    } else if ((o.vf ?? 1) < (o.young ? 0.92 : 0.85)) {                       // con hambre (la cría come seguido), va por los peces de verdad: los busca y se lanza
+    } else if ((o.vf ?? 1) < (calmOf(o, tick) ? FED : o.young ? 0.92 : 0.85)) {                       // con hambre (la cría come seguido), va por los peces de verdad: los busca y se lanza
       const body = grid.critters.find(b => b.k === 'stranded' && b.what === 'whale' && b.dead && !b.gone && !b.bones && (b.meat ?? 0) > 3 && Math.hypot(b.x - o.x, b.y - o.y) < 80);   // (la sangre en el agua se huele de lejísimos)
       const at = body ? biteSpot(grid, body) : null;
       if (at && swimClear(grid, o.x, o.y, at[0], at[1])) { o.s = 'scav'; o._body = body; o._at = at; o.t = 900; o.tx = at[0]; o.ty = at[1]; return; }
@@ -2800,6 +2809,7 @@ function sharkStep(grid, rng, o, tick, cs) {
     }
   }
   if (tick - o.fedAt < TICKS_PER_DAY * 0.8 && (o.vf ?? 1) > 0.5) return;   // lleno: no caza
+  if (calmOf(o, tick) && (o.vf ?? 1) >= FED) return;                    // en paz: solo por hambre
   if (rng() >= ((o.vf ?? 1) < 0.4 ? 0.08 : 0.02)) return;               // ¿se larga a atacar ahora? (las mismas chances de siempre); recién ahí elige a quién
   // Todo lo que entra al mar: patos, tortugas, y cualquiera que nade (una persona, un ciervo, un mono que cayó al agua).
   let ducks = 0, best = null, bd = 9;

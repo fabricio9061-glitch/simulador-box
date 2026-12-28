@@ -2,7 +2,7 @@
 // jabalina y la chancha, el colchón de hojas del erizo y las cuevas del cangrejo y del escorpión. Acá se sabe dónde está cada uno y de quién es.
 // Solo lee. Lo dibujan render/diggings.js, render/nests.js y render/hedgehog-body.js; la ficha (bedCard) está en main.js.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { memoOf } from '../ai/ethology.js';
+const memoOf = b => (b.eth ??= {});                                       // el de ai/ethology.js: copiado, porque los árboles preguntan por los nidos (on-den.js) y se armaría un círculo de importaciones
 
 export const BED_DAYS = { ape: 2.5, sow: 7 };                             // cuánto tardan las ramas y el pasto en deshacerse del todo
 const LAIR = { crab: 0.6, scorpion: 0.6, hedgehog: 0.7 };                 // a qué altura de su casilla está la puerta
