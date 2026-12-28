@@ -18,6 +18,7 @@ import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
 import { squeeze } from '../snakes.js?v=500';
+import { grab, shaken, throttle, letGo, isLion } from '../lion-moves.js?v=500';
 import { canBreed, conceive, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
@@ -676,6 +677,10 @@ export const JOBS = {
         return 'RUNNING';
       }
       job.eat = false;
+      const lion = isLion(w, e);
+      if (lion && carcass && throttle(ctx, e, t, job)) return 'RUNNING';   // primero la garganta (ai/lion-moves.js)
+      if (lion && job.grab && (carcass || !touching)) letGo(ctx, e, job);
+      if (lion && !carcass && touching && !(job.pack && job.role === 'wait') && grab(ctx, e, t, job)) return 'RUNNING';   // en el aire, saltándole encima
       if (carcass && (touching || job.near)) {                 // muerta y al lado: se arrima hasta tenerla en la boca (ai/reach.js)
         const r = closeIn(ctx, e, bodyFood(w, t), job);
         if (r === 'no') { forgetKill(w.get(e, 'Brain')); return 'FAIL'; }
@@ -729,6 +734,7 @@ export const JOBS = {
             if (r) return r;
           }
           job.nextBite = ctx.tick + 10;
+          if (lion) { if (h.hp <= 0) job.felled = ctx.tick; if (!job.grab || job.grab.small) { job.hitAt = ctx.tick; job.did = 'swat'; } shaken(ctx, e, t, job, h); }
         }
         return 'RUNNING';
       }
@@ -772,7 +778,7 @@ export const JOBS = {
       job.label = carcass ? (job.back ? (carcass.hid ? 'Vuelve a su presa escondida' : 'Vuelve a comer de su presa') : 'Va a comer') : sp0.stealth || sp0.rush && !mover.run ? 'Acechando' : role === 'chase' ? 'Corre detrás de la presa; los suyos la rodean' : job.odd ?? 'Cazando';
       return 'RUNNING';
     },
-    end(ctx, e) { ctx.w.get(e, 'Mover').run = false; },
+    end(ctx, e, job) { ctx.w.get(e, 'Mover').run = false; if (job.grab) letGo(ctx, e, job); },
   },
 
   // El macho busca a una hembra lista, se le acerca y pasan un rato juntos; puede quedar preñada.
