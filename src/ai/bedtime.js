@@ -5,8 +5,9 @@
 import { findPath } from './pathfinding.js';
 import { tileOf } from './senses.js';
 import { coldFor } from '../world/frost.js';
-import { underAttack } from '../world/invaders.js?v=554';
-import { bedHour, offHours } from '../world/watch.js?v=554';
+import { underAttack } from '../world/invaders.js?v=555';
+import { onRoad } from '../world/on-road.js';
+import { bedHour, offHours } from '../world/watch.js?v=555';
 
 const DRAIN = 0.0045;                                                    // energía que gasta caminar una casilla
 const NEAR = 3;                                                          // a esta distancia del medio de la casa ya está en la puerta
@@ -20,7 +21,7 @@ export const homeOf = (w, e) => { const h = w.get(e, 'Home')?.hut; return h != n
 const gapTo = (w, e, h) => { const p = w.get(e, 'Position'), q = w.get(h, 'Position'); return Math.hypot(p.x - q.x, p.y - q.y); };
 export const beside = (w, e, h) => h != null && w.has(h, 'Structure') && gapTo(w, e, h) <= NEAR;
 export const atHome = (w, e) => beside(w, e, homeOf(w, e));
-const onTrek = (ctx, e) => !!ctx.village?.trek?.go && ctx.village.trek.members.includes(e);   // se está mudando: no desanda el viaje para volver a la casa vieja
+const onTrek = (ctx, e) => (!!ctx.village?.trek?.go && ctx.village.trek.members.includes(e)) || onRoad(ctx.w, e);   // se está mudando: no desanda el viaje para volver a la casa vieja. Lo mismo el que salió a comerciar
 
 const freezing = (ctx, e) => coldFor(ctx.w, ctx.grid, e);                // en la tierra nevada, dormir afuera mata: llega a casa aunque sea arrastrándose
 
@@ -33,7 +34,7 @@ export function bedtime(ctx, e, S) {
   const { w, clock } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), job = b.job?.type, asleep = job === 'Rest' && b.asleep, thirst = n.thirst ?? 1;
   if (asleep) { if (b.inside && atHome(w, e)) S.Flee = 0; if (!sleepy(n, offHours(w, e, clock))) return; }   // con la puerta cerrada, el lobo queda afuera
   else {
-    const h = homeOf(w, e), late = bedHour(w, e, clock);                 // el que vela de noche duerme de mañana (world/watch.js)
+    const hut = homeOf(w, e), h = hut != null && onRoad(w, e) && gapTo(w, e, hut) > 15 ? null : hut, late = bedHour(w, e, clock);                 // el que vela de noche duerme de mañana (world/watch.js)
     if (n.energy >= (late ? 0.75 : 0.15 + (h != null ? Math.min(0.2, gapTo(w, e, h) * DRAIN * 1.5) : 0))) return;
   }
   const hungry = n.hunger < (asleep ? 0.12 : 0.3), dry = thirst < (asleep ? 0.12 : 0.3), cold = !b.inside && (n.warm ?? 1) < 0.15;

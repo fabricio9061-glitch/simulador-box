@@ -1,7 +1,7 @@
 // Lo que la aldea pone al aire libre: campamento, fogones, carreta, pozo, plaza, muelles y barcos. Materiales y piezas, en
 // build-kit.js. Medidas que usan otros archivos y no cambian: campamento 64x48, carreta 40x32, plaza 80x80, fogón 32x32
 // (centro en 16, 24), pozo 20x26, y el punto de apoyo de muelles y barcos.
-import { Art, M, dye, made, nz, rubble, crate, barrel, sack, boulder, timber, blaze, ring, roundLight, tiles } from './build-kit.js?v=554';
+import { Art, M, dye, made, nz, rubble, crate, barrel, sack, boulder, timber, blaze, ring, roundLight, tiles } from './build-kit.js?v=555';
 import { vnoise } from './noise.js';
 
 const pit = (a, cx, cy, rx, ry, n, w, lit, f, W, H) => {
@@ -44,6 +44,25 @@ export const cartFrame = (snow = 0) => made(`CART|${snow}`, () => {
   a.box(36, 19, 4, 1, M.wood, 3); a.box(39, 18, 1, 2, M.wood, 2);
   wheel(10, 23, 3); wheel(26, 23, 3);
   return a.done(snow, 4);
+});
+
+// ---- la manta del comerciante (ai/jobs/trade-jobs.js): una tela tejida en el suelo con lo que trajo, hasta tres clases de cosas ----
+const DISH = { hide: ['hide', '#9c6a44'], coat: ['hide', '#6e5a50'], wool: ['wool', '#e8e0d0'], cotton: ['wool', '#f4f0e8'], feather: ['wool', '#c8ccd4'], iron: ['rock', '#8a7c78'], gold: ['rock', '#e0b448'], stone: ['rock', '#9d9fa4'], obsidian: ['rock', '#3e3a58'], coal: ['rock', '#33313c'], brick: ['rock', '#b05c42'], pot: ['jar', '#b8683e'], honey: ['jar', '#d8983a'], oil: ['jar', '#c8a24a'], blubber: ['jar', '#ecd6bc'], milk: ['jar', '#eae6da'], fish: ['fish', '#8aa6b8'], meat: ['meat', '#b04a42'], fat: ['meat', '#ecd6bc'] };
+const LONG = new Set(['axe', 'pick', 'saxe', 'spick', 'hoe', 'ihoe', 'bhoe', 'whoe', 'spear', 'bow', 'arrow', 'rod', 'knife', 'bones', 'cord', 'net']);
+const shape = k => (k === 'wood' ? 'log' : LONG.has(k) ? 'tool' : DISH[k]?.[0] ?? 'food');
+const HEAP = {
+  log: a => { timber(a, 0, 5, 8, 3); timber(a, 1, 2, 7, 3.4); }, tool: a => { a.line(0, 7, 6, 2, M.beam, 3.6); a.line(1, 3, 7, 7, M.beam, 3); a.box(6, 1, 2, 2, M.iron, 4); a.box(0, 2, 2, 2, M.iron, 3.4); },
+  hide: (a, r) => { for (let j = 0; j < 3; j++) { a.box(0, 7 - j * 2, 8, 2, r, 3.6 - j * 0.1); a.box(0, 8 - j * 2, 8, 1, r, 1.8); a.box(7, 7 - j * 2, 1, 1, r, 2.4); } a.box(1, 2, 6, 1, r, 4.4); a.box(3, 2, 1, 7, M.rope, 4); }, wool: (a, r) => { boulder(a, 0, 4, 5, 5, 1, 0, r); boulder(a, 3, 5, 5, 4, 1, 0, r); boulder(a, 2, 2, 5, 4, 2, 0, r); },
+  rock: (a, r) => { boulder(a, 0, 5, 4, 4, 1, 0, r); boulder(a, 4, 5, 4, 4, 2, 0, r); boulder(a, 2, 2, 4, 4, 3, 0, r); }, jar: (a, r) => { for (const x of [0, 4]) { a.box(x, 4, 4, 4, r, 3); a.box(x, 4, 1, 4, r, 4.2); a.box(x + 3, 4, 1, 4, r, 1.8); a.box(x + 1, 3, 2, 1, r, 2.2); a.box(x, 2, 4, 1, r, 4); a.box(x + 1, 8, 2, 1, r, 1.6); } },
+  fish: (a, r) => { for (const y of [3, 6]) { a.box(1, y, 5, 2, r, 3.4); a.box(1, y + 1, 5, 1, r, 4.6); a.box(0, y, 1, 1, r, 2.6); a.box(6, y, 1, 1, r, 2.4); a.box(7, y - 1, 1, 3, r, 2.8); a.put(1, y, M.dark, 1); } }, meat: (a, r) => { for (const [x, y] of [[0, 5], [3, 2]]) { a.box(x, y, 4, 3, r, 3); a.box(x, y, 4, 1, r, 4.2); a.box(x, y + 2, 4, 1, r, 1.8); a.box(x + 4, y + 1, 1, 1, M.white, 4); } },
+  food: a => { for (const x of [0, 4]) { a.box(x, 5, 4, 3, M.straw, 2.6); a.box(x, 5, 4, 1, M.straw, 4.2); a.box(x, 7, 4, 1, M.straw, 1.4); } for (const [x, y] of [[0, 4], [2, 4], [1, 3], [5, 4], [7, 4], [6, 3]]) a.put(x, y, M.red, 4); },
+};
+export const wareFrame = (kinds, color) => made(`WARE|${kinds.join()}|${color}`, () => {
+  const a = new Art(40, 18), R = dye(color);
+  a.poly([[4, 4], [38, 4], [36, 17], [2, 17]], (x, y) => { const v = y - 4, band = v === 1 || v === 11, end = x < 5 - v * 0.16 || x > 36.4 - v * 0.16; a.put(x, y, band || end ? M.cloth : R, (band || end ? 3 : 2.3) + (vnoise(x / 3, y / 2, 21) - 0.5) * 0.9 + (v === 0 ? 0.6 : v === 12 ? -1 : 0)); });
+  for (let x = 2; x < 36; x += 2) a.put(x, 17, M.rope, 3);                  // los flecos
+  kinds.slice(0, 3).forEach((k, i) => { a.ox = (kinds.length === 1 ? 16 : kinds.length === 2 ? 9 + i * 14 : 5 + i * 11); a.oy = 5; for (let x = 1; x < 9; x++) { const n = a.i(x, 9); if (n >= 0 && a.r[n]) a.t[n] -= 1.2; } HEAP[shape(k)](a, DISH[k] ? dye(DISH[k][1]) : null); }); a.ox = a.oy = 0;
+  return a.done();
 });
 
 // ---- pozo: brocal redondo de piedra con agua honda, dos postes, techito de tejas, rodillo con soga y balde ----

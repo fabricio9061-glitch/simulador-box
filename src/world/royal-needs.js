@@ -9,15 +9,16 @@ import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { allVillages, factionOf, territoryRadius } from './kingdoms.js';
-import { capitalsOf, realmId, realmName, rankLabel, tieRealms, townsOf } from './realm.js?v=554';
-import { temperOf } from './society.js?v=554';
+import { capitalsOf, realmId, realmName, rankLabel, tieRealms, townsOf } from './realm.js?v=555';
+import { temperOf } from './society.js?v=555';
 import { relation, setState, enemiesOf } from './diplomacy.js';
+import { PARTNERS } from './market.js';
 import { nameOf } from './family.js';
 import { demand } from './build.js';
 import { GAME, knownGame } from './hunting.js';
-import { canQuarry } from './quarry.js?v=554';
-import { callSettlers } from './settlers.js?v=554';
-import { SOME, THE, claimAt, log, tell } from './claims.js?v=554';
+import { canQuarry } from './quarry.js?v=555';
+import { callSettlers } from './settlers.js?v=555';
+import { SOME, THE, claimAt, log, tell } from './claims.js?v=555';
 
 const TPD = TICKS_PER_DAY, HOST = 8, KIND = { stone: 1, iron: 2, gold: 3, obsidian: 4 }, FOODS = ['bread', 'wheat', 'berries', 'fish', 'meat', ...GOOD_FOOD_LIST];
 const inv = (w, v) => (v.storage != null ? w.get(v.storage, 'Inventory') : null);
@@ -119,7 +120,7 @@ function decide(w, grid, root, cap, king, temper, { item, v }, mine, rng, tick) 
     const foes = townsOf(root, c.id ?? 0), folk = Math.min(count(w, mine, () => true), count(w, foes, () => true));
     if (r.state !== 'neutral' || enemiesOf(cap).length || enemiesOf(c).length || kin || young || truce || folk < HOST || r.opinion > 0.2) continue;   // con el que ya está peleando con otro no se mete: tres reyes le caían el mismo día al mismo pueblo
     const edge = Math.max(-0.25, Math.min(0.25, (might(w, mine) / Math.max(1, might(w, foes)) - 1) * 0.4)), robbed = Math.min(0.15, Object.values(r.taken ?? {}).reduce((a, b) => a + b, 0) * 0.03);
-    opts.push({ plan: 'war', u, c, s: 0.12 - r.opinion * 0.6 + edge + robbed + (temper === 'tirano' ? 0.3 : temper === 'generoso' ? -0.35 : 0) + (item === 'food' ? 0.1 : item === 'gold' && temper !== 'tirano' ? -0.3 : 0) - late('war') });
+    opts.push({ plan: 'war', u, c, s: 0.12 - r.opinion * 0.6 - ((r.trades ?? 0) >= PARTNERS ? 0.25 : 0) + edge + robbed + (temper === 'tirano' ? 0.3 : temper === 'generoso' ? -0.35 : 0) + (item === 'food' ? 0.1 : item === 'gold' && temper !== 'tirano' ? -0.3 : 0) - late('war') });
   }
   const spots = freeVeins(grid, root, cap, item);
   if (spots.length) opts.push({ plan: 'settle', spots, s: 0.5 - Math.max(0, mine.length - 2) * 0.1 - late('settle') });

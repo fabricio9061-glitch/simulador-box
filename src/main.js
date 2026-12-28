@@ -1,48 +1,48 @@
-import { phaseOf, hourOf, YEAR, dateText, yearDay, hourText, dayText, ageText } from './core/calendar.js?v=554';
-import { livesYears } from './core/year-change.js?v=554';
+import { phaseOf, hourOf, YEAR, dateText, yearDay, hourText, dayText, ageText } from './core/calendar.js?v=555';
+import { livesYears } from './core/year-change.js?v=555';
 import { bloodText } from './data/cerdoli.js';                      // primero: suma el cerdolí a las tablas que leen los demás
-import { SNAKES, biterName, isSnake } from './data/snake-kinds.js?v=554';
+import { SNAKES, biterName, isSnake } from './data/snake-kinds.js?v=555';
 import './data/diggers.js';
 import './data/snakes.js';
-import './data/otters.js?v=554';
-import './data/moose.js?v=554';
-import './data/lion.js?v=554';
-import './data/gorilla.js?v=554';
-import { PET_NAMES } from './data/pets.js?v=554';
-import { petSystem, petText } from './ai/pets.js?v=554';
-import { petPersonText } from './ai/jobs/pet-jobs.js?v=554';
+import './data/otters.js?v=555';
+import './data/moose.js?v=555';
+import './data/lion.js?v=555';
+import './data/gorilla.js?v=555';
+import { PET_NAMES } from './data/pets.js?v=555';
+import { petSystem, petText } from './ai/pets.js?v=555';
+import { petPersonText } from './ai/jobs/pet-jobs.js?v=555';
 import { killText, carcassText } from './ai/larder.js';
 import { critName } from './world/remains.js';
-import { annalsOf, countSpecies, historySystem, noteDown, openHistory, takeAlert } from './world/history.js?v=554';
-import { buildAnnals } from './ui/annals.js?v=554';
-import { drawClouds } from './render/clouds.js?v=554';
-import { setPanel, setChase, cardTap, forgetTip, firstLine, bar, stat, ico, tag, sec, res, tileOf } from './ui/card.js?v=554';
-import { foodGroups, foodNote } from './ui/diet-groups.js?v=554';
-import { trimIcon } from './ui/trim-icon.js?v=554';
-import { cap, points, head, row, rows, split, chips, facts, pole, nerves, gene, ageBar, wantBars, planSteps, foodMenu, recallIcon, recalls, few, thingIcon, foodIcon, foodName } from './ui/card-bits.js?v=554';
-import { iceTown, iceTownSystem, driftSystem, castaways, iceKnowText, BLOCKS } from './world/ice-folk.js?v=554';
-import { whalingSystem, tripText, held as heldIn } from './world/whaling.js?v=554';
-import { lampSystem, lampLit } from './world/lamps.js?v=554';
-import { boatArt } from './render/yard.js?v=554';
-import { cardIcon } from './ui/icons-card.js?v=554';
-import { treePic, bushPic, plantPic, cavePic, markPic } from './ui/card-pics.js?v=554';
-import { iconURL, iconCanvas } from './ui/icons.js?v=554';
-import { landIcon, landCanvas } from './ui/icons-land.js?v=554';
-import { townIcon } from './ui/icons-town.js?v=554';
-import { ruinPic } from './render/ruins.js?v=554';
-import { umiakPic } from './render/ice-camp.js?v=554';
-import { seaworthy, partsText, riderOf, PARTS } from './world/umiak.js?v=554';
+import { annalsOf, countSpecies, historySystem, noteDown, openHistory, takeAlert } from './world/history.js?v=555';
+import { buildAnnals } from './ui/annals.js?v=555';
+import { drawClouds } from './render/clouds.js?v=555';
+import { setPanel, setChase, cardTap, forgetTip, firstLine, bar, stat, ico, tag, sec, res, tileOf } from './ui/card.js?v=555';
+import { foodGroups, foodNote } from './ui/diet-groups.js?v=555';
+import { trimIcon } from './ui/trim-icon.js?v=555';
+import { cap, points, head, row, rows, split, chips, facts, pole, nerves, gene, ageBar, wantBars, planSteps, foodMenu, recallIcon, recalls, few, thingIcon, foodIcon, foodName } from './ui/card-bits.js?v=555';
+import { iceTown, iceTownSystem, driftSystem, castaways, iceKnowText, BLOCKS } from './world/ice-folk.js?v=555';
+import { whalingSystem, tripText, held as heldIn } from './world/whaling.js?v=555';
+import { lampSystem, lampLit } from './world/lamps.js?v=555';
+import { boatArt } from './render/yard.js?v=555';
+import { cardIcon } from './ui/icons-card.js?v=555';
+import { treePic, bushPic, plantPic, cavePic, markPic } from './ui/card-pics.js?v=555';
+import { iconURL, iconCanvas } from './ui/icons.js?v=555';
+import { landIcon, landCanvas } from './ui/icons-land.js?v=555';
+import { townIcon } from './ui/icons-town.js?v=555';
+import { ruinPic } from './render/ruins.js?v=555';
+import { umiakPic } from './render/ice-camp.js?v=555';
+import { seaworthy, partsText, riderOf, PARTS } from './world/umiak.js?v=555';
 import { lessonsText } from './ai/learning.js';
 import { relationsText } from './ai/relations.js';
 import { humanMindText } from './ai/human-mind.js';
 import { critterEthText } from './ai/critter-ethology.js';
 import { bodyText } from './ai/body.js';
-import { bergAt, bergInfo, bergsOf, isBerg, freezeSea } from './world/icebergs.js?v=554';
+import { bergAt, bergInfo, bergsOf, isBerg, freezeSea } from './world/icebergs.js?v=555';
 import { mapArea } from './world/area.js';
 import { icyTile } from './world/ice-sea.js';
 import { isleTile } from './world/ice-isle.js';
-import { iconHD, fitIcon } from './ui/icons-hd.js?v=554';
-import { lifeIcon } from './ui/icons-life.js?v=554';
+import { iconHD, fitIcon } from './ui/icons-hd.js?v=555';
+import { lifeIcon } from './ui/icons-life.js?v=555';
 import { dreamSystem, dreamText } from './world/dreams.js';
 import { merchantSystem } from './world/merchant.js';
 import { goalSystem, goalText } from './world/goals.js';
@@ -55,32 +55,32 @@ import { weatherSystem, growMul } from './world/climate.js';
 import { coldAt, coldFor, frostTile, freeze } from './world/frost.js';
 import { MOLTS, whiten, coatColor, coatText } from './world/winter-coat.js';
 import { drawWeather, drawStorm, drawNightLights } from './render/weather.js';
-import { drawPetals } from './render/petals.js?v=554';
-import { drawBurnt, drawFires } from './render/fire.js?v=554';
+import { drawPetals } from './render/petals.js?v=555';
+import { drawBurnt, drawFires } from './render/fire.js?v=555';
 import { fireSystem } from './world/fire.js';
-import { burntStage, plantBurn, CACTUS_BACK } from './world/cactus-fire.js?v=554';
-import { clearRuinAt, nextTownId, reviveGhost, ruinSystem, ruinText } from './world/ruins.js?v=554';
+import { burntStage, plantBurn, CACTUS_BACK } from './world/cactus-fire.js?v=555';
+import { clearRuinAt, nextTownId, reviveGhost, ruinSystem, ruinText } from './world/ruins.js?v=555';
 import { clearCone, clearConeOfBeings, volcanoSystem, ashSystem, evacSystem, addVolcano, nearestVolcano, triggerEruption, lavaAt, CONE_R } from './world/volcano.js';
-import { drawVolcanoes, drawCraters, coneAt } from './render/volcano.js?v=554';
-import { drawLava } from './render/lava.js?v=554';
+import { drawVolcanoes, drawCraters, coneAt } from './render/volcano.js?v=555';
+import { drawLava } from './render/lava.js?v=555';
 import { initOres, ORE, ORE_NAME, ORE_ITEM, ORE_HITS } from './world/ores.js';
-import { isSierra as canDig, quarryLeft, QUARRY_LOADS } from './world/quarry.js?v=554';
+import { isSierra as canDig, quarryLeft, QUARRY_LOADS } from './world/quarry.js?v=555';
 import { onRock, onCave } from './world/ground.js';
 import { initCaves, caveAt } from './world/caves.js';
 import { layCoal, mineSystem, mineUpkeep, mineCard } from './world/coal-mine.js';
-import { minePic } from './render/mine.js?v=554';
+import { minePic } from './render/mine.js?v=555';
 import { indoors, guestsOf } from './world/indoors.js';
 import { tidyGround } from './world/spacing.js';
 import { insectSystem, canFlower, initFlowers, initHives, initAnthills, plantFlowers, placeHive, placeAnthill, placeMound, releaseBugs, hiveAt, hiveText, hiveSeen, anthillAt, anthillText, HONEY_MAX, BEES_MAX, ANTS_MAX, KEPT_MAX, flowerText, bugInfo, bugCounts } from './world/insects.js';
 import { animalLifeSystem, lifeText, social } from './world/animal-life.js';
 import { humanNeedsSystem, wellSystem, needsText } from './world/human-needs.js';
 import { commonsSystem, canPlaza } from './world/commons.js';
-import { drawHerbs, herbSeen } from './render/herbs.js?v=554';
+import { drawHerbs, herbSeen } from './render/herbs.js?v=555';
 import { initHarvest, growCacti, harvestSystem, plantOf, fruitLevel } from './world/harvest.js';
 import { eatersText } from './ai/forage.js';
 import { PLANTS, CROPS, GOODS, GOOD_NAMES, GOOD_ONE, GOOD_FOOD_LIST, FRUIT_SHAPES } from './data/harvest.js';
-import { drawFlowers, flowerSeen } from './render/flowers.js?v=554';
-import { drawHivesFar, drawBugs, bugNow } from './render/insects.js?v=554';
+import { drawFlowers, flowerSeen } from './render/flowers.js?v=555';
+import { drawHivesFar, drawBugs, bugNow } from './render/insects.js?v=555';
 import { burrowAt } from './world/burrows.js';
 import { warrenSystem, warrenText, burrowCard, homeFits, foundWarren } from './world/warren.js';
 import { denText } from './world/fox-den.js';
@@ -95,39 +95,39 @@ import { NEST, nests } from './world/fish-ways.js';
 import { duckText } from './world/critters.js';
 import { critterSystem, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter, releaseFish, releasePiranhas, nearestLand } from './world/critters.js';
 import { webNear, webInfo } from './world/spiders.js';
-import { releaseBats, releaseSmall } from './world/release-more.js?v=554';
-import { drawCritters, critterParts, drawCritterGlow } from './render/critters.js?v=554';
+import { releaseBats, releaseSmall } from './world/release-more.js?v=555';
+import { drawCritters, critterParts, drawCritterGlow } from './render/critters.js?v=555';
 import { planktonMean } from './world/plankton.js';
-import { drawAlgae } from './render/algae.js?v=554';
-import { lilyAt, lilyPic } from './render/lilies.js?v=554';
+import { drawAlgae } from './render/algae.js?v=555';
+import { lilyAt, lilyPic } from './render/lilies.js?v=555';
 import { lilyInfo } from './world/lilies.js';
 import { brainWants, critterWants, feelings } from './ai/wants.js';
 import { thoughtE, thoughtP, thoughtC, planText, mapText, driftText } from './ai/inner.js';
 import { vitalsSystem, vitalsOf } from './world/vitals.js';
-import { bodyHeatSystem, heatTagOf, warmBlooded, degreesAt } from './world/body-heat.js?v=554';
-import { CORAL_MEANS, coralSelf, coralTiles } from './world/corals.js?v=554';
-import { HEAT_MEANS, coldBlooded, coldBloodSystem, freezing, heatTag, heatTile } from './world/cold-blood.js?v=554';
+import { bodyHeatSystem, heatTagOf, warmBlooded, degreesAt } from './world/body-heat.js?v=555';
+import { CORAL_MEANS, coralSelf, coralTiles } from './world/corals.js?v=555';
+import { HEAT_MEANS, coldBlooded, coldBloodSystem, freezing, heatTag, heatTile } from './world/cold-blood.js?v=555';
 import { foodIn } from './ai/jobs/villager-jobs.js';
 import { lakeSystem, lakeAt, lakeState, fishCap, wateredLand } from './world/lakes.js';
 import { tasksSystem, taskName } from './world/tasks.js';
-import { planPens } from './world/ranch.js?v=554';
+import { planPens } from './world/ranch.js?v=555';
 import { roundPens } from './world/pen-shape.js';
-import { drawMind, drawCritterMind, drawMindPins, setWind } from './render/mind-overlay.js?v=554';
+import { drawMind, drawCritterMind, drawMindPins, setWind } from './render/mind-overlay.js?v=555';
 import { castawayDay } from './world/castaways.js';
-import { nestsRot } from './ai/gorillas.js?v=554';
+import { nestsRot } from './ai/gorillas.js?v=555';
 import { feelingsSystem, feltText, critterFelt } from './world/feelings.js';
-import { statesOf, stateURL } from './render/status-icons.js?v=554';
+import { statesOf, stateURL } from './render/status-icons.js?v=555';
 import { smellSystem, smellText, NOSE, noseWord } from './ai/smell.js';
 import { drawScentLayer, drawWindBadge } from './render/scent-layer.js';
-import { drawHeatLayer, drawHeatBadge } from './render/heat-layer.js?v=554';
+import { drawHeatLayer, drawHeatBadge } from './render/heat-layer.js?v=555';
 import { windAt, windText } from './world/scent.js';
 import { mindOfC, sightC, hearC, sensesOf, lifeStats, dozing } from './world/critter-mind.js';
 import { mindOf, traitWords, memorySummary, sightOf, hearRange, hunter } from './ai/mind.js';
 import { TICKS_PER_DAY } from './core/time.js';
-import { Pace, PACES, MAX_SPEED } from './core/pace.js?v=554';
-import { startFrame, endFrame } from './core/budget.js?v=554';
-import { startPoses, poseLoad } from './render/pose.js?v=554';
-import { Slices, SliceClock, LAST } from './core/slices.js?v=554';
+import { Pace, PACES, MAX_SPEED } from './core/pace.js?v=555';
+import { startFrame, endFrame } from './core/budget.js?v=555';
+import { startPoses, poseLoad } from './render/pose.js?v=555';
+import { Slices, SliceClock, LAST } from './core/slices.js?v=555';
 import { makeRng, hash } from './core/rng.js';
 import { generateTerrain, classify, brush, RAD_PAINTED } from './world/terrain.js';
 import { BIOMES, B, FIRST_LAND } from './world/biomes.js';
@@ -136,15 +136,15 @@ import { isTermite } from './world/savanna.js';
 import { releaseSwarm } from './world/swarms.js';
 import { releaseTermites } from './world/termites.js';
 import { hiveFolk, antFolk, termiteFolk, burrowFolk, bearFolk, caveFolk, nestFolk, nestsInTree, webFolk, clutchFolk, octoFolk, DIGGER, many } from './world/dwellers.js';
-import { nestSeen, drawNestPick } from './render/nest-pick.js?v=554';
+import { nestSeen, drawNestPick } from './render/nest-pick.js?v=555';
 import { termiteLook } from './render/termites.js';
-import { termiteFrame } from './render/plants.js?v=554';
+import { termiteFrame } from './render/plants.js?v=555';
 import { Grid, BERRY_MAX } from './world/grid.js';
 import { findPath } from './ai/pathfinding.js';
 import { SPECIES } from './data/species.js';
 import { spawnAnimal, displayName, lifeStage } from './entities/spawn.js';
 import { reproductionSystem, hatchSystem } from './systems/reproduction.js';
-import { drawChart, chartIndex, GROUPS } from './render/chart.js?v=554';
+import { drawChart, chartIndex, GROUPS } from './render/chart.js?v=555';
 import { FOODWEB, CAUSE, FISH_ID } from './data/foodweb.js';
 import { foodWord, waterWord, restWord } from './ai/need-words.js';
 import { needsSystem } from './systems/needs.js';
@@ -160,17 +160,17 @@ import { farmSystem, zoneFarm, fieldOwner, FARM, expandFarms, GROW_DAYS, ROT_DAY
 import { treeSystem, plantTrees, treeAt, SAPLING_TICKS, ROT_TICKS } from './world/trees.js';
 import { housingSystem, canHut, LEVELS } from './world/housing.js';
 import { NAMES as PEOPLE, familySystem, childrenOf, nameOf } from './world/family.js';
-import { ordersSystem } from './world/orders.js?v=554';
-import { giveUpSystem, worksText } from './world/give-up.js?v=554';
-import { councilSystem } from './world/together.js?v=554';
-import { basketText } from './world/basket.js?v=554';
-import { arrowSystem, gearText } from './world/bow.js?v=554';
-import { drawArrows } from './render/arrows.js?v=554';
-import { bruiseSystem } from './world/brawl.js?v=554';
-import { societySystem, temperLabel } from './world/society.js?v=554';
-import { revoltSystem, incite, wantsOut, loyaltyWord } from './world/revolt.js?v=554';
-import { TOWN_NAMES, setRealms, freeStrangers, foundRealm, townsOf, capitalsOf, isCapital, realmId, realmName, rankLabel, crownSystem, moveTo } from './world/realm.js?v=554';
-import { toolText, workshopSystem, spoilSystem } from './world/workshops.js?v=554';
+import { ordersSystem } from './world/orders.js?v=555';
+import { giveUpSystem, worksText } from './world/give-up.js?v=555';
+import { councilSystem } from './world/together.js?v=555';
+import { basketText } from './world/basket.js?v=555';
+import { arrowSystem, gearText } from './world/bow.js?v=555';
+import { drawArrows } from './render/arrows.js?v=555';
+import { bruiseSystem } from './world/brawl.js?v=555';
+import { societySystem, temperLabel } from './world/society.js?v=555';
+import { revoltSystem, incite, wantsOut, loyaltyWord } from './world/revolt.js?v=555';
+import { TOWN_NAMES, setRealms, freeStrangers, foundRealm, townsOf, capitalsOf, isCapital, realmId, realmName, rankLabel, crownSystem, moveTo } from './world/realm.js?v=555';
+import { toolText, workshopSystem, spoilSystem } from './world/workshops.js?v=555';
 import { canPile, makePile, removePileAt } from './world/stockpile.js';
 import { farewellSystem, tombText, howText, relText } from './world/farewell.js';
 import { diseaseSystem, healerSystem, sickLabel } from './world/disease.js';
@@ -186,107 +186,108 @@ import { roadSystem, roadCounts } from './world/roads.js';
 import { townSystem } from './world/town.js';
 import { streetSystem } from './world/townplan.js';
 import { troubleSystem } from './world/den-trouble.js';
-import { settlerSystem, leaveText } from './world/settlers.js?v=554';
-import { encroachSystem, startField } from './world/encroach.js?v=554';
-import { buildNow, crowded, lineFits, plowNow, raiseWorks } from './world/raise-works.js?v=554';
-import { markHand } from './world/by-hand.js?v=554';
-import { buildingAt, takeDown } from './world/take-down.js?v=554';
-import { claimSystem, claimText, grudgeText, THE } from './world/claims.js?v=554';
-import { needSystem, needText, settleWars } from './world/royal-needs.js?v=554';
-import { drawMarksFar } from './render/landmarks.js?v=554';
-import { tradeSystem } from './world/trade.js';
-import { realmTies } from './world/ties.js?v=554';
-import { watchName } from './world/watch.js?v=554';
-import { realmCard } from './ui/realm-card.js?v=554';
+import { settlerSystem, leaveText } from './world/settlers.js?v=555';
+import { encroachSystem, startField } from './world/encroach.js?v=555';
+import { buildNow, crowded, lineFits, plowNow, raiseWorks } from './world/raise-works.js?v=555';
+import { markHand } from './world/by-hand.js?v=555';
+import { buildingAt, takeDown } from './world/take-down.js?v=555';
+import { claimSystem, claimText, grudgeText, THE } from './world/claims.js?v=555';
+import { needSystem, needText, settleWars } from './world/royal-needs.js?v=555';
+import { drawMarksFar } from './render/landmarks.js?v=555';
+import { bundle, count as amount } from './world/market.js';
+import { tradeSystem } from './world/trade.js?v=555';
+import { ago, dealText, realmTies } from './world/ties.js?v=555';
+import { watchName } from './world/watch.js?v=555';
+import { realmCard } from './ui/realm-card.js?v=555';
 import { diplomacySystem, playerOrder, relation, STATES } from './world/diplomacy.js';
 import { foundRivals, allVillages, scoped, territorySystem, territoryRadius, paintFactions, FACTIONS, factionOf, villageById } from './world/kingdoms.js';
-import { ranchSystem, penOf } from './world/ranch.js?v=554';
+import { ranchSystem, penOf } from './world/ranch.js?v=555';
 import { countOf, put } from './entities/inventory.js';
 import { aiSystem } from './systems/ai.js';
 import { fightGrid } from './ai/fight.js';
-import { otterHomes } from './world/otter-swim.js?v=554';
+import { otterHomes } from './world/otter-swim.js?v=555';
 import { movementSystem } from './systems/movement.js';
 import { keepApart } from './world/bodies-apart.js';
 import { dietText, dietOf, idOf } from './ai/diet.js';
 import { socialTick, humanTasteText } from './ai/social.js';
-import { overboard } from './world/shark-boat.js?v=554';
+import { overboard } from './world/shark-boat.js?v=555';
 import { terrainChanged, ecsSwim } from './world/flood.js';
-import { giveHand, onItsFeet } from './world/turtle-hand.js?v=554';
+import { giveHand, onItsFeet } from './world/turtle-hand.js?v=555';
 import { ecsOut, landedOn } from './world/anywhere.js';
-import { grabbable, lift, carry, letGo, airTick, strike, toggleRain } from './world/powers.js?v=554';
+import { grabbable, lift, carry, letGo, airTick, strike, toggleRain } from './world/powers.js?v=555';
 import { newTornado, tornadoTick } from './world/tornado.js';
 import { tipBalance, balanceTick, balancing, endBalance } from './world/balance.js';
-import { safePlaceSystem } from './world/safe-place.js?v=554';
-import { drop, bombsTick } from './world/bombs.js?v=554';
-import { drawWasteLife } from './render/waste-life.js?v=554';
-import { wasteLife, WILD_NAME } from './world/waste-life.js?v=554';
-import { radText } from './world/mutants.js?v=554';
-import { markOf, marked } from './render/marks.js?v=554';
-import { radiationSystem, witherPainted, exodus } from './world/radiation.js?v=554';
-import { pour, poursTick } from './world/elements.js?v=554';
-import { toggleSun } from './world/sun.js?v=554';
-import { drawSun } from './render/sun.js?v=554';
+import { safePlaceSystem } from './world/safe-place.js?v=555';
+import { drop, bombsTick } from './world/bombs.js?v=555';
+import { drawWasteLife } from './render/waste-life.js?v=555';
+import { wasteLife, WILD_NAME } from './world/waste-life.js?v=555';
+import { radText } from './world/mutants.js?v=555';
+import { markOf, marked } from './render/marks.js?v=555';
+import { radiationSystem, witherPainted, exodus } from './world/radiation.js?v=555';
+import { pour, poursTick } from './world/elements.js?v=555';
+import { toggleSun } from './world/sun.js?v=555';
+import { drawSun } from './render/sun.js?v=555';
 import { startWave } from './world/wave.js';
 import { waveTick } from './world/wave-hits.js';
 import { waveMinds, waveThought } from './world/wave-mind.js';
 import { drawWave } from './render/wave.js';
-import { startQuake, quakeTick, strength } from './world/quake.js?v=554';
-import { canHear, ideasFor, voiceStatus, voiceText, voiceThought, whisper, whisperSystem } from './world/whisper.js?v=554';
-import { drawWhispers } from './render/whisper.js?v=554';
+import { startQuake, quakeTick, strength } from './world/quake.js?v=555';
+import { canHear, ideasFor, voiceStatus, voiceText, voiceThought, whisper, whisperSystem } from './world/whisper.js?v=555';
+import { drawWhispers } from './render/whisper.js?v=555';
 import { plagueSystem, sicken, pestProof } from './world/plague.js';
 import { deadAt, revive } from './world/revive.js';
 import { backOf, risenRows, risenSystem, risenThought } from './world/risen.js';
 import { bless, luckOf, luckRows, luckSystem, luckThought } from './world/bless.js';
-import { drawPours, drawWetGround, tremor } from './render/pours.js?v=554';
-import { drawFalling, drawBlasts, drawGlow, quake } from './render/blasts.js?v=554';
-import { drawTornadoes, drawBolt, drawHand, drawBalance } from './render/powers.js?v=554';
+import { drawPours, drawWetGround, tremor } from './render/pours.js?v=555';
+import { drawFalling, drawBlasts, drawGlow, quake } from './render/blasts.js?v=555';
+import { drawTornadoes, drawBolt, drawHand, drawBalance } from './render/powers.js?v=555';
 import { bareRock } from './world/bare-rock.js';
 import { spaceBushes } from './world/plant-room.js';
 import { spaceFlowers } from './world/flower-room.js';
 import { noOverlap, overlaps } from './world/no-overlap.js';
 import { sowSunflowers } from './world/sunflowers.js';
-import { deathSystem } from './systems/death.js?v=554';
-import { SIDES, startArena, arenaSystem, arenaTerrain, clearField, fighterOf } from './world/arena.js?v=554';
-import { buildArenaHud, fighterCard } from './ui/arena-hud.js?v=554';
-import { drawSides, drawNames, hasNames } from './render/arena.js?v=554';
-import { TILE } from './render/terrain-render.js?v=554';
-import { farTrees, farTodo, bushSum } from './render/plants-far.js?v=554';
-import { pointed, tellOwner, COVER } from './render/pointed.js?v=554';
-import { drawEntities, entityParts, bodyNow, drawParticles, drawBeams, setPicked } from './render/entity-render.js?v=554';
-import { drawOres } from './render/ores.js?v=554';
+import { deathSystem } from './systems/death.js?v=555';
+import { SIDES, startArena, arenaSystem, arenaTerrain, clearField, fighterOf } from './world/arena.js?v=555';
+import { buildArenaHud, fighterCard } from './ui/arena-hud.js?v=555';
+import { drawSides, drawNames, hasNames } from './render/arena.js?v=555';
+import { TILE } from './render/terrain-render.js?v=555';
+import { farTrees, farTodo, bushSum } from './render/plants-far.js?v=555';
+import { pointed, tellOwner, COVER } from './render/pointed.js?v=555';
+import { drawEntities, entityParts, bodyNow, drawParticles, drawBeams, setPicked } from './render/entity-render.js?v=555';
+import { drawOres } from './render/ores.js?v=555';
 import { raiseHeights, offWalls } from './world/height.js';
 import { onFoot } from './world/solid.js';
-import { groundView, syncGround, syncFields, syncDigs, digOf, rockSprite, groundCanvas, snowCanvas } from './render/ground.js?v=554';
-import { drawNests } from './render/nests.js?v=554';
-import { drawDigPick, rockPatch, fieldPatch } from './render/diggings.js?v=554';
-import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=554';
-import { drawGrass } from './render/grass.js?v=554';
+import { groundView, syncGround, syncFields, syncDigs, digOf, rockSprite, groundCanvas, snowCanvas } from './render/ground.js?v=555';
+import { drawNests } from './render/nests.js?v=555';
+import { drawDigPick, rockPatch, fieldPatch } from './render/diggings.js?v=555';
+import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=555';
+import { drawGrass } from './render/grass.js?v=555';
 import { beam, burst, floatText } from './core/fx.js';
 import { HD_Z } from './render/hd.js';
-import { humanFrame } from './render/rig-human.js?v=554';
-import { dressed } from './render/realm-cloth.js?v=554';
-import { beastFrame } from './render/beasts.js?v=554';
+import { humanFrame } from './render/rig-human.js?v=555';
+import { dressed } from './render/realm-cloth.js?v=555';
+import { beastFrame } from './render/beasts.js?v=555';
 import { Camera } from './render/camera.js';
-import { Follow } from './render/follow.js?v=554';
-import { Shaders } from './render/shaders.js?v=554';
-import { GpuPainter } from './render/gpu.js?v=554';
-import { Relay, Eye } from './render/relay.js?v=554';
-import { glided, worldTime } from './render/from-above.js?v=554';
-import { TOOLS, art as toolArt, buildPanel, buildRadial } from './ui/tools.js?v=554';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
-import { serialize, deserialize, toText } from './core/save.js?v=554';
-import * as worlds from './core/worlds.js?v=554';
-import { settings, setSetting } from './core/settings.js?v=554';
-import { buildMeter } from './ui/meter.js?v=554';
-import { setLang, tr, properNames } from './core/lang.js?v=554';
-import { createSound } from './audio/life.js?v=554';
-import { buildMenu } from './ui/menu.js?v=554';
-import { check as checkFeats } from './world/feats.js?v=554';
-import * as feats from './core/achievements.js?v=554';
-import { boltAim, boltFell, deedsTick, dropped as deedDone, forget as forgetDeeds, founded as deedFounded, lifted, shaped, strokeStart } from './world/deeds.js?v=554';
-import { medal } from './ui/medals.js?v=554';
+import { Follow } from './render/follow.js?v=555';
+import { Shaders } from './render/shaders.js?v=555';
+import { GpuPainter } from './render/gpu.js?v=555';
+import { Relay, Eye } from './render/relay.js?v=555';
+import { glided, worldTime } from './render/from-above.js?v=555';
+import { TOOLS, art as toolArt, buildPanel, buildRadial } from './ui/tools.js?v=555';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
+import { serialize, deserialize, toText } from './core/save.js?v=555';
+import * as worlds from './core/worlds.js?v=555';
+import { settings, setSetting } from './core/settings.js?v=555';
+import { buildMeter } from './ui/meter.js?v=555';
+import { setLang, tr, properNames } from './core/lang.js?v=555';
+import { createSound } from './audio/life.js?v=555';
+import { buildMenu } from './ui/menu.js?v=555';
+import { check as checkFeats } from './world/feats.js?v=555';
+import * as feats from './core/achievements.js?v=555';
+import { boltAim, boltFell, deedsTick, dropped as deedDone, forget as forgetDeeds, founded as deedFounded, lifted, shaped, strokeStart } from './world/deeds.js?v=555';
+import { medal } from './ui/medals.js?v=555';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 554;
+export const VERSION = 555;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d'); let topV = -1, topIdle = 0;   // shaders, y encima lo que se lee siempre igual (carteles)
@@ -1574,31 +1575,41 @@ function bodyCard(e, c) {
         own.map(([o, [rel]]) => row(rel === 'amigo' ? 'pals' : 'heart', world.get(+o, 'Brain')?.loss?.some(L => L.e === e) ? 'todavía no lo sabe' : 'ya lo sabe', `${cap(relText(rel, W.fem).replace(/^su /, ''))} de ${nameOf(world, +o)}:`)).join(''), 'heart'),
     ] };
 }
+// Comercio de un pueblo: quién anda afuera y los últimos cambios (world/trade.js).
+function tradeSec(v) {
+  if (!v) return null;
+  const T = v.caravan && world.get(v.caravan.trader, 'Brain')?.trade, all = allVillages(village), who = k => { const u = all.find(t => (t.id ?? 0) === k); return u ? factionOf(u).name : 'un pueblo que ya no está'; }, rows = [];
+  if (T) rows.push(row('sack', T.phase === 'load' ? `prepara un viaje a ${who(T.to)}` : amount(T.got) ? `vuelve de ${who(T.to)} con ${bundle(T.got)}` : amount(T.bag) ? `va a ${who(T.to)} con ${bundle(T.bag)}` : T.want ? `va a ${who(T.to)} a buscar ${ITEM_NAMES[T.want]}` : `vuelve de ${who(T.to)} con las manos vacías`, `${nameOf(world, v.caravan.trader)}:`));
+  const done = all.flatMap(t => (t.deals ?? []).filter(D => t === v || D.to === (v.id ?? 0)).map(D => ({ ...D, by: factionOf(t).name, with: who(D.to) }))).sort((a, b) => b.at - a.at);
+  for (const D of done.slice(0, 4)) rows.push(row('bread', dealText(D), `Cambio ${ago(clock.tick, D.at)}:`));
+  return rows.length ? sec('comercio', 'Comercio', T ? (T.sea ? 'Hay un barco en viaje' : 'Hay alguien en viaje') : done.length === 1 ? `${done.length} cambio hace poco` : `${done.length} cambios hace poco`, rows.join('')) : null;
+}
 // Un barco: de quién es, qué está haciendo y qué lleva. El ballenero, además, su tripulación y cómo está el casco.
-const BOAT_USE = { umiak: 'Palos que trajo el mar, atados con tiras de cuero y forrados con cueros de foca cosidos. Es liviano: lo suben al hielo a pulso. Con él pescan mar adentro, cazan focas y cruzan a la costa a buscar leña, piedra y bayas.', raft: 'Balsa de troncos para pescar cerca de la orilla.', boat: 'Bote de pesca con vela: llega más lejos que la balsa y trae más pescado.', cargo: 'Lleva lo que sobra a los pueblos que tienen puerto y trae lo que falta. Entran 16 cosas en la bodega.',
+const BOAT_USE = { umiak: 'Palos que trajo el mar, atados con tiras de cuero y forrados con cueros de foca cosidos. Es liviano: lo suben al hielo a pulso. Con él pescan mar adentro, cazan focas y cruzan a la costa a buscar leña, piedra y bayas, o a comerciar con otros pueblos.', raft: 'Balsa de troncos para pescar cerca de la orilla.', boat: 'Bote de pesca con vela: llega más lejos que la balsa y trae más pescado.', cargo: 'Lleva lo que sobra a los pueblos de la costa y trae lo que falta. Si allá no hay muelle, arrima en la playa. Zarpa con hasta 16 cosas en la bodega.',
   whaler: 'Lo llevan entre tres y cuatro personas que se animan a subir. Buscan ballenas donde las vieron, les clavan el arpón y aguantan mientras la ballena arrastra el barco. Puede cortar la soga o golpear el casco con la cola. Al costado del barco le sacan la grasa y la derriten a bordo. No cazan crías, madres ni preñadas, y si vieron pocas ballenas no salen.' };
 const boatPics = new Map();
 const boatPic = (kind, color) => { const k = `${kind}|${color}`; if (!boatPics.has(k)) boatPics.set(k, boatArt(kind, color).c.toDataURL()); return boatPics.get(k); };
 function boatCard(e) {
-  const bt = world.get(e, 'Boat'), v = villageById(village, bt.village ?? 0), T = bt.trip, on = (bt.hands?.length ? bt.hands : bt.crew != null ? [bt.crew] : []).filter(o => world.has(o, 'Person')), hold = Object.entries(bt.hold?.items ?? {}).filter(([, n]) => n > 0), big = bt.kind === 'whaler';
+  const bt = world.get(e, 'Boat'), v = villageById(village, bt.village ?? 0), T = bt.trip, on = (bt.hands?.length ? bt.hands : bt.crew != null ? [bt.crew] : []).filter(o => world.has(o, 'Person')), load = bt.out != null && world.has(bt.out, 'Brain') && world.get(bt.out, 'Brain').trade, hold = Object.entries(load && load.sea && load.left ? { ...load.bag, ...load.got } : bt.hold?.items ?? {}).filter(([, n]) => n > 0), big = bt.kind === 'whaler';
   if (bt.kind === 'umiak') {
     const ok = seaworthy(bt), made = [...new Set(bt.by ?? [])].filter(o => world.has(o, 'Person')), r = riderOf(world, e);
     return { img: umiakPic(bt.built ?? 0).toDataURL(), title: ok ? BOATS.umiak.name : 'Bote de cuero a medio hacer', sub: v ? `De ${factionOf(v).name}` : null, act: !ok ? partsText(bt) : bt.at ? 'Esperando en la costa de enfrente' : bt.ashore ? 'Guardado sobre el hielo' : 'En el mar',
       tiles: ok ? null : [res('build', 'Armado', (bt.built ?? 0) / PARTS, '#f2c94c', `${Math.round((bt.built ?? 0) / PARTS * 100)}%`, 'cuántas piezas ya tiene puestas.')],
-      secs: [r != null ? sec('viven', 'Quién lo lleva', nameOf(world, r), `<div class="gen">${kin(r)}</div>`) : null, made.length ? sec('viven', 'Lo hicieron', made.map(o => nameOf(world, o)).join(', '), `<div class="gen">${made.map(o => kin(o)).join('')}</div>`) : null],
+      secs: [r != null ? sec('viven', 'Quién lo lleva', nameOf(world, r), `<div class="gen">${kin(r)}</div>`) : null, made.length ? sec('viven', 'Lo hicieron', made.map(o => nameOf(world, o)).join(', '), `<div class="gen">${made.map(o => kin(o)).join('')}</div>`) : null, hold.length ? sec('guarda', 'Lleva', few(hold.map(([k, n]) => `${n} ${ITEM_NAMES[k]}`)), thingChips(hold.map(q => q[0]), k => hold.find(q => q[0] === k)?.[1] ?? 0)) : null],
       body: `<p>${BOAT_USE.umiak}</p>` };
   }
-  const act = big ? (T ? tripText(T) : v?.whaleCall?.ship === e ? 'Esperando que suba la gente' : heldIn(bt) > 0 ? 'En el puerto, con la bodega cargada' : 'En el puerto') : bt.moving ? 'Navegando' : on.length ? 'Con gente a bordo' : 'Amarrado';
+  const act = big ? (T ? tripText(T) : v?.whaleCall?.ship === e ? 'Esperando que suba la gente' : heldIn(bt) > 0 ? 'En el puerto, con la bodega cargada' : 'En el puerto') : bt.moving ? 'Navegando' : load && ['visit', 'deal', 'return'].includes(load.phase) ? 'Esperando al comerciante' : on.length ? 'Con gente a bordo' : 'Amarrado';
   return { img: boatPic(bt.kind, grid.terrColors?.[bt.village ?? 0] ?? '#d23a4a'), title: BOATS[bt.kind].name, sub: v ? `De ${factionOf(v).name}` : null, act,
     tiles: big ? [res('build', 'Casco', bt.hull ?? 1, (bt.hull ?? 1) < 0.5 ? '#e05d5d' : '#8fd45f', `${Math.round((bt.hull ?? 1) * 100)}%`, 'cómo está el barco. Los coletazos lo rompen y en el puerto lo arreglan.'), res('home', 'Bodega', heldIn(bt) / BOATS.whaler.hold, '#d8c23c', heldIn(bt), `lo que trae guardado. Entran ${BOATS.whaler.hold} cosas.`)] : null,
-    secs: [on.length ? sec('viven', 'A bordo', on.map(o => nameOf(world, o)).join(', '), `<div class="gen">${on.map(o => kin(o)).join('')}</div>`) : null, hold.length ? sec('guarda', 'En la bodega', few(hold.map(([k, n]) => `${n} ${ITEM_NAMES[k]}`)), thingChips(hold.map(q => q[0]), k => bt.hold.items[k])) : null],
+    secs: [on.length ? sec('viven', 'A bordo', on.map(o => nameOf(world, o)).join(', '), `<div class="gen">${on.map(o => kin(o)).join('')}</div>`) : null, hold.length ? sec('guarda', 'En la bodega', few(hold.map(([k, n]) => `${n} ${ITEM_NAMES[k]}`)), thingChips(hold.map(q => q[0]), k => hold.find(q => q[0] === k)?.[1] ?? 0)) : null],
     body: `<p>${BOAT_USE[bt.kind]}</p>` };
 }
 // ---- seguir con la cámara (render/follow.js) ----
 // A quién se puede seguir de lo que está elegido: todo lo que anda por su cuenta. Los corales no se mueven.
+const goes = who => (typeof who === 'object' ? !who.gone : world.has(who, 'Position') && (world.has(who, 'Mover') || world.has(who, 'Boat')));
 function mover() {
-  if (selected != null) return world.has(selected, 'Position') && (world.has(selected, 'Mover') || world.has(selected, 'Boat')) ? selected : null;
-  return (thing?.k === 'critter' && thing.o.k !== 'coral') || thing?.k === 'bug' ? thing.o.gone ? null : thing.o : null;
+  const who = selected ?? ((thing?.k === 'critter' && thing.o.k !== 'coral') || thing?.k === 'bug' ? thing.o : null);
+  return who != null && goes(who) ? who : null;
 }
 // Dónde se lo ve ahora: entre su lugar del paso anterior y el de este, igual que su dibujo.
 function seenAt(who) {
@@ -1619,11 +1630,14 @@ function clearSpot(fresh) {
 }
 function follow() { const who = mover(); if (who == null) return false; chase.start(who, cam, clearSpot(true), TILE); showPanel(); return true; }
 function unfollow() { if (chase.stop()) showPanel(); }
-// Recién elegido: si «Seguir de cerca» está prendido en Ver, o ya se venía siguiendo a otro, la cámara se va con este.
-function chosen() { if (settings.follow || chase.who != null) follow() || unfollow(); }
+// Recién elegido: si «Seguir de cerca» está prendido en Ver, la cámara se va con este. Si no, sigue con el que venía, aunque se mire la ficha de otro.
+function chosen() { if (settings.follow) follow(); }
 function followStep(ms) {
   if (chase.who == null || menu.isOpen || meter.busy || !playing) return;
-  if (mover() !== chase.who) { unfollow(); return; }                     // se cerró su ficha, se eligió otra cosa o ya no está
+  if (!goes(chase.who)) {                                                // murió o se fue. Si su ficha estaba cerrada, se avisa
+    const b = $('chaser').hidden ? null : $('chaser').querySelector('b'), name = b && ('nolang' in b.dataset ? `\u2060${b._t}\u2060` : b._t);
+    unfollow(); if (name) toast(`${name}: ya no está, la cámara deja de seguir`); return;
+  }
   chase.step(ms, cam, ...seenAt(chase.who), clearSpot(), TILE, Math.min(viewW, viewH));
 }
 // Tecla G: sigue al elegido o, si no hay ninguno, al que está debajo del puntero. Otra vez: lo suelta.
@@ -1632,6 +1646,23 @@ function toggleChase() {
   if (mover() == null && infoAt) selectAt(...infoAt);
   if (chase.who == null && !follow()) toast('Apuntá a un animal o a una persona y apretá G para seguirlo');
 }
+// Mientras la cámara sigue a alguien y su ficha no está abierta, un cartelito dice a quién. Tocar el nombre abre su ficha; la cruz lo suelta.
+function showChaser() {
+  const who = chase.who, el = $('chaser');
+  if (who != null && !goes(who)) return;                                 // murió o se fue: lo cierra followStep, que avisa
+  if (who == null || who === mover()) { el.hidden = true; return; }
+  const o = typeof who === 'object' ? { c: who } : { e: who }, b = el.querySelector('b');
+  const own = fighterOf(grid, o.e, o.c)?.name, name = own ?? (o.e != null && world.has(o.e, 'Boat') ? BOATS[world.get(o.e, 'Boat').kind].name : whoIs(o));
+  b.toggleAttribute('data-nolang', !!own);                               // el nombre que puso quien juega no se traduce
+  if (b._t !== name) b.textContent = b._t = name;
+  el.hidden = false;
+}
+$('chaser').addEventListener('click', ev => {
+  if (ev.target.closest('[data-stop]')) { unfollow(); return; }
+  const who = chase.who; if (who == null) return;
+  selected = typeof who === 'object' ? null : who; thing = selected != null ? null : { k: grid.bugs?.includes(who) ? 'bug' : 'critter', o: who };
+  forgetTip(); showPanel();
+});
 function toggleFollow() {
   setSetting('follow', !settings.follow);
   document.querySelector('[data-v="follow"]')?.setAttribute('aria-pressed', settings.follow);
@@ -1684,6 +1715,7 @@ function drawVoices(ctx, vw, vh, now) {
 }
 function showPanel() {
   const el = $('panel'), who = mover();
+  showChaser();
   setChase(who == null ? null : who === chase.who);
   if (grid.arena) {
     const f = fighterOf(grid, selected, selected == null && thing?.k === 'critter' ? thing.o : null);
@@ -1710,7 +1742,7 @@ function showPanel() {
       const inv = world.get(selected, 'Inventory'), have = k => countOf(inv, k), all = Object.keys(inv.items).filter(have), food = foodIn(inv), people = popByVillage[st.village ?? 0] ?? villagers;
       setPanel(el, { img: townIcon('cache'), title: st.name, sub: `Comen de acá ${people} ${people === 1 ? 'persona' : 'personas'}`,
         tiles: [res('food', 'Comida', food / Math.max(8, (people || 1) * 8), '#f2c94c', Math.round(food), 'lo que hay para comer. La barra se llena cuando alcanza para varios días de todo el pueblo.'), res('fire', 'Grasa', have('blubber') / 12, '#f0d9c4', have('blubber'), 'lo que queman las lámparas de los iglús.'), res('wood', 'Madera', have('wood') / 10, '#b07a45', have('wood'), 'los troncos que trae el mar: para lanzas y cañas.')],
-        secs: [all.length ? sec('guarda', 'Guarda', few(all.map(k => `${have(k)} ${ITEM_NAMES[k]}`)), thingChips(all, have)) : null],
+        secs: [all.length ? sec('guarda', 'Guarda', few(all.map(k => `${have(k)} ${ITEM_NAMES[k]}`)), thingChips(all, have)) : null, tradeSec(villageById(village, st.village ?? 0))],
         body: '<p>Un corral de bloques de nieve donde guardan todo. Con este frío la carne queda helada y dura mucho más. Acá también hacen las lanzas, las cañas y las lámparas.</p>' });
       return;
     }
@@ -1726,6 +1758,7 @@ function showPanel() {
           sec('comida', 'Comida', sum(eat) || 'Nada guardado', list(eat) + (eat.some(have) ? '' : row('danger', 'No queda nada para comer'))),
           stuff.some(have) ? sec('guarda', 'Guarda', sum(stuff), list(stuff)) : null,
           tools2.some(have) ? sec('utiles', 'Útiles', sum(tools2), list(tools2)) : null,
+          tradeSec(v),
           hunt?.kills ? sec('caza', 'Caza', `${hunt.kills} ${hunt.kills === 1 ? 'presa' : 'presas'}`, facts([['meat', hunt.kills, hunt.kills === 1 ? 'presa' : 'presas'], [thingIcon('meat'), hunt.meat, 'de carne']]) + chips(Object.entries(hunt.parts).map(([k, n]) => [thingIcon(Object.keys(ITEM_NAMES).find(q => ITEM_NAMES[q] === k) ?? k), `<b>${n}</b> ${k}`])) + row('meat', 'se come primero, porque se echa a perder', 'La carne') + row('tuft', 'se cosen en abrigos con agujas de hueso', 'El cuero, las plumas y la lana') + row('bone', 'también hacen puntas de lanza', 'Los huesos') + row('sack', 'se guarda como comida', 'La grasa')) : null],
         body: '<p>Los aldeanos traen aquí lo que recolectan, cosechan, talan, pican, ordeñan y carnean, y vienen a comer cuando tienen hambre.</p>' });
     }
@@ -1945,7 +1978,7 @@ function holdStep(ms) {
   if (!held.up) {
     if (moved < 5 && held.t < 260) return;
     held.up = true; handCursor(); if (playing) lifted(deedWorld(), o); lift(world, grid, o); turnTurtle(o.c); lookFeats();
-    selected = null; thing = null; showPanel();                        // sin ficha ni carteles encima mientras lo lleva
+    selected = null; thing = null; chase.stop(); showPanel();          // sin ficha ni carteles encima mientras lo lleva
   }
   const edge = 46, v = ms * 0.45, px = held.x < edge ? v : held.x > viewW - edge ? -v : 0, py = held.y < edge ? v : held.y > viewH - edge ? -v : 0;
   if (px || py) cam.pan(px, py);
@@ -2818,7 +2851,7 @@ function focusVillage(to = null) {                                  // to: a esa
 }
 $('panel').addEventListener('pointerdown', ev => {                 // elegir a un pariente desde el árbol familiar
   if (ev.target.closest('[data-close]')) { selected = null; thing = null; showPanel(); return; }
-  if (ev.target.closest('[data-chase]')) { if (chase.who != null) unfollow(); else follow(); return; }
+  if (ev.target.closest('[data-chase]')) { if (chase.who === mover()) unfollow(); else follow(); return; }
   const idea = ev.target.closest('[data-whisper]')?.dataset.whisper;     // la idea que le susurra (world/whisper.js)
   if (idea) {
     const o = chosenOne(); if (idea === 'no') calling = null; else if (o && idea === 'go') calling = o; else if (o) sayTo(o, idea);
@@ -2861,6 +2894,7 @@ window.addEventListener('keydown', e => {
     else if (annals.recapOpen) annals.closeRecap();
     else if (!$('summary').hidden || annals.isOpen) closeSides();
     else if (selected != null || thing) { selected = null; thing = null; showPanel(); }
+    else if (chase.who != null) unfollow();
     else openPause();
   }
 });
@@ -2907,7 +2941,7 @@ const tools = buildPanel($('toolbar'), {
   speeds: PACES, speed: clock.speed, onSpeed: s => { const was = clock.speed; clock.speed = s; pace.reset(); if (playing) annals.speed(was, s, stopFor); }, speedEl: $('speed'), infoEl: $('info'), sideEl: $('side'), onAbout: html => { $('info').innerHTML = html; flashInfo(); }, onOpen: () => { if (PHONE.matches) closeSides(); },
   // Los de cat 'civ' salen en Civilizaciones; los demás, en Ver.
   viewButtons: [{ id: 'fit', label: 'Ver todo', icon: 'fit', tip: 'Aleja la cámara hasta ver el mundo entero (F)', onClick: () => fitView() },
-    { id: 'follow', label: 'Seguir de cerca', icon: 'follow', tip: 'Prendido, la cámara va sola con el animal o la persona que toques. Si arrastrás el mapa, lo suelta. Para seguir a uno solo, usá el botón de su ficha (G)', on: () => settings.follow, onClick: () => toggleFollow() },
+    { id: 'follow', label: 'Seguir de cerca', icon: 'follow', tip: 'Prendido, la cámara va sola con el animal o la persona que toques. Tocar en otro lado no lo suelta; arrastrar el mapa, sí. Para seguir a uno solo, usá el botón de su ficha (G)', on: () => settings.follow, onClick: () => toggleFollow() },
     { id: 'sum', label: 'Resumen', on: () => !$('summary').hidden, icon: 'speed', tip: 'Gráficos de población, nacimientos, muertes y almacén', onClick: () => toggleSummary() },
     { id: 'annals', label: 'Historial', on: () => annals.isOpen, icon: 'annals', tip: 'Lo que pasó en el mundo, con su año y su día (J)', onClick: () => toggleAnnals() },
     { id: 'smell', label: 'Olores', icon: 'nose', tip: 'Muestra los olores como una bruma que el viento corre: rojo cazadores, verde los que comen plantas, azul la gente, violeta carroña, ámbar marcas de territorio, amarillo nidos y hormigueros, rosa hembras en celo, gris humo (O)', on: () => showScent, onClick: () => toggleScent() },
@@ -3016,7 +3050,7 @@ function loadGame(data, quiet = false) {
     params.id ??= worlds.newId(); params.name ||= worlds.nameFor(params.seed);
     map = s.map; classify(map, params.sea);
     grid = new Grid(map); s.applyGrid(grid); grid.lifeless = !!params.lifeless;
-    world = s.world; clock.tick = s.tick; stats = s.stats; village = s.village;  selected = null; thing = null; treesDrawn = -1;
+    world = s.world; clock.tick = s.tick; stats = s.stats; village = s.village;  selected = null; thing = null; chase.stop(); treesDrawn = -1;
     grid._cw = world;                                                         // para saber dónde están las casas: antes de la frontera, o al abrir quedan todas afuera de la zona
     if (village) { setRealms(village); freeStrangers(world, village, clock.tick); roundPens(world, grid, [village, ...(village.rivals ?? [])]); territorySystem(grid, village, clock.tick, true); paintFactions(world, village); }
     if (!grid.fish) initFish(grid);
@@ -3091,7 +3125,7 @@ function openPause() {
 }
 function openHome() {
   featQueue = []; $('feat').hidden = true; annals.reset(); arenaHud.hide(); document.body.classList.remove('duel'); feats.off.on = false;
-  playing = false; selected = null; thing = null; showPanel(); showScent = showHeat = false; $('toast').hidden = true;
+  playing = false; selected = null; thing = null; chase.stop(); showPanel(); showScent = showHeat = false; $('toast').hidden = true;
   if (document.body.classList.contains('minimal')) toggleMinimal();
   menu.home();
 }

@@ -293,7 +293,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - El pie se clava en el suelo y queda ahí mientras el cuerpo avanza (nunca patina, tampoco a x3 ni a x10: ver «Los pies no patinan»). Las patas se doblan solas para alcanzarlo, también en una cuesta.
 - La cola y el pelo largo tienen inercia y peso. La cabeza va con resorte hacia lo que mira.
 - **Recién nacidos** (v548, `render/birth-art.js`): salen de atrás de la madre, dibujados detrás de ella, así nunca se ven encimados; el del elefante cae desde arriba. Mojados: el mismo cuadro oscurecido con `#4a2622` al 34 % y unos brillos, que se secan en un minuto (`wetCoat`). Nada de sangre. La madre con cada dolor baja la cabeza y se encoge (`birthPose`). El bebé de la gente va envuelto en una manta de 9x8 puntos contra el pecho.
-- **Huevos que se abren** (v553, `render/hatch-art.js`; medidas y colores en `EGG`): del tamaño justo para que la cría entre, con la rajadura en la punta ancha, en zigzag y del color del contorno (con puntos sueltos parecía una calavera). La cría se dibuja recortada en el borde de la cáscara, y la mitad de abajo va por delante de ella. Mojada, igual que los que nacen vivos. Los que salen de la tierra se recortan a la altura del suelo.
+- **Huevos que se abren** (v555, `render/hatch-art.js`; medidas y colores en `EGG`): del tamaño justo para que la cría entre, con la rajadura en la punta ancha, en zigzag y del color del contorno (con puntos sueltos parecía una calavera). La cría se dibuja recortada en el borde de la cáscara, y la mitad de abajo va por delante de ella. Mojada, igual que los que nacen vivos. Los que salen de la tierra se recortan a la altura del suelo.
 - Rengos, viejos, enfermos y con frío se mueven distinto.
 - Cada especie anda a su manera: el conejo a saltos, la hormiga de a tres patas, la serpiente ondulando.
 - Pasto y árboles se mecen con el viento, corridos de a píxeles enteros.
@@ -467,6 +467,8 @@ Cómo se dibujan (v252, `render/build-kit.js`):
 
 El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redonda con fogón y aire entre las casas.
 
+- **La manta del comerciante** (`wareFrame` en `src/render/yard.js`): 40 × 18 puntos, con el tamaño de punto de las personas (`BODY`), no el de los edificios. Tela tejida del color de su reino, con dos franjas y flecos claros, y encima hasta tres montones: madera, herramientas, cueros, lana, piedra, vasijas, pescado, carne o comida. Una cosa nueva que se comercie va en `DISH`, o sale como comida.
+
 ### Corrales (v382, `bend` en `src/render/walls.js`)
 
 ![Un corral, antes y desde la v382](img/corrales.jpg)
@@ -513,6 +515,7 @@ El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redo
 - Íconos: 12x12 en `ui/icons.js`, 24x24 en `ui/icons-hd.js`, 32x24 en `ui/icons-life.js` (solo lo que no tiene retrato).
 - **Filtro de calor** (`render/heat-layer.js`, v462): los colores por grado están en `STOPS`; va debajo de los animales con 62 % de opacidad.
 - **Nombre en una pelea** (`drawNames` en `render/arena.js`, v543): Inter 12 px sobre el verde del panel, 18 px de alto, rayita del color del bando a la izquierda; el elegido, con borde ámbar. `HEAD` dice a cuántas casillas de su punto le llega la cabeza a cada especie: una nueva que sea alta va ahí.
+- **Cartelito «Siguiendo»** (`#chaser`, v553): 36 px de alto (40 en el celular), mismo panel, arriba a la izquierda donde empieza la ficha; si hay una ficha de otro, la baja un escalón. «Siguiendo» en texto secundario, el nombre en claro y una cruz.
 - Rechazado: azul marino con violeta y amarillo, carteles en el medio de la pantalla, demasiados íconos.
 
 <img src="img/isla-celular.jpg" width="300" alt="La isla en el celular, v230">
