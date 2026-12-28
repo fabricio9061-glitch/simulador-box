@@ -14,8 +14,8 @@
 import { tinyStep, tinyText } from './tiny-birth.js';
 import { hatch, hatchStep, tendStep, onTended, lastDry, hatchText } from './hatching.js';
 import { waveRun } from './wave-mind.js';
-import { strandedWhaleText } from './whaling.js?v=576';
-import { isSnake } from '../data/snake-kinds.js?v=576';
+import { strandedWhaleText } from './whaling.js?v=577';
+import { isSnake } from '../data/snake-kinds.js?v=577';
 import { mouthTo, meatAt, pounceOn, toNest, bringStep } from './bite.js';
 import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
 import { chorus, chorusPull, frogSuitor, hearBuzz, sharkBoss, tally } from '../ai/wild-ethology.js';
@@ -24,7 +24,7 @@ import { fireRun } from './fire-life.js';
 import { lavaRun } from './lava-life.js';
 import { galeRun } from './tornado.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, hourOf, YEAR, YEAR_DAYS, PHASE_DAYS, phaseOf } from '../core/calendar.js?v=576';
+import { PD, hourOf, YEAR, YEAR_DAYS, PHASE_DAYS, phaseOf } from '../core/calendar.js?v=577';
 import { SPECIES } from '../data/species.js';
 import { floatText, burst } from '../core/fx.js';
 import { hash } from '../core/rng.js';
@@ -37,7 +37,7 @@ import { nearestWater, drinkableNear, fishCap } from './lakes.js';
 import { FIRST_LAND, B } from './biomes.js';
 import { keepSwallows, swallowStep, releaseSwallows, swallowText, swNests } from './swallows.js';
 import { broodStep } from './brood.js';
-import { hushCritters } from './lifeless.js?v=576';
+import { hushCritters } from './lifeless.js?v=577';
 import { newCritterState, countTrees, initCritters, lifeDay, batDay, batsOf, feedYoung, hungriestChick, newFrog, newShark, freeHome, raptor, frogRoom } from './critter-life.js';
 import { walker, critterSolid } from './solid.js';
 import { vultureStep, cliffHome, cliffPerch, VULTURE_DOING } from './vultures.js';
@@ -51,13 +51,13 @@ import { caimanStep, caimanDay, initCaimans, caimanInfo, releaseCaiman } from '.
 import { monkeyStep, monkeyDay, monkeyReact, monkeyScare, initMonkeys, monkeyInfo, troopsTick, newMonkey } from './monkeys.js';
 import { jungleBirdStep, jungleBirdDay, jungleBirdReact, initJungleBirds, releaseJungleBird, jungleBirdInfo, birdScare, isJungleBird } from './jungle-birds.js';
 import { seaOtterStep, seaOtterTick, seaOtterDay, seaOtterScare, initSeaOtters, releaseSeaOtter, seaOtterInfo } from './sea-otters.js';
-import { initOctopus, octopusStep, octopusDay, octopusScare, octopusInfo, releaseOctopus, inDen } from './octopus.js?v=576';
-import { coralStep, coralDay, coralBones, coralScare, initCorals, releaseCoral, coralInfo, isCoral } from './corals.js?v=576';
+import { initOctopus, octopusStep, octopusDay, octopusScare, octopusInfo, releaseOctopus, inDen } from './octopus.js?v=577';
+import { coralStep, coralDay, coralBones, coralScare, initCorals, releaseCoral, coralInfo, isCoral } from './corals.js?v=577';
 import { shellStep, shellDay, shellScare, initShells, releaseShell, shellInfo, isShell } from './shellfish.js';
 import { sealStep, sealDay, sealScare, initSeals, releaseSeal, sealInfo } from './seals.js';
 import { penguinStep, penguinDay, penguinNestTick, penguinScare, initPenguins, releasePenguin, penguinInfo } from './penguins.js';
 import { orcaTick, orcaDay, initOrcas, releaseOrca, orcaInfo } from './orcas.js';
-import { bergTick, bergDay, initBergs } from './icebergs.js?v=576';
+import { bergTick, bergDay, initBergs } from './icebergs.js?v=577';
 import { polarStep, polarDay, polarScare, initPolars, releasePolar, polarInfo } from './polar-bears.js';
 import { buriedBeetle, beetleAloft } from './beetles.js';
 import { chameleonStep, chameleonDay, chameleonReact, chameleonScare, initChameleons, releaseChameleon, chameleonInfo } from './chameleons.js';
@@ -69,7 +69,7 @@ import { slothStep, slothDay, slothScare, initSloths, releaseSloth, slothInfo } 
 import { piranhaTick, piranhaLake, PIRANHA } from './piranhas.js';
 import { MERO, LENGUADO } from './fish-ways.js';
 import { FISH_ID, FOODWEB, eats } from '../data/foodweb.js';
-import { bugMenu } from '../data/bug-menu.js?v=576';
+import { bugMenu } from '../data/bug-menu.js?v=577';
 import { kindsName } from '../ai/learning.js';
 import { drinkStep, drinkText } from './drinking.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
@@ -89,8 +89,8 @@ import { bond } from '../ai/relations.js';
 import { encounter, view, metRecently } from '../ai/rank.js';
 import { bodyPause, freeze } from '../ai/body.js';
 import { critterSwim } from './flood.js';
-import { tempted, sharkBoat, boatText } from './shark-boat.js?v=576';
-import { iceExitStep, iceExitDoing } from './ice-exit.js?v=576';
+import { tempted, sharkBoat, boatText } from './shark-boat.js?v=577';
+import { iceExitStep, iceExitDoing } from './ice-exit.js?v=577';
 import { critterOut, landedOn } from './anywhere.js';
 import { frenzyStep, hooks } from './frenzy.js';
 import { calmOf, FED, madOf } from './mad.js';
@@ -1746,10 +1746,10 @@ function reactions(w, grid, rng, list, tick, env) {
       if (t.o.kind === 'person' || t.o.kind === 'hunter' || fearOf(c, sp(t.o), tick) > 0.15) freeze(c, t.o.x, t.o.y, tick);   // algo que no le gusta: se queda duro mirándolo
     }
   }
-  // Ranas: se tiran al agua si alguien se acerca; con la lengua atrapan moscas y saltamontes.
+  // Ranas: se tiran al agua si alguien se acerca; con la lengua atrapan moscas y saltamontes. (La mosca posada y quieta no la ven: solo notan lo que se mueve.)
   const prey = new Map();
   for (const b of grid.bugs ?? []) {
-    if (b.gone || quietBeetle(b) || beetleAloft(b) || webbed(b) || ((b.k === 'maggot' || b.k === 'nymph') && (b.wet || b.s === 'pupa')) || (b.k === 'dragonfly' && (b.s === 'rest' || (b.s !== 'dry' && rng() > 0.04))) || (b.k === 'butterfly' && b.s !== 'sit' && b.z > 0.7) || (b.k === 'ant' && b.s === 'wing') || (b.k === 'termite' && b.z > 0.7) || b.k === 'bee') continue;   // la mariposa que vuela bajo también
+    if (b.gone || quietBeetle(b) || beetleAloft(b) || webbed(b) || (b.k === 'fly' && b.s === 'rest') || ((b.k === 'maggot' || b.k === 'nymph') && (b.wet || b.s === 'pupa')) || (b.k === 'dragonfly' && (b.s === 'rest' || (b.s !== 'dry' && rng() > 0.04))) || (b.k === 'butterfly' && b.s !== 'sit' && b.z > 0.7) || (b.k === 'ant' && b.s === 'wing') || (b.k === 'termite' && b.z > 0.7) || b.k === 'bee') continue;   // la mariposa que vuela bajo también
     const k = Math.floor(b.y) * grid.w + Math.floor(b.x), l = prey.get(k); if (l) l.push(b); else prey.set(k, [b]);
   }
   const herons = list.filter(o => o.k === 'heron' && !o.gone && !o.young && (o.s === 'walk' || o.s === 'wade' || o.s === 'strike' || o.s === 'stir' || o.s === 'bait'));

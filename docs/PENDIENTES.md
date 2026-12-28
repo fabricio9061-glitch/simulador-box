@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v576 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v577 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -18,12 +18,11 @@
 - **Los osos hormigueros se mueren de hambre** (medido, no lo pidió): adultos, 3 en la 2026 y 3 en la 11, entre los días 8 y 14. Caminan casi todo el día y cavan poco: en `anteaterStep` (`src/world/critters.js`) solo conocen los hormigueros a menos de 9 casillas, por olor o de memoria, y suelen volver al mismo hormiguero, que ya tiene pocas hormigas. Los de verdad visitan muchos nidos por día, un rato corto en cada uno ([Animal Diversity Web](https://animaldiversity.org/accounts/Myrmecophaga/)).
 - **Que el x10 sea de verdad (en su PC llega a x3,4) y 60 FPS en todos lados:** `claude/project-thread-dhmt99`.
 
-*Sin rama con avances a la vista el 28 dic a las 18:10 de Uruguay (fijate si apareció una más nueva):*
-- **Los jaguares bajaron de 4 a 1 en una isla en 16 días** (v557): falta saber por qué.
-- **Hambre de los aldeanos con y sin comercio** (v554): comparar las muertes.
-- **Las moscas siguen bajando después de la v560.** Medición cortada en el día 10 u 11, una corrida por isla: 135 a 30 en la 2026, 59 a 9 en la 11 y 82 a 9 en la 777. Sin averiguar por qué. Al nacer muere 1 de cada 15, así que mirar lo demás: en esos días las que más comieron moscas fueron ranas (unas 130 por isla), golondrinas y murciélagos, y en 2026 y 777 se ahogaron unas 100. Las larvas también bajan. Se mide con `node herramientas/medir-fauna.mjs . 2026 16 /tmp/moscas.json`.
+- **Moscas (v577), lo que no se probó:** un celular de verdad y más de una semana. A los 6 días, sin aldeanos: de 117 a 204 en la 2026, dos corridas (antes 25), 74 en la 11 (antes 17) y 133 en la 777 (antes 54). Si sobran en una partida larga, mirar `flyLife` (`src/world/flies.js`).
+- **Jaguares (v577), lo que no se probó:** un celular de verdad, y filmar una huida. En 16 días sin aldeanos en la 2026 y la 11 empezaron 2 y quedaron 3, sin ninguna muerte (la 777 mediana no tiene jaguares: poca selva). Mirar en partidas largas que no bajen de más los ciervos: en la 2026 quedaron 3 de 6; en la 11 subieron.
+- **Hambre de los aldeanos con y sin comercio (v554):** se jugó la misma isla (11, tres grupos de 6) con el comercio andando y apagado, 8 días cada una: nadie murió de hambre en ninguna de las dos. El que comercia se llevó 6 bayas como mucho, y el pueblo con más hambre fue uno de la isla sin comercio. No parece ser por el comercio, pero las nueve muertes de la v554 fueron entre los días 8 y 15, así que esos días no se compararon.
 
-~~Nacimientos que se ven~~ (28 dic: "Los nacimientos de todos los animales parecen un simple spawn no me gusta", "Todas las criaturas mas bien"): **publicado (v548, v556 y v560)**. Cada especie se filmó naciendo a propósito; sin mirar: el nacimiento de los krill (son larvas de medio milímetro en el fondo, no se dibujan una por una) y el de hormigas, abejas y termitas, que nacen adentro del nido y salen por la puerta. En los 16 días de 2026, 11 y 777 quedaron menos moscas que antes (4, 41 y 19): se las comían recién nacidas, posadas. Se acortó ese rato y ahora muere así 1 de cada 15, pero siguen bajando (ver «Las moscas», arriba).
+~~Nacimientos que se ven~~ (28 dic: "Los nacimientos de todos los animales parecen un simple spawn no me gusta", "Todas las criaturas mas bien"): **publicado (v548, v556 y v560)**. Cada especie se filmó naciendo a propósito; sin mirar: el nacimiento de los krill (son larvas de medio milímetro en el fondo, no se dibujan una por una) y el de hormigas, abejas y termitas, que nacen adentro del nido y salen por la puerta. En los 16 días de 2026, 11 y 777 quedaron menos moscas que antes (4, 41 y 19): se las comían recién nacidas, posadas. Se acortó ese rato y ahora muere así 1 de cada 15 (lo que las seguía bajando se arregló en la v577).
 
 **Que nada se encime** (28 dic: "Agregale fisicas a todo para evitar las super posiciones que todo tenga una estructura que tengan colisión"). **La versión 1, casas cavadas y algas, está publicada (v568).** Faltan dos:
 
