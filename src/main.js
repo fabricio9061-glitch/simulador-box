@@ -220,6 +220,7 @@ import { radiationSystem, witherPainted, exodus } from './world/radiation.js?v=5
 import { pour, poursTick } from './world/elements.js?v=526';
 import { toggleSun } from './world/sun.js?v=526';
 import { drawSun } from './render/sun.js?v=526';
+import { plagueSystem, sicken, pestProof } from './world/plague.js';
 import { startQuake, quakeTick, strength } from './world/quake.js?v=526';
 import { drawPours, drawWetGround, tremor } from './render/pours.js?v=526';
 import { drawFalling, drawBlasts, drawGlow, quake } from './render/blasts.js?v=526';
@@ -760,6 +761,7 @@ function* worldStep() {
   yield;
   vitalitySystem(sim);                                           // estrés, heridas, enfermedades y vejez de los animales (ai/vitality.js)
   yield;
+  for (const n of plagueSystem(world, grid, tick)?.news ?? []) note(n);   // la peste que manda quien juega (world/plague.js)
   { const rn = rankSystem(world, tick, floatText); if (rn) note(rn); }   // se cruzan los de un grupo: ceden o se miden (ai/rank.js)
   { const mn = movingSystem(world, grid, rng, tick); if (mn) note(mn); }   // los que se mudan porque donde viven no hay comida o agua (ai/moving.js)
   if (tick % TICKS_PER_DAY === 1500) { const cn = castawayDay(world, grid, rng, tick); if (cn) note(cn); }   // a la especie que se quedó sin macho o sin hembra le llega uno nadando
@@ -1362,7 +1364,8 @@ const LIFE = {
 function stateTags(e, ga, { cold = null, heat = null, asleep = false, venom = 0, rad = false, felt = null, salt = 0 } = {}) {
   const tick = clock.tick, get = c => e != null ? world.get(e, c) : null, sick = get('Sick'), mood = get('Mood'), g = get('Grief'), v = e != null ? vitalOf(world, e) : null, stress = mood?.stress ?? v?.stress ?? 0, out = [];
   if (sick) out.push(tag(`${ga('Enfermo', 'Enferma')}: ${sickLabel(sick)}${sick.treatedUntil > tick ? ' · tratado' : ''}`, 'red', stateURL(statesOf(sick, null, tick)[0])));
-  if (v?.ill) out.push(tag(`${ga('Enfermo', 'Enferma')}: ${illName(v.ill)}`, 'red', stateURL('infeccion')));
+  if (v?.ill) out.push(tag(`${ga('Enfermo', 'Enferma')}: ${illName(v.ill)}`, 'red', stateURL(v.ill.k)));
+  if (e != null && pestProof(world, e, tick)) out.push(tag('Inmune a la peste', 'green', stateURL('tratado')));
   if (v?.injury) out.push(tag(ga('Lastimado', 'Lastimada'), 'red', stateURL('herido')));
   if (cold && heatTag(cold)) out.push(tag(heatTag(cold), freezing(cold) ? 'red' : 'blue', cardIcon('warm')));
   if (heat && heatTagOf(heat)) out.push(tag(...heatTagOf(heat), cardIcon('warm')));
@@ -1879,6 +1882,7 @@ function useGod(sx, sy, touch) {
     toast(takenText(n) ? `La balanza se lleva a la mitad: ${takenText(n)}` : 'No queda nadie a quien llevarse', 5000);
     tools.pick('move'); return;
   }
+  if (tool.god === 'plague') { infectAt(sx, sy, touch); return; }
   if (!grid.inside(tx, ty)) return;
   if (POUR_TOOLS.has(tool.god) || tool.god === 'quake') { feats.did('echa_' + tool.god); lookFeats(); }
   if (tool.god === 'bolt') {
@@ -1899,6 +1903,15 @@ function useGod(sx, sy, touch) {
     if (!v) { toast('No hay ningún volcán cerca: levantá uno con la herramienta Volcán'); return; }
     if (!triggerEruption(v, clock.tick)) toast(`El ${v.name} ya está en erupción`); else { feats.did('erupcion'); lookFeats(); }
   }
+}
+// La peste: hay que tocar a alguien. De ahí en más se contagia sola.
+function infectAt(sx, sy, touch) {
+  const take = t => grabbable(world, grid, t.k === 'critter' ? { c: t.o } : t.k === 'bug' ? { b: t.o } : { e: t.e });
+  const t = beingAt(sx, sy, touch, t => (t.k ? t.k === 'critter' || t.k === 'bug' : world.has(t.e, 'Mover') && world.has(t.e, 'Health')) && !!take(t)), o = t && take(t);
+  if (!o) { toast('Tocá a una persona o a un animal para enfermarlo'); return; }
+  if (grid.arena) { toast('En una pelea la peste no llega a hacer nada'); return; }
+  const name = o.e != null ? displayName(world, o.e) : cap(SPECIES_NAMES.find(([k]) => k === (o.c ?? o.b).k)?.[1] ?? 'ese animal');
+  toast({ ok: `${name}: tiene la peste, y se la va a pasar a los que tenga cerca`, ya: `${name}: ya tiene la peste`, inmune: `${name}: ya se salvó de la peste y no se la agarra más`, nada: 'A los insectos y a los corales la peste no les hace nada' }[sicken(world, grid, o, clock.tick)], 3500);
 }
 stage.addEventListener('pointermove', e => {
   if (e.target !== cv && e.target.closest?.('.glass, .toolbar, .radial')) return;   // sobre los paneles y el dock no se lee el mapa (el cartel muestra la ficha)
@@ -3117,7 +3130,7 @@ async function start(saved) {
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 // Para pruebas automáticas: acceso al estado y un atajo para simular rápido.
-window.__sb = { fight: setup => fight(setup), relay: v => (v === undefined || (relay.full = v), { on: relaying, full: relay.full, light: relay.light, cuts: relay.cuts }), poses: poseLoad, pick: (x, y, touch) => pickAt(x, y, touch), snapshot: () => toText(snapshot()), load: s => loadGame(JSON.parse(s), true), overlaps: () => overlaps(grid, world), god: (id, x, y) => (slices.finish(), id === 'sun' ? toggleSun(grid, clock.tick) : id === 'rain' ? toggleRain(grid) : id === 'balance' ? tipBalance(world, grid, rng, x, y, clock.speed) : id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : POUR_TOOLS.has(id) ? pour(grid, id, x, y, clock.tick, rng) : id === 'quake' ? startQuake(world, grid, x, y, clock.tick, rng) : BOMB_TOOLS.has(id) ? drop(grid, id, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => { startFrame(); draw(); }, get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { slices.finish(); for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => { slices.finish(); return summonVillager(x, y); }, params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind, params.sea); terrainDirty = true; } };
+window.__sb = { fight: setup => fight(setup), relay: v => (v === undefined || (relay.full = v), { on: relaying, full: relay.full, light: relay.light, cuts: relay.cuts }), poses: poseLoad, pick: (x, y, touch) => pickAt(x, y, touch), snapshot: () => toText(snapshot()), load: s => loadGame(JSON.parse(s), true), overlaps: () => overlaps(grid, world), god: (id, x, y) => (slices.finish(), id === 'sun' ? toggleSun(grid, clock.tick) : id === 'rain' ? toggleRain(grid) : id === 'balance' ? tipBalance(world, grid, rng, x, y, clock.speed) : id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : POUR_TOOLS.has(id) ? pour(grid, id, x, y, clock.tick, rng) : id === 'plague' ? sicken(world, grid, x, clock.tick) : id === 'quake' ? startQuake(world, grid, x, y, clock.tick, rng) : BOMB_TOOLS.has(id) ? drop(grid, id, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => { startFrame(); draw(); }, get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { slices.finish(); for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => { slices.finish(); return summonVillager(x, y); }, params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind, params.sea); terrainDirty = true; } };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics

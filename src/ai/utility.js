@@ -14,6 +14,7 @@ import { lavaNear, eruptingNear, volcanoActive } from '../world/volcano.js';
 import { gale } from '../world/tornado.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { patientFor } from '../world/disease.js';
+import { shunScore } from '../world/plague.js';
 import { threatNear, carcassNear, preyNear, mateNear, nearest, eggNear, isPredatorOf, sitting, reactTo } from './senses.js';
 import { mindOf, fleeDistance, charging, alarmFresh, alarmNow, applyWhims, tidyMemory, hunter, RUMINANT, bestMemory, forget, dangerAt } from './mind.js';
 import { canBreed, eggsOf } from '../systems/reproduction.js';
@@ -148,6 +149,7 @@ function options(ctx, e) {
     o.FillDen = fillScore(ctx, e, o);                              // tapar la madriguera que les come el campo (world/den-trouble.js)
     o.Stand = standScore(ctx, e, o);                               // un animal embiste a alguien: se planta, ayuda o escapa (ai/stand.js)
     o.Repel = repelScore(ctx, e, o);                               // vinieron de otro reino a atacar: los vecinos que se animan ayudan a los guardias
+    o.ShunSick = shunScore(ctx, e, o);                              // ve a alguien con peste y no se anima a estar cerca (world/plague.js)
     if (ctx.village?.evac) evacuating(ctx, e, o, n);                // volcán: todos al refugio
     return o;
   }

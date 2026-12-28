@@ -31,6 +31,8 @@ import { dropPoint } from '../../world/stockpile.js';
 import { memorialOf } from '../../world/memorial.js';
 import { nameOf } from '../../world/family.js';
 import { patientFor, DISEASES } from '../../world/disease.js';
+import { goesApart, plagued } from '../../world/plague.js';
+import { clearSpot } from './plague-jobs.js';
 import { BREAKS, ate, moodOf } from '../../world/stress.js';
 import { factionOf } from '../../world/kingdoms.js';
 import { closeDeal, LOAD } from '../../world/trade.js';
@@ -1639,6 +1641,10 @@ export const VILLAGER_JOBS = {
     label: 'Enfermo, buscando cama',
     start(ctx, e, job) {
       const { w, village } = ctx, hut = w.get(e, 'Home')?.hut;
+      if (plagued(w, e) && !(village?.healers ?? []).some(h => w.has(h, 'Structure')) && goesApart(w, e, ctx.tick)) {   // con peste, y sin casa de sanación: se va a echar lejos de los suyos
+        const from = hut != null && w.has(hut, 'Structure') ? posOf(w, hut) : [w.get(e, 'Position').x, w.get(e, 'Position').y], path = clearSpot(ctx, e, [{ x: from[0], y: from[1] }], 11);
+        if (path?.length) { w.get(e, 'Mover').path = path; job.going = job.apart = true; job.bed = null; job.label = 'Se aparta para no contagiar a los suyos'; return; }
+      }
       const bed = (village?.healers ?? []).find(h => w.has(h, 'Structure')) ?? (hut != null && w.has(hut, 'Structure') ? hut : null);
       job.going = bed != null && goTo(ctx, e, ...posOf(w, bed), { adjacent: true, maxNodes: 6000 });
       job.bed = bed;
@@ -1651,7 +1657,7 @@ export const VILLAGER_JOBS = {
         if (n.energy > 0.03 && job.walk < 600) return 'RUNNING';
         job.going = false; w.get(e, 'Mover') && (w.get(e, 'Mover').path = []);
       }
-      if (!brain.asleep) { brain.asleep = true; brain.inside = !!job.going && beside(w, e, job.bed); job.label = `Enfermo de ${DISEASES[s?.kind ?? 'gripe'].name}, ${brain.inside ? job.place : 'echado al aire libre'}`; }
+      if (!brain.asleep) { brain.asleep = true; brain.inside = !!job.going && !job.apart && beside(w, e, job.bed); job.label = `Enfermo de ${DISEASES[s?.kind ?? 'gripe'].name}, ${brain.inside ? job.place : job.apart ? 'lejos para no contagiar' : 'echado al aire libre'}`; }
       if (brain.inside && !beside(w, e, job.bed)) { brain.inside = false; job.label = `Enfermo de ${DISEASES[s?.kind ?? 'gripe'].name}, echado al aire libre`; }   // el edificio ya no está
       return !s || s.severity < 0.12 || n.hunger < 0.3 ? 'DONE' : 'RUNNING';
     },

@@ -15,6 +15,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { floatText } from '../core/fx.js';
 import { opinion, bond, FRIEND } from '../world/social.js';
+import { SHY, dread, plagued, plagueThought } from '../world/plague.js';
 import { SKILLS, practice, skill } from '../world/skills.js';
 import { nameOf } from '../world/family.js';
 import { remember, mindOf } from './mind.js';
@@ -131,6 +132,7 @@ export function whoNeedsFood(ctx, e) {
     if (o === e || !same(w, e, o)) continue;
     const n = w.get(o, 'Needs'), sick = w.has(o, 'Sick') && w.get(o, 'Brain').job?.type === 'SickBed', down = w.get(o, 'Mood')?.break?.kind === 'apatia';
     if (!((sick || down) && n.hunger < 0.55) && !(n.hunger < 0.15)) continue;
+    if (sick && plagued(w, o) && dread(w, e, o, ctx.tick) > SHY) continue;                                // tiene la peste y no se anima a entrar
     const ob = w.get(o, 'Brain');
     if (ob.hum?.helper != null && ob.hum.helper !== e && ctx.tick < (ob.hum.helperUntil ?? 0)) continue;   // ya va otro
     const s = (1 - n.hunger) + 0.6 * careFor(w, e, o) - gap(w, e, o) * 0.02;   // manda la necesidad; después, el cariño
@@ -196,6 +198,7 @@ export function humanThought(w, e, tick, fem) {
     case 'Watch': return `Miro cómo trabaja ${who(j.to)}: cuando sea grande quiero hacerlo igual.`;
   }
   const hp = w.get(e, 'Health'); if (hp?.venom > 0.5) return `¡Ay, cómo duele! Me picó ${hp.venomBy === 'escorpión' ? 'un escorpión: tengo que mirar dónde piso' : biterName(hp.venomBy)}.`;
+  const pl = plagueThought(w, e, tick); if (pl) return pl;
   const ds = farewellThought(w, e, tick) || brawlThought(w, e, tick) || bowThought(w, e) || basketThought(w, e); if (ds) return ds;
   const pet = petPersonThought(w, e, tick); if (pet) return pet;
   const pt = placeThought(w, e, tick) || quitThought(w, e, tick); if (pt) return pt;

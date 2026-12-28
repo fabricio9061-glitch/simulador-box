@@ -280,7 +280,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
   const lit = [];                                                         // los que arden: sus llamas de adelante van al final
   for (const c of list) {
     owns('critter', c);
-    sear.k = 0; sear.mark = c.mut || c.scar || c.dose > 0 ? markOf(c.k, c.mut, c.scar, c.vt?.ill) : null; sear.who = c;
+    sear.k = 0; sear.mark = c.mut || c.scar || c.dose > 0 || c.vt?.ill?.k === 'peste' ? markOf(c.k, c.mut, c.scar, c.vt?.ill) : null; sear.who = c;
     if (all && layer === 'air') { if (hosted.has(c)) continue; if (c._bough) c._bough = false; }   // ya se dibujó con su árbol (in-trees.js)
     if (layer === 'ground' && pace.hold && all && sortedCritter(grid, c)) continue;   // la dibuja drawEntities cuando le toca
     if (c.k === 'pfish' && c.aloft && layer === 'air') {                  // un pez en la mano (o en un tornado): coletea

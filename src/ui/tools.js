@@ -23,6 +23,7 @@ export const TOOLS = [
   { id: 'lava', label: 'Lava', color: '#e2542a', cat: 'god', god: 'lava' },
   { id: 'quake', label: 'Terremoto', color: '#8a6646', cat: 'god', god: 'quake' },
   { id: 'balance', label: 'Balanza', color: '#ecbb42', cat: 'god', god: 'balance' },
+  { id: 'plague', label: 'Peste', color: '#8a9440', cat: 'god', god: 'plague' },
   { id: 'dynamite', label: 'Dinamita', color: '#c0483a', cat: 'god', god: 'dynamite' },
   { id: 'bomb', label: 'Bomba', color: '#4a5266', cat: 'god', god: 'bomb' },
   { id: 'nuke', label: 'Bomba gigante', color: '#b9c43c', cat: 'god', god: 'nuke' },
@@ -148,7 +149,7 @@ export const ROLES = [
 // Grupos de las otras pestañas. Una herramienta nueva que no esté acá cae en el último.
 const PACKS = {
   terrain: [['Relieve', 'raise lower'], ['Verdes', 'wet cherry jungle savanna'], ['Secos', 'dry desert waste'], ['Hielo', 'frost icesea iceisle']],
-  god: [['Criaturas', 'hand balance'], ['Cielo', 'rain sun bolt tornado'], ['Elementos', 'water fire lava quake volcano erupt'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
+  god: [['Criaturas', 'hand plague balance'], ['Cielo', 'rain sun bolt tornado'], ['Elementos', 'water fire lava quake volcano erupt'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
 };
 export const CATS = [
   { id: 'terrain', label: 'Terreno', brush: true },
@@ -180,6 +181,7 @@ const TIPS = {
   water: 'Un chaparrón donde toques: apaga incendios, enfría la lava, riega los campos y llena las lagunas', fire: 'Una bola de fuego: prende lo que toque y se propaga si hay con qué. Se apaga con Agua o con lluvia',
   lava: 'Un chorro de lava que corre cuesta abajo, quema y se hace roca. En el mar, echando varias, asoma tierra nueva. En el hielo, lo derrite y se hunde', quake: 'Tiembla la tierra: se abren grietas, caen casas, muros y árboles, y todos corren. La piedra cae antes que la madera',
   balance: 'Se lleva a la mitad de todos los que viven, elegidos al azar: personas, animales e insectos. No se puede deshacer',
+  plague: 'Enfermás a uno y se contagia de verdad, por cercanía: las pulgas la pasan de un animal a otro y a la gente. Algunos se curan y no se la agarran nunca más',
   dynamite: 'Dinamita con la mecha prendida: explota a los pocos segundos y deja un pozo', bomb: 'Una bomba que cae del cielo: voltea árboles y casas, y deja un cráter',
   nuke: 'Arrasa todo alrededor y deja la tierra radiactiva: enferma al que se queda, y sana de a poco desde el borde. Con Bosque se limpia',
   meteor: 'Cae prendido fuego, abre un cráter y deja una veta de hierro en el medio', shower: 'Una docena de meteoritos chicos, uno atrás del otro, alrededor de donde toques',

@@ -51,6 +51,7 @@ export function leaveGoal(w, root, v, e, tick, people, adults, ghosts = []) {
   if (w.get(e, 'Home').hut == null && tick - (v.founded ?? 0) > 3 * TPD) push(0.12, 'no tiene dónde dormir', true);
   push(((v.approval ?? 0.6) - 0.5) * -0.9, 'acá se vive mal', true);
   if (w.get(e, 'Sick')?.kind === 'radiacion') push(0.3, 'la tierra está envenenada', true);
+  { const Q = w.get(e, 'Brain').pest; if (Q && tick - Q.at < TPD && Q.k > 0.4) push(Q.k * 0.3, 'hay peste en el pueblo', true); }   // (plague.js)
   if ((n.hunger ?? 1) < 0.3) push(0.12, 'pasa hambre', true);
   { const P = w.get(e, 'Brain').place; if (P?.fear > 0.5) push(Math.min(0.25, (P.fear - 0.3) * 0.3), `hay ${P.why} cerca`, true); }   // (safe-place.js)
   const L = v.leader != null && w.has(v.leader, 'Health') ? v.leader : null;
