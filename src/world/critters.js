@@ -11,8 +11,8 @@
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
-import { strandedWhaleText } from './whaling.js?v=493';
-import { isSnake } from '../data/snake-kinds.js?v=493';
+import { strandedWhaleText } from './whaling.js?v=494';
+import { isSnake } from '../data/snake-kinds.js?v=494';
 import { mouthTo, meatAt, pounceOn, toNest, bringStep } from './bite.js';
 import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
 import { chorus, chorusPull, frogSuitor, hearBuzz, sharkBoss, tally } from '../ai/wild-ethology.js';
@@ -21,7 +21,7 @@ import { fireRun } from './fire-life.js';
 import { lavaRun } from './lava-life.js';
 import { galeRun } from './tornado.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, hourOf, YEAR, YEAR_DAYS, PHASE_DAYS, phaseOf } from '../core/calendar.js?v=493';
+import { PD, hourOf, YEAR, YEAR_DAYS, PHASE_DAYS, phaseOf } from '../core/calendar.js?v=494';
 import { SPECIES } from '../data/species.js';
 import { floatText, burst } from '../core/fx.js';
 import { hash } from '../core/rng.js';
@@ -34,6 +34,7 @@ import { nearestWater, drinkableNear, fishCap } from './lakes.js';
 import { FIRST_LAND, B } from './biomes.js';
 import { keepSwallows, swallowStep, releaseSwallows, swallowText, swNests } from './swallows.js';
 import { broodStep } from './brood.js';
+import { hushCritters } from './lifeless.js?v=494';
 import { newCritterState, countTrees, initCritters, lifeDay, batDay, batsOf, feedYoung, hungriestChick, newFrog, newShark, freeHome, raptor, frogRoom } from './critter-life.js';
 import { walker, critterSolid } from './solid.js';
 import { vultureStep, cliffHome, cliffPerch, VULTURE_DOING } from './vultures.js';
@@ -47,13 +48,13 @@ import { caimanStep, caimanDay, initCaimans, caimanInfo, releaseCaiman } from '.
 import { monkeyStep, monkeyDay, monkeyReact, monkeyScare, initMonkeys, monkeyInfo, troopsTick, newMonkey } from './monkeys.js';
 import { jungleBirdStep, jungleBirdDay, jungleBirdReact, initJungleBirds, releaseJungleBird, jungleBirdInfo, birdScare, isJungleBird } from './jungle-birds.js';
 import { seaOtterStep, seaOtterTick, seaOtterDay, seaOtterScare, initSeaOtters, releaseSeaOtter, seaOtterInfo } from './sea-otters.js';
-import { initOctopus, octopusStep, octopusDay, octopusScare, octopusInfo, releaseOctopus, inDen } from './octopus.js?v=493';
-import { coralStep, coralDay, coralBones, coralScare, initCorals, releaseCoral, coralInfo, isCoral } from './corals.js?v=493';
+import { initOctopus, octopusStep, octopusDay, octopusScare, octopusInfo, releaseOctopus, inDen } from './octopus.js?v=494';
+import { coralStep, coralDay, coralBones, coralScare, initCorals, releaseCoral, coralInfo, isCoral } from './corals.js?v=494';
 import { shellStep, shellDay, shellScare, initShells, releaseShell, shellInfo, isShell } from './shellfish.js';
 import { sealStep, sealDay, sealScare, initSeals, releaseSeal, sealInfo } from './seals.js';
 import { penguinStep, penguinDay, penguinNestTick, penguinScare, initPenguins, releasePenguin, penguinInfo } from './penguins.js';
 import { orcaTick, orcaDay, initOrcas, releaseOrca, orcaInfo } from './orcas.js';
-import { bergTick, bergDay, initBergs } from './icebergs.js?v=493';
+import { bergTick, bergDay, initBergs } from './icebergs.js?v=494';
 import { polarStep, polarDay, polarScare, initPolars, releasePolar, polarInfo } from './polar-bears.js';
 import { buriedBeetle, beetleAloft } from './beetles.js';
 import { chameleonStep, chameleonDay, chameleonReact, chameleonScare, initChameleons, releaseChameleon, chameleonInfo } from './chameleons.js';
@@ -82,7 +83,7 @@ import { bond } from '../ai/relations.js';
 import { encounter, view, metRecently } from '../ai/rank.js';
 import { bodyPause, freeze } from '../ai/body.js';
 import { critterSwim } from './flood.js';
-import { iceExitStep, iceExitDoing } from './ice-exit.js?v=493';
+import { iceExitStep, iceExitDoing } from './ice-exit.js?v=494';
 import { critterOut, landedOn } from './anywhere.js';
 import { eatAlgae, algaeOf } from './algae.js';
 import { taste, ate, mealFrac, idOf } from '../ai/diet.js';
@@ -237,6 +238,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
   env.small = cs.small ?? [];
   let news = null;
   countTrees(grid, tick, cs);
+  if (grid.lifeless) hushCritters(grid, cs, tick);                       // el mundo sin vida: nadie sembrado, nadie que llegue (lifeless.js)
   const wasInit = !!cs.init;
   if (!cs.init) { initCritters(grid, rng, list, tick, env, cs); cs.init = true; }   // el mundo arranca con algunas; después, solo nacen
   if (!cs.lily) initLilies(grid, cs);                                    // nenúfares en los lagos (también en partidas viejas)
@@ -258,7 +260,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
   if (!cs.moleInit) { initMoles(grid, rng, list, tick); cs.moleInit = true; }   // topos de nariz estrellada (también en partidas viejas)
   if (!cs.piranhaInit) { if (!wasInit) { const L = piranhaLake(grid, B.jungle); if (L) addPondFish(grid, L, L.tiles[0] % grid.w, (L.tiles[0] / grid.w) | 0, Math.max(8, Math.min(14, Math.round(L.size * 0.12))), rng, PIRANHA); } cs.piranhaInit = true; }
   if (!cs.whaleInit) { initSeaLife(grid, rng, list, tick, cs); cs.whaleInit = true; }   // krill y ballenas en el mar abierto (también en partidas viejas)   // garzas en las lagunas con ranas (también en partidas viejas)   // cocodrilos en los lagos grandes (también en partidas viejas)
-  if (!cs.orcaInit) { if (wasInit) grid._cold = null; if (!cs.bergs) initBergs(grid, rng, tick, cs); initOrcas(grid, rng, list, tick, cs); cs.orcaInit = true; }   // orcas e icebergs (también en partidas viejas)
+  if (!cs.orcaInit) { if (wasInit) grid._cold = null; if (!cs.bergs) initBergs(grid, rng, tick, cs); if (!grid.lifeless) initOrcas(grid, rng, list, tick, cs); cs.orcaInit = true; }   // orcas e icebergs (también en partidas viejas)
   yield;
   bergTick(w, grid, rng, tick, cs);                                     // los icebergs se mueven, y con ellos los que tienen encima
   news = mindTick(w, list, tick) ?? news;                              // cada una: entidad con su carácter, sentidos, memoria y vida

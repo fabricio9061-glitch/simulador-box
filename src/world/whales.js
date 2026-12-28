@@ -12,7 +12,7 @@
 //   una ballena queda varada: es la misma ballena, se muere aplastada por su peso si no vuelve al agua.
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=493';
+import { PD, YEAR } from '../core/calendar.js?v=494';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { die, attacked } from './critter-mind.js';
@@ -444,7 +444,7 @@ function ashore(grid, o) {
 // De vez en cuando la corriente trae una que murió mar afuera (de vieja o enferma). Entra por el borde del mapa y va flotando hasta la playa.
 const ADRIFT = 1 / 20;                                                   // más o menos una por año
 function driftIn(grid, rng) {
-  if (rng() > ADRIFT || grid.critters.some(c => c.k === 'stranded' && c.what === 'whale')) return false;
+  if (grid.lifeless || rng() > ADRIFT || grid.critters.some(c => c.k === 'stranded' && c.what === 'whale')) return false;
   const e = edgeOf(grid, rng() * grid.w, rng() * grid.h); if (!e) return false;
   leaveBody(grid, { x: e[0], y: e[1], sz: r2(0.8 + rng() * 0.2), sex: rng() < 0.5 ? 'M' : 'F', face: rng() < 0.5 ? -1 : 1, hx: rng() < 0.5 ? -1 : 1, ph: rng() * 6, _H: { cause: 'vejez' } }, true);
   tally(grid, 'ballenaALaDeriva');

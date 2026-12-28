@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v493 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v494 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -89,6 +89,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 
 - Las piedras y el agua (v492): si en su partida ya no ve ninguna sobre el lago. Probado en 2026, 11 y 777, abriendo una partida de la v490 y con una piedra puesta a propósito en la orilla de un lago. Cuando no hay lugar cerca, la piedra se queda en la orilla, recortada. El carbón y la obsidiana no se corren: solo se recortan. Falta un celular de verdad.
 - Leones (v477): si le gustan el dibujo, cuántos son y cuánto duermen. Los números de la manada los eligió la IA. Probado sin aldeanos en 2026, 11 y 777, cinco días en cada una: siguen los siete, ninguno pasó hambre y no acabaron con ninguna presa; forzados, un duelo entre machos, un parto, un león muerto, guardar y abrir, y una partida de antes. **Falta medir:** un año entero o más (que nazcan crías, que los machos jóvenes se vayan y que la manada no desaparezca ni sea plaga), las crías ajenas que echa el macho nuevo, leones con aldeanos cerca, y verlos nadar.
+- **Mundo sin vida (v494), lo que no se probó:** un celular de verdad y más de 12 días. Vacío quedó en cero en 2026, 11 y 777, guardando y abriendo. Con conejos, vacas, un ciervo solo, peces, ranas, moscas, grillos, abejas y 6 aldeanos soltados, en 8 días criaron y no llegó ninguna otra especie, ni pareja para el ciervo. No se soltaron una por una todas las especies. Sin cazadores, las moscas pasan de 200 a 530 en una semana. El mercader, si hay aldea, sigue viniendo de afuera.
 - **Pantalla de mundo nuevo (v470):** se vio en navegadores simulados (PC, notebook, celular parado y acostado). Falta en un celular de verdad: si mover «Forma» va fluido (cada cambio rehace la isla) y cómo queda con el teclado abierto.
 - Filtro de calor (v462): si le gustan los colores. Probado: en PC (2026) de día, de noche, de lejos y de cerca, y en pantalla de celular simulada (777), solo de lejos y de día. De noche se ve oscuro, como el resto del mapa: si molesta, pintarlo después de la noche. Falta un celular de verdad y tocar una casilla para ver los grados ahí.
 - Calor y frío en el cuerpo (v461): si le parece que los alces ya vuelven a la nieve lo bastante rápido. Probado: diez días sin gente en 2026, 11 y 777 antes de unir la v458 y cuatro después (los cinco alces vivos en las tres), día y medio con 8 aldeanos en la 11, un alce puesto en la sabana (volvió a la nieve en unas diez horas), guardar y abrir, y una partida vieja. Los grados de cada especie, salvo los del alce, son nuestros. Falta: un año entero y mirar una por una las que más salen de su bioma (cabra, jaguar, lobo, suricata en la 777).
