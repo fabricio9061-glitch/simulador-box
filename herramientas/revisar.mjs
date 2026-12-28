@@ -73,6 +73,11 @@ try {
   console.log('Muertes por causa:', JSON.stringify(await pag.evaluate(() => __sb.stats.deathsOf ?? {})));
   const encimado = await pag.evaluate(() => __sb.overlaps());            // la regla «nada encimado» (src/world/no-overlap.js)
   for (const [que, donde] of Object.entries(encimado)) errores.push(`Encimado: ${que}, ${donde.length} (${donde.slice(0, 4).map(d => d.join(',')).join(' · ')})`);
+  const medallas = await pag.evaluate(async () => {                       // un logro sin medalla frenaba el juego entero al ganarse (v484)
+    const v = document.querySelector('script[src*="main.js"]').src.match(/\?v=\d+/)?.[0] ?? '', { medal } = await import(`/src/ui/medals.js${v}`), { LIST } = await import(`/src/core/achievements.js${v}`);
+    return LIST.map(a => { try { medal(a); medal(a, false); return null; } catch (e) { return `${a.id}: ${e.message}`; } }).filter(Boolean);
+  });
+  if (medallas.length) errores.push(`Logros sin medalla: ${medallas.join(' · ')}`);
   await mkdir(salida, { recursive: true });
   const foto = async (nombre, z) => {
     await pag.evaluate(([x, y, z]) => { const s = document.querySelector('.stage'), c = __sb.cam; if (z) { c.z = z; c.x = s.clientWidth / 2 - (x + 0.5) * 6 * z; c.y = s.clientHeight / 2 - (y + 0.5) * 6 * z; } }, [...lugar, z]);
