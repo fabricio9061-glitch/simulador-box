@@ -10,6 +10,14 @@
 
 ~~Nacimientos que se ven~~ (28 dic: "Los nacimientos de todos los animales parecen un simple spawn no me gusta", "Todas las criaturas mas bien"): **publicado (v548, v556 y v560)**. Cada especie se filmó naciendo a propósito; sin mirar: el nacimiento de los krill (son larvas de medio milímetro en el fondo, no se dibujan una por una) y el de hormigas, abejas y termitas, que nacen adentro del nido y salen por la puerta. En los 16 días de 2026, 11 y 777 quedaron menos moscas que antes (4, 41 y 19): se las comían recién nacidas, posadas. Se acortó ese rato y ahora muere así 1 de cada 15; falta volver a medir los 16 días con eso.
 
+**A medias: que los jaguares no se mueran tan fácil** (rama `claude/project-thread-ia3z0w`, sobre la v562, **sin número de versión y sin publicar**). No lo pidió el dueño con esas palabras: salió de ver que en la semilla 11 pasaban de 4 a 1. Medido 16 días sin aldeanos (semillas 11 y 2026, la v556 contra la v557): **no era por las poses ni los duelos de la v557**, pasaba igual antes, y no hubo ningún duelo. De qué morían y qué se cambió:
+- **De hambre, los grandes:** iban una y otra vez hacia una presa del otro lado del agua (una hembra, 18 veces al mismo ciervo). Ahora la rodean o la dejan por un cuarto de día (`goRound`, `giveUp`, en `src/world/jaguars.js`).
+- **De hambre, los cachorros:** dejaban de mamar al día y medio. Ahora maman medio año, y la madre caza para ellos y no deja la presa hasta que coman (`cubsHungry`).
+- **De sed:** se quedaban trabados «comiendo» sin llegar a la carne o dormían de día hasta secarse, y elegían siempre la misma orilla sin camino. Ahora paran para tomar y prueban otra orilla; esto último vale para todas las criaturas que van a tomar caminando (`src/world/drinking.js`, `src/world/lakes.js`).
+- **Por madres que defienden a su cría (elefanta, osa, gorila):** aguantaban los golpes. Ahora, con menos de media vida, huyen a toda velocidad (`o.bolt`), malheridos no cazan, y a crías de elefante y gorila van solo con mucha hambre. **Lo último, y sin medir:** se apartan apenas los amenaza una más fuerte (`heed`, en `src/ai/temper.js`).
+
+Resultado antes de sumar `heed`: en la semilla 11, dos corridas de 16 días terminaron con los 4 vivos (antes, 1 o 2). En la 2026 no murió ninguno de hambre ni de sed en 10 u 11 días, pero en cada corrida una madre mató a uno (una elefanta y un gorila): por eso `heed`. **Falta:** repetir 16 días en 2026, 11 y 777 con `heed`; ver que no queden demasiados jaguares ni bajen de más los ciervos y los jabalíes; mirar que los monos y demás criaturas sigan tomando agua bien; filmar una huida; `node herramientas/revisar.mjs`; numerar, línea en el README y publicar.
+
 **Falta que el dueño conteste o mida:**
 
 - **Rendimiento:** su medición de la v561 con Opciones → Gráficos en la PC y en el iPhone (punto 1).

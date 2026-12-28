@@ -448,7 +448,8 @@ function hurtBeast(w, grid, rng, tick, x, foe, I, frac, duel) {
   const hunting = isE(foe) && F.job?.type === 'Hunt' || !isE(foe) && !!foe.prey, hungry = (isE(foe) ? w.get(foe, 'Needs')?.hunger ?? 1 : foe.vf ?? 1) < 0.2;
   if (TEMPER[idOf(w, foe)] && !hunting) { provoke(w, foe, x, frac * 3, tick, 'dolor'); if (F.ire) F.ire.hurt = (F.ire.hurt ?? 0) + frac; }
   const stays = !hunting && F.ire && F.ire.foe === keyOf(x) && F.ire.v > F.ire.fear + 0.25 && J;
-  if (stays || rng() > 0.3 + frac * 3 + 0.35 * m.nervous - (hungry ? 0.3 : 0)) return;   // aguanta
+  const dying = !isE(foe) && hpX(w, foe) < 0.5;                           // con media vida menos nadie se queda a aguantar otro golpe
+  if (!dying && (stays || rng() > 0.3 + frac * 3 + 0.35 * m.nervous - (hungry ? 0.3 : 0))) return;   // aguanta
   learnHurt(F, id, Math.min(0.7, 0.12 + frac * 2), tick, false, hunting);
   F.fight = { k: id, at: tick, role: hunting ? 'att' : 'hit', quit: true, did: I.kid != null ? 'me atacó para defender a su cría' : 'me corrió de su lugar' };
   F.ire = null; giveWay(w, grid, foe, p, tick);
@@ -466,12 +467,19 @@ export function handled(w, grid, rng, x, person, frac, tick) {
   if (I.fear < I.v + (kid ? 0.2 : 0) && hpX(w, x) > 0.35 || rng() < 0.15) { if (isE(x) && H.job?.type !== 'Charge') H.nextThink = tick; return false; }   // no espera a terminar lo que hacía: lo piensa ahora
   H.ire = null; giveWay(w, grid, x, p, tick); return true;
 }
+// El jaguar entiende el aviso: si la que se le planta (una elefanta, una osa, el gorila) puede más que él, se va antes de que lo embista. En la
+// naturaleza no se juega el cuerpo por nada: herido no caza. Muerto de hambre, o si ya se plantó él también, no.
+function heed(w, grid, x, foe, tick) {
+  if (isE(foe) || foe?.k !== 'jaguar' || foe.young || foe.wrath || foe.clash || foe.bolt > tick || (foe.z ?? 0) > 0.3 || foe.cp || (foe.vf ?? 1) < 0.2 || holder(w, x).ire?.why === 'caza') return;
+  if (might(w, x) < might(w, foe) * 1.1 || dist(at(w, x), foe) > 9) return;
+  foe.meal = null; giveWay(w, grid, foe, at(w, x), tick); count(grid, `seAparta:${idOf(w, x)}>jaguar`);
+}
 function giveWay(w, grid, foe, p, tick) {                                 // suelta lo que hacía y se aleja
   if (isE(foe)) { const b = w.get(foe, 'Brain'); b.retreat = { x: p.x, y: p.y, until: tick + 200 }; b.protect = null; (b.cooldown ??= {}).Hunt = tick + 600; b.nextThink = tick; return; }
   foe.prey = null; foe.wrath = null; foe.spo = null; foe.look = { x: p.x, y: p.y, until: tick + 90 };
   if (foe.k === 'eagle' || foe.k === 'vulture') foe.s = 'climb'; else if (foe.k === 'owl') foe.s = 'hunted';
   else if (foe.k === 'jaguar' || foe.k === 'polar') {
-    const a = Math.atan2(foe.y - p.y, foe.x - p.x); foe.s = 'walk'; foe.t = 160;
+    const a = Math.atan2(foe.y - p.y, foe.x - p.x); foe.s = 'walk'; foe.t = 160; if (foe.k === 'jaguar') foe.bolt = tick + 160;
     for (const k of [0, 0.7, -0.7, 1.4, -1.4]) { const x = foe.x + Math.cos(a + k) * 8, y = foe.y + Math.sin(a + k) * 8; if (grid.inside(Math.floor(x), Math.floor(y)) && grid.terrainPassable(Math.floor(x), Math.floor(y))) { foe.tx = x; foe.ty = y; break; } }
   } else if (foe.k === 'caiman') { foe.s = 'float'; foe.t = 200; foe.tx = foe.x; foe.ty = foe.y; }
 }
@@ -495,9 +503,10 @@ export const TEMPER_JOBS = {
     label: 'Le hace frente',
     start(ctx, e, job) { const m = ctx.w.get(e, 'Mover'); m.path.length = 0; m.run = false; job.t = 0; count(ctx.grid, `avisa:${versus(ctx.w, e)}`); },
     step(ctx, e, job) {
-      const { w, tick } = ctx, b = w.get(e, 'Brain'), I = b.ire, F = I && byKey(w, I.foe), mv = w.get(e, 'Mover'), p = w.get(e, 'Position');
+      const { w, tick, grid } = ctx, b = w.get(e, 'Brain'), I = b.ire, F = I && byKey(w, I.foe), mv = w.get(e, 'Mover'), p = w.get(e, 'Position');
       if (!I || !aliveX(w, F)) return 'DONE';
       const q = at(w, F), who = aName(idOf(w, F)); job.foe = I.foe; I.told = (I.told ?? 0) + 1;
+      if (job.t % 30 === 20) heed(w, grid, e, F, tick);
       if (++job.t > 420) { if (I.why !== 'rival') I.v *= 0.5; (b.cooldown ??= {}).Threaten = tick + 200; return 'DONE'; }   // el otro ni se movió: se cansa de avisar
       job.label = I.kid != null || I.why === 'huevos' ? `Se planta entre ${who} y ${I.why === 'huevos' ? 'sus huevos' : 'su cría'}` : I.why === 'rival' ? 'Le muestra los colmillos a otro macho' : `Le avisa a ${who} que no se acerque más`;
       const k = I.kid != null && w.has(I.kid, 'Position') ? w.get(I.kid, 'Position') : null, d = dist(p, q);
@@ -515,7 +524,8 @@ export const TEMPER_JOBS = {
   Charge: {
     label: '¡Embiste!',
     start(ctx, e, job) {
-      const { w, rng, grid } = ctx, I = w.get(e, 'Brain').ire, m = mindOf(w, e); job.t = 0; job.next = 0; if (!I) return;
+      const { w, rng, grid, tick } = ctx, I = w.get(e, 'Brain').ire, m = mindOf(w, e); job.t = 0; job.next = 0; if (!I) return;
+      heed(w, grid, e, byKey(w, I.foe), tick);
       job.bluff = I.why !== 'rival' && I.why !== 'caza' && I.why !== 'dolor' && I.v - 0.5 * I.fear + (rng() - 0.5) * 0.3 < 0.62 + (patient(I) ? 0.15 + (TEMPER[idOf(w, e)]?.bluff ?? 0) : 0) - 0.2 * (m.bold - 0.5) - 0.12 * (I.feint ?? 0);
       count(grid, `${job.bluff ? 'amaga' : 'carga'}:${versus(w, e)}`);
       if (fighter(w, e)) job.move = pickMove(ctx, e, byKey(w, I.foe));      // con qué va a pegar (ai/fight-moves.js)
