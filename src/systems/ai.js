@@ -6,18 +6,18 @@ import { VITAL_JOBS } from '../ai/jobs/vital-jobs.js';
 import { ETHOLOGY_JOBS } from '../ai/jobs/ethology-jobs.js';
 import { ELEPHANT_JOBS } from '../ai/elephants.js';
 import { MEERKAT_JOBS } from '../ai/meerkats.js';
-import { LODGER_JOBS } from '../ai/lodgers.js?v=544';
+import { LODGER_JOBS } from '../ai/lodgers.js?v=545';
 import { RATEL_JOBS } from '../ai/ratel.js';
 import { AARDVARK_JOBS } from '../ai/aardvarks.js';
-import { FARE_JOBS } from '../ai/small-fare.js?v=544';
-import { OTTER_JOBS } from '../ai/otters.js?v=544';
-import { PET_JOBS } from '../ai/pets.js?v=544';
-import { PET_PEOPLE_JOBS } from '../ai/jobs/pet-jobs.js?v=544';
-import { MOOSE_JOBS } from '../ai/moose.js?v=544';
-import { ICE_EXIT_JOBS } from '../world/ice-exit.js?v=544';
-import { LION_JOBS } from '../ai/lions.js?v=544';
-import { GORILLA_JOBS } from '../ai/gorillas.js?v=544';
-import { SNAKE_JOBS } from '../ai/snakes.js?v=544';
+import { FARE_JOBS } from '../ai/small-fare.js?v=545';
+import { OTTER_JOBS } from '../ai/otters.js?v=545';
+import { PET_JOBS } from '../ai/pets.js?v=545';
+import { PET_PEOPLE_JOBS } from '../ai/jobs/pet-jobs.js?v=545';
+import { MOOSE_JOBS } from '../ai/moose.js?v=545';
+import { ICE_EXIT_JOBS } from '../world/ice-exit.js?v=545';
+import { LION_JOBS } from '../ai/lions.js?v=545';
+import { GORILLA_JOBS } from '../ai/gorillas.js?v=545';
+import { SNAKE_JOBS } from '../ai/snakes.js?v=545';
 import { MIND_JOBS } from '../ai/jobs/mind-jobs.js';
 import { SETTLE_JOBS } from '../ai/jobs/settle-jobs.js';
 import { FILL_JOBS } from '../ai/jobs/fill-jobs.js';
@@ -25,16 +25,16 @@ import { FAREWELL_JOBS } from '../ai/jobs/farewell-jobs.js';
 import { SUCCOR_JOBS } from '../world/succor.js';
 import { CLAY_JOBS } from '../ai/jobs/clay-jobs.js';
 import { COAL_JOBS } from '../ai/jobs/coal-jobs.js';
-import { ICE_JOBS } from '../ai/jobs/ice-jobs.js?v=544';
-import { WHALE_JOBS } from '../ai/jobs/whale-jobs.js?v=544';
-import { CLAIM_JOBS } from '../ai/jobs/claim-jobs.js?v=544';
-import { BRAWL_JOBS } from '../ai/jobs/brawl-jobs.js?v=544';
-import { TOGETHER_JOBS } from '../ai/jobs/together-jobs.js?v=544';
-import { RUIN_JOBS } from '../ai/jobs/ruin-jobs.js?v=544';
-import { ORDER_JOBS } from '../ai/jobs/order-jobs.js?v=544';
-import { HEED_JOBS } from '../ai/jobs/heed-jobs.js?v=544';
-import { BOW_JOBS } from '../ai/jobs/bow-jobs.js?v=544';
-import { ICE_BOAT_JOBS } from '../ai/jobs/ice-boat-jobs.js?v=544';
+import { ICE_JOBS } from '../ai/jobs/ice-jobs.js?v=545';
+import { WHALE_JOBS } from '../ai/jobs/whale-jobs.js?v=545';
+import { CLAIM_JOBS } from '../ai/jobs/claim-jobs.js?v=545';
+import { BRAWL_JOBS } from '../ai/jobs/brawl-jobs.js?v=545';
+import { TOGETHER_JOBS } from '../ai/jobs/together-jobs.js?v=545';
+import { RUIN_JOBS } from '../ai/jobs/ruin-jobs.js?v=545';
+import { ORDER_JOBS } from '../ai/jobs/order-jobs.js?v=545';
+import { HEED_JOBS } from '../ai/jobs/heed-jobs.js?v=545';
+import { BOW_JOBS } from '../ai/jobs/bow-jobs.js?v=545';
+import { ICE_BOAT_JOBS } from '../ai/jobs/ice-boat-jobs.js?v=545';
 import { PLAGUE_JOBS } from '../ai/jobs/plague-jobs.js';
 import { LUCK_JOBS } from '../ai/jobs/luck-jobs.js';
 import { RISEN_JOBS } from '../ai/jobs/risen-jobs.js';
@@ -46,8 +46,8 @@ import { fightGrid, snakeGuard } from '../ai/fight.js';
 import { asWalker, asAnyone } from '../world/height.js';
 import { spoilsTick } from '../ai/spoils.js';
 import { STAND_JOBS } from '../ai/stand.js';
-import { REPEL_JOBS } from '../world/invaders.js?v=544';
-import { WATCH_JOBS } from '../world/watch.js?v=544';
+import { REPEL_JOBS } from '../world/invaders.js?v=545';
+import { WATCH_JOBS } from '../world/watch.js?v=545';
 import { temperTick, TEMPER_JOBS } from '../ai/temper.js';
 import { headingDry, leaveWetBed } from '../ai/dry-bed.js';
 
@@ -97,6 +97,10 @@ aiSystem.parts = function* (ctx) {
       }
       M.dropped = 0;
       if (M.aloft) { brain.asleep = brain.inDen = brain.inside = false; brain.nextThink = tick; brain.label = M.aloft.by === 'mano' ? '¡Algo lo levantó por el aire!' : M.aloft.by ? '¡Se lo lleva el tornado!' : '¡Cae!'; continue; }
+    }
+    if (brain.over) {                                             // lo tiró del bote un tiburón: hasta subirse no piensa en otra cosa (world/shark-boat.js)
+      if (brain.job) { JOBS[brain.job.type].end?.(ctx, e, brain.job); jobEnded(ctx, e, brain.job, 'RUNNING'); brain.job = null; }
+      continue;
     }
     if (tick >= brain.nextThink) {
       brain.nextThink = tick + 10 + Math.floor(rng() * 10);
