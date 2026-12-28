@@ -25,6 +25,15 @@ const RIM = '#3a4a68';
 const ART = {
   pause: () => paint(16, (x, y) => { const k = x < 8 ? x - 3 : x - 9; return y > 2 && y < 14 && k > 0 && k < 4 ? [PAPER, k < 1 ? 5 : k > 3 ? 1 : 3.6 - (y > 13 ? 1.6 : 0) + (y < 3 ? 1 : 0)] : null; }, RIM),
   play: () => paint(16, (x, y) => { const w = 10 - abs(y - 8) * 1.75, k = x - 4; return k > 0 && w > 0 && k < w ? [LEAF, k < 1 ? 5 : y > 8 ? (k > w - 2 ? 1.6 : 2.7) : k > w - 2 ? 5 : 4] : null; }, RIM),
+  back: () => paint(16, (x, y) => {                                         // cerrar el menú: la flecha que vuelve
+    if (x > 1 && x < 6 && abs(y - 5.5) < x - 1) return [PAPER, y < 5 ? 5 : y > 7 ? 2.6 : 4];
+    const d = hypot(x - 9.5, y - 9), ring = x > 9.5 ? d : x > 5 ? abs(y - 9) : 9; return ring > 2.4 && ring < 4.7 && (x > 5.9 || y < 9) && (y < 9 || x > 6) ? [PAPER, y < 5 ? 5 : y > 12.5 ? 2.4 : 4] : null;
+  }),
+  names: () => paint(16, (x, y) => {                                        // agrandar: cuadritos con su renglón de nombre
+    const u = (x - 1) % 5, v = (y - 1) % 7; if (x < 1 || x > 15 || y < 1 || y > 14) return null;
+    return u < 4 && v < 3 ? [GOLD, 4.4 - v * 0.7] : u < 4 && v >= 4 && v < 5 ? [PAPER, 3] : null;
+  }),
+  drop: () => paint(16, (x, y) => { const k = min(abs(x - y), abs(x + y - 16)); return x > 2 && x < 14 && y > 2 && y < 14 && k < 2.1 ? [RED, y < 5 ? 4 : y > 11 ? 2 : 3] : null; }),
   gear: () => paint(20, (x, y) => {
     const u = x - 10, v = y - 10, d = hypot(u, v), a = Math.atan2(v, u), r = Math.cos(a * 8) > -0.1 ? 9.4 : 7; if (d > r || d < 2.9) return null;
     const l = -(u + v) / d / 1.42; if (d > 7) return [IRON, 2.7 + l * 1.7];
