@@ -11,13 +11,13 @@ import { countOf, put, take } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { GOOD_FOODS } from '../../data/harvest.js';
 import { ate } from '../../world/stress.js';
-import { temperOf } from '../../world/society.js?v=531';
+import { temperOf } from '../../world/society.js?v=535';
 import { practice, skill } from '../../world/skills.js';
 import { bond } from '../../world/social.js';
 import { nameOf } from '../../world/family.js';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
 import { seaRoute } from '../../world/fishing.js';
-import { settle } from '../../world/umiak.js?v=531';
+import { settle } from '../../world/umiak.js?v=535';
 import { bundle, count } from '../../world/market.js';
 import { atWarWith, closeDeal, HOLD, loadFor, log, poor, storeOf } from '../../world/trade.js';
 

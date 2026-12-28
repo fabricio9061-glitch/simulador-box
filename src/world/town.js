@@ -2,11 +2,12 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { BUILD, placePlan, demolish } from './build.js';
 import { canHut, spacious } from './housing.js';
+import { handMarks } from './by-hand.js?v=535';
 import { landField, chooseSite, wallMask, packMask, solidLand, buildingsOf } from './townplan.js';
 import { onRock, onCave } from './ground.js';
 import { allVillages, villageById } from './kingdoms.js';
 import { enemiesOf } from './diplomacy.js';
-import { sameRealm } from './realm.js?v=531';
+import { sameRealm } from './realm.js?v=535';
 import { openWays } from './gates.js';
 
 // El pueblo crece: con 4 viviendas y 8 habitantes el almacén pasa a ser el ayuntamiento (un castillo en el centro),
@@ -272,10 +273,10 @@ export function planWalls(w, grid, village, root = village) {
   const others = new Set(); for (const t of allVillages(root)) if (t !== village) for (const i of [...(t.wallTiles ?? []), ...(t.gates ?? [])]) others.add(i);
   const nextFence = i => [1, -1, W, -W].filter(d => grid.built[i + d] === BUILD.FENCE || grid.plan[i + d] === BUILD.FENCE).length;
   const pens = new Set((grid.pens ?? []).map(p => p.gate)), inv = village.storage != null && w.get(village.storage, 'Inventory');
-  const mine = new Set([...(village.wallTiles ?? []), ...(village.oldWall ?? []), ...(village.gates ?? [])]);
+  const mine = new Set([...(village.wallTiles ?? []), ...(village.oldWall ?? []), ...(village.gates ?? [])]), hand = handMarks(grid);
   for (let i = 0; i < grid.built.length; i++) {
     const k = grid.built[i], isWall = WALL_KINDS.has(k) || WALL_KINDS.has(grid.plan[i]);
-    if (!isWall || onRing.has(i) || others.has(i) || pens.has(i) || ((k === BUILD.GATE || grid.plan[i] === BUILD.GATE) && nextFence(i))) continue;
+    if (!isWall || onRing.has(i) || hand.has(i) || others.has(i) || pens.has(i) || ((k === BUILD.GATE || grid.plan[i] === BUILD.GATE) && nextFence(i))) continue;
     if (!mine.has(i) && (grid.terr?.[i] ?? -1) !== owner) continue;
     if (inv && WALL_KINDS.has(k)) { const it = k === BUILD.WALL ? 'stone' : 'wood'; inv.items[it] = (inv.items[it] ?? 0) + 1; }
     demolish(grid, i % W, (i / W) | 0);
