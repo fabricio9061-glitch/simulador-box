@@ -221,7 +221,7 @@ export function buildMenu(el, ui) {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.go) go(b.dataset.go);
-    else if (b.dataset.ar || b.dataset.unit) { if (arena.tap(b)) { const q = b.dataset.unit ? `[data-unit="${b.dataset.unit}"]` : `[data-ar="${b.dataset.ar}"]${b.dataset.s ? `[data-s="${b.dataset.s}"]` : ''}${b.dataset.i ? `[data-i="${b.dataset.i}"]` : ''}`; show('arena', false); el.querySelector(q)?.focus({ preventScroll: true, focusVisible: false }); } }
+    else if (b.dataset.ar || b.dataset.unit) { if (arena.tap(b)) { const q = b.dataset.unit ? `[data-unit="${b.dataset.unit}"]` : `[data-ar="${b.dataset.ar}"]${b.dataset.s ? `[data-s="${b.dataset.s}"]` : ''}${b.dataset.i ? `[data-i="${b.dataset.i}"]` : ''}`; show('arena', false); el.querySelector(q)?.focus({ preventScroll: true, focusVisible: false }); if (b.dataset.ar === 'names') el.querySelector('.names input')?.focus(); } }
     else if (b.dataset.tab) { tab = b.dataset.tab; show('options', false); el.querySelector('.mopts').scrollTop = 0; }
     else if (b.dataset.sw) {
       const k = b.dataset.sw;
@@ -242,6 +242,7 @@ export function buildMenu(el, ui) {
   el.addEventListener('input', e => {
     const t = e.target, text = (id, v) => { el.querySelector(id).textContent = v; };
     if (t.dataset.n) arena.typed(t, el);
+    else if (t.dataset.nm) arena.named(t, el);
     else if (t.id === 'mname') draft.name = t.value;
     else if (t.id === 'mseed') setSeed(parseInt(t.value, 10) || 0, true);
     else if (t.id === 'mrename') { if (t.value.trim()) ui.onRename(t.value.trim()); }
@@ -258,6 +259,7 @@ export function buildMenu(el, ui) {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') e.preventDefault();
     if (e.key === 'Escape') { e.preventDefault(); if (screen !== 'wait') back(); return; }
     if (e.key === 'Enter' && e.target.id === 'mseed') { preview(); return; }
+    if (e.key === 'Enter' && e.target.dataset.nm) { const next = e.target.nextElementSibling; e.preventDefault(); if (next) next.focus(); else e.target.blur(); return; }   // Enter pasa al nombre que sigue
     const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
     if (step && e.target.tagName !== 'INPUT') {
       const all = [...el.querySelectorAll('button')], i = all.indexOf(document.activeElement);

@@ -77,13 +77,14 @@ export function clearField(grid) {
 }
 
 // ---- los bandos ----
-// setup: { sides: [[[unidad, cuántos], …], […], null], place, mode: 'end' (hasta el final) | 'own' (cada uno decide si se escapa) }. Un bando null o vacío no juega.
+// setup: { sides: [[[unidad, cuántos, nombres?], …], […], null], place, mode: 'end' (hasta el final) | 'own' (cada uno decide si se escapa) }. Un bando null o vacío no juega.
+// nombres: los que escribió quien juega, uno por criatura y en orden; las que no tienen quedan como siempre.
 export function startArena(w, grid, rng, setup, tick) {
   bindCritters(grid, w); grid.critterState ??= newCritterState(); grid.critters.length;
   const A = grid.arena = { setup, list: [], tally: [], from: tick, hitAt: tick, over: null, own: setup.mode === 'own' };
   const teams = [];
   setup.sides.forEach((units, side) => {
-    const all = (units ?? []).flatMap(([id, n]) => Array.from({ length: Math.min(MOST, n) }, (_, k) => enlist(w, grid, rng, id, side, k, tick))).slice(0, MOST).filter(Boolean);
+    const all = (units ?? []).flatMap(([id, n, own]) => Array.from({ length: Math.min(MOST, n) }, (_, k) => { const f = enlist(w, grid, rng, id, side, k, tick); if (f && own?.[k]) baptize(w, f, own[k]); return f; })).slice(0, MOST).filter(Boolean);
     if (all.length) teams.push({ side, all }); A.list.push(...all);
   });
   for (let i = A.list.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [A.list[i], A.list[j]] = [A.list[j], A.list[i]]; }   // en cada paso va uno de cada bando, mezclados: si no, el primero pegaba siempre antes
@@ -91,6 +92,7 @@ export function startArena(w, grid, rng, setup, tick) {
   A.tally = SIDES.map((_, s) => { const n = A.list.filter(f => f.side === s).length; return { all: n, up: n, fled: 0, hp: 1 }; });
   return A;
 }
+function baptize(w, f, name) { f.name = name; const p = f.c ? null : w.get(f.e, 'Person'); if (p) p.name = name; }
 function enlist(w, grid, rng, unit, side, k, tick) {
   const F = FOLK[unit], x = FIELD.x, y = FIELD.y, sex = F?.sex ?? (k % 2 ? 'F' : 'M');
   let e, c = null, kind = 'human';
