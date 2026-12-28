@@ -79,7 +79,7 @@ export function bornStep(c, tick) {
   if (a === out + CLIMB - 1 && (m.vf ?? 0) > 0.15) fed(c, 0.06);          // la primera mamada
   return true;
 }
-export const laborText = (c, tick) => (c.lab && c.lab[3] ? (c.lab[2] < c.lab[1] ? (c.lab[2] ? `pariendo: ${c.lab[2] === 1 ? 'ya nació una cría' : `ya nacieron ${c.lab[2]} crías`} y viene otra` : 'de parto: empuja y descansa') : 'recién parida: huele y limpia a su cría') : arriving(c, tick) ? 'naciendo en este momento' : null);
+export const laborText = (c, tick) => (c.lab && c.lab[3] ? (c.lab[2] < c.lab[1] ? (c.lab[2] ? c.lab[2] === 1 ? 'pariendo: ya nació una cría y viene otra' : `pariendo: ya nacieron ${c.lab[2]} crías y viene otra` : 'de parto: empuja y descansa') : 'recién parida: huele y limpia a su cría') : arriving(c, tick) ? 'naciendo en este momento' : null);
 export function laborThought(c, tick) {
   if (c.lab?.[3]) return c.lab[2] >= c.lab[1] ? '¡Ya está! Lo huelo para no olvidarme nunca de quién es.' : c.lab[2] ? 'Todavía viene otro… un esfuerzo más.' : 'Ya viene. Que nadie se me acerque ahora.';
   if (arriving(c, tick)) return tick < c.nb[0] + c.nb[1] ? '¡Me empujan! ¿Qué es toda esta luz?' : 'Siento el olor de mamá: voy para ahí.';
