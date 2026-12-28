@@ -63,12 +63,12 @@ export function maggotStep(w, grid, rng, b, tick) {
   if (b.wet) {
     if (!inLake(grid, b, b.x, b.y)) return;                              // el agua bajó y quedó en el barro (se seca: maggotLife)
     if (--b.t <= 0) {
-      const far = b.s === 'dive', poor = (b.vf ?? 0.6) < 0.45, a = rng() * 6.283, r = poor ? 0.6 + rng() * 0.8 : 0.15 + rng() * 0.5, home = b.home;   // con hambre nada más lejos: donde nacieron todas juntas no alcanza
+      const far = b.s === 'dive', a = rng() * 6.283, r = 0.15 + rng() * 0.5, home = b.home;
       if (far || rng() < 0.45) { b.s = 'hang'; b.t = 40 + Math.floor(rng() * 90); }   // cuelga de la superficie, comiendo
       else {
         let x = b.x + Math.cos(a) * r, y = b.y + Math.sin(a) * r;
-        if (home && Math.hypot(x - home.x, y - home.y) > (poor ? 6 : 2.2)) { x = b.x + (home.x - b.x) * 0.3; y = b.y + (home.y - b.y) * 0.3; }   // no se va de la orilla donde nació
-        if (inLake(grid, b, x, y)) { b.tx = x; b.ty = y; b.s = 'swim'; b.t = poor ? 150 : 60; } else b.t = 10;
+        if (home && Math.hypot(x - home.x, y - home.y) > 2.2) { x = b.x + (home.x - b.x) * 0.3; y = b.y + (home.y - b.y) * 0.3; }   // no se va de la orilla donde nació
+        if (inLake(grid, b, x, y)) { b.tx = x; b.ty = y; b.s = 'swim'; b.t = 60; } else b.t = 10;
       }
     }
     if (b.s !== 'hang') { const x = b.x, y = b.y; if (toward(b, b.tx ?? b.x, b.ty ?? b.y, b.s === 'dive' ? 0.03 : 0.008)) b.t = Math.min(b.t, 1); if (!inLake(grid, b, b.x, b.y)) { b.x = x; b.y = y; b.t = 1; } }
