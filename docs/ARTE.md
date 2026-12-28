@@ -135,6 +135,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 - **El desierto** (`desertAt` en `ground.js`): arena con dunas de lomo claro y caída en sombra, pedregal y barro partido, en siete tonos sacados del color del bioma. No cuaja la nieve, tampoco en el oasis (`warmAt`).
 - **El cactus gigante** (`drawSaguaro`) es un cilindro con costillas y espinas salteadas, apenas más claras que el verde: en filas parejas y blancas parecían una trama. Se arruga cuando hace días que no llueve y no se mueve con el viento. La flor de la punta va suelta; una franja blanca corrida se leía como nieve.
+- **Cactus quemados** (v487): mientras arde pasa a verde tostado (`TOASTED`) y se ennegrece desde el pie; después queda en gris ceniza (`CINDER`) con manchas tostadas arriba y brasas las primeras horas. Es más claro que la corteza quemada de los árboles a propósito: con ese negro se perdía sobre el suelo quemado. Caído asoman las varas de madera claras. El nopal y la biznaga usan `SOOT` y `SINGED` en `herbs.js`.
 
 ![El desierto](img/desierto.jpg)
 

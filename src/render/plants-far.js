@@ -9,8 +9,9 @@ import { B, FIRST_LAND } from '../world/biomes.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { fruitLevel, fruitSum } from '../world/harvest.js';
 import { treeAt, SAPLING_TICKS, ROT_TICKS } from '../world/trees.js';
-import { half, foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, termiteFrame, snagFrame, berryBushFrame, burntBushFrame, VARIANTS } from './plants.js?v=486';
+import { half, foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, termiteFrame, snagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, VARIANTS } from './plants.js?v=489';
 
+import { burntStage } from '../world/cactus-fire.js?v=489';
 const G = 8;                                                              // puntos por casilla
 let layer = null;
 // Cuántas bayas, fruta y arbustos quemados se ven: si cambia, hay que rehacer la capa.
@@ -28,6 +29,10 @@ export function farTrees(map, grid) {
     let img;
     if (grid.tree[i]) img = treeFrame(shape, leaves, Math.floor(hash(x, y, 91) * VARIANTS), false, false, fruitLevel(grid, i));
     else if (left <= SAPLING_TICKS) img = saplingFrame(shape, leaves, left < SAPLING_TICKS / 2 ? 1 : 0);
+    else if (shape === 'saguaro' && grid.snag?.[i]) {                      // cactus quemado: de pie, caído o ya deshecho
+      const st = burntStage(grid, i, left); if (st === 'gone') continue;
+      img = st === 'up' ? treeFrame(shape, 'char', Math.floor(hash(x, y, 91) * VARIANTS)) : fallenCactusFrame(Math.floor(hash(x, y, 61) * 5) % 2);
+    }
     else if (left <= ROT_TICKS) continue;                                  // el tocón ya se pudrió
     else img = grid.snag?.[i] ? snagFrame(grid.snag[i] === 1, Math.floor(hash(x, y, 91) * 3)) : stumpFrame(shape, bio[i] === B.frost);
     items.push([Math.round((x + 0.5 + (hash(x, y, 77) - 0.5) * 5 / 16) * G), Math.round((y + 1) * G), half(img), grid.tree[i] && bio[i + 1] >= FIRST_LAND ? half(shadowFrame(shape, isBare(leaves))) : null]);
