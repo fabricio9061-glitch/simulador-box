@@ -30,6 +30,7 @@ export const SPECIES = {
     name: 'Gallina', names: { M: 'Gallo', F: 'Gallina', youngM: 'Pollito', youngF: 'Pollita' }, diet: 'grass', walk: 0.03, run: 0.08, scale: 0.5,
     thirstDays: 2, hungerDays: 2, energyDays: 0.35, napAt: 0.3, alert: 0.5, shelter: 'bush', herd: true, roosts: true, maxHp: 12, maxAgeDays: 60, adultDays: 8, tameable: true, product: 'egg', eggs: true,
     nocturnal: false, sight: 6, meat: 4, fears: ['snake'],   // a la víbora la cuida (por los pollitos y los huevos)
+    trail: 30,         // el gallo canta y las gallinas lo oyen de lejos: así se encuentran las que quedaron solas
     berries: true,     // como la gallina silvestre de verdad: semillas, bichos y los frutos que caen de las matas
     gestationDays: 1, restAfterBirth: 1, litter: [1, 3], clutch: [4, 8], twinChance: 0, hatchDays: 3,   // clutch: la silvestre junta varios huevos y los empolla
     colors: ['#f4f1ea', '#c8783a', '#8a5634'], spot: '#d23a3a',
@@ -76,7 +77,7 @@ export const SPECIES = {
     name: 'Jabalí', names: { M: 'Jabalí', F: 'Jabalí hembra', youngM: 'Jabalí bebé', youngF: 'Jabalí bebé' }, diet: 'grass', walk: 0.04, run: 0.11, scale: 0.8, berries: true, omni: true, eatsEggs: true, crops: true,
     thirstDays: 3, hungerDays: 2.5, energyDays: 0.5, napAt: 0.3, alert: 0.6, shelter: 'forest', deep: true, herd: true, guards: 10, maxHp: 90, maxAgeDays: 110, adultDays: 16,
     nocturnal: true, sight: 8, meat: 50, wallows: true,   // ve bien de noche, que es cuando más anda (ai/temper.js: nightClock); no transpira: con calor se revuelca en el barro
-    gestationDays: 10, restAfterBirth: 1, litter: [2, 3], twinChance: 0,
+    gestationDays: 10, restAfterBirth: 1, litter: [2, 3], twinChance: 0, condNeeded: 0.55,   // la que viene flaca no entra en celo
     colors: ['#5a4434', '#6b5240', '#4a382a'], spot: '#c9a878',
   },
   // Cerdo: el jabalí domesticado. Come de todo (pasto, raíces, bayas, bellotas, huevos), hoza la tierra y se revuelca en el
@@ -85,7 +86,7 @@ export const SPECIES = {
     name: 'Cerdo', names: { M: 'Cerdo', F: 'Cerda', youngM: 'Lechón', youngF: 'Lechona' }, diet: 'grass', walk: 0.035, run: 0.09, scale: 0.8, berries: true, eatsEggs: true, omni: true, tameable: true, product: 'meat',
     thirstDays: 2, hungerDays: 2, energyDays: 0.45, napAt: 0.35, alert: 0.4, shelter: 'tree', herd: true, guards: 6, maxHp: 80, maxAgeDays: 110, adultDays: 16,
     nocturnal: false, sight: 6, meat: 55, wallows: true,
-    gestationDays: 8, restAfterBirth: 1, litter: [3, 7], twinChance: 0,   // la cerda que vive suelta tiene de 4 a 6 lechones por camada (a veces más)
+    gestationDays: 8, restAfterBirth: 1, litter: [3, 7], twinChance: 0, condNeeded: 0.62,   // la cerda que vive suelta tiene de 4 a 6 lechones por camada (a veces más)
     colors: ['#f0b4a4', '#e8a898', '#d8a088'], spot: '#5a4038',
   },
   // Ratón de campo: come pasto, semillas y el trigo de los campos; cría mucho y rápido. Lo cazan el zorro, la serpiente y el búho.

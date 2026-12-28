@@ -118,7 +118,7 @@ function crabElbow(grid, rng, o, tick) {
 }
 // Un cangrejito afuera de su cueva: los grandes se lo comen, y si los ve venir sale corriendo.
 function crablet(grid, o) {
-  if (o.young || (o.vf ?? 0.7) > 0.92) return null; let best = null, bd = 3.2;
+  if (o.young || (o.vf ?? 0.7) > 0.92) return null; let best = null, bd = 4;
   for (const c of grid.critters) if (c.k === 'crab' && c.young && !c.gone && crabOut(c)) { const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < bd) { bd = d; best = c; } }
   return best;
 }
@@ -417,12 +417,15 @@ export function shoreDay(w, grid, rng, list, tick, env, cs) {
     if (F && crabs.some(c => c.sex === 'M' && !c.young)) { cs.crabLarvae = (cs.crabLarvae ?? 0) + moms.reduce((a, c) => a + (c.mateY === year ? 7 : 5), 0); news = `Las cangrejas soltaron sus huevos en el mar: las larvas viajan con la corriente y en unos días vuelven a la playa`; }
   }
   if (phase === 2 && sd === PD[1] && (cs.crabLarvae ?? 0) > 0) {
-    const n = Math.round(cs.crabLarvae * 0.35);                          // las que el mar devolvió: casi todas se las comieron los peces
+    const n = Math.round(cs.crabLarvae * 0.24);                          // las que el mar devolvió: casi todas se las comieron los peces
     cs.crabLarvae = 0;
+    const grown = crabs.filter(c => !c.young && c.home != null), S = (grid.eth ??= {});
     let made = 0;
     for (let k = 0; k < n; k++) {
       const b = beachOf(grid), src = b.wet.size ? [...b.wet] : b.tiles; if (!src.length) break;
       const i = src[Math.floor(rng() * src.length)];
+      const big = grown.find(c => homeDist(grid, c.home, i) < 3.5);          // salió del mar justo en la puerta de uno grande: casi siempre se lo come
+      if (big && rng() < 0.7) { fed(big, 0.12); S.cangrejoComeCria = (S.cangrejoComeCria ?? 0) + 1; continue; }
       list.push(newCrab(grid, i, rng, { young: true, born: tick, s: 'pick', t: 60 })); made++;
     }
     if (made >= 2) news = `Salieron del mar ${made} cangrejitos: son las crías de las cangrejas de la playa`;

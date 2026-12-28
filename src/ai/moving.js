@@ -29,7 +29,7 @@ import { isleAt } from '../world/ice-isle.js';
 import { rateAt, rate, outOfPlace, startHome, endHome, goingHome, trail, homeThought, rateLake, lakesFor, kindId } from '../world/habitat.js';
 import { coldAt } from '../world/frost.js';
 import { suits } from '../world/body-heat.js?v=485';
-import { inClan, clanFood, callClan, followClan, guideOf, settleClan, towardGoal, arrivedClan, goodHour } from '../world/clan-move.js?v=485';
+import { inClan, clanFood, callClan, followClan, guideOf, settleClan, towardGoal, arrivedClan, goodHour, rove } from '../world/clan-move.js?v=485';
 
 const DAY = TICKS_PER_DAY, LOW = 0.45, FULL = 0.65;
 const r2 = v => Math.round(v * 100) / 100;
@@ -242,6 +242,7 @@ export function movingSystem(w, grid, rng, tick) {
       } else if (tick - b.mv.at > 6 * DAY) { b.mv = null; b.lean = 0; }
       continue;
     }
+    if (rove(w, grid, rng, e, tick)) continue;
     const small = sp.maxHp <= 20 && !inClan(w, e);                                         // conejo, ratón, gallina: lejos de su cueva o su grupo los cazan, así que aguantan mucho más antes de irse
     b.lean = r3(feel(b.lean ?? 0, food, 100 / DAY, false, small ? 0.25 : LOW));
     if (lifeStage(w, e) === 'young') continue;                            // la cría va con su madre
@@ -300,6 +301,7 @@ export function moveThought(o, tick, fem = false) {
   if (goingHome(o)) return o.rest ? 'El sol pega fuerte y acá no hay agua: me echo hasta que refresque y después sigo.' : homeThought(m);
   if (m) {
     if (o.k === 'caiman') return o.rest ? 'El sol pega fuerte y acá no hay agua: me echo hasta que refresque y después sigo.' : m.back ? 'No encontré otra laguna: me vuelvo a la mía.' : m.see ? '¡Hay agua para allá! Camino derecho hasta la laguna.' : m.dry ? 'Mi laguna se seca: camino por tierra a buscar otra.' : 'En mi laguna ya no quedaba qué comer: camino por tierra a buscar otra.';
+    if (m.rove) return 'En mi grupo son todos de mi familia: voy a otro a ver si encuentro pareja.';
     if (m.with) return 'Donde vivíamos no había qué comer: nos mudamos juntos a otro lado.';
     return `${m.dry ? 'Donde vivo ya casi no hay agua' : 'Hace días que donde vivo no encuentro qué comer'}: estoy ${sure} a buscar otro lugar${m.mem ? '. Me acuerdo de uno donde comí bien' : ', siempre para el mismo lado'}.`;
   }

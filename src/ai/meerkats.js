@@ -130,7 +130,7 @@ export const GRUB = {
       }
     }
     if (!best) return;
-    job.spot = best; job.ok = goTo(ctx, e, best[0], best[1], { maxNodes: 500 }); job.label = job.trip ? 'Se va a buscar un lugar con más comida' : kat ? 'Camina oliendo la tierra' : 'Anda con la nariz pegada al suelo'; job.trip = false;
+    job.spot = best; job.ok = goTo(ctx, e, best[0], best[1], { maxNodes: 500 }); job.label = job.trip ? b.mv?.rove ? 'Va a otro grupo a buscar pareja' : 'Se va a buscar un lugar con más comida' : kat ? 'Camina oliendo la tierra' : 'Anda con la nariz pegada al suelo'; job.trip = false;
     job.long = kat ? (smellIsoca(grid, best[0] + 0.5, best[1] + 0.5, 1.3, tick) ? 34 + rng() * 26 : 12 + rng() * 10) : 50 + rng() * 40;   // si ahí no huele a nada, prueba con unas pocas paladas y sigue
     job.nose = 0;
   },

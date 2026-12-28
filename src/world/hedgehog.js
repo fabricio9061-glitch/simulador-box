@@ -289,7 +289,7 @@ export function hedgehogReact(w, grid, rng, list, tick, env, closest) {
       const ball = balled(c); hedgehogScare(grid, c, 160); c.huff = tick;
       const f = fightBack(w, rng, tick, o.e, c, { cornered: true }); tallyMove(grid, 'erizoPincha');   // las púas (DEFENSE, en ai/fight.js)
       if (f?.quit) { scared(c, o.x, o.y, tick, o.id, 0.4); continue; }
-      const open = (o.id === 'ratel' ? 0.14 : 0.06) * (ball ? 1 : 2.2) * (c.young ? 1.6 : 1);          // el tejón de la miel es el que sabe abrirlo
+      const open = (o.id === 'ratel' ? 0.09 : 0.05) * (ball ? 1 : 2.2) * (c.young ? 1.6 : 1);          // el tejón de la miel es el que sabe abrirlo
       if (rng() < open && pounceOn(w, grid, o.e, c.x, c.y, tick, 60)) { die(c, hunterName(w, o.e)); burst(c.x, c.y, 'dust'); const n = w.get(o.e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.2); }
       continue;
     }

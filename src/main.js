@@ -328,10 +328,12 @@ function elephants(spot) {
   add(3, rng() < 0.5 ? 'F' : 'M', 0.03 + rng() * 0.02, a); add(3, rng() < 0.5 ? 'F' : 'M', 0.05 + rng() * 0.03, rng() < 0.5 ? b : old);
   add(9, 'M', 0.32 + rng() * 0.15);
 }
-// Un grupo de suricatas con su madriguera ya cavada: la hembra que manda, un macho que vino de afuera, los hijos grandes que ayudan y dos crías.
-function meerkats(spot) {
+// Dos grupos de suricatas, cada uno por su lado (si hubiera uno solo serían todos parientes y no habría con quién criar). El segundo es más chico.
+function meerkats(spot) { const a = meerkatClan(spot, null, 5, 2); if (a) meerkatClan(spot, a, 2, 1); }
+// Un grupo con su madriguera ya cavada: la hembra que manda, un macho que vino de afuera, los hijos grandes que ayudan y dos crías.
+function meerkatClan(spot, far, helpers, pups) {
   let site = null;
-  for (let q = 0; q < 14 && !site; q++) { const c = spot('meerkat'); if (!c) return; for (let k = 0; k < 20 && !site; k++) { const t = grid.nearbyTile(rng, c[0], c[1], 6); if (t && homeFits(grid, t[0], t[1])) site = t; } }
+  for (let q = 0; q < (far ? 60 : 14) && !site; q++) { const c = spot('meerkat'); if (!c) return; if (far && Math.hypot(c[0] - far[0], c[1] - far[1]) < (q < 40 ? 26 : 16)) continue; for (let k = 0; k < 20 && !site; k++) { const t = grid.nearbyTile(rng, c[0], c[1], 6); if (t && homeFits(grid, t[0], t[1])) site = t; } }
   if (!site) return;
   const den = foundWarren(grid, 'meerkat', site[0], site[1], clock.tick);
   const add = (sex, ageFrac, mother = null, father = null) => {
@@ -340,8 +342,9 @@ function meerkats(spot) {
     if (mother != null) Object.assign(world.get(e, 'Family'), { mother, father }); return e;
   };
   const mom = add('F', 0.36 + rng() * 0.08), dad = add('M', 0.34 + rng() * 0.08); den.owner = mom;
-  for (let k = 0; k < 5; k++) add(k % 2 ? 'F' : 'M', 0.14 + rng() * 0.12, mom, dad);
-  for (let k = 0; k < 2; k++) add(rng() < 0.5 ? 'F' : 'M', 0.035 + rng() * 0.02, mom, dad);
+  for (let k = 0; k < helpers; k++) add(k % 2 ? 'F' : 'M', 0.14 + rng() * 0.12, mom, dad);
+  for (let k = 0; k < pups; k++) add(rng() < 0.5 ? 'F' : 'M', 0.035 + rng() * 0.02, mom, dad);
+  return site;
 }
 // Los tejones de la miel, sueltos y lejos uno de otro.
 function ratels(spot) {

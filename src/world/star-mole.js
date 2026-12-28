@@ -192,7 +192,7 @@ function meet(grid, rng, o, f, env, tick) {
   o.mate = f; f.mate = o; o.bredYear = f.bredYear = env.year; f.preg = tick; tallyMove(grid, 'topoPareja'); rest(o, 120); rest(f, 140);
 }
 function giveBirth(grid, rng, f, tick) {
-  const n = clamp(2 + Math.floor(((f.cond ?? f.vf ?? 0.6) - 0.55) * 7 + rng() * 1.8), 2, 6), par = [f, f.mate && !f.mate.gone ? f.mate : null].map(p => (p?.mi ? { e: p.e, mi: p.mi, gen: p.gen ?? 0 } : null)).filter(Boolean); f.preg = null; f.kids = n;
+  const n = clamp(2 + Math.floor(((f.cond ?? f.vf ?? 0.6) - 0.55) * 4 + rng() * 1.4), 2, 5), par = [f, f.mate && !f.mate.gone ? f.mate : null].map(p => (p?.mi ? { e: p.e, mi: p.mi, gen: p.gen ?? 0 } : null)).filter(Boolean); f.preg = null; f.kids = n;
   for (let k = 0; k < n; k++) grid.critters.push(newMole(rng() < 0.5 ? 'M' : 'F', f.x, f.y, rng, { sz: 0.3, young: true, mom: f, born: tick, vf: 0.8, s: 'pup', home: null, ...(par.length ? { par: [par[0], par[1] ?? par[0]] } : {}) }));
   tallyMove(grid, 'topoNace');
 }

@@ -355,7 +355,7 @@ function raptorDay(grid, rng, list, tick, env, cs, kind) {
     let n = Math.max(1, Math.min(R.max, 1 + (food > 0.65 ? 1 : 0) + (food > 0.85 && rng() < 0.5 ? 1 : 0)));
     if (kind === 'owl') {                                                // el búho pone según cómo le viene yendo de caza a la pareja (como la lechuza de verdad):
       const got = (f.caught ?? 0) + (f.mate.caught ?? 0);                // si casi no encuentran ratones, ponen uno o ninguno
-      n = Math.min(n, got < 0.7 ? 0 : got < 1.2 ? 1 : got < 1.8 ? 2 : 3);   // (una pareja que come lo justo caza unos 0,7 por noche)
+      n = Math.min(n, got < 1.1 ? 0 : got < 1.7 ? 1 : got < 2.4 ? 2 : 3);   // (una pareja que come lo justo caza unos 0,7 por noche)
     }
     if (!n) { news ??= 'Una pareja de búhos no puso huevos este año: casi no encuentran ratones para cazar'; continue; }
     f.eggs = { n, at: tick, home: f.home };
