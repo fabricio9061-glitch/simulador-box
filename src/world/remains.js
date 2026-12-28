@@ -8,6 +8,7 @@ import { FISH_ID } from '../data/foodweb.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { burntBody } from './sear.js';
 import { marked } from '../ai/larder.js';
+import { critSoul } from './soul.js';
 
 // Carne de cada una, en la misma medida que los animales grandes (un conejo tiene 8, un lobo 35), y días hasta pudrirse.
 const MEAT = { orca: 160, seal: 32, seaotter: 12, octopus: 1.5, penguin: 5, polar: 60, parrot: 2, toucan: 1.5, sloth: 8, jaguar: 40, caiman: 40, anteater: 25, turtle: 25, tortoise: 7, monkey: 9, heron: 4, eagle: 5, vulture: 7, duck: 4, owl: 3, pfish: 2, scorpion: 0.3, chameleon: 0.6, hedgehog: 1, mole: 0.6, crab: 1, frog: 0.8, swallow: 0.6, bat: 0.6 };
@@ -30,7 +31,7 @@ export function leaveRemains(w, grid, c, tick) {
   }
   const e = w.create();
   w.add(e, 'Position', { x, y, face });
-  w.add(e, 'Carcass', { ...marked({ meat: meat * size, rotAt: tick + Math.round((meat >= 9 ? 3 : meat >= 3 ? 2 : 1.2) * TICKS_PER_DAY), cause, human: false, ...burntBody(cause, tick) }, c.k === 'pfish' ? FISH_ID[c.sp ?? 0] : c.k), crit: look });
+  w.add(e, 'Carcass', { ...marked({ meat: meat * size, rotAt: tick + Math.round((meat >= 9 ? 3 : meat >= 3 ? 2 : 1.2) * TICKS_PER_DAY), cause, human: false, ...burntBody(cause, tick) }, c.k === 'pfish' ? FISH_ID[c.sp ?? 0] : c.k), crit: look, soul: critSoul(c, tick) });
 }
 // Los restos de lo que se están comiendo: cuánto queda ahora (para dibujarlos), y se borran al terminar.
 export function scrapsNow(grid, tick) {

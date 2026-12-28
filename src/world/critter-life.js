@@ -11,7 +11,7 @@ import { INCUBATE, atNest, waitsFood } from './brood.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { packDrink } from './drinking.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=544';
+import { PD, YEAR } from '../core/calendar.js?v=545';
 import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
 import {
@@ -531,6 +531,8 @@ export function packCritters(grid) {
     if (c.eggs?.n) o.eggs = { ...c.eggs };                               // los del búho, el águila, el buitre y la garza
     if (c.lost) o.lost = { ...c.lost };                                  // la pata a la que le comieron el nido (va a poner de nuevo)
     if (c.taste) o.taste = JSON.parse(JSON.stringify(c.taste));         // sus gustos (y lo que copió de la madre y de los demás)         // lo que aprendió viviendo                // lo que recuerda (peligros, comida, agua)
+    if (c.reborn) o.reborn = { ...c.reborn };                            // volvió de la muerte (risen.js)
+    if (c.soul) o.soul = c.soul;                                         // la ballena muerta: quién era (soul.js)
     packDrink(c, o);
     return o;
   });

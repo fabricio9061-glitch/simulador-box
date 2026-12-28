@@ -12,7 +12,7 @@
 //   una ballena queda varada: es la misma ballena, se muere aplastada por su peso si no vuelve al agua.
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=544';
+import { PD, YEAR } from '../core/calendar.js?v=545';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { die, attacked } from './critter-mind.js';
@@ -23,6 +23,7 @@ import { remember } from '../ai/mind.js';
 import { seaOf, farAt, richerNear, planktonTick, CELL } from './plankton.js';
 import { tileI, seaWetAt, openSpot, edgeOf } from './sea.js';
 import { parSnap } from './pond-life.js';
+import { critSoul } from './soul.js';
 import { krillTick, krillDay, initKrill, krillInfo, krillNear, biteOf, scatter, kgOf, mmOf, seedSwarm, kgText, howMany } from './krill.js';
 
 const DAY = TICKS_PER_DAY;
@@ -433,7 +434,7 @@ function leaveBody(grid, o, afloat) {
   if (o.bodied) return;
   o.bodied = true;
   const meat = Math.round(WHALE_MEAT * (o.sz ?? 1) ** 2);
-  grid.critters.push({ k: 'stranded', what: 'whale', x: o.x, y: o.y, z: 0, t: 12 * DAY, dead: true, fresh: !!o.fresh, afloat, face: o.face, hx: o.hx, ph: o.ph, sex: o.sex, of: o.uid, young: !!o.young, sz: o.sz ?? 1, meat, meat0: meat, cause: o._H?.cause, bid: Math.floor(Math.random() * 1e9) });
+  grid.critters.push({ k: 'stranded', what: 'whale', x: o.x, y: o.y, z: 0, t: 12 * DAY, dead: true, fresh: !!o.fresh, afloat, face: o.face, hx: o.hx, ph: o.ph, sex: o.sex, of: o.uid, young: !!o.young, sz: o.sz ?? 1, meat, meat0: meat, cause: o._H?.cause, bid: Math.floor(Math.random() * 1e9), soul: critSoul(o, grid.tickNow ?? 0) });
 }
 function ashore(grid, o) {
   if (!seaWetAt(grid, o.x, o.y)) { o.tide = 0; return; }

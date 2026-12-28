@@ -163,6 +163,17 @@ export const GOD_ART = {
     p.each((X, Y) => { const u = (X + 0.5 - 20) / 10, v = (Y + 0.5 - 16.5) / 6.4, lid = 1 - u * u; return Math.abs(u) < 1 && Math.abs(v) < lid ? Math.abs(v) > lid - 0.24 ? [HEX, v < 0 ? 0 : 4] : [EYE, 2.6 - v * 1.4 - Math.abs(u) * 1.2] : null; });
     limb(p, HEX, 20, 16.5, 20, 16.5, 3.9, 3.9, 2.8); limb(p, DIRT, 20, 14.6, 20, 18.4, 1.3, 1.3, 0.4); p.dot(18, 14, EYE, 3); p.dot(19, 14, EYE, 3); p.dot(18, 15, EYE, 3);
   },
+  revive(p, { clod }) {                                                    // una tumba con la luz atrás: el brote que sale al pie dice que vuelve
+    clod(p, undefined, { cy: 33, ry: 4.8, deep: 3 });
+    glow(p, 20, 14, 10.5);
+    p.each((x, y) => {                                                     // la lápida, redonda arriba
+      const u = (x + 0.5 - 20) / 7.4, v = y + 0.5, top = 8 + 6.5 * (1 - Math.sqrt(Math.max(0, 1 - u * u))); if (Math.abs(u) > 1 || v < top || v > 32) return null;
+      return [STEEL, 4.3 - u * 1.5 - (v - 8) * 0.045 - (v < top + 1.3 ? -0.8 : 0) - (Math.abs(u) > 0.82 && u > 0 ? 1.1 : 0)];
+    });
+    for (const [a, b, c, d] of [[20, 15.2, 20, 23], [17.2, 17.6, 22.8, 17.6]]) limb(p, LIGHT, a, b, c, d, 1.3, 1.3, 3.4);
+    for (const [a, b, c, d, r] of [[29, 33, 29, 27, 0.9], [29, 28.6, 25.8, 25.6, 1.7], [29, 27.6, 32.6, 24.2, 1.9]]) limb(p, GRASS, a, b, c, d, 0.9, r, 3.6);
+    for (const [x, y] of [[9, 32], [12, 34], [15, 33]]) { p.dot(x, y, WOOL, 4); p.dot(x, y + 1, GRASS, 1); }
+  },
   plague(p, { clod }) {                                                    // una calavera en una nube de aire malo, sobre la tierra enferma
     const MIASMA = hx('3e4630 5c6638 7e8a40 a2ac52 c6cc78 e4e6a8'), BONE = hx('6a6250 978d74 c4bb9c e6dfc4 fbf7e6');
     clod(p, SICK, { cy: 33, ry: 4.8, deep: 3 });
