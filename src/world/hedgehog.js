@@ -13,7 +13,7 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
-import { YEAR, phaseOf } from '../core/calendar.js?v=490';
+import { YEAR, phaseOf } from '../core/calendar.js?v=491';
 import { fed } from './vitals.js';
 import { lineDry, groundVia } from './ground-path.js';
 import { icy } from './ice-isle.js';
@@ -149,7 +149,7 @@ const season = tick => phaseOf(tick) <= 1;
 const ready = (o, env) => !o.young && !o.mom && o.bredYear !== env.year && (o.vf ?? 0) > 0.45 && !breedBlockC(o);
 const willing = (f, env, tick) => f.sex === 'F' && ready(f, env) && f.preg == null && !f.kids && tick > (f.noT ?? 0);
 function findBride(grid, o, env, tick) {
-  if (!season(tick)) return null; let best = null, bd = 30;
+  if (!season(tick)) return null; let best = null, bd = 55;
   for (const f of others(grid, o)) if (willing(f, env, tick) && f.s !== 'court' && o.no !== f.e) { const d = Math.hypot(f.x - o.x, f.y - o.y); if (d < bd) { bd = d; best = f; } }
   return best;
 }
@@ -289,7 +289,7 @@ export function hedgehogReact(w, grid, rng, list, tick, env, closest) {
       const ball = balled(c); hedgehogScare(grid, c, 160); c.huff = tick;
       const f = fightBack(w, rng, tick, o.e, c, { cornered: true }); tallyMove(grid, 'erizoPincha');   // las púas (DEFENSE, en ai/fight.js)
       if (f?.quit) { scared(c, o.x, o.y, tick, o.id, 0.4); continue; }
-      const open = (o.id === 'ratel' ? 0.14 : 0.06) * (ball ? 1 : 2.2) * (c.young ? 1.6 : 1);          // el tejón de la miel es el que sabe abrirlo
+      const open = (o.id === 'ratel' ? 0.09 : 0.05) * (ball ? 1 : 2.2) * (c.young ? 1.6 : 1);          // el tejón de la miel es el que sabe abrirlo
       if (rng() < open && pounceOn(w, grid, o.e, c.x, c.y, tick, 60)) { die(c, hunterName(w, o.e)); burst(c.x, c.y, 'dust'); const n = w.get(o.e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.2); }
       continue;
     }

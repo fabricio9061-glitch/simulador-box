@@ -28,8 +28,8 @@ import { nearestWater } from '../world/lakes.js';
 import { isleAt } from '../world/ice-isle.js';
 import { rateAt, rate, outOfPlace, startHome, endHome, goingHome, trail, homeThought, rateLake, lakesFor, kindId } from '../world/habitat.js';
 import { coldAt } from '../world/frost.js';
-import { suits } from '../world/body-heat.js?v=490';
-import { inClan, clanFood, callClan, followClan, guideOf, settleClan, towardGoal, arrivedClan, goodHour } from '../world/clan-move.js?v=490';
+import { suits } from '../world/body-heat.js?v=491';
+import { inClan, clanFood, callClan, followClan, guideOf, settleClan, towardGoal, arrivedClan, goodHour, rove } from '../world/clan-move.js?v=491';
 
 const DAY = TICKS_PER_DAY, LOW = 0.45, FULL = 0.65;
 const r2 = v => Math.round(v * 100) / 100;
@@ -46,7 +46,7 @@ function feel(lean, food, days, dry = false, low = LOW) {
 
 // ---- criaturas chicas ----
 // Cuántos días de hambre aguanta cada una en su lugar antes de pensar en irse (según lo que tarda en vaciarse su panza).
-const WAIT_C = { octopus: 1.2, caiman: 2.4, frog: 1.4, eagle: 1.3, vulture: 2.2, bat: 0.7, monkey: 1, scorpion: 3, chameleon: 1.6, hedgehog: 0.9, mole: 0.7, crab: 2, anteater: 0.8, tortoise: 2, parrot: 0.9, toucan: 0.9 };
+const WAIT_C = { octopus: 1.2, caiman: 2.4, frog: 1.4, eagle: 1.3, vulture: 2.2, bat: 0.7, monkey: 1, scorpion: 3, chameleon: 1.6, hedgehog: 0.9, mole: 0.5, crab: 2, anteater: 0.8, tortoise: 2, parrot: 0.9, toucan: 0.9 };
 // ¿Ya no aguanta más acá? Se llama cada `every` ticks. dry: se está quedando sin agua.
 export function restless(o, every, dry = false) {
   o.lean = r3(feel(o.lean ?? 0, Math.min(o.vf ?? 1, o.k === 'caiman' || o.k === 'frog' ? 1 : (o.vw ?? 1) + 0.25), every / DAY, dry));
@@ -242,6 +242,7 @@ export function movingSystem(w, grid, rng, tick) {
       } else if (tick - b.mv.at > 6 * DAY) { b.mv = null; b.lean = 0; }
       continue;
     }
+    if (rove(w, grid, rng, e, tick)) continue;
     const small = sp.maxHp <= 20 && !inClan(w, e);                                         // conejo, ratón, gallina: lejos de su cueva o su grupo los cazan, así que aguantan mucho más antes de irse
     b.lean = r3(feel(b.lean ?? 0, food, 100 / DAY, false, small ? 0.25 : LOW));
     if (lifeStage(w, e) === 'young') continue;                            // la cría va con su madre
@@ -300,6 +301,7 @@ export function moveThought(o, tick, fem = false) {
   if (goingHome(o)) return o.rest ? 'El sol pega fuerte y acá no hay agua: me echo hasta que refresque y después sigo.' : homeThought(m);
   if (m) {
     if (o.k === 'caiman') return o.rest ? 'El sol pega fuerte y acá no hay agua: me echo hasta que refresque y después sigo.' : m.back ? 'No encontré otra laguna: me vuelvo a la mía.' : m.see ? '¡Hay agua para allá! Camino derecho hasta la laguna.' : m.dry ? 'Mi laguna se seca: camino por tierra a buscar otra.' : 'En mi laguna ya no quedaba qué comer: camino por tierra a buscar otra.';
+    if (m.rove) return 'En mi grupo son todos de mi familia: voy a otro a ver si encuentro pareja.';
     if (m.with) return 'Donde vivíamos no había qué comer: nos mudamos juntos a otro lado.';
     return `${m.dry ? 'Donde vivo ya casi no hay agua' : 'Hace días que donde vivo no encuentro qué comer'}: estoy ${sure} a buscar otro lugar${m.mem ? '. Me acuerdo de uno donde comí bien' : ', siempre para el mismo lado'}.`;
   }

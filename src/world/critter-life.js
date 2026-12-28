@@ -11,7 +11,7 @@ import { INCUBATE, atNest, waitsFood } from './brood.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { packDrink } from './drinking.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=490';
+import { PD, YEAR } from '../core/calendar.js?v=491';
 import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
 import {
@@ -84,8 +84,10 @@ function miceAround(w, grid, i, R = 16) {
 // donde oye ratones para él también (unos 8 por cada búho que caza en esa zona, contándose a él); si no, sigue buscando.
 const OWL_MICE = 8;
 function owlSpot(grid, rng, near, me = null) {
-  let best = -1, bs = OWL_MICE - 0.01;
-  for (let k = 0; k < 6; k++) {
+  // Donde ningún otro búho ulula en toda la isla, le alcanza con oír unos pocos ratones: no los reparte con nadie.
+  const alone = !(grid.critters ?? []).some(c => c !== me && c.k === 'owl' && !c.gone && !c.young);
+  let best = -1, bs = (alone ? 2 : OWL_MICE) - 0.01;
+  for (let k = 0; k < (alone ? 18 : 6); k++) {
     const h = freeHome(grid, rng, 'owl', near && k < 4 ? near : null);
     if (h < 0) continue;
     let owls = 1;
@@ -355,7 +357,7 @@ function raptorDay(grid, rng, list, tick, env, cs, kind) {
     let n = Math.max(1, Math.min(R.max, 1 + (food > 0.65 ? 1 : 0) + (food > 0.85 && rng() < 0.5 ? 1 : 0)));
     if (kind === 'owl') {                                                // el búho pone según cómo le viene yendo de caza a la pareja (como la lechuza de verdad):
       const got = (f.caught ?? 0) + (f.mate.caught ?? 0);                // si casi no encuentran ratones, ponen uno o ninguno
-      n = Math.min(n, got < 0.7 ? 0 : got < 1.2 ? 1 : got < 1.8 ? 2 : 3);   // (una pareja que come lo justo caza unos 0,7 por noche)
+      n = Math.min(n, got < 1.3 ? 0 : got < 2.2 ? 1 : got < 3.2 ? 2 : 3);   // (una pareja que come lo justo caza unos 0,7 por noche)
     }
     if (!n) { news ??= 'Una pareja de búhos no puso huevos este año: casi no encuentran ratones para cazar'; continue; }
     f.eggs = { n, at: tick, home: f.home };

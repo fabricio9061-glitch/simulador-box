@@ -9,7 +9,7 @@
 // · A la serpiente no le escapan: la rodean con la cola parada y le bufan hasta que se va.
 // · A la mañana salen a la puerta y se paran a tomar sol de frente, con la panza oscura al calor.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { isSnake } from '../data/snake-kinds.js?v=490';
+import { isSnake } from '../data/snake-kinds.js?v=491';
 import { floatText, burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { hash } from '../core/rng.js';
@@ -25,7 +25,7 @@ import { findPath } from './pathfinding.js';
 import { tileOf, threatNear } from './senses.js';
 import { mindOf, dangerAt, remember, bestMemory } from './mind.js';
 import { memoOf, count } from './ethology.js';
-import { lodgerScores, lodgingIn } from './lodgers.js?v=490';
+import { lodgerScores, lodgingIn } from './lodgers.js?v=491';
 
 export const isMeerkat = (w, e) => w.get(e, 'Species')?.id === 'meerkat';
 const grown = (w, e) => lifeStage(w, e) !== 'young';
@@ -130,7 +130,7 @@ export const GRUB = {
       }
     }
     if (!best) return;
-    job.spot = best; job.ok = goTo(ctx, e, best[0], best[1], { maxNodes: 500 }); job.label = job.trip ? 'Se va a buscar un lugar con más comida' : kat ? 'Camina oliendo la tierra' : 'Anda con la nariz pegada al suelo'; job.trip = false;
+    job.spot = best; job.ok = goTo(ctx, e, best[0], best[1], { maxNodes: 500 }); job.label = job.trip ? b.mv?.rove ? 'Va a otro grupo a buscar pareja' : 'Se va a buscar un lugar con más comida' : kat ? 'Camina oliendo la tierra' : 'Anda con la nariz pegada al suelo'; job.trip = false;
     job.long = kat ? (smellIsoca(grid, best[0] + 0.5, best[1] + 0.5, 1.3, tick) ? 34 + rng() * 26 : 12 + rng() * 10) : 50 + rng() * 40;   // si ahí no huele a nada, prueba con unas pocas paladas y sigue
     job.nose = 0;
   },

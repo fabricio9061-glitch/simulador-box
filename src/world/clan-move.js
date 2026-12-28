@@ -3,8 +3,10 @@
 // Acá lo decide ella (ai/moving.js), sintiendo su hambre y la de los suyos. Los demás eligen: el sociable y el que tiene hambre la siguen; el que
 // está bien comido o cuidando crías se puede quedar, y si después le falta comida se irá por su cuenta.
 // Donde vuelven a comer bien se quedan: en una madriguera vacía, si hay una cerca, o empezando otra entre todos.
-import { hourOf } from '../core/calendar.js?v=490';
+import { hourOf } from '../core/calendar.js?v=491';
+import { TICKS_PER_DAY } from '../core/time.js';
 import { leads, gang } from '../ai/meerkats.js';
+import { kin } from '../ai/herd.js';
 import { mindOf, dangerAt } from '../ai/mind.js';
 import { tallyMove } from '../ai/moving.js';
 import { findPath } from '../ai/pathfinding.js';
@@ -63,6 +65,23 @@ export function callClan(w, grid, rng, e, tick) {
     if (!go) { tallyMove(grid, 'suricataSeQueda'); continue; }
     b.mv = { ...b.mv, ...brain(w, e).mv, with: e }; b.lean = 0; b.settled2 = null; tallyMove(grid, 'suricataVaConElGrupo');
   }
+}
+// El macho grande que en su grupo no tiene con quién criar (son todas su madre, sus hermanas o sus hijas) sale a recorrer otros grupos, de mañana
+// y bien comido; la hembra que quedó sin ningún macho ajeno, también, pero le cuesta más. Así hacen los de verdad: los machos dejan su grupo por
+// su cuenta para buscar pareja en otro (Kalahari Meerkat Project). Devuelve true si salió.
+export function rove(w, grid, rng, e, tick) {
+  const b = brain(w, e), sx = w.get(e, 'Sex')?.sex, h = hourOf(tick);
+  if (!inClan(w, e) || b.mv || lifeStage(w, e) !== 'adult' || h < 7.4 || h > 12 || (w.get(e, 'Needs')?.hunger ?? 1) < 0.5 || tick - (b.roveAt ?? -1e9) < TICKS_PER_DAY || rng() > (sx === 'M' ? 0.12 : 0.04)) return false;
+  const match = o => o !== e && inClan(w, o) && w.get(o, 'Sex')?.sex !== sx && lifeStage(w, o) === 'adult' && !kin(w, e, o);
+  b.roveAt = tick;
+  if (gang(w, e).some(match)) return false;                              // en casa ya tiene con quién
+  const p = w.get(e, 'Position'), x = Math.floor(p.x), y = Math.floor(p.y);
+  const L = lived(w, grid, b.warren, tick).filter(o => residents(w, o.id, tick).home.some(match)).sort((u, v) => Math.hypot(u.x - x, u.y - y) - Math.hypot(v.x - x, v.y - y));
+  for (const o of L) if (findPath(grid, x, y, o.x, o.y, { maxNodes: 9000 })) {
+    b.mv = { a: Math.round(Math.atan2(o.y - p.y, o.x - p.x) * 100) / 100, at: tick, x: Math.round(p.x), y: Math.round(p.y), goal: [o.x, o.y], rove: 1 };
+    b.lean = 0; b.settled2 = null; tallyMove(grid, 'suricataBuscaPareja'); return true;
+  }
+  return false;
 }
 // La que sigue: a quién, o null si anda sola o la que guiaba murió.
 export function guideOf(w, b) {

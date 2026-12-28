@@ -30,6 +30,7 @@ export const SPECIES = {
     name: 'Gallina', names: { M: 'Gallo', F: 'Gallina', youngM: 'Pollito', youngF: 'Pollita' }, diet: 'grass', walk: 0.03, run: 0.08, scale: 0.5,
     thirstDays: 2, hungerDays: 2, energyDays: 0.35, napAt: 0.3, alert: 0.5, shelter: 'bush', herd: true, roosts: true, maxHp: 12, maxAgeDays: 60, adultDays: 8, tameable: true, product: 'egg', eggs: true,
     nocturnal: false, sight: 6, meat: 4, fears: ['snake'],   // a la víbora la cuida (por los pollitos y los huevos)
+    trail: 30,         // el gallo canta y las gallinas lo oyen de lejos: así se encuentran las que quedaron solas
     berries: true,     // como la gallina silvestre de verdad: semillas, bichos y los frutos que caen de las matas
     gestationDays: 1, restAfterBirth: 1, litter: [1, 3], clutch: [4, 8], twinChance: 0, hatchDays: 3,   // clutch: la silvestre junta varios huevos y los empolla
     colors: ['#f4f1ea', '#c8783a', '#8a5634'], spot: '#d23a3a',
@@ -38,7 +39,7 @@ export const SPECIES = {
     name: 'Conejo', names: { M: 'Conejo', F: 'Coneja', youngM: 'Conejito', youngF: 'Conejita' }, diet: 'grass', walk: 0.04, run: 0.13, scale: 0.5,
     thirstDays: 3, hungerDays: 2, energyDays: 0.35, napAt: 0.3, alert: 0.55, shelter: 'bush', burrow: true, crops: true, maxHp: 20, maxAgeDays: 50, adultDays: 7,
     nocturnal: false, sight: 7, meat: 8,
-    gestationDays: 3, restAfterBirth: 0.4, litter: [3, 6], twinChance: 0,   // la coneja vuelve a quedar preñada enseguida (descansa 0,4 de una preñez)
+    gestationDays: 3, restAfterBirth: 0.4, litter: [3, 6], twinChance: 0, trail: 30,   // se encuentran por el olor (trail); la coneja vuelve a quedar preñada enseguida (descansa 0,4 de una preñez)
     breedFed: 0.42, urge: 0.6, mateRest: 0.15, greenWater: 0.6,   // como el ratón: cría aunque no esté lleno, el macho busca a la hembra con ganas (y a las horas puede de nuevo) y casi toda el agua la saca del pasto
     colors: ['#b59a7a', '#9a8a78', '#e8e2d6'], spot: '#6e5a48',
   },
@@ -76,7 +77,7 @@ export const SPECIES = {
     name: 'Jabalí', names: { M: 'Jabalí', F: 'Jabalí hembra', youngM: 'Jabalí bebé', youngF: 'Jabalí bebé' }, diet: 'grass', walk: 0.04, run: 0.11, scale: 0.8, berries: true, omni: true, eatsEggs: true, crops: true,
     thirstDays: 3, hungerDays: 2.5, energyDays: 0.5, napAt: 0.3, alert: 0.6, shelter: 'forest', deep: true, herd: true, guards: 10, maxHp: 90, maxAgeDays: 110, adultDays: 16,
     nocturnal: true, sight: 8, meat: 50, wallows: true,   // ve bien de noche, que es cuando más anda (ai/temper.js: nightClock); no transpira: con calor se revuelca en el barro
-    gestationDays: 10, restAfterBirth: 1, litter: [2, 3], twinChance: 0,
+    gestationDays: 10, restAfterBirth: 1, litter: [2, 3], twinChance: 0, condNeeded: 0.55,   // la que viene flaca no entra en celo
     colors: ['#5a4434', '#6b5240', '#4a382a'], spot: '#c9a878',
   },
   // Cerdo: el jabalí domesticado. Come de todo (pasto, raíces, bayas, bellotas, huevos), hoza la tierra y se revuelca en el
@@ -85,7 +86,7 @@ export const SPECIES = {
     name: 'Cerdo', names: { M: 'Cerdo', F: 'Cerda', youngM: 'Lechón', youngF: 'Lechona' }, diet: 'grass', walk: 0.035, run: 0.09, scale: 0.8, berries: true, eatsEggs: true, omni: true, tameable: true, product: 'meat',
     thirstDays: 2, hungerDays: 2, energyDays: 0.45, napAt: 0.35, alert: 0.4, shelter: 'tree', herd: true, guards: 6, maxHp: 80, maxAgeDays: 110, adultDays: 16,
     nocturnal: false, sight: 6, meat: 55, wallows: true,
-    gestationDays: 8, restAfterBirth: 1, litter: [3, 7], twinChance: 0,   // la cerda que vive suelta tiene de 4 a 6 lechones por camada (a veces más)
+    gestationDays: 8, restAfterBirth: 1, litter: [3, 7], twinChance: 0, condNeeded: 0.62,   // la cerda que vive suelta tiene de 4 a 6 lechones por camada (a veces más)
     colors: ['#f0b4a4', '#e8a898', '#d8a088'], spot: '#5a4038',
   },
   // Ratón de campo: come pasto, semillas y el trigo de los campos; cría mucho y rápido. Lo cazan el zorro, la serpiente y el búho.
@@ -95,7 +96,7 @@ export const SPECIES = {
     berries: true,     // como el ratón de campo de verdad: semillas, frutos de los arbustos y bichos (grillos, orugas)
     nocturnal: true, sight: 6, meat: 1,
     gestationDays: 1.5, restAfterBirth: 0.3, litter: [3, 5], twinChance: 0,
-    mateSeasons: [0, 1, 2],   // descansan de criar un cuarto del año, como los de verdad: sin eso llenan la isla
+    mateSeasons: [0, 1, 2], offFed: 0.75,   // en el último cuarto del año solo cría la que viene muy bien comida; las demás descansan de criar un cuarto del año, como los de verdad: sin eso llenan la isla
     breedFed: 0.4, urge: 0.65, mateRest: 0.15, greenWater: 0.8,   // los ratones comen de a poco y crían igual (el macho, a las horas puede de nuevo); el agua la sacan de las semillas tiernas y del rocío
     colors: ['#8a7460', '#9a8270', '#6e5a48', '#a89078'], spot: '#e8dccb',
   },
