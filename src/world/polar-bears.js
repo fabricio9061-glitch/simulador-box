@@ -7,7 +7,7 @@
 import { tagAlong } from '../ai/tag-along.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mothering, pupStep, cradle, expect, nurseryText } from './nursery.js';
-import { PD, YEAR } from '../core/calendar.js?v=556';
+import { PD, YEAR } from '../core/calendar.js?v=557';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
@@ -61,6 +61,7 @@ export function polarStep(w, grid, rng, o, tick, env) {
   }
   if ((o.s === 'walk' || o.s === 'rest') && !o.trip && mothering(grid, rng, o, tick, WALK, SWIM, () => bear(grid, rng, o, tick))) return;
   if (o.s === 'eat') {
+    if (o.grip > tick) { const f = o.meal != null ? meatAt(w, o.meal) : null, y = f ? o.y + Math.max(-0.05, Math.min(0.05, f.y + 0.17 - o.y)) : o.y; if (canStep(grid, o.x, y)) o.y = y; return; }   // la aprieta con las manos y los dientes hasta que deja de moverse
     const c = o.meal != null ? w.get(o.meal, 'Carcass') : null;
     if (c && !mouthTo(o, meatAt(w, o.meal), 0.03, (x, y) => canStep(grid, x, y))) return;
     if (c && o.t % 12 === 0) biteC(o, c, 0.2);
@@ -121,7 +122,7 @@ function think(w, grid, rng, o, tick, env, idle) {
 function hunting(w, grid, rng, o, tick, env) {
   const p = o.prey, c = p?.c;
   if (!c || c.gone || --o.t <= 0) { if (c && !c.gone && o.s === 'pounce') learnHunt(o, p.kind, false); quit(o); return; }
-  const d = gap(c, o);
+  const d = o.near = gap(c, o);
   if (o.s === 'stalk') {
     if (d > 26 || (c.k === 'seal' && !sealAshore(c) && d > 3) || (c.k === 'penguin' && seaAt(grid, c.x, c.y))) { quit(o); return; }   // se tiró al agua
     if (d < 2.6) { o.s = 'pounce'; o.t = 45; return; }
@@ -136,6 +137,8 @@ function hunting(w, grid, rng, o, tick, env) {
     const id = c.k, mf = mealFrac('polar', id, c.sz ?? 1);
     if (seaAt(grid, c.x, c.y)) { burst(c.x, c.y, 'splash'); if (!seaAt(grid, o.x, o.y)) { c.x = o.x + 0.3 * (o.face ?? 1); c.y = o.y; } }   // la saca del agua de un tirón
     die(c, 'oso polar'); burst(o.x, o.y, 'dust'); ate(o, id, true, mf); learnHunt(o, p.kind, true); (grid.polarKills ??= {})[p.kind] = (grid.polarKills[p.kind] ?? 0) + 1;
+    if (Math.abs(c.x - o.x) > 0.02) o.face = c.x > o.x ? 1 : -1;
+    o.grip = tick + (id === 'penguin' ? 18 : 40);
     if (id === 'penguin') { fed(o, mf); o.meal = null; o.s = 'eat'; o.t = 220; } else { o.s = 'took'; o.t = 40; }
     return;
   }

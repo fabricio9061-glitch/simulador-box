@@ -17,7 +17,7 @@ import { ONLY_YOUNG } from '../data/prey-age.js';
 import { lifeStage } from '../entities/spawn.js';
 import { preyIn } from '../data/foodweb.js';
 import { taste, ate, mealFrac } from '../ai/diet.js';
-import { PD, YEAR } from '../core/calendar.js?v=556';
+import { PD, YEAR } from '../core/calendar.js?v=557';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
@@ -37,7 +37,9 @@ import { learnHunt, huntSkill } from '../ai/learning.js';
 import { fightBack, shunned, fearCost, passedBy } from '../ai/fight.js';
 import { blockedFrom } from '../ai/spoils.js';
 import { remember } from '../ai/mind.js';
-import { contest, rivalOf, bond } from '../ai/relations.js';
+import { rivalOf, bond } from '../ai/relations.js';
+import { FEET } from './solid.js';
+import { startDuel, duelStep } from './jaguar-duel.js?v=557';
 import { scentTrail, nextScent, NOSE } from '../ai/smell.js';
 import { claim, myKill, biteC, cover, killText } from '../ai/larder.js';
 
@@ -261,6 +263,7 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
     else if (pupStep(grid, o, m, tick)) return;
     else { cubStep(grid, rng, o, m, tick); return; }
   }
+  if (o.clash && duelStep(w, grid, rng, o, tick, (win, lose) => partWays(win, lose, tick))) return;   // midiéndose con otro macho (jaguar-duel.js)
   if (climbing(o)) {                                                     // trepando o bajando, agarrado al tronco (cat-climb.js)
     const hunt = UP[o.prey?.kind] ? o.prey.c : null;
     if (hunt && o.s === 'climb' && (hunt.gone || hunt.s !== 'sleep')) { o.prey = null; if (o.cp === 'go' || o.cp === 'set') letGo(o), o.s = 'walk', o.t = 0; else startDown(grid, o); return; }   // el mono se despertó y se fue
@@ -278,6 +281,7 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
   switch (o.s) {
     case 'eat': {                                                        // come de a bocados hasta llenarse
       const c = o.meal != null ? w?.get(o.meal, 'Carcass') : null;
+      if (o.grip > tick) return;   // no la suelta: aprieta hasta que deja de moverse
       if (c && !o.dragged && o.ate !== 'person' && o.ate !== 'carrion' && hideKill(w, grid, rng, o, c)) return;   // primero la arrastra a un lugar tapado
       if (c && o.z < 0.3 && !mouthTo(o, meatAt(w, o.meal), 0.03, (x, y) => grid.terrainPassable(Math.floor(x), Math.floor(y)))) return;   // el hocico en la presa
       if (c && o.t % 12 === 0) biteC(o, c, 0.15);
@@ -329,6 +333,11 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
         move3(o, pos[0], pos[1], 0, p.kind === 'carrion' ? 0.04 : 0.016);                              // se acerca agachado, despacio
         return;
       }
+      o.near = UP[p.kind] ? null : d;                                    // a cuánto está: el dibujo salta cuando llega (render/jaguar-acts.js)
+      if (o.near != null) {                                              // le cae con las manos y la boca encima, no con todo el cuerpo
+        const s = o.x <= pos[0] ? -1 : 1, x = pos[0] + s * 0.32, y = pos[1] + (p.c ? 0.02 : FEET + 0.02);
+        if (grid.terrainPassable(Math.floor(x), Math.floor(y))) { pos[0] = x; pos[1] = y; o.near = Math.hypot(x - o.x, y - o.y); o.face = -s; }
+      }
       if (!move3(o, pos[0], pos[1], pos[2], UP[p.kind] ? 0.06 : 0.1)) {
         if (--o.t > 0) return;
         o.prey = null; o.s = 'walk'; o.t = 60; o.tx = o.x; o.ty = o.y; if (o.z > 0.3) startDown(grid, o);   // no lo alcanzó
@@ -369,7 +378,7 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
         else { const h = w.get(p.e, 'Health'); h.hp = 0; h.cause = 'jaguar'; o.meal = p.e; o.s = 'eat'; o.t = 600; o.dragged = false; }
         (grid.jagKills ??= {})[p.kind] = (grid.jagKills[p.kind] ?? 0) + 1;
         const prey = asSpecies(p.kind), mf = mealFrac('jaguar', prey, p.c?.sz ?? 1);
-        if (!UP[p.kind]) o.z = 0; if (p.c) fed(o, mf); o.ate = p.kind; ate(o, prey, true, mf);   // lo chico se lo come entero; lo grande, de a bocados (y lo que sobra lo guarda)
+        if (!UP[p.kind]) { o.z = 0; o.grip = tick + 40; } if (p.c) fed(o, mf); o.ate = p.kind; ate(o, prey, true, mf);   // lo chico se lo come entero; lo grande, de a bocados (y lo que sobra lo guarda)
         say(grid, 'jaguar', tick, 900, o.x, o.y - 1.2, `¡El jaguar cazó ${NAME[p.kind]}!`, '#ffd890');
         learnHunt(o, p.kind, true);
       } else {                                                           // se le escapó
@@ -435,20 +444,22 @@ function rivals(grid, rng, o, tick, env) {
   for (const r of env.near(o, 6)) {
     if (r === o || r.k !== 'jaguar' || r.gone || r.sex !== 'M' || r.young || (r.z ?? 0) > 0.2 || r.s === 'eat' || r.s === 'rest') continue;
     const known = rivalOf(o, r, tick);
-    let win, lose;
-    if (known) [win, lose] = known.won ? [o, r] : [r, o];
-    else {
-      [win, lose] = contest(o, r, tick, rng);
-      burst((o.x + r.x) / 2, (o.y + r.y) / 2, 'dust');
-      say(grid, 'jfight', tick, TICKS_PER_DAY * 3, win.x, win.y - 1, '¡Dos jaguares machos se pelean por la zona!');
+    if (!known) {
+      if (r.clash || r.s !== 'walk' || r.cp || !lineDry(grid, o.x, o.y, r.x, r.y)) continue;
+      startDuel(o, r, tick); o.fightAt = r.fightAt = tick;
+      say(grid, 'jfight', tick, TICKS_PER_DAY * 3, o.x, o.y - 1.6, '¡Dos jaguares machos se pelean por la zona!');
+      return true;
     }
-    o.fightAt = r.fightAt = tick;
-    const a = Math.atan2(lose.y - win.y, lose.x - win.x);
-    lose.hx = win.hx + Math.cos(a) * 45; lose.hy = win.hy + Math.sin(a) * 45; lose.prey = null; lose.s = 'walk'; lose.t = 0;
-    lose.tx = lose.x + Math.cos(a) * 8; lose.ty = lose.y + Math.sin(a) * 8;
+    const [win, lose] = known.won ? [o, r] : [r, o];
+    o.fightAt = r.fightAt = tick; partWays(win, lose, tick);
     return lose === o;
   }
   return false;
+}
+function partWays(win, lose, tick) {                                      // el que perdió se muda lejos
+  const a = Math.atan2(lose.y - win.y, lose.x - win.x);
+  lose.hx = win.hx + Math.cos(a) * 45; lose.hy = win.hy + Math.sin(a) * 45; lose.prey = null; lose.s = 'walk'; lose.t = 200; win.t = 0;
+  lose.tx = lose.x + Math.cos(a) * 8; lose.ty = lose.y + Math.sin(a) * 8;
 }
 
 const bear = (grid, rng, f, tick) => labor(f, tick, rng() < 0.4 ? 2 : 1);
@@ -497,7 +508,7 @@ export function initJaguars(grid, rng, list, tick, env, cs) {
 export function jaguarInfo(grid, c) {
   const kin = nurseryText(c, grid.tickNow ?? 0);
   if (c.young) return `<strong>Cachorro de jaguar</strong>${kin ?? (c.mom ? 'siguiendo a su madre' : 'solo')} · Aprende a cazar mirando a su madre; cuando cumple casi un año se va a buscar su propia zona`;
-  const doing = { rake: c.t > 150 ? 'yendo a un árbol a dejar su marca' : 'rasguñando un árbol: marca su zona', rest: 'descansando estirado en una rama', climb: c.cp === 'go' ? 'yendo a un árbol para trepar' : 'trepando a un árbol, abrazado al tronco', down: 'bajando del árbol de cola, agarrado al tronco', walk: 'recorriendo su zona, en silencio', stalk: '¡acechando una presa, agachado!', pounce: '¡saltando sobre la presa!', eat: 'comiendo lo que cazó' }[c.s] ?? 'en el bosque';
+  const doing = { rake: c.t > 150 ? 'yendo a un árbol a dejar su marca' : 'rasguñando un árbol: marca su zona', rest: 'descansando estirado en una rama', climb: c.cp === 'go' ? 'yendo a un árbol para trepar' : 'trepando a un árbol, abrazado al tronco', down: 'bajando del árbol de cola, agarrado al tronco', walk: c.clash ? c.clash.stage === 'fight' ? 'peleando con otro macho por la zona' : 'gruñéndole a otro macho que entró en su zona' : 'recorriendo su zona, en silencio', stalk: '¡acechando una presa, agachado!', pounce: '¡saltando sobre la presa!', eat: 'comiendo lo que cazó' }[c.s] ?? 'en el bosque';
   const ATE = { monkey: 'un mono', sleeping: 'un mono', sloth: 'un perezoso', hanging: 'un perezoso', parrot: 'un loro', toucan: 'un tucán', turtle: 'una tortuga', tortoise: 'una tortuga de tierra', deer: 'un ciervo', boar: 'un jabalí', pig: 'un cerdo', cerdoli: 'un cerdolí', rabbit: 'un conejo', carrion: 'los restos de un animal muerto' };
   const w = grid._w, own = w ? killText(w, c, c.x, c.y, grid.tickNow ?? 0, c.sex === 'F') : '';
   const back = c.s === 'stalk' && c.prey?.own ? 'volviendo a comer de su presa escondida' : c.s === 'drag' ? 'arrastrando la presa hasta lo tupido del monte, para que no la vean los buitres' : null;

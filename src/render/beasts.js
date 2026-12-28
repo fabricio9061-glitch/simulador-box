@@ -2,20 +2,20 @@
 // cerdo y oso. Cada uno con sus medidas, su andar, sus posturas, su cabeza y su color (el de sus genes), y lo que hace en
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
-import { birthPose } from './birth-art.js?v=556';
+import { birthPose } from './birth-art.js?v=557';
 import { tickNow } from '../ai/mind.js';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=556';
-import { isSnake } from '../data/snake-kinds.js?v=556';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=556';
-import { motion, recall, bake, now, blink, clamp } from './rig-kit.js?v=556';
-import { holdPose, posed } from './pose.js?v=556';
-import { babyScaled, chickPal } from './young.js?v=556';
-import { activity } from './rig.js?v=556';
-import { snakeCanvas } from './snake-body.js?v=556';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=557';
+import { isSnake } from '../data/snake-kinds.js?v=557';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=557';
+import { motion, recall, bake, now, blink, clamp } from './rig-kit.js?v=557';
+import { holdPose, posed } from './pose.js?v=557';
+import { babyScaled, chickPal } from './young.js?v=557';
+import { activity } from './rig.js?v=557';
+import { snakeCanvas } from './snake-body.js?v=557';
 import { SPECIES } from '../data/species.js';
-import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=556';
-import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=556';
-import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=556';
+import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=557';
+import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=557';
+import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=557';
 
 const CREAM = '#f1ead8';
 const pal = (base, o = {}) => ({ base, back: shade(base, 0.76), belly: mix(base, CREAM, 0.45), far: shade(base, 0.74), near: mix(base, CREAM, 0.12),
@@ -576,7 +576,7 @@ B.chicken = { W: 32, H: 30, biped: true, hipX: -2.5, shX: 3, hipH: 8.2, shH: 8.8
   },
   pal: c => ({ base: c, back: shade(c, 0.88), belly: mix(c, '#fff4e0', 0.2), hackleC: mix(c, '#f0b850', 0.55), far: '#b87c2a', near: '#e8b23a', paw: '#e8b23a', farPaw: '#b87c2a', muzzle: '#f0b840', wing: shade(c, 0.9), wing2: shade(c, 0.66), dark: shade(c, 0.5), rim: shade(c, 0.45) }) };
 
-for (const [sp, T] of Object.entries({ wolf: { ...W_TAIL, low: W_TAIL.stalk }, bear: BE_TAIL, elephant: E_TAIL, cow: C_TAIL, sheep: S_TAIL, goat: G_TAIL, deer: D_TAIL, moose: MO_TAIL, boar: BO_TAIL, pig: P_TAIL, cerdoli: CE_TAIL })) B[sp].pose = { ...B[sp].pose, ...fightPoses(sp, T) };   // las de pelea y de caza (fight-acts.js)
+for (const [sp, T] of Object.entries({ wolf: { ...W_TAIL, low: W_TAIL.stalk }, bear: BE_TAIL, polar: BE_TAIL, elephant: E_TAIL, cow: C_TAIL, sheep: S_TAIL, goat: G_TAIL, deer: D_TAIL, moose: MO_TAIL, boar: BO_TAIL, pig: P_TAIL, cerdoli: CE_TAIL })) B[sp].pose = { ...B[sp].pose, ...fightPoses(sp, T) };   // las de pelea y de caza (fight-acts.js)
 
 // manchas grandes al azar (vaca) y pintas chicas (cierva, cervato)
 function rng(q) { let r = Math.floor(q * 1e6) || 7; return () => (r = (r * 16807) % 2147483647) / 2147483647; }

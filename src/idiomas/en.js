@@ -6059,6 +6059,8 @@ export default {
   'yendo a un árbol para trepar': 'going to a tree to climb',
   'trepando a un árbol, abrazado al tronco': 'climbing a tree, hugging the trunk',
   'bajando del árbol de cola, agarrado al tronco': 'coming down the tree tail first, gripping the trunk',
+  'peleando con otro macho por la zona': 'fighting another male over its area',
+  'gruñéndole a otro macho que entró en su zona': 'growling at another male that came into its area',
   'recorriendo su zona, en silencio': 'roaming its area, in silence',
   '¡acechando una presa, agachado!': 'stalking prey, crouched!',
   '¡saltando sobre la presa!': 'leaping on its prey!',
