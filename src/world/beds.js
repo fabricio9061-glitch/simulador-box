@@ -6,7 +6,7 @@ const memoOf = b => (b.eth ??= {});                                       // el 
 
 export const BED_DAYS = { ape: 2.5, sow: 7 };                             // cuánto tardan las ramas y el pasto en deshacerse del todo
 const LAIR = { crab: 0.6, scorpion: 0.6, hedgehog: 0.7 };                 // a qué altura de su casilla está la puerta
-const laid = (grid, c) => (c.k === 'hedgehog' && c.mom ? null : c.k === 'scorpion' ? c.home ?? (c.dug > 0.1 ? c.site : null) : c.home);
+const laid = (grid, c) => (c.k === 'hedgehog' && c.mom ? null : c.k === 'scorpion' ? c.home ?? (c.dug > 0.1 ? c.site : null) : c.ruin ? null : c.home);
 // { kind, o, x, y, key }: o es el nido (gorila, chancha) o el dueño (los demás); x, y, el medio; key, su dibujo en diggings.js.
 function lairOf(grid, c) {
   const i = !c.gone && LAIR[c.k] ? laid(grid, c) : null; if (i == null) return null;
