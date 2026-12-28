@@ -15,14 +15,14 @@ export function drawSides(ctx, w, grid, cam, vw, vh, alpha) {
     const c = f.c, q = c ? [c.rx ?? c.x, c.ry ?? c.y] : bodyNow(w, f.e, alpha); if (!q || (c ? c.aloft : w.get(f.e, 'Mover')?.aloft)) continue;
     const x = cam.x + q[0] * t, y = cam.y + (q[1] + (c ? 0 : FEET)) * t; if (x < -60 || y < -60 || x > vw + 60 || y > vh + 60) continue;
     owns(c ? 'critter' : 'e', c ?? f.e);
-    const rx = Math.max(0.2, f.a * 0.95) * t, ry = Math.max(0.09, f.b * 0.8) * t; ctx.fillStyle = SIDES[f.side].color;
-    ctx.globalAlpha = f.flee ? 0.12 : 0.32; pxOval(ctx, x, y, rx, ry, P); ctx.globalAlpha = f.flee ? 0.35 : 0.95; pxOval(ctx, x, y, rx, ry, P, false);
+    const swim = f.how === 'swim', rx = Math.max(0.2, f.a * (swim ? 0.8 : 0.95)) * t, ry = Math.max(0.09, swim ? f.a * 0.62 : f.b * 0.8) * t; ctx.fillStyle = SIDES[f.side].color;   // el que nada apunta para cualquier lado: el redondel lo encierra
+    ctx.globalAlpha = f.flee ? 0.12 : swim ? 0.16 : 0.32; pxOval(ctx, x, y, rx, ry, P); ctx.globalAlpha = f.flee ? 0.35 : 0.95; pxOval(ctx, x, y, rx, ry, P, false);
   }
   owns(null); ctx.globalAlpha = 1;
 }
 
 // El nombre que le puso quien juega, arriba de la cabeza, con el color de su bando o de su reino. HEAD: a cuántas casillas de su punto le llega la cabeza.
-const HEAD = { spear: 0.85, sword: 0.78, elephant: 1.1, moose: 0.8, polar: 0.75, bear: 0.62, gorilla: 0.62, penguin: 0.55, jaguar: 0.55, deer: 0.52, lion: 0.48, monkey: 0.45, caiman: 0.4, seal: 0.4, anteater: 0.48, sloth: 0.41, cow: 0.36, cobra: 0.3, boar: 0.28, wolf: 0.28, crab: 0.24, chameleon: 0.24, hedgehog: 0.24, scorpion: 0.24 };
+const HEAD = { spear: 0.85, sword: 0.78, elephant: 1.1, moose: 0.8, whale: 0.9, orca: 0.7, shark: 0.45, eagle: 0.45, vulture: 0.45, heron: 0.55, owl: 0.4, parrot: 0.4, polar: 0.75, bear: 0.62, gorilla: 0.62, penguin: 0.55, jaguar: 0.55, deer: 0.52, lion: 0.48, monkey: 0.45, caiman: 0.4, seal: 0.4, anteater: 0.48, sloth: 0.41, cow: 0.36, cobra: 0.3, boar: 0.28, wolf: 0.28, crab: 0.24, chameleon: 0.24, hedgehog: 0.24, scorpion: 0.24 };
 const FONT = '600 12px Inter, system-ui, sans-serif', HIGH = 18, wide = new Map();
 const SPOTS = [[0, 0], [-1, 0], [1, 0], [0, 1], [-1, 1], [1, 1], [0, 2]];     // si se pisa con otro, prueba un poco al costado y después más arriba
 // Los que se ven en la pantalla con nombre puesto: en una pelea, los que pelean; en el mundo, la gente a la que quien juega le cambió el nombre.
@@ -34,6 +34,7 @@ export function namesNow(w, grid, cam, vw, vh, alpha, colorOf) {
   if (grid.arena) for (const f of grid.arena.list) {
     if (!f.name || f.dead) continue;
     const c = f.c, q = c ? [c.rx ?? c.x, c.ry ?? c.y] : bodyNow(w, f.e, alpha);
+    if (q && c?.rz && f.how === 'fly') q[1] -= c.rz;
     if (q) add({ e: f.e, c, name: f.name, dim: f.flee || f.gone, color: SIDES[f.side].color }, q, HEAD[f.unit] ?? (f.arm ? 0.7 : 0.24));
   } else for (const e of w.query('Person', 'Health')) {
     const P = w.get(e, 'Person'); if (!P.own || indoors(w, grid, e)) continue;
