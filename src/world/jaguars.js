@@ -17,7 +17,7 @@ import { ONLY_YOUNG } from '../data/prey-age.js';
 import { lifeStage } from '../entities/spawn.js';
 import { preyIn } from '../data/foodweb.js';
 import { taste, ate, mealFrac } from '../ai/diet.js';
-import { PD, YEAR } from '../core/calendar.js?v=526';
+import { PD, YEAR } from '../core/calendar.js?v=528';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
@@ -41,8 +41,8 @@ import { scentTrail, nextScent, NOSE } from '../ai/smell.js';
 import { claim, myKill, biteC, cover, killText } from '../ai/larder.js';
 
 const DAY = TICKS_PER_DAY;
-const ODDS = { dog: 0.3, cat: 0.25, ratel: 0.12, otter: 0.3, aardvark: 0.35, elephant: 0.1, anteater: 0.35, caiman: 0.3, fox: 0.35, person: 0.3, monkey: 0.3, sleeping: 0.2, sloth: 0.55, hanging: 0.35, parrot: 0.25, toucan: 0.25, turtle: 0.6, tortoise: 0.3, deer: 0.3, boar: 0.25, pig: 0.4, cerdoli: 0.3, rabbit: 0.5 };
-const NAME = { dog: 'un perro', cat: 'un gato', ratel: 'un tejón de la miel', otter: 'una nutria', aardvark: 'un cerdo hormiguero', monkey: 'un mono', sleeping: 'un mono dormido en un árbol', sloth: 'un perezoso que había bajado del árbol', hanging: 'un perezoso colgado de un árbol', parrot: 'un loro', toucan: 'un tucán', turtle: 'una tortuga marina en la playa', tortoise: 'una tortuga de tierra: le quebró el caparazón con los dientes', deer: 'un ciervo', elephant: 'una cría de elefante', boar: 'un jabalí', pig: 'un cerdo', cerdoli: 'un cerdolí', rabbit: 'un conejo', carrion: 'carroña', person: 'a una persona', anteater: 'un oso hormiguero', caiman: 'un cocodrilo en la orilla', fox: 'un zorro' };
+const ODDS = { gorilla: 0.12, dog: 0.3, cat: 0.25, ratel: 0.12, otter: 0.3, aardvark: 0.35, elephant: 0.1, anteater: 0.35, caiman: 0.3, fox: 0.35, person: 0.3, monkey: 0.3, sleeping: 0.2, sloth: 0.55, hanging: 0.35, parrot: 0.25, toucan: 0.25, turtle: 0.6, tortoise: 0.3, deer: 0.3, boar: 0.25, pig: 0.4, cerdoli: 0.3, rabbit: 0.5 };
+const NAME = { gorilla: 'una cría de gorila', dog: 'un perro', cat: 'un gato', ratel: 'un tejón de la miel', otter: 'una nutria', aardvark: 'un cerdo hormiguero', monkey: 'un mono', sleeping: 'un mono dormido en un árbol', sloth: 'un perezoso que había bajado del árbol', hanging: 'un perezoso colgado de un árbol', parrot: 'un loro', toucan: 'un tucán', turtle: 'una tortuga marina en la playa', tortoise: 'una tortuga de tierra: le quebró el caparazón con los dientes', deer: 'un ciervo', elephant: 'una cría de elefante', boar: 'un jabalí', pig: 'un cerdo', cerdoli: 'un cerdolí', rabbit: 'un conejo', carrion: 'carroña', person: 'a una persona', anteater: 'un oso hormiguero', caiman: 'un cocodrilo en la orilla', fox: 'un zorro' };
 const ECS_PREY = new Set(preyIn('jaguar', Object.keys(SPECIES)).filter(b => b !== 'human'));   // de la cadena alimentaria (foodweb.js)
 
 function move3(c, tx, ty, tz, v) {
