@@ -97,7 +97,7 @@ function makeHome(grid, rng, o) {
 
 // ---- comer ----
 function sniff(grid, o, tick) {
-  const vf = o.vf ?? 1; if (vf > 0.94) return null;
+  const vf = o.vf ?? 1; if (vf > 0.85) return null;                       // lleno no caza: lo que no le entra lo desperdiciaría
   const r = 2.4 + (1 - vf) * 3.2; let best = null, bd = r;
   for (const b of grid.bugs ?? []) {
     if (!BITE[b.k] || b.gone || (b.z ?? 0) > 0.12 || b.net != null || b.s === 'wing' || b.s === 'fly' || b === o.lost) continue;
@@ -146,7 +146,7 @@ function seize(w, grid, rng, o, b, tick) {
 
 // ---- pareja y crías ----
 const season = tick => phaseOf(tick) <= 1;
-const ready = (o, env) => !o.young && !o.mom && o.bredYear !== env.year && (o.vf ?? 0) > 0.45 && !breedBlockC(o);
+const ready = (o, env) => !o.young && !o.mom && o.bredYear !== env.year && (o.vf ?? 0) > 0.45 && (o.cond ?? o.vf ?? 0) > 0.55 && !breedBlockC(o);   // cond: cómo viene comiendo hace un par de días
 const willing = (f, env, tick) => f.sex === 'F' && ready(f, env) && f.preg == null && !f.kids && tick > (f.noT ?? 0);
 function findBride(grid, o, env, tick) {
   if (!season(tick)) return null; let best = null, bd = 55;
@@ -167,7 +167,7 @@ function court(grid, rng, o, env, tick) {
   halt(f, 60); const p = spot(grid, rng, o, o.x, o.y, 7); if (!p || !goTo(grid, o, p[0], p[1], 'on')) halt(o, 40);   // y cada uno por su lado
 }
 function giveBirth(grid, rng, f, tick) {
-  const n = clamp(2 + Math.floor(rng() * 3 + (f.vf ?? 0.5)), 2, 5), par = [f, f.mate && !f.mate.gone ? f.mate : null].map(p => (p?.mi ? { e: p.e, mi: p.mi, gen: p.gen ?? 0 } : null)).filter(Boolean); f.preg = null; f.kids = n;
+  const n = clamp(1 + Math.floor(((f.cond ?? f.vf ?? 0.6) - 0.4) * 5 + rng() * 2.4), 1, 5), par = [f, f.mate && !f.mate.gone ? f.mate : null].map(p => (p?.mi ? { e: p.e, mi: p.mi, gen: p.gen ?? 0 } : null)).filter(Boolean); f.preg = null; f.kids = n;
   for (let k = 0; k < n; k++) grid.critters.push(newHedgehog(rng() < 0.5 ? 'M' : 'F', f.x + (k - (n - 1) / 2) * 0.16, f.y + 0.06, rng, { sz: 0.28, young: true, mom: f, born: tick, vf: 0.8, s: 'pup', slot: k, ...(par.length ? { par: [par[0], par[1] ?? par[0]] } : {}) }));
   tallyMove(grid, 'erizoNace');
 }
@@ -199,6 +199,7 @@ export function hedgehogStep(w, grid, rng, o, tick, env) {
   if (o.mom && pupStep(grid, rng, o, tick, env)) return;
   const beat = (tick + Math.floor(o.ph * 100)) % 100;
   if (beat === 0) {
+    o.cond = Math.round(((o.cond ?? o.vf ?? 0.8) + ((o.vf ?? 0.8) - (o.cond ?? o.vf ?? 0.8)) * 0.014) * 1000) / 1000;
     if (o.home != null && !roomy(grid, o.home)) { o.home = null; if (o.s === 'den') halt(o, 1); }
     if (!goingHome(o)) {
       if (o.mv) { if ((o.vf ?? 1) > 0.65) { settle(o, tick); o.home = null; } else if (tick - o.mv.at > 5 * DAY) o.mv = null; }
