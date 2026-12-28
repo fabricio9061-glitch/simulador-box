@@ -1,10 +1,10 @@
 // La pantalla de «Pelea» (Mundo nuevo): los bandos (de dos a seis), a quién sumar, dónde y cómo pelean. Dibuja y guarda lo elegido; la pelea la arma main.js.
-import { SIDES, PLACES, PEOPLE, MOST, ALL, canFight } from '../world/arena.js?v=583';
-import { SEAGOING } from '../world/arena-free.js?v=583';
-import { TOOLS, ROLES } from './tools.js?v=583';
-import { unitName, ownName } from './arena-hud.js?v=583';
-import { PEN } from './card.js?v=583';
-import { NAME, tidyName } from '../world/own-name.js?v=583';
+import { SIDES, PLACES, PEOPLE, MOST, ALL, canFight } from '../world/arena.js?v=584';
+import { SEAGOING } from '../world/arena-free.js?v=584';
+import { TOOLS, ROLES } from './tools.js?v=584';
+import { unitName, ownName } from './arena-hud.js?v=584';
+import { PEN } from './card.js?v=584';
+import { NAME, tidyName } from '../world/own-name.js?v=584';
 
 const KEEP = 'simuladorbox.pelea', HAS = new Set([...PEOPLE.map(p => p.id), ...TOOLS.filter(canFight).map(t => t.spawn ?? t.bug)]);
 const STAR = HAS.has('gorilla') ? ['100 hombres contra un gorila', [['man', 100]], [['gorilla', 1]]] : ['100 hombres contra un oso', [['man', 100]], [['bear', 1]]];
@@ -47,7 +47,7 @@ export function arenaScreen(ui, bits) {
         <div class="aready">${READY.map(([l], i) => `<button data-ar="ready" data-i="${i}">${l}</button>`).join('')}<button data-ar="luck">Al azar</button></div>
         <div class="asides${on().length > 2 ? ' many' : ''}">${on().map(side).join('')}${on().length < SIDES.length ? '<button class="anew" data-ar="new"><b>+</b> Agregar otro bando</button>' : ''}</div>
         ${all() >= ALL ? `<p class="mnote">Ya son ${ALL} entre todos, lo máximo. Para sumar más, sacá de otro bando</p>` : ''}
-        <div class="aset"><div class="mfield"><span>Dónde</span>${bits.seg('ar.place', S.place, PLACES)}${S.place === 'sea' ? '<small class="anote">Mar hondo: los de tierra nadan como pueden, pegan más flojo y el arco no sirve</small>' : wet(S.sides) ? '<small class="anote">En tierra, la orca, el tiburón y la ballena quedan varados y casi no se pueden mover</small>' : ''}</div>
+        <div class="aset"><div class="mfield"><span>Dónde</span><div class="aplaces" role="group" aria-label="Dónde">${PLACES.map(([v, l, c]) => `<button data-set="ar.place" data-val="${v}" aria-pressed="${v === S.place}"><i style="background:${c}"></i>${l}</button>`).join('')}</div>${S.place === 'sea' ? '<small class="anote">Mar hondo: los de tierra nadan como pueden, pegan más flojo y el arco no sirve</small>' : wet(S.sides) ? '<small class="anote">En tierra, la orca, el tiburón y la ballena quedan varados y casi no se pueden mover</small>' : ''}</div>
         <div class="mfield"><span>Hasta cuándo</span>${bits.seg('ar.mode', S.mode, [['end', 'Hasta el final'], ['own', 'Cada uno decide']])}<small class="anote">${S.mode === 'own' ? 'El que se asusta puede escaparse, descansar y volver, y cada rival decide si lo busca. Sigue mientras queden vivos dos bandos' : 'Nadie se escapa ni se rinde: pelean hasta que quede un solo bando vivo'}</small></div></div>
         <div class="aroster" style="--c:${SIDES[to].color}"><div class="aim"><p>Tocá a quién sumar al bando</p>${on().map(s => `<button data-ar="aim" data-s="${s}" aria-pressed="${to === s}" style="--c:${SIDES[s].color};--k:${SIDES[s].ink}">${SIDES[s].name}</button>`).join('')}</div>${units().map(g => `<div><h4>${g.label}</h4><div class="aunits">${g.ids.map(id => `<button data-unit="${id}"><img src="${ui.img(id, to)}" alt=""><span>${unitName(id)}</span></button>`).join('')}</div></div>`).join('')}</div></div>`,
       `<button class="mbtn main" data-go="fight"${ready() ? '' : ' disabled'}><b>¡A pelear!</b></button>`, 'new arena');
