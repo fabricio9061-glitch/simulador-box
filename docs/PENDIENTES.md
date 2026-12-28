@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v520 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v521 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -27,7 +27,7 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 - **Preguntarle al dueño** si el «???» de la captura de la palmera era por el círculo azul.
 - **Partidas largas con pueblos grandes (v520).** Cuatro pueblos y 64 personas al empezar, de 20 a 39 días en 2026, 11 y 777 con `herramientas/medir-reinos.mjs`, sin errores del juego. Salieron solas: guerras por comida y por animales, alarmas, saqueos, paces, alianzas, el permiso del que gana para sacar en la tierra del vencido, minas y murallas de madera. En la 2026 un pueblo de 23 cerró la suya y la empezó a pasar a piedra, pero dándole trigo a mano: con hambre todos salen a juntar comida.
   - **Sin ver:** una rebelión o un pueblo que se vacíe solos (se provocaron), un pueblo con muralla cerrada atacado, varios años seguidos y un celular de verdad.
-  - **Va lento:** esa partida de la 2026, al día 32, tarda unos 46 ms por paso en la nube (la 11 al día 36, 22), igual con la v517. Hay que ver qué pesa.
+  - **Va lento:** esa partida de la 2026, al día 32, tardaba unos 46 ms por paso en la nube (la 11 al día 36, 22). La v521 la baja un 17 % (de 38 a 32 en la misma medición) y el mundo sigue idéntico: comparado con `herramientas/igual.cjs` en esa partida y en 2026, 11 y 777. Hay 305 ratones y 267 conejos: la mente de los animales es lo que más pesa (15 ms, repartidos entre muchas funciones) y después las criaturas chicas (9,5). Para seguir: `PARTIDA=ruta.json node herramientas/perfil-mundo.cjs . 2026 500` abre una partida guardada (en el juego: «Descargar una copia»).
   - **Lo que sigue flojo:** cerca de la mitad de los pueblos vive al día, sin reserva, y ese pueblo no junta para murallas ni talleres. En la 777, las plagas (ratones, conejos, saltamontes, orugas) arruinan de 5 a 28 casillas de trigo por día, y los leones y osos encierran a la gente. Va con el equilibrio de especies. Los guerreros mueren más que el resto, casi siempre peleando con animales o por heridas infectadas.
 - **El fuego sube (v511), lo que no se probó:** un celular de verdad, una compu con placa y un incendio que empiece solo en una partida larga. Se probó con pueblos armados y prendidos a mano en 2026, 11 y 777 (con contagio, guardando y abriendo), de día, de noche y con rayo; y en 2026 y 11, que los vecinos arreglen el campamento tiznado. El fuego activo no se guarda, como antes: al abrir la partida queda lo tiznado. Que el rayo empiece por arriba lo decidimos nosotros.
 - **Leones que pelean y cazan (v502), lo que no se probó:** un celular de verdad; un duelo y una cacería que pasen solos en una partida larga vistos de cerca (se filmaron escenas armadas con `herramientas/filmar/`); el macho que va por una cría ajena (`OustCub`), que usa el mismo manotazo. El jaguar, el oso y el lobo siguen con las poses comunes: si al dueño le gustan estas, `job.move` y `lion-acts.js` sirven de modelo.

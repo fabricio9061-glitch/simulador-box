@@ -8,13 +8,14 @@ import { lifeStage } from '../entities/spawn.js';
 import { floatText } from '../core/fx.js';
 import { B, isWood } from './biomes.js';
 import { HARDY, coldAt } from './frost.js';
-import { feltOf } from './body-heat.js?v=520';
+import { feltOf } from './body-heat.js?v=521';
 import { NORTHERN } from './habitat.js';
 import { MOLTS, molt } from './winter-coat.js';
 import { hotNow } from './climate.js';
 import { kindred } from '../data/cerdoli.js';
 import { foreign } from '../ai/pride.js';
 import { TEMPER, provoke, soloWish } from '../ai/temper.js';
+import { rollOf } from '../core/roll.js';
 
 // Especies que viven en grupo: les hace falta la compañía de los suyos. Los lobos, de su manada.
 export const social = sp => !!(sp.herd || sp.pack);
@@ -190,9 +191,11 @@ export function rivalNear(w, e, tick) {
 export function playmateNear(w, e) {
   const id = w.get(e, 'Species').id, p = w.get(e, 'Position');
   let best = null, bd = 7;
-  for (const o of w.query('Species', 'Position', 'Health', 'Age')) {
-    if (o === e || !kindred(w.get(o, 'Species').id, id) || lifeStage(w, o) !== 'young' || w.get(o, 'Brain')?.asleep) continue;
-    const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
+  const all = rollOf(w, `kin ${id}`, k => kindred(k, id));
+  for (let i = 0; i < all.length; i += 2) {
+    const o = all[i], q = all[i + 1];
+    if (o === e || !w.has(o, 'Health') || !w.has(o, 'Age') || lifeStage(w, o) !== 'young' || w.get(o, 'Brain')?.asleep) continue;
+    const d = Math.hypot(q.x - p.x, q.y - p.y);
     if (d < bd) { bd = d; best = o; }
   }
   return best;
