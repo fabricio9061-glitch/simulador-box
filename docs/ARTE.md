@@ -135,6 +135,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 - **El desierto** (`desertAt` en `ground.js`): arena con dunas de lomo claro y caída en sombra, pedregal y barro partido, en siete tonos sacados del color del bioma. No cuaja la nieve, tampoco en el oasis (`warmAt`).
 - **El cactus gigante** (`drawSaguaro`) es un cilindro con costillas y espinas salteadas, apenas más claras que el verde: en filas parejas y blancas parecían una trama. Se arruga cuando hace días que no llueve y no se mueve con el viento. La flor de la punta va suelta; una franja blanca corrida se leía como nieve.
+- **Cactus quemados** (v486): mientras arde pasa a verde tostado (`TOASTED`) y se ennegrece desde el pie; después queda en gris ceniza (`CINDER`) con manchas tostadas arriba y brasas las primeras horas. Es más claro que la corteza quemada de los árboles a propósito: con ese negro se perdía sobre el suelo quemado. Caído asoman las varas de madera claras. El nopal y la biznaga usan `SOOT` y `SINGED` en `herbs.js`.
 
 ![El desierto](img/desierto.jpg)
 
@@ -207,7 +208,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 ![Fichas con todas las secciones abiertas, v342](img/fichas-secciones.png)
 
-- **Medallas de los logros** (`ui/medals.js`, v280): 48x48, aro redondeado de bronce, plata u oro con seis tonos, y adentro un cielo de tres franjas, una lomita y los sprites del juego. Las que pasan en una tierra (nieve, sabana, desierto, selva, mar) llevan los colores de esa tierra (`LAND`, v398). Las de abajo del mar van en `deep`: agua y arena (v466). Sin ganar, la misma medalla en los verdes grises del panel.
+- **Medallas de los logros** (`ui/medals.js`, v280): 48x48, aro redondeado de bronce, plata u oro con seis tonos, y adentro un cielo de tres franjas, una lomita y los sprites del juego. Las que pasan en una tierra (nieve, sabana, desierto, selva, mar) llevan los colores de esa tierra (`LAND`, v398). **Un logro del grupo «Cada tierra» necesita su renglón en `LAND`.** Las de abajo del mar van en `deep`: agua y arena (v466). Sin ganar, la misma medalla en los verdes grises del panel.
 
 - **Mapa de «Mundo nuevo»** (`ui/island-map.js`, v470): se pinta por punto y no por casilla. Un punto es 1 píxel de pantalla (2 en pantallas de mucha densidad), así que el lienzo se hace a la medida del cuadro. La costa sale de la altura interpolada, los biomas van con el borde torcido, seis tonos por suelo con la luz arriba a la izquierda, y cada bosque con sus copas. Un bioma nuevo que nazca con la isla necesita su color en `SOIL` y, si tiene árboles, su renglón en `TREES`.
 - **Dibujos de «Cómo empieza»** (`ui/start-pics.js`, v470): 52x42 al doble, armados con los sprites del juego a la mitad.
@@ -321,6 +322,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 ![El mar helado](img/mar-helado.jpg)
 
 - **La isla de hielo** (`render/ice-isle.js`, v410): los mismos colores que los icebergs (`SNOW`, `WALL`, `DEEP`), a 32 puntos por casilla, pintada entera una sola vez. Nieve con ondas de viento, grietas finas y charcos celestes; pared azul de 15 puntos hacia el sur; en el borde norte, picos de varias agujas con la cara del sol blanca y la otra celeste. Alrededor, pocas placas y pegadas a ella: lo grande es la isla.
+- **Lava sobre el hielo** (`POOL` en `render/lava.js`, v483): no lleva el borde chamuscado del suelo sino agua derretida, en tres tonos de `WALL`, del más oscuro junto a la lava al más claro.
 - **Hielo rajado** (`b.crk` en `render/icebergs.js`, v401): grietas torcidas que cruzan la tapa, del azul más oscuro de la pared con un canto celeste al lado. Al romperse saltan astillas blancas y celestes (`ice` en `core/fx.js`).
 
 - **El pelaje de invierno** (`hue` en `render/beasts.js`, v380): blanco apenas frío con sombras gris azuladas y borde gris, para que se despegue de la nieve. Cambia por partes: patas, hocico, orejas, flancos y al final el lomo, con manchas blancas a medio mudar.

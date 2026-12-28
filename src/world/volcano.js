@@ -6,10 +6,13 @@
 import { covered } from './drawn-room.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
-import { FIRST_LAND } from './biomes.js';
+import { B, FIRST_LAND } from './biomes.js';
+import { isleTile } from './ice-isle.js';
+import { meltIsle, ICE_COOL, SINK } from './ice-break.js?v=486';
 import { FARM } from './farm.js';
 import { BUILD } from './build.js';
 import { ignite, fuelAt, fireNear, structures } from './fire.js';
+import { isCactus } from './trees.js';
 import { ORE, ORE_HITS } from './ores.js';
 import { findPath } from '../ai/pathfinding.js';
 import { burst } from '../core/fx.js';
@@ -194,6 +197,7 @@ export function addVolcano(grid, map, sea, x, y) {
   grid.volcanoes.push(v); map.volcanoes = grid.volcanoes;
   clearCone(grid, x, y);                                                    // lo que había en el cono queda enterrado
   markCones(grid);
+  if (map.painted) for (let i = 0; i < grid.cone.length; i++) if (grid.cone[i] && map.painted[i] === B.iceisle) map.painted[i] = B.frost;   // en la isla de hielo la roca del volcán atraviesa el hielo
   return v;
 }
 export function nearestVolcano(grid, x, y, r = 30) {
@@ -221,12 +225,14 @@ function structureMap(w, grid) {
 }
 const obstacle = (w, e) => { const st = w.get(e, 'Structure'); return OBSTACLE.has(st.kind) || st.hall; };
 
+const IN_LAVA = 120;                                                    // ticks que aguanta de pie un cactus en la lava
 // La lava entra en una casilla: arrasa con lo que hay.
 function engulf(w, grid, i, tick, sAt, news) {
-  if (grid.tree[i]) { grid.tree[i] = 0; grid.treeVersion++; }
+  const torch = grid.fire && grid.tree[i] && isCactus(grid, i);          // el cactus gigante arde de pie en la lava y después se hunde (consume, fire.js)
+  if (torch) { if (!grid.fire[i]) ignite(grid, i, tick); grid.fire[i] = Math.min(grid.fire[i], IN_LAVA); }
+  else if (grid.tree[i]) { grid.tree[i] = 0; grid.treeVersion++; }
   if (grid.treeCutUntil[i]) { grid.treeCutUntil[i] = 0; if (grid.snag) grid.snag[i] = 0; }
-  grid.cleared[i] = 1; grid.planted[i] = 0;
-  if (grid.fire?.[i]) grid.fire[i] = 0;
+  if (!torch) { grid.cleared[i] = 1; grid.planted[i] = 0; if (grid.fire?.[i]) grid.fire[i] = 0; }
   grid.grass[i] = 0;
   if (grid.flower?.[i]) { grid.flower[i] = 0; if (grid.nectar) grid.nectar[i] = 0; }
   if (grid.bush[i]) { grid.bush[i] = 0; grid.berries[i] = 0; const k = grid.bushList.indexOf(i); if (k >= 0) grid.bushList.splice(k, 1); }
@@ -247,7 +253,7 @@ function engulf(w, grid, i, tick, sAt, news) {
 function solidify(grid, i, rng, rain) {
   const quench = grid.quench[i];
   grid.lava[i] = 0; grid.lavaHeat[i] = 0; grid.quench[i] = 0; grid.lavaVX[i] = grid.lavaVY[i] = 0;
-  grid.basalt[i] = BASALT_DAYS;
+  grid.basalt[i] = BASALT_DAYS; grid.lavaRock = true;
   const r = rng();
   const kind = quench || (rain && r < 0.1) || r < 0.04 ? ORE.OBSIDIAN : r < 0.16 ? ORE.ROCK : 0;
   if (kind && !grid.ore[i] && !covered(grid, i)) {                        // nunca encima del dibujo de un edificio
@@ -326,6 +332,7 @@ export function volcanoSystem(grid, rng, tick, w = null) {
       if (nx < 0 || ny < 0 || nx >= W || ny >= grid.h) continue;
       if (crater && Math.cos(Math.atan2(dy, dx) - (crater.breach ?? 0)) < 0.5) continue;   // del cráter sale solo por la brecha
       const j = ny * W + nx;
+      if (grid.map.peak?.[j]) continue;                                      // los picos de la isla de hielo: los rodea
       if (isWater(grid, j)) {                                                // agua: la lava se templa de golpe
         if (!grid.quench[i]) { grid.quench[i] = 1; burst(nx + 0.5, ny + 0.5, 'steam'); res.steam = (res.steam ?? 0) + 1; }
         continue;
@@ -351,9 +358,17 @@ export function volcanoSystem(grid, rng, tick, w = null) {
   }
   // Enfriamiento, y lo que la lava prende fuego al lado.
   const next = [];
-  let obsidian = 0, fuelMap = null;
+  let obsidian = 0, fuelMap = null; const sunk = [];
   for (const i of new Set(grid.lavaList)) {
-    lavaHeat[i] = Math.max(0, lavaHeat[i] - STEP * (rain ? 2 : 1));
+    if (grid.map.bio[i] < FIRST_LAND && !(grid.lakeId?.[i] >= 0 && !grid.lakes?.[grid.lakeId[i]]?.sea)) { lava[i] = lavaHeat[i] = grid.quench[i] = 0; vx[i] = vy[i] = 0; continue; }   // ahí abajo ya hay mar: se hundió
+    const ice = isleTile(grid.map, i);
+    lavaHeat[i] = Math.max(0, lavaHeat[i] - STEP * (ice ? ICE_COOL : rain ? 2 : 1));
+    if (ice) {                                                          // sobre el hielo no se hace roca: lo derrite y se hunde
+      if (rng() < 0.07) burst(i % W + 0.5, ((i / W) | 0) + 0.4, 'steam');
+      if (lavaHeat[i] && lava[i] > 0.02) { next.push(i); continue; }
+      if (tick % SINK) { lava[i] = Math.max(lava[i], 0.03); next.push(i); continue; }   // ya negra, espera a abrirse junto con las de al lado
+      lava[i] = 0; grid.quench[i] = 0; vx[i] = vy[i] = 0; sunk.push(i); continue;
+    }
     if (!lavaHeat[i] || lava[i] <= 0.02) { if (solidify(grid, i, rng, rain)) obsidian++; continue; }
     next.push(i);
     if (rng() < 0.25) {
@@ -362,6 +377,7 @@ export function volcanoSystem(grid, rng, tick, w = null) {
     }
   }
   grid.lavaList = next;
+  if (sunk.length) { meltIsle(grid, sunk, tick); res.land = true; grid.lavaSunk = true; }
   grid.volcVersion = (grid.volcVersion ?? 0) + 1;                       // el dibujo de la roca y la ceniza se rehace
   if (w) burnBeings(w, grid);
   lavaBurns(w, grid, tick);                                             // las criaturas chicas, los insectos y los cuerpos
@@ -371,11 +387,12 @@ export function volcanoSystem(grid, rng, tick, w = null) {
   if (news.destroyed) res.destroyed = true;
   if (!grid.lavaList.length && grid.lavaWas) {
     res.cooled = true;
-    res.news.push(`La lava ya se enfrió: quedó roca volcánica${grid.lavaCrops ? ` y se perdieron ${grid.lavaCrops} ${grid.lavaCrops > 1 ? 'campos sembrados' : 'campo sembrado'}` : ''}${grid.obsidianCount ? '. Donde la lava se templó brilla la obsidiana' : ''}`);
-    grid.lavaCrops = 0;
+    if (grid.lavaSunk) res.news.push('La lava derritió el hielo y se hundió: quedó un agujero de mar');
+    if (grid.lavaRock || !grid.lavaSunk) res.news.push(`La lava ya se enfrió: quedó roca volcánica${grid.lavaCrops ? ` y se perdieron ${grid.lavaCrops} ${grid.lavaCrops > 1 ? 'campos sembrados' : 'campo sembrado'}` : ''}${grid.obsidianCount ? '. Donde la lava se templó brilla la obsidiana' : ''}`);
+    grid.lavaCrops = 0; grid.lavaSunk = grid.lavaRock = false;
   }
   grid.lavaWas = grid.lavaList.length > 0;
-  return res.news.length || res.destroyed || res.cooled || res.obsidian ? res : null;
+  return res.news.length || res.destroyed || res.cooled || res.obsidian || res.land ? res : null;
 }
 
 // Una vez por día: la ceniza se va (la lluvia la lava antes) y deja la tierra fértil; la roca se cubre de vida muy despacio.

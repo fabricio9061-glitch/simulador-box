@@ -2,15 +2,18 @@
 // Es un río con cuerpo: el medio corre rápido y va casi amarillo, hacia los lados se enfría en rojo y queda un borde de roca.
 // Encima flotan placas de costra que la corriente arrastra; al frenarse se juntan hasta taparla y solo brillan las grietas,
 // que se apagan de a poco. El lago del cráter es parte de la misma masa y rebalsa por la brecha.
-import { TILE } from './terrain-render.js?v=485';
+import { TILE } from './terrain-render.js?v=486';
 import { LAVA_COOL } from '../world/volcano.js';
 import { bayer } from './noise.js';
-import { noiseAt, plateAt } from './lava-texture.js?v=485';
-import { pit, coneSeed, glow } from './volcano.js?v=485';
+import { noiseAt, plateAt } from './lava-texture.js?v=486';
+import { isleTile } from '../world/ice-isle.js';
+import { isleBoxes } from './ice-isle.js?v=486';
+import { pit, coneSeed, glow } from './volcano.js?v=486';
 
 const TX = 8;
 const RAMP = [[58, 26, 26], [104, 28, 20], [156, 38, 18], [204, 62, 18], [236, 100, 22], [252, 144, 34], [255, 188, 62], [255, 224, 118]];
 const CRUST = [[38, 32, 37], [54, 45, 49], [74, 62, 64], [98, 84, 82]];
+const POOL = [[63, 124, 172], [111, 176, 214], [185, 225, 241]];           // el agua derretida, de la lava hacia afuera (los tonos de WALL en icebergs.js)
 const EVERY = 90, PERIOD = 2.4, REACH = 19;       // cada cuánto se repinta (ms); la corriente se dibuja en dos pasadas que se turnan
 
 let cv = null, box = null, at = 0, of = null, dist = null;
@@ -87,6 +90,10 @@ function paint(grid, now, view) {
     const far = dist[s];
     if (!far) {                                   // al lado de la colada el suelo queda chamuscado
       const e = dist[s + 4];
+      if (e < 0 && isleTile(grid.map, (Y / TX | 0) * GW + (X / TX | 0))) {      // sobre el hielo no hay suelo que se queme: la bordea el agua derretida
+        const m = e + 0.3 + (noiseAt(X * 0.8 + 21, Y * 0.8) - 0.5) * 0.16; if (m < 0) continue;
+        const q = POOL[m > 0.2 ? 0 : m > 0.07 ? 1 : 2]; d[o] = q[0]; d[o + 1] = q[1]; d[o + 2] = q[2]; d[o + 3] = 255; continue;
+      }
       if (e < 0 && e > -0.16 + dd * 0.1) { d[o] = 34; d[o + 1] = 22; d[o + 2] = 22; d[o + 3] = 120; }
       continue;
     }
@@ -145,4 +152,14 @@ export function drawLava(ctx, grid, cam, now, vw, vh, dark = 0) {
   ctx.imageSmoothingEnabled = false;
   const [bx, by, w, h] = box;
   ctx.drawImage(cv, 0, 0, w * TX, h * TX, cam.x + bx * t, cam.y + by * t, w * t, h * t);
+}
+// La isla de hielo se pinta entera en un lienzo que va después de la lava (critters.js) y la tapaba: acá se vuelve a poner la lava arriba, solo ahí.
+export function drawLavaOnIce(ctx, grid, cam) {
+  if (!box || of !== grid || !grid.lavaList?.length) return;
+  const t = TILE * cam.z, [bx, by, w, h] = box;
+  ctx.imageSmoothingEnabled = false;
+  for (const I of isleBoxes()) {
+    const x0 = Math.max(bx, I.x0), y0 = Math.max(by, I.y0), x1 = Math.min(bx + w, I.x0 + I.w), y1 = Math.min(by + h, I.y0 + I.h); if (x1 <= x0 || y1 <= y0) continue;
+    ctx.drawImage(cv, (x0 - bx) * TX, (y0 - by) * TX, (x1 - x0) * TX, (y1 - y0) * TX, cam.x + x0 * t, cam.y + y0 * t, (x1 - x0) * t, (y1 - y0) * t);
+  }
 }
