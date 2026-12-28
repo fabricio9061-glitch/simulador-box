@@ -19,7 +19,7 @@ import { allVillages, factionOf } from '../../world/kingdoms.js';
 import { seaRoute } from '../../world/fishing.js';
 import { settle } from '../../world/umiak.js?v=539';
 import { bundle, count } from '../../world/market.js';
-import { atWarWith, closeDeal, HOLD, loadFor, log, poor, storeOf } from '../../world/trade.js';
+import { atWarWith, closeDeal, HOLD, loadFor, log, poor, storeOf } from '../../world/trade.js?v=539';
 
 const MEALS = { fish: 0.35, meat: 0.45, bread: 0.4, wheat: 0.12, berries: 0.1, egg: 0.2, milk: 0.2, honey: 0.25, fat: 0.25, ...GOOD_FOODS };
 const KEEPS = ['walnut', 'baobab', 'date', 'bread', 'coconut', 'apple', 'orange', 'fat', 'honey', 'meat', 'fish', 'berries', 'wheat'];   // para el camino, primero lo que más aguanta
@@ -59,6 +59,8 @@ const pull = (w, e) => skill(w, e, 'trade') * 0.2 + ({ tirano: 0.08, generoso: -
 
 const sail = (ctx, T, to) => { const { w, grid } = ctx, bt = w.get(T.sea.ship, 'Boat'), q = w.get(T.sea.ship, 'Position'), at = [Math.floor(q.x), Math.floor(q.y)]; bt.path = at[0] === to[0] && at[1] === to[1] ? [] : seaRoute(grid, at, to, bt.kind) ?? []; return bt.path.length > 0 || (at[0] === to[0] && at[1] === to[1]); };
 
+const footOf = (w, bt) => (w.has(bt.dock, 'Position') ? tileOf(w.get(bt.dock, 'Position')) : bt.home);   // el muelle; si se lo llevó algo, el lugar donde amarraba
+
 export const TRADE_JOBS = {
   Caravan: {
     label: 'Preparando el fardo',
@@ -69,7 +71,7 @@ export const TRADE_JOBS = {
       const v = townOf(ctx, T.from) ?? ctx.village, u = townOf(ctx, T.to), bt = T.sea && w.has(T.sea.ship, 'Boat') ? w.get(T.sea.ship, 'Boat') : null, name = u ? factionOf(u).name : 'el otro pueblo', to = u && storeOf(w, u) && w.has(u.storage, 'Position') ? tileOf(w.get(u.storage, 'Position')) : null;
       if (!v || v.storage == null || !w.has(v.storage, 'Position')) { this.drop(ctx, e); return false; }
       const home = tileOf(w.get(v.storage, 'Position')), swim = aboard(w, e);
-      if (T.sea && !bt) { br.canoe = null; if (T.phase === 'load' || T.phase === 'dock' || T.phase === 'back') T.sea = null; else { T.sea = null; T.phase = 'back'; } }   // el barco ya no está: a pie, si se puede
+      if (T.sea && !bt) this.wreck(ctx, e, v);
       if (!to && !['back', 'return', 'sailback'].includes(T.phase)) T.phase = swim ? 'sailback' : T.phase === 'load' || T.phase === 'dock' || !T.sea ? 'back' : 'return';   // el pueblo ya no existe
       if (T.phase === 'sail' && !swim) T.phase = 'dock'; if (T.phase === 'sailback' && !swim) T.phase = 'return';
       if (bt) { bt.crew = e; job.boat = T.sea.ship; }
@@ -77,7 +79,7 @@ export const TRADE_JOBS = {
       const has = bundle(T.bag), brings = count(T.got) ? bundle(T.got) : has;
       switch (T.phase) {
         case 'load': job.label = `Armando un fardo para comerciar con ${name}`; return goTo(ctx, e, home);
-        case 'dock': job.label = `Llevando ${has} al barco`; return goTo(ctx, e, bt.kind === 'umiak' ? bt.land : tileOf(w.get(bt.dock, 'Position')), { adjacent: bt.kind === 'umiak' });
+        case 'dock': job.label = `Llevando ${has} al barco`; return goTo(ctx, e, bt.kind === 'umiak' ? bt.land : footOf(w, bt), { adjacent: bt.kind === 'umiak' });
         case 'sail': job.label = `Navegando hacia ${name} con ${has}`; return sail(ctx, T, T.sea.water);
         case 'visit': job.label = `Yendo a comerciar a ${name} con ${has}`; return goTo(ctx, e, to);
         case 'deal': job.label = `Mostrando lo que trajo a ${name}`; return gap(w.get(e, 'Position'), w.get(u.storage, 'Position')) < 3.2 || goTo(ctx, e, to);
@@ -85,6 +87,14 @@ export const TRADE_JOBS = {
         case 'sailback': job.label = `Navegando de vuelta a casa con ${brings}`; return sail(ctx, T, bt.home);
         default: T.phase = job.phase = 'back'; job.label = `Volviendo a casa con ${brings}`; return goTo(ctx, e, home);
       }
+    },
+    // El barco ya no está. Si iba a bordo, se hunde con la carga y él nada hasta la orilla; si estaba en tierra, sigue a pie, si se puede.
+    wreck(ctx, e, v) {
+      const { w, tick, rng } = ctx, br = w.get(e, 'Brain'), T = br.trade, p = w.get(e, 'Position'), m = w.get(e, 'Mover'), sunk = br.canoe != null; br.canoe = null;
+      if (T.phase !== 'load' && T.phase !== 'dock') T.phase = 'back'; T.sea = null;
+      if (!sunk) return;
+      const load = count(T.got) ? T.got : T.bag, lost = count(load) ? `, con todo lo que llevaba: ${bundle(load)}` : ''; T.bag = {}; T.got = {}; T.food = {}; m.path.length = 0; if (!m.aloft) { m.swim = 1; burst(p.x, p.y, 'splash', rng); }
+      log(v, tick, `${nameOf(w, e)} perdió el barco en el mar${lost}`);
     },
     next(ctx, e, job, phase) { ctx.w.get(e, 'Brain').trade.phase = phase; job.ok = this.go(ctx, e, job); return job.ok ? 'RUNNING' : this.stuck(ctx, e); },
     // No hay camino: prueba de nuevo más tarde. A la tercera se vuelve, y si tampoco puede volver, se queda con lo que lleva encima.
@@ -141,11 +151,11 @@ export const TRADE_JOBS = {
       if (T.phase === 'sail' || T.phase === 'sailback') {
         m.path.length = 0; m.vx = m.vy = 0; p.dir = 'side'; p.x = q.x; p.y = q.y - 0.15; if (n.warm != null) n.warm = Math.min(1, n.warm + 0.0006);
         if (bt.path.length) return 'RUNNING';
-        const back = T.phase === 'sailback', land = back ? (skin ? bt.land : tileOf(w.get(bt.dock, 'Position'))) : T.sea.land;
+        const back = T.phase === 'sailback', land = back ? (skin ? bt.land : footOf(w, bt)) : T.sea.land;
         const off = () => {
           br.canoe = null; if (skin) { settle(w, T.sea.ship, land); bt.at = back ? null : land; bt.atSea = back ? null : T.sea.water; if (back) bt.out = null; }
           else if (back) { bt.out = null; q.x = bt.home[0] + 0.5; q.y = bt.home[1] + 0.5; }
-          const s = step1(grid, land, back ? bt.home : T.sea.water); p.x = s[0] + 0.5; p.y = s[1] + 0.5; burst(p.x, p.y, 'splash', rng); return this.next(ctx, e, job, back ? 'back' : 'visit');
+          const s = step1(grid, land, back ? bt.home : T.sea.water); p.x = s[0] + 0.5; p.y = s[1] + 0.5; burst(p.x, p.y, 'splash', rng); if (!grid.passable(...s)) m.swim = 1; return this.next(ctx, e, job, back ? 'back' : 'visit');
         };
         if (!skin) return off();
         job.label = 'Subiendo el bote a la orilla'; job.shove = { a: back ? bt.home : T.sea.water, b: land, left: 45, in: true, then: off }; return 'RUNNING';

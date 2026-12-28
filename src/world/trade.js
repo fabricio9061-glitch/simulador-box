@@ -13,14 +13,14 @@ import { findPath } from '../ai/pathfinding.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
 import { capitalOf, sameRealm } from './realm.js?v=539';
-import { PARTNERS, relation } from './diplomacy.js';
+import { relation } from './diplomacy.js';
 import { nameOf } from './family.js';
 import { skill } from './skills.js';
 import { BOATS, berthAt, dockWater, seaMask, seaRoute } from './fishing.js';
 import { boatOf, seaworthy, riderOf } from './umiak.js?v=539';
-import { bargain, bundle, count, pack, spare, townView, VALUE } from './market.js';
+import { bargain, bundle, count, pack, PARTNERS, spare, townView, VALUE } from './market.js';
 
-export const HOLD = 16;                                                    // lo que entra en el barco (lo que se lleva a pie es lo que carga cada uno: 8, o 16 con cesta)
+export const LOAD = 8, HOLD = 16;                                                    // lo que entra en el barco (lo que se lleva a pie es lo que carga cada uno: 8, o 16 con cesta)
 const TPD = TICKS_PER_DAY, WALK = 0.045, STALE = 8 * TPD;                  // lo que se vio hace más que esto ya no sirve de mucho
 const id = v => v.id ?? 0;
 export const storeOf = (w, v) => (v?.storage != null ? w.get(v.storage, 'Inventory') : null);
@@ -117,7 +117,7 @@ function plan(w, grid, root, towns, v, rng, tick) {
     const time = Math.min(byFoot, sea ? bySea : Infinity); if (time > 1.2 * TPD) continue;
     const bad = v.lostWay?.[id(u)]; if (bad != null && tick - bad < 4 * TPD) continue;   // hace poco uno no volvió: por un tiempo nadie quiere ir para allá
     const kin = sameRealm(v, u), r = tieOf(root, v, u), M = kin ? { at: tick, p: folk(w, u).length, items: storeOf(w, u).items } : v.market?.[id(u)];   // entre pueblos del mismo reino se mandan avisar
-    const known = M && tick - M.at < STALE, want = v.wish && v.wish.from === id(u) && v.wish.until > tick ? v.wish.item : null, cap = sea ? HOLD : 8;
+    const known = M && tick - M.at < STALE, want = v.wish && v.wish.from === id(u) && v.wish.until > tick ? v.wish.item : null, cap = sea ? HOLD : LOAD;
     const B = known ? townView(w, u, M.p, M.items) : null; let bag = pack(A, B, cap); if (want && count(bag) < 3) bag = pack(A, null, cap); if (count(bag) < 3 && !want) continue;
     let s = -time / TPD * 2 + rng();
     if (B) { const d = bargain(A, B, bag, cap, { want, gift: kin }); s += (d.gain + (kin ? d.gainB * 0.6 : 0)) * (1 - (tick - M.at) / STALE * 0.5) * 0.5; }

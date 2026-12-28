@@ -1,3 +1,4 @@
+import { PARTNERS } from './market.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
 import { temperOf } from './society.js?v=539';
@@ -8,7 +9,6 @@ import { capitalsOf, tieRealms, realmId } from './realm.js?v=539';
 // y cuando sacan recursos en tierra ajena (claims.js); sube con líderes generosos y con el cansancio de una guerra larga. Con la opinión muy baja declaran la guerra;
 // cuando se calma, firman la paz; muy alta, se alían. El jugador también puede declarar la guerra o pedir la paz.
 export const STATES = { ally: 'aliados', neutral: 'neutrales', war: 'en guerra' };
-export const PARTNERS = 3;                                                 // con cuántos cambios dos reinos son socios (trade.js)
 const STEP = TICKS_PER_DAY / 2, HOST = 8;   // HOST: con menos gente que esta ningún rey empieza una guerra: no puede mandar a nadie sin dejar el pueblo solo
 
 function log(v, tick, text) { (v.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text }); if (v.log.length > 30) v.log.shift(); }

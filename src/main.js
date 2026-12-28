@@ -195,7 +195,7 @@ import { claimSystem, claimText, grudgeText, THE } from './world/claims.js?v=539
 import { needSystem, needText, settleWars } from './world/royal-needs.js?v=539';
 import { drawMarksFar } from './render/landmarks.js?v=539';
 import { bundle, count as amount } from './world/market.js';
-import { tradeSystem } from './world/trade.js';
+import { tradeSystem } from './world/trade.js?v=539';
 import { ago, dealText, realmTies } from './world/ties.js?v=539';
 import { watchName } from './world/watch.js?v=539';
 import { realmCard } from './ui/realm-card.js?v=539';

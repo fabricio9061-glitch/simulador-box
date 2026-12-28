@@ -36,8 +36,8 @@ export function diseaseSystem(w, village, rng, tick) {
     else s.severity += (d.grow * times(luckOf(w, e), 0.4, 1.5) + (n.hunger < 0.2 ? 0.2 : 0) - (resting && n.hunger > 0.25 ? d.rest : 0)) * DT;
     if (s.severity <= 0) { w.remove(e, 'Sick'); w.add(e, 'Immune', { ...w.get(e, 'Immune'), until: tick + 8 * TICKS_PER_DAY }); continue; }
     s.severity = Math.min(1, s.severity);
-    const bad = Math.max(0, s.severity - 0.35) / 0.65;                                    // leve no daña; grave, sí
-    if (bad > 0 && h.hp > 0) { h.hp -= h.max * d.damage * bad * DT; if (h.hp <= 0 || bad > 0.4) h.cause = d.name; }
+    const harm = Math.max(0, s.severity - 0.35) / 0.65;                                    // leve no daña; grave, sí
+    if (harm > 0 && h.hp > 0) { h.hp -= h.max * d.damage * harm * DT; if (h.hp <= 0 || harm > 0.4) h.cause = d.name; }
   }
   if (tick % (TICKS_PER_DAY / 2)) return;                                                                  // cada medio día: contagios y gripes nuevas
   const coughing = people.filter(e => w.get(e, 'Sick')?.kind === 'gripe').map(e => w.get(e, 'Position'));

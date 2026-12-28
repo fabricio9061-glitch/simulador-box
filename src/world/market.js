@@ -10,6 +10,7 @@ import { ITEM_NAMES } from './build.js';
 export const VALUE = { honey: 2.2, wood: 1, stone: 1.2, berries: 0.6, wheat: 0.8, bread: 1.6, fish: 1, meat: 1.5, wool: 2, milk: 1, egg: 0.8, hide: 2, fat: 1.2, feather: 0.4, bones: 0.5, coat: 7, knife: 3, cord: 1.2, bow: 6, arrow: 0.6, net: 5, rod: 2.5, basket: 3.5, pot: 2.5, brick: 1, iron: 4, gold: 6, obsidian: 3.5, coal: 1.8, axe: 9, pick: 9, ihoe: 9, hoe: 3, bhoe: 2.5, whoe: 1.5, saxe: 3, spick: 3, seeds: 0.5, spear: 3, ...GOOD_VALUE };
 export const FOOD = ['bread', 'wheat', 'berries', 'fish', 'meat', 'milk', 'egg', 'honey', 'fat', ...GOOD_FOOD_LIST];
 const IS_FOOD = new Set(FOOD), GOODS = Object.keys(VALUE);
+export const PARTNERS = 3;                                                 // con cuántos cambios dos reinos son socios (trade.js)
 const has = (w, e) => e != null && w.has(e, 'Structure');
 const n = (T, k) => T.items[k] ?? 0;
 export const foodOf = T => FOOD.reduce((a, k) => a + n(T, k), 0);

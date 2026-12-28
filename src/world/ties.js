@@ -9,8 +9,7 @@ import { temperOf } from './society.js?v=539';
 import { nameOf } from './family.js';
 import { SOME, THE, grudgeText } from './claims.js?v=539';
 import { ITEM_NAMES } from './build.js';
-import { bundle, count } from './market.js';
-import { PARTNERS } from './diplomacy.js';
+import { bundle, count, PARTNERS } from './market.js';
 
 const TRUCE = 6 * TPD, id = v => v.id ?? 0, name = v => factionOf(v).name, thing = k => ITEM_NAMES[k] ?? SOME[k] ?? k;
 export const ago = (tick, at) => { const n = Math.floor(tick / TPD) - Math.floor(at / TPD); return n <= 0 ? 'hoy' : n === 1 ? 'ayer' : `hace ${n} días`; };
