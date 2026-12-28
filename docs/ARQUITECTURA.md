@@ -388,6 +388,8 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `iceRecipe` es lo que se fabrica ahí. **La primera caña va antes que la segunda lanza**: sin caña pasaban hambre.
 - `lure` es rascar el hielo: cada foca decide con su curiosidad y su miedo si viene. La que muere en el agua la trae la soga (`job.reel`); si no, el cuerpo quedaba donde nadie llega.
 - Los troncos son `critterState.drift`, se guardan y llegan de a uno.
+- **Crecer** (v534): con techo para todos, `crowdedHomes` pide otro iglú si quedan menos de dos camas de más, hay una mujer en edad de tener hijos y el depósito guarda `FED` comidas por persona. `roomForBaby` (`reproduction.js`) es lo que exige la cama libre.
+- **Trampa: `ctx.w` es el mundo entero; el `w` de los sistemas de cada pueblo es solo el suyo** (`scoped`). Algo que se llama desde un trabajo y recorre gente tiene que filtrar por `Home.village`: `rehome` no lo hacía y metía a los de otro pueblo en los iglús.
 - **Trampa: `iceScores` va antes de `planScores`**, para que valga la inercia; al revés, dejaban cada trabajo a los pocos pasos.
 - **Trampa: cuando un trabajo falla, `ai.js` pisa `cooldown[trabajo]` con 60 ticks.** Para esperar más, usar otra clave (`'no' + trabajo`).
 
@@ -397,6 +399,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - Trabajos `SkinBoat` (armarlo) y `Umiak` (los viajes: `fish`, `seal`, `shore`, `home`). `goals` elige para qué se sale según lo que falta en casa; `ashoreScores` decide qué hace el que ya bajó del otro lado, con los trabajos de siempre (`Chop`, `Mine`, `Forage`).
 - **Trampa: al guardar se pierde la tarea.** `Brain.canoe` dice que va a bordo y `Brain.trip` que está en la otra costa. Con eso, al abrir vuelve a casa. Todo lo que saque a la gente del agua o la mande lejos tiene que mirar los dos.
 - Con un oso polar a menos de 5 casillas del lugar, el que vuelve espera a flote (`bearBy`, `job.hold` guarda lo que le falta remar).
+- **Trampa:** el que va en un bote está parado en una casilla de mar. Lo que ataque a los que nadan tiene que descartarlo (`onBoard` en `critters.js`): los tiburones se los comían. Y lo que aparezca al lado de alguien, también: un bebé nacía en el agua, su madre seguía viaje y él se moría de sed. Ahora el parto espera a que ella baje en su casa (`atSea`, `reproduction.js`; en la costa de enfrente, hasta un día), y a la que le falta menos de un día para parir no sale a remar.
 - **Trampa:** del otro lado, si la leña siempre vale más que la piedra, nunca traen piedra y el viaje queda como urgente para siempre.
 
 ### Nutrias (`data/otters.js`, `ai/otters.js`, `world/otter-swim.js`, v397)
