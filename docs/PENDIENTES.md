@@ -8,7 +8,32 @@
 
 **Antes de tocar nada, mirá las ramas `claude/` sin unir más recientes y los pull requests abiertos** (`git fetch origin` y `git branch -r --no-merged origin/main --sort=-committerdate`). Lo que dice «a medias» está ahí, no en `main`, y cada rama lleva sus notas en su propio `docs/PENDIENTES.md`. No lo empieces de cero. Si algo ya figura en el README, está publicado: borralo de acá.
 
-~~Nacimientos que se ven~~ (28 dic: "Los nacimientos de todos los animales parecen un simple spawn no me gusta", "Todas las criaturas mas bien"): **publicado (v548, v556 y v560)**. Cada especie se filmó naciendo a propósito; sin mirar: el nacimiento de los krill (son larvas de medio milímetro en el fondo, no se dibujan una por una) y el de hormigas, abejas y termitas, que nacen adentro del nido y salen por la puerta. En los 16 días de 2026, 11 y 777 quedaron menos moscas que antes (4, 41 y 19): se las comían recién nacidas, posadas. Se acortó ese rato y ahora muere así 1 de cada 15; falta volver a medir los 16 días con eso.
+**Lo pedido el 28 dic que quedó sin terminar (el dueño sigue desde otra cuenta). Empezá por acá.** Cada rama lleva sus notas en su propio `docs/PENDIENTES.md`: leelas con `git show origin/RAMA:docs/PENDIENTES.md`. Las que dicen v562 o v563 eligieron el número a la vez: hay que renumerarlas al unir (AGENTS.md, paso 3). Si una ya figura en el README, borrala de acá.
+
+*Hechas o casi, falta unir y publicar:*
+- **La peste que se nota en los animales:** `claude/project-thread-uk6x3k` (pull request 608). Casi lista.
+- **La gran ola rompe plantas, y el cactus no deja tocón de árbol:** `claude/project-thread-1ipjje`.
+- **Nidos de gorila fuera de las plantas y nidos que se pueden tocar:** `claude/project-thread-hkd88q`.
+
+*A medias:*
+- **Menos animales al empezar un mundo:** `claude/project-thread-es0ybf`. Faltan las presas chicas, la isla grande y el registro.
+- **Que nada se encime (colisiones):** `claude/project-thread-mtf92g`. Casi sin probar.
+- **Los aldeanos sacan arbustos, árboles y madrigueras que molestan:** `claude/project-thread-ki15ia`.
+
+*Sin empezar, con lo averiguado en su rama:*
+- **Animales que parecen flotar al cruzar agua, y el camaleón que trepe de verdad:** `claude/project-thread-nx7z9q`.
+- **Cuevas de cangrejo más chicas y que se rompan con mucha agua; pulpos que pesquen más si faltan cangrejos y almejas; osos hormigueros que se mueren de hambre:** `claude/project-thread-hkd88q`.
+- **Una fila con todos los animales para revisar los tamaños:** `claude/project-thread-rjiiy9`.
+- **Que el x10 sea de verdad (en su PC llega a x3,4) y 60 FPS en todos lados:** `claude/project-thread-dhmt99`.
+
+*Sin rama con avances a la vista el 28 dic a las 18:10 de Uruguay (fijate si apareció una más nueva):*
+- **Susurros de locura y de paz.** El de locura hace que la criatura ataque a todo.
+- **Hambre de las águilas.**
+- **Los jaguares bajaron de 4 a 1 en una isla en 16 días** (v557): falta saber por qué.
+- **Hambre de los aldeanos con y sin comercio** (v554): comparar las muertes.
+- **Las moscas siguen bajando después de la v560.** Medición cortada en el día 10 u 11, una corrida por isla: 135 a 30 en la 2026, 59 a 9 en la 11 y 82 a 9 en la 777. Sin averiguar por qué. Al nacer muere 1 de cada 15, así que mirar lo demás: en esos días las que más comieron moscas fueron ranas (unas 130 por isla), golondrinas y murciélagos, y en 2026 y 777 se ahogaron unas 100. Las larvas también bajan. Se mide con `node herramientas/medir-fauna.mjs . 2026 16 /tmp/moscas.json`.
+
+~~Nacimientos que se ven~~ (28 dic: "Los nacimientos de todos los animales parecen un simple spawn no me gusta", "Todas las criaturas mas bien"): **publicado (v548, v556 y v560)**. Cada especie se filmó naciendo a propósito; sin mirar: el nacimiento de los krill (son larvas de medio milímetro en el fondo, no se dibujan una por una) y el de hormigas, abejas y termitas, que nacen adentro del nido y salen por la puerta. En los 16 días de 2026, 11 y 777 quedaron menos moscas que antes (4, 41 y 19): se las comían recién nacidas, posadas. Se acortó ese rato y ahora muere así 1 de cada 15, pero siguen bajando (ver «Las moscas», arriba).
 
 **Falta que el dueño conteste o mida:**
 
