@@ -9,9 +9,9 @@ import { B, FIRST_LAND } from '../world/biomes.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { fruitLevel, fruitSum } from '../world/harvest.js';
 import { treeAt, SAPLING_TICKS, ROT_TICKS } from '../world/trees.js';
-import { half, foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, termiteFrame, snagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, VARIANTS } from './plants.js?v=534';
+import { half, foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, termiteFrame, snagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, VARIANTS } from './plants.js?v=535';
 
-import { burntStage } from '../world/cactus-fire.js?v=534';
+import { burntStage } from '../world/cactus-fire.js?v=535';
 const G = 8;                                                              // puntos por casilla
 let layer = null;
 // Cuántas bayas, fruta y arbustos quemados se ven: si cambia, hay que rehacer la capa.

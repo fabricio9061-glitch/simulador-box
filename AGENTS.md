@@ -24,7 +24,7 @@ Este archivo es para la IA (o la persona) que siga el proyecto sin haber visto l
 
 1. `git fetch origin main` y rama nueva desde `origin/main`. A veces hay varias IA trabajando a la vez: mirá también los pull requests abiertos.
 2. Hacé **una cosa por versión**, entera y probada. Un cambio que solo toca documentos no lleva número de versión.
-3. Antes de subir, volvé a traer `main` y tomá el número de versión siguiente al que haya ahí.
+3. Antes de subir, volvé a traer `main` y tomá el número de versión siguiente al que haya ahí. Si `main` ya cambió de número, poné primero en tu rama el mismo que tiene `main` (en todos los `?v=`), subí ese cambio a un commit y recién ahí uní: si no, chocan cientos de archivos por el número. Después pasá todo al siguiente.
 4. Cambiá el número en los tres lugares: `VERSION` en `src/main.js`, `src/main.js?v=N` en `index.html` y el `?v=N` de cada módulo que cambió y que `main.js` importa con versión (GitHub Pages guarda los módulos unos 10 minutos y mezcla los viejos con los nuevos).
 5. Corré `node herramientas/revisar.mjs` (abre el juego entero y avisa de errores) y **mirá las capturas de cerca**. Si tocaste la simulación, probá las semillas 2026, 11 y 777 por varios días.
 6. Actualizá el registro (abajo), abrí el pull request y fusionalo. El dueño dejó dicho "siempre subilo": no hace falta preguntarle por cada versión terminada. Preguntá solo antes de algo que no se pueda deshacer o que cambie el rumbo del juego.
