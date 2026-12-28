@@ -820,6 +820,7 @@ export function drawCritterGlow(ctx, grid, cam, dark) {
   for (const c of grid.critters) {
     if (c.k !== 'owl' || !c.eyes || c.s !== 'perch') continue;
     for (const [ex, ey] of c.eyes) ctx.fillRect(Math.round(ex), Math.round(ey), Math.ceil(S), Math.ceil(S));
+    c.eyes = null;                                                       // valen para este cuadro: si el búho queda fuera de la vista, sus ojos no se quedan flotando
   }
 }
 

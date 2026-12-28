@@ -129,13 +129,13 @@ export function wateredLand(grid) {
 // avoid: { x, y } un lugar peligroso: no elige orilla a menos de 8 casillas de ahí.
 export function nearestWater(grid, x, y, maxDist = 80, avoid = null, extra = null) {   // extra(i): casillas de más que le pesa ir ahí (la nieve, para el que no es de ahí)
   let best = null, bd = maxDist * maxDist;
-  const W = grid.map.W;
+  const W = grid.map.W, shun = !avoid ? null : Array.isArray(avoid) ? avoid : [avoid];   // avoid: un lugar o varios a los que no quiere ir
   for (const L of grid.lakes ?? []) {
     if (L.sea || L.level <= 0.5) continue;
     const ring = L.shown === 0 ? L.shore : L.tiles.filter(i => grid.lakeRank[i] === L.shown);
     for (const i of ring) {
       const sx = i % W, sy = (i / W) | 0, d = (sx - x) ** 2 + (sy - y) ** 2;
-      if (avoid && (sx - avoid.x) ** 2 + (sy - avoid.y) ** 2 < 64) continue;
+      if (shun?.some(a => (sx - a.x) ** 2 + (sy - a.y) ** 2 < 64)) continue;
       const cost = extra && d < bd ? (Math.sqrt(d) + extra(i)) ** 2 : d;
       if (cost < bd && grid.passable(sx, sy, false) && drinkableNear(grid, sx, sy)) { bd = cost; best = [sx, sy]; }   // que de verdad se pueda tomar ahí (un charco casi seco no)
     }

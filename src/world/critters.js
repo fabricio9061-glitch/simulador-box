@@ -40,6 +40,7 @@ import { broodStep } from './brood.js';
 import { hushCritters } from './lifeless.js?v=579';
 import { newCritterState, countTrees, initCritters, lifeDay, batDay, batsOf, feedYoung, hungriestChick, newFrog, newShark, freeHome, raptor, frogRoom } from './critter-life.js';
 import { walker, critterSolid } from './solid.js';
+import { smallApart } from './bodies-apart.js';
 import { vultureStep, cliffHome, cliffPerch, VULTURE_DOING } from './vultures.js';
 import { tortoiseStep, tortoiseDay, tortoiseNests, tortoiseReact, tortoiseInfo, initTortoises, releaseTortoise, rocky, hide as intoShell } from './tortoises.js';
 import { heronStep, heronDay, initHerons, releaseHeron, HERON_DOING } from './herons.js';
@@ -348,6 +349,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
     else if (c.k === 'ring' && ++c.t >= c.life) c.gone = true;
   }
   for (let k = 0; k < from.length; k += 3) critterSolid(grid, w, from[k], from[k + 1], from[k + 2], tick);   // rodea árboles, piedras y casas (solid.js)
+  smallApart(grid, list);                                              // y entre ellas, los peces también (bodies-apart.js)
   yield;
   orcaTick(w, grid, rng, list, tick, env);
   seaTick(grid, rng, list, tick, env); news = env._news ?? news;        // plancton, krill y ballenas (whales.js)
@@ -827,7 +829,9 @@ function flockStep(grid, rng, f) {
   const lead = live[0], dx = f.tx - lead.x, dy = f.ty - lead.y, dist = Math.hypot(dx, dy) || 1, hx = dx / dist, hy = dy / dist;
   function cruise(grid, o, tx, ty, v) {
   const x = o.x, y = o.y, done = logTo(o, tx, ty, v, (o.young ? 0.5 : 1) * (v >= 0.05 ? 0.5 : 1.3), (x, y) => seaWet(grid, x, y));
-  if (!seaWet(grid, o.x, o.y) && seaWet(grid, x, y)) { o.x = x; o.y = y; o.t = 0; }   // la costa: no la pisa, busca otro rumbo
+  // la costa: no la pisa, busca otro rumbo. De paseo cuenta el cuerpo entero; cazando sí mete el hocico en lo bajito.
+  const afloat = (x, y) => seaWet(grid, x, y) && (v >= 0.045 || [-1, 1].every(s => seaWet(grid, x + (o.hx ?? 0) * s * (o.young ? 0.4 : 0.75), y + (o.hy ?? 0) * s * (o.young ? 0.4 : 0.75))));
+  if (!afloat(o.x, o.y) && afloat(x, y)) { o.x = x; o.y = y; o.t = 0; o.sv = 0; }
   return done;
 }
   lead.x += hx * 0.15; lead.y += hy * 0.15; lead.z += (cruise - lead.z) * 0.04;
@@ -1280,7 +1284,7 @@ function croaks(grid, rng, list, tick, env) {
 }
 
 // ---- búhos ----
-const owlTree = (grid, i) => { const k = grid.tree[i] && !grid.fire?.[i] ? treeAt(grid, i)?.[0] : null; return !!k && k !== 'palm' && k !== 'date' && k !== 'saguaro' && k !== 'fern'; };
+const owlTree = (grid, i) => { const k = grid.tree[i] && !grid.fire?.[i] ? treeAt(grid, i)?.[0] : null; return !!k && k !== 'palm' && k !== 'date' && k !== 'saguaro' && k !== 'fern' && k !== 'bush'; };
 export function perchOf(grid, i, alt = false) {                    // alt: el lugar de la pareja, del otro lado del tronco
   const x = i % grid.w, y = (i / grid.w) | 0, side = (hash(x, y, 5) < 0.5 ? -0.3 : 0.28) * (alt ? -1 : 1), [z, near] = perchFit(grid, i);
   return [x + 0.5 + treeJitter(x, y) + side * near, y + 0.95, z];
@@ -1455,7 +1459,7 @@ function owlStep(grid, rng, o, tick, env) {
       const far = (o.lean ?? 0) >= 1 ? 80 : 40;                          // que es donde andan los ratones (con hambre de días, más lejos)
       for (let k = 0; k < 24; k++) {
         const x = o.x + (rng() - 0.5) * far, y = o.y + (rng() - 0.5) * far, i = tileI(grid, x, y);
-        if (i < 0 || !grid.tree[i] || !inTerritory(grid, o, x, y)) continue;
+        if (i < 0 || !owlTree(grid, i) || !inTerritory(grid, o, x, y)) continue;
         let open = 0;
         for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const j = tileI(grid, x + dx, y + dy); if (j >= 0 && !grid.tree[j] && (grid.grass[j] ?? 0) > 0.3) open++; }
         const sc = open + rng() * 4;
@@ -1514,7 +1518,7 @@ function perchToward(grid, rng, o, x, y, d) {
   let best = -1, bd = Math.min(6, d - 4);
   for (let k = 0; k < 24; k++) {
     const tx = x + (rng() - 0.5) * 12, ty = y + (rng() - 0.5) * 12, i = tileI(grid, tx, ty);
-    if (i < 0 || !grid.tree[i] || !inTerritory(grid, o, tx, ty)) continue;
+    if (i < 0 || !owlTree(grid, i) || !inTerritory(grid, o, tx, ty)) continue;
     const r = Math.hypot((i % grid.w) + 0.5 - x, ((i / grid.w) | 0) + 0.5 - y);
     if (r < bd) { bd = r; best = i; }
   }
@@ -1525,7 +1529,7 @@ function perchToward(grid, rng, o, x, y, d) {
 function flyNear(grid, rng, o, x, y) {
   for (let k = 0; k < 30; k++) {
     const r = k < 15 ? 8 : 18, tx = x + (rng() - 0.5) * r, ty = y + (rng() - 0.5) * r, i = tileI(grid, tx, ty);
-    if (i >= 0 && grid.tree[i] && inTerritory(grid, o, tx, ty)) { [o.tx, o.ty, o.tz] = perchOf(grid, i); o.s = 'fly'; return true; }
+    if (i >= 0 && owlTree(grid, i) && inTerritory(grid, o, tx, ty)) { [o.tx, o.ty, o.tz] = perchOf(grid, i); o.s = 'fly'; return true; }
   }
   return false;
 }
@@ -1746,10 +1750,10 @@ function reactions(w, grid, rng, list, tick, env) {
       if (t.o.kind === 'person' || t.o.kind === 'hunter' || fearOf(c, sp(t.o), tick) > 0.15) freeze(c, t.o.x, t.o.y, tick);   // algo que no le gusta: se queda duro mirándolo
     }
   }
-  // Ranas: se tiran al agua si alguien se acerca; con la lengua atrapan moscas y saltamontes.
+  // Ranas: se tiran al agua si alguien se acerca; con la lengua atrapan moscas y saltamontes. (La mosca posada y quieta no la ven: solo notan lo que se mueve.)
   const prey = new Map();
   for (const b of grid.bugs ?? []) {
-    if (b.gone || quietBeetle(b) || beetleAloft(b) || webbed(b) || ((b.k === 'maggot' || b.k === 'nymph') && (b.wet || b.s === 'pupa')) || (b.k === 'dragonfly' && (b.s === 'rest' || (b.s !== 'dry' && rng() > 0.04))) || (b.k === 'butterfly' && b.s !== 'sit' && b.z > 0.7) || (b.k === 'ant' && b.s === 'wing') || (b.k === 'termite' && b.z > 0.7) || b.k === 'bee') continue;   // la mariposa que vuela bajo también
+    if (b.gone || quietBeetle(b) || beetleAloft(b) || webbed(b) || (b.k === 'fly' && b.s === 'rest') || ((b.k === 'maggot' || b.k === 'nymph') && (b.wet || b.s === 'pupa')) || (b.k === 'dragonfly' && (b.s === 'rest' || (b.s !== 'dry' && rng() > 0.04))) || (b.k === 'butterfly' && b.s !== 'sit' && b.z > 0.7) || (b.k === 'ant' && b.s === 'wing') || (b.k === 'termite' && b.z > 0.7) || b.k === 'bee') continue;   // la mariposa que vuela bajo también
     const k = Math.floor(b.y) * grid.w + Math.floor(b.x), l = prey.get(k); if (l) l.push(b); else prey.set(k, [b]);
   }
   const herons = list.filter(o => o.k === 'heron' && !o.gone && !o.young && (o.s === 'walk' || o.s === 'wade' || o.s === 'strike' || o.s === 'stir' || o.s === 'bait'));
