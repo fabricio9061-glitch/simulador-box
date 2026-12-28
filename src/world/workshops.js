@@ -5,10 +5,10 @@ import { hutSite } from './housing.js';
 import { countOf, put, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dockSite, fishes } from './fishing.js';
-import { iceRecipe } from './ice-folk.js?v=549';
+import { iceRecipe } from './ice-folk.js?v=550';
 import { wantedHoe } from './hoe.js';
-import { wantsBasket } from './basket.js?v=549';
-import { wantedGear, wantedRod } from './bow.js?v=549';
+import { wantsBasket } from './basket.js?v=550';
+import { wantedGear, wantedRod } from './bow.js?v=550';
 import { wantedPottery, potsKeep, breakPots } from './pottery.js';
 import { commonsWant, tavernOf, drinksIn } from './commons.js';
 
