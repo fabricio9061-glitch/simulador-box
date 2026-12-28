@@ -91,7 +91,8 @@ function moveOres(grid) {
 function fellOnDens(grid) {
   let n = 0;
   for (let i = 0; i < grid.tree.length; i++) if ((grid.tree[i] || grid.treeCutUntil[i]) && treeOnDen(grid, i)) { grid.tree[i] = 0; grid.treeCutUntil[i] = 0; grid.cleared[i] = 1; grid.planted[i] = 0; if (grid.snag) grid.snag[i] = 0; n++; }
-  if (n) grid.treeVersion++;
+  if (!n) return; grid.treeVersion++;
+  for (const o of grid.bearDens ?? []) if (o.root && !grid.tree[(o.y - 2) * grid.w + o.x]) o.root = false;   // el que tenía encima, de cuando se cavaba al pie del tronco: ya no la sostiene nadie
 }
 function moveAnthills(grid) {
   for (const a of grid.anthills ?? []) {
