@@ -5,7 +5,8 @@
 // tenga su herramienta en Vida y su línea en DEFENSE aparece sola en la lista.
 //
 // Cada uno (grid.arena.list) elige a quién ir, se busca un lugar libre alrededor (a uno grande lo rodean varios, pero no todos: los demás esperan su
-// turno), pega cuando lo tiene a mano y se cansa. Nadie pega de lejos salvo el arquero. A mano limpia a un animal grande se le hace muy poco: el cuero,
+// turno), pega cuando lo tiene a mano y se cansa. Los que pelean nadando o volando van aparte, en arena-free.js.
+// Nadie pega de lejos salvo el arquero. A mano limpia a un animal grande se le hace muy poco: el cuero,
 // el pelo y el músculo se comen la piña. El golpe del grande, en cambio, tira al que le da y puede alcanzar a más de uno.
 //
 // Escaparse no termina la pelea: nadie sale de la isla y no gana nadie mientras quede vivo alguien de otro bando. El que huye corre hasta que lo pierden de
@@ -22,20 +23,22 @@ import { hash } from '../core/rng.js';
 import { fbm } from './noise.js';
 import { B } from './biomes.js';
 import { halfLong } from './bodies-apart.js';
-import { bout, fighter, pickMove } from '../ai/fight-moves.js?v=581';
+import { bout, fighter, pickMove } from '../ai/fight-moves.js?v=582';
 import { attackOf, defenseOf } from './military.js';
 import { SHIELD, guardHit } from './shield.js';
-import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=581';
+import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=582';
 import { adopt, die, mindOfC, release } from './critter-mind.js';
 import { bindCritters, sweepCritters } from './critter-store.js';
 import { leaveRemains } from './remains.js';
+import { initLakes } from './lakes.js';
 import { newCritterState } from './critter-life.js';
+import { freeAct, freeMove, setWay, longOf, free, highUp, apart, gasps, inBounds, startHead, TOUGH } from './arena-free.js?v=582';
 
 // Los bandos que puede haber. ink: el color de las letras que van encima. El número de un bando es su lugar acá, así que no cambia de color si se saca otro.
 export const SIDES = [{ name: 'Rojo', color: '#d8483c', ink: '#fff' }, { name: 'Azul', color: '#3f7fd6', ink: '#fff' }, { name: 'Amarillo', color: '#e9bf2f', ink: '#2b1d05' }, { name: 'Violeta', color: '#9a56d2', ink: '#fff' }, { name: 'Verde', color: '#1f9d63', ink: '#fff' }, { name: 'Blanco', color: '#eef0ea', ink: '#2b1d05' }];
 export const MOST = 200;                                                   // cuántos entran por bando
 export const ALL = 400;                                                    // y entre todos: más que eso ya no va a 60 cuadros
-export const PLACES = [['meadow', 'Pradera'], ['savanna', 'Sabana'], ['desert', 'Desierto'], ['frost', 'Nieve']];
+export const PLACES = [['meadow', 'Pradera'], ['savanna', 'Sabana'], ['desert', 'Desierto'], ['frost', 'Nieve'], ['sea', 'Mar']];
 // La gente, con lo que lleva puesto. xp: ya pelearon antes.
 export const PEOPLE = [
   { id: 'man', label: 'Hombre', many: 'hombres', sex: 'M' },
@@ -45,8 +48,7 @@ export const PEOPLE = [
   { id: 'bow', label: 'Arquero', many: 'arqueros', sex: 'M', arrows: 24 },
 ];
 const FOLK = Object.fromEntries(PEOPLE.map(p => [p.id, p]));
-// Los que no pueden pelear en tierra: viven en el agua, o pelean volando.
-const NOT_HERE = new Set(['whale', 'orca', 'shark', 'octopus', 'seaotter', 'eagle', 'owl', 'vulture', 'heron', 'parrot', 'toucan', 'human']);
+const NOT_HERE = new Set(['human']);                                       // la gente va aparte (PEOPLE)
 export const canFight = t => t.cat === 'life' && !NOT_HERE.has(t.id) && (t.spawn ? !!SPECIES[t.spawn] : !!(DEFENSE[t.bug] && BODY[t.bug]));
 // Lo que corre cada criatura chica en una pelea, en casillas por tick (una persona: 0,09). Las demás especies lo traen en SPECIES.
 const RUN = { polar: 0.11, jaguar: 0.15, caiman: 0.065, monkey: 0.11, anteater: 0.06, seal: 0.03, penguin: 0.035, crab: 0.045, scorpion: 0.045, hedgehog: 0.035, sloth: 0.01, chameleon: 0.01, tortoise: 0.008 };
@@ -57,7 +59,7 @@ const FIST = 6;                                                            // un
 const HANDS = 90;                                                          // a uno con más vida que esto, la mano limpia le hace cada vez menos
 // Las ganas de correr al que huye, de 0 a 1. El que caza no puede ver correr a alguien sin salir atrás; el gorila sigue al que escapa y lo muerde de atrás, en
 // la pierna o donde lo agarra (berggorilla.org); el elefante, el toro y el jabalí cargan un trecho; los demás se conforman con que se vaya. La gente, según el arma.
-const URGE = { gorilla: 0.72, lion: 0.72, wolf: 0.8, dog: 0.7, bear: 0.66, polar: 0.72, jaguar: 0.68, caiman: 0.3, ratel: 0.7, elephant: 0.62, boar: 0.6, cerdoli: 0.5, cow: 0.42, moose: 0.45, human: 0.6, goat: 0.25, sheep: 0.15, deer: 0.12, rabbit: 0, mouse: 0, chicken: 0.15 };
+const URGE = { gorilla: 0.72, lion: 0.72, wolf: 0.8, dog: 0.7, bear: 0.66, polar: 0.72, jaguar: 0.68, caiman: 0.3, ratel: 0.7, elephant: 0.62, boar: 0.6, cerdoli: 0.5, cow: 0.42, moose: 0.45, human: 0.6, shark: 0.62, orca: 0.75, whale: 0.05, eagle: 0.5, seal: 0.2, goat: 0.25, sheep: 0.15, deer: 0.12, rabbit: 0, mouse: 0, chicken: 0.15 };
 // Lo que lo cansa cada paso de carrera: el lobo, el perro y la gente aguantan mucho; los pesados y los que cazan de un pique, poco.
 const PUFF = { wolf: 0.0006, dog: 0.0007, human: 0.0011, lion: 0.0026, jaguar: 0.0026, gorilla: 0.0016, bear: 0.0014, polar: 0.0016, elephant: 0.0016, caiman: 0.004 };
 const AWAY = 8;                                                             // a esta distancia, en casillas, el que huye se siente a salvo y para a descansar
@@ -72,6 +74,7 @@ export function arenaTerrain({ seed, sea, place = 'meadow' }) {
     const d = Math.hypot((x - cx) / (rx + 6), (y - cy) / (ry + 6)) + (fbm(x * 0.09, y * 0.09, seed, 4) - 0.5) * 0.32, i = y * W + x, flat = sea + (1 - sea) * 0.2;
     elev[i] = Math.max(0, Math.min(flat, flat + (0.93 - d) * 1.1));
     moist[i] = place === 'savanna' ? 0.3 : 0.47;
+    if (place === 'sea') elev[i] = sea * (0.35 + fbm(x * 0.05, y * 0.05, seed, 3) * 0.25);   // mar hondo hasta el borde
     if (place === 'desert' || place === 'frost') painted[i] = B[place];
   }
   return { W, H, seed, elev, moist, bio: new Uint8Array(n), stats: null, painted, volcanoes: [], groves: [] };
@@ -91,8 +94,9 @@ export function clearField(grid) {
 // setup: { sides: [[[unidad, cuántos, nombres?], …], […], null], place, mode: 'end' (hasta el final) | 'own' (cada uno decide si se escapa) }. Un bando null o vacío no juega.
 // nombres: los que escribió quien juega, uno por criatura y en orden; las que no tienen quedan como siempre.
 export function startArena(w, grid, rng, setup, tick) {
+  if (setup.place === 'sea' && !grid.lakes) initLakes(grid);               // sin esto no saben que están en el agua, y se los dibuja caminando
   bindCritters(grid, w); grid.critterState ??= newCritterState(); grid.critters.length;
-  const A = grid.arena = { setup, list: [], tally: [], from: tick, hitAt: tick, over: null, own: setup.mode === 'own' };
+  const A = grid.arena = { setup, list: [], tally: [], from: tick, hitAt: tick, over: null, own: setup.mode === 'own', sea: setup.place === 'sea' };
   const teams = [];
   setup.sides.forEach((units, side) => {
     const all = (units ?? []).flatMap(([id, n, own]) => Array.from({ length: Math.min(MOST, n) }, (_, k) => { const f = enlist(w, grid, rng, id, side, k, tick); if (f && own?.[k]) baptize(w, f, own[k]); return f; })).slice(0, MOST).filter(Boolean);
@@ -111,13 +115,13 @@ function enlist(w, grid, rng, unit, side, k, tick) {
     e = spawnAnimal(w, rng, 'human', x, y, { ageFrac: 0.18 + rng() * 0.12, sex });
     w.get(e, 'Genes').color = shade(SIDES[side].color, rng);
     if (F.soldier) w.add(e, 'Soldier', { kills: 0, ...F.soldier });
-    if (F.arrows) w.add(e, 'Bow', { uses: 1e6, arrows: F.arrows });
+    if (F.arrows && !grid.arena.sea) w.add(e, 'Bow', { uses: 1e6, arrows: F.arrows });
   } else if (SPECIES[unit]) { kind = unit; e = spawnAnimal(w, rng, unit, x, y, { ageFrac: 0.35 + rng() * 0.15, sex }); }
   else if (BODY[unit]) {
     kind = unit; c = { k: unit, x, y, z: 0, s: 'walk', t: 0, sex, face: 1, ph: rng() * 6, tx: x, ty: y, sz: 1, born: tick - 1e5, first: 1, vh: 1, vf: 0.8, ve: 1, vw: 1 };
     grid.critters.push(c); adopt(w, c, grid.critters, tick); e = c.e;
   } else return null;
-  const D = DEFENSE[kind], S = F?.soldier, a = c ? LONG[kind] ?? 0.3 : halfLong(w, e), size = c ? c.sz : w.get(e, 'Genes')?.size ?? 1, arm = F ? (S ? S.weapon === 'lanza' ? 'thrust' : 'chop' : 'fists') : null;
+  const D = DEFENSE[kind], S = F?.soldier, a = c ? longOf(kind, grid.arena.sea) ?? LONG[kind] ?? 0.3 : halfLong(w, e), size = c ? c.sz : w.get(e, 'Genes')?.size ?? 1, arm = F ? (S ? S.weapon === 'lanza' ? 'thrust' : 'chop' : 'fists') : null;
   const f = { e, c, side, unit, kind, luck: Math.floor(rng() * 1e6), a: F ? 0.2 : a * size, b: F ? 0.18 : 0.07 + a * size * 0.22, arm, bow: !!F?.arrows, reach: F ? ARM[arm] : (c ? a : muzzleOf(w, e)) * 0.9 * size,
     hit: F ? (S ? attackOf(w.get(e, 'Soldier')) : FIST) : (sex === 'M' && D?.male ? D.male : D?.hit ?? 2) * size, venom: D?.venom ?? 0, max: c ? BODY[kind] : w.get(e, 'Health').max,
     run: c ? RUN[kind] ?? 0.09 : SPECIES[kind].run * (w.get(e, 'Genes')?.speed ?? 1), bold: (c ? mindOfC(c) : mindOf(w, e))?.bold ?? 0.5,
@@ -125,7 +129,8 @@ function enlist(w, grid, rng, unit, side, k, tick) {
     foe: null, spot: null, next: 0, land: -1, tired: 0, kx: 0, ky: 0, vx: 0, vy: 0, think: 0, downs: 0, dose: 0, by: null, flee: false, dead: false, after: null, tire: 0, limp: 0, stand: 0, ran: 0, backs: 0, heart: 0, hide: false, seek: false };
   f.wide = a >= 0.7 ? 4 : a >= 0.4 && f.hit >= 20 ? 2 : 1;                  // a cuántos alcanza de un golpe
   f.pace = Math.round(F ? (S ? 19 : 15) : 11 + a * 17);                    // cada cuánto pega, descansado
-  if (!c) w.get(e, 'Brain').job = { type: 'Arena' };
+  setWay(f, grid.arena.sea);
+  if (!c) { w.get(e, 'Brain').job = { type: 'Arena' }; if (f.how === 'float') { const m = w.get(e, 'Mover'); m.swim = 2; m.stroke = true; } } else if (f.how === 'float') c.swim = 1;   // stroke: nada por su cuenta, flood.js no lo lleva a la orilla
   return f;
 }
 const shade = (hex, rng) => { const k = 0.86 + rng() * 0.26; return '#' + [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k)).toString(16).padStart(2, '0')).join(''); };
@@ -155,7 +160,7 @@ function ranks(all, most) {
 }
 function place(w, f, x, y, face) {
   const p = at(w, f), j = hash(f.luck, 3, 9) - 0.5; p.x = x + j * 0.16; p.y = y + (hash(f.luck, 5, 9) - 0.5) * 0.1; p.face = face;
-  if (f.c) { f.c.tx = p.x; f.c.ty = f.c.y; f.c.rx = null; } else p.dir = 'side';
+  if (f.c) { f.c.tx = p.x; f.c.ty = f.c.y; f.c.rx = null; if (free(f)) startHead(f, face); } else p.dir = 'side';
 }
 // Dónde está parado. Las criaturas chicas se dibujan justo en su punto y los grandes un poco más abajo: acá se miden todos igual.
 const FEET = 0.35;
@@ -164,12 +169,13 @@ const at = (w, f) => f.c ? f.pt ??= new Feet(f.c) : w.get(f.e, 'Position');
 
 // ---- un paso de la pelea ----
 export function arenaSystem(w, grid, rng, tick) {
-  const A = grid.arena, ctx = { w, grid, rng, tick, A }; setNow(tick, false);
+  const A = grid.arena, ctx = { w, grid, rng, tick, A }; w.arenaNow = tick; setNow(tick, false);
   const live = [];
   for (const f of A.list) {
     if (f.dead) continue;
     const hp = hpOf(w, f); if (hp <= 0) { fall(ctx, f); continue; }
-    f.hp = hp; if (f.dose > 0) { const v = Math.min(f.dose, 0.05); f.dose -= v; if (hurt(ctx, f, v, f.poisoner)) continue; }
+    f.hp = hp; if (f.dose > 0 && !A.over) { const v = Math.min(f.dose, 0.05); f.dose -= v; if (hurt(ctx, f, v, f.poisoner)) continue; }
+    if (!A.over && gasps(ctx, f, KIT)) continue;
     live.push(f);
   }
   const claims = new Map();                                                // a quién rodean, y en qué lugares
@@ -185,7 +191,8 @@ export function arenaSystem(w, grid, rng, tick) {
   score(ctx);
 }
 const hpOf = (w, f) => f.c ? (f.c.gone ? 0 : (f.c.vh ?? 1) * f.max) : w.get(f.e, 'Health')?.hp ?? 0;
-const airborne = (w, f) => f.c ? !!f.c.aloft : !!(w.get(f.e, 'Mover')?.aloft || w.get(f.e, 'Mover')?.swim || w.get(f.e, 'Mover')?.out);
+const airborne = (w, f) => f.c ? !!f.c.aloft : !!(w.get(f.e, 'Mover')?.aloft || (f.how !== 'float' && w.get(f.e, 'Mover')?.swim) || w.get(f.e, 'Mover')?.out);
+const can = (ctx, f, x, y) => ctx.A.sea || f.how === 'fly' ? inBounds(ctx.grid, x, y) : ctx.grid.passable(Math.floor(x), Math.floor(y));   // por dónde puede ir
 const gap = (p, q) => Math.hypot(p.x - q.x, (p.y - q.y) * 1.15);
 
 function act(ctx, f, foes, claims) {
@@ -196,6 +203,7 @@ function act(ctx, f, foes, claims) {
     face(f, tick, 150); for (const m of A.list) if (m.side === f.side && m.hide && !m.dead && gap(p, at(w, m)) < 8) m.heart += 0.2;   // al verlo volver, los de al lado se animan
   }
   if (f.flee) return run(ctx, f, p);
+  if (free(f)) return freeAct(ctx, f, foes, claims, p, KIT);
   if (f.after && (f.foe !== f.after || f.after.dead || !f.after.flee)) f.after = null;
   if (f.land >= 0) { pose(ctx, f, job, true); if (f.after && !f.after.dead) { const q = at(w, f.after); if (Math.abs(q.x - p.x) > f.after.a * 0.85 + f.reach * 0.6) { f.wx = q.x - p.x; f.wy = q.y - p.y; } } if (tick >= f.land) { f.land = -1; lands(ctx, f, p, foes); } return; }   // el golpe ya salió
   if (f.shot) { const q = (f.foe && at(w, f.foe)) ?? p, r = shotLands(ctx, f.e, job, q.x, q.y); if (r == null) return; f.shot = false; f.next = tick + 12 + Math.round(f.tired * 10); if (r && f.foe && !f.foe.dead) strike(ctx, f, f.foe, arrowDamage(rng) * hide(f, f.foe), 0.05, true); return; }
@@ -206,7 +214,10 @@ function act(ctx, f, foes, claims) {
   if (f.bow && w.get(f.e, 'Bow')?.arrows > 0 && d > 1.4) {                 // el arquero tira de lejos mientras le queden flechas
     if (d > RANGE) { f.wx = q.x - p.x; f.wy = q.y - p.y; pose(ctx, f, job, false); return; }
     pose(ctx, f, job, false); if (tick < f.next) return;
-    aim(ctx, f.e, job, q.x, q.y, rng() < bowOdds(0.78 + Math.min(0.15, t.a * 0.2), d) * (1 - f.tired * 0.2)); f.shot = true; f.tired = Math.min(1, f.tired + 0.02); return;
+    aim(ctx, f.e, job, q.x, q.y - (highUp(t) ? t.c.z : 0), rng() < bowOdds(0.78 + Math.min(0.15, t.a * 0.2), d) * (highUp(t) ? 0.6 : 1) * (1 - f.tired * 0.2)); f.shot = true; f.tired = Math.min(1, f.tired + 0.02); return;
+  }
+  if (highUp(t) && (t.c.z > 1.1 || !near(f, p, t, q, t.a * 0.85 + f.reach, 1.1))) {   // está volando: lo espera abajo, en guardia
+    f.spot = null; pose(ctx, f, job, true); look(f, p, q); if (d > 2.6) { f.wx = q.x - p.x; f.wy = q.y - p.y; f.walk = true; } return;
   }
   const L = t.a * 0.85 + f.reach;
   f.seek = !!f.after && d > 6;                                             // lejos: lo busca al paso y recupera el aire; cerca, a la carrera
@@ -214,7 +225,7 @@ function act(ctx, f, foes, claims) {
     const back = p.x < q.x ? -1 : 1, lead = Math.min(6, d * 3); pose(ctx, f, job, false); f.spot = null;
     f.wx = q.x + t.vx * lead + back * L * 0.7 - p.x; f.wy = q.y + t.vy * lead - p.y; if (f.seek) f.walk = true; else f.dash = true; return;
   }
-  if (near(f, p, t, q, L)) {
+  if (near(f, p, t, q, L, 1.1)) {
     look(f, p, q); f.busy = tick; pose(ctx, f, job, true);
     if (tick >= f.next) swing(ctx, f, job);
     return;
@@ -227,7 +238,7 @@ function act(ctx, f, foes, claims) {
   if (Math.abs(k) > 0.25) { const m = k > 0 ? 1 : -0.6; f.wx = (q.x - p.x) / (d || 1) * m; f.wy = (q.y - p.y) / (d || 1) * m; } else if ((tick >> 5) % 3 === f.luck % 3) { f.wx = -(q.y - p.y) / d * turn; f.wy = (q.x - p.x) / d * turn; f.walk = true; }   // le da vueltas
 }
 // ¿Lo tiene a mano? De costado: a uno que está justo arriba o abajo no se le pega, salvo al que viene corriendo de atrás.
-const near = (f, p, t, q, L) => Math.abs(p.x - q.x) <= L + 0.12 && (f.after === t || Math.abs(p.x - q.x) > Math.min(0.16, L * 0.35)) && Math.abs(p.y - q.y) <= t.b + 0.3 + f.b;
+const near = (f, p, t, q, L, high = 0.75) => !(t.how === 'fly' && t.c.z > high) && Math.abs(p.x - q.x) <= L + 0.12 && (f.after === t || Math.abs(p.x - q.x) > Math.min(0.16, L * 0.35)) && Math.abs(p.y - q.y) <= t.b + 0.3 + f.b;
 const look = (f, p, q) => { if (Math.abs(q.x - p.x) > 0.04) p.face = q.x > p.x ? 1 : -1; if (!f.c) p.dir = 'side'; };
 // A quién va: el más cercano, pero si a ese ya lo tienen rodeado prefiere otro. Al que le está pegando no lo suelta porque sí.
 function choose(ctx, f, p, foes, claims) {
@@ -236,7 +247,7 @@ function choose(ctx, f, p, foes, claims) {
     if (t.dead) continue;
     const q = at(ctx.w, t); if (!q) continue;
     const room = 2 * Math.max(1, Math.round((t.b * 2 + 0.6) / 0.32)), n = claims.get(t)?.length ?? 0, mine = f.foe === t && f.spot;
-    const d = gap(p, q) + (mine ? -0.6 : f.bow ? 0 : Math.max(0, n / room - 0.6) * 3 + (n >= room ? 3 : 0));
+    const d = gap(p, q) + (mine ? -0.6 : f.bow ? 0 : Math.max(0, n / room - 0.6) * 3 + (n >= room ? 3 : 0)) + (highUp(t) && !free(f) && !f.bow ? 5 : 0) - (f.kind === 'orca' && (t.stun > ctx.tick || ctx.tick - (t.packAt ?? -99) < 20) ? 2 : 0);   // las orcas van varias contra el mismo
     if (d < bd) { bd = d; best = t; }
   }
   if (bd > 4) for (const t of ctx.loose[f.side]) {                          // nadie que le haga frente ahí cerca: ¿corre al que se escapa?
@@ -264,7 +275,7 @@ function freeSpot(ctx, f, p, t, q, L, claims) {
   for (const side of [1, -1]) for (let r = -rows; r <= rows; r++) {
     const oy = r * step, ox = side * L * Math.sqrt(Math.max(0.2, 1 - (oy / (R + 0.35)) ** 2));
     if (on.some(o => o !== f && o.spot && Math.abs(o.spot[0] - ox) < (o.a + f.a) * 0.85 && Math.abs(o.spot[1] - oy) < Math.max(0.27, (o.b + f.b) * 0.9))) continue;
-    if (!ctx.grid.passable(Math.floor(q.x + ox), Math.floor(q.y + oy))) continue;
+    if (!can(ctx, f, q.x + ox, q.y + oy)) continue;
     const dx = q.x + ox - p.x, dy = q.y + oy - p.y, d = Math.hypot(dx, dy) + (Math.sign(p.x - q.x) !== side ? t.a * 1.6 : 0); if (d < bd) { bd = d; best = [ox, oy]; }
   }
   if (best && !f.spot) { if (claims.has(t)) claims.get(t).push(f); else claims.set(t, [f]); }
@@ -290,16 +301,17 @@ function lands(ctx, f, p, foes) {
   }
 }
 // Cuánto pasa el cuero: la piña casi nada contra uno enorme, los dientes según lo grande que sea el que muerde, y el arma casi todo.
-const hide = (f, o) => { const own = f.kind === 'human' ? HANDS : f.max * 1.2; return o.max <= own ? 1 : (own / o.max) ** (f.arm === 'fists' ? 1.6 : f.arm || f.bow ? 0.4 : 1); };
+const hide = (f, o) => { const own = f.kind === 'human' ? HANDS : f.max * 1.2; return o.max <= own ? 1 : (own / o.max) ** (f.arm === 'fists' ? 1.6 : f.arm || f.bow ? 0.4 : TOUGH.has(o.kind) ? 1.5 : 1); };
 function strike(ctx, f, o, dmg, push, far = false) {
   const { w, rng, tick, A } = ctx, p = at(w, f), q = at(w, o); if (!q || o.dead) return;
   const s = !o.c && w.get(o.e, 'Soldier');
   if (s) { dmg = guardHit(w, o.e, p, dmg, tick, rng) * (1 - defenseOf(s)); }
-  A.hitAt = tick; if (hurt(ctx, o, dmg, f)) return;
+  if (dmg > o.max * 0.003 || !(free(f) || free(o))) A.hitAt = tick;         // un águila picoteando a un tiburón no define nada: si no pasa otra cosa, es empate
+  if (hurt(ctx, o, dmg, f)) return;
   if (f.venom && !o.dead) { o.dose = Math.min(60, o.dose + f.venom); o.poisoner = f; }
   if (!o.c) { const b = w.get(o.e, 'Brain'); if (b) b.reel = tick; }
   const d = Math.hypot(q.x - p.x, q.y - p.y) || 1;
-  if (push > 0.03) { o.kx += (q.x - p.x) / d * push * 0.42; o.ky += (q.y - p.y) / d * push * 0.3; if (push > 0.3) { o.land = -1; o.next = Math.max(o.next, tick + 12); burst(q.x, q.y + 0.2, 'dust', rng); } }
+  if (push > 0.03) { o.kx += (q.x - p.x) / d * push * 0.42; o.ky += (q.y - p.y) / d * push * 0.3; if (push > 0.3) { o.land = -1; o.next = Math.max(o.next, tick + 12); burst(q.x, q.y + 0.2, A.sea ? 'splash' : 'dust', rng); } }
   if (o.flee) {                                                            // lo agarraron de atrás: renguea, y si no puede escapar capaz que se da vuelta y pelea
     o.limp = tick + 25;
     if (!far && fast(ctx, f) > fast(ctx, o) && rng() < 0.08 + o.bold * 0.35) { face(o, tick, 60); o.backs--; o.foe = f; o.think = tick + 30; o.next = Math.max(o.next, tick + 6); }
@@ -347,9 +359,9 @@ function run(ctx, f, p) {
     f.hide = safe;
     if (safe) { f.way = [0, 0]; if (who) look(f, p, who); }
     else {
-      const [hx, hy] = A.home[f.side], home = inField(p.x, p.y, 0.95) ? 0.5 : 0, old = f.way ?? [hx, hy]; let best = null, bs = -Infinity;
+      const [hx, hy] = A.home[f.side], home = A.sea || inField(p.x, p.y, 0.95) ? 0.5 : 0, old = f.way ?? [hx, hy]; let best = null, bs = -Infinity;
       for (let k = 0; k < 16; k++) {
-        const a = k / 16 * Math.PI * 2, x = Math.cos(a), y = Math.sin(a), ok = m => grid.passable(Math.floor(p.x + x * m), Math.floor(p.y + y * m)); if (!ok(0.6)) continue;
+        const a = k / 16 * Math.PI * 2, x = Math.cos(a), y = Math.sin(a), ok = m => can(ctx, f, p.x + x * m, p.y + y * m); if (!ok(0.6)) continue;
         const go = ok(1.4) ? ok(3) ? 3 : 1.4 : 0.6; let far = Infinity; for (const [bx, by] of bad) far = Math.min(far, Math.hypot(p.x + x * go - bx, (p.y + y * go - by) * 1.15));
         const v = far - near - (go < 3 ? 1.2 : 0) + (x * hx + y * hy) * home + (x * old[0] + y * old[1]) * 0.5; if (v > bs) { bs = v; best = [x, y]; }
       }
@@ -361,13 +373,14 @@ function run(ctx, f, p) {
 }
 // Cómo se lo ve: en guardia, con el arma lista o con los dientes a la vista.
 function pose(ctx, f, job, close) {
-  const { tick } = ctx;
-  if (f.c) { const u = tick - (f.c.hitAt ?? -99), hit = u >= -4 && u < 5; f.c.spo = close || hit ? bout(ctx.w, f.c, f.foe && !f.foe.dead ? f.foe.c ?? f.foe.e : null, 'me', { hit, move: f.mvC, did: f.didC, next: f.next + 3, hitAt: f.c.hitAt }) : null; f.c.s = f.c.k === 'caiman' ? 'trek' : 'walk'; f.c.ox = hit && !BODIED.has(f.c.k) ? (f.c.face ?? 1) * 0.16 : 0; return; }
+  const { tick } = ctx; if (f.how === 'stuck') { f.c.s = 'beached'; return; } if (free(f)) return;
+  if (f.c) { const u = tick - (f.c.hitAt ?? -99), hit = u >= -4 && u < 5; f.c.spo = close || hit ? bout(ctx.w, f.c, f.foe && !f.foe.dead ? f.foe.c ?? f.foe.e : null, 'me', { hit, move: f.mvC, did: f.didC, next: f.next + 3, hitAt: f.c.hitAt }) : null; f.c.s = f.c.k === 'caiman' ? 'trek' : f.c.k === 'octopus' || f.c.k === 'seaotter' ? 'land' : 'walk'; f.c.ox = hit && !BODIED.has(f.c.k) ? (f.c.face ?? 1) * 0.16 : 0; return; }
   if (f.shot) return;
   job.act = !close || !f.arm ? null : f.arm === 'fists' ? 'guard' : f.arm === 'thrust' ? 'thrust' : 'slash';
 }
 const BODIED = new Set(['polar', 'jaguar', 'caiman']);                     // los que ya tienen su gesto de pelea (render/bodies.js, cold-bodies.js)
 function rest(ctx, f) {                                                     // terminó: los que ganaron festejan
+  f.grip = null; if (free(f)) f.mode = 'idle';
   f.wx = f.wy = 0; f.land = -1; f.spot = f.foe = f.after = null; if (f.shot) { f.shot = false; }
   if (f.c) { f.c.spo = null; f.c.ox = 0; return; }
   const b = ctx.w.get(f.e, 'Brain'); if (!b?.job) return; b.job.shot = null; const won = f.side === ctx.A.over.won && ctx.tick - ctx.A.over.at < 200; b.job.act = won && f.kind === 'gorilla' ? 'beat' : won && f.kind === 'human' && f.luck % 3 ? 'shake' : null;   // el gorila que gana se golpea el pecho
@@ -380,27 +393,29 @@ function settle(ctx, live) {
     const p = at(w, f), m = f.c ? null : w.get(f.e, 'Mover');
     if (m) { m.lx = p.x; m.ly = p.y; }
     if (airborne(w, f)) { f.vx = f.vy = f.kx = f.ky = 0; continue; }
-    const wl = Math.hypot(f.wx, f.wy), go = wl > 0.04; let sx = 0, sy = 0; const planted = tick - (f.busy ?? -9) < 3 && !go;
+    const loose = free(f), wl = Math.hypot(f.wx, f.wy), go = wl > 0.04; let sx = 0, sy = 0; const planted = tick - (f.busy ?? -9) < 3 && !go;
     const r = Math.ceil(f.a + 0.85), cx = Math.floor(f.px), cy = Math.floor(f.py);
     for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) for (const o of cells.get(y * grid.w + x) ?? []) {
-      if (o === f) continue;
+      if (o === f || ((loose || free(o)) && apart(f, o))) continue;
       const dx = f.px - o.px, dy = f.py - o.py, rx = f.a + o.a, ry = f.b + o.b + 0.05, d = Math.hypot(dx / rx, dy / ry); if (d >= 1) continue;
       const give = o.max / (o.max + f.max) * (planted ? 0.35 : 1), up = dy || (f.luck > o.luck ? 0.01 : -0.01), l = Math.hypot(dx, up * 2) || 1;   // se abre más hacia arriba o abajo, que es donde hay lugar
       sx += dx / l * (1 - d) * give; sy += up * 2 / l * (1 - d) * give;
     }
+    if (loose) { freeMove(ctx, f, p, sx, sy); continue; }
     const dash = f.dash; f.dash = false; if (dash) f.tired = Math.min(1, f.tired + (PUFF[f.kind] ?? 0.0012));
     const slow = (1 - f.tired * 0.35) * (tick < f.limp ? 0.6 : 1), hurry = f.walk || (A.over && !f.flee) ? 0.45 : wl < 0.5 && !f.flee ? 0.6 : 1, v = f.run * slow * hurry; f.walk = false;
     const tx = go ? f.wx / wl * Math.min(v, wl) : 0, ty = go ? f.wy / wl * Math.min(v, wl) : 0;
     f.vx += (tx - f.vx) * 0.45; f.vy += (ty - f.vy) * 0.45;
     let nx = f.vx + f.kx + sx * 0.12, ny = f.vy + f.ky + sy * 0.12; f.kx *= 0.62; f.ky *= 0.62;
-    const free = (x, y) => grid.passable(Math.floor(x), Math.floor(y)), stuck = !free(p.x, p.y);
-    if (!stuck && !free(p.x + nx, p.y + ny)) { if (free(p.x + nx, p.y)) ny = 0; else if (free(p.x, p.y + ny)) nx = 0; else nx = ny = 0; }
+    const ok = (x, y) => can(ctx, f, x, y), stuck = !ok(p.x, p.y);
+    if (!stuck && !ok(p.x + nx, p.y + ny)) { if (ok(p.x + nx, p.y)) ny = 0; else if (ok(p.x, p.y + ny)) nx = 0; else nx = ny = 0; }
     p.x = Math.max(1, Math.min(grid.w - 1, p.x + nx)); p.y = Math.max(1, Math.min(grid.h - 1, p.y + ny));
     if (go && wl > 0.12 && Math.abs(f.wx) > 0.05 && !f.keep) p.face = f.wx > 0 ? 1 : -1;
     if (m) { const far = go && Math.hypot(f.vx, f.vy) > 0.012; m.run = far && hurry === 1; m.vx = f.vx; m.vy = f.vy; if (far) m.path = [[Math.floor(p.x + f.wx / wl * 2.5), Math.floor(p.y + f.wy / wl * 2.5)]]; else if (m.path.length) m.path = []; }   // el camino es solo para el dibujo: hacia dónde va
     if (!go && f.tired > 0) f.tired = Math.max(0, f.tired - (planted ? 0.0004 : f.hide ? 0.002 : 0.0012)); else if (f.seek && f.tired > 0) f.tired = Math.max(0, f.tired - 0.0006);
   }
 }
+const KIT = { at, choose, strike, hide, hurt };                            // lo que usa arena-free.js
 // ---- el tanteador ----
 function score(ctx) {
   const { A, tick } = ctx; if (A.over && tick - A.over.at > 200) return;
