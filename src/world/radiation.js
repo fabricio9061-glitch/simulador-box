@@ -4,11 +4,11 @@
 // Como en el Bosque Rojo de Chernóbil: los pinos se secan de pie y quedan color óxido, casi no crece pasto y no se puede sembrar. Los
 // seres juntan dosis mientras están ahí; con bastante se enferman (tos no: vómitos, debilidad), no crían, y el que se enfermó se
 // acuerda del lugar y no vuelve. Afuera la dosis baja sola. Un pueblo que quedó adentro se muda a tierra sana (exodus).
-import { leaveRuin } from './ruins.js?v=532';
+import { leaveRuin } from './ruins.js?v=533';
 import { factionOf } from './kingdoms.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { RAD_PAINTED } from './terrain.js';
-import { tough } from './mutants.js?v=532';
+import { tough } from './mutants.js?v=533';
 import { valueNoise } from './noise.js';
 import { demolish } from './build.js';
 import { fieldOwner } from './farm.js';
@@ -16,7 +16,7 @@ import { tileAt } from './anywhere.js';
 import { infect } from '../ai/vitality.js';
 import { remember } from '../ai/mind.js';
 import { scared } from './critter-mind.js';
-import { chooseSite } from './settlers.js?v=532';
+import { chooseSite } from './settlers.js?v=533';
 
 export const RAD_DAYS = 48;
 const STEP = 20, HEAL = 2, ILL_AT = 0.45;                                 // HEAL: cada cuántos días se achica
