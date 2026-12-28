@@ -7,7 +7,7 @@
 import { tagAlong } from '../ai/tag-along.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mothering, pupStep, cradle, expect, nurseryText } from './nursery.js';
-import { PD, YEAR } from '../core/calendar.js?v=547';
+import { PD, YEAR } from '../core/calendar.js?v=548';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { mouthTo, meatAt } from './bite.js';
