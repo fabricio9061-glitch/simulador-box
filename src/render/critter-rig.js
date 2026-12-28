@@ -66,7 +66,7 @@ export function critterRig(c, x, y, z, timeMs, o) {
 // Lo de abajo del agua: las últimas `cut` filas del cuadro, apagadas, y más cuanto más hondo.
 export function putSunk(ctx, r, x, y, S, face, cut) {
   const own = sear.mark ? marked(r.img, sear.mark, sear.who, sear.who.ph ?? 0) : r.img, h = own.height, a = ctx.globalAlpha;
-  ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (face < 0) ctx.scale(-1, 1);
+  S /= r.k ?? 1; ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (face < 0) ctx.scale(-1, 1);
   for (let row = h - cut, n = 0; row < h; row += 2, n++) {
     const m = Math.min(2, h - row), y0 = Math.round((row - r.ay - 1) * S), y1 = Math.round((row + m - r.ay - 1) * S);
     ctx.globalAlpha = a * Math.max(0.16, 0.46 - n * 0.08);
@@ -83,9 +83,11 @@ export function putSunk(ctx, r, x, y, S, face, cut) {
 // sear: cuánto está chamuscado el que se está dibujando (critters.js lo pone antes y lo saca después).
 // sear.mark: las secuelas de la radiación que se le ven (marks.js); sear.who: de quién son.
 // sear.wet: recién nacido, con el pelo mojado (birth-art.js).
+// sear.sink: cuántos píxeles de pantalla está hundido (wade.js): de la superficie para abajo se lo ve apagado.
 // sear.sick: con la peste (0 a 1): baja la cabeza (droop) y tiembla (shake), critters.js.
-export const sear = { k: 0, seed: 0, mark: null, who: null, wet: 0, droop: 0, shake: 0 };
+export const sear = { k: 0, seed: 0, mark: null, who: null, wet: 0, droop: 0, shake: 0, sink: 0 };
 export function putRig(ctx, r, x, y, S, face = 1, cut = 0, tilt = 0) {
+  if (sear.sink && !cut) { cut = r.img.height - r.ay - 1 + Math.round(sear.sink / S * (r.k ?? 1)); if (cut > 0) { tilt = 0; putSunk(ctx, r, x, y, S, face, cut); } else cut = 0; }
   S /= r.k ?? 1; if (sear.shake) x += sear.shake * S; if (sear.droop && !cut) tilt += sear.droop;
   const own = sear.mark ? marked(r.img, sear.mark, sear.who, sear.who.ph ?? 0) : r.img, img = sear.k > 0 ? charred(own, sear.k, sear.seed) : sear.wet > 0 ? wetCoat(own, sear.wet) : own, w = img.width, h = img.height - cut;
   if (h <= 0) return;
