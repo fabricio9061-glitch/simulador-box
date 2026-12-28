@@ -3,8 +3,9 @@
 // trozos de sprite), el borde oscuro, los relojes al azar de cada criatura y el seguimiento de cuánto se movió.
 // Todo mira a la derecha; al dibujar se da vuelta si mira a la izquierda. Una casilla son 32 píxeles del dibujo.
 import { HDPAL } from './critter-art.js';
-import { rgba } from './rig.js?v=485';
-import { lightAndOutline } from './pixel-light.js?v=485';
+import { rgba } from './rig.js?v=490';
+import { lightAndOutline } from './pixel-light.js?v=490';
+import { late } from '../core/budget.js?v=490';
 
 export const C = HDPAL;
 export const TAU = Math.PI * 2, PI = Math.PI;
@@ -132,7 +133,7 @@ export function fan(bx0, by0, bx1, by1, tx, ty, cols) {
 const INK = rgba('#20161a'), PICK = rgba('#f2c94c');
 export function bake(s, key, w, h, paint, rim = null) {
   const ink = s.pick ? PICK : rim ? rgba(rim) : INK;
-  if (s.out && s.ink === ink && (s.key === key || s.t - s.bt < 1 / (s.fps ?? 30))) return s.out;
+  if (s.out && s.ink === ink && (s.key === key || s.t - s.bt < 1 / (s.fps ?? 30) || (s.t - s.bt < 0.1 && late(9)))) return s.out;   // si este cuadro ya viene cargado, sigue un momento con la misma pose
   s.key = key; s.bt = s.t; s.ink = ink;
   const zoom = s.zoom ?? 1; w *= zoom; h *= zoom;
   FW = w; FH = h; shear = 0; OX = OY = 0; Z = zoom;

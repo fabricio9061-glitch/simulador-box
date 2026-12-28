@@ -11,7 +11,7 @@
 //   come más y se muere poco después de que nacen. Las crías viajan con la corriente y casi todas se pierden.
 // · Aguanta un rato fuera del agua: camina con los brazos hasta el mar. Vive uno o dos años.
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=485';
+import { YEAR } from '../core/calendar.js?v=490';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { scared, attacked, notices, fleeScale, mindOfC, die } from './critter-mind.js';
@@ -49,6 +49,8 @@ export const densOf = grid => grid.critterState?.octoDens ?? [];
 export const denOf = (grid, o) => (o.den != null ? densOf(grid).find(d => d.id === o.den) ?? null : null);
 export const ownerOfDen = (grid, d) => grid.critters.find(c => c.k === 'octopus' && c.den === d.id && !c.gone) ?? null;
 export const inDen = c => c.s === 'den' || c.s === 'brood';
+// Adentro de la cueva está quieto en el medio del hueco: el envión con el que llegó a chorro no lo saca por el otro lado.
+const tuck = (o, d) => { o.x = d.x; o.y = d.y; o.sv = 0; };
 const fits = (grid, x, y) => { const b = seaBed(grid), i = tileOf(grid, x, y); return !!b && i >= 0 && b.far[i] >= 1 && b.far[i] <= 3 && seaAt(grid, x - 0.4, y) && seaAt(grid, x + 0.4, y) && seaAt(grid, x, y - 0.4) && seaAt(grid, x, y + 0.4) && !icy(grid, x, y); };
 const clearOfAll = (grid, x, y, self) => densOf(grid).every(d => d === self || Math.hypot(d.x - x, d.y - y) > 3.5) && !grid.critters.some(c => (c.k === 'coral' || c.k === 'urchin') && !c.gone && Math.abs(c.x - x) < 0.8 && Math.abs(c.y - y) < 0.8);
 function pickDen(grid, rng, o, r = 10) {
@@ -85,7 +87,7 @@ function findPrey(grid, o, r) {
 function hunt(o, c) { o.s = 'stalk'; o.prey = c; o.t = 1500; o.jet = false; o.wayTo = null; }
 function go(o, x, y, then, t = 1500) { o.s = 'go'; o.tx = x; o.ty = y; o.then = then; o.t = t; o.wayTo = null; o.jet = Math.hypot(x - o.x, y - o.y) > 5; return true; }
 const still = (o, t) => { o.s = 'still'; o.t = t; o.then = null; o.prey = null; o.with = null; o.jet = false; };
-const home = (grid, o, d) => { if (gap(o, d) < 0.25) { o.s = 'den'; o.x = d.x; o.y = d.y; o.t = 200; } else go(o, d.x, d.y, 'den'); };
+const home = (grid, o, d) => { if (gap(o, d) < 0.25) { o.s = 'den'; tuck(o, d); o.t = 200; } else go(o, d.x, d.y, 'den'); };
 
 const ready = (f, tick) => f.sex === 'F' && !f.young && !f.due && !f.spent && f.s !== 'brood' && tick - (f.born ?? 0) > ADULT && (f.vf ?? 0) > 0.4 && !breedBlockC(f);
 function think(w, grid, rng, o, tick, env) {
@@ -144,6 +146,7 @@ export function octopusStep(w, grid, rng, o, tick, env) {
   if (T % 100 === 0 && o.den != null && !o.due && !o.spent && o.s !== 'brood' && restless(o, 100)) {   // hace días que acá no come: deja la cueva y se muda
     setOff(o, tick, rng); o.den = null; tallyMove(grid, 'pulpoSeMuda'); if (inDen(o)) still(o, 20);
   }
+  if (inDen(o)) { const d = denOf(grid, o); if (d && gap(d, o) < 1) tuck(o, d); else still(o, 20); }   // sin cueva (se la llevó una bomba) no se queda asomado a la nada
   switch (o.s) {
     case 'go': travel(grid, rng, o, tick, env); return;
     case 'stalk': stalk(w, grid, rng, o, tick, env); return;
@@ -162,7 +165,7 @@ export function octopusStep(w, grid, rng, o, tick, env) {
       o.jet = false; const d = denOf(grid, o); if (d && gap(d, o) < 0.5) home(grid, o, d); else { still(o, 160); o.cam = true; } return;
     }
   }
-  coast(o, wet(grid));                                                     // den, still, poke
+  if (o.s !== 'den') coast(o, wet(grid));                                  // still, poke
   if (o.s === 'poke' && T % 40 === 0 && (o.vf ?? 1) < 0.9) { const c = findPrey(grid, o, 3); if (c) { hunt(o, c); return; } }   // tocó algo
   if (o.s === 'den' && denOf(grid, o)?.eggs > 0 && o.sex === 'F') { o.s = 'brood'; return; }
   if (--o.t > 0) return;

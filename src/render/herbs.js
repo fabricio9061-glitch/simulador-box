@@ -2,15 +2,16 @@
 // árboles. A la escala de los demás sprites: 16 píxeles por casilla, con luz de arriba a la izquierda y sombra al pie. Lo que se ve en
 // cada mata es lo que tiene de verdad (grid.fruit): los capullos abiertos, las flores o las hojas que todavía no juntaron.
 import { frostTile } from '../world/frost.js';
-import { TILE } from './terrain-render.js?v=485';
+import { TILE } from './terrain-render.js?v=490';
 import { HD_Z } from './hd.js';
-import { half } from './plants.js?v=485';
-import { windAt } from './grass.js?v=485';
+import { half } from './plants.js?v=490';
+import { windAt } from './grass.js?v=490';
 import { FARM } from '../world/farm.js';
 import { hash } from '../core/rng.js';
 import { plantOf, fruitLevel } from '../world/harvest.js';
 import { rimOf } from './pick-rim.js';
 import { nudge } from './apart.js';
+import { cactusState } from '../world/cactus-fire.js?v=490';
 import { CACTUS } from '../world/solid.js';
 
 const UP = 14, GREEN = ['#22503a', '#35703c', '#52963f', '#84bc50', '#b6d870'], DRY = ['#4c3a30', '#6e5238', '#957444', '#b8985a', '#d6bc7c'];
@@ -30,8 +31,9 @@ function cottonBush(R, x, y, h, bolls, dry, r, lean) {
   for (const [dx, f] of arms) { const ay = y - Math.round(h * f), w = Math.round(dx * Math.min(1, h / 9)) + lean(h * f); R(x + w, ay, C[3], 2); R(x + w - 1, ay + 1, C[2], 3); R(x + w + 1, ay + 1, C[1]); R(x + w, ay + 2, C[1], 2); R(x + w - (dx < 0 ? 1 : 0), ay, C[4]); if (Math.abs(dx) > 1) R(x + Math.round(w / 2), ay + 2, '#5a4030'); }
   arms.slice().reverse().slice(0, bolls).forEach(([dx, f], k) => boll(R, x + Math.round(dx * Math.min(1, h / 9)) + lean(h * f), y - Math.round(h * f) + (k + r & 1)));
 }
-function herbTile(id, lv, v, fr, dry) {
-  return kept(`${id}|${lv}|${v}|${fr}|${dry}`, () => sheet(R => {
+const SOOT = ['#1f191c', '#3a302f', '#5c4f49', '#7e7066', '#a59686'], SINGED = ['#2a2a26', '#453f2c', '#6a5c38', '#8c7a4a', '#b09c64'];   // quemado, y recién prendido: la piel se tuesta
+function herbTile(id, lv, v, fr, dry, st = null) {
+  return kept(`${id}|${lv}|${v}|${fr}|${dry}|${st}`, () => sheet(R => {
     const r = n => hash(n, v, 57), lean = q => Math.round((fr - 1) * (q / 11) ** 2 * 1.3);
     if (id === 'cotton') { cottonBush(R, 8, 13, 10 + v % 3, [0, 2, 4, 7][lv], dry, v, lean); return; }
     if (id === 'aloe') {                                                   // roseta de hojas gruesas en punta; con todas las hojas, la vara con flores
@@ -43,9 +45,14 @@ function herbTile(id, lv, v, fr, dry) {
       return;
     }
     if (id === 'nopal') {                                                  // pencas ovaladas, una sobre otra; las tunas van en el canto de las de arriba
-      const N = ['#1f4640', '#2f6650', '#4a8a5c', '#74ad6a', '#a8d088'], T = ['#8a1e4a', '#d8447a', '#ff9ab0'], tops = []; R(2, 13, SHADE, 13); R(4, 14, SHADE, 9);
-      const pad = (x, y, w, h, a) => { for (let j = -h; j <= h; j++) for (let i = -w - 2; i <= w + 2; i++) { const u = (i - j * a) / w, k = j / h; if (u * u + k * k > 1) continue; const d = 2.5 - u * 1.1 - k * 1.1 + (u * u + k * k > 0.6 && u + k < -0.3 ? 0.9 : 0); R(x + i, y + j, N[Math.max(0, Math.min(4, Math.round(d)))]); if ((i + j * 2 + 40) % 4 === 0 && (j + 40) % 2 === 0 && u * u + k * k < 0.7) R(x + i, y + j, '#f0e8c4'); } tops.push([x + Math.round(-h * a), y - h]); };
+      const FRESH = ['#1f4640', '#2f6650', '#4a8a5c', '#74ad6a', '#a8d088'], T = ['#8a1e4a', '#d8447a', '#ff9ab0'], tops = [], gone = st && st !== 'burn'; let N = st === 'burn' ? SINGED : gone ? SOOT : FRESH; if (gone) { R(1, 13, '#6f6868', 14); R(3, 14, '#8a8280', 9); } R(2, 13, SHADE, 13); R(4, 14, SHADE, 9);
+      const pad = (x, y, w, h, a) => { for (let j = -h; j <= h; j++) for (let i = -w - 2; i <= w + 2; i++) { const u = (i - j * a) / w, k = j / h; if (u * u + k * k > 1) continue; const d = 2.5 - u * 1.1 - k * 1.1 + (u * u + k * k > 0.6 && u + k < -0.3 ? 0.9 : 0); R(x + i, y + j, N[Math.max(0, Math.min(4, Math.round(d)))]); if (!st && (i + j * 2 + 40) % 4 === 0 && (j + 40) % 2 === 0 && u * u + k * k < 0.7) R(x + i, y + j, '#f0e8c4'); } tops.push([x + Math.round(-h * a), y - h]); };
       const L = v % 2 ? 1 : -1;
+      if (gone) {                                                          // las pencas de arriba se cayeron cocidas; las de abajo quedan negras y vencidas
+        pad(8 - L * 5, 12, 3.4, 1.6, 0); pad(8, 10, 3, 4, 0); pad(8 + L * 4, 7.5, 2.4, 3.2, -L * 0.7); R(8 - L * 2, 7, '#8a8280'); R(8 + L * 3, 9, '#6f6868');
+        if (st === 'sprout') { N = FRESH; pad(8 - L * 2, 5, 1.7, 2.2, L * 0.3); pad(8 + L * 6, 3, 1.4, 1.8, 0); }
+        return;
+      }
       pad(8, 10, 3, 4, 0); pad(8 - L * 4, 8, 2.6, 3.4, L * 0.35); pad(8 + L * 4, 6, 2.8, 3.6, -L * 0.35); pad(8, 3, 2.8, 3.8, v % 3 === 0 ? 0.2 : -0.1);
       if (v % 3) pad(8 + L * 6, 0, 2.2, 3, -L * 0.3); if (v % 3 === 2) pad(8 - L * 3, -2, 2.2, 3, L * 0.4);
       const at = tops.slice(1).reverse().flatMap(([x, y]) => [[x, y - 1], [x - 2, y], [x + 2, y]]).slice(0, [0, 3, 6, 9][lv]);
@@ -53,10 +60,11 @@ function herbTile(id, lv, v, fr, dry) {
       return;
     }
     if (id === 'barrel') {                                                 // barril de costillas, con espinas rojizas y la corona de frutos amarillos
-      const N = ['#234238', '#37604a', '#54825a', '#80a86c', '#b2cc8c'], w = 4 + v % 2 * 0.6, h = 4.6 + v % 3 * 0.5, cy = 13.5 - h; R(3, 13, SHADE, 12); R(5, 14, SHADE, 8);
-      for (let j = -Math.ceil(h); j <= h; j++) for (let i = -5; i <= 5; i++) { const u = i / w, k = j / h; if (u * u + k * k > 1.02) continue; const rib = Math.abs(Math.round(Math.asin(Math.max(-1, Math.min(1, u))) * 5)) % 2; R(8 + i, cy + j, N[Math.max(0, Math.min(4, Math.round(2.7 - u * 1.3 - k * 1.1 - rib * 0.9)))]); if (!rib && (Math.round(cy + j) + (i & 1)) % 2 === 0) R(8 + i, cy + j, i < 1 ? '#f0c8a0' : '#b4604a'); }
+      const N = st === 'burn' ? SINGED : st ? SOOT : ['#234238', '#37604a', '#54825a', '#80a86c', '#b2cc8c'], w = 4 + v % 2 * 0.6, h = 4.6 + v % 3 * 0.5 - (st === 'char' ? 0.9 : 0), cy = 13.5 - h; R(3, 13, SHADE, 12); R(5, 14, SHADE, 8);
+      for (let j = -Math.ceil(h); j <= h; j++) for (let i = -5; i <= 5; i++) { const u = i / w, k = j / h; if (u * u + k * k > 1.02) continue; const rib = Math.abs(Math.round(Math.asin(Math.max(-1, Math.min(1, u))) * 5)) % 2; R(8 + i, cy + j, N[Math.max(0, Math.min(4, Math.round(2.7 - u * 1.3 - k * 1.1 - rib * 0.9)))]); if (!st && !rib && (Math.round(cy + j) + (i & 1)) % 2 === 0) R(8 + i, cy + j, i < 1 ? '#f0c8a0' : '#b4604a'); }
       for (const [i, j] of [[-1, 0], [1, 0], [0, 1], [-2, 1], [2, 1], [0, -1]].slice(0, lv * 2)) { R(8 + i, cy - h + j, '#ffe88a'); R(8 + i, cy - h + j + 1, '#d89c2c'); }
-      if (!lv) R(7, cy - h, '#e8a090', 3);
+      if (st === 'char') { R(2, 13, '#6f6868', 3); R(11, 14, '#8a8280', 3); R(6, cy + 1, '#6f6868'); }
+      if (!lv && !st) R(7, cy - h, '#e8a090', 3);
       return;
     }
     const n = id === 'mint' ? 5 : 6, spots = Array.from({ length: n }, (_, k) => [2 + Math.floor((k + r(k) * 0.8) / n * 12), 6 + Math.floor(((k * 0.618 + r(k + 9) * 0.4) % 1) * 8), k]).sort((a, b) => a[1] - b[1]);
@@ -109,7 +117,7 @@ const FALL = { apple: ['#e2553c', '#8a2434'], cherry: ['#d23a50', '#701634'], or
 function herbArt(grid, i, fr) {
   const p = plantOf(grid, i), tx = i % grid.w, ty = (i / grid.w) | 0, seed = grid.map.seed ?? 0;
   if (!p?.herb || ((p.id === 'chamomile' || p.id === 'mint') && frostTile(grid, i))) return null;   // en la nieve, la manzanilla y la menta quedan bajo tierra
-  const tile = f => herbTile(p.id, fruitLevel(grid, i), Math.floor(hash(tx, ty, seed + 961) * 6), f, p.id === 'cotton' && fruitLevel(grid, i) === 3), b = rimOf(tile(1));   // se mide con el viento quieto, que no tiemble
+  const st = cactusState(grid, i), lv = st ? 0 : fruitLevel(grid, i), tile = f => herbTile(p.id, lv, Math.floor(hash(tx, ty, seed + 961) * 6), f, p.id === 'cotton' && lv === 3, st), b = rimOf(tile(1));   // se mide con el viento quieto, que no tiemble
   const [dx, dy] = nudge(grid, i, Math.round((hash(tx, ty, seed + 962) - 0.5) * 6), Math.round((hash(tx, ty, seed + 963) - 0.5) * 4), { x0: b.x0, x1: b.x1, y0: b.y0 - UP });
   return { img: tile(fr), dx, dy };
 }

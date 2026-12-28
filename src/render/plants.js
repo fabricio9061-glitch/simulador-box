@@ -9,7 +9,7 @@
 // treeFrame y compañía dan el cuadro ya con su borde (dos píxeles más de ancho y de alto); con pick, el borde amarillo.
 import { alike, readPixels } from './read-pixels.js';
 import { cv, nz } from './hd.js';
-import { hueShade } from './pixel-light.js?v=485';
+import { hueShade } from './pixel-light.js?v=490';
 import { outlined } from './sprites.js';
 import { HIVE_AT } from '../world/insects.js';
 import { termiteHoles } from '../world/termite-tower.js';
@@ -230,18 +230,20 @@ function drawPine(p, rnd, pal, bark, snow, v) {
 }
 // Cactus gigante. El tronco es un cilindro con costillas: cada una con su filo de espinas claras y la hondura en sombra. Los brazos
 // salen de costado, doblan y suben. dry: arrugado por la seca, más flaco; con la lluvia se hincha. bloom: la corona de flores.
-const CACTUS = P('1f3f3c 2c5a48 3f7852 5a9660 84b574 b8d49a'), PARCHED = P('2e4038 46583e 62744a 80905a a4ae74 ccce9c'), SPINE = P('c2c98e 8fae72'), PETAL = P('fffdf2 f2e6c8 f0c23c'), PITAYA = P('7a1a36 b4263f e24a5a ffb8a0');
+const CACTUS = P('1f3f3c 2c5a48 3f7852 5a9660 84b574 b8d49a'), PARCHED = P('2e4038 46583e 62744a 80905a a4ae74 ccce9c'), SPINE = P('c2c98e 8fae72'), TOASTED = P('2a2624 453c2e 645637 837246 a08e5a bcaa74'), CINDER = P('1f191c 352c2c 50443f 6e6058 8e7f74 ae9f90'), PETAL = P('fffdf2 f2e6c8 f0c23c'), PITAYA = P('7a1a36 b4263f e24a5a ffb8a0');
 const ARMS = [                                                             // [lado, dónde sale, cuánto se abre, hasta dónde sube]
   [[-1, 28, 8, 14], [1, 24, 8, 11]], [[1, 29, 8, 17]], [[-1, 25, 8, 9], [1, 30, 8, 20]], [], [[-1, 30, 9, 19], [1, 26, 8, 8], [-1, 20, 7, 11]],
 ];
 function drawSaguaro(p, v, dry, bloom, much, burnt) {
-  const pal = burnt ? BARK.char : dry ? PARCHED : CACTUS, wide = dry ? 3 : 4, top = [4, 7, 3, 16, 5][v % 5], cx = 16;
+  const pal = burnt === 'scorch' ? TOASTED : burnt ? CINDER : dry ? PARCHED : CACTUS, wide = dry ? 3 : 4, top = [4, 7, 3, 16, 5][v % 5], cx = 16;
   const tube = (x0, half, y0, y1, dark) => {                               // un tallo parado, con la punta redonda
     for (let y = y0; y <= y1; y++) {
       const c = y - y0 < half ? half * Math.sqrt(1 - ((half - (y - y0) - 0.5) / half) ** 2) : half, w = Math.max(1, Math.round(c + (y1 > 43 && y > 42 ? -0.6 : 0)));
       for (let i = -w; i < w; i++) {
         const u = (i + 0.5) / half, rib = ((i + 60) % 3); let t = 3 - u * 1.7 - (rib === 2 ? 1.15 : rib === 0 ? 0.35 : 0) - dark + (y - y0 < 2 ? 0.8 : 0) - (y > y1 - 3 && y1 > 43 ? 0.8 : 0);
-        p.put(x0 + i, y, pal[Math.max(0, Math.min(pal.length - 1, Math.round(t)))]);
+        const low = burnt && nz((x0 + i) >> 1, y / 3 | 0, 21) + (y - 26) / 34;            // el fuego sube del pie: abajo negro, arriba queda algo tostado
+        const skin = !burnt ? pal : low > (burnt === 'scorch' ? 0.75 : 0.22) ? CINDER : TOASTED;
+        p.put(x0 + i, y, skin[Math.max(0, Math.min(skin.length - 1, Math.round(t)))]);
         if (!burnt && rib === 0 && (y * 5 + i * 7 + x0) % 11 < 3 && y > y0 + 1) p.put(x0 + i, y, SPINE[u < 0.2 ? 0 : 1]);
       }
     }
@@ -257,6 +259,7 @@ function drawSaguaro(p, v, dry, bloom, much, burnt) {
   }
   tube(cx, wide, top, 45, 0);
   for (const [a, b] of [[-wide - 1, 45], [wide, 45]]) p.put(cx + a, b, pal[1]);
+  if (burnt === 'ember') for (const [x, y] of [[14, 41], [17, 38], [15, 34], [18, 43], [16, 29]]) { p.put(x, y, EMBER[2]); p.put(x, y + 1, EMBER[1]); p.put(x + 1, y + 1, EMBER[0]); }
   if (bloom) for (const [n, [x, y, h]] of tips.entries()) for (const a of h > 3 ? [-3, 0, 2] : n % 2 ? [-2, 1] : [-3, 0]) {   // flores sueltas en la punta, cada una con su corazón amarillo
     const Y = y - (a > -2 && a < 1 ? 1 : 0); p.put(x + a, Y - 1, PETAL[0]); p.put(x + a - 1, Y, PETAL[1]); p.put(x + a, Y, PETAL[2]); p.put(x + a + 1, Y, PETAL[1]);
   }
@@ -468,7 +471,7 @@ function drawTreePic(shape, leaves, v, hive, much = 0) {
   }
   if (shape === 'pine') { const p = pic(32, 48); drawPine(p, rnd, pal, bark, snow, v); return p; }
   if (shape === 'palm') { const p = pic(32, 48); drawPalm(p, rnd, pal, bark, snow, v, much); return p; }
-  if (shape === 'saguaro') { const p = pic(32, 48); drawSaguaro(p, v, leaves.includes('-'), leaves.includes('+'), much, leaves === 'char'); return p; }
+  if (shape === 'saguaro') { const p = pic(32, 48); drawSaguaro(p, v, leaves.includes('-'), leaves.includes('+'), much, leaves === 'scorch' || leaves === 'char' || leaves === 'ember' ? leaves : null); return p; }
   if (shape === 'date') { const p = pic(32, 48); drawDate(p, rnd, pal, bark, v, much); return p; }
   if (shape === 'banana') { const p = pic(32, 48); drawBanana(p, rnd, pal, bark, snow, v, much); return p; }
   if (shape === 'ceiba') { const p = pic(48, 62); drawCeiba(p, rnd, pal, bark, v); return p; }
@@ -598,6 +601,18 @@ export const fallenSnagFrame = (v = 0, pick = false) => frame(`F|${v}`, pick, ()
   bough(p, rnd, x0 + 8, 12, -1.9, 5, 1, 0, C); if (!v) bough(p, rnd, x0 + 15, 12, -1.1, 6, 1.4, 0, C);
   for (let x = x0; x <= x1; x++) for (let q = 0; q < 5; q++) { const y = 12 + q - (v ? Math.round((x - x0) / 14) : 0); if (x > x1 - 2 && nz(x, q, 4) < 0.5) continue; p.put(x, y, C[Math.max(0, Math.min(4, Math.round(3.8 - q * 0.8 - (nz(x / 3 | 0, q, 6) < 0.35 ? 1 : 0))))]); }
   for (let q = 0; q < 5; q++) p.put(x0, 12 + q, q === 0 || q === 4 ? C[1] : CUT[q === 2 ? 0 : 1]);
+  return p;
+});
+
+// Cactus gigante quemado, ya caído: la pulpa se deshizo y asoman las varas de madera que lo sostenían.
+const RIBS = P('6a5644 94795a baa07a');
+export const fallenCactusFrame = (v = 0, pick = false) => frame(`FC|${v}`, pick, () => {
+  const p = pic(32, 20), C = CINDER, x0 = v ? 8 : 4, x1 = v ? 25 : 28; spill(p, 16, 17, (x1 - x0) / 2 + 3, 2.4, ASH);
+  for (let x = x0; x <= x1; x++) for (let q = 0; q < 6; q++) {
+    const bare = x > x1 - 7 + nz(q, v, 8) * 4, end = x > x1 - nz(q, v, 9) * 4; if (end || (bare && q % 2)) continue;
+    p.put(x, 11 + q, bare ? RIBS[q < 2 ? 2 : q < 4 ? 1 : 0] : C[Math.max(0, Math.min(4, Math.round(3.9 - q * 0.6 - (q % 2 ? 1.1 : 0) - (nz(x / 3 | 0, q, 6) < 0.25 ? 0.8 : 0))))]);
+  }
+  for (let q = 1; q < 5; q++) p.put(x0 - 1, 11 + q, C[q % 2 ? 1 : 3]);
   return p;
 });
 

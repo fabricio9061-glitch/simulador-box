@@ -8,7 +8,8 @@ import { burnCritters } from './fire-life.js';
 import { B } from './biomes.js';
 import { DAMP } from './jungle.js';
 import { DAMP as SNOW_DAMP } from './frost.js';
-import { RUBBLE, leaveRuin, stub } from './ruins.js?v=485';
+import { lowCactus, cactusState } from './cactus-fire.js?v=490';
+import { RUBBLE, leaveRuin, stub } from './ruins.js?v=490';
 
 // Incendios: durante una tormenta eléctrica y con el bosque seco, puede caer un rayo sobre un árbol (o saltar una chispa del fogón a una choza). El fuego dura un rato en cada árbol,
 // salta a los árboles vecinos y, al apagarse, deja un tocón y el suelo quemado. La lluvia y la nieve lo apagan
@@ -21,8 +22,8 @@ for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if ((dx || dy)
 
 // Qué arde y cuánto dura: árboles, arbustos de bayas, tocones frescos, cultivos con plantas, cercas y empalizadas de
 // madera, y edificios de madera. Las casas de piedra, el ayuntamiento, la herrería y el muro de piedra no se queman.
-export const FUEL = { tree: FIRE_LIFE, bush: 150, stump: 140, crop: 90, wood: 240, house: 640, stone: 420, grass: 60 };
-const CATCH = { tree: 1, bush: 1.2, stump: 0.7, crop: 1.6, wood: 0.8, house: 0.55, stone: 0.18, grass: 0.08 };    // qué tan fácil se prende
+export const FUEL = { tree: FIRE_LIFE, bush: 150, stump: 140, crop: 90, wood: 240, house: 640, stone: 420, grass: 60, cactus: 300, pads: 170 };
+const CATCH = { tree: 1, bush: 1.2, stump: 0.7, crop: 1.6, wood: 0.8, house: 0.55, stone: 0.18, grass: 0.08, cactus: 0.8, pads: 0.8 };    // qué tan fácil se prende
 // Arbusto quemado: queda en ramitas negras (sin bayas) mientras el suelo sigue muy quemado; rebrota en una semana.
 export const BUSH_CHAR = 30, BUSH_SPROUT = 40;
 export const charredBush = (grid, i) => (grid.burnt?.[i] ?? 0) > BUSH_CHAR;
@@ -52,12 +53,13 @@ export function structures(w, grid) {
 // Pasto alto y seco: arde rápido y lleva el fuego de un lado a otro (no en la tierra nevada ni con el pasto corto o verde de lluvia).
 const dryGrass = (grid, i, tick) => grid.map.bio[i] !== B.frost && grid.weather !== 'rain' && (grid.grassMax?.(i) ?? 0) > 0 && grid.grass[i] > grid.grassMax(i) * 0.6 && !grid.burnt?.[i];
 export function fuelAt(grid, i, tick, structAt) {
-  if (grid.tree[i]) return isCactus(grid, i) ? null : 'tree';               // un cactus es casi todo agua: no arde
+  if (grid.tree[i]) return isCactus(grid, i) ? 'cactus' : 'tree';
   if (grid.bush?.[i] && !charredBush(grid, i)) return 'bush';
   const s = structAt?.get(i);
   if (s && !s.fireproof && !(s.store && tick - (s.st.scorched ?? -1e9) < TICKS_PER_DAY)) return s.stone ? 'stone' : 'house';
   if (WOODEN.has(grid.built[i])) return 'wood';
   if (grid.farm[i] === FARM.SOWN || grid.farm[i] === FARM.RIPE) return 'crop';
+  if (lowCactus(grid, i)) return cactusState(grid, i) ? null : 'pads';      // nopal y biznaga: arden las espinas (cactus-fire.js)
   if (grid.treeCutUntil[i] - tick > ROT_TICKS && !grid.cleared?.[i] && !grid.burnt?.[i]) return 'stump';   // un tocón ya quemado no vuelve a arder
   if (dryGrass(grid, i, tick)) return 'grass';
   return null;
@@ -65,7 +67,8 @@ export function fuelAt(grid, i, tick, structAt) {
 function setFire(grid, i, kind) { grid.fire[i] = FUEL[kind]; (grid.fireMax ??= new Uint16Array(grid.w * grid.h))[i] = FUEL[kind]; }
 
 export function ignite(grid, i, tick, kind = 'tree') {
-  if (!grid.fire || grid.fire[i] || (kind === 'tree' && (!grid.tree[i] || isCactus(grid, i)))) return false;
+  if (!grid.fire || grid.fire[i] || (kind === 'tree' && !grid.tree[i])) return false;
+  if (kind === 'tree' && isCactus(grid, i)) kind = 'cactus';
   setFire(grid, i, kind); (grid.fireList ??= []).push(i); grid.fireSince ??= tick;
   return true;
 }
@@ -108,6 +111,7 @@ function consume(w, grid, i, tick, s, news) {
     const j = (y + dy) * grid.w + x + dx;
     if (grid.flower[j]) { grid.flower[j] = 0; grid.nectar[j] = 0; }
   }
+  if (grid.tree[i] && grid.lava?.[i] > 0.02) { grid.tree[i] = 0; grid.treeVersion++; grid.cleared[i] = 1; grid.planted[i] = 0; grid.burnt[i] = 60; return; }   // ardió metido en la lava: no queda nada
   if (grid.tree[i]) { const conifer = treeAt(grid, i)?.[0] === 'pine'; cutTree(grid, i, tick, 12); (grid.snag ??= new Uint8Array(grid.w * grid.h))[i] = conifer ? 1 : 2; grid.burnt[i] = 60; if (grid.bush?.[i]) grid.berries[i] = 0; return; }   // tocón y suelo negro (unos 15 días)
   if (grid.bush?.[i]) { grid.berries[i] = 0; grid.burnt[i] = 60; return; }            // el arbusto se quema hasta las ramas
   grid.burnt[i] = 50;
@@ -132,6 +136,7 @@ function consume(w, grid, i, tick, s, news) {
   }
   if (WOODEN.has(grid.built[i])) { const k = grid.built[i]; grid.built[i] = BUILD.NONE; grid.buildVersion++; stub(grid, i, k, 'fire', tick); if (!(grid.terr && grid.terr[i] < 0)) placePlan(grid, x, y, k, owner); return; }
   if (grid.farm[i] === FARM.SOWN || grid.farm[i] === FARM.RIPE) { grid.farm[i] = FARM.ZONED; grid.growth[i] = 0; news.lost = (news.lost ?? 0) + 1; return; }
+  if (lowCactus(grid, i)) { grid.burnt[i] = 60; grid.fruit[i] = 0; return; }   // queda negro en su lugar
   if (grid.treeCutUntil[i]) uprootStump(grid, i);                    // el tocón se hace ceniza
 }
 

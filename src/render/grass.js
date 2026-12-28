@@ -3,14 +3,15 @@
 // De cerca (16 píxeles por casilla, la escala de los sprites) cada mata tiene sus briznas, oscuras en la raíz y con luz
 // en la punta, y se mecen con ráfagas de viento que pasan por el campo. De lejos, una capa del tamaño del mapa con
 // puntitos de pasto y el suelo pelado donde se comió. Sin contornos negros: los colores salen del suelo de cada bioma.
-import { TILE } from './terrain-render.js?v=485';
+import { TILE } from './terrain-render.js?v=490';
 import { hash } from '../core/rng.js';
 import { B, RGB, FIRST_LAND } from '../world/biomes.js';
 import { HD_Z } from './hd.js';
 import { vnoise } from './noise.js';
-import { hueShade } from './pixel-light.js?v=485';
-import { dugAt } from './ground.js?v=485';
-import { onCrag, onCliff } from './mountain.js?v=485';
+import { hueShade } from './pixel-light.js?v=490';
+import { dugAt } from './ground.js?v=490';
+import { onCrag, onCliff } from './mountain.js?v=490';
+import { late } from '../core/budget.js?v=490';
 
 // Cómo es el pasto de cada bioma: matas por casilla, alto máximo (píxeles de arte), color propio mezclado con el del suelo.
 const KIND = {
@@ -182,8 +183,8 @@ export function drawGrass(ctx, grid, cam, vw, vh, now) {
     const k = cy * 1000 + cx;
     let c = chunks.get(k);
     if (!c) chunks.set(k, c = { c: null, items: null, sig: null, listAt: -1e9, windAt: -1e9, seen: 0, lag: hash(cx, cy, 71) });
-    if (now - c.listAt > 600 || c.v !== grid.map.version) { list(grid, c, cx, cy); c.listAt = now - (c.c ? 0 : c.lag * 500); }
-    if (now - c.windAt > every || !c.c) { c.windAt = now - (c.c ? 0 : c.lag * every); paint(c, now / 1000); }
+    if (c.v !== grid.map.version || (now - c.listAt > 600 && (!late(6) || now - c.listAt > 1500))) { list(grid, c, cx, cy); c.listAt = now - (c.c ? 0 : c.lag * 500); }
+    if (!c.c || (now - c.windAt > every && (!late(6) || now - c.windAt > every * 2.5))) { c.windAt = now - (c.c ? 0 : c.lag * every); paint(c, now / 1000); }
     c.seen = now;
     if (!c.items.length) continue;
     const X = snap(cam.x + cx * span - SIDE * S), Y = snap(cam.y + cy * span - UP * S);
