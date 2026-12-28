@@ -9,11 +9,11 @@ import { lifeStage } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
 import { floatText, burst } from '../core/fx.js';
 import { nameOf } from './family.js';
-import { temperOf } from './society.js?v=511';
+import { temperOf } from './society.js?v=515';
 import { relation, setState } from './diplomacy.js';
 import { countOf } from '../entities/inventory.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
-import { capitalOf, foundRealm, isCapital, joinRealm, kinWord, moveTo, rankLabel, realmId, realmName, tieRealms, townsOf } from './realm.js?v=511';
+import { capitalOf, foundRealm, isCapital, joinRealm, kinWord, moveTo, rankLabel, realmId, realmName, tieRealms, townsOf } from './realm.js?v=515';
 
 const STEP = 300, YOUNG = 6 * TICKS_PER_DAY, REST = 5 * TICKS_PER_DAY, MIN_ADULTS = 4;
 const SHOUTS = ['¡Basta!', '¡Fuera el rey!', '¡Queremos ser libres!', '¡Acá mandamos nosotros!'];
@@ -24,6 +24,7 @@ const adultsOf = (w, v) => [...w.query('Person', 'Health', 'Home')].filter(e => 
 const headcount = (w, towns) => { const ids = new Set(towns.map(t => t.id ?? 0)); let n = 0; for (const e of w.query('Person', 'Health', 'Home')) if (ids.has(w.get(e, 'Home').village ?? 0)) n++; return n; };
 const kingOf = (w, cap) => (cap.leader != null && w.has(cap.leader, 'Health') ? cap.leader : null);
 const theKing = (w, e) => `${w.get(e, 'Sex')?.sex === 'F' ? 'la' : 'el'} ${rankLabel(w, e, 'king')} ${nameOf(w, e)}`;
+const toKing = (w, e) => `A ${theKing(w, e)}`.replace(/^A el /, 'Al ');
 const ruler = (w, root, v) => { const k = kingOf(w, capitalOf(root, v)); return k != null && w.get(k, 'Sex')?.sex === 'F' ? 'la reina' : 'el rey'; };
 const upper = s => s[0].toUpperCase() + s.slice(1);
 
@@ -71,8 +72,8 @@ function answer(w, root, v, cap, king, tick) {
   if (v.kingAt != null && tick - v.kingAt < 4 * TICKS_PER_DAY) return;
   v.kingAt = tick;
   const from = w.get(cap.storage, 'Inventory'), to = w.get(v.storage, 'Inventory'), name = factionOf(v).name;
-  if (temperOf(w, king) === 'tirano') { tell(root, [v, cap], tick, `A ${theKing(w, king)} no le gustó que ${name} se queje: no piensa darle nada`); return; }
-  if (v.incited != null || !from || !to || foodIn(from) < 30) { tell(root, [v, cap], tick, `A ${theKing(w, king)} no le gustan los rumores que llegan de ${name}`); return; }
+  if (temperOf(w, king) === 'tirano') { tell(root, [v, cap], tick, `${toKing(w, king)} no le gustó que ${name} se queje: no piensa darle nada`); return; }
+  if (v.incited != null || !from || !to || foodIn(from) < 30) { tell(root, [v, cap], tick, `${toKing(w, king)} no le gustan los rumores que llegan de ${name}`); return; }
   let left = 12;
   for (const k of ['bread', 'wheat', 'berries', 'fish', 'meat', ...GOOD_FOOD_LIST]) { const n = Math.min(left, countOf(from, k)); if (n > 0) { from.items[k] -= n; to.items[k] = (to.items[k] ?? 0) + n; left -= n; } }
   v.calmUntil = tick + 3 * TICKS_PER_DAY;

@@ -11,8 +11,8 @@
 // Lo que un reino hace cuando le falta algo (comerciar, fundar, pelear) está en royal-needs.js.
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { realmId, capitalOf } from './realm.js?v=511';
-import { temperOf } from './society.js?v=511';
+import { realmId, capitalOf } from './realm.js?v=515';
+import { temperOf } from './society.js?v=515';
 import { relation } from './diplomacy.js';
 import { bond } from './social.js';
 import { nameOf } from './family.js';
@@ -180,7 +180,7 @@ function loseFields(w, grid, root, tick) {
     const [a, b] = key.split('>').map(Number), tv = allVillages(root).find(t => (t.id ?? 0) === a), v = allVillages(root).find(t => (t.id ?? 0) === b);
     if (!tv || !v || realmId(tv) === realmId(v) || tv.relations?.[b]?.state === 'ally') continue;
     offend(w, root, tv, v, 'field', Math.min(2, 0.4 + n * 0.1)); tally(grid, 'pierdeCampo');
-    for (const t of [tv, v]) log(t, tick, `La frontera se corrió: ${factionOf(tv).name} perdió ${n === 1 ? 'una casilla sembrada' : `${n} casillas sembradas`}, que ahora son de ${factionOf(v).name}`);
+    for (const t of [tv, v]) log(t, tick, `La frontera se corrió: ${factionOf(tv).name} perdió ${n === 1 ? 'una casilla sembrada, que ahora es' : `${n} casillas sembradas, que ahora son`} de ${factionOf(v).name}`);
   }
 }
 

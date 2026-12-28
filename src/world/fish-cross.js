@@ -9,16 +9,22 @@
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { fishCap } from './lakes.js';
 import { brookSystem } from './brook.js';
+import { covered } from './drawn-room.js';
+import { onCave, onRock } from './ground.js';
 
 const REACH = 10, SOAK = 0.5, FULL = 97, OPEN = 0.4, SENSE = 7, HOLD = TPD / 4;
 const tally = (grid, k) => { const t = (grid.eth ??= {}); t[k] = (t[k] ?? 0) + 1; };
 const keyOf = r => r.a * 1000 + r.b;
 const fresh = L => L && !L.sea && L.level > 0.5;
 
-// Por dónde se junta cada par de lagos: el camino más corto por tierra baja y sin nada en el medio.
+// ¿Hay algo macizo que el agua tiene que rodear? Una piedra o una veta, contando su dibujo entero (es más ancha y más alta que su casilla),
+// la sierra, una cueva o una casa.
+const AROUND = [[0, 0], [-1, 0], [1, 0], [0, 1], [-1, 1], [1, 1], [0, -1]];
+const solid = (grid, x, y) => AROUND.some(([dx, dy]) => grid.inside(x + dx, y + dy) && grid.ore?.[(y + dy) * grid.w + x + dx]) || onRock(grid, x, y) || onCave(grid, x, y, 1) || covered(grid, y * grid.w + x);
+// Por dónde se junta cada par de lagos: el camino más corto por tierra baja, rodeando lo macizo. Si no hay por dónde, no se juntan.
 function ways(grid) {
   const W = grid.w, lev = grid.height?.lev, dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]], out = [];
-  const dry = (x, y, l) => grid.inside(x, y) && grid.passable(x, y, false) && !grid.lakeWet[y * W + x] && !grid.built?.[y * W + x] && (lev?.[y * W + x] ?? 0) === l;
+  const dry = (x, y, l) => grid.inside(x, y) && grid.passable(x, y, false) && !grid.lakeWet[y * W + x] && !grid.built?.[y * W + x] && (lev?.[y * W + x] ?? 0) === l && !solid(grid, x, y);
   for (const L of grid.lakes) {
     if (!fresh(L) || L.fishMax < 1 || L.level < FULL) continue;
     const from = new Map(), l = lev?.[L.tiles[0]] ?? 0, got = new Set(); let q = L.tiles.filter(i => grid.lakeWet[i]);

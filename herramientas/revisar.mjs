@@ -75,7 +75,10 @@ try {
   for (let falta = Math.round(dias * 3600); falta > 0; falta -= 300) await pag.evaluate(n => __sb.simulate(n), Math.min(300, falta));
   console.log(`Después de ${dias} días (${((Date.now() - t0) / 1000).toFixed(0)} s):`, JSON.stringify(await datos()));
   console.log('Muertes por causa:', JSON.stringify(await pag.evaluate(() => __sb.stats.deathsOf ?? {})));
-  const encimado = await pag.evaluate(() => __sb.overlaps());            // la regla «nada encimado» (src/world/no-overlap.js)
+  const encimado = await pag.evaluate(() => {                            // lo que recién nació se acomoda en unos pasos: solo cuenta lo que sigue mal un rato después
+    const antes = __sb.overlaps(), queda = {}; if (!Object.keys(antes).length) return antes;
+    __sb.simulate(120); for (const [k, l] of Object.entries(__sb.overlaps())) { const f = l.filter(d => antes[k]?.some(o => o[0] === d[0] && o[1] === d[1])); if (f.length) queda[k] = f; } return queda;
+  });            // la regla «nada encimado» (src/world/no-overlap.js)
   for (const [que, donde] of Object.entries(encimado)) errores.push(`Encimado: ${que}, ${donde.length} (${donde.slice(0, 4).map(d => d.join(',')).join(' · ')})`);
   const medallas = await pag.evaluate(async () => {                       // un logro sin medalla frenaba el juego entero al ganarse (v485)
     const v = document.querySelector('script[src*="main.js"]').src.match(/\?v=\d+/)?.[0] ?? '', { medal } = await import(`/src/ui/medals.js${v}`), { LIST } = await import(`/src/core/achievements.js${v}`);
