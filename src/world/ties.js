@@ -1,13 +1,13 @@
 // Cómo se lleva cada reino con los demás, para la ficha «Reinos» (ui/realm-card.js). Solo lee: junta en un lugar lo que ya decidieron
 // la diplomacia (diplomacy.js), los reclamos (claims.js), los reyes (royal-needs.js), las rebeliones (revolt.js) y las caravanas (trade.js).
 // La relación se guarda de los dos lados. En a.relations[b], «taken» es lo que la gente de b sacó en la tierra de a, y «rights», lo que a le deja sacar a b.
-import { dayText } from '../core/calendar.js?v=512';
+import { dayText } from '../core/calendar.js?v=513';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalsOf, realmId, realmName, townsOf, rankLabel } from './realm.js?v=512';
-import { temperOf } from './society.js?v=512';
+import { capitalsOf, realmId, realmName, townsOf, rankLabel } from './realm.js?v=513';
+import { temperOf } from './society.js?v=513';
 import { nameOf } from './family.js';
-import { SOME, THE, grudgeText } from './claims.js?v=512';
+import { SOME, THE, grudgeText } from './claims.js?v=513';
 import { ITEM_NAMES } from './build.js';
 
 const TRUCE = 6 * TPD, id = v => v.id ?? 0, name = v => factionOf(v).name, thing = k => ITEM_NAMES[k] ?? SOME[k] ?? k;
@@ -46,11 +46,11 @@ export function realmTies(w, grid, root, rid, tick) {
 function tie(w, grid, root, a, b, tick) {
   const r = a.relations?.[id(b)] ?? { opinion: 0, state: 'neutral', since: 0 }, q = b.relations?.[id(a)] ?? {}, A = name(a), B = name(b);
   const mine = townsOf(root, id(a)), theirs = townsOf(root, id(b)), why = [], deals = [], add = (icon, text, title = '') => why.push([icon, text, title]);
-  const war = r.state === 'war', done = [];
+  const war = r.state === 'war', done = [], left = until => { const n = Math.max(1, Math.ceil((until - tick) / TPD)); return n === 1 ? 'un día' : `${n} días`; };
 
   // ---- los tratos: lo que está en marcha, y después los cambios que ya hicieron ----
   if (r.state === 'ally') deals.push(['pals', 'cada uno puede sacar cosas en la tierra del otro', 'Alianza:']);
-  for (const [who, lets, R] of [[B, A, r.rights], [A, B, q.rights]]) if (R && R.until > tick) deals.push(['scroll', `la gente de ${who} puede sacar ${SOME[R.item] ?? thing(R.item)} en la tierra de ${lets}, por ${Math.max(1, Math.ceil((R.until - tick) / TPD))} días más`, 'Permiso:']);
+  for (const [who, lets, R] of [[B, A, r.rights], [A, B, q.rights]]) if (R && R.until > tick) deals.push(['scroll', `la gente de ${who} puede sacar ${SOME[R.item] ?? thing(R.item)} en la tierra de ${lets}, por ${left(R.until)} más`, 'Permiso:']);
   for (const [from, to] of [[mine, theirs], [theirs, mine]]) for (const v of from) {
     const u = v.wish && v.wish.until > tick && to.find(t => id(t) === v.wish.from), c = v.caravan;
     if (u) deals.push(['chest', `${name(v)} necesita ${thing(v.wish.item)} y se lo encargó a ${name(u)}`, 'Encargo:']);

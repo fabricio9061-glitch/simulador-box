@@ -2,6 +2,11 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 let completa = ipcRenderer.sendSync('pantalla:estado');
+// El idioma elegido (lang.js lo escribe en <html lang>): los avisos del programa van en el mismo.
+addEventListener('DOMContentLoaded', () => {
+  const html = document.documentElement, contar = () => ipcRenderer.send('idioma', html.lang);
+  new MutationObserver(contar).observe(html, { attributes: true, attributeFilter: ['lang'] });
+});
 ipcRenderer.on('pantalla', (_, si) => { completa = si; });
 contextBridge.exposeInMainWorld('escritorio', {
   partidas: Object.fromEntries(['lista', 'leer', 'guardar', 'ficha', 'borrar'].map(f => [f, (...datos) => ipcRenderer.invoke('partidas:' + f, ...datos)])),

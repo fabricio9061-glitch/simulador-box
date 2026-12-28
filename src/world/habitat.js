@@ -13,8 +13,8 @@ import { B, FIRST_LAND } from './biomes.js';
 import { MinHeap } from '../core/heap.js';
 import { isleTile } from './ice-isle.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=512';
-import { feltOf, longing, suits, worseThere, easeText } from './body-heat.js?v=512';
+import { hourOf } from '../core/calendar.js?v=513';
+import { feltOf, longing, suits, worseThere, easeText } from './body-heat.js?v=513';
 
 const W = names => names.split(' ').map(n => B[n]);
 // [los suyos, del que más le gusta al que menos] · [donde también vive bien]

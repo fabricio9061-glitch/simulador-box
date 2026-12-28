@@ -3,8 +3,8 @@
 // amigos, sus padres, un cargo o que el pueblo quede con muy pocos. El que lo tiene decidido habla con su pareja y con los que quiere, y cada
 // uno contesta según lo suyo. Si se juntan, eligen un lugar, cargan provisiones de verdad, viajan caminando (job Settle, ai/jobs/settle-jobs.js)
 // y arrancan de cero, como la gente que pone quien juega: un lugar de reunión y lo que llevan encima.
-import { hourOf } from '../core/calendar.js?v=512';
-import { ghostTowns, nextTownId, reviveGhost } from './ruins.js?v=512';
+import { hourOf } from '../core/calendar.js?v=513';
+import { ghostTowns, nextTownId, reviveGhost } from './ruins.js?v=513';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -18,10 +18,10 @@ import { nearDen, rockIn } from './ground.js';
 import { waterIn, CASTLE_AIR } from './dry-land.js';
 import { nearestWater } from './lakes.js';
 import { eruptingNear, lavaNear, nearestVolcano } from './volcano.js';
-import { temperOf, seatLeader } from './society.js?v=512';
-import { TOWN_NAMES, capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=512';
+import { temperOf, seatLeader } from './society.js?v=513';
+import { TOWN_NAMES, capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=513';
 import { relation } from './diplomacy.js';
-import { SOME } from './claims.js?v=512';
+import { SOME } from './claims.js?v=513';
 
 const TPD = TICKS_PER_DAY, STEP = 300;
 export const DECIDED = 0.4;                                    // con estas ganas ya lo tiene decidido
@@ -168,7 +168,8 @@ export function banish(w, grid, root, v, e, rng, tick, fled) {
   if (host && (allVillages(root).length >= MAX_TOWNS || w.get(host.leader, 'Person')?.temper !== 'tirano')) { for (const o of group) moveTo(w, host, o); leave(); tell(root, [v, host], tick, `${factionOf(host).name} recibió a ${names}, de ${factionOf(v).name}`); return true; }
   const to = allVillages(root).length < MAX_TOWNS && chooseSite(w, grid, root, v, e, rng); if (!to) return false;
   v.trek = { lead: e, members: group, ready: [...group], to, at: tick, go: true, free: true, why, from: v.id ?? 0, banished: true };
-  if (group.length > 1) log(v, tick, `${list(group.slice(1).filter(o => grown(w, o)).map(o => nameOf(w, o)))} no quiso dejar ${w.get(e, 'Sex')?.sex === 'F' ? 'sola' : 'solo'} a ${nameOf(w, e)}`);
+  const loyal = group.slice(1).filter(o => grown(w, o)).map(o => nameOf(w, o));
+  if (loyal.length) log(v, tick, `${list(loyal)} no ${loyal.length > 1 ? 'quisieron' : 'quiso'} dejar ${w.get(e, 'Sex')?.sex === 'F' ? 'sola' : 'solo'} a ${nameOf(w, e)}`);
   leave(); return true;
 }
 
