@@ -30,7 +30,7 @@ export const tickNow = () => now;
 // ---- carácter ----
 const NEUTRAL = { bold: 0.5, curious: 0.5, nervous: 0.5, social: 0.5, active: 0.5 };
 // El carácter de un animal (los de partidas viejas reciben uno fijo, sacado de su número).
-export function mindOf(w, e) {
+export function mindOf(w, e, born = false) {                            // born: sin lo que le presta un susurro por un día (world/whisper.js)
   const g = w.get(e, 'Genes');
   if (!g) return NEUTRAL;
   if (!g.mind) {
@@ -38,6 +38,7 @@ export function mindOf(w, e) {
     TRAITS.forEach((k, i) => { m[k] = Math.round(clamp(0.5 + (hash(e, i, 4242) + hash(e, i, 4243) + hash(e, i, 4244) - 1.5) * 0.36, 0.03, 0.97) * 100) / 100; });
     g.mind = m;
   }
+  if (g.sway && !born) return { ...g.mind, bold: clamp(g.mind.bold + g.sway[0], 0.03, 0.97), nervous: clamp(g.mind.nervous + g.sway[1], 0.03, 0.97) };
   return g.mind;
 }
 const WORDS = {

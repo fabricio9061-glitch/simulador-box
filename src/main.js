@@ -188,6 +188,8 @@ import { streetSystem } from './world/townplan.js';
 import { troubleSystem } from './world/den-trouble.js';
 import { settlerSystem, leaveText } from './world/settlers.js?v=533';
 import { encroachSystem, startField } from './world/encroach.js?v=533';
+import { buildNow, crowded, lineFits, plowNow, raiseWorks } from './world/raise-works.js?v=533';
+import { markHand } from './world/by-hand.js?v=533';
 import { claimSystem, claimText, grudgeText, THE } from './world/claims.js?v=533';
 import { needSystem, needText, settleWars } from './world/royal-needs.js?v=533';
 import { drawMarksFar } from './render/landmarks.js?v=533';
@@ -222,8 +224,10 @@ import { radiationSystem, witherPainted, exodus } from './world/radiation.js?v=5
 import { pour, poursTick } from './world/elements.js?v=533';
 import { toggleSun } from './world/sun.js?v=533';
 import { drawSun } from './render/sun.js?v=533';
-import { plagueSystem, sicken, pestProof } from './world/plague.js';
 import { startQuake, quakeTick, strength } from './world/quake.js?v=533';
+import { canHear, ideasFor, voiceStatus, voiceText, voiceThought, whisper, whisperSystem } from './world/whisper.js?v=533';
+import { drawWhispers } from './render/whisper.js?v=533';
+import { plagueSystem, sicken, pestProof } from './world/plague.js';
 import { drawPours, drawWetGround, tremor } from './render/pours.js?v=533';
 import { drawFalling, drawBlasts, drawGlow, quake } from './render/blasts.js?v=533';
 import { drawTornadoes, drawBolt, drawHand, drawBalance } from './render/powers.js?v=533';
@@ -233,7 +237,7 @@ import { spaceFlowers } from './world/flower-room.js';
 import { noOverlap, overlaps } from './world/no-overlap.js';
 import { sowSunflowers } from './world/sunflowers.js';
 import { deathSystem } from './systems/death.js?v=533';
-import { startArena, arenaSystem, arenaTerrain, clearField, fighterOf } from './world/arena.js?v=533';
+import { SIDES, startArena, arenaSystem, arenaTerrain, clearField, fighterOf } from './world/arena.js?v=533';
 import { buildArenaHud, fighterCard } from './ui/arena-hud.js?v=533';
 import { drawSides } from './render/arena.js?v=533';
 import { TILE } from './render/terrain-render.js?v=533';
@@ -285,6 +289,7 @@ let treeLayer = null;                                    // los árboles vistos 
 const cam = new Camera(), chase = new Follow();
 const sound = createSound(TILE);                                         // música, ambiente y voces (src/audio)
 let map = null, world = null, grid = null, rng = null, stats = null, village = null, villagers = 0, popByVillage = [];
+let buildFor = null;                                                   // { id, picked }: para qué pueblo se construye (townToBuild)
 let treesDrawn = -1, bushesDrawn = 0, treesAt = -1e9;
 let maxRes = 2;                                                         // píxeles de dibujo por píxel de la página, como mucho (baja sola si el juego anda lento)
 let heightsDue = false, heightsAt = -1e9;
@@ -296,13 +301,13 @@ function regenerate() {
   treesDrawn = -1;
   if (params.arena) classify(map = arenaTerrain({ ...params, place: params.arena.place }), params.sea); else map = generateTerrain(params);
   world = new World(); grid = new Grid(map); grid.lifeless = !!params.lifeless; initFish(grid); initOres(grid); for (const v of grid.volcanoes) clearCone(grid, v.x, v.y); initCaves(grid); tidyGround(grid, world); plantTrees(grid, false); spaceBushes(grid); raiseHeights(grid, params.sea); layCoal(grid); syncGround(map, params.sea, grid); initFlowers(grid); bareRock(grid); initHarvest(grid); spaceFlowers(grid, canFlower); sowSunflowers(grid); if (grid.lifeless) { grid.hives = []; grid.anthills = []; } else { initHives(grid); initAnthills(grid); } rng = makeRng(params.seed * 7919 + 1);
-  stats = { deaths: {}, births: {}, history: [] }; selected = null;
+  stats = { deaths: {}, births: {}, history: [] }; selected = null; buildFor = null;
   village = params.start === 'god' ? null : foundVillage(world, grid, rng, params.start !== 'village');   // modo Dios: nadie, hasta que invoques
   if (village) { foundRivals(world, grid, rng, village, 2); territorySystem(grid, village, 0, true); paintFactions(world, village); }
   if (village) clearRoofs(grid, world);                              // los primeros campos no pisan casas ni hogueras
   noOverlap(grid, world);                                             // y nada encimado con nada (no-overlap.js)
   seenLog = null; openHistory(stats, world, grid, village, clock.tick);
-  tools?.refresh(); tools?.hideCats(params.arena ? ['build', 'life', 'civ', 'terrain'] : params.start === 'god' ? ['build'] : []);
+  tools?.refresh(); tools?.hideCats(params.arena ? ['build', 'life', 'civ', 'terrain'] : []);
   if (params.arena) { clearField(grid); startArena(world, grid, rng, params.arena, clock.tick); }
   if (grid.lifeless) params.moose = params.lion = params.gorilla = 1; else populate();
   offWalls(grid, world, (grid.critters ?? []).filter(onFoot));
@@ -795,6 +800,8 @@ function* worldStep() {
   agingSystem(world);
   petSystem(world, grid, towns, tick);                          // los perros y gatos adoptados: su casa, su familia y las sobras (ai/pets.js)
   yield;
+  for (const a of whisperSystem(sim)) answered(a);               // lo que les susurró quien juega: lo piensan y contestan (world/whisper.js)
+  yield;
   yield* parts(aiSystem, sim);
   yield LAST;
   movementSystem(world, grid, tick); keepApart(world, grid, tick); ecsSwim(world, grid, tick); ecsOut(world, grid, tick);
@@ -976,7 +983,7 @@ function villageSystems(tick, towns) {
   ordersSystem(world, grid, village, rng, tick);                   // condenas, miedo y los que echan del pueblo (world/orders.js)
   for (const v of towns) {                                       // cada aldea con su gente
     const sw = scoped(world, v.id ?? 0);
-    const ice = iceTown(grid, v); if (ice) iceTownSystem(sw, grid, v, rng, tick); else { v.ice = undefined; housingSystem(sw, grid, v, tick); }   // en la isla de hielo se vive de otra manera: iglús
+    const ice = iceTown(grid, v); if (ice) { iceTownSystem(sw, grid, v, rng, tick); raiseWorks(sw, grid, v); } else { v.ice = undefined; housingSystem(sw, grid, v, tick); }   // en la isla de hielo se vive de otra manera: iglús
     familySystem(sw, tick);
     societySystem(sw, v, tick, village, grid);
     militarySystem(sw, grid, v, tick);
@@ -1245,6 +1252,7 @@ function paintOver(ctx, vw, vh, now, fx, done) {
   drawPetals(ctx, grid, cam, vw, vh, now, grid.wind ?? windAt(grid, clock.tick));
   drawParticles(ctx, cam, now); meter.part('otros');
   drawTornadoes(ctx, grid, cam, TILE, vw, vh, now, clock.tick, clock.alpha);
+  if (!grid.arena) drawVoices(ctx, vw, vh, now);
   drawFalling(ctx, grid, cam, TILE, vw, vh, now, clock.now); drawBlasts(ctx, grid, cam, TILE, vw, vh, now); drawPours(ctx, grid, cam, TILE, vw, vh, clock.now);
   drawBeams(ctx, cam, now, vh);
   if (settings.clouds) drawClouds(ctx, cam, now, map.W * TILE, map.H * TILE, map.seed ?? 0, vw, vh);
@@ -1441,13 +1449,13 @@ function personPanel(el, e) {
     ...stateTags(e, ga, { asleep: brain.asleep, felt })];
   const inv = world.get(e, 'Inventory'), hut = world.get(e, 'Home')?.hut, home = hut != null && world.has(hut, 'Structure') ? world.get(hut, 'Structure').name : village && world.get(village.storage, 'Structure')?.kind === 'stash' ? 'la intemperie' : 'el campamento';
   const stress = mood?.stress ?? 0, calm = stress < 0.25 ? ga('Tranquilo', 'Tranquila') : stress < 0.5 ? ga('Algo nervioso', 'Algo nerviosa') : stress < 0.75 ? ga('Nervioso', 'Nerviosa') : ga('Muy nervioso', 'Muy nerviosa'), because = stressText(mood), lack = needsText(n, !male);
-  const say = thoughtP(world, e, tick), plan = planText(brain, tick), wants = brainWants(brain), leave = leaveText(world, e, tick), crown = kingView(e), learnt = lessonsText(brain, tick), mem = memorySummary(brain, tick), smell = smellText(brain, world.get(e, 'Position').x, world.get(e, 'Position').y, tick), sight = Math.round(sightOf(world, e));
+  const say = voiceThought(world, { e }, tick) || thoughtP(world, e, tick), plan = planText(brain, tick), wants = brainWants(brain), leave = leaveText(world, e, tick), crown = kingView(e), learnt = lessonsText(brain, tick), mem = memorySummary(brain, tick), smell = smellText(brain, world.get(e, 'Position').x, world.get(e, 'Position').y, tick), sight = Math.round(sightOf(world, e));
   const bonds = bondsText(world, e, nameOf), skills = skillsText(world, e), known = [humanMindText(world, e, tick), petPersonText(world, e), iceKnowText(world, e)].filter(Boolean).join(' '), drift = driftText(brain, !male), dream = dreamText(world, e), days = t => Math.floor(t / TICKS_PER_DAY);
   humanTasteText(brain);                                               // le arma los gustos la primera vez
   const foods = foodMenu([], brain?.taste, {}, k => cap(ITEM_NAMES[k] ?? k), k => !!ITEM_NAMES[k]);
   const gear = [world.has(e, 'Coat') ? 'Lleva un abrigo hecho con cuero, plumas o lana de los animales' : '', world.has(e, 'Spear') ? `Tiene una lanza de caza (${world.get(e, 'Spear').uses} usos)` : '', basketText(world, e), ...gearText(world, e), hoeText(world, e), toolText(world, e)].filter(Boolean).join('. ');
   setPanel(el, {
-    face: true, img: portraitOf(e), title: displayName(world, e), sub: `${who} · ${days(a.ticks)} días · generación ${fam.generation}`, tags,
+    face: true, top: voiceTop({ e }), img: portraitOf(e), title: displayName(world, e), sub: `${who} · ${days(a.ticks)} días · generación ${fam.generation}`, tags,
     act: `${taskName(world, e) ? `<b>${taskName(world, e)}</b> · ` : ''}${brain.label}`,
     tiles: livingTiles([LIFE.hp(h.hp / h.max, ga), LIFE.food(n.hunger, ga), LIFE.nrg(n.energy, ga, brain.asleep), LIFE.water(n.thirst ?? 1, ga),
       ['clean', 'Higiene', n.clean ?? 1, '#8ad0c8', v => v >= 0.7 ? ga('Limpio', 'Limpia') : v >= 0.45 ? 'Con polvo' : ga('Sucio', 'Sucia')],
@@ -1455,7 +1463,7 @@ function personPanel(el, e) {
       chilly ? ['warm', 'Calor', n.warm ?? 1, (n.warm ?? 1) < 0.35 ? '#7ab0ff' : '#f2a65a', v => v >= 0.7 ? ga('Abrigado', 'Abrigada') : v >= 0.45 ? 'Con frío' : ga('Helado', 'Helada')] : null]),
     secs: [
       mood || lack ? sec('animo', 'Cómo se siente', felt ? `${felt.word}: ${felt.why}` : `${calm}${stress >= 0.25 && because && because !== 'Tranquilo' ? ` · ${because.replace(/^Le estresa: /, '')}` : ''}`, `${feltRow(felt)}${mood ? nerves(stress, ga) : ''}${because && because !== 'Tranquilo' ? row('tense', because.replace(/^Le estresa: /, ''), because.startsWith('Le estresa') ? ga('Lo pone nervioso:', 'La pone nerviosa:') : '') : ''}${lack ? row('danger', lack) : ''}` || row('calm', 'Todo en orden'), felt ? stateURL(felt.k) : stress >= 0.5 ? 'tense' : 'calm') : null,
-      thinkSec({ say, plan, wants, learnt, more: [leave, crown].filter(Boolean).map(t => rows('crown', t)).join('') }),
+      thinkSec({ say, plan, wants, learnt, more: [leave, crown].filter(Boolean).map(t => rows('crown', t)).join('') + voiceRows({ e }) }),
       sec('familia', 'Su familia', familySum(e), familyTree(e)),
       sec('grupo', 'Sus amigos', bonds, bonds && split(bonds).map(t => { const m = /^(Amigos:|Se lleva mal con) (.*)$/.exec(t); return m ? row(m[1] === 'Amigos:' ? 'heart' : 'tense', m[2], m[1]) : row('pals', t); }).join('')),
       foods.list.length ? sec('come', 'Qué come', foods.fav ? `Lo que más le gusta: ${ITEM_NAMES[foods.fav]}` : few(foods.list.map(f => f[1])), foodGroups(foods.list) + row('chest', 'Come lo que hay en el almacén, y busca primero lo que le gusta'), foods.fav ? thingIcon(foods.fav) : undefined) : null,
@@ -1591,6 +1599,50 @@ function toggleFollow() {
   if (settings.follow) follow(); else unfollow();
   toast(settings.follow ? 'Seguir de cerca, prendido: la cámara va con el que toques' : 'Seguir de cerca, apagado');
 }
+// ---- el susurro (world/whisper.js) ----
+let calling = null;                                                    // a quién se le está por decir «Andá a un lugar»: falta tocar dónde
+const told = new Set();                                                // a los que se les habló hace poco, para dibujar la luz
+const chosenOne = () => (selected != null ? { e: selected } : thing?.k === 'critter' ? { c: thing.o } : thing?.k === 'bug' ? { c: thing.o, bug: true } : null);
+const whoIs = o => (o.e != null ? displayName(world, o.e) : cap(critName(o.c)));
+function sayTo(o, k, at = null) {
+  if (!whisper(world, grid, village, o, k, clock.tick, at)) return;
+  told.add(o); calling = null;
+  if (!clock.speed) toast('Te escuchó, pero con el juego en pausa no puede pensarlo');
+  showPanel();
+}
+function answered({ o, yes, why }) { toast(yes ? `${whoIs(o)} te hizo caso` : `${whoIs(o)} no te hizo caso: ${why}`, 3500); }
+function whisperAt(sx, sy, touch) {
+  if (grid.arena) { toast('En plena pelea nadie escucha voces'); return; }
+  if (calling && canHear(world, calling)) {
+    const [tx, ty] = tileAt(sx, sy); if (!grid.inside(tx, ty)) return;
+    sayTo(calling, 'go', [tx, ty]); return;
+  }
+  const t = beingAt(sx, sy, touch, t => canHear(world, t.k === 'critter' || t.k === 'bug' ? { c: t.o } : t.k ? null : { e: t.e }));
+  if (!t) { toast('Tocá a una persona, un animal o un insecto para hablarle'); return; }
+  selected = t.k ? null : t.e; thing = t.k ? t : null; showPanel(); chosen();
+}
+// Lo que va debajo del nombre: qué le dijiste y qué contestó y, con el Susurro en la mano, las ideas para elegir.
+function voiceTop(o) {
+  if (!o || !canHear(world, o)) return '';
+  const S = voiceStatus(world, o), hand = tool.god === 'whisper' && !grid.arena, wait = calling && (calling.e ?? calling.c) === (o.e ?? o.c);
+  const said = S ? `<p class="voice ${S.tone}"><b>«${S.say}»</b> <span>${S.text}</span></p>` : '';
+  if (!hand) return said;
+  if (wait) return `${said}<p class="voice think"><span>Tocá en el mapa el lugar adonde querés que vaya</span></p><div class="ideas"><button data-whisper="no">Mejor otra cosa</button></div>`;
+  const L = ideasFor(world, village, o);
+  return `${said}${L.length ? `<div class="ideas">${L.map(([k, t]) => `<button data-whisper="${k}">${t}</button>`).join('')}</div>` : ''}`;
+}
+const voiceRows = o => rows('think', voiceText(world, o, clock.tick));
+function drawVoices(ctx, vw, vh, now) {
+  if (tool.god !== 'whisper') calling = null;
+  const L = [], spots = [];
+  for (const o of told) {
+    const v = canHear(world, o) && (o.e != null ? world.get(o.e, 'Brain') : o.c).whisp;
+    if (!v || v.done || v.yes === false) { told.delete(o); continue; }
+    if (v.yes == null) { const [x, y] = seenAt(o.e ?? o.c); L.push({ x, y, h: o.e != null ? 1.1 : 0.3 + (o.c.z ?? 0) }); }
+    if (v.k === 'go' && v.x != null) spots.push({ x: v.x + 0.5, y: v.y + 0.5 });
+  }
+  if (L.length || spots.length) drawWhispers(ctx, cam, TILE, vw, vh, now, L, spots);
+}
 function showPanel() {
   const el = $('panel'), who = mover();
   setChase(who == null ? null : who === chase.who);
@@ -1688,12 +1740,12 @@ function showPanel() {
     social(sp) ? ['pals', 'Compañía', n.social ?? 1, (n.social ?? 1) < 0.45 ? '#e08a5d' : '#7ac08a', v => v >= 0.7 ? ga('Acompañado', 'Acompañada') : v >= 0.45 ? ga('Medio solo', 'Medio sola') : ga('Solo', 'Sola')] : null, LIFE.fat(n.fat ?? 0, ga), coldBlooded(spId) ? heatTile(brain, ga) : null],
   { ...MEANS, warm: HEAT_MEANS, nrg: `lo descansado que está. Debajo del ${Math.round((sp.napAt ?? 0.3) * 100)}% busca dónde echarse a dormir.` });
   // Las secciones: una línea de resumen siempre a la vista; se abren al tocarlas (y se recuerda cuáles quedaron abiertas).
-  const say = thoughtE(world, e, clock.tick), plan = planText(brain, clock.tick), wants = brainWants(brain), social2 = petText(world, e) || socialText(world, e, clock.tick), warren = warrenText(world, e, clock.tick) || denText(world, grid, e, clock.tick) || bearDenText(world, grid, e), own = killText(world, brain, world.get(e, 'Position').x, world.get(e, 'Position').y, clock.tick, female);
+  const say = voiceThought(world, { e }, clock.tick) || thoughtE(world, e, clock.tick), plan = planText(brain, clock.tick), wants = brainWants(brain), social2 = petText(world, e) || socialText(world, e, clock.tick), warren = warrenText(world, e, clock.tick) || denText(world, grid, e, clock.tick) || bearDenText(world, grid, e), own = killText(world, brain, world.get(e, 'Position').x, world.get(e, 'Position').y, clock.tick, female);
   const cue = brain.hes && !brain.hes.cower && clock.tick < brain.hes.until ? 'duda entre dos cosas' : brain.air ? 'levanta el hocico y huele el viento' : brain.job?.type === 'Track' ? 'va con la nariz al suelo, siguiendo el rastro' : '';
   const sight = Math.round(sightOf(world, e, mind));
   const secs = [
     moodSec(e, female, rows('info', lifeText(world, e, clock.tick)), felt),
-    thinkSec({ say, plan, wants, cue, learnt: lessonsText(brain, clock.tick) }),
+    thinkSec({ say, plan, wants, cue, learnt: lessonsText(brain, clock.tick), more: voiceRows({ e }) }),
     radSec(g.mut, h.scar, female),
     social2 || warren ? sec('grupo', 'Su grupo', (social2 || warren).split(/[:.]/)[0], `${rows('pals', social2)}${rows('home', warren)}`) : null,
     foodSec(brain, spId, own),
@@ -1705,7 +1757,7 @@ function showPanel() {
       ${head('Lo que heredó de sus padres')}${gene('Velocidad', g.speed)}${gene('Resistencia', g.stamina)}${gene('Tamaño', g.size)}${gene('Fertilidad', g.fertility)}<p class="note">La raya del medio es lo normal en su especie.</p>${rows('gene', bloodText(spId, g, fam))}`),
   ].filter(Boolean);
   setPanel(el, {
-    img: animalPic(e), title: displayName(world, e), sub: `${sex} · ${stage} · generación ${fam.generation}`,
+    img: animalPic(e), top: voiceTop({ e }), title: displayName(world, e), sub: `${sex} · ${stage} · generación ${fam.generation}`,
     tags,
     act: `${taskName(world, e) ? `<b>${taskName(world, e)}</b> · ` : ''}${world.get(e, 'Brain').label}${stateLine ? `<small>${stateLine}</small>` : ''}`,
     tiles, secs,
@@ -1889,6 +1941,7 @@ const BOMB_TOOLS = new Set(['dynamite', 'bomb', 'nuke', 'meteor', 'shower']);
 function useGod(sx, sy, touch) {
   const [tx, ty] = tileAt(sx, sy), [wx, wy] = worldAt(sx, sy);
   godAt = clock.tick;
+  if (tool.god === 'whisper') { whisperAt(sx, sy, touch); return; }
   if (tool.god === 'hand') { selectAt(sx, sy, touch); if (thing?.k === 'critter') { turnTurtle(thing.o); if (thing.o.tip && !clock.speed) onItsFeet(thing.o); } return; }   // un toque sin arrastrar: su ficha
   if (tool.god === 'rain') { toast({ rain: 'Empieza a llover en todo el mundo', snow: 'Empieza a nevar en todo el mundo', clear: 'El cielo se despeja' }[toggleRain(grid)]); return; }
   if (tool.god === 'sun') { const on = toggleSun(grid, clock.tick); if (on) { feats.did('sol'); lookFeats(); } toast(on ? (clock.isNight ? 'Mañana sale un sol fuerte en todo el mundo' : 'Sale un sol fuerte en todo el mundo') : 'El sol afloja'); return; }
@@ -1965,7 +2018,7 @@ function showInfo(sx, sy, touch = false) {
     const f = grid.farm[i], farm = f ? ` · ${FARM_TEXT[f]}${f === FARM.SOWN ? ' ' + Math.round(grid.growth[i] * 100) + '%' : ''}` : '';
     const pn = grid.pen?.[i] ?? -1, pen = pn >= 0 ? ` · corral (${grid.pens[pn].cows} de ${grid.pens[pn].cap} vacas)` : '';
     const pl = grid.plan[i], k = KINDS[pl || grid.built[i]];
-    const build = pl ? ` · plano de ${k.name.toLowerCase()} (${ITEM_NAMES[k.item]} ${grid.planHave[i]}/${k.need})` : k ? ` · ${k.name.toLowerCase()}` : '';
+    const build = pl ? ` · plano de ${k.name.toLowerCase()} (${ITEM_NAMES[k.item]} ${grid.planHave[i]}/${k.need}) · lo hace la gente de ${factionOf(villageById(village, grid.planOwner[i])).name}` : k ? ` · ${k.name.toLowerCase()}` : '';
     const ore = grid.ore?.[i] ? ` · ${ORE_NAME[grid.ore[i]].toLowerCase()} (quedan ${oreHas(i)} de ${ITEM_NAMES[ORE_ITEM[grid.ore[i]]]})` : '';
     const ck = caveAt(grid, tx, ty), bats = ck < 0 ? 0 : caveBats(grid, ck), od = bearDenAt(grid, tx + 0.5, ty + 0.35, 0.9);
     const cave = (ck < 0 ? '' : ` · <b>${grid.caves[ck].name}</b> (${[caveBears(world, grid, ck, clock.tick).act.toLowerCase(), bats ? `${bats} ${bats === 1 ? 'murciélago' : 'murciélagos'}` : ''].filter(Boolean).join(' · ') || 'vacía'})`) + (od ? ` · <b>Osera ${od.name}</b> (${bearDenAct(world, grid, od).toLowerCase()})` : '');
@@ -2026,21 +2079,49 @@ function paintAt(sx, sy) {
 // Marca casillas de granja con el tamaño del pincel; los aldeanos las aran, siembran y cosechan.
 function zoneAt(sx, sy) {
   const [tx, ty] = tileAt(sx, sy), r = Math.max(0, brushSize - 1);
+  const town = townToBuild(); if (!town) return;
   if (tool.zone === 'pile') {                                      // zona de acopio: casilla por casilla
-    if (!village) return;
-    if (canPile(grid, tx, ty)) { makePile(world, grid, village, tx, ty); if ((village.piles ?? []).length === 1) toast('Zona de acopio: los aldeanos dejarán aquí lo que junten si les queda más cerca que el almacén'); }
+    if (canPile(grid, tx, ty) && lineFits(grid, ty * grid.w + tx, 0)) { makePile(world, grid, town, tx, ty); if (town.piles.length === 1) toast('Zona de acopio: los aldeanos dejarán aquí lo que junten si les queda más cerca que el almacén'); }
     return;
   }
-  for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + r) zoneFarm(grid, tx + x, ty + y);
+  for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + r && zoneFarm(grid, tx + x, ty + y, town.id ?? 0)) { const i = (ty + y) * grid.w + tx + x; markHand(grid, i); if (instant()) plowNow(grid, i, clock.tick); }
+}
+// Para qué pueblo es lo que se construye: el que se eligió en el cajón de Construir; si no se eligió ninguno, el más cercano a lo que se está
+// mirando. En Modo Dios (y en el mundo sin vida) la obra aparece terminada; en los demás queda marcada y la levanta la gente de ese pueblo.
+const instant = () => params.start === 'god';
+const buildTowns = () => allVillages(village).filter(v => v.center);
+function townToBuild(again = false) {                                  // again: volver a mirar cuál está más cerca
+  const towns = buildTowns(), has = buildFor && towns.find(v => (v.id ?? 0) === buildFor.id);
+  if (has && (buildFor.picked || !again)) return has;
+  const [x, y] = worldAt(viewW / 2, viewH / 2), far = v => Math.hypot(v.center[0] - x, v.center[1] - y);
+  const near = towns.reduce((a, v) => (!a || far(v) < far(a) ? v : a), null);
+  buildFor = near && { id: near.id ?? 0, picked: false };
+  return near;
+}
+const FAR_WORK = 40;                                                   // casillas desde el centro del pueblo: más lejos les cuesta animarse (give-up.js)
+// Una obra puesta en la casilla (x, y). Tocar una que ya está marcada, en Modo Dios, la termina.
+function placeWork(x, y) {
+  const i = y * grid.w + x, town = townToBuild(), marked = grid.inside(x, y) && instant() && grid.plan[i] === tool.build;
+  if (!marked && (!grid.inside(x, y) || !lineFits(grid, i, tool.build) || !placePlan(grid, x, y, tool.build, town?.id ?? 0))) return null;
+  const v = marked ? villageById(village, grid.planOwner[i]) : town;
+  markHand(grid, i);
+  if (instant()) buildNow(v ? scoped(world, v.id ?? 0) : world, grid, v, i, clock.tick);
+  return v ?? true;
 }
 // Cercas, muros y puertas se trazan en línea casilla por casilla (sin saltos al arrastrar rápido).
 function buildAt(sx, sy) {
   if (bigKind(tool.build)) {                                        // choza o cuartel: uno por clic, en un lugar con espacio
     const [hx, hy] = tileAt(sx, sy);
     const dock = tool.build === 8, plaza = tool.build === BUILD.PLAZA;
-    if (!lastTile && (dock ? canDock(grid, hx, hy) : plaza ? canPlaza(grid, hx, hy) : canHut(grid, hx, hy))) placePlan(grid, hx, hy, tool.build, Math.max(0, grid.terr?.[hy * grid.w + hx] ?? 0));
-    else if (!lastTile) toast(dock ? 'El muelle va en la orilla: tierra libre junto a aguas bajas' : plaza ? 'La plaza no entra ahí: hace falta un claro de 5x5 sin agua, roca, árboles, obras ni cultivos' : 'No entra ahí: hace falta un claro de 3x3 sin agua, roca, obras ni cultivos');
-    lastTile = [hx, hy]; return;
+    if (lastTile || !townToBuild()) return;
+    lastTile = [hx, hy];
+    const k = instant() && grid.planList.find(i => grid.plan[i] === tool.build && Math.abs(i % grid.w - hx) < 2 && Math.abs(((i / grid.w) | 0) - hy) < 2);   // una que ya marcó la gente, justo ahí
+    const at = k ? [k % grid.w, (k / grid.w) | 0] : [hx, hy], fits = k || ((dock ? canDock(grid, hx, hy) : plaza ? canPlaza(grid, hx, hy) : canHut(grid, hx, hy)) && !crowded(world, grid, hx, hy, tool.build));
+    const v = fits && placeWork(...at);
+    if (!v) { toast(dock ? 'El muelle va en la orilla: tierra libre junto a aguas bajas' : plaza ? 'La plaza no entra ahí: hace falta un claro de 5x5 sin agua, roca, casas, cercas ni cultivos' : 'No entra ahí: hace falta un claro sin agua, roca, casas, cercas ni cultivos'); return; }
+    if (instant()) { clearRoofs(grid, world); territorySystem(grid, village, clock.tick, true); showPanel(); }
+    else toast(`${KINDS[tool.build].name}: la obra queda en manos de ${factionOf(v).name}${Math.hypot(v.center[0] - hx, v.center[1] - hy) > FAR_WORK ? '. Les queda lejos: puede que nadie quiera ir' : ''}`, 3000);
+    return;
   }
   const [tx, ty] = tileAt(sx, sy), [fx, fy] = lastTile ?? [tx, ty];
   const n = Math.max(Math.abs(tx - fx), Math.abs(ty - fy));
@@ -2052,8 +2133,8 @@ function buildAt(sx, sy) {
   }
   lastTile = [tx, ty];
   function apply(x, y) {
-    if (tool.erase) { const r = Math.max(0, brushSize - 2); for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { demolish(grid, x + dx, y + dy); clearRuinAt(world, grid, x + dx, y + dy); removePileAt(world, grid, village, x + dx, y + dy); } }
-    else placePlan(grid, x, y, tool.build, Math.max(0, grid.terr?.[y * grid.w + x] ?? 0));   // lo levanta el pueblo que tiene ese suelo
+    if (tool.erase) { const r = Math.max(0, brushSize - 2); for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { demolish(grid, x + dx, y + dy); clearRuinAt(world, grid, x + dx, y + dy); for (const v of allVillages(village)) removePileAt(world, grid, v, x + dx, y + dy); } }
+    else placeWork(x, y);
   }
 }
 // Vida → Flores, Panal, Mariposas, Saltamontes, Hormiguero, Patos, Ranas, Búho, Águila, Golondrinas y Tiburón.
@@ -2548,12 +2629,12 @@ function thingCard(t) {
     c.tiles = livingTiles([LIFE.hp(o.vh ?? 1, ga), LIFE.food(o.vf ?? 1, ga), LIFE.nrg(o.ve ?? 1, ga, asleep), AQUA_K.has(o.k) ? null : LIFE.water(o.vw ?? 1, ga), o.k === 'whale' ? LIFE.fat(o.fat ?? 0, ga) : null, ...(o.k === 'coral' ? coralTiles(o) : []), coldBlooded(o.k) && !(o.k === 'turtle' && o.young) ? heatTile(o, ga) : null,
       o.dies ? ['life', 'Vida', (o.dies - tick) / Math.max(1, o.dies - (o.vb ?? o.born ?? tick)), '#8fd45f', v => v > 0.5 ? 'Joven' : v > 0.2 ? 'Madura' : 'Al final'] : null],
     { ...MEANS, ...(o.k === 'coral' ? CORAL_MEANS : null), warm: HEAT_MEANS, fat: 'la grasa que guardó: con eso aguanta los viajes largos sin comer y le da leche a su cría.' });
-    const top = (Array.isArray(o.why) ? o.why[0]?.[0] : null) ?? feelings(o, tick, clock.isNight)[0]?.[0], say = (hasBody(o) && vitalThought(world, o.e, tick, fem)) || thoughtC(o, tick, top);
+    const top = (Array.isArray(o.why) ? o.why[0]?.[0] : null) ?? feelings(o, tick, clock.isNight)[0]?.[0], say = voiceThought(world, { c: o }, tick) || (hasBody(o) && vitalThought(world, o.e, tick, fem)) || thoughtC(o, tick, top);
     const plan = planText(o, tick), wants = critterWants(o, tick, clock.isNight), rel = [o.k === 'coral' ? coralSelf(o, tick) : '', o.k ? troopText(grid, o, tick) || whaleText(grid, o, tick) || orcaText(grid, o) || shoalText(grid, o, tick) || duckText(grid, o, tick) : '', o.k ? relationsText(o, grid.critters, tick) : '', o.k ? critterEthText(o, tick, grid.critters) : ''].filter(Boolean).join(' · ');
     const sight = Math.round(sightC(o, clock.isNight)), desc = c.body ? c.body.replace(/<[^>]+>/g, '') : '';
     c.secs = [
       hasBody(o) || felt ? moodSec(hasBody(o) ? o.e : null, fem, '', felt) : null,
-      thinkSec({ say, plan, wants, cue: o.pose && tick < o.pose.until ? bodyText(o.pose) : '', learnt: lessonsText(o, tick) }),
+      thinkSec({ say, plan, wants, cue: o.pose && tick < o.pose.until ? bodyText(o.pose) : '', learnt: lessonsText(o, tick), more: voiceRows({ c: o }) }),
       radSec(o.mut, o.scar, fem),
       rel ? sec('grupo', 'Su grupo', cap(rel.split(/[,;.·]/)[0]), rows('pals', rel)) : null,
       foodSec(o, idOf(o)),
@@ -2566,7 +2647,7 @@ function thingCard(t) {
       desc ? sec('es', 'Qué es', firstLine(c.body), points(c.body)) : null,
     ];
     c.tags = [...stateTags(hasBody(o) ? o.e : null, ga, { cold: coldBlooded(o.k) && !(o.k === 'turtle' && o.young) ? o : null, heat: warmBlooded(o.k) ? o : null, asleep, rad: o.mut || o.scar > 0, felt }), c.tags].flat();
-    c.body = null;
+    c.body = null; c.top = voiceTop({ c: t.o, bug: t.k === 'bug' });
     return c;
   };
   if (t.k === 'critter' && o.k === 'fish' && o.src && !o.src.gone) return thingCard({ ...t, o: o.src });   // el que saltó: es uno de los peces de verdad (su ficha)
@@ -2657,6 +2738,11 @@ function focusVillage(to = null) {                                  // to: a esa
 $('panel').addEventListener('pointerdown', ev => {                 // elegir a un pariente desde el árbol familiar
   if (ev.target.closest('[data-close]')) { selected = null; thing = null; showPanel(); return; }
   if (ev.target.closest('[data-chase]')) { if (chase.who != null) unfollow(); else follow(); return; }
+  const idea = ev.target.closest('[data-whisper]')?.dataset.whisper;     // la idea que le susurra (world/whisper.js)
+  if (idea) {
+    const o = chosenOne(); if (idea === 'no') calling = null; else if (o && idea === 'go') calling = o; else if (o) sayTo(o, idea);
+    showPanel(); return;
+  }
   if (cardTap(ev.target)) { showPanel(); return; }
   const b = ev.target.closest('[data-id]');
   if (b && world.has(+b.dataset.id, 'Position')) { selected = +b.dataset.id; forgetTip(); showPanel(); chosen(); }
@@ -2733,7 +2819,9 @@ const icons = { cow: icon('cow', 'F', { color: '#c98b5a' }), wolf: icon('wolf', 
   mouse: icon('mouse', 'M', { color: '#8a7460' }), snake: icon('snake', 'F', { color: '#6f7a45' }), viper: icon('viper', 'F', { color: '#c9a468' }), cobra: icon('cobra', 'F', { color: '#8a6a34' }), boa: icon('boa', 'F', { color: '#b08a5c' }) };
 const tools = buildPanel($('toolbar'), {
   icons, onPick: t => { tool = t; release(); handCursor(); },
-  lockOf: id => (!village && TOOLS.find(t => t.id === id)?.cat === 'build' ? 'tu primer aldeano' : isUnlocked(village, id) ? null : TECH[id].need),
+  lockOf: id => { const t = TOOLS.find(q => q.id === id); if (t?.cat !== 'build') return null; return !village ? (instant() && (t.erase || (t.build && !bigKind(t.build))) ? null : 'tu primer aldeano') : isUnlocked(townToBuild(), id) ? null : TECH[id].need; },   // sin pueblo, en Modo Dios, solo lo que no es de nadie: cercas, muros y caminos
+  towns: again => { const v = village && townToBuild(again); return { now: v ? v.id ?? 0 : null, list: buildTowns().map(t => ({ id: t.id ?? 0, name: factionOf(t).name, color: factionOf(t).color })) }; },
+  onTown: id => { buildFor = { id, picked: true }; }, instant: () => instant(),
   onLocked: (t, need) => toast(`${t.label}: se desbloquea con ${need}`), brushValue: () => brushSize, onBrush: v => { brushSize = v; },
   speeds: PACES, speed: clock.speed, onSpeed: s => { const was = clock.speed; clock.speed = s; pace.reset(); if (playing) annals.speed(was, s, stopFor); }, speedEl: $('speed'), infoEl: $('info'), onOpen: () => { if (PHONE.matches) closeSides(); },
   // Los de cat 'civ' salen en Civilizaciones; los demás, en Ver.
@@ -2876,7 +2964,7 @@ function loadGame(data, quiet = false) {
     countFolk();
     params.start = !village || village.godStart != null ? 'god' : village.auto === false ? 'zero' : 'village';
     openHistory(stats, world, grid, village, clock.tick);
-    seenLog = village?.log?.at(-1) ?? null; tools.refresh(); tools.hideCats(params.start === 'god' ? ['build'] : []);
+    seenLog = village?.log?.at(-1) ?? null; buildFor = null; tools.refresh(); tools.hideCats([]);
     showStats(); fitView(); showPanel();
     const moved = clearDens(world, grid, village ? [village, ...(village.rivals ?? [])] : []);   // campos, cercas y casas que tapaban una cueva
     clearRoofs(grid, world);
@@ -2944,7 +3032,7 @@ function homeView(now) {
 const FOLK_LOOK = { man: ['M', {}], woman: ['F', { hair: '#7a4a26' }], spear: ['M', { lance: true, helm: true }], sword: ['M', { sword: true, helm: true, shield: 1 }], bow: ['M', { hair: '#2b1d14' }] }, unitPics = {};
 function unitImg(id, side = 0) {
   const F = FOLK_LOOK[id]; if (!F) return toolArt(TOOLS.find(t => (t.spawn ?? t.bug) === id) ?? { id }, icons);
-  return unitPics[id + side] ??= fitIcon(humanFrame({ color: side ? '#3f73c0' : '#c0504d', hair: '#5a3a22', skin: '#d9a47a' }, F[0], F[1]), 20);
+  return unitPics[id + side] ??= fitIcon(humanFrame({ color: ['#c0504d', '#3f73c0'][side] ?? SIDES[side].color, hair: '#5a3a22', skin: '#d9a47a' }, F[0], F[1]), 20);
 }
 function fight(setup) {
   later(() => { Object.assign(params, { seed: Math.floor(Math.random() * 99999), sea: 0.45, shape: 0.25, size: 0, start: 'god', fauna: 1, lifeless: true, arena: setup, id: null, name: 'Pelea' }); clock.tick = Math.round(TICKS_PER_DAY * 0.3); regenerate(); play(); });
@@ -3149,7 +3237,7 @@ async function start(saved) {
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 // Para pruebas automáticas: acceso al estado y un atajo para simular rápido.
-window.__sb = { fight: setup => fight(setup), relay: v => (v === undefined || (relay.full = v), { on: relaying, full: relay.full, light: relay.light, cuts: relay.cuts }), poses: poseLoad, pick: (x, y, touch) => pickAt(x, y, touch), snapshot: () => toText(snapshot()), load: s => loadGame(JSON.parse(s), true), overlaps: () => overlaps(grid, world), god: (id, x, y) => (slices.finish(), id === 'sun' ? toggleSun(grid, clock.tick) : id === 'rain' ? toggleRain(grid) : id === 'balance' ? tipBalance(world, grid, rng, x, y, clock.speed) : id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : POUR_TOOLS.has(id) ? pour(grid, id, x, y, clock.tick, rng) : id === 'plague' ? sicken(world, grid, x, clock.tick) : id === 'quake' ? startQuake(world, grid, x, y, clock.tick, rng) : BOMB_TOOLS.has(id) ? drop(grid, id, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => { startFrame(); draw(); }, get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { slices.finish(); for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => { slices.finish(); return summonVillager(x, y); }, params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind, params.sea); terrainDirty = true; } };
+window.__sb = { whisper: (o, k, at) => (slices.finish(), sayTo(o, k, at)), voice: o => voiceStatus(world, o), ideas: o => ideasFor(world, village, o), fight: setup => fight(setup), relay: v => (v === undefined || (relay.full = v), { on: relaying, full: relay.full, light: relay.light, cuts: relay.cuts }), poses: poseLoad, pick: (x, y, touch) => pickAt(x, y, touch), snapshot: () => toText(snapshot()), load: s => loadGame(JSON.parse(s), true), overlaps: () => overlaps(grid, world), god: (id, x, y) => (slices.finish(), id === 'sun' ? toggleSun(grid, clock.tick) : id === 'rain' ? toggleRain(grid) : id === 'balance' ? tipBalance(world, grid, rng, x, y, clock.speed) : id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : POUR_TOOLS.has(id) ? pour(grid, id, x, y, clock.tick, rng) : id === 'plague' ? sicken(world, grid, x, clock.tick) : id === 'quake' ? startQuake(world, grid, x, y, clock.tick, rng) : BOMB_TOOLS.has(id) ? drop(grid, id, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => { startFrame(); draw(); }, get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { slices.finish(); for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => { slices.finish(); return summonVillager(x, y); }, params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind, params.sea); terrainDirty = true; } };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics

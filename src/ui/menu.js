@@ -80,7 +80,7 @@ export function buildMenu(el, ui) {
         <label class="mfield"><span>Forma <b id="mshape">${shapeName(d.shape)}</b></span><input type="range" data-d="shape" min="0" max="100" value="${Math.round(d.shape * 100)}"><small class="mends"><i>Una sola</i><i>Muchas chicas</i></small></label>
         <label class="mfield"><span>Nivel del mar <b id="msea">${Math.round(d.sea * 100)}%</b></span><input type="range" data-d="sea" min="30" max="65" value="${Math.round(d.sea * 100)}"><small class="mends"><i>Más tierra</i><i>Más agua</i></small></label>
         <div class="mfield" id="mfauna"${d.start === 'empty' ? ' inert' : ''}><span>Animales al empezar</span>${seg('d.fauna', d.fauna, FAUNA)}</div></div>
-        <div class="mfield mstart"><span>Cómo empieza</span><div class="mpick">${START.map(([v, l, t]) => `<button data-set="d.start" data-val="${v}" aria-pressed="${v === d.start}" title="${t}">${startTile(v, l)}</button>`).join('')}<button data-go="arena" title="Elegís dos bandos y los ponés a pelear, como 100 hombres contra un animal enorme">${startTile('fight', 'Simulador de peleas')}</button></div>
+        <div class="mfield mstart"><span>Cómo empieza</span><div class="mpick">${START.map(([v, l, t]) => `<button data-set="d.start" data-val="${v}" aria-pressed="${v === d.start}" title="${t}">${startTile(v, l)}</button>`).join('')}<button data-go="arena" title="Elegís de dos a seis bandos y los ponés a pelear, como 100 hombres contra un animal enorme">${startTile('fight', 'Simulador de peleas')}</button></div>
         <p id="mabout">${startText(d.start)}</p></div></div>`,
       `<button class="mbtn main" data-go="create"><b>Crear mundo</b></button>`, 'new');
     },

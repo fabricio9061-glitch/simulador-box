@@ -23,6 +23,7 @@ export const TOOLS = [
   { id: 'lava', label: 'Lava', color: '#e2542a', cat: 'god', god: 'lava' },
   { id: 'quake', label: 'Terremoto', color: '#8a6646', cat: 'god', god: 'quake' },
   { id: 'balance', label: 'Balanza', color: '#ecbb42', cat: 'god', god: 'balance' },
+  { id: 'whisper', label: 'Susurro', color: '#b8a0f0', cat: 'god', god: 'whisper' },
   { id: 'plague', label: 'Peste', color: '#8a9440', cat: 'god', god: 'plague' },
   { id: 'dynamite', label: 'Dinamita', color: '#c0483a', cat: 'god', god: 'dynamite' },
   { id: 'bomb', label: 'Bomba', color: '#4a5266', cat: 'god', god: 'bomb' },
@@ -150,7 +151,7 @@ export const ROLES = [
 // Grupos de las otras pestañas. Una herramienta nueva que no esté acá cae en el último.
 const PACKS = {
   terrain: [['Relieve', 'raise lower'], ['Verdes', 'wet cherry jungle savanna'], ['Secos', 'dry desert waste'], ['Hielo', 'frost icesea iceisle']],
-  god: [['Criaturas', 'hand plague balance'], ['Cielo', 'rain sun bolt tornado'], ['Elementos', 'water fire lava quake volcano erupt'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
+  god: [['Criaturas', 'hand whisper plague balance'], ['Cielo', 'rain sun bolt tornado'], ['Elementos', 'water fire lava quake volcano erupt'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
 };
 export const CATS = [
   { id: 'terrain', label: 'Terreno', brush: true },
@@ -182,6 +183,7 @@ const TIPS = {
   water: 'Un chaparrón donde toques: apaga incendios, enfría la lava, riega los campos y llena las lagunas', fire: 'Una bola de fuego: prende lo que toque y se propaga si hay con qué. Se apaga con Agua o con lluvia',
   lava: 'Un chorro de lava que corre cuesta abajo, quema y se hace roca. En el mar, echando varias, asoma tierra nueva. En el hielo, lo derrite y se hunde', quake: 'Tiembla la tierra: se abren grietas, caen casas, muros y árboles, y todos corren. La piedra cae antes que la madera',
   balance: 'Se lleva a la mitad de todos los que viven, elegidos al azar: personas, animales e insectos. No se puede deshacer',
+  whisper: 'Tocá a una persona, un animal o un insecto y metele una idea en la cabeza. Cada uno decide si te hace caso, según su carácter y cómo le fue antes',
   plague: 'Enfermás a uno y se contagia de verdad, por cercanía: las pulgas la pasan de un animal a otro y a la gente. Algunos se curan y no se la agarran nunca más',
   dynamite: 'Dinamita con la mecha prendida: explota a los pocos segundos y deja un pozo', bomb: 'Una bomba que cae del cielo: voltea árboles y casas, y deja un cráter',
   nuke: 'Arrasa todo alrededor y deja la tierra radiactiva: enferma al que se queda, y sana de a poco desde el borde. Con Bosque se limpia',
@@ -282,7 +284,7 @@ const TIPS = {
 const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}${t.id === 'human' ? ' key' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
 const TAB_ICON = { move: 'move', terrain: 'raise', build: 'fence', life: null, civ: 'hall', god: 'divine', view: 'view' };
 const TAB_TIP = { move: 'Mové la cámara y tocá aldeanos, animales o edificios para ver su ficha', terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, mar helado, sequía, desierto y tierra radiactiva', god: 'Agarrar criaturas con la mano, rayos, tornados, lluvia, sol, agua, fuego, lava, terremotos, la peste, la balanza, bombas, meteoritos y volcanes',
-  build: 'Granjas, chozas, cercas, muros y más', life: 'Todas las especies, ordenadas por grupos: elegí un grupo o buscá por nombre', civ: 'Las aldeas, los reinos y los planos de lo que construyen',
+  build: 'Granjas, chozas, cercas, muros y más, y para qué pueblo son', life: 'Todas las especies, ordenadas por grupos: elegí un grupo o buscá por nombre', civ: 'Las aldeas, los reinos y los planos de lo que construyen',
   view: 'Cámara, seguir, resumen, olores, carteles, shaders e interfaz mínima' };
 // Pestañas de botones (ui.viewButtons, según su cat) y no de herramientas, con su renglón de arriba.
 const BUTTONS = { civ: 'Mirá cómo les va a los pueblos', view: 'Elegí qué ver en el mapa' };
@@ -332,17 +334,21 @@ export function buildPanel(el, ui) {
   const nearBrush = () => BRUSHES.reduce((a, n) => Math.abs(n - ui.brushValue()) < Math.abs(a - ui.brushValue()) ? n : a, BRUSHES[0]);
   const brushes = () => '<button class="bsz" data-brush><i></i></button>';
   const TOUCH = matchMedia('(pointer:coarse)');
+  // Construir: para qué pueblo es la obra. En el cajón, una ficha por pueblo con su color; con el cajón cerrado, un botón que pasa al siguiente.
+  const chip = t => `<button class="fchip town" data-town="${t.id}"><i style="background:${t.color}"></i><span>${t.name}</span></button>`;
+  const townChips = again => { const { list } = ui.towns?.(again) ?? {}; return `${list?.length ? `<span class="flab">Para</span>${list.map(chip).join('')}` : ''}${ui.instant?.() ? '<span class="flab now">Aparece al instante</span>' : ''}`; };
+  const syncTowns = () => { const now = ui.towns?.().now; el.querySelectorAll('.filters [data-town]').forEach(b => b.setAttribute('aria-selected', +b.dataset.town === now)); };
   const syncHeld = () => {
-    const h = $('.held'), on = tool.id !== 'move' && !tab;
-    if (on && h.dataset.for !== tool.id) {
-      h.dataset.for = tool.id;
+    const h = $('.held'), on = tool.id !== 'move' && !tab, T = on && tool.cat === 'build' && !tool.erase ? ui.towns?.() : null, mine = T?.list.find(t => t.id === T.now), key = `${tool.id}${T ? `|${T.now}|${T.list.length}` : ''}`;
+    if (on && h.dataset.for !== key) {
+      h.dataset.for = key;
       const brush = tool.brush || tool.zone, how = tool.cat === 'life' ? 'el mapa para soltar' : tool.id === 'hand' ? null : 'el mapa para usar';
-      h.innerHTML = `<img src="${art(tool, ui.icons)}" alt=""><span class="hn"><b>${tool.label}</b>${brush ? '' : `<small>${how ? `${TOUCH.matches ? 'Tocá' : 'Hacé clic en'} ${how}` : 'Agarrá una criatura y arrastrala'}</small>`}</span>${brush ? `<span class="hb">${brushes()}</span>` : ''}<button class="hx" data-drop aria-label="Dejar ${tool.label}" title="Dejar (Esc)">×</button>`;
+      h.innerHTML = `<img src="${art(tool, ui.icons)}" alt=""><span class="hn"><b>${tool.label}</b>${brush ? '' : `<small>${tool.id === 'whisper' ? TOUCH.matches ? 'Tocá a alguien para hablarle' : 'Hacé clic en alguien para hablarle' : how ? `${TOUCH.matches ? 'Tocá' : 'Hacé clic en'} ${how}` : 'Agarrá una criatura y arrastrala'}</small>`}</span>${brush ? `<span class="hb">${brushes()}</span>` : ''}${mine ? `<button class="fchip town on" data-nexttown${T.list.length < 2 ? ' disabled' : ' title="Cambiar de pueblo"'}><i style="background:${mine.color}"></i><small>Para</small><span>${mine.name}</span></button>` : ''}<button class="hx" data-drop aria-label="Dejar ${tool.label}" title="Dejar (Esc)">×</button>`;
       syncBrush();
     }
     if (!on) delete h.dataset.for;
     h.hidden = !on;
-    document.body.classList.toggle('holding', on);
+    document.body.classList.toggle('holding', on); document.body.classList.toggle('talking', on && tool.id === 'whisper');   // con el Susurro la ficha no se esconde: ahí están las ideas
   };
   const sync = () => {
     syncHeld();
@@ -377,7 +383,7 @@ export function buildPanel(el, ui) {
   };
   // La misma tira de dos filas para todas las pestañas: se desliza con el dedo, la rueda o las flechas.
   const strip = (html, big = ' big') => `<div class="strip"><button class="sarr" data-sarr="-1" aria-label="Ver los anteriores">‹</button><div class="tiles many packs${big}">${html}</div><button class="sarr" data-sarr="1" aria-label="Ver los que siguen">›</button></div>`;
-  const openTab = id => {
+  const openTab = (id, again = false) => {                              // again: el mismo cajón, con algo nuevo
     if (hidden.includes(id)) id = null;
     tab = id;
     const d = $('#drawer');
@@ -392,7 +398,7 @@ export function buildPanel(el, ui) {
         ${strip(pack('', ui.viewButtons.filter(v => (v.cat ?? 'view') === id).map(v => `<button class="tile" data-v="${v.id}" aria-pressed="${!!v.on?.()}" aria-label="${v.label}" data-tip="${v.tip ?? ''}"><img src="${landIcon(v.icon) ?? iconURL(v.icon)}" alt=""><span>${v.label}</span></button>`).join('')))}`;
     } else {
       const list = TOOLS.filter(t => t.cat === id);
-      body = `<div class="filters">${CATS.find(c => c.id === id).brush ? `<span class="flab">Pincel</span>${brushes()}` : `<span class="flab">Elegí un poder y ${TOUCH.matches ? 'tocá' : 'hacé clic en'} el mapa</span>`}</div>
+      body = `<div class="filters">${CATS.find(c => c.id === id).brush ? `<span class="flab">Pincel</span>${brushes()}${id === 'build' ? townChips(!again) : ''}` : `<span class="flab">Elegí un poder y ${TOUCH.matches ? 'tocá' : 'hacé clic en'} el mapa</span>`}</div>
         ${strip(packsOf(id, list, t => tile(t, ui.icons, ui.lockOf?.(t.id))))}`;
     }
     d.innerHTML = '<button class="grab" aria-label="Agrandar, achicar o cerrar el menú" title="Ver todas con su nombre, en dos filas, o cerrar"></button>' + body; d.hidden = false; d.classList.remove('tall');
@@ -407,7 +413,7 @@ export function buildPanel(el, ui) {
       f.addEventListener('input', () => { query = f.value; fillLife(); });
       f.addEventListener('keydown', e => { if (e.key === 'Escape') { query = ''; f.value = ''; fillLife(); f.blur(); } if (e.key === 'Enter') d.querySelector('.tiles [data-t]')?.click(); });
     }
-    syncBrush(); sync();
+    syncBrush(); syncTowns(); sync();
   };
   const syncBrush = () => el.querySelectorAll('[data-brush]').forEach(b => {
     const n = nearBrush(), d = 5 + Math.round(Math.sqrt(n) * 5) + 'px', i = BRUSHES.indexOf(n) + 1;
@@ -433,6 +439,12 @@ export function buildPanel(el, ui) {
     else if ('brush' in b.dataset) { ui.onBrush(BRUSHES[(BRUSHES.indexOf(nearBrush()) + 1) % BRUSHES.length]); syncBrush(); }
     else if (b.dataset.v) { ui.viewButtons.find(v => v.id === b.dataset.v).onClick(); el.querySelectorAll('[data-v]').forEach(q => q.setAttribute('aria-pressed', !!ui.viewButtons.find(v => v.id === q.dataset.v).on?.())); }
     else if ('drop' in b.dataset) pick('move');
+    else if (b.dataset.town != null || 'nexttown' in b.dataset) {
+      const { now, list } = ui.towns(); ui.onTown(b.dataset.town != null ? +b.dataset.town : list[(list.findIndex(t => t.id === now) + 1) % list.length].id);
+      const lock = tool.cat === 'build' && ui.lockOf?.(tool.id);          // ese pueblo todavía no la sabe hacer
+      if (lock) { ui.onLocked?.(tool, lock); pick('move'); if (!tab && !PHONE.matches) openTab('build', true); }
+      else if (tab) { const x = $('.tiles').scrollLeft, f = $('.filters').scrollLeft; openTab(tab, true); $('.tiles').scrollLeft = x; $('.filters').scrollLeft = f; } else sync();
+    }
     else if (b.dataset.sarr) { const t = $('.tiles.many'); t.scrollBy({ left: b.dataset.sarr * t.clientWidth * 0.8, behavior: 'smooth' }); }
     if ((b.dataset.t || b.dataset.v) && tab && PHONE.matches && (b.dataset.v ? !ui.viewButtons.find(v => v.id === b.dataset.v).stay : tool.id !== 'move')) openTab(null);   // celular: al elegir algo del cajón, se cierra y queda el mapa libre (el puntito del dock dice de qué pestaña es). Los que se tocan varias veces seguidas (stay) lo dejan abierto
   });
@@ -470,13 +482,13 @@ export function buildPanel(el, ui) {
   });
   el.addEventListener('pointerout', e => { if (saved != null && !e.relatedTarget?.closest?.('[data-tip]')) { info.innerHTML = saved; saved = null; } });
   drawDock(); openTab(null); syncSpeed();
-  // Pestañas ocultas (en modo Dios no hay Construir: los aldeanos trazan y levantan todo solos).
+  // Pestañas ocultas (en una pelea del simulador no se construye ni se suelta a nadie).
   const hideCats = ids => {
     hidden = ids; drawDock();
     if (ids.includes(tab)) openTab(null);
     if (tool.cat && ids.includes(tool.cat)) pick('move');
   };
-  return { pick, setSpeed, close: () => openTab(null), get isOpen() { return !!tab; }, hideCats, isHidden: cat => hidden.includes(cat), get speed() { return speed; }, togglePause() { setSpeed(speed ? 0 : lastSpeed); }, refresh() { if (tab && !BUTTONS[tab]) openTab(tab); } };
+  return { pick, setSpeed, close: () => openTab(null), get isOpen() { return !!tab; }, hideCats, isHidden: cat => hidden.includes(cat), get speed() { return speed; }, togglePause() { setSpeed(speed ? 0 : lastSpeed); }, refresh() { if (tab && !BUTTONS[tab]) openTab(tab, true); else syncHeld(); } };
 }
 
 // Menú radial alrededor del cursor. Devuelve { open(x, y, target), close(), isOpen }.
