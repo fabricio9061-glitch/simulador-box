@@ -301,11 +301,9 @@ function regenerate() {
   if (village) clearRoofs(grid, world);                              // los primeros campos no pisan casas ni hogueras
   noOverlap(grid, world);                                             // y nada encimado con nada (no-overlap.js)
   seenLog = null; openHistory(stats, world, grid, village, clock.tick);
-  tools?.refresh(); tools?.hideCats(params.start === 'god' ? ['build'] : []);
-  if (grid.lifeless) params.moose = params.lion = params.gorilla = 1; else populate();
   tools?.refresh(); tools?.hideCats(params.arena ? ['build', 'life', 'civ', 'terrain'] : params.start === 'god' ? ['build'] : []);
   if (params.arena) { clearField(grid); startArena(world, grid, rng, params.arena, clock.tick); }
-  if (grid.lifeless) params.moose = params.lion = 1; else populate();
+  if (grid.lifeless) params.moose = params.lion = params.gorilla = 1; else populate();
   offWalls(grid, world, (grid.critters ?? []).filter(onFoot));
   showStats(); fitView();
 }
