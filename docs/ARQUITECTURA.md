@@ -637,6 +637,9 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - En el dibujo del suelo, un tono NaN deja la casilla transparente: cuidado con elevar un número negativo (así quedó un agujerito en los cráteres de la v325 a la v330).
 - `src/render/blasts.js`: lo que cae, la explosión (`grid.blasts`, en tiempo real), el temblor y las motas de noche.
 
+### Si hay varias IA publicando a la vez
+- Antes de unir, `git fetch origin main` y que tu commit salga **de ese** `main`. Nunca muevas la rama a un `main` nuevo dejando tus archivos viejos en el disco (`git reset --soft`): el commit borraría lo que publicó el otro. Pasá tu cambio con `git cherry-pick`.
+
 ### La suerte: bendición y maldición (v536)
 - `src/world/luck.js` no importa nada, así se usa desde cualquier lado: `luckOf(w, quién)` da 1, -1 o 0, y `good(suerte, p)`, `bad(suerte, p)` y `times(suerte, siBien, siMal)` corren una probabilidad o un número. **Todo azar nuevo que le toque a un ser vivo (enfermarse, acertar, sanar) pasa por ahí.** `escapes()` decide si se salva de milagro; `NEVER` son las causas de las que nadie se salva.
 - La marca es `luck` en el `Brain` o en la criatura. `world/bless.js`: `bless` marca, `luckSystem` corre justo antes de `deathSystem` (compara la vida con la del paso anterior y corrige el golpe), y `omen` es lo que cada uno sospecha de otro. Las tareas `FollowLuck` y `ShunLuck`, en `ai/jobs/luck-jobs.js`.
