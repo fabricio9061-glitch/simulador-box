@@ -1,21 +1,21 @@
 // Las medallas de los logros: un aro de bronce, plata u oro con una escena adentro, hecha con los dibujos del juego (el mismo animal, la misma
 // casa). Si una especie o un edificio se redibuja, su medalla cambia sola. Sin ganar, la misma medalla en gris; las secretas, con un candado.
 import { readPixels } from '../render/read-pixels.js';
-import { beastFrame } from '../render/beasts.js?v=506';
-import { humanFrame } from '../render/rig-human.js?v=506';
-import { portrait } from '../render/portrait.js?v=506';
-import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=506';
-import { boatArt } from '../render/yard.js?v=506';
+import { beastFrame } from '../render/beasts.js?v=507';
+import { humanFrame } from '../render/rig-human.js?v=507';
+import { portrait } from '../render/portrait.js?v=507';
+import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=507';
+import { boatArt } from '../render/yard.js?v=507';
 import { SPECIES } from '../data/species.js';
-import { potsFrame } from '../render/pots.js?v=506';
+import { potsFrame } from '../render/pots.js?v=507';
 import { hash } from '../core/rng.js';
-import { iconCanvas } from './icons.js?v=506';
-import { tombFrame } from '../render/tombs.js?v=506';
-import { mineCanvas } from '../render/mine.js?v=506';
-import { ruinFrame } from '../render/ruins.js?v=506';
-import { lifeCanvas } from './icons-life.js?v=506';
-import { landCanvas } from './icons-land.js?v=506';
-import { townCanvas } from './icons-town.js?v=506';
+import { iconCanvas } from './icons.js?v=507';
+import { tombFrame } from '../render/tombs.js?v=507';
+import { mineCanvas } from '../render/mine.js?v=507';
+import { ruinFrame } from '../render/ruins.js?v=507';
+import { lifeCanvas } from './icons-life.js?v=507';
+import { landCanvas } from './icons-land.js?v=507';
+import { townCanvas } from './icons-town.js?v=507';
 
 export const SIZE = 48;
 const hx = s => s.split(' ').map(c => '#' + c), { hypot, max, min, round } = Math;
