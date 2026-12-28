@@ -158,7 +158,7 @@ function suck(w, grid, rng, tick, T) {
     const d = Math.hypot(p.x - T.x, (p.y - T.y) * 1.4);
     if (d > R || rng() > 0.28 / (0.4 + k)) return;
     rise(w, grid, o, { by: T.id, r: Math.max(0.25, d), ang: Math.atan2((p.y - T.y) * 2, p.x - T.x), top: (1.5 + rng() * 2.1) / (0.75 + k * 0.35) });
-    yelp(w, o, p); T.hits++;
+    yelp(w, o, p); T.hits++; (T.took ??= new Set()).add(o.e ?? o.c ?? o.b);
   };
   for (const e of w.query('Mover', 'Position', 'Health', 'Species')) {
     const m = w.get(e, 'Mover'), b = w.get(e, 'Brain');
@@ -192,7 +192,7 @@ function touchDown(w, grid, o, rng, tick) {
   if (o.b) { bugDown(o.b); return; }
   if (hurt) { p.vh = Math.max(0, (p.vh ?? 1) - hurt); if (p.vh <= 0) { die(p, 'caída'); return; } }
   settle(grid, p, i, wet, tick);
-  if (p.k === 'tortoise' && hit > SAFE && !wet && rng() < 0.5) { p.s = 'flip'; p.t = 0; p.tip = 0; p.flipAt = tick; (grid.eth ??= {}).tortugaPatasArriba = (grid.eth.tortugaPatasArriba ?? 0) + 1; }   // revoleada por un tornado o una explosión: la mitad de las veces cae sobre el lomo
+  if (p.k === 'tortoise' && hit > SAFE && !wet && rng() < 0.5) { p.s = 'flip'; p.t = 0; p.tip = 0; p.flipAt = tick; const E = (grid.eth ??= {}); E.tortugaPatasArriba = (E.tortugaPatasArriba ?? 0) + 1; E.tortugaVuela = (E.tortugaVuela ?? 0) + 1; }   // revoleada por un tornado o una explosión: la mitad de las veces cae sobre el lomo
 }
 function bugDown(b) {
   b.z = 0;

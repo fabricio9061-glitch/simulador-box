@@ -256,6 +256,7 @@ import { createSound } from './audio/life.js?v=500';
 import { buildMenu } from './ui/menu.js?v=500';
 import { check as checkFeats } from './world/feats.js?v=500';
 import * as feats from './core/achievements.js?v=500';
+import { boltAim, boltFell, deedsTick, dropped as deedDone, forget as forgetDeeds, founded as deedFounded, lifted, shaped, strokeStart } from './world/deeds.js?v=500';
 import { medal } from './ui/medals.js?v=500';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
@@ -278,7 +279,7 @@ let tool = TOOLS[0], terrainDirty = false, dryAt = 0, dpr = 1, selected = null, 
 
 // ---- mundo ----
 function regenerate() {
-  slices.drop();
+  slices.drop(); forgetDeeds();
   treesDrawn = -1;
   map = generateTerrain(params);
   world = new World(); grid = new Grid(map); grid.lifeless = !!params.lifeless; initFish(grid); initOres(grid); for (const v of grid.volcanoes) clearCone(grid, v.x, v.y); initCaves(grid); tidyGround(grid, world); plantTrees(grid, false); spaceBushes(grid); raiseHeights(grid, params.sea); layCoal(grid); syncGround(map, params.sea, grid); initFlowers(grid); bareRock(grid); initHarvest(grid); spaceFlowers(grid, canFlower); sowSunflowers(grid); if (grid.lifeless) { grid.hives = []; grid.anthills = []; } else { initHives(grid); initAnthills(grid); } rng = makeRng(params.seed * 7919 + 1);
@@ -556,7 +557,7 @@ function orders(el) {                                           // órdenes de d
   if (order === 'revolt') {
     const v = villageById(village, +id), r = incite(world, village, v, clock.tick);
     toast(r.text, 4000);
-    if (r.ok) { (v.log ??= []).push({ day: clock.day, text: r.text }); if (v !== village) (village.log ??= []).push({ day: clock.day, text: r.text }); seenLog = village.log.at(-1); }
+    if (r.ok) { feats.did('rebelion'); lookFeats(); (v.log ??= []).push({ day: clock.day, text: r.text }); if (v !== village) (village.log ??= []).push({ day: clock.day, text: r.text }); seenLog = village.log.at(-1); }
     showStats(); showPanel();
     return;
   }
@@ -567,6 +568,7 @@ function orders(el) {                                           // órdenes de d
     if (need > 0) { toast('No alcanza la comida del almacén para un regalo'); return; }
   }
   const msg = playerOrder(village, +id, order, clock.tick);
+  if (order === 'peace' && msg?.startsWith('Firmaste')) { feats.did('firma'); lookFeats(); }
   if (msg) { toast(msg, 3500); (village.log ??= []).push({ day: clock.day, text: msg }); }
   showStats();
 }
@@ -671,7 +673,6 @@ function* worldStep() {
   if (grid.lakeFlooded) { grid.lakeFlooded = false; rescueStranded(world, grid); }
   if (grid.coneDirty) { grid.coneDirty = false; clearConeOfBeings(world, grid); }   // nadie queda parado sobre el cono de un volcán   // el agua volvió: nadie queda parado adentro
   const fire = fireSystem(grid, rng, tick, world);
-  if (fire?.struck != null && playing) feats.did('rayo');
   if (fire?.struck != null) note('¡Un rayo de la tormenta prendió fuego el bosque seco!');
   if (fire?.hearth) note(`¡Una chispa del fogón prendió fuego ${fire.hearth.kind === 'hut' ? 'una choza' : 'un edificio'}!`);
   for (const n of fire?.news ?? []) note(n);
@@ -690,6 +691,7 @@ function* worldStep() {
   const shake = quakeTick(world, grid, rng, tick);               // los terremotos
   for (const n of [...spill?.news ?? [], ...shake?.news ?? []]) note(n);
   if (spill?.land) terrainDirty = true;
+  if (spill && playing) { if (spill.land) feats.did('lavatierra'); feats.did('apaga', spill.doused); feats.did('mojado', spill.saved); feats.did('choque', spill.tempered); }
   const rad = radiationSystem(world, grid, tick);                // la tierra radiactiva enferma al que se queda, y sana de a poco
   for (const n of rad?.news ?? []) note(n);
   wasteLife(grid, rng, tick);                                    // y con los días le crece lo suyo
@@ -772,6 +774,7 @@ function* worldStep() {
   { const n = balanceTick(world, grid); if (n && village) note(`La balanza se llevó a la mitad del mundo: ${takenText(n)}`); }   // va justo antes de las muertes: los que alcanza se van en este paso
   deathSystem(world, tick, stats);
   lifeStats(stats);                                              // nacimientos y muertes de las criaturas chicas, a las mismas estadísticas
+  if (tick % 10 === 0 && playing && deedsTick(deedWorld())) lookFeats();   // lo que quien juega dejó encaminado con la mano (world/deeds.js)
   farewellSystem(world, grid, towns, tick);                       // los muertos: quién se entera, qué siente y quién se ocupa (world/farewell.js)
   historySystem(stats, world, grid, village, tick);              // lo que pasó, con su fecha (world/history.js)
   if (tick % (TICKS_PER_DAY / 4) === 0) {                        // cada 6 horas de juego (480 puntos: 4 meses)
@@ -1609,7 +1612,7 @@ function frame(now) {
   const step = now - last;
   const ticks = menu.isOpen && !(menu.atHome && wild) ? 0 : clock.advance(now - last);   // con el menú abierto el mundo espera (el de muestra, sin partida, sí vive)
   last = now;
-  if (terrainDirty) { slices.finish(); terrainDirty = false; const dry = tool.brush === 'raise' ? landTiles() : 0, land = newLand(tool.brush), had = land ? land() : 0; classify(map, params.sea); if (dry) { feats.did('tierra', landTiles() - dry); lookFeats(); } if (land?.() > had) painted(tool.brush); map.version = (map.version ?? 0) + 1; heightsDue = true; syncGround(map, params.sea, grid); plantTrees(grid); terrainChanged(grid, world); bareRock(grid); growCacti(grid); if (tool.brush === 'waste') witherPainted(grid); if (tool.brush === 'frost') freeze(grid); if (tool.brush === 'icesea' && grid.critterState) freezeSea(grid, Math.random, clock.tick, grid.critterState, 4, false, true); noOverlap(grid, world, clock.tick); hoverAgain?.(); showStats(); }
+  if (terrainDirty) { slices.finish(); terrainDirty = false; const dry = tool.brush === 'raise' ? landTiles() : 0, land = newLand(tool.brush), had = land ? land() : 0; classify(map, params.sea); if (dry) { feats.did('tierra', landTiles() - dry); lookFeats(); } if (land?.() > had) painted(tool.brush); map.version = (map.version ?? 0) + 1; heightsDue = true; syncGround(map, params.sea, grid); plantTrees(grid); terrainChanged(grid, world); bareRock(grid); growCacti(grid); if (tool.brush === 'waste') witherPainted(grid); if (tool.brush === 'frost') freeze(grid); if (tool.brush === 'icesea' && grid.critterState) freezeSea(grid, Math.random, clock.tick, grid.critterState, 4, false, true); noOverlap(grid, world, clock.tick); if (lastPaint != null && playing) { shaped({ grid }, tool.brush, lastPaint); lookFeats(); } lastPaint = null; hoverAgain?.(); showStats(); }
   if (heightsDue && now - heightsAt > 500) { heightsDue = false; heightsAt = now; raiseHeights(grid, params.sea); syncGround(map, params.sea, grid); }   // las cuestas y paredones, a lo sumo dos veces por segundo mientras se pinta
   // Cada sistema ve cada tick (los que corren cada N ticks no se saltean). Si el equipo no llega (x10 en un mundo lleno), se
   // deja para después en vez de trabar la pantalla: el mundo avanza un poco más lento, y al lado del reloj dice a cuánto va.
@@ -1685,7 +1688,7 @@ function startStroke() { if (!waiting) return; slices.finish(); clearTimeout(wai
 function dropWaiting() { if (waiting) clearTimeout(waiting.timer); waiting = null; }
 function strokeAt(x, y, first) {
   slices.finish();
-  if (tool.brush) paintAt(x, y);
+  if (tool.brush) { if (first && playing) strokeStart(map); paintAt(x, y); }
   else if (tool.zone) zoneAt(x, y);
   else if (tool.build || tool.erase) { if (first) lastTile = null; buildAt(x, y); }
   else if (tool.bug) bugTool(x, y, first);
@@ -1704,7 +1707,7 @@ function holdStep(ms) {
   held.t += ms;
   if (!held.up) {
     if (moved < 5 && held.t < 260) return;
-    held.up = true; handCursor(); lift(world, grid, o); feats.did('mano'); turnTurtle(o.c); lookFeats();
+    held.up = true; handCursor(); if (playing) lifted(deedWorld(), o); lift(world, grid, o); turnTurtle(o.c); lookFeats();
     selected = null; thing = null; showPanel();                        // sin ficha ni carteles encima mientras lo lleva
   }
   const edge = 46, v = ms * 0.45, px = held.x < edge ? v : held.x > viewW - edge ? -v : 0, py = held.y < edge ? v : held.y > viewH - edge ? -v : 0;
@@ -1717,6 +1720,7 @@ function release() {
   const h = held; held = null;
   if (!h?.up) return false;
   handCursor();
+  if (playing) { deedDone(deedWorld(), h.o); lookFeats(); }
   letGo(world, grid, h.o, !clock.speed);
   if (h.o.e != null) {
     const p = world.get(h.o.e, 'Position'), sp = world.get(h.o.e, 'Species').id;
@@ -1753,8 +1757,9 @@ function useGod(sx, sy, touch) {
   if (!grid.inside(tx, ty)) return;
   if (POUR_TOOLS.has(tool.god) || tool.god === 'quake') { feats.did('echa_' + tool.god); lookFeats(); }
   if (tool.god === 'bolt') {
-    const hit = strike(world, grid, rng, clock.tick, wx, wy);
-    if (hit?.kind === 'tree') { feats.did('rayo'); lookFeats(); }
+    const aim = boltAim(deedWorld(), wx, wy), hit = strike(world, grid, rng, clock.tick, wx, wy);
+    if (hit?.kind === 'tree') feats.did('rayo');
+    boltFell(deedWorld(), aim); lookFeats();
   } else if (tool.god === 'tornado') newTornado(grid, wx, wy, clock.tick, rng);
   else if (BOMB_TOOLS.has(tool.god)) { drop(grid, tool.god, wx, wy, clock.tick, rng); if (tool.god === 'meteor' || tool.god === 'shower') { feats.did('meteoro'); lookFeats(); } }
   else if (POUR_TOOLS.has(tool.god)) pour(grid, tool.god, wx, wy, clock.tick, rng);
@@ -1850,8 +1855,10 @@ const landTiles = () => { let n = 0; for (const b of map.bio) if (b >= FIRST_LAN
 const newLand = k => (feats.LANDS.includes(k) && k !== 'icesea' && !feats.state.did['pinta_' + k] ? () => map.bio.reduce((n, b) => n + (b === B[k]), 0) : null);
 const painted = k => { feats.did('pinta_' + k); lookFeats(); };
 const iceTiles = () => map.painted?.reduce((n, b) => n + (b === B.icesea), 0) ?? 0;
+let lastPaint = null;                                                  // la última casilla que tocó el pincel, hasta que el terreno se rehace
 function paintAt(sx, sy) {
   const [tx, ty] = tileAt(sx, sy), i = ty * map.W + tx, pond = grid.lakes?.[grid.lakeId?.[i]], ice = tool.brush === 'icesea' && !feats.state.did.pinta_icesea ? iceTiles() : -1;
+  lastPaint = i;
   if (tool.brush !== 'iceisle' || !pond || pond.sea) brush(map, tx, ty, brushSize, tool.brush, params.sea);
   if (ice >= 0 && iceTiles() > ice) painted('icesea');
   terrainDirty = true; sound.brush(tool.brush);
@@ -2014,7 +2021,7 @@ function summonVillager(px, py) {
   put(world.get(e, 'Inventory'), 'berries', 3);
   paintFactions(world, village);
   burst(spot[0] + 0.5, spot[1] + 0.3, 'dust');
-  sound.chime(first); feats.did('persona');
+  sound.chime(first); feats.did('persona'); if (first || founded) deedFounded(stats); lookFeats();
   if (founded) toast(`Lejos de todo pueblo, este aldeano funda el ${realmName(town)}, con su propia corona. Poné más aldeanos cerca para que crezca`, 4500);
   if (first) { toast('Llegó tu primer aldeano: necesita comida y juntar madera para armar el campamento', 4500); tools.refresh(); (village.log ??= []).push({ day: clock.day, text: `La vida humana llegó al mundo: ${nameOf(world, e)}` }); seenLog = village.log.at(-1); }
   if (odd) dropped(e, px, py, nameOf(world, e));
@@ -2637,11 +2644,11 @@ function toast(text, ms = 2200) {
 // ---- logros ----
 // El mundo se mira cada 12 segundos de juego (y al soltar, levantar tierra o despertar un volcán). Los carteles salen de a uno.
 const NOT_FREED = new Set(['hive', 'anthill']);                 // un panal o un hormiguero no es un ser
-const ALL_KINDS = GROUPS.filter(g => g.id !== 'small').flatMap(g => g.series.map(q => q[0])).filter(k => k !== 'human' && k !== 'plankton' && k !== 'cerdoli');   // los insectos van y vienen y el cerdolí solo está si hubo una cruza: no cuentan
 let featQueue = [], featLeft = 0;                                       // cuánto le queda al cartel, en milisegundos (contados de a cuadros: si el juego se traba, no se pierde)
+const deedWorld = () => ({ world, grid, village, stats, tick: clock.tick });
 function lookFeats() {
   if (!playing) return;                                                  // el mundo de muestra del menú no gana nada
-  const fresh = checkFeats({ world, grid, village, stats, params, clock, missing: () => { const n = popSample(clock.tick); return ALL_KINDS.filter(k => !(n[k] > 0)).length; } });
+  const fresh = checkFeats({ grid, params, clock });
   if (!fresh.length) return;
   if (fresh.length > 3) featQueue.push({ a: fresh.reduce((m, a) => (a.tier > m.tier ? a : m)), many: fresh.length }); else for (const a of fresh) featQueue.push({ a });   // al abrir una partida ya crecida llegan juntos: un solo cartel
 }
@@ -2677,7 +2684,7 @@ async function saveGame(kind = 'manual', closing = false) {
 }
 function loadGame(data, quiet = false) {
   try {
-    const s = deserialize(data, World); slices.drop();
+    const s = deserialize(data, World); slices.drop(); forgetDeeds();
     Object.assign(params, { fauna: 1, lifeless: false, id: null, name: '' }, s.params);
     params.id ??= worlds.newId(); params.name ||= worlds.nameFor(params.seed);
     map = s.map; classify(map, params.sea);

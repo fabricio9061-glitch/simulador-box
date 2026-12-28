@@ -658,12 +658,13 @@ La pantalla de carga está escrita en `index.html` (no espera a ningún módulo)
 
 ## Los logros
 
-- `core/achievements.js`: la lista (`LIST`) y lo ganado (`state`, en localStorage, clave `simuladorbox.logros`). No importa nada del mundo. Los `id` no se cambian: con ellos se pierden o se guardan las medallas, y son los que se van a cargar en Steam.
-- `world/feats.js`: los hechos que mira cada logro. Solo lee el mundo, una vez cada 120 ticks (unos 0,1 ms). Lo que hace quien juega se anota con `did` y `freed` desde `main.js`. Lo que hay que recordar de un mundo (quién reinaba, desde cuándo vive un pueblo en la nieve) va en `stats.feats`, que se guarda con la partida.
+- `core/achievements.js`: la lista (`LIST`), los que ya no se ganan (`RETIRED`) y lo ganado (`state`, en localStorage, clave `simuladorbox.logros`). No importa nada del mundo. Los `id` no se cambian: con ellos se pierden o se guardan las medallas, y son los que se van a cargar en Steam. Uno que se saca de `LIST` va a `RETIRED` con su medalla y sus traducciones: si no, al que lo ganó se le borra.
+- `world/deeds.js`: lo que hace quien juega. `lifted` le saca una foto al que levanta (se quemaba, lo cazaban, se helaba) y `dropped` mira si quedó mejor; `boltAim`/`boltFell`, los rayos; `strokeStart`/`shaped`, la tierra que arma; `deedsTick`, cada 10 ticks, lo que tarda en verse. Las esperas cortas no se guardan; las de días van en `stats.feats.later`. Lo que se cuenta por mundo (`stats.feats.founded`), también con la partida.
+- `world/feats.js`: cada 120 ticks, y al hacer algo, pregunta a cada logro si se ganó. Lo que hace quien juega se anota con `did` (suma), `most` (la vez que más) y `freed`, desde `main.js` y `deeds.js`.
 - `ui/medals.js`: cada medalla se arma con los sprites del juego.
-- **Agregar uno:** su renglón en `LIST`, su hecho en `facts` si no existe, y su escena en `ART`. Tiene que mirar algo que pasó de verdad.
-- **Trampa:** una cría que se pone al crear la isla con `born` de hace menos de dos días cuenta como nacida ahí (`adopt`, en `critter-mind.js`) y regala «Nueva vida»: ponele `first: 1`.
-- **Trampa:** importar `world/build.js` antes que el resto del juego da error por un ciclo de imports; por eso la lista y los hechos están separados.
+- **Agregar uno:** su renglón en `LIST`, quién lo anota (`did`), y su escena en `ART`. Tiene que pasar de verdad y por algo que hizo quien juega.
+- **Trampa:** las cuentas de `grid.eth` las suma también el mundo solo. Las tortugas se dan vuelta sin ayuda: por eso la que voló cuenta aparte (`tortugaVuela`). Para probarlo, dejá correr el mundo unos días sin tocar nada: no se tiene que ganar ninguno.
+- **Trampa:** importar `world/build.js` antes que el resto del juego da error por un ciclo de imports; por eso la lista está separada del mundo.
 
 ## El programa de Windows
 
