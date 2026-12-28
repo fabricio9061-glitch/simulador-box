@@ -8,6 +8,19 @@
 
 **Antes de tocar nada, mirá las ramas `claude/` sin unir más recientes y los pull requests abiertos** (`git fetch origin` y `git branch -r --no-merged origin/main --sort=-committerdate`). Lo que dice «a medias» está ahí, no en `main`, y cada rama lleva sus notas en su propio `docs/PENDIENTES.md`. No lo empieces de cero. Si algo ya figura en el README, está publicado: borralo de acá.
 
+**A medias al 28 dic, 13:36 UTC, en ramas sin unir** (el dueño se quedó sin límite y sigue desde otra cuenta). Terminá esto primero. Cada rama explica qué anda, qué falta y cómo seguir en su propio `docs/PENDIENTES.md`; si alguna ya figura en el README, borrala de acá:
+
+- **El pueblo del hielo: camas y crecimiento.** Rama `claude/project-thread-fqftu8`. Hecho: las camas de los iglús, lugar para los hijos, el tiburón que ya no se come al que va en bote, y cazar menos focas si quedan pocas. Falta mirar partidas más largas para que no se acaben las focas, y publicar. Dice «v527», pero ese número ya se usó: tomá el siguiente.
+- **Comercio por tierra y por mar entre pueblos y reinos.** Rama `claude/project-thread-g4wyh1`. Andan los viajes a pie y el bote de cuero; falta ver el barco de carga de punta a punta, medir 16 días y publicar. Toca los mismos archivos que la del hielo (`ice-folk.js`, `housing.js`): uní una y después la otra.
+- **Susurro, bendición, maldición y revivir.** Rama `claude/project-thread-5m35b0`. **Susurro:** terminado y probado en la rama, con el número v530; si el README todavía no lo nombra, falta unirlo. **Bendición, maldición y revivir:** aprobados y sin empezar; cómo seguir está en la rama.
+- **La peste y la gran ola.** La peste está publicada (v529). La gran ola está aprobada y sin empezar: no hay código en ninguna rama, y el plan está más abajo, en este archivo.
+
+**Falta que el dueño conteste o mida:**
+
+- **Rendimiento:** su medición con `prueba.html` en la PC y en el iPhone (punto 1).
+- **Poses de pelea y caza:** si quiere que el oso, el lobo, el elefante y los de cuernos tengan las suyas, como los leones. Hoy el lobo comparte la mordida con el zorro, el perro y el gato, y el elefante y los de cuernos dan todos el mismo cabezazo.
+- **Tiburones:** si quiere ataques de verdad a los botes, raros, en los que la persona se pueda defender (el detalle, en la rama del hielo).
+
 1. **Rendimiento: 60 FPS como mínimo en todos los dispositivos** (28 dic). Nada a medias. Con la v509 la PC del dueño daba 58 cuadros de cerca, 59 con el mundo entero, 52 a media distancia, 45 a x3 y 31 a x10. La v515 reparte el dibujo entre varios cuadros: en la nube, sin placa de verdad, da 60 a x1, x3 y x10; la v517 hace lo mismo al mover el mapa, acercar y seguir a un animal (55 a 60). **Falta** que el dueño la mida en su PC y en el iPhone, y seguir según eso: «Cómo seguir», en «Optimizar para todos los aparatos», más abajo.
 2. ~~Equilibrio de especies~~: **publicado (v516, v518, v522 y v523)**. El hambre de los pueblos, en la v525. Los números y lo que sigue flojo, en la etapa 4 de «El tiempo del mundo», más abajo.
 3. ~~Gente en la isla de hielo: los botes de cuero~~: **publicado (v503)**. Lo que no se probó, más abajo.
