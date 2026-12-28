@@ -2,6 +2,25 @@
 
 Última revisión: 2026-12-28, con la v499 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
+## A medias: dibujos de pelea y de caza de los leones (rama `claude/project-thread-28ckls`)
+
+Pedido del dueño (28 dic): «Los leones no tienen sprites de pelea entre ellos o casando a otros animales?». Se tomó como un pedido de hacérselos.
+
+**Hecho:** solo la investigación, el plan de abajo y `herramientas/filmar/` (filma un duelo o una cacería cuadro a cuadro). **Del juego no se cambió nada todavía**: no hay número de versión ni pull request.
+
+**Cómo está hoy** (visto en la v498 filmando): el león usa las poses comunes. En el duelo gruñe con la cabeza alta, se levanta un momento (`rear`) y muerde; las dos cabezas se tapan y no se ve ningún zarpazo. Cazando corre y tira el mordisco de lejos (`biteReach` lo deja a más de una casilla), la presa sigue corriendo como si nada y, muerta, empieza a comer enseguida.
+
+**Cómo es de verdad** (San Diego Zoo Wildlife Alliance, https://ielc.libguides.com/sdzg/factsheets/lions/behavior y /diet; https://lionalert.org/predatory-behaviour/):
+- Amenaza: cabeza gacha, hombros altos, manos separadas, mirada fija, cola a latigazos; o la boca entreabierta con las orejas giradas. Pelean poco rato: manotazos a la cara, se agarran y muerden, sobre todo la frente y el anca. El que se defiende aplasta las orejas, muestra los dientes, se agacha o se echa de espaldas.
+- Caza: se arrima agachado, con las orejas aplastadas y los ojos fijos, y se queda quieto si la presa vigila. Carrera corta desde unos 30 m. A la chica le pega un manotazo en el muslo; a la grande le salta encima, se prende del anca o los hombros con las garras y la tira con su peso. Después aprieta la garganta o el hocico, hasta 10 minutos.
+
+**Plan pensado, sin probar:**
+1. *Duelo* (`LionDuel` en `ai/lions.js`): elegir de antemano el golpe que viene (`job.move`: `swat`, `bite` o `clinch`, según lo valiente que es) para que el dibujo lo prepare antes de `job.next`. En `clinch` los dos se paran en dos patas a la vez: poner la misma hora y el mismo golpe en la tarea del otro. No cambiar el daño. `engage` (`world/melee.js`) los deja a 0,92 casillas; para el manotazo hace falta cerca de 1,12, con una opción nueva.
+2. *El que pierde* (`giveUp`) se agacha un momento antes de huir: `brain.hes = { until }` lo frena sin borrarle el camino, pero después hay que volver a poner `Mover.run`. El que gana ruge.
+3. *Caza* (`Hunt` en `ai/jobs/animal-jobs.js`): con presa grande, prenderse de ella unos 11 ticks (la presa más lenta; el león la sigue con un `path.spot` pegado a ella) y al caer apretarle la garganta unos 45 ticks antes de comer. Prenderse hace más fácil matar: que la presa se pueda zafar, y comparar cuántas caen antes y después en 2026, 11 y 777.
+4. *Dibujo*: poses nuevas solo del león en `render/beasts.js` (agazapado, amenaza, manotazo, agarrados, salto, prendido, garganta, vencido) y una de la presa que se hunde de atrás. Los nombres se eligen en `OWN` y `blowPose` de `render/rig.js`, y se suman a `MODE`. Las manos van a un punto con `reach` de `stepBody` (`render/body.js`): pasarle dónde está el otro (una casilla son 32 puntos del dibujo). La mano que pega tiene que pintarse después de la cabeza. Orejas aplastadas en `head()`. Parado no entra en el lienzo: usar `tallU`. Para que el golpe sea parejo, sumar a `tickNow()` el `alpha` de `drawEntities`.
+5. Lo nuevo de los módulos sin `?v=` va en un archivo nuevo; traducir las etiquetas nuevas; probar también crías, hembras, `OustCub`, presa chica (conejo) y varias leonas a la vez. Otro hilo toca el dibujo por los 60 FPS: traer `main` antes de unir.
+
 ## Pedidos del dueño sin hacer
 
 **Empezá por acá, en este orden** (28 dic 2026, con la v499 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
