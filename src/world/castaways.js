@@ -6,7 +6,7 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SPECIES } from '../data/species.js';
 import { spawnAnimal } from '../entities/spawn.js';
-import { coastOf } from './critters.js?v=497';
+import { coastOf } from './critters.js?v=500';
 import { isleAt } from './ice-isle.js';
 
 const DAY = TICKS_PER_DAY, WAIT = 4 * DAY;                                 // con cuántos días de ausencia, y cada cuánto prueba otro

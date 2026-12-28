@@ -9,7 +9,7 @@
 // · A la serpiente no le escapan: la rodean con la cola parada y le bufan hasta que se va.
 // · A la mañana salen a la puerta y se paran a tomar sol de frente, con la panza oscura al calor.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { isSnake } from '../data/snake-kinds.js?v=497';
+import { isSnake } from '../data/snake-kinds.js?v=500';
 import { floatText, burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { hash } from '../core/rng.js';
@@ -18,7 +18,7 @@ import { onRock } from '../world/ground.js';
 import { isTermite } from '../world/savanna.js';
 import { burrowById, residents, hideable } from '../world/warren.js';
 import { bugToPeck } from '../world/insects.js';
-import { bugMenu } from '../data/bug-menu.js?v=497';
+import { bugMenu } from '../data/bug-menu.js?v=500';
 import { smellIsoca, isocaMeal } from '../world/toritos.js';
 import { onwardSpot } from './moving.js';
 import { die } from '../world/critter-mind.js';
@@ -26,7 +26,7 @@ import { findPath } from './pathfinding.js';
 import { tileOf, threatNear } from './senses.js';
 import { mindOf, dangerAt, remember, bestMemory } from './mind.js';
 import { memoOf, count } from './ethology.js';
-import { lodgerScores, lodgingIn } from './lodgers.js?v=497';
+import { lodgerScores, lodgingIn } from './lodgers.js?v=500';
 
 export const isMeerkat = (w, e) => w.get(e, 'Species')?.id === 'meerkat';
 const grown = (w, e) => lifeStage(w, e) !== 'young';
