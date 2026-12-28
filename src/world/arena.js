@@ -7,6 +7,7 @@
 // Cada uno (grid.arena.list) elige a quién ir, se busca un lugar libre alrededor (a uno grande lo rodean varios, pero no todos: los demás esperan su
 // turno), pega cuando lo tiene a mano y se cansa. Nadie pega de lejos salvo el arquero. A mano limpia a un animal grande se le hace muy poco: el cuero,
 // el pelo y el músculo se comen la piña. El golpe del grande, en cambio, tira al que le da y puede alcanzar a más de uno.
+import { luckOf, times } from './luck.js';
 import { SPECIES } from '../data/species.js';
 import { spawnAnimal } from '../entities/spawn.js';
 import { DEFENSE, BODY } from '../ai/fight.js';
@@ -20,7 +21,7 @@ import { B } from './biomes.js';
 import { halfLong } from './bodies-apart.js';
 import { attackOf, defenseOf } from './military.js';
 import { SHIELD, guardHit } from './shield.js';
-import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=537';
+import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=538';
 import { adopt, die, mindOfC, release } from './critter-mind.js';
 import { bindCritters, sweepCritters } from './critter-store.js';
 import { leaveRemains } from './remains.js';
@@ -263,7 +264,8 @@ function strike(ctx, f, o, dmg, push, far = false) {
   if (!o.foe || (o.spot == null && rng() < 0.5)) { o.foe = f; o.spot = null; o.think = tick + 20; }   // se da vuelta contra el que le pegó
 }
 function hurt(ctx, o, dmg, by) {
-  const { w } = ctx, cause = !by ? 'pelea' : by.kind === 'human' ? 'pelea' : FOODWEB[by.kind]?.name?.toLowerCase() ?? 'pelea'; o.by = by ?? o.by;
+  const { w } = ctx; dmg *= times(luckOf(w, o.c ?? o.e), 0.55, 1.4);          // bendecido o maldito por quien juega
+  const cause = !by ? 'pelea' : by.kind === 'human' ? 'pelea' : FOODWEB[by.kind]?.name?.toLowerCase() ?? 'pelea'; o.by = by ?? o.by;
   if (o.c) { o.c.vh = Math.max(0, o.c.vh - dmg / o.max); if (o.c.vh <= 0.001) { o.c.vh = 0; fall(ctx, o, cause); return true; } return false; }
   const h = w.get(o.e, 'Health'); if (!h) return true; h.hp -= dmg; h.cause = cause; if (h.hp <= 0) { fall(ctx, o); return true; } return false;
 }

@@ -1,5 +1,6 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
+import { bad, luckOf, times } from './luck.js';
 
 // Enfermedades: la gripe se contagia entre vecinos y casi siempre se cura sola si el enfermo descansa y come;
 // la infección viene de una mordida (lobo, oso, zorro) y mata en pocos días si no la trata un sanador.
@@ -26,13 +27,13 @@ export function diseaseSystem(w, village, rng, tick) {
   const people = [...w.query('Person', 'Health')];
   for (const e of people) {
     const h = w.get(e, 'Health');
-    if (h.seenHp != null && h.hp < h.seenHp - 1 && BITES.includes(h.cause) && rng() < 0.15) infect(w, e, 'infeccion', tick, village, 0.25);   // mordida
+    if (h.seenHp != null && h.hp < h.seenHp - 1 && BITES.includes(h.cause) && rng() < bad(luckOf(w, e), 0.15)) infect(w, e, 'infeccion', tick, village, 0.25);   // mordida
     h.seenHp = h.hp;
     const s = w.get(e, 'Sick');
     if (!s || s.kind === 'peste') continue;
     const d = DISEASES[s.kind], n = w.get(e, 'Needs'), resting = w.get(e, 'Brain')?.asleep;
-    if (tick < s.treatedUntil) s.severity -= 0.7 * DT;                                     // tratado: mejora rápido
-    else s.severity += (d.grow + (n.hunger < 0.2 ? 0.2 : 0) - (resting && n.hunger > 0.25 ? d.rest : 0)) * DT;
+    if (tick < s.treatedUntil) s.severity -= 0.7 * times(luckOf(w, e), 1.4, 0.7) * DT;                                     // tratado: mejora rápido
+    else s.severity += (d.grow * times(luckOf(w, e), 0.4, 1.5) + (n.hunger < 0.2 ? 0.2 : 0) - (resting && n.hunger > 0.25 ? d.rest : 0)) * DT;
     if (s.severity <= 0) { w.remove(e, 'Sick'); w.add(e, 'Immune', { ...w.get(e, 'Immune'), until: tick + 8 * TICKS_PER_DAY }); continue; }
     s.severity = Math.min(1, s.severity);
     const bad = Math.max(0, s.severity - 0.35) / 0.65;                                    // leve no daña; grave, sí
@@ -47,7 +48,7 @@ export function diseaseSystem(w, village, rng, tick) {
     let chance = 0.006 + (n.hunger < 0.3 ? 0.02 : 0) + (n.energy < 0.2 ? 0.01 : 0) + (lifeStage(w, e) === 'old' ? 0.01 : 0)
       + ((n.clean ?? 1) < 0.25 ? 0.012 : 0) + ((n.warm ?? 1) < 0.25 ? 0.015 : 0);   // sucio o con frío se enferma más
     for (const q of coughing) if (Math.abs(q.x - p.x) < 3 && Math.abs(q.y - p.y) < 3) chance += 0.12;
-    if (rng() < chance) { infect(w, e, 'gripe', tick, village, 0.15); fresh++; }
+    if (rng() < bad(luckOf(w, e), chance)) { infect(w, e, 'gripe', tick, village, 0.15); fresh++; }
   }
   if (fresh && village && coughing.length + fresh >= 3 && !(village.fluNews > tick)) {
     village.fluNews = tick + 3 * TICKS_PER_DAY;

@@ -15,17 +15,18 @@
 //   vive cada especie: envejece con agingSystem y se muere de vieja) y familia (Family: madre, padre, generación y crías).
 //   Cuando se muere (de hambre, de sed, de vieja o cazada) cuenta en las estadísticas del mundo como cualquier animal,
 //   y cada nacimiento también.
-import { shapeUp } from './shapes.js?v=537';
+import { shapeUp } from './shapes.js?v=538';
 import { dareOfC } from '../ai/dare.js';
 import { learnFear, wariness, teach } from '../ai/learning.js';
 import { TRAITS } from '../systems/genetics.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=537';
+import { YEAR } from '../core/calendar.js?v=538';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { remember, dangerAt, strength, tidyMemory, noiseOf } from '../ai/mind.js';
-import { radBorn } from './mutants.js?v=537';
+import { radBorn } from './mutants.js?v=538';
 import { survivedC } from '../ai/inner.js';
+import { escapes } from './luck.js';
 
 // Sentidos de cada una: vista (casillas), oído (cuánto más lejos que lo normal), medio ángulo de vista, y si vive de noche.
 // Los cazadores miran al frente (los ojos adelante); las presas, casi todo alrededor.
@@ -144,6 +145,7 @@ function lifeOf(w, c, tick, ps) {
 // Se murió (cazada, de frío...): la misma muerte que la de cualquier animal, con su causa.
 export function die(c, cause) {
   if (!c || c.gone) return;
+  if (c.luck > 0 && escapes(c, cause)) { c.vh = c.luckHp = 0.3; return; }            // bendecido: se salvó de milagro (world/luck.js)
   if (c._H) { c._H.hp = 0; c._H.cause = cause; }
   c.gone = true;
   globalThis.__sbDeath?.(c, cause);                                                // los suyos que estaban cerca lo vieron (ai/social.js)

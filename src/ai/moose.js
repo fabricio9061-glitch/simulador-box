@@ -6,7 +6,8 @@
 // · El calor lo cansa enseguida: se echa a la sombra.
 // · En la brama el macho cava un pozo con las patas, lo orina y se revuelca; brama, y la hembra contesta con un gemido y va. Los machos miden las astas.
 // · Contra los lobos, muchas veces no corre: se planta y patea con las patas de adelante. De los que se plantaron, los lobos no mataron a ninguno.
-import { phaseOf } from '../core/calendar.js?v=537';
+import { armsLength, slide } from './fight-moves.js?v=538';
+import { phaseOf } from '../core/calendar.js?v=538';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -159,7 +160,8 @@ export const MOOSE_JOBS = {
       if (h.hp < h.max * 0.3) { M.stood = { yes: false, until: tick + 600 }; return 'DONE'; }   // muy herido: ahora sí, corre
       if (!t) return ++job.far > 40 ? 'DONE' : 'RUNNING';
       job.far = 0; job.t++;
-      const q = w.get(t.e, 'Position'), fb = w.get(t.e, 'Brain'), d = dist(p, q); p.face = q.x >= p.x ? 1 : -1;
+      const q = w.get(t.e, 'Position'), fb = w.get(t.e, 'Brain'), d = dist(p, q); p.face = q.x >= p.x ? 1 : -1; job.foe = t.e; job.close = d < 1.9;
+      if (job.close) { const L = armsLength(w, e, t.e); slide(ctx, e, q.x - p.face * L, q.y, 0.03); }   // se acomoda de frente para que la patada llegue
       job.label = job.kick > 0 ? 'Patea con las patas de adelante' : '¡Se planta y no corre!';
       if (d < 1.9 && !job.kick) {
         job.kick = 34; const r = fightBack(w, rng, tick, t.e, e, { cornered: true }); if (r) {

@@ -4,7 +4,8 @@
 //   el prudente y el que piensa en los demás aflojan antes; el atrevido, más tarde; con hambre de verdad, casi todos pescan.
 // · El recuerdo envejece: a los días supone que ya hay más, vuelve a mirar y ahí decide de nuevo.
 // · Al chico lo devuelve al agua, para que crezca y ponga huevos. Y se lo cuenta a los demás (charla, human-mind.js).
-import { phaseOf } from '../core/calendar.js?v=537';
+import { luckOf } from '../world/luck.js';
+import { phaseOf } from '../core/calendar.js?v=538';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lakeAt } from '../world/lakes.js';
 import { skill } from '../world/skills.js';
@@ -85,10 +86,11 @@ export function willFish(ctx, e, L, x, y) {
 }
 // Cuántos se lleva como mucho, y qué hace con los chicos.
 export function catchPlan(ctx, e, L, max, reach) {
+  const luck = luckOf(ctx.w, e); if (luck > 0) max++; else if (luck < 0 && ctx.rng() < 0.45) max = 0;   // la suerte (world/luck.js)
   if (!ownLake(L)) return { n: max, opt: { reach } };
   const b = ctx.w.get(e, 'Brain'), s = lakeShare(b, L, ctx.tick) ?? 1, k = restBelow(ctx, e);
   const kind = (ctx.w.get(e, 'Needs')?.hunger ?? 1) > 0.2;
-  return { n: s > k + 0.3 ? max : 1, opt: { reach, spare: c => { if (!kind || !c.young) return false; b.hum.freed = (b.hum.freed ?? 0) + 1; tally(ctx.grid, 'devuelvePez'); return true; } } };
+  return { n: s > k + 0.3 ? max : Math.min(1, max), opt: { reach, spare: c => { if (!kind || !c.young) return false; b.hum.freed = (b.hum.freed ?? 0) + 1; tally(ctx.grid, 'devuelvePez'); return true; } } };
 }
 // No picó nada: también eso le dice algo.
 export function noBite(b, L) { const m = ownLake(L) ? b.hum?.w?.[keyOf(L)] : null; if (m) m.d = Math.round(m.d * 0.75 * 1000) / 1000; }
