@@ -13,11 +13,11 @@ import { mindOf } from '../ai/mind.js';
 import { opinion, bond } from './social.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
-import { rankLabel } from './realm.js?v=513';
+import { rankLabel } from './realm.js?v=514';
 import { allVillages } from './kingdoms.js';
-import { fit, gap, humOf, kin, tally } from './brawl.js?v=513';
-import { temperOf } from './society.js?v=513';
-import { banish } from './settlers.js?v=513';
+import { fit, gap, humOf, kin, tally } from './brawl.js?v=514';
+import { temperOf } from './society.js?v=514';
+import { banish } from './settlers.js?v=514';
 
 const TPD = TICKS_PER_DAY, FORGET = 8 * TPD, MIN_KILL = 10, MIN_EXILE = 4;
 const first = (w, e) => nameOf(w, e).split(' ')[0], fem = (w, e) => w.get(e, 'Sex')?.sex === 'F';
@@ -138,7 +138,7 @@ export function settled(ctx, S, how, extra = []) {
   const { w, grid, tick, village: v } = ctx, L = S.by, out = how === 'gone' || how === 'fled'; if (v.sentence !== S) return;
   v.sentence = null; tally(grid, `condena:${how}`);
   const alive = w.has(S.who, 'Health'), F = w.has(S.who, 'Sex') && fem(w, S.who), ruler = w.has(L, 'Person') ? title(w, L) : 'El líder';
-  if (how === 'dead') log(v, tick, `${S.name} murió por orden de ${ruler[0].toLowerCase()}${ruler.slice(1)}`);
+  if (how === 'dead') log(v, tick, `${S.name} murió por orden de ${ruler[0].toLowerCase()}${ruler.slice(1)}`.replace(' de el ', ' del '));
   if (how === 'fled') log(v, tick, `${S.name} se escapó del pueblo antes de que lo agarraran`.replace('lo agarraran', F ? 'la agarraran' : 'lo agarraran'));
   if (how === 'spared') { log(v, tick, `${ruler} perdonó a ${S.name}, que le rogó por su vida`); if (alive) { const H = humOf(w.get(S.who, 'Brain')); H.vow = { what: 'lena', until: tick + 2 * TPD, task: 'logger', or: null, by: nameOf(w, L) }; H.pardon = { by: nameOf(w, L), at: tick }; } }
   if (how === 'stopped') log(v, tick, `${extra.slice(0, 3).map(o => nameOf(w, o)).join(' y ')} se pusieron adelante y no dejaron que ${S.kind === 'kill' ? 'mataran' : 'echaran'} a ${S.name}`);
