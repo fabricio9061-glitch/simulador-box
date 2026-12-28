@@ -316,7 +316,9 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - **Cabeza:** se diseña en píxeles finales y no se achica con la especie, para que ojo, hocico y oreja se lean siempre. Rasgo propio de cada una: antifaz del lobo, colmillo del jabalí, cuernos, astas, cresta.
 - **Cerdolí** (v338): entre el jabalí y el cerdo en todo. Cuerpo panzón con crin corta solo en la cruz, oreja caída chica, jeta rosada apagada, pezuña oscura, colmillo chico el macho. Pelo `#7a5d4c`, `#66503f`, `#8c6c5a` o `#58463c`; algo más de la mitad tiene manchas `#c8a08c` mezcladas con su color.
 - **De lejos y en los íconos,** el mismo cuerpo: `beastFrame` y `portrait`, a la mitad (`half`). No dibujar aparte un ícono de una especie que ya tiene cuerpo.
-- **Nadando:** se corta el cuerpo a la altura del agua (`swimCut`) y se suman ondas cortadas, no un anillo entero.
+- **En el agua** (`render/wade.js`, v567; el dueño: "pasan flotando el agua ???"): el cuerpo baja tantos puntos como se hunde, de la superficie para abajo se ve apagado (`fadeRows`, `putSunk`), sin sombra, y alrededor van ondas cortadas (`ripples`), nunca un anillo entero. Vadeando, hasta 8 puntos según la distancia a la orilla (`wadeRows`); si el agua le llega a la cadera ya no hace pie y nada: afuera quedan la cabeza, el cuello y la línea del lomo (`swimCut`; en los chicos, `FLOAT`). Entra y sale de a poco (`ease`).
+
+![Cruzando la crecida, antes y desde la v567; abajo, nadando](img/cruzar-el-agua.jpg)
 
 ### Aves, agua e insectos (v247)
 
