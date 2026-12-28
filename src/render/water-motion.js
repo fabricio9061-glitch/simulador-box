@@ -1,7 +1,7 @@
 // Lo que se mueve del agua: el oleaje, la red de luz del fondo y la rompiente, punto por punto. Es pura cuenta (no usa lienzos ni nada de la página), así
 // que corre en un hilo aparte (water-worker.js) y no le saca tiempo al dibujo. Si el navegador no deja abrir el hilo, water.js la hace acá mismo de a pedazos.
 import { hash } from '../core/rng.js';
-import { noiseAt } from './lava-texture.js?v=560';
+import { noiseAt } from './lava-texture.js?v=561';
 
 export const TX = 8, P = 256, FRAMES = 24, STEP = 140;    // puntos por casilla, lado de los dibujos que se repiten, cuadros y ms por cuadro
 export const BAND = 22, WASH = 7;                         // hasta dónde llega la rompiente: puntos mar adentro y tierra adentro
@@ -140,9 +140,12 @@ function surface(box, a, k, top, n) {
 // ---- un cuadro entero, de a pasos ----
 // job: { box, a, now }: qué casillas, cuánto oleaje se ve (0 a 255 menos cuanto más lejos) y la hora. buf: { w, h, px, raw } para volver a usar, o nada.
 const STRIP = 140000;                                                    // puntos por cuadro
+const roomy = v => Math.ceil(v / (TX * 8)) * TX * 8;
 export function begin(job, buf) {
   const [x0, y0, x1, y1] = job.box, w = (x1 - x0) * TX, h = (y1 - y0) * TX;
-  if (!(buf?.w >= w && buf.h >= h)) { const a = Math.max(buf?.w ?? 0, w), b = Math.max(buf?.h ?? 0, h); buf = { w: a, h: b, px: new Uint32Array(a * b), raw: new Uint32Array(a * b) }; } else buf.px.fill(0);
+  // El tamaño sigue a lo que se ve, con aire para no cambiarlo a cada paso de la cámara. Si solo creciera, después de mirar el mapa entero (o el menú, que
+  // lo muestra) quedaría así para siempre, y en un celular se copiaría a la placa veinte veces más de lo que hay en la pantalla.
+  if (!(buf?.w >= w && buf.h >= h && buf.w * buf.h <= w * h * 2.5)) { const a = roomy(w), b = roomy(h); buf = { w: a, h: b, px: new Uint32Array(a * b), raw: new Uint32Array(a * b) }; } else buf.px.fill(0);
   return { ...job, buf, top: 0, step: job.a ? 0 : 1 };
 }
 // Un paso. Devuelve true cuando el cuadro está entero en buf: px (color y transparencia) y raw (el color ya multiplicado, para la placa).

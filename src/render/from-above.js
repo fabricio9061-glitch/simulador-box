@@ -1,11 +1,11 @@
 // Los que nadan bajo el agua, vistos desde arriba: peces, tiburón, tortuga marina y ballena. Se ve el lomo, las aletas abiertas a los costados y la
 // cola que ondula, y el cuerpo entero gira hacia donde nada. Cómo nada cada uno: spine().
 // Fuera del agua (saltando, varados, muertos, en los íconos) los mismos animales se ven de costado: fish.js y rig-water.js.
-import { holdPose, posed } from './pose.js?v=560';
-import { put, bake, origin, clamp } from './rig-kit.js?v=560';
-import { tones } from './pixel-light.js?v=560';
-import { tuft } from './flesh.js?v=560';
-import { SEA_COL } from './sea-turtle.js?v=560';
+import { holdPose, posed } from './pose.js?v=561';
+import { put, bake, origin, clamp } from './rig-kit.js?v=561';
+import { tones } from './pixel-light.js?v=561';
+import { tuft } from './flesh.js?v=561';
+import { SEA_COL } from './sea-turtle.js?v=561';
 
 const ST = new WeakMap(), GL = new WeakMap(), TAU = Math.PI * 2;
 const turnTo = d => d - Math.round(d / TAU) * TAU;
@@ -91,8 +91,9 @@ export function at(P, u) {
 function hull(P, L, W, skin) {
   for (let i = 0, n = Math.ceil(L * 2.2 + W(0.35) * 5); i <= n; i++) {
     const u = i / n, [x, y, ax, ay] = at(P, u), w = W(u);
-    for (let j = -Math.ceil(w * 2); j <= Math.ceil(w * 2); j++) {
-      const v = j / Math.ceil(w * 2), T = skin(u, v), up = ax * v;        // up: cuánto mira para arriba ese costado (la luz)
+    const m = Math.ceil(w * 2);
+    for (let j = -m; j <= m; j++) {
+      const v = j / m, T = skin(u, v), up = ax * v;        // up: cuánto mira para arriba ese costado (la luz)
       const lit = 3.3 - up * 1.1 - Math.max(0, Math.abs(v) - 0.6) * 1.4;
       put(x - ay * v * w, y + ax * v * w, T[clamp(Math.round(lit), 0, 5)]);
     }
@@ -138,6 +139,9 @@ export const lookOf = c => (c.sp === 6 && c.sex === 'M' ? LORO_M : c.sp ?? 0);
 // De noche el velo azul se come los colores: los mismos, más claros y más vivos, para que se siga viendo de qué especie es.
 const vivid = (h, sat = 1.7, up = 34) => { const n = parseInt(h.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255], m = (c[0] + c[1] + c[2]) / 3; return '#' + c.map(v => Math.round(clamp((m + (v - m) * sat) * 1.25 + up, 0, 255)).toString(16).padStart(2, '0')).join(''); };
 export const NIGHT = TOPS.map(F => ({ ...F, back: vivid(F.back), side: vivid(F.side), fin: vivid(F.fin), dark: vivid(F.dark) }));
+// Las manchas del lomo, de a dos números: dónde a lo largo y a qué costado.
+const SPOTS = [0.3, 0.2, 0.45, -0.22, 0.6, 0.15, 0.74, -0.1], DOTS = [0.3, -0.3, 0.36, 0.28, 0.5, 0, 0.6, -0.36, 0.64, 0.32, 0.78, 0];
+const onSpot = (l, u, v, a, b) => { for (let k = 0; k < l.length; k += 2) if (((u - l[k]) / a) ** 2 + ((v - l[k + 1]) / b) ** 2 < 1) return true; return false; };
 // El pez. L: largo en píxeles del dibujo, sin la cola; U: píxeles por casilla.
 // kid: alevín (casi transparente, con los ojos grandes). ball: inflado (0 a 1). bury: enterrado en la arena (0 a 1).
 export function fishAbove(c, x, y, ms, { sp = 0, L, U, fast, pick, night, tint = 0.3, fps = 30, kid = false, ball = 0, bury = 0 }) {
@@ -165,9 +169,9 @@ export function fishAbove(c, x, y, ms, { sp = 0, L, U, fast, pick, night, tint =
       if (V > 0.6 && u > 0.1) return side;                                  // pocas marcas y grandes, fijas al cuerpo: las chiquitas titilan al moverse
       if (F.mark === 'bars' && u > 0.28 && u < 0.86 && Math.floor((u - 0.28) * 7) % 2 === 0 && V < 0.5) return dark;
       if (F.mark === 'tiger' && u > 0.24 && u < 0.88 && Math.floor((u - 0.24) * 9 + V * 0.5) % 2 === 0) return dark;
-      if (F.mark === 'spots' && [[0.3, 0.2], [0.45, -0.22], [0.6, 0.15], [0.74, -0.1]].some(([m, o]) => ((u - m) / 0.055) ** 2 + ((v - o) / 0.36) ** 2 < 1)) return dark;
+      if (F.mark === 'spots' && onSpot(SPOTS, u, v, 0.055, 0.36)) return dark;
       if (F.mark === 'scales' && u > 0.22 && u < 0.9 && (u < 0.32 ? V < 0.5 : Math.floor(u * 11) % 2 === 0 && V > 0.18)) return dark;
-      if (F.mark === 'dots' && u > 0.2 && [[0.3, -0.3], [0.36, 0.28], [0.5, 0], [0.6, -0.36], [0.64, 0.32], [0.78, 0]].some(([m, o]) => ((u - m) / 0.045) ** 2 + ((v - o) / 0.17) ** 2 < 1)) return dark;
+      if (F.mark === 'dots' && u > 0.2 && onSpot(DOTS, u, v, 0.045, 0.17)) return dark;
       if (F.mark === 'blot' && tuft(u * L * 0.32 + sp * 5, v * H * 0.45 + 2) > 0.34) return dark;
       return back;
     });

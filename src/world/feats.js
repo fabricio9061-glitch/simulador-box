@@ -1,6 +1,6 @@
 // Mira si quien juega ganó algún logro (core/achievements.js). Lo que se mira es lo que hizo: did y freed (los anotan main.js y world/deeds.js)
 // y grid.eth, la cuenta de lo que pasó en el mundo, para los pocos que dependen de algo que él soltó.
-import { LIST, flush, has, state, win } from '../core/achievements.js?v=560';
+import { LIST, flush, has, state, win } from '../core/achievements.js?v=561';
 
 // Devuelve los logros recién ganados.
 export function check({ grid, params, clock }) {
