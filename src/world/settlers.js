@@ -107,10 +107,12 @@ function party(w, v, e, adults) {
 // Dónde: un claro donde entre un pueblo, al que se llegue caminando, lejos de los demás, con agua dulce y monte cerca y sin peligros. Al curioso
 // le gusta más lejos; nadie va adonde recuerda haber visto un lobo.
 export function chooseSite(w, grid, root, v, e, rng, near = null, safe = null) {   // near: que quede al lado de esto (la veta que quiere el rey). safe: { dread, max }, cuando escapan de un lugar peligroso (safe-place.js)
-  const towns = allVillages(root).filter(t => t.center), m = mindOf(w, e), mem = w.get(e, 'Brain').mem?.danger ?? [], W = grid.w, found = [];
+  const towns = allVillages(root).filter(t => t.center), headed = towns.filter(t => t !== v && t.trek && !t.trek.home).map(t => t.trek.to);   // adonde ya va otro grupo
+  const taken = (x, y) => towns.some(t => Math.hypot(t.center[0] - x, t.center[1] - y) < territoryRadius(t) + GAP) || headed.some(q => Math.hypot(q[0] - x, q[1] - y) < 12 + GAP);
+  const m = mindOf(w, e), mem = w.get(e, 'Brain').mem?.danger ?? [], W = grid.w, found = [];
   // Una aldea vacía ya tiene paredes, pozo y campo: si no le da miedo el lugar, prefiere levantarla de nuevo.
   if (!near && !safe) for (const g of ghostTowns(w, grid, root).map(g => [Math.hypot(g.x - v.center[0], g.y - v.center[1]), g]).sort((a, b) => a[0] - b[0])) {
-    const [d, { x, y }] = g; if (d > 95 || mem.some(q => Math.hypot(q.x - x, q.y - y) < 12) || lavaNear(grid, x, y, 14) >= 0 || eruptingNear(grid, x, y, 30) >= 0 || grid.map.rad?.[y * W + x]) continue;
+    const [d, { x, y }] = g; if (d > 95 || headed.some(q => Math.hypot(q[0] - x, q[1] - y) < 12 + GAP) || mem.some(q => Math.hypot(q.x - x, q.y - y) < 12) || lavaNear(grid, x, y, 14) >= 0 || eruptingNear(grid, x, y, 30) >= 0 || grid.map.rad?.[y * W + x]) continue;
     for (const [dx, dy] of [[0, 2], [2, 0], [-2, 0], [0, -2], [3, 3], [-3, 3], [0, 4]]) if (grid.passable(x + dx, y + dy) && findPath(grid, v.center[0], v.center[1], x + dx, y + dy, { adjacent: true, maxNodes: 20000 })) return [x + dx, y + dy];
   }
   for (let k = 0; k < (near ? 12000 : safe ? 3000 : 500) && found.length < 40; k++) {
@@ -118,7 +120,7 @@ export function chooseSite(w, grid, root, v, e, rng, near = null, safe = null) {
     if (!c) break;
     const [x, y] = c, d = Math.hypot(x - v.center[0], y - v.center[1]);
     if (near && Math.hypot(x - near[0], y - near[1]) > 15) continue;
-    if (d > 95 || !grid.passable(x, y) || towns.some(t => Math.hypot(t.center[0] - x, t.center[1] - y) < territoryRadius(t) + GAP)) continue;
+    if (d > 95 || !grid.passable(x, y) || taken(x, y)) continue;
     if (nearDen(grid, x, y, 9) || rockIn(grid, x, y, [-6, 6, -7, 5]) || waterIn(grid, x, y, CASTLE_AIR) || lavaNear(grid, x, y, 14) >= 0 || eruptingNear(grid, x, y, 30) >= 0) continue;
     const dread = safe ? safe.dread(x, y) : 0;
     if (safe && (dread > safe.max || nearestVolcano(grid, x, y, 22))) continue;
@@ -193,6 +195,16 @@ export function callSettlers(w, grid, root, v, cap, item, spots, rng, tick) {
 // Llegó el primero: ahí empieza el pueblo. Los que todavía vienen por el camino ya son de ahí.
 function settle(w, grid, root, v, rng, tick) {
   const T = v.trek, towns = allVillages(root), id = nextTownId(grid, root), all = T.members.filter(e => lives(w, e, v)), adults = all.filter(e => grown(w, e));
+  const first = towns.find(t => t !== v && t.center && Math.hypot(t.center[0] - T.to[0], t.center[1] - T.to[1]) < 24);
+  if (first && adults.length) {                                                       // mientras viajaban, otros se instalaron justo ahí: siguen de largo, o vuelven
+    const lead = adults.includes(T.lead) ? T.lead : adults[0], p = w.get(lead, 'Position'), names = list(adults.map(e => nameOf(w, e))), many = adults.length > 1;
+    const to = (T.moved ?? 0) < 2 && chooseSite(w, grid, root, { ...v, center: [Math.floor(p.x), Math.floor(p.y)] }, lead, rng);
+const there = factionOf(first).name;
+    tell(root, [v], tick, to ? (many ? `${names} llegaron y ya estaba ${there}: siguen viaje a otro lado` : `${names} llegó y ya estaba ${there}: sigue viaje a otro lado`)
+      : many ? `${names} llegaron y ya estaba ${there}: se vuelven a su pueblo` : `${names} llegó y ya estaba ${there}: se vuelve a su pueblo`);
+    if (to) Object.assign(T, { to, arrived: null, at: tick, moved: (T.moved ?? 0) + 1 }); else { v.trek = null; v.trekAt = tick; }
+    return null;
+  }
   v.trek = null; v.trekAt = tick;
   if (!adults.length) return null;
   const c = foundVillage(w, grid, rng, true, { at: T.to, settlers: [], bare: true, id });
