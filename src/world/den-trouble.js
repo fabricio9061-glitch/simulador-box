@@ -113,7 +113,7 @@ export function fillScore(ctx, e, o) {
   }
   if (tick < (v.holeAt ?? 0)) return 0;
   const spared = h => v.lowFood === 2 && !(CROP_THIEF.has(h.k) && h.harm >= 1);   // sin comida en el almacén, las madrigueras pueden esperar; menos la de los que se les comen el campo: por eso no hay comida
-  for (const h of v.holes) { if (spared(h)) continue; const d = holeById(grid, h); if (d && !(w.has(e, 'Pregnancy') && h.k === 'bear') && viewOf(ctx, e, h, d, tick).go) return CALL[h.k] * (wayWhy(d, h.k, tick) ? 0.6 : 1) + Math.min(0.1, h.harm / ENOUGH[h.k] * 0.02); }   // por estorbo no deja lo que estaba haciendo
+  for (const h of v.holes) { if (spared(h)) continue; const d = holeById(grid, h); if (d && !(w.has(e, 'Pregnancy') && h.k === 'bear') && viewOf(ctx, e, h, d, tick).go) return CALL[h.k] * (wayWhy(d, h.k, tick) ? Math.min(0.8, 0.55 + nagOf(d) * 0.1) : 1) + Math.min(0.1, h.harm / ENOUGH[h.k] * 0.02); }   // por estorbo no deja lo que estaba haciendo; cuanto más tiempo lleva ahí, más ganas
   return 0;
 }
 export function newParty(ctx, e) {

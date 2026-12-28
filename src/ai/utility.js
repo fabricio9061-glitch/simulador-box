@@ -286,7 +286,7 @@ function uprootScore(ctx, e, job) {
   const v = ctx.village; if (!v) return 0;
   const block = v.clutterWorks ? 0.45 : v.clutterBlock ? 0.3 : 0, mine = myBother(ctx, e);
   const rest = (v.stumps?.length ?? 0) - (v.clutterBlock ?? 0), tidy = (v.huts?.length ?? 0) >= 3 && rest > 0 && v.stumps.some((i, k) => k >= (v.clutterBlock ?? 0) && !ctx.grid.tree[i] && !ctx.grid.bush[i]) ? Math.min(0.42, 0.16 + rest * 0.012) : 0;
-  const s = Math.max(block, tidy, mine ? Math.min(0.4, 0.24 + mine.by * 0.25) : 0);
+  const s = Math.max(block, tidy, mine ? Math.min(0.5, 0.32 + mine.by * 0.3) : 0);
   if (job === 'Uproot' && ctx.w.get(e, 'Brain').job.phase === 'plant') return 0.6;   // ya la tiene en la mano: la planta antes de ponerse con otra cosa
   return s || (job === 'Uproot' ? 0.2 : 0);
 }
