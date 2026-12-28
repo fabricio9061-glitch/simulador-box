@@ -5,7 +5,7 @@
 // saltan si alguien se acerca y las gallinas se los comen. Los osos asaltan panales y los aldeanos sacan miel.
 // Los insectos son livianos (no son entidades), pero nacen de huevos que ponen sus padres (ver insect-life.js) y se
 // guardan con la partida, igual que flores, panales y hormigueros.
-import { hourOf } from '../core/calendar.js?v=522';
+import { hourOf } from '../core/calendar.js?v=523';
 import { maggotStep, maggotLife, maggotText, inWaterBug, antTakes, looseGrub } from './maggots.js';
 import { beetleStep, beetleLife, beetleText, beetleScare, buriedBeetle, beetleAloft } from './beetles.js';
 import { webCatch, spiderStep, spiderSense, spiderLife, tearWebs, spiderInfo, inOpen } from './spiders.js';
@@ -22,7 +22,7 @@ import { dance, scoutStep } from '../ai/critter-ethology.js';
 import { bindColony, transfer, leave, enter, disband } from './colony-members.js';
 import { tallyMove } from '../ai/moving.js';
 import { lineDry } from './ground-path.js';
-import { nibbleCrop } from './farm.js';
+import { cropBite, nibbleCrop } from './farm.js';
 import { bugOut } from './anywhere.js';
 import { B, FIRST_LAND } from './biomes.js';
 import { hash } from '../core/rng.js';
@@ -33,7 +33,7 @@ import { atRock } from './bare-rock.js';
 import { FARM } from './farm.js';
 import { floatText } from '../core/fx.js';
 import { bugLifeStep, newBugLife } from './insect-life.js';
-import { hushBugs } from './lifeless.js?v=522';
+import { hushBugs } from './lifeless.js?v=523';
 import { flyStep, flyLife } from './flies.js';
 import { tiredRest } from './tired.js';
 import { bugChill, isNumb, coldTile, coldBug } from './bug-cold.js';
@@ -472,6 +472,10 @@ function chirp(grid, rng, bugs, tick) {
 const PECKABLE = new Set(['hopper', 'cricket', 'caterpillar', 'maggot', 'beetle']);
 // Posada en el suelo (descansando o rendida), al alcance de un pico.
 const grounded = b => (b.s === 'sit' || b.s === 'rest' || b.s === 'float' || b.tired) && (b.z ?? 0) < 0.15;
+// Un bicho comiendo el cultivo al alcance de la mano del que trabaja ahí (la manga es otra cosa: son demasiados).
+export function pestAt(grid, x, y, r = 1.3) {
+  return (grid.bugs ?? []).find(b => (b.k === 'hopper' || b.k === 'caterpillar') && !b.gone && !b.sw && b.s !== 'hop' && Math.hypot(b.x - x, b.y - y) < r && (f => f === FARM.SOWN || f === FARM.RIPE)(grid.farm[Math.floor(b.y) * grid.w + Math.floor(b.x)])) ?? null;
+}
 export function bugToPeck(grid, x, y, r, only = null) {
   let best = null, bd = r;
   for (const b of grid.bugs ?? []) {
@@ -593,7 +597,7 @@ insectSystem.parts = function* (w, grid, rng, tick) {
   }
   if (tick % 20 === 7 && grid.farm) for (const b of bugs) {                    // saltamontes y orugas se comen los cultivos
     if (b.gone || (b.k !== 'hopper' && b.k !== 'caterpillar') || b.s === 'hop') continue;
-    nibbleCrop(grid, Math.floor(b.y) * grid.w + Math.floor(b.x), b.sw ? 0.01 : b.k === 'hopper' ? 0.003 : 0.0025);   // uno suelto muerde de a poco; las que se sueltan en manga arrasan
+    nibbleCrop(grid, Math.floor(b.y) * grid.w + Math.floor(b.x), b.sw ? 0.01 : cropBite(b.k));   // uno suelto muerde de a poco; las que se sueltan en manga arrasan
   }
   if (tick % TICKS_PER_DAY === 2) news = colonyDay(grid, rng, tick) ?? news;
   if (tick % TICKS_PER_DAY === 3) news = antDay(grid, rng, tick) ?? news;

@@ -1,11 +1,11 @@
 // Tareas de los animales. Cada una es una pequeña máquina de estados:
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
 import { GOOD_NAMES } from '../../data/harvest.js';
-import { isSnake } from '../../data/snake-kinds.js?v=522';
+import { isSnake } from '../../data/snake-kinds.js?v=523';
 import { fruitFor, pickings, biteFruit, fruitName, juicy } from '../forage.js';
 import { openWay } from '../../world/height.js';
 import { nearestBurrow } from '../../world/burrows.js';
-import { unwelcome, notToSleep } from '../lodgers.js?v=522';
+import { unwelcome, notToSleep } from '../lodgers.js?v=523';
 import { WARREN_JOBS, burrowById, hideable, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
 // Las tareas de la madriguera viven en world/warren.js; acá se enganchan (se buscan al usarlas, no al cargar).
 const WJ = (k, label) => ({ label, start: (...a) => WARREN_JOBS[k].start?.(...a), step: (...a) => WARREN_JOBS[k].step(...a), end: (...a) => WARREN_JOBS[k].end?.(...a) });
@@ -17,8 +17,8 @@ import { ateCrop, attacked } from '../../world/den-trouble.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
-import { squeeze } from '../snakes.js?v=522';
-import { grab, shaken, throttle, letGo, isLion } from '../lion-moves.js?v=522';
+import { squeeze } from '../snakes.js?v=523';
+import { grab, shaken, throttle, letGo, isLion } from '../lion-moves.js?v=523';
 import { canBreed, conceive, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
@@ -40,7 +40,7 @@ import { KEEP, claim, myKill, forgetKill, uncover } from '../larder.js';
 import { DIG_NEST_JOBS } from './dig-nest.js';
 import { LARDER_JOBS, sleepByKill } from './larder-jobs.js';
 import { learnFear, learnHunt, learnHurt } from '../learning.js';
-import { FARM, nibbleCrop } from '../../world/farm.js';
+import { FARM, cropBite, nibbleCrop } from '../../world/farm.js';
 import { bugToPeck } from '../../world/insects.js';
 import { herdCenter, nearestGroup, coverAt, shelterReason, rivalNear, playmateNear, shelterAt } from '../../world/animal-life.js';
 import { fleeLabel, survivedE, huntedWellE, alarmClass } from '../inner.js';
@@ -58,7 +58,7 @@ import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, b
 import { HASTY, thirstDare } from '../dare.js';
 import { crossable, kindred } from '../../data/cerdoli.js';
 import { alonePlace, soloWish, LONER } from '../temper.js';
-import { engage, jolt } from '../../world/melee.js?v=522';
+import { engage, jolt } from '../../world/melee.js?v=523';
 // Lo que comen los del norte donde casi no hay pasto: el reno escarba con la mano para llegar al liquen, la liebre roe ramitas.
 const SNOW_FARE = { moose: 'Escarba la nieve y come ramitas tapadas', rabbit: 'Roe ramitas y brotes entre la nieve' };
 
@@ -609,7 +609,7 @@ export const JOBS = {
       if (job.crop && (grid.farm[i] === FARM.SOWN || grid.farm[i] === FARM.RIPE)) {   // el ratón roe las espigas
         if (!job.noted) { job.noted = true; remember(b, 'food', x, y, ctx.tick, 0.6, 'campo'); }
         job.label = sp.seeds ? 'Comiendo trigo del campo' : w.get(e, 'Species').id === 'chicken' ? 'Picoteando el trigo del campo' : 'Comiendo los brotes del huerto';
-        nibbleCrop(grid, i, sp.seeds ? 0.002 : 0.003); ateCrop(w, grid, e, sp.seeds ? 0.002 : 0.003); n.hunger = Math.min(1, n.hunger + 0.004);
+        const bit = cropBite(w.get(e, 'Species').id); nibbleCrop(grid, i, bit); ateCrop(w, grid, e, bit); n.hunger = Math.min(1, n.hunger + 0.004);
         if (sp.greenWater) n.thirst = Math.min(1, (n.thirst ?? 1) + 0.002 * sp.greenWater);   // el brote tierno también moja
         return n.hunger >= 0.97 ? 'DONE' : 'RUNNING';
       }

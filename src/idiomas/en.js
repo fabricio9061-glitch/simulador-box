@@ -3220,6 +3220,8 @@ export default {
   'azada de hierro': 'iron hoe',
   'caña de pescar': 'fishing rod',
   'Arando': 'Ploughing',
+  'Sacando una oruga del campo': 'Pulling a caterpillar off the crop',
+  'Corriendo un saltamontes del campo': 'Chasing a grasshopper off the crop',
   'Sembrando': 'Sowing',
   'Cosechando': 'Harvesting',
   'Levantando un mojón para marcar la veta': 'Raising a marker for the vein',

@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v522 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v523 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -9,7 +9,7 @@
 **Antes de tocar nada, mirá las ramas `claude/` sin unir más recientes y los pull requests abiertos** (`git fetch origin` y `git branch -r --no-merged origin/main --sort=-committerdate`). Lo que dice «a medias» está ahí, no en `main`, y cada rama lleva sus notas en su propio `docs/PENDIENTES.md`. No lo empieces de cero. Si algo ya figura en el README, está publicado: borralo de acá.
 
 1. **Rendimiento: 60 FPS como mínimo en todos los dispositivos** (28 dic). Nada a medias. Con la v509 la PC del dueño daba 58 cuadros de cerca, 59 con el mundo entero, 52 a media distancia, 45 a x3 y 31 a x10. La v515 reparte el dibujo entre varios cuadros: en la nube, sin placa de verdad, da 60 a x1, x3 y x10; la v517 hace lo mismo al mover el mapa, acercar y seguir a un animal (55 a 60). **Falta** que el dueño la mida en su PC y en el iPhone, y seguir según eso: «Cómo seguir», en «Optimizar para todos los aparatos», más abajo.
-2. ~~Equilibrio de especies~~: **publicado (v516, v518 y v522)**. Falta que el trigo de los pueblos de la 777 no lo arruinen las plagas. Los números y lo que sigue flojo, en la etapa 4 de «El tiempo del mundo», más abajo.
+2. ~~Equilibrio de especies~~: **publicado (v516, v518, v522 y v523)**. Falta ver por qué los pueblos de la 777 no juntan reserva de comida. Los números y lo que sigue flojo, en la etapa 4 de «El tiempo del mundo», más abajo.
 3. ~~Gente en la isla de hielo: los botes de cuero~~: **publicado (v503)**. Lo que no se probó, más abajo.
 4. ~~Que la cámara siga sola al animal elegido~~: **publicado (v500)**. Falta lo de «Seguir con la cámara», más abajo.
 5. ~~Poses propias de los leones para pelear entre ellos y para cazar~~: **publicado (v502)**. Falta lo de «Leones que pelean y cazan», más abajo.
@@ -69,7 +69,8 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
      - **Sexta parte (v522), tres corridas por isla (2026, 11 y 777, sin aldeanos, con la v518 de base), arreglando algo entre una y otra. No se acabó ninguna especie en ninguna.** La última es la del código publicado, y la 2026 y la 11 se leyeron al día 14 y 15: erizos 19, 16 y 15, con uno solo muerto de hambre (en la v518 eran 11, 1 y 4, con 10 muertos de hambre); ranas 26, 21 y 29 (antes 6, 5 y 8); camaleones 17, 9 y 16 (antes 2, 7 y 3). Ratones 90, 47 y 4; suricatas 19, 18 y 23. El arreglo que más movió a las ranas fue un error: la ranita que salía del agua con la orilla llena se borraba (entre 15 y 28 por corrida; `ranitaSinLugar` las cuenta ahora).
      - **Lo que sigue flojo:** los ratones de la 777 (quedaron 4) y los de la 2026, que llegan a 90. Mueren de hambre de 2 a 4 águilas, hasta 3 pulpos y hasta 3 jaguares por isla: no miramos si son las crías que recién se independizan. Quedan 1 o 2 águilas. Las moscas bajan a 2 en la 11.
      - **Visto una sola vez:** `revisar.mjs` avisó «planta encimada» en (52,66) de la 777 en modo celular; al repetirlo no salió. No tocamos plantas en la v522, así que puede venir de antes.
-     - **Plagas del trigo (777), sin empezar:** todo lo que muerde un campo pasa por `nibbleCrop` (`world/farm.js`). Lo llaman el que pasta en el campo (`ai/jobs/animal-jobs.js`), el que lleva trigo a la madriguera (`world/warren.js`) y saltamontes y orugas (`world/insects.js`). Falta medir cuánto arruina cada uno.
+     - **Plagas del trigo (v523).** Cuatro pueblos y 64 personas al empezar, las mismas partidas desde el día 12 con y sin el cambio, una corrida de cada una. En la 777, hasta el 24, los animales mordieron 17 casillas en vez de 34 y se perdieron 2 en vez de 5; en la 2026, hasta el 23, 18 en vez de 39 y ninguna perdida en vez de 2. No llegamos a ver las 5 a 28 por día que se anotaron en la v520: puede hacer falta una partida más larga, o una manga. **Los pueblos de la 777 siguen sin reserva igual** (26 personas con el cambio y 30 sin él, de 64): el hambre no viene de las plagas. Falta buscar por qué. En las dos queda mucho campo marcado sin arar.
+     - Los granjeros sacaron un bicho a mano solo 4 veces entre las dos corridas: el saltamontes casi siempre salta antes de que lleguen.
      - **No se probó:** varios años seguidos, aldeanos en las tres islas, un brote grande de mixomatosis visto de cerca (en la 2026 de una corrida anterior hubo dos muertes y en esta ninguna: con 60 a 70 conejos por isla el freno todavía no se notó), ni un celular de verdad.
      - Para seguir: `node herramientas/medir-fauna.mjs REPO SEMILLA 16 salida.json`, las tres islas a la vez. Con 16 días alcanza (lo dijo el dueño).
   5. Historial: **publicada (v484)**.

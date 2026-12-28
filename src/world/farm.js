@@ -46,6 +46,10 @@ export function farmWork(grid, i) {
   }
 }
 
+// Cuánto arranca de una casilla en cada bocado, según el tamaño de cada uno. Un ratón de verdad come de 3 a 5 gramos por día, y hasta dos saltamontes por
+// metro no le hacen daño a un trigal: uno solo atrasa la casilla; la pierden varios juntos. Las proporciones son ésas, los números los elegimos nosotros.
+const BITE = { mouse: 0.0005, chicken: 0.001, rabbit: 0.0015, hopper: 0.0008, caterpillar: 0.0007 };
+export const cropBite = id => BITE[id] ?? 0.003;                        // los grandes (jabalí, cerdo), lo de siempre
 // Plagas: ratones, conejos, gallinas sueltas, saltamontes y orugas comen del campo. El daño se acumula por casilla;
 // cuando llega a 1, esa casilla se perdió (queda arada, hay que volver a sembrar). Devuelve true si se perdió.
 export function nibbleCrop(grid, i, amt) {

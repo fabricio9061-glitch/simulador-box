@@ -3220,6 +3220,8 @@ export default {
   'azada de hierro': '铁锄',
   'caña de pescar': '鱼竿',
   'Arando': '在犁地',
+  'Sacando una oruga del campo': '在从庄稼上捉毛虫',
+  'Corriendo un saltamontes del campo': '在赶走庄稼上的蚱蜢',
   'Sembrando': '在播种',
   'Cosechando': '在收割',
   'Levantando un mojón para marcar la veta': '在立界标标记矿脉',
