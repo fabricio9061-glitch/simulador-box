@@ -43,6 +43,11 @@ const aMano = [/\b(tick|age|born|at|days?|Days)\b[^;,'"`]{0,20}[*/%<>] ?\(?(\d ?
 for (const f of await readdir(path.join(RAIZ, 'src'), { recursive: true })) if (f.endsWith('.js') && !/core.(time|calendar)\.js$/.test(f)) {
   (await readFile(path.join(RAIZ, 'src', f), 'utf8')).split('\n').forEach((l, i) => { if (aMano.some(re => re.test(l.replace(/\/\/.*$/, '')))) errores.push(`Tiempo escrito a mano en src/${f}:${i + 1}`); });
 }
+{ // el número del formato de guardado no es el de la versión: si cambia sin querer, dejan de abrir todas las partidas guardadas (v489 y v535)
+  const { SAVE_FORMAT, deserialize } = await import(new URL('../src/core/save.js', import.meta.url));
+  if (SAVE_FORMAT !== 489) errores.push(`SAVE_FORMAT cambió a ${SAVE_FORMAT} en src/core/save.js: es el formato de las partidas, no la versión del juego`);
+  for (const v of [1, 489, 533, 535]) try { deserialize({ v }); } catch (e) { if (/otra versión/.test(e.message)) errores.push(`Ya no abren las partidas guardadas con el formato ${v} (src/core/save.js)`); }
+}
 const pag = await nav.newPage(celular ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 800 }, deviceScaleFactor: comparar ? 1 : 2 });
 pag.on('pageerror', e => errores.push(e.stack ?? String(e)));
 { // cada voz tiene que devolver su sonido: una que devuelva otra cosa corta el hilo del audio y no se oye
