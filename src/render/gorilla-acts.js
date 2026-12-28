@@ -72,6 +72,7 @@ export const gorillaPoses = T => ({
 });
 // Cómo se lo ve haciendo cada cosa (rig.js). El aviso de ai/temper.js, en él, es pararse y golpearse el pecho.
 export function gorillaAct(j, moving, silver, brain = null) {
+  if (moving && j?.type === 'ApeDuel' && j.stage === 'fight' && (tickNow() - (j.hitAt ?? -99) < 34 || j.next - tickNow() < PRE)) moving = false;   // en plena pelea, un pasito para acomodarse lo da parado
   const T = tickNow(), hurt = brain?.reel != null && T >= brain.reel && T - brain.reel < HURT, f = brain?.fight;
   if (!moving && !brain?.asleep && j?.type !== 'RideMother') {
     if (hurt && !(j && blowAt(j, T))) return 'reel';

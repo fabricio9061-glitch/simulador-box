@@ -17,7 +17,7 @@ import { dislike } from '../world/habitat.js';
 import { isTermite } from '../world/savanna.js';
 import { antEaten } from '../world/insects.js';
 import { onCave, buildingTiles } from '../world/ground.js';
-import { engage, jolt, facing } from '../world/melee.js?v=525';
+import { engage, jolt, facing } from '../world/melee.js?v=526';
 import { tileOf } from './senses.js';
 import { mindOf, dangerAt, remember } from './mind.js';
 import { memoOf, count, treeBy, leavesLeft, takeLeaves } from './ethology.js';
@@ -405,7 +405,7 @@ export const GORILLA_JOBS = {
         job.stage = 'fight'; job.next = tick + 16; count(ctx.grid, 'gorilaPelea');
       }
       job.label = 'Pelea con otro macho: golpes y mordiscos';
-      const r = engage(ctx, e, f, job, { gap: 0.3 }); if (r === 'no') return 'FAIL';   // a un brazo de distancia
+      const r = engage(ctx, e, f, job, { gap: 0.14 }); if (r === 'no') return 'FAIL';   // a un brazo de distancia
       if (r === 'there' && tick >= job.next) {
         job.next = tick + 24 + Math.floor(rng() * 12); job.hitAt = tick; const fh = w.get(f, 'Health');
         fh.hp -= fh.max * (0.035 + 0.04 * rng()) * Math.min(1.6, might(w, e) / Math.max(0.3, might(w, f))); fh.cause = 'gorila'; jolt(ctx, f, e); burst(q.x, q.y, 'dust', rng);
