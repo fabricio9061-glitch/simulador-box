@@ -1,92 +1,190 @@
+// El comercio entre pueblos y reinos, por tierra y por mar.
+// · Una vez por día cada pueblo mira qué le sobra, qué le falta y con quién podría cambiarlo (market.js dice cuánto vale cada cosa para cada uno).
+//   Nadie adivina lo que hay en un almacén ajeno: se sabe por el último que fue o vino (village.market), y a un pueblo desconocido se va a ver.
+// · Si vale la pena y alguien se anima, sale. Va el que quiere: los curiosos, los que se dan con la gente, los que ya saben regatear.
+// · El viaje lo lleva cada comerciante (Brain.trade, se guarda con la partida): cargar, ir, buscar con quién hablar, cambiar y volver. Los pasos, en
+//   ai/jobs/trade-jobs.js. village.caravan es solo el aviso de que hay uno afuera.
+// · Por mar va el barco de carga (o el bote de cuero de la isla de hielo). Si allá hay muelle, amarra; si no, arrima en la playa.
+// · Comerciar hace que dos reinos se quieran más. Con tres cambios son socios: discuten menos y al rey le cuesta ir a la guerra.
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
+import { findPath } from '../ai/pathfinding.js';
+import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { relation } from './diplomacy.js';
+import { capitalOf, sameRealm } from './realm.js?v=529';
+import { PARTNERS, relation } from './diplomacy.js';
 import { nameOf } from './family.js';
-import { dockWater, seaRoute } from './fishing.js';
+import { skill } from './skills.js';
+import { BOATS, berthAt, dockWater, seaMask, seaRoute } from './fishing.js';
+import { boatOf, seaworthy, riderOf } from './umiak.js?v=529';
+import { bargain, bundle, count, pack, spare, townView, VALUE } from './market.js';
 
-// Caravanas: una vez por día cada aldea mira qué le sobra. Si un reino vecino que no está en guerra lo necesita,
-// manda a un comerciante con 8 unidades a cambiarlas por algo que al otro le sobre (mejor si es lo que a ella le falta).
-// El comercio mejora la relación entre los dos reinos, y de tanto ir y venir se forman caminos entre las aldeas.
-// Si las dos aldeas tienen muelle y se llega por agua, la aldea arma un barco de carga que lleva el doble (16).
-export const LOAD = 8;
-const KEEP = 2;                                              // lo que el otro no entrega aunque se lo pidan
-const GOODS = ['wood', 'stone', 'iron', 'gold', 'obsidian', 'coal', 'berries', 'wheat', 'bread', 'fish', 'meat', 'wool', 'milk', 'apple', 'orange', 'walnut', 'coconut', 'baobab', 'date', 'oil', 'cotton'];
-const store = (w, v) => (v.storage != null ? w.get(v.storage, 'Inventory') : null);
-const spare = (inv, k) => countOf(inv, k) - (k === 'wood' || k === 'stone' ? 20 : 12);   // lo que sobra después de una reserva
-const short = (inv, k) => countOf(inv, k) < (k === 'wood' || k === 'stone' ? 12 : 8);
-const wants = (mine, theirs, k) => short(mine, k) || countOf(mine, k) * 3 < countOf(theirs, k);   // le falta o el otro tiene el triple
-
+export const HOLD = 16;                                                    // lo que entra en el barco (lo que se lleva a pie es lo que carga cada uno: 8, o 16 con cesta)
+const TPD = TICKS_PER_DAY, WALK = 0.045, STALE = 8 * TPD;                  // lo que se vio hace más que esto ya no sirve de mucho
+const id = v => v.id ?? 0;
+export const storeOf = (w, v) => (v?.storage != null ? w.get(v.storage, 'Inventory') : null);
+export const log = (v, tick, text, big) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text, ...(big && { w: 1 }) }); if (v.log.length > 30) v.log.shift(); };
 const tileOf = (w, e) => { const p = w.get(e, 'Position'); return [Math.floor(p.x), Math.floor(p.y)]; };
-const dockOf = (w, v) => (v.port != null && w.has(v.port, 'Structure') ? v.port : null);   // el muelle sobre el mar
-const idleShip = (w, v) => { for (const b of w.query('Boat')) { const bt = w.get(b, 'Boat'); if (bt.kind === 'cargo' && (bt.village ?? 0) === (v.id ?? 0) && bt.crew == null && w.has(bt.dock, 'Structure')) return b; } return null; };
-// ¿Se llega por agua del muelle de v al de u? (se calcula una vez por par de muelles)
-function bySea(w, grid, v, u) {
-  const a = dockOf(w, v), b = dockOf(w, u);
-  if (a == null || b == null || !grid) return null;
-  const key = `${a}:${b}`, memo = (v.seaRoutes ??= {});
-  if (!(key in memo)) {
-    const from = dockWater(grid, ...tileOf(w, a)), to = dockWater(grid, ...tileOf(w, b));
-    memo[key] = !!(from && to && seaRoute(grid, from, to));
+const folk = (w, v) => [...w.query('Person', 'Health', 'Home')].filter(e => (w.get(e, 'Home').village ?? 0) === id(v) && !w.has(e, 'Carcass'));
+// ¿Ya es un pueblo con quien comerciar? El que recién llega, con sus cosas en el suelo, todavía no (en la isla de hielo viven así).
+const settled = (w, v) => !!v.center && !!storeOf(w, v) && (w.get(v.storage, 'Structure')?.kind !== 'stash' || !!v.ice) && !v.evac;
+
+// ---- cómo se llevan (los tratos son entre reinos) ----
+export const tieOf = (root, v, u) => (sameRealm(v, u) ? null : relation(capitalOf(root, v), id(capitalOf(root, u))));
+export const atWarWith = (root, v, u) => tieOf(root, v, u)?.state === 'war';
+export const partners = r => (r?.trades ?? 0) >= PARTNERS;
+
+// ---- el camino ----
+// Una orilla donde arrimar cerca del pueblo: tierra firme con mar abierto al lado, desde donde se llegue caminando al almacén.
+function landing(w, grid, u, kind, from) {
+  const water = BOATS[kind].water, sea = seaMask(grid), W = grid.w, [cx, cy] = u.center, to = tileOf(w, u.storage), L = [], deep = kind === 'umiak' ? 1 : 2;
+  if (u.port != null && w.has(u.port, 'Structure')) { const [x, y] = tileOf(w, u.port), at = berthAt(grid, x, y, kind), way = at && seaRoute(grid, from, at, kind); if (way) return { land: [x, y], water: at, len: way.length, pier: true }; }
+  for (let y = Math.max(2, cy - 45); y <= Math.min(grid.h - 3, cy + 45); y++) for (let x = Math.max(2, cx - 45); x <= Math.min(W - 3, cx + 45); x++) {
+    if (!grid.passable(x, y) || grid.blocked[y * W + x]) continue;
+    for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) {
+      let ok = true; for (let k = 1; k <= deep + 1 && ok; k++) { const i = (y + dy * k) * W + x + dx * k; ok = grid.inside(x + dx * k, y + dy * k) && !!sea[i] && water.includes(grid.map.bio[i]); }
+      if (ok) { L.push([Math.hypot(x - to[0], y - to[1]), x, y, x + dx * deep, y + dy * deep]); break; }
+    }
   }
-  return memo[key] ? b : null;
+  L.sort((a, b) => a[0] - b[0]);
+  const tried = [];
+  for (const [, x, y, a, b] of L) {
+    if (tried.length >= 4) break; if (tried.some(t => Math.hypot(t[0] - x, t[1] - y) < 7)) continue;
+    tried.push([x, y]);
+    if (!findPath(grid, x, y, to[0], to[1], { adjacent: true, maxNodes: 8000 })) continue;
+    const way = seaRoute(grid, from, [a, b], kind); if (way) return { land: [x, y], water: [a, b], len: way.length };
+  }
+  return null;
+}
+// De qué lado del mar sale v: el muelle o el lugar donde guardan el bote.
+function harbor(w, grid, v) {
+  if (v.ice) { const b = boatOf(w, v); return b != null && seaworthy(w.get(b, 'Boat')) ? { kind: 'umiak', from: w.get(b, 'Boat').home } : null; }
+  if (v.port == null || !w.has(v.port, 'Structure')) return null;
+  const [x, y] = tileOf(w, v.port), from = berthAt(grid, x, y, 'cargo') ?? dockWater(grid, x, y); return from ? { kind: 'cargo', from } : null;
+}
+// Cómo se va de v a u: a pie, por mar, o de las dos formas. Buscar el camino cuesta, así que se recuerda dos días y se pregunta uno nuevo por vez.
+function waysTo(w, grid, v, u, tick, budget) {
+  const H = harbor(w, grid, v), key = `${H?.kind}|${H?.from}|${v.center}|${u.center}|${u.port}`, memo = (v.ways ??= {}), W = memo[id(u)];
+  if (W && W.key === key && tick - W.at < 2 * TPD) return W;
+  if (budget.n-- <= 0) return W?.key === key ? W : null;
+  const [x, y] = tileOf(w, v.storage), [a, b] = tileOf(w, u.storage), near = [[0, 1], [1, 1], [-1, 1], [1, 0], [-1, 0], [0, -1]].map(([dx, dy]) => [x + dx, y + dy]).find(t => grid.passable(...t)) ?? [x, y];
+  const path = !!v.ice === !!u.ice ? findPath(grid, near[0], near[1], a, b, { adjacent: true, maxNodes: 20000 }) : null;   // a la isla de hielo no se llega caminando: ni se busca
+  return (memo[id(u)] = { key, at: tick, land: path?.length ?? null, sea: H ? landing(w, grid, u, H.kind, H.from) : null });
+}
+// Un barco del pueblo que esté en casa y sin nadie.
+function idleShip(w, v) {
+  if (v.ice) { const b = boatOf(w, v), bt = b != null && w.get(b, 'Boat'); return bt && seaworthy(bt) && bt.ashore && !bt.at && bt.crew == null && bt.out == null && riderOf(w, b) == null ? b : null; }
+  for (const b of w.query('Boat')) { const bt = w.get(b, 'Boat'); if (bt.kind === 'cargo' && (bt.village ?? 0) === id(v) && bt.crew == null && bt.out == null && w.has(bt.dock, 'Structure')) return b; }
+  return null;
 }
 
-function log(v, tick, text) { (v.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text }); if (v.log.length > 30) v.log.shift(); }
+// ---- lo que se sabe de los demás ----
+export function learn(w, v, u, tick) {                                     // alguien de v vio el almacén de u
+  const inv = storeOf(w, u); if (!inv) return;
+  (v.market ??= {})[id(u)] = { at: tick, p: folk(w, u).length, items: Object.fromEntries(Object.entries(inv.items).filter(([, n]) => n > 0)) };
+}
+export const viewOf = (w, v) => townView(w, v, folk(w, v).length);
+
+// ---- quién va ----
+function volunteer(w, v, people, sea, rng, tick) {
+  let who = null, bw = 0.5;
+  for (const e of people) {
+    const b = w.get(e, 'Brain'), n = w.get(e, 'Needs');
+    if (lifeStage(w, e) !== 'adult' || ['Soldier', 'Leader', 'Sick', 'Pregnancy', 'Healer', 'Grief'].some(k => w.has(e, k)) || b.trade || b.canoe != null || b.trip || b.leave?.go || w.get(e, 'Mood')?.break || w.get(e, 'Mover')?.swim || w.get(e, 'Mover')?.aloft
+      || n.energy < 0.4 || n.hunger < 0.3 || (n.warm ?? 1) < 0.35 || w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.7 || (v.trek?.members ?? []).includes(e) || (sea && v.ice && !b.ice?.bote)) continue;   // nadie sale de viaje cansado, herido ni de duelo
+    const m = mindOf(w, e), s = 0.35 * m.curious + 0.25 * m.social + 0.2 * m.bold + 0.15 * m.active + 0.5 * skill(w, e, 'trade') - (b.tradeAt && tick - b.tradeAt < 2 * TPD ? 0.2 : 0) + rng() * 0.25;   // el que acaba de volver prefiere quedarse
+    if (s > bw) { bw = s; who = e; }
+  }
+  return who;
+}
 
 export function tradeSystem(w, root, rng, tick, grid = null) {
-  if (!root || tick % TICKS_PER_DAY !== TICKS_PER_DAY / 4) return;   // a media mañana
-  const towns = allVillages(root);
-  for (const v of towns) v.seaTrade = towns.some(u => u !== v && relation(v, u.id ?? 0).state !== 'war' && bySea(w, grid, v, u) != null);
-  for (const v of towns) {
-    if (v.caravan && v.caravan.until > tick && w.has(v.caravan.trader, 'Brain')) continue;
-    if (v.caravan) v.lastTrader = { failed: v.caravan.trader };              // no volvió a tiempo: la próxima va otro
-    v.caravan = null;
-    const mine = store(w, v);
-    if (!mine) continue;
-    let best = null;
-    for (const u of towns) {
-      if (u === v || relation(v, u.id ?? 0).state === 'war') continue;
-      const theirs = store(w, u);
-      if (!theirs) continue;
-      const want = v.wish && v.wish.from === (u.id ?? 0) && v.wish.until > tick ? v.wish.item : null;   // vino a buscar algo que falta (royal-needs.js): el otro acepta lo que le ofrezcan
-      if (want && countOf(theirs, want) - KEEP >= 3) for (const give of GOODS) {
-        const n = Math.min(LOAD, spare(mine, give)); if (give === want || n < 4) continue;
-        const score = 5 + rng() + (short(theirs, give) ? 1 : 0) + n / LOAD;
-        if (!best || score > best.score) best = { u, give, get: want, score, n };
-      }
-      for (const give of GOODS) {
-        if (spare(mine, give) < LOAD || !wants(theirs, mine, give)) continue;
-        for (const get of GOODS) {
-          if (get === give || get === want || spare(theirs, get) < LOAD || countOf(mine, get) > 2 * countOf(theirs, get)) continue;   // a cambio, lo que al otro le sobre (mejor si nos falta)
-          const score = rng() + (wants(mine, theirs, get) ? 1 : 0) + (relation(v, u.id ?? 0).state === 'ally' ? 0.5 : 0);
-          if (!best || score > best.score) best = { u, give, get, score };
-        }
-      }
+  if (!root || !grid) return;
+  if (tick % 50 === 0) upkeep(w, root, tick);
+  const t = tick % TPD - TPD / 4, towns = allVillages(root), v = t >= 0 && t % 20 === 0 ? towns[t / 20] : null;   // a media mañana, un pueblo a la vez
+  if (!v || !settled(w, v)) return;
+  if (!v.caravan) plan(w, grid, root, towns, v, rng, tick);
+}
+
+function plan(w, grid, root, towns, v, rng, tick) {
+  const people = folk(w, v), A = townView(w, v, people.length), budget = { n: 3 }, harborAt = harbor(w, grid, v), ship = idleShip(w, v); let best = null; v.seaTrade = false;
+  for (const u of towns) {
+    if (u === v || !settled(w, u) || atWarWith(root, v, u)) continue;
+    const W = waysTo(w, grid, v, u, tick, budget); if (!W) continue;
+    if (W.sea && harborAt?.kind === 'cargo') v.seaTrade = true;            // hay con quién: vale la pena hacer un barco de carga (workshops.js)
+    const byFoot = W.land == null ? Infinity : W.land / WALK, bySea = W.sea && ship != null ? W.sea.len / BOATS[harborAt.kind].speed + 500 : Infinity, sea = bySea < byFoot * 1.6;   // en el barco entra más
+    const time = Math.min(byFoot, sea ? bySea : Infinity); if (time > 1.2 * TPD) continue;
+    const bad = v.lostWay?.[id(u)]; if (bad != null && tick - bad < 4 * TPD) continue;   // hace poco uno no volvió: por un tiempo nadie quiere ir para allá
+    const kin = sameRealm(v, u), r = tieOf(root, v, u), M = kin ? { at: tick, p: folk(w, u).length, items: storeOf(w, u).items } : v.market?.[id(u)];   // entre pueblos del mismo reino se mandan avisar
+    const known = M && tick - M.at < STALE, want = v.wish && v.wish.from === id(u) && v.wish.until > tick ? v.wish.item : null, cap = sea ? HOLD : 8;
+    const B = known ? townView(w, u, M.p, M.items) : null; let bag = pack(A, B, cap); if (want && count(bag) < 3) bag = pack(A, null, cap); if (count(bag) < 3 && !want) continue;
+    let s = -time / TPD * 2 + rng();
+    if (B) { const d = bargain(A, B, bag, cap, { want, gift: kin }); s += (d.gain + (kin ? d.gainB * 0.6 : 0)) * (1 - (tick - M.at) / STALE * 0.5) * 0.5; }
+    else s += 2 + (r?.trades ? 0 : 1);                                    // ir a conocerlos, o a ver cómo andan
+    if (want) s += 4;
+    if (r) s += r.opinion + (r.state === 'ally' ? 0.5 : 0);
+    if (s > (best?.s ?? 1.5)) best = { u, s, sea, W, want, kin, known: !!known, bag };
+  }
+  if (!best) return;
+  if (people.length < (v.ice ? 3 : 4)) return;                             // en un pueblo de tres o cuatro, que uno falte dos días lo frena todo (v454)
+  const e = volunteer(w, v, people, best.sea, rng, tick); if (e == null) return;   // nadie tuvo ganas: otro día será
+  const { u } = best;
+  w.get(e, 'Brain').trade = { from: id(v), to: id(u), phase: 'load', bag: {}, got: {}, food: {}, at: tick, want: best.want, gift: best.kin, sea: best.sea ? { ship, ...best.W.sea } : null };
+  if (best.sea) w.get(ship, 'Boat').out = e;
+  v.caravan = { trader: e, to: id(u), sea: best.sea, want: best.want, at: tick };
+}
+export const poor = (w, v) => { const T = viewOf(w, v); return !Object.keys(VALUE).some(k => spare(T, k) > 0); };   // no tiene nada que le sobre
+// Lo que carga se decide recién frente al almacén, con lo que hay en ese momento.
+export function loadFor(w, root, v, u, T, cap) {
+  const A = viewOf(w, v), kin = sameRealm(v, u), M = v.market?.[id(u)], live = kin || (M && T.at - M.at < STALE);
+  const bag = pack(A, live ? townView(w, u, kin ? folk(w, u).length : M.p, kin ? undefined : M.items) : null, cap);
+  return T.want && count(bag) < 3 ? pack(A, null, cap) : bag;
+}
+
+// Avisos que quedaron viejos: el que salió ya no está, o se fue a vivir a otro lado. Y los barcos que quedaron solos vuelven con la corriente.
+function upkeep(w, root, tick) {
+  for (const v of allVillages(root)) {
+    const c = v.caravan; if (!c) continue;
+    const T = w.has(c.trader, 'Person') && w.has(c.trader, 'Health') && !w.has(c.trader, 'Carcass') ? w.get(c.trader, 'Brain')?.trade : null;
+    if (T) continue;
+    if (!w.has(c.trader, 'Health') || w.has(c.trader, 'Carcass')) {
+      const u = allVillages(root).find(t => id(t) === c.to); (v.lostWay ??= {})[c.to] = tick;
+      if (u && c.left) log(v, tick, `El que había ido a comerciar a ${factionOf(u).name} no volvió`);
     }
-    if (!best) continue;
-    const pool = [...w.query('Person', 'Health', 'Home')].filter(e => (w.get(e, 'Home').village ?? 0) === (v.id ?? 0) && e !== v.lastTrader?.failed
-      && lifeStage(w, e) === 'adult' && !w.has(e, 'Soldier') && !w.has(e, 'Leader') && !w.has(e, 'Sick') && !w.has(e, 'Pregnancy') && !w.has(e, 'Healer') && w.get(e, 'Needs').energy > 0.4);   // nadie sale de viaje sin dormir
-    if (pool.length < 4) continue;                                           // en un pueblo de tres o cuatro, que uno falte dos días lo frena todo (v454)
-    const trader = pool[Math.floor(rng() * pool.length)];
-    const ship = idleShip(w, v), port = ship != null ? bySea(w, grid, v, best.u) : null;
-    const sea = port != null ? { ship, port } : null, load = sea && spare(mine, best.give) >= 2 * LOAD ? 2 * LOAD : best.n ?? LOAD;
-    v.caravan = { to: best.u.id ?? 0, give: best.give, get: best.get, trader, until: tick + (sea ? 3 : 2) * TICKS_PER_DAY, load, sea, asked: best.n != null };
-    log(v, tick, sea ? `${nameOf(w, trader)} zarpó en el barco de carga hacia ${factionOf(best.u).name}` : `${nameOf(w, trader)} salió en caravana hacia ${factionOf(best.u).name}`);
+    v.caravan = null;
+  }
+  for (const b of w.query('Boat')) {
+    const bt = w.get(b, 'Boat'); if (bt.out == null) continue;
+    if (w.has(bt.out, 'Health') && w.get(bt.out, 'Brain')?.trade?.sea?.ship === b) { bt.lone = null; continue; }
+    if (bt.kind !== 'cargo') { bt.out = null; continue; }                  // el de cuero ya tiene quien lo cuide (umiak.js)
+    bt.lone ??= tick; if (tick - bt.lone < TPD * 0.5) continue;
+    const p = w.get(b, 'Position'), v = allVillages(root).find(t => id(t) === (bt.village ?? 0)), away = Math.hypot(p.x - bt.home[0] - 0.5, p.y - bt.home[1] - 0.5) > 2;
+    p.x = bt.home[0] + 0.5; p.y = bt.home[1] + 0.5; bt.out = null; bt.lone = null; bt.path = [];
+    if (v && away) log(v, tick, 'La corriente trajo de vuelta el barco de carga, vacío');
   }
 }
 
-// Al llegar: entrega, recibe y los dos reinos se aprecian un poco más.
-export function closeDeal(w, v, u, inv, tick) {
-  const c = v.caravan, theirs = store(w, u);
-  const n = c.load ?? LOAD, given = Math.min(n, countOf(inv, c.give));
-  if (given) { inv.items[c.give] -= given; theirs.items[c.give] = (theirs.items[c.give] ?? 0) + given; }
-  const got = Math.min(given, Math.max(0, countOf(theirs, c.get) - (c.asked ? KEEP : 0)));   // uno por uno: si no llevó nada, no trae nada
-  if (got) { theirs.items[c.get] -= got; inv.items[c.get] = (inv.items[c.get] ?? 0) + got; }
-  if (c.asked && got) { v.wish = null; u.order = null; }
-  if (got) v.deals = [...(v.deals ?? []), { to: u.id ?? 0, give: c.give, given, get: c.get, got, at: tick }].slice(-12);   // para la ficha de los reinos (ties.js)
-  const r1 = relation(v, u.id ?? 0), r2 = relation(u, v.id ?? 0);
-  r1.opinion = r2.opinion = Math.min(1, r1.opinion + 0.08);
-  return { given, got };
+// El trato: e (de v) y host (de u) frente al almacén de u. Mueve las cosas de verdad y lo anota de los dos lados.
+export function closeDeal(w, root, v, u, T, room, e, host, tick, tilt) {
+  const mine = storeOf(w, v), theirs = storeOf(w, u), kin = sameRealm(v, u), A = viewOf(w, v), B = viewOf(w, u);
+  const want = T.want && countOf(theirs, T.want) > 2 ? T.want : null, d = bargain(A, B, T.bag, room, { want, gift: kin, tilt });
+  for (const [k, n] of Object.entries(d.give)) { T.bag[k] -= n; if (T.bag[k] <= 0) delete T.bag[k]; theirs.items[k] = (theirs.items[k] ?? 0) + n; }
+  for (const [k, n] of Object.entries(d.get)) { theirs.items[k] -= n; T.got[k] = (T.got[k] ?? 0) + n; }
+  learn(w, v, u, tick); if (mine) learn(w, u, v, tick);                    // charlando, cada uno se entera de cómo anda el otro
+  const done = count(d.give) + count(d.get) > 0; if (!done) return d;
+  if (want && d.get[want]) { v.wish = null; if (u.order?.by === id(v)) u.order = null; }
+  v.deals = [...(v.deals ?? []), { to: id(u), give: d.give, get: d.get, at: tick, ...(T.sea && { sea: 1 }) }].slice(-12);   // para la ficha de los reinos (ties.js)
+  const a = capitalOf(root, v), b = capitalOf(root, u);
+  if (a !== b) {
+    const r1 = relation(a, id(b)), r2 = relation(b, id(a));
+    r1.opinion = r2.opinion = r1.opinion + 0.08 * (1 - Math.max(0, r1.opinion)); r1.trades = r2.trades = Math.max(r1.trades ?? 0, r2.trades ?? 0) + 1;
+    for (const r of [r1, r2]) r.tradeAt = tick;
+    if (r1.trades === 1) for (const t of [v, u]) log(t, tick, `${factionOf(v).name} y ${factionOf(u).name} comerciaron por primera vez`, true);
+    if (r1.trades === PARTNERS) for (const t of [v, u]) log(t, tick, `${factionOf(a).name} y ${factionOf(b).name} ya son socios: van y vienen a comerciar`, true);
+  }
+  const text = !count(d.get) ? `${nameOf(w, e)}, de ${factionOf(v).name}, dejó ${bundle(d.give)} en ${factionOf(u).name}` : !count(d.give) ? `${nameOf(w, e)}, de ${factionOf(v).name}, se llevó ${bundle(d.get)} de ${factionOf(u).name}`
+    : `${nameOf(w, e)}, de ${factionOf(v).name}, cambió ${bundle(d.give)} por ${bundle(d.get)} en ${factionOf(u).name}`;
+  for (const t of [v, u]) log(t, tick, text);
+  return d;
 }

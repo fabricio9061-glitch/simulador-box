@@ -8,6 +8,7 @@ import { capitalsOf, tieRealms, realmId } from './realm.js?v=529';
 // y cuando sacan recursos en tierra ajena (claims.js); sube con líderes generosos y con el cansancio de una guerra larga. Con la opinión muy baja declaran la guerra;
 // cuando se calma, firman la paz; muy alta, se alían. El jugador también puede declarar la guerra o pedir la paz.
 export const STATES = { ally: 'aliados', neutral: 'neutrales', war: 'en guerra' };
+export const PARTNERS = 3;                                                 // con cuántos cambios dos reinos son socios (trade.js)
 const STEP = TICKS_PER_DAY / 2, HOST = 8;   // HOST: con menos gente que esta ningún rey empieza una guerra: no puede mandar a nadie sin dejar el pueblo solo
 
 function log(v, tick, text) { (v.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text }); if (v.log.length > 30) v.log.shift(); }
@@ -88,6 +89,7 @@ export function diplomacySystem(w, grid, root, rng, tick) {
       if (lost > 0.1) d += 0.35 * lost;                                      // cuantos más muertos, menos ganas de seguir
     }
     if (ra.state === 'ally') d += 0.01;
+    if ((ra.trades ?? 0) >= PARTNERS && tick - (ra.tradeAt ?? -1e9) < 6 * TICKS_PER_DAY) d += 0.015;   // socios: mientras sigan comerciando, a ninguno le conviene pelearse
     ra.opinion = rb.opinion = Math.max(kin ? 0.3 : -1, Math.min(1, ra.opinion + d));
     const age = tick - ra.since;
     if (ra.state === 'neutral' && ra.opinion < -0.6 && !enemiesOf(a).length && !enemiesOf(b).length && Math.min(pop[a.id ?? 0] ?? 0, pop[b.id ?? 0] ?? 0) >= HOST) setState(root, a, b, 'war', tick, overWhat(a, b, ra, rb));

@@ -13,6 +13,7 @@ export const SKILLS = {
   herd: { name: 'ganadería', title: ['Pastor', 'Pastora'] },
   mine: { name: 'minería', title: ['Minero', 'Minera'] },
   hunt: { name: 'caza', title: ['Cazador', 'Cazadora'] },
+  trade: { name: 'negociación', title: ['Comerciante', 'Comerciante'] },      // el que sabe regatear saca más por lo que lleva (ai/jobs/trade-jobs.js)
 };
 export const TASK_SKILL = { farmer: 'farm', logger: 'wood', builder: 'build', fisher: 'fish', gatherer: 'gather', herder: 'herd', miner: 'mine', hunter: 'hunt' };
 

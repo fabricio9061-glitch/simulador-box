@@ -14,7 +14,7 @@ export const fishes = kind => kind !== 'cargo' && kind !== 'whaler' && kind !== 
 export const BOATS = {
   raft: { name: 'Balsa', water: [B.shallow], speed: 0.04, catch: 3, range: 14 },
   boat: { name: 'Bote de pesca', water: [B.shallow, B.ocean], speed: 0.06, catch: 6, range: 32 },
-  cargo: { name: 'Barco de carga', water: [B.shallow, B.ocean], speed: 0.08, catch: 0, range: 0, hold: 16 },   // comercio por mar
+  cargo: { name: 'Barco de carga', water: [B.shallow, B.ocean, B.deep], speed: 0.08, catch: 0, range: 0, hold: 16 },   // comercio por mar (world/trade.js). Cruza el mar hondo: si no, no llegaba a la isla de hielo
   whaler: { name: 'Barco ballenero', water: [B.shallow, B.ocean, B.deep], speed: 0.055, catch: 0, range: 0, hold: 90 },   // lo llevan cuatro (world/whaling.js)
   umiak: { name: 'Bote de cuero', water: [B.shallow, B.ocean, B.deep], speed: 0.05, catch: 5, range: 16 },   // el de la isla de hielo: sin muelle (world/umiak.js)
 };

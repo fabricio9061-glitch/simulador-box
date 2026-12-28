@@ -64,7 +64,6 @@ function die(w, grid, root, v, tick) {
   for (const m of grid.coalMines ?? []) if (m.v === id) m.empty = tick;
   for (const t of others) {                                               // los demás dejan de contar con él
     if (t.raid?.target === id) t.raid = null;
-    if (t.caravan?.to === id) t.caravan = null;
     if (t.relations) delete t.relations[id];
   }
   const mine = others.filter(t => realmId(t) === id);
