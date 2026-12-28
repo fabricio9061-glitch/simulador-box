@@ -26,6 +26,7 @@ import { canBreed, conceive, rest, rutting, layEgg, eggsOf } from '../../systems
 import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
+import { waveFlee, waveWay } from '../../world/wave-mind.js';
 import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lava o erupción
 import { gale } from '../../world/tornado.js';
 import { noteDanger } from '../../world/danger.js';
@@ -485,7 +486,11 @@ export const JOBS = {
   FleeFire: {
     label: '¡Huyendo del fuego!',
     start(ctx, e, job) {
-      const { w, grid } = ctx, p = w.get(e, 'Position'), f = fireNear(grid, p.x, p.y, 8);
+      const { w, grid } = ctx, p = w.get(e, 'Position'), f = fireNear(grid, p.x, p.y, 8), M = w.get(e, 'Mover');
+      if (f < 0 && grid.wave && waveFlee(grid, e, p)) {                  // la gran ola: para arriba y lejos del mar
+        const [x, y] = tileOf(p), path = waveWay(grid, e, x, y, M.gates ?? !!SPECIES[w.get(e, 'Species').id].opensGates);
+        job.label = '¡Corre tierra adentro!'; w.get(e, 'Brain').hes = null; job.ok = !!path; job.n = 0; if (path) M.path = path; M.run = true; return;
+      }
       if (f < 0) { job.ok = false; return; }
       const g = gale(grid, p.x, p.y, 9);
       job.label = g ? g.k === 'cae' ? '¡Algo cae del cielo!' : g.k === 'terremoto' ? '¡Tiembla la tierra!' : g.k === 'revivir' ? '¡Huyendo de la luz!' : g.k ? `¡Huyendo ${g.k === 'meteorito' ? 'del meteorito' : 'de la explosión'}!` : g.bolt ? '¡Huyendo del rayo!' : '¡Huyendo del tornado!' : null;
