@@ -1,5 +1,5 @@
 import { SPECIES } from '../data/species.js';
-import { SNAKES } from '../data/snake-kinds.js?v=521';
+import { SNAKES } from '../data/snake-kinds.js?v=522';
 import { canBreed } from '../systems/reproduction.js';
 import { GAME, huntingNow } from '../world/hunting.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -7,7 +7,7 @@ import { hash } from '../core/rng.js';
 import { perceives, tickNow, remember, dangerAt } from './mind.js';
 import { coverAt, shelterAt } from '../world/animal-life.js';
 import { wariness, huntSkill, fearOf } from './learning.js';
-import { learnedThreat, shunned, fearCost, passedBy, risky, RISKY_HUNGER } from './fight.js';
+import { DEFENSE, learnedThreat, shunned, fearCost, passedBy, risky, RISKY_HUNGER } from './fight.js';
 import { taste } from './diet.js';
 import { frailty } from './vitality.js';
 import { kin } from './herd.js';
@@ -20,7 +20,7 @@ import { crossable, tempted } from '../data/cerdoli.js';
 import { showsUp } from '../world/winter-coat.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mindOf } from './mind.js';
-import { roll } from '../core/roll.js';
+import { roll, rollOf } from '../core/roll.js';
 
 // Entidad más cercana dentro del radio que cumpla el filtro. Devuelve { e, d } o null.
 export function nearest(w, from, radius, filter, like = null) {
@@ -39,14 +39,31 @@ export function nearest(w, from, radius, filter, like = null) {
 }
 
 const alive = (w, e) => w.has(e, 'Health');
+// Quién come a quién (1: siempre, 2: solo a los chicos, 4: con mucha hambre), sacado una vez de data/species.js.
+const DIET = new Map();
+function eats(hunter, prey) {
+  let m = DIET.get(hunter); if (!m) DIET.set(hunter, m = new Map());
+  let v = m.get(prey);
+  if (v === undefined) { const sp = SPECIES[hunter]; m.set(prey, v = +!!sp.prey?.includes(prey) | !!sp.preyYoung?.includes(prey) << 1 | !!sp.hungryPrey?.includes(prey) << 2); }
+  return v;
+}
 export const isPredatorOf = (w, hunter, prey) => {
-  const sp = SPECIES[w.get(hunter, 'Species').id], id = w.get(prey, 'Species').id;
-  if ((sp.prey ?? []).includes(id)) return true;
-  if ((sp.preyYoung ?? []).includes(id) && lifeStage(w, prey) === 'young') return true;   // de esa especie, solo los chicos (la víbora: pollitos)
-  return (sp.hungryPrey ?? []).includes(id) && (w.get(hunter, 'Needs')?.hunger ?? 1) < 0.3;   // el oso hambriento ataca aldeanos (si no encuentra bayas)
+  const how = eats(w.get(hunter, 'Species').id, w.get(prey, 'Species').id);
+  if (!how) return false;
+  if (how & 1 || (how & 2 && lifeStage(w, prey) === 'young')) return true;   // 2: de esa especie, solo los chicos (la víbora: pollitos)
+  return !!(how & 4) && (w.get(hunter, 'Needs')?.hunger ?? 1) < 0.3;   // el oso hambriento ataca aldeanos (si no encuentra bayas)
 };
 // ¿Le tiene miedo? Las presas temen a sus depredadores; los aldeanos, además, a los lobos.
-export const fears = (w, e, o) => (w.has(e, 'Person') && menacing(w, o, e)) || (w.has(o, 'Person') && faceOf(w.get(e, 'Brain'), o) <= -0.5) || isPredatorOf(w, o, e) || (GAME.has(w.get(e, 'Species').id) && !w.has(e, 'Livestock') && huntingNow(w, o)) || (w.has(o, 'Soldier') && SPECIES[w.get(e, 'Species').id].prey && w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.65) || (SPECIES[w.get(e, 'Species').id].fears ?? []).includes(w.get(o, 'Species').id) || learnedThreat(w, e, o, tickNow());   // (o uno que ya lo lastimó: una víbora, un jabalí)
+// ¿Un k podría asustar alguna vez a un animal id? Lo mismo que fears, mirando solo la especie: el que da false no hace falta ni mirarlo (salvo por lo que aprendió).
+const mayScare = (id, k) => k === 'human' || !!eats(k, id) || !!SPECIES[id].fears?.includes(k);
+const learned = (b, id, now) => { for (const k in b.learn?.fear) if (SPECIES[k] && DEFENSE[k] && !mayScare(id, k) && fearOf(b, k, now) >= 0.5) return true; return false; };   // le quedó miedo a alguno que por su especie no asusta: hay que mirar a todos
+export function fears(w, e, o) {
+  const id = w.get(e, 'Species').id, folk = w.has(o, 'Person');
+  if ((w.has(e, 'Person') && menacing(w, o, e)) || (folk && faceOf(w.get(e, 'Brain'), o) <= -0.5) || isPredatorOf(w, o, e)) return true;
+  if (folk && GAME.has(id) && !w.has(e, 'Livestock') && huntingNow(w, o)) return true;
+  if (SPECIES[id].prey && w.has(o, 'Soldier') && w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.65) return true;
+  return !!SPECIES[id].fears?.includes(w.get(o, 'Species').id) || learnedThreat(w, e, o, tickNow());   // (o uno que ya lo lastimó: una víbora, un jabalí)
+}
 
 // Peligro cerca. Cada uno —aldeano o animal— usa sus propios sentidos (ai/mind.js): lo ve si está a la vista y hacia
 // donde mira, o lo oye; y lo que ya vio lo sigue teniendo presente un rato aunque se le pierda de vista (y se acuerda
@@ -102,7 +119,7 @@ function animalThreat(w, e) {
   // Mira alrededor (también cada tanto mientras vigila a uno: puede aparecer otro que asusta más).
   const R = Math.max(sp.sight * 1.2, 12);
   let best = null, bd = Infinity, bs = Infinity, bi = null;
-  const all = roll(w);
+  const id = w.get(e, 'Species').id, all = w.has(e, 'Person') || learned(b, id, now) ? roll(w) : rollOf(w, id, k => mayScare(id, k));
   for (let i = 0; i < all.length; i += 2) {
     const o = all[i], q = all[i + 1], dx = q.x - p.x, dy = q.y - p.y;
     if (dx > R || dx < -R || dy > R || dy < -R || o === e) continue;

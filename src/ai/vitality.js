@@ -32,6 +32,7 @@ import { hash } from '../core/rng.js';
 import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { alarmFresh, mindOf } from './mind.js';
+import { rollOf } from '../core/roll.js';
 import { mindOfC, dozing } from '../world/critter-mind.js';
 import { kindred } from '../data/cerdoli.js';
 
@@ -145,10 +146,11 @@ function get(w, e, tick) {
 }
 const sameKindNear = (w, e, id, r) => {
   const p = w.get(e, 'Position'), out = [];
-  for (const o of w.query('Species', 'Position', 'Vital', 'Brain')) {
-    if (o === e || !kindred(w.get(o, 'Species').id, id)) continue;
-    const q = w.get(o, 'Position');
-    if (Math.abs(q.x - p.x) <= r && Math.abs(q.y - p.y) <= r && Math.hypot(q.x - p.x, q.y - p.y) <= r) out.push(o);
+  const all = rollOf(w, `kin ${id}`, k => kindred(k, id));
+  for (let i = 0; i < all.length; i += 2) {
+    const o = all[i], q = all[i + 1];
+    if (o === e || Math.abs(q.x - p.x) > r || Math.abs(q.y - p.y) > r || Math.hypot(q.x - p.x, q.y - p.y) > r) continue;
+    if (w.has(o, 'Vital') && w.has(o, 'Brain')) out.push(o);
   }
   return out;
 };

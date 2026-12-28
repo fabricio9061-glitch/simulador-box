@@ -1,4 +1,5 @@
 // Qué pesa más en el mundo, sin el dibujo: ms por paso y por función.   NODE_PATH=$(npm root -g) node herramientas/perfil-mundo.cjs . 2026 1500 45
+// PARTIDA=ruta.json abre una partida guardada en vez de un mundo nuevo.
 // HIJOS=critterSystem.parts,aiSystem.parts muestra además cuánto se lleva cada cosa que llaman esas funciones.
 const http=require('http'),fs=require('fs'),path=require('path');const {chromium}=require('playwright');
 const [RAIZ,SEED='2026',N='1500',TOP='45',LIN='']=process.argv.slice(2);const T={'.html':'text/html','.js':'text/javascript','.woff2':'font/woff2','.png':'image/png'};
@@ -6,7 +7,7 @@ const s=http.createServer((q,r)=>{const p=new URL(q.url,'http://x').pathname;con
 s.listen(0,async()=>{const b=await chromium.launch({args:process.env.JS?['--js-flags='+process.env.JS]:[]});const g=await b.newPage({viewport:{width:600,height:400}});g.on('pageerror',e=>console.log('ERR',e.message));
 if(process.env.KEYS)await g.addInitScript('window.__KEYS='+fs.readFileSync(process.env.KEYS,'utf8'));await g.addInitScript(sd=>{window.claude={hot:{data:{seed:+sd}}};localStorage.setItem('simuladorbox.shaders','0');localStorage.setItem('simuladorbox.opciones',JSON.stringify({autosave:0,mute:true}))},SEED);
 await g.goto(`http://127.0.0.1:${s.address().port}/?jugar&sprites=2d`);await g.waitForFunction(()=>window.__sb?.playing,null,{timeout:60000});
-await g.evaluate(()=>{window.requestAnimationFrame=()=>0;__sb.simulate(500)});
+await g.evaluate(sv=>{window.requestAnimationFrame=()=>0;if(sv)__sb.load(sv);__sb.simulate(sv?100:500)},process.env.PARTIDA?fs.readFileSync(process.env.PARTIDA,'utf8'):null);
 const c=await g.context().newCDPSession(g);await c.send('Profiler.enable');await c.send('Profiler.setSamplingInterval',{interval:200});await c.send('Profiler.start');
 const ms=await g.evaluate(n=>{const a=performance.now();__sb.simulate(n);return performance.now()-a},+N);
 const {profile:P}=await c.send('Profiler.stop');console.log(`semilla ${SEED}: ${(ms/N).toFixed(2)} ms por paso`);

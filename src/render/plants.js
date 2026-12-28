@@ -10,7 +10,7 @@
 import { alike, readPixels } from './read-pixels.js';
 import { cv, nz } from './hd.js';
 import { vnoise } from './noise.js';
-import { hueShade } from './pixel-light.js?v=521';
+import { hueShade } from './pixel-light.js?v=522';
 import { outlined } from './sprites.js';
 import { HIVE_AT } from '../world/insects.js';
 import { termiteHoles } from '../world/termite-tower.js';
