@@ -756,7 +756,9 @@ export function deadDef(sp, o) {
 }
 
 // Nadando: cuántas filas del cuerpo quedan bajo el agua (asoman el lomo, el cuello y la cabeza).
-export const swimCut = (sp, k = 1) => (isSnake(sp) ? 0 : Math.max(1, Math.round((B[sp].hipH ?? 8) * 0.55 * k - 0.5)));
+// hipOf: el alto de la cadera. Si el agua le llega ahí, ya no hace pie (wade.js).
+export const swimCut = (sp, k = 1) => (isSnake(sp) ? 1 : Math.max(1, Math.round((B[sp].hipH ?? 8) * 0.92 * k - 0.5)));
+export const hipOf = (sp, k = 1) => (isSnake(sp) ? 0 : (B[sp].hipH ?? 8) * k);
 
 // Un cuadro quieto del mismo cuerpo: para verlo de lejos (a la mitad), para los íconos del menú y para el retrato de la ficha.
 // o: { color, sex, young, shrink, pose: 'stand' | 'stepA' | 'stepB' | 'lie', q (sus manchas), pick }. Guardado: se pinta una vez.
