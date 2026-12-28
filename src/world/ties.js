@@ -1,13 +1,13 @@
 // Cómo se lleva cada reino con los demás, para la ficha «Reinos» (ui/realm-card.js). Solo lee: junta en un lugar lo que ya decidieron
 // la diplomacia (diplomacy.js), los reclamos (claims.js), los reyes (royal-needs.js), las rebeliones (revolt.js) y las caravanas (trade.js).
 // La relación se guarda de los dos lados. En a.relations[b], «taken» es lo que la gente de b sacó en la tierra de a, y «rights», lo que a le deja sacar a b.
-import { dayText } from '../core/calendar.js?v=579';
+import { dayText } from '../core/calendar.js?v=580';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalsOf, realmId, realmName, townsOf, rankLabel } from './realm.js?v=579';
-import { temperOf } from './society.js?v=579';
+import { capitalsOf, realmId, realmName, townsOf, rankLabel } from './realm.js?v=580';
+import { temperOf } from './society.js?v=580';
 import { nameOf } from './family.js';
-import { SOME, THE, grudgeText } from './claims.js?v=579';
+import { SOME, THE, grudgeText } from './claims.js?v=580';
 import { ITEM_NAMES } from './build.js';
 import { bundle, count, PARTNERS } from './market.js';
 

@@ -6,7 +6,7 @@
 // les llevan bichos; a los dos días ya vuelan. (En partidas viejas pueden quedar algunas de viaje: vuelven las que aguantaron el
 // viaje (más los pichones de ese año): no aparecen de la nada.
 import { hatch } from './hatching.js';
-import { PD, YEAR } from '../core/calendar.js?v=579';
+import { PD, YEAR } from '../core/calendar.js?v=580';
 import { mapArea } from './area.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -16,6 +16,7 @@ import { decide } from '../ai/critter-brain.js';
 import { mobStep } from '../ai/critter-ethology.js';
 import { B, isWood } from './biomes.js';
 import { solidAt } from './drawn-room.js';
+import { strong } from './boughs.js';
 // El nido de barro necesita una pared: el alero de una casa o la cara de un peñasco (en un árbol no se sostiene).
 const rockNest = (x, y) => ({ x: x + 0.5, y: y + 0.7, z: ROCK_Z, on: 'rock' });
 const ROCK_Z = 0.9;
@@ -35,7 +36,7 @@ function fly3(c, tx, ty, tz, v) {
 export const swNests = grid => (grid.swallowNests ??= []);
 const nestOf = (grid, o) => swNests(grid)[o.nest];
 // Dónde se posa cada uno en el nido: los padres a los costados, los pichones adentro.
-const seat = (n, o) => o.young && o.inNest ? [n.x + ((o.ph * 10 | 0) % 3 - 1) * 0.09, n.y, n.z - 0.03] : [n.x + (o.sex === 'F' ? -0.2 : 0.2), n.y, n.z + 0.24];
+const seat = (n, o) => o.young && o.inNest ? [n.x + ((o.ph * 10 | 0) % 3 - 1) * 0.09, n.y, n.z - 0.03] : [n.x + (o.sex === 'F' ? -0.2 : 0.2), n.y, n.z + 0.1];   // con las patas en el borde
 
 // Lugares para un nido: aleros de las casas, rocas de la sierra o árboles grandes, lejos de otros nidos.
 // at: cerca de quién (la que se independiza no cruza la isla). Dos copas en aleros o árboles, a una casilla; dos peñascos, a dos y media, que cada uno trae su roca.
@@ -55,7 +56,7 @@ function nestSpot(grid, w, rng, at = null) {
     const R = 10 + k * 0.12, x = Math.floor(at ? at.x + (rng() - 0.5) * 2 * R : rng() * grid.w), y = Math.floor(at ? at.y + (rng() - 0.5) * 2 * R : rng() * grid.h), i = y * grid.w + x;
     if (!grid.inside(x, y)) continue; const bio = grid.map.bio[i];
     if (volcanic(grid, x, y) || (bio === B.frost && k < 280)) continue;   // en la nieve no hay bichos que cazar
-    if (grid.tree[i] && !holed.has(i) && !grid.tree[i + grid.w] && rng() < 0.5 && free(x + 0.5, y + 0.55)) return treeNest(x, y);
+    if (strong(grid, i) && !holed.has(i) && !grid.tree[i + grid.w] && rng() < 0.5 && free(x + 0.5, y + 0.55)) return treeNest(x, y);
     if ((bio === B.mountain || bio === B.hills) && !grid.tree[i]) {
       const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const b = grid.inside(x + dx, y + dy) ? grid.map.bio[(y + dy) * grid.w + x + dx] : B.deep; return b === B.savanna || b === B.meadow || isWood(b); });
       if ((near || k > 200) && !grid.ore?.[y * grid.w + x] && !grid.ore?.[y * grid.w + x + 1] && !grid.ore?.[y * grid.w + x - 1] && ![-1, 0, 1].some(d => solidAt(grid, i + d) || grid.herb?.[i + d]) && free(x + 0.5, y + 0.7, 2.5)) return rockNest(x, y);
@@ -66,7 +67,7 @@ function nestSpot(grid, w, rng, at = null) {
 // ¿El nido sigue en pie? (la casa no se quemó ni se derribó, el árbol no se taló)
 function nestStands(grid, w, n) {
   if (n.on === 'tree') return false;                                     // los de antes, en árboles, se caen y se rehacen
-  if (n.on === 'tree2') { const x = Math.floor(n.x), y = Math.floor(n.y); return !!grid.tree[y * grid.w + x] && !grid.fire?.[y * grid.w + x]; }   // mientras el árbol esté en pie
+  if (n.on === 'tree2') { const x = Math.floor(n.x), y = Math.floor(n.y); return strong(grid, y * grid.w + x); }   // mientras el árbol esté en pie (en un cactus o una mata, sin ramas, quedaba en el aire: lo rehacen)
   if (n.on === 'rock') return !volcanic(grid, Math.floor(n.x), Math.floor(n.y));
   if (!w) return true;
   for (const e of w.query('Position', 'Structure')) {

@@ -2,7 +2,7 @@
 // automática (`auto`) y la que se guarda a mano (`manual`, para poder volver a ese momento). Antes iban en localStorage,
 // que tiene 5 MB para todo: con dos copias de un mundo crecido ya no entraba y el guardado fallaba sin avisar.
 import { TICKS_PER_DAY } from './time.js';
-import { KEYS, fetchSaved, toText } from './save.js?v=579';
+import { KEYS, fetchSaved, toText } from './save.js?v=580';
 
 const RESCUE = 'simuladorbox.rescate';                                 // copia de último momento, al cerrar la página
 const cache = new Map();                                               // fichas: { id, name, seed, size, start, auto, manual }
