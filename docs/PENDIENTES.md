@@ -17,6 +17,7 @@
 8. ~~Los animales de tierra vuelven nadando de la isla de hielo~~: **publicado (v480)**. Falta lo de «Volver de la isla de hielo», más abajo.
 9. **Gente en la isla de hielo.** Primera parte **publicada (v496)**: iglús, lámparas de grasa, caza de focas, pesca desde el borde y troncos que trae el mar. **Falta el bote de cuero** (28 dic, el dueño lo pidió: "botes de cuero"): armazón de troncos del mar o huesos, forrado con cuero de foca (el umiak: thecanadianencyclopedia.ca/en/article/umiak), que hacen ellos mismos, sacan del agua y dejan en el borde sin muelle, y con el que pescan y van y vienen de la costa. Falta también lo de «Gente en la isla de hielo», más abajo.
 10. **Lo demás de este archivo.** Los errores sueltos que había anotados se arreglaron entre la v480 y la v486. Lo que queda son las preguntas para el dueño, lo que hay que ver en un celular de verdad, Steam y las partidas de varios años con pueblos grandes.
+11. **Etiquetas de «Qué come» y dietas**: a medias en la rama `claude/project-thread-nvq1bm`. Ver la sección de abajo.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
@@ -66,6 +67,28 @@ De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
 Lo que sigue son ideas ya habladas, sin empezar:
 
 - **Barro cocido, hecho en la v448.** Medido con 8 aldeanos en 2026, 11 y 777, con el almacén lleno de comida y leña para verlo antes: en 2026 y 777 cocieron sus primeras 2 vasijas entre el día 2 y el 4; en la 11 iban por cavar el barro al día 3. Una casa de ladrillo la terminó un aldeano solo, con los ladrillos ya puestos en la obra. Falta ver: un pueblo que arranque sin ayuda, uno que junte los 8 ladrillos por su cuenta, y cuánta comida se salva en una partida larga.
+
+### Etiquetas de «Qué come» y dietas (a medias, 28 dic 2026)
+
+El dueño pidió: «organiza mejor las tag y revisa bien que come cada animal». Está en la rama `claude/project-thread-nvq1bm`, sacada de la v497, **sin publicar y sin número de versión**.
+
+**Hecho:**
+- **La ficha:** las comidas van por grupo (Animales, Aves, Del agua, Bichos, Plantas, Además), en dos columnas parejas, con la favorita primero. Los dibujos van sin borde vacío. Notas nuevas: «si pasa hambre» y «solo de cría». Archivos: `src/ui/diet-groups.js`, `src/ui/trim-icon.js`, `chipGrid` en `src/ui/card-bits.js`, `foodSec` en `src/main.js`. Vista en compu (zorro, oso) y en celular (lobo).
+- **Las listas contra el código:** se leyó lo de todas las especies de `data/foodweb.js` y se comparó con quién mató a quién en tres islas de la v496 (semillas 2026, 11 y 777, 14 días). Se corrigieron zorro, oso, gato, serpientes, tejón, suricata, cerdo hormiguero, cerdo, jabalí, cerdolí, ratón, pato, rana, renacuajo, trucha, topo, cocodrilo y persona. Las demás coincidían.
+- **El código que no respetaba la lista:** al pato en tierra y al cangrejo de noche solo los agarra quien los tiene en su lista; la cría de cocodrilo, el pato, la suricata y el tejón solo toman los bichos de la suya (`src/data/bug-menu.js`).
+- **Comida nueva** (`src/ai/small-fare.js`): zorro y gato atrapan bichos (`NabBug`); el oso además rompe hormigueros (`OpenAnts`), pesca (`PawFish`) y pasta (`BearGraze`), y caza menos si no tiene mucha hambre.
+
+**Revisado con fuentes** (las demás especies, solo contra el código): oso (https://www.nps.gov/articles/yell-wildlife-bear-food-habits.htm y https://ielc.libguides.com/sdzg/factsheets/brownbear/diet), zorro (https://hal.inrae.fr/hal-03695675v1/document), gato (https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10716121/), tortugas marinas (https://www.seeturtles.org/sea-turtle-diet), culebra (https://www.countryfile.com/wildlife/grass-snake-diet), jaguar (https://ielc.libguides.com/sdzg/factsheets/jaguar/diet).
+
+**Visto andar:** el zorro come bichos en las tres semillas y el oso rompe hormigueros y come hormigas. Una versión anterior de esto corrió 3 días en las tres semillas sin errores ni muertes de hambre, con cantidades parecidas a las de la v496.
+
+**Falta:**
+1. **El oso todavía no pescó ni pastó en ninguna prueba.** Va a la orilla y espera quieto, pero en dos intentos ningún pez le pasó cerca (mirar `fishingSpot`, el alcance de 0,95 y cuánto espera). `BearGraze` no salió nunca, ni sacándole las otras comidas: puede ser que `better` quede siempre prendido en `fareScores`. Si no se logra, sacar `pasto`, `trucha`, `carpa` y `bagre` de su lista: la ficha no puede decir lo que no pasa.
+2. Ver al gato cazar un bicho, y mirar de cerca los dibujos del oso (`rig.js`, y el pescado en la boca con `otterCatch`).
+3. Correr de nuevo 14 días en 2026, 11 y 777 (`node herramientas/medir-fauna.mjs . SEMILLA 14 salida.json bear,fox`). Lo último que se cambió, que el oso cace menos y que no rastree bichos por el olor (`ai/smell.js`), no se midió. Ojo con ranas, gallinas, conejos y suricatas.
+4. Mirar la ficha del cocodrilo y la de un aldeano.
+5. Traducciones en `src/idiomas/en.js`, `pt.js` y `zh.js`: grupos, notas, y los carteles y pensamientos de `small-fare.js`. Ver con `node herramientas/idiomas.mjs --faltan en`.
+6. Unir `main` (el hilo del equilibrio de especies también cambia dietas y hambre), número de versión y `?v=`, línea en el README, REGLAS, ARTE y ARQUITECTURA, `node herramientas/revisar.mjs`, y publicar.
 
 ## Preguntas abiertas para el dueño
 

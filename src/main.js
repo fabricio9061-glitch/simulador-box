@@ -16,7 +16,9 @@ import { annalsOf, countSpecies, historySystem, noteDown, openHistory, takeAlert
 import { buildAnnals } from './ui/annals.js?v=497';
 import { drawClouds } from './render/clouds.js?v=497';
 import { setPanel, cardTap, forgetTip, firstLine, bar, stat, ico, tag, sec, res, tileOf } from './ui/card.js?v=497';
-import { cap, points, head, row, rows, split, chips, facts, pole, nerves, gene, ageBar, wantBars, planSteps, foodMenu, recallIcon, recalls, few, thingIcon, foodIcon, foodName } from './ui/card-bits.js?v=497';
+import { foodGroups, foodNote } from './ui/diet-groups.js?v=497';
+import { trimIcon } from './ui/trim-icon.js?v=497';
+import { cap, points, head, row, rows, split, chips, facts, pole, nerves, gene, ageBar, wantBars, planSteps, foodMenu, chipGrid, recallIcon, recalls, few, thingIcon, foodIcon, foodName } from './ui/card-bits.js?v=497';
 import { iceTown, iceTownSystem, driftSystem, castaways, iceKnowText, BLOCKS } from './world/ice-folk.js?v=497';
 import { whalingSystem, tripText, held as heldIn } from './world/whaling.js?v=497';
 import { lampSystem, lampLit } from './world/lamps.js?v=497';
@@ -620,8 +622,8 @@ const driftRows = t => t ? head('Cambió con la vida') + t.split('; ').map(q => 
 function foodSec(mind, id, own, pics = icons) {
   const eats = dietOf(id); if (!eats.length && !own) return null;
   dietText(mind, id);                                                  // le arma los gustos la primera vez
-  const M = foodMenu(eats, mind?.taste, pics, k => foodName(k, id));
-  return sec('come', 'Qué come', own ? split(own)[0] : few(M.list.map(([, name], i) => i ? name.toLowerCase() : name)), `${own ? rows('meat', own) : ''}${chips(M.list)}`, M.fav ? foodIcon(M.fav, pics) : undefined);
+  const M = foodMenu(eats, mind?.taste, pics, k => foodName(k, id), () => true, k => foodNote(id, k));
+  return sec('come', 'Qué come', own ? split(own)[0] : few(M.list.map(([, name], i) => i ? name.toLowerCase() : name)), `${own ? rows('meat', own) : ''}${foodGroups(M.list)}`, M.fav ? trimIcon(foodIcon(M.fav, pics)) : undefined);
 }
 // En qué bioma vive su especie, y si acá está a gusto (world/habitat.js).
 function homeSec(id, o, p, e = null) {
@@ -1303,7 +1305,7 @@ function personPanel(el, e) {
       thinkSec({ say, plan, wants, learnt, more: [leave, crown].filter(Boolean).map(t => rows('crown', t)).join('') }),
       sec('familia', 'Su familia', familySum(e), familyTree(e)),
       sec('grupo', 'Sus amigos', bonds, bonds && split(bonds).map(t => { const m = /^(Amigos:|Se lleva mal con) (.*)$/.exec(t); return m ? row(m[1] === 'Amigos:' ? 'heart' : 'tense', m[2], m[1]) : row('pals', t); }).join('')),
-      foods.list.length ? sec('come', 'Qué come', foods.fav ? `Lo que más le gusta: ${ITEM_NAMES[foods.fav]}` : few(foods.list.map(f => f[1])), chips(foods.list) + row('chest', 'Come lo que hay en el almacén, y busca primero lo que le gusta'), foods.fav ? thingIcon(foods.fav) : undefined) : null,
+      foods.list.length ? sec('come', 'Qué come', foods.fav ? `Lo que más le gusta: ${ITEM_NAMES[foods.fav]}` : few(foods.list.map(f => f[1])), chipGrid(foods.list) + row('chest', 'Come lo que hay en el almacén, y busca primero lo que le gusta'), foods.fav ? thingIcon(foods.fav) : undefined) : null,
       sec('como', 'Cómo es', `${cap(temperLabel(world, e))}`, `${poles(mindOf(world, e), ga)}${dream ? head('Lo que quiere') + rows('star', dream) : ''}${driftRows(drift)}`, 'star'),
       sec('sabe', 'Qué sabe hacer', skills ? few(split(skills).map((t, i) => { const q = t.replace(/ \(\d+%\)/, ''); return i ? q.toLowerCase() : q; })) : known && split(known)[0], `${skillBars(skills)}${rows('book', known)}`),
       sol ? sec('soldado', 'Soldado', `${rankOf(sol)} · ${sol.weapon ? WEAPONS[sol.weapon].name : 'sin arma'}${sol.shield > 0 ? ' y escudo' : ''}`, facts([['sword', cap(sol.weapon ? WEAPONS[sol.weapon].name : 'ninguna'), 'arma'], ['danger', attackOf(sol), 'ataque'], ['shield', shieldLeft(sol), 'escudo'], ['star', sol.xp, 'experiencia'], ['meat', sol.kills, 'fieras']])) : null,

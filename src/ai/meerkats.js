@@ -18,6 +18,7 @@ import { onRock } from '../world/ground.js';
 import { isTermite } from '../world/savanna.js';
 import { burrowById, residents, hideable } from '../world/warren.js';
 import { bugToPeck } from '../world/insects.js';
+import { bugMenu } from '../data/bug-menu.js?v=497';
 import { smellIsoca, isocaMeal } from '../world/toritos.js';
 import { onwardSpot } from './moving.js';
 import { die } from '../world/critter-mind.js';
@@ -103,7 +104,7 @@ export const GRUB = {
   start(ctx, e, job) {
     const { w, grid, tick, rng } = ctx, p = w.get(e, 'Position'), b = w.get(e, 'Brain'), [x, y] = tileOf(p), kat = isMeerkat(w, e);
     Object.assign(job, { t: 0, eat: 0, bug: null, scent: false, food: null, ok: false, holes: job.holes ?? 0 });
-    const hun = w.get(e, 'Needs').hunger, bug = (kat && hun < 0.7 ? bugToPeck(grid, p.x, p.y, hun < 0.25 ? 17 : hun < 0.5 ? 12 : 8, MEATY) : null) ?? bugToPeck(grid, p.x, p.y, kat ? 4 : 2.5);   // con hambre, la suricata va más lejos por un bicho grande
+    const hun = w.get(e, 'Needs').hunger, bug = (kat && hun < 0.7 ? bugToPeck(grid, p.x, p.y, hun < 0.25 ? 17 : hun < 0.5 ? 12 : 8, MEATY) : null) ?? bugToPeck(grid, p.x, p.y, kat ? 4 : 2.5, bugMenu(kat ? 'meerkat' : 'ratel'));   // con hambre, la suricata va más lejos por un bicho grande
     if (bug && !((bug.k === 'ant' || bug.k === 'termite') && hun < 0.6 && !(kat && bug.k === 'termite')) && rng() < 0.8 && goTo(ctx, e, Math.floor(bug.x), Math.floor(bug.y), { maxNodes: 200 })) { job.bug = bug; job.ok = true; job.label = 'Corre atrás de un bicho'; return; }
     const trip = onwardSpot(ctx, e, x, y);                                // se muda porque acá no hay qué comer (moving.js), o va detrás de la que guía: ya no da vueltas a su madriguera
     const own = kat && !trip && !b.mv ? burrowById(grid, b.warren) : null, pals = kat ? gang(w, e, 12) : [];

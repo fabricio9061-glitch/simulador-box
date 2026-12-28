@@ -3,6 +3,7 @@
 // cada vez más. Antes cada uno tenía un lugar fijo al lado de ella y la acompañaba en cada movimiento, como si fueran pegados.
 // Acá cada uno decide (ai/critter-brain.js) y tiene su propia idea de cuánto es lejos: el valiente se anima más, el nervioso menos.
 // Que la madre se aleje no lo mueve en el momento: tarda en darse cuenta, y nada hasta algún lugar cerca de ella, no a su costado.
+import { eats } from '../data/foodweb.js';
 import { mindOfC, die } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
 import { tagAlong } from '../ai/tag-along.js';
@@ -64,7 +65,7 @@ function bite(grid, o, r) {
   let best = null, bd = r;
   const see = c => { const d = gap(c, o); if (d < bd) { bd = d; best = c; } };
   for (const c of grid.critters) if (!c.gone && (c.k === 'tadpole' || (c.k === 'pfish' && (c.sz ?? 1) < 0.45) || (c.k === 'frog' && c.young))) see(c);
-  for (const b of grid.bugs ?? []) if (!b.gone && (b.z ?? 0) <= 0.6 && b.k !== 'bee') see(b);
+  for (const b of grid.bugs ?? []) if (!b.gone && (b.z ?? 0) <= 0.6 && eats('caiman', b.k)) see(b);
   return best;
 }
 function snack(grid, rng, o, m, tick) {

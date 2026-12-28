@@ -374,7 +374,7 @@ export function stressedMother(w, mom, baby) {
 
 // Lo que el cuerpo le pide a la cabeza (ai/utility.js): el enfermo come menos, se aparta y descansa; el rengo descansa la
 // pata; el estresado no juega ni curiosea. o: las ganas de cada tarea.
-const EAT = ['Graze', 'Hunt', 'Track', 'EatBerries', 'Root', 'RaidHive'];
+const EAT = ['Graze', 'Hunt', 'Track', 'EatBerries', 'Root', 'RaidHive', 'NabBug', 'OpenAnts', 'BearGraze', 'PawFish'];
 export function vitalScores(ctx, e, o) {
   const { w, tick } = ctx, v = w.get(e, 'Vital');
   const old = senescence(w, e);

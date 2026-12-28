@@ -1,4 +1,5 @@
 import { phaseOf } from '../core/calendar.js?v=497';
+import { fareScores } from './small-fare.js?v=497';
 import { dislike, goingHome } from '../world/habitat.js';
 import { standScore } from './stand.js';
 import { dareOf, thirstDare } from './dare.js';
@@ -180,6 +181,7 @@ function options(ctx, e) {
   // El que cayó rendido junta fuerza antes de levantarse. Si no, el hambre o la sed lo paraban al minuto, volvía a caer a los pocos pasos y se
   // moría yendo y viniendo sin llegar a comer ni a tomar. Si lo corren, se levanta igual.
   if (n.energy < 0.35 && w.get(e, 'Brain').job?.type === 'Sleep' && !(o.Flee > 0)) o.Sleep = Math.max(o.Sleep, 2.3);
+  fareScores(ctx, e, o, milk, kill);                                     // bichos, hormigas, pasto y pescado: lo chico que come entre presa y presa (ai/small-fare.js)
   o.DigNest = milk ? 0 : digNestScore(ctx, e);                     // olió un nido de tortuga enterrado (ai/jobs/dig-nest.js)
   if (contesting(e)) { o.Contest = 8; for (const k in o) if (k !== 'Contest' && k !== 'FleeFire') o[k] = 0; return o; }   // frente a otro por la comida (ai/spoils.js)
   if (waiting(e)) { o.Scraps = 0.95; o.Track = 0; }                                // espera a que el más fuerte deje las sobras
@@ -573,7 +575,7 @@ function humanNeeds(ctx, e, n, job, adult) {
   };
 }
 
-const VITAL = new Set(['Drink', 'EatBerries', 'Graze', 'Root', 'Grub', 'Fish', 'OpenMound', 'EatLarder']);
+const VITAL = new Set(['Drink', 'EatBerries', 'Graze', 'Root', 'Grub', 'Fish', 'OpenMound', 'EatLarder', 'NabBug', 'OpenAnts', 'BearGraze', 'PawFish']);
 const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Hunt', 'Defend', 'Succor', 'Stand', 'Protect', 'Threaten', 'Charge', 'LeadAway', 'Rescue', 'Evacuate', 'Sleep', 'DrinkWater', 'Drink', 'DenHide', 'DenFood', 'DenStay', 'BearCub', 'BearNurse', 'BearDuel', 'Contest', 'Scraps', 'Oust']);
 // Las ganas de caminar: pocas, salvo que esté yendo a su bioma (world/habitat.js); de la nieve se va con apuro.
 const homePull = b => (b?.mv?.bio == null ? 0.08 : b.mv.cold ? 1 : pullHome(b));
