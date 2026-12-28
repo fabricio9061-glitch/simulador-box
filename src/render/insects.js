@@ -1,14 +1,16 @@
 // Dibujo de panales e insectos (las flores, en flowers.js; los hormigueros son parte del suelo, en diggings.js), a la misma escala de píxel que el resto del arte (16 píxeles por casilla).
 // Los insectos se ven solo de cerca.
+import { drawBugBirth } from './tiny-art.js?v=557';
+import { tinyStage } from '../world/tiny-birth.js';
 import { isTall } from '../world/flower-room.js';
-import { owns } from './pointed.js?v=556';
-import { TILE } from './terrain-render.js?v=556';
+import { owns } from './pointed.js?v=557';
+import { TILE } from './terrain-render.js?v=557';
 import { HD_Z } from './hd.js';
 import { outlined } from './sprites.js';
 import { mound, buried } from '../world/toritos.js';
 import { wormIn, casts } from '../world/worms.js';
-import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame, dragonFrame, nymphFrame, isocaFrame, toritoFrame } from './bug-frames.js?v=556';
-import { withWeb, spiderBody } from './spiders.js?v=556';
+import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame, dragonFrame, nymphFrame, isocaFrame, toritoFrame } from './bug-frames.js?v=557';
+import { withWeb, spiderBody } from './spiders.js?v=557';
 import { termiteBody } from './termites.js';
 import { onWall } from '../world/termites.js';
 import { FLOWERS, BUTTERFLIES, HIVE_AT, bloomOf } from '../world/insects.js';
@@ -185,7 +187,11 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     }
     if (b.leaf) { R(x - f * s, y - 1.6 * s, 2.8 * s, 1.5 * s, '#a87c34'); R(x - f * s + 0.4 * s, y - 1.2 * s, 2 * s, 0.4 * s, '#d0a450'); }
   }
-  function one(b) {
+  function one(b, raw) {
+    if (b.em && !raw) {                                                   // naciendo (tiny-art.js)
+      const st = tinyStage(b, grid.tickNow ?? 0), x = cam.x + b.rx * t, y = cam.y + b.ry * t;
+      if (st) { if (x > -40 && x < vw + 40 && y > -40 && y < vh + 40) drawBugBirth(ctx, b, st, x, y, S * 0.8, timeMs, over, () => one(b, 1), () => one({ k: 'caterpillar', s: 'pupa', c: b.c, x: b.x, y: b.y, rx: b.rx, ry: b.ry, rz: 0, ph: b.ph, face: b.face }, 1)); return; }
+    }
     if (b.k === 'ant' && b.s !== 'wing') {                                // hormiga: dos puntitos oscuros (sin sombra ni suavizado: van pegadas al suelo)
       const x = cam.x + b.x * t, y = cam.y + b.y * t, s = S * (b.role === 'queen' ? 1.35 : 0.9);
       if (x < -10 || x > vw + 10 || y < -10 || y > vh + 10) return;

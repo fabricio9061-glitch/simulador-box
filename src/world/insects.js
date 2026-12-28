@@ -5,7 +5,8 @@
 // saltan si alguien se acerca y las gallinas se los comen. Los osos asaltan panales y los aldeanos sacan miel.
 // Los insectos son livianos (no son entidades), pero nacen de huevos que ponen sus padres (ver insect-life.js) y se
 // guardan con la partida, igual que flores, panales y hormigueros.
-import { hourOf } from '../core/calendar.js?v=556';
+import { hatchTiny, tinyStep, tinyText } from './tiny-birth.js';
+import { hourOf } from '../core/calendar.js?v=557';
 import { maggotStep, maggotLife, maggotText, inWaterBug, antTakes, looseGrub } from './maggots.js';
 import { beetleStep, beetleLife, beetleText, beetleScare, buriedBeetle, beetleAloft } from './beetles.js';
 import { webCatch, spiderStep, spiderSense, spiderLife, tearWebs, spiderInfo, inOpen } from './spiders.js';
@@ -33,7 +34,7 @@ import { atRock } from './bare-rock.js';
 import { FARM } from './farm.js';
 import { floatText } from '../core/fx.js';
 import { bugLifeStep, newBugLife } from './insect-life.js';
-import { hushBugs } from './lifeless.js?v=556';
+import { hushBugs } from './lifeless.js?v=557';
 import { flyStep, flyLife } from './flies.js';
 import { tiredRest } from './tired.js';
 import { bugChill, isNumb, coldTile, coldBug } from './bug-cold.js';
@@ -445,7 +446,7 @@ function caterpillarStep(grid, rng, b, tick) {
   if (tick > b.dies) {
     b.gone = true;
     if (rng() < 0.7) {                       // sale del capullo: la misma, con su carácter y lo que aprendió
-      const bf = MAKE.butterfly(b.x, b.y, b.c, tick, rng);
+      const bf = hatchTiny(MAKE.butterfly(b.x, b.y, b.c, tick, rng), tick); bf.face = b.face; bf.ph = b.ph; bf.z = 0;
       if (b.mi) { bf.mi = b.mi; bf.mem = b.mem; bf.sex = b.sex; }
       (grid.bugs ??= []).push(bf);
     } else if (b._H) { b._H.hp = 0; b._H.cause = 'vejez'; }              // no llegó a salir
@@ -551,6 +552,7 @@ insectSystem.parts = function* (w, grid, rng, tick) {
     if (b.gone) continue;
     if (b.washed && grid.wave) continue;                                // lo lleva la gran ola (wave-hits.js)
     if (b.aloft) continue;                                              // en la mano del jugador o en un tornado (powers.js)
+    if (b.em && tinyStep(b, tick)) continue;                            // naciendo (tiny-birth.js)
     if (webCatch(grid, rng, b, tick)) continue;                         // pegado en una tela de araña (spiders.js)
     if (b.k === 'maggot') { maggotStep(w, grid, rng, b, tick); continue; }   // la larva de mosca (maggots.js)
     if (b.k === 'isoca') { isocaStep(grid, rng, b, tick); continue; }        // bajo tierra (toritos.js)
@@ -823,6 +825,7 @@ function butterflyDoing(grid, b) {
   return fl ? `volando a ${fl}` : b.srch ? 'buscando flores' : 'revoloteando';
 }
 export function bugInfo(grid, best) {
+  const em = best.em && tinyText(best, grid.tickNow ?? 0); if (em) return bugInfo(grid, { ...best, em: null }).replace(/(<\/strong>)[^·]*/, `$1${em} `);
   if (best.net != null && best.k !== 'spider') return bugInfo(grid, { ...best, net: null }).replace(/<\/strong>.*?( · |; |$)/, `</strong>${best.wrap ? 'envuelto en seda por una araña' : '¡pegado en una tela de araña! Patalea para soltarse'}$1`);
   if (best.k === 'termite') return termiteInfo(grid, best);
   if (best.k === 'spider') return spiderInfo(grid, best);

@@ -10,6 +10,7 @@
 //   tortuguitas, de noche, y corren hacia el agua: los cangrejos, los zorros y las águilas se comen algunas. Las que llegan
 //   al mar pasan años afuera y casi todas mueren; las pocas que sobreviven vuelven a la misma playa ya grandes. El calor de
 //   la arena decide si salen machos o hembras. Los zorros, los jabalíes y las serpientes desentierran nidos.
+import { fromSea, cloud } from './tiny-birth.js';
 import { hatch } from './hatching.js';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { lineDry } from './ground-path.js';
@@ -17,13 +18,13 @@ import { glideTo } from './steer.js';
 import { smellsNest } from '../ai/jobs/dig-nest.js';
 import { mouthTo, meatAt, pounceOn } from './bite.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=556';
+import { PD, YEAR } from '../core/calendar.js?v=557';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { coldAt } from './frost.js';
 import { icyAt } from './ice-sea.js';
-import { NUMB, freezing, isCold, pace, warmOf } from './cold-blood.js?v=556';
+import { NUMB, freezing, isCold, pace, warmOf } from './cold-blood.js?v=557';
 import { B } from './biomes.js';
 import { clamp, coastOf, waterNear, hunterName } from './critters.js';
 import { fightBack } from '../ai/fight.js';
@@ -442,7 +443,7 @@ export function shoreDay(w, grid, rng, list, tick, env, cs) {
   if (phase === 1 && sd === PD[3] && !cs.bred.crab) {
     cs.bred.crab = true;
     const moms = crabs.filter(c => c.sex === 'F' && !c.young && (c.vf ?? 0.6) > 0.35), F = moms.length;
-    if (F && crabs.some(c => c.sex === 'M' && !c.young)) { cs.crabLarvae = (cs.crabLarvae ?? 0) + moms.reduce((a, c) => a + (c.mateY === year ? 7 : 5), 0); news = `Las cangrejas soltaron sus huevos en el mar: las larvas viajan con la corriente y en unos días vuelven a la playa`; }
+    if (F && crabs.some(c => c.sex === 'M' && !c.young)) { for (const m of moms) { const q = seaNear(grid, m.x, m.y, 6); if (q) cloud(grid, q[0], q[1], 24, tick); } cs.crabLarvae = (cs.crabLarvae ?? 0) + moms.reduce((a, c) => a + (c.mateY === year ? 7 : 5), 0); news = `Las cangrejas soltaron sus huevos en el mar: las larvas viajan con la corriente y en unos días vuelven a la playa`; }
   }
   if (phase === 2 && sd === PD[1] && (cs.crabLarvae ?? 0) > 0) {
     const n = Math.round(cs.crabLarvae * 0.3);                          // las que el mar devolvió: casi todas se las comieron los peces
@@ -454,7 +455,8 @@ export function shoreDay(w, grid, rng, list, tick, env, cs) {
       const i = src[Math.floor(rng() * src.length)];
       const big = grown.find(c => homeDist(grid, c.home, i) < 3.5);          // salió del mar justo en la puerta de uno grande: casi siempre se lo come
       if (big && rng() < 0.7) { fed(big, 0.12); S.cangrejoComeCria = (S.cangrejoComeCria ?? 0) + 1; continue; }
-      list.push(newCrab(grid, i, rng, { young: true, born: tick, s: 'pick', t: 60 })); made++;
+      const kid = newCrab(grid, i, rng, { young: true, born: tick, s: 'pick', t: 60 }), sea = seaNear(grid, kid.x, kid.y, 5);
+      list.push(sea ? fromSea(kid, tick, sea, made) : kid); made++;
     }
     if (made >= 2) news = `Salieron del mar ${made} cangrejitos: son las crías de las cangrejas de la playa`;
   }

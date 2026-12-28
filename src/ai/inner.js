@@ -9,6 +9,7 @@
 // · Comunicación: la alarma depende de quién viene (ave de presa, cazador de a pie, algo en el agua) y cada uno reacciona
 //   distinto según el aviso, aunque lo dé otra especie. Los de manada se llaman para juntarse.
 // · Una frase en primera persona con lo que piensa ahora, para la ficha.
+import { tinyThought } from '../world/tiny-birth.js';
 import { hatchThought } from '../world/hatching.js';
 import { termiteThought } from '../world/termites.js';
 import { dragonThought } from '../world/dragonflies.js';
@@ -40,14 +41,14 @@ import { denThought } from '../world/fox-den.js';
 import { bearDenThought } from '../world/bear-den.js';
 import { gridNow } from '../world/warren.js';
 import { inHeat, wellFed, broody, crowded } from '../systems/reproduction.js';
-import { phaseOf } from '../core/calendar.js?v=556';
+import { phaseOf } from '../core/calendar.js?v=557';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking, firstBreeder, youngCrowded, underVixen } from './territory.js';
 import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
 import { spoilsThought } from './spoils.js';
 import { standThought } from './stand.js';
-import { repelThought } from '../world/invaders.js?v=556';
-import { watchThought } from '../world/watch.js?v=556';
+import { repelThought } from '../world/invaders.js?v=557';
+import { watchThought } from '../world/watch.js?v=557';
 import { temperThought, soloWish, LONER } from './temper.js';
 import { vitalThought } from './vitality.js';
 import { dayPlan, humanThought } from './human-mind.js';
@@ -56,21 +57,21 @@ import { birthThought } from './jobs/birth-jobs.js';
 import { laborThought } from '../world/critter-birth.js';
 import { elephantThought } from './elephants.js';
 import { meerkatThought } from './meerkats.js';
-import { lodgerThought } from './lodgers.js?v=556';
+import { lodgerThought } from './lodgers.js?v=557';
 import { ratelThought } from './ratel.js';
 import { aardvarkThought } from './aardvarks.js';
-import { petThought } from './pets.js?v=556';
-import { iceExitThought } from '../world/ice-exit.js?v=556';
-import { fareThought } from './small-fare.js?v=556';
-import { otterThought } from './otters.js?v=556';
-import { mooseThought } from './moose.js?v=556';
-import { lionThought } from './lions.js?v=556';
-import { gorillaThought } from './gorillas.js?v=556';
-import { snakeThought } from './snakes.js?v=556';
+import { petThought } from './pets.js?v=557';
+import { iceExitThought } from '../world/ice-exit.js?v=557';
+import { fareThought } from './small-fare.js?v=557';
+import { otterThought } from './otters.js?v=557';
+import { mooseThought } from './moose.js?v=557';
+import { lionThought } from './lions.js?v=557';
+import { gorillaThought } from './gorillas.js?v=557';
+import { snakeThought } from './snakes.js?v=557';
 import { critterEthThought } from './critter-ethology.js';
 import { moveThought } from './moving.js';
 import { rateAt } from '../world/habitat.js';
-import { awayThought } from '../world/body-heat.js?v=556';
+import { awayThought } from '../world/body-heat.js?v=557';
 import { kindred } from '../data/cerdoli.js';
 
 // Lo que piensa de su manada y del clima: la caza en equipo, la hembra que lo rechazó, el barro con calor, dormir apiñado.
@@ -619,6 +620,8 @@ export function thoughtC(c, tick, top) {
   if (lb) return lb;
   const hc = c.egg || c.tend ? hatchThought(c, tick) : null;
   if (hc) return hc;
+  const ty = c.em ? tinyThought(c, tick) : null;
+  if (ty) return ty;
   const st = spoilsThought(c);                                          // frente a otro por la comida (ai/spoils.js)
   if (st) return st;
   const tt = temperThought(null, c, tick);                              // haciéndole frente a uno que se arrimó (ai/temper.js)
