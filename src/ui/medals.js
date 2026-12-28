@@ -118,6 +118,7 @@ const ART = {
   ola: () => [[half(landCanvas('wave')), 24, 30]], avisaola: () => [[who(BLUE), 15, 41], [half(landCanvas('wave')), 31, 34]],
   revive: () => [[tombFrame({ rite: 'bury', seed: 1 }), 24, 42], [iconCanvas('star'), 24, 20]], reencuentro: () => [[who(BLUE), 17, 41], [who(OCHRE, 'F'), 31, 41], [iconCanvas('heart'), 24, 17]],
   milagro: () => [[bolt(), 12, 27], [who(OCHRE, 'F'), 24, 38], [iconCanvas('star'), 36, 14]], seguidores: () => [[iconCanvas('star'), 24, 13], [who(RED), 9, 41], [who(BLUE), 39, 41], [who(OCHRE, 'F'), 24, 42]],
+  envos: () => [[beast('bear'), 23, 41], [iconCanvas('heart'), 24, 15]],
   firma: () => [[scroll(), 24, 26], [who(RED, 'M', { crown: 1 }), 12, 42], [who(BLUE, 'F', { crown: 1 }), 36, 42]],
   // hacer mundo
   islita: () => [[isle(), 24, 41], [half(treeFrame('palm', 'palm', 0)), 24, 37]], puente: () => [[isle(), 8, 42], [isle(), 40, 42], [plank(), 24, 41], [half(treeFrame('palm', 'palm', 0)), 10, 37], [half(treeFrame('palm', 'palm', 0)), 38, 37]], lavatierra: () => [[isle(true), 24, 42], [half(landCanvas('lava')), 24, 30]],

@@ -233,6 +233,7 @@ import { waveMinds, waveThought } from './world/wave-mind.js';
 import { drawWave } from './render/wave.js';
 import { startQuake, quakeTick, strength } from './world/quake.js?v=561';
 import { canHear, ideasFor, voiceStatus, voiceText, voiceThought, whisper, whisperSystem } from './world/whisper.js?v=561';
+import { calmOf, madOf } from './world/mad.js';
 import { drawWhispers } from './render/whisper.js?v=561';
 import { plagueSystem, sicken, pestProof } from './world/plague.js';
 import { deadAt, revive } from './world/revive.js';
@@ -1417,8 +1418,10 @@ const LIFE = {
 // El ánimo y el cuerpo (estrés, heridas, enfermedades, vejez): igual para todos los animales (ai/vitality.js).
 // Los estados de un ser vivo, en etiquetas debajo del nombre: la salud, el ánimo y si duerme (igual para gente, animales y bichos; en el mapa
 // no se dibuja nada sobre la cabeza). Un estado nuevo se suma acá: tag(texto, color, stateURL(dibujo)). Si no le pasa nada, dice que está tranquilo.
-function stateTags(e, ga, { cold = null, heat = null, asleep = false, venom = 0, rad = false, felt = null, salt = 0 } = {}) {
+function stateTags(e, ga, { cold = null, heat = null, asleep = false, venom = 0, rad = false, felt = null, salt = 0, soul = null } = {}) {
   const tick = clock.tick, get = c => e != null ? world.get(e, c) : null, sick = get('Sick'), mood = get('Mood'), g = get('Grief'), v = e != null ? vitalOf(world, e) : null, stress = mood?.stress ?? v?.stress ?? 0, out = [];
+  soul ??= get('Brain');
+  if (madOf(soul, tick)) out.push(tag('Fuera de sí', 'red', stateURL('furia'))); else if (calmOf(soul, tick)) out.push(tag('En paz', 'green', cardIcon('calm')));
   if (sick) out.push(tag(`${ga('Enfermo', 'Enferma')}: ${sickLabel(sick)}${sick.treatedUntil > tick ? ' · tratado' : ''}`, 'red', stateURL(statesOf(sick, null, tick)[0])));
   if (v?.ill) out.push(tag(`${ga('Enfermo', 'Enferma')}: ${illName(v.ill)}`, 'red', stateURL(v.ill.k)));
   if (e != null && luckOf(world, e)) out.push(luckOf(world, e) > 0 ? tag(ga('Bendecido', 'Bendecida'), 'gold', stateURL('suerte')) : tag(ga('Maldito', 'Maldita'), 'red', stateURL('malasuerte')));
@@ -1683,7 +1686,10 @@ function sayTo(o, k, at = null) {
   if (!clock.speed) toast('Te escuchó, pero con el juego en pausa no puede pensarlo');
   showPanel();
 }
-function answered({ o, yes, why }) { toast(yes ? `${whoIs(o)} te hizo caso` : `${whoIs(o)} no te hizo caso: ${why}`, 3500); }
+function answered({ o, yes, why, cured }) {
+  if (cured) { feats.did('envos'); lookFeats(); }
+  toast(yes ? `${whoIs(o)} te hizo caso` : `${whoIs(o)} no te hizo caso: ${why}`, 3500);
+}
 function whisperAt(sx, sy, touch) {
   if (grid.arena) { toast('En plena pelea nadie escucha voces'); return; }
   if (calling && canHear(world, calling)) {
@@ -2778,7 +2784,7 @@ function thingCard(t) {
         ${o.k === 'krill' ? rows('info', 'Un enjambre de krill son miles de bichitos iguales. Cada uno de estos representa a muchos, que nacen, comen y mueren juntos. Cuando una ballena o una sardina come, le saca unos cuantos.') : ''}`) : null,
       desc ? sec('es', 'Qué es', firstLine(c.body), points(c.body)) : null,
     ];
-    c.tags = [...stateTags(hasBody(o) || o.luck || o.reborn ? o.e : null, ga, { cold: coldBlooded(o.k) && !(o.k === 'turtle' && o.young) ? o : null, heat: warmBlooded(o.k) ? o : null, asleep, rad: o.mut || o.scar > 0, felt }), c.tags].flat();
+    c.tags = [...stateTags(hasBody(o) || o.luck || o.reborn ? o.e : null, ga, { cold: coldBlooded(o.k) && !(o.k === 'turtle' && o.young) ? o : null, heat: warmBlooded(o.k) ? o : null, asleep, rad: o.mut || o.scar > 0, felt, soul: o }), c.tags].flat();
     c.body = null; c.top = voiceTop({ c: t.o, bug: t.k === 'bug' });
     return c;
   };

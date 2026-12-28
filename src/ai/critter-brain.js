@@ -12,6 +12,7 @@ import { smellFear } from './smell.js';
 import { dareOfC } from './dare.js';
 import { critterPlan, critterPlanChose } from './inner.js';
 import { vitalScoresC } from './vitality.js';
+import { calmOf, FED } from '../world/mad.js';
 
 const need = v => (1 - v) ** 2;                                          // 0 si está lleno, 1 si está vacío
 // Lo que puede querer una criatura, con su nombre para la ficha.
@@ -51,6 +52,7 @@ export function decide(c, tick, rng, o) {
   Object.assign(S, o.extra ?? {});
   for (const [k, v] of Object.entries(o.add ?? {})) S[k] = (S[k] ?? 0) + v;   // ganas que se suman a las suyas (la pata que oye piar de hambre a sus patitos)
   if (c.whisp?.k === 'rest' && c.whisp.yes && !c.whisp.done) { const k = o.can.includes('Rest') ? 'Rest' : 'Sleep'; S[k] = (S[k] ?? 0) + 0.9; }   // se lo susurraron y le hizo caso (world/whisper.js)
+  if (calmOf(c, tick)) { S.Spar = S.Steal = 0; if (hunger >= FED) S.Hunt = 0; else if (S.Hunt) S.Hunt *= 0.7; S.Social *= 1.6; }   // en paz: solo caza por hambre
   vitalScoresC(c, S);                                                      // enfermo, rengo, estresado o viejo: lo que le pide el cuerpo
   for (const k of Object.keys(S)) if (!o.can.includes(k) || !(S[k] > 0)) delete S[k];
   if (c.cd) for (const [k, until] of Object.entries(c.cd)) if (tick < until) delete S[k];

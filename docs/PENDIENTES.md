@@ -2,6 +2,26 @@
 
 Última revisión: 2026-12-28, con la v561 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
+## A medias: los susurros de locura y de paz (rama `claude/project-thread-z02ddi`, 28 dic)
+
+El dueño pidió un susurro de locura «que lo vuelva loco y empiece a atacar a todo», «y también lo contrario». **Está escrito y anda en la primera prueba, pero no está publicado.** La rama sale de la v561: para seguir, uní `main` como dice `AGENTS.md` y tomá el número que siga.
+
+**Qué hace.** «Enloquecé»: dura de 2 a 4 minutos a velocidad normal (lo elegimos nosotros), le pega unas veces a uno y va por otro, los suyos quedan para lo último y el modo sale de su carácter. A los chicos de la gente no los toca. Al pasársele queda agotado y confundido. «Quedate en paz»: un día (también lo elegimos nosotros) sin atacar a nadie, y el cazador solo caza con hambre (menos de 0,35 de comida); mejora el trato con los que tiene cerca y saca de la locura. Cada uno decide si hace caso.
+
+**Dónde está.** `src/world/mad.js` (el estado), `src/world/frenzy.js` (a quién ataca y el cuerpo de los chicos), `src/ai/jobs/frenzy-jobs.js` (los grandes y la gente), las ideas `mad` y `ease` en `src/world/whisper.js`, `peaceful` en `src/ai/utility.js`, `dreads` y `befriend` en `src/ai/temper.js`. También las etiquetas de la ficha y el logro `envos` con su medalla.
+
+**Lo único probado:** un ser de cada especie de la semilla 2026, obligado a hacer caso, durante 2600 pasos. No hubo errores de página. Casi todos atacan y después se les pasa.
+
+**Falta:**
+- Revisar lo que mostró esa prueba. La ballena, el erizo y el murciélago aceptaron y no atacaron a nadie. La mosca murió antes de contestar. Unos cuantos murieron estando fuera de sí (lobo, zorro, león, gorila, jaguar y otros): no se miró de qué. El erizo de mar, la almeja, el coral, el krill y la lombriz aparecen como locos sin moverse, porque la prueba les habló sin pasar por la ficha; `ideasFor` no debería ofrecerles «Enloquecé» y eso no se comprobó.
+- Probar a la gente: que se peguen sin matarse, que los vecinos sujeten al que está fuera de sí y que los guardias defiendan. La prueba no tenía aldeanos.
+- Probar «Quedate en paz», que no se corrió nunca: en cazadores, en aldeanos y en uno fuera de sí.
+- Guardar y abrir una partida en medio de cada susurro, y `herramientas/partidas-viejas.mjs`.
+- `herramientas/revisar.mjs`, varios días en 2026, 11 y 777, y mirar de cerca los golpes, la ficha en computadora y celular y la medalla.
+- Sumar `mad` y `ease` a `src/world/shapes.js` (`herramientas/formas.mjs`).
+- Traducir los textos nuevos (`herramientas/idiomas.mjs --faltan en`, `pt` y `zh`).
+- El registro: `README.md`, `docs/REGLAS.md`, `docs/ARQUITECTURA.md` y sacar esta sección.
+
 ## Pedidos del dueño sin hacer
 
 **Empezá por acá, en este orden** (28 dic 2026, con la v536 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
