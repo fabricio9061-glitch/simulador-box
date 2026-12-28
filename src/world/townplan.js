@@ -7,9 +7,10 @@ import { B } from './biomes.js';
 import { BUILD, bigKind } from './build.js';
 import { FARM, fieldOwner } from './farm.js';
 import { shunned } from './shunned.js';
+import { onDig } from './on-den.js';
 import { dangerAt } from './danger.js';
 import { canPlow, onCave, onRock } from './ground.js';
-import { dirty } from './clearing.js?v=511';
+import { dirty } from './clearing.js?v=512';
 
 const EFFORT = { [B.beach]: 1.2, [B.savanna]: 1, [B.meadow]: 1, [B.forest]: 1.2, [B.hills]: 1.25, [B.cherry]: 1.1, [B.jungle]: 1.6, [B.frost]: 1.5, [B.desert]: 1.5, [B.waste]: 6 };   // lo que cuesta andar y vivir ahí
 export const solidLand = (grid, x, y) => grid.terrainPassable(x, y) && !onRock(grid, x, y);
@@ -228,7 +229,7 @@ function route(grid, village, from, steps, houses, going) {
   const cost = (x, y) => {
     if (!solidLand(grid, x, y) || onCave(grid, x, y, 1)) return Infinity;
     const i = y * W + x;
-    if (grid.blocked[i] || bigKind(grid.plan[i]) || grid.plan[i] === BUILD.FENCE || !(crossable(grid, i) || going.has(i))) return Infinity;
+    if (onDig(grid, i) || grid.blocked[i] || bigKind(grid.plan[i]) || grid.plan[i] === BUILD.FENCE || !(crossable(grid, i) || going.has(i))) return Infinity;
     if (T.has(i)) return 0.3;
     return 1 + (houses.has(i) ? 6 : 0) + (grid.farm[i] ? 5 : 0) + (grid.plan[i] ? 3 : 0) + (grid.tree[i] ? 0.6 : 0) + (grid.bush[i] ? 0.6 : 0) + (grid.ore?.[i] ? 4 : 0) - (grid.road[i] ? 0.25 : 0);
   };
@@ -264,7 +265,7 @@ export function streetSystem(w, grid, village, tick) {
     if (!s) return;
     village.streets = [s[1] * W + s[0]]; markStreet(grid, village.streets[0]); (grid.streetsOf ??= new Set()).add(vid);
   }
-  village.streets = village.streets.filter(i => { const ok = !grid.blocked[i] && solidLand(grid, i % W, (i / W) | 0) && crossable(grid, i); if (!ok && grid.street) grid.street[i] = 1; return ok; });
+  village.streets = village.streets.filter(i => { const ok = !onDig(grid, i) && !grid.blocked[i] && solidLand(grid, i % W, (i / W) | 0) && crossable(grid, i); if (!ok && grid.street) grid.street[i] = 1; return ok; });
   if (!village.streets.length) { village.streets = null; return; }
   const steps = new Map(), q = [village.streets[0]], all = new Set(village.streets), going = new Set(village.oldWall ?? []);
   steps.set(q[0], 0);
@@ -328,8 +329,11 @@ export function claimLand(grid, villages, radius) {
   for (const m of grid.coalMines ?? []) if (m.prog >= 1 && !m.closed) make(m.y * W + m.x, m.v, 3);
   const doing = new Set(villages.flatMap(v => (v.grabs ?? []).flatMap(g => g.tiles ?? [])));   // un campo a medio arar en tierra ajena todavía no da nada
   for (const i of grid.farmList) if (grid.farm[i] > 1 && grid.maker?.[i] && !doing.has(i)) make(i, grid.maker[i] - 1, MADE_LAND);
-  for (const v of villages) for (const i of v.orchard ?? []) if (grid.tree[i]) make(i, v.id ?? 0, 1);
   if (grid.maker) for (let i = 0; i < n; i++) if (grid.maker[i] && !grid.farm[i] && (grid.built[i] || grid.road?.[i] > 1)) make(i, grid.maker[i] - 1, MADE_LAND);
+  // Un frutal plantado corre la frontera si toca la tierra del pueblo, o la de otro frutal que la toca. Solo en medio del campo no da nada: quedaba un círculo suelto alrededor de una palmera.
+  let grove = villages.flatMap(v => (v.orchard ?? []).filter(i => grid.tree[i]).map(i => [i, v.id ?? 0]));
+  const touches = ([i, id]) => { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (grid.inside(i % W + dx, ((i / W) | 0) + dy) && terr[i + dy * W + dx] === id) return true; return false; };
+  for (let more = true; more;) { more = false; grove = grove.filter(t => { if (!touches(t)) return true; make(t[0], t[1], 1); more = true; return false; }); }
   grid.madeAt = made;
   for (const p of grid.pens ?? []) {                                         // un corral cerrado es del pueblo que tiene más cerca: queda entero adentro, con el camino para llegar (v382)
     const x = p.gate % W, y = (p.gate / W) | 0, far = v => Math.hypot(v.center[0] - x, v.center[1] - y), v = ids.get((grid.maker?.[p.gate] ?? 0) - 1) ?? villages.filter(o => o.center && far(o) < 40).sort((a, b) => far(a) - far(b))[0];
