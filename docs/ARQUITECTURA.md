@@ -332,6 +332,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un animal. Para medir, `herramientas/medir-fauna.mjs` (6 días en una sola isla, ver REGLAS; unos 4 minutos).
 
 - **Con cuántos empieza cada especie (`world/start-count.js`, v564):** `startPairs` para los que se reparten por la isla y `startFew` para los que viven en un lugar o en familia. Solo cuentan al crear el mundo. Las presas chicas no se achican con la isla: con 5 parejas de ratones y 3 de conejos en una chica casi no quedaba ninguno al día 16.
+- **El pasto de al lado antes que la fruta lejana (`farFruit`, `ai/utility.js`, v576):** los chicos que pastan (`scale` hasta 0,5) pierden las ganas de la fruta según lo lejos que está y el hambre que tienen, si hay buen pasto a tres casillas. `b.fruitless`: llegó y ya no quedaba, por un rato no vuelve a salir a buscarla. Sin eso, en una isla chica se morían de hambre caminando.
 - `condNeeded` (`data/species.js`): con qué estado físico promedio entra en celo la hembra. Jabalina y cerda también lo tienen. `offFed` (ratón): puede criar fuera de época si viene comiendo muy bien.
 - `trail`: hasta dónde rastrea a una pareja por el olor (`mateNear` en `ai/senses.js`), aunque no la vea.
 - `o.cond` (topo, `world/star-mole.js`): promedio de dos días de panza; decide si cría y cuántos.
