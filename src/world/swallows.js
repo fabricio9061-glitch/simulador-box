@@ -5,7 +5,7 @@
 // hojas y el pasto, o los que flotan en el agua. Se mojan, y vuelven al nido a secarse. Una vez por año, si comieron bien, nacen de 2 a 4 pichones que asoman el pico pidiendo comida y los padres
 // les llevan bichos; a los dos días ya vuelan. (En partidas viejas pueden quedar algunas de viaje: vuelven las que aguantaron el
 // viaje (más los pichones de ese año): no aparecen de la nada.
-import { PD, YEAR } from '../core/calendar.js?v=532';
+import { PD, YEAR } from '../core/calendar.js?v=537';
 import { mapArea } from './area.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';

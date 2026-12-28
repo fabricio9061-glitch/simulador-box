@@ -6,7 +6,7 @@ import { sickAround } from '../../world/plague.js';
 
 const FAR = 6;
 // Un lugar cerca, lejos de todos los enfermos que ve.
-export function clearSpot(ctx, e, from, r = 9) {
+export function clearSpot(ctx, e, from, r = 9, gates = true) {
   const { w, grid } = ctx, p = w.get(e, 'Position'), [x, y] = tileOf(p); let best = null, bs = -Infinity;
   for (let k = 0; k < 24; k++) {
     const a = k / 24 * 6.283, d = r - (k % 3) * 2, tx = Math.floor(x + Math.cos(a) * d), ty = Math.floor(y + Math.sin(a) * d);
@@ -15,7 +15,7 @@ export function clearSpot(ctx, e, from, r = 9) {
     if (s > bs) { bs = s; best = [tx, ty]; }
   }
   if (!best) return null;
-  return findPath(grid, x, y, best[0], best[1], { gates: true, maxNodes: 2500 });
+  return findPath(grid, x, y, best[0], best[1], { gates, maxNodes: 2500 });
 }
 export const PLAGUE_JOBS = {
   ShunSick: {

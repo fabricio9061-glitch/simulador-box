@@ -8,18 +8,18 @@ import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { practice, pace, skill } from '../../world/skills.js';
 import { hasSpear } from '../../world/hunting.js';
-import { hasTackle, castNet } from '../../world/bow.js?v=532';
-import { toss, tossLands, pickUp } from '../../world/spear.js?v=532';
+import { hasTackle, castNet } from '../../world/bow.js?v=537';
+import { toss, tossLands, pickUp } from '../../world/spear.js?v=537';
 import { seaSpot, takeFish } from '../../world/fishing.js';
 import { nameOf } from '../../world/family.js';
 import { die } from '../../world/critter-mind.js';
 import { lakeAt } from '../../world/lakes.js';
-import { REACH as LINE, willFish, catchPlan, noBite } from '../fisher-mind.js?v=532';
+import { REACH as LINE, willFish, catchPlan, noBite } from '../fisher-mind.js?v=537';
 import { isleAt } from '../../world/ice-isle.js';
 import { seaAt } from '../../world/cold-shore.js';
 import { sealScare, sealAshore, isPup } from '../../world/seals.js';
-import { iceTown, knows, storeOf, igloosOf, sealsToSpare } from '../../world/ice-folk.js?v=532';
-import { boatOf, seaworthy, settle, farShore, route, umiakDone, FRAME, PARTS } from '../../world/umiak.js?v=532';
+import { iceTown, knows, storeOf, igloosOf, sealsToSpare } from '../../world/ice-folk.js?v=537';
+import { boatOf, seaworthy, settle, farShore, route, umiakDone, FRAME, PARTS } from '../../world/umiak.js?v=537';
 
 const floatText = (x, y, text, color) => fxText(x, y, text, color, 'people');
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
@@ -39,7 +39,7 @@ function wetSeal(grid, p, r) {                                           // una 
 function goals(ctx, e, bt) {
   const { w, grid, village: v, tick } = ctx, store = storeOf(w, v), people = ctx.villagers ?? 4, food = countOf(store, 'fish') + countOf(store, 'meat') + countOf(store, 'berries'), at = { x: bt.home[0], y: bt.home[1] }, G = {};
   if (hasTackle(w, e) && food < people * 5 && total(w.get(e, 'Inventory')) < 3) G.fish = food < people * 2 ? 0.68 : 0.54;   // mar adentro se saca más que desde el borde: el que está libre a la mañana sale, y los otros pescan en la orilla
-  if (hasSpear(w, e) && (countOf(store, 'blubber') < igloosOf(w, v).length * 4 || food < people * 3) && wetSeal(grid, at, 22)) G.seal = countOf(store, 'blubber') < 2 ? 0.6 : 0.5;
+  if (hasSpear(w, e) && (countOf(store, 'blubber') < igloosOf(w, v).length * 4 || food < people * (sealsToSpare(grid)?.plenty ? 3 : 1.5)) && wetSeal(grid, at, 22)) G.seal = countOf(store, 'blubber') < 2 ? 0.6 : 0.5;
   if (ctx.clock.hour < 10 && tick >= (v.shoreAt ?? 0) && total(w.get(e, 'Inventory')) < 3) G.shore = countOf(store, 'wood') < 6 || !countOf(store, 'stone') || food < people * 2 ? 0.72 : 0.3;   // allá hay leña, piedra y bayas
   return Object.entries(G).sort((a, b) => b[1] - a[1])[0] ?? null;
 }
@@ -62,6 +62,7 @@ export function boatScores(ctx, e, S) {                                  // desd
   const bt = w.get(b, 'Boat'), br = w.get(e, 'Brain'), job = br.job?.type, cd = br.cooldown ?? {}, can = k => job === k || (tick >= (cd[k] ?? 0) && tick >= (cd['no' + k] ?? 0)), n = w.get(e, 'Needs');
   if (!seaworthy(bt)) { if (can('SkinBoat') && n.hunger > 0.35 && (job === 'SkinBoat' || nextPart(bt, storeOf(w, v)))) S.SkinBoat = 0.47; return; }
   if (job === 'Umiak') { S.Umiak = 0.7; return; }
+  if ((w.get(e, 'Pregnancy')?.dueAt ?? Infinity) - tick < TPD) return;   // le falta poco para parir: se queda en tierra
   if (!bt.ashore || bt.at || bt.crew != null || !can('Umiak') || clock.hour < 6.5 || clock.hour > 14 || n.hunger < 0.4 || n.energy < 0.45 || (n.warm ?? 1) < 0.2 || ctx.storm) return;   // se sale temprano, con la panza llena y con todo el día por delante
   const g = goals(ctx, e, bt); if (g) S.Umiak = g[1] * (0.85 + skill(w, e, 'fish') * 0.3);
 }

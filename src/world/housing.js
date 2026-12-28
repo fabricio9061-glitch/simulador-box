@@ -6,11 +6,8 @@ import { canSettle } from './ground.js';
 import { chooseSite } from './townplan.js';
 import { lifeStage } from '../entities/spawn.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { landSite, startGrab } from './encroach.js?v=532';
-import { makeBarracks } from './military.js';
-import { makeWorkshop } from './workshops.js?v=532';
-import { makeDock } from './fishing.js';
-import { makeApiary, makePlaza, makeTavern } from './commons.js';
+import { landSite, startGrab } from './encroach.js?v=537';
+import { raiseWorks } from './raise-works.js?v=537';
 
 // Viviendas: cuando faltan camas, la aldea traza el plano de una choza nueva y los aldeanos la levantan.
 export const BEDS_PER_HUT = 2;
@@ -87,16 +84,18 @@ export function rehome(w, village) {
   const huts = village.huts.filter(h => w.has(h, 'Structure'));
   village.huts = huts;
   const roomy = () => huts.find(h => { const s = w.get(h, 'Structure'); return adultsIn(w, s) < s.beds; });
-  for (const h of huts) { const s = w.get(h, 'Structure'); s.owners = s.owners.filter(o => w.has(o, 'Home')); }
+  const id = village.id ?? 0, ours = e => (w.get(e, 'Home').village ?? 0) === id;   // solo la gente de este pueblo: w puede ser el mundo entero
+  for (const h of huts) { const s = w.get(h, 'Structure'); s.owners = s.owners.filter(o => w.has(o, 'Home') && ours(o)); }
   const homeless = [];
   for (const e of w.query('Home')) {
+    if (!ours(e)) continue;
     const home = w.get(e, 'Home'), mom = w.get(e, 'Family')?.mother;
     if (!isAdult(w, e)) {                                            // el niño sigue a su madre
       const mh = mom != null && w.has(mom, 'Home') ? w.get(mom, 'Home').hut : home.hut;
       if (mh !== home.hut && mh != null && w.has(mh, 'Structure')) setHut(w, e, mh);
       continue;
     }
-    if (home.hut == null || !w.has(home.hut, 'Structure')) { home.hut = null; homeless.push(e); }
+    if (home.hut == null || !w.has(home.hut, 'Structure') || !w.get(home.hut, 'Structure').owners.includes(e)) { home.hut = null; homeless.push(e); }   // o su casa era de otro pueblo (partidas de antes de la v534)
   }
   for (const h of huts) {
     const s = w.get(h, 'Structure');
@@ -159,25 +158,7 @@ function settleDown(grid, v, people, beds, tick) {
 
 export function housingSystem(w, grid, village, tick) {
   if (!village) return;
-  if (grid.newHuts?.some(k => grid.planOwner[k] === (village.id ?? 0))) {                                    // chozas terminadas: pasan a ser edificios de la aldea
-    const mine = grid.newHuts.filter(k => grid.planOwner[k] === (village.id ?? 0));   // cada aldea toma solo sus obras
-    grid.newHuts = grid.newHuts.filter(k => !mine.includes(k));
-    for (const k of mine) {
-      const kind = grid.built[k];
-      if (!bigKind(kind)) continue;
-      grid.built[k] = 0; grid.buildVersion++;
-      const x = k % grid.w, y = (k / grid.w) | 0;
-      if (kind === BUILD.HUT) makeHut(w, grid, village, x, y);
-      else if (kind === BUILD.BARRACKS) makeBarracks(w, grid, village, x, y);
-      else if (kind === BUILD.DOCK) makeDock(w, grid, village, x, y);
-      else if (kind === BUILD.APIARY) makeApiary(w, grid, village, x, y);
-      else if (kind === BUILD.PLAZA) makePlaza(w, grid, village, x, y);
-      else if (kind === BUILD.TAVERN) makeTavern(w, grid, village, x, y);
-      else makeWorkshop(w, grid, village, x, y, kind);
-      if (village.whys?.[k]) { for (const e of w.query('Structure', 'Position')) { const p = w.get(e, 'Position'); if (Math.floor(p.x) === x && Math.floor(p.y) === y) w.get(e, 'Structure').why = village.whys[k]; } delete village.whys[k]; }
-    }
-    rehome(w, village);
-  }
+  raiseWorks(w, grid, village);                                      // chozas y talleres terminados: pasan a ser edificios de la aldea
   if (tick % 300) return;
   planUpgrade(w, grid, village, tick);
   rehome(w, village);

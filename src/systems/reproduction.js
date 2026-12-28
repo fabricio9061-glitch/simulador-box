@@ -4,11 +4,11 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { spawnAnimal, lifeStage } from '../entities/spawn.js';
 import { inherit } from './genetics.js';
 import { breedBlock, stressedMother } from '../ai/vitality.js';
-import { radGenes, lost, sterile } from '../world/mutants.js?v=532';
+import { radGenes, lost, sterile } from '../world/mutants.js?v=537';
 import { teachYoung } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
 import { KIND as WARREN, residents, burrowOf } from '../world/warren.js';
-import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=532';
+import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=537';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, firstBreeder, underVixen } from '../ai/territory.js';
 import { offspring } from '../data/cerdoli.js';
 
@@ -180,6 +180,7 @@ function bear(w, mom, preg, sp, rng) {
   const g = w.get(mom, 'Genes');
   return radGenes(w.get(mom, 'Species').id, inherit(g, preg.father, sp, rng), g, preg.father, w.get(mom, 'Health'), w.get(preg.fatherId, 'Health'));
 }
+const atSea = (b, late) => b?.canoe != null || !!b?.job?.aboard || (b?.trip != null && late < TICKS_PER_DAY);   // (si no puede volver, nace en la costa de enfrente)
 // Partos: al cumplirse la gestación nacen las crías junto a la madre, con genes de ambos padres.
 export function reproductionSystem(ctx, stats) {
   const { w, rng, grid, tick } = ctx;
@@ -187,6 +188,7 @@ export function reproductionSystem(ctx, stats) {
     const preg = w.get(mom, 'Pregnancy');
     if (!w.has(mom, 'Health')) { w.remove(mom, 'Pregnancy'); continue; }        // murió preñada
     if (tick < preg.dueAt) continue;
+    if (w.has(mom, 'Person') && atSea(w.get(mom, 'Brain'), tick - preg.dueAt)) continue;       // en un bote, o del otro lado del mar: aguanta hasta bajar en su casa (el bebé nacía en el agua)
     const id = w.get(mom, 'Species').id, sp = SPECIES[id], p = w.get(mom, 'Position');
     const nest = w.get(mom, 'Brain')?.farrow;                               // la chancha y la jabalina paren en su nido: si las agarró lejos, llegan
     if (nest && Math.hypot(nest.x + 0.5 - p.x, nest.y + 0.5 - p.y) > 2.2) {

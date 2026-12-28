@@ -1,12 +1,12 @@
 // Las telas de araña y lo que hay en ellas: la dueña, el macho que la corteja, las crías amontonadas, la bolsa de huevos y las presas
 // envueltas (world/spiders.js). Van en el orden de quienes caminan, para que el que pasa adelante las tape. La araña que anda por el suelo o
 // vuela con su hilo la dibuja insects.js, con spiderBody. La tela está a 32 píxeles por casilla, como los demás insectos.
-import { hourOf } from '../core/calendar.js?v=532';
-import { owns } from './pointed.js?v=532';
-import { TILE } from './terrain-render.js?v=532';
+import { hourOf } from '../core/calendar.js?v=537';
+import { owns } from './pointed.js?v=537';
+import { TILE } from './terrain-render.js?v=537';
 import { outlined } from './sprites.js';
 import { hash } from '../core/rng.js';
-import { spiderFrame, sacFrame, packetFrame } from './bug-frames.js?v=532';
+import { spiderFrame, sacFrame, packetFrame } from './bug-frames.js?v=537';
 import { bulk } from '../world/spiders.js';
 
 const PICK = '#f2c94c', P = 32;

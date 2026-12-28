@@ -13,6 +13,7 @@
 // · Frío y calor: al mediodía de un día de calor todos buscan sombra; los lobos, los zorros y los osos jadean con la boca abierta;
 //   el jabalí y el chancho, que no transpiran, se revuelcan en el barro de la orilla (y el barro además les saca los
 //   bichos). En la tierra nevada los de manada duermen apiñados (gastan menos) y el que queda solo con la nieve tiembla.
+import { luckOf, times } from '../world/luck.js';
 import { dislike } from '../world/habitat.js';
 import { hotNow } from '../world/climate.js';
 import { HARDY, coldFor } from '../world/frost.js';
@@ -25,8 +26,8 @@ import { mindOf, strength } from './mind.js';
 import { senescence, vitalOf } from './vitality.js';
 import { ethologyText } from './ethology.js';
 import { meerkatText } from './meerkats.js';
-import { lionText } from './lions.js?v=532';
-import { gorillaText } from './gorillas.js?v=532';
+import { lionText } from './lions.js?v=537';
+import { gorillaText } from './gorillas.js?v=537';
 import { foreign, prideOf } from './pride.js';
 import { encounter, view, standing, metRecently, winsText } from './rank.js';
 import { kindred } from '../data/cerdoli.js';
@@ -215,7 +216,7 @@ export function kin(w, a, b) {
 export function quality(w, m, tick) {
   const g = w.get(m, 'Genes'), h = w.get(m, 'Health'), v = vitalOf(w, m), b = w.get(m, 'Brain');
   return (g?.size ?? 1) * (0.5 + 0.5 * h.hp / h.max) * (1 - 0.6 * (v?.ill?.sev ?? 0)) * (1 - 0.5 * (v?.injury?.sev ?? 0)) * (1 - 0.4 * senescence(w, m))
-    * (b?.rutWonAt != null && tick - b.rutWonAt < 3 * TICKS_PER_DAY ? 1.3 : 1);
+    * times(luckOf(w, m), 1.2, 0.8) * (b?.rutWonAt != null && tick - b.rutWonAt < 3 * TICKS_PER_DAY ? 1.3 : 1);
 }
 // ¿Lo acepta ella? Devuelve null si sí, o el porqué si no.
 export function refuses(w, f, m, tick) {

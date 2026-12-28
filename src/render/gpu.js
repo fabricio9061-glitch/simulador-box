@@ -76,6 +76,8 @@ const N = 20, CAP = 8192, SIDE = 2048, LAYERS = 2, ROWS = 256, IDLE = 600;   // 
 // directo a la placa, sin volver a leer el lienzo: el lienzo entero (gpuPx) o los pedazos que cambiaron (gpuBits: así, retocar
 // una casilla del terreno no obliga a copiar el mapa). Un dibujo grande que cambia seguido (water.js) puede dejar además gpuRaw: los mismos
 // puntos con el color ya multiplicado por su transparencia, que la placa copia sin tener que convertirlos.
+// gpuTwo: cada vez que cambia, muestra otro pedazo del mundo (el agua sigue a la cámara). Lleva dos texturas que se turnan: mientras se arma el dibujo
+// que viene, el último se sigue mostrando (relay.js) y tiene anotado qué pedazo de la suya va en cada lugar. Con una sola, la espuma se corría de la orilla.
 const PAINT = ['drawImage', 'fillRect', 'clearRect', 'strokeRect', 'fill', 'stroke', 'fillText', 'strokeText'];
 let spying = false;
 function spy() {
@@ -326,12 +328,12 @@ export class GpuPainter {
   }
   #entry(cv, big = false) {
     const gl = this.#gl, w = cv.width, h = cv.height, v = cv.gpuV | 0;
-    let e = cv.gpuAt;
+    let e = cv.gpuAt, twin = null;
     if (e && e.gen === this.#gen && e.w === w && e.h === h && (e.tex || !big)) {
       if (e.v === v) { e.used = this.#frame; return e; }
       if (e.used === this.#frame) {                                      // ya se usó en este cuadro con el dibujo anterior
         if (e.tex) this.#flush(); else e = null;                         // (en el atlas toma otro lugar)
-      }
+      } else if (cv.gpuTwo && e.tex) { const o = e.twin; if (o?.gen === this.#gen) { o.twin = e; e = cv.gpuAt = o; } else { twin = e; e = null; } }   // la otra: esta puede estar en el dibujo que se ve
     } else e = null;
     const bits = e?.tex ? cv.gpuBits : null;                              // una textura nueva se copia entera
     if (!e) {
@@ -344,8 +346,8 @@ export class GpuPainter {
         const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex);
         gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(Math.max(w, h))) + 1, gl.RGBA8, w, h);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        if (cv.gpuAt?.tex) { this.#trash.push(cv.gpuAt.tex); this.#texs.delete(cv.gpuAt); }   // (puede estar en el dibujo que se sigue mostrando)
-        e = { w, h, tex, x: 0, y: 0, layer: 0, mip: -1 }; this.#texs.add(e);
+        if (!twin) for (const t of [cv.gpuAt, cv.gpuAt?.twin]) if (t?.tex && this.#texs.delete(t)) this.#trash.push(t.tex);   // (puede estar en el dibujo que se sigue mostrando)
+        e = { w, h, tex, x: 0, y: 0, layer: 0, mip: -1, twin }; this.#texs.add(e);
       }
       e.gen = this.#gen; cv.gpuAt = e;
     }
