@@ -405,6 +405,13 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - **Trampa:** el que va en un bote está parado en una casilla de mar. Lo que ataque a los que nadan tiene que descartarlo (`onBoard` en `critters.js`): los tiburones se los comían. Y lo que aparezca al lado de alguien, también: un bebé nacía en el agua, su madre seguía viaje y él se moría de sed. Ahora el parto espera a que ella baje en su casa (`atSea`, `reproduction.js`; en la costa de enfrente, hasta un día), y a la que le falta menos de un día para parir no sale a remar.
 - **Trampa:** del otro lado, si la leña siempre vale más que la piedra, nunca traen piedra y el viaje queda como urgente para siempre.
 
+### El tiburón y los botes (`world/shark-boat.js`, v541)
+
+- **El tiburón** (`o.s = 'boat'`, `o.bt`): `tempted` lo llama `sharkStep` cuando no encontró nada mejor que cazar, y `sharkBoat` lo lleva (`come`, `ring`, `ram`). `STARVING` es cuánta hambre hace falta; `SEES` y `SMELLS`, desde dónde nota el bote. `o.boatNo` es hasta cuándo no le interesan. `grid.eth.tiburonBote` y `tiburonChoca` cuentan los intentos y los golpes.
+- **El que rema:** no hay un trabajo aparte. El tiburón escribe en el bote (`bt.shark`: dónde está; `bt.hit`: qué pasó; `bt.torn`: cuero roto) y el trabajo de ese bote llama a `riding` en cada paso, que le contesta `fight`, `home` u `over`. **Un trabajo nuevo que saque gente en balsa, bote de pesca o de cuero tiene que llamar a `riding`:** si no, lo chocan y no hace nada. A los barcos grandes no se les arriman (`SMALL`).
+- **Trampa: el que cayó al agua no tiene tarea.** `Brain.over` dice que nada hacia su bote y se guarda con la partida; lo mueve `overboard`, no `flood.js`. Mientras lo tenga, `systems/ai.js` no le da trabajo y `rescueStranded` no lo saca a la orilla. Lo que mueva o mande gente tiene que mirarlo, igual que `Brain.canoe`.
+- La gente que nada se dibuja hundida hasta el pecho (`swims`, `render/entity-render.js`), se haya caído de un bote o la haya agarrado el agua.
+
 ### Nutrias (`data/otters.js`, `ai/otters.js`, `world/otter-swim.js`, v397)
 
 - Un animal grande que entra al agua porque quiere lleva `Mover.stroke` (así `flood.js` no lo arrastra a la orilla) y un cuerpo de nado en `Brain.sw`, que es lo que mueve `steer.js`. `dipIn`, `paddle`, `along`, `cross` y `dipOut` sirven para cualquier otro que haya que hacer nadar. Con `Brain.sw` no lo agarran desde tierra (`senses.js`).

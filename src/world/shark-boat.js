@@ -17,7 +17,8 @@ import { feel } from './feelings.js';
 import { nameOf } from './family.js';
 
 const SMALL = new Set(['umiak', 'raft', 'boat']);                         // a los barcos grandes no se les arrima
-export const STARVING = 0.35;                                            // mucha hambre, como para buscar tortugas y ballenitas (critters.js)
+export const STARVING = 0.5;                                             // muerto de hambre: el que ya sigue a los cardúmenes por todo el mar (critters.js). Con 0,12 no llegaba nunca ninguno
+const SEES = 9, SMELLS = 15;                                             // a cuántas casillas nota el bote; la sangre de una foca o el pescado, desde más lejos
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const count = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };
 const day = tick => Math.floor(tick / TPD) + 1;
@@ -32,10 +33,10 @@ const towing = (w, e) => { const o = w.get(e, 'Brain')?.job?.body; return o != n
 export function tempted(w, grid, rng, o, tick, seaWet) {
   if (!w || o.young || (o.vf ?? 1) >= STARVING || tick < (o.boatNo ?? 0)) return false;
   for (const b of w.query('Boat', 'Position')) {
-    if (!SMALL.has(w.get(b, 'Boat').kind)) continue; const q = w.get(b, 'Position'); if (gap(q, o) > 8 || !seaWet(grid, q.x, q.y)) continue;
+    if (!SMALL.has(w.get(b, 'Boat').kind)) continue; const q = w.get(b, 'Position'), d = gap(q, o); if (d > SMELLS || !seaWet(grid, q.x, q.y)) continue;
     const e = crewOf(w, b); if (e == null) continue;
-    const blood = towing(w, e) != null || (w.get(e, 'Inventory')?.items.fish ?? 0) > 0;
-    if (rng() > (blood ? 0.5 : 0.25) * (0.5 + mindOfC(o).bold)) { o.boatNo = tick + TPD * 0.5; return false; }
+    const blood = towing(w, e) != null || (w.get(e, 'Inventory')?.items.fish ?? 0) > 0; if (d > SEES && !blood) continue;
+    if (rng() > (blood ? 0.8 : 0.5) * (0.5 + mindOfC(o).bold)) { o.boatNo = tick + TPD * 0.5; return false; }
     count(grid, 'tiburonBote'); o.s = 'boat'; o.prey = null; o._fish = null; o.bt = { b, ph: 'come', t: 500, n: 0 }; return true;
   }
   return false;
