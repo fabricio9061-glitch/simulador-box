@@ -261,6 +261,10 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 - La manada está en la mente de cada uno: `Brain.eth.pride`. Los machos sueltos que andan juntos comparten `eth.band`. `foreign(w, a, b)` dice si son de manadas distintas; `herd.js`, `animal-life.js`, `spoils.js`, `smell.js` y `senses.js` lo usan para que un león ajeno no cuente como compañero.
 - `pride.js` no importa nada a propósito. `lions.js` y `herd.js` se importan entre sí: usalos solo adentro de funciones.
+- **Pelear y cazar** (`ai/lion-moves.js`, v502): la tarea anota `job.move` (el golpe que prepara, o cómo tiene a la presa), `job.next`, `job.hitAt` y `job.did`; `render/lion-acts.js` lo lee y arma la postura (`D.pose`), las manos (`D.reach`, que puede ser una función del cuerpo) y las orejas. En `clinch` los dos quedan con la misma hora en su tarea.
+- El que va prendido de otro lleva `Mover.on { e, dx, dy, until }`: `movementSystem` lo coloca al final, cuando la presa ya se movió, y por eso se dibuja parejo. No muevas `Position` desde la tarea: iría a saltos. A la presa la frenan `Mover.clung` y `Mover.drag`. Las dos marcas vencen solas en 2 o 3 ticks, así que no puede quedar nadie pegado.
+- `brain.hes.cower` es el que perdió: se queda aplastado y después sale corriendo. `brain.hold.roar`, el que ganó.
+- **Filmar una escena:** `node herramientas/filmar/filmar.mjs ESCENA.json CARPETA CUADROS ZOOM CADA` (la carpeta se borra). Con `clear` en la escena saca los árboles de alrededor.
 - `rush` y `sprint` (campos de la especie, los lee `Hunt`): a cuántas casillas recién corre, y cuántos ticks aguanta corriendo. `wean`: hasta qué parte de la infancia mama.
 - `params.lion` marca que la isla ya los tuvo. Sin esa marca, `lions()` (`main.js`) los trae al abrir una partida vieja con sabana.
 
@@ -343,7 +347,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - **Trampa: `iceScores` va antes de `planScores`**, para que valga la inercia; al revés, dejaban cada trabajo a los pocos pasos.
 - **Trampa: cuando un trabajo falla, `ai.js` pisa `cooldown[trabajo]` con 60 ticks.** Para esperar más, usar otra clave (`'no' + trabajo`).
 
-### El bote de cuero (`world/umiak.js`, `ai/jobs/ice-boat-jobs.js`, v502)
+### El bote de cuero (`world/umiak.js`, `ai/jobs/ice-boat-jobs.js`, v503)
 
 - Uno por pueblo. Es un `Boat` con `kind: 'umiak'`: `built` (0 a 7: cuatro palos y tres cueros), `land` y `home` (dónde se guarda y la casilla de agua al lado), `ashore` (subido al hielo) y `at` (esperando en la otra costa). No usa muelle: donde se cuentan barcos de pesca, preguntar `fishes(kind)` (`world/fishing.js`).
 - Trabajos `SkinBoat` (armarlo) y `Umiak` (los viajes: `fish`, `seal`, `shore`, `home`). `goals` elige para qué se sale según lo que falta en casa; `ashoreScores` decide qué hace el que ya bajó del otro lado, con los trabajos de siempre (`Chop`, `Mine`, `Forage`).

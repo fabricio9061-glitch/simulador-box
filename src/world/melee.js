@@ -64,10 +64,10 @@ function nudge(ctx, e, x, y, v) {
 export const facing = (w, e, x) => { const p = w.get(e, 'Position'), q = at(w, x); if (Math.abs(q.x - p.x) > 0.05) p.face = q.x > p.x ? 1 : -1; if (w.has(e, 'Person')) p.dir = 'side'; };
 
 // Se le arrima hasta tenerlo a mano. Devuelve 'there' (le llega), 'going' (va para ahí) o 'no' (no hay por dónde).
-// opts.arm: con qué pega · opts.maxNodes: cuánto busca el camino · opts.walk: sin correr.
+// opts.gap: cuánto más lejos se para · opts.arm: con qué pega · opts.maxNodes: cuánto busca el camino · opts.walk: sin correr.
 export function engage(ctx, e, x, job, opts = {}) {
   const { w, grid, tick } = ctx, p = w.get(e, 'Position'), q = at(w, x), qy = footY(w, x), m = w.get(e, 'Mover'), gates = m.gates ?? !!SPECIES[w.get(e, 'Species').id].opensGates;
-  const L = armReach(w, e, x, opts.arm), dx = p.x - q.x, dy = p.y - qy, d = Math.hypot(dx, dy);
+  const gap = opts.gap ?? 0, L = armReach(w, e, x, opts.arm) + gap, dx = p.x - q.x, dy = p.y - qy, d = Math.hypot(dx, dy);
   if (d < 2.6) {
     if (job.flank == null && Math.abs(dx) > 0.3 && crowded(e, x, Math.sign(dx), tick)) {      // de este lado ya hay otro: lo rodea
       const s = -Math.sign(dx), way = around(grid, p, q.x, qy, q.x + s * L, gates); if (way) { job.flank = tick + 45; m.path = way; m.run = true; rowFor(w, e, x, s, tick); return 'going'; }
@@ -80,10 +80,10 @@ export function engage(ctx, e, x, job, opts = {}) {
       if (d < L + 0.45) { m.path.length = 0; m.run = false; facing(w, e, x); return 'there'; }
     } else {
       job.side = side;
-      const row = rowFor(w, e, x, side, tick), tx = q.x + side * L, ty = free(grid, q.x + side * L, qy + row, gates) ? qy + row : qy, tight = (half(w, e) + half(w, x)) * (isE(x) && w.has(x, 'Person') ? 1.1 : 0.75);
+      const row = rowFor(w, e, x, side, tick), tx = q.x + side * L, ty = free(grid, q.x + side * L, qy + row, gates) ? qy + row : qy, tight = (half(w, e) + half(w, x)) * (isE(x) && w.has(x, 'Person') ? 1.1 : 0.75) + gap;
       if (dx * side > 0 && Math.abs(dx) <= L + 0.1 && Math.abs(dy) <= 0.6 && openWay(grid, p.x, p.y + FEET, q.x, qy + FEET)) {
         m.path.length = 0; m.run = false; m.vx = m.vy = 0; facing(w, e, x);
-        if (Math.abs(dx) < tight) nudge(ctx, e, tx, p.y, 0.03);            // si el otro se le vino encima, no retrocede salvo que se tapen
+        if (Math.abs(dx) < (gap ? L - 0.05 : tight)) nudge(ctx, e, tx, p.y, 0.03);            // si el otro se le vino encima, no retrocede salvo que se tapen
         return 'there';
       }
       if (tick >= (job.stepAt ?? 0) || !m.path.length) {
