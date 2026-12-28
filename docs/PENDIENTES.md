@@ -1,22 +1,20 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v498 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v499 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-**Empezá por acá, en este orden** (27 dic 2026, con la v474 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
+**Empezá por acá, en este orden** (28 dic 2026, con la v499 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
 
 **Antes de tocar nada, mirá las ramas `claude/` sin unir más recientes y los pull requests abiertos** (`git fetch origin` y `git branch -r --no-merged origin/main --sort=-committerdate`). Lo que dice «a medias» está ahí, no en `main`, y cada rama lleva sus notas en su propio `docs/PENDIENTES.md`. No lo empieces de cero. Si algo ya figura en el README, está publicado: borralo de acá.
 
-1. ~~Comida y hambre de todos los animales~~: **publicado (v478)**. Falta lo de «Comida de los animales y lombrices», más abajo.
-3. ~~Leones en la sabana~~: **publicados (v477)**. Falta lo de «Leones», en «Sin probar en aparatos de verdad».
-4. ~~Pulpos en la costa~~: **publicados (v475)**. Falta lo de «Pulpos», más abajo.
-5. **Equilibrio de especies**: primera parte **publicada (v491)** y segunda **(v498)**: conejos, gallinas, ranas y pulpos. **Falta** lo que quedó flojo, en la etapa 4 de «El tiempo del mundo», más abajo.
-6. ~~Historial del mundo~~ (etapa 5): **publicado (v484)**. Falta lo de «Historial», más abajo.
-7. **Optimización y rendimiento** (etapa 6): cuando el dueño pegue los resultados de Opciones → Gráficos → Medir el rendimiento (v490) o de `herramientas/prueba.html`, medidos en sus aparatos. Primera parte **publicada (v495)** con lo que midió el 28 dic (PC: 24 cuadros a x1 a media distancia; iPhone: 58). Segunda, en la **v499**. **Falta** que mida esa.
-8. ~~Los animales de tierra vuelven nadando de la isla de hielo~~: **publicado (v480)**. Falta lo de «Volver de la isla de hielo», más abajo.
-9. **Gente en la isla de hielo.** Primera parte **publicada (v496)**: iglús, lámparas de grasa, caza de focas, pesca desde el borde y troncos que trae el mar. **Falta el bote de cuero** (28 dic, el dueño lo pidió: "botes de cuero"): armazón de troncos del mar o huesos, forrado con cuero de foca (el umiak: thecanadianencyclopedia.ca/en/article/umiak), que hacen ellos mismos, sacan del agua y dejan en el borde sin muelle, y con el que pescan y van y vienen de la costa. Falta también lo de «Gente en la isla de hielo», más abajo.
-10. **Lo demás de este archivo.** Los errores sueltos que había anotados se arreglaron entre la v480 y la v486. Lo que queda son las preguntas para el dueño, lo que hay que ver en un celular de verdad, Steam y las partidas de varios años con pueblos grandes.
+1. **Rendimiento: 60 FPS como mínimo en todos los dispositivos** (28 dic). Nada a medias: la rama `claude/project-thread-cum7cs` ya está en `main` (v495 y v499). Con la v495 la PC del dueño da cerca de 50 cuadros a x1, 40 a x3 y 30 a x10 con shaders. **Falta** que mida la v499 y seguir según eso: «Cómo seguir», en «Optimizar para todos los aparatos», más abajo.
+2. **Equilibrio de especies, tercera parte**: a medias en la rama `claude/project-thread-2zwlmv`. Suricatas y ranas con hambre ya están cambiadas, sin medir. **Falta:** los zorros, que nada los frena, los conejos de la isla 11, y medir 26 días en 2026, 11 y 777. Los pasos están en el `docs/PENDIENTES.md` de la rama.
+3. **Gente en la isla de hielo: los botes de cuero**: a medias en la rama `claude/project-thread-fqftu8`. Los iglús, las lámparas y las focas ya están publicados (v496). El bote ya lo arman, cruza y pesca; **falta** sobre todo probarlo varios días y al guardar en medio del mar. El detalle está en el `docs/PENDIENTES.md` de la rama; lo que no se probó de la v496, más abajo.
+4. **Ordenar las etiquetas de «Qué come» y revisar la dieta de cada animal** (28 dic: "organiza mejor las tag y revisa bien que come cada animal"): a medias en la rama `claude/project-thread-nvq1bm`. Las etiquetas por grupo y las dietas corregidas ya están. **Falta** que el oso pesque y paste de verdad, medir, traducir y publicar. Toca las mismas especies que el punto 2: uní una y después medí la otra.
+5. **Opción para que la cámara siga sola al animal elegido** (28 dic: "Agrega una opción para seguir automáticamente con la camara al animal que apuntas"): casi lista en la rama `claude/project-thread-gg2lat` (pull request 534). Si el README ya la nombra, está publicada: borrá este punto.
+6. **Poses propias de los leones para pelear entre ellos y para cazar** (28 dic: "Los leones no tienen sprites de pelea entre ellos o casando a otros animales?"): en la rama `claude/project-thread-28ckls` están la investigación, el plan y una herramienta para filmarlos. Del juego todavía no se cambió nada.
+7. **Lo demás de este archivo, en orden.** Incluye lo que no se probó de lo ya publicado, las preguntas para el dueño, lo que hay que ver en un celular de verdad, Steam y las partidas de varios años con pueblos grandes.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
