@@ -260,11 +260,18 @@ function fruitScore(ctx, e, sp, n, smell) {
   if (n.hunger >= (at ? 0.95 : id === 'bear' ? 0.75 : id === 'wolf' || sp.diet === 'dig' ? 0.45 : 0.6) || !at && fruitFor(ctx, e) < 0) return 0;
   return v + (sp.diet !== 'dig' && preyNear(w, e, smell, tick) ? 0.12 : 0.25);                    // con una presa a la vista, primero la caza; si se le escapa, no se queda con hambre al lado de un frutal
 }
-// Los chicos caminan poco y afuera del pasto los cazan: con comida bajo las patas, no cruzan medio campo por una fruta.
+// Los chicos caminan poco y afuera del pasto los cazan: con comida al lado, no cruzan medio campo por una fruta. Cuanta más hambre, menos se arriesgan:
+// medido en una isla chica, el hambriento que iba atrás de las bayas gastaba más de lo que comía, con pasto de sobra alrededor.
+// Y si llegó y ya se las habían comido, por un rato come lo que tiene cerca (b.fruitless, lo anota EatBerries).
 function farFruit(ctx, e, sp) {
   if (sp.diet !== 'grass' || (sp.scale ?? 1) > 0.5) return 0;
-  const { w, grid } = ctx, i = fruitFor(ctx, e), p = w.get(e, 'Position'); if (i < 0 || (grid.grass[Math.floor(p.y) * grid.w + Math.floor(p.x)] ?? 0) < 0.25) return 0;
-  return Math.max(0, Math.hypot(i % grid.w + 0.5 - p.x, ((i / grid.w) | 0) + 0.5 - p.y) - 4) * 0.02;
+  const { w, grid, tick } = ctx, i = fruitFor(ctx, e), p = w.get(e, 'Position'); if (i < 0 || !grassBy(grid, Math.floor(p.x), Math.floor(p.y))) return 0;
+  const d = Math.hypot(i % grid.w + 0.5 - p.x, ((i / grid.w) | 0) + 0.5 - p.y) - 3; if (d <= 0) return 0;
+  return tick < (w.get(e, 'Brain').fruitless ?? 0) ? 1 : d * (0.02 + 0.03 * need(w.get(e, 'Needs').hunger));
+}
+function grassBy(grid, x, y) {                                           // ¿hay un buen bocado de pasto a tres pasos?
+  for (let b = Math.max(0, y - 3); b <= Math.min(grid.h - 1, y + 3); b++) for (let a = Math.max(0, x - 3); a <= Math.min(grid.w - 1, x + 3); a++) if (grid.grass[b * grid.w + a] > 0.3 && grid.passable(a, b)) return true;
+  return false;
 }
 function drinkScore(ctx, e, t) {
   const brain = ctx.w.get(e, 'Brain'), drinking = brain.job?.type === 'Drink';

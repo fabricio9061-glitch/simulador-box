@@ -362,7 +362,7 @@ export const JOBS = {
       const { grid, w, tick, rng } = ctx, n = w.get(e, 'Needs'), id = w.get(e, 'Species').id, bush = !!grid.bush[job.bush], F = bush || !grid.tree[job.bush] ? bushFood(grid, job.bush) : treeFood(grid, job.bush), at = closeIn(ctx, e, F, job);   // el hocico entre las ramas
       if (at === 'no') { noFruit(ctx, e, job.bush); return 'FAIL'; }
       if (at !== 'there') return 'RUNNING';
-      const f = pickings(grid, id, job.bush); if (!f) return 'DONE';
+      const f = pickings(grid, id, job.bush); if (!f) { if (!job.noted) w.get(e, 'Brain').fruitless = tick + 400; return 'DONE'; }   // caminó hasta acá y ya no quedaba nada
       const what = fruitName(f.item), big = id === 'elephant'; job.fruit = f.item; job.high = f.high && !!grid.tree[job.bush];
       job.label = job.high ? (big ? `Sacude el árbol y se come ${ART(what)}` : id === 'gorilla' ? `Baja la rama con la mano y come ${what}` : id === 'bear' ? `En dos patas, baja la rama y come ${what}` : `Estira el cuello y come ${what} de la rama`)
         : big ? `Junta ${what} con la trompa` : id === 'chicken' ? `Picotea ${what}` : f.from === 'fallen' ? `Come ${what} del suelo` : `Come ${what}`;
