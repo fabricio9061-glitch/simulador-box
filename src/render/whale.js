@@ -11,12 +11,13 @@
 //   oscuro (sin negro de dibujo).
 //   Nadando se la ve desde arriba (from-above.js), como a los peces y al tiburón; este dibujo de costado es el del salto, la
 //   asomada, la varada y el ícono. Para volver a verla siempre de costado: ABOVE en false (y sacar el caso de la ballena de bodyDist, en world/critters.js, que es dónde se la toca).
-import { owns } from './pointed.js?v=568';
-import { TILE } from './terrain-render.js?v=568';
+import { owns } from './pointed.js?v=569';
+import { TILE } from './terrain-render.js?v=569';
 import { planktonAt, seaOf, CELL } from '../world/plankton.js';
 import { hash } from '../core/rng.js';
-import { tuft } from './flesh.js?v=568';
-import { whaleAbove } from './from-above.js?v=568';
+import { tuft } from './flesh.js?v=569';
+import { whaleAbove } from './from-above.js?v=569';
+import { markOf, marked } from './marks.js?v=569';
 
 const ABOVE = true;
 
@@ -114,6 +115,8 @@ function paint(m, wave, amp, open, tint, pick, roll) {
   m.back = Math.round(FH / 2 - 13);                                     // la fila del lomo (para la línea de agua)
 }
 
+// De costado (varada, asomada o en el salto) lleva las mismas manchas de la peste que los de tierra. Cada cuadro guarda las suyas.
+const spotted = (c, cv) => { const k = c.vt?.ill ? markOf('whale', null, 0, c.vt.ill) : null; return k ? marked(cv, k, cv, c.ph ?? 0) : cv; };
 // La ballena en pantalla. x, y: dónde está (píxeles de pantalla); S: tamaño del píxel del dibujo.
 export function drawWhale(ctx, c, x, y, S, timeMs, picked, dark) {
   if (c.k === 'stranded' && c.bones) return drawBones(ctx, c, x, y, S * (c.sz ?? 1), picked);
@@ -143,15 +146,15 @@ export function drawWhale(ctx, c, x, y, S, timeMs, picked, dark) {
   if (up) ctx.scale(1, -1);
   const surf = !air && depth < 0.12;
   ctx.globalAlpha = air ? 1 : surf ? 0.9 : Math.max(0.28, 0.82 - depth * 0.7);
-  ctx.drawImage(m.cv, Math.round(-ax * P), Math.round(-ay * P), Math.ceil(dw), Math.ceil(dh));
+  ctx.drawImage(spotted(c, m.cv), Math.round(-ax * P), Math.round(-ay * P), Math.ceil(dw), Math.ceil(dh));
   ctx.globalAlpha = 1;
   if (surf && up) {                                                       // lo que asoma es la panza, y las aletas al aire
     const from = Math.round(FH * 0.52);
-    ctx.globalAlpha = 0.95; ctx.drawImage(dryOf(c, m, picked), 0, from, FW, FH - from, Math.round(-ax * P), Math.round((from - ay) * P), Math.ceil(dw), Math.ceil((FH - from) * P)); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.95; ctx.drawImage(spotted(c, dryOf(c, m, picked)), 0, from, FW, FH - from, Math.round(-ax * P), Math.round((from - ay) * P), Math.ceil(dw), Math.ceil((FH - from) * P)); ctx.globalAlpha = 1;
   } else if (surf) {                                                             // en la superficie: asoma el lomo, seco y brillante
     const rows = m.back + 4 + Math.round((0.12 - depth) * 20);
     ctx.globalAlpha = 0.95;
-    ctx.drawImage(dryOf(c, m, picked), 0, 0, FW, rows, Math.round(-ax * P), Math.round(-ay * P), Math.ceil(dw), Math.ceil(rows * P));
+    ctx.drawImage(spotted(c, dryOf(c, m, picked)), 0, 0, FW, rows, Math.round(-ax * P), Math.round(-ay * P), Math.ceil(dw), Math.ceil(rows * P));
     ctx.globalAlpha = 1;
     ctx.fillStyle = 'rgba(230,244,255,0.55)';                            // el agua que le corre por el lomo
     const wl = Math.round(-ay * P + rows * P);
@@ -190,7 +193,7 @@ function slapOf(ctx, sx, y, P, timeMs) {
 // Asomada: parada en el agua, la cabeza afuera hasta el ojo. Sube, mira un rato girando apenas y se hunde derecha.
 function drawSpy(ctx, c, m, x, y, P, face, timeMs, picked) {
   const p = c.jp ?? 0, k = p < 0.25 ? p / 0.25 : p > 0.75 ? (1 - p) / 0.25 : 1, out = (4 + 38 * k * (2 - k)) * P;
-  const img = dryOf(c, m, picked), ay = FH / 2;
+  const img = spotted(c, dryOf(c, m, picked)), ay = FH / 2;
   ctx.save();
   ctx.beginPath(); ctx.rect(Math.round(x - 40 * P), Math.round(y - 90 * P), Math.round(80 * P), Math.round(90 * P)); ctx.clip();
   ctx.translate(Math.round(x), Math.round(y - out)); if (face < 0) ctx.scale(-1, 1);

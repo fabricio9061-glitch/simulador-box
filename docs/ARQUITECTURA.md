@@ -694,6 +694,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 ### La peste (v529)
 - `src/world/plague.js`: el contagio, el curso de la enfermedad y lo que piensa la gente. Vive en `Sick` (gente) y `Vital.ill` (animales) con el tipo `peste`; `disease.js` y `vitality.js` la saltean para que no la cuenten dos veces. Corre cada 20 pasos y solo si existe `grid.plague` (la cuenta del brote, se guarda; pasa a null cuando no queda nadie enfermo).
 - `src/world/sick-ways.js` (v563): cómo la pasa cada animal. `WAY` dice la manera de cada especie (aparte, mata, cueva, junto, sol, agua, rama): una especie nueva que no esté ahí se aparta. De ahí salen el lugar donde se echa (`restPlace`), las ganas que se apagan (`sickScores`, `sickScoresC`) y la ficha (`plagueRows`). Una tarea alegre nueva va en `LIVELY`.
+- `src/render/blight.js` (v569): la peste de los que se dibujan desde arriba. Un nadador nuevo en `from-above.js` devuelve su cuadro con `ailing(...)`, que necesita su columna (`P`) y su medio ancho. En tierra sigue siendo `marks.js`.
 - **Trampa:** los animales se curan solos comiendo (`needs.js` y `vitals.js`), y eso tapaba el daño de la peste. Toda enfermedad que gaste salud tiene que frenar esa cura (`illHeal`).
 - Los inmunes: `Immune.peste` y `Vital.imm.peste`. `disease.js` también escribe en `Immune`: tiene que sumar, no pisar el componente.
 - Un mamífero nuevo va en `FURRY`, y si cae fácil o se salva distinto, en `EASY` y `SAVES`. Las demás especies se contagian solo entre ellas.
