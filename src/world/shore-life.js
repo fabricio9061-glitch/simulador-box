@@ -484,7 +484,7 @@ export function shoreReact(w, grid, rng, list, tick, env, closest, seen) {
     if (c.k === 'crab' && crabOut(c) && c.s !== 'home') {
       const ok = o => (o.kind === 'person' || o.kind === 'hunter' || o.kind === 'grazer') && !o.asleep;
       const t = closest(c.x, c.y, 2.4, ok);
-      if (t && t.o.kind === 'hunter' && t.d < 1 && env.night && rng() < 0.35) {   // ¡lo agarró un zorro!
+      if (t && t.o.kind === 'hunter' && eats(t.o.id, 'crab') && t.d < 1 && env.night && rng() < 0.35) {   // ¡lo agarró un zorro!
         if (fightBack(w, rng, tick, t.o.e, c, {})?.quit) { c.s = 'home'; c.v = 0.06; c.prey = null; continue; }   // le apretó la pinza en el hocico: lo soltó
         if (!pounceOn(w, grid, t.o.e, c.x, c.y, tick, 30)) continue;
         die(c, hunterName(w, t.o.e)); burst(c.x, c.y, 'dust');

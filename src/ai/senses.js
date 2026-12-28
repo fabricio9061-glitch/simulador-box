@@ -72,7 +72,7 @@ function personThreat(w, e) {                                           // (sin 
 // verdad no huyen de cualquier cazador que ven: miran qué hace. Huyen antes del que se acerca rápido y derecho, y al que
 // come o descansa lo dejan estar más cerca y lo vigilan de reojo sin dejar de comer (huir cada vez las mataría de hambre).
 // how: cómo lo percibe (2: solo lo oye, no sabe qué hace).
-const BUSY = new Set(['Drink', 'Loaf', 'EatBerries', 'RaidHive', 'Root', 'Mate', 'Nurse', 'Play', 'Rut', 'Graze', 'Brood', 'Shelter', 'Sleep']);
+const BUSY = new Set(['Drink', 'Loaf', 'EatBerries', 'RaidHive', 'Root', 'NabBug', 'OpenAnts', 'BearGraze', 'PawFish', 'Mate', 'Nurse', 'Play', 'Rut', 'Graze', 'Brood', 'Shelter', 'Sleep']);
 export function intentOf(w, e, o, how = 1) {
   if (how === 2) return 'oído';
   const ob = w.get(o, 'Brain'), j = ob?.job, m = w.get(o, 'Mover');

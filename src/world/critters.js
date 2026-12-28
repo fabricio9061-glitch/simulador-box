@@ -64,7 +64,8 @@ import { scorpionStep, scorpionDay, scorpionReact, scorpionScare, initScorpions,
 import { slothStep, slothDay, slothScare, initSloths, releaseSloth, slothInfo } from './sloths.js';
 import { piranhaTick, piranhaLake, PIRANHA } from './piranhas.js';
 import { MERO, LENGUADO } from './fish-ways.js';
-import { FISH_ID, FOODWEB } from '../data/foodweb.js';
+import { FISH_ID, FOODWEB, eats } from '../data/foodweb.js';
+import { bugMenu } from '../data/bug-menu.js?v=500';
 import { kindsName } from '../ai/learning.js';
 import { drinkStep, drinkText } from './drinking.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
@@ -481,7 +482,7 @@ function duckStep(grid, rng, d, tick, env) {
       }
       if (d.fx != null && move(d, d.fx, d.fy, 0.008)) d.fx = null;
       if (d.t % 12 === 0) {
-        const b = bugToPeck(grid, d.x, d.y, 0.9);
+        const b = bugToPeck(grid, d.x, d.y, 0.9, bugMenu('duck'));
         if (b && rng() < 0.5) { die(b, 'pato'); fed(d, 0.05); d.ate = (d.ate ?? 0) + 1; }
         const m = b ? null : flyInReach(grid, d, 0.9);
         if (m && rng() < 0.35) { die(m, 'pato'); fed(d, 0.04); ate(d, 'fly', true, 0.1); d.ate = (d.ate ?? 0) + 1; }
@@ -744,7 +745,7 @@ function duckling(grid, d, env) {
   if (d.land) {
     if (calm && (hungry || ls === 'forage')) {
       d.s = 'forage';
-      if (tick % 15 === 0) { const b = bugToPeck(grid, d.x, d.y, 0.7); if (b && Math.random() < 0.35) { die(b, 'pato'); fed(d, 0.04); } }   // una hormiga, un grillito
+      if (tick % 15 === 0) { const b = bugToPeck(grid, d.x, d.y, 0.7, bugMenu('duck')); if (b && Math.random() < 0.35) { die(b, 'pato'); fed(d, 0.04); } }   // una hormiga, un grillito
     }
     return;
   }
@@ -1686,7 +1687,7 @@ function reactions(w, grid, rng, list, tick, env) {
       const t = closest(c.x, c.y, (onLand ? 2.6 : 2.5) * fs, o => o.kind === 'boat' || ((o.kind === 'person' || o.kind === 'hunter') && !o.asleep));
       if (!t || (!onLand && t.o.kind !== 'boat' && t.d > 1.7 * fs)) continue;
       const saw = notices(w, c, t.o, t.d, env.night);
-      if (onLand && t.o.kind === 'hunter' && t.d < 0.9 && env.night && rng() < (saw ? 0.3 : 0.55) && pounceOn(w, grid, t.o.e, c.x, c.y, tick, 60)) {   // ¡lo agarró un zorro! (más fácil si no lo vio)
+      if (onLand && t.o.kind === 'hunter' && eats(t.o.id, 'duck') && t.d < 0.9 && env.night && rng() < (saw ? 0.3 : 0.55) && pounceOn(w, grid, t.o.e, c.x, c.y, tick, 60)) {   // ¡lo agarró un zorro! (más fácil si no lo vio)
         die(c, hunterName(w, t.o.e)); burst(c.x, c.y, 'dust');
         const n = w.get(t.o.e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.25);
         for (const o of list) if (o.k === 'duck' && !o.gone && o !== c && Math.hypot(o.x - c.x, o.y - c.y) < 6) { scared(o, c.x, c.y, tick, t.o.id, 0.8); witnessed(o, t.o.id, tick); }   // los demás no se olvidan (y aprenden)
