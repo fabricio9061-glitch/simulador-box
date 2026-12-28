@@ -36,7 +36,7 @@ export const PLANT_FOOD = {
   fox: { bush: true, fall: set(SOFT, CACTUS), give: 0.08 },
   wolf: { bush: true, fall: set(LOW), give: 0.05 },
   ratel: { bush: true, fall: set(SOFT, CACTUS), give: 0.08 },
-  meerkat: { bush: true, fall: set(SOFT, CACTUS), give: 0.06, take: 0.5 },
+  meerkat: { bush: true, fall: set(SOFT, CACTUS), give: 0.1, take: 0.5 },   // pesa menos de un kilo: media tuna le llena bastante
   hedgehog: { bush: true, fall: set(SOFT), give: 0.06, take: 0.25 },
   dog: { bush: true, fall: set(LOW, 'banana'), give: 0.06 },
 };

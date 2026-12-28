@@ -11,7 +11,7 @@ import { INCUBATE, atNest, waitsFood } from './brood.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { packDrink } from './drinking.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=517';
+import { PD, YEAR } from '../core/calendar.js?v=519';
 import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
 import {
@@ -141,7 +141,11 @@ export function initCritters(grid, rng, list, tick, env, cs) {
     }
   }
   const owlPairs = cs.trees >= 60 ? clamp(Math.round(cs.trees / 600), 1, 4) : 0;
-  for (let k = 0; k < owlPairs; k++) { const h = freeHome(grid, rng, 'owl'); if (h >= 0) pairAt(grid, rng, list, 'owl', h, adult); }
+  for (let k = 0; k < owlPairs; k++) {                                     // ya vivían acá: cada pareja, donde se oyen ratones
+    let h = -1, most = -1;
+    for (let q = 0; q < 6; q++) { const i = freeHome(grid, rng, 'owl'), n = i < 0 ? -1 : miceAround(grid._w, grid, i, 24); if (n > most) { most = n; h = i; } }
+    if (h >= 0) pairAt(grid, rng, list, 'owl', h, adult);
+  }
   const eaglePairs = cs.trees >= 80 ? clamp(Math.round(mapArea(grid.w, grid.h) / 18000), 1, 2) : 0;
   for (let k = 0; k < eaglePairs; k++) { const h = freeHome(grid, rng, 'eagle'); if (h >= 0) pairAt(grid, rng, list, 'eagle', h, adult); }
   let rock = 0; for (let i = 0; i < grid.map.bio.length; i++) if (grid.map.bio[i] === 8) rock++;   // montaña: ahí anidan los buitres
