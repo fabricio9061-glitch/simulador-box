@@ -158,7 +158,8 @@ function upkeep(w, root, tick) {
     const bt = w.get(b, 'Boat'); if (bt.out == null) continue;
     if (w.has(bt.out, 'Health') && w.get(bt.out, 'Brain')?.trade?.sea?.ship === b) { bt.lone = null; continue; }
     if (bt.kind !== 'cargo') { bt.out = null; continue; }                  // el de cuero ya tiene quien lo cuide (umiak.js)
-    bt.lone ??= tick; if (tick - bt.lone < TPD * 0.5) continue;
+    if (bt.lone == null) { bt.lone = tick; bt.path = []; bt.moving = false; bt.crew = null; }   // sin nadie al timón queda a la deriva
+    if (tick - bt.lone < TPD * 0.5) continue;
     const p = w.get(b, 'Position'), v = allVillages(root).find(t => id(t) === (bt.village ?? 0)), away = Math.hypot(p.x - bt.home[0] - 0.5, p.y - bt.home[1] - 0.5) > 2;
     p.x = bt.home[0] + 0.5; p.y = bt.home[1] + 0.5; bt.out = null; bt.lone = null; bt.path = [];
     if (v && away) log(v, tick, 'La corriente trajo de vuelta el barco de carga, vacío');
