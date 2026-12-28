@@ -5,7 +5,7 @@
 // saltan si alguien se acerca y las gallinas se los comen. Los osos asaltan panales y los aldeanos sacan miel.
 // Los insectos son livianos (no son entidades), pero nacen de huevos que ponen sus padres (ver insect-life.js) y se
 // guardan con la partida, igual que flores, panales y hormigueros.
-import { hourOf } from '../core/calendar.js?v=531';
+import { hourOf } from '../core/calendar.js?v=533';
 import { maggotStep, maggotLife, maggotText, inWaterBug, antTakes, looseGrub } from './maggots.js';
 import { beetleStep, beetleLife, beetleText, beetleScare, buriedBeetle, beetleAloft } from './beetles.js';
 import { webCatch, spiderStep, spiderSense, spiderLife, tearWebs, spiderInfo, inOpen } from './spiders.js';
@@ -33,7 +33,7 @@ import { atRock } from './bare-rock.js';
 import { FARM } from './farm.js';
 import { floatText } from '../core/fx.js';
 import { bugLifeStep, newBugLife } from './insect-life.js';
-import { hushBugs } from './lifeless.js?v=531';
+import { hushBugs } from './lifeless.js?v=533';
 import { flyStep, flyLife } from './flies.js';
 import { tiredRest } from './tired.js';
 import { bugChill, isNumb, coldTile, coldBug } from './bug-cold.js';
