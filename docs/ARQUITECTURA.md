@@ -556,6 +556,8 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - Se abre desde Mundo nuevo (`ui/arena-menu.js`). `params.arena` guarda lo elegido y `grid.arena` la pelea; con eso puesto, `worldStep` en `main.js` corre `arenaStep` en vez del mundo entero: nadie nace, come ni envejece, no se guarda y los logros quedan apagados (`off` en `core/achievements.js`).
 - **Una especie nueva aparece sola** si tiene su herramienta en Vida y está en `SPECIES`, o en `DEFENSE` y `BODY` (`ai/fight.js`) si es criatura chica. A una criatura chica ponele además lo que corre (`RUN`) y su medio largo (`LONG`) en `arena.js`. Las que solo pelean en el agua o volando van a `NOT_HERE`.
 - No hay tabla de quién gana: cuentan la vida, el golpe de `DEFENSE` y las armas de `military.js`. Lo único propio es `hide`: cuánto pasa el cuero según el tamaño del que pega (la piña casi nada contra uno enorme).
+- **Los bandos** (v530): `SIDES` son los seis que puede haber y el número de un bando es su lugar ahí. En `sides`, `null` o vacío quiere decir que ese bando no juega: no supongas que son dos ni que van seguidos. `homes` da hacia qué lado del campo está cada uno, y también hacia dónde escapa.
+- **Trampa:** nada de la pelea puede salir del número de entidad (`f.e`): los de un bando los tienen seguidos y siempre les tocaban los mismos turnos y lugares, así que uno ganaba más. Para repartir se usa `f.luck`. Para comprobarlo, muchas peleas entre bandos iguales.
 - Los que pelean se mueven con `settle`, no con `movementSystem`; `Mover.path` se llena solo para el dibujo.
 - Para probar sin la pantalla: `__sb.fight({ sides: [[['man', 100]], [['bear', 1]]], place: 'meadow', mode: 'end' })` y `__sb.simulate(n)`; el resultado queda en `__sb.grid.arena.over`.
 
@@ -607,6 +609,8 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 
 - **El sol fuerte** (v417, `src/world/sun.js`): `grid.sun` es el tick hasta el que dura; no se guarda, como el resto del tiempo. Mientras está, `weatherSystem` no sortea nada y `grid.hot` queda en verdadero. La lluvia de Divinidad lo apaga. El dibujo es `src/render/sun.js`.
 - **La balanza** (v332, `src/world/balance.js`): elige a todos al tocar y la onda (`grid.balance`) los va alcanzando. Causa de muerte `balanza`: no deja cuerpo (`death.js`, `remains.js`). Una criatura nueva que viva fuera de `grid.critters`, `grid.bugs`, los nidos o las entidades con `Health` hay que sumarla en `everyone`. No se guarda: `endBalance` la termina antes de guardar.
+
+- **El susurro** (v531, `src/world/whisper.js`): `whisper` deja la idea en `whisp` (en el `Brain` o en la criatura) y `whisperSystem` la hace pensar y contestar (`heeds`). Nada obliga: lo aceptado solo suma en `think` (`heedScores`) y la tarea `Heed` camina hasta el lugar. `sway` es el carácter prestado por un día: lo suman `mindOf` y `mindOfC`, y quien quiera el heredado pide `born`. `faith` es cuánto cree en la voz. `doubt` es la desconfianza hacia quien manda: `doubtShare` la leen `society.js` (aprobación) y `revolt.js` (lealtad). Una idea nueva va en `IDEAS`, `heeds`, `accept`, `follow` y `DOING`. Trampas: `ctx.village` llega cambiado después de la IA, usá `ctx.root ?? ctx.village`; las ranas ya usan `c.voice` y la gente `b.told`. En el celular la ficha se esconde con una herramienta en la mano, salvo con la clase `talking`.
 
 ### Bombas, meteoritos y radiación (v325)
 

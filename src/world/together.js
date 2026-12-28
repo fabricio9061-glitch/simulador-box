@@ -9,6 +9,7 @@
 // · Hacer las paces (sorryFor, MakeUp): después de una pelea, el que lo siente va a buscar al otro. El otro perdona o no.
 // De dónde sale: los «bees» de los colonos (Canadian Encyclopedia), la charla junto al fuego de los ju/'hoansi (Wiessner 2014), los cuentos y la
 // cooperación entre los agta (Smith 2017) y cómo aflojan las tensiones los pueblos que crecen (Dunbar 2022).
+import { peaceWith } from './whisper.js?v=531';
 import { hourOf } from '../core/calendar.js?v=531';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SNAKES } from '../data/snake-kinds.js?v=531';
@@ -242,7 +243,8 @@ function listen(ctx, e, o, job) {
 // ---- hacer las paces ----
 // ¿Quiere arreglarse con alguien? Devuelve con quién.
 export function sorryFor(ctx, e) {
-  const { w, tick } = ctx, H = humOf(w.get(e, 'Brain')), F = H.fight;
+  const { w, tick } = ctx, H = humOf(w.get(e, 'Brain')), F = H.fight, P = peaceWith(w.get(e, 'Brain'));
+  if (P != null && w.has(P, 'Health') && fit(w, P) && fit(w, e) && townOf(w, P) === townOf(w, e) && gap(w, e, P) < 60) return P;   // se lo susurraron y quiere arreglarse (whisper.js)
   if (!F || F.made || tick < (H.sorryAt ?? 0)) return null;
   const age = (tick - F.at) / TPD, o = F.who;
   if (age < 0.3 || age > 6 || !w.has(o, 'Health') || !fit(w, o) || !fit(w, e) || townOf(w, o) !== townOf(w, e) || gap(w, e, o) > 24) return null;
