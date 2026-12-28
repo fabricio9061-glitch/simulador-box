@@ -7,6 +7,7 @@ import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
 import { floatText as fxText, burst } from '../../core/fx.js';
+import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { countOf, put, take } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { GOOD_FOODS } from '../../data/harvest.js';
@@ -18,6 +19,7 @@ import { nameOf } from '../../world/family.js';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
 import { seaRoute } from '../../world/fishing.js';
 import { settle } from '../../world/umiak.js?v=540';
+import { ITEM_NAMES } from '../../world/build.js';
 import { bundle, count } from '../../world/market.js';
 import { atWarWith, closeDeal, HOLD, loadFor, log, poor, storeOf } from '../../world/trade.js?v=540';
 
@@ -38,7 +40,7 @@ export function tradeScores(ctx, e, S) {
   if (may('Caravan') || aboard(w, e)) S.Caravan = cur === 'Caravan' ? 1.3 : out ? 1.25 : 1.05;
   if (!out) return;
   const eats = Object.values(T.food).some(k => k > 0);
-  for (const k of ['Haul', 'Command', 'Council', 'Craft', 'Leisure', 'Bathe', 'Farm', 'Build', 'Chop', 'Mine', 'Bury', 'Farewell', ...(eats || overseas ? ['EatStored', 'Forage', 'PickFruit'] : [])]) if (S[k]) S[k] = 0;   // lo suyo quedó lejos: mientras viaja, no se pone a otra cosa
+  for (const k of ['Haul', 'Command', 'Council', 'Craft', 'Leisure', 'Bathe', 'Farm', 'Build', 'Chop', 'Mine', 'Bury', 'Farewell', 'Extinguish', 'EatStored', ...(eats || overseas ? ['Forage', 'PickFruit'] : [])]) if (S[k]) S[k] = 0;   // lo suyo quedó lejos: mientras viaja, no se pone a otra cosa
   if (overseas) { if (S.WarmUp) S.WarmUp = 0; if (n.energy > 0.12 && S.Rest) S.Rest = 0; if (!eats && n.hunger < 0.35) S.Forage = 1; }
 }
 const hostGood = (ctx, H) => { const T = ctx.w.get(H.e, 'Brain')?.trade; return !!T && T.phase === 'deal' && ctx.tick < H.until && !ctx.w.has(H.e, 'Carcass'); };
@@ -77,15 +79,18 @@ export const TRADE_JOBS = {
       if (bt) { bt.crew = e; job.boat = T.sea.ship; }
       job.phase = T.phase; job.spread = false; job.host = null; job.talk = null;
       const has = bundle(T.bag), brings = count(T.got) ? bundle(T.got) : has;
+      let none = null; if (!count(T.bag) && !count(T.got) && T.phase !== 'load' && T.phase !== 'deal') {   // fue a buscar algo a un pueblo hermano, sin nada para dar
+        none = ['dock', 'sail', 'visit'].includes(T.phase) && T.want ? `Yendo a buscar ${ITEM_NAMES[T.want]} a ${name}` : 'Volviendo a casa con las manos vacías';
+      }
       switch (T.phase) {
         case 'load': job.label = `Armando un fardo para comerciar con ${name}`; return goTo(ctx, e, home);
-        case 'dock': job.label = `Llevando ${has} al barco`; return goTo(ctx, e, bt.kind === 'umiak' ? bt.land : footOf(w, bt), { adjacent: bt.kind === 'umiak' });
-        case 'sail': job.label = `Navegando hacia ${name} con ${has}`; return sail(ctx, T, T.sea.water);
-        case 'visit': job.label = `Yendo a comerciar a ${name} con ${has}`; return goTo(ctx, e, to);
+        case 'dock': job.label = none ?? `Llevando ${has} al barco`; return goTo(ctx, e, bt.kind === 'umiak' ? bt.land : footOf(w, bt), { adjacent: bt.kind === 'umiak' });
+        case 'sail': job.label = none ?? `Navegando hacia ${name} con ${has}`; return sail(ctx, T, T.sea.water);
+        case 'visit': job.label = none ?? `Yendo a comerciar a ${name} con ${has}`; return goTo(ctx, e, to);
         case 'deal': job.label = `Mostrando lo que trajo a ${name}`; return gap(w.get(e, 'Position'), w.get(u.storage, 'Position')) < 3.2 || goTo(ctx, e, to);
-        case 'return': job.label = `Volviendo al barco con ${brings}`; return goTo(ctx, e, T.sea.land);
-        case 'sailback': job.label = `Navegando de vuelta a casa con ${brings}`; return sail(ctx, T, bt.home);
-        default: T.phase = job.phase = 'back'; job.label = brings === 'nada' ? 'Volviendo a casa con las manos vacías' : `Volviendo a casa con ${brings}`; return goTo(ctx, e, home);
+        case 'return': job.label = none ?? `Volviendo al barco con ${brings}`; return goTo(ctx, e, T.sea.land);
+        case 'sailback': job.label = none ?? `Navegando de vuelta a casa con ${brings}`; return sail(ctx, T, bt.home);
+        default: T.phase = job.phase = 'back'; job.label = none ?? `Volviendo a casa con ${brings}`; return goTo(ctx, e, home);
       }
     },
     // El barco ya no está. Si iba a bordo, se hunde con la carga y él nada hasta la orilla; si estaba en tierra, sigue a pie, si se puede.
@@ -105,9 +110,9 @@ export const TRADE_JOBS = {
       return 'FAIL';
     },
     // Se terminó el viaje, bien o mal: lo que tenga pasa a su bolsa (o al almacén, si está al lado).
-    drop(ctx, e) {
+    drop(ctx, e, home = false) {
       const { w } = ctx, br = w.get(e, 'Brain'), T = br.trade; if (!T) return;
-      const v = townOf(ctx, T.from), st = storeOf(w, v), near = st && w.has(v.storage, 'Position') && gap(w.get(e, 'Position'), w.get(v.storage, 'Position')) < 3.2, to = near ? st : w.get(e, 'Inventory');
+      const v = townOf(ctx, T.from), st = storeOf(w, v), near = st && w.has(v.storage, 'Position') && (home || gap(w.get(e, 'Position'), w.get(v.storage, 'Position')) < 3.2), to = near ? st : w.get(e, 'Inventory');
       for (const bag of [T.bag, T.got, T.food]) for (const k in bag) if (to) put(to, k, bag[k]);
       if (v?.caravan?.trader === e) v.caravan = null;
       if (T.sea && w.has(T.sea.ship, 'Boat')) { const bt = w.get(T.sea.ship, 'Boat'); if (bt.out === e) bt.out = null; if (bt.crew === e) bt.crew = null; }
@@ -120,6 +125,9 @@ export const TRADE_JOBS = {
       if (n.hunger < 0.5 && tick % 20 === 0) { const k = Object.keys(T.food).find(k => T.food[k] > 0); if (k) { T.food[k]--; ate(w, e, k); n.hunger = Math.min(1, n.hunger + MEALS[k]); } }   // come de lo que llevó
       const v = townOf(ctx, T.from), u = townOf(ctx, T.to), bt = T.sea ? w.get(T.sea.ship, 'Boat') : null, q = T.sea ? w.get(T.sea.ship, 'Position') : null, skin = bt?.kind === 'umiak';
       if (!v || (T.sea && !bt)) { job.ok = this.go(ctx, e, job); return job.ok ? 'RUNNING' : this.stuck(ctx, e); }
+      if (!T.sea && (T.phase === 'visit' || T.phase === 'deal') && u && tick - T.left > 2.5 * TPD) {   // entre sustos y desvíos se le fue el tiempo
+        log(v, tick, `${nameOf(w, e)} pegó la vuelta sin comerciar con ${factionOf(u).name}: el viaje se hizo muy largo`); return this.next(ctx, e, job, 'back');
+      }
       // El bote de cuero se empuja hasta el agua, y al llegar se lo sube a la orilla.
       if (job.shove) {
         const s = job.shove, k = 1 - --s.left / 45; q.x = s.a[0] + 0.5 + (s.b[0] - s.a[0]) * k; q.y = s.a[1] + 0.5 + (s.b[1] - s.a[1]) * k; if (s.in) { p.x = q.x; p.y = q.y - 0.15; }
@@ -131,12 +139,12 @@ export const TRADE_JOBS = {
         const st = storeOf(w, v), inv = w.get(e, 'Inventory');
         for (const k of Object.keys(inv.items)) put(st, k, take(inv, k, countOf(inv, k)));   // deja lo que traía
         if (!u || atWarWith(root, v, u)) { this.drop(ctx, e); return 'DONE'; }
-        const bag = loadFor(w, root, v, u, T, T.sea ? HOLD : Math.max(4, inv.cap)); if (count(bag) < 3 && !T.want) { this.drop(ctx, e); return 'DONE'; }   // ya no sobra nada que valga el viaje
+        const bag = loadFor(w, root, v, u, T, T.sea ? HOLD : Math.max(4, inv.cap)); if (count(bag) < (T.want ? (T.gift ? 0 : 1) : 3)) { this.drop(ctx, e); return 'DONE'; }   // ya no sobra nada que valga el viaje
         for (const k in bag) { const q = take(st, k, bag[k]); if (q) T.bag[k] = q; }
         for (const k of KEEPS) while (n.hunger < 0.9 && take(st, k, 1)) { ate(w, e, k); n.hunger = Math.min(1, n.hunger + MEALS[k]); }   // come bien antes de salir y lleva para el camino
         let left = 5; for (const k of KEEPS) { const q = left > 0 ? take(st, k, left) : 0; if (q) { T.food[k] = q; left -= q; } }
         T.left = tick; if (v.caravan) v.caravan.left = tick;
-        const U = factionOf(u).name; log(v, tick, T.sea ? `${nameOf(w, e)} zarpó a comerciar con ${U}: lleva ${bundle(T.bag)}` : `${nameOf(w, e)} salió a comerciar con ${U}: lleva ${bundle(T.bag)}`);
+        const U = factionOf(u).name; log(v, tick, !count(T.bag) ? `${nameOf(w, e)} fue a ${U} a buscar ${ITEM_NAMES[T.want]}` : T.sea ? `${nameOf(w, e)} zarpó a comerciar con ${U}: lleva ${bundle(T.bag)}` : `${nameOf(w, e)} salió a comerciar con ${U}: lleva ${bundle(T.bag)}`);
         return this.next(ctx, e, job, T.sea ? 'dock' : 'visit');
       }
       if (T.phase === 'dock' || T.phase === 'return') {
@@ -189,7 +197,7 @@ export const TRADE_JOBS = {
       }
       // de vuelta en casa
       if (!arrived(ctx, e)) return 'RUNNING';
-      this.drop(ctx, e); return 'DONE';
+      this.drop(ctx, e, true); return 'DONE';   // el castillo es ancho: ya llegó aunque el centro quede lejos
     },
     end(ctx, e, job) {
       const { w } = ctx; job.act = null;

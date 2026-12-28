@@ -28,12 +28,12 @@ if (que === 'armar') {
     const S = __sb, w = S.world, e = __who(); if (e == null) return 'nadie de viaje'; const T = w.get(e, 'Brain').trade, b = T.sea.ship, v = __towns().find(t => (t.id ?? 0) === T.from), u = __towns().find(t => (t.id ?? 0) === T.to);
     window.__e = e; window.__b = b; window.__v = v; window.__log = new WeakSet(); for (const t of __towns()) for (const n of t.log ?? []) __log.add(n); const s = __see(e) + ' · ' + __ship(b);
     if (q === 'muere') { const h = w.get(e, 'Health'); h.hp = 0; h.cause = 'tiburón'; } if (q === 'barco') w.destroy(b); if (q === 'destino') for (const o of [...w.query('Person', 'Health')]) if ((w.get(o, 'Home')?.village ?? 0) === (u.id ?? 0)) { const h = w.get(o, 'Health'); h.hp = 0; h.cause = 'oso'; }
-    if (q === 'muelle') { const d = w.get(b, 'Boat').dock; w.destroy(d); v.port = null; v.docks = v.docks?.filter(o => o !== d); } if (q === 'aire') { w.get(e, 'Mover').aloft = 1; } if (q === 'guardar') { S.load(S.snapshot()); }
+    if (q === 'muelle') { const d = w.get(b, 'Boat').dock; w.destroy(d); v.port = null; v.docks = v.docks?.filter(o => o !== d); } if (q === 'aire') { const p = w.get(e, 'Position'); S.god('tornado', Math.floor(p.x), Math.floor(p.y)); } if (q === 'guardar') { S.load(S.snapshot()); }
     return s;
   }, que);
   console.log(que, '| antes:', ini);
   let last = ''; for (let i = 0; i < +dias * 12; i++) {
-    const L = await pag.evaluate(([q, i]) => { const S = __sb, L = []; for (let k = 0; k < 30; k++) { S.simulate(10); if (q === 'aire' && i === 0 && k === 5) { const w = S.world; if (w.has(__e, 'Mover')) w.get(__e, 'Mover').aloft = 0; } } for (const t of __towns()) for (const n of t.log ?? []) if (!__log.has(n)) { __log.add(n); if (/comerci|barco|bote|corriente|cambió|llevó|dejó|naveg|volvi/.test(n.text)) L.push(`   [${t.id ?? 0}] ${n.text}`); } L.push(S.world.has(__e, 'Position') ? __see(__e) : `#${__e} ya no está`, __ship(__b) + ` caravana:${JSON.stringify(__v.caravan)}`); return L; }, [que, i]);
+    const L = await pag.evaluate(([q, i]) => { const S = __sb, L = []; for (let k = 0; k < 30; k++) { S.simulate(10); } for (const t of __towns()) for (const n of t.log ?? []) if (!__log.has(n)) { __log.add(n); if (/comerci|barco|bote|corriente|cambió|llevó|dejó|naveg|volvi/.test(n.text)) L.push(`   [${t.id ?? 0}] ${n.text}`); } L.push(S.world.has(__e, 'Position') ? __see(__e) : `#${__e} ya no está`, __ship(__b) + ` caravana:${JSON.stringify(__v.caravan)}`); return L; }, [que, i]);
     const s = L.join('\n'); if (s !== last) console.log(s); last = s;
   }
 }

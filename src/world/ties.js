@@ -59,7 +59,7 @@ function tie(w, grid, root, a, b, tick) {
     const u = v.wish && v.wish.until > tick && to.find(t => id(t) === v.wish.from), c = v.caravan;
     if (u) deals.push(['chest', `${name(v)} necesita ${thing(v.wish.item)} y se lo encargó a ${name(u)}`, 'Encargo:']);
     const T = c && w.get(c.trader, 'Brain')?.trade, d = T && c.left && to.find(t => id(t) === c.to), got = T && count(T.got) > 0;
-    if (d) deals.push(['sack', got ? `${nameOf(w, c.trader)} vuelve de ${name(d)} a ${name(v)} con ${bundle(T.got)}` : `${nameOf(w, c.trader)} va de ${name(v)} a ${name(d)} con ${bundle(T.bag)}`, c.sea ? 'Barco en camino:' : 'Comerciante en camino:']);
+    if (d) deals.push(['sack', got ? `${nameOf(w, c.trader)} vuelve de ${name(d)} a ${name(v)} con ${bundle(T.got)}` : count(T.bag) ? `${nameOf(w, c.trader)} va de ${name(v)} a ${name(d)} con ${bundle(T.bag)}` : T.want ? `${nameOf(w, c.trader)} va de ${name(v)} a ${name(d)} a buscar ${thing(T.want)}` : `${nameOf(w, c.trader)} vuelve de ${name(d)} a ${name(v)} con las manos vacías`, c.sea ? 'Barco en camino:' : 'Comerciante en camino:']);
     for (const D of v.deals ?? []) { const t = to.find(o => id(o) === D.to); if (t) done.push({ ...D, by: name(v), with: name(t) }); }
   }
   done.sort((x, y) => y.at - x.at);

@@ -15,7 +15,8 @@ for (const que of ['barco', 'comerciante', 'almacen', 'reino']) {
     S.select(que === 'reino' ? null : o, que === 'reino' ? { k: 'realm', id: v.realm ?? v.id ?? 0 } : null);
     const p = w.get(o, 'Position'), s = document.querySelector('.stage'), c = S.cam; c.z = que === 'reino' ? 2 : 6; c.x = s.clientWidth / 2 - p.x * 6 * c.z - (cel ? 0 : 150); c.y = s.clientHeight * (cel ? 0.25 : 0.5) - p.y * 6 * c.z;
   }, [que, cel]);
-  await pag.waitForTimeout(2500); await pag.evaluate(() => { for (const d of document.querySelectorAll('#panel details')) d.open = /[Cc]omerci|[Bb]odega|[Bb]ordo|[Tt]rato/.test(d.textContent.slice(0, 60)); const q = [...document.querySelectorAll('#panel details[open]')].at(-1); if (q) q.scrollIntoView({ block: 'end' }); });
+  await pag.waitForTimeout(2500); if (cel) await pag.locator('#panel').getByText('Más', { exact: false }).first().click({ timeout: 3000 }).catch(() => {});
+  const abrir = { barco: 'En la bodega', almacen: 'Comercio', reino: 'Reino de Sauceda' }[que]; if (abrir) await pag.locator('#panel').getByText(abrir).last().click({ timeout: 3000 }).catch(e => console.log(que, String(e).slice(0, 200)));
   await pag.waitForTimeout(400); await pag.screenshot({ path: `${sal}-${que}${cel ? '-cel' : ''}.png` });
 }
 await nav.close(); srv.close();

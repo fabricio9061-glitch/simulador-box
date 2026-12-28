@@ -1554,7 +1554,7 @@ function bodyCard(e, c) {
 function tradeSec(v) {
   if (!v) return null;
   const T = v.caravan && world.get(v.caravan.trader, 'Brain')?.trade, all = allVillages(village), who = k => { const u = all.find(t => (t.id ?? 0) === k); return u ? factionOf(u).name : 'un pueblo que ya no está'; }, rows = [];
-  if (T) rows.push(row('sack', T.phase === 'load' ? `prepara un viaje a ${who(T.to)}` : amount(T.got) ? `vuelve de ${who(T.to)} con ${bundle(T.got)}` : `va a ${who(T.to)} con ${bundle(T.bag)}`, `${nameOf(world, v.caravan.trader)}:`));
+  if (T) rows.push(row('sack', T.phase === 'load' ? `prepara un viaje a ${who(T.to)}` : amount(T.got) ? `vuelve de ${who(T.to)} con ${bundle(T.got)}` : amount(T.bag) ? `va a ${who(T.to)} con ${bundle(T.bag)}` : T.want ? `va a ${who(T.to)} a buscar ${ITEM_NAMES[T.want]}` : `vuelve de ${who(T.to)} con las manos vacías`, `${nameOf(world, v.caravan.trader)}:`));
   const done = all.flatMap(t => (t.deals ?? []).filter(D => t === v || D.to === (v.id ?? 0)).map(D => ({ ...D, by: factionOf(t).name, with: who(D.to) }))).sort((a, b) => b.at - a.at);
   for (const D of done.slice(0, 4)) rows.push(row('bread', dealText(D), `Cambio ${ago(clock.tick, D.at)}:`));
   return rows.length ? sec('comercio', 'Comercio', T ? (T.sea ? 'Hay un barco en viaje' : 'Hay alguien en viaje') : done.length === 1 ? `${done.length} cambio hace poco` : `${done.length} cambios hace poco`, rows.join('')) : null;
