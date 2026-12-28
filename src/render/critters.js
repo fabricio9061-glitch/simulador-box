@@ -390,8 +390,13 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
       if (c.stroke) { const cut = r.img.height - r.ay - 1 + SOAK, y1 = y + SOAK * s2; moleWater(ctx, x, y, s2, face, timeMs, false); putSunk(ctx, r, x, y1, s2, face, cut); putRig(ctx, r, x, y1, s2, face, cut); moleWater(ctx, x, y, s2, face, timeMs, true); } else putRig(ctx, r, x, y, s2, face, 0, out ? 0 : tl);
     } else if (c.k === 'crab') {
       const s2 = S * (c.young ? KID.crab : 1);
-      shadow(ctx, x, gy, 7 * s2, 1.6 * s2, 0.2);
-      putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, s2, 1, 0, tl);    // de frente: no se da vuelta
+      const soak = !c.aloft && c.rz < 0.1 && (c.s === 'dip' || c.swim) && seaAt(grid, c.rx, c.ry);
+      if (!soak) shadow(ctx, x, gy, 7 * s2, 1.6 * s2, 0.2);
+      const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG);
+      if (soak) {                                                          // en el agua bajita: asoman los ojos y el lomo, y las patas se ven por debajo
+        const y1 = y + 3 * s2, cut = r.img.height - r.ay + 2, P = Math.max(1, Math.round(S)); putSunk(ctx, r, x, y1, s2, 1, cut); putRig(ctx, r, x, y1, s2, 1, cut);
+        ctx.fillStyle = 'rgba(232,246,255,0.6)'; for (let i = -3; i <= 3; i++) if (Math.sin(timeMs / 420 + i * 1.7 + (c.ph ?? 0)) > -0.2) ctx.fillRect(Math.round(x + i * 2.6 * s2 - P), Math.round(y + (0.4 + (3 - Math.abs(i)) * 0.35) * s2), 2 * P, P);
+      } else putRig(ctx, r, x, y, s2, 1, 0, tl);    // de frente: no se da vuelta
     } else if (c.k === 'turtle') drawTurtle(ctx, c, grid, cam, t, x, gy, y, S, timeMs);
     else if (c.k === 'tortoise') {
       const s2 = S * (0.34 + 0.66 * (c.sz ?? 1)) * ((c.sz ?? 1) < 0.45 ? 1.15 : 1);

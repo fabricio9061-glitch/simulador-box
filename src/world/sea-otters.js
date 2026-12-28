@@ -5,6 +5,9 @@
 // · Bucean hasta el fondo por erizos y almejas. Guardan la piedra (siempre la misma) y lo que juntan en un pliegue de piel bajo el brazo.
 //   Arriba apoyan la piedra en la panza y golpean la almeja hasta abrirla. No todas lo hacen igual: a algunas les gusta la piedra para todo y
 //   otras se arreglan con los dientes. Eso, y la comida que prefieren, la cría lo aprende de su madre.
+// · También comen cangrejos: lo agarran en el agua, lo aprietan contra el pecho con una mano y con la otra le van arrancando las pinzas y las
+//   patas; al final le sacan el caparazón y se comen el cuerpo. Para eso no usan piedra (Calkins 1978, spo.nmfs.noaa.gov). El pescado casi no
+//   lo prueban: solo donde faltan los bichos del fondo agarran peces lentos que viven pegados a la arena (acá, el lenguado).
 // · Para dormir se envuelven en algas, así la corriente no se las lleva, y se juntan varias. Son de día: comen más al amanecer y al atardecer.
 // · El macho a veces le saca la comida a una hembra. La pareja dura unos días y él la agarra de la nariz: a ella le queda la marca.
 // · Una sola cría por vez. Va sobre la panza de la madre; cuando ella bucea la deja flotando envuelta en algas. Si hay peligro la agarra y se
@@ -14,17 +17,19 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { YEAR } from '../core/calendar.js?v=529';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
-import { scared, notices, fleeScale, mindOfC, die } from './critter-mind.js';
+import { scared, attacked, notices, fleeScale, mindOfC, die } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { bond } from '../ai/relations.js';
-import { ate, taste, mealFrac } from '../ai/diet.js';
+import { ate, taste, mealFrac, idOf } from '../ai/diet.js';
+import { learnHunt, huntSkill } from '../ai/learning.js';
 import { parSnap } from './pond-life.js';
 import { coast } from './steer.js';
 import { seaAt, seaBy, goTo, menaces } from './cold-shore.js';
 import { seaBed, bedAt, weedAt, seaPath } from './sea-bed.js';
 import { clear, swimTo, place } from './sea-swim.js';
 import { isShell } from './shellfish.js';
+import { crabOut } from './shore-life.js';
 
 const DAY = TICKS_PER_DAY;
 const PREGNANT = YEAR / 3, CLING = YEAR / 6, WEAN = 0.46 * YEAR, GROWN = 0.8 * YEAR;   // cuánto lleva la panza, cuándo empieza a bucear con ella, cuándo se arregla sola, cuándo es grande
@@ -36,22 +41,31 @@ const count = (grid, k) => { (grid.eth ??= {})[k] = (grid.eth[k] ?? 0) + 1; };
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const pupOf = (grid, o) => (o.sex === 'F' ? grid.critters.find(c => c.k === 'seaotter' && c.mom === o && !c.gone) ?? null : null);
 const others = (grid, o) => grid.critters.filter(c => c !== o && c.k === 'seaotter' && !c.gone && !c.mom);
-export const usesStone = o => !!o.meal && (o.tool ?? 0.5) > (o.meal === 'clam' ? 0.25 : 0.6);
+export const usesStone = o => (o.meal === 'clam' || o.meal === 'urchin') && (o.tool ?? 0.5) > (o.meal === 'clam' ? 0.25 : 0.6);   // el cangrejo y el pescado, con las manos
 
 const restSpot = (grid, rng, o) => { const m = others(grid, o); return place(grid, rng, o, 12, (i, x, y) => { let s = weedAt(grid, x, y) ? 2.5 : 0; for (const c of m) { const d = Math.hypot(c.x - x, c.y - y); s += d < 0.95 ? -6 : d < 3 && UP.has(c.s) ? 1.2 : 0; } return s; }); };   // entre las algas y cerca de las otras, sin encimarse
 function go(o, p, then, t = 900) { if (!p) return false; o.s = 'swim'; [o.tx, o.ty] = p; o.then = then; o.t = t; o.wayTo = null; return true; }
 function floatNow(o, t) { o.s = 'float'; o.t = t; o.then = null; o.prey = null; o.with = null; }
 
+// Un cangrejo que se metió al agua. El que quedó en la arena no le sirve: ella no sale a buscarlo.
+const crabIn = (grid, c) => c.k === 'crab' && crabOut(c) && c.s !== 'home' && seaAt(grid, c.x, c.y);
+const FLAT = 8, CRAB_R = 13;                                                // el lenguado; y hasta dónde vale la pena ir por un cangrejo, que en un rato vuelve a la arena
 // Lo que hay para comer cerca: lo que más le gusta y menos hay que nadar (no vale lo que está del otro lado de la tierra). Las enterradas muy hondo no las encuentra.
-function findShell(grid, o, r) {
+// Con hambre, y si no quedó nada de eso, busca un pez lento de los que se echan en la arena.
+function findFood(grid, o, r) { return pick(grid, o, r, seabed) ?? ((o.vf ?? 1) < 0.5 ? pick(grid, o, (o.vf ?? 1) < 0.25 ? 24 : 14, flatfish) : null); }
+const near = (c, o, r) => Math.abs(c.x - o.x) <= r && Math.abs(c.y - o.y) <= r;
+const seabed = (grid, o, c, r) => (isShell(c) ? near(c, o, r) && (c.sz ?? 1) >= 0.45 && (c.deep ?? 0) <= 0.85 && seaAt(grid, c.x, c.y) && Math.max(0.2, taste(o, c.k)) * (0.4 + 0.6 * (c.sz ?? 1))
+  : gap(c, o) < CRAB_R && crabIn(grid, c) && Math.max(0.2, taste(o, 'crab')) * (c.young ? 0.5 : 1) * (0.5 + huntSkill(o, 'crab', 0.6)));
+const flatfish = (grid, o, c, r) => near(c, o, r) && c.k === 'pfish' && c.sp === FLAT && (c.sz ?? 1) >= 0.45 && seaAt(grid, c.x, c.y) && 0.4 + huntSkill(o, 'lenguado', 0.5);
+function pick(grid, o, r, worth) {
   const busy = new Set(others(grid, o).map(c => c.prey).filter(Boolean)), seen = [];
   for (const c of grid.critters) {
-    if (!isShell(c) || c.gone || c.aloft || (c.sz ?? 1) < 0.45 || Math.abs(c.x - o.x) > r || Math.abs(c.y - o.y) > r || busy.has(c) || c.e === o.noGo || (c.deep ?? 0) > 0.85 || !seaAt(grid, c.x, c.y)) continue;
-    seen.push([Math.max(0.2, taste(o, c.k)) * (0.4 + 0.6 * (c.sz ?? 1)), gap(c, o), c]);
+    if (c.gone || c.aloft || Math.abs(c.x - o.x) > 24 || Math.abs(c.y - o.y) > 24 || busy.has(c) || c.e === o.noGo) continue;
+    const good = worth(grid, o, c, r); if (good) seen.push([good, gap(c, o), c]);
   }
   seen.sort((a, b) => (1.5 + a[1]) / a[0] - (1.5 + b[1]) / b[0]); let best = null, bd = 1e9;
   for (const [good, d, c] of seen.slice(0, 5)) {
-    const way = clear(grid, o.x, o.y, c.x, c.y) ? d : seaPath(grid, o.x, o.y, c.x, c.y, 2500)?.length ?? 99; if (way > r * 1.6) continue;
+    const way = clear(grid, o.x, o.y, c.x, c.y) ? d : seaPath(grid, o.x, o.y, c.x, c.y, 2500)?.length ?? 99; if (way > Math.max(r, CRAB_R) * 1.6) continue;
     if ((1.5 + way) / good < bd) { bd = (1.5 + way) / good; best = c; }
   }
   return best;
@@ -61,8 +75,8 @@ function think(w, grid, rng, o, tick, env) {
   const kid = pupOf(grid, o), hungry = (o.vf ?? 1) < 0.55, dusk = (env.hour >= 5.5 && env.hour < 9) || (env.hour >= 17 && env.hour < 20.5);
   if (kid && kid.s === 'wait' && gap(kid, o) > 0.7) { go(o, [kid.x, kid.y], 'float'); return; }      // primero, a buscar a su cría
   if (hungry) o.feast = 1; else if ((o.vf ?? 1) > 0.88) o.feast = 0;       // cuando sale a comer, bucea una vez tras otra hasta llenarse
-  if (o.feast) { const f = findShell(grid, o, hungry ? 24 : 9); if (f) { fetch(grid, o, f, kid); return; } }
-  const mates = others(grid, o), near = mates.reduce((d, c) => Math.min(d, gap(c, o)), 99), food = findShell(grid, o, hungry ? 24 : 10);
+  if (o.feast) { const f = findFood(grid, o, hungry ? 24 : 9); if (f) { fetch(grid, o, f, kid); return; } }
+  const mates = others(grid, o), near = mates.reduce((d, c) => Math.min(d, gap(c, o)), 99), food = findFood(grid, o, hungry ? 24 : 10);
   let bride = null, rich = null;
   if (o.sex === 'M' && !o.young) for (const f of mates) {
     if (f.sex !== 'F' || f.young) continue; const d = gap(f, o);
@@ -118,17 +132,21 @@ export function seaOtterStep(w, grid, rng, o, tick, env) {
     return;
   }
   if (o.s === 'swim') {
+    if (o.then === 'hunt' && o.prey && !isShell(o.prey) && (tick + (o.e ?? 0)) % 20 === 0) {   // lo que se mueve no espera: lo sigue, o lo deja si ya se fue
+      if (!stillThere(grid, o.prey)) { floatNow(o, 40); return; }
+      if (gap(o.prey, o) < 2.4) o.t = 0; else [o.tx, o.ty] = [o.prey.x, o.prey.y];
+    }
     if (o.then === 'float' && !o.meal && (o.vf ?? 1) < 0.55 && (tick + (o.e ?? 0)) % 24 === 0) {   // de camino con hambre va mirando el fondo
-      const f = findShell(grid, o, 12), kid = f && pupOf(grid, o); if (f && !(kid?.s === 'wait' && gap(kid, o) > 0.7)) { fetch(grid, o, f, kid); return; }
+      const f = findFood(grid, o, 12), kid = f && pupOf(grid, o); if (f && !(kid?.s === 'wait' && gap(kid, o) > 0.7)) { fetch(grid, o, f, kid); return; }
     }
     const r = swimTo(grid, o, o.tx, o.ty, (o.vf ?? 1) < 0.5 ? HASTE : CRUISE); if (!r && --o.t > 0) return;
     if (r === 'lost') { if (o.then === 'hunt' && o.prey) o.noGo = o.prey.e; if (o.wx != null) o.wx = o.wy = null; floatNow(o, 60); return; }
-    const then = o.then; o.then = null; coast(o, (x, y) => seaAt(grid, x, y));
+    const then = o.then; o.then = null; if (then === 'hunt' && !stillThere(grid, o.prey)) { floatNow(o, 40); return; } coast(o, (x, y) => seaAt(grid, x, y));
     if (then === 'hunt' && o.prey && !o.prey.gone) { o.s = 'dive'; o.t = 420; burst(o.x, o.y, 'splash'); leave(grid, o, pupOf(grid, o)); return; }
     if (then === 'crack' && o.meal) { o.s = 'crack'; o.t = o.t2 ?? 200; return; }
     o.s = then === 'sleep' ? 'sleep' : 'float'; o.t = then === 'sleep' ? 700 + Math.floor(rng() * 700) : 80 + Math.floor(rng() * 160); return;
   }
-  if (o.s === 'dive') { dive(grid, rng, o, tick); return; }
+  if (o.s === 'dive') { dive(w, grid, rng, o, tick, env); return; }
   if (o.s === 'crack') { crack(grid, rng, o, tick); return; }
   if (o.s === 'court') { court(grid, rng, o, tick); return; }
   if (o.s === 'steal') {
@@ -141,11 +159,28 @@ export function seaOtterStep(w, grid, rng, o, tick, env) {
   if (o.s === 'sleep' && env.night && (o.vf ?? 1) > 0.2 && o.t <= 1) o.t = 300;
   if (--o.t <= 0) think(w, grid, rng, o, tick, env);
 }
+const stillThere = (grid, c) => !!c && !c.gone && !c.aloft && (c.k === 'crab' ? crabIn(grid, c) : seaAt(grid, c.x, c.y));
+// Lo que se escapa: se le arrima por abajo y lo agarra con las dos manos. El cangrejo que la ve sale corriendo a la arena; el lenguado pega un
+// tirón y se vuelve a echar un poco más allá.
+function grab(w, grid, rng, o, tick, env) {
+  const c = o.prey, id = idOf(c), d = gap(c, o), crab = c.k === 'crab', gone = () => { learnHunt(o, id, false); ate(o, id, false); floatNow(o, 60); count(grid, crab ? 'marinaPierdeCangrejo' : 'marinaPierdePez'); };
+  if (!seaAt(grid, c.x, c.y)) { gone(); return; }                          // ya pisa la arena: ahí no lo sigue
+  if (d < 2 && (tick + (o.e ?? 0)) % 10 === 0 && c.s !== 'home' && c.s !== 'flee' && rng() < 0.22 && notices(w, c, { x: o.x, y: o.y, k: 'seaotter', noise: 0.2 }, d, env.night)) bolt(c, o, tick);
+  if (d > 0.35) { if (swimTo(grid, o, c.x, c.y, DIVE, 0.16) === 'lost') { o.noGo = c.e; floatNow(o, 60); } return; }
+  if (rng() > Math.max(0.35, Math.min(0.9, huntSkill(o, id, crab ? 0.7 : 0.55)))) { attacked(c, o.x, o.y, tick, 'seaotter'); bolt(c, o, tick); if (crab) gone(); else if ((o.miss = (o.miss ?? 0) + 1) > 2) { o.miss = 0; gone(); } return; }
+  o.miss = 0; learnHunt(o, id, true); o.meal = id; o.mealSz = (c.sz ?? 1) * (crab && c.young ? 0.5 : 1); die(c, 'nutria marina'); o.prey = null; o.ex = o.x; o.ey = o.y; o.t2 = hits(o); o.t = 300;
+}
+function bolt(c, o, tick) {
+  scared(c, o.x, o.y, tick, 'seaotter', 0.5); c.prey = null;
+  if (c.k === 'crab') { c.s = 'home'; c.v = 0.06; return; }
+  const a = Math.atan2(c.y - o.y, c.x - o.x); c.s = 'flee'; c.bury = 0; c.t = 40; c.tx = c.x + Math.cos(a) * 1.8; c.ty = c.y + Math.sin(a) * 1.8;
+}
 // Baja derecho hacia lo que vio; escarba si está enterrada; levanta una piedra del fondo si todavía no tiene la suya.
-function dive(grid, rng, o, tick) {
+function dive(w, grid, rng, o, tick, env) {
   const c = o.prey;
   if (o.meal) { const kid = pupOf(grid, o); if (kid?.s === 'wait' && gap(kid, o) > 0.6) { if (swimTo(grid, o, kid.x, kid.y, DIVE) || --o.t <= 0) { o.s = 'crack'; o.t = o.t2; } return; } if (--o.t > 0 && bedAt(grid, o.x, o.y) < 2) { if (!o.up) { const p = place(grid, rng, o, 5, () => 0); if (p) o.up = p; else o.up = [o.x, o.y]; } if (!swimTo(grid, o, o.up[0], o.up[1], DIVE)) return; } o.up = null; o.s = 'crack'; o.t = o.t2; burst(o.x, o.y, 'splash'); return; }   // sube con la comida bajo el brazo
   if (!c || c.gone || --o.t <= 0) { floatNow(o, 60); return; }
+  if (!isShell(c)) { grab(w, grid, rng, o, tick, env); return; }
   if (gap(c, o) > 0.3) { if (swimTo(grid, o, c.x, c.y, DIVE, 0.14) === 'lost') { o.noGo = c.e; floatNow(o, 60); } o.dig = 0; return; }   // no hay por dónde: busca otro
   if (!o.dig) o.dig = 1;
   if (++o.dig < (c.k === 'clam' ? 40 + (c.deep ?? 0) * 90 : 26)) return;
@@ -154,15 +189,15 @@ function dive(grid, rng, o, tick) {
   if (!o.stone && (o.tool ?? 0.5) > 0.25) { o.stone = 1 + Math.floor(rng() * 3); count(grid, 'marinaPiedra'); }     // la guarda: va a usar siempre la misma
   o.t2 = hits(o); o.t = 300;
 }
-const hits = o => Math.round((o.meal === 'clam' ? (usesStone(o) ? 170 : 300) : usesStone(o) ? 130 : 190) * (0.6 + 0.4 * (o.mealSz ?? 1)) * (o.young ? 1.5 : 1));   // con piedra, más rápido
+const hits = o => Math.round((o.meal === 'crab' ? 300 : o.meal === 'lenguado' ? 280 : o.meal === 'clam' ? (usesStone(o) ? 170 : 300) : usesStone(o) ? 130 : 190) * (0.6 + 0.4 * (o.mealSz ?? 1)) * (o.young ? 1.5 : 1));   // con piedra, más rápido
 function crack(grid, rng, o, tick) {
   if (!o.meal) { floatNow(o, 60); return; }
   coast(o, (x, y) => seaAt(grid, x, y)); o.full ??= o.t;
-  o.open = o.t < o.full * 0.4;                                           // ya la abrió: come lo de adentro
+  o.open = o.t < o.full * (o.meal === 'crab' ? 0.3 : 0.4); o.left = Math.ceil(o.t / o.full * 10) / 10;                                           // ya la abrió: come lo de adentro
   if (--o.t > 0) return;
   const mf = mealFrac('seaotter', o.meal, o.mealSz ?? 1), kid = pupOf(grid, o), share = kid && tick - (kid.born ?? 0) > YEAR / 12 && gap(kid, o) < 1.6;
   fed(o, share ? mf * 0.75 : mf); ate(o, o.meal, true, mf); if (share) { fed(kid, mf * 0.4); ate(kid, o.meal, true, mf * 0.4); }
-  count(grid, usesStone(o) ? 'marinaConPiedra' : 'marinaSinPiedra'); o.fedAt = tick; o.meal = null; o.full = null; o.open = false;
+  count(grid, o.meal === 'crab' ? 'marinaCangrejo' : o.meal === 'lenguado' ? 'marinaPez' : usesStone(o) ? 'marinaConPiedra' : 'marinaSinPiedra'); o.fedAt = tick; o.meal = null; o.full = null; o.open = false;
   o.s = 'groom'; o.t = 90; o.combed = tick;                              // da una vuelta para sacarse los restos del pelo
 }
 function court(grid, rng, o, tick) {
@@ -262,23 +297,26 @@ export function releaseSeaOtter(grid, x, y, rng, tick) {
   return wet ? 'Una nutria marina: flota panza arriba, bucea por erizos y almejas y duerme entre las algas' : 'Una nutria marina: en tierra es torpe, va caminando a buscar el mar';
 }
 // ---- la ficha ----
-const THING = { urchin: 'un erizo de mar', clam: 'una almeja' };
+const THING = { urchin: 'un erizo de mar', clam: 'una almeja', crab: 'un cangrejo', lenguado: 'un lenguado' };
 export function seaOtterDoing(c, tick = 0) {
   if (c.s === 'belly') return 'sobre la panza de su madre';
   if (c.s === 'wait') return c.mom ? 'flotando envuelta en algas, esperando a que su madre suba' : 'sola, flotando y llamando a su madre';
-  if (c.s === 'crack') return c.open ? `flotando panza arriba, comiéndose ${THING[c.meal]}` : usesStone(c) ? `golpeando ${THING[c.meal]} contra la piedra que apoyó en la panza` : `abriendo ${THING[c.meal]} con los dientes y las manos`;
-  if (c.s === 'dive') return c.meal ? 'subiendo con la comida bajo el brazo' : c.dig ? (c.prey?.k === 'clam' ? 'escarbando la arena del fondo para sacar una almeja' : 'despegando un erizo del fondo') : c.mom ? 'aprendiendo a bucear cerca de su madre' : 'buceando hacia el fondo';
+  if (c.s === 'crack' && c.meal === 'crab' && !c.open) return 'flotando panza arriba, arrancándole las patas a un cangrejo de a una';
+  if (c.s === 'crack') return c.open || c.meal === 'lenguado' ? `flotando panza arriba, comiéndose ${THING[c.meal]}` : usesStone(c) ? `golpeando ${THING[c.meal]} contra la piedra que apoyó en la panza` : `abriendo ${THING[c.meal]} con los dientes y las manos`;
+  if (c.s === 'dive') return c.meal ? 'subiendo con la comida bajo el brazo' : c.prey?.k === 'crab' ? 'buceando atrás de un cangrejo que se metió al agua' : c.prey?.k === 'pfish' ? 'buceando atrás de un lenguado: no encontró erizos ni almejas' : c.dig ? (c.prey?.k === 'clam' ? 'escarbando la arena del fondo para sacar una almeja' : 'despegando un erizo del fondo') : c.mom ? 'aprendiendo a bucear cerca de su madre' : 'buceando hacia el fondo';
   return { float: 'flotando panza arriba', sleep: 'durmiendo panza arriba, envuelta en algas para que no se la lleve la corriente', groom: 'peinándose el pelo, que es lo que la abriga', swim: 'nadando panza arriba', court: 'dando vueltas en el agua con su pareja', steal: 'yendo a sacarle la comida a otra', flee: '¡escapando bajo el agua!', land: 'caminando torpe hacia el mar' }[c.s] ?? 'en el mar';
 }
 export function seaOtterThought(c, tick) {
   if (c.s === 'belly') return 'Calentita y seca, arriba de mamá.';
   if (c.s === 'wait') return c.mom ? 'Mamá bajó. Me quedo quieta en las algas, que ya vuelve.' : '¿Mamá? ¿Dónde estás?';
   if (tick - (c.robbed ?? -1e9) < 400) return '¡Era mía! Me la sacó de las manos.';
+  if (c.s === 'crack' && c.meal === 'crab') return c.open ? 'Y ahora lo mejor: lo de adentro.' : 'Primero las pinzas, así no me pellizca. Después, pata por pata.';
+  if (c.s === 'crack' && c.meal === 'lenguado') return 'No es una almeja, pero llena la panza.';
   if (c.s === 'crack') return c.open ? 'Qué rica. Esto bien valía la buceada.' : usesStone(c) ? 'Un golpe más y se abre. Esta piedra es la mejor que encontré.' : 'Para esto no necesito piedra: tengo buenos dientes.';
   if (c.s === 'sleep') return 'Me enrosqué un alga: así amanezco donde me dormí.';
   if (c.s === 'groom') return 'Pelo bien peinado, pelo que abriga.';
-  if (c.s === 'dive') return c.prey?.k === 'clam' ? 'Hay dos tubitos en la arena: ahí abajo hay una almeja.' : '';
+  if (c.s === 'dive') return c.prey?.k === 'clam' ? 'Hay dos tubitos en la arena: ahí abajo hay una almeja.' : c.prey?.k === 'crab' ? 'Un cangrejo en el agua. Que no me vea llegar.' : c.prey?.k === 'pfish' ? 'Ese pedazo de arena tiene ojos.' : '';
   if (c.s === 'flee') return '¡A lo bajito, entre las algas!';
   return c.due ? 'Dentro de poco voy a tener una cría.' : '';
 }
-export const seaOtterInfo = (grid, c) => `<strong>${c.young ? (c.mom ? 'Cría de nutria marina' : 'Nutria marina joven') : 'Nutria marina'}</strong>${seaOtterDoing(c, grid.tickNow ?? 0)} · ${c.young && c.mom ? 'Su madre le da de mamar, la lleva sobre la panza y le enseña a bucear y a abrir la comida. ' : c.stone ? `Guarda su piedra bajo el brazo y usa siempre la misma${(c.tool ?? 0.5) > 0.6 ? '. Le gusta usarla para todo' : ', pero solo con las almejas'}. ` : (c.tool ?? 0.5) <= 0.25 ? 'No usa piedra: abre todo con los dientes. ' : ''}${c.nose && !c.young ? 'Tiene la nariz marcada: se la muerde el macho cuando están en pareja. ' : ''}Vive en el mar entre las algas, sin madriguera. Come erizos de mar y almejas. Duerme envuelta en algas y se peina todo el día porque la abriga el pelo. Tiene una cría por vez. La cazan la orca y el tiburón, y el águila se lleva a la cría que quedó sola`;
+export const seaOtterInfo = (grid, c) => `<strong>${c.young ? (c.mom ? 'Cría de nutria marina' : 'Nutria marina joven') : 'Nutria marina'}</strong>${seaOtterDoing(c, grid.tickNow ?? 0)} · ${c.young && c.mom ? 'Su madre le da de mamar, la lleva sobre la panza y le enseña a bucear y a abrir la comida. ' : c.stone ? `Guarda su piedra bajo el brazo y usa siempre la misma${(c.tool ?? 0.5) > 0.6 ? '. Le gusta usarla para todo' : ', pero solo con las almejas'}. ` : (c.tool ?? 0.5) <= 0.25 ? 'No usa piedra: abre todo con los dientes. ' : ''}${c.nose && !c.young ? 'Tiene la nariz marcada: se la muerde el macho cuando están en pareja. ' : ''}Vive en el mar entre las algas, sin madriguera. Come erizos de mar, almejas y los cangrejos que se meten al agua; si le faltan, pesca algún lenguado. Duerme envuelta en algas y se peina todo el día porque la abriga el pelo. Tiene una cría por vez. La cazan la orca y el tiburón, y el águila se lleva a la cría que quedó sola`;

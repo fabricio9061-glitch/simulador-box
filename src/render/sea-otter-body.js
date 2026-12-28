@@ -32,6 +32,22 @@ function meal(k, x, y, open) {
   if (k === 'urchin') { for (const [a, b] of [[0, -3], [2, -2], [3, 0], [-2, -2], [-3, 0]]) px(x + a, y + b, '#8d5fb0'); R(x - 1, y - 2, 3, 3, '#5b3478'); R(x - 2, y - 1, 5, 1, '#6d4390'); if (open) R(x - 1, y - 1, 2, 1, '#f0a24a'); return; }
   R(x - 2, y - 1, 5, 2, '#d8c8a4'); R(x - 1, y - 2, 3, 1, '#efe3c6'); R(x - 2, y, 5, 1, '#a8946c'); if (open) { R(x - 2, y - 1, 5, 1, '#f3c9a6'); R(x - 3, y - 3, 2, 2, '#e4d6b4'); }
 }
+// El cangrejo, apretado contra el pecho: primero se quedan sin pinzas, después sin patas, y al final sin caparazón. legs: cuántas le quedan (10 al empezar).
+function crabMeal(x, y, legs, open) {
+  for (let i = 0; i < Math.min(8, legs); i++) { const d = i % 2 ? 1 : -1, n = i >> 1; px(x + d * (3 + (n & 1)), y - 2 + n, '#c04c2a'); px(x + d * (4 + (n & 1)), y - 1 + n, '#8c3420'); }
+  for (let i = 8; i < legs; i++) { const d = i % 2 ? 1 : -1; R(x + d * 4 - (d < 0 ? 1 : 0), y - 4, 2, 2, '#da6638'); px(x + d * 4, y - 5, '#f4c49a'); }
+  R(x - 2, y - 2, 5, 3, '#d2572f'); R(x - 1, y - 3, 3, 1, '#f09058'); R(x - 1, y + 1, 3, 1, '#96371f');
+  if (open) { R(x - 1, y - 2, 3, 2, '#f6dcb4'); px(x, y - 2, '#e8a070'); }
+}
+// El lenguado, chato y ancho, con la cabeza contra la boca y la cola en alto: se va acortando y lo último que queda es la cola.
+function fishMeal(x1, y, n) {
+  for (let i = 0; i < n; i++) {
+    const u = (i + 13 - n) / 12, h = Math.max(1, Math.round(Math.sin(Math.min(1, u * 0.86 + 0.1) * Math.PI) * 3)), x = x1 - i, Y = y - Math.round(i * 0.45);   // u: a qué parte del pez entero corresponde
+    R(x, Y - h, 1, h * 2, '#cdb684'); R(x, Y - h, 1, 1, '#ecdcae'); R(x, Y + h - 1, 1, 1, '#8c7446'); if (i % 3 === 1 && h > 1) px(x, Y - (i & 1), '#7a6138');
+  }
+  const X = x1 - n, Y = y - Math.round(n * 0.45); R(X - 1, Y - 1, 2, 3, '#a88e58'); R(X - 2, Y - 2, 1, 5, '#cdb684');
+  if (n > 10) px(x1 - 1, y - 2, '#141018'); else R(x1, y - 1, 1, 2, '#d8705f');
+}
 const arm = (x0, y0, x1, y1, K) => { x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1); line(x0, y0, x1, y1, K.paw, 2); R(x1 - 1, y1, 2, 2, K.foot); px(x1 - 1, y1, K.headT); };   // corta, con la palma más clara
 export function seaOtterBody(c, s, t, o) {
   if (c.s === 'land' && !o?.wet) return walking(c, s, t);
@@ -39,8 +55,8 @@ export function seaOtterBody(c, s, t, o) {
   const cry = kid && c.s === 'wait' && !sleep && Math.sin(t * 5 + s.q) > 0.1, shut = sleep || blink(s, t, 2, 6), br = Math.round(Math.sin(t * 1.4 + s.q * 6)) * 0.35;
   const crack = c.s === 'crack' && c.meal, stone = crack && usesStone(c), hit = crack && !c.open ? Math.max(0, Math.sin(t * (stone ? 11 : 6))) : 0, chew = crack && c.open ? (Math.sin(t * 8) > 0 ? 1 : 0) : cry ? 1 : 0;
   const rub = c.s === 'groom' ? Math.round(Math.sin(t * 9) * 2) : 0, side = c.s === 'groom' && Math.sin(t * 0.9 + s.q * 6) > 0, kick = moving ? Math.round(Math.sin(s.dist * 32 / 6 * Math.PI) * 2) : Math.sin(t * 0.7 + s.q * 9) > 0.7 ? 1 : 0;
-  const toes = !moving && now(s, 'toes', t, 9, 22, 2.5) >= 0 ? Math.round(Math.sin(t * 6)) : 0, u = Math.round(hit * 3), weeds = c.s === 'sleep' || c.s === 'wait' ? 1 : 0, W = 50, H = 28, y = W0;
-  const img = bake(s, [K === KID, br, shut, u, chew, rub, side, kick, toes, weeds, crack ? c.meal : '', !!c.open, stone ? c.stone : 0, !!c.nose].join(), W, H, () => {
+  const toes = !moving && now(s, 'toes', t, 9, 22, 2.5) >= 0 ? Math.round(Math.sin(t * 6)) : 0, u = Math.round(hit * 3), left = crack ? c.left ?? 1 : 0, weeds = c.s === 'sleep' || c.s === 'wait' ? 1 : 0, W = 50, H = 28, y = W0;
+  const img = bake(s, [K === KID, br, shut, u, chew, rub, side, kick, toes, weeds, crack ? c.meal : '', !!c.open, stone ? c.stone : 0, !!c.nose, c.meal === 'crab' || c.meal === 'lenguado' ? left : 0].join(), W, H, () => {
     const fur = K === KID ? { n: 0.4, e: 0.8, s: 1.5 } : { n: 0.22, e: 0.3, s: 1.9 };
     limb(11, y + 1, 2, y + 2.6, 3, 1, K.belly, 3);                       // la cola, chata, se arrastra en el agua
     for (const d of [1, 0]) { const fx = 7 - d * 2.4 + (d ? kick : -kick) * 0.6, fy = y - 4 - (d ? 1 : 0) - (d ? toes : -toes) * 0.6; limb(13, y - 0.4, fx + 1.6, fy + 1.6, 2, 2, K.paw, 3); const X = Math.round(fx), Y = Math.round(fy), q = d ? K.paw : K.foot; R(X - 1, Y - 3, 2, 6, q); R(X - 2, Y - 2, 3, 3, q); px(X - 2, Y - 3, q); px(X + 1, Y - 3, q); if (!d) { px(X - 1, Y - 2, K.back); px(X, Y - 1, K.back); } }     // los pies, anchos como aletas, fuera del agua
@@ -48,7 +64,13 @@ export function seaOtterBody(c, s, t, o) {
     if (weeds) { for (const [x0, x1, n] of [[14, 17, 0], [21, 19, 1], [27, 29, 2]]) { for (let q = -5; q <= 6; q++) R(Math.round(x0 + (x1 - x0) * (q + 5) / 11 + Math.sin(q * 0.9 + n) * 0.6), Math.round(y + q - (q < 0 ? br : 0)), 2, 1, WEED[(n + (q & 2 ? 1 : 0)) % 3]); } line(27, y + 1, 40, y + 3, WEED[0], 1); }   // envuelta en algas
     const hx = 37.5, hy = y - 4.6 + (sleep ? 1.4 : 0) - (crack && !c.open ? 0.6 : 0), py = y - 4.6 - br;
     face(hx, hy, K === KID ? 5 : 4.8, K, { shut, chew, nose: c.nose && !c.young, low: sleep ? -0.4 : 0 });
-    if (crack) {
+    if (crack && c.meal === 'crab') {                                      // una mano lo aprieta contra el pecho y la otra arranca y lleva a la boca
+      const legs = c.open ? 0 : Math.ceil((left - 0.3) / 0.7 * 10), cx = c.open ? 32 : 27, cy = Math.round(c.open ? hy + 3 - chew : py - 1);
+      arm(30, y - 3, cx - 2, cy + 1, K); crabMeal(cx, cy, legs, c.open);
+      if (c.open) arm(31, y - 4, cx + 2, cy + 1, K); else { const hx1 = cx + 3 + u * 1.6, hy1 = cy - 1 - u * 0.2; arm(31, y - 4, hx1, hy1, K); if (u > 0 && legs < 10) { px(Math.round(hx1) + 1, Math.round(hy1) - 1, '#c04c2a'); px(Math.round(hx1) + 2, Math.round(hy1) - 2, '#c04c2a'); } }
+    } else if (crack && c.meal === 'lenguado') {
+      const n = Math.max(2, Math.round(12 * left)), fy = Math.round(py - 1); fishMeal(33, fy - chew, n); arm(31, y - 4, 31, fy + 1, K); if (n > 5) arm(29, y - 3, 27, fy, K);
+    } else if (crack) {
       const mx = c.open ? 32 : 26, my = c.open ? Math.round(hy + 2 - chew) : Math.round(py - 1 - u); if (stone) { R(24, Math.round(py - 1), 5, 2, STONES[(c.stone ?? 1) - 1] ?? STONES[0]); R(25, Math.round(py - 2), 3, 1, '#c3c8cc'); }
       arm(31, y - 4, mx + 2, my, K); meal(c.meal, mx, my - (stone && !c.open ? 2 : 1), c.open); arm(30, y - 3, mx - 2, my, K);
     } else if (c.s === 'groom') { const gx = side ? 38 : 24, gy = side ? hy + 2 : py; arm(31, y - 4, gx + rub, gy, K); arm(29, y - 3, gx - 4 - rub, gy + 0.6, K); }

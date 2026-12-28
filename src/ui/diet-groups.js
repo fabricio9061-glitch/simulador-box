@@ -8,10 +8,12 @@ import { trimIcon } from './trim-icon.js?v=529';
 
 // Lo que come solo de cría (world/croc-kids.js) y a quién ataca solo cuando el hambre le aprieta (ai/senses.js: una persona, otro cazador).
 const AS_KID = { caiman: new Set('tadpole cricket hopper caterpillar beetle dragonfly fly'.split(' ')) };
+const LAST = { seaotter: new Set(['lenguado']), octopus: new Set(['octopus']) };   // las criaturas chicas que comen eso solo si falta lo demás
 const HUNGRY = 'si pasa hambre', KID = 'solo de cría', FAV = 'su favorita';
 const RARE = [[HUNGRY, 'Si pasa hambre:'], [KID, 'Solo de cría:']];
 export function foodNote(id, k) {
   if (AS_KID[id]?.has(k)) return KID;
+  if (LAST[id]?.has(k)) return HUNGRY;
   const S = SPECIES[id];
   return S?.diet === 'meat' && (S.hungryPrey?.includes(k) || SPECIES[k] && (FOODWEB[k]?.level ?? 0) >= 3 && S.prey?.includes(k)) ? HUNGRY : '';
 }
