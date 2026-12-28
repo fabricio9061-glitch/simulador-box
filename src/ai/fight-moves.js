@@ -36,6 +36,9 @@ export function pickBoth(ctx, a, b) {
   if (two && idOf(w, a) === 'bear' && idOf(w, b) === 'bear' && rng() < 0.15 + 0.2 * (mindOf(w, a).bold + mindOf(w, b).bold)) return ['wrestle', 'wrestle'];
   return [fighter(w, a) ? pickMove(ctx, a, b) : null, fighter(w, b) ? pickMove(ctx, b, a) : null];
 }
+// Agarrados parados están pecho con pecho: dan un paso adelante antes de abrazarse y lo desandan al soltarse. HUG: a cuánto queda cada uno del medio.
+export const HUG = 0.34;
+export const hugging = (f, tick) => !!(f.mv?.[0] === 'wrestle' && f.next - tick < 10 || f.did?.[0] === 'wrestle' && tick - (f.hitAt ?? -99) < 8);
 // Lo que se ve de un golpe que ya llegó: lo muestra el que lo dio (agarrados, los dos).
 export function landed(job, at, did, mine) { if (mine || did === 'wrestle') { job.hitAt = at; job.did = did; } }
 
@@ -52,6 +55,19 @@ export function slide(ctx, e, x, y, v) {                                   // un
 function lineUp(ctx, a, b, want, v, push = 0) {
   const { w } = ctx, p = w.get(a, 'Position'), q = w.get(b, 'Position'), s = p.x < q.x || (p.x === q.x && a < b) ? -1 : 1, cx = (p.x + q.x) / 2 + push, cy = (p.y + q.y) / 2;
   slide(ctx, a, cx + s * want / 2, cy, v); slide(ctx, b, cx - s * want / 2, cy, v); p.face = -s; q.face = s;
+}
+
+// ---- los machos de jabalí, cerdo y cerdolí ----
+// Paleta contra paleta, uno un poco adelante del otro y mirando para lados opuestos: se empujan con el cuero grueso del hombro y desde ahí tiran el
+// tajo para arriba. Los empuja para atrás el que puede más. Lo llama cada uno en su turno; los mueve el de número más chico.
+const PIGS = new Set(['boar', 'pig', 'cerdoli']);
+export const tuskers = (w, a, b) => typeof b === 'number' && PIGS.has(idOf(w, a)) && PIGS.has(idOf(w, b));
+export function shoulder(ctx, e, f, job) {
+  const { w, tick } = ctx; job.grip = tick; if (e > f) return;
+  const p = w.get(e, 'Position'), q = w.get(f, 'Position'), heft = x => (w.get(x, 'Genes')?.size ?? 1) * w.get(x, 'Health').hp / w.get(x, 'Health').max;
+  const s = p.x < q.x ? -1 : 1, want = armsLength(w, e, f) - 0.34, rock = Math.sin(tick * 0.13) * 0.018 - s * Math.max(-0.012, Math.min(0.012, (heft(e) - heft(f)) * 0.06));
+  const cx = (p.x + q.x) / 2 + rock, cy = (p.y + q.y) / 2, row = p.y > q.y ? 1 : -1;
+  slide(ctx, e, cx + s * want / 2, cy + row * 0.14, 0.04); slide(ctx, f, cx - s * want / 2, cy - row * 0.14, 0.04); p.face = -s; q.face = s;
 }
 
 // ---- el celo ----
