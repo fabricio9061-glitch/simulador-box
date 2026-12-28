@@ -1,0 +1,38 @@
+// La peste en los que nadan bajo el agua, vistos desde arriba (from-above.js). marks.js pinta las manchas sobre el cuadro, y en un cuerpo que
+// gira y se dobla quedarían quietas mientras el animal pasa por debajo: acá cada mancha está pegada a su lugar del cuerpo y va con él.
+// Copiado de los de verdad: el pez enfermo pierde el color, le salen manchas y llagas, nada flojo y se ladea (Merck Veterinary Manual, «Common
+// signs of illness in fish»); a ballenas y delfines la viruela les deja redondeles claros con el borde oscuro («Viral diseases of marine mammals»).
+import { PICK_INK } from './rig-kit.js?v=569';
+
+// Cuánto se le nota, de 0 a 1 y en los mismos pasos que en tierra (markOf, en marks.js).
+export const pestOf = ill => (ill?.k === 'peste' && ill.sev > 0.18 ? Math.min(1, Math.ceil((ill.sev - 0.1) * 8) / 4) : 0);
+const rnd = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+const own = new WeakMap();
+// s: lo que acaba de pintar bake (rig-kit.js). k: cuánto se le nota. seed: 0 a 1, el lugar de sus manchas. mid: el centro del cuadro.
+// spot(u, v): el punto del cuerpo a u del hocico (0 a 1) y a v del lomo (-1 a 1), desde el centro. wide: el ancho mayor (medio cuerpo).
+export function blight(s, k, seed, mid, spot, wide) {
+  if (!k) return s.out;
+  const w = s.out.width, h = s.out.height; let o = own.get(s);
+  if (!o || o.c.width !== w || o.c.height !== h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const img = new ImageData(w, h); own.set(s, o = { c, img, pix: new Uint32Array(img.data.buffer) }); }
+  const src = s.pix, dst = o.pix, fade = 0.5 * k;
+  for (let i = 0; i < src.length; i++) {                                  // el color se le va: grisáceo, apenas verdoso
+    const p = src[i]; if (!p || p === PICK_INK) { dst[i] = p; continue; }
+    const r = p & 255, g = p >> 8 & 255, b = p >> 16 & 255, m = r * 0.3 + g * 0.5 + b * 0.2 + 24;
+    dst[i] = (Math.min(255, r + (m - r) * fade) | Math.min(255, g + (m + 5 - g) * fade) << 8 | Math.min(255, b + (m - 8 - b) * fade) << 16 | (p >>> 24) << 24) >>> 0;
+  }
+  const n = Math.round((wide < 3 ? 1 : 3) + (wide < 3 ? 2 : 6) * k), q = Math.floor(seed * 9973);
+  for (let j = 0; j < n; j++) {
+    const u = 0.16 + 0.66 * ((j * 0.382 + rnd(q, 1)) % 1), v = (rnd(q, j + 10) - 0.5) * 1.3, [x, y] = spot(u, v), R = Math.max(0.9, Math.min(4.6, wide * 0.3 * (0.65 + 0.7 * rnd(q, j + 40))) * (0.6 + 0.4 * k));
+    const X = x + mid + 1, Y = y + mid + 1, m = Math.ceil(R + 1);
+    for (let b = Math.floor(Y) - m; b <= Y + m; b++) for (let a = Math.floor(X) - m; a <= X + m; a++) {
+      if (a < 0 || b < 0 || a >= w || b >= h) continue;
+      const i = b * w + a, p = src[i], da = a + 0.5 - X, db = b + 0.5 - Y, d = Math.hypot(da, db) / (R * (R < 1.6 ? 1 : 0.86 + 0.26 * Math.sin(Math.atan2(db, da) * 3 + j * 2.1 + q))); if (d > 1 || !p || p === PICK_INK) continue;
+      const dark = (p & 255) * 0.3 + (p >> 8 & 255) * 0.5 + (p >> 16 & 255) * 0.2 < 92, rim = R > 2 && d > 0.62;
+      const [r, g, l] = dark ? (rim ? [112, 78, 138] : [184, 148, 200]) : (rim ? [146, 98, 160] : [106, 56, 124]);   // en una piel negra lo morado no se vería: ahí la mancha es clara con el borde oscuro
+      const o0 = dst[i], f = rim ? 0.5 : 0.78, mix = (n, sh) => Math.round((o0 >> sh & 255) * (1 - f) + n * f);   // el borde se funde con la piel
+      dst[i] = (mix(r, 0) | mix(g, 8) << 8 | mix(l, 16) << 16 | Math.max(p >>> 24, 215) << 24) >>> 0;
+    }
+  }
+  o.c.getContext('2d').putImageData(o.img, 0, 0);
+  return o.c;
+}
