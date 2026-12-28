@@ -51,6 +51,10 @@ function clearShore(grid, wet, p) {
   }
   return best;
 }
+// Las orillas a las que no hay por dónde llegar (del otro lado del mar o de un barranco): por unas horas prueba con otra. Antes elegía siempre
+// la misma, la más cercana, y se moría de sed.
+const cutOff = new WeakMap(), LATER = 2400;
+const farShores = (o, tick) => { const l = (cutOff.get(o) ?? []).filter(a => a.until > tick); l.length ? cutOff.set(o, l) : cutOff.delete(o); return l; };
 function move3(c, tx, ty, tz, v) {
   const dx = tx - c.x, dy = ty - c.y, dz = tz - (c.z ?? 0), d = Math.hypot(dx, dy, dz);
   if (d <= v) { c.x = tx; c.y = ty; c.z = tz; return true; }
@@ -75,16 +79,16 @@ export function drinkStep(grid, rng, o, tick, env) {
     const desperate = (o.vw ?? 1) < 0.25, r = T.r * (desperate ? 2.5 : 1);
     // Cada una se anima en su momento: la valiente antes (ai/dare.js).
     const dare = dareFor(o.vw ?? 1, mindOfC(o)), fear = dare < 0.6 ? (o.mem?.danger ?? []).find(m => dangerAt(o, m.x, m.y, tick) * (1 - dare) > 0.6) : null;
-    const bad = o.dkBad && tick < o.dkBad.until ? o.dkBad : fear ?? null;
-    let p = nearestWater(grid, Math.floor(o.x), Math.floor(o.y), r, bad);   // con mucha sed busca más lejos
+    const bad = o.dkBad && tick < o.dkBad.until ? o.dkBad : fear ?? null, no = farShores(o, tick), shun = bad ? [bad, ...no] : no;
+    let p = nearestWater(grid, Math.floor(o.x), Math.floor(o.y), r, shun);   // con mucha sed busca más lejos
     const known = !p && bestMemory(o, 'water', o.x, o.y, r * 2.5, tick);
-    if (known) p = nearestWater(grid, known.x, known.y, 4);
+    if (known) p = nearestWater(grid, known.x, known.y, 4, no);
     let wet = p && wetBeside(grid, p[0], p[1]);
     if (wet && treeOver(grid, p[0], p[1])) { p = clearShore(grid, wet, p); wet = wetBeside(grid, p[0], p[1]); }   // que no quede tapado por un árbol de la orilla
     if (!p || !wet) { o.dkNo = tick + 250; return false; }                 // no hay agua cerca: más tarde vuelve a probar
     const [px, py] = T.skim ? [wet[0] + 0.5, wet[1] + 0.5] : [p[0] + 0.5 + (wet[0] - p[0]) * 0.42, p[1] + (wet[1] < p[1] ? 0.08 : wet[1] > p[1] ? 0.96 : 0.6)];   // en la orilla, al borde del agua (no adentro)
     const via = T.fly ? [] : groundVia(grid, o.x, o.y, p[0] + 0.5, p[1] + 0.5);   // caminando: rodea los lagos (no cruza el agua)
-    if (!via) { o.dkNo = tick + 250; return false; }
+    if (!via) { cutOff.set(o, [...no, { x: p[0], y: p[1], until: tick + LATER }]); o.dkNo = tick + (no.length < 8 ? 20 : 250); return false; }
     o.dk = { x: px, y: py, wx: wet[0], wy: wet[1], ph: 'go', ss: o.s, st: o.t, sx: o.x, sy: o.y, sz: o.z ?? 0, t: 0, via };
     o.s = T.go; o.via = null;
     return true;

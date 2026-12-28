@@ -1750,10 +1750,10 @@ function reactions(w, grid, rng, list, tick, env) {
       if (t.o.kind === 'person' || t.o.kind === 'hunter' || fearOf(c, sp(t.o), tick) > 0.15) freeze(c, t.o.x, t.o.y, tick);   // algo que no le gusta: se queda duro mirándolo
     }
   }
-  // Ranas: se tiran al agua si alguien se acerca; con la lengua atrapan moscas y saltamontes.
+  // Ranas: se tiran al agua si alguien se acerca; con la lengua atrapan moscas y saltamontes. (La mosca posada y quieta no la ven: solo notan lo que se mueve.)
   const prey = new Map();
   for (const b of grid.bugs ?? []) {
-    if (b.gone || quietBeetle(b) || beetleAloft(b) || webbed(b) || ((b.k === 'maggot' || b.k === 'nymph') && (b.wet || b.s === 'pupa')) || (b.k === 'dragonfly' && (b.s === 'rest' || (b.s !== 'dry' && rng() > 0.04))) || (b.k === 'butterfly' && b.s !== 'sit' && b.z > 0.7) || (b.k === 'ant' && b.s === 'wing') || (b.k === 'termite' && b.z > 0.7) || b.k === 'bee') continue;   // la mariposa que vuela bajo también
+    if (b.gone || quietBeetle(b) || beetleAloft(b) || webbed(b) || (b.k === 'fly' && b.s === 'rest') || ((b.k === 'maggot' || b.k === 'nymph') && (b.wet || b.s === 'pupa')) || (b.k === 'dragonfly' && (b.s === 'rest' || (b.s !== 'dry' && rng() > 0.04))) || (b.k === 'butterfly' && b.s !== 'sit' && b.z > 0.7) || (b.k === 'ant' && b.s === 'wing') || (b.k === 'termite' && b.z > 0.7) || b.k === 'bee') continue;   // la mariposa que vuela bajo también
     const k = Math.floor(b.y) * grid.w + Math.floor(b.x), l = prey.get(k); if (l) l.push(b); else prey.set(k, [b]);
   }
   const herons = list.filter(o => o.k === 'heron' && !o.gone && !o.young && (o.s === 'walk' || o.s === 'wade' || o.s === 'strike' || o.s === 'stir' || o.s === 'bait'));
