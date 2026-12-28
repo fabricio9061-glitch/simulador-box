@@ -11,7 +11,7 @@ const BIG = new Set(['fox', 'aardvark']);                                 // las
 // El lomo: centro y pie, medio ancho y alto; la boca: medio ancho y alto. Todo en casillas y ya terminada, aunque recién la empiecen.
 const mound = (cx, foot, rx, ry, hw, hh) => ({ cx, foot, rx, ry, box: [cx - rx, cx + rx, foot - ry, foot + ry * 0.2], mouth: [cx - hw, cx + hw, foot - hh, foot] });
 const burrowShape = (x, y, sp) => { const k = sp === 'mouse' ? 0.58 : BIG.has(sp) ? 1.45 : 1; return mound(x + 0.5, y + 0.69, 0.85 * k, 0.7 * k, 0.26 * k, 0.35 * k); };
-export const shapeOf = (kind, x, y, sp = null) => kind === 'burrow' ? burrowShape(x, y, sp) : { ...mound(x + 0.5, y + 0.875, 1.81, 1.44, 0.575, 0.82), roots: y - 1 };   // roots: la osera se cava bajo las raíces del árbol de atrás
+export const shapeOf = (kind, x, y, sp = null) => kind === 'burrow' ? burrowShape(x, y, sp) : mound(x + 0.5, y + 0.875, 1.81, 1.44, 0.575, 0.82);
 
 // Lo que ocupa cada cosa, en casillas desde la esquina de la suya: [izquierda, derecha, arriba, abajo].
 const TREE = [-0.3, 1.3, -1.85, 1.05], BUSH = [-0.18, 1.18, -0.2, 1], ORE = [-0.5, 1.5, -0.47, 0.98];
@@ -19,7 +19,6 @@ const share = (b, x, y, d) => Math.max(0, Math.min(x + b[1], d[1]) - Math.max(x 
 const areaOf = d => (d[1] - d[0]) * (d[3] - d[2]);
 // ¿El árbol de la casilla (x, y) está plantado en el lomo, o le tapa la boca o buena parte con la copa?
 function shades(s, x, y) {
-  if (s.roots === y && x === Math.floor(s.cx)) return false;
   if (((x + 0.5 - s.cx) / s.rx) ** 2 + ((s.foot - y - 0.9) / s.ry) ** 2 < 1) return true;
   return y + 1.05 > s.foot && (share(TREE, x, y, s.box) > 0.4 * areaOf(s.box) || share(TREE, x, y, s.mouth) > 0.3 * areaOf(s.mouth));
 }
