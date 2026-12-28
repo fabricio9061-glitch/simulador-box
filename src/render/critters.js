@@ -410,7 +410,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
       const s2 = S * (0.4 + 0.6 * (c.sz ?? 1)); c._now = grid.tickNow ?? 0; c._stiff = c.frozen > c._now; RIG.size = s2 * 32 / t;
       if (c.rz < 0.2) shadow(ctx, x, gy, 9 * s2, 1.8 * s2, 0.2);
       if (c.s === 'tongue') drawTongue(ctx, c, x, y, s2, face, cam.x + c.lx * t, cam.y + c.ly * t);
-      putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, s2, face, 0, c.rz < 0.1 ? tl : 0);
+      const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG); putRig(ctx, r, x, y, s2, face, 0, r.tilt || (c.rz < 0.1 ? tl : 0));   // trepando: parado contra el tronco
     } else if (c.k === 'hedgehog') {
       const s2 = S * (0.42 + 0.58 * (c.sz ?? 1)); c._now = grid.tickNow ?? 0; RIG.size = s2 * 32 / t;
       shadow(ctx, x, gy, 10 * s2, 2.4 * s2, 0.24);
