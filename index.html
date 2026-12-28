@@ -751,7 +751,7 @@ body.duel #popbar,body.duel #censusFold{display:none}body.duel .pop{padding:5px}
 @media (max-height:520px){.feat{left:auto;width:320px}}
 /* tamaño de los menús (Opciones): solo en pantallas grandes, en el celular ya van al tamaño del dedo */
 @media (min-width:701px) and (min-height:521px){
-  .top,.pop,.panel,.summary,.tip,.held,.drawer,.dock,.toast,.feat{zoom:var(--ui,1)}
+  .top,.pop,.panel,.chaser,.summary,.tip,.held,.drawer,.dock,.toast,.feat{zoom:var(--ui,1)}
 }
 @media (max-width:700px),(max-height:520px){
   .mpc,.mends{display:none}
@@ -929,6 +929,15 @@ body.duel #popbar,body.duel #censusFold{display:none}body.duel .pop{padding:5px}
   body:has(:is(#summary,#annals):not([hidden])) .feat{top:auto;bottom:calc(var(--dockH) + 14px)}   /* un logro no tapa el título ni la cruz */
   .rbtns{bottom:-12px;margin:0 -12px -12px;padding:8px 12px 12px}
 }
+/* v550: a quién sigue la cámara cuando su ficha no está abierta (showChaser en main.js). Va donde empieza la ficha; si hay una de otro, la baja un escalón */
+.chaser{left:14px;top:76px;z-index:3;display:flex;align-items:stretch;max-width:320px;box-sizing:border-box;overflow:hidden}.chaser[hidden]{display:none}
+.chaser button{display:flex;align-items:center;gap:6px;min-width:0;height:36px;padding:0 4px 0 12px;border:0;background:none;color:var(--mute);font:500 13px Inter,sans-serif;cursor:pointer;touch-action:manipulation}.chaser button:hover{background:rgba(255,255,255,.08)}
+.chaser svg{flex:none;color:var(--acc)}.chaser b{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chaser [data-stop]{flex:none;width:36px;justify-content:center;padding:0;font-size:20px;line-height:1}.chaser [data-stop]:hover{color:var(--ink)}
+@media (min-width:701px) and (min-height:521px){body:has(#chaser:not([hidden])) .panel{top:120px;max-height:calc(100% - 132px - var(--barh,62px)/var(--ui,1))}}
+@media (max-width:700px),(max-height:520px){.chaser{left:var(--sl);top:calc(var(--st) + 92px);max-width:calc(100% - var(--sl) - var(--sr))}.chaser button{height:40px}.chaser [data-stop]{width:44px}}
+@media (max-width:700px) and (min-height:521px){body:has(#chaser:not([hidden])) .toast{top:calc(var(--st) + 140px)}body.duel .chaser{top:calc(var(--st) + 140px)}body.duel:has(#chaser:not([hidden])) .toast{top:calc(var(--st) + 188px)}body:has(#chaser:not([hidden])) #fps{top:calc(var(--st) + 188px)}}
+@media (max-height:520px){.chaser{top:calc(var(--st) + 46px);max-width:min(330px,44%)}body:has(#chaser:not([hidden])) .panel{top:calc(var(--st) + 92px);max-height:calc(100% - var(--st) - 100px - var(--dockH))}}
 </style>
 </head>
 <body class="loading">
@@ -984,6 +993,7 @@ body.duel #popbar,body.duel #censusFold{display:none}body.duel .pop{padding:5px}
   </aside>
   <aside class="glass summary recap" id="recap" aria-live="polite" hidden></aside>
 
+  <div class="glass chaser" id="chaser" hidden><button data-back title="Ver su ficha"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="2.5"/></svg><span>Siguiendo</span><b></b></button><button data-stop aria-label="Dejar de seguir" title="Dejar de seguir (G)">×</button></div>
   <div class="glass panel" id="panel" hidden></div>
 
 
