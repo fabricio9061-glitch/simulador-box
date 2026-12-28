@@ -13,7 +13,7 @@ const s=http.createServer(async(q,r)=>{const f=path.join(RAIZ,decodeURIComponent
 await new Promise(o=>s.listen(0,'127.0.0.1',o));const base=`http://127.0.0.1:${s.address().port}/`;
 const nav=await chromium.launch(),pag=await nav.newPage({viewport:{width:900,height:600}});const errs=[];pag.on('pageerror',e=>errs.push(String(e)));pag.on('console',m=>m.type()==='error'&&errs.push(m.text()));
 await pag.addInitScript(seed=>{window.claude={hot:{data:{seed}}}},+semilla);
-await pag.goto(base+'?jugar&sprites=2d');await pag.waitForFunction(()=>window.__sb?.playing,null,{timeout:120000});
+await pag.goto(base+'?jugar&sprites=2d');await pag.waitForFunction(()=>window.__sb?.playing&&__sb.grid?.critters,null,{timeout:120000});
 await pag.evaluate(async sigue=>{
   const S=__sb;S.clock.speed=0;window.requestAnimationFrame=()=>0;
   const {JOBS}=await import(new URL('src/systems/ai.js',location.href).href);
