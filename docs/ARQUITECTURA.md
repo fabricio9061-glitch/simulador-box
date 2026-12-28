@@ -412,7 +412,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 - **Arreglar y recuperar (v363),** en `src/world/ruins.js`: `savable` y `repairCost` dicen qué se salva y cuánto cuesta; `toMend` elige qué arreglar y `mendWish`, con cuántas ganas. Un edificio arreglado entra por `grid.newHuts`, como una obra recién terminada, para que `housing.js` lo arme y lo anote en el pueblo. Las aldeas vacías están en `grid.ghosts` (se guarda); `ghostTowns` filtra las que valen la pena, `chooseSite` (settlers.js) las prefiere y `reviveGhost` les devuelve el nombre.
 - `src/world/orders.js` (v362): lo que pide el líder y qué pasa si le dicen que no. `toCommand` elige a quién y qué; `answer` es la decisión del otro (nunca se fuerza); `react`, la del líder según `temperOf`. Lo que se acuerda: `b.hum.order` en el que contestó, `b.hum.defied` en el líder (se olvida a los 8 días). Una condena es `v.sentence` (una por pueblo) y la cumple la tarea `Punish` (`ai/jobs/order-jobs.js`); termina siempre en `settled`, que reparte las consecuencias: `v.fear` y `v.cruel`, que bajan solos. Al que se va lo saca `banish` (settlers.js) con el mismo `v.trek` de las mudanzas, por eso espera si ya hay un viaje en marcha. Command y Punish puntúan 1.95 porque `Uproot` llega a 1.88 cuando el pueblo está tapado de árboles.
-- `src/world/ruins.js`. `ruinSystem` corre cada 100 ticks: un pueblo sin gente por 300 ticks muere (`die`) y **sale de la lista**. `village` en `main.js` es quien lleva la lista (`rivals`, crónica) y puede cambiar: si muere ese, la toma otro pueblo, así que **`village.id` no siempre es 0**; si no queda ninguno, `village` vuelve a ser `null`. Los números de pueblo no se repiten (`nextTownId`, `grid.lastTown`).
+- `src/world/ruins.js`. `ruinSystem` corre cada 100 ticks: un pueblo sin gente por 300 ticks muere (`die`) y **sale de la lista**. `village` en `main.js` es quien lleva la lista (`rivals`) y puede cambiar: si muere ese, la toma otro pueblo, así que **`village.id` no siempre es 0**; si no queda ninguno, `village` vuelve a ser `null`. Los números de pueblo no se repiten (`nextTownId`, `grid.lastTown`).
 - Una ruina es **otra entidad**: `leaveRuin(w, grid, e, how, tick)` la crea y el que llama destruye el edificio. Su `kind` es `'ruin'` y `was` dice qué era, así ningún sistema la toma por un edificio en uso. Quien destruya un edificio por otro motivo tiene que llamarla.
 - `grid.stubs` son los restos de cercas y murallas; `grid.deserted`, las casillas de un pueblo muerto que se van a ir cayendo.
 - `st.char` (0 a 1) es lo chamuscado de una casa con gente; lo arregla la tarea `Mend`, que también repara casas abandonadas con poco desgaste.
@@ -603,6 +603,14 @@ En la consola del navegador, `__sb` da acceso a todo: `world`, `grid`, `village`
 La pantalla de carga está escrita en `index.html` (no espera a ningún módulo) y se ve mientras `body` tenga la clase `loading`; la saca `menu.js` al mostrar el menú o entrar a un mundo.
 
 **Mundo nuevo** (`ui/menu.js`, pantalla `new`): `draft` es el mundo que se está armando y `preview()` lo dibuja con `ui/island-map.js`. Las lagunas y los volcanes dependen del nivel del mar: mientras se arrastra solo se mueve el agua (`classify`), y al soltar se rehace la isla entera, para que el mapa sea igual al mundo que se crea. **Trampa:** `island-map.js` no se puede importar suelto en una página de prueba, por el ciclo de imports; hay que hacerlo con el juego abierto.
+
+## El historial (v483)
+
+- `world/history.js` anota y no cambia nada del mundo. Vive en `stats.annals`, que se guarda con la partida, y no en un pueblo.
+- **Un sistema nuevo no tiene que hacer nada:** cada 10 pasos lee lo nuevo del diario de cada pueblo (`v.log`, con `h: 1` en lo ya leído). Las noticias del mundo pasan por `note` en `main.js`, que las marca con `w: 1`. Si la noticia es grande, sumá su texto a `BIG`; si es de todos los días, a `NOISE`. Al cambiar el texto de una noticia, fijate si alguna de esas dos listas lo busca.
+- Mirando el mundo saca lo que nadie anuncia: nacimientos y muertes de personas, especies que se pierden (dos recuentos seguidos sin ninguno) y el cierre de cada año.
+- `takeAlert()` da el último suceso grande; `heed()` en `main.js` decide si frena, dentro del mismo cuadro. `godAt` guarda cuándo tocó algo quien juega: lo que pasa en las dos horas siguientes no frena el mundo.
+- `ui/annals.js` dibuja la lista y el cartel «Mientras tanto». `ui/news-icon.js` busca en el texto de qué especie habla, para el dibujo.
 
 ## Los logros
 

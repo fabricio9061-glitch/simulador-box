@@ -3,10 +3,10 @@
 import { readPixels } from '../render/read-pixels.js';
 import { vnoise } from '../render/noise.js';
 import { hash } from '../core/rng.js';
-import { half, treeFrame, termiteFrame } from '../render/plants.js?v=482';
-import { houseFrame } from '../render/houses.js?v=482';
-import { GOD_ART } from './icons-god.js?v=482';
-import { NATURE_ART } from './icons-nature.js?v=482';
+import { half, treeFrame, termiteFrame } from '../render/plants.js?v=483';
+import { houseFrame } from '../render/houses.js?v=483';
+import { GOD_ART } from './icons-god.js?v=483';
+import { NATURE_ART } from './icons-nature.js?v=483';
 
 const N = 40, hx = s => s.split(' ').map(c => '#' + c);
 const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');
@@ -196,6 +196,19 @@ const ART = {
       return d < 1 ? [FUR, 2.3 - s * 0.05 - (y - 27) * 0.09 + (vnoise(x / 1.4, y / 2.6, 82) - 0.5) * 2] : null;
     });
     for (const [x0, s, len] of [[11, 1, 14], [20, 2, 16], [29, 3, 14]]) for (let j = 0; j < len; j++) { const X = Math.round(x0 + Math.sin(j / 2.4 + s) * 2), t = 2.6 - j / len * 2.6; p.dot(X, 17 - j, SCENT, t); p.dot(X + 1, 17 - j, SCENT, t - 0.8); }
+  },
+  annals(p) {                                                               // un libro abierto sobre el pasto, con sus renglones y la cinta
+    clod(p);
+    p.each((x, y) => {
+      const u = (x + 0.5 - 20) / 16, a = Math.abs(u); if (a >= 1) return null;
+      const lift = Math.sin(Math.min(1, a * 1.25) * 3.14) * 3.4, top = 8 - lift + a * 2, foot = 27 - lift + a * 2, r = y - top;   // cada hoja sube del lomo y cae hacia afuera
+      if (y >= foot && y < foot + 3) return [LAVA, 1.6 - u * 0.8 - (y - foot) * 0.4];                          // la tapa, abajo
+      if (r < 0 || y >= foot) return null;
+      if (a < 0.045) return [PAPER, 0.6];
+      if (u > 0.5 && u < 0.64 && r < 11) return [LAVA, 2.6 - r * 0.1];                                          // la cinta
+      const line = Math.floor(r) % 4 === 3 && r > 2 && foot - y > 2 && a > 0.16 && a < (Math.floor(r / 4) % 3 === 2 ? 0.6 : 0.84);
+      return line ? [ROCK, 3] : [PAPER, 4 - (u > 0 ? 0.9 : 0) - (a < 0.14 ? 1.2 : 0) - (a > 0.93 ? 1 : 0)];
+    });
   },
   heat(p) {                                                                 // un termómetro entre la nieve y la arena
     clod(p, SAND, { cy: 29, ry: 7, top: (x, y, u) => (u + (vnoise(x / 3, y / 2, 61) - 0.5) * 0.3 < 0 ? [PAPER, 2.2 - u * 0.4 + (vnoise(x / 3, y / 2, 62) - 0.5) * 2] : null) });

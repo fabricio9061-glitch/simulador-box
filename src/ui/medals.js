@@ -1,21 +1,21 @@
 // Las medallas de los logros: un aro de bronce, plata u oro con una escena adentro, hecha con los dibujos del juego (el mismo animal, la misma
 // casa). Si una especie o un edificio se redibuja, su medalla cambia sola. Sin ganar, la misma medalla en gris; las secretas, con un candado.
 import { readPixels } from '../render/read-pixels.js';
-import { beastFrame } from '../render/beasts.js?v=482';
-import { humanFrame } from '../render/rig-human.js?v=482';
-import { portrait } from '../render/portrait.js?v=482';
-import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=482';
-import { boatArt } from '../render/yard.js?v=482';
+import { beastFrame } from '../render/beasts.js?v=483';
+import { humanFrame } from '../render/rig-human.js?v=483';
+import { portrait } from '../render/portrait.js?v=483';
+import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=483';
+import { boatArt } from '../render/yard.js?v=483';
 import { SPECIES } from '../data/species.js';
-import { potsFrame } from '../render/pots.js?v=482';
+import { potsFrame } from '../render/pots.js?v=483';
 import { hash } from '../core/rng.js';
-import { iconCanvas } from './icons.js?v=482';
-import { tombFrame } from '../render/tombs.js?v=482';
-import { mineCanvas } from '../render/mine.js?v=482';
-import { ruinFrame } from '../render/ruins.js?v=482';
-import { lifeCanvas } from './icons-life.js?v=482';
-import { landCanvas } from './icons-land.js?v=482';
-import { townCanvas } from './icons-town.js?v=482';
+import { iconCanvas } from './icons.js?v=483';
+import { tombFrame } from '../render/tombs.js?v=483';
+import { mineCanvas } from '../render/mine.js?v=483';
+import { ruinFrame } from '../render/ruins.js?v=483';
+import { lifeCanvas } from './icons-life.js?v=483';
+import { landCanvas } from './icons-land.js?v=483';
+import { townCanvas } from './icons-town.js?v=483';
 
 export const SIZE = 48;
 const hx = s => s.split(' ').map(c => '#' + c), { hypot, max, min, round } = Math;
@@ -44,6 +44,7 @@ const who = (color, sex = 'M', o = {}) => humanFrame({ color, hair: o.hair ?? '#
 const RED = '#c0504d', BLUE = '#4a78a8', GREEN = '#5a8a4a', OCHRE = '#c8963c';
 // Qué se ve en cada una: [dibujo, x del centro, y del pie, espejo, entero aunque el aro lo corte]. El centro de la medalla es 24, y el suelo empieza en 32.
 const ART = {
+  cronica: () => [[landCanvas('annals'), 24, 44]],
   cria: () => [[beast('deer', 'F'), 20, 38], [beast('deer', 'F', true), 34, 40]], crias: () => [[beast('rabbit'), 14, 34], [beast('rabbit', 'F'), 34, 35, 1], [beast('rabbit', 'F', true), 19, 41], [beast('rabbit', 'M', true), 30, 42, 1]],
   caceria: () => [[beast('wolf'), 24, 38]], viejo: () => [[portrait('tortoise'), 24, 38]], osera: () => [[beast('bear'), 24, 40, 0, 1]], nuez: () => [[portrait('monkey'), 24, 39]],
   cerdoli: () => [[beast('cerdoli'), 27, 34], [beast('cerdoli', 'F', true), 21, 41]], ballenita: () => [[portrait('whale'), 23, 37, 0, 1]], duelo: () => [[portrait('jaguar'), 21, 31], [portrait('caiman'), 26, 41, 1, 1]],
