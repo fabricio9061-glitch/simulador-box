@@ -1,8 +1,9 @@
-import { phaseOf } from '../core/calendar.js?v=504';
+import { phaseOf } from '../core/calendar.js?v=505';
+import { fareScores } from './small-fare.js?v=505';
 import { dislike, goingHome } from '../world/habitat.js';
 import { standScore } from './stand.js';
 import { dareOf, thirstDare } from './dare.js';
-import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=504';
+import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=505';
 import { temperScores, nightClock, soloWish } from './temper.js';
 import { digNestScore } from './jobs/dig-nest.js';
 import { FARM } from '../world/farm.js';
@@ -23,19 +24,19 @@ import { findHarvest, plantOf } from '../world/harvest.js';
 import { foodIn, findFarmWork, gleanSpot, findPlan, wildCowNear, openEscort } from './jobs/villager-jobs.js';
 import { huntScore } from '../world/hunting.js';
 import { demand } from '../world/build.js';
-import { noneLeft, stoneStock, ironStock } from '../world/quarry.js?v=504';
+import { noneLeft, stoneStock, ironStock } from '../world/quarry.js?v=505';
 import { mineScore } from '../world/coal-mine.js';
 import { fishes } from '../world/fishing.js';
 import { WHALER_COST } from '../data/harvest.js';
-import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=504';
-import { workFactor } from '../world/society.js?v=504';
+import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=505';
+import { workFactor } from '../world/society.js?v=505';
 import { hostilesNear, yielded } from '../world/military.js';
 import { succorScore } from '../world/succor.js';
 import { clayScore } from '../world/pottery.js';
 import { nextArm } from '../world/shield.js';
-import { wantedRecipe, hasTool, toolsIn, TOOL_FOR } from '../world/workshops.js?v=504';
+import { wantedRecipe, hasTool, toolsIn, TOOL_FOR } from '../world/workshops.js?v=505';
 import { nearestWater, drinkableNear } from '../world/lakes.js';
-import { scaredOf } from '../world/shelter.js?v=504';
+import { scaredOf } from '../world/shelter.js?v=505';
 import { applyTask } from '../world/tasks.js';
 import { goalTask } from '../world/goals.js';
 import { hiveNear, hiveForHarvest } from '../world/insects.js';
@@ -45,29 +46,29 @@ import { warrenOptions, safeInside, refuge, isBurrower } from '../world/warren.j
 import { scentTrail } from './smell.js';
 import { vitalScores, elderWater } from './vitality.js';
 import { hotNow } from '../world/climate.js';
-import { pullHome } from '../world/body-heat.js?v=504';
+import { pullHome } from '../world/body-heat.js?v=505';
 import { KEEP, myKill } from './larder.js';
 import { contesting, waiting } from './spoils.js';
 import { ethologyScores } from './ethology.js';
 import { elephantScores } from './elephants.js';
 import { meerkatScores } from './meerkats.js';
 import { ratelScores } from './ratel.js';
-import { petScores, isPet } from './pets.js?v=504';
-import { petPeopleScores } from './jobs/pet-jobs.js?v=504';
+import { petScores, isPet } from './pets.js?v=505';
+import { petPeopleScores } from './jobs/pet-jobs.js?v=505';
 import { aardvarkScores } from './aardvarks.js';
-import { iceExitScores } from '../world/ice-exit.js?v=504';
-import { otterScores } from './otters.js?v=504';
-import { mooseScores } from './moose.js?v=504';
-import { lionScores } from './lions.js?v=504';
+import { iceExitScores } from '../world/ice-exit.js?v=505';
+import { otterScores } from './otters.js?v=505';
+import { mooseScores } from './moose.js?v=505';
+import { lionScores } from './lions.js?v=505';
 import { PLANT_FOOD, fruitFor } from './forage.js';
 import { smellWorm } from '../world/worms.js';
-import { snakeScores } from './snakes.js?v=504';
+import { snakeScores } from './snakes.js?v=505';
 import { denScores } from '../world/fox-den.js';
 import { bearScores } from '../world/bear-den.js';
 import { humanMindScores } from './human-mind.js';
 import { bedtime, sleepy } from './bedtime.js';
-import { iceScores } from './jobs/ice-jobs.js?v=504';
-import { offHours, watchScore } from '../world/watch.js?v=504';
+import { iceScores } from './jobs/ice-jobs.js?v=505';
+import { offHours, watchScore } from '../world/watch.js?v=505';
 import { fillScore } from '../world/den-trouble.js';
 import { buryScore, farewellScore } from '../world/farewell.js';
 import { kindred } from '../data/cerdoli.js';
@@ -180,6 +181,7 @@ function options(ctx, e) {
   // El que cayó rendido junta fuerza antes de levantarse. Si no, el hambre o la sed lo paraban al minuto, volvía a caer a los pocos pasos y se
   // moría yendo y viniendo sin llegar a comer ni a tomar. Si lo corren, se levanta igual.
   if (n.energy < 0.35 && w.get(e, 'Brain').job?.type === 'Sleep' && !(o.Flee > 0)) o.Sleep = Math.max(o.Sleep, 2.3);
+  fareScores(ctx, e, o, milk, kill);                                     // bichos, hormigas, pasto y pescado: lo chico que come entre presa y presa (ai/small-fare.js)
   o.DigNest = milk ? 0 : digNestScore(ctx, e);                     // olió un nido de tortuga enterrado (ai/jobs/dig-nest.js)
   if (contesting(e)) { o.Contest = 8; for (const k in o) if (k !== 'Contest' && k !== 'FleeFire') o[k] = 0; return o; }   // frente a otro por la comida (ai/spoils.js)
   if (waiting(e)) { o.Scraps = 0.95; o.Track = 0; }                                // espera a que el más fuerte deje las sobras
@@ -587,7 +589,7 @@ function humanNeeds(ctx, e, n, job, adult) {
   };
 }
 
-const VITAL = new Set(['Drink', 'EatBerries', 'Graze', 'Root', 'Grub', 'Fish', 'OpenMound', 'EatLarder']);
+const VITAL = new Set(['Drink', 'EatBerries', 'Graze', 'Root', 'Grub', 'Fish', 'OpenMound', 'EatLarder', 'NabBug', 'OpenAnts', 'BearGraze', 'PawFish']);
 const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Hunt', 'Defend', 'Succor', 'Stand', 'Protect', 'Threaten', 'Charge', 'LeadAway', 'Rescue', 'Evacuate', 'Sleep', 'DrinkWater', 'Drink', 'DenHide', 'DenFood', 'DenStay', 'BearCub', 'BearNurse', 'BearDuel', 'Contest', 'Scraps', 'Oust']);
 // Las ganas de caminar: pocas, salvo que esté yendo a su bioma (world/habitat.js); de la nieve se va con apuro.
 const homePull = b => (b?.mv?.bio == null ? 0.08 : b.mv.cold ? 1 : pullHome(b));

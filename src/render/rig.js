@@ -10,10 +10,10 @@
 // · la cola es una cadena con física de resorte: se queda atrás al arrancar, se balancea con el paso y espanta las moscas.
 // Cada animal tiene sus propios tiempos al azar, así que nunca hay dos que se muevan igual ni uno que repita lo mismo.
 import { paintRig, restPose, HEAD_DOWN, RIG_W, RIG_H, RIG_OX, RIG_OY, SHUT, GLINT } from './hd-animals.js';
-import { isSnake } from '../data/snake-kinds.js?v=504';
+import { isSnake } from '../data/snake-kinds.js?v=505';
 import { paintSmall, hasSmall } from './small-animals.js';
 import { tickNow } from '../ai/mind.js';
-import { lionAct } from './lion-acts.js?v=504';
+import { lionAct } from './lion-acts.js?v=505';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -93,6 +93,10 @@ const OWN = {
   RutPit: (sp, j) => j.lie ? 'lie' : j.t < 110 ? 'scrape' : j.t < 150 ? 'idle' : 'air',
   OpenMound: (sp, j, mv) => mv ? (j.hill ? null : 'sniff') : j.eat ? 'lap' : 'dig',   // el cerdo hormiguero (ai/aardvarks.js)
   Fish: (sp, j, mv) => mv ? null : j.meal ? 'tear' : j.phase === 'look' ? 'alert' : null,   // la nutria (ai/otters.js)
+  NabBug: (sp, j, mv) => j.got ? 'tear' : mv ? 'stalk' : 'sniff',           // la comida chica (ai/small-fare.js)
+  OpenAnts: (sp, j, mv) => mv ? null : j.eat ? 'lap' : 'dig',
+  BearGraze: (sp, j, mv) => mv ? null : 'graze',
+  PawFish: (sp, j, mv) => tickNow() - j.hitAt < 8 ? 'bite' : j.phase === 'dash' || j.phase === 'back' || mv ? null : j.phase === 'eat' ? 'tear' : 'alert',
   PetBark: (sp, j, mv) => mv ? null : 'bark',                            // el perro y el gato (ai/pets.js)
   PetHiss: () => 'arch',
   PetScrap: (sp, j, mv) => mv ? null : j.eat ? 'tear' : 'sniff',
