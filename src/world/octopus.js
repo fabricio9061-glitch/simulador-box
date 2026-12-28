@@ -6,6 +6,7 @@
 // · Come sobre todo cangrejos y también almejas. Al cangrejo le cae encima, y si está en la playa salta del agua para agarrarlo. La almeja la
 //   abre tironeando con las ventosas y, si no puede, le hace un agujerito y le mete veneno. Casi siempre se lleva la comida a la cueva.
 // · Si no hay cangrejos ni almejas, come peces: se arrima despacio, del color del fondo, y le cae encima con los brazos abiertos como un paraguas.
+// · Es de los que comen lo que hay: el que se queda sin cangrejos ni almejas cerca pesca más, y si le va mal en un lugar prueba en otro.
 // · No tiene con qué defenderse: cambia de color y se queda duro, igual al fondo. Si no alcanza, larga una nube de tinta y sale a chorro.
 // · Dos que se cruzan se miden con los brazos, y el que pierde se va. La hembra con hambre a veces se come al macho.
 // · El macho la toca con un brazo estirado, sin arrimarse. Ella cuelga los huevos del techo de su cueva, los limpia y les tira agua limpia, no
@@ -13,7 +14,7 @@
 // · Aguanta un rato fuera del agua: camina con los brazos hasta el mar. Vive uno o dos años.
 import { hatchTiny, cloud } from './tiny-birth.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=580';
+import { YEAR } from '../core/calendar.js?v=581';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { scared, attacked, notices, fleeScale, mindOfC, die } from './critter-mind.js';
@@ -27,7 +28,7 @@ import { parSnap } from './pond-life.js';
 import { coast } from './steer.js';
 import { seaAt, seaBy, goTo, menaces, coldShore } from './cold-shore.js';
 import { seaBed, weedAt, seaPath } from './sea-bed.js';
-import { swimTo, clear, place } from './sea-swim.js';
+import { swimTo, clear, placeNear } from './sea-swim.js';
 import { crabOut } from './shore-life.js';
 import { startFew } from './start-count.js';
 
@@ -60,7 +61,7 @@ function pickDen(grid, rng, o, r = 10) {
   const free = densOf(grid).filter(d => !ownerOfDen(grid, d) && !(d.eggs > 0) && Math.hypot(d.x - o.x, d.y - o.y) < r).sort((a, b) => gap(a, o) - gap(b, o))[0];
   if (free && rng() < 0.7) return free;                                    // una que quedó vacía: la arregla y listo
   const food = grid.critters.filter(c => c.k === 'clam' && !c.gone && Math.abs(c.x - o.x) < r + 6 && Math.abs(c.y - o.y) < r + 6);
-  const p = place(grid, rng, o, r, (i, x, y, b) => (fits(grid, x, y) && clearOfAll(grid, x, y) ? (b.far[i] === 2 ? 1 : 0) + (weedAt(grid, x, y) ? -1 : 0) + Math.min(2, food.filter(c => Math.hypot(c.x - x, c.y - y) < 6).length * 0.4) : -99));
+  const p = placeNear(grid, rng, o, r, (i, x, y, b) => (fits(grid, x, y) && clearOfAll(grid, x, y) ? (b.far[i] === 2 ? 1 : 0) + (weedAt(grid, x, y) ? -1 : 0) + Math.min(2, food.filter(c => Math.hypot(c.x - x, c.y - y) < 6).length * 0.4) : -99));
   if (!p || !fits(grid, p[0], p[1]) || !clearOfAll(grid, p[0], p[1])) return null;
   const cs = grid.critterState, m = mindOfC(o), d = { id: cs.octoDenId = (cs.octoDenId ?? 0) + 1, x: p[0], y: p[1], dig: 0, st: 0, want: 4 + Math.round(m.nervous * 4 + (1 - m.active) * 3), mid: [], eggs: 0 };
   (cs.octoDens ??= []).push(d); return d;
@@ -76,15 +77,20 @@ function leapSpot(grid, c) {
 }
 const FISHY = new Set([2, 6, 8]);                                         // sardina, pez loro y lenguado: los que andan cerca del fondo de la costa
 const small = o => (o.sz ?? 1) < 0.55;
+// Lo que se le escapó o quedó donde no llega: por un rato ni lo mira y busca otra cosa. (o.shun: quién y hasta cuándo, de a pares)
+function shun(o, c, tick, t = 700) { if (c?.e == null) return; const S = (o.shun ??= []); S.push(c.e, tick + t); if (S.length > 12) S.splice(0, 2); }
+const shunned = (o, c, tick) => { const S = o.shun; if (S) for (let i = 0; i < S.length; i += 2) if (S[i] === c.e && tick < S[i + 1]) return true; return false; };
 function findPrey(grid, o, r) {
-  const busy = new Set(others(grid, o).map(c => c.prey).filter(Boolean)), seen = [], sz = o.sz ?? 1;
+  const busy = new Set(others(grid, o).map(c => c.prey).filter(Boolean)), seen = [], fish = [], sz = o.sz ?? 1, vf = o.vf ?? 1, tick = tick0(grid);
   for (const c of grid.critters) {
-    if (c === o || c.gone || c.aloft || Math.abs(c.x - o.x) > r || Math.abs(c.y - o.y) > r || busy.has(c) || c.e === o.noGo) continue;
+    if (c === o || c.gone || c.aloft || Math.abs(c.x - o.x) > r || Math.abs(c.y - o.y) > r || busy.has(c) || shunned(o, c, tick)) continue;
     if (c.k === 'clam') { if ((c.deep ?? 0) > 0.8 || (c.sz ?? 1) < 0.35 || (c.sz ?? 1) > sz + 0.45 || !seaAt(grid, c.x, c.y)) continue; seen.push([taste(o, 'clam') * (0.5 + 0.5 * (c.sz ?? 1)), gap(c, o), c, [c.x, c.y]]); }
     else if (c.k === 'crab') { if (small(o) || !crabOut(c) || c.s === 'home' || gap(c, o) > 7) continue; const p = leapSpot(grid, c); if (p) seen.push([taste(o, 'crab') * 1.2 * (0.5 + huntSkill(o, 'crab', 0.5)), Math.hypot(p[0] - o.x, p[1] - o.y), c, p]); }
-    else if (c.k === 'pfish') { if (!FISHY.has(c.sp) || (c.sz ?? 1) > sz || (o.vf ?? 1) > 0.6 || c.hide > 0 || gap(c, o) > 4 || !seaAt(grid, c.x, c.y)) continue; const id = idOf(c); seen.push([taste(o, id) * 0.6 * (0.5 + huntSkill(o, id, 0.4)), gap(c, o), c, [c.x, c.y]]); }
+    else if (c.k === 'pfish') { if (!FISHY.has(c.sp) || (c.sz ?? 1) > sz || vf > 0.85 || c.hide > 0 || gap(c, o) > 7 || !seaAt(grid, c.x, c.y)) continue; const id = idOf(c); fish.push([taste(o, id) * (0.5 + huntSkill(o, id, 0.4)), gap(c, o), c, [c.x, c.y]]); }
     else if (c.k === 'octopus' && (o.vf ?? 1) < 0.3 && (c.sz ?? 1) < sz * 0.5 && !inDen(c) && gap(c, o) < 4 && !c.cam) seen.push([0.5, gap(c, o), c, [c.x, c.y]]);
   }
+  // El pez es lo más difícil de agarrar: con cangrejos o almejas a mano, solo el que pasa al lado y si tiene hambre. Si no hay, sale a pescar.
+  const lack = !seen.length; for (const f of fish) if (lack || (vf < 0.6 && f[1] < 4)) seen.push([f[0] * (lack ? 1.1 : 0.6 + 0.4 * Math.max(0, 0.5 - vf)), ...f.slice(1)]);
   seen.sort((a, b) => (1.5 + a[1]) / a[0] - (1.5 + b[1]) / b[0]);
   for (const [, d, c, p] of seen.slice(0, 5)) { if (clear(grid, o.x, o.y, p[0], p[1]) || (seaPath(grid, o.x, o.y, p[0], p[1], 2000)?.length ?? 99) < Math.max(5, d * 1.8)) return c; }
   return null;
@@ -99,6 +105,7 @@ const ripeAge = f => (0.5 + 0.45 * ((f.ph ?? 0) / 6)) * YEAR;
 const ready = (f, tick) => f.sex === 'F' && !f.young && !f.due && !f.spent && f.s !== 'brood' && tick - (f.born ?? 0) > ripeAge(f) && (f.vf ?? 0) > 0.4 && !breedBlockC(f);
 function think(w, grid, rng, o, tick, env) {
   const on = octoActive(env), vf = o.vf ?? 1, d = denOf(grid, o), m = mindOfC(o);
+  if (o.meal) { bring(grid, o); return; }                                  // lo asustaron con la comida encima: no la soltó
   if (o.spent && d) { home(grid, o, d); o.t = 400; return; }                // ya nacieron: no come más y se queda ahí
   if (o.den != null && !d) o.den = null;                                   // se la llevó una bomba, o quedó en seco
   if (o.mv && !d && vf > 0.55) { settle(o, tick); count(grid, 'pulpoSeInstala'); }
@@ -113,14 +120,14 @@ function think(w, grid, rng, o, tick, env) {
     if (food) { hunt(o, food); return; }
     if (o.mv) { if (march(grid, rng, o, tick)) return; }
     const back = o.ex != null && rng() < 0.5 && Math.hypot(o.ex - o.x, o.ey - o.y) < 16 ? [o.ex + (rng() - 0.5) * 2, o.ey + (rng() - 0.5) * 2] : null;
-    const p = back && seaAt(grid, back[0], back[1]) ? back : place(grid, rng, o, vf < 0.4 ? 14 : 8, (i, x, y, b) => (icy(grid, x, y) ? -9 : (b.sand.has(i) ? 1.5 : 0) + (weedAt(grid, x, y) ? 0.5 : 0) + Math.hypot(x - o.x, y - o.y) * 0.14));
+    const p = back && seaAt(grid, back[0], back[1]) ? back : placeNear(grid, rng, o, vf < 0.4 ? 14 : 8, (i, x, y, b) => (icy(grid, x, y) ? -9 : (b.sand.has(i) ? 1.5 : 0) + (weedAt(grid, x, y) ? 0.5 : 0) + Math.hypot(x - o.x, y - o.y) * 0.14));
     if (p) { go(o, p[0], p[1], 'poke'); return; }                          // no ve nada: a tantear a otro lado
   }
   if (want === 'Den') { build(grid, rng, o, d); return; }
   if (want === 'Court') { o.with = bride; o.s = 'court'; o.t = 1200; o.near = 0; o.wayTo = null; return; }
   if (want === 'Sleep' || want === 'Rest') { if (d) { home(grid, o, d); if (o.s === 'den') o.t = 300 + Math.floor(rng() * 500); return; } still(o, 250 + Math.floor(rng() * 300)); return; }
   if (o.mv && march(grid, rng, o, tick)) return;
-  const near = d ?? o, p = place(grid, rng, o, 7, (i, x, y) => (icy(grid, x, y) ? -9 : -Math.max(0, Math.hypot(near.x - x, near.y - y) - 8) * 0.4 + rng()));
+  const near = d ?? o, p = placeNear(grid, rng, o, 7, (i, x, y) => (icy(grid, x, y) ? -9 : -Math.max(0, Math.hypot(near.x - x, near.y - y) - 8) * 0.4 + rng()));
   if (p) go(o, p[0], p[1], 'poke'); else if (!seekBed(grid, o)) still(o, 160);
 }
 // Lejos de todo fondo conocido (lo soltaron mar adentro): nada hasta la costa más cercana.
@@ -131,7 +138,7 @@ function seekBed(grid, o) {
 // Se va de acá: por la costa, para el lado que eligió, hasta donde haya qué comer.
 function march(grid, rng, o, tick) {
   if (tick - o.mv.at > 4 * DAY) { settle(o, tick); return false; }
-  const p = place(grid, rng, o, 26, (i, x, y) => (icy(grid, x, y) ? -9 : ((x - o.mv.x) ** 2 + (y - o.mv.y) ** 2) ** 0.5 * 0.2 + (Math.cos(o.mv.a) * (x - o.x) + Math.sin(o.mv.a) * (y - o.y)) * 0.08));
+  const p = placeNear(grid, rng, o, 26, (i, x, y) => (icy(grid, x, y) ? -9 : ((x - o.mv.x) ** 2 + (y - o.mv.y) ** 2) ** 0.5 * 0.2 + (Math.cos(o.mv.a) * (x - o.x) + Math.sin(o.mv.a) * (y - o.y)) * 0.08));
   return !!p && go(o, p[0], p[1], 'poke', 3000);
 }
 // Cava, y después va por las piedras de a una.
@@ -201,34 +208,34 @@ function travel(grid, rng, o, tick, env) {
 }
 // Se acerca despacio, del color del fondo.
 function stalk(w, grid, rng, o, tick, env) {
-  const c = o.prey; if (!c || c.gone || c.aloft || --o.t <= 0) { still(o, 40); return; }
+  const c = o.prey; if (!c || c.gone || c.aloft || --o.t <= 0) { if (c && !c.gone) shun(o, c, tick); still(o, 40); return; }
   if (c.k === 'crab') {
-    if (!crabOut(c) || c.s === 'home') { still(o, 60); return; }
-    if ((tick + (o.e ?? 0)) % 10 === 0) { const p = leapSpot(grid, c); if (!p) { if ((o.miss = (o.miss ?? 0) + 1) > 12) { o.miss = 0; still(o, 40); } return; } o.miss = 0; [o.tx, o.ty] = p; }
+    if (!crabOut(c) || c.s === 'home') { shun(o, c, tick); still(o, 60); return; }
+    if ((tick + (o.e ?? 0)) % 10 === 0) { const p = leapSpot(grid, c); if (!p) { if ((o.miss = (o.miss ?? 0) + 1) > 12) { o.miss = 0; shun(o, c, tick); still(o, 40); } return; } o.miss = 0; [o.tx, o.ty] = p; }
     const d = gap(o, c);
     if (d < 3 && (tick + (o.e ?? 0)) % 10 === 0 && notices(w, c, { x: o.x, y: o.y, k: 'octopus', noise: 0.2 }, d, env.night) && rng() < (d < 2 ? 0.09 : 0.05)) {   // lo descubrió: corre a su cueva
-      scared(c, o.x, o.y, tick, 'octopus', 0.5); c.s = 'home'; c.v = 0.06; c.prey = null; learnHunt(o, 'crab', false); ate(o, 'crab', false); still(o, 80); return;
+      scared(c, o.x, o.y, tick, 'octopus', 0.5); c.s = 'home'; c.v = 0.06; c.prey = null; learnHunt(o, 'crab', false); ate(o, 'crab', false); shun(o, c, tick); still(o, 80); return;
     }
     if (d < REACH && d > 0.2 && Math.hypot(o.tx - o.x, o.ty - o.y) < 0.5) { o.s = 'leap'; o.lp = [o.x, o.y, c.x, c.y, 0]; o.face = c.x > o.x ? 1 : -1; o.hx = (c.x - o.x) / d; o.hy = (c.y - o.y) / d; burst(o.x, o.y, 'splash'); return; }
-    if (swimTo(grid, o, o.tx, o.ty, d > 3.5 ? CRAWL * 1.6 : CREEP, 0.16) === 'lost') { o.noGo = c.e; still(o, 40); }
+    if (swimTo(grid, o, o.tx, o.ty, d > 3.5 ? CRAWL * 1.6 : CREEP, 0.16) === 'lost') { shun(o, c, tick, 1800); still(o, 40); }
     return;
   }
   if (!seaAt(grid, c.x, c.y)) { still(o, 40); return; }
   const d = gap(o, c), kin = c.k === 'octopus';
   if (c.k === 'pfish') { pounce(grid, rng, o, c, d, tick); return; }
   if (kin && (inDen(c) || c.cam)) { still(o, 60); return; }
-  if (d > 0.3) { if (swimTo(grid, o, c.x, c.y, kin ? (d < 1.6 ? 0.06 : CRAWL) : d > 4 ? SWIM : CRAWL * 1.3, 0.16) === 'lost') { o.noGo = c.e; still(o, 40); } return; }
+  if (d > 0.3) { if (swimTo(grid, o, c.x, c.y, kin ? (d < 1.6 ? 0.06 : CRAWL) : d > 4 ? SWIM : CRAWL * 1.3, 0.16) === 'lost') { shun(o, c, tick, 1800); still(o, 40); } return; }
   if (kin) { if (rng() < 0.45) { die(c, 'pulpo'); take(grid, o, c, tick); } else { octopusScare(grid, rng, c, o, tick); still(o, 80); } return; }
   o.s = 'pull'; o.t = 50 + Math.round((c.deep ?? 0) * 110); o.sv = 0;
 }
 // Al pez se le arrima despacio y, cuando lo tiene a tiro, se le tira encima. Si le erra, el pez sale disparado y no lo sigue: nada mucho más rápido.
 function pounce(grid, rng, o, c, d, tick) {
-  if (d > 5 || c.hide > 0) { still(o, 60); return; }
-  if (d > 0.35) { if (swimTo(grid, o, c.x, c.y, d < 0.9 ? JET : d > 2 ? CRAWL * 1.5 : CREEP * 1.4, 0.16) === 'lost') { o.noGo = c.e; still(o, 40); } return; }
+  if (d > 8 || c.hide > 0) { shun(o, c, tick, 300); still(o, 40); return; }
+  if (d > 0.35) { if (swimTo(grid, o, c.x, c.y, d < 0.9 ? JET : d > 2 ? CRAWL * 1.5 : CREEP * 1.4, 0.16) === 'lost') { shun(o, c, tick, 1800); still(o, 40); } return; }
   const id = idOf(c);
   if (rng() < Math.max(0.2, Math.min(0.7, huntSkill(o, id, 0.4)))) { die(c, 'pulpo'); take(grid, o, c, tick); count(grid, 'pulpoPez'); return; }
   learnHunt(o, id, false); ate(o, id, false); attacked(c, o.x, o.y, tick, 'octopus'); c.hide = 60;
-  const a = Math.atan2(c.y - o.y, c.x - o.x); c.s = 'flee'; c.prey = null; c.t = 40; c.tx = c.x + Math.cos(a) * 2; c.ty = c.y + Math.sin(a) * 2; still(o, 120);
+  const a = Math.atan2(c.y - o.y, c.x - o.x); c.s = 'flee'; c.prey = null; c.t = 40; c.tx = c.x + Math.cos(a) * 2; c.ty = c.y + Math.sin(a) * 2; shun(o, c, tick); still(o, (o.vf ?? 1) < 0.4 ? 50 : 120);
 }
 function take(grid, o, c, tick) { o.meal = c.k === 'pfish' ? idOf(c) : c.k; o.mealSz = c.sz ?? 1; o.prey = null; o.ex = o.x; o.ey = o.y; learnHunt(o, c.k, true); if (seaAt(grid, o.x, o.y)) bring(grid, o); }
 function bring(grid, o) { const d = denOf(grid, o); if (d && gap(d, o) < 14) { go(o, d.x, d.y, 'eat', 2600); } else { o.s = 'eat'; o.t = 0; } }
@@ -236,7 +243,7 @@ function bring(grid, o) { const d = denOf(grid, o); if (d && gap(d, o) < 14) { g
 function pull(grid, rng, o, tick) {
   const c = o.prey; if (!c || c.gone || gap(c, o) > 0.6) { still(o, 40); return; }
   if (--o.t > 0) return;
-  if (rng() < 0.12 + (c.deep ?? 0) * 0.45) { c.deep = 1; ate(o, 'clam', false); learnHunt(o, 'clam', false); still(o, 40); return; }   // se enterró más hondo
+  if (rng() < 0.12 + (c.deep ?? 0) * 0.45) { c.deep = 1; ate(o, 'clam', false); learnHunt(o, 'clam', false); shun(o, c, tick); still(o, 40); return; }   // se enterró más hondo
   die(c, 'pulpo'); take(grid, o, c, tick);
 }
 // Salta del agua y le cae encima con los brazos abiertos.
@@ -247,7 +254,7 @@ function leap(grid, rng, o, tick) {
   const c = o.prey; o.z = 0; o.lp = null; o.prey = null; o.s = 'land'; o.t = 0; burst(o.x, o.y, seaAt(grid, o.x, o.y) ? 'splash' : 'dust');
   const got = c && !c.gone && !c.aloft && crabOut(c) && gap(c, o) < 0.75 && rng() < Math.max(0.35, Math.min(0.85, huntSkill(o, 'crab', 0.5) + 0.1));
   if (got) { die(c, 'pulpo'); take(grid, o, c, tick); count(grid, 'pulpoSalto'); if (grid.critterState && !grid.eth.pulpoAviso) { grid.eth.pulpoAviso = 1; grid.critterState.octoNews = 'Un pulpo saltó del agua y agarró un cangrejo en la orilla'; } o.s = 'land'; return; }
-  learnHunt(o, 'crab', false); ate(o, 'crab', false); if (c && !c.gone && crabOut(c)) { attacked(c, o.x, o.y, tick, 'octopus'); c.s = 'home'; c.v = 0.06; c.prey = null; }
+  shun(o, c, tick); learnHunt(o, 'crab', false); ate(o, 'crab', false); if (c && !c.gone && crabOut(c)) { attacked(c, o.x, o.y, tick, 'octopus'); c.s = 'home'; c.v = 0.06; c.prey = null; }
 }
 function startMeal(o, rng) { o.s = 'eat'; o.drill = o.meal === 'clam' && rng() < 0.2 + 0.4 * (o.mealSz ?? 1) ? 1 : 0; o.t = o.full = Math.round((o.meal === 'clam' ? (o.drill ? 420 : 260) : 300) * (0.6 + 0.4 * (o.mealSz ?? 1))); }
 function eat(grid, rng, o, tick) {
@@ -265,8 +272,8 @@ function eat(grid, rng, o, tick) {
 
 // ---- entre ellos ----
 function meet(grid, rng, o, tick) {
-  if (small(o) || tick < (o.sparAt ?? 0)) return false;
-  const c = others(grid, o).find(q => gap(q, o) < 1.3 && !small(q) && !inDen(q) && !['flee', 'leap', 'land', 'court', 'spar'].includes(q.s) && !(ready(q, tick) && o.sex === 'M') && !(ready(o, tick) && q.sex === 'M'));
+  if (small(o) || o.meal || tick < (o.sparAt ?? 0)) return false;
+  const c = others(grid, o).find(q => gap(q, o) < 1.3 && !small(q) && !q.meal && !inDen(q) && !['flee', 'leap', 'land', 'court', 'spar'].includes(q.s) && !(ready(q, tick) && o.sex === 'M') && !(ready(o, tick) && q.sex === 'M'));
   if (!c) return false;
   for (const [a, b] of [[o, c], [c, o]]) { a.s = 'spar'; a.with = b; a.t = 130; a.prey = null; a.jet = false; a.meal = null; a.sparAt = tick + 0.5 * DAY; a.then = null; }
   return true;
@@ -309,9 +316,11 @@ function alarm(w, grid, rng, o, tick, env) {
   for (const [d, m, sea, seen] of near) {
     const after = m.prey === o || m.prey?.c === o; if (!notices(w, o, seen, d, false)) continue;
     if (inDen(o)) { if (sea) scared(o, m.x, m.y, tick, hunterName(m), 0.2); return false; }      // en la cueva está a salvo: se mete más adentro
-    if (after ? d < 2.6 : d < (sea ? 1.2 : 0.9) * fleeScale(o, tick)) { octopusScare(grid, rng, o, m, tick); return true; }
-    if (o.cam) return sea; if (!sea && tick < (o.calm ?? 0)) continue;        // la gente que anda por la orilla: después de un rato ve que no pasa nada
-    if (d < (sea ? 5 : 2.2) * fleeScale(o, tick)) { still(o, 90); o.cam = true; o.meal = null; o.sv = 0; o.menace = sea ? 1 : 0; if (!sea) o.calm = tick + 700; scared(o, m.x, m.y, tick, hunterName(m), 0.3); return true; }   // se queda duro, del color del fondo
+    const idle = !after && (m.s === 'rest' || tick < (o.calm ?? 0) || (o.vf ?? 1) < 0.5);   // el mero que descansa o pasa de largo no es el que viene por él: se queda duro, no vuelve a la cueva cada vez
+    if (after ? d < 2.6 : d < (idle ? 0.5 : (sea ? 1.2 : 0.9) * fleeScale(o, tick))) { octopusScare(grid, rng, o, m, tick); return true; }
+    if (o.cam) return sea; if (tick < (o.calm ?? 0) && (!sea || d > (idle ? 0.8 : 2))) continue;   // el que anda cerca sin haberlo visto: después de un rato ve que no pasa nada
+    if (d < (sea ? (idle ? 2.5 : 5) : 2.2) * Math.min(1.3, fleeScale(o, tick))) { still(o, 90); o.cam = true; o.sv = 0; o.menace = sea ? 1 : 0; o.calm = tick + (sea ? 90 + Math.max(0, 0.6 - (o.vf ?? 1)) * 900 : 700);   // con hambre no se puede quedar duro todo el día
+      scared(o, m.x, m.y, tick, hunterName(m), 0.3); return true; }   // se queda duro, del color del fondo
   }
   return false;
 }
@@ -327,8 +336,8 @@ export function octopusScare(grid, rng, o, from, tick) {
 function bolt(grid, rng, o, from, ink) {
   if (ink) { o.ink = 0; o.inked = true; (grid.inks ??= []).push({ x: o.x, y: o.y, at: tick0(grid), sz: o.sz ?? 1, q: rng() }); if (grid.inks.length > 12) grid.inks.shift(); }
   const d = denOf(grid, o), safe = d && d.dig > 0.6 && gap(d, o) < 9 && Math.hypot(d.x - from.x, d.y - from.y) > gap(d, o) * 0.8;
-  const p = safe ? [d.x, d.y] : place(grid, rng, o, 7, (i, x, y) => { const his = Math.hypot(x - from.x, y - from.y), mine = Math.hypot(x - o.x, y - o.y); return Math.min(6, his) - (his < mine ? 5 : 0) + (weedAt(grid, x, y) ? 1 : 0); });
-  Object.assign(o, { s: 'flee', t: 150, prey: null, with: null, meal: null, stone: 0, wayTo: null, then: null, jet: true, cam: false, menace: 0, halt: 0 }); if (p) [o.tx, o.ty] = p;
+  const p = safe ? [d.x, d.y] : placeNear(grid, rng, o, 7, (i, x, y) => { const his = Math.hypot(x - from.x, y - from.y), mine = Math.hypot(x - o.x, y - o.y); return Math.min(6, his) - (his < mine ? 5 : 0) + (weedAt(grid, x, y) ? 1 : 0); });
+  Object.assign(o, { s: 'flee', t: 150, prey: null, with: null, meal: gap(from, o) < 0.8 ? null : o.meal, stone: 0, wayTo: null, then: null, jet: true, cam: false, menace: 0, halt: 0 }); if (p) [o.tx, o.ty] = p;
 }
 const tick0 = grid => grid.tickNow ?? 0;
 export const inkNow = (grid, tick) => { if (!grid.inks?.length) return []; grid.inks = grid.inks.filter(q => tick >= q.at && tick - q.at < INK); return grid.inks; };
@@ -359,7 +368,7 @@ export function octopusDay(grid, rng, list, tick, cs) {
   for (const l of cs.octoLarvae ?? []) {
     if (tick < l.at) { later.push(l); continue; }
     if (rng() > SETTLES * (1 - Math.min(1, n / room) ** 2)) continue;       // se la comió alguien, o no encontró lugar
-    const p = place(grid, rng, l, 16, (i, x, y) => (icy(grid, x, y) ? -99 : weedAt(grid, x, y) ? 1 : 0)); if (!p || icy(grid, p[0], p[1])) continue;
+    const p = placeNear(grid, rng, l, 16, (i, x, y) => (icy(grid, x, y) ? -99 : weedAt(grid, x, y) ? 1 : 0)); if (!p || icy(grid, p[0], p[1])) continue;
     list.push(hatchTiny(newOctopus(rng() < 0.5 ? 'M' : 'F', p[0], p[1], rng, { young: true, sz: 0.25, vf: 0.75, born: tick, ...(l.par ? { par: l.par } : {}) }), tick)); n++; count(grid, 'pulpitoSeAsienta');
   }
   cs.octoLarvae = later;

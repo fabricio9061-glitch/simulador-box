@@ -4,6 +4,7 @@
 // (en low, qué hace a cada rato todo el que anda con el hambre por debajo de 0.12)
 // cada tarea (cuánto duró, cómo terminó, cuánto comió, qué quiso hacer después y, si huía, de quién): sirve para ver por qué uno con comida al lado no come.
 // En cria, de cada especie grande: cada vez que se miró a una hembra adulta, qué le faltaba para criar o, si estaba lista, qué le faltaba al macho.
+// Si entre las elegidas hay criaturas chicas (octopus, anteater, eagle...), en crit va cada una cada 200 pasos y en critMuertes cómo murió.
 // En mos, las moscas: dónde están, qué les pasa a las hembras, las larvas y huevos por laguna y cuánta alga hay. En jag, cada jaguar vivo.
 // En need, de cada especie (también las criaturas chicas): cuántas veces se la miró, cuántas estaba con hambre (menos de 0,3), cuántas de esas con fruta
 // o bayas a 12 casillas, y qué hacía. sinComer: hambrientos que a la vez no buscaban comida.
@@ -20,7 +21,10 @@ await pag.evaluate(async sigue=>{
   const S=__sb;S.clock.speed=0;window.requestAnimationFrame=()=>0;
   const {JOBS}=await import(new URL('src/systems/ai.js',location.href).href);
   const sen=await import(new URL('src/ai/senses.js',location.href).href);
-  const M=window.__m={need:{},known:new Map(),dead:[],k:0,jobs:[],low:[],sigue:new Set(sigue)};
+  const M=window.__m={need:{},known:new Map(),dead:[],k:0,jobs:[],low:[],sigue:new Set(sigue),crit:[],critMuertes:[]};
+  // De las criaturas chicas elegidas (octopus, anteater, eagle...): qué hace cada una cada 200 pasos, y cómo estaba al morir.
+  const seen=(o,x)=>[S.clock.tick,o.e,o.k,o.s,+(o.vf??0).toFixed(2),+(o.sz??1).toFixed(2),o.young?1:0,+(((o.age??S.clock.tick-(o.born??0)))/3600).toFixed(1),+o.x.toFixed(1),+o.y.toFixed(1),...x];
+  const die0=globalThis.__sbDeath;globalThis.__sbDeath=(c,cause)=>{if(M.sigue.has(c.k))M.critMuertes.push(seen(c,[cause,+(c.vh??0).toFixed(2),+(c.vw??1).toFixed(2),c.spent?1:0]));return die0?.(c,cause)};
   for(const k in JOBS){const d=JOBS[k],st=d.start,en=d.end;
     d.start=function(ctx,e,job){const id=ctx.w.get(e,'Species')?.id;if(M.sigue.has(id)){const n=ctx.w.get(e,'Needs'),p=ctx.w.get(e,'Position');let de='';if(k==='Flee'){const q=sen.threatNear(ctx.w,e),al=ctx.w.get(e,'Brain').alarm;de=q?`${ctx.w.get(q.e,'Species').id} a ${q.d.toFixed(1)} ${q.seen?'visto':'no visto'} ${q.intent} ${ctx.w.get(q.e,'Brain').job?.type??'-'}`:al?`alarma ${al.k} ${al.saw?'propia':'ajena'}`:'nada'}job.__={k,e,id,de,t:ctx.tick,h:n.hunger,x:p.x|0,y:p.y|0,w:(ctx.w.get(e,'Brain').why??[]).map(a=>a.join(':')).join(' ')}}return st?.call(this,ctx,e,job)};
     d.end=function(ctx,e,job){const q=job.__;if(q){const n=ctx.w.get(e,'Needs');M.jobs.push([q.id,e,q.k,q.t,ctx.tick-q.t,+q.h.toFixed(2),+((n?.hunger??0)-q.h).toFixed(3),q.x,q.y,job.hill?`hill${job.hill.ants}@${job.hill.x},${job.hill.y}${job.hill.dead?'!':''} pos${ctx.w.get(e,'Position')?.x.toFixed(2)},${ctx.w.get(e,'Position')?.y.toFixed(2)}`:'',+job.bites||0,+job.t||0,String(job.label??''),q.w,(ctx.w.get(e,'Brain')?.why??[]).map(a=>a.join(':')).join(' '),q.de]);job.__=null}return en?.call(this,ctx,e,job)};}
@@ -37,6 +41,7 @@ await pag.evaluate(async sigue=>{
         why='LISTA: '+(!ms.length?'no hay machos':!un.length?'todos parientes':!ok.length?'macho '+lacks(w,un.sort((a,b)=>D(a)-D(b))[0],t):!near.length?'macho lejos':near.some(m=>w.get(m,'Brain').job?.type==='Mate')?'la cortejan':near.some(m=>(w.get(m,'Brain').turnedDown?.[f]??0)>t)?'lo rechazó':near.every(m=>w.get(m,'Brain').asleep)?'macho duerme':'macho ocupado: '+(w.get(near[0],'Brain').job?.type??'-'))}
       o[why]=(o[why]??0)+1}}};
   M.sample=()=>{const w=S.world,now=new Set();
+    if(M.sigue.size&&M.k%4===0)for(const c of S.grid.critters)if(!c.gone&&M.sigue.has(c.k))M.crit.push(seen(c,[c.mv?1:0,c.want??'']));
     if(++M.k%4===0){breeding();for(const e of w.query('Species','Health','Needs')){const p=w.get(e,'Position'),b=w.get(e,'Brain');tally(w.get(e,'Species').id,w.get(e,'Needs').hunger,p.x,p.y,b?.asleep?'duerme':b?.job?.type??'-')}
       for(const c of S.grid.critters)if(!c.gone&&c.vf!=null)tally(c.k+(c.k==='pfish'?c.sp:''),c.vf,c.x,c.y,c.s??'-')}
     for(const e of w.query('Species','Health','Needs')){now.add(e);const n=w.get(e,'Needs'),p=w.get(e,'Position'),h=w.get(e,'Health');M.known.set(e,{id:w.get(e,'Species').id,h:n.hunger,t:n.thirst,en:n.energy,x:p.x|0,y:p.y|0,b:S.map.bio[(p.y|0)*S.grid.w+(p.x|0)],a:+(w.get(e,'Age').ticks/3600).toFixed(1),hp:+(h.hp/h.max).toFixed(2),c:h.cause,j:w.get(e,'Brain')?.job?.label??w.get(e,'Brain')?.job?.type,mv:!!w.get(e,'Brain')?.mv})}
@@ -49,7 +54,7 @@ await pag.evaluate(async sigue=>{
 },sigue.split(',').filter(Boolean));
 const D=[await pag.evaluate(()=>{__m.sample();return __m.day()})],t0=Date.now();
 for(let d=0;d<+dias;d++){await pag.evaluate(()=>{for(let i=0;i<72;i++){__sb.simulate(50);__m.sample()}});const r=await pag.evaluate(()=>__m.day());D.push(r);
- const fin=await pag.evaluate(()=>({dead:__m.dead,jobs:__m.jobs,low:__m.low,need:__m.need,cria:__m.cria,eth:__sb.grid.eth}));
+ const fin=await pag.evaluate(()=>({dead:__m.dead,jobs:__m.jobs,low:__m.low,need:__m.need,cria:__m.cria,crit:__m.crit,critMuertes:__m.critMuertes,eth:__sb.grid.eth}));
  console.log(`${semilla} d${d+1} ${(Date.now()-t0)/1000|0}s`,JSON.stringify(r.n),'hambre',JSON.stringify(fin.dead.filter(o=>o.h<=.02).reduce((a,o)=>(a[o.id]=(a[o.id]??0)+1,a),{})));
  await writeFile(sal,JSON.stringify({semilla,D,...fin,errs}));}
 if(errs.length)console.log('ERRORES',errs.slice(0,5));
