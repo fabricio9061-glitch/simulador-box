@@ -49,7 +49,7 @@ export function inTown(grid, village, p, pad = 0) {
 // Alguien le pegó a otro (world/brawl.js y el saqueo): queda anotado en el golpeado. No cuenta si el golpeado fue quien empezó.
 export function struckBy(w, by, to, tick) {
   const b = w.get(to, 'Brain'), j = b?.job;
-  if (!b || by == null || j?.type === 'Raid' || j?.type === 'Breakdown' || (j?.type === 'Brawl' && j.lead)) return;
+  if (!b || by == null || j?.type === 'Raid' || j?.type === 'Breakdown' || j?.type === 'Frenzy' || (j?.type === 'Brawl' && j.lead)) return;
   b.struck = { by, at: tick };
 }
 
