@@ -9,7 +9,7 @@
 // · A la serpiente no le escapan: la rodean con la cola parada y le bufan hasta que se va.
 // · A la mañana salen a la puerta y se paran a tomar sol de frente, con la panza oscura al calor.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { isSnake } from '../data/snake-kinds.js?v=515';
+import { isSnake } from '../data/snake-kinds.js?v=516';
 import { floatText, burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { hash } from '../core/rng.js';
@@ -19,15 +19,16 @@ import { isTermite } from '../world/savanna.js';
 import { burrowById, residents, hideable } from '../world/warren.js';
 import { bugToPeck } from '../world/insects.js';
 import { pounceOn } from '../world/bite.js';
-import { bugMenu } from '../data/bug-menu.js?v=515';
+import { bugMenu } from '../data/bug-menu.js?v=516';
 import { smellIsoca, isocaMeal } from '../world/toritos.js';
+import { smellWorm, wormMeal } from '../world/worms.js';
 import { onwardSpot } from './moving.js';
 import { die } from '../world/critter-mind.js';
 import { findPath } from './pathfinding.js';
 import { tileOf, threatNear } from './senses.js';
 import { mindOf, dangerAt, remember, bestMemory } from './mind.js';
 import { memoOf, count } from './ethology.js';
-import { lodgerScores, lodgingIn } from './lodgers.js?v=515';
+import { lodgerScores, lodgingIn } from './lodgers.js?v=516';
 
 export const isMeerkat = (w, e) => w.get(e, 'Species')?.id === 'meerkat';
 const grown = (w, e) => lifeStage(w, e) !== 'young';
@@ -85,16 +86,22 @@ function unearth(grid, x, y, tick, rng, eater) {
   if (m.size > 4000) for (const [i, at] of m) if (tick - at > REST) m.delete(i);
   const sc = smellScorpion(grid, x + 0.5, y + 0.5, 1.6);
   if (sc && (sc.s !== 'hole' || rng() < 0.35)) { die(sc, eater); return { name: 'un escorpión', v: eater === 'suricata' ? 0.32 : 0.14, sting: true }; }   // la cueva es honda: muchas veces no llegan al fondo
-  const bug = smellIsoca(grid, x + 0.5, y + 0.5, 1.3, tick);
-  if (!bug || rng() > 0.8) return null;                                     // la galería es honda: a veces no llega
+  const bug = smellIsoca(grid, x + 0.5, y + 0.5, 1.3, tick), worm = !bug && eater === 'suricata' ? smellWorm(grid, x + 0.5, y + 0.5, 1.3, tick, true) : null;
+  if (!(bug || worm) || rng() > (worm ? 0.65 : 0.8)) return null;           // la galería es honda: a veces no llega
+  if (worm) { die(worm, eater); count(grid, 'suricataLombriz'); return { name: 'una lombriz', v: wormMeal(worm) * 0.6 }; }
   die(bug, eater); const meal = isocaMeal(bug); if (eater === 'suricata') meal.v = Math.min(0.5, meal.v * 1.3); return meal;   // pesa menos de un kilo: una isoca gorda le llena media panza
+}
+// Lo más cercano que huele bajo la tierra: una isoca o, donde la tierra es húmeda, una lombriz (llena menos: va por ella si está bastante más cerca).
+function smellFood(grid, x, y, r, tick) {
+  const g = smellIsoca(grid, x, y, r, tick), l = smellWorm(grid, x, y, Math.min(r, 5), tick, true); if (!g || !l) return g ?? l;
+  return Math.hypot(l.x - x, l.y - y) * 1.6 < Math.hypot(g.x - x, g.y - y) ? l : g;
 }
 // Camina con la nariz contra el suelo: si en el camino huele algo, o ve un bicho grande, va para ahí en vez de seguir de largo.
 function sniff(ctx, e, job) {
   const { w, grid, tick, rng } = ctx, p = w.get(e, 'Position'), b = w.get(e, 'Brain');
   const bug = bugToPeck(grid, p.x, p.y, 5, MEATY);
   if (bug && dangerAt(b, bug.x, bug.y) < 0.5 && goTo(ctx, e, Math.floor(bug.x), Math.floor(bug.y), { maxNodes: 200 })) { job.bug = bug; job.scent = true; job.label = 'Corre atrás de un bicho'; return; }
-  const g = smellIsoca(grid, p.x, p.y, 5, tick);
+  const g = smellFood(grid, p.x, p.y, 5, tick);
   if (!g || soil(grid, Math.floor(g.x), Math.floor(g.y), tick) < 0.1 || dangerAt(b, g.x, g.y) > 0.5) return;
   if (!goTo(ctx, e, Math.floor(g.x), Math.floor(g.y), { maxNodes: 200 })) return;
   job.spot = [Math.floor(g.x), Math.floor(g.y)]; job.long = 34 + rng() * 26; job.scent = true; job.label = 'Olió algo bajo la tierra';
@@ -122,7 +129,7 @@ export const GRUB = {
     if (sc && !own || sc && Math.hypot(sc.x - own.x, sc.y - own.y) < 20) best = [Math.floor(sc.x), Math.floor(sc.y)];
     else {
       const low = w.get(e, 'Needs').hunger < 0.4, home = (X, Y) => !own || Math.hypot(X - own.x, Y - own.y) < (low ? 34 : 22);
-      const g = smellIsoca(grid, p.x, p.y, (kat ? 7 : 8) + (low ? 5 : 0), tick);   // huele una isoca bajo la tierra
+      const g = (kat ? smellFood : smellIsoca)(grid, p.x, p.y, (kat ? 7 : 8) + (low ? 5 : 0), tick);   // huele una isoca bajo la tierra
       if (g && grid.passable(Math.floor(g.x), Math.floor(g.y)) && dangerAt(b, g.x, g.y) < 0.5 && home(g.x, g.y)) best = [Math.floor(g.x), Math.floor(g.y)];
       else if (trip) { best = trip; job.trip = true; }
       else {                                                              // acá no queda nada: camina más lejos, primero a donde ya encontró
@@ -133,7 +140,7 @@ export const GRUB = {
     }
     if (!best) return;
     job.spot = best; job.ok = goTo(ctx, e, best[0], best[1], { maxNodes: 500 }); job.label = job.trip ? b.mv?.rove ? 'Va a otro grupo a buscar pareja' : 'Se va a buscar un lugar con más comida' : kat ? 'Camina oliendo la tierra' : 'Anda con la nariz pegada al suelo'; job.trip = false;
-    job.long = kat ? (smellIsoca(grid, best[0] + 0.5, best[1] + 0.5, 1.3, tick) ? 34 + rng() * 26 : 12 + rng() * 10) : 50 + rng() * 40;   // si ahí no huele a nada, prueba con unas pocas paladas y sigue
+    job.long = kat ? (smellFood(grid, best[0] + 0.5, best[1] + 0.5, 1.3, tick) ? 34 + rng() * 26 : 12 + rng() * 10) : 50 + rng() * 40;   // si ahí no huele a nada, prueba con unas pocas paladas y sigue
     job.nose = 0;
   },
   step(ctx, e, job) {

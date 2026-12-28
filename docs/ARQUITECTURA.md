@@ -318,6 +318,11 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - **Águila y suricata:** `katOdds` (`world/critters.js`) da la chance de que acierte según haya centinela cerca y cuántas compañeras vigilen. Los números los elegimos nosotros.
 - **Suricata y rana con hambre:** `HoleUp` (`world/warren.js`) la hace esperar echada hasta las 5; `frogThrift` (`world/vitals.js`) baja lo que gasta la rana con menos de 0,45 de panza.
 - **Lechones:** `wean` (`data/species.js`) es qué parte de la infancia mama una cría; en el cerdo, 0,55. La madre espera a la cría que la llama con hambre a menos de 13 casillas (`Nurse`).
+- **Lombriz y mosca (v516):** son la base de ranas, suricatas, topos y erizos; si se acaban, detrás caen los cuatro. `b.seed` (`world/worms.js`) es el esperma guardado: `{ par, until }`. `poor` (`world/maggots.js`) manda más lejos a la larva con hambre.
+- **Erizo:** `o.cond`, como el topo: decide si cría y cuántos. El erizo y el topo casi llenos no buscan presas.
+- **Camaleón (v516):** `woo` busca el camino entero hasta la mata de la hembra; si no hay paso, `o.cant` la descarta por un día y medio. `o.seed` es hasta cuándo le sirve el esperma para una sola puesta más (en el [camaleón enano del Cabo](https://pure.uj.ac.za/en/publications/multiple-paternity-and-sperm-storage-in-the-cape-dwarf-chameleon-/) parece durar más de una camada; el plazo es nuestro). `o.upAt` y `o.ateAt` (cuándo subió y cuándo comió) dicen si ya esperó demasiado en esa mata.
+- **Suricata (v516):** `smellFood` (`ai/meerkats.js`) huele isocas y, donde la tierra es húmeda, lombrices. Que coma lombrices es una decisión del juego: las fuentes que miramos nombran insectos, arañas, escorpiones, lagartijas y huevos.
+- **Trampa:** `leave` del camaleón siempre dice que sí si está arriba de una mata, aunque después no encuentre camino. Lo que tenga que saber si llega se decide ya en el suelo (como `woo`).
 - **Trampa al medir:** el embarazo del león (10 días) y el del alce (9) duran más que el año de 8 días. En una prueba de un año nunca se los ve parir: en los 16 días de una medición se ven pocos.
 
 ### Suricatas y tejón de la miel (`data/diggers.js`, `ai/meerkats.js`, `ai/ratel.js`, v387)
