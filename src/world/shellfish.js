@@ -9,13 +9,13 @@
 // Un erizo o una almeja fuera del mar se reseca: vuelve arrastrándose, si llega.
 import { hatchTiny } from './tiny-birth.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=579';
+import { YEAR } from '../core/calendar.js?v=580';
 import { fed } from './vitals.js';
 import { eatAlgae, algaeOf } from './algae.js';
 import { eatPlankton, planktonAt } from './plankton.js';
 import { seaAt, seaBy } from './cold-shore.js';
 import { seaBed, weedAt } from './sea-bed.js';
-import { urchinClean, weedyCoral } from './corals.js?v=579';
+import { urchinClean, weedyCoral } from './corals.js?v=580';
 import { parSnap } from './pond-life.js';
 import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
