@@ -92,7 +92,7 @@ try {
       c.z = z; c.x = s.clientWidth / 2 - (x + 0.5) * 6 * z; c.y = s.clientHeight / 2 - (y + 0.5) * 6 * z;
       performance.now = () => now; Math.random = () => 0.5;
       const cuadro = on => {
-        __sb.sprites(on); for (let i = 0; i < (on ? 3 : 12); i++) __sb.draw();   // varios: el terreno de cerca se pinta de a pedazos
+        __sb.sprites(on); for (let i = 0; i < (on ? 3 : 160); i++) __sb.draw();   // varios: el terreno de cerca se pinta de a pedazos
         const l = document.createElement('canvas'); l.width = W.width; l.height = W.height;
         const g = l.getContext('2d', { willReadFrequently: true }); g.drawImage(document.getElementById('gl'), 0, 0); return g.getImageData(0, 0, l.width, l.height).data;
       };

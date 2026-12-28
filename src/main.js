@@ -118,7 +118,7 @@ import { mindOfC, sightC, hearC, sensesOf, lifeStats, dozing } from './world/cri
 import { mindOf, traitWords, memorySummary, sightOf, hearRange, hunter } from './ai/mind.js';
 import { TICKS_PER_DAY } from './core/time.js';
 import { Pace, PACES, MAX_SPEED } from './core/pace.js?v=493';
-import { startFrame } from './core/budget.js?v=493';
+import { startFrame, endFrame } from './core/budget.js?v=493';
 import { startPoses, poseLoad } from './render/pose.js?v=493';
 import { Slices, SliceClock, LAST } from './core/slices.js?v=493';
 import { makeRng, hash } from './core/rng.js';
@@ -1522,9 +1522,9 @@ function frame(now) {
   const t0 = performance.now();
   simming = true;
   const plan = pace.plan(clock.speed), runs = clock.speed > 0 && !menu.isOpen; let done = 0;
-  if (clock.speed <= 3) {                                                // un pedazo del paso por cuadro: así ninguno tarda más que los otros
+  if (clock.speed < MAX_SPEED) {                                                // un pedazo del paso por cuadro: así ninguno tarda más que los otros
     if (!clock.speed || (menu.isOpen && !(menu.atHome && wild))) slices.finish();
-    else { done = slices.run(ticks, step, !!held || !!grid.tornados?.length, heed); pace.ran(t0, performance.now() - t0, done, plan); }
+    else { done = slices.run(ticks, step, !!held || !!grid.tornados?.length, heed, clock.speed > 3 ? pace.room() : 0); pace.ran(t0, performance.now() - t0, done, plan); }
   } else if (slices.finish(), clock.lag = clock.queue = 0, plan.duty === 1 || pace.mayRun(t0)) { while (done < ticks) { clock.step(); simulate(); done++; if (heed() || performance.now() - t0 > plan.ms) break; } pace.ran(t0, performance.now() - t0, done, plan); }
   simming = false; const simMs = performance.now() - t0; let drawMs = 0;
   if (runs) pace.measure(t0);
@@ -1539,7 +1539,7 @@ function frame(now) {
   if (held) holdStep(step);
   if (!runs || pace.mayDraw(t0, plan, !!held || panKeys.size > 0 || now - usedAt < 400)) { const d0 = performance.now(); draw(); drawMs = performance.now() - d0; pace.drew(t0, drawMs); }
   sound.update({ world, grid, map, clock, village, cam, vw: viewW, vh: viewH, selected, thing, menu: menu.isOpen, home: menu.atHome });
-  meter.frame(now, simMs, drawMs, performance.now() - w0);
+  const work = performance.now() - w0; if (runs) endFrame(work); meter.frame(now, simMs, drawMs, work);
 }
 
 // ---- entrada ----
@@ -2671,12 +2671,15 @@ function applySetting(k) {
 }
 // El contador de FPS y la medición (ui/meter.js). begin() deja todo quieto para medir y devuelve cómo volver a lo de antes.
 const pixel = new Uint8Array(4); let drop1 = null;
-const meter = buildMeter($('meter'), $('fps'), {
-  version: VERSION, tick: () => clock.tick, cap: () => settings.fps, speed: v => tools.setSpeed(v), draw: () => { startFrame(); draw(); },
+const drawn = {
   settle() {                                                              // espera a que la placa termine: le pide un píxel. El lienzo 2D se copia a otro, porque leerlo lo dejaría lento para siempre
     if (gpuOn || shadersOn) { const gl = shaders.gl; gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); return; }
     drop1 ??= new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true }); drop1.drawImage(cv, 0, 0, 1, 1, 0, 0, 1, 1); drop1.getImageData(0, 0, 1, 1);
   },
+};
+const meter = buildMeter($('meter'), $('fps'), {
+  settle: drawn.settle,
+  version: VERSION, tick: () => clock.tick, cap: () => settings.fps, speed: v => tools.setSpeed(v), draw: () => { startFrame(); draw(); },
   view(kind) {
     if (kind === 'far') { fitView(); return; }
     const [cx, cy] = village?.center ?? [map.W / 2, map.H / 2], z = kind === 'near' ? 6 : 3;
@@ -2772,18 +2775,32 @@ function toggleShaders() {
   if (!setShaders(on)) { toast('Este dispositivo no puede usar shaders'); return; }
   pref(on ? '1' : '0'); slowPref(false); toast(on ? 'Shaders prendidos' : 'Shaders apagados');
 }
-// Cuida que el juego ande fluido: si va a menos de 45 cuadros por segundo, prueba de a una cosa (dibujar con menos
+// Cuida que el juego ande fluido: si va a menos de 50 cuadros por segundo, prueba de a una cosa (dibujar con menos
 // píxeles, apagar los shaders si la persona no los eligió) y la deja solo si sirvió. Si nada sirve (el teléfono en ahorro
 // de batería va a 30 por más que se dibuje menos), deja todo como estaba y no insiste.
+// Pasar los sprites de la placa al lienzo 2D no es un paso más: entre una medición y la otra el mundo cambia, a veces parecía que servía
+// y el juego quedaba sin la placa, a la mitad de velocidad (le pasó al dueño en su PC). Eso lo decide solo softwareGl().
 let steps = null;
 function qualitySteps() {
   const real = window.devicePixelRatio || 1, res = v => ({ on: () => { const old = maxRes; maxRes = v; resize(); return () => { maxRes = old; resize(); }; } }), out = [];
   if (Math.min(real, maxRes) > 1.5) out.push(res(1.5));
-  if (shadersOn && pref() !== '1') out.push({ shaders: true, on: () => { setShaders(false); return () => setShaders(true); } });
-  if (gpuOn && !spritesPref) out.push({ on: () => { setGpu(false); return () => setGpu(true); } });
   if (Math.min(real, maxRes) > 1) out.push(res(1));
+  if (shadersOn && pref() !== '1') out.push({ shaders: true, on: () => { setShaders(false); return () => setShaders(true); } });
+  if (gpuOn && !spritesPref) out.push({ on: () => { if (softwareGl()) { setGpu(false); if (pref() !== '1') setShaders(false); noBoard(); } return null; } });
   return out;
 }
+// Algunos navegadores (Brave) esconden el nombre de la placa, así que no se sabe si es de verdad o si la imitan con el procesador porque la aceleración
+// está apagada. Se prueba: el mismo momento dibujado de las dos maneras, intercalado y esperando a que termine. Todo en un solo cuadro, no se llega a ver.
+function softwareGl() {
+  const time = on => { setGpu(on); const a = performance.now(); draw(); drawn.settle(); return performance.now() - a; }, best = { true: [], false: [] };
+  time(true); time(false);
+  for (let i = 0; i < 4; i++) for (const on of [true, false]) best[on].push(time(on));
+  setGpu(true); draw();
+  const mid = l => l.sort((a, b) => a - b)[1];
+  return mid(best.true) > 30 && mid(best.false) < mid(best.true) * 0.75;
+}
+let boardTold = false;
+function noBoard() { if (boardTold || spritesPref) return; boardTold = true; toast('El navegador no está usando la placa de video y por eso el juego va lento. Prendé la «aceleración por hardware» en su configuración.', 12000); }
 function watchSpeed(dt) {
   if (shadersOn && !shaders.ok) setShaders(false);              // el navegador soltó la placa de video
   if (!speedWatch || meter.busy || dt > 250 || clock.speed > 3 || !viewW) return;   // a x10 lo que pesa es la simulación, no el dibujo
@@ -2797,7 +2814,8 @@ function watchSpeed(dt) {
     else if (w.step.shaders) { pref('0'); slowPref(true); toast('Apagué los shaders porque el juego iba lento. Se prenden en Opciones → Gráficos.', 5000); }
     w.undo = null; w.skip = 20; return;
   }
-  if (avg < (settings.fps === 30 ? 44 : 22)) return;
+  if (avg < (settings.fps === 30 ? 44 : 20)) return;
+  if (!gpuOn) noBoard();                                       // va lento y no hay placa que ayude
   steps ??= qualitySteps();
   w.step = steps.shift();
   if (!w.step) { speedWatch = null; return; }

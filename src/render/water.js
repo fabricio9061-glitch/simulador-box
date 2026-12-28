@@ -292,7 +292,7 @@ function surface(box, a, k, top, n) {
     }
   }
 }
-const STRIP = 90000;                                                     // puntos por cuadro
+const STRIP = 140000;                                                    // puntos por cuadro
 const mapBox = (cam, vw, vh) => { const z = TILE * cam.z; return [Math.max(0, Math.floor(-cam.x / z / 4) * 4), Math.max(0, Math.floor(-cam.y / z / 4) * 4), Math.min(W, Math.ceil((vw - cam.x) / z / 4) * 4), Math.min(H, Math.ceil((vh - cam.y) / z / 4) * 4)]; };
 
 // El agua quieta. Va después del pasto y la nieve, así la orilla los corta.
@@ -332,8 +332,11 @@ function workStep() {
     return;
   }
   if (job.top < y1 - y0) { const n = Math.max(8, Math.ceil(2200 / (x1 - x0))); paintShore(x0, y0 + job.top, x1, Math.min(y1, y0 + job.top + n), x0, y0, job.now); job.top += n; return; }
-  back.cv.getContext('2d').putImageData(back.img, 0, 0);                  // entero y en la esquina: así va derecho a la placa (gpu.js)
-  const old = front; front = { ...back, box: job.box, key: job.key, map, now: job.now }; back = old ? { cv: old.cv, img: old.img, px: old.px } : null; job = null;
+  back.cv.getContext('2d').putImageData(back.img, 0, 0);
+  const raw = back.raw?.length === out.length ? back.raw : back.raw = new Uint32Array(out.length);   // para la placa (gpu.js)
+  for (let i = 0; i < out.length; i++) { const v = out[i], a = v >>> 24; raw[i] = a === 0 ? 0 : a === 255 ? v : ((a << 24) | (((v >>> 16) & 255) * a / 255 << 16) | (((v >>> 8) & 255) * a / 255 << 8) | ((v & 255) * a / 255)) >>> 0; }
+  back.cv.gpuRaw = new Uint8Array(raw.buffer);
+  const old = front; front = { ...back, box: job.box, key: job.key, map, now: job.now }; back = old ? { cv: old.cv, img: old.img, px: old.px, raw: old.raw } : null; job = null;
 }
 
 // La ola que sube por la arena, vista desde un punto de tierra (en puntos del suelo): cuánto lo pasó (más de 0, lo tapa). null si

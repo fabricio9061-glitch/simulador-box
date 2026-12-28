@@ -1854,6 +1854,7 @@ export default {
   'Este dispositivo no puede usar shaders': '此设备无法使用光影',
   'Shaders prendidos': '光影已开启',
   'Shaders apagados': '光影已关闭',
+  'El navegador no está usando la placa de video y por eso el juego va lento. Prendé la «aceleración por hardware» en su configuración.': '浏览器没有使用显卡，所以游戏运行缓慢。请在浏览器设置中打开“硬件加速”。',
   'Apagué los shaders porque el juego iba lento. Se prenden en Opciones → Gráficos': '游戏运行缓慢，光影已关闭。可在“选项 → 画面”中打开',
   'Volver a la interfaz de gestión (H)': '回到管理界面 (H)',
   'Dos dedos para mover y acercar · mantené apretado para el menú rápido': '双指移动和缩放 · 长按打开快捷菜单',

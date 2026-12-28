@@ -29,13 +29,14 @@ export class Slices {
   #end() { this.#it = null; this.#clock.mid = false; }
 
   // Lo que toca en este cuadro. due: pasos nuevos; dt: lo que duró el cuadro anterior; whole: sin cortar (hay algo en la mano o un tornado, que se dibujan
-  // con lo que el paso va cambiando). stop: si después de un paso hay que frenar. Devuelve cuántos pasos terminó.
-  run(due, dt, whole, stop = () => false) {
+  // con lo que el paso va cambiando). stop: si después de un paso hay que frenar. room: cuántos ms puede usar, si
+  // quien llama ya hizo la cuenta (a x10). Devuelve cuántos pasos terminó.
+  run(due, dt, whole, stop = () => false, room = 0) {
     const c = this.#clock, t0 = performance.now(); let done = 0;
     this.#beat += (Math.min(1, dt / 100 * c.speed) - this.#beat) * 0.1;  // cuántos pasos pasan por cuadro
     c.queue = Math.min(4, c.queue + due);
     if (!this.#it) c.lag = Math.max(0, Math.min(0.8, 1 - this.#beat * 1.2));   // termina un cuadro antes de que toque el que sigue
-    const cap = c.queue > 1 ? 18 : Math.max(c.speed > 1 ? 8 : 6, Math.min(18, dt * 0.35));
+    const cap = room ? room : c.queue > 1 ? 18 : Math.max(c.speed > 1 ? 8 : 6, Math.min(18, dt * 0.35));
     for (;;) {
       if (!this.#it) {
         if (!c.queue || (whole && c.frac + c.queue - 1 < c.lag)) break;
