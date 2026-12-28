@@ -11,7 +11,7 @@ import { hash } from '../core/rng.js';
 // · Pulpo, erizo y almeja: vivieron flotando con la corriente; bajan al fondo y se quedan. El cangrejito sale caminando del mar.
 // c.em: [cuándo empezó, cuándo se abre el huevo, cuándo está afuera, cuándo sigue con su vida] (y en el cangrejo, de dónde sale y a dónde va)
 const K = { tadpole: [70, 45, 280, 24], pfish: [70, 35, 220, 20], nymph: [40, 30, 70, 14], maggot: [30, 35, 40, 9], beetle: [50, 45, 130, 40], caterpillar: [40, 50, 200, 26],
-  hopper: [20, 45, 110, 17], cricket: [20, 45, 110, 19], butterfly: [0, 150, 480, 0], octopus: [0, 280, 60, 0], urchin: [0, 300, 60, 0], clam: [0, 260, 60, 0], crab: [0, 190, 30, 0], fly: [30, 50, 160, 0] };
+  hopper: [20, 45, 110, 17], cricket: [20, 45, 110, 19], butterfly: [0, 150, 480, 0], octopus: [0, 280, 60, 0], urchin: [0, 300, 60, 0], clam: [0, 260, 60, 0], crab: [0, 190, 30, 0], fly: [10, 30, 50, 0] };
 export function hatchTiny(c, tick, k = 0) {
   const [a, b, d, gap] = K[c.k], t = tick + Math.floor(k * gap + hash(k * 5 + 3, Math.floor(c.x * 31) + Math.floor(c.y * 17), tick % 9973) * gap); c.em = [tick, t + a, t + a + b, t + a + b + d]; return c;
 }
@@ -21,10 +21,11 @@ export function tinyStage(c, now) {
 }
 // Sale caminando del agua a la arena.
 export function fromSea(c, tick, sea, k = 0) { hatchTiny(c, tick, 0); c.em = [tick, tick + k * 25, tick + k * 25 + 190, tick + k * 25 + 220, sea[0], sea[1], c.x, c.y]; c.x = sea[0]; c.y = sea[1]; return c; }
-// true: todavía no hace otra cosa. foe: alguien se le viene encima; el que ya salió huye como puede.
+// true: todavía no hace otra cosa. foe (o un susto): alguien se le viene encima; el que ya salió huye como puede.
+// La mosca tarda poco a propósito: posada ahí se la comían las ranas (con 24 segundos, una de cada cinco no llegaba a volar).
 export function tinyStep(c, tick, foe = false) {
   const E = c.em; if (!E) return false;
-  if (tick >= E[3] || tick < E[0] || c.aloft || c.net != null || (foe && tick >= E[2])) { c.em = null; return false; }
+  if (tick >= E[3] || tick < E[0] || c.aloft || c.net != null || ((foe || (c.scareAt ?? -9) >= tick - 1) && tick >= E[2])) { c.em = null; return false; }
   if (c.k === 'crab') { const u = Math.max(0, Math.min(1, (tick - E[1]) / (E[2] - E[1]))); c.x = E[4] + (E[6] - E[4]) * u; c.y = E[5] + (E[7] - E[5]) * u; if (E[6] !== E[4]) c.face = E[6] > E[4] ? 1 : -1; }
   if ((c.k === 'hopper' || c.k === 'cricket') && tick === E[1]) burst(c.x, c.y, 'soil');
   return true;
