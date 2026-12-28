@@ -15,18 +15,19 @@
 //   vive cada especie: envejece con agingSystem y se muere de vieja) y familia (Family: madre, padre, generación y crías).
 //   Cuando se muere (de hambre, de sed, de vieja o cazada) cuenta en las estadísticas del mundo como cualquier animal,
 //   y cada nacimiento también.
-import { shapeUp } from './shapes.js?v=548';
+import { shapeUp } from './shapes.js?v=549';
 import { dareOfC } from '../ai/dare.js';
 import { learnFear, wariness, teach } from '../ai/learning.js';
 import { TRAITS } from '../systems/genetics.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=548';
+import { YEAR } from '../core/calendar.js?v=549';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { remember, dangerAt, strength, tidyMemory, noiseOf } from '../ai/mind.js';
-import { radBorn } from './mutants.js?v=548';
+import { radBorn } from './mutants.js?v=549';
 import { survivedC } from '../ai/inner.js';
 import { escapes } from './luck.js';
+import { carries } from './carried.js';
 
 // Sentidos de cada una: vista (casillas), oído (cuánto más lejos que lo normal), medio ángulo de vista, y si vive de noche.
 // Los cazadores miran al frente (los ojos adelante); las presas, casi todo alrededor.
@@ -159,7 +160,7 @@ export function adopt(w, c, list, tick) {
   const fresh = !c.mi && (!!c.par || (c.young && (c.born == null || tick - c.born < 2 * TICKS_PER_DAY)));
   const ps = fresh ? parentsOf(c, list) : null;
   lifeOf(w, c, tick, ps);
-  if (c.mi) return;
+  if (c.mi) { carries(c); return; }
   if (fresh && c.born != null && !c.first) lifeLog.births.push(c.k);   // first: ya venía con la isla, no nació acá
   const seed = c.e * 7919 + (++seq);
   c.mi = ps ? inheritMi(ps[0].mi, ps[1].mi, seed) : randomMi(seed);

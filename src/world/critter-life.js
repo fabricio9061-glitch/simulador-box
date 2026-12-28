@@ -11,7 +11,7 @@ import { INCUBATE, atNest, waitsFood } from './brood.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { packDrink } from './drinking.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=548';
+import { PD, YEAR } from '../core/calendar.js?v=549';
 import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
@@ -22,6 +22,7 @@ import {
 import { cliffHome, cliffPerch } from './vultures.js';
 import { settlePair } from './swallows.js';
 import { die } from './critter-mind.js';
+import { packCarried } from './carried.js';
 
 export { YEAR };
 export const newCritterState = () => ({
@@ -532,6 +533,7 @@ export function packCritters(grid) {
     if (c.taste) o.taste = JSON.parse(JSON.stringify(c.taste));         // sus gustos (y lo que copió de la madre y de los demás)         // lo que aprendió viviendo                // lo que recuerda (peligros, comida, agua)
     if (c.reborn) o.reborn = { ...c.reborn };                            // volvió de la muerte (risen.js)
     if (c.soul) o.soul = c.soul;                                         // la ballena muerta: quién era (soul.js)
+    packCarried(c, o);                                                   // la suerte y lo que le susurraron
     packDrink(c, o);
     return o;
   });
