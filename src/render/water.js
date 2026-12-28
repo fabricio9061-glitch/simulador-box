@@ -5,14 +5,15 @@
 // 2) La superficie: el oleaje de mar abierto y la red de luz que baila sobre el fondo. Son dibujos que se repiten sin costura.
 // 3) La rompiente: cada ola del mar viene de afuera, se encrespa, rompe en espuma, sube por la arena y se retira. En los
 //    lagos no hay olas: el agua apenas lame la orilla. Se calcula solo en la franja de la costa que está en pantalla.
-import { TILE, aroundMap } from './terrain-render.js?v=485';
+import { TILE, aroundMap } from './terrain-render.js?v=486';
 import { FIRST_LAND } from '../world/biomes.js';
 import { icyTile } from '../world/ice-sea.js';
 import { isleTile } from '../world/ice-isle.js';
 import { openUp } from '../world/puddle.js';
 import { hash } from '../core/rng.js';
 import { bayer } from './noise.js';
-import { noiseAt, plateAt } from './lava-texture.js?v=485';
+import { noiseAt, plateAt } from './lava-texture.js?v=486';
+import { late } from '../core/budget.js?v=486';
 
 const TX = 8, P = 256, FRAMES = 24, STEP = 140;    // puntos por casilla, lado de los dibujos que se repiten, cuadros y ms por cuadro
 const BAND = 22, WASH = 7;                         // hasta dónde llega la rompiente: puntos mar adentro y tierra adentro
@@ -169,35 +170,45 @@ const swells = [], nets = [];
 let sin = null, bend = null;
 // Oleaje: trenes de olas cruzados. Donde se suman queda una cresta clara con su sombra debajo.
 const TRAINS = [[2, 9, 1, 1], [-3, 11, 1, 0.8], [5, 13, 1, 0.55], [-6, 17, 2, 0.4], [1, 5, 1, 0.5]];
-function swellFrame(k) {
-  if (swells[k]) return swells[k];
+// Cada cuadro del oleaje se hace una sola vez, pero lleva su tiempo: al entrar a una isla los 48 trababan el juego. Se arman de a unas filas y,
+// mientras no está el que toca, se ve el último que ya estaba.
+const making = [null, null];
+function ready(kind, done, make, k) {
+  if (done[k]) return done[k];
+  let j = k; while (!done[j]) { j = (j + FRAMES - 1) % FRAMES; if (j === k) break; }
+  if (j === k) { for (const _ of make(k)); return done[k]; }             // el primero, entero
+  making[kind] ??= make(k);
+  const a = performance.now(); do if (making[kind].next().done) { making[kind] = null; break; } while (performance.now() - a < 2 && !late(9));
+  return done[k] ?? done[j];
+}
+const swellFrame = k => ready(0, swells, makeSwell, k), netFrame = k => ready(1, nets, makeNet, k);
+function* makeSwell(k) {
   if (!sin) {
     sin = Float32Array.from({ length: P }, (_, i) => Math.sin(i / P * Math.PI * 2));
     bend = new Float32Array(P * P); for (let y = 0; y < P; y++) for (let x = 0; x < P; x++) bend[y * P + x] = (noiseAt(x * 0.5 + 7, y * 0.5) - 0.5) * 11;
   }
   const h = new Float32Array(P * P);
-  for (let y = 0; y < P; y++) for (let x = 0; x < P; x++) {
+  for (let y = 0; y < P; y++) { if (!(y & 7)) yield; for (let x = 0; x < P; x++) {
     const yy = y + bend[y * P + x]; let v = 0;
     for (const [a, b, m, w] of TRAINS) v += w * sin[(((a * x + b * yy - m * k * P / FRAMES) | 0) % P + P) % P];
     h[y * P + x] = v;
-  }
+  } }
   const c = canvasOf(P, P), g = c.getContext('2d'), img = g.createImageData(P, P), p = new Uint32Array(img.data.buffer), at = (x, y) => h[((y + P) % P) * P + ((x + P) % P)];
-  for (let y = 0; y < P; y++) for (let x = 0; x < P; x++) {
+  for (let y = 0; y < P; y++) { if (!(y & 7)) yield; for (let x = 0; x < P; x++) {
     const v = at(x, y), up = at(x, y - 1), dn = at(x, y + 1), ridge = v >= up && v > dn;   // el filo de la ola: una línea finita, no una mancha
     if (ridge && v > 1.05) p[y * P + x] = v > 2.1 ? rgba(206, 234, 244, 165) : v > 1.55 ? rgba(158, 212, 232, 120) : rgba(120, 186, 218, 70);
     else if (v > 1.9 && up >= at(x, y - 2) && up > v) p[y * P + x] = rgba(120, 186, 218, 90);
     else if (v > 0.5) p[y * P + x] = up > v ? rgba(8, 28, 78, v > 1.2 ? 48 : 26) : rgba(130, 190, 222, 20);   // cara en sombra y lomo con luz
     else if (v < -1.3) p[y * P + x] = rgba(8, 28, 78, 20);                 // el valle entre olas
-  }
+  } }
   g.putImageData(img, 0, 0);
-  return swells[k] = c;
+  swells[k] = c;
 }
 // Red de luz del sol en el fondo: los bordes de celdas que se mueven despacio.
-function netFrame(k) {
-  if (nets[k]) return nets[k];
+function* makeNet(k) {
   const N = P / 2, G = 13, S = N / G, c = canvasOf(P, P), g = c.getContext('2d'), img = g.createImageData(N, N), p = new Uint32Array(img.data.buffer), pts = [];
   for (let b = 0; b < G; b++) for (let a = 0; a < G; a++) { const q = k / FRAMES * Math.PI * 2 + hash(a, b, 511) * 6.28; pts.push([(a + 0.5 + Math.cos(q) * 0.3 + (hash(a, b, 512) - 0.5) * 0.5) * S, (b + 0.5 + Math.sin(q) * 0.3 + (hash(a, b, 513) - 0.5) * 0.5) * S]); }
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+  for (let y = 0; y < N; y++) { if (!(y & 3)) yield; for (let x = 0; x < N; x++) {
     const wx = x + (noiseAt(x, y + 20) - 0.5) * 9, wy = y + (noiseAt(x + 60, y) - 0.5) * 9, cx = Math.floor(wx / S), cy = Math.floor(wy / S);
     let d1 = 1e9, d2 = 1e9;
     for (let b = cy - 1; b <= cy + 1; b++) for (let a = cx - 1; a <= cx + 1; a++) {
@@ -206,9 +217,9 @@ function netFrame(k) {
     }
     const e = d2 - d1 + (noiseAt(x * 1 + 30, y) - 0.4) * 5;               // la línea se corta y cambia de grueso
     if (e < 0.2) p[y * N + x] = rgba(232, 255, 240, 88); else if (e < 0.9) p[y * N + x] = rgba(214, 250, 236, 36);
-  }
+  } }
   for (const [a, b] of [[0, 0], [N, 0], [0, N], [N, N]]) g.putImageData(img, a, b);
-  return nets[k] = c;
+  nets[k] = c;
 }
 
 // ---- rompiente ----
@@ -260,14 +271,17 @@ function paintShore(x0, y0, x1, y1, now) {
 // ---- dibujar ----
 let front = null, back = null, job = null, tmp = null;                    // lo que se ve, lo que se está armando y por qué paso va
 const calm = z => clamp((z - 0.9) / 1.3, 0, 1);                           // de lejos el mar queda liso
-function layer(g, pat, mask, x, y, w, h, alpha) {
-  tmp ??= canvasOf(w, h); if (tmp.width < w || tmp.height < h) { tmp.width = Math.max(tmp.width, w); tmp.height = Math.max(tmp.height, h); }
-  const c = tmp.getContext('2d'); c.globalCompositeOperation = 'copy'; c.imageSmoothingEnabled = false;
-  c.setTransform(1, 0, 0, 1, -(x % P), -(y % P)); c.fillStyle = c.createPattern(pat, 'repeat'); c.fillRect(x % P, y % P, w, h);
+// Una franja de la capa: `top` filas más abajo y `n` filas de alto. De a franjas porque de lejos entra el mar entero y hacerlo de una vez se nota.
+function layer(g, pat, mask, x, y, w, h, alpha, top, n) {
+  tmp ??= canvasOf(w, n); if (tmp.width < w || tmp.height < n) { tmp.width = Math.max(tmp.width, w); tmp.height = Math.max(tmp.height, n); }
+  const c = tmp.getContext('2d'), Y = y + top; c.save(); c.beginPath(); c.rect(0, 0, w, n); c.clip();
+  c.globalCompositeOperation = 'copy'; c.imageSmoothingEnabled = false;
+  c.setTransform(1, 0, 0, 1, -(x % P), -(Y % P)); c.fillStyle = c.createPattern(pat, 'repeat'); c.fillRect(x % P, Y % P, w, n);
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'destination-in'; c.imageSmoothingEnabled = true;
-  c.drawImage(mask, x / 4, y / 4, w / 4, h / 4, 0, 0, w, h);
-  g.globalAlpha = alpha; g.drawImage(tmp, 0, 0, w, h, 0, 0, w, h); g.globalAlpha = 1;
+  c.drawImage(mask, x / 4, y / 4, w / 4, h / 4, 0, -top, w, h); c.restore();
+  g.globalAlpha = alpha; g.drawImage(tmp, 0, 0, w, n, 0, top, w, n); g.globalAlpha = 1;
 }
+const STRIP = 160000;                                                    // puntos por franja
 const mapBox = (cam, vw, vh) => { const z = TILE * cam.z; return [Math.max(0, Math.floor(-cam.x / z / 4) * 4), Math.max(0, Math.floor(-cam.y / z / 4) * 4), Math.min(W, Math.ceil((vw - cam.x) / z / 4) * 4), Math.min(H, Math.ceil((vh - cam.y) / z / 4) * 4)]; };
 
 // El agua quieta. Va después del pasto y la nieve, así la orilla los corta.
@@ -283,8 +297,8 @@ export function drawWaterBody(ctx, cam, vw, vh) {
 export function drawWaterMotion(ctx, cam, now, vw, vh) {
   const box = mapBox(cam, vw, vh), z = TILE * cam.z, n = Math.floor(now / STEP / (cam.z < 1.3 ? 2 : 1)), a = calm(cam.z);
   const key = `${n}|${box.join('|')}|${a}|${stamp}`;
-  if (!job && key !== front?.key && box[2] > box[0] && box[3] > box[1]) job = { key, box, a, step: 0, now: Math.floor(now / STEP) * STEP };
-  if (job) do workStep(); while (job && front?.map !== map);               // un mundo nuevo se arma de una vez
+  if (!job && key !== front?.key && box[2] > box[0] && box[3] > box[1]) job = { key, box, a, step: 0, top: 0, wait: 0, now: Math.floor(now / STEP) * STEP };
+  if (job && (front?.map !== map || ++job.wait > 3 || !late(5))) do workStep(); while (job && front?.map !== map);               // un mundo nuevo se arma de una vez
   if (!front || front.map !== map) return;
   const [x0, y0, x1, y1] = front.box, w = (x1 - x0) * TX, h = (y1 - y0) * TX;
   ctx.imageSmoothingEnabled = cam.z < 1;
@@ -293,21 +307,25 @@ export function drawWaterMotion(ctx, cam, now, vw, vh) {
 }
 function workStep() {
   const [x0, y0, x1, y1] = job.box, w = (x1 - x0) * TX, h = (y1 - y0) * TX, k = Math.floor(job.now / STEP);
-  if (!job.step) {
+  if (!job.step && !job.top) {
     back ??= { cv: canvasOf(w, h) };
     if (back.cv.width < w || back.cv.height < h) { back.cv.width = Math.max(back.cv.width, w); back.cv.height = Math.max(back.cv.height, h); }
   }
   const g = back.cv.getContext('2d');
-  if (!job.step) { g.clearRect(0, 0, back.cv.width, back.cv.height); if (!job.a) job.step = 2; }
-  if (job.step === 0) layer(g, swellFrame(k % FRAMES), deepMask, x0 * TX, y0 * TX, w, h, job.a);
-  else if (job.step === 1) layer(g, netFrame((k >> 1) % FRAMES), lowMask, x0 * TX, y0 * TX, w, h, job.a);
-  else {
-    if (job.a) { g.globalCompositeOperation = 'destination-in'; g.drawImage(body, x0 * TX, y0 * TX, w, h, 0, 0, w, h); g.globalCompositeOperation = 'source-over'; }
-    paintShore(x0, y0, x1, y1, job.now); g.drawImage(shoreCv, 0, 0);
-    const old = front; front = { cv: back.cv, box: job.box, key: job.key, map, now: job.now }; back = old ? { cv: old.cv } : null; job = null;
+  if (!job.step && !job.top) { g.clearRect(0, 0, back.cv.width, back.cv.height); if (!job.a) job.step = 2; }
+  job.wait = 0;
+  if (job.step < 2) {
+    const n = Math.min(h - job.top, Math.max(32, Math.ceil(STRIP / w))), at = [x0 * TX, y0 * TX, w, h, job.a, job.top, n];
+    if (job.step === 0) layer(g, swellFrame(k % FRAMES), deepMask, ...at); else layer(g, netFrame((k >> 1) % FRAMES), lowMask, ...at);
+    if ((job.top += n) >= h) { job.top = 0; job.step++; }
     return;
   }
-  job.step++;
+  if (job.step === 2) {
+    if (job.a) { g.globalCompositeOperation = 'destination-in'; g.drawImage(body, x0 * TX, y0 * TX, w, h, 0, 0, w, h); g.globalCompositeOperation = 'source-over'; }
+    job.step++; return;
+  }
+  paintShore(x0, y0, x1, y1, job.now); g.drawImage(shoreCv, 0, 0);
+  const old = front; front = { cv: back.cv, box: job.box, key: job.key, map, now: job.now }; back = old ? { cv: old.cv } : null; job = null;
 }
 
 // La ola que sube por la arena, vista desde un punto de tierra (en puntos del suelo): cuánto lo pasó (más de 0, lo tapa). null si

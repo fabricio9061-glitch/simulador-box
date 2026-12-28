@@ -11,8 +11,8 @@
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
-import { strandedWhaleText } from './whaling.js?v=485';
-import { isSnake } from '../data/snake-kinds.js?v=485';
+import { strandedWhaleText } from './whaling.js?v=486';
+import { isSnake } from '../data/snake-kinds.js?v=486';
 import { mouthTo, meatAt, pounceOn, toNest, bringStep } from './bite.js';
 import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
 import { chorus, chorusPull, frogSuitor, hearBuzz, sharkBoss, tally } from '../ai/wild-ethology.js';
@@ -21,7 +21,7 @@ import { fireRun } from './fire-life.js';
 import { lavaRun } from './lava-life.js';
 import { galeRun } from './tornado.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, hourOf, YEAR, YEAR_DAYS, PHASE_DAYS, phaseOf } from '../core/calendar.js?v=485';
+import { PD, hourOf, YEAR, YEAR_DAYS, PHASE_DAYS, phaseOf } from '../core/calendar.js?v=486';
 import { SPECIES } from '../data/species.js';
 import { floatText, burst } from '../core/fx.js';
 import { hash } from '../core/rng.js';
@@ -47,13 +47,13 @@ import { caimanStep, caimanDay, initCaimans, caimanInfo, releaseCaiman } from '.
 import { monkeyStep, monkeyDay, monkeyReact, monkeyScare, initMonkeys, monkeyInfo, troopsTick, newMonkey } from './monkeys.js';
 import { jungleBirdStep, jungleBirdDay, jungleBirdReact, initJungleBirds, releaseJungleBird, jungleBirdInfo, birdScare, isJungleBird } from './jungle-birds.js';
 import { seaOtterStep, seaOtterTick, seaOtterDay, seaOtterScare, initSeaOtters, releaseSeaOtter, seaOtterInfo } from './sea-otters.js';
-import { initOctopus, octopusStep, octopusDay, octopusScare, octopusInfo, releaseOctopus, inDen } from './octopus.js?v=485';
-import { coralStep, coralDay, coralBones, coralScare, initCorals, releaseCoral, coralInfo, isCoral } from './corals.js?v=485';
+import { initOctopus, octopusStep, octopusDay, octopusScare, octopusInfo, releaseOctopus, inDen } from './octopus.js?v=486';
+import { coralStep, coralDay, coralBones, coralScare, initCorals, releaseCoral, coralInfo, isCoral } from './corals.js?v=486';
 import { shellStep, shellDay, shellScare, initShells, releaseShell, shellInfo, isShell } from './shellfish.js';
 import { sealStep, sealDay, sealScare, initSeals, releaseSeal, sealInfo } from './seals.js';
 import { penguinStep, penguinDay, penguinNestTick, penguinScare, initPenguins, releasePenguin, penguinInfo } from './penguins.js';
 import { orcaTick, orcaDay, initOrcas, releaseOrca, orcaInfo } from './orcas.js';
-import { bergTick, bergDay, initBergs } from './icebergs.js?v=485';
+import { bergTick, bergDay, initBergs } from './icebergs.js?v=486';
 import { polarStep, polarDay, polarScare, initPolars, releasePolar, polarInfo } from './polar-bears.js';
 import { buriedBeetle, beetleAloft } from './beetles.js';
 import { chameleonStep, chameleonDay, chameleonReact, chameleonScare, initChameleons, releaseChameleon, chameleonInfo } from './chameleons.js';
@@ -82,7 +82,7 @@ import { bond } from '../ai/relations.js';
 import { encounter, view, metRecently } from '../ai/rank.js';
 import { bodyPause, freeze } from '../ai/body.js';
 import { critterSwim } from './flood.js';
-import { iceExitStep, iceExitDoing } from './ice-exit.js?v=485';
+import { iceExitStep, iceExitDoing } from './ice-exit.js?v=486';
 import { critterOut, landedOn } from './anywhere.js';
 import { eatAlgae, algaeOf } from './algae.js';
 import { taste, ate, mealFrac, idOf } from '../ai/diet.js';
@@ -213,7 +213,9 @@ function say(grid, key, tick, wait, x, y, text, color) {           // textos que
 }
 
 // ---- el sistema ----
-export function critterSystem(w, grid, rng, tick) {
+// Va de a pedazos (core/slices.js): cada yield es un lugar donde puede esperar al cuadro que sigue. Lo que se deja entre dos seres tiene que servir igual si en el medio se dibuja.
+export function critterSystem(w, grid, rng, tick) { const it = critterSystem.parts(w, grid, rng, tick); let r; do r = it.next(); while (!r.done); return r.value; }
+critterSystem.parts = function* (w, grid, rng, tick) {
   if (!grid.lakes) return null;
   bindCritters(grid, w);                                                 // las criaturas viven en el mundo, como los animales grandes
   if (grid._w !== w) Object.defineProperty(grid, '_w', { value: w, writable: true, configurable: true, enumerable: false });
@@ -257,8 +259,10 @@ export function critterSystem(w, grid, rng, tick) {
   if (!cs.piranhaInit) { if (!wasInit) { const L = piranhaLake(grid, B.jungle); if (L) addPondFish(grid, L, L.tiles[0] % grid.w, (L.tiles[0] / grid.w) | 0, Math.max(8, Math.min(14, Math.round(L.size * 0.12))), rng, PIRANHA); } cs.piranhaInit = true; }
   if (!cs.whaleInit) { initSeaLife(grid, rng, list, tick, cs); cs.whaleInit = true; }   // krill y ballenas en el mar abierto (también en partidas viejas)   // garzas en las lagunas con ranas (también en partidas viejas)   // cocodrilos en los lagos grandes (también en partidas viejas)
   if (!cs.orcaInit) { if (wasInit) grid._cold = null; if (!cs.bergs) initBergs(grid, rng, tick, cs); initOrcas(grid, rng, list, tick, cs); cs.orcaInit = true; }   // orcas e icebergs (también en partidas viejas)
+  yield;
   bergTick(w, grid, rng, tick, cs);                                     // los icebergs se mueven, y con ellos los que tienen encima
   news = mindTick(w, list, tick) ?? news;                              // cada una: entidad con su carácter, sentidos, memoria y vida
+  yield;
   floodSystem(grid, tick, w);                                          // el agua que desborda y junta dos lagos (fish-cross.js)
   env.pond = pondTick(grid, list, cs); env.cs = cs;                   // quién nada en cada lago (para cazar y para huir)
   env.ring = L => ringOf(grid, L).tiles; env.frogs = L => env.pond.get(L.id)?.frogs ?? 0; env.room = L => frogRoom(grid, L);
@@ -270,11 +274,14 @@ export function critterSystem(w, grid, rng, tick) {
   env.fishBy = c => (env.pond.get(grid.lakes.find(L => L.sea)?.id)?.fish ?? []).filter(o => o.sp === 2 && !o.gone && Math.abs(o.x - c.x) < 0.9 && Math.abs(o.y - c.y) < 0.9);   // sardinas al lado de una cría de coral
   piranhaTick(w, grid, tick, env);                                      // lo que flota y los que nadan en los lagos con pirañas
   troopsTick(grid, rng, tick, env);
+  yield;
   for (const f of cs.flocks) flockStep(grid, rng, f);
   if (cs.flocks.some(f => f.done)) cs.flocks = cs.flocks.filter(f => !f.done);
   const from = [];                                                       // dónde estaba cada una antes de su paso (para que no atraviese nada)
   for (const c of list) if (walker(c) && !c.aloft) from.push(c, c.x, c.y);
+  let turn = 0;
   for (const c of list) {
+    if (!(++turn & 7)) yield;
     if (c.gone || c.away || c.k === 'krill' || c.k === 'whale' || c.k === 'orca') continue;   // (los que migraron están lejos, en el sur; los del mar abierto: seaTick)
     if (c.aloft) continue;                                              // en la mano del jugador o en un tornado (powers.js)
     if (isCoral(c)) { coralStep(w, grid, rng, c, tick, env); continue; }  // pegado al fondo: no huye, no toma agua ni se muda
@@ -322,9 +329,12 @@ export function critterSystem(w, grid, rng, tick) {
     else if (c.k === 'ring' && ++c.t >= c.life) c.gone = true;
   }
   for (let k = 0; k < from.length; k += 3) critterSolid(grid, w, from[k], from[k + 1], from[k + 2], tick);   // rodea árboles, piedras y casas (solid.js)
+  yield;
   orcaTick(w, grid, rng, list, tick, env);
   seaTick(grid, rng, list, tick, env); news = env._news ?? news;        // plancton, krill y ballenas (whales.js)
+  yield;
   if (tick % 10 === 0) { reactions(w, grid, rng, list, tick, env); fishJumps(grid, rng, env); croaks(grid, rng, list, tick, env); news = shoreTick(w, grid, rng, tick, env, cs) ?? news; }
+  yield;
   news = tortoiseNests(w, grid, rng, tick, env, cs) ?? news;
   if (tick % 200 === 0) seedCaves(grid, rng, list, tick, cs);             // las colonias de las cuevas: cada murciélago, uno por uno
   if (tick % 50 === 0) {
@@ -358,9 +368,10 @@ export function critterSystem(w, grid, rng, tick) {
     const n = grid.cropLost - (cs.lostSeen ?? 0); cs.lostSeen = grid.cropLost;
     news = `Las plagas (ratones, conejos, gallinas sueltas, saltamontes y orugas) arruinaron ${n} casillas de trigo: hay que volver a sembrarlas`;
   }
+  yield;
   sweepCritters(c => { if (c._H && c._H.hp <= 0) { if (isCoral(c)) coralBones(grid, c, tick); else leaveRemains(w, grid, c, tick); } release(w, c); });   // las que murieron dejan su cuerpo (remains.js)
   return news;
-}
+};
 
 // ---- patos ----
 const newDuck = (L, x, y, sex, rng, extra = {}) => ({ k: 'duck', L: L.id, x, y, z: 0, s: 'idle', t: 20 + Math.floor(rng() * 60), sex, face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, ph: rng() * 6, ...extra });

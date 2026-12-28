@@ -12,7 +12,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { SPECIES } from '../data/species.js';
 import { shelterAt } from '../world/animal-life.js';
 import { dislike } from '../world/habitat.js';
-import { engage, jolt, facing } from '../world/melee.js?v=485';
+import { engage, jolt, facing } from '../world/melee.js?v=486';
 import { tileOf, carcassNear } from './senses.js';
 import { mindOf, dangerAt, remember } from './mind.js';
 import { memoOf, count, treeBy, hidingYoung } from './ethology.js';
