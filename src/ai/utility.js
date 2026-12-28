@@ -1,3 +1,4 @@
+import { birthJob } from './jobs/birth-jobs.js';
 import { phaseOf } from '../core/calendar.js?v=548';
 import { fareScores } from './small-fare.js?v=548';
 import { dislike, goingHome } from '../world/habitat.js';
@@ -629,6 +630,8 @@ export function think(ctx, e) {
   const brain = ctx.w.get(e, 'Brain'); if (brain.job?.type === 'WhaleHunt' && brain.job.aboard) return 'WhaleHunt';   // en alta mar no se baja nadie: decide de nuevo al volver
   if (brain.canoe != null) return 'Umiak';                               // ni del bote de cuero
   const scores = options(ctx, e);
+  const birth = birthJob(ctx, e, scores);                           // pariendo, recién nacida o ayudando en un parto (ai/jobs/birth-jobs.js)
+  if (birth) { brain.why = [[birth, 3]]; return birth; }
   for (const [job, until] of Object.entries(brain.cooldown ?? {})) if (ctx.tick < until) scores[job] = 0;
   if (!ctx.w.has(e, 'Person')) {                                  // cada animal con sus ganas del momento (ver ai/mind.js)
     const n = ctx.w.get(e, 'Needs');

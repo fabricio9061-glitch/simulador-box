@@ -15,6 +15,7 @@ import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
 import { YEAR, phaseOf } from '../core/calendar.js?v=548';
 import { fed } from './vitals.js';
+import { onBirth, labor } from './critter-birth.js';
 import { lineDry, groundVia } from './ground-path.js';
 import { icy } from './ice-isle.js';
 import { bornAt, goingHome, homeward, rateAt } from './habitat.js';
@@ -168,11 +169,12 @@ function court(grid, rng, o, env, tick) {
   if (rng() < 0.45 + 0.45 * (o.vf ?? 0.5)) { o.bredYear = f.bredYear = env.year; f.mate = o; f.preg = tick; tallyMove(grid, 'erizoPareja'); } else { o.no = f.e; f.noT = tick + 500; }
   halt(f, 60); const p = spot(grid, rng, o, o.x, o.y, 7); if (!p || !goTo(grid, o, p[0], p[1], 'on')) halt(o, 40);   // y cada uno por su lado
 }
-function giveBirth(grid, rng, f, tick) {
-  const n = clamp(1 + Math.floor(((f.cond ?? f.vf ?? 0.6) - 0.4) * 5 + rng() * 2.4), 1, 5), par = [f, f.mate && !f.mate.gone ? f.mate : null].map(p => (p?.mi ? { e: p.e, mi: p.mi, gen: p.gen ?? 0 } : null)).filter(Boolean); f.preg = null; f.kids = n;
-  for (let k = 0; k < n; k++) grid.critters.push(newHedgehog(rng() < 0.5 ? 'M' : 'F', f.x + (k - (n - 1) / 2) * 0.16, f.y + 0.06, rng, { sz: 0.28, young: true, mom: f, born: tick, vf: 0.8, s: 'pup', slot: k, ...(par.length ? { par: [par[0], par[1] ?? par[0]] } : {}) }));
-  tallyMove(grid, 'erizoNace');
-}
+function giveBirth(grid, rng, f, tick) { f.preg = null; f.kids = 0; labor(f, tick, clamp(1 + Math.floor(((f.cond ?? f.vf ?? 0.6) - 0.4) * 5 + rng() * 2.4), 1, 5)); }
+onBirth('hedgehog', (grid, rng, f, tick, k, n) => {
+  const par = [f, f.mate && !f.mate.gone ? f.mate : null].map(p => (p?.mi ? { e: p.e, mi: p.mi, gen: p.gen ?? 0 } : null)).filter(Boolean);
+  const c = newHedgehog(rng() < 0.5 ? 'M' : 'F', f.x + (k - (n - 1) / 2) * 0.16, f.y + 0.06, rng, { sz: 0.28, young: true, mom: f, born: tick, vf: 0.8, s: 'pup', slot: k, ...(par.length ? { par: [par[0], par[1] ?? par[0]] } : {}) });
+  grid.critters.push(c); f.kids = k + 1; if (!k) tallyMove(grid, 'erizoNace'); return c;
+});
 function pupStep(grid, rng, o, tick, env) {
   const m = o.mom, age = tick - (o.born ?? tick), gone = !m || m.gone;
   if (tick % 20 === 0) {

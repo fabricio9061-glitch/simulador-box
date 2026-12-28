@@ -9,6 +9,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { PD, YEAR } from '../core/calendar.js?v=548';
 import { B } from './biomes.js';
 import { fed } from './vitals.js';
+import { onBirth, labor } from './critter-birth.js';
 import { EAT_TREE, monkeyTree, treeNear, trunkAt, routeBranch, trek, browseTree } from './monkeys.js';
 import { jungleTrees, ENOUGH } from './jungle-birds.js';
 import { die, scared } from './critter-mind.js';
@@ -120,6 +121,8 @@ export function slothScare(grid, rng, o, from, tick) {
 
 // ---- una vez por día ----
 export const slothRoom = grid => Math.max(4, Math.min(12, Math.round(jungleTrees(grid).length / 20)));
+onBirth('sloth', (grid, rng, f, tick) => { const c = newSloth(rng() < 0.5 ? 'M' : 'F', f.x, f.y, rng, { z: f.z, young: true, mom: f, born: tick, vf: 0.8, s: 'ride', tree: f.tree }); grid.critters.push(c); return c; },
+  (grid, rng, f, tick, env) => env.news?.('Nació un perezoso: viaja abrazado a la panza de su madre'));
 export function slothDay(grid, rng, list, tick, env, cs) {
   const all = list.filter(c => c.k === 'sloth' && !c.gone); let news = null;
   for (const c of all) if (c.young && c.mom && tick - (c.born ?? tick) > YEAR * 0.8) {
@@ -131,8 +134,7 @@ export function slothDay(grid, rng, list, tick, env, cs) {
     if (f.sex !== 'F' || f.young || f.bredYear === env.year || f.z < 0.3 || (f.vf ?? 0) < 0.45 || breedBlockC(f) || tick - (f.born ?? 0) < YEAR * 2 || all.some(c => c.mom === f)) continue;
     f.bredYear = env.year;
     if (!all.some(m => m.sex === 'M' && !m.young) || all.length >= slothRoom(grid)) continue;
-    list.push(newSloth(rng() < 0.5 ? 'M' : 'F', f.x, f.y, rng, { z: f.z, young: true, mom: f, born: tick, vf: 0.8, s: 'ride', tree: f.tree }));
-    news ??= 'Nació un perezoso: viaja abrazado a la panza de su madre';
+    labor(f, tick);
   }
   // falta uno de los dos: llega otro, despacito, por entre los árboles del borde de la selva
   const wood = jungleTrees(grid), grown = all.filter(c => !c.young), F = grown.some(c => c.sex === 'F'), M = grown.some(c => c.sex === 'M');
