@@ -4,7 +4,7 @@
 // · Mariposas: la hembra pone huevos en las flores; al día sale la oruga, que come, hace el capullo y sale mariposa.
 // · Moscas: crían en los cadáveres y en el estiércol del ganado.
 // Si a una especie se la comen toda (o el pasto y las flores no alcanzan), desaparece de la isla.
-import { hourOf } from '../core/calendar.js?v=531';
+import { hourOf } from '../core/calendar.js?v=532';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { packFlyHome } from './flies.js';
 import { packDragon } from './dragonflies.js';
@@ -118,7 +118,7 @@ export function packBugs(grid) {
   return {
     life: grid.bugLife ? { ...grid.bugLife, eggs: grid.bugLife.eggs.map(e => ({ ...e, x: r(e.x), y: r(e.y) })), flyEggs: (grid.bugLife.flyEggs ?? []).map(e => ({ ...e, x: r(e.x), y: r(e.y), home: e.home.t === 'shore' ? e.home : { t: 'carcass', e: -1 } })), beetleEggs: packBeetleEggs(grid.bugLife.beetleEggs) } : null,
     list: (grid.bugs ?? []).filter(b => KEEP.has(b.k) && !b.gone).map(b => ({ k: b.k, x: r(b.x), y: r(b.y), sex: b.sex, young: b.young || undefined, born: b.born, dies: b.dies, c: b.c, laid: b.laid || undefined, layAt: b.layAt,
-      mi: b.mi, mem: b.mem && JSON.parse(JSON.stringify(b.mem)), age: b.age, agemax: b.agemax, vf: b.vf, vh: b.vh, home: b.k === 'fly' ? packFlyHome(b.home) : undefined, cross: b.cross ? { ...b.cross } : undefined, wt: b.s === 'float' ? b.wt : undefined, cold: b.cold ? Math.round(b.cold * 1000) / 1000 : undefined, sp: b.k === 'fly' && b.sp ? { ...b.sp } : undefined, ...(b.k === 'maggot' ? packMaggot(b) : b.k === 'beetle' ? packBeetle(b) : b.k === 'spider' ? packSpider(b) : b.k === 'dragonfly' || b.k === 'nymph' ? packDragon(b) : b.k === 'isoca' || b.k === 'torito' ? packTorito(b) : b.k === 'worm' ? packWorm(b) : null) })),   // sp: el esperma que guarda la hembra   // su carácter, lo que recuerda y su edad
+      mi: b.mi, sway: b.sway, faith: b.faith, mem: b.mem && JSON.parse(JSON.stringify(b.mem)), age: b.age, agemax: b.agemax, vf: b.vf, vh: b.vh, home: b.k === 'fly' ? packFlyHome(b.home) : undefined, cross: b.cross ? { ...b.cross } : undefined, wt: b.s === 'float' ? b.wt : undefined, cold: b.cold ? Math.round(b.cold * 1000) / 1000 : undefined, sp: b.k === 'fly' && b.sp ? { ...b.sp } : undefined, ...(b.k === 'maggot' ? packMaggot(b) : b.k === 'beetle' ? packBeetle(b) : b.k === 'spider' ? packSpider(b) : b.k === 'dragonfly' || b.k === 'nymph' ? packDragon(b) : b.k === 'isoca' || b.k === 'torito' ? packTorito(b) : b.k === 'worm' ? packWorm(b) : null) })),   // sp: el esperma que guarda la hembra   // su carácter, lo que recuerda y su edad
   };
 }
 export function unpackBugs(grid, data) {

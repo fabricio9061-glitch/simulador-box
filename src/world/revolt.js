@@ -9,11 +9,13 @@ import { lifeStage } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
 import { floatText, burst } from '../core/fx.js';
 import { nameOf } from './family.js';
-import { temperOf } from './society.js?v=531';
+import { temperOf } from './society.js?v=532';
+import { doubtOf, doubtShare } from './whisper.js?v=532';
+import { tickNow } from '../ai/mind.js';
 import { relation, setState } from './diplomacy.js';
 import { countOf } from '../entities/inventory.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
-import { capitalOf, foundRealm, isCapital, joinRealm, kinWord, moveTo, rankLabel, realmId, realmName, tieRealms, townsOf } from './realm.js?v=531';
+import { capitalOf, foundRealm, isCapital, joinRealm, kinWord, moveTo, rankLabel, realmId, realmName, tieRealms, townsOf } from './realm.js?v=532';
 
 const STEP = 300, YOUNG = 6 * TICKS_PER_DAY, REST = 5 * TICKS_PER_DAY, MIN_ADULTS = 4;
 const SHOUTS = ['¡Basta!', '¡Fuera el rey!', '¡Queremos ser libres!', '¡Acá mandamos nosotros!'];
@@ -43,6 +45,7 @@ export function loyaltyGoal(w, root, v, tick) {
     else if (temper === 'generoso') t += add(0.1, F ? 'la reina es generosa' : 'el rey es generoso');
     if (v.leader != null && kinWord(w, king, v.leader)) t += add(0.15, `gobierna ${kinWord(w, king, v.leader).replace(/^su/, 'un').replace(/^un (hija|hermana)/, 'una $1')} ${F ? 'de la reina' : 'del rey'}`);
   }
+  const doubt = doubtShare(w, adultsOf(w, v), king, tick); if (doubt > 0) t += add(-0.95 * doubt, `muchos desconfían ${king != null && w.get(king, 'Sex')?.sex === 'F' ? 'de la reina' : 'del rey'}`);   // de boca en boca (whisper.js)
   if (v.calmUntil > tick) t += add(0.25, 'llegó ayuda de la capital');
   if (v.incited != null) t += add(-0.7, `corre la voz de que ${ruler(w, root, v)} no los cuida`);
   return { t: Math.max(0, Math.min(1, t)), why: why.sort((a, b) => Math.abs(b[0]) - Math.abs(a[0])) };
@@ -52,7 +55,7 @@ export function loyaltyGoal(w, root, v, tick) {
 export function wantsOut(w, root, v, e) {
   const cap = capitalOf(root, v), king = kingOf(w, cap), m = w.get(e, 'Genes')?.mind, own = ((e * 0.6180339) % 1 - 0.5) * 0.5;
   if (king != null && kinWord(w, king, e)) return false;
-  const s = (v.loyalty ?? 0.7) + own - (w.get(e, 'Needs')?.hunger < 0.3 ? 0.2 : 0) - (w.get(e, 'Mood')?.stress ?? 0) * 0.2 - ((m?.bold ?? 0.5) - 0.5) * 0.2;
+  const s = (v.loyalty ?? 0.7) + own - (w.get(e, 'Needs')?.hunger < 0.3 ? 0.2 : 0) - (w.get(e, 'Mood')?.stress ?? 0) * 0.2 - ((m?.bold ?? 0.5) - 0.5) * 0.2 - doubtOf(w.get(e, 'Brain'), king, tickNow()) * 0.4;
   return s < 0.3;
 }
 export const loyaltyWord = v => { const l = v.loyalty ?? 0.7; return v.incited != null || l < 0.2 ? 'a punto de rebelarse' : l < 0.35 ? 'muy descontentos' : l < 0.55 ? 'con dudas' : 'fieles a la corona'; };

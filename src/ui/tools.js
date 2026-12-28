@@ -23,6 +23,7 @@ export const TOOLS = [
   { id: 'lava', label: 'Lava', color: '#e2542a', cat: 'god', god: 'lava' },
   { id: 'quake', label: 'Terremoto', color: '#8a6646', cat: 'god', god: 'quake' },
   { id: 'balance', label: 'Balanza', color: '#ecbb42', cat: 'god', god: 'balance' },
+  { id: 'whisper', label: 'Susurro', color: '#b8a0f0', cat: 'god', god: 'whisper' },
   { id: 'plague', label: 'Peste', color: '#8a9440', cat: 'god', god: 'plague' },
   { id: 'dynamite', label: 'Dinamita', color: '#c0483a', cat: 'god', god: 'dynamite' },
   { id: 'bomb', label: 'Bomba', color: '#4a5266', cat: 'god', god: 'bomb' },
@@ -150,7 +151,7 @@ export const ROLES = [
 // Grupos de las otras pestañas. Una herramienta nueva que no esté acá cae en el último.
 const PACKS = {
   terrain: [['Relieve', 'raise lower'], ['Verdes', 'wet cherry jungle savanna'], ['Secos', 'dry desert waste'], ['Hielo', 'frost icesea iceisle']],
-  god: [['Criaturas', 'hand plague balance'], ['Cielo', 'rain sun bolt tornado'], ['Elementos', 'water fire lava quake volcano erupt'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
+  god: [['Criaturas', 'hand whisper plague balance'], ['Cielo', 'rain sun bolt tornado'], ['Elementos', 'water fire lava quake volcano erupt'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
 };
 export const CATS = [
   { id: 'terrain', label: 'Terreno', brush: true },
@@ -163,12 +164,12 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=531';
-import { iconURL } from './icons.js?v=531';
-import { townIcon } from './icons-town.js?v=531';
-import { landIcon } from './icons-land.js?v=531';
-import { iconHD } from './icons-hd.js?v=531';
-import { lifeIcon } from './icons-life.js?v=531';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=532';
+import { iconURL } from './icons.js?v=532';
+import { townIcon } from './icons-town.js?v=532';
+import { landIcon } from './icons-land.js?v=532';
+import { iconHD } from './icons-hd.js?v=532';
+import { lifeIcon } from './icons-life.js?v=532';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -182,6 +183,7 @@ const TIPS = {
   water: 'Un chaparrón donde toques: apaga incendios, enfría la lava, riega los campos y llena las lagunas', fire: 'Una bola de fuego: prende lo que toque y se propaga si hay con qué. Se apaga con Agua o con lluvia',
   lava: 'Un chorro de lava que corre cuesta abajo, quema y se hace roca. En el mar, echando varias, asoma tierra nueva. En el hielo, lo derrite y se hunde', quake: 'Tiembla la tierra: se abren grietas, caen casas, muros y árboles, y todos corren. La piedra cae antes que la madera',
   balance: 'Se lleva a la mitad de todos los que viven, elegidos al azar: personas, animales e insectos. No se puede deshacer',
+  whisper: 'Tocá a una persona, un animal o un insecto y metele una idea en la cabeza. Cada uno decide si te hace caso, según su carácter y cómo le fue antes',
   plague: 'Enfermás a uno y se contagia de verdad, por cercanía: las pulgas la pasan de un animal a otro y a la gente. Algunos se curan y no se la agarran nunca más',
   dynamite: 'Dinamita con la mecha prendida: explota a los pocos segundos y deja un pozo', bomb: 'Una bomba que cae del cielo: voltea árboles y casas, y deja un cráter',
   nuke: 'Arrasa todo alrededor y deja la tierra radiactiva: enferma al que se queda, y sana de a poco desde el borde. Con Bosque se limpia',
@@ -341,12 +343,12 @@ export function buildPanel(el, ui) {
     if (on && h.dataset.for !== key) {
       h.dataset.for = key;
       const brush = tool.brush || tool.zone, how = tool.cat === 'life' ? 'el mapa para soltar' : tool.id === 'hand' ? null : 'el mapa para usar';
-      h.innerHTML = `<img src="${art(tool, ui.icons)}" alt=""><span class="hn"><b>${tool.label}</b>${brush ? '' : `<small>${how ? `${TOUCH.matches ? 'Tocá' : 'Hacé clic en'} ${how}` : 'Agarrá una criatura y arrastrala'}</small>`}</span>${brush ? `<span class="hb">${brushes()}</span>` : ''}${mine ? `<button class="fchip town on" data-nexttown${T.list.length < 2 ? ' disabled' : ' title="Cambiar de pueblo"'}><i style="background:${mine.color}"></i><small>Para</small><span>${mine.name}</span></button>` : ''}<button class="hx" data-drop aria-label="Dejar ${tool.label}" title="Dejar (Esc)">×</button>`;
+      h.innerHTML = `<img src="${art(tool, ui.icons)}" alt=""><span class="hn"><b>${tool.label}</b>${brush ? '' : `<small>${tool.id === 'whisper' ? TOUCH.matches ? 'Tocá a alguien para hablarle' : 'Hacé clic en alguien para hablarle' : how ? `${TOUCH.matches ? 'Tocá' : 'Hacé clic en'} ${how}` : 'Agarrá una criatura y arrastrala'}</small>`}</span>${brush ? `<span class="hb">${brushes()}</span>` : ''}${mine ? `<button class="fchip town on" data-nexttown${T.list.length < 2 ? ' disabled' : ' title="Cambiar de pueblo"'}><i style="background:${mine.color}"></i><small>Para</small><span>${mine.name}</span></button>` : ''}<button class="hx" data-drop aria-label="Dejar ${tool.label}" title="Dejar (Esc)">×</button>`;
       syncBrush();
     }
     if (!on) delete h.dataset.for;
     h.hidden = !on;
-    document.body.classList.toggle('holding', on);
+    document.body.classList.toggle('holding', on); document.body.classList.toggle('talking', on && tool.id === 'whisper');   // con el Susurro la ficha no se esconde: ahí están las ideas
   };
   const sync = () => {
     syncHeld();
