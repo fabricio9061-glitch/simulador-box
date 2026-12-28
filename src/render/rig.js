@@ -81,6 +81,10 @@ const OWN = {
   BearBed: (sp, j, mv) => mv ? null : j.phase === 'rake' ? 'dig' : null,
   DenEat: (sp, j, mv) => mv ? null : j.at ? 'tear' : 'idle',
   LieLow: (sp, j, mv) => mv ? null : j.nest ? 'lie' : 'low',
+  Labor: (sp, j, mv) => mv ? null : j.down ? 'strain' : 'idle',         // pariendo (ai/jobs/birth-jobs.js)
+  Newborn: (sp, j) => j.pose ?? 'lie',
+  AfterBirth: (sp, j, mv) => mv ? null : j.licks ? 'lick' : j.sit ? (sp === 'gorilla' ? 'gsit' : 'lie') : 'idle',
+  Attend: (sp, j, mv) => mv ? null : j.touch ? 'touch' : 'idle',
   NestBuild: (sp, j, mv) => mv ? null : j.lying ? 'lie' : 'root',
   FeedPups: (sp, j, mv) => mv ? null : j.near ? 'feed' : 'idle',
   Rub: (sp, j, mv) => mv || !j.at ? null : sp === 'bear' ? 'rub' : 'scrape',

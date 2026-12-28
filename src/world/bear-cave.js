@@ -11,7 +11,7 @@
 //   va, se va herido, y si ninguno larga la cueva, uno muere. La madre con oseznos adentro no afloja.
 //   (Los osos grandes a veces matan a otro en su osera: está registrado en osos polares, Amstrup y otros, 2006.)
 // Una cueva usada por osos es una osera más de grid.bearDens, con `cave`: el número de la cueva en grid.caves.
-import { pickBoth, landed } from '../ai/fight-moves.js?v=548';
+import { pickBoth, landed, armsLength, hugging, HUG } from '../ai/fight-moves.js?v=548';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
@@ -202,7 +202,7 @@ export const CAVE_JOBS = {
       const p = w.get(e, 'Position'), foe = d.foe, fb = w.get(foe, 'Brain');
       if (walking(ctx, e)) return 'RUNNING';
       if (dist(ctx, e, o) > 3) return 'FAIL';
-      const L = d.lead ? d : fb.duel, gap = L.stage === 'fight' ? 0.62 : 1.05;
+      const L = d.lead ? d : fb.duel, gap = L.stage === 'fight' ? (hugging(L, tick) ? HUG : armsLength(w, e, foe) / 2 + 0.08) : 1.05;
       ease(p, o.x + 0.5 + d.side * gap, o.y + 1.45, L.stage === 'fight' ? 0.06 : 0.04); p.face = -d.side;
       job.stage = L.stage; job.t++; job.foe = foe; job.next = L.next; job.move = L.mv?.[d.lead ? 0 : 1];
       if (L.hitAt) landed(job, L.hitAt, L.did[d.lead ? 0 : 1], L.by === e);   // con qué pegó cada uno (ai/fight-moves.js)

@@ -268,7 +268,7 @@ export function wildThought(c, tick) {
       if (c.s === 'stir') return 'Revuelvo el barro con la pata: lo que esté escondido va a salir.';
       if (c.s === 'bait') return 'Dejo una pluma en el agua y espero: los peces vienen a ver qué es.';
       return tick - (c.lostAt ?? -1e9) < 300 ? 'Me echaron: este pedazo de orilla ya tenía dueña. Busco otro.' : '';
-    case 'shark': return c.s === 'scav' && c.waits ? 'Ese es más grande que yo: que coma primero. Doy vueltas y agarro lo que se suelta.' : '';
+    case 'shark': return c.s === 'boat' ? 'Desde abajo parece una foca grande. Tengo tanta hambre que voy a probar.' : tick - (c.scram ?? -1e9) < 0 && (c.boatNo ?? 0) > tick + 3600 * 5 ? 'Eso no era comida. No vuelvo a morder una cosa así.' : c.s === 'scav' && c.waits ? 'Ese es más grande que yo: que coma primero. Doy vueltas y agarro lo que se suelta.' : '';
     case 'frog':
       if (c.sing && c.notes > 0) return c.notes > 2 ? '¡Hay otros cantando! Canto más largo, para que me elijan a mí.' : '¡Croac! Acá estoy.';
       if (c.sing && tick - (c.waited ?? -1e9) < 60) return 'Espero que se calle el de al lado: si cantamos juntos no se nos entiende.';

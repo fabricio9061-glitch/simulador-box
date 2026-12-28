@@ -59,6 +59,7 @@ import { bergTick, bergDay, initBergs } from './icebergs.js?v=548';
 import { polarStep, polarDay, polarScare, initPolars, releasePolar, polarInfo } from './polar-bears.js';
 import { buriedBeetle, beetleAloft } from './beetles.js';
 import { chameleonStep, chameleonDay, chameleonReact, chameleonScare, initChameleons, releaseChameleon, chameleonInfo } from './chameleons.js';
+import { laborStep, bornStep, laborText } from './critter-birth.js';
 import { hedgehogStep, hedgehogDay, hedgehogReact, hedgehogScare, initHedgehogs, releaseHedgehog, hedgehogInfo, balled } from './hedgehog.js';
 import { moleStep, moleDay, moleReact, moleScare, initMoles, releaseMole, moleInfo, inEarth } from './star-mole.js';
 import { scorpionStep, scorpionDay, scorpionReact, scorpionScare, initScorpions, releaseScorpion, scorpionInfo, tucked } from './scorpions.js';
@@ -86,6 +87,7 @@ import { bond } from '../ai/relations.js';
 import { encounter, view, metRecently } from '../ai/rank.js';
 import { bodyPause, freeze } from '../ai/body.js';
 import { critterSwim } from './flood.js';
+import { tempted, sharkBoat, boatText } from './shark-boat.js?v=548';
 import { iceExitStep, iceExitDoing } from './ice-exit.js?v=548';
 import { critterOut, landedOn } from './anywhere.js';
 import { eatAlgae, algaeOf } from './algae.js';
@@ -299,6 +301,8 @@ critterSystem.parts = function* (w, grid, rng, tick) {
     if (galeRun(grid, c, tick)) continue;                               // un tornado, o el rayo que cayó al lado (tornado.js)
     if (spoilStep(w, grid, rng, c, tick)) continue;                     // frente a otro por la comida, o esperando las sobras (ai/spoils.js)
     if (temperStep(w, grid, rng, c, tick)) continue;                    // le hace frente a uno que se arrimó a su cría (ai/temper.js)
+    if (c.nb && bornStep(c, tick)) continue;                             // está naciendo (critter-birth.js)
+    if (c.lab && laborStep(grid, rng, c, tick, env)) continue;            // de parto
     if (drinkStep(grid, rng, c, tick, env)) continue;                  // yendo a tomar agua (o tomando)
     if (bodyPause(c, tick)) continue;                                   // dudando, duro de miedo u olfateando: no avanza
     if (c.k === 'duck') duckStep(grid, rng, c, tick, env);
@@ -1903,7 +1907,7 @@ export function critterNear(grid, x, y, r = 0.8) {
   return best;
 }
 export function critterInfo(grid, best) {
-  const html = infoText(grid, best), now = html && (iceExitDoing(best) ?? spoilsDoing(best) ?? temperDoing(best));     // peleando por la comida o esperando las sobras: eso va primero
+  const html = infoText(grid, best), now = html && (laborText(best, grid.tickNow ?? 0) ?? iceExitDoing(best) ?? spoilsDoing(best) ?? temperDoing(best));     // peleando por la comida o esperando las sobras: eso va primero
   return now ? html.replace(/(<\/strong>)[^·]*/, `$1${now} `) : html;
 }
 function infoText(grid, best) {
@@ -1981,7 +1985,7 @@ function infoText(grid, best) {
   if (best.k === 'heron') return `<strong>${best.young ? (best.nest ? 'Pichón de garza' : 'Garza joven') : 'Garza'}</strong>${best.young && best.nest ? 'en el nido arriba del árbol, esperando que los padres traigan ranitas' : HERON_DOING[best.s] ?? 'en la orilla'} · Caza peces chicos en la orilla de las lagunas, y también ranas y renacuajos. Duerme y anida arriba de un árbol cerca del agua`;
   if (best.k === 'vulture') return `<strong>${best.young ? 'Pichón de buitre' : 'Buitre'}</strong>${best.young && best.nest ? 'en el nido del risco, esperando que los padres traigan comida' : VULTURE_DOING[best.s] ?? 'planeando'} · Come carroña: limpia los cadáveres antes de que se pudran y se llenen de moscas. Vive en colonia en los riscos`;
   if (best.k === 'shark' && best.s === 'beached') return `<strong>Tiburón ${best.fresh ? 'en agua dulce' : 'varado'}</strong>${best.fresh ? '¡se está ahogando: necesita agua salada, busca el mar!' : '¡coletea en la tierra buscando el mar!'} · Es el mismo tiburón de siempre, fuera de su agua: las branquias solo sacan el aire del agua salada. Si llega al mar sigue su vida; si no, se muere en poco tiempo`;
-  if (best.k === 'shark') return `<strong>Tiburón</strong>${best.s === 'feed' ? 'volvió a morder lo que mató, que flota en el agua' : best.s === 'hunt' ? `¡persiguiendo ${SHARK_ATE[best.prey?.id] ?? 'algo que entró al agua'}!` : best._fish ? '¡persiguiendo un pez!' : 'nadando cerca de la costa'} · Come peces, patos, tortugas y todo lo que entra al mar: un animal que nada, o una persona. Al que está armado le tiene más respeto`;
+  if (best.k === 'shark') return `<strong>Tiburón</strong>${best.s === 'feed' ? 'volvió a morder lo que mató, que flota en el agua' : best.s === 'hunt' ? `¡persiguiendo ${SHARK_ATE[best.prey?.id] ?? 'algo que entró al agua'}!` : best.s === 'boat' ? boatText(best) : best._fish ? '¡persiguiendo un pez!' : 'nadando cerca de la costa'} · Come peces, patos, tortugas y todo lo que entra al mar: un animal que nada, o una persona. Al que está armado le tiene más respeto`;
   if (best.k === 'fish') return best.sea ? `<strong>Pez de mar</strong>Saltó cerca de la costa · Los cardúmenes andan por las aguas bajas; a la mañana temprano y al atardecer saltan más`
     : `<strong>Pez</strong>Saltó en el ${lake} · A la mañana temprano y al atardecer saltan más. Los pescadores y las garzas viven de ellos`;
   return null;
@@ -2596,6 +2600,8 @@ function beachedStep(grid, rng, o, tick) {
 }
 // El tiburón es largo: dobla en curvas amplias, y más cerradas cuando ataca (steer.js): nunca gira en el lugar.
 const cruise = (grid, o, tx, ty, v) => logTo(o, tx, ty, v, (o.young ? 0.5 : 1) * (v >= 0.05 ? 0.5 : 1.3), (x, y) => seaWet(grid, x, y));
+// Se aleja de golpe, para el lado contrario de donde estaba.
+const sharkAway = (grid, rng, o, tick) => { for (let k = 0; k < 14; k++) { const a = Math.atan2(-(o.hy ?? 0), -(o.hx ?? 1)) + (rng() - 0.5) * k * 0.5, x = o.x + Math.cos(a) * 7, y = o.y + Math.sin(a) * 7; if (seaWet(grid, x, y) && swimClear(grid, o.x, o.y, x, y)) { o.tx = x; o.ty = y; o.t = 260; o.scram = tick + 260; return; } } };
 const onBoard = (w, e) => { const b = w.get(e, 'Brain'); return b?.canoe != null || !!b?.job?.aboard; };   // va arriba de un bote: no está en el agua, aunque su lugar sea el mar
 function sharkStep(grid, rng, o, tick, cs) {
   if (o.s === 'beached') return beachedStep(grid, rng, o, tick);
@@ -2625,6 +2631,7 @@ function sharkStep(grid, rng, o, tick, cs) {
     if (q) { o.prey = null; o._fish = null; o.s = 'swim'; const a = Math.atan2(o.y - q.y, o.x - q.x); for (let k = 0; k < 8; k++) { const b = a + (rng() - 0.5) * k * 0.5, x = o.x + Math.cos(b) * 9, y = o.y + Math.sin(b) * 9; if (seaWet(grid, x, y) && swimClear(grid, o.x, o.y, x, y)) { o.tx = x; o.ty = y; o.t = 260; o.orcaAt = tick + 200; o.scram = tick + 200; break; } } }
   }
   if (tick < (o.scram ?? 0)) { if (cruise(grid, o, o.tx, o.ty, 0.055)) o.scram = 0; return; }
+  if (o.s === 'boat') return sharkBoat(w, grid, rng, o, tick, { cruise, seaWet, ring: addRing, away: () => sharkAway(grid, rng, o, tick), claim: (w, body, o, tick) => { o.killE = null; claim(w, body, o, o.e, 'shark', tick); } });
   if (o.s === 'hunt') {
     const P = o.prey, c = P?.c, e = P?.e;
     const pos = c ? (!c.gone && !c.flock && (c.z ?? 0) <= 0.3 && seaWet(grid, c.x, c.y) ? [c.x, c.y] : null)
@@ -2743,10 +2750,11 @@ function sharkStep(grid, rng, o, tick, cs) {
     else if (c.swim && seaWet(grid, c.x, c.y)) pick({ c, id: c.k }, c.x, c.y);
   }
   if (w) for (const e of w.query('Position', 'Health', 'Species')) {
-    const q = w.get(e, 'Position'); if (Math.abs(q.x - o.x) > 9 || Math.abs(q.y - o.y) > 9 || w.has(e, 'Carcass') || onBoard(w, e) || !seaWet(grid, q.x, q.y)) continue;
+    const q = w.get(e, 'Position'); if (Math.abs(q.x - o.x) > 9 || Math.abs(q.y - o.y) > 9 || w.has(e, 'Carcass') || onBoard(w, e) || !seaWet(grid, q.x, q.y) || (tick < (o.boatNo ?? 0) && w.get(e, 'Brain')?.over)) continue;   // (al que tiró del bote no lo sigue: ya probó y no era comida)
     pick({ e, id: w.get(e, 'Species').id }, q.x, q.y);
   }
   if (best) { o.s = 'hunt'; o.prey = best; o.t = 200; }
+  else tempted(w, grid, rng, o, tick, seaWet);                           // muerto de hambre y sin nada mejor cerca: un bote (muy rara vez)
 }
 const SHARK_ODDS = { seal: 0.16, octopus: 0.45, seaotter: 0.14, penguin: 0.22, whale: 0.3, duck: 0.4, turtle: 0.12, human: 0.5, deer: 0.6, cow: 0.6, monkey: 0.6, jaguar: 0.4 };
 const SHARK_ATE = { seal: 'una foca', octopus: 'un pulpo', seaotter: 'una nutria marina', penguin: 'un pingüino', whale: 'una ballenita', duck: 'un pato', turtle: 'una tortuga', human: 'a una persona que nadaba', deer: 'un ciervo que nadaba', cow: 'una vaca', sheep: 'una oveja', monkey: 'un mono', jaguar: 'un jaguar que nadaba', anteater: 'un oso hormiguero' };

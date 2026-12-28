@@ -112,7 +112,7 @@ export function drawSeaOtter(ctx, c, grid, x, gy, y, S, t, timeMs, RIG, picked) 
   const b = c.sex === 'F' ? babyOf(grid, c) : null;
   if (b) { b.rx = c.rx; b.ry = c.ry; b.rz = 0; owns('critter', b); const q = critterRig(b, c.rx, c.ry, 0, timeMs, RIG), kb = S * (0.32 + 0.5 * (b.sz ?? 0.4)); putRig(ctx, q, x - face * 3 * s2, Y - 4.6 * s2, kb, face, q.img.height - q.ay - 4); owns('critter', c); }
 }
-const babyOf = (grid, m) => { if ((m._kidAt ?? -1) !== (grid.tickNow ?? 0) >> 3) { m._kidAt = (grid.tickNow ?? 0) >> 3; m._kid = grid.critters.find(b => b.k === 'seaotter' && b.mom === m && !b.gone) ?? null; } return m._kid && !m._kid.gone && m._kid.s === 'belly' ? m._kid : null; };
+const babyOf = (grid, m) => { if ((m._kidAt ?? -1) !== (grid.tickNow ?? 0) >> 3) { m._kidAt = (grid.tickNow ?? 0) >> 3; m._kid = grid.critters.find(b => b.k === 'seaotter' && b.mom === m && !b.gone && b.s === 'belly') ?? null; } return m._kid && !m._kid.gone && m._kid.s === 'belly' ? m._kid : null; };
 
 // ---- el erizo y la almeja ----
 const LEGS = 14;

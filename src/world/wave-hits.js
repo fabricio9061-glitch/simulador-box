@@ -24,7 +24,7 @@ const KEEP = new Set(['storage', 'stash', 'camp', 'well', 'plaza', 'memorial', '
 const SEAFOLK = new Set(['pfish', 'tadpole', 'shark', 'seal', 'turtle', 'seaotter', 'octopus', 'penguin', 'crab', 'polar', 'caiman', 'duck', 'frog']);   // saben estar en el agua: los lleva, pero no los lastima
 const FIXED = new Set(['coral', 'urchin', 'clam', 'whale', 'orca', 'krill', 'ring', 'fish', 'stranded']), UNDER = new Set(['hib', 'hole', 'under']);
 const GROUND = new Set(['ant', 'termite', 'caterpillar', 'beetle', 'spider', 'cricket', 'hopper', 'maggot', 'torito']);   // los insectos que andan por el suelo
-const sailor = b => b?.canoe != null || b?.sw || /Boat|WhaleHunt|Umiak|SkinBoat/.test(b?.job?.type ?? '');
+const sailor = b => b?.canoe != null || b?.over != null || b?.sw || /Boat|WhaleHunt|Umiak|SkinBoat/.test(b?.job?.type ?? '');
 
 // Un paso. Devuelve { news, destroyed, over } si pasó algo.
 export function waveTick(w, grid, rng, tick) {
@@ -106,7 +106,7 @@ function carry(w, grid, rng, V, tick) {
   const push = pushAt(V, tick), t = tick - V.born, inBox = p => p.x > V.x0 && p.y > V.y0 && p.x < V.x0 + V.w && p.y < V.y0 + V.h, W = grid.w;
   for (const e of w.query('Mover', 'Position', 'Species')) {
     const p = w.get(e, 'Position'), M = w.get(e, 'Mover'); if (M.aloft || (!M.washed && !inBox(p))) continue;
-    const b = w.get(e, 'Brain'); if (b?.inside || b?.inDen) continue;
+    const b = w.get(e, 'Brain'); if (b?.inside || b?.inDen || b?.job?.type === 'InArms') continue;   // al bebé en brazos lo lleva quien lo tiene
     const f = shoreOf(V, p.x, p.y), d = depthOf(V, p.x, p.y, tick), mass = (SPECIES[w.get(e, 'Species').id].scale ?? 1) * (w.has(e, 'Age') && lifeStage(w, e) === 'young' ? 0.6 : 1);
     if (!M.washed) {
       if (Math.abs(push) < 0.012 || f < -OUT - 3 || d < 0.35 + mass * 0.15 || (f < 0 && (sailor(b) || (!M.swim && t < FRONT)))) continue;
