@@ -5,15 +5,16 @@
 //
 // De quién es cada uno: si la copa de otro árbol de más adelante lo taparía casi entero, se lo dibuja entre las hojas de ese. Así
 // siempre se ve y siempre está metido en la copa que uno tiene a la vista.
-import { TILE } from './terrain-render.js?v=571';
-import { owns, COVER } from './pointed.js?v=571';
+import { TILE } from './terrain-render.js?v=572';
+import { owns, COVER } from './pointed.js?v=572';
 import { hash } from '../core/rng.js';
 import { branchy } from '../world/boughs.js';
+import { perchAt } from '../world/chameleons.js';
 import { vnoise } from './noise.js';
-import { hueShade } from './pixel-light.js?v=571';
-import { pixelsOf, treeFrame, barkTones, isBare, VARIANTS } from './plants.js?v=571';
-import { nestsNow, drawNest, nestKey, KIND } from './bird-nests.js?v=571';
-import * as CRITTERS from './critters.js?v=571';
+import { hueShade } from './pixel-light.js?v=572';
+import { pixelsOf, treeFrame, barkTones, isBare, VARIANTS } from './plants.js?v=572';
+import { nestsNow, drawNest, nestKey, KIND } from './bird-nests.js?v=572';
+import * as CRITTERS from './critters.js?v=572';
 
 const shade = (c, k) => { const [r, g, b] = hueShade(c & 255, (c >>> 8) & 255, (c >>> 16) & 255, k, 0.7); return (0xff000000 | (b << 16) | (g << 8) | r) >>> 0; };
 const canvasOf = (px, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer), w, h), 0, 0); return c; };
@@ -154,8 +155,8 @@ export function treeGuests(grid, cam, vw, vh, fixed, list, boas = []) {
   }
   for (const c of grid.critters ?? []) {                                   // las ramas de los que se dibujan por su cuenta
     if (c.gone || c.aloft || !((c.z ?? 0) > 0.2)) continue;
-    const it = c.k === 'chameleon' ? c.at >= 0 && own(c.at) : c.k === 'jaguar' && c.ct != null && !CRITTERS.hosted.has(c) && own(c.ct); if (!it) continue;
-    if (c.k === 'chameleon') join(it).limbs.push(['chameleon', c.x, c.y - 0.62, Math.min(1, (c.z - 0.2) / 0.3)]);
+    const it = c.k === 'chameleon' ? (c.at >= 0 || c.tr >= 0) && own(c.at >= 0 ? c.at : c.tr) : c.k === 'jaguar' && c.ct != null && !CRITTERS.hosted.has(c) && own(c.ct); if (!it) continue;
+    if (c.k === 'chameleon') { const p = perchAt(grid, c.at >= 0 ? c.at : c.tr); if (p?.[4]) join(it).limbs.push(['chameleon', p[0], p[1] - p[2], Math.min(1, (c.z - 0.2) / 0.3)]); }   // la rama no se mueve: el que va y viene es él
     else { const [x, y] = [it.x + 0.5 + (c.cf ?? 1) * 0.3, it.y + 0.13 - (c.cz ?? 1.05)]; join(it).limbs.push(['jaguar', x, y, Math.max(0, Math.min(1, (c.z / (c.cz ?? 1.05) - 0.45) / 0.3))]); }
   }
   for (const [e, x, y, z, set] of boas) {

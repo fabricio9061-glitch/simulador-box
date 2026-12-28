@@ -328,7 +328,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 ### Lo que mantiene parejas a las especies
 
-No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un animal. Para medir, `herramientas/medir-fauna.mjs` (16 días: con eso alcanza, ver REGLAS; unos 13 minutos con las tres islas a la vez).
+No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un animal. Para medir, `herramientas/medir-fauna.mjs` (6 días en una sola isla, ver REGLAS; unos 4 minutos).
 
 - **Con cuántos empieza cada especie (`world/start-count.js`, v564):** `startPairs` para los que se reparten por la isla y `startFew` para los que viven en un lugar o en familia. Solo cuentan al crear el mundo. Las presas chicas no se achican con la isla: con 5 parejas de ratones y 3 de conejos en una chica casi no quedaba ninguno al día 16.
 - `condNeeded` (`data/species.js`): con qué estado físico promedio entra en celo la hembra. Jabalina y cerda también lo tienen. `offFed` (ratón): puede criar fuera de época si viene comiendo muy bien.
@@ -353,6 +353,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - **Lechones:** `wean` (`data/species.js`) es qué parte de la infancia mama una cría; en el cerdo, 0,55. La madre espera a la cría que la llama con hambre a menos de 13 casillas (`Nurse`).
 - **Lombriz y mosca (v516):** son la base de ranas, suricatas, topos y erizos; si se acaban, detrás caen los cuatro. `b.seed` (`world/worms.js`) es el esperma guardado: `{ par, until }`. `poor` (`world/maggots.js`) manda más lejos a la larva con hambre.
 - **Erizo:** `o.cond`, como el topo: decide si cría y cuántos. El erizo y el topo casi llenos no buscan presas.
+- **Camaleón que trepa (v572):** `climbTree` (`world/chameleons.js`) lleva la etapa en `o.cl` (1 a 3 subiendo, 4 a 6 bajando) y el árbol en `o.tr`, que sigue puesto cuando `o.at` ya es -1, para bajar por el mismo tronco. `perchAt` da, en un árbol, también el x de la corteza y el del pie: no uses `p[0]` como pie, usá `footOf`. La altura sobre la rama sigue la curva de `limbIn` (`SAG`): si cambia una, cambia la otra. Si le talan el árbol a mitad de camino, baja donde está.
 - **Camaleón (v516):** `woo` busca el camino entero hasta la mata de la hembra; si no hay paso, `o.cant` la descarta por un día y medio. `o.seed` es hasta cuándo le sirve el esperma para una sola puesta más (en el [camaleón enano del Cabo](https://pure.uj.ac.za/en/publications/multiple-paternity-and-sperm-storage-in-the-cape-dwarf-chameleon-/) parece durar más de una camada; el plazo es nuestro). `o.upAt` y `o.ateAt` (cuándo subió y cuándo comió) dicen si ya esperó demasiado en esa mata.
 - **Suricata (v516):** `smellFood` (`ai/meerkats.js`) huele isocas y, donde la tierra es húmeda, lombrices. Que coma lombrices es una decisión del juego: las fuentes que miramos nombran insectos, arañas, escorpiones, lagartijas y huevos.
 - **Trampa:** `leave` del camaleón siempre dice que sí si está arriba de una mata, aunque después no encuentre camino. Lo que tenga que saber si llega se decide ya en el suelo (como `woo`).
