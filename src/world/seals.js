@@ -6,7 +6,7 @@
 // · Las cazan los osos polares, cuando salen a respirar o a descansar, y, en el agua, las orcas y los tiburones: ahí se
 //   salvan trepándose a un iceberg o a la orilla, y no se tiran mientras las orcas sigan dando vueltas.
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=563';
+import { PD, YEAR } from '../core/calendar.js?v=564';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
@@ -17,6 +17,7 @@ import { breedBlockC } from '../ai/vitality.js';
 import { dangerAt } from '../ai/mind.js';
 import { bond } from '../ai/relations.js';
 import { coldShore, seaAt, canStep, amble, goTo, swimSpot, landingNear, seaBy, catchNear, chaseFish, menaces, iceNear, iceOf, refuge, lurking, hopStep, surfacing, setOut, voyage, tripLabel, ENOUGH } from './cold-shore.js';
+import { startFew } from './start-count.js';
 
 const DAY = TICKS_PER_DAY;
 const NURSE = 1.6 * DAY, MOLT = 3 * DAY, GROWN = 0.7 * YEAR;            // hasta cuándo mama, cuándo se pone gris y cuándo es grande
@@ -165,7 +166,7 @@ function putIn(grid, rng, list, tick, n, sex = null, ashore = false) {
   }
 }
 export function initSeals(grid, rng, list, tick) {
-  if (coldShore(grid).size >= ENOUGH) putIn(grid, rng, list, tick, Math.round(sealRoom(grid) * 0.8), null, true);
+  if (coldShore(grid).size >= ENOUGH) putIn(grid, rng, list, tick, startFew(grid, Math.round(sealRoom(grid) * 0.8), 8), null, true);
 }
 export function releaseSeal(grid, x, y, rng, tick) {
   const near = grid.critters.filter(c => c.k === 'seal' && !c.gone && !c.young), sex = near.filter(c => c.sex === 'F').length <= near.filter(c => c.sex === 'M').length ? 'F' : 'M';

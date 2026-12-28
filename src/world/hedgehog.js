@@ -13,7 +13,7 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
-import { YEAR, phaseOf } from '../core/calendar.js?v=563';
+import { YEAR, phaseOf } from '../core/calendar.js?v=564';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
 import { lineDry, groundVia } from './ground-path.js';
@@ -36,6 +36,7 @@ import { remember } from '../ai/mind.js';
 import { ate } from '../ai/diet.js';
 import { eats } from '../data/foodweb.js';
 import { openSpot, openNear, openRoute } from './open-spot.js';
+import { startFew } from './start-count.js';
 
 const DAY = TICKS_PER_DAY;
 const WALK = 0.016, TROT = 0.036, CARRY = 2.4 * DAY, NURSE = 2 * DAY, LEAVE = 4 * DAY, ALONE = 3.2;   // preñez, cuánto maman, cuándo se van, y a qué distancia ya le molesta otro erizo
@@ -316,7 +317,7 @@ function putIn(grid, rng, list, tick, sex) {
   const p = bornAt(grid, rng, 'hedgehog', i => nook(grid, i)); if (!p) return false;
   const i = p[1] * grid.w + p[0], [x, y] = doorOf(grid, i); list.push(newHedgehog(sex, x, y, rng, { home: i, s: 'den', vf: 0.85 + rng() * 0.1, t: Math.floor(rng() * 200), born: tick - Math.floor((0.5 + rng() * 1.5) * YEAR) })); return true;
 }
-export function initHedgehogs(grid, rng, list, tick) { for (let k = 0; k < 6; k++) putIn(grid, rng, list, tick, k % 2 ? 'M' : 'F'); }
+export function initHedgehogs(grid, rng, list, tick) { for (let k = 0, n = startFew(grid, 6); k < n; k++) putIn(grid, rng, list, tick, k % 2 ? 'M' : 'F'); }
 export function hedgehogDay(grid, rng, list, tick, env, cs) {
   const all = list.filter(c => c.k === 'hedgehog' && !c.gone); let news = null;
   for (const c of all) {

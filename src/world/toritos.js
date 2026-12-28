@@ -10,7 +10,7 @@
 //   si hay vecinas y de seis o siete en tierra vacía: el dueño pidió que se reproduzcan menos, y 120 al empezar cada isla).
 // · Los frenan el hambre, un hongo que se contagia de una a otra, y los que cavan: en el Uruguay, zorrillos y peludos.
 // Decisiones del juego: la vida entera va en unos doce días; y los machos se empujan con el cuerno en la boca de la galería.
-import { hourOf } from '../core/calendar.js?v=563';
+import { hourOf } from '../core/calendar.js?v=564';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die, mindOfC, scared } from './critter-mind.js';
@@ -20,10 +20,11 @@ import { remember, dangerAt } from '../ai/mind.js';
 import { tallyMove } from '../ai/moving.js';
 import { burst } from '../core/fx.js';
 import { B } from './biomes.js';
+import { startFew } from './start-count.js';
 
 const DAY = TICKS_PER_DAY, DEEP = 0.45;                                   // a partir de cuánto creció vive en su galería, con el montoncito afuera
 const GROW = 5.5, ROOM = 0.8, STRAW = 0.018;                               // días para crecer comiendo bien; a qué distancia se molestan; lo que come del nido cada vez
-const START = 120;                                                        // isocas al empezar una isla
+const START = 120;                                                        // isocas al empezar una isla mediana (start-count.js)
 const GO = { male: 0.028, female: 0.014, fly: 0.075, up: 0.006, dig: 0.0012 };
 const dusk = h => (h >= 18.5 && h < 23) || (h >= 4 && h < 7), night = h => h >= 20 || h < 5.5;
 const inside = (b, d) => Math.hypot(b.x - b.hx, b.y - b.hy) < d;
@@ -248,11 +249,11 @@ export function toritoLife(grid, rng, tick) {
   const bl = grid.bugLife, bugs = grid.bugs; if (!bl) return;
   const any = (n, f) => { for (let k = 0; k < n; k++) { const x = 1 + rng() * (grid.w - 2), y = 1 + rng() * (grid.h - 2); if (earth(grid, x, y)) f(x, y); } };
   if (!bl.torInit) {
-    bl.torInit = bl.torFew = true; let n = 0;
+    bl.torInit = bl.torFew = true; let n = 0; const many = startFew(grid, START, 50);
     any(9000, (x, y) => {                                                 // en manchones, como en el campo: más en la sabana y el desierto, donde viven los que las desentierran
-      if (n >= START) return; const wild = DRY[grid.map.bio[tileAt(grid, x, y)]]; if (rng() > (wild ? 0.2 : 0.035)) return;
+      if (n >= many) return; const wild = DRY[grid.map.bio[tileAt(grid, x, y)]]; if (rng() > (wild ? 0.2 : 0.035)) return;
       const kids = 2 + Math.floor(rng() * 4);
-      for (let k = 0; k < kids; k++) { const X = x + (rng() - 0.5) * 4, Y = y + (rng() - 0.5) * 3; if (n >= START || !earth(grid, X, Y)) continue; n++; bugs.push(newIsoca(X, Y, tick, rng, { g: 0.15 + rng() * 0.8, born: tick - Math.floor(rng() * 5 * DAY) })); }
+      for (let k = 0; k < kids; k++) { const X = x + (rng() - 0.5) * 4, Y = y + (rng() - 0.5) * 3; if (n >= many || !earth(grid, X, Y)) continue; n++; bugs.push(newIsoca(X, Y, tick, rng, { g: 0.15 + rng() * 0.8, born: tick - Math.floor(rng() * 5 * DAY) })); }
     });
   }
   if (!bl.torFew) {                                                       // una isla guardada cuando eran cientos: quedan las que tendría una nueva

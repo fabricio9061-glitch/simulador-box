@@ -9,7 +9,7 @@
 // · Del encuentro guarda esperma por meses: sigue dejando capullos sin volver a juntarse (hasta ocho meses; en.wikipedia.org/wiki/Lumbricus_terrestris).
 // · La mitad de lo que come el topo de nariz estrellada son gusanos de este tipo.
 // Decisiones del juego: la vida entera va en unos doce días, y donde hay muchas juntas no se reproducen: la comida no alcanza.
-import { hourOf } from '../core/calendar.js?v=563';
+import { hourOf } from '../core/calendar.js?v=564';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die, mindOfC, scared } from './critter-mind.js';
@@ -18,9 +18,10 @@ import { tileAt } from './anywhere.js';
 import { dangerAt } from '../ai/mind.js';
 import { tallyMove } from '../ai/moving.js';
 import { B } from './biomes.js';
+import { startFew } from './start-count.js';
 
 const DAY = TICKS_PER_DAY, GROW = 1.6;                                    // días para hacerse grande comiendo bien
-const START = 170, MANY = 5, NEAR = 5;                                    // cuántas al empezar una isla; con cuántas vecinas (a NEAR casillas) ya no ponen
+const START = 170, MANY = 5, NEAR = 5;                                    // cuántas al empezar una isla mediana (start-count.js); con cuántas vecinas (a NEAR casillas) ya no ponen
 const KEEP = 4 * DAY;                                                     // cuánto le dura el esperma que guardó (la vida entera va en unos doce días)
 const GO = { peek: 0.005, crawl: 0.0042, duck: 0.05, dig: 0.0015 };
 const night = h => h >= 19.5 || h < 7;
@@ -168,7 +169,7 @@ export function wormDuck(b, from, tick) {
 export function wormLife(grid, rng, tick) {
   const bl = grid.bugLife; if (!bl) return;
   const lay = (tries, max, kids, mk) => { let n = 0; for (let k = 0; k < tries && n < max; k++) { const x = 1 + rng() * (grid.w - 2), y = 1 + rng() * (grid.h - 2); if (!moist(grid, x, y) || rng() > 0.35) continue; const c = kids(); for (let q = 0; q < c && n < max; q++) { const X = x + (rng() - 0.5) * 3, Y = y + (rng() - 0.5) * 2.5; if (moist(grid, X, Y)) { n++; grid.bugs.push(mk(X, Y)); } } } };
-  if (!bl.wormInit) { bl.wormInit = true; lay(9000, START, () => 2 + Math.floor(rng() * 3), (x, y) => { const g = rng() < 0.6 ? 1 : 0.3 + rng() * 0.6; return newWorm(x, y, tick, rng, { g, young: g < 1, first: true, born: tick - Math.floor((0.5 + rng() * 6) * DAY) }); }); return; }
+  if (!bl.wormInit) { bl.wormInit = true; lay(9000, startFew(grid, START, 70), () => 2 + Math.floor(rng() * 3), (x, y) => { const g = rng() < 0.6 ? 1 : 0.3 + rng() * 0.6; return newWorm(x, y, tick, rng, { g, young: g < 1, first: true, born: tick - Math.floor((0.5 + rng() * 6) * DAY) }); }); return; }
   if (tick % 500 === 0 && tick - (bl.wormCame ?? -1e9) > DAY && grid.bugs.reduce((n, b) => n + (!b.gone && b.k === 'worm' ? 1 : 0), 0) < 6) { bl.wormCame = tick; lay(400, 4, () => 2, (x, y) => newWorm(x, y, tick, rng, { s: 'egg', at: tick + Math.floor((0.3 + rng() * 0.3) * DAY) })); }
 }
 

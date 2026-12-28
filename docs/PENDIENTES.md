@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v562 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v564 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -13,7 +13,6 @@
 *Hechas o casi, falta unir y publicar:*
 - **La gran ola rompe plantas, y el cactus no deja tocón de árbol:** `claude/project-thread-1ipjje`.
 - **Nidos de gorila fuera de las plantas y nidos que se pueden tocar:** `claude/project-thread-hkd88q` (pull request 610).
-- **Menos animales al empezar un mundo:** `claude/project-thread-es0ybf`. Medida en islas chicas; sus notas dicen qué falta.
 
 *A medias:*
 - **Susurros de locura y de paz:** `claude/project-thread-z02ddi`. Andan en la primera prueba.
@@ -56,6 +55,10 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
+- **Islas menos cargadas (v564), lo que falta:** medido 16 días sin aldeanos, una corrida por isla, con el código final en 2026, 11 y 777 chicas (`TAM=0`): murieron de hambre o sed 58 en total; antes, 119. En la 777 no quedaba ningún jabalí el último día (antes, ahí se acababan ovejas y gallinas); a los cuatro días llega una pareja nadando. Los ratones de la 2026 quedaron en 1 y no quedaron ranas en dos de las tres islas, donde antes ya quedaban 1 y ninguna. En las medianas, medido con la v550 de base y una pareja menos de cerdos: en 2026, 11 y 777 no se perdió ninguna especie grande; en la 2026 y la 777 no había jaguares al final (en la 777, tampoco al empezar). «Pocos» en la 777 mediana: ninguna especie grande perdida y 1 muerto de hambre o sed.
+  - **Sin medir:** la isla grande (se cortó; `TAM=2 node herramientas/medir-fauna.mjs . 2026 16 salida.json`), «Muchos», y un celular de verdad.
+  - **A mejorar:** en una isla chica «Pocos» da lo mismo que «Normal», porque ya está en el piso de dos parejas.
+  - **Preguntarle al dueño:** si la isla chica todavía le parece cargada, lo que queda es que no aparezcan todas las especies en todos los mundos. No se hizo porque cambia lo que es un mundo.
 - **Los partos que se ven (v548), lo que no se probó:** un celular de verdad y una compu con placa. Medido 16 días sin aldeanos en 2026, 11 y 777, una corrida por isla: sin errores, ninguna especie grande se perdió y quedaron parecidas a antes (la 2026 se midió también con la versión anterior). En la 777 murió de hambre una elefanta adulta que no estaba preñada: falta ver por qué. Se filmaron de cerca los partos de vaca, elefanta, leona, cerda, gorila, oveja, loba, perra, una reina, mona, osa hormiguera, ballena, orca, tiburón, foca, nutria marina, perezosa, eriza y osa polar. Del murciélago, el topo y el escorpión no se ve nada: nacen adentro de su cueva o su nido.
 - **Seguir la pelea cuando huyen (v546), lo que no se probó:** un celular de verdad, y las criaturas chicas (cangrejos, erizos) persiguiendo. 10 hombres contra un gorila, 13 veces a x1: de 3 minutos y medio a 6, siempre hasta el último. Con 20 espadachines contra 20 arqueros, 80 peleas sin que ninguna quedara trabada. Falta que el dueño diga si le parece larga.
 - **Menú nuevo (v551), lo que no se probó:** un celular de verdad (se miró con pantallas de 360 y 390 de ancho y con el celular acostado), sobre todo el buscador de Vida con el teclado abierto, y una partida con muchos pueblos (el botón del costado pasa de a uno). **Preguntarle al dueño** si extraña el botón Mover.
