@@ -8,13 +8,13 @@
 // · Los dos largan huevos en el agua y las crías viajan con la corriente unos días hasta que se asientan en el fondo. Casi todas se pierden.
 // Un erizo o una almeja fuera del mar se reseca: vuelve arrastrándose, si llega.
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=493';
+import { YEAR } from '../core/calendar.js?v=494';
 import { fed } from './vitals.js';
 import { eatAlgae, algaeOf } from './algae.js';
 import { eatPlankton, planktonAt } from './plankton.js';
 import { seaAt, seaBy } from './cold-shore.js';
 import { seaBed, weedAt } from './sea-bed.js';
-import { urchinClean, weedyCoral } from './corals.js?v=493';
+import { urchinClean, weedyCoral } from './corals.js?v=494';
 import { parSnap } from './pond-life.js';
 import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
@@ -96,7 +96,7 @@ export function shellDay(grid, rng, list, tick, cs) {
     }
     // con la corriente llegan crías de otras costas: si acá casi no quedan, son las que la vuelven a poblar
     const room = shellRoom(grid, k), src = homeOf(b, k);
-    if (src.length && all[k].length < room * 0.25) for (let n = 0; n < 2; n++) { const i = src[Math.floor(rng() * src.length)]; cs.larvae.push([k === 'clam' ? 1 : 0, i % grid.w + 0.5, ((i / grid.w) | 0) + 0.5, tick, -1, -1]); }
+    if (src.length && !grid.lifeless && all[k].length < room * 0.25) for (let n = 0; n < 2; n++) { const i = src[Math.floor(rng() * src.length)]; cs.larvae.push([k === 'clam' ? 1 : 0, i % grid.w + 0.5, ((i / grid.w) | 0) + 0.5, tick, -1, -1]); }
   }
   const later = [];
   for (const l of cs.larvae) {

@@ -14,7 +14,7 @@ import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fishCap } from './lakes.js';
 import { coldShore, ENOUGH } from './cold-shore.js';
-import { PD, YEAR, PHASE_DAYS } from '../core/calendar.js?v=493';
+import { PD, YEAR, PHASE_DAYS } from '../core/calendar.js?v=494';
 import { floatText } from '../core/fx.js';
 import { hash } from '../core/rng.js';
 import { frogEggs } from './frog-eggs.js';
@@ -24,7 +24,7 @@ import { burst } from '../core/fx.js';
 import { decide } from '../ai/critter-brain.js';
 import { eats, FISH_ID } from '../data/foodweb.js';
 import { alarmCue } from '../ai/wild-ethology.js';
-import { reefBite, reefHides } from './corals.js?v=493';
+import { reefBite, reefHides } from './corals.js?v=494';
 import { algaeOf, eatAlgae, algaeDay } from './algae.js';
 import { planktonAt, eatPlankton } from './plankton.js';
 import { fishEatsKrill } from './krill.js';
@@ -495,6 +495,7 @@ function seaDay(grid, rng, list, tick, cs, L, here, fresh = false) {
   if (!fresh && pha < 3) nestDay(grid, rng, L, fish, tick);
   // Del mar abierto llega solo lo que falta: si los de acá crían bien, no viene nadie.
   const { far, land } = coldShore(grid), cold = coldFish(grid, L), warm = cold ? coast.filter(i => far[i] > 14) : coast, icy = cold ? coast.filter(i => far[i] <= 9) : [];
+  if (grid.lifeless) return null;                                        // al mundo sin vida no llega nadie: solo los que nacen acá
   let left = fresh ? 1e9 : 20;
   for (const sp of Object.keys(SEA_MIX).map(Number).sort(() => rng() - 0.5)) {
     const M = SEA_MIX[sp], at = M.warm ? warm : coast; if (!at.length) continue;
@@ -521,7 +522,7 @@ export function wantsNew(grid, L) {
   return L.size >= 60 ? [SOL, BAGRE] : k === 0 ? (l.length < 2 ? [SOL, BAGRE] : [SOL]) : l[0].size >= 60 ? [SOL] : k === 1 ? [BAGRE] : k % 2 ? [BAGRE] : [SOL];
 }
 function settleLake(grid, rng, list, cs, L, here) {
-  const done = (cs.lakeMore ??= {}); if (done[L.id]) return;
+  const done = (cs.lakeMore ??= {}); if (done[L.id] || grid.lifeless) return;
   const fish = here.filter(c => c.k === 'pfish' && !c.gone), sp = wantsNew(grid, L).find(q => !fish.some(c => c.sp === q));
   if (sp == null) { done[L.id] = 1; return; }
   if (weigh(fish, cs.roe?.[L.id] ?? []) + 4 > fishCap(L)) return;
