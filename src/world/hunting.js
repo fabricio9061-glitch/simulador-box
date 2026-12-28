@@ -8,7 +8,7 @@ import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { canShoot } from './bow.js?v=517';
+import { canShoot } from './bow.js?v=520';
 
 export const GAME = new Set(['rabbit', 'chicken', 'sheep', 'cow', 'deer', 'moose', 'boar', 'goat', 'pig', 'cerdoli']);
 export const SMALL_GAME = new Set(['rabbit', 'chicken']);           // se cazan sin lanza (a pedradas o con lazo)
@@ -138,10 +138,10 @@ export const YIELD = {
 // Subproductos de un animal (los cuernos y astas, solo los machos, van como huesos).
 export function partsOf(w, c) {
   const id = w.get(c, 'Species').id, y = YIELD[id]; if (!y) return {};
-  const male = w.get(c, 'Sex')?.sex === 'M', out = {};
+  const kid = w.get(c, 'Carcass')?.small, male = !kid && w.get(c, 'Sex')?.sex === 'M', out = {};   // (la cría no tiene cuernos)
   for (const [k, n] of Object.entries(y)) {
     if (k === 'horn') { if (male) out.bones = (out.bones ?? 0) + n; continue; }
-    out[k] = (out[k] ?? 0) + n;
+    out[k] = (out[k] ?? 0) + (kid ? Math.ceil(n * kid * kid) : n);
   }
   return out;
 }

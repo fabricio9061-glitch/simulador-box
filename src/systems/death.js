@@ -3,6 +3,8 @@ import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { whoWas } from '../world/farewell.js';
 import { burntBody } from '../world/sear.js';
+import { lifeStage } from '../entities/spawn.js';
+import { kidSize, kidMeat } from '../data/kid-size.js';
 import { marked } from '../ai/larder.js';
 
 const HUMAN_MEAT = 40;
@@ -21,9 +23,10 @@ export function deathSystem(w, tick, stats) {
       const s = w.get(home.hut, 'Structure'); s.owners = s.owners.filter(o => o !== e);
     }
     if (h.cause === 'carneada' || h.cause === 'balanza') { w.destroy(e); continue; }   // la carne ya la llevó el aldeano; o se hizo luz (world/balance.js)
+    const id = w.get(e, 'Species').id, kid = w.has(e, 'Age') && lifeStage(w, e) === 'young' ? kidSize(id, w.get(e, 'Age').ticks) : 0;   // la cría deja un cuerpo de cría
     const human = w.has(e, 'Person');                                   // el cuerpo de una persona también es carne: lo que la mató
     for (const c of ['Health', 'Needs', 'Mover', 'Brain', 'Age', 'Home', 'Inventory', 'Vital', ...(human ? ['Person', 'Soldier', 'Mood'] : [])]) w.remove(e, c);   // (o un carroñero) se lo puede comer
-    w.add(e, 'Carcass', marked({ meat: (human ? HUMAN_MEAT : sp.meat) * size, rotAt: tick + 3 * TICKS_PER_DAY, cause: h.cause ?? 'otra', human, ...(who ? { who } : {}), ...(human && home ? { town: home.village ?? 0 } : {}), ...burntBody(h.cause, tick) }, human ? 'human' : w.get(e, 'Species').id));   // (qué era: lo usan los que lo comen, ai/larder.js)
+    w.add(e, 'Carcass', marked({ meat: (human ? HUMAN_MEAT : sp.meat) * size * (kid ? kidMeat(id, kid) : 1), ...(kid ? { small: kid } : {}), rotAt: tick + 3 * TICKS_PER_DAY, cause: h.cause ?? 'otra', human, ...(who ? { who } : {}), ...(human && home ? { town: home.village ?? 0 } : {}), ...burntBody(h.cause, tick) }, human ? 'human' : w.get(e, 'Species').id));   // (qué era: lo usan los que lo comen, ai/larder.js)
   }
   for (const e of [...w.query('Carcass')]) {
     const c = w.get(e, 'Carcass');

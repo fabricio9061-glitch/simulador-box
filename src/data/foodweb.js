@@ -69,7 +69,7 @@ export const FOODWEB = {
   seal: { name: 'Foca', level: 3, eats: ['sardina', 'caballa', 'lisa', 'lenguado', 'pezloro', 'krill'] },
   fox: { name: 'Zorro', level: 3, eats: ['rabbit', 'mouse', 'chicken', 'frog', 'worm', 'beetle', 'cricket', 'hopper', 'caterpillar', 'duck', 'crab', 'scorpion', 'mole', 'turtle', 'tortoise', 'huevos', 'bayas', 'frutos', 'carroña', 'snake'] },   // a la víbora la caza a veces (y se arriesga a que lo pique)
   snake: { name: 'Serpiente', level: 3, eats: ['mouse', 'rabbit', 'chicken', 'frog', 'duck', 'crab', 'tortoise', 'huevos'] },   // a una persona la muerde solo para defenderse
-  owl: { name: 'Búho', level: 3, eats: ['mouse', 'rabbit', 'frog', 'bat', 'swallow', 'cricket', 'hopper', 'scorpion', 'mole', 'hedgehog'] },
+  owl: { name: 'Búho', level: 3, eats: ['mouse', 'rabbit', 'frog', 'bat', 'swallow', 'cricket', 'hopper', 'scorpion', 'mole', 'hedgehog', 'worm'] },
   heron: { name: 'Garza', level: 3, eats: ['carpa', 'pezsol', 'trucha', 'piranha', 'frog', 'tadpole'] },   // sobre todo peces de la orilla; también ranas y renacuajos
   trucha: { name: 'Trucha', level: 3, eats: ['carpa', 'pezsol', 'piranha', 'alevines', 'tadpole', 'nymph', 'maggot', 'frog', 'fly', 'trucha', 'duck'], kind: 'pfish', sp: 1 },
   caballa: { name: 'Caballa', level: 3, eats: ['sardina', 'krill', 'alevines'], kind: 'pfish', sp: 3 },

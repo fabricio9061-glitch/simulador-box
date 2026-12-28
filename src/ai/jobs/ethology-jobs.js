@@ -11,13 +11,13 @@ import { closeIn, muzzleOf, treeFood, bushFood, FEET } from '../reach.js';
 import { mindOf, dangerAt, remember } from '../mind.js';
 import { coverAt, shelterAt } from '../../world/animal-life.js';
 import { coldAt } from '../../world/frost.js';
-import { warmOf } from '../../world/cold-blood.js?v=517';
+import { warmOf } from '../../world/cold-blood.js?v=520';
 import { groupOf, rankOf, kin } from '../herd.js';
 import { vitalOf } from '../vitality.js';
 import { noteMark } from '../territory.js';
 import { trunkAt } from '../../world/monkeys.js';
 import { learnHunt } from '../learning.js';
-import { memoOf, count, hiddenKids, bondPal, treeBy, rubAt, takeLeaves, leafBy, findBite } from '../ethology.js';
+import { memoOf, count, hiddenKids, straggler, bondPal, treeBy, rubAt, takeLeaves, leafBy, findBite } from '../ethology.js';
 
 const TPD = TICKS_PER_DAY;
 const BACK = 0.42, FLANK = 0.4;                                          // del medio del tronco al del cuerpo: el oso parado, con el lomo apoyado; el jabalí, con el costado
@@ -110,6 +110,20 @@ export const ETHOLOGY_JOBS = {
       return 'RUNNING';
     },
     end(ctx, e, job) { if (job.near) mem(ctx, e).visit = ctx.tick; },
+  },
+  // El recién nacido quedó atrás (dormía, o se asustó): la madre vuelve hasta donde está y se queda comiendo cerca.
+  FetchKid: {
+    label: 'Vuelve por su cría, que quedó atrás',
+    start(ctx, e, job) { job.kid = straggler(ctx.w, e); job.t = 0; },
+    step(ctx, e, job) {
+      const { w, tick, grid } = ctx, k = job.kid;
+      if (k != null && w.has(k, 'Health') && ++job.t < 1500) {
+        if (!beside(ctx, e, k, job, 1.8)) { if (job.ok !== false) return 'RUNNING'; }
+        else { count(grid, 'vuelvePorCria'); return 'DONE'; }
+      }
+      mem(ctx, e).fetch = tick + 300;                                   // no hay por dónde llegar: prueba más tarde
+      return 'FAIL';
+    },
   },
   // Jabalina y chancha: se apartan y juntan pasto de alrededor para el nido (el pasto sale del suelo).
   NestBuild: {

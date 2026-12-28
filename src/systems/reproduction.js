@@ -4,11 +4,11 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { spawnAnimal, lifeStage } from '../entities/spawn.js';
 import { inherit } from './genetics.js';
 import { breedBlock, stressedMother } from '../ai/vitality.js';
-import { radGenes, lost, sterile } from '../world/mutants.js?v=517';
+import { radGenes, lost, sterile } from '../world/mutants.js?v=520';
 import { teachYoung } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
 import { KIND as WARREN, residents, burrowOf } from '../world/warren.js';
-import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=517';
+import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=520';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, firstBreeder, underVixen } from '../ai/territory.js';
 import { offspring } from '../data/cerdoli.js';
 
@@ -172,6 +172,11 @@ export function reproductionSystem(ctx, stats) {
     if (!w.has(mom, 'Health')) { w.remove(mom, 'Pregnancy'); continue; }        // murió preñada
     if (tick < preg.dueAt) continue;
     const id = w.get(mom, 'Species').id, sp = SPECIES[id], p = w.get(mom, 'Position');
+    const nest = w.get(mom, 'Brain')?.farrow;                               // la chancha y la jabalina paren en su nido: si las agarró lejos, llegan
+    if (nest && Math.hypot(nest.x + 0.5 - p.x, nest.y + 0.5 - p.y) > 2.2) {
+      if (tick < preg.dueAt + 500) continue;
+      nest.x = Math.floor(p.x); nest.y = Math.floor(p.y);                   // no llegó: es acá donde se quedan
+    }
     let n = sp.litter[0] + Math.floor(rng() * (sp.litter[1] - sp.litter[0] + 1));
     if (rng() < sp.twinChance) n++;
     if (id !== 'human') for (let k = n; k > 0; k--) if (lost(w.get(mom, 'Health'), k)) n--;   // madre con radiación: algunas no llegan a nacer
