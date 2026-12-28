@@ -1,8 +1,8 @@
 // Las piezas con que se arman las secciones de la ficha (v342): lo que antes era un párrafo acá es un dibujo, un dato corto o una barra.
 // Todas devuelven HTML; ninguna mira el mundo. Cómo se pliegan las secciones: ui/card.js. Los dibujos: ui/icons-card.js.
-import { cardIcon } from './icons-card.js?v=523';
-import { lifeIcon } from './icons-life.js?v=523';
-import { iconHD } from './icons-hd.js?v=523';
+import { cardIcon } from './icons-card.js?v=524';
+import { lifeIcon } from './icons-life.js?v=524';
+import { iconHD } from './icons-hd.js?v=524';
 import { FOODWEB, PRODUCERS } from '../data/foodweb.js';
 import { ONLY_YOUNG, preyLabel } from '../data/prey-age.js';
 import { GOODS } from '../data/harvest.js';
@@ -39,8 +39,6 @@ export function points(html) {
 // Fichitas en fila: [dibujo, texto, nota, si va destacada].
 const chip = ([icon, text, note, on]) => `<span class="chip${on ? ' on' : ''}">${pix(icon)}<span>${text}${note ? `<small>${note}</small>` : ''}</span></span>`;
 export const chips = list => list.length ? `<div class="chips">${list.map(chip).join('')}</div>` : '';
-// Las mismas, en dos columnas parejas (la comida: ui/diet-groups.js).
-export const chipGrid = list => list.length ? `<div class="chips grid">${list.map(chip).join('')}</div>` : '';
 // Cuadros de dato: [dibujo, número o palabra, qué es].
 export const facts = list => { const L = list.filter(Boolean); return `<div class="facts" style="--n:${L.length === 4 ? 2 : Math.min(3, L.length)}">${L.map(([icon, v, name]) => `<div class="fact">${pix(icon)}<b>${v}</b><small>${name}</small></div>`).join('')}</div>`; };
 
@@ -76,7 +74,7 @@ export const thingIcon = k => cardIcon(...(THINGS[k] ?? (GOODS[k] ? ['fruit', GO
 const PIC = { pfish: 'fish', 'piraña': 'piranha', tadpole: 'frog' };
 export const foodIcon = (k, pics = {}) => (FOOD[k] ? cardIcon(FOOD[k]) : THINGS[k] ? thingIcon(k) : null) ?? pics[k] ?? lifeIcon(PIC[k] ?? k) ?? iconHD(PIC[k] ?? k) ?? (GOODS[k] ? thingIcon(k) : cardIcon('meat'));
 // (de un coral, la sardina se lleva los huevos que flotan; no lo muerde)
-export const foodName = (k, eater) => k === 'coral' && eater === 'sardina' ? 'Huevos de coral' : ONLY_YOUNG[eater]?.[k] ? preyLabel(eater, k) : SHORT[k] ?? cap((FOODWEB[k]?.name ?? PRODUCERS[k] ?? GOODS[k]?.name ?? k).toLowerCase());
+export const foodName = (k, eater) => k === 'mole' ? 'Topo' : k === 'coral' && eater === 'sardina' ? 'Huevos de coral' : ONLY_YOUNG[eater]?.[k] ? preyLabel(eater, k) : SHORT[k] ?? cap((FOODWEB[k]?.name ?? PRODUCERS[k] ?? GOODS[k]?.name ?? k).toLowerCase());
 // Su menú: cada comida una sola vez, con su dibujo; la favorita primero y, debajo del nombre, de quién la aprendió.
 // eats: lo que come su especie; t: sus gustos (fav, mom, seen, tried: ai/diet.js y ai/social.js); name: cómo se llama cada cosa.
 export function foodMenu(eats, t, pics, name = foodName, has = () => true, note = () => '') {
