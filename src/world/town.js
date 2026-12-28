@@ -3,7 +3,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { BUILD, placePlan, demolish } from './build.js';
 import { canHut, spacious } from './housing.js';
 import { landField, chooseSite, wallMask, packMask, solidLand, buildingsOf } from './townplan.js';
-import { onRock } from './ground.js';
+import { onRock, onCave } from './ground.js';
 import { allVillages, villageById } from './kingdoms.js';
 import { enemiesOf } from './diplomacy.js';
 import { sameRealm } from './realm.js?v=515';
@@ -151,6 +151,8 @@ export function townMask(w, grid, village, root = village) {
   for (const i of fieldTiles(grid, village, root)) { const x = i % W, y = (i / W) | 0; if (D[i] < 55 || pens.has(i)) { box(x, y, -2, 2, -2, 2); hold(x, y, 1); } }
   for (const [x, y] of village.fields ?? []) for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) if (Math.hypot(dx, dy) < 7 && D[(y + dy) * W + x + dx] < 55) box(x + dx, y + dy, 0, 0, 0, 0);
   for (const [x, y] of chooseSite(grid, village, 'hut', { land, count: Math.max(2, Math.ceil(village.huts.length / 4)), fits: (x, y) => canHut(grid, x, y) && spacious(grid, x, y) })) box(x, y, -3, 3, -4, 3);
+  // La mina pegada al pueblo queda adentro, con la muralla apoyada en la montaña: delante de la boca no se puede levantar nada, y pasando por ahí quedaba abierta.
+  for (const m of grid.coalMines ?? []) if (m.v === (village.id ?? 0) && !m.closed) { let near = false; for (let dy = -8; dy <= 8 && !near; dy++) for (let dx = -8; dx <= 8; dx++) if (grid.inside(m.x + dx, m.y + dy) && want[(m.y + dy) * W + m.x + dx]) { near = true; break; } if (near) { box(m.x, m.y + 1, -4, 4, -1, 4); hold(m.x, m.y + 3, 2); } }
   const terr = grid.terr, vid = village.id ?? 0;
   const foreign = i => terr && terr[i] >= 0 && terr[i] !== vid && !pens.has(i);
   for (const i of [...keep]) if (foreign(i)) keep.delete(i);                 // el terreno de otro pueblo no se amuralla
@@ -220,6 +222,31 @@ function pickGates(grid, mask, ring, onRing, [cx, cy]) {
   const gates = new Set(), far = (i, g) => Math.hypot(g % W - i % W, ((g / W) | 0) - ((i / W) | 0)), most = Math.max(2, Math.min(5, Math.round(ring.length / 45)));
   for (const [, i] of spots.sort((a, b) => b[0] - a[0])) { if (gates.size >= most) break; if ([...gates].every(g => far(i, g) >= GATE_GAP)) gates.add(i); }
   return gates;
+}
+
+// ¿Se puede salir del pueblo sin pasar por la muralla? Se traza apoyada en el agua y la montaña, y con el tiempo un lago baja o se seca y queda el paso
+// abierto. Se cierra solo ese pedazo: trazarla entera de nuevo tiraba abajo la que ya estaba. Devuelve cuántos tramos marcó.
+const LEAK = 60, PATCH = 30;                                                  // casillas de afuera a las que hay que llegar (la orilla que asoma un poco no es un hueco) y hasta cuántos tramos es un remiendo
+function mendWall(w, grid, village, root, tick) {
+  village.leakAt = tick + 2 * TICKS_PER_DAY;
+  const W = grid.w, n = W * grid.h, mask = wallMask(grid, village), [cx, cy] = village.center, home = cy * W + cx; if (!mask?.[home]) return 0;
+  const ring = new Set(village.wallTiles ?? []), kin = realmMates(root, village).map(t => wallMask(grid, t)), seen = new Uint8Array(n), q = [home]; seen[home] = 1;
+  let made = 0, out = 0;
+  const lay = i => { if (grid.blocked[i] || grid.built[i] || grid.plan[i] || !placePlan(grid, i % W, (i / W) | 0, village.gates?.includes(i) ? BUILD.GATE : BUILD.PALISADE, village.id ?? 0)) return false; made++; return true; };
+  for (const i of ring) lay(i);                                               // un tramo que se perdió sin quedar en obra
+  const shut = i => ring.has(i) && !onCave(grid, i % W, (i / W) | 0);         // delante de la boca de una mina no se puede levantar: por ahí se pasa
+  for (let k = 0; k < q.length && out <= LEAK; k++) for (const [dx, dy] of FOUR) {
+    const x = q[k] % W + dx, y = ((q[k] / W) | 0) + dy, j = y * W + x;
+    if (!grid.inside(x, y) || seen[j] || shut(j) || !grid.terrainPassable(x, y) || onRock(grid, x, y) || kin.some(m => m[j])) continue;
+    seen[j] = 1; if (!mask[j]) out++;
+    q.push(j);
+  }
+  if (out <= LEAK) return made;                                              // casi siempre termina acá, en un par de milisegundos
+  const { rock } = bigRock(grid);
+  const gap = outline(grid, { m: mask, open: i => !rock[i] && !kin.some(m => m[i]), box: [0, 0, W - 1, grid.h - 1] }).filter(i => !ring.has(i) && grid.terrainPassable(i % W, (i / W) | 0));
+  if (!gap.length || gap.length > PATCH) { village.leakAt = tick + 8 * TICKS_PER_DAY; return made + planWalls(w, grid, village, root).n; }   // hay que trazarla de nuevo: no más de una vez cada tanto
+  for (const i of gap) if (lay(i)) village.wallTiles.push(i);
+  return made;
 }
 
 export function planWalls(w, grid, village, root = village) {
@@ -308,6 +335,9 @@ export function townSystem(w, grid, village, tick, root = village) {
       if (r.n) log(village, tick, outside.length ? `El pueblo creció fuera de la muralla: la amplían para cubrir ${outside.length > 1 ? `${outside.length} edificios nuevos` : 'un edificio nuevo'}`
         : 'La aldea amplió la muralla para proteger los campos y el ganado');
     }
+  }
+  if (village.walled && tick % TICKS_PER_DAY === 1800 && tick >= (village.leakAt ?? 0)) {
+    if (mendWall(w, grid, village, root, tick) && !wallsPending) log(village, tick, 'Quedó un hueco en la muralla: lo van a cerrar');
   }
   if (village.walled && tick % TICKS_PER_DAY === 0 && openWays(grid, village, root)) log(village, tick, 'Abrieron un portón nuevo en la muralla: había tierra a la que no se podía llegar caminando');
   const store = village.storage != null ? w.get(village.storage, 'Inventory') : null;

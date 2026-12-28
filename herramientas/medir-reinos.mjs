@@ -65,14 +65,14 @@ const sitios = await pag.evaluate(([gs, sep, old]) => {
       if (m.prog < 1 && !m.closed && !m.empty && S.clock.tick - m.since > 6 * 3600) odd('mina a medio abrir más de 6 días', `${m.name} ${m.prog.toFixed(2)} madera ${m.wood}`);
     }
     for (const e of w.query('Structure', 'Position')) { const st = w.get(e, 'Structure'); if (st.kind !== 'ruin' && st.kind !== 'memorial' && st.village != null && st.village >= 0 && !ids.has(st.village)) odd('edificio de un pueblo que no existe', st.kind); }
-    // cerrada: desde el centro, sin pasar por muralla ni portón, no se tendría que poder salir
+    // cerrada: desde el centro, sin pasar por muralla, portón ni montaña (la muralla se apoya en la roca), no se tendría que poder salir
     for (const v of all) {
       const R = v.wallTiles; if (!v.walled || !R?.length) { v.walled || delete M.mineAt[v.id]; continue; }
       const miss = R.filter(i => !g.blocked[i] && !wall(g.built[i]) && g.built[i] !== B.FENCE && !g.farm[i] && !rock(g, i % W, i / W | 0));
       const noPlan = miss.filter(i => !g.plan[i]); if (noPlan.length) odd(`falta un tramo de muralla y nadie lo planeó: ${nm(v)}`, `${noPlan.length} de ${R.length}: ${noPlan.slice(0, 5).map(i => `${i % W},${i / W | 0}`).join(' ')}`);
       if (miss.length) continue;
       const [cx, cy] = v.center, seen = new Uint8Array(g.built.length), q = [cy * W + cx]; seen[q[0]] = 1; let out = 0;
-      for (const i of q) { const x = i % W, y = i / W | 0; if (Math.hypot(x - cx, y - cy) > 60) { out = i; break; } for (const d of [1, -1, W, -W]) { const j = i + d; if (j < 0 || j >= seen.length || seen[j] || wall(g.built[j]) || !g.terrainPassable(j % W, j / W | 0)) continue; seen[j] = 1; q.push(j); } }
+      for (const i of q) { const x = i % W, y = i / W | 0; if (Math.hypot(x - cx, y - cy) > 60) { out = i; break; } for (const d of [1, -1, W, -W]) { const j = i + d; if (j < 0 || j >= seen.length || seen[j] || wall(g.built[j]) || !g.terrainPassable(j % W, j / W | 0) || rock(g, j % W, j / W | 0)) continue; seen[j] = 1; q.push(j); } }
       if (out) odd(`muralla terminada con un hueco: ${nm(v)}`, `sale por ${out % W},${out / W | 0}`);
     }
     const ov = S.overlaps(); if (ov.length ?? ov.n) odd('cosas encimadas', JSON.stringify(ov).slice(0, 300));

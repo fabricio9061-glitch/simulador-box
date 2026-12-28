@@ -7377,6 +7377,7 @@ export default {
   'La aldea levantó su ayuntamiento en el centro': 'A aldeia ergueu sua prefeitura no centro',
   'La aldea trazó una empalizada de madera siguiendo la forma del pueblo': 'A aldeia traçou uma paliçada de madeira seguindo a forma da vila',
   'La aldea enderezó su muralla: desarmaron los tramos que sobraban y guardaron el material': 'A aldeia endireitou sua muralha: desmontaram os trechos que sobravam e guardaram o material',
+  'Quedó un hueco en la muralla: lo van a cerrar': 'Ficou um buraco na muralha: vão fechá-lo',
   '{0} edificios nuevos': '{0} construções novas',
   'un edificio nuevo': 'uma construção nova',
   'El pueblo creció fuera de la muralla: la amplían para cubrir {0}': 'A vila cresceu para fora da muralha: a ampliam para cobrir {0}',

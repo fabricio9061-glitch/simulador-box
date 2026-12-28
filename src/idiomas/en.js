@@ -7377,6 +7377,7 @@ export default {
   'La aldea levantó su ayuntamiento en el centro': 'The village built its town hall in the centre',
   'La aldea trazó una empalizada de madera siguiendo la forma del pueblo': 'The village laid out a wooden palisade following the shape of the town',
   'La aldea enderezó su muralla: desarmaron los tramos que sobraban y guardaron el material': 'The village straightened its wall: they took down the spare stretches and kept the material',
+  'Quedó un hueco en la muralla: lo van a cerrar': 'A gap opened in the wall: they are going to close it',
   '{0} edificios nuevos': '{0} new buildings',
   'un edificio nuevo': 'a new building',
   'El pueblo creció fuera de la muralla: la amplían para cubrir {0}': 'The town outgrew its wall: they extend it to cover {0}',
