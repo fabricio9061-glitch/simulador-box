@@ -9,7 +9,7 @@
 //   en las plantas de su orilla, y él la cuida mientras pone.
 // Se las comen: de crías, los peces y los patos; de adultas, las ranas, las golondrinas y las gallinas (posadas).
 import { hatchTiny } from './tiny-birth.js';
-import { hourOf, HOUR } from '../core/calendar.js?v=582';
+import { hourOf, HOUR } from '../core/calendar.js?v=583';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die, mindOfC, scared } from './critter-mind.js';
