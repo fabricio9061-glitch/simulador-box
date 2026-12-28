@@ -11,7 +11,7 @@ import { closeIn, muzzleOf, treeFood, bushFood, FEET } from '../reach.js';
 import { mindOf, dangerAt, remember } from '../mind.js';
 import { coverAt, shelterAt } from '../../world/animal-life.js';
 import { coldAt } from '../../world/frost.js';
-import { warmOf } from '../../world/cold-blood.js?v=520';
+import { warmOf } from '../../world/cold-blood.js?v=521';
 import { groupOf, rankOf, kin } from '../herd.js';
 import { vitalOf } from '../vitality.js';
 import { noteMark } from '../territory.js';

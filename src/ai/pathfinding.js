@@ -12,6 +12,9 @@ const rise = (H, i, k) => {
 const corner = (grid, x, y, gates) => grid.passable(x, y, gates) || (grid.inside?.(x, y) && !!grid.height?.cliff[y * grid.w + x]);   // junto a un paredón ya se miró punto por punto
 const open = new MinHeap();
 let g = null, came = null, stamp = null, gen = 0;
+// Lo que cuesta cada casilla, guardado mientras dura una búsqueda (cada una se pregunta desde sus ocho vecinas y otra vez por cada esquina).
+let price = null, bulk = null, asked = null;                             // price: el terreno; bulk: el objeto que tiene encima; asked: de qué búsqueda son
+const SX = Int8Array.from(DIRS, d => d[0]), SY = Int8Array.from(DIRS, d => d[1]), SD = Float64Array.from(DIRS, d => d[2]);
 // Las llamas: pisarlas cuesta carísimo (solo si no hay otra salida) y pasar pegado, bastante. Se arma una vez por estado del fuego.
 let heat = null, heatOf = null, heatN = 0, heatAt = -1;
 function heatMap(grid) {
@@ -27,7 +30,7 @@ function heatMap(grid) {
 // gates: puede cruzar puertas. adjacent: basta con llegar al lado del destino (para alcanzar a otro animal).
 export function findPath(grid, fx, fy, tx, ty, { adjacent = false, maxNodes = 3000, gates = true } = {}) {
   const W = grid.w, N = grid.w * grid.h;
-  if (!g || g.length !== N) { g = new Float32Array(N); came = new Int32Array(N); stamp = new Uint32Array(N); gen = 0; }
+  if (!g || g.length !== N) { g = new Float32Array(N); came = new Int32Array(N); stamp = new Uint32Array(N); price = new Float64Array(N); bulk = new Float64Array(N); asked = new Uint32Array(N); gen = 0; }
   gen++;
   const idx = (x, y) => y * W + x;
   const h = (x, y) => { const dx = Math.abs(x - tx), dy = Math.abs(y - ty); return dx + dy - 0.586 * Math.min(dx, dy); };
@@ -40,15 +43,25 @@ export function findPath(grid, fx, fy, tx, ty, { adjacent = false, maxNodes = 30
   open.push(s, h(fx, fy));
   let seen = 0;
   const steep = grid.height, hot = heatMap(grid), solid = solidCost(grid), goal = grid.inside?.(tx, ty) ? idx(tx, ty) : -1;   // piedras, árboles, casas...: se rodean (world/solid.js)
+  const cliff = grid.inside ? grid.height?.cliff : null, near = steep?.near;
+  const ask = n => {
+    if (asked[n] === gen) return price[n];
+    asked[n] = gen; const c = price[n] = grid.cost(n % W, (n / W) | 0, gates);
+    bulk[n] = solid && c !== Infinity && n !== goal ? solid(n) : 0; return c;
+  };
   while (open.size && seen++ < maxNodes) {
     const cur = open.pop(), cx = cur % W, cy = (cur / W) | 0;
     if (reached(cx, cy)) return rebuild(cur, s, W);
-    const gc = g[cur];
+    const gc = g[cur], hill = near?.[cur];
     for (let k = 0; k < 8; k++) {
-      const [dx, dy, d] = DIRS[k], nx = cx + dx, ny = cy + dy, slope = steep?.near[cur] ? rise(steep, cur, k) : 0, cost = slope === Infinity ? slope : grid.cost(nx, ny, gates) + slope;
-      if (cost === Infinity) continue;
-      if (dx && dy && (!corner(grid, cx + dx, cy, gates) || !corner(grid, cx, cy + dy, gates))) continue;   // no cortar esquinas
-      const n = idx(nx, ny), ng = gc + d * (cost + (hot?.get(n) ?? 0) + (solid && n !== goal ? solid(n) : 0));
+      const dx = SX[k], dy = SY[k], nx = cx + dx, ny = cy + dy;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= grid.h) continue;
+      const n = ny * W + nx, slope = hill ? rise(steep, cur, k) : 0;
+      if (slope === Infinity) continue;
+      const c = ask(n);
+      if (c === Infinity) continue;
+      if (dx && dy && ((ask(cur + dx) === Infinity && !cliff?.[cur + dx]) || (ask(cur + dy * W) === Infinity && !cliff?.[cur + dy * W]))) continue;   // no cortar esquinas (junto a un paredón ya se miró punto por punto)
+      const ng = gc + SD[k] * (c + slope + (hot?.get(n) ?? 0) + bulk[n]);
       if (stamp[n] === gen && ng >= g[n]) continue;
       stamp[n] = gen; g[n] = ng; came[n] = cur;
       open.push(n, ng + h(nx, ny));
