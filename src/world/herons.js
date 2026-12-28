@@ -11,7 +11,8 @@ import { rateLake, lakesFor } from './habitat.js';
 import { toNest, bringStep } from './bite.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=578';
+import { treeAt } from './trees.js';
+import { PD, YEAR } from '../core/calendar.js?v=579';
 import { fed } from './vitals.js';
 import { frogLake, ringOf, waterBeside, fly3, perchOf } from './critters.js';
 import { die, attacked } from './critter-mind.js';
@@ -26,14 +27,15 @@ const STEP_V = 0.012, FLY_V = 0.07;
 const tasteOf = rng => { const r = v => Math.round(v * 100) / 100, k = rng(), fav = k < 0.6 ? 'carpa' : k < 0.88 ? 'frog' : 'tadpole', of = (id, lo) => r(fav === id ? 1.6 : lo + rng() * 0.2); return { fav, like: { carpa: of('carpa', 1), trucha: r(1 + rng() * 0.2), pezsol: r(1 + rng() * 0.2), frog: of('frog', 0.8), tadpole: of('tadpole', 0.8) }, tried: {} }; };
 export const newHeron = (sex, x, y, rng, extra = {}) => ({ k: 'heron', x, y, z: 0, s: 'wade', t: 60, face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, miss: 0, taste: tasteOf(rng), ...extra });
 
-// Un árbol cerca de la laguna para dormir y anidar.
+// Un árbol cerca de la laguna para dormir y anidar (ni un cactus, ni un helecho, ni una mata alta: ahí quedaría parada en el aire).
+const FRAIL = new Set(['saguaro', 'fern', 'bush']), holdsHeron = (grid, i) => !!grid.tree[i] && !FRAIL.has(treeAt(grid, i)?.[0]);
 function roostNear(grid, L, rng) {
   const ring = ringOf(grid, L).tiles;
   for (let k = 0; k < 60 && ring.length; k++) {
     const i = ring[Math.floor(rng() * ring.length)], x = i % grid.w, y = (i / grid.w) | 0;
     for (let r = 1; r <= 8; r++) for (let a = 0; a < 8; a++) {
       const tx = x + Math.round(Math.cos(a * 0.785 + k) * r), ty = y + Math.round(Math.sin(a * 0.785 + k) * r);
-      if (grid.inside(tx, ty) && ty >= 3 && grid.tree[ty * grid.w + tx] && !grid.built?.[ty * grid.w + tx]) return ty * grid.w + tx;
+      if (grid.inside(tx, ty) && ty >= 3 && holdsHeron(grid, ty * grid.w + tx) && !grid.built?.[ty * grid.w + tx]) return ty * grid.w + tx;
     }
   }
   return -1;
@@ -105,7 +107,7 @@ export function heronStep(grid, rng, o, tick, env) {
   const day = env.hour >= 6 && env.hour < 19.5;
   const sitting = env.phase === 0 && o.sex === 'F' && o.eggs;           // la hembra empolla (de noche y a ratos de día)
   if ((!day || (sitting && rng() < 0.002)) && o.s !== 'roost' && o.s !== 'home' && o.s !== 'fly') {
-    if (o.home == null || o.home < 0 || !grid.tree[o.home]) o.home = roostNear(grid, grid.lakes[o.L], rng);
+    if (o.home == null || o.home < 0 || !holdsHeron(grid, o.home)) o.home = roostNear(grid, grid.lakes[o.L], rng);
     if (o.home >= 0) { const [x, y, z] = perchOf(grid, o.home, o.sex === 'F'); o.s = 'home'; o.tx = x; o.ty = y; o.tz = z; }
   }
   switch (o.s) {

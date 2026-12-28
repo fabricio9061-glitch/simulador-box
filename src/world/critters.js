@@ -14,8 +14,8 @@
 import { tinyStep, tinyText } from './tiny-birth.js';
 import { hatch, hatchStep, tendStep, onTended, lastDry, hatchText } from './hatching.js';
 import { waveRun } from './wave-mind.js';
-import { strandedWhaleText } from './whaling.js?v=578';
-import { isSnake } from '../data/snake-kinds.js?v=578';
+import { strandedWhaleText } from './whaling.js?v=579';
+import { isSnake } from '../data/snake-kinds.js?v=579';
 import { mouthTo, meatAt, pounceOn, toNest, bringStep } from './bite.js';
 import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
 import { chorus, chorusPull, frogSuitor, hearBuzz, sharkBoss, tally } from '../ai/wild-ethology.js';
@@ -24,7 +24,7 @@ import { fireRun } from './fire-life.js';
 import { lavaRun } from './lava-life.js';
 import { galeRun } from './tornado.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, hourOf, YEAR, YEAR_DAYS, PHASE_DAYS, phaseOf } from '../core/calendar.js?v=578';
+import { PD, hourOf, YEAR, YEAR_DAYS, PHASE_DAYS, phaseOf } from '../core/calendar.js?v=579';
 import { SPECIES } from '../data/species.js';
 import { floatText, burst } from '../core/fx.js';
 import { hash } from '../core/rng.js';
@@ -37,7 +37,7 @@ import { nearestWater, drinkableNear, fishCap } from './lakes.js';
 import { FIRST_LAND, B } from './biomes.js';
 import { keepSwallows, swallowStep, releaseSwallows, swallowText, swNests } from './swallows.js';
 import { broodStep } from './brood.js';
-import { hushCritters } from './lifeless.js?v=578';
+import { hushCritters } from './lifeless.js?v=579';
 import { newCritterState, countTrees, initCritters, lifeDay, batDay, batsOf, feedYoung, hungriestChick, newFrog, newShark, freeHome, raptor, frogRoom } from './critter-life.js';
 import { walker, critterSolid } from './solid.js';
 import { smallApart } from './bodies-apart.js';
@@ -52,13 +52,13 @@ import { caimanStep, caimanDay, initCaimans, caimanInfo, releaseCaiman } from '.
 import { monkeyStep, monkeyDay, monkeyReact, monkeyScare, initMonkeys, monkeyInfo, troopsTick, newMonkey } from './monkeys.js';
 import { jungleBirdStep, jungleBirdDay, jungleBirdReact, initJungleBirds, releaseJungleBird, jungleBirdInfo, birdScare, isJungleBird } from './jungle-birds.js';
 import { seaOtterStep, seaOtterTick, seaOtterDay, seaOtterScare, initSeaOtters, releaseSeaOtter, seaOtterInfo } from './sea-otters.js';
-import { initOctopus, octopusStep, octopusDay, octopusScare, octopusInfo, releaseOctopus, inDen } from './octopus.js?v=578';
-import { coralStep, coralDay, coralBones, coralScare, initCorals, releaseCoral, coralInfo, isCoral } from './corals.js?v=578';
+import { initOctopus, octopusStep, octopusDay, octopusScare, octopusInfo, releaseOctopus, inDen } from './octopus.js?v=579';
+import { coralStep, coralDay, coralBones, coralScare, initCorals, releaseCoral, coralInfo, isCoral } from './corals.js?v=579';
 import { shellStep, shellDay, shellScare, initShells, releaseShell, shellInfo, isShell } from './shellfish.js';
 import { sealStep, sealDay, sealScare, initSeals, releaseSeal, sealInfo } from './seals.js';
 import { penguinStep, penguinDay, penguinNestTick, penguinScare, initPenguins, releasePenguin, penguinInfo } from './penguins.js';
 import { orcaTick, orcaDay, initOrcas, releaseOrca, orcaInfo } from './orcas.js';
-import { bergTick, bergDay, initBergs } from './icebergs.js?v=578';
+import { bergTick, bergDay, initBergs } from './icebergs.js?v=579';
 import { polarStep, polarDay, polarScare, initPolars, releasePolar, polarInfo } from './polar-bears.js';
 import { buriedBeetle, beetleAloft } from './beetles.js';
 import { chameleonStep, chameleonDay, chameleonReact, chameleonScare, initChameleons, releaseChameleon, chameleonInfo } from './chameleons.js';
@@ -70,7 +70,7 @@ import { slothStep, slothDay, slothScare, initSloths, releaseSloth, slothInfo } 
 import { piranhaTick, piranhaLake, PIRANHA } from './piranhas.js';
 import { MERO, LENGUADO } from './fish-ways.js';
 import { FISH_ID, FOODWEB, eats } from '../data/foodweb.js';
-import { bugMenu } from '../data/bug-menu.js?v=578';
+import { bugMenu } from '../data/bug-menu.js?v=579';
 import { kindsName } from '../ai/learning.js';
 import { drinkStep, drinkText } from './drinking.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
@@ -90,8 +90,8 @@ import { bond } from '../ai/relations.js';
 import { encounter, view, metRecently } from '../ai/rank.js';
 import { bodyPause, freeze } from '../ai/body.js';
 import { critterSwim } from './flood.js';
-import { tempted, sharkBoat, boatText } from './shark-boat.js?v=578';
-import { iceExitStep, iceExitDoing } from './ice-exit.js?v=578';
+import { tempted, sharkBoat, boatText } from './shark-boat.js?v=579';
+import { iceExitStep, iceExitDoing } from './ice-exit.js?v=579';
 import { critterOut, landedOn } from './anywhere.js';
 import { frenzyStep, hooks } from './frenzy.js';
 import { calmOf, FED, madOf } from './mad.js';
@@ -1284,7 +1284,7 @@ function croaks(grid, rng, list, tick, env) {
 }
 
 // ---- búhos ----
-const owlTree = (grid, i) => { const k = grid.tree[i] && !grid.fire?.[i] ? treeAt(grid, i)?.[0] : null; return !!k && k !== 'palm' && k !== 'date' && k !== 'saguaro' && k !== 'fern'; };
+const owlTree = (grid, i) => { const k = grid.tree[i] && !grid.fire?.[i] ? treeAt(grid, i)?.[0] : null; return !!k && k !== 'palm' && k !== 'date' && k !== 'saguaro' && k !== 'fern' && k !== 'bush'; };
 export function perchOf(grid, i, alt = false) {                    // alt: el lugar de la pareja, del otro lado del tronco
   const x = i % grid.w, y = (i / grid.w) | 0, side = (hash(x, y, 5) < 0.5 ? -0.3 : 0.28) * (alt ? -1 : 1), [z, near] = perchFit(grid, i);
   return [x + 0.5 + treeJitter(x, y) + side * near, y + 0.95, z];
@@ -1459,7 +1459,7 @@ function owlStep(grid, rng, o, tick, env) {
       const far = (o.lean ?? 0) >= 1 ? 80 : 40;                          // que es donde andan los ratones (con hambre de días, más lejos)
       for (let k = 0; k < 24; k++) {
         const x = o.x + (rng() - 0.5) * far, y = o.y + (rng() - 0.5) * far, i = tileI(grid, x, y);
-        if (i < 0 || !grid.tree[i] || !inTerritory(grid, o, x, y)) continue;
+        if (i < 0 || !owlTree(grid, i) || !inTerritory(grid, o, x, y)) continue;
         let open = 0;
         for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const j = tileI(grid, x + dx, y + dy); if (j >= 0 && !grid.tree[j] && (grid.grass[j] ?? 0) > 0.3) open++; }
         const sc = open + rng() * 4;
@@ -1518,7 +1518,7 @@ function perchToward(grid, rng, o, x, y, d) {
   let best = -1, bd = Math.min(6, d - 4);
   for (let k = 0; k < 24; k++) {
     const tx = x + (rng() - 0.5) * 12, ty = y + (rng() - 0.5) * 12, i = tileI(grid, tx, ty);
-    if (i < 0 || !grid.tree[i] || !inTerritory(grid, o, tx, ty)) continue;
+    if (i < 0 || !owlTree(grid, i) || !inTerritory(grid, o, tx, ty)) continue;
     const r = Math.hypot((i % grid.w) + 0.5 - x, ((i / grid.w) | 0) + 0.5 - y);
     if (r < bd) { bd = r; best = i; }
   }
@@ -1529,7 +1529,7 @@ function perchToward(grid, rng, o, x, y, d) {
 function flyNear(grid, rng, o, x, y) {
   for (let k = 0; k < 30; k++) {
     const r = k < 15 ? 8 : 18, tx = x + (rng() - 0.5) * r, ty = y + (rng() - 0.5) * r, i = tileI(grid, tx, ty);
-    if (i >= 0 && grid.tree[i] && inTerritory(grid, o, tx, ty)) { [o.tx, o.ty, o.tz] = perchOf(grid, i); o.s = 'fly'; return true; }
+    if (i >= 0 && owlTree(grid, i) && inTerritory(grid, o, tx, ty)) { [o.tx, o.ty, o.tz] = perchOf(grid, i); o.s = 'fly'; return true; }
   }
   return false;
 }

@@ -6,10 +6,10 @@ import { treeAt } from './trees.js';
 import { treeJitter } from './insects.js';
 import { hash } from '../core/rng.js';
 
-const BARE_STEM = new Set(['banana', 'palm', 'date', 'saguaro', 'fern']);
+const BARE_STEM = new Set(['banana', 'palm', 'date', 'saguaro', 'fern', 'bush']);   // 'bush': la mata alta de la pradera, que no tiene tronco
 const kindAt = (grid, i) => (grid.tree[i] ? treeAt(grid, i)?.[0] : null);
 export const branchy = (grid, i) => { const k = kindAt(grid, i); return !!k && !BARE_STEM.has(k); };
-export const strong = (grid, i) => branchy(grid, i) && kindAt(grid, i) !== 'bush' && !grid.fire?.[i];   // aguanta a uno pesado
+export const strong = (grid, i) => branchy(grid, i) && !grid.fire?.[i];   // aguanta a uno pesado
 // A cuánto del centro del tronco se acomoda, en casillas: el del baobab es tan ancho que más cerca quedaría pegado a él.
 export const reachOf = (grid, i, near) => (kindAt(grid, i) === 'baobab' ? near + 0.5 : near);
 // La rama de la boa: [x, y, altura], entre las hojas de abajo de la copa.

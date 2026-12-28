@@ -8,10 +8,10 @@
 // Cada uno es un individuo: su carácter, su memoria (dónde comió, dónde lo asustaron) y lo que decide (ai/critter-brain.js).
 import { hatch } from './hatching.js';
 import { rateAt, dislike, outOfPlace, nearestHome } from './habitat.js';
-import { SNAKES } from '../data/snake-kinds.js?v=578';
+import { SNAKES } from '../data/snake-kinds.js?v=579';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=578';
+import { PD, YEAR } from '../core/calendar.js?v=579';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';
@@ -40,7 +40,7 @@ const KINDS = {
 };
 const HARD = new Set(['walnut', 'coconut', 'baobab']);
 const FULL = 0.97, BITE = 0.2;
-const NO_PERCH = new Set(['saguaro', 'fern']), NO_HOLE = new Set(['saguaro', 'fern', 'banana', 'palm', 'date', 'mesquite']);
+const NO_PERCH = new Set(['saguaro', 'fern', 'bush']), NO_HOLE = new Set(['saguaro', 'fern', 'banana', 'palm', 'date', 'mesquite']);
 const kindAt = (grid, i) => treeAt(grid, i)?.[0];
 const canPerch = (grid, i) => !!grid.tree[i] && !grid.fire?.[i] && i >= grid.w * 3 && !NO_PERCH.has(kindAt(grid, i));
 
@@ -54,10 +54,11 @@ export const covered = (grid, i) => { let n = 0; for (const dy of [1, 2]) for (c
 function holeTree(grid, rng, x, y, r) {                                  // un árbol grande, sin otro nido: mejor una ceiba
   const taken = new Set((grid.critters ?? []).filter(c => !c.gone && c.home >= 0 && c.home != null).map(c => c.home));
   let best = -1, bs = -1e9;
-  for (let k = 0; k < 160; k++) {
+  for (let k = 0; k < 240; k++) {
+    if (k === 160 && (best < 0 || covered(grid, best) >= 1)) r *= 2;                   // todos los de cerca tienen otra copa adelante: mira más lejos
     const tx = Math.floor(x + (rng() - 0.5) * 2 * r), ty = Math.floor(y + (rng() - 0.5) * 2 * r), i = ty * grid.w + tx;
     if (!grid.inside(tx, ty) || !canPerch(grid, i) || NO_HOLE.has(kindAt(grid, i)) || taken.has(i)) continue;
-    const s = (kindAt(grid, i) === 'ceiba' ? 2 : 0) - covered(grid, i) * 2 +   // con otro árbol adelante no se vería el hueco
+    const hid = covered(grid, i), s = (kindAt(grid, i) === 'ceiba' ? 2 : 0) - hid * 2 - (hid >= 1 ? 6 : 0) +   // con otro árbol adelante no se vería el hueco
       (grid.map.bio[i] === B.jungle ? 1 : 0) - 6 * dislike(grid, 'parrot', x, y, tx, ty) - (rateAt(grid, 'parrot', tx, ty) === 'bad' ? 50 : 0) - Math.hypot(tx - x, ty - y) / r + rng() * 0.3;
     if (s > bs) { bs = s; best = i; }
   }
@@ -338,6 +339,9 @@ export function jungleBirdDay(grid, rng, list, tick, env, cs) {
       if (f) { a.mate = f; f.mate = a; if (f.home < 0) f.home = a.home; a.home = f.home; }
     }
     for (const f of grown) if (f.sex === 'F' && f.mate && (f.home < 0 || !grid.tree[f.home])) { f.home = f.mate.home = holeTree(grid, rng, f.x, f.y, 9); }
+    for (const f of grown) if (f.sex === 'F' && f.mate && f.home >= 0 && !f.eggs && covered(grid, f.home) >= 1 && !all.some(c => c.nest && c.home === f.home)) {   // creció un árbol justo adelante de su hueco: buscan otro que esté despejado
+      const h = holeTree(grid, rng, f.x, f.y, 9); if (h >= 0 && covered(grid, h) < 1) f.home = f.mate.home = h;
+    }
     if (env.phase === 0 && env.sd >= PD[1] && env.sd <= PD[3]) for (const f of grown) {
       if (f.sex !== 'F' || !f.mate || f.eggs || f.bredYear === env.year || f.home < 0 || (f.vf ?? 0) < 0.45 || breedBlockC(f) || tick - (f.born ?? 0) < YEAR * 1.5) continue;
       f.bredYear = env.year;

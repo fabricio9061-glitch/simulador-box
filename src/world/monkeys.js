@@ -6,13 +6,13 @@
 // por año, que viaja colgada del lomo de la madre hasta el año siguiente. Si hay poca comida,
 // los flacos pasan hambre. Si la tropa crece mucho, algunos jóvenes se van a formar otra en otro bosque.
 import { rateAt, outOfPlace, goalOf, goingHome } from './habitat.js';
-import { SNAKES } from '../data/snake-kinds.js?v=578';
+import { SNAKES } from '../data/snake-kinds.js?v=579';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { plantOf, eatFallen, fallenNear } from './harvest.js';
 import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=578';
+import { PD, YEAR } from '../core/calendar.js?v=579';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
@@ -118,7 +118,7 @@ function say(grid, key, tick, wait, x, y, text, color = '#f2e0b8') {
   cs.said[key] = tick + wait;
   floatText(x, y, text, color);
 }
-const SPINY = new Set(['palm', 'saguaro', 'date', 'fern']);
+const SPINY = new Set(['palm', 'saguaro', 'date', 'fern', 'bush']);
 export const monkeyTree = (grid, i) => !!grid.tree[i] && !grid.fire?.[i] && !SPINY.has(treeAt(grid, i)?.[0]);
 // Un árbol cerca de (x, y) (radio r), o -1.
 export function treeNear(grid, rng, x, y, r) {
