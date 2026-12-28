@@ -15,6 +15,7 @@ import { die, mindOfC } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
 import { mobStep } from '../ai/critter-ethology.js';
 import { B, isWood } from './biomes.js';
+import { solidAt } from './drawn-room.js';
 // El nido de barro necesita una pared: el alero de una casa o la cara de un peñasco (en un árbol no se sostiene).
 const rockNest = (x, y) => ({ x: x + 0.5, y: y + 0.7, z: ROCK_Z, on: 'rock' });
 const ROCK_Z = 0.9;
@@ -37,8 +38,10 @@ const nestOf = (grid, o) => swNests(grid)[o.nest];
 const seat = (n, o) => o.young && o.inNest ? [n.x + ((o.ph * 10 | 0) % 3 - 1) * 0.09, n.y, n.z - 0.03] : [n.x + (o.sex === 'F' ? -0.2 : 0.2), n.y, n.z + 0.24];
 
 // Lugares para un nido: aleros de las casas, rocas de la sierra o árboles grandes, lejos de otros nidos.
-function nestSpot(grid, w, rng) {
-  const nests = swNests(grid), free = (x, y) => !nests.some(n => Math.hypot(n.x - x, n.y - y) < 0.9);
+// at: cerca de quién (la que se independiza no cruza la isla). Dos copas en aleros o árboles, a una casilla; dos peñascos, a dos y media, que cada uno trae su roca.
+function nestSpot(grid, w, rng, at = null) {
+  const nests = swNests(grid), free = (x, y, r = 1.1) => !nests.some(n => !n.gone && Math.hypot(n.x - x, n.y - y) < (n.on === 'rock' && r > 2 ? 2.5 : Math.min(r, 1.1)));
+  const holed = new Set((grid.critters ?? []).filter(c => !c.gone && c.home >= 0 && c.home != null).map(c => c.home));   // el árbol donde ya anida otra ave
   const spots = [];
   if (w) for (const e of w.query('Position', 'Structure')) {
     const st = w.get(e, 'Structure');
@@ -46,15 +49,16 @@ function nestSpot(grid, w, rng) {
     const p = w.get(e, 'Position');
     for (const side of [-1, 1]) spots.push({ x: p.x + side * 1.15, y: p.y + 0.9, z: 1.45, on: 'eave' });   // bajo el alero, a los costados
   }
-  const ok = spots.filter(s => free(s.x, s.y));
+  const ok = spots.filter(s => free(s.x, s.y) && (!at || Math.hypot(s.x - at.x, s.y - at.y) < 40));
   if (ok.length) return ok[Math.floor(rng() * ok.length)];
   for (let k = 0; k < 300; k++) {                                       // sin casas: una roca de la sierra o un árbol grande
-    const x = Math.floor(rng() * grid.w), y = Math.floor(rng() * grid.h), i = y * grid.w + x, bio = grid.map.bio[i];
+    const R = 10 + k * 0.12, x = Math.floor(at ? at.x + (rng() - 0.5) * 2 * R : rng() * grid.w), y = Math.floor(at ? at.y + (rng() - 0.5) * 2 * R : rng() * grid.h), i = y * grid.w + x;
+    if (!grid.inside(x, y)) continue; const bio = grid.map.bio[i];
     if (volcanic(grid, x, y) || (bio === B.frost && k < 280)) continue;   // en la nieve no hay bichos que cazar
-    if (grid.tree[i] && rng() < 0.5 && free(x + 0.5, y + 0.55)) return treeNest(x, y);
+    if (grid.tree[i] && !holed.has(i) && !grid.tree[i + grid.w] && rng() < 0.5 && free(x + 0.5, y + 0.55)) return treeNest(x, y);
     if ((bio === B.mountain || bio === B.hills) && !grid.tree[i]) {
       const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const b = grid.inside(x + dx, y + dy) ? grid.map.bio[(y + dy) * grid.w + x + dx] : B.deep; return b === B.savanna || b === B.meadow || isWood(b); });
-      if ((near || k > 200) && !grid.ore?.[y * grid.w + x] && !grid.ore?.[y * grid.w + x + 1] && !grid.ore?.[y * grid.w + x - 1] && free(x + 0.5, y + 0.7)) return rockNest(x, y);
+      if ((near || k > 200) && !grid.ore?.[y * grid.w + x] && !grid.ore?.[y * grid.w + x + 1] && !grid.ore?.[y * grid.w + x - 1] && ![-1, 0, 1].some(d => solidAt(grid, i + d) || grid.herb?.[i + d]) && free(x + 0.5, y + 0.7, 2.5)) return rockNest(x, y);
     }
   }
   return null;
@@ -112,6 +116,29 @@ function braves(o, hungryKid) {
   return out ? soak < 1 && ((o.vf ?? 1) < 0.85 || !!o.bug) : soak < 0.15 && (o.vf ?? 1) < limit;
 }
 
+// En cada nido vive una sola pareja. De verdad la que crece no se queda con los padres: al hacerse grande se va. El macho busca un lugar y
+// empieza su copa; la hembra elige a un macho solo, mejor si no nació en el mismo nido. Si no hay nadie, la hembra empieza la suya y espera.
+function ownNest(grid, w, rng, birds) {
+  const nests = swNests(grid), seats = new Map();
+  for (const b of birds) if (!b.young && b.s !== 'leave' && b.s !== 'come') { const k = b.nest * 2 + (b.sex === 'F' ? 1 : 0), o = seats.get(k); if (!o || (b.born ?? 0) < (o.born ?? 0)) seats.set(k, b); }   // la más vieja se queda
+  const has = (j, sex) => seats.get(j * 2 + (sex === 'F' ? 1 : 0));
+  const go = (b, j) => { if (has(b.nest, b.sex) === b) seats.delete(b.nest * 2 + (b.sex === 'F' ? 1 : 0)); b.from ??= b.nest; b.nest = j; seats.set(j * 2 + (b.sex === 'F' ? 1 : 0), b); if (b.s === 'roost') b.s = 'home'; };
+  for (const b of birds) {
+    if (b.young || b.s === 'leave' || b.s === 'come' || b.bug) continue;
+    const extra = has(b.nest, b.sex) !== b, other = b.sex === 'F' ? 'M' : 'F';
+    if (!extra && (has(b.nest, other) || nests[b.nest]?.eggs || birds.some(c => c.young && c.nest === b.nest))) continue;   // ya tiene pareja, o cría que cuidar
+    let best = -1, bd = extra ? 60 : 45;
+    for (let j = 0; j < nests.length; j++) {                              // uno solo del otro sexo, sin ser del mismo nido
+      const m = has(j, other); if (nests[j].gone || j === b.nest || !m || has(j, b.sex) || (m.from ?? m.nest) === (b.from ?? b.nest)) continue;
+      const d = Math.hypot(nests[j].x - b.x, nests[j].y - b.y); if (d < bd) { bd = d; best = j; }
+    }
+    if (best >= 0 && (extra || b.sex === 'F')) { go(b, best); continue; }   // de dos solos, se muda ella
+    if (!extra) continue;
+    let k = nests.findIndex((n, j) => !n.gone && !has(j, 'M') && !has(j, 'F') && Math.hypot(n.x - b.x, n.y - b.y) < 40);   // una copa vieja, vacía: la arregla
+    if (k < 0) { const n = nestSpot(grid, w, rng, nests[b.nest]); if (!n) continue; nests.push({ ...n, built: false }); k = nests.length - 1; }
+    go(b, k);
+  }
+}
 // Cada 50 ticks: duermen en el nido y crían una vez por año.
 export function keepSwallows(grid, w, rng, list, env, cs) {
   const { phase, sd, hour, tick } = env, birds = list.filter(c => c.k === 'swallow' && !c.gone && !c.away);
@@ -158,16 +185,22 @@ export function keepSwallows(grid, w, rng, list, env, cs) {
     if (chicks) news ??= `Nacieron ${chicks} pichones de golondrina en un nido de barro: asoman el pico pidiendo comida`;
   }
   for (const b of birds) if (b.young && !b.inNest && tick - (b.born ?? 0) > 3 * TICKS_PER_DAY) b.young = false;   // los del año ya son grandes
+  if (light) ownNest(grid, w, rng, birds);
   // huevos: una vez por año, si los padres comieron bien
+  // Con una pareja por nido hay más nidos: si ya son muchas para los bichos que vuelan, las que faltan no ponen ese año (de verdad ponen menos con pocos insectos).
+  let room = Infinity;
   if (phase === 1 && sd <= PD[2] && hour >= 10) for (let j = 0; j < nests.length; j++) {
     const n = nests[j];
     if (n.gone || n.bredYear === env.year) continue;
+    if (room === Infinity) room = Math.max(6, (grid.bugs ?? []).reduce((s, b) => s + (!b.gone && (b.k === 'fly' || b.k === 'butterfly')), 0) / 4) - birds.length - nests.reduce((s, q) => s + (q.gone ? 0 : q.eggs ?? 0), 0);
+    if (room < 1) break;
     const pa = birds.filter(b => b.nest === j && !b.young && b.s !== 'leave');
     if (!pa.some(b => b.sex === 'M') || !pa.some(b => b.sex === 'F')) continue;
     const food = pa.reduce((s, b) => s + (b.vf ?? 0.6), 0) / pa.length;
     if (food < 0.35 || pa.some(b => b.sex === 'F' && breedBlockC(b))) continue;                                          // con hambre esperan a comer mejor
     n.bredYear = env.year;
-    const chicks = clamp(2 + Math.floor(rng() * 3) - (food < 0.55 ? 1 : 0), 1, 4);
+    const chicks = Math.min(Math.floor(room), clamp(2 + Math.floor(rng() * 3) - (food < 0.55 ? 1 : 0), 1, 4));
+    room -= chicks;
     n.eggs = chicks; n.laid = tick;
     news ??= `Una golondrina puso ${chicks === 1 ? 'un huevo' : `${chicks} huevos`} en su nido de barro`;
   }

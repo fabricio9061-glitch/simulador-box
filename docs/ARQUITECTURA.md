@@ -630,6 +630,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - Quien lleva mucho rato pegado a algo lo cruza (`sol.ghost`): es la salida de emergencia para que nadie quede trabado. Si una especie la usa seguido, su destino está cayendo adentro de un objeto: corregí el destino.
 - Un objeto nuevo que ocupe lugar necesita su huella en `tileShape` (una casilla) o `bigShapes` (varias). Si cambia el dibujo de algo, revisá que la huella siga a su pie.
 - Entre dos cuerpos: `world/bodies-apart.js` (`keepApart`), justo después de `movementSystem`. Empuja menos que un paso, nunca saca a un quieto de su casilla y saltea a los que se nombran en su `job`. Una especie nueva necesita su medio largo en `LONG` (o `SMALL`): lo usa también el dibujo.
+- Entre criaturas chicas, tiburones y peces: `smallApart`, en el mismo archivo, después de que cada una dio su paso. Solo se corre la que avanza, y siempre menos de lo que avanzó. Un estado nuevo que se hace pegado a otro (cortejar, mamar, montar) va en `CLOSE`; uno en que el cuerpo no se ve, en `HIDDEN`. Para contar: `herramientas/encimado/cuerpos.js`.
 - De cerca, piedras y criaturas de tierra se dibujan dentro de `drawEntities`, ordenadas por los pies con todo lo demás.
 
 ### Los poderes (v310)

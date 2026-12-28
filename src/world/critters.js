@@ -40,6 +40,7 @@ import { broodStep } from './brood.js';
 import { hushCritters } from './lifeless.js?v=573';
 import { newCritterState, countTrees, initCritters, lifeDay, batDay, batsOf, feedYoung, hungriestChick, newFrog, newShark, freeHome, raptor, frogRoom } from './critter-life.js';
 import { walker, critterSolid } from './solid.js';
+import { smallApart } from './bodies-apart.js';
 import { vultureStep, cliffHome, cliffPerch, VULTURE_DOING } from './vultures.js';
 import { tortoiseStep, tortoiseDay, tortoiseNests, tortoiseReact, tortoiseInfo, initTortoises, releaseTortoise, rocky, hide as intoShell } from './tortoises.js';
 import { heronStep, heronDay, initHerons, releaseHeron, HERON_DOING } from './herons.js';
@@ -348,6 +349,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
     else if (c.k === 'ring' && ++c.t >= c.life) c.gone = true;
   }
   for (let k = 0; k < from.length; k += 3) critterSolid(grid, w, from[k], from[k + 1], from[k + 2], tick);   // rodea árboles, piedras y casas (solid.js)
+  smallApart(grid, list);                                              // y entre ellas, los peces también (bodies-apart.js)
   yield;
   orcaTick(w, grid, rng, list, tick, env);
   seaTick(grid, rng, list, tick, env); news = env._news ?? news;        // plancton, krill y ballenas (whales.js)
@@ -827,7 +829,9 @@ function flockStep(grid, rng, f) {
   const lead = live[0], dx = f.tx - lead.x, dy = f.ty - lead.y, dist = Math.hypot(dx, dy) || 1, hx = dx / dist, hy = dy / dist;
   function cruise(grid, o, tx, ty, v) {
   const x = o.x, y = o.y, done = logTo(o, tx, ty, v, (o.young ? 0.5 : 1) * (v >= 0.05 ? 0.5 : 1.3), (x, y) => seaWet(grid, x, y));
-  if (!seaWet(grid, o.x, o.y) && seaWet(grid, x, y)) { o.x = x; o.y = y; o.t = 0; }   // la costa: no la pisa, busca otro rumbo
+  // la costa: no la pisa, busca otro rumbo. De paseo cuenta el cuerpo entero; cazando sí mete el hocico en lo bajito.
+  const afloat = (x, y) => seaWet(grid, x, y) && (v >= 0.045 || [-1, 1].every(s => seaWet(grid, x + (o.hx ?? 0) * s * (o.young ? 0.4 : 0.75), y + (o.hy ?? 0) * s * (o.young ? 0.4 : 0.75))));
+  if (!afloat(o.x, o.y) && afloat(x, y)) { o.x = x; o.y = y; o.t = 0; o.sv = 0; }
   return done;
 }
   lead.x += hx * 0.15; lead.y += hy * 0.15; lead.z += (cruise - lead.z) * 0.04;
