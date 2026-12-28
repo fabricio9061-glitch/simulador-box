@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v547 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v548 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -12,6 +12,11 @@
 
 - **Comercio por tierra y por mar entre pueblos y reinos.** Rama `claude/project-thread-g4wyh1`. Andan los viajes a pie y el bote de cuero; falta ver el barco de carga de punta a punta, medir 16 días y publicar. Toca los mismos archivos que el pueblo del hielo (`ice-folk.js`, `housing.js`), que ya está en `main`: traelo antes de publicar.
 - **La peste y la gran ola.** La peste está publicada (v529). La gran ola está aprobada y sin empezar: no hay código en ninguna rama, y el plan está más abajo, en este archivo.
+
+**Nacimientos que se ven** (28 dic: "Los nacimientos de todos los animales parecen un simple spawn no me gusta", "Todas las criaturas mas bien"). Las que nacen vivas y la gente: publicado (v548). Falta, una versión por parte:
+
+- **Los que salen del huevo:** gallina, pato, pingüino, garza, loro, tucán, búho, águila, buitre, golondrina, tortugas, cocodrilo, camaleón y las serpientes que ponen huevos. El huevo se raja, el pichón sale mojado y rendido, se seca, y los padres lo tapan o lo llevan.
+- **Los más chicos:** peces, renacuajos, pulpos, erizos de mar, almejas, corales, krill, cangrejos, insectos, arañas, gusanos y lombrices.
 
 **Falta que el dueño conteste o mida:**
 
@@ -35,6 +40,7 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
+- **Los partos que se ven (v548), lo que no se probó:** un celular de verdad y una compu con placa. Medido 16 días sin aldeanos en 2026, 11 y 777, una corrida por isla: sin errores, ninguna especie grande se perdió y quedaron parecidas a antes (la 2026 se midió también con la versión anterior). En la 777 murió de hambre una elefanta adulta que no estaba preñada: falta ver por qué. Se filmaron de cerca los partos de vaca, elefanta, leona, cerda, gorila, oveja, loba, perra, una reina, mona, osa hormiguera, ballena, orca, tiburón, foca, nutria marina, perezosa, eriza y osa polar. Del murciélago, el topo y el escorpión no se ve nada: nacen adentro de su cueva o su nido.
 - **Seguir la pelea cuando huyen (v546), lo que no se probó:** un celular de verdad, y las criaturas chicas (cangrejos, erizos) persiguiendo. 10 hombres contra un gorila, 13 veces a x1: de 3 minutos y medio a 6, siempre hasta el último. Con 20 espadachines contra 20 arqueros, 80 peleas sin que ninguna quedara trabada. Aparte: `revisar.mjs` avisó «planta encimada» en (52,69) de la 777 a las pocas horas; no se tocaron plantas. Falta que el dueño diga si le parece larga.
 - **Revivir (v544), lo que no se probó:** un celular de verdad, y a un rey con otro ya coronado durante muchos días. Se probó en 2026, 11 y 777 matando y reviviendo a uno de cada especie (todos siguen su vida), a quien mandaba desde su tumba y después de guardar y abrir. Los insectos, el que se tragaron entero y el tiburón no dejan cuerpo, así que no se los puede traer.
 - **Partidas de antes (v540), lo que no se probó:** un celular de verdad, el programa de Windows y una partida de muchos años con un pueblo grande. Se guardó con la v488 (semilla 2026), la v534 (777) y la v536 (11), con 14 personas en dos reinos y dos días jugados, y se abrió desde «Mis mundos»: misma gente, casas y animales (a la v488 le llegan los gorilas, a propósito), siguió medio día, se guardó y se volvió a abrir.

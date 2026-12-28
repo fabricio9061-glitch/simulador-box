@@ -7,9 +7,10 @@
 import { tagAlong } from '../ai/tag-along.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mothering, pupStep, cradle, expect, nurseryText } from './nursery.js';
-import { PD, YEAR } from '../core/calendar.js?v=547';
+import { PD, YEAR } from '../core/calendar.js?v=548';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
+import { onBirth, labor } from './critter-birth.js';
 import { mouthTo, meatAt } from './bite.js';
 import { die, attacked, mindOfC } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
@@ -159,10 +160,8 @@ function cubStep(w, grid, rng, o, m, tick) {
 }
 export function polarScare(grid, rng, o, from, tick) { attacked(o, from.x, from.y, tick, from.k ?? null); if (!o.mom) quit(o); }
 
-function bear(grid, rng, f, tick) {
-  const n = rng() < 0.55 ? 2 : 1;
-  for (let k = 0; k < n; k++) { const { x, y, ...at } = cradle(f, k); grid.critters.push(newPolar(rng() < 0.5 ? 'M' : 'F', x, y, rng, { young: true, mom: f, born: tick, vf: 0.8, sz: 0.35, side: k ? 1 : -1, s: 'rest', ...at })); }
-}
+const bear = (grid, rng, f, tick) => labor(f, tick, rng() < 0.55 ? 2 : 1);
+onBirth('polar', (grid, rng, f, tick, k) => { const { x, y, ...at } = cradle(f, k), c = newPolar(rng() < 0.5 ? 'M' : 'F', x, y, rng, { young: true, mom: f, born: tick, vf: 0.8, sz: 0.35, side: k ? 1 : -1, s: 'rest', ...at }); grid.critters.push(c); return c; });
 
 // ---- una vez por día ----
 export function polarDay(grid, rng, list, tick, env, cs) {

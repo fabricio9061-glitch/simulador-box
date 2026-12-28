@@ -27,9 +27,10 @@ await pg.evaluate(async({scene,zoom})=>{
  if(scene.clear)for(let y=0;y<g.h;y++)for(let x=0;x<g.w;x++)if(Math.hypot(x-c[0],(y-c[1])*1.5)<scene.clear){const i=y*g.w+x;g.tree[i]=0;if(g.berries)g.berries[i]=0;}
  const rng=(()=>{let q=scene.seed??7;return()=>(q=(q*16807)%2147483647)/2147483647})();rng.gauss=(m=0,s=1)=>m+s*(rng()+rng()+rng()+rng()-2); if(scene.rand!==false)Math.random=(()=>{let q=99;return()=>(q=(q*16807)%2147483647)/2147483647})();
  const E=[];for(const a of scene.who){const e=spawnAnimal(w,rng,a.id,Math.floor(c[0]+a.x),Math.floor(c[1]+a.y),{sex:a.sex,ageFrac:a.age??.35});const b=w.get(e,'Brain');b.eth??={};if(a.pride!==undefined)b.eth.pride=a.pride;if(a.roam)b.eth.roam=1;const n=w.get(e,'Needs');n.hunger=a.hunger??.9;n.thirst=1;n.energy=1;if(a.bold!=null)w.get(e,'Genes').mind.bold=a.bold;if(a.nervous!=null)w.get(e,'Genes').mind.nervous=a.nervous;w.get(e,'Position').face=a.x<0?1:-1;E.push(e);}
- window.E=E;window.lab=scene.label;window.C=c;const cam=S.cam;cam.z=zoom;window.aim=()=>{let x=0,y=0,n=0;for(const e of (scene.follow??[0,1]).map(k=>E[k]))if(w.has(e,'Position')){const p=w.get(e,'Position');x+=p.x;y+=p.y;n++;}if(!n)return;x/=n;y/=n;window.ax=(window.ax??x)+(x-(window.ax??x))*.15;window.ay=(window.ay??y)+(y-(window.ay??y))*.15;cam.x=380-ax*6*cam.z;cam.y=260-ay*6*cam.z;};aim();
+ window.E=E;window.lab=scene.label;window.kids=!!scene.preg;window.C=c;const cam=S.cam;cam.z=zoom;window.aim=()=>{let x=0,y=0,n=0;for(const e of (scene.follow??[0,1]).map(k=>E[k]))if(w.has(e,'Position')){const p=w.get(e,'Position');x+=p.x;y+=p.y;n++;}if(!n)return;x/=n;y/=n;window.ax=(window.ax??x)+(x-(window.ax??x))*.15;window.ay=(window.ay??y)+(y-(window.ay??y))*.15;cam.x=380-ax*6*cam.z;cam.y=260-ay*6*cam.z;};aim();
  for(const [k,m] of scene.mother??[])w.get(E[k],'Family').mother=E[m];for(const k of scene.dead??[]){const h=w.get(E[k],'Health');h.hp=0;h.cause='oso';}
  for(const [k,o] of Object.entries(scene.brain??{})){for(const n in o)if(o[n]?.foe!=null){o[n].foe=E[o[n].foe];if(o[n].until!=null)o[n].until+=S.clock.tick;}Object.assign(w.get(E[k],'Brain'),o);}   // scene.brain: lo que ya tiene en la cabeza (foe: el número de quien está en la escena)
+ if(scene.preg){const R=await import('/src/systems/reproduction.js');for(const [m,d,n] of scene.preg){R.conceive(w,E[m],E[d],S.clock.tick);w.get(E[m],'Pregnancy').dueAt=S.clock.tick+n;}}   // [[madre, padre, en cuántos pasos pare]]
  for(const [a,b] of scene.ire??[])w.get(E[a],'Brain').ire={foe:E[b],v:1,fear:.1,why:'rival',kid:null,care:0,at:S.clock.tick,hurt:0,told:200};   // scene.ire: [[enojado, con quién]], dos machos que se cruzan
  if(scene.not)for(const e of E){const o=w.get(e,'Brain').cooldown??={};for(const n of scene.not)o[n]=1e12;}
  for(const [a,b] of scene.hunt??[]){const o=w.get(E[a],'Brain');o.packHunt={t:E[b],by:E[a],until:S.clock.tick+900};o.cooldown={PawFish:1e12,RaidHive:1e12};}if(scene.hunt)g.berries.fill(0);
@@ -38,12 +39,13 @@ await pg.evaluate(async({scene,zoom})=>{
   for(const e of [...w.query('Species','Position')]){const p=w.get(e,'Position');if(!E.includes(e)&&Math.hypot(p.x-o.x,p.y-o.y)<25)w.destroy?.(e)??w.remove?.(e);}
   o.owner=E[1];w.get(E[1],'Brain').osera=o.id;E.slice(0,2).forEach((e,i)=>{const p=w.get(e,'Position');p.x=o.x+.5+(i?1:-1);p.y=o.y+1.45;w.get(e,'Brain').duel={foe:E[1-i],den:o.id,lead:!i,side:i?1:-1,until:S.clock.tick+1500,...(i?{}:{stage:'face',t:scene.talk??60,value:.9})};});window.ax=window.ay=undefined;}   // dos osos en la boca de una cueva: el segundo es el dueño
 
+ // scene.preg: partos (world/birth.js); las crías se suman solas a lo que imprime
  // scene.phase: el cuarto del año (2: el celo) · scene.hunt: [[cazador, presa]] · scene.skip: cuántos cuadros pasan sin dibujar al principio
  document.querySelectorAll('body > *:not(#stage)').forEach(e=>{});S.clock.speed=1;
 },{scene:{v,...JSON.parse(await readFile(scene,'utf8'))},zoom});
 fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(out,{recursive:true});let last='';const skip=JSON.parse(await readFile(scene,'utf8')).skip??0;
 for(let i=0;i<frames;i++){
- const r=await pg.evaluate(({i,shot,mute})=>{const S=__sb,w=S.world;__fake+=1000/30;const n=S.clock.advance(1000/30);if(n)S.simulate(n);aim();if(!mute)S.draw();
+ const r=await pg.evaluate(({i,shot,mute})=>{const S=__sb,w=S.world;__fake+=1000/30;const n=S.clock.advance(1000/30);if(n)S.simulate(n);if(window.kids&&i%15===0)for(const o of w.query('Family','Brain'))if(E.includes(w.get(o,'Family').mother)&&!E.includes(o))E.push(o);aim();if(!mute)S.draw();
   const t=E.map(e=>{if(!w.has(e,'Brain'))return w.has(e,'Carcass')?'carc':'-';const b=w.get(e,'Brain'),j=b.job,p=w.get(e,'Position');const I=window.lab&&b.ire;return `${I?`[enojo ${I.v.toFixed(1)} miedo ${I.fear.toFixed(1)} ${I.why}] `:''}${j?.type}${window.lab?"("+(j?.label??"")+")":""}:${j?.stage??''}:${j?.move??''}${w.get(e,'Mover').path.length?'>':''}${w.has(e,'Carcass')?'X':''} hp${w.get(e,'Health')?.hp?.toFixed(0)}`}).join(' | ');
   if(!shot)return{t};const cv=document.createElement('canvas');cv.width=760;cv.height=480;const k=cv.getContext('2d');for(const q of document.querySelectorAll('canvas'))if(q.offsetWidth>600&&q.offsetHeight>400)k.drawImage(q,0,0,760,480);return{t,tick:S.clock.tick,j:cv.toDataURL('image/jpeg',.9)}},{i,shot:i>=skip&&i%every===0,mute:i<skip-60});
  if(r.t!==last){console.log(i,r.t);last=r.t}

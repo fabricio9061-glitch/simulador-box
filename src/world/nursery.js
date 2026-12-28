@@ -1,7 +1,7 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { goTo, seaAt } from './cold-shore.js';
 import { lineDry } from './ground-path.js';
-import { bergAt } from './icebergs.js?v=547';
+import { bergAt } from './icebergs.js?v=548';
 import { fed } from './vitals.js';
 
 // Dónde paren y cómo cuidan a las recién nacidas la osa polar y la jaguar.
@@ -48,7 +48,7 @@ export function mothering(grid, rng, o, tick, v, swim, bear) {
     o.toBear = o.labor = null; o.litter = tick; bear(); return true;
   }
   if (o.litter == null) return false;
-  if (tick - o.litter >= STAY[o.k] * TICKS_PER_DAY || (tick % 60 === 0 && !grid.critters.some(c => c.mom === o && !c.gone))) { o.litter = o.lair = null; o.out = false; return false; }
+  if (tick - o.litter >= STAY[o.k] * TICKS_PER_DAY || (tick % 60 === 0 && !o.lab && !grid.critters.some(c => c.mom === o && !c.gone))) { o.litter = o.lair = null; o.out = false; return false; }
   o.out = (o.vf ?? 1) < (o.out ? 0.8 : HUNGRY[o.k]);                      // con hambre sale, y vuelve cuando comió
   if (o.out || !o.lair) return false;
   if (gap(o, { x: o.lair[0], y: o.lair[1] }) > 0.3) { o.s = 'walk'; if (walkTo(grid, o, o.lair, v * 1.3, swim) === 'lost') o.t = 0; return true; }
@@ -63,6 +63,6 @@ export function pupStep(grid, o, m, tick) {
   return true;
 }
 // El lugar de cada una, contra la panza de la madre.
-export const cradle = (o, k) => ({ x: o.x + (k ? 0.42 : -0.38), y: o.y + 0.2, lair: [...o.lair] });
+export const cradle = (o, k) => ({ x: o.x + (k ? 0.42 : -0.38), y: o.y + 0.2, lair: [...(o.lair ?? [o.x, o.y])] });
 export const nurseryText = (c, tick) => (c.toBear != null ? (c.labor != null ? 'echada: está por parir' : c.lair ? 'buscando un lugar tranquilo para parir' : null)
   : c.litter != null ? (c.out ? 'salió a cazar: sus recién nacidos la esperan escondidos' : c.s === 'rest' ? 'echada con sus recién nacidos: no los deja solos' : 'volviendo con sus recién nacidos') : tiny(c, tick) ? 'recién nacido: todavía no camina, duerme y mama' : null);

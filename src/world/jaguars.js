@@ -17,10 +17,11 @@ import { ONLY_YOUNG } from '../data/prey-age.js';
 import { lifeStage } from '../entities/spawn.js';
 import { preyIn } from '../data/foodweb.js';
 import { taste, ate, mealFrac } from '../ai/diet.js';
-import { PD, YEAR } from '../core/calendar.js?v=547';
+import { PD, YEAR } from '../core/calendar.js?v=548';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
+import { onBirth, labor } from './critter-birth.js';
 import { B, isWood } from './biomes.js';
 import { clamp, waterBeside } from './critters.js';
 import { catTree, treeUnder, startClimb, startDown, climbStep, climbing, letGo, LIMB_Z } from './cat-climb.js';
@@ -450,10 +451,8 @@ function rivals(grid, rng, o, tick, env) {
   return false;
 }
 
-function bear(grid, rng, f, tick) {
-  const n = rng() < 0.4 ? 2 : 1;
-  for (let k = 0; k < n; k++) { const { x, y, ...at } = cradle(f, k); grid.critters.push(newJaguar(rng, x, y, { young: true, mom: f, born: tick, vf: 0.8, hx: f.hx, hy: f.hy, s: 'rest', ...at })); }
-}
+const bear = (grid, rng, f, tick) => labor(f, tick, rng() < 0.4 ? 2 : 1);
+onBirth('jaguar', (grid, rng, f, tick, k) => { const { x, y, ...at } = cradle(f, k), c = newJaguar(rng, x, y, { young: true, mom: f, born: tick, vf: 0.8, hx: f.hx, hy: f.hy, s: 'rest', ...at }); grid.critters.push(c); return c; });
 
 // Una vez por día: crías, independencia, vejez.
 export function jaguarDay(w, grid, rng, list, tick, env, cs) {

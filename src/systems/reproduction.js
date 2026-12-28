@@ -4,13 +4,14 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { spawnAnimal, lifeStage } from '../entities/spawn.js';
 import { inherit } from './genetics.js';
 import { breedBlock, stressedMother } from '../ai/vitality.js';
-import { radGenes, lost, sterile } from '../world/mutants.js?v=547';
+import { radGenes, lost, sterile } from '../world/mutants.js?v=548';
 import { teachYoung } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
 import { KIND as WARREN, residents, burrowOf } from '../world/warren.js';
-import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=547';
+import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=548';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, firstBreeder, underVixen } from '../ai/territory.js';
 import { offspring } from '../data/cerdoli.js';
+import { laborTick, birthOf } from '../world/birth.js';
 
 // No hay topes por especie ni cuentas de la isla: ningún animal sabe cuántos hay. Los frena lo que viven ellos: la
 // comida que encuentran (con hambre no entran en celo), el lugar en su madriguera, las marcas de otros en su zona y los
@@ -181,59 +182,71 @@ function bear(w, mom, preg, sp, rng) {
   return radGenes(w.get(mom, 'Species').id, inherit(g, preg.father, sp, rng), g, preg.father, w.get(mom, 'Health'), w.get(preg.fatherId, 'Health'));
 }
 const atSea = (b, late) => b?.canoe != null || !!b?.job?.aboard || (b?.trip != null && late < TICKS_PER_DAY);   // (si no puede volver, nace en la costa de enfrente)
-// Partos: al cumplirse la gestación nacen las crías junto a la madre, con genes de ambos padres.
+// Partos. Las que ponen huevos, al cumplirse la gestación; las demás paren de a una cría, apartadas y con esfuerzo (world/birth.js).
 export function reproductionSystem(ctx, stats) {
-  const { w, rng, grid, tick } = ctx;
+  const { w, rng, tick } = ctx;
   for (const mom of [...w.query('Pregnancy')]) {
     const preg = w.get(mom, 'Pregnancy');
     if (!w.has(mom, 'Health')) { w.remove(mom, 'Pregnancy'); continue; }        // murió preñada
-    if (tick < preg.dueAt) continue;
+    const id = w.get(mom, 'Species').id, sp = SPECIES[id], live = !sp.eggs && !sp.eggLayer;
+    if (tick < preg.dueAt - (live ? birthOf(id).lead : 0)) continue;
     if (w.has(mom, 'Person') && atSea(w.get(mom, 'Brain'), tick - preg.dueAt)) continue;       // en un bote, o del otro lado del mar: aguanta hasta bajar en su casa (el bebé nacía en el agua)
-    const id = w.get(mom, 'Species').id, sp = SPECIES[id], p = w.get(mom, 'Position');
-    const nest = w.get(mom, 'Brain')?.farrow;                               // la chancha y la jabalina paren en su nido: si las agarró lejos, llegan
-    if (nest && Math.hypot(nest.x + 0.5 - p.x, nest.y + 0.5 - p.y) > 2.2) {
-      if (tick < preg.dueAt + 500) continue;
-      nest.x = Math.floor(p.x); nest.y = Math.floor(p.y);                   // no llegó: es acá donde se quedan
+    if (live) {
+      const nest = w.get(mom, 'Brain').farrow, p = w.get(mom, 'Position');    // la chancha y la jabalina paren en su nido: si las agarró lejos, llegan
+      if (nest && !preg.lab?.k && Math.hypot(nest.x + 0.5 - p.x, nest.y + 0.5 - p.y) > 2.2) {
+        if (tick < preg.dueAt + 700) continue;
+        nest.x = Math.floor(p.x); nest.y = Math.floor(p.y);                 // no llegó: es acá donde se quedan
+      }
+      laborTick(ctx, mom, preg, { count: () => litter(w, mom, sp, rng), bear: () => bornOne(ctx, stats, mom, preg), done: () => delivered(w, mom, preg, tick) });
+      continue;
     }
-    let n = sp.litter[0] + Math.floor(rng() * (sp.litter[1] - sp.litter[0] + 1));
-    if (rng() < sp.twinChance) n++;
-    if (id !== 'human') for (let k = n; k > 0; k--) if (lost(w.get(mom, 'Health'), k)) n--;   // madre con radiación: algunas no llegan a nacer
+    let n = litter(w, mom, sp, rng);
     if (sp.eggLayer && w.has(mom, 'Brain')) {                               // la serpiente: ya tiene los huevos; busca dónde esconderlos (ai/snakes.js: LayEggs)
       w.get(mom, 'Brain').toLay = { genes: Array.from({ length: n }, () => bear(w, mom, preg, sp, rng)), father: preg.fatherId ?? null };
       w.remove(mom, 'Pregnancy'); rest(w, mom, tick, 1);
       continue;
     }
-    if (sp.eggs && !w.has(mom, 'Livestock') && w.has(mom, 'Brain')) {      // la gallina silvestre: los huevos están listos; los va a poner en un nido escondido (Brood)
+    if (!w.has(mom, 'Livestock') && w.has(mom, 'Brain')) {                  // la gallina silvestre: los huevos están listos; los va a poner en un nido escondido (Brood)
       if (sp.clutch) n = sp.clutch[0] + Math.floor(rng() * (sp.clutch[1] - sp.clutch[0] + 1));
       w.get(mom, 'Brain').clutch = { genes: Array.from({ length: n }, () => bear(w, mom, preg, sp, rng)), father: preg.fatherId ?? null, at: tick };
       w.remove(mom, 'Pregnancy');
       continue;
     }
-    if (sp.eggs) {                                                           // las aves ponen huevos fecundados en un nido
-      for (let i = 0; i < n; i++) layEgg(w, mom, tick, true, bear(w, mom, preg, sp, rng), preg.fatherId, i);
-      w.remove(mom, 'Pregnancy'); rest(w, mom, tick, sp.gestationDays * sp.restAfterBirth);
-      continue;
-    }
-    for (let i = 0; i < n; i++) {
-      const x = Math.floor(p.x), y = Math.floor(p.y);                       // nace junto a la madre, nunca al otro lado del agua
-      const dadKind = preg.dadKind ?? id, kid = offspring(id, dadKind, w.get(mom, 'Genes'), preg.father), ksp = SPECIES[kid.id];   // de jabalí y cerdo nace un cerdolí
-      const genes = bear(w, mom, preg, ksp, rng);
-      if (kid.blood != null) genes.blood = kid.blood;
-      if (kid.id !== id || kid.id !== dadKind) genes.color = ksp.colors[Math.floor(rng() * ksp.colors.length)];   // el pelaje de lo que es, no el de un solo padre
-      const baby = spawnAnimal(w, rng, kid.id, x, y, { ageFrac: 0, genes, mother: mom });
-      if (id !== 'human') teachYoung(w.get(mom, 'Brain'), w.get(baby, 'Brain'), tick);   // nace sabiendo lo que sabe la madre
-      stressedMother(w, mom, baby);                                         // madre con estrés de días: cría más nerviosa
-      w.get(baby, 'Family').father = preg.fatherId ?? null;
-      if (dadKind !== id) { w.get(baby, 'Family').mix = [id, dadKind]; const E = (grid.eth ??= {}); if (kid.id === 'cerdoli') E.cruza = (E.cruza ?? 0) + 1; }
-      if (w.has(mom, 'Livestock')) w.add(baby, 'Livestock', { milk: 0, led: false });   // nace en el corral
-      const home = w.get(mom, 'Home');
-      if (home) assignHome(w, { huts: [], storage: home.storage, id: home.village ?? 0 }, baby, home.hut);   // vive en la choza de su madre
-      stats.births[kid.id] = (stats.births[kid.id] ?? 0) + 1;
-    }
-    w.get(mom, 'Family').children += n;
-    if (w.has(preg.fatherId, 'Family')) w.get(preg.fatherId, 'Family').children += n;
-    w.get(mom, 'Needs').hunger = Math.max(0, w.get(mom, 'Needs').hunger - 0.2);
-    w.remove(mom, 'Pregnancy');
-    rest(w, mom, tick, sp.gestationDays * sp.restAfterBirth);                                      // descanso tras el parto
+    for (let i = 0; i < n; i++) layEgg(w, mom, tick, true, bear(w, mom, preg, sp, rng), preg.fatherId, i);   // las aves ponen huevos fecundados en un nido
+    w.remove(mom, 'Pregnancy'); rest(w, mom, tick, sp.gestationDays * sp.restAfterBirth);
   }
+}
+// Cuántas vienen.
+function litter(w, mom, sp, rng) {
+  let n = sp.litter[0] + Math.floor(rng() * (sp.litter[1] - sp.litter[0] + 1));
+  if (rng() < sp.twinChance) n++;
+  if (!w.has(mom, 'Person')) for (let k = n; k > 0; k--) if (lost(w.get(mom, 'Health'), k)) n--;   // madre con radiación: algunas no llegan a nacer
+  return n;
+}
+// Nace una, con genes de ambos padres. Dónde queda y cómo sale lo decide world/birth.js.
+function bornOne(ctx, stats, mom, preg) {
+  const { w, rng, grid, tick } = ctx, id = w.get(mom, 'Species').id, p = w.get(mom, 'Position');
+  const dadKind = preg.dadKind ?? id, kid = offspring(id, dadKind, w.get(mom, 'Genes'), preg.father), ksp = SPECIES[kid.id];   // de jabalí y cerdo nace un cerdolí
+  const genes = bear(w, mom, preg, ksp, rng);
+  if (kid.blood != null) genes.blood = kid.blood;
+  if (kid.id !== id || kid.id !== dadKind) genes.color = ksp.colors[Math.floor(rng() * ksp.colors.length)];   // el pelaje de lo que es, no el de un solo padre
+  const baby = spawnAnimal(w, rng, kid.id, Math.floor(p.x), Math.floor(p.y), { ageFrac: 0, genes, mother: mom });
+  if (id !== 'human') teachYoung(w.get(mom, 'Brain'), w.get(baby, 'Brain'), tick);   // nace sabiendo lo que sabe la madre
+  stressedMother(w, mom, baby);                                           // madre con estrés de días: cría más nerviosa
+  w.get(baby, 'Family').father = preg.fatherId ?? null;
+  if (dadKind !== id) { w.get(baby, 'Family').mix = [id, dadKind]; const E = (grid.eth ??= {}); if (kid.id === 'cerdoli') E.cruza = (E.cruza ?? 0) + 1; }
+  if (w.has(mom, 'Livestock')) w.add(baby, 'Livestock', { milk: 0, led: false });   // nace en el corral
+  const home = w.get(mom, 'Home');
+  if (home) assignHome(w, { huts: [], storage: home.storage, id: home.village ?? 0 }, baby, home.hut);   // vive en la choza de su madre
+  stats.births[kid.id] = (stats.births[kid.id] ?? 0) + 1;
+  w.get(mom, 'Family').children++;
+  if (w.has(preg.fatherId, 'Family')) w.get(preg.fatherId, 'Family').children++;
+  return baby;
+}
+function delivered(w, mom, preg, tick) {
+  const sp = SPECIES[w.get(mom, 'Species').id];
+  w.get(mom, 'Needs').hunger = Math.max(0, w.get(mom, 'Needs').hunger - 0.2);
+  w.remove(mom, 'Pregnancy');
+  if (preg.lab.k) w.get(mom, 'Brain').fresh = tick;                       // recién parida: se queda con las suyas (ai/jobs/birth-jobs.js)
+  rest(w, mom, tick, sp.gestationDays * sp.restAfterBirth);              // descanso tras el parto
 }

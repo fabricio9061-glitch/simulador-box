@@ -12,8 +12,9 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
-import { YEAR, phaseOf } from '../core/calendar.js?v=547';
+import { YEAR, phaseOf } from '../core/calendar.js?v=548';
 import { fed } from './vitals.js';
+import { onBirth, labor } from './critter-birth.js';
 import { groundVia } from './ground-path.js';
 import { bornAt, goingHome, homeward, rateAt } from './habitat.js';
 import { die, mindOfC, scared } from './critter-mind.js';
@@ -191,11 +192,12 @@ function meet(grid, rng, o, f, env, tick) {
   if (rng() > 0.5 + 0.4 * (o.vf ?? 0.5)) { o.no = f.e; f.noT = tick + 300; rest(o, 60); return; }
   o.mate = f; f.mate = o; o.bredYear = f.bredYear = env.year; f.preg = tick; tallyMove(grid, 'topoPareja'); rest(o, 120); rest(f, 140);
 }
-function giveBirth(grid, rng, f, tick) {
-  const n = clamp(2 + Math.floor(((f.cond ?? f.vf ?? 0.6) - 0.55) * 4 + rng() * 1.4), 2, 5), par = [f, f.mate && !f.mate.gone ? f.mate : null].map(p => (p?.mi ? { e: p.e, mi: p.mi, gen: p.gen ?? 0 } : null)).filter(Boolean); f.preg = null; f.kids = n;
-  for (let k = 0; k < n; k++) grid.critters.push(newMole(rng() < 0.5 ? 'M' : 'F', f.x, f.y, rng, { sz: 0.3, young: true, mom: f, born: tick, vf: 0.8, s: 'pup', home: null, ...(par.length ? { par: [par[0], par[1] ?? par[0]] } : {}) }));
-  tallyMove(grid, 'topoNace');
-}
+function giveBirth(grid, rng, f, tick) { f.preg = null; f.kids = 0; labor(f, tick, clamp(2 + Math.floor(((f.cond ?? f.vf ?? 0.6) - 0.55) * 4 + rng() * 1.4), 2, 5)); }
+onBirth('mole', (grid, rng, f, tick, k, n) => {
+  const par = [f, f.mate && !f.mate.gone ? f.mate : null].map(p => (p?.mi ? { e: p.e, mi: p.mi, gen: p.gen ?? 0 } : null)).filter(Boolean);
+  const c = newMole(rng() < 0.5 ? 'M' : 'F', f.x, f.y, rng, { sz: 0.3, young: true, mom: f, born: tick, vf: 0.8, s: 'pup', home: null, ...(par.length ? { par: [par[0], par[1] ?? par[0]] } : {}) });
+  grid.critters.push(c); f.kids = k + 1; if (!k) tallyMove(grid, 'topoNace'); return c;
+});
 function pupStep(grid, rng, o, tick) {
   const m = o.mom, age = tick - (o.born ?? tick);
   if (tick % 20 === 0) {
