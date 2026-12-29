@@ -4,6 +4,15 @@
 
 ## Pedidos del dueño sin hacer
 
+- **Herramientas para quitar y poner árboles, minerales y piedras (29 dic, sin empezar).** El dueño, 29 dic: "Herramientas para quitar arboles y diferentes minerales y piedra y luego otras herramientas para poner arboles y minerales y piedras". Primero las de quitar (árboles, cada mineral, piedras) y después las de poner. Lo que se ponga cumple «nada encimado»: `herbFree`, `covered` y `hidesHome` dicen dónde entra, y `strip` (`src/world/raise-works.js`) saca lo que crece en una casilla.
+
+- **Cosas encimadas que aparecieron al probar la v648, sin corregir (hay que buscar la causa general, no arreglar solo estos casos).** No hay código a medias. Salieron con `node herramientas/puertas.mjs`, que pone las construcciones a mano; `__sb.overlaps()` las cuenta.
+  - *Una choza que levantó la gente contra la casa de sanación* (aldeanos, isla 2026, casillas 115,66 a 115,68): aparece cerca del tic 2850 y queda para siempre. Sin confirmar: `crowdedBox` (`raise-works.js`) compara el dibujo entero de cada edificio, y hay que ver si pasa por ahí la choza que eligen ellos (`chooseSite`, en `townplan.js`, y su `fits`).
+  - *Un árbol, una mata o una flor sobre una obra recién empezada de los enanos* (isla 777): se ve en una sola de las miradas, que son cada 10 tics, y después no está. Parece que es lo que tarda `noOverlap` en acomodar, porque mira cada 5 tics; habría que limpiar el lugar al empezar la obra.
+  - *Un nido contra un edificio* (isla 777, casilla 114,76): aparece cerca del tic 8290 y ahí seguía al terminar la prueba, 420 tics después.
+
+- **Construcciones que no se vieron en uso (v648):** el iglú, el granero, el almacén rojo y el colmenar. Las tres primeras tienen su puerta en `doorOf` (`src/ai/doorway.js`); en el colmenar el gesto está programado. Falta verlo en el juego y mirar la captura.
+
 - **Las razas, en este orden (29 dic; el dueño sigue desde otra cuenta).** Una versión por punto:
   2. **Guerras entre razas,** decididas por quien guía a cada una. El comercio, los enviados y las alianzas ya están (v646).
      - *Diseño nuestro, sin código:* las decide quien guía; hoy entre razas ninguna empieza sola, y `mixedStep` no cansa a nadie de una guerra que declare quien juega. Orcos y enanos se juntan en el tótem o la boca del túnel, toman armas y van (`Soldier` por un tiempo y el `Raid` de siempre, sumando sus comidas al botín). Elfos y aliens no atacan nunca: los elfos defienden con `Repel` y los aliens encandilan con `Flash`; los dos piden ayuda. Los aliados acuden al humo (`succor.js` hoy solo mira `sameRealm`, y `smokeSystem` no corre para las razas). `SAME`, en `alien-jobs.js`, pone en cero Defend, Repel, Raid y Succor para las razas: hay que devolvérselos después de esos puntajes, en `utility.js`. `settleWars` y `needSystem` saltean a las razas.
