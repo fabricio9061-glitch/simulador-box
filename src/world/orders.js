@@ -13,11 +13,11 @@ import { mindOf } from '../ai/mind.js';
 import { opinion, bond } from './social.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
-import { rankLabel } from './realm.js?v=594';
+import { rankLabel } from './realm.js?v=596';
 import { allVillages } from './kingdoms.js';
-import { fit, gap, humOf, kin, tally } from './brawl.js?v=594';
-import { temperOf } from './society.js?v=594';
-import { banish } from './settlers.js?v=594';
+import { fit, gap, humOf, kin, tally } from './brawl.js?v=596';
+import { temperOf } from './society.js?v=596';
+import { banish } from './settlers.js?v=596';
 
 const TPD = TICKS_PER_DAY, FORGET = 8 * TPD, MIN_KILL = 10, MIN_EXILE = 4;
 const first = (w, e) => nameOf(w, e).split(' ')[0], fem = (w, e) => w.get(e, 'Sex')?.sex === 'F';
