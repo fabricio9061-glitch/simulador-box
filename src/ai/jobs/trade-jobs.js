@@ -12,18 +12,18 @@ import { countOf, put, take } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { GOOD_FOODS } from '../../data/harvest.js';
 import { ate } from '../../world/stress.js';
-import { temperOf } from '../../world/society.js?v=586';
+import { temperOf } from '../../world/society.js?v=588';
 import { practice, skill } from '../../world/skills.js';
 import { bond } from '../../world/social.js';
 import { nameOf } from '../../world/family.js';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
 import { seaRoute } from '../../world/fishing.js';
-import { settle } from '../../world/umiak.js?v=586';
-import { riding, fallIn } from '../../world/shark-boat.js?v=586';
+import { settle } from '../../world/umiak.js?v=588';
+import { riding, fallIn } from '../../world/shark-boat.js?v=588';
 import { seaAt } from '../../world/cold-shore.js';
 import { ITEM_NAMES } from '../../world/build.js';
 import { bundle, count } from '../../world/market.js';
-import { atWarWith, closeDeal, HOLD, loadFor, log, poor, storeOf } from '../../world/trade.js?v=586';
+import { atWarWith, closeDeal, HOLD, loadFor, log, poor, storeOf } from '../../world/trade.js?v=588';
 
 const MEALS = { fish: 0.35, meat: 0.45, bread: 0.4, wheat: 0.12, berries: 0.1, egg: 0.2, milk: 0.2, honey: 0.25, fat: 0.25, ...GOOD_FOODS };
 const KEEPS = ['walnut', 'baobab', 'date', 'bread', 'coconut', 'apple', 'orange', 'fat', 'honey', 'meat', 'fish', 'berries', 'wheat'];   // para el camino, primero lo que más aguanta
@@ -38,7 +38,7 @@ const ROAD = new Set(['Caravan', 'Rest', 'Flee', 'FleeFire', 'Hide', 'Retreat', 
 export function tradeScores(ctx, e, S) {
   const { w } = ctx, b = w.get(e, 'Brain'), T = b.trade, n = w.get(e, 'Needs'), cur = b.job?.type;
   const cd = b.cooldown ?? {}, may = k => cur === k || ctx.tick >= (cd[k] ?? 0);   // si recién falló (no había camino), un rato después prueba de nuevo
-  if (b.host) { if (!hostGood(ctx, b.host)) b.host = null; else if (may('Attend')) { const m = mindOf(w, e); S.Attend = 1.15 + 0.3 * m.social + 0.2 * m.curious; } }   // vino alguien de afuera: el curioso y el que se da con la gente dejan casi todo por ir a ver
+  if (b.host) { if (!hostGood(ctx, b.host)) b.host = null; else if (may('Haggle')) { const m = mindOf(w, e); S.Haggle = 1.15 + 0.3 * m.social + 0.2 * m.curious; } }   // vino alguien de afuera: el curioso y el que se da con la gente dejan casi todo por ir a ver
   if (!T) return;
   const out = T.phase !== 'load' && T.phase !== 'dock', overseas = T.sea && out && T.phase !== 'back';
   if (may('Caravan') || aboard(w, e)) S.Caravan = cur === 'Caravan' ? 1.3 : out ? 1.25 : 1.05;
@@ -191,7 +191,7 @@ export const TRADE_JOBS = {
         if (!u || atWarWith(root, v, u) || (T.wait = (T.wait ?? 0) + 1) > 2600) { if (u) log(v, tick, `${nameOf(w, e)} volvió de ${factionOf(u).name} con lo que había llevado: nadie salió a comerciar`); return away(); }
         job.spread = true;                                                // tiende la manta con lo que trajo (render/yard.js)
         let h = job.host; const near = h != null && w.has(h, 'Brain') && gap(p, w.get(h, 'Position')) < 2.4, called = h != null && w.get(h, 'Brain')?.host?.e === e;
-        if (called && w.get(h, 'Brain').job?.type !== 'Attend' && tick - (job.askedAt ?? tick) > 50) { (job.busy ??= {})[h] = tick + 400; w.get(h, 'Brain').host = null; job.host = null; h = null; }   // lo llamó y sigue en lo suyo: le pide a otro
+        if (called && w.get(h, 'Brain').job?.type !== 'Haggle' && tick - (job.askedAt ?? tick) > 50) { (job.busy ??= {})[h] = tick + 400; w.get(h, 'Brain').host = null; job.host = null; h = null; }   // lo llamó y sigue en lo suyo: le pide a otro
         if (h == null || !w.has(h, 'Brain') || !called) {
           job.host = null; job.talk = null; if (tick % 40) return 'RUNNING';
           h = findHost(ctx, e, u, job.busy); if (h == null) { job.label = ctx.clock.isNight ? `Esperando que se despierte alguien en ${factionOf(u).name}` : `Esperando que alguien de ${factionOf(u).name} pueda atender`; return 'RUNNING'; }
@@ -221,7 +221,7 @@ export const TRADE_JOBS = {
   },
 
   // El que atiende al que vino a comerciar: se acerca y se queda hasta que se ponen de acuerdo.
-  Attend: {
+  Haggle: {
     label: 'Yendo a ver qué trajo el comerciante',
     start(ctx, e, job) { const H = ctx.w.get(e, 'Brain').host; job.to = H?.e; job.ok = H != null && ctx.w.has(H.e, 'Position') && goTo(ctx, e, tileOf(ctx.w.get(H.e, 'Position')), { maxNodes: 6000 }); if (!job.ok) ctx.w.get(e, 'Brain').host = null; },
     step(ctx, e, job) {

@@ -156,7 +156,7 @@ export const ROLES = [
 const PACKS = {
   terrain: [['Relieve', 'raise lower'], ['Verdes', 'wet cherry jungle savanna'], ['Secos', 'dry desert waste'], ['Hielo', 'frost icesea iceisle']],
   build: [['Campos y caminos', 'farm pile road erase'], ['Muros', 'fence palisade wall gate'], ['Casas', 'hut barracks healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press']],
-  civ: [['Pueblos', 'home jobs'], ['Reinos', 'realms'], ['En el mapa', 'plans']],
+  civ: [['Pueblos', 'home jobs'], ['Reinos', 'realms'], ['En el mapa', 'routes plans']],
   view: [['Cámara', 'fit follow'], ['El mundo', 'sum annals'], ['En el mapa', 'smell heat signs names shaders'], ['Pantalla', 'min']],
   god: [['Criaturas', 'hand whisper bless curse revive plague balance'], ['Cielo', 'rain sun bolt tornado'], ['Elementos', 'water wave fire lava volcano erupt quake'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
 };
@@ -171,12 +171,12 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=586';
-import { iconURL } from './icons.js?v=586';
-import { townIcon } from './icons-town.js?v=586';
-import { landIcon } from './icons-land.js?v=586';
-import { iconHD } from './icons-hd.js?v=586';
-import { lifeIcon } from './icons-life.js?v=586';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=588';
+import { iconURL } from './icons.js?v=588';
+import { townIcon } from './icons-town.js?v=588';
+import { landIcon } from './icons-land.js?v=588';
+import { iconHD } from './icons-hd.js?v=588';
+import { lifeIcon } from './icons-life.js?v=588';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);

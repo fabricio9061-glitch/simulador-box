@@ -10263,4 +10263,12 @@ export default {
   'comida para {0}': '食物够吃{0}',
   'comida para menos de un día': '食物不够一天',
   'Comida {0} d': '食物 {0} 天',
+  // Las rutas de comercio en el mapa
+  'Rutas': '商路',
+  'Los caminos por donde comercian los pueblos, por tierra y por mar. Cuanto más anchos, más cambios hicieron; en gris, los que están en guerra. El saco marca a quien va de viaje': '村庄之间的贸易路线，有陆路也有海路。线越宽，交易越多；灰色表示正在交战。头上有袋子的人正在途中',
+  'Rutas de comercio escondidas': '商路已隐藏',
+  'Rutas de comercio a la vista': '商路已显示',
+  'Todavía ningún pueblo comerció con otro: cuando alguien salga de viaje, se va a ver su camino': '还没有村庄互相贸易：等有人出发，就能看到路线',
+  '{0} persona de viaje': '{0}人在途中',
+  '{0} personas de viaje': '{0}人在途中',
 };
