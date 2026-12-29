@@ -109,7 +109,7 @@ export const WHALE_JOBS = {
         if (job.phase === 'food') {
           const store = w.get(storeOf(ctx, e), 'Inventory');
           for (const k of Object.keys(inv.items)) put(store, k, take(inv, k, countOf(inv, k)));
-          for (const k of ['bread', 'fish', 'meat', 'wheat', 'berries', 'walnut', 'apple', 'oil']) { const room = 4 - total(inv); if (room > 0) put(inv, k, take(store, k, room)); }
+          for (const k of ['dfish', 'dmeat', 'bread', 'fish', 'meat', 'wheat', 'berries', 'walnut', 'apple', 'oil']) { const room = 4 - total(inv); if (room > 0) put(inv, k, take(store, k, room)); }
           job.phase = 'dock'; job.label = 'Yendo al barco ballenero';
           return goTo(ctx, e, ...tileOf(w.get(bt.dock, 'Position')), { maxNodes: 12000 }) ? 'RUNNING' : 'FAIL';
         }

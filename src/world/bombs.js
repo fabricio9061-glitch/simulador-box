@@ -40,7 +40,7 @@ export const BOMBS = {
   shard: { r: 2.6, hole: 1.05, fall: 22, fire: 0.35, cause: 'meteorito', the: 'La lluvia de meteoritos', hear: 9 },
 };
 const WOODEN = new Set([BUILD.FENCE, BUILD.GATE, BUILD.PALISADE]), KEEP = new Set(['storage', 'stash', 'camp']);
-const REBUILD = { hut: BUILD.HUT, mill: BUILD.MILL, healer: BUILD.HEALER, granary: BUILD.GRANARY, barracks: BUILD.BARRACKS, apiary: BUILD.APIARY, tavern: BUILD.TAVERN, press: BUILD.PRESS, lookout: BUILD.LOOKOUT, smithy: BUILD.SMITHY };
+const REBUILD = { hut: BUILD.HUT, mill: BUILD.MILL, healer: BUILD.HEALER, granary: BUILD.GRANARY, barracks: BUILD.BARRACKS, apiary: BUILD.APIARY, tavern: BUILD.TAVERN, press: BUILD.PRESS, lookout: BUILD.LOOKOUT, rack: BUILD.RACK, smithy: BUILD.SMITHY };
 const MAX_CRATERS = 60;
 const craterLife = c => (5 + c.r * 7) * TICKS_PER_DAY;
 

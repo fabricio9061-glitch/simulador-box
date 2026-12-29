@@ -27,8 +27,8 @@ export const TASKS = {
   miner: { name: 'Minero', nameF: 'Minera', jobs: ['Mine', 'MineIron', 'MineGold', 'MineObsidian', 'MineCoal'] },
   fisher: { name: 'Pescador', nameF: 'Pescadora', jobs: ['FishShore', 'FishBoat'] },
   gatherer: { name: 'Recolector', nameF: 'Recolectora', jobs: ['Forage', 'PickFruit', 'PlantOrchard', 'Honey'] },
-  hunter: { name: 'Cazador', nameF: 'Cazadora', jobs: ['HuntGame', 'Craft'] },   // el cazador talla sus lanzas
-  crafter: { name: 'Artesano', nameF: 'Artesana', jobs: ['Craft', 'DigClay'] },
+  hunter: { name: 'Cazador', nameF: 'Cazadora', jobs: ['HuntGame', 'Craft', 'Dry'] },   // el cazador talla sus lanzas
+  crafter: { name: 'Artesano', nameF: 'Artesana', jobs: ['Craft', 'DigClay', 'Dry'] },
 };
 export const taskName = (w, e) => { const t = TASKS[w.get(e, 'Brain')?.task]; return t ? (w.get(e, 'Sex').sex === 'F' ? t.nameF : t.name) : null; };
 

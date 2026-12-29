@@ -7,6 +7,7 @@ import { vnoise } from './noise.js';
 
 export const CHIMNEY = { 2: [36, 9], 3: [35, 7], '3b': [35, 7] };                        // boca de cada chimenea en el dibujo (para el humo)
 export const SMITHY_CHIMNEY = [38, 11], TAVERN_CHIMNEY = [37, 10];
+import { rackArt } from './rack.js?v=592';
 export const LOOKOUT_AT = { x: 29, foot: 28, rail: 21, base: 61 };                       // en el dibujo de la torre: por dónde sube, el piso, el borde de la baranda y el pie de la escalera
 const PINK = dye('#e06a94'), LILAC = dye('#a878cc'), RED = dye('#d2404a'), YELLOW = M.gold, GREEN = dye('#5c8450'), BLUE = dye('#4a7494'), HONEY = dye('#e0a030');
 const wood = shakes(4, 5, 2), slate = shakes(3, 5, 6), board = planks(4, 5), block = ashlar(5, 8), bricks = ashlar(3, 5, 23);
@@ -226,6 +227,7 @@ const DRAW = {
   },
   // Torre de vigía: cuatro troncos que se cierran hacia arriba, cruzados con riostras, la escalera al frente y, a tres hombres de alto, el piso con
   // baranda y techo de paja. El que mira se dibuja entre la baranda y el techo (LOOKOUT_AT, entity-render.js).
+  rack: rackArt,                                                           // el secadero (rack.js)
   lookout(a, color) {
     const L = LOOKOUT_AT, back = (x0, y0, x1, y1, k) => { a.line(x0, y0, x1, y1, M.log, k, 2, 1); };
     back(26, 56, 28, 28, 1.6); back(47, 56, 45, 28, 1.4); a.line(27, 50, 45, 36, M.beam, 1.4); a.line(46, 50, 28, 36, M.beam, 1.2); a.box(27, 43, 19, 1, M.beam, 1.2);   // las patas de atrás, en sombra
@@ -271,7 +273,7 @@ const DRAW = {
   },
 };
 export const buildingArt = (kind, color = '#d23a4a') => { const a = new Art(64, 64); DRAW[kind]?.(a, color, 0); return a; };
-export const buildingFrame = (kind, color = '#d23a4a', f = 0, snow = 0) => made(`B|${kind}|${kind === 'barracks' || kind === 'lookout' ? color : ''}|${kind === 'mill' ? f : 0}|${snow}`, () => { const a = new Art(64, 64); DRAW[kind]?.(a, color, f); return a.done(snow, kind.length); });
+export const buildingFrame = (kind, color = '#d23a4a', f = 0, snow = 0) => made(`B|${kind}|${kind === 'barracks' || kind === 'lookout' ? color : ''}|${kind === 'mill' || kind === 'rack' ? f : 0}|${snow}`, () => { const a = new Art(64, 64); DRAW[kind]?.(a, color, f); return a.done(snow, kind.length); });
 
 // ---- ayuntamiento (96x96): castillo con torre del homenaje, muralla con almenas, portón y dos torres redondas ----
 function merlons(a, x0, x1, y, step, w, h, k = 3.6) {                          // almenas gastadas, con su cara de arriba y su costado

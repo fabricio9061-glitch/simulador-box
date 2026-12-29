@@ -30,6 +30,7 @@ const ART = {
   fence: () => row(1), palisade: () => row(11), wall: () => row(2), gate: () => row(3, 1),
 };
 for (const k of ['storage', 'granary', 'barracks', 'mill', 'smithy', 'healer', 'apiary', 'tavern', 'press', 'lookout']) ART[k] = color => small(buildingFrame(k, color));
+ART.rack = () => small(buildingFrame('rack', undefined, 1));
 
 export const townCanvas = (id, color) => ART[id](color);
 const urls = new Map();

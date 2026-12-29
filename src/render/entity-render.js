@@ -80,6 +80,8 @@ import { scrapsNow, scrapCar } from '../world/remains.js';
 import { roofOver, mineOver, indoors } from '../world/indoors.js';
 import * as CRITTERS from './critters.js?v=592';
 import { owns, COVER } from './pointed.js?v=592';
+import { hungOn, stageOf } from '../world/drying.js?v=592';
+import { RACK_AT, pieceFrame } from './rack.js?v=592';
 import { lookoutAt } from '../world/lookout.js?v=592';
 import { hasTorch, drawTorch, towerLit } from './torch.js?v=592';
 import { treeGuests, drawGuests } from './in-trees.js?v=592';
@@ -93,7 +95,7 @@ const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
 const planSeen = (grid, i) => (settings.plans && !(grid.built[i] === 11 && (grid.plan[i] === 2 || grid.plan[i] === 3)) ? grid.plan[i] : 0);
 const TICKS_HALF_DAY = TICKS_PER_DAY / 2;
 // El plano se ve como el edificio terminado, transparente (el muelle y la plaza tienen su propio dibujo).
-const PLAN_ART = { 5: 'barracks', 6: 'mill', 7: 'smithy', 9: 'healer', 12: 'granary', 13: 'apiary', 15: 'tavern', 16: 'press', 17: 'lookout' };
+const PLAN_ART = { 5: 'barracks', 6: 'mill', 7: 'smithy', 9: 'healer', 12: 'granary', 13: 'apiary', 15: 'tavern', 16: 'press', 17: 'lookout', 20: 'rack' };
 // Una construcción con su borde (dorado si está elegida); de lejos, el mismo dibujo a la mitad.
 const ablaze = (w, grid, st) => (grid?.fireList?.length ? blazes(w, grid).list.some(b => b.st === st) : false);   // ¿se está quemando ahora?
 const build = (art, z, picked) => { const c = framed(art, picked); return z < HD_Z && !picked ? half(c) : c; };
@@ -109,7 +111,7 @@ export function bodyNow(w, e, alpha, was = false) {
   if (m?.lx != null && alpha < 1 && w.has(e, 'Species')) { const dx = q.x - m.lx, dy = q.y - m.ly; if (dx * dx + dy * dy < 2) return [m.lx + dx * alpha, m.ly + dy * alpha]; }
   return [q.x, q.y];
 }
-const BUILDINGS = new Set(['barracks', 'smithy', 'mill', 'healer', 'storage', 'granary', 'apiary', 'tavern', 'press', 'lookout']);
+const BUILDINGS = new Set(['barracks', 'smithy', 'mill', 'healer', 'storage', 'granary', 'apiary', 'tavern', 'press', 'lookout', 'rack']);
 // Copia achicada píxel a píxel (vecino más cercano), para dibujar crías y animales chicos con el mismo tamaño de píxel.
 const shrunk = new WeakMap();
 function pixelScale(src, f) {
@@ -364,6 +366,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       const spin = st.kind === 'mill' ? Math.floor(timeMs / 180) % 4 : 0;   // las aspas del molino giran con el viento
       const dye = st.color ?? grid?.terrColors?.[st.village ?? 0] ?? '#d23a4a';
       ctx.drawImage(build(st.char > 0.03 ? sootedFrame(st, st.char, ablaze(w, grid, st), dye, snowy) : buildingFrame(st.kind, dye, spin, snowy), cam.z, e === selected), cx - 33 * S, by - 62 * S, 66 * S, 66 * S);
+      if (st.kind === 'rack') drawHung(ctx, st, cx, by, S, timeMs);
       if (st.kind === 'lookout') drawLookout(ctx, w, e, grid, cam, cx, by, S, timeMs, selected);
       if (st.kind === 'smithy' && timeMs - (fireAt.get(e) ?? 0) > 520) {       // humo de la fragua
         const hour = hourOf(grid?.tickNow ?? 0);
@@ -776,12 +779,21 @@ function drawPots(ctx, cam, inv, x, y, S, snowy) {
 const HOW = { coconut: 'pole', baobab: 'pole', date: 'pole', pitaya: 'pole', banana: 'hack', sunseed: 'pluck', tuna: 'pluck', cotton: 'stoop', chamomile: 'stoop', mint: 'stoop', aloe: 'stoop', biznaga: 'stoop' };
 function pluckAct(job) {
   if (job?.type === 'PickFruit') return job.next ? HOW[job.item] ?? 'reach' : null;
+  if (job?.type === 'Dry') return job.phase === 'work' ? 'reach' : null;
   if (job?.type === 'Forage') return job.next ? 'pluck' : null;
   if (job?.act === 'branch') return 'hack';                               // corta una rama para la caña
   if (job?.type === 'Honey') return !job.t ? null : job.t < 50 ? 'smoke' : job.hv.kept ? 'pluck' : 'reach';
   return null;
 }
 // El que está en la torre de vigía o subiendo por la escalera (world/lookout.js). Arriba se lo ve de la baranda para arriba.
+// Lo que cuelga en el secadero: cada pieza en su lugar, con el viento que la mueve apenas (rack.js).
+function drawHung(ctx, st, cx, by, S, ms) {
+  for (const p of [...hungOn(st)].sort((a, b) => a.s - b.s)) {
+    const at = RACK_AT[p.s]; if (!at) continue;
+    const img = pieceFrame(p.k, stageOf(p), Math.sin(ms / 640 + p.s * 0.9 + cx * 0) > 0.55 ? 1 : 0);
+    ctx.drawImage(img, cx + (at[0] - 34) * S, by + (at[1] - 63) * S, img.width * S, img.height * S);
+  }
+}
 function drawLookout(ctx, w, t, grid, cam, cx, by, S, ms, selected) {
   const e = lookoutAt(w, t), b = e != null && w.get(e, 'Brain'), j = b?.job; if (!j || !b.inside) return;
   const p = w.get(e, 'Position'), q = w.get(t, 'Position'), sex = w.get(e, 'Sex')?.sex ?? 'F', look = dressed(w, e, w.get(e, 'Genes') ?? { color: '#999999' }, grid), wear = outfit(w, e, b), L = LOOKOUT_AT, near = cam.z >= HD_Z;

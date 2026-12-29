@@ -202,6 +202,7 @@ import { drawMarksFar } from './render/landmarks.js?v=592';
 import { bundle, count as amount } from './world/market.js';
 import { tradeSystem } from './world/trade.js?v=592';
 import { ago, dealText, realmTies } from './world/ties.js?v=592';
+import { dryingSystem, hungOn, stageOf, RACK_ROOM } from './world/drying.js?v=592';
 import { lookoutAt } from './world/lookout.js?v=592';
 import { watchName } from './world/watch.js?v=592';
 import { realmCard } from './ui/realm-card.js?v=592';
@@ -536,7 +537,7 @@ function showPopulation() {
   $('store').innerHTML = items.map(([k, n]) => `<dt>${ITEM_NAMES[k] ?? k}</dt><dd>${n}</dd>`).join('') || '<dt>Vacío</dt><dd></dd>';
   const fields = grid.farmList.length, ripe = grid.farmList.filter(i => grid.farm[i] === FARM.RIPE).length;
   const pens = grid.pens ?? [], cows = pens.reduce((a, p) => a + p.cows, 0), cap = pens.reduce((a, p) => a + p.cap, 0);
-  const SHOP = { mill: 'molino', smithy: 'herrería', apiary: 'colmenar', tavern: 'taberna', press: 'prensa de aceite', plaza: 'plaza con fogón', lookout: 'torre de vigía' }, shops = Object.keys(SHOP).filter(k => village[k] != null && world.has(village[k], 'Structure')).map(k => SHOP[k]);
+  const SHOP = { mill: 'molino', smithy: 'herrería', apiary: 'colmenar', tavern: 'taberna', press: 'prensa de aceite', plaza: 'plaza con fogón', lookout: 'torre de vigía', rack: 'secadero' }, shops = Object.keys(SHOP).filter(k => village[k] != null && world.has(village[k], 'Structure')).map(k => SHOP[k]);
   $('villageInfo').innerHTML = kingdomsText() + `<dt>Talleres y lugares</dt><dd>${shops.length ? shops.join(', ').replace(/, ([^,]*)$/, ' y $1') : 'ninguno'}</dd>${(village.docks ?? []).some(d => world.has(d, 'Structure')) ? `<dt>Pesca</dt><dd>${boatsText()}</dd>` : ''}<dt>Salud</dt><dd>${healthText()}</dd><dt>Ánimo</dt><dd>${moodText()}</dd><dt>Huevos</dt><dd>${eggCount()}</dd><dt>Aldeanos</dt><dd>${villagers} · ${couples()} parejas</dd>${leaderText()}<dt>Campos de cultivo</dt><dd>${fields}${ripe ? ` · ${ripe} maduros` : ''}</dd>`
     + `<dt>Corrales</dt><dd>${pens.length ? `${pens.length} · ${cows} de ${cap} vacas` : 'ninguno'}</dd><dt>Obras pendientes</dt><dd>${grid.planList.length}</dd>`;
 }
@@ -1055,6 +1056,7 @@ function villageSystems(tick, towns) {
     smokeSystem(world, grid, towns, v, tick);                     // el pueblo atacado pide ayuda con humo (succor.js)
     workshopSystem(sw, grid, v, tick);
     mineSystem(sw, grid, v, tick);                                // la mina de carbón
+    dryingSystem(sw, grid, v, tick, clock.isNight);
     potterySystem(sw, grid, v, tick);                             // vasijas y ladrillos de barro (pottery.js)
     const spoil = spoilSystem(sw, v, tick);                       // la comida guardada se echa a perder de a poco
     if (spoil) (v.log ??= []).push({ day: clock.day, text: spoil });
@@ -1846,6 +1848,14 @@ function showPanel() {
     else if (st.kind === 'apiary') { const cols = (grid.hives ?? []).filter(h => h.kept && !h.dead && h.apiary === selected); const honey = cols.reduce((a, h) => a + h.honey, 0), bees = cols.reduce((a, h) => a + h.bees, 0); setPanel(el, withTiles(apiaryCard(selected, st, img), [res('home', 'Colmenas', cols.length / 3, '#e0b452', cols.length, 'los canastos con abejas adentro. Entran 3.'), res('honey', 'Miel', honey / (KEPT_MAX * 3), '#e8a33a', Math.floor(honey), 'la miel que hay en las colmenas ahora.'), res('bug', 'Abejas', bees / (BEES_MAX * 3), '#f2c94c', bees, 'cuántas viven en las colmenas, las de adentro y las que salieron. Con el frío quedan menos.')], cols.map(h => { const s = livesSec(hiveFolk(h, clock.tick), ['abeja', 'abejas']); if (s) { s[0] = 'viven' + h.slot; s[1] = `Quiénes viven en la ${h.name.toLowerCase()}`; s[4] = 'home'; } return s; }))); }
     else if (st.kind === 'plaza') { const v = villageById(village, st.village ?? 0), wood = v?.storage != null ? countOf(world.get(v.storage, 'Inventory'), 'wood') : 0; setPanel(el, withTiles(plazaCard(selected, st, img), [res('fire', 'Fogón', st.lit ? 1 : 0, '#f2803a', st.lit ? 'Sí' : 'No', 'si el fogón está prendido ahora.', st.lit ? 'Prendido' : 'Apagado'), res('wood', 'Leña', wood / 20, '#b07a45', wood, 'la madera del almacén, de donde sale la leña del fogón.')])); }
     else if (st.kind === 'tavern') { const inv = world.get(selected, 'Inventory'); setPanel(el, withTiles(tavernCard(selected, st, img), [res('honey', 'Hidromiel', countOf(inv, 'mead') / 16, '#f2b632', countOf(inv, 'mead'), 'se hace con miel del colmenar.'), res('cup', 'Cerveza', countOf(inv, 'beer') / 16, '#e8c070', countOf(inv, 'beer'), 'se hace con trigo del almacén.')])); }
+    else if (st.kind === 'rack') {
+      const H = hungOn(st), ready = H.filter(p => p.d >= 1).length, wet = grid.weather === 'rain', names = { fish: 'pescado', meat: 'carne' }, how = ['fresco', 'a medio secar', 'seco'];
+      const groups = ['fish', 'meat'].flatMap(k => [0, 1, 2].map(s => [k, s, H.filter(p => p.k === k && stageOf(p) === s).length])).filter(g => g[2]);
+      setPanel(el, { img, title: st.name, act: wet && H.length ? 'Con la lluvia no se seca nada' : H.length ? `${H.length} de ${RACK_ROOM} lugares ocupados` : 'Las varas están vacías',
+        tiles: [res('sun', 'Secándose', (H.length - ready) / RACK_ROOM, '#f2c94c', H.length - ready, 'las piezas que todavía tienen agua. Tardan un día o un poco más.'), res('star', 'Listas', ready / RACK_ROOM, '#c88a48', ready, 'las que ya están secas y alguien va a descolgar.'), res('food', 'Salvadas', (st.made ?? 0) / 60, '#8fd45f', st.made ?? 0, 'cuántas piezas secaron acá desde que lo hicieron.')],
+        secs: [groups.length ? sec('cuelga', 'Cuelga', few(groups.map(([k, s, n]) => `${n} de ${names[k]}`)), groups.map(([k, s, n]) => row(thingIcon(s === 2 ? (k === 'fish' ? 'dfish' : 'dmeat') : k), `${n} de ${names[k]}`, how[s])).join('')) : null],
+        body: `<p>El sol y el viento les sacan el agua, y secos no se echan a perder. Cuelgan lo que sobra: lo de comer hoy queda en el almacén. Si llueve no se seca, y si llueve mucho se pudre.</p>${st.why ? `<p>Lo pusieron acá: ${st.why}.</p>` : ''}` });
+    }
     else if (st.kind !== 'hut') {                                 // cuartel, molino, herrería
       const what = { lookout: 'Desde arriba se ve el doble de lejos. Sube el que quiere, por turnos: vigila a los animales que andan lejos y avisa cuando un león, un lobo, un oso, un jaguar, un zombie o gente enemiga se acerca al pueblo o a alguien que está afuera. El que oye decide: los chicos corren a casa y los guardias salen. De noche sube un guardia.',
         barracks: 'Los soldados entrenan aquí y se hacen sus lanzas.', mill: 'Muele 3 de trigo y hace 2 panes: la comida que más llena.',
