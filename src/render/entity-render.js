@@ -1,5 +1,6 @@
 import { zombieLook } from '../world/mad.js';
 import { halfX } from '../world/frenzy.js';
+import { pickFolk } from './gestures.js?v=635';
 import { biteOf, fed } from './zombie-acts.js?v=635';
 import { PIP } from '../world/hatching.js';
 import { sinkIn, openShell, drawHatch } from './hatch-art.js?v=635';
@@ -48,7 +49,6 @@ import { animalRig, walkPhase, rigSweep } from './rig.js?v=635';
 import { beastBody, beastFrame, hasBody, hipOf, swimCut } from './beasts.js?v=635';
 import { dart, ease, fadeRows, lift, ripples, strikeWash, wadeRows } from './wade.js?v=635';
 import { snakeShadow } from './snake-body.js?v=635';
-import { FIGHTS as BRAWLERS } from './fight-acts.js?v=635';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
 import { foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, tornBushFrame, burningBush, burningTree, half, VARIANTS } from './plants.js?v=635';
@@ -267,7 +267,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     if (it) { born.set(e, it); q.x = it.x; q.y = it.y; }
   }
   drawnAt = drawPos;
-  const foeOf = (e, j, x) => { const o = j?.foe ?? j?.target ?? j?.cub; return o == null || !w.has(o, 'Species') ? null : { d: Math.abs(posOf(o).x - x) * 32, half: halfLong(w, o) * 32, kin: w.get(o, 'Species').id === w.get(e, 'Species').id }; };   // a cuántos puntos del dibujo está con quien pelea o a quien agarra (lion-acts.js)
+  const foeOf = (e, j, x, f = 1) => otherOf(w, j?.foe ?? j?.target ?? j?.prey ?? j?.cub ?? w.get(e, 'Brain')?.fight?.by, e, x, f);   // a cuántos puntos del dibujo está con quien pelea o a quien agarra (lion-acts.js)
   if (near) {
     for (const c of grid.critters ?? []) if (CRITTERS.sortedNear(grid, c, cam, vw, vh)) list.push({ critter: c, x: c.x, y: c.y - 0.15 });
   }
@@ -480,7 +480,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     } else if (rigged) {
       const fine = FINE[species] ?? 1;                                      // el ratón, tan chico, se pinta con el punto más fino: con el de todos era un manchón
       img = hasBody(species)                                               // cuerpo físico (body.js, beasts.js): pies que pisan, cola con inercia
-        ? beastBody(e, { species, color: look.color, sex, young, shrink: shrink * fine, x: rx * fine, y: ry * fine, run: !!mover?.run, wet: swims, brain, mover, mind: g?.mind, t: timeMs, pick: e === selected, face: p0.face ?? 1, vital: weather(w, e, grid, brain), fps: cam.z >= 5 ? 24 : 15, alpha, foe: species === 'lion' || species === 'gorilla' || BRAWLERS.has(species) ? foeOf(e, brain?.job, rx) : null, prey: brain?.mad?.z ? preyOf(w, brain, rx) : null })
+        ? beastBody(e, { species, color: look.color, sex, young, shrink: shrink * fine, x: rx * fine, y: ry * fine, run: !!mover?.run, wet: swims, brain, mover, mind: g?.mind, t: timeMs, pick: e === selected, face: p0.face ?? 1, vital: weather(w, e, grid, brain), fps: cam.z >= 5 ? 24 : 15, alpha, foe: foeOf(e, brain?.job, rx, fine), prey: brain?.mad?.z ? preyOf(w, brain, rx) : null })
         : animalRig(e, { species, sex, look, young, shrink, x: rx, y: ry, run: !!mover?.run, brain, mover, mind: g?.mind, t: timeMs, ink: e === selected ? PICK : INK });
       dw = Math.round(ANIMAL_W * shrink) * scale; dh = Math.round(ANIMAL_H * shrink) * scale;
       if (fine > 1) sc = scale / fine; else if (img.k) { sc = scale / img.k; drop = img.drop; if (!brain?.buried && !(brain?.perched != null)) shade = snakeShadow(img); }
@@ -866,15 +866,22 @@ function blowTime(brain, species, T) {
   let best = null; for (const u of us) if (u > -7 && u < 8 && (best == null || Math.abs(u) < Math.abs(best))) best = u;
   return best;
 }
+// El otro, para el que le pega o lo agarra (gestures.js): a cuántos puntos del dibujo está, su medio largo, su alto y si es de los suyos. id: el número de cualquiera, grande, chico o persona.
+const tallOf = (w, id, half) => { const c = w.get(id, 'Critter'); if (c) return half * 0.9 + (c.z ?? 0) * 32; const sp = w.get(id, 'Species')?.id; if (sp === 'human') { const r = w.get(id, 'Person')?.race; return (r === 'dwarf' ? 19 : r === 'orc' || r === 'elf' ? 24 : 21) * (lifeStage(w, id) === 'young' ? 0.72 : 1); } return isSnake(sp) ? 2.5 : half * 1.25; };
+function otherOf(w, o, e, x, f = 1) {
+  if (o != null && typeof o === 'object') o = o.e; if (o == null || typeof o !== 'number') return null;
+  const c = w.get(o, 'Critter'), q = c ?? w.get(o, 'Position'); if (!q || (!c && !w.has(o, 'Species'))) return null; const half = halfX(w, c ?? o) * 32;
+  return { d: Math.abs(q.x - x) * 32 * f, half: half * f, tall: tallOf(w, o, half) * f, kin: !c && w.get(o, 'Species').id === w.get(e, 'Species')?.id };
+}
 // A quién muerde el zombie (o a quién acaba de morder): a cuántos puntos del dibujo está, su medio largo y su alto.
 function preyOf(w, brain, x) {
   const M = brain.mad, id = M.foe ?? M.last; if (id == null) return null;
-  const c = w.get(id, 'Critter'), q = c ?? w.get(id, 'Position'); if (!q) return null; const half = halfX(w, c ?? id) * 32, man = w.get(id, 'Species')?.id === 'human';
-  return { d: Math.abs(q.x - x) * 32, half, kin: false, tall: man ? 21 : half * (c ? 0.9 : 1.25) + (q.z ?? 0) * 32 };
+  const c = w.get(id, 'Critter'), q = c ?? w.get(id, 'Position'); if (!q) return null; const half = halfX(w, c ?? id) * 32;
+  return { d: Math.abs(q.x - x) * 32, half, kin: false, tall: tallOf(w, id, half) };
 }
 function undeadOf(w, brain, x, T, going) {
   const M = brain.mad, F = preyOf(w, brain, x);
-  return { u: biteOf(brain, T, going), foe: M.foe != null && (F?.d ?? 99) < 80, gap: F ? F.d - F.half : 12, low: F ? Math.max(0, Math.min(1, 1 - F.tall / 18)) : 0, ate: fed(M), rise: (T - M.rise) / 14 };
+  return { u: biteOf(brain, T, going), foe: M.foe != null && (F?.d ?? 99) < 80, gap: F ? F.d - F.half : 12, tall: F?.tall ?? 21, low: F ? Math.max(0, Math.min(1, 1 - F.tall / 18)) : 0, ate: fed(M), rise: (T - M.rise) / 14 };
 }
 function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, grid, picked, wear) {
   const next = mover?.path[0];
@@ -884,9 +891,10 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
   }
   const job = brain?.job, W = grid?.w;
   const act = job?.type === 'HuntGame' ? job.act ?? null : job?.type === 'Fodder' ? (job.phase === 'cut' ? toolAct(w, e, 'chop') : null) : !next && job ? workAct(w, e, job) : null;   // cazando: lanzazo o cuchillo
-  let doing = act, workAt = null;                                       // workAt: en qué punto del gesto va, cuando lo marca la simulación y no el reloj
+  let hold = null, doing = act, workAt = null;                                       // workAt: en qué punto del gesto va, cuando lo marca la simulación y no el reloj
   const tk = (grid?.tickNow ?? 0) + (grid?.tickAlpha ?? 0), sw = brain?.swing, B = w.get(e, 'Bruise');
-  if (sw != null && tk >= sw && tk - sw < SWING) { doing = 'punch'; workAt = (tk - sw) / SWING; }   // tiró una piña (world/brawl.js)
+  if (sw != null && tk >= sw && tk - sw < SWING) { doing = 'punch'; workAt = (tk - sw) / SWING;
+    const F = GRAPPLES.has(job?.type) ? otherOf(w, job.foe ?? job.target ?? brain.repel?.foe, e, rx) : null, way = F ? pickFolk(sw + e * 7) : null; if (way && way !== 'punch') hold = { way, u: tk - sw - SWING / 2, pre: SWING / 2, end: SWING / 2, gap: F.d - F.half, tall: F.tall }; }   // tiró una piña (world/brawl.js)
   else if (doing && ARMED(doing) && FIGHTS.has(job?.type)) { const u = tk - (brain.strike ?? -99); workAt = u >= 0 && u < STRIKE ? u / STRIKE : 0; }   // con un arma: el golpe se ve justo cuando le llega (world/melee.js); mientras tanto, listo
   else if (job?.type === 'Brawl' && !next) doing = job.phase === 'fight' ? 'guard' : job.act ?? null;
   else if (job?.type === 'PartFight' || job?.type === 'Shoot' || job?.type === 'ShootShip' || job?.type === 'ShootBird') doing = next ? null : job.act ?? null;
@@ -914,7 +922,7 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
     const at = x => { x = Math.min(Wd - 1.001, Math.max(0, x - 0.5)); const i = Math.floor(x), f = x - i; return E[yy * Wd + i] * (1 - f) + E[yy * Wd + Math.min(Wd - 1, i + 1)] * f; };
     slope = (at(rx + 0.6) - at(rx - 0.6)) / 1.2 * 5.5 * face;
   }
-  return humanRig(p, { x: rx, y: ry, t: timeMs / 1000, look, sex, dir: mover?.aloft ? 'down' : p.dir ?? 'down', held: !!mover?.aloft, act: mover?.aloft ? null : doing, workAt, bruise: !!B, woven: doing === 'weave' ? Math.max(0, Math.min(3, Math.floor((1 - job.left / 150) * 4))) : doing === 'mold' || doing === 'moldbrick' ? Math.max(0, Math.min(1, 1 - job.left / 160)) : null, reel: (!!B && tk >= B.at && tk - B.at < 6) || (brain?.reel != null && tk >= brain.reel && tk - brain.reel < 5), pluck: picks ? { item: job.item ?? (job.hv ? 'honey' : 'berries'), got: job.got > 0, ate: !!job.ate } : null, bow: w.has(e, 'Bow'), block: brain?.guard != null && tk >= brain.guard && tk - brain.guard < 8, run: !!mover?.run, young, old: lifeStage(w, e) === 'old',
+  return humanRig(p, { x: rx, y: ry, t: timeMs / 1000, look, sex, dir: mover?.aloft ? 'down' : p.dir ?? 'down', gesture: mover?.aloft ? null : hold, held: !!mover?.aloft, act: mover?.aloft ? null : doing, workAt, bruise: !!B, woven: doing === 'weave' ? Math.max(0, Math.min(3, Math.floor((1 - job.left / 150) * 4))) : doing === 'mold' || doing === 'moldbrick' ? Math.max(0, Math.min(1, 1 - job.left / 160)) : null, reel: (!!B && tk >= B.at && tk - B.at < 6) || (brain?.reel != null && tk >= brain.reel && tk - brain.reel < 5), pluck: picks ? { item: job.item ?? (job.hv ? 'honey' : 'berries'), got: job.got > 0, ate: !!job.ate } : null, bow: w.has(e, 'Bow'), block: brain?.guard != null && tk >= brain.guard && tk - brain.guard < 8, run: !!mover?.run, young, old: lifeStage(w, e) === 'old',
     tired, tense: mood?.stress ?? 0, lookAt, slope, pick: picked, seed: (e * 0.6180339) % 1, fps: 30, spear: spear && !wear.load, sneak: !!mover?.sneak && !mover?.run, zombie: brain?.mad?.z ? undeadOf(w, brain, rx, tk, !!next) : null, crawl: mover?.crawl && !brain?.job?.act ? (brain?.job?.peek ? 'peek' : 'go') : null, ...wear });
 }
 // Aldeano 32x32: mira hacia donde camina (4 direcciones) y anima el trabajo (talar, picar, martillar).
@@ -949,6 +957,7 @@ function workAct(w, e, job) {
   return act === 'chop' || act === 'pick' ? toolAct(w, e, act) : act;
 }
 const FIGHTS = new Set(['TrophyHunt', 'Arena', 'Defend', 'Succor', 'Raid', 'Stand', 'Repel', 'HuntGame', 'FillDen']), ARMED = act => act === 'thrust' || act === 'slash' || act === 'chop' || act === 'rock' || act === 'pick';
+const GRAPPLES = new Set(['Brawl', 'Duel', 'Arena', 'Stand', 'Repel', 'Breakdown', 'Frenzy', 'GrudgeHunt', 'TrophyHunt', 'Defend', 'Succor']);   // a manos limpias, además de la piña empuja y agarra (gestures.js)
 const MINES = new Set(['Mine', 'MineIron', 'MineGold', 'MineObsidian']);   // (MineCoal: adentro no se ve; golpea solo mientras abren la boca)
 const ACT = { Chop: 'chop', Mine: 'pick', Build: 'hammer', Upgrade: 'hammer', Craft: 'hammer' };
 // Hacia dónde mira un aldeano visto de lejos, según a dónde camina.

@@ -759,7 +759,7 @@ export const JOBS = {
             const r = struggle(ctx, e, t, q, h);                          // se da vuelta y pelea (o cae)
             if (r) return r;
           }
-          job.nextBite = ctx.tick + 10;
+          job.nextBite = ctx.tick + 10; if (!hold) job.hitAt = ctx.tick;   // cuándo llegó el mordisco: lo usa el dibujo (render/gestures.js)
           if (hold) { if (lion && h.hp <= 0) job.felled = ctx.tick; if (!job.grab || job.grab.small) { job.hitAt = ctx.tick; job.did = hold.small; } shaken(ctx, e, t, job, h); }
         }
         return 'RUNNING';
