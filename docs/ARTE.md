@@ -321,7 +321,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - **Cerdolí** (v338): entre el jabalí y el cerdo en todo. Cuerpo panzón con crin corta solo en la cruz, oreja caída chica, jeta rosada apagada, pezuña oscura, colmillo chico el macho. Pelo `#7a5d4c`, `#66503f`, `#8c6c5a` o `#58463c`; algo más de la mitad tiene manchas `#c8a08c` mezcladas con su color.
 - **De lejos y en los íconos,** el mismo cuerpo: `beastFrame` y `portrait`, a la mitad (`half`). No dibujar aparte un ícono de una especie que ya tiene cuerpo.
 - **En el agua** (`render/wade.js`, v567; el dueño: "pasan flotando el agua ???"): el cuerpo baja tantos puntos como se hunde, de la superficie para abajo se ve apagado (`fadeRows`, `putSunk`), sin sombra, y alrededor van ondas cortadas (`ripples`), nunca un anillo entero. Vadeando, hasta 8 puntos según la distancia a la orilla (`wadeRows`); si el agua le llega a la cadera ya no hace pie y nada: afuera quedan la cabeza, el cuello y la línea del lomo (`swimCut`; en los chicos, `FLOAT`). Entra y sale de a poco (`ease`).
-- **Pegar nadando** (`render/wade.js`, v591): `lift(u)` dice cuánto asoma de más el que pega y `dart(u)` cuánto se tira para adelante (u: ticks, 0 cuando el golpe llega). La gente sube hasta 5 puntos y avanza 4. En `beasts.js`, con un golpe en curso (`WET_HIT`) la postura es la de pelea con el anca al 66 %; las amenazas se quedan en la de nadar, con la boca abierta. `strikeWash` dibuja la salpicadura al ras del agua: si las gotas arrancan juntas o muy arriba, tapan la cara.
+- **Pegar nadando** (`render/wade.js`, v592): `lift(u)` dice cuánto asoma de más el que pega y `dart(u)` cuánto se tira para adelante (u: ticks, 0 cuando el golpe llega). La gente sube hasta 5 puntos y avanza 4. En `beasts.js`, con un golpe en curso (`WET_HIT`) la postura es la de pelea con el anca al 66 %; las amenazas se quedan en la de nadar, con la boca abierta. `strikeWash` dibuja la salpicadura al ras del agua: si las gotas arrancan juntas o muy arriba, tapan la cara.
 
 ![Cruzando la crecida, antes y desde la v567; abajo, nadando](img/cruzar-el-agua.jpg)
 
@@ -479,6 +479,10 @@ Cómo se dibujan (v252, `render/build-kit.js`):
 El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redonda con fogón y aire entre las casas.
 
 - **La manta del comerciante** (`wareFrame` en `src/render/yard.js`): 40 × 18 puntos, con el tamaño de punto de las personas (`BODY`), no el de los edificios. Tela tejida del color de su reino, con dos franjas y flecos claros, y encima hasta tres montones: madera, herramientas, cueros, lana, piedra, vasijas, pescado, carne o comida. Una cosa nueva que se comercie va en `DISH`, o sale como comida.
+
+### Torre de vigía (v591, `DRAW.lookout` en `src/render/houses.js`)
+
+Cuatro patas con riostras, piso con baranda y techo de paja, en el lienzo de 64x64 de las casas. `LOOKOUT_AT` dice dónde va la gente: `x` el centro de la escalera, `foot` el piso, `rail` la baranda (todo lo que queda debajo no se dibuja, así asoma de la cintura para arriba) y `base` el pie. El paño colgado lleva el color del pueblo. De noche solo hay luz si hay alguien arriba.
 
 ### Corrales (v382, `bend` en `src/render/walls.js`)
 

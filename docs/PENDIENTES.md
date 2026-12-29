@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v591 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-28, con la v592 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -25,6 +25,10 @@
 - **Aves en su árbol, lo medido y lo que no se probó:** se paró un búho, una garza y un tucán en los 14 tipos de árbol de la 2026 y se miró cada uno: el único que fallaba era la mata alta (`bush`). La captura del búho con la rama a la altura de los ojos no se pudo repetir; puede ser ese caso o el borde de atrás de su nido, que se ve entre los dos cuando duermen. Falta: árboles pelados en invierno y un celular de verdad.
 - **Para medir:** `node herramientas/encimado/servidor.cjs . 2026 9001`, y en otra consola `python3 herramientas/encimado/pedir.py 9001 "$PWD/herramientas/encimado/contar.js"`. También acepta código suelto (`__sb.simulate(300)`) o `shot archivo.png x y zoom`.
 - **Casas cavadas (v568), lo que no se probó:** un celular de verdad, una partida larga con un pueblo grande, y los hormigueros con un árbol justo al costado. Medido dos días sin aldeanos en 2026, 11 y 777: nada encimado (en la 11 con la v566, 21 cosas) y la misma cantidad de madrigueras.
+
+**Lo que harían los pueblos solos** (28 dic: "Me gusta"). Faltan el puente (`BUILD` 18) y el puesto de mercado (19), en ese orden.
+
+- **Torre de vigía (v591), lo que no se probó:** un celular de verdad y una guerra entre dos pueblos con torre. En 6 días en la isla 11, un pueblo de 10 la planea solo al quinto día, pero con hambre tarda en juntar los 10 de madera. Con la torre puesta suben de día y de noche; un león puesto a 19 pasos fue visto y avisado, el guardia salió a pelear y los demás quedaron alertas.
 
 **Falta que el dueño conteste o mida:**
 
@@ -78,7 +82,7 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 - **Nombres propios (v541, v543 y v558):** falta probarlos en un celular de verdad (escribir con su teclado en la ficha), y ver cómo queda el nombre cuando el oso o el gorila se paran en dos patas. Los animales del mundo no se pueden rebautizar: pidió solo los aldeanos. Lo ya escrito en el Historial, y algún recuerdo suelto, sigue con el nombre de antes.
 - **Más bandos en las peleas (v530), lo que no se probó:** un celular de verdad y una compu con placa. Con seis bandos de 66 la cuenta tarda lo mismo que con dos de 200 (1,3 y 1,5 ms por paso en la nube). Con bandos iguales de 12 lanceros gana cualquiera: 138 y 145 en 283 peleas de a dos; 92, 75 y 85 en 252 de a tres. Si al dueño le interesa, falta poder aliar bandos.
 - **Escenarios de combate (v584), lo que no se probó:** un celular de verdad y seis bandos grandes en el Bosque o la Montaña. El lugar no cambia cómo pelea cada uno (salvo el Mar): el frío, la arena y la radiación no hacen nada.
-- **Pegar nadando (v591), lo que no se probó:** un celular de verdad, y una pelea a nado en el mundo de siempre (usa el mismo dibujo, pero no se la vio pasar). En el Mar se miraron persona, guerrero, lobo, oso, león, elefante, ciervo, jaguar, gorila, oso polar, zorro y mono.
+- **Pegar nadando (v592), lo que no se probó:** un celular de verdad, y una pelea a nado en el mundo de siempre (usa el mismo dibujo, pero no se la vio pasar). En el Mar se miraron persona, guerrero, lobo, oso, león, elefante, ciervo, jaguar, gorila, oso polar, zorro y mono.
 - **Simulador de peleas (v526), lo que no se probó:** un celular de verdad y 200 contra 200 en un aparato lento (en la nube la cuenta tarda 1,5 ms por paso). Resultados medidos: 100 hombres le ganan a un oso con 4 a 6 bajas, 20 con la mitad, y 10 pierden; un elefante les gana a 100 desarmados y pierde con 30 lanceros. **Los que nadan o vuelan** pelean desde la v582; sin probar: un celular de verdad y cientos de aves juntas. Medido (hasta el final): una orca le gana a 5 tiburones con el 60 % de la vida y pierde con 15; 8 orcas le ganan a una ballena; un tiburón le gana a 10 focas y a 20 hombres desarmados, pero pierde con 20 si hay cinco lanzas o espadas; un águila le gana a un zorro y a 5 conejos, 3 pierden casi siempre con un hombre y 5 con 3 arqueros; águila contra tiburón es empate. Entre bandos iguales, 42 a 32 en 74 peleas (dentro del azar). Si al dueño le parece que alguno gana de más, se toca en `SWIM` y `FLY` (`src/world/arena-free.js`). **El gorila** ya está (v528) y se miró de cerca: 100 hombres le ganan con unas 15 bajas, 50 con 18, y 20 pierden.
 - **Nacer y morir (v519), lo que no se probó:** un celular de verdad. Se hizo nacer una cría de 24 especies de tierra y se miraron solas, de 12 a 13 días en 2026, 11 y 777, las del mar, el hielo, la selva y las aves. No se vio: el nacimiento de una orca (tarda casi un año y medio) y los huevos de serpiente, cobra y víbora hasta que se abren. Los lechones que se dispersan con un susto pueden quedar lejos unas horas: la madre los visita uno por uno. Ratones, búhos y suricatas van con el equilibrio de especies.
 - **Preguntarle al dueño** cuánto quiere que la osa polar y la jaguar se queden con las recién nacidas (ahora, algo más de un día).
