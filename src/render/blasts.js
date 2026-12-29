@@ -5,7 +5,7 @@
 import { hash } from '../core/rng.js';
 import { vnoise } from './noise.js';
 import { FIRST_LAND } from '../world/biomes.js';
-import { RAD_DAYS } from '../world/radiation.js?v=620';
+import { RAD_DAYS } from '../world/radiation.js?v=621';
 
 const rgb = s => s.split(' ').map(h => { const n = parseInt(h, 16); return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; });
 const FIRE = rgb('5a2836 8e3834 c4552e e88436 f8ba52 fde596 fffbe0'), SMOKE = rgb('3a333e 544a50 736665 94857c b6a593 d6c7af ece0c8'), DUST = rgb('5c463e 7c6250 9c8066 bb9f7e d6bd98 ead8b6 f6ead0');
@@ -50,7 +50,7 @@ export function drawFalling(ctx, grid, cam, tile, vw, vh, ms, tick) {
   const t = tile * cam.z, p = t / 16;
   ctx.imageSmoothingEnabled = false;
   for (const f of grid.falling ?? []) {
-    if (tick < f.born) continue;
+    if (tick < f.born || !FROM[f.k]) continue;
     const k = clamp((tick - f.born) / (f.hit - f.born), 0, 1), x = cam.x + f.x * t, y = cam.y + f.y * t, [ox, oy] = FROM[f.k], fall = f.k === 'meteor' || f.k === 'shard' ? k : k * k;
     if (x < -14 * t || x > vw + 14 * t || y < -4 * t || y > vh + 20 * t) continue;
     if (f.k === 'dynamite') {
@@ -81,7 +81,7 @@ export function drawFalling(ctx, grid, cam, tile, vw, vh, ms, tick) {
 }
 
 // ---- la explosión ----
-const LIFE = { dynamite: 950, bomb: 1700, nuke: 9000, meteor: 1700, shard: 1100 };
+const LIFE = { dynamite: 950, bomb: 1700, nuke: 9000, meteor: 1700, shard: 1100, plato: 1300, madre: 2300 };
 // Las bolas de cada momento: [x, y, radio, calor (0 a 1), paleta fría]. En puntos del suelo, con el 0 en el centro de la explosión.
 function puffs(b, k, s) {
   const out = [], R = b.r * G, h = (j, n) => hash(j, n, b.seed);
@@ -96,7 +96,7 @@ function puffs(b, k, s) {
       const a = h(j, 1) * 6.28, d = Math.sqrt(h(j, 2)) * R * 0.62 * grow, late = h(j, 3) * 0.22, heat = 1 - (k - late) * 2.6;
       out.push([Math.cos(a) * d, Math.sin(a) * d * 0.6 - R * 0.22 - k * R * (0.5 + h(j, 4) * 0.7), R * (0.2 + 0.2 * h(j, 5)) * (0.35 + 0.65 * grow) * (1 - clamp((k - 0.55 - late) / 0.4, 0, 1) * 0.85), heat, cold]);
     }
-    for (let j = 0; j < n * 3; j++) {                                       // el polvo que corre por el suelo: una franja baja y despareja que se queda atrás
+    if (!b.air) for (let j = 0; j < n * 3; j++) {                                       // el polvo que corre por el suelo: una franja baja y despareja que se queda atrás
       const a = (j + h(j, 7)) / (n * 3) * 6.28, d = R * (0.2 + (0.5 + 0.34 * h(j, 8)) * grow), r = R * (0.07 + 0.09 * h(j, 6)) * (1 - clamp(k * 1.5 - 0.1 - h(j, 9) * 0.3, 0, 1));
       out.push([Math.cos(a) * d, Math.sin(a) * d * 0.55 - r * 0.4, r, 0, b.wet ? SPRAY : DUST]);
     }
@@ -146,7 +146,7 @@ export function drawBlasts(ctx, grid, cam, tile, vw, vh, now) {
     if (age >= life || x < -R * 1.5 || x > vw + R * 1.5 || y < -R || y > vh + R * 2.5) continue;
     const fl = b.k === 'nuke' ? 900 : b.r > 4 ? 220 : 120; if (age < fl) flash = Math.max(flash, (b.k === 'nuke' ? 0.8 : b.r > 4 ? 0.26 : 0.1) * (1 - age / fl));
     const wave = age / (b.k === 'nuke' ? 1900 : 420);                       // la onda que corre por el suelo
-    if (wave < 1) {
+    if (wave < 1 && !b.air) {
       const rr = R * (0.2 + 1.1 * ease(wave)), q = Math.max(1, Math.round(p)), n = Math.min(420, Math.ceil(rr * 6.3 / q));
       ctx.fillStyle = `rgba(255,248,226,${(0.6 * (1 - wave)).toFixed(3)})`;
       for (let j = 0; j < n; j++) { const a = j / n * 6.283; ctx.fillRect(Math.round((x + Math.cos(a) * rr) / q) * q, Math.round((y + Math.sin(a) * rr * 0.62) / q) * q, q * (b.r > 4 ? 2 : 1), q); }

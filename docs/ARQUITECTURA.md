@@ -435,7 +435,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `v.hoard` son las obras, `v.grudges` los agravios (`foe` es ese animal, no la especie; se saldan cuando muere), `v.fallen` los muertos. Salen de `attackers` (`ai/stand.js`), que solo ve animales.
 - `firstSights` (en `alien-folk.js`) sirve para todas las razas: `brain.sawRaces` dice cuáles ya vio cada uno y la tabla `MET` tiene los textos.
 - **Trampa:** los trabajos van todos juntos en `JOBS`: si repetís un nombre (`Settle` ya era de los que se van a fundar un pueblo), el nuevo pisa al viejo sin avisar.
-### Los orcos (`world/orc-folk.js`, `ai/jobs/orc-jobs.js`, `render/orc-camp.js`, v618)
+### Los orcos (`world/orc-folk.js`, `ai/jobs/orc-jobs.js`, `render/orc-camp.js`, v621)
 
 - `st.folk = 'orc'`: `st.totem` es el almacén, y hay `hut` (toldo), `pit` (asador y tambor), `ring` (círculo) y `work`. Cazan con el `HuntGame` de la gente; cada presa grande llama a `trophy`.
 - **La mudanza:** `lean` anota que falta caza (`v.leanAt`), uno hace `Scout` y deja `v.spotted`, y `decide` abre `v.move`. Con eso cada uno hace `Decamp`: `pack` deja la cosa suelta (`st.loose`, no ocupa lugar ni se dibuja como casa), va atrás del que la arrastra (`st.drag`) y `plant` la vuelve a armar. Al clavar el tótem cambia `v.center` y `v.resettled` avisa a `raceTown` que rehaga el territorio.
@@ -749,6 +749,9 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `src/world/mothership.js`: `grid.nave` (no se guarda) y `grid.naveLog` (se guarda: pilotos y a quiénes conocen). `shipTick` corre justo antes de `airTick`. El que sube está `aloft` con `by: 'nave'`; adentro lleva `in: true`, que en los grandes pone `inDen` y en las criaturas `away`, y su lugar en el mapa sigue siendo aquel de donde se lo llevaron: por eso guardar en el medio no pierde a nadie.
 - `src/world/mothership-mind.js`: quién la ve, corre o mira (`know`), y lo que recuerda el que volvió (`brain.ufo`, `c.ufo`). Los grandes escapan con `FleeFire`; las criaturas, con `shipRun`. La tarea del recién devuelto es `ShipDazed` (`Dazed` ya es del que revive).
 - `src/render/mothership.js`: el dibujo y `shipLights`, las luces de noche.
+- **Se rompe y se cae (v619).** `src/world/ship-harm.js`: la vida de cada nave es `C.m.hp`, en la memoria del piloto, así que se guarda en `grid.naveLog`. Todo golpe pasa por `harm`; la que se cae queda en estado `fall`, y el choque lo resuelve `bombs.js` con las clases `madre` y `plato` de `BOMBS`. Los restos son `grid.wrecks` (se guardan) y tapan el paso en `solid.js`. La que recién llega (`z` mayor que 16) todavía no recibe golpes.
+- `src/world/ship-crew.js`: los aliens que saltan. `bail` elige dónde baja cada uno, lejos de los choques; `crewDown` (main.js) los crea con `summonVillager(x, y, 'alien', true)` y `jump` los pone en el aire. El primero lleva el carácter del piloto, y en la próxima visita ese piloto es otro.
+- La tarea del aldeano que le tira es `ShootShip` (`fightScore` decide quién se anima).
 
 ### La enfermedad zombie (v589)
 - `src/world/zombie.js`: la infección, la conversión, la mordida, la cura, la ficha y lo que piensa la gente. El infectado lleva `zv` y el inmune `zimm` (en el `Brain` o en la criatura). El zombie es el mismo ser, con `mad.z`: va por el camino de los que están fuera de sí (`mad.js`, `frenzy.js`), así que todo lo que ya sabía no tratar con un loco sirve también para un zombie. `madOf` da los dos: el que solo valga para uno mira `mad.z`.

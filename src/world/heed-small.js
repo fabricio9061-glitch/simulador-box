@@ -5,11 +5,12 @@
 // · el del agua va por donde haya agua, y si el lugar está en tierra llega hasta la orilla más cercana. La ballena y la orca no se arriman tanto: se varan;
 // · el que vuela va derecho por arriba de todo, da unas vueltas ahí y sigue con lo suyo: el que tiene nido o colmena, vuelve;
 // · el insecto que camina no sabe nadar: llega hasta donde haya tierra.
-// Quedan afuera los que no andan por el mundo: pegados al fondo, enterrados (lombriz, isoca), la larva de mosca, el krill, y el dragón.
+// Quedan afuera los que no andan por el mundo: pegados al fondo, enterrados (lombriz, isoca), la larva de mosca, y el krill.
+// · el dragón va alto y da vueltas grandes sobre el lugar, y después vuelve a su guarida. Con una presa en las garras, primero la lleva.
 import { begin, GO, stuck } from './frenzy.js';
 import { hooks } from './mad.js';
-import { wetAt } from './otter-swim.js?v=620';
-import { ashore, swimSpeed, swimStep, voyage, wetTile } from './voyage.js?v=620';
+import { wetAt } from './otter-swim.js?v=621';
+import { ashore, swimSpeed, swimStep, voyage, wetTile } from './voyage.js?v=621';
 import { burst } from '../core/fx.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 
@@ -21,9 +22,9 @@ const CRAWL = new Set(['ant', 'termite', 'caterpillar', 'beetle', 'spider', 'tor
 const TURN = { whale: 0.035, orca: 0.05, shark: 0.07, caiman: 0.08, seal: 0.1 };   // cuánto puede doblar por paso el que es largo
 // Los que vuelan: [estado, casillas por tick, a qué altura].
 const WING = { duck: ['fly', 0.1, 1.2], bee: ['back', 0.1, 0.5], butterfly: ['fly', 0.05, 0.6], fly: ['buzz', 0.09, 0.5], dragonfly: ['fly', 0.1, 0.5], bat: ['out', 0.1, 1.2], swallow: ['fly', 0.12, 1.2] };
-Object.assign(WING, { owl: ['fly', 0.11, 1.6], eagle: ['climb', 0.13, 2], vulture: ['climb', 0.1, 2], heron: ['fly', 0.09, 1.5], parrot: ['fly', 0.1, 1.5], toucan: ['fly', 0.08, 1.4] });   // (nada de GO acá arriba: los módulos se importan en círculo)
+Object.assign(WING, { owl: ['fly', 0.11, 1.6], eagle: ['climb', 0.13, 2], vulture: ['climb', 0.1, 2], heron: ['fly', 0.09, 1.5], parrot: ['fly', 0.1, 1.5], toucan: ['fly', 0.08, 1.4], dragon: ['soar', 0.1, 3.6] });   // (nada de GO acá arriba: los módulos se importan en círculo)
 const hasNest = c => c.young && c.k !== 'bee' && WING[c.k];                // el pichón todavía no vuela
-export const canGo = c => !!c && (WALK.has(c.k) || BOTH.has(c.k) || SEA.has(c.k) || CRAWL.has(c.k) || !!WING[c.k] && !hasNest(c)) && !c.sw && !(c.mom && !c.mom.gone);   // la cría va con su madre, y el enjambre, con su reina
+export const canGo = c => !!c && (WALK.has(c.k) || BOTH.has(c.k) || SEA.has(c.k) || CRAWL.has(c.k) || !!WING[c.k] && !hasNest(c)) && !c.sw && c.hold == null && !(c.mom && !c.mom.gone);   // la cría va con su madre, y el enjambre, con su reina
 // Para contar cómo le fue si no pudo llegar justo ahí: 'camina' (no cruza el agua) | 'agua' (no sale del agua) | null.
 export const boundTo = c => (CRAWL.has(c?.k) ? 'camina' : SEA.has(c?.k) ? 'agua' : null);
 const trips = new WeakMap();                                               // el viaje de cada uno (no se guarda: al abrir la partida vuelve a buscar el camino)
@@ -34,6 +35,7 @@ const wetSpeed = c => GO[c.k].wet?.[1] * 0.7 || swimSpeed(c.k);
 function resume(grid, c, tick) {
   trips.delete(c); if (c.k === 'mole') c.stroke = false;
   if (WALK.has(c.k)) return;
+  if (c.k === 'dragon') { c.s = 'home'; c.t = 0; c.prey = c.wx = null; return; }
   c.z = CRAWL.has(c.k) || BOTH.has(c.k) || SEA.has(c.k) ? 0 : c.z; const z = c.z; hooks.landed?.(grid, c, tick); if (WING[c.k]) c.z = z;
 }
 
@@ -53,7 +55,7 @@ export function heedStep(grid, rng, c, tick, arrived) {
   if (!(v?.yes && !v.done && v.k === 'go' && canGo(c)) || c.nb || c.lab) { if (T) resume(grid, c, tick); return false; }
   if (!T) {
     if (stuck(c) || SEA.has(c.k) && !wetAt(grid, c.x, c.y)) return false;   // recién nacido, varado, o adentro de algo de donde no puede salir: apenas pueda
-    begin(c, {}, rng); c.mv = null; T = { v: (GO[c.k].dry ?? GO[c.k].wet ?? WING[c.k])[1] * (c.k === 'jaguar' ? 0.45 : 0.6), look: 0, s: null, beat: 0 }; trips.set(c, T); if (!WING[c.k]) route(grid, c, T);
+    begin(c, {}, rng); c.mv = null; T = { v: (GO[c.k]?.dry ?? GO[c.k]?.wet ?? WING[c.k])[1] * (c.k === 'jaguar' ? 0.45 : 0.6), look: 0, s: null, beat: 0 }; trips.set(c, T); if (!WING[c.k]) route(grid, c, T);
   }
   if (WING[c.k]) return fly(grid, c, T, tick, arrived);
   const wet = wetAt(grid, c.x, c.y) && (SEA.has(c.k) || !grid.passable(Math.floor(c.x), Math.floor(c.y), false));   // (sobre un puente va caminando)
@@ -97,15 +99,15 @@ function fly(grid, c, T, tick, arrived) {
   const v = c.whisp, [st, v0, alt] = WING[c.k], X = v.x + 0.5, Y = v.y + 0.5, i = Math.floor(c.y) * grid.w + Math.floor(c.x);
   if (T.there == null && !grid.lakeWet?.[i] && Math.hypot(X - c.x, Y - c.y) > 4 && rests(v, Math.min(c.vf ?? 1, c.vw ?? 1), 1, tick)) { resume(grid, c, tick); return false; }
   if (T.there == null && Math.hypot(X - c.x, Y - c.y) < 0.8) T.there = Math.atan2(c.y - Y, c.x - X);
-  const R = alt > 1 ? 1.6 : 0.6; let tx = X, ty = Y;
+  const big = c.k === 'dragon', R = big ? 4 : alt > 1 ? 1.6 : 0.6; let tx = X, ty = Y;
   if (T.there != null) { T.there += v0 * 0.7 / R; T.look++; tx = X + Math.cos(T.there) * R; ty = Y + Math.sin(T.there) * R * 0.6; }
   const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy) || 1, k = Math.min(d, v0 * (T.there != null ? 0.8 : 1) * Math.min(1, 0.3 + (T.up = (T.up ?? 0) + 1) / 40) * ((c.ve ?? 1) < 0.05 ? 0.6 : 1));
-  const down = T.look > 90, w = tick * 0.05 + (c.ph ?? 0), goal = down ? 0.15 : alt + Math.sin(w) * 0.12;
+  const down = T.look > (big ? 420 : 90), w = tick * 0.05 + (c.ph ?? 0), goal = down && !big ? 0.15 : alt + Math.sin(w) * 0.12;
   c.x = Math.max(0.5, Math.min(grid.w - 0.5, c.x + dx / d * k)); c.y = Math.max(0.5, Math.min(grid.h - 0.5, c.y + dy / d * k));
   c.z = (c.z ?? 0) + Math.max(-0.035, Math.min(0.035, goal - (c.z ?? 0)));
   c.s = st; c.tx = tx; c.ty = ty; c.t = Math.max(c.t ?? 0, 5); c.hx = dx / d; c.hy = dy / d; c.hd = Math.atan2(dy, dx); if (Math.abs(dx) > d * 0.15) c.face = dx > 0 ? 1 : -1;
   if (c.k === 'duck') { c.land = false; c.dur = 60; c.p = 0; c.sx = c.x; c.sy = c.y; c.z0 = c.z; c.hz = 0; }   // (si algo lo interrumpe, se posa desde donde está)
   if (c.k === 'butterfly') { c.alt = c.z; c.ph = (c.ph ?? 0) + 0.3; }
-  if (!down || c.z > 0.3 && T.look < 200) return true;
+  if (!down || !big && c.z > 0.3 && T.look < 200) return true;
   resume(grid, c, tick); arrived(c, tick); return true;
 }

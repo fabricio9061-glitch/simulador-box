@@ -15,7 +15,7 @@ import { cartSpot, fireSpot } from './camp-fire.js';
 import { ROT_TICKS, treeAt } from './trees.js';
 import { bedsOf } from './beds.js';
 import { FARM } from './farm.js';
-import { burntStage } from './cactus-fire.js?v=620';
+import { burntStage } from './cactus-fire.js?v=621';
 
 export const FEET = 0.35;                                                       // los pies de los animales grandes se dibujan un poco más abajo que su Position
 export const CACTUS = new Set(PLANTS.map(p => (p?.id === 'nopal' || p?.id === 'barrel' ? p.herb : 0)).filter(Boolean));   // las espinas no se atraviesan
@@ -57,7 +57,7 @@ function tileShape(grid, x, y) {
 
 // Lo que ocupa varias casillas o no está en la grilla: construcciones, cuevas, oseras y hormigueros. Se rearma si algo cambió.
 function bigShapes(grid, w) {
-  const now = grid.tickNow ?? 0, n = (grid.buildVersion ?? 0) * 4096 + (grid.anthills?.length ?? 0) * 64 + (grid.swallowNests?.length ?? 0) * 16 + (grid.caves?.length ?? 0) + (grid.bearDens?.length ?? 0) * 7 + (grid.coalMines?.length ?? 0) * 1e6 + (grid.burrows?.length ?? 0) * 1e8, C = grid._solid;
+  const now = grid.tickNow ?? 0, n = (grid.buildVersion ?? 0) * 4096 + (grid.anthills?.length ?? 0) * 64 + (grid.swallowNests?.length ?? 0) * 16 + (grid.caves?.length ?? 0) + (grid.bearDens?.length ?? 0) * 7 + (grid.coalMines?.length ?? 0) * 1e6 + (grid.burrows?.length ?? 0) * 1e8 + (grid.wrecks?.length ?? 0) * 1e10, C = grid._solid;
   if (C && C.w === w && C.n === n && now >= C.at && now - C.at < 40) return C;
   const at = new Map(), cost = new Map();
   const add = (s, free = null) => {
@@ -91,6 +91,7 @@ function bigShapes(grid, w) {
   }
   if (w) for (const e of w.query('Boat', 'Position')) if (w.get(e, 'Boat').ashore) { const p = w.get(e, 'Position'); add(ell('igloo', p.x, p.y + 0.3, 0.9, 0.22)); }   // el bote de cuero, subido al hielo
   for (const c of grid.caves ?? []) add(box('cave', c.x - 1.8, c.y - 1.5, c.x + 2.8, c.y + 0.9), [c.x, c.y]);
+  for (const o of grid.wrecks ?? []) add(o.k === 'madre' ? ell('crag', o.x, o.y - 0.2, 2.9, 0.75) : ell('crag', o.x, o.y - 0.05, 1.05, 0.3));   // los restos de la nave nodriza (ship-harm.js)
   for (const m of grid.coalMines ?? []) add(box('cave', m.x - 0.7, m.y - 1, m.x + 1.7, m.y + 0.9), [m.x, m.y]);
   for (const o of grid.bearDens ?? []) if (o.cave == null) add(box('den', o.x - 0.6, o.y - 0.3, o.x + 1.6, o.y + 0.85), [o.x, o.y]);
   for (const b of grid.burrows ?? []) if (!b.gone && b.sp !== 'mouse') { const k = b.sp === 'fox' || (b.was ?? b.sp) === 'aardvark' ? 1.45 : 1; add(ell('mound', b.x + 0.5, b.y + 0.69 - 0.38 * k, 0.62 * k, 0.24 * k)); }   // el lomo de atrás de la boca: por adelante se entra y se sale
