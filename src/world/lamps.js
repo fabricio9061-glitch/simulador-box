@@ -10,7 +10,7 @@ export function lampSystem(w, v, tick) {
   if (!v || v.storage == null || tick % TPD !== DUSK || (v.lowFood ?? 0) > 0) return;
   const store = w.get(v.storage, 'Inventory'); let left = 0, n = 0;
   for (const h of v.huts ?? []) {
-    const st = w.get(h, 'Structure'); if (!st?.owners?.length || st.igloo || st.pod) continue;
+    const st = w.get(h, 'Structure'); if (!st?.owners?.length || st.igloo || st.pod || st.folk) continue;
     if (!left) { if (countOf(store, 'oil') <= KEEP || !take(store, 'oil', 1)) break; left = 2; }
     left--; n++; st.lamp = tick + BURN;
     for (const e of st.owners) {

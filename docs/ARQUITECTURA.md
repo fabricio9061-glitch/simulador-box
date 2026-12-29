@@ -428,6 +428,13 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - La raza, la piel y la luz de las antenas están en las claves de caché de `rig-human.js`: un color nuevo que no entre ahí se ve en otro.
 - **Trampa en Windows:** `herramientas/modulos.mjs` no reemplazaba nada si `index.html` tenía fin de línea CRLF, y decía «sin cambios». Corregido.
 
+### Los enanos (`world/dwarf-folk.js`, `ai/jobs/dwarf-jobs.js`, `render/dwarf-camp.js`, v617)
+
+- Mismo esquema que los aliens, con `v.race === 'dwarf'`. Lo que levantan lleva `st.folk = 'dwarf'` (y no una marca por raza): `st.gate` es la boca (almacén y mina), `hut`, `cellar`, `forge`, `stele` y `work` (a medio hacer, con `of`, `parts` y `have`). **Una raza nueva usa `st.folk`** y se suma en `drawn-room.js`, `solid.js`, `entity-render.js`, `raceTown` y las fichas de `main.js`; el resto (fuego, ruinas, golondrinas, frío, luces) ya pregunta por `st.folk`.
+- La galería es `st.vein` en la boca (`hew` saca de a uno, al azar entre lo que queda; `deepen` abre otra por `PROPS` de madera). Adentro el enano lleva `brain.inside`, como en la mina de carbón.
+- `v.hoard` son las obras, `v.grudges` los agravios (`foe` es ese animal, no la especie; se saldan cuando muere), `v.fallen` los muertos. Salen de `attackers` (`ai/stand.js`), que solo ve animales.
+- `firstSights` (en `alien-folk.js`) sirve para todas las razas: `brain.sawRaces` dice cuáles ya vio cada uno y la tabla `MET` tiene los textos.
+- **Trampa:** los trabajos van todos juntos en `JOBS`: si repetís un nombre (`Settle` ya era de los que se van a fundar un pueblo), el nuevo pisa al viejo sin avisar.
 ### La gente de la isla de hielo (`world/ice-folk.js`, `ai/jobs/ice-jobs.js`, v496)
 
 - `iceTown(grid, v)` dice si el pueblo está en la isla; `iceTownSystem` lo marca con `v.ice`, y con eso no hay campos, corrales, calles, fogón ni metas de pueblo. Lo que sabe cada uno está en `Brain.ice` (`iglu`, `foca`, `lampara`) y quién lo inventó en `v.lore`: se le ocurre a uno (`ideas`) y los demás lo aprenden mirando.

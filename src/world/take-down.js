@@ -22,7 +22,7 @@ export function buildingAt(w, grid, x, y) {
 // Devuelve null si salió, o por qué no.
 export function takeDown(w, grid, root, d, tick) {
   const { e, st, x, y } = d, W = grid.w, v = villageById(root, st.village ?? 0);
-  if (!v || e === v.storage || st.hall || st.kind === 'camp' || st.kind === 'stash' || st.capsule) return 'Ese es el centro del pueblo: no se puede derribar';
+  if (!v || e === v.storage || st.hall || st.kind === 'camp' || st.kind === 'stash' || st.capsule || st.gate) return 'Ese es el centro del pueblo: no se puede derribar';
   const boats = st.kind === 'dock' ? [...w.query('Boat')].filter(b => w.get(b, 'Boat').dock === e) : [];
   if (boats.some(b => w.get(b, 'Boat').crew != null || w.get(b, 'Boat').out != null || w.get(b, 'Boat').trip)) return 'Hay gente navegando que tiene que volver a ese muelle: esperá a que lleguen';
   const store = v.storage != null ? w.get(v.storage, 'Inventory') : null, inside = guestsOf(w, e), lived = [...(st.owners ?? [])].filter(o => w.has(o, 'Brain'));

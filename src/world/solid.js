@@ -15,7 +15,7 @@ import { cartSpot, fireSpot } from './camp-fire.js';
 import { ROT_TICKS, treeAt } from './trees.js';
 import { bedsOf } from './beds.js';
 import { FARM } from './farm.js';
-import { burntStage } from './cactus-fire.js?v=617';
+import { burntStage } from './cactus-fire.js?v=618';
 
 export const FEET = 0.35;                                                       // los pies de los animales grandes se dibujan un poco más abajo que su Position
 export const CACTUS = new Set(PLANTS.map(p => (p?.id === 'nopal' || p?.id === 'barrel' ? p.herb : 0)).filter(Boolean));   // las espinas no se atraviesan
@@ -72,6 +72,7 @@ function bigShapes(grid, w) {
     const st = w.get(e, 'Structure'), p = w.get(e, 'Position');
     if (st.kind === 'ruin') { if (grid.blocked[Math.floor(p.y) * grid.w + Math.floor(p.x)]) add(st.was === 'well' ? ell('well', p.x, p.y + 0.05, 0.55, 0.42) : st.was === 'hall' ? box('house', p.x - 2.8, p.y - 1.2, p.x + 2.8, p.y + 1.15, e) : box('house', p.x - 1.62, p.y - 1.05, p.x + 1.62, p.y + 0.82, e)); }   // los escombros se pisan
     else if (st.hall) add(box('house', p.x - 2.8, p.y - 1.2, p.x + 2.8, p.y + 1.15, e));
+    else if (st.folk) { const k = st.kind === 'work' ? st.of : st.gate ? 'gate' : st.kind; add(k === 'stele' ? ell('pile', p.x, p.y + 0.4, 0.4, 0.2) : k === 'forge' ? box('house', p.x - 1.05, p.y - 0.5, p.x + 1.1, p.y + 0.5, e) : k === 'cellar' ? box('house', p.x - 1.35, p.y - 0.45, p.x + 1.35, p.y + 1.1, e) : box('house', p.x - 1.35, p.y - 0.55, p.x + 1.35, p.y + 0.72, e)); }   // lo de los enanos
     else if (st.alien) { const k = st.kind === 'melt' ? st.of : st.pod ? 'pod' : st.kind; add(k === 'pod' ? ell('igloo', p.x, p.y + 0.35, 1.05, 0.62) : k === 'dome' ? ell('igloo', p.x, p.y + 0.35, 1.25, 0.74) : ell('pile', p.x, p.y + 0.35, 0.45, 0.3)); }   // lo de los aliens
     else if (st.kind === 'pile' || st.kind === 'stash') add(ell('pile', p.x, p.y + 0.1, 0.42, 0.34));
     else if (st.kind === 'well') add(ell('well', p.x, p.y + 0.05, 0.55, 0.42));
