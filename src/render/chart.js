@@ -1,9 +1,9 @@
-import { dayText } from '../core/calendar.js?v=602';
+import { dayText } from '../core/calendar.js?v=603';
 // Gráfico de poblaciones del resumen: una línea por especie a lo largo del tiempo, para
 // ver los ciclos (suben los conejos, después los zorros; bajan los conejos, después los zorros). Se elige el grupo con
 // las pestañas; tocando o arrastrando sobre el gráfico se leen las cantidades de ese momento. Se adapta al ancho.
 // Los mismos grupos que los filtros del menú Vida (por lo que hace cada especie, no por bioma).
-import { tr } from '../core/lang.js?v=602';
+import { tr } from '../core/lang.js?v=603';
 export const GROUPS = [
   { id: 'tame', label: 'Gente y ganado', series: [['human', 'Aldeanos', '#f2a65a'], ['cow', 'Vacas', '#f4f1ea'], ['sheep', 'Ovejas', '#d8d0f0'], ['goat', 'Cabras', '#9ad0c0'], ['pig', 'Cerdos', '#f0b4a4'], ['chicken', 'Gallinas', '#f2d060']] },
   { id: 'wild', label: 'Salvajes', series: [['rabbit', 'Conejos', '#e8d8b8'], ['mouse', 'Ratones', '#a89880'], ['deer', 'Ciervos', '#c8884a'], ['moose', 'Alces', '#7a5a44'], ['boar', 'Jabalíes', '#8a6a58'], ['cerdoli', 'Cerdolíes', '#c49484'], ['elephant', 'Elefantes', '#a8a4b0'], ['gorilla', 'Gorilas', '#7a7480'], ['meerkat', 'Suricatas', '#d0b080'], ['otter', 'Nutrias', '#9a7458'], ['aardvark', 'Cerdos hormigueros', '#c8a890'], ['monkey', 'Monos', '#c08a50'], ['sloth', 'Perezosos', '#b0a078'], ['anteater', 'Osos hormigueros', '#c8a070'], ['tortoise', 'Tortugas de tierra', '#d8b04a'], ['scorpion', 'Escorpiones', '#d0a040'], ['mole', 'Topos', '#8a5a64'], ['hedgehog', 'Erizos', '#c7ab84'], ['chameleon', 'Camaleones', '#5cb848'], ['bat', 'Murciélagos', '#b08ad0']] },
