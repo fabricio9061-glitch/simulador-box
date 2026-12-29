@@ -1,4 +1,4 @@
-// Lo que quien juega saca y pone con la mano desde Terreno: árboles, piedras y minerales (v653).
+// Lo que quien juega saca y pone con la mano desde Terreno: árboles, piedras y minerales (v655).
 // · Sacar: se va en el momento y con raíz; ahí no vuelve a crecer nada solo. No le toca el material a nadie: no va a ningún almacén.
 // · Poner: aparece entero en la casilla tocada, o en la más cercana donde entre (nunca más de REACH). Cumple «nada encimado»: treeRoom y
 //   oreRoom dicen dónde entra, y noOverlap corre las matas bajas de al lado (lo llama main.js).
@@ -8,7 +8,7 @@ import { ORE_HITS } from './ores.js';
 import { hidesHome, plantable, uprootStump } from './trees.js';
 import { herbFree, oreClear } from './no-overlap.js';
 import { onCave, onRock } from './ground.js';
-import { stepAside, strip } from './raise-works.js?v=654';
+import { stepAside, strip } from './raise-works.js?v=655';
 import { burst } from '../core/fx.js';
 
 const REACH = 2;

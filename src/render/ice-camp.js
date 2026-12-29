@@ -1,7 +1,7 @@
 // Lo que levanta la gente en la isla de hielo (world/ice-folk.js): el iglú bloque por bloque, el depósito de nieve y los troncos que trae el mar.
 // A 32 puntos por casilla, como el hielo. El iglú se calcula como una media esfera de verdad mirada desde arriba y adelante: cada punto sabe a qué
 // bloque pertenece, así que a medio hacer se ven los que faltan, el piso y la pared de adentro.
-import { Art, M, framed, nz } from './build-kit.js?v=654';
+import { Art, M, framed, nz } from './build-kit.js?v=655';
 
 const EL = 0.62, SE = Math.sin(EL), CE = Math.cos(EL), R = 42, W = 108, H = 90, CX = 50, CY = 50;   // inclinación de la mirada, radio y lugar del centro del piso
 const COURSES = 5, PER = [14, 13, 11, 8, 4], ALL = PER.reduce((a, b) => a + b, 0), L = [-0.52, -0.34, 0.78];   // hiladas y bloques de cada una; la luz viene de arriba a la izquierda
@@ -134,14 +134,10 @@ function umiakArt(built, part) {                                           // pa
   if (part !== 'land') for (let y = WL; y < BH; y++) for (let x = 0; x < BW; x++) A.cut(x, y);
   const c = A.done(0); boats.set(key, c); return c;
 }
-// El remo: entra adelante y sale atrás, o le pega al tiburón (bt.oar, world/shark-boat.js). El que llama ya puso el lienzo en el bote, mirando a la derecha.
-export function drawOar(ctx, S, timeMs, bt) {
-  const a = timeMs / 380, go = bt.moving ? 1 : 0.15, jab = bt.oar ? Math.max(0, Math.sin(timeMs / 170)) : 0, px = bt.oar ? 15 + jab * 10 : 5 + Math.cos(a) * 9 * go, py = bt.oar ? -4 + jab * 13 : 9 + Math.sin(a) * 3.5 * go;
-  ctx.strokeStyle = '#6b4a34'; ctx.lineWidth = 1.6 * S; ctx.beginPath(); ctx.moveTo(1 * S, -14 * S); ctx.lineTo(px * S, py * S); ctx.stroke();
-  ctx.strokeStyle = '#a67c52'; ctx.lineWidth = 3.2 * S; ctx.beginPath(); ctx.moveTo((1 + (px - 1) * 0.76) * S, (-14 + (py + 14) * 0.76) * S); ctx.lineTo(px * S, py * S); ctx.stroke();
-}
+// El remo y quien lo lleva están en rowing.js: se pintan después, por delante del costado.
+export const umiakRock = (bt, timeMs) => (bt.ashore ? 0 : Math.sin(timeMs / 460 + (bt.village ?? 0)) * 0.9);   // en puntos del dibujo
 export function drawUmiak(ctx, x, y, t, bt, face, timeMs, sel, side = false) {
-  const S = t / 32, built = bt.built ?? 0, ashore = bt.ashore, rock = ashore ? 0 : Math.sin(timeMs / 460 + (bt.village ?? 0)) * 0.9 * S;
+  const S = t / 32, built = bt.built ?? 0, ashore = bt.ashore, rock = umiakRock(bt, timeMs) * S;
   const c = umiakArt(built, ashore ? 'land' : side ? 'side' : 'sea'), f = sel && !side ? framed(c, true) : framed(c), o = 1;
   if (!side) {
     ctx.fillStyle = ashore ? 'rgba(58,82,130,0.26)' : 'rgba(10,28,46,0.3)'; ctx.beginPath(); ctx.ellipse(x + (ashore ? 4 : 0) * S, y + (ashore ? 11 : 9) * S, (ashore ? 31 : 27) * S, (ashore ? 6 : 4) * S, 0, 0, PI * 2); ctx.fill();
@@ -152,7 +148,6 @@ export function drawUmiak(ctx, x, y, t, bt, face, timeMs, sel, side = false) {
   if (bt.sway > 0) ctx.rotate(Math.sin(timeMs / 95) * 0.17 * bt.sway);     // lo chocó un tiburón (world/shark-boat.js)
   ctx.drawImage(f, (-BM - o) * S, (-20 - o) * S, f.width * S, f.height * S);
   if (!ashore && !side) { ctx.fillStyle = 'rgba(230,242,252,0.75)'; const p = Math.floor(timeMs / 300) % 4; for (let k = -24 + p; k < 24; k += 4) ctx.fillRect(k * S, (WL - 20) * S, 2 * S, S); }
-  if (side) drawOar(ctx, S, timeMs, bt);
   ctx.restore();
 }
 export const umiakPic = built => umiakArt(built, 'land');

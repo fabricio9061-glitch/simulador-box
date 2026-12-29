@@ -1,12 +1,14 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-29, con la v654. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-29, con la v655. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
 - **El que se va, viaja (v653), publicado; lo que no se probó:** un celular de verdad; que alguien se mude en un barco de carga desde un pueblo de tierra a la isla de hielo; que el que rema muera en medio del mar con otros a bordo (está programado: sigue remando otro); y que el que espera más de 8 días sin bote se haga a la idea. Se repite con `node herramientas/echado.mjs`.
 
-- **Quitar y poner árboles, piedras y minerales (v654), lo que falta mirar:** un celular de verdad (se probó con el tamaño de uno); de oído, los sonidos. No hay herramienta para matas, flores sueltas ni para la roca de la montaña, porque no lo pidió: que el dueño diga si las quiere. `node herramientas/quitar-y-poner.mjs [semilla] [días] [carpeta]`.
+- **Quitar y poner árboles, piedras y minerales (v655), lo que falta mirar:** un celular de verdad (se probó con el tamaño de uno); de oído, los sonidos. No hay herramienta para matas, flores sueltas ni para la roca de la montaña, porque no lo pidió: que el dueño diga si las quiere. `node herramientas/quitar-y-poner.mjs [semilla] [días] [carpeta]`.
+
+- **Reman de verdad (v654), publicado; lo que no se probó:** un celular de verdad; y ver en una partida, sin armarlo a mano, el bote chico del ballenero, la balsa y los golpes de remo contra un tiburón (se miraron en una escena puesta con `node herramientas/botes.mjs`; el bote de cuero sí se vio salir solo).
 
 - **Cosas encimadas que aparecieron al probar la v648, sin corregir (hay que buscar la causa general, no arreglar solo estos casos).** No hay código a medias. Salieron con `node herramientas/puertas.mjs`, que pone las construcciones a mano; `__sb.overlaps()` las cuenta.
   - *Una choza que levantó la gente contra la casa de sanación* (aldeanos, isla 2026, casillas 115,66 a 115,68): aparece cerca del tic 2850 y queda para siempre. Sin confirmar: `crowdedBox` (`raise-works.js`) compara el dibujo entero de cada edificio, y hay que ver si pasa por ahí la choza que eligen ellos (`chooseSite`, en `townplan.js`, y su `fits`).
