@@ -10,7 +10,7 @@ const OWN = [[0, 0]], WIDE = [[0, 0], [-1, 0], [1, 0]], NEST = [...WIDE, [0, 1]]
 const BIG = new Set(['fox', 'aardvark']);                                 // las que se dibujan más anchas (burrowLook, en warren.js)
 // El lomo: centro y pie, medio ancho y alto; la boca: medio ancho y alto. Todo en casillas y ya terminada, aunque recién la empiecen.
 const mound = (cx, foot, rx, ry, hw, hh) => ({ cx, foot, rx, ry, box: [cx - rx, cx + rx, foot - ry, foot + ry * 0.2], mouth: [cx - hw, cx + hw, foot - hh, foot] });
-const burrowShape = (x, y, sp) => { const k = sp === 'mouse' ? 0.58 : BIG.has(sp) ? 1.45 : 1; return mound(x + 0.5, y + 0.69, 0.85 * k, 0.7 * k, 0.26 * k, 0.35 * k); };
+const burrowShape = (x, y, sp) => { const k = sp === 'mouse' ? 0.42 : BIG.has(sp) ? 1.45 : 1; return mound(x + 0.5, y + 0.69, 0.85 * k, 0.7 * k, 0.26 * k, 0.35 * k); };
 export const shapeOf = (kind, x, y, sp = null) => kind === 'burrow' ? burrowShape(x, y, sp) : mound(x + 0.5, y + 0.875, 1.81, 1.44, 0.575, 0.82);
 
 // Lo que ocupa cada cosa, en casillas desde la esquina de la suya: [izquierda, derecha, arriba, abajo].

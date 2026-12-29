@@ -7,8 +7,10 @@ import { mapArea } from './area.js';
 const MIDDLE = 160 * 120;                                                // la isla mediana (SIZES, en terrain.js) es la medida: ahí `middle` queda tal cual
 const area = grid => mapArea(grid.w, grid.h) / MIDDLE, wish = grid => grid.fauna ?? 1;
 
-// Los que se reparten por toda la isla (vacas, ciervos, ratones...), de a parejas: más tierra, más parejas. «Muchos» es el doble en cualquier tamaño;
-// «Pocos», en una isla chica, da lo mismo que «Normal», porque ya está en el piso.
-export const startPairs = (grid, middle, least = 2) => { const n = middle * area(grid), w = wish(grid); return w > 1 ? Math.round(Math.max(least, n) * w) : Math.max(least, Math.round(n * w)); };
+// Con «Pocos», también baja el piso de las presas y de los bichos, un tercio, pero nunca de dos parejas: si no, en una isla chica daba lo mismo que
+// «Normal». No baja más porque de ellos comen casi todos los cazadores.
+const floor = (grid, least, min) => (wish(grid) < 1 && least > min ? Math.max(min, Math.round(least * 0.67)) : least);
+// Los que se reparten por toda la isla (vacas, ciervos, ratones...), de a parejas: más tierra, más parejas. «Muchos» es el doble en cualquier tamaño.
+export const startPairs = (grid, middle, least = 2) => { const n = middle * area(grid), w = wish(grid), l = floor(grid, least, 2); return w > 1 ? Math.round(Math.max(l, n) * w) : Math.max(l, Math.round(n * w)); };
 // Los que viven en un solo lugar o en familia (topos, erizos, isocas...): menos en una isla chica, nunca más que en la mediana.
-export const startFew = (grid, middle, least = 4) => Math.max(Math.min(least, middle), Math.round(middle * Math.min(1, area(grid) * wish(grid))));
+export const startFew = (grid, middle, least = 4) => { const l = floor(grid, least, 4); return Math.max(Math.min(l, middle), Math.round(middle * Math.min(1, area(grid) * wish(grid)))); };

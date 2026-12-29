@@ -27,7 +27,7 @@ import { frontOf, inBooth, keeperOf, onCounter, slipIn, stallOf, toBooth } from 
 import { agree, atWarWith, closeDeal, HOLD, loadFor, log, poor, storeOf } from '../../world/trade.js?v=613';
 
 const MEALS = { fish: 0.35, meat: 0.45, bread: 0.4, wheat: 0.12, berries: 0.1, egg: 0.2, milk: 0.2, honey: 0.25, fat: 0.25, ...GOOD_FOODS };
-const KEEPS = ['walnut', 'baobab', 'date', 'bread', 'coconut', 'apple', 'orange', 'fat', 'honey', 'meat', 'fish', 'berries', 'wheat'];   // para el camino, primero lo que más aguanta
+const KEEPS = ['dfish', 'dmeat', 'walnut', 'baobab', 'date', 'bread', 'coconut', 'apple', 'orange', 'fat', 'honey', 'meat', 'fish', 'berries', 'wheat'];   // para el camino, primero lo que más aguanta
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), arrived = (ctx, e) => !ctx.w.get(e, 'Mover').path.length;
 const goTo = (ctx, e, [tx, ty], opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, { adjacent: true, maxNodes: 20000, ...opts }); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const townOf = (ctx, k) => allVillages(ctx.root).find(v => (v.id ?? 0) === k) ?? null;

@@ -96,7 +96,7 @@ function paintCrabHole(p) {
 // La cueva del escorpión, con el mismo grano: una medialuna acostada (él entra chato, con las pinzas adelante), el techo de arena
 // apenas levantado y, delante de la puerta, el abanico de lo que sacó. st: cuánto lleva cavado (3: terminada); kid: la de uno joven.
 function paintScorpionHole({ sd, st, kid }) {
-  const w = 34, h = 22, cx = 17, cy = 9, c = document.createElement('canvas'), x = c.getContext('2d'), r = (a, b) => hash(a, b, sd), k = (kid ? 0.62 : 1) * (0.4 + 0.2 * st), lean = (r(1, 1) - 0.5) * 0.35;
+  const w = 34, h = 22, cx = 17, cy = 9, c = document.createElement('canvas'), x = c.getContext('2d'), r = (a, b) => hash(a, b, sd), k = (kid ? 0.42 : 0.6) * (0.4 + 0.2 * st), lean = (r(1, 1) - 0.5) * 0.35;
   c.width = w; c.height = h;
   const dot = (X, Y, col) => { x.fillStyle = col; x.fillRect(X, Y, 1, 1); }, glow = (X, Y, t) => { const n = Math.min(3, Math.round(Math.abs(t))); if (n) dot(X, Y, (t > 0 ? LIGHT : DARK)[n]); };
   const HX = 5.6 * k, HY = 3.6 * k;

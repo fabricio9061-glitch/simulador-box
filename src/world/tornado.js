@@ -10,14 +10,16 @@ import { FARM } from './farm.js';
 import { cutTree, isCactus } from './trees.js';
 import { structures } from './fire.js';
 import { burst } from '../core/fx.js';
+import { tear } from './torn.js';
 
 const GROW = 25, FADE = 45, MAX = 3;                                      // en ticks: lo que tarda en formarse y en deshacerse
+const PULL = 3.4;                                                         // cuánto tira de lo bajo, en la medida de torn.js
 export const CORE = 1.15;                                               // hasta dónde levanta (casillas)
 const WOODEN = new Set([BUILD.FENCE, BUILD.GATE, BUILD.PALISADE]);
 // Qué tan fácil cae cada edificio en cada sacudida. Lo que no está acá aguanta: piedra, castillo, depósito, pozo y muelle.
-const FRAIL = { hut: 0.06, mill: 0.05, healer: 0.05, granary: 0.05, barracks: 0.04, apiary: 0.09, tavern: 0.04, lookout: 0.07, market: 0.09 };
-const NAME = { hut: 'una choza', mill: 'el molino', healer: 'la casa de sanación', granary: 'el granero', barracks: 'el cuartel', apiary: 'el colmenar', tavern: 'la taberna', lookout: 'la torre de vigía', market: 'el puesto de mercado' };
-const REBUILD = { hut: BUILD.HUT, mill: BUILD.MILL, healer: BUILD.HEALER, granary: BUILD.GRANARY, barracks: BUILD.BARRACKS, apiary: BUILD.APIARY, tavern: BUILD.TAVERN, lookout: BUILD.LOOKOUT, market: BUILD.MARKET };
+const FRAIL = { hut: 0.06, mill: 0.05, healer: 0.05, granary: 0.05, barracks: 0.04, apiary: 0.09, tavern: 0.04, lookout: 0.07, rack: 0.1, market: 0.09 };
+const NAME = { hut: 'una choza', mill: 'el molino', healer: 'la casa de sanación', granary: 'el granero', barracks: 'el cuartel', apiary: 'el colmenar', tavern: 'la taberna', lookout: 'la torre de vigía', rack: 'el secadero', market: 'el puesto de mercado' };
+const REBUILD = { hut: BUILD.HUT, mill: BUILD.MILL, healer: BUILD.HEALER, granary: BUILD.GRANARY, barracks: BUILD.BARRACKS, apiary: BUILD.APIARY, tavern: BUILD.TAVERN, lookout: BUILD.LOOKOUT, rack: BUILD.RACK, market: BUILD.MARKET };
 
 // Con cuánta fuerza sopla ahora (0 a 1): crece al formarse y se deshace al final.
 export const force = (T, tick) => Math.max(0, Math.min(1, (tick - T.born) / GROW, (T.until - tick) / FADE));
@@ -59,6 +61,8 @@ function ravage(w, grid, rng, tick, T, sAt, res) {
     const i = y * grid.w + x;
     if (grid.tree[i] && rng() < 0.16) { const soft = isCactus(grid, i); cutTree(grid, i, tick); burst(x + 0.5, y, 'leaf'); burst(x + 0.5, y, soft ? 'leaf' : 'wood'); }
     if (grid.bush?.[i] && grid.berries[i] > 0 && rng() < 0.3) { grid.berries[i] = 0; burst(x + 0.5, y + 0.3, 'leaf'); }
+    // Lo bajo aguanta más que un árbol: el viento pasa por arriba. Al que arranca lo tira hacia donde gira (de costado al centro).
+    if (rng() < 0.12) { const ux = x + 0.5 - T.x, uy = y + 0.5 - T.y, r = Math.hypot(ux, uy) || 1; if (tear(grid, i, force(T, tick) * PULL, [-uy / r, ux / r], tick, rng, 'wind')) { burst(x + 0.5, y + 0.3, 'leaf'); burst(x + 0.5, y + 0.4, 'dust'); } }
     if (grid.flower?.[i] && rng() < 0.3) { grid.flower[i] = 0; if (grid.nectar) grid.nectar[i] = 0; }
     if (grid.grass?.[i]) grid.grass[i] *= 0.93;
     if ((grid.farm[i] === FARM.SOWN || grid.farm[i] === FARM.RIPE) && rng() < 0.4) { grid.farm[i] = FARM.ZONED; grid.growth[i] = 0; burst(x + 0.5, y + 0.4, 'grass'); }

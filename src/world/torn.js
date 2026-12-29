@@ -1,4 +1,4 @@
-// Las plantas que rompe la gran ola. A cada una le va según lo alta que es, cómo agarra la raíz y cuánta agua le pasa por encima:
+// Las plantas que rompe la gran ola, y también el tornado y el terremoto (w: 'wind' o 'quake'; sin w, la ola). A cada una le va según lo alta que es, cómo agarra la raíz y cuánta agua le pasa por encima:
 // · La que está bien agarrada se quiebra: queda el pie, sin fruta, y rebrota de la raíz en unos días.
 // · La de raíz al ras (la biznaga, casi siempre; el nopal y el aloe, muchas veces) sale entera: el agua la corre un poco y queda tirada, se seca y
 //   se deshace. En su lugar nace otra, bastante después.
@@ -24,6 +24,7 @@ let of = null, cut = new Map(), out = new Map(), n = -1;                  // por
 const index = grid => { const L = grid.torn; if (of !== L || n !== (L?.length ?? 0)) { of = L; n = L?.length ?? 0; cut = new Map(); out = new Map(); for (const t of L ?? []) if (t.s === 'cut') cut.set(t.i, t); else if (t.s === 'out') out.set(t.i, t); } };
 // Cómo está la planta de esa casilla: null (entera), 'cut' (recién quebrada) o 'mend' (rebrotando).
 export function tornState(grid, i) { index(grid); const t = cut.get(i); return !t || (t.k ? grid.herb?.[i] !== t.k : !grid.bush?.[i]) ? null : (grid.tickNow ?? 0) < t.at + (t.to - t.at) * 0.55 ? 'cut' : 'mend'; }
+export const tornBy = (grid, i) => { index(grid); return cut.get(i)?.w ?? 'wave'; };   // quién la quebró: 'wave', 'wind' o 'quake'
 // La que quedó tirada ahí, o null. dry: ya se secó.
 export function lyingAt(grid, i) { index(grid); const t = out.get(i); return t && !grid.built?.[i] && !grid.farm?.[i] && !grid.road?.[i] ? t : null; }
 export const isDry = (grid, t) => (grid.tickNow ?? 0) > t.at + LIES * 0.4;
@@ -32,20 +33,21 @@ export const awaited = (grid, i) => !!grid.torn?.some(t => t.s === 'seed' && t.i
 
 export const treeFalls = (grid, i, d, rng) => rng() < odds(d, (TALL[treeAt(grid, i)?.[0]] ?? TREE) * size(grid, i)) * 0.7;
 // Le pasa la ola por encima a lo bajo de la casilla. d: cuánta agua. dir: para dónde empuja. Devuelve qué planta rompió, o null.
-export function tear(grid, i, d, dir, tick, rng) {
+// Con el tornado, d es cuánto tira el viento en ese momento; con el terremoto, cuánto sacude. w: quién fue, para la ficha.
+export function tear(grid, i, d, dir, tick, rng, w) {
   const bush = !!grid.bush?.[i], k = bush ? 0 : grid.herb?.[i] ?? 0; if ((!bush && !k) || grid.tree[i]) return null;
   const id = idOf(k), [hold, loose] = bush ? BUSH : LOW[id] ?? [3, 0.5], was = tornState(grid, i);
   if (bush ? grid.berries[i] > 0 : grid.fruit?.[i] > 0) if (d > hold * 0.35) (bush ? grid.berries : grid.fruit)[i] = 0;   // la fruta se va antes que la planta
   if (rng() > odds(d, hold * size(grid, i))) return null;
   const T = (grid.torn ?? []).filter(t => t.i !== i || t.s === 'out');
-  if (rng() > (was ? loose + 0.3 : loose)) { T.push({ i, k, s: 'cut', at: tick, to: tick + Math.round(BACK * (0.8 + rng() * 0.5)) }); grid.torn = T; grid.treeVersion++; return id; }
+  if (rng() > (was ? loose + 0.3 : loose)) { T.push({ i, k, s: 'cut', at: tick, to: tick + Math.round(BACK * (0.8 + rng() * 0.5)), w }); grid.torn = T; grid.treeVersion++; return id; }
   if (bush) { grid.bush[i] = 0; grid.berries[i] = 0; const j = grid.bushList.indexOf(i); if (j >= 0) grid.bushList.splice(j, 1); } else { grid.herb[i] = 0; grid.fruit[i] = 0; grid.plantV = -1; }
   T.push({ i, k, s: 'seed', at: tick, to: tick + Math.round(NEW * (0.8 + rng() * 0.6)) });
   const x = i % grid.w, y = (i / grid.w) | 0;                               // el agua la corre de una a tres casillas, hasta donde encuentre lugar
   for (let r = 1 + Math.floor(rng() * 3); r >= 0; r--) {
     const X = Math.round(x + dir[0] * r), Y = Math.round(y + dir[1] * r), j = Y * grid.w + X;
     if (!grid.inside(X, Y) || !herbFree(grid, j) || grid.herb[j] || T.some(t => t.s === 'out' && t.i === j)) continue;
-    T.push({ i: j, k, s: 'out', at: tick, to: tick + LIES, side: dir[0] < 0 ? 1 : 0 }); break;
+    T.push({ i: j, k, s: 'out', at: tick, to: tick + LIES, side: dir[0] < 0 ? 1 : 0, w }); break;
   }
   grid.torn = T; grid.treeVersion++; return id;
 }

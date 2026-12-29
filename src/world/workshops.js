@@ -10,6 +10,7 @@ import { wantedHoe } from './hoe.js';
 import { wantsBasket } from './basket.js?v=613';
 import { wantedGear, wantedRod } from './bow.js?v=613';
 import { wantedPottery, potsKeep, breakPots } from './pottery.js';
+import { wantsRack } from './drying.js?v=613';
 import { wantsMarket, stallOf } from './stall.js?v=613';
 import { bridgePlan } from './bridge.js?v=613';
 import { wantsTower } from './lookout.js?v=613';
@@ -22,6 +23,7 @@ export const WORKSHOPS = {
   [BUILD.HEALER]: { kind: 'healer', name: 'Casa de sanación', key: 'healer', list: 'healers' },
   [BUILD.PRESS]: { kind: 'press', name: 'Prensa de aceite', key: 'press' },
   [BUILD.LOOKOUT]: { kind: 'lookout', name: 'Torre de vigía', key: 'lookout' },
+  [BUILD.RACK]: { kind: 'rack', name: 'Secadero', key: 'rack' },
   [BUILD.MARKET]: { kind: 'market', name: 'Puesto de mercado', key: 'stall' },   // (village.market es otra cosa: lo que se sabe de los demás pueblos)
   [BUILD.GRANARY]: { kind: 'granary', name: 'Granero', key: 'granary' },
   // Lugares comunes (los arma commons.js; acá están para contar como "un taller a la vez").
@@ -218,33 +220,36 @@ function toolRecipe(w, village, store, tool) {
 
 // Aldea fundada: el líder traza molino y herrería cuando la aldea está lista. Desde cero, lo hace el jugador.
 export function workshopSystem(w, grid, village, tick) {
-  if (!village || village.auto === false || tick % 600 || !village.rooted) return;   // primero, casas y campo (housing.js)
+  if (!village || village.auto === false || tick % 600) return;
   const store = w.get(village.storage, 'Inventory');
   let adults = 0; for (const e of w.query('Person', 'Health')) if (lifeStage(w, e) !== 'young') adults++;
   const pending = k => grid.planList.some(i => grid.plan[i] === k && grid.planOwner[i] === (village.id ?? 0));
-  if (!has(w, village.dock) && !pending(BUILD.DOCK) && village.huts.length >= 3) {      // muelle para pescar
+  let own = 0; for (const e of w.query('Person', 'Home')) if ((w.get(e, 'Home').village ?? 0) === (village.id ?? 0) && lifeStage(w, e) !== 'young') own++;   // los de este pueblo: con los de toda la isla nunca parecía sobrar nada
+  const rack = !pending(BUILD.RACK) && (village.rooted || village.huts.length >= 3 || !pending(BUILD.HUT)) && wantsRack(w, village, store, own);
+  if (!village.rooted && !rack) return;                              // primero, casas y campo (housing.js). El secadero no espera al campo, pero tampoco le saca madera a las tres primeras casas
+  if (!rack && !has(w, village.dock) && !pending(BUILD.DOCK) && village.huts.length >= 3) {      // muelle para pescar
     const s = dockSite(grid, village.center);
     if (s && placePlan(grid, s[0], s[1], BUILD.DOCK, village.id ?? 0)) { (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: 'El líder ordenó construir un muelle' }); return; }
   }
-  if (has(w, village.dock) && !has(w, village.port) && !village.noPort && !pending(BUILD.DOCK) && village.huts.length >= 4 && countOf(store, 'wood') >= 16) {   // puerto en la costa para comerciar por mar
+  if (!rack && has(w, village.dock) && !has(w, village.port) && !village.noPort && !pending(BUILD.DOCK) && village.huts.length >= 4 && countOf(store, 'wood') >= 16) {   // puerto en la costa para comerciar por mar
     const s = dockSite(grid, village.center, 34, true);
     if (!s) village.noPort = true;                                    // tierra adentro: no hay costa cerca
     else if (placePlan(grid, s[0], s[1], BUILD.DOCK, village.id ?? 0)) { (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: 'El líder ordenó construir un puerto en la costa' }); return; }
   }
-  if (bridgePlan(w, grid, village, tick, store)) return;
+  if (!rack && bridgePlan(w, grid, village, tick, store)) return;   // el puente se lleva la misma madera, y puede esperar a que cuelguen la pesca
   const tower = !has(w, village.lookout) && !pending(BUILD.LOOKOUT) && wantsTower(village, tick) && countOf(store, 'wood') >= 10;   // con el susto fresco va antes que nada; si no, cuando no hay otra cosa que hacer
-  const want = tower && village.threatUntil > tick ? BUILD.LOOKOUT : !has(w, village.mill) && !pending(BUILD.MILL) && village.huts.length >= 3 && countOf(store, 'wheat') >= 20 ? BUILD.MILL
+  const want = tower && village.threatUntil > tick ? BUILD.LOOKOUT : rack ? BUILD.RACK : !has(w, village.mill) && !pending(BUILD.MILL) && village.huts.length >= 3 && countOf(store, 'wheat') >= 20 ? BUILD.MILL
     : stallOf(w, village) == null && !pending(BUILD.MARKET) && countOf(store, 'wood') >= 12 && wantsMarket(village) ? BUILD.MARKET   // barato, y los que comercian ya lo están necesitando
     : !has(w, village.smithy) && !pending(BUILD.SMITHY) && adults >= 8 && countOf(store, 'stone') >= 15 ? BUILD.SMITHY
     : !has(w, village.healer) && !pending(BUILD.HEALER) && (village.huts.length >= 4 || (village.huts.length >= 2 && [...w.query('Sick')].length > 0)) ? BUILD.HEALER
     : !has(w, village.granary) && !pending(BUILD.GRANARY) && village.huts.length >= 5 && (village.spoiled ?? 0) >= 10 ? BUILD.GRANARY
     : !has(w, village.press) && !pending(BUILD.PRESS) && village.huts.length >= 3 && countOf(store, 'olive') + countOf(store, 'sunseed') >= 6 && countOf(store, 'stone') >= 6 ? BUILD.PRESS : tower ? BUILD.LOOKOUT : 0;   // granero cuando ya se perdió comida
-  if (grid.planList.some(i => WORKSHOPS[grid.plan[i]] && grid.planOwner[i] === (village.id ?? 0))) return;   // un taller a la vez (las chozas pendientes no lo frenan)
+  if (want !== BUILD.RACK && grid.planList.some(i => WORKSHOPS[grid.plan[i]] && grid.planOwner[i] === (village.id ?? 0))) return;   // un taller a la vez (las chozas pendientes no lo frenan; al secadero, que es chico, no lo frena nada: una torre sin madera lo tuvo un día y medio esperando)
   const common = want ? null : commonsWant(w, grid, village, store, adults, pending);   // plaza con fogón, colmenar y taberna
   const site = common ? common[1] : want ? hutSite(grid, village, WORKSHOPS[want].kind) : null, kind = common ? common[0] : want;
   if (!site || !placePlan(grid, site[0], site[1], kind, village.id ?? 0)) return;
   if (site.why) (village.whys ??= {})[site[1] * grid.w + site[0]] = site.why;
-  (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `El líder ordenó construir ${{ [BUILD.MILL]: 'un molino', [BUILD.SMITHY]: 'una herrería', [BUILD.HEALER]: 'una casa de sanación', [BUILD.GRANARY]: 'un granero para que no se eche a perder la comida', [BUILD.PRESS]: 'una prensa para hacer aceite', [BUILD.LOOKOUT]: 'una torre de vigía', [BUILD.MARKET]: 'un puesto de mercado para los que vienen a comerciar', [BUILD.PLAZA]: 'una plaza con un fogón para juntarse a la noche', [BUILD.APIARY]: 'un colmenar para tener miel', [BUILD.TAVERN]: 'una taberna' }[kind]}${site.why ? `, ${site.why}` : ''}` });
+  (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `El líder ordenó construir ${{ [BUILD.MILL]: 'un molino', [BUILD.SMITHY]: 'una herrería', [BUILD.HEALER]: 'una casa de sanación', [BUILD.GRANARY]: 'un granero para que no se eche a perder la comida', [BUILD.PRESS]: 'una prensa para hacer aceite', [BUILD.LOOKOUT]: 'una torre de vigía', [BUILD.MARKET]: 'un puesto de mercado para los que vienen a comerciar', [BUILD.PLAZA]: 'una plaza con un fogón para juntarse a la noche', [BUILD.APIARY]: 'un colmenar para tener miel', [BUILD.TAVERN]: 'una taberna', [BUILD.RACK]: 'un secadero para que duren el pescado y la carne' }[kind]}${site.why ? `, ${site.why}` : ''}` });
 }
 
 // Comida que se echa a perder: una vez por día se pierde una parte de lo guardado en el almacén.
@@ -260,7 +265,7 @@ export function spoilSystem(w, village, tick) {
     const n = inv.items[item] ?? 0; if (!n) continue;
     acc[item] = (acc[item] ?? 0) + n * rate * keep;
     const k = Math.min(n, Math.floor(acc[item])); acc[item] -= k;
-    if (k > 0) { inv.items[item] = n - k; lost.push(`${k} de ${SPOIL_NAME[item]}`); village.spoiled = (village.spoiled ?? 0) + k; }
+    if (k > 0) { inv.items[item] = n - k; lost.push(`${k} de ${SPOIL_NAME[item]}`); village.spoiled = (village.spoiled ?? 0) + k; if (item === 'fish' || item === 'meat') village.spoiledRaw = (village.spoiledRaw ?? 0) + k; }
   }
   breakPots(inv);
   const total = lost.reduce((a, t) => a + parseInt(t, 10), 0);

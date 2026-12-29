@@ -16,7 +16,7 @@ import { burst } from '../core/fx.js';
 
 const TPD = TICKS_PER_DAY, STEP = 100;
 export const RUBBLE = 0.72;                                              // desde acá son escombros: se camina por encima
-const LASTS = { hut: 11, hall: 34, smithy: 20, press: 20, storage: 14, camp: 5, plaza: 26, well: 24, dock: 9 };   // días que tarda en deshacerse sola, sin contar la lluvia
+const LASTS = { hut: 11, hall: 34, smithy: 20, press: 20, storage: 14, camp: 5, rack: 4, plaza: 26, well: 24, dock: 9 };   // días que tarda en deshacerse sola, sin contar la lluvia
 const STUB = { [BUILD.WALL]: 24, [BUILD.PALISADE]: 9, [BUILD.FENCE]: 5, [BUILD.GATE]: 6 };
 const START = { old: 0, fire: 0.5, blast: 0.62, wind: 0.6 };             // cuánto falta de la construcción apenas pasó
 const lasts = st => (LASTS[st.was] ?? 13) * (st.was === 'hut' ? [1, 1, 1.25, 1.9][st.level ?? 1] : 1);
@@ -144,7 +144,7 @@ export const nextTownId = (grid, root) => Math.max(grid.lastTown ?? 0, ...allVil
 // ---- arreglar ---- (la tarea Mend, ai/jobs/ruin-jobs.js)
 // Mientras no sean escombros, los restos se pueden levantar: cuesta menos que hacerlo nuevo, y más cuanto más deshecho está. El castillo y el almacén no:
 // esos los arma cada pueblo en su centro.
-const REPAIR = { hut: BUILD.HUT, mill: BUILD.MILL, smithy: BUILD.SMITHY, healer: BUILD.HEALER, granary: BUILD.GRANARY, barracks: BUILD.BARRACKS, apiary: BUILD.APIARY, plaza: BUILD.PLAZA, tavern: BUILD.TAVERN, press: BUILD.PRESS, lookout: BUILD.LOOKOUT, market: BUILD.MARKET, dock: BUILD.DOCK, well: 0 };
+const REPAIR = { hut: BUILD.HUT, mill: BUILD.MILL, smithy: BUILD.SMITHY, healer: BUILD.HEALER, granary: BUILD.GRANARY, barracks: BUILD.BARRACKS, apiary: BUILD.APIARY, plaza: BUILD.PLAZA, tavern: BUILD.TAVERN, press: BUILD.PRESS, lookout: BUILD.LOOKOUT, rack: BUILD.RACK, market: BUILD.MARKET, dock: BUILD.DOCK, well: 0 };
 const SAVE = 0.66, FULL = [6, 6, 11, 16];                                 // hasta qué desgaste se salva; lo que costó una casa de cada nivel, en madera
 export const savable = st => st.kind === 'ruin' && REPAIR[st.was] != null && st.wear < SAVE;
 export function repairCost(st) {
@@ -181,7 +181,7 @@ export function mendWish(w, e, T) {
   if (!T.old) return 0.45;
   return T.was === 'hut' ? 0.75 + 0.3 * m.curious : 0.45 + 0.25 * m.active + 0.15 * m.curious + (w.get(e, 'Brain').task === 'builder' ? 0.3 : 0);
 }
-const THE = { storage: 'el almacén', camp: 'el campamento', hut: 'una casa', mill: 'el molino', smithy: 'la herrería', healer: 'la casa de sanación', granary: 'el granero', barracks: 'el cuartel', apiary: 'el colmenar', plaza: 'la plaza', tavern: 'la taberna', press: 'la prensa de aceite', lookout: 'la torre de vigía', market: 'el puesto de mercado', dock: 'el muelle', well: 'el pozo' };
+const THE = { storage: 'el almacén', camp: 'el campamento', hut: 'una casa', mill: 'el molino', smithy: 'la herrería', healer: 'la casa de sanación', granary: 'el granero', barracks: 'el cuartel', apiary: 'el colmenar', plaza: 'la plaza', tavern: 'la taberna', press: 'la prensa de aceite', lookout: 'la torre de vigía', rack: 'el secadero', market: 'el puesto de mercado', dock: 'el muelle', well: 'el pozo' };
 export const theRuin = was => THE[was] ?? 'un edificio';
 export function mended(ctx, e, hut) {
   const { w, grid, village: v, tick } = ctx, st = w.get(hut, 'Structure'), id = v.id ?? 0;
@@ -225,7 +225,7 @@ export function reviveGhost(w, grid, root, at) {
 }
 
 // ---- para la ficha ----
-const WAS = { hut: ['', 'Choza', 'Casa de madera', 'Casa de piedra'], hall: 'Castillo', storage: 'Almacén', camp: 'Campamento', barracks: 'Cuartel', mill: 'Molino', smithy: 'Herrería', healer: 'Casa de sanación', granary: 'Granero', apiary: 'Colmenar', tavern: 'Taberna', press: 'Prensa de aceite', lookout: 'Torre de vigía', market: 'Puesto de mercado', plaza: 'Plaza', well: 'Pozo', dock: 'Muelle' };
+const WAS = { hut: ['', 'Choza', 'Casa de madera', 'Casa de piedra'], hall: 'Castillo', storage: 'Almacén', camp: 'Campamento', barracks: 'Cuartel', mill: 'Molino', smithy: 'Herrería', healer: 'Casa de sanación', granary: 'Granero', apiary: 'Colmenar', tavern: 'Taberna', press: 'Prensa de aceite', lookout: 'Torre de vigía', rack: 'Secadero', market: 'Puesto de mercado', plaza: 'Plaza', well: 'Pozo', dock: 'Muelle' };
 export function ruinText(st, tick) {
   const name = st.brick ? BRICK_HOUSE.name : st.was === 'hut' ? WAS.hut[st.level ?? 1] : WAS[st.was] ?? st.name, F = /^(Choza|Casa|Herrería|Taberna|Prensa|Plaza)/.test(name), d = Math.floor((tick - st.since) / TPD);
   const state = st.wear >= RUBBLE ? 'en ruinas' : st.how === 'fire' ? (F ? 'quemada' : 'quemado') : st.how !== 'old' ? (F ? 'destruida' : 'destruido') : F ? 'abandonada' : 'abandonado';

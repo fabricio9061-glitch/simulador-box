@@ -44,7 +44,7 @@ export const BOMBS = {
   madre: { r: 5.8, hole: 3.1, fall: 1, fire: 0.4, cause: 'explosión', the: 'La nave nodriza', hear: 22, wreck: true },
 };
 const WOODEN = new Set([BUILD.FENCE, BUILD.GATE, BUILD.PALISADE]), KEEP = new Set(['storage', 'stash', 'camp']);
-const REBUILD = { hut: BUILD.HUT, mill: BUILD.MILL, healer: BUILD.HEALER, granary: BUILD.GRANARY, barracks: BUILD.BARRACKS, apiary: BUILD.APIARY, tavern: BUILD.TAVERN, press: BUILD.PRESS, lookout: BUILD.LOOKOUT, market: BUILD.MARKET, smithy: BUILD.SMITHY };
+const REBUILD = { hut: BUILD.HUT, mill: BUILD.MILL, healer: BUILD.HEALER, granary: BUILD.GRANARY, barracks: BUILD.BARRACKS, apiary: BUILD.APIARY, tavern: BUILD.TAVERN, press: BUILD.PRESS, lookout: BUILD.LOOKOUT, rack: BUILD.RACK, market: BUILD.MARKET, smithy: BUILD.SMITHY };
 const MAX_CRATERS = 60;
 const craterLife = c => (5 + c.r * 7) * TICKS_PER_DAY;
 
