@@ -272,7 +272,8 @@ import { canHear, ideasFor, voiceStatus, voiceText, voiceThought, whisper, whisp
 import { calmOf, madOf } from './world/mad.js';
 import { drawWhispers } from './render/whisper.js?v=644';
 import { plagueSystem, sicken, pestProof } from './world/plague.js';
-import { cureZ, zombieB, zombieRows, zombieSystem, zombify } from './world/zombie.js';
+import { woundOf } from './world/bite-wound.js';
+import { cureZ, immunize, zombieB, zombieRows, zombieSystem, zombify } from './world/zombie.js';
 import { deadAt, revive } from './world/revive.js';
 import { backOf, risenRows, risenSystem, risenThought } from './world/risen.js';
 import { bless, luckOf, luckRows, luckSystem, luckThought } from './world/bless.js';
@@ -1563,6 +1564,7 @@ function stateTags(e, ga, { cold = null, heat = null, asleep = false, venom = 0,
   if (soul?.mad?.z) out.push(tag('Zombie', 'red', stateURL('zombie'))); else if (madOf(soul, tick)) out.push(tag('Fuera de sí', 'red', stateURL('furia'))); else if (calmOf(soul, tick)) out.push(tag('En paz', 'green', cardIcon('calm')));
   if (soul?.zv) out.push(tag(`${ga('Infectado', 'Infectada')}: ${Math.round(soul.zv.sev * 100)}%`, 'red', stateURL('zombie')));
   else if (soul?.zimm && !soul.mad?.z) out.push(tag('Inmune a la infección zombie', 'green', stateURL('tratado')));
+  if (!soul?.mad?.z && woundOf(soul, tick)) out.push(tag('Mordida abierta', 'red', stateURL('zombie')));
   if (sick && sick.kind !== 'zombie') out.push(tag(`${ga('Enfermo', 'Enferma')}: ${sickLabel(sick)}${sick.treatedUntil > tick ? ' · tratado' : ''}`, 'red', stateURL(statesOf(sick, null, tick)[0])));
   if (v?.ill) out.push(tag(`${ga('Enfermo', 'Enferma')}: ${illName(v.ill)} ${Math.round(v.ill.sev * 100)}%`, 'red', stateURL(v.ill.k)));
   if (e != null && luckOf(world, e)) out.push(luckOf(world, e) > 0 ? tag(ga('Bendecido', 'Bendecida'), 'gold', stateURL('suerte')) : tag(ga('Maldito', 'Maldita'), 'red', stateURL('malasuerte')));
@@ -2421,6 +2423,7 @@ function useGod(sx, sy, touch) {
     toast(takenText(n) ? `La balanza se lleva a la mitad: ${takenText(n)}` : 'No queda nadie a quien llevarse', 5000);
     tools.pick('move'); return;
   }
+  if (tool.god === 'immune') { immuneAt(sx, sy, touch); return; }
   if (tool.god === 'zombie') { zombieAt(sx, sy, touch); return; }
   if (tool.god === 'plague') { infectAt(sx, sy, touch); return; }
   if (tool.god === 'bless' || tool.god === 'curse') { markAt(sx, sy, touch, tool.god === 'bless' ? 1 : -1); return; }
@@ -2506,8 +2509,18 @@ function zombieAt(sx, sy, touch) {
   if (!o) { toast('Tocá a una persona, un animal o un insecto para infectarlo'); return; }
   if (grid.arena) { toast('En una pelea la enfermedad zombie no llega a hacer nada'); return; }
   slices.finish(); const name = touchedName(o);
-  toast({ ok: `${name}: tiene la infección zombie. En un rato se va a convertir`, ya: `${name}: ya tiene la infección zombie`, zombie: `${name}: ya es un zombie`, inmune: `${name}: ya se salvó de la infección zombie y no se la agarra más`,
+  toast({ ok: `${name}: tiene la infección zombie. En un rato se va a convertir`, ya: `${name}: ya tiene la infección zombie`, zombie: `${name}: ya es un zombie`, inmune: `${name}: es inmune al virus zombie: no se contagia`,
     chico: 'A los chicos de la gente la enfermedad zombie no los toca', nada: 'A ese no le hace nada' }[zombify(world, grid, o, clock.tick)], 3500);
+}
+// Inmunidad: el virus zombie no le hace nada, pero las mordidas lo lastiman igual (world/zombie.js).
+function immuneAt(sx, sy, touch) {
+  const o = touched(sx, sy, touch);
+  if (!o) { toast('Tocá a una persona, un animal o un insecto para hacerlo inmune al virus zombie'); return; }
+  if (grid.arena) { toast('En una pelea no hay virus zombie: la inmunidad no hace falta'); return; }
+  slices.finish(); const name = touchedName(o), r = immunize(world, grid, o, clock.tick), p = o.e != null ? world.get(o.e, 'Position') : o.c ?? o.b;
+  if (r === 'ok' || r === 'curado') burst(p.x, p.y - 0.3 - (p.z ?? 0), 'divine');
+  toast({ ok: `${name}: es inmune al virus zombie. Igual lo pueden lastimar`, curado: `${name}: se le fue la infección y ahora es inmune al virus zombie`, libre: `${name}: ya no es inmune al virus zombie`,
+    zombie: `${name}: ya es un zombie. Con Bendición vuelve a ser quien era, y queda inmune`, nada: 'A ese el virus zombie no le hace nada' }[r], 3500); showPanel();
 }
 // La peste: hay que tocar a alguien. De ahí en más se contagia sola.
 function infectAt(sx, sy, touch) {

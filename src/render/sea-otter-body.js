@@ -1,6 +1,6 @@
 // La nutria marina (world/sea-otters.js), el erizo de mar y la almeja (world/shellfish.js).
 // La nutria se ve casi siempre de costado y panza arriba, con la línea del agua a media altura: arriba quedan la cabeza clara, las manos
-// cortas sobre el pecho, la panza y los pies grandes; lo de abajo se ve apagado por el agua. Buceando se la ve desde arriba, como a la otra
+// cortas sobre el pecho, la panza y los pies grandes; lo de abajo se ve apagado por el agua. Cuando viaja, panza abajo, y cuando bucea se la ve desde arriba, como a la otra
 // nutria (from-above.js), más oscura y más gorda. En tierra camina arqueada.
 import { drawSettler } from './tiny-art.js?v=644';
 import { tinyStage } from '../world/tiny-birth.js';
@@ -8,9 +8,10 @@ import { flesh, limb, voval } from './flesh.js?v=644';
 import { bake, now, blink, px, R, line } from './rig-kit.js?v=644';
 import { critterRig, putRig, putSunk } from './critter-rig.js?v=644';
 import { otterAbove, wet } from './from-above.js?v=644';
+import { drawOtter } from './otter-art.js?v=644';
 import { pestOf } from './blight.js?v=644';
 import { seaAt } from '../world/cold-shore.js';
-import { usesStone } from '../world/sea-otters.js';
+import { usesStone, prone } from '../world/sea-otters.js';
 import { isShell } from '../world/shellfish.js';
 import { TILE } from './terrain-render.js?v=644';
 import { owns } from './pointed.js?v=644';
@@ -98,6 +99,9 @@ export function drawSeaOtter(ctx, c, grid, x, gy, y, S, t, timeMs, RIG, picked) 
   const lake = !c.aloft && c.s === 'land' && !!grid.lakeWet?.[Math.floor(c.y) * grid.w + Math.floor(c.x)], wetHere = !c.aloft && (c.s !== 'land' || lake), k = c.young ? 0.42 + 0.58 * (c.sz ?? 1) : 1, s2 = S * k, face = c.face ?? 1;
   if (c.s === 'belly' && c.mom && !c.mom.gone) return;                    // la dibuja la madre
   if (!wetHere) { const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG); if (!c.aloft) ctx.globalAlpha = 0.2, ctx.fillStyle = '#000', ctx.beginPath(), ctx.ellipse(x, gy, 13 * s2, 2 * s2, 0, 0, 6.283), ctx.fill(), ctx.globalAlpha = 1; putRig(ctx, r, x, y, s2, face); return; }
+  if (prone(c)) {                                                         // de viaje, panza abajo: el lomo y la cabeza clara afuera, y la estela
+    const K = c.young && (c.sz ?? 1) < 0.62 ? KID : OLD; drawOtter(ctx, { sw: c }, { x, y: gy, p: s2 / 1.1, ms: timeMs, rx: c.rx, ry: c.ry, U: t, pick: picked, color: K === KID ? K.back : '#7d4622', face: K.head, fat: 1.25, ill: c.vt?.ill, fps: RIG.fps }); return;
+  }
   if (c.s === 'dive' || c.s === 'flee') {
     const p = s2 / 1.1, r = otterAbove(c, c.rx, c.ry, timeMs, { U: t / p, pick: picked, fps: RIG.fps, color: c.young && (c.sz ?? 1) < 0.62 ? '#a88455' : '#5b4030', under: true, fast: c.s === 'flee' }), w = Math.ceil(r.img.width * p);
     ctx.globalAlpha = picked ? 1 : 0.9; ctx.drawImage(r.img, Math.round(x - r.ax * p), Math.round(gy - r.ay * p), w, w); ctx.globalAlpha = 1;

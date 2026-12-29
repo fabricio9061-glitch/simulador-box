@@ -61,4 +61,20 @@ if (parte('todos')) { const r = await pag.evaluate(async () => {
   const n = () => [...w.query('Brain')].filter(e => w.get(e, 'Brain').mad?.z).length + [...g.critters].filter(c => c.mad?.z).length, a = n(), txt = S.snapshot(); S.load(txt); const W = S.world, G = S.grid, b = [...W.query('Brain')].filter(e => W.get(e, 'Brain').mad?.z).length + [...G.critters].filter(c => c.mad?.z).length; S.simulate(300); out.push(`guardar y cargar: ${a} zombies antes, ${b} después`); if (a !== b) mal.push('guardar y cargar');
   return { out, mal };
 }); console.log(r.out.join('\n')); malo.push(...r.mal); }
+const PARES = (process.env.PARES ?? 'parrot-monkey,frog-monkey,mouse-cow,crab-human,parrot-human,monkey-parrot,wolf-monkey,bear-human,human-monkey,mouse-bear,bear-mouse,chicken-elephant,fly-monkey,spider-human,ant-termite,parrot-parrot,shark-seal,orca-pfish').split(',').map(p => p.split('-'));
+if (parte('dano')) for (const par of PARES) { const r = await pag.evaluate(async par => {
+  const S = __sb, w = S.world, g = S.grid, F = await import('/src/world/frenzy.js'), out = [], mal = [], [bx, by] = Q.best, B = x => typeof x === 'number' ? w.get(x, 'Brain') : x;
+  const sano = x => typeof x === 'number' ? w.has(x, 'Health') && !w.has(x, 'Carcass') ? w.get(x, 'Health').hp / w.get(x, 'Health').max : 0 : x.gone ? 0 : x.vh ?? 1;
+  const BUG = ['fly', 'spider', 'ant', 'bee', 'termite', 'butterfly'], unB = (k, no) => [...g.bugs].find(b => b.k === k && b !== no && !b.gone && !b.nb && !F.stuck(b));
+  for (const [z, v] of [par]) for (const inm of [0, 1]) {
+    Q.clear(); for (const o of [...w.query('Person')]) w.destroy(o); const X = bx + 8, Y = by, bug = BUG.includes(z); let a; if (bug) { a = [...g.bugs].find(b => b.k === z && !b.gone && !b.nb && !F.stuck(b)); if (!a) { out.push(z + ' no hay'); continue; } a.x = X; a.y = Y; a.rx = null; } else a = Q.make(z, X, Y); const b = BUG.includes(v) ? unB(v, a) : Q.make(v, X + 0.7, Y); if (!b) { out.push(v + ' no hay'); continue; } if (BUG.includes(v)) { b.x = X + 0.3; b.y = Y; }
+    Q.z.turn(w, g, a, S.clock.tick); B(a).mad.rise = S.clock.tick; B(a).asleep = false; B(b).zimm = undefined; if (inm && Q.z.immunize(w, g, typeof b === 'number' ? { e: b } : { c: b }, S.clock.tick) !== 'ok') mal.push('no se pudo inmunizar'); if (!inm) B(b).zv = undefined;
+    let h = sano(b), hits = 0, last = null, lost = 0, quien = 0, t = 0, fin = null; const p0 = sano(b);
+    const c0 = P => typeof P === 'number' ? w.get(P, 'Position') : P;
+    for (; t < 700; t += 2) { const antes = B(b)?.zbit?.at, M = B(a).mad; if (!M) break; if (!hits && t % 40 === 0 && M.foe == null) { M.next = 0; const p = c0(a), q = c0(b); p.x = X; p.y = Y; q.x = X + 0.6; q.y = Y; if (typeof b !== 'number') q.z = 0; }
+      S.simulate(2); const n = sano(b); if (n > 0 && B(b)?.zbit?.at !== antes) { hits++; if (n < h) quien++; } else if (n <= 0) hits++; if (n < h) lost += h - n; h = n; if (h <= 0) { fin = 'muere'; break; } if (B(b)?.mad?.z) { fin = 'zombie'; break; } }
+    if (hits && !fin && quien < hits) mal.push(`${z} a ${v}: mordidas sin daño`); if (inm && (fin === 'zombie' || B(b)?.zv)) mal.push(`${v} inmune se contagió`);
+    out.push(`${z} a ${v}${inm ? ' inmune' : ''}: ${hits} mordidas, ${quien} con daño, perdió ${(lost * 100).toFixed(1)}%, queda ${(h * 100).toFixed(0)}%${fin ? ' ' + fin : ''}${B(b)?.zv ? ' infectado' : ''} (${t})`); }
+  return { out, mal };
+}, par); console.log(r.out.join('\n')); malo.push(...r.mal); }
 await nav.close(); srv.close(); console.log(malo.length ? `\n${malo.length} cosas mal:\n${[...new Set(malo)].slice(0, 10).join('\n')}` : '\nTodo bien'); process.exit(malo.length ? 1 : 0);

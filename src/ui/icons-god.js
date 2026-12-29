@@ -213,6 +213,13 @@ export const GOD_ART = {
     limb(p, ROT, 20.6, 17.6, 20.6, 18.4, 5.6, 5.2, 2.9);
     limb(p, WOUND, 18.6, 25, 22, 27, 1.5, 1.2, 1.6); for (const [x, y] of [[23, 19], [22, 17], [18, 20]]) p.dot(x, y, WOUND, 1);
   },
+  immune(p, { clod }) {                                                   // la mano sana, dentro de un escudo de luz, y la mano verde que no la alcanza
+    const RIM = hx('1e5a58 2f8278 4eaa9a 7cd0ba b4ecd8 e6fff4'), IN = hx('2a4a5c 35606e 447a86 5c96a0 82b8ba b0d8d2'), CROSS = hx('a8925a c8b478 e6d8a4 f6eecc fffae6 ffffff');
+    clod(p, undefined, { cy: 34, ry: 4, deep: 3 });
+    const wide = y => (y < 18 ? 12 : 12 * Math.sqrt(Math.max(0, 1 - ((y - 18) / 17) ** 2)));
+    p.each((x, y) => { const X = x + 0.5 - 20, Y = y + 0.5, top = 4 + Math.abs(X) * 0.16, w = wide(Y); if (Y < top || Y > 35 || Math.abs(X) > w) return null; const edge = Math.min(w - Math.abs(X), Y - top); return edge < 2.4 ? [RIM, 3.4 - X * 0.09 - (Y - 16) * 0.05] : [IN, 2.8 - X * 0.09 - (Y - 16) * 0.06]; });
+    p.each((x, y) => { const X = Math.abs(x + 0.5 - 20), Y = Math.abs(y + 0.5 - 18); return (X < 2.6 && Y < 8) || (Y < 2.6 && X < 7) ? [CROSS, 3.6 - (x - 20) * 0.1 - (y - 18) * 0.1] : null; });
+  },
   dynamite(p, { clod }) {
     clod(p, undefined, { cy: 32, ry: 5, deep: 3 });
     for (const [x, t] of [[13, 2.4], [25, 2], [19, 3.2]]) { limb(p, RED, x, 15, x, 30, 3.4, 3.4, t); limb(p, PAPER, x, 14, x, 14.4, 2.7, 2.7, 2.4); }

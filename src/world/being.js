@@ -21,7 +21,7 @@ class Being {
   v; hz; dur; nib; rel; up; next; strayAt; hesAt; on; airAt; then; land; first; vb; foe; wx; wy; kid; set; ws; wsAt; dom; hitAt; bredYear; hop; nada;
   _foot; site; stone; spawned; sown; fish; z0; _now; tight; sx; sy; survAt; broods; go; scent; bx; layAt; foeAt; wt; sid; fr; warm; safe; dive; brood;
   bz; by0; out1; tired; cold; nid; slide; squawk; goal; coc; trip; calm; hv; extra; froze; wayTo; nabAt; shore; web; hatch; ufo; nap; cam; cross;
-  _blink; net; zv; zimm;
+  _blink; net; zv; zimm; zbit;
   toJSON() { let p = copies?.get(this); if (!p) { p = plain(this); copies?.set(this, p); } return p; }   // si queda adentro de algo que se guarda
   constructor() { for (const f of HIDDEN) Object.defineProperty(this, f, { value: undefined, writable: true, configurable: true, enumerable: false }); }
 }
@@ -60,7 +60,7 @@ class Brain {
   caveNo; settled2; evicted; clutch; nest; recessAt; recess; mudUntil; raidAt; trade; host; attend; caves; lastCave; turnedDown; rejected; digNest;
   left; survAt; flinch; struck; ranFrom; tradeAt; mad; ease; bless; luck; sway; whisp; loss; doubt; fur; dare; grief; mate; over; wt; watch; risen;
   reborn; washed; whims; peri; ufo;
-  zv; zimm; sawZ;
+  zv; zimm; zbit; sawZ;
   expel; repel; noCarc; gored; toLay; fruitless; bother; ice; noWay; confused; notes; star; sawStar; sawRaces; works; owed; lastSong; sungAt;
 }
 class Mover {
@@ -110,7 +110,7 @@ const own = (c, o) => {
     || c.brood === o || c.bz === o || c.by0 === o || c.out1 === o || c.tired === o || c.cold === o || c.nid === o || c.slide === o || c.squawk === o
     || c.goal === o || c.coc === o || c.trip === o || c.calm === o || c.hv === o || c.extra === o || c.froze === o || c.wayTo === o || c.nabAt === o
     || c.shore === o || c.web === o || c.hatch === o || c.ufo === o || c.nap === o || c.cam === o || c.cross === o || c._blink === o || c.net === o
-    || c.zv === o || c.zimm === o;
+    || c.zv === o || c.zimm === o || c.zbit === o;
 };
 export function refersTo(c, o) {
   if (own(c, o)) return true;
