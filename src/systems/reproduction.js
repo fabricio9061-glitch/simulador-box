@@ -6,11 +6,11 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { spawnAnimal, lifeStage } from '../entities/spawn.js';
 import { inherit } from './genetics.js';
 import { breedBlock, stressedMother } from '../ai/vitality.js';
-import { radGenes, lost, sterile } from '../world/mutants.js?v=586';
+import { radGenes, lost, sterile } from '../world/mutants.js?v=587';
 import { teachYoung } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
 import { KIND as WARREN, residents, burrowOf } from '../world/warren.js';
-import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=586';
+import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=587';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, firstBreeder, underVixen } from '../ai/territory.js';
 import { offspring } from '../data/cerdoli.js';
 import { laborTick, birthOf } from '../world/birth.js';
@@ -125,7 +125,7 @@ export function eggsOf(w, mom) {
 export function broody(w, e) {
   const b = w.get(e, 'Brain');
   if (b?.clutch || b?.nest) return true;
-  for (const o of w.query('Family')) {
+  for (const o of w.query('Species', 'Family')) {                          // (sus pollitos: los miles de bichos tienen madre pero no Species)
     if (w.get(o, 'Family').mother !== e || !w.has(o, 'Health')) continue;
     if ((w.get(o, 'Age')?.ticks ?? 1e9) < CHICK_DAYS * TICKS_PER_DAY) return true;
   }
