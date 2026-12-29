@@ -10,7 +10,7 @@
 import { MinHeap } from '../core/heap.js';
 import { hash } from '../core/rng.js';
 import { B } from './biomes.js';
-import { GX, nearRock, rockMass, rockHeight, stepOf, tallAt, dropChips, caveWalls } from '../render/mountain.js?v=601';
+import { GX, nearRock, rockMass, rockHeight, stepOf, tallAt, dropChips, caveWalls } from '../render/mountain.js?v=602';
 
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const CLIMBERS = new Set(['goat']);
@@ -18,13 +18,13 @@ const DETOUR = 34, SMALL = 5;                             // el rodeo más largo
 export const RAMP_R = 4.2;                                 // medio ancho de una cuesta, en puntos
 
 // Quién está buscando camino ahora: si trepa y cuánto le pesa una cuesta (el cansado, el viejo y el rengo prefieren rodear).
-export const who = { climb: false, steep: 1 };
+export const who = { climb: false, steep: 1, heavy: false };                 // heavy: no pisa un puente de tablas (el elefante de verdad prueba el piso con la pata y no sube a lo que cede)
 export function asWalker(w, e) {
-  who.climb = CLIMBERS.has(w.get(e, 'Species')?.id);
+  who.climb = CLIMBERS.has(w.get(e, 'Species')?.id); who.heavy = w.get(e, 'Species')?.id === 'elephant';
   const n = w.get(e, 'Needs'), v = w.get(e, 'Vital');
   who.steep = who.climb ? 0.2 : 1 + (1 - (n?.energy ?? 1)) * 2 + (v?.injury?.sev ?? 0) * 3;
 }
-export function asAnyone() { who.climb = false; who.steep = 1; }
+export function asAnyone() { who.climb = who.heavy = false; who.steep = 1; }
 
 let A = null;                                             // los escalones por punto, guardados entre una pincelada y otra
 function levels(map, sea) {

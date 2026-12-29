@@ -5,11 +5,11 @@ import { GOOD_NAMES } from '../data/harvest.js';
 import { cutTree, inOrchard } from './trees.js';
 import { ROAD } from './roads.js';
 import { onCave, onRock } from './ground.js';
-import { canQuarry } from './quarry.js?v=601';
+import { canQuarry } from './quarry.js?v=602';
 
 // Construcciones de una casilla: cercas, muros y puertas.
 // Un plano (plan) espera materiales; cuando los tiene, un aldeano lo construye.
-export const BUILD = { NONE: 0, FENCE: 1, WALL: 2, GATE: 3, HUT: 4, BARRACKS: 5, MILL: 6, SMITHY: 7, DOCK: 8, HEALER: 9, ROAD: 10, PALISADE: 11, GRANARY: 12, APIARY: 13, PLAZA: 14, TAVERN: 15, PRESS: 16, LOOKOUT: 17 };
+export const BUILD = { NONE: 0, FENCE: 1, WALL: 2, GATE: 3, HUT: 4, BARRACKS: 5, MILL: 6, SMITHY: 7, DOCK: 8, HEALER: 9, ROAD: 10, PALISADE: 11, GRANARY: 12, APIARY: 13, PLAZA: 14, TAVERN: 15, PRESS: 16, LOOKOUT: 17, BRIDGE: 18 };
 // Obras grandes (3x3, la plaza o el muelle) que pasan a ser edificios; el camino de piedra no.
 // Las casillas empedradas de una plaza terminada quedan marcadas con PLAZA en built (se camina por encima).
 export const bigKind = k => (k >= BUILD.HUT && k <= BUILD.HEALER) || (k >= BUILD.GRANARY && k <= BUILD.LOOKOUT);
@@ -31,6 +31,7 @@ export const KINDS = {
   [BUILD.TAVERN]: { name: 'Taberna', art: 'una', item: 'wood', need: 14, ticks: 420 },
   [BUILD.PRESS]: { name: 'Prensa de aceite', art: 'una', item: 'stone', need: 10, ticks: 380 },
   [BUILD.LOOKOUT]: { name: 'Torre de vigía', art: 'una', item: 'wood', need: 10, ticks: 380 },
+  [BUILD.BRIDGE]: { name: 'Puente', art: 'un', item: 'wood', need: 2, ticks: 90 },   // por casilla de agua (bridge.js)
 };
 export const ITEM_NAMES = { honey: 'miel', berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra', milk: 'leche', meat: 'carne', hide: 'cuero', bones: 'huesos', wool: 'lana', egg: 'huevos', bread: 'pan', axe: 'hachas', pick: 'picos', saxe: 'hachas de piedra', spick: 'picos de piedra', fish: 'pescado', iron: 'hierro', gold: 'oro', obsidian: 'obsidiana', clay: 'barro', rawpot: 'vasijas secándose', pot: 'vasijas', rawbrick: 'ladrillos secándose', brick: 'ladrillos', coal: 'carbón', mead: 'hidromiel', beer: 'cerveza', spear: 'lanzas', knife: 'cuchillos', cord: 'cuerda', bow: 'arcos', arrow: 'flechas', net: 'redes', rod: 'cañas de pescar', basket: 'cestas', hoe: 'azadas de piedra', bhoe: 'azadas de hueso', whoe: 'azadas de madera', ihoe: 'azadas de hierro', fat: 'grasa', feather: 'plumas', coat: 'abrigos', lamp: 'lámparas de grasa', ...GOOD_NAMES };
 
@@ -64,7 +65,7 @@ export const blocks = (grid, i, gates) => {
 };
 
 export function placePlan(grid, x, y, kind, owner = 0) {
-  if (!grid.terrainPassable(x, y) || onCave(grid, x, y) || (kind !== BUILD.ROAD && onRock(grid, x, y))) return false;   // encima de una cueva o de la montaña no se levanta nada
+  if (kind === BUILD.BRIDGE ? !waterTile(grid, x, y) : !grid.terrainPassable(x, y) || grid.built[y * grid.w + x] === BUILD.BRIDGE || onCave(grid, x, y) || (kind !== BUILD.ROAD && onRock(grid, x, y))) return false;   // encima de una cueva o de la montaña no se levanta nada
   const i = y * grid.w + x;
   if (grid.blocked[i] || grid.farm[i] !== FARM.NONE || grid.built[i] === kind || grid.plan[i] === kind) return false;
   if (kind === BUILD.ROAD && grid.road[i] === ROAD.STONE) return false;
@@ -76,10 +77,18 @@ export function placePlan(grid, x, y, kind, owner = 0) {
   return true;
 }
 
+// El puente que pasa por la casilla i (bridge.js): va sobre el agua, y se saca entero.
+const waterTile = (grid, x, y) => grid.inside(x, y) && grid.map.bio[y * grid.w + x] < B.beach;
+export function bridgeOf(grid, i) {
+  const x = i % grid.w, y = (i / grid.w) | 0;
+  return (grid.bridges ?? []).find(b => { const k = (x - b.x) * b.dx + (y - b.y) * b.dy; return k >= 1 && k <= b.n && b.x + b.dx * k === x && b.y + b.dy * k === y; }) ?? null;
+}
+
 // Quita planos, construcciones y zonas de granja de una casilla.
 export function demolish(grid, x, y) {
   if (!grid.inside(x, y)) return;
-  const i = y * grid.w + x;
+  const i = y * grid.w + x, br = grid.built[i] === BUILD.BRIDGE || grid.plan[i] === BUILD.BRIDGE ? bridgeOf(grid, i) : null;
+  if (br) { grid.bridges = grid.bridges.filter(b => b !== br); for (let k = 1; k <= br.n; k++) demolish(grid, br.x + br.dx * k, br.y + br.dy * k); return; }
   if (grid.built[i]) { grid.built[i] = BUILD.NONE; grid.buildVersion++; }
   if (grid.road[i] === ROAD.STONE) { grid.road[i] = ROAD.NONE; grid.wear[i] = 0; }
   if (grid.plan[i]) { grid.plan[i] = 0; grid.planList.splice(grid.planList.indexOf(i), 1); grid.planReserved.delete(i); }
@@ -105,9 +114,10 @@ export function buildSystem(grid, tick) {
   if (tick % 50) return;
   for (let k = grid.planList.length - 1; k >= 0; k--) {
     const i = grid.planList[k];
+    if (grid.plan[i] === BUILD.BRIDGE) { if (!bridgeOf(grid, i) || !waterTile(grid, i % grid.w, (i / grid.w) | 0)) { grid.plan[i] = 0; grid.planList.splice(k, 1); grid.planReserved.delete(i); } continue; }
     if (!grid.terrainPassable(i % grid.w, (i / grid.w) | 0) || (grid.plan[i] !== BUILD.ROAD && onRock(grid, i % grid.w, (i / grid.w) | 0))) demolish(grid, i % grid.w, (i / grid.w) | 0);
   }
-  for (let i = 0; i < grid.built.length; i++) if (grid.built[i] && !grid.terrainPassable(i % grid.w, (i / grid.w) | 0)) { grid.built[i] = 0; grid.buildVersion++; }
+  for (let i = 0; i < grid.built.length; i++) if (grid.built[i] && grid.built[i] !== BUILD.BRIDGE && !grid.terrainPassable(i % grid.w, (i / grid.w) | 0)) { grid.built[i] = 0; grid.buildVersion++; }
 }
 
 // Material que todavía piden los planos.
