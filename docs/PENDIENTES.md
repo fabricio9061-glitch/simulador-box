@@ -30,6 +30,16 @@
 
 - **Torre de vigía (v591), lo que no se probó:** un celular de verdad y una guerra entre dos pueblos con torre. En 6 días en la isla 11, un pueblo de 10 la planea solo al quinto día, pero con hambre tarda en juntar los 10 de madera. Con la torre puesta suben de día y de noche; un león puesto a 19 pasos fue visto y avisado, el guardia salió a pelear y los demás quedaron alertas.
 
+**Para seguir desde otra cuenta (29 dic).** Lo que se habló con el dueño y no estaba escrito:
+
+- **Cómo quiere que se trabaje:** medir 6 días en una sola isla (reemplaza los 16 días y las tres islas que se nombran más abajo), publicar cada versión probada sin preguntarle, buscar cómo se comporta de verdad cada animal antes de tocarlo, y que nada sea solo un adorno: todo ser tiene vida y mente propias.
+- **Susurros:** el dueño quiere que siempre le obedezcan. Con la v592 cada uno todavía puede decir que no (`src/world/whisper.js`), y `docs/REGLAS.md` dice eso mismo: al hacerlo, cambiá también esa regla. Los pedidos a los pueblos, en cambio, los deciden ellos.
+- **Pueblos, ideas ya aprobadas:** arranque y torre de vigía (hechos), secadero, puente, mercado, rutas de comercio y pedidos. Fijate en el README cuáles ya salieron.
+- **Velocidad:** falta que el dueño mida su PC y su iPhone, y seguir hasta 60 FPS y un x10 real (ver «x10 de verdad», abajo).
+- **Razas nuevas** (orcos, elfos, aliens y enanos, cada una con su cultura): idea del dueño, **sin decidir, no la empieces**. Se le propuso ir de a una, enanos primero, cuando los pueblos anden bien.
+- **Sin confirmar:** el hambre de los aldeanos entre los días 8 y 15.
+- **Después de lo de arriba, en este orden:** partidas largas con pueblos grandes, Steam, mediciones viejas de especies («Para revisar») y la revisión de los idiomas.
+
 **Falta que el dueño conteste o mida:**
 
 - **Rendimiento:** su medición de la v561 con Opciones → Gráficos en la PC y en el iPhone (punto 1).
