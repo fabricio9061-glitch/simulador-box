@@ -167,7 +167,7 @@ export const ROLES = [
 const PACKS = {
   terrain: [['Relieve', 'raise lower'], ['Verdes', 'wet cherry jungle savanna'], ['Secos', 'dry desert waste'], ['Hielo', 'frost icesea iceisle']],
   build: [['Campos y caminos', 'farm pile road bridge erase'], ['Muros', 'fence palisade wall gate'], ['Casas', 'hut barracks lookout healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press rack market']],
-  civ: [['Pueblos', 'home jobs asks'], ['Reinos', 'realms'], ['En el mapa', 'routes plans']],
+  civ: [['Pueblos', 'home jobs asks'], ['Reinos', 'realms'], ['Familias', 'kin'], ['En el mapa', 'routes plans']],
   view: [['Cámara', 'fit follow'], ['El mundo', 'sum annals'], ['En el mapa', 'smell heat signs names shaders'], ['Pantalla', 'min']],
   god: [['Criaturas', 'hand whisper bless curse revive plague zombie balance'], ['Cielo', 'rain sun bolt tornado ship'], ['Elementos', 'water wave fire lava volcano erupt quake'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
 };
@@ -182,12 +182,12 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=624';
-import { iconURL } from './icons.js?v=624';
-import { townIcon } from './icons-town.js?v=624';
-import { landIcon } from './icons-land.js?v=624';
-import { iconHD } from './icons-hd.js?v=624';
-import { lifeIcon } from './icons-life.js?v=624';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=625';
+import { iconURL } from './icons.js?v=625';
+import { townIcon } from './icons-town.js?v=625';
+import { landIcon } from './icons-land.js?v=625';
+import { iconHD } from './icons-hd.js?v=625';
+import { lifeIcon } from './icons-life.js?v=625';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);

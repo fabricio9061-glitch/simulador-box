@@ -3,10 +3,10 @@
 import { readPixels } from '../render/read-pixels.js';
 import { vnoise } from '../render/noise.js';
 import { hash } from '../core/rng.js';
-import { half, treeFrame, termiteFrame } from '../render/plants.js?v=624';
-import { houseFrame } from '../render/houses.js?v=624';
-import { GOD_ART } from './icons-god.js?v=624';
-import { NATURE_ART } from './icons-nature.js?v=624';
+import { half, treeFrame, termiteFrame } from '../render/plants.js?v=625';
+import { houseFrame } from '../render/houses.js?v=625';
+import { GOD_ART } from './icons-god.js?v=625';
+import { NATURE_ART } from './icons-nature.js?v=625';
 
 const N = 40, hx = s => s.split(' ').map(c => '#' + c);
 const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');
@@ -223,6 +223,17 @@ const ART = {
       for (let k = 0; k < 2; k++) p.dot(x + k, y - 1, GOLD, 4 - k);
       for (let i = 0; i < 12; i++) { const wave = Math.round(Math.sin(i * 0.62) * 1.2); for (let j = 0; j < 10; j++) if (i < 10 || Math.abs(j - 4.5) > (i - 9) * 1.4) p.dot(dir > 0 ? x + 2 + i : x - 1 - i, y + 1 + j + wave, pal, 3.2 + Math.cos(i * 0.62) * 1.1 + (j === 0 ? 1 : j === 9 ? -1.4 : 0)); }
     }
+  },
+  kin(p) {                                                                  // un árbol con tres caras en la copa: los abuelos y el nieto
+    clod(p); p.put(tree('oak', 'green0', 1), 9, 5);
+    const SKIN = hx('8a5a50 b0785f d09a76 e6be94 f5dcb6'), HAIR = [hx('3a2620 543a2e 6e4e38'), hx('8a4a24 b0662e d08a42'), hx('6e4e38 8a6646 a8825a')];
+    for (const [a, b, c, d] of [[9, 9, 31, 9], [20, 9, 20, 21]]) for (let y = b; y <= d; y++) for (let x = a; x <= c; x++) { p.dot(x, y, GOLD, 4); p.dot(x + (a === c ? 1 : 0), y + (b === d ? 1 : 0), GOLD, 2); }
+    [[8, 9], [32, 9], [20, 24]].forEach(([cx, cy], k) => p.each((x, y) => {
+      const u = x + 0.5 - cx, v = y + 0.5 - cy, d = Math.hypot(u, v); if (d > 7.6) return null;
+      if (d > 6.2) return [GOLD, 3.6 - (u + v) * 0.2]; const f = Math.hypot(u / 4.2, (v - 0.6) / 4.6);
+      if (f > 1) return [PAPER, 1];
+      return v < -1.4 || (Math.abs(u) > 3 && v < (k === 1 ? 4 : 1)) ? [HAIR[k], 1.6 - u * 0.2] : v > 0 && v < 1.4 && Math.abs(Math.abs(u) - 1.6) < 0.6 ? [HAIR[0], 0] : [SKIN, 3.2 - u * 0.25];
+    }));
   },
   speed(p) {                                                                // reloj de arena
     p.each((x, y) => {

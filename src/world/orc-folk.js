@@ -9,16 +9,16 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hourOf } from '../core/calendar.js';
 import { countOf, put } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
-import { isOrc } from '../data/races.js?v=624';
+import { isOrc } from '../data/races.js?v=625';
 import { aName, mindOf } from '../ai/mind.js';
 import { floatText } from '../core/fx.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { canHut, rehome } from './housing.js';
 import { bond } from './social.js';
-import { force } from './claims.js?v=624';
+import { force } from './claims.js?v=625';
 import { GAME, gameAround } from './hunting.js';
-import { clearing, folkOf, storeOf } from './alien-folk.js?v=624';
+import { clearing, folkOf, storeOf } from './alien-folk.js?v=625';
 
 export const COST = { tent: { wood: 4, hide: 3 }, pit: { wood: 5 }, ring: { wood: 7 } };   // lo que lleva cada cosa
 export const costOf = of => Object.values(COST[of]).reduce((a, b) => a + b, 0);

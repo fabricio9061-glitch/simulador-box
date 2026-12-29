@@ -874,6 +874,12 @@ La pantalla de carga está escrita en `index.html` (no espera a ningún módulo)
 - `takeAlert()` da el último suceso grande; `heed()` en `main.js` decide si frena, dentro del mismo cuadro. `godAt` guarda cuándo tocó algo quien juega: lo que pasa en las dos horas siguientes no frena el mundo.
 - `ui/annals.js` dibuja la lista y el cartel «Mientras tanto». `ui/news-icon.js` busca en el texto de qué especie habla, para el dibujo.
 
+## El árbol genealógico (v625)
+
+`world/lineage.js` anota en `stats.kin` (se guarda con la partida) a cada persona que vivió: padres, parejas, nacimiento, muerte y causa, último pueblo, el cargo más alto y cómo se la ve. Solo mira, cada 10 pasos; la muerte la anota `systems/death.js` en el momento. Al enterrar a alguien se borra todo lo demás de esa persona, así que quien quiera saber algo de un muerto lo pregunta ahí. Al abrir una partida anterior, `openLineage` rescata lo que queda en cuerpos y tumbas; de los demás solo se sabe que existieron (`u: 1`).
+
+`ui/kin-tree.js` lo dibuja: `layout` reparte los lugares (cada pareja con sus hijos debajo; quien se casó dos veces va en el medio) y `familiesOf` decide cuáles son las familias. Una que está entera dentro de otra no se muestra aparte. Se prueba con `herramientas/arbol.mjs` (`GRANDE=1`, `CELULAR=1`, `IDIOMA=en`).
+
 ## Los logros
 
 - `core/achievements.js`: la lista (`LIST`), los que ya no se ganan (`RETIRED`) y lo ganado (`state`, en localStorage, clave `simuladorbox.logros`). No importa nada del mundo. Los `id` no se cambian: con ellos se pierden o se guardan las medallas, y son los que se van a cargar en Steam. Uno que se saca de `LIST` va a `RETIRED` con su medalla y sus traducciones: si no, al que lo ganó se le borra.
