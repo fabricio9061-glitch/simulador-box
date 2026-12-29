@@ -78,7 +78,7 @@ export function waysTo(w, grid, v, u, tick, budget) {
   return (memo[id(u)] = { key, at: tick, land: path?.length ?? null, sea: H ? landing(w, grid, u, H.kind, H.from) : null });
 }
 // Un barco del pueblo que esté en casa y sin nadie.
-function idleShip(w, v) {
+export function idleShip(w, v) {
   if (v.ice) { const b = boatOf(w, v), bt = b != null && w.get(b, 'Boat'); return bt && seaworthy(bt) && bt.ashore && !bt.at && bt.crew == null && bt.out == null && riderOf(w, b) == null ? b : null; }
   for (const b of w.query('Boat')) { const bt = w.get(b, 'Boat'); if (bt.kind === 'cargo' && (bt.village ?? 0) === id(v) && bt.crew == null && bt.out == null && w.has(bt.dock, 'Structure')) return b; }
   return null;

@@ -62,7 +62,7 @@ export function boatScores(ctx, e, S) {                                  // desd
   const { w, village: v, tick, clock } = ctx; if (!iceTown(ctx.grid, v) || lifeStage(w, e) === 'young' || !knows(w, e, 'bote')) return;
   const b = boatOf(w, v); if (b == null) return;
   const bt = w.get(b, 'Boat'), br = w.get(e, 'Brain'), job = br.job?.type, cd = br.cooldown ?? {}, can = k => job === k || (tick >= (cd[k] ?? 0) && tick >= (cd['no' + k] ?? 0)), n = w.get(e, 'Needs');
-  if (!seaworthy(bt)) { if (can('SkinBoat') && n.hunger > 0.35 && (job === 'SkinBoat' || nextPart(bt, storeOf(w, v)))) S.SkinBoat = 0.47; return; }
+  if (!seaworthy(bt)) { if (can('SkinBoat') && n.hunger > 0.35 && (job === 'SkinBoat' || nextPart(bt, storeOf(w, v)))) S.SkinBoat = br.exit ? 0.8 : 0.47; return; }
   if (job === 'Umiak') { S.Umiak = 0.7; return; }
   if ((w.get(e, 'Pregnancy')?.dueAt ?? Infinity) - tick < TPD) return;   // le falta poco para parir: se queda en tierra
   if (!bt.ashore || bt.at || bt.crew != null || bt.out != null || !can('Umiak') || clock.hour < 6.5 || clock.hour > 14 || n.hunger < 0.4 || n.energy < 0.45 || (n.warm ?? 1) < 0.2 || ctx.storm) return;   // se sale temprano, con la panza llena y con todo el día por delante
