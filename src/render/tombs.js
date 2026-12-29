@@ -1,4 +1,4 @@
-// Lo de despedir a los muertos (world/farewell.js): la camilla con el cuerpo envuelto, la tumba abierta, la pira y las tumbas.
+// Lo de despedir a los muertos (world/farewell.js): el cuerpo envuelto, la tumba abierta, la pira y las tumbas.
 // Cada tumba es distinta: la de tierra tiene una lápida o una estela de madera con su nombre y flores; la de la pira, un redondel de
 // piedras con las cenizas; la del rey, una losa alta con su corona, escalones y el paño de su reino.
 import { Art, M, dye, made, nz, boulder, timber, rubble, ring, blaze } from './build-kit.js?v=628';
