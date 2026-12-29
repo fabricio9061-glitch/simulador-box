@@ -15,6 +15,7 @@ import { FIRST_LAND } from './biomes.js';
 import { lifeStage } from '../entities/spawn.js';
 import { landedOn, tileAt, wetAt } from './anywhere.js';
 import { die, scared } from './critter-mind.js';
+import { hooks } from './mad.js';
 import { spiderDown } from './spiders.js';
 import { remember } from '../ai/mind.js';
 import { perchOf } from './critters.js';
@@ -213,6 +214,8 @@ function touchDown(w, grid, o, rng, tick) {
   settle(grid, p, i, wet, tick);
   if (p.k === 'tortoise' && hit > SAFE && !wet && rng() < 0.5) { p.s = 'flip'; p.t = 0; p.tip = 0; p.flipAt = tick; const E = (grid.eth ??= {}); E.tortugaPatasArriba = (E.tortugaPatasArriba ?? 0) + 1; E.tortugaVuela = (E.tortugaVuela ?? 0) + 1; }   // revoleada por un tornado o una explosión: la mitad de las veces cae sobre el lomo
 }
+const BUGS = new Set(['butterfly', 'fly', 'bee', 'ant', 'termite', 'spider', 'torito', 'nymph', 'dragonfly', 'beetle', 'caterpillar', 'hopper', 'cricket']);
+hooks.landed = (grid, c, tick) => { if (BUGS.has(c.k)) bugDown(c); else { const i = tileAt(grid, c.x, c.y); settle(grid, c, i, wetAt(grid, i), tick); } };   // el que terminó un viaje (heed-small.js) retoma su vida igual que el que suelta la mano
 function bugDown(b) {
   b.z = 0;
   if (b.k === 'butterfly') { b.s = 'fly'; b.f = -1; b.alt = 0.6; b.tx = b.x + 1; b.ty = b.y; b.z = 0.15; }
