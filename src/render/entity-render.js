@@ -20,10 +20,18 @@ import { drawMine } from './mine.js?v=592';
 import { drawOtter, otterCatch } from './otter-art.js?v=592';
 import { drawBearDen } from './bear-den.js?v=592';
 import { fruitLevel } from '../world/harvest.js';
+<<<<<<< Updated upstream
 import { settings } from '../core/settings.js?v=592';
 import { drawBorders } from './borders.js?v=592';
 import { drawWallPiece, GROUND } from './walls.js?v=592';
 import { drawFields, cropItems, drawCrop } from './farms.js?v=592';
+=======
+import { settings } from '../core/settings.js?v=591';
+import { drawBorders } from './borders.js?v=591';
+import { drawBridges } from './bridge.js?v=591';
+import { drawWallPiece, GROUND } from './walls.js?v=591';
+import { drawFields, cropItems, drawCrop } from './farms.js?v=591';
+>>>>>>> Stashed changes
 import { TICKS_PER_DAY } from '../core/time.js';
 import { drawHoneyDrip } from './insects.js?v=592';
 import { TILE } from './terrain-render.js?v=592';
@@ -188,6 +196,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   if (grid?.built) drawBuilds(ctx, grid, cam, vw, vh);
   for (const e of w.query('Position', 'Structure')) if (w.get(e, 'Structure').kind === 'dock') { owns('e', e, true); drawPier(ctx, cam, grid, w.get(e, 'Position'), e === selected, vw, vh); }   // muelles: al ras del agua, debajo de todo
   owns(null);
+  if (grid?.bridges?.length) drawBridges(ctx, cam, grid, picked?.k === 'puente' ? picked.o : null, vw, vh);   // puentes: sobre el agua, y la gente encima
   if (grid?.dead) drawGraves(ctx, w, cam, grid, vw, vh);                      // la tumba abierta, al ras del suelo
   yield; const near = grid && cam.z >= HD_Z, fixed = near ? plantedNear(grid, cam, vw, vh, timeMs) : [];   // de cerca, árboles, matas, trigo y piedras se ordenan con todo lo demás
   if (grid && !near && picked?.k === 'bush' && grid.bushList.includes(picked.i)) drawBush(ctx, cam, grid, picked.i, timeMs, vw, vh);   // de lejos ya están en la capa de árboles (plants-far.js): solo el elegido

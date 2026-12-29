@@ -143,6 +143,7 @@ function wreck(w, grid, rng, tick, x, y, S, kind, wet, res) {
       (grid.snag ??= new Uint8Array(W * grid.h))[i] = pine ? 1 : 2; if (grid.burnt) grid.burnt[i] = 60;
       burst(tx + 0.5, ty, 'leaf'); burst(tx + 0.5, ty, 'wood');
     }
+    if (grid.built[i] === BUILD.BRIDGE && rng() < 0.3 + k) { grid.built[i] = BUILD.NONE; grid.buildVersion++; burst(tx + 0.5, ty + 0.4, 'wood'); }   // (bridge.js lo vuelve a marcar)
     if (WOODEN.has(grid.built[i]) || (grid.built[i] === BUILD.WALL && k > 0.5)) {
       if (rng() < 0.3 + k) { const b = grid.built[i]; grid.built[i] = BUILD.NONE; grid.buildVersion++; burst(tx + 0.5, ty + 0.4, 'wood'); stub(grid, i, b, 'blast', grid.tickNow ?? 0); if (!big && !(grid.terr?.[i] < 0)) placePlan(grid, tx, ty, b, Math.max(0, grid.terr?.[i] ?? 0)); }
     }
