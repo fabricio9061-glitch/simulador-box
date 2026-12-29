@@ -6,17 +6,18 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
+import { tear } from './torn.js';
 import { BUILD, placePlan } from './build.js';
 import { cutTree, isCactus } from './trees.js';
 import { structures } from './fire.js';
-import { stub } from './ruins.js?v=610';
+import { stub } from './ruins.js?v=611';
 import { remember } from '../ai/mind.js';
 import { die, scared } from './critter-mind.js';
 import { onRock, onCave } from './ground.js';
 import { tileAt, wetAt } from './anywhere.js';
 import { mineFall } from './mine-fall.js';
-import { blastIce } from './ice-break.js?v=610';
-import { topple } from './bombs.js?v=610';
+import { blastIce } from './ice-break.js?v=611';
+import { topple } from './bombs.js?v=611';
 
 export const QUAKE_R = 15, SHAKE = 130;                                   // hasta dónde se siente fuerte, y cuánto dura (ticks)
 const KEEP = new Set(['storage', 'stash', 'camp', 'well', 'plaza', 'memorial', 'pile', 'dock', 'ruin']);
@@ -85,6 +86,7 @@ function rattle(w, grid, rng, tick, q, f, res) {
       grid.built[i] = BUILD.NONE; grid.buildVersion++; burst(tx + 0.5, ty + 0.3, 'stone'); stub(grid, i, BUILD.WALL, 'wind', tick);
       if (!(grid.terr?.[i] < 0)) placePlan(grid, tx, ty, BUILD.WALL, Math.max(0, grid.terr?.[i] ?? 0));
     } else if (grid.tree[i]) { if (rng() < k * 0.13) fellTree(w, grid, i, tick, q); else if (rng() < 0.3) burst(tx + 0.5, ty - 0.4, 'leaf'); }
+    else if ((grid.bush?.[i] || grid.herb?.[i]) && rng() < 0.3 && tear(grid, i, k * 4, [0, 0], tick, rng, 'quake')) burst(tx + 0.5, ty + 0.3, 'leaf');   // la planta baja casi siempre aguanta: se mueve con el suelo
     else if (n < 8 && !wetAt(grid, i)) burst(tx + 0.5, ty + 0.5, onRock(grid, tx, ty) ? 'stone' : 'dust');
     else if (n < 6) burst(tx + 0.5, ty + 0.5, 'splash');
   }
