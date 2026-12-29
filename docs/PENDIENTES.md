@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-29, con la v623 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-29, con la v624 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -53,6 +53,7 @@
 - **Aliens (v606), publicados; lo que no se probó:** un celular de verdad; un pueblo de más de 10; que nazca una cría sin apurar la cuna; una guerra o la gran ola con ellos cerca. `node herramientas/aliens.mjs [semilla] [días] [aliens] [personas]` arma un pueblo, apura un nacimiento, guarda y abre, y saca capturas. El diseño lo pensamos nosotros; el dueño puede cambiar lo que quiera (que no peleen, que no tengan rey, que no se mezclen con la gente, que no acepten pedidos).
 - **Enanos (v617), publicados; lo que no se probó:** un celular de verdad; un pueblo de más de 10; un nacimiento (usan el embarazo de siempre, con cama libre); una guerra cerca. Los agravios son solo contra animales: si los lastima gente, no se anota. `node herramientas/enanos.mjs [semilla] [días] [enanos] [personas]` arma un pueblo, le suelta un lobo, guarda y abre, y saca capturas. El diseño lo pensamos nosotros y el dueño puede cambiarlo.
 - **Orcos (v621), publicados; lo que no se probó:** un celular de verdad; un campamento de más de 10; un nacimiento; que se queden sin caza solos (la mudanza se probó dándoles la orden); una guerra cerca. Decidido por nosotros y el dueño puede cambiarlo: no atacan a otros pueblos, los toldos no se queman, nadie muere en el círculo y no toman pedidos. `node herramientas/orcos.mjs [semilla] [días] [orcos] [personas]` hace todo; con `PARTE=noche|pelea|lobos|mudanza|fin` hace una sola parte, para correrlas a la vez.
+- **Un tocón por árbol (v624), publicado; lo que no se probó:** un celular de verdad. Las matas de bayas, el algodón y los cultivos no dejan tocón: siguen como estaban.
 - **Elfos (v622), publicados; lo que no se probó:** un celular de verdad; un bosque de más de 10; un nacimiento; una guerra cerca; la comida de principio de temporada. Decidido por nosotros y el dueño puede cambiarlo: no talan ni cazan, no tienen rey, curan también a los lobos, el árbol propio, y no toman pedidos. `node herramientas/elfos.mjs [semilla] [días] [elfos] [personas]` hace todo; con `PARTE=noche|curar|lobo|tocon|fin`, solo esa parte, y con `DIARIO=1` cuenta en qué se les va el día.
 - **Siguen los elfos.** Usan lo mismo (`src/data/races.js`, `v.race` y `st.folk`); falta diseñarlos.
 - **Sin confirmar:** el hambre de los aldeanos entre los días 8 y 15.
