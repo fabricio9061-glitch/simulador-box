@@ -46,5 +46,6 @@ for (let i = 0; i < 160; i++) {
   if (leidos) break;
 }
 console.log(await p.evaluate(() => A.towns().map(v => `${A.n(v)}: ${JSON.stringify(v.relations)} ${JSON.stringify(v.views ?? {})}\n   ` + (v.log ?? []).slice(-7).map(l => l.text).join('\n   ')).join('\n')));
+await p.keyboard.press('r'); await p.waitForTimeout(500); for (const r of await p.evaluate(() => A.towns().map(v => v.id ?? 0))) { await p.evaluate(r => document.querySelector(`#panel [data-realm="${r}"]`)?.click(), r); await p.waitForTimeout(400); await p.screenshot({ path: `${salida}/ficha-${r}.png` }); }
 if (!leidos) malo.push(`el recado «${que}» no se dio`);
 await nav.close(); srv.close(); console.log(malo.length ? `MAL ${[...new Set(malo)].slice(0, 6).join('\n')}` : 'Todo bien'); process.exit(malo.length ? 1 : 0);

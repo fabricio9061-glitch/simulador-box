@@ -445,6 +445,16 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `front` (en `town-jobs.js`) pone al que trabaja adelante y a un costado: si se usa solo «al lado», a veces queda atrás del dibujo y no se ve qué hace.
 - El puente es el de la gente con `b.race`; lo hace `Span`.
 
+### Tratos entre razas (`world/peoples.js`, `world/envoy.js`, `ai/jobs/envoy-jobs.js`, `render/banner.js`, v645)
+
+- **Solo cuando hay una raza de por medio** (`mixed(a, b)`). Entre pueblos de la gente siguen las reglas de `diplomacy.js`.
+- **`regard(w, grid, a, b, tick)`** dice cómo ve `a` a `b`: `k` de -1 a 1 y `why`, los motivos con su peso (salen en la ficha «Reinos» y en lo que contesta). Cada raza pesa cosas distintas. `rulerOf` es quien decide, `mightOf` la fuerza que se le ve.
+- **`council`** (a las 9 y a las 14): quien guía piensa un recado (`ERRANDS`: greet, ally, aid, plead, mend). Si a esa hora duerme o no hay nadie que pueda ir, ese día no sale nadie. **`answer`** es lo que contesta el otro; `TRUST` es lo que tiene que pesar a favor para aliarse.
+- **El recado va en la cabeza del enviado** (`Brain.envoy`) y se guarda con la partida; `village.envoy` es solo el aviso de que hay uno afuera. Trabajos `Envoy` y `Receive`.
+- **Comercio:** `trade.js` deja comerciar a una raza cuando terminó su primera obra (`settled`). En `market.js`, `KEEP` es lo que cada una guarda para sí y `NEVER` lo que no acepta.
+- **`mixedStep`** (`diplomacy.js`) mueve la opinión entre razas día a día.
+- **Pruebas:** `LLENO=1 node herramientas/razas-tratos.mjs [semilla] [días] persona,orc,dwarf,elf 6 CARPETA` deja pasar los días; `node herramientas/razas-recados.mjs greet|ally|no|aid|plead|mend raza1 raza2 CARPETA` prepara un recado y lo mira hasta la respuesta.
+
 ### Los enanos (`world/dwarf-folk.js`, `ai/jobs/dwarf-jobs.js`, `render/dwarf-camp.js`, v617)
 
 - Mismo esquema que los aliens, con `v.race === 'dwarf'`. Lo que levantan lleva `st.folk = 'dwarf'` (y no una marca por raza): `st.gate` es la boca (almacén y mina), `hut`, `cellar`, `forge`, `stele` y `work` (a medio hacer, con `of`, `parts` y `have`). **Una raza nueva usa `st.folk`** y se suma en `drawn-room.js`, `solid.js`, `entity-render.js`, `raceTown` y las fichas de `main.js`; el resto (fuego, ruinas, golondrinas, frío, luces) ya pregunta por `st.folk`.
