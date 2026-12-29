@@ -1,3 +1,4 @@
+import { woundOf } from '../world/bite-wound.js';
 import { crossed } from '../ai/doorway.js?v=642';
 import { zombieLook } from '../world/mad.js';
 import { halfX } from '../world/frenzy.js';
@@ -523,6 +524,8 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       if (kinds.length) ctx.drawImage(build(wareFrame(kinds.slice(0, 3), grid?.terrColors?.[home?.village ?? 0] ?? '#a8463c'), cam.z), Math.round(cx - 20 * S), Math.round(by + S), 40 * S, 18 * S);
     }
     const lying = pose === 'lie' || pose === 'dead', fw = species === 'human' ? (lying ? 22 : 11) * (young ? 0.7 : 1) : dw / scale * 0.72, fh = species === 'human' ? (lying ? 8 : 21) * (young ? 0.7 : 1) : dh / scale * 0.62;
+    const bit = carcass || !brain?.zbit || brain.mad?.z ? 0 : woundOf(brain, nowT);   // la mordida abierta de un zombie (world/bite-wound.js)
+    if (bit) img = marked(img, { bit }, brain, (e * 0.6180339) % 1);
     const rot = carcass ? null : zombieLook(brain);                          // infectado o zombie (world/zombie.js)
     if (rot && !look.z) { const mk = markOf(species, g?.mut, H?.scar, rot); if (mk) img = marked(img, mk, H, (e * 0.6180339) % 1); }
     else if (!carcass && species === 'human' && w.get(e, 'Sick')?.kind === 'peste') { const mk = markOf(species, null, 0, { k: 'peste', sev: w.get(e, 'Sick').severity }); if (mk) img = marked(img, mk, H, (e * 0.6180339) % 1); }
