@@ -132,6 +132,7 @@ export function createSound(tilePx) {
   }
   function moodP(e, b) {
     const w = S.world, job = b.job?.type, L = b.job ?? {}, still = !w.get(e, 'Mover')?.path.length, n = w.get(e, 'Needs') ?? {}, young = lifeStage(w, e) === 'young', mood = w.get(e, 'Mood');
+    if (job === 'Lookout' && L.act) return ['shout', 4, 20];             // desde la torre se oye lejos
     if (b.inside) return null;
     if (b.asleep) return ['sleep', 4.5, 2.6];
     if (job === 'Flee' || job === 'FleeFire' || job === 'Hide' || job === 'Evacuate') return ['alarm', 6, 14];

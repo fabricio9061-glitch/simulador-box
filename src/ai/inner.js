@@ -48,6 +48,7 @@ import { fightThought } from './fight.js';
 import { spoilsThought } from './spoils.js';
 import { standThought } from './stand.js';
 import { repelThought } from '../world/invaders.js?v=585';
+import { lookoutThought } from '../world/lookout.js?v=585';
 import { watchThought } from '../world/watch.js?v=585';
 import { temperThought, soloWish, LONER } from './temper.js';
 import { vitalThought } from './vitality.js';
@@ -589,6 +590,7 @@ export function thoughtP(w, e, tick) {
     case 'Expel': return 'Eso es nuestro: voy a decirle que se vaya.';
     case 'Defend': return '¡A defender la aldea!';
     case 'Succor': return b.job.sub ? '¡No están solos!' : b.job.quiet ? 'Parece que ya pasó. Me quedo un rato, por las dudas.' : '¡Hay humo en lo de los nuestros! ¡Allá voy!';
+    case 'Lookout': return lookoutThought(w, e);
     case 'Watch': return watchThought(w, e);
     case 'Repel': return repelThought(w, e);
     case 'Stand': return standThought(w, e) ?? '¡Acá no pasa!';

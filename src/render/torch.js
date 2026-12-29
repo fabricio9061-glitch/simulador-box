@@ -1,5 +1,6 @@
 // La antorcha del que está de guardia de noche: el palo en la mano libre, la llama que titila y la luz que echa alrededor.
 import { hourOf } from '../core/calendar.js?v=585';
+import { lookoutAt } from '../world/lookout.js?v=585';
 import { torchOf } from '../world/watch.js?v=585';
 
 const FLAMES = [                                                          // cuatro cuadros; o: borde, n: naranja, y: amarillo, w: el centro
@@ -11,6 +12,7 @@ const FLAMES = [                                                          // cua
 const COL = { o: '#c8431c', n: '#f0832a', y: '#ffc94a', w: '#fff0b0' };
 const spots = new Map();                                                  // dónde se dibujó cada una (el que camina va entre un tick y el otro)
 
+export const towerLit = tick => { const h = hourOf(tick); return h >= 19.3 || h < 5.8; };   // la del que mira desde la torre de vigía
 export const hasTorch = (w, e, tick) => torchOf(w, e, hourOf(tick));
 // (cx, by): los pies; s: lo que mide un punto del cuerpo; k: 1 de cerca, 0,5 de lejos.
 export function drawTorch(ctx, e, p, cx, by, s, k, ms, up) {
@@ -26,6 +28,7 @@ export function drawTorch(ctx, e, p, cx, by, s, k, ms, up) {
 // Dónde hay una prendida ahora: { x, y, k } en casillas; k titila.
 export function* torchLights(w, tick, ms) {
   const h = hourOf(tick); if (h < 19 && h > 6) { spots.clear(); return; }
+  if (towerLit(tick)) for (const e of w.query('Structure', 'Position')) if (w.get(e, 'Structure').kind === 'lookout') { const g = lookoutAt(w, e); if (g != null && w.get(g, 'Brain').inside) { const p = w.get(e, 'Position'); yield { x: p.x + 0.2, y: p.y - 2, k: 1.15 + Math.sin(ms / 83 + e) * 0.05 }; } }
   for (const e of w.query('Soldier', 'Brain', 'Position')) {
     if (!torchOf(w, e, h)) continue;
     const s = spots.get(e), p = s && Math.abs(ms - s.at) < 120 ? s : w.get(e, 'Position');
