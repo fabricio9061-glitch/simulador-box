@@ -62,7 +62,7 @@ export function askTown(w, grid, v, what, tick) {
   return { ok: true, text: '' };
 }
 function hear(w, P, v, e, tick) {
-  const b = w.get(e, 'Brain'), h = w.get(e, 'Health'), out = w.has(e, 'Soldier') ? 'cuida al pueblo' : w.has(e, 'Healer') ? 'cura a los enfermos' : b.trade || v.caravan?.trader === e ? 'está de viaje' : null;
+  const b = w.get(e, 'Brain'), h = w.get(e, 'Health'), out = w.has(e, 'Soldier') ? 'cuida al pueblo' : w.has(e, 'Healer') ? 'cura a los enfermos' : b.trade || b.envoy || v.caravan?.trader === e ? 'está de viaje' : null;
   if (out) { P.who[e] = { out }; return; }
   // el decidido contesta enseguida; el que duda espera a ver qué hacen los demás
   P.who[e] = { yes: null, think: tick + 60 + Math.floor((hash(e, tick, 921) * 0.5 + (1 - mindOf(w, e).bold) * 0.5) * 440), did: 0, hp: Math.round(h.hp / h.max * 100) / 100 };

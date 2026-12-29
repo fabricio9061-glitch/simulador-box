@@ -68,7 +68,7 @@ export function invaders(w0, grid, village, tick) {
     }
     if (!warWith(village, vid) || yielded(w, e, tick)) continue;
     const h = w.get(e, 'Health'), b = w.get(e, 'Brain');
-    if ((!w.has(e, 'Soldier') && h.hp < h.max * 0.35) || b?.job?.type === 'Caravan') continue;   // un civil malherido ya no es amenaza
+    if ((!w.has(e, 'Soldier') && h.hp < h.max * 0.35) || b?.job?.type === 'Caravan' || b?.envoy) continue;   // un civil malherido ya no es amenaza
     if (inTown(grid, village, at(w, e), spotted(village, e, tick) ? 6 : 0)) add(e);   // al que ya vio venir el guardia de la frontera (watch.js) no hace falta esperarlo
   }
   Object.defineProperty(village, '_invaders', { value: { w, tick, list }, writable: true, enumerable: false, configurable: true });   // no se guarda

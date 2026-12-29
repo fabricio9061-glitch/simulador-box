@@ -47,6 +47,7 @@ import { phaseOf } from '../core/calendar.js?v=636';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking, firstBreeder, youngCrowded, underVixen } from './territory.js';
 import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
+import { envoyThought } from './jobs/envoy-jobs.js';
 import { spoilsThought } from './spoils.js';
 import { standThought } from './stand.js';
 import { repelThought } from '../world/invaders.js?v=636';
@@ -601,6 +602,7 @@ export function thoughtP(w, e, tick) {
     case 'Repel': return repelThought(w, e);
     case 'Stand': return standThought(w, e) ?? '¡Acá no pasa!';
     case 'Mourn': return 'Extraño a quien se fue...';
+    case 'Envoy': case 'Receive': return envoyThought(w, e);
     case 'Haggle': return 'Vino alguien de otro pueblo a comerciar: a ver qué trajo.';
     case 'Caravan': return { load: 'Quiero ir a ver qué tienen en el otro pueblo. Llevo lo que acá nos sobra.', deal: 'A ver cuánto me dan por esto.', back: 'Ya casi llego a casa con todo.', return: 'Listo, me vuelvo.', sailback: 'De vuelta a casa.' }[b.trade?.phase] ?? 'Ojalá allá tengan lo que nos falta.';
   }

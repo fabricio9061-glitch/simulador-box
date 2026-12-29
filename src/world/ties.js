@@ -10,6 +10,8 @@ import { nameOf } from './family.js';
 import { SOME, THE, grudgeText } from './claims.js?v=636';
 import { ITEM_NAMES } from './build.js';
 import { bundle, count, PARTNERS } from './market.js';
+import { mixed, regard, rulerOf, rulerText } from './peoples.js?v=636';
+import { ERRANDS } from './envoy.js?v=636';
 
 const TRUCE = 6 * TPD, id = v => v.id ?? 0, name = v => factionOf(v).name, thing = k => ITEM_NAMES[k] ?? SOME[k] ?? k;
 export const ago = (tick, at) => { const n = Math.floor(tick / TPD) - Math.floor(at / TPD); return n <= 0 ? 'hoy' : n === 1 ? 'ayer' : `hace ${n} días`; };
@@ -40,7 +42,7 @@ export function realmTies(w, grid, root, rid, tick) {
   if (!cap) return null;
   const pop = {}, army = {};
   for (const e of w.query('Person', 'Health', 'Home')) { const v = w.get(e, 'Home').village ?? 0; pop[v] = (pop[v] ?? 0) + 1; if (w.has(e, 'Soldier')) army[v] = (army[v] ?? 0) + 1; }
-  const sum = (c, by) => townsOf(root, id(c)).reduce((n, v) => n + (by[id(v)] ?? 0), 0), king = cap.leader != null && w.has(cap.leader, 'Leader') ? cap.leader : null;
+  const sum = (c, by) => townsOf(root, id(c)).reduce((n, v) => n + (by[id(v)] ?? 0), 0), king = cap.race ? rulerOf(w, cap) : cap.leader != null && w.has(cap.leader, 'Leader') ? cap.leader : null;
   const others = caps.filter(c => c !== cap).map(c => tie(w, grid, root, cap, c, tick));
   const rank = t => (t.state === 'war' ? 0 : t.state === 'ally' ? 1 : 2);
   others.sort((a, b) => rank(a) - rank(b) || Math.abs(b.opinion) - Math.abs(a.opinion));
@@ -62,11 +64,16 @@ function tie(w, grid, root, a, b, tick) {
     if (d) deals.push(['sack', got ? `${nameOf(w, c.trader)} vuelve de ${name(d)} a ${name(v)} con ${bundle(T.got)}` : count(T.bag) ? `${nameOf(w, c.trader)} va de ${name(v)} a ${name(d)} con ${bundle(T.bag)}` : T.want ? `${nameOf(w, c.trader)} va de ${name(v)} a ${name(d)} a buscar ${thing(T.want)}` : `${nameOf(w, c.trader)} vuelve de ${name(d)} a ${name(v)} con las manos vacías`, c.sea ? 'Barco en camino:' : 'Comerciante en camino:']);
     for (const D of v.deals ?? []) { const t = to.find(o => id(o) === D.to); if (t) done.push({ ...D, by: name(v), with: name(t) }); }
   }
+  for (const [v, u] of [[a, b], [b, a]]) if (v.envoy?.to === id(u) && w.has(v.envoy.who, 'Person')) {
+    const T = w.get(v.envoy.who, 'Brain')?.envoy, who = nameOf(w, v.envoy.who); if (T) deals.push(['flag', T.phase === 'back' ? `${who} vuelve de ${name(u)} a contar qué le dijeron` : `${who}, de ${name(v)}, ${{ load: 'se prepara para ir a', talk: 'está en' }[T.phase] ?? 'va a'} ${name(u)} para ${ERRANDS[T.what].what}`, 'Enviado:']);
+  }
+  for (const [v, u] of [[a, b], [b, a]]) if (v.sparing?.for === id(u) && v.sparing.until > tick) deals.push(['leaf', `${name(v)} corta menos árboles porque se lo pidió ${name(u)}, por ${left(v.sparing.until)} más`, 'Promesa:']);
   done.sort((x, y) => y.at - x.at);
   for (const D of done.slice(0, 3)) deals.push(['bread', dealText(D), `Cambio ${ago(tick, D.at)}:`]);
 
   // ---- por qué están así ----
   const cause = war && r.cause ? `por ${THE[r.cause.item] ?? thing(r.cause.item)}` : '', broke = a.brokeFrom === id(b) ? [A, B] : b.brokeFrom === id(a) ? [B, A] : null;
+  if (mixed(a, b) && (r.met || q.met)) for (const G of [regard(w, grid, a, b, tick), regard(w, grid, b, a, tick)]) for (const [icon, text] of G.why.sort((x, y) => Math.abs(y[2]) - Math.abs(x[2])).slice(0, 3)) add(icon, text);
   if (broke) add('danger', `${broke[0]} se rebeló contra ${broke[1]} y quiere ser libre`);
   if (cause) add('sword', `${r.cause.by === id(a) ? A : B} empezó la guerra ${cause}: a su gente le falta`);
   if (war) {
@@ -92,7 +99,7 @@ function tie(w, grid, root, a, b, tick) {
   if (!war && (r.trades ?? 0) >= PARTNERS) add('chest', 'son socios: van y vienen a comerciar, y a ninguno le conviene pelearse');
 
   const past = (r.past ?? []).slice(-5).reverse().map(p => [p.state === 'war' ? 'sword' : p.state === 'ally' ? 'pals' : p.prev === 'war' ? 'leaf' : 'tense', p.state === 'war' ? 'empezó una guerra' : p.state === 'ally' ? 'se hicieron aliados' : p.prev === 'war' ? 'firmaron la paz' : 'rompieron la alianza', `${dayText(p.at / TPD + 1)}:`]);
-  const met = r.seeded || r.opinion || r.state !== 'neutral' || why.length || deals.length;
+  const met = mixed(a, b) ? r.met || q.met || r.state !== 'neutral' : r.seeded || r.opinion || r.state !== 'neutral' || why.length || deals.length;
   return { c: b, id: id(b), name: realmName(b), color: factionOf(b).color, state: r.state, opinion: r.opinion ?? 0, met: !!met, mood: met ? moodWord(r.opinion ?? 0) : 'Todavía no se conocen',
     since: r.state === 'neutral' ? '' : since(tick, r.since ?? 0), cause: broke ? `por la rebelión de ${broke[0]}` : cause, why, deals, past };
 }
