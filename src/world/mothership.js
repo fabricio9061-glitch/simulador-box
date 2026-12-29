@@ -15,8 +15,8 @@
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { nameOf } from './family.js';
-import { alive, grabbable, holder, massOf, placeOf, rise } from './powers.js?v=604';
-import { back as cameBack, shipMinds, taken } from './mothership-mind.js?v=604';
+import { alive, grabbable, holder, massOf, placeOf, rise } from './powers.js?v=605';
+import { back as cameBack, shipMinds, taken } from './mothership-mind.js?v=605';
 import { burst } from '../core/fx.js';
 
 export const HIGH = 6.5, LOW = 3.2;                                     // a qué altura vuelan la madre y los platillos (casillas)

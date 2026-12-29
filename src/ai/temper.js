@@ -22,8 +22,8 @@
 // ranas, cangrejos y peces.
 import { halfOf } from '../world/bodies-apart.js';
 import { FEET } from '../world/solid.js';
-import { fighter, pickMove, spareFor, tuskers, shoulder, bout } from './fight-moves.js?v=604';
-import { phaseOf, YEAR } from '../core/calendar.js?v=604';
+import { fighter, pickMove, spareFor, tuskers, shoulder, bout } from './fight-moves.js?v=605';
+import { phaseOf, YEAR } from '../core/calendar.js?v=605';
 import { SPECIES } from '../data/species.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -43,9 +43,9 @@ import { remember1v1, view } from './rank.js';
 import { findPath } from './pathfinding.js';
 import { defenseOf } from '../world/military.js';
 import { guardHit } from '../world/shield.js';
-import { engage, jolt } from '../world/melee.js?v=604';
+import { engage, jolt } from '../world/melee.js?v=605';
 import { count } from './ethology.js';
-import { dragonStruck, dragonYield } from '../world/dragon.js?v=604';
+import { dragonStruck, dragonYield } from '../world/dragon.js?v=605';
 import { madOf, calmOf, anyMad } from '../world/mad.js';
 
 // Cómo viene de fábrica cada especie (después, cada uno con su carácter). care: cuánto le importa la cría; dad: lo que
@@ -203,10 +203,10 @@ function feel(w, grid, x, tick) {
   if (!kids && T.irrit < 0.15 && !H.ire && !H.folk) return;
   const m = mindX(w, x), care = adultM ? T.dad ?? 0 : T.care, tame = isE(x) && w.has(x, 'Livestock'), asleep = isE(x) ? H.asleep : dozing(x);
   const sap = rival ? (phaseOf(tick) >= 2 ? 1.25 : 1.05) : 1;           // los machos, con más sangre en el ojo en su época
-  let best = null, top = 0, why = null, kid = null, love = 0, gone = false;
+  let best = null, top = 0, why = null, kid = null, love = 0, gone = false; const me = keyOf(x);
   for (const o of V.list) {
-    if (o.k === keyOf(x) || (o.person && H.pet?.who[o.k]?.v > 0.05)) continue;   // (al que lo trata bien, el perro o el gato no le gruñe)
-    const dx = o.p.x - p.x, dy = o.p.y - p.y; if (Math.abs(dx) > 13 || Math.abs(dy) > 13) continue;
+    const dx = o.p.x - p.x, dy = o.p.y - p.y; if (dx > 13 || dx < -13 || dy > 13 || dy < -13) continue;   // primero lo barato: casi todos están lejos
+    if (o.k === me || (o.person && H.pet?.who[o.k]?.v > 0.05)) continue;   // (al que lo trata bien, el perro o el gato no le gruñe)
     const same = !o.person && kindred(o.id, id), d = Math.hypot(dx, dy);
     if (same && !(rival && d < 9 && isE(o.x) && sexX(w, o.x) === 'M' && lifeStage(w, o.x) === 'adult' && !w.has(o.x, 'Livestock'))) continue;
     if (d > 9 && !kids || !aliveX(w, o.x)) continue;                    // (la lista es de hace un momento: puede haber muerto)

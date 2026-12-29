@@ -1,11 +1,12 @@
 import { isBeing, newBrain, newMover, whileSaving } from '../world/being.js';
+import { Store } from './ecs.js';
 import { restBrain } from '../world/soul.js';
 import { lakeLevels, restoreLevels } from '../world/lakes.js';
 import { packCritters, unpackCritters } from '../world/critter-life.js';
 import { packMounds, packHives, packLoose } from '../world/termites.js';
 import { packSwarms } from '../world/swarms.js';
-import { YEAR_DAYS } from './calendar.js?v=604';
-import { changeYear } from './year-change.js?v=604';
+import { YEAR_DAYS } from './calendar.js?v=605';
+import { changeYear } from './year-change.js?v=605';
 import { packBugs, unpackBugs } from '../world/insect-life.js';
 // Guardar y cargar partida: todo el estado en un objeto JSON (los arreglos numéricos van en base64).
 // SAVE_FORMAT es el formato del archivo, NO la versión del juego: no se toca al numerar una versión. Si se cambia, dejan de abrir todas las partidas
@@ -70,7 +71,7 @@ export function deserialize(save, World) {
     bio: new Uint8Array(save.map.W * save.map.H), stats: null };
   const world = new World();
   world.nextId = save.world.nextId;
-  for (const [name, rows] of Object.entries(save.world.stores)) world.stores.set(name, new Map(name === 'Brain' ? rows.map(([id, b]) => [id, newBrain(b)]) : name === 'Mover' ? rows.map(([id, m]) => [id, newMover(m)]) : rows));   // todos con la misma forma (being.js)
+  for (const [name, rows] of Object.entries(save.world.stores)) world.stores.set(name, new Store(name === 'Brain' ? rows.map(([id, b]) => [id, newBrain(b)]) : name === 'Mover' ? rows.map(([id, m]) => [id, newMover(m)]) : rows));   // todos con la misma forma (being.js)
   for (const inv of world.stores.get('Inventory')?.values() ?? []) inv.cap ??= Infinity;   // JSON no guarda Infinity (queda null): sin esto el almacén no aceptaba nada más después de cargar
   const applyGrid = grid => {
     for (const k of GRID_ARRAYS) if (save.grid[k]) grid[k] = unpackArray(save.grid[k]);   // partidas viejas: sin peces
