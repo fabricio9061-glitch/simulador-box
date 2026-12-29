@@ -15,7 +15,7 @@ import { cartSpot, fireSpot } from './camp-fire.js';
 import { ROT_TICKS, treeAt } from './trees.js';
 import { bedsOf } from './beds.js';
 import { FARM } from './farm.js';
-import { burntStage } from './cactus-fire.js?v=639';
+import { burntStage } from './cactus-fire.js?v=640';
 
 export const FEET = 0.35;                                                       // los pies de los animales grandes se dibujan un poco más abajo que su Position
 export const CACTUS = new Set(PLANTS.map(p => (p?.id === 'nopal' || p?.id === 'barrel' ? p.herb : 0)).filter(Boolean));   // las espinas no se atraviesan
@@ -77,7 +77,7 @@ function bigShapes(grid, w) {
     else if (st.folk === 'orc') { const k = st.kind === 'work' ? st.of : st.totem ? 'totem' : st.kind; if (k !== 'ring') add(k === 'totem' ? ell('pile', p.x, p.y + 0.4, 0.4, 0.2) : k === 'pit' ? ell('fire', p.x, p.y + 0.3, 0.7, 0.35) : k === 'smoker' ? ell('pile', p.x, p.y + 0.35, 0.8, 0.3) : st.horde || k === 'horde1' || k === 'horde' ? box('house', p.x - (st.horde > 1 || k === 'horde' ? (st.horde > 2 || k === 'horde' ? 3.4 : 2.6) : 1.85), p.y - 0.5, p.x + (st.horde > 1 || k === 'horde' ? (st.horde > 2 || k === 'horde' ? 3.4 : 2.6) : 1.85), p.y + 0.72, e) : box('house', p.x - 1.05, p.y - 0.3, p.x + 1.05, p.y + 0.6, e)); }   // lo de los orcos: al círculo se entra
     else if (st.deep || st.of === 'deep1' || st.of === 'city') add(box('house', p.x - 3.05, p.y - 3.3, p.x + 3.05, p.y + 0.55, e));   // la ciudad de los enanos: se entra por adelante
     else if (st.folk) { const k = st.kind === 'work' ? (st.of === 'bigforge' ? 'forge' : st.of) : st.gate ? 'gate' : st.kind; add(k === 'stele' ? ell('pile', p.x, p.y + 0.4, 0.4, 0.2) : k === 'forge' ? box('house', p.x - 1.05, p.y - 0.5, p.x + 1.1, p.y + 0.5, e) : k === 'cellar' ? box('house', p.x - 1.35, p.y - 0.45, p.x + 1.35, p.y + 1.1, e) : box('house', p.x - 1.35, p.y - 0.55, p.x + 1.35, p.y + 0.72, e)); }   // lo de los enanos
-    else if (st.alien) { const k = st.kind === 'melt' ? st.of : st.spire ? 'spire1' : st.pod ? 'pod' : st.kind; add(k === 'scope' ? ell('igloo', p.x, p.y + 0.35, 0.95, 0.56) : k === 'pod' || k === 'bigpod' || k === 'spire1' || k === 'skycity' ? ell('igloo', p.x, p.y + 0.35, 1.05, 0.62) : k === 'dome' ? ell('igloo', p.x, p.y + 0.35, 1.25, 0.74) : ell('pile', p.x, p.y + 0.35, 0.45, 0.3)); }   // lo de los aliens
+    else if (st.alien) { const k = st.kind === 'melt' ? st.of : st.spire ? 'spire1' : st.pod ? 'pod' : st.kind; add(k === 'scope' ? ell('igloo', p.x, p.y + 0.35, 0.95, 0.56) : k === 'spire1' || k === 'skycity' ? ell('igloo', p.x, p.y + 0.35, 1.19, 0.69) : k === 'pod' || k === 'bigpod' ? ell('igloo', p.x, p.y + 0.35, 1.05, 0.62) : k === 'dome' ? ell('igloo', p.x, p.y + 0.35, 1.25, 0.74) : ell('pile', p.x, p.y + 0.35, 0.45, 0.3)); const L = Math.max(st.spire ?? 0, st.of === 'skycity' ? 3 : 0, st.up?.of === 'spire3' ? 3 : st.up?.of === 'spire2' ? 2 : 0); if (L > 1) for (const s of [-1, 1]) { add(ell('igloo', p.x + s * 2.6, p.y + 0.35, 1.03, 0.6)); if (L > 2) add(ell('igloo', p.x + s * 1.63, p.y - 0.78, 0.75, 0.44)); } }   // lo de los aliens: la torre, sus jardines y sus casas de vidrio (render/alien-city.js)
     else if (st.kind === 'pile' || st.kind === 'stash') add(ell('pile', p.x, p.y + 0.1, 0.42, 0.34));
     else if (st.kind === 'well') add(ell('well', p.x, p.y + 0.05, 0.55, 0.42));
     else if (st.igloo || st.kind === 'igloo') add(ell('igloo', p.x, p.y + 0.3, 1.25, 0.72));

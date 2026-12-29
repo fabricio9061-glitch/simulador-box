@@ -1,10 +1,10 @@
 // Lo que levantan los aliens (world/alien-folk.js): la vaina donde duermen, la cúpula de hongos de luz, la antena, la cuna y la cápsula en que llegaron.
 // A 32 puntos por casilla. Los cuerpos redondos se calculan como el iglú (ice-camp.js): cada punto sabe dónde cae sobre un elipsoide de verdad mirado desde
 // arriba y adelante, así que a medio hacer se ve el borde al rojo de luz y la pared de adentro. Son de tierra derretida: arriba lisas, abajo se pegan al suelo.
-import { Art, M, dye, framed, nz } from './build-kit.js?v=639';
-import { bubble, CAP, CE, EARTH, FLESH, GLOW, HULL, PI, SE, SHELL, STEM, hits, lit, shell } from './alien-shell.js?v=639';
-import { spireAir, spireGround, SX, SY } from './alien-city.js?v=639';
-import { PARTS, TURN, ripeIn } from '../world/alien-folk.js?v=639';
+import { Art, M, dye, framed, nz } from './build-kit.js?v=640';
+import { bubble, CAP, CE, EARTH, FLESH, GLOW, HULL, PI, SE, SHELL, STEM, hits, lit, shell } from './alien-shell.js?v=640';
+import { BEDS, ROOMS, spireArt, SX, SY } from './alien-city.js?v=640';
+import { PARTS, TURN, ripeIn } from '../world/alien-folk.js?v=640';
 
 // La tierra que quedó levantada alrededor, derretida y vuelta a endurecer: por ahí sale del suelo.
 function skirt(A, cx, cy, R) { for (let k = 0; k < 90; k++) { const a = k / 90 * 2 * PI, r = R * (1.02 + nz(k, 3) * 0.1), x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r * SE); if (Math.sin(a) > -0.2) A.box(x - 2, y - 1, 4, 2 + (nz(k, 5) > 0.6 ? 1 : 0), EARTH, 3 - Math.cos(a) * 0.9 + (nz(k, 9) - 0.5)); } }
@@ -95,16 +95,16 @@ function scopeArt(done) {
   return A.done(0);
 }
 const lv = g => (g >= 1 ? 1 : g <= 0 ? 0.01 : Math.max(0.2, Math.floor(g * 4) / 4));
-// La torre va en dos partes: lo que queda en el suelo y lo que está en el aire. Devuelve [suelo, aire].
 const isTower = st => !!st.spire || st.of === 'spire1' || st.of === 'skycity';
-function towerArt(st) {
+function towerArt(st, now = 0) {
   const half = st.kind === 'melt', U = st.up, u = half ? Math.max(0.05, Math.round(st.parts / PARTS[st.of] * 14) / 14 * 0.95) : U ? Math.max(0.05, Math.round(U.parts / PARTS[U.of] * 14) / 14 * 0.95) : 1;
   const lvl = half ? (st.of === 'skycity' ? Math.min(3, 1 + Math.floor(u * 3)) : 1) : st.spire + (U ? 1 : 0), g = half && st.of === 'skycity' ? Math.max(0.05, u * 3 - lvl + 1) : u, P = (st.plants ?? []).map(lv), wet = (st.water ?? 0) > 0, key = `${lvl}.${g.toFixed(2)}.${P.join()}.${wet}`;
-  return [keep('sg' + `${lvl}.${g.toFixed(2)}`, () => spireGround(lvl, g)), keep('sa' + key, () => spireAir(lvl, g, P, shroom))];
+  const open = !half && (st.openAt ?? -99) + 16 > now && now >= st.openAt, lit = !half && (st.lit ?? 0) > 0;
+  return keep(`city${key}.${open ? 1 : 0}${lit ? 1 : 0}`, () => spireArt(lvl, g, P, wet, shroom, open, lit));
 }
 // El dibujo de cada cosa, según cómo está de verdad.
 export function alienArt(st, inv = null) {
-  if (isTower(st)) return towerArt(st)[1];
+  if (isTower(st)) return towerArt(st);
   const half = st.kind === 'melt', k = half ? (st.of === 'bigpod' ? 'pod' : st.of) : st.pod ? 'pod' : st.capsule ? 'capsule' : st.kind, done = half ? Math.max(0.06, st.parts / PARTS[st.of] * 0.94) : 1, d = done.toFixed(2);
   if (k === 'pod') { const U = st.up, big = U ? Math.max(0.1, Math.round(U.parts / PARTS[U.of] * 8) / 8 * 0.94) : (half ? st.of === 'bigpod' && done > 0.5 : (st.level ?? 1) > 1) ? (half ? (done - 0.5) * 2 : 1) : 0; return keep(`pod${d}.${big.toFixed(2)}`, () => podArt(done, big)); }
   if (k === 'scope') return keep('scope' + d, () => scopeArt(done));
@@ -117,13 +117,14 @@ export const alienIcon = k => framed(alienArt(k === 'half' ? { kind: 'melt', of:
 
 const WIDE = { pod: 34, dome: 41, antenna: 14, cradle: 17, capsule: 17, scope: 31, bigpod: 42 };
 export function drawAlien(ctx, x, y, t, st, inv, sel, timeMs, tick) {
-  if (isTower(st)) {                                                       // la que flota sube y baja despacio, y abajo le queda su sombra
-    const S = t / 32, [low, up] = towerArt(st), free = st.spire > 2, y0 = y + 0.35 * t, dy = free ? Math.sin(timeMs / 1300) * 2.4 * S : 0, put = (c, d) => { const f = framed(c, sel); ctx.drawImage(f, x - (SX + 1) * S, y0 - (SY + 1) * S + d, f.width * S, f.height * S); };
-    ctx.fillStyle = 'rgba(40,46,92,0.24)'; ctx.beginPath(); ctx.ellipse(x + 6 * S, y0 + 5 * S, (free ? 64 : 34) * S, (free ? 19 : 14) * S, 0, 0, PI * 2);
-    if (st.spire > 1) for (const s of [-1, 1]) { ctx.moveTo(x + (s * 78 + 31) * S, y0 + 6 * S); ctx.ellipse(x + (s * 78 + 5) * S, y0 + 6 * S, 26 * S, 8 * S, 0, 0, PI * 2); }
-    ctx.fill(); put(low, 0);
-    if (free) for (let i = 0; i < 9; i++) { const v = (timeMs / 2600 + i / 9) % 1, a = Math.min(1, v * 5, (1 - v) * 3); ctx.fillStyle = `rgba(170,255,236,${0.8 * a})`; ctx.fillRect(Math.round(x + Math.sin(i * 2.3) * 17 * S), Math.round(y0 - v * 40 * S), Math.max(1, 2 * S), Math.max(1, 3 * S)); }   // la luz que la sostiene
-    put(up, dy); return;
+  if (isTower(st)) {
+    const S = t / 32, f = framed(towerArt(st, tick), sel), y0 = y + 0.35 * t, lvl = Math.max(st.spire ?? 1, st.of === 'skycity' ? 3 : 0, st.up ? st.spire + 1 : 0), spot = (dx, dy, rx) => { ctx.moveTo(x + (dx + 6 + rx) * S, y0 + (dy + 4) * S); ctx.ellipse(x + (dx + 6) * S, y0 + (dy + 4) * S, rx * S, rx * 0.6 * S, 0, 0, PI * 2); };
+    ctx.fillStyle = 'rgba(40,46,92,0.24)'; ctx.beginPath(); spot(0, 0, 40); if (lvl > 1) for (const [a, b] of BEDS) spot(a, b, 34); if (lvl > 2) for (const [a, b] of ROOMS) spot(a, b, 25); ctx.fill();   // todas en un trazo: si no, donde se cruzan se oscurecen
+    ctx.drawImage(f, x - (SX + 1) * S, y0 - (SY + 1) * S, f.width * S, f.height * S);
+    if (st.spire > 2) for (let i = 0; i < Math.min(4, st.lit ?? 0); i++) {  // los que duermen en las casas de vidrio se ven desde afuera
+      const [a, b] = ROOMS[i % 2], X = x + (a + (i > 1 ? 7 : -1)) * S, Y = y0 + (b + (i > 1 ? 5 : -7) + Math.sin(timeMs / 900 + i) * 0.5) * S; ctx.fillStyle = '#1f4a56'; ctx.beginPath(); ctx.ellipse(X, Y, 5.5 * S, 2.5 * S, 0, 0, PI * 2); ctx.arc(X - 6 * S, Y - 2 * S, 3 * S, 0, PI * 2); ctx.fill(); ctx.fillStyle = '#c9fff4'; ctx.fillRect(X - 10 * S, Y - 7 * S, 2 * S, 2 * S); ctx.fillRect(X - 5 * S, Y - 8 * S, 2 * S, 2 * S);
+    }
+    return;
   }
   const S = t / 32, c = alienArt(st, inv), f = framed(c, sel), k = st.kind === 'melt' ? st.of : st.pod ? (st.level > 1 ? 'bigpod' : 'pod') : st.capsule ? 'capsule' : st.kind, r = WIDE[k], y0 = y + 0.35 * t;
   ctx.fillStyle = 'rgba(40,46,92,0.24)'; ctx.beginPath(); ctx.ellipse(x + 8 * S, y0 + 4 * S, r * 1.05 * S, r * 0.6 * S, 0, 0, PI * 2); ctx.fill();

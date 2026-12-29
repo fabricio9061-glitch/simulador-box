@@ -30,7 +30,7 @@ export const RACE_WORKS = [
   { id: 'cradle', race: 'alien', of: 'cradle', label: 'Cuna', color: '#c8ff7a', tip: 'Cuna de los aliens: ahí crecen sus crías, con la luz que les dan los suyos' },
   { id: 'podBig', race: 'alien', of: 'bigpod', label: 'Vaina grande', color: '#8fe0d8', tip: 'Vaina grande de los aliens: con burbujas de vidrio alrededor y 4 camas' },
   { id: 'scope', race: 'alien', of: 'scope', one: true, label: 'Observatorio', color: '#b08ae0', tip: 'Observatorio de los aliens: de día miran lejos sin asustar a nadie, y de noche las estrellas' },
-  { id: 'alienSpire', race: 'alien', of: 'spire1', spire: true, one: true, label: 'Torre de luz', color: '#5fd8c6', tip: 'Una torre con vainas arriba: 4 camas. Los aliens le cuelgan jardines y la sueltan del suelo cuando aprenden cómo' },
-  { id: 'alienCity', race: 'alien', of: 'skycity', spire: true, one: true, label: 'Ciudad que flota', color: '#a8fff0', tip: 'La ciudad de los aliens entera, en el aire: la torre, los jardines y las vainas de arriba. 14 camas' },
+  { id: 'alienSpire', race: 'alien', of: 'spire1', spire: true, one: true, label: 'Torre de luz', color: '#5fd8c6', tip: 'Una casa redonda con una torre de luz encima: 4 camas. Los aliens le suman jardines y casas de vidrio cuando aprenden cómo' },
+  { id: 'alienCity', race: 'alien', of: 'skycity', spire: true, one: true, label: 'Ciudad de estrellas', color: '#a8fff0', tip: 'La ciudad de los aliens entera: la torre, los dos jardines, las casas de vidrio y el cielo de su mundo dibujado en el piso. 14 camas' },
 ];
 export const RACE_ORDER = [...new Set(RACE_WORKS.map(q => q.race))];
