@@ -38,6 +38,15 @@ const r = await pag.evaluate(async que => {
     hojas[way] = c.toDataURL();
   }
   M.forceWay(null);
+  // ---- los medianos y grandes que tienen golpes propios, contra uno bajito, uno parecido y uno enorme: tienen que acomodarlos igual ----
+  const PROPIOS = { wolf: ['nip', 'grip'], bear: ['maul', 'gnaw'], lion: ['swat', 'snap', 'clinch'], gorilla: ['swing', 'slam', 'clinch'], elephant: ['gore', 'ram'], cow: ['ram', 'hook'], sheep: ['ram'], goat: ['ram', 'crash', 'hook'], deer: ['ram', 'hook', 'stomp'], moose: ['stomp', 'hook'], boar: ['slash', 'nip'], pig: ['nip', 'slash'] }, OTROS = ['rabbit', 'sheep', 'moose', 'elephant'];
+  const FIL = Object.entries(PROPIOS).filter(([a]) => !que || que.includes(a)).flatMap(([a, L]) => L.map(m => [a, m])), MOM = [-4, 0, 2], cc = document.createElement('canvas'), cx = cc.getContext('2d'); cc.width = OTROS.length * MOM.length * 130; cc.height = FIL.length * 76; cx.fillStyle = '#6fa04c'; cx.fillRect(0, 0, cc.width, cc.height); cx.imageSmoothingEnabled = false;
+  FIL.forEach(([a, m], row) => OTROS.forEach((b, bi) => MOM.forEach((u, i) => {
+    const ka = kOf(a), kb = kOf(b), half = (M.BEASTS[b].shX - M.BEASTS[b].hipX) * kb / 2 + 3 * kb, P = M.BEASTS[a], d = (P.shX + 5) * ka + half + 2 * ka, foe = { d, half, tall: alto(b, kb), kin: false }, id = `p${row}-${bi}-${i}`, now = mind.tickNow(), br = { job: u < 0 ? { type: 'Protect', move: m, next: now - u, hitAt: -99 } : { type: 'Protect', did: m, move: m, hitAt: now - u, next: 1e9 }, eth: {} };
+    let img; for (let f = 0; f < 50; f++) img = M.beastBody(id, { species: a, act: m, color: col[a], sex: 'M', shrink: ka, x: 0, y: 0, run: false, brain: br, mover: { path: [] }, t: 1000 + f * 45, face: 1, fps: 60, foe, alpha: 0 });
+    const st = M.bodyState(id), ox = (bi * MOM.length + i) * 130 + 42, oy = row * 76 + 70, q = still(b, kb); cx.save(); cx.translate(Math.round(ox + d), oy); cx.scale(-1, 1); cx.drawImage(q, -Math.round(q.width / 2), -q.height + 1); cx.restore(); cx.drawImage(img, ox - Math.round(img.width / 2), oy - img.height + 1);
+    if (u === 0) { const An = G.anatomyOf(st.P), H = [[st.head[0] + An.headR, st.head[1]], ...(An.trunk ? [[st.head[0] + 14 * st.P.k ** 2 / 2, st.head[1] + 9 * st.P.k ** 2 / 2]] : []), [st.head[0] + Math.cos(st.ha) * An.tip, st.head[1] + Math.sin(st.ha) * An.tip], ...(['cow', 'sheep', 'goat', 'deer', 'moose'].includes(a) ? [[st.head[0] + An.headR + 4 * ka, st.head[1]]] : []), ...st.legs.filter((L, n) => st.P.legs[n].front && L.fy < -0.6).map(L => [L.fx, L.fy])], x0 = d - half, over = Math.min(...H.map(([hx, hy]) => Math.max(-hy - foe.tall, 0, foe.tall * 0.2 + hy) + Math.max(0, x0 - hx))), neck = Math.hypot(st.head[0] - st.nb[0], st.head[1] - st.nb[1]); out.push(['propio', a + ' ' + m, b, +over.toFixed(1), +neck.toFixed(1)]); }
+  }))); hojas.propios = cc.toDataURL();
   const RAZAS = [['human', undefined], ['orc', 'orc'], ['dwarf', 'dwarf'], ['elf', 'elf'], ['alien', 'alien'], ['inventada', 'inventada']], piel = { orc: '#7a9a5a', elf: '#e8c8a8', alien: '#9ab8a8', dwarf: '#d09a78', inventada: '#8a78b0' };
   const look = r => ({ color: '#a05a3a', skin: piel[r] ?? '#e0a880', hair: '#4a3020', race: r, lamp: '#8fe0ff' }), CONTRA = [['persona', 21], ['oveja', 13], ['gallina', 7]];
   for (const way of [...G.PEOPLE, 'bite']) {
@@ -51,5 +60,5 @@ const r = await pag.evaluate(async que => {
   return { out, hojas };
 }, process.env.QUE?.split(','));
 for (const [k, d] of Object.entries(r.hojas)) await writeFile(`${salida}/${k}.png`, Buffer.from(d.split(',')[1], 'base64'));
-for (const f of r.out) { if (f[0] === 'ROTO') malo.push('números rotos: ' + f.slice(1).join(' ')); else { console.log(`${f[0].padEnd(6)} ${f[1].padEnd(10)} a ${f[2].padEnd(8)} le faltan ${f[3]} puntos, cuello ${f[4]}`); if (f[3] > 2.5) malo.push(`${f[1]} no llega a ${f[2]} al ${f[0]}: le faltan ${f[3]} puntos`); } }
+for (const f of r.out) { if (f[0] === 'ROTO') malo.push('números rotos: ' + f.slice(1).join(' ')); else { console.log(`${f[0].padEnd(6)} ${f[1].padEnd(10)} a ${f[2].padEnd(8)} le faltan ${f[3]} puntos, cuello ${f[4]}`); if (f[3] > (f[0] === 'propio' ? 3.2 : 2.5)) malo.push(`${f[1]} no llega a ${f[2]} al ${f[0]}: le faltan ${f[3]} puntos`); } }
 await nav.close(); srv.close(); console.log(malo.length ? `\n${malo.length} cosas mal:\n${[...new Set(malo)].join('\n')}` : '\nTodo bien'); process.exit(malo.length ? 1 : 0);
