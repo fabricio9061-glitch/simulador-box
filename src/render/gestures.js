@@ -20,14 +20,17 @@ const SEEN = new WeakMap();
 export function anatomyOf(P) {
   let A = SEEN.get(P); if (A) return A;
   const k = P.k ?? 1, sn = P.head?.snout, F = P.legs.filter(L => L.front), arm = F.length ? Math.max(...F.map(L => L.a + L.b + L.c)) : 0;
-  const hoof = !!P.pal?.('#8a7a6a', '#4a3a2a')?.hoof, front = !F.length ? 'none' : F[0].pillar ? 'pillar' : hoof ? 'hoof' : 'hand', tip = sn ? sn[0] + sn[2] * (P.baby ? 0.68 : 1) : P.headR * 1.6;
+  const hoof = !!P.hoof || !!P.pal?.('#8a7a6a', '#4a3a2a')?.hoof, tip = sn ? sn[0] + sn[2] * (P.baby ? 0.68 : 1) : P.headR * 1.6; let front = !F.length ? 'none' : F[0].pillar ? 'pillar' : hoof ? 'hoof' : 'hand';
+  const tube = !!P.head?.tube, jaws = !tube && F.length > 0 && tip > P.shH / k; if (jaws) front = 'none';   // jaws: la boca es más larga que la pata (cocodrilo): las manos no llegan a nada, pega con las fauces · tube: hocico de tubo, sin dientes (los que comen hormigas): pega con las uñas
   const rises = front === 'hand' && P.shX - P.hipX < P.shH * 2.6 && arm > P.r[3] * 0.9;   // el muy largo y petiso no se para en dos patas: se estira
-  SEEN.set(P, A = { k, tip, front, arm, rises, hands: F.length, trunk: !!P.head?.trunk, nx: P.shX + P.neck[0], ny: P.neck[1], shH: P.shH, headR: P.headR, girth: P.r[3], long: P.shX - P.hipX, tall: P.shH - P.neck[1] + P.headR, top: rises ? P.shH + P.legs[0].a * 2 + arm * 0.5 : P.shH * 1.15 - P.neck[1] });
+  SEEN.set(P, A = { k, tip, front, arm, rises, jaws, tube, hands: F.length, trunk: !!P.head?.trunk, nx: P.shX + P.neck[0], ny: P.neck[1], shH: P.shH, headR: P.headR, girth: P.r[3], long: P.shX - P.hipX, tall: P.shH - P.neck[1] + P.headR, top: rises ? P.shH + P.legs[0].a * 2 + arm * 0.5 : P.shH * 1.15 - P.neck[1] });
   return A;
 }
 // ---- elegir ---- foe: { d, half, tall, kin } en puntos del dibujo. n: distinto en cada golpe. hunt: es para comérselo.
 export function pickWay(A, foe, n, hunt) {
   const r = hash(n), size = (foe?.tall ?? A.tall) / A.tall;               // cuánto más alto o más bajo que él es el otro
+  if (A.jaws) return r < 0.6 ? 'bite' : 'grab';
+  if (A.tube) return r < 0.6 ? 'grab' : 'shove';                          // no tienen con qué morder: se paran, abrazan y clavan las uñas
   if (hunt) return size < 1.1 && r < 0.6 ? 'grab' : 'bite';               // a la presa la sujeta; a la más grande, le tira tarascones
   if (A.front === 'hoof' || A.front === 'pillar') return r < 0.7 ? 'shove' : 'bite';
   if (foe?.kin) return r < 0.45 ? 'shove' : r < 0.7 ? 'grab' : 'bite';    // con los suyos, más forcejeo que dientes
@@ -64,6 +67,10 @@ export function beastGesture(way, P, u, foe, t, opts = {}) {
   const near = P.legs.findIndex(L => L.front && L.near), hand = A.front === 'hand' && near >= 0;
   const L = { flat: true, ...face };
 
+  if (A.tube && hand && way !== 'bite') {                                                   // parado, apoyado en la cola, lo abraza y le baja las uñas, una mano y después la otra; la cabeza para atrás, lejos de los dientes del otro
+    const f = clamp(1.1 + size * 0.75, 1.2, 1.95), up = (f - 1) / 0.95, y = clamp(-tall * 0.8, -A.top, ground), rake = on && way === 'grab', a = rake ? Math.max(0, Math.sin(u * 1.4)) : 0, b = rake ? Math.max(0, -Math.sin(u * 1.4)) : 0, X = edge - A.arm * 0.6, sh = clamp(X - P.shX, -A.long * 0.7, A.long * 0.5), hip = clamp(X - A.long * (1 - 0.65 * up) - P.hipX, 0, A.long * 0.7), low = tall * 0.45;
+    return { ...L, gape: 0, strike: near, pose: { h: 0.98, f: mix(1, f, go), dx: [hip * go, sh * go], fx: [hip * 1.25 * go, 0], head: [2.2 * K, -1.8 * K * go], snout: mix(0.4, 0.1, go), fast: true }, reach: go > 0.2 ? B => [null, null, palms(edge + 2.5 * K, y + a * low, y, go)(B)[2], palms(edge + 2 * K, y, y + b * low, go)(B)[3]] : null };
+  }
   if (way === 'bite') {
     const y = clamp(-tall * (size < 0.5 ? 0.5 : 0.72), -A.top, ground);
     if (u < -2.5) return { ...L, gape: 0.3 + 0.7 * wind, pose: coil };
@@ -87,7 +94,12 @@ export function beastGesture(way, P, u, foe, t, opts = {}) {
     const dx = clamp(edge - P.shX - A.girth * 0.8, -A.long * 0.3, A.long * 0.8 + 2 * K); return { ...L, gape: 0.4, pose: { h: 1, f: mix(1, 1.12, go), dx: [dx * 0.8 * go, dx * go], fx: [dx * 0.4 * go, dx * 0.3 * go], head: [mix(2 * K, 0.4 * K, go), -2.4 * K * go], snout: -0.15, fast: true } };
   }
   // grab
-  if (A.trunk) return { ...L, trunk: u < -2.5 ? 'curl' : 'twine', gape: 0.2, pose: u < -2.5 ? coil : { f: 0.98, head: [2.6 * K, 0.4 * K], dx: [0, (go * 1.5 - (on ? Math.sin(u) * 0.8 : 0)) * K], fast: true } };   // con la trompa
+  if (A.trunk) {                                                            // con la trompa: la enrolla para atrás, la estira hasta el cuerpo del otro, lo envuelve y tironea
+    if (u < -2.5) return { ...L, trunk: 'up', gape: 0.3, pose: coil };
+    const hx = 2.6 * K, hy = size < 0.4 ? 2 * K : 0.6 * K, tug = on ? Math.sin(u * 1.3) : 0, q = (P.k ?? 1) ** 2 / 2, dx = clamp(edge - A.nx - hx - 20 * q, -1 * K, 4 * K) * go;
+    let tx = (edge + half * 0.5 - (A.nx + dx + hx)) / q - 6.2 - tug * 1.5, ty = (-tall * 0.6 + A.shH * 0.97 - A.ny - hy) / q - 1.6 - Math.max(0, tug) * 3; const l = Math.hypot(tx, ty), m = Math.min(1, 25 / Math.max(1, l)); tx *= m; ty *= m;
+    return { ...L, trunk: [mix(6, tx, go), mix(6, ty, go), mix(12, tx * 0.95 + 5, go), mix(-6, ty * 0.25, go)], gape: 0.3, pose: { f: 0.96, head: [hx, hy], dx: [dx * 0.6, dx - tug * 0.6 * K], snout: 0.1, fast: true } };
+  }
   if (u < -2.5) return { ...L, gape: 0.6 * wind, strike: hand ? near : null, pose: coil, reach: hand && wind > 0.4 ? palms(P.shX + A.arm * 0.7, -A.shH * 0.9, -A.shH * 0.6, wind) : null };
   const small = size < 0.55, y = clamp(-tall * (small ? 0.6 : 0.78), -A.top, ground), tug = on ? Math.max(0, Math.sin(u * 1.5)) : 0;
   if (hand) {                                                               // lo abraza con las manos; al chico lo aplasta contra el suelo y le pone la boca encima
@@ -97,6 +109,40 @@ export function beastGesture(way, P, u, foe, t, opts = {}) {
   const p = mouth(edge + 1.8 * K, y + shake * 0.8 * K, size > 1.2 ? 1.05 : 0.88, go, size < 0.6 ? 0.7 : 0.1);   // sin manos: lo prende con la boca, clava las patas y tira para atrás
   p.dx = [p.dx[0] - (0.8 + tug * 2) * K * go, p.dx[1] - tug * 1.2 * K]; p.h = 1 - 0.14 * go; p.fx = [-1 * K * go, 2.4 * K * go];
   return { ...L, gape: u < 0 ? 1 : 0.2, pose: p };
+}
+
+// Para las criaturas de cuerpo entero (bodies.js): elige el gesto al tomar envión y lo termina. s: su movimiento · o: { blow: en qué momento va, foe, tick }. null: no está pegando.
+export function critterGesture(s, P, o, t) {
+  const u = o?.blow; if (u == null) { s.way = null; return null; }
+  if (!s.way || (u < 0 && s.wayU >= 0)) s.way = o.way ?? pickWay(anatomyOf(P), o.foe, (o.tick ?? 0) + s.q * 997);
+  s.wayU = u; return beastGesture(s.way, P, u, o.foe, t);
+}
+
+// ---- los golpes propios ---- (lion-acts.js, gorilla-acts.js, fight-acts.js, jaguar-acts.js)
+// Están pensados para uno de su tamaño. Contra otro más bajo pasarían por arriba, y contra uno mucho más alto quedarían cortos: acá se los lleva a donde
+// está el cuerpo del otro. Toma envión como siempre, y al bajar el golpe se agacha (o se levanta) lo que haga falta. Si ya le pegaba, no cambia nada.
+// L: lo que devolvió su gesto · u: en qué momento va (0 llega) · base: la postura común de ese gesto. Los que chocan de frente (BROW) apuntan con la frente.
+const BROW = new Set(['ram', 'lock', 'crash', 'square']), HEADS = new Set(['nip', 'grip', 'gnaw', 'gore', 'hook', 'slash', 'snap', 'crunch', ...BROW]), HANDS = new Set(['maul', 'slam', 'swat', 'swing', 'clinch', 'stomp', 'wrestle']);
+export function fitBlow(L, act, P, u, foe, base, n = 0, t = 0) {
+  const head = HEADS.has(act); if (!L || !foe?.tall || foe.kin || u == null || !(head || HANDS.has(act))) return L;
+  if (P.head?.trunk && foe.tall < anatomyOf(P).tall * 0.6 && hash(n) < 0.6) return beastGesture('grab', P, u, foe, t);   // al que es mucho más bajo que él, el elefante también lo agarra o lo aparta con la trompa
+  const r = u < 0 ? ease((u + 3) / 2.4) : u < 2.5 ? 1 : 1 - ease((u - 2.5) / 3); if (r <= 0) return L;
+  const A = anatomyOf(P), K = P.shH / 11, p = { f: 1, snout: 0, ...base, ...L.pose }, hd = p.head ?? [2 * K, -K], ground = -(P.headR + 0.8), lo = -foe.tall * 0.88, hi = Math.min(-foe.tall * 0.4, -1), into = y => clamp(y, lo, hi);
+  const least = A.front === 'pillar' ? 0.9 : A.front === 'hoof' ? 0.74 : 0.62, most = A.front === 'pillar' ? 1.05 : A.rises ? 1.75 : 1.16;
+  if (head) {
+    const tusk = A.trunk ? 9 * (P.k ?? 1) ** 2 / 2 : 0, tip = tusk || (BROW.has(act) ? 0 : Math.sin(p.snout) * A.tip), y = -P.shH * p.f + A.ny + hd[1] + tip, want = Math.min(into(y), ground + Math.max(0, tip)), off = (want - y) * r; if (Math.abs(off) < 0.6) return L;   // lo que pega: el hocico, la frente o los colmillos
+    const f = clamp(p.f - off * 0.55 / P.shH, Math.min(least, p.f), Math.max(most, p.f)), left = off - (p.f - f) * P.shH, nk = 3.2 * K + P.neckR;
+    return { ...L, pose: { ...L.pose, f, head: [hd[0] + (off > 0 ? Math.min(2 * K, off * 0.2) : 0), clamp(hd[1] + left, Math.min(hd[1], -nk), Math.max(hd[1], A.front === 'pillar' ? nk : nk * 1.7))], snout: p.snout + (off > 3 * K && !BROW.has(act) ? 0.3 * r : 0) } };
+  }
+  // Con las manos: si está más abajo de lo que dan los brazos, baja el pecho; la cabeza lo sigue con la mirada.
+  const low = -hi + A.arm * 0.72, f0 = p.f, f = f0 > low / P.shH ? mix(f0, Math.max(least + 0.06, low / P.shH), r) : f0, down = f0 - f, part = down / Math.max(0.01, f0);
+  const lean = clamp(foe.d - foe.half - P.shX - A.arm * 0.75, -2 * K, 6 * K) * r * (down > 0.15 ? 1 : 0), dx = p.dx ?? [0, 0];
+  const pose = down < 0.02 ? L.pose : { ...L.pose, f, dx: [dx[0] * (1 - part), mix(dx[1], lean, r * Math.min(1, part * 2))], fx: p.fx?.map(v => v * (1 - part)), head: [hd[0] + part * 2 * K, hd[1] + part * 3 * K], snout: p.snout + part * 0.6, legs: f < 1.2 ? null : p.legs };
+  const reach = L.reach && (B => L.reach(B)?.map((h, i) => {
+    if (!h || !P.legs[i].front) return h; const [sx, sy] = B.spine[3], ty = mix(h[1], into(h[1]), r), far = Math.max(h[0], mix(h[0], foe.d - foe.half + 1.5 * K, down > 0.15 ? r : 0)); let vx = far - sx, vy = ty - sy; const l = Math.hypot(vx, vy) || 1, m = Math.min(1, Math.max(A.arm * 0.96, Math.hypot(h[0] - sx, h[1] - sy)) / l); vx *= m; vy *= m;
+    return [sx + vx, Math.min(-0.8, sy + vy), h.length > 2 ? Math.atan2(vy, vx) : undefined];
+  }));
+  return { ...L, pose, reach };
 }
 
 // ---- las personas ---- body: build() de su raza. gap: a cuántos puntos empieza el otro; tall: su alto.
