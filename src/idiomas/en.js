@@ -10408,4 +10408,12 @@ export default {
   'se lo llevó un dragón': 'was carried off by a dragon',
   'se la llevó un dragón': 'was carried off by a dragon',
   'un zombie': 'a zombie',
+  // Las rutas de comercio en el mapa
+  'Rutas': 'Routes',
+  'Los caminos por donde comercian los pueblos, por tierra y por mar. Cuanto más anchos, más cambios hicieron; en gris, los que están en guerra. El saco marca a quien va de viaje': 'The paths the villages trade along, by land and by sea. The wider they are, the more trades they made; in grey, those at war. The sack marks whoever is travelling',
+  'Rutas de comercio escondidas': 'Trade routes hidden',
+  'Rutas de comercio a la vista': 'Trade routes shown',
+  'Todavía ningún pueblo comerció con otro: cuando alguien salga de viaje, se va a ver su camino': 'No village has traded with another yet: when someone sets out, their path will show',
+  '{0} persona de viaje': '{0} person travelling',
+  '{0} personas de viaje': '{0} people travelling',
 };
