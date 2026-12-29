@@ -4,7 +4,12 @@
 
 ## Pedidos del dueño sin hacer
 
-- **Un aldeano cambia de pueblo sin moverse de la isla de hielo (29 dic, buscando la causa; rama `claude/project-thread-4u86q4`).** El dueño, 29 dic, con captura: "se peleo y cambio de pueblo pero esta en el artico el es un bug". Se ve uno de ropa azul entre tres de rojo, al lado de los iglús. Lo esperable: que lo decida con su mente, que viaje de verdad (tienen bote de cuero) y recién sea del otro pueblo al llegar; si no puede llegar, que no cambie. Mirar también los que ya quedaron así en partidas guardadas, y si pasa entre islas en general.
+- **Un aldeano cambia de pueblo sin moverse de la isla de hielo (29 dic, en arreglo; rama `claude/project-thread-4u86q4`).** El dueño, 29 dic, con captura: "se peleo y cambio de pueblo pero esta en el artico el es un bug" y "Igualmente no tendria manera de salir de el bioma porque no tiene barco".
+  - *Causa probable, leída en el código y sin reproducir:* `banish` (`src/world/settlers.js`). Al que el líder echa, o se escapa, lo recibe cualquier pueblo a menos de 70 casillas en línea recta, sin mirar si hay camino, y `moveTo` lo pasa en el acto. Coincide con su ficha: le dijo que no al líder y lo amenazaron.
+  - *Otro lugar parecido:* el heredero de `society.js` (`moveTo(real, village, heir)`) tampoco mira si puede llegar. `appoint` (`realm.js`) sí.
+  - *Esperado:* sigue siendo de su pueblo hasta llegar. Si quiere irse de la isla, primero se arma el bote de cuero, cruza, y recién cambia al llegar; si no puede cruzar, sigue siendo de su pueblo aunque esté peleado.
+  - *El bote hoy:* el trabajo `Umiak` sirve para pescar, cazar y traer cosas de la costa, y `Caravan` para comerciar; ninguno sirve para mudarse. `waysTo` (`trade.js`) ya dice si se llega a pie o por mar. El bote que queda solo del otro lado vuelve con la corriente (`umiakSystem`).
+  - *Partidas guardadas:* `castaways` (`ice-folk.js`) ya suma al pueblo del hielo al que lleva 450 tics en la isla siendo de otro lado; falta comprobar que alcance.
 
 - **Herramientas para quitar y poner árboles, minerales y piedras (29 dic, sin empezar).** El dueño, 29 dic: "Herramientas para quitar arboles y diferentes minerales y piedra y luego otras herramientas para poner arboles y minerales y piedras". Primero las de quitar (árboles, cada mineral, piedras) y después las de poner. Lo que se ponga cumple «nada encimado»: `herbFree`, `covered` y `hidesHome` dicen dónde entra, y `strip` (`src/world/raise-works.js`) saca lo que crece en una casilla.
 
