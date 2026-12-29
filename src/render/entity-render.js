@@ -1,3 +1,4 @@
+import { crossed } from '../ai/doorway.js?v=634';
 import { zombieLook } from '../world/mad.js';
 import { halfX } from '../world/frenzy.js';
 import { biteOf, fed } from './zombie-acts.js?v=634';
@@ -256,7 +257,8 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     const pull = !m && alpha < 1 ? w.get(e, 'Carcass')?.pull : null;         // un cuerpo que alguien arrastra (croc-haul.js): parejo, como el que lo lleva
     if (pull && pull.at === grid?.tickNow) { if (grid.midStep) { x = pull.x; y = pull.y; } else { x = pull.x + (q.x - pull.x) * alpha; y = pull.y + (q.y - pull.y) * alpha; } }
     const [du, dv] = settle(e, shifted.get(e), timeMs);
-    drawPos.set(e, { ...q, x: x + du, y: y + dv, rx: x, ry: y });   // (los de afuera de la pantalla no llegan hasta acá)
+    const sill = crossed(w.get(e, 'Brain'), (grid?.tickNow ?? 0) + (alpha < 1 ? alpha : 0));   // el que cruza una puerta se mete en el dibujo de la casa
+    drawPos.set(e, { ...q, x: x + du, y: y + dv - sill * 0.42, rx: x, ry: y, ...(sill && { sill }) });   // (los de afuera de la pantalla no llegan hasta acá)
   }
   const posOf = e => drawPos.get(e) ?? w.get(e, 'Position'), born = new Map(), nowF = (grid?.tickNow ?? 0) + (alpha < 1 ? alpha : 0);
   for (const [e, q] of drawPos) {                                             // las que están naciendo salen de atrás de su madre, y el bebé va en sus brazos (birth-art.js)
@@ -504,7 +506,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     else if (isSnake(species) && !carcass && hd) { if (shade) { ctx.save(); ctx.translate(cx, floor + drop * sc); if (p.face < 0) ctx.scale(-1, 1); ctx.globalAlpha = 0.25; ctx.drawImage(shade, -iw / 2 - sc, -ih - sc, iw + 2 * sc, ih + 2 * sc); ctx.restore(); } }   // la suya, con su misma forma
     else if (!brain?.buried && !(brain?.perched != null)) pxOval(ctx, cx + scale, floor + scale * 0.6, dw * 0.38 * far, dh * 0.1 * far, scale);
     const home = species === 'human' && !carcass && w.get(e, 'Home');
-    if (home && !air && !sunk && brain?.canoe == null && grid?.terrColors && cam.z > 0.9) {                          // anillo con el color de su reino a los pies
+    if (home && !air && !sunk && !p0.sill && brain?.canoe == null && grid?.terrColors && cam.z > 0.9) {                          // anillo con el color de su reino a los pies
       ctx.fillStyle = grid.terrColors[home.village ?? 0]; ctx.globalAlpha = 0.9;
       pxOval(ctx, cx, by + scale * 0.3, dw * 0.3, dh * 0.08, hd ? scale * 2 : scale, false); ctx.globalAlpha = 1;
     }
@@ -533,7 +535,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     if (blow != null) ctx.translate(Math.round(dart(blow) * (species === 'human' ? 4 : 2.5 * shrink)) * scale, 0);   // se le tira encima
     if (bo?.tip) { ctx.translate(0, ih * 0.7); ctx.rotate(bo.tip); ctx.translate(0, -ih * 0.7); }   // la de la elefanta sale de punta para abajo
     if (air) { const a = air.by === 'mano' ? Math.sin(timeMs / 230 + e) * 0.07 : air.by ? Math.sin(air.ang * 1.3) * 0.6 : 0; ctx.translate(0, ih * 0.4); ctx.rotate(a); ctx.translate(0, -ih * 0.4); }   // se hamaca en la mano y da vueltas en el tornado
-    ctx.globalAlpha = carcass ? (carcass.how === 'water' && carcass.hid ? 0.45 : carcass.how === 'buried' && (carcass.hid ?? 0) > 0.6 ? 0 : 1) : 1;   // enterrado no se ve; en el agua, apenas
+    ctx.globalAlpha = carcass ? (carcass.how === 'water' && carcass.hid ? 0.45 : carcass.how === 'buried' && (carcass.hid ?? 0) > 0.6 ? 0 : 1) : p0.sill > 0.55 ? Math.max(0, 1 - (p0.sill - 0.55) / 0.45) : 1;   // enterrado no se ve; en el agua, apenas
     if (sunk) {                                                             // hasta la superficie se lo ve entero; de ahí para abajo, apagado
       const row = Math.max(1, img.height - drop - Math.max(1, Math.round(sunk * (hd ? 1 : 0.5) * scale / sc)) - 1);
       ctx.drawImage(img, 0, 0, img.width, row, -iw / 2 - sc, -sc, img.width * sc, row * sc); fadeRows(ctx, img, row, -iw / 2 - sc, -sc, sc);

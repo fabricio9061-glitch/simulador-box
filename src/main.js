@@ -1786,7 +1786,7 @@ function dwarfCard(el, e, st) {
   }
 }
 // Lo que levantan los aliens (world/alien-folk.js).
-const ALOFT = [['La torre', 'tres raíces de tierra derretida que suben juntas, con vainas arriba'], ['Los jardines', 'dos discos que flotan a los costados, con hongos de luz'], ['La ciudad suelta', 'ya no toca el suelo: abajo quedó solo su luz']];
+const ALOFT = [['La torre', 'una casa redonda con la puerta al ras del suelo, y arriba la luz que se ve de lejos'], ['Los jardines', 'dos canteros a los costados, con hongos de luz'], ['El cielo en el piso', 'dos casas de vidrio para dormir, y las estrellas de su mundo hechas con luces en la tierra']];
 function alienCard(el, e, st) {
   if (st.kind === 'melt') {
     const who = (st.by ?? []).filter(o => world.has(o, 'Person'));
@@ -1802,7 +1802,7 @@ function alienCard(el, e, st) {
         ...(U ? [res('build', 'Agrandando', U.parts / MELTS[U.of], '#66e0c0', null, `cuánto falta. Van ${U.parts} de ${MELTS[U.of]} partes.`)] : []),
         ...(st.plants ? [res('food', 'Hongos listos', ripe / DOME_PLANTS, '#66e0c0', ripe, 'los de los jardines que ya se pueden cosechar.'), res('water', 'Agua', (st.water ?? 0) / WATER_MAX, '#5fb4e8', null, 'el agua que queda en los jardines. Sin agua no crecen.')] : [])],
       secs: [hands.length ? sec('hacen', 'La agrandan', hands.map(o => nameOf(world, o)).join(', '), `<div class="gen">${hands.map(o => kin(o)).join('')}</div>`) : null, sec('viven', 'Viven', st.owners.map(o => nameOf(world, o)).join(', ') || 'Vacía', n ? `<div class="gen">${st.owners.map(o => kin(o)).join('')}</div>` : row('home', 'Todavía no vive nadie')), insideSec(e, st.owners), st.spire ? sec('arriba', 'Qué tiene', ALOFT.slice(0, st.spire).map(t => t[0]).join(', '), ALOFT.slice(0, st.spire).map(([t, x]) => row('home', x, `${t}:`)).join('')) : null],
-      body: st.spire ? '<p>Con sonido se puede levantar una gota de agua en el aire, y eso se hace de verdad. Ellos aprendieron a hacerlo con una torre. La NASA también pensó en ciudades que flotan, para Venus.</p>' : (st.level ?? 1) > 1 ? '<p>Una vaina con burbujas de vidrio alrededor. El vidrio es tierra que se derritió: donde cae un rayo en la arena pasa lo mismo.</p>' : '<p>Es de tierra derretida, lisa por dentro. Guarda el calor de los que duermen y junta el rocío del aire: al lado siempre hay agua para tomar.</p>' });
+      body: st.spire ? '<p>Hacer una ciudad mirando el cielo pasó de verdad: en Chankillo, en Perú, hay trece torres en fila sobre un cerro, y según atrás de cuál salía el sol sabían qué época del año era.</p>' : (st.level ?? 1) > 1 ? '<p>Una vaina con burbujas de vidrio alrededor. El vidrio es tierra que se derritió: donde cae un rayo en la arena pasa lo mismo.</p>' : '<p>Es de tierra derretida, lisa por dentro. Guarda el calor de los que duermen y junta el rocío del aire: al lado siempre hay agua para tomar.</p>' });
     return;
   }
   if (st.kind === 'dome') {

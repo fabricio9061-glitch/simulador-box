@@ -13,7 +13,7 @@ import { feel } from '../../world/feelings.js';
 import { nameOf } from '../../world/family.js';
 import { headOf, heart, lessonAll, loreOf, townKnows, tryLore, uncarved } from '../../world/race-lore.js?v=634';
 import { loreScores } from './lore-jobs.js?v=634';
-import { TURN, alienTown, antennaOf, babyNeeds, canFlash, count, cradlesOf, domesOf, flash, freshNote, heavy, isWide, jobAt, scopeOf, meltPart, podsOf, ripeIn, siteOf, storeOf, takeNote, tell, TRIP, WATER_MAX, YIELD } from '../../world/alien-folk.js?v=634';
+import { TURN, alienTown, antennaOf, bedSpot, babyNeeds, canFlash, count, cradlesOf, domesOf, flash, freshNote, heavy, isWide, jobAt, scopeOf, spireOf, meltPart, podsOf, ripeIn, siteOf, storeOf, takeNote, tell, TRIP, WATER_MAX, YIELD } from '../../world/alien-folk.js?v=634';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const to = (ctx, e, o, n = 4000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });
@@ -21,7 +21,11 @@ const arrived = (ctx, e) => !ctx.w.get(e, 'Mover').path.length;
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const rest = (ctx, e, k, t) => { (ctx.w.get(e, 'Brain').cooldown ??= {})['no' + k] = ctx.tick + t; };
 const facing = (p, x) => { p.dir = 'side'; p.face = Math.sign(x - p.x) || p.face; };
-const reach = st => (isWide(st) ? 4.4 : 2.6);                               // desde cuán cerca trabajan: la torre es ancha
+const reach = st => (isWide(st) ? 5.2 : 2.6);                               // desde cuán cerca trabajan: la torre es ancha
+const sideOf = st => (!st.plants || !st.spire ? null : [0, 1].map(s => [s, st.plants.slice(s * 3, s * 3 + 3)]));   // en la torre, los hongos están en dos jardines: tres y tres
+const ripeSide = st => { const L = sideOf(st); return L && L.map(([s, P]) => [s, P.filter(g => g >= 1).length]).sort((a, b) => b[1] - a[1])[0][0]; };
+const toBed = (ctx, e, h, side) => { const s = bedSpot(ctx.w, ctx.grid, h, side); return s != null && goTo(ctx, e, s[0], s[1], { maxNodes: 8000 }) || to(ctx, e, h, 8000); };
+const lookBed = (p, q, st, side) => facing(p, q.x + (st.spire ? (side ? 2.6 : -2.6) : 0));
 const busy = (w, type, not, on) => { let n = 0; for (const o of w.query('Person', 'Brain')) { const j = w.get(o, 'Brain').job; if (o !== not && j?.type === type && (on == null || j.on === on)) n++; } return n; };
 
 // Lo que siguen haciendo igual que cualquiera. Todo lo demás (talar, cazar, domar, pelear, comerciar) no es de ellos.
@@ -52,6 +56,7 @@ export function alienScores(ctx, e, S) {
   }
   loreScores(ctx, e, S, ant);
   if (scopeOf(w, v) != null && !(hour >= 19.3 && hour < 22) && can('Scan') && (job === 'Scan' || !busy(w, 'Scan', e))) S.Scan = 0.26 + 0.2 * mindOf(w, e).curious;
+  if (hour >= 21 && hour < 22 && can('Scan') && n.hunger > 0.15 && (job === 'Scan' || !busy(w, 'Scan', e))) { const T = spireOf(w, v); if (T != null && w.get(T, 'Structure').spire > 2) S.Scan = 0.7 + 0.3 * mindOf(w, e).curious; }   // al final de la ronda, el más curioso va a buscar su mundo en el cielo del piso
   if (can('Observe')) S.Observe = 0.24 + 0.16 * mindOf(w, e).curious;     // cuando no hace falta otra cosa, miran: para eso vinieron
 }
 
@@ -65,11 +70,11 @@ export const ALIEN_JOBS = {
       const p = w.get(e, 'Position'), q = w.get(job.on, 'Position'), light = townKnows(ctx.village, 'hum');
       if (job.dig) {                                                       // para lo grande, primero derriten tierra a unos pasos y la llevan flotando
         facing(p, job.dig[0]); job.act = 'beam'; job.label = 'Derritiendo tierra para la obra'; job.left ??= 70; if (job.left % 14 === 0) burst(p.x + p.face * 0.8, p.y, 'spark', rng); if (--job.left > 0) return 'RUNNING';
-        job.left = null; job.act = null; job.dig = null; job.clay = 2; job.label = 'Llevando tierra derretida por el aire'; return to(ctx, e, job.on, 8000) ? 'RUNNING' : 'FAIL';
+        job.left = null; job.act = null; job.dig = null; job.clay = 2; job.side = U.of === 'spire2' ? U.parts % 2 : null; job.label = 'Llevando tierra derretida por el aire'; return (job.side == null ? to(ctx, e, job.on, 8000) : toBed(ctx, e, job.on, job.side)) ? 'RUNNING' : 'FAIL';
       }
       if (gap(p, q) > reach(st)) return 'FAIL';
-      facing(p, q.x); job.act = 'beam'; job.label = `Dándole forma a ${{ pod: 'una vaina', dome: 'una cúpula', antenna: 'la antena', cradle: 'una cuna', scope: 'el observatorio', bigpod: 'una vaina grande', pod2: 'una vaina grande', spire1: 'la torre', spire2: 'los jardines de la torre', spire3: 'la ciudad', skycity: 'la ciudad' }[U.of]} con luz`;
-      job.left ??= Math.round((110 + rng() * 40) * (light ? 0.5 : 1)); if (job.left % 18 === 0) burst(q.x + (rng() - 0.5) * 1.6, q.y - 0.2, 'spark', rng);
+      facing(p, q.x + (job.side == null ? 0 : job.side ? 2.6 : -2.6)); job.act = 'beam'; job.label = `Dándole forma a ${{ pod: 'una vaina', dome: 'una cúpula', antenna: 'la antena', cradle: 'una cuna', scope: 'el observatorio', bigpod: 'una vaina grande', pod2: 'una vaina grande', spire1: 'la torre', spire2: 'los jardines de la torre', spire3: 'la ciudad', skycity: 'la ciudad' }[U.of]} con luz`;
+      job.left ??= Math.round((110 + rng() * 40) * (light ? 0.5 : 1)); if (job.left % 18 === 0) burst(q.x + (job.side == null ? 0 : job.side ? 2.6 : -2.6) + (rng() - 0.5) * 1.6, q.y - 0.2, 'spark', rng);
       if (--job.left > 0) return 'RUNNING';
       job.left = null; job.act = null; count(w, e, 'made'); tryLore(ctx, e, 'Meld'); if (meltPart(w, grid, ctx.village, job.on, e, tick)) { feel(w, e, 'orgullo', 'terminó algo con sus manos', tick, 300); return 'DONE'; }
       if (heavy(U.of) && --job.clay <= 0) { job.t = 0; return goClay(ctx, e, job) ? 'RUNNING' : 'FAIL'; }
@@ -84,7 +89,7 @@ export const ALIEN_JOBS = {
       const { w, grid } = ctx, v = ctx.village, L = domesOf(w, v).filter(h => !busy(w, 'TendDome', e, h)), S = h => w.get(h, 'Structure'); job.t = 0;
       const ripe = L.filter(h => ripeIn(S(h)) > 0).sort((a, b) => ripeIn(S(b)) - ripeIn(S(a)))[0], dry = L.filter(h => (S(h).water ?? 0) < WATER_MAX - TRIP).sort((a, b) => S(a).water - S(b).water)[0];
       const thirsty = dry != null && S(dry).water < 0.4 && countOf(storeOf(w, v), 'glow') > 0;
-      if (ripe != null && !thirsty) { job.on = ripe; job.phase = 'pick'; job.label = 'Yendo a cosechar hongos de luz'; job.ok = to(ctx, e, ripe); }
+      if (ripe != null && !thirsty) { job.on = ripe; job.phase = 'pick'; job.side = ripeSide(S(ripe)); job.label = job.side == null ? 'Yendo a cosechar hongos de luz' : 'Yendo a los jardines a cosechar'; job.ok = job.side == null ? to(ctx, e, ripe) : toBed(ctx, e, ripe, job.side); }
       else if (dry != null) {
         job.on = dry; job.phase = 'fetch'; const p = w.get(e, 'Position'), q = nearestWater(grid, Math.floor(p.x), Math.floor(p.y), 60);
         job.ok = q != null && gap({ x: q[0], y: q[1] }, w.get(dry, 'Position')) < 26 && goTo(ctx, e, q[0], q[1], { maxNodes: 8000 }); job.label = 'Yendo a buscar agua para los hongos'; job.lot = TRIP;
@@ -97,16 +102,16 @@ export const ALIEN_JOBS = {
       const st = w.get(job.on, 'Structure'), q = w.get(job.on, 'Position'), p = w.get(e, 'Position'), store = storeOf(w, ctx.village);
       if (job.phase === 'fetch') {
         job.label = job.dew ? 'Juntando el rocío de la vaina' : 'Juntando agua en una esfera'; job.act = 'beam'; p.dir = 'side'; job.left ??= 60; if (--job.left > 0) return 'RUNNING';
-        job.left = null; job.act = null; job.orb = true; job.phase = 'pour'; job.label = 'Llevando una esfera de agua a la cúpula'; return to(ctx, e, job.on, 8000) ? 'RUNNING' : 'FAIL';
+        job.left = null; job.act = null; job.orb = true; job.phase = 'pour'; if (st.spire && st.plants) job.side = w.get(e, 'Position').x > q.x ? 1 : 0; job.label = `Llevando una esfera de agua a ${job.side == null ? 'la cúpula' : 'los jardines'}`; return (job.side == null ? to(ctx, e, job.on, 8000) : toBed(ctx, e, job.on, job.side)) ? 'RUNNING' : 'FAIL';
       }
       if (job.phase === 'pour') {
-        if (gap(p, q) > reach(st)) return 'FAIL'; facing(p, q.x); job.orb = false; job.act = 'beam'; job.label = 'Regando los hongos de luz'; job.left ??= 40; if (--job.left > 0) return 'RUNNING';
-        st.water = Math.min(WATER_MAX, (st.water ?? 0) + job.lot); burst(q.x, q.y - 0.3, 'splash', rng); tryLore(ctx, e, 'TendDome'); return 'DONE';
+        if (gap(p, q) > reach(st)) return 'FAIL'; lookBed(p, q, st, job.side); job.orb = false; job.act = 'beam'; job.label = 'Regando los hongos de luz'; job.left ??= 40; if (--job.left > 0) return 'RUNNING';
+        st.water = Math.min(WATER_MAX, (st.water ?? 0) + job.lot); burst(job.side == null ? q.x : q.x + (job.side ? 2.6 : -2.6), q.y - 0.3, 'splash', rng); tryLore(ctx, e, 'TendDome'); return 'DONE';
       }
       if (job.phase === 'pick') {
-        if (gap(p, q) > reach(st)) return 'FAIL'; const lot = YIELD + (townKnows(ctx.village, 'spores') ? 1 : 0); facing(p, q.x); job.act = 'beam'; job.label = 'Cosechando hongos de luz'; job.left ??= 26; if (--job.left > 0) return 'RUNNING';
-        job.left = null; const inv = w.get(e, 'Inventory'), i = st.plants.findIndex(g => g >= 1);
-        if (i >= 0 && total(inv) + lot <= inv.cap) { put(inv, 'glow', lot); st.plants[i] = 0.05; if (ripeIn(st) > 0 && total(inv) + lot <= inv.cap) return 'RUNNING'; }   // queda el pie, y vuelve a crecer
+        if (gap(p, q) > reach(st)) return 'FAIL'; const lot = YIELD + (townKnows(ctx.village, 'spores') ? 1 : 0); lookBed(p, q, st, job.side); job.act = 'beam'; job.label = 'Cosechando hongos de luz'; job.left ??= 26; if (--job.left > 0) return 'RUNNING';
+        job.left = null; const inv = w.get(e, 'Inventory'), i = st.plants.findIndex((g, k) => g >= 1 && (job.side == null || (k > 2 ? 1 : 0) === job.side));
+        if (i >= 0 && total(inv) + lot <= inv.cap) { put(inv, 'glow', lot); st.plants[i] = 0.05; if (ripeIn(st) > 0 && total(inv) + lot <= inv.cap) { const o = ripeSide(st); if (o != null && !st.plants.some((g, k) => g >= 1 && (k > 2 ? 1 : 0) === job.side)) { job.act = null; job.side = o; job.label = 'Yendo al otro jardín'; return toBed(ctx, e, job.on, o) ? 'RUNNING' : 'FAIL'; } return 'RUNNING'; } }   // queda el pie, y vuelve a crecer
         job.act = null; if (!countOf(inv, 'glow')) return 'FAIL'; job.phase = 'store'; job.label = 'Llevando hongos de luz a la cápsula'; return to(ctx, e, w.get(e, 'Home').storage) ? 'RUNNING' : 'FAIL';
       }
       const inv = w.get(e, 'Inventory'); put(store, 'glow', take(inv, 'glow', countOf(inv, 'glow'))); tryLore(ctx, e, 'TendDome'); return 'DONE';
@@ -183,12 +188,15 @@ export const ALIEN_JOBS = {
   // Desde el observatorio: de día sigue de lejos a cualquiera, sin que se entere, y lo anota; de noche mira el cielo.
   Scan: {
     label: 'Yendo al observatorio',
-    start(ctx, e, job) { const { w } = ctx; job.on = scopeOf(w, ctx.village); job.t = 0; job.ok = job.on != null && to(ctx, e, job.on); if (!job.ok) rest(ctx, e, 'Scan', 400); },
+    start(ctx, e, job) { const { w } = ctx; job.t = 0;
+      const h = ctx.clock.hour, T = spireOf(w, ctx.village), q = T != null && w.get(T, 'Structure').spire > 2 && (h < 6 || h >= 19) ? w.get(T, 'Position') : null;   // con la ciudad hecha, de noche también lo buscan en el cielo del piso
+      if (q && goTo(ctx, e, Math.floor(q.x) + (ctx.rng() < 0.5 ? 1 : -1), Math.floor(q.y) + 1, { maxNodes: 6000 })) { job.on = T; job.map = 1; job.ok = true; job.label = 'Yendo al cielo dibujado en el piso'; return; }
+      job.on = scopeOf(w, ctx.village); job.ok = job.on != null && to(ctx, e, job.on); if (!job.ok) rest(ctx, e, 'Scan', 400); },
     step(ctx, e, job) {
       const { w, tick, rng, clock } = ctx; if (!job.ok || !w.has(job.on, 'Structure') || ++job.t > 2500) return 'FAIL'; if (!arrived(ctx, e)) return 'RUNNING';
-      const p = w.get(e, 'Position'), q = w.get(job.on, 'Position'), n = w.get(e, 'Needs'); if (gap(p, q) > 2.6) return 'FAIL'; facing(p, q.x); job.act = 'beam'; job.night = clock.hour < 6 || clock.hour >= 19; w.get(job.on, 'Structure').eye = tick;
-      job.label = job.night ? 'Mirando las estrellas' : 'Mirando lejos por el ojo grande'; n.fun = Math.min(1, (n.fun ?? 1) + 0.0006); job.left ??= 240; if (--job.left > 0) return 'RUNNING';
-      if (!job.night) { const F = [...w.query('Species', 'Brain', 'Position', 'Health')].filter(o => { if (isAlien(w, o) || w.has(o, 'Carcass')) return false; const a = w.get(o, 'Position'), B = w.get(o, 'Brain'), d = gap(a, q); return d > 8 && d < 60 && !B.inside && !B.inDen; }); if (F.length) job.note = takeNote(w, e, F[Math.floor(rng() * F.length)], tick); }
+      const p = w.get(e, 'Position'), q = w.get(job.on, 'Position'), n = w.get(e, 'Needs'); if (gap(p, q) > 2.6) return 'FAIL'; if (job.map) p.dir = 'down'; else { facing(p, q.x); job.act = 'beam'; } job.night = clock.hour < 6 || clock.hour >= 19; w.get(job.on, 'Structure').eye = tick;
+      job.label = job.map ? 'Buscando su mundo entre las estrellas del piso' : job.night ? 'Mirando las estrellas' : 'Mirando lejos por el ojo grande'; n.fun = Math.min(1, (n.fun ?? 1) + 0.0006); job.left ??= 240; if (--job.left > 0) return 'RUNNING';
+      if (!job.night && !job.map) { const F = [...w.query('Species', 'Brain', 'Position', 'Health')].filter(o => { if (isAlien(w, o) || w.has(o, 'Carcass')) return false; const a = w.get(o, 'Position'), B = w.get(o, 'Brain'), d = gap(a, q); return d > 8 && d < 60 && !B.inside && !B.inDen; }); if (F.length) job.note = takeNote(w, e, F[Math.floor(rng() * F.length)], tick); }
       feel(w, e, 'curioso', job.night ? 'miró las estrellas' : 'vio algo muy lejos', tick, 200); tryLore(ctx, e, 'Scan'); tryLore(ctx, e, 'Observe'); return 'DONE';
     },
     end(ctx, e, job) { job.act = null; rest(ctx, e, 'Scan', Math.round(TICKS_PER_DAY * 0.08)); },

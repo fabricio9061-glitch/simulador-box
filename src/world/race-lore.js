@@ -47,7 +47,7 @@ export const LORE = {
     lens: { name: 'el ojo grande', by: ['Observe'], need: ['glass'], ease: 9, does: 'pueden levantar un observatorio y mirar lejos sin molestar a nadie', tip: 'Una gota de vidrio, y la hormiga se vuelve enorme.' },
     hum: { name: 'el zumbido que levanta', by: ['Meld', 'Ring'], need: ['glass'], ease: 9, does: 'levantan todo en la mitad del tiempo y pueden alzar una torre', tip: 'Si canto parejo, el polvo no cae. Se queda ahí, escuchando.' },
     store: { name: 'la luz guardada', by: ['CradleCare', 'TendDome', 'Ring'], need: ['spores'], ease: 7, does: 'la antena recuerda lo que saben, las crías aguantan el doble con la luz que les dan y la torre puede tener jardines', tip: 'La piedra que estuvo al sol brilla un rato en lo oscuro. Yo también puedo hacer eso.' },
-    sky: { name: 'el mapa del cielo', by: ['Scan', 'Ring', 'Observe'], need: ['lens', 'hum'], ease: 10, does: 'saben dónde quedó su mundo, y pueden soltar la torre del suelo', tip: 'Esa, la que casi no se ve. De ahí vinimos.' },
+    sky: { name: 'el mapa del cielo', by: ['Scan', 'Ring', 'Observe'], need: ['lens', 'hum'], ease: 10, does: 'saben dónde quedó su mundo, y pueden hacer una ciudad con la forma de ese cielo', tip: 'Esa, la que casi no se ve. De ahí vinimos.' },
   },
 };
 // Las etapas salen de lo que hay en pie (S: lo que junta cada raza en su sistema), nunca de un contador.
@@ -76,9 +76,9 @@ export const STAGES = {
   alien: [
     { name: 'Recién llegados', ok: () => true, next: 'levantar una vaina, una cúpula de hongos y la antena' },
     { name: 'Colonia', ok: S => S.homes > 0 && S.domes > 0 && S.antenna, next: 'descubrir la tierra hecha vidrio y el zumbido que levanta, y alzar una torre', said: 'ya es una colonia' },
-    { name: 'Torre de luz', ok: S => S.spire >= 1, next: 'tener su observatorio y colgarle jardines a la torre', said: 'alzó su torre de luz' },
-    { name: 'Jardines en el aire', ok: S => S.spire >= 2 && S.scope, next: 'descubrir el mapa del cielo', said: 'ya cosecha en el aire, y mira las estrellas de cerca' },
-    { name: 'Ciudad que flota', ok: S => S.spire >= 3 && S.scope, said: 'se soltó del suelo: es una ciudad que flota' },
+    { name: 'Torre de luz', ok: S => S.spire >= 1, next: 'tener su observatorio y hacerle jardines a la torre', said: 'alzó su torre de luz' },
+    { name: 'Jardines de luz', ok: S => S.spire >= 2 && S.scope, next: 'descubrir el mapa del cielo', said: 'ya cosecha al pie de su torre, y mira las estrellas de cerca' },
+    { name: 'Ciudad de estrellas', ok: S => S.spire >= 3 && S.scope, said: 'dibujó su cielo en el piso: es una ciudad de estrellas' },
   ],
 };
 export const LEAD = {

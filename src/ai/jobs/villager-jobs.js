@@ -1,4 +1,5 @@
 // Tareas de los aldeanos: recolectar bayas, llevarlas al almacén, comer y dormir en su choza.
+import { stepIn, stepOut } from '../doorway.js?v=634';
 import { trophy } from '../../world/orc-folk.js?v=634';
 import { townKnows, tryLore } from '../../world/race-lore.js?v=634';
 import { riding } from '../../world/shark-boat.js?v=634';
@@ -1905,6 +1906,7 @@ export const VILLAGER_JOBS = {
       const { w, clock, tick } = ctx, brain = w.get(e, 'Brain'), n = w.get(e, 'Needs');
       if (!brain.asleep) {
         if (job.going) { const r = walkHome(ctx, e, job); if (r === 'go') return 'RUNNING'; job.going = r === 'in'; }
+        if (job.going && !stepIn(ctx, e, job, homeOf(w, e))) { job.label = 'Entrando a su casa'; return 'RUNNING'; }   // las que tienen la puerta a la vista (ai/doorway.js)
         brain.asleep = true; brain.inside = job.going; job.hut = job.going ? homeOf(w, e) : null; job.label = job.going ? 'Durmiendo en su casa' : 'Durmiendo al aire libre';   // en casa, entra y no se lo ve
       }
       if (brain.inside && !beside(w, e, job.hut)) brain.inside = false;     // la casa ya no está (la borraron, se derrumbó o la corrieron)
@@ -1916,6 +1918,6 @@ export const VILLAGER_JOBS = {
       const restTime = offHours(w, e, clock);
       return n.energy >= 0.98 && !restTime ? 'DONE' : n.energy >= 1 && n.hunger < 0.3 ? 'DONE' : 'RUNNING';
     },
-    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; b.inside = false; },
+    end(ctx, e, job) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; stepOut(ctx.w, e, job.hut, ctx.tick); b.inside = false; },
   },
 };
