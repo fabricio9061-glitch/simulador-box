@@ -714,6 +714,7 @@ function behindOre(it) {
 }
 const canopyAlpha = (it, cx, timeMs) => fadeTo(it.x * 4096 + it.y, behindCanopy(it, cx) ? 0.42 : 1, timeMs);
 function fadeTo(key, want, timeMs) {                              // se aclara y se vuelve a cerrar de a poco
+  if (!settings.seeThrough) want = 1;                             // apagado en Ver («Transparencia»): nada se aclara, quien pasa por detrás queda tapado
   let f = fades.get(key);
   if (!f) { if (want === 1) return 1; fades.set(key, f = { a: 1, t: timeMs }); }
   const k = 1 - Math.exp(-Math.max(0, Math.min(200, timeMs - f.t)) / 120);
