@@ -8,10 +8,10 @@ import { FIRST_LAND } from './biomes.js';
 import { initLakes } from './lakes.js';
 import { floatText, burst } from '../core/fx.js';
 import { die } from './critter-mind.js';
-import { canGo } from './heed-small.js?v=648';
-import { dropQuarry } from './quarry.js?v=648';
+import { canGo } from './heed-small.js?v=649';
+import { dropQuarry } from './quarry.js?v=649';
 
-const LAND = new Set(['sloth', 'jaguar', 'monkey', 'anteater', 'crab', 'scorpion', 'mole', 'hedgehog', 'chameleon', 'tortoise']);      // se mojan y nadan hasta la orilla
+const LAND = new Set(['sloth', 'jaguar', 'monkey', 'anteater', 'crab', 'scorpion', 'mole', 'hedgehog', 'chameleon', 'lizard', 'tortoise']);      // se mojan y nadan hasta la orilla
 const WATER = new Set(['pfish', 'tadpole', 'shark', 'orca', 'duck', 'caiman', 'turtle', 'frog']);   // tienen lago (o mar) propio
 
 // Los hormigueros y termiteros que tapa el agua: se pierden, con las que estaban adentro.

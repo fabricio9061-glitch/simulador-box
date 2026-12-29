@@ -2,7 +2,7 @@
 //   de -9 a -2.5 se echa para atrás y abre la boca · de -2.5 a 0 se tira encima · de 0 a 9 queda prendido y sacude · de 9 a 12.5 arranca un pedazo
 //   hacia atrás · hasta 21 lo mastica. Al contagiar suelta a su presa en ese mismo tick: por eso el gesto sigue aunque ya no tenga a nadie.
 // Es solo dibujo: no cambia a quién alcanza ni cuánto daño hace.
-import { anatomyOf, beastGesture, clamp, ease, handsAt, mix, PRE, smallAim, smallLunge } from './gestures.js?v=648';
+import { anatomyOf, beastGesture, clamp, ease, handsAt, mix, PRE, smallAim, smallLunge } from './gestures.js?v=649';
 export const HELD = 9, RIP = 12.5, END = 21;
 // En qué momento de la mordida está. next: cuándo llega la próxima. null: en ninguno.
 export function biteAt(T, hitAt, next, going) {
@@ -90,7 +90,7 @@ export function smallBite(kind, u, S = 1, gap = null, drop = 0) {
 // El mismo tarascón, corto, para el que está vivo y pelea: entra, toca y sale.
 export function smallJab(kind, u, S, gap, drop) { if (u >= 5) return null; const r = u < 2 ? 1 : 1 - (u - 2) / 3, z = smallBite(kind, Math.min(u, 2), S, gap, drop); return { dx: z.dx * r, dy: z.dy * r, tilt: z.tilt * r }; }
 // El gesto propio con que cada uno pega o come, para el momento en que está encima.
-const OWN = { heron: 'strike', crab: 'pick', scorpion: 'dash', shark: 'hunt', caiman: 'lunge', monkey: 'eat', penguin: 'feed', chameleon: 'display', tortoise: 'ram', mole: 'eat', anteater: 'dig', hedgehog: 'eat' };
+const OWN = { heron: 'strike', crab: 'pick', scorpion: 'dash', shark: 'hunt', caiman: 'lunge', monkey: 'eat', penguin: 'feed', chameleon: 'display', lizard: 'eat', tortoise: 'ram', mole: 'eat', anteater: 'dig', hedgehog: 'eat' };
 export const ownBite = (c, u) => (u != null && u > -6 && u < HELD ? OWN[c.k] ?? null : null);
 // El jaguar y el oso polar tienen golpes de verdad (jaguar-acts.js, fight-acts.js): se les arma el suyo.
 export const bigCat = (c, T, foe) => ({ foe, st: c.mad.foe != null || biteOfC(c, T) != null ? 'fight' : 'come', move: c.k === 'jaguar' ? 'crunch' : 'gnaw', did: c.k === 'jaguar' ? 'crunch' : 'gnaw', next: c.mad.foe != null ? c.mad.blow : null, hitAt: c.hitAt });

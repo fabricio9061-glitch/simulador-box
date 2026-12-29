@@ -5,7 +5,7 @@ import { SPECIES } from '../data/species.js';
 
 const MORE = { dragon: ['dragona', 'dragones'], bear: ['osa', 'osito', 'osezno'], polar: ['oso polar', 'osito polar', 'ositos polares', 'osos polares'], octopus: ['pulpa', 'pulpito'], seapez: ['alevines en el mar', 'pez', 'peces', 'alevín', 'alevines'], frog: ['renacuajo', 'ranita'],
   duck: ['pata', 'patito'], bat: ['murcielaguito'], whale: ['ballenita'], seal: ['foquita'], turtle: ['tortuga', 'tortuguita'], tortoise: ['tortuga de tierra', 'tortuguita de tierra', 'tortuguitas de tierra', 'tortugas de tierra'], crab: ['cangreja', 'cangrejito'],
-  caiman: ['cocodrilito'], monkey: ['monito', 'mona', 'tropa'], eagle: ['aguilucho'], chameleon: ['camaleones'], seaotter: ['nutria marina', 'nutrias marinas'], coral: ['corales'], anthills: ['hormiga', 'hormiguero', 'termita', 'termitero'], hives: ['abeja', 'panal', 'enjambre', 'colmena'],
+  caiman: ['cocodrilito'], monkey: ['monito', 'mona', 'tropa'], eagle: ['aguilucho'], chameleon: ['camaleones'], lizard: ['lagartijas', 'lagartija'], seaotter: ['nutria marina', 'nutrias marinas'], coral: ['corales'], anthills: ['hormiga', 'hormiguero', 'termita', 'termitero'], hives: ['abeja', 'panal', 'enjambre', 'colmena'],
   mole: ['topo'], hedgehog: ['erizo'], urchin: ['erizo de mar', 'erizos de mar'], scorpion: ['escorpión', 'escorpiones'], toucan: ['tucán', 'tucanes'], meerkat: ['suricata'], gorilla: ['gorilas'], lion: ['leones', 'leona', 'leoncito'] };
 let names = null;
 function build() {

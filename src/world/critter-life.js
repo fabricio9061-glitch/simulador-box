@@ -14,7 +14,7 @@ import { INCUBATE, atNest, waitsFood } from './brood.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { packDrink } from './drinking.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=648';
+import { PD, YEAR } from '../core/calendar.js?v=649';
 import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
@@ -514,6 +514,7 @@ export function packCritters(grid) {
     if (c.flock) { o.s = 'idle'; o.x = c.flock.tx + (c.slot ?? 0) * 0.3; o.y = c.flock.ty; o.z = 0; o.L = c.flock.L; o.t = 30; }   // ya se posaron
     if (c.k === 'anteater' && c.s === 'dig') { o.s = 'walk'; o.t = 0; }
     if (c.k === 'chameleon') { for (const k of ['with', 'lost', 'got', 'keep', 'goal', 'mate', 'stalk']) delete o[k]; if (!['sleep', 'bask'].includes(c.s) || !(c.at >= 0)) { o.s = c.at >= 0 && c.s !== 'up' ? 'still' : c.z > 0.03 ? 'down' : 'still'; o.t = 20; o.next = null; } }
+    if (c.k === 'lizard') { for (const k of ['with', 'lost', 'mate', 'cant']) delete o[k]; if (!['den', 'bask'].includes(c.s)) { o.s = c.z > 0.03 ? 'down' : 'still'; o.t = 20; o.next = null; } }
     if (c.k === 'hedgehog') { delete o.bride; delete o.lost; delete o.huff; if (!['den', 'pup'].includes(c.s)) { o.s = c.mom ? 'pup' : 'still'; o.t = 20; o.next = null; } }
     if (c.k === 'mole') { delete o.stroke; delete o.goal; if (!['nest', 'pup'].includes(c.s)) { o.s = 'still'; o.t = 20; o.next = null; o.deep = true; if (c.shore && (c.s === 'paddle' || c.s === 'dive')) { o.x = c.shore[0]; o.y = c.shore[1]; } } }   // de vuelta en su galería
     if (c.k === 'shark' && (c.s === 'hunt' || c.s === 'boat')) { o.s = 'swim'; o.bt = null; }
@@ -543,7 +544,7 @@ export function packCritters(grid) {
     packDrink(c, o);
     return o;
   });
-  const keepCs = ['lily', 'lilyId', 'year', 'seaFish', 'tad', 'arrived', 'departed', 'bred', 'told', 'lostSouth', 'trees', 'swInit', 'shoreInit', 'crabLarvae', 'crabFalls', 'turtleNests', 'turtleYouth', 'spawn', 'troops', 'troopNext', 'jaguarInit', 'food', 'roe', 'pondInit', 'lakeMore', 'relSea', 'relLake', 'caimanInit', 'seaInit', 'seaAlgae', 'sharkIn', 'batInit', 'batSupply', 'arrived2', 'heronInit', 'heronIn', 'jungleInit', 'parrotIn', 'toucanIn', 'slothIn', 'scorpionInit', 'scorpionIn', 'moleInit', 'hedgeInit', 'hedgeIn', 'chamInit', 'chamIn', 'chamNests', 'moleIn', 'coldInit', 'marinaInit', 'marinaIn', 'coralInit', 'coralIn', 'coralBones', 'marinaNews', 'larvae', 'octoInit', 'octoDens', 'octoDenId', 'octoLarvae', 'octoIn', 'octoNews', 'drift', 'driftAt', 'sealIn', 'penguinIn', 'polarIn', 'bergs', 'bergId', 'bergNew', 'thaw', 'orcaInit', 'orcaPod', 'orcaIn', 'penguinHome', 'penguinNests', 'penguinId', 'piranhaInit', 'tortoiseInit', 'tortNests', 'tortIn', 'whaleInit', 'whaleIn', 'krill', 'plank', 'toldKrill'];
+  const keepCs = ['lily', 'lilyId', 'year', 'seaFish', 'tad', 'arrived', 'departed', 'bred', 'told', 'lostSouth', 'trees', 'swInit', 'shoreInit', 'crabLarvae', 'crabFalls', 'turtleNests', 'turtleYouth', 'spawn', 'troops', 'troopNext', 'jaguarInit', 'food', 'roe', 'pondInit', 'lakeMore', 'relSea', 'relLake', 'caimanInit', 'seaInit', 'seaAlgae', 'sharkIn', 'batInit', 'batSupply', 'arrived2', 'heronInit', 'heronIn', 'jungleInit', 'parrotIn', 'toucanIn', 'slothIn', 'scorpionInit', 'scorpionIn', 'moleInit', 'hedgeInit', 'hedgeIn', 'chamInit', 'chamIn', 'chamNests', 'lizInit', 'lizIn', 'lizNests', 'lizTails', 'moleIn', 'coldInit', 'marinaInit', 'marinaIn', 'coralInit', 'coralIn', 'coralBones', 'marinaNews', 'larvae', 'octoInit', 'octoDens', 'octoDenId', 'octoLarvae', 'octoIn', 'octoNews', 'drift', 'driftAt', 'sealIn', 'penguinIn', 'polarIn', 'bergs', 'bergId', 'bergNew', 'thaw', 'orcaInit', 'orcaPod', 'orcaIn', 'penguinHome', 'penguinNests', 'penguinId', 'piranhaInit', 'tortoiseInit', 'tortNests', 'tortIn', 'whaleInit', 'whaleIn', 'krill', 'plank', 'toldKrill'];
   return { v: 1, list, cs: { ...Object.fromEntries(keepCs.map(k => [k, cs[k]])), south, swSouth } };
 }
 export function unpackCritters(grid, data) {

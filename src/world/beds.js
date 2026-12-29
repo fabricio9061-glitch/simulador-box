@@ -2,6 +2,7 @@
 // jabalina y la chancha, el colchón de hojas del erizo y las cuevas del cangrejo y del escorpión. Acá se sabe dónde está cada uno y de quién es.
 // Solo lee. Lo dibujan render/diggings.js, render/nests.js y render/hedgehog-body.js; la ficha (bedCard) está en main.js.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
+import { creviceAt } from './crevice.js';
 const memoOf = b => (b.eth ??= {});                                       // el de ai/ethology.js: copiado, porque los árboles preguntan por los nidos (on-den.js) y se armaría un círculo de importaciones
 
 export const BED_DAYS = { ape: 2.5, sow: 7 };                             // cuánto tardan las ramas y el pasto en deshacerse del todo
@@ -9,6 +10,7 @@ const LAIR = { crab: 0.6, scorpion: 0.6, hedgehog: 0.7 };                 // a q
 const laid = (grid, c) => (c.k === 'hedgehog' && c.mom ? null : c.k === 'scorpion' ? c.home ?? (c.dug > 0.1 ? c.site : null) : c.ruin ? null : c.home);
 // { kind, o, x, y, key }: o es el nido (gorila, chancha) o el dueño (los demás); x, y, el medio; key, su dibujo en diggings.js.
 function lairOf(grid, c) {
+  if (c.k === 'lizard') { if (c.gone || c.home == null) return null; const [x, y] = creviceAt(grid, c.home); return { kind: 'lizard', o: c, x, y, key: null }; }   // la grieta (crevice.js)
   const i = !c.gone && LAIR[c.k] ? laid(grid, c) : null; if (i == null) return null;
   return { kind: c.k, o: c, x: i % grid.w + 0.5, y: ((i / grid.w) | 0) + LAIR[c.k], key: { crab: 'cra', scorpion: 'sco' }[c.k] ? `${{ crab: 'cra', scorpion: 'sco' }[c.k]}${i}` : null };
 }

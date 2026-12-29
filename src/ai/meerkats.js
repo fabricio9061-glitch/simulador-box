@@ -10,7 +10,7 @@
 // · A la mañana salen a la puerta y se paran a tomar sol de frente, con la panza oscura al calor.
 import { onesOf } from '../world/kinds.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { isSnake } from '../data/snake-kinds.js?v=648';
+import { isSnake } from '../data/snake-kinds.js?v=649';
 import { floatText, burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { hash } from '../core/rng.js';
@@ -19,8 +19,9 @@ import { onRock } from '../world/ground.js';
 import { isTermite } from '../world/savanna.js';
 import { burrowById, residents, hideable } from '../world/warren.js';
 import { bugToPeck } from '../world/insects.js';
+import { catchLizard } from '../world/lizards.js';
 import { pounceOn } from '../world/bite.js';
-import { bugMenu } from '../data/bug-menu.js?v=648';
+import { bugMenu } from '../data/bug-menu.js?v=649';
 import { smellIsoca, isocaMeal } from '../world/toritos.js';
 import { smellWorm, wormMeal } from '../world/worms.js';
 import { onwardSpot } from './moving.js';
@@ -29,7 +30,7 @@ import { findPath } from './pathfinding.js';
 import { tileOf, threatNear } from './senses.js';
 import { mindOf, dangerAt, remember, bestMemory } from './mind.js';
 import { memoOf, count } from './ethology.js';
-import { lodgerScores, lodgingIn } from './lodgers.js?v=648';
+import { lodgerScores, lodgingIn } from './lodgers.js?v=649';
 
 export const isMeerkat = (w, e) => w.get(e, 'Species')?.id === 'meerkat';
 const grown = (w, e) => lifeStage(w, e) !== 'young';
@@ -78,6 +79,7 @@ const DEEP = 3;
 function smellScorpion(grid, x, y, r) {
   let best = null, bd = r;
   for (const c of onesOf(grid, 'scorpion')) if (c.k === 'scorpion' && !c.gone && c.s !== 'ride') { const d = Math.hypot(c.x - x, c.y - y) * (c.s === 'hole' ? DEEP : 1); if (d < bd) { bd = d; best = c; } }
+  for (const c of onesOf(grid, 'lizard')) if (c.k === 'lizard' && !c.gone && !(c.z > 0.1)) { const d = Math.hypot(c.x - x, c.y - y) * (c.s === 'den' ? DEEP * 0.8 : 1.4); if (d < bd) { bd = d; best = c; } }   // y a la lagartija metida en su grieta
   return best;
 }
 // Qué sale del pozo. Nada aparece de la nada: es una isoca o un bicho torito que vivía ahí abajo (world/toritos.js), o un escorpión del lugar.
@@ -86,6 +88,7 @@ function unearth(grid, x, y, tick, rng, eater) {
   m.set(y * grid.w + x, tick);
   if (m.size > 4000) for (const [i, at] of m) if (tick - at > REST) m.delete(i);
   const sc = smellScorpion(grid, x + 0.5, y + 0.5, 1.6);
+  if (sc?.k === 'lizard') { if (sc.s !== 'den' && Math.hypot(sc.x - x - 0.5, sc.y - y - 0.5) > 0.8 || rng() < 0.6) return null; const got = catchLizard(grid, rng, sc, eater, tick); return got < 1 ? { name: 'la cola de una lagartija', v: 0.04 } : { name: 'una lagartija', v: eater === 'suricata' ? 0.3 : 0.12 }; }
   if (sc && (sc.s !== 'hole' || rng() < 0.35)) { die(sc, eater); return { name: 'un escorpión', v: eater === 'suricata' ? 0.32 : 0.14, sting: true }; }   // la cueva es honda: muchas veces no llegan al fondo
   const bug = smellIsoca(grid, x + 0.5, y + 0.5, 1.3, tick), worm = !bug && eater === 'suricata' ? smellWorm(grid, x + 0.5, y + 0.5, 1.3, tick, true) : null;
   if (!(bug || worm) || rng() > (worm ? 0.65 : 0.8)) return null;           // la galería es honda: a veces no llega

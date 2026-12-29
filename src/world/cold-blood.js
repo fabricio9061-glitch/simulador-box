@@ -1,4 +1,4 @@
-// La sangre fría de los reptiles: camaleones, serpientes, tortugas de tierra, tortugas marinas y cocodrilos. Su calor (warm, de 0 a 1; en la criatura
+// La sangre fría de los reptiles: camaleones, lagartijas, serpientes, tortugas de tierra, tortugas marinas y cocodrilos. Su calor (warm, de 0 a 1; en la criatura
 // o, si es una serpiente, en su Brain) no lo hacen ellos: va de a poco hacia el del lugar donde están. Lo pidió el dueño: con frío andan más
 // lento, cazan menos y buscan el sol, y si se quedan en la nieve pueden morir. Cómo es de verdad, y qué se tomó de ahí:
 // · Cuanto más grande, más tarda en calentarse y en enfriarse: a un camaleón le alcanza un rato, a un cocodrilo le lleva medio día (KIND).
@@ -8,9 +8,9 @@
 // · El agua guarda el calor de noche: el cocodrilo la usa para no enfriarse (en la helada de Florida de 2010 se salvaron los que volvieron al agua).
 // · A la tortuga marina el agua helada la deja dura: no puede nadar y flota a la deriva. Si llega a agua templada, se recupera (NOAA).
 // Fuera de la nieve y del mar helado nadie baja de 0,2: una noche común los deja lentos, pero no mata. Debajo de NUMB se están helando (chill).
-import { hourOf } from '../core/calendar.js?v=648';
+import { hourOf } from '../core/calendar.js?v=649';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { isSnake } from '../data/snake-kinds.js?v=648';
+import { isSnake } from '../data/snake-kinds.js?v=649';
 import { B } from './biomes.js';
 import { coldAt } from './frost.js';
 import { icyAt } from './ice-sea.js';
@@ -21,7 +21,7 @@ const STEP = 10;
 export const COLD = 0.35, NUMB = 0.15;                                   // debajo de COLD busca el sol; debajo de NUMB se está helando
 // rate: cuánto se acerca al calor del lugar en cada paso. freeze: cuántos ticks aguanta helado.
 const KIND = {
-  chameleon: { rate: 0.03, freeze: 700 }, snake: { rate: 0.02, freeze: 900 }, tortoise: { rate: 0.014, freeze: 1500 },
+  chameleon: { rate: 0.03, freeze: 700 }, lizard: { rate: 0.05, freeze: 500 }, snake: { rate: 0.02, freeze: 900 }, tortoise: { rate: 0.014, freeze: 1500 },
   turtle: { rate: 0.01, freeze: 1.5 * TICKS_PER_DAY }, caiman: { rate: 0.008, freeze: 1.2 * TICKS_PER_DAY },
 };
 const NIGHT = { [B.jungle]: 0.5, [B.desert]: 0.45, [B.savanna]: 0.4, [B.beach]: 0.4 };   // el calor que le queda al suelo de noche
@@ -75,7 +75,7 @@ export function coldBloodSystem(w, grid, tick) {
   for (const o of grid.critters ?? []) {
     if (!KIND[o.k] || o.gone || o.away || o.aloft || o.inMouth || o.s === 'carried' || (o.k === 'turtle' && o.young)) continue;
     const i = Math.floor(o.y) * grid.w + Math.floor(o.x);
-    const how = grid.lakeWet?.[i] ? 'water' : o.k === 'chameleon' ? (o.at >= 0 && canopy(grid, o.at) > 1 ? 'shade' : null) : shelterAt(grid, Math.floor(o.x), Math.floor(o.y)) >= 0.6 ? 'shade' : null;
+    const how = grid.lakeWet?.[i] ? 'water' : o.k === 'chameleon' ? (o.at >= 0 && canopy(grid, o.at) > 1 ? 'shade' : null) : o.k === 'lizard' ? (o.s === 'den' ? (coldAt(grid, o.x, o.y) ? 'den' : 'shade') : o.z > 0.3 ? null : shelterAt(grid, Math.floor(o.x), Math.floor(o.y)) >= 0.6 && o.s !== 'bask' ? 'shade' : null) : shelterAt(grid, Math.floor(o.x), Math.floor(o.y)) >= 0.6 ? 'shade' : null;
     if (drift(o, o.k, heatAt(grid, o.x, o.y, hour, wet, how), o.s === 'bask')) { die(o, 'frío'); count(grid, `helado_${o.k}`); }
   }
   for (const e of w.query('Brain', 'Species', 'Position', 'Health')) {
