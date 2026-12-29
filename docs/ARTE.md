@@ -479,6 +479,10 @@ El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redo
 
 - **La manta del comerciante** (`wareFrame` en `src/render/yard.js`): 40 × 18 puntos, con el tamaño de punto de las personas (`BODY`), no el de los edificios. Tela tejida del color de su reino, con dos franjas y flecos claros, y encima hasta tres montones: madera, herramientas, cueros, lana, piedra, vasijas, pescado, carne o comida. Una cosa nueva que se comercie va en `DISH`, o sale como comida.
 
+### Torre de vigía (v591, `DRAW.lookout` en `src/render/houses.js`)
+
+Cuatro patas con riostras, piso con baranda y techo de paja, en el lienzo de 64x64 de las casas. `LOOKOUT_AT` dice dónde va la gente: `x` el centro de la escalera, `foot` el piso, `rail` la baranda (todo lo que queda debajo no se dibuja, así asoma de la cintura para arriba) y `base` el pie. El paño colgado lleva el color del pueblo. De noche solo hay luz si hay alguien arriba.
+
 ### Corrales (v382, `bend` en `src/render/walls.js`)
 
 ![Un corral, antes y desde la v382](img/corrales.jpg)
@@ -540,3 +544,7 @@ Cómo se agrega un sprite y qué puede hacer la placa de video: "Cómo llega un 
 4. Elegido (borde amarillo), cría, viejo, dormido y muerto, si es un ser vivo.
 
 - **Lombriz (v478, `render/insects.js`):** un hilo curvo rosado que se estira y se encoge, con un anillo claro si es adulta y la cola metida en su agujero. Al lado quedan montoncitos de tierra.
+
+## La nave nodriza (v593)
+
+La madre mide 180x92 puntos de arte (11 casillas) y cada platillo 48x32. Metal azulado `#8d97b4`, panza `#4b5476`, cúpula `#5fc4c4`, y una franja con el color de cada piloto. La luz es un cono claro verdoso con anillos que suben, o bajan cuando deja a alguien.

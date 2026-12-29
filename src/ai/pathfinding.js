@@ -11,6 +11,7 @@ const rise = (H, i, k) => {
 };
 const corner = (grid, x, y, gates) => grid.passable(x, y, gates) || (grid.inside?.(x, y) && !!grid.height?.cliff[y * grid.w + x]);   // junto a un paredón ya se miró punto por punto
 const open = new MinHeap();
+let shut = null, done = null;                                                          // con qué costo ya se miró cada casilla: si sale otra vez de la cola sin haber mejorado, se saltea
 let g = null, came = null, stamp = null, gen = 0;
 // Lo que cuesta cada casilla, guardado mientras dura una búsqueda (cada una se pregunta desde sus ocho vecinas y otra vez por cada esquina).
 let price = null, bulk = null, asked = null;                             // price: el terreno; bulk: el objeto que tiene encima; asked: de qué búsqueda son
@@ -30,7 +31,7 @@ function heatMap(grid) {
 // gates: puede cruzar puertas. adjacent: basta con llegar al lado del destino (para alcanzar a otro animal).
 export function findPath(grid, fx, fy, tx, ty, { adjacent = false, maxNodes = 3000, gates = true } = {}) {
   const W = grid.w, N = grid.w * grid.h;
-  if (!g || g.length !== N) { g = new Float32Array(N); came = new Int32Array(N); stamp = new Uint32Array(N); price = new Float64Array(N); bulk = new Float64Array(N); asked = new Uint32Array(N); gen = 0; }
+  if (!g || g.length !== N) { g = new Float32Array(N); done = new Float32Array(N); shut = new Uint32Array(N); came = new Int32Array(N); stamp = new Uint32Array(N); price = new Float64Array(N); bulk = new Float64Array(N); asked = new Uint32Array(N); gen = 0; }
   gen++;
   const idx = (x, y) => y * W + x;
   const h = (x, y) => { const dx = Math.abs(x - tx), dy = Math.abs(y - ty); return dx + dy - 0.586 * Math.min(dx, dy); };
@@ -49,8 +50,10 @@ export function findPath(grid, fx, fy, tx, ty, { adjacent = false, maxNodes = 30
     asked[n] = gen; const c = price[n] = grid.cost(n % W, (n / W) | 0, gates);
     bulk[n] = solid && c !== Infinity && n !== goal ? solid(n) : 0; return c;
   };
-  while (open.size && seen++ < maxNodes) {
+  while (open.size && seen < maxNodes) {
     const cur = open.pop(), cx = cur % W, cy = (cur / W) | 0;
+    if (shut[cur] === gen && done[cur] <= g[cur]) continue;
+    shut[cur] = gen; done[cur] = g[cur]; seen++;
     if (reached(cx, cy)) return rebuild(cur, s, W);
     const gc = g[cur], hill = near?.[cur];
     for (let k = 0; k < 8; k++) {

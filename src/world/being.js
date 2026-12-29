@@ -60,7 +60,7 @@ class Brain {
   left; survAt; flinch; struck; ranFrom; tradeAt; mad; ease; bless; luck; sway; whisp; loss; doubt; fur; dare; grief; mate; over; wt; watch; risen;
   reborn; washed; whims; peri; ufo;
   zv; zimm; sawZ;
-  expel; repel; noCarc; gored; toLay; fruitless; bother; ice;
+  expel; repel; noCarc; gored; toLay; fruitless; bother; ice; noWay; confused;
 }
 class Mover {
   path; run; lx; ly; vx; vy; from; hd; tile; sol; stroke; swim; sneak; freeTill; dropped; aloft; washed; fire; out; gates;
