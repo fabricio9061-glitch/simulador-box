@@ -13,7 +13,7 @@ import { mindOf } from '../ai/mind.js';
 import { armedOf } from './armed.js';
 import { hoesIn } from './hoe.js';
 import { hash } from '../core/rng.js';
-import { nag, nagOf, inTheWay, lastOnes, placeText } from './in-the-way.js?v=589';
+import { nag, nagOf, inTheWay, lastOnes, placeText } from './in-the-way.js?v=590';
 
 const FADE = 5 * TPD, EYES = 7, NEAR_FIELD = 18;
 // Desde cuándo molesta. Los que comen del campo: un quinto de casilla (dos o tres visitas de las largas en pocos días). El zorro
@@ -50,7 +50,9 @@ export function troubleSystem(w, grid, v, tick) {
   const real = w.real ?? w, vid = v.id ?? 0, W = grid.w;
   if (grid.filled?.length) grid.filled = grid.filled.filter(f => tick - f.at < FILLED_DAYS * TPD && !(grid.farm[f.y * W + f.x] > 1));   // si ya araron encima, no queda marca
   const P = v.holeParty;
-  if (P && (P.done || tick - P.at > 1800 || !holeById(grid, P) || !P.members.some(e => real.has(e, 'Health')))) { v.holeParty = null; v.holeAt = Math.max(v.holeAt ?? 0, tick + 300); }
+  // El que iba solo lo dejó por otra cosa (comer, la lluvia): que pueda ir otro. Antes nadie más podía por medio día.
+  const left = P && !P.done && P.k !== 'bear' && P.k !== 'fox' && tick - P.at > 60 && !P.members.some(e => real.get(e, 'Brain')?.job?.type === 'FillDen');
+  if (P && (P.done || left || tick - P.at > 1800 || !holeById(grid, P) || !P.members.some(e => real.has(e, 'Health')))) { v.holeParty = null; v.holeAt = Math.max(v.holeAt ?? 0, tick + ((P.done && P.crop) || left ? 40 : 300)); }
   const eyes = [];
   for (const e of w.query('Person', 'Position', 'Health', 'Brain')) { const b = w.get(e, 'Brain'); if (!b.asleep && !b.inside) eyes.push(w.get(e, 'Position')); }
   v.holes = [];
@@ -76,7 +78,8 @@ export function troubleSystem(w, grid, v, tick) {
     if (q && !real.get(o.owner, 'Brain')?.asleep && Math.hypot(q.x - v.center[0], q.y - v.center[1]) < 9 && sees({ x: q.x - 0.5, y: q.y - 0.5 }, 9)) addHarm(o, 0.12, tick);
     add('bear', o);
   }
-  v.holes.sort((a, b) => b.much - a.much);
+  const crop = h => +(h.k !== 'bear' && h.k !== 'fox' && holeById(grid, h)?.nag?.way === 'field' && nagOf(holeById(grid, h)) >= 1);
+  v.holes.sort((a, b) => crop(b) - crop(a) || b.much - a.much);           // primero las que están en el campo
 }
 function nearHens(w, p) {
   for (const e of w.query('Livestock', 'Position', 'Species')) { const q = w.get(e, 'Position'); if (w.get(e, 'Species').id === 'chicken' && Math.hypot(q.x - p.x, q.y - p.y) < 5) return true; }
@@ -91,7 +94,7 @@ export function viewOf(ctx, e, h, o, tick) {
   if (was && was.k === h.k && was.id === h.id && tick < was.until) return was;
   const kits = o.heardKits != null && tick - o.heardKits < 1.5 * TPD, low = v?.lowFood ?? 0, harm = weightOf(o, h.k, tick), way = wayWhy(o, h.k, tick), last = h.k !== 'bear' && lastOnes(grid, o.sp);
   const anger = 0.15 + Math.min(1, harm / 4) * 0.45 + low * 0.12 + (b.task === 'farmer' && (h.k === 'rabbit' || h.k === 'mouse' || way === 'field') ? 0.1 : 0) + (h.k === 'fox' ? 0.05 : h.k === 'bear' ? 0.3 : 0);
-  const pity = pityOf(w, e) * 0.75 + (kits ? 0.12 + 0.3 * pityOf(w, e) : 0) + (last ? 0.25 : 0);
+  const pity = pityOf(w, e) * (way === 'field' ? 0.4 : 0.75) + (kits ? (way === 'field' ? 0.04 + 0.12 * pityOf(w, e) : 0.12 + 0.3 * pityOf(w, e)) : 0) + (last ? 0.25 : 0);
   const store = v?.storage != null ? w.get(v.storage, 'Inventory') : null, arms = armedOf(w, e) >= 1 || countOf(store, 'spear') > 0;
   const nerve = m.bold + (arms ? 0.2 : 0) - (h.k === 'bear' ? 0.45 : h.k === 'fox' ? 0.25 : 0);
   const why = nerve < 0 ? 'miedo' : pity > anger ? (kits ? 'crías' : last ? 'últimas' : 'pena') : way ? 'estorbo' : low && h.k === 'rabbit' ? 'hambre' : 'bronca';
@@ -106,14 +109,16 @@ export function fillScore(ctx, e, o) {
   if (o.FleeFire > 0 || o.Hide > 0 || o.Rescue > 0 || v.evac) return 0;
   const scared = b.fight?.quit && tick - b.fight.at < 1500, fine = hp.hp > hp.max * 0.5 && !scared;
   if (P && !P.done && P.members.includes(e)) return !fine ? 0 : P.k !== 'bear' ? (o.Flee > 0 && P.k !== 'fox' ? 0 : P.k === 'fox' ? 2.3 : 0.8) : P.go ? 2.3 : n.hunger > 0.3 && (n.thirst ?? 1) > 0.3 ? 1.3 : 0.8;
-  if (!fine || o.Flee > 0 || o.Defend > 0 || n.hunger < 0.4 || (n.thirst ?? 1) < 0.35 || n.energy < 0.3 || clock.hour < 6.5 || clock.hour > 15) return 0;
+  if (!fine || o.Flee > 0 || o.Defend > 0 || n.hunger < 0.4 || (n.thirst ?? 1) < 0.35 || n.energy < 0.3 || clock.hour < 6.5 || clock.hour > 18) return 0;
+  const late = clock.hour > 15;                                           // a la tarde, solo las que están en el campo: se tapan rápido y al lado de casa
   if (P) {                                                                // ya hay quien junta gente para el oso o el zorro: ¿se suma?
     const d = holeById(grid, P);
-    return d && !P.go && !P.done && P.members.length < P.need + 1 && !w.has(e, 'Pregnancy') && viewOf(ctx, e, P, d, tick).go ? CALL[P.k] : 0;
+    return d && !late && !P.go && !P.done && P.members.length < P.need + 1 && !w.has(e, 'Pregnancy') && viewOf(ctx, e, P, d, tick).go ? CALL[P.k] : 0;
   }
   if (tick < (v.holeAt ?? 0)) return 0;
-  const spared = h => v.lowFood === 2 && !(CROP_THIEF.has(h.k) && h.harm >= 1);   // sin comida en el almacén, las madrigueras pueden esperar; menos la de los que se les comen el campo: por eso no hay comida
-  for (const h of v.holes) { if (spared(h)) continue; const d = holeById(grid, h); if (d && !(w.has(e, 'Pregnancy') && h.k === 'bear') && viewOf(ctx, e, h, d, tick).go) return CALL[h.k] * (wayWhy(d, h.k, tick) ? Math.min(0.8, 0.55 + nagOf(d) * 0.1) : 1) + Math.min(0.1, h.harm / ENOUGH[h.k] * 0.02); }   // por estorbo no deja lo que estaba haciendo; cuanto más tiempo lleva ahí, más ganas
+  const inCrop = h => holeById(grid, h)?.nag?.way === 'field' && nagOf(holeById(grid, h)) >= 1 && h.k !== 'bear' && h.k !== 'fox';
+  const spared = h => (late && !inCrop(h)) || v.lowFood === 2 && !inCrop(h) && !(CROP_THIEF.has(h.k) && h.harm >= 1);   // sin comida en el almacén, las madrigueras pueden esperar; menos la de los que se les comen el campo: por eso no hay comida
+  for (const h of v.holes) { if (spared(h)) continue; const d = holeById(grid, h); if (d && !(w.has(e, 'Pregnancy') && h.k === 'bear') && viewOf(ctx, e, h, d, tick).go) return CALL[h.k] * (inCrop(h) ? (v.lowFood === 2 ? 0.9 : 1.1) : wayWhy(d, h.k, tick) ? Math.min(0.8, 0.55 + nagOf(d) * 0.1) : 1) + Math.min(0.1, h.harm / ENOUGH[h.k] * 0.02); }   // por estorbo no deja lo que estaba haciendo; cuanto más tiempo lleva ahí, más ganas
   return 0;
 }
 export function newParty(ctx, e) {
