@@ -8,6 +8,7 @@ const STORM = hx('3a4258 4c5670 66728a 8792a4 aeb6c0 d2d6d6'), DUST = hx('5e4c48
 
 const RED = hx('6a2434 93303a b8443c d6644a ec9268 f8bf94'), PAPER = hx('8a6446 b58e60 dcbd88 f4e2b4'), STEEL = hx('272c40 384056 4e5870 6c778e 929db0 c2cad4'), BAND = hx('8a4a26 b8702c dc9a38 f2c456 fbe28c fff3c0');
 const MAGMA = hx('6e1c18 a42a16 d84a18 f47c24 ffb444 ffe48a fff8dc'), AQUA = hx('1f4a7a 2f6ea4 4a96c8 78bfe0 b4e0f0 f0fbff'), DIRT = hx('241a20 3e2a28 6e4e38 a68258 d0b080');
+const TEAL = hx('1f4a5c 2f7480 4aa3a6 7accc4 b4ece0 f2fffa'), BEAM = hx('6fb4b0 92d0c6 b4e6d8 d4f6e8 f2fff6');
 const PARCHED = hx('8a6a42 a88450 c4a262 d8ba78 e8d092 f4e4b0');
 const FIRE = hx('5e2a3a 963c36 cc5c32 ee8e3a fac65a fff0b0'), ROCK = hx('2e2630 4a3a3e 6a5450 8e7466 b49a84'), SICK = hx('5c5a4c 78745e 8d8672 a8a45a c0c45c');
 
@@ -95,6 +96,14 @@ export const GOD_ART = {
     for (let k = 0; k < 3; k++) { const [a, b] = pts[k], [c, d] = pts[k + 1]; limb(p, BOLT, a, b, c, d, 2.6 - k * 0.5, 2.1 - k * 0.6, 1.6); }
     limb(p, BOLT, 22, 19.5, 28, 26, 1.1, 0.5, 1); for (const [x, y] of [[12, 30], [24, 31], [14, 27], [22, 28]]) p.dot(x, y, BOLT, 2);
     cloud(p, 8, STORM);
+  },
+  ship(p, { clod }) {                                                      // la nave, su luz y una oveja que sube
+    clod(p, undefined, { cy: 34, ry: 4, deep: 2 });
+    p.each((x, y) => { const k = (y - 14) / 20, w = 4.5 + k * 6; return k > 0 && k < 1 && Math.abs(x + 0.5 - 20) < w ? [BEAM, 3.4 - k * 2 + ((y >> 1) % 3 === 0 ? 1 : 0)] : null; });
+    sheep(p, 19.5, 25);
+    const disc = (cx, cy, rx, ry, pal, t) => p.each((x, y) => { const u = (x + 0.5 - cx) / rx, v = (y + 0.5 - cy) / ry, d = Math.hypot(u, v); return d < 1 ? [pal, t - u * 1.4 - v * 1.2 - (d > 0.86 && v > 0 ? 0.8 : 0)] : null; });
+    disc(20, 13.4, 16, 4.6, STEEL, 1.2); disc(20, 11.4, 17, 4.8, STEEL, 3.4); disc(20, 10, 9, 2.6, BAND, 3); disc(20, 6.6, 6.6, 5, TEAL, 3);
+    for (const x of [7, 13, 20, 27, 33]) { const y = Math.round(13.6 + 2 * (1 - ((x - 20) / 15) ** 2)); p.dot(x, y, LIGHT, 4); p.dot(x - 1, y, LIGHT, 3); }
   },
   tornado(p, { clod }) {
     clod(p, undefined, { cy: 33, ry: 4.6, deep: 3 });

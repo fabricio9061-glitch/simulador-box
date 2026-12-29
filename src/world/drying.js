@@ -47,7 +47,7 @@ export function dryingSystem(w, grid, v, tick, night) {
 export function dryScore(ctx, e, { job, store, inv }) {
   const { w, grid, village: v } = ctx, b = w.get(e, 'Brain');
   if (job === 'Dry') return 0.5;
-  const r = rackOf(w, v); if (r == null || !store || !inv || (b.cooldown?.Dry ?? 0) > ctx.tick) return 0;
+  const r = rackOf(w, v); if (r == null || !store || !inv || (b.cooldown?.noDry ?? 0) > ctx.tick) return 0;
   const st = w.get(r, 'Structure'), ready = readyOn(st), free = RACK_ROOM - hungOn(st).length, room = (inv.cap ?? 8) - total(inv), extra = spare(store, ctx.villagers ?? 4);
   const take = ready >= MANY || (ready && ready === hungOn(st).length), hang = grid.weather !== 'rain' && free >= 3 && extra >= 3;
   if (room < 3 || (!take && !hang)) return 0;
@@ -73,7 +73,7 @@ export const DRY_JOBS = {
         job.phase = 'fetch'; job.want = Math.min(free, extra, (inv.cap ?? 8) - total(inv), 6); job.st = sid;
         job.label = 'Buscando pescado y carne para secar'; job.ok = job.want > 0 && walk(ctx, e, ...spotOf(w, sid));
       } else { job.phase = 'go'; job.label = 'Yendo a descolgar lo que ya se secó'; job.ok = walk(ctx, e, ...spotOf(w, r)); }
-      if (!job.ok) (w.get(e, 'Brain').cooldown ??= {}).Dry = ctx.tick + 900;
+      if (!job.ok) (w.get(e, 'Brain').cooldown ??= {}).noDry = ctx.tick + 900;   // no «Dry»: ai.js lo pisa con 60
     },
     step(ctx, e, job) {
       const { w, grid, tick, village: v } = ctx;
