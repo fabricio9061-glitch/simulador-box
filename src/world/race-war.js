@@ -11,17 +11,17 @@ import { burst } from '../core/fx.js';
 import { mindOf } from '../ai/mind.js';
 import { lifeStage } from '../entities/spawn.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalsOf, isCapital, tieRealms } from './realm.js?v=646';
+import { capitalsOf, isCapital, tieRealms } from './realm.js?v=647';
 import { relation, setState } from './diplomacy.js';
-import { invaders } from './invaders.js?v=646';
+import { invaders } from './invaders.js?v=647';
 import { yielded } from './military.js';
 import { nameOf } from './family.js';
 import { opinion } from './social.js';
 import { fireOf } from './human-needs.js';
-import { temperOf } from './society.js?v=646';
+import { temperOf } from './society.js?v=647';
 import { foodOf } from './market.js';
-import { folk, settled, viewOf, waysTo } from './trade.js?v=646';
-import { adultsOf, mightOf, mixed, regard, rulerOf, rulerText } from './peoples.js?v=646';
+import { folk, settled, viewOf, waysTo } from './trade.js?v=647';
+import { adultsOf, mightOf, mixed, regard, rulerOf, rulerText } from './peoples.js?v=647';
 
 const id = v => v.id ?? 0, name = v => factionOf(v).name, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), cap = s => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const MORNING = TPD * 0.42, FAR = 150, SEEN = 95;                          // a qué hora lo piensa (poco después de las 10); hasta cuántas casillas marchan; desde dónde se ve el humo
