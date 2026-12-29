@@ -199,7 +199,7 @@ function moving(w, grid, v, tick) {
   const left = mineOf(w, v).filter(e => { const s = w.get(e, 'Structure'); return s.kind !== 'work' && s.camp !== M.since; });
   if (left.length && !late) return;
   if (left.length) for (const e of left) { const s = w.get(e, 'Structure'), p = w.get(e, 'Position'); if (!s.loose) { s.camp = M.since; continue; } if (isWide(s)) { s.camp = M.since; s.drag = null; continue; } if (s.totem || M.planted) { const at = campSpot(grid, Math.floor(p.x), Math.floor(p.y)) ?? [Math.floor(p.x), Math.floor(p.y)]; plant(w, grid, v, e, at[0], at[1], tick); } }
-  v.move = null; v.moves = (v.moves ?? 0) + 1; say(v, tick, late ? 'Dejaron de andar y armaron el campamento donde estaban' : 'Llegaron todos: el campamento ya está armado en el lugar nuevo', true);
+  v.move = null; v.resettled = true; v.moves = (v.moves ?? 0) + 1; say(v, tick, late ? 'Dejaron de andar y armaron el campamento donde estaban' : 'Llegaron todos: el campamento ya está armado en el lugar nuevo', true);
 }
 
 // ---- fieras cerca: el que quiere un trofeo ----
@@ -218,7 +218,7 @@ function beasts(w, v, tick, people) {
 
 // ---- cada campamento ----
 // Lo grande que quedó cargado porque no había dónde ponerlo: apenas hay lugar cerca, lo arman ahí.
-function settleWide(w, grid, v, tick) { for (const e of mineOf(w, v)) { const s = w.get(e, 'Structure'); if (!s.loose || !isWide(s)) continue; const at = clearing(w, grid, v, 6, false, WIDE); if (at) plant(w, grid, v, e, at[0], at[1], tick); } }
+function settleWide(w, grid, v, tick) { for (const e of mineOf(w, v)) { const s = w.get(e, 'Structure'); if (!s.loose || !isWide(s)) continue; const at = clearing(w, grid, v, 6, false, WIDE); if (at) { plant(w, grid, v, e, at[0], at[1], tick); v.resettled = true; } } }
 // La carne colgada se ahúma sola mientras haya humo: medio día cada tanda.
 const SMOKE_DAYS = 0.4;
 export const SMOKE_ROOM = 8;

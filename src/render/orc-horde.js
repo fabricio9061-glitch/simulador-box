@@ -83,6 +83,24 @@ export function hordeArt(lvl, g, warm) {
   }
   return A.done(0);
 }
+// El gran toldo de viaje, plegado arriba de su carro: los cueros atados, las costillas asomando atrás y, si ya era la ciudad, las torres acostadas, los tambores
+// y su bandera. El que tira va a la derecha, adonde apuntan las varas. El origen está en (LX, LY).
+export const LX = 82, LY = 76;
+export function hordeLoad(lvl) {
+  const A = new Art(124, 104), y = 58, top = lvl > 2 ? 34 : 29;
+  for (const s of [0, 5]) pole(A, 84, y + 4 - s, 112, 51 - s * 0.4, 3);
+  for (const x of [20, 46, 72]) wheel(A, x + 5, 69, 9);                     // las ruedas del otro lado
+  if (lvl > 2) flag(A, 13, y, 44, -1);
+  for (const [x, h] of [[22, 20], [27, 27], [32, 32]]) rib(A, x, y - 4, h, -13, 1, 4);
+  hides(A, 47, y, top, v => 9 + 23 * Math.sqrt(v), 23, 0, 3.7);
+  for (const k of [-17, 0, 17]) for (let j = 0; j < top; j++) A.box(Math.round(47 + k * (0.45 + 0.55 * Math.sqrt(j / top))), y - top + j, 2, 1, M.rope, 4 - k * 0.03);
+  for (let j = 0; j < 4; j++) { const r = 9 + 23 * Math.sqrt(0.4 + j / top); for (let x = -Math.round(r); x <= r; x++) if (j === 0 || j === 3 || ((x + 200) >> 2) % 2) A.put(47 + x, y - Math.round(top * 0.6) + j, RED, 3.7 - x / r * 0.8); }
+  if (lvl > 2) for (const k of [0, 1]) { pole(A, 12, y - 6 - k * 6, 82, y - 9 - k * 6, 3); for (let x = 18; x < 78; x += 12) A.line(x, y - 6 - k * 6, x + 6, y - 12, M.rope, 3.4); }
+  deck(A, 8, 90, y, 6); for (const x of [14, 40, 66]) wheel(A, x + 5, 75, 11);
+  if (lvl > 2) { for (let j = 0; j < 15; j++) for (let k = -8; k <= 8; k++) A.put(80 + k, y - 15 + j, M.log, 3.6 - k * 0.12 - (j > 12 ? 1 : 0)); A.box(72, y - 5, 17, 2, RED, 3.4); for (let k = -8; k <= 8; k++) for (let j = -3; j <= 3; j++) if (Math.hypot(k / 8.5, j / 3.4) < 1) A.roof(80 + k, y - 16 + j, PALE, Math.hypot(k / 8.5, j / 3.4) > 0.8 ? 2 : 4.6 - k * 0.05); }
+  skull(A, 91, y - 1, 'moose');
+  return A.done(0);
+}
 // El ahumadero: tres varas, un faldón de cuero que guarda el humo y las tiras de carne colgadas arriba.
 export function smokerArt(done, hung, ready, lit) {
   const A = new Art(176, 128), X = 87, foot = 98, h = 54;

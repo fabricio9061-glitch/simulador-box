@@ -3,7 +3,7 @@
 // hacer se ven primero las varas y después los cueros; mudándose, todo va doblado sobre dos varas que se arrastran.
 import { Art, M, dye, framed, nz } from './build-kit.js?v=633';
 import { costOf } from '../world/orc-folk.js?v=633';
-import { BONE, GX, GY, HIDE, PALE, RED, hordeArt, pole, skull, smokerArt, wheel } from './orc-horde.js?v=633';
+import { BONE, GX, GY, HIDE, LX, LY, PALE, RED, hordeArt, hordeLoad, pole, skull, smokerArt, wheel } from './orc-horde.js?v=633';
 
 const PI = Math.PI, W = 176, H = 128, CX = 87, CY = 88, RAW = dye('#b04a40'), DONE = dye('#8a4e2e'), SKIN = dye('#d8b88a');
 const cache = new Map(), keep = (k, mk) => { let c = cache.get(k); if (!c) { if (cache.size > 160) cache.clear(); cache.set(k, c = mk()); } return c; };
@@ -106,8 +106,8 @@ const WIDE = { tent: 38, pit: 26, totem: 16, ring: 0, smoker: 24, horde: 62 };
 export function drawOrc(ctx, x, y, t, st, inv, sel, timeMs, hand, p) {
   const S = t / 32, k = kindOf(st), y0 = y + 0.35 * t;
   if (st.loose) {                                                          // mira hacia el que lo arrastra
-    const f = framed(keep('l' + k + (st.cart ? 'c' : ''), () => loadArt(k, st.cart)), sel), left = hand ? hand.x < p.x : false; ctx.save(); ctx.translate(x, y0); if (left) ctx.scale(-1, 1); ctx.fillStyle = 'rgba(40,46,92,0.22)'; ctx.beginPath(); ctx.ellipse(-6 * S, 1 * S, 26 * S, 7 * S, 0, 0, PI * 2); ctx.fill();
-    ctx.drawImage(f, -36 * S, -36 * S, f.width * S, f.height * S); ctx.restore(); return;
+    const big = k === 'horde' && st.horde > 1, f = framed(big ? keep('L' + st.horde, () => hordeLoad(st.horde)) : keep('l' + k + (st.cart ? 'c' : ''), () => loadArt(k, st.cart)), sel), left = hand ? hand.x < p.x : false; ctx.save(); ctx.translate(x, y0); if (left) ctx.scale(-1, 1); ctx.fillStyle = 'rgba(40,46,92,0.22)'; ctx.beginPath(); ctx.ellipse((big ? -30 : -6) * S, (big ? 6 : 1) * S, (big ? 50 : 26) * S, 7 * S, 0, 0, PI * 2); ctx.fill();
+    ctx.drawImage(f, -(big ? LX + 1 : 36) * S, -(big ? LY + 1 : 36) * S, f.width * S, f.height * S); ctx.restore(); return;
   }
   const f = framed(orcArt(st, inv), sel), big = k === 'horde', r = big && (st.horde > 1 || st.of === 'horde') ? (st.horde > 2 ? 112 : 84) : WIDE[k], ax = big ? GX : CX, ay = big ? GY : CY;
   if (r) { ctx.fillStyle = 'rgba(40,46,92,0.24)'; ctx.beginPath(); ctx.ellipse(x + (big ? 4 : 8) * S, y0 + (big ? 11 : 9) * S, r * 1.05 * S, r * (big ? 0.13 : 0.36) * S, 0, 0, PI * 2); ctx.fill(); }
