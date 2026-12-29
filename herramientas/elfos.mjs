@@ -36,9 +36,12 @@ if (process.env.DIARIO) await pag.evaluate(() => {                            //
   const w = __sb.world, last = new Map(), D = window.DIARY = {}; A.diary = () => { for (const e of A.folk()) { const b = w.get(e, 'Brain'), j = b.job, L = last.get(e); if (L && L.j === j) { L.n += 5; L.at = b.label; continue; } if (L?.j) { const r = D[L.j.type] ??= { veces: 0, ticks: 0, fin: {} }; r.veces++; r.ticks += L.n; const k = `${L.at} > ${j?.type ?? '-'}`; r.fin[k] = (r.fin[k] ?? 0) + 1; } last.set(e, { j, n: 0, at: b.label }); } };
 });
 const parte = q => !process.env.PARTE || process.env.PARTE === q;
+const dar = of => pag.evaluate(async of => {                                 // con pocos días todavía no llegaron a tenerlo: se lo da hecho
+  if (A.built(of).length) return; const { knot } = await import(performance.getEntriesByType('resource').find(r => r.name.includes('/elf-folk.js')).name); let e; for (let k = 0; k < 60 && (e = A.built('work')[0]) == null; k++) __sb.simulate(50); const s = __sb.world.get(e, 'Structure'); Object.assign(s, { of, seed: 'walnut', g: 1, knots: 2 }); knot(__sb.world, __sb.grid, A.town(), e, A.folk()[0], __sb.clock.tick);
+}, of);
 const visto = {};
 async function mirar() {                                                    // si justo está pasando algo que cuesta ver, lo fotografía
-  const q = await pag.evaluate(() => { const w = __sb.world, o = {}; for (const e of A.folk()) { const j = w.get(e, 'Brain').job, k = !j ? null : j.type === 'GuideBranch' && j.act ? 'guiar' : j.type === 'Nurture' && j.orb ? 'agua' : j.type === 'HealBeast' && j.phase === 'heal' ? 'curar' : j.type === 'Resprout' && j.act ? 'tocon' : j.type === 'OwnTree' && j.sit ? 'arbol' : j.type === 'TreeHide' && j.up >= 22 ? 'escondido' : j.type === 'MoonDance' && j.in ? 'baile' : null; if (k) o[k] = w.get(e, 'Position'); } return o; });
+  const q = await pag.evaluate(() => { const w = __sb.world, o = {}; for (const e of A.folk()) { const j = w.get(e, 'Brain').job, k = !j ? null : j.type === 'GuideBranch' && j.act ? 'guiar' : j.type === 'Nurture' && j.orb ? 'agua' : j.type === 'HealBeast' && j.phase === 'heal' ? 'curar' : j.type === 'Resprout' && j.act ? 'tocon' : j.type === 'OwnTree' && j.sit ? 'arbol' : j.type === 'TreeHide' && j.up >= 22 ? 'escondido' : j.type === 'MoonDance' && j.in && A.folk().filter(o => w.get(o, 'Brain').job?.in).length > 2 ? 'baile' : null; if (k) o[k] = w.get(e, 'Position'); } return o; });
   for (const [k, p] of Object.entries(q)) if ((visto[k] = (visto[k] ?? 0) + 1) === 1) await foto(k, p.x, p.y, 6);
 }
 for (let f = Math.round(dias * 3600), k = 0; f > 0; f -= 150) { await sim(Math.min(150, f)); await mirar(); if (++k % 6 === 0) console.log(JSON.stringify(await estado())); }
@@ -48,13 +51,14 @@ await sim(10); const enc = await pag.evaluate(() => __sb.overlaps()); ver(!Objec
 let c = await centro();
 if (parte('noche')) {
 await pag.evaluate(() => A.until(12)); await foto('dia', c[0], c[1]);
-await pag.evaluate(() => A.until(20.5)); { const p = await pag.evaluate(() => A.built('glade')[0] ?? null); if (p != null) { const q = await lugar(p); await foto('noche', q[0], q[1], 5); } }
-console.log('de noche:', JSON.stringify((await estado()).hacen), await pag.evaluate(() => A.built('glade').map(e => __sb.world.get(e, 'Structure').song)));
+await dar('glade'); await pag.evaluate(() => A.until(20.5)); for (let k = 0; k < 30 && !visto.baile; k++) { await sim(20); await mirar(); } { const p = await pag.evaluate(() => A.built('glade')[0] ?? null); if (p != null) { const q = await lugar(p); await foto('noche', q[0], q[1], 5); } }
+console.log('de noche:', JSON.stringify((await estado()).hacen), await pag.evaluate(() => A.built('glade').map(e => __sb.world.get(e, 'Structure').song))); ver(visto.baile > 0, 'de noche bailan en el claro');
 }
 for (const id of ['deer', 'wolf']) if (parte('curar')) {
   await pag.evaluate(() => A.until(9)); const antes = (await estado()).curas;
+  await dar('herbs');
   const o = await pag.evaluate(async id => { const w = __sb.world, v = A.town(), { spawnAnimal } = await import(location.origin + '/src/entities/spawn.js'), at = A.folk().map(e => w.get(e, 'Position'))[0], h = A.built('herbs')[0]; if (h != null) w.get(h, 'Structure').n = Math.max(4, w.get(h, 'Structure').n); const e = spawnAnimal(w, Object.assign(() => Math.random(), { gauss: () => 0 }), id, Math.floor(at.x) + 5, Math.floor(at.y) + 2), H = w.get(e, 'Health'); H.hp = H.max * 0.4; w.get(e, 'Needs').hunger = 1; return e; }, id);
-  for (let k = 0; k < 40 && (await estado()).curas === antes; k++) { await sim(40); await mirar(); }
+  for (let k = 0; k < 40 && (await estado()).curas === antes; k++) { await sim(40); await mirar(); if (process.env.DIARIO) console.log(await pag.evaluate(o => { const w = __sb.world, q = w.get(o, 'Position'), h = w.get(o, 'Health'); return JSON.stringify([A.town().hurt === o, h && +(h.hp / h.max).toFixed(2), q && [q.x | 0, q.y | 0], w.get(o, 'Brain')?.label, A.folk().map(e => w.get(e, 'Brain').label)]); }, o)); }
   const r = await pag.evaluate(o => { const w = __sb.world; return w.has(o, 'Health') ? { vida: +(w.get(o, 'Health').hp / w.get(o, 'Health').max).toFixed(2), debe: w.get(o, 'Brain').owes } : null; }, o); console.log(id, JSON.stringify(r)); ver((await estado()).curas > antes, `curan a un ${id} lastimado`); delete visto.curar;
 }
 if (parte('lobo')) {

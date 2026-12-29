@@ -61,8 +61,8 @@ export function elfScores(ctx, e, S) {
 // Conocen el monte: un lobo que duerme, que come o que pasa de largo no los asusta. Se suben cuando viene por alguien, cuando tiene hambre y está cerca, o si lo tienen encima.
 const AFTER = new Set(['Hunt', 'Charge', 'Raid', 'Defend', 'Threaten', 'Frenzy']);
 function hunting(w, e, o, d) {
-  const B = o != null && w.has(o, 'Brain') ? w.get(o, 'Brain') : null; if (!B) return d < 4; if (B.asleep || B.owes?.includes(e)) return false; const j = B.job, prey = j?.target ?? j?.prey;
-  return (AFTER.has(j?.type) && (prey === e || (prey != null && w.has(prey, 'Person'))) && d < 9) || ((w.get(o, 'Needs')?.hunger ?? 1) < 0.45 && d < 5) || d < 2.2;
+  const B = o != null && w.has(o, 'Brain') ? w.get(o, 'Brain') : null; if (!B) return d < 4; const j = B.job, prey = j?.target ?? j?.prey, mine = w.get(e, 'Brain').job, busy = mine?.type === 'HealBeast'; if (B.asleep || B.owes?.includes(e) || (busy && mine.on === o)) return false;
+  return (AFTER.has(j?.type) && (prey === e || (prey != null && w.has(prey, 'Person'))) && d < 9) || (!busy && (((w.get(o, 'Needs')?.hunger ?? 1) < 0.3 && d < 4) || d < 1.8));
 }
 function treeBy(ctx, e) {
   const { w, grid } = ctx, p = w.get(e, 'Position'), X = Math.floor(p.x), Y = Math.floor(p.y); let best = -1, bd = 5.5;
@@ -171,10 +171,10 @@ export const ELF_JOBS = {
     step(ctx, e, job) {
       const { w, grid, tick, rng } = ctx, p = w.get(e, 'Position'), b = w.get(e, 'Brain'), i = job.tree; if (!job.ok || !strong(grid, i)) return 'FAIL'; if (!job.up && !arrived(ctx, e)) return ++job.t > 300 ? 'FAIL' : 'RUNNING';
       if (job.up < 22) { job.from ??= { x: p.x, y: p.y }; const u = ++job.up / 22, [bx, by, bz] = boaBough(grid, i); job.pz = Math.max(0.01, u * bz); p.x = job.from.x + (bx - job.from.x) * u; p.y = job.from.y + (by - job.from.y) * u; w.get(e, 'Mover').run = false; p.dir = 'up'; job.label = 'Trepando al árbol'; if (job.up === 22) burst(p.x, p.y - job.pz, 'leaf', rng); return 'RUNNING'; }
-      b.inside = true; p.dir = 'down'; job.label = 'Escondido entre las hojas'; if (tick % 10 === 0) { const t = threatNear(w, e), q = t && w.get(t.e ?? t, 'Position'); job.safe = q && hunting(w, e, t.e ?? t, gap(q, p) * 0.75) ? 0 : job.safe + 10; } return job.safe > 60 || ++job.t > 900 ? 'DONE' : 'RUNNING';
+      b.inside = true; p.dir = 'down'; job.label = 'Escondido entre las hojas'; if (tick % 10 === 0) { const t = threatNear(w, e), q = t && w.get(t.e ?? t, 'Position'); job.safe = q && hunting(w, e, t.e ?? t, gap(q, p) * 0.75) ? 0 : job.safe + 10; } return job.safe > 60 || ++job.t > 500 ? 'DONE' : 'RUNNING';
     },
     end(ctx, e, job) {
-      const { w, grid } = ctx, b = w.get(e, 'Brain'), p = w.get(e, 'Position'); w.get(e, 'Mover').run = false; b.inside = false; if (job.pz) { const x = job.tree % grid.w, y = ((job.tree / grid.w) | 0) + 1; p.x = x + 0.5; p.y = grid.passable(x, y) ? y + 0.4 : job.from.y; job.pz = 0; } job.up = 0;
+      const { w, grid } = ctx, b = w.get(e, 'Brain'), p = w.get(e, 'Position'); w.get(e, 'Mover').run = false; b.inside = false; if (job.pz) { const x = job.tree % grid.w, y = ((job.tree / grid.w) | 0) + 1; p.x = x + 0.5; p.y = grid.passable(x, y) ? y + 0.4 : job.from.y; job.pz = 0; } job.up = 0; rest(ctx, e, 'TreeHide', 260);
     },
   },
 

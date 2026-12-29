@@ -110,7 +110,7 @@ function mournCuts(w, grid, v, tick, people) {
   if (!n) return; v.felled = (v.felled ?? 0) + n; for (const e of people) if (!w.get(e, 'Brain').asleep) feel(w, e, 'tristeza', 'cerca de su casa cayó un árbol', tick, 300);
   if (v.cutDay !== Math.floor(tick / TPD)) { v.cutDay = Math.floor(tick / TPD); say(v, tick, n === 1 ? 'Cerca del árbol madre cayó un árbol' : `Cerca del árbol madre cayeron ${n} árboles`); deed(v, tick, 'cut', null, n); }
 }
-export const treeLives = (grid, i, tick) => !!grid.tree[i] || (grid.treeCutUntil[i] > tick && grid.treeCutUntil[i] - tick <= SAPLING_TICKS + 5);   // de pie o todavía brote
+export const treeLives = (grid, i, tick) => !!grid.tree[i] || (grid.treeCutUntil[i] > 0 && grid.treeCutUntil[i] - tick <= SAPLING_TICKS + 5);   // de pie o todavía brote (entre que cumple y que se para pasa un rato: ahí tampoco está perdido)
 function ownTrees(w, grid, v, tick, people) {
   for (const e of people) {
     const b = w.get(e, 'Brain'); if (b.myTree == null || treeLives(grid, b.myTree, tick)) continue;
