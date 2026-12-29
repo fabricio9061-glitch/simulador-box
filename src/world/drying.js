@@ -63,9 +63,10 @@ export function dryScore(ctx, e) {
   return (Math.max(take ? 0.62 + Math.min(0.15, ready * 0.03) + (rain ? 0.14 : 0) + (v.lowFood ? 0.12 : 0) : 0, hang ? 0.55 + Math.min(0.3, some * 0.03) : 0) + own) * (w.has(e, 'Grief') ? 0.6 : 1);
 }
 
-function walk(ctx, e, x, y) {
+function walk(ctx, e, x, y, front = false) {
   const [a, b] = tileOf(ctx.w.get(e, 'Position'));
   const path = findPath(ctx.grid, a, b, x, y + 1, { maxNodes: 5000 }) ?? findPath(ctx.grid, a, b, x, y, { adjacent: true, maxNodes: 5000 });
+  if (path && front && path.length && path.at(-1)[1] === y + 1 && path.at(-1)[0] === x) path.spot = [x + 0.5, y + 1.06];   // al pie de las varas, no un paso más atrás
   if (path) ctx.w.get(e, 'Mover').path = path; return !!path;
 }
 const spotOf = (w, x) => tileOf(w.get(x, 'Position'));
@@ -77,11 +78,11 @@ export const DRY_JOBS = {
       const st = w.get(r, 'Structure'), store = w.get(sid, 'Inventory'), inv = w.get(e, 'Inventory');
       job.rack = r; job.item = 'dfish';
       const some = ctx.grid.weather === 'rain' ? 0 : hangable(st, store, inv, ctx.villagers ?? 4), has = fresh(inv);
-      if (some >= 3 && has >= 3) { job.phase = 'go'; job.label = 'Llevando pescado y carne al secadero'; job.ok = walk(ctx, e, ...spotOf(w, r)); }   // ya lo trae encima
+      if (some >= 3 && has >= 3) { job.phase = 'go'; job.label = 'Llevando pescado y carne al secadero'; job.ok = walk(ctx, e, ...spotOf(w, r), true); }   // ya lo trae encima
       else if (some >= 3) {
         job.phase = 'fetch'; job.want = Math.min(some - has, (inv.cap ?? 8) - total(inv), 6); job.st = sid;
         job.label = 'Buscando pescado y carne para secar'; job.ok = job.want > 0 && walk(ctx, e, ...spotOf(w, sid));
-      } else { job.phase = 'go'; job.label = 'Yendo a descolgar lo que ya se secó'; job.ok = walk(ctx, e, ...spotOf(w, r)); }
+      } else { job.phase = 'go'; job.label = 'Yendo a descolgar lo que ya se secó'; job.ok = walk(ctx, e, ...spotOf(w, r), true); }
       if (!job.ok) (w.get(e, 'Brain').cooldown ??= {}).noDry = ctx.tick + 900;   // no «Dry»: ai.js lo pisa con 60
     },
     step(ctx, e, job) {
@@ -92,7 +93,7 @@ export const DRY_JOBS = {
       if (job.phase === 'fetch') {                                         // lo que más rápido se arruina, primero
         if (!w.has(job.st, 'Inventory')) return 'FAIL';
         let left = job.want; for (const k of FRESH) { const n = take(w.get(job.st, 'Inventory'), k, Math.min(left, countOf(w.get(job.st, 'Inventory'), k))); if (n > 0) { put(inv, k, n); left -= n; } }
-        if (left === job.want || !walk(ctx, e, rx, ry)) return 'FAIL';
+        if (left === job.want || !walk(ctx, e, rx, ry, true)) return 'FAIL';
         job.phase = 'go'; job.label = 'Llevando pescado y carne al secadero'; return 'RUNNING';
       }
       if (Math.hypot(p.x - rx - 0.5, p.y - ry - 0.5) > 2.2) return 'FAIL';

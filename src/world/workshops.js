@@ -221,8 +221,8 @@ export function workshopSystem(w, grid, village, tick) {
   const store = w.get(village.storage, 'Inventory');
   let adults = 0; for (const e of w.query('Person', 'Health')) if (lifeStage(w, e) !== 'young') adults++;
   const pending = k => grid.planList.some(i => grid.plan[i] === k && grid.planOwner[i] === (village.id ?? 0));
-  const rack = !pending(BUILD.RACK) && (village.rooted || !pending(BUILD.HUT)) && wantsRack(w, village, store, adults);
-  if (!village.rooted && !rack) return;                              // primero, casas y campo (housing.js). El secadero no espera al campo, pero tampoco le saca madera a una casa marcada
+  const rack = !pending(BUILD.RACK) && (village.rooted || village.huts.length >= 3 || !pending(BUILD.HUT)) && wantsRack(w, village, store, adults);
+  if (!village.rooted && !rack) return;                              // primero, casas y campo (housing.js). El secadero no espera al campo, pero tampoco le saca madera a las tres primeras casas
   if (!rack && !has(w, village.dock) && !pending(BUILD.DOCK) && village.huts.length >= 3) {      // muelle para pescar
     const s = dockSite(grid, village.center);
     if (s && placePlan(grid, s[0], s[1], BUILD.DOCK, village.id ?? 0)) { (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: 'El líder ordenó construir un muelle' }); return; }
@@ -238,7 +238,7 @@ export function workshopSystem(w, grid, village, tick) {
     : !has(w, village.healer) && !pending(BUILD.HEALER) && (village.huts.length >= 4 || (village.huts.length >= 2 && [...w.query('Sick')].length > 0)) ? BUILD.HEALER
     : !has(w, village.granary) && !pending(BUILD.GRANARY) && village.huts.length >= 5 && (village.spoiled ?? 0) >= 10 ? BUILD.GRANARY
     : !has(w, village.press) && !pending(BUILD.PRESS) && village.huts.length >= 3 && countOf(store, 'olive') + countOf(store, 'sunseed') >= 6 && countOf(store, 'stone') >= 6 ? BUILD.PRESS : tower ? BUILD.LOOKOUT : 0;   // granero cuando ya se perdió comida
-  if (grid.planList.some(i => WORKSHOPS[grid.plan[i]] && grid.planOwner[i] === (village.id ?? 0))) return;   // un taller a la vez (las chozas pendientes no lo frenan)
+  if (want !== BUILD.RACK && grid.planList.some(i => WORKSHOPS[grid.plan[i]] && grid.planOwner[i] === (village.id ?? 0))) return;   // un taller a la vez (las chozas pendientes no lo frenan; al secadero, que es chico, no lo frena nada: una torre sin madera lo tuvo un día y medio esperando)
   const common = want ? null : commonsWant(w, grid, village, store, adults, pending);   // plaza con fogón, colmenar y taberna
   const site = common ? common[1] : want ? hutSite(grid, village, WORKSHOPS[want].kind) : null, kind = common ? common[0] : want;
   if (!site || !placePlan(grid, site[0], site[1], kind, village.id ?? 0)) return;
