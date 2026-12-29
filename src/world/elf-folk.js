@@ -81,7 +81,7 @@ function wish(w, v, L, adults) {
   if (k('graft')) { const h = mineOf(w, v).find(o => { const s = w.get(o, 'Structure'); return s.kind === 'hut' && !s.grove && (s.level ?? 1) < 2; }); if (h != null) S.push(['home2', 0.3 + m.social * 0.6, 'home2', h]); }
   if (k('fog') && !L.some(q => q.kind === 'spring')) S.push(['spring', 0.5 + m.curious * 0.6, 'spring']);
   civicWish(w, v, m, S);
-  if (!S.length) return null; const [of, s, why, on] = S.sort((a, b) => b[1] - a[1])[0]; v.aim = { of, who: nameOf(w, e), why: WHY[why][s > 0.95 ? 1 : 0], on }; return of;
+  if (!S.length) return null; const [of, s, why, on, alt] = S.sort((a, b) => b[1] - a[1])[0]; v.aim = { of, who: nameOf(w, e), why: WHY[why][alt ?? (s > 0.95 ? 1 : 0)], on }; return of;
 }
 const begin = of => ({ of, seed: 1, g: 0, wet: 0.02, knots: 0, by: [] });
 function plan(w, grid, v, tick, people) {

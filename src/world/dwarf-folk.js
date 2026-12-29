@@ -97,7 +97,7 @@ function wish(w, v, homes, adults) {
   const h = homes.find(o => { const s = w.get(o, 'Structure'); return !s.deep && (s.level ?? 1) < 2; }); if (h != null && k('arch')) L.push(['home2', 0.3 + m.social * 0.6, 'home2', h]);
   if (f != null && (w.get(f, 'Structure').level ?? 1) < 2 && k('bellows')) L.push(['forge2', 0.35 + m.curious * 0.6, 'forge2', f]);
   civicWish(w, v, m, L);
-  if (!L.length) return null; const [of, s, why, on] = L.sort((a, b) => b[1] - a[1])[0]; v.aim = { of, who: nameOf(w, e), why: WHY[why][s > 0.95 ? 1 : 0], on }; return of;
+  if (!L.length) return null; const [of, s, why, on, alt] = L.sort((a, b) => b[1] - a[1])[0]; v.aim = { of, who: nameOf(w, e), why: WHY[why][alt ?? (s > 0.95 ? 1 : 0)], on }; return of;
 }
 function plan(w, grid, v, tick, people) {
   if (workOf(w, v) != null || !people.some(e => grown(w, e)) || tick < (v.noWork ?? 0)) return;

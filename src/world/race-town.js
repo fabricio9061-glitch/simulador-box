@@ -30,14 +30,14 @@ export const guardsOf = (w, v) => civicIn(w, v, 'guard');
 export const shopOf = (w, v) => civicIn(w, v, 'shop')[0] ?? null;
 const can = (v, of) => { const k = NEEDS[v.race]?.[of]; return !!NAMES[v.race]?.[of] && (!k || townKnows(v, k)); };
 
-// ---- qué falta ---- Suma a la lista de quien guía [qué, cuántas ganas, por qué].
+// ---- qué falta ---- Suma a la lista de quien guía [qué, cuántas ganas, por qué, sobre cuál, cuál de los dos motivos].
 export function civicWish(w, v, m, L) {
   const have = {}; for (const e of civicIn(w, v)) { const k = w.get(e, 'Structure').kind; have[k] = (have[k] ?? 0) + 1; }
-  const fear = !!v.scared, posts = 1 + (fear ? 1 : 0) + ((v.stage ?? 0) >= 2 ? 1 : 0);
-  if (!have.lookout && can(v, 'lookout')) L.push(['lookout', (fear ? 0.85 : 0.42) + m.nervous * 0.3, 'lookout']);
-  if ((have.guard ?? 0) < posts && can(v, 'guard')) L.push(['guard', (fear ? 0.88 : have.guard ? 0.25 : 0.45) + m.nervous * 0.25, 'guard']);
-  if (!have.shop && can(v, 'shop')) L.push(['shop', 0.45 + m.curious * 0.45, 'shop']);
-  if (!have.market && can(v, 'market')) L.push(['market', 0.4 + m.social * 0.5, 'market']);
+  const fear = !!v.scared, city = Math.min(3, v.stage ?? 0), posts = 1 + (fear ? 1 : 0) + (city >= 2 ? 1 : 0), more = city * 0.2, alt = x => (x > 0.55 ? 1 : 0);   // cuanto más crece el pueblo, más falta hacen: nadie termina una ciudad entera sin una torre
+  if (!have.lookout && can(v, 'lookout')) L.push(['lookout', (fear ? 0.95 : 0.5) + more + m.nervous * 0.3, 'lookout', undefined, fear ? 1 : 0]);
+  if ((have.guard ?? 0) < posts && can(v, 'guard')) L.push(['guard', (fear ? 1 : have.guard ? 0.2 : 0.5) + (have.guard ? 0 : more) + m.nervous * 0.25, 'guard', undefined, fear ? 1 : 0]);
+  if (!have.shop && can(v, 'shop')) L.push(['shop', 0.45 + more + m.curious * 0.4, 'shop', undefined, alt(m.curious)]);
+  if (!have.market && can(v, 'market')) L.push(['market', 0.4 + more + m.social * 0.45, 'market', undefined, alt(m.social)]);
 }
 // Dónde: el mercado bien al medio; la torre y el taller entre las casas; la defensa en el borde, del lado por donde vino la última fiera.
 export function civicSite(w, grid, v, of) {

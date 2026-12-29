@@ -81,7 +81,7 @@ function wish(w, v, L, adults) {
   if (k('frame')) { const t = mineOf(w, v).find(o => { const s = w.get(o, 'Structure'); return s.kind === 'hut' && !s.horde && (s.level ?? 1) < 2; }); if (t != null) S.push(['tent2', 0.25 + m.social * 0.6, 'tent2', t]); }
   if (k('smoke') && !L.some(q => q.kind === 'smoker')) S.push(['smoker', 0.55 + m.nervous * 0.5, 'smoker']);
   civicWish(w, v, m, S);
-  if (!S.length) return null; const [of, s, why, on] = S.sort((a, b) => b[1] - a[1])[0]; v.aim = { of, who: nameOf(w, e), why: WHY[why][s > 0.9 ? 1 : 0], on }; return of;
+  if (!S.length) return null; const [of, s, why, on, alt] = S.sort((a, b) => b[1] - a[1])[0]; v.aim = { of, who: nameOf(w, e), why: WHY[why][alt ?? (s > 0.9 ? 1 : 0)], on }; return of;
 }
 const begin = of => ({ of, parts: 0, got: {}, by: [] });
 // Desde Construir, sobre el gran toldo que ya tienen. now lo deja hecho; si no, lo agrandan ellos. Devuelve false si no hay qué agrandar.

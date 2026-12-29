@@ -23,6 +23,12 @@ import { guardFull, guardsOf, shopOf, spanOf } from '../../world/race-town.js?v=
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const to = (ctx, e, o, n = 6000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });
+// Adelante de la construcción, a un costado: así se ve qué hace con las manos y no queda tapado atrás. Si no hay lugar, al lado.
+const front = (ctx, e, o) => {
+  const { w, grid } = ctx, [x, y] = tileOf(w.get(o, 'Position')), s = Math.sign(w.get(e, 'Position').x - x) || 1;
+  for (const [dx, dy] of [[s, 1], [-s, 1], [0, 1], [s * 2, 1], [-s * 2, 1]]) if (grid.passable(x + dx, y + dy) && !grid.tree[(y + dy) * grid.w + x + dx] && goTo(ctx, e, x + dx, y + dy, { maxNodes: 6000 })) return true;
+  return to(ctx, e, o);
+};
 const arrived = (ctx, e) => !ctx.w.get(e, 'Mover').path.length;
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const rest = (ctx, e, k, t) => { (ctx.w.get(e, 'Brain').cooldown ??= {})[k] = ctx.tick + t; };
@@ -72,14 +78,14 @@ export const TOWN_JOBS = {
     start(ctx, e, job) {
       const { w, village: v } = ctx, F = FIX[v?.race], p = w.get(e, 'Position'); job.ok = false; job.t = 0; if (!F) return;
       job.on = guardsOf(w, v).filter(g => !guardFull(w.get(g, 'Structure')) && !doing(w, 'Ward', e, g)).sort((a, b) => gap(p, w.get(a, 'Position')) - gap(p, w.get(b, 'Position')))[0]; if (job.on == null) return;
-      job.phase = F.item ? 'fetch' : 'fix'; if (F.item) job.label = F.get; job.ok = to(ctx, e, F.item ? v.storage : job.on); if (!job.ok) rest(ctx, e, 'Ward', 500);
+      job.phase = F.item ? 'fetch' : 'fix'; if (F.item) job.label = F.get; job.ok = F.item ? to(ctx, e, v.storage) : front(ctx, e, job.on); if (!job.ok) rest(ctx, e, 'Ward', 500);
     },
     step(ctx, e, job) {
       const { w, rng, village: v } = ctx, F = FIX[v?.race]; if (!job.ok || !F || !w.has(job.on, 'Structure') || w.get(job.on, 'Structure').loose || ++job.t > 3000) return 'FAIL'; if (!arrived(ctx, e)) return 'RUNNING';
       const p = w.get(e, 'Position'), inv = w.get(e, 'Inventory'), st = w.get(job.on, 'Structure'), q = w.get(job.on, 'Position');
       if (job.phase === 'fetch') {
         if (!by(ctx, e, v.storage, 3.4)) return 'FAIL'; facing(p, w.get(v.storage, 'Position').x + 0.4); job.act = 'pat'; if ((job.pick = (job.pick ?? 30) - 1) > 0) return 'RUNNING'; job.act = null;
-        job.got = take(storeOf(w, v), F.item, Math.min(room(inv), LOADS - (st.n ?? 0))); if (!job.got) { rest(ctx, e, 'Ward', 500); return 'FAIL'; } put(inv, F.item, job.got); job.slab = F.item === 'stone'; job.phase = 'fix'; job.label = F.go; return to(ctx, e, job.on) ? 'RUNNING' : 'FAIL';
+        job.got = take(storeOf(w, v), F.item, Math.min(room(inv), LOADS - (st.n ?? 0))); if (!job.got) { rest(ctx, e, 'Ward', 500); return 'FAIL'; } put(inv, F.item, job.got); job.slab = F.item === 'stone'; job.phase = 'fix'; job.label = F.go; return front(ctx, e, job.on) ? 'RUNNING' : 'FAIL';
       }
       if (gap(p, q) > 3) return 'FAIL'; if (guardFull(st)) return 'DONE'; if (F.item && !countOf(inv, F.item)) return 'DONE';
       job.slab = false; facing(p, q.x); job.act = F.act; job.label = F.do; job.left ??= Math.round(130 * pace(w, e, 'build')); if (job.left % 28 === 0) burst(q.x + (rng() - 0.5) * 1.4, q.y + 0.2, F.dust, rng); if (--job.left > 0) return 'RUNNING';
@@ -91,11 +97,11 @@ export const TOWN_JOBS = {
   // En el taller, cada uno se hace lo suyo: queda parado adelante trabajando hasta que lo termina, y se lo lleva puesto.
   Workbench: {
     label: 'Yendo al taller',
-    start(ctx, e, job) { const { w, village: v } = ctx, D = MAKE[v?.race]; job.t = 0; job.on = shopOf(w, v); job.phase = D?.cost ? 'fetch' : 'make'; if (D?.cost) job.label = 'Yendo a elegir un cuero'; job.ok = !!D && job.on != null && to(ctx, e, D.cost ? v.storage : job.on); if (!job.ok) rest(ctx, e, 'Workbench', 600); },
+    start(ctx, e, job) { const { w, village: v } = ctx, D = MAKE[v?.race]; job.t = 0; job.on = shopOf(w, v); job.phase = D?.cost ? 'fetch' : 'make'; if (D?.cost) job.label = 'Yendo a elegir un cuero'; job.ok = !!D && job.on != null && (D.cost ? to(ctx, e, v.storage) : front(ctx, e, job.on)); if (!job.ok) rest(ctx, e, 'Workbench', 600); },
     step(ctx, e, job) {
       const { w, rng, tick, village: v } = ctx, D = MAKE[v?.race]; if (!job.ok || !D || !w.has(job.on, 'Structure') || w.get(job.on, 'Structure').loose || ++job.t > 3000) return 'FAIL'; if (!arrived(ctx, e)) return 'RUNNING';
       const p = w.get(e, 'Position'), st = w.get(job.on, 'Structure'), q = w.get(job.on, 'Position'), b = w.get(e, 'Brain');
-      if (job.phase === 'fetch') { if (!by(ctx, e, v.storage, 3.4) || !pays(w, v, D)) return 'FAIL'; job.paid = {}; for (const [k, n] of Object.entries(D.cost)) job.paid[k] = take(storeOf(w, v), k, n); job.phase = 'make'; job.label = 'Llevando un cuero al taller'; return to(ctx, e, job.on) ? 'RUNNING' : 'FAIL'; }
+      if (job.phase === 'fetch') { if (!by(ctx, e, v.storage, 3.4) || !pays(w, v, D)) return 'FAIL'; job.paid = {}; for (const [k, n] of Object.entries(D.cost)) job.paid[k] = take(storeOf(w, v), k, n); job.phase = 'make'; job.label = 'Llevando un cuero al taller'; return front(ctx, e, job.on) ? 'RUNNING' : 'FAIL'; }
       if (gap(p, q) > 3) return 'FAIL'; facing(p, q.x); st.busy = tick + 30; job.act = D.act; job.label = D.do; job.left ??= Math.round(320 * pace(w, e, 'build')); if (job.left % 40 === 0) burst(q.x + (p.x - q.x) * 0.5, q.y - 0.1, { orc: 'dust', elf: 'leaf', alien: 'spark' }[v.race], rng); if (--job.left > 0) return 'RUNNING';
       if (D.leaf) { if (!(st.n >= 1)) return 'FAIL'; st.n -= 1; } job.paid = null; D.give(w, e, b); st.made = (st.made ?? 0) + 1; practice(ctx, e, 'build', 0.03); feel(w, e, 'orgullo', D.done, tick, 400); return 'DONE';
     },
