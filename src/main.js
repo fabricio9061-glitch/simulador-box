@@ -2020,7 +2020,7 @@ function startNaming() {
 const Z_MEANS = { hp: 'cuánto le falta para caer. A un zombie no se le cura ninguna herida.' };
 function zombieCard(el, e) {                                              // el que se convirtió: ya no tiene necesidades ni recuerdos que mostrar
   const h = world.get(e, 'Health'), b = world.get(e, 'Brain'), F = world.get(e, 'Sex')?.sex === 'F', ga = (m, f) => F ? f : m, human = !!b.mad.was?.human, id = world.get(e, 'Species').id;
-  setPanel(el, { img: human ? portraitOf(e) : animalPic(e), face: human, title: displayName(world, e), sub: human ? ga('Era un hombre', 'Era una mujer') : `${SPECIES[id].name} · ${ga('Macho', 'Hembra')}`,
+  setPanel(el, { img: human ? portraitOf(e) : animalPic(e), face: human, title: displayName(world, e), sub: human ? (R => R ? `Era ${/^(alien|orco)/i.test(R.woman) ? 'un' : ga('un', 'una')} ${ga(R.man, R.woman).toLowerCase()}` : ga('Era un hombre', 'Era una mujer'))(RACES[b.mad.was.has.Person?.race]) : `${SPECIES[id].name} · ${ga('Macho', 'Hembra')}`,
     tags: stateTags(e, ga, { soul: b }), act: b.label, tiles: livingTiles([LIFE.hp(h.hp / h.max, ga)], Z_MEANS), secs: [zombieSec(e, F), luckSec(e)].filter(Boolean) });
 }
 function showPanel() {
