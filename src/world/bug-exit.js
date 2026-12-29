@@ -7,7 +7,7 @@
 // · El que no vuela no cruza: grillos, orugas y hormigas solo llegan a otra isla flotando arriba de algo. Se quedan, y si nadie los saca, se congelan.
 //   La araña chica suelta un hilo y se la lleva el viento (spiders.js).
 // Nadie los manda: cada uno se decide según su carácter y lo lejos que está la costa, y a oscuras o con lluvia no despega.
-import { hourOf } from '../core/calendar.js?v=622';
+import { hourOf } from '../core/calendar.js?v=623';
 import { mindOfC } from './critter-mind.js';
 import { isleTile } from './ice-isle.js';
 import { wayBack } from './ice-exit.js';
