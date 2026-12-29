@@ -4,6 +4,7 @@
 // · Irse: lo decide por lo que le pasó a él. Mete la cabeza varias veces y no saca nada: se acuerda de que esa agua está pelada
 //   y, con hambre, vuela a otra laguna o a la costa del mar. Los de verdad viajan poco si hay agua cerca y lejos si no hay, y
 //   vuelven casi siempre a los lugares que ya conocen (doi 10.1186/s40462-016-0092-7).
+import { inWater, SOAKS } from './fly-water.js';
 import { die } from './critter-mind.js';
 import { fed } from './vitals.js';
 import { ate } from '../ai/diet.js';
@@ -21,7 +22,7 @@ const SEES = 30;                                                         // desd
 export function flyInReach(grid, d, r) {
   let best = null, bd = r;
   for (const b of grid.bugs ?? []) {
-    if (b.k !== 'fly' || b.gone || (b.z ?? 0) > LOW) continue;
+    if ((b.k !== 'fly' && !inWater(b)) || b.gone || (b.z ?? 0) > LOW) continue;
     const q = Math.hypot(b.x - d.x, b.y - d.y); if (q < bd) { bd = q; best = b; }
   }
   return best;
@@ -35,7 +36,7 @@ export function snapFlies(grid, rng, d, tick, water, clear) {
   if (to) {
     d.face = to.x >= d.x ? 1 : -1;
     if (rng() < 0.4) {
-      die(to, 'pato'); fed(d, 0.04); ate(d, 'fly', true, 0.1); d.ate = (d.ate ?? 0) + 1; d.nada = Math.max(0, (d.nada ?? 0) - 1);
+      die(to, 'pato'); fed(d, SOAKS[to.k].food * 0.8); ate(d, to.k, true, 0.1); d.ate = (d.ate ?? 0) + 1; d.nada = Math.max(0, (d.nada ?? 0) - 1);
       d.snap = tick; tallyMove(grid, 'patoMosca');
     }
     if (!eating) { d.s = 'idle'; d.t = Math.max(d.t ?? 0, 10); d.snap ??= tick; }
@@ -44,7 +45,7 @@ export function snapFlies(grid, rng, d, tick, water, clear) {
   if (eating) return false;
   const r = (d.vf ?? 1) < 0.5 ? 6 : 3.5; let bd = r;
   for (const b of grid.bugs ?? []) {
-    if (b.k !== 'fly' || b.gone || (b.z ?? 0) > LOW) continue;
+    if ((b.k !== 'fly' && !inWater(b)) || b.gone || (b.z ?? 0) > LOW) continue;
     const q = Math.hypot(b.x - d.x, b.y - d.y); if (q >= bd) continue;
     const k = Math.max(0, 1 - REACH * 0.7 / q), x = d.x + (b.x - d.x) * k, y = d.y + (b.y - d.y) * k;   // se arrima hasta tenerla a tiro, sin salir del agua
     if (!water(grid, x, y) || !clear(grid, d.x, d.y, x, y)) continue;

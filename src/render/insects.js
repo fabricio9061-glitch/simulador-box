@@ -1,18 +1,18 @@
 // Dibujo de panales e insectos (las flores, en flowers.js; los hormigueros son parte del suelo, en diggings.js), a la misma escala de píxel que el resto del arte (16 píxeles por casilla).
 // Los insectos se ven solo de cerca.
 import { zombieLook } from '../world/mad.js';
-import { marked } from './marks.js?v=618';
-import { drawBugBirth } from './tiny-art.js?v=618';
+import { marked } from './marks.js?v=619';
+import { drawBugBirth } from './tiny-art.js?v=619';
 import { tinyStage } from '../world/tiny-birth.js';
 import { isTall } from '../world/flower-room.js';
-import { owns } from './pointed.js?v=618';
-import { TILE } from './terrain-render.js?v=618';
+import { owns } from './pointed.js?v=619';
+import { TILE } from './terrain-render.js?v=619';
 import { HD_Z } from './hd.js';
 import { outlined } from './sprites.js';
 import { mound, buried } from '../world/toritos.js';
 import { wormIn, casts } from '../world/worms.js';
-import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame, dragonFrame, nymphFrame, isocaFrame, toritoFrame } from './bug-frames.js?v=618';
-import { withWeb, spiderBody } from './spiders.js?v=618';
+import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, sunkFrame, wetBeeFrame, wetCaterpillarFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame, dragonFrame, nymphFrame, isocaFrame, toritoFrame } from './bug-frames.js?v=619';
+import { withWeb, spiderBody } from './spiders.js?v=619';
 import { termiteBody } from './termites.js';
 import { onWall } from '../world/termites.js';
 import { FLOWERS, BUTTERFLIES, HIVE_AT, bloomOf } from '../world/insects.js';
@@ -134,8 +134,22 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     }
     const bob = Math.round(Math.sin(T * 1.7)) * 0.5 * S, jig = kick ? Math.round(Math.sin(timeMs / 60)) * 0.5 * S : 0;
     ctx.save(); if (b.dead) ctx.globalAlpha *= Math.min(0.85, Math.max(0, (b.until - (grid.tickNow ?? 0)) / 100));
-    show(wetFlyFrame(kick ? Math.floor(timeMs / 70) % 2 : 0, b.dead), x + jig, y + bob, b.face ?? 1, S * 0.8);
+    const st = kick ? Math.floor(timeMs / (b.k === 'fly' || b.k === 'bee' ? 70 : 130)) % 2 : 0, [img, s] = soaked(b, st);
+    show(img, x + jig, y + bob, b.face ?? 1, S * s);
     ctx.restore();
+  }
+  // cada uno mojado: [lienzo, tamaño]. Los de alas anchas quedan abiertos sobre la superficie; a los de patas solo les asoma el lomo
+  function soaked(b, st) {
+    const d = !!b.dead;
+    if (b.k === 'bee') return [wetBeeFrame(st, d), 0.62];
+    if (b.k === 'butterfly') { const B = BUTTERFLIES[b.c ?? 0]; return [d ? butterflyFrame(B, 3) : butterflyFrame(B, st ? 2 : 3), 0.9]; }
+    if (b.k === 'dragonfly') return [dragonFrame(b.sex === 'F' ? 'F' : 'M', st ? 0 : 2), 0.85];
+    if (b.k === 'hopper') return [sunkFrame('hop' + !!b.young + st, hopperFrame(!!b.young, st ? 2 : 0), 2, d), b.young ? 0.5 : 0.72];
+    if (b.k === 'cricket') return [sunkFrame('cri' + st, cricketFrame(st ? 2 : 0, 0), 2, d), 0.62];
+    if (b.k === 'beetle') return [sunkFrame('bee' + st, beetleFrame(st, false), 1, d), 0.75];
+    if (b.k === 'torito') return [sunkFrame('tor' + b.sex + st, toritoFrame(b.sex, st), 1, d), 0.8];
+    if (b.k === 'caterpillar') return [wetCaterpillarFrame(LARVA[(b.c ?? 0) % LARVA.length], st), 0.75];
+    return [wetFlyFrame(st, d), 0.8];
   }
   // larva de mosca: en la carne se arrastra a los empujones; en el agua cuelga de la superficie y nada a los latigazos
   function grub(b, x, y) {
@@ -219,7 +233,7 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     }
     const sx = cam.x + b.rx * t, gy = cam.y + b.ry * t;
     if (sx < -20 || sx > vw + 20 || gy < -40 || gy > vh + 40) return;
-    if (b.s === 'float') return wet(b, sx, gy);
+    if (b.s === 'float' && b.k !== 'spider') return wet(b, sx, gy);
     if (b.k === 'maggot') return grub(b, sx, gy);
     if (b.k === 'isoca' || b.k === 'torito') return digger(b, sx, gy);
     if (b.k === 'worm') return worm(b, sx, gy);
@@ -231,7 +245,7 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     const x = sx + wx * t;
     let y = gy - (b.rz + wz) * t;
     if (flying && !over) { ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(Math.round(sx - u), Math.round(gy), 2 * u, u); }   // sombrita en el suelo
-    const flap = Math.floor(timeMs / 45 + (b.ph ?? 0) * 5) % 2;
+    const flap = b.drying != null ? 0 : Math.floor(timeMs / 45 + (b.ph ?? 0) * 5) % 2;
     if (b.k === 'termite') termiteBody(R, b, x, y, S * 1.1, timeMs);
     else if (b.k === 'bee') {
       show(beeFrame(flap), x, y + 1.5 * S, (b.x - (b._ox ?? b.x)) < -1e-3 ? (b._bf = -1) : (b.x - (b._ox ?? b.x)) > 1e-3 ? (b._bf = 1) : b._bf ?? 1, S * (b.role === 'queen' ? 0.85 : 0.62)); b._ox = b.x;

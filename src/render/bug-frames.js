@@ -25,6 +25,19 @@ export const flyFrame = (fly, up) => rows('fly' + fly + up, !fly ? ['vww...', 'g
 // la que cayó al agua: alas abiertas, pegadas a la superficie; se sacuden al patalear. dead: panza arriba, con las patas encogidas
 export const wetFlyFrame = (up, dead) => rows('wetfly' + (dead ? 'x' : up), dead ? ['..k.k.k..', 'vwgggGrwv', '.vw...wv.'] : up ? ['ww.....ww', '.vw...wv.', '..gGGGR..', '..kgggrr.'] : ['.........', 'vww...wwv', '..gGGGR..', '...gggrr.'], FLY);
 
+export const wetBeeFrame = (up, dead) => rows('wetbee' + (dead ? 'x' : up), dead ? ['...k.k.k..', 'vw.YDYFf.v', '.vyDYDFFK.'] : up ? ['.ww....ww..', '..vw..wv...', '..YDYDFfK..', '...yDyDff..'] : ['...........', 'vwww..wwwv.', '..YDYDFfK..', '...yDyDff..'], { ...BEE, k: '#241810' });
+// la oruga mojada: se dobla para un lado y para el otro. L: sus colores
+export const wetCaterpillarFrame = (L, w) => rows('wetcat' + L[0] + w, w ? ['..abab....', '.ab..abah.', 'a......bhe'] : ['a......bh.', '.ab..abahe', '..abab....'], { a: L[0], b: L[1], h: L[1], e: '#141018' });
+// el mismo dibujo con las últimas filas bajo el agua (se ven apenas); over: muerto, panza arriba
+export function sunkFrame(key, img, cut, over) {
+  const id = 'sunk' + key + (over ? 'x' : ''); let c = KEPT.get(id); if (c) return c;
+  c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'), H = img.height, W = img.width;
+  if (over) { x.translate(0, H); x.scale(1, -1); }
+  x.drawImage(img, 0, 0); x.setTransform(1, 0, 0, 1, 0, 0);
+  x.globalCompositeOperation = 'destination-out'; x.fillStyle = 'rgba(0,0,0,0.65)'; x.fillRect(0, H - cut, W, cut);
+  KEPT.set(id, c); return c;
+}
+
 // larva de mosca en la carne: blanca, gordita, sin patas; la onda le corre por el lomo. big: ya casi crecida
 const GRUB = { a: '#fbf4dc', b: '#ecdfb4', c: '#cdb884', d: '#a08a5a', h: '#6a4a30' };
 export const grubFrame = (w, big) => rows('grub' + w + big, big ? [['..aa....', 'aabbaab.', 'bcbbcbbh', '.ccdccd.'], ['....aa..', '.abaabb.', 'bbcbbcbh', '.cdccdc.']][w] : [['.aa..', 'bbbbh', '.cc..'], ['..aa.', 'bbbbh', '..cc.']][w], GRUB);

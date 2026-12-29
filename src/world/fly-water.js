@@ -7,13 +7,29 @@
 //   abejas: Roh y Gharib, 2019). Si la orilla está cerca, sale, se seca las alas y se acuerda del susto; si no, se cansa y se ahoga.
 // · Las onditas que hace al patalear las sienten los peces con el costado del cuerpo (pond-life.js) y suben a comérsela.
 //   El cuerpo de la ahogada (grid.drift) queda flotando un rato: también lo come un pez, o se hunde.
+// · A los demás insectos les pasa lo mismo, cada uno con su cuerpo (SOAKS). La abeja mojada usa las alas de remo y aguanta unos minutos; la
+//   mariposa, con las alas enormes pegadas, casi no avanza; el saltamontes y el grillo nadan a las patadas y el escarabajo flota en su caparazón.
+//   Quien sale se queda secándose un rato, sin poder volar ni saltar. Las hormigas y termitas (que van a pie) y las arañas (spiders.js) van aparte.
 import { remember, dangerAt } from '../ai/mind.js';
 import { mindOfC, die } from './critter-mind.js';
 import { tileAt, wetAt } from './anywhere.js';
 import { burst } from '../core/fx.js';
+import { hooks } from './mad.js';
 
-const TIRES = 170;                                                      // ticks que aguanta pataleando
-const KICK = 0.009;                                                     // casillas por tick con las alas mojadas
+// tires: ticks que aguanta pataleando; kick: casillas por tick, mojado; sees: hasta dónde busca la orilla; hit y drop: chance por tick de que una
+// gota le pegue de lleno en vuelo, y cuánto lo baja (los pesados casi ni la sienten); food: lo que llena al pez; lie: cómo queda mientras se seca
+export const SOAKS = {
+  fly: { tires: 170, kick: 0.009, sees: 3, food: 0.05 },
+  bee: { tires: 280, kick: 0.012, sees: 5, hit: 0.05, drop: 0.25, food: 0.07 },
+  butterfly: { tires: 190, kick: 0.006, sees: 4, hit: 0.08, drop: 0.3, food: 0.08, lie: 'sit' },
+  dragonfly: { tires: 230, kick: 0.009, sees: 5, hit: 0.03, drop: 0.2, food: 0.12, lie: 'rest' },
+  beetle: { tires: 700, kick: 0.01, sees: 7, hit: 0.02, drop: 0.15, food: 0.12, lie: 'rest' },
+  torito: { tires: 700, kick: 0.01, sees: 7, hit: 0.01, drop: 0.1, food: 0.2, lie: 'still' },
+  hopper: { tires: 700, kick: 0.012, sees: 7, food: 0.15, lie: 'sit' },
+  cricket: { tires: 700, kick: 0.012, sees: 7, food: 0.12, lie: 'sit' },
+  caterpillar: { tires: 420, kick: 0.006, sees: 5, food: 0.14, lie: 'crawl' },
+};
+export const inWater = b => b.s === 'float' && !!SOAKS[b.k];
 const SINKS = 500;                                                      // ticks que flota el cuerpo
 const HIT = 0.12;                                                       // chance por tick de que una gota le pegue de lleno
 export const overWater = (grid, b) => wetAt(grid, tileAt(grid, b.x, b.y));
@@ -54,31 +70,52 @@ export function settle(grid, b, tick, rng, near, move) {
 export function rainHit(b, rng) {
   if (b.z > 0.08 && rng() < HIT) b.z = Math.max(0, b.z - 0.3 - rng() * 0.5);
 }
+// Los que no pueden estar en el agua aunque su casilla se haya mojado: adentro del panal, bajo tierra, en el capullo, saliendo de su piel vieja, o de
+// a dos poniendo huevos sobre el agua (la libélula, que para eso vuela). El enjambre va todo junto, alrededor de su reina.
+const apart = b => b.sw || b.s === 'in' || b.s === 'pupa' || b.s === 'under' || b.s === 'wait' || b.s === 'nest' || (b.k === 'dragonfly' && (b.s === 'dry' || !!b.mate || b.s === 'wheel'));
+// Cada tick, después de su paso: la lluvia lo baja si vuela sobre el agua, y si la toca, se moja. limp: rendido o duro de frío, ya no se sostiene.
+export function soak(grid, b, rain, rng, limp = false) {
+  const K = SOAKS[b.k]; if (!K || b.k === 'fly' || b.gone || b.s === 'float' || (!limp && b.z > 0.03 && !(rain && K.hit)) || !overWater(grid, b) || apart(b)) return false;
+  if (rain && K.hit && b.z > 0.08 && rng() < K.hit) b.z = Math.max(0, b.z - K.drop * (0.5 + rng()));
+  if (limp && b.z > 0) b.z = Math.max(0, b.z - 0.006);
+  return fallIn(grid, b);
+}
+// Salió del agua: quieto hasta secarse. true mientras le dura; después sigue su vida desde ahí, como cuando lo suelta una mano (powers.js).
+export function dries(grid, b, tick) {
+  if (b.drying == null) return false;
+  b.z = b.k === 'butterfly' ? 0.12 : 0.02;
+  if (overWater(grid, b)) { b.drying = undefined; b.z = 0; return fallIn(grid, b); }   // el agua subió hasta ahí
+  if (tick < b.drying) return true;
+  b.drying = undefined; hooks.landed?.(grid, b, tick);
+  return false;
+}
 // Tocó el agua: se moja y queda pegada.
 export function fallIn(grid, b) {
   if (b.z > 0.03 || b.s === 'float' || !overWater(grid, b)) return false;
+  if (b.k !== 'fly') { b.out = 0; b.f = -1; b.prey = b.foe = null; b.load = 0; }
   b.s = 'float'; b.z = 0; b.wt = 0; b.perch = b.bank = null; b.tired = false; b.L = grid.lakeId?.[tileAt(grid, b.x, b.y)] ?? -1;
   burst(b.x, b.y, 'splash');
   return true;
 }
 // Un tick en el agua.
 export function floatStep(grid, b, tick, rng) {
-  const i = tileAt(grid, b.x, b.y);
+  const i = tileAt(grid, b.x, b.y), K = SOAKS[b.k];
   if (i >= 0 && !wetAt(grid, i)) {                                       // llegó a la orilla (o el agua bajó): se seca las alas y no se olvida
     remember(b, 'danger', b.x, b.y, tick, 0.8, 'agua');
-    b.s = 'rest'; b.z = 0.02; b.dryAt = tick + 90 + Math.floor(rng() * 60); b.wt = null; b.bank = null;
+    b.z = 0.02; b.wt = null; b.bank = null; const until = tick + 90 + Math.floor(rng() * 60);
+    if (b.k === 'fly') { b.s = 'rest'; b.dryAt = until; } else { b.s = K.lie ?? 'back'; b.drying = until; }
     return;
   }
   b.L = grid.lakeId?.[i] ?? -1; b.z = 0;
-  const left = 1 - (b.wt ?? 0) / TIRES;
+  const left = 1 - (b.wt ?? 0) / K.tires;
   if (left <= 0) {
     die(b, 'ahogada');
-    (grid.drift ??= []).push({ k: 'fly', dead: true, x: b.x, y: b.y, L: b.L, ph: b.ph, face: b.face ?? 1, until: tick + SINKS });
+    (grid.drift ??= []).push({ k: b.k, c: b.c, sex: b.sex, young: b.young, dead: true, x: b.x, y: b.y, L: b.L, ph: b.ph, face: b.face ?? 1, until: tick + SINKS });
     return;
   }
   b.wt = (b.wt ?? 0) + 1;
-  if (b.wt % 40 === 1) b.bank = shelter(grid, b, b.x, b.y, tick, rng, 3);   // busca dónde está la orilla
-  const a = b.bank ? Math.atan2(b.bank[1] - b.y, b.bank[0] - b.x) + (rng() - 0.5) * 1.2 : tick * 0.05 + (b.ph ?? 0), v = KICK * (0.35 + left * 0.65);
+  if (b.wt % 40 === 1) b.bank = shelter(grid, b, b.x, b.y, tick, rng, K.sees);   // busca dónde está la orilla
+  const a = b.bank ? Math.atan2(b.bank[1] - b.y, b.bank[0] - b.x) + (rng() - 0.5) * 1.2 : tick * 0.05 + (b.ph ?? 0), v = K.kick * (0.35 + left * 0.65);
   b.x += Math.cos(a) * v; b.y += Math.sin(a) * v; b.face = Math.cos(a) >= 0 ? 1 : -1;
 }
 // Los cuerpos que flotan: se hunden, se los comen o el agua se fue.
@@ -88,7 +125,7 @@ export function driftStep(grid, tick) {
 // Los bichos que flotan en cada lago, para los peces.
 export function afloat(grid) {
   const by = new Map(), put = b => { const l = by.get(b.L); if (l) l.push(b); else by.set(b.L, [b]); };
-  for (const b of grid.bugs ?? []) if (b.s === 'float' && !b.gone) put(b);
+  for (const b of grid.bugs ?? []) if (inWater(b) && !b.gone) put(b);
   for (const d of grid.drift ?? []) if (!d.gone) put(d);
   return by;
 }
