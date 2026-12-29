@@ -4,8 +4,8 @@ import { BUILD, placePlan } from './build.js';
 import { hutSite } from './housing.js';
 import { nameOf } from './family.js';
 import { enemiesOf } from './diplomacy.js';
-import { invaders, inTown } from './invaders.js?v=648';
-import { spotted } from './watch.js?v=648';
+import { invaders, inTown } from './invaders.js?v=649';
+import { spotted } from './watch.js?v=649';
 import { mindOf } from '../ai/mind.js';
 import { floatText } from '../core/fx.js';
 
