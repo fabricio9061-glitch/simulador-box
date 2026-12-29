@@ -44,7 +44,7 @@ const leafy = (ctx, e) => {
   return treeBy(grid, x, y, NEAR_TREE, (i, tx, ty) => i !== no && leavesLeft(grid, i, tick) > 0.1 && !beesNear(grid, tx, ty, shy(w.get(e, 'Needs'))));
 };
 // ¿Lo puede voltear? El baobab y la ceiba son demasiado gordos; el que está pegado a una casa o a un corral, no.
-function canPush(grid, i) {
+export function canPush(grid, i) {
   const kind = treeAt(grid, i)?.[0];
   if (!grid.tree[i] || kind === 'baobab' || kind === 'ceiba') return false;
   const x = i % grid.w, y = (i / grid.w) | 0;

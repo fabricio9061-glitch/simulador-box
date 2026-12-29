@@ -2,11 +2,11 @@
 // animal (su tarea, su estado, lo que le llamó la atención) en lo que el cuerpo intenta hacer.
 // Sin borde negro: el contorno es un tono oscuro del propio pelaje; sin rayas: el jaguar lleva rosetas sueltas, al azar,
 // distintas en cada uno.
-import { critterGesture, fitBlow } from './gestures.js?v=644';
-import { jaguarAct, jaguarMotion, jaguarPoses, foePoints, nowTick } from './jaguar-acts.js?v=644';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=644';
-import { motion, bake, now, blink, clamp } from './rig-kit.js?v=644';
-import { babyScaled } from './young.js?v=644';
+import { critterGesture, fitBlow } from './gestures.js?v=648';
+import { jaguarAct, jaguarMotion, jaguarPoses, foePoints, nowTick } from './jaguar-acts.js?v=648';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=648';
+import { motion, bake, now, blink, clamp } from './rig-kit.js?v=648';
+import { babyScaled } from './young.js?v=648';
 
 const DOWN = Math.PI / 2;
 // ---------------------------------------------------------------- lobo

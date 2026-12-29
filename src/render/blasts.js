@@ -5,7 +5,7 @@
 import { hash } from '../core/rng.js';
 import { vnoise } from './noise.js';
 import { FIRST_LAND } from '../world/biomes.js';
-import { RAD_DAYS } from '../world/radiation.js?v=644';
+import { RAD_DAYS } from '../world/radiation.js?v=648';
 
 const rgb = s => s.split(' ').map(h => { const n = parseInt(h, 16); return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; });
 const FIRE = rgb('5a2836 8e3834 c4552e e88436 f8ba52 fde596 fffbe0'), SMOKE = rgb('3a333e 544a50 736665 94857c b6a593 d6c7af ece0c8'), DUST = rgb('5c463e 7c6250 9c8066 bb9f7e d6bd98 ead8b6 f6ead0');
@@ -166,6 +166,10 @@ export function quake(grid, cam, tile, vw, vh, now) {
     const big = b.k === 'nuke', long = big ? 2600 : 420, age = now - (b.t ?? now); if (age > long || (b.r < 4)) continue;
     const t = tile * cam.z, off = Math.max(0, Math.abs(cam.x + b.x * t - vw / 2) - vw / 2, Math.abs(cam.y + b.y * t - vh / 2) - vh / 2) / t, k = (big ? 7 : 4) * (1 - age / long) ** 2 / (1 + off / (big ? 30 : 6));
     x += Math.sin(age / 21) * k; y += Math.cos(age / 17) * k;
+  }
+  for (const b of grid.thuds ?? []) {                                       // el puño o la pisada de un gigante (ai/coloso.js)
+    const age = now - (b.t ??= now); if (age > 300) continue; const t = tile * cam.z, off = Math.max(0, Math.abs(cam.x + b.x * t - vw / 2) - vw / 2, Math.abs(cam.y + b.y * t - vh / 2) - vh / 2) / t, k = b.r * (1 - age / 300) ** 2 / (1 + off / 4);
+    y += Math.cos(age / 15) * k;
   }
   return [Math.round(x), Math.round(y)];
 }
