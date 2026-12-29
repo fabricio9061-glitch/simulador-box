@@ -15,14 +15,14 @@ import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
-import { strike, hurtMax } from '../ai/temper.js';
+import { strike, hurtMax, standsUp } from '../ai/temper.js';
 import { hurtF } from '../ai/fight.js';
 import { remember } from '../ai/mind.js';
 import { FEET } from './solid.js';
 import { die, hasMind } from './critter-mind.js';
 import { alive, around, at, begin, GO, halfX, hooks, isBug, keyOf, move, stuck, within } from './frenzy.js';
 import { madAbout } from './mad.js';
-import { dragonYield } from './dragon.js?v=642';
+import { dragonYield } from './dragon.js?v=643';
 import { restBrain } from './soul.js';
 import { wetAt } from './anywhere.js';
 import { tell, whoWas } from './farewell.js';
@@ -160,7 +160,7 @@ export function bite(w, grid, rng, tick, x, F) {
       if (b.zimm) hurtF(w, F, max, 'zombie'); else { if (!b.zv) infectZ(w, grid, F, tick, true); if (b.zv) { b.zv.end = tick; b.zv.fell = 1; caught = true; } }
     }
     if (isP(w, F)) remember(b, 'danger', Math.floor(q.x), Math.floor(q.y), tick, 1, idOf(w, x));
-    if (!isE(F) && alive(w, F) && !b.zv?.fell && !F.wrath && !bugX) hooks.flee?.(F, { x: at(w, x).x, y: at(w, x).y, k: idOf(w, x) }, tick);
+    if (!isE(F) && alive(w, F) && !b.zv?.fell && !F.wrath && !standsUp(w, F, x, tick) && !bugX) hooks.flee?.(F, { x: at(w, x).x, y: at(w, x).y, k: idOf(w, x) }, tick);
   }
   if (caught) { M.n++; drop(M, tick); M.next = tick + Math.round((0.1 + 0.15 * rng()) * TPD); burst(q.x, q.y - 0.3 - (q.z ?? 0), 'rot'); }   // se queda ahí un rato, sin buscar a otro
   else if (M.hits >= 4) { drop(M, tick); M.next = tick + 30 + Math.floor(rng() * 40); }

@@ -2,16 +2,16 @@
 import { findPath } from '../pathfinding.js';
 import { aName, mindOf } from '../mind.js';
 import { SPECIES } from '../../data/species.js';
-import { fighter, pickMove, spareFor } from '../fight-moves.js?v=642';
+import { fighter, pickMove, spareFor } from '../fight-moves.js?v=643';
 import { handled } from '../temper.js';
 import { BODY, hurtF } from '../fight.js';
-import { engage, blowNow, jolt } from '../../world/melee.js?v=642';
-import { blow, rampage, rageArm, swing, wrong } from '../../world/brawl.js?v=642';
+import { engage, blowNow, jolt } from '../../world/melee.js?v=643';
+import { blow, rampage, rageArm, swing, wrong } from '../../world/brawl.js?v=643';
 import { bond } from '../../world/social.js';
 import { nameOf } from '../../world/family.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { burst, floatText } from '../../core/fx.js';
-import { madOf } from '../../world/mad.js';
+import { hooks, madOf } from '../../world/mad.js';
 import { alive, at, isBug, lash, leaveFoe, pickFoe } from '../../world/frenzy.js';
 
 const nameX = (w, F) => (typeof F === 'number' ? w.has(F, 'Person') ? nameOf(w, F) : aName(w.get(F, 'Species').id) : aName(F.k));
@@ -35,7 +35,7 @@ function hitNeighbor(ctx, e, V, M) {
 function hitBeast(ctx, e, F, M) {
   const { w, grid, tick, rng } = ctx, q = at(w, F), max = typeof F === 'number' ? w.get(F, 'Health').max : BODY[F.k] ?? 10, dmg = (rageArm(w, e) ? 11 : 4.5) * (0.7 + 0.6 * rng());
   burst(q.x, q.y - 0.3, 'dust', rng); floatText(q.x, q.y - 0.9, '¡Zas!', '#ffb070'); jolt(ctx, F, e);
-  const dead = hurtF(w, F, max < 15 ? Math.min(dmg, max * 0.4) : dmg, 'los aldeanos'); if (!dead) handled(w, grid, rng, F, e, dmg / max, tick);
+  const dead = hurtF(w, F, max < 15 ? Math.min(dmg, max * 0.4) : dmg, 'los aldeanos'); hooks.saw?.(w, grid, tick, e, F, dead); if (!dead) handled(w, grid, rng, F, e, dmg / max, tick);
   M.hits++; if (M.hits === 1) M.n++; if (dead || M.hits >= M.most) leaveFoe(M, tick);
 }
 export const FRENZY_JOBS = {
