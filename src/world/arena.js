@@ -23,20 +23,20 @@ import { burst, floatText } from '../core/fx.js';
 import { hash } from '../core/rng.js';
 import { fbm } from './noise.js';
 import { B } from './biomes.js';
-import { RAD_PAINTED } from './terrain.js?v=634';
+import { RAD_PAINTED } from './terrain.js?v=635';
 import { halfLong } from './bodies-apart.js';
-import { bout, fighter, pickMove } from '../ai/fight-moves.js?v=634';
+import { bout, fighter, pickMove } from '../ai/fight-moves.js?v=635';
 import { attackOf, defenseOf } from './military.js';
 import { SHIELD, guardHit } from './shield.js';
-import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=634';
+import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=635';
 import { adopt, die, mindOfC, release } from './critter-mind.js';
 import { bindCritters, sweepCritters } from './critter-view.js';
 import { leaveRemains } from './remains.js';
-import { FLAME, flaming } from './dragon.js?v=634';
+import { FLAME, flaming } from './dragon.js?v=635';
 import { singe } from './sear.js';
 import { initLakes } from './lakes.js';
 import { newCritterState } from './critter-life.js';
-import { freeAct, freeMove, setWay, longOf, free, highUp, apart, gasps, inBounds, startHead, TOUGH } from './arena-free.js?v=634';
+import { freeAct, freeMove, setWay, longOf, free, highUp, apart, gasps, inBounds, startHead, TOUGH } from './arena-free.js?v=635';
 
 // Los bandos que puede haber. ink: el color de las letras que van encima. El número de un bando es su lugar acá, así que no cambia de color si se saca otro.
 export const SIDES = [{ name: 'Rojo', color: '#d8483c', ink: '#fff' }, { name: 'Azul', color: '#3f7fd6', ink: '#fff' }, { name: 'Amarillo', color: '#e9bf2f', ink: '#2b1d05' }, { name: 'Violeta', color: '#9a56d2', ink: '#fff' }, { name: 'Verde', color: '#1f9d63', ink: '#fff' }, { name: 'Blanco', color: '#eef0ea', ink: '#2b1d05' }];
@@ -329,7 +329,7 @@ function swing(ctx, f, job) {
   if (f.c) { f.c.hitAt = f.land; if (fighter(w, f.c)) { f.didC = f.mvC ?? pickMove(ctx, f.c, f.foe?.c ?? f.foe?.e); f.mvC = pickMove(ctx, f.c, f.foe?.c ?? f.foe?.e); } return; }
   const b = w.get(f.e, 'Brain');
   if (f.arm === 'fists') b.swing = tick; else if (f.arm) b.strike = tick;
-  job.move = 'swat'; job.hitAt = f.land; job.next = f.next;
+  job.foe = f.foe?.e ?? f.foe?.c?.e; job.move = 'swat'; job.hitAt = f.land; job.next = f.next;
 }
 // Llega: si en el medio el otro se corrió, pega en el aire.
 function lands(ctx, f, p, foes) {
@@ -417,11 +417,10 @@ function run(ctx, f, p) {
 // Cómo se lo ve: en guardia, con el arma lista o con los dientes a la vista.
 function pose(ctx, f, job, close) {
   const { tick } = ctx; if (f.how === 'stuck') { f.c.s = 'beached'; return; } if (free(f)) return;
-  if (f.c) { const u = tick - (f.c.hitAt ?? -99), hit = u >= -4 && u < 5; f.c.spo = close || hit ? bout(ctx.w, f.c, f.foe && !f.foe.dead ? f.foe.c ?? f.foe.e : null, 'me', { hit, move: f.mvC, did: f.didC, next: f.next + 3, hitAt: f.c.hitAt }) : null; f.c.s = f.c.k === 'caiman' ? 'trek' : f.c.k === 'octopus' || f.c.k === 'seaotter' ? 'land' : 'walk'; f.c.ox = hit && !BODIED.has(f.c.k) ? (f.c.face ?? 1) * 0.16 : 0; return; }
+  if (f.c) { const u = tick - (f.c.hitAt ?? -99), hit = u >= -4 && u < 5; f.c.spo = close || hit ? bout(ctx.w, f.c, f.foe && !f.foe.dead ? f.foe.c ?? f.foe.e : null, 'me', { hit, move: f.mvC, did: f.didC, next: f.next + 3, hitAt: f.c.hitAt }) : null; f.c.s = f.c.k === 'caiman' ? 'trek' : f.c.k === 'octopus' || f.c.k === 'seaotter' ? 'land' : 'walk'; f.c.ox = 0; return; }   // el envión lo pone el dibujo (render/gestures.js)
   if (f.shot) return;
   job.act = !close || !f.arm ? null : f.arm === 'fists' ? 'guard' : f.arm === 'thrust' ? 'thrust' : 'slash';
 }
-const BODIED = new Set(['polar', 'jaguar', 'caiman']);                     // los que ya tienen su gesto de pelea (render/bodies.js, cold-bodies.js)
 function rest(ctx, f) {                                                     // terminó: los que ganaron festejan
   f.grip = null; if (free(f)) f.mode = 'idle';
   f.wx = f.wy = 0; f.land = -1; f.spot = f.foe = f.after = null; if (f.shot) { f.shot = false; }

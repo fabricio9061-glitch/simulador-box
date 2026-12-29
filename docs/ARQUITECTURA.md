@@ -657,6 +657,16 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - Trampa: quien mata una criatura y se la lleva entera tiene que tener su causa en `WHOLE` (`world/remains.js`); si no, el cuerpo queda en el mapa.
 - `world/bow.js`: cuchillo, cuerda, arco, flechas, caña y red; qué falta fabricar (`wantedGear`, que usa `workshops.js`) y el vuelo de la flecha (`grid.arrows`). `ai/jobs/bow-jobs.js`: defender, cazar patos, juntar plumas y flechas. Se dibujan en `render/arrows.js`.
 
+### Los gestos generales (`render/gestures.js`, v635)
+
+- `anatomyOf(P)` lee las medidas de un animal (hocico, cuello, clase de pata, trompa, largo, alto) y `beastGesture(way, P, u, foe, t)` arma la postura para `bite`, `shove` o `grab`. En la gente es `folkGesture`, con las medidas de `build()`. `u` son pasos: negativo toma envión, 0 llega, después sostiene y vuelve. Es solo dibujo: no cambia daños ni alcances.
+- `foe` es dónde está el otro, en puntos del dibujo: distancia, medio ancho y alto. Lo arma `otherOf` en `entity-render.js` para animales, gente y criaturas.
+- `pickWay` elige el gesto según el cuerpo y el otro; `pickFolk`, entre piña, empujón y agarre.
+- Una postura propia (`fight-acts.js`, `lion-acts.js`, `gorilla-acts.js`) gana siempre: lo general entra cuando no hay ninguna.
+- **Animal nuevo:** alcanza con su fila en `B` (`beasts.js`) y su cabeza. **Raza nueva:** sus medidas van en `BUILDS` (`rig-human.js`).
+- Los bichos que se mueven con el dibujo entero solo se tiran hacia el otro (`smallLunge`, `smallAim`).
+- Para probar: `node herramientas/gestos.mjs carpeta` (con `QUE=fox,cat`, solo esos). Hace láminas de cada cuerpo contra uno alto, uno parecido y uno bajito, con un animal y una raza inventados, y falla si alguno no llega al otro.
+
 ### El simulador de peleas (`world/arena.js`, v526)
 
 - Se abre desde Mundo nuevo (`ui/arena-menu.js`). `params.arena` guarda lo elegido y `grid.arena` la pelea; con eso puesto, `worldStep` en `main.js` corre `arenaStep` en vez del mundo entero: nadie nace, come ni envejece, no se guarda y los logros quedan apagados (`off` en `core/achievements.js`).

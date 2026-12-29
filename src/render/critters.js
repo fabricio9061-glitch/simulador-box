@@ -3,62 +3,62 @@
 // layer 'ground': lo que está en el agua o en la orilla (antes que árboles y animales, que lo tapan).
 // layer 'air': lo que vuela o está posado en lo alto (patos en vuelo, búhos, murciélagos), encima de todo.
 import { illLook } from '../world/mad.js';
-import { drawFry, drawClouds } from './tiny-art.js?v=634';
+import { drawFry, drawClouds } from './tiny-art.js?v=635';
 import { tinyStage } from '../world/tiny-birth.js';
-import { drawHatch, drawShellBits } from './hatch-art.js?v=634';
+import { drawHatch, drawShellBits } from './hatch-art.js?v=635';
 import { eggStage, eggDamp, fromSoil, shellsOf } from '../world/hatching.js';
 import { isPup } from '../world/seals.js';
 import { seaAt } from '../world/cold-shore.js';
 import { tucked } from '../world/scorpions.js';
-import { drawTongue } from './chameleon-body.js?v=634';
-import { drawBeds } from './hedgehog-body.js?v=634';
-import { tunnelled, drawHills, moleWater, SOAK } from './mole-body.js?v=634';
+import { drawTongue } from './chameleon-body.js?v=635';
+import { drawBeds } from './hedgehog-body.js?v=635';
+import { tunnelled, drawHills, moleWater, SOAK } from './mole-body.js?v=635';
 import { inEarth } from '../world/star-mole.js';
-import { markOf, marked } from './marks.js?v=634';
-import { biteOfC, smallBite } from './zombie-acts.js?v=634';
+import { markOf, marked } from './marks.js?v=635';
+import { biteOfC, smallBite, smallJab } from './zombie-acts.js?v=635';
 import { halfX } from '../world/frenzy.js';
 import { spreadOut } from './spread.js';
-import { TILE } from './terrain-render.js?v=634';
+import { TILE } from './terrain-render.js?v=635';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { depthAt } from './water.js?v=634';
-import { brookDepth, critterSink, dart, lift, ripples, strikeWash } from './wade.js?v=634';
-import { drawFlame } from './dragon-fire.js?v=634';
-import { critterRig, putRig, putSunk, sear, KID } from './critter-rig.js?v=634';
-import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=634';
+import { depthAt } from './water.js?v=635';
+import { brookDepth, critterSink, dart, lift, ripples, strikeWash } from './wade.js?v=635';
+import { drawFlame } from './dragon-fire.js?v=635';
+import { critterRig, putRig, putSunk, sear, KID } from './critter-rig.js?v=635';
+import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=635';
 import { searNow } from '../world/sear.js';
 import { arriving, dampC, pushing } from '../world/critter-birth.js';
-import { wetCoat } from './birth-art.js?v=634';
-import { fishFrame } from './fish.js?v=634';
-import { drawLeap, drawFlop } from './fish-leap.js?v=634';
-import { flooded } from './nests.js?v=634';
-import { drawFishNests, fishMarks } from './fish-nests.js?v=634';
-import { lookOf, fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=634';
-import { pestOf } from './blight.js?v=634';
-import { swimChain, paintSwimmer } from './swimmers.js?v=634';
-import { owns } from './pointed.js?v=634';
+import { wetCoat } from './birth-art.js?v=635';
+import { fishFrame } from './fish.js?v=635';
+import { drawLeap, drawFlop } from './fish-leap.js?v=635';
+import { flooded } from './nests.js?v=635';
+import { drawFishNests, fishMarks } from './fish-nests.js?v=635';
+import { lookOf, fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=635';
+import { pestOf } from './blight.js?v=635';
+import { swimChain, paintSwimmer } from './swimmers.js?v=635';
+import { owns } from './pointed.js?v=635';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TAD_LEGS, LEAP, FISH_SP } from '../world/pond-life.js';
-import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=634';
+import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=635';
 import { perchOf } from '../world/critters.js';
 import { cliffPerch } from '../world/vultures.js';
-import { drawLilies } from './lilies.js?v=634';
+import { drawLilies } from './lilies.js?v=635';
 import { padBy } from '../world/lilies.js';
-import { drawOrca } from './orca.js?v=634';
-import { drawBergs } from './icebergs.js?v=634';
-import { drawLogs } from './ice-camp.js?v=634';
-import { drawIsles } from './ice-isle.js?v=634';
-import { drawLavaOnIce } from './lava.js?v=634';
-import { footing } from './shore-hop.js?v=634';
+import { drawOrca } from './orca.js?v=635';
+import { drawBergs } from './icebergs.js?v=635';
+import { drawLogs } from './ice-camp.js?v=635';
+import { drawIsles } from './ice-isle.js?v=635';
+import { drawLavaOnIce } from './lava.js?v=635';
+import { footing } from './shore-hop.js?v=635';
 import { isleAt } from '../world/ice-isle.js';
-import { onIce } from '../world/icebergs.js?v=634';
-import { drawCorals } from './coral-body.js?v=634';
-import { drawSeaOtter, drawShells } from './sea-otter-body.js?v=634';
-import { drawOctopus, drawOctopuses, octoUnder } from './octopus-body.js?v=634';
-import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=634';
+import { onIce } from '../world/icebergs.js?v=635';
+import { drawCorals } from './coral-body.js?v=635';
+import { drawSeaOtter, drawShells } from './sea-otter-body.js?v=635';
+import { drawOctopus, drawOctopuses, octoUnder } from './octopus-body.js?v=635';
+import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=635';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
 // La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.
@@ -306,7 +306,17 @@ function feverish(c, timeMs) {
 // Los que ya muerden con su propio cuerpo (el jaguar, el oso polar y el dragón), los que se dibujan desde arriba en su lugar del agua, y lo largo del envión de cada uno.
 const BODILY = new Set(['jaguar', 'polar', 'dragon']), TOPS = new Set(['shark', 'whale', 'orca']);
 const bodyLen = c => (TOPS.has(c.k) ? 2.6 : c.k === 'caiman' ? 1.6 : (BULK[c.k]?.[0] ?? 12) < 11 ? 0.7 : 1);
-function preyOfC(c) { const w = GRID?._w, id = c.mad?.foe ?? c.mad?.last; if (!w || id == null) return null; const o = w.get(id, 'Critter'), q = o ?? w.get(id, 'Position'); return q ? { d: Math.abs(q.x - c.x), half: halfX(w, o ?? id) } : null; }
+function preyOfC(c) { const w = GRID?._w, id = c.mad?.foe ?? c.mad?.last; if (!w || id == null) return null; const o = w.get(id, 'Critter'), q = o ?? w.get(id, 'Position'); return q ? { d: Math.abs(q.x - c.x), half: halfX(w, o ?? id), up: (c.z ?? 0) - (o ? o.z ?? 0 : 0) } : null; }
+// A cuántos puntos de su dibujo le queda el otro, y cuánto más abajo está (gestures.js). f: de casillas a puntos.
+const gapOfC = (c, F, f) => (F ? Math.max(0, F.d - F.half - halfX(GRID._w, c) * 0.8) * f : null);
+// Los que pelean vivos: a quién (lo que anotan ai/temper.js y world/arena.js en su gesto) y en qué momento del golpe van. Los de BODILY y los que ya pegan con su cuerpo quedan afuera.
+const OWNWAY = new Set(['jaguar', 'polar', 'dragon', 'caiman', 'octopus', 'coral', 'chameleon', 'urchin', 'clam', 'whale']);
+function jabOf(c, now, f) {
+  if (c.mad?.z || !c.spo && !c.wrath || OWNWAY.has(c.k)) return null;
+  let u = now - (c.hitAt ?? -99); const v = now - (c.wrath?.next ?? 1e12); if (!(u >= -5 && u < 5) && v > -5 && v < 2) u = Math.min(0, v); if (u < -5 || u >= 5) return null;
+  const w = GRID?._w, id = c.spo?.who ?? c.ire?.foe, F = w && typeof id === 'number' ? preyOfC({ x: c.x, z: c.z, mad: { foe: id } }) : null;
+  return smallJab(c.k, u, bodyLen(c), F ? gapOfC(c, F, f) : null, F ? F.up * f : 0);
+}
 let GRID = null;
 function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = false, born = false) {
   const far = cam.z < HD_Z * 0.8, t = TILE * cam.z, SB = t / 16 * BODY * (far ? FAR : 1), all = whole || list === shown;
@@ -372,7 +382,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
     const bob = !far && V?.injury && V.injury.sev > 0.12 && moving ? Math.max(0, Math.sin(timeMs / 110 + c.ph * 5)) * V.injury.sev * 1.6 * S : 0;   // renguea: cabecea al andar
     const v = c.lab && pushing(c) ? ((now - c.lab[4]) / 70) % 1 : 0, push = v > 0 && v < 0.55 ? Math.round(Math.sin(v / 0.55 * Math.PI) * 1.6) * Math.max(1, S) * 0.8 : 0;   // de parto: con cada dolor se encoge y baja un poco
     const hitU = c.swim || c.k === 'polar' ? (grid.tickNow ?? 0) + (grid.tickAlpha ?? 0) - (c.spo?.hitAt ?? c.hitAt ?? -99) : 99, blow = hitU > -7 && hitU < 8 && !far && (c.swim || !footing(grid, c, c.rx, c.ry, grid.tickNow ?? 0).on) ? hitU : null;   // pegando mientras nada (wade.js)
-    const zu = c.mad?.z && !far && !BODILY.has(c.k) ? biteOfC(c, now) : null, zb = zu != null ? smallBite(c.k, zu, bodyLen(c)) : null;   // el zombie se le tira encima, sacude y arranca (zombie-acts.js)
+    const zu = c.mad?.z && !far && !BODILY.has(c.k) ? biteOfC(c, now) : null, f = t / S, zF = zu != null ? preyOfC(c) : null, zb = zu != null ? smallBite(c.k, zu, bodyLen(c), gapOfC(c, zF, f), zF ? zF.up * f : 0) : far ? null : jabOf(c, now, f);   // el zombie se le tira encima, sacude y arranca (zombie-acts.js)
     let x = cam.x + c.rx * t + (blow != null && !zb ? Math.round(dart(blow) * 2.5) * S * (c.face ?? 1) : 0); let gy = cam.y + c.ry * t, y = gy - c.rz * t + bob + push;
     if (zb) { x += Math.round(zb.dx * S) * (c.face ?? 1); y += Math.round(zb.dy * S); if (zb.tilt && !c.swim) sear.droop = zb.tilt; }
     const line = gy, sunk = Math.max(0, critterSink(grid, c, S * 32 / t, timeMs) - (blow != null ? Math.round(lift(blow) * 3) : 0)); sear.sink = sunk * S; gy += sear.sink; y += sear.sink;   // caminando por el agua (wade.js)
