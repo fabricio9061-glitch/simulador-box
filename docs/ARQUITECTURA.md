@@ -663,6 +663,10 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `foe` es dónde está el otro, en puntos del dibujo: distancia, medio ancho y alto. Lo arma `otherOf` en `entity-render.js` para animales, gente y criaturas.
 - `pickWay` elige el gesto según el cuerpo y el otro; `pickFolk`, entre piña, empujón y agarre.
 - Una postura propia (`fight-acts.js`, `lion-acts.js`, `gorilla-acts.js`) gana siempre: lo general entra cuando no hay ninguna.
+- `fitBlow` lleva un golpe propio a la altura del otro; si ya le pegaba, no cambia nada. El alto del otro sale de `tallOf` (`render/other.js`), que lo mide en el cuerpo (`heightOf` en `beasts.js`) o en `TALL` para las criaturas: una criatura nueva va ahí.
+- `critterGesture` es lo mismo para las criaturas con patas y cuello (`LIMBED` en `critters.js`: jaguar, oso polar, cocodrilo, oso hormiguero). `RIG.foe` y `RIG.blow` les dicen dónde está el otro y en qué momento del golpe van.
+- Lo que cambia cómo pega un cuerpo: `head.tube` (sin dientes, pega con las uñas), `hoof` (pezuñas, no agarra) y la boca más larga que la pata (`jaws`, sale sola).
+- Trampa: en una prueba, el número del animal tiene que ser un número. Con un texto, `s.q` da NaN y la trompa del elefante no se dibuja.
 - **Animal nuevo:** alcanza con su fila en `B` (`beasts.js`) y su cabeza. **Raza nueva:** sus medidas van en `BUILDS` (`rig-human.js`).
 - Los bichos que se mueven con el dibujo entero solo se tiran hacia el otro (`smallLunge`, `smallAim`).
 - Para probar: `node herramientas/gestos.mjs carpeta` (con `QUE=fox,cat`, solo esos). Hace láminas de cada cuerpo contra uno alto, uno parecido y uno bajito, con un animal y una raza inventados, y falla si alguno no llega al otro.
