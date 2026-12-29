@@ -10,14 +10,14 @@ import { Engine } from './engine.js';
 import { Player } from './player.js';
 import { callOf } from './voices.js';
 import * as fx from '../core/fx.js';                                    // entero: si el navegador todavía guarda el fx.js viejo, sin heard, el juego abre igual
-import { settings } from '../core/settings.js?v=590';
+import { settings } from '../core/settings.js?v=591';
 import { B, FIRST_LAND, isWood } from '../world/biomes.js';
 import { SPECIES } from '../data/species.js';
 import { roar, surgeNow } from '../world/wave.js';
 import { icyTile } from '../world/ice-sea.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dozing } from '../world/critter-mind.js';
-import { phaseOf } from '../core/calendar.js?v=590';
+import { phaseOf } from '../core/calendar.js?v=591';
 import { windAt } from '../world/scent.js';
 import { hash } from '../core/rng.js';
 
@@ -132,6 +132,7 @@ export function createSound(tilePx) {
   }
   function moodP(e, b) {
     const w = S.world, job = b.job?.type, L = b.job ?? {}, still = !w.get(e, 'Mover')?.path.length, n = w.get(e, 'Needs') ?? {}, young = lifeStage(w, e) === 'young', mood = w.get(e, 'Mood');
+    if (job === 'Lookout' && L.act) return ['shout', 4, 20];             // desde la torre se oye lejos
     if (b.inside) return null;
     if (b.asleep) return ['sleep', 4.5, 2.6];
     if (job === 'Flee' || job === 'FleeFire' || job === 'Hide' || job === 'Evacuate') return ['alarm', 6, 14];
