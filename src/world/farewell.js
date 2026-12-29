@@ -10,7 +10,7 @@
 import { solidAt } from './drawn-room.js';
 import { coldFor } from './frost.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { dayParts } from '../core/calendar.js?v=652';
+import { dayParts } from '../core/calendar.js?v=653';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf, remember } from '../ai/mind.js';
@@ -241,7 +241,7 @@ export function makeTomb(ctx, dead) {
   const { w, grid, tick, village: v } = ctx, c = w.get(dead, 'Carcass'), W = c.who, f = c.fare, [x, y] = f.site, m = w.create(), day = Math.floor(tick / TPD) + 1;
   w.add(m, 'Position', { x: x + 0.5, y: y + 0.5, face: 1 });
   w.add(m, 'Structure', { kind: 'memorial', name: `Tumba de ${W.name}`, of: W.name, cause: c.cause, day, rite: f.kind, rank: W.rank, fem: W.fem, went: f.went ?? 1, by: f.lead, village: W.town, owners: [], beds: 0, who: W, soul: buriedSoul(w, dead) });
-  grid.blocked[y * grid.w + x] = 1;
+  grid.blocked[y * grid.w + x] = 1; grid.buildVersion++;
   const other = (f.went ?? 1) - 1, name = `${titleOf(W)}${W.name}`, how = howText(c.cause, W.fem);
   const t = `${how.startsWith('l') || how.startsWith('se l') ? `A ${name}`.replace('A el ', 'Al ') : name.replace(/^./, k => k.toUpperCase())} ${how}. ${f.lead}${other ? ` y ${other === 1 ? 'otro' : `otros ${other}`}` : ''} lo ${f.kind === 'burn' ? (other ? 'despidieron en una pira' : 'despidió en una pira') : other ? 'enterraron' : 'enterró'}`;
   if (v) { (v.log ??= []).push({ day, text: W.fem ? t.replace(/ lo (despid|enterr)/, ' la $1') : t }); if (v.log.length > 30) v.log.shift(); }

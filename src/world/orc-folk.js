@@ -13,20 +13,21 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hourOf } from '../core/calendar.js';
 import { countOf, put } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
-import { isOrc } from '../data/races.js?v=652';
+import { isOrc } from '../data/races.js?v=653';
 import { aName, mindOf } from '../ai/mind.js';
 import { floatText } from '../core/fx.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { canHut, rehome } from './housing.js';
 import { bond, opinion } from './social.js';
-import { drawings, drawnBox } from './drawn-room.js';
-import { force } from './claims.js?v=652';
+import { drawnBox } from './drawn-room.js';
+import { roomToBuild } from './build-room.js?v=653';
+import { force } from './claims.js?v=653';
 import { GAME, gameAround } from './hunting.js';
-import { clearing, folkOf, storeOf } from './alien-folk.js?v=652';
-import { loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=652';
-import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=652';
-import { civicDone, civicPack, civicSite, civicSystem, civicWish } from './race-town.js?v=652';
+import { clearing, folkOf, storeOf } from './alien-folk.js?v=653';
+import { loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=653';
+import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=653';
+import { civicDone, civicPack, civicSite, civicSystem, civicWish } from './race-town.js?v=653';
 
 export const COST = {
   tent: { wood: 4, hide: 3 }, pit: { wood: 5 }, ring: { wood: 7 }, smoker: { wood: 5, hide: 2 }, tent2: { wood: 2, hide: 3, bones: 3 }, bigtent: { wood: 6, hide: 6, bones: 3 },
@@ -190,9 +191,8 @@ export function pack(w, grid, v, e) {
   if (st.kind === 'hut') { for (const o of st.owners) if (w.has(o, 'Home')) w.get(o, 'Home').hut = null; st.owners = []; v.huts = v.huts.filter(h => h !== e); } grid.buildVersion++;
 }
 // ¿Entra acá sin tocar el dibujo de nada de lo que ya está armado?
-export function roomFor(w, grid, e, [x, y]) {
-  const b = drawnBox({ ...w.get(e, 'Structure'), loose: false }); return !drawings(grid, w.real ?? w).some(d => d.e !== e && d.st.kind !== 'ruin' && x + b[0] <= d.x + d.box[1] && d.x + d.box[0] <= x + b[1] && y + b[2] <= d.y + d.box[3] && d.y + d.box[2] <= y + b[3]);
-}
+export const artOf = (w, e) => drawnBox({ ...w.get(e, 'Structure'), loose: false });
+export const roomFor = (w, grid, e, [x, y]) => roomToBuild(grid, x, y, artOf(w, e), w.real ?? w);
 export function plant(w, grid, v, e, x, y, tick) {
   const st = w.get(e, 'Structure'), p = w.get(e, 'Position'); p.x = x + 0.5; p.y = y + 0.5; st.loose = false; st.cart = undefined; st.drag = null; st.camp = v.move?.since ?? 0; if (!st.totem) grid.blocked[y * grid.w + x] = 1;
   if (st.totem) { Object.assign(v, { center: [x, y], streets: null, noStreet: null, moved: tick, resettled: true, leanAt: null }); if (v.move) v.move.planted = tick; }

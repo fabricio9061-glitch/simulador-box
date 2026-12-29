@@ -9,21 +9,21 @@ import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst, floatText } from '../../core/fx.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { isOrc } from '../../data/races.js?v=652';
+import { isOrc } from '../../data/races.js?v=653';
 import { feel } from '../../world/feelings.js';
 import { armedOf } from '../../world/armed.js';
-import { NEAR, blowNow, engage, jolt, squareUp } from '../../world/melee.js?v=652';
-import { SWING, blow, swing } from '../../world/brawl.js?v=652';
+import { NEAR, blowNow, engage, jolt, squareUp } from '../../world/melee.js?v=653';
+import { SWING, blow, swing } from '../../world/brawl.js?v=653';
 import { hasSpear, gameAround, leftOn } from '../../world/hunting.js';
 import { canHut } from '../../world/housing.js';
 import { nameOf } from '../../world/family.js';
 import { pace, practice } from '../../world/skills.js';
-import { SAME } from './alien-jobs.js?v=652';
-import { clearing, storeOf } from '../../world/alien-folk.js?v=652';
-import { TOWN_LABEL } from '../../data/race-town.js?v=652';
-import { loreScores } from './lore-jobs.js?v=652';
-import { headOf, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=652';
-import { boastOf, chiefOf, isWide, jobAt, smokerOf, SMOKE_ROOM, WIDE, COST, duelOver, foodOf, lacks, lookout, might, mineOf, orcTown, pack, pitOf, plant, ringOf, roomFor, tiePart, trophy, waiting, wantScout, workOf } from '../../world/orc-folk.js?v=652';
+import { SAME } from './alien-jobs.js?v=653';
+import { clearing, storeOf } from '../../world/alien-folk.js?v=653';
+import { TOWN_LABEL } from '../../data/race-town.js?v=653';
+import { loreScores } from './lore-jobs.js?v=653';
+import { headOf, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=653';
+import { boastOf, chiefOf, isWide, jobAt, smokerOf, SMOKE_ROOM, WIDE, COST, duelOver, foodOf, lacks, lookout, might, mineOf, orcTown, pack, pitOf, plant, ringOf, roomFor, artOf, tiePart, trophy, waiting, wantScout, workOf } from '../../world/orc-folk.js?v=653';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const to = (ctx, e, o, n = 6000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });
@@ -283,7 +283,7 @@ export const ORC_JOBS = {
         return gap(p, { x: job.at[0] + 0.5, y: job.at[1] + 0.5 }) < 2.2 || goTo(ctx, e, ...job.at, { adjacent: true, maxNodes: 6000 }) ? 'RUNNING' : 'FAIL';
       }
       const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy); if (d > 1.05) { q.x = p.x + dx / d * 1.05; q.y = p.y + dy / d * 1.05; } if (!arrived(ctx, e)) return 'RUNNING';
-      if (!isTotem && (!campSpotOk(grid, job.at, 0) || !roomFor(w, grid, job.on, job.at))) { job.st = 'drag'; return 'RUNNING'; }                             // otro armó ahí primero: busca al lado
+      if (!isTotem && (!campSpotOk(grid, job.at, 0, artOf(w, job.on)) || !roomFor(w, grid, job.on, job.at))) { job.st = 'drag'; return 'RUNNING'; }                             // otro armó ahí primero: busca al lado
       facing(p, job.at[0] + 0.5); job.act = 'hammer'; job.label = isTotem ? 'Clavando el tótem' : 'Armando de nuevo'; job.left ??= townKnows(v, 'wheel') ? 75 : 150; if (--job.left > 0) return 'RUNNING'; tryLore(ctx, e, 'Decamp'); plant(w, grid, v, job.on, job.at[0], job.at[1], tick); burst(job.at[0] + 0.5, job.at[1] + 0.4, 'dust', ctx.rng); return 'DONE';
     },
     end(ctx, e, job) { job.act = null; if (job.on != null && ctx.w.has(job.on, 'Structure')) { const s = ctx.w.get(job.on, 'Structure'); if (s.drag === e) s.drag = null; } },
@@ -294,4 +294,4 @@ function haulTo(ctx, e, M, isTotem) {
   const far = { adjacent: true, maxNodes: 16000 }; if (!isTotem) for (let k = 0; k < 4; k++) { const a = ((e * 5 + k * 3) % 11) / 11 * Math.PI * 2, x = Math.round(M.at[0] + Math.cos(a) * 6), y = Math.round(M.at[1] + Math.sin(a) * 4.5); if (ctx.grid.passable(x, y) && goTo(ctx, e, x, y, far)) return true; }
   return goTo(ctx, e, M.at[0], M.at[1], far);
 }
-function campSpotOk(grid, [x, y], r = 4) { let best = null, bd = 1e9; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const d = Math.hypot(dx, dy); if (d < bd && canHut(grid, x + dx, y + dy)) { bd = d; best = [x + dx, y + dy]; } } return best; }
+function campSpotOk(grid, [x, y], r = 4, box = undefined) { let best = null, bd = 1e9; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const d = Math.hypot(dx, dy); if (d < bd && canHut(grid, x + dx, y + dy, box)) { bd = d; best = [x + dx, y + dy]; } } return best; }
