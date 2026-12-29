@@ -21,7 +21,7 @@ const nav = await chromium.launch(), errores = [];
 const abrir = async (semilla, celular) => {
   const p = await nav.newPage(celular ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 800 }, deviceScaleFactor: A[3] || A[4] ? 2 : 1 });
   p.on('pageerror', e => errores.push(e.stack ?? String(e))); await p.addInitScript(s => { window.claude = { hot: { data: { seed: s } } }; }, +semilla);
-  await p.goto(`http://127.0.0.1:${servidor.address().port}/?jugar&sprites=2d`, { waitUntil: 'commit', timeout: 120000 }); await p.waitForFunction(() => window.__sb?.playing, null, { timeout: 120000 });
+  await p.goto(`http://127.0.0.1:${servidor.address().port}/?jugar&sprites=2d`, { waitUntil: 'commit', timeout: 120000 }); p.setDefaultTimeout(120000); await p.waitForFunction(() => window.__sb?.playing, null, { timeout: 120000 });
   await p.evaluate(dibuja => { __sb.clock.speed = 0; if (!dibuja) window.requestAnimationFrame = () => 0; }, !!(modo === 'medir' && A[3])); return p;   // sin capturas no hace falta dibujar: tarda mucho menos
 };
 const pasar = async (p, dias) => { for (let n = Math.round(dias * 3600); n > 0; n -= 300) await p.evaluate(k => {                    // cada 30 pasos anota en qué anda cada adulto: así se ve si el pedido cambió el trabajo

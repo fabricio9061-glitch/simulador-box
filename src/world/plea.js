@@ -95,7 +95,8 @@ export function weigh(w, v, P, e, tick) {
   pull = clamp(pull, -0.2, 0.2);
   if (pull > 0) add(pull, who != null && big > 0 ? `se sumó con ${first(w, who)}` : ''); else if (pull < 0) less(-pull, who != null && big < 0 ? `piensa igual que ${first(w, who)}` : 'no le gusta quiénes van');
   const top = L => L.sort((a, c) => c[0] - a[0])[0];
-  if (s > 0.5) return { yes: true, s, why: top(yes)?.[0] > 0.04 ? top(yes)[1] : 'le pareció bien' };
+  const mine = top(yes.map(([d, y]) => [y === 've que hace falta' ? d * 0.3 : d, y]));   // que hace falta lo ven todos: cuenta primero lo que es suyo
+  if (s > 0.5) return { yes: true, s, why: mine?.[0] > 0.04 ? mine[1] : 'le pareció bien' };
   return { yes: false, s, why: top(no)?.[0] > 0.06 ? top(no)[1] : faith < 0.42 ? 'desconfía de las voces que no sabe de dónde vienen' : 'prefiere seguir con lo suyo' };
 }
 const BUSY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Defend', 'Rescue', 'Extinguish', 'FishBoat', 'WhaleHunt', 'Umiak', 'Raid', 'Breakdown', 'Evacuate']);
