@@ -1,22 +1,22 @@
 // Las medallas de los logros: un aro de bronce, plata u oro con una escena adentro, hecha con los dibujos del juego (el mismo animal, la misma
 // casa). Si una especie o un edificio se redibuja, su medalla cambia sola. Sin ganar, la misma medalla en gris; las secretas, con un candado.
 import { readPixels } from '../render/read-pixels.js';
-import { beastFrame } from '../render/beasts.js?v=602';
-import { humanFrame } from '../render/rig-human.js?v=602';
-import { portrait } from '../render/portrait.js?v=602';
-import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=602';
-import { boatArt } from '../render/yard.js?v=602';
+import { beastFrame } from '../render/beasts.js?v=603';
+import { humanFrame } from '../render/rig-human.js?v=603';
+import { portrait } from '../render/portrait.js?v=603';
+import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=603';
+import { boatArt } from '../render/yard.js?v=603';
 import { SPECIES } from '../data/species.js';
-import { potsFrame } from '../render/pots.js?v=602';
+import { potsFrame } from '../render/pots.js?v=603';
 import { hash } from '../core/rng.js';
-import { shipPic } from '../render/mothership.js?v=602';
-import { iconCanvas } from './icons.js?v=602';
-import { tombFrame } from '../render/tombs.js?v=602';
-import { mineCanvas } from '../render/mine.js?v=602';
-import { ruinFrame } from '../render/ruins.js?v=602';
-import { lifeCanvas } from './icons-life.js?v=602';
-import { landCanvas } from './icons-land.js?v=602';
-import { townCanvas } from './icons-town.js?v=602';
+import { shipPic } from '../render/mothership.js?v=603';
+import { iconCanvas } from './icons.js?v=603';
+import { tombFrame } from '../render/tombs.js?v=603';
+import { mineCanvas } from '../render/mine.js?v=603';
+import { ruinFrame } from '../render/ruins.js?v=603';
+import { lifeCanvas } from './icons-life.js?v=603';
+import { landCanvas } from './icons-land.js?v=603';
+import { townCanvas } from './icons-town.js?v=603';
 
 export const SIZE = 48;
 const hx = s => s.split(' ').map(c => '#' + c), { hypot, max, min, round } = Math;
@@ -116,6 +116,7 @@ const ART = {
   // tus poderes
   choque: () => [[half(landCanvas('lava')), 24, 43], [drops(), 24, 22]], vaca: () => [[twister(), 27, 43, 0, 1], [half(beast('cow', 'F')), 17, 26]], calesita: () => [[twister(), 24, 43, 0, 1], [half(beast('sheep', 'F')), 12, 20], [half(beast('fox')), 36, 28, 1], [portrait('frog'), 14, 37]],
   rayocaza: () => [[beast('wolf'), 17, 41], [bolt(), 17, 28], [half(beast('rabbit')), 36, 40]], rebelion: () => [[who(RED, 'M', { crown: 1 }), 24, 33], [who(GREEN, 'F'), 12, 42], [who(OCHRE), 36, 42], [iconCanvas('sword'), 24, 44]],
+  cumplido: () => [[townCanvas('hut'), 32, 37], [who(OCHRE, 'F'), 14, 41]], todosuna: () => [[townCanvas('hut2'), 24, 32], [who(RED), 10, 39], [who(BLUE, 'F'), 19, 42], [who(GREEN), 29, 42], [who(OCHRE, 'F'), 38, 39]],
   nave: () => [[half(landCanvas('ship')), 24, 30]], navesuelta: () => [[ufo(), 24, 20], [bolt(), 14, 26], [half(beast('cow', 'F')), 28, 41]], navemano: () => [[ufo(), 24, 17], [half(beast('sheep', 'F')), 17, 34], [hand(), 32, 36]],
   ola: () => [[half(landCanvas('wave')), 24, 30]], avisaola: () => [[who(BLUE), 15, 41], [half(landCanvas('wave')), 31, 34]],
   revive: () => [[tombFrame({ rite: 'bury', seed: 1 }), 24, 42], [iconCanvas('star'), 24, 20]], reencuentro: () => [[who(BLUE), 17, 41], [who(OCHRE, 'F'), 31, 41], [iconCanvas('heart'), 24, 17]],

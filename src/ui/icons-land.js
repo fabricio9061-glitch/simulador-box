@@ -3,10 +3,10 @@
 import { readPixels } from '../render/read-pixels.js';
 import { vnoise } from '../render/noise.js';
 import { hash } from '../core/rng.js';
-import { half, treeFrame, termiteFrame } from '../render/plants.js?v=602';
-import { houseFrame } from '../render/houses.js?v=602';
-import { GOD_ART } from './icons-god.js?v=602';
-import { NATURE_ART } from './icons-nature.js?v=602';
+import { half, treeFrame, termiteFrame } from '../render/plants.js?v=603';
+import { houseFrame } from '../render/houses.js?v=603';
+import { GOD_ART } from './icons-god.js?v=603';
+import { NATURE_ART } from './icons-nature.js?v=603';
 
 const N = 40, hx = s => s.split(' ').map(c => '#' + c);
 const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');
@@ -168,6 +168,17 @@ const ART = {
       else { const a = Math.hypot(u - 2, v - 17); if (a > 11.2 && a < 14.4 && u > -3 && v < 21 && u > v - 18) return [IRON, 3.6 - (a - 11) * 0.7 - (u - 6) * 0.08]; }
       return h < 1.7 ? [WOOD, 3 - (u + v - 21) * 0.15 + (h > 1 ? -1 : 0.4)] : null;
     });
+  },
+  asks(p) {                                                                 // una casa y, arriba, el globo de lo que les pedís: una espiga
+    clod(p); p.put(half(houseFrame(1)), -2, 8);
+    p.each((x, y) => {
+      const u = (x + 0.5 - 26) / 13, v = (y + 0.5 - 12) / 10.5, d = Math.abs(u) ** 2.6 + Math.abs(v) ** 2.6;
+      if (d < 1) return [PAPER, 4.2 - v * 0.7 - (d > 0.74 ? 1.8 : 0)];
+      return y >= 20 && y < 27 && x >= 18 + (y - 20) * 0.2 && x < 25 - (y - 20) * 0.9 ? [PAPER, 2.4] : null;
+    });
+    for (let j = 0; j < 14; j++) p.dot(26, 6 + j, WHEAT, 1);
+    for (let k = 0; k < 4; k++) for (const s of [-1, 1]) for (const [a, b, t] of [[1, 0, 3], [2, -1, 4], [2, 0, 2], [3, -1, 3], [3, -2, 4]]) p.dot(26 + s * a, 7 + k * 3 + b, WHEAT, t - (s > 0 ? 1 : 0));
+    for (const [a, b] of [[0, 3], [0, 4], [1, 4], [0, 5]]) p.dot(26 + a, b, WHEAT, 4);
   },
   routes(p) {                                                               // un camino de pasos con los colores de dos pueblos, y el saco del comerciante
     clod(p); const A = hx('5e1f2a 8a2c32 b03c38 c4473d dc6a54 f09a7c'), B = hx('1c2f5e 27488c 3262b4 3d7bd9 66a0ea 9cc8f6');

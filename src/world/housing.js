@@ -6,8 +6,9 @@ import { canSettle } from './ground.js';
 import { chooseSite } from './townplan.js';
 import { lifeStage } from '../entities/spawn.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { landSite, startGrab } from './encroach.js?v=602';
-import { raiseWorks } from './raise-works.js?v=602';
+import { landSite, startGrab } from './encroach.js?v=603';
+import { raiseWorks } from './raise-works.js?v=603';
+import { agreed } from './plea.js?v=603';
 
 // Viviendas: cuando faltan camas, la aldea traza el plano de una choza nueva y los aldeanos la levantan.
 export const BEDS_PER_HUT = 2;
@@ -168,7 +169,7 @@ export function housingSystem(w, grid, village, tick) {
   const pending = grid.planList.filter(i => grid.plan[i] === BUILD.HUT && grid.planOwner[i] === (village.id ?? 0)).length;
   settleDown(grid, village, people, beds, tick);
   const camped = w.get(village.storage, 'Structure')?.kind !== 'stash';    // modo Dios: primero el campamento, después las chozas
-  if (camped && village.auto !== false && people + 2 > beds + pending * BEDS_PER_HUT && pending < 1 + Math.floor(people / 12) + (people - beds >= 3 ? 1 : 0)) {   // un pueblo grande levanta varias a la vez; desde cero las traza el jugador
+  if (camped && village.auto !== false && people + (agreed(village, 'casa') ? 4 : 2) > beds + pending * BEDS_PER_HUT && pending < 1 + Math.floor(people / 12) + (people - beds >= 3 ? 1 : 0)) {   // si se pusieron de acuerdo en levantar casas (plea.js), planean una más; un pueblo grande levanta varias a la vez; desde cero las traza el jugador
     const over = landSite(grid, village, tick), site = over ?? hutSite(grid, village);   // si quien manda se anima, del otro lado de la frontera (encroach.js)
     if (site && placePlan(grid, site[0], site[1], BUILD.HUT, village.id ?? 0) && over) startGrab(grid, village, site[1] * grid.w + site[0], tick);
   }
