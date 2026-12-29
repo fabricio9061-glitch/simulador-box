@@ -139,6 +139,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 
 ## Los animales
 
+- **El dragón roba ganado** (29 dic: "los dragones roban ovejas y vacas"). Lo decidimos nosotros: solo aparece si lo suelta quien juega, vive en la roca, duerme casi todo el día, a la gente la caza solo muerto de hambre, y se acuerda del pueblo que lo lastimó (de las leyendas de Wawel y Beowulf).
 - Cada especie, con **conductas propias** de su especie real; no reflejos iguales para todas.
 - Cada uno tiene gustos, carácter heredado, memoria, relaciones y aprende de lo que le pasa y de mirar a otros. Las crías aprenden de la madre pero deciden solas.
 - **Ninguna cría va pegada a su madre** (27 dic, por los cocodrilitos: "siguen a su madre de una manera no natural es como que lo siguen a todas partes pense que eso lo habiamos arreglado tambien general"): anda cerca, en lo suyo, y se acerca cuando quiere. Vale para toda especie nueva. Las ballenitas y las crías de orca sí nadan al costado, y los patitos en fila, porque así son de verdad; eso lo decidimos nosotros (v403).

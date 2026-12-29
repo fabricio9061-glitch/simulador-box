@@ -11,9 +11,9 @@ import { countOf } from '../entities/inventory.js';
 import { mindOf, tickNow } from '../ai/mind.js';
 import { opinion, bond, foesOf, FRIEND } from './social.js';
 import { nameOf } from './family.js';
-import { temperOf } from './society.js?v=596';
-import { force } from './claims.js?v=596';
-import { struckBy } from './invaders.js?v=596';
+import { temperOf } from './society.js?v=597';
+import { force } from './claims.js?v=597';
+import { struckBy } from './invaders.js?v=597';
 import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { calmOf, madOf } from './mad.js';
 

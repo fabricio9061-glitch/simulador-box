@@ -763,6 +763,8 @@ Si alguien cava, amontona o gasta el suelo, no hagas un sprite: sumalo en `gathe
 
 Nunca `getImageData` directo: usá `readPixels` de `render/read-pixels.js`, y `alike` para comparar dos colores. Los navegadores con protección de privacidad devuelven los píxeles apenas cambiados, y un punto vacío llega con transparencia 1: preguntar `if (v)` da que sí en todo el cuadro y el borde sale como un tramado negro (v296). En un navegador común no se nota: para probarlo hay que envolver `CanvasRenderingContext2D.prototype.getImageData` y sumarle ese ruido antes de abrir el juego.
 
+**El dragón** (`world/dragon.js`): criatura `k: 'dragon'`. Estados: `sleep` y `lie` en la guarida, `up`, `soar` (busca), `dive`, `grip` (aprieta a la presa cerca del suelo: es cuando la gente lo alcanza), `haul` (la lleva), `took`, `eat`, `raid` (la venganza), `home`. La presa cuelga con `aloft.by = 'dragon'` (`seize` y `unhand` en `world/powers.js`) y va donde va él mientras `c.hold` sea ella. Golpes y flechas de la gente llegan por `handled` (`ai/temper.js`) a `dragonStruck`. Para volar usa `wingTo`, no `fly3`: con `fly3` no levantaba altura si iba lejos. Su cuerpo está en `render/dragon-body.js` (lienzo de 150 x 150) y la llamarada, en `render/dragon-fire.js`.
+
 ## El sonido
 
 No hay archivos de audio: cada sonido se calcula una vez en un hilo aparte (`worker.js`), se guarda en memoria y se toca.

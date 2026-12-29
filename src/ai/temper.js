@@ -22,8 +22,8 @@
 // ranas, cangrejos y peces.
 import { halfOf } from '../world/bodies-apart.js';
 import { FEET } from '../world/solid.js';
-import { fighter, pickMove, spareFor, tuskers, shoulder, bout } from './fight-moves.js?v=596';
-import { phaseOf, YEAR } from '../core/calendar.js?v=596';
+import { fighter, pickMove, spareFor, tuskers, shoulder, bout } from './fight-moves.js?v=597';
+import { phaseOf, YEAR } from '../core/calendar.js?v=597';
 import { SPECIES } from '../data/species.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -43,8 +43,9 @@ import { remember1v1, view } from './rank.js';
 import { findPath } from './pathfinding.js';
 import { defenseOf } from '../world/military.js';
 import { guardHit } from '../world/shield.js';
-import { engage, jolt } from '../world/melee.js?v=596';
+import { engage, jolt } from '../world/melee.js?v=597';
 import { count } from './ethology.js';
+import { dragonStruck, dragonYield } from '../world/dragon.js?v=597';
 import { madOf, calmOf, anyMad } from '../world/mad.js';
 
 // Cómo viene de fábrica cada especie (después, cada uno con su carácter). care: cuánto le importa la cría; dad: lo que
@@ -60,8 +61,8 @@ export const TEMPER = {
   monkey: { care: 0.6, irrit: 0.05 }, owl: { care: 0.75, dad: 0.5, irrit: 0.05 }, eagle: { care: 0.8, dad: 0.6, irrit: 0.05 }, vulture: { care: 0.4, dad: 0.3, irrit: 0 }, heron: { care: 0.5, dad: 0.4, irrit: 0.05 }, parrot: { care: 0.6, dad: 0.5, irrit: 0.05 }, toucan: { care: 0.45, dad: 0.4, irrit: 0.05 },
 };
 // Lo que pesa cada uno en una pelea (la misma vara que ai/spoils.js).
-const HEFT = { lion: 88, gorilla: 95, dog: 15, cat: 2.5, ratel: 26, otter: 9, aardvark: 34, meerkat: 0.8, elephant: 450, polar: 125, seal: 30, seaotter: 12, octopus: 2, penguin: 4, cow: 110, bear: 100, jaguar: 75, caiman: 75, boar: 40, wolf: 38, human: 36, deer: 36, moose: 115, cerdoli: 34, anteater: 30, pig: 28, goat: 18, sheep: 17, eagle: 11, fox: 10, vulture: 8, monkey: 7, snake: 6, viper: 4, cobra: 9, boa: 14, owl: 4, heron: 4, parrot: 2, toucan: 1.5, sloth: 6, duck: 1.6, chicken: 1.5 };
-const VOICE = { lion: '¡Rroaar!', gorilla: '¡Uogh! ¡Uogh!', dog: '¡Grrr!', cat: '¡Jssss!', ratel: '¡Jrrrrak!', otter: '¡Fsss!', aardvark: '¡Mmmrrr!', meerkat: '¡Jjj! ¡Jjj!', boar: '¡Grrr-oinc!', cerdoli: '¡Grrr-oinc!', pig: '¡Grrr-oinc!', bear: '¡GRAAA!', cow: '¡Muuu!', elephant: '¡Pruuuh!', wolf: '¡Grrr!', fox: '¡Grrr!', deer: '¡Fff!', moose: '¡Bruuf!', goat: '¡Beee!', sheep: '¡Beee!', chicken: '¡Cooo-co-co!',
+const HEFT = { dragon: 420, lion: 88, gorilla: 95, dog: 15, cat: 2.5, ratel: 26, otter: 9, aardvark: 34, meerkat: 0.8, elephant: 450, polar: 125, seal: 30, seaotter: 12, octopus: 2, penguin: 4, cow: 110, bear: 100, jaguar: 75, caiman: 75, boar: 40, wolf: 38, human: 36, deer: 36, moose: 115, cerdoli: 34, anteater: 30, pig: 28, goat: 18, sheep: 17, eagle: 11, fox: 10, vulture: 8, monkey: 7, snake: 6, viper: 4, cobra: 9, boa: 14, owl: 4, heron: 4, parrot: 2, toucan: 1.5, sloth: 6, duck: 1.6, chicken: 1.5 };
+const VOICE = { dragon: '¡GROAAAR!', lion: '¡Rroaar!', gorilla: '¡Uogh! ¡Uogh!', dog: '¡Grrr!', cat: '¡Jssss!', ratel: '¡Jrrrrak!', otter: '¡Fsss!', aardvark: '¡Mmmrrr!', meerkat: '¡Jjj! ¡Jjj!', boar: '¡Grrr-oinc!', cerdoli: '¡Grrr-oinc!', pig: '¡Grrr-oinc!', bear: '¡GRAAA!', cow: '¡Muuu!', elephant: '¡Pruuuh!', wolf: '¡Grrr!', fox: '¡Grrr!', deer: '¡Fff!', moose: '¡Bruuf!', goat: '¡Beee!', sheep: '¡Beee!', chicken: '¡Cooo-co-co!',
   polar: '¡GRAAA!', jaguar: '¡Rrraaar!', caiman: '¡Jjjsss!', anteater: '¡Fff!', duck: '¡Cuac! ¡Cuac!', monkey: '¡Uh-uh-ah!', owl: '¡Craaa!', eagle: '¡Kiii!', vulture: '¡Craaa!', heron: '¡Craaa!', parrot: '¡Raaac!', toucan: '¡Croc!' };
 const SWINE = { pig: 0, cerdoli: 0.5, boar: 1 };
 const BIRDS = new Set(['parrot', 'toucan', 'owl', 'eagle', 'vulture', 'heron']);
@@ -440,7 +441,7 @@ function hurtPerson(w, grid, tick, x, foe, I) {
   }
 }
 // La persona grita, los que oyen se ponen alerta y, si la corre una criatura, sale disparada para el otro lado.
-function spook(w, grid, e, x, tick, hurt) {
+export function spook(w, grid, e, x, tick, hurt) {
   const p = w.get(e, 'Position'), b = w.get(e, 'Brain'), q = at(w, x); if (!b || b.asleep || b.inside) return;
   if (tick >= (b.shoutAt ?? 0)) { floatText(p.x, p.y - 1, hurt ? '¡Auxilio!' : '¡Cuidado!', '#ff8a7a'); b.shoutAt = tick + 300;
     for (const o of w.query('Person', 'Brain', 'Position')) if (o !== e && dist(w.get(o, 'Position'), p) < 10) { const ob = w.get(o, 'Brain'); ob.alertUntil = tick + 200; ob.alertAt = [Math.floor(q.x), Math.floor(q.y)]; } }
@@ -479,6 +480,7 @@ function hurtBeast(w, grid, rng, tick, x, foe, I, frac, duel) {
 // Una persona le devolvió el golpe (ai/stand.js): le duele, le toma miedo y le guarda rencor. true: se va.
 export function handled(w, grid, rng, x, person, frac, tick) {
   if (madOf(holder(w, x), tick)) return false;                             // fuera de sí no se va por más que le peguen
+  if (x?.k === 'dragon') return dragonStruck(w, grid, rng, x, person, frac, tick);
   const H = holder(w, x), p = at(w, person), kid = H.ire?.kid != null;
   learnFear(H, 'human', 0.1, tick); note(H, person, -1, 0.25, tick);
   provoke(w, x, person, 0.25 + frac * 3, tick, 'dolor');                  // cada golpe lo enoja más: por eso el que aguanta termina embistiendo
@@ -497,6 +499,7 @@ function heed(w, grid, x, foe, tick) {
 }
 function giveWay(w, grid, foe, p, tick) {                                 // suelta lo que hacía y se aleja
   if (isE(foe)) { const b = w.get(foe, 'Brain'); b.retreat = { x: p.x, y: p.y, until: tick + 200 }; b.protect = null; (b.cooldown ??= {}).Hunt = tick + 600; b.nextThink = tick; return; }
+  if (foe.k === 'dragon') { dragonYield(w, grid, foe); return; }
   foe.prey = null; foe.wrath = null; foe.spo = null; foe.look = { x: p.x, y: p.y, until: tick + 90 };
   if (foe.k === 'eagle' || foe.k === 'vulture') foe.s = 'climb'; else if (foe.k === 'owl') foe.s = 'hunted';
   else if (foe.k === 'jaguar' || foe.k === 'polar') {

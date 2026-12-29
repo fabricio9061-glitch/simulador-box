@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-28, con la v596 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-29, con la v597 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -25,6 +25,12 @@
 
 *Con lo averiguado en su rama:*
 
+- **Dragón (v597, publicado), lo que falta** (pedido del 29 dic: "Agrega Un Dragon [...] los dragones roban ovejas y vacas"; rama `claude/project-thread-fg1pp7`, ya unida). En `src/world/dragon.js` están su mente y sus estados. Falta:
+  1. Medir 6 días en una isla con aldeas, con dragón y sin él. Se cortó en el día 1 (isla 11): cazó, comió y volvió a dormir, sin errores.
+  2. Guardar justo mientras lleva una presa por el aire: al abrir la partida la suelta y se vuelve a su guarida. No se rompe nada, pero debería seguir con ella (`o.hold` es un número de entidad y el estado `aloft` no vuelve de la partida).
+  3. Probar sin apuro: sacarle la presa con la mano (logro `garras`), que ruja y eche fuego al que se acerca dormido, el simulador de peleas, un celular, y dos dragones juntos. La venganza y la defensa con flechas se probaron armando la escena a mano, no en una partida larga.
+  4. La última unión con `main` (v597) se subió sin la revisión completa, a pedido del dueño: correr `node herramientas/revisar.mjs`. Solo se vio la escena de caza y defensa con flechas, sin errores.
+  5. No tiene cría: se dejó así porque en las leyendas vive solo. Lo decidimos nosotros; el dueño puede cambiarlo.
 - **Que los susurros se obedezcan siempre y que el elefante cruce el mar: A MEDIAS, rama `claude/project-thread-pr0a37`** (28 dic: "Como no me va hacer caso si soy god ademas lo mande a cruzar el mar y no fue el deberia nadar"). No está en `main` ni tiene número de versión.
   - *Qué hay en la rama:* en `src/world/whisper.js`, `heeds` ya no dice que no (salvo lo imposible); si le pesa algo contesta «te hizo caso, aunque...». `src/world/voyage.js` (nuevo) busca un camino que mezcla tierra y agua; el gorila no nada y llega hasta la orilla. `src/ai/jobs/heed-jobs.js` lo camina y lo nada (animales grandes y gente) y `src/world/heed-small.js` (nuevo) hace lo mismo con jaguar, mono, perezoso, hormiguero, tortuga de tierra, cangrejo, escorpión, topo, erizo y camaleón, que antes no tenían «Andá a un lugar». `heeding` (en `whisper.js`, la llama `think`) hace que ir gane a todo menos al fuego, un parto y desfallecer.
   - *Qué se vio andar* (semilla 2026, mandando uno de cada especie a la otra tierra, casilla 149,100): vaca, lobo y ratel llegaron; el elefante, el zorro y la cobra iban nadando cuando se cortó la prueba.
