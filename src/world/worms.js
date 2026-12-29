@@ -10,7 +10,7 @@
 // · La mitad de lo que come el topo de nariz estrellada son gusanos de este tipo.
 // Decisiones del juego: la vida entera va en unos doce días, y donde hay muchas juntas no se reproducen: la comida no alcanza.
 import { being } from './being.js';
-import { hourOf } from '../core/calendar.js?v=630';
+import { hourOf } from '../core/calendar.js?v=631';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die, mindOfC, scared } from './critter-mind.js';
