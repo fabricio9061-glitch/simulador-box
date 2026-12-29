@@ -15,6 +15,7 @@ export const TOOLS = [
   { id: 'waste', label: 'Radiactiva', color: '#a8a45a', cat: 'terrain', brush: 'waste' },
   { id: 'hand', label: 'Mano', color: '#e6be94', cat: 'god', god: 'hand' },
   { id: 'bolt', label: 'Rayo', color: '#f8d766', cat: 'god', god: 'bolt' },
+  { id: 'ship', label: 'Nave nodriza', color: '#5fc4c4', cat: 'god', god: 'ship' },
   { id: 'tornado', label: 'Tornado', color: '#98806a', cat: 'god', god: 'tornado' },
   { id: 'rain', label: 'Lluvia', color: '#66728a', cat: 'god', god: 'rain' },
   { id: 'sun', label: 'Sol', color: '#f2b43c', cat: 'god', god: 'sun' },
@@ -161,7 +162,7 @@ const PACKS = {
   build: [['Campos y caminos', 'farm pile road erase'], ['Muros', 'fence palisade wall gate'], ['Casas', 'hut barracks lookout healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press']],
   civ: [['Pueblos', 'home jobs'], ['Reinos', 'realms'], ['En el mapa', 'routes plans']],
   view: [['Cámara', 'fit follow'], ['El mundo', 'sum annals'], ['En el mapa', 'smell heat signs names shaders'], ['Pantalla', 'min']],
-  god: [['Criaturas', 'hand whisper bless curse revive plague zombie balance'], ['Cielo', 'rain sun bolt tornado'], ['Elementos', 'water wave fire lava volcano erupt quake'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
+  god: [['Criaturas', 'hand whisper bless curse revive plague zombie balance'], ['Cielo', 'rain sun bolt tornado ship'], ['Elementos', 'water wave fire lava volcano erupt quake'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
 };
 export const CATS = [
   { id: 'terrain', label: 'Terreno', brush: true },
@@ -174,12 +175,12 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=597';
-import { iconURL } from './icons.js?v=597';
-import { townIcon } from './icons-town.js?v=597';
-import { landIcon } from './icons-land.js?v=597';
-import { iconHD } from './icons-hd.js?v=597';
-import { lifeIcon } from './icons-life.js?v=597';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=598';
+import { iconURL } from './icons.js?v=598';
+import { townIcon } from './icons-town.js?v=598';
+import { landIcon } from './icons-land.js?v=598';
+import { iconHD } from './icons-hd.js?v=598';
+import { lifeIcon } from './icons-life.js?v=598';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -188,6 +189,7 @@ const TIPS = {
   move: 'Mover la cámara y elegir aldeanos, animales o edificios', raise: 'Levanta el terreno: del agua a la playa y de la llanura a la colina',
   lower: 'Hunde el terreno para hacer lagos y mar', wet: 'Más humedad: crecen pasto y bosque', dry: 'Seca el suelo: el bosque pasa a pradera y a sabana',
   hand: 'Agarrá a cualquier criatura, llevala por el aire y soltala donde quieras', bolt: 'Cae un rayo donde toques: quema, prende fuego y espanta a todos los de alrededor',
+  ship: 'Baja una nave con tres platillos. Se lleva por la luz a personas y animales, los estudia un rato y los devuelve. Tocá otro lugar para que vaya',
   tornado: 'Un tornado que deambula: levanta criaturas por el aire, arranca árboles y voltea lo que es de madera', rain: 'Hace llover en todo el mundo (en la tierra nevada, nevar). Usala de nuevo para despejar',
   sun: 'Lo contrario de la lluvia: despeja y trae un día de sol fuerte en todo el mundo. Bajan las lagunas, el pasto crece menos y el fuego corre más. Usalo de nuevo para que afloje',
   water: 'Un chaparrón donde toques: apaga incendios, enfría la lava, riega los campos y llena las lagunas', fire: 'Una bola de fuego: prende lo que toque y se propaga si hay con qué. Se apaga con Agua o con lluvia',
@@ -301,7 +303,7 @@ const TIPS = {
 const HOW = { hand: 'Agarrá una criatura y arrastrala', whisper: 'Tocá a alguien para hablarle' };
 const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
 const TAB_ICON = { terrain: 'raise', build: 'fence', life: null, civ: 'hall', god: 'divine', view: 'view' };
-const TAB_TIP = { terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, mar helado, sequía, desierto y tierra radiactiva', god: 'Agarrar criaturas con la mano, rayos, tornados, lluvia, sol, agua, fuego, lava, terremotos, la bendición y la maldición, revivir, la peste, la enfermedad zombie, la balanza, bombas, meteoritos y volcanes',
+const TAB_TIP = { terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, mar helado, sequía, desierto y tierra radiactiva', god: 'Agarrar criaturas con la mano, rayos, tornados, la nave nodriza, lluvia, sol, agua, fuego, lava, terremotos, la bendición y la maldición, revivir, la peste, la enfermedad zombie, la balanza, bombas, meteoritos y volcanes',
   build: 'Granjas, chozas, cercas, muros y más, y para qué pueblo son', life: 'Todas las especies, ordenadas por grupos: elegí un grupo o buscá por nombre', civ: 'Los pueblos, los oficios de su gente, los reinos y los planos de lo que construyen',
   view: 'Cámara, seguir, resumen, olores, carteles, nombres, shaders e interfaz mínima' };
 const BUTTONS = new Set(['civ', 'view']);                           // pestañas de botones (ui.viewButtons, según su cat) y no de herramientas

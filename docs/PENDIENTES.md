@@ -1,6 +1,7 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-29, con la v597 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-29, con la v598 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-29, con la v598 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -25,6 +26,7 @@
 
 *Con lo averiguado en su rama:*
 
+- **Nave nodriza (v598), entera y publicada; lo que falta probar** (rama `claude/project-thread-6ejqiq`, ya unida): (0) **lo primero:** la última unión con `main` (v594 a v597, con el dragón, que toca el mismo código de «estar en el aire» en `powers.js` y `ai.js`) se subió sin volver a abrir el juego, porque el dueño pidió no probar más: correr `node herramientas/revisar.mjs` (con la v592 unida daba «Sin errores»); (1) sacarle a alguien de la luz con la mano y que salte el logro «Ese es mío» (`navemano`, en el arrastre de la mano en `main.js`): está escrito, sin probar con el ratón; (2) los 6 días en una sola isla (`node herramientas/medir-fauna.mjs . 2026 6 salida.json`), llamándola varias veces con `__sb.ship(x, y)`; (3) `herramientas/partidas-viejas.mjs` con una versión anterior (se guarda un dato nuevo, `naveLog`; guardar y abrir en la misma versión con gente adentro sí se probó); (4) un celular de verdad, los sonidos nuevos (`hum` y `beam`) de oído, los círculos en el pasto y las medallas de cerca. Se vio andar en la 2026, de día y de noche: 11 seres llevados y devueltos, y el rayo soltó a los cuatro que tenía sin lastimarlos. Los alienígenas como pueblo no están decididos: `grid.nave.crew` queda vacío para ese día.
 - **Dragón (v597, publicado), lo que falta** (pedido del 29 dic: "Agrega Un Dragon [...] los dragones roban ovejas y vacas"; rama `claude/project-thread-fg1pp7`, ya unida). En `src/world/dragon.js` están su mente y sus estados. Falta:
   1. Medir 6 días en una isla con aldeas, con dragón y sin él. Se cortó en el día 1 (isla 11): cazó, comió y volvió a dormir, sin errores.
   2. Guardar justo mientras lleva una presa por el aire: al abrir la partida la suelta y se vuelve a su guarida. No se rompe nada, pero debería seguir con ella (`o.hold` es un número de entidad y el estado `aloft` no vuelve de la partida).

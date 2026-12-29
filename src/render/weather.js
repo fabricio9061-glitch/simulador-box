@@ -1,9 +1,9 @@
 // Clima en pantalla: la lluvia y, sobre la tierra nevada, los copos que caen (el manto de nieve está en ground.js).
 import { coldAt } from '../world/frost.js';
 import { icyAt } from '../world/ice-sea.js';
-import { lampLit } from '../world/lamps.js?v=597';
-import { torchLights } from './torch.js?v=597';
-import { TILE } from './terrain-render.js?v=597';
+import { lampLit } from '../world/lamps.js?v=598';
+import { torchLights } from './torch.js?v=598';
+import { TILE } from './terrain-render.js?v=598';
 import { hash } from '../core/rng.js';
 import { outlined } from './sprites.js';
 import { burst } from '../core/fx.js';
@@ -43,7 +43,7 @@ export function drawStorm(ctx, grid, cam, tile, vw, vh, t, tick) {        // el 
 
 // De noche: cada casa, taller y fogata echa un resplandor cálido que atraviesa el velo oscuro.
 const GLOW = { hut: 1, storage: 1.3, camp: 1.6, barracks: 1, healer: 1, smithy: 1.3, mill: 0.8, dock: 0.6, tavern: 1.4, press: 1 };
-export function drawNightLights(ctx, w, cam, tilePx, vw, vh, dark, t, tick = 0) {
+export function drawNightLights(ctx, w, cam, tilePx, vw, vh, dark, t, tick = 0, extra = []) {
   if (dark < 0.15) return;
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const e of w.query('Structure', 'Position')) {
@@ -61,6 +61,10 @@ export function drawNightLights(ctx, w, cam, tilePx, vw, vh, dark, t, tick = 0) 
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, `rgba(255,170,70,${0.34 * dark})`); g.addColorStop(0.5, `rgba(255,130,45,${0.12 * dark})`); g.addColorStop(1, 'rgba(255,120,40,0)');
     ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+  for (const [X, Y, R, k] of extra) {                                      // la nave nodriza (render/mothership.js)
+    const x = cam.x + X * tilePx * cam.z, y = cam.y + Y * tilePx * cam.z, r = tilePx * cam.z * R; if (x < -r || y < -r || x > vw + r || y > vh + r) continue;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(150,240,225,${0.4 * k * dark})`); g.addColorStop(1, 'rgba(120,220,210,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
   }
   ctx.restore();
 }

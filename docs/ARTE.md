@@ -550,3 +550,7 @@ Cómo se agrega un sprite y qué puede hacer la placa de video: "Cómo llega un 
 4. Elegido (borde amarillo), cría, viejo, dormido y muerto, si es un ser vivo.
 
 - **Lombriz (v478, `render/insects.js`):** un hilo curvo rosado que se estira y se encoge, con un anillo claro si es adulta y la cola metida en su agujero. Al lado quedan montoncitos de tierra.
+
+## La nave nodriza (v598)
+
+La madre mide 180x92 puntos de arte (11 casillas) y cada platillo 48x32. Metal azulado `#8d97b4`, panza `#4b5476`, cúpula `#5fc4c4`, y una franja con el color de cada piloto. La luz es un cono claro verdoso con anillos que suben, o bajan cuando deja a alguien.

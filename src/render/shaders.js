@@ -1,9 +1,10 @@
 // Shaders (WebGL2): el juego se dibuja igual que siempre en su lienzo 2D y la placa de video le pasa por encima
 // la luz del sol, el agua, las sombras de las nubes y la noche con luces. Si no hay WebGL2, el juego queda como estaba.
 // Todo se calcula por «píxel de arte» (16 por casilla de cerca, 6 de lejos), para que las luces sigan siendo pixel art.
-import { lampLit } from '../world/lamps.js?v=597';
-import { torchLights } from './torch.js?v=597';
-import { TILE } from './terrain-render.js?v=597';
+import { lampLit } from '../world/lamps.js?v=598';
+import { torchLights } from './torch.js?v=598';
+import { shipLights } from './mothership.js?v=598';
+import { TILE } from './terrain-render.js?v=598';
 import { HD_Z } from './hd.js';
 import { FIRST_LAND } from '../world/biomes.js';
 import { hash } from '../core/rng.js';
@@ -223,6 +224,7 @@ export class Shaders {
       const b = world.get(e, 'Brain'), m = b.inside && b.job?.type === 'MineCoal' && grid.coalMines.find(q => q.id === b.job.mine);
       if (m) this.#light(m.x + 0.5, m.y + 0.7, 2.2, 0.4, 0.25, 0.11, 0, v);
     }
+    if (dark > 0.02) for (const [x, y, r, k] of shipLights(grid)) this.#light(x, y, r, 0.42 * k, 0.55 * k, 0.6 * k, 0, v);   // la nave nodriza y su luz
     for (const i of grid.fireList ?? []) { const f = 0.85 + 0.15 * Math.sin(now / 70 + i * 1.7); this.#light(i % grid.w + 0.5, ((i / grid.w) | 0) + 0.2, 3.6 * f, 0.5 * f, 0.17 * f, 0.07 * f, 0.5, v); }
     const seen = new Set();                                          // lava: una luz cada 2x2 casillas
     for (const i of grid.lavaList ?? []) {

@@ -1,0 +1,110 @@
+// Quién ve la nave nodriza (mothership.js) y qué hace cada uno. Como en lo que cuentan los que dicen haberla visto:
+// · El nervioso, el chico y los animales asustadizos corren. El curioso se arrima a mirar, y es al que más fácil se llevan.
+// · Al que está en la luz se le va la voluntad: no puede correr. Los suyos gritan y tratan de llegar.
+// · El que vuelve no sabe qué le pasó: queda un rato parado, no le cierra la hora, y piensa en eso por días. Si la ve de nuevo, corre.
+// Lo que sabe cada uno mientras la nave está, en grid.nave.know; que se lo llevaron queda para siempre en brain.ufo (o en c.ufo).
+import { TICKS_PER_DAY as TPD } from '../core/time.js';
+import { mindOf, remember } from '../ai/mind.js';
+import { escapePath } from '../ai/pathfinding.js';
+import { lifeStage } from '../entities/spawn.js';
+import { floatText } from '../core/fx.js';
+import { mindOfC, scared } from './critter-mind.js';
+import { feel } from './feelings.js';
+import { nameOf } from './family.js';
+
+const JUMPY = { cow: 0.35, sheep: 0.75, goat: 0.6, chicken: 0.8, deer: 0.85, rabbit: 0.85, mouse: 0.8, dog: 0.45, cat: 0.7, elephant: 0.35, bear: 0.3, lion: 0.35, gorilla: 0.4 };
+const FAR = 7;                                                          // hasta dónde le tiene miedo el que corre
+const h = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+// La nave que tiene más cerca (la que está guardada adentro de la madre no cuenta).
+export function nearShip(grid, x, y) {
+  let best = null, bd = Infinity;
+  for (const C of grid.nave?.crafts ?? []) { if (C.s === 'dock' || C.z > 12) continue; const d = Math.max(0, Math.hypot(C.x - x, C.y - y) - (C.kind === 'madre' ? 3 : 0)); if (d < bd) { bd = d; best = C; } }
+  return best && { C: best, d: bd };
+}
+
+// Cada 5 ticks: quién la ve por primera vez, y qué decide según su carácter.
+export function shipMinds(w, grid, tick) {
+  if (tick % 5) return;
+  const N = grid.nave, K = N.know;
+  for (const e of w.query('Brain', 'Position', 'Species')) {
+    const b = w.get(e, 'Brain'), k = K.get(e); if (k && !(k.st === 'nada' && tick - k.at > 260) || b.asleep || b.inside || b.inDen || b.mad?.z || w.has(e, 'Carcass')) continue;
+    const p = w.get(e, 'Position'), S = nearShip(grid, p.x, p.y), m = mindOf(w, e), man = w.has(e, 'Person'); if (!S || S.d > 6 + 3 * m.curious) continue;
+    const id = w.get(e, 'Species').id, kid = lifeStage(w, e) === 'young', had = b.ufo && b.ufo.at < N.born;
+    if (had || h(e, N.born) < (man ? (kid ? 0.6 : 0.08) + 0.5 * m.nervous - 0.25 * m.bold : (JUMPY[id] ?? 0.5) + 0.35 * (m.nervous - 0.5) - 0.25 * (m.bold - 0.5))) {
+      K.set(e, { st: 'run', at: tick, why: had ? 'ya' : 'miedo' }); b.nextThink = tick + (e % 5); remember(b, 'danger', S.C.x, S.C.y, tick, 0.5, null);
+      if (man) floatText(p.x, p.y - 1.2, '¡Ay!', '#f4e6c8', 'people');
+    } else {
+      const look = h(e, N.born + 4) < 0.3 + 0.6 * m.curious && (man || m.curious > 0.5) && !w.get(e, 'Livestock')?.penned;
+      K.set(e, { st: look ? 'look' : 'nada', at: tick }); if (look) feel(w, e, 'curioso', 've luces en el cielo', tick, 200);
+    }
+  }
+  for (const c of grid.critters ?? []) {
+    if (c.gone || c.away || !c.mi || c.mad?.z || c.aloft) continue; const key = c.e ?? c; if (K.get(key)) continue;
+    const S = nearShip(grid, c.x, c.y); if (!S || S.d > 6) continue;
+    const run = c.ufo || h(c.e ?? 1, N.born) < 0.3 + 0.5 * mindOfC(c).nervous; K.set(key, { st: run ? 'run' : 'nada', at: tick });
+    c.look = { x: S.C.x, y: S.C.y - S.C.z, until: tick + 90 };
+  }
+}
+
+// ---- la gente y los animales grandes ----
+const spooked = (grid, e) => grid.nave?.know.get(e)?.st === 'run';
+export function shipFlee(grid, e, p) { if (!spooked(grid, e)) return false; const S = nearShip(grid, p.x, p.y); return !!S && S.d < FAR - 1.5; }
+export const shipWay = (grid, x, y, gates) => escapePath(grid, x, y, (X, Y) => { const S = nearShip(grid, X + 0.5, Y + 0.5); return S ? Math.min(FAR + 1, S.d) : FAR + 1; }, { gates, maxNodes: 900, want: FAR });
+export function shipScores(ctx, e, o) {
+  const b = ctx.w.get(e, 'Brain'), u = b.ufo;
+  if (u && ctx.tick - u.at < 90 && ctx.tick >= u.at && !(o.FleeFire > 0 || o.Flee > 0)) { o.ShipDazed = 4; return; }
+  const k = ctx.grid.nave?.know.get(e); if (k?.st !== 'look' || o.FleeFire > 0 || o.Flee > 0 || o.Defend > 0 || o.Rescue > 0 || b.asleep || b.inside) return;
+  o.WatchShip = 1.35;
+}
+
+// Lo agarró la luz. Los suyos que lo ven gritan; a los demás que miraban se les va la curiosidad.
+export function taken(w, grid, o, C, tick) {
+  const N = grid.nave, p = o.e != null ? w.get(o.e, 'Position') : o.c;
+  if (o.e == null) { if (o.c.mi) scared(o.c, p.x, p.y, tick, null, 0.6); }
+  else { const b = w.get(o.e, 'Brain'); remember(b, 'danger', p.x, p.y, tick, 0.7); feel(w, o.e, 'miedo', 'una luz lo levantó por el aire', tick, 400); }
+  if (o.e == null) return;
+  const F = w.get(o.e, 'Family');
+  for (const q of w.query('Brain', 'Position', 'Species')) {
+    const b = w.get(q, 'Brain'), t = w.get(q, 'Position'); if (q === o.e || b.asleep || b.inside || b.inDen || Math.hypot(t.x - p.x, t.y - p.y) > 8 || w.get(q, 'Species').id !== w.get(o.e, 'Species').id) continue;
+    const G = w.get(q, 'Family'), kin = F && G && (F.partner === q || F.mother === q || F.father === q || G.mother === o.e || G.father === o.e);
+    if (w.has(q, 'Person') && kin) { feel(w, q, 'miedo', `una luz se llevó a ${nameOf(w, o.e)}`, tick, 900); floatText(t.x, t.y - 1.2, `¡${nameOf(w, o.e)}!`, '#f4e6c8', 'people'); b.nextThink = tick + 1; N.know.set(q, { st: 'look', at: tick, kin: o.e }); }
+    else if (N.know.get(q)?.st === 'look' && h(q, tick) < 0.3 + 0.5 * mindOf(w, q).nervous) { N.know.set(q, { st: 'run', at: tick, why: 'vio' }); b.nextThink = tick + 1; }
+  }
+}
+// Volvió (o lo soltaron: freed). far: lo dejaron en otro lado.
+export function back(w, grid, o, far, tick, freed = false) {
+  if (o.e == null) { o.c.ufo = tick; return; }
+  const b = w.get(o.e, 'Brain'), n = (b.ufo?.n ?? 0) + 1; b.ufo = { at: tick, n, far, freed }; b.job = null; b.nextThink = tick + 1;
+  if (!w.has(o.e, 'Person')) { feel(w, o.e, 'miedo', 'no entiende qué le pasó', tick, 300); return; }
+  feel(w, o.e, freed || mindOf(w, o.e).nervous > 0.5 ? 'miedo' : 'curioso', freed ? 'casi se lo llevan' : 'le falta un rato que no recuerda', tick, TPD / 3);
+  const F = w.get(o.e, 'Family'); for (const q of w.query('Person', 'Brain', 'Family')) { const G = w.get(q, 'Family'); if (F.partner === q || G.mother === o.e || G.father === o.e || F.mother === q || F.father === q) if (grid.nave?.know.get(q)?.kin === o.e) { feel(w, q, 'alegria', `volvió ${nameOf(w, o.e)}`, tick, 600); grid.nave.know.set(q, { st: 'nada', at: tick }); } }
+}
+
+// ---- las criaturas chicas ----
+const PACE = { jaguar: 0.13, monkey: 0.1, tortoise: 0.012, anteater: 0.06, frog: 0.07, scorpion: 0.045, chameleon: 0.02, hedgehog: 0.05, crab: 0.05, caiman: 0.05, polar: 0.1, penguin: 0.03, seal: 0.025 };
+export function shipRun(grid, c, tick) {
+  if (c.ufo && tick - c.ufo < 60 && tick >= c.ufo) return true;           // recién bajada: se queda quieta un momento
+  if (!grid.nave || !PACE[c.k] || !spooked(grid, c.e ?? c)) return false;
+  if (['hib', 'hole', 'under', 'carried', 'nest'].includes(c.s) || (c.young && c.mom && !c.mom.gone) || (c.z ?? 0) > 0.6 || c.swim) return false;
+  const S = nearShip(grid, c.x, c.y); if (!S || S.d > 5) return false;
+  const a0 = Math.atan2(c.y - S.C.y, c.x - S.C.x), v = PACE[c.k];
+  if (c.scareAt == null || tick - c.scareAt > 60) { c.scareAt = tick; c.scareK = 'scare'; }
+  for (const a of [0, 0.6, -0.6, 1.2, -1.2]) {
+    const x = Math.cos(a0 + a), y = Math.sin(a0 + a); if (!grid.passable(Math.floor(c.x + x * 0.8), Math.floor(c.y + y * 0.8), false)) continue;
+    c.x += x * v; c.y += y * v; c.hx = x; c.hy = y; if (Math.abs(x) > 0.2) c.face = x > 0 ? 1 : -1; c.tx = c.x; c.ty = c.y; c.pose = null; return true;
+  }
+  return false;
+}
+
+// ---- lo que piensa, para la ficha. '' si nada ----
+export function shipThought(w, grid, e, tick, fem) {
+  const b = w.get(e, 'Brain'), A = w.get(e, 'Mover')?.aloft, k = grid.nave?.know.get(e), u = b.ufo, j = b.job?.type, man = w.has(e, 'Person');
+  if (A?.by === 'nave') return !man ? (A.in ? '¿Dónde está el pasto? Todo brilla.' : '¡No toco el suelo!') : A.in ? 'Hay una luz blanca. No puedo moverme.' : 'No me puedo mover… y no toco el suelo.';
+  if (j === 'ShipDazed') return man ? (u.far ? '¿Cómo llegué hasta acá?' : u.freed ? '¡Me soltó! ¿Qué era eso?' : '¿Qué hora es? Recién era otra.') : '¿Qué pasó? No entiendo nada.';
+  if (k?.st === 'run' && j === 'FleeFire') return !man ? '¡Eso no es un pájaro! ¡Corro!' : k.why === 'ya' ? '¡Otra vez esa luz! ¡No, no, no!' : k.why === 'vio' ? '¡Se lo llevó! ¡Yo no me quedo!' : '¡Hay algo enorme en el cielo! ¡Corro!';
+  if (j === 'WatchShip') return !man ? '¿Qué es eso que brilla?' : k?.kin != null ? `¡Devuélvanme a ${nameOf(w, k.kin)}!` : '¿Qué es eso? No hace ningún ruido.';
+  if (!u || !man || tick - u.at > TPD * 2 || Math.floor(tick / 400 + e) % 3) return '';   // de a ratos, durante dos días
+  const m = mindOf(w, e);
+  return u.n > 1 ? 'Ya van varias veces. ¿Por qué siempre a mí?' : m.nervous > 0.6 ? 'De noche ya no miro para arriba.' : m.curious > 0.6 ? '¿Volverán? Me quedé con ganas de preguntarles algo.' : m.social > 0.6 ? 'Lo cuento y nadie me cree.' : 'Me falta un rato de ese día, y no sé dónde quedó.';
+}
+export const critterShipThought = (c, tick) => (c.aloft?.by === 'nave' ? (c.aloft.in ? '¿Dónde está el pasto? Todo brilla.' : '¡No toco el suelo!') : c.ufo && tick - c.ufo < 60 && tick >= c.ufo ? '¿Qué pasó? No entiendo nada.' : '');

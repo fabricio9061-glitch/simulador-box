@@ -10,14 +10,14 @@ import { Engine } from './engine.js';
 import { Player } from './player.js';
 import { callOf } from './voices.js';
 import * as fx from '../core/fx.js';                                    // entero: si el navegador todavía guarda el fx.js viejo, sin heard, el juego abre igual
-import { settings } from '../core/settings.js?v=597';
+import { settings } from '../core/settings.js?v=598';
 import { B, FIRST_LAND, isWood } from '../world/biomes.js';
 import { SPECIES } from '../data/species.js';
 import { roar, surgeNow } from '../world/wave.js';
 import { icyTile } from '../world/ice-sea.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dozing } from '../world/critter-mind.js';
-import { phaseOf } from '../core/calendar.js?v=597';
+import { phaseOf } from '../core/calendar.js?v=598';
 import { windAt } from '../world/scent.js';
 import { hash } from '../core/rng.js';
 
@@ -250,6 +250,7 @@ export function createSound(tilePx) {
     for (const q of grid.quakes ?? []) { const h = hear(q.x, q.y, 34); if (h && h.gain > rum) { rum = h.gain; rp = h.pan; } }   // el terremoto
     if (grid.wave) { const V2 = grid.wave, h = hear(V2.x, V2.y, 36); if (h) { const k = Math.min(1, Math.abs(roar(grid.tickNow - V2.born))) * h.gain; if (k > rum) { rum = k; rp = h.pan; } } }   // la gran ola se oye venir
     eng.loop('rumble', low * rum, rp);
+    { const C = grid.nave?.crafts[0], h = C && C.z < 16 ? hear(C.x, C.y, 16) : null; eng.loop('hum', low * (h?.gain ?? 0) * 0.55, h?.pan ?? 0); }   // la nave nodriza
     // truenos: con los mismos relámpagos que se dibujan (render/weather.js); el sonido llega después de la luz
     if (storm && !S.quiet) { const k = Math.floor(performance.now() / 1300); if (k !== thunderK) { thunderK = k; if (hash(k, 7, 3) < 0.35 && open('thunder', 3)) eng.play({ t: 'foley', id: 'thunder', v: 0 }, { at: eng.now + 1 + hash(k, 1, 9) * 2.5, gain: 0.35 + hash(k, 2, 9) * 0.3, pan: hash(k, 3, 9) - 0.5, rate: 0.8 + hash(k, 4, 9) * 0.4, bus: 'nature', late: 2 }); } }
     if (S.village?.rivals?.length || S.raid) for (const e of S.world.query('Person', 'Brain', 'Position')) { if (S.world.get(e, 'Brain').job?.type !== 'Raid') continue; const p = S.world.get(e, 'Position'); if (hear(p.x, p.y, 14)) { danger = 1; break; } }
@@ -305,6 +306,7 @@ export function createSound(tilePx) {
       for (const f of s.grid.falling ?? []) if (!f.heard && !S.quiet && s.clock.tick >= f.born) { f.heard = true; if (f.k !== 'shard') foley(f.k === 'dynamite' ? 'fuse' : 'whistle', f.x, f.y, V.h * 1.5, { gain: 0.7 }); }
       for (const o of s.grid.pours ?? []) if (!o.heard && !S.quiet && s.clock.tick >= (o.k === 'fire' ? o.born : o.from)) { o.heard = true; if (o.k !== 'water') foley('sizzle', o.x, o.y, V.h * 1.5, { gain: 0.8, wait: 0 }); }
       { const q = s.grid.wave, n = q ? surgeNow((s.grid.tickNow ?? 0) - q.born) : -1; if (n >= 0 && q.heard !== n && !S.quiet) { q.heard = n; foley('bigsplash', q.x, q.y, V.h * 3, { gain: n === 1 ? 1 : 0.7, wait: 0 }); foley('wave', q.x, q.y, V.h * 3, { gain: 1, rate: 0.6, wait: 0 }); } }   // cada entrada de la gran ola rompe
+      for (const C of s.grid.nave?.crafts ?? []) if (C.s === 'lift' && C.heard !== C.who && !S.quiet) { C.heard = C.who; foley('beam', C.x, C.y, V.h * 1.6, { gain: 0.55, wait: 0 }); }
       for (const q of s.grid.quakes ?? []) if (!q.heard && !S.quiet) { q.heard = true; const p = clamp((q.x - V.x) / V.hw, -1, 1) * 0.5; eng.play({ t: 'foley', id: 'blast', v: 2 }, { gain: 0.75, rate: 0.7, pan: p, bus: 'nature', must: true, late: 2 }); }
       if (!S.quiet) { strikes(performance.now() / 1000); steps(); if (t - scanAt > 0.35) { scan(Math.min(1, t - scanAt)); scanAt = t; } }
       if (t - bedAt > 0.4) { bedAt = t; beds(t); }

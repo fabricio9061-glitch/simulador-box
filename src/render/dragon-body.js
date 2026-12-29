@@ -1,9 +1,9 @@
 // El cuerpo del dragón: cuatro patas, cuello en S, cuernos, cola larga con púa y dos alas de piel sobre dedos de hueso, como las del murciélago.
 // Echado y dormido, caminando, comiendo, rugiendo, volando (vacío o con una presa en las garras) y en picada: todo sale de los mismos huesos.
 // Mide unos 7 metros de la nariz a la punta de la cola: el cuerpo como el de un elefante. La llama no está acá: drawFlame, en dragon-fire.js.
-import { bake, R, line, blink, clamp, now, stepOn, foot, TAU } from './rig-kit.js?v=597';
-import { flesh, limb, voval } from './flesh.js?v=597';
-import { shade } from './body.js?v=597';
+import { bake, R, line, blink, clamp, now, stepOn, foot, TAU } from './rig-kit.js?v=598';
+import { flesh, limb, voval } from './flesh.js?v=598';
+import { shade } from './body.js?v=598';
 
 const W = 150, H = 150, GROUND = 138;
 // Cada uno nace de un color: [escamas, lomo, panza, piel del ala, hueso, cuerno]
