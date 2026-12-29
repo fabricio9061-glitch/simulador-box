@@ -1,18 +1,18 @@
 // Las construcciones de las razas puestas por quien juega (Construir). En Modo Dios aparecen terminadas; en los demás modos quedan pedidas y las
 // levanta su gente, con sus manos y sus materiales, como las que deciden ellos.
 // Terminar una obra lo hace siempre la función de su raza (layStone, tiePart, knot, meltPart): acá solo se le deja puesta la última parte.
-import { RACE_WORKS } from '../data/race-works.js?v=627';
+import { RACE_WORKS } from '../data/race-works.js?v=628';
 import { countOf } from '../entities/inventory.js';
 import { burst } from '../core/fx.js';
 import { canHut } from './housing.js';
-import { clearRuinAt } from './ruins.js?v=627';
+import { clearRuinAt } from './ruins.js?v=628';
 import { drawings, drawnBox, eachTile } from './drawn-room.js';
 import { noOverlap } from './no-overlap.js';
-import { crowdedBox, stepAside, strip } from './raise-works.js?v=627';
-import { HALF as POD_HALF, PARTS, meltPart, siteOf, storeOf } from './alien-folk.js?v=627';
-import { COST as STONES, HALF as STONE_HALF, layStone, workOf as stoneWork } from './dwarf-folk.js?v=627';
-import { COST as TIES, HALF as TIE_HALF, costOf, tiePart, workOf as tieWork } from './orc-folk.js?v=627';
-import { KNOTS, YOUNG, knot, seedIn, sproutOf } from './elf-folk.js?v=627';
+import { crowdedBox, stepAside, strip } from './raise-works.js?v=628';
+import { HALF as POD_HALF, PARTS, meltPart, siteOf, storeOf } from './alien-folk.js?v=628';
+import { COST as STONES, HALF as STONE_HALF, growWork, layStone, workOf as stoneWork } from './dwarf-folk.js?v=628';
+import { COST as TIES, HALF as TIE_HALF, costOf, tiePart, workOf as tieWork } from './orc-folk.js?v=628';
+import { KNOTS, YOUNG, knot, seedIn, sproutOf } from './elf-folk.js?v=628';
 
 // at: dónde guarda el pueblo la obra en curso; open: la obra en curso; site: cómo empieza una; last: la deja a un paso de terminar; part: ese paso;
 // ready: si ya tienen con qué empezarla (si no, primero siguen con lo suyo).
@@ -29,7 +29,7 @@ export const raceFits = (w, grid, work, x, y) => canHut(grid, x, y) && !crowdedB
 // De las que cada pueblo usa una sola, ¿ya la tiene, la está levantando o se la pidieron?
 export function hasOne(w, v, work) {
   if (!work.one) return false; if (v.asks?.some(a => a.of === work.of)) return true;
-  for (const e of w.query('Structure')) { const s = w.get(e, 'Structure'); if ((s.village ?? 0) === (v.id ?? 0) && (work.race === 'alien' ? s.alien : s.folk === work.race) && (s.kind === work.of || s.of === work.of)) return true; }
+  for (const e of w.query('Structure')) { const s = w.get(e, 'Structure'); if ((s.village ?? 0) === (v.id ?? 0) && (work.race === 'alien' ? s.alien : s.folk === work.race) && (s.kind === work.of || s.of === work.of || (work.kind && (s.kind === work.kind || s.of === work.kind)) || (work.deep && s.deep) || (work.of === 'forge' && s.of === 'bigforge') || (work.deep && ['deep1', 'city'].includes(s.of)))) return true; }
   return false;
 }
 // La obra en curso de ese pueblo, si es la misma y se la tocó.
@@ -38,6 +38,8 @@ export function sameSite(w, grid, v, work, x, y) {
   const d = drawings(grid, w).find(q => q.e === e); let hit = false; if (d) eachTile(grid, d, i => { if (i === y * grid.w + x) hit = true; });
   return hit ? e : null;
 }
+// La versión grande de algo que ya tienen se hace ahí mismo, sobre lo que hay.
+export const growRace = (w, grid, v, work, now) => work.race === 'dwarf' && growWork(w, grid, v, work.of, now);
 function begin(w, grid, v, work, x, y) {
   const e = w.create(); w.add(e, 'Position', { x: x + 0.5, y: y + 0.5, face: 1 }); w.add(e, 'Structure', siteStruct(work, v));
   grid.blocked[y * grid.w + x] = 1; grid.buildVersion++; return e;

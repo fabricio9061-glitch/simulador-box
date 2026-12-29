@@ -1,10 +1,10 @@
 // Las fichas «Pueblos» y «Oficios» (botones de Civilizaciones). Los datos los junta world/census.js; acá solo se arma el HTML, con las piezas de siempre.
 // Tres vistas: la lista de todos los pueblos, un pueblo por dentro y quién hace qué en ese pueblo.
-import { res, sec } from './card.js?v=627';
-import { cap, row } from './card-bits.js?v=627';
-import { cardIcon } from './icons-card.js?v=627';
-import { daysText, idleJobs } from '../world/census.js?v=627';
-import { ownWay } from '../world/plea.js?v=627';
+import { res, sec } from './card.js?v=628';
+import { cap, row } from './card-bits.js?v=628';
+import { cardIcon } from './icons-card.js?v=628';
+import { daysText, idleJobs } from '../world/census.js?v=628';
+import { ownWay } from '../world/plea.js?v=628';
 
 const flag = c => cardIcon('flag', c), folk = n => `${n} ${n === 1 ? 'persona' : 'personas'}`;
 // Las banderas para pasar de un pueblo a otro sin volver a la lista. what: 'town' o 'jobs'.
@@ -16,13 +16,14 @@ export function townsCard(all, { img, crowned }) {
     top: `<div class="towns">${all.map(t => `<button data-town="${t.id}"><img class="pix" src="${flag(t.color)}" alt=""><span><b>${t.name}</b>${crowned(t.v) ? `<img class="pix" src="${cardIcon('crown')}" alt="Capital" title="Capital">` : ''}<small>${folk(t.n)}</small><small>${cap(daysText(t.days))}</small>${t.lacks[0] ? `<small class="${t.lacks[0][2] >= 0.6 ? 'bad' : 'warn'}">${cap(t.lacks[0][1])}${t.lacks.length > 1 ? ` (+${t.lacks.length - 1})` : ''}</small>` : '<small class="good">No les falta nada</small>'}</span></button>`).join('')}</div>` };
 }
 // sub: de qué reino es y quién manda; happy: cuánto les gusta cómo se vive (0 a 1); trade, store: secciones que ya sabe armar main.js.
-export function townCard(t, all, { img, face, sub, happy, trade, store, jobs, plea }) {
+export function townCard(t, all, { img, face, sub, happy, race = [], trade, store, jobs, plea }) {
   return { img, face, title: t.name, sub, top: flags(all, t, 'town'), act: t.lacks[0] ? cap(t.lacks[0][1]) : 'No les falta nada',
     tiles: [res('pals', 'Gente', null, '#9fd7ff', t.n, t.kids ? `los que viven acá. ${t.kids} todavía ${t.kids === 1 ? 'es chico' : 'son chicos'}.` : 'los que viven acá.'),
       res('food', 'Comida', t.days / 6, '#f2c94c', t.days >= 10 ? '+10 d' : t.days < 1 ? '<1 d' : `${Math.floor(t.days)} d`, `los días que aguantan con lo guardado (${t.food} cosas para comer), si nadie trae más.`, 'Comida', t.days < 2),
       res('bed', 'Camas', t.beds / Math.max(1, t.n), '#e7b35a', t.beds, t.homeless ? `${folk(t.homeless)} sin casa.` : 'todos tienen dónde dormir.', 'Camas', t.homeless > 0),
       res('calm', 'Ánimo', happy, '#8fd45f', null, 'cuánto les gusta cómo se vive y quién los manda.', happy > 0.6 ? 'Contentos' : happy > 0.4 ? 'Más o menos' : 'Descontentos', happy < 0.4)],
     secs: [
+      ...race,
       sec('lesfalta', 'Qué les falta', t.lacks.length ? cap(t.lacks[0][1]) : 'Nada por ahora', t.lacks.length ? t.lacks.map(([icon, text]) => row(icon, cap(text))).join('') : row('calm', 'Tienen comida, techo y materiales'), 'chest'),
       sec('trabajan', 'Oficios', jobs.map(j => `${j.name}: ${j.who.length}`).join(' · '), jobs.map(j => row(j.icon, String(j.who.length), `${j.name}:`)).join('') + `<div><button class="dip" data-jobs="${t.id}">Ver quién hace qué</button></div>`, 'axe'),
       sec('pedidos', 'Pedidos', plea ? `${plea.say}: ${plea.text}` : 'Podés pedirles algo, y cada uno decide', `${plea ? said(plea) : row('info', 'Podés pedirles algo, y cada uno decide')}<div><button class="dip" data-asks="${t.id}">${plea ? 'Ver quién dijo que sí' : 'Pedirles algo'}</button></div>`, 'alarm'),

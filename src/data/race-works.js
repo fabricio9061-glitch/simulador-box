@@ -1,11 +1,15 @@
 // Lo que levanta cada raza y que también se puede poner desde Construir. Para sumar una construcción alcanza con una línea acá, su dibujo en
 // ui/icons-town.js (con el mismo id) y que la raza la sepa terminar (world/race-works.js). El orden es el de las fichas del menú.
-//   of: cómo la llama su raza en world/*-folk.js; one: cada pueblo usa una sola; tip: la ayuda.
+//   of: cómo la llama su raza en world/*-folk.js; one: cada pueblo usa una sola; tip: la ayuda. kind y deep: con cuál de las que ya tienen es la misma.
 export const RACE_WORKS = [
   { id: 'dwarfHome', race: 'dwarf', of: 'home', label: 'Casa de piedra', color: '#9aa2ae', tip: 'Casa de los enanos: 3 camas, paredes gordas y techo de losas. No se quema' },
   { id: 'cellar', race: 'dwarf', of: 'cellar', label: 'Sótano de setas', color: '#d8b48a', tip: 'Sótano de los enanos: ahí crecen las setas que comen, a oscuras y sobre troncos' },
   { id: 'forge', race: 'dwarf', of: 'forge', one: true, label: 'Fragua', color: '#e07a3a', tip: 'Fragua de los enanos: hacen picos, hachas y obras con nombre propio, y de noche cantan alrededor' },
   { id: 'stele', race: 'dwarf', of: 'stele', one: true, label: 'Piedra de los agravios', color: '#7f8894', tip: 'Piedra de los enanos: tallan quién les hizo daño y a quién perdieron' },
+  { id: 'dwarfCarved', race: 'dwarf', of: 'bighome', label: 'Casa labrada', color: '#b8b0a4', tip: 'Casa grande de los enanos: dos pisos sostenidos por arcos, con 4 camas' },
+  { id: 'dwarfForge2', race: 'dwarf', of: 'bigforge', kind: 'forge', one: true, label: 'Gran fragua', color: '#ff8a3a', tip: 'Fragua con dos fuelles: de acá salen las obras más finas. Reemplaza a la fragua común' },
+  { id: 'dwarfDeep', race: 'dwarf', of: 'deep1', deep: true, one: true, label: 'Patio hondo', color: '#8a8f9c', tip: 'Patio cavado en la tierra, con casas en las paredes: 4 camas. Los enanos lo siguen cavando cuando aprenden cómo' },
+  { id: 'dwarfCity', race: 'dwarf', of: 'city', deep: true, one: true, label: 'Ciudad que alumbra', color: '#e8c45a', tip: 'La ciudad de los enanos entera: cuatro pisos hacia abajo, con agua, un gran salón y runas que dan luz. 16 camas' },
   { id: 'orcTent', race: 'orc', of: 'tent', label: 'Toldo de cueros', color: '#a8764a', tip: 'Toldo de los orcos: 3 camas. Se desarma y se va con ellos cuando se mudan' },
   { id: 'orcPit', race: 'orc', of: 'pit', one: true, label: 'Asador', color: '#d8743a', tip: 'Asador de los orcos: asan lo que cazan, y de noche tocan el tambor y cuentan sus cazas' },
   { id: 'orcRing', race: 'orc', of: 'ring', one: true, label: 'Círculo de lucha', color: '#c9a06a', tip: 'Círculo de los orcos: pelean a mano limpia para decidir quién manda. Nadie muere ahí' },

@@ -44,8 +44,10 @@ for (const q of RAZAS) {
   await elegir(q.id); const at = await sitio(q); if (!at) { ver(false, `hay lugar para ${q.id}`); continue; }
   const antes = await pag.evaluate(r => R.all(r).length, q.race); await tocar(...at);
   const L = await pag.evaluate(r => R.all(r), q.race), n = L.find(s => s.x === at[0] && s.y === at[1]);
-  ver(L.length === antes + 1 && n && !['work', 'melt'].includes(n.kind), `${q.id} aparece hecha`, JSON.stringify(n));
-  if (q.one) { const b = await sitio(q); if (b) { await tocar(...b); ver((await pag.evaluate(r => R.all(r).length, q.race)) === antes + 1, `${q.id}: una sola por pueblo`); } }
+  const crece = ['bigforge', 'city'].includes(q.of);                      // la versión grande de algo que ya tienen se hace sobre lo que hay
+  if (crece) ver(L.length === antes && (await pag.evaluate(n => { const w = __sb.world; return [...w.query('Structure')].some(e => w.get(e, 'Structure').name === n); }, q.label)), `${q.id}: agranda la que ya había`);
+  else ver(L.length === antes + 1 && n && !['work', 'melt'].includes(n.kind), `${q.id} aparece hecha`, JSON.stringify(n));
+  if (q.one && !crece) { const b = await sitio(q); if (b) { await tocar(...b); ver((await pag.evaluate(r => R.all(r).length, q.race)) === antes + 1, `${q.id}: una sola por pueblo`); } }
 }
 const enc = await pag.evaluate(() => { __sb.simulate(10); return __sb.overlaps(); }); ver(!Object.keys(enc).length, 'nada encimado', JSON.stringify(enc));
 for (const r of orden) { const L = await pag.evaluate(r => R.all(r), r); ver(L.some(s => s.owners > 0), `${r}: ya viven en la casa`); await pag.keyboard.press('Escape'); const c = await pag.evaluate(r => R.town(r).center, r); await mirar(c[0], c[1], 6); await foto(r); }
