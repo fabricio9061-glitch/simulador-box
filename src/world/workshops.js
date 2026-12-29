@@ -5,15 +5,15 @@ import { hutSite } from './housing.js';
 import { countOf, put, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dockSite, fishes } from './fishing.js';
-import { iceRecipe } from './ice-folk.js?v=636';
+import { iceRecipe } from './ice-folk.js?v=637';
 import { wantedHoe } from './hoe.js';
-import { wantsBasket } from './basket.js?v=636';
-import { wantedGear, wantedRod } from './bow.js?v=636';
+import { wantsBasket } from './basket.js?v=637';
+import { wantedGear, wantedRod } from './bow.js?v=637';
 import { wantedPottery, potsKeep, breakPots } from './pottery.js';
-import { wantsRack } from './drying.js?v=636';
-import { wantsMarket, stallOf } from './stall.js?v=636';
-import { bridgePlan } from './bridge.js?v=636';
-import { wantsTower } from './lookout.js?v=636';
+import { wantsRack } from './drying.js?v=637';
+import { wantsMarket, stallOf } from './stall.js?v=637';
+import { bridgePlan } from './bridge.js?v=637';
+import { wantsTower } from './lookout.js?v=637';
 import { commonsWant, tavernOf, drinksIn } from './commons.js';
 
 // Talleres: el molino hace pan con trigo; la prensa, aceite con aceitunas o semillas de girasol; la herrería hace hachas, picos y espadas.
