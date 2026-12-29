@@ -97,7 +97,7 @@ const GUARD = {
     const foot = CY + 13, k = g < 1 ? 0.25 + g * 0.6 : 0.55 + n / LOADS * 0.45;
     for (let i = 0; i < 7; i++) { const x = -30 + i * 10; clump(A, CX + x, foot - 6 - (i % 2) * 3, 9, 6, i % 2 ? DEEP : M.leaf, i * 7 + 3); }
     const many = Math.round(9 * k); for (let i = 0; i < many; i++) {
-      const x0 = -34 + (i * 29) % 56, x1 = x0 + 17 + (i * 7) % 12, h = (18 + (i * 11) % 15) * k, P = Array.from({ length: 13 }, (_, q) => { const u = q / 12; return [CX + x0 + (x1 - x0) * u, foot - 3 - Math.sin(u * PI) * h]; });
+      const x0 = -35 + ((i * 4) % 9) * 6, x1 = x0 + 17 + (i * 7) % 12, h = (18 + (i * 11) % 15) * k, P = Array.from({ length: 13 }, (_, q) => { const u = q / 12; return [CX + x0 + (x1 - x0) * u, foot - 3 - Math.sin(u * PI) * h]; });
       limb(A, P, 4, 2, i % 3 ? BARK : dye('#7a5a4a')); P.forEach(([x, y], q) => { if (q % 2) { const s = q % 4 === 1 ? -1 : 1; A.line(Math.round(x), Math.round(y) - 1, Math.round(x + s * 2), Math.round(y) - 5, M.white, 4.4); } else if (q % 4 === 0) { A.box(Math.round(x) - 1, Math.round(y) + 1, 3, 2, FRESH, 4.2); } });
     }
     for (let i = 0; i < n * 3 && g >= 1; i++) { const x = CX - 30 + (i * 23) % 61, y = foot - 9 - (i * 13) % 19; A.box(x - 1, y, 4, 2, PINK, 4.4); A.box(x, y - 1, 2, 4, PINK, 3.8); A.box(x, y, 2, 2, M.gold, 5); }
