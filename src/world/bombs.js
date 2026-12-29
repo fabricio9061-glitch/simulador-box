@@ -9,10 +9,10 @@
 // La bomba gigante, además, deja la tierra radiactiva (radiation.js).
 // El dibujo está en render/blasts.js (lo que cae y la explosión) y render/diggings.js (el cráter). grid.blasts es solo para eso y el sonido.
 import { mineFall } from './mine-fall.js';
-import { blastIce, breakIsle } from './ice-break.js?v=591';
+import { blastIce, breakIsle } from './ice-break.js?v=592';
 import { isleAt } from './ice-isle.js';
 import { leaveNest } from './fish-ways.js';
-import { leaveRuin, stub } from './ruins.js?v=591';
+import { leaveRuin, stub } from './ruins.js?v=592';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
@@ -27,9 +27,9 @@ import { remember } from '../ai/mind.js';
 import { GOOD_NAMES } from '../data/harvest.js';
 import { onRock, onCave } from './ground.js';
 import { tileAt, wetAt } from './anywhere.js';
-import { fling } from './powers.js?v=591';
-import { irradiate, giveDose } from './radiation.js?v=591';
-import { wreckOctoDens } from './octopus.js?v=591';
+import { fling } from './powers.js?v=592';
+import { irradiate, giveDose } from './radiation.js?v=592';
+import { wreckOctoDens } from './octopus.js?v=592';
 
 // r: hasta dónde llega el golpe; hole: radio del cráter; fall: ticks que tarda en llegar; fire: cuánto prende en el borde.
 export const BOMBS = {
@@ -40,7 +40,7 @@ export const BOMBS = {
   shard: { r: 2.6, hole: 1.05, fall: 22, fire: 0.35, cause: 'meteorito', the: 'La lluvia de meteoritos', hear: 9 },
 };
 const WOODEN = new Set([BUILD.FENCE, BUILD.GATE, BUILD.PALISADE]), KEEP = new Set(['storage', 'stash', 'camp']);
-const REBUILD = { hut: BUILD.HUT, mill: BUILD.MILL, healer: BUILD.HEALER, granary: BUILD.GRANARY, barracks: BUILD.BARRACKS, apiary: BUILD.APIARY, tavern: BUILD.TAVERN, press: BUILD.PRESS, smithy: BUILD.SMITHY };
+const REBUILD = { hut: BUILD.HUT, mill: BUILD.MILL, healer: BUILD.HEALER, granary: BUILD.GRANARY, barracks: BUILD.BARRACKS, apiary: BUILD.APIARY, tavern: BUILD.TAVERN, press: BUILD.PRESS, lookout: BUILD.LOOKOUT, smithy: BUILD.SMITHY };
 const MAX_CRATERS = 60;
 const craterLife = c => (5 + c.r * 7) * TICKS_PER_DAY;
 

@@ -8,14 +8,14 @@
 // Lo que ve (look): a un lobo, un oso, un jaguar o un oso polar que entra en su tierra le sale al paso, le grita y, de noche, le muestra el fuego.
 // El animal decide: compara el miedo con las ganas que tiene de entrar (shy). Casi todos se van; al que no, el guardia da la voz y salen a pelearlo
 // (tarea Defend). Lo mismo si ve venir a un soldado enemigo, aunque todavía no haya pisado el pueblo.
-import { HOUR } from '../core/calendar.js?v=591';
+import { HOUR } from '../core/calendar.js?v=592';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { floatText } from '../core/fx.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf, aName, perceives, remember } from '../ai/mind.js';
 import { fearFor, idOf, aliveX, keyOf, byKey } from '../ai/temper.js';
-import { inTown, warWith } from './invaders.js?v=591';
+import { inTown, warWith } from './invaders.js?v=592';
 import { nameOf } from './family.js';
 
 const REACH = 5, SIGHT = 11, STEPS = 28;     // REACH: hasta cuántas casillas afuera de la frontera le importa lo que se acerca; STEPS: en cuántos tramos se parte la vuelta
@@ -102,9 +102,9 @@ function aroundHomes(ctx, e, job) {
 
 // ---- lo que ve ----
 export const spotted = (village, x, tick) => (village?._spotted?.get(x) ?? -1) > tick;
+export const markSpotted = (village, X, tick) => { if (!village._spotted) hidden(village, '_spotted', new Map()); village._spotted.set(keyOf(X), tick + 300); hidden(village, '_hostiles', null); hidden(village, '_invaders', null); };   // lo usa también la torre (lookout.js)
 function report(ctx, e, X, name) {                                        // ¡Alerta!: se despiertan los que lo oyen, y los guardias salen
-  const { w, tick, village } = ctx, p = at(w, e), q = typeof X === 'number' ? at(w, X) : X; if (!village._spotted) hidden(village, '_spotted', new Map());
-  const again = spotted(village, keyOf(X), tick); village._spotted.set(keyOf(X), tick + 300); hidden(village, '_hostiles', null); hidden(village, '_invaders', null);
+  const { w, tick, village } = ctx, p = at(w, e), q = typeof X === 'number' ? at(w, X) : X; again = spotted(village, keyOf(X), tick); markSpotted(village, X, tick);
   village.threatUntil = Math.max(village.threatUntil ?? 0, tick + 2 * TICKS_PER_DAY);
   if (again || tick < (village._alertAt ?? 0)) return;
   hidden(village, '_alertAt', tick + 200); floatText(p.x, p.y - 1.2, '¡Alerta!', '#ff8a7a', 'human'); tally(ctx.grid, 'guardiaAvisa');

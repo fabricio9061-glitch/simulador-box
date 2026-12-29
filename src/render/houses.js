@@ -2,11 +2,12 @@
 // arriba, y el techo con volumen y un alero que da sombra. Las piezas y los materiales están en build-kit.js.
 // Medidas que usan otros archivos y no cambian: casas y talleres 64x64, castillo 96x96, el pie en la fila 58 (88 en el castillo).
 import { SKEP_MOUTHS } from '../world/commons.js';
-import { Art, M, dye, made, nz, thatch, shakes, tiles, rubble, ashlar, plaster, planks, logs, walls, gable, gableEnd, tower, cone, door, win, flowers, sideWin, footing, chimney, crate, barrel, sack, blaze } from './build-kit.js?v=591';
+import { Art, M, dye, made, nz, thatch, shakes, tiles, rubble, ashlar, plaster, planks, logs, walls, gable, gableEnd, tower, cone, door, win, flowers, sideWin, footing, chimney, crate, barrel, sack, blaze } from './build-kit.js?v=592';
 import { vnoise } from './noise.js';
 
 export const CHIMNEY = { 2: [36, 9], 3: [35, 7], '3b': [35, 7] };                        // boca de cada chimenea en el dibujo (para el humo)
 export const SMITHY_CHIMNEY = [38, 11], TAVERN_CHIMNEY = [37, 10];
+export const LOOKOUT_AT = { x: 29, foot: 28, rail: 21, base: 61 };                       // en el dibujo de la torre: por dónde sube, el piso, el borde de la baranda y el pie de la escalera
 const PINK = dye('#e06a94'), LILAC = dye('#a878cc'), RED = dye('#d2404a'), YELLOW = M.gold, GREEN = dye('#5c8450'), BLUE = dye('#4a7494'), HONEY = dye('#e0a030');
 const wood = shakes(4, 5, 2), slate = shakes(3, 5, 6), board = planks(4, 5), block = ashlar(5, 8), bricks = ashlar(3, 5, 23);
 const log = (a, x, y, u, v, k) => logs(a, x, y, u, v, k), lime = (a, x, y, u, v, k) => plaster(a, x, y, u, v, k);
@@ -223,6 +224,35 @@ const DRAW = {
     for (const [x, y] of [[44, 48], [51, 50]]) { [4, 6, 7, 7, 7, 6, 5, 4].forEach((w, j) => { const l = x + ((7 - w) >> 1); for (let i = 0; i < w; i++) a.put(l + i, y + 1 + j, M.brick, 4.2 - i / w * 2.6 - (j > 6 ? 0.6 : 0)); }); a.box(x + 1, y, 5, 1, M.brick, 4.6); a.box(x + 2, y + 1, 3, 1, OIL, 4.2); }   // tinajas
     for (let j = 0; j < 5; j++) for (let i = 0; i < 9; i++) if (j < 4 || (i && i < 8)) a.put(i, 53 + j, M.rope, (j ? 2.4 : 4) + ((i + j) % 2 ? 0.6 : -0.4) - i * 0.12); for (let i = 1; i < 8; i++) for (let j = 0; j < 3; j++) if (j || (i > 1 && i < 7)) a.put(i, 50 + j, OLIVE, 3 + (nz(i, j, 4) - 0.4) * 3.4);
   },
+  // Torre de vigía: cuatro troncos que se cierran hacia arriba, cruzados con riostras, la escalera al frente y, a tres hombres de alto, el piso con
+  // baranda y techo de paja. El que mira se dibuja entre la baranda y el techo (LOOKOUT_AT, entity-render.js).
+  lookout(a, color) {
+    const L = LOOKOUT_AT, back = (x0, y0, x1, y1, k) => { a.line(x0, y0, x1, y1, M.log, k, 2, 1); };
+    back(26, 56, 28, 28, 1.6); back(47, 56, 45, 28, 1.4); a.line(27, 50, 45, 36, M.beam, 1.4); a.line(46, 50, 28, 36, M.beam, 1.2); a.box(27, 43, 19, 1, M.beam, 1.2);   // las patas de atrás, en sombra
+    const leg = (x0, x1, k) => { for (let y = 28; y < 61; y++) { const x = Math.round(x0 + (x1 - x0) * (60 - y) / 32), g = (nz(x0, y >> 2, 4) - 0.5) * 0.8; a.put(x, y, M.log, k + 1.2 + g); a.put(x + 1, y, M.log, k + g); a.put(x + 2, y, M.log, k - 1.2 + g); } };
+    a.line(18, 56, 40, 42, M.wood, 3, 1, 2); a.line(40, 56, 20, 42, M.wood, 2.4, 1, 2); a.line(20, 41, 39, 30, M.wood, 3, 1, 2); a.line(39, 41, 21, 30, M.wood, 2.4, 1, 2);
+    leg(16, 20, 3); leg(41, 38, 2.4); a.box(17, 41, 25, 2, M.log, 3.2); a.box(17, 43, 25, 1, M.log, 1.4);
+    for (const [x, y] of [[17, 41], [40, 41]]) { a.box(x, y - 1, 4, 4, M.rope, 3); a.box(x, y + 1, 4, 1, M.rope, 1.8); }   // las ataduras de soga
+    for (const x of [15, 40]) for (let k = 0; k < 6; k++) a.put(x + k, 60 + (k % 2), M.stone, 3.6 - k * 0.3);   // piedras que calzan las patas
+    for (let y = 30; y < 61; y++) { a.put(L.x - 4, y, M.wood, 4.4); a.put(L.x - 3, y, M.wood, 2.4); a.put(L.x + 3, y, M.wood, 4); a.put(L.x + 4, y, M.wood, 2); if (y % 4 === 2) { a.box(L.x - 3, y, 7, 1, M.wood, 4.6); a.box(L.x - 3, y + 1, 7, 1, M.beam, 1.4); } }   // la escalera
+    // el piso, con su costado, y lo de atrás de la caseta
+    a.poly([[13, 28], [44, 28], [50, 24], [19, 24]], (x, y) => a.put(x, y, M.wood, 2 - ((x + y) % 5 === 0 ? 0.8 : 0)));
+    a.box(19, 19, 31, 1, M.wood, 2); for (const x of [24, 31, 38, 45]) a.box(x, 19, 1, 5, M.wood, 1.6);
+    for (const x of [19, 48]) { a.box(x, 9, 1, 16, M.beam, 2.4); a.box(x + 1, 9, 1, 16, M.beam, 1.2); }
+    a.box(13, 28, 31, 2, M.wood, 4); a.box(13, 30, 31, 1, M.wood, 1.6); for (let x = 15; x < 44; x += 5) a.box(x, 28, 1, 2, M.wood, 2.2);
+    for (let i = 0; i < 6; i++) a.box(44 + i, 28 - Math.round(i * 4 / 6), 1, 2, M.wood, 2.2);
+    // la baranda del frente, con el paño del color del pueblo
+    for (const x of [13, 42]) { a.box(x, 10, 1, 19, M.log, 4); a.box(x + 1, 10, 1, 19, M.log, 2.2); }
+    a.box(13, L.rail, 31, 1, M.wood, 4.6); a.box(13, L.rail + 1, 31, 1, M.wood, 2.2); for (let x = 16; x < 42; x += 3) a.box(x, L.rail + 2, 1, 28 - L.rail - 2, M.wood, x % 2 ? 3.4 : 2.6);
+    for (let i = 0; i < 6; i++) a.put(44 + i, L.rail - Math.round(i * 4 / 6), M.wood, 3);
+    banner(a, 34, L.rail + 1, 7, 10, dye(color));
+    // techo de paja a dos aguas, con el alero gastado
+    const eave = 11, top = 1;
+    a.poly([[42, eave], [53, eave - 4], [45, top - 1], [36, top + 1]], (x, y) => a.roof(x, y, M.straw, 2 - ((x + y * 2) % 5 === 0 ? 0.7 : 0)));
+    a.poly([[10, eave], [46, eave], [39, top], [18, top]], (x, y) => a.roof(x, y, M.straw, 4 - (x - 10) / 30 - ((y + 1) % 4 === 0 ? 1 : 0) + (nz(x >> 1, y, 3) - 0.5) * 0.9));
+    for (let x = 10; x < 47; x++) if (nz(x, 2, 8) > 0.35) a.put(x, eave, M.straw, nz(x, 3, 8) > 0.6 ? 2 : 1.2); a.box(18, 0, 22, 1, M.straw, 4.8);
+    for (let x = 20; x < 40; x += 6) { a.line(x, 0, x + 2, 3, M.beam, 2); a.line(x + 2, 0, x, 3, M.beam, 3); }
+  },
   // Molino: torre redonda encalada, capota de tejuelas y cuatro aspas de lona sobre enrejado, que giran.
   mill(a, color, f) {
     sack(a, 4, 51); sack(a, 10, 50, M.rope); sack(a, 46, 51);
@@ -241,7 +271,7 @@ const DRAW = {
   },
 };
 export const buildingArt = (kind, color = '#d23a4a') => { const a = new Art(64, 64); DRAW[kind]?.(a, color, 0); return a; };
-export const buildingFrame = (kind, color = '#d23a4a', f = 0, snow = 0) => made(`B|${kind}|${kind === 'barracks' ? color : ''}|${kind === 'mill' ? f : 0}|${snow}`, () => { const a = new Art(64, 64); DRAW[kind]?.(a, color, f); return a.done(snow, kind.length); });
+export const buildingFrame = (kind, color = '#d23a4a', f = 0, snow = 0) => made(`B|${kind}|${kind === 'barracks' || kind === 'lookout' ? color : ''}|${kind === 'mill' ? f : 0}|${snow}`, () => { const a = new Art(64, 64); DRAW[kind]?.(a, color, f); return a.done(snow, kind.length); });
 
 // ---- ayuntamiento (96x96): castillo con torre del homenaje, muralla con almenas, portón y dos torres redondas ----
 function merlons(a, x0, x1, y, step, w, h, k = 3.6) {                          // almenas gastadas, con su cara de arriba y su costado
