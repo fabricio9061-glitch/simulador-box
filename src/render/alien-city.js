@@ -1,7 +1,7 @@
 // La torre de los aliens (world/alien-folk.js): tres raíces de tierra derretida que suben juntas con vainas arriba; después dos jardines que flotan a los costados, y
 // al final toda entera en el aire. Va en dos dibujos, el suelo y lo de arriba, para que lo de arriba pueda mecerse. A 32 puntos por casilla.
-import { Art, M, dye, nz } from './build-kit.js?v=634';
-import { bubble, EARTH, GLOW, HULL, PI, SE, SHELL } from './alien-shell.js?v=634';
+import { Art, M, dye, nz } from './build-kit.js?v=635';
+import { bubble, EARTH, GLOW, HULL, PI, SE, SHELL } from './alien-shell.js?v=635';
 
 export const SX = 131, SY = 192;                                           // el pie, dentro del dibujo
 const SW = 264, SH = 236, FOOT = SY + 2, SOIL = dye('#7a5c4a');
