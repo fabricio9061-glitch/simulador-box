@@ -51,9 +51,9 @@ export const hugging = (f, tick) => !!(BOTH.has(f.mv?.[0]) && f.next - tick < 10
 export function landed(job, at, did, mine) { if (mine || BOTH.has(did)) { job.hitAt = at; job.did = did; } }
 // Lo mismo para el jaguar y el oso polar, que no tienen tarea: va en su gesto (c.spo). st: en qué anda · o: { hit, move, did, next, hitAt, reel }.
 export function bout(w, c, foe, st, o) {
-  if (!CLAWS.has(c.k) || foe == null) return { st, hit: o.hit, who: typeof foe === 'number' ? foe : foe?.e };
+  if (!CLAWS.has(c.k) || foe == null) return { st, hit: o.hit, next: o.next, who: typeof foe === 'number' ? foe : foe?.e };
   const q = typeof foe === 'number' ? w.get(foe, 'Position') : foe;
-  return { st, ...o, foe: q ? { d: Math.abs(q.x - c.x), half: halfOf(w, foe), kin: idOf(w, foe) === c.k } : null };
+  return { st, who: typeof foe === 'number' ? foe : foe.e, ...o, foe: q ? { d: Math.abs(q.x - c.x), half: halfOf(w, foe), kin: idOf(w, foe) === c.k } : null };
 }
 
 // ---- frente a frente ----
