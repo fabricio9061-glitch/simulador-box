@@ -187,13 +187,13 @@ export function driftSystem(grid, rng, tick) {
 export const logsAshore = grid => (grid.critterState?.drift ?? []).filter(o => o.s === 'land' && !o.gone);
 
 // ---- los que quedaron solos en la isla ----
-// Los dejaron ahí y su pueblo está del otro lado del mar. Al rato se hacen a la idea: se suman al pueblo del hielo, o empiezan uno (main.js).
+// Los dejaron ahí y su pueblo está del otro lado del mar (el que vino a comerciar o va de viaje no cuenta). Al rato se hacen a la idea: se suman al pueblo del hielo, o empiezan uno (main.js).
 export function castaways(w, grid, villages, tick) {
   if (tick % 100) return null;
   const by = new Map(villages.map(v => [v.id ?? 0, v])), out = [];
   for (const e of w.query('Person', 'Position', 'Home', 'Brain')) {
     const b = w.get(e, 'Brain'), p = w.get(e, 'Position'), v = by.get(w.get(e, 'Home').village ?? 0);
-    if (w.has(e, 'Carcass') || !isleAt(grid, p.x, p.y) || !v?.center || iceTown(grid, v) || w.get(e, 'Mover')?.aloft) { if (b.marooned) b.marooned = undefined; continue; }
+    if (w.has(e, 'Carcass') || !isleAt(grid, p.x, p.y) || !v?.center || iceTown(grid, v) || w.get(e, 'Mover')?.aloft || b.trade || b.envoy) { if (b.marooned) b.marooned = undefined; continue; }
     b.marooned ??= tick; if (tick - b.marooned > 450) out.push(e);
   }
   return out.length ? out : null;

@@ -22,7 +22,7 @@ import { isCivic } from '../data/race-town.js?v=653';
 import { drawElf } from './elf-grove.js?v=653';
 import { drawDwarf } from './dwarf-camp.js?v=653';
 import { drawIgloo, drawCache, drawTow, drawUmiak, umiakRock } from './ice-camp.js?v=653';
-import { rideOf, drawOar } from './rowing.js?v=653';
+import { rideOf, drawOar, holdOar, againOar } from './rowing.js?v=653';
 import { iceSeen } from './ice-isle.js?v=653';
 import { markOf, marked } from './marks.js?v=653';
 import { wetAt as inWater } from '../world/anywhere.js';
@@ -571,15 +571,15 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       const f = heapFrame(carcass.how ?? 'soil', carcass.hid, 24, 9, (e * 0.6180339) % 1), q = TILE * cam.z / 16 * BODY;
       ctx.drawImage(f.img, Math.round(cx - (f.ax + 1) * q), Math.round(by - f.ay * q), Math.ceil(f.img.width * q), Math.ceil(f.img.height * q));
     }
-    const fishAt = brain?.job && (brain.job.type === 'FishShore' && brain.job.phase === 'cast' ? brain.job.water : (brain.job.type === 'FishBoat' || (brain.job.type === 'Umiak' && ride)) && brain.job.phase === 'fish' && !brain.job.vsShark ? brain.job.spot : null);
-    if (fishAt && !carcass) (w.has(e, 'Net') && brain.job.type === 'FishShore' ? drawNet : drawLine)(ctx, cam, ride ? cx + (p.face ?? 1) * 6 * scale : cx, by - dh * (ride ? 0.28 : 0.7), p, ride ? [p.x - 0.5 + (p.face ?? 1) * 1.7, p.y - 0.1] : fishAt, scale, timeMs + phase);   // desde un bote, el corcho cae afuera, adelante
     if (ride && brain.job?.type === 'FishBoat') { const b = brain.job.boat, q = w.get(b, 'Position'); if (q && w.get(b, 'Boat').kind === 'boat') drawBoat(ctx, cam, q, w.get(b, 'Boat'), timeMs, b === selected, grid?.terrColors?.[w.get(b, 'Boat').village ?? 0] ?? '#d23a4a', true); }   // el costado, por delante de sus piernas
     if (species === 'human' && brain?.canoe != null && !carcass) { const q = w.get(brain.canoe, 'Position'), t = TILE * cam.z; if (q && w.get(brain.canoe, 'Boat').kind === 'cargo') drawBoat(ctx, cam, q, w.get(brain.canoe, 'Boat'), timeMs, brain.canoe === selected, grid?.terrColors?.[w.get(brain.canoe, 'Boat').village ?? 0] ?? '#d23a4a', true); else if (q) { drawUmiak(ctx, cam.x + q.x * t, cam.y + q.y * t, t, w.get(brain.canoe, 'Boat'), q.face ?? 1, timeMs, false, true); if (brain.job?.body != null && w.has(brain.job.body, 'Position')) { const z = w.get(brain.job.body, 'Position'); drawTow(ctx, cam.x + (q.x - 0.7 * (q.face ?? 1)) * t, cam.y + q.y * t, cam.x + z.x * t, cam.y + z.y * t, scale); } } }
     if (brain?.job?.type === 'WhaleHunt' && brain.job.aboard && !carcass) {   // de la borda para abajo no se los ve; si van y vienen del muelle, en el bote chico
       const b = brain.job.ship, bp = w.get(b, 'Position');
       if (brain.job.row) drawSkiff(ctx, cx, by, TILE * cam.z / 16); else if (bp) drawBoat(ctx, cam, bp, w.get(b, 'Boat'), timeMs, b === selected, grid?.terrColors?.[w.get(b, 'Boat').village ?? 0] ?? '#d23a4a', true);
     }
-    if (grip) drawOar(ctx, grip, cx, by, hd ? scale : scale / 2, p.face, ride.water, !hd);   // el remo, en sus manos y por fuera del bote
+    const fishAt = brain?.job && (brain.job.type === 'FishShore' && brain.job.phase === 'cast' ? brain.job.water : (brain.job.type === 'FishBoat' || (brain.job.type === 'Umiak' && ride)) && brain.job.phase === 'fish' && !brain.job.vsShark ? brain.job.spot : null);
+    if (fishAt && !carcass) (w.has(e, 'Net') && brain.job.type === 'FishShore' ? drawNet : drawLine)(ctx, cam, ride ? cx + (p.face ?? 1) * 6 * scale : cx, by - dh * (ride ? 0.28 : 0.7), p, ride ? [p.x - 0.5 + (p.face ?? 1) * 1.7, p.y - 0.1] : fishAt, scale, timeMs + phase);   // desde un bote, el corcho cae afuera, adelante
+    if (grip) { const args = [grip, cx, by, hd ? scale : scale / 2, p.face, ride.water, !hd]; drawOar(ctx, ...args); if (brain.canoe != null) holdOar(brain.canoe, timeMs, args); } else if (ride && brain.trade?.lead != null) againOar(ctx, brain.canoe, timeMs);   // el remo, en sus manos y por fuera del bote
     if (brain?.job?.type === 'Craft' && brain.job.recipe === 'whaleoil' && !carcass && !w.get(e, 'Mover')?.path.length) drawPot(ctx, cx + (p.face < 0 ? -1 : 1) * 9 * TILE * cam.z / 32, by, TILE * cam.z / 32, timeMs);
     if (w.has(e, 'Livestock') && !carcass && pose !== 'lie') {              // cencerro del ganado de la aldea
       const bx = cx + (p.face < 0 ? -1 : 1) * dw * 0.22, byy = by - dh * 0.42;

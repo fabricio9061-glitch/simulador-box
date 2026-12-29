@@ -140,6 +140,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Casas, talleres, molino y ayuntamiento | `houses.js`, `flags.js` |
 | Campamento, fogones, carreta, pozo, plaza, muelles, barcos, acopio, memorial | `yard.js` |
 | Iglú, depósito en la nieve, troncos del mar, bote de cuero y soga de la foca | `ice-camp.js` |
+| La gente a bordo de cualquier bote (sentada, remando, parada) y el remo en sus manos | `rowing.js` |
 | Olla de la grasa, soga y arpón, bote del ballenero | `whaling-art.js` |
 | Cercas, puertas, empalizadas y murallas | `walls.js` |
 | Territorio y fronteras | `borders.js` |
@@ -200,6 +201,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - **Cancelar una obra** (v408, `world/give-up.js`): `worksOf` junta las obras del pueblo (cada campo, edificio y corral; no las murallas ni lo que se hace en tierra ajena), `village.works` guarda cuándo se adelantó cada una por última vez, y `dislike` es lo que opina cada adulto. Para que cancelen más o menos se tocan `NO`, `IDLE` y los pesos de `dislike`. Los lugares descartados quedan 12 días en `village.shunned`: todo lo que elija dónde construir tiene que mirar `shunned` (`world/shunned.js`).
 - Trampa: al mudar un pueblo (`settleAt`, `radiation.js`) hay que vaciar todo lo que guarda lugares de la aldea vieja (`fields`, `wallMask`, `wallTiles`...). `fields` quedaba y seguían agrandando un campo a 30 casillas.
 - `world/settlers.js` son los que se van a fundar otro pueblo. `brain.leave` guarda las ganas de cada adulto (`w`, 0 a 1) y sus motivos; `leaveGoal` los junta, `party` arma el grupo, `chooseSite` elige el lugar y `settle` lo funda cuando llega el primero. El viaje es `village.trek` y lo caminan con la tarea `Settle` (`ai/jobs/settle-jobs.js`). Para que se vayan más o menos seguido se tocan los pesos de `leaveGoal` y `DECIDED`. Como mucho 10 pueblos en el mapa por esta vía. Reemplaza a las colonias viejas, que mudaban a la gente de golpe. Dos viajes a la vez: `chooseSite` esquiva también el destino de los que están en camino, y `settle` vuelve a mirar al llegar si otro pueblo quedó a menos de 24 casillas (v507).
+- `world/refuge.js` (v653) es irse a vivir a un pueblo que ya existe. `banish` (`settlers.js`) llama a `seekRefuge`, que devuelve `go` (ya salió), `wait` (falta en qué cruzar: queda en `brain.exit` y `refugeSystem` reintenta) o `null`. El viaje es el del comerciante, `brain.trade` con `move` (el motivo) y, para el que va sentado en el barco, `lead` (quién rema). **Nunca llames a `moveTo` para alguien que está lejos sin mirar si puede llegar:** cambia de pueblo en el acto; acá lo hace `arrive`, al llegar.
 - **Trampa: el pueblo 0 no siempre es el que lleva la lista.** `village` de `main.js` es la raíz (los demás están en `village.rivals`); cuando se queda sin gente la toma otro, con su propio número. En las tareas usá `ctx.root`, no `ctx.byId[0]`, y contá la gente con `countFolk()`.
 - Trampa: `lavaNear` y `eruptingNear` devuelven una casilla o **-1**, que en un `if` cuenta como sí: hay que comparar con `>= 0`.
 - **La ficha es una sola** (v336). `main.js` arma `{ img, title, sub, tags, act, tiles, secs, body }` y `setPanel` de `ui/card.js` la dibuja. Cuadros: `livingTiles` para un ser vivo, `res(ícono, nombre, valor, color, número, qué significa)` para una cosa. Secciones: `sec(clave, nombre, resumen, html)`; `body` pasa a ser «Qué es». El retrato de árboles, matas, cuevas y mojones sale de su propio dibujo (`ui/card-pics.js`). Ya no existe `withBars`: una rama vieja que lo use tiene que pasar a `withTiles` con `res`.
@@ -527,6 +529,12 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - Con un oso polar a menos de 5 casillas del lugar, el que vuelve espera a flote (`bearBy`, `job.hold` guarda lo que le falta remar).
 - **Trampa:** el que va en un bote está parado en una casilla de mar. Lo que ataque a los que nadan tiene que descartarlo (`onBoard` en `critters.js`): los tiburones se los comían. Y lo que aparezca al lado de alguien, también: un bebé nacía en el agua, su madre seguía viaje y él se moría de sed. Ahora el parto espera a que ella baje en su casa (`atSea`, `reproduction.js`; en la costa de enfrente, hasta un día), y a la que le falta menos de un día para parir no sale a remar.
 - **Trampa:** del otro lado, si la leña siempre vale más que la piedra, nunca traen piedra y el viaje queda como urgente para siempre.
+
+### Cómo va la gente a bordo (`render/rowing.js`, v654)
+
+- `rideOf` mira la tarea y el bote y dice cómo va: `row`, `rest`, `sit`, `jab` o `stand`. `SEATS` tiene, por clase de bote, la altura del asiento, la del agua y cuánto más atrás se sienta. Un bote nuevo se suma ahí.
+- **Trampa:** los pasos salen de lo que se movió la posición. El que va embarcado se mueve con el bote, así que `humanRig` pone ese avance en cero si le llega `ride`; sin eso camina en el lugar.
+- El remo se pinta después del costado del bote, desde las manos del cuadro que se acaba de pintar (`canvas.grip`). `rim` en `boatArt` es el borde que tapa las piernas.
 
 ### El tiburón y los botes (`world/shark-boat.js`, v545)
 

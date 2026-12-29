@@ -18,6 +18,7 @@ export function rideOf(w, e, brain, ms) {
   const S = SEATS[bt.kind]; if (!S) return { how: 'stand' };
   if (bt.oar) return { how: 'jab', u: Math.max(0, Math.sin(ms / 170)), ...S };
   if (j?.act || j?.toss) return { ...S, how: 'stand' };
+  if (brain.trade?.lead != null) return { how: 'sit', ...S };            // va con otro que rema (world/refuge.js)
   if (bt.kind !== 'umiak' || j?.phase === 'fish') return { how: 'sit', rod: j?.phase === 'fish', ...S };
   return bt.moving ? { how: 'row', u: beat(ms, bt.shark ? 950 : 1500, e), ...S } : { how: 'rest', ...S };
 }
@@ -46,6 +47,10 @@ function oarArt(g, far) {
   });
   if (far) c = half(c); OARS.set(key, c); return c;
 }
+// El que va sentado con otro vuelve a pintar el costado del bote por delante suyo: el remo del que rema se repite encima.
+const HELD = new Map();
+export function holdOar(boat, ms, args) { if (HELD.size > 40) HELD.clear(); HELD.set(boat, { ms, args }); }
+export function againOar(ctx, boat, ms) { const h = HELD.get(boat); if (h?.ms === ms) drawOar(ctx, ...h.args); }
 // x, by: el medio y los pies de la persona; u: cuánto mide un punto de su dibujo; water: la fila donde empieza el agua. Lo que está hundido se ve apagado.
 export function drawOar(ctx, g, x, by, u, face, water, far) {
   const c = oarArt(g, far), q = far ? 2 : 1, w = c.width, row = Math.min(c.height, Math.round((water + 1) / q)), U = u * q;

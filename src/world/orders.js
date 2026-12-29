@@ -14,10 +14,11 @@ import { opinion, bond } from './social.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { rankLabel } from './realm.js?v=653';
-import { allVillages } from './kingdoms.js';
+import { allVillages, factionOf } from './kingdoms.js';
 import { fit, gap, humOf, kin, tally } from './brawl.js?v=653';
 import { temperOf } from './society.js?v=653';
 import { banish } from './settlers.js?v=653';
+import { refugeSystem } from './refuge.js?v=653';
 
 const TPD = TICKS_PER_DAY, FORGET = 8 * TPD, MIN_KILL = 10, MIN_EXILE = 4;
 const first = (w, e) => nameOf(w, e).split(' ')[0], fem = (w, e) => w.get(e, 'Sex')?.sex === 'F';
@@ -159,11 +160,12 @@ export function settled(ctx, S, how, extra = []) {
 // Una vez cada tanto: el miedo y la bronca se pasan, las condenas viejas caducan y los echados se van (settlers.js).
 export function ordersSystem(w, grid, root, rng, tick) {
   if (tick % 20) return;
+  refugeSystem(w, grid, root, tick);
   for (const v of allVillages(root)) {
     if (tick % 100 === 0) { v.fear = Math.max(0, (v.fear ?? 0) - 0.1 / 36); v.cruel = Math.max(0, (v.cruel ?? 0) - 0.12 / 36); }
     const S = v.sentence;
     if (S && (!w.has(S.who, 'Health') || !w.has(S.by, 'Health') || v.leader !== S.by || tick - S.at > 0.8 * TPD || (w.get(S.who, 'Home')?.village ?? 0) !== (v.id ?? 0))) v.sentence = null;
-    if (v.banish?.length && !v.trek) { const B = v.banish.shift(); if (w.has(B.who, 'Health') && (w.get(B.who, 'Home')?.village ?? 0) === (v.id ?? 0)) { if (!banish(w, grid, root, v, B.who, rng, tick, B.fled)) log(v, tick, `${nameOf(w, B.who)} no encontró adónde ir y volvió al pueblo`); } }
+    if (v.banish?.length && !v.trek) { const B = v.banish.shift(); if (w.has(B.who, 'Health') && (w.get(B.who, 'Home')?.village ?? 0) === (v.id ?? 0)) { const r = banish(w, grid, root, v, B.who, rng, tick, B.fled); if (!r) log(v, tick, `${nameOf(w, B.who)} no encontró adónde ir y volvió al pueblo`); else if (r === 'wait') log(v, tick, `${nameOf(w, B.who)} no tiene en qué cruzar el mar: por ahora sigue en ${factionOf(v).name}`); } }
   }
 }
 
