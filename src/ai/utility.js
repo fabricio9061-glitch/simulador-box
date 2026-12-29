@@ -81,6 +81,7 @@ import { fillScore } from '../world/den-trouble.js';
 import { myBother } from '../world/in-the-way.js?v=592';
 import { buryScore, farewellScore } from '../world/farewell.js';
 import { kindred } from '../data/cerdoli.js';
+import { cutOff } from '../world/safe-place.js?v=592';
 import { calmOf, FED, madOf } from '../world/mad.js';
 import { luckScores } from '../world/bless.js';
 import { risenScores } from '../world/risen.js';
@@ -164,7 +165,7 @@ function options(ctx, e) {
     waveScores(ctx, e, o);                                         // el mar se retiró: baja a mirar (world/wave-mind.js)
     risenScores(ctx, e, o);                                        // ve a uno que había muerto (world/risen.js)
     o.ShunSick = shunScore(ctx, e, o);                              // ve a alguien con peste y no se anima a estar cerca (world/plague.js)
-    if (ctx.village?.evac) evacuating(ctx, e, o, n);                // volcán: todos al refugio
+    if (ctx.village?.evac && !(ctx.village.evac.safe && cutOff(w, e, ctx.village.evac))) evacuating(ctx, e, o, n);                // volcán: todos al refugio
     return o;
   }
   if (w.get(e, 'Livestock')?.led) return { Led: 5 };          // domada y en camino al corral

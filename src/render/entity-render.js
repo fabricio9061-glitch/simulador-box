@@ -80,8 +80,8 @@ import { scrapsNow, scrapCar } from '../world/remains.js';
 import { roofOver, mineOver, indoors } from '../world/indoors.js';
 import * as CRITTERS from './critters.js?v=592';
 import { owns, COVER } from './pointed.js?v=592';
-import { hasTorch, drawTorch, towerLit } from './torch.js?v=592';
 import { lookoutAt } from '../world/lookout.js?v=592';
+import { hasTorch, drawTorch, towerLit } from './torch.js?v=592';
 import { treeGuests, drawGuests } from './in-trees.js?v=592';
 import { spriteFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 

@@ -1867,7 +1867,8 @@ export const VILLAGER_JOBS = {
           }
       }
       const t = ctx.grid.nearbyTile(ctx.rng, ev.to[0], ev.to[1], 2) ?? ev.to;
-      job.ok = goTo(ctx, e, t[0], t[1], { maxNodes: 9000 }) || goTo(ctx, e, ev.to[0], ev.to[1], { maxNodes: 9000 });
+      job.ok = goTo(ctx, e, t[0], t[1], { maxNodes: 40000 }) || goTo(ctx, e, ev.to[0], ev.to[1], { adjacent: true, maxNodes: 40000 });   // tan lejos como miró quien eligió el lugar (safe-place.js): con menos, nadie salía
+      brain.noWay = job.ok ? undefined : `${ev.since},${ev.to}`;   // desde acá no se llega (cutOff)
       ctx.w.get(e, 'Mover').run = !ev.safe || ctx.w.get(e, 'Needs').energy > 0.45;   // el que busca un lugar más seguro corre mientras le dan las piernas y después camina: el viaje es largo
       job.idle = 0;
     },
