@@ -38,7 +38,7 @@ await new Promise(ok => servidor.listen(0, '127.0.0.1', ok));
 const base = `http://127.0.0.1:${servidor.address().port}/`;
 
 const nav = await chromium.launch(), errores = [];
-// Dos tareas con el mismo nombre: gana la última y la otra deja de andar sin avisar (así se quedó sin comercio el juego, de la v560 a la v588).
+// Dos tareas con el mismo nombre: gana la última y la otra deja de andar sin avisar (así se quedó sin comercio el juego, de la v560 a la v589).
 { const de = {}, dir = path.join(RAIZ, 'src/ai/jobs'); for (const f of (await readdir(dir)).filter(f => f.endsWith('.js'))) for (const [, k] of (await readFile(path.join(dir, f), 'utf8')).matchAll(/^  ([A-Z]\w+): \{$/gm)) (de[k] ??= []).push(f);
   for (const k in de) if (de[k].length > 1) errores.push(`La tarea ${k} está en ${de[k].join(' y en ')}: una tapa a la otra`); }
 // El largo del día y del año se escriben en un solo lugar (src/core/time.js y calendar.js): un 3600 o un 24 suelto se rompe si mañana cambian.
