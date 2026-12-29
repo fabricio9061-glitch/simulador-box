@@ -4,11 +4,12 @@
 // · Cada piloto reacciona según su carácter. El miedoso se vuelve a la madre con pocos golpes; el valiente aguanta y va a buscar al que le tiró;
 //   el cuidadoso sube y esquiva. La madre, cuando ya no aguanta, junta a los suyos y se va.
 // · Sin vida, se cae: suelta a los que tenía, que bajan sanos con la luz que le queda, y explota al tocar el suelo (el golpe es de bombs.js).
-//   Si cae la madre, caen con ella los platillos que tenía adentro, y los otros se van.
+//   Si cae la madre, caen con ella los platillos que tenía adentro, y los otros se van. Los aliens que manejaban saltan antes (ship-crew.js).
 // · En tierra quedan los restos (grid.wrecks, se guardan): { k, n, x, y, at, sd }. Los dibuja render/mothership.js y son un obstáculo (solid.js).
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst } from '../core/fx.js';
 import { back as cameBack } from './mothership-mind.js?v=606';
+import { bail } from './ship-crew.js?v=606';
 import { letDown, go } from './mothership.js?v=606';
 
 export const HULL = { madre: 100, plato: 26 }, WRECK_DAYS = { madre: 14, plato: 7 };
@@ -19,9 +20,9 @@ const HALF = { madre: [5.4, 1.9], plato: [1.35, 0.6] };
 export const out = C => C.s !== 'dock' && C.s !== 'fall' && C.z < 14;    // se la ve en el aire y se le puede pegar
 export const left = C => Math.max(0, C.m.hp / HULL[C.kind]);             // de 0 a 1
 
-// Al llegar: lo que alcanzaron a arreglar desde la última vez. La que se había caído es otra, nueva.
+// Al llegar: lo que alcanzaron a arreglar desde la última vez. La que se había caído es otra, nueva, y trae a otro piloto: el de antes se quedó acá.
 export function repaired(m, kind, tick) {
-  const max = HULL[kind]; if (!(m.hp > 0)) { if (m.hp != null) m.falls = (m.falls ?? 0) + 1; m.hp = max; }
+  const max = HULL[kind]; if (!(m.hp > 0)) { if (m.hp != null) { m.falls = (m.falls ?? 0) + 1; m.bold = Math.random(); m.curious = 0.35 + Math.random() * 0.65; m.careful = Math.random(); } m.hp = max; }
   m.hp = Math.min(max, m.hp + max * Math.max(0, tick - (m.hurtAt ?? 0)) / (2 * TPD)); m.hurtAt = tick;
 }
 
@@ -83,15 +84,16 @@ function aim(w, grid, C, rng) {
   return best ?? [C.x, C.y];
 }
 function fall(w, grid, C, tick, by) {
-  const N = grid.nave, big = C.kind === 'madre', rng = Math.random; C.m.hp = 0;
+  const N = grid.nave, big = C.kind === 'madre', rng = Math.random, falls = []; C.m.hp = 0;
   free(w, grid, C, tick);
-  const start = (c, late) => { const [x, y] = aim(w, grid, c, rng), T = c.kind === 'madre' ? 60 : 28; go(c, 'fall', -late); c.vz = 0; c.vx = (x - c.x) / T; c.vy = (y - c.y) / T; c.spin = (c.vx < 0 ? -1 : 1) * (0.7 + rng() * 0.6); c.beam = 0; c.m.hp = 0; };
+  const start = (c, late) => { const [x, y] = aim(w, grid, c, rng), T = c.kind === 'madre' ? 60 : 28; go(c, 'fall', -late); c.vz = 0; c.vx = (x - c.x) / T; c.vy = (y - c.y) / T; c.spin = (c.vx < 0 ? -1 : 1) * (0.7 + rng() * 0.6); c.beam = 0; c.m.hp = 0; falls.push({ C: c, x, y, late }); };
   start(C, 0);
   (N.downs ??= []).push({ kind: C.kind, by: by?.e ?? null });
   if (big) {
     N.fell = true; N.leaving = true;
     for (const c of N.crafts) if (c !== C && c.s !== 'fall') { free(w, grid, c, tick); if (c.s === 'dock') { c.x += (c.n - 2) * 1.6; start(c, 8 + c.n * 7); N.downs.push({ kind: 'plato', by: by?.e ?? null, inside: true }); } else go(c, 'leave'); }
   }
+  (N.crew ??= []).push(...bail(grid, falls, rng).map(o => ({ ...o, at: tick + o.wait })));   // los que iban adentro saltan
   for (const e of w.query('Brain', 'Position')) {                         // se viene encima: el que está abajo corre
     const p = w.get(e, 'Position'), b = w.get(e, 'Brain'); if (Math.hypot(p.x - C.x, p.y - C.y) > (big ? 9 : 5) || b.inside || b.inDen) continue;
     N.know.set(e, { ...N.know.get(e), st: 'run', at: tick, why: 'cae' }); b.asleep = false; b.nextThink = tick + (e % 4);

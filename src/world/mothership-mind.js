@@ -11,6 +11,7 @@ import { floatText } from '../core/fx.js';
 import { mindOfC, scared } from './critter-mind.js';
 import { feel } from './feelings.js';
 import { nameOf } from './family.js';
+import { isAlien } from '../data/races.js?v=606';
 import { bowReady, canShoot } from './bow.js?v=606';
 
 const JUMPY = { cow: 0.35, sheep: 0.75, goat: 0.6, chicken: 0.8, deer: 0.85, rabbit: 0.85, mouse: 0.8, dog: 0.45, cat: 0.7, elephant: 0.35, bear: 0.3, lion: 0.35, gorilla: 0.4 };
@@ -31,6 +32,7 @@ export function shipMinds(w, grid, tick) {
   for (const e of w.query('Brain', 'Position', 'Species')) {
     const b = w.get(e, 'Brain'), k = K.get(e); if (k && !(k.st === 'nada' && tick - k.at > 260) || b.asleep || b.inside || b.inDen || b.mad?.z || w.has(e, 'Carcass')) continue;
     const p = w.get(e, 'Position'), S = nearShip(grid, p.x, p.y), m = mindOf(w, e), man = w.has(e, 'Person'); if (!S || S.d > 6 + 3 * m.curious) continue;
+    if (isAlien(w, e)) { K.set(e, { st: 'look', at: tick }); feel(w, e, 'alegria', 've una nave de los suyos', tick, 300); continue; }
     const id = w.get(e, 'Species').id, kid = lifeStage(w, e) === 'young', had = b.ufo && b.ufo.at < N.born;
     if (had || h(e, N.born) < (man ? (kid ? 0.6 : 0.08) + 0.5 * m.nervous - 0.25 * m.bold : (JUMPY[id] ?? 0.5) + 0.35 * (m.nervous - 0.5) - 0.25 * (m.bold - 0.5))) {
       K.set(e, { st: 'run', at: tick, why: had ? 'ya' : 'miedo' }); b.nextThink = tick + (e % 5); remember(b, 'danger', S.C.x, S.C.y, tick, 0.5, null);
@@ -64,12 +66,12 @@ export function shipScores(ctx, e, o) {
 // él mismo otra vez, y ver a otros tirando) contra los nervios. El guardia siente que le toca. Hace falta un arco: el suyo, o uno que haya en el almacén.
 function fightScore(ctx, e, o) {
   const { w, grid, tick } = ctx, b = w.get(e, 'Brain'), N = grid.nave, h = w.get(e, 'Health'), on = b.job?.type === 'ShootShip';
-  if (o.FleeFire > 0 || o.Flee > 0 || b.asleep || b.inside || b.inDen || b.mad || lifeStage(w, e) === 'young' || h.hp < h.max * 0.5 || (w.get(e, 'Sick')?.severity ?? 0) > 0.3 || tick < (b.noShip ?? 0)) return 0;
+  if (isAlien(w, e) || o.FleeFire > 0 || o.Flee > 0 || b.asleep || b.inside || b.inDen || b.mad || lifeStage(w, e) === 'young' || h.hp < h.max * 0.5 || (w.get(e, 'Sick')?.severity ?? 0) > 0.3 || tick < (b.noShip ?? 0)) return 0;
   const p = w.get(e, 'Position'), S = nearShip(grid, p.x, p.y, true); if (!S || S.d > (on ? 17 : 13)) return 0;
   if (!bowReady(w, e)) { const st = w.get(e, 'Home')?.storage, box = st != null ? w.get(st, 'Inventory') : null, q = st != null ? w.get(st, 'Position') : null; if (!box || !q || !canShoot(w, e, box) || Math.hypot(q.x - p.x, q.y - p.y) > 22) return 0; }
-  const m = mindOf(w, e), k = N.know.get(e), took = b.ufo && b.ufo.at !== tick, others = N.shooters?.at > tick - 60 ? 0.12 : 0;
+  const m = mindOf(w, e), k = N.know.get(e), took = b.ufo && b.ufo.at !== tick, others = N.shooters?.at > tick - 90 ? 0.22 : 0;
   const want = 0.75 * m.bold - 0.3 * m.nervous + (w.has(e, 'Soldier') ? 0.3 : 0) + (k?.kin != null ? 0.45 : 0) + (N.took.people ? 0.2 : 0) + (took ? (m.bold > 0.45 ? 0.3 : -0.3) : 0) + others - 0.08 * m.curious + (on ? 0.12 : 0);
-  return want > 0.42 ? 2.2 + 0.3 * Math.min(1, want) : 0;
+  return want > 0.34 ? 2.2 + 0.3 * Math.min(1, want) : 0;
 }
 
 // Lo agarró la luz. Los suyos que lo ven gritan; a los demás que miraban se les va la curiosidad.
@@ -118,7 +120,7 @@ export function shipThought(w, grid, e, tick, fem) {
   if (j === 'ShipDazed') return man ? (u.far ? '¿Cómo llegué hasta acá?' : u.freed ? '¡Me soltó! ¿Qué era eso?' : '¿Qué hora es? Recién era otra.') : '¿Qué pasó? No entiendo nada.';
   if (k?.st === 'run' && j === 'FleeFire') return !man ? '¡Eso no es un pájaro! ¡Corro!' : k.why === 'cae' ? '¡Se viene abajo! ¡Corran!' : k.why === 'ya' ? '¡Otra vez esa luz! ¡No, no, no!' : k.why === 'vio' ? '¡Se lo llevó! ¡Yo no me quedo!' : '¡Hay algo enorme en el cielo! ¡Corro!';
   if (j === 'ShootShip') return b.job.phase === 'arm' ? 'Con las manos no la alcanzo. ¡El arco!' : k?.kin != null ? `¡Suelten a ${nameOf(w, k.kin)}!` : u ? 'A mí ya me llevaron una vez. ¡Nunca más!' : mindOf(w, e).bold > 0.7 ? '¡Bajen, si se animan!' : 'Si le damos entre todos, se va.';
-  if (j === 'WatchShip') return !man ? '¿Qué es eso que brilla?' : k?.kin != null ? `¡Devuélvanme a ${nameOf(w, k.kin)}!` : '¿Qué es eso? No hace ningún ruido.';
+  if (j === 'WatchShip') return !man ? '¿Qué es eso que brilla?' : isAlien(w, e) ? '¡Son los míos! ¡Acá abajo!' : k?.kin != null ? `¡Devuélvanme a ${nameOf(w, k.kin)}!` : '¿Qué es eso? No hace ningún ruido.';
   if (!u || !man || tick - u.at > TPD * 2 || Math.floor(tick / 400 + e) % 3) return '';   // de a ratos, durante dos días
   const m = mindOf(w, e);
   return u.n > 1 ? 'Ya van varias veces. ¿Por qué siempre a mí?' : m.nervous > 0.6 ? 'De noche ya no miro para arriba.' : m.curious > 0.6 ? '¿Volverán? Me quedé con ganas de preguntarles algo.' : m.social > 0.6 ? 'Lo cuento y nadie me cree.' : 'Me falta un rato de ese día, y no sé dónde quedó.';

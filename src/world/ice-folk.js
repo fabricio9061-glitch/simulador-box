@@ -25,7 +25,7 @@ const DRIFT_MAX = 4, DRIFT_EVERY = Math.round(TPD * 0.55);               // tron
 export const SEAL_KEEP = 6;                                              // con menos focas grandes que estas nadie caza: hay que dejar que críen
 
 // ¿Es un pueblo de la isla de hielo? (Si el hielo donde estaba se hundió, deja de serlo.)
-export const iceTown = (grid, v) => !!v?.center && isleAt(grid, v.center[0], v.center[1]);
+export const iceTown = (grid, v) => !!v?.center && !v.race && isleAt(grid, v.center[0], v.center[1]);
 export const knows = (w, e, k) => !!w.get(e, 'Brain')?.ice?.[k];
 const teach = (w, e, k) => { (w.get(e, 'Brain').ice ??= {})[k] = 1; };
 const say = (v, tick, text, big) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text, ...(big && { w: 1 }) }); };

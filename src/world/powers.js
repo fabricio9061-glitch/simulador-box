@@ -160,6 +160,7 @@ export function airTick(w, grid, rng, tick, held = null) {
         const v = 0.09 + rng() * 0.14; A.by = null; A.vx = -Math.sin(A.ang) * v; A.vy = Math.cos(A.ang) * v * 0.6; A.vz = 0.05 + rng() * 0.12;
       }
     } else {
+      if (A.glow && tick % 4 === 0) burst(p.x, p.y - A.z + 0.2, 'spark', rng);   // los que saltaron de la nave nodriza (ship-crew.js)
       A.by = null; A.vz -= G; if (A.soft) A.vz = Math.max(A.vz, -0.14); A.z += A.vz;
       p.x = clamp(p.x + A.vx, 0.5, grid.w - 0.5); p.y = clamp(p.y + A.vy, 0.5, grid.h - 0.5);
       if (A.z <= 0) { A.z = 0; touchDown(w, grid, o, rng, tick); continue; }

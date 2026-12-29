@@ -7,6 +7,7 @@
 // · Es un empujón más corto que un paso: nadie queda trabado. Los dormidos no se mueven: los acomoda el dibujo (render/spread.js).
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
+import { refersTo } from './being.js';
 import { openWay } from './height.js';
 import { FEET, freeAt, walker } from './solid.js';
 
@@ -47,7 +48,7 @@ export function keepApart(w, grid, tick) {
     const near = A.go ? 1.3 : 1;                                           // el que camina lo ve venir y se abre antes
     const home = A.go && m.path.length === 1 && m.path[0][0] === cx && m.path[0][1] === cy;   // ya está en la casilla a la que iba
     let sx = 0, sy = 0, stop = false;
-    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) for (const B of cells.get((cy + oy) * grid.w + cx + ox) ?? []) {
+    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) { const cell = cells.get((cy + oy) * grid.w + cx + ox); if (cell) for (const B of cell) {
       if (B === A || (!A.go && B.go)) continue;                            // el que está parado no se corre del que pasa
       const rx = A.a + B.a, ry = A.b + B.b, dx = A.x - B.x, dy = A.y - B.y, d = Math.hypot(dx / rx, dy / ry);
       if (B.dead && (!A.go || home || d >= near || toBody(A.job, B.e))) continue;
@@ -58,7 +59,7 @@ export function keepApart(w, grid, tick) {
         const up = Math.abs(dy) > 0.02 ? Math.sign(dy) : (A.e & 1 ? 1 : -1);
         sx += Math.sign(side) * (near - d) * 0.35; sy += up * (near - d);
       } else { sx += Math.sign(side) * (near - d); sy += Math.sign(dy) * (near - d) * 0.3; }   // parado: se corre de costado
-    }
+    } }
     if (stop) { m.path.length = 0; m.vx *= 0.3; m.vy *= 0.3; continue; }     // su lugar justo está ocupado: se queda al lado
     const l = Math.hypot(sx, sy);
     if (l < 0.01) continue;
@@ -80,23 +81,24 @@ export function keepApart(w, grid, tick) {
 const FLAT = { pfish: 0.17, shark: 0.6 }, HIDDEN = new Set(['hole', 'hib', 'den', 'under', 'deep', 'dig', 'brood']);
 const CLOSE = new Set(['belly', 'nurse', 'pup', 'court', 'mate', 'ride', 'chase', 'hunt', 'eat', 'pull', 'poke', 'nest', 'sit', 'jump', 'flop', 'ford', 'flee', 'fight', 'duel', 'spawn', 'birth', 'climb', 'tree', 'roost', 'dive', 'dry']);   // lo que se hace pegado a otro, o apurado
 const was = new WeakMap();
-// A quiénes nombra (su cría, su rival, su presa…). Se busca una sola vez por paso, y solo si tiene a alguien encima: recorrer todos los campos por cada par era lo más caro de esto.
-const EMPTY = [], gather = (F, L) => { for (const k in F) { const v = F[k]; if (v !== null && typeof v === 'object' && v.k && k !== 'mate' && k !== 'dad') (L === EMPTY ? L = [] : L).push(v); } return L; };
-const named = b => b.names ??= b.c._x ? gather(b.c._x, gather(b.c, EMPTY)) : gather(b.c, EMPTY);   // _x: los campos de pocas especies, que no salen al recorrerla (being.js)
-const tied = (A, B) => A.c.mom === B.c ? !!A.c.nurse : named(A).includes(B.c);
+// Si uno nombra al otro (su cría, su rival, su presa…), van juntos.
+const tied = (A, B) => A.c.mom === B.c ? !!A.c.nurse : refersTo(A.c, B.c);
+// Quién está en cada casilla: la primera de la fila en heads, y cada una sabe cuál le sigue (next). Se usa siempre la misma lista y se limpia al terminar.
+let heads = [], ends = [];
 export function smallApart(grid, list) {
-  const cells = new Map(), all = [], W = grid.w;
+  const all = [], W = grid.w, N = W * grid.h; if (heads.length !== N) { heads = new Array(N).fill(null); ends = new Array(N).fill(null); }
   for (const c of list) {
     const fish = c.k === 'pfish', a0 = FLAT[c.k] ?? SMALL[c.k];
     if (!a0 || c.gone || c.away || c.aloft || c.deep || (c.z ?? 0) > 0.12 || c.em || c.egg || HIDDEN.has(c.s) || c.cam || c.cp != null) continue;
-    const a = a0 * (fish ? c.sz ?? 1 : c.young ? 0.6 : 1), l = was.get(c), b = { c, a, b: fish ? a * 0.5 : deep(a), x: c.x, y: c.y, v: l ? Math.hypot(c.x - l[0], c.y - l[1]) : 0, names: null };
+    const a = a0 * (fish ? c.sz ?? 1 : c.young ? 0.6 : 1), l = was.get(c), b = { c, a, b: fish ? a * 0.5 : deep(a), x: c.x, y: c.y, v: l ? Math.hypot(c.x - l[0], c.y - l[1]) : 0, at: -1, next: null };
     if (l) { l[0] = c.x; l[1] = c.y; } else was.set(c, [c.x, c.y]);
-    all.push(b); const k = Math.floor(c.y) * W + Math.floor(c.x), q = cells.get(k); if (q) q.push(b); else cells.set(k, [b]);
+    all.push(b); const k = Math.floor(c.y) * W + Math.floor(c.x);
+    if (k >= 0 && k < N) { b.at = k; if (heads[k]) ends[k].next = b; else heads[k] = b; ends[k] = b; }
   }
   for (const A of all) {
     if (A.v < 1e-4 || A.v > 0.3 || CLOSE.has(A.c.s)) continue;
     const cx = Math.floor(A.x), cy = Math.floor(A.y); let sx = 0, sy = 0;
-    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) { const cell = cells.get((cy + oy) * W + cx + ox); if (cell) for (const B of cell) {
+    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) { for (let B = heads[(cy + oy) * W + cx + ox]; B; B = B.next) {
       if (B === A || (B.v > 1e-4 && CLOSE.has(B.c.s))) continue;
       const rx = A.a + B.a, ry = A.b + B.b, dx = A.x - B.x, dy = A.y - B.y, d = Math.hypot(dx / rx, dy / ry);
       if (d >= 1 || tied(A, B) || tied(B, A)) continue;
@@ -109,4 +111,5 @@ export function smallApart(grid, list) {
     if (grid.lakeWet?.[i] !== 1 && walker(c) && !freeAt(grid, grid._w, x, y, 0.05)) continue;   // ni adentro de un tronco
     c.x = x; c.y = y; const q = was.get(c); q[0] = x; q[1] = y;
   }
+  for (const b of all) if (b.at >= 0) heads[b.at] = ends[b.at] = null;
 }

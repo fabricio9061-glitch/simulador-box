@@ -55,7 +55,7 @@ export function whoWas(w, e, tick) {
   if (f.partner != null && w.has(f.partner, 'Family')) w.get(f.partner, 'Family').partner = null;
   const name = nameOf(w, e), rank = w.get(e, 'Leader')?.rank ?? null, fem = w.get(e, 'Sex')?.sex === 'F';
   for (const [o, [rel, v]] of Object.entries(ties)) { const b = rel !== 'rival' && w.get(+o, 'Brain'); if (b) (b.loss ??= []).push({ e, of: name, rel, v, at: tick }); }
-  return { name, rank, fem, town: townOf(w, e), at: tick, ties, young: lifeStage(w, e) === 'young' };
+  return { name, rank, fem, town: townOf(w, e), at: tick, ties, young: lifeStage(w, e) === 'young', ...(w.get(e, 'Person').race && { race: w.get(e, 'Person').race, tone: w.get(e, 'Person').tone }) };
 }
 // Se entera: ahí empieza el duelo.
 function learn(w, e, L, tick, how) {

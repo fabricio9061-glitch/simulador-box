@@ -165,7 +165,7 @@ export function banish(w, grid, root, v, e, rng, tick, fled) {
   for (const a of [...group]) for (const c of childrenOf(w, a)) { const mom = w.get(c, 'Family')?.mother; if (!group.includes(c) && lives(w, c, v) && !grown(w, c) && (group.includes(mom) || mom == null || !w.has(mom, 'Health'))) group.push(c); }
   if (w.has(e, 'Soldier')) w.remove(e, 'Soldier');
   const why = fled ? 'se escapó para salvarse' : w.get(e, 'Sex')?.sex === 'F' ? 'la echaron' : 'lo echaron', p = w.get(e, 'Position');
-  const host = allVillages(root).filter(t => t !== v && t.center && t.leader != null && (t.relations?.[v.id ?? 0]?.state ?? 'neutral') !== 'ally').map(t => [t, Math.hypot(t.center[0] - p.x, t.center[1] - p.y)]).filter(q => q[1] < 70).sort((a, b) => a[1] - b[1])[0]?.[0];
+  const host = allVillages(root).filter(t => t !== v && t.center && t.leader != null && !t.race && (t.relations?.[v.id ?? 0]?.state ?? 'neutral') !== 'ally').map(t => [t, Math.hypot(t.center[0] - p.x, t.center[1] - p.y)]).filter(q => q[1] < 70).sort((a, b) => a[1] - b[1])[0]?.[0];
   const names = list(group.filter(o => grown(w, o)).map(o => nameOf(w, o)));
   const leave = () => { for (const o of group) { const b = w.get(o, 'Brain'); b.task = null; b.leave = null; b.moved = { from: factionOf(v).name, at: tick, why }; b.nextThink = tick; } };
   if (host && (allVillages(root).length >= MAX_TOWNS || w.get(host.leader, 'Person')?.temper !== 'tirano')) { for (const o of group) moveTo(w, host, o); leave(); tell(root, [v, host], tick, `${factionOf(host).name} recibió a ${names}, de ${factionOf(v).name}`); return true; }

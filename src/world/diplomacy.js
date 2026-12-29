@@ -57,7 +57,7 @@ function contact(grid, aId, bId) {
 
 export function diplomacySystem(w, grid, root, rng, tick) {
   if (!root || tick % STEP) return;
-  const all = allVillages(root), towns = capitalsOf(root), pop = {}, of = Object.fromEntries(all.map(v => [v.id ?? 0, realmId(v)]));   // los tratos son entre reyes
+  const all = allVillages(root), towns = capitalsOf(root).filter(v => !v.race), pop = {}, of = Object.fromEntries(all.map(v => [v.id ?? 0, realmId(v)]));   // los tratos son entre reyes
   const beaten = {};                                                       // cuántos volvieron rendidos y lastimados de una guerra
   for (const e of w.query('Person', 'Home')) {
     const id = of[w.get(e, 'Home').village ?? 0] ?? 0; pop[id] = (pop[id] ?? 0) + 1;

@@ -5,16 +5,17 @@
 //
 // Vive en grid.nave y no se guarda (al abrir la partida ya se fue y los que tenía están en su lugar). Lo que sí se guarda es
 // grid.naveLog: el carácter de la madre y de cada piloto, y a quiénes ya conocen. Son siempre los mismos cuatro, así que la próxima
-// vez vuelven con otra curiosidad.
+// vez vuelven con otra curiosidad. El que se cae se queda a vivir acá (ship-crew.js), y en su lugar viene otro.
 //   nave  { born, until, focus, crafts, know, back, crew }     know: quién la vio y qué hizo (mothership-mind.js)
 //   craft { kind: 'madre' | 'plato', n, m, x, y, z, s, t, who, tx, ty, beam }
 //   s     come (llega) · dock (adentro de la madre) · seek (busca o sigue a uno) · scan (lo alumbra) · lift (lo sube) · home (vuelve con él)
 //         · study (lo mira por dentro) · bring (lo lleva) · lower (lo baja) · leave (se va) · fall (se cae)
 // El que sube está «aloft» con by: 'nave' (powers.js). Adentro lleva in: true: no se lo ve ni se lo toca, no pasa hambre, y su lugar
-// en el mapa sigue siendo aquel de donde se lo llevaron. crew queda vacío a propósito: el día que haya alienígenas, bajan de ahí.
+// en el mapa sigue siendo aquel de donde se lo llevaron. crew: los que están por saltar de una nave que se cae.
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { nameOf } from './family.js';
+import { isAlien } from '../data/races.js?v=606';
 import { alive, grabbable, holder, massOf, placeOf, rise } from './powers.js?v=606';
 import { back as cameBack, shipMinds, taken } from './mothership-mind.js?v=606';
 import { burst } from '../core/fx.js';
@@ -68,7 +69,7 @@ function fits(w, grid, o, small) {
 }
 function choose(w, grid, C, rng) {
   const N = grid.nave, L = grid.naveLog, all = [], busy = new Set(N.crafts.filter(c => c.who).map(c => keyOf(c.who)));
-  for (const e of w.query('Mover', 'Position', 'Health', 'Species')) all.push({ e });
+  for (const e of w.query('Mover', 'Position', 'Health', 'Species')) if (!isAlien(w, e)) all.push({ e });   // a los suyos no los estudian
   for (const c of grid.critters ?? []) if (!c.gone && !c.away && !IGNORE.has(c.k)) all.push({ c });
   let best = null, bs = -Infinity;
   const people = [...w.query('Person', 'Position')].map(e => w.get(e, 'Position'));
@@ -110,7 +111,8 @@ export function shipTick(w, grid, rng, tick) {
   else N.crafts = N.crafts.filter(c => c.s !== 'leave' || c === M || c.t <= 110);
   for (const d of N.downs ?? []) { (res.downs ??= []).push(d); if (!d.inside) res.news.push(d.by != null && w.has(d.by, 'Person') ? (d.kind === 'madre' ? `Cayó la nave nodriza: el último flechazo fue de ${nameOf(w, d.by)}` : `${nameOf(w, d.by)} volteó un platillo a flechazos`) : d.kind === 'madre' ? 'Cayó la nave nodriza' : 'Cayó un platillo de la nave nodriza'); }
   N.downs = null;
-  if (!N.crafts.length) {
+  if (N.crew?.length) { const now = N.crew.filter(o => o.at <= tick); if (now.length) { res.crew = now; N.crew = N.crew.filter(o => o.at > tick); res.more = N.crew.length; } }
+  if (!N.crafts.length && !N.crew?.length) {
     grid.nave = null; L.people += N.took.people; L.beasts += N.took.beasts;
     const { people: a, beasts: b } = N.took, P = a === 1 ? 'una persona' : `${a} personas`, B = b === 1 ? 'un animal' : `${b} animales`;
     if (!N.fell) res.news.push(N.lost ? 'La nave nodriza se fue, golpeada y echando humo' : a && b ? `La nave nodriza se fue. Se llevó y devolvió a ${P} y ${B}` : a || b ? `La nave nodriza se fue. Se llevó y devolvió a ${a ? P : B}` : 'La nave nodriza se fue sin llevarse a nadie');

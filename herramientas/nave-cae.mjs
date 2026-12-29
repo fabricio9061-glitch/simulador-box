@@ -1,7 +1,7 @@
 // Prueba que la nave nodriza y sus platillos se rompan y se caigan: node herramientas/nave-cae.mjs [semilla] [carpeta de las capturas] [partes]
-// Partes: rayo (con el ratón), bombas (de cada una, encima y en el suelo), flechas (aldeanos con arco que deciden solos), adentro (los que tenía bajan sanos), guardar.
+// Partes: rayo (con el ratón), bombas (de cada una, encima y en el suelo), flechas (aldeanos con arco que deciden solos), adentro (los que tenía bajan sanos), aliens (los que manejaban saltan y se quedan), guardar. Una sola bomba: node herramientas/nave-cae.mjs 2026 /tmp/x bombas nuke
 import http from 'node:http'; import path from 'node:path'; import { readFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
-const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), semilla = +(process.argv[2] ?? 2026), salida = process.argv[3] ?? '/tmp/nave-cae', PARTES = (process.argv[4] ?? 'rayo,bombas,flechas,adentro,guardar').split(',');
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), semilla = +(process.argv[2] ?? 2026), salida = process.argv[3] ?? '/tmp/nave-cae', PARTES = (process.argv[4] ?? 'rayo,bombas,flechas,adentro,aliens,guardar').split(',');
 const { chromium } = createRequire(import.meta.url)('playwright'), T = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.png': 'image/png' };
 const srv = http.createServer(async (q, r) => { const f = path.join(RAIZ, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html')); try { const d = await readFile(f); r.writeHead(200, { 'content-type': T[path.extname(f)] ?? 'application/octet-stream' }).end(d); } catch { r.writeHead(404).end(); } });
 await new Promise(o => srv.listen(0, '127.0.0.1', o)); await mkdir(salida, { recursive: true });
@@ -36,11 +36,11 @@ if (PARTES.includes('rayo')) {
   ver(n >= 5 && !!w, 'los rayos voltean la nave nodriza', { n, w, logro: await pag.evaluate(() => A.state.did.navecae) });
   if (w) { await pag.keyboard.press('Escape'); await pag.evaluate(() => hasta(() => !N(), 400)); await pag.evaluate(() => __sb.simulate(3600 * 3)); await foto('madre-restos-3-dias', w.x, w.y, 5); const s = await pag.evaluate(() => { const a = __sb.grid.wrecks.length; __sb.load(__sb.snapshot()); return [a, __sb.grid.wrecks?.length]; }); ver(s[0] > 0 && s[0] === s[1], 'los restos se guardan', s); const f = await pag.evaluate(() => { __sb.simulate(3600 * 12); return __sb.grid.wrecks.length; }); ver(f === 0, 'y se deshacen', String(f)); }
 }
-if (PARTES.includes('bombas')) for (const k of ['dynamite', 'bomb', 'meteor', 'shower', 'nuke']) for (const como of ['encima', 'suelo']) {
+if (PARTES.includes('bombas')) for (const k of (process.argv[5] ?? 'dynamite,bomb,meteor,shower,nuke').split(',')) for (const como of ['encima', 'suelo']) {
   await abrir(); const r = await pag.evaluate(([k, como, x, y]) => {
     llama(x, y); hasta(() => platos().length, 400); __sb.simulate(30); const c = platos()[0] ?? madre(), M = madre(), a = [c.m.hp, M.m.hp], g = __sb.grid;
     if (como === 'suelo') B.drop(g, k, c.x, c.y, __sb.clock.tick, Math.random); else { const n = g.falling?.length ?? 0; B.drop(g, k, M.x, M.y, __sb.clock.tick, Math.random); if (k !== 'nuke') g.falling[n].on = M; }
-    __sb.simulate(como === 'suelo' ? 34 : 48); return { plato: [a[0], +c.m.hp.toFixed(1)], madre: [a[1], +M.m.hp.toFixed(1)], s: [c.s, M.s], quedan: N()?.crafts.length ?? 0, crater: g.craters?.length ?? 0 };
+    __sb.simulate(k === 'nuke' ? 60 : como === 'suelo' ? 34 : 48); return { plato: [a[0], +c.m.hp.toFixed(1)], madre: [a[1], +M.m.hp.toFixed(1)], s: [c.s, M.s], quedan: N()?.crafts.length ?? 0, crater: g.craters?.length ?? 0 };
   }, [k, como, lx, ly]);
   ver(como === 'encima' ? r.madre[1] < r.madre[0] : k === 'dynamite' || r.plato[1] < r.plato[0] || r.madre[1] < r.madre[0], `${k} ${como}`, r);
 }
@@ -63,9 +63,19 @@ if (PARTES.includes('adentro')) {
   }, [lx, ly]);
   ver(r && r.vivos === r.llevaba && !r.aire && !r.escondidos && !r.nave, 'los que tenía bajan sanos', r);
 }
+if (PARTES.includes('aliens')) for (const que of ['plato', 'madre']) {
+  await abrir(); const r = await pag.evaluate(([x, y, que]) => {
+    const S = __sb; llama(x, y); hasta(() => platos().length, 400); S.simulate(20); const c = que === 'plato' ? platos()[0] : madre(), t = S.clock.tick, m = { ...c.m }; H.harm(S.world, S.grid, c, 1000, t); S.simulate(14);
+    window.al = () => [...S.world.query('Person')].filter(e => S.world.get(e, 'Person').race === 'alien' && !S.world.has(e, 'Carcass')); const e = al()[0], p = e != null && S.world.get(e, 'Position'), A = e != null && S.world.get(e, 'Mover').aloft; return { n: al().length, m, mente: e != null && S.world.get(e, 'Genes').mind, en: p && [p.x, p.y - (A?.z ?? 0)] };
+  }, [lx, ly, que]); if (r.en) await foto('alien-salta-' + que, ...r.en, que === 'plato' ? 7 : 4);
+  await pag.evaluate(() => __sb.simulate(14)); if (r.en) await foto('alien-baja-' + que, r.en[0], r.en[1] + 2, que === 'plato' ? 7 : 4);
+  const f = await pag.evaluate(() => { __sb.simulate(260); const w = __sb.world, L = al(); return { n: L.length, vida: L.map(e => +(w.get(e, 'Health').hp / w.get(e, 'Health').max).toFixed(2)), aire: L.filter(e => w.get(e, 'Mover').aloft).length, pueblos: [__sb.village, ...(__sb.village?.rivals ?? [])].filter(v => v?.race).length, hacen: L.map(e => w.get(e, 'Brain').label), log: __sb.village?.log?.slice(-5).map(l => l.text), en: (() => { const p = L.length && w.get(L[0], 'Position'); return p && [p.x, p.y]; })() }; });
+  if (f.en) await foto('alien-abajo-' + que, ...f.en, 5); ver(f.n >= (que === 'plato' ? 1 : 3) && !f.aire && f.vida.every(v => v > 0.5) && f.pueblos === 1, 'caen los aliens: ' + que, { ...r, ...f });
+  if (que === 'madre') { const d = await pag.evaluate(() => { __sb.simulate(3600 * 2); const w = __sb.world, L = al(); return { n: L.length, hambre: L.map(e => +w.get(e, 'Needs').hunger.toFixed(2)), hechas: [...w.query('Structure')].map(e => w.get(e, 'Structure')).filter(s => s.alien).map(s => s.kind + (s.of ?? '')), otra: (() => { __sb.simulate(1); __sb.ship(20, 20); return madre().m; })() }; }); await foto('alien-dos-dias', ...f.en, 5); ver(d.n >= f.n, 'dos días después siguen vivos y levantan su pueblo', d); }
+}
 if (PARTES.includes('guardar')) {
   await abrir(); const r = await pag.evaluate(([x, y]) => {
-    llama(x, y); H.harm(__sb.world, __sb.grid, madre(), 45, __sb.clock.tick); const a = madre().m.hp; __sb.load(__sb.snapshot()); __sb.clock.speed = 0; const nadie = !N(); __sb.ship(x, y); const b = madre().m.hp;
+    llama(x, y); H.harm(__sb.world, __sb.grid, madre(), 45, __sb.clock.tick); const a = madre().m.hp; __sb.load(__sb.snapshot()); __sb.clock.speed = 0; const nadie = !N(); __sb.ship(x, y); const b = madre().m.hp; hasta(() => madre()?.s === 'seek', 200);
     H.harm(__sb.world, __sb.grid, madre(), 999, __sb.clock.tick); __sb.simulate(5); const u = __sb.load(__sb.snapshot()); __sb.simulate(5); __sb.clock.speed = 0; __sb.ship(x, y); return { a, nadie, b, u, c: madre().m.hp, veces: madre().m.falls };
   }, [lx, ly]);
   ver(r.nadie && Math.abs(r.a - r.b) < 1 && r.c === 100 && r.veces === 1, 'el daño se guarda, y la que cayó vuelve nueva', r);
