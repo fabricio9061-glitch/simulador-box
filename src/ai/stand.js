@@ -14,13 +14,13 @@ import { opinion } from '../world/social.js';
 import { nameOf } from '../world/family.js';
 import { burst, floatText } from '../core/fx.js';
 import { mindOf, aName, perceives } from './mind.js';
-import { blowNow, engage, jolt } from '../world/melee.js?v=607';
+import { blowNow, engage, jolt } from '../world/melee.js?v=609';
 import { hurtF, BODY } from './fight.js';
 import { fearFor, handled, idOf, at, aliveX, keyOf, byKey } from './temper.js';
 import { driftE } from './inner.js';
 import { count } from './ethology.js';
 import { madOf } from '../world/mad.js';
-import { staying } from '../world/safe-place.js?v=607';
+import { staying } from '../world/safe-place.js?v=609';
 
 const HELP = 11, FIRM = 0.35;                                                         // hasta dónde llega a ayudar
 const spot = (w, e) => w.get(e, 'Position'), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);

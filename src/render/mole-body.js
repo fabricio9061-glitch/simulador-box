@@ -3,9 +3,9 @@
 // · la estrella son once dedos rosados de cada lado del hocico, vistos de costado: cada uno tiembla por su cuenta y todos se abren al tantear;
 // · asomado se lo ve de la panza para arriba, con las manos en el borde; comiendo, se lleva la isoca a la nariz;
 // · bajo tierra no se lo dibuja: se ve el lomo de tierra que levanta al cavar (tunnelled) y los montoncitos que va dejando (drawHills).
-import { voval } from './flesh.js?v=607';
-import { bake, clamp, frac, line, px, R, stepOn } from './rig-kit.js?v=607';
-import { TILE } from './terrain-render.js?v=607';
+import { voval } from './flesh.js?v=609';
+import { bake, clamp, frac, line, px, R, stepOn } from './rig-kit.js?v=609';
+import { TILE } from './terrain-render.js?v=609';
 import { hash } from '../core/rng.js';
 import { moleHills } from '../world/star-mole.js';
 

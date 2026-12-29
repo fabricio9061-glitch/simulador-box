@@ -6,16 +6,16 @@
 // Desde arriba ve el doble que el que está en el suelo, y de noche o con lluvia, menos. No por ver un animal pega el grito: el que anda lejos en lo
 // suyo solo se vigila. Avisa si entra en su tierra, o si está cerca de alguno de los suyos que está afuera (cry). El que oye decide: el chico corre a
 // casa, el nervioso se encierra, el guardia sale, y todos recuerdan por dónde anda. Está arriba de verdad: una fiera no lo alcanza.
-import { HOUR } from '../core/calendar.js?v=607';
+import { HOUR } from '../core/calendar.js?v=609';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { floatText } from '../core/fx.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf, aName, remember } from '../ai/mind.js';
 import { idOf, aliveX, keyOf } from '../ai/temper.js';
-import { inTown, warWith } from './invaders.js?v=607';
-import { markSpotted, nightWatch, offHours } from './watch.js?v=607';
-import { homeUnsafe } from './shelter.js?v=607';
+import { inTown, warWith } from './invaders.js?v=609';
+import { markSpotted, nightWatch, offHours } from './watch.js?v=609';
+import { homeUnsafe } from './shelter.js?v=609';
 import { nameOf } from './family.js';
 
 export const SEES = 24, HEARD = 34;                    // hasta dónde ve de día, y hasta dónde se lo oye
