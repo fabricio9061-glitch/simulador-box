@@ -67,6 +67,8 @@
 
 **Para seguir desde otra cuenta (29 dic).** Lo que se habló con el dueño y no estaba escrito:
 
+- **Regla del dueño.** **El dragón, la nave nodriza y las razas nuevas (enanos, orcos, elfos, aliens) nunca aparecen solos en el juego: solo cuando quien juega los pone desde el menú** (29 dic: "el dragon y nave nodriza no aparecen de forma natural en el juego solo desde el menu al igual que las nuevas razas").
+
 - **Cómo quiere que se trabaje:** medir 6 días en una sola isla (reemplaza los 16 días y las tres islas que se nombran más abajo), publicar cada versión probada sin preguntarle, buscar cómo se comporta de verdad cada animal antes de tocarlo, y que nada sea solo un adorno: todo ser tiene vida y mente propias.
 - **Susurros:** el dueño quiere que siempre le obedezcan. Con la v592 cada uno todavía puede decir que no (`src/world/whisper.js`), y `docs/REGLAS.md` dice eso mismo: al hacerlo, cambiá también esa regla. Los pedidos a los pueblos, en cambio, los deciden ellos.
 - **Pueblos, ideas ya aprobadas:** arranque y torre de vigía (hechos), secadero, puente, mercado, rutas de comercio y pedidos. Fijate en el README cuáles ya salieron.
