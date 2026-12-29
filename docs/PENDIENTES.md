@@ -17,6 +17,8 @@
 
 - **Pueblos que se defienden (v604), lo que no se probó:** un celular de verdad, y un ataque decidido de una manada con hambre: en la prueba (isla 11, 2 días, 10 personas obligadas a quedarse, `herramientas/medir-defensa.mjs`) nadie murió con 7 leones, 3 osos ni 4 lobos, pero los animales tampoco los buscaban todo el tiempo. Ojo con la otra punta: los vecinos huyen más rato que antes (unas 1.600 anotaciones contra 1.200), así que trabajan un poco menos mientras hay fieras cerca.
 
+- **Lagartijas (v649), publicadas; lo que falta:** (1) la mutación gigante, "algo como godzilla", NO está hecha: va con el poder divino de radiación, que es otro trabajo; la especie es `lizard`. (2) No se miró: un celular de verdad, un duelo, una puesta y una cría de cerca, una lagartija zombie ni una en el simulador de peleas. (3) Se midieron 3 días en la isla 2026: de 8 quedaron 7, con 31 capturas de bichos, 3 parejas y una puesta; no se sabe si a la larga sobran o faltan. No se vio a un zorro ni a un águila atraparla, aunque pueden. (4) Soltada en el mar abierto puede ahogarse. (5) Que el dueño diga si le gustan el tamaño y los tres colores.
+
 **Empezá por acá, en este orden** (28 dic 2026, con la v536 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
 
 **Antes de tocar nada, mirá las ramas `claude/` sin unir más recientes y los pull requests abiertos** (`git fetch origin` y `git branch -r --no-merged origin/main --sort=-committerdate`). Lo que dice «a medias» está ahí, no en `main`, y cada rama lleva sus notas en su propio `docs/PENDIENTES.md`. No lo empieces de cero. Si algo ya figura en el README, está publicado: borralo de acá.
@@ -268,7 +270,7 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 ## Preguntas abiertas para el dueño
 
-- ¿Quiere camellos y lagartijas en el desierto? (25 dic, preguntado, sin respuesta; los escorpiones, que pidió el 26, ya están)
+- ¿Quiere camellos en el desierto? (25 dic, preguntado, sin respuesta; los escorpiones y las lagartijas, que pidió después, ya están)
 - Tutorial corto para Steam: propuesto, sin respuesta.
 - Logros y guardado en la nube de Steam, y pasar el repositorio a privado: propuestos, sin respuesta.
 - El programa de Windows: falta que diga si abre bien y conserva los mundos.
