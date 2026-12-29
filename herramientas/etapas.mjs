@@ -17,7 +17,7 @@ await pag.evaluate(([raza, n]) => {
   const S = __sb, m = S.map, W = m.w ?? m.W, H = m.h ?? m.H, w = new Proxy({}, { get: (_, k) => (typeof S.world[k] === 'function' ? S.world[k].bind(S.world) : S.world[k]) }); S.clock.speed = 0; let at = null, bd = 1e9;
   for (let y = 5; y < H - 5; y++) for (let x = 5; x < W - 5; x++) { const d = Math.hypot(x - W / 2, y - H / 2); if (m.bio[y * W + x] === 5 && d < bd) { bd = d; at = [x, y]; } }
   for (let i = 0; i < n; i++) S.summon(at[0] + i % 3, at[1] + (i / 3 | 0), raza);
-  const PLENTY = { dwarf: { stone: 60, wood: 40, iron: 12, coal: 12, gold: 6, shroom: 30 }, elf: { berries: 40, walnut: 30, apple: 20 }, orc: { meat: 60, hide: 30, wood: 40, bone: 20 }, alien: { food: 40 } }[raza];
+  const PLENTY = { dwarf: { stone: 60, wood: 40, iron: 12, coal: 12, gold: 6, shroom: 30 }, elf: { berries: 40, walnut: 30, apple: 20 }, orc: { meat: 60, hide: 30, wood: 40, bones: 30 }, alien: { food: 40 } }[raza];
   window.A = { w,
     town: () => (S.village.race ? S.village : Object.values(S.village).filter(Array.isArray).flat().find(v => v?.race)),
     folk: () => [...w.query('Person', 'Health')].filter(e => w.get(e, 'Person').race === raza && !w.has(e, 'Carcass')),
@@ -28,11 +28,12 @@ await pag.evaluate(([raza, n]) => {
   };
 }, [raza, cuantos]);
 const foto = async (n, x, y, z = 5) => { await pag.evaluate(([x, y, z]) => { const s = document.querySelector('.stage'), c = __sb.cam; c.z = z; c.x = s.clientWidth / 2 - x * 6 * z; c.y = s.clientHeight / 2 - y * 6 * z; }, [x, y, z]); await pag.waitForTimeout(1200); await pag.screenshot({ path: path.join(salida, `${n}.png`), timeout: 120000 }); };
-const estado = () => pag.evaluate(() => A.state()), centro = () => pag.evaluate(() => { const v = A.town(), D = [...A.w.query('Structure', 'Position')].find(e => A.w.get(e, 'Structure').deep || A.w.get(e, 'Structure').grove); const p = D != null ? A.w.get(D, 'Position') : null; return p ? [p.x, p.y] : v.center; });
+const estado = () => pag.evaluate(() => A.state()), centro = () => pag.evaluate(() => { const v = A.town(), D = [...A.w.query('Structure', 'Position')].find(e => A.w.get(e, 'Structure').deep || A.w.get(e, 'Structure').grove || A.w.get(e, 'Structure').horde || A.w.get(e, 'Structure').of === 'horde1'); const p = D != null ? A.w.get(D, 'Position') : null; return p ? [p.x, p.y] : v.center; });
 await pag.evaluate(() => A.run(300));
 await pag.evaluate(async ([r, todos]) => { const { LORE } = await import('/src/world/race-lore.js'); const L = LORE; for (const e of A.folk().slice(0, todos ? 99 : 1)) A.w.get(e, 'Brain').lore = Object.fromEntries(Object.keys(L[r]).map(k => [k, { at: 0, own: 1 }])); for (const k of Object.keys(L[r])) (A.town().lore ??= {})[k] = { n: 1, by: 'Prueba', day: 1 }; }, [raza, !!process.env.TODOS]);
 const acabar = async raza => {
-  const v = A.town(), g = __sb.grid, t = __sb.clock.tick, who = A.folk()[0]; if (raza === 'elf') { const E = await import('/src/world/elf-folk.js'); for (let i = 0; i < 12; i++) { const at = E.sproutOf(A.w, v), U = at != null && E.growAt(A.w.get(at, 'Structure')); if (!U) return; U.seed ??= 'walnut'; U.g = 1; if (E.knot(A.w, g, v, at, who, t)) return; } return; }
+  const V = '?v=' + (await (await fetch('/index.html')).text()).match(/main\.js\?v=(\d+)/)[1], v = A.town(), g = __sb.grid, t = __sb.clock.tick, who = A.folk()[0]; if (raza === 'elf') { const E = await import('/src/world/elf-folk.js'); for (let i = 0; i < 12; i++) { const at = E.sproutOf(A.w, v), U = at != null && E.growAt(A.w.get(at, 'Structure')); if (!U) return; U.seed ??= 'walnut'; U.g = 1; if (E.knot(A.w, g, v, at, who, t)) return; } return; }
+  if (raza === 'orc') { const O = await import('/src/world/orc-folk.js' + V), at = O.workOf(A.w, v); if (at == null) return; const U = O.jobAt(A.w.get(at, 'Structure')); U.got = { ...O.COST[U.of] }; for (let i = 0; i < 60; i++) if (O.tiePart(A.w, g, v, at, who, t)) break; return; }
   if (raza !== 'dwarf') return;
   const D = await import('/src/world/dwarf-folk.js'), at = D.workOf(A.w, v); if (at == null) return; const st = A.w.get(at, 'Structure'), U = D.jobAt(st); for (let i = 0; i < 40; i++) { U.have = D.COST[U.of] ?? 99; if (D.layStone(A.w, g, v, at, who, t)) break; }
 };
@@ -46,7 +47,8 @@ const abrir = () => pag.evaluate(() => { document.querySelectorAll('[data-sec]')
 await pag.evaluate(() => __sb.select(A.town().storage)); await pag.waitForTimeout(400); await abrir(); await foto('ficha-pueblo', c[0], c[1]);
 await pag.evaluate(() => __sb.select(A.town().head)); await pag.waitForTimeout(400); { const p = await pag.evaluate(() => { const p = A.w.get(A.town().head, 'Position'); return [p.x, p.y]; }); await foto('ficha-guia', p[0], p[1], 8); }
 const g = await pag.evaluate(() => { const a = A.state(), v = A.town(), q = () => JSON.stringify([A.town().lore, A.town().head, A.town().stages, A.folk().map(e => A.w.get(e, 'Brain').lore)]), x = q(); __sb.load(__sb.snapshot()); return [x === q(), JSON.stringify({ ...a, hacen: 0 }) === JSON.stringify({ ...A.state(), hacen: 0 })]; }); ver(g[0] && g[1], 'guardar y abrir deja los saberes, la etapa y quien guía', JSON.stringify(g));
-const viejo = await pag.evaluate(() => { const e = A.town().head; A.w.get(e, 'Health').hp = 0; A.w.get(e, 'Health').cause = 'prueba'; return e; }); await pag.evaluate(() => A.run(1500)); const s2 = await estado(); ver(s2.guia != null && s2.guia !== viejo, 'murió quien guiaba y eligieron a otro', JSON.stringify([viejo, s2.guia, s2.votos]));
+const viejo = await pag.evaluate(() => { const e = A.town().head; A.w.get(e, 'Health').hp = 0; A.w.get(e, 'Health').cause = 'prueba'; return e; }); let s2; for (let i = 0; i < 4 && (s2 == null || s2.guia == null || s2.guia === viejo); i++) { await pag.evaluate(() => A.run(1500)); s2 = await estado(); }   // los orcos lo deciden de día, en el círculo
+ ver(s2.guia != null && s2.guia !== viejo, 'murió quien guiaba y eligieron a otro', JSON.stringify([viejo, s2.guia, s2.votos]));
 const per = await pag.evaluate(() => { const v = A.town(), k = Object.keys(v.lore).find(k => v.lore[k].carved); if (!k) return null; for (const e of A.folk()) { const b = A.w.get(e, 'Brain'); delete b.lore?.[k]; } return k; });
 if (per) { let n = 0; for (let i = 0; i < 12 && !n; i++) { await pag.evaluate(() => A.run(300)); n = await pag.evaluate(k => A.town().lore[k].n, per); } ver(n > 0, 'un saber perdido se recuperó', per); } else console.log('todavía no tallaron ninguno');
 console.log('crónica:\n  ' + (await pag.evaluate(() => A.town().log.map(l => `${l.day}: ${l.text}`))).join('\n  '));
