@@ -14,17 +14,17 @@
 // · Ballena: la madre descansa panza arriba para que la cría no mame un rato; y cada tanto asoma la cabeza, parada, a mirar.
 // Lo que aprende cada uno queda en él, con la partida.
 import { onesOf } from '../world/kinds.js';
-import { coralThought } from '../world/corals.js?v=630';
-import { YEAR } from '../core/calendar.js?v=630';
+import { coralThought } from '../world/corals.js?v=631';
+import { YEAR } from '../core/calendar.js?v=631';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
 import { seaOtterThought } from '../world/sea-otters.js';
-import { octopusThought } from '../world/octopus.js?v=630';
+import { octopusThought } from '../world/octopus.js?v=631';
 import { tortoiseThought, tortoiseText } from '../world/tortoises.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { chameleonThought } from '../world/chameleons.js';
-import { freezing } from '../world/cold-blood.js?v=630';
+import { freezing } from '../world/cold-blood.js?v=631';
 import { hedgehogThought } from '../world/hedgehog.js';
 import { moleThought } from '../world/star-mole.js';
 import { scorpionThought } from '../world/scorpions.js';

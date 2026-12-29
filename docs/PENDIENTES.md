@@ -1,12 +1,14 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-29, con la v630 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-29, con la v631 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
 - **Pedidos a los pueblos (v603), publicado; lo que falta mirar.** Un celular de verdad, y que el dueño diga si los pesos (`weigh`) y lo que cuenta como cumplir (`KEPT`) le parecen bien. La siembra y la piedra se midieron en un pueblo tranquilo y con casas (isla 11, sin leones, lobos ni osos, `medir-pedidos.mjs preparar 11 3 10 base.json tranquilo`): a cada pedido dijeron que sí 4 de 9; cumplieron 3 con la siembra y los 4 con la piedra (14 piedras en medio día; sin pedir, ninguna). Lo de antes era por los leones. Con todo el campo ya sembrado, pedir que siembren casi no cambia nada.
 
 - **Cada pueblo empieza de cero y trae su carga (v628), lo que no se probó:** un celular de verdad, y fundar un segundo pueblo lejos con la carga. Un elfo solo tarda más de medio día en hacer prender la semilla, porque va y viene con el agua. Que el dueño diga si las cantidades de la carga (`KIT`) le gustan.
+
+- **Nidos que se tocan (v631), lo que no se probó:** un celular de verdad, y varios años seguidos para ver si, ahora que la cocodrila vuelve a criar, sobran cocodrilos (el tope de siempre sigue: no anida nadie si ya hay 3 o más en la isla).
 
 - **Pueblos que se defienden (v604), lo que no se probó:** un celular de verdad, y un ataque decidido de una manada con hambre: en la prueba (isla 11, 2 días, 10 personas obligadas a quedarse, `herramientas/medir-defensa.mjs`) nadie murió con 7 leones, 3 osos ni 4 lobos, pero los animales tampoco los buscaban todo el tiempo. Ojo con la otra punta: los vecinos huyen más rato que antes (unas 1.600 anotaciones contra 1.200), así que trabajan un poco menos mientras hay fieras cerca.
 
