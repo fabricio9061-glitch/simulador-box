@@ -2454,6 +2454,7 @@ export default {
   'Me voy de acá': 'I\'m getting out of here',
   '¡Oí la alarma {0}{1}{2}! {3}': 'I heard the alarm {0}{1}{2}! {3}',
   'Huyendo al medio de la manada': 'Fleeing to the middle of the herd',
+  'Corriendo hacia los suyos': 'Running to their people',
   'a un cazador': 'a hunter',
   'los otros': 'the others',
   'las otras': 'the others',

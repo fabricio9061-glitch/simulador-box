@@ -2454,6 +2454,7 @@ export default {
   'Me voy de acá': '我离开这儿',
   '¡Oí la alarma {0}{1}{2}! {3}': '我听到警报{0}{1}{2}！{3}',
   'Huyendo al medio de la manada': '逃到群体中间',
+  'Corriendo hacia los suyos': '跑向自己人',
   'a un cazador': '一个猎食者',
   'los otros': '其他同伴',
   'las otras': '其他同伴',
