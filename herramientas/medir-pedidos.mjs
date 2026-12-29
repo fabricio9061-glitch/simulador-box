@@ -21,10 +21,14 @@ const nav = await chromium.launch(), errores = [];
 const abrir = async (semilla, celular) => {
   const p = await nav.newPage(celular ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 800 }, deviceScaleFactor: A[3] || A[4] ? 2 : 1 });
   p.on('pageerror', e => errores.push(e.stack ?? String(e))); await p.addInitScript(s => { window.claude = { hot: { data: { seed: s } } }; }, +semilla);
-  await p.goto(`http://127.0.0.1:${servidor.address().port}/?jugar&sprites=2d`); await p.waitForFunction(() => window.__sb?.playing, null, { timeout: 120000 });
-  await p.evaluate(() => { __sb.clock.speed = 0; }); return p;
+  await p.goto(`http://127.0.0.1:${servidor.address().port}/?jugar&sprites=2d`, { waitUntil: 'commit', timeout: 120000 }); await p.waitForFunction(() => window.__sb?.playing, null, { timeout: 120000 });
+  await p.evaluate(dibuja => { __sb.clock.speed = 0; if (!dibuja) window.requestAnimationFrame = () => 0; }, !!(modo === 'medir' && A[3])); return p;   // sin capturas no hace falta dibujar: tarda mucho menos
 };
-const pasar = async (p, dias) => { for (let n = Math.round(dias * 3600); n > 0; n -= 200) await p.evaluate(k => __sb.simulate(k), Math.min(n, 200)); };
+const pasar = async (p, dias) => { for (let n = Math.round(dias * 3600); n > 0; n -= 300) await p.evaluate(k => {                    // cada 30 pasos anota en qué anda cada adulto: así se ve si el pedido cambió el trabajo
+  const { world: w } = __sb, C = (window.__trabajo ??= {});
+  for (; k > 0; k -= 30) { __sb.simulate(Math.min(k, 30)); for (const e of w.query('Person', 'Brain', 'Home')) { const j = w.get(e, 'Brain').job?.type ?? 'nada', v = w.get(e, 'Home').village ?? 0; (C[v] ??= {})[j] = (C[v][j] ?? 0) + 1; } }
+}, Math.min(n, 300)); };
+const trabajo = p => p.evaluate(() => Object.fromEntries(Object.entries(window.__trabajo ?? {}).map(([v, C]) => { const n = Object.values(C).reduce((a, b) => a + b, 0); return [v, Object.entries(C).sort((a, b) => b[1] - a[1]).slice(0, 16).map(([k, x]) => `${k} ${(x / n * 100).toFixed(1)}%`).join(', ')]; })));
 const mirar = p => p.evaluate(() => {
   const { world: w, village: r, clock } = __sb, out = [];
   for (const v of r ? [r, ...(r.rivals ?? [])] : []) {
@@ -69,6 +73,7 @@ if (modo === 'preparar') {
     console.log(TODO[d % 5], JSON.stringify(await pedir(p, TODO[d % 5]))); await pasar(p, 0.3); const s = await p.evaluate(() => __sb.snapshot()); await cargar(p, s); await pasar(p, 0.7);
     for (const v of await mirar(p)) console.log(JSON.stringify(v));
   } else { await pasar(p, 0.5); console.log('a medio día', JSON.stringify(await mirar(p), null, 1)); await pasar(p, +dias - 0.5); }
+  console.log('en qué trabajaron', que, JSON.stringify(await trabajo(p), null, 1));
   console.log('después', que, JSON.stringify(await mirar(p), null, 1));
   if (fotos) { await p.waitForTimeout(900); await p.screenshot({ path: path.join(fotos, 'final-pc.png') }); }
 }

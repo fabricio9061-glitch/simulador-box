@@ -66,9 +66,10 @@ function hear(w, P, v, e, tick) {
 }
 
 // ---- lo piensa ----
+const housed = (w, v) => { const L = adultsOf(w, v); return L.filter(e => w.get(e, 'Home').hut != null).length / Math.max(1, L.length); };   // qué parte del pueblo tiene casa
 export function weigh(w, v, P, e, tick) {
   const b = w.get(e, 'Brain'), m = mindOf(w, e), n = w.get(e, 'Needs'), faith = faithOf(w, { e }), A = PLEAS[P.what], no = [], yes = [];
-  let s = 0.22 + faith * 0.45 + (hash(e, Math.floor(P.at / 100), 922) - 0.5) * 0.14;
+  let s = 0.22 + faith * 0.45 + (hash(e, Math.floor(P.at / 100), 922) - 0.5) * 0.26;
   const add = (d, why) => { if (d > 0) { s += d; if (why) yes.push([d, why]); } }, less = (d, why) => { if (d > 0) { s -= d; no.push([d, why]); } };
   const roofless = w.get(e, 'Home').hut == null, food = P.what === 'comida' || P.what === 'siembra';
   // lo que lo frena
@@ -80,7 +81,7 @@ export function weigh(w, v, P, e, tick) {
   if (P.need < 0.15) less(0.1, 'no ve que haga falta');
   less(Math.max(0, P.n - 1) * 0.1, 'ya les pidieron demasiadas cosas');
   if (b.hum?.vow && tick < b.hum.vow.until && !b.hum.vow.voice) less(0.25, 'ya se comprometió a otra cosa');
-  if (roofless && P.what !== 'casa' && P.what !== 'lena') less(0.12, 'primero quiere tener su casa');
+  if (roofless && P.what !== 'casa' && P.what !== 'lena') less(0.03 + 0.12 * housed(w, v), 'primero quiere tener su casa');   // duele más si los otros ya tienen la suya; si nadie tiene, es lo normal
   less((b.leave?.w ?? 0) * 0.3, 'tiene ganas de irse de ahí');
   if (w.has(e, 'Pregnancy')) less(0.12, 'espera un hijo y prefiere cuidarse');
   less((0.5 - m.active) * 0.5, 'hoy no tiene ganas'); less(Math.max(0, m.bold - 0.55) * 0.4 + Math.max(0, 0.45 - m.social) * 0.4, 'prefiere hacer la suya');
@@ -114,10 +115,11 @@ function close(w, grid, v, tick, judge = true) {
   const P = v.plea, now = judge ? pleaNeed(w, grid, v, P.what) : 0, better = judge && P.need >= 0.15 && now < P.need - 0.08;
   for (const [k, q] of Object.entries(P.who)) {
     const e = +k; if (q.out != null || q.yes == null) continue;
-    q.kept = q.did >= KEPT; if (!judge || !w.has(e, 'Health') || !w.has(e, 'Needs')) continue;
+    q.kept = q.did >= KEPT; if (judge && q.yes && !q.kept) { const [s, n] = Object.entries(q.lost ?? {}).sort((a, c) => c[1] - a[1])[0] ?? []; if (n >= KEPT) q.end = STOPPED[s]; }
+    if (!judge || !w.has(e, 'Health') || !w.has(e, 'Needs')) continue;
     const h = w.get(e, 'Health'), bad = q.yes && (w.get(e, 'Needs').hunger < 0.2 || h.hp / h.max < q.hp - 0.15);
     const d = bad ? -0.1 : q.yes ? (!q.kept ? 0 : P.need < 0.15 ? -0.04 : better ? 0.08 : 0.02) : better ? 0.03 : 0;
-    if (d) { w.get(e, 'Brain').faith = Math.round(clamp(faithOf(w, { e }) + d, 0.03, 0.95) * 100) / 100; q.end = bad ? 'le fue mal y ya no cree tanto en la voz' : d < 0 ? 'siente que trabajó para nada' : d > 0.05 ? 'le salió bien y ahora cree más en la voz' : undefined; }
+    if (d) { w.get(e, 'Brain').faith = Math.round(clamp(faithOf(w, { e }) + d, 0.03, 0.95) * 100) / 100; q.end = bad ? 'le fue mal y ya no cree tanto en la voz' : d < 0 ? 'siente que trabajó para nada' : d > 0.05 ? 'le salió bien y ahora cree más en la voz' : q.end; }
   }
   const V = votes(P); (v.pleas ??= []).push({ what: P.what, at: P.at, yes: V.yes, no: V.no, kept: V.kept }); if (v.pleas.length > 6) v.pleas.shift();
   P.over = tick; return V;
@@ -154,9 +156,17 @@ export function pleaSystem(w, grid, root, tick) {
   }
   return out;
 }
-function work(w, P) {                                                      // cuánto trabajó cada uno en lo que prometió
+// Cuánto trabajó cada uno en lo que prometió, y cuánto le sacaron el peligro y los entierros.
+const STOP = { Flee: 'run', TakeCover: 'run', Defend: 'run', Stand: 'run', Hide: 'run', Bury: 'dead', Farewell: 'dead', SeeDead: 'dead' };
+const STOPPED = { run: 'el peligro no le dio tiempo', dead: 'estuvo despidiendo a los suyos' };
+function work(w, P) {
   const jobs = PLEAS[P.what].jobs;
-  for (const [k, q] of Object.entries(P.who)) if (q.yes && w.has(+k, 'Brain') && jobs.includes(w.get(+k, 'Brain').job?.type)) q.did += 10;
+  for (const [k, q] of Object.entries(P.who)) {
+    if (!q.yes || !w.has(+k, 'Brain')) continue;
+    const j = w.get(+k, 'Brain').job, s = STOP[j?.type];
+    if (jobs.includes(j?.type) || (P.what === 'siembra' && j?.type === 'Craft' && /hoe$/.test(j.recipe ?? ''))) q.did += 10;   // sin azada no se siembra: hacerla es parte
+    else if (s) (q.lost ??= {})[s] = (q.lost[s] ?? 0) + 10;
+  }
 }
 
 // ---- lo que cambia en el pueblo ----
