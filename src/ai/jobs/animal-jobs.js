@@ -2,11 +2,11 @@
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
 import { good, luckOf } from '../../world/luck.js';
 import { GOOD_NAMES } from '../../data/harvest.js';
-import { isSnake } from '../../data/snake-kinds.js?v=603';
+import { isSnake } from '../../data/snake-kinds.js?v=604';
 import { fruitFor, pickings, biteFruit, fruitName, juicy } from '../forage.js';
 import { openWay } from '../../world/height.js';
 import { nearestBurrow } from '../../world/burrows.js';
-import { unwelcome, notToSleep } from '../lodgers.js?v=603';
+import { unwelcome, notToSleep } from '../lodgers.js?v=604';
 import { WARREN_JOBS, burrowById, hideable, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
 // Las tareas de la madriguera viven en world/warren.js; acá se enganchan (se buscan al usarlas, no al cargar).
 const WJ = (k, label) => ({ label, start: (...a) => WARREN_JOBS[k].start?.(...a), step: (...a) => WARREN_JOBS[k].step(...a), end: (...a) => WARREN_JOBS[k].end?.(...a) });
@@ -18,16 +18,16 @@ import { ateCrop, attacked } from '../../world/den-trouble.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
-import { squeeze } from '../snakes.js?v=603';
-import { apeBed } from '../gorillas.js?v=603';
-import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=603';
-import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=603';
+import { squeeze } from '../snakes.js?v=604';
+import { apeBed } from '../gorillas.js?v=604';
+import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=604';
+import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=604';
 import { canBreed, conceive, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
 import { waveFlee, waveWay } from '../../world/wave-mind.js';
-import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=603';
+import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=604';
 import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lava o erupción
 import { gale } from '../../world/tornado.js';
 import { noteDanger } from '../../world/danger.js';
@@ -40,6 +40,7 @@ import { hiveNear, stirHive, grazeFlower } from '../../world/insects.js';
 import { TICKS_PER_DAY } from '../../core/time.js';
 import { TERRITORY, marksNear, seekZone } from '../territory.js';
 import { fightBack } from '../fight.js';
+import { pals } from '../stand.js';
 import { SPOILS_JOBS, glaring } from '../spoils.js';
 import { KEEP, claim, myKill, forgetKill, uncover } from '../larder.js';
 import { DIG_NEST_JOBS } from './dig-nest.js';
@@ -63,10 +64,16 @@ import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, b
 import { HASTY, thirstDare } from '../dare.js';
 import { crossable, kindred } from '../../data/cerdoli.js';
 import { alonePlace, soloWish, LONER } from '../temper.js';
-import { engage, jolt } from '../../world/melee.js?v=603';
+import { engage, jolt } from '../../world/melee.js?v=604';
 // Lo que comen los del norte donde casi no hay pasto: el reno escarba con la mano para llegar al liquen, la liebre roe ramitas.
 const SNOW_FARE = { moose: 'Escarba la nieve y come ramitas tapadas', rabbit: 'Roe ramitas y brotes entre la nieve' };
 
+// La persona, asustada, corre hacia su gente: los tres grandes despiertos que tenga más cerca (o el campamento, si no ve a nadie).
+function ownPeople(ctx, e, p) {
+  const { w } = ctx, L = pals(w, e, p).map(o => ({ q: w.get(o, 'Position'), d: Math.hypot(w.get(o, 'Position').x - p.x, w.get(o, 'Position').y - p.y) })).sort((a, b) => a.d - b.d).slice(0, 3), c = ctx.village?.center;
+  const to = L.length ? { x: L.reduce((s, o) => s + o.q.x, 0) / L.length, y: L.reduce((s, o) => s + o.q.y, 0) / L.length } : c ? { x: c[0], y: c[1] } : null;
+  return to && Math.hypot(to.x - p.x, to.y - p.y) > 2 ? to : null;
+}
 // La presa lo descubrió y se le quedó mirando de frente (la liebre, parada en dos patas bien a la vista). El que caza al
 // acecho (el zorro, el jaguar, la víbora) vive de la sorpresa: descubierto de lejos, casi siempre desiste y busca otra
 // (así hace el zorro con la liebre que se para, y el guepardo con la gacela que lo vio). El que caza a la carrera (el lobo,
@@ -439,13 +446,13 @@ export const JOBS = {
       // Los que viven en grupo corren hacia el medio de los suyos (como las ovejas de verdad: con el perro o el lobo cerca,
       // cada una se mete entre las otras). Lejos del cazador, pero hacia donde están los demás.
       let vx = ux, vy = uy;
-      const herd = !person && SPECIES[w.get(e, 'Species').id]?.herd && herdMid(w, e, p);
+      const herd = person ? ownPeople(ctx, e, p) : SPECIES[w.get(e, 'Species').id]?.herd && herdMid(w, e, p);
       if (herd) {
         let hx = herd.x - p.x, hy = herd.y - p.y; const hd = Math.hypot(hx, hy) || 1; hx /= hd; hy /= hd;
         const toward = hx * ux + hy * uy;
         if (toward < 0) { hx -= toward * ux; hy -= toward * uy; }       // si los suyos quedan del lado del cazador, solo se corre hacia ellos de costado
         vx = ux + 0.9 * hx; vy = uy + 0.9 * hy; const vd = Math.hypot(vx, vy) || 1; vx /= vd; vy /= vd;
-        job.label = 'Huyendo al medio de la manada';
+        job.label = person ? 'Corriendo hacia los suyos' : 'Huyendo al medio de la manada';
       }
       let target = null;
       for (const ang of [0, 0.5, -0.5, 1, -1, 1.6, -1.6]) {     // probar direcciones cerca de "lejos del lobo"
