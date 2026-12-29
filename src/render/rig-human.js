@@ -10,10 +10,10 @@
 // La pintura es la misma que la de los animales (flesh.js): seis tonos planos por tela, sombra fría y luz tibia de arriba.
 // La cabeza se diseña en píxeles finales (FACE). El peinado, la barba y la ropa salen de la semilla de cada uno (styleOf):
 // son siempre los mismos, de cerca, de lejos, dormido y en la ficha.
-import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=588';
-import { limb as taper } from './flesh.js?v=588';
-import { hueShadeHex } from './pixel-light.js?v=588';
-import { half } from './plants.js?v=588';
+import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=589';
+import { limb as taper } from './flesh.js?v=589';
+import { hueShadeHex } from './pixel-light.js?v=589';
+import { half } from './plants.js?v=589';
 import { hexMix } from './hd.js';
 import { GOOD_COLOR } from '../data/harvest.js';
 
@@ -137,7 +137,7 @@ function glance(s, t, back, moving) {
 export function humanRig(key, o) {
   const s = motion(key, o.x, o.y, 0, o.t);
   s.pick = o.pick; s.fps = o.fps ?? 30;
-  const st = styleOf(o), P = pal(o.look, o, o.lie === 'dead'), B = build(o.young, o.old, o.sex === 'F'), long = o.sex === 'F' && st.hair !== 'bun', side = o.dir === 'side' || !!o.act;
+  const st = styleOf(o), P = pal(o.look, o, o.lie === 'dead'), B = build(o.young, o.old, o.sex === 'F'), long = o.sex === 'F' && st.hair !== 'bun', side = o.dir === 'side' || !!o.act || !!o.zombie; if (o.zombie) o.act = null;
   const who = [o.young ? 1 : 0, o.old ? 1 : 0, o.look.color, o.look.hair, o.look.skin, o.sex, st.id].join('|'), gear = [o.helm ? 1 : 0, +(o.crown ?? 0), o.sword ? 1 : 0, o.load ?? '', o.feather ? 1 : 0, o.bones ? 1 : 0, o.bruise ? 1 : 0, o.reel ? 1 : 0, o.bow ? 1 : 0, +(o.shield ?? 0), o.shield && o.block ? 1 : 0, bagKey(o), o.pluck ? o.pluck.item + (o.pluck.got ? 1 : 0) + (o.pluck.ate ? 1 : 0) : ''].join('|');
   if (o.crawl && side) {                                              // cuerpo a tierra: se arrastra sobre los codos hacia la foca (ai/jobs/ice-jobs.js)
     const f = Math.floor(stepOn(s, 9, 1.4) * 4) % 4, up = o.crawl === 'peek' ? 0 : 1, bl = blinkOf(s, o.t, 2.5, 6);
@@ -159,7 +159,7 @@ export function humanRig(key, o) {
   const lk = o.lookAt, behind = glance(s, o.t, side && !o.act && !!lk && lk.dx < -0.4, moving), lookUp = lk ? clamp(-lk.dy, -1, 1) : 0;
   const ph2 = side ? physics(s, B, o, { moving, run, act: o.act, sneak: o.sneak && !o.act, long, tired: o.tired ?? 0, slope }) : null;
   const k2 = ph2 ? ph2.key : '';
-  const k = [side ? 's' : o.dir, Math.round(frac(ph) * 16), moving ? (run ? 2 : 1) : 0, breathe, bl ? 1 : 0, o.act ?? '', Math.round(work * 24), Math.round((o.tired ?? 0) * 3), behind ? 1 : 0, Math.round(lookUp * 2),
+  const k = [side ? 's' : o.dir, Math.round(frac(ph) * 16), moving ? (run ? 2 : 1) : 0, breathe, bl ? 1 : 0, o.act ?? '', Math.round(work * 24), Math.round((o.tired ?? 0) * 3), behind ? 1 : 0, Math.round(lookUp * 2), o.zombie ? `z${Math.round(Math.sin(o.t * 2.1 + (o.seed ?? 0) * 9) * 2)}` : '',
     lk && !side ? Math.sign(Math.round(lk.dx * 2)) : 0, Math.round(slope * 10), o.spear ? 1 : 0, o.sneak ? 1 : 0, held, who, gear].join('|') + k2;
   const big = !!o.spear || o.act === 'thrust' || o.act === 'slash' || !!o.act?.startsWith('hoe');                       // con lanza: lienzo más grande (la lanza es más larga que la persona)
   const [ox, oy] = o.act === 'pole' ? [8, 40] : big || HARVEST.has(o.act) ? [8, 8] : [0, 0];       // la vara llega hasta la copa de una palmera
@@ -344,7 +344,7 @@ function sideView(P, B, st, o, q) {
   // inclinación del cuerpo: al correr, al subir una cuesta, al golpear; cansado se dobla un poco; el viejo, encorvado
   const sneak = q.sneak ? 1 : 0, kneel = KNEEL.has(act) ? 1 : 0;           // acechando: agachado; carneando: en cuclillas
   const Ph = q.phys;
-  const lean = Math.round(Ph.lean) + strike + B.stoop;
+  const lean = Math.round(Ph.lean) + strike + B.stoop + (o.zombie ? 1 : 0);
   const bob = Ph.bob - (act === 'reach' && work > 0.6 ? 1 : 0);                                                       // sube en el medio del paso
   const crouch = (act && strike ? 1 : 0) + sneak * 3 + kneel * 5;          // flexiona las rodillas al pegar, al acechar y al carnear
   const hipX = 16, hipY = B.hip + bob + crouch;
@@ -355,14 +355,16 @@ function sideView(P, B, st, o, q) {
     const sw = (far ? -1 : 1) * Ph.sw;
     return [shX + 0.5 + sw + (run ? 1 : 0), shY + B.arm - (run ? 2 : 0) - Math.abs(sw) * 0.25];
   };
-  const nod = act === 'head' ? 1 : act === 'grieve' ? 2 : 0;
+  const nod = o.zombie ? 1 : act === 'head' ? 1 : act === 'grieve' ? 2 : 0;
   const hx = shX - 4 + (nod ? 1 : 0) + (B.kid ? 1 : 0) + (q.tired > 0.66 ? 1 : 0) + Math.min(1, B.stoop) + Math.round(Ph.lag[0]) - (o.reel ? 2 : 0), hy = B.headY + nod + bob + crouch + (q.tired > 0.66 ? 1 : 0) + (B.stoop ? 1 : 0) + Math.round(Ph.lag[1]);
   if (o.load === 'pack') pack(shX - 4, shY);                                // el fardo del comerciante, a la espalda
   const up = o.shield && (o.block || SHIELDED.has(act));                    // peleando, el escudo va adelante; si no, colgado a la espalda
   if (o.shield && !up && !o.load) shieldEdge(shX - 4, shY + 5, -1, o.shield);
   if (o.bow && act !== 'bow' && !o.load) bowBack(shX - 3, shY + 3);         // el arco, a la espalda
   if (SORROW.has(act)) sorrow(P, B, shX, shY, hx, hy, act, work, true);
-  if (!act) { const [ax, ay] = arm(true); armTo(P, B, shX, shY + 1, ax, ay, -1); }
+  const zs = o.zombie ? Math.round(Math.sin(o.t * 2.1 + (o.seed ?? 0) * 9) * 2) : 0;   // zombie: los brazos estirados adelante, uno más caído que el otro
+  if (o.zombie) armTo(P, B, shX, shY + 1, shX + B.arm * 1.15, shY + 1 - zs * 0.6, -1);
+  else if (!act) { const [ax, ay] = arm(true); armTo(P, B, shX, shY + 1, ax, ay, -1); }
   const [fl, nl] = legs;
   if (HARVEST.has(act)) harvestFar(P, B, shX, shY, act, work);
   legTo(P, B, hipX - 0.5, hipY, fl[0], fl[1], -1);
@@ -379,7 +381,8 @@ function sideView(P, B, st, o, q) {
   if (o.sword && !act) sword(hipX - 1, hipY - 1);
   if (up) { const k = o.block ? 1 : 0, x = shX + 5 + k, y = shY + 4 - k * 3; armTo(P, B, shX, shY + 1, x - 1, y, -1); shieldEdge(x + 1, y, 1, o.shield); }
   if (o.load === 'game') game(shX - 5, shY - 2, o);
-  if (SORROW.has(act)) sorrow(P, B, shX, shY, hx, hy, act, work, false);
+  if (o.zombie) armTo(P, B, shX, shY + 1, shX + B.arm * 1.15, shY + 3 + zs * 0.6);
+  else if (SORROW.has(act)) sorrow(P, B, shX, shY, hx, hy, act, work, false);
   else if (HARVEST.has(act)) harvest(P, B, shX, shY, hipX, hipY, hx, hy, act, work, o.pluck);
   else if (act === 'punch' || act === 'guard' || act === 'shake') fists(P, B, shX, shY, act, work);
   else if (act === 'pat') { armTo(P, B, shX, shY + 1, shX + 2, shY + B.arm, -1); const u = Math.sin(work * 2 * PI) * 1.6; armTo(P, B, shX, shY + 1, shX + B.arm * 0.75 + u, shY + B.arm * 0.7 - Math.abs(u) * 0.3); }   // en cuclillas, le pasa la mano por el lomo (ai/jobs/pet-jobs.js)

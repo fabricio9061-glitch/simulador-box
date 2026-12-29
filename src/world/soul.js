@@ -10,7 +10,8 @@ export const restBrain = b => ({ ...filled(b), job: null, nextThink: 0, asleep: 
 // Los animales grandes y la gente: se llama antes de sacarles los componentes.
 export function soulOf(w, e, tick) {
   const p = w.get(e, 'Position'), has = {};
-  for (const k of LOSES) { const d = w.get(e, k); if (d) has[k] = k === 'Brain' ? restBrain(d) : d; }
+  for (const k of LOSES) { const d = w.get(e, k); if (d) has[k] = k === 'Brain' ? { ...restBrain(d), mad: undefined, zv: undefined } : d; }
+  const Z = w.get(e, 'Brain')?.mad; if (Z?.z) { Object.assign(has, Z.was?.has, Z.was?.human ? { Vital: undefined } : null); has.Brain.zimm = 1; if (!has.Vital) delete has.Vital; }   // murió zombie: el que vuelve es el de antes (world/zombie.js)
   return { e, at: tick, x: p.x, y: p.y, cause: has.Health?.cause ?? null, has };
 }
 // Lo que deja de tener el cuerpo cuando lo entierran: su especie, sus genes, su familia, a quién quería.

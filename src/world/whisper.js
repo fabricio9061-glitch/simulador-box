@@ -15,7 +15,7 @@ import { mindOfC, scared } from './critter-mind.js';
 import { nameOf } from './family.js';
 import { bond, foesOf, opinion } from './social.js';
 import { villageById, vidOf } from './kingdoms.js';
-import { capitalOf, kinWord, rankLabel } from './realm.js?v=588';
+import { capitalOf, kinWord, rankLabel } from './realm.js?v=589';
 import { asAnyone, asWalker } from './height.js';
 import { arrivals } from './carried.js';
 import { calmOf, FED, madAbout, madOf } from './mad.js';
@@ -57,7 +57,7 @@ const foeOf = (w, e) => {
 export function ideasFor(w, root, o) {
   if (!canHear(w, o)) return [];
   const person = o.e != null && w.has(o.e, 'Person'), grown = person && lifeStage(w, o.e) !== 'young', L = grown ? rulerOf(w, root, o.e) : null;
-  const b = holder(w, o), tick = tickNow(), crazy = !!madOf(b, tick);
+  const b = holder(w, o), tick = tickNow(), crazy = !!madOf(b, tick); if (b.mad?.z) return [];   // un zombie no oye ninguna voz
   return Object.entries(IDEAS).filter(([k, I]) => {
     if (crazy && k !== 'ease') return false;                              // fuera de sí solo puede oír la voz que lo calma
     if (k === 'mad') return canRage(w, o);

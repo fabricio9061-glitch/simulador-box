@@ -10,12 +10,12 @@
 // · la cola es una cadena con física de resorte: se queda atrás al arrancar, se balancea con el paso y espanta las moscas.
 // Cada animal tiene sus propios tiempos al azar, así que nunca hay dos que se muevan igual ni uno que repita lo mismo.
 import { paintRig, restPose, HEAD_DOWN, RIG_W, RIG_H, RIG_OX, RIG_OY, SHUT, GLINT } from './hd-animals.js';
-import { isSnake } from '../data/snake-kinds.js?v=588';
+import { isSnake } from '../data/snake-kinds.js?v=589';
 import { paintSmall, hasSmall } from './small-animals.js';
 import { tickNow } from '../ai/mind.js';
-import { lionAct } from './lion-acts.js?v=588';
-import { gorillaAct } from './gorilla-acts.js?v=588';
-import { FIGHTS, fightAct } from './fight-acts.js?v=588';
+import { lionAct } from './lion-acts.js?v=589';
+import { gorillaAct } from './gorilla-acts.js?v=589';
+import { FIGHTS, fightAct } from './fight-acts.js?v=589';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -76,6 +76,7 @@ const OWN = {
   Threaten: (sp, j, mv) => mv ? null : j.paw && HOOVED.has(sp) ? 'scrape' : 'snarl',   // el aviso (ai/temper.js): muestra los dientes y rasca el suelo
   Charge: (sp, j, mv) => mv ? null : blowPose(sp, j),
   Frenzy: (sp, j, mv) => mv ? null : j.foe == null ? 'snarl' : blowPose(sp, j),   // fuera de sí (world/frenzy.js)
+  Zombie: (sp, j, mv) => mv || j.foe == null ? null : blowPose(sp, j),   // world/zombie.js
   Arena: (sp, j, mv) => mv ? null : blowPose(sp, j),                     // el simulador de peleas (world/arena.js)
   Protect: (sp, j, mv) => mv ? null : blowPose(sp, j),
   Scraps: (sp, j, mv) => mv ? (j.close ? 'stalk' : null) : j.lie ? 'lie' : 'alert',   // espera las sobras a unos pasos, sin sacarle los ojos de encima

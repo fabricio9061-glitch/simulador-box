@@ -13,7 +13,7 @@ import { INCUBATE, atNest, waitsFood } from './brood.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { packDrink } from './drinking.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=588';
+import { PD, YEAR } from '../core/calendar.js?v=589';
 import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
@@ -509,7 +509,7 @@ export function packCritters(grid) {
       if (v === null || typeof v !== 'object' || (Array.isArray(v) && v.every(n => typeof n === 'number'))) o[k] = v;
     }
     if (c.wrath) { const W = c.wrath; o.x = W.x; o.y = W.y; o.z = W.z; o.s = W.s; }   // estaba corriendo a alguno (ai/temper.js): al cargar, de vuelta en lo suyo
-    if (c.mad?.o) { const O = c.mad.o; o.x = O.x; o.y = O.y; o.z = O.z; o.s = O.s; if (O.cp != null) o.cp = O.cp; if (O.land !== undefined) o.land = O.land; }   // andaba fuera de sí (frenzy.js): al cargar, desde donde estaba
+    if (c.mad?.o && !c.mad.z && !c.mad.zed) { const O = c.mad.o; o.x = O.x; o.y = O.y; o.z = O.z; o.s = O.s; if (O.cp != null) o.cp = O.cp; if (O.land !== undefined) o.land = O.land; }   // andaba fuera de sí (frenzy.js): al cargar, desde donde estaba
     if (c.flock) { o.s = 'idle'; o.x = c.flock.tx + (c.slot ?? 0) * 0.3; o.y = c.flock.ty; o.z = 0; o.L = c.flock.L; o.t = 30; }   // ya se posaron
     if (c.k === 'anteater' && c.s === 'dig') { o.s = 'walk'; o.t = 0; }
     if (c.k === 'chameleon') { for (const k of ['with', 'lost', 'got', 'keep', 'goal', 'mate', 'stalk']) delete o[k]; if (!['sleep', 'bask'].includes(c.s) || !(c.at >= 0)) { o.s = c.at >= 0 && c.s !== 'up' ? 'still' : c.z > 0.03 ? 'down' : 'still'; o.t = 20; o.next = null; } }

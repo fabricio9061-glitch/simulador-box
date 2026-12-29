@@ -194,6 +194,16 @@ export const GOD_ART = {
     for (const x of [16.4, 23.6]) p.each((X, Y) => (Math.hypot((X + 0.5 - x) / 2.5, (Y + 0.5 - 16) / 2.7) < 1 ? [DIRT, Y < 15 ? 0 : 1] : null));
     for (const [x, y] of [[19, 20], [20, 19], [20, 20], [17, 24], [20, 24], [23, 24], [17, 23], [20, 23], [23, 23]]) p.dot(x, y, DIRT, 1);
   },
+  zombie(p, { clod }) {                                                    // una mano verde que sale de la tierra enferma
+    const ROT = hx('2e3c26 4a6034 6a8644 8caa5a b2ca7c d8e6a8'), WOUND = hx('5a1a26 8c2c34 b8483e');
+    clod(p, SICK, { cy: 33, ry: 4.8, deep: 3 });
+    for (const [x, y, r] of [[12, 32, 3], [27.6, 32.4, 3.2], [16, 34, 2.6], [24, 34, 2.6]]) limb(p, DIRT, x, y, x, y, r, r * 0.8, 2.2);
+    limb(p, ROT, 19, 33, 20.4, 20, 3.9, 3.5, 2.6);
+    for (const [a, b, c, d, e, f] of [[16, 15, 12.6, 9.6, 14.4, 5.6], [19, 13.4, 18, 6.6, 20, 2.8], [22.6, 13.6, 23.8, 7.4, 26.4, 4.4], [25.4, 16, 28.8, 11, 32, 9.6]]) { limb(p, ROT, a, b, c, d, 2, 1.8, 3.2); limb(p, ROT, c, d, e, f, 1.8, 1.3, 3.8); p.dot(Math.round(e - 0.5), Math.round(f - 1), ROT, 5); }
+    limb(p, ROT, 16.6, 20, 10.4, 17.6, 2.3, 1.9, 2.8); limb(p, ROT, 10.4, 17.6, 8.6, 13.6, 1.8, 1.4, 3.6);
+    limb(p, ROT, 20.6, 17.6, 20.6, 18.4, 5.6, 5.2, 2.9);
+    limb(p, WOUND, 18.6, 25, 22, 27, 1.5, 1.2, 1.6); for (const [x, y] of [[23, 19], [22, 17], [18, 20]]) p.dot(x, y, WOUND, 1);
+  },
   dynamite(p, { clod }) {
     clod(p, undefined, { cy: 32, ry: 5, deep: 3 });
     for (const [x, t] of [[13, 2.4], [25, 2], [19, 3.2]]) { limb(p, RED, x, 15, x, 30, 3.4, 3.4, t); limb(p, PAPER, x, 14, x, 14.4, 2.7, 2.7, 2.4); }
