@@ -20,18 +20,11 @@ import { drawMine } from './mine.js?v=592';
 import { drawOtter, otterCatch } from './otter-art.js?v=592';
 import { drawBearDen } from './bear-den.js?v=592';
 import { fruitLevel } from '../world/harvest.js';
-<<<<<<< Updated upstream
 import { settings } from '../core/settings.js?v=592';
 import { drawBorders } from './borders.js?v=592';
+import { drawBridges } from './bridge.js?v=592';
 import { drawWallPiece, GROUND } from './walls.js?v=592';
 import { drawFields, cropItems, drawCrop } from './farms.js?v=592';
-=======
-import { settings } from '../core/settings.js?v=591';
-import { drawBorders } from './borders.js?v=591';
-import { drawBridges } from './bridge.js?v=591';
-import { drawWallPiece, GROUND } from './walls.js?v=591';
-import { drawFields, cropItems, drawCrop } from './farms.js?v=591';
->>>>>>> Stashed changes
 import { TICKS_PER_DAY } from '../core/time.js';
 import { drawHoneyDrip } from './insects.js?v=592';
 import { TILE } from './terrain-render.js?v=592';

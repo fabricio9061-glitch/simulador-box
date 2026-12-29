@@ -200,24 +200,14 @@ import { claimSystem, claimText, grudgeText, THE } from './world/claims.js?v=592
 import { needSystem, needText, settleWars } from './world/royal-needs.js?v=592';
 import { drawMarksFar } from './render/landmarks.js?v=592';
 import { bundle, count as amount } from './world/market.js';
-<<<<<<< Updated upstream
 import { tradeSystem } from './world/trade.js?v=592';
 import { ago, dealText, realmTies } from './world/ties.js?v=592';
+import { bridgeAt, bridgeSystem, doneOf, layBridge, spanThrough, spansOf } from './world/bridge.js?v=592';
 import { lookoutAt } from './world/lookout.js?v=592';
 import { watchName } from './world/watch.js?v=592';
 import { realmCard } from './ui/realm-card.js?v=592';
 import { jobsCard, townCard, townsCard } from './ui/town-card.js?v=592';
 import { allTowns, jobsOf, storeOfTown } from './world/census.js?v=592';
-=======
-import { tradeSystem } from './world/trade.js?v=591';
-import { ago, dealText, realmTies } from './world/ties.js?v=591';
-import { bridgeAt, bridgeSystem, doneOf, layBridge, spanThrough, spansOf } from './world/bridge.js?v=591';
-import { lookoutAt } from './world/lookout.js?v=591';
-import { watchName } from './world/watch.js?v=591';
-import { realmCard } from './ui/realm-card.js?v=591';
-import { jobsCard, townCard, townsCard } from './ui/town-card.js?v=591';
-import { allTowns, jobsOf, storeOfTown } from './world/census.js?v=591';
->>>>>>> Stashed changes
 import { diplomacySystem, playerOrder, relation, STATES } from './world/diplomacy.js';
 import { foundRivals, allVillages, scoped, territorySystem, territoryRadius, paintFactions, FACTIONS, factionOf, villageById } from './world/kingdoms.js';
 import { ranchSystem, penOf } from './world/ranch.js?v=592';

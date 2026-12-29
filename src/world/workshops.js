@@ -10,12 +10,8 @@ import { wantedHoe } from './hoe.js';
 import { wantsBasket } from './basket.js?v=592';
 import { wantedGear, wantedRod } from './bow.js?v=592';
 import { wantedPottery, potsKeep, breakPots } from './pottery.js';
-<<<<<<< Updated upstream
+import { bridgePlan } from './bridge.js?v=592';
 import { wantsTower } from './lookout.js?v=592';
-=======
-import { bridgePlan } from './bridge.js?v=591';
-import { wantsTower } from './lookout.js?v=591';
->>>>>>> Stashed changes
 import { commonsWant, tavernOf, drinksIn } from './commons.js';
 
 // Talleres: el molino hace pan con trigo; la prensa, aceite con aceitunas o semillas de girasol; la herrería hace hachas, picos y espadas.
