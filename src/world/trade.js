@@ -12,14 +12,14 @@ import { countOf, take } from '../entities/inventory.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalOf, sameRealm } from './realm.js?v=653';
+import { capitalOf, sameRealm } from './realm.js?v=654';
 import { relation } from './diplomacy.js';
 import { nameOf } from './family.js';
 import { skill } from './skills.js';
 import { BOATS, berthAt, dockWater, seaMask, seaRoute } from './fishing.js';
-import { boatOf, seaworthy, riderOf } from './umiak.js?v=653';
-import { stallOf, stockOf } from './stall.js?v=653';
-import { starting } from './race-start.js?v=653';
+import { boatOf, seaworthy, riderOf } from './umiak.js?v=654';
+import { stallOf, stockOf } from './stall.js?v=654';
+import { starting } from './race-start.js?v=654';
 import { bargain, bundle, count, pack, PARTNERS, spare, townView, VALUE } from './market.js';
 
 export const LOAD = 8, HOLD = 16;                                                    // lo que entra en el barco (lo que se lleva a pie es lo que carga cada uno: 8, o 16 con cesta)
@@ -78,7 +78,7 @@ export function waysTo(w, grid, v, u, tick, budget) {
   return (memo[id(u)] = { key, at: tick, land: path?.length ?? null, sea: H ? landing(w, grid, u, H.kind, H.from) : null });
 }
 // Un barco del pueblo que esté en casa y sin nadie.
-function idleShip(w, v) {
+export function idleShip(w, v) {
   if (v.ice) { const b = boatOf(w, v), bt = b != null && w.get(b, 'Boat'); return bt && seaworthy(bt) && bt.ashore && !bt.at && bt.crew == null && bt.out == null && riderOf(w, b) == null ? b : null; }
   for (const b of w.query('Boat')) { const bt = w.get(b, 'Boat'); if (bt.kind === 'cargo' && (bt.village ?? 0) === id(v) && bt.crew == null && bt.out == null && w.has(bt.dock, 'Structure')) return b; }
   return null;
