@@ -1,15 +1,24 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-29, con la v649. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-29, con la v650. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
+
+- **Herramientas para quitar y poner árboles, minerales y piedras (29 dic, sin empezar).** El dueño, 29 dic: "Herramientas para quitar arboles y diferentes minerales y piedra y luego otras herramientas para poner arboles y minerales y piedras". Primero las de quitar (árboles, cada mineral, piedras) y después las de poner. Lo que se ponga cumple «nada encimado»: `herbFree`, `covered` y `hidesHome` dicen dónde entra, y `strip` (`src/world/raise-works.js`) saca lo que crece en una casilla.
+
+- **Cosas encimadas que aparecieron al probar la v648, sin corregir (hay que buscar la causa general, no arreglar solo estos casos).** No hay código a medias. Salieron con `node herramientas/puertas.mjs`, que pone las construcciones a mano; `__sb.overlaps()` las cuenta.
+  - *Una choza que levantó la gente contra la casa de sanación* (aldeanos, isla 2026, casillas 115,66 a 115,68): aparece cerca del tic 2850 y queda para siempre. Sin confirmar: `crowdedBox` (`raise-works.js`) compara el dibujo entero de cada edificio, y hay que ver si pasa por ahí la choza que eligen ellos (`chooseSite`, en `townplan.js`, y su `fits`).
+  - *Un árbol, una mata o una flor sobre una obra recién empezada de los enanos* (isla 777): se ve en una sola de las miradas, que son cada 10 tics, y después no está. Parece que es lo que tarda `noOverlap` en acomodar, porque mira cada 5 tics; habría que limpiar el lugar al empezar la obra.
+  - *Un nido contra un edificio* (isla 777, casilla 114,76): aparece cerca del tic 8290 y ahí seguía al terminar la prueba, 420 tics después.
+
+- **Construcciones que no se vieron en uso (v648):** el iglú, el granero, el almacén rojo y el colmenar. Las tres primeras tienen su puerta en `doorOf` (`src/ai/doorway.js`); en el colmenar el gesto está programado. Falta verlo en el juego y mirar la captura.
 
 - **Las razas, en este orden (29 dic; el dueño sigue desde otra cuenta).** Una versión por punto:
   2. **Guerras entre razas,** decididas por quien guía a cada una. El comercio, los enviados y las alianzas ya están (v646).
      - *Diseño nuestro, sin código:* las decide quien guía; hoy entre razas ninguna empieza sola, y `mixedStep` no cansa a nadie de una guerra que declare quien juega. Orcos y enanos se juntan en el tótem o la boca del túnel, toman armas y van (`Soldier` por un tiempo y el `Raid` de siempre, sumando sus comidas al botín). Elfos y aliens no atacan nunca: los elfos defienden con `Repel` y los aliens encandilan con `Flash`; los dos piden ayuda. Los aliados acuden al humo (`succor.js` hoy solo mira `sameRealm`, y `smokeSystem` no corre para las razas). `SAME`, en `alien-jobs.js`, pone en cero Defend, Repel, Raid y Succor para las razas: hay que devolvérselos después de esos puntajes, en `utility.js`. `settleWars` y `needSystem` saltean a las razas.
      - **De la v646, lo que no se probó o falta:** un celular de verdad; que una alianza se dé sola (en tres islas, 3 días cada una, hubo una pedida y rechazada porque no se conocían lo suficiente; las alianzas firmadas se vieron con `razas-recados.mjs`, que prepara la situación); y que los enviados vayan en barco: por ahora solo van por tierra.
 
-- **Mutágeno: lo que sigue** (29 dic; el dueño sigue desde otra cuenta). Rama `claude/project-thread-8jkqth`; si la v649 ya figura en el README de `main`, está unida. El gorila mutado (Coloso) está hecho.
+- **Mutágeno: lo que sigue** (29 dic; el dueño sigue desde otra cuenta). Rama `claude/project-thread-8jkqth`; si la v650 ya figura en el README de `main`, está unida. El gorila mutado (Coloso) está hecho.
   1. **La lagartija** (ya está en `main`: especie `lizard`, `src/world/lizards.js` y `src/render/lizard-body.js`): muta en un reptil gigante con **aliento atómico**, no fuego común ("y largatijas algo como godzilla?", "aliento atomico"). Dibujo y nombre propios. Cómo se agrega: docs/ARQUITECTURA.md, «El Mutágeno». Ojo: es una criatura chica (Critter), no una entidad como el gorila, así que `mutate()` no la alcanza todavía; la gigante no debe usar su grieta (`c.home`) ni perder la cola al cazarla (`catchLizard`). Todavía no hay código.
   2. **Otras criaturas: propuesta nuestra, SIN confirmar; preguntarle antes.** Él preguntó "Pero ojo que animales puede mutar ?". Se le propuso: cocodrilo monstruo de río que sale a tierra; araña del tamaño de una vaca, con telas; pulpo gigante que hunde barcos; lobo más grande, en dos patas, que guía la manada; murciélago enorme; persona gigante y deforme, a la que su pueblo cuida o teme. A los demás, nada por ahora.
   3. **Lo que no se probó del Coloso:** un celular de verdad; el Coloso zombie en una partida (su dibujo se miró en una hoja aparte: la herida del costado sale con demasiadas rayas y pisa los bultos violetas, hay que agrandar las costillas para él en `zombie-hurt.js`); que lo cacen con armas hasta matarlo; mutar a una hembra o a varios a la vez; de oído, el rugido. Sí se probó: el botón real, crecer, dormir de noche, comer árboles, romper las casas de un pueblo que lo lastimó, guardar y abrir, y volver a gorila.
@@ -21,6 +30,8 @@
 - **Nidos que se tocan (v631), lo que no se probó:** un celular de verdad, y varios años seguidos para ver si, ahora que la cocodrila vuelve a criar, sobran cocodrilos (el tope de siempre sigue: no anida nadie si ya hay 3 o más en la isla).
 
 - **Pueblos que se defienden (v604), lo que no se probó:** un celular de verdad, y un ataque decidido de una manada con hambre: en la prueba (isla 11, 2 días, 10 personas obligadas a quedarse, `herramientas/medir-defensa.mjs`) nadie murió con 7 leones, 3 osos ni 4 lobos, pero los animales tampoco los buscaban todo el tiempo. Ojo con la otra punta: los vecinos huyen más rato que antes (unas 1.600 anotaciones contra 1.200), así que trabajan un poco menos mientras hay fieras cerca.
+
+- **Lagartijas (v649), publicadas; lo que falta:** (1) la mutación gigante, "algo como godzilla", NO está hecha: va con el poder divino de radiación, que es otro trabajo; la especie es `lizard`. (2) No se miró: un celular de verdad, un duelo, una puesta y una cría de cerca, una lagartija zombie ni una en el simulador de peleas. (3) Se midieron 3 días en la isla 2026: de 8 quedaron 7, con 31 capturas de bichos, 3 parejas y una puesta; no se sabe si a la larga sobran o faltan. No se vio a un zorro ni a un águila atraparla, aunque pueden. (4) Soltada en el mar abierto puede ahogarse. (5) Que el dueño diga si le gustan el tamaño y los tres colores.
 
 **Empezá por acá, en este orden** (28 dic 2026, con la v536 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
 
@@ -273,7 +284,7 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 ## Preguntas abiertas para el dueño
 
-- ¿Quiere camellos y lagartijas en el desierto? (25 dic, preguntado, sin respuesta; los escorpiones, que pidió el 26, ya están)
+- ¿Quiere camellos en el desierto? (25 dic, preguntado, sin respuesta; los escorpiones y las lagartijas, que pidió después, ya están)
 - Tutorial corto para Steam: propuesto, sin respuesta.
 - Logros y guardado en la nube de Steam, y pasar el repositorio a privado: propuestos, sin respuesta.
 - El programa de Windows: falta que diga si abre bien y conserva los mundos.

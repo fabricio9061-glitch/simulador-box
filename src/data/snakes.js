@@ -25,9 +25,9 @@ SPECIES.boa = {
   thirstDays: 8, hungerDays: 16, maxHp: 55, maxAgeDays: 200, adultDays: 18, nocturnal: true, sight: 6, meat: 10, attack: 5, prey: ['mouse', 'rabbit', 'chicken'], preyYoung: ['pig', 'boar', 'cerdoli'], eatsEggs: false, stealth: 0.3, strike: 1.8, meal: 3,
   eggLayer: false, hatchDays: undefined, gestationDays: 12, restAfterBirth: 1.6, litter: [2, 4], swims: true, squeeze: true, perches: true, colors: ['#b08a5c', '#a67f50', '#bd9a6c', '#9c7a56'], spot: '#4a2e20',
 };
-FOODWEB.snake = { name: 'Culebra', level: 3, eats: ['chameleon', 'frog', 'mouse', 'rabbit', 'chicken', 'tortoise', 'carroña'] };
-FOODWEB.viper = { name: 'Víbora cornuda', level: 3, eats: ['mouse', 'scorpion', 'cricket', 'hopper', 'rabbit', 'meerkat', 'carroña'] };
-FOODWEB.cobra = { name: 'Cobra', level: 3, eats: ['chameleon', 'mouse', 'snake', 'viper', 'frog', 'chicken', 'meerkat', 'rabbit', 'tortoise', 'huevos', 'carroña'] };
+FOODWEB.snake = { name: 'Culebra', level: 3, eats: ['lizard', 'chameleon', 'frog', 'mouse', 'rabbit', 'chicken', 'tortoise', 'carroña'] };
+FOODWEB.viper = { name: 'Víbora cornuda', level: 3, eats: ['mouse', 'lizard', 'scorpion', 'cricket', 'hopper', 'rabbit', 'meerkat', 'carroña'] };
+FOODWEB.cobra = { name: 'Cobra', level: 3, eats: ['chameleon', 'lizard', 'mouse', 'snake', 'viper', 'frog', 'chicken', 'meerkat', 'rabbit', 'tortoise', 'huevos', 'carroña'] };
 FOODWEB.boa = { name: 'Boa', level: 3, eats: ['chameleon', 'mouse', 'rabbit', 'chicken', 'pig', 'boar', 'cerdoli', 'monkey', 'parrot', 'toucan', 'frog', 'carroña'] };
 CAUSE.culebra = 'snake'; CAUSE['víbora cornuda'] = 'viper'; CAUSE.cobra = 'cobra'; CAUSE.boa = 'boa';
 // Quién las come: el tejón de la miel, a las venenosas sobre todo; el águila las levanta del suelo; el jaguar, a la boa.

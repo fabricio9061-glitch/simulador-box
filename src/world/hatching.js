@@ -5,10 +5,10 @@ import { hash } from '../core/rng.js';
 // · Aves y cocodrilo: el huevo se mueve, aparece una rajadura en la punta ancha (la cría la hace con un pinchito que tiene en el pico o el hocico),
 //   la rajadura da la vuelta, salta la tapa, la cría se empuja para afuera, queda rendida y mojada al lado de la cáscara y se seca.
 //   Los pichones de nido (búho, águila, garza, loro…) ahí se quedan; los patitos y los cocodrilitos, ya secos, siguen a su madre.
-// · Tortugas y camaleón: rompieron el huevo bajo tierra. Arriba se ve temblar el suelo, y salen escarbando: las del mar, todas casi juntas.
+// · Tortugas, camaleón y lagartija: rompieron el huevo bajo tierra. Arriba se ve temblar el suelo, y salen escarbando: las del mar, todas casi juntas.
 // · Gallinas y serpientes son animales grandes: su huevo es una entidad (systems/reproduction.js) y usan los mismos tiempos (PIP, OUT).
 // c.egg: [cuándo empezó, cuándo se raja, cuándo salta la tapa, cuándo está afuera, cuándo se secó]
-const SOIL = new Set(['turtle', 'tortoise', 'chameleon']);
+const SOIL = new Set(['turtle', 'tortoise', 'chameleon', 'lizard']);
 const K = { heron: [40, 150, 60, 260], owl: [60, 190, 60, 300], eagle: [60, 200, 70, 300], vulture: [60, 200, 70, 300], swallow: [30, 110, 40, 200], parrot: [40, 140, 50, 260], toucan: [40, 140, 50, 260],
   duck: [40, 170, 60, 420], penguin: [60, 210, 70, 420], caiman: [90, 90, 40, 160] };   // hasta la primera rajadura; dando la vuelta; saliendo; secándose
 const GAP = { duck: 34, caiman: 26, penguin: 260, swallow: 90 };           // entre un hermano y el otro
