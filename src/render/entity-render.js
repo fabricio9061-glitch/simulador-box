@@ -797,6 +797,13 @@ function drawLookout(ctx, w, t, grid, cam, cx, by, S, ms, selected) {
   ctx.drawImage(img, 0, 0, img.width, cut, X - img.width * s / 2, top, img.width * s, cut * s); ctx.restore();
   if (up && towerLit(grid?.tickNow ?? 0)) drawTorch(ctx, e, { dir: 'down', face: 1, x: q.x, y: q.y - 2 }, X + 5 * S, foot, s, 1, ms, false);
 }
+// En qué momento del golpe va, en ticks (0: cuando llega). null: no está pegando. Las piñas y las armas cuentan desde que arrancan (brawl.js, melee.js); los animales, desde que llegan.
+function blowTime(brain, species, T) {
+  if (!brain) return null;
+  const j = brain.job, f = brain.fight, us = species === 'human' ? [T - (brain.swing ?? -99) - SWING * 0.5, T - (brain.strike ?? -99) - STRIKE * 0.62] : [T - (j?.hitAt ?? -99), j?.type === 'Arena' ? -99 : T - (j?.next ?? j?.nextBite ?? 1e9), f?.role === 'def' ? T - f.at : -99];
+  let best = null; for (const u of us) if (u > -7 && u < 8 && (best == null || Math.abs(u) < Math.abs(best))) best = u;
+  return best;
+}
 function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, grid, picked, wear) {
   const next = mover?.path[0];
   if (next) {
