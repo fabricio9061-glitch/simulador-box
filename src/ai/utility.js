@@ -665,6 +665,18 @@ function peaceful(ctx, e, o) {
   if (w.get(e, 'Needs').hunger >= FED) for (const k of KILLS) if (o[k] && !(k === 'Hunt' && eating)) o[k] = 0;
   for (const k of ['Leisure', 'Groom', 'ApeGroom', 'Rub', 'Lick', 'Regroup', 'Greet']) if (o[k] > 0) o[k] *= 1.3;   // y busca más la compañía de los suyos
 }
+// Las tres ganas más fuertes, de mayor a menor (si empatan, la que está antes en la lista).
+function topThree(scores) {
+  let a = null, b = null, c = null, x = 0, y = 0, z = 0;
+  for (const k in scores) {
+    const s = scores[k];
+    if (s > x) { c = b; z = y; b = a; y = x; a = k; x = s; } else if (s > y) { c = b; z = y; b = k; y = s; } else if (s > z) { c = k; z = s; }
+  }
+  const out = [], r = s => Math.round(s * 100) / 100;
+  if (a !== null) out.push([a, r(x)]); if (b !== null) out.push([b, r(y)]); if (c !== null) out.push([c, r(z)]);
+  return out;
+}
+const INERTIA = { Attend: 0.3, Haggle: 0.3, Lookout: 0.35, ApeNest: 0.6, ApeDuel: 0.5, Stand: 0.3, Repel: 0.3, Fodder: 0.3, Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Larder: 0.3, Scraps: 0.25, Iglu: 0.3, SealHunt: 0.35, SkinBoat: 0.3, Umiak: 0.4, Driftwood: 0.3, TendLamp: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, PickFruit: 0.3, PlantOrchard: 0.4, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, MineCoal: 0.35, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, Flense: 0.35, WhaleHunt: 0.6, UnloadShip: 0.35, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Track: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Dig: 0.25, DenDig: 0.25, DenTend: 0.35, DenFood: 0.4, DenEat: 0.3, DenHide: 0.4, Hoard: 0.3, EatLarder: 0.4, Nest: 1, VisitKits: 0.4, RaidBurrow: 0.4, StayIn: 1, Convalesce: 0.4, Wallow: 0.3, HoleUp: 0.2, Watch: 0.15, Defend: 0.5, Train: 0.2, ArmUp: 0.3, Nurse: 0.3, Regroup: 0.2, Alert: 0.2, Loaf: 0.25, Investigate: 0.2, Protect: 0.5, Threaten: 0.25, Charge: 0.5, LeadAway: 0.3, Rut: 0.3, Retreat: 0.5, DrinkWater: 0.4, Bathe: 0.3, Leisure: 0.2, WarmUp: 0.4, BringFood: 0.4, Comfort: 0.25, FillDen: 0.4, LendHand: 0.35, Council: 0.35, MakeUp: 0.35, PrideRest: 0.2, LionBack: 0.3, LionRoam: 0.3, Roar: 0.4, HeadRub: 0.4, LionLair: 0.4, NurseAunt: 0.4, TailPlay: 0.3, LionDuel: 0.5, OustCub: 0.4 };           // no abandonar una persecución a medias
 export function think(ctx, e) {
   const brain = ctx.w.get(e, 'Brain'); if (brain.job?.type === 'WhaleHunt' && brain.job.aboard) return 'WhaleHunt';   // en alta mar no se baja nadie: decide de nuevo al volver
   if (brain.canoe != null) return aboard(ctx.w, e) ? 'Caravan' : 'Umiak';   // ni del bote de cuero o del barco de carga
@@ -687,7 +699,6 @@ export function think(ctx, e) {
   planScores(ctx, e, scores);                                     // su plan de varios pasos (ai/inner.js)
   if (brain.whisp?.yes && !brain.whisp.done) heedScores(ctx, e, scores);   // le hizo caso a un susurro (world/whisper.js)
   const current = brain.job?.type;
-  const INERTIA = { Attend: 0.3, Haggle: 0.3, Lookout: 0.35, ApeNest: 0.6, ApeDuel: 0.5, Stand: 0.3, Repel: 0.3, Fodder: 0.3, Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Larder: 0.3, Scraps: 0.25, Iglu: 0.3, SealHunt: 0.35, SkinBoat: 0.3, Umiak: 0.4, Driftwood: 0.3, TendLamp: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, PickFruit: 0.3, PlantOrchard: 0.4, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, MineCoal: 0.35, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, Flense: 0.35, WhaleHunt: 0.6, UnloadShip: 0.35, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Track: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Dig: 0.25, DenDig: 0.25, DenTend: 0.35, DenFood: 0.4, DenEat: 0.3, DenHide: 0.4, Hoard: 0.3, EatLarder: 0.4, Nest: 1, VisitKits: 0.4, RaidBurrow: 0.4, StayIn: 1, Convalesce: 0.4, Wallow: 0.3, HoleUp: 0.2, Watch: 0.15, Defend: 0.5, Train: 0.2, ArmUp: 0.3, Nurse: 0.3, Regroup: 0.2, Alert: 0.2, Loaf: 0.25, Investigate: 0.2, Protect: 0.5, Threaten: 0.25, Charge: 0.5, LeadAway: 0.3, Rut: 0.3, Retreat: 0.5, DrinkWater: 0.4, Bathe: 0.3, Leisure: 0.2, WarmUp: 0.4, BringFood: 0.4, Comfort: 0.25, FillDen: 0.4, LendHand: 0.35, Council: 0.35, MakeUp: 0.35, PrideRest: 0.2, LionBack: 0.3, LionRoam: 0.3, Roar: 0.4, HeadRub: 0.4, LionLair: 0.4, NurseAunt: 0.4, TailPlay: 0.3, LionDuel: 0.5, OustCub: 0.4 };           // no abandonar una persecución a medias
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;
   // Con hambre y sed a la vez, primero termina una cosa. Las dos ganas pesan parecido y se turnaban a cada paso: no llegaba ni al agua ni a la comida.
   if (scores[current] > 0 && VITAL.has(current) && !ctx.w.has(e, 'Person')) { const n = ctx.w.get(e, 'Needs'); if (Math.min(n.hunger, n.thirst ?? 1) < 0.35) scores[current] += 0.3; }
@@ -695,7 +706,7 @@ export function think(ctx, e) {
   if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break) bedtime(ctx, e, scores);   // el cansado se va a dormir, y el dormido termina de dormir (ai/bedtime.js)
   let best = 'Wander', top = 0, second = -1;                       // sin ganas de nada, camina. Con -1 ganaba la primera tarea de la lista aunque valiera 0, y repetía esa sin moverse
   for (const [job, s] of Object.entries(scores)) if (s > top) { second = top; top = s; best = job; } else if (s > second) second = s;
-  brain.why = Object.entries(scores).filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, s]) => [k, Math.round(s * 100) / 100]);   // para la ficha: lo que más quiere ahora
+  brain.why = topThree(scores);                                    // para la ficha: lo que más quiere ahora
   // Un animal que está por cambiar de idea y las dos ganas pesan casi lo mismo: duda. Se frena y mira para los dos lados
   // un momento (el nervioso más; el valiente casi nada) antes de cambiar. Se ve en el cuerpo (render/rig.js, 'hes').
   if (current && best !== current && !ctx.w.has(e, 'Person') && !HURRY.has(best) && !HURRY.has(current) && ctx.tick >= (brain.hesAt ?? 0)) {

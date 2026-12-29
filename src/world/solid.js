@@ -149,7 +149,7 @@ export function slide(grid, w, st, x0, y0, x1, y1, r, tick, skip = null, hold = 
   out.x = x1; out.y = y1; out.hit = null;
   const step = Math.hypot(x1 - x0, y1 - y0), g = st.sol;
   let inGhost = false;
-  for (let pass = 0; pass < 2 && (!pass || out.hit); pass++) for (const s of around(grid, w, out.x, out.y).slice()) {
+  for (let pass = 0; pass < 2 && (!pass || out.hit); pass++) for (const s of around(grid, w, out.x, out.y)) {
     if (!within(s, out.x, out.y, r) || skip?.(s)) continue;
     const id = idOf(s);
     if (step > 0 && (g?.ghost || tick < (st.freeTill ?? 0))) { inGhost = true; continue; }

@@ -47,7 +47,7 @@ export function keepApart(w, grid, tick) {
     const near = A.go ? 1.3 : 1;                                           // el que camina lo ve venir y se abre antes
     const home = A.go && m.path.length === 1 && m.path[0][0] === cx && m.path[0][1] === cy;   // ya está en la casilla a la que iba
     let sx = 0, sy = 0, stop = false;
-    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) for (const B of cells.get((cy + oy) * grid.w + cx + ox) ?? []) {
+    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) { const cell = cells.get((cy + oy) * grid.w + cx + ox); if (cell) for (const B of cell) {
       if (B === A || (!A.go && B.go)) continue;                            // el que está parado no se corre del que pasa
       const rx = A.a + B.a, ry = A.b + B.b, dx = A.x - B.x, dy = A.y - B.y, d = Math.hypot(dx / rx, dy / ry);
       if (B.dead && (!A.go || home || d >= near || toBody(A.job, B.e))) continue;
@@ -58,7 +58,7 @@ export function keepApart(w, grid, tick) {
         const up = Math.abs(dy) > 0.02 ? Math.sign(dy) : (A.e & 1 ? 1 : -1);
         sx += Math.sign(side) * (near - d) * 0.35; sy += up * (near - d);
       } else { sx += Math.sign(side) * (near - d); sy += Math.sign(dy) * (near - d) * 0.3; }   // parado: se corre de costado
-    }
+    } }
     if (stop) { m.path.length = 0; m.vx *= 0.3; m.vy *= 0.3; continue; }     // su lugar justo está ocupado: se queda al lado
     const l = Math.hypot(sx, sy);
     if (l < 0.01) continue;
