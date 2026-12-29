@@ -11,8 +11,8 @@ import { lifeStage } from '../entities/spawn.js';
 import { aName, mindOf } from '../ai/mind.js';
 import { mindOfC, die, dozing } from './critter-mind.js';
 import { hurtF } from '../ai/fight.js';
-import { fighter, pickMove, bout } from '../ai/fight-moves.js?v=641';
-import { strike } from '../ai/temper.js';
+import { fighter, pickMove, bout } from '../ai/fight-moves.js?v=642';
+import { standsUp, strike } from '../ai/temper.js';
 import { halfOf } from './bodies-apart.js';
 import { FEET } from './solid.js';
 import { opinion } from './social.js';
@@ -158,7 +158,7 @@ export function lash(w, grid, rng, tick, x, F) {
   } else {
     strike(w, grid, rng, tick, x, F, { ...CROSS }); dead = !alive(w, F);
   }
-  if (!isE(F) && !dead && !madOf(F, tick) && !F.wrath && (!bugX || (STING[x.k] ?? 0) > 0.5)) hooks.flee?.(F, { x: at(w, x).x, y: at(w, x).y, k: isE(x) ? w.get(x, 'Species').id : bugX ? null : x.k }, tick);
+  if (!isE(F) && !dead && !madOf(F, tick) && !F.wrath && !standsUp(w, F, x, tick) && (!bugX || (STING[x.k] ?? 0) > 0.5)) hooks.flee?.(F, { x: at(w, x).x, y: at(w, x).y, k: isE(x) ? w.get(x, 'Species').id : bugX ? null : x.k }, tick);
   M.hits++; if (M.hits === 1) M.n++;
   if (dead || M.hits >= M.most) leaveFoe(M, tick);
   return dead;

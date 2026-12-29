@@ -22,8 +22,8 @@
 // ranas, cangrejos y peces.
 import { halfOf } from '../world/bodies-apart.js';
 import { FEET } from '../world/solid.js';
-import { fighter, pickMove, spareFor, tuskers, shoulder, bout } from './fight-moves.js?v=641';
-import { phaseOf, YEAR } from '../core/calendar.js?v=641';
+import { fighter, pickMove, spareFor, tuskers, shoulder, bout } from './fight-moves.js?v=642';
+import { phaseOf, YEAR } from '../core/calendar.js?v=642';
 import { SPECIES } from '../data/species.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -43,10 +43,10 @@ import { remember1v1, view } from './rank.js';
 import { findPath } from './pathfinding.js';
 import { defenseOf } from '../world/military.js';
 import { guardHit } from '../world/shield.js';
-import { engage, jolt } from '../world/melee.js?v=641';
+import { engage, jolt } from '../world/melee.js?v=642';
 import { count } from './ethology.js';
-import { dragonStruck, dragonYield } from '../world/dragon.js?v=641';
-import { madOf, calmOf, anyMad } from '../world/mad.js';
+import { dragonStruck, dragonYield } from '../world/dragon.js?v=642';
+import { madOf, calmOf, anyMad, hooks } from '../world/mad.js';
 
 // Cómo viene de fábrica cada especie (después, cada uno con su carácter). care: cuánto le importa la cría; dad: lo que
 // siente el padre; irrit: cuánto le molesta que se le metan en su lugar, con cría o sin ella; bluff: cuánto más que otras
@@ -75,7 +75,7 @@ export const at = (w, x) => isE(x) ? w.get(x, 'Position') : x;
 const holder = (w, x) => isE(x) ? w.get(x, 'Brain') : x;
 const mindX = (w, x) => isE(x) ? mindOf(w, x) : mindOfC(x);
 const sexX = (w, x) => isE(x) ? w.get(x, 'Sex')?.sex : x.sex;
-const youngX = (w, x) => isE(x) ? lifeStage(w, x) === 'young' : !!x.young;
+export const youngX = (w, x) => isE(x) ? lifeStage(w, x) === 'young' : !!x.young;
 const sizeX = (w, x) => isE(x) ? w.get(x, 'Genes')?.size ?? 1 : x.sz ?? 1;
 const hpX = (w, x) => { if (!isE(x)) return x.vh ?? 1; const h = w.get(x, 'Health'); return h ? Math.max(0, h.hp / h.max) : 0; };
 export const aliveX = (w, x) => x != null && (isE(x) ? w.has(x, 'Health') && w.has(x, 'Position') && !w.has(x, 'Carcass') && w.get(x, 'Health').hp > 0 : !x.gone && !x.away);
@@ -156,8 +156,8 @@ function might(w, x) {
 }
 function side(w, x, id) {                                                // con los suyos que andan al lado
   let s = might(w, x), n = 0; const p = at(w, x);
-  if (id !== 'human' && !DEFENSE[id]?.ally) return s;
-  for (const o of V.list) if (o.k !== keyOf(x) && n < 3 && (id === 'human' ? o.person && !o.child : kindred(o.id, id)) && dist(o.p, p) < 4 && aliveX(w, o.x)) { n++; s += 0.4 * might(w, o.x); }
+  if (id !== 'human' && !DEFENSE[id]?.ally || madOf(holder(w, x), V.at)) return s;                         // (al que está fuera de sí no lo ayuda nadie)
+  for (const o of V.list) if (o.k !== keyOf(x) && n < 3 && !madOf(holder(w, o.x), V.at) && (id === 'human' ? o.person && !o.child : kindred(o.id, id)) && dist(o.p, p) < 4 && aliveX(w, o.x)) { n++; s += 0.4 * might(w, o.x); }
   return s;
 }
 export function fearFor(w, x, foe, tick, care) {
@@ -190,6 +190,7 @@ const eats = (hunter, prey) => !!FOODWEB[hunter]?.eats.includes(prey);
 // ¿Está cazando a una de sus crías ahora mismo?
 function huntsKid(w, o, kids) {
   if (!kids) return null;
+  const mad = madOf(holder(w, o.x), V.at)?.foe; if (mad != null) return kids.find(k => !k.egg && keyOf(k) === mad) ?? null;   // fuera de sí, y se le tira a uno de los suyos
   const j = isE(o.x) ? w.get(o.x, 'Brain')?.job : null, t = j?.type === 'Hunt' ? j.target : !isE(o.x) ? o.x.prey?.c ?? o.x.prey?.e ?? o.x.prey?.q : null;
   return t == null ? null : kids.find(k => k === t) ?? null;
 }
@@ -200,7 +201,8 @@ function feel(w, grid, x, tick) {
   const H = holder(w, x); if (calmOf(H, tick) || madOf(H, tick)) { H.ire = null; return; }   // en paz no se enoja con nadie; fuera de sí ya se le tira a todo (world/frenzy.js)
   const T = temperOf(w, x), id = idOf(w, x), kids = kidsOf(w, x), p = at(w, x), adultM = sexX(w, x) === 'M';
   const rival = T.duel && adultM && isE(x) && lifeStage(w, x) === 'adult' && !w.has(x, 'Livestock');
-  if (!kids && T.irrit < 0.15 && !H.ire && !H.folk) return;
+  const loose = anyMad(tick);                                             // hay alguno fuera de sí: puede venírsele encima a cualquiera
+  if (!kids && T.irrit < 0.15 && !H.ire && !H.folk && !loose) return;
   const m = mindX(w, x), care = adultM ? T.dad ?? 0 : T.care, tame = isE(x) && w.has(x, 'Livestock'), asleep = isE(x) ? H.asleep : dozing(x);
   const sap = rival ? (phaseOf(tick) >= 2 ? 1.25 : 1.05) : 1;           // los machos, con más sangre en el ojo en su época
   let best = null, top = 0, why = null, kid = null, love = 0, gone = false; const me = keyOf(x);
@@ -208,13 +210,13 @@ function feel(w, grid, x, tick) {
     const dx = o.p.x - p.x, dy = o.p.y - p.y; if (dx > 13 || dx < -13 || dy > 13 || dy < -13) continue;   // primero lo barato: casi todos están lejos
     if (o.k === me || (o.person && H.pet?.who[o.k]?.v > 0.05)) continue;   // (al que lo trata bien, el perro o el gato no le gruñe)
     const same = !o.person && kindred(o.id, id), d = Math.hypot(dx, dy);
-    if (same && !(rival && d < 9 && isE(o.x) && sexX(w, o.x) === 'M' && lifeStage(w, o.x) === 'adult' && !w.has(o.x, 'Livestock'))) continue;
+    const oH = holder(w, o.x), wild = loose && !!madOf(oH, tick);          // de los suyos se cuida solo si es un rival, o si está fuera de sí
+    if (same && !wild && !(rival && d < 9 && isE(o.x) && sexX(w, o.x) === 'M' && lifeStage(w, o.x) === 'adult' && !w.has(o.x, 'Livestock'))) continue;
     if (d > 9 && !kids || !aliveX(w, o.x)) continue;                    // (la lista es de hace un momento: puede haber muerto)
     const how = noticesX(w, x, o, d); if (!how) continue;
     let v = 0, y = null, k0 = null, lv = 0, off = false;
-    if (same) { v = rivalry(w, x, o.x, d, m, tick) * (0.5 + 0.7 * T.irrit) * sap; y = 'rival'; }
+    if (same && !wild) { v = rivalry(w, x, o.x, d, m, tick) * (0.5 + 0.7 * T.irrit) * sap; y = 'rival'; }
     else {
-      const oH = holder(w, o.x), wild = anyMad(tick) && madOf(oH, tick);
       const danger = wild ? 1 : o.person ? (o.child ? 0.5 : 0.8) : eats(o.id, id) ? 1 : tame ? 0 : FOODWEB[o.id]?.level >= 3 && HEFT[o.id] > HEFT[id] * 0.15 ? 0.6 : HEFT[o.id] > HEFT[id] * 1.1 ? 0.28 : 0;   // un cazador cualquiera cerca de los míos, mala espina
       if (!danger) continue;
       const way = closing(w, x, o), come = Math.max(0, way), out = isE(o.x) ? !!w.get(o.x, 'Brain')?.asleep : dozing(o.x), high = !isE(o.x) && (o.x.z ?? 0) > 1.6 && o.x.s !== 'dive' && o.x.s !== 'swoop';
@@ -233,6 +235,7 @@ function feel(w, grid, x, tick) {
         if (s > v) { v = s; y = 'lugar'; k0 = null; lv = 0; }
       }
       if (grudge > 0.1 && d < 8) { const s = 0.75 * grudge * (1 - d / 9) * (0.4 + 1.2 * m.bold); if (s > 0.1) { v += s; if (s > v * 0.5) y = 'rencor'; } }
+      if (wild && oH.mad.foe === me && d < 7) { const s = (0.35 + 0.55 * m.bold) * (1 - d / 14) * (1 + 0.45 * come); if (s > v) { v = s; y = 'encima'; k0 = null; lv = 0; } }   // viene por él
       off = way < 0 && y !== 'caza';
       if (off && (y === 'lugar' || kids && care)) v *= 0.4;                                  // ya se está yendo: era lo que quería
       if (out) v *= 0.3; else if (high) v *= 0.2;
@@ -255,7 +258,7 @@ function feel(w, grid, x, tick) {
     if (best.k !== I.foe || top > I.v) { I.why = why; I.care = love; I.kid = kid != null && isE(kid) ? kid : kid?.e ?? null; }
     I.foe = best.k;
   }
-  I.mum = !!kids && care > 0; I.off = best?.k === I.foe ? gone : !best;   // ¿cuida a alguien? ¿el otro ya se va, o ni lo ve?
+  I.wild = loose && !!madOf(holder(w, byKey(w, I.foe)), tick) || undefined; I.mum = !!kids && care > 0; I.off = best?.k === I.foe ? gone : !best;   // ¿cuida a alguien? ¿el otro ya se va, o ni lo ve?
   if (top > I.v) I.v += (top - I.v) * 0.5; else I.v -= (I.off && patient(I) ? 3 : 1) * (0.03 + 0.03 * (1 - m.nervous)) * (isE(x) && H.job?.type === 'Charge' ? 0.45 : 1);   // lanzado a la carrera, le cuesta frenar
   const F = byKey(w, I.foe);
   if (I.v < 0.1 || !aliveX(w, F) || dist(at(w, F), p) > 16) { H.ire = null; return; }
@@ -319,12 +322,25 @@ function refresh(w, grid, tick) { if (V.w !== w || tick - V.at >= 6 || tick < V.
 // ---- lo que tiene ganas de hacer con eso ----
 const wantsWarn = I => I.v > 0.28 ? 0.75 + 1.5 * I.v - 0.6 * I.fear : 0;
 // La madre a la que no le están atacando a nadie, y el que solo quiere que salgan de su lugar: les alcanza con que el otro se vaya.
-const patient = I => I.why === 'lugar' || I.mum && I.why !== 'caza' && I.why !== 'dolor' && I.why !== 'rival';
+const patient = I => !I.wild && !HOT.has(I.why) && (I.why === 'lugar' || I.mum && I.why !== 'caza' && I.why !== 'dolor' && I.why !== 'rival');   // (al que está fuera de sí no hay aviso que lo frene)
+const HOT = new Set(['suyos', 'venganza', 'encima']);                      // atacan a uno de los suyos, se lo mataron, o se le vienen encima
 const HEED = 80;                                                          // lo que espera, avisando, a que el otro haga caso
 function wantsHit(I, m) {
   if (I.v <= 0.52 || I.off && patient(I)) return 0;
   const hit = 3.1 * I.v - 1.3 * I.fear - 0.4 * (1 - m.bold);
   return hit - (I.mum ? 1.5 * Math.max(0, I.fear - 0.9) : 0) - (patient(I) ? 2.2 * (1 - Math.min(1, (I.told ?? 0) / HEED)) : 0);   // sabe cuándo no puede, y primero avisa
+}
+// ¿Se le va a tirar encima a ese? (para el que recibe un golpe y el que lo ve: ai/witness.js)
+export function standsUp(w, x, foe, tick) {
+  const I = holder(w, x)?.ire; if (!I || I.foe !== keyOf(foe) || youngX(w, x) || madOf(holder(w, x), tick) || isE(x) && w.get(x, 'Livestock')?.penned || !isE(x) && !PACE[x.k]) return false;
+  return wantsHit(I, mindX(w, x)) > 0.95;
+}
+// Cuánto le importa esa cría, si es de las que cuida (0: no la cuida).
+export function cares(w, x, v) {
+  const T = TEMPER[idOf(w, x)]; if (!T || !youngX(w, v) || youngX(w, x)) return 0;
+  const care = sexX(w, x) === 'M' ? T.dad ?? 0 : T.care, k = keyOf(v);
+  if (!care) return 0;
+  return (isE(x) ? w.get(v, 'Family')?.mother === x || w.get(v, 'Family')?.father === x : v.mom === x) || kidsOf(w, x)?.some(q => !q.egg && keyOf(q) === k) ? care : 0;
 }
 export function temperScores(ctx, e, o) {
   const { w, tick } = ctx, b = w.get(e, 'Brain'), I = b.ire;
@@ -333,11 +349,12 @@ export function temperScores(ctx, e, o) {
   o.Threaten = d < 10 ? Math.max(0, wantsWarn(I)) : 0;
   o.Charge = d < 9 && !penned && !(!isE(F) && (F.z ?? 0) > 0.9) ? Math.max(0, wantsHit(I, m)) : 0;
   // Con el estómago vacío no se pasa el día haciendo guardia: si nadie va por su cría, avisa mucho menos y se va a comer. Sin comer no hay leche.
-  const gut = I.why === 'caza' || I.why === 'dolor' ? 1 : clamp((Math.min(w.get(e, 'Needs')?.hunger ?? 1, w.get(e, 'Needs')?.thirst ?? 1) - 0.05) / 0.3, 0.25, 1);
+  const gut = I.wild || I.why === 'caza' || I.why === 'dolor' || HOT.has(I.why) ? 1 : clamp((Math.min(w.get(e, 'Needs')?.hunger ?? 1, w.get(e, 'Needs')?.thirst ?? 1) - 0.05) / 0.3, 0.25, 1);
   o.Threaten *= gut; if (patient(I)) o.Charge *= gut;
   // Le pesa más el miedo: ni avisa ni pelea, se va despacio y se lleva a la cría.
   if (!penned && I.fear > I.v && I.v > 0.2 && d < 8 && (I.kid != null || T.irrit > 0.3 || I.why === 'rencor')) o.LeadAway = (0.8 + 0.5 * Math.min(1, I.fear)) * gut;
   if (o.Threaten > 0.9 || o.Charge > 0.9) { if (o.Sleep < 2) o.Sleep = 0; if (o.Loaf) o.Loaf = 0; }
+  if (o.Charge > 0.95 && (I.wild || I.why === 'dolor' || HOT.has(I.why))) { o.Flee = Math.min(o.Flee ?? 0, 1); o.Retreat = 0; }   // ya le ganó el enojo: no sale corriendo a la vez
   if (o.Charge > 0 && o.Alert > 0) o.Alert = Math.min(o.Alert, 1);
 }
 // ¿Ese animal le está haciendo frente a esta persona? (para que la gente se aparte: ai/senses.js)
@@ -424,8 +441,9 @@ export function strike(w, grid, rng, tick, x, foe, I) {
   count(grid, `${duel ? 'duelo' : 'embiste'}:${id}>${fid}`); if (dead) count(grid, `mata:${id}>${fid}`);
   if (!isE(x)) x.hitAt = tick; else if (H.job) H.job.hitAt = tick;
   if (isE(x) && isP(w, foe)) H.gored = tick;                              // le acaba de dar a una persona (ai/stand.js)
-  I.v -= duel ? 0.05 : (patient(I) ? 0.5 : 0.26) + 0.1 * (1 - mindX(w, x).bold);   // se descarga (al que solo quería que se fuera, un golpe le alcanza)
+  I.v -= duel ? 0.05 : (patient(I) ? 0.5 : I.wild ? 0.08 : 0.26) + 0.1 * (1 - mindX(w, x).bold);   // se descarga (al que solo quería que se fuera, un golpe le alcanza)
   if (patient(I)) I.told = 0;                                             // y vuelve a darle tiempo a irse
+  if (!duel) hooks.saw?.(w, grid, tick, x, foe, dead);                     // los que lo vieron (ai/witness.js)
   if (dead) { H.ire = null; return; }
   if (isP(w, foe)) hurtPerson(w, grid, tick, x, foe, I);
   else hurtBeast(w, grid, rng, tick, x, foe, I, frac, duel);
@@ -465,16 +483,20 @@ function hurtBeast(w, grid, rng, tick, x, foe, I, frac, duel) {
     if (R.hurt > 0.3 + 0.35 * m.bold || hpX(w, foe) < 0.5 || fearFor(w, foe, x, tick, 0) + R.hurt > R.v + 0.15) loseDuel(w, grid, tick, x, foe);
     return;
   }
-  const hunting = isE(foe) && F.job?.type === 'Hunt' || !isE(foe) && !!foe.prey, hungry = (isE(foe) ? w.get(foe, 'Needs')?.hunger ?? 1 : foe.vf ?? 1) < 0.2;
+  const wild = I.why === 'locura' || I.why === 'zombie';
+  const hunting = !wild && isE(foe) && F.job?.type === 'Hunt' || !wild && !isE(foe) && !!foe.prey, hungry = (isE(foe) ? w.get(foe, 'Needs')?.hunger ?? 1 : foe.vf ?? 1) < 0.2;
   if (TEMPER[idOf(w, foe)] && !hunting) { provoke(w, foe, x, frac * 3, tick, 'dolor'); if (F.ire) F.ire.hurt = (F.ire.hurt ?? 0) + frac; }
   const stays = !hunting && F.ire && F.ire.foe === keyOf(x) && F.ire.v > F.ire.fear + 0.25 && J;
+  if (!hunting && F.ire && (F.ire.wild = wild || undefined, F.ire.fear = fearFor(w, foe, x, tick, F.ire.care ?? 0) + (F.ire.hurt ?? 0), standsUp(w, foe, x, tick))) {   // le ganó el enojo: devuelve el golpe
+    learnHurt(F, id, Math.min(0.4, 0.06 + frac), tick, false, false); if (isE(foe)) { F.retreat = null; F.nextThink = tick; F.asleep = F.resting = false; } else letGo(foe); count(grid, `devuelve:${idOf(w, foe)}>${id}`); return;
+  }
   const dying = !isE(foe) && hpX(w, foe) < 0.5;                           // con media vida menos nadie se queda a aguantar otro golpe
-  if (!dying && (stays || rng() > 0.3 + frac * 3 + 0.35 * m.nervous - (hungry ? 0.3 : 0))) return;   // aguanta
+  if (!dying && !wild && (stays || (hunting || hungry) && rng() > 0.3 + frac * 3 + 0.35 * m.nervous - (hungry ? 0.3 : 0))) return;   // aguanta
   learnHurt(F, id, Math.min(0.7, 0.12 + frac * 2), tick, false, hunting);
   F.fight = { k: id, at: tick, role: hunting ? 'att' : 'hit', quit: true, did: I.why === 'locura' ? 'me atacó fuera de sí' : I.kid != null ? 'me atacó para defender a su cría' : 'me corrió de su lugar' };
   F.ire = null; giveWay(w, grid, foe, p, tick);
   floatText(q.x, q.y - 1.4, '¡Huye!', '#c8c8c8');
-  if (I.why === 'locura') return;
+  if (wild) return;
   if (isE(x)) driftE(w, x, 'bold', 0.015, 'corrió a uno que lo molestaba', tick); else driftC(x, 'bold', 0.015, 'corrió a uno que la molestaba', tick);
 }
 // Una persona le devolvió el golpe (ai/stand.js): le duele, le toma miedo y le guarda rencor. true: se va.
@@ -497,6 +519,8 @@ function heed(w, grid, x, foe, tick) {
   if (might(w, x) < might(w, foe) * 1.1 || dist(at(w, x), foe) > 9) return;
   foe.meal = null; giveWay(w, grid, foe, at(w, x), tick); count(grid, `seAparta:${idOf(w, x)}>jaguar`);
 }
+// Suelta lo que tenía entre manos para ocuparse del que lo ataca.
+function letGo(c) { if (c.k !== 'polar' && c.k !== 'jaguar' && c.k !== 'anteater' || (c.z ?? 0) > 0.3 || c.cp || c.nb || c.lab) return; c.prey = null; c.meal = null; c.panic = null; if (!FREE[c.k].includes(c.s) || c.s === 'rest') { c.s = 'walk'; c.t = 30; c.tx = c.x; c.ty = c.y; } }
 function giveWay(w, grid, foe, p, tick) {                                 // suelta lo que hacía y se aleja
   if (isE(foe)) { const b = w.get(foe, 'Brain'); b.retreat = { x: p.x, y: p.y, until: tick + 200 }; b.protect = null; (b.cooldown ??= {}).Hunt = tick + 600; b.nextThink = tick; return; }
   if (foe.k === 'dragon') { dragonYield(w, grid, foe); return; }
@@ -505,7 +529,8 @@ function giveWay(w, grid, foe, p, tick) {                                 // sue
   else if (foe.k === 'jaguar' || foe.k === 'polar') {
     const a = Math.atan2(foe.y - p.y, foe.x - p.x); foe.s = 'walk'; foe.t = 160; if (foe.k === 'jaguar') foe.bolt = tick + 160;
     for (const k of [0, 0.7, -0.7, 1.4, -1.4]) { const x = foe.x + Math.cos(a + k) * 8, y = foe.y + Math.sin(a + k) * 8; if (grid.inside(Math.floor(x), Math.floor(y)) && grid.terrainPassable(Math.floor(x), Math.floor(y))) { foe.tx = x; foe.ty = y; break; } }
-  } else if (foe.k === 'caiman') { foe.s = 'float'; foe.t = 200; foe.tx = foe.x; foe.ty = foe.y; }
+  } else if (foe.k === 'caiman') { foe.s = grid.lakeWet?.[Math.floor(foe.y) * grid.w + Math.floor(foe.x)] ? 'float' : 'trek'; foe.t = 200; foe.tx = foe.x; foe.ty = foe.y; }
+  hooks.bolt?.(foe, p, tick);                                             // y corre, si es de los que no tenían cómo (ai/witness.js)
 }
 function loseDuel(w, grid, tick, win, lose) {
   const a = w.get(win, 'Brain'), b = w.get(lose, 'Brain'), p = w.get(win, 'Position'), q = w.get(lose, 'Position');
@@ -550,7 +575,7 @@ export const TEMPER_JOBS = {
     start(ctx, e, job) {
       const { w, rng, grid, tick } = ctx, I = w.get(e, 'Brain').ire, m = mindOf(w, e); job.t = 0; job.next = 0; if (!I) return;
       heed(w, grid, e, byKey(w, I.foe), tick);
-      job.bluff = I.why !== 'rival' && I.why !== 'caza' && I.why !== 'dolor' && I.v - 0.5 * I.fear + (rng() - 0.5) * 0.3 < 0.62 + (patient(I) ? 0.15 + (TEMPER[idOf(w, e)]?.bluff ?? 0) : 0) - 0.2 * (m.bold - 0.5) - 0.12 * (I.feint ?? 0);
+      job.bluff = !I.wild && !HOT.has(I.why) && I.why !== 'rival' && I.why !== 'caza' && I.why !== 'dolor' && I.v - 0.5 * I.fear + (rng() - 0.5) * 0.3 < 0.62 + (patient(I) ? 0.15 + (TEMPER[idOf(w, e)]?.bluff ?? 0) : 0) - 0.2 * (m.bold - 0.5) - 0.12 * (I.feint ?? 0);
       count(grid, `${job.bluff ? 'amaga' : 'carga'}:${versus(w, e)}`);
       if (fighter(w, e)) job.move = pickMove(ctx, e, byKey(w, I.foe));      // con qué va a pegar (ai/fight-moves.js)
     },
@@ -602,6 +627,7 @@ const FREE = { duck: ['idle', 'dabble', 'swim', 'forage', 'rest', 'brood', 'go']
 const PACE = { polar: 0.08, duck: 0.05, jaguar: 0.09, caiman: 0.06, anteater: 0.032, owl: 0.13, eagle: 0.15, vulture: 0.12, heron: 0.1, parrot: 0.12, toucan: 0.1 };
 const WING = { parrot: 'fly', toucan: 'fly', owl: 'fly', eagle: 'climb', vulture: 'climb', heron: 'fly' };
 const LEASH = { caiman: 3.5, duck: 4, anteater: 2.5 };
+const hot = I => !!I && (I.wild || I.why === 'dolor' || HOT.has(I.why));   // lo atacan de verdad: no hay tiempo para avisos
 export const raging = c => !!c.wrath;
 export function temperStep(w, grid, rng, c, tick) {
   if (!TEMPER[c.k] || c.young || c.flock) return false;
@@ -617,13 +643,14 @@ export function temperStep(w, grid, rng, c, tick) {
   }
   W.t++;
   const F = I ? byKey(w, I.foe) : null, ok = I && aliveX(w, F), bird = BIRDS.has(c.k), v = PACE[c.k] ?? 0.04, p0 = ok ? at(w, F) : null, q = p0 && isE(F) && !bird ? { x: p0.x, y: p0.y + FEET } : p0;   // a la altura de sus patas
+  if (hot(I) && ok && W.st !== 'back' && wantsHit(I, m) < 0.5 && I.fear > I.v) { c.wrath = null; c.spo = null; c.calmAt = tick + 40; c.ire = null; giveWay(w, grid, c, at(w, F), tick); return true; }   // le pudo el miedo: no vuelve caminando con el otro encima
   if (W.st !== 'back' && (!ok || I.v < 0.25 || W.t > 500)) go(c, W, 'back', tick);
   if (W.st === 'face') {
     if (Math.abs(q.x - c.x) > 0.08) c.face = q.x > c.x ? 1 : -1;
     if (W.t % 110 === 5) floatText(c.x, c.y - 1, VOICE[c.k], '#ffb070');
     c.spo = bout(w, c, F, 'face', { hit: false }); c.look = { x: q.x, y: q.y, until: tick + 20 };
     I.told = (I.told ?? 0) + 1;
-    if (W.t > 25 && PACE[c.k] && dist(q, W) < (LEASH[c.k] ?? 6) + 1 && wantsHit(I, m) > 1.15) { W.st = 'charge'; W.t = 0; count(grid, `carga:${versus(w, c)}`); if (isP(w, F)) spook(w, grid, F, c, tick, false); }
+    if (W.t > (hot(I) ? 6 : 25) && PACE[c.k] && dist(q, W) < (LEASH[c.k] ?? 6) + 1 && wantsHit(I, m) > (hot(I) ? 0.95 : 1.15)) { W.st = 'charge'; W.t = 0; count(grid, `carga:${versus(w, c)}`); if (isP(w, F)) spook(w, grid, F, c, tick, false); }
     return true;
   }
   if (W.st === 'charge') {
@@ -668,6 +695,9 @@ export function temperThought(w, x, tick) {
   if (ty !== 'Threaten' && ty !== 'Charge' && ty !== 'LeadAway') return null;
   const F = byKey(w, I.foe), id = aliveX(w, F) ? idOf(w, F) : null; if (!id) return null;
   const fem = sexX(w, x) === 'F', o = the(id), eggs = I.why === 'huevos', mine = eggs ? 'mis huevos' : 'mi cría', cared = I.kid != null || eggs || I.why === 'caza';
+  if (I.why === 'venganza') return ty === 'Charge' ? `¡Mató a uno de los míos! ¡Que no se me escape!` : `Mató a uno de los míos. No le saco los ojos de encima.`;
+  if (I.why === 'suyos') return ty === 'Charge' ? '¡Está atacando a los míos! ¡Voy!' : `${cap(o)} está atacando a los míos.`;
+  if (I.why === 'encima' && ty === 'Charge') return '¡Se me viene encima! ¡No me voy a dejar!';
   if (ty === 'LeadAway') return I.kid != null ? `No me gusta ${o} tan cerca, pero no me animo a enfrentar${/^esa/.test(o) ? 'la' : 'lo'}. Me llevo a mi cría de acá.` : `No quiero líos con ${o}: me voy para otro lado.`;
   if (I.why === 'rival') return ty === 'Charge' ? '¡Acá no hay lugar para los dos! ¡A ver quién aguanta más!' : 'Otro macho. Le muestro los colmillos: que se busque otro lugar.';
   if (ty === 'Charge') return I.why === 'caza' ? `¡Va por ${mine}! ¡Antes va a tener que pasar por arriba mío!` : cared ? `¡Fuera de acá! ¡A ${mine} no se le acerca nadie!` : I.why === 'dolor' ? '¡Me lastimó! ¡Ahora va a ver!' : I.why === 'rencor' ? `¡A ${o} no me lo olvido! ¡Esta vez no se la dejo pasar!`.replace('no me lo', /^esa/.test(o) ? 'no me la' : 'no me lo') : `¡Se me metió encima! ¡Fuera!`;
@@ -696,6 +726,6 @@ export function temperFelt(w, x) {
   const F = byKey(w, I.foe); if (!aliveX(w, F)) return null;
   const who = aName(idOf(w, F)), now = isE(x) ? busyWith(H) : !!H.wrath, much = v => now ? Math.max(0.85, v) : v;   // si ya le está haciendo frente, es lo que más siente
   if (I.fear > I.v) return { k: 'miedo', s: much(0.35 + 0.5 * Math.min(1, I.fear)), why: `no le gusta tener cerca a ${who}` };
-  const why = I.why === 'rival' ? 'otro macho anda por su lugar' : I.why === 'huevos' ? `${who} está cerca de sus huevos` : I.why === 'caza' ? `${who} va por su cría` : I.kid != null ? `${who} está cerca de su cría` : I.why === 'dolor' ? `${who} le hizo daño` : I.why === 'rencor' ? `se acuerda de lo que le hizo ${who}` : `${who} se le arrimó mucho`;
+  const why = I.why === 'rival' ? 'otro macho anda por su lugar' : I.why === 'huevos' ? `${who} está cerca de sus huevos` : I.why === 'caza' ? `${who} va por su cría` : I.kid != null ? `${who} está cerca de su cría` : I.why === 'dolor' ? `${who} le hizo daño` : I.why === 'venganza' ? `${who} mató a uno de los suyos` : I.why === 'suyos' ? `${who} atacó a uno de los suyos` : I.why === 'encima' ? `se le viene encima ${who}` : I.why === 'rencor' ? `se acuerda de lo que le hizo ${who}` : `${who} se le arrimó mucho`;
   return { k: 'enojo', s: much(0.35 + 0.6 * I.v), why };
 }
