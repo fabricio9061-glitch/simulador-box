@@ -2973,9 +2973,9 @@ function thingCard(t) {
   }
   if (t.k === 'puente') {
     if (!grid.bridges?.includes(o)) return null;
-    const v = villageById(village, o.v), n = doneOf(grid, o), whole = n >= o.n;
+    const v = villageById(village, o.v), n = spansOf(o).filter(([x, y]) => grid.built[y * grid.w + x] === BUILD.BRIDGE).length, whole = n >= o.n;
     return withTiles({ img: townIcon('bridge'), title: 'Puente', act: whole ? (v ? `Lo hizo la gente de ${factionOf(v).name}` : 'Se puede cruzar') : o.done != null ? 'Se rompió un tramo: falta arreglarlo' : 'En obra: lo hacen de a un tramo',
-      body: `<p>${o.why ? `Lo pusieron acá ${o.why === 'del otro lado hay tierra a la que no llegaban' ? 'porque del otro lado hay tierra a la que no llegaban' : 'para no dar toda la vuelta al agua'}. ` : ''}Se cruza caminando, sin nadar. También lo usan los animales. Los peces pasan por abajo; los barcos no.</p>` },
+      body: `${!o.why ? '' : o.why === 'far' ? '<p>Lo pusieron acá porque del otro lado hay tierra a la que no llegaban.</p>' : '<p>Lo pusieron acá para no dar toda la vuelta al agua.</p>'}<p>Se cruza caminando, sin nadar. También lo usan los animales. Los peces pasan por abajo; los barcos no.</p>` },
     [res('build', 'Tramos', n / o.n, '#f2c94c', `${n} de ${o.n}`, 'los que ya están clavados. Cada uno lleva 2 de madera.'), res('human', 'Cruces', null, '#8fd45f', o.folk ?? 0, 'cuántas veces lo cruzó la gente.'), res('pals', 'Animales', null, '#c89a5a', o.wild ?? 0, 'cuántas veces lo cruzó un animal.')]);
   }
   if (t.k === 'mina') {

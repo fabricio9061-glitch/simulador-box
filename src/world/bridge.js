@@ -24,23 +24,26 @@ export const spansOf = b => Array.from({ length: b.n }, (_, k) => [b.x + b.dx * 
 export const doneOf = (grid, b) => { let n = 0; for (const [x, y] of spansOf(b)) { if (grid.built[y * grid.w + x] !== BUILD.BRIDGE) break; n++; } return n; };   // tramos seguidos desde la orilla de acá
 export const bridgeAt = (grid, x, y) => bridgeOf(grid, Math.floor(y) * grid.w + Math.floor(x));
 
-// La orilla tiene que ser firme y estar libre: sin casa, campo, roca, cueva, árbol ni barranco.
+// La orilla tiene que ser firme y estar libre: sin casa, campo, roca, cueva, plantas ni barranco.
 function bank(grid, x, y) {
   if (!grid.inside(x, y) || !grid.terrainPassable(x, y) || onCave(grid, x, y, 1) || onRock(grid, x, y)) return false;
   const i = y * grid.w + x;
+  if ([0, -1, 1, grid.w].some(d => grid.bush[i + d])) return false;         // una mata mide dos casillas: la punta del puente la pisaría
   return !wet(grid, i) && !grid.blocked[i] && !grid.built[i] && !grid.plan[i] && grid.farm[i] === FARM.NONE && !grid.tree[i] && !grid.ore?.[i] && !grid.height?.near?.[i] && !grid.height?.cliff[i];
 }
-// Un puente que sale de la orilla (x, y) hacia (dx, dy): { x, y, dx, dy, n } o null.
+// Un puente que sale de la orilla (x, y) hacia (dx, dy): { x, y, dx, dy, n } o null. Al menos la mitad tiene agua a los dos costados: sobre una
+// muesca de la orilla quedaría tirado en la arena.
 export function spanFrom(grid, x, y, dx, dy) {
   if (!bank(grid, x, y)) return null;
-  const W = grid.w; let n = 0;
+  const W = grid.w; let n = 0, open = 0;
   for (;;) {
     const X = x + dx * (n + 1), Y = y + dy * (n + 1), i = Y * W + X; if (!grid.inside(X, Y)) return null;
     if (!wet(grid, i)) break;
     if (++n > LONGEST || grid.built[i] || grid.plan[i] || grid.map.bio[i] === B.deep) return null;
     if (grid.built[i + dy * 1 + dx * W] === BUILD.BRIDGE || grid.built[i - dy * 1 - dx * W] === BUILD.BRIDGE) return null;   // pegado a otro no
+    if (wet(grid, i + dy + dx * W) && wet(grid, i - dy - dx * W)) open++;
   }
-  return n >= 2 && bank(grid, x + dx * (n + 1), y + dy * (n + 1)) ? { x, y, dx, dy, n } : null;
+  return n >= 2 && open * 2 >= n && bank(grid, x + dx * (n + 1), y + dy * (n + 1)) ? { x, y, dx, dy, n } : null;
 }
 // El más corto que pasa por la casilla de agua que se tocó (para el que juega).
 export function spanThrough(grid, x, y) {
@@ -117,7 +120,7 @@ export function bridgePlan(w, grid, village, tick, store) {
   village.bridgeAt = tick + TICKS_PER_DAY / 2;
   const s = bridgeSite(w, grid, village); if (!s) return null;
   const b = layBridge(grid, { x: s.x, y: s.y, dx: s.dx, dy: s.dy, n: s.n }, id, tick);
-  b.why = s.far ? 'del otro lado hay tierra a la que no llegaban' : 'para no dar toda la vuelta al agua';
+  b.why = s.far ? 'far' : 'round';                                       // por qué ahí: lo dice la ficha
   (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: s.far ? 'Van a hacer un puente: del otro lado hay tierra a la que no llegaban' : 'Van a hacer un puente para no dar toda la vuelta al agua' });
   return b;
 }

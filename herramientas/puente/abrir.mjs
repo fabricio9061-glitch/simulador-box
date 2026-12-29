@@ -1,5 +1,5 @@
 import http from 'node:http'; import path from 'node:path'; import fs from 'node:fs'; import { createRequire } from 'node:module';
-const RAIZ = process.env.R ?? process.cwd(), { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright');
+const RAIZ = process.env.R ?? process.cwd(), { chromium } = createRequire(import.meta.url)('playwright');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.png': 'image/png' };
 export async function open(seed, { cel, dsf = 1 } = {}) {
   const srv = http.createServer((q, r) => { const f = path.join(RAIZ, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html')); fs.readFile(f, (e, d) => (e ? r.writeHead(404).end() : r.writeHead(200, { 'Content-Type': T[path.extname(f)] ?? 'application/octet-stream' }).end(d))); });
