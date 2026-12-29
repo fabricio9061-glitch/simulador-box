@@ -4,6 +4,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { childrenOf, nameOf } from './family.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { factionOf } from './kingdoms.js';
+import { findPath } from '../ai/pathfinding.js';
 import { rankIn, rankLabel, heirOf, appoint, moveTo, capitalOf, isCapital, kinWord } from './realm.js?v=652';
 
 // Orden social: quien manda (votado, heredero o nombrado por el rey, ver realm.js), su carácter y la aprobación del pueblo.
