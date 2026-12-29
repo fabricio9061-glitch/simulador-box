@@ -1,6 +1,6 @@
 // La boca de la mina de carbón. Como en las cuevas, el paredón lo pinta el terreno (crags en ground.js); acá va solo el hueco, los puntales que
 // lo sostienen, la tierra pisada con sus rieles de madera, la escoria que van tirando y el farol, que se prende cuando hay alguien adentro.
-import { TILE } from './terrain-render.js?v=618';
+import { TILE } from './terrain-render.js?v=620';
 import { vnoise } from './noise.js';
 import { outlined } from './sprites.js';
 import { hash } from '../core/rng.js';
