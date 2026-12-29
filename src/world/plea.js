@@ -102,7 +102,7 @@ export function weigh(w, v, P, e, tick) {
   if (s > 0.5) return { yes: true, s, why: mine?.[0] > 0.04 ? mine[1] : 'le pareció bien' };
   return { yes: false, s, why: top(no)?.[0] > 0.06 ? top(no)[1] : faith < 0.42 ? 'desconfía de las voces que no sabe de dónde vienen' : 'prefiere seguir con lo suyo' };
 }
-const BUSY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Defend', 'Rescue', 'Extinguish', 'FishBoat', 'WhaleHunt', 'Umiak', 'Raid', 'Breakdown', 'Evacuate']);
+const BUSY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Defend', 'Rescue', 'Extinguish', 'FishBoat', 'WhaleHunt', 'Umiak', 'Raid', 'March', 'Breakdown', 'Evacuate']);
 function answer(w, grid, v, P, e, q, tick) {
   const A = weigh(w, v, P, e, tick), b = w.get(e, 'Brain'), H = humOf(b), D = PLEAS[P.what]; q.yes = A.yes; q.why = A.why; delete q.wait;
   H.plea = { what: P.what, at: tick, yes: A.yes, why: A.why }; tally(grid, A.yes ? 'pedidoSi' : 'pedidoNo');

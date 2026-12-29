@@ -17,6 +17,7 @@ import { skill } from './skills.js';
 import { feel } from './feelings.js';
 import { folk, learn, settled, viewOf, volunteer, waysTo } from './trade.js?v=646';
 import { mixed, regard, rulerOf, rulerText, worstOf } from './peoples.js?v=646';
+import { makePeace, weary } from './race-war.js?v=646';
 
 const id = v => v.id ?? 0, name = v => factionOf(v).name, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const DAWN = TPD * 0.375, NOON = TPD * 0.21, FAR = 170, HUNGRY = 1.6;                         // a qué hora lo piensa (las 9, y a las 14 si a la mañana no salió nadie); hasta cuántas casillas mandan a alguien; con cuánta comida por persona se considera que pasan hambre
@@ -27,6 +28,7 @@ export const ERRANDS = {
   ally: { go: u => `Yendo a pedirle una alianza a ${u}`, ask: '¿Y si nos cuidamos entre todos?', what: 'pedirles una alianza' },
   aid: { go: u => `Llevando comida a ${u}, que pasa hambre`, ask: 'Les trajimos comida', what: 'llevarles comida' },
   plead: { go: u => `Yendo a pedirle a ${u} que no tale tanto`, ask: 'Los árboles tardan mucho en volver', what: 'pedirles que cuiden el bosque' },
+  truce: { go: u => `Yendo a pedirle la paz a ${u}`, ask: 'Basta de pelear', what: 'pedir la paz' },
   mend: { go: u => `Yendo a arreglar las cosas con ${u}`, ask: 'No queremos seguir peleados', what: 'arreglar las cosas' },
 };
 // Lo que piensa quien guía. grid.terr y los caminos salen de trade.js.
@@ -36,9 +38,10 @@ export function council(w, grid, root, v, tick, rng) {
   const m = mindOf(w, R), mine = viewOf(w, v), budget = { n: 2 }, L = []; v.views = {};
   for (const u of capitalsOf(root)) {
     if (u === v || !mixed(v, u) || !settled(w, u)) continue;
-    const G = regard(w, grid, v, u, tick), r = relation(v, id(u)); v.views[id(u)] = +G.k.toFixed(2); if (r.state === 'war') continue;
+    const G = regard(w, grid, v, u, tick), r = relation(v, id(u)); v.views[id(u)] = +G.k.toFixed(2); if (r.state === 'war' && weary(w, v, u, tick) < 0.5) continue;
     const W = waysTo(w, grid, v, u, tick, budget); if (!W || W.land == null || W.land > FAR) continue;
     const op = r.opinion, near = -W.land / FAR * 0.25, add = (what, s) => { if (tick >= (r.askAt?.[what] ?? 0)) L.push({ u, what, s: s + near + rng() * 0.12, G }); };
+    if (r.state === 'war') { add('truce', 0.6 + weary(w, v, u, tick) * 0.4); continue; }
     if (!r.met) { add('greet', 0.55 + 0.3 * m.curious + 0.2 * m.social + G.k * 0.5); continue; }
     const foes = Object.values(v.relations ?? {}).filter(q => q.state === 'war').length, M = v.market?.[id(u)], poor = M && tick - M.at < 4 * TPD && foodOf(townView(w, u, M.p, M.items)) < M.p * HUNGRY;
     if (r.state === 'neutral') { const k = op * 0.6 + G.k * 0.6 + (foes ? 0.2 : 0); if (k > 0.3) add('ally', 0.45 + k); }
@@ -83,6 +86,11 @@ export function answer(w, grid, root, v, u, T, e, host, tick, rng) {
     const k = ra.opinion * 0.5 + G.k * 0.4 + charm + mindOf(w, host).social * 0.3 - (countOf(w.get(u.storage, 'Inventory'), 'wood') < 6 ? 0.25 : 0) + rng() * 0.2 - 0.1;
     if (k > 0.1) { u.sparing = { for: id(v), until: tick + 5 * TPD }; warm(0.06); say = 'Vamos a cortar menos'; for (const t of [v, u]) log(t, tick, `${from} le prometió a ${who} que en ${here} van a cortar menos árboles y plantar más`, true); }
     else { no('plead', 3); ra.deafAt = tick; warm(-0.05); say = 'La madera hace falta'; for (const t of [v, u]) log(t, tick, `${from} escuchó a ${who}, pero en ${here} van a seguir talando igual`); }
+  } else if (T.what === 'truce') {
+    const k = weary(w, u, v, tick) + G.k * 0.3 + charm + Math.min(0.15, n * 0.03) + (mindOf(w, host).social - 0.5) * 0.3 + (rng() - 0.5) * 0.1;
+    if (ra.state !== 'war') say = 'Ya está todo dicho';
+    else if (k > 0.4) { makePeace(w, root, v, u, tick); say = 'Está bien. Se terminó'; headline(root, `Paz entre ${there} y ${here}`, `${from} aceptó la paz que fue a pedir ${who}.`); }
+    else { no('truce', 0.8); say = 'Todavía no'; for (const t of [v, u]) log(t, tick, `${from} no quiso firmar la paz con ${there}`, true); }
   } else if (T.what === 'mend') {
     yes = G.k > -0.5; if (yes) { warm(0.1); say = 'Está bien, empecemos de nuevo'; } else { no('mend', 3); warm(-0.03); say = 'No quiero nada de ustedes'; }
     for (const t of [v, u]) log(t, tick, yes ? `${from} aceptó las disculpas que trajo ${who}, de ${there}` : `${from} echó a ${who}, que venía de ${there} a arreglar las cosas`);

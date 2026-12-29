@@ -71,7 +71,7 @@ export const ENVOY_JOBS = {
       if (T.phase === 'load') {
         if (!arrived(ctx, e)) return 'RUNNING'; const st = storeOf(w, v), inv = w.get(e, 'Inventory');
         for (const k of Object.keys(inv.items)) put(st, k, take(inv, k, countOf(inv, k)));   // deja lo que traía
-        if (!u || atWarWith(root, v, u)) { this.drop(ctx, e); return 'DONE'; }
+        if (!u || (T.what !== 'truce' && atWarWith(root, v, u))) { this.drop(ctx, e); return 'DONE'; }
         const bag = giftFor(w, v, u, T, Math.max(4, inv.cap)); if (T.what === 'aid' && count(bag) < 4) { this.drop(ctx, e); return 'DONE'; }
         for (const k in bag) { const q = take(st, k, bag[k]); if (q) T.gift[k] = q; }
         for (const k of KEEPS) while (n.hunger < 0.9 && take(st, k, 1)) { ate(w, e, k); n.hunger = Math.min(1, n.hunger + MEALS[k]); }
@@ -129,5 +129,5 @@ export function envoyThought(w, e) {
   const b = w.get(e, 'Brain'), T = b.envoy; if (b.job?.type === 'Receive') return 'A ver qué nos vienen a decir.'; if (!T) return 'Ya les dije lo que tenía que decir.';
   if (T.phase === 'load') return 'Con las manos vacías no se va a ningún lado.'; if (T.phase === 'talk') return ERRANDS[T.what].ask + '.';
   if (T.phase === 'back') return T.yes == null ? 'Les cuento cómo me fue y listo.' : T.yes ? '¡Dijeron que sí! Tengo que contarlo.' : 'No quisieron. Cómo se los digo...';
-  return { greet: '¿Cómo serán de cerca?', ally: 'Ojalá digan que sí: juntos es más fácil.', aid: 'Allá hay chicos con hambre. Apuro el paso.', plead: 'Tengo que explicarles que un árbol no es solo leña.', mend: 'Alguien tiene que hablar primero.' }[T.what];
+  return { greet: '¿Cómo serán de cerca?', ally: 'Ojalá digan que sí: juntos es más fácil.', aid: 'Allá hay chicos con hambre. Apuro el paso.', plead: 'Tengo que explicarles que un árbol no es solo leña.', truce: 'Que no me peguen: vengo a hablar.', mend: 'Alguien tiene que hablar primero.' }[T.what];
 }

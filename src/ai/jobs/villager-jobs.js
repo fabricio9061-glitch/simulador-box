@@ -1834,7 +1834,7 @@ export const VILLAGER_JOBS = {
         const inv = w.get(e, 'Inventory'), st = w.get(job.tv.storage, 'Inventory');      // saqueo
         let got = 0;
         const cause = village.relations?.[enemy]?.cause;
-        for (const k of [...(cause?.item && cause.item !== 'food' ? [cause.item] : []), 'bread', 'meat', 'fish', 'wheat', 'berries']) { const n = take(st, k, Math.min(countOf(st, k), (inv.cap ?? 8) - total(inv))); put(inv, k, n); got += n; }
+        for (const k of [...(cause?.item && cause.item !== 'food' ? [cause.item] : []), 'bread', 'meat', 'fish', 'wheat', 'berries', 'dmeat', 'dfish', 'shroom', 'walnut', 'glow', 'apple']) { const n = take(st, k, Math.min(countOf(st, k), (inv.cap ?? 8) - total(inv))); put(inv, k, n); got += n; }
         if (got) {
           floatText(p.x, p.y - 1, `¡Saqueo! +${got}`, '#f2c94c');
           if (!job.tv.sackedAt || job.tv.sackedAt < tick - 600) {

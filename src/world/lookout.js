@@ -53,7 +53,7 @@ function inSight(ctx, e, t) {
     const person = w.has(o, 'Person'), ob = w.get(o, 'Brain'), z = ob.mad?.z; if (!person && !z && !BEASTS.has(idOf(w, o))) continue;
     if (ob.asleep || ob.inside || ob.inDen || !aliveX(w, o) || (ob.retreat && tick < ob.retreat.until)) continue;
     if (z) { add(o, at(w, o)); continue; }   // un zombie, sea quien haya sido
-    if (person ? !warWith(v, townOf(w, o)) || !(w.has(o, 'Soldier') || ob.job?.type === 'Raid') : lifeStage(w, o) === 'young') continue;
+    if (person ? !warWith(v, townOf(w, o)) || !(w.has(o, 'Soldier') || ob.job?.type === 'Raid' || ob.march?.what === 'raid') : lifeStage(w, o) === 'young') continue;
     add(o, at(w, o));
   }
   for (const o of w.query('Critter')) { const c = w.get(o, 'Critter'); if (c && PROWL.has(c.k) && !c.young && !c.under && c.s !== 'sleep' && c.s !== 'swim' && aliveX(w, c)) add(c, c); }

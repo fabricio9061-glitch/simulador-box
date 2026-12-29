@@ -217,6 +217,7 @@ import { drawMarksFar } from './render/landmarks.js?v=646';
 import { bundle, count as amount } from './world/market.js';
 import { tradeSystem } from './world/trade.js?v=646';
 import { envoySystem } from './world/envoy.js?v=646';
+import { raceWarSystem } from './world/race-war.js?v=646';
 import { rulerText } from './world/peoples.js?v=646';
 import { ago, dealText, realmTies } from './world/ties.js?v=646';
 import { dryingSystem, hungOn, stageOf, RACK_ROOM } from './world/drying.js?v=646';
@@ -1118,6 +1119,7 @@ function villageSystems(tick, towns) {
   resourceWar(needSystem(world, grid, village, rng, tick));        // qué le falta a cada reino y qué decide su rey
   tradeSystem(world, village, rng, tick, grid);
   envoySystem(world, grid, village, rng, tick);                    // los enviados entre razas (world/envoy.js)
+  raceWarSystem(world, grid, village, rng, tick);                  // las guerras entre razas (world/race-war.js)
   if (village.headline) { epic(village.headline.title, village.headline.text); village.headline = undefined; sound.chime(true); }
   mineUpkeep(world, grid, tick);
   settled(settlerSystem(world, grid, village, rng, tick), tick);   // el que quiere se va con otros a fundar su pueblo

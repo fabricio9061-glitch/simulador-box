@@ -256,7 +256,7 @@ export function flash(w, grid, e, tick) {
   let n = 0;
   for (const o of w.query('Brain', 'Position', 'Species')) {
     if (o === e || isAlien(w, o) || !w.has(o, 'Health')) continue; const q = w.get(o, 'Position'), dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy); if (d > 6 || w.get(o, 'Brain').inside || w.get(o, 'Brain').inDen) continue;
-    const B = w.get(o, 'Brain'), k = 6 / Math.max(0.5, d); if (w.has(o, 'Person')) { feel(w, o, 'miedo', 'una luz lo encandiló', tick, 200); continue; }
+    const B = w.get(o, 'Brain'), k = 6 / Math.max(0.5, d); if (w.has(o, 'Person')) { if (B.march?.what === 'raid' && B.march.phase !== 'back') { B.march.dazed = tick + 130; B.march.shone = (B.march.shone ?? 0) + 1; } else if (B.job?.type === 'Raid') { B.retreat = { x: q.x + dx * k, y: q.y + dy * k, until: tick + 160 }; B.nextThink = tick; } feel(w, o, 'miedo', 'una luz lo encandiló', tick, 200); continue; }
     B.retreat = { x: q.x + dx * k, y: q.y + dy * k, until: tick + 260 }; (B.cooldown ??= {}).Hunt = tick + 700; B.nextThink = tick; n++;
   }
   for (const c of grid.critters ?? []) if (!c.gone && c.mi && Math.hypot(c.x - p.x, c.y - p.y) < 6) { c.prey = null; scared(c, p.x, p.y, tick, 'human', 0.9); if (c.s === 'stalk' || c.s === 'chase' || c.s === 'hunt') c.s = 'walk'; }

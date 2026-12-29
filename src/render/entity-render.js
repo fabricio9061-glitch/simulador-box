@@ -956,7 +956,8 @@ function workAct(w, e, job) {
   if (job.type === 'LendHand' || job.type === 'Mend') return job.hit ? 'hammer' : null;
   if (job.type === 'SeeDead' || job.type === 'Bury' || job.type === 'Farewell') return job.act ?? null;
   if (job.type === 'Defend' || job.type === 'Succor' || job.type === 'Raid') { const arm = w.get(e, 'Soldier')?.weapon; return !job.act ? null : arm === 'lanza' ? 'thrust' : arm === 'espada' ? 'slash' : 'guard'; }   // peleando de verdad, no parado al lado
-  if (job.type === 'Stand' || job.type === 'Repel' || job.type === 'GrudgeHunt' || job.type === 'TrophyHunt') return job.a === 0 ? 'guard' : !job.act ? null : w.get(e, 'Soldier')?.weapon === 'lanza' || (w.get(e, 'Spear')?.uses ?? 0) > 0 && !w.get(e, 'Soldier')?.weapon ? 'thrust' : w.get(e, 'Soldier')?.weapon === 'espada' ? 'slash' : toolAct(w, e, 'chop');   // contra un animal, con lo que tenga (ai/stand.js)
+  if (job.type === 'March' && job.act !== 'fight') return job.act ?? null;
+  if (job.type === 'Stand' || job.type === 'Repel' || job.type === 'March' || job.type === 'GrudgeHunt' || job.type === 'TrophyHunt') return job.a === 0 ? 'guard' : !job.act ? null : w.get(e, 'Soldier')?.weapon === 'lanza' || (w.get(e, 'Spear')?.uses ?? 0) > 0 && !w.get(e, 'Soldier')?.weapon ? 'thrust' : w.get(e, 'Soldier')?.weapon === 'espada' ? 'slash' : toolAct(w, e, 'chop');   // contra un animal, con lo que tenga (ai/stand.js)
   if (job.type === 'MeetRisen' || job.type === 'GazeRisen') return job.act ?? null;   // con el que volvió de la muerte (world/risen.js)
   if (job.type === 'Arena') return job.act ?? null;                       // el simulador de peleas (world/arena.js)
   if (job.type === 'Breakdown' || job.type === 'Frenzy') return job.lands ? 'guard' : null;
@@ -966,8 +967,8 @@ function workAct(w, e, job) {
   const act = MINES.has(job.type) ? 'pick' : ACT[job.type] ?? null;
   return act === 'chop' || act === 'pick' ? toolAct(w, e, act) : act;
 }
-const FIGHTS = new Set(['TrophyHunt', 'Arena', 'Defend', 'Succor', 'Raid', 'Stand', 'Repel', 'HuntGame', 'FillDen']), ARMED = act => act === 'thrust' || act === 'slash' || act === 'chop' || act === 'rock' || act === 'pick';
-const GRAPPLES = new Set(['Brawl', 'Duel', 'Arena', 'Stand', 'Repel', 'Breakdown', 'Frenzy', 'GrudgeHunt', 'TrophyHunt', 'Defend', 'Succor']);   // a manos limpias, además de la piña empuja y agarra (gestures.js)
+const FIGHTS = new Set(['TrophyHunt', 'March', 'Arena', 'Defend', 'Succor', 'Raid', 'Stand', 'Repel', 'HuntGame', 'FillDen']), ARMED = act => act === 'thrust' || act === 'slash' || act === 'chop' || act === 'rock' || act === 'pick';
+const GRAPPLES = new Set(['Brawl', 'March', 'Duel', 'Arena', 'Stand', 'Repel', 'Breakdown', 'Frenzy', 'GrudgeHunt', 'TrophyHunt', 'Defend', 'Succor']);   // a manos limpias, además de la piña empuja y agarra (gestures.js)
 const MINES = new Set(['Mine', 'MineIron', 'MineGold', 'MineObsidian']);   // (MineCoal: adentro no se ve; golpea solo mientras abren la boca)
 const ACT = { Chop: 'chop', Mine: 'pick', Build: 'hammer', Upgrade: 'hammer', Craft: 'hammer' };
 // Hacia dónde mira un aldeano visto de lejos, según a dónde camina.

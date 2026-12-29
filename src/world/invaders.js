@@ -50,10 +50,11 @@ export function inTown(grid, village, p, pad = 0) {
 // Alguien le pegó a otro (world/brawl.js y el saqueo): queda anotado en el golpeado. No cuenta si el golpeado fue quien empezó.
 export function struckBy(w, by, to, tick) {
   const b = w.get(to, 'Brain'), j = b?.job;
-  if (!b || by == null || j?.type === 'Raid' || j?.type === 'Breakdown' || j?.type === 'Frenzy' || (j?.type === 'Brawl' && j.lead)) return;
+  if (!b || by == null || j?.type === 'Raid' || (j?.type === 'March' && b.march?.what === 'raid') || j?.type === 'Breakdown' || j?.type === 'Frenzy' || (j?.type === 'Brawl' && j.lead)) return;
   b.struck = { by, at: tick };
 }
 
+const armedForWar = (w, e, b) => w.has(e, 'Soldier') || b?.march?.what === 'raid' || ['Raid', 'Brawl', 'Frenzy'].includes(b?.job?.type);
 export function invaders(w0, grid, village, tick) {
   if (!village?.center) return [];
   const w = w0.real ?? w0, c = village._invaders;
@@ -68,7 +69,8 @@ export function invaders(w0, grid, village, tick) {
     }
     if (!warWith(village, vid) || yielded(w, e, tick)) continue;
     const h = w.get(e, 'Health'), b = w.get(e, 'Brain');
-    if ((!w.has(e, 'Soldier') && h.hp < h.max * 0.35) || b?.job?.type === 'Caravan' || b?.envoy) continue;   // un civil malherido ya no es amenaza
+    if ((!w.has(e, 'Soldier') && h.hp < h.max * 0.35) || b?.job?.type === 'Caravan' || b?.envoy || b?.march?.phase === 'back') continue;   // un civil malherido ya no es amenaza
+    if ((village.race || w.get(e, 'Person').race) && !armedForWar(w, e, b)) continue;   // entre razas, el que anda juntando bayas cerca de la frontera no vino a atacar a nadie
     if (inTown(grid, village, at(w, e), spotted(village, e, tick) ? 6 : 0)) add(e);   // al que ya vio venir el guardia de la frontera (watch.js) no hace falta esperarlo
   }
   Object.defineProperty(village, '_invaders', { value: { w, tick, list }, writable: true, enumerable: false, configurable: true });   // no se guarda

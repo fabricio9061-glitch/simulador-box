@@ -121,7 +121,7 @@ function look(ctx, e) {
     const person = w.has(o, 'Person'); if (!person && !BEASTS.has(idOf(w, o))) continue;
     const q = at(w, o), d = near(q); if (d == null) continue;
     const ob = w.get(o, 'Brain'); if (ob.asleep || ob.inside || !aliveX(w, o) || (ob.retreat && tick < ob.retreat.until) || (b.let?.x === o && tick < b.let.until)) continue;
-    if (person ? !warWith(village, townOf(w, o)) || !(w.has(o, 'Soldier') || ob.job?.type === 'Raid') : lifeStage(w, o) === 'young') continue;
+    if (person ? !warWith(village, townOf(w, o)) || !(w.has(o, 'Soldier') || ob.job?.type === 'Raid' || ob.march?.what === 'raid') : lifeStage(w, o) === 'young') continue;
     if (perceives(w, e, o, lit ? d * 0.8 : d, q)) { bd = d; best = o; }
   }
   for (const o of w.query('Critter')) {
