@@ -4,6 +4,9 @@
 
 ## Pedidos del dueño sin hacer
 
+- **La ciudad de los aliens en la tierra: a medias, en la rama `claude/project-thread-1r2r70`, sin publicar.** El dueño pidió (29 dic): "mejor deja todas las construcciones en la tierra" y "Quiero que se pueda ver las interacciones con las demás estructuras". **Ya anda en la rama** (sobre la v634): torre con puerta al ras del suelo, jardines y casas de vidrio en la tierra con su colisión, se los ve entrar, salir, dormir, cosechar y regar, y las ciudades que flotaban se apoyan solas. Pasaron `ciudad-aliens.mjs` (menos lo de las estrellas), `borde.mjs`, `razas-construir.mjs` con `RAZA=alien` y un día de `etapas.mjs` con `TODOS=1`.
+  - **Falta:** (1) que de noche uno vaya a mirar las estrellas del piso: `Scan` con `job.map` en `src/ai/jobs/alien-jobs.js` nunca llega a pasar, y `ciudad-aliens.mjs` lo marca mal; si no sale, sacalo; (2) los 2 días de `TODOS=1 node herramientas/etapas.mjs alien 2026 8 2`, que se cortaron por tiempo; (3) unir con `main`, repetir las pruebas, cambiar `vNNN` en los documentos por el número libre y publicar.
+  - **Para las demás razas:** entrar y salir por la puerta a la vista sale de `src/ai/doorway.js`, que está en esa rama; hay que sumar el umbral de cada construcción en `doorTile`.
 - **Las razas, en este orden (29 dic; el dueño sigue desde otra cuenta).** Una versión por punto:
   1. **Las mismas estructuras para todas las razas,** cada una a su manera: casas que mejoran, defensa, torre, taller, comida, depósito, mercado, puente y centro grande. Vale también para enanos y elfos.
   2. **Comercio, alianzas y guerras entre razas,** decididos por quien guía a cada una (`diplomacySystem` hoy saltea a los pueblos con `v.race`).
