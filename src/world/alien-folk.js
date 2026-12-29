@@ -10,7 +10,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage, spawnAnimal, displayName } from '../entities/spawn.js';
 import { SPECIES } from '../data/species.js';
-import { isAlien } from '../data/races.js?v=626';
+import { isAlien } from '../data/races.js?v=627';
 import { mindOf } from '../ai/mind.js';
 import { inherit } from '../systems/genetics.js';
 import { burst } from '../core/fx.js';
@@ -19,7 +19,7 @@ import { feel } from './feelings.js';
 import { canHut, rehome } from './housing.js';
 import { assignHome } from './village.js';
 import { scared } from './critter-mind.js';
-import { stranded } from './ship-crew.js?v=626';
+import { stranded } from './ship-crew.js?v=627';
 
 export const PARTS = { pod: 10, dome: 8, antenna: 9, cradle: 6 };         // en cuántas veces se levanta cada cosa
 export const DONE = {
@@ -146,7 +146,7 @@ function growCradle(ctx, v, e, ticks) {
   const p = w.get(e, 'Position'), sp = SPECIES.human, alive = o => w.has(o, 'Health'), mom = alive(B.mother) ? B.mother : null;
   const at = grid.nearbyTile(rng, Math.floor(p.x), Math.floor(p.y) + 1, 2) ?? [Math.floor(p.x), Math.floor(p.y) + 1];
   const kid = spawnAnimal(w, rng, 'human', at[0], at[1], { ageFrac: 0, genes: inherit(B.mg, B.genes, sp, rng), mother: mom, race: 'alien', tone: B.tone });
-  w.get(kid, 'Family').father = B.father;
+  Object.assign(w.get(kid, 'Family'), { mother: B.mother, father: B.father });   // también si murió antes de que saliera de la cuna
   for (const o of [mom, alive(B.father) ? B.father : null]) if (o != null) { w.get(o, 'Family').children++; feel(w, o, 'alegria', `${nameOf(w, kid)} salió de la cuna`, tick, TPD / 2); }
   assignHome(w, v, kid, mom != null ? w.get(mom, 'Home')?.hut : null);
   if (stats?.births) stats.births.human = (stats.births.human ?? 0) + 1;

@@ -1,9 +1,9 @@
 // La osera: el lomo que se levanta, la boca y la tierra que sacaron son el mismo suelo (den en diggings.js). Acá va lo que se mueve: el
 // aliento y las "z" de los que duermen adentro, y el borde amarillo de la elegida.
 import { coldAt } from '../world/frost.js';
-import { TILE } from './terrain-render.js?v=626';
-import { digOf } from './ground.js?v=626';
-import { drawDigPick } from './diggings.js?v=626';
+import { TILE } from './terrain-render.js?v=627';
+import { digOf } from './ground.js?v=627';
+import { drawDigPick } from './diggings.js?v=627';
 import { BODY } from './hd.js';
 
 // who: { zz: cuántos duermen adentro, dig: si hay uno cavando }.
