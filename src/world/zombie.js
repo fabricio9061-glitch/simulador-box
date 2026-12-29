@@ -22,13 +22,14 @@ import { FEET } from './solid.js';
 import { die, hasMind } from './critter-mind.js';
 import { alive, around, at, begin, GO, halfX, hooks, isBug, keyOf, move, stuck, within } from './frenzy.js';
 import { madAbout } from './mad.js';
-import { dragonYield } from './dragon.js?v=641';
+import { dragonYield } from './dragon.js?v=642';
 import { restBrain } from './soul.js';
 import { wetAt } from './anywhere.js';
 import { tell, whoWas } from './farewell.js';
 import { kinBack } from './revive.js';
 import { nameOf } from './family.js';
 import { luckOf } from './luck.js';
+import { wound } from './bite-wound.js';
 
 // Cómo anda cada uno. El dragón zombie no caza ni vuelve a su guarida: vuela bajo y a los tumbos hasta el vivo más cerca, se le planta al lado y lo muerde.
 const DRAKE = { air: ['home', 0.11] }, wayOf = k => k === 'dragon' ? DRAKE : GO[k];
@@ -93,6 +94,15 @@ export function turn(w, grid, x, tick) {
   return true;
 }
 
+// ---- inmunizar ---- (Inmunidad, en Divinidad) Un toque lo hace inmune y otro se lo saca. No lo salva de que lo lastimen.
+export function immunize(w, grid, o, tick) {
+  const x = o?.e ?? o?.c ?? o?.b, b = x != null && holder(w, x); if (!b || isE(x) && w.has(x, 'Carcass') || !isE(x) && !hasMind(x)) return 'nada';
+  if (b.mad?.z) return 'zombie';
+  if (b.zimm) { b.zimm = undefined; return 'libre'; }
+  const had = !!b.zv; if (had) { b.zv = undefined; if (isE(x) && w.get(x, 'Sick')?.kind === 'zombie') w.remove(x, 'Sick'); if (grid.zombies) grid.zombies.cured++; }
+  b.zimm = 1; return had ? 'curado' : 'ok';
+}
+
 // ---- curar ---- (la Bendición; también la usa quien lo revive)
 export function cureZ(w, grid, root, o, tick) {
   const x = o?.e ?? o?.c ?? o?.b, b = x != null && holder(w, x), M = zombieOf(b); if (!b || !(M || b.zv)) return false;
@@ -111,7 +121,9 @@ export function forgetLoss(w, e, name) {
 }
 
 // ---- a quién va ---- El vivo más cerca, y mejor si se mueve. Entre ellos no se tocan, y al que ya infectaron lo dejan.
+// Al inmune no lo distinguen: también lo atacan.
 const LAND = { dry: true };
+const ROOTED = new Set(['coral', 'clam', 'urchin']);                      // los que viven fijos: ni los ven (29 dic)
 const horde = { w: null, at: -1e9, list: [] };                             // dónde hay uno persiguiendo a alguien: los otros van para ahí
 export function pickLiving(w, grid, x, tick, far, K = LAND) {
   const M = holder(w, x).mad, p = at(w, x), me = keyOf(x), big = halfX(w, x), bug = !isE(x) && isBug(x); let best = null, bs = Infinity;
@@ -119,12 +131,12 @@ export function pickLiving(w, grid, x, tick, far, K = LAND) {
     const dx = o.p.x - p.x, dy = o.p.y - p.y; if (dx > far || dx < -far || dy > far || dy < -far || o.k === me) continue;
     if (o.bug && !bug && big > 0.3) continue;                              // a un bicho ni lo ve
     const d = Math.hypot(dx, dy); if (d > far || (M.shun?.[o.k] ?? 0) > tick || !alive(w, o.x)) continue;
-    const H = holder(w, o.x); if (H.mad?.z || H.zv || H.zimm && d > 4 || !within(grid, K, o)) continue;
-    const s = d + (o.k === M.last ? 3 : 0) + (o.go ? -2 : 0) + (o.bug && !bug ? 4 : 0) + (H.zimm ? 4 : 0) - (o.person ? 1 : 0);
+    const H = holder(w, o.x); if (H.mad?.z || H.zv || ROOTED.has(o.id) || !within(grid, K, o)) continue;
+    const s = d + (o.k === M.last ? 3 : 0) + (o.go ? -2 : 0) + (o.bug && !bug ? 4 : 0) - (o.person ? 1 : 0);
     if (s < bs) { bs = s; best = o.x; }
   }
   M.foe = best == null ? null : keyOf(best); M.hits = 0; M.chase = 0;
-  if (best != null) { if (horde.w !== w || tick - horde.at > 40 || tick < horde.at) { horde.w = w; horde.at = tick; horde.list = []; } if (horde.list.length < 40) horde.list.push([p.x, p.y]); }
+  if (best != null && !(!isE(x) && ROOTED.has(x.k))) { if (horde.w !== w || tick - horde.at > 40 || tick < horde.at) { horde.w = w; horde.at = tick; horde.list = []; } if (horde.list.length < 40) horde.list.push([p.x, p.y]); }
   return best;
 }
 export const hordeNear = (w, p, r, tick) => (horde.w === w && tick >= horde.at && tick - horde.at < 200 ? horde.list.find(q => Math.abs(q[0] - p.x) < r && Math.abs(q[1] - p.y) < r && Math.hypot(q[0] - p.x, q[1] - p.y) > 2) : null) ?? null;
@@ -137,12 +149,12 @@ export function bite(w, grid, rng, tick, x, F) {
   const M = holder(w, x).mad, q = at(w, F), bugX = !isE(x) && isBug(x), bugF = !isE(F) && isBug(F), k = clamp(halfX(w, x) / Math.max(0.03, halfX(w, F)), 0.05, 2);
   M.hits++; if (!isE(x)) x.hitAt = tick; if (!bugX && !bugF) burst(q.x - clamp(q.x - at(w, x).x, -0.3, 0.3), q.y - 0.35 - (q.z ?? 0), 'blood');
   let caught = false;
-  if (bugF) { burst(q.x, q.y - (q.z ?? 0), 'dust'); caught = rng() < 0.4 && infectZ(w, grid, F, tick) === 'ok'; if (!caught && !F.zimm && rng() < 0.2) die(F, 'zombie'); }
+  if (bugF) { burst(q.x, q.y - (q.z ?? 0), 'dust'); caught = rng() < 0.4 && infectZ(w, grid, F, tick) === 'ok'; if (!caught && rng() < 0.2) die(F, 'zombie'); }
   else {
-    const H = isE(F) ? w.get(F, 'Health') : null, max = hurtMax(w, F), hp = H ? H.hp : (F.vh ?? 1) * max, dmg = Math.max(0, Math.min(max * clamp(0.12 * k, 0.003, 0.3) * (0.7 + 0.6 * rng()), hp - max * 0.06));
+    const H = isE(F) ? w.get(F, 'Health') : null, max = hurtMax(w, F), hp = H ? H.hp : (F.vh ?? 1) * max, dmg = Math.max(0, Math.min(max * clamp(0.16 * k, bugX ? 0.01 : 0.025, 0.34) * (0.7 + 0.6 * rng()), hp - max * 0.06));
     if (bugX) hurtF(w, F, dmg, 'zombie'); else strike(w, grid, rng, tick, x, F, { ...CROSS, dmg });
     if (!alive(w, F)) { drop(M, tick); return; }
-    const b = holder(w, F), left = (H ? H.hp : (F.vh ?? 1) * max) / max;
+    const b = holder(w, F); wound(b, dmg / max, tick); const left = (H ? H.hp : (F.vh ?? 1) * max) / max;
     caught = rng() < (bugX ? 0.03 : 0.35 * clamp(k * 1.5, 0.15, 1)) && infectZ(w, grid, F, tick) === 'ok';
     if (left < 0.14 && !b.mad?.z && canTurn(w, F)) {                         // ya no tiene fuerzas: cae ahí mismo
       if (b.zimm) hurtF(w, F, max, 'zombie'); else { if (!b.zv) infectZ(w, grid, F, tick, true); if (b.zv) { b.zv.end = tick; b.zv.fell = 1; caught = true; } }
