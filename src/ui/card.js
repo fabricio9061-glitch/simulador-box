@@ -77,10 +77,11 @@ function tileGrid(T) {
 }
 
 // ---- las secciones ----
-const OPEN = new Set(['que', 'peste', 'zombie']);                                         // las que arrancan abiertas; '-que' recuerda que se cerró
+const OPEN = new Set(['que', 'peste', 'zombie', 'lesfalta']);                                       // las que arrancan abiertas; '-que' recuerda que se cerró
 let secsOpen = new Set(['piensa']);
 try { const o = JSON.parse(localStorage.getItem('simuladorbox.secs') ?? 'null'); if (Array.isArray(o)) secsOpen = new Set(o); } catch {}
-const isOpen = k => OPEN.has(k) ? !secsOpen.has('-' + k) : secsOpen.has(k);
+const starts = k => OPEN.has(k) || k.startsWith('of-');                // of-: los grupos de la ficha «Oficios»
+const isOpen = k => starts(k) ? !secsOpen.has('-' + k) : secsOpen.has(k);
 // El dibujo de cada sección: con él se la encuentra sin leer.
 const SEC_ICON = { animo: 'calm', piensa: 'think', familia: 'heart', grupo: 'pals', come: 'berry', como: 'self', sabe: 'book', soldado: 'sword', sentidos: 'watch', casa: 'home', vida: 'life', que: 'info', es: 'info',
   viven: 'home', historia: 'scroll', despensa: 'chest', quejas: 'alarm', lealtad: 'crown', comida: 'bread', guarda: 'chest', utiles: 'axe', caza: 'meat', comercio: 'sack' };
@@ -95,14 +96,14 @@ export const firstLine = html => plain(html).split(/(?<=[.!?:]) /)[0].replace(/[
 let more = false;
 try { more = localStorage.getItem('simuladorbox.panelOpen') === '1'; } catch {}
 export const PEN = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M13 7l4 4"/></svg>';
-export function setPanel(el, { img, title, pen, sub, top, tags, act, tiles, secs, body, dead = false, face = false }) {
+export function setPanel(el, { img, title, pen, sub, top, tags, act, tiles, secs, body, dead = false, face = false, full = false }) {   // full: en el celular va siempre entera, sin «Más» (adentro está todo lo que se vino a ver)
   const T = (tiles ?? []).filter(Boolean), S = (secs ?? []).filter(Boolean);
   if (body) S.push(['que', 'Qué es', firstLine(body), points(body)]);
   const any = T.length || S.length, labels = chaseTag() + [tags].flat().filter(Boolean).join('');
   el.hidden = false;
-  el.classList.toggle('open', more); el.classList.toggle('has-more', !!any);
+  el.classList.toggle('open', more || full); el.classList.toggle('has-more', !!any);
   const html = '<button class="pclose" data-close aria-label="Cerrar ficha" title="Cerrar (Esc)">×</button>'
-    + (any ? `<button class="pmore" data-more aria-expanded="${more}">${more ? 'Menos ▴' : 'Más ▾'}</button>` : '')
+    + (any && !full ? `<button class="pmore" data-more aria-expanded="${more}">${more ? 'Menos ▴' : 'Más ▾'}</button>` : '')
     + `<div class="ph">${img ? `<img class="pic${face ? ' face' : ''}${dead ? ' dead' : ''}" src="${img}" alt="">` : ''}<div class="pt"><h2>${title}${pen ? `<button class="pen" data-rename aria-label="${pen}" title="${pen}">${PEN}</button>` : ''}</h2>${sub ? `<p class="psub">${sub.replace(/ (?=\d)|(?<=\d) /g, '&nbsp;')}</p>` : ''}</div></div>`
     + (top ?? '') + (labels ? `<div class="tags">${labels}</div>` : '') + (act ? `<p class="act">${act}</p>` : '')
     + (T.length ? `<div class="mini nrow">${T.slice(0, 4).map(t => cell(t, false)).join('')}</div>` : '')
@@ -130,7 +131,7 @@ export function cardTap(target) {
   }
   const s = target.closest('[data-sec]');                              // abrir o cerrar una sección
   if (!s) return false;
-  const k = OPEN.has(s.dataset.sec) ? '-' + s.dataset.sec : s.dataset.sec;
+  const k = starts(s.dataset.sec) ? '-' + s.dataset.sec : s.dataset.sec;
   secsOpen.has(k) ? secsOpen.delete(k) : secsOpen.add(k);
   store('simuladorbox.secs', JSON.stringify([...secsOpen]));
   return true;
