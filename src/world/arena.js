@@ -23,22 +23,22 @@ import { burst, floatText } from '../core/fx.js';
 import { hash } from '../core/rng.js';
 import { fbm } from './noise.js';
 import { B } from './biomes.js';
-import { RAD_PAINTED } from './terrain.js?v=649';
+import { RAD_PAINTED } from './terrain.js?v=650';
 import { halfLong } from './bodies-apart.js';
-import { bout, fighter, pickMove } from '../ai/fight-moves.js?v=649';
+import { bout, fighter, pickMove } from '../ai/fight-moves.js?v=650';
 import { attackOf, defenseOf } from './military.js';
 import { SHIELD, guardHit } from './shield.js';
-import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=649';
+import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=650';
 import { adopt, die, mindOfC, release } from './critter-mind.js';
 import { bindCritters, sweepCritters } from './critter-view.js';
 import { leaveRemains } from './remains.js';
-import { FLAME, flaming } from './dragon.js?v=649';
+import { FLAME, flaming } from './dragon.js?v=650';
 import { singe } from './sear.js';
 import { initLakes } from './lakes.js';
 import { newCritterState } from './critter-life.js';
-import { KIN, kinOf, shape } from './arena-kin.js?v=649';
-import { RACES } from '../data/races.js?v=649';
-import { freeAct, freeMove, setWay, longOf, free, highUp, apart, gasps, inBounds, startHead, TOUGH } from './arena-free.js?v=649';
+import { KIN, kinOf, shape } from './arena-kin.js?v=650';
+import { RACES } from '../data/races.js?v=650';
+import { freeAct, freeMove, setWay, longOf, free, highUp, apart, gasps, inBounds, startHead, TOUGH } from './arena-free.js?v=650';
 
 // Los bandos que puede haber. ink: el color de las letras que van encima. El número de un bando es su lugar acá, así que no cambia de color si se saca otro.
 export const SIDES = [{ name: 'Rojo', color: '#d8483c', ink: '#fff' }, { name: 'Azul', color: '#3f7fd6', ink: '#fff' }, { name: 'Amarillo', color: '#e9bf2f', ink: '#2b1d05' }, { name: 'Violeta', color: '#9a56d2', ink: '#fff' }, { name: 'Verde', color: '#1f9d63', ink: '#fff' }, { name: 'Blanco', color: '#eef0ea', ink: '#2b1d05' }];
@@ -65,9 +65,9 @@ const FOLK = Object.fromEntries(PEOPLE.map(p => [p.id, p]));
 const NOT_HERE = new Set(['human', 'alien', 'dwarf', 'orc', 'elf']);                                       // la gente va aparte (PEOPLE)
 export const canFight = t => t.cat === 'life' && !NOT_HERE.has(t.id) && (t.spawn ? !!SPECIES[t.spawn] : !!(KIN[t.bug] || DEFENSE[t.bug] && BODY[t.bug]));
 // Lo que corre cada criatura chica en una pelea, en casillas por tick (una persona: 0,09). Las demás especies lo traen en SPECIES.
-const RUN = { dragon: 0.08, polar: 0.11, jaguar: 0.15, caiman: 0.065, monkey: 0.11, anteater: 0.06, seal: 0.03, penguin: 0.035, crab: 0.045, scorpion: 0.045, hedgehog: 0.035, sloth: 0.01, chameleon: 0.01, tortoise: 0.008 };
+const RUN = { dragon: 0.08, polar: 0.11, jaguar: 0.15, caiman: 0.065, monkey: 0.11, anteater: 0.06, seal: 0.03, penguin: 0.035, crab: 0.045, scorpion: 0.045, hedgehog: 0.035, sloth: 0.01, chameleon: 0.01, lizard: 0.07, tortoise: 0.008 };
 // La mitad del largo del cuerpo (bodies-apart.js tiene los de los grandes).
-const LONG = { dragon: 1.3, polar: 0.46, seal: 0.36, penguin: 0.14, sloth: 0.2, jaguar: 0.42, anteater: 0.4, caiman: 0.55, monkey: 0.15, scorpion: 0.09, chameleon: 0.1, hedgehog: 0.13, crab: 0.12, tortoise: 0.22 };
+const LONG = { dragon: 1.3, polar: 0.46, seal: 0.36, penguin: 0.14, sloth: 0.2, jaguar: 0.42, anteater: 0.4, caiman: 0.55, monkey: 0.15, scorpion: 0.09, chameleon: 0.1, lizard: 0.1, hedgehog: 0.13, crab: 0.12, tortoise: 0.22 };
 const ARM = { fists: 0.5, chop: 0.42, thrust: 0.68 };                      // lo mismo que en melee.js
 const FIST = 6;                                                            // una piña, en vida (una persona tiene 100)
 const HANDS = 90;                                                          // a uno con más vida que esto, la mano limpia le hace cada vez menos

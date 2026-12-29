@@ -1,5 +1,5 @@
-import { RACES } from '../data/races.js?v=649';
-import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=649';
+import { RACES } from '../data/races.js?v=650';
+import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=650';
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -105,6 +105,7 @@ export const TOOLS = [
   { id: 'cobra', label: 'Cobra', color: '#8a6a34', cat: 'life', role: 'cold', spawn: 'cobra' },
   { id: 'boa', label: 'Boa', color: '#b08a5c', cat: 'life', role: 'cold', spawn: 'boa' },
   { id: 'chameleon', label: 'Camaleones', color: '#4e9a45', cat: 'life', role: 'cold', bug: 'chameleon' },
+  { id: 'lizard', label: 'Lagartijas', color: '#8d6f4a', cat: 'life', role: 'cold', bug: 'lizard' },
   { id: 'tortoise', label: 'Tortuga de tierra', color: '#c89a4a', cat: 'life', role: 'cold', bug: 'tortoise' },
   { id: 'turtle', label: 'Tortuga marina', color: '#3a8048', cat: 'life', role: 'cold', bug: 'turtle' },
   { id: 'caiman', label: 'Cocodrilo', color: '#5a6a2a', cat: 'life', role: 'cold', bug: 'caiman' },
@@ -186,12 +187,12 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=649';
-import { iconURL } from './icons.js?v=649';
-import { townIcon } from './icons-town.js?v=649';
-import { landIcon } from './icons-land.js?v=649';
-import { iconHD } from './icons-hd.js?v=649';
-import { lifeIcon } from './icons-life.js?v=649';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=650';
+import { iconURL } from './icons.js?v=650';
+import { townIcon } from './icons-town.js?v=650';
+import { landIcon } from './icons-land.js?v=650';
+import { iconHD } from './icons-hd.js?v=650';
+import { lifeIcon } from './icons-life.js?v=650';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -289,6 +290,7 @@ const TIPS = {
   turtle: 'Tortugas marinas: viven en el mar; una vez por año, de noche, las hembras salen a la playa a enterrar sus huevos',
   scorpion: 'Escorpiones: de día se esconden en la cueva que cavan en la arena; de noche salen a cazar bichos y pican al que los pisa. La madre lleva a las crías en el lomo',
   chameleon: 'Camaleones: viven en las matas y los árboles, cazan insectos con la lengua y toman el color del suelo, la mata o el árbol donde están',
+  lizard: 'Lagartijas: toman sol en las piedras, corren atrás de los bichos y viven en una grieta. Si algo las agarra, sueltan la cola y se escapan',
   hedgehog: 'Erizos africanos: de día duermen hechos una bola y de noche caminan olfateando bichos y escorpiones. Si se asustan se cierran en una bola de púas',
   mole: 'Topos de nariz estrellada: cavan galerías cerca del agua, tocan todo con los dedos rosados de la nariz y comen lombrices, isocas y otras larvas. También nadan',
   crab: 'Cangrejos: cavan su cueva en la playa; salen al atardecer y de noche a comer lo que deja el mar',

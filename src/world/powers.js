@@ -10,7 +10,7 @@
 // La lista grid.aloft no se guarda; al abrir una partida se arma de nuevo con los que quedaron en el aire, y caen.
 import { onesOf } from './kinds.js';
 import { SPECIES } from '../data/species.js';
-import { cada } from '../data/snake-kinds.js?v=649';
+import { cada } from '../data/snake-kinds.js?v=650';
 import { FIRST_LAND } from './biomes.js';
 import { lifeStage } from '../entities/spawn.js';
 import { landedOn, tileAt, wetAt } from './anywhere.js';
@@ -24,7 +24,7 @@ import { letGo as offTrunk } from './cat-climb.js';
 import { structures, fuelAt, ignite } from './fire.js';
 import { singe } from './sear.js';
 import { CORE, force } from './tornado.js';
-import { onItsFeet, tipOver } from './turtle-hand.js?v=649';
+import { onItsFeet, tipOver } from './turtle-hand.js?v=650';
 import { burst, floatText } from '../core/fx.js';
 
 export const HAND_Z = 0.95;                                             // a qué altura lo tiene la mano
@@ -90,12 +90,12 @@ export function lift(w, grid, o) {
 }
 // Lo que dice al sentirse en el aire (se oye, no se escribe).
 const CRY = { dragon: '¡GROAAAR!', lion: '¡Rroaar!', gorilla: '¡Uogh!', dog: '¡Guau!', cat: '¡Miau!', meerkat: '¡Uac, uac!', ratel: '¡Jrrrrak!', otter: '¡Fiii!', aardvark: '¡Mmmrrr!', cow: '¡Muu!', elephant: '¡Pruuuh!', sheep: '¡Bee!', goat: '¡Bee!', pig: '¡Oinc!', cerdoli: '¡Oinc!', boar: '¡Oinc!', deer: '¡Fff!', moose: '¡Bruuf!', chicken: '¡Coo!', rabbit: '¡Iii!', mouse: '¡Ii!', wolf: '¡Grrr!', fox: '¡Grrr!', bear: '¡GRA!', ...cada('¡Sss!'), snake: '¡Sss!', human: '¡Ay!',
-  seaotter: '¡Uiii!', seal: '¡Arf!', penguin: '¡Jaaa!', polar: '¡GRAAA!', duck: '¡Cuac!', frog: 'croac', scorpion: '¡Tsss!', chameleon: '¡Jjjj!', hedgehog: '¡Fff!', mole: '¡Iic!', monkey: '¡Kek!', parrot: '¡Raaac!', toucan: '¡Croc!', sloth: '¡Iii!', jaguar: '¡Rrraa!', caiman: '¡Jjjss!', heron: '¡Craaa!', vulture: '¡Craaa!', eagle: '¡Kiii!', owl: '¡Uh-uuh!', bat: '¡Tsii!', swallow: '¡Tsii!', whale: '¡Uuuup!', orca: '¡Iiii!' };
+  seaotter: '¡Uiii!', seal: '¡Arf!', penguin: '¡Jaaa!', polar: '¡GRAAA!', duck: '¡Cuac!', frog: 'croac', scorpion: '¡Tsss!', chameleon: '¡Jjjj!', lizard: '¡Tss!', hedgehog: '¡Fff!', mole: '¡Iic!', monkey: '¡Kek!', parrot: '¡Raaac!', toucan: '¡Croc!', sloth: '¡Iii!', jaguar: '¡Rrraa!', caiman: '¡Jjjss!', heron: '¡Craaa!', vulture: '¡Craaa!', eagle: '¡Kiii!', owl: '¡Uh-uuh!', bat: '¡Tsii!', swallow: '¡Tsii!', whale: '¡Uuuup!', orca: '¡Iiii!' };
 export function yelp(w, o, p) { const t = CRY[o.e != null ? w.get(o.e, 'Species').id : (o.c ?? o.b).k]; if (t) floatText(p.x, p.y - (o.e != null ? 1 : 0.7), t); }
 
 // La mano está en (x, y) del mapa: el ser cuelga de ella. Va por cuadro de pantalla, no por tick: también con el juego en pausa.
 // Queda más abajo cuanto más alto es (LOW): los dedos lo toman del lomo o de la cabeza, sin taparlo.
-const LOW = { dragon: 1.3, octopus: 0.3, seal: 0.4, seaotter: 0.35, urchin: 0.2, coral: 0.3, clam: 0.15, penguin: 0.5, polar: 0.75, frog: 0.2, tadpole: 0.1, pfish: 0.2, scorpion: 0.2, chameleon: 0.3, hedgehog: 0.26, mole: 0.22, crab: 0.27, owl: 0.55, eagle: 0.62, vulture: 0.65, heron: 0.9, monkey: 0.65, sloth: 0.55, parrot: 0.5, toucan: 0.5, jaguar: 0.58, anteater: 0.55, whale: 1.3, shark: 0.55, orca: 0.8 };
+const LOW = { dragon: 1.3, octopus: 0.3, seal: 0.4, seaotter: 0.35, urchin: 0.2, coral: 0.3, clam: 0.15, penguin: 0.5, polar: 0.75, frog: 0.2, tadpole: 0.1, pfish: 0.2, scorpion: 0.2, chameleon: 0.3, lizard: 0.18, hedgehog: 0.26, mole: 0.22, crab: 0.27, owl: 0.55, eagle: 0.62, vulture: 0.65, heron: 0.9, monkey: 0.65, sloth: 0.55, parrot: 0.5, toucan: 0.5, jaguar: 0.58, anteater: 0.55, whale: 1.3, shark: 0.55, orca: 0.8 };
 const lowOf = (w, o) => {
   if (o.b) return 0.15;
   if (o.c) return (LOW[o.c.k] ?? 0.38) * (o.c.young ? 0.6 : 1);
@@ -297,6 +297,7 @@ function settle(grid, c, i, wet, tick) {
     }
     case 'scorpion': c.s = 'walk'; c.home = c.site = null; c.next = null; c.mate2 = null; c.out = 1; return;
     case 'chameleon': c.s = 'still'; c.t = 60; c.at = -1; c.goal = c.keep = null; if (c.with) c.with.with = null; c.with = null; c.next = null; c.via = null; c.prey = null; c.out = 1; return;   // busca otra mata
+    case 'lizard': c.s = 'still'; c.t = 30; c.z = 0; c.home = c.site = null; if (c.with) c.with.with = null; c.with = null; c.next = null; c.via = null; c.prey = null; c.out = 1; return;   // busca otra grieta
     case 'hedgehog': c.s = 'curl'; c.t = 90; c.home = c.site = null; c.bride = null; c.next = null; c.via = null; c.prey = null; c.out = 1; return;   // cae hecho una bola
     case 'mole': c.s = 'up'; c.deep = c.stroke = false; c.t = 40; c.home = c.site = null; c.next = null; c.via = null; c.prey = null; c.out = 1; return;   // lo primero, volver a meterse bajo tierra
     case 'crab': c.s = 'home'; c.v = 0.05; c.out = 1; return;

@@ -13,7 +13,7 @@ import { boaBough, strong } from '../world/boughs.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { SPECIES } from '../data/species.js';
-import { isSnake } from '../data/snake-kinds.js?v=649';
+import { isSnake } from '../data/snake-kinds.js?v=650';
 import { B } from '../world/biomes.js';
 import { lifeStage } from '../entities/spawn.js';
 import { layEgg, rest } from '../systems/reproduction.js';
@@ -24,7 +24,8 @@ import { mindOf, dangerAt, remember } from './mind.js';
 import { memoOf, count } from './ethology.js';
 import { die, mindOfC } from '../world/critter-mind.js';
 import { goTo, walking } from './meerkats.js';
-import { freezing, heatSay, isCold, pace } from '../world/cold-blood.js?v=649';
+import { catchLizard } from '../world/lizards.js';
+import { freezing, heatSay, isCold, pace } from '../world/cold-blood.js?v=650';
 
 const kindOf = (w, e) => w.get(e, 'Species')?.id;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -166,6 +167,7 @@ export const SNAKE_JOBS = {
       if ((tick + e) % 10 === 0 && n.hunger < 0.9) {                       // lo chico que le pasa por delante de la boca
         for (const c of onesOf(grid, 'scorpion')) if (c.k === 'scorpion' && !c.gone && !(c.z > 0.1) && c.s !== 'home' && dist(c, p) < 0.9 && rng() < 0.25) { die(c, 'víbora cornuda'); feed(n, 0.12); count(grid, 'viboraAtrapa'); break; }
         for (const g of grid.bugs ?? []) if ((g.k === 'cricket' || g.k === 'hopper') && !g.gone && dist(g, p) < 0.8 && rng() < 0.25) { die(g, 'víbora cornuda'); feed(n, 0.05); count(grid, 'viboraAtrapa'); break; }
+        for (const c of onesOf(grid, 'lizard')) if (c.k === 'lizard' && !c.gone && !(c.z > 0.1) && c.s !== 'den' && dist(c, p) < 0.9 && rng() < 0.25) { feed(n, 0.14 * catchLizard(grid, rng, c, 'víbora cornuda', tick, p)); count(grid, 'viboraAtrapa'); break; }
       }
       const f = (tick + e) % 10 === 0 && tick > (job.rasp ?? 0) ? crowding(w, e, 1.7) : null;
       if (f != null) { job.rasp = tick + 160; count(grid, 'viboraRaspa'); floatText(p.x, p.y - 0.4, '¡Sss!', '#e0c890'); if (rng() < 0.6) { const fb = w.get(f, 'Brain'); if (!w.has(f, 'Person')) { fb.retreat = { x: p.x, y: p.y, until: tick + 60 }; fb.nextThink = tick; } remember(fb, 'danger', p.x, p.y, tick, 0.5, 'viper'); } }
