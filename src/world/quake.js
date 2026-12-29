@@ -9,14 +9,14 @@ import { burst } from '../core/fx.js';
 import { BUILD, placePlan } from './build.js';
 import { cutTree, isCactus } from './trees.js';
 import { structures } from './fire.js';
-import { stub } from './ruins.js?v=610';
+import { stub } from './ruins.js?v=613';
 import { remember } from '../ai/mind.js';
 import { die, scared } from './critter-mind.js';
 import { onRock, onCave } from './ground.js';
 import { tileAt, wetAt } from './anywhere.js';
 import { mineFall } from './mine-fall.js';
-import { blastIce } from './ice-break.js?v=610';
-import { topple } from './bombs.js?v=610';
+import { blastIce } from './ice-break.js?v=613';
+import { topple } from './bombs.js?v=613';
 
 export const QUAKE_R = 15, SHAKE = 130;                                   // hasta dónde se siente fuerte, y cuánto dura (ticks)
 const KEEP = new Set(['storage', 'stash', 'camp', 'well', 'plaza', 'memorial', 'pile', 'dock', 'ruin']);
