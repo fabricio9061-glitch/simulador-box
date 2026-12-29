@@ -467,8 +467,8 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - En la gente, las manos van a la altura del pecho del otro. Un vivo no lleva garras ni harapos: eso es solo del zombie.
 - **El golpe propio también se acomoda** (v636): el zarpazo del oso o la cornada del alce bajan hasta el cuerpo del que es más bajo. La trompa del elefante se levanta al tomar envión y cae sobre el lomo del otro.
 - **El que no tiene dientes no muerde** (v636): el oso hormiguero y el cerdo hormiguero se paran apoyados en la cola y bajan las uñas, una mano y después la otra. El cocodrilo, de patas cortas y boca larga, no usa las manos: todo con las fauces.
-- **Los que nadan pegan con la columna** (v638, `swim-gestures.js`): vistos desde arriba no se corre el dibujo entero, se dobla el cuerpo hacia donde está el otro. Se arquean como una ese, se estiran, sacuden la cabeza y la cola hace fuerza para el otro lado. Sale de sus medidas (`SWIMMERS`): con dientes muerden y agarran; con la cola acostada (orca, ballena) dan coletazos al que tienen atrás o al costado; el cocodrilo prende y gira sobre sí mismo, y se le ve la panza clara.
-- **La boca abierta desde arriba** (v638, `maw`): el hocico se levanta hacia quien mira y se ve más corto; por delante asoma la mandíbula, rosada y con dientes en el borde. Nunca se abre hacia los costados.
+- **Los que nadan pegan con la columna** (v639, `swim-gestures.js`): vistos desde arriba no se corre el dibujo entero, se dobla el cuerpo hacia donde está el otro. Se arquean como una ese, se estiran, sacuden la cabeza y la cola hace fuerza para el otro lado. Sale de sus medidas (`SWIMMERS`): con dientes muerden y agarran; con la cola acostada (orca, ballena) dan coletazos al que tienen atrás o al costado; el cocodrilo prende y gira sobre sí mismo, y se le ve la panza clara.
+- **La boca abierta desde arriba** (v639, `maw`): el hocico se levanta hacia quien mira y se ve más corto; por delante asoma la mandíbula, rosada y con dientes en el borde. Nunca se abre hacia los costados.
 
 ## Zombies (v632, `src/render/zombie-acts.js`)
 
