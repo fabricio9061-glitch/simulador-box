@@ -61,6 +61,7 @@ export const LIST = [
   { id: 'milagro', group: 'power', tier: 2, name: 'Nacido con estrella', text: 'Bendecí a alguien y que se salve de milagro', test: f => f.did.milagro > 0 },
   { id: 'seguidores', group: 'power', tier: 3, name: 'Algo tiene', text: 'Bendecí a una persona y que cinco vecinos se den cuenta y la sigan', goal: 5, test: f => f.did.seguidores ?? 0 },
   { id: 'revive', group: 'power', tier: 1, name: 'De vuelta', text: 'Reviví a alguien', test: f => f.did.revive > 0 },
+  { id: 'ultimorama', group: 'power', tier: 3, name: 'Que no se corte la rama', text: 'Reviví a alguien de una familia en la que ya no quedaba nadie vivo', test: f => f.did.ultimorama > 0 },
   { id: 'reencuentro', group: 'power', tier: 3, name: 'El abrazo', text: 'Reviví a una persona y que corran a abrazarla', test: f => f.did.reencuentro > 0 },
   { id: 'rebelion', group: 'power', tier: 2, name: 'Mal consejero', text: 'Convencé a un pueblo de rebelarse contra su corona', test: f => f.did.rebelion > 0 },
   { id: 'envos', group: 'power', tier: 3, name: 'Volvé en vos', text: 'Con un susurro de paz, calmá a alguien que estaba fuera de sí', test: f => f.did.envos > 0 },
