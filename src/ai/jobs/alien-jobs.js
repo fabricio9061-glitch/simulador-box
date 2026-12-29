@@ -22,11 +22,11 @@ const facing = (p, x) => { p.dir = 'side'; p.face = Math.sign(x - p.x) || p.face
 const busy = (w, type, not, on) => { let n = 0; for (const o of w.query('Person', 'Brain')) { const j = w.get(o, 'Brain').job; if (o !== not && j?.type === type && (on == null || j.on === on)) n++; } return n; };
 
 // Lo que siguen haciendo igual que cualquiera. Todo lo demás (talar, cazar, domar, pelear, comerciar) no es de ellos.
-const SAME = new Set(['EatStored', 'Forage', 'PickFruit', 'Haul', 'Rest', 'Sleep', 'DrinkWater', 'Bathe', 'Leisure', 'WarmUp', 'Flee', 'FleeFire', 'Hide', 'Evacuate', 'Rescue', 'Retreat', 'Wander', 'Follow', 'Mate', 'SickBed',
+export const SAME = new Set(['EatStored', 'Forage', 'PickFruit', 'Haul', 'Rest', 'Sleep', 'DrinkWater', 'Bathe', 'Leisure', 'WarmUp', 'Flee', 'FleeFire', 'Hide', 'Evacuate', 'Rescue', 'Retreat', 'Wander', 'Follow', 'Mate', 'SickBed',
   'TreatPatient', 'Breakdown', 'Mourn', 'Bury', 'Farewell', 'SeeDead', 'SeekKin', 'MeetRisen', 'GazeRisen', 'Comfort', 'BringFood', 'MakeUp', 'Dazed', 'ShipDazed', 'WatchShip', 'PetPat', 'Extinguish', 'FollowLuck', 'Heed', 'Carried']);
 export function alienScores(ctx, e, S) {
   const { w, grid, tick, village: v } = ctx, b = w.get(e, 'Brain'), job = b.job?.type;
-  if (!isAlien(w, e)) {
+  if (!isAlien(w, e)) {                                                    // los enanos también: es la primera vez que ven a uno
     const s = b.sawStar; if (s && s.st !== 'nada' && !s.over && tick - s.at < 420 && !(S.Flee > 0 || S.FleeFire > 0)) S.GazeAlien = s.st === 'run' ? 1.6 : 1.25;
     return;
   }
@@ -180,7 +180,7 @@ export const ALIEN_JOBS = {
     label: 'Mirando a alguien de otro mundo',
     start(ctx, e, job) {
       const { w } = ctx, s = w.get(e, 'Brain').sawStar, hut = w.get(e, 'Home')?.hut ?? w.get(e, 'Home')?.storage; job.t = 0; job.run = s.st === 'run';
-      if (job.run) { job.ok = hut != null && w.has(hut, 'Position') && to(ctx, e, hut); w.get(e, 'Mover').run = job.ok; job.label = 'Vuelve a su casa: vio a alguien de otro mundo'; }
+      if (job.run) { job.ok = hut != null && w.has(hut, 'Position') && to(ctx, e, hut); w.get(e, 'Mover').run = job.ok; job.label = s.race === 'dwarf' ? 'Vuelve a su casa: vio a un enano' : 'Vuelve a su casa: vio a alguien de otro mundo'; }
       else job.ok = w.has(s.e, 'Position') && (gap(w.get(e, 'Position'), w.get(s.e, 'Position')) < 3 || to(ctx, e, s.e, 1500));
     },
     step(ctx, e, job) {
@@ -188,7 +188,7 @@ export const ALIEN_JOBS = {
       if (job.run) { if (!arrived(ctx, e) && ++job.t < 900) return 'RUNNING'; s.over = 1; return 'DONE'; }
       if (!w.has(s.e, 'Position') || !w.has(s.e, 'Health')) { s.over = 1; return 'DONE'; }
       const p = w.get(e, 'Position'), q = w.get(s.e, 'Position'); if (gap(p, q) > 2.6 && !arrived(ctx, e) && ++job.t < 400) return 'RUNNING';
-      w.get(e, 'Mover').path.length = 0; facing(p, q.x); job.act = s.st === 'greet' ? 'speak' : null; job.label = s.st === 'greet' ? 'Saludando a alguien de otro mundo' : 'Mirando a alguien de otro mundo';
+      w.get(e, 'Mover').path.length = 0; facing(p, q.x); job.act = s.st === 'greet' ? 'speak' : null; job.label = s.race === 'dwarf' ? (s.st === 'greet' ? 'Saludando a un enano' : 'Mirando a un enano') : s.st === 'greet' ? 'Saludando a alguien de otro mundo' : 'Mirando a alguien de otro mundo';
       if ((job.look = (job.look ?? 0) + 1) < 160) return 'RUNNING'; s.over = 1; return 'DONE';
     },
     end(ctx, e, job) { job.act = null; if (job.run) ctx.w.get(e, 'Mover').run = false; },

@@ -21,7 +21,8 @@ import { foodGroups, foodNote } from './ui/diet-groups.js?v=617';
 import { trimIcon } from './ui/trim-icon.js?v=617';
 import { cap, points, head, row, rows, split, chips, facts, pole, nerves, gene, ageBar, wantBars, planSteps, foodMenu, recallIcon, recalls, few, thingIcon, foodIcon, foodName } from './ui/card-bits.js?v=617';
 import { alienTownSystem, domesOf, firstSights, alienLights, lampText, PARTS as MELTS, PLANTS as DOME_PLANTS, WATER_MAX, ripeIn } from './world/alien-folk.js?v=617';
-import { RACES, isAlien } from './data/races.js?v=617';
+import { RACES, isAlien, isDwarf } from './data/races.js?v=617';
+import { COST as STONES, dwarfLights, dwarfTownSystem, FINE, gateOpen, leftIn, LOGS, LOG_MAX, openGrudges, PIECES, ripeCaps } from './world/dwarf-folk.js?v=617';
 import { drawFlashes } from './render/alien-camp.js?v=617';
 import { iceTown, iceTownSystem, driftSystem, castaways, iceKnowText, BLOCKS } from './world/ice-folk.js?v=617';
 import { whalingSystem, tripText, held as heldIn } from './world/whaling.js?v=617';
@@ -659,7 +660,7 @@ function townThing(t) {
   if (t.k === 'jobs') return jobsCard(T, all, { img: townIcon('hut'), jobs, kin, name: e => nameOf(world, e), doing: e => world.get(e, 'Brain').label ?? '' });
   const inv = storeOfTown(world, v), have = Object.keys(inv?.items ?? {}).filter(k => countOf(inv, k) > 0 && ITEM_NAMES[k]).sort((a, b) => countOf(inv, b) - countOf(inv, a));
   return townCard(T, all, { img: L != null ? portraitOf(L) : townIcon('hut'), face: L != null, happy: v.approval ?? 0.6, jobs, plea: pleaStatus(v), trade: tradeSec(v),
-    sub: [v.race ? 'No tienen rey: se cuentan todo en la ronda' : isCapital(v) ? `Capital del ${realmName(v)}` : `Pueblo del ${realmName(capitalsOf(village).find(c => (c.id ?? 0) === realmId(v)) ?? v)}`, L != null ? `${cap(rankLabel(world, L))} ${nameOf(world, L)}` : ''].filter(Boolean).join(' · '),
+    sub: [v.race === 'dwarf' ? 'No tienen rey: manda la fragua' : v.race ? 'No tienen rey: se cuentan todo en la ronda' : isCapital(v) ? `Capital del ${realmName(v)}` : `Pueblo del ${realmName(capitalsOf(village).find(c => (c.id ?? 0) === realmId(v)) ?? v)}`, L != null ? `${cap(rankLabel(world, L))} ${nameOf(world, L)}` : ''].filter(Boolean).join(' · '),
     store: have.length ? sec('guarda', 'Qué tienen guardado', few(have.map(k => `${countOf(inv, k)} ${ITEM_NAMES[k]}`)), thingChips(have, k => countOf(inv, k))) : null });
 }
 function orders(el) {                                           // órdenes de diplomacia
@@ -1068,9 +1069,9 @@ function emptied(d, tick) {
   villagers = village ? popByVillage[village.id ?? 0] ?? 0 : 0;
   tools.refresh(); showPopulation(); showPanel();
 }
-// Un pueblo de aliens (world/alien-folk.js): sin rey, sin soldados, sin talleres ni corrales.
-function alienTown(sw, v, towns, tick) {
-  alienTownSystem(sw, grid, v, rng, tick, stats);
+// Un pueblo de aliens o de enanos (world/alien-folk.js, world/dwarf-folk.js): sin rey, sin soldados, sin talleres ni corrales.
+function raceTown(sw, v, towns, tick) {
+  if (v.race === 'dwarf') dwarfTownSystem(sw, world, grid, v, rng, tick); else alienTownSystem(sw, grid, v, rng, tick, stats);
   familySystem(sw, tick);
   const note = text => { if (text) (v.log ??= []).push({ day: clock.day, text }); };
   note(spoilSystem(sw, v, tick)); note(evacSystem(sw, grid, v, tick)); hearthSystem(sw, grid, v, tick);
@@ -1098,7 +1099,7 @@ function villageSystems(tick, towns) {
   firstSights(world, grid, towns, tick);                           // la gente que ve por primera vez a un alien
   for (const v of towns) {                                       // cada aldea con su gente
     const sw = scoped(world, v.id ?? 0);
-    if (v.race) { alienTown(sw, v, towns, tick); continue; }
+    if (v.race) { raceTown(sw, v, towns, tick); continue; }
     const ice = iceTown(grid, v); if (ice) { iceTownSystem(sw, grid, v, rng, tick); raiseWorks(sw, grid, v); } else { v.ice = undefined; housingSystem(sw, grid, v, tick); }   // en la isla de hielo se vive de otra manera: iglús
     familySystem(sw, tick);
     societySystem(sw, v, tick, village, grid);
@@ -1394,7 +1395,7 @@ function paintOver(ctx, vw, vh, now, fx, done) {
     if (whole) clearTop();
   } else {
     if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${dark * 0.45})`; ctx.fillRect(0, 0, vw, vh); }
-    drawNightLights(ctx, world, cam, TILE, vw, vh, dark, now, clock.tick, [...shipLights(grid), ...alienLights(world, clock.tick)]);
+    drawNightLights(ctx, world, cam, TILE, vw, vh, dark, now, clock.tick, [...shipLights(grid), ...alienLights(world, clock.tick), ...dwarfLights(world)]);
     if (dark > 0.1) drawLava(ctx, grid, cam, now, vw, vh, dark);     // la lava brilla en la oscuridad
     if (gpuOn) { drawFires(ctx, grid, cam, TILE, vw, vh, now, dark, world); gpu.end(); if (whole) clearTop(); }
   }
@@ -1454,7 +1455,7 @@ function portraitOf(e) {
   if (!url) {
     const c = document.createElement('canvas'); c.width = 48; c.height = 48;
     const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
-    x.drawImage(humanFrame(g, sex, { young, old, crown, helm, seed: (e * 0.6180339) % 1 }), 9, g.race ? (young ? 9 : 1) : young ? 12 : old ? 6 : 4, 16, 16, 0, 0, 48, 48);
+    x.drawImage(humanFrame(g, sex, { young, old, crown, helm, seed: (e * 0.6180339) % 1 }), 9, g.race === 'dwarf' ? (young ? 14 : 9) : g.race ? (young ? 9 : 1) : young ? 12 : old ? 6 : 4, 16, 16, 0, 0, 48, 48);
     if (rot) { x.globalCompositeOperation = 'source-atop'; x.globalAlpha = 0.6; x.fillStyle = '#6f8f4a'; x.fillRect(0, 0, 48, 48); }   // zombie: la cara verde
     url = c.toDataURL(); portraits.set(key + rot, url);
   }
@@ -1595,7 +1596,7 @@ const thingChips = (ks, n) => chips(ks.map(k => [thingIcon(k), `<b>${n(k)}</b> $
 function personPanel(el, e) {
   const h = world.get(e, 'Health'), n = world.get(e, 'Needs'), a = world.get(e, 'Age'), fam = world.get(e, 'Family');
   const young = lifeStage(world, e) === 'young', male = world.get(e, 'Sex').sex === 'M';
-  const star = isAlien(world, e), who = star ? (young ? RACES.alien.kid : male ? 'Alien varón' : 'Alien mujer') : male ? (young ? 'Niño' : 'Hombre') : (young ? 'Niña' : 'Mujer'), sol = world.get(e, 'Soldier'), mood = world.get(e, 'Mood');
+  const star = isAlien(world, e), rock = isDwarf(world, e), R = RACES[world.get(e, 'Person').race], who = R ? (young ? R.kid : male ? R.man : R.woman) : male ? (young ? 'Niño' : 'Hombre') : (young ? 'Niña' : 'Mujer'), sol = world.get(e, 'Soldier'), mood = world.get(e, 'Mood');
   const ga = (m, f) => male ? m : f, tick = clock.tick, brain = world.get(e, 'Brain'), felt = feltText(brain, !male), chilly = coldFor(world, grid, e) || (n?.warm ?? 1) < 0.98;
   const tags = [world.has(e, 'Leader') && tag(`${cap(rankLabel(world, e))}${townNote(e)}`, 'gold', world.get(e, 'Leader').rank === 'gov' ? 'star' : 'crown'), sol && tag(rankOf(sol), '', 'sword'), sol && watchName(world, e) && tag(watchName(world, e)),
     world.has(e, 'Pregnancy') && tag('Embarazada', 'pink'), world.has(e, 'Healer') && tag(ga('Sanador', 'Sanadora'), 'green', 'heal'),
@@ -1622,6 +1623,7 @@ function personPanel(el, e) {
       sec('grupo', 'Sus amigos', bonds, bonds && split(bonds).map(t => { const m = /^(Amigos:|Se lleva mal con) (.*)$/.exec(t); return m ? row(m[1] === 'Amigos:' ? 'heart' : 'tense', m[2], m[1]) : row('pals', t); }).join('')),
       star ? sec('luz', 'La luz de sus antenas', cap(lampText(world, e)), row('star', cap(lampText(world, e)), 'Ahora')) : null,
       star ? sec('notas', 'Lo que anotó', brain.notes?.length ? `${brain.notes.at(-1).name}: ${brain.notes.at(-1).did}` : 'Todavía nada', (brain.notes ?? []).slice(-6).reverse().map(q => row('book', q.did, `${q.name}${q.by ? ` (se lo contó ${q.by})` : ''}:`)).join('') || row('book', 'Todavía no miró a nadie')) : null,
+      rock ? sec('obras', 'Sus obras', dwarfWorks(e).length ? few(dwarfWorks(e).map(q => `«${q.name}»`)) : 'Todavía ninguna con nombre', dwarfWorks(e).slice(-6).reverse().map(q => row('star', FINE[q.fine], `${PIECES[q.what]} «${q.name}»:`)).join('') || row('star', 'Para forjar una hace falta hierro de sobra y la fragua prendida')) : null,
       foods.list.length ? sec('come', 'Qué come', foods.fav ? `Lo que más le gusta: ${ITEM_NAMES[foods.fav]}` : few(foods.list.map(f => f[1])), foodGroups(foods.list) + row('chest', 'Come lo que hay en el almacén, y busca primero lo que le gusta'), foods.fav ? thingIcon(foods.fav) : undefined) : null,
       sec('como', 'Cómo es', `${cap(temperLabel(world, e))}`, `${poles(mindOf(world, e), ga)}${dream ? head('Lo que quiere') + rows('star', dream) : ''}${driftRows(drift)}`, 'star'),
       sec('sabe', 'Qué sabe hacer', skills ? few(split(skills).map((t, i) => { const q = t.replace(/ \(\d+%\)/, ''); return i ? q.toLowerCase() : q; })) : known && split(known)[0], `${skillBars(skills)}${rows('book', known)}`),
@@ -1630,6 +1632,46 @@ function personPanel(el, e) {
       sec('casa', 'Su casa', `Vive en ${home}`, `${row('home', home, 'Vive en')}${inv && Object.values(inv.items).some(n => n > 0) ? head('Lleva encima') + thingChips(Object.keys(inv.items).filter(k => inv.items[k] > 0), k => inv.items[k]) : row('sack', 'No lleva nada encima')}${gear ? rows('axe', gear) : ''}`),
     ],
   });
+}
+// Lo que levantan los enanos (world/dwarf-folk.js).
+const hoardOf = id => villageById(village, id ?? 0)?.hoard ?? [], dwarfWorks = e => hoardOf(world.get(e, 'Home')?.village).filter(q => q.who === e);
+function dwarfCard(el, e, st) {
+  const v = villageById(village, st.village ?? 0), people = popByVillage[st.village ?? 0] ?? villagers;
+  if (st.kind === 'work') {
+    const who = (st.by ?? []).filter(o => world.has(o, 'Person'));
+    setPanel(el, { img: townIcon('dwarfHalf'), title: st.name, act: `${st.parts} de ${STONES[st.of]} piedras puestas`, tiles: [res('build', 'Obra', st.parts / STONES[st.of], '#c9b28a', null, 'cuánto falta para terminarla.')],
+      secs: [who.length ? sec('hacen', 'La levantan', who.map(o => nameOf(world, o)).join(', '), `<div class="gen">${who.map(o => kin(o)).join('')}</div>`) : null],
+      body: '<p>Cada piedra salió de la galería y la trajeron en brazos. No la pegan con nada: la eligen para que calce.</p>' });
+  } else if (st.kind === 'hut') {
+    const n = st.owners.length;
+    setPanel(el, { img: townIcon('dwarfHome'), title: st.name, sub: `${n} ${n === 1 ? 'habitante' : 'habitantes'} · ${st.beds} camas de adulto`,
+      tiles: [res('pals', 'Ocupada', n / Math.max(1, st.beds), '#8fd45f', n, `cuántos viven acá. Hay ${st.beds} camas de adulto y lugar para los hijos.`, n === 1 ? 'Habitante' : 'Habitantes')],
+      secs: [sec('viven', 'Viven', st.owners.map(o => nameOf(world, o)).join(', ') || 'Vacía', n ? `<div class="gen">${st.owners.map(o => kin(o)).join('')}</div>` : row('home', 'Todavía no vive nadie')), insideSec(e, st.owners)],
+      body: '<p>Paredes de piedra gorda y techo de losas: guarda el calor y no se quema.</p>' });
+  } else if (st.kind === 'cellar') {
+    const ripe = ripeCaps(st);
+    setPanel(el, { img: townIcon('cellar'), title: st.name, act: st.logs > 0 ? `${ripe} de ${LOGS} setas listas` : 'Sin troncos: las setas dejaron de crecer',
+      tiles: [res('food', 'Listas', ripe / LOGS, '#d8b48a', ripe, 'setas que ya se pueden cortar.'), res('build', 'Troncos', st.logs / LOG_MAX, '#a8764a', null, 'la madera que les queda para comer. Sin madera no crecen.')],
+      body: '<p>Las setas crecen a oscuras, comiéndose la madera de los troncos. Por eso los enanos también hachan árboles.</p>' });
+  } else if (st.kind === 'forge') {
+    const L = hoardOf(st.village), busy = st.by != null && clock.tick < (st.until ?? 0);
+    setPanel(el, { img: townIcon('forge'), title: st.name, act: busy ? `${nameOf(world, st.by)} está cantando` : (st.hot ?? 0) > 0.3 ? 'Prendida' : 'En brasas',
+      secs: [sec('obras', 'Obras con nombre', few(L.slice(-4).reverse().map(q => `«${q.name}»`)) || 'Todavía ninguna', L.slice(-10).reverse().map(q => row('star', `${FINE[q.fine]} · ${q.by}`, `${PIECES[q.what]} «${q.name}»:`)).join('') || row('star', 'Con hierro de sobra van a forjar la primera'))],
+      body: '<p>Es el centro del pueblo: de acá salen los picos, las hachas y las obras con nombre propio. De noche se juntan alrededor a cantar.</p>' });
+  } else if (st.kind === 'stele') {
+    const G = [...(v?.grudges ?? [])].reverse(), F = [...(v?.fallen ?? [])].reverse(), open = v ? openGrudges(v).length : 0;
+    setPanel(el, { img: townIcon('stele'), title: st.name, act: open ? `${open} sin saldar` : 'Todo saldado',
+      secs: [sec('agravios', 'Agravios', G.length ? few(G.slice(0, 3).map(g => g.beast)) : 'Ninguno', G.slice(0, 8).map(g => row('danger', g.paid ? `atacó a ${g.hurt.join(', ')}. Saldado` : `atacó a ${g.hurt.join(', ')}. Sin saldar`, `${cap(g.beast)}:`)).join('') || row('calm', 'Nadie les debe nada')),
+        F.length ? sec('caidos', 'Los que ya no están', few(F.slice(0, 3).map(q => q.name)), F.slice(0, 12).map(q => row('skull', `día ${q.day}`, `${q.name}:`)).join('')) : null],
+      body: '<p>Acá tallan quién les hizo daño y a quién perdieron. Un agravio se salda recién cuando ese animal muere.</p>' });
+  } else {
+    const inv = world.get(e, 'Inventory'), have = k => countOf(inv, k), all = Object.keys(inv.items).filter(have), food = foodIn(inv), left = leftIn(st), size = 63 + 14 * (st.depth ?? 1);
+    const down = [...world.query('Person', 'Brain')].filter(o => { const b = world.get(o, 'Brain'); return b.inside && b.job?.type === 'Delve' && (world.get(o, 'Home')?.village ?? 0) === (st.village ?? 0); });
+    setPanel(el, { img: townIcon('dwarfGate'), title: st.name, sub: `Comen de acá ${people} ${people === 1 ? 'persona' : 'personas'}`, act: left > 0 ? `Trabajan en la galería ${st.depth ?? 1}` : 'La galería se agotó: hace falta madera para abrir otra',
+      tiles: [res('food', 'Comida', food / Math.max(8, (people || 1) * 8), '#f2c94c', Math.round(food), 'lo que hay para comer. La barra se llena cuando alcanza para varios días de todo el pueblo.'), res('stone', 'Queda en la roca', left / size, '#9aa2ae', left, 'la piedra, el hierro, el carbón y el oro que todavía no sacaron de esta galería.')],
+      secs: [down.length ? sec('abajo', 'Están abajo', down.map(o => nameOf(world, o)).join(', '), `<div class="gen">${down.map(o => kin(o)).join('')}</div>`) : null, all.length ? sec('guarda', 'Guarda', few(all.map(k => `${have(k)} ${ITEM_NAMES[k]}`)), thingChips(all, have)) : null],
+      body: '<p>Por acá salieron de abajo de la tierra. Es la entrada de la mina y también la despensa: ahí adentro está fresco todo el año.</p>' });
+  }
 }
 // Lo que levantan los aliens (world/alien-folk.js).
 function alienCard(el, e, st) {
@@ -1923,6 +1965,7 @@ function showPanel() {
   }
   if (st) {
     const img = townIcon(st.hall ? 'hall' : st.kind === 'hut' && st.level > 1 ? 'hut' + houseLook(st) : st.kind, st.hall || st.kind === 'barracks' ? st.color ?? grid.terrColors?.[st.village ?? 0] : undefined);
+    if (st.folk === 'dwarf') { dwarfCard(el, selected, st); return; }
     if (st.alien) { alienCard(el, selected, st); return; }
     if (st.igloo || st.kind === 'igloo') { iglooCard(el, selected, st); return; }
     if (st.kind === 'stash' && iceTown(grid, villageById(village, st.village ?? 0))) {
@@ -2569,19 +2612,19 @@ function marooned(tick) {
     paintFactions(world, village);
   }
 }
-const raceTown = (race, used) => RACES[race].towns.find(n => !used.has(n)) ?? `${RACES[race].towns[0]} ${used.size + 1}`;
+const raceTownName = (race, used) => RACES[race].towns.find(n => !used.has(n)) ?? `${RACES[race].towns[0]} ${used.size + 1}`;
 function newTown(tx, ty, race = null) {
   const towns = allVillages(village), id = nextTownId(grid, village);
   const v = foundVillage(world, grid, rng, true, { at: [tx, ty], settlers: [], bare: true, id });
   if (!v) return null;
   const used = new Set(towns.map(t => factionOf(t).name));
   if (race) v.race = race;
-  v.faction = { name: race ? raceTown(race, used) : reviveGhost(world, grid, village, v.center) ?? TOWN_NAMES.find(n => !used.has(n)) ?? `Aldea ${id + 1}` };
+  v.faction = { name: race ? raceTownName(race, used) : reviveGhost(world, grid, village, v.center) ?? TOWN_NAMES.find(n => !used.has(n)) ?? `Aldea ${id + 1}` };
   v.auto = true; v.founded = clock.tick;
   village.rivals.push(v);
   foundRealm(village, v, clock.tick);
   territorySystem(grid, village, clock.tick, true);
-  if (race) { const text = `Una cápsula cayó del cielo: empieza ${v.faction.name}, un pueblo de ${RACES[race].plural}`; (v.log ??= []).push({ day: clock.day, text, w: 1 }); (village.log ??= []).push({ day: clock.day, text, w: 1 }); seenLog = village.log.at(-1); return v; }
+  if (race) { const text = race === 'dwarf' ? `Se abrió un túnel en el suelo: empieza ${v.faction.name}, un pueblo de enanos` : `Una cápsula cayó del cielo: empieza ${v.faction.name}, un pueblo de ${RACES[race].plural}`; (v.log ??= []).push({ day: clock.day, text, w: 1 }); (village.log ??= []).push({ day: clock.day, text, w: 1 }); seenLog = village.log.at(-1); return v; }
   (v.log ??= []).push({ day: clock.day, text: `Nace el ${realmName(v)}` });
   (village.log ??= []).push({ day: clock.day, text: `Lejos de acá nace otro reino: el ${realmName(v)}`, w: 1 }); seenLog = village.log.at(-1);
   return v;
@@ -2589,6 +2632,11 @@ function newTown(tx, ty, race = null) {
 // Los aliens bajan en una cápsula, que queda de despensa: trae hongos de luz para los primeros días.
 function landed(town, fresh) {
   const st = world.get(town.storage, 'Structure'), inv = world.get(town.storage, 'Inventory'), [x, y] = town.center;
+  if (town.race === 'dwarf') {                                         // salen por un túnel, con setas secas y herramientas para empezar
+    put(inv, 'shroom', fresh ? 16 : 5); if (!fresh) return;
+    for (const [k, n] of [['pick', 2], ['axe', 1], ['stone', 6], ['wood', 4]]) put(inv, k, n);
+    gateOpen(st, grid, x, y, rng); clearRoofs(grid, world); noOverlap(grid, world, clock.tick); return;
+  }
   put(inv, 'glow', fresh ? 14 : 4);
   if (fresh) { Object.assign(st, { capsule: true, alien: true, name: 'Cápsula' }); grid.buildVersion++; burst(x + 0.5, y + 0.3, 'dust'); burst(x + 0.5, y, 'spark'); burst(x + 0.5, y + 0.3, 'smoke'); clearRoofs(grid, world); noOverlap(grid, world, clock.tick); }
 }
@@ -2609,7 +2657,7 @@ function summonVillager(px, py, race = null, fell = false) {              // fel
   if (first) {
     village = foundVillage(world, grid, rng, true, { at: [tx, ty], settlers: [], bare: true });
     if (!village) { toast('Ahí no puede vivir nadie: probá en tierra firme'); return null; }
-    if (race) { village.race = race; village.faction = { ...factionOf(village), name: raceTown(race, new Set()) }; }
+    if (race) { village.race = race; village.faction = { ...factionOf(village), name: raceTownName(race, new Set()) }; }
     else { const old = reviveGhost(world, grid, null, village.center); if (old) village.faction = { ...factionOf(village), name: old }; }   // lo pusieron donde hubo una aldea: recupera su nombre
     village.rivals = []; village.godStart = clock.tick; village.auto = true;   // en modo Dios el pueblo crece solo: traza casas, granjas y talleres
     territorySystem(grid, village, clock.tick, true);
@@ -2624,7 +2672,7 @@ function summonVillager(px, py, race = null, fell = false) {              // fel
   paintFactions(world, village);
   burst(spot[0] + 0.5, spot[1] + 0.3, 'dust');
   if (!fell) sound.chime(first); feats.did(race ?? 'persona'); if (first || founded) deedFounded(stats); lookFeats();
-  if (race && (first || founded)) { toast(`Una cápsula bajó del cielo: ${nameOf(world, e)} empieza ${factionOf(town).name}. Poné más aliens cerca para que crezca`, 4500); if (first) { tools.refresh(); (village.log ??= []).push({ day: clock.day, text: `Alguien de otro mundo llegó a la isla: ${nameOf(world, e)}`, w: 1 }); seenLog = village.log.at(-1); } }
+  if (race && (first || founded)) { toast(race === 'dwarf' ? `Se abrió un túnel: ${nameOf(world, e)} empieza ${factionOf(town).name}. Poné más enanos cerca para que crezca` : `Una cápsula bajó del cielo: ${nameOf(world, e)} empieza ${factionOf(town).name}. Poné más aliens cerca para que crezca`, 4500); if (first) { tools.refresh(); (village.log ??= []).push({ day: clock.day, text: race === 'dwarf' ? `Un enano salió de abajo de la tierra: ${nameOf(world, e)}` : `Alguien de otro mundo llegó a la isla: ${nameOf(world, e)}`, w: 1 }); seenLog = village.log.at(-1); } }
   else if (founded) toast(`Lejos de todo pueblo, este aldeano funda el ${realmName(town)}, con su propia corona. Poné más aldeanos cerca para que crezca`, 4500);
   if (first && !race) { toast('Llegó tu primer aldeano: necesita comida y juntar madera para armar el campamento', 4500); tools.refresh(); (village.log ??= []).push({ day: clock.day, text: `La vida humana llegó al mundo: ${nameOf(world, e)}` }); seenLog = village.log.at(-1); }
   if (odd && !fell) dropped(e, px, py, nameOf(world, e));
@@ -3253,7 +3301,7 @@ function icon(sp, sex, look, young = false, q = 0.37, mark = null) {
   return fitIcon(draw(1), 20, sp === 'human' || isSnake(sp) ? null : sp === 'otter' ? () => draw(3) : draw);                                            // misma escala y encuadre que el resto de los íconos
 }
 const icons = { cow: icon('cow', 'F', { color: '#c98b5a' }), wolf: icon('wolf', 'M', { color: '#8d9299' }),
-  human: icon('human', 'M', { color: '#c0504d', hair: '#5a3a22', skin: '#d9a47a' }), alien: icon('human', 'M', { color: '#5a6ab0', skin: '#8fcf9c', race: 'alien', lamp: '#7ff0e0' }),
+  human: icon('human', 'M', { color: '#c0504d', hair: '#5a3a22', skin: '#d9a47a' }), alien: icon('human', 'M', { color: '#5a6ab0', skin: '#8fcf9c', race: 'alien', lamp: '#7ff0e0' }), dwarf: icon('human', 'M', { color: '#a8483a', hair: '#b8562a', skin: '#d99a78', race: 'dwarf' }),
   sheep: icon('sheep', 'F', { color: '#eeeae0' }), chicken: icon('chicken', 'F', { color: '#c8783a' }),
   rabbit: icon('rabbit', 'F', { color: '#b59a7a' }), fox: icon('fox', 'M', { color: '#d9772b' }), bear: icon('bear', 'M', { color: '#6b4a2e' }),
   deer: icon('deer', 'M', { color: '#a8703f' }), moose: icon('moose', 'M', { color: '#5a4030' }), lion: icon('lion', 'M', { color: '#cfa05c' }), gorilla: icon('gorilla', 'M', { color: '#4a4446' }), goat: icon('goat', 'F', { color: '#e8e2d6' }), boar: icon('boar', 'M', { color: '#5a4434' }), pig: icon('pig', 'F', { color: '#f0b4a4' }), cerdoli: icon('cerdoli', 'M', { color: '#7a5d4c' }), elephant: icon('elephant', 'M', { color: '#8b8683' }), meerkat: icon('meerkat', 'F', { color: '#b89a6e' }), dog: icon('dog', 'M', { color: '#c08a52' }), cat: icon('cat', 'F', { color: '#d98f45' }), ratel: icon('ratel', 'M', { color: '#2a2422' }), otter: icon('otter', 'F', { color: '#6b4a34' }), aardvark: icon('aardvark', 'F', { color: '#b39a84' }),

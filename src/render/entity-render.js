@@ -7,6 +7,7 @@ import { SHIELD } from '../world/shield.js';
 import { MOLTS, coatColor } from '../world/winter-coat.js';
 import { B } from '../world/biomes.js';
 import { drawAlien } from './alien-camp.js?v=617';
+import { drawDwarf } from './dwarf-camp.js?v=617';
 import { drawIgloo, drawCache, drawTow, drawUmiak, drawOar } from './ice-camp.js?v=617';
 import { iceSeen } from './ice-isle.js?v=617';
 import { markOf, marked } from './marks.js?v=617';
@@ -305,6 +306,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     const p = posOf(e), st = w.get(e, 'Structure'), boat = w.get(e, 'Boat'); snowy = st && grid && coldAt(grid, p.x, p.y) ? 1 : 0;
     if (boat?.kind === 'umiak') { const t = TILE * cam.z; drawUmiak(ctx, cam.x + p.x * t, cam.y + p.y * t, t, boat, p.face ?? 1, timeMs, e === selected); continue; }
     if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected, grid?.terrColors?.[boat.village ?? 0] ?? '#d23a4a'); if (boat.trip && grid) drawRope(ctx, grid, cam, p, boat, e); if (boat.trip?.fire > (grid?.tickNow ?? 0) - 60) drawHeat(ctx, cam.x + (p.x - 0.55 * p.face) * TILE * cam.z, cam.y + (p.y - 1.1) * TILE * cam.z, TILE * cam.z / 16, timeMs); continue; }
+    if (st?.folk === 'dwarf') { drawDwarf(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs, grid?.tickNow ?? 0, st.shown ?? 0); continue; }
     if (st?.alien) { drawAlien(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs, grid?.tickNow ?? 0); continue; }
     if (st?.igloo || st?.kind === 'igloo') { drawIgloo(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, e === selected); continue; }
     if (st?.kind === 'stash' && iceSeen(grid.map, Math.floor(p.x), Math.floor(p.y))) { drawCache(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, w.get(e, 'Inventory'), e === selected); continue; }
@@ -764,7 +766,7 @@ function drawTree(ctx, cam, it, timeMs, grid, vw = 1e9, vh = 1e9) {
 // Lo que lleva puesto o cargado, dibujado con su cuerpo (rig-human.js).
 function outfit(w, e, brain) {
   const sol = w.get(e, 'Soldier'), job = brain?.job, inv = w.get(e, 'Inventory')?.items;
-  const load = job?.orb ? 'orb' : job?.type === 'Caravan' && job.phase !== 'load' && !job.spread ? 'pack' : job?.type === 'Fodder' && job.phase === 'carry' ? 'grass' : (job?.type === 'Haul' || (job?.type === 'Farm' && w.get(e, 'Mover')?.path.length)) && inv?.wheat >= 10 ? 'sheaf' : job?.type === 'Iglu' && (job.phase === 'carry' || job.phase === 'lay') ? 'snow' : (job?.type === 'HuntGame' || job?.type === 'Flense' || job?.type === 'UnloadShip') && job.phase === 'home' ? 'game' : null;
+  const load = job?.slab ? 'slab' : job?.orb ? 'orb' : job?.type === 'Caravan' && job.phase !== 'load' && !job.spread ? 'pack' : job?.type === 'Fodder' && job.phase === 'carry' ? 'grass' : (job?.type === 'Haul' || (job?.type === 'Farm' && w.get(e, 'Mover')?.path.length)) && inv?.wheat >= 10 ? 'sheaf' : job?.type === 'Iglu' && (job.phase === 'carry' || job.phase === 'lay') ? 'snow' : (job?.type === 'HuntGame' || job?.type === 'Flense' || job?.type === 'UnloadShip') && job.phase === 'home' ? 'game' : null;
   return { bag: load ? null : bagOf(job, inv, w.has(e, 'Basket')), helm: !!sol, crown: w.has(e, 'Leader') ? (w.get(e, 'Leader').rank === 'gov' ? 2 : 1) : 0, sword: !!sol?.weapon && sol.weapon !== 'lanza', lance: sol?.weapon === 'lanza', shield: sol?.shield > 0 ? (sol.shield > SHIELD.lasts * 0.35 ? 1 : 2) : 0, load, bones: load === 'game' && (inv?.bones ?? 0) > 0, feather: load === 'game' && (inv?.feather ?? 0) > 0 };
 }
 // La bolsa de juntar: se ve mientras cosecha y mientras lleve fruta, bayas u hojas encima, llena según cuánto tenga.
@@ -890,7 +892,7 @@ function workAct(w, e, job) {
   if (job.type === 'Craft' && CLAY_ACT[job.recipe]) return CLAY_ACT[job.recipe];
   if (job.type === 'DigClay') return job.phase !== 'dig' ? null : w.has(e, 'Hoe') ? 'hoe-' + w.get(e, 'Hoe').kind : 'pat';
   if (job.type === 'Craft' && job.recipe === 'whaleoil') return 'stir';
-  if (job.type === 'Flense' || job.type === 'WhaleHunt' || job.type === 'Meld' || job.type === 'TendDome' || job.type === 'Ring' || job.type === 'CradleCare' || job.type === 'GazeAlien' || job.type === 'Iglu' || job.type === 'SealHunt' || job.type === 'Driftwood' || job.type === 'SkinBoat' || job.type === 'Umiak' || job.type === 'FishBoat') return job.act ?? null;
+  if (job.type === 'Flense' || job.type === 'WhaleHunt' || job.type === 'Meld' || job.type === 'TendDome' || job.type === 'Ring' || job.type === 'CradleCare' || job.type === 'GazeAlien' || job.type === 'Mason' || job.type === 'Cellar' || job.type === 'Smith' || job.type === 'Forgesong' || job.type === 'Carve' || job.type === 'Iglu' || job.type === 'SealHunt' || job.type === 'Driftwood' || job.type === 'SkinBoat' || job.type === 'Umiak' || job.type === 'FishBoat') return job.act ?? null;
   if (job.type === 'Farm') return job.work === 'till' && job.phase !== 'fetch' && w.has(e, 'Hoe') ? 'hoe-' + w.get(e, 'Hoe').kind : null;
   if (job.type === 'PetPat' || job.type === 'PetAdopt' || job.type === 'PetFeed') return job.pat || job.food ? 'pat' : null;   // con un perro o un gato (ai/jobs/pet-jobs.js)
   if (job.type === 'PetShoo') return job.wave ? 'shake' : null;
@@ -901,7 +903,7 @@ function workAct(w, e, job) {
   if (job.type === 'LendHand' || job.type === 'Mend') return job.hit ? 'hammer' : null;
   if (job.type === 'SeeDead' || job.type === 'Bury' || job.type === 'Farewell') return job.act ?? null;
   if (job.type === 'Defend' || job.type === 'Succor' || job.type === 'Raid') { const arm = w.get(e, 'Soldier')?.weapon; return !job.act ? null : arm === 'lanza' ? 'thrust' : arm === 'espada' ? 'slash' : 'guard'; }   // peleando de verdad, no parado al lado
-  if (job.type === 'Stand' || job.type === 'Repel') return job.a === 0 ? 'guard' : !job.act ? null : w.get(e, 'Soldier')?.weapon === 'lanza' || (w.get(e, 'Spear')?.uses ?? 0) > 0 && !w.get(e, 'Soldier')?.weapon ? 'thrust' : w.get(e, 'Soldier')?.weapon === 'espada' ? 'slash' : toolAct(w, e, 'chop');   // contra un animal, con lo que tenga (ai/stand.js)
+  if (job.type === 'Stand' || job.type === 'Repel' || job.type === 'GrudgeHunt') return job.a === 0 ? 'guard' : !job.act ? null : w.get(e, 'Soldier')?.weapon === 'lanza' || (w.get(e, 'Spear')?.uses ?? 0) > 0 && !w.get(e, 'Soldier')?.weapon ? 'thrust' : w.get(e, 'Soldier')?.weapon === 'espada' ? 'slash' : toolAct(w, e, 'chop');   // contra un animal, con lo que tenga (ai/stand.js)
   if (job.type === 'MeetRisen' || job.type === 'GazeRisen') return job.act ?? null;   // con el que volvió de la muerte (world/risen.js)
   if (job.type === 'Arena') return job.act ?? null;                       // el simulador de peleas (world/arena.js)
   if (job.type === 'Breakdown' || job.type === 'Frenzy') return job.lands ? 'guard' : null;

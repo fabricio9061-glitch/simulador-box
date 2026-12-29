@@ -4,6 +4,7 @@ import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=617'
 import { tombFrame } from '../render/tombs.js?v=617';
 import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=617';
 import { alienIcon } from '../render/alien-camp.js?v=617';
+import { dwarfIcon } from '../render/dwarf-camp.js?v=617';
 import { iglooArt, cacheArt } from '../render/ice-camp.js?v=617';
 import { bridgeFrame } from '../render/bridge.js?v=617';
 import { wallArt } from '../render/walls.js?v=617';
@@ -36,6 +37,7 @@ const small = c => half(framed(c));
 const ART = {
   hut: () => small(houseFrame(1)), hut2: () => small(houseFrame(2)), hut3: () => small(houseFrame(3)), hut3b: () => small(houseFrame('3b')),
   hall: color => small(hallFrame(color)), camp: () => small(campFrame(0)), well: () => small(wellFrame()), memorial: () => framed(tombFrame({ rite: 'bury', seed: 1 })),
+  dwarfHome: () => dwarfIcon('home'), dwarfHalf: () => dwarfIcon('half'), dwarfGate: () => dwarfIcon('gate'), cellar: () => dwarfIcon('cellar'), forge: () => dwarfIcon('forge'), stele: () => dwarfIcon('stele'),
   pod: () => alienIcon('pod'), podHalf: () => alienIcon('half'), dome: () => alienIcon('dome'), antenna: () => alienIcon('antenna'), cradle: () => alienIcon('cradle'), capsule: () => alienIcon('capsule'),
   igloo: () => iglooArt(1, false), iglooHalf: () => iglooArt(0.5, false), cache: () => framed(cacheArt(() => 8)), pile: () => framed(pileFrame(2, 2, 1)), stash: () => ART.pile(),
   plaza: () => half(stack(80, 80, [plazaFrame(), 0, 0], [firePitFrame(true, 0), 24, 18])),

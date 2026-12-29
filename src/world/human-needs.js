@@ -60,6 +60,7 @@ function nearWater(w, grid, e, v) {
   const p = w.get(e, 'Position');
   if (onIce(w, grid, e)) return (v?.huts ?? []).some(h => { const s = w.get(h, 'Structure'), q = s?.igloo && s.lit && w.get(h, 'Position'); return q && Math.hypot(q.x - p.x, q.y - p.y) < 2.6; });   // nieve derretida en la lámpara
   if (v?.race === 'alien' && v.huts.some(h => { const q = w.get(h, 'Structure')?.pod && w.get(h, 'Position'); return q && Math.hypot(q.x - p.x, q.y - p.y) < 2.6; })) return true;   // el rocío de la vaina
+  // (en la boca del túnel de los enanos también: el agua se junta en la galería, como en toda mina)
   for (const s of [v?.well, v?.storage]) {
     if (s == null || !w.has(s, 'Position')) continue;
     const q = w.get(s, 'Position');

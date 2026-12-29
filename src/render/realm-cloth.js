@@ -7,7 +7,7 @@ import { hueShadeHex } from './pixel-light.js?v=617';
 
 const TINT = [0.9, 1, 1, 1.1], dyed = new Map();
 export function dressed(w, e, look0, grid) {
-  const who = w.get(e, 'Person') ?? w.get(e, 'Carcass')?.who, look = who?.race === 'alien' ? { ...look0, race: 'alien', skin: RACES.alien.skins[who.tone ?? 0], lamp: lampOf(w, e) } : look0;
+  const who = w.get(e, 'Person') ?? w.get(e, 'Carcass')?.who, look = who?.race === 'alien' ? { ...look0, race: 'alien', skin: RACES.alien.skins[who.tone ?? 0], lamp: lampOf(w, e) } : who?.race === 'dwarf' ? { ...look0, race: 'dwarf', skin: RACES.dwarf.skins[who.tone ?? 0] } : look0;
   const town = w.get(e, 'Home')?.village ?? w.get(e, 'Carcass')?.town, col = town == null ? null : grid?.terrColors?.[town];
   if (!col) return look;                                                  // sin pueblo: su ropa de siempre
   const k = TINT[Math.floor(((e * 0.6180339) % 1) * 97) % TINT.length], key = col + k;

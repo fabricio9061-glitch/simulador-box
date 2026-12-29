@@ -4,6 +4,7 @@
 import { lampLit } from '../world/lamps.js?v=617';
 import { torchLights } from './torch.js?v=617';
 import { alienLights } from '../world/alien-folk.js?v=617';
+import { dwarfLights } from '../world/dwarf-folk.js?v=617';
 import { shipLights } from './mothership.js?v=617';
 import { TILE } from './terrain-render.js?v=617';
 import { HD_Z } from './hd.js';
@@ -215,7 +216,7 @@ export class Shaders {
     this.#n = 0;
     for (const p of grid.volcanoes ?? []) if (p.state === 'erupting' || p.state === 'rumbling') { const k = p.state === 'erupting' ? 1 : 0.5; this.#light(p.x + 0.5, p.y, 9 * k, 0.7 * k, 0.26 * k, 0.07 * k, 0.8 * k, v); }
     if (dark > 0.02) for (const e of world.query('Structure', 'Position')) {
-      const st = world.get(e, 'Structure'), k = st.alien ? 0 : st.hall ? 1.8 : st.igloo ? (st.lit ? 0.55 : 0) : st.kind === 'plaza' ? (st.lit ? 2 : 0) : (GLOW[st.kind] ?? 0) * (lampLit(st, grid.tickNow ?? 0) ? 1.55 : 1);
+      const st = world.get(e, 'Structure'), k = st.alien || st.folk ? 0 : st.hall ? 1.8 : st.igloo ? (st.lit ? 0.55 : 0) : st.kind === 'plaza' ? (st.lit ? 2 : 0) : (GLOW[st.kind] ?? 0) * (lampLit(st, grid.tickNow ?? 0) ? 1.55 : 1);
       if (!k) continue;
       const p = world.get(e, 'Position'), f = 1 + Math.sin(now / 300 + e) * 0.03 + Math.sin(now / 97 + e * 3) * 0.02;
       this.#light(p.x, p.y + 0.3, 3.6 * k * f, 0.62, 0.39, 0.17, 0, v);
@@ -226,7 +227,7 @@ export class Shaders {
       if (m) this.#light(m.x + 0.5, m.y + 0.7, 2.2, 0.4, 0.25, 0.11, 0, v);
     }
     if (dark > 0.02) for (const [x, y, r, k] of shipLights(grid)) this.#light(x, y, r, 0.42 * k, 0.55 * k, 0.6 * k, 0, v);   // la nave nodriza y su luz
-    if (dark > 0.02) for (const [x, y, r, k, c] of alienLights(world, grid.tickNow ?? 0)) this.#light(x, y, r, c[0] * k, c[1] * k, c[2] * k, 0, v);   // lo de los aliens y sus antenas
+    if (dark > 0.02) for (const [x, y, r, k, c] of [...alienLights(world, grid.tickNow ?? 0), ...dwarfLights(world)]) this.#light(x, y, r, c[0] * k, c[1] * k, c[2] * k, 0, v);   // lo de los aliens y sus antenas
     for (const i of grid.fireList ?? []) { const f = 0.85 + 0.15 * Math.sin(now / 70 + i * 1.7); this.#light(i % grid.w + 0.5, ((i / grid.w) | 0) + 0.2, 3.6 * f, 0.5 * f, 0.17 * f, 0.07 * f, 0.5, v); }
     const seen = new Set();                                          // lava: una luz cada 2x2 casillas
     for (const i of grid.lavaList ?? []) {

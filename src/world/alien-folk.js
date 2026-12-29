@@ -60,14 +60,15 @@ export const lampText = (w, e) => { const c = lampOf(w, e); return LAMP_WORD[Obj
 
 // ---- lo que levantan ----
 // Dónde: cerca de la cápsula (no detrás: ahí va el cartel con el nombre), sin tocar un árbol ni una planta: buscan el claro.
-function siteFor(w, grid, v, of) {
-  const [cx, cy] = v.center, S = [], tight = of === 'antenna' || of === 'cradle' ? 3 : 4;
+const siteFor = (w, grid, v, of) => clearing(w, grid, v, of === 'antenna' || of === 'cradle' ? 3 : 4, of === 'antenna');
+export function clearing(w, grid, v, tight, middle = false) {       // tight: a cuánto de lo que ya hay; middle: bien al medio
+  const [cx, cy] = v.center, S = [];
   for (const e of w.query('Structure', 'Position')) { const p = w.get(e, 'Position'); S.push([Math.floor(p.x), Math.floor(p.y)]); }
   for (const R of [12, 22, 34]) {
     let best = null, bs = Infinity;
     for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) {
       const d = Math.hypot(x - cx, (y - cy) * 1.2); if (d < 3 || d > R || (Math.abs(x - cx) < 4 && y < cy && y > cy - 5) || S.some(([a, b]) => Math.abs(a - x) < tight && Math.abs(b - y) < tight)) continue;
-      const s = d + (of === 'antenna' ? 0 : 2.5) + ((x * 7 + y * 13) % 5) * 0.4 + (of === 'antenna' && y > cy ? -1.5 : 0); if (s >= bs) continue;
+      const s = d + (middle ? 0 : 2.5) + ((x * 7 + y * 13) % 5) * 0.4 + (middle && y > cy ? -1.5 : 0); if (s >= bs) continue;
       let ok = true, extra = 0;
       for (let dy = -2; dy <= 1 && ok; dy++) for (let dx = -2; dx <= 2 && ok; dx++) { const i = (y + dy) * grid.w + x + dx; if (!grid.inside(x + dx, y + dy) || !grid.terrainPassable(x + dx, y + dy) || grid.blocked[i] || grid.ore?.[i]) ok = false; else extra += grid.tree[i] ? 1.3 : grid.bush[i] ? 0.8 : 0; }   // mejor un claro, pero antes un árbol fundido con la tierra que un pueblo desparramado
       if (ok && s + extra < bs && canHut(grid, x, y)) { bs = s + extra; best = [x, y]; }
@@ -197,18 +198,24 @@ export function flash(w, grid, e, tick) {
   return n;
 }
 
-// ---- la gente que los ve por primera vez ----
-// Cada uno según cómo es: el nervioso se va para su casa, el curioso se arrima, el sociable saluda, y al resto le da igual.
+// ---- la gente que ve por primera vez a alguien de otra raza ----
+// Cada uno según cómo es: el nervioso se va para su casa, el curioso se arrima, el sociable saluda, y al resto le da igual. b.sawStar guarda la última
+// raza que vio, y b.sawRaces las que ya conoce (las partidas de antes de los enanos solo tienen sawStar, y era un alien).
+const MET = { alien: ['conoció a alguien de otro mundo', 'vio a alguien que no es de este mundo', 'a alguien de otro mundo'], dwarf: ['conoció a un enano', 'vio salir a un enano de abajo de la tierra', 'a un enano'] };
+const knows = (b, r) => !!b.sawRaces?.[r] || (r === 'alien' && !!b.sawStar && !b.sawStar.race);
 export function firstSights(w, grid, towns, tick) {
   if (tick % 10) return;
-  const A = []; for (const e of w.query('Person', 'Position', 'Brain', 'Health')) if (isAlien(w, e)) A.push(e); if (!A.length) return;
+  const A = []; for (const e of w.query('Person', 'Position', 'Brain', 'Health')) { const r = w.get(e, 'Person').race; if (r && !w.get(e, 'Brain').inside) A.push([e, r]); } if (!A.length) return;
   for (const e of w.query('Person', 'Position', 'Brain', 'Health')) {
-    const b = w.get(e, 'Brain'); if (isAlien(w, e) || b.sawStar || b.asleep || b.inside || b.mad?.z) continue;
-    const p = w.get(e, 'Position'), o = A.find(a => { const q = w.get(a, 'Position'); return Math.hypot(q.x - p.x, q.y - p.y) < 6 && !w.get(a, 'Brain').inside; }); if (o == null) continue;
-    const m = mindOf(w, e), kid = lifeStage(w, e) === 'young', st = m.nervous > 0.62 + 0.25 * (m.bold - 0.5) ? 'run' : m.curious > 0.55 || kid ? 'look' : m.social > 0.55 ? 'greet' : 'nada';
-    b.sawStar = { at: tick, st, e: o, x: w.get(o, 'Position').x, y: w.get(o, 'Position').y }; b.nextThink = tick;
-    feel(w, e, st === 'run' ? 'miedo' : st === 'nada' ? 'curioso' : st === 'greet' ? 'alegria' : 'curioso', st === 'greet' ? 'conoció a alguien de otro mundo' : 'vio a alguien que no es de este mundo', tick, 300);
-    const v = towns.find(t => (t.id ?? 0) === (w.get(e, 'Home')?.village ?? 0)); if (v && !v.metStars) { v.metStars = tick; say(v, tick, `${nameOf(w, e)} fue quien vio primero a alguien de otro mundo${st === 'run' ? ', y volvió corriendo a contarlo' : st === 'greet' ? ', y lo saludó' : ''}`, true); }
+    const b = w.get(e, 'Brain'), own = w.get(e, 'Person').race; if (own === 'alien' || b.asleep || b.inside || b.mad?.z || (b.sawStar && !b.sawStar.over && tick - b.sawStar.at < 420)) continue;
+    const p = w.get(e, 'Position'), O = A.find(([a, r]) => { const q = w.get(a, 'Position'); return r !== own && !knows(b, r) && Math.hypot(q.x - p.x, q.y - p.y) < 6; }); if (O == null) continue;
+    const [o, race] = O, m = mindOf(w, e), kid = lifeStage(w, e) === 'young', shy = race === 'alien' ? 0.62 : 0.74, st = m.nervous > shy + 0.25 * (m.bold - 0.5) ? 'run' : m.curious > 0.55 || kid ? 'look' : m.social > 0.55 ? 'greet' : 'nada';
+    if (b.sawStar && !b.sawStar.race) (b.sawRaces ??= {}).alien = 1;
+    (b.sawRaces ??= {})[race] = 1; b.sawStar = { at: tick, st, race, e: o, x: w.get(o, 'Position').x, y: w.get(o, 'Position').y }; b.nextThink = tick;
+    feel(w, e, st === 'run' ? 'miedo' : st === 'nada' ? 'curioso' : st === 'greet' ? 'alegria' : 'curioso', MET[race][st === 'greet' ? 0 : 1], tick, 300);
+    const v = towns.find(t => (t.id ?? 0) === (w.get(e, 'Home')?.village ?? 0)); if (!v || v.met?.[race] || (race === 'alien' && v.metStars)) continue;
+    (v.met ??= {})[race] = tick; const n = nameOf(w, e), who = MET[race][2];
+    say(v, tick, st === 'run' ? `${n} fue quien vio primero ${who}, y volvió corriendo a contarlo` : st === 'greet' ? `${n} fue quien vio primero ${who}, y lo saludó` : `${n} fue quien vio primero ${who}`, true);
   }
 }
 
@@ -216,7 +223,7 @@ export function firstSights(w, grid, towns, tick) {
 export function alienThought(w, e, tick) {
   const b = w.get(e, 'Brain'), j = b.job, t = j?.type;
   if (!isAlien(w, e)) {
-    const S = b.sawStar; if (!S || tick - S.at > TPD * 2) return '';
+    const S = b.sawStar; if (!S || (S.race ?? 'alien') !== 'alien' || tick - S.at > TPD * 2) return '';
     if (t === 'GazeAlien') return S.st === 'run' ? '¡Esos ojos! Yo me voy a casa.' : S.st === 'greet' ? 'No entiende lo que digo, pero le brillan las antenas. Creo que me saludó.' : 'Tiene luces en la cabeza. ¿Qué estará anotando?';
     return Math.floor(tick / 500 + e) % 4 ? '' : S.st === 'run' ? 'Anda por ahí uno que no es de acá. De noche cierro bien.' : S.st === 'nada' ? 'Son raros, pero no molestan a nadie.' : '¿De qué estrella habrán venido?';
   }

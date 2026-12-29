@@ -47,7 +47,7 @@ export function drawNightLights(ctx, w, cam, tilePx, vw, vh, dark, t, tick = 0, 
   if (dark < 0.15) return;
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const e of w.query('Structure', 'Position')) {
-    const st = w.get(e, 'Structure'), k = st.alien ? 0 : st.hall ? 1.8 : st.igloo ? (st.lit ? 0.55 : 0) : st.kind === 'plaza' ? (st.lit ? 2 : 0) : (GLOW[st.kind] ?? 0) * (lampLit(st, tick) ? 1.55 : 1);   // el fogón, solo prendido
+    const st = w.get(e, 'Structure'), k = st.alien || st.folk ? 0 : st.hall ? 1.8 : st.igloo ? (st.lit ? 0.55 : 0) : st.kind === 'plaza' ? (st.lit ? 2 : 0) : (GLOW[st.kind] ?? 0) * (lampLit(st, tick) ? 1.55 : 1);   // el fogón, solo prendido
     if (!k) continue;
     const p = w.get(e, 'Position'), x = cam.x + p.x * tilePx * cam.z, y = cam.y + (p.y - 0.2) * tilePx * cam.z;
     const r = tilePx * cam.z * 2.6 * k * (1 + Math.sin(t / 300 + e) * 0.04);                 // titila un poco

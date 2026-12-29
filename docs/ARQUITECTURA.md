@@ -428,6 +428,13 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - La raza, la piel y la luz de las antenas están en las claves de caché de `rig-human.js`: un color nuevo que no entre ahí se ve en otro.
 - **Trampa en Windows:** `herramientas/modulos.mjs` no reemplazaba nada si `index.html` tenía fin de línea CRLF, y decía «sin cambios». Corregido.
 
+### Los enanos (`world/dwarf-folk.js`, `ai/jobs/dwarf-jobs.js`, `render/dwarf-camp.js`, v617)
+
+- Mismo esquema que los aliens, con `v.race === 'dwarf'`. Lo que levantan lleva `st.folk = 'dwarf'` (y no una marca por raza): `st.gate` es la boca (almacén y mina), `hut`, `cellar`, `forge`, `stele` y `work` (a medio hacer, con `of`, `parts` y `have`). **Una raza nueva usa `st.folk`** y se suma en `drawn-room.js`, `solid.js`, `entity-render.js`, `raceTown` y las fichas de `main.js`; el resto (fuego, ruinas, golondrinas, frío, luces) ya pregunta por `st.folk`.
+- La galería es `st.vein` en la boca (`hew` saca de a uno, al azar entre lo que queda; `deepen` abre otra por `PROPS` de madera). Adentro el enano lleva `brain.inside`, como en la mina de carbón.
+- `v.hoard` son las obras, `v.grudges` los agravios (`foe` es ese animal, no la especie; se saldan cuando muere), `v.fallen` los muertos. Salen de `attackers` (`ai/stand.js`), que solo ve animales.
+- `firstSights` (en `alien-folk.js`) sirve para todas las razas: `brain.sawRaces` dice cuáles ya vio cada uno y la tabla `MET` tiene los textos.
+- **Trampa:** los trabajos van todos juntos en `JOBS`: si repetís un nombre (`Settle` ya era de los que se van a fundar un pueblo), el nuevo pisa al viejo sin avisar.
 ### La gente de la isla de hielo (`world/ice-folk.js`, `ai/jobs/ice-jobs.js`, v496)
 
 - `iceTown(grid, v)` dice si el pueblo está en la isla; `iceTownSystem` lo marca con `v.ice`, y con eso no hay campos, corrales, calles, fogón ni metas de pueblo. Lo que sabe cada uno está en `Brain.ice` (`iglu`, `foca`, `lampara`) y quién lo inventó en `v.lore`: se le ocurre a uno (`ideas`) y los demás lo aprenden mirando.
@@ -734,7 +741,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `src/world/mothership.js`: `grid.nave` (no se guarda) y `grid.naveLog` (se guarda: pilotos y a quiénes conocen). `shipTick` corre justo antes de `airTick`. El que sube está `aloft` con `by: 'nave'`; adentro lleva `in: true`, que en los grandes pone `inDen` y en las criaturas `away`, y su lugar en el mapa sigue siendo aquel de donde se lo llevaron: por eso guardar en el medio no pierde a nadie.
 - `src/world/mothership-mind.js`: quién la ve, corre o mira (`know`), y lo que recuerda el que volvió (`brain.ufo`, `c.ufo`). Los grandes escapan con `FleeFire`; las criaturas, con `shipRun`. La tarea del recién devuelto es `ShipDazed` (`Dazed` ya es del que revive).
 - `src/render/mothership.js`: el dibujo y `shipLights`, las luces de noche.
-- **Se rompe y se cae (v616).** `src/world/ship-harm.js`: la vida de cada nave es `C.m.hp`, en la memoria del piloto, así que se guarda en `grid.naveLog`. Todo golpe pasa por `harm`; la que se cae queda en estado `fall`, y el choque lo resuelve `bombs.js` con las clases `madre` y `plato` de `BOMBS`. Los restos son `grid.wrecks` (se guardan) y tapan el paso en `solid.js`. La que recién llega (`z` mayor que 16) todavía no recibe golpes.
+- **Se rompe y se cae (v618).** `src/world/ship-harm.js`: la vida de cada nave es `C.m.hp`, en la memoria del piloto, así que se guarda en `grid.naveLog`. Todo golpe pasa por `harm`; la que se cae queda en estado `fall`, y el choque lo resuelve `bombs.js` con las clases `madre` y `plato` de `BOMBS`. Los restos son `grid.wrecks` (se guardan) y tapan el paso en `solid.js`. La que recién llega (`z` mayor que 16) todavía no recibe golpes.
 - `src/world/ship-crew.js`: los aliens que saltan. `bail` elige dónde baja cada uno, lejos de los choques; `crewDown` (main.js) los crea con `summonVillager(x, y, 'alien', true)` y `jump` los pone en el aire. El primero lleva el carácter del piloto, y en la próxima visita ese piloto es otro.
 - La tarea del aldeano que le tira es `ShootShip` (`fightScore` decide quién se anima).
 

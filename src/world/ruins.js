@@ -28,7 +28,7 @@ const tileOf = (w, grid, e) => { const p = w.get(e, 'Position'); return Math.flo
 export function leaveRuin(w, grid, e, how, tick, town = null) {
   const st = w.get(e, 'Structure'), p = w.get(e, 'Position'), again = st.kind === 'ruin', i = tileOf(w, grid, e), was = again ? st.was : st.hall ? 'hall' : st.kind;
   if (THINGS.has(st.kind)) return null;
-  if (st.alien || st.igloo || st.kind === 'igloo') { grid.blocked[i] = 0; grid.buildVersion++; return null; }   // la nieve se desarma y no deja nada
+  if (st.alien || st.folk || st.igloo || st.kind === 'igloo') { grid.blocked[i] = 0; grid.buildVersion++; return null; }   // la nieve se desarma y no deja nada
   for (const o of [...w.query('Structure', 'Position')]) if (o !== e && w.get(o, 'Structure').kind === 'ruin' && tileOf(w, grid, o) === i) w.destroy(o);
   const wear = Math.min(0.95, Math.max(START[how], again ? st.wear + 0.3 : (st.char ?? 0) * 0.3)), r = w.create();
   w.add(r, 'Position', { x: p.x, y: p.y, face: 1 });
