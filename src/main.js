@@ -3403,6 +3403,7 @@ window.addEventListener('keydown', e => {
   else if (e.key === 'p' || e.key === 'P') togglePlans();
   else if ((e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey) toggleSigns();
   else if ((e.key === 'n' || e.key === 'N') && !e.ctrlKey && !e.metaKey) toggleNames();
+  else if ((e.key === 'x' || e.key === 'X') && !e.ctrlKey && !e.metaKey) toggleThrough();
   else if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey) toggleRealms();
   else if ((e.key === 'b' || e.key === 'B') && !e.ctrlKey && !e.metaKey) toggleKin();
   else if ((e.key === 'j' || e.key === 'J') && !e.ctrlKey && !e.metaKey) toggleAnnals();
@@ -3470,6 +3471,7 @@ const tools = buildPanel($('toolbar'), {
     { id: 'heat', label: 'Calor', icon: 'heat', tip: 'Pinta el mapa por temperatura, de azul (helado) a rojo (mucho calor). Es la misma que sienten los animales, y cambia con la hora, la lluvia y la sombra (T)', on: () => showHeat, onClick: () => toggleHeat() },
     { id: 'signs', label: 'Carteles', icon: 'signs', tip: 'Muestra o esconde todo lo que se dibuja alrededor del animal elegido: los carteles de lo que recuerda, y hasta dónde ve, oye y huele. Su ficha sigue igual (C)', on: () => settings.signs, onClick: () => toggleSigns() },
     { id: 'names', label: 'Nombres', icon: 'names', tip: 'Muestra o esconde los nombres que pusiste, arriba de cada uno: los de una pelea y los de los aldeanos a los que les cambiaste el nombre con el lápiz de su ficha (N)', on: () => settings.names, onClick: () => toggleNames() },
+    { id: 'through', label: 'Transparencia', icon: 'through', tip: 'Prendida, los árboles, las matas, los cactus, las rocas y los minerales se ponen medio transparentes cuando alguien pasa por detrás. Apagada, quedan siempre enteros y lo tapan (X)', on: () => settings.seeThrough, onClick: () => toggleThrough() },
     { id: 'shaders', label: 'Shaders', icon: 'shine', tip: 'Prende o apaga los shaders: sol y sombras, agua que brilla, bruma y noche con luces (L)', on: () => shadersOn, onClick: () => toggleShaders() },
     { id: 'min', label: 'Sin menús', icon: 'minimal', tip: 'Esconde toda la interfaz (H)', onClick: () => toggleMinimal() },
     { id: 'home', label: 'Pueblos', cat: 'civ', icon: 'home', tip: 'Todos los pueblos: su gente, su comida y lo que les falta. Tocá uno para ir a verlo. Con la tecla V la cámara va pasando de uno a otro', on: () => thing?.k === 'towns' || thing?.k === 'town', onClick: () => toggleTowns() },
@@ -3790,6 +3792,12 @@ function toggleNames() {
   setSetting('names', !settings.names);
   document.querySelector('[data-v="names"]')?.setAttribute('aria-pressed', settings.names);
   toast(settings.names ? 'Nombres a la vista' : 'Nombres escondidos');
+}
+// Lo que tapa a alguien se aclara para que se lo vea, o queda entero (render/entity-render.js, fadeTo).
+function toggleThrough() {
+  setSetting('seeThrough', !settings.seeThrough);
+  document.querySelector('[data-v="through"]')?.setAttribute('aria-pressed', settings.seeThrough);
+  toast(settings.seeThrough ? 'Transparencia prendida: se ve a quien pasa por detrás' : 'Transparencia apagada: los árboles y las rocas quedan enteros');
 }
 // Shaders: se prenden y apagan desde Ver (tecla L) y se recuerda la elección.
 let shaders = null, shadersOn = false, speedWatch = null;

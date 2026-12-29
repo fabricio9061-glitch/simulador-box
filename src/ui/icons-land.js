@@ -287,6 +287,13 @@ const ART = {
       return lit ? [GOLD, 5 - (y - 20) * 0.1] : [WATER, 4.4 - (y - 20) * 0.22 + (w > 0.68 ? 1.2 : 0)];
     });
   },
+  through(p) {                                                              // un árbol medio transparente, con un zorro que se ve por detrás, y otro entero
+    clod(p);
+    const F = hx('6e2c1c a8481f d9702c f09a4c fbe6c8'), S = ['...........0..0.', '..........020020', '..........222222', '44.......2220202', '.4322222222222.0', '..32222222224...', '...222222222....', '...22.2..22.2...', '...1..1..1..1...', '...0..0..0..0...'];
+    S.forEach((r, j) => [...r].forEach((c, i) => c !== '.' && p.dot(3 + i, 19 + j, F, +c)));
+    p.x.globalAlpha = 0.5; p.put(tree('oak', 'green0', 0), 0, 1); p.x.globalAlpha = 1;
+    p.put(tree('oak', 'green1', 2), 20, 3);
+  },
   minimal(p) {                                                              // el mundo solo, sin nada adelante
     p.put(pic('fit').c, 0, 0); p.x.globalCompositeOperation = 'destination-in'; p.x.fillRect(8, 8, 24, 24); p.x.globalCompositeOperation = 'source-over';
     for (const [x, y, a, b] of [[2, 2, 1, 1], [37, 2, -1, 1], [2, 37, 1, -1], [37, 37, -1, -1]]) for (let i = 0; i < 10; i++) for (let k = 0; k < 3; k++) { p.dot(x + a * i, y + b * k, PAPER, k === 2 ? 1 : 3); p.dot(x + a * k, y + b * i, PAPER, k === 2 ? 1 : 3); }
