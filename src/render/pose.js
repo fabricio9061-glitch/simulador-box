@@ -6,7 +6,7 @@
 // · Se reparten: por cuadro cambian los que tocan en promedio y un poco más, así nunca caen todos juntos. El que espera de más pasa igual.
 // · Hay un tope de tiempo (ROOM). Se mide lo que cuesta cada pose en este aparato y, si todas juntas no entran, cambian todas un poco menos
 //   seguido (ease). Sin el tope era un círculo: un aparato lento hace menos cuadros, en cada uno caen más poses, y tarda todavía más.
-import { effort } from '../core/budget.js?v=593';
+import { effort } from '../core/budget.js?v=592';
 
 const ROOM = 3.2, LEAST = 0.45;                                            // ms de poses por cuadro (la mitad si el aparato no llega a 60); y hasta dónde se las puede espaciar
 let asked = 0, room = 1e9, last = 0, dt = 0, ease = 1, since = 0, cost = 0.2, spent = 0;
