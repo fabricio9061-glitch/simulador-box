@@ -489,6 +489,12 @@ El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redo
 
 Cuatro patas con riostras, piso con baranda y techo de paja, en el lienzo de 64x64 de las casas. `LOOKOUT_AT` dice dónde va la gente: `x` el centro de la escalera, `foot` el piso, `rail` la baranda (todo lo que queda debajo no se dibuja, así asoma de la cintura para arriba) y `base` el pie. El paño colgado lleva el color del pueblo. De noche solo hay luz si hay alguien arriba.
 
+### Puesto de mercado (vNUM, `DRAW.market` en `src/render/houses.js`)
+
+![El puesto, con quien atiende y la que vino a comerciar](img/puesto.png)
+
+Mostrador de tablas con un paño, cuatro postes y un toldo a rayas del color del pueblo, en el lienzo de 64x64 de las casas. `STALL_AT` dice dónde va el que atiende: `x` el centro, `foot` los pies y `rail` el borde de atrás del mostrador (lo de abajo no se dibuja: se lo ve de la cintura para arriba). Encima van hasta cuatro montones (`stallWares`, `src/render/yard.js`), con los mismos dibujos que la manta del comerciante: son lo que hay de verdad en el puesto y, durante un trato, uno de lo que trajo el otro.
+
 ### Corrales (v382, `bend` en `src/render/walls.js`)
 
 ![Un corral, antes y desde la v382](img/corrales.jpg)

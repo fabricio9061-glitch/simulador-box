@@ -51,6 +51,9 @@ export function tradeScores(ctx, e, S) {
 }
 const hostGood = (ctx, H) => { const T = ctx.w.get(H.e, 'Brain')?.trade; return !!T && T.phase === 'deal' && ctx.tick < H.until && !ctx.w.has(H.e, 'Carcass'); };
 
+// El puesto adonde va. Si el que atendía se tuvo que ir a mitad del trato, o esperó mucho, va derecho al almacén, donde está todo a mano (T.direct).
+const boothFor = (w, u, T) => (u && !T.direct ? stallOf(w, u) : null);
+
 // ---- con quién habla ----
 // El que esté despierto y más a mano. Al que manda le toca más seguido, y al que le gusta regatear también.
 function findHost(ctx, e, u, skip = {}) {
@@ -77,7 +80,7 @@ export const TRADE_JOBS = {
     // Sale hacia donde le toca según el paso en que está. false si no hay cómo llegar.
     go(ctx, e, job) {
       const { w, grid, tick } = ctx, br = w.get(e, 'Brain'), T = br.trade; if (!T) return false;
-      const v = townOf(ctx, T.from) ?? ctx.village, u = townOf(ctx, T.to), bt = T.sea && w.has(T.sea.ship, 'Boat') ? w.get(T.sea.ship, 'Boat') : null, name = u ? factionOf(u).name : 'el otro pueblo', stall = u ? stallOf(w, u) : null, to = u && storeOf(w, u) && w.has(u.storage, 'Position') ? tileOf(w.get(u.storage, 'Position')) : null;
+      const v = townOf(ctx, T.from) ?? ctx.village, u = townOf(ctx, T.to), bt = T.sea && w.has(T.sea.ship, 'Boat') ? w.get(T.sea.ship, 'Boat') : null, name = u ? factionOf(u).name : 'el otro pueblo', stall = boothFor(w, u, T), to = u && storeOf(w, u) && w.has(u.storage, 'Position') ? tileOf(w.get(u.storage, 'Position')) : null;
       if (!v || v.storage == null || !w.has(v.storage, 'Position')) { this.drop(ctx, e); return false; }
       const home = tileOf(w.get(v.storage, 'Position')), swim = aboard(w, e);
       if (T.sea && !bt) this.wreck(ctx, e, v);
@@ -192,15 +195,15 @@ export const TRADE_JOBS = {
         if (!arrived(ctx, e)) return 'RUNNING';
         const away = () => { job.host = null; return this.next(ctx, e, job, T.sea ? 'return' : 'back'); };
         if (!u || atWarWith(root, v, u) || (T.wait = (T.wait ?? 0) + 1) > 2600) { if (u) log(v, tick, `${nameOf(w, e)} volvió de ${factionOf(u).name} con lo que había llevado: nadie salió a comerciar`); return away(); }
-        if (job.stall !== stallOf(w, u)) { job.ok = this.go(ctx, e, job); return job.ok ? 'RUNNING' : this.stuck(ctx, e); }   // lo levantaron o se vino abajo mientras esperaba
+        if (T.wait === 1200) T.direct = true; if (job.stall !== boothFor(w, u, T)) { job.ok = this.go(ctx, e, job); return job.ok ? 'RUNNING' : this.stuck(ctx, e); }   // lo levantaron o se vino abajo mientras esperaba
         const S = job.stall; job.spread = true; if (S != null) p.dir = 'up';   // tiende la manta con lo que trajo (render/yard.js), o lo apoya en el mostrador
         let h = job.host; const near = h != null && w.has(h, 'Brain') && gap(p, w.get(h, 'Position')) < 2.4, called = h != null && w.get(h, 'Brain')?.host?.e === e;
         if (called && w.get(h, 'Brain').job?.type !== 'Haggle' && tick - (job.askedAt ?? tick) > 50) { (job.busy ??= {})[h] = tick + 400; w.get(h, 'Brain').host = null; job.host = null; h = null; }   // lo llamó y sigue en lo suyo: le pide a otro
         const K = T.pact; if (h == null && K) {                          // ya había acordado y se fue un rato (el frío, la sed): si el otro sigue en eso, retoma
-          const b = w.has(K.h, 'Brain') && w.get(K.h, 'Brain'); if (b && K.S === S && b.host?.e === e && b.job?.type === 'Haggle') { job.host = K.h; job.pact = K.d; job.askedAt = tick; return 'RUNNING'; } T.pact = null;
+          const b = w.has(K.h, 'Brain') && w.get(K.h, 'Brain'); if (b && K.S === S && b.host?.e === e && b.job?.type === 'Haggle') { job.host = K.h; job.pact = K.d; job.askedAt = tick; return 'RUNNING'; } T.pact = null; T.direct = true; return 'RUNNING';
         }
         if (h == null || !w.has(h, 'Brain') || !called) {
-          job.host = null; job.pact = T.pact = null; job.talk = null; if (tick % 40) return 'RUNNING';
+          if (job.pact) { T.pact = job.pact = null; T.direct = true; return 'RUNNING'; } job.host = null; job.talk = null; if (tick % 40) return 'RUNNING';
           h = findHost(ctx, e, u, job.busy); if (h == null) { job.label = ctx.clock.isNight ? `Esperando que se despierte alguien en ${factionOf(u).name}` : `Esperando que alguien de ${factionOf(u).name} pueda atender`; return 'RUNNING'; }
           job.host = h; job.askedAt = tick; w.get(h, 'Brain').host = { e, until: tick + 900 }; w.get(h, 'Brain').nextThink = tick; return 'RUNNING';
         }
