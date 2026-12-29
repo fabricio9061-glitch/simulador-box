@@ -124,7 +124,8 @@ function options(ctx, e) {
   if (sp.diet === 'village') {
     if (w.get(e, 'Mood')?.break && fleeFire(ctx, e, 'adult', w.get(e, 'Health'))) return { FleeFire: 10, Breakdown: 0.5 };   // ni en crisis se queda sentado entre las llamas
     if (w.get(e, 'Mood')?.break) return n.hunger < 0.12 ? { ...(famished(ctx, e, n) ? foodHunt(villagerOptions(ctx, e, sp, n, restTime), n) : { EatStored: 1 }), Breakdown: 0.5 } : (n.thirst ?? 1) < 0.1 ? { DrinkWater: 1, Breakdown: 0.5 } : n.energy < 0.12 || (w.get(e, 'Brain').job?.type === 'Rest' && w.get(e, 'Brain').asleep && sleepy(n, restTime)) ? { Rest: 1, Breakdown: 0.5 } : { Breakdown: 10 };   // ni en crisis se deja morir de cansancio   // en crisis no hace caso a nada
-    const o = { ...common(ctx, e, sp), ...villagerOptions(ctx, e, sp, n, restTime) }, urgent = famished(ctx, e, n) ? foodHunt(o, n) : null;
+    const o = common(ctx, e, sp); Object.assign(o, villagerOptions(ctx, e, sp, n, restTime));
+    const urgent = famished(ctx, e, n) ? foodHunt(o, n) : null;
     const sol = w.get(e, 'Soldier');
     if (sol) {                                                   // soldado: primero la defensa, después entrenar y patrullar
       const job = w.get(e, 'Brain').job?.type, hp = w.get(e, 'Health');
@@ -182,27 +183,26 @@ function options(ctx, e) {
   const kill = KEEP[w.get(e, 'Species').id] && !milk ? nearKill(w, e, ctx.tick) : null;   // se acuerda de su presa (ai/larder.js)
   const foodVisible = sp.diet === 'grass' || (sp.diet === 'dig' && !milk) || sp.diet !== 'dig' && (!milk && (!!kill || carcassNear(w, e, smell) || preyNear(w, e, smell, ctx.tick) || (sp.eatsEggs && eggNear(w, e, smell))));
   const napAt = (sp.napAt ?? 0.3) + (0.5 - mindOf(w, e).active) * 0.1;   // el perezoso se echa a dormir antes
-  const o = {
-    ...common(ctx, e, sp),
-    ...animalLife(ctx, e, sp, n, restTime, milk),
-    // empieza a comer con hambre; una vez comiendo, sigue hasta llenarse
-    [eatJob]: !foodVisible ? 0 : n.hunger < (eating ? 0.97 : sp.diet !== 'meat' ? 0.85 : kill ? 0.8 : 0.6) ? need(n.hunger) * 1.6 + 0.2 + (kill ? 0.2 : 0) : 0,   // (su presa guardada: vuelve a comer antes de que le apriete el hambre)
-    // Energía dinámica: duermen cuando se cansan, a cualquier hora. Siesta en grupo si un vecino de la manada ya duerme.
-    // Rendido (energía casi 0): se desploma a dormir aunque lo persigan.
-    Sleep: n.energy < 0.04 ? 3 : n.energy < 0.1 ? 1.7 : n.energy < napAt ? 1 + (napAt - n.energy)
+  // Se anota todo en la misma lista que devuelve common: copiarla entera a una nueva, cada vez que alguien piensa, era de lo más caro de pensar.
+  const o = common(ctx, e, sp), own = animalLife(ctx, e, sp, n, restTime, milk);
+  for (const k in own) o[k] = own[k];
+  // empieza a comer con hambre; una vez comiendo, sigue hasta llenarse
+  o[eatJob] = !foodVisible ? 0 : n.hunger < (eating ? 0.97 : sp.diet !== 'meat' ? 0.85 : kill ? 0.8 : 0.6) ? need(n.hunger) * 1.6 + 0.2 + (kill ? 0.2 : 0) : 0;   // (su presa guardada: vuelve a comer antes de que le apriete el hambre)
+  // Energía dinámica: duermen cuando se cansan, a cualquier hora. Siesta en grupo si un vecino de la manada ya duerme.
+  // Rendido (energía casi 0): se desploma a dormir aunque lo persigan.
+  o.Sleep = n.energy < 0.04 ? 3 : n.energy < 0.1 ? 1.7 : n.energy < napAt ? 1 + (napAt - n.energy)
       : w.get(e, 'Brain').job?.type === 'Sleep' ? (n.energy < (goingHome(w.get(e, 'Brain')) ? 0.6 : 0.98) ? 0.9 : 0)   // el que está volviendo a su bioma duerme lo justo y sigue
-      : sp.herd && n.energy < 0.6 && herdAsleep(w, e) ? 0.8 : 0,
-    // Huele una presa (o carroña) que no ve: sigue el rastro con la nariz al suelo (ai/smell.js)
-    Track: sp.diet !== 'meat' || milk || foodVisible || !scentTrail(w.get(e, 'Brain'), ctx.tick) ? 0
-      : n.hunger < (w.get(e, 'Brain').job?.type === 'Track' ? 0.85 : 0.6) ? need(n.hunger) * 1.55 + 0.22 : 0,   // rastrea cuando el hambre ya aprieta
-    // Miel (osos): con hambre va al panal que conoce más cerca y se la come aunque lo piquen.
-    RaidHive: sp.honey && lifeStage(w, e) !== 'young' && n.hunger < (w.get(e, 'Brain').job?.type === 'RaidHive' ? 0.95 : 0.75) && (w.get(e, 'Brain').job?.type === 'RaidHive' || hiveNear(ctx.grid, w.get(e, 'Position').x, w.get(e, 'Position').y, 30, 3)) ? need(n.hunger) * 1.6 + 0.35 : 0,
-    EatBerries: milk ? 0 : fruitScore(ctx, e, sp, n, smell),       // bayas de las matas y fruta de los árboles (ai/forage.js)
-    // Omnívoros (cerdo, jabalí): con hambre, si ven huevos, un nido de pato o un animal muerto, van; un bicho del suelo, casi nunca.
-    Root: !(sp.omni || sp.eatsEggs) || milk || w.has(e, 'Livestock') && w.get(e, 'Livestock').penned ? 0 : n.hunger < (w.get(e, 'Brain').job?.type === 'Root' ? 0.95 : 0.7) && rootNear(ctx, e) ? need(n.hunger) * 1.6 + 0.32 : 0,
-    // Sed: con sed busca la orilla con agua más cercana (el mar es salado: no sirve). Bebiendo, sigue hasta saciarse.
-    Drink: !sp.thirstDays || w.get(e, 'Livestock')?.penned ? 0 : drinkScore(ctx, e, w.get(e, 'Needs').thirst ?? 1),
-  };
+      : sp.herd && n.energy < 0.6 && herdAsleep(w, e) ? 0.8 : 0;
+  // Huele una presa (o carroña) que no ve: sigue el rastro con la nariz al suelo (ai/smell.js)
+  o.Track = sp.diet !== 'meat' || milk || foodVisible || !scentTrail(w.get(e, 'Brain'), ctx.tick) ? 0
+      : n.hunger < (w.get(e, 'Brain').job?.type === 'Track' ? 0.85 : 0.6) ? need(n.hunger) * 1.55 + 0.22 : 0;   // rastrea cuando el hambre ya aprieta
+  // Miel (osos): con hambre va al panal que conoce más cerca y se la come aunque lo piquen.
+  o.RaidHive = sp.honey && lifeStage(w, e) !== 'young' && n.hunger < (w.get(e, 'Brain').job?.type === 'RaidHive' ? 0.95 : 0.75) && (w.get(e, 'Brain').job?.type === 'RaidHive' || hiveNear(ctx.grid, w.get(e, 'Position').x, w.get(e, 'Position').y, 30, 3)) ? need(n.hunger) * 1.6 + 0.35 : 0;
+  o.EatBerries = milk ? 0 : fruitScore(ctx, e, sp, n, smell);       // bayas de las matas y fruta de los árboles (ai/forage.js)
+  // Omnívoros (cerdo, jabalí): con hambre, si ven huevos, un nido de pato o un animal muerto, van; un bicho del suelo, casi nunca.
+  o.Root = !(sp.omni || sp.eatsEggs) || milk || w.has(e, 'Livestock') && w.get(e, 'Livestock').penned ? 0 : n.hunger < (w.get(e, 'Brain').job?.type === 'Root' ? 0.95 : 0.7) && rootNear(ctx, e) ? need(n.hunger) * 1.6 + 0.32 : 0;
+  // Sed: con sed busca la orilla con agua más cercana (el mar es salado: no sirve). Bebiendo, sigue hasta saciarse.
+  o.Drink = !sp.thirstDays || w.get(e, 'Livestock')?.penned ? 0 : drinkScore(ctx, e, w.get(e, 'Needs').thirst ?? 1);
   // El que cayó rendido junta fuerza antes de levantarse. Si no, el hambre o la sed lo paraban al minuto, volvía a caer a los pocos pasos y se
   // moría yendo y viniendo sin llegar a comer ni a tomar. Si lo corren, se levanta igual.
   if (n.energy < 0.35 && w.get(e, 'Brain').job?.type === 'Sleep' && !(o.Flee > 0)) o.Sleep = Math.max(o.Sleep, 2.3);
@@ -691,7 +691,7 @@ export function think(ctx, e) {
   if (birth) { brain.why = [[birth, 3]]; return birth; }
   if (madOf(brain, ctx.tick) && !(scores.FleeFire > 0)) { brain.why = [['Frenzy', 3]]; return 'Frenzy'; }   // fuera de sí (world/frenzy.js): solo las llamas lo frenan
   if (calmOf(brain, ctx.tick)) peaceful(ctx, e, scores);
-  for (const [job, until] of Object.entries(brain.cooldown ?? {})) if (ctx.tick < until) scores[job] = 0;
+  for (const job in brain.cooldown) if (ctx.tick < brain.cooldown[job]) scores[job] = 0;
   if (!ctx.w.has(e, 'Person')) {                                  // cada animal con sus ganas del momento (ver ai/mind.js)
     const n = ctx.w.get(e, 'Needs');
     if (scores.Sleep > 0 && n?.hunger < 0.12 && n.energy > 0.5) { scores.Sleep = 0; if (scores.Wander > 0) scores.Wander = Math.max(scores.Wander, 0.5); }   // descansado y muerto de hambre no se vuelve a echar: sale a buscar (un lobo durmió así su último día entero)
@@ -709,7 +709,7 @@ export function think(ctx, e) {
   if (current === 'Build' && brain.job.phase === 'go' && scores.Build > 0) for (const j of WORK) if (j !== 'Build' && scores[j] >= scores.Build) scores[j] = scores.Build - 0.01;   // con el material en la mano termina la obra antes de ponerse con otro trabajo
   if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break) bedtime(ctx, e, scores);   // el cansado se va a dormir, y el dormido termina de dormir (ai/bedtime.js)
   let best = 'Wander', top = 0, second = -1;                       // sin ganas de nada, camina. Con -1 ganaba la primera tarea de la lista aunque valiera 0, y repetía esa sin moverse
-  for (const [job, s] of Object.entries(scores)) if (s > top) { second = top; top = s; best = job; } else if (s > second) second = s;
+  for (const job in scores) { const s = scores[job]; if (s > top) { second = top; top = s; best = job; } else if (s > second) second = s; }
   brain.why = topThree(scores);                                    // para la ficha: lo que más quiere ahora
   // Un animal que está por cambiar de idea y las dos ganas pesan casi lo mismo: duda. Se frena y mira para los dos lados
   // un momento (el nervioso más; el valiente casi nada) antes de cambiar. Se ve en el cuerpo (render/rig.js, 'hes').
