@@ -12,22 +12,22 @@ import { countOf, put, take } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { GOOD_FOODS } from '../../data/harvest.js';
 import { ate } from '../../world/stress.js';
-import { temperOf } from '../../world/society.js?v=645';
+import { temperOf } from '../../world/society.js?v=646';
 import { practice, skill } from '../../world/skills.js';
 import { bond } from '../../world/social.js';
 import { nameOf } from '../../world/family.js';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
 import { seaRoute } from '../../world/fishing.js';
-import { settle } from '../../world/umiak.js?v=645';
-import { riding, fallIn } from '../../world/shark-boat.js?v=645';
+import { settle } from '../../world/umiak.js?v=646';
+import { riding, fallIn } from '../../world/shark-boat.js?v=646';
 import { seaAt } from '../../world/cold-shore.js';
 import { ITEM_NAMES } from '../../world/build.js';
 import { bundle, count } from '../../world/market.js';
-import { frontOf, inBooth, keeperOf, onCounter, slipIn, stallOf, toBooth } from '../../world/stall.js?v=645';
-import { agree, atWarWith, closeDeal, HOLD, loadFor, log, poor, storeOf } from '../../world/trade.js?v=645';
+import { frontOf, inBooth, keeperOf, onCounter, slipIn, stallOf, toBooth } from '../../world/stall.js?v=646';
+import { agree, atWarWith, closeDeal, HOLD, loadFor, log, poor, storeOf } from '../../world/trade.js?v=646';
 
-const MEALS = { fish: 0.35, meat: 0.45, bread: 0.4, wheat: 0.12, berries: 0.1, egg: 0.2, milk: 0.2, honey: 0.25, fat: 0.25, ...GOOD_FOODS };
-const KEEPS = ['dfish', 'dmeat', 'walnut', 'baobab', 'date', 'bread', 'coconut', 'apple', 'orange', 'fat', 'honey', 'meat', 'fish', 'berries', 'wheat'];   // para el camino, primero lo que más aguanta
+export const MEALS = { fish: 0.35, meat: 0.45, bread: 0.4, wheat: 0.12, berries: 0.1, egg: 0.2, milk: 0.2, honey: 0.25, fat: 0.25, ...GOOD_FOODS };
+export const KEEPS = ['dfish', 'dmeat', 'walnut', 'glow', 'shroom', 'baobab', 'date', 'bread', 'coconut', 'apple', 'orange', 'fat', 'honey', 'meat', 'fish', 'berries', 'wheat'];   // para el camino, primero lo que más aguanta
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), arrived = (ctx, e) => !ctx.w.get(e, 'Mover').path.length;
 const goTo = (ctx, e, [tx, ty], opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, { adjacent: true, maxNodes: 20000, ...opts }); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const townOf = (ctx, k) => allVillages(ctx.root).find(v => (v.id ?? 0) === k) ?? null;
@@ -35,7 +35,7 @@ export const aboard = (w, e) => { const T = w.get(e, 'Brain')?.trade; return !!T
 
 // ---- las ganas ----
 // Lo que puede sacarlo del viaje: lo que le pasa al cuerpo, un peligro o alguien que está en apuros ahí mismo. Y si se quedó sin comida, buscarla por el camino.
-const ROAD = new Set(['Caravan', 'Rest', 'Flee', 'FleeFire', 'Hide', 'Retreat', 'Defend', 'Succor', 'Stand', 'Rescue', 'DrinkWater', 'WarmUp', 'SickBed', 'Breakdown', 'SeeDead', 'TakeCover', 'ArmUp', 'Nurse', 'Wander', 'Labor', 'AfterBirth']), HUNGRY = new Set(['Forage', 'PickFruit']);
+export const ROAD = new Set(['Caravan', 'Envoy', 'Rest', 'Flee', 'FleeFire', 'Hide', 'Retreat', 'Defend', 'Succor', 'Stand', 'Rescue', 'DrinkWater', 'WarmUp', 'SickBed', 'Breakdown', 'SeeDead', 'TakeCover', 'ArmUp', 'Nurse', 'Wander', 'Labor', 'AfterBirth']), HUNGRY = new Set(['Forage', 'PickFruit']);
 export function tradeScores(ctx, e, S) {
   const { w } = ctx, b = w.get(e, 'Brain'), T = b.trade, n = w.get(e, 'Needs'), cur = b.job?.type;
   const cd = b.cooldown ?? {}, may = k => cur === k || ctx.tick >= (cd[k] ?? 0);   // si recién falló (no había camino), un rato después prueba de nuevo
@@ -60,8 +60,8 @@ function findHost(ctx, e, u, skip = {}) {
   const { w } = ctx, p = w.get(e, 'Position'); let best = null, bs = 24;
   for (const o of w.query('Person', 'Health', 'Home')) {
     if ((w.get(o, 'Home').village ?? 0) !== (u.id ?? 0) || lifeStage(w, o) === 'young' || w.has(o, 'Carcass') || w.has(o, 'Sick') || w.get(o, 'Mood')?.break || ctx.tick < (skip[o] ?? 0)) continue;
-    const b = w.get(o, 'Brain'); if (b.asleep || b.inside || b.inDen || b.host || b.trade || b.canoe != null || /^(Rest|Flee|FleeFire|Hide|Defend|Succor|Repel|Rescue|Extinguish|Evacuate|FishBoat|Umiak|Raid|Stand)$/.test(b.job?.type ?? '')) continue;
-    const s = gap(p, w.get(o, 'Position')) - (w.has(o, 'Leader') ? 6 : 0) - skill(w, o, 'trade') * 8 - mindOf(w, o).social * 3 - (b.job?.type === 'Tend' ? 12 : 0);   // el que está atendiendo el puesto, primero
+    const b = w.get(o, 'Brain'); if (b.asleep || b.inside || b.inDen || b.host || b.guest || b.envoy || b.trade || b.canoe != null || /^(Rest|Flee|FleeFire|Hide|Defend|Succor|Repel|Rescue|Extinguish|Evacuate|FishBoat|Umiak|Raid|Stand)$/.test(b.job?.type ?? '')) continue;
+    const s = gap(p, w.get(o, 'Position')) - (w.has(o, 'Leader') || u.head === o ? 6 : 0) - skill(w, o, 'trade') * 8 - mindOf(w, o).social * 3 - (b.job?.type === 'Tend' ? 12 : 0);   // el que está atendiendo el puesto, primero
     if (s < bs) { bs = s; best = o; }
   }
   return best;
