@@ -1,5 +1,7 @@
 // Dibujo de panales e insectos (las flores, en flowers.js; los hormigueros son parte del suelo, en diggings.js), a la misma escala de píxel que el resto del arte (16 píxeles por casilla).
 // Los insectos se ven solo de cerca.
+import { zombieLook } from '../world/mad.js';
+import { marked } from './marks.js?v=589';
 import { drawBugBirth } from './tiny-art.js?v=589';
 import { tinyStage } from '../world/tiny-birth.js';
 import { isTall } from '../world/flower-room.js';
@@ -64,16 +66,24 @@ export function bugNow(b, now) {
   const k = 1 - Math.exp(-Math.min(200, Math.max(0, now - Math.max(lastMs.ground, lastMs.air))) / 70);
   return [b.rx + (b.x - b.rx) * k, b.ry + (b.y - b.ry) * k - (b.rz + (b.z - b.rz) * k)];
 }
+const molds = new Map();
+function moldy(col, k) {                                                  // el mismo color, podrido
+  if (col[0] !== '#' || col.length !== 7) return col;
+  const key = col + (k > 0.5 ? 1 : 0); let c = molds.get(key); if (c) return c;
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(col.slice(i, i + 2), 16)), m = r * 0.3 + g * 0.5 + b * 0.2, f = k > 0.5 ? 0.85 : 0.4, mix = (a, z) => Math.round(Math.min(255, a + (z - a) * f)).toString(16).padStart(2, '0');
+  c = `#${mix(r, m * 0.75 + 30)}${mix(g, m * 0.9 + 48)}${mix(b, m * 0.45 + 14)}`; molds.set(key, c); return c;
+}
 export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pick = null) {
   const bugs = grid.bugs;
   if ((!bugs?.length && !grid.drift?.length) || cam.z < HD_Z * 0.8) { lastMs[layer] = timeMs; return; }
   const dt = Math.min(200, timeMs - lastMs[layer]); lastMs[layer] = timeMs;
   const k = 1 - Math.exp(-dt / 70), t = TILE * cam.z, S = t / 32, u = Math.max(1, Math.round(S));   // el mismo tamaño de píxel que los demás animales
+  let rot = 0, rotWho = null;                                            // el que está infectado o es zombie (world/zombie.js)
   let over = null, ox = 0, oy = 0;                                       // over: todo de un color (el borde amarillo), corrido ox, oy
-  const R = (a, b, w, h, col) => { ctx.fillStyle = over ?? col; ctx.fillRect(Math.round(a + ox), Math.round(b + oy), Math.ceil(w), Math.ceil(h)); };
+  const R = (a, b, w, h, col) => { ctx.fillStyle = over ?? (rot ? moldy(col, rot) : col); ctx.fillRect(Math.round(a + ox), Math.round(b + oy), Math.ceil(w), Math.ceil(h)); };
   // un insecto en su lienzo (bug-frames.js): apoyado en (x, y), dado vuelta si mira a la izquierda, inclinado al saltar; elegido, con el borde amarillo
   const show = (img0, x, y, f = 1, s = S, a = 0) => {
-    const img = over ? outlined(img0, PICK) : img0, m = over ? 1 : 0;
+    const img = over ? outlined(img0, PICK) : rot ? marked(img0, { rot }, rotWho, 0.3) : img0, m = over ? 1 : 0;
     ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (f < 0) ctx.scale(-1, 1); if (a) ctx.rotate(a);
     ctx.drawImage(img, Math.round(-(img0.width / 2 + m) * s), Math.round(-(img0.height + m) * s), Math.ceil(img.width * s), Math.ceil(img.height * s));
     ctx.restore();
@@ -88,7 +98,7 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
       if (b.rx == null || Math.abs(b.rx - b.x) > 3 || Math.abs(b.ry - b.y) > 3) { b.rx = b.x; b.ry = b.y; b.rz = b.z; }
       else { b.rx += (b.x - b.rx) * k; b.ry += (b.y - b.ry) * k; b.rz += (b.z - b.rz) * k; }
     }
-    gait(b, dt); owns('bug', b);
+    gait(b, dt); owns('bug', b); rot = b.zv || b.mad?.z ? zombieLook(b).sev : 0; rotWho = b;
     if (b.k === 'spider') { strand(b); continue; }
     if (b === pick) {                                                     // elegido: primero la silueta en amarillo, corrida un píxel a cada lado
       over = PICK;
@@ -98,7 +108,7 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     }
     one(b);
   }
-  owns(null);
+  owns(null); rot = 0;
   for (const e of grid.bugLife?.flyEggs ?? []) {                          // los huevos: en la carne o pegados en la orilla
     if (e.done || (e.home.t === 'shore') !== (layer === 'ground')) continue;
     const x = cam.x + e.x * t, y = cam.y + e.y * t; if (x < -20 || x > vw + 20 || y < -20 || y > vh + 20) continue;

@@ -90,7 +90,7 @@ export function gorillaAct(j, moving, silver, brain = null) {
     case 'ApeCalm': return moving ? null : j.show ? 'hoot' : 'strut';
     case 'ApeDuel': return moving && j.stage !== 'show' ? null : j.stage === 'go' ? 'strut' : j.stage === 'fight' ? fighting(j) : j.act;
     case 'Arena': return j.act === 'beat' ? 'beat' : moving ? null : blowAt(j, T)?.[0] ?? (T - (j.hitAt ?? -99) < 50 ? 'guard' : null);
-    case 'Charge': case 'Frenzy': case 'Protect': return moving ? null : fighting(j);
+    case 'Charge': case 'Frenzy': case 'Zombie': case 'Protect': return moving ? null : fighting(j);
     case 'Retreat': return moving ? null : 'guard';
     case 'Threaten': { if (moving) return null; const k = (j.t ?? 0) % 120; return silver !== false ? (k < 30 ? 'hoot' : k < 74 ? 'beat' : k < 104 ? 'strut' : 'pound') : k < 60 ? 'strut' : 'hoot'; }
     case 'Hold': return moving ? null : 'gsit';

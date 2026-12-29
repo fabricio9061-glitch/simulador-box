@@ -101,9 +101,9 @@ export function societySystem(w, village, tick, root = null, grid = null) {
   if (!village || tick % 300) return;
   village.approval ??= 0.6;
   const leader = village.leader;
-  const moved = leader != null && w.has(leader, 'Health') && (w.get(leader, 'Home')?.village ?? 0) !== (village.id ?? 0);   // se fue a otro pueblo (a heredar la corona)
+  const moved = leader != null && w.has(leader, 'Health') && w.has(leader, 'Person') && (w.get(leader, 'Home')?.village ?? 0) !== (village.id ?? 0);   // se fue a otro pueblo (a heredar la corona)
   if (moved) { village.leader = null; choose(w, grid, root, village, tick); }
-  else if (leader != null && !w.has(leader, 'Health')) {             // murió quien mandaba: en la capital hereda su familia si el pueblo lo acepta; en los demás nombra el rey
+  else if (leader != null && !(w.has(leader, 'Health') && w.has(leader, 'Person'))) {             // murió quien mandaba: en la capital hereda su familia si el pueblo lo acepta; en los demás nombra el rey
     const name = village.leaderName ?? nameOf(w, leader);
     const rank = rankIn(w, root, village), was = { king: '', gov: 'que gobernaba el pueblo', leader: 'el líder' }[rank], real = w.real ?? w;
     const heir = root ? (rank === 'gov' ? null : heirOf(real, root, village, leader)) : childrenOf(w, leader).filter(c => w.has(c, 'Home') && lifeStage(w, c) !== 'young')[0] ?? null;

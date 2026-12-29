@@ -829,7 +829,7 @@ function butterflyDoing(grid, b) {
   return fl ? `volando a ${fl}` : b.srch ? 'buscando flores' : 'revoloteando';
 }
 export function bugInfo(grid, best) {
-  if (madOf(best, grid.tickNow ?? 0)) return bugInfo(grid, { ...best, mad: null }).replace(/(<\/strong>)[^·]*/, '$1fuera de sí: se le tira a todo lo que ve ');
+  if (madOf(best, grid.tickNow ?? 0)) return bugInfo(grid, { ...best, mad: null }).replace(/(<\/strong>)[^·]*/, best.mad.z ? '$1es un zombie: camina lento y muerde al que alcanza ' : '$1fuera de sí: se le tira a todo lo que ve ');
   const em = best.em && tinyText(best, grid.tickNow ?? 0); if (em) return bugInfo(grid, { ...best, em: null }).replace(/(<\/strong>)[^·]*/, `$1${em} `);
   if (best.net != null && best.k !== 'spider') return bugInfo(grid, { ...best, net: null }).replace(/<\/strong>.*?( · |; |$)/, `</strong>${best.wrap ? 'envuelto en seda por una araña' : '¡pegado en una tela de araña! Patalea para soltarse'}$1`);
   if (best.k === 'termite') return termiteInfo(grid, best);

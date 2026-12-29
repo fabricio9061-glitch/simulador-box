@@ -21,6 +21,7 @@ import { nameOf } from './family.js';
 export const SEES = 24, HEARD = 34;                    // hasta dónde ve de día, y hasta dónde se lo oye
 const CLIMB = 34, BEASTS = new Set(['lion', 'wolf', 'bear']), PROWL = new Set(['jaguar', 'polar']), AGAIN = TICKS_PER_DAY / 4;   // CLIMB: lo que tarda en subir la escalera; AGAIN: por el mismo no vuelve a gritar enseguida
 const at = (w, e) => w.get(e, 'Position'), far = (p, q) => Math.hypot(p.x - q.x, p.y - q.y), townOf = (w, e) => w.get(e, 'Home')?.village ?? 0;
+const whatIs = (w, x) => ((typeof x === 'number' ? w.get(x, 'Brain') : x)?.mad?.z ? 'un zombie' : aName(idOf(w, x)));
 const tally = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };
 const log = (v, tick, text) => { (v.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text }); if (v.log.length > 30) v.log.shift(); };
 
@@ -49,8 +50,9 @@ function inSight(ctx, e, t) {
   const { w, grid, tick, village: v, clock } = ctx, p = at(w, t), R = SEES * (clock.isNight ? 0.5 : 1) * (grid.weather === 'rain' ? 0.75 : 1), out = [];
   const add = (x, q) => { const d = far(p, q); if (d < R) out.push({ x, q, d }); };
   for (const o of w.query('Species', 'Brain', 'Health', 'Position')) {
-    const person = w.has(o, 'Person'); if (!person && !BEASTS.has(idOf(w, o))) continue;
-    const ob = w.get(o, 'Brain'); if (ob.asleep || ob.inside || ob.inDen || !aliveX(w, o) || (ob.retreat && tick < ob.retreat.until)) continue;
+    const person = w.has(o, 'Person'), ob = w.get(o, 'Brain'), z = ob.mad?.z; if (!person && !z && !BEASTS.has(idOf(w, o))) continue;
+    if (ob.asleep || ob.inside || ob.inDen || !aliveX(w, o) || (ob.retreat && tick < ob.retreat.until)) continue;
+    if (z) { add(o, at(w, o)); continue; }   // un zombie, sea quien haya sido
     if (person ? !warWith(v, townOf(w, o)) || !(w.has(o, 'Soldier') || ob.job?.type === 'Raid') : lifeStage(w, o) === 'young') continue;
     add(o, at(w, o));
   }
@@ -63,7 +65,7 @@ function threatens(ctx, X, folk) {
   return folk.some(o => { const b = ctx.w.get(o, 'Brain'); return !b.inside && !b.inDen && !ctx.w.has(o, 'Soldier') && far(at(ctx.w, o), X.q) < 9; });
 }
 function cry(ctx, e, job, X, folk) {
-  const { w, grid, tick, village: v } = ctx, t = at(w, job.hut), who = typeof X.x === 'number' && w.has(X.x, 'Person') ? 'gente armada del reino enemigo' : aName(idOf(w, X.x)), st = w.get(job.hut, 'Structure');
+  const { w, grid, tick, village: v } = ctx, t = at(w, job.hut), who = typeof X.x === 'number' && w.has(X.x, 'Person') ? 'gente armada del reino enemigo' : whatIs(w, X.x), st = w.get(job.hut, 'Structure');
   job.saw[keyOf(X.x)] = tick + AGAIN; job.cry = tick + 60; v.lookCry = tick + 150; st.cries = (st.cries ?? 0) + 1;
   floatText(t.x, t.y - 2.5, '¡Alerta!', '#ff8a7a', 'human'); tally(grid, 'torreAvisa');
   if (inTown(grid, v, X.q, 4)) { markSpotted(v, X.x, tick); v.threatUntil = Math.max(v.threatUntil ?? 0, tick + 2 * TICKS_PER_DAY); }
@@ -105,7 +107,7 @@ export const LOOKOUT_JOBS = {
       const X = L.find(o => threatens(ctx, o, folk)) ?? L[0]; job.eye = X ? keyOf(X.x) : null;
       if (!X) { job.label = ctx.clock.isNight ? 'Vigilando desde la torre, con la antorcha' : 'Vigilando desde la torre'; return 'RUNNING'; }
       p.dir = 'side'; p.face = X.q.x > q.x ? 1 : -1;
-      const who = typeof X.x === 'number' && w.has(X.x, 'Person') ? 'gente armada' : aName(idOf(w, X.x)), near = threatens(ctx, X, folk);
+      const who = typeof X.x === 'number' && w.has(X.x, 'Person') ? 'gente armada' : whatIs(w, X.x), near = threatens(ctx, X, folk);
       job.label = near ? `Avisando desde la torre que se acerca ${who}` : `Vigilando desde la torre a ${who} que anda lejos`;
       if (near && tick >= (job.saw[keyOf(X.x)] ?? 0) && tick >= (v.lookCry ?? 0)) cry(ctx, e, job, X, folk);
       return 'RUNNING';

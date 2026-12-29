@@ -662,6 +662,7 @@ function peaceful(ctx, e, o) {
 export function think(ctx, e) {
   const brain = ctx.w.get(e, 'Brain'); if (brain.job?.type === 'WhaleHunt' && brain.job.aboard) return 'WhaleHunt';   // en alta mar no se baja nadie: decide de nuevo al volver
   if (brain.canoe != null) return aboard(ctx.w, e) ? 'Caravan' : 'Umiak';   // ni del bote de cuero o del barco de carga
+  if (brain.mad?.z) { brain.why = [['Zombie', 3]]; return 'Zombie'; }   // ya no decide nada (world/zombie.js)
   const scores = options(ctx, e);
   const birth = birthJob(ctx, e, scores);                           // pariendo, recién nacida o ayudando en un parto (ai/jobs/birth-jobs.js)
   if (birth) { brain.why = [[birth, 3]]; return birth; }

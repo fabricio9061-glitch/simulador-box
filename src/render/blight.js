@@ -5,12 +5,12 @@
 import { PICK_INK } from './rig-kit.js?v=589';
 
 // Cuánto se le nota, de 0 a 1 y en los mismos pasos que en tierra (markOf, en marks.js).
-export const pestOf = ill => (ill?.k === 'peste' && ill.sev > 0.18 ? Math.min(1, Math.ceil((ill.sev - 0.1) * 8) / 4) : 0);
+export const pestOf = ill => (ill?.k === 'zombie' ? (ill.sev > 0.12 ? Math.min(1, Math.ceil(ill.sev * 8) / 8) : 0) : ill?.k === 'peste' && ill.sev > 0.18 ? Math.min(1, Math.ceil((ill.sev - 0.1) * 8) / 4) : 0);
 const rnd = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 const own = new WeakMap();
 // s: lo que acaba de pintar bake (rig-kit.js). k: cuánto se le nota. seed: 0 a 1, el lugar de sus manchas. mid: el centro del cuadro.
 // spot(u, v): el punto del cuerpo a u del hocico (0 a 1) y a v del lomo (-1 a 1), desde el centro. wide: el ancho mayor (medio cuerpo).
-export function blight(s, k, seed, mid, spot, wide) {
+export function blight(s, k, seed, mid, spot, wide, rot = false) {
   if (!k) return s.out;
   const w = s.out.width, h = s.out.height; let o = own.get(s);
   if (!o || o.c.width !== w || o.c.height !== h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const img = new ImageData(w, h); own.set(s, o = { c, img, pix: new Uint32Array(img.data.buffer) }); }
@@ -18,7 +18,7 @@ export function blight(s, k, seed, mid, spot, wide) {
   for (let i = 0; i < src.length; i++) {                                  // el color se le va: grisáceo, apenas verdoso
     const p = src[i]; if (!p || p === PICK_INK) { dst[i] = p; continue; }
     const r = p & 255, g = p >> 8 & 255, b = p >> 16 & 255, m = r * 0.3 + g * 0.5 + b * 0.2 + 24;
-    dst[i] = (Math.min(255, r + (m - r) * fade) | Math.min(255, g + (m + 5 - g) * fade) << 8 | Math.min(255, b + (m - 8 - b) * fade) << 16 | (p >>> 24) << 24) >>> 0;
+    dst[i] = (Math.min(255, r + (m * (rot ? 0.8 : 1) - r) * fade * (rot ? 1.5 : 1)) | Math.min(255, g + (m + 5 - g) * fade * (rot ? 1.5 : 1)) << 8 | Math.min(255, b + (m * (rot ? 0.55 : 1) - 8 - b) * fade * (rot ? 1.4 : 1)) << 16 | (p >>> 24) << 24) >>> 0;
   }
   const n = Math.round((wide < 3 ? 1 : 3) + (wide < 3 ? 2 : 6) * k), q = Math.floor(seed * 9973);
   for (let j = 0; j < n; j++) {
@@ -28,7 +28,7 @@ export function blight(s, k, seed, mid, spot, wide) {
       if (a < 0 || b < 0 || a >= w || b >= h) continue;
       const i = b * w + a, p = src[i], da = a + 0.5 - X, db = b + 0.5 - Y, d = Math.hypot(da, db) / (R * (R < 1.6 ? 1 : 0.86 + 0.26 * Math.sin(Math.atan2(db, da) * 3 + j * 2.1 + q))); if (d > 1 || !p || p === PICK_INK) continue;
       const dark = (p & 255) * 0.3 + (p >> 8 & 255) * 0.5 + (p >> 16 & 255) * 0.2 < 92, rim = R > 2 && d > 0.62;
-      const [r, g, l] = dark ? (rim ? [112, 78, 138] : [184, 148, 200]) : (rim ? [146, 98, 160] : [106, 56, 124]);   // en una piel negra lo morado no se vería: ahí la mancha es clara con el borde oscuro
+      const [r, g, l] = rot ? (j % 3 ? (rim ? [86, 104, 54] : [52, 66, 34]) : (rim ? [122, 40, 44] : [84, 22, 30])) : dark ? (rim ? [112, 78, 138] : [184, 148, 200]) : (rim ? [146, 98, 160] : [106, 56, 124]);   // en una piel negra lo morado no se vería: ahí la mancha es clara con el borde oscuro
       const o0 = dst[i], f = rim ? 0.5 : 0.78, mix = (n, sh) => Math.round((o0 >> sh & 255) * (1 - f) + n * f);   // el borde se funde con la piel
       dst[i] = (mix(r, 0) | mix(g, 8) << 8 | mix(l, 16) << 16 | Math.max(p >>> 24, 215) << 24) >>> 0;
     }
