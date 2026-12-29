@@ -1,3 +1,4 @@
+import { isBeing, newBrain, newMover, whileSaving } from '../world/being.js';
 import { restBrain } from '../world/soul.js';
 import { lakeLevels, restoreLevels } from '../world/lakes.js';
 import { packCritters, unpackCritters } from '../world/critter-life.js';
@@ -68,7 +69,7 @@ export function deserialize(save, World) {
     bio: new Uint8Array(save.map.W * save.map.H), stats: null };
   const world = new World();
   world.nextId = save.world.nextId;
-  for (const [name, rows] of Object.entries(save.world.stores)) world.stores.set(name, new Map(rows));
+  for (const [name, rows] of Object.entries(save.world.stores)) world.stores.set(name, new Map(name === 'Brain' ? rows.map(([id, b]) => [id, newBrain(b)]) : name === 'Mover' ? rows.map(([id, m]) => [id, newMover(m)]) : rows));   // todos con la misma forma (being.js)
   for (const inv of world.stores.get('Inventory')?.values() ?? []) inv.cap ??= Infinity;   // JSON no guarda Infinity (queda null): sin esto el almacén no aceptaba nada más después de cargar
   const applyGrid = grid => {
     for (const k of GRID_ARRAYS) if (save.grid[k]) grid[k] = unpackArray(save.grid[k]);   // partidas viejas: sin peces
@@ -84,7 +85,8 @@ export function deserialize(save, World) {
 
 // La partida en texto. Si algo del mundo quedó apuntando a un animal vivo que a su vez apunta de vuelta (una pareja), JSON no
 // puede escribirlo y se perdía el guardado entero, sin aviso (v434). Se saca solo ese dato y se guarda todo lo demás.
-export function toText(data) {
+export const toText = data => whileSaving(() => write(data));
+function write(data) {
   try { return JSON.stringify(data); } catch (err) {
     if (!(err instanceof TypeError)) throw err;
     const cut = loops(data);
@@ -98,7 +100,7 @@ function loops(root) {
   const walk = (o, path) => {
     open.add(o);
     for (const k of Object.keys(o)) {
-      const v = o[k];
+      const v = isBeing(o[k]) ? o[k].toJSON() : o[k];
       if (!v || typeof v !== 'object' || ArrayBuffer.isView(v) || done.has(v)) continue;
       if (open.has(v)) (cut.get(o) ?? cut.set(o, new Map()).get(o)).set(k, `${path}.${k}`);
       else walk(v, `${path}.${k}`);

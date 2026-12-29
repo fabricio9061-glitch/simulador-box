@@ -1162,7 +1162,7 @@ export const JOBS = {
       if (ctx.tick >= job.repathAt) { goTo(ctx, e, bx, by, { adjacent: true, maxNodes: 1500 }); job.repathAt = ctx.tick + 12; }
       return 'RUNNING';
     },
-    end(ctx, e) { delete ctx.w.get(e, 'Mover').gates; },
+    end(ctx, e) { ctx.w.get(e, 'Mover').gates = undefined; },
   },
 
   // Alerta: algo lo asustó (un peligro que todavía está lejos o el aviso de otro): se queda quieto mirando hacia ahí,

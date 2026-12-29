@@ -528,7 +528,7 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
 }
 /* simulador de peleas (ui/arena-menu.js): los bandos arriba, abajo a quién sumar */
 .afight{display:grid;gap:16px}
-.aready{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:0 18px}
+.aready{display:flex;flex-wrap:wrap;gap:7px}
 .aready button{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font:600 13px Inter,sans-serif;cursor:pointer;touch-action:manipulation}.aready button:hover{background:var(--soft2)}
 .asides{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .aside{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-top:4px solid var(--c);border-radius:12px;background:var(--soft)}.aside.on{border-color:var(--c)}
@@ -542,7 +542,7 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
 .pickme{margin-top:auto}.aside.on .pickme{background:var(--c);border-color:var(--c);color:var(--k)}
 .asides.many{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}.aside header small{margin-left:auto}.aside header .mx{align-self:center;height:32px;margin:-8px -6px -8px 4px;font:500 20px/1 Inter,sans-serif}
 .anew{grid-column:1/-1;min-height:48px;border:1px dashed var(--acc);border-radius:12px;background:none;color:var(--acc);font:600 14px Inter,sans-serif;cursor:pointer;touch-action:manipulation}.anew:hover{background:var(--soft)}.anew b{font-size:18px}
-.aset{display:grid;align-items:start;grid-template-columns:1.2fr 1fr;gap:14px}.anote{font-size:12.5px;color:var(--mute)}
+.aset{display:grid;align-items:start;gap:14px}.aplaces{display:flex;flex-wrap:wrap;gap:6px}.aplaces button{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 13px 0 9px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font:600 13px Inter,sans-serif;cursor:pointer;touch-action:manipulation}.aplaces button:hover{background:var(--soft2)}.aplaces button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}.aplaces i{width:18px;height:18px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}.anote{font-size:12.5px;color:var(--mute)}
 .aim{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.aim p{margin:0 6px 0 0;font-size:14px}.aim button{min-height:36px;padding:0 12px;border:1px solid var(--c);border-radius:8px;background:none;color:var(--ink);font:600 13px Inter,sans-serif;cursor:pointer;touch-action:manipulation}.aim button[aria-pressed=true]{background:var(--c);color:var(--k)}
 .aroster h4{margin:12px 0 6px;font:500 13px Inter,sans-serif;color:var(--mute)}
 .aunits{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
@@ -662,11 +662,11 @@ body.duel #popbar,body.duel #censusFold{display:none}body.duel .pop{padding:5px}
   .dhud{top:calc(var(--st,16px) + 54px);width:min(520px,calc(100% - 28px));min-width:0}
 }
 @media (max-width:700px),(max-height:520px){
-  .aready{margin:0 -14px;padding:0 14px}.verdict{top:auto;right:14px;bottom:calc(var(--sb) + 78px);transform:none;padding:14px}
+  .aready{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 34px 0 14px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 42px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 42px),transparent)}.verdict{top:auto;right:14px;bottom:calc(var(--sb) + 78px);transform:none;padding:14px}
   body.duel .pop{left:auto;right:var(--sr);top:var(--st)}
 }
 @media (max-width:700px){
-  .asides,.aset{grid-template-columns:minmax(0,1fr)}.aunits{grid-template-columns:repeat(4,minmax(0,1fr))}.aunits button{font-size:11.5px}
+  .asides{grid-template-columns:minmax(0,1fr)}.aunits{grid-template-columns:repeat(4,minmax(0,1fr))}.aunits button{font-size:11.5px}
   body.duel .top{max-width:calc(100% - var(--sl) - var(--sr) - 58px)}
 }
 @media (max-height:520px){.dhud{top:var(--st);width:min(360px,calc(100% - 420px))}.verdict{bottom:var(--sb);max-height:calc(100% - var(--sb) - var(--st));overflow:auto}}
@@ -936,6 +936,28 @@ button.sbox{cursor:pointer}button.sbox:hover{background:#26362d;border-color:var
 <div id="meter" hidden></div>
 <div class="menu" id="menu" data-screen="load"><div class="mhome"><div class="mtitle"><h1>Wild<em>mote</em></h1></div><div class="mload" id="mload" role="status"><span>Cargando…</span><i></i></div></div></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
+<script>
+/* v585: los módulos que se importan sin número también se piden con el de esta versión: si no, el navegador mezcla los viejos que tenía guardados con los nuevos.
+   La lista la hace `node herramientas/modulos.mjs`. */
+const MODULOS = {
+  'ai/': 'aardvarks bedtime body critter-brain critter-ethology dare diet dry-bed elephants ethology fight-moves fight fisher-mind forage gorillas herd human-mind inner larder learning lion-moves lions lodgers meerkats mind moose moving need-words otters pathfinding pets pride rank ratel reach relations senses small-fare smell snakes social spoils stand tag-along temper territory utility vitality wants wild-ethology',
+  'ai/jobs/': 'animal-jobs birth-jobs bow-jobs brawl-jobs claim-jobs clay-jobs coal-jobs dig-nest ethology-jobs farewell-jobs fill-jobs frenzy-jobs heed-jobs human-jobs ice-boat-jobs ice-jobs larder-jobs luck-jobs mind-jobs order-jobs pet-jobs plague-jobs risen-jobs ruin-jobs settle-jobs together-jobs tool-trip trade-jobs villager-jobs vital-jobs wave-jobs whale-jobs zombie-jobs',
+  'audio/': 'dsp engine foley instruments life music player render voices worker',
+  'core/': 'achievements budget calendar ecs fx heap lang math pace rng roll save settings slices time worlds year-change',
+  'data/': 'bug-menu cerdoli diggers foodweb gorilla harvest kid-size lion moose otters pets prey-age snake-kinds snakes species',
+  'entities/': 'inventory spawn',
+  'idiomas/': 'en pt zh',
+  'render/': 'algae anteater-baby apart arena arrows avian bear-den beasts bird-nests birth-art blasts blight bodies body borders bug-frames bug-portraits build-kit burning camera carapace caves chameleon-body chart clouds cold-bodies coral-body critter-art critter-rig critters dead diggings entity-render farms feathers fight-acts fire fish-leap fish-nests fish flags flesh flowers follow from-above gorilla-acts gpu grass ground hatch-art hd-animals hd heat-layer hedgehog-body herbs houses ice-camp ice-isle icebergs in-trees insects jaguar-acts jungle-birds-body landmarks lava-texture lava lilies lion-acts marks mind-icons mind-overlay mine mole-body monkey-baby mountain nest-pick nests noise octopus-body orca ores otter-art petals pick-rim pixel-light plants-far plants pointed portrait pose pots pours powers primate read-pixels realm-cloth relay rig-beasts rig-birds rig-heron rig-human rig-kit rig-water rig ruins scarecrow scent-layer scorpion-body sea-otter-body sea-turtle shaders shore-bodies shore-hop sloth-body small-animals snake-body spiders spread sprites status-icons sun swimmers termites terrain-render tiny-art tombs torch tortoise-body volcano wade walls waste-life water-motion water-worker water wave weather whale whaling-art wheat whisper yard young',
+  'systems/': 'aging ai death genetics movement needs reproduction vegetation',
+  'ui/': 'annals arena-hud arena-menu card-bits card-pics card chip-rows diet-groups icons-card icons-god icons-hd icons-land icons-life icons-nature icons-town icons island-map medals menu meter news-icon realm-card start-pics tools trim-icon',
+  'world/': 'algae animal-life anywhere area arena-free arena armed balance bare-rock basket bear-cave bear-den beds beetles being biomes birth bite bless bodies-apart body-heat bombs boughs bow brawl brood brook bug-cold bug-exit build burn-up burrows by-hand cactus-fire caimans camp-fire carried castaways cat-climb caves chameleons claims clan-move clear-dens clearing climate coal-mine cold-blood cold-shore colony-members commons corals crab-hole critter-birth critter-life critter-mind critter-store critter-view critters croc-haul croc-kids danger deeds den-trouble desert diplomacy disease dragonflies drawn-room dreams drinking dry-land duck-food duck-nest dwellers elements encroach family farewell farm feats feelings fire-life fire fish-cross fish-ways fishing flies flood flower-room fly-water fox-den fox-move frenzy frog-eggs frog-pool frost gates give-up goals grid ground-path ground habitat harmless harvest hatching hearth hedgehog height herons history hoe housing human-needs hunting ice-break ice-exit ice-folk ice-isle ice-sea icebergs in-the-way indoors insect-life insects invaders jaguar-duel jaguars jungle-birds jungle kingdoms krill lakes lamps lava-life lifeless lilies luck mad maggots market melee memorial merchant military mine-fall monkeys mutants no-overlap noise nursery octopus on-den on-road open-spot orcas orders ores otter-swim own-name pen-shape pen-yard penguins piranhas plague plankton plant-room polar-bears pond-life pottery powers puddle quake quarry radiation raise-works ranch realm release-more remains revive revolt risen roads royal-needs ruins safe-place savanna scent scorpions sea-bed sea-otters sea-swim sea seals sear settlers shapes shark-boat shellfish shelter shield shore-life shunned sick-ways skills sloths social society solid soul spacing spear spiders star-mole start-count steer stockpile stress succor sun sunflowers swallows swarms take-down tasks tech termite-tower termites terrain ties tiny-birth tired together toritos torn tornado tortoises town townplan trade trees turtle-hand umiak village vitals volcano vultures wading warren waste-grass waste-life watch waterline wave-hits wave-mind wave whales whaling whisper winter-coat workshops worms zombie',
+};
+{
+  const V = '?v=585', imports = {};
+  for (const d in MODULOS) for (const m of MODULOS[d].split(' ')) if (m) imports[new URL(`src/${d}${m}.js`, document.baseURI).href] = new URL(`src/${d}${m}.js${V}`, document.baseURI).href;
+  const s = document.createElement('script'); s.type = 'importmap'; s.textContent = JSON.stringify({ imports }); document.head.append(s);
+}
+</script>
 <script type="module" src="src/main.js?v=585" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
 </body>
 </html>

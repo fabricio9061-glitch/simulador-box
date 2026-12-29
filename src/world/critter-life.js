@@ -5,6 +5,7 @@
 // oso hormiguero carga la suya en el lomo, las golondrinas crían en los aleros y cada cueva tiene su colonia de
 // murciélagos, que cría una vez por año y pasa hambre si faltan insectos. También mueren de viejos.
 // Este módulo también guarda y carga las criaturas con la partida (packCritters / unpackCritters).
+import { being, filled, plain } from './being.js';
 import { hatch } from './hatching.js';
 import { mapArea } from './area.js';
 import { lakesFor, rateLake, rateAt, bornAt, WORTH } from './habitat.js';
@@ -103,7 +104,7 @@ function owlSpot(grid, rng, near, me = null) {
 // Un ave de presa nueva (búho, águila o buitre) en su nido.
 export function raptor(kind, home, sex, grid, rng, born, extra = {}) {
   const [x, y, z] = kind === 'vulture' ? cliffPerch(grid, home, sex === 'F') : perchOf(grid, home, sex === 'F');
-  const o = { k: kind, home, x, y, z, s: kind === 'owl' ? 'roost' : 'nest', t: 0, face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, sex, born };
+  const o = being({ k: kind, home, x, y, z, s: kind === 'owl' ? 'roost' : 'nest', t: 0, face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, sex, born });
   if (kind === 'owl') Object.assign(o, { lag: rng() * 0.6, hootAt: 0 });
   else Object.assign(o, { cx: x, cy: y, a: rng() * 6, fed: 0, day: -1 });
   return Object.assign(o, extra);
@@ -114,8 +115,8 @@ function pairAt(grid, rng, list, kind, home, born) {
   list.push(m, f);
   return [m, f];
 }
-export const newFrog = (L, x, y, sex, rng, extra = {}) => ({ k: 'frog', L: L.id, x, y, z: 0, s: 'sit', t: 30 + Math.floor(rng() * 150), face: 1, sex, voice: sex === 'M', ph: rng() * 6, ...extra });
-export const newShark = (L, x, y, sex, rng, extra = {}) => ({ k: 'shark', L: L.id, x, y, z: 0, s: 'swim', t: 0, face: 1, ph: rng() * 6, tx: x, ty: y, hx: 1, hy: 0, fedAt: -1e9, sex, ...extra });
+export const newFrog = (L, x, y, sex, rng, extra = {}) => (being({ k: 'frog', L: L.id, x, y, z: 0, s: 'sit', t: 30 + Math.floor(rng() * 150), face: 1, sex, voice: sex === 'M', ph: rng() * 6, ...extra }));
+export const newShark = (L, x, y, sex, rng, extra = {}) => (being({ k: 'shark', L: L.id, x, y, z: 0, s: 'swim', t: 0, face: 1, ph: rng() * 6, tx: x, ty: y, hx: 1, hy: 0, fedAt: -1e9, sex, ...extra }));
 // Cuántas ranas caben en la orilla de un lago (las demás ranitas no prosperan o se van a otra laguna).
 // ¿Está lista para poner? La hembra que come bien pone varias veces en el año, como las de las lagunas donde nunca hace frío: un tercio de
 // año, por lo menos, para juntar otra tanda de huevos.
@@ -352,7 +353,7 @@ function raptorDay(grid, rng, list, tick, env, cs, kind) {
   }
   for (const b of birds) if (b.floater && !b.mate && !b.young) {        // los errantes siguen buscando un lugar libre
     const h = kind === 'owl' ? owlSpot(grid, rng, homeXY(grid, b.home), b) : freeHome(grid, rng, kind, homeXY(grid, b.home));
-    if (h >= 0) { b.home = h; b.floater = false; delete b.seek; }
+    if (h >= 0) { b.home = h; b.floater = false; b.seek = undefined; }
     else if (kind === 'owl' && (b.seek = (b.seek ?? 0) + 1) >= 3) {   // el búho joven: tres días buscando y donde va le contesta un dueño o no oye ratones: se va lejos
       b.gone = true; b.left = true; news ??= 'Un búho joven buscó tres noches un árbol libre donde se oyeran ratones; en todos lados le contestaba un dueño o no se oía nada, así que se fue volando a buscar territorio lejos';
     }
@@ -502,7 +503,7 @@ export function packCritters(grid) {
   const idx = new Map(keep.map((c, i) => [c, i]));
   const list = keep.map(c => {
     const o = {};
-    for (const [k, v] of Object.entries(c)) {
+    for (const [k, v] of Object.entries(filled(c))) {
       if (DROP.has(k)) continue;
       if (REFS.includes(k)) { if (v && idx.has(v)) o[k] = idx.get(v); continue; }
       if (v === null || typeof v !== 'object' || (Array.isArray(v) && v.every(n => typeof n === 'number'))) o[k] = v;
@@ -531,7 +532,7 @@ export function packCritters(grid) {
     if (c.dad?.mi) o.dad = JSON.parse(JSON.stringify(c.dad));            // el padre de los huevos que lleva la tortuga de tierra
     if (c.pals) o.pals = { ...c.pals };                                  // a quién espulga más el mono (ai/critter-ethology.js)
     if (c.eggs?.n) o.eggs = { ...c.eggs };                               // los del búho, el águila, el buitre y la garza
-    if (c.lost) o.lost = { ...c.lost };                                  // la pata a la que le comieron el nido (va a poner de nuevo)
+    if (c.lost) o.lost = plain(c.lost);                                  // la pata a la que le comieron el nido (va a poner de nuevo)
     if (c.taste) o.taste = JSON.parse(JSON.stringify(c.taste));         // sus gustos (y lo que copió de la madre y de los demás)         // lo que aprendió viviendo                // lo que recuerda (peligros, comida, agua)
     if (c.reborn) o.reborn = { ...c.reborn };                            // volvió de la muerte (risen.js)
     if (c.soul) o.soul = c.soul;                                         // la ballena muerta: quién era (soul.js)
@@ -544,7 +545,7 @@ export function packCritters(grid) {
 }
 export function unpackCritters(grid, data) {
   if (!data?.list) return;
-  const list = data.list.map(o => ({ ...o }));
+  const list = data.list.map(o => being(o));
   for (const c of list) for (const k of REFS) if (typeof c[k] === 'number') c[k] = list[c[k]] ?? null;
   for (const c of list) if (!c.sex && c.k !== 'ring' && c.k !== 'fish') c.sex = Math.random() < 0.5 ? 'M' : 'F';   // partidas viejas: todos con sexo
   grid.critters = list;

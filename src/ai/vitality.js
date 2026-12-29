@@ -331,7 +331,7 @@ function critterBodies(w, grid, tick, weatherBad, chilly) {
     c.hitBy = null;
     // lo que pesa en el cuerpo al moverse (las funciones de cada especie multiplican su velocidad por esto)
     const k = speedMul(w, c.e, false);
-    if (k < 0.99) c.sk = Math.round(k * 100) / 100; else if (c.sk != null) delete c.sk;
+    if (k < 0.99) c.sk = Math.round(k * 100) / 100; else if (c.sk != null) c.sk = undefined;
     if (v.ill && ILLS[v.ill.k].touch && v.ill.sev >= 0.15) { if (!bySp.has(c.k)) bySp.set(c.k, []); bySp.get(c.k).push(c); }
   }
   // contagio entre los de la misma especie que están pegados (en el nido, en la cueva, en el cardumen, en la tropa)

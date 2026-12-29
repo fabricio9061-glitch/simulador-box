@@ -8,6 +8,7 @@
 // · El macho maduro se queda con un pedazo de orilla y corre a los otros machos. La hembra elige: si acepta, van unidos a poner los huevos
 //   en las plantas de su orilla, y él la cuida mientras pone.
 // Se las comen: de crías, los peces y los patos; de adultas, las ranas, las golondrinas y las gallinas (posadas).
+import { being } from './being.js';
 import { hatchTiny } from './tiny-birth.js';
 import { hourOf, HOUR } from '../core/calendar.js?v=585';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -33,10 +34,10 @@ const NAME = { fly: 'una mosca', butterfly: 'una mariposa', bee: 'una abeja', te
 const sexOf = rng => (rng() < 0.5 ? 'M' : 'F');
 const good = L => !!L && !L.sea && L.level > 8;
 
-export const newNymph = (x, y, L, tick, rng, extra = {}) => ({ k: 'nymph', x, y, z: 0, s: 'lurk', wet: true, L, g: 0, young: true, sex: sexOf(rng), sz: 0.85 + rng() * 0.3,
-  born: tick, dies: tick + 20 * DAY, t: Math.floor(rng() * 80), ph: rng() * 6, face: rng() < 0.5 ? -1 : 1, ...extra });
-export const newDragonfly = (x, y, tick, rng, extra = {}) => ({ k: 'dragonfly', x, y, z: 0.5, s: 'fly', t: 0, sex: sexOf(rng), sz: 0.85 + rng() * 0.3, ripe: tick,
-  born: tick, dies: tick + (7 + rng() * 5) * DAY, ph: rng() * 6, face: rng() < 0.5 ? -1 : 1, ...extra });
+export const newNymph = (x, y, L, tick, rng, extra = {}) => (being({ k: 'nymph', x, y, z: 0, s: 'lurk', wet: true, L, g: 0, young: true, sex: sexOf(rng), sz: 0.85 + rng() * 0.3,
+  born: tick, dies: tick + 20 * DAY, t: Math.floor(rng() * 80), ph: rng() * 6, face: rng() < 0.5 ? -1 : 1, ...extra }));
+export const newDragonfly = (x, y, tick, rng, extra = {}) => (being({ k: 'dragonfly', x, y, z: 0.5, s: 'fly', t: 0, sex: sexOf(rng), sz: 0.85 + rng() * 0.3, ripe: tick,
+  born: tick, dies: tick + (7 + rng() * 5) * DAY, ph: rng() * 6, face: rng() < 0.5 ? -1 : 1, ...extra }));
 
 // ---- la cría ----
 const inLake = (grid, b, x, y) => { const i = tileAt(grid, x, y); return i >= 0 && !!grid.lakeWet?.[i] && grid.lakeId[i] === b.L; };

@@ -4,6 +4,7 @@
 // · Nadan muy bien, y usan los icebergs como otra orilla: se suben a esperar o a descansar (los del sureste de Groenlandia viven así casi todo el año).
 //   También comen pájaros, huevos y animales muertos; una ballena en la playa los alimenta por mucho tiempo.
 // · La hembra tiene uno o dos cachorros, que la siguen dos años y aprenden mirándola. Los adultos se evitan.
+import { being } from './being.js';
 import { tagAlong } from '../ai/tag-along.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mothering, pupStep, cradle, expect, nurseryText } from './nursery.js';
@@ -26,7 +27,7 @@ import { sealAshore, isPup } from './seals.js';
 
 const DAY = TICKS_PER_DAY;
 const WALK = 0.018, SNEAK = 0.012, RUSH = 0.085, SWIM = 0.03, ODDS = { seal: 0.28, pup: 0.75, surface: 0.32, penguin: 0.14, chick: 0.4 };
-export const newPolar = (sex, x, y, rng, extra = {}) => ({ k: 'polar', x, y, z: 0, s: 'walk', t: 0, face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, sex, ph: rng() * 6, tx: x, ty: y, ...extra });
+export const newPolar = (sex, x, y, rng, extra = {}) => (being({ k: 'polar', x, y, z: 0, s: 'walk', t: 0, face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, sex, ph: rng() * 6, tx: x, ty: y, ...extra }));
 export const polarRoom = grid => { const n = coldShore(grid).size; return n < 20 ? 1 : n < 60 ? 2 : n < 100 ? 3 : 4; };
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 

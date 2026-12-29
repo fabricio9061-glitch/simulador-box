@@ -1,3 +1,4 @@
+import { being } from './being.js';
 import { releaseFlies } from './flies.js';
 import { releaseDragonflies } from './dragonflies.js';
 import { releaseMaggots } from './maggots.js';
@@ -18,7 +19,7 @@ export function releaseBats(grid, x, y, rng = Math.random) {
   if (!caves.length) return 'Los murciélagos duermen en cuevas: en este mapa no hay ninguna';
   let k = 0; caves.forEach((c, i) => { if (Math.hypot(c.x - x, c.y - y) < Math.hypot(caves[k].x - x, caves[k].y - y)) k = i; });
   const c = caves[k];
-  for (let i = 0; i < 4; i++) grid.critters.push({ k: 'bat', sex: i % 2 ? 'M' : 'F', cave: k, x: x + 0.5 + (rng() - 0.5) * 1.5, y: y + 0.5 + (rng() - 0.5) * 1.5, z: 0.8, zt: 1.5, s: 'home', t: 0, vx: 0, vy: 0, cx: c.x + 0.5, cy: c.y + 0.5, face: 1, ph: rng() * 6 });
+  for (let i = 0; i < 4; i++) grid.critters.push(being({ k: 'bat', sex: i % 2 ? 'M' : 'F', cave: k, x: x + 0.5 + (rng() - 0.5) * 1.5, y: y + 0.5 + (rng() - 0.5) * 1.5, z: 0.8, zt: 1.5, s: 'home', t: 0, vx: 0, vy: 0, cx: c.x + 0.5, cy: c.y + 0.5, face: 1, ph: rng() * 6 }));
   c.bats = caveBats(grid, k);
   return `Cuatro murciélagos vuelan a la ${c.name ?? 'cueva'}: de día duermen colgados y al anochecer salen a cazar moscas, mariposas, grillos y saltamontes`;
 }
@@ -35,8 +36,8 @@ export function releaseSmall(grid, kind, x, y, tick, rng = Math.random) {
   const bugs = grid.bugs ??= [];
   for (let k = 0; k < 4; k++) {
     const bx = x + 0.5 + (rng() - 0.5) * 2, by = y + 0.5 + (rng() - 0.5) * 2, face = rng() < 0.5 ? -1 : 1;
-    if (kind === 'cricket') bugs.push({ k: 'cricket', out: 1, x: bx, y: by, z: 0, s: 'sit', t: Math.floor(rng() * 200), face, sex: sexOf(rng), young: false, born: tick, dies: tick + (12 + rng() * 10) * TICKS_PER_DAY });
-    else bugs.push({ k: 'caterpillar', out: 1, x: bx, y: by, z: 0, s: 'crawl', t: 0, c: Math.floor(rng() * BUTTERFLIES.length), face, sex: sexOf(rng), born: tick, dies: tick + (2 + rng() * 2) * TICKS_PER_DAY, ph: rng() * 6 });
+    if (kind === 'cricket') bugs.push(being({ k: 'cricket', out: 1, x: bx, y: by, z: 0, s: 'sit', t: Math.floor(rng() * 200), face, sex: sexOf(rng), young: false, born: tick, dies: tick + (12 + rng() * 10) * TICKS_PER_DAY }));
+    else bugs.push(being({ k: 'caterpillar', out: 1, x: bx, y: by, z: 0, s: 'crawl', t: 0, c: Math.floor(rng() * BUTTERFLIES.length), face, sex: sexOf(rng), born: tick, dies: tick + (2 + rng() * 2) * TICKS_PER_DAY, ph: rng() * 6 }));
   }
   return kind === 'cricket' ? 'Soltaste grillos: de día se esconden en el pasto y de noche cantan' : 'Soltaste orugas: comen hojas y en unos días se hacen mariposa';
 }

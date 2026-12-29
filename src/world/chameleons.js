@@ -12,6 +12,7 @@
 // · Trepan despacio y sin saltar: cada pinza se cierra apenas apoya, tiran del cuerpo doblando las patas, van pegados a la corteza y la cola
 //   enroscada hace de ancla (Higham y Jayne 2004, biomechanics.ucr.edu; biorxiv 10.1101/2020.08.21.260596). Que bajen de cabeza lo elegimos nosotros.
 // Decisiones del juego: un mes son dos días (el año tiene 24). De cada puesta se siguen solo las pocas crías que pasan los primeros días.
+import { being } from './being.js';
 import { hatch } from './hatching.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
@@ -43,7 +44,7 @@ const CREEP = 0.011, CLIMB = 0.008, REACH = 1.4, CARRY = 2 * DAY, HATCH = 0.3 * 
 const BITE = { fly: 0.14, cricket: 0.3, hopper: 0.28, caterpillar: 0.26, butterfly: 0.22, spider: 0.18, beetle: 0.22, dragonfly: 0.26, bee: 0.12, ant: 0.05, termite: 0.06 };
 const NAME = { fly: 'una mosca', cricket: 'un grillo', hopper: 'un saltamontes', caterpillar: 'una oruga', butterfly: 'una mariposa', spider: 'una araña', beetle: 'un escarabajo', dragonfly: 'una libélula', bee: 'una abeja', ant: 'una hormiga', termite: 'una termita' };
 
-export const newChameleon = (sex, x, y, rng, extra = {}) => ({ k: 'chameleon', x, y, z: 0, s: 'still', t: 20, face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, sz: 0.9 + rng() * 0.2, at: -1, tone: 'calm', tx: x, ty: y, ...extra });
+export const newChameleon = (sex, x, y, rng, extra = {}) => (being({ k: 'chameleon', x, y, z: 0, s: 'still', t: 20, face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, sz: 0.9 + rng() * 0.2, at: -1, tone: 'calm', tx: x, ty: y, ...extra }));
 const tileOf = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) ? Y * grid.w + X : -1; };
 const others = (grid, o) => (grid.critters ?? []).filter(c => c !== o && c.k === 'chameleon' && !c.gone);
 const sunny = env => env.hour >= 6.6 && env.hour < 19;

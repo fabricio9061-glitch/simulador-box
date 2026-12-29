@@ -11,6 +11,7 @@
 // · Después la hembra busca tierra pelada al sol, cava un pozo, entierra de 3 a 6 huevos y no vuelve. El
 //   calor de la tierra decide si nacen hembras o machos. Los zorros, los jabalíes y las serpientes desentierran nidos,
 //   sobre todo las primeras noches, cuando todavía se huelen.
+import { being } from './being.js';
 import { hatch } from './hatching.js';
 import { tipOver } from './turtle-hand.js?v=585';
 import { homeward, goingHome, dislike, rate, WORTH } from './habitat.js';
@@ -48,7 +49,7 @@ const HARMLESS = new Set(['lion', 'fox', 'wolf', ...SNAKES, 'bear']);           
 
 export function newTortoise(rng, x, y, sex, extra = {}) {
   const big = Math.round((sex === 'F' ? 0.92 + rng() * 0.22 : 0.78 + rng() * 0.2) * 100) / 100;   // la hembra es más grande
-  return { k: 'tortoise', x, y, z: 0, s: 'walk', t: Math.floor(rng() * 60), face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, sex, tx: x, ty: y, hx: x, hy: y, warm: 0.5, big, sz: big, ...extra };
+  return being({ k: 'tortoise', x, y, z: 0, s: 'walk', t: Math.floor(rng() * 60), face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, sex, tx: x, ty: y, hx: x, hy: y, warm: 0.5, big, sz: big, ...extra });
 }
 const tile = (grid, x, y) => { const tx = Math.floor(x), ty = Math.floor(y); return grid.inside(tx, ty) ? ty * grid.w + tx : -1; };
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);

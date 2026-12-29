@@ -142,7 +142,8 @@ import { hiveFolk, antFolk, termiteFolk, burrowFolk, bearFolk, caveFolk, nestFol
 import { nestSeen, drawNestPick } from './render/nest-pick.js?v=585';
 import { termiteLook } from './render/termites.js';
 import { termiteFrame } from './render/plants.js?v=585';
-import { Grid, BERRY_MAX } from './world/grid.js';
+import { plain } from './world/being.js';
+import { Grid, BERRY_MAX } from './world/grid.js?v=585';
 import { findPath } from './ai/pathfinding.js';
 import { SPECIES } from './data/species.js';
 import { spawnAnimal, displayName, lifeStage } from './entities/spawn.js';
@@ -325,7 +326,7 @@ function regenerate() {
   noOverlap(grid, world);                                             // y nada encimado con nada (no-overlap.js)
   seenLog = null; openHistory(stats, world, grid, village, clock.tick);
   tools?.refresh(); tools?.hideCats(params.arena ? ['build', 'life', 'civ', 'terrain'] : []);
-  if (params.arena) { clearField(grid); startArena(world, grid, rng, params.arena, clock.tick); }
+  if (params.arena) { clearField(grid, params.arena.place); startArena(world, grid, rng, params.arena, clock.tick); }
   if (grid.lifeless) params.moose = params.lion = params.gorilla = 1; else populate();
   offWalls(grid, world, (grid.critters ?? []).filter(onFoot));
   showStats(); fitView();
@@ -2860,7 +2861,7 @@ function thingCard(t) {
   }
   if (t.k === 'bug' && !o.gone && grid.bugs?.includes(o)) {
     const img = pic(o.k);
-    if (o.mi) { const c = board(card(bugInfo(grid, o), img), { ...o, sex: o.sex ?? ((o.k === 'bee' || o.k === 'ant') && o.s !== 'wing' ? 'F' : null) }, null); return c; }
+    if (o.mi) { const c = board(card(bugInfo(grid, o), img), { ...plain(o), sex: o.sex ?? ((o.k === 'bee' || o.k === 'ant') && o.s !== 'wing' ? 'F' : null) }, null); return c; }
     return withSex(withTiles(card(bugInfo(grid, o), img), vitalTiles(o)), o.sex ?? ((o.k === 'bee' || o.k === 'ant') && o.s !== 'wing' ? 'F' : null));
   }
   if (t.k === 'hive') return o.dead || !grid.hives?.includes(o) ? null : withTiles({ img: pic('hive'), title: o.name, act: hiveLine(o), body: '<p>Panal silvestre colgado de un árbol de hoja: las abejas juntan néctar de las flores y hacen miel. Los osos la roban y los aldeanos la cosechan.</p>' }, [res('bug', 'Abejas', o.bees / BEES_MAX, '#f2c94c', o.bees, 'cuántas viven en el panal, las de adentro y las que salieron.'), res('honey', 'Miel', o.honey / HONEY_MAX, '#e8a33a', Math.floor(o.honey), 'la que hay guardada ahora.'), (o.angry ?? 0) > clock.tick ? res('calm', 'Calma', 0.12, '#e07a5a', 'No', 'las molestaron: pican a cualquiera que se acerque.', 'Enojadas', true) : res('calm', 'Calma', 1, '#8fd45f', 'Sí', 'nadie las molesta. Si les roban la miel, salen a picar.', 'Tranquilas')], [livesSec(hiveFolk(o, clock.tick), ['abeja', 'abejas'])]);

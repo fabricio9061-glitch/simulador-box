@@ -194,7 +194,7 @@ export function crackStep(grid, rng, o, tick) {                 // en el suelo, 
     for (const q of grid._monkeys ?? []) {                              // los que miran de cerca van aprendiendo; las crías, más rápido
       if (q === o || q.gone || q.nut || gap(q, o) > 3 || q.s === 'sleep' || q.s === 'flee') continue;
       q.nutSeen = (q.nutSeen ?? 0) + (q.young ? 0.045 : 0.02) * (0.6 + mindOfC(q).curious);
-      if (q.nutSeen >= 1) { q.nut = 0.2; q.nutBy = q.mom === o ? 'mamá' : 'otro'; delete q.nutSeen; tally(grid, 'aprendeNuez'); floatText(q.x, q.y - (q.z ?? 0) - 0.7, '¡Ajá!', '#f0e0b0'); }
+      if (q.nutSeen >= 1) { q.nut = 0.2; q.nutBy = q.mom === o ? 'mamá' : 'otro'; q.nutSeen = undefined; tally(grid, 'aprendeNuez'); floatText(q.x, q.y - (q.z ?? 0) - 0.7, '¡Ajá!', '#f0e0b0'); }
     }
   }
   if (tick % 52 === 0) floatText(o.x, o.y - 0.7, '¡Toc!', '#e8d8b0');

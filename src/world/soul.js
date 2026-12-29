@@ -2,9 +2,10 @@
 // (systems/death.js, critter-mind.js), pero no se pierde: queda en Carcass.soul y, si lo entierran, pasa a su tumba (farewell.js). Con eso
 // el poder de revivir (world/revive.js) trae de vuelta al mismo, no a uno parecido.
 // Es un módulo suelto y todo lo que guarda es texto y números, así que se guarda con la partida.
+import { filled, plain as whole } from './being.js';
 export const LOSES = ['Health', 'Needs', 'Brain', 'Age', 'Home', 'Inventory', 'Vital', 'Person', 'Soldier', 'Mood'];
 // Lo que la mente tenía entre manos: no sirve al abrir una partida (core/save.js) ni al volver de la muerte. Los recuerdos quedan.
-export const restBrain = b => ({ ...b, job: null, nextThink: 0, asleep: false, hibernating: false, inDen: false, den: null, litter: 0, burrow: null, label: 'Pensando', inside: false, inTavern: false, hold: null, resting: false, protect: null, ire: null, stand: null, retreat: null, call: null, rutFoe: null, duel: null, playWith: null, chatWith: null, aware: null, alarm: null, curio: null, lodge: null, brawl: null, swing: null });
+export const restBrain = b => ({ ...filled(b), job: null, nextThink: 0, asleep: false, hibernating: false, inDen: false, den: null, litter: 0, burrow: null, label: 'Pensando', inside: false, inTavern: false, hold: null, resting: false, protect: null, ire: null, stand: null, retreat: null, call: null, rutFoe: null, duel: null, playWith: null, chatWith: null, aware: null, alarm: null, curio: null, lodge: null, brawl: null, swing: null });
 
 // Los animales grandes y la gente: se llama antes de sacarles los componentes.
 export function soulOf(w, e, tick) {
@@ -29,11 +30,12 @@ const plain = v => v === null || typeof v === 'string' || typeof v === 'boolean'
 export function critSoul(c, tick) {
   if (!c.mi) return null;
   const o = {}, refs = {};
-  for (const [k, v] of Object.entries(c)) {
+  for (const [k, v] of Object.entries(whole(c))) {
     if (SKIP.has(k) || k[0] === '_') continue;
     if (REFS.includes(k)) { if (v?.e != null) refs[k] = v.e; continue; }
     if (DEEP.includes(k)) { if (v) o[k] = JSON.parse(JSON.stringify(v)); continue; }
     if (plain(v) || (Array.isArray(v) && v.every(n => typeof n === 'number'))) o[k] = v;
   }
+  if (c.vt) o.vt = JSON.parse(JSON.stringify(c.vt));                       // (escondido: no sale al recorrerla)
   return { at: tick, x: c.x, y: c.y, cause: c._H?.cause ?? null, c: o, refs };
 }

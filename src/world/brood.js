@@ -10,10 +10,10 @@ export const waitsFood = (c, p) => c !== p && !c.gone && c.k === p.k && c.home =
 const BUSY = new Set(['eat', 'bring', 'swoop', 'dive', 'lift', 'drop', 'cache']);   // primero termina lo que tiene entre las garras
 // Un paso de la que empolla. a, b: los dos lugares del nido. true si se ocupó del nido (no hace otra cosa).
 export function broodStep(o, a, b, fly3, asleep) {
-  if (!o.eggs) { delete o.sit; return false; }
-  if (o.eggs.home !== o.home) { o.eggs = null; delete o.sit; return false; }
+  if (!o.eggs) { o.sit = undefined; return false; }
+  if (o.eggs.home !== o.home) { o.eggs = null; o.sit = undefined; return false; }
   const vf = o.vf ?? 1, vw = o.vw ?? 1;
-  if (vf < 0.3 || vw < 0.2) o.off = true; else if (vf > 0.55 && vw > 0.6) delete o.off;
+  if (vf < 0.3 || vw < 0.2) o.off = true; else if (vf > 0.55 && vw > 0.6) o.off = undefined;
   if (o.off || BUSY.has(o.s)) { o.sit = false; return false; }
   const x = (a[0] + b[0]) / 2;
   if (!fly3(o, x, a[1], a[2], 0.1)) { o.s = 'home'; o.tx = x; o.ty = a[1]; o.tz = a[2]; o.sit = false; o.prey = null; o.preyE = null; return true; }
