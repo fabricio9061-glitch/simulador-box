@@ -2,7 +2,7 @@
 // construir, los aldeanos miran qué hay: nadie ara encima de la cueva de un oso ni levanta la casa al lado de su puerta.
 import { B } from './biomes.js';
 import { CASTLE, CASTLE_AIR, HOUSE, waterIn } from './dry-land.js';
-import { nearRock, rockMass } from '../render/mountain.js?v=626';   // la forma de la sierra (cuentas, no dibujo)
+import { nearRock, rockMass } from '../render/mountain.js?v=627';   // la forma de la sierra (cuentas, no dibujo)
 import { findPath } from '../ai/pathfinding.js';
 
 // El dibujo de la cueva ocupa 5 casillas de ancho y 3 de alto (de c.y - 2 a c.y), con la boca hacia abajo.
@@ -59,7 +59,7 @@ const dryLake = (grid, i) => (grid.lakeId?.[i] ?? -1) >= 0;                 // e
 // Lo que tapa el dibujo de cada construcción, en casillas alrededor de su pie: [x0, x1, y0, y1].
 // El centro del pueblo cuenta como castillo aunque sea carpa todavía, con el lugar de su hoguera al costado.
 const CENTER = new Set(['storage', 'camp', 'stash']), TINY = new Set(['pile', 'memorial', 'dock']);
-const boxOf = st => CENTER.has(st.kind) || st.hall ? [-5, 5, -6, 4] : st.kind === 'plaza' ? [-3, 3, -3, 3] : st.kind === 'well' ? [-1, 1, -2, 1] : TINY.has(st.kind) ? [0, 0, 0, 0] : [-2, 2, -3, 1];
+const boxOf = st => st.deep || st.of === 'deep1' || st.of === 'city' ? [-4, 4, -4, 1] : CENTER.has(st.kind) || st.hall ? [-5, 5, -6, 4] : st.kind === 'plaza' ? [-3, 3, -3, 3] : st.kind === 'well' ? [-1, 1, -2, 1] : TINY.has(st.kind) ? [0, 0, 0, 0] : [-2, 2, -3, 1];
 const paint = (grid, set, x, y, [x0, x1, y0, y1], air) => { for (let ty = y + y0 - air; ty <= y + y1 + air; ty++) for (let tx = x + x0 - air; tx <= x + x1 + air; tx++) if (grid.inside(tx, ty)) set.add(ty * grid.w + tx); };
 export function buildingTiles(grid, air = 0, w = grid._cw) {
   const set = new Set();                                                     // w: el mundo, para saber dónde están los edificios

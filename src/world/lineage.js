@@ -5,7 +5,7 @@
 //   p      { número de la persona: su renglón }
 //     n nombre · f 1 si es mujer · m, d madre y padre · w parejas que tuvo · b, x paso en que nació y murió · c de qué murió · v su último pueblo
 //     r el cargo más alto que tuvo (rey, gobernador, líder) · race, tone, l cómo se la ve · st 'young' u 'old' · o 1 si volvió de la muerte
-//     u 1 si solo se sabe que existió (partidas de antes de la v626: murió y no quedó ni la tumba)
+//     u 1 si solo se sabe que existió (partidas de antes de la v627: murió y no quedó ni la tumba)
 //   towns  { número del pueblo: [nombre, color] }, porque un pueblo puede desaparecer
 import { lifeStage } from '../entities/spawn.js';
 import { allVillages, factionOf } from './kingdoms.js';
@@ -33,7 +33,8 @@ export function lineageSystem(stats, w, root, tick, force = false) {
     const P = w.get(e, 'Person'), F = w.get(e, 'Family'); let r = K.p[e];
     if (!known(r)) { const old = r; meet(K, e, r = first(P, w.get(e, 'Genes'), F, w.get(e, 'Sex')?.sex, tick - (w.get(e, 'Age')?.ticks ?? 0))); if (old?.w) r.w = old.w; }
     if (r.x != null) { delete r.x; delete r.c; r.o = 1; }                   // volvió de la muerte, o se curó de ser zombie
-    r.n = P.name; if (F?.partner != null) pair(K, e, F.partner); raise(r, w.get(e, 'Leader')?.rank);
+    r.n = P.name; if (F?.partner != null) pair(K, e, F.partner); raise(r, w.get(e, 'Leader')?.rank ?? (w.get(e, 'Brain')?.head ? 'leader' : null));   // las otras razas no tienen rey: tienen quien los guía (race-lore.js)
+   
     const v = w.get(e, 'Home')?.village, st = lifeStage(w, e); if (v != null) r.v = v; if (st === 'adult') delete r.st; else r.st = st;
   }
   for (const [e, r] of Object.entries(K.p)) if (r.x == null && !(w.has(+e, 'Person') && w.has(+e, 'Health'))) { r.x = tick; r.c = w.get(+e, 'Brain')?.mad?.z ? 'zombie' : w.get(+e, 'Carcass')?.cause ?? null; }
