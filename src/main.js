@@ -1738,7 +1738,7 @@ function sayTo(o, k, at = null) {
 }
 function answered({ o, yes, why, cured }) {
   if (cured) { feats.did('envos'); lookFeats(); }
-  toast(yes ? `${whoIs(o)} te hizo caso` : `${whoIs(o)} no te hizo caso: ${why}`, 3500);
+  toast(!yes ? `${whoIs(o)} no puede: ${why}` : why ? `${whoIs(o)} te hizo caso, aunque ${why}` : `${whoIs(o)} te hizo caso`, 3500);
 }
 function whisperAt(sx, sy, touch) {
   if (grid.arena) { toast('En plena pelea nadie escucha voces'); return; }

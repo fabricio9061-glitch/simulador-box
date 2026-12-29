@@ -417,7 +417,7 @@ function doingText(w, o, i) {
 const g = (fem, m, f) => fem ? f : m;
 // Está donde no se pisa: lo soltaron ahí, o el agua o la lava lo agarraron (world/anywhere.js, world/flood.js).
 const inAir = A => (A.by === 'mano' ? '¿Qué me agarró? ¡No toco el suelo!' : A.by ? '¡Todo da vueltas! ¡El viento me lleva!' : '¡Me caigo!');
-const oddPlace = m => m?.aloft ? inAir(m.aloft) : m?.swim > 1 ? (m.shore ? '¡Agua por todos lados! Nado hasta la orilla.' : 'No veo la orilla... no sé cuánto aguanto nadando.')
+const oddPlace = m => m?.aloft ? inAir(m.aloft) : m?.swim > 1 && !m.stroke ? (m.shore ? '¡Agua por todos lados! Nado hasta la orilla.' : 'No veo la orilla... no sé cuánto aguanto nadando.')
   : m?.out ? (m.run ? '¡Quema, quema! Tengo que salir de la lava.' : 'Acá no puedo quedarme: busco por dónde salir.') : '';
 // Animal grande. ctx: { w, tick }.
 export function thoughtE(w, e, tick) {

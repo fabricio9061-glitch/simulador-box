@@ -51,7 +51,7 @@ export function decide(c, tick, rng, o) {
   for (const [k, f] of Object.entries(o.scale ?? {})) if (S[k] != null) S[k] *= f;   // lo que hay para eso acá (fruta en el árbol...)
   Object.assign(S, o.extra ?? {});
   for (const [k, v] of Object.entries(o.add ?? {})) S[k] = (S[k] ?? 0) + v;   // ganas que se suman a las suyas (la pata que oye piar de hambre a sus patitos)
-  if (c.whisp?.k === 'rest' && c.whisp.yes && !c.whisp.done) { const k = o.can.includes('Rest') ? 'Rest' : 'Sleep'; S[k] = (S[k] ?? 0) + 0.9; }   // se lo susurraron y le hizo caso (world/whisper.js)
+  if (c.whisp?.k === 'rest' && c.whisp.yes && !c.whisp.done) { const k = o.can.includes('Rest') ? 'Rest' : 'Sleep'; S[k] = (S[k] ?? 0) + 4; }   // se lo susurraron y le hizo caso (world/whisper.js)
   if (calmOf(c, tick)) { S.Spar = S.Steal = 0; if (hunger >= FED) S.Hunt = 0; else if (S.Hunt) S.Hunt *= 0.7; S.Social *= 1.6; }   // en paz: solo caza por hambre
   vitalScoresC(c, S);                                                      // enfermo, rengo, estresado o viejo: lo que le pide el cuerpo
   for (const k of Object.keys(S)) if (!o.can.includes(k) || !(S[k] > 0)) delete S[k];
