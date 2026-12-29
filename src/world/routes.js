@@ -5,7 +5,7 @@ import { findPath } from '../ai/pathfinding.js';
 import { BOATS, seaRoute } from './fishing.js';
 import { asAnyone } from './height.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { atWarWith, harbor } from './trade.js?v=589';
+import { atWarWith, harbor } from './trade.js?v=590';
 
 const id = v => v.id ?? 0, OLD = 20 * TICKS_PER_DAY;                       // si hace más que esto que nadie va, la ruta se ve apagada
 const spot = (w, e) => { const p = e != null && w.get(e, 'Position'); return p ? [Math.floor(p.x), Math.floor(p.y)] : null; };
@@ -40,7 +40,7 @@ export function routesNow(w, grid, root, tick) {
     if ((!P || P.key !== key || tick - P.at > 2 * TICKS_PER_DAY || tick < P.at) && budget-- > 0) { const legs = trace(w, grid, r.from, r.to, r.sea); seen.set(r.k, P = { key, at: tick, legs: legs ?? (P?.key === key ? P.legs : null) }); }
     if (P?.legs) out.push({ ...r, legs: P.legs, colors: [factionOf(r.a).color, factionOf(r.b).color], war: atWarWith(root, r.a, r.b), old: !r.live && tick - r.at > OLD });
   }
-  lastAt = budget < 0 ? tick - 39 : tick; last = out; return out;          // si quedó alguna por buscar, sigue en el próximo paso
+  lastAt = budget < 0 ? tick - 40 : tick; last = out; return out;          // si quedó alguna por buscar, sigue en el próximo dibujo
 }
 // Los que están de viaje ahora, para marcarlos en el mapa.
 export function travelers(w, root) {
