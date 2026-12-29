@@ -10,6 +10,7 @@ import { wantedHoe } from './hoe.js';
 import { wantsBasket } from './basket.js?v=598';
 import { wantedGear, wantedRod } from './bow.js?v=598';
 import { wantedPottery, potsKeep, breakPots } from './pottery.js';
+import { wantsMarket, stallOf } from './stall.js?v=598';
 import { wantsTower } from './lookout.js?v=598';
 import { commonsWant, tavernOf, drinksIn } from './commons.js';
 
@@ -20,6 +21,7 @@ export const WORKSHOPS = {
   [BUILD.HEALER]: { kind: 'healer', name: 'Casa de sanación', key: 'healer', list: 'healers' },
   [BUILD.PRESS]: { kind: 'press', name: 'Prensa de aceite', key: 'press' },
   [BUILD.LOOKOUT]: { kind: 'lookout', name: 'Torre de vigía', key: 'lookout' },
+  [BUILD.MARKET]: { kind: 'market', name: 'Puesto de mercado', key: 'stall' },   // (village.market es otra cosa: lo que se sabe de los demás pueblos)
   [BUILD.GRANARY]: { kind: 'granary', name: 'Granero', key: 'granary' },
   // Lugares comunes (los arma commons.js; acá están para contar como "un taller a la vez").
   [BUILD.APIARY]: { kind: 'apiary', name: 'Colmenar', key: 'apiary', commons: true },
@@ -233,13 +235,14 @@ export function workshopSystem(w, grid, village, tick) {
     : !has(w, village.smithy) && !pending(BUILD.SMITHY) && adults >= 8 && countOf(store, 'stone') >= 15 ? BUILD.SMITHY
     : !has(w, village.healer) && !pending(BUILD.HEALER) && (village.huts.length >= 4 || (village.huts.length >= 2 && [...w.query('Sick')].length > 0)) ? BUILD.HEALER
     : !has(w, village.granary) && !pending(BUILD.GRANARY) && village.huts.length >= 5 && (village.spoiled ?? 0) >= 10 ? BUILD.GRANARY
-    : !has(w, village.press) && !pending(BUILD.PRESS) && village.huts.length >= 3 && countOf(store, 'olive') + countOf(store, 'sunseed') >= 6 && countOf(store, 'stone') >= 6 ? BUILD.PRESS : tower ? BUILD.LOOKOUT : 0;   // granero cuando ya se perdió comida
+    : !has(w, village.press) && !pending(BUILD.PRESS) && village.huts.length >= 3 && countOf(store, 'olive') + countOf(store, 'sunseed') >= 6 && countOf(store, 'stone') >= 6 ? BUILD.PRESS : tower ? BUILD.LOOKOUT
+    : stallOf(w, village) == null && !pending(BUILD.MARKET) && countOf(store, 'wood') >= 12 && wantsMarket(village) ? BUILD.MARKET : 0;   // granero cuando ya se perdió comida
   if (grid.planList.some(i => WORKSHOPS[grid.plan[i]] && grid.planOwner[i] === (village.id ?? 0))) return;   // un taller a la vez (las chozas pendientes no lo frenan)
   const common = want ? null : commonsWant(w, grid, village, store, adults, pending);   // plaza con fogón, colmenar y taberna
   const site = common ? common[1] : want ? hutSite(grid, village, WORKSHOPS[want].kind) : null, kind = common ? common[0] : want;
   if (!site || !placePlan(grid, site[0], site[1], kind, village.id ?? 0)) return;
   if (site.why) (village.whys ??= {})[site[1] * grid.w + site[0]] = site.why;
-  (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `El líder ordenó construir ${{ [BUILD.MILL]: 'un molino', [BUILD.SMITHY]: 'una herrería', [BUILD.HEALER]: 'una casa de sanación', [BUILD.GRANARY]: 'un granero para que no se eche a perder la comida', [BUILD.PRESS]: 'una prensa para hacer aceite', [BUILD.PLAZA]: 'una plaza con un fogón para juntarse a la noche', [BUILD.APIARY]: 'un colmenar para tener miel', [BUILD.TAVERN]: 'una taberna' }[kind]}${site.why ? `, ${site.why}` : ''}` });
+  (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `El líder ordenó construir ${{ [BUILD.MILL]: 'un molino', [BUILD.SMITHY]: 'una herrería', [BUILD.HEALER]: 'una casa de sanación', [BUILD.GRANARY]: 'un granero para que no se eche a perder la comida', [BUILD.PRESS]: 'una prensa para hacer aceite', [BUILD.LOOKOUT]: 'una torre de vigía', [BUILD.MARKET]: 'un puesto de mercado para los que vienen a comerciar', [BUILD.PLAZA]: 'una plaza con un fogón para juntarse a la noche', [BUILD.APIARY]: 'un colmenar para tener miel', [BUILD.TAVERN]: 'una taberna' }[kind]}${site.why ? `, ${site.why}` : ''}` });
 }
 
 // Comida que se echa a perder: una vez por día se pierde una parte de lo guardado en el almacén.

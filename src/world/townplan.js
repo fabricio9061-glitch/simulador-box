@@ -50,7 +50,7 @@ export function toBarrier(grid, max = 6) {
 }
 
 // Los edificios y las obras grandes del pueblo: [x, y, tipo].
-const KIND_OF = { [BUILD.HUT]: 'hut', [BUILD.BARRACKS]: 'barracks', [BUILD.MILL]: 'mill', [BUILD.SMITHY]: 'smithy', [BUILD.HEALER]: 'healer', [BUILD.GRANARY]: 'granary', [BUILD.APIARY]: 'apiary', [BUILD.PLAZA]: 'plaza', [BUILD.TAVERN]: 'tavern', [BUILD.PRESS]: 'press', [BUILD.LOOKOUT]: 'lookout' };
+const KIND_OF = { [BUILD.HUT]: 'hut', [BUILD.BARRACKS]: 'barracks', [BUILD.MILL]: 'mill', [BUILD.SMITHY]: 'smithy', [BUILD.HEALER]: 'healer', [BUILD.GRANARY]: 'granary', [BUILD.APIARY]: 'apiary', [BUILD.PLAZA]: 'plaza', [BUILD.TAVERN]: 'tavern', [BUILD.PRESS]: 'press', [BUILD.LOOKOUT]: 'lookout', [BUILD.MARKET]: 'market' };
 const LOOSE = new Set(['pile', 'memorial', 'dock']);
 export function buildingsOf(grid, village) {
   const out = [], vid = village.id ?? 0, w = grid._cw;
@@ -96,6 +96,7 @@ const near = (list, x, y) => list.reduce((d, b) => Math.min(d, Math.hypot(b[0] -
 const WHY = {
   hut: v => (v.row ? 'en fila con las otras casas' : 'cerca del centro'), mill: () => 'al lado del campo, para no cargar el trigo de lejos', smithy: () => 'apartada de los techos de paja, por las chispas de la fragua',
   lookout: v => (v.high ? 'en un alto, desde donde se ve venir a cualquiera' : 'en el borde del pueblo, del lado por donde vino el peligro'),
+  market: v => (v.guests ? 'a un paso del almacén, del lado por donde llegan los comerciantes' : 'a un paso del almacén'),
   barracks: () => 'en el borde del pueblo, para salir rápido', healer: v => (v.wet ? 'en un lugar tranquilo cerca del agua' : 'en un lugar tranquilo'), granary: () => 'entre el campo y el almacén', tavern: () => 'frente a la plaza', press: v => (v.grove ? 'cerca de los olivos, para no cargar tanto' : 'cerca del almacén'),
 };
 // ¿Una casa puesta ahí taparía el castillo? El campamento del centro va a ser castillo, que es más grande y saca la fogata al costado: su
@@ -107,6 +108,7 @@ export function chooseSite(grid, village, kind, { fits, extra = [], land = null,
   const mask = wallMask(grid, village), wall = toBarrier(grid, 5), tick = grid.tickNow ?? 0, fields = village.fields ?? [], vid = village.id ?? 0;
   const huts = towns.filter(b => b[2] === 'hut'), mills = towns.filter(b => b[2] === 'mill'), plaza = towns.filter(b => b[2] === 'plaza');
   const scare = kind === 'lookout' ? (grid.dangers ?? []).filter(o => Math.hypot(o.x - cx, o.y - cy) < 40).at(-1) : null, farms = grid.farmList.filter(i => fieldOwner(grid, i) === vid).map(i => [i % W, (i / W) | 0]);
+  const guests = kind === 'market' ? Object.values(village.guests ?? {}) : [];
   const edge = huts.reduce((r, b) => Math.max(r, D[b[1] * W + b[0]] === Infinity ? 0 : D[b[1] * W + b[0]]), 8), out = [];
   const R = 34;
   for (let y = Math.max(0, cy - R); y <= Math.min(grid.h - 1, cy + R); y++) for (let x = Math.max(0, cx - R); x <= Math.min(W - 1, cx + R); x++) {
@@ -134,6 +136,7 @@ export function chooseSite(grid, village, kind, { fits, extra = [], land = null,
     if (kind === 'smithy') s += Math.max(0, 8 - near(huts, x, y)) * 2.5;
     if (kind === 'barracks') s = s * 0.5 + Math.abs(d - edge) * 0.8;
     if (kind === 'lookout') s = s * 0.5 + Math.abs(d - edge) * 0.8 - (bio === B.hills ? 5 : 0) + (scare ? Math.min(14, Math.hypot(scare.x - x, scare.y - y) * 0.35) : 0);   // hacia donde lastimaron a alguien, y mejor en una loma
+    if (kind === 'market') s = s * 0.5 + Math.abs(Math.hypot(x - cx, y - cy) - 6) * 1.2 + (guests.length ? Math.min(8, (near(guests, x, y) - near(guests, cx, cy) + 7) * 0.5) : 0);   // cerca del almacén, que de ahí se trae todo
     if (kind === 'healer') s += Math.min(8, wall[i]) * 0.8 + Math.max(0, 8 - d) * 0.8;
     if (kind === 'granary') s = s * 0.6 + Math.min(20, near(mills, x, y)) * 0.6;
     if (kind === 'tavern' && plaza.length) s = s * 0.3 + near(plaza, x, y) * 1.6;
@@ -150,7 +153,7 @@ export function chooseSite(grid, village, kind, { fits, extra = [], land = null,
     return next;
   }
   const [, x, y, row, wet, high] = out[0], at = [x, y];
-  at.why = WHY[kind]?.({ row, wet, high, grove: !!village.orchard?.length }) ?? null;
+  at.why = WHY[kind]?.({ row, wet, high, guests: guests.length > 0, grove: !!village.orchard?.length }) ?? null;
   return at;
 }
 

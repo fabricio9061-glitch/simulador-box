@@ -15,6 +15,7 @@ export const TECH = {
   apiary: { need: '4 viviendas en la aldea', ok: s => s.huts >= 4 },
   press: { need: '10 aceitunas o semillas de girasol en el almacén', ok: s => s.oily >= 10 },
   lookout: { need: '3 viviendas en la aldea', ok: s => s.huts >= 3 },
+  market: { need: '3 viviendas en la aldea', ok: s => s.huts >= 3 },
   tavern: { need: '6 viviendas y 8 adultos', ok: s => s.huts >= 6 && s.adults >= 8 },
 };
 
