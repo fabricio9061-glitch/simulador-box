@@ -9,7 +9,7 @@ import { being } from './being.js';
 import { tagAlong } from '../ai/tag-along.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mothering, pupStep, cradle, expect, nurseryText } from './nursery.js';
-import { PD, YEAR } from '../core/calendar.js?v=623';
+import { PD, YEAR } from '../core/calendar.js?v=625';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';

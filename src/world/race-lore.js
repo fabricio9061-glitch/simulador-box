@@ -1,0 +1,136 @@
+// Cómo crece cada raza: los saberes, las etapas y quien la guía. Vale para las cuatro; acá está lo común y en LORE, STAGES y LEAD lo de cada una.
+// · Un saber lo tiene cada uno en su cabeza (Brain.lore), no el pueblo. Lo descubre quien lo practica: cuanto más lo hizo y más curioso es, más cerca está
+//   (Brain.tried). Después lo enseña: caminando al lado de otro (TeachLore, ai/jobs/lore-jobs.js), o a todos juntos en la ronda de la noche.
+// · Si se muere el último que lo sabía, se pierde y hay que volver a descubrirlo, salvo que esté tallado. Pasa de verdad: en los grupos chicos se van perdiendo
+//   saberes porque quedan pocos de quien aprender (Henrich, 2004, sobre Tasmania: henrich.fas.harvard.edu/resource/pdf-69).
+// · A quién siguen lo decide cada adulto: la gente se arrima al que más sabe y mejor hace las cosas (el prestigio, en el mismo trabajo), y también al que quiere.
+//   Quien guía elige la obra que sigue. (v.leader es de los pueblos de la gente; acá es v.head.)
+import { TICKS_PER_DAY as TPD } from '../core/time.js';
+import { hourOf } from '../core/calendar.js';
+import { lifeStage } from '../entities/spawn.js';
+import { mindOf } from '../ai/mind.js';
+import { nameOf } from './family.js';
+import { feel } from './feelings.js';
+import { opinion, bond } from './social.js';
+
+// by: haciendo qué se descubre; need: qué hay que saber antes; ease: cuánto cuesta (más alto, más fácil); does: para qué sirve; tip: lo que se le ocurre.
+export const LORE = {
+  dwarf: {
+    arch: { name: 'el arco de piedra', by: ['Mason', 'Delve'], need: [], ease: 1, does: 'agrandan las casas y pueden abrir la ciudad hacia abajo', tip: 'Dos piedras que se caen una contra la otra no se caen.' },
+    stair: { name: 'la escalera honda', by: ['Delve'], need: [], ease: 0.8, does: 'las galerías llevan la mitad de los puntales y dan más mineral', tip: 'Si bajo dando vueltas, la roca se sostiene sola.' },
+    bellows: { name: 'el fuelle doble', by: ['Smith'], need: [], ease: 3.4, does: 'la fragua calienta más: los picos salen más duros y las obras, más finas', tip: 'Un fuelle sopla mientras el otro toma aire. ¡El fuego no descansa!' },
+    channel: { name: 'el canal de abajo', by: ['Cellar', 'Delve'], need: ['stair'], ease: 1.1, does: 'el agua llega a la ciudad y las setas dan más', tip: 'El agua también quiere bajar. Solo hay que mostrarle por dónde.' },
+    vault: { name: 'la gran bóveda', by: ['Mason', 'Delve'], need: ['arch', 'channel'], ease: 0.7, does: 'pueden abrir un salón enorme bajo la tierra', tip: 'Un arco que gira sobre sí mismo aguanta una montaña.' },
+    runes: { name: 'las runas que alumbran', by: ['Smith', 'Carve', 'Mason'], need: ['bellows', 'vault'], ease: 1.3, does: 'la ciudad de abajo tiene su propia luz', tip: 'Oro molido adentro del tallado: de noche no se apaga.' },
+  },
+};
+// Las etapas salen de lo que hay en pie (S: lo que junta cada raza en su sistema), nunca de un contador.
+export const STAGES = {
+  dwarf: [
+    { name: 'Recién llegados', ok: () => true, next: 'levantar una casa, un sótano de setas y la fragua' },
+    { name: 'Aldea de piedra', ok: S => S.homes > 0 && S.cellar && S.forge, next: 'descubrir el arco de piedra y la escalera honda, y abrir la tierra', said: 'ya es una aldea de piedra' },
+    { name: 'Salones de abajo', ok: S => S.deep >= 1, next: 'llevar el agua abajo y cerrar la gran bóveda', said: 'empezó a vivir bajo la tierra' },
+    { name: 'Ciudad bajo la tierra', ok: S => S.deep >= 3, next: 'descubrir las runas que alumbran', said: 'ya es una ciudad bajo la tierra' },
+    { name: 'La ciudad que alumbra', ok: S => S.deep >= 4, said: 'prendió sus runas: es una ciudad que alumbra desde abajo' },
+  ],
+};
+export const LEAD = {
+  dwarf: { title: ['Gran maestro', 'Gran maestra'], how: 'Lo eligen de noche, alrededor de la fragua: cada uno sigue a quien mejor trabaja y más sabe', hours: [19, 22],
+    first: n => `${n} fue quien los trajo hasta acá: por ahora los guía`, pick: (n, k, m) => `Alrededor de la fragua eligieron a ${n} para guiarlos: lo siguen ${k} de ${m}` },
+};
+const say = (v, tick, text, big) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text, ...(big && { w: 1 }) }); };
+const grown = (w, e) => lifeStage(w, e) !== 'young';
+export const loreOf = v => LORE[v?.race] ?? {};
+export const knows = (w, e, k) => !!w.get(e, 'Brain')?.lore?.[k];
+export const townKnows = (v, k) => (v?.lore?.[k]?.n ?? 0) > 0;             // alguien vivo lo sabe hoy
+export const headOf = (w, v) => (v?.head != null && w.has(v.head, 'Health') && !w.has(v.head, 'Carcass') && (w.get(v.head, 'Home')?.village ?? 0) === (v.id ?? 0) ? v.head : null);
+export const headTitle = (w, v, e) => LEAD[v.race]?.title[w.get(e, 'Sex')?.sex === 'F' ? 1 : 0] ?? '';
+
+// ---- descubrir y aprender ----
+const count = (v, k) => (v.lore ??= {})[k] ??= { n: 0 };
+export function learn(w, v, e, k, tick, from = null) {
+  const b = w.get(e, 'Brain'); if (b.lore?.[k]) return false; (b.lore ??= {})[k] = { at: tick, ...(from != null && { from: nameOf(w, from) }) }; if (b.studying) delete b.studying[k]; count(v, k).n++; return true;
+}
+function discover(w, v, e, k, tick) {
+  const L = count(v, k), again = L.by, who = nameOf(w, e), D = loreOf(v)[k]; learn(w, v, e, k, tick); Object.assign(L, { by: who, day: Math.floor(tick / TPD) + 1 }); w.get(e, 'Brain').lore[k].own = 1;
+  feel(w, e, 'orgullo', `descubrió ${D.name}`, tick, TPD / 3); w.get(e, 'Brain').idea = { k, until: tick + 500 };
+  say(v, tick, again ? `${who} volvió a descubrir ${D.name}, que se había perdido` : `${who} descubrió ${D.name}: ahora ${D.does}`, true);
+}
+// Lo llama cada trabajo al terminar una vuelta (una piedra puesta, un pedazo sacado). act: el nombre del trabajo.
+export function tryLore(ctx, e, act) {
+  const { w, rng, tick, village: v } = ctx, b = w.get(e, 'Brain'), T = loreOf(v); if (!b || !grown(w, e)) return;
+  for (const [k, D] of Object.entries(T)) {
+    if (!D.by.includes(act) || b.lore?.[k] || !D.need.every(q => b.lore?.[q])) continue;
+    const n = ((b.tried ??= {})[k] = (b.tried[k] ?? 0) + 1); if (townKnows(v, k)) { studied(w, v, e, k, 0.05, tick); continue; }   // otro ya lo sabe: mirando su trabajo, algo se pega
+    if (rng() < 0.0011 * n * D.ease * (0.5 + mindOf(w, e).curious)) { discover(w, v, e, k, tick); return; }
+  }
+}
+// Un rato de estudio. Devuelve true si con eso ya lo sabe.
+export function studied(w, v, e, k, amount, tick, from = null) {
+  const b = w.get(e, 'Brain'); if (b.lore?.[k]) return false; const L = (b.studying ??= {}), kid = !grown(w, e);
+  L[k] = (L[k] ?? 0) + amount * (0.7 + mindOf(w, e).curious * 0.6) * (kid ? 1.3 : 1); if (L[k] < 1) return false;
+  learn(w, v, e, k, tick, from); feel(w, e, 'alegria', `aprendió ${loreOf(v)[k].name}`, tick, 300); if (from != null) bond(w, e, from, 0.08); return true;
+}
+// Qué le puede enseñar uno a otro: algo que sabe y el otro no, si el otro ya tiene lo de antes.
+export function lessonFor(w, v, e, o) { const A = w.get(e, 'Brain').lore, B = w.get(o, 'Brain').lore; if (!A) return null; for (const [k, D] of Object.entries(loreOf(v))) if (A[k] && !B?.[k] && D.need.every(q => B?.[q])) return k; return null; }
+// A quién le enseña: al que tiene más cerca y despierto.
+export function pupilOf(w, v, e, people) {
+  const p = w.get(e, 'Position'); let best = null, bs = 24;
+  for (const o of people) { if (o === e || !w.has(o, 'Health') || w.has(o, 'Carcass')) continue; const b = w.get(o, 'Brain'); if (b.asleep || b.inside || b.teacher != null) continue; const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y) - (w.get(o, 'Family')?.mother === e ? 4 : 0); if (d < bs && lessonFor(w, v, e, o)) { bs = d; best = o; } }
+  return best;
+}
+// En la ronda de la noche: el que habla explica algo a los que están sentados y no lo saben. Devuelve qué, o null.
+export function lessonAll(w, v, e, ears, tick) {
+  const k = Object.keys(loreOf(v)).find(k => knows(w, e, k) && ears.some(o => !knows(w, o, k) && loreOf(v)[k].need.every(q => knows(w, o, q)))); if (!k) return null;
+  for (const o of ears) if (loreOf(v)[k].need.every(q => knows(w, o, q))) studied(w, v, o, k, 0.4, tick, e);
+  return k;
+}
+// Lo que falta tallar, en el orden en que se descubrió.
+export const uncarved = v => Object.entries(v.lore ?? {}).filter(([, L]) => L.n > 0 && !L.carved).sort((a, b) => (a[1].day ?? 0) - (b[1].day ?? 0)).map(([k]) => k);
+export const carvedLost = v => Object.entries(v.lore ?? {}).filter(([, L]) => !L.n && L.carved).map(([k]) => k);
+
+// ---- a quién siguen ----
+// merit(e): lo que cada raza valora, de 0 para arriba. Lo pasa el sistema de la raza.
+const loreMerit = (w, e) => { let n = 0; for (const L of Object.values(w.get(e, 'Brain').lore ?? {})) n += L.own ? 1.4 : 0.35; return n; };
+function choose(w, v, tick, adults, merit) {
+  const M = new Map(adults.map(e => [e, merit(e) + loreMerit(w, e)])), top = Math.max(0.5, ...M.values()), votes = new Map(), was = headOf(w, v);
+  for (const e of adults) {
+    let best = e, bs = -9;
+    for (const o of adults) { const m = mindOf(w, e), s = M.get(o) / top * 0.8 + opinion(w, e, o) * 0.55 + (o === was ? 0.18 : 0) + (o === e ? m.bold * 0.3 - 0.12 : 0); if (s > bs) { bs = s; best = o; } }
+    w.get(e, 'Brain').follows = best; votes.set(best, (votes.get(best) ?? 0) + 1);
+  }
+  const win = [...votes].sort((a, b) => b[1] - a[1] || M.get(b[0]) - M.get(a[0]))[0]; return { e: win[0], n: win[1], of: adults.length };
+}
+export function headSystem(w, v, tick, people, merit) {
+  const L = LEAD[v.race], adults = people.filter(e => grown(w, e)); if (!L || !adults.length) return; const now = headOf(w, v), hour = hourOf(tick), day = Math.floor(tick / TPD);
+  if (v.headDay == null) { const C = choose(w, v, tick, adults, merit); Object.assign(v, { head: C.e, headDay: day, headAt: tick, votes: [C.n, C.of] }); say(v, tick, L.first(nameOf(w, C.e))); }
+  else if (now == null ? hour > L.hours[0] - 12 : hour >= L.hours[0] + 1 && hour < L.hours[1] && v.headDay !== day) {
+    const C = choose(w, v, tick, adults, merit); v.headDay = day; v.votes = [C.n, C.of];
+    if (C.e !== now) { v.head = C.e; v.headAt = tick; (v.heads ??= []).push({ name: nameOf(w, C.e), day: day + 1 }); if (v.heads.length > 12) v.heads.shift(); say(v, tick, L.pick(nameOf(w, C.e), C.n, C.of), true); feel(w, C.e, 'orgullo', 'los suyos lo eligieron para guiarlos', tick, TPD / 3); if (now != null) feel(w, now, 'tristeza', 'los suyos ahora siguen a otro', tick, TPD / 6); }
+  }
+  for (const e of people) { const b = w.get(e, 'Brain'); b.head = v.head === e || undefined; if (b.follows != null && !w.has(b.follows, 'Health')) b.follows = undefined; }
+}
+// Cuántas ganas más le pone a la obra que mandó hacer aquel a quien sigue.
+export const heart = (w, v, e) => { const b = w.get(e, 'Brain'); return v.head == null || b.follows == null ? 0 : b.follows === v.head ? 0.08 + Math.max(0, opinion(w, e, v.head)) * 0.08 : -0.04; };
+
+// ---- cada 100 pasos ----
+// S: lo que hay en pie, para la etapa. stageUp avisa la primera vez que se llega.
+export function loreSystem(w, v, tick, people, S) {
+  const T = loreOf(v);
+  for (const k of Object.keys(T)) {
+    const L = v.lore?.[k]; if (!L) continue; const n = people.filter(e => knows(w, e, k)).length;
+    if (L.n > 0 && !n) say(v, tick, L.carved ? `Ya no queda nadie que sepa ${T[k].name}, pero está tallado: alguien va a leerlo` : `Con quien se fue se perdió ${T[k].name}: nadie más lo sabía`, true); L.n = n;
+  }
+  const R = STAGES[v.race] ?? []; let at = 0; while (at + 1 < R.length && R[at + 1].ok(S)) at++;
+  if (at > (v.stageMax ?? 0)) { for (let i = (v.stageMax ?? 0) + 1; i <= at; i++) (v.stages ??= {})[i] = Math.floor(tick / TPD) + 1; v.stageMax = at; v.stageNews = at; }
+  v.stage = at;
+}
+export const stageOf = v => STAGES[v?.race]?.[v.stage ?? 0] ?? null;
+
+export function loreThought(w, e, tick) {
+  const b = w.get(e, 'Brain'), j = b.job, D = LORE[w.get(e, 'Person')?.race]; if (!D) return '';
+  if (b.idea && tick < b.idea.until && D[b.idea.k]) return D[b.idea.k].tip;
+  if (j?.type === 'TeachLore') return 'Mirá cómo lo hago, y después probás vos.'; if (j?.type === 'ReadLore') return 'Quien talló esto ya no está, y todavía me enseña.';
+  if (b.teacher != null) return 'Despacio, que lo quiero entender.';
+  return b.head && Math.floor(tick / 400 + e) % 4 === 0 ? 'Si me siguen, tengo que saber adónde vamos.' : '';
+}
