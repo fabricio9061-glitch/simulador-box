@@ -2,7 +2,7 @@
 // gira y se dobla quedarían quietas mientras el animal pasa por debajo: acá cada mancha está pegada a su lugar del cuerpo y va con él.
 // Copiado de los de verdad: el pez enfermo pierde el color, le salen manchas y llagas, nada flojo y se ladea (Merck Veterinary Manual, «Common
 // signs of illness in fish»); a ballenas y delfines la viruela les deja redondeles claros con el borde oscuro («Viral diseases of marine mammals»).
-import { PICK_INK } from './rig-kit.js?v=648';
+import { PICK_INK } from './rig-kit.js?v=649';
 
 // Cuánto se le nota, de 0 a 1 y en los mismos pasos que en tierra (markOf, en marks.js).
 export const pestOf = ill => (ill?.k === 'zombie' ? (ill.sev > 0.12 ? Math.min(1, Math.ceil(ill.sev * 8) / 8) : 0) : ill?.k === 'peste' && ill.sev > 0.18 ? Math.min(1, Math.ceil((ill.sev - 0.1) * 8) / 4) : 0);
@@ -32,6 +32,14 @@ export function blight(s, k, seed, mid, spot, wide, rot = false) {
       const o0 = dst[i], f = rim ? 0.5 : 0.78, mix = (n, sh) => Math.round((o0 >> sh & 255) * (1 - f) + n * f);   // el borde se funde con la piel
       dst[i] = (mix(r, 0) | mix(g, 8) << 8 | mix(l, 16) << 16 | Math.max(p >>> 24, 215) << 24) >>> 0;
     }
+  }
+  if (rot && k > 0.9 && wide > 2) {                                       // zombie: el costado comido, con el espinazo y las espinas o las costillas (zombie-hurt.js, para los que se ven de arriba)
+    const c = 0.36 + 0.18 * rnd(q, 90), side = rnd(q, 91) < 0.5 ? -1 : 1, half = 0.09, st = Math.max(0.018, half * 2 / Math.max(3, Math.round(wide * 0.9)));
+    const set = (u, v, rgb) => { const [x, y] = spot(u, v), a = Math.floor(x + mid + 1), b = Math.floor(y + mid + 1), i = b * w + a; if (a >= 0 && b >= 0 && a < w && b < h && src[i] && src[i] !== PICK_INK) dst[i] = (rgb[0] | rgb[1] << 8 | rgb[2] << 16 | 255 << 24) >>> 0; };
+    const dv = 0.4 / wide, du = half / Math.max(8, wide * 4);
+    for (let u = -half; u <= half; u += du) for (let v = 0; v < 0.8 * Math.sqrt(1 - (u / half) ** 2); v += dv) set(c + u, v * side, v > 0.62 || Math.abs(u) > half * 0.8 ? [142, 42, 44] : [74, 22, 27]);
+    for (let u = -half * 0.8; u <= half * 0.8; u += st * 2) for (let v = 0; v < 0.72 * Math.sqrt(1 - (u / half) ** 2); v += dv) set(c + u + v * 0.02, v * side, v > 0.45 ? [179, 164, 126] : [234, 223, 194]);
+    for (let u = -half; u <= half; u += du) set(c + u, 0, [234, 223, 194]);
   }
   o.c.getContext('2d').putImageData(o.img, 0, 0);
   return o.c;

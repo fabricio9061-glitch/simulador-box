@@ -2,11 +2,12 @@
 // animal (su tarea, su estado, lo que le llamó la atención) en lo que el cuerpo intenta hacer.
 // Sin borde negro: el contorno es un tono oscuro del propio pelaje; sin rayas: el jaguar lleva rosetas sueltas, al azar,
 // distintas en cada uno.
-import { critterGesture, fitBlow } from './gestures.js?v=648';
-import { jaguarAct, jaguarMotion, jaguarPoses, foePoints, nowTick } from './jaguar-acts.js?v=648';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=648';
-import { motion, bake, now, blink, clamp } from './rig-kit.js?v=648';
-import { babyScaled } from './young.js?v=648';
+import { eyeInk } from './hurt-now.js?v=649';
+import { critterGesture, fitBlow } from './gestures.js?v=649';
+import { jaguarAct, jaguarMotion, jaguarPoses, foePoints, nowTick } from './jaguar-acts.js?v=649';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=649';
+import { motion, bake, now, blink, clamp } from './rig-kit.js?v=649';
+import { babyScaled } from './young.js?v=649';
 
 const DOWN = Math.PI / 2;
 // ---------------------------------------------------------------- lobo
@@ -98,7 +99,7 @@ function jagHead(B, P, x, y, a) {
   if (B.flat) voval(x + ex - 1.2, y + ey + 0.9, 1.5, 0.8, c.back);         // aplastadas contra la nuca: enojado
   else voval(x + ex - (back ? 0.8 : 0), y + ey, 1.3, 1.3, c.back), px(Math.round(x + ex - (back ? 0.8 : 0) - 0.4), Math.round(y + ey - 0.2), c.dark);   // orejas redondas
   const [ix, iy] = at(1.5, -0.4);
-  if (B.shut) R(ix - 1, iy, 2, 1, c.dark); else { px(ix - 1, iy, '#f0d050'); px(ix, iy, '#1d1712'); }
+  if (B.shut) R(ix - 1, iy, 2, 1, c.dark); else { px(ix - 1, iy, eyeInk('#f0d050')); px(ix, iy, eyeInk('#1d1712')); }
 }
 // Las manchas que siguen por la paleta, el muslo y el cuello.
 function jagMarks(B, P) {
@@ -222,7 +223,7 @@ function caimanHead(B, P, x, y, a) {
   px(Math.round(lo[0]), Math.round(lo[1]), jaw);
   voval(x + 0.2, y - 1.6, P.baby ? 1.7 : 1.5, P.baby ? 1.4 : 1.2, c.back);   // el ojo, en una loma arriba de la cabeza
   if (B.shut) px(Math.round(x + 0.3), Math.round(y - 2), c.scute);
-  else { px(Math.round(x + 0.2), Math.round(y - 2), c.eye); px(Math.round(x + 1.2), Math.round(y - 2), '#1a160e'); }
+  else { px(Math.round(x + 0.2), Math.round(y - 2), eyeInk(c.eye)); px(Math.round(x + 1.2), Math.round(y - 2), eyeInk('#1a160e')); }
 }
 caimanHead.snout = [0.8, 0, 7.4]; jagHead.snout = [0.4, 0.4, 3.8];         // hasta dónde llega la boca (gestures.js)
 const CAI = {

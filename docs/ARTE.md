@@ -474,7 +474,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 
 - La mordida tiene cinco tiempos: envión hacia atrás, caída encima, agarre con sacudón, tirón y masticar con un pedazo en la boca. La boca toca a la víctima; sin eso parece que no hace nada.
 - La gente zombie camina torcida, con los brazos adelante y la ropa rota. Cada raza conserva lo suyo, arruinado: alien gris con antenas caídas y luz verdosa, orco pálido con un colmillo roto, enano con la barba rala y sucia, elfo con la vincha marchita y hongos en la piel.
-- Los animales usan la mezcla verde sobre su propio cuerpo, con sangre en el hocico. El dragón no: tiene escamas apagadas, costillas a la vista, un ojo blanco y las alas rotas.
+- Los animales usan la mezcla verde sobre su propio cuerpo (al dueño le gusta así, 29 dic) y, encima y sin teñir, los daños de `zombie-hurt.js` (v645): hueso `#eadfc2`, carne `#8e2a2c`, hondo `#4a161b`. Las costillas van de a dos o tres puntos de distancia para que se lean con el zoom de siempre. Los insectos no llevan daños: no se notarían. El dragón es aparte: tiene escamas apagadas, costillas a la vista, un ojo blanco y las alas rotas.
 
 ## Muertos, fuego y noche
 

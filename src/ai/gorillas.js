@@ -18,7 +18,7 @@ import { isTermite } from '../world/savanna.js';
 import { antEaten } from '../world/insects.js';
 import { onCave, buildingTiles } from '../world/ground.js';
 import { onNest } from '../world/on-den.js';
-import { engage, jolt, facing } from '../world/melee.js?v=648';
+import { engage, jolt, facing } from '../world/melee.js?v=649';
 import { tileOf } from './senses.js';
 import { mindOf, dangerAt, remember } from './mind.js';
 import { memoOf, count, treeBy, leavesLeft, takeLeaves } from './ethology.js';
