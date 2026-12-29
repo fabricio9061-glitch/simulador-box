@@ -11,7 +11,7 @@ import { MinHeap } from '../core/heap.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { burst } from '../core/fx.js';
 import { isleTile } from './ice-isle.js';
-import { bergAt } from './icebergs.js?v=653';
+import { bergAt } from './icebergs.js?v=654';
 import { mindOf } from '../ai/mind.js';
 import { mindOfC, die } from './critter-mind.js';
 import { goTo, walking } from '../ai/meerkats.js';

@@ -5,7 +5,7 @@
 // Una vaca o un caballo nadando muestran la cabeza, el cuello y apenas la línea del lomo (madbarn.com/can-horses-swim): ese es el tope.
 import { bedOf, fullness, lineOf, seedOf } from '../world/brook.js';
 import { isleTile } from '../world/ice-isle.js';
-import { depthAt } from './water.js?v=653';
+import { depthAt } from './water.js?v=654';
 
 const G = 8, DEEP = 8;                                                      // lo más hondo que se camina
 const rowsOf = d => (d > 0 ? Math.min(DEEP, 1.5 + d * 8.5) : 0);

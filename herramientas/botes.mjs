@@ -24,6 +24,7 @@ const at = await pag.evaluate(() => {
   };
   window.L = [pone(0, -5, -3, 'umiak', { type: 'Umiak', phase: 'sail' }), pone(1, -1.5, -3, 'umiak', { type: 'Umiak', phase: 'fish', spot: [mar[0], mar[1]] }, 1, { moving: false }), pone(2, 2, -3, 'umiak', { type: 'Umiak', phase: 'sail' }, -1, { moving: false }), pone(3, 5.5, -3, 'umiak', { type: 'Umiak', phase: 'sail', act: 'guard', vsShark: 'fight' }, 1, { oar: 1, moving: false }),
     pone(4, -5.5, 0.5, 'boat', { type: 'FishBoat', phase: 'sail', aboard: true }), pone(5, -2, 0.5, 'raft', { type: 'FishBoat', phase: 'fish', aboard: true, spot: [mar[0] - 2, mar[1]] }, 1, { moving: false }), pone(6, 1.5, 0.5, 'none', { type: 'WhaleHunt', aboard: true, row: true }, -1), pone(7, 5, 1, 'cargo', { type: 'Caravan' })];
+  { const [r, b] = L[0], e = gente[8], q = w.get(b, 'Position'), br = w.get(e, 'Brain'); Object.assign(w.get(e, 'Position'), { x: q.x - 0.55, y: q.y - 0.15, face: 1, dir: 'side' }); w.get(e, 'Mover').path.length = 0; br.canoe = b; br.asleep = false; br.job = { type: 'Caravan' }; br.trade = { move: 'prueba', lead: r, sea: { ship: b }, bag: {} }; }   // uno que va sentado con el que rema
   return { mar, n: gente.length };
 });
 const cam = z => pag.evaluate(([x, y, z]) => { const s = document.querySelector('.stage'), c = __sb.cam; c.z = z; c.x = s.clientWidth / 2 - x * 6 * z; c.y = s.clientHeight / 2 - y * 6 * z; }, [at.mar[0], at.mar[1] - 1, z]);
@@ -31,7 +32,7 @@ await cam(11); for (let i = 0; i < 6; i++) { await pag.waitForTimeout(i ? 180 : 
 await cam(2.2); await pag.waitForTimeout(900); await pag.screenshot({ path: path.join(salida, 'lejos.png'), clip: { x: 350, y: 220, width: 300, height: 200 } });
 // De verdad: un pueblo de hielo con su bote de cuero sale al mar por su cuenta (ai/jobs/ice-boat-jobs.js).
 const vivo = await pag.evaluate(async () => {
-  const S = __sb, w = S.world, g = S.grid; for (const [e, b] of L) { w.get(e, 'Brain').canoe = null; w.destroy(e); if (w.has(b, 'Boat')) w.destroy(b); }
+  const S = __sb, w = S.world, g = S.grid; L.push([[...w.query('Person', 'Brain')].find(e => w.get(e, 'Brain').trade?.lead === L[0][0]), L[0][1]]); for (const [e, b] of L) { w.get(e, 'Brain').canoe = null; w.destroy(e); if (w.has(b, 'Boat')) w.destroy(b); }
   const V = document.querySelector('script[src*="main.js"]').src.match(/\?v=\d+/)?.[0] ?? '', imp = n => import('/src/' + n + V), I = await imp('world/ice-isle.js'), U = await imp('world/umiak.js');
   const C = []; for (let y = 4; y < g.h - 4; y += 2) for (let x = 4; x < g.w - 4; x += 2) if (I.isleAt(g, x, y)) { let n = 0; for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) if (I.isleAt(g, x + a, y + b) && g.passable(x + a, y + b)) n++; if (n > 70) C.push([x, y]); }
   if (!C.length) return 'esta semilla no tiene isla de hielo'; const [x, y] = C[0]; for (let i = 0; i < 6; i++) S.summon(x + i % 3, y + (i / 3 | 0)); S.simulate(200);
