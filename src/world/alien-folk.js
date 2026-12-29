@@ -10,7 +10,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage, spawnAnimal, displayName } from '../entities/spawn.js';
 import { SPECIES } from '../data/species.js';
-import { isAlien } from '../data/races.js?v=615';
+import { isAlien } from '../data/races.js?v=616';
 import { mindOf } from '../ai/mind.js';
 import { inherit } from '../systems/genetics.js';
 import { burst } from '../core/fx.js';
