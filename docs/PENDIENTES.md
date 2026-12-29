@@ -4,6 +4,14 @@
 
 ## Pedidos del dueño sin hacer
 
+- **ORCOS POR ETAPAS, A MEDIAS EN ESTA RAMA (29 dic). Cómo seguir:** el código lleva todavía `?v=629`. Para publicarla, seguí el paso 3 de AGENTS.md (poner acá el número de `main`, unir, pasar al siguiente), sumá la línea del README y corré las pruebas.
+  - *Hecho:* seis saberes (la punta atada, el humo lento, las costillas, el tambor que habla, la rueda, el gran carro), cinco etapas hasta «La ciudad que camina» y el jefe del círculo como guía (`race-lore.js`, `orc-folk.js`, `orc-jobs.js`); toldo grande, ahumadero y gran toldo que crece en tres niveles (`src/render/orc-horde.js`); Construir, fichas y luces.
+  - *Probado:* `TODOS=1 node herramientas/etapas.mjs orc 2026 8 1` llega a la última etapa sin nada encimado, y `borde.mjs 2026` pasa. Con los saberes en uno solo, en un día y medio levantaron el gran toldo solos y tres aprendieron el primer saber.
+  - *Falta mirar, la mudanza:* al volver a armar, un toldo quedó encima del gran toldo. Se corrigió (`roomFor` y `haulTo`), pero la prueba no llegó a terminar: `TODOS=1 node herramientas/orcos-mudanza.mjs orc 2026 8 1 /tmp/om` tiene que dar siempre `"enc":{}` y terminar con `mv:false`. Tarda unos 3 minutos.
+  - *Falta mirar, los bordes:* en la isla 2026, con la ciudad puesta en la casilla 82,37, se ven unas piedras grises detrás de las torres, dentro del lugar de la ciudad. No están en `grid.ore`, y `onRock` tampoco las cuenta. Hay que averiguar quién las dibuja.
+  - *Falta mirar, cuando muere el jefe:* el nuevo se decide de día en el círculo. `etapas.mjs` ahora espera más, pero no se volvió a correr.
+  - *Falta correr:* `etapas.mjs orc 2026 8 3` (que los saberes pasen de uno a otro), `razas-construir.mjs` con `RAZA=orc`, `razas-empiezan.mjs`, `partidas-viejas.mjs` y `revisar.mjs`. También mirar de cerca las fichas y los carros.
+
 - **Pedidos a los pueblos (v603), publicado; lo que falta mirar.** Un celular de verdad, y que el dueño diga si los pesos (`weigh`) y lo que cuenta como cumplir (`KEPT`) le parecen bien. La siembra y la piedra se midieron en un pueblo tranquilo y con casas (isla 11, sin leones, lobos ni osos, `medir-pedidos.mjs preparar 11 3 10 base.json tranquilo`): a cada pedido dijeron que sí 4 de 9; cumplieron 3 con la siembra y los 4 con la piedra (14 piedras en medio día; sin pedir, ninguna). Lo de antes era por los leones. Con todo el campo ya sembrado, pedir que siembren casi no cambia nada.
 
 - **Cada pueblo empieza de cero y trae su carga (v628), lo que no se probó:** un celular de verdad, y fundar un segundo pueblo lejos con la carga. Un elfo solo tarda más de medio día en hacer prender la semilla, porque va y viene con el agua. Que el dueño diga si las cantidades de la carga (`KIT`) le gustan.

@@ -893,7 +893,7 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
 // Lo que tiene en la mano de verdad: sin hacha ni pico golpea con una piedra, y al arar se ve su azada.
 const toolAct = (w, e, act) => { const k = w.get(e, 'Tool')?.kind; return act === 'chop' ? (k === 'axe' ? 'chop' : 'rock') : k === 'pick' ? 'pick' : 'rock'; };
 const CLAY_ACT = { rawpot: 'mold', rawbrick: 'moldbrick', pot: 'kiln', brick: 'kiln' };   // barro cocido (world/pottery.js)
-const ORC_ACTS = new Set(['FirstWork', 'Unpack', 'GuideBranch', 'Nurture', 'HealBeast', 'Resprout', 'OwnTree', 'MoonDance', 'Pitch', 'Whittle', 'Roast', 'WarDrum', 'Duel', 'WatchDuel', 'Decamp']);
+const ORC_ACTS = new Set(['FirstWork', 'Unpack', 'GuideBranch', 'Nurture', 'HealBeast', 'Resprout', 'OwnTree', 'MoonDance', 'Pitch', 'Whittle', 'Roast', 'SmokeMeat', 'WarDrum', 'Duel', 'WatchDuel', 'Decamp']);
 function workAct(w, e, job) {
   if (job.type === 'Craft' && job.recipe === 'basket') return 'weave';
   if (job.type === 'Craft' && CLAY_ACT[job.recipe]) return CLAY_ACT[job.recipe];

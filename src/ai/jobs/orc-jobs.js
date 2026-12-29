@@ -20,7 +20,9 @@ import { nameOf } from '../../world/family.js';
 import { pace, practice } from '../../world/skills.js';
 import { SAME } from './alien-jobs.js?v=629';
 import { clearing, storeOf } from '../../world/alien-folk.js?v=629';
-import { boastOf, chiefOf, COST, duelOver, foodOf, lacks, lookout, might, mineOf, orcTown, pack, pitOf, plant, ringOf, tiePart, trophy, waiting, wantScout, workOf } from '../../world/orc-folk.js?v=629';
+import { loreScores } from './lore-jobs.js?v=629';
+import { headOf, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=629';
+import { boastOf, chiefOf, isWide, jobAt, smokerOf, SMOKE_ROOM, WIDE, COST, duelOver, foodOf, lacks, lookout, might, mineOf, orcTown, pack, pitOf, plant, ringOf, roomFor, tiePart, trophy, waiting, wantScout, workOf } from '../../world/orc-folk.js?v=629';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const to = (ctx, e, o, n = 6000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });
@@ -34,7 +36,8 @@ const by = (ctx, e, o, r = 2.8) => gap(ctx.w.get(e, 'Position'), ctx.w.get(o, 'P
 const totem = ctx => ctx.village.storage;
 
 const mates = (w, e) => { const p = w.get(e, 'Position'); let n = 0; for (const o of w.query('Person', 'Position')) if (o !== e && isOrc(w, o) && lifeStage(w, o) !== 'young' && !w.has(o, 'Carcass') && gap(p, w.get(o, 'Position')) < 8) n++; return n; };
-const costNeed = st => lacks(st).reduce((n, [k, q]) => n + (k === 'wood' ? q - (st.got?.wood ?? 0) : 0), 0);   // la madera que todavía le falta a la obra
+const costNeed = st => lacks(st).reduce((n, [k, q]) => n + (k === 'wood' ? q - (jobAt(st).got?.wood ?? 0) : 0), 0);   // la madera que todavía le falta a la obra
+const short0 = W => (W ? costNeed(W) : 0);
 export function orcScores(ctx, e, S) {
   const { w, tick, village: v } = ctx; if (!isOrc(w, e)) return;
   const b = w.get(e, 'Brain'), job = b.job?.type, stand = S.Stand ?? 0, chop = S.Chop ?? 0;
@@ -64,12 +67,15 @@ export function orcScores(ctx, e, S) {
   const site = workOf(w, v), W = site != null ? w.get(site, 'Structure') : null;
   const mine = W && lacks(W).some(([k]) => countOf(w.get(e, 'Inventory'), k) > 0); if (mine && !M && can('Pitch')) S.Haul = 0;   // lo que lleva es para la obra: no lo devuelve
   if (W && !M && can('Pitch') && (mine || waiting(W) > 0 || job === 'Pitch' || lacks(W).some(([k]) => countOf(store, k) > 0))) S.Pitch = hungry ? 0.3 : job === 'Pitch' || mine || doing(w, 'Pitch', e) < 2 ? (w.get(e, 'Home')?.hut == null ? 0.8 : 0.52) : 0.12;
+  loreScores(ctx, e, S); if (M) S.TeachLore = 0;
+  const parts = !!W && lacks(W).some(([k]) => k !== 'wood' && !countOf(store, k)), smoker = smokerOf(w, v);   // a la obra le faltan cueros o huesos: hay que cazar
+  if (smoker != null && !M && can('SmokeMeat')) { const K = w.get(smoker, 'Structure'), raw = countOf(store, 'meat'); if (job === 'SmokeMeat' || (!doing(w, 'SmokeMeat', e) && hour > 6.5 && hour < 19 && ((K.ready ?? 0) > 0 || (!(K.hung > 0) && raw >= Math.max(3, people) && wood > short0(W))))) S.SmokeMeat = 0.46; }
   // cazar: con lanza, de día, hasta la mitad del campamento a la vez. Lo que se puede cazar sin terminar con la especie lo dice hunting.js.
   const armed = hasSpear(w, e) || countOf(store, 'spear') > 0;
   if (job === 'HuntGame') S.HuntGame = 0.66;
   else if (can('HuntGame') && hour > 6 && hour < 17 && room(w.get(e, 'Inventory')) >= 4 && n.energy > 0.3 && doing(w, 'HuntGame', e) < Math.max(1, Math.ceil(people / 2))) {
     const G = (v.sight ??= {}), k = armed ? 'a' : 'n'; if (tick - (G['t' + k] ?? -1e9) > 200) { G['t' + k] = tick; G[k] = gameAround(w, tick, v.center, armed) || !!v.kills?.some(x => leftOn(w, x)); }
-    if (G[k]) S.HuntGame = food < people ? 0.75 : food < people * 3 || countOf(store, 'hide') < COST.tent.hide ? 0.55 : food < people * 8 ? 0.3 : 0.08;
+    if (G[k]) S.HuntGame = food < people ? 0.75 : food < people * 3 || parts || countOf(store, 'hide') < COST.tent.hide ? 0.55 : food < people * 8 ? 0.3 : 0.08;
   }
   const spears = countOf(store, 'spear') + [...w.query('Person', 'Spear')].filter(o => (w.get(o, 'Home')?.village ?? 0) === (v.id ?? 0)).length;
   if (can('Whittle') && (job === 'Whittle' || (spears < Math.ceil(people * 0.8) && wood > (W && spears ? costNeed(W) : 0) && !doing(w, 'Whittle', e)))) S.Whittle = spears < 2 ? 0.7 : 0.4;
@@ -88,17 +94,17 @@ export const ORC_JOBS = {
     },
     step(ctx, e, job) {
       const { w, grid, tick, rng, village: v } = ctx; if (!job.ok || !w.has(job.on, 'Structure') || ++job.t > 3000) return 'FAIL';
-      const st = w.get(job.on, 'Structure'), inv = w.get(e, 'Inventory'), p = w.get(e, 'Position'), q = w.get(job.on, 'Position'); if (st.kind !== 'work') return 'DONE'; if (!arrived(ctx, e)) return 'RUNNING';
+      const st = w.get(job.on, 'Structure'), inv = w.get(e, 'Inventory'), p = w.get(e, 'Position'), q = w.get(job.on, 'Position'), U = jobAt(st); if (!U) return 'DONE'; const near = isWide(st) ? 4.4 : 2.8; if (!arrived(ctx, e)) return 'RUNNING';
       if (job.phase === 'fetch') {
-        if (!by(ctx, e, totem(ctx))) return 'FAIL'; const s = storeOf(w, v); let got = 0; for (const [k, n] of lacks(st)) { const a = take(s, k, Math.min(room(inv), n - (st.got[k] ?? 0))); if (a) { put(inv, k, a); got += a; } } if (!got) return 'FAIL';
+        if (!by(ctx, e, totem(ctx))) return 'FAIL'; const s = storeOf(w, v); let got = 0; for (const [k, n] of lacks(st)) { const a = take(s, k, Math.min(room(inv), n - (U.got[k] ?? 0))); if (a) { put(inv, k, a); got += a; } } if (!got) return 'FAIL';
         job.phase = 'tie'; job.label = 'Llevando palos y cueros'; return to(ctx, e, job.on) ? 'RUNNING' : 'FAIL';
       }
-      if (gap(p, q) > 2.8) return 'FAIL'; facing(p, q.x);
-      for (const [k, n] of lacks(st)) { const a = take(inv, k, Math.min(countOf(inv, k), n - (st.got[k] ?? 0))); if (a) st.got[k] = (st.got[k] ?? 0) + a; }
+      if (gap(p, q) > near) return 'FAIL'; facing(p, q.x);
+      for (const [k, n] of lacks(st)) { const a = take(inv, k, Math.min(countOf(inv, k), n - (U.got[k] ?? 0))); if (a) U.got[k] = (U.got[k] ?? 0) + a; }
       if (waiting(st) <= 0) return 'DONE';
-      job.act = 'hammer'; job.label = { tent: 'Armando un toldo de cueros', pit: 'Armando el asador', ring: 'Clavando las estacas del círculo' }[st.of];
+      job.act = 'hammer'; job.label = { tent: 'Armando un toldo de cueros', pit: 'Armando el asador', ring: 'Clavando las estacas del círculo', smoker: 'Armando el ahumadero', tent2: 'Atando costillas al toldo', bigtent: 'Armando un toldo grande', horde1: 'Levantando el gran toldo', horde2: 'Armando el carro', horde3: 'Levantando las torres del carro', horde: 'Levantando la ciudad' }[U.of];
       job.left ??= Math.round(85 * pace(w, e, 'build')); if (job.left % 28 === 0) burst(q.x + (rng() - 0.5), q.y + 0.3, 'dust', rng); if (--job.left > 0) return 'RUNNING';
-      job.left = null; practice(ctx, e, 'build', 0.02); if (tiePart(w, grid, v, job.on, e, tick)) { feel(w, e, 'orgullo', 'terminó algo con sus manos', tick, 300); return 'DONE'; } return 'RUNNING';
+      job.left = null; practice(ctx, e, 'build', 0.02); tryLore(ctx, e, 'Pitch'); if (tiePart(w, grid, v, job.on, e, tick)) { feel(w, e, 'orgullo', 'terminó algo con sus manos', tick, 300); return 'DONE'; } return 'RUNNING';
     },
     end(ctx, e, job) { job.act = null; },
   },
@@ -109,7 +115,7 @@ export const ORC_JOBS = {
     step(ctx, e, job) {
       const { w, village: v } = ctx; if (!job.ok || ++job.t > 2500) return 'FAIL'; if (!arrived(ctx, e)) return 'RUNNING'; if (!by(ctx, e, totem(ctx))) return 'FAIL'; const s = storeOf(w, v);
       if (!job.has) { if (!take(s, 'wood', 1)) return 'FAIL'; job.bone = take(s, 'bones', 1); job.has = true; job.left = 260; } facing(w.get(e, 'Position'), w.get(totem(ctx), 'Position').x); job.act = 'knife'; job.label = job.bone ? 'Tallando una lanza con punta de hueso' : 'Tallando una lanza de madera'; if (--job.left > 0) return 'RUNNING';
-      put(s, 'spear', 1); job.has = false; practice(ctx, e, 'build', 0.02); return 'DONE';
+      put(s, 'spear', 1); job.has = false; practice(ctx, e, 'build', 0.02); tryLore(ctx, e, 'Whittle'); return 'DONE';
     },
     end(ctx, e, job) { job.act = null; if (job.has) { const s = storeOf(ctx.w, ctx.village); if (s) { put(s, 'wood', 1); if (job.bone) put(s, 'bones', 1); } job.has = false; } },
   },
@@ -123,9 +129,28 @@ export const ORC_JOBS = {
       const inv = w.get(e, 'Inventory'), p = w.get(e, 'Position'), q = w.get(job.on, 'Position'), P = w.get(job.on, 'Structure'), s = storeOf(w, v);
       if (job.phase === 'fetch') { if (!by(ctx, e, totem(ctx)) || !take(s, 'wood', 1)) return 'FAIL'; job.log = true; const a = take(s, 'meat', Math.min(room(inv), Math.max(2, ctx.villagers ?? 2))); if (!a) return 'FAIL'; put(inv, 'meat', a); job.n = a; job.phase = 'cook'; job.left = 240; job.label = 'Llevando carne al asador'; return to(ctx, e, job.on) ? 'RUNNING' : 'FAIL'; }
       if (gap(p, q) > 2.8) return 'FAIL'; facing(p, q.x); P.heat = 1; P.lit = true; job.log = false; job.act = 'stir'; job.label = 'Asando carne'; P.raw = job.n; if (job.left % 40 === 0) burst(q.x, q.y - 0.4, 'smoke', rng); if (--job.left > 0) return 'RUNNING';
-      P.meat = (P.meat ?? 0) + take(inv, 'meat', job.n); P.raw = 0; practice(ctx, e, 'gather', 0.01); return 'DONE';
+      P.meat = (P.meat ?? 0) + take(inv, 'meat', job.n); P.raw = 0; practice(ctx, e, 'gather', 0.01); tryLore(ctx, e, 'Roast'); return 'DONE';
     },
     end(ctx, e, job) { job.act = null; if (job.on != null && ctx.w.has(job.on, 'Structure')) ctx.w.get(job.on, 'Structure').raw = 0; if (job.log) { const s = storeOf(ctx.w, ctx.village); if (s) put(s, 'wood', 1); job.log = false; } },
+  },
+
+  // Cuelga carne cruda en el ahumadero, o baja la que ya está y la lleva al tótem. Humo hay mientras quede carne colgada.
+  SmokeMeat: {
+    label: 'Yendo al ahumadero',
+    start(ctx, e, job) {
+      const { w, village: v } = ctx; job.on = smokerOf(w, v); job.t = 0; job.ok = false; if (job.on == null) return; const K = w.get(job.on, 'Structure');
+      if (K.ready > 0) { job.phase = 'down'; job.ok = to(ctx, e, job.on); } else { job.phase = 'fetch'; job.label = 'Yendo a buscar carne para ahumar'; job.ok = to(ctx, e, totem(ctx)); } if (!job.ok) rest(ctx, e, 'SmokeMeat', 400);
+    },
+    step(ctx, e, job) {
+      const { w, rng, village: v } = ctx; if (!job.ok || !w.has(job.on, 'Structure') || w.get(job.on, 'Structure').loose || ++job.t > 2500) return 'FAIL'; if (!arrived(ctx, e)) return 'RUNNING';
+      const inv = w.get(e, 'Inventory'), p = w.get(e, 'Position'), q = w.get(job.on, 'Position'), K = w.get(job.on, 'Structure'), s = storeOf(w, v);
+      if (job.phase === 'fetch') { if (!by(ctx, e, totem(ctx)) || !take(s, 'wood', 1)) return 'FAIL'; const a = take(s, 'meat', Math.min(room(inv), SMOKE_ROOM)); if (!a) { put(s, 'wood', 1); return 'FAIL'; } put(inv, 'meat', a); job.n = a; job.phase = 'hang'; job.left = 160; job.label = 'Llevando carne al ahumadero'; return to(ctx, e, job.on) ? 'RUNNING' : 'FAIL'; }
+      if (job.phase === 'store') { if (!by(ctx, e, totem(ctx))) return 'FAIL'; put(s, 'dmeat', take(inv, 'dmeat', job.n)); return 'DONE'; }
+      if (gap(p, q) > 2.8) return 'FAIL'; facing(p, q.x); job.act = 'stir';
+      if (job.phase === 'hang') { job.label = 'Colgando carne en el humo'; if (job.left % 40 === 0) burst(q.x, q.y - 0.5, 'smoke', rng); if (--job.left > 0) return 'RUNNING'; K.hung = (K.hung ?? 0) + take(inv, 'meat', job.n); K.left = null; practice(ctx, e, 'gather', 0.01); tryLore(ctx, e, 'SmokeMeat'); return 'DONE'; }
+      job.left ??= 80; job.label = 'Bajando la carne ahumada'; if (--job.left > 0) return 'RUNNING'; job.n = Math.min(room(inv), K.ready ?? 0); if (!job.n) return 'FAIL'; K.ready -= job.n; put(inv, 'dmeat', job.n); job.phase = 'store'; job.act = null; job.label = 'Llevando la carne ahumada al tótem'; return to(ctx, e, totem(ctx)) ? 'RUNNING' : 'FAIL';
+    },
+    end(ctx, e, job) { job.act = null; },
   },
 
   // De noche, alrededor del fuego: comen lo que hay asado, uno toca el tambor y otro cuenta una hazaña.
@@ -146,7 +171,7 @@ export const ORC_JOBS = {
       if (P.drum === e) { if (!P.lit) { const s = storeOf(w, v); if (countOf(s, 'wood') > 2 && take(s, 'wood', 1)) { P.heat = 1; P.lit = true; } } job.lead = true; job.act = 'pat'; job.label = 'Tocando el tambor'; if (tick % 700 === 0) P.drum = null; return 'RUNNING'; }
       const on = tick < (P.until ?? 0);
       if (P.by === e && on) { job.act = 'speak'; job.label = `Contando ${P.tale}`; return 'RUNNING'; }
-      if (!on && !kid && tick > (P.until ?? 0) + 120 && tick - (w.get(e, 'Brain').sungAt ?? -1e9) > 500) { P.by = e; P.until = tick + 220; P.tale = boastOf(w, v, e); w.get(e, 'Brain').sungAt = tick; const d = Math.floor(tick / TPD); if (v.sungDay !== d) { v.sungDay = d; (v.log ??= []).push({ day: d + 1, text: `De noche, junto al tambor, ${nameOf(w, e)} contó ${P.tale}` }); } return 'RUNNING'; }
+      if (!on && !kid && (headOf(w, v) === e || tick > (P.until ?? 0) + 120) && tick - (w.get(e, 'Brain').sungAt ?? -1e9) > 500) { P.by = e; P.until = tick + 220; const ears = [...w.query('Person', 'Brain')].filter(o => o !== e && w.get(o, 'Brain').job?.type === 'WarDrum' && w.get(o, 'Brain').job.on === job.on), k = lessonAll(w, v, e, ears, tick); P.tale = k ? `lo que sabe de ${loreOf(v)[k].name}` : boastOf(w, v, e); tryLore(ctx, e, 'WarDrum'); w.get(e, 'Brain').sungAt = tick; const d = Math.floor(tick / TPD); if (v.sungDay !== d) { v.sungDay = d; (v.log ??= []).push({ day: d + 1, text: `De noche, junto al tambor, ${nameOf(w, e)} contó ${P.tale}` }); } return 'RUNNING'; }
       job.act = on ? null : (tick + e * 13) % 90 < 45 ? 'shake' : null; job.label = on ? `Escuchando a ${nameOf(w, P.by)}` : 'Marcando el ritmo con los suyos'; return 'RUNNING';
     },
     end(ctx, e, job) { job.act = null; job.lead = false; const P = job.on != null && ctx.w.has(job.on, 'Structure') ? ctx.w.get(job.on, 'Structure') : null; if (P?.drum === e) P.drum = null; if (P && job.bite > 0) { P.meat = (P.meat ?? 0) + 1; job.bite = 0; } },
@@ -227,10 +252,10 @@ export const ORC_JOBS = {
     },
     step(ctx, e, job) {
       const { w, tick, village: v } = ctx; if (!job.ok || ++job.t > 5000) return 'FAIL'; const p = w.get(e, 'Position');
-      if (!job.back && tick % 20 === 0 && Math.hypot(p.x - v.center[0], p.y - v.center[1]) > 20) { const n = lookout(w, e, tick); if (n > job.n) { job.n = n; job.x = Math.floor(p.x); job.y = Math.floor(p.y); } if (n >= 8) w.get(e, 'Mover').path.length = 0; }
+      if (!job.back && tick % 20 === 0 && Math.hypot(p.x - v.center[0], p.y - v.center[1]) > 20) { const n = lookout(w, e, tick, townKnows(v, 'signal') ? 15 : 10); if (n > job.n) { job.n = n; job.x = Math.floor(p.x); job.y = Math.floor(p.y); } if (n >= 8) w.get(e, 'Mover').path.length = 0; }
       if (!arrived(ctx, e)) return 'RUNNING';
       if (!job.back) { job.back = true; job.label = job.n >= 3 ? 'Vuelve a contar que encontró caza' : 'Vuelve sin haber visto caza'; return to(ctx, e, totem(ctx), 14000) ? 'RUNNING' : 'FAIL'; }
-      if (!by(ctx, e, totem(ctx), 4)) return 'FAIL'; rest(ctx, e, 'Scout', Math.round(TPD * 0.3)); if (job.n < 3) return 'DONE';
+      if (!by(ctx, e, totem(ctx), 4)) return 'FAIL'; rest(ctx, e, 'Scout', Math.round(TPD * 0.3)); tryLore(ctx, e, 'Scout'); if (job.n < 3) return 'DONE';
       v.spotted = { x: job.x, y: job.y, n: job.n, by: nameOf(w, e) }; floatText(p.x, p.y - 1.2, '¡Hay caza allá!', '#f2c94c'); return 'DONE';
     },
     end() {},
@@ -249,18 +274,23 @@ export const ORC_JOBS = {
     step(ctx, e, job) {
       const { w, grid, tick, village: v } = ctx, M = v.move; if (!job.ok || !M || ++job.t > 5000) return M ? 'FAIL' : 'DONE'; if (job.st === 'walk') return arrived(ctx, e) ? 'DONE' : 'RUNNING'; if (!w.has(job.on, 'Structure')) return 'FAIL';
       const st = w.get(job.on, 'Structure'), p = w.get(e, 'Position'), q = w.get(job.on, 'Position'); if (st.drag !== e) return 'FAIL'; const isTotem = !!st.totem;
-      if (job.st === 'go') { if (!arrived(ctx, e)) return 'RUNNING'; if (gap(p, q) > 2.9) return 'FAIL'; facing(p, q.x); job.act = 'hammer'; job.label = isTotem ? 'Arrancando el tótem' : 'Desarmando para mudarse'; job.left ??= st.loose ? 10 : 130; if (--job.left > 0) return 'RUNNING'; job.left = null; job.act = null; if (!st.loose) pack(w, grid, v, job.on); job.st = 'drag'; job.label = isTotem ? 'Arrastrando el tótem y la comida' : 'Arrastrando su carga al lugar nuevo'; return goTo(ctx, e, M.at[0], M.at[1], { adjacent: true, maxNodes: 16000 }) ? 'RUNNING' : 'FAIL'; }
+      if (job.st === 'go') { if (!arrived(ctx, e)) return 'RUNNING'; if (gap(p, q) > 2.9) return 'FAIL'; facing(p, q.x); job.act = 'hammer'; job.label = isTotem ? 'Arrancando el tótem' : 'Desarmando para mudarse'; job.left ??= st.loose ? 10 : townKnows(v, 'wheel') ? 65 : 130; if (--job.left > 0) return 'RUNNING'; job.left = null; job.act = null; if (!st.loose) pack(w, grid, v, job.on); job.st = 'drag'; job.label = isTotem ? 'Arrastrando el tótem y la comida' : 'Arrastrando su carga al lugar nuevo'; return haulTo(ctx, e, M, isTotem) ? 'RUNNING' : 'FAIL'; }
       if (job.st === 'drag') {
         const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy); if (d > 1.05) { q.x = p.x + dx / d * 1.05; q.y = p.y + dy / d * 1.05; }   // va atrás, tirante, por donde pasó
         if (!arrived(ctx, e)) return 'RUNNING';
-        if (isTotem) { const at = campSpotOk(grid, M.at) ?? M.at; job.at = at; job.st = 'set'; } else if (!M.planted) { job.label = 'Espera que claven el tótem'; return 'RUNNING'; } else { const a = clearing(w, grid, v, 4, st.kind === 'pit'); if (!a) return 'FAIL'; job.at = a; job.st = 'set'; }
+        if (isTotem) { const at = campSpotOk(grid, M.at) ?? M.at; job.at = at; job.st = 'set'; } else if (!M.planted) { job.label = 'Espera que claven el tótem'; return 'RUNNING'; } else { const a = isWide(st) ? clearing(w, grid, v, 6, false, WIDE) : clearing(w, grid, v, 4, st.kind === 'pit'); if (!a) return 'FAIL'; job.at = a; job.st = 'set'; }
         return gap(p, { x: job.at[0] + 0.5, y: job.at[1] + 0.5 }) < 2.2 || goTo(ctx, e, ...job.at, { adjacent: true, maxNodes: 6000 }) ? 'RUNNING' : 'FAIL';
       }
       const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy); if (d > 1.05) { q.x = p.x + dx / d * 1.05; q.y = p.y + dy / d * 1.05; } if (!arrived(ctx, e)) return 'RUNNING';
-      if (!isTotem && !campSpotOk(grid, job.at, 0)) { job.st = 'drag'; return 'RUNNING'; }                             // otro armó ahí primero: busca al lado
-      facing(p, job.at[0] + 0.5); job.act = 'hammer'; job.label = isTotem ? 'Clavando el tótem' : 'Armando de nuevo'; job.left ??= 150; if (--job.left > 0) return 'RUNNING'; plant(w, grid, v, job.on, job.at[0], job.at[1], tick); burst(job.at[0] + 0.5, job.at[1] + 0.4, 'dust', ctx.rng); return 'DONE';
+      if (!isTotem && (!campSpotOk(grid, job.at, 0) || !roomFor(w, grid, job.on, job.at))) { job.st = 'drag'; return 'RUNNING'; }                             // otro armó ahí primero: busca al lado
+      facing(p, job.at[0] + 0.5); job.act = 'hammer'; job.label = isTotem ? 'Clavando el tótem' : 'Armando de nuevo'; job.left ??= townKnows(v, 'wheel') ? 75 : 150; if (--job.left > 0) return 'RUNNING'; tryLore(ctx, e, 'Decamp'); plant(w, grid, v, job.on, job.at[0], job.at[1], tick); burst(job.at[0] + 0.5, job.at[1] + 0.4, 'dust', ctx.rng); return 'DONE';
     },
     end(ctx, e, job) { job.act = null; if (job.on != null && ctx.w.has(job.on, 'Structure')) { const s = ctx.w.get(job.on, 'Structure'); if (s.drag === e) s.drag = null; } },
   },
 };
+// Cada carga va a un lugar distinto alrededor de donde va el tótem: así no se apilan mientras esperan.
+function haulTo(ctx, e, M, isTotem) {
+  const far = { adjacent: true, maxNodes: 16000 }; if (!isTotem) for (let k = 0; k < 4; k++) { const a = ((e * 5 + k * 3) % 11) / 11 * Math.PI * 2, x = Math.round(M.at[0] + Math.cos(a) * 6), y = Math.round(M.at[1] + Math.sin(a) * 4.5); if (ctx.grid.passable(x, y) && goTo(ctx, e, x, y, far)) return true; }
+  return goTo(ctx, e, M.at[0], M.at[1], far);
+}
 function campSpotOk(grid, [x, y], r = 4) { let best = null, bd = 1e9; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const d = Math.hypot(dx, dy); if (d < bd && canHut(grid, x + dx, y + dy)) { bd = d; best = [x + dx, y + dy]; } } return best; }

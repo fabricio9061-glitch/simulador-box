@@ -25,7 +25,7 @@ import { cap, points, head, row, rows, split, chips, facts, pole, nerves, gene, 
 import { alienTownSystem, domesOf, firstSights, alienLights, lampText, PARTS as MELTS, PLANTS as DOME_PLANTS, WATER_MAX, ripeIn } from './world/alien-folk.js?v=629';
 import { RACES, isAlien, isDwarf, isElf, isOrc } from './data/races.js?v=629';
 import { GROW as SPROUTS, HERBS, SPRING, growAt, orderText as elfOrder, elfLights, elfTownSystem, treeLives, wantsHands } from './world/elf-folk.js?v=629';
-import { chiefOf, costOf as orcParts, honor, orcLights, orcTownSystem } from './world/orc-folk.js?v=629';
+import { chiefOf, costOf as orcParts, GROW as ORC_GROW, honor, orcLights, orcTownSystem, orderText as orcOrder, SMOKE_ROOM } from './world/orc-folk.js?v=629';
 import { COST as STONES, dwarfLights, jobAt, GROW, orderText, dwarfTownSystem, FINE, leftIn, LOGS, LOG_MAX, openGrudges, PIECES, ripeCaps } from './world/dwarf-folk.js?v=629';
 import { headSec, stageSec, loreSec, mindSec, followText } from './ui/race-card.js?v=629';
 import { headOf, headTitle, loreOf } from './world/race-lore.js?v=629';
@@ -669,11 +669,11 @@ function townThing(t) {
   if (t.k === 'jobs') return jobsCard(T, all, { img: townIcon('hut'), jobs, kin, name: e => nameOf(world, e), doing: e => world.get(e, 'Brain').label ?? '' });
   const inv = storeOfTown(world, v), have = Object.keys(inv?.items ?? {}).filter(k => countOf(inv, k) > 0 && ITEM_NAMES[k]).sort((a, b) => countOf(inv, b) - countOf(inv, a));
   return townCard(T, all, { img: L != null ? portraitOf(L) : townIcon('hut'), face: L != null, race: raceSecs(v, T.people), happy: v.approval ?? 0.6, jobs, plea: pleaStatus(v), trade: tradeSec(v),
-    sub: [v.race === 'orc' ? 'No tienen rey: manda quien gana en el círculo' : v.race === 'dwarf' || v.race === 'elf' ? (headOf(world, v) != null ? `Los guía ${nameOf(world, headOf(world, v))}` : 'Todavía no eligieron quién los guíe') : v.race ? 'No tienen rey: se cuentan todo en la ronda' : isCapital(v) ? `Capital del ${realmName(v)}` : `Pueblo del ${realmName(capitalsOf(village).find(c => (c.id ?? 0) === realmId(v)) ?? v)}`, L != null ? `${cap(rankLabel(world, L))} ${nameOf(world, L)}` : ''].filter(Boolean).join(' · '),
+    sub: [v.race === 'orc' ? (chiefOf(world, v) != null ? `Manda ${nameOf(world, chiefOf(world, v))}, que ganó en el círculo` : 'Sin jefe: se decide en el círculo') : v.race === 'dwarf' || v.race === 'elf' ? (headOf(world, v) != null ? `Los guía ${nameOf(world, headOf(world, v))}` : 'Todavía no eligieron quién los guíe') : v.race ? 'No tienen rey: se cuentan todo en la ronda' : isCapital(v) ? `Capital del ${realmName(v)}` : `Pueblo del ${realmName(capitalsOf(village).find(c => (c.id ?? 0) === realmId(v)) ?? v)}`, L != null ? `${cap(rankLabel(world, L))} ${nameOf(world, L)}` : ''].filter(Boolean).join(' · '),
     store: have.length ? sec('guarda', 'Qué tienen guardado', few(have.map(k => `${countOf(inv, k)} ${ITEM_NAMES[k]}`)), thingChips(have, k => countOf(inv, k))) : null });
 }
 // Quién guía a esa raza, en qué etapa está y qué sabe (ui/race-card.js).
-const raceSecs = (v, people) => (v?.race && people?.length ? [headSec(world, v, people, kin, v.aim ? (v.race === 'elf' ? elfOrder : orderText)(v) : ''), stageSec(v), loreSec(v, people.length)] : []);
+const raceSecs = (v, people) => (v?.race && people?.length ? [headSec(world, v, people, kin, v.aim ? (v.race === 'elf' ? elfOrder : v.race === 'orc' ? orcOrder : orderText)(v) : ''), stageSec(v), loreSec(v, people.length)] : []);
 const peopleOf = id => [...world.query('Person', 'Health')].filter(e => !world.has(e, 'Carcass') && (world.get(e, 'Home')?.village ?? 0) === (id ?? 0));
 function orders(el) {                                           // órdenes de diplomacia
   const W = el?.closest('[data-town]'), J = el?.closest('[data-jobs]');
@@ -1706,23 +1706,30 @@ function startCard(el, e, st, v) {
 }
 // Lo que arman los orcos (world/orc-folk.js).
 const orcCamp = e => villageById(village, world.get(e, 'Home')?.village ?? 0), orcWon = e => (orcCamp(e)?.trophies ?? []).filter(t => t.who === e);
+const CART = [['El gran toldo', 'cueros sobre costillas enormes, con el fuego adentro'], ['Las ruedas', 'tablones y hueso: el toldo ya no se desarma para dormir en otro lado'], ['Las torres y los tambores', 'de arriba se ve la caza, y el tambor avisa']];
 function orcCard(el, e, st) {
+  const U = st.up, hands = (U?.by ?? []).filter(o => world.has(o, 'Person'));
   const v = villageById(village, st.village ?? 0), people = popByVillage[st.village ?? 0] ?? villagers, boss = v ? chiefOf(world, v) : null, faces = L => `<div class="gen">${L.map(o => kin(o)).join('')}</div>`;
+  const more = U ? [res('build', 'Agrandando', U.parts / orcParts(U.of), '#c9a06a', null, `cuánto falta. Van ${U.parts} de ${orcParts(U.of)} partes.`)] : [];
   const T = [...(v?.trophies ?? [])].reverse(), D = [...(v?.duels ?? [])].reverse();
-  if (st.loose) setPanel(el, { img: townIcon('orcLoad'), title: st.name, act: st.drag != null && world.has(st.drag, 'Person') ? `A la rastra: lo lleva ${nameOf(world, st.drag)}` : 'Desarmado, esperando que alguien lo lleve', body: '<p>Va doblado sobre dos varas que se arrastran. Cuando clavan el tótem en el lugar nuevo, cada cosa se vuelve a armar al lado.</p>' });
+  if (st.loose) setPanel(el, { img: townIcon('orcLoad'), title: st.name, act: st.drag != null && world.has(st.drag, 'Person') ? `A la rastra: lo lleva ${nameOf(world, st.drag)}` : 'Desarmado, esperando que alguien lo lleve', body: st.cart ? '<p>Va cargado en un carro. Cuando clavan el tótem en el lugar nuevo, cada cosa se vuelve a armar al lado.</p>' : '<p>Va doblado sobre dos varas que se arrastran. Cuando clavan el tótem en el lugar nuevo, cada cosa se vuelve a armar al lado.</p>' });
   else if (st.kind === 'work') {
     const who = (st.by ?? []).filter(o => world.has(o, 'Person')), all = orcParts(st.of);
-    setPanel(el, { img: townIcon('orcHalf'), title: st.name, act: `${st.parts} de ${all} partes puestas`, tiles: [res('build', 'Obra', st.parts / all, '#c9a06a', null, 'cuánto falta para terminarla.')],
+    setPanel(el, { img: townIcon(st.of === 'horde' ? 'orcCity' : st.of === 'horde1' ? 'orcHall' : 'orcHalf'), title: st.name, act: `${st.parts} de ${all} partes puestas`, tiles: [res('build', 'Obra', st.parts / all, '#c9a06a', null, 'cuánto falta para terminarla.')],
       secs: [who.length ? sec('hacen', 'Lo arman', who.map(o => nameOf(world, o)).join(', '), faces(who)) : null], body: '<p>Los palos salen de los árboles y los cueros de lo que cazan. Se ata, no se clava: así se puede desarmar.</p>' });
   } else if (st.kind === 'hut') {
     const n = st.owners.length;
-    setPanel(el, { img: townIcon('orcTent'), title: st.name, sub: `${n} ${n === 1 ? 'habitante' : 'habitantes'} · ${st.beds} camas de adulto`,
-      tiles: [res('pals', 'Ocupada', n / Math.max(1, st.beds), '#8fd45f', n, `cuántos viven acá. Hay ${st.beds} camas de adulto y lugar para los hijos.`, n === 1 ? 'Habitante' : 'Habitantes')],
-      secs: [sec('viven', 'Viven', st.owners.map(o => nameOf(world, o)).join(', ') || 'Vacía', n ? faces(st.owners) : row('home', 'Todavía no vive nadie')), insideSec(e, st.owners)], body: '<p>Varas y cueros cosidos. Se desarma en un rato y se va con ellos cuando la caza se termina.</p>' });
+    setPanel(el, { img: townIcon(st.horde > 2 ? 'orcCity' : st.horde > 1 ? 'orcWheels' : st.horde ? 'orcHall' : (st.level ?? 1) > 1 ? 'orcBig' : 'orcTent'), title: st.name, act: U ? ORC_GROW[U.of].label : '', sub: `${n} ${n === 1 ? 'habitante' : 'habitantes'} · ${st.beds} camas de adulto`,
+      tiles: [res('pals', 'Ocupada', n / Math.max(1, st.beds), '#8fd45f', n, `cuántos viven acá. Hay ${st.beds} camas de adulto y lugar para los hijos.`, n === 1 ? 'Habitante' : 'Habitantes'), ...more],
+      secs: [hands.length ? sec('hacen', 'Lo agrandan', hands.map(o => nameOf(world, o)).join(', '), faces(hands)) : null, sec('viven', 'Viven', st.owners.map(o => nameOf(world, o)).join(', ') || 'Vacía', n ? faces(st.owners) : row('home', 'Todavía no vive nadie')), insideSec(e, st.owners), st.horde ? sec('arriba', 'Qué tiene', CART.slice(0, st.horde).map(t => t[0]).join(', '), CART.slice(0, st.horde).map(([t, x]) => row('home', x, `${t}:`)).join('')) : null],
+      body: st.horde > 1 ? '<p>Una casa que viaja. En 1253 un viajero vio a los mongoles llevar sus casas armadas arriba de carros, con 22 bueyes tirando de una sola.</p>' : st.horde || (st.level ?? 1) > 1 ? '<p>Los cueros se apoyan en costillas. Hace 18.000 años, en Ucrania, hubo gente que hizo sus casas con huesos de mamut.</p>' : '<p>Varas y cueros cosidos. Se desarma en un rato y se va con ellos cuando la caza se termina.</p>' });
   } else if (st.kind === 'pit') {
     const beat = st.drum != null && world.has(st.drum, 'Person') ? st.drum : null, n = Math.floor(st.meat ?? 0);
     setPanel(el, { img: townIcon('orcPit'), title: st.name, act: beat != null ? `${nameOf(world, beat)} toca el tambor` : st.lit ? 'Prendido' : 'Apagado', tiles: [res('food', 'Asándose', n / 6, '#d8743a', n, 'la carne que hay en la vara. Se la comen esta noche.')],
       secs: [st.tale ? sec('cuentan', 'Lo último que contaron', st.tale, row('book', st.tale)) : null], body: '<p>De noche se juntan acá: uno toca el tambor, los demás comen, y cada uno cuenta su mejor caza.</p>' });
+  } else if (st.kind === 'smoker') {
+    const n = st.hung ?? 0, r = st.ready ?? 0; setPanel(el, { img: townIcon('orcSmoker'), title: st.name, act: n ? 'Echando humo' : r ? 'Hay carne lista' : 'Vacío', tiles: [res('food', 'En el humo', n / SMOKE_ROOM, '#d8743a', n, 'la carne que se está ahumando. Tarda menos de medio día.'), res('star', 'Lista', r / SMOKE_ROOM, '#8c4a36', r, 'la que ya se puede bajar y guardar.')],
+      body: '<p>El humo lento seca la carne y la cuida. Así se guarda para cuando no hay caza, y no se echa a perder.</p>' });
   } else if (st.kind === 'ring') {
     const d = v?.duel; setPanel(el, { img: townIcon('orcRing'), title: st.name, act: d ? `${nameOf(world, d.a)} contra ${nameOf(world, d.b)}` : boss != null ? `Manda ${nameOf(world, boss)}` : 'Nadie manda todavía',
       secs: [boss != null ? sec('manda', 'Quién manda', nameOf(world, boss), faces([boss])) : null, sec('duelos', 'Peleas', D.length ? `Ganó ${D[0].win}` : 'Ninguna', D.slice(0, 10).map(q => row('sword', `ganó ${q.win} contra ${q.lose}`, `Día ${q.day}`)).join('') || row('calm', 'Nadie desafió a nadie'))],
