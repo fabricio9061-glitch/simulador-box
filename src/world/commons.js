@@ -4,7 +4,7 @@
 // - Plaza: empedrado redondo con el fogón en el medio y bancos de troncos. Al atardecer lo prenden con leña del almacén
 //   y la gente se junta a charlar, contar historias, cantar y bailar; en la tierra nevada es donde se calientan. La lluvia lo apaga.
 // - Taberna: de noche se juntan a tomar hidromiel (de la miel) y cerveza (del trigo), con música. Adentro hace calor.
-import { hourOf } from '../core/calendar.js?v=613';
+import { hourOf } from '../core/calendar.js?v=614';
 import { BUILD, bigKind } from './build.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';

@@ -10,7 +10,7 @@ import { shunned } from './shunned.js';
 import { onDig } from './on-den.js';
 import { dangerAt } from './danger.js';
 import { canPlow, onCave, onRock } from './ground.js';
-import { dirty } from './clearing.js?v=613';
+import { dirty } from './clearing.js?v=614';
 
 const EFFORT = { [B.beach]: 1.2, [B.savanna]: 1, [B.meadow]: 1, [B.forest]: 1.2, [B.hills]: 1.25, [B.cherry]: 1.1, [B.jungle]: 1.6, [B.frost]: 1.5, [B.desert]: 1.5, [B.waste]: 6 };   // lo que cuesta andar y vivir ahí
 export const solidLand = (grid, x, y) => grid.terrainPassable(x, y) && !onRock(grid, x, y);
@@ -50,7 +50,7 @@ export function toBarrier(grid, max = 6) {
 }
 
 // Los edificios y las obras grandes del pueblo: [x, y, tipo].
-const KIND_OF = { [BUILD.HUT]: 'hut', [BUILD.BARRACKS]: 'barracks', [BUILD.MILL]: 'mill', [BUILD.SMITHY]: 'smithy', [BUILD.HEALER]: 'healer', [BUILD.GRANARY]: 'granary', [BUILD.APIARY]: 'apiary', [BUILD.PLAZA]: 'plaza', [BUILD.TAVERN]: 'tavern', [BUILD.PRESS]: 'press', [BUILD.LOOKOUT]: 'lookout', [BUILD.MARKET]: 'market' };
+const KIND_OF = { [BUILD.HUT]: 'hut', [BUILD.BARRACKS]: 'barracks', [BUILD.MILL]: 'mill', [BUILD.SMITHY]: 'smithy', [BUILD.HEALER]: 'healer', [BUILD.GRANARY]: 'granary', [BUILD.APIARY]: 'apiary', [BUILD.PLAZA]: 'plaza', [BUILD.TAVERN]: 'tavern', [BUILD.PRESS]: 'press', [BUILD.LOOKOUT]: 'lookout', [BUILD.RACK]: 'rack', [BUILD.MARKET]: 'market' };
 const LOOSE = new Set(['pile', 'memorial', 'dock']);
 export function buildingsOf(grid, village) {
   const out = [], vid = village.id ?? 0, w = grid._cw;
@@ -95,6 +95,7 @@ export function wallMask(grid, village) {
 const near = (list, x, y) => list.reduce((d, b) => Math.min(d, Math.hypot(b[0] - x, b[1] - y)), Infinity);
 const WHY = {
   hut: v => (v.row ? 'en fila con las otras casas' : 'cerca del centro'), mill: () => 'al lado del campo, para no cargar el trigo de lejos', smithy: () => 'apartada de los techos de paja, por las chispas de la fragua',
+  rack: () => 'en un claro cerca del almacén, al sol y al viento',
   lookout: v => (v.high ? 'en un alto, desde donde se ve venir a cualquiera' : 'en el borde del pueblo, del lado por donde vino el peligro'),
   market: v => (v.far ? (v.guests ? 'en el claro libre más cerca del almacén, del lado por donde llegan los comerciantes' : 'en el claro libre más cerca del almacén') : v.guests ? 'a un paso del almacén, del lado por donde llegan los comerciantes' : 'a un paso del almacén'),
   barracks: () => 'en el borde del pueblo, para salir rápido', healer: v => (v.wet ? 'en un lugar tranquilo cerca del agua' : 'en un lugar tranquilo'), granary: () => 'entre el campo y el almacén', tavern: () => 'frente a la plaza', press: v => (v.grove ? 'cerca de los olivos, para no cargar tanto' : 'cerca del almacén'),
@@ -135,6 +136,7 @@ export function chooseSite(grid, village, kind, { fits, extra = [], land = null,
     else { if (crop < 4) s += (4 - crop) * 4; if (plot < 8) s += (8 - plot) * 4; }
     if (kind === 'smithy') s += Math.max(0, 8 - near(huts, x, y)) * 2.5;
     if (kind === 'barracks') s = s * 0.5 + Math.abs(d - edge) * 0.8;
+    if (kind === 'rack') s = s * 0.6 + trees * 8;                           // un claro de verdad: a la sombra no se seca nada, y despejar llevaba más días que hacerlo
     if (kind === 'lookout') s = s * 0.5 + Math.abs(d - edge) * 0.8 - (bio === B.hills ? 5 : 0) + (scare ? Math.min(14, Math.hypot(scare.x - x, scare.y - y) * 0.35) : 0);   // hacia donde lastimaron a alguien, y mejor en una loma
     if (kind === 'market') s = s * 0.5 + Math.abs(Math.hypot(x - cx, y - cy) - 6) * 2 + (bio === B.frost ? 8 : 0) + (guests.length ? Math.min(8, (near(guests, x, y) - near(guests, cx, cy) + 7) * 0.5) : 0);   // cerca del almacén, que de ahí se trae todo
     if (kind === 'healer') s += Math.min(8, wall[i]) * 0.8 + Math.max(0, 8 - d) * 0.8;
