@@ -4,6 +4,7 @@
 import { settings } from '../core/settings.js?v=588';
 import { drawRow } from './herbs.js?v=588';
 import { syncWheat, wheatFrame, drawWheat } from './wheat.js?v=588';
+import { scarecrowAt } from '../world/solid.js';
 import { scarecrowFrame, SCARE_W, SCARE_H } from './scarecrow.js?v=588';
 import { FARM } from '../world/farm.js';
 import { hash } from '../core/rng.js';
@@ -54,7 +55,7 @@ export function cropItems(grid, cam, vw, vh, list) {
     const tx = i % W, ty = (i / W) | 0, x = cam.x + tx * t, y = cam.y + ty * t;
     if (x < -t || y < -t || x > vw || y > vh + 2 * t) continue;
     list.push({ crop: i, row: 0, x: tx, y: ty + 0.48 }, { crop: i, row: 1, x: tx, y: ty + 0.97 });   // dos franjas: quien pisa el medio de la casilla queda entre las dos
-    if (hash(tx, ty, 71) < 0.05 && tilled(grid, tx - 1, ty) && tilled(grid, tx + 1, ty) && tilled(grid, tx, ty - 1) && tilled(grid, tx, ty + 1)) list.push({ scare: i, x: tx, y: ty + 0.98 });   // delante del trigo de su casilla, detrás del de la de abajo
+    if (scarecrowAt(grid, tx, ty)) list.push({ scare: i, x: tx, y: ty + 0.98 });   // delante del trigo de su casilla, detrás del de la de abajo
   }
 }
 export function drawCrop(ctx, cam, grid, it, timeMs) {
