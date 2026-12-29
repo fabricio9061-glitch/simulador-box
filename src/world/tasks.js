@@ -94,8 +94,8 @@ export function tasksSystem(w, grid, v, tick) {
   const count = {};
   const free = [], rest = [];
   for (const e of adults) {                                     // lo que prometió en la reunión va primero: lo eligió esa persona (world/together.js)
-    const V = vowOf(w.get(e, 'Brain'), tick), t = V && (need[V.task] > 0.2 ? V.task : V.or);
-    if (t && need[t] > 0) { w.get(e, 'Brain').task = t; count[t] = (count[t] ?? 0) + 1; } else rest.push(e);
+    const V = vowOf(w.get(e, 'Brain'), tick), asked = V?.voice && (V.what === 'lena' || V.what === 'piedra' || V.what === 'comida'), t = V && (asked || need[V.task] > 0.2 ? V.task : V.or);   // a lo que le prometió a la voz (world/plea.js) va aunque el almacén no esté vacío
+    if (t && (asked || need[t] > 0)) { w.get(e, 'Brain').task = t; count[t] = (count[t] ?? 0) + 1; } else rest.push(e);
   }
   for (const e of rest) {                                     // quien ya tiene una tarea que sigue haciendo falta, la conserva
     const t = w.get(e, 'Brain').task;

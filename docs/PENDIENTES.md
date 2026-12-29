@@ -1,10 +1,11 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-29, con la v598 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
-Última revisión: 2026-12-29, con la v598 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-29, con la v603 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-29, con la v603 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
+- **Pedidos a los pueblos (v603), publicado; lo que falta mirar.** Medido en la isla 11 (antes de unir la v600) con pueblos de 10 y 7, desde el día 1,5: cada pedido 1,3 días contra la misma partida sin pedir, y 3 días con un pedido distinto por día, guardando y abriendo en el medio. Comida, leña y casas se notan. Falta: sembrar y picar piedra en un pueblo tranquilo y con casas (en la prueba los leones no los dejaban trabajar: cumplió uno de cuatro con la siembra y nadie con la piedra); un celular de verdad; y que el dueño diga si los pesos (`weigh`) y lo que cuenta como cumplir (`KEPT`) le parecen bien.
 - **Los pueblos que se quedan a defenderse aguantan poco (v592).** En una prueba, un grupo que se quedó perdió 3 de 10 con los leones en dos días. Ver `holdOn` en `src/world/safe-place.js` y `FIRM` en `src/ai/stand.js`.
 
 **Empezá por acá, en este orden** (28 dic 2026, con la v536 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
@@ -12,14 +13,6 @@
 **Antes de tocar nada, mirá las ramas `claude/` sin unir más recientes y los pull requests abiertos** (`git fetch origin` y `git branch -r --no-merged origin/main --sort=-committerdate`). Lo que dice «a medias» está ahí, no en `main`, y cada rama lleva sus notas en su propio `docs/PENDIENTES.md`. No lo empieces de cero. Si algo ya figura en el README, está publicado: borralo de acá.
 
 **Lo pedido el 28 dic que quedó sin terminar (el dueño sigue desde otra cuenta). Empezá por acá.** Cada rama lleva sus notas en su propio `docs/PENDIENTES.md`: leelas con `git show origin/RAMA:docs/PENDIENTES.md`. Las que dicen v562 o v563 eligieron el número a la vez: hay que renumerarlas al unir (AGENTS.md, paso 3). Si una ya figura en el README, borrala de acá.
-
-**Civilizaciones: faltan los pedidos** (28 dic, el dueño aprobó la lista entera: "Me gusta"). Hechos: lista de pueblos y oficios (v586) y rutas de comercio (v593). **Sin empezar, no hay rama ni código:** que quien juega le pida algo a un pueblo («Junten comida», «Siembren», «Junten leña», «Levanten casas», «Piquen piedra») y **cada uno decida si cumple**. Cómo seguir:
-
-- **Dónde se pide:** una sección con botones en la ficha del pueblo (`src/ui/town-card.js`; los toques, en `orders(el)` de `main.js`, como `data-town`) y, si entra bien, un botón «Pedidos» en `PACKS.civ` (`src/ui/tools.js`).
-- **Cómo deciden** (módulo nuevo, por ejemplo `src/world/plea.js`): cada adulto lo oye y lo piensa un rato (el dormido, al despertar). Pesan su carácter (`mindOf`), cuánto cree en la voz (`faithOf` y `heeds`, `src/world/whisper.js`), hambre y cansancio, si hace falta de verdad (`townLook` y `lacks`, `src/world/census.js`), cuántas veces se lo pidieron y qué contestaron sus amigos. `answer` y `ASKS`, en `src/world/orders.js`, son el modelo del pedido del líder.
-- **El que acepta** se compromete por un día con `b.hum.vow = { what, until, task, or, by }`, que ya lee `tasksSystem` (`src/world/tasks.js`; solo si la tarea hace falta: `need > 0.2`). Tareas: gatherer, farmer, logger, builder, miner.
-- **Mostrar** en la ficha quién dijo que sí, quién que no y por qué; anotarlo en el registro del pueblo; que después crean más o menos en la voz según cómo salió. Un logro con su medalla (por ejemplo, que un pueblo de cinco o más diga todo que sí). Los textos, en los cuatro idiomas.
-- **Probar:** guardar y abrir con un pedido en marcha, y 6 días en una sola isla (`herramientas/medir-aldeas.mjs`) mirando que no contesten todos lo mismo y que el pedido se note.
 
 *Con lo averiguado en su rama:*
 
@@ -53,8 +46,7 @@
 - **Regla del dueño.** **El dragón, la nave nodriza y las razas nuevas (enanos, orcos, elfos, aliens) nunca aparecen solos en el juego: solo cuando quien juega los pone desde el menú** (29 dic: "el dragon y nave nodriza no aparecen de forma natural en el juego solo desde el menu al igual que las nuevas razas").
 
 - **Cómo quiere que se trabaje:** medir 2 o 3 días en una sola isla (reemplaza los 6 y los 16 días y las tres islas que se nombran más abajo), publicar cada versión probada sin preguntarle, buscar cómo se comporta de verdad cada animal antes de tocarlo, y que nada sea solo un adorno: todo ser tiene vida y mente propias.
-- **Pueblos, ideas ya aprobadas:** arranque, torre de vigía y secadero (hechos), puente, mercado, rutas de comercio y pedidos. Fijate en el README cuáles ya salieron.
-- **Secadero, sin publicar** (rama `claude/project-thread-vj7gcs`, ya unida con la v602 y numerada como v603). **Anda:** la gente cuelga pescado y carne, se seca, lo descuelga y lo come (probado con el secadero puesto a mano, dos días y medio). **Falta probar:** que un pueblo lo levante solo. Lo pedía, pero el constructor prefería las cercas, el muelle y despejar para otras obras; el último arreglo (`rackNow` en `src/ai/utility.js` y `early` en `findPlan`) todavía no se corrió. Después de la unión tampoco se corrieron `revisar.mjs`, `formas.mjs` ni `partidas-viejas.mjs`. Al publicar: tomar el número libre (README, `docs/` y comentarios dicen v600 o v601 donde hablan del secadero) y borrar esta línea.
+- **Pueblos, ideas ya aprobadas:** arranque y torre de vigía y secadero (hechos), puente, mercado, rutas de comercio y pedidos (hechos los dos últimos). Fijate en el README cuáles ya salieron.
 - **Velocidad:** falta que el dueño mida su PC y su iPhone, y seguir hasta 60 FPS y un x10 real (ver «x10 de verdad», abajo).
 - **Razas nuevas** (orcos, elfos, aliens y enanos, cada una con su cultura): idea del dueño, **sin decidir, no la empieces**. Se le propuso ir de a una, enanos primero, cuando los pueblos anden bien.
 - **Sin confirmar:** el hambre de los aldeanos entre los días 8 y 15.

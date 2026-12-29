@@ -30,6 +30,7 @@ import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=603';
 import { shelterScore, shelterThought } from '../world/shelter.js?v=603';
 import { mendWish, toMend } from '../world/ruins.js?v=603';
 import { orderScores, ordersThought, ordersText } from '../world/orders.js?v=603';
+import { pleaText, pleaThought } from '../world/plea.js?v=603';
 import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=603';
 import { bowScores, bowThought } from './jobs/bow-jobs.js?v=603';
 import { settleScore } from './jobs/settle-jobs.js';
@@ -213,6 +214,7 @@ export function humanThought(w, e, tick, fem) {
   const pt = placeThought(w, e, tick) || quitThought(w, e, tick); if (pt) return pt;
   const sh = shelterThought(w, e); if (sh) return sh;
   const od = ordersThought(w, e, tick); if (od) return od;
+  const pd = pleaThought(w, e, tick); if (pd) return pd;
   const tg = togetherThought(w, e, tick); if (tg) return tg;
   const y = b.yielded;
   if (y && tick - y.at < 1200) return y.to != null && w.has(y.to, 'Person') ? `Bajé las armas y ${who(y.to)} me dejó ir. Quiero volver a casa.` : 'Bajé las armas: no quiero morir acá.';
@@ -241,6 +243,7 @@ export function humanMindText(w, e, tick) {
   if (H.gave) out.push(`Le llevó comida a alguien que no podía ${H.gave === 1 ? 'una vez' : `${H.gave} veces`}.`);
   const th = Object.keys(H.thanks ?? {}).filter(o => w.has(+o, 'Person') && w.has(+o, 'Health')); if (th.length) out.push(`No se olvida de que ${th.slice(0, 2).map(o => nameOf(w, +o)).join(' y ')} ${th.length > 1 ? 'le dieron' : 'le dio'} una mano.`);
   const ot = ordersText(w, e, tick); if (ot) out.push(ot);
+  const pd = pleaText(w, e, tick); if (pd) out.push(pd);
   const tt = togetherText(w, e, tick); if (tt) out.push(tt);
   if (H.watched) out.push(`Fue a mirar trabajar a los suyos ${H.watched === 1 ? 'una vez' : `${H.watched} veces`}.`);
   return out.join(' ');
