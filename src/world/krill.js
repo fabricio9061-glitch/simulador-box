@@ -19,7 +19,7 @@
 //   y de viejos.
 import { frenzyStep } from './frenzy.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=582';
+import { PD, YEAR } from '../core/calendar.js?v=585';
 import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
 import { ate } from '../ai/diet.js';

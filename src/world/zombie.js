@@ -256,7 +256,6 @@ export function zombieRows(w, x, tick, fem) {
   ].filter(Boolean) };
 }
 // Lo que piensa la gente (human-mind.js).
-const LOST = { pareja: 'mi pareja', padre: 'mi hijo', hijo: 'mi familia', hermano: 'mi familia', amigo: 'mi amigo' };
 export function zombieThought(w, e, tick) {
   const b = w.get(e, 'Brain'), V = b.zv, s = b.sawZ;
   if (V) return V.sev > 0.6 ? 'Se me nubla la cabeza. Tengo un hambre rara… No dejen que me acerque a nadie.' : 'Me mordieron y la herida está negra. Siento frío por dentro.';

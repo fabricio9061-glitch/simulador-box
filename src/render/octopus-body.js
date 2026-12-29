@@ -4,19 +4,19 @@
 // · El color dice cómo está: el del fondo si se esconde, rojo oscuro cuando caza, pelea o corteja, casi blanco del susto. Dormido, le cambia solo.
 // · En la cueva asoman la cabeza y la punta de dos brazos. Cada piedra, cada resto y cada huevo que se ve existe de verdad (octoDens).
 import { illLook } from '../world/mad.js';
-import { sinking } from './tiny-art.js?v=582';
+import { sinking } from './tiny-art.js?v=585';
 import { tinyStage } from '../world/tiny-birth.js';
-import { bake, put, origin, clamp, TAU } from './rig-kit.js?v=582';
-import { tones } from './pixel-light.js?v=582';
-import { critterRig, putRig, sear } from './critter-rig.js?v=582';
-import { glide, wet } from './from-above.js?v=582';
-import { markOf } from './marks.js?v=582';
-import { pestOf } from './blight.js?v=582';
+import { bake, put, origin, clamp, TAU } from './rig-kit.js?v=585';
+import { tones } from './pixel-light.js?v=585';
+import { critterRig, putRig, sear } from './critter-rig.js?v=585';
+import { glide, wet } from './from-above.js?v=585';
+import { markOf } from './marks.js?v=585';
+import { pestOf } from './blight.js?v=585';
 import { seaAt } from '../world/cold-shore.js';
 import { weedAt, bedAt } from '../world/sea-bed.js';
-import { densOf, inDen, inkNow, INK } from '../world/octopus.js?v=582';
-import { TILE } from './terrain-render.js?v=582';
-import { owns } from './pointed.js?v=582';
+import { densOf, inDen, inkNow, INK } from '../world/octopus.js?v=585';
+import { TILE } from './terrain-render.js?v=585';
+import { owns } from './pointed.js?v=585';
 
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), hex = c => '#' + c.map(v => clamp(Math.round(v / 12) * 12, 0, 255).toString(16).padStart(2, '0')).join('');
 const SKIN = { calm: rgb('#b4694c'), dark: rgb('#8c3230'), pale: rgb('#e4d2c4'), sand: rgb('#c0aa80'), weed: rgb('#66733f'), rock: rgb('#8e8a76'), tired: rgb('#b9a296') };
