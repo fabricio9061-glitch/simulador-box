@@ -1,19 +1,19 @@
 // Íconos de lo que se construye: el mismo dibujo que se ve en el mapa, a la mitad, para la ficha de cada edificio y para la pestaña
 // Construir. Si un edificio se redibuja, su ícono cambia solo.
-import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=638';
-import { tombFrame } from '../render/tombs.js?v=638';
-import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=638';
-import { packIcon, riseIcon } from '../render/race-start.js?v=638';
-import { alienIcon } from '../render/alien-camp.js?v=638';
-import { elfIcon } from '../render/elf-grove.js?v=638';
-import { orcIcon } from '../render/orc-camp.js?v=638';
-import { dwarfIcon } from '../render/dwarf-camp.js?v=638';
-import { iglooArt, cacheArt } from '../render/ice-camp.js?v=638';
-import { bridgeFrame } from '../render/bridge.js?v=638';
-import { wallArt } from '../render/walls.js?v=638';
-import { framed } from '../render/build-kit.js?v=638';
-import { half } from '../render/plants.js?v=638';
-import { fitIcon } from './icons-hd.js?v=638';
+import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=639';
+import { tombFrame } from '../render/tombs.js?v=639';
+import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=639';
+import { packIcon, riseIcon } from '../render/race-start.js?v=639';
+import { alienIcon } from '../render/alien-camp.js?v=639';
+import { elfIcon } from '../render/elf-grove.js?v=639';
+import { orcIcon } from '../render/orc-camp.js?v=639';
+import { dwarfIcon } from '../render/dwarf-camp.js?v=639';
+import { iglooArt, cacheArt } from '../render/ice-camp.js?v=639';
+import { bridgeFrame } from '../render/bridge.js?v=639';
+import { wallArt } from '../render/walls.js?v=639';
+import { framed } from '../render/build-kit.js?v=639';
+import { half } from '../render/plants.js?v=639';
+import { fitIcon } from './icons-hd.js?v=639';
 
 function stack(w, h, ...parts) {                                            // varios dibujos en un mismo lienzo
   const c = document.createElement('canvas'); c.width = w; c.height = h;
