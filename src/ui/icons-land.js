@@ -169,6 +169,12 @@ const ART = {
       return h < 1.7 ? [WOOD, 3 - (u + v - 21) * 0.15 + (h > 1 ? -1 : 0.4)] : null;
     });
   },
+  routes(p) {                                                               // un camino de pasos con los colores de dos pueblos, y el saco del comerciante
+    clod(p); const A = hx('5e1f2a 8a2c32 b03c38 c4473d dc6a54 f09a7c'), B = hx('1c2f5e 27488c 3262b4 3d7bd9 66a0ea 9cc8f6');
+    [[4, 25], [10, 28], [16, 26], [22, 28], [28, 25], [32, 20], [31, 14]].forEach(([x, y], k) => { for (let j = -1; j < 4; j++) for (let i = -1; i < 5; i++) { const rim = i < 0 || j < 0 || i > 3 || j > 2; p.dot(x + i, y + j, rim ? EARTH : k & 1 ? B : A, rim ? 0 : 4.4 - j); } });
+    const S = ['....nnn....', '...mNNNn...', '....nNn....', '....yyy....', '...mmnnn...', '..mmmnnnn..', '.mmmmnnnnN.', 'mmmmnnnnnNN', 'mmmmnnnnnNN', 'mmmnnnnnNNN', '.mnnnnnNNN.', '..nnnNNNN..'], K = { m: 4.4, n: 3, N: 1.6 };
+    for (let j = 0; j < 24; j++) for (let i = 0; i < 22; i++) { const c = S[j >> 1][i >> 1]; if (c !== '.') p.dot(4 + i, 1 + j, c === 'y' ? GOLD : WOOD, c === 'y' ? 4 : K[c]); }
+  },
   signs(p) {                                                                // dos carteles como los del mapa, clavados en el pasto
     clod(p);
     for (const [x0, y0, w, h, tip, pal] of [[13, 3, 23, 11, 29, GRASS], [4, 14, 25, 13, 15, hx('5e1f1a 8a2c24 b8402f e0503f f0705a ffb49a')]]) {

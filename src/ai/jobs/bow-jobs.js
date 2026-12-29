@@ -18,7 +18,7 @@ import { abroadText, tookAbroad, trackAbroad } from '../../world/claims.js?v=598
 import { humOf, tally } from '../../world/brawl.js?v=598';
 
 const SAFE = 2.6;                                                         // más cerca que esto ya no tira: corre
-const at = (w, e) => w.get(e, 'Position'), far = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+const at = (w, e) => w.get(e, 'Position') ?? w.get(e, 'Critter'), far = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
 const go = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(at(ctx.w, e)), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 
 // ---- a qué le tira ----
@@ -26,7 +26,7 @@ function foeInRange(ctx, e) {
   const { w, tick } = ctx, p = at(w, e), t = threatNear(w, e), L = hostilesNear(w, ctx.village, tick, ctx.grid).concat(shootable(w, tick));
   if (t?.e != null && w.has(t.e, 'Health') && ['wolf', 'bear', 'lion'].includes(w.get(t.e, 'Species')?.id)) L.push(t.e);
   let best = null, bd = RANGE + 0.8;
-  for (const h of L) { if (!w.has(h, 'Health') || !w.has(h, 'Position') || w.has(h, 'Carcass')) continue; const d = far(p, at(w, h));   // (la lista es de hace un momento)
+  for (const h of L) { if (!at(w, h) || at(w, h).gone || (!w.has(h, 'Critter') && !w.has(h, 'Health')) || w.has(h, 'Carcass')) continue; const d = far(p, at(w, h));   // (la lista es de hace un momento)
     if (d < SAFE) return null; if (d < bd) { bd = d; best = h; } }   // con uno encima no hay tiro que valga
   return best;
 }
@@ -104,13 +104,13 @@ export const BOW_JOBS = {
     step(ctx, e, job) {
       const { w, tick, rng, grid } = ctx, o = job.foe;
       if (o == null || ++job.t > 500) return 'FAIL';
-      if (!w.has(o, 'Health') || w.has(o, 'Carcass')) return 'DONE';
+      const beast = w.get(o, 'Critter'); if (beast ? beast.gone || beast.z > 2.2 : !w.has(o, 'Health') || w.has(o, 'Carcass')) return 'DONE';   // (el dragón que ya se fue por el aire)
       const p = at(w, e), q = at(w, o), d = far(p, q), human = w.has(o, 'Person');
-      job.label = `Tirándole flechas a ${human ? nameOf(w, o) : aName(w.get(o, 'Species').id)}`;
+      job.label = `Tirándole flechas a ${human ? nameOf(w, o) : aName(beast?.k ?? w.get(o, 'Species').id)}`;
       if (job.shot) {
         const hit = shotLands(ctx, e, job, q.x, q.y); if (hit == null) return 'RUNNING';
         job.cd = tick + 12;
-        if (hit) {
+        if (hit && beast) { practice(ctx, e, 'hunt', 0.02); tally(grid, 'flechaDefiende'); arrowed(w, grid, rng, e, o, arrowDamage(rng), tick); } else if (hit) {
           const h = w.get(o, 'Health'), civil = human && !w.has(o, 'Soldier'), dmg = guardHit(w, o, p, arrowDamage(rng) * (human ? 0.6 : 1), tick, rng);
           h.hp -= civil ? Math.min(dmg, Math.max(0, h.hp - h.max * 0.3)) : dmg; h.cause = human ? 'guerra' : 'cazado';
           practice(ctx, e, 'hunt', 0.02); tally(grid, human ? 'flechaEnGuerra' : 'flechaDefiende');

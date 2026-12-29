@@ -46,6 +46,7 @@ const ONE = {
       ...scatter(r, 0.6 + v * 0.8, 14, () => [tick(r, r.in(600, 2600), 0.03), r.in(0.05, 0.22)]).map(([t, b, g]) => [t + 0.35, b, g])]);
   },
   whistle: r => tone({ dur: 1.9, f0: [[0, 1500], [1.9, 420]], amp: [[0, 0], [0.4, 0.25], [1.7, 0.6], [1.9, 0]] }, r),       // algo pesado que cae
+  beam: r => mix([[0, tone({ dur: 2.6, f0: [[0, 210], [1.4, 420], [2.6, 640]], amp: [[0, 0], [0.4, 0.5], [2, 0.6], [2.6, 0]], harm: [1, 0.2, 0.3] }, r), 0.6], [0, tone({ dur: 2.6, f0: [[0, 317], [1.4, 633], [2.6, 965]], amp: [[0, 0], [0.8, 0.3], [2, 0.4], [2.6, 0]], harm: [1, 0.1] }, r), 0.4]]),   // la luz que levanta a alguien
   fuse: r => hiss({ dur: 2.4, amp: [[0, 0], [0.05, 0.6], [2.2, 0.8], [2.4, 0]], bands: [[5200, 0.9, 1], [8600, 1, 0.5]] }, r),   // la mecha
   steps: (r, v) => {                                                      // v: 0 pasto, 1 arena, 2 nieve, 3 piedra, 4 agua
     if (v === 3) return strike({ dur: 0.1, modes: [[210, 0.025, 0.6]], click: [1500, 0.8, 0.012, 0.8] }, r);
@@ -78,6 +79,7 @@ const LOOP = {
   blaze: r => mix([[0, bed(r, [[120, 0.5, 1.3], [480, 0.5, 0.7], [1700, 0.5, 0.25]], 0.55, 0.4), 1], ...scatter(r, L, 16, () => [strike({ dur: 0.08, modes: [[r.in(250, 900), 0.02, 0.7]], click: [r.in(900, 3500), 0.8, 0.012, 1.2] }, r), r.in(0.15, 0.8)])]),
   lava: r => mix([[0, bed(r, [[85, 0.7, 1.3], [260, 0.7, 0.5]], 0.5, 0.8)], ...scatter(r, L, 3.2, () => { const f = r.in(70, 170), d = r.in(0.12, 0.28); return [tone({ dur: d, f0: [[0, f], [d, f * 1.9]], amp: env(d, 0.02, d * 0.5), harm: [1, 0.4, 0.15] }, r), r.in(0.3, 0.9)]; }), ...scatter(r, L, 5, () => [tick(r, r.in(2500, 5500), 0.06), r.in(0.03, 0.12)])]),
   rumble: r => bed(r, [[34, 0.8, 2], [58, 0.8, 1.4], [115, 0.7, 0.5]], 0.55, 1),
+  hum: r => mix([[0, tone({ dur: L, f0: spread(L, [62, 63, 61.5, 62.5, 62]), amp: spread(L, [0.8, 1, 0.75, 1, 0.8]), harm: [1, 0.5, 0.12, 0.22] }, r), 0.8], [0, tone({ dur: L, f0: spread(L, [186, 189, 185, 188, 186]), amp: spread(L, [0.2, 0.6, 0.25, 0.7, 0.2]), harm: [1, 0.1] }, r), 0.25]]),   // la nave nodriza: un zumbido grave que late
   chatter: r => {                                                         // la taberna, oída desde afuera: voces que no se entienden
     const P = Array.from({ length: 5 }, (_, i) => ({ f: i % 2 ? r.in(180, 230) : r.in(100, 140), k: i % 2 ? 1.17 : 1 }));
     return mix(P.map(p => [0, voice({ dur: L, f0: spread(L, Array.from({ length: 40 }, () => p.f * r.in(0.85, 1.25))), amp: spread(L, Array.from({ length: 90 }, () => (r() < 0.35 ? 0 : r()))), formants: [[spread(L, Array.from({ length: 60 }, () => r.in(320, 720) * p.k)), 100, 1], [spread(L, Array.from({ length: 60 }, () => r.in(900, 1900) * p.k)), 140, 0.4]], breath: 0.1 }, r)]));

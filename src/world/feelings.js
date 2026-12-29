@@ -22,7 +22,7 @@ export const FEELS = {
 const SAW = { pena: ['tristeza', n => `vio muerto a ${n}`], miedo: ['miedo', n => `vio cómo terminó ${n}`], asco: ['asco', () => 'no soporta el olor de ese cuerpo'], 'señal': ['miedo', () => 'cree que el rayo fue una señal'] };
 const near = (w, a, b, r) => { const p = w.get(a, 'Position'), q = w.get(b, 'Position'); return !!p && !!q && Math.hypot(p.x - q.x, p.y - q.y) < r; };
 const awake = (w, e) => w.has(e, 'Health') && !w.get(e, 'Brain')?.asleep;
-const BEAST = { gorilla: 'un gorila', lion: 'un león', dog: 'un perro', cat: 'un gato', polar: 'un oso polar', wolf: 'un lobo', bear: 'un oso', fox: 'un zorro', jaguar: 'un jaguar', caiman: 'un cocodrilo', snake: 'una culebra', viper: 'una víbora', cobra: 'una cobra', boa: 'una boa', scorpion: 'un escorpión', chameleon: 'un camaleón', hedgehog: 'un erizo', mole: 'un topo', human: 'la gente', eagle: 'un águila', fire: 'el fuego' };
+const BEAST = { dragon: 'un dragón', gorilla: 'un gorila', lion: 'un león', dog: 'un perro', cat: 'un gato', polar: 'un oso polar', wolf: 'un lobo', bear: 'un oso', fox: 'un zorro', jaguar: 'un jaguar', caiman: 'un cocodrilo', snake: 'una culebra', viper: 'una víbora', cobra: 'una cobra', boa: 'una boa', scorpion: 'un escorpión', chameleon: 'un camaleón', hedgehog: 'un erizo', mole: 'un topo', human: 'la gente', eagle: 'un águila', fire: 'el fuego' };
 const FEVER = 'tiene fiebre y le duele todo', HEALS = 'se siente un poco mejor';
 const SCARED = new Set(['Flee', 'FleeFire', 'Hide', 'Retreat', 'DenHide']);
 const LOVING = { Mate: 'está con su pareja', Court: 'corteja', Rub: 'se frota con uno de los suyos', Lick: 'lame a uno de los suyos', Nurse: 'está con su cría', BearNurse: 'está con sus crías', FeedPups: 'les da de comer a sus cachorros' };
@@ -35,7 +35,7 @@ export function feel(w, e, k, why, tick, lasts = 300) { const b = w.get(e, 'Brai
 function fearIn(b, tick) {
   const a = b.alarm, j = b.job?.type;
   const who = BEAST[a?.k] ?? BEAST[b.aware?.k];
-  if (SCARED.has(j)) return { s: 1, why: j === 'FleeFire' ? (/tierra adentro/.test(b.job?.label ?? '') ? 'escapa de la gran ola' : 'escapa del fuego') : who ? `escapa de ${who}` : 'escapa de un peligro' };
+  if (SCARED.has(j)) return { s: 1, why: j === 'FleeFire' ? (/tierra adentro/.test(b.job?.label ?? '') ? 'escapa de la gran ola' : /luz del cielo/.test(b.job?.label ?? '') ? 'escapa de la nave nodriza' : 'escapa del fuego') : who ? `escapa de ${who}` : 'escapa de un peligro' };
   return a && tick - a.at < 60 && a.panic ? { s: 0.75, why: who ? `se asustó por ${who}` : 'se asustó' } : null;
 }
 export function emotionOf(w, e, tick) {

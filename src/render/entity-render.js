@@ -37,7 +37,7 @@ import { particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
 import { animalRig, walkPhase, rigSweep } from './rig.js?v=598';
 import { beastBody, beastFrame, hasBody, hipOf, swimCut } from './beasts.js?v=598';
-import { ease, fadeRows, ripples, wadeRows } from './wade.js?v=598';
+import { dart, ease, fadeRows, lift, ripples, strikeWash, wadeRows } from './wade.js?v=598';
 import { snakeShadow } from './snake-body.js?v=598';
 import { FIGHTS as BRAWLERS } from './fight-acts.js?v=598';
 import { bodyState } from '../ai/vitality.js';
@@ -432,6 +432,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     } else blink = (timeMs + phase) % 3200 < 140;                             // parpadeo
     const washed = !!mover?.washed && !!grid?.wave && !carcass && !air; let swims = !carcass && !air && (species === 'human' ? washed || (mover?.swim > 1 || brain?.over != null) && brain?.canoe == null && !brain?.job?.aboard : !!mover?.swim && hasBody(species));   // lo agarró el agua, o ya no hace pie: nada con el lomo y la cabeza afuera
     if (brain?.sw && swims) { drawOtter(ctx, brain, { x: cx, y: floor, rx, ry, U: TILE * cam.z, p: PIXEL * cam.z * 0.5 * BODY * shrink * 0.95, ms: timeMs, color: look.color, pick: e === selected, run: brain.job?.phase === 'chase', ill: w.get(e, 'Vital')?.ill }); continue; }   // la nutria nadando, desde arriba
+    const blow = swims ? blowTime(brain, species, (grid?.tickNow ?? 0) + (grid?.tickAlpha ?? 0)) : null;   // pegando mientras nada (wade.js)
     let sunk = 0;                                                         // cuántos puntos del cuerpo quedan bajo el agua (wade.js)
     if (!carcass && !air && !bo && grid) {
       const human = species === 'human', full = human ? (young ? 9 : 13) : hasBody(species) ? swimCut(species, shrink) : 0, dry = brain?.perched != null || brain?.held != null || brain?.buried || brain?.nb?.egg || brain?.canoe != null || brain?.over != null || brain?.job?.aboard || brain?.job?.pz > 0;
@@ -439,7 +440,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       if (!swims && !human && full && want > hipOf(species, shrink) * 0.85) swims = true;   // el chico no hace pie: flota y nada
       want = Math.min(want, full, pose === 'lie' ? 3 : 99);
       let m = WADE.get(e); if (want && !m) WADE.set(e, m = {});
-      if (m) { sunk = Math.round(ease(m, want, timeMs)); if (!m.sink) WADE.delete(e); }
+      if (m) { sunk = ease(m, want, timeMs); if (blow != null) sunk -= lift(blow) * (species === 'human' ? 5 : 1.5 * shrink); else if (swims && species === 'human' && brain?.job?.act === 'guard') sunk -= 1.5; sunk = Math.max(1, Math.round(sunk)); if (!m.sink) WADE.delete(e); }
       by += sunk * scale * (hd ? 1 : 0.5);
     }
     let sc = scale, drop = 0, shade = null;                                   // sc: lo que mide un punto del lienzo (las serpientes se pintan con el punto más fino); drop: cuántos sobresalen por debajo de los pies
@@ -507,6 +508,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     if (bo) { const X = Math.round(cam.x + bo.line * TILE * cam.z), W = dw * 3; ctx.beginPath(); ctx.rect(bo.side > 0 ? X : X - W, by - W * 2, W, W * 3); ctx.clip(); }   // lo que todavía está adentro no se ve
     ctx.translate(cx, by - ih - (bo?.lift ?? 0) * TILE * cam.z + drop * sc + bob * scale - (carcass ? 0 : (brain?.job?.pz ?? 0) * TILE * cam.z));   // (en el aire: el salto del zorro y los del conejo)
     if (p.face < 0) ctx.scale(-1, 1);
+    if (blow != null) ctx.translate(Math.round(dart(blow) * (species === 'human' ? 4 : 2.5 * shrink)) * scale, 0);   // se le tira encima
     if (bo?.tip) { ctx.translate(0, ih * 0.7); ctx.rotate(bo.tip); ctx.translate(0, -ih * 0.7); }   // la de la elefanta sale de punta para abajo
     if (air) { const a = air.by === 'mano' ? Math.sin(timeMs / 230 + e) * 0.07 : air.by ? Math.sin(air.ang * 1.3) * 0.6 : 0; ctx.translate(0, ih * 0.4); ctx.rotate(a); ctx.translate(0, -ih * 0.4); }   // se hamaca en la mano y da vueltas en el tornado
     ctx.globalAlpha = carcass ? (carcass.how === 'water' && carcass.hid ? 0.45 : carcass.how === 'buried' && (carcass.hid ?? 0) > 0.6 ? 0 : 1) : 1;   // enterrado no se ve; en el agua, apenas
@@ -517,6 +519,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     } else ctx.drawImage(img, -iw / 2 - sc, -sc, iw + 2 * sc, ih + 2 * sc);
     ctx.restore();
     if (sunk) ripples(ctx, cx, floor, dw * (species === 'human' ? 0.2 : isSnake(species) ? 0.42 : 0.34), scale, timeMs, e % 7, swims || !!mover?.path.length);
+    if (sunk && blow != null && hd) { const k = species === 'human' ? 0.8 : Math.max(0.6, Math.min(1.8, dw / scale / 30)); strikeWash(ctx, cx + p.face * dw * (species === 'human' ? 0.24 : 0.4), floor, p.face, scale, blow, (e * 7 + (brain?.job?.next ?? 0)) % 97, k); }
     if (eg != null) openShell(ctx, nb.egg, eg, cx, by, eS, e * 0.618);
     if ((species === 'otter' || species === 'bear') && !carcass) otterCatch(ctx, brain, cx, by, p.face, dw, scale);   // el pescado que está comiendo
     if (species === 'human' && !carcass && !air && w.has(e, 'Soldier') && hasTorch(w, e, grid?.tickNow ?? 0)) drawTorch(ctx, e, { x: rx, y: ry, face: p.face, dir: mover?.path.length || hd ? p0.dir : 'down' }, cx, by, scale, hd ? 1 : 0.5, timeMs, brain?.job?.act === 'shake');
@@ -795,6 +798,13 @@ function drawLookout(ctx, w, t, grid, cam, cx, by, S, ms, selected) {
   ctx.save(); if (flip) { ctx.translate(2 * X, 0); ctx.scale(-1, 1); }
   ctx.drawImage(img, 0, 0, img.width, cut, X - img.width * s / 2, top, img.width * s, cut * s); ctx.restore();
   if (up && towerLit(grid?.tickNow ?? 0)) drawTorch(ctx, e, { dir: 'down', face: 1, x: q.x, y: q.y - 2 }, X + 5 * S, foot, s, 1, ms, false);
+}
+// En qué momento del golpe va, en ticks (0: cuando llega). null: no está pegando. Las piñas y las armas cuentan desde que arrancan (brawl.js, melee.js); los animales, desde que llegan.
+function blowTime(brain, species, T) {
+  if (!brain) return null;
+  const j = brain.job, f = brain.fight, us = species === 'human' ? [T - (brain.swing ?? -99) - SWING * 0.5, T - (brain.strike ?? -99) - STRIKE * 0.62] : [T - (j?.hitAt ?? -99), j?.type === 'Arena' ? -99 : T - (j?.next ?? j?.nextBite ?? 1e9), f?.role === 'def' ? T - f.at : -99];
+  let best = null; for (const u of us) if (u > -7 && u < 8 && (best == null || Math.abs(u) < Math.abs(best))) best = u;
+  return best;
 }
 function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, grid, picked, wear) {
   const next = mover?.path[0];

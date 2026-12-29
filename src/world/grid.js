@@ -43,7 +43,7 @@ export class Grid {
   mojones; claim; apiaries; flowerCapN; flowerCount; starved; blooming; bloomSample; grassyCount; grassSample; monkeyAte; caimanKills; scraps; newHuts;
   roofsAt; homesAt; inks; spraints; spraintSeq; arena; arrows; balance; blasts; bolt; boom; brawls; burrowSeq; byHand; clayPits; cracks; craterAt;
   craters; cropHurt; cropLost; deserted; dried; falling; fauna; fieldsLost; filled; fireKills; fireMax; fireSince; fireTaken; fireTop; floodedAt;
-  ghosts; jagKills; landLost; lastTown; lavaCrops; lavaRock; lavaSunk; lavaWas; midStep; moult; nextUpgradeAt; noWay; nuts; oreVersion; plague;
+  ghosts; jagKills; landLost; lastTown; lavaCrops; lavaRock; lavaSunk; lavaWas; midStep; moult; nave; naveLog; nextUpgradeAt; noWay; nuts; oreVersion; plague;
   polarKills; pours; quakes; quarry; raised; seaMask; snag; sowNests; spears; speed; storm; stubs; sun; surge; swarmId; swarmNews; termiteNews;
   tickAlpha; torn; tornados; bridges; volcVersion; wave; webSeq;
   constructor(map) {
