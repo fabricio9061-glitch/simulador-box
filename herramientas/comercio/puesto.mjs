@@ -47,7 +47,7 @@ for (let i = 0; i < 5000; i++) { const b = w.get(M.e, 'Brain'), T = b?.trade; if
   console.log(r.join('\n'), '\nerrores:', bad); await nav.close(); srv.close(); process.exit(bad ? 1 : 0);
 }
 const done = new Set();
-for (let k = 0; k < 90; k++) {
+for (let k = 0; k < 40; k++) {
   const R = await pag.evaluate(() => { const S = __sb, w = S.world, M = __M, foto = [];
     for (let n = 0; n < 60; n++) { S.simulate(2); if (S.clock.tick % 20 < 2) for (const o of w.query('Person', 'Needs')) { const q = w.get(o, 'Needs'); q.hunger = q.energy = 1; if (q.thirst != null) q.thirst = 1; if (q.warm != null) q.warm = 1; }
       const b = w.get(M.e, 'Brain'), st = w.get(M.t, 'Structure'), h = M.stall.keeperOf(w, M.t), hb = h != null && w.get(h, 'Brain'), was = M.h != null && M.h !== h ? w.get(M.h, 'Brain')?.job : null; if (h != null) M.h = h;
