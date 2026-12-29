@@ -1,10 +1,12 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-29, con la v628 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-29, con la v629 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
 - **Pedidos a los pueblos (v603), publicado; lo que falta mirar.** Un celular de verdad, y que el dueño diga si los pesos (`weigh`) y lo que cuenta como cumplir (`KEPT`) le parecen bien. La siembra y la piedra se midieron en un pueblo tranquilo y con casas (isla 11, sin leones, lobos ni osos, `medir-pedidos.mjs preparar 11 3 10 base.json tranquilo`): a cada pedido dijeron que sí 4 de 9; cumplieron 3 con la siembra y los 4 con la piedra (14 piedras en medio día; sin pedir, ninguna). Lo de antes era por los leones. Con todo el campo ya sembrado, pedir que siembren casi no cambia nada.
+
+- **Cada pueblo empieza de cero y trae su carga (v628), lo que no se probó:** un celular de verdad, y fundar un segundo pueblo lejos con la carga. Un elfo solo tarda más de medio día en hacer prender la semilla, porque va y viene con el agua. Que el dueño diga si las cantidades de la carga (`KIT`) le gustan.
 
 - **Pueblos que se defienden (v604), lo que no se probó:** un celular de verdad, y un ataque decidido de una manada con hambre: en la prueba (isla 11, 2 días, 10 personas obligadas a quedarse, `herramientas/medir-defensa.mjs`) nadie murió con 7 leones, 3 osos ni 4 lobos, pero los animales tampoco los buscaban todo el tiempo. Ojo con la otra punta: los vecinos huyen más rato que antes (unas 1.600 anotaciones contra 1.200), así que trabajan un poco menos mientras hay fieras cerca.
 
@@ -51,7 +53,7 @@
 - **Velocidad:** falta que el dueño mida su PC y su iPhone, y seguir hasta 60 FPS y un x10 real (ver «x10 de verdad», abajo).
 - **Razas nuevas: hechas las cuatro** que pidió el dueño (29 dic: aliens, enanos, orcos, elfos), cada una con su civilización, estructuras y cultura.
 - **Aliens (v606), publicados; lo que no se probó:** un celular de verdad; un pueblo de más de 10; que nazca una cría sin apurar la cuna; una guerra o la gran ola con ellos cerca. `node herramientas/aliens.mjs [semilla] [días] [aliens] [personas]` arma un pueblo, apura un nacimiento, guarda y abre, y saca capturas. El diseño lo pensamos nosotros; el dueño puede cambiar lo que quiera (que no peleen, que no tengan rey, que no se mezclen con la gente, que no acepten pedidos).
-- **Cómo crece cada raza (pedido del dueño, 29 dic), una versión por raza:** enanos (v626) y elfos (v628) hechos. Faltan orcos (ya tienen jefe: el que gana en el círculo) y aliens; después, comercio, alianzas y guerras entre razas, decididos por quien guía a cada una (`diplomacySystem` hoy saltea a los pueblos con `v.race`).
+- **Cómo crece cada raza (pedido del dueño, 29 dic), una versión por raza:** enanos (v626) y elfos (v629) hechos. Faltan orcos (ya tienen jefe: el que gana en el círculo) y aliens; después, comercio, alianzas y guerras entre razas, decididos por quien guía a cada una (`diplomacySystem` hoy saltea a los pueblos con `v.race`).
   - *Enanos, lo que no se probó:* un celular de verdad; cuántos días tardan en llegar solos a las dos últimas etapas (en 3 días descubren los primeros saberes y empiezan el patio hondo); un pueblo de más de 10.
 - **Enanos (v617), publicados; lo que no se probó:** un celular de verdad; un pueblo de más de 10; un nacimiento (usan el embarazo de siempre, con cama libre); una guerra cerca. Los agravios son solo contra animales: si los lastima gente, no se anota. `node herramientas/enanos.mjs [semilla] [días] [enanos] [personas]` arma un pueblo, le suelta un lobo, guarda y abre, y saca capturas. El diseño lo pensamos nosotros y el dueño puede cambiarlo.
 - **Orcos (v621), publicados; lo que no se probó:** un celular de verdad; un campamento de más de 10; un nacimiento; que se queden sin caza solos (la mudanza se probó dándoles la orden); una guerra cerca. Decidido por nosotros y el dueño puede cambiarlo: no atacan a otros pueblos, los toldos no se queman, nadie muere en el círculo y no toman pedidos. `node herramientas/orcos.mjs [semilla] [días] [orcos] [personas]` hace todo; con `PARTE=noche|pelea|lobos|mudanza|fin` hace una sola parte, para correrlas a la vez.
@@ -60,7 +62,7 @@
 - **Un tocón por árbol (v624), publicado; lo que no se probó:** un celular de verdad. Las matas de bayas, el algodón y los cultivos no dejan tocón: siguen como estaban.
 - **Elfos (v622), publicados; lo que no se probó:** un celular de verdad; un bosque de más de 10; un nacimiento; una guerra cerca; la comida de principio de temporada. Decidido por nosotros y el dueño puede cambiarlo: no talan ni cazan, curan también a los lobos, el árbol propio, y no toman pedidos. `node herramientas/elfos.mjs [semilla] [días] [elfos] [personas]` hace todo; con `PARTE=noche|curar|lobo|tocon|fin`, solo esa parte, y con `DIARIO=1` cuenta en qué se les va el día.
 - **Las mismas estructuras para todas las razas (pedido del dueño, 29 dic), sin hacer:** cada una con su versión de lo que tiene la gente. Hoy a ninguna raza le queda una torre de vigía, defensa propia, puesto de mercado ni muelle; lugar para curar solo tienen los elfos, y taller, los enanos.
-- **Etapas de los elfos (v628); lo que no se probó:** un celular de verdad; cuántos días tardan solos en llegar al bosque sagrado (se vio con los saberes ya dados y las obras terminadas por la prueba); un tocón que brota solo.
+- **Etapas de los elfos (v629); lo que no se probó:** un celular de verdad; cuántos días tardan solos en llegar al bosque sagrado (se vio con los saberes ya dados y las obras terminadas por la prueba); un tocón que brota solo.
 - **Sin confirmar:** el hambre de los aldeanos entre los días 8 y 15.
 - **Después de lo de arriba, en este orden:** partidas largas con pueblos grandes, Steam, mediciones viejas de especies («Para revisar») y la revisión de los idiomas.
 

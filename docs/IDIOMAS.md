@@ -1,6 +1,6 @@
 # Idiomas
 
-**En pausa desde el 29 de diciembre:** los textos nuevos van solo en español hasta que el dueño avise. Para retomar, `--faltan` da la lista entera.
+**Desde el 29 dic 2026 los textos nuevos no se traducen hasta que el dueño avise: van solo en español.**
 
 El código y las partidas guardadas están en español. La traducción se hace recién al mostrar.
 
