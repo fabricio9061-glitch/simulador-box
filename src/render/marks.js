@@ -14,11 +14,11 @@ function sheet(col, cut, s) {
   return c;
 }
 // Qué se le ve: con qué nació, lo que le quedó y, si está muy enfermo ahora, el pelo que se le cae. null: nada.
-export function markOf(kind, mut, scar, ill) {
+export function markOf(kind, mut, scar, ill, bit = 0) {   // bit: la mordida abierta de un zombie (world/bite-wound.js)
   const pest = ill?.k === 'peste' && ill.sev > 0.18 ? Math.min(1, Math.ceil((ill.sev - 0.1) * 8) / 4) : 0;   // de a poco: cuanto más grave, más se le ve
   const rot = ill?.k === 'zombie' && ill.sev > 0.12 ? Math.min(1, Math.ceil(ill.sev * 8) / 8) : 0;   // la infección zombie
   const bald = ill?.k === 'radiacion' && ill.sev > 0.45 && HAIR.has(kind), m = mut && mut.k !== 'small' ? mut.k : null;
-  return m || bald || pest || rot || scar > 0 ? { m, bald, pest, rot, tuft: scar > 0 && !bald } : null;
+  return m || bald || pest || rot || bit || scar > 0 ? { m, bald, pest, rot, bit, tuft: scar > 0 && !bald } : null;
 }
 const skins = new WeakMap();
 // owner: de quién es el lienzo (cada animal el suyo). seed: 0 a 1, dónde le tocan las manchas.
@@ -40,6 +40,7 @@ export function marked(img, k, owner, seed = 0) {
     x.globalAlpha = 0.8 * k.rot; all('saturation', '#7c7c7c'); x.globalAlpha = 0.6 * k.rot; all('color', '#86a052'); x.globalAlpha = k.rot; all('screen', '#2c3a1a');
     all('multiply', sheet('#93a062', 0.62, v + 30)); if (k.rot > 0.4) all('multiply', sheet('#b04a48', 0.72, v + 40)); x.globalAlpha = 1;
   }
+  if (k.bit) { x.globalAlpha = 0.6 + 0.4 * k.bit; all('multiply', sheet('#c03a36', 0.76 - 0.06 * k.bit, v + 50)); all('source-over', sheet('#8c1f22', 0.82 - 0.06 * k.bit, v + 50)); x.globalAlpha = 1; }
   x.globalCompositeOperation = 'destination-in'; x.drawImage(img, 0, 0);   // lo pintado afuera del cuerpo se va
   x.globalCompositeOperation = 'source-over';
   return c;
