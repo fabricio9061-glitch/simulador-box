@@ -28,7 +28,7 @@
 
 **Lo que harían los pueblos solos** (28 dic: "Me gusta"). Faltan el puente (`BUILD` 18) y el puesto de mercado (19), en ese orden.
 
-- **Torre de vigía (vNUEVA), lo que no se probó:** un celular de verdad y una guerra entre dos pueblos con torre. En 6 días en la isla 11, un pueblo de 10 la planea solo al quinto día, pero con hambre tarda en juntar los 10 de madera. Con la torre puesta suben de día y de noche; un león puesto a 19 pasos fue visto y avisado, el guardia salió a pelear y los demás quedaron alertas.
+- **Torre de vigía (v591), lo que no se probó:** un celular de verdad y una guerra entre dos pueblos con torre. En 6 días en la isla 11, un pueblo de 10 la planea solo al quinto día, pero con hambre tarda en juntar los 10 de madera. Con la torre puesta suben de día y de noche; un león puesto a 19 pasos fue visto y avisado, el guardia salió a pelear y los demás quedaron alertas.
 
 **Falta que el dueño conteste o mida:**
 

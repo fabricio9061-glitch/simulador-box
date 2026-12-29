@@ -2,7 +2,7 @@ import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { VALUE } from './market.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
-import { temperOf } from './society.js?v=590';
+import { temperOf } from './society.js?v=591';
 import { goalTask } from './goals.js';
 import { ITEM_NAMES } from './build.js';
 
