@@ -2,22 +2,22 @@
 // cerdo y oso. Cada uno con sus medidas, su andar, sus posturas, su cabeza y su color (el de sus genes), y lo que hace en
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
-import { birthPose } from './birth-art.js?v=635';
+import { birthPose } from './birth-art.js?v=636';
 import { tickNow } from '../ai/mind.js';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=635';
-import { isSnake } from '../data/snake-kinds.js?v=635';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=635';
-import { motion, recall, bake, now, blink, clamp, origin } from './rig-kit.js?v=635';
-import { beastBite, biteOf, bitePhase, fed, gore } from './zombie-acts.js?v=635';
-import { anatomyOf, beastGesture, pickWay, strikeClock } from './gestures.js?v=635';
-import { holdPose, posed } from './pose.js?v=635';
-import { babyScaled, chickPal } from './young.js?v=635';
-import { activity } from './rig.js?v=635';
-import { snakeCanvas } from './snake-body.js?v=635';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=636';
+import { isSnake } from '../data/snake-kinds.js?v=636';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=636';
+import { motion, recall, bake, now, blink, clamp, origin } from './rig-kit.js?v=636';
+import { beastBite, biteOf, bitePhase, fed, gore } from './zombie-acts.js?v=636';
+import { anatomyOf, beastGesture, pickWay, strikeClock } from './gestures.js?v=636';
+import { holdPose, posed } from './pose.js?v=636';
+import { babyScaled, chickPal } from './young.js?v=636';
+import { activity } from './rig.js?v=636';
+import { snakeCanvas } from './snake-body.js?v=636';
 import { SPECIES } from '../data/species.js';
-import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=635';
-import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=635';
-import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=635';
+import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=636';
+import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=636';
+import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=636';
 
 const CREAM = '#f1ead8';
 const pal = (base, o = {}) => ({ base, back: shade(base, 0.76), belly: mix(base, CREAM, 0.45), far: shade(base, 0.74), near: mix(base, CREAM, 0.12),
