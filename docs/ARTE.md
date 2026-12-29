@@ -465,6 +465,8 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - La boca o las manos **van a donde está el otro**, no a un punto fijo: contra uno alto el cuerpo se levanta, contra uno bajo se agacha.
 - Quien tiene patas finas se puede parar en dos; la pata de columna (elefante) casi no se dobla: baja la cabeza y empuja con el peso.
 - En la gente, las manos van a la altura del pecho del otro. Un vivo no lleva garras ni harapos: eso es solo del zombie.
+- **El golpe propio también se acomoda** (v636): el zarpazo del oso o la cornada del alce bajan hasta el cuerpo del que es más bajo. La trompa del elefante se levanta al tomar envión y cae sobre el lomo del otro.
+- **El que no tiene dientes no muerde** (v636): el oso hormiguero y el cerdo hormiguero se paran apoyados en la cola y bajan las uñas, una mano y después la otra. El cocodrilo, de patas cortas y boca larga, no usa las manos: todo con las fauces.
 
 ## Zombies (v632, `src/render/zombie-acts.js`)
 

@@ -9,7 +9,7 @@ import { isSnake } from '../data/snake-kinds.js?v=637';
 import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=637';
 import { motion, recall, bake, now, blink, clamp, origin } from './rig-kit.js?v=637';
 import { beastBite, biteOf, bitePhase, fed, gore } from './zombie-acts.js?v=637';
-import { anatomyOf, beastGesture, pickWay, strikeClock } from './gestures.js?v=637';
+import { anatomyOf, beastGesture, fitBlow, pickWay, strikeClock } from './gestures.js?v=637';
 import { holdPose, posed } from './pose.js?v=637';
 import { babyScaled, chickPal } from './young.js?v=637';
 import { activity } from './rig.js?v=637';
@@ -437,7 +437,7 @@ function trunkAt(act, mode, t, s, still, L) {
   else if (mode === 'sleep' || mode === 'lie') k = 'floor';
   else if (mode === 'swim') k = 'up';
   if (L?.trunk) { k = L.trunk; ear = L.ear ?? 1; }                        // peleando (fight-acts.js)
-  const T = TRUNK[k], sway = still ? 0 : Math.sin(t * 1.7 + q * 6) * (k === 'hang' || k === 'touch' ? 2 : k === 'limp' ? 0.5 : 1);
+  const T = Array.isArray(k) ? k : TRUNK[k], sway = still ? 0 : Math.sin(t * 1.7 + q * 6) * (k === 'hang' || k === 'touch' ? 2 : k === 'limp' ? 0.5 : 1);
   return [T[0] + sway, T[1] - Math.abs(sway) * 0.3, T[2] + sway * 0.4, T[3], ear * 6];
 }
 elephantHead.trunk = true; elephantHead.snout = [5.4, 7, 0];
@@ -521,6 +521,7 @@ B.aardvark = { W: 56, H: 38, hipX: -6.6, shX: 6.2, hipH: 9.4, shH: 7.8, r: [4.9,
     extra: (B, P, x, y, a, tip) => { if (B.food !== 'tongue') return; const u = 0.5 + 0.5 * Math.sin(B.br * 9), [dx, dy] = rot(a, 1.4 + u * 2.6, 0.4); line(tip[0], tip[1], tip[0] + dx, tip[1] + dy, '#e08a92', 1); } }),   // la lengua entra y sale
   neckCol: { bellyAt: 0.4 },
   pal: (c, spot) => pal(c, { back: shade(c, 0.86), belly: mix(c, '#e8c8b4', 0.45), muzzle: mix(c, '#e0b8a8', 0.5), cheek: mix(c, '#e8d0bc', 0.4), near: mix(c, spot, 0.3), limb: mix(c, spot, 0.25), limb2: mix(c, spot, 0.6), far: mix(shade(c, 0.72), spot, 0.35), sock: mix(c, spot, 0.7), farSock: mix(shade(c, 0.7), spot, 0.7), paw: '#d8c8b0', farPaw: '#a09080', ear: mix(c, '#c08a7c', 0.35), inEar: '#d8a294', earFar: shade(c, 0.7), tip: mix(c, '#efe6d8', 0.6) }) };
+B.aardvark.head.tube = true;                                              // sin dientes adelante: pelea con las uñas (gestures.js)
 
 // nutria: larga y baja, la cabeza ancha y chata, orejas chiquitas, bigotes y una cola gruesa que se va afinando. En tierra anda agachada y a los saltos.
 const N_TAIL = { rest: [2.6, 2.65, 2.75, 2.85, 2.95, 3.05, 3.1], run: [2.8, 2.8, 2.85, 2.9, 2.95, 3, 3], up: [2.5, 2.6, 2.8, 3, 3.1, 3.15, 3.2], lie: [2.8, 3, 3.15, 3.2, 3.3, 3.4, 3.5], curl: [2.3, 1.5, 0.7, 0.25, 0.05, 0, 0] };
@@ -615,6 +616,9 @@ function general(s, act, P, o, going, t) {
 }
 // Para las pruebas (herramientas/gestos.mjs): los cuerpos, cómo se arma una cabeza, qué gesto hacer y cómo quedó uno.
 let FORCED = null; export const forceWay = w => { FORCED = w; }, BEASTS = B, makeHead = head, bodyState = e => { const s = recall(HOLD.get(e)); return { ...s.body, P: s.Pc }; };
+for (const id of ['sheep', 'deer', 'boar']) B[id].hoof = true;              // de pezuña: no agarran con las manos (gestures.js); los demás lo dicen con su color
+// El alto de verdad de uno de esta especie, hasta la coronilla, en puntos del mundo.
+export const heightOf = (sp, k = 1) => anatomyOf(B[sp]).tall * k;
 export const hasBody = sp => !!B[sp] || isSnake(sp);
 
 // El cuadro del animal (con su borde: un tono oscuro de su color, o amarillo si está elegido), centrado en el animal y con
@@ -705,7 +709,8 @@ export function beastBody(e, o) {
   const shiver = Math.max(ill && (ill.k === 'fiebre' || ill.k === 'infeccion') && sick > 0.35 ? sick : ill?.k === 'peste' && sick > 0.2 && Math.sin(t * 0.9 + s.q * 6) > -0.4 ? 0.5 + sick * 0.5 : 0, V?.cold ? 0.6 : 0);
   const roll = act === 'dust' || (o.brain?.job?.type === 'Wallow' && !o.mover?.path.length);
   let wetPose = null;
-  const L = (FORCED ? null : zed ? (zu != null && !o.wet ? beastBite(zu, P, o.prey, t) : null) : sp === 'lion' && mode !== 'swim' ? lionMotion(act, o.brain?.job, k, o.foe, t, o.alpha) : sp === 'gorilla' && mode !== 'swim' ? gorillaMotion(act, o.brain?.job, k, t, s.q, o.foe, o.brain, o.alpha) : FIGHTS.has(sp) && mode !== 'swim' ? fightMotion(act, sp, o.brain?.job, P, k, o.foe, t, o.alpha, o.brain, o.sex, s.q) : null) ?? (zed || o.wet ? null : general(s, act, P, o, going, t));   // sus golpes y cómo agarra (lion-acts.js); el que no los tiene, los gestos de todos (gestures.js)
+  const L0 = (FORCED ? null : zed ? (zu != null && !o.wet ? beastBite(zu, P, o.prey, t) : null) : sp === 'lion' && mode !== 'swim' ? lionMotion(act, o.brain?.job, k, o.foe, t, o.alpha) : sp === 'gorilla' && mode !== 'swim' ? gorillaMotion(act, o.brain?.job, k, t, s.q, o.foe, o.brain, o.alpha) : FIGHTS.has(sp) && mode !== 'swim' ? fightMotion(act, sp, o.brain?.job, P, k, o.foe, t, o.alpha, o.brain, o.sex, s.q) : null) ?? (zed || o.wet ? null : general(s, act, P, o, going, t));   // sus golpes y cómo agarra (lion-acts.js); el que no los tiene, los gestos de todos (gestures.js)
+  let L = L0; if (L0 && !zed && !FORCED && !s.way && !hits) { const now = tickNow() + (o.alpha ?? 0), u = strikeClock(o.brain, now); L = fitBlow(L0, act, P, u, o.foe, P.pose[mode], u == null ? 0 : Math.round(now - u), t); }   // contra uno más bajo o más alto, el golpe va a donde está
   if (hits) { const Q = L?.pose; if (Q) L.pose = { ...Q, h: Math.min(Q.h ?? 1, 1) * 0.66 }; else if (mode === 'bite' || mode === 'butt') wetPose = { h: 0.62, f: 1.04, dx: [0, 2 * k], head: [6 * k, (mode === 'butt' ? 0.5 : -1.5) * k] }; gape = Math.max(gape, mode === 'bite' ? 1 : 0); }
   else if (o.wet && act === 'snarl') { gape = Math.sin(t * 7 + s.q * 5) > -0.3 ? 0.7 : 0.35; }
   else if (o.wet && MENACES.has(act)) gape = Math.sin(t * 6 + s.q * 6) > -0.2 ? 0.6 : 0.2;   // entre golpe y golpe nada con los dientes a la vista
@@ -721,7 +726,7 @@ export function beastBody(e, o) {
   stepBody(Bd, P, { mode, step: L?.back ? -s.step : s.step, v: s.v * 32 / k, run: !!o.run || mode === 'run' || mode === 'flee', slope: o.slope ?? 0, look: look.map(v => v * k), gape, tear, wet: mode === 'swim' || hits,
     limp: V?.limp ?? null, old: V?.old ?? 0, shiver, scratch, pant: !!V?.pant, roll, rub: act === 'rub' || act === 'scrape', reach: paws ?? L?.reach, pose: BP?.pose ?? L?.pose ?? wetPose, z: act === 'rub' ? (1 + Math.sin(t * 5)) * 0.9 : 0 }, s.dt);
   if (sp === 'elephant') {                                               // la trompa va de a poco adonde tiene que ir
-    const T = trunkAt(act, mode, t, s, false, L), f = Math.min(1, s.dt * (mode === 'run' || act === 'snarl' ? 9 : 4.5));
+    const T = trunkAt(act, mode, t, s, false, L), f = Math.min(1, s.dt * (L?.trunk ? 14 : mode === 'run' || act === 'snarl' ? 9 : 4.5));
     Bd.tk = Bd.tk ? Bd.tk.map((v, i) => v + (T[i] - v) * f) : T;
   }
   Bd.shut = !!BP?.shut || mode === 'sleep' || mode === 'doze' || blink(s, t, 2, 6) || (ill?.k === 'mixo' && sick > 0.4 && Math.sin(t * 0.7 + s.q * 6) > -0.3) || (ill?.k === 'peste' && sick > 0.2 && !o.mover?.path.length && Math.sin(t * 0.7 + s.q * 6) > 0.6 - sick);   // los ojos hinchados, casi cerrados; con la peste se le caen

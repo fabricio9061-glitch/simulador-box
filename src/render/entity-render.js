@@ -42,6 +42,7 @@ import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
 import { isSnake } from '../data/snake-kinds.js?v=637';
 import { lifeStage } from '../entities/spawn.js';
+import { tallOf } from './other.js?v=637';
 import { kidSize } from '../data/kid-size.js';
 import { particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
@@ -717,6 +718,7 @@ function behindOre(it) {
 }
 const canopyAlpha = (it, cx, timeMs) => fadeTo(it.x * 4096 + it.y, behindCanopy(it, cx) ? 0.42 : 1, timeMs);
 function fadeTo(key, want, timeMs) {                              // se aclara y se vuelve a cerrar de a poco
+  if (!settings.seeThrough) want = 1;                             // apagado en Ver («Transparencia»): nada se aclara, quien pasa por detrás queda tapado
   let f = fades.get(key);
   if (!f) { if (want === 1) return 1; fades.set(key, f = { a: 1, t: timeMs }); }
   const k = 1 - Math.exp(-Math.max(0, Math.min(200, timeMs - f.t)) / 120);
@@ -867,7 +869,6 @@ function blowTime(brain, species, T) {
   return best;
 }
 // El otro, para el que le pega o lo agarra (gestures.js): a cuántos puntos del dibujo está, su medio largo, su alto y si es de los suyos. id: el número de cualquiera, grande, chico o persona.
-const tallOf = (w, id, half) => { const c = w.get(id, 'Critter'); if (c) return half * 0.9 + (c.z ?? 0) * 32; const sp = w.get(id, 'Species')?.id; if (sp === 'human') { const r = w.get(id, 'Person')?.race; return (r === 'dwarf' ? 19 : r === 'orc' || r === 'elf' ? 24 : 21) * (lifeStage(w, id) === 'young' ? 0.72 : 1); } return isSnake(sp) ? 2.5 : half * 1.25; };
 function otherOf(w, o, e, x, f = 1) {
   if (o != null && typeof o === 'object') o = o.e; if (o == null || typeof o !== 'number') return null;
   const c = w.get(o, 'Critter'), q = c ?? w.get(o, 'Position'); if (!q || (!c && !w.has(o, 'Species'))) return null; const half = halfX(w, c ?? o) * 32;

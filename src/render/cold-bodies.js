@@ -6,6 +6,7 @@ import { deadDef } from './beasts.js?v=637';
 import { lookOf } from './bodies.js?v=637';
 import { isPup } from '../world/seals.js';
 import { fightMotion, boutAt, STANDS_UP } from './fight-acts.js?v=637';
+import { fitBlow } from './gestures.js?v=637';
 import { foePoints, nowTick } from './jaguar-acts.js?v=637';
 import { flesh, limb, voval } from './flesh.js?v=637';
 import { bake, now, blink, px, R, line } from './rig-kit.js?v=637';
@@ -32,7 +33,8 @@ export function polarBody(c, s, t, o) {
   else if (mode === 'stand' && moving) mode = s.v > 1.6 ? 'run' : 'walk';
   else if (mode === 'eat' && moving) mode = 'stalk';
   if (spo?.st === 'wait') mode = 'lie';
-  const T = nowTick(o), own = c.young ? null : polarAct(c, s, moving, T), act = o?.wet && (own === 'loom' || own === 'drive' || own === 'press') ? null : own, L = act && fightMotion(act, 'polar', act === 'lunge' ? { u: Math.max(0, 1 - Math.max(0, c.near - 0.3)) } : spo ?? {}, P, k, foePoints(spo, o), t, T % 1, { reel: spo?.reel }, 'M', s.q);
+  const T = nowTick(o), own = c.young ? null : polarAct(c, s, moving, T), act = o?.wet && (own === 'loom' || own === 'drive' || own === 'press') ? null : own; let L = act && fightMotion(act, 'polar', act === 'lunge' ? { u: Math.max(0, 1 - Math.max(0, c.near - 0.3)) } : spo ?? {}, P, k, foePoints(spo, o), t, T % 1, { reel: spo?.reel }, 'M', s.q);
+  if (L && !o?.wet && o?.foe?.tall && act !== 'loom') { const bl = boutAt(spo ?? {}, T); if (bl) L = fitBlow(L, act, P, bl[1], o.foe, P.pose[act], Math.round(T - bl[1]), t); }   // contra uno más bajo o más alto, el golpe va a donde está
   if (L) { mode = act; if (o?.wet && L.pose) L.pose = { ...L.pose, h: Math.min(L.pose.h ?? 1, 1) * 0.66 }; }   // nadando también pega: saca el pecho del agua
   if (mode === 'stand' && (s.att || s.mood === 'freeze' || s.mood === 'air')) mode = 'alert';
   if (s.face !== face) { s.face = face; B.legs.forEach((L, i) => { L.plant = B.trk + P.legs[i].x; L.air = false; }); }
