@@ -13,9 +13,10 @@
 // · Una sola cría por vez. Va sobre la panza de la madre; cuando ella bucea la deja flotando envuelta en algas. Si hay peligro la agarra y se
 //   zambulle con ella. Más grande, la sigue y aprende a bucear.
 // · Las cazan la orca y el tiburón, y el águila a la cría que quedó sola. Se salvan metiéndose en lo bajito, entre las algas.
+import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=603';
+import { YEAR } from '../core/calendar.js?v=604';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
@@ -42,8 +43,8 @@ export const newSeaOtter = (sex, x, y, rng, extra = {}) => (being({ k: 'seaotter
 export const seaOtterRoom = grid => { const b = seaBed(grid); return b ? Math.max(4, Math.min(10, Math.round(b.open.length / 60))) : 0; };
 const count = (grid, k) => { (grid.eth ??= {})[k] = (grid.eth[k] ?? 0) + 1; };
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const pupOf = (grid, o) => (o.sex === 'F' ? grid.critters.find(c => c.k === 'seaotter' && c.mom === o && !c.gone) ?? null : null);
-const others = (grid, o) => grid.critters.filter(c => c !== o && c.k === 'seaotter' && !c.gone && !c.mom);
+const pupOf = (grid, o) => (o.sex === 'F' ? onesOf(grid, 'seaotter').find(c => c.k === 'seaotter' && c.mom === o && !c.gone) ?? null : null);
+const others = (grid, o) => onesOf(grid, 'seaotter').filter(c => c !== o && c.k === 'seaotter' && !c.gone && !c.mom);
 export const usesStone = o => (o.meal === 'clam' || o.meal === 'urchin') && (o.tool ?? 0.5) > (o.meal === 'clam' ? 0.25 : 0.6);   // el cangrejo y el pescado, con las manos
 
 const restSpot = (grid, rng, o) => { const m = others(grid, o); return place(grid, rng, o, 12, (i, x, y) => { let s = weedAt(grid, x, y) ? 2.5 : 0; for (const c of m) { const d = Math.hypot(c.x - x, c.y - y); s += d < 0.95 ? -6 : d < 3 && UP.has(c.s) ? 1.2 : 0; } return s; }); };   // entre las algas y cerca de las otras, sin encimarse
@@ -295,7 +296,7 @@ export function initSeaOtters(grid, rng, list, tick) {
 }
 export function releaseSeaOtter(grid, x, y, rng, tick) {
   if (!grid.lakes?.some(L => L.sea)) return 'Las nutrias marinas viven en el mar: en este mapa no hay mar';
-  const near = grid.critters.filter(c => c.k === 'seaotter' && !c.gone && !c.young), sex = near.filter(c => c.sex === 'F').length <= near.filter(c => c.sex === 'M').length ? 'F' : 'M';
+  const near = onesOf(grid, 'seaotter').filter(c => c.k === 'seaotter' && !c.gone && !c.young), sex = near.filter(c => c.sex === 'F').length <= near.filter(c => c.sex === 'M').length ? 'F' : 'M';
   const o = newSeaOtter(sex, x + 0.5, y + 0.5, rng, { vf: 0.7, t: 60, born: tick - Math.floor((1.5 + rng() * 3) * YEAR), out: 1 }), wet = seaAt(grid, o.x, o.y); if (!wet) { o.s = 'land'; o.t = 0; } grid.critters.push(o);
   return wet ? 'Una nutria marina: flota panza arriba, bucea por erizos y almejas y duerme entre las algas' : 'Una nutria marina: en tierra es torpe, va caminando a buscar el mar';
 }

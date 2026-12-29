@@ -10,7 +10,7 @@ import { BUILD, KINDS, bigKind, demolish } from './build.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { realmId, joinRealm } from './realm.js?v=603';
+import { realmId, joinRealm } from './realm.js?v=604';
 import { LEVELS } from './housing.js';
 import { burst } from '../core/fx.js';
 
@@ -58,7 +58,7 @@ function die(w, grid, root, v, tick) {
   for (let i = 0; i < grid.built.length; i++) {
     const near = Math.hypot(i % W - v.center[0], ((i / W) | 0) - v.center[1]) < 48; if (!near || (grid.terr && (grid.terr[i] ?? -1) >= 0 && grid.terr[i] !== id)) continue;
     if (grid.plan[i] && (grid.planOwner[i] ?? 0) === id) { const b = grid.built[i]; demolish(grid, i % W, (i / W) | 0); if (b) { grid.built[i] = b; grid.buildVersion++; } }
-    if (grid.built[i] || grid.farm[i]) left.push(i);
+    if ((grid.built[i] && grid.built[i] !== BUILD.BRIDGE) || grid.farm[i]) left.push(i);   // el puente queda: le sirve a cualquiera
   }
   if (left.length) (grid.deserted ??= []).push({ tiles: left, at: tick });
   for (const m of grid.coalMines ?? []) if (m.v === id) m.empty = tick;

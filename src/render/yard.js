@@ -1,7 +1,7 @@
 // Lo que la aldea pone al aire libre: campamento, fogones, carreta, pozo, plaza, muelles y barcos. Materiales y piezas, en
 // build-kit.js. Medidas que usan otros archivos y no cambian: campamento 64x48, carreta 40x32, plaza 80x80, fogón 32x32
 // (centro en 16, 24), pozo 20x26, y el punto de apoyo de muelles y barcos.
-import { Art, M, dye, made, nz, rubble, crate, barrel, sack, boulder, timber, blaze, ring, roundLight, tiles } from './build-kit.js?v=603';
+import { Art, M, dye, made, nz, rubble, crate, barrel, sack, boulder, timber, blaze, ring, roundLight, tiles } from './build-kit.js?v=604';
 import { vnoise } from './noise.js';
 
 const pit = (a, cx, cy, rx, ry, n, w, lit, f, W, H) => {
@@ -101,15 +101,15 @@ export const plazaFrame = () => made('PLAZA', () => {
 // ---- muelle: pasarela de tablones sobre pilotes que entra al agua desde la orilla ----
 // dir: hacia dónde está el agua (E, W, N, S); len: casillas de agua que cubre. Devuelve { c, u, ax, ay }: el dibujo, la capa de
 // sombra y espuma que va debajo, y el punto que va sobre el centro de la casilla de tierra.
-const WET = 'rgba(12,32,52,0.32)', FOAM = 'rgba(225,240,250,0.75)';
-function plank(a, x, y, w, h, k) {                                             // una tabla: su tono, su veta y el centro gastado de tanto pisarla
+export const WET = 'rgba(12,32,52,0.32)', FOAM = 'rgba(225,240,250,0.75)';
+export function plank(a, x, y, w, h, k) {                                             // una tabla: su tono, su veta y el centro gastado de tanto pisarla
   const n = nz(k, 7, 31), L = Math.max(w, h);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const l = w > h ? i : j, q = w > h ? j : i; a.put(x + i, y + j, M.wood, 3.1 + (n - 0.5) * 1.6 + (Math.abs(l + 0.5 - L / 2) < L * 0.24 ? 0.5 : 0) + (vnoise(l / 2.5, k * 3 + q, 32) > 0.72 ? -0.8 : 0) - (q === (w > h ? h : w) - 1 ? 0.7 : 0)); }
 }
-const pile = (a, U, x, y, h, wet) => { a.box(x, y, 1, h, M.beam, 3); a.box(x + 1, y, 1, h, M.beam, 1); if (wet) { a.box(x, y + h - 3, 2, 2, M.leaf, 1); a.box(x, y + h - 1, 2, 1, M.beam, 0); U(x - 1, y + h - 1, 4, 1, FOAM); } };
+export const pile = (a, U, x, y, h, wet) => { a.box(x, y, 1, h, M.beam, 3); a.box(x + 1, y, 1, h, M.beam, 1); if (wet) { a.box(x, y + h - 3, 2, 2, M.leaf, 1); a.box(x, y + h - 1, 2, 1, M.beam, 0); U(x - 1, y + h - 1, 4, 1, FOAM); } };
 const bollard = (a, x, y) => { a.box(x, y, 2, 4, M.beam, 2); a.box(x, y, 2, 1, M.beam, 4.6); a.box(x, y + 1, 1, 3, M.beam, 3.4); };
 const coil = (a, x, y) => { for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) { const d = Math.hypot(u, v); if (d <= 2.3) a.put(x + u, y + v, M.rope, d > 1.5 ? (u + v < 0 ? 4.4 : 2) : d > 0.7 ? 3.2 : 1); } };
-const under = (w, h) => { const u = document.createElement('canvas'); u.width = w; u.height = h; const x = u.getContext('2d'); return [u, (px, py, pw, ph, col) => { x.fillStyle = col; x.fillRect(px, py, pw, ph); }]; };
+export const under = (w, h) => { const u = document.createElement('canvas'); u.width = w; u.height = h; const x = u.getContext('2d'); return [u, (px, py, pw, ph, col) => { x.fillStyle = col; x.fillRect(px, py, pw, ph); }]; };
 function pierE(len) {                                                          // pasarela hacia el este (la del oeste es su espejo)
   const A = 2, L = 8 + len * 16 - 3, D = L - A, WD = 10, H = 3, Q = 6, mx = 1, ty = 4, a = new Art(D + 4, ty + WD + H + Q + 2), [u, U] = under(a.w, a.h), x1 = mx + D - 1, wx = mx + 8 - A;
   U(wx, ty + WD + H, x1 + 2 - wx, Q - 1, WET);

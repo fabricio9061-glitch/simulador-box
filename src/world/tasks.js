@@ -13,11 +13,11 @@ import { orchardPlan } from './harvest.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { coreRadius } from './trees.js';
 import { hoesIn } from './hoe.js';
-import { vowOf } from './together.js?v=603';
-import { stoneStock, ironStock, noneLeft } from './quarry.js?v=603';
-import { clutterIn } from './clearing.js?v=603';
-import { bothersIn } from './in-the-way.js?v=603';
-import { pensOf } from './ranch.js?v=603';
+import { vowOf } from './together.js?v=604';
+import { stoneStock, ironStock, noneLeft } from './quarry.js?v=604';
+import { clutterIn } from './clearing.js?v=604';
+import { bothersIn } from './in-the-way.js?v=604';
+import { pensOf } from './ranch.js?v=604';
 
 export const TASKS = {
   farmer: { name: 'Granjero', nameF: 'Granjera', jobs: ['Farm', 'Craft', 'PlantOrchard'] },
@@ -94,8 +94,8 @@ export function tasksSystem(w, grid, v, tick) {
   const count = {};
   const free = [], rest = [];
   for (const e of adults) {                                     // lo que prometió en la reunión va primero: lo eligió esa persona (world/together.js)
-    const V = vowOf(w.get(e, 'Brain'), tick), t = V && (need[V.task] > 0.2 ? V.task : V.or);
-    if (t && need[t] > 0) { w.get(e, 'Brain').task = t; count[t] = (count[t] ?? 0) + 1; } else rest.push(e);
+    const V = vowOf(w.get(e, 'Brain'), tick), asked = V?.voice && (V.what === 'lena' || V.what === 'piedra' || V.what === 'comida'), t = V && (asked || need[V.task] > 0.2 ? V.task : V.or);   // a lo que le prometió a la voz (world/plea.js) va aunque el almacén no esté vacío
+    if (t && (asked || need[t] > 0)) { w.get(e, 'Brain').task = t; count[t] = (count[t] ?? 0) + 1; } else rest.push(e);
   }
   for (const e of rest) {                                     // quien ya tiene una tarea que sigue haciendo falta, la conserva
     const t = w.get(e, 'Brain').task;

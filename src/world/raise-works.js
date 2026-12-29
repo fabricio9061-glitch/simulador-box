@@ -4,13 +4,13 @@ import { BUILD, KINDS, bigKind, finishPlan } from './build.js';
 import { FARM } from './farm.js';
 import { makeHut, rehome } from './housing.js';
 import { makeBarracks } from './military.js';
-import { makeWorkshop } from './workshops.js?v=603';
+import { makeWorkshop } from './workshops.js?v=604';
 import { makeDock } from './fishing.js';
 import { makeApiary, makePlaza, makeTavern } from './commons.js';
 import { cutTree, uprootStump } from './trees.js';
 import { covered, drawings, drawnBox, eachTile } from './drawn-room.js';
 import { noOverlap } from './no-overlap.js';
-import { clearRuinAt } from './ruins.js?v=603';
+import { clearRuinAt } from './ruins.js?v=604';
 import { burst } from '../core/fx.js';
 
 const MAKE = { [BUILD.HUT]: makeHut, [BUILD.BARRACKS]: makeBarracks, [BUILD.DOCK]: makeDock, [BUILD.APIARY]: makeApiary, [BUILD.PLAZA]: makePlaza, [BUILD.TAVERN]: makeTavern };
@@ -75,7 +75,7 @@ export function buildNow(w, grid, village, i, tick) {
   finishPlan(grid, i);
   if (!village && grid.maker) grid.maker[i] = 0;
   if (big) raiseWorks(w, grid, village);
-  if (kind !== BUILD.ROAD && kind !== BUILD.GATE) stepAside(w.real ?? w, grid, i);
+  if (kind !== BUILD.ROAD && kind !== BUILD.GATE && kind !== BUILD.BRIDGE) stepAside(w.real ?? w, grid, i);
   if (big) { noOverlap(grid, w.real ?? w, tick); burst(x + 0.5, y + 0.6, 'dust'); burst(x + 0.5, y + 0.2, 'dust'); }
   else burst(x + 0.5, y + 0.8, 'dust');
   return true;

@@ -6,6 +6,7 @@
 // Una vez por año la pareja hace el nido en ese árbol; los pichones se quedan arriba hasta que vuelan, los padres les traen
 // comida, y más grandes los jóvenes se van a buscar su propia laguna. Cada garza es un individuo: su carácter, su memoria,
 // sus gustos (taste) y lo que aprende cazando (learnHunt), como cualquier criatura.
+import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatch } from './hatching.js';
 import { rateLake, lakesFor } from './habitat.js';
@@ -13,7 +14,7 @@ import { toNest, bringStep } from './bite.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { treeAt } from './trees.js';
-import { PD, YEAR } from '../core/calendar.js?v=603';
+import { PD, YEAR } from '../core/calendar.js?v=604';
 import { fed } from './vitals.js';
 import { frogLake, ringOf, waterBeside, fly3, perchOf } from './critters.js';
 import { die, attacked } from './critter-mind.js';
@@ -204,7 +205,7 @@ function strike(grid, rng, o, tick, env) {
   }
 }
 // La laguna con más ranas y renacuajos (las cercanas pesan más).
-const tied = (grid, o) => o.home >= 0 && (!!o.eggs || hasNestlings(grid, o) || (grid.critters ?? []).some(c => c.k === 'heron' && c.eggs && c.home === o.home && !c.gone));
+const tied = (grid, o) => o.home >= 0 && (!!o.eggs || hasNestlings(grid, o) || onesOf(grid, 'heron').some(c => c.k === 'heron' && c.eggs && c.home === o.home && !c.gone));
 function pickLake(grid, list, o, maxD = 1e9) {
   let best = null, bs = 0;
   const hx = o.home >= 0 ? o.home % grid.w : o.x, hy = o.home >= 0 ? (o.home / grid.w) | 0 : o.y;

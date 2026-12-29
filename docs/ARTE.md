@@ -341,7 +341,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 
 - **La isla de hielo** (`render/ice-isle.js`, v410): los mismos colores que los icebergs (`SNOW`, `WALL`, `DEEP`), a 32 puntos por casilla, pintada entera una sola vez. Nieve con ondas de viento, grietas finas y charcos celestes; pared azul de 15 puntos hacia el sur; en el borde norte, picos de varias agujas con la cara del sol blanca y la otra celeste. Alrededor, pocas placas y pegadas a ella: lo grande es la isla.
 - **El iglú** (`render/ice-camp.js`, v496): cúpula de bloques en espiral con los tonos de `SNOW` y `WALL`, luz arriba a la izquierda, túnel de entrada al sur y una ventanita de hielo; en obra se ven los bloques que ya puso cada uno. A 32 puntos por casilla. La luz amarilla de adentro solo aparece si la lámpara está prendida de verdad (`st.lit`), y el resplandor es suave: sobre la nieve blanca quema enseguida.
-- **Lo de los aliens** (`render/alien-camp.js`, v601): a 32 puntos por casilla, tierra derretida gris lila lisa (`SHELL`) que sale de un reborde de tierra (`EARTH`), con vetas y bordes que brillan en turquesa (`GLOW`). A medio hacer se ve la pared hasta donde llegó, con el borde encendido. El cuerpo es el de la gente (`rig-human.js`) con otra cabeza: ojos negros almendrados, sin pelo y dos antenas con la luz en la punta.
+- **Lo de los aliens** (`render/alien-camp.js`, v604): a 32 puntos por casilla, tierra derretida gris lila lisa (`SHELL`) que sale de un reborde de tierra (`EARTH`), con vetas y bordes que brillan en turquesa (`GLOW`). A medio hacer se ve la pared hasta donde llegó, con el borde encendido. El cuerpo es el de la gente (`rig-human.js`) con otra cabeza: ojos negros almendrados, sin pelo y dos antenas con la luz en la punta.
 - **El bote de cuero** (`umiakPic` y `drawUmiak` en `render/ice-camp.js`, v503): un dibujo por cada pieza puesta: quilla, bordas y costillas de madera clara, y después los cueros crudos cosidos con hilo oscuro. En el agua va hundido y el que rema se ve de la cintura para arriba, con el remo por delante del casco; la foca cazada va atrás, atada con una soga. La ficha usa el mismo dibujo.
 - **Gente en el hielo** (`proneView` en `render/rig-human.js`, v496): el que acecha a una foca va cuerpo a tierra, y el que carga nieve lleva el bloque en brazos. La soga de la foca (`drawTow`) sale de las manos, no de los pies.
 - **Lava sobre el hielo** (`POOL` en `render/lava.js`, v483): no lleva el borde chamuscado del suelo sino agua derretida, en tres tonos de `WALL`, del más oscuro junto a la lava al más claro.
@@ -489,6 +489,10 @@ El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redo
 ### Torre de vigía (v591, `DRAW.lookout` en `src/render/houses.js`)
 
 Cuatro patas con riostras, piso con baranda y techo de paja, en el lienzo de 64x64 de las casas. `LOOKOUT_AT` dice dónde va la gente: `x` el centro de la escalera, `foot` el piso, `rail` la baranda (todo lo que queda debajo no se dibuja, así asoma de la cintura para arriba) y `base` el pie. El paño colgado lleva el color del pueblo. De noche solo hay luz si hay alguien arriba.
+
+### Puente (v601, `src/render/bridge.js`)
+
+Tablas atravesadas sobre pilotes, con postes y una soga floja de cada lado, dibujado entero una sola vez por largo y dirección. Pisa seis puntos de cada orilla para que no quede un hueco. El piso va corrido hacia el sur porque los pies caen más abajo que el lugar de la persona. Adelante lleva solo un tope bajo, para no tapar al que cruza. Lo que falta hacer se ve transparente. Orden: primero el que nada (pasa por abajo), después el puente, después el que camina. El ícono lleva agua y dos orillas atrás (`brook` en `src/ui/icons-town.js`): sin eso, de costado parecía una cerca.
 
 ### Corrales (v382, `bend` en `src/render/walls.js`)
 

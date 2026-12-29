@@ -8,6 +8,7 @@
 //   moverse, a veces horas (d.umn.edu, Netsilik; historymuseum.ca). La carne se reparte; el cuero, los huesos y la grasa se usan enteros.
 // · Donde no hay árboles, la madera es la que trae el mar.
 // Nadie nace sabiéndolo: a uno que pasa frío o hambre se le ocurre, prueba, y los que lo ven aprenden (Brain.ice = lo que sabe cada uno).
+import { onesOf } from './kinds.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -17,7 +18,7 @@ import { isleAt, isleTile } from './ice-isle.js';
 import { canHut, rehome } from './housing.js';
 import { coldShore, seaAt } from './cold-shore.js';
 import { isPup } from './seals.js';
-import { umiakSystem } from './umiak.js?v=603';
+import { umiakSystem } from './umiak.js?v=604';
 
 export const BLOCKS = 16, IGLOO_BEDS = 3, LAMP_FULL = 3;                 // bloques que lleva un iglú, camas de adulto, y cuántas cargas de grasa entran en la lámpara
 const DRIFT_MAX = 4, DRIFT_EVERY = Math.round(TPD * 0.55);               // troncos que puede haber a la vez, y cada cuánto llega uno
@@ -48,7 +49,7 @@ function ideas(w, grid, v, rng, tick, people) {
     const b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), p = w.get(e, 'Position'); if (!grown(w, e) || b.asleep || b.inside || !isleAt(grid, p.x, p.y)) continue;
     const m = mindOf(w, e), I = (b.ice ??= {}), worry = {
       cold: w.get(e, 'Home').hut == null ? Math.max(0, 0.75 - (n.warm ?? 1)) : 0,
-      seal: grid.critters.some(c => c.k === 'seal' && !c.gone && Math.hypot(c.x - p.x, c.y - p.y) < 11) ? 0.25 + Math.max(0, 0.9 - (n.hunger ?? 1)) : 0,
+      seal: onesOf(grid, 'seal').some(c => c.k === 'seal' && !c.gone && Math.hypot(c.x - p.x, c.y - p.y) < 11) ? 0.25 + Math.max(0, 0.9 - (n.hunger ?? 1)) : 0,
       sea: v.drifted && v.seals ? 0.3 + Math.max(0, 0.8 - (n.hunger ?? 1)) : 0,   // ya sabe que el mar trae madera, y ya tuvo un cuero en la mano
       fat: tents && countOf(store, 'blubber') > 0 ? 0.4 + Math.max(0, 0.7 - (n.warm ?? 1)) : 0,
     };
@@ -138,14 +139,14 @@ export function iceRecipe(w, v, store, adults) {
 // ---- las focas ----
 // Con cuántas se puede contar: las grandes que hay. Con pocas, nadie las toca.
 export function sealsToSpare(grid) {
-  let F = 0, M = 0; for (const c of grid.critters) if (c.k === 'seal' && !c.gone && !c.young) c.sex === 'F' ? F++ : M++;
+  let F = 0, M = 0; for (const c of onesOf(grid, 'seal')) if (c.k === 'seal' && !c.gone && !c.young) c.sex === 'F' ? F++ : M++;
   return F + M > SEAL_KEEP && F > 1 ? { F: F > 2, M: M > 1, plenty: F + M > SEAL_KEEP * 2 } : null;   // plenty: alcanzan para juntar de más; si no, solo se caza lo que hace falta
 }
-const nursing = (grid, c) => c.sex === 'F' && grid.critters.some(k => k.k === 'seal' && k.mom === c && !k.gone);
+const nursing = (grid, c) => c.sex === 'F' && onesOf(grid, 'seal').some(k => k.k === 'seal' && k.mom === c && !k.gone);
 export function sealFor(grid, p, tick, r = 45, busy = null) {            // la mejor para cazar: echada en la isla, o nadando pegada al borde
   const spare = sealsToSpare(grid); if (!spare) return null;
   let best = null, bd = r;
-  for (const c of grid.critters) {
+  for (const c of onesOf(grid, 'seal')) {
     if (c.k !== 'seal' || c.gone || isPup(c, tick) || (c.young ? (c.sz ?? 1) < 0.72 : !spare[c.sex]) || busy?.has(c) || c.s === 'flee') continue;
     const dry = isleAt(grid, c.x, c.y), d = Math.hypot(c.x - p.x, c.y - p.y) + (dry ? 0 : 12);
     if (d >= bd || (!dry && (c.under || !seaAt(grid, c.x, c.y) || !edgeBy(grid, c.x, c.y, 9))) || nursing(grid, c)) continue;

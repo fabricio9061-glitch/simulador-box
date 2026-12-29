@@ -10,7 +10,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage, spawnAnimal, displayName } from '../entities/spawn.js';
 import { SPECIES } from '../data/species.js';
-import { isAlien } from '../data/races.js?v=603';
+import { isAlien } from '../data/races.js?v=604';
 import { mindOf } from '../ai/mind.js';
 import { inherit } from '../systems/genetics.js';
 import { burst } from '../core/fx.js';
@@ -58,14 +58,14 @@ const LAMP_WORD = { calma: 'turquesa: en calma', alegria: 'verde claro: con aleg
 export const lampText = (w, e) => { const c = lampOf(w, e); return LAMP_WORD[Object.keys(LAMPS).find(k => LAMPS[k] === c)]; };
 
 // ---- lo que levantan ----
-// Dónde: cerca de la cápsula, sin tocar un árbol ni una planta: buscan el claro.
+// Dónde: cerca de la cápsula (no detrás: ahí va el cartel con el nombre), sin tocar un árbol ni una planta: buscan el claro.
 function siteFor(w, grid, v, of) {
   const [cx, cy] = v.center, S = [], tight = of === 'antenna' || of === 'cradle' ? 3 : 4;
   for (const e of w.query('Structure', 'Position')) { const p = w.get(e, 'Position'); S.push([Math.floor(p.x), Math.floor(p.y)]); }
   for (const R of [12, 22, 34]) {
     let best = null, bs = Infinity;
     for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) {
-      const d = Math.hypot(x - cx, (y - cy) * 1.2); if (d < 3 || d > R || S.some(([a, b]) => Math.abs(a - x) < tight && Math.abs(b - y) < tight)) continue;
+      const d = Math.hypot(x - cx, (y - cy) * 1.2); if (d < 3 || d > R || (Math.abs(x - cx) < 4 && y < cy && y > cy - 5) || S.some(([a, b]) => Math.abs(a - x) < tight && Math.abs(b - y) < tight)) continue;
       const s = d + (of === 'antenna' ? 0 : 2.5) + ((x * 7 + y * 13) % 5) * 0.4 + (of === 'antenna' && y > cy ? -1.5 : 0); if (s >= bs) continue;
       let ok = true, extra = 0;
       for (let dy = -2; dy <= 1 && ok; dy++) for (let dx = -2; dx <= 2 && ok; dx++) { const i = (y + dy) * grid.w + x + dx; if (!grid.inside(x + dx, y + dy) || !grid.terrainPassable(x + dx, y + dy) || grid.blocked[i] || grid.ore?.[i]) ok = false; else extra += grid.tree[i] ? 1.3 : grid.bush[i] ? 0.8 : 0; }   // mejor un claro, pero antes un árbol fundido con la tierra que un pueblo desparramado
@@ -114,9 +114,9 @@ export function meltPart(w, grid, v, e, who, tick) {
 }
 
 // ---- la cúpula ----
-function growDome(st, h) {                                                 // h: horas de juego
+function growDome(st, k) {                                                 // k: días de juego
   if (!st.plants) return;
-  const k = h / 24, wet = (st.water ?? 0) > 0; if (!wet) return;            // en seco no crecen, pero aguantan
+  const wet = (st.water ?? 0) > 0; if (!wet) return;            // en seco no crecen, pero aguantan
   let any = false; for (let i = 0; i < st.plants.length; i++) if (st.plants[i] < 1) { st.plants[i] = Math.min(1, st.plants[i] + k * 1.1); any = true; }
   st.water = Math.max(0, st.water - k * (any ? 3 : 1));
 }
@@ -159,7 +159,7 @@ export function alienTownSystem(w, grid, v, rng, tick, stats) {
   if (tick % 100 === 0) planMelt(w, grid, v, tick, folkOf(w, v));
   if (tick % 300 === 0) rehome(w, v);
   const ctx = { w, grid, rng, tick, stats };
-  for (const d of domesOf(w, v)) growDome(w.get(d, 'Structure'), 20 / TPD * 24);
+  for (const d of domesOf(w, v)) growDome(w.get(d, 'Structure'), 20 / TPD);
   for (const c of cradlesOf(w, v)) growCradle(ctx, v, c, 20);
 }
 
@@ -230,14 +230,14 @@ export function alienThought(w, e, tick) {
 }
 
 // ---- luces de noche (casillas): vainas, cúpulas, antena, cuna, cápsula y las antenas de cada uno. [x, y, radio, fuerza, color] ----
-const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255), TEAL = [0.3, 0.75, 0.7], KNOWN = new Map();
+const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255), TEAL = [0.34, 0.6, 0.68], KNOWN = new Map();
 const col = c => KNOWN.get(c) ?? (KNOWN.set(c, rgb(c)), KNOWN.get(c));
 export function alienLights(w, tick) {
   const out = [];
   for (const e of w.query('Structure', 'Position')) {
     const s = w.get(e, 'Structure'); if (!s.alien || s.kind === 'melt') continue; const p = w.get(e, 'Position');
-    out.push(s.kind === 'antenna' ? [p.x, p.y - 1.2, 4.2, 0.55, TEAL] : s.kind === 'dome' ? [p.x, p.y, 2.6 + ripeIn(s) * 0.12, 0.35 + ripeIn(s) * 0.07, TEAL] : s.kind === 'cradle' ? [p.x, p.y, 2, s.baby ? 0.3 + s.baby.glow * 0.5 : 0.2, [0.7, 0.8, 0.45]] : [p.x, p.y, 2.2, 0.28, TEAL]);
+    out.push(s.kind === 'antenna' ? [p.x, p.y - 1.2, 3.2, 0.34, TEAL] : s.kind === 'dome' ? [p.x, p.y, 2.6 + ripeIn(s) * 0.12, 0.24 + ripeIn(s) * 0.04, TEAL] : s.kind === 'cradle' ? [p.x, p.y, 2, s.baby ? 0.16 + s.baby.glow * 0.2 : 0.12, [0.7, 0.8, 0.45]] : [p.x, p.y, 2, 0.19, TEAL]);
   }
-  if (out.length) for (const e of w.query('Person', 'Position', 'Brain')) if (isAlien(w, e) && !w.get(e, 'Brain').inside && !w.has(e, 'Carcass')) { const p = w.get(e, 'Position'), c = lampOf(w, e); if (c !== LAMPS['sueño']) out.push([p.x, p.y - 0.9, 1.5, 0.28, col(c)]); }
+  if (out.length) for (const e of w.query('Person', 'Position', 'Brain')) if (isAlien(w, e) && !w.get(e, 'Brain').inside && !w.has(e, 'Carcass')) { const p = w.get(e, 'Position'), c = lampOf(w, e); if (c !== LAMPS['sueño']) out.push([p.x, p.y - 0.9, 1.4, 0.17, col(c)]); }
   return out;
 }

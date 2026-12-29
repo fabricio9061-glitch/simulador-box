@@ -20,11 +20,11 @@ import { dareOfC } from '../ai/dare.js';
 import { learnFear, wariness, teach } from '../ai/learning.js';
 import { TRAITS } from '../systems/genetics.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=603';
+import { YEAR } from '../core/calendar.js?v=604';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { remember, dangerAt, strength, tidyMemory, noiseOf } from '../ai/mind.js';
-import { radBorn } from './mutants.js?v=603';
+import { radBorn } from './mutants.js?v=604';
 import { survivedC } from '../ai/inner.js';
 import { escapes } from './luck.js';
 import { carries } from './carried.js';
@@ -248,10 +248,10 @@ export function attend(c, x, y, tick, d = 45) {
 const OLD = { dragon: 'viejo un dragón', octopus: 'viejo un pulpo', seal: 'vieja una foca', seaotter: 'vieja una nutria marina', penguin: 'viejo un pingüino', polar: 'viejo un oso polar', parrot: 'viejo un loro', toucan: 'viejo un tucán', sloth: 'viejo un perezoso', owl: 'viejo un búho', eagle: 'vieja un águila', vulture: 'viejo un buitre', heron: 'vieja una garza', shark: 'viejo un tiburón', anteater: 'viejo un oso hormiguero', swallow: 'vieja una golondrina',
   monkey: 'viejo un mono', jaguar: 'viejo un jaguar', caiman: 'viejo un cocodrilo', turtle: 'vieja una tortuga marina', tortoise: 'vieja una tortuga de tierra', scorpion: 'viejo un escorpión', chameleon: 'viejo un camaleón', hedgehog: 'viejo un erizo', mole: 'viejo un topo', whale: 'vieja una ballena', orca: 'vieja una orca' };
 export function mindTick(w, list, tick) {
-  let news = null;
+  let news = null; const all = w.stores.get('Critter');                   // son miles por paso: directo de su lista
   for (const c of list) {
     if (c.gone || !hasMind(c)) continue;
-    if (c.e == null || !c.mi || w.get(c.e, 'Critter') !== c || !c._H) adopt(w, c, list, tick);
+    if (c.e == null || !c.mi || !c._H || (all ?? w.stores.get('Critter'))?.get(c.e) !== c) adopt(w, c, list, tick);
     if (c._H.hp <= 0) { c.gone = true; globalThis.__sbDeath?.(c, c._H.cause); if (c._H.cause === 'vejez' && !c.young && OLD[c.k]) news ??= `Murió de ${OLD[c.k]}`; continue; }   // de hambre, de sed o de vieja
     if ((tick + c.e) % 50 === 0) {
       if (EAT[c.k]?.includes(c.s)) remember(c, 'food', c.x, c.y, tick, 0.3);   // acá comió bien

@@ -7,9 +7,10 @@
 //   nadan juntas y rápido hacia el hielo. La ola que levantan lo sacude y lo barre. Hacen falta unas cuatro olas para que salga bien, y muchas
 //   veces la foca se vuelve a trepar y la dejan.
 // La ola: cs.wash = { bg (iceberg), c (la foca), who (las que están), st, at, n (olas), dx, dy, wave }. No se guarda: al cargar, la piensan de nuevo.
+import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=603';
+import { YEAR } from '../core/calendar.js?v=604';
 import { burst } from '../core/fx.js';
 import { FISH_ID } from '../data/foodweb.js';
 import { fed } from './vitals.js';
@@ -24,7 +25,7 @@ import { seaOf, farAt } from './plankton.js';
 import { seaWetAt, openSpot, edgeOf, tileI } from './sea.js';
 import { seaWay } from './whales.js';
 import { coldShore, seaAt } from './cold-shore.js';
-import { bergAt, bergById, radius, rim, hitBerg, depthIn, ICE_KINDS } from './icebergs.js?v=603';
+import { bergAt, bergById, radius, rim, hitBerg, depthIn, ICE_KINDS } from './icebergs.js?v=604';
 import { sealScare, isPup } from './seals.js';
 import { seaOtterScare } from './sea-otters.js';
 import { penguinScare } from './penguins.js';
@@ -153,7 +154,7 @@ function scout(grid, rng, o) {
   }
   return best;
 }
-const plenty = (grid, k, n) => { let m = 0; for (const c of grid.critters) if (c.k === k && !c.gone && ++m >= n) return true; return false; };
+const plenty = (grid, k, n) => { let m = 0; for (const c of onesOf(grid, k)) if (c.k === k && !c.gone && ++m >= n) return true; return false; };
 // La presa que más conviene. ice: también la foca de un iceberg (para la ola hace falta la familia).
 function target(grid, o, r, env, ice) {
   if (calmOf(o, env.tick) && (o.vf ?? 1) >= FED) return null;            // en paz: solo por hambre
@@ -196,7 +197,7 @@ function hunt(w, grid, rng, o, lead, pod, tick, env) {
 function shoal(grid, rng, o, f, tick) {
   if (rng() > ODDS.fish) { f.s = 'flee'; learnHunt(o, 'fish', false); return; }
   let n = 0;
-  for (const g of [f, ...grid.critters.filter(g => g !== f && g.k === 'pfish' && !g.gone && FISH.has(FISH_ID[g.sp]) && gap(g, f) < 1)]) {
+  for (const g of [f, ...onesOf(grid, 'pfish').filter(g => g !== f && g.k === 'pfish' && !g.gone && FISH.has(FISH_ID[g.sp]) && gap(g, f) < 1)]) {
     if (n >= 3) break; n++;
     const id = FISH_ID[g.sp]; die(g, 'orca'); fed(o, 0.07 + (KG[id] ?? 0.3) / FILL); ate(o, id, true, 0.15);
   }
