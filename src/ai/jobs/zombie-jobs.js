@@ -2,7 +2,7 @@
 // Sin nadie a la vista va hacia donde otro zombie persigue a alguien; el que era una persona vuelve, sin saber por qué, para el lado de su casa.
 import { findPath } from '../pathfinding.js';
 import { aName } from '../mind.js';
-import { engage, jolt } from '../../world/melee.js?v=610';
+import { engage, jolt } from '../../world/melee.js?v=611';
 import { alive } from '../../world/frenzy.js';
 import { bite, dropFoe, hordeNear, pickLiving, zombieB, zombieOf } from '../../world/zombie.js';
 import { nameOf } from '../../world/family.js';

@@ -8,8 +8,8 @@
 // Quedan afuera los que no andan por el mundo: pegados al fondo, enterrados (lombriz, isoca), la larva de mosca, el krill, y el dragón.
 import { begin, GO, stuck } from './frenzy.js';
 import { hooks } from './mad.js';
-import { wetAt } from './otter-swim.js?v=610';
-import { ashore, swimSpeed, swimStep, voyage, wetTile } from './voyage.js?v=610';
+import { wetAt } from './otter-swim.js?v=611';
+import { ashore, swimSpeed, swimStep, voyage, wetTile } from './voyage.js?v=611';
 import { burst } from '../core/fx.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 
