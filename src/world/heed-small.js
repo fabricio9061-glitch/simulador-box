@@ -19,7 +19,7 @@ function route(grid, c, T) {
 }
 // ¿Desfallece y para a comer, tomar o dormir antes de seguir? food: lo peor entre comida y agua. A lo sumo medio día por parada: si no encontró, sigue igual.
 export function rests(v, food, energy, tick) {
-  if (v.pause ? food < 0.35 || energy < 0.35 : (food < 0.08 || energy < 0.03) && tick > (v.pauseTo ?? 0) + TPD / 2) { if (!v.pause) { v.pause = true; v.pauseTo = tick + TPD / 2; } if (tick < v.pauseTo) return true; }
+  if (v.pause ? food < 0.35 || energy < 0.35 : (food < 0.08 || energy < 0.03) && (v.pauseTo == null || tick > v.pauseTo + TPD / 2)) { if (!v.pause) { v.pause = true; v.pauseTo = tick + TPD / 2; } if (tick < v.pauseTo) return true; }
   v.pause = false; return false;
 }
 // Un paso. true: lo usó en obedecer. arrived: qué hacer al llegar (whisper.js).
