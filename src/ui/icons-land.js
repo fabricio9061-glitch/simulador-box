@@ -3,10 +3,10 @@
 import { readPixels } from '../render/read-pixels.js';
 import { vnoise } from '../render/noise.js';
 import { hash } from '../core/rng.js';
-import { half, treeFrame, termiteFrame } from '../render/plants.js?v=637';
-import { houseFrame } from '../render/houses.js?v=637';
-import { GOD_ART } from './icons-god.js?v=637';
-import { NATURE_ART } from './icons-nature.js?v=637';
+import { half, treeFrame, termiteFrame } from '../render/plants.js?v=638';
+import { houseFrame } from '../render/houses.js?v=638';
+import { GOD_ART } from './icons-god.js?v=638';
+import { NATURE_ART } from './icons-nature.js?v=638';
 
 const N = 40, hx = s => s.split(' ').map(c => '#' + c);
 const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');
@@ -286,6 +286,13 @@ const ART = {
       const lit = Math.abs(x + 0.5 - 20) < 3 + (y - 20) * 0.25 && vnoise(x / 2.6, y * 0.9, 91) > 0.45, w = vnoise(x / 5, y / 1.4, 92);
       return lit ? [GOLD, 5 - (y - 20) * 0.1] : [WATER, 4.4 - (y - 20) * 0.22 + (w > 0.68 ? 1.2 : 0)];
     });
+  },
+  through(p) {                                                              // un árbol medio transparente, con un zorro que se ve por detrás, y otro entero
+    clod(p);
+    const F = hx('6e2c1c a8481f d9702c f09a4c fbe6c8'), S = ['...........0..0.', '..........020020', '..........222222', '44.......2220202', '.4322222222222.0', '..32222222224...', '...222222222....', '...22.2..22.2...', '...1..1..1..1...', '...0..0..0..0...'];
+    S.forEach((r, j) => [...r].forEach((c, i) => c !== '.' && p.dot(3 + i, 19 + j, F, +c)));
+    p.x.globalAlpha = 0.5; p.put(tree('oak', 'green0', 0), 0, 1); p.x.globalAlpha = 1;
+    p.put(tree('oak', 'green1', 2), 20, 3);
   },
   minimal(p) {                                                              // el mundo solo, sin nada adelante
     p.put(pic('fit').c, 0, 0); p.x.globalCompositeOperation = 'destination-in'; p.x.fillRect(8, 8, 24, 24); p.x.globalCompositeOperation = 'source-over';
