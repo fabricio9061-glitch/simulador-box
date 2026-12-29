@@ -10,8 +10,10 @@ import { hash } from '../core/rng.js';
 import { PLANTS } from '../data/harvest.js';
 import { grade, onWall, openWay } from './height.js';
 import { groundVia } from './ground-path.js';
-import { fireSpot } from './camp-fire.js';
-import { ROT_TICKS } from './trees.js';
+import { cartSpot, fireSpot } from './camp-fire.js';
+import { ROT_TICKS, treeAt } from './trees.js';
+import { bedsOf } from './beds.js';
+import { FARM } from './farm.js';
 import { burntStage } from './cactus-fire.js?v=588';
 
 export const FEET = 0.35;                                                       // los pies de los animales grandes se dibujan un poco más abajo que su Position
@@ -26,6 +28,12 @@ const box = (k, x0, y0, x1, y1, e = null) => ({ k, box: 1, x0, y0, x1, y1, x: (x
 const TREES = new Map(), BUSHES = new Map();
 const treeEll = (x, y) => { const k = y * 4096 + x; let s = TREES.get(k); if (!s) TREES.set(k, s = Object.freeze(ell('tree', x + 0.5 + treeJit(x, y), y + 0.9, 0.17, 0.13))); return s; };
 const bushEll = (x, y) => { const k = y * 4096 + x; let s = BUSHES.get(k); if (!s) BUSHES.set(k, s = Object.freeze(ell('bush', x + 0.5, y + 0.72, 0.3, 0.14))); return s; };
+const fallenAt = (grid, i) => { const left = (grid.treeCutUntil?.[i] ?? 0) - (grid.tickNow ?? 0); return left > 0 && !grid.farm?.[i] && !grid.blocked?.[i] && burntStage(grid, i, left) === 'down'; };
+// Dónde hay un espantapájaros: en algunas casillas del medio del campo. El dibujo (render/farms.js) pregunta lo mismo.
+const tilled = (grid, x, y) => grid.inside(x, y) && grid.farm[y * grid.w + x] >= FARM.TILLED;
+export const scarecrowAt = (grid, x, y) => hash(x, y, 71) < 0.05 && tilled(grid, x - 1, y) && tilled(grid, x + 1, y) && tilled(grid, x, y - 1) && tilled(grid, x, y + 1);
+// El ancho de las vasijas y los ladrillos guardados al pie del campamento o del almacén, en casillas (igual que render/pots.js).
+const potsWide = I => { const n = I?.pot ?? 0, r = I?.rawpot ?? 0, b = I?.brick ?? 0; return n + r + b ? Math.min(26, (b ? 10 : 0) + Math.min(4, n) * 6.5 + Math.min(3, r) * 6) / 16 : 0; };
 function tileShape(grid, x, y) {
   if (!grid.inside(x, y)) return null;
   const i = y * grid.w + x;
@@ -37,6 +45,11 @@ function tileShape(grid, x, y) {
   if (grid.mojones?.has(i)) return ell('stone', x + 0.5, y + 0.78, 0.3, 0.12);   // el mojón de una veta (claims.js)
   if (grid.herb && SPINY[grid.herb[i]]) return ell('cactus', x + 0.5 + Math.round((hash(x, y, (grid.map.seed ?? 0) + 962) - 0.5) * 6) / 16, y + 0.82, 0.3, 0.13);   // corrido como en render/herbs.js
   if (grid.bush[i]) return grid.grassMax(i) === 0 ? null : bushEll(x, y);
+  if (grid.snag?.[i] && fallenAt(grid, i)) {                              // el tronco quemado que ya cayó (render/plants.js: fallenSnagFrame)
+    const sag = treeAt(grid, i)?.[0] === 'saguaro', v = Math.floor(hash(x, y, 61) * 5); if (!sag && v > 2) return null;   // ya es ceniza
+    return ell('log', x + 0.5 + treeJit(x, y), y + 0.62 + hash(x, y, 63) * 0.3 + 0.03, sag || !v ? 0.72 : v === 1 ? 0.48 : 0.24, 0.12);
+  }
+  if (grid.farm?.[i] >= FARM.SOWN && scarecrowAt(grid, x, y)) return ell('pole', x + 0.5, y + 0.7, 0.12, 0.07);
   if (grid.treeCutUntil?.[i] && !grid.farm[i] && !grid.blocked[i] && grid.treeCutUntil[i] - (grid.tickNow ?? 0) > ROT_TICKS && !(grid.snag?.[i] && burntStage(grid, i, grid.treeCutUntil[i] - (grid.tickNow ?? 0)) !== 'up')) return ell('stump', x + 0.5 + treeJit(x, y), y + 0.88, 0.17, 0.12);
   return null;
 }
@@ -50,8 +63,8 @@ function bigShapes(grid, w) {
     for (let ty = Math.floor(s.y0 ?? s.y - s.ry) - 1; ty <= Math.floor(s.y1 ?? s.y + s.ry) + 1; ty++) for (let tx = Math.floor(s.x0 ?? s.x - s.rx) - 1; tx <= Math.floor(s.x1 ?? s.x + s.rx) + 1; tx++) {
       const i = ty * grid.w + tx; let l = at.get(i); if (!l) at.set(i, l = []); l.push(s);
       // para el camino: la casilla cuesta si quien pasa por su centro pisa la huella
-      const px = tx + 0.5, py = ty + 0.5 + FEET, hit = s.box ? px > s.x0 && px < s.x1 && py > s.y0 && py < s.y1 : ((px - s.x) / (s.rx + 0.15)) ** 2 + ((py - s.y) / (s.ry + 0.1)) ** 2 < 1;
-      if (hit && !(free && tx === free[0] && ty === free[1])) cost.set(i, Math.max(cost.get(i) ?? 0, s.box ? 14 : 4));
+      const px = tx + 0.5, py = ty + 0.5 + FEET, thin = s.k === 'cart' || s.k === 'pots' ? 0.3 : 0, hit = s.box ? px > s.x0 - thin / 2 && px < s.x1 + thin / 2 && py > s.y0 - thin && py < s.y1 + thin : ((px - s.x) / (s.rx + 0.15)) ** 2 + ((py - s.y) / (s.ry + 0.1)) ** 2 < 1;
+      if (hit && !(free && tx === free[0] && ty === free[1])) cost.set(i, Math.max(cost.get(i) ?? 0, s.soft ? 1.5 : s.box ? 14 : 4));
     }
   };
   if (w) for (const e of w.query('Structure', 'Position')) {
@@ -64,6 +77,10 @@ function bigShapes(grid, w) {
     else if (st.kind === 'memorial') add(ell('memorial', p.x, p.y + 0.4, st.rank && st.rank !== 'gov' ? 0.45 : 0.25, 0.14));
     else if (st.kind === 'plaza') add(ell('fire', p.x, p.y + 0.3, 0.7, 0.35));
     else if (st.kind !== 'dock') add(box('house', p.x - 1.62, p.y - 1.05, p.x + 1.62, p.y + 0.82, e));
+    if (st.merchantUntil > now && (st.hall || st.kind === 'camp' || st.kind === 'storage')) {   // la carreta del mercader, al costado (render/entity-render.js)
+      const [X, Y] = cartSpot(grid, st, p); add(box('cart', X + 0.3, Y - 0.5, X + 2.3, Y - 0.08, e));
+    }
+    if ((st.kind === 'camp' && !st.hall) || st.kind === 'storage') { const W = potsWide(w.get(e, 'Inventory')?.items); if (W) { const X = p.x + (st.kind === 'camp' ? 0.25 : -1.56); add(box('pots', X, p.y + 0.8, X + W, p.y + 1.1, e)); } }
     if (st.hall && st.kind === 'camp') { const [fx, fy] = fireSpot(grid, p); add(ell('fire', fx, fy - 0.2, 0.55, 0.25)); }
   }
   if (w) for (const e of w.query('Boat', 'Position')) if (w.get(e, 'Boat').ashore) { const p = w.get(e, 'Position'); add(ell('igloo', p.x, p.y + 0.3, 0.9, 0.22)); }   // el bote de cuero, subido al hielo
@@ -71,6 +88,10 @@ function bigShapes(grid, w) {
   for (const m of grid.coalMines ?? []) add(box('cave', m.x - 0.7, m.y - 1, m.x + 1.7, m.y + 0.9), [m.x, m.y]);
   for (const o of grid.bearDens ?? []) if (o.cave == null) add(box('den', o.x - 0.6, o.y - 0.3, o.x + 1.6, o.y + 0.85), [o.x, o.y]);
   for (const b of grid.burrows ?? []) if (!b.gone && b.sp !== 'mouse') { const k = b.sp === 'fox' || (b.was ?? b.sp) === 'aardvark' ? 1.45 : 1; add(ell('mound', b.x + 0.5, b.y + 0.69 - 0.38 * k, 0.62 * k, 0.24 * k)); }   // el lomo de atrás de la boca: por adelante se entra y se sale
+  // Los nidos del suelo: el dueño y el que va a buscar algo ahí entran (soft); los demás les dan la vuelta.
+  for (const b of bedsOf(grid, now)) if (b.kind === 'ape' || b.kind === 'sow') add({ ...ell('nest', b.x, b.y, 0.55, 0.22), soft: b.kind === 'ape' ? ['gorilla'] : ['boar', 'pig'] });
+  if (w) for (const e of w.query('Egg', 'Position')) { const p = w.get(e, 'Position'); add({ ...ell('nest', p.x, p.y - 0.04, 0.2, 0.09), soft: [w.get(e, 'Egg').species] }); }
+  for (const c of grid.critters ?? []) if (!c.gone && c.k === 'duck' && c.eggs > 0 && c.nx != null) add({ ...ell('nest', c.nx, c.ny, 0.22, 0.1), soft: ['duck'] });
   for (const n of grid.swallowNests ?? []) if (n.on === 'rock' && !n.gone) add(ell('crag', n.x, n.y - 0.12, 0.55, 0.22));
   for (const a of grid.anthills ?? []) if (!a.dead) add(isTermite(grid, a) ? ell('anthill', a.x + 0.5, a.y + 0.7, 0.42, 0.2) : ell('anthill', a.x + 0.56, a.y + 0.72, 0.3, 0.15));
   Object.defineProperty(grid, '_solid', { value: { w, n, at: now, map: at, cost }, writable: true, configurable: true, enumerable: false });
@@ -81,7 +102,7 @@ function bigShapes(grid, w) {
 export function solidCost(grid) {
   if (!grid.tree || !grid.bush || !grid.inside) return null;             // (los barcos usan otra grilla)
   const big = bigShapes(grid, grid._cw).cost;
-  return i => (big.get(i) ?? 0) + (grid.ore?.[i] ? 4 : grid.tree[i] || grid.bush[i] || CACTUS.has(grid.herb?.[i]) ? 1.2 : 0);
+  return i => (big.get(i) ?? 0) + (grid.ore?.[i] ? 4 : grid.tree[i] || grid.bush[i] || CACTUS.has(grid.herb?.[i]) || (grid.snag?.[i] && fallenAt(grid, i)) ? 1.2 : 0);
 }
 
 const small = [];
@@ -162,6 +183,8 @@ export function spotBeside(grid, x, y, ox, oy) {
 // ---- las criaturas chicas (patos, ranas, monos, jaguares...): cada una camina con su propio código; esto corrige su paso ----
 const R = { polar: 0.28, seal: 0.2, seaotter: 0.15, octopus: 0.08, urchin: 0.05, clam: 0.04, penguin: 0.09, parrot: 0.08, toucan: 0.08, sloth: 0.14, duck: 0.12, frog: 0.05, heron: 0.12, tortoise: 0.14, turtle: 0.16, anteater: 0.25, scorpion: 0.06, chameleon: 0.07, hedgehog: 0.1, mole: 0.07, crab: 0.08, monkey: 0.12, jaguar: 0.28, caiman: 0.3, owl: 0.08, eagle: 0.12, vulture: 0.15, swallow: 0.05 };
 const CLIMBS = new Set(['monkey', 'sloth', 'parrot', 'toucan', 'jaguar', 'owl', 'swallow']);
+// En un nido del suelo entra el dueño, y también el que va justo ahí. Al que está quieto no se lo corre.
+export const nestOk = (s, id, still, gx, gy) => !!s.soft && (still || s.soft.includes(id) || (gx != null && Math.hypot(gx - s.x, (gy - s.y) * 1.5) < 0.8));
 export const walker = c => R[c.k] != null && !c.gone && !c.deep && !c.stroke && !c.away && !(c.z > 0.12) && c.cp == null && !c.climb && !c.nest?.on;
 // Los paredones (height.js). Muchas van derecho a donde quieren: si en el medio hay uno, busca la vuelta por las cuestas y la sigue
 // (c.round) hasta pasarlo. Si no hay forma, después de un rato lo baja como puede.
@@ -198,7 +221,7 @@ export function critterSolid(grid, w, c, x0, y0, tick) {
   if (step > 0.6) return;                                                 // lo soltaron en otro lado, o voló
   const v = c.via?.[0], gx = v ? v[0] : c.tx, gy = v ? v[1] : c.ty;
   // el que trepa llega al tronco; la tortuga duerme debajo de la mata
-  const skip = s => (s.k === 'tree' && CLIMBS.has(c.k) && gx != null && Math.hypot(gx - s.x, gy - s.y) < 0.35) || (s.k === 'bush' && (c.k === 'tortoise' || c.k === 'frog'))
+  const skip = s => nestOk(s, c.k, step < 1e-4, gx, gy) || (s.k === 'tree' && CLIMBS.has(c.k) && gx != null && Math.hypot(gx - s.x, gy - s.y) < 0.35) || (s.k === 'bush' && (c.k === 'tortoise' || c.k === 'frog'))
     || (step < 1e-4 && (s.box || s.k === 'tree') && CLIMBS.has(c.k));
   const q = slide(grid, w, c, x0, y0, c.x, c.y, R[c.k] * (c.young ? 0.6 : 1), tick, skip, 90);
   if (!q.hit) return;

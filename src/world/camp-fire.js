@@ -15,3 +15,26 @@ export function fireSpot(grid, p) {
   }
   return [p.x - 4.4, p.y + 0.9];
 }
+
+// Dónde para la carreta del mercader: [borde izquierdo del dibujo, su línea de abajo]. Al costado del almacén, el campamento o el castillo; si ahí hay
+// un árbol, una piedra, agua o un edificio, en el lugar más despejado de alrededor. Se elige al llegar y queda en st.cart (lo usan el dibujo y world/solid.js).
+export const cartSide = (st, p) => [p.x + (st.hall ? 44 : st.kind === 'camp' ? 30 : 34) / 16, p.y + (st.hall ? 1.2 : 0.9)];
+export function cartSpot(grid, st, p) {
+  if (st.cart) return st.cart;
+  const [X, Y] = cartSide(st, p), L = 2 * p.x - X - 2.5, fire = st.hall && st.kind === 'camp' ? fireSpot(grid, p) : null; let best = [X, Y], low = Infinity;
+  for (let dy = -2; dy <= 5; dy++) for (let k = -6; k <= 15; k++) {   // a los dos costados y adelante, de cerca a lejos
+    const x = L - 1 + k, y = Y + dy, near = Math.min(Math.abs(x - X), Math.abs(x - L) + 0.3); let bad = near * 0.3 + Math.abs(dy) * 0.3;
+    for (let ty = Math.floor(y - 0.9); ty <= Math.floor(y - 0.08) + 3; ty++) for (let tx = Math.floor(x + 0.2); tx <= Math.floor(x + 2.4); tx++) {
+      if (!grid.inside(tx, ty)) { bad += 9; continue; }
+      const i = ty * grid.w + tx;
+      if (ty > y - 0.08) { if (grid.bush[i] && ty < y + 0.92) bad += 4; else if (grid.tree[i]) bad += 1.5; continue; }        // la copa de uno de adelante la taparía
+      if (!grid.terrainPassable(tx, ty) || grid.lakeWet?.[i] === 1 || grid.tree[i] || grid.ore?.[i] || grid.blocked[i] || grid.built[i] || grid.bush[i]) bad += 4;
+      if (grid.farm[i]) bad += 2;
+    }
+    for (const [rx, ry] of [[0.4, 0], [1.3, 0], [2.2, 0], [0.4, -0.9], [2.2, -0.9]]) if (roofed(grid, x + rx, y + ry)) bad += 3;
+    if (fire && Math.abs(x + 1.2 - fire[0]) < 2.1 && fire[1] > y - 1.7 && fire[1] < y + 1.4) bad += 8;   // la fogata del castillo
+    if (dy < 3 && x > L && x < X) bad += 20;   // ni encima del propio edificio ni tapándole la puerta
+    if (bad < low) { low = bad; best = [x, y]; }
+  }
+  return st.cart = best;
+}

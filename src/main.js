@@ -126,7 +126,7 @@ import { mindOfC, sightC, hearC, sensesOf, lifeStats, dozing } from './world/cri
 import { mindOf, traitWords, memorySummary, sightOf, hearRange, hunter } from './ai/mind.js';
 import { TICKS_PER_DAY } from './core/time.js';
 import { Pace, PACES, MAX_SPEED } from './core/pace.js?v=588';
-import { startFrame, endFrame } from './core/budget.js?v=588';
+import { startFrame, endFrame, effort } from './core/budget.js?v=588';
 import { startPoses, poseLoad } from './render/pose.js?v=588';
 import { Slices, SliceClock, LAST } from './core/slices.js?v=588';
 import { makeRng, hash } from './core/rng.js';
@@ -553,11 +553,12 @@ function bugsText() {
     + `<dt>Nieve</dt><dd>${k.seal} focas · ${k.penguin} pingüinos (${(grid.critterState?.penguinNests ?? []).length} nidos) · ${k.polar} osos polares · ${bergsOf(grid).filter(isBerg).length} icebergs · ${bergsOf(grid).filter(b => b.flat).length} placas de hielo</dd>`;
 }
 // Contador que salta cuando sube o baja.
+const BUMP = [{}, { offset: 0.4, transform: 'scale(1.35)', color: '#fff', textShadow: '0 0 10px var(--acc)' }, {}], calm = globalThis.matchMedia?.('(prefers-reduced-motion:reduce)');
 function setCount(id, n) {
   const el = $(id);
   if (el._t === String(n)) return; el._t = String(n);
   el.textContent = n;
-  const box = el.parentElement; box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump');
+  if (effort.strain < 0.5 && !calm?.matches) el.animate?.(BUMP, { duration: 420, easing: 'ease-out' });   // (con una clase había que medir la página entera en cada salto, y a un aparato apurado le costaba)
 }
 function kingdomsText() {                                       // cada reino con su rey, y debajo sus pueblos con quien los gobierna
   const caps = village ? capitalsOf(village) : [], pop = v => popByVillage[v.id ?? 0] ?? 0;
@@ -1212,7 +1213,7 @@ function paintShare() {
   worldHour();
   try {
     if (!half) {
-      const pad = eye.pad(cam, vw, vh), from = camWith(pad);
+      const pad = eye.pad(cam, vw, vh, relay.most * 2 + 1), from = camWith(pad);
       if (!gpu.begin(topCv.width, topCv.height, fx, dpr, pad)) return false;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = false;
       paintedAt = now; startPoses(now); half = { it: worldParts(ctx, from, vw + pad[0] + pad[2], vh + pad[1] + pad[3], now), ms: 0, from };
@@ -1241,7 +1242,7 @@ function paintBeings(ctx, vw, vh, now) {
   drawBugs(ctx, grid, cam, vw, vh, now, dark, 'air', bug); drawCritters(ctx, grid, cam, vw, vh, now, dark, 'air', thing);
 }
 function paintWorld(share = false) {
-  const vw = viewW, vh = viewH, pad = share && gpuOn ? eye.pad(cam, vw, vh) : [0, 0, 0, 0], from = share ? camWith(pad) : { x: cam.x, y: cam.y, z: cam.z };
+  const vw = viewW, vh = viewH, pad = share && gpuOn ? eye.pad(cam, vw, vh, relay.most * 2 + 1) : [0, 0, 0, 0], from = share ? camWith(pad) : { x: cam.x, y: cam.y, z: cam.z };
   const fx = shadersOn && shaders?.ok;                                 // con shaders, la noche y las luces las pone la placa de video
   if (gpuOn && !gpu.begin(topCv.width, topCv.height, fx, dpr, pad)) return setGpu(false), paintWorld();   // se perdió la placa: sigue el lienzo 2D
   const ctx = gpuOn ? gpu : ctx2d;   // quién pinta los sprites
@@ -1960,7 +1961,7 @@ function frame(now) {
   const plan = pace.plan(clock.speed), runs = clock.speed > 0 && !menu.isOpen; let done = 0;
   if (clock.speed < MAX_SPEED) {                                                // un pedazo del paso por cuadro: así ninguno tarda más que los otros
     if (!clock.speed || (menu.isOpen && !(menu.atHome && wild))) slices.finish();
-    else { done = slices.run(ticks, step, !!held || !!grid.tornados?.length, heed, clock.speed <= 1 ? 0 : relaying ? Math.max(relay.room(frameTime(now), behind()), slices.least(frameTime(now))) : clock.speed > 3 ? pace.room() : 0); pace.ran(t0, performance.now() - t0, done, plan); }
+    else { done = slices.run(ticks, step, !!held || !!grid.tornados?.length, heed, clock.speed <= 1 && !(relaying && relay.most > 4) ? 0 : relaying ? Math.max(relay.room(frameTime(now), behind()), slices.least(frameTime(now))) : clock.speed > 3 ? pace.room() : 0); pace.ran(t0, performance.now() - t0, done, plan); }
   } else if (slices.finish(), clock.lag = clock.queue = 0, plan.duty === 1 || pace.mayRun(t0)) { while (done < ticks) { clock.step(); simulate(); done++; if (heed() || performance.now() - t0 > plan.ms) break; } pace.ran(t0, performance.now() - t0, done, plan); }
   simming = false; const simMs = performance.now() - t0; let drawMs = 0;
   if (runs) pace.measure(t0);
@@ -1974,7 +1975,7 @@ function frame(now) {
   if (playing) arenaHud.draw(world, grid, clock.tick);
   if (menu.atHome) homeView(now);
   if (held) holdStep(step);
-  if (!runs || pace.mayDraw(t0, plan, !!held || panKeys.size > 0 || now - usedAt < 400)) { const d0 = performance.now(); followStep(d0 - followAt); followAt = d0; relaying = relay.look(now, frameTime(now), simMs, runs && behind()) && gpuOn && clock.speed < MAX_SPEED && !held && relayPref; draw(relaying); drawMs = performance.now() - d0; pace.drew(t0, drawMs); }
+  if (!runs || pace.mayDraw(t0, plan, !!held || panKeys.size > 0 || now - usedAt < 400)) { const d0 = performance.now(); followStep(d0 - followAt); followAt = d0; relaying = relay.look(now, frameTime(now), simMs, runs && behind(), step, runs && clock.speed > 3 && behind()) && gpuOn && clock.speed < MAX_SPEED && !held && relayPref; draw(relaying); drawMs = performance.now() - d0; pace.drew(t0, drawMs); }
   sound.update({ world, grid, map, clock, village, cam, vw: viewW, vh: viewH, selected, thing, menu: menu.isOpen, home: menu.atHome });
   const work = performance.now() - w0; if (runs) endFrame(work); meter.frame(now, simMs, drawMs, work);
 }
@@ -3474,7 +3475,7 @@ async function start(saved) {
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 // Para pruebas automáticas: acceso al estado y un atajo para simular rápido.
-window.__sb = { wave: (x, y) => (slices.finish(), startWave(grid, x, y, clock.tick, rng)), revive: t => (slices.finish(), revive(world, grid, village, deadAt(world, t), clock.tick)), bless: (o, v) => bless(world, grid, o, v, clock.tick), whisper: (o, k, at) => (slices.finish(), sayTo(o, k, at)), voice: o => voiceStatus(world, o), ideas: o => ideasFor(world, village, o), fight: setup => fight(setup), relay: v => (v === undefined || (relay.full = v), { on: relaying, full: relay.full, light: relay.light, cuts: relay.cuts }), poses: poseLoad, pick: (x, y, touch) => pickAt(x, y, touch), snapshot: () => toText(snapshot()), load: s => loadGame(JSON.parse(s), true), overlaps: () => overlaps(grid, world), god: (id, x, y) => (slices.finish(), id === 'sun' ? toggleSun(grid, clock.tick) : id === 'rain' ? toggleRain(grid) : id === 'balance' ? tipBalance(world, grid, rng, x, y, clock.speed) : id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : POUR_TOOLS.has(id) ? pour(grid, id, x, y, clock.tick, rng) : id === 'plague' ? sicken(world, grid, x, clock.tick) : id === 'quake' ? startQuake(world, grid, x, y, clock.tick, rng) : BOMB_TOOLS.has(id) ? drop(grid, id, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => { startFrame(); draw(); }, get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { slices.finish(); for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => { slices.finish(); return summonVillager(x, y); }, params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind, params.sea); terrainDirty = true; } };
+window.__sb = { wave: (x, y) => (slices.finish(), startWave(grid, x, y, clock.tick, rng)), revive: t => (slices.finish(), revive(world, grid, village, deadAt(world, t), clock.tick)), bless: (o, v) => bless(world, grid, o, v, clock.tick), whisper: (o, k, at) => (slices.finish(), sayTo(o, k, at)), voice: o => voiceStatus(world, o), ideas: o => ideasFor(world, village, o), fight: setup => fight(setup), relay: v => (v === undefined || (relay.full = v), { on: relaying, full: relay.full, light: relay.light, most: relay.most, cuts: relay.cuts }), poses: poseLoad, pick: (x, y, touch) => pickAt(x, y, touch), snapshot: () => toText(snapshot()), load: s => loadGame(JSON.parse(s), true), overlaps: () => overlaps(grid, world), god: (id, x, y) => (slices.finish(), id === 'sun' ? toggleSun(grid, clock.tick) : id === 'rain' ? toggleRain(grid) : id === 'balance' ? tipBalance(world, grid, rng, x, y, clock.speed) : id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : POUR_TOOLS.has(id) ? pour(grid, id, x, y, clock.tick, rng) : id === 'plague' ? sicken(world, grid, x, clock.tick) : id === 'quake' ? startQuake(world, grid, x, y, clock.tick, rng) : BOMB_TOOLS.has(id) ? drop(grid, id, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => { startFrame(); draw(); }, get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { slices.finish(); for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => { slices.finish(); return summonVillager(x, y); }, params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind, params.sea); terrainDirty = true; } };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
