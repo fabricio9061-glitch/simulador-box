@@ -16,7 +16,7 @@ Este archivo es para la IA (o la persona) que siga el proyecto sin haber visto l
 | [docs/ARTE.md](docs/ARTE.md) | Medidas, colores, luz, animación e interfaz. Leelo antes de dibujar. |
 | [docs/PENDIENTES.md](docs/PENDIENTES.md) | **Empezá el trabajo por su primera sección, «Pedidos del dueño sin hacer», en orden.** También: qué falta probar y qué está sin decidir. |
 | [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) | Dónde está cada cosa en el código, y las trampas conocidas. |
-| [docs/IDIOMAS.md](docs/IDIOMAS.md) | Los idiomas: cada texto nuevo lleva su traducción. |
+| [docs/IDIOMAS.md](docs/IDIOMAS.md) | Los idiomas. **En pausa (29 dic): los textos nuevos van solo en español** hasta que el dueño avise. |
 | [docs/HISTORIA.md](docs/HISTORIA.md) | Cómo se llegó hasta acá, por etapas. |
 | [README.md](README.md) | El detalle de cada versión, de la más nueva a la más vieja. |
 
