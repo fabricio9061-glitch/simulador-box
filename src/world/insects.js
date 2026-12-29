@@ -7,7 +7,7 @@
 // guardan con la partida, igual que flores, panales y hormigueros.
 import { being } from './being.js';
 import { hatchTiny, tinyStep, tinyText } from './tiny-birth.js';
-import { hourOf } from '../core/calendar.js?v=610';
+import { hourOf } from '../core/calendar.js?v=611';
 import { maggotStep, maggotLife, maggotText, inWaterBug, antTakes, looseGrub } from './maggots.js';
 import { beetleStep, beetleLife, beetleText, beetleScare, buriedBeetle, beetleAloft } from './beetles.js';
 import { webCatch, spiderStep, spiderSense, spiderLife, tearWebs, spiderInfo, inOpen } from './spiders.js';
@@ -27,6 +27,8 @@ import { lineDry } from './ground-path.js';
 import { cropBite, nibbleCrop } from './farm.js';
 import { bugOut } from './anywhere.js';
 import { frenzyStep } from './frenzy.js';
+import { heedDoing, heedStep } from './heed-small.js?v=611';
+import { arrivedAt } from './whisper.js?v=611';
 import { calmOf, madOf } from './mad.js';
 import { B, FIRST_LAND } from './biomes.js';
 import { hash } from '../core/rng.js';
@@ -37,7 +39,7 @@ import { atRock } from './bare-rock.js';
 import { FARM } from './farm.js';
 import { floatText } from '../core/fx.js';
 import { bugLifeStep, newBugLife } from './insect-life.js';
-import { hushBugs } from './lifeless.js?v=610';
+import { hushBugs } from './lifeless.js?v=611';
 import { flyStep, flyLife } from './flies.js';
 import { tiredRest } from './tired.js';
 import { bugChill, isNumb, coldTile, coldBug } from './bug-cold.js';
@@ -558,6 +560,7 @@ insectSystem.parts = function* (w, grid, rng, tick) {
     if (b.em && tinyStep(b, tick)) continue;                            // naciendo (tiny-birth.js)
     if (webCatch(grid, rng, b, tick)) continue;                         // pegado en una tela de araña (spiders.js)
     if (b.mad && frenzyStep(w, grid, rng, b, tick)) continue;           // fuera de sí: se le tira a todo (frenzy.js)
+    if (b.whisp && !(b.k === 'fly' && b.s === 'float') && !b.out && !isNumb(b) && heedStep(grid, rng, b, tick, (o, t) => arrivedAt(w, { c: o }, t, true))) continue;   // va adonde le dijo una voz (heed-small.js)
     if (b.k === 'maggot') { maggotStep(w, grid, rng, b, tick); continue; }   // la larva de mosca (maggots.js)
     if (b.k === 'isoca') { isocaStep(grid, rng, b, tick); continue; }        // bajo tierra (toritos.js)
     if (b.k === 'torito') { if (buried(b) || !bugOut(grid, b)) toritoStep(grid, rng, b, tick); continue; }
@@ -830,6 +833,7 @@ function butterflyDoing(grid, b) {
 }
 export function bugInfo(grid, best) {
   if (madOf(best, grid.tickNow ?? 0)) return bugInfo(grid, { ...best, mad: null }).replace(/(<\/strong>)[^·]*/, best.mad.z ? '$1es un zombie: camina lento y muerde al que alcanza ' : '$1fuera de sí: se le tira a todo lo que ve ');
+  const go = heedDoing(best); if (go) return bugInfo(grid, { ...best, whisp: null }).replace(/(<\/strong>)[^·]*/, `$1${go} `);
   const em = best.em && tinyText(best, grid.tickNow ?? 0); if (em) return bugInfo(grid, { ...best, em: null }).replace(/(<\/strong>)[^·]*/, `$1${em} `);
   if (best.net != null && best.k !== 'spider') return bugInfo(grid, { ...best, net: null }).replace(/<\/strong>.*?( · |; |$)/, `</strong>${best.wrap ? 'envuelto en seda por una araña' : '¡pegado en una tela de araña! Patalea para soltarse'}$1`);
   if (best.k === 'termite') return termiteInfo(grid, best);

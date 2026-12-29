@@ -44,6 +44,7 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, u
 | Arbusto de bayas | unos 20x13 (lienzo de 32x24), 3 formas: poco más de una casilla | `render/plants.js` |
 | Piedras y minerales | 8 puntos por casilla, unos 14 de ancho, 3 estados de gastado | `cropOf` en `render/diggings.js` |
 | Hormiguero / madriguera / osera | 4 / 5 / 11 puntos de alto (el hormiguero, unos 7 de ancho: menos de una casilla) | `gather` en `render/diggings.js` |
+| Cuevas de los chicos | la boca, apenas más ancha que el cuerpo: escorpión 0,6 del dibujo; ratón 0,42 de la del conejo (la misma medida va en `world/on-den.js`); nido del erizo 0,5 y montoncito del topo 0,58 | `render/nests.js`, `diggings.js`, `hedgehog-body.js`, `mole-body.js` |
 
 - Todos los píxeles del mismo tamaño en pantalla: no agrandar un dibujo chico para que combine.
 ![La fila de todos los animales, antes y ahora, v574](img/tamanos-antes-y-ahora.png)
@@ -341,7 +342,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 
 - **La isla de hielo** (`render/ice-isle.js`, v410): los mismos colores que los icebergs (`SNOW`, `WALL`, `DEEP`), a 32 puntos por casilla, pintada entera una sola vez. Nieve con ondas de viento, grietas finas y charcos celestes; pared azul de 15 puntos hacia el sur; en el borde norte, picos de varias agujas con la cara del sol blanca y la otra celeste. Alrededor, pocas placas y pegadas a ella: lo grande es la isla.
 - **El iglú** (`render/ice-camp.js`, v496): cúpula de bloques en espiral con los tonos de `SNOW` y `WALL`, luz arriba a la izquierda, túnel de entrada al sur y una ventanita de hielo; en obra se ven los bloques que ya puso cada uno. A 32 puntos por casilla. La luz amarilla de adentro solo aparece si la lámpara está prendida de verdad (`st.lit`), y el resplandor es suave: sobre la nieve blanca quema enseguida.
-- **Lo de los enanos** (`render/dwarf-camp.js`, v607): a 32 puntos por casilla, con los materiales de `build-kit.js`. Todo bajo, ancho y pesado: piedra gorda, sillares en las esquinas, losas en el techo con pasto en la cumbrera. Los signos tallados son palitos y diagonales color brasa (`RUNE`), nunca letras de verdad. A medio hacer se ven las hileras puestas y las piedras que esperan. El cuerpo (`build` en `rig-human.js`) es la cabeza de siempre sobre un tronco de 10 de ancho y piernas de 3; barbas en `LONGBEARD`, capucha del color de la ropa o casquete de hierro.
+- **Lo de los enanos** (`render/dwarf-camp.js`, v611): a 32 puntos por casilla, con los materiales de `build-kit.js`. Todo bajo, ancho y pesado: piedra gorda, sillares en las esquinas, losas en el techo con pasto en la cumbrera. Los signos tallados son palitos y diagonales color brasa (`RUNE`), nunca letras de verdad. A medio hacer se ven las hileras puestas y las piedras que esperan. El cuerpo (`build` en `rig-human.js`) es la cabeza de siempre sobre un tronco de 10 de ancho y piernas de 3; barbas en `LONGBEARD`, capucha del color de la ropa o casquete de hierro.
 - **Lo de los aliens** (`render/alien-camp.js`, v606): a 32 puntos por casilla, tierra derretida gris lila lisa (`SHELL`) que sale de un reborde de tierra (`EARTH`), con vetas y bordes que brillan en turquesa (`GLOW`). A medio hacer se ve la pared hasta donde llegó, con el borde encendido. El cuerpo es el de la gente (`rig-human.js`) con otra cabeza: ojos negros almendrados, sin pelo y dos antenas con la luz en la punta.
 - **El bote de cuero** (`umiakPic` y `drawUmiak` en `render/ice-camp.js`, v503): un dibujo por cada pieza puesta: quilla, bordas y costillas de madera clara, y después los cueros crudos cosidos con hilo oscuro. En el agua va hundido y el que rema se ve de la cintura para arriba, con el remo por delante del casco; la foca cazada va atrás, atada con una soga. La ficha usa el mismo dibujo.
 - **Gente en el hielo** (`proneView` en `render/rig-human.js`, v496): el que acecha a una foca va cuerpo a tierra, y el que carga nieve lleva el bloque en brazos. La soga de la foca (`drawTow`) sale de las manos, no de los pies.
@@ -490,6 +491,12 @@ El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redo
 ### Torre de vigía (v591, `DRAW.lookout` en `src/render/houses.js`)
 
 Cuatro patas con riostras, piso con baranda y techo de paja, en el lienzo de 64x64 de las casas. `LOOKOUT_AT` dice dónde va la gente: `x` el centro de la escalera, `foot` el piso, `rail` la baranda (todo lo que queda debajo no se dibuja, así asoma de la cintura para arriba) y `base` el pie. El paño colgado lleva el color del pueblo. De noche solo hay luz si hay alguien arriba.
+
+### Puesto de mercado (v602, `DRAW.market` en `src/render/houses.js`)
+
+![El puesto, con quien atiende y la que vino a comerciar](img/puesto.png)
+
+Mostrador de tablas con un paño, cuatro postes y un toldo a rayas del color del pueblo, en el lienzo de 64x64 de las casas. `STALL_AT` dice dónde va el que atiende: `x` el centro, `foot` los pies y `rail` el borde de atrás del mostrador (lo de abajo no se dibuja: se lo ve de la cintura para arriba). Encima van hasta cuatro montones (`stallWares`, `src/render/yard.js`), con los mismos dibujos que la manta del comerciante: son lo que hay de verdad en el puesto y, durante un trato, uno de lo que trajo el otro.
 
 ### Puente (v601, `src/render/bridge.js`)
 

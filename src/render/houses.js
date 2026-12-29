@@ -2,12 +2,13 @@
 // arriba, y el techo con volumen y un alero que da sombra. Las piezas y los materiales están en build-kit.js.
 // Medidas que usan otros archivos y no cambian: casas y talleres 64x64, castillo 96x96, el pie en la fila 58 (88 en el castillo).
 import { SKEP_MOUTHS } from '../world/commons.js';
-import { Art, M, dye, made, nz, thatch, shakes, tiles, rubble, ashlar, plaster, planks, logs, walls, gable, gableEnd, tower, cone, door, win, flowers, sideWin, footing, chimney, crate, barrel, sack, blaze } from './build-kit.js?v=610';
+import { Art, M, dye, made, nz, thatch, shakes, tiles, rubble, ashlar, plaster, planks, logs, walls, gable, gableEnd, tower, cone, door, win, flowers, sideWin, footing, chimney, crate, barrel, sack, blaze } from './build-kit.js?v=611';
 import { vnoise } from './noise.js';
 
 export const CHIMNEY = { 2: [36, 9], 3: [35, 7], '3b': [35, 7] };                        // boca de cada chimenea en el dibujo (para el humo)
 export const SMITHY_CHIMNEY = [38, 11], TAVERN_CHIMNEY = [37, 10];
 export const LOOKOUT_AT = { x: 29, foot: 28, rail: 21, base: 61 };                       // en el dibujo de la torre: por dónde sube, el piso, el borde de la baranda y el pie de la escalera
+export const STALL_AT = { x: 29, foot: 48, rail: 45 };                                      // en el dibujo del puesto de mercado: dónde se para el que atiende y el borde de atrás del mostrador
 const PINK = dye('#e06a94'), LILAC = dye('#a878cc'), RED = dye('#d2404a'), YELLOW = M.gold, GREEN = dye('#5c8450'), BLUE = dye('#4a7494'), HONEY = dye('#e0a030');
 const wood = shakes(4, 5, 2), slate = shakes(3, 5, 6), board = planks(4, 5), block = ashlar(5, 8), bricks = ashlar(3, 5, 23);
 const log = (a, x, y, u, v, k) => logs(a, x, y, u, v, k), lime = (a, x, y, u, v, k) => plaster(a, x, y, u, v, k);
@@ -253,6 +254,28 @@ const DRAW = {
     for (let x = 10; x < 47; x++) if (nz(x, 2, 8) > 0.35) a.put(x, eave, M.straw, nz(x, 3, 8) > 0.6 ? 2 : 1.2); a.box(18, 0, 22, 1, M.straw, 4.8);
     for (let x = 20; x < 40; x += 6) { a.line(x, 0, x + 2, 3, M.beam, 2); a.line(x + 2, 0, x, 3, M.beam, 3); }
   },
+  // Puesto de mercado: un mostrador de tablas con un paño del color del pueblo, cuatro postes y un toldo a rayas con flecos. El que atiende se dibuja
+  // entre el fondo y el mostrador (STALL_AT), y lo que ofrece va encima (stallWares, yard.js).
+  market(a, color) {
+    const R = dye(color), wave = x => (x % 6 < 1 || x % 6 > 4 ? 0 : 1);
+    // atrás: los postes y un tablón bajo, en sombra
+    for (const x of [18, 53]) { a.box(x, 18, 1, 33, M.beam, 2); a.box(x + 1, 18, 1, 33, M.beam, 1); }
+    for (let y = 40; y < 50; y++) for (let x = 20; x < 53; x++) a.put(x, y, M.wood, (y === 40 ? 3 : y % 4 === 0 ? 0.8 : 1.8) + (nz(x >> 2, y >> 2, 5) - 0.5) * 0.6);
+    crate(a, 48, 47, 9, 8, 3); sack(a, 54, 49);
+    // el mostrador
+    a.poly([[8, 49], [43, 49], [48, 44], [13, 44]], (x, y) => a.put(x, y, M.wood, 4.2 - (y === 46 ? 0.8 : 0) + (nz(x >> 3, y, 3) - 0.5) * 0.7));
+    a.poly([[43, 49], [48, 44], [48, 53], [43, 59]], (x, y) => a.put(x, y, M.wood, 1.6 - ((x - 43) % 2 ? 0.5 : 0)));
+    for (let y = 49; y < 59; y++) for (let x = 8; x < 44; x++) a.put(x, y, M.wood, (y === 49 ? 4.8 : y === 50 ? 1.8 : 3.2) - ((x - 8) % 5 === 4 ? 1.2 : 0) + (nz((x - 8) / 5 | 0, 2, 6) - 0.5) * 0.9 - (y > 56 ? 0.7 : 0));
+    for (let x = 15; x < 37; x++) { const end = 55 + wave(x); for (let y = 49; y <= end; y++) a.put(x, y, y === end - 1 ? M.cloth : R, (y === 49 ? 4.6 : 3.2) - (y - 49) * 0.12 + (vnoise(x / 2.2, y / 6, 12) - 0.5) * 1.5); }   // el paño
+    // los postes de adelante
+    for (const x of [8, 42]) { a.box(x, 25, 1, 34, M.log, 4.2); a.box(x + 1, 25, 1, 34, M.log, 2.2); }
+    // el toldo: cae hacia adelante, con el costado en sombra
+    a.poly([[46, 26], [59, 21], [53, 11]], (x, y) => a.roof(x, y, ((x + y) >> 2) % 2 ? M.cloth : R, 1.6));
+    a.poly([[4, 26], [47, 26], [54, 11], [15, 11]], (x, y) => { const v = (y - 11) / 15, u = x - (15 - v * 11), k = Math.floor(u / (39 + v * 4) * 8); a.roof(x, y, k % 2 ? M.cloth : R, 4.4 - v * 0.9 - (y === 11 ? -0.4 : 0) + (vnoise(x / 3, y / 5, 8) - 0.5) * 1.1); });
+    for (let x = 4; x < 47; x++) { const k = Math.floor((x - 4) / 43 * 8), s = (x - 4) / 43 * 8 - k, h = s < 0.18 || s > 0.82 ? 1 : 3; for (let j = 0; j < h; j++) a.put(x, 27 + j, k % 2 ? M.cloth : R, 2.8 - j * 0.5); }   // los flecos
+    a.box(15, 10, 39, 1, M.wood, 4.4);
+    a.add(9, 30, 36, 2, -0.8);
+  },
   // Molino: torre redonda encalada, capota de tejuelas y cuatro aspas de lona sobre enrejado, que giran.
   mill(a, color, f) {
     sack(a, 4, 51); sack(a, 10, 50, M.rope); sack(a, 46, 51);
@@ -271,7 +294,7 @@ const DRAW = {
   },
 };
 export const buildingArt = (kind, color = '#d23a4a') => { const a = new Art(64, 64); DRAW[kind]?.(a, color, 0); return a; };
-export const buildingFrame = (kind, color = '#d23a4a', f = 0, snow = 0) => made(`B|${kind}|${kind === 'barracks' || kind === 'lookout' ? color : ''}|${kind === 'mill' ? f : 0}|${snow}`, () => { const a = new Art(64, 64); DRAW[kind]?.(a, color, f); return a.done(snow, kind.length); });
+export const buildingFrame = (kind, color = '#d23a4a', f = 0, snow = 0) => made(`B|${kind}|${kind === 'barracks' || kind === 'lookout' || kind === 'market' ? color : ''}|${kind === 'mill' ? f : 0}|${snow}`, () => { const a = new Art(64, 64); DRAW[kind]?.(a, color, f); return a.done(snow, kind.length); });
 
 // ---- ayuntamiento (96x96): castillo con torre del homenaje, muralla con almenas, portón y dos torres redondas ----
 function merlons(a, x0, x1, y, step, w, h, k = 3.6) {                          // almenas gastadas, con su cara de arriba y su costado

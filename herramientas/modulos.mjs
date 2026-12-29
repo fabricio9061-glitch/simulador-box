@@ -1,4 +1,4 @@
-// Rehace en index.html la lista de módulos del juego. Con ella, los que se importan sin `?v=` también se piden con el número de la versión, así el navegador
+// (Anda igual con los saltos de línea de Windows.) Rehace en index.html la lista de módulos del juego. Con ella, los que se importan sin `?v=` también se piden con el número de la versión, así el navegador
 // nunca mezcla uno viejo que tenía guardado con los nuevos. Correla cuando agregues o saques un archivo de src. (Uno que falte en la lista anda igual, sin esa red.)
 //   node herramientas/modulos.mjs
 import fs from 'node:fs';

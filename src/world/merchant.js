@@ -2,9 +2,10 @@ import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { VALUE } from './market.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
-import { temperOf } from './society.js?v=610';
+import { temperOf } from './society.js?v=611';
 import { goalTask } from './goals.js';
 import { ITEM_NAMES } from './build.js';
+import { stallOf } from './stall.js?v=611';
 
 // Mercaderes ambulantes: cada tantos días llega uno con su carreta y se queda medio día junto al almacén.
 // Trae cosas que la isla no da fácil (hierro, hachas, picos, semillas) y algo de comida. El líder negocia:
@@ -34,8 +35,8 @@ function wantsOf(w, v, inv, people) {
 
 export function merchantSystem(w, v, rng, tick) {
   if (!v?.center || v.storage == null || tick % 300) return null;
-  const st = w.get(v.storage, 'Structure'), inv = w.get(v.storage, 'Inventory');
-  if (!st || st.kind === 'stash' || !inv) return null;
+  const base = w.get(v.storage, 'Structure'), st = stallOf(w, v) != null ? w.get(v.stall, 'Structure') : base, inv = w.get(v.storage, 'Inventory');
+  if (!base || base.kind === 'stash' || !inv) return null;
   let people = 0; for (const e of w.query('Person', 'Health')) people++;
   const day = Math.floor(tick / TICKS_PER_DAY) + 1;
   if (v.merchant && tick >= v.merchant.until) { v.merchant = null; return null; }   // se fue
@@ -46,7 +47,7 @@ export function merchantSystem(w, v, rng, tick) {
   const stock = {};
   for (let k = 0; k < 4; k++) { const it = WARES[Math.floor(rng() * WARES.length)]; stock[it] = (stock[it] ?? 0) + (VALUE[it] >= 4 ? 1 + Math.floor(rng() * 3) : 6 + Math.floor(rng() * 10)); }
   v.merchant = { until: tick + TICKS_PER_DAY / 2, stock };
-  st.cart = null; st.merchantUntil = v.merchant.until;              // para dibujar la carreta junto al almacén
+  st.cart = null; st.merchantUntil = v.merchant.until;              // para dibujar la carreta junto al puesto de mercado, o al almacén
   const lines = [`Llegó un mercader con ${Object.entries(stock).map(([k, n]) => amount(n, k)).join(', ')}`];
   // ¿qué nos falta que él tenga?
   const want = wantsOf(w, v, inv, people).find(([k]) => stock[k] > 0);

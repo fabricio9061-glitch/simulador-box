@@ -5,13 +5,14 @@ import { hutSite } from './housing.js';
 import { countOf, put, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dockSite, fishes } from './fishing.js';
-import { iceRecipe } from './ice-folk.js?v=610';
+import { iceRecipe } from './ice-folk.js?v=611';
 import { wantedHoe } from './hoe.js';
-import { wantsBasket } from './basket.js?v=610';
-import { wantedGear, wantedRod } from './bow.js?v=610';
+import { wantsBasket } from './basket.js?v=611';
+import { wantedGear, wantedRod } from './bow.js?v=611';
 import { wantedPottery, potsKeep, breakPots } from './pottery.js';
-import { bridgePlan } from './bridge.js?v=610';
-import { wantsTower } from './lookout.js?v=610';
+import { wantsMarket, stallOf } from './stall.js?v=611';
+import { bridgePlan } from './bridge.js?v=611';
+import { wantsTower } from './lookout.js?v=611';
 import { commonsWant, tavernOf, drinksIn } from './commons.js';
 
 // Talleres: el molino hace pan con trigo; la prensa, aceite con aceitunas o semillas de girasol; la herrería hace hachas, picos y espadas.
@@ -21,6 +22,7 @@ export const WORKSHOPS = {
   [BUILD.HEALER]: { kind: 'healer', name: 'Casa de sanación', key: 'healer', list: 'healers' },
   [BUILD.PRESS]: { kind: 'press', name: 'Prensa de aceite', key: 'press' },
   [BUILD.LOOKOUT]: { kind: 'lookout', name: 'Torre de vigía', key: 'lookout' },
+  [BUILD.MARKET]: { kind: 'market', name: 'Puesto de mercado', key: 'stall' },   // (village.market es otra cosa: lo que se sabe de los demás pueblos)
   [BUILD.GRANARY]: { kind: 'granary', name: 'Granero', key: 'granary' },
   // Lugares comunes (los arma commons.js; acá están para contar como "un taller a la vez").
   [BUILD.APIARY]: { kind: 'apiary', name: 'Colmenar', key: 'apiary', commons: true },
@@ -232,6 +234,7 @@ export function workshopSystem(w, grid, village, tick) {
   if (bridgePlan(w, grid, village, tick, store)) return;
   const tower = !has(w, village.lookout) && !pending(BUILD.LOOKOUT) && wantsTower(village, tick) && countOf(store, 'wood') >= 10;   // con el susto fresco va antes que nada; si no, cuando no hay otra cosa que hacer
   const want = tower && village.threatUntil > tick ? BUILD.LOOKOUT : !has(w, village.mill) && !pending(BUILD.MILL) && village.huts.length >= 3 && countOf(store, 'wheat') >= 20 ? BUILD.MILL
+    : stallOf(w, village) == null && !pending(BUILD.MARKET) && countOf(store, 'wood') >= 12 && wantsMarket(village) ? BUILD.MARKET   // barato, y los que comercian ya lo están necesitando
     : !has(w, village.smithy) && !pending(BUILD.SMITHY) && adults >= 8 && countOf(store, 'stone') >= 15 ? BUILD.SMITHY
     : !has(w, village.healer) && !pending(BUILD.HEALER) && (village.huts.length >= 4 || (village.huts.length >= 2 && [...w.query('Sick')].length > 0)) ? BUILD.HEALER
     : !has(w, village.granary) && !pending(BUILD.GRANARY) && village.huts.length >= 5 && (village.spoiled ?? 0) >= 10 ? BUILD.GRANARY
@@ -241,7 +244,7 @@ export function workshopSystem(w, grid, village, tick) {
   const site = common ? common[1] : want ? hutSite(grid, village, WORKSHOPS[want].kind) : null, kind = common ? common[0] : want;
   if (!site || !placePlan(grid, site[0], site[1], kind, village.id ?? 0)) return;
   if (site.why) (village.whys ??= {})[site[1] * grid.w + site[0]] = site.why;
-  (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `El líder ordenó construir ${{ [BUILD.MILL]: 'un molino', [BUILD.SMITHY]: 'una herrería', [BUILD.HEALER]: 'una casa de sanación', [BUILD.GRANARY]: 'un granero para que no se eche a perder la comida', [BUILD.PRESS]: 'una prensa para hacer aceite', [BUILD.PLAZA]: 'una plaza con un fogón para juntarse a la noche', [BUILD.APIARY]: 'un colmenar para tener miel', [BUILD.TAVERN]: 'una taberna' }[kind]}${site.why ? `, ${site.why}` : ''}` });
+  (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `El líder ordenó construir ${{ [BUILD.MILL]: 'un molino', [BUILD.SMITHY]: 'una herrería', [BUILD.HEALER]: 'una casa de sanación', [BUILD.GRANARY]: 'un granero para que no se eche a perder la comida', [BUILD.PRESS]: 'una prensa para hacer aceite', [BUILD.LOOKOUT]: 'una torre de vigía', [BUILD.MARKET]: 'un puesto de mercado para los que vienen a comerciar', [BUILD.PLAZA]: 'una plaza con un fogón para juntarse a la noche', [BUILD.APIARY]: 'un colmenar para tener miel', [BUILD.TAVERN]: 'una taberna' }[kind]}${site.why ? `, ${site.why}` : ''}` });
 }
 
 // Comida que se echa a perder: una vez por día se pierde una parte de lo guardado en el almacén.

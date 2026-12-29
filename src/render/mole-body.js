@@ -3,9 +3,9 @@
 // · la estrella son once dedos rosados de cada lado del hocico, vistos de costado: cada uno tiembla por su cuenta y todos se abren al tantear;
 // · asomado se lo ve de la panza para arriba, con las manos en el borde; comiendo, se lleva la isoca a la nariz;
 // · bajo tierra no se lo dibuja: se ve el lomo de tierra que levanta al cavar (tunnelled) y los montoncitos que va dejando (drawHills).
-import { voval } from './flesh.js?v=610';
-import { bake, clamp, frac, line, px, R, stepOn } from './rig-kit.js?v=610';
-import { TILE } from './terrain-render.js?v=610';
+import { voval } from './flesh.js?v=611';
+import { bake, clamp, frac, line, px, R, stepOn } from './rig-kit.js?v=611';
+import { TILE } from './terrain-render.js?v=611';
 import { hash } from '../core/rng.js';
 import { moleHills } from '../world/star-mole.js';
 
@@ -80,11 +80,12 @@ function pile(v, old) {
   if (old > 2) for (let n = 0; n < (old - 2) * 3; n++) { const X = 9 + hash(n, v, 15) * 16, Y = 11 + hash(n, v, 16) * 6; x.fillStyle = hash(n, v, 17) > 0.5 ? '#6f9440' : '#557a34'; x.fillRect(Math.round(X), Math.round(Y), 1, 3); }
   PILES.set(key, c); return c;
 }
+const HILL = 0.58;                                                        // el montoncito, un poco más angosto que el topo
 export function drawHills(ctx, grid, cam, vw, vh) {
   const t = TILE * cam.z, p = t / 32, now = grid.tickNow ?? 0;
   for (const [X, Y, at] of [...moleHills(grid), ...(grid.critterState?.chamNests ?? []).map(q => [q.x, q.y, q.at])]) {   // y la tierra con que tapó sus huevos la camaleona
     const x = cam.x + X * t, y = cam.y + Y * t; if (x < -t || y < -t || x > vw + t || y > vh + t) continue;
-    const c = pile(Math.floor(hash(X * 10, Y * 10, 3) * 5), clamp(Math.floor((now - at) / 2200), 0, 5)); ctx.drawImage(c, Math.round(x - 17 * p * 0.8), Math.round(y - 16 * p * 0.8), Math.round(c.width * p * 0.8), Math.round(c.height * p * 0.8));
+    const c = pile(Math.floor(hash(X * 10, Y * 10, 3) * 5), clamp(Math.floor((now - at) / 2200), 0, 5)); ctx.drawImage(c, Math.round(x - 17 * p * HILL), Math.round(y - 16 * p * HILL), Math.round(c.width * p * HILL), Math.round(c.height * p * HILL));
   }
 }
 // Nadando: el agua le llega a la mitad del cuerpo. Antes del cuerpo va la mancha oscura de lo hundido; después, la espuma del borde,

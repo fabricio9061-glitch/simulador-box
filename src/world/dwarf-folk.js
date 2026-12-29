@@ -10,7 +10,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hourOf } from '../core/calendar.js';
 import { countOf, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
-import { isDwarf, RACES } from '../data/races.js?v=610';
+import { isDwarf, RACES } from '../data/races.js?v=611';
 import { aName, mindOf } from '../ai/mind.js';
 import { attackers } from '../ai/stand.js';
 import { aliveX, byKey, idOf } from '../ai/temper.js';
@@ -18,8 +18,8 @@ import { burst } from '../core/fx.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { rehome } from './housing.js';
-import { toolsIn } from './workshops.js?v=610';
-import { clearing, folkOf, storeOf } from './alien-folk.js?v=610';
+import { toolsIn } from './workshops.js?v=611';
+import { clearing, folkOf, storeOf } from './alien-folk.js?v=611';
 
 export const COST = { home: 10, cellar: 8, forge: 12, stele: 5 };        // cuántas piedras lleva cada cosa: una por parte
 const DONE = {

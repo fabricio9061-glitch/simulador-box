@@ -32,6 +32,7 @@ const foto = async (n, x, y, z = 5) => { await pag.evaluate(([x, y, z]) => { con
 const lugar = e => pag.evaluate(e => { const p = __sb.world.get(e, 'Position'); return [p.x, p.y]; }, e);
 for (let f = Math.round(dias * 3600), k = 0; f > 0; f -= 300) { await pag.evaluate(n => __sb.simulate(n), Math.min(300, f)); if (++k % 6 === 0) console.log(JSON.stringify(await pag.evaluate(() => A.state()))); }
 ver(await pag.evaluate(n => A.folk().length >= n, cuantos), 'siguen vivos todos');
+await pag.evaluate(() => __sb.simulate(10));                             // lo que tapaba una obra recién empezada se corre a los 5 pasos
 const enc = await pag.evaluate(() => __sb.overlaps()); ver(!Object.keys(enc).length, 'nada encimado', JSON.stringify(enc));
 const c = await pag.evaluate(() => A.town().center);
 await pag.evaluate(() => A.until(12)); await foto('dia', c[0], c[1]);
