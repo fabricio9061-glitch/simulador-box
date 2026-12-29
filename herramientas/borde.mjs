@@ -7,7 +7,7 @@ await new Promise(o => srv.listen(0, '127.0.0.1', o)); await mkdir(salida, { rec
 const nav = await createRequire(import.meta.url)('playwright').chromium.launch(), pag = await nav.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
 pag.on('pageerror', e => malo.push(e.stack ?? String(e))); await pag.addInitScript(seed => { window.claude = { hot: { data: { seed } } }; }, semilla);
 await pag.goto(`http://127.0.0.1:${srv.address().port}/?jugar&sprites=2d`); await pag.waitForFunction(() => window.__sb?.playing, null, { timeout: 120000 });
-for (const [raza, of] of [['dwarf', 'city'], ['elf', 'sacred'], ['orc', 'horde']]) {
+for (const [raza, of] of [['dwarf', 'city'], ['elf', 'sacred'], ['alien', 'skycity'], ['orc', 'horde']]) {
   const r = await pag.evaluate(async ([raza, of]) => {
     const S = __sb, V = '?v=' + (await (await fetch('/index.html')).text()).match(/main\.js\?v=(\d+)/)[1], g = S.grid, w = S.world, { raceFits, raiseRace } = await import('/src/world/race-works.js' + V), { RACE_WORKS } = await import('/src/data/race-works.js' + V), { drawnBox } = await import('/src/world/drawn-room.js'), { solidOf } = await import('/src/world/solid.js').catch(() => ({}));
     S.clock.speed = 0; const work = RACE_WORKS.find(q => q.race === raza && q.of === of), W = g.w, H = g.h; let at = null, bd = 1e9; const busca = () => { at = null; bd = 1e9;

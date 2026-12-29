@@ -1,35 +1,19 @@
 // Lo que levantan los aliens (world/alien-folk.js): la vaina donde duermen, la cúpula de hongos de luz, la antena, la cuna y la cápsula en que llegaron.
 // A 32 puntos por casilla. Los cuerpos redondos se calculan como el iglú (ice-camp.js): cada punto sabe dónde cae sobre un elipsoide de verdad mirado desde
 // arriba y adelante, así que a medio hacer se ve el borde al rojo de luz y la pared de adentro. Son de tierra derretida: arriba lisas, abajo se pegan al suelo.
-import { Art, M, dye, framed, nz } from './build-kit.js?v=633';
-import { PARTS, ripeIn } from '../world/alien-folk.js?v=633';
+import { Art, M, dye, framed, nz } from './build-kit.js?v=634';
+import { bubble, CAP, CE, EARTH, FLESH, GLOW, HULL, PI, SE, SHELL, STEM, hits, lit, shell } from './alien-shell.js?v=634';
+import { spireAir, spireGround, SX, SY } from './alien-city.js?v=634';
+import { PARTS, TURN, ripeIn } from '../world/alien-folk.js?v=634';
 
-const EL = 0.62, SE = Math.sin(EL), CE = Math.cos(EL), L = [-0.52, -0.34, 0.78], PI = Math.PI;
-const SHELL = dye('#a89bb0'), EARTH = dye('#8d6f58'), GLOW = dye('#5fd8c6'), HULL = dye('#94a6b6'), CAP = dye('#66e0c0'), STEM = dye('#cfe6d8'), FLESH = dye('#8fcfa8');
-// Donde toca la mirada al elipsoide de radio 1 y alto q. u, v: la pantalla, en radios. Devuelve [X, Y, Z] de adelante y de atrás (Z de 0 a q).
-function hits(u, v, q) {
-  const a = CE * CE + SE * SE / (q * q), b = 2 * v * SE * CE * (1 / (q * q) - 1), c = u * u + v * v * (SE * SE + CE * CE / (q * q)) - 1, D = b * b - 4 * a * c; if (D < 0) return null;
-  return [1, -1].map(s => { const k = (-b + s * Math.sqrt(D)) / (2 * a); return [u, v * SE - k * CE, v * CE + k * SE]; });
-}
-const lit = ([X, Y, Z], q) => { const n = Math.hypot(X, Y, Z / (q * q)); return (X * L[0] + Y * L[1] + Z / (q * q) * L[2]) / n; };
-// Una cáscara: skin(x, y, X, Y, h, luz) pinta cada punto de afuera (h: altura de 0 a 1). done: hasta qué altura está levantada.
-function shell(A, cx, cy, R, q, done, skin) {
-  const top = Math.ceil(R * (q * CE + SE)) + 2;
-  for (let y = cy - top; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) {
-    const u = (x + 0.5 - cx) / R, v = (cy - y - 0.5) / R, H = hits(u, v, q);
-    if (H && H[0][2] >= 0 && H[0][2] / q <= done) { const h = H[0][2] / q; if (done < 1 && h > done - 0.07) A.put(x, y, GLOW, 5); else skin(x, y, H[0][0], H[0][1], h, lit(H[0], q)); continue; }
-    if (H && done < 1 && H[1][2] >= 0 && H[1][2] / q <= done) { A.put(x, y, H[1][2] / q > done - 0.05 ? GLOW : EARTH, H[1][2] / q > done - 0.05 ? 4 : 1.1 + H[1][0] * 0.7); continue; }
-    const g = v / SE; if (done < 1 && u * u + g * g < 0.97) A.put(x, y, EARTH, 2 + (nz(x >> 1, y >> 1, 3) > 0.7 ? 0.8 : 0));
-  }
-}
 // La tierra que quedó levantada alrededor, derretida y vuelta a endurecer: por ahí sale del suelo.
 function skirt(A, cx, cy, R) { for (let k = 0; k < 90; k++) { const a = k / 90 * 2 * PI, r = R * (1.02 + nz(k, 3) * 0.1), x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r * SE); if (Math.sin(a) > -0.2) A.box(x - 2, y - 1, 4, 2 + (nz(k, 5) > 0.6 ? 1 : 0), EARTH, 3 - Math.cos(a) * 0.9 + (nz(k, 9) - 0.5)); } }
 
 const cache = new Map(), keep = (k, mk) => { let c = cache.get(k); if (!c) { if (cache.size > 160) cache.clear(); cache.set(k, c = mk()); } return c; };
 const W = 100, H = 96, CX = 49, CY = 66;
 
-function podArt(done) {
-  const A = new Art(W, H), R = 33, q = 1.3; skirt(A, CX, CY, R);
+function podArt(done, big = 0) {                                           // big: cuánto crecieron las burbujas de vidrio de los costados
+  const A = new Art(W, H), R = big ? 29 : 33, q = big ? 1.42 : 1.3; skirt(A, CX, CY, R);
   shell(A, CX, CY, R, q, done, (x, y, X, Y, h, d) => {
     let t = 2 + d * 2.7 + (nz(x >> 2, y >> 2, 5) - 0.5) * 0.35, m = SHELL; const lon = Math.atan2(X, -Y);
     if (h < 0.16) { m = EARTH; t += 0.3; }
@@ -37,6 +21,7 @@ function podArt(done) {
     const vein = h > 0.2 && h < 0.92 && rib > 0.475; if (vein) { m = GLOW; t = 2.6 + d * 1.6; }
     A.put(x, y, m, t);
   });
+  if (big) { bubble(A, CX - 28, CY + 5, 18, 0.95, big); bubble(A, CX + 31, CY + 1, 16, 0.95, big); }
   if (done >= 1) {                                                          // la puerta: una boca ovalada con luz adentro
     const dx = CX + 6, dy = CY + 17; for (let j = -17; j <= 3; j++) for (let i = -8; i <= 8; i++) { const e = (i / 8.5) ** 2 + ((j + 5) / 12.5) ** 2; if (e > 1) continue; if (j > 1) continue; A.put(dx + i, dy + j, e > 0.72 ? SHELL : e > 0.5 ? GLOW : M.dark, e > 0.72 ? 4.6 - (i + 8) * 0.1 : e > 0.5 ? 3 : 1.2 + (j + 17) * 0.05); }
     for (const [i, j, r] of [[-17, -24, 4], [-8, -37, 3]]) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { const e = Math.hypot(a, b) / r; if (e <= 1) A.put(CX + i + a, CY + j + b, e > 0.75 ? SHELL : GLOW, e > 0.75 ? 1.6 : 4.4 - (a + b) * 0.18); }
@@ -98,25 +83,53 @@ function capsuleArt(food) {                                                // fo
   for (let i = 0; i < 4; i++) A.box(CX - 7 + i * 4, CY - 25, 2, 2, GLOW, 4.6);
   return A.done(0);
 }
+// El observatorio: una base redonda con una ranura, y el ojo de vidrio que asoma mirando para arriba.
+function scopeArt(done) {
+  const A = new Art(W, H), R = 30, q = 0.86; skirt(A, CX, CY, R);
+  shell(A, CX, CY, R, q, Math.min(1, done * 1.15), (x, y, X, Y, h, d) => { const lon = Math.atan2(X, -Y), rib = Math.abs(((lon / (PI / 5) + 0.5) % 1 + 1) % 1 - 0.5) * Math.sqrt(Math.max(0, 1 - h * h)); A.put(x, y, h < 0.14 ? EARTH : h > 0.4 && h < 0.46 ? GLOW : SHELL, 2 + d * 2.7 - (rib < 0.03 ? 1 : 0) + (nz(x >> 2, y >> 2, 5) - 0.5) * 0.35); });
+  if (done < 0.88) return A.done(0);
+  for (let j = 0; j < 17; j++) { const r = Math.round(6 * Math.sqrt(Math.max(0, 1 - Math.max(0, (j - 9) / 8) ** 2))); A.box(CX - r - 1, CY + 17 - j, 1, 1, SHELL, 4.8); A.box(CX - r, CY + 17 - j, r * 2, 1, M.dark, 1); A.box(CX + r, CY + 17 - j, 1, 1, SHELL, 1.4); }
+  const n = [0.52, -0.855], len = 27, x0 = CX - 5, y0 = CY - 29;             // el tubo sale de la ranura, inclinado
+  for (let k = 0; k < len; k++) { const cx = x0 + n[0] * k, cy = y0 + n[1] * k, r = 8 + k * 0.17 + (k > len - 4 ? 1.6 : 0); for (let i = -r; i <= r; i += 0.5) { const v = i / r; A.put(Math.round(cx - n[1] * i), Math.round(cy + n[0] * i), HULL, 3.2 - v * 1.6 + (v > -0.7 && v < -0.4 ? 1 : 0) - (k % 9 === 7 ? 0.9 : 0)); } }
+  const ex = x0 + n[0] * len, ey = y0 + n[1] * len; for (let b = -13; b <= 13; b++) for (let a = -14; a <= 14; a++) { const u = (a * -n[1] + b * n[0]) / 13, v = (a * n[0] + b * n[1]) / 6, e = u * u + v * v; if (e > 1) continue; A.put(Math.round(ex + a), Math.round(ey + b), e > 0.72 ? SHELL : GLOW, e > 0.72 ? 4.4 - u : e < 0.09 ? 1 : 3 - u * 1.1 + (u < -0.3 && u > -0.65 && Math.abs(v) < 0.4 ? 1.9 : 0)); }   // el ojo
+  return A.done(0);
+}
 const lv = g => (g >= 1 ? 1 : g <= 0 ? 0.01 : Math.max(0.2, Math.floor(g * 4) / 4));
+// La torre va en dos partes: lo que queda en el suelo y lo que está en el aire. Devuelve [suelo, aire].
+const isTower = st => !!st.spire || st.of === 'spire1' || st.of === 'skycity';
+function towerArt(st) {
+  const half = st.kind === 'melt', U = st.up, u = half ? Math.max(0.05, Math.round(st.parts / PARTS[st.of] * 14) / 14 * 0.95) : U ? Math.max(0.05, Math.round(U.parts / PARTS[U.of] * 14) / 14 * 0.95) : 1;
+  const lvl = half ? (st.of === 'skycity' ? Math.min(3, 1 + Math.floor(u * 3)) : 1) : st.spire + (U ? 1 : 0), g = half && st.of === 'skycity' ? Math.max(0.05, u * 3 - lvl + 1) : u, P = (st.plants ?? []).map(lv), wet = (st.water ?? 0) > 0, key = `${lvl}.${g.toFixed(2)}.${P.join()}.${wet}`;
+  return [keep('sg' + `${lvl}.${g.toFixed(2)}`, () => spireGround(lvl, g)), keep('sa' + key, () => spireAir(lvl, g, P, shroom))];
+}
 // El dibujo de cada cosa, según cómo está de verdad.
 export function alienArt(st, inv = null) {
-  const half = st.kind === 'melt', k = half ? st.of : st.pod ? 'pod' : st.capsule ? 'capsule' : st.kind, done = half ? Math.max(0.06, st.parts / PARTS[st.of] * 0.94) : 1, d = done.toFixed(2);
-  if (k === 'pod') return keep('pod' + d, () => podArt(done));
+  if (isTower(st)) return towerArt(st)[1];
+  const half = st.kind === 'melt', k = half ? (st.of === 'bigpod' ? 'pod' : st.of) : st.pod ? 'pod' : st.capsule ? 'capsule' : st.kind, done = half ? Math.max(0.06, st.parts / PARTS[st.of] * 0.94) : 1, d = done.toFixed(2);
+  if (k === 'pod') { const U = st.up, big = U ? Math.max(0.1, Math.round(U.parts / PARTS[U.of] * 8) / 8 * 0.94) : (half ? st.of === 'bigpod' && done > 0.5 : (st.level ?? 1) > 1) ? (half ? (done - 0.5) * 2 : 1) : 0; return keep(`pod${d}.${big.toFixed(2)}`, () => podArt(done, big)); }
+  if (k === 'scope') return keep('scope' + d, () => scopeArt(done));
   if (k === 'dome') { const P = half ? [] : (st.plants ?? []).map(lv), wet = (st.water ?? 0) > 0; return keep('dome' + d + P.join() + (wet ? 'w' : ''), () => domeArt(P, wet, done)); }
   if (k === 'antenna') return keep('ant' + d, () => antennaArt(done));
   if (k === 'cradle') { const b = half || !st.baby ? 0 : 1 + Math.min(3, Math.floor(st.baby.dev * 4)); return keep('cra' + d + b, () => cradleArt(b, done)); }
   const f = Math.min(4, Math.ceil((inv?.items?.glow ?? 0) / 4)); return keep('cap' + f, () => capsuleArt(f));
 }
-export const alienIcon = k => framed(alienArt(k === 'half' ? { kind: 'melt', of: 'pod', parts: 5 } : k === 'dome' ? { kind: 'dome', plants: [1, 1, 1, 1, 1, 1], water: 3 } : k === 'cradle' ? { kind: 'cradle', baby: { dev: 0.6 } } : k === 'pod' ? { pod: true } : k === 'capsule' ? { capsule: true } : { kind: k }, { items: { glow: 12 } }));
+export const alienIcon = k => framed(alienArt(k === 'half' ? { kind: 'melt', of: 'pod', parts: 5 } : k === 'dome' ? { kind: 'dome', plants: [1, 1, 1, 1, 1, 1], water: 3 } : k === 'cradle' ? { kind: 'cradle', baby: { dev: 0.6 } } : k === 'pod' ? { pod: true } : k === 'bigpod' ? { pod: true, level: 2 } : k === 'spire1' ? { pod: true, spire: 1 } : k === 'skycity' ? { pod: true, spire: 3, plants: [1, 1, 1, 1, 1, 1], water: 3 } : k === 'capsule' ? { capsule: true } : { kind: k }, { items: { glow: 12 } }));
 
-const WIDE = { pod: 34, dome: 41, antenna: 14, cradle: 17, capsule: 17 };
+const WIDE = { pod: 34, dome: 41, antenna: 14, cradle: 17, capsule: 17, scope: 31, bigpod: 42 };
 export function drawAlien(ctx, x, y, t, st, inv, sel, timeMs, tick) {
-  const S = t / 32, c = alienArt(st, inv), f = framed(c, sel), k = st.kind === 'melt' ? st.of : st.pod ? 'pod' : st.capsule ? 'capsule' : st.kind, r = WIDE[k], y0 = y + 0.35 * t;
+  if (isTower(st)) {                                                       // la que flota sube y baja despacio, y abajo le queda su sombra
+    const S = t / 32, [low, up] = towerArt(st), free = st.spire > 2, y0 = y + 0.35 * t, dy = free ? Math.sin(timeMs / 1300) * 2.4 * S : 0, put = (c, d) => { const f = framed(c, sel); ctx.drawImage(f, x - (SX + 1) * S, y0 - (SY + 1) * S + d, f.width * S, f.height * S); };
+    ctx.fillStyle = 'rgba(40,46,92,0.24)'; ctx.beginPath(); ctx.ellipse(x + 6 * S, y0 + 5 * S, (free ? 64 : 34) * S, (free ? 19 : 14) * S, 0, 0, PI * 2);
+    if (st.spire > 1) for (const s of [-1, 1]) { ctx.moveTo(x + (s * 78 + 31) * S, y0 + 6 * S); ctx.ellipse(x + (s * 78 + 5) * S, y0 + 6 * S, 26 * S, 8 * S, 0, 0, PI * 2); }
+    ctx.fill(); put(low, 0);
+    if (free) for (let i = 0; i < 9; i++) { const v = (timeMs / 2600 + i / 9) % 1, a = Math.min(1, v * 5, (1 - v) * 3); ctx.fillStyle = `rgba(170,255,236,${0.8 * a})`; ctx.fillRect(Math.round(x + Math.sin(i * 2.3) * 17 * S), Math.round(y0 - v * 40 * S), Math.max(1, 2 * S), Math.max(1, 3 * S)); }   // la luz que la sostiene
+    put(up, dy); return;
+  }
+  const S = t / 32, c = alienArt(st, inv), f = framed(c, sel), k = st.kind === 'melt' ? st.of : st.pod ? (st.level > 1 ? 'bigpod' : 'pod') : st.capsule ? 'capsule' : st.kind, r = WIDE[k], y0 = y + 0.35 * t;
   ctx.fillStyle = 'rgba(40,46,92,0.24)'; ctx.beginPath(); ctx.ellipse(x + 8 * S, y0 + 4 * S, r * 1.05 * S, r * 0.6 * S, 0, 0, PI * 2); ctx.fill();
   ctx.drawImage(f, x - (CX + 1) * S, y0 - (CY + 1) * S, f.width * S, f.height * S);
   if (k === 'antenna' && st.kind !== 'melt') {                             // la bola de luz: late, y cuando alguien cuenta algo pasa por los colores
-    const talk = tick < (st.until ?? 0) && tick >= st.until - 200, hue = talk ? ['#c8ff7a', '#d09bff', '#7ff0e0', '#ffb87a'][Math.floor(timeMs / 420) % 4] : '#7ff0e0', b = Math.sin(timeMs / 700) * 1.2, oy = y0 - (CY - 14) * S + b * S;
+    const talk = tick < (st.until ?? 0) && tick >= st.until - TURN, hue = talk ? ['#c8ff7a', '#d09bff', '#7ff0e0', '#ffb87a'][Math.floor(timeMs / 420) % 4] : '#7ff0e0', b = Math.sin(timeMs / 700) * 1.2, oy = y0 - (CY - 14) * S + b * S;
     ctx.fillStyle = hue; ctx.globalAlpha = 0.22; ctx.beginPath(); ctx.arc(x, oy, (13 + b) * S, 0, PI * 2); ctx.fill(); ctx.globalAlpha = 1;
     for (let j = -5; j <= 5; j++) { const w = Math.round(Math.sqrt(30 - j * j)); ctx.fillRect(x - w * S, oy + j * S, w * 2 * S, S * 1.05); }
     ctx.fillStyle = '#f2fffb'; ctx.fillRect(x - 3 * S, oy - 3 * S, 3 * S, 2 * S);
