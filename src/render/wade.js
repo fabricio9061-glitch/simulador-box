@@ -5,7 +5,7 @@
 // Una vaca o un caballo nadando muestran la cabeza, el cuello y apenas la línea del lomo (madbarn.com/can-horses-swim): ese es el tope.
 import { bedOf, fullness, lineOf, seedOf } from '../world/brook.js';
 import { isleTile } from '../world/ice-isle.js';
-import { depthAt } from './water.js?v=601';
+import { depthAt } from './water.js?v=602';
 
 const G = 8, DEEP = 8;                                                      // lo más hondo que se camina
 const rowsOf = d => (d > 0 ? Math.min(DEEP, 1.5 + d * 8.5) : 0);
@@ -31,6 +31,7 @@ export function brookDepth(grid, x, y) {
 // Los puntos que se hunde quien pisa ahí con los pies en (x, y). i: su casilla. En una casilla de agua, el que no nada está parado sobre algo (un muelle,
 // un bote, el hielo).
 export function wadeRows(grid, x, y, i, lake = true) {
+  if (grid.built?.[i] === 18) return 0;                                      // sobre un puente va en seco (world/bridge.js)
   const b = rowsOf(brookDepth(grid, x, y)); if (!lake || b >= DEEP) return b;
   const wet = grid.lakeWet; if (!wet || wet[i] || isleTile(grid.map, i)) return b;
   return Math.max(b, rowsOf(depthAt(x, y)));

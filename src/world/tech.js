@@ -9,6 +9,7 @@ export const TECH = {
   barracks: { need: '8 adultos en la aldea', ok: s => s.adults >= 8 },
   mill: { need: '3 viviendas y 20 de trigo guardado', ok: s => s.huts >= 3 && s.wheat >= 20 },
   healer: { need: '4 viviendas o un aldeano enfermo', ok: s => s.huts >= 4 || s.sick > 0 },
+  bridge: { need: '2 viviendas en la aldea', ok: s => s.huts >= 2 },
   dock: { need: '2 viviendas en la aldea', ok: s => s.huts >= 2 },
   smithy: { need: '8 adultos y 15 de piedra en el almacén', ok: s => s.adults >= 8 && s.stone >= 15 },
   plaza: { need: '3 viviendas y 8 de piedra en el almacén', ok: s => s.huts >= 3 && s.stone >= 8 },

@@ -9,10 +9,10 @@
 // La bomba gigante, además, deja la tierra radiactiva (radiation.js).
 // El dibujo está en render/blasts.js (lo que cae y la explosión) y render/diggings.js (el cráter). grid.blasts es solo para eso y el sonido.
 import { mineFall } from './mine-fall.js';
-import { blastIce, breakIsle } from './ice-break.js?v=601';
+import { blastIce, breakIsle } from './ice-break.js?v=602';
 import { isleAt } from './ice-isle.js';
 import { leaveNest } from './fish-ways.js';
-import { leaveRuin, stub } from './ruins.js?v=601';
+import { leaveRuin, stub } from './ruins.js?v=602';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
@@ -27,9 +27,9 @@ import { remember } from '../ai/mind.js';
 import { GOOD_NAMES } from '../data/harvest.js';
 import { onRock, onCave } from './ground.js';
 import { tileAt, wetAt } from './anywhere.js';
-import { fling } from './powers.js?v=601';
-import { irradiate, giveDose } from './radiation.js?v=601';
-import { wreckOctoDens } from './octopus.js?v=601';
+import { fling } from './powers.js?v=602';
+import { irradiate, giveDose } from './radiation.js?v=602';
+import { wreckOctoDens } from './octopus.js?v=602';
 
 // r: hasta dónde llega el golpe; hole: radio del cráter; fall: ticks que tarda en llegar; fire: cuánto prende en el borde.
 export const BOMBS = {
@@ -135,6 +135,7 @@ function wreck(w, grid, rng, tick, x, y, S, kind, wet, res) {
       const near = Math.hypot(s.ax + 0.5 - x, s.ay - y), q = 1 - near / R, tough = s.st.hall || KEEP.has(s.st.kind) ? 9 : s.stone ? 0.6 : 0.35;
       if (q > 0) { hit.add(s.e); if (tough > 1) rob(w, s, tick, q, S, res); else if (near < S.hole * 1.3 || q > tough * (0.7 + rng() * 0.6)) topple(w, grid, s, S, big, res); }
     }
+    if (grid.built[i] === BUILD.BRIDGE && rng() < 0.3 + k) { grid.built[i] = BUILD.NONE; grid.buildVersion++; burst(tx + 0.5, ty + 0.4, 'wood'); }   // (bridge.js lo vuelve a marcar)
     if (wetAt(grid, i)) continue;
     if (inside) { scour(grid, i); continue; }
     if (k < 0.12 && !big) continue;

@@ -489,11 +489,15 @@ El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redo
 
 Cuatro patas con riostras, piso con baranda y techo de paja, en el lienzo de 64x64 de las casas. `LOOKOUT_AT` dice dónde va la gente: `x` el centro de la escalera, `foot` el piso, `rail` la baranda (todo lo que queda debajo no se dibuja, así asoma de la cintura para arriba) y `base` el pie. El paño colgado lleva el color del pueblo. De noche solo hay luz si hay alguien arriba.
 
-### Puesto de mercado (v600, `DRAW.market` en `src/render/houses.js`)
+### Puesto de mercado (v602, `DRAW.market` en `src/render/houses.js`)
 
 ![El puesto, con quien atiende y la que vino a comerciar](img/puesto.png)
 
 Mostrador de tablas con un paño, cuatro postes y un toldo a rayas del color del pueblo, en el lienzo de 64x64 de las casas. `STALL_AT` dice dónde va el que atiende: `x` el centro, `foot` los pies y `rail` el borde de atrás del mostrador (lo de abajo no se dibuja: se lo ve de la cintura para arriba). Encima van hasta cuatro montones (`stallWares`, `src/render/yard.js`), con los mismos dibujos que la manta del comerciante: son lo que hay de verdad en el puesto y, durante un trato, uno de lo que trajo el otro.
+
+### Puente (v601, `src/render/bridge.js`)
+
+Tablas atravesadas sobre pilotes, con postes y una soga floja de cada lado, dibujado entero una sola vez por largo y dirección. Pisa seis puntos de cada orilla para que no quede un hueco. El piso va corrido hacia el sur porque los pies caen más abajo que el lugar de la persona. Adelante lleva solo un tope bajo, para no tapar al que cruza. Lo que falta hacer se ve transparente. Orden: primero el que nada (pasa por abajo), después el puente, después el que camina. El ícono lleva agua y dos orillas atrás (`brook` en `src/ui/icons-town.js`): sin eso, de costado parecía una cerca.
 
 ### Corrales (v382, `bend` en `src/render/walls.js`)
 
