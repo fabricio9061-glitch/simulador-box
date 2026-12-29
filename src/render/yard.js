@@ -65,6 +65,13 @@ export const wareFrame = (kinds, color) => made(`WARE|${kinds.join()}|${color}`,
   return a.done();
 });
 
+// Lo que hay sobre el mostrador del puesto de mercado (houses.js: market): hasta cuatro montones, dos a cada lado del que atiende. Mismo lienzo que el puesto.
+export const stallWares = kinds => made(`STALL|${kinds.join()}`, () => {
+  const a = new Art(64, 64);
+  kinds.forEach((k, i) => { if (!k) return; a.ox = [10, 18, 34, 26][i]; a.oy = [39, 39, 39, 41][i]; HEAP[shape(k)](a, DISH[k] ? dye(DISH[k][1]) : null); }); a.ox = a.oy = 0;
+  return a.done();
+});
+
 // ---- pozo: brocal redondo de piedra con agua honda, dos postes, techito de tejas, rodillo con soga y balde ----
 export const wellFrame = (snow = 0) => made(`WELL|${snow}`, () => wellArt().done(snow, 3));
 export function wellArt() {

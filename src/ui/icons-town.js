@@ -43,7 +43,7 @@ const ART = {
   bridge: () => { const p = bridgeFrame(true, 2), W = p.c.width, H = p.c.height + 4; return stack(W, H, [brook(W, H), 0, 0], [p.u, 0, 0], [p.c, 0, 0]); },
   fence: () => row(1), palisade: () => row(11), wall: () => row(2), gate: () => row(3, 1),
 };
-for (const k of ['storage', 'granary', 'barracks', 'mill', 'smithy', 'healer', 'apiary', 'tavern', 'press', 'lookout']) ART[k] = color => small(buildingFrame(k, color));
+for (const k of ['storage', 'granary', 'barracks', 'mill', 'smithy', 'healer', 'apiary', 'tavern', 'press', 'lookout', 'market']) ART[k] = color => small(buildingFrame(k, color));
 
 export const townCanvas = (id, color) => ART[id](color);
 const urls = new Map();
