@@ -45,6 +45,7 @@ import { FRENZY_JOBS } from '../ai/jobs/frenzy-jobs.js';
 import { ZOMBIE_JOBS } from '../ai/jobs/zombie-jobs.js';
 import { BOW_JOBS } from '../ai/jobs/bow-jobs.js?v=641';
 import { TRADE_JOBS } from '../ai/jobs/trade-jobs.js';
+import { ENVOY_JOBS } from '../ai/jobs/envoy-jobs.js';
 import { ICE_BOAT_JOBS } from '../ai/jobs/ice-boat-jobs.js?v=641';
 import { PLAGUE_JOBS } from '../ai/jobs/plague-jobs.js';
 import { LUCK_JOBS } from '../ai/jobs/luck-jobs.js';
@@ -67,7 +68,7 @@ import { LOOKOUT_JOBS } from '../world/lookout.js?v=641';
 import { temperTick, TEMPER_JOBS } from '../ai/temper.js';
 import { headingDry, leaveWetBed } from '../ai/dry-bed.js';
 
-export const JOBS = { ...ANIMAL_JOBS, ...WAVE_JOBS, ...SHIP_JOBS, ...HEED_JOBS, ...FRENZY_JOBS, ...ZOMBIE_JOBS, ...ICE_BOAT_JOBS, ...VILLAGER_JOBS, ...TRADE_JOBS, ...STALL_JOBS, ...CLAY_JOBS, ...SUCCOR_JOBS(VILLAGER_JOBS.Defend), ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...BIRTH_JOBS, ...ELEPHANT_JOBS, ...MEERKAT_JOBS, ...LODGER_JOBS, ...RATEL_JOBS, ...AARDVARK_JOBS, ...OTTER_JOBS, ...FARE_JOBS, ...PET_JOBS, ...PET_PEOPLE_JOBS, ...MOOSE_JOBS, ...LION_JOBS, ...GORILLA_JOBS, ...ICE_EXIT_JOBS, ...SNAKE_JOBS, ...MIND_JOBS, ...WATCH_JOBS, ...LOOKOUT_JOBS, ...DRY_JOBS, ...SETTLE_JOBS, ...CLAIM_JOBS, ...FILL_JOBS, ...COAL_JOBS, ...WHALE_JOBS, ...ICE_JOBS, ...ALIEN_JOBS, ...START_JOBS, ...DWARF_JOBS, ...TOWN_JOBS, ...LORE_JOBS, ...ORC_JOBS, ...ELF_JOBS, ...FAREWELL_JOBS, ...BRAWL_JOBS, ...BOW_JOBS, ...TOGETHER_JOBS, ...RUIN_JOBS, ...ORDER_JOBS, ...TEMPER_JOBS, ...STAND_JOBS, ...REPEL_JOBS, ...PLAGUE_JOBS, ...LUCK_JOBS, ...RISEN_JOBS };
+export const JOBS = { ...ANIMAL_JOBS, ...WAVE_JOBS, ...SHIP_JOBS, ...HEED_JOBS, ...FRENZY_JOBS, ...ZOMBIE_JOBS, ...ICE_BOAT_JOBS, ...VILLAGER_JOBS, ...TRADE_JOBS, ...ENVOY_JOBS, ...STALL_JOBS, ...CLAY_JOBS, ...SUCCOR_JOBS(VILLAGER_JOBS.Defend), ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...BIRTH_JOBS, ...ELEPHANT_JOBS, ...MEERKAT_JOBS, ...LODGER_JOBS, ...RATEL_JOBS, ...AARDVARK_JOBS, ...OTTER_JOBS, ...FARE_JOBS, ...PET_JOBS, ...PET_PEOPLE_JOBS, ...MOOSE_JOBS, ...LION_JOBS, ...GORILLA_JOBS, ...ICE_EXIT_JOBS, ...SNAKE_JOBS, ...MIND_JOBS, ...WATCH_JOBS, ...LOOKOUT_JOBS, ...DRY_JOBS, ...SETTLE_JOBS, ...CLAIM_JOBS, ...FILL_JOBS, ...COAL_JOBS, ...WHALE_JOBS, ...ICE_JOBS, ...ALIEN_JOBS, ...START_JOBS, ...DWARF_JOBS, ...TOWN_JOBS, ...LORE_JOBS, ...ORC_JOBS, ...ELF_JOBS, ...FAREWELL_JOBS, ...BRAWL_JOBS, ...BOW_JOBS, ...TOGETHER_JOBS, ...RUIN_JOBS, ...ORDER_JOBS, ...TEMPER_JOBS, ...STAND_JOBS, ...REPEL_JOBS, ...PLAGUE_JOBS, ...LUCK_JOBS, ...RISEN_JOBS };
 
 // Lo que alguien apartó para trabajarlo (un plano, una casilla, una mata, un tocón) se libera si ya no está en eso. El que se moría en medio de la
 // tarea lo dejaba apartado para siempre: un solo tocón así tuvo una casa diez días marcada y sin hacer.

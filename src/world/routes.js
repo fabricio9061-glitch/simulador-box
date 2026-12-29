@@ -45,6 +45,6 @@ export function routesNow(w, grid, root, tick) {
 // Los que están de viaje ahora, para marcarlos en el mapa.
 export function travelers(w, root) {
   const out = [];
-  for (const v of allVillages(root)) { const e = v.caravan?.trader, T = e != null && w.get(e, 'Brain')?.trade; if (T && T.phase !== 'load' && w.has(e, 'Position') && !w.has(e, 'Carcass')) out.push(e); }
+  for (const v of allVillages(root)) for (const [e, k] of [[v.caravan?.trader, 'trade'], [v.envoy?.who, 'envoy']]) { const T = e != null && w.get(e, 'Brain')?.[k]; if (T && T.phase !== 'load' && w.has(e, 'Position') && !w.has(e, 'Carcass')) out.push(e); }
   return out;
 }

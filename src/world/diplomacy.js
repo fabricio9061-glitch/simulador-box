@@ -3,11 +3,13 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
 import { temperOf } from './society.js?v=641';
 import { capitalsOf, tieRealms, realmId } from './realm.js?v=641';
+import { mixed, regard } from './peoples.js?v=641';
 
 // Diplomacia entre reinos. Cada aldea guarda su relación con las demás: opinión de -1 a 1 y estado
 // (aliado, neutral o guerra). La opinión baja cuando los territorios se tocan y con líderes tiranos,
 // y cuando sacan recursos en tierra ajena (claims.js); sube con líderes generosos y con el cansancio de una guerra larga. Con la opinión muy baja declaran la guerra;
-// cuando se calma, firman la paz; muy alta, se alían. El jugador también puede declarar la guerra o pedir la paz.
+// cuando se calma, firman la paz; muy alta, se alían. Si alguno de los dos es de otra raza, aliarse no pasa solo: se piden las cosas con un enviado (envoy.js), y acá
+// solo se mueve la opinión, que va hacia lo que cada uno piensa del otro (peoples.js). El jugador también puede declarar la guerra o pedir la paz.
 export const STATES = { ally: 'aliados', neutral: 'neutrales', war: 'en guerra' };
 const STEP = TICKS_PER_DAY / 2, HOST = 8;   // HOST: con menos gente que esta ningún rey empieza una guerra: no puede mandar a nadie sin dejar el pueblo solo
 
@@ -55,9 +57,20 @@ function contact(grid, aId, bId) {
   return n;
 }
 
+// Entre pueblos de razas distintas: mientras no se conocen no pasa nada; después la opinión se acerca de a poco a cómo se ven.
+function mixedStep(w, grid, root, a, b, ra, rb, rng, tick) {
+  if (!ra.met && !rb.met && !(ra.trades > 0) && ra.state === 'neutral') return;
+  ra.met ??= rb.met ??= tick; rb.met ??= ra.met; if (ra.state === 'war') return;
+  const goal = (regard(w, grid, a, b, tick).k + regard(w, grid, b, a, tick).k) / 2, touch = contact(grid, a.id ?? 0, b.id ?? 0), truce = ra.peaceAt != null && tick - ra.peaceAt < 6 * TICKS_PER_DAY;
+  let d = (goal - ra.opinion) * 0.1 + (rng() - 0.5) * 0.03; if (touch) d -= (truce ? 0.0005 : 0.0012) * Math.min(30, touch); if (ra.state === 'ally') d += 0.015;
+  if ((ra.trades ?? 0) >= PARTNERS && tick - (ra.tradeAt ?? -1e9) < 6 * TICKS_PER_DAY) d += 0.015;
+  ra.opinion = rb.opinion = Math.max(-1, Math.min(1, ra.opinion + d));
+  if (ra.state === 'ally' && ra.opinion < 0.05) setState(root, a, b, 'neutral', tick);
+}
+
 export function diplomacySystem(w, grid, root, rng, tick) {
   if (!root || tick % STEP) return;
-  const all = allVillages(root), towns = capitalsOf(root).filter(v => !v.race), pop = {}, of = Object.fromEntries(all.map(v => [v.id ?? 0, realmId(v)]));   // los tratos son entre reyes
+  const all = allVillages(root), towns = capitalsOf(root), pop = {}, of = Object.fromEntries(all.map(v => [v.id ?? 0, realmId(v)]));   // los tratos son entre reyes
   const beaten = {};                                                       // cuántos volvieron rendidos y lastimados de una guerra
   for (const e of w.query('Person', 'Home')) {
     const id = of[w.get(e, 'Home').village ?? 0] ?? 0; pop[id] = (pop[id] ?? 0) + 1;
@@ -65,6 +78,7 @@ export function diplomacySystem(w, grid, root, rng, tick) {
   }
   for (let i = 0; i < towns.length; i++) for (let j = i + 1; j < towns.length; j++) {
     const a = towns[i], b = towns[j], ra = relation(a, b.id ?? 0), rb = relation(b, a.id ?? 0);
+    if (mixed(a, b)) { mixedStep(w, grid, root, a, b, ra, rb, rng, tick); continue; }
     if (ra.opinion === 0 && !ra.seeded) { ra.opinion = rb.opinion = (rng() - 0.5) * 0.4; ra.seeded = rb.seeded = true; }
     let d = -ra.opinion * 0.05 + (rng() - 0.5) * 0.06;
     const touch = contact(grid, a.id ?? 0, b.id ?? 0);
