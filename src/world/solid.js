@@ -15,7 +15,7 @@ import { cartSpot, fireSpot } from './camp-fire.js';
 import { ROT_TICKS, treeAt } from './trees.js';
 import { bedsOf } from './beds.js';
 import { FARM } from './farm.js';
-import { burntStage } from './cactus-fire.js?v=603';
+import { burntStage } from './cactus-fire.js?v=604';
 
 export const FEET = 0.35;                                                       // los pies de los animales grandes se dibujan un poco más abajo que su Position
 export const CACTUS = new Set(PLANTS.map(p => (p?.id === 'nopal' || p?.id === 'barrel' ? p.herb : 0)).filter(Boolean));   // las espinas no se atraviesan
@@ -139,8 +139,18 @@ function edge(s, x, y, r) {
 const idOf = s => Math.round(s.x * 8) * 100003 + Math.round(s.y * 8);
 
 // ¿Está libre ese lugar para pararse? (pies en x, y)
-export function freeAt(grid, w, x, y, r = 0.15) { for (const s of around(grid, w, x, y)) if (within(s, x, y, r)) return false; return true; }
-export function touching(grid, w, x, y, r = 0) { for (const s of around(grid, w, x, y)) if (within(s, x, y, r)) return s; return null; }
+// La primera huella que toca, o null. Es lo que más se pregunta (cada ser, en cada paso, y casi siempre no toca nada): mira solo las casillas vecinas desde
+// las que una huella puede llegar hasta ahí. Lo que ocupa una casilla (tileShape) se sale de ella, como mucho, 0,38 hacia los costados y 0,16 hacia abajo, y
+// por arriba empieza en 0,2. Una huella nueva que se salga más tiene que agrandar estos números.
+export function touching(grid, w, x, y, r = 0) {
+  const tx = Math.floor(x), ty = Math.floor(y), fx = x - tx, fy = y - ty, b = Math.min(r * 0.6, 0.16);
+  const x0 = fx - r < 0.4 ? -1 : 0, x1 = fx + r > 0.6 ? 1 : 0, y0 = fy - b < 0.2 ? -1 : 0, y1 = fy + b > 1.15 ? 1 : 0;
+  for (let dy = y0; dy <= y1; dy++) for (let dx = x0; dx <= x1; dx++) { const s = tileShape(grid, tx + dx, ty + dy); if (s && within(s, x, y, r)) return s; }
+  const big = bigShapes(grid, w).map.get(ty * grid.w + tx);
+  if (big) for (const s of big) if (within(s, x, y, r)) return s;
+  return null;
+}
+export const freeAt = (grid, w, x, y, r = 0.15) => !touching(grid, w, x, y, r);
 
 const out = { x: 0, y: 0, hit: null };
 // Un paso de (x0, y0) a (x1, y1), con los pies ya sumados: devuelve dónde queda de verdad. st: lo que recuerda el cuerpo (de qué
@@ -148,6 +158,7 @@ const out = { x: 0, y: 0, hit: null };
 export function slide(grid, w, st, x0, y0, x1, y1, r, tick, skip = null, hold = 60) {
   out.x = x1; out.y = y1; out.hit = null;
   const step = Math.hypot(x1 - x0, y1 - y0), g = st.sol;
+  if (!touching(grid, w, x1, y1, r)) { if (g?.ghost) st.sol = null; return out; }   // no toca nada: lo de casi siempre
   let inGhost = false;
   for (let pass = 0; pass < 2 && (!pass || out.hit); pass++) for (const s of around(grid, w, out.x, out.y)) {
     if (!within(s, out.x, out.y, r) || skip?.(s)) continue;

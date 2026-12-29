@@ -35,21 +35,26 @@ export class World {
 
   // Entidades que tienen todos los componentes pedidos. Recorre la lista más corta de las pedidas: hay miles de insectos y
   // krill con salud y hambre, pero sin especie de animal grande, y no hace falta mirarlos uno por uno.
-  *query(...names) {
-    const n = names.length, S = this.stores;
-    let a = S.get(names[0]);
-    if (!a) return;
-    if (n === 1) { yield* a.keys(); return; }
-    let b = S.get(names[1]), c = n > 2 ? S.get(names[2]) : null;
-    if (!b || (n > 2 && !c)) return;
-    if (n === 4) {
-      const d = S.get(names[3]); if (!d) return;
-      for (const id of a.keys()) if (b.has(id) && c.has(id) && d.has(id)) yield id;
-      return;
+  // Lo que devuelve se recorre una sola vez, con for...of o [...].
+  query(...names) {
+    const S = this.stores, lists = [];
+    for (let i = 0; i < names.length; i++) { const m = S.get(names[i]); if (!m) return NONE.values(); lists.push(m); }
+    if (lists.length === 1) return lists[0].keys();
+    if (lists.length < 4) for (let i = 1; i < lists.length; i++) if (lists[i].size < lists[0].size) { const m = lists[0]; lists[0] = lists[i]; lists[i] = m; }
+    return new Found(lists[0].keys(), lists[1], lists[2], lists[3], lists.length > 4 ? lists.slice(4) : null);
+  }
+}
+const NONE = [];
+// Los que están en todas las listas, de a uno. (Era un generador: volver a entrar en él por cada ser costaba más que buscarlo.)
+class Found {
+  constructor(it, b, c, d, rest) { this.it = it; this.b = b; this.c = c; this.d = d; this.rest = rest; }
+  [Symbol.iterator]() { return this; }
+  next() {
+    const { it, b, c, d, rest } = this;
+    for (;;) {
+      const r = it.next(); if (r.done) return r;
+      const id = r.value;
+      if (b.has(id) && (!c || c.has(id)) && (!d || d.has(id)) && (!rest || rest.every(m => m.has(id)))) return r;
     }
-    if (n > 3) { const rest = names.slice(1).map(k => S.get(k)); if (rest.some(m => !m)) return; for (const id of a.keys()) if (rest.every(m => m.has(id))) yield id; return; }
-    if (b.size < a.size) [a, b] = [b, a];
-    if (c && c.size < a.size) [a, c] = [c, a];
-    if (c) { for (const id of a.keys()) if (b.has(id) && c.has(id)) yield id; } else for (const id of a.keys()) if (b.has(id)) yield id;
   }
 }
