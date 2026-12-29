@@ -489,7 +489,7 @@ El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redo
 
 Cuatro patas con riostras, piso con baranda y techo de paja, en el lienzo de 64x64 de las casas. `LOOKOUT_AT` dice dónde va la gente: `x` el centro de la escalera, `foot` el piso, `rail` la baranda (todo lo que queda debajo no se dibuja, así asoma de la cintura para arriba) y `base` el pie. El paño colgado lleva el color del pueblo. De noche solo hay luz si hay alguien arriba.
 
-### Puesto de mercado (vNUM, `DRAW.market` en `src/render/houses.js`)
+### Puesto de mercado (v600, `DRAW.market` en `src/render/houses.js`)
 
 ![El puesto, con quien atiende y la que vino a comerciar](img/puesto.png)
 
