@@ -109,6 +109,7 @@ function alienFace(P, o, view, x, y, q) {
     if (q.turn) { R(X - h, Y - i, h, 1, sk[2]); R(X - h - 1, Y - i - 1, 2, 2, T[3]); R(X - h - 1, Y - i - 1, 1, 1, T[5]); continue; }
     R(X + i, Y - h + 1 + up, 1, h - 1, sk[2]); R(X + i + d, Y - h + up, 1, 1, sk[3]); R(X + i + d + (d > 0 ? 0 : -1), Y - h - 2 + up, 2, 2, T[3]); R(X + i + d + (d > 0 ? 0 : -1), Y - h - 2 + up, 1, 1, T[5]);
   }
+  if (o.crown === 2 && !q.turn) { const m = X + (view === 'side' ? (q.flip ? W - 5 : 4) : (W >> 1) - 1); R(m - 1, Y - 3 + up, 4, 2, T[4]); R(m, Y - 4 + up, 2, 4, T[4]); R(m, Y - 3 + up, 2, 2, T[5]); }   // a quien los guía le flota una luz más, entre las antenas
 }
 // El rayo con que dan forma, riegan y cosechan: las dos manos adelante y la luz que sale de ellas.
 function beamOut(P, B, shX, shY, work, lamp) {
@@ -125,6 +126,7 @@ const fallen = (x, y, n, Q) => {
   }
 };
 const orb = (x, y, w = 0) => { R(x - 2, y - 3, 4, 6, '#5fb4e8'); R(x - 3, y - 2, 6, 4, '#5fb4e8'); R(x - 2, y - 2, 2, 1, '#e8f8ff'); R(x - 1, y + 2, 3, 1, '#3a86c0'); };   // el agua que llevan flotando
+const molten = (x, y) => { R(x - 3, y - 4, 6, 8, '#a86a4c'); R(x - 4, y - 3, 8, 6, '#a86a4c'); R(x - 3, y - 3, 5, 5, '#e09a5c'); R(x - 2, y - 3, 3, 3, '#ffd68a'); R(x - 2, y - 3, 1, 1, '#fff6d8'); R(x + 1, y + 2, 2, 1, '#7a4a44'); };   // tierra derretida, flotando entre las manos
 const dew = (x, y) => { R(x - 4, y, 9, 2, '#6fa04a'); R(x - 5, y - 1, 2, 2, '#8cc05c'); R(x + 4, y - 1, 2, 2, '#5a8a3c'); R(x - 3, y + 2, 7, 1, '#466e34'); R(x - 3, y - 1, 7, 1, '#7cc4ec'); R(x - 2, y - 1, 2, 1, '#e8f8ff'); };   // el agua de los elfos: en una hoja grande doblada
 // Una cabeza entera en (x, y): cara, barba y lo que lleva puesto (casco, corona).
 function face(P, st, o, view, x, y, q = {}) {
@@ -295,7 +297,7 @@ function glance(s, t, back, moving) {
   return (t - s.backAt) % 3.6 < (moving ? 0.8 : 2.2);
 }
 export function humanRig(key, o) {
-  if (o.look?.race === 'alien') o = { ...o, sex: 'M', old: false, helm: null, crown: 0 };   // hombre o mujer, el cuerpo de un alien es el mismo
+  if (o.look?.race === 'alien') o = { ...o, sex: 'M', old: false, helm: null, crown: o.crown === 2 ? 2 : 0 };   // hombre o mujer, el cuerpo de un alien es el mismo
   const s = motion(key, o.x, o.y, 0, o.t);
   s.pick = o.pick; s.fps = o.fps ?? 30;
   const st = styleOf(o), P = pal(o.look, o, o.lie === 'dead'), B = build(o.young, o.old, o.sex === 'F' || o.look?.race === 'alien', o.look?.race), long = o.sex === 'F' && st.hair !== 'bun', side = o.dir === 'side' || !!o.act || !!o.zombie; if (o.zombie) o = { ...o, act: null, lookAt: null, sneak: false, ate: o.zombie.ate };
@@ -574,6 +576,7 @@ function sideView(P, B, st, o, q) {
   else if (act) tool(P, B, shX, shY, work, act);
   else if (o.load === 'dead') { const n = o.shroud?.[1] ? 12 : 17; fallen(shX + 6 - n / 2 | 0, shY + 5, n, o.shroud); armTo(P, B, shX, shY + 1, shX + 6, shY + 8); }
   else if (o.load === 'slab') { slab(shX + 8, shY + 4); armTo(P, B, shX, shY + 1, shX + 6, shY + 6); }
+  else if (o.load === 'melt') { molten(shX + 8, shY + 2); armTo(P, B, shX, shY + 1, shX + 4, shY + 5); }
   else if (o.load === 'orb') { (o.look?.race === 'elf' ? dew : orb)(shX + 8, shY + 3); armTo(P, B, shX, shY + 1, shX + 5, shY + 5); }
   else if (o.load === 'snow') { snowBlock(shX + 6, shY + 2); armTo(P, B, shX, shY + 1, shX + 4, shY + 6); }
   else if (o.load === 'sheaf') { sheaf(shX + 4, shY + 4); armTo(P, B, shX, shY + 1, shX + 5, shY + 4); }
@@ -924,7 +927,7 @@ function frontView(P, B, st, o, back, q) {
   R(x0 + 1, waist, tw - 2, 1, P.belt[3]); if (!back) R(cx - 1, waist, 2, 1, GOLD[4]);
   if (!back) { R(cx - 1, top, 2, 1, P.skin[2]); R(cx - 2, top, 1, 1, P.linen[4]); R(cx + 1, top, 1, 1, P.linen[4]); R(cx - 1, top + 1, 2, 1, F ? P.linen[3] : P.skin[2]); if (!kid && !F) R(cx - 1, top + 2, 1, 1, P.linen[2]); }
   // brazos: manga hasta el codo, antebrazo y mano
-  const aH = Math.round(B.arm), aw = kid ? 1 : 2, carry = (o.load === 'grass' || o.load === 'sheaf' || o.load === 'snow' || o.load === 'orb' || o.load === 'slab' || o.load === 'dead') && !back;
+  const aH = Math.round(B.arm), aw = kid ? 1 : 2, carry = (o.load === 'grass' || o.load === 'sheaf' || o.load === 'snow' || o.load === 'orb' || o.load === 'melt' || o.load === 'slab' || o.load === 'dead') && !back;
   for (const i of [0, 1]) {
     const x = i ? cx + Math.ceil(tw / 2) - (F && !kid ? 0 : 0) : cx - Math.ceil(tw / 2) - aw, y = top + 1 + (i ? -aL : aL), sl = Math.round(aH * 0.5);
     if (carry) { R(x, y, aw, sl, S[2]); continue; }
@@ -936,7 +939,7 @@ function frontView(P, B, st, o, back, q) {
     R(x, y, aw, sl + 1, S[3]); R(x, y, aw, 1, S[4]); R(i ? x + aw - 1 : x, y + 1, 1, sl, S[2]);
     R(x, y + sl + 1, aw, aH - sl, P.skin[3]); R(i ? x + aw - 1 : x, y + sl + 1, 1, aH - sl, P.skin[2]); R(x, y + aH, aw, 1, P.skin[4]);
   }
-  if (carry) { o.load === 'dead' ? fallen(cx - (o.shroud?.[1] ? 8 : 13), top + 5, o.shroud?.[1] ? 16 : 26, o.shroud) : o.load === 'slab' ? slab(cx, top + 5) : o.load === 'orb' ? (o.look?.race === 'elf' ? dew : orb)(cx, top + 4) : o.load === 'snow' ? snowBlock(cx, top + 2) : o.load === 'sheaf' ? sheaf(cx, top + 6) : grass(cx, top + 6, 10); R(cx - 4, top + 6, 3, 2, P.skin[3]); R(cx + 1, top + 6, 3, 2, P.skin[3]); }
+  if (carry) { o.load === 'dead' ? fallen(cx - (o.shroud?.[1] ? 8 : 13), top + 5, o.shroud?.[1] ? 16 : 26, o.shroud) : o.load === 'slab' ? slab(cx, top + 5) : o.load === 'melt' ? molten(cx, top + 3) : o.load === 'orb' ? (o.look?.race === 'elf' ? dew : orb)(cx, top + 4) : o.load === 'snow' ? snowBlock(cx, top + 2) : o.load === 'sheaf' ? sheaf(cx, top + 6) : grass(cx, top + 6, 10); R(cx - 4, top + 6, 3, 2, P.skin[3]); R(cx + 1, top + 6, 3, 2, P.skin[3]); }
   if (st.orc && !kid) { fur(cx - tw / 2 - 2, top - 1, tw + 4, st.id); if (!back && !F) { R(cx - 1, top + 2, 1, 1, '#efe6cc'); R(cx + 1, top + 2, 1, 1, '#efe6cc'); } }
   if (o.shield && back && !o.load) shieldFace(cx, top + 6, o.shield);
   if (o.bow && back && !o.load) {                                           // de espaldas: el arco cruzado, de un hombro a la cadera, y el carcaj

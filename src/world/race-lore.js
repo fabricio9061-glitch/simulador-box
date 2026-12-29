@@ -31,6 +31,16 @@ export const LORE = {
     roots: { name: 'la voz de las raíces', by: ['Resprout', 'OwnTree', 'Nurture'], need: ['fog'], ease: 11, does: 'los árboles vecinos alimentan a los tocones, y algunos brotan solos', tip: 'Abajo están todos de la mano. Por eso el tocón no se muere.' },
     glow: { name: 'la savia que alumbra', by: ['MoonDance', 'Nurture'], need: ['bridge', 'roots'], ease: 15, does: 'el bosque puede tener su propia luz', tip: 'Los hongos del claro brillan. ¿Y si se lo cuento al árbol?' },
   },
+  // Lo de los aliens sale de cosas que pasan de verdad: el rayo que cae en la arena la derrite y deja vidrio (las fulguritas, en.wikipedia.org/wiki/Fulgurite), y el sonido
+  // levanta gotas y pedacitos en el aire (en.wikipedia.org/wiki/Acoustic_levitation). Que levante una torre, y lo demás, lo pensamos nosotros.
+  alien: {
+    glass: { name: 'la tierra hecha vidrio', by: ['Meld', 'Ring'], need: [], ease: 9, does: 'las vainas pueden crecer, con burbujas nuevas y ventanas', tip: 'Donde cae un rayo en la arena queda vidrio. ¿Y si yo soy el rayo?' },
+    spores: { name: 'las esporas hermanas', by: ['TendDome'], need: [], ease: 6, does: 'cada hongo da uno más y las cúpulas gastan la mitad del agua', tip: 'Por abajo están todos unidos. Si uno tiene agua, le pasa al de al lado.' },
+    lens: { name: 'el ojo grande', by: ['Observe'], need: ['glass'], ease: 9, does: 'pueden levantar un observatorio y mirar lejos sin molestar a nadie', tip: 'Una gota de vidrio, y la hormiga se vuelve enorme.' },
+    hum: { name: 'el zumbido que levanta', by: ['Meld', 'Ring'], need: ['glass'], ease: 9, does: 'levantan todo en la mitad del tiempo y pueden alzar una torre', tip: 'Si canto parejo, el polvo no cae. Se queda ahí, escuchando.' },
+    store: { name: 'la luz guardada', by: ['CradleCare', 'TendDome', 'Ring'], need: ['spores'], ease: 7, does: 'la antena recuerda lo que saben, las crías aguantan el doble con la luz que les dan y la torre puede tener jardines', tip: 'La piedra que estuvo al sol brilla un rato en lo oscuro. Yo también puedo hacer eso.' },
+    sky: { name: 'el mapa del cielo', by: ['Scan', 'Ring', 'Observe'], need: ['lens', 'hum'], ease: 10, does: 'saben dónde quedó su mundo, y pueden soltar la torre del suelo', tip: 'Esa, la que casi no se ve. De ahí vinimos.' },
+  },
 };
 // Las etapas salen de lo que hay en pie (S: lo que junta cada raza en su sistema), nunca de un contador.
 export const STAGES = {
@@ -48,13 +58,26 @@ export const STAGES = {
     { name: 'Bosque unido', ok: S => S.grove >= 2 && S.spring, next: 'descubrir la savia que alumbra', said: 'unió sus árboles: se camina de uno a otro sin bajar' },
     { name: 'Bosque sagrado', ok: S => S.grove >= 3 && S.spring, said: 'ya es un bosque sagrado, y de noche alumbra' },
   ],
+  alien: [
+    { name: 'Recién llegados', ok: () => true, next: 'levantar una vaina, una cúpula de hongos y la antena' },
+    { name: 'Colonia', ok: S => S.homes > 0 && S.domes > 0 && S.antenna, next: 'descubrir la tierra hecha vidrio y el zumbido que levanta, y alzar una torre', said: 'ya es una colonia' },
+    { name: 'Torre de luz', ok: S => S.spire >= 1, next: 'tener su observatorio y colgarle jardines a la torre', said: 'alzó su torre de luz' },
+    { name: 'Jardines en el aire', ok: S => S.spire >= 2 && S.scope, next: 'descubrir el mapa del cielo', said: 'ya cosecha en el aire, y mira las estrellas de cerca' },
+    { name: 'Ciudad que flota', ok: S => S.spire >= 3 && S.scope, said: 'se soltó del suelo: es una ciudad que flota' },
+  ],
 };
 export const LEAD = {
   dwarf: { title: ['Gran maestro', 'Gran maestra'], how: 'Lo eligen de noche, alrededor de la fragua: cada uno sigue a quien mejor trabaja y más sabe', hours: [19, 22],
     first: n => `${n} fue quien los trajo hasta acá: por ahora los guía`, pick: (n, k, m) => `Alrededor de la fragua eligieron a ${n} para guiarlos: lo siguen ${k} de ${m}` },
   elf: { title: ['Guardián del bosque', 'Guardiana del bosque'], how: 'Lo eligen de noche, en el claro de la danza: cada uno sigue a quien más curó, mejor cuida y más sabe', hours: [19, 22],
     first: n => `${n} trajo la primera semilla: por ahora los guía`, pick: (n, k, m) => `En el claro eligieron a ${n} para guiarlos: lo siguen ${k} de ${m}` },
+  alien: { title: ['Primera luz', 'Primera luz'], how: 'Lo eligen de noche, alrededor de la antena: cada uno sigue a quien más contó, más levantó, mejor cuidó a las crías y más sabe', hours: [19, 22],
+    first: n => `${n} prendió la primera luz en este mundo: por ahora los guía`, pick: (n, k, m) => `Alrededor de la antena eligieron a ${n} para guiarlos: lo siguen ${k} de ${m}` },
 };
+// Dónde queda un saber para que no se pierda, en las razas que lo guardan.
+const CUT = { is: 'tallado', go: 'leerlo', going: 'Yendo a leer lo que dejaron tallado', doing: 'Leyendo en la piedra', think: 'Quien talló esto ya no está, y todavía me enseña.' };
+export const KEPT = { alien: { is: 'guardado en la antena', go: 'escucharlo', going: 'Yendo a escuchar la antena', doing: 'Escuchando en la antena', think: 'La antena repite una luz de alguien que ya no está.' } };
+export const keptIn = r => KEPT[r] ?? CUT;
 const say = (v, tick, text, big) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text, ...(big && { w: 1 }) }); };
 const grown = (w, e) => lifeStage(w, e) !== 'young';
 export const loreOf = v => LORE[v?.race] ?? {};
@@ -136,7 +159,7 @@ export function loreSystem(w, v, tick, people, S) {
   const T = loreOf(v);
   for (const k of Object.keys(T)) {
     const L = v.lore?.[k]; if (!L) continue; const n = people.filter(e => knows(w, e, k)).length;
-    if (L.n > 0 && !n) say(v, tick, L.carved ? `Ya no queda nadie que sepa ${T[k].name}, pero está tallado: alguien va a leerlo` : `Con quien se fue se perdió ${T[k].name}: nadie más lo sabía`, true); L.n = n;
+    if (L.n > 0 && !n) say(v, tick, L.carved ? `Ya no queda nadie que sepa ${T[k].name}, pero está ${keptIn(v.race).is}: alguien va a ${keptIn(v.race).go}` : `Con quien se fue se perdió ${T[k].name}: nadie más lo sabía`, true); L.n = n;
   }
   const R = STAGES[v.race] ?? []; let at = 0; while (at + 1 < R.length && R[at + 1].ok(S)) at++;
   if (at > (v.stageMax ?? 0)) { for (let i = (v.stageMax ?? 0) + 1; i <= at; i++) (v.stages ??= {})[i] = Math.floor(tick / TPD) + 1; v.stageMax = at; v.stageNews = at; }
@@ -147,7 +170,7 @@ export const stageOf = v => STAGES[v?.race]?.[v.stage ?? 0] ?? null;
 export function loreThought(w, e, tick) {
   const b = w.get(e, 'Brain'), j = b.job, D = LORE[w.get(e, 'Person')?.race]; if (!D) return '';
   if (b.idea && tick < b.idea.until && D[b.idea.k]) return D[b.idea.k].tip;
-  if (j?.type === 'TeachLore') return 'Mirá cómo lo hago, y después probás vos.'; if (j?.type === 'ReadLore') return 'Quien talló esto ya no está, y todavía me enseña.';
+  if (j?.type === 'TeachLore') return 'Mirá cómo lo hago, y después probás vos.'; if (j?.type === 'ReadLore') return keptIn(w.get(e, 'Person')?.race).think;
   if (b.teacher != null) return 'Despacio, que lo quiero entender.';
   return b.head && Math.floor(tick / 400 + e) % 4 === 0 ? 'Si me siguen, tengo que saber adónde vamos.' : '';
 }

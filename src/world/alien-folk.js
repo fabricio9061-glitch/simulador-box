@@ -6,6 +6,8 @@
 //   se lo cuentan con luces, como los calamares y las luciérnagas, que se hablan así.
 // · La luz de las antenas dice cómo están (lampOf). Si algo los ataca no pelean: sueltan un destello que espanta, y tardan en juntar luz para otro.
 // · Las crías crecen a la vista en una cuna, y solo mientras los suyos les den luz.
+// · Crecen por etapas (race-lore.js), hasta una ciudad que flota. La idea de vivir arriba de una nube es de verdad: la NASA estudió ciudades flotantes para Venus
+//   (ntrs.nasa.gov/citations/20030022668). La tierra para lo grande la traen derretida, en una bola que flota, de unos pasos más allá.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage, spawnAnimal, displayName } from '../entities/spawn.js';
@@ -21,14 +23,27 @@ import { assignHome } from './village.js';
 import { scared } from './critter-mind.js';
 import { drawings } from './drawn-room.js';
 import { stranded } from './ship-crew.js?v=632';
+import { headOf, headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=632';
 
-export const PARTS = { pod: 10, dome: 8, antenna: 9, cradle: 6 };         // en cuántas veces se levanta cada cosa
+export const PARTS = { pod: 10, dome: 8, antenna: 9, cradle: 6, scope: 10, pod2: 8, spire1: 16, spire2: 16, spire3: 20, bigpod: 18, skycity: 52 };   // en cuántas veces se levanta cada cosa. Las dos últimas son las ya agrandadas, puestas de una desde Construir
 export const DONE = {
   pod: { kind: 'hut', name: 'Vaina', pod: true, beds: 2, level: 1 }, dome: { kind: 'dome', name: 'Cúpula de hongos', beds: 0 },
   antenna: { kind: 'antenna', name: 'Antena', beds: 0 }, cradle: { kind: 'cradle', name: 'Cuna', beds: 0 },
+  scope: { kind: 'scope', name: 'Observatorio', beds: 0 }, bigpod: { kind: 'hut', name: 'Vaina grande', pod: true, beds: 4, level: 2 },
+  spire1: { kind: 'hut', name: 'Torre de luz', pod: true, spire: 1, beds: 4, level: 1 }, skycity: { kind: 'hut', name: 'Ciudad que flota', pod: true, spire: 3, beds: 14, level: 1 },
 };
-export const HALF = { pod: 'Vaina a medio formar', dome: 'Cúpula a medio formar', antenna: 'Antena a medio formar', cradle: 'Cuna a medio formar' };
+// Lo que se agranda donde ya está: qué queda y qué hay que saber. Lo que falta va en Structure.up, igual que en una obra nueva.
+export const GROW = {
+  pod2: { needs: 'glass', set: { level: 2, beds: 4, name: 'Vaina grande' }, label: 'Le están sumando burbujas de vidrio' },
+  spire2: { needs: 'store', set: { spire: 2, beds: 8, name: 'Torre con jardines' }, label: 'Le están colgando los jardines' },
+  spire3: { needs: 'sky', set: { spire: 3, beds: 14, name: 'Ciudad que flota' }, label: 'La están soltando del suelo' },
+};
+export const jobAt = st => (st?.kind === 'melt' ? st : st?.up ?? null);     // lo que se está haciendo ahí
+export const WIDE = [-4, 4, -4, 1], isWide = st => !!st.spire || st.of === 'spire1' || st.of === 'skycity';   // el lugar que ocupa la torre, con una casilla libre alrededor
+export const heavy = of => !['pod', 'dome', 'antenna', 'cradle'].includes(of);   // para esto no alcanza la tierra del lugar: hay que traer más
+export const HALF = { pod: 'Vaina a medio formar', dome: 'Cúpula a medio formar', antenna: 'Antena a medio formar', cradle: 'Cuna a medio formar', scope: 'Observatorio a medio formar', bigpod: 'Vaina grande a medio formar', spire1: 'Torre a medio alzar', skycity: 'Ciudad a medio alzar' };
 export const PLANTS = 6, YIELD = 3, WATER_MAX = 6, TRIP = 3;              // hongos por cúpula, cuánto da cada uno, cuánta agua entra y cuánta trae un viaje
+export const TURN = 130;                                                  // lo que habla cada uno en la ronda, en tics
 export const GROWN = 3;                                                   // días de luz que lleva una cría en la cuna
 export const FLASH_REST = Math.round(TPD * 0.12), NOTES = 12;             // lo que tarda en juntar luz, y cuántas cosas recuerda de lo que miró
 
@@ -38,11 +53,13 @@ const grown = (w, e) => lifeStage(w, e) !== 'young';
 export const folkOf = (w, v) => [...w.query('Person', 'Health', 'Home')].filter(e => (w.get(e, 'Home').village ?? 0) === (v.id ?? 0) && !w.has(e, 'Carcass'));
 export const storeOf = (w, v) => (v?.storage != null && w.has(v.storage, 'Inventory') ? w.get(v.storage, 'Inventory') : null);
 const mineOf = (w, v, kind) => { const out = []; for (const e of w.query('Structure', 'Position')) { const s = w.get(e, 'Structure'); if (s.alien && s.kind === kind && (s.village ?? 0) === (v.id ?? 0)) out.push(e); } return out; };
-export const domesOf = (w, v) => mineOf(w, v, 'dome');
+export const domesOf = (w, v) => [...mineOf(w, v, 'dome'), ...mineOf(w, v, 'hut').filter(e => w.get(e, 'Structure').plants)];   // los jardines de la torre se cuidan igual que una cúpula
+export const scopeOf = (w, v) => mineOf(w, v, 'scope')[0] ?? null;
+export const spireOf = (w, v) => mineOf(w, v, 'hut').find(e => w.get(e, 'Structure').spire) ?? null;
 export const cradlesOf = (w, v) => mineOf(w, v, 'cradle');
 export const antennaOf = (w, v) => mineOf(w, v, 'antenna')[0] ?? null;
 export const podsOf = (w, v) => (v.huts ?? []).filter(h => w.has(h, 'Structure') && w.get(h, 'Structure').pod);
-export const siteOf = (w, v) => (v?.meltAt != null && w.has(v.meltAt, 'Structure') && w.get(v.meltAt, 'Structure').kind === 'melt' ? v.meltAt : null);
+export const siteOf = (w, v) => (v?.meltAt != null && w.has(v.meltAt, 'Structure') && jobAt(w.get(v.meltAt, 'Structure')) ? v.meltAt : null);
 
 // ---- la luz de las antenas: cómo está, a la vista ----
 export const LAMPS = { calma: '#7ff0e0', alegria: '#c8ff7a', miedo: '#ff7a4a', pena: '#5a8cff', curioso: '#d09bff', sueño: '#4a6a80', apagada: '#3a4650' };
@@ -52,7 +69,7 @@ export function lampOf(w, e) {
   if (!b) return LAMPS.calma; if (b.asleep) return LAMPS['sueño'];
   if (j === 'Flash' || j === 'Flee' || j === 'FleeFire' || j === 'Hide' || k === 'miedo') return LAMPS.miedo;
   if (k === 'tristeza' || k === 'duelo' || (n?.hunger ?? 1) < 0.25 || (n?.thirst ?? 1) < 0.2) return LAMPS.pena;
-  if (j === 'Observe') return LAMPS.curioso;
+  if (j === 'Observe' || j === 'Scan') return LAMPS.curioso;
   if (j === 'Ring' || j === 'CradleCare' || k === 'alegria' || k === 'amor' || k === 'orgullo') return LAMPS.alegria;
   return LAMPS.calma;
 }
@@ -61,10 +78,10 @@ export const lampText = (w, e) => { const c = lampOf(w, e); return LAMP_WORD[Obj
 
 // ---- lo que levantan ----
 // Dónde: cerca de la cápsula (no detrás: ahí va el cartel con el nombre), sin tocar un árbol ni una planta: buscan el claro.
-const siteFor = (w, grid, v, of) => clearing(w, grid, v, of === 'antenna' || of === 'cradle' ? 3 : 4, of === 'antenna');
+const siteFor = (w, grid, v, of) => of === 'spire1' ? clearing(w, grid, v, 6, false, WIDE) : clearing(w, grid, v, of === 'antenna' || of === 'cradle' ? 3 : 4, of === 'antenna');
 export function clearing(w, grid, v, tight, middle = false, room = [-2, 2, -2, 1]) {       // tight: a cuánto de lo que ya hay; middle: bien al medio
   const [cx, cy] = v.center, S = [];
-  for (const e of w.query('Structure', 'Position')) { const p = w.get(e, 'Position'); const x = Math.floor(p.x), y = Math.floor(p.y), st = w.get(e, 'Structure'); S.push([x, y]); if (st.deep || st.grove || ['deep1', 'grove1', 'sacred'].includes(st.of)) S.push([x - 2, y - 1], [x + 2, y - 1], [x - 2, y - 3], [x + 2, y - 3]); }   // la ciudad de los enanos es ancha, y el bosque de los elfos también
+  for (const e of w.query('Structure', 'Position')) { const p = w.get(e, 'Position'); const x = Math.floor(p.x), y = Math.floor(p.y), st = w.get(e, 'Structure'); S.push([x, y]); if (st.deep || st.grove || isWide(st) || ['deep1', 'grove1', 'sacred'].includes(st.of)) S.push([x - 2, y - 1], [x + 2, y - 1], [x - 2, y - 3], [x + 2, y - 3]); }   // la ciudad de los enanos es ancha, y el bosque de los elfos también
   const D = drawings(grid, w).filter(d => d.st.kind !== 'ruin').map(d => [d.x + d.box[0], d.x + d.box[1], d.y + d.box[2], d.y + d.box[3]]), meets = (x, y) => D.some(([a, b, c, d]) => x + room[0] <= b && a <= x + room[1] && y + room[2] <= d && c <= y + room[3]);   // el dibujo entero, no solo el pie
   for (const R of [12, 22, 34]) {
     let best = null, bs = Infinity;
@@ -81,48 +98,75 @@ export function clearing(w, grid, v, tight, middle = false, room = [-2, 2, -2, 1
 }
 // Qué hace falta ahora, de a una cosa: techo, comida, la antena, la cuna y después lo que pida la gente que haya.
 function nextNeed(w, v, people) {
-  const pods = podsOf(w, v).length, beds = pods * 2, adults = people.filter(e => grown(w, e)), domes = domesOf(w, v).length, food = countOf(storeOf(w, v), 'glow');
+  const pods = podsOf(w, v).length, beds = podsOf(w, v).reduce((n, h) => n + w.get(h, 'Structure').beds, 0), adults = people.filter(e => grown(w, e)), domes = domesOf(w, v).length, food = countOf(storeOf(w, v), 'glow');
   if (!pods) return 'pod';
   if (!domes) return 'dome';
   if (antennaOf(w, v) == null) return 'antenna';
   if (beds < adults.length) return 'pod';
   if (domes < Math.ceil(people.length / 5)) return 'dome';
-  const pair = ['M', 'F'].every(s => adults.some(e => w.get(e, 'Sex').sex === s)); if (!pair) return null;
-  if (cradlesOf(w, v).length < Math.max(1, Math.floor(adults.length / 6))) return 'cradle';
-  return beds < people.length + 2 && food >= people.length * 3 ? 'pod' : null;   // con comida de sobra, hacen lugar para uno más
+  const pair = ['M', 'F'].every(s => adults.some(e => w.get(e, 'Sex').sex === s));
+  if (pair && cradlesOf(w, v).length < Math.max(1, Math.floor(adults.length / 6))) return 'cradle';
+  const aim = wish(w, v, adults); if (aim) return aim;
+  return pair && beds < people.length + 2 && food >= people.length * 3 ? 'pod' : null;   // con comida de sobra, hacen lugar para uno más
 }
+// Con lo primero en pie, quien guía elige qué sigue, según cómo es (v.aim guarda qué pidió y por qué).
+const WHY = { spire: ['extraña ver las cosas desde arriba', 'no le tiene miedo a nada que esté alto'], pod2: ['quiere que los suyos duerman más cerca unos de otros', 'le gusta que haya lugar para todos'], scope: ['quiere mirar sin asustar a nadie', 'no aguanta las ganas de saber qué hay más lejos'] };
+const ORDER = { spire1: 'alzar una torre de luz', spire2: 'colgarle jardines a la torre', spire3: 'soltar la torre del suelo', pod2: 'agrandar una vaina con burbujas de vidrio', scope: 'levantar un observatorio' };
+export const orderText = v => `${v.aim.who} pidió ${ORDER[v.aim.of]}: ${v.aim.why}`;
+function wish(w, v, adults) {
+  const e = headOf(w, v); if (e == null || adults.length < 3) return null; const m = mindOf(w, e), S = [], k = q => townKnows(v, q), T = spireOf(w, v), t = T != null ? w.get(T, 'Structure').spire : 0;
+  if (!t && k('hum')) S.push(['spire1', 0.6 + m.bold * 0.5, 'spire']); else if (t && t < 3 && k(GROW[`spire${t + 1}`].needs)) S.push([`spire${t + 1}`, 0.55 + m.bold * 0.5, 'spire', T]);
+  if (k('glass')) { const h = podsOf(w, v).find(o => { const s = w.get(o, 'Structure'); return !s.spire && (s.level ?? 1) < 2; }); if (h != null) S.push(['pod2', 0.3 + m.social * 0.6, 'pod2', h]); }
+  if (k('lens') && scopeOf(w, v) == null) S.push(['scope', 0.5 + m.curious * 0.6, 'scope']);
+  if (!S.length) return null; const [of, s, why, on] = S.sort((a, b) => b[1] - a[1])[0]; v.aim = { of, who: nameOf(w, e), why: WHY[why][s > 0.9 ? 1 : 0], on }; return of;
+}
+const begin = of => ({ of, parts: 0, by: [] });
+// Desde Construir, sobre la torre que ya tienen. now la deja hecha; si no, la agrandan ellos. Devuelve false si no hay qué agrandar.
+export function growSpire(w, grid, v, of, now) {
+  const e = of === 'skycity' ? spireOf(w, v) : null, st = e != null ? w.get(e, 'Structure') : null; if (!st || st.spire >= 3) return false;
+  if (now) { if (st.up) { st.up = undefined; if (v.meltAt === e) v.meltAt = null; } Object.assign(st, GROW.spire3.set); garden(st); rehome(w, v); grid.buildVersion++; return true; }
+  if (st.up || siteOf(w, v) != null) return !!st.up; st.up = begin(`spire${st.spire + 1}`); v.meltAt = e; v.aim = null; return true;
+}
+const garden = st => { if (st.spire > 1 && !st.plants) { st.water = 0; st.plants = Array.from({ length: PLANTS }, (_, i) => 0.15 + (i % 3) * 0.1); } };
 function planMelt(w, grid, v, tick, people) {
   if (siteOf(w, v) != null || !people.some(e => grown(w, e))) return;
-  const of = nextNeed(w, v, people); if (!of) return;
   if (tick < (v.noMelt ?? 0)) return;
+  v.aim = null; const of = nextNeed(w, v, people); if (!of) return;
+  if (GROW[of]) { w.get(v.aim.on, 'Structure').up = begin(of); v.meltAt = v.aim.on; say(v, tick, orderText(v)); return; }
   const at = siteFor(w, grid, v, of); if (!at) { v.noMelt = tick + TPD / 4; return; }
   const e = w.create(); w.add(e, 'Position', { x: at[0] + 0.5, y: at[1] + 0.5, face: 1 });
   w.add(e, 'Structure', { kind: 'melt', of, name: HALF[of], alien: true, parts: 0, by: [], owners: [], beds: 0, village: v.id ?? 0 });
-  grid.blocked[at[1] * grid.w + at[0]] = 1; grid.buildVersion++; v.meltAt = e;
+  grid.blocked[at[1] * grid.w + at[0]] = 1; grid.buildVersion++; v.meltAt = e; if (v.aim) say(v, tick, orderText(v));
 }
 const FIRSTS = {
   pod: n => `${n} hizo la primera vaina: derritió la tierra con luz y le dio forma con las manos`, dome: n => `${n} cerró la primera cúpula: adentro van a crecer hongos de luz`,
   antenna: n => `${n} levantó la antena: de noche se juntan alrededor a contarse el día`, cradle: n => `${n} hizo una cuna: ya hay dónde criar`,
+  scope: n => `${n} pulió el ojo del observatorio: ahora miran lejos sin moverse`, pod2: n => `${n} sopló la última burbuja de la primera vaina grande`, spire1: n => `${n} prendió la torre: se ve desde toda la isla`,
+  spire2: n => `${n} soltó los jardines en el aire, y no se cayeron`, spire3: n => `${n} dio la última nota, y la torre entera se soltó del suelo`,
 };
 // Una parte más. Devuelve true si quedó terminada.
 export function meltPart(w, grid, v, e, who, tick) {
-  const st = w.get(e, 'Structure'); st.parts++; if (!st.by.includes(who)) st.by.push(who);
-  if (st.parts < PARTS[st.of]) return false;
-  const of = st.of, first = !(v.firsts ??= {})[of]; v.firsts[of] = 1; v.meltAt = null;
+  const st = w.get(e, 'Structure'), U = jobAt(st); if (!U) return true; U.parts++; if (!U.by.includes(who)) U.by.push(who);
+  if (U.parts < PARTS[U.of]) return false;
+  if (st.up) {
+    const g = U.of; st.up = undefined; Object.assign(st, GROW[g].set); st.by = [...new Set([...(st.by ?? []), ...U.by])]; garden(st); v.meltAt = null; v.aim = null; grid.buildVersion++; rehome(w, v);
+    if (!(v.firsts ??= {})[g]) { v.firsts[g] = 1; say(v, tick, FIRSTS[g](nameOf(w, who)), true); } return true;
+  }
+  const of = st.of, first = !(v.firsts ??= {})[of]; v.firsts[of] = 1; v.meltAt = null; v.aim = null;
   Object.assign(st, DONE[of]); st.of = st.parts = undefined;
-  if (of === 'pod') { v.huts.push(e); rehome(w, v); }
+  if (st.kind === 'hut') { v.huts.push(e); garden(st); rehome(w, v); }
   if (of === 'dome') { st.water = v.sphere ? TRIP : 0; v.sphere = undefined; st.plants = Array.from({ length: PLANTS }, (_, i) => 0.25 + (i % 3) * 0.1); }   // las esporas las trajeron encima
   grid.buildVersion++;
-  if (first) say(v, tick, FIRSTS[of](nameOf(w, who)), of === 'pod' || of === 'antenna');
+  if (first && FIRSTS[of]) say(v, tick, FIRSTS[of](nameOf(w, who)), of !== 'dome' && of !== 'cradle');
   return true;
 }
 
 // ---- la cúpula ----
-function growDome(st, k) {                                                 // k: días de juego
+function growDome(st, k, thrift) {                                         // k: días de juego; thrift: con las esporas hermanas gasta la mitad
   if (!st.plants) return;
   const wet = (st.water ?? 0) > 0; if (!wet) return;            // en seco no crecen, pero aguantan
   let any = false; for (let i = 0; i < st.plants.length; i++) if (st.plants[i] < 1) { st.plants[i] = Math.min(1, st.plants[i] + k * 1.1); any = true; }
-  st.water = Math.max(0, st.water - k * (any ? 3 : 1));
+  st.water = Math.max(0, st.water - k * (any ? 3 : 1) * (thrift ? 0.5 : 1));
 }
 export const ripeIn = st => (st.plants ?? []).filter(g => g >= 1).length;
 
@@ -143,7 +187,7 @@ export const babyNeeds = st => !!st.baby && st.baby.glow < 0.55;
 function growCradle(ctx, v, e, ticks) {
   const { w, grid, rng, tick, stats } = ctx, st = w.get(e, 'Structure'), B = st.baby; if (!B) return;
   if (B.glow > 0) B.dev = Math.min(1, B.dev + ticks / (GROWN * TPD));       // sin luz no crece: espera
-  B.glow = Math.max(0, B.glow - ticks / (TPD * 0.6));
+  B.glow = Math.max(0, B.glow - ticks / (TPD * (townKnows(v, 'store') ? 1.2 : 0.6)));
   if (B.dev < 1) return;
   const p = w.get(e, 'Position'), sp = SPECIES.human, alive = o => w.has(o, 'Health'), mom = alive(B.mother) ? B.mother : null;
   const at = grid.nearbyTile(rng, Math.floor(p.x), Math.floor(p.y) + 1, 2) ?? [Math.floor(p.x), Math.floor(p.y) + 1];
@@ -162,12 +206,17 @@ export function alienTownSystem(w, grid, v, rng, tick, stats) {
   const st = w.get(v.storage, 'Structure'); if (!st) return;
   if (!st.capsule) return;                                                 // todavía la están haciendo (world/race-start.js)
   if (tick % 20) return;
-  if (tick % 100 === 0) planMelt(w, grid, v, tick, folkOf(w, v));
+  if (tick % 100 === 0) {
+    const people = folkOf(w, v); planMelt(w, grid, v, tick, people); v.slab = antennaOf(w, v);
+    loreSystem(w, v, tick, people, standing(w, v)); if (v.stageNews) { say(v, tick, `${v.faction?.name ?? 'El pueblo'} ${stageOf(v)?.said ?? ''}`, true); v.stageNews = 0; }
+    headSystem(w, v, tick, people, e => { const s = w.get(e, 'Brain').star ?? {}; return Math.min(0.9, (s.told ?? 0) * 0.12) + Math.min(0.9, (s.made ?? 0) * 0.03) + Math.min(0.7, (s.fed ?? 0) * 0.1) + Math.min(0.5, (w.get(e, 'Age')?.ticks ?? 0) / TPD / 60); });
+  }
   if (tick % 300 === 0) rehome(w, v);
   const ctx = { w, grid, rng, tick, stats };
-  for (const d of domesOf(w, v)) growDome(w.get(d, 'Structure'), 20 / TPD);
+  for (const d of domesOf(w, v)) growDome(w.get(d, 'Structure'), 20 / TPD, townKnows(v, 'spores'));
   for (const c of cradlesOf(w, v)) growCradle(ctx, v, c, 20);
 }
+function standing(w, v) { const T = spireOf(w, v); return { homes: podsOf(w, v).length, domes: domesOf(w, v).length, antenna: antennaOf(w, v) != null, scope: scopeOf(w, v) != null, spire: T != null ? w.get(T, 'Structure').spire : 0 }; }
 
 // ---- lo que miran ----
 // Anota lo que hacía de verdad ese ser en ese momento. who: 'human', o la especie.
@@ -177,10 +226,11 @@ export function takeNote(w, e, o, tick) {
   const N = { id: w.get(o, 'Species').id, who: w.has(o, 'Person') ? 1 : 0, name, did, at: tick, told: 0 }, L = (b.notes ??= []);
   L.push(N); if (L.length > NOTES) L.shift(); return N;
 }
+export const count = (w, e, k) => { const s = (w.get(e, 'Brain').star ??= {}); s[k] = (s[k] ?? 0) + 1; };   // lo que hizo por los suyos: cuenta para que lo sigan
 export const freshNote = b => (b.notes ?? []).findLast?.(n => !n.told) ?? null;
 // Alrededor de la antena, el que habla pasa lo suyo a los que lo miran.
 export function tell(w, v, e, ears, tick) {
-  const N = freshNote(w.get(e, 'Brain')); if (!N) return null; N.told = 1;
+  const N = freshNote(w.get(e, 'Brain')); if (!N) return null; N.told = 1; count(w, e, 'told');
   (v.seen ??= {})[N.id] = (v.seen[N.id] ?? 0) + 1;
   for (const o of ears) { const L = (w.get(o, 'Brain').notes ??= []); if (!L.some(q => q.at === N.at && q.name === N.name)) { L.push({ ...N, by: nameOf(w, e) }); if (L.length > NOTES) L.shift(); } }
   if (v.toldDay !== Math.floor(tick / TPD)) { v.toldDay = Math.floor(tick / TPD); say(v, tick, `Alrededor de la antena, ${nameOf(w, e)} contó con luces lo que vio: ${N.name}, ${N.did.charAt(0).toLowerCase()}${N.did.slice(1)}`); }
@@ -188,7 +238,7 @@ export function tell(w, v, e, ears, tick) {
 }
 
 // ---- el destello ----
-export const canFlash = (b, tick) => tick - (b.star?.flashAt ?? -1e9) > FLASH_REST;
+export const canFlash = (b, tick, quick) => tick - (b.star?.flashAt ?? -1e9) > FLASH_REST * (quick ? 0.5 : 1);
 export function flash(w, grid, e, tick) {
   const p = w.get(e, 'Position'), b = w.get(e, 'Brain'); (b.star ??= {}).flashAt = tick;
   grid.flashes = (grid.flashes ?? []).filter(f => tick - f.at < 40 && tick >= f.at); grid.flashes.push({ x: p.x, y: p.y, at: tick });
@@ -232,12 +282,14 @@ export function alienThought(w, e, tick) {
     return Math.floor(tick / 500 + e) % 4 ? '' : S.st === 'run' ? 'Anda por ahí uno que no es de acá. De noche cierro bien.' : S.st === 'nada' ? 'Son raros, pero no molestan a nadie.' : '¿De qué estrella habrán venido?';
   }
   const sad = stranded(w, e, tick); if (sad) return sad;
-  if (t === 'Meld') return 'La tierra se acuerda de la forma que le doy.';
+  if (t === 'Meld') return j.clay ? 'Esta tierra pesa menos cuando la escucho.' : 'La tierra se acuerda de la forma que le doy.';
+  if (t === 'Scan') return j.night ? 'Tantas luces. Una de esas es mi casa.' : 'De acá los veo a todos, y ninguno se asusta.';
   if (t === 'TendDome') return j.phase === 'pick' || j.phase === 'store' ? 'Ya brillan del todo: están para comer.' : 'Los hongos tienen sed. En mi mundo el agua no caía del cielo.';
   if (t === 'Observe') return j.note ? `${j.note.name}: «${j.note.did}». Lo anoto.` : 'Despacio. Si me ve, deja de ser verdad lo que hace.';
   if (t === 'Ring') return j.lead ? 'Esto lo tienen que ver todos: lo cuento con luz.' : 'Cada uno trae un pedacito de este mundo.';
   if (t === 'CradleCare') return 'Un poco de mi luz para vos. Crecé tranquilo.';
   if (t === 'Flash') return '¡Atrás! No quiero lastimarte.';
+  const wise = loreThought(w, e, tick); if (wise) return wise;
   const N = b.notes?.at(-1); if (N && Math.floor(tick / 400 + e) % 3 === 0) return N.by ? `${N.by} vio algo que yo no: ${N.name}.` : `Sigo pensando en ${N.name}. ¿Por qué lo hará?`;
   return '';
 }
@@ -249,7 +301,7 @@ export function alienLights(w, tick) {
   const out = [];
   for (const e of w.query('Structure', 'Position')) {
     const s = w.get(e, 'Structure'); if (!s.alien || s.kind === 'melt') continue; const p = w.get(e, 'Position');
-    out.push(s.kind === 'antenna' ? [p.x, p.y - 1.2, 3.2, 0.34, TEAL] : s.kind === 'dome' ? [p.x, p.y, 2.6 + ripeIn(s) * 0.12, 0.24 + ripeIn(s) * 0.04, TEAL] : s.kind === 'cradle' ? [p.x, p.y, 2, s.baby ? 0.16 + s.baby.glow * 0.2 : 0.12, [0.7, 0.8, 0.45]] : [p.x, p.y, 2, 0.19, TEAL]);
+    out.push(s.spire ? [p.x, p.y - 2, 2.8 + s.spire * 1.2, 0.26 + s.spire * 0.04, TEAL] : s.kind === 'scope' ? [p.x, p.y - 0.8, 2.2, 0.22, [0.62, 0.5, 0.8]] : s.kind === 'antenna' ? [p.x, p.y - 1.2, 3.2, 0.34, TEAL] : s.kind === 'dome' ? [p.x, p.y, 2.6 + ripeIn(s) * 0.12, 0.24 + ripeIn(s) * 0.04, TEAL] : s.kind === 'cradle' ? [p.x, p.y, 2, s.baby ? 0.16 + s.baby.glow * 0.2 : 0.12, [0.7, 0.8, 0.45]] : [p.x, p.y, 2, 0.19, TEAL]);
   }
   if (out.length) for (const e of w.query('Person', 'Position', 'Brain')) if (isAlien(w, e) && !w.get(e, 'Brain').inside && !w.has(e, 'Carcass')) { const p = w.get(e, 'Position'), c = lampOf(w, e); if (c !== LAMPS['sueño']) out.push([p.x, p.y - 0.9, 1.4, 0.17, col(c)]); }
   return out;

@@ -5,7 +5,7 @@ import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { carvedLost, headOf, lessonFor, loreOf, pupilOf, studied } from '../../world/race-lore.js?v=632';
+import { carvedLost, headOf, keptIn, lessonFor, loreOf, pupilOf, studied } from '../../world/race-lore.js?v=632';
 import { nameOf } from '../../world/family.js';
 import { folkOf } from '../../world/alien-folk.js?v=632';
 
@@ -42,10 +42,10 @@ export const LORE_JOBS = {
   },
   ReadLore: {
     label: 'Yendo a leer lo que dejaron tallado',
-    start(ctx, e, job) { const { w, village: v } = ctx, b = w.get(e, 'Brain'); job.k = carvedLost(v).find(k => loreOf(v)[k].need.every(q => b.lore?.[q])); job.on = v.slab; job.t = 0; job.ok = job.k != null && w.has(v.slab, 'Position') && goTo(ctx, e, ...tileOf(w.get(v.slab, 'Position'))); if (!job.ok) rest(ctx, e, 'ReadLore', 600); },
+    start(ctx, e, job) { const { w, village: v } = ctx, b = w.get(e, 'Brain'); job.k = carvedLost(v).find(k => loreOf(v)[k].need.every(q => b.lore?.[q])); job.on = v.slab; job.t = 0; job.label = keptIn(v.race).going; job.ok = job.k != null && w.has(v.slab, 'Position') && goTo(ctx, e, ...tileOf(w.get(v.slab, 'Position'))); if (!job.ok) rest(ctx, e, 'ReadLore', 600); },
     step(ctx, e, job) {
       const { w, tick, village: v } = ctx; if (!job.ok || !w.has(job.on, 'Position') || ++job.t > 2500) return 'FAIL'; if (w.get(e, 'Mover').path.length) return 'RUNNING'; const p = w.get(e, 'Position'), q = w.get(job.on, 'Position'); if (gap(p, q) > 3) return 'FAIL';
-      p.dir = 'side'; p.face = Math.sign(q.x - p.x) || p.face; job.label = `Leyendo en la piedra ${loreOf(v)[job.k].name}`; return studied(w, v, e, job.k, 1 / 700, tick) ? 'DONE' : 'RUNNING';
+      p.dir = 'side'; p.face = Math.sign(q.x - p.x) || p.face; job.label = `${keptIn(v.race).doing} ${loreOf(v)[job.k].name}`; return studied(w, v, e, job.k, 1 / 700, tick) ? 'DONE' : 'RUNNING';
     },
     end(ctx, e) { rest(ctx, e, 'ReadLore', 200); },
   },
