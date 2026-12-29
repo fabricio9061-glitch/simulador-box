@@ -140,6 +140,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Casas, talleres, molino y ayuntamiento | `houses.js`, `flags.js` |
 | Campamento, fogones, carreta, pozo, plaza, muelles, barcos, acopio, memorial | `yard.js` |
 | Iglú, depósito en la nieve, troncos del mar, bote de cuero y soga de la foca | `ice-camp.js` |
+| La gente a bordo de cualquier bote (sentada, remando, parada) y el remo en sus manos | `rowing.js` |
 | Olla de la grasa, soga y arpón, bote del ballenero | `whaling-art.js` |
 | Cercas, puertas, empalizadas y murallas | `walls.js` |
 | Territorio y fronteras | `borders.js` |
@@ -528,6 +529,12 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - Con un oso polar a menos de 5 casillas del lugar, el que vuelve espera a flote (`bearBy`, `job.hold` guarda lo que le falta remar).
 - **Trampa:** el que va en un bote está parado en una casilla de mar. Lo que ataque a los que nadan tiene que descartarlo (`onBoard` en `critters.js`): los tiburones se los comían. Y lo que aparezca al lado de alguien, también: un bebé nacía en el agua, su madre seguía viaje y él se moría de sed. Ahora el parto espera a que ella baje en su casa (`atSea`, `reproduction.js`; en la costa de enfrente, hasta un día), y a la que le falta menos de un día para parir no sale a remar.
 - **Trampa:** del otro lado, si la leña siempre vale más que la piedra, nunca traen piedra y el viaje queda como urgente para siempre.
+
+### Cómo va la gente a bordo (`render/rowing.js`, v654)
+
+- `rideOf` mira la tarea y el bote y dice cómo va: `row`, `rest`, `sit`, `jab` o `stand`. `SEATS` tiene, por clase de bote, la altura del asiento, la del agua y cuánto más atrás se sienta. Un bote nuevo se suma ahí.
+- **Trampa:** los pasos salen de lo que se movió la posición. El que va embarcado se mueve con el bote, así que `humanRig` pone ese avance en cero si le llega `ride`; sin eso camina en el lugar.
+- El remo se pinta después del costado del bote, desde las manos del cuadro que se acaba de pintar (`canvas.grip`). `rim` en `boatArt` es el borde que tapa las piernas.
 
 ### El tiburón y los botes (`world/shark-boat.js`, v545)
 
