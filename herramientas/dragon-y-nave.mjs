@@ -1,11 +1,12 @@
 // Prueba lo que hacen el dragón y la nave nodriza con los que levantan: node herramientas/dragon-y-nave.mjs [semilla] [carpeta de las capturas] [partes]
-// Las partes (cow, sheep, human, garras, luz, rencor, juntos) no dependen entre sí: se pueden correr a la vez, cada una en su proceso.
+// Las partes (cow, sheep, human, garras, luz, rencor, juntos, dormido, dos) no dependen entre sí: se pueden correr a la vez, cada una en su proceso.
 // 1. El dragón agarra una vaca, una oveja y una persona; se guarda y se abre mientras la aprieta y mientras vuela: tiene que seguir con la misma y comérsela.
 // 2. La mano, con el ratón de verdad, le saca la presa de las garras y le saca a alguien de la luz a la nave: tienen que saltar los dos logros.
 // 3. Guardar y abrir con el rencor contra un pueblo, echando fuego, y con la nave y el dragón a la vez.
+// 4. El que se acerca al dragón dormido (primero ruge, después fuego), y dos dragones en la misma isla.
 import http from 'node:http'; import path from 'node:path'; import { readFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const RAIZ = path.resolve(process.env.REPO ?? path.join(path.dirname(fileURLToPath(import.meta.url)), '..')), semilla = +(process.argv[2] ?? 2026), salida = process.argv[3] ?? '/tmp/dragon-y-nave';
-const PARTES = (process.argv[4] ?? 'cow,sheep,human,garras,luz,rencor,juntos').split(',');
+const PARTES = (process.argv[4] ?? 'cow,sheep,human,garras,luz,rencor,juntos,dormido,dos').split(',');
 const { chromium } = createRequire(import.meta.url)('playwright');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.png': 'image/png' };
 const srv = http.createServer(async (q, r) => { const f = path.join(RAIZ, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html')); try { const d = await readFile(f); r.writeHead(200, { 'content-type': T[path.extname(f)] ?? 'application/octet-stream' }).end(d); } catch { r.writeHead(404).end(); } });
@@ -54,7 +55,10 @@ for (const id of ['cow', 'sheep', 'human'].filter(k => PARTES.includes(k))) for 
 }
 // ---- 2. la mano ----
 const encuadra = (x, y, z) => pag.evaluate(([x, y, z]) => { const s = document.querySelector('.stage'), c = __sb.cam, b = s.getBoundingClientRect(); c.z = z; c.x = s.clientWidth / 2 - x * 6 * z; c.y = s.clientHeight / 2 - y * 6 * z; return [b.left + s.clientWidth / 2, b.top + s.clientHeight / 2]; }, [x, y, z]);
-const mano = async (x, y) => { await pag.click('.dk[data-c=god]'); await pag.click('[data-t=hand]'); await pag.keyboard.press('Escape'); await pag.waitForTimeout(300); if (!await pag.evaluate(() => document.querySelector('.stage').style.cursor.includes('grab'))) { await pag.click('.dk[data-c=god]'); await pag.click('[data-t=hand]'); await pag.waitForTimeout(300); } const [cx, cy] = await encuadra(x, y, 6); await pag.waitForTimeout(300); await pag.mouse.move(cx, cy); await pag.mouse.down(); await pag.waitForTimeout(400); await pag.mouse.move(cx + 40, cy + 10, { steps: 4 }); await pag.waitForTimeout(400); };
+const mano = async (x, y) => {
+  if (!await pag.evaluate(() => document.querySelector('.stage').style.cursor.includes('grab'))) { if (!await pag.$('[data-t=hand]')) await pag.click('.dk[data-c=god]'); await pag.click('[data-t=hand]'); await pag.waitForTimeout(300); }   // tocar la pestaña ya abierta la cierra
+  const [cx, cy] = await encuadra(x, y, 6); await pag.waitForTimeout(300); await pag.mouse.move(cx, cy); await pag.mouse.down(); await pag.waitForTimeout(400); await pag.mouse.move(cx + 40, cy + 10, { steps: 4 }); await pag.waitForTimeout(400);
+};
 const suelta = async () => { await pag.mouse.up(); await pag.waitForTimeout(200); };
 const logro = id => pag.evaluate(async id => { const v = document.querySelector('script[src*="main.js"]').src.match(/\?v=\d+/)?.[0] ?? ''; const a = await import(`/src/core/achievements.js${v}`); return a.state.did[id] ?? 0; }, id);
 if (PARTES.includes('garras')) {
@@ -93,6 +97,24 @@ if (PARTES.includes('juntos')) {
     return { losDosALaVez: L.length, colgados, cargó, eth: Object.fromEntries(Object.entries(eth).filter(([k]) => /^dragon/.test(k))) };
   }, [lx, ly]);
   ver(!s.losDosALaVez && !s.colgados, 'dragón y nave juntos, guardando y abriendo', JSON.stringify(s));
+}
+// ---- 4. dormido, y dos juntos ----
+if (PARTES.includes('dormido')) {
+  const r = await pag.evaluate(([x, y]) => {
+    D.clear(); const o = D.drop(x, y); D.until(() => ['lie', 'sleep'].includes(o.s) && !(o.z > 0), 2500); o.s = 'sleep'; o.t = 3000; o.vf = 1;
+    const e = __sb.summon(Math.floor(o.x) + 1, Math.floor(o.y)), n = typeof e === 'number' ? e : [...__sb.world.query('Person')].at(-1), p = __sb.world.get(n, 'Position'), at = [o.x + 1.6, o.y]; let ruge = -1, fuego = -1;
+    for (let i = 0; i < 900 && fuego < 0; i++) { if (!__sb.world.has(n, 'Position')) break; p.x = at[0]; p.y = at[1]; __sb.simulate(1); if (ruge < 0 && o.irked > 0) ruge = i; if (o.flameAt != null && __sb.clock.tick - o.flameAt < 5) fuego = i; }
+    return { ruge, fuego, s: o.s };
+  }, [lx, ly]);
+  ver(r.ruge >= 0 && r.fuego > r.ruge, 'dormido: primero ruge y después echa fuego', JSON.stringify(r));
+}
+if (PARTES.includes('dos')) {
+  const r = await pag.evaluate(([x, y]) => {
+    D.clear(); D.drop(x, y); D.drop(x + 6, y + 4); const est = {}; let misma = 0, mal = 0;
+    for (let i = 0; i < 3600; i++) { if (i % 900 === 0) for (const o of D.all()) if (o.hold == null && i % 1800 === 0) D.hunt(o, 'sheep'); __sb.simulate(1); const L = D.all(); for (const o of L) { est[o.s] = (est[o.s] ?? 0) + 1; if (!Number.isFinite(o.x + o.y + (o.z ?? 0))) mal++; } if (L[0]?.hold != null && L[0].hold === L[1]?.hold) misma++; }
+    return { quedan: D.all().length, casas: new Set(D.all().map(o => o.home)).size, misma, mal, est, colores: new Set(D.all().map(o => o.tint)).size };
+  }, [lx, ly]);
+  ver(r.quedan === 2 && r.casas === 2 && !r.misma && !r.mal && r.est.haul > 0, 'dos dragones en la misma isla', JSON.stringify(r));
 }
 await nav.close(); srv.close();
 if (malo.length) { console.error(`\n${malo.length} fallas:\n` + [...new Set(malo)].slice(0, 12).join('\n')); process.exit(1); }
