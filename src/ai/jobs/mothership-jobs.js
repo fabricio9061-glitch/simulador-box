@@ -2,7 +2,7 @@
 // acaban de devolver le cuesta un rato entender dónde está.
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
-import { nearShip } from '../../world/mothership-mind.js?v=593';
+import { nearShip } from '../../world/mothership-mind.js?v=594';
 
 export const SHIP_JOBS = {
   WatchShip: {
