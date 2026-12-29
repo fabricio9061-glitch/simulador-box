@@ -6,26 +6,28 @@
 //   se lo cuentan con luces, como los calamares y las luciérnagas, que se hablan así.
 // · La luz de las antenas dice cómo están (lampOf). Si algo los ataca no pelean: sueltan un destello que espanta, y tardan en juntar luz para otro.
 // · Las crías crecen a la vista en una cuna, y solo mientras los suyos les den luz.
-// · Crecen por etapas (race-lore.js), hasta una ciudad que flota. La idea de vivir arriba de una nube es de verdad: la NASA estudió ciudades flotantes para Venus
-//   (ntrs.nasa.gov/citations/20030022668). La tierra para lo grande la traen derretida, en una bola que flota, de unos pasos más allá.
+// · Crecen por etapas (race-lore.js), hasta una ciudad de estrellas, toda apoyada en la tierra (el dueño, 29 dic: "mejor deja todas las construcciones en la tierra").
+//   Construir mirando el cielo es de verdad: las trece torres de Chankillo, en Perú, marcan por dónde sale el sol (en.wikipedia.org/wiki/Chanquillo).
+//   La tierra para lo grande la traen derretida, en una bola que flota, de unos pasos más allá.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage, spawnAnimal, displayName } from '../entities/spawn.js';
 import { SPECIES } from '../data/species.js';
-import { isAlien } from '../data/races.js?v=639';
+import { isAlien } from '../data/races.js?v=640';
 import { mindOf } from '../ai/mind.js';
 import { inherit } from '../systems/genetics.js';
 import { burst } from '../core/fx.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { canHut, rehome } from './housing.js';
+import { guestsOf } from './indoors.js';
 import { assignHome } from './village.js';
 import { scared } from './critter-mind.js';
 import { drawings } from './drawn-room.js';
-import { stranded } from './ship-crew.js?v=639';
-import { headOf, headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=639';
-import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=639';
-import { civicDone, civicSite, civicSystem, civicWish } from './race-town.js?v=639';
+import { stranded } from './ship-crew.js?v=640';
+import { headOf, headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=640';
+import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=640';
+import { civicDone, civicSite, civicSystem, civicWish } from './race-town.js?v=640';
 
 export const PARTS = { pod: 10, dome: 8, antenna: 9, cradle: 6, scope: 10, pod2: 8, spire1: 16, spire2: 16, spire3: 20, bigpod: 18, skycity: 52, ...TOWN_COST.alien };   // en cuántas veces se levanta cada cosa. Las dos últimas son las ya agrandadas, puestas de una desde Construir
 export const DONE = {
@@ -33,16 +35,18 @@ export const DONE = {
   antenna: { kind: 'antenna', name: 'Antena', beds: 0 }, cradle: { kind: 'cradle', name: 'Cuna', beds: 0 },
   scope: { kind: 'scope', name: 'Observatorio', beds: 0 }, bigpod: { kind: 'hut', name: 'Vaina grande', pod: true, beds: 4, level: 2 },
   ...townDone('alien'),
-  spire1: { kind: 'hut', name: 'Torre de luz', pod: true, spire: 1, beds: 4, level: 1 }, skycity: { kind: 'hut', name: 'Ciudad que flota', pod: true, spire: 3, beds: 14, level: 1 },
+  spire1: { kind: 'hut', name: 'Torre de luz', pod: true, spire: 1, beds: 4, level: 1 }, skycity: { kind: 'hut', name: 'Ciudad de estrellas', pod: true, spire: 3, beds: 14, level: 1 },
 };
 // Lo que se agranda donde ya está: qué queda y qué hay que saber. Lo que falta va en Structure.up, igual que en una obra nueva.
 export const GROW = {
   pod2: { needs: 'glass', set: { level: 2, beds: 4, name: 'Vaina grande' }, label: 'Le están sumando burbujas de vidrio' },
-  spire2: { needs: 'store', set: { spire: 2, beds: 8, name: 'Torre con jardines' }, label: 'Le están colgando los jardines' },
-  spire3: { needs: 'sky', set: { spire: 3, beds: 14, name: 'Ciudad que flota' }, label: 'La están soltando del suelo' },
+  spire2: { needs: 'store', set: { spire: 2, beds: 8, name: 'Torre con jardines' }, label: 'Le están haciendo los jardines' },
+  spire3: { needs: 'sky', set: { spire: 3, beds: 14, name: 'Ciudad de estrellas' }, label: 'Le están sumando las casas de vidrio' },
 };
 export const jobAt = st => (st?.kind === 'melt' ? st : st?.up ?? null);     // lo que se está haciendo ahí
 export const WIDE = [-4, 4, -4, 1], isWide = st => !!st.spire || st.of === 'spire1' || st.of === 'skycity';   // el lugar que ocupa la torre, con una casilla libre alrededor
+// Dónde pararse para trabajar en un jardín (side: 0 el de la izquierda, 1 el de la derecha): al costado, mirándolo.
+export function bedSpot(w, grid, e, side) { const q = w.get(e, 'Position'), x = Math.floor(q.x), y = Math.floor(q.y), s = side ? 1 : -1; return [[x + s * 4, y], [x + s * 4, y + 1], [x + s * 3, y + 1], [x + s * 2, y + 1]].find(([a, b]) => grid.inside(a, b) && grid.passable(a, b)) ?? null; }
 export const heavy = of => !['pod', 'dome', 'antenna', 'cradle', 'guard', 'market'].includes(of);   // para esto no alcanza la tierra del lugar: hay que traer más
 export const HALF = { pod: 'Vaina a medio formar', dome: 'Cúpula a medio formar', antenna: 'Antena a medio formar', cradle: 'Cuna a medio formar', scope: 'Observatorio a medio formar', bigpod: 'Vaina grande a medio formar', spire1: 'Torre a medio alzar', skycity: 'Ciudad a medio alzar', ...townHalf('alien') };
 export const PLANTS = 6, YIELD = 3, WATER_MAX = 6, TRIP = 3;              // hongos por cúpula, cuánto da cada uno, cuánta agua entra y cuánta trae un viaje
@@ -113,8 +117,8 @@ function nextNeed(w, v, people) {
   return pair && beds < people.length + 2 && food >= people.length * 3 ? 'pod' : null;   // con comida de sobra, hacen lugar para uno más
 }
 // Con lo primero en pie, quien guía elige qué sigue, según cómo es (v.aim guarda qué pidió y por qué).
-const WHY = { spire: ['extraña ver las cosas desde arriba', 'no le tiene miedo a nada que esté alto'], pod2: ['quiere que los suyos duerman más cerca unos de otros', 'le gusta que haya lugar para todos'], scope: ['quiere mirar sin asustar a nadie', 'no aguanta las ganas de saber qué hay más lejos'], ...TOWN_WHY.alien };
-const ORDER = { spire1: 'alzar una torre de luz', spire2: 'colgarle jardines a la torre', spire3: 'soltar la torre del suelo', pod2: 'agrandar una vaina con burbujas de vidrio', scope: 'levantar un observatorio', ...TOWN_ORDER.alien };
+const WHY = { spire: ['quiere que se los vea desde lejos', 'quiere algo que no se haya hecho nunca'], pod2: ['quiere que los suyos duerman más cerca unos de otros', 'le gusta que haya lugar para todos'], scope: ['quiere mirar sin asustar a nadie', 'no aguanta las ganas de saber qué hay más lejos'], ...TOWN_WHY.alien };
+const ORDER = { spire1: 'alzar una torre de luz', spire2: 'hacerle jardines a la torre', spire3: 'hacer una ciudad con la forma de su cielo', pod2: 'agrandar una vaina con burbujas de vidrio', scope: 'levantar un observatorio', ...TOWN_ORDER.alien };
 export const orderText = v => `${v.aim.who} pidió ${ORDER[v.aim.of]}: ${v.aim.why}`;
 function wish(w, v, adults) {
   const e = headOf(w, v); if (e == null || adults.length < 3) return null; const m = mindOf(w, e), S = [], k = q => townKnows(v, q), T = spireOf(w, v), t = T != null ? w.get(T, 'Structure').spire : 0;
@@ -146,7 +150,7 @@ const FIRSTS = {
   pod: n => `${n} hizo la primera vaina: derritió la tierra con luz y le dio forma con las manos`, dome: n => `${n} cerró la primera cúpula: adentro van a crecer hongos de luz`,
   antenna: n => `${n} levantó la antena: de noche se juntan alrededor a contarse el día`, cradle: n => `${n} hizo una cuna: ya hay dónde criar`,
   scope: n => `${n} pulió el ojo del observatorio: ahora miran lejos sin moverse`, pod2: n => `${n} sopló la última burbuja de la primera vaina grande`, spire1: n => `${n} prendió la torre: se ve desde toda la isla`,
-  spire2: n => `${n} soltó los jardines en el aire, y no se cayeron`, spire3: n => `${n} dio la última nota, y la torre entera se soltó del suelo`,
+  spire2: n => `${n} terminó los jardines de la torre: ya no hay que ir lejos a cosechar`, spire3: n => `${n} prendió en el piso la última estrella: es el cielo de su mundo`,
   ...TOWN_FIRST.alien,
 };
 // Una parte más. Devuelve true si quedó terminada.
@@ -218,6 +222,7 @@ export function alienTownSystem(w, world, grid, v, rng, tick, stats) {
     headSystem(w, v, tick, people, e => { const s = w.get(e, 'Brain').star ?? {}; return Math.min(0.9, (s.told ?? 0) * 0.12) + Math.min(0.9, (s.made ?? 0) * 0.03) + Math.min(0.7, (s.fed ?? 0) * 0.1) + Math.min(0.5, (w.get(e, 'Age')?.ticks ?? 0) / TPD / 60); });
   }
   if (tick % 300 === 0) rehome(w, v);
+  if (tick % 100 === 0) { const T = spireOf(w, v); if (T != null) { const s = w.get(T, 'Structure'); s.lit = guestsOf(w, T).length; if (s.spire > 2 && s.name === 'Ciudad que flota') s.name = DONE.skycity.name; } }   // las de la v634 flotaban
   const ctx = { w, grid, rng, tick, stats };
   for (const d of domesOf(w, v)) growDome(w.get(d, 'Structure'), 20 / TPD, townKnows(v, 'spores'));
   for (const c of cradlesOf(w, v)) growCradle(ctx, v, c, 20);
