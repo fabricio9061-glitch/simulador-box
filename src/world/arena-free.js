@@ -10,6 +10,7 @@
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { swimBlow, swimAim } from './swim-blows.js';
+import { KIN, kinOf } from './arena-kin.js?v=648';
 
 // a: medio largo · run: casillas por paso a toda velocidad · turn: cuánto dobla por paso (radianes) · every: cada cuánto ataca
 const SWIM = {
@@ -24,19 +25,21 @@ const FLY = {
 };
 const ASHORE = { shark: 0.004, orca: 0.004, whale: 0.002, octopus: 0.012, seaotter: 0.035 };   // lo que se mueven en tierra
 const STUCK = new Set(['shark', 'orca', 'whale']), CLINGS = new Set(['eagle', 'owl', 'caiman', 'octopus']);
-export const SEAGOING = new Set(['shark', 'orca', 'whale', 'octopus', 'seaotter']);              // los que solo valen algo en el agua (para la pantalla de armar la pelea)
+export const SEAGOING = new Set(['shark', 'orca', 'whale', 'octopus', 'seaotter', ...Object.keys(KIN).filter(k => KIN[k].sea)]);              // los que solo valen algo en el agua (para la pantalla de armar la pelea)
 const GASP = { shark: 2400, octopus: 2600, orca: 4500, whale: 4500 };       // los pasos que aguantan fuera del agua
 export const LOW = 0.75;                                                    // hasta esta altura lo alcanza uno parado en el suelo
 const EDGE = 5, FEET = 0.35, PI = Math.PI;
 
-export const longOf = (kind, sea) => FLY[kind]?.a ?? (sea || STUCK.has(kind) ? SWIM[kind]?.a : null) ?? null;
+const swimOf = k => SWIM[k] ?? KIN[k]?.swim, flyOf = k => FLY[k] ?? KIN[k]?.fly, stuck = k => STUCK.has(k) || !!KIN[k]?.dry, clings = f => CLINGS.has(f.kind) || !!kinOf(f)?.clings;
+export const longOf = (kind, sea) => flyOf(kind)?.a ?? (sea || stuck(kind) ? swimOf(kind)?.a : null) ?? null;
 // Cómo se mueve en este campo. swim y fly: acá. float: uno de tierra, nadando como puede. stuck: varado.
 export function setWay(f, sea) {
-  const S = SWIM[f.kind], F = FLY[f.kind];
+  const S = swimOf(f.kind), F = flyOf(f.kind);
   if (F || (sea && S)) {
     f.how = F ? 'fly' : 'swim'; f.K = F ?? S; f.run = f.K.run; f.pace = f.K.every; f.mode = 'in'; f.turn = f.luck % 2 ? 1 : -1; f.stun = 0; f.b = f.a * 0.62;
   } else if (sea) { f.how = 'float'; f.run = Math.max(0.012, f.run * (f.kind === 'otter' ? 1 : f.kind === 'polar' ? 0.55 : 0.36)); if (f.kind !== 'otter' && f.kind !== 'crab') f.hit *= f.arm === 'thrust' ? 0.7 : 0.5; f.bow = false; }
-  else if (ASHORE[f.kind]) { f.how = STUCK.has(f.kind) ? 'stuck' : null; f.run = ASHORE[f.kind]; if (f.how) { f.hit *= 0.15; f.pace *= 2; } }
+  else if (ASHORE[f.kind] || stuck(f.kind)) { f.how = stuck(f.kind) ? 'stuck' : null; f.run = ASHORE[f.kind] ?? 0.004; if (f.how) { f.hit *= 0.15; f.pace *= 2; } }
+  else f.hit *= kinOf(f)?.ashore ?? 1;
   f.wide = f.how === 'swim' ? 1 : f.wide;
 }
 export const inBounds = (grid, x, y) => x > EDGE && y > EDGE && x < grid.w - EDGE && y < grid.h - EDGE;
@@ -55,7 +58,7 @@ export function freeAct(ctx, f, foes, claims, p, T) {
   if (!f.foe || f.foe.dead || (f.foe.flee && f.after !== f.foe) || (tick >= f.think && !f.grip)) T.choose(ctx, f, p, foes, claims);
   const t = f.foe; f.after = t?.flee ? t : null;
   if (!t) { f.mode = 'idle'; f.grip = null; return; }
-  if (f.kind === 'orca') t.packAt = tick;
+  if (f.kind === 'orca' || kinOf(f)?.pack) t.packAt = tick;
   const q = T.at(w, t);
   if (f.how === 'fly') flyStep(ctx, f, t, p, q, foes, T); else swimStep(ctx, f, t, p, q, foes, T);
 }
@@ -84,12 +87,12 @@ function swimStep(ctx, f, t, p, q, foes, T) {
   if (d > R) return;
   if (facing(f, p, q) < 0.35) { f.mode = 'off'; f.next = Math.max(f.next, tick + 14); return; }   // le quedó atrás: toma distancia y vuelve
   if (tick < f.next) return;
-  const nimble = t.a < f.a * 0.5 ? 0.12 : 0; f.next = rest(ctx, f); f.tired = Math.min(1, f.tired + 0.02); f.mode = 'off'; f.bit = tick;
+  const nimble = kinOf(t)?.nimble ?? (t.a < f.a * 0.5 ? 0.12 : 0); f.next = rest(ctx, f); f.tired = Math.min(1, f.tired + 0.02); f.mode = 'off'; f.bit = tick;
   if (f.kind === 'orca' && t.a < 0.45 && rng() < 0.4) { tail(ctx, f, p, foes, T, f.a + 0.5, 3); return; }   // a los chicos, de a varios, con la cola
   swimBlow(f.c, t.c ?? t.e, q, tick);                                      // se lo ve tirarse aunque no llegue a pegarle
   if (rng() > 0.9 - nimble - f.tired * 0.15) return;
   const dmg = force(ctx, f, t, T) * (tick < t.stun ? 1.8 : f.kind === 'shark' && f.sp > f.run * 0.75 ? 1.6 : 1);   // panza arriba no se puede cubrir; el tiburón que llega a toda velocidad muerde más hondo
-  if (CLINGS.has(f.kind) && t.a < f.a * 2.6 && rng() < 0.65) { f.grip = { until: tick + 22 + Math.floor(rng() * 20) }; if (f.kind === 'caiman') swimBlow(f.c, t.c ?? t.e, q, tick, 'grab'); }
+  if (clings(f) && t.a < f.a * 2.6 && rng() < 0.65) { f.grip = { until: tick + 22 + Math.floor(rng() * 20) }; if (f.kind === 'caiman') swimBlow(f.c, t.c ?? t.e, q, tick, 'grab'); }
   T.strike(ctx, f, t, dmg, f.kind === 'orca' ? 0.45 : t.a < f.a ? 0.2 : 0.05); burst(q.x, q.y + FEET, 'splash', rng);
   if (t.dead) return;
   if (f.kind === 'shark') { t.dose = Math.min(60, t.dose + dmg * 0.3); t.poisoner = f; }   // la herida sigue sangrando
@@ -117,8 +120,9 @@ function clinging(ctx, f, t, p, q, R, T) {
   if ((tick - G.until) % 6 === 0) { T.strike(ctx, f, t, force(ctx, f, t, T) * 0.4, 0.02); if (!t.dead && t.max < f.max * 1.3) t.next = Math.max(t.next, tick + 5); }   // al chico, apretado, casi no lo deja pegar
 }
 
-function flyStep(ctx, f, t, p, q, foes, T) {
-  const { w, tick, rng } = ctx, c = f.c, d = flat(p, q), K = f.K, tz = t.how === 'fly' ? t.c.z : 0; f.up = K.high;
+function flyStep(ctx, f, t, p, q0, foes, T) {
+  const big = f.bug && t.a > f.a * 2.2 && t.how !== 'fly', u = f.luck % 97 / 97 * 2 * PI, q = big ? { x: q0.x + Math.cos(u) * t.a * 0.9, y: q0.y + Math.sin(u) * t.a * 0.35 } : q0;   // a uno grande el insecto le busca su propio pedazo de piel
+  const { w, tick, rng } = ctx, c = f.c, d = flat(p, q), K = f.K, tz = t.how === 'fly' ? t.c.z : big ? (f.luck % 53) / 53 * Math.min(0.6, t.arm ? 0.6 : t.a) : 0; f.up = K.high;
   if (f.grip) { f.up = Math.max(0.3, tz); clinging(ctx, f, t, p, q, touch(f, t) + 0.1, T); return; }
   if (f.mode === 'perch') {                                                 // sin aire: posado, lejos si puede
     let near = Infinity; for (const o of foes) if (!o.dead && !highUp(o)) near = Math.min(near, flat(p, T.at(w, o)));
@@ -131,19 +135,19 @@ function flyStep(ctx, f, t, p, q, foes, T) {
     if (tick >= f.next && c.z > K.high * 0.7) f.mode = 'in'; else { circle(f, p, q, 1.9 + (f.luck % 5) * 0.25, false); return; }
   }
   const [x, y] = lead(f, p, q, t); f.up = Math.max(tz, d > 1.6 ? K.high * Math.min(1, d / 3) : 0.2); go(f, x, y, true);
-  if (d > touch(f, t) + 0.05) { if (d < 0.8 && facing(f, p, q) < 0) { f.mode = 'off'; f.next = tick + 14; } return; }
+  if (d > (big ? f.a + 0.14 : touch(f, t) + 0.05)) { if (d < 0.8 && facing(f, p, q) < 0) { f.mode = 'off'; f.next = tick + 14; } return; }
   if (Math.abs(c.z - tz) > 0.55) { if (facing(f, p, q) < 0.2) { f.mode = 'off'; f.next = tick + 14; } return; }
   f.tired = Math.min(1, f.tired + K.puff); f.next = rest(ctx, f); f.mode = 'off'; f.bit = tick;
-  if (rng() > 0.86 - f.tired * 0.15) return;
+  if (rng() > 0.86 - (kinOf(t)?.nimble ?? 0) * (kinOf(f)?.nimble ? 0.4 : 1) - f.tired * 0.15) return;
   const stoop = c.z >= tz - 0.1 ? 1.7 : 1;                                  // con el envión de la caída
-  if (CLINGS.has(f.kind) && t.max < f.max * 5 && rng() < 0.6) f.grip = { until: tick + 14 + Math.floor(rng() * 24) };
+  if (clings(f) && t.max < f.max * 5 && rng() < 0.6) f.grip = { until: tick + 14 + Math.floor(rng() * 24) };
   T.strike(ctx, f, t, force(ctx, f, t, T) * stoop, 0.05); if (t.how === 'fly') burst(q.x, q.y - tz, 'feather', rng);
 }
 
 // En tierra: al tiburón y al pulpo les falta el agua para respirar; a la orca y a la ballena las aplasta su propio peso y se recalientan.
 export function gasps(ctx, f, T) {
   if (f.how !== 'stuck' && f.kind !== 'octopus') return false;
-  const v = f.max / GASP[f.kind];
+  const v = f.max / (GASP[f.kind] ?? KIN[f.kind].dry);
   ctx.A.hitAt = ctx.tick; return T.hurt(ctx, f, v, f.by);
 }
 
@@ -177,11 +181,13 @@ function dress(ctx, f, out, want) {
     } else if (f.kind === 'octopus') { c.s = f.grip ? 'land' : 'swim'; }
     else if (f.kind === 'caiman') { c.s = hot ? 'lunge' : 'swim'; if (hot) c.spo = { st: 'me', hit: tick - (f.bit ?? -99) < 5 }; }
     else if (f.kind === 'seaotter') c.s = hot || want ? 'dive' : 'swim';
+    else if (c.k === 'pfish') c.s = f.flee ? 'flee' : hot ? 'chase' : 'swim';
+    else if (f.kind === 'duck' || f.kind === 'frog') { c.s = f.kind === 'duck' ? 'swim' : 'walk'; if (tick - (f.bit ?? -99) < 5) c.spo = { st: 'me', hit: true }; }
     else c.s = f.flee ? 'flee' : hot ? 'hunt' : 'swim';
     return;
   }
   const low = c.z < 0.1, dive = near && c.z > 0.5, wet = low && !grid.passable(Math.floor(c.x), Math.floor(c.y)); c.swim = wet ? 1 : 0;
-  const S = SHOW[f.kind]; c.s = low ? S[0] : dive || f.grip ? S[1] : f.sp > f.run * 0.5 && c.z < (f.up ?? 0) - 0.15 ? S[2] : S[3];
+  const S = SHOW[f.kind] ?? kinOf(f).s; c.s = low ? S[0] : dive || f.grip ? S[1] : f.sp > f.run * 0.5 && c.z < (f.up ?? 0) - 0.15 ? S[2] : S[3];
 }
 const SHOW = { eagle: ['nest', 'dive', 'climb', 'soar'], owl: ['perch', 'swoop', 'fly', 'fly'], vulture: ['wait', 'climb', 'climb', 'soar'], heron: ['walk', 'fly', 'fly', 'fly'], parrot: ['walk', 'fly', 'fly', 'fly'], toucan: ['walk', 'fly', 'fly', 'fly'] };
 // Dos que se cruzan, ¿se estorban? El que pasa por arriba no, y el que ataca o agarra tampoco.
