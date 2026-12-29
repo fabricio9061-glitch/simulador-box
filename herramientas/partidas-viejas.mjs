@@ -2,8 +2,9 @@
 // mundo desde el menú con la versión de esta carpeta. Compara la gente, sus casas y los animales, sigue jugando, vuelve a guardar y vuelve a abrir.
 //
 //   git worktree add --detach /tmp/v534 COMMIT
-//   node herramientas/partidas-viejas.mjs /tmp/v534 [--semilla 2026] [--dias 3] [--aldeanos 14] [--rota /tmp/v539] [--salida carpeta]
+//   node herramientas/partidas-viejas.mjs /tmp/v534 [--semilla 2026] [--dias 3] [--aldeanos 14] [--razas] [--rota /tmp/v539] [--salida carpeta]
 //
+// --razas: en vez de aldeanos, pone de las cuatro razas.
 // --rota: otra carpeta en la que la partida NO tiene que abrir (para ver el error y que el intento no estropea lo guardado).
 import http from 'node:http';
 import os from 'node:os';
@@ -59,13 +60,13 @@ const iguales = (a, b, que) => {
 
 let p = await abrir(VIEJA, '?jugar&sprites=2d', seed => { window.claude = { hot: { data: { seed } } }; });
 await jugando(p);
-await p.evaluate(n => {
+await p.evaluate(([n, razas]) => {
   const m = __sb.map, W = m.W, H = m.H, tierra = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (m.bio[y * W + x] === 5) tierra.push([x, y]);
   const cerca = (cx, cy) => tierra.reduce((a, b) => (Math.hypot(b[0] - cx, b[1] - cy) < Math.hypot(a[0] - cx, a[1] - cy) ? b : a));
   const A = cerca(W / 2, H / 2), B = tierra.reduce((a, b) => (Math.hypot(b[0] - A[0], b[1] - A[1]) > Math.hypot(a[0] - A[0], a[1] - A[1]) ? b : a));   // dos grupos lejos: dos reinos
-  for (let i = 0; i < n; i++) { const [x, y] = i % 2 ? A : B; __sb.summon(x + (i >> 1) % 3, y + ((i >> 1) / 3 | 0)); }
-}, aldeanos);
+  for (let i = 0; i < n; i++) { const [x, y] = i % 2 ? A : B; __sb.summon(x + (i >> 1) % 3, y + ((i >> 1) / 3 | 0), razas ? ['dwarf', 'orc', 'elf', 'alien'][(i % 2) * 2 + (i >> 1) % 2] : undefined); }
+}, [aldeanos, process.argv.includes('--razas')]);
 await pasar(p, dias); await guardar(p);
 const viejo = await mirar(p);
 const { id, v } = await p.evaluate(() => { const s = JSON.parse(__sb.snapshot()); return { id: s.params.id, v: s.v }; });

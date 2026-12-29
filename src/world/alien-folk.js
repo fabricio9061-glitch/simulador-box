@@ -12,7 +12,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage, spawnAnimal, displayName } from '../entities/spawn.js';
 import { SPECIES } from '../data/species.js';
-import { isAlien } from '../data/races.js?v=637';
+import { isAlien } from '../data/races.js?v=638';
 import { mindOf } from '../ai/mind.js';
 import { inherit } from '../systems/genetics.js';
 import { burst } from '../core/fx.js';
@@ -22,10 +22,10 @@ import { canHut, rehome } from './housing.js';
 import { assignHome } from './village.js';
 import { scared } from './critter-mind.js';
 import { drawings } from './drawn-room.js';
-import { stranded } from './ship-crew.js?v=637';
-import { headOf, headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=637';
-import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=637';
-import { civicDone, civicSite, civicSystem, civicWish } from './race-town.js?v=637';
+import { stranded } from './ship-crew.js?v=638';
+import { headOf, headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=638';
+import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=638';
+import { civicDone, civicSite, civicSystem, civicWish } from './race-town.js?v=638';
 
 export const PARTS = { pod: 10, dome: 8, antenna: 9, cradle: 6, scope: 10, pod2: 8, spire1: 16, spire2: 16, spire3: 20, bigpod: 18, skycity: 52, ...TOWN_COST.alien };   // en cuántas veces se levanta cada cosa. Las dos últimas son las ya agrandadas, puestas de una desde Construir
 export const DONE = {
