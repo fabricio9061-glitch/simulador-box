@@ -7,13 +7,13 @@ import { TICKS_PER_DAY } from '../../core/time.js';
 import { burst } from '../../core/fx.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { isAlien } from '../../data/races.js?v=632';
+import { isAlien } from '../../data/races.js?v=633';
 import { nearestWater } from '../../world/lakes.js';
 import { feel } from '../../world/feelings.js';
 import { nameOf } from '../../world/family.js';
-import { headOf, heart, lessonAll, loreOf, townKnows, tryLore, uncarved } from '../../world/race-lore.js?v=632';
-import { loreScores } from './lore-jobs.js?v=632';
-import { TURN, alienTown, antennaOf, babyNeeds, canFlash, count, cradlesOf, domesOf, flash, freshNote, heavy, isWide, jobAt, scopeOf, meltPart, podsOf, ripeIn, siteOf, storeOf, takeNote, tell, TRIP, WATER_MAX, YIELD } from '../../world/alien-folk.js?v=632';
+import { headOf, heart, lessonAll, loreOf, townKnows, tryLore, uncarved } from '../../world/race-lore.js?v=633';
+import { loreScores } from './lore-jobs.js?v=633';
+import { TURN, alienTown, antennaOf, babyNeeds, canFlash, count, cradlesOf, domesOf, flash, freshNote, heavy, isWide, jobAt, scopeOf, meltPart, podsOf, ripeIn, siteOf, storeOf, takeNote, tell, TRIP, WATER_MAX, YIELD } from '../../world/alien-folk.js?v=633';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const to = (ctx, e, o, n = 4000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });
@@ -158,7 +158,7 @@ export const ALIEN_JOBS = {
       const b = w.get(e, 'Brain'), v = ctx.village, keep = townKnows(v, 'store') && uncarved(v).find(k => b.lore?.[k]), wise = b.lore && tick - (b.star?.taughtAt ?? -1e9) > TURN * 2;
       if (!(tick < st.until && tick >= st.until - TURN) && (freshNote(b) || keep || wise)) {   // nadie habla: le toca
         const ears = []; for (const o of w.query('Person', 'Brain')) { const j = w.get(o, 'Brain').job; if (o !== e && j?.type === 'Ring' && j.on === job.on && !w.get(o, 'Mover').path.length) ears.push(o); }
-        let k = null; if (wise && (headOf(w, v) === e || !freshNote(b) || ctx.rng() < 0.5)) { (b.star ??= {}).taughtAt = tick; k = lessonAll(w, v, e, ears, tick); }
+        let k = null; if (wise && (headOf(w, v) === e || !freshNote(b) || ctx.rng() < 0.5)) { (b.star ??= {}).taughtAt = tick; k = lessonAll(w, v, e, ears, tick, 0.6); }
         if (k == null && keep) { v.lore[keep].carved = 1; k = keep; (v.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `${nameOf(w, e)} dejó guardado en la antena ${loreOf(v)[keep].name}: ya no se pierde` }); }
         if (k != null) { job.about = loreOf(v)[k].name; st.about = job.about; } else if (freshNote(b)) { job.about = null; st.about = null; tell(w, v, e, ears, tick); } else return 'RUNNING';
         st.speaker = e; st.until = tick + TURN; tryLore(ctx, e, 'Ring');

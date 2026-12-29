@@ -5,9 +5,9 @@ import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { carvedLost, headOf, keptIn, lessonFor, loreOf, pupilOf, studied } from '../../world/race-lore.js?v=632';
+import { carvedLost, headOf, keptIn, lessonFor, loreOf, pupilOf, studied } from '../../world/race-lore.js?v=633';
 import { nameOf } from '../../world/family.js';
-import { folkOf } from '../../world/alien-folk.js?v=632';
+import { folkOf } from '../../world/alien-folk.js?v=633';
 
 const goTo = (ctx, e, tx, ty) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, { adjacent: true, maxNodes: 4000 }); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -31,10 +31,10 @@ export const LORE_JOBS = {
       w.get(o, 'Brain').teacher = e; job.label = `Va a enseñarle algo a ${nameOf(w, o)}`;
     },
     step(ctx, e, job) {
-      const { w, tick, village: v } = ctx, o = job.to; if (!job.ok || !w.has(o, 'Health') || w.has(o, 'Carcass') || ++job.t > 1400) return 'FAIL'; const B = w.get(o, 'Brain'), p = w.get(e, 'Position'), q = w.get(o, 'Position'), mv = w.get(e, 'Mover');
+      const { w, tick, village: v } = ctx, o = job.to; if (!job.ok || !w.has(o, 'Health') || w.has(o, 'Carcass') || ++job.t > 1400) return 'FAIL'; const B = w.get(o, 'Brain'), p = w.get(e, 'Position'), q = w.get(o, 'Position'), mv = w.get(e, 'Mover'), far = v.race === 'alien' ? 7 : 2.6;   // los aliens explican con las luces de las antenas: se entiende desde lejos
       if (B.asleep || B.inside || ['Flee', 'Stand', 'GrudgeHunt', 'Hide'].includes(B.job?.type)) return 'DONE';   // queda por donde iba: sigue otro día
-      if (gap(p, q) > 2.6) { job.act = null; if (!mv.path.length || tick % 60 === 0) { if (!goTo(ctx, e, ...tileOf(q))) return 'FAIL'; } return 'RUNNING'; }
-      if (mv.path.length && gap(p, q) > 1.5) return 'RUNNING'; mv.path.length = 0; p.dir = 'side'; p.face = Math.sign(q.x - p.x) || p.face; job.act = (tick + e) % 110 < 75 ? 'speak' : null; job.label = `Enseñándole a ${nameOf(w, o)} ${loreOf(v)[job.k].name}`;
+      if (gap(p, q) > far) { job.act = null; if (!mv.path.length || tick % 60 === 0) { if (!goTo(ctx, e, ...tileOf(q))) return 'FAIL'; } return 'RUNNING'; }
+      if (mv.path.length && gap(p, q) > (far > 3 ? 4 : 1.5)) return 'RUNNING'; mv.path.length = 0; p.dir = 'side'; p.face = Math.sign(q.x - p.x) || p.face; job.act = (tick + e) % 110 < 75 ? 'speak' : null; job.label = `Enseñándole a ${nameOf(w, o)} ${loreOf(v)[job.k].name}`;
       const n = w.get(e, 'Needs'); n.fun = Math.min(1, (n.fun ?? 1) + 0.0004);
       return studied(w, v, o, job.k, 1 / 280, tick, e) || B.lore?.[job.k] ? 'DONE' : 'RUNNING';
     },

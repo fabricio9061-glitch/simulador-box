@@ -120,9 +120,9 @@ export function pupilOf(w, v, e, people) {
   return best;
 }
 // En la ronda de la noche: el que habla explica algo a los que están sentados y no lo saben. Devuelve qué, o null.
-export function lessonAll(w, v, e, ears, tick) {
+export function lessonAll(w, v, e, ears, tick, much = 0.4) {
   const k = Object.keys(loreOf(v)).find(k => knows(w, e, k) && ears.some(o => !knows(w, o, k) && loreOf(v)[k].need.every(q => knows(w, o, q)))); if (!k) return null;
-  for (const o of ears) if (loreOf(v)[k].need.every(q => knows(w, o, q))) studied(w, v, o, k, 0.4, tick, e);
+  for (const o of ears) if (loreOf(v)[k].need.every(q => knows(w, o, q))) studied(w, v, o, k, much, tick, e);
   return k;
 }
 // Lo que falta tallar, en el orden en que se descubrió.
