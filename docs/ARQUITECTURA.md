@@ -712,7 +712,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `src/world/luck.js` no importa nada, así se usa desde cualquier lado: `luckOf(w, quién)` da 1, -1 o 0, y `good(suerte, p)`, `bad(suerte, p)` y `times(suerte, siBien, siMal)` corren una probabilidad o un número. **Todo azar nuevo que le toque a un ser vivo (enfermarse, acertar, sanar) pasa por ahí.** `escapes()` decide si se salva de milagro; `NEVER` son las causas de las que nadie se salva.
 - La marca es `luck` en el `Brain` o en la criatura. `world/bless.js`: `bless` marca, `luckSystem` corre justo antes de `deathSystem` (compara la vida con la del paso anterior y corrige el golpe), y `omen` es lo que cada uno sospecha de otro. Las tareas `FollowLuck` y `ShunLuck`, en `ai/jobs/luck-jobs.js`.
 
-### La nave nodriza (v593)
+### La nave nodriza (v597)
 - `src/world/mothership.js`: `grid.nave` (no se guarda) y `grid.naveLog` (se guarda: pilotos y a quiénes conocen). `shipTick` corre justo antes de `airTick`. El que sube está `aloft` con `by: 'nave'`; adentro lleva `in: true`, que en los grandes pone `inDen` y en las criaturas `away`, y su lugar en el mapa sigue siendo aquel de donde se lo llevaron: por eso guardar en el medio no pierde a nadie.
 - `src/world/mothership-mind.js`: quién la ve, corre o mira (`know`), y lo que recuerda el que volvió (`brain.ufo`, `c.ufo`). Los grandes escapan con `FleeFire`; las criaturas, con `shipRun`. La tarea del recién devuelto es `ShipDazed` (`Dazed` ya es del que revive).
 - `src/render/mothership.js`: el dibujo y `shipLights`, las luces de noche.

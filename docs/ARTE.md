@@ -322,6 +322,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - **Cerdolí** (v338): entre el jabalí y el cerdo en todo. Cuerpo panzón con crin corta solo en la cruz, oreja caída chica, jeta rosada apagada, pezuña oscura, colmillo chico el macho. Pelo `#7a5d4c`, `#66503f`, `#8c6c5a` o `#58463c`; algo más de la mitad tiene manchas `#c8a08c` mezcladas con su color.
 - **De lejos y en los íconos,** el mismo cuerpo: `beastFrame` y `portrait`, a la mitad (`half`). No dibujar aparte un ícono de una especie que ya tiene cuerpo.
 - **En el agua** (`render/wade.js`, v567; el dueño: "pasan flotando el agua ???"): el cuerpo baja tantos puntos como se hunde, de la superficie para abajo se ve apagado (`fadeRows`, `putSunk`), sin sombra, y alrededor van ondas cortadas (`ripples`), nunca un anillo entero. Vadeando, hasta 8 puntos según la distancia a la orilla (`wadeRows`); si el agua le llega a la cadera ya no hace pie y nada: afuera quedan la cabeza, el cuello y la línea del lomo (`swimCut`; en los chicos, `FLOAT`). Entra y sale de a poco (`ease`).
+- **Pegar nadando** (`render/wade.js`, v595): `lift(u)` dice cuánto asoma de más el que pega y `dart(u)` cuánto se tira para adelante (u: ticks, 0 cuando el golpe llega). La gente sube hasta 5 puntos y avanza 4. En `beasts.js`, con un golpe en curso (`WET_HIT`) la postura es la de pelea con el anca al 66 %; las amenazas se quedan en la de nadar, con la boca abierta. `strikeWash` dibuja la salpicadura al ras del agua: si las gotas arrancan juntas o muy arriba, tapan la cara.
 
 ![Cruzando la crecida, antes y desde la v567; abajo, nadando](img/cruzar-el-agua.jpg)
 
@@ -550,6 +551,6 @@ Cómo se agrega un sprite y qué puede hacer la placa de video: "Cómo llega un 
 
 - **Lombriz (v478, `render/insects.js`):** un hilo curvo rosado que se estira y se encoge, con un anillo claro si es adulta y la cola metida en su agujero. Al lado quedan montoncitos de tierra.
 
-## La nave nodriza (v593)
+## La nave nodriza (v597)
 
 La madre mide 180x92 puntos de arte (11 casillas) y cada platillo 48x32. Metal azulado `#8d97b4`, panza `#4b5476`, cúpula `#5fc4c4`, y una franja con el color de cada piloto. La luz es un cono claro verdoso con anillos que suben, o bajan cuando deja a alguien.
