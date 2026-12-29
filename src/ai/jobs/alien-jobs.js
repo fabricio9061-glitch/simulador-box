@@ -7,11 +7,11 @@ import { TICKS_PER_DAY } from '../../core/time.js';
 import { burst } from '../../core/fx.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { isAlien } from '../../data/races.js?v=607';
+import { isAlien } from '../../data/races.js?v=608';
 import { nearestWater } from '../../world/lakes.js';
 import { feel } from '../../world/feelings.js';
 import { nameOf } from '../../world/family.js';
-import { alienTown, antennaOf, babyNeeds, canFlash, cradlesOf, domesOf, flash, freshNote, meltPart, podsOf, ripeIn, siteOf, storeOf, takeNote, tell, TRIP, WATER_MAX, YIELD } from '../../world/alien-folk.js?v=607';
+import { alienTown, antennaOf, babyNeeds, canFlash, cradlesOf, domesOf, flash, freshNote, meltPart, podsOf, ripeIn, siteOf, storeOf, takeNote, tell, TRIP, WATER_MAX, YIELD } from '../../world/alien-folk.js?v=608';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const to = (ctx, e, o, n = 4000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });

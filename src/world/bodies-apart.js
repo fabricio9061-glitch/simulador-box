@@ -7,6 +7,7 @@
 // · Es un empujón más corto que un paso: nadie queda trabado. Los dormidos no se mueven: los acomoda el dibujo (render/spread.js).
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
+import { Cells } from '../core/cells.js';
 import { refersTo } from './being.js';
 import { openWay } from './height.js';
 import { FEET, freeAt, walker } from './solid.js';
@@ -23,10 +24,11 @@ const names = (job, o) => { if (job) for (const k in job) if (job[k] === o) retu
 
 const toBody = (job, o) => { if (job) for (const k in job) { const v = job[k]; if (v === o || (v && typeof v === 'object' && (v.e === o || v.body === o || v.id === o))) return true; } return false; };
 
+const CELLS = new Cells();
 export function keepApart(w, grid, tick) {
   if (!grid.tree) return;                                                 // (los barcos usan otra grilla)
-  const cells = new Map(), all = [];
-  const put = b => { const k = Math.floor(b.y) * grid.w + Math.floor(b.x); let c = cells.get(k); if (!c) cells.set(k, c = []); c.push(b); };
+  const cells = CELLS, all = []; cells.clear(grid.w * grid.h);
+  const put = b => cells.add(Math.floor(b.y) * grid.w + Math.floor(b.x), b);
   for (const e of w.query('Mover', 'Position', 'Species')) {
     if (w.has(e, 'Carcass') || !w.has(e, 'Health')) continue;
     const br = w.get(e, 'Brain'), job = br?.job;

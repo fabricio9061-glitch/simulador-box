@@ -1,13 +1,13 @@
 // Los corales (world/corals.js), vistos desde arriba y un poco de frente, bajo el agua. Cada colonia se pinta una vez en su lienzo y se
 // vuelve a pintar solo cuando cambia: creció, abrió los pólipos, la taparon las algas, se quedó blanca. Un punto es 1/32 de casilla.
 // Cada punto guarda su tono (0 a 5, luz arriba a la izquierda) y recién al final toma el color: el de sus algas, cada vez más blanco si las pierde.
-import { TILE } from './terrain-render.js?v=607';
-import { owns } from './pointed.js?v=607';
-import { rimOf } from './pick-rim.js?v=607';
+import { TILE } from './terrain-render.js?v=608';
+import { owns } from './pointed.js?v=608';
+import { rimOf } from './pick-rim.js?v=608';
 import { vnoise } from './noise.js';
 import { hash } from '../core/rng.js';
-import { CORAL, MESA, RAMAS, CEREBRO, fixed, coralR } from '../world/corals.js?v=607';
-import { depthAt } from './water.js?v=607';
+import { CORAL, MESA, RAMAS, CEREBRO, fixed, coralR } from '../world/corals.js?v=608';
+import { depthAt } from './water.js?v=608';
 
 // Seis tonos por color, de la sombra a la luz; tres colores por forma.
 const TONES = [
