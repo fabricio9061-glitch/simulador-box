@@ -14,13 +14,13 @@ import { opinion } from '../world/social.js';
 import { nameOf } from '../world/family.js';
 import { burst, floatText } from '../core/fx.js';
 import { mindOf, aName, perceives } from './mind.js';
-import { blowNow, engage, jolt } from '../world/melee.js?v=616';
+import { blowNow, engage, jolt } from '../world/melee.js?v=617';
 import { hurtF, BODY } from './fight.js';
 import { fearFor, handled, idOf, at, aliveX, keyOf, byKey } from './temper.js';
 import { driftE } from './inner.js';
 import { count } from './ethology.js';
 import { madOf } from '../world/mad.js';
-import { staying } from '../world/safe-place.js?v=616';
+import { staying } from '../world/safe-place.js?v=617';
 
 const HELP = 11, FIRM = 0.35;                                                         // hasta dónde llega a ayudar
 const spot = (w, e) => w.get(e, 'Position'), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -107,7 +107,7 @@ export const STAND_JOBS = {
     end(ctx, e) { const b = ctx.w.get(e, 'Brain'); ctx.w.get(e, 'Mover').run = false; b.stand = null; b.swing = null; },
   },
 };
-function hit(w, grid, rng, tick, e, X, job) {
+export function hit(w, grid, rng, tick, e, X, job) {
   // A uno chico (pato, gallina) lo espanta, no lo mata de un golpe.
   const id = idOf(w, X), max = typeof X === 'number' ? w.get(X, 'Health').max : BODY[id] ?? 10, q = at(w, X), sol = w.get(e, 'Soldier');
   const blow = (sol ? attackOf(sol) : 4 + 9 * Math.min(1.4, job.a)) * (0.7 + 0.6 * rng()) * (w.get(e, 'Genes')?.size ?? 1), dmg = max < 15 ? Math.min(blow, max * 0.3) : blow, dead = hurtF(w, X, dmg, sol ? 'soldados' : 'los aldeanos');

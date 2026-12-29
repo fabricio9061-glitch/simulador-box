@@ -1,22 +1,22 @@
 // Las medallas de los logros: un aro de bronce, plata u oro con una escena adentro, hecha con los dibujos del juego (el mismo animal, la misma
 // casa). Si una especie o un edificio se redibuja, su medalla cambia sola. Sin ganar, la misma medalla en gris; las secretas, con un candado.
 import { readPixels } from '../render/read-pixels.js';
-import { beastFrame } from '../render/beasts.js?v=616';
-import { humanFrame } from '../render/rig-human.js?v=616';
-import { portrait } from '../render/portrait.js?v=616';
-import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=616';
-import { boatArt } from '../render/yard.js?v=616';
+import { beastFrame } from '../render/beasts.js?v=617';
+import { humanFrame } from '../render/rig-human.js?v=617';
+import { portrait } from '../render/portrait.js?v=617';
+import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=617';
+import { boatArt } from '../render/yard.js?v=617';
 import { SPECIES } from '../data/species.js';
-import { potsFrame } from '../render/pots.js?v=616';
+import { potsFrame } from '../render/pots.js?v=617';
 import { hash } from '../core/rng.js';
-import { shipPic } from '../render/mothership.js?v=616';
-import { iconCanvas } from './icons.js?v=616';
-import { tombFrame } from '../render/tombs.js?v=616';
-import { mineCanvas } from '../render/mine.js?v=616';
-import { ruinFrame } from '../render/ruins.js?v=616';
-import { lifeCanvas } from './icons-life.js?v=616';
-import { landCanvas } from './icons-land.js?v=616';
-import { townCanvas } from './icons-town.js?v=616';
+import { shipPic } from '../render/mothership.js?v=617';
+import { iconCanvas } from './icons.js?v=617';
+import { tombFrame } from '../render/tombs.js?v=617';
+import { mineCanvas } from '../render/mine.js?v=617';
+import { ruinFrame } from '../render/ruins.js?v=617';
+import { lifeCanvas } from './icons-life.js?v=617';
+import { landCanvas } from './icons-land.js?v=617';
+import { townCanvas } from './icons-town.js?v=617';
 
 export const SIZE = 48;
 const hx = s => s.split(' ').map(c => '#' + c), { hypot, max, min, round } = Math;
@@ -54,6 +54,7 @@ const ART = {
   cerdoli: () => [[beast('cerdoli'), 27, 34], [beast('cerdoli', 'F', true), 21, 41]], ballenita: () => [[portrait('whale'), 23, 37, 0, 1]], duelo: () => [[portrait('jaguar'), 21, 31], [portrait('caiman'), 26, 41, 1, 1]],
   anio: () => [[half(treeFrame('oak', 'green0', 1)), 24, 39]], cinco: () => [[half(treeFrame('oak', 'orange', 0)), 15, 36], [half(treeFrame('oak', 'green0', 2)), 33, 36], [half(treeFrame('pine', 'pine', 0)), 24, 41]],
   todas: () => [[portrait('owl'), 13, 31], [portrait('duck'), 35, 33, 1], [beast('fox'), 22, 41]],
+  dwarf: () => [[humanFrame({ color: '#a8483a', hair: '#b8562a', skin: '#d99a78', race: 'dwarf' }, 'M', { seed: 0.05 }), 24, 40]],
   alien: () => [[humanFrame({ color: '#5a6ab0', skin: '#8fcf9c', race: 'alien', lamp: '#7ff0e0' }, 'M', {}), 24, 40]],
   persona: () => [[who(RED), 24, 40]], fogata: () => [[townCanvas('camp'), 24, 40]], techo: () => [[townCanvas('hut'), 24, 40]],
   hijo: () => [[who(GREEN, 'F'), 18, 39], [who(OCHRE, 'M', { young: true }), 31, 41]], nieto: () => [[who(BLUE, 'M', { old: true, hair: '#b0a8a0' }), 13, 38], [who(RED, 'F'), 24, 38], [who(OCHRE, 'M', { young: true }), 35, 40]],
