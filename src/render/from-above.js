@@ -2,13 +2,13 @@
 // cola que ondula, y el cuerpo entero gira hacia donde nada. Cómo nada cada uno: spine().
 // Fuera del agua (saltando, varados, muertos, en los íconos) los mismos animales se ven de costado: fish.js y rig-water.js.
 import { illLook } from '../world/mad.js';
-import { holdPose, posed } from './pose.js?v=643';
-import { put, bake, origin, clamp } from './rig-kit.js?v=643';
-import { tones } from './pixel-light.js?v=643';
-import { tuft } from './flesh.js?v=643';
-import { SEA_COL } from './sea-turtle.js?v=643';
-import { blight, pestOf } from './blight.js?v=643';
-import { swimPose, act } from './swim-gestures.js?v=643';
+import { holdPose, posed } from './pose.js?v=644';
+import { put, bake, origin, clamp } from './rig-kit.js?v=644';
+import { tones } from './pixel-light.js?v=644';
+import { tuft } from './flesh.js?v=644';
+import { SEA_COL } from './sea-turtle.js?v=644';
+import { blight, pestOf } from './blight.js?v=644';
+import { swimPose, act } from './swim-gestures.js?v=644';
 
 const ST = new WeakMap(), GL = new WeakMap(), TAU = Math.PI * 2;
 const turnTo = d => d - Math.round(d / TAU) * TAU;
@@ -251,22 +251,23 @@ export function sealAbove(c, x, y, ms, { U, pick, fps = 30 }) {
 // casi negra. o.under: va por abajo, estirada y con las patas pegadas; si no, asoma la cabeza y el lomo, y rema con las patas.
 const shadeHex = (h, k) => { const n = parseInt(h.slice(1), 16); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.min(255, Math.round(v * k)).toString(16).padStart(2, '0')).join(''); };
 const NUT_L = 33, NUT_D = 67, NUT_W = u => (u < 0.07 ? 1.5 + 1.5 * Math.sin(u / 0.07 * Math.PI / 2) : u < 0.17 ? 3 : u < 0.24 ? 2.5 + (u - 0.17) * 8 : u < 0.56 ? 3.1 + 0.7 * Math.sin((u - 0.24) / 0.32 * Math.PI) : Math.max(0.6, 3.1 * (1 - (u - 0.56) / 0.44) ** 0.75));
-export function otterAbove(c, x, y, ms, { U, pick, fps = 30, color = '#6b4a34', under = false, fast = false, fish = null, ill = c.vt?.ill }) {
+export function otterAbove(c, x, y, ms, { U, pick, fps = 30, color = '#6b4a34', under = false, fast = false, fish = null, ill = c.vt?.ill, face = null, fat = 1 }) {   // face: el color de la cabeza, si no es el del cuerpo; fat: qué tan ancha es
+  const wide = u => NUT_W(u) * fat;
   const was = ST.get(c); if (was && holdPose(was, ms / 1000, fps, `${pick}|${color}|${under}|${!!fish}`)) return was.held;
   const s = spine(c, x, y, ms, U, NUT_L, 12, fast, { turn: fast ? 7 : 3, wave: under ? 1 : 0.5, trail: 2, base: 0.18 }), P = s.P, mid = NUT_D / 2, now = ms / 1000;
   s.beat = (s.beat ?? 0) + (under ? 5 : 8) * Math.min(3, 0.5 + s.v) * Math.min(0.1, now - (s.bt2 ?? now)); s.bt2 = s.t = now; s.soft = 'deep'; s.pick = pick; s.fps = fps;
   const f = under ? 0 : Math.round(Math.sin(s.beat) * 3) / 3, k = under ? 0.34 : 0.1;
   const img = bake(s, P.map(p => `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`).join() + f + color + under + (fish?.fin ?? ''), NUT_D, NUT_D, () => {
     origin(mid, mid);
-    const back = wet(shadeHex(color, 0.74), k, 0.95), side = wet(shadeHex(color, 0.98), k + 0.08, 0.85), T = wet(shadeHex(color, 0.6), 0.32, 0.8), low = wet(shadeHex(color, 0.7), 0.36, 0.85), head = wet(shadeHex(color, 0.86), under ? 0.28 : 0.04, 0.97), ink = wet('#101010', 0.1)[3];
+    const back = wet(shadeHex(color, 0.74), k, 0.95), side = wet(shadeHex(color, 0.98), k + 0.08, 0.85), T = wet(shadeHex(color, 0.6), 0.32, 0.8), low = wet(shadeHex(color, 0.7), 0.36, 0.85), head = wet(face ?? shadeHex(color, 0.86), under ? 0.28 : 0.04, 0.97), ink = wet('#101010', 0.1)[3];
     for (const sd of [-1, 1]) { fin(P, 0.22, 0.28, 2.4, sd, under ? 1 : 2.4 + f * sd, under ? 3 : 1.4 - f * sd * 2, T); fin(P, 0.52, 0.59, 2.2, sd, under ? 2 : 2.4 - f * sd, under ? 4 : 3 + f * sd * 2, T); }
-    hull(P, NUT_L, NUT_W, (u, v) => (u < 0.18 ? head : u > 0.6 ? low : Math.abs(v) > 0.7 ? side : back));
+    hull(P, NUT_L, wide, (u, v) => (u < 0.18 ? head : u > 0.6 ? low : Math.abs(v) > 0.7 ? side : back));
     for (const sd of [-1, 1]) { const r = at(P, 0.15), e = at(P, 0.075); put(r[0] - r[3] * sd * 3, r[1] + r[2] * sd * 3, T[2]); put(e[0] - e[3] * sd * 1.7, e[1] + e[2] * sd * 1.7, ink); }
     const n = at(P, 0); put(n[0], n[1], ink);
     if (fish) { const F = wet(fish.side, 0.05, 1), B = wet(fish.back, 0.05, 1), t = wet(fish.fin, 0.05, 1); for (let d = -4.5; d <= 4.5; d += 0.5) { const w = Math.max(0.3, 1.5 * Math.cos(d / 5 * Math.PI / 2)); for (let q = -w; q <= w; q += 0.5) put(n[0] + n[2] * (1.4 + q) - n[3] * d, n[1] + n[3] * (1.4 + q) + n[2] * d, (q > 0 ? F : B)[3]); } for (const q of [-1.3, 0, 1.3]) put(n[0] + n[2] * (1.4 + q) - n[3] * 5.6, n[1] + n[3] * (1.4 + q) + n[2] * 5.6, t[3]); }   // el pez, atravesado en la boca
     origin(0, 0);
   });
-  return posed(ST.get(c), { img: ailing(c, s, P, NUT_W, mid, img, ill), ax: mid, ay: mid, s, head: at(P, 0.05) });
+  return posed(ST.get(c), { img: ailing(c, s, P, wide, mid, img, ill), ax: mid, ay: mid, s, head: at(P, 0.05) });
 }
 // El pingüino: vuela bajo el agua, batiendo las dos aletas a la vez. El cuerpo es duro; la cola corta y las patas hacen de timón.
 const PENG = { back: '#2f3742', side: '#566270', fin: '#353e4a', beak: '#f07a2c', white: '#f4f3ee', foot: '#f08a34' }, GL2 = 19, GD = 39;

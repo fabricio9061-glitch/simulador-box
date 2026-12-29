@@ -11,7 +11,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { aName, mindOf } from '../ai/mind.js';
 import { mindOfC, die, dozing } from './critter-mind.js';
 import { hurtF } from '../ai/fight.js';
-import { fighter, pickMove, bout } from '../ai/fight-moves.js?v=643';
+import { fighter, pickMove, bout } from '../ai/fight-moves.js?v=644';
 import { standsUp, strike } from '../ai/temper.js';
 import { halfOf } from './bodies-apart.js';
 import { FEET } from './solid.js';
@@ -219,6 +219,7 @@ function roam(grid, rng, c, K, M, tick, far) {
 }
 // Un paso hacia ahí, por donde su cuerpo puede. false: no hay por dónde.
 export function move(grid, c, K, x, y, k, M) {
+  if (c.k === 'seaotter') c.prone = true;                                 // apurada, panza abajo
   const here = K.air ? 'air' : K.wet && (!K.dry || wet(grid, c.x, c.y)) ? 'wet' : 'dry', [s, v0] = K[here], v = v0 * k * (c.sk ?? 1), dx = x - c.x, dy = y - c.y, d = Math.hypot(dx, dy);
   if (d < 0.02) return true;
   const q = Math.min(1, v / d), ok = (a, b) => { const i = tile(grid, a, b); if (i < 0) return false; if (K.air) return true; return wetAt(grid, i) ? !!K.wet : !!K.dry && grid.terrainPassable(Math.floor(a), Math.floor(b)); };
