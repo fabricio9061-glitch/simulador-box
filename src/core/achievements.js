@@ -22,11 +22,13 @@ export const LIST = [
   { id: 'mojado', group: 'rescue', tier: 1, name: 'Balde de agua', text: 'Con el poder Agua, apagá a alguien que se está quemando', test: f => f.did.mojado > 0 },
   { id: 'bombero', group: 'rescue', tier: 2, name: 'Bombero del cielo', text: 'Con el poder Agua, apagá 30 casillas en llamas', goal: 30, test: f => f.did.apaga ?? 0 },
   { id: 'lejos', group: 'rescue', tier: 1, name: 'Acá no, bicho', text: 'Sacá a un animal peligroso de las tierras de un pueblo y dejalo bien lejos', test: f => f.did.lejos > 0 },
+  { id: 'garras', group: 'rescue', tier: 3, name: 'De las garras', text: 'Sacale de las garras a un dragón lo que se está llevando por el aire', test: f => f.did.sueltapresa > 0 },
   { id: 'separa', group: 'rescue', tier: 2, name: 'Basta, che', text: 'Separá con la mano a dos personas que se están peleando', test: f => f.did.pelea > 0 },
 
   { id: 'mano', group: 'god', tier: 1, name: 'Por el aire', text: 'Levantá a una criatura con la mano', test: f => f.did.mano > 0 },
   { id: 'coleccion', group: 'god', tier: 3, name: 'Los conozco a todos', text: 'Levantá con la mano 40 especies distintas', goal: 40, test: f => Object.keys(f.did).filter(k => k.startsWith('alza_')).length },
   { id: 'valiente', group: 'god', tier: 2, name: 'Sin miedo', text: 'Levantá un león, un oso, un cocodrilo, un tiburón y una orca', goal: 5, test: f => ['lion', 'bear', 'caiman', 'shark', 'orca'].filter(k => f.did['alza_' + k] > 0).length },
+  { id: 'dragon', group: 'god', tier: 3, name: 'Domador de leyendas', text: 'Levantá un dragón con la mano', test: f => f.did.alza_dragon > 0 },
   { id: 'pesada', group: 'god', tier: 2, name: 'La más pesada', text: 'Levantá una ballena', test: f => f.did.alza_whale > 0 },
   { id: 'hormiga', group: 'god', tier: 1, name: 'Con dos dedos', text: 'Levantá una hormiga', test: f => f.did.alza_ant > 0 },
   { id: 'domicilio', group: 'god', tier: 2, name: 'Comida a domicilio', text: 'Dejale una presa al lado a un cazador y que se la coma', test: f => f.did.domicilio > 0 },

@@ -1,22 +1,22 @@
 // Las medallas de los logros: un aro de bronce, plata u oro con una escena adentro, hecha con los dibujos del juego (el mismo animal, la misma
 // casa). Si una especie o un edificio se redibuja, su medalla cambia sola. Sin ganar, la misma medalla en gris; las secretas, con un candado.
 import { readPixels } from '../render/read-pixels.js';
-import { beastFrame } from '../render/beasts.js?v=597';
-import { humanFrame } from '../render/rig-human.js?v=597';
-import { portrait } from '../render/portrait.js?v=597';
-import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=597';
-import { boatArt } from '../render/yard.js?v=597';
+import { beastFrame } from '../render/beasts.js?v=598';
+import { humanFrame } from '../render/rig-human.js?v=598';
+import { portrait } from '../render/portrait.js?v=598';
+import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=598';
+import { boatArt } from '../render/yard.js?v=598';
 import { SPECIES } from '../data/species.js';
-import { potsFrame } from '../render/pots.js?v=597';
+import { potsFrame } from '../render/pots.js?v=598';
 import { hash } from '../core/rng.js';
-import { shipPic } from '../render/mothership.js?v=597';
-import { iconCanvas } from './icons.js?v=597';
-import { tombFrame } from '../render/tombs.js?v=597';
-import { mineCanvas } from '../render/mine.js?v=597';
-import { ruinFrame } from '../render/ruins.js?v=597';
-import { lifeCanvas } from './icons-life.js?v=597';
-import { landCanvas } from './icons-land.js?v=597';
-import { townCanvas } from './icons-town.js?v=597';
+import { shipPic } from '../render/mothership.js?v=598';
+import { iconCanvas } from './icons.js?v=598';
+import { tombFrame } from '../render/tombs.js?v=598';
+import { mineCanvas } from '../render/mine.js?v=598';
+import { ruinFrame } from '../render/ruins.js?v=598';
+import { lifeCanvas } from './icons-life.js?v=598';
+import { landCanvas } from './icons-land.js?v=598';
+import { townCanvas } from './icons-town.js?v=598';
 
 export const SIZE = 48;
 const hx = s => s.split(' ').map(c => '#' + c), { hypot, max, min, round } = Math;
@@ -107,7 +107,7 @@ const ART = {
   pez: () => [[hand(), 27, 25], [portrait('trucha'), 24, 38]], perdido: () => [[beast('elephant', 'F'), 27, 36], [half(beast('elephant', 'F', true)), 12, 42]], zafo: () => [[half(beast('lion')), 14, 40], [hand(), 34, 25], [half(beast('deer', 'F')), 33, 32]],
   salvavidas: () => [[wading(who(BLUE)), 17, 40], [ring(), 33, 41]], sed: () => [[beast('deer', 'F'), 21, 36], [pond(), 31, 44]], hielito: () => [[iconCanvas('snow'), 13, 21], [hand(), 27, 24], [portrait('chameleon'), 24, 38]],
   varados: () => [[portrait('orca'), 23, 35, 0, 1], [pond(), 34, 45], [pond(), 14, 46]], llamas: () => [[flame(), 15, 30], [flame(), 24, 28], [flame(), 32, 31], [beast('sheep', 'F'), 24, 39], [pond(), 24, 45]], mojado: () => [[who(RED), 24, 42], [drops(), 24, 24]],
-  bombero: () => [[half(treeFrame('oak', 'green1', 1)), 24, 41], [flame(), 14, 41], [flame(), 35, 42], [drops(), 24, 20]], lejos: () => [[half(townCanvas('hut2')), 12, 32], [half(townCanvas('hut')), 24, 32], [half(beast('bear')), 29, 42], [cross(), 37, 24]], separa: () => [[who(RED), 11, 41], [who(BLUE), 37, 41], [hand(), 24, 34]],
+  bombero: () => [[half(treeFrame('oak', 'green1', 1)), 24, 41], [flame(), 14, 41], [flame(), 35, 42], [drops(), 24, 20]], garras: () => [[half(portrait('dragon')), 24, 28], [beast('sheep'), 24, 42]], dragon: () => [[portrait('dragon'), 24, 41, 0, 1]], lejos: () => [[half(townCanvas('hut2')), 12, 32], [half(townCanvas('hut')), 24, 32], [half(beast('bear')), 29, 42], [cross(), 37, 24]], separa: () => [[who(RED), 11, 41], [who(BLUE), 37, 41], [hand(), 24, 34]],
   // tu mano
   coleccion: () => [[hand(), 24, 22], [half(beast('elephant')), 14, 33], [portrait('penguin'), 33, 33], [half(beast('fox')), 15, 42], [portrait('frog'), 31, 42]], valiente: () => [[beast('lion'), 24, 40, 0, 1], [hand(), 24, 21]], pesada: () => [[portrait('whale'), 23, 38, 0, 1], [hand(), 24, 22]],
   hormiga: () => [[hand(), 24, 27], [portrait('ant'), 24, 38]], domicilio: () => [[beast('lion', 'F'), 19, 35], [hand(), 34, 30], [beast('rabbit', 'F', false, '#e8dcc4'), 33, 42, 1]], gallinero: () => [[beast('fox'), 16, 37], [beast('chicken', 'F', false, '#f4f0e4'), 34, 42, 1]],

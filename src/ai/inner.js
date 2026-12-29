@@ -26,7 +26,7 @@ import { clamp } from '../core/math.js';
 import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dareOf, dareSay } from './dare.js';
-import { critterShipThought } from '../world/mothership-mind.js?v=597';
+import { critterShipThought } from '../world/mothership-mind.js?v=598';
 import { strength, dangerAt, bestMemory, alarmFresh, mindOf, aName, alertAnimals } from './mind.js';
 // (un búho que vio u oyó por su cuenta: al.saw, ver sensedRaptor en ai/mind.js)
 const SAW_FLEE = { loom: k => `¡Una sombra se me viene encima: ${aName(k)}! ¡A la cueva!`, land: k => `Vi ${aName(k)} posarse cerca. Me voy a la cueva.`, pass: k => `Vi ${aName(k)} pasar volando bajo. Me voy a la cueva.`, hoot: k => `Oí ulular ${aName(k)}. Me voy a la cueva.` };
@@ -42,15 +42,15 @@ import { denThought } from '../world/fox-den.js';
 import { bearDenThought } from '../world/bear-den.js';
 import { gridNow } from '../world/warren.js';
 import { inHeat, wellFed, broody, crowded } from '../systems/reproduction.js';
-import { phaseOf } from '../core/calendar.js?v=597';
+import { phaseOf } from '../core/calendar.js?v=598';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking, firstBreeder, youngCrowded, underVixen } from './territory.js';
 import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
 import { spoilsThought } from './spoils.js';
 import { standThought } from './stand.js';
-import { repelThought } from '../world/invaders.js?v=597';
-import { lookoutThought } from '../world/lookout.js?v=597';
-import { watchThought } from '../world/watch.js?v=597';
+import { repelThought } from '../world/invaders.js?v=598';
+import { lookoutThought } from '../world/lookout.js?v=598';
+import { watchThought } from '../world/watch.js?v=598';
 import { temperThought, soloWish, LONER } from './temper.js';
 import { vitalThought } from './vitality.js';
 import { dayPlan, humanThought } from './human-mind.js';
@@ -59,21 +59,21 @@ import { birthThought } from './jobs/birth-jobs.js';
 import { laborThought } from '../world/critter-birth.js';
 import { elephantThought } from './elephants.js';
 import { meerkatThought } from './meerkats.js';
-import { lodgerThought } from './lodgers.js?v=597';
+import { lodgerThought } from './lodgers.js?v=598';
 import { ratelThought } from './ratel.js';
 import { aardvarkThought } from './aardvarks.js';
-import { petThought } from './pets.js?v=597';
-import { iceExitThought } from '../world/ice-exit.js?v=597';
-import { fareThought } from './small-fare.js?v=597';
-import { otterThought } from './otters.js?v=597';
-import { mooseThought } from './moose.js?v=597';
-import { lionThought } from './lions.js?v=597';
-import { gorillaThought } from './gorillas.js?v=597';
-import { snakeThought } from './snakes.js?v=597';
+import { petThought } from './pets.js?v=598';
+import { iceExitThought } from '../world/ice-exit.js?v=598';
+import { fareThought } from './small-fare.js?v=598';
+import { otterThought } from './otters.js?v=598';
+import { mooseThought } from './moose.js?v=598';
+import { lionThought } from './lions.js?v=598';
+import { gorillaThought } from './gorillas.js?v=598';
+import { snakeThought } from './snakes.js?v=598';
 import { critterEthThought } from './critter-ethology.js';
 import { moveThought } from './moving.js';
 import { rateAt } from '../world/habitat.js';
-import { awayThought } from '../world/body-heat.js?v=597';
+import { awayThought } from '../world/body-heat.js?v=598';
 import { kindred } from '../data/cerdoli.js';
 
 // Lo que piensa de su manada y del clima: la caza en equipo, la hembra que lo rechazó, el barro con calor, dormir apiñado.
@@ -108,7 +108,7 @@ const agoText = t => days(t) <= 0 ? 'hoy' : days(t) === 1 ? 'ayer' : `hace ${day
 const name = k => aName(k).replace(/^una? /, '');
 
 // ---------------- alarmas según quién viene ----------------
-const AIR = new Set(['eagle', 'owl', 'heron', 'vulture', 'hawk']);
+const AIR = new Set(['dragon', 'eagle', 'owl', 'heron', 'vulture', 'hawk']);
 const WATER = new Set(['caiman', 'shark', 'orca', 'trucha', 'mero']);
 // 'air': ave de presa (hay que esconderse bajo algo); 'water': algo en el agua (hay que salir y alejarse de la orilla);
 // 'ground': cazador de a pie (correr, trepar, meterse en la cueva).
@@ -417,7 +417,7 @@ function doingText(w, o, i) {
 }
 const g = (fem, m, f) => fem ? f : m;
 // Está donde no se pisa: lo soltaron ahí, o el agua o la lava lo agarraron (world/anywhere.js, world/flood.js).
-const inAir = A => (A.by === 'mano' ? '¿Qué me agarró? ¡No toco el suelo!' : A.by ? '¡Todo da vueltas! ¡El viento me lleva!' : '¡Me caigo!');
+const inAir = A => (A.by === 'mano' ? '¿Qué me agarró? ¡No toco el suelo!' : A.by === 'dragon' ? '¡Me lleva un dragón! ¡Que alguien me ayude!' : A.by ? '¡Todo da vueltas! ¡El viento me lleva!' : '¡Me caigo!');
 const oddPlace = m => m?.aloft ? inAir(m.aloft) : m?.swim > 1 ? (m.shore ? '¡Agua por todos lados! Nado hasta la orilla.' : 'No veo la orilla... no sé cuánto aguanto nadando.')
   : m?.out ? (m.run ? '¡Quema, quema! Tengo que salir de la lava.' : 'Acá no puedo quedarme: busco por dónde salir.') : '';
 // Animal grande. ctx: { w, tick }.
@@ -607,7 +607,7 @@ const SEEK = {
   Eat: { default: 'busco comida', seal: 'busco peces', seaotter: 'busco erizos y almejas', octopus: 'busco cangrejos y almejas', urchin: 'busco algas', coral: 'espero que pase plancton', clam: 'cuelo plancton', penguin: 'busco peces y krill', polar: 'busco un animal muerto', parrot: 'busco fruta y semillas', toucan: 'busco fruta', monkey: 'busco fruta y brotes', sloth: 'busco hojas tiernas', tortoise: 'busco bayas', whale: 'busco krill', krill: 'busco plancton', bee: 'busco flores', butterfly: 'busco flores', anteater: 'busco hormigas', caterpillar: 'busco hojas tiernas', hopper: 'busco pasto tierno', cricket: 'busco pasto tierno', beetle: 'busco larvas de mosca', bat: 'busco bichos en el aire', swallow: 'busco bichos en el aire', scorpion: 'busco algún bicho', chameleon: 'espero que se acerque un bicho', hedgehog: 'busco bichos olfateando', mole: 'busco larvas bajo tierra', crab: 'busco qué comer en la playa' },
   Graze: { default: 'busco en el fondo', tortoise: 'busco pasto tierno', turtle: 'busco algas' },
   Forage: { default: 'busco en la orilla', penguin: 'junto piedritas para el nido', monkey: 'bajo por bayas o fruta caída', toucan: 'bajo por bichos y bayas', crab: 'escarbo la arena mojada', frog: 'busco bichos en la orilla' },
-  Hunt: { default: 'busco qué cazar', orca: 'busco focas y peces', scorpion: 'busco dónde esperar a que pase un bicho', chameleon: 'busco una mata con más bichos', hedgehog: 'camino olfateando bichos', mole: 'busco isocas bajo tierra', polar: 'busco focas', vulture: 'busco un animal muerto', toucan: 'vi un nido sin nadie que lo cuide', frog: 'espero que pase un bicho', bat: 'cazo bichos en el aire', swallow: 'cazo bichos en el aire' },
+  Hunt: { default: 'busco qué cazar', dragon: 'salgo a buscar un rebaño', orca: 'busco focas y peces', scorpion: 'busco dónde esperar a que pase un bicho', chameleon: 'busco una mata con más bichos', hedgehog: 'camino olfateando bichos', mole: 'busco isocas bajo tierra', polar: 'busco focas', vulture: 'busco un animal muerto', toucan: 'vi un nido sin nadie que lo cuide', frog: 'espero que pase un bicho', bat: 'cazo bichos en el aire', swallow: 'cazo bichos en el aire' },
 };
 const CW = {
   Sleep: 'Tengo sueño: me voy a dormir', Hide: 'Acá me asustaron una vez: mejor me escondo',

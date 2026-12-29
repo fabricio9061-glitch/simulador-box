@@ -84,6 +84,7 @@ export const FOODWEB = {
   orca: { name: 'Orca', level: 5, eats: ['seal', 'penguin', 'seaotter', 'sardina', 'caballa', 'lisa', 'mero', 'pezloro', 'lenguado', 'shark'] },   // en familia; a la foca de un iceberg la bajan con una ola (world/orcas.js)
   shark: { name: 'Tiburón', level: 4, eats: ['sardina', 'lisa', 'caballa', 'pezloro', 'mero', 'lenguado', 'globo', 'octopus', 'duck', 'turtle', 'seal', 'seaotter', 'penguin', 'whale', 'human', 'deer', 'cow', 'sheep', 'goat', 'pig', 'boar', 'rabbit', 'fox', 'monkey', 'jaguar', 'anteater', 'wolf', 'bear'] },   // todo lo que entra al mar
   eagle: { name: 'Águila', level: 4, eats: ['rabbit', 'mouse', 'chicken', 'snake', 'duck', 'frog', 'crab', 'turtle', 'tortoise', 'monkey', 'sloth', 'parrot', 'toucan', 'penguin', 'seaotter', 'owl', 'caiman', 'carpa', 'trucha', 'piranha', 'pezsol', 'bagre', 'sardina', 'lisa', 'caballa', 'pezloro', 'carroña'] },
+  dragon: { name: 'Dragón', level: 5, eats: ['sheep', 'cow', 'goat', 'pig', 'cerdoli', 'deer', 'boar', 'human', 'carroña'] },   // se lleva el ganado en las garras (world/dragon.js)
   human: { name: 'Persona', level: 5, eats: ['cultivos', 'bayas', 'miel', 'frutos', 'huevos', 'cow', 'sheep', 'goat', 'pig', 'chicken', 'duck', 'deer', 'boar', 'rabbit', 'carpa', 'trucha', 'piranha', 'pezsol', 'bagre', 'sardina', 'lisa', 'caballa', 'pezloro', 'lenguado', 'mero', 'whale', 'seal'] },
   // carroñeros y descomponedores
   beetle: { name: 'Escarabajo', level: 2, eats: ['maggot', 'carroña', 'beetle'], bug: true },   // caza las larvas y los huevos de mosca de los cadáveres; con hambre, a las crías de los suyos
@@ -98,7 +99,7 @@ export const FOODWEB = {
 };
 
 // Cómo aparece cada depredador como causa de muerte (stats.deathsOf): sirve para comprobar que la tabla se cumple.
-export const CAUSE = {
+export const CAUSE = { dragón: 'dragon',
   lobo: 'wolf', oso: 'bear', foca: 'seal', 'nutria marina': 'seaotter', pulpo: 'octopus', pingüino: 'penguin', 'oso polar': 'polar', zorro: 'fox', serpiente: 'snake', jaguar: 'jaguar', cocodrilo: 'caiman', tiburón: 'shark', orca: 'orca',
   sardina: 'sardina', águila: 'eagle', búho: 'owl', buitre: 'vulture', garza: 'heron', golondrina: 'swallow', murciélago: 'bat', rana: 'frog', pato: 'duck',
   gallina: 'chicken', trucha: 'trucha', carpa: 'carpa', caballa: 'caballa', lenguado: 'lenguado', mero: 'mero', 'pez sol': 'pezsol', bagre: 'bagre', 'pez globo': 'globo', tortuga: 'turtle', 'oso hormiguero': 'anteater', cazado: 'human',

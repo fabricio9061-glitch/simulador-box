@@ -7,18 +7,18 @@ import { ETHOLOGY_JOBS } from '../ai/jobs/ethology-jobs.js';
 import { BIRTH_JOBS } from '../ai/jobs/birth-jobs.js';
 import { ELEPHANT_JOBS } from '../ai/elephants.js';
 import { MEERKAT_JOBS } from '../ai/meerkats.js';
-import { LODGER_JOBS } from '../ai/lodgers.js?v=597';
+import { LODGER_JOBS } from '../ai/lodgers.js?v=598';
 import { RATEL_JOBS } from '../ai/ratel.js';
 import { AARDVARK_JOBS } from '../ai/aardvarks.js';
-import { FARE_JOBS } from '../ai/small-fare.js?v=597';
-import { OTTER_JOBS } from '../ai/otters.js?v=597';
-import { PET_JOBS } from '../ai/pets.js?v=597';
-import { PET_PEOPLE_JOBS } from '../ai/jobs/pet-jobs.js?v=597';
-import { MOOSE_JOBS } from '../ai/moose.js?v=597';
-import { ICE_EXIT_JOBS } from '../world/ice-exit.js?v=597';
-import { LION_JOBS } from '../ai/lions.js?v=597';
-import { GORILLA_JOBS } from '../ai/gorillas.js?v=597';
-import { SNAKE_JOBS } from '../ai/snakes.js?v=597';
+import { FARE_JOBS } from '../ai/small-fare.js?v=598';
+import { OTTER_JOBS } from '../ai/otters.js?v=598';
+import { PET_JOBS } from '../ai/pets.js?v=598';
+import { PET_PEOPLE_JOBS } from '../ai/jobs/pet-jobs.js?v=598';
+import { MOOSE_JOBS } from '../ai/moose.js?v=598';
+import { ICE_EXIT_JOBS } from '../world/ice-exit.js?v=598';
+import { LION_JOBS } from '../ai/lions.js?v=598';
+import { GORILLA_JOBS } from '../ai/gorillas.js?v=598';
+import { SNAKE_JOBS } from '../ai/snakes.js?v=598';
 import { MIND_JOBS } from '../ai/jobs/mind-jobs.js';
 import { SETTLE_JOBS } from '../ai/jobs/settle-jobs.js';
 import { FILL_JOBS } from '../ai/jobs/fill-jobs.js';
@@ -26,24 +26,24 @@ import { FAREWELL_JOBS } from '../ai/jobs/farewell-jobs.js';
 import { SUCCOR_JOBS } from '../world/succor.js';
 import { CLAY_JOBS } from '../ai/jobs/clay-jobs.js';
 import { COAL_JOBS } from '../ai/jobs/coal-jobs.js';
-import { ICE_JOBS } from '../ai/jobs/ice-jobs.js?v=597';
-import { WHALE_JOBS } from '../ai/jobs/whale-jobs.js?v=597';
-import { CLAIM_JOBS } from '../ai/jobs/claim-jobs.js?v=597';
-import { BRAWL_JOBS } from '../ai/jobs/brawl-jobs.js?v=597';
-import { TOGETHER_JOBS } from '../ai/jobs/together-jobs.js?v=597';
-import { RUIN_JOBS } from '../ai/jobs/ruin-jobs.js?v=597';
-import { ORDER_JOBS } from '../ai/jobs/order-jobs.js?v=597';
-import { HEED_JOBS } from '../ai/jobs/heed-jobs.js?v=597';
+import { ICE_JOBS } from '../ai/jobs/ice-jobs.js?v=598';
+import { WHALE_JOBS } from '../ai/jobs/whale-jobs.js?v=598';
+import { CLAIM_JOBS } from '../ai/jobs/claim-jobs.js?v=598';
+import { BRAWL_JOBS } from '../ai/jobs/brawl-jobs.js?v=598';
+import { TOGETHER_JOBS } from '../ai/jobs/together-jobs.js?v=598';
+import { RUIN_JOBS } from '../ai/jobs/ruin-jobs.js?v=598';
+import { ORDER_JOBS } from '../ai/jobs/order-jobs.js?v=598';
+import { HEED_JOBS } from '../ai/jobs/heed-jobs.js?v=598';
 import { FRENZY_JOBS } from '../ai/jobs/frenzy-jobs.js';
 import { ZOMBIE_JOBS } from '../ai/jobs/zombie-jobs.js';
-import { BOW_JOBS } from '../ai/jobs/bow-jobs.js?v=597';
+import { BOW_JOBS } from '../ai/jobs/bow-jobs.js?v=598';
 import { TRADE_JOBS } from '../ai/jobs/trade-jobs.js';
-import { ICE_BOAT_JOBS } from '../ai/jobs/ice-boat-jobs.js?v=597';
+import { ICE_BOAT_JOBS } from '../ai/jobs/ice-boat-jobs.js?v=598';
 import { PLAGUE_JOBS } from '../ai/jobs/plague-jobs.js';
 import { LUCK_JOBS } from '../ai/jobs/luck-jobs.js';
 import { RISEN_JOBS } from '../ai/jobs/risen-jobs.js';
 import { WAVE_JOBS } from '../ai/jobs/wave-jobs.js';
-import { SHIP_JOBS } from '../ai/jobs/mothership-jobs.js?v=597';
+import { SHIP_JOBS } from '../ai/jobs/mothership-jobs.js?v=598';
 import { jobStarted, jobEnded } from '../ai/human-mind.js';
 import { setNow } from '../ai/mind.js';
 import { rallyTick, driftTick } from '../ai/inner.js';
@@ -52,9 +52,9 @@ import { fightGrid, snakeGuard } from '../ai/fight.js';
 import { asWalker, asAnyone } from '../world/height.js';
 import { spoilsTick } from '../ai/spoils.js';
 import { STAND_JOBS } from '../ai/stand.js';
-import { REPEL_JOBS } from '../world/invaders.js?v=597';
-import { WATCH_JOBS } from '../world/watch.js?v=597';
-import { LOOKOUT_JOBS } from '../world/lookout.js?v=597';
+import { REPEL_JOBS } from '../world/invaders.js?v=598';
+import { WATCH_JOBS } from '../world/watch.js?v=598';
+import { LOOKOUT_JOBS } from '../world/lookout.js?v=598';
 import { temperTick, TEMPER_JOBS } from '../ai/temper.js';
 import { headingDry, leaveWetBed } from '../ai/dry-bed.js';
 
@@ -103,7 +103,7 @@ aiSystem.parts = function* (ctx) {
         p.x = x; p.y = y; M.path.length = 0;
       }
       M.dropped = 0;
-      if (M.aloft) { brain.asleep = brain.inside = false; brain.inDen = !!M.aloft.in; brain.nextThink = tick; brain.label = M.aloft.by === 'mano' ? '¡Algo lo levantó por el aire!' : M.aloft.by === 'nave' ? M.aloft.in ? 'Adentro de la nave nodriza' : '¡Sube por la luz!' : M.aloft.by ? '¡Se lo lleva el tornado!' : '¡Cae!'; continue; }
+      if (M.aloft) { brain.asleep = brain.inside = false; brain.inDen = !!M.aloft.in; brain.nextThink = tick; brain.label = M.aloft.by === 'mano' ? '¡Algo lo levantó por el aire!' : M.aloft.by === 'nave' ? M.aloft.in ? 'Adentro de la nave nodriza' : '¡Sube por la luz!' : M.aloft.by === 'dragon' ? '¡Se lo lleva un dragón!' : M.aloft.by ? '¡Se lo lleva el tornado!' : '¡Cae!'; continue; }
     }
     if (M?.washed && ctx.grid.wave) continue;                     // lo lleva la gran ola (world/wave-hits.js)
     if (brain.over) {                                             // lo tiró del bote un tiburón: hasta subirse no piensa en otra cosa (world/shark-boat.js)

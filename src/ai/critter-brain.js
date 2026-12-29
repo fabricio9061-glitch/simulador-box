@@ -18,7 +18,7 @@ const need = v => (1 - v) ** 2;                                          // 0 si
 // Lo que puede querer una criatura, con su nombre para la ficha.
 export const WANTS = {
   Eat: 'comer', Drink: 'tomar agua', Rest: 'descansar', Sleep: 'dormir', Hide: 'esconderse', Explore: 'explorar',
-  Social: 'estar con los suyos', Hunt: 'cazar', Graze: 'comer del fondo', Forage: 'buscar comida en la orilla',
+  Social: 'estar con los suyos', Hunt: 'cazar', Avenge: 'vengarse', Graze: 'comer del fondo', Forage: 'buscar comida en la orilla',
   Lay: 'poner huevos', Brood: 'empollar', Play: 'juguetear', Groom: 'acicalarse', Call: 'cantar para las hembras',
   Weave: 'tejer su tela', Steal: 'quedarse con la tela de otra', Move: 'buscar otro lugar', Lay: 'poner sus huevos', Guard: 'cuidar sus huevos',
   Den: 'arreglar su cueva', Bask: 'tomar sol', Clean: 'sacarse las algas de encima', Spar: 'pelear por su lugar', Spawn: 'largar sus huevos',

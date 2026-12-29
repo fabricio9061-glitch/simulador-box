@@ -15,13 +15,13 @@
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { nameOf } from './family.js';
-import { alive, grabbable, holder, massOf, placeOf, rise } from './powers.js?v=597';
-import { back as cameBack, shipMinds, taken } from './mothership-mind.js?v=597';
+import { alive, grabbable, holder, massOf, placeOf, rise } from './powers.js?v=598';
+import { back as cameBack, shipMinds, taken } from './mothership-mind.js?v=598';
 import { burst } from '../core/fx.js';
 
 export const HIGH = 6.5, LOW = 3.2;                                     // a qué altura vuelan la madre y los platillos (casillas)
 const STAY = 1700, STUDY = 230;                                         // cuánto se queda y cuánto estudia a cada uno, en ticks
-const IGNORE = new Set(['pfish', 'tadpole', 'krill', 'coral', 'urchin', 'clam', 'whale', 'orca', 'shark', 'octopus', 'fish', 'ring', 'stranded', 'duck', 'swallow', 'bat', 'eagle', 'vulture', 'heron', 'parrot', 'toucan', 'owl', 'mole']);   // viven en el agua, bajo tierra o volando: el rayo no los puede subir
+const IGNORE = new Set(['dragon', 'pfish', 'tadpole', 'krill', 'coral', 'urchin', 'clam', 'whale', 'orca', 'shark', 'octopus', 'fish', 'ring', 'stranded', 'duck', 'swallow', 'bat', 'eagle', 'vulture', 'heron', 'parrot', 'toucan', 'owl', 'mole']);   // viven en el agua, bajo tierra o volando: el rayo no los puede subir
 const LIKES = { human: 1, cow: 0.95, sheep: 0.8, goat: 0.7, pig: 0.7, dog: 0.6, cat: 0.6, elephant: 0.65, gorilla: 0.7, monkey: 0.6, lion: 0.55, tortoise: 0.55 };
 const WILD = new Set(['lion', 'wolf', 'bear', 'jaguar', 'polar', 'caiman']);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

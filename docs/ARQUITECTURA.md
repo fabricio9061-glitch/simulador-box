@@ -712,7 +712,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `src/world/luck.js` no importa nada, así se usa desde cualquier lado: `luckOf(w, quién)` da 1, -1 o 0, y `good(suerte, p)`, `bad(suerte, p)` y `times(suerte, siBien, siMal)` corren una probabilidad o un número. **Todo azar nuevo que le toque a un ser vivo (enfermarse, acertar, sanar) pasa por ahí.** `escapes()` decide si se salva de milagro; `NEVER` son las causas de las que nadie se salva.
 - La marca es `luck` en el `Brain` o en la criatura. `world/bless.js`: `bless` marca, `luckSystem` corre justo antes de `deathSystem` (compara la vida con la del paso anterior y corrige el golpe), y `omen` es lo que cada uno sospecha de otro. Las tareas `FollowLuck` y `ShunLuck`, en `ai/jobs/luck-jobs.js`.
 
-### La nave nodriza (v597)
+### La nave nodriza (v598)
 - `src/world/mothership.js`: `grid.nave` (no se guarda) y `grid.naveLog` (se guarda: pilotos y a quiénes conocen). `shipTick` corre justo antes de `airTick`. El que sube está `aloft` con `by: 'nave'`; adentro lleva `in: true`, que en los grandes pone `inDen` y en las criaturas `away`, y su lugar en el mapa sigue siendo aquel de donde se lo llevaron: por eso guardar en el medio no pierde a nadie.
 - `src/world/mothership-mind.js`: quién la ve, corre o mira (`know`), y lo que recuerda el que volvió (`brain.ufo`, `c.ufo`). Los grandes escapan con `FleeFire`; las criaturas, con `shipRun`. La tarea del recién devuelto es `ShipDazed` (`Dazed` ya es del que revive).
 - `src/render/mothership.js`: el dibujo y `shipLights`, las luces de noche.
@@ -767,6 +767,8 @@ Si alguien cava, amontona o gasta el suelo, no hagas un sprite: sumalo en `gathe
 ### Leer píxeles de un lienzo
 
 Nunca `getImageData` directo: usá `readPixels` de `render/read-pixels.js`, y `alike` para comparar dos colores. Los navegadores con protección de privacidad devuelven los píxeles apenas cambiados, y un punto vacío llega con transparencia 1: preguntar `if (v)` da que sí en todo el cuadro y el borde sale como un tramado negro (v296). En un navegador común no se nota: para probarlo hay que envolver `CanvasRenderingContext2D.prototype.getImageData` y sumarle ese ruido antes de abrir el juego.
+
+**El dragón** (`world/dragon.js`): criatura `k: 'dragon'`. Estados: `sleep` y `lie` en la guarida, `up`, `soar` (busca), `dive`, `grip` (aprieta a la presa cerca del suelo: es cuando la gente lo alcanza), `haul` (la lleva), `took`, `eat`, `raid` (la venganza), `home`. La presa cuelga con `aloft.by = 'dragon'` (`seize` y `unhand` en `world/powers.js`) y va donde va él mientras `c.hold` sea ella. Golpes y flechas de la gente llegan por `handled` (`ai/temper.js`) a `dragonStruck`. Para volar usa `wingTo`, no `fly3`: con `fly3` no levantaba altura si iba lejos. Su cuerpo está en `render/dragon-body.js` (lienzo de 150 x 150) y la llamarada, en `render/dragon-fire.js`.
 
 ## El sonido
 
