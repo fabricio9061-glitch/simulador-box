@@ -411,6 +411,18 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 
 - **Los insectos** (`world/bug-exit.js`, v512): `bugExit` corre justo antes de `bugChill`. `b.cross` es adonde va, y se guarda. Una especie nueva con alas va en `WING` y `FLYS`. Volando sienten un tercio del frío (`WARMTH`): sin eso se entumecen antes de llegar. **Trampa:** sus propios pasos (`flyStep`, `butterflyStep`…) no corren mientras cruza, así que lo que guarden de su lugar viejo (`home`, `perch`, `mate`) hay que soltarlo al salir.
 
+### Las razas y los aliens (`data/races.js`, `world/alien-folk.js`, `ai/jobs/alien-jobs.js`, `render/alien-camp.js`, v601)
+
+- Uno de otra raza es gente (`Person`, especie `human`) con `Person.race` y `Person.tone` (el color de piel), y su pueblo lleva `v.race`. `iceTown` da falso para un pueblo con raza. No pasan por `societySystem` (elige rey), calles, soldados, corrales ni consejos: cada pueblo con raza corre su propio sistema (`alienTownSystem`), y diplomacia y necesidades del reino lo saltean.
+- Solo salen de `summonVillager(x, y, raza)` (menú Vida). `townFor` busca un pueblo de la misma raza; si no hay, `newTown` hace uno. En la consola: `__sb.summon(x, y, 'alien')`.
+- `alienScores` deja solo los trabajos de `SAME` y suma los suyos: `Meld` (dar forma), `TendDome`, `Observe`, `Ring` (la ronda), `CradleCare` y `Flash`. `GazeAlien` es de la gente. **Trampa:** un trabajo nuevo de la gente que también valga para ellos va en `SAME`, o no lo hacen nunca.
+- Una obra es una construcción `melt` con `of` (qué va a ser) y `parts`; terminada pasa a ser `hut` con `pod: true`, `dome`, `antenna` o `cradle`. La cápsula es el depósito (`stash`) con `capsule: true`. Hay una sola obra por vez.
+- La cúpula crece solo con agua (`water`). Si el lago queda a más de 26 casillas juntan el rocío de la vaina.
+- Lo que miran queda en `Brain.notes` (hasta 12) y lo que cuentan en la ronda va a la crónica del pueblo. `Brain.star` y `sawStar` son lo que recuerda la gente del primer encuentro.
+- En vez de embarazo, `conceive` llama a `cradleConceive`: la cría está en `Structure.baby` y crece solo mientras tenga luz (`glow`).
+- La raza, la piel y la luz de las antenas están en las claves de caché de `rig-human.js`: un color nuevo que no entre ahí se ve en otro.
+- **Trampa en Windows:** `herramientas/modulos.mjs` no reemplazaba nada si `index.html` tenía fin de línea CRLF, y decía «sin cambios». Corregido.
+
 ### La gente de la isla de hielo (`world/ice-folk.js`, `ai/jobs/ice-jobs.js`, v496)
 
 - `iceTown(grid, v)` dice si el pueblo está en la isla; `iceTownSystem` lo marca con `v.ice`, y con eso no hay campos, corrales, calles, fogón ni metas de pueblo. Lo que sabe cada uno está en `Brain.ice` (`iglu`, `foca`, `lampara`) y quién lo inventó en `v.lore`: se le ocurre a uno (`ideas`) y los demás lo aprenden mirando.

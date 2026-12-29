@@ -7,11 +7,11 @@ import { TICKS_PER_DAY } from '../../core/time.js';
 import { burst } from '../../core/fx.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { isAlien } from '../../data/races.js?v=600';
+import { isAlien } from '../../data/races.js?v=601';
 import { nearestWater } from '../../world/lakes.js';
 import { feel } from '../../world/feelings.js';
 import { nameOf } from '../../world/family.js';
-import { alienTown, antennaOf, babyNeeds, canFlash, cradlesOf, domesOf, flash, freshNote, meltPart, podsOf, ripeIn, siteOf, storeOf, takeNote, tell, TRIP, WATER_MAX, YIELD } from '../../world/alien-folk.js?v=600';
+import { alienTown, antennaOf, babyNeeds, canFlash, cradlesOf, domesOf, flash, freshNote, meltPart, podsOf, ripeIn, siteOf, storeOf, takeNote, tell, TRIP, WATER_MAX, YIELD } from '../../world/alien-folk.js?v=601';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const to = (ctx, e, o, n = 4000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });
@@ -23,7 +23,7 @@ const busy = (w, type, not, on) => { let n = 0; for (const o of w.query('Person'
 
 // Lo que siguen haciendo igual que cualquiera. Todo lo demás (talar, cazar, domar, pelear, comerciar) no es de ellos.
 const SAME = new Set(['EatStored', 'Forage', 'PickFruit', 'Haul', 'Rest', 'Sleep', 'DrinkWater', 'Bathe', 'Leisure', 'WarmUp', 'Flee', 'FleeFire', 'Hide', 'Evacuate', 'Rescue', 'Retreat', 'Wander', 'Follow', 'Mate', 'SickBed',
-  'TreatPatient', 'Breakdown', 'Mourn', 'Bury', 'Farewell', 'SeeDead', 'SeekKin', 'MeetRisen', 'GazeRisen', 'Comfort', 'BringFood', 'MakeUp', 'Dazed', 'ShipDazed', 'WatchShip', 'PetPat', 'Extinguish', 'FollowLuck']);
+  'TreatPatient', 'Breakdown', 'Mourn', 'Bury', 'Farewell', 'SeeDead', 'SeekKin', 'MeetRisen', 'GazeRisen', 'Comfort', 'BringFood', 'MakeUp', 'Dazed', 'ShipDazed', 'WatchShip', 'PetPat', 'Extinguish', 'FollowLuck', 'Heed', 'Carried']);
 export function alienScores(ctx, e, S) {
   const { w, grid, tick, village: v } = ctx, b = w.get(e, 'Brain'), job = b.job?.type;
   if (!isAlien(w, e)) {
@@ -42,7 +42,7 @@ export function alienScores(ctx, e, S) {
   if (ant != null && night && can('Ring') && n.hunger > 0.15) S.Ring = 0.85;
   if (kid) { if (can('Observe')) S.Observe = 0.3; return; }
   const cr = cradlesOf(w, v).find(c => babyNeeds(w.get(c, 'Structure')) && !busy(w, 'CradleCare', e, c)); if (job === 'CradleCare') S.CradleCare = 0.9; else if (cr != null && can('CradleCare')) { const B = w.get(cr, 'Structure').baby; S.CradleCare = B.mother === e || B.father === e ? 0.88 : 0.55; }
-  if (siteOf(w, v) != null && can('Meld')) S.Meld = hungry ? 0.3 : w.get(e, 'Home')?.hut == null ? 0.9 : 0.5;
+  if (siteOf(w, v) != null && can('Meld')) S.Meld = hungry ? 0.3 : w.get(e, 'Home')?.hut == null ? 0.9 : job === 'Meld' || busy(w, 'Meld', e) < 2 ? 0.5 : 0.22;   // con techo para todos alcanza con dos: los demás salen a mirar
   if (domes.length && can('TendDome')) {
     const ripe = domes.some(h => ripeIn(w.get(h, 'Structure')) > 0 && !busy(w, 'TendDome', e, h)), dry = domes.some(h => (w.get(h, 'Structure').water ?? 0) < 1.5 && !busy(w, 'TendDome', e, h));
     if (job === 'TendDome') S.TendDome = 0.75; else if (ripe) S.TendDome = food < people * 2 ? 0.8 : food < people * 10 ? 0.5 : 0.2; else if (dry) S.TendDome = 0.7;
@@ -76,7 +76,7 @@ export const ALIEN_JOBS = {
       if (ripe != null && !thirsty) { job.on = ripe; job.phase = 'pick'; job.label = 'Yendo a cosechar hongos de luz'; job.ok = to(ctx, e, ripe); }
       else if (dry != null) {
         job.on = dry; job.phase = 'fetch'; const p = w.get(e, 'Position'), q = nearestWater(grid, Math.floor(p.x), Math.floor(p.y), 60);
-        job.ok = q != null && goTo(ctx, e, q[0], q[1], { maxNodes: 8000 }); job.label = 'Yendo a buscar agua para los hongos'; job.lot = TRIP;
+        job.ok = q != null && gap({ x: q[0], y: q[1] }, w.get(dry, 'Position')) < 26 && goTo(ctx, e, q[0], q[1], { maxNodes: 8000 }); job.label = 'Yendo a buscar agua para los hongos'; job.lot = TRIP;
         if (!job.ok) { const pod = podsOf(w, v)[0]; job.lot = 1.5; job.dew = true; job.label = 'Yendo a juntar el rocío de la vaina'; job.ok = pod != null && to(ctx, e, pod); }   // sin lago cerca: la vaina condensa el agua del aire
       } else job.ok = false;
       if (!job.ok) rest(ctx, e, 'TendDome', 300);
