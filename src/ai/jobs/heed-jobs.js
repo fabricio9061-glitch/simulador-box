@@ -2,7 +2,7 @@
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { SPECIES } from '../../data/species.js';
-import { arrivedAt } from '../../world/whisper.js?v=581';
+import { arrivedAt } from '../../world/whisper.js?v=585';
 
 const LOOK = 90;                                                         // cuánto se queda mirando el lugar
 const voice = (ctx, e) => ctx.w.get(e, 'Brain').whisp;
