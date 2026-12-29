@@ -1,6 +1,7 @@
 import { nearDen, onRock } from './ground.js';
 import { hidesHome as overHome } from './drawn-room.js';
 import { treeOnDen } from './on-den.js';
+import { hidesHole } from './trunk-hole.js';
 import { B, BIOMES } from './biomes.js';
 import { hash } from '../core/rng.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -9,7 +10,7 @@ import { stand } from './frost.js';
 import { clump } from './savanna.js';
 
 // ¿Un árbol acá taparía una construcción, la cerca de un corral o una casa cavada en el suelo?
-export const hidesHome = (grid, i) => overHome(grid, i) || treeOnDen(grid, i);
+export const hidesHome = (grid, i) => overHome(grid, i) || treeOnDen(grid, i) || hidesHole(grid, i);
 
 // Árboles del mapa: cuál crece en cada bioma, cuáles se talaron y cuándo vuelven a crecer.
 // Devuelve [forma, follaje] o null. r, r2 y r3 son números al azar fijos de la casilla; r3 dice cuáles de esos árboles son frutales

@@ -1,10 +1,10 @@
 // Nidos de las aves (y la presa que los padres les llevan), con el grano de sus cuerpos (32 puntos por casilla): el de ramas del águila, el del buitre y el de la garza, palito
 // por palito, y la copa de barro de la golondrina, bolita por bolita. Cada uno son dos dibujos: el de atrás (el hueco y el borde del
 // fondo) va antes que las aves y el de adelante después, así quedan metidas adentro. Sin contorno negro: el borde es su propia sombra.
-import { TILE } from './terrain-render.js?v=637';
+import { TILE } from './terrain-render.js?v=638';
 import { hash } from '../core/rng.js';
 import { vnoise } from './noise.js';
-import { holeOf, covered } from '../world/jungle-birds.js';
+import { holeOf } from '../world/trunk-hole.js';
 
 const TWIG = ['#33241e', '#4a3428', '#644832', '#80603f', '#9c7a50', '#b89866', '#d2b888'], GREY = ['#3a3432', '#524a44', '#6e645a', '#8a7f72', '#a69a8a', '#c0b6a4', '#d8d0c0'];
 const OLD = ['#2e2622', '#443830', '#5c4e42', '#766656', '#92806a', '#ac9a80', '#c4b498'];
@@ -103,7 +103,7 @@ function hollow(sd, eggs) {
   for (let e = 0; e < Math.min(3, eggs); e++) { const X = cx - 1 + Math.round((e - (Math.min(3, eggs) - 1) / 2) * 3); B(X, cy + 1, '#fffdf6'); B(X + 1, cy + 1, '#ece4d6'); B(X, cy + 2, '#e2d8c8'); B(X + 1, cy + 2, '#c8bcaa'); }
   return { back, front, ax: cx, ay: cy };
 }
-const HOLE = new Set(['parrot', 'toucan']);
+export const HOLE = new Set(['parrot', 'toucan']);
 
 const kept = new Map();
 const art = (kind, sd, eggs) => { const key = `${kind}${sd}${eggs}`; if (!kept.has(key)) kept.set(key, kind === 'swallow' ? mud(sd, eggs) : HOLE.has(kind) ? hollow(sd, eggs) : twigs(kind, sd, eggs)); return kept.get(key); };
@@ -117,7 +117,6 @@ function here(grid, middle) {
   for (const c of grid.critters ?? []) {
     if (HOLE.has(c.k) && !c.gone && c.home >= 0 && grid.tree[c.home]) {   // el hueco de la pareja
       const key = 'h' + c.home, n = c.eggs?.n && c.eggs.home === c.home && !c.sit ? c.eggs.n : 0, o = by.get(key); if (o) { o[4] ||= n; continue; }
-      if (!n && !c.nest && !c.sit && covered(grid, c.home)) continue;     // vacío y con otra copa adelante: no se ve
       const [x, y, z] = holeOf(grid, c.home); by.set(key, [c.k, x, y - z, c.home % 5, n, true, c.home]); continue;
     }
     if (c.gone || !KIND[c.k] || c.home == null || c.home < 0 || (c.k === 'heron' && !c.eggs && !(c.young && c.nest)) || (c.k === 'owl' && (c.floater || (c.young && !c.nest)))) continue;
