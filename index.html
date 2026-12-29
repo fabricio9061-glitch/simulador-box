@@ -674,8 +674,6 @@ body.duel #popbar,body.duel #censusFold{display:none}body.duel .pop{padding:5px}
 /* ---- Modo Dios ---- */
 /* Censo: los humanos primero; con 0, invita a crear el primero. Los números saltan cuando cambian. */
 .count.c3{color:var(--acc)}
-.count.bump span{animation:bump 420ms ease-out}
-@keyframes bump{40%{transform:scale(1.35);color:#fff;text-shadow:0 0 10px var(--acc)}}
 .count span{display:inline-block}
 .invite{position:absolute;right:14px;top:66px;max-width:260px;padding:10px 14px 10px 12px;border-radius:12px;font-size:13px;color:var(--ink);background:var(--glass-solid);border:1px solid rgba(245,196,81,.45);box-shadow:0 0 18px rgba(245,196,81,.25);animation:float 3s ease-in-out infinite}
 .invite::before{content:'';position:absolute;top:-7px;right:calc(var(--arrow,170px));width:12px;height:12px;background:var(--glass-solid);border-left:1px solid rgba(245,196,81,.45);border-top:1px solid rgba(245,196,81,.45);transform:rotate(45deg)}
@@ -953,11 +951,11 @@ const MODULOS = {
   'world/': 'algae animal-life anywhere area arena-free arena armed balance bare-rock basket bear-cave bear-den beds beetles being biomes birth bite bless bodies-apart body-heat bombs boughs bow brawl brood brook bug-cold bug-exit build burn-up burrows by-hand cactus-fire caimans camp-fire carried castaways cat-climb caves chameleons claims clan-move clear-dens clearing climate coal-mine cold-blood cold-shore colony-members commons corals crab-hole critter-birth critter-life critter-mind critter-store critter-view critters croc-haul croc-kids danger deeds den-trouble desert diplomacy disease dragonflies drawn-room dreams drinking dry-land duck-food duck-nest dwellers elements encroach family farewell farm feats feelings fire-life fire fish-cross fish-ways fishing flies flood flower-room fly-water fox-den fox-move frenzy frog-eggs frog-pool frost gates give-up goals grid ground-path ground habitat harmless harvest hatching hearth hedgehog height herons history hoe housing human-needs hunting ice-break ice-exit ice-folk ice-isle ice-sea icebergs in-the-way indoors insect-life insects invaders jaguar-duel jaguars jungle-birds jungle kingdoms krill lakes lamps lava-life lifeless lilies luck mad maggots market melee memorial merchant military mine-fall monkeys mutants no-overlap noise nursery octopus on-den on-road open-spot orcas orders ores otter-swim own-name pen-shape pen-yard penguins piranhas plague plankton plant-room polar-bears pond-life pottery powers puddle quake quarry radiation raise-works ranch realm release-more remains revive revolt risen roads royal-needs ruins safe-place savanna scent scorpions sea-bed sea-otters sea-swim sea seals sear settlers shapes shark-boat shellfish shelter shield shore-life shunned sick-ways skills sloths social society solid soul spacing spear spiders star-mole start-count steer stockpile stress succor sun sunflowers swallows swarms take-down tasks tech termite-tower termites terrain ties tiny-birth tired together toritos torn tornado tortoises town townplan trade trees turtle-hand umiak village vitals volcano vultures wading warren waste-grass waste-life watch waterline wave-hits wave-mind wave whales whaling whisper winter-coat workshops worms',
 };
 {
-  const V = '?v=585', imports = {};
+  const V = '?v=586', imports = {};
   for (const d in MODULOS) for (const m of MODULOS[d].split(' ')) if (m) imports[new URL(`src/${d}${m}.js`, document.baseURI).href] = new URL(`src/${d}${m}.js${V}`, document.baseURI).href;
   const s = document.createElement('script'); s.type = 'importmap'; s.textContent = JSON.stringify({ imports }); document.head.append(s);
 }
 </script>
-<script type="module" src="src/main.js?v=585" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
+<script type="module" src="src/main.js?v=586" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
 </body>
 </html>
