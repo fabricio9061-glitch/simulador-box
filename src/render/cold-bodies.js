@@ -1,14 +1,14 @@
 // Los de la costa helada (world/seals.js, penguins.js y polar-bears.js), fuera del agua. Nadando, la foca y el pingüino se ven desde arriba
 // (from-above.js) y el oso asoma el lomo y la cabeza.
-import { newBody, stepBody, paintBody, bodyKey } from './body.js?v=594';
-import { babyScaled } from './young.js?v=594';
-import { deadDef } from './beasts.js?v=594';
-import { lookOf } from './bodies.js?v=594';
+import { newBody, stepBody, paintBody, bodyKey } from './body.js?v=596';
+import { babyScaled } from './young.js?v=596';
+import { deadDef } from './beasts.js?v=596';
+import { lookOf } from './bodies.js?v=596';
 import { isPup } from '../world/seals.js';
-import { fightMotion, boutAt, STANDS_UP } from './fight-acts.js?v=594';
-import { foePoints, nowTick } from './jaguar-acts.js?v=594';
-import { flesh, limb, voval } from './flesh.js?v=594';
-import { bake, now, blink, px, R, line } from './rig-kit.js?v=594';
+import { fightMotion, boutAt, STANDS_UP } from './fight-acts.js?v=596';
+import { foePoints, nowTick } from './jaguar-acts.js?v=596';
+import { flesh, limb, voval } from './flesh.js?v=596';
+import { bake, now, blink, px, R, line } from './rig-kit.js?v=596';
 
 // ---------------------------------------------------------------- oso polar
 const plans = new Map();
@@ -32,15 +32,15 @@ export function polarBody(c, s, t, o) {
   else if (mode === 'stand' && moving) mode = s.v > 1.6 ? 'run' : 'walk';
   else if (mode === 'eat' && moving) mode = 'stalk';
   if (spo?.st === 'wait') mode = 'lie';
-  const T = nowTick(o), act = o?.wet || c.young ? null : polarAct(c, s, moving, T), L = act && fightMotion(act, 'polar', act === 'lunge' ? { u: Math.max(0, 1 - Math.max(0, c.near - 0.3)) } : spo ?? {}, P, k, foePoints(spo, o), t, T % 1, { reel: spo?.reel }, 'M', s.q);
-  if (L) mode = act;
+  const T = nowTick(o), own = c.young ? null : polarAct(c, s, moving, T), act = o?.wet && (own === 'loom' || own === 'drive' || own === 'press') ? null : own, L = act && fightMotion(act, 'polar', act === 'lunge' ? { u: Math.max(0, 1 - Math.max(0, c.near - 0.3)) } : spo ?? {}, P, k, foePoints(spo, o), t, T % 1, { reel: spo?.reel }, 'M', s.q);
+  if (L) { mode = act; if (o?.wet && L.pose) L.pose = { ...L.pose, h: Math.min(L.pose.h ?? 1, 1) * 0.66 }; }   // nadando también pega: saca el pecho del agua
   if (mode === 'stand' && (s.att || s.mood === 'freeze' || s.mood === 'air')) mode = 'alert';
   if (s.face !== face) { s.face = face; B.legs.forEach((L, i) => { L.plant = B.trk + P.legs[i].x; L.air = false; }); }
   const tear = mode === 'eat' ? Math.max(0, Math.sin(t * 4 + s.q * 5)) : 0, gape = L ? L.gape : tear > 0.5 ? 0.5 : c.s === 'pounce' ? 0.6 : mode === 'lie' && now(s, 'yawn', t, 16, 36, 1.4) >= 0 ? 1 : 0;
   const look = L ? [0, 0, 0] : s.att?.behind ? [-1, -1, -0.3] : lookOf(s, t, mode);
   if (spo?.reel != null && T >= spo.reel && T - spo.reel < 4) { look[0] -= 2.4 * k; look[1] -= 1.2 * k; look[2] -= 0.35; }   // le dieron vuelta la cara
   B.flat = !!L?.flat; B.strike = L?.strike ?? null;
-  stepBody(B, P, { mode, step: s.step, v: s.v * 32 / k, run: mode === 'run' || mode === 'lunge' || mode === 'drive' && s.v > 1.6, slope: o?.wet ? 0 : o?.slope ?? 0, look, gape, tear, reach: L?.reach, pose: L?.pose }, s.dt);
+  stepBody(B, P, { mode, step: s.step, v: s.v * 32 / k, run: mode === 'run' || mode === 'lunge' || mode === 'drive' && s.v > 1.6, slope: o?.wet ? 0 : o?.slope ?? 0, look, gape, tear, reach: L?.reach, pose: L?.pose, wet: !!o?.wet }, s.dt);
   B.shut = mode === 'sleep' || blink(s, t, 2, 6);
   if (STANDS_UP.has(mode)) s.tallU = t + 0.8;
   const W = L ? 76 : 58, H = mode === 'rear' || (s.tallU ?? 0) > t ? 48 : 34, ox = L ? 34 : 27, oy = H - 2;

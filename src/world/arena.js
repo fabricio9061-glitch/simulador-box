@@ -23,18 +23,18 @@ import { burst, floatText } from '../core/fx.js';
 import { hash } from '../core/rng.js';
 import { fbm } from './noise.js';
 import { B } from './biomes.js';
-import { RAD_PAINTED } from './terrain.js?v=594';
+import { RAD_PAINTED } from './terrain.js?v=596';
 import { halfLong } from './bodies-apart.js';
-import { bout, fighter, pickMove } from '../ai/fight-moves.js?v=594';
+import { bout, fighter, pickMove } from '../ai/fight-moves.js?v=596';
 import { attackOf, defenseOf } from './military.js';
 import { SHIELD, guardHit } from './shield.js';
-import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=594';
+import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=596';
 import { adopt, die, mindOfC, release } from './critter-mind.js';
 import { bindCritters, sweepCritters } from './critter-view.js';
 import { leaveRemains } from './remains.js';
 import { initLakes } from './lakes.js';
 import { newCritterState } from './critter-life.js';
-import { freeAct, freeMove, setWay, longOf, free, highUp, apart, gasps, inBounds, startHead, TOUGH } from './arena-free.js?v=594';
+import { freeAct, freeMove, setWay, longOf, free, highUp, apart, gasps, inBounds, startHead, TOUGH } from './arena-free.js?v=596';
 
 // Los bandos que puede haber. ink: el color de las letras que van encima. El número de un bando es su lugar acá, así que no cambia de color si se saca otro.
 export const SIDES = [{ name: 'Rojo', color: '#d8483c', ink: '#fff' }, { name: 'Azul', color: '#3f7fd6', ink: '#fff' }, { name: 'Amarillo', color: '#e9bf2f', ink: '#2b1d05' }, { name: 'Violeta', color: '#9a56d2', ink: '#fff' }, { name: 'Verde', color: '#1f9d63', ink: '#fff' }, { name: 'Blanco', color: '#eef0ea', ink: '#2b1d05' }];
@@ -317,7 +317,8 @@ function lands(ctx, f, p, foes) {
   }
 }
 // Cuánto pasa el cuero: la piña casi nada contra uno enorme, los dientes según lo grande que sea el que muerde, y el arma casi todo.
-const hide = (f, o) => { const own = f.kind === 'human' ? HANDS : f.max * 1.2; return o.max <= own ? 1 : (own / o.max) ** (f.arm === 'fists' ? 1.6 : f.arm || f.bow ? 0.4 : TOUGH.has(o.kind) ? 1.5 : 1); };
+// La fuerza de cada animal (ai/fight.js: DEFENSE) ya está medida contra una persona: hasta HANDS de vida pega entero. Hasta la v591 al chico se le descontaba dos veces y diez pulpos no le hacían nada a un guerrero.
+const hide = (f, o) => { const own = f.kind === 'human' ? HANDS : TOUGH.has(o.kind) ? f.max * 1.2 : Math.max(HANDS, f.max * 1.2); return o.max <= own ? 1 : (own / o.max) ** (f.arm === 'fists' ? 1.6 : f.arm || f.bow ? 0.4 : TOUGH.has(o.kind) ? 1.5 : 1); };
 function strike(ctx, f, o, dmg, push, far = false) {
   const { w, rng, tick, A } = ctx, p = at(w, f), q = at(w, o); if (!q || o.dead) return;
   const s = !o.c && w.get(o.e, 'Soldier');
