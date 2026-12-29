@@ -1,6 +1,7 @@
 // Mide los pedidos a los pueblos (world/plea.js): quién dice que sí, por qué, y si se nota en lo que hacen y en el almacén.
 //
 //   node herramientas/medir-pedidos.mjs preparar 11 1.5 10,6 base.json        juega 1,5 días con grupos de 10 y 6 y guarda la partida
+//   node herramientas/medir-pedidos.mjs preparar 11 3 10 base.json tranquilo   sin leones, lobos, osos ni jaguares: un pueblo que puede trabajar
 //   node herramientas/medir-pedidos.mjs medir base.json comida 1.5 [fotos]    la abre, pide eso a todos y juega 1,5 días; «nada» para comparar sin pedir
 //   node herramientas/medir-pedidos.mjs medir base.json todo 4                pide una cosa distinta por día, guardando y abriendo en el medio
 //
@@ -41,7 +42,7 @@ const mirar = p => p.evaluate(() => {
   return out;
 });
 if (modo === 'preparar') {
-  const [semilla, dias, grupos, sal] = A, p = await abrir(semilla);
+  const [semilla, dias, grupos, sal, calma] = A, p = await abrir(semilla);
   await p.evaluate(gs => {
     const S = __sb, g = S.grid, W = g.w, c = [], out = [];
     for (let y = 8; y < g.h - 8; y += 2) for (let x = 8; x < W - 8; x += 2) { let n = 0; for (let b = -7; b <= 7; b++) for (let a = -7; a <= 7; a++) if (g.passable(x + a, y + b) && [4, 5, 6].includes(S.map.bio[(y + b) * W + x + a])) n++; if (n > 150) c.push([n, x, y]); }
@@ -49,6 +50,7 @@ if (modo === 'preparar') {
     for (const min of [50, 42, 36, 30]) for (const [, x, y] of c) if (out.length < gs.length && out.every(q => Math.hypot(q[0] - x, q[1] - y) >= min)) out.push([x, y]);
     out.forEach(([x, y], k) => { for (let i = 0; i < gs[k]; i++) S.summon(x + i % 3, y + (i / 3 | 0)); });
   }, grupos.split(',').map(Number));
+  if (calma) await p.evaluate(() => { __sb.simulate(10); const S = __sb, w = S.world, F = new Set(['lion', 'wolf', 'bear', 'gorilla', 'elephant', 'boar']); for (const e of [...w.query('Species')]) if (F.has(w.get(e, 'Species').id)) w.destroy(e); S.grid.critters = S.grid.critters.filter(c => !['jaguar', 'caiman'].includes(c.k)); });
   await pasar(p, +dias); await writeFile(sal, JSON.stringify({ semilla, partida: await p.evaluate(() => __sb.snapshot()) })); console.log(JSON.stringify(await mirar(p)));
 } else {
   const [base, que, dias, fotos] = A, { semilla, partida } = JSON.parse(await readFile(base, 'utf8')), p = await abrir(semilla), TODO = ['comida', 'lena', 'casa', 'siembra', 'piedra'];

@@ -14,10 +14,10 @@ import { floatText } from '../core/fx.js';
 import { findPath } from '../ai/pathfinding.js';
 import { tileOf } from '../ai/senses.js';
 import { mindOf } from '../ai/mind.js';
-import { offHours } from './watch.js?v=606';
+import { offHours } from './watch.js?v=607';
 
 export const RACK_ROOM = 12, DRY_OF = { fish: 'dfish', meat: 'dmeat' };
-const DAYS = 0.8, ROTS = 0.9, KEEP = 1, STEP = 100;                       // días de sol que tarda (de noche va más lento), y días de lluvia que aguanta
+const DAYS = 0.8, ROTS = 0.9, KEEP = 0.5, STEP = 100;                       // días de sol que tarda (de noche va más lento), y días de lluvia que aguanta
 const FRESH = ['fish', 'meat'], MANY = 3;                                  // MANY: con cuántas piezas vale la pena el viaje
 const tally = (grid, k, n = 1) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + n; };
 const log = (v, tick, text) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text }); if (v.log.length > 30) v.log.shift(); };
@@ -27,11 +27,11 @@ export const hungOn = st => st?.hang ?? [];
 export const stageOf = p => (p.d >= 1 ? 2 : p.d > 0.4 ? 1 : 0);
 const readyOn = st => hungOn(st).filter(p => p.d >= 1).length;
 const fresh = inv => FRESH.reduce((n, k) => n + countOf(inv, k), 0);
-// Lo fresco que sobra: se guarda una comida por persona, y si ya hay otra cosa para comer (que no hay que apurar) no hace falta guardar pescado para eso.
+// Lo fresco que sobra: se guarda una comida cada dos personas, y si ya hay otra cosa para comer (que no hay que apurar) no hace falta guardar pescado para eso.
 const OTHER = ['bread', 'wheat', 'dfish', 'dmeat', 'berries', 'honey', 'egg', 'apple', 'orange', 'cherry', 'banana', 'date', 'coconut'];
 const spare = (store, people) => fresh(store) - Math.max(0, Math.ceil(people * KEEP) - OTHER.reduce((n, k) => n + countOf(store, k), 0));
-// ¿Hace falta? Con un par de casas, madera, y más pescado o carne de lo que van a comer antes de que se arruine.
-export const wantsRack = (w, v, store, people) => !v.ice && rackOf(w, v) == null && v.huts.length >= 2 && countOf(store, 'wood') >= 5 && (spare(store, people) >= 3 || (v.spoiled ?? 0) >= 4);
+// ¿Hace falta? Con un par de casas, madera, y más pescado o carne de lo que van a comer antes de que se arruine (o ya se les arruinó: spoiledRaw no cuenta las bayas).
+export const wantsRack = (w, v, store, people) => !v.ice && rackOf(w, v) == null && v.huts.length >= 2 && countOf(store, 'wood') >= 5 && (spare(store, people) >= 3 || (v.spoiledRaw ?? 0) >= 3);
 
 // Cada 100 ticks: el sol y el viento los secan; la lluvia los frena y, si dura, los pudre.
 export function dryingSystem(w, grid, v, tick, night) {

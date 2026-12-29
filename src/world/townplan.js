@@ -10,7 +10,7 @@ import { shunned } from './shunned.js';
 import { onDig } from './on-den.js';
 import { dangerAt } from './danger.js';
 import { canPlow, onCave, onRock } from './ground.js';
-import { dirty } from './clearing.js?v=606';
+import { dirty } from './clearing.js?v=607';
 
 const EFFORT = { [B.beach]: 1.2, [B.savanna]: 1, [B.meadow]: 1, [B.forest]: 1.2, [B.hills]: 1.25, [B.cherry]: 1.1, [B.jungle]: 1.6, [B.frost]: 1.5, [B.desert]: 1.5, [B.waste]: 6 };   // lo que cuesta andar y vivir ahí
 export const solidLand = (grid, x, y) => grid.terrainPassable(x, y) && !onRock(grid, x, y);
@@ -134,7 +134,7 @@ export function chooseSite(grid, village, kind, { fits, extra = [], land = null,
     else { if (crop < 4) s += (4 - crop) * 4; if (plot < 8) s += (8 - plot) * 4; }
     if (kind === 'smithy') s += Math.max(0, 8 - near(huts, x, y)) * 2.5;
     if (kind === 'barracks') s = s * 0.5 + Math.abs(d - edge) * 0.8;
-    if (kind === 'rack') s = s * 0.6 + trees * 1.5;                         // a la sombra no se seca nada
+    if (kind === 'rack') s = s * 0.6 + trees * 8;                           // un claro de verdad: a la sombra no se seca nada, y despejar llevaba más días que hacerlo
     if (kind === 'lookout') s = s * 0.5 + Math.abs(d - edge) * 0.8 - (bio === B.hills ? 5 : 0) + (scare ? Math.min(14, Math.hypot(scare.x - x, scare.y - y) * 0.35) : 0);   // hacia donde lastimaron a alguien, y mejor en una loma
     if (kind === 'healer') s += Math.min(8, wall[i]) * 0.8 + Math.max(0, 8 - d) * 0.8;
     if (kind === 'granary') s = s * 0.6 + Math.min(20, near(mills, x, y)) * 0.6;

@@ -17,6 +17,8 @@ await pag.evaluate(gs => {
   out.forEach(([x, y], k) => { for (let i = 0; i < gs[k]; i++) S.summon(x + i % 3, y + (i / 3 | 0)); });
 }, /^\d/.test(grupos) ? grupos.split(',').map(Number) : []);
 if (!/^\d/.test(grupos)) await pag.evaluate(async SNAP => { __sb.load(SNAP); await new Promise(o => setTimeout(o, 1500)); __sb.clock.speed = 0; }, await readFile(grupos, 'utf8'));
+// SIN_FIERAS=1: sin leones, osos ni lobos, para mirar la comida y no la pelea.
+if (process.env.SIN_FIERAS) await pag.evaluate(() => { const w = __sb.world; for (const e of [...w.query('Species')]) if (['lion', 'bear', 'wolf'].includes(w.get(e, 'Species').id)) w.destroy(e); });
 const filas = [];
 for (let h = 0; h < dias * 8; h++) {                                        // ocho miradas por día
   const f = await pag.evaluate(() => {
@@ -27,7 +29,7 @@ for (let h = 0; h < dias * 8; h++) {                                        // o
       pueblos: vs.map(v => { const it = w.get(v.storage, 'Inventory').items, st = v.rack != null && w.has(v.rack, 'Structure') ? w.get(v.rack, 'Structure') : null, jobs = {};
         let n = 0; for (const e of w.query('Person', 'Brain')) if ((w.get(e, 'Home')?.village ?? 0) === (v.id ?? 0)) { n++; const j = w.get(e, 'Brain').job?.type; jobs[j] = (jobs[j] ?? 0) + 1; }
         const own = g.planList.filter(i => g.planOwner[i] === (v.id ?? 0)), pl = {}; for (const i of own) pl[g.plan[i]] = (pl[g.plan[i]] ?? 0) + 1;
-        return { id: v.id ?? 0, gente: n, casas: v.huts.length, rooted: !!v.rooted, madera: it.wood ?? 0, fish: it.fish ?? 0, meat: it.meat ?? 0, dfish: it.dfish ?? 0, dmeat: it.dmeat ?? 0, perdida: v.spoiled ?? 0, planes: pl, rack: st ? (st.hang ?? []).map(p => p.k[0] + p.d.toFixed(1)).join(' ') || 'vacío' : null, jobs, log: (v.log ?? []).filter(l => /secadero|pescado y carne/i.test(l.text)).map(l => l.day + ' ' + l.text) }; }) };
+        return { id: v.id ?? 0, gente: n, casas: v.huts.length, rooted: !!v.rooted, madera: it.wood ?? 0, fish: it.fish ?? 0, meat: it.meat ?? 0, dfish: it.dfish ?? 0, dmeat: it.dmeat ?? 0, perdida: v.spoiled ?? 0, cruda: v.spoiledRaw ?? 0, planes: pl, rack: st ? (st.hang ?? []).map(p => p.k[0] + p.d.toFixed(1)).join(' ') || 'vacío' : null, jobs, log: (v.log ?? []).filter(l => /secadero|pescado y carne/i.test(l.text)).map(l => l.day + ' ' + l.text) }; }) };
   });
   filas.push(f); console.log(JSON.stringify(f));
   if (h % 8 === 7) await writeFile(`${sal}.snap${(h + 1) / 8}`, await pag.evaluate(() => __sb.snapshot()));

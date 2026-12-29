@@ -14,13 +14,13 @@ import { opinion } from '../world/social.js';
 import { nameOf } from '../world/family.js';
 import { burst, floatText } from '../core/fx.js';
 import { mindOf, aName, perceives } from './mind.js';
-import { blowNow, engage, jolt } from '../world/melee.js?v=606';
+import { blowNow, engage, jolt } from '../world/melee.js?v=607';
 import { hurtF, BODY } from './fight.js';
 import { fearFor, handled, idOf, at, aliveX, keyOf, byKey } from './temper.js';
 import { driftE } from './inner.js';
 import { count } from './ethology.js';
 import { madOf } from '../world/mad.js';
-import { staying } from '../world/safe-place.js?v=606';
+import { staying } from '../world/safe-place.js?v=607';
 
 const HELP = 11, FIRM = 0.35;                                                         // hasta dónde llega a ayudar
 const spot = (w, e) => w.get(e, 'Position'), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -58,19 +58,24 @@ export function standScore(ctx, e, o) {
   const { w, tick, village } = ctx, b = w.get(e, 'Brain'), guard = w.has(e, 'Soldier'), hp = w.get(e, 'Health');
   if (b.asleep && !guard || b.inside && !guard || lifeStage(w, e) === 'young' || o.FleeFire > 0 || (w.get(e, 'Sick')?.severity ?? 0) > 0.3 || hp.hp < hp.max * 0.35) return 0;
   const p = spot(w, e), m = mindOf(w, e), now = b.job?.type === 'Stand', bare = armedOf(w, e) <= 0, c = village?.center, firm = staying(village, tick) ? FIRM * (0.4 + m.bold) : 0;   // decidieron quedarse y defenderse (world/safe-place.js)
+  const near = pals(w, e, p), alone = !near.some(o => far(p, spot(w, o)) < 5);   // «nos quedamos y nos defendemos» vale entre varios: uno solo no se planta por eso
   let best = 0, pick = null;
   for (const { x, v } of attackers(w, tick)) {
     const X = byKey(w, x); if (!aliveX(w, X) || (b.unreach?.x === x && tick < b.unreach.until)) continue;
     const q = at(w, X), d = far(p, q), mine = now && b.job.foe === x;
     if (guard && c ? d > POST || (Math.hypot(q.x - c[0], q.y - c[1]) > POST && d > HELP) : d > HELP) continue;   // el guardia acude desde la otra punta del pueblo
     if (v !== e && !mine && !guard && far(p, q) > 5 && !(typeof X === 'number' && perceives(w, e, X, d, q)) && tick >= (b.alertUntil ?? 0)) continue;   // ni lo vio ni oyó el grito
-    const want = careFor(w, e, v) * (0.75 + 0.9 * m.bold) + (guard ? DUTY : 0) + firm - 1.1 * fearFor(w, e, X, tick, 0) - (bare ? 0.35 : 0) + (mine ? 0.2 : 0) - d * 0.01;
+    const want = careFor(w, e, v) * (0.75 + 0.9 * m.bold) + (guard && v !== e ? DUTY : 0) + (alone ? 0 : firm) - 1.1 * fearFor(w, e, X, tick, 0) - (bare ? 0.35 : 0) + (mine ? 0.2 : 0) - d * 0.01;
     if (want > best) { best = want; pick = { foe: x, who: v }; }
   }
   if (best < 0.5) return 0;
   b.stand = pick; o.Flee = 0; o.Hide = 0;
   return 1.8 + 0.5 * Math.min(1, best);
 }
+// Los grandes de su pueblo que están despiertos y podrían pararse a su lado.
+export const pals = (w, e, p, r = 26) => { const vid = w.get(e, 'Home')?.village ?? 0, out = [];
+  for (const o of w.query('Person', 'Brain', 'Position')) if (o !== e && far(p, spot(w, o)) < r && (w.get(o, 'Home')?.village ?? 0) === vid && lifeStage(w, o) !== 'young' && !w.get(o, 'Brain').asleep && !w.get(o, 'Brain').inside && !w.has(o, 'Carcass')) out.push(o);
+  return out; };
 const HOLD = a => a >= 1 ? 'con el arma en la mano' : a > 0 ? 'con la herramienta en la mano' : 'a las piñas';
 export const STAND_JOBS = {
   Stand: {

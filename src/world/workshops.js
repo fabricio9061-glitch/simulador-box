@@ -5,14 +5,14 @@ import { hutSite } from './housing.js';
 import { countOf, put, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dockSite, fishes } from './fishing.js';
-import { iceRecipe } from './ice-folk.js?v=606';
+import { iceRecipe } from './ice-folk.js?v=607';
 import { wantedHoe } from './hoe.js';
-import { wantsBasket } from './basket.js?v=606';
-import { wantedGear, wantedRod } from './bow.js?v=606';
+import { wantsBasket } from './basket.js?v=607';
+import { wantedGear, wantedRod } from './bow.js?v=607';
 import { wantedPottery, potsKeep, breakPots } from './pottery.js';
-import { wantsRack } from './drying.js?v=606';
-import { bridgePlan } from './bridge.js?v=606';
-import { wantsTower } from './lookout.js?v=606';
+import { wantsRack } from './drying.js?v=607';
+import { bridgePlan } from './bridge.js?v=607';
+import { wantsTower } from './lookout.js?v=607';
 import { commonsWant, tavernOf, drinksIn } from './commons.js';
 
 // Talleres: el molino hace pan con trigo; la prensa, aceite con aceitunas o semillas de girasol; la herrería hace hachas, picos y espadas.
@@ -262,7 +262,7 @@ export function spoilSystem(w, village, tick) {
     const n = inv.items[item] ?? 0; if (!n) continue;
     acc[item] = (acc[item] ?? 0) + n * rate * keep;
     const k = Math.min(n, Math.floor(acc[item])); acc[item] -= k;
-    if (k > 0) { inv.items[item] = n - k; lost.push(`${k} de ${SPOIL_NAME[item]}`); village.spoiled = (village.spoiled ?? 0) + k; }
+    if (k > 0) { inv.items[item] = n - k; lost.push(`${k} de ${SPOIL_NAME[item]}`); village.spoiled = (village.spoiled ?? 0) + k; if (item === 'fish' || item === 'meat') village.spoiledRaw = (village.spoiledRaw ?? 0) + k; }
   }
   breakPots(inv);
   const total = lost.reduce((a, t) => a + parseInt(t, 10), 0);
