@@ -3,15 +3,16 @@
 // (brain.place.fear, 0 a 2), y se lo cuenta a los que tiene cerca. Si la mayoría se quiere ir, dejan el lugar y arman el pueblo en otro más
 // tranquilo; por el camino siguen mirando, y si adonde van también hay peligro, eligen otro. Cuanto más construyeron, más les cuesta irse: con
 // varias casas ya no se muda el pueblo entero (lo defienden), pero el que tiene miedo lo suma a sus ganas de irse (settlers.js).
+// Si no hay adónde ir, o si salieron y no pudieron llegar, cambian de idea: se quedan y se defienden unos a otros (v.stay; lo pesa standScore, en ai/stand.js).
 // El viaje y la mudanza son los de la radiación (Evacuate en villager-jobs.js y settleAt en radiation.js).
-import { hourOf } from '../core/calendar.js?v=591';
+import { hourOf } from '../core/calendar.js?v=592';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf } from '../ai/mind.js';
 import { nameOf } from './family.js';
-import { chooseSite } from './settlers.js?v=591';
-import { settleAt } from './radiation.js?v=591';
+import { chooseSite } from './settlers.js?v=592';
+import { settleAt } from './radiation.js?v=592';
 import { allVillages, territoryRadius } from './kingdoms.js';
 import { campNear } from './ground.js';
 import { lavaNear } from './volcano.js';
@@ -24,7 +25,12 @@ const DREAD = {
 };
 const FIXED = new Set(['den', 'volcano', 'lava']);                       // no caminan: no se le olvidan tan rápido
 const BEAST = k => !['volcano', 'lava'].includes(k);                     // de esto se pueden defender si son muchos
-const MAX_HUTS = 3, MAX_MOVES = 3;                                       // con más casas que estas se quedan y se defienden
+const MAX_HUTS = 3, MAX_MOVES = 1;                                       // con más casas que estas se quedan y se defienden
+
+const STAY = 2.5 * TPD, ROUTE = 40000, FAR = 80;                                    // cuánto dura haber decidido quedarse, y hasta dónde se busca un camino para el viaje
+export const staying = (v, tick) => v?.stay != null && tick - v.stay < STAY;
+// El que no encuentra camino desde donde está sigue con su vida (ai/utility.js): si no, quedaba dando vueltas sin comer ni juntar nada.
+export const cutOff = (w, e, ev) => w.get(e, 'Brain').noWay === `${ev.since},${ev.to}`;
 
 const grown = (w, e) => lifeStage(w, e) !== 'young';
 const list = a => a.length < 2 ? a[0] ?? '' : `${a.slice(0, -1).join(', ')} y ${a.at(-1)}`;
@@ -91,11 +97,12 @@ const rooted = (w, v) => 0.65 + (w.get(v.storage, 'Structure').kind === 'stash' 
 
 // Un lugar mejor que este: lejos de todo lo que alguno del grupo recuerda.
 function saferSite(all, grid, root, v, lead, seen, rng, tick, many, limit) {
-  for (let k = 0; k < 3; k++) {
+  for (let k = 0; k < 6; k++) {
     const to = chooseSite(all, grid, root, v, lead, rng, null, { dread: (x, y) => dreadAt(seen, x, y, tick, many), max: limit });
     if (!to) return null;
     const c = campNear(grid, to[0], to[1], 8, () => true);   // un claro sin madrigueras ni piedras; si no hay, prueba en otro lado
-    if (c && findPath(grid, v.center[0], v.center[1], c[0], c[1], { adjacent: true, maxNodes: 20000 })) return c;
+    const way = c && findPath(grid, v.center[0], v.center[1], c[0], c[1], { adjacent: true, maxNodes: ROUTE });
+    if (way && way.length <= FAR) return c;                    // del otro lado del lago está cerca en el mapa y lejísimos a pie
   }
   return null;
 }
@@ -117,17 +124,18 @@ export function safePlaceSystem(w, all, grid, root, v, rng, tick) {
     P.fear = Math.round(f * 100) / 100; P.why = f > 0.2 ? reasons(P.seen, cx, cy, tick) : '';
   }
   if (v.evac?.safe) return onTheWay(w, all, grid, root, v, folk, adults, rng, tick);
-  if (tick % 100 || v.evac || v.raid || v.trek || tick < (v.fleeAt ?? 0)) return null;
+  if (staying(v, tick) || tick % 100 || v.evac || v.raid || v.trek || tick < (v.fleeAt ?? 0)) return null;
   const huts = v.huts?.length ?? 0, h = hourOf(tick), bare = w.get(v.storage, 'Structure').kind === 'stash';
-  if (huts > MAX_HUTS || (v.fled ?? 0) >= MAX_MOVES || h < 5 || h > (bare ? 17 : 14)) return null;
+  if (huts > MAX_HUTS || h < 5 || h > (bare ? 17 : 14)) return null;
   if (tick - Math.max(v.founded ?? 0, root.godStart ?? 0) < 300) return null;              // recién llegan: primero miran dónde están
   const need = rooted(w, v), judge = adults.filter(e => (w.get(e, 'Brain').place?.looks ?? 0) >= 5);
   const say = e => (e === v.leader ? 2 : 1), go = judge.filter(e => w.get(e, 'Brain').place.fear >= need);
   if (!go.length || go.reduce((s, e) => s + say(e), 0) * 2 <= judge.reduce((s, e) => s + say(e), 0)) return null;
   const lead = go.includes(v.leader) ? v.leader : go.reduce((a, b) => (w.get(b, 'Brain').place.fear > w.get(a, 'Brain').place.fear ? b : a));
+  if ((v.fled ?? 0) >= MAX_MOVES) return holdOn(w, v, lead, adults, 'ya se mudaron una vez', tick);   // de mudanza en mudanza no levantaban nunca una casa
   const seen = pool(w, adults), here = dreadAt(seen, cx, cy, tick, adults.length), to = saferSite(all, grid, root, v, lead, seen, rng, tick, adults.length, Math.min(0.35, here * 0.5));
   v.fleeAt = tick + (to ? TPD : 900);
-  if (!to) { for (const e of go) w.get(e, 'Brain').place.stuck = tick; return null; }          // no hay adónde: se quedan, y lo saben
+  if (!to) { for (const e of go) w.get(e, 'Brain').place.stuck = tick; return holdOn(w, v, lead, adults, 'no hay un lugar mejor cerca', tick); }   // no hay adónde: se quedan, y lo saben
   const why = reasons(seen, cx, cy, tick);
   v.evac = { to, safe: true, since: tick, name: 'el peligro', why, turns: 0 };
   return { text: `${nameOf(w, lead)} ${adults.length > 1 ? 'y los suyos no quieren' : 'no quiere'} vivir ahí: hay ${why} cerca. ${adults.length > 1 ? 'Buscan' : 'Busca'} un lugar más seguro` };
@@ -143,13 +151,20 @@ function onTheWay(w, all, grid, root, v, folk, adults, rng, tick) {
     return null;
   }
   const there = folk.filter(e => { const p = w.get(e, 'Position'); return Math.hypot(p.x - ev.to[0], p.y - ev.to[1]) < 7; }).length;
-  if (there < folk.length * 0.6 && tick - ev.since < TPD * 1.5) return null;
+  const lost = adults.filter(e => cutOff(w, e, ev)).length * 2 > adults.length;                // la mayoría no encuentra por dónde ir
+  if (there < folk.length * 0.6 && tick - ev.since < TPD * 1.5 && !(lost && !there)) return null;
   v.evac = null;
-  if (!there) return null;                                                 // no llegó nadie: siguen donde estaban
+  if (!there) return holdOn(w, v, adults.includes(v.leader) ? v.leader : adults[0], adults, 'no encontraron cómo irse', tick);   // no llegó nadie: siguen donde estaban
   settleAt(w, grid, v, campNear(grid, ev.to[0], ev.to[1], 8, () => true) ?? ev.to, tick, w.get(v.storage, 'Structure').kind === 'stash' ? 1 : 0.6);
   v.fled = (v.fled ?? 0) + 1; v.fleeAt = tick + TPD;
   for (const e of adults) w.get(e, 'Brain').place.left = { why: ev.why, at: tick };
   return { text: `${adults.length > 1 ? 'Encontraron un lugar más tranquilo y arman' : 'Encontró un lugar más tranquilo y arma'} ahí su pueblo`, moved: true };
+}
+
+// No se van: levantan el campamento acá y, si viene un animal, se plantan juntos.
+function holdOn(w, v, lead, adults, why, tick) {
+  v.stay = tick;
+  return { text: `${nameOf(w, lead)} ${adults.length > 1 ? 'y los suyos se quedan y van' : 'se queda y va'} a defenderse: ${adults.length > 1 ? why : why.replace('encontraron', 'encontró').replace('mudaron', 'mudó')}` };
 }
 
 // ---- en palabras, para la ficha ----
