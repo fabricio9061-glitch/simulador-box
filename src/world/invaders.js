@@ -9,11 +9,11 @@
 //   · Los demás adultos lo piensa cada uno (repelScore): cuánto quiere al que están lastimando y lo valiente que es, contra lo fuerte que ve al otro
 //     y cuántos lo acompañan. Uno solo y sin nada casi nunca va; tres vecinos con hacha detrás de un guardia, sí. El resto se encierra.
 //   · El primero que los ve pega el grito (alarm), y lo oyen los que están cerca.
-import { HOUR } from '../core/calendar.js?v=650';
+import { HOUR } from '../core/calendar.js?v=651';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { floatText, burst } from '../core/fx.js';
-import { blowNow, engage, jolt } from './melee.js?v=650';
+import { blowNow, engage, jolt } from './melee.js?v=651';
 import { mindOf } from '../ai/mind.js';
 import { fearFor } from '../ai/temper.js';
 import { armedOf } from './armed.js';
@@ -21,7 +21,7 @@ import { attackOf, giveUp, yielded, hostilesNear } from './military.js';
 import { nameOf } from './family.js';
 import { factionOf } from './kingdoms.js';
 import { opinion } from './social.js';
-import { spotted } from './watch.js?v=650';
+import { spotted } from './watch.js?v=651';
 
 const FRESH = 150, CORE = 18;                 // cuánto dura un golpe en la memoria, y hasta dónde llega el pueblo sin mirar la frontera
 const at = (w, e) => w.get(e, 'Position'), far = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
@@ -50,10 +50,11 @@ export function inTown(grid, village, p, pad = 0) {
 // Alguien le pegó a otro (world/brawl.js y el saqueo): queda anotado en el golpeado. No cuenta si el golpeado fue quien empezó.
 export function struckBy(w, by, to, tick) {
   const b = w.get(to, 'Brain'), j = b?.job;
-  if (!b || by == null || j?.type === 'Raid' || j?.type === 'Breakdown' || j?.type === 'Frenzy' || (j?.type === 'Brawl' && j.lead)) return;
+  if (!b || by == null || j?.type === 'Raid' || (j?.type === 'March' && b.march?.what === 'raid') || j?.type === 'Breakdown' || j?.type === 'Frenzy' || (j?.type === 'Brawl' && j.lead)) return;
   b.struck = { by, at: tick };
 }
 
+const armedForWar = (w, e, b) => w.has(e, 'Soldier') || b?.march?.what === 'raid' || ['Raid', 'Brawl', 'Frenzy'].includes(b?.job?.type);
 export function invaders(w0, grid, village, tick) {
   if (!village?.center) return [];
   const w = w0.real ?? w0, c = village._invaders;
@@ -68,7 +69,8 @@ export function invaders(w0, grid, village, tick) {
     }
     if (!warWith(village, vid) || yielded(w, e, tick)) continue;
     const h = w.get(e, 'Health'), b = w.get(e, 'Brain');
-    if ((!w.has(e, 'Soldier') && h.hp < h.max * 0.35) || b?.job?.type === 'Caravan' || b?.envoy) continue;   // un civil malherido ya no es amenaza
+    if ((!w.has(e, 'Soldier') && h.hp < h.max * 0.35) || b?.job?.type === 'Caravan' || b?.envoy || b?.march?.phase === 'back') continue;   // un civil malherido ya no es amenaza
+    if ((village.race || w.get(e, 'Person').race) && !armedForWar(w, e, b)) continue;   // entre razas, el que anda juntando bayas cerca de la frontera no vino a atacar a nadie
     if (inTown(grid, village, at(w, e), spotted(village, e, tick) ? 6 : 0)) add(e);   // al que ya vio venir el guardia de la frontera (watch.js) no hace falta esperarlo
   }
   Object.defineProperty(village, '_invaders', { value: { w, tick, list }, writable: true, enumerable: false, configurable: true });   // no se guarda
