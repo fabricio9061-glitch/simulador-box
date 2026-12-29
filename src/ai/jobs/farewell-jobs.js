@@ -1,6 +1,6 @@
 // Lo que hace el que se encuentra con un muerto (qué siente y quién se ocupa: world/farewell.js).
 // · SeeDead: el que lo quería se arrodilla a llorarlo; el que se asusta se aleja y mira de lejos; al que le da asco se tapa la nariz.
-// · Bury: lo envuelve, lo lleva en una camilla de ramas (si otro ayuda, entre dos y más rápido), cava o arma la pira, llama a los suyos
+// · Bury: lo envuelve, lo lleva en brazos (si otro ayuda, entre dos y más rápido), cava o arma la pira, llama a los suyos
 //   y, cuando llegaron, lo entierra o prende el fuego. Si lo deja a mitad de camino, el cuerpo queda ahí y otro puede seguir.
 // · Farewell: los que vienen a despedirlo se paran alrededor, callados.
 import { coldAt } from '../../world/frost.js';
@@ -21,7 +21,7 @@ const far = (w, e, x, y) => { const p = w.get(e, 'Position'); return Math.hypot(
 const face = (w, e, x) => { const p = w.get(e, 'Position'); p.dir = 'side'; if (Math.abs(x - p.x) > 0.05) p.face = x > p.x ? 1 : -1; };
 const isKin = r => ['pareja', 'hijo', 'padre', 'hermano'].includes(r);
 const NEAR = 2.25;                                                       // de una casilla en diagonal al cuerpo, que puede estar en la otra punta de la suya
-const BACK = 0.95;                                                        // a cuánto va el cuerpo del que tira de la camilla
+const BACK = 0.12;                                                        // el cuerpo va en brazos: donde está el que lo lleva
 
 // Un lugar alrededor de la tumba donde no haya otro: primero de frente (al sur) y a los costados.
 function standAt(ctx, e, dead, [x, y]) {
@@ -117,7 +117,8 @@ export const FAREWELL_JOBS = {
         if (f.meat == null) { f.meat = c.meat; c.meat = 0.01; }
         if (!job.hold) { job.hold = true; job.label = `Lleva a ${W.name} a ${f.kind === 'burn' ? 'la pira' : 'enterrar'}`; if (!goTo(ctx, e, sx, sy + 1, {}) && !goTo(ctx, e, sx, sy, { adjacent: true })) return quit(b, tick); }
         const two = f.help.some(h => far(w, h, q.x, q.y) < 1.7); M.sneak = !two;
-        if (walking(ctx, e)) {
+        job.arms = walking(ctx, e);
+        if (job.arms) {
           const dx = q.x - me.x, dy = q.y - me.y, d = Math.hypot(dx, dy);
           if (d > BACK) { c.pull = { x: q.x, y: q.y, at: tick }; q.x = me.x + dx / d * BACK; q.y = me.y + dy / d * BACK; if (Math.abs(dx) > 0.2) q.face = dx > 0 ? 1 : -1; }
           return 'RUNNING';
@@ -198,7 +199,7 @@ function settle(ctx, e, job, sx) {
   if (!job.set) { if (far(w, e, x + 0.5, y + 0.5) < 0.8) { w.get(e, 'Mover').path.length = 0; job.set = true; } else if (!walking(ctx, e)) { if ((job.tries = (job.tries ?? 0) + 1) > 4 || !goTo(ctx, e, x, y)) job.set = true; } if (!job.set) return false; }
   face(w, e, sx + 0.5); return true;
 }
-// El que ayuda va del otro lado de la camilla y después cava también.
+// El que ayuda va al lado y después cava también.
 function help(ctx, e, job, c, f, q) {
   const { w, tick, grid } = ctx;
   if (f.by == null || f.over) return 'DONE';
