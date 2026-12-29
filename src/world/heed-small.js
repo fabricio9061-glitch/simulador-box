@@ -14,8 +14,8 @@ import { ashore, swimSpeed, swimStep, voyage, wetTile } from './voyage.js?v=645'
 import { burst } from '../core/fx.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 
-const WALK = new Set(['jaguar', 'monkey', 'sloth', 'anteater', 'tortoise', 'crab', 'scorpion', 'mole', 'hedgehog', 'chameleon']);
-const POINTS = new Set(['mole', 'hedgehog', 'scorpion', 'chameleon', 'crab']);   // en estos hx, hy es hacia dónde mira; en los demás, el centro de su territorio
+const WALK = new Set(['jaguar', 'monkey', 'sloth', 'anteater', 'tortoise', 'crab', 'scorpion', 'mole', 'hedgehog', 'chameleon', 'lizard']);
+const POINTS = new Set(['mole', 'hedgehog', 'scorpion', 'chameleon', 'lizard', 'crab']);   // en estos hx, hy es hacia dónde mira; en los demás, el centro de su territorio
 const BOTH = new Set(['frog', 'turtle', 'seal', 'penguin', 'caiman', 'polar']);
 const SEA = new Set(['pfish', 'tadpole', 'shark', 'octopus', 'whale', 'orca', 'seaotter', 'nymph']), ROOMY = new Set(['whale', 'orca', 'shark']);
 const CRAWL = new Set(['ant', 'termite', 'caterpillar', 'beetle', 'spider', 'torito', 'hopper', 'cricket']);   // insectos que van por el suelo

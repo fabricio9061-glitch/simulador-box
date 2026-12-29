@@ -26,7 +26,7 @@ export const GO = {
   duck: { wet: ['swim', 0.045], dry: ['go', 0.04] }, frog: { wet: ['sit', 0.04], dry: ['hop', 0.05], hop: 0.35 }, turtle: { wet: ['swim', 0.02], dry: ['crawl', 0.007] },
   seal: { wet: ['swim', 0.065], dry: ['crawl', 0.03] }, penguin: { wet: ['swim', 0.06], dry: ['walk', 0.035] }, caiman: { wet: ['float', 0.035], dry: ['trek', 0.045] }, polar: { wet: ['walk', 0.035], dry: ['walk', 0.075] },
   seaotter: { wet: ['swim', 0.05] }, octopus: { wet: ['go', 0.032] }, pfish: { wet: ['swim', 0.045] }, tadpole: { wet: ['swim', 0.012] }, shark: { wet: ['swim', 0.06] }, whale: { wet: ['swim', 0.035] }, orca: { wet: ['swim', 0.07] },
-  anteater: { dry: ['walk', 0.035] }, crab: { dry: ['walk', 0.045] }, scorpion: { dry: ['walk', 0.045] }, tortoise: { dry: ['walk', 0.014] }, hedgehog: { dry: ['walk', 0.036] }, chameleon: { dry: ['walk', 0.018] }, sloth: { dry: ['lost', 0.008] },
+  anteater: { dry: ['walk', 0.035] }, crab: { dry: ['walk', 0.045] }, scorpion: { dry: ['walk', 0.045] }, tortoise: { dry: ['walk', 0.014] }, hedgehog: { dry: ['walk', 0.036] }, chameleon: { dry: ['walk', 0.018] }, lizard: { dry: ['walk', 0.05] }, sloth: { dry: ['lost', 0.008] },
   monkey: { dry: ['walk', 0.055] }, jaguar: { dry: ['walk', 0.09] }, mole: { dry: ['walk', 0.03] },
   owl: { air: ['fly', 0.13] }, eagle: { air: ['climb', 0.14] }, vulture: { air: ['climb', 0.11] }, heron: { air: ['fly', 0.09] }, parrot: { air: ['fly', 0.11] }, toucan: { air: ['fly', 0.08] }, swallow: { air: ['fly', 0.15] }, bat: { air: ['out', 0.14] },
   krill: { wet: ['swim', 0.012] }, bee: { air: ['back', 0.13] }, butterfly: { air: ['fly', 0.07] }, fly: { air: ['buzz', 0.12] }, dragonfly: { air: ['fly', 0.13] },

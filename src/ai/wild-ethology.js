@@ -24,6 +24,7 @@ import { octopusThought } from '../world/octopus.js?v=645';
 import { tortoiseThought, tortoiseText } from '../world/tortoises.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { chameleonThought } from '../world/chameleons.js';
+import { lizardThought } from '../world/lizards.js';
 import { freezing } from '../world/cold-blood.js?v=645';
 import { hedgehogThought } from '../world/hedgehog.js';
 import { moleThought } from '../world/star-mole.js';
@@ -251,6 +252,7 @@ export function wildThought(c, tick) {
     case 'mole': return moleThought(c);
     case 'hedgehog': return hedgehogThought(c);
     case 'chameleon': return chameleonThought(c);
+    case 'lizard': return lizardThought(c);
     case 'crab':
       if (c.s === 'mend') return 'El agua me aflojó las paredes: saco la arena caída antes de que se venga todo abajo.';
       if (c.seal) return 'Está entrando agua: tapé la boca y espero acá abajo a que baje.';

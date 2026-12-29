@@ -58,9 +58,9 @@ const FOLK = Object.fromEntries(PEOPLE.map(p => [p.id, p]));
 const NOT_HERE = new Set(['human', 'alien', 'dwarf', 'orc', 'elf']);                                       // la gente va aparte (PEOPLE)
 export const canFight = t => t.cat === 'life' && !NOT_HERE.has(t.id) && (t.spawn ? !!SPECIES[t.spawn] : !!(DEFENSE[t.bug] && BODY[t.bug]));
 // Lo que corre cada criatura chica en una pelea, en casillas por tick (una persona: 0,09). Las demás especies lo traen en SPECIES.
-const RUN = { dragon: 0.08, polar: 0.11, jaguar: 0.15, caiman: 0.065, monkey: 0.11, anteater: 0.06, seal: 0.03, penguin: 0.035, crab: 0.045, scorpion: 0.045, hedgehog: 0.035, sloth: 0.01, chameleon: 0.01, tortoise: 0.008 };
+const RUN = { dragon: 0.08, polar: 0.11, jaguar: 0.15, caiman: 0.065, monkey: 0.11, anteater: 0.06, seal: 0.03, penguin: 0.035, crab: 0.045, scorpion: 0.045, hedgehog: 0.035, sloth: 0.01, chameleon: 0.01, lizard: 0.07, tortoise: 0.008 };
 // La mitad del largo del cuerpo (bodies-apart.js tiene los de los grandes).
-const LONG = { dragon: 1.3, polar: 0.46, seal: 0.36, penguin: 0.14, sloth: 0.2, jaguar: 0.42, anteater: 0.4, caiman: 0.55, monkey: 0.15, scorpion: 0.09, chameleon: 0.1, hedgehog: 0.13, crab: 0.12, tortoise: 0.22 };
+const LONG = { dragon: 1.3, polar: 0.46, seal: 0.36, penguin: 0.14, sloth: 0.2, jaguar: 0.42, anteater: 0.4, caiman: 0.55, monkey: 0.15, scorpion: 0.09, chameleon: 0.1, lizard: 0.1, hedgehog: 0.13, crab: 0.12, tortoise: 0.22 };
 const ARM = { fists: 0.5, chop: 0.42, thrust: 0.68 };                      // lo mismo que en melee.js
 const FIST = 6;                                                            // una piña, en vida (una persona tiene 100)
 const HANDS = 90;                                                          // a uno con más vida que esto, la mano limpia le hace cada vez menos

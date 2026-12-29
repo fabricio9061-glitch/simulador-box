@@ -83,7 +83,7 @@ function pile(v, old) {
 const HILL = 0.58;                                                        // el montoncito, un poco más angosto que el topo
 export function drawHills(ctx, grid, cam, vw, vh) {
   const t = TILE * cam.z, p = t / 32, now = grid.tickNow ?? 0;
-  for (const [X, Y, at] of [...moleHills(grid), ...(grid.critterState?.chamNests ?? []).map(q => [q.x, q.y, q.at])]) {   // y la tierra con que tapó sus huevos la camaleona
+  for (const [X, Y, at] of [...moleHills(grid), ...[...(grid.critterState?.chamNests ?? []), ...(grid.critterState?.lizNests ?? [])].map(q => [q.x, q.y, q.at])]) {   // y la tierra con que tapó sus huevos la camaleona, o la lagartija
     const x = cam.x + X * t, y = cam.y + Y * t; if (x < -t || y < -t || x > vw + t || y > vh + t) continue;
     const c = pile(Math.floor(hash(X * 10, Y * 10, 3) * 5), clamp(Math.floor((now - at) / 2200), 0, 5)); ctx.drawImage(c, Math.round(x - 17 * p * HILL), Math.round(y - 16 * p * HILL), Math.round(c.width * p * HILL), Math.round(c.height * p * HILL));
   }

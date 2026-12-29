@@ -5,8 +5,8 @@
 // archivo. herramientas/revisar.mjs crea un mundo así, deja pasar los días y avisa si aparece alguien.
 import { yearOf } from '../core/calendar.js?v=645';
 
-const SEEDED = ['init', 'pondInit', 'seaInit', 'shoreInit', 'jaguarInit', 'caimanInit', 'heronInit', 'tortoiseInit', 'jungleInit', 'coldInit', 'marinaInit', 'octoInit', 'coralInit', 'scorpionInit', 'chamInit', 'hedgeInit', 'moleInit', 'piranhaInit', 'whaleInit', 'swInit'];
-const CAME = ['chamIn', 'marinaIn', 'moleIn', 'hedgeIn', 'heronIn', 'slothIn', 'polarIn', 'tortIn', 'sharkIn', 'penguinIn', 'octoIn', 'parrotIn', 'toucanIn', 'scorpionIn', 'sealIn', 'orcaIn', 'whaleIn'];
+const SEEDED = ['init', 'pondInit', 'seaInit', 'shoreInit', 'jaguarInit', 'caimanInit', 'heronInit', 'tortoiseInit', 'jungleInit', 'coldInit', 'marinaInit', 'octoInit', 'coralInit', 'scorpionInit', 'chamInit', 'lizInit', 'hedgeInit', 'moleInit', 'piranhaInit', 'whaleInit', 'swInit'];
+const CAME = ['chamIn', 'lizIn', 'marinaIn', 'moleIn', 'hedgeIn', 'heronIn', 'slothIn', 'polarIn', 'tortIn', 'sharkIn', 'penguinIn', 'octoIn', 'parrotIn', 'toucanIn', 'scorpionIn', 'sealIn', 'orcaIn', 'whaleIn'];
 const FLOWN = ['owl', 'eagle', 'anteater', 'swallow', 'bat', 'frog'];
 const BUGS_SEEDED = ['init', 'flyInit', 'torInit', 'torFew', 'wormInit', 'dfInit', 'beetleInit', 'spiderInit'], BUGS_CAME = ['flyCame', 'torCame', 'wormCame', 'dfCame', 'beetleCame', 'spiderCame'];
 const mark = (o, keys, v) => { for (const k of keys) o[k] = v; };
