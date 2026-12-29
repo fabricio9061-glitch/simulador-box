@@ -5,7 +5,7 @@
 // · El recuerdo envejece: a los días supone que ya hay más, vuelve a mirar y ahí decide de nuevo.
 // · Al chico lo devuelve al agua, para que crezca y ponga huevos. Y se lo cuenta a los demás (charla, human-mind.js).
 import { luckOf } from '../world/luck.js';
-import { phaseOf } from '../core/calendar.js?v=587';
+import { phaseOf } from '../core/calendar.js?v=588';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lakeAt } from '../world/lakes.js';
 import { skill } from '../world/skills.js';

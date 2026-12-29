@@ -2,7 +2,7 @@ import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { VALUE } from './market.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
-import { temperOf } from './society.js?v=587';
+import { temperOf } from './society.js?v=588';
 import { goalTask } from './goals.js';
 import { ITEM_NAMES } from './build.js';
 
@@ -46,7 +46,7 @@ export function merchantSystem(w, v, rng, tick) {
   const stock = {};
   for (let k = 0; k < 4; k++) { const it = WARES[Math.floor(rng() * WARES.length)]; stock[it] = (stock[it] ?? 0) + (VALUE[it] >= 4 ? 1 + Math.floor(rng() * 3) : 6 + Math.floor(rng() * 10)); }
   v.merchant = { until: tick + TICKS_PER_DAY / 2, stock };
-  st.merchantUntil = v.merchant.until;                             // para dibujar la carreta junto al almacén
+  st.cart = null; st.merchantUntil = v.merchant.until;              // para dibujar la carreta junto al almacén
   const lines = [`Llegó un mercader con ${Object.entries(stock).map(([k, n]) => amount(n, k)).join(', ')}`];
   // ¿qué nos falta que él tenga?
   const want = wantsOf(w, v, inv, people).find(([k]) => stock[k] > 0);
