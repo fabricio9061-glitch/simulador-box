@@ -258,7 +258,8 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     if (pull && pull.at === grid?.tickNow) { if (grid.midStep) { x = pull.x; y = pull.y; } else { x = pull.x + (q.x - pull.x) * alpha; y = pull.y + (q.y - pull.y) * alpha; } }
     const [du, dv] = settle(e, shifted.get(e), timeMs);
     const sill = crossed(w.get(e, 'Brain'), (grid?.tickNow ?? 0) + (alpha < 1 ? alpha : 0));   // el que cruza una puerta se mete en el dibujo de la casa
-    drawPos.set(e, { ...q, x: x + du, y: y + dv - sill * 0.42, rx: x, ry: y, ...(sill && { sill }) });   // (los de afuera de la pantalla no llegan hasta acá)
+    const door = sill && w.get(e, 'Brain').sill.x;
+    drawPos.set(e, { ...q, x: x + du + (door ? (door - x - du) * Math.min(1, sill * 2.5) : 0), y: y + dv - sill * 0.42, rx: x, ry: y, ...(sill && { sill }) });   // (los de afuera de la pantalla no llegan hasta acá)
   }
   const posOf = e => drawPos.get(e) ?? w.get(e, 'Position'), born = new Map(), nowF = (grid?.tickNow ?? 0) + (alpha < 1 ? alpha : 0);
   for (const [e, q] of drawPos) {                                             // las que están naciendo salen de atrás de su madre, y el bebé va en sus brazos (birth-art.js)

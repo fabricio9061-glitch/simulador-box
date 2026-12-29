@@ -56,7 +56,7 @@ export function alienScores(ctx, e, S) {
   }
   loreScores(ctx, e, S, ant);
   if (scopeOf(w, v) != null && !(hour >= 19.3 && hour < 22) && can('Scan') && (job === 'Scan' || !busy(w, 'Scan', e))) S.Scan = 0.26 + 0.2 * mindOf(w, e).curious;
-  if (hour >= 21 && hour < 22 && can('Scan') && n.hunger > 0.15 && (job === 'Scan' || !busy(w, 'Scan', e))) { const T = spireOf(w, v); if (T != null && w.get(T, 'Structure').spire > 2) S.Scan = 0.7 + 0.3 * mindOf(w, e).curious; }   // al final de la ronda, el más curioso va a buscar su mundo en el cielo del piso
+  if (job === 'Scan' && b.job.map) S.Scan = 1.2; else if (hour >= 20 && hour < 21.5 && can('Scan') && !b.asleep && n.hunger > 0.15 && b.job?.act !== 'speak' && !busy(w, 'Scan', e)) { const T = spireOf(w, v); if (T != null && w.get(T, 'Structure').spire > 2 && gap(w.get(e, 'Position'), w.get(T, 'Position')) < 13) S.Scan = 1.2 + 0.3 * mindOf(w, e).curious; }   // de a uno, los que están cerca dejan la ronda un rato y van a buscar su mundo en el cielo del piso. Tiene que ganarle a la ronda con su inercia (utility.js), y el que ya salió termina antes de dormir (bedtime.js)
   if (can('Observe')) S.Observe = 0.24 + 0.16 * mindOf(w, e).curious;     // cuando no hace falta otra cosa, miran: para eso vinieron
 }
 
@@ -195,7 +195,7 @@ export const ALIEN_JOBS = {
     step(ctx, e, job) {
       const { w, tick, rng, clock } = ctx; if (!job.ok || !w.has(job.on, 'Structure') || ++job.t > 2500) return 'FAIL'; if (!arrived(ctx, e)) return 'RUNNING';
       const p = w.get(e, 'Position'), q = w.get(job.on, 'Position'), n = w.get(e, 'Needs'); if (gap(p, q) > 2.6) return 'FAIL'; if (job.map) p.dir = 'down'; else { facing(p, q.x); job.act = 'beam'; } job.night = clock.hour < 6 || clock.hour >= 19; w.get(job.on, 'Structure').eye = tick;
-      job.label = job.map ? 'Buscando su mundo entre las estrellas del piso' : job.night ? 'Mirando las estrellas' : 'Mirando lejos por el ojo grande'; n.fun = Math.min(1, (n.fun ?? 1) + 0.0006); job.left ??= 240; if (--job.left > 0) return 'RUNNING';
+      job.label = job.map ? 'Buscando su mundo entre las estrellas del piso' : job.night ? 'Mirando las estrellas' : 'Mirando lejos por el ojo grande'; n.fun = Math.min(1, (n.fun ?? 1) + 0.0006); job.left ??= job.map ? 110 : 240; if (--job.left > 0) return 'RUNNING';
       if (!job.night && !job.map) { const F = [...w.query('Species', 'Brain', 'Position', 'Health')].filter(o => { if (isAlien(w, o) || w.has(o, 'Carcass')) return false; const a = w.get(o, 'Position'), B = w.get(o, 'Brain'), d = gap(a, q); return d > 8 && d < 60 && !B.inside && !B.inDen; }); if (F.length) job.note = takeNote(w, e, F[Math.floor(rng() * F.length)], tick); }
       feel(w, e, 'curioso', job.night ? 'miró las estrellas' : 'vio algo muy lejos', tick, 200); tryLore(ctx, e, 'Scan'); tryLore(ctx, e, 'Observe'); return 'DONE';
     },

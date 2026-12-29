@@ -2,8 +2,9 @@
 // mundo desde el menú con la versión de esta carpeta. Compara la gente, sus casas y los animales, sigue jugando, vuelve a guardar y vuelve a abrir.
 //
 //   git worktree add --detach /tmp/v534 COMMIT
-//   node herramientas/partidas-viejas.mjs /tmp/v534 [--semilla 2026] [--dias 3] [--aldeanos 14] [--rota /tmp/v539] [--salida carpeta]
+//   node herramientas/partidas-viejas.mjs /tmp/v534 [--semilla 2026] [--dias 3] [--aldeanos 14] [--rota /tmp/v539] [--salida carpeta] [--obra skycity]
 //
+// --obra: además pone aliens con esa obra ya hecha (una de RACE_WORKS; la versión vieja la tiene que tener), y saca su captura en cada versión.
 // --rota: otra carpeta en la que la partida NO tiene que abrir (para ver el error y que el intento no estropea lo guardado).
 import http from 'node:http';
 import os from 'node:os';
@@ -14,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const ACA = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), VIEJA = path.resolve(process.argv[2]);
 const arg = (n, def) => { const i = process.argv.indexOf('--' + n); return i < 0 ? def : process.argv[i + 1]; };
-const semilla = +arg('semilla', 2026), dias = +arg('dias', 3), aldeanos = +arg('aldeanos', 14), rota = arg('rota', null), salida = path.resolve(arg('salida', path.join(os.tmpdir(), 'partidas-viejas')));
+const semilla = +arg('semilla', 2026), dias = +arg('dias', 3), aldeanos = +arg('aldeanos', 14), rota = arg('rota', null), obra = arg('obra', null), salida = path.resolve(arg('salida', path.join(os.tmpdir(), 'partidas-viejas')));
 const { chromium } = createRequire(import.meta.url)('playwright');
 const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.png': 'image/png' };
 let raiz = VIEJA;                                                      // la misma dirección sirve una versión u otra, como la página publicada: así comparten lo guardado
@@ -66,7 +67,16 @@ await p.evaluate(n => {
   const A = cerca(W / 2, H / 2), B = tierra.reduce((a, b) => (Math.hypot(b[0] - A[0], b[1] - A[1]) > Math.hypot(a[0] - A[0], a[1] - A[1]) ? b : a));   // dos grupos lejos: dos reinos
   for (let i = 0; i < n; i++) { const [x, y] = i % 2 ? A : B; __sb.summon(x + (i >> 1) % 3, y + ((i >> 1) / 3 | 0)); }
 }, aldeanos);
-await pasar(p, dias); await guardar(p);
+const retrato = async n => { const at = await p.evaluate(of => { const w = __sb.world; for (const e of w.query('Structure', 'Position')) if (w.get(e, 'Structure').spire) { const q = w.get(e, 'Position'), s = document.querySelector('.stage'), c = __sb.cam; c.z = 8; c.x = s.clientWidth / 2 - q.x * 48; c.y = s.clientHeight / 2 - (q.y - 1) * 48; return w.get(e, 'Structure').name; } return null; }, obra); await p.waitForTimeout(1500); await mkdir(salida, { recursive: true }); await p.screenshot({ path: path.join(salida, `obra-${n}.png`) }); console.log(`La obra, ${n}: ${at}`); if (!at) errores.push(`La obra no está (${n})`); };
+if (obra) await p.evaluate(async of => {
+  const V = '?v=' + (await (await fetch('/index.html')).text()).match(/main\.js\?v=(\d+)/)[1], S = __sb, g = S.grid, w = S.world, m = S.map; let at = null, bd = 1e9;
+  for (let y = 5; y < g.h - 5; y++) for (let x = 5; x < g.w - 5; x++) { const d = Math.hypot(x - g.w / 2, y - g.h / 2); if (m.bio[y * g.w + x] === 5 && d < bd) { bd = d; at = [x, y]; } }
+  for (let i = 0; i < 6; i++) S.summon(at[0] + i % 3, at[1] + (i / 3 | 0), 'alien'); S.simulate(300);
+  const { raceFits, raiseRace } = await import('/src/world/race-works.js' + V), { RACE_WORKS } = await import('/src/data/race-works.js' + V), work = RACE_WORKS.find(q => q.of === of), v = S.village.race ? S.village : Object.values(S.village).filter(Array.isArray).flat().find(q => q?.race === work.race); let b = null; bd = 1e9;
+  for (let y = 12; y < g.h - 12; y++) for (let x = 12; x < g.w - 12; x++) { const d = Math.hypot(x - v.center[0], y - v.center[1]); if (d > 5 && d < bd && raceFits(w, g, work, x, y)) { bd = d; b = [x, y]; } }
+  raiseRace(w, g, v, work, b[0], b[1], S.clock.tick);
+}, obra);
+await pasar(p, dias); if (obra) await retrato('vieja'); await guardar(p);
 const viejo = await mirar(p);
 const { id, v } = await p.evaluate(() => { const s = JSON.parse(__sb.snapshot()); return { id: s.params.id, v: s.v }; });
 console.log(`Guardada con ${path.basename(VIEJA)} (formato ${v}), semilla ${semilla}: ${viejo.gente.length} personas, pueblos ${viejo.pueblos.join(' y ')}, obras ${JSON.stringify(viejo.obras)}`);
@@ -84,7 +94,7 @@ p = await abrir(ACA, ''); await entrar(p, id); await jugando(p);
 const nuevo = await mirar(p); iguales(viejo, nuevo, 'Al abrirla');
 await p.waitForTimeout(2500); await p.screenshot({ path: path.join(salida, `${path.basename(VIEJA)}-${semilla}.png`) });
 const enc = await p.evaluate(() => { __sb.simulate(120); return Object.keys(__sb.overlaps()); }); if (enc.length) console.log('Encimado:', enc.join(', '));
-await pasar(p, 0.5); await guardar(p); const luego = await mirar(p);
+if (obra) await retrato('nueva'); await pasar(p, 0.5); await guardar(p); const luego = await mirar(p);
 console.log(`Medio día después: ${luego.gente.length} personas, obras ${JSON.stringify(luego.obras)}`);
 errores.push(...p.fallas); await p.close();
 p = await abrir(ACA, ''); await entrar(p, id); await jugando(p); iguales(luego, await mirar(p), 'Al volver a abrirla'); errores.push(...p.fallas);
