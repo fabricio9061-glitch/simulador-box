@@ -11,14 +11,14 @@ import { noOverlap } from './no-overlap.js';
 import { crowdedBox, stepAside, strip } from './raise-works.js?v=633';
 import { HALF as POD_HALF, PARTS, growSpire, meltPart, siteOf, storeOf } from './alien-folk.js?v=633';
 import { COST as STONES, HALF as STONE_HALF, growWork, layStone, workOf as stoneWork } from './dwarf-folk.js?v=633';
-import { COST as TIES, HALF as TIE_HALF, costOf, tiePart, workOf as tieWork } from './orc-folk.js?v=633';
+import { COST as TIES, HALF as TIE_HALF, costOf, growHorde, tiePart, workOf as tieWork } from './orc-folk.js?v=633';
 import { YOUNG, growGrove, knot, knotsOf, seedIn, sproutOf } from './elf-folk.js?v=633';
 
 // at: dónde guarda el pueblo la obra en curso; open: la obra en curso; site: cómo empieza una; last: la deja a un paso de terminar; part: ese paso;
 // ready: si ya tienen con qué empezarla (si no, primero siguen con lo suyo).
 const FOLK = {
   dwarf: { at: 'workAt', open: stoneWork, site: of => ({ kind: 'work', of, name: STONE_HALF[of], folk: 'dwarf', parts: 0, have: 0 }), last: st => { st.parts = STONES[st.of] - 1; st.have = STONES[st.of]; }, part: layStone, ready: () => true },
-  orc: { at: 'workAt', open: tieWork, site: of => ({ kind: 'work', of, name: TIE_HALF[of], folk: 'orc', parts: 0, got: {} }), last: st => { st.parts = costOf(st.of) - 1; st.got = { ...TIES[st.of] }; }, part: tiePart, ready: (w, v, of) => !v.move && countOf(storeOf(w, v), 'hide') >= (TIES[of].hide ?? 0) },
+  orc: { at: 'workAt', open: tieWork, site: of => ({ kind: 'work', of, name: TIE_HALF[of], folk: 'orc', parts: 0, got: {} }), last: st => { st.parts = costOf(st.of) - 1; st.got = { ...TIES[st.of] }; }, part: tiePart, ready: (w, v, of) => !v.move && countOf(storeOf(w, v), 'hide') >= Math.min(3, TIES[of].hide ?? 0) },
   elf: { at: 'workAt', open: sproutOf, site: of => ({ kind: 'work', of, name: YOUNG[of], folk: 'elf', g: 0, wet: 0, knots: 0 }), last: st => { st.seed ??= 'walnut'; st.knots = knotsOf(st.of) - 1; st.g = 1; }, part: knot, ready: (w, v) => !!seedIn(storeOf(w, v)) },
   alien: { at: 'meltAt', open: siteOf, site: of => ({ kind: 'melt', of, name: POD_HALF[of], alien: true, parts: 0 }), last: st => { st.parts = PARTS[st.of] - 1; }, part: meltPart, ready: () => true },
 };
@@ -29,7 +29,7 @@ export const raceFits = (w, grid, work, x, y) => canHut(grid, x, y) && !crowdedB
 // De las que cada pueblo usa una sola, ¿ya la tiene, la está levantando o se la pidieron?
 export function hasOne(w, v, work) {
   if (!work.one) return false; if (v.asks?.some(a => a.of === work.of)) return true;
-  for (const e of w.query('Structure')) { const s = w.get(e, 'Structure'); if ((s.village ?? 0) === (v.id ?? 0) && (work.race === 'alien' ? s.alien : s.folk === work.race) && (s.kind === work.of || s.of === work.of || (work.kind && (s.kind === work.kind || s.of === work.kind)) || (work.deep && s.deep) || (work.of === 'forge' && s.of === 'bigforge') || (work.deep && ['deep1', 'city'].includes(s.of)) || (work.spire && (s.spire || ['spire1', 'skycity'].includes(s.of))) || (work.grove && (s.grove || ['grove1', 'sacred'].includes(s.of))))) return true; }
+  for (const e of w.query('Structure')) { const s = w.get(e, 'Structure'); if ((s.village ?? 0) === (v.id ?? 0) && (work.race === 'alien' ? s.alien : s.folk === work.race) && (s.kind === work.of || s.of === work.of || (work.kind && (s.kind === work.kind || s.of === work.kind)) || (work.deep && s.deep) || (work.of === 'forge' && s.of === 'bigforge') || (work.deep && ['deep1', 'city'].includes(s.of)) || (work.spire && (s.spire || ['spire1', 'skycity'].includes(s.of))) || (work.horde && (s.horde || ['horde1', 'horde'].includes(s.of))) || (work.grove && (s.grove || ['grove1', 'sacred'].includes(s.of))))) return true; }
   return false;
 }
 // La obra en curso de ese pueblo, si es la misma y se la tocó.
@@ -39,7 +39,7 @@ export function sameSite(w, grid, v, work, x, y) {
   return hit ? e : null;
 }
 // La versión grande de algo que ya tienen se hace ahí mismo, sobre lo que hay.
-export const growRace = (w, grid, v, work, now) => (work.race === 'dwarf' ? growWork(w, grid, v, work.of, now) : work.race === 'alien' ? growSpire(w, grid, v, work.of, now) : work.race === 'elf' && growGrove(w, grid, v, work.of, now));
+export const growRace = (w, grid, v, work, now) => (work.race === 'dwarf' ? growWork(w, grid, v, work.of, now) : work.race === 'alien' ? growSpire(w, grid, v, work.of, now) : work.race === 'orc' ? growHorde(w, grid, v, work.of, now) : work.race === 'elf' && growGrove(w, grid, v, work.of, now));
 function begin(w, grid, v, work, x, y) {
   const e = w.create(); w.add(e, 'Position', { x: x + 0.5, y: y + 0.5, face: 1 }); w.add(e, 'Structure', siteStruct(work, v));
   grid.blocked[y * grid.w + x] = 1; grid.buildVersion++; return e;

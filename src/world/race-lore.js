@@ -23,6 +23,14 @@ export const LORE = {
     vault: { name: 'la gran bóveda', by: ['Mason', 'Delve'], need: ['arch', 'channel'], ease: 0.7, does: 'pueden abrir un salón enorme bajo la tierra', tip: 'Un arco que gira sobre sí mismo aguanta una montaña.' },
     runes: { name: 'las runas que alumbran', by: ['Smith', 'Carve', 'Mason'], need: ['bellows', 'vault'], ease: 1.3, does: 'la ciudad de abajo tiene su propia luz', tip: 'Oro molido adentro del tallado: de noche no se apaga.' },
   },
+  orc: {
+    point: { name: 'la punta atada', by: ['Whittle', 'HuntGame'], need: [], ease: 13, does: 'las lanzas pegan más y duran el doble', tip: 'Si la ato mojada y se seca, no la saca nadie.' },
+    smoke: { name: 'el humo lento', by: ['Roast', 'WarDrum'], need: [], ease: 14, does: 'pueden ahumar la carne, y ya no se echa a perder', tip: 'La que quedó arriba del humo no se pudrió. Y está rica.' },
+    frame: { name: 'las costillas que sostienen', by: ['Pitch', 'Whittle'], need: [], ease: 3, does: 'arman toldos mucho más grandes', tip: 'La bestia se tenía parada con esto. Un toldo, también.' },
+    signal: { name: 'el tambor que habla', by: ['WarDrum', 'Scout'], need: [], ease: 11, does: 'encuentran antes dónde hay caza, y ven más lejos', tip: 'Dos golpes, vengan. Tres, hay carne.' },
+    wheel: { name: 'la rueda', by: ['Pitch', 'Decamp'], need: ['frame'], ease: 3.2, does: 'cargan todo en carros y se mudan en la mitad del tiempo', tip: 'El tronco rodaba solo. ¿Y si le corto una rodaja?' },
+    wagon: { name: 'el gran carro', by: ['Pitch', 'WarDrum', 'SmokeMeat'], need: ['wheel', 'signal'], ease: 3.4, does: 'el campamento entero entra arriba de un solo carro', tip: '¿Para qué desarmar? Que ande todo junto.' },
+  },
   elf: {
     graft: { name: 'el injerto', by: ['GuideBranch', 'OwnTree', 'Nurture'], need: [], ease: 14, does: 'las casas crecen un piso más y pueden vivir arriba de un árbol', tip: 'Dos ramas que se rozan mucho terminan siendo una sola.' },
     fog: { name: 'la red del rocío', by: ['Nurture'], need: [], ease: 12, does: 'juntan el agua del aire en un manantial propio', tip: 'La telaraña amanece llena de agua, y nadie la cargó.' },
@@ -44,6 +52,13 @@ export const LORE = {
 };
 // Las etapas salen de lo que hay en pie (S: lo que junta cada raza en su sistema), nunca de un contador.
 export const STAGES = {
+  orc: [
+    { name: 'Recién llegados', ok: () => true, next: 'armar un toldo, el asador y el círculo de lucha' },
+    { name: 'Campamento', ok: S => S.homes > 0 && S.pit && S.ring, next: 'descubrir las costillas que sostienen, y levantar un gran toldo', said: 'ya es un campamento de orcos' },
+    { name: 'Clan del gran toldo', ok: S => S.horde >= 1, next: 'tener su ahumadero, descubrir la rueda y subir el gran toldo a un carro', said: 'levantó su gran toldo: ya es un clan' },
+    { name: 'Clan con ruedas', ok: S => S.horde >= 2 && S.smoker, next: 'descubrir el gran carro', said: 'le puso ruedas a su casa' },
+    { name: 'La ciudad que camina', ok: S => S.horde >= 3 && S.smoker, said: 'ya es una ciudad que camina' },
+  ],
   dwarf: [
     { name: 'Recién llegados', ok: () => true, next: 'levantar una casa, un sótano de setas y la fragua' },
     { name: 'Aldea de piedra', ok: S => S.homes > 0 && S.cellar && S.forge, next: 'descubrir el arco de piedra y la escalera honda, y abrir la tierra', said: 'ya es una aldea de piedra' },
@@ -67,6 +82,7 @@ export const STAGES = {
   ],
 };
 export const LEAD = {
+  orc: { title: ['Jefe del clan', 'Jefa del clan'], how: 'Se gana en el círculo: quien lo desafía y gana, manda. Se pelea a mano limpia y nadie muere ahí' },   // lo lleva orc-folk.js (chiefs)
   dwarf: { title: ['Gran maestro', 'Gran maestra'], how: 'Lo eligen de noche, alrededor de la fragua: cada uno sigue a quien mejor trabaja y más sabe', hours: [19, 22],
     first: n => `${n} fue quien los trajo hasta acá: por ahora los guía`, pick: (n, k, m) => `Alrededor de la fragua eligieron a ${n} para guiarlos: lo siguen ${k} de ${m}` },
   elf: { title: ['Guardián del bosque', 'Guardiana del bosque'], how: 'Lo eligen de noche, en el claro de la danza: cada uno sigue a quien más curó, mejor cuida y más sabe', hours: [19, 22],
