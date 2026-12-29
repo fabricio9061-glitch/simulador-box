@@ -15,8 +15,8 @@ import { being } from './being.js';
 import { tinyStep, tinyText } from './tiny-birth.js';
 import { hatch, hatchStep, tendStep, onTended, lastDry, hatchText } from './hatching.js';
 import { waveRun } from './wave-mind.js';
-import { strandedWhaleText } from './whaling.js?v=589';
-import { isSnake } from '../data/snake-kinds.js?v=589';
+import { strandedWhaleText } from './whaling.js?v=590';
+import { isSnake } from '../data/snake-kinds.js?v=590';
 import { mouthTo, meatAt, pounceOn, toNest, bringStep } from './bite.js';
 import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
 import { chorus, chorusPull, frogSuitor, hearBuzz, sharkBoss, tally } from '../ai/wild-ethology.js';
@@ -25,7 +25,7 @@ import { fireRun } from './fire-life.js';
 import { lavaRun } from './lava-life.js';
 import { galeRun } from './tornado.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, hourOf, YEAR, YEAR_DAYS, PHASE_DAYS, phaseOf } from '../core/calendar.js?v=589';
+import { PD, hourOf, YEAR, YEAR_DAYS, PHASE_DAYS, phaseOf } from '../core/calendar.js?v=590';
 import { SPECIES } from '../data/species.js';
 import { floatText, burst } from '../core/fx.js';
 import { hash } from '../core/rng.js';
@@ -38,7 +38,7 @@ import { nearestWater, drinkableNear, fishCap } from './lakes.js';
 import { FIRST_LAND, B } from './biomes.js';
 import { keepSwallows, swallowStep, releaseSwallows, swallowText, swNests } from './swallows.js';
 import { broodStep } from './brood.js';
-import { hushCritters } from './lifeless.js?v=589';
+import { hushCritters } from './lifeless.js?v=590';
 import { newCritterState, countTrees, initCritters, lifeDay, batDay, batsOf, feedYoung, hungriestChick, newFrog, newShark, freeHome, raptor, frogRoom } from './critter-life.js';
 import { walker, critterSolid } from './solid.js';
 import { smallApart } from './bodies-apart.js';
@@ -53,13 +53,13 @@ import { caimanStep, caimanDay, initCaimans, caimanInfo, releaseCaiman } from '.
 import { monkeyStep, monkeyDay, monkeyReact, monkeyScare, initMonkeys, monkeyInfo, troopsTick, newMonkey } from './monkeys.js';
 import { jungleBirdStep, jungleBirdDay, jungleBirdReact, initJungleBirds, releaseJungleBird, jungleBirdInfo, birdScare, isJungleBird } from './jungle-birds.js';
 import { seaOtterStep, seaOtterTick, seaOtterDay, seaOtterScare, initSeaOtters, releaseSeaOtter, seaOtterInfo } from './sea-otters.js';
-import { initOctopus, octopusStep, octopusDay, octopusScare, octopusInfo, releaseOctopus, inDen } from './octopus.js?v=589';
-import { coralStep, coralDay, coralBones, coralScare, initCorals, releaseCoral, coralInfo, isCoral } from './corals.js?v=589';
+import { initOctopus, octopusStep, octopusDay, octopusScare, octopusInfo, releaseOctopus, inDen } from './octopus.js?v=590';
+import { coralStep, coralDay, coralBones, coralScare, initCorals, releaseCoral, coralInfo, isCoral } from './corals.js?v=590';
 import { shellStep, shellDay, shellScare, initShells, releaseShell, shellInfo, isShell } from './shellfish.js';
 import { sealStep, sealDay, sealScare, initSeals, releaseSeal, sealInfo } from './seals.js';
 import { penguinStep, penguinDay, penguinNestTick, penguinScare, initPenguins, releasePenguin, penguinInfo } from './penguins.js';
 import { orcaTick, orcaDay, initOrcas, releaseOrca, orcaInfo } from './orcas.js';
-import { bergTick, bergDay, initBergs } from './icebergs.js?v=589';
+import { bergTick, bergDay, initBergs } from './icebergs.js?v=590';
 import { polarStep, polarDay, polarScare, initPolars, releasePolar, polarInfo } from './polar-bears.js';
 import { buriedBeetle, beetleAloft } from './beetles.js';
 import { chameleonStep, chameleonDay, chameleonReact, chameleonScare, initChameleons, releaseChameleon, chameleonInfo } from './chameleons.js';
@@ -71,7 +71,7 @@ import { slothStep, slothDay, slothScare, initSloths, releaseSloth, slothInfo } 
 import { piranhaTick, piranhaLake, PIRANHA } from './piranhas.js';
 import { MERO, LENGUADO } from './fish-ways.js';
 import { FISH_ID, FOODWEB, eats } from '../data/foodweb.js';
-import { bugMenu } from '../data/bug-menu.js?v=589';
+import { bugMenu } from '../data/bug-menu.js?v=590';
 import { kindsName } from '../ai/learning.js';
 import { drinkStep, drinkText } from './drinking.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
@@ -91,8 +91,8 @@ import { bond } from '../ai/relations.js';
 import { encounter, view, metRecently } from '../ai/rank.js';
 import { bodyPause, freeze } from '../ai/body.js';
 import { critterSwim } from './flood.js';
-import { tempted, sharkBoat, boatText } from './shark-boat.js?v=589';
-import { iceExitStep, iceExitDoing } from './ice-exit.js?v=589';
+import { tempted, sharkBoat, boatText } from './shark-boat.js?v=590';
+import { iceExitStep, iceExitDoing } from './ice-exit.js?v=590';
 import { critterOut, landedOn } from './anywhere.js';
 import { frenzyStep, hooks } from './frenzy.js';
 import { calmOf, FED, madOf } from './mad.js';
@@ -298,6 +298,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
     if (!(++turn & 7)) yield;
     if (c.gone || c.away || c.k === 'krill' || c.k === 'whale' || c.k === 'orca') continue;   // (los que migraron están lejos, en el sur; los del mar abierto: seaTick)
     if (c.aloft) continue;                                              // en la mano del jugador o en un tornado (powers.js)
+    if (c.mad?.z && isCoral(c) && frenzyStep(w, grid, rng, c, tick)) continue;
     if (isCoral(c)) { coralStep(w, grid, rng, c, tick, env); continue; }  // pegado al fondo: no huye, no toma agua ni se muda
     if (iceExitStep(grid, rng, c, tick)) continue;                      // se va nadando de la isla de hielo (ice-exit.js)
     if (grid.wave && (c.washed || waveRun(grid, c, tick))) continue;    // la gran ola: la lleva el agua, o corre tierra adentro (wave-hits.js, wave-mind.js)
@@ -1928,7 +1929,7 @@ export function critterNear(grid, x, y, r = 0.8) {
   return best;
 }
 export function critterInfo(grid, best) {
-  const html = infoText(grid, best), now = html && (madOf(best, grid.tickNow ?? 0) ? 'fuera de sí: se le tira a todo lo que ve' : best.mad?.o ? 'se le pasó: vuelve adonde estaba, sin entender qué pasó' : null) || html && (laborText(best, grid.tickNow ?? 0) ?? hatchText(best, grid.tickNow ?? 0) ?? tinyText(best, grid.tickNow ?? 0) ?? iceExitDoing(best) ?? spoilsDoing(best) ?? temperDoing(best));     // peleando por la comida o esperando las sobras: eso va primero
+  const html = infoText(grid, best), now = html && (madOf(best, grid.tickNow ?? 0) ? best.mad.z ? 'es un zombie: camina lento y muerde al que alcanza' : 'fuera de sí: se le tira a todo lo que ve' : best.mad?.o ? 'se le pasó: vuelve adonde estaba, sin entender qué pasó' : null) || html && (laborText(best, grid.tickNow ?? 0) ?? hatchText(best, grid.tickNow ?? 0) ?? tinyText(best, grid.tickNow ?? 0) ?? iceExitDoing(best) ?? spoilsDoing(best) ?? temperDoing(best));     // peleando por la comida o esperando las sobras: eso va primero
   return now ? html.replace(/(<\/strong>)[^·]*/, `$1${now} `) : html;
 }
 function infoText(grid, best) {

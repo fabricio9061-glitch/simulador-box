@@ -1,7 +1,7 @@
 // La orca en pantalla. Nadando, desde arriba (orcaAbove, en from-above.js), más tapada por el agua cuanto más hondo; al respirar asoman el lomo y la
 // aleta y suelta el soplido. Fuera del agua, de costado (orcaDraw, en rig-water.js): parada para mirar, saltando, varada o muerta.
-import { orcaAbove } from './from-above.js?v=589';
-import { critterRig, putRig } from './critter-rig.js?v=589';
+import { orcaAbove } from './from-above.js?v=590';
+import { critterRig, putRig } from './critter-rig.js?v=590';
 import { hash } from '../core/rng.js';
 
 const blowAt = new WeakMap();

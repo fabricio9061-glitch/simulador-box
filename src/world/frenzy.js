@@ -11,25 +11,25 @@ import { lifeStage } from '../entities/spawn.js';
 import { aName, mindOf } from '../ai/mind.js';
 import { mindOfC, die, dozing } from './critter-mind.js';
 import { hurtF } from '../ai/fight.js';
-import { fighter, pickMove, bout } from '../ai/fight-moves.js?v=589';
+import { fighter, pickMove, bout } from '../ai/fight-moves.js?v=590';
 import { strike } from '../ai/temper.js';
 import { halfOf } from './bodies-apart.js';
 import { FEET } from './solid.js';
 import { opinion } from './social.js';
 import { wetAt } from './anywhere.js';
-import { madOf } from './mad.js';
+import { hooks, madOf } from './mad.js';
 
 const TPD = TICKS_PER_DAY;
 // Cómo se mueve cada uno de los chicos cuando se tira encima: [estado de moverse, casillas por tick]. wet: en el agua; dry: en tierra; air: volando; hop: a los saltos.
 // El que no está acá no puede salir a atacar: vive pegado al fondo, enterrado, o es un enjambre entero (el krill).
-const GO = {
+export const GO = {
   duck: { wet: ['swim', 0.045], dry: ['go', 0.04] }, frog: { wet: ['sit', 0.04], dry: ['hop', 0.05], hop: 0.35 }, turtle: { wet: ['swim', 0.02], dry: ['crawl', 0.007] },
   seal: { wet: ['swim', 0.065], dry: ['crawl', 0.03] }, penguin: { wet: ['swim', 0.06], dry: ['walk', 0.035] }, caiman: { wet: ['float', 0.035], dry: ['trek', 0.045] }, polar: { wet: ['walk', 0.035], dry: ['walk', 0.075] },
   seaotter: { wet: ['swim', 0.05] }, octopus: { wet: ['go', 0.032] }, pfish: { wet: ['swim', 0.045] }, tadpole: { wet: ['swim', 0.012] }, shark: { wet: ['swim', 0.06] }, whale: { wet: ['swim', 0.035] }, orca: { wet: ['swim', 0.07] },
   anteater: { dry: ['walk', 0.035] }, crab: { dry: ['walk', 0.045] }, scorpion: { dry: ['walk', 0.045] }, tortoise: { dry: ['walk', 0.014] }, hedgehog: { dry: ['walk', 0.036] }, chameleon: { dry: ['walk', 0.018] }, sloth: { dry: ['lost', 0.008] },
   monkey: { dry: ['walk', 0.055] }, jaguar: { dry: ['walk', 0.09] }, mole: { dry: ['walk', 0.03] },
   owl: { air: ['fly', 0.13] }, eagle: { air: ['climb', 0.14] }, vulture: { air: ['climb', 0.11] }, heron: { air: ['fly', 0.09] }, parrot: { air: ['fly', 0.11] }, toucan: { air: ['fly', 0.08] }, swallow: { air: ['fly', 0.15] }, bat: { air: ['out', 0.14] },
-  bee: { air: ['back', 0.13] }, butterfly: { air: ['fly', 0.07] }, fly: { air: ['buzz', 0.12] }, dragonfly: { air: ['fly', 0.13] },
+  krill: { wet: ['swim', 0.012] }, bee: { air: ['back', 0.13] }, butterfly: { air: ['fly', 0.07] }, fly: { air: ['buzz', 0.12] }, dragonfly: { air: ['fly', 0.13] },
   hopper: { dry: ['hop', 0.07], hop: 0.3 }, cricket: { dry: ['hop', 0.06], hop: 0.2 }, ant: { dry: ['walk', 0.036] }, termite: { dry: ['go', 0.024] }, caterpillar: { dry: ['crawl', 0.007] }, beetle: { dry: ['walk', 0.026] }, spider: { dry: ['walk', 0.036] }, torito: { dry: ['walk', 0.03] }, nymph: { wet: ['creep', 0.02] },
 };
 // Lo que duele el picotazo o la mordida de un insecto, y lo que pesa entre ellos.
@@ -46,13 +46,13 @@ const isE = x => typeof x === 'number';
 const holder = (w, x) => (isE(x) ? w.get(x, 'Brain') : x);
 const mindX = (w, x) => (isE(x) ? mindOf(w, x) : mindOfC(x));
 export const at = (w, x) => (isE(x) ? w.get(x, 'Position') : x);
-const keyOf = x => (isE(x) ? x : x.e);
+export const keyOf = x => (isE(x) ? x : x.e);
 export const halfX = (w, x) => (isE(x) ? halfOf(w, x) : REACH[x.k] != null ? REACH[x.k] * (x.sz ?? 1) : isBug(x) ? 0.05 : halfOf(w, x));
 const tile = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) ? Y * grid.w + X : -1; };
 const wet = (grid, x, y) => wetAt(grid, tile(grid, x, y));
 const hidden = c => c.nb || c.lab || c.egg || c.deep || c.inMouth || c.net != null || c.wet && c.k === 'maggot' || (TUCKED.has(c.s) || c.k === 'fly' && c.s === 'float') && !(c.k === 'orca' || c.k === 'eagle' || c.k === 'vulture' || c.k === 'jaguar') || c.k === 'bat' && c.s === 'roost';
 // ¿Puede volverse loco? Los que tienen con qué moverse; ni los chicos de la gente ni las crías que van con la madre.
-export const canRage = (w, o) => (o.e != null ? !(w.has(o.e, 'Person') && lifeStage(w, o.e) === 'young') : !!GO[o.c.k] && !o.c.young);
+export const canRage = (w, o) => (o.e != null ? !(w.has(o.e, 'Person') && lifeStage(w, o.e) === 'young') : !!GO[o.c.k] && o.c.k !== 'krill' && !o.c.young);
 
 // ¿Le puede dar ahora? El que está en su cueva, su agujero, bajo tierra o colgado sale de ahí a los apurones; el que está por parir, colgado de la madre,
 // saliendo del capullo o atrapado no puede, y lo piensa después.
@@ -73,7 +73,7 @@ export function goMad(w, o, tick) {
 }
 // Se le pasó (solo, porque lo sujetaron o porque la voz lo calmó): queda rendido y con los nervios de punta. soft: lo calmaron, y no queda tan mal.
 export function comeRound(w, o, tick, soft = false) {
-  const x = o.e ?? o.c, b = holder(w, x), M = b.mad; if (!M || M.over != null) return;
+  const x = o.e ?? o.c, b = holder(w, x), M = b.mad; if (!M || M.over != null || M.z) return;   // (a un zombie no se le pasa: world/zombie.js)
   M.over = tick; M.foe = null;
   if (o.e == null) { b.ve = Math.min(b.ve ?? 1, soft ? 0.5 : 0.25); if (b.vt) b.vt.stress = soft ? 0.1 : Math.max(b.vt.stress ?? 0, 0.6); return; }
   const n = w.get(o.e, 'Needs'), V = w.get(o.e, 'Vital'), S = w.get(o.e, 'Mood');
@@ -85,7 +85,7 @@ export function comeRound(w, o, tick, soft = false) {
 
 // ---- a quién se le tira ----
 let N = { w: null, at: -1e9, list: [] };
-function around(w, grid, tick) {
+export function around(w, grid, tick) {
   if (N.w === w && tick >= N.at && tick - N.at < 8) return N.list;
   const list = [];
   for (const e of w.query('Species', 'Position', 'Health')) {
@@ -107,7 +107,7 @@ const kinOf = (w, x, o) => {                                              // su 
 };
 export const alive = (w, x) => x != null && (isE(x) ? w.has(x, 'Health') && w.has(x, 'Position') && !w.has(x, 'Carcass') && w.get(x, 'Health').hp > 0 : !x.gone && !x.away);
 // ¿Lo puede alcanzar con el cuerpo que tiene? K: cómo se mueve (los grandes, por tierra).
-function within(grid, K, o) {
+export function within(grid, K, o) {
   if (K.air) return !DEEP.has(o.id);
   if ((o.p.z ?? 0) > 0.8 && !(K.wet && wet(grid, o.p.x, o.p.y))) return false;   // volando, o arriba de un árbol
   const w = wet(grid, o.p.x, o.p.y);
@@ -140,7 +140,7 @@ export const shun = (M, k, until) => { M.shun = { ...Object.fromEntries(Object.e
 export function leaveFoe(M, tick, no = false) { if (M.foe != null) { M.last = M.foe; if (no) shun(M, M.foe, tick + 300); } M.foe = null; }
 
 // ---- el golpe ----
-export const hooks = { flee: null };                                      // cómo se escapa cada criatura chica (lo pone critters.js)
+export { hooks };
 const CROSS = { v: 1, fear: 0, why: 'locura' };
 // Le pega una vez, con lo que tenga. Lo que hace el otro lo decide el otro.
 export function lash(w, grid, rng, tick, x, F) {
@@ -164,14 +164,20 @@ export function lash(w, grid, rng, tick, x, F) {
   return dead;
 }
 
+// Se acuerda de en qué estaba, para volver después, y suelta lo que tenía entre manos.
+export function begin(c, M, rng) {
+  M.o = { x: c.x, y: c.y, z: c.z ?? 0, s: c.s, cp: c.cp, via: c.via, tx: c.tx, ty: c.ty, land: c.land, climb: c.climb, deep: c.deep, plug: c.plug }; if (c.deep || HOME.has(c.s)) burst(c.x, c.y, 'dust', rng); c.deep = c.plug = false; M.trail = [[c.x, c.y]];
+  c.prey = null; c.wrath = null; c.ire = null; c.spo = null; c.clash = null; c.via = null; if (c.cp != null) c.cp = null; if (c.climb) c.climb = false;
+}
+
 // ---- el cuerpo de los chicos ---- (critters.js, whales.js, orcas.js e insects.js, antes de su paso de siempre). true: este tick fue de la locura.
 export function frenzyStep(w, grid, rng, c, tick) {
   const M = c.mad; if (!M || (M.over != null && !M.o)) return false;
+  if (M.z) return hooks.undead?.(w, grid, rng, c, tick) ?? false;
   const K = GO[c.k]; if (!K) return false;
   if (!M.o) {                                                             // recién le da: se acuerda de en qué estaba, para volver
     if (M.over != null || stuck(c)) return false;                         // (metido en su agujero: cuando salga)
-    M.o = { x: c.x, y: c.y, z: c.z ?? 0, s: c.s, cp: c.cp, via: c.via, tx: c.tx, ty: c.ty, land: c.land, climb: c.climb, deep: c.deep, plug: c.plug }; if (c.deep || HOME.has(c.s)) burst(c.x, c.y, 'dust', rng); c.deep = c.plug = false; M.trail = [[c.x, c.y]];
-    c.prey = null; c.wrath = null; c.ire = null; c.spo = null; c.clash = null; c.via = null; if (c.cp != null) c.cp = null; if (c.climb) c.climb = false;
+    begin(c, M, rng);
   }
   if (M.over != null) return comeHome(grid, c, K, tick);
   c.ve = Math.max(0.05, (c.ve ?? 1) - 0.00015);
@@ -212,7 +218,7 @@ function roam(grid, rng, c, K, M, tick, far) {
   if (!move(grid, c, K, M.gx, M.gy, 0.8, M)) M.gx = null;
 }
 // Un paso hacia ahí, por donde su cuerpo puede. false: no hay por dónde.
-function move(grid, c, K, x, y, k, M) {
+export function move(grid, c, K, x, y, k, M) {
   const here = K.air ? 'air' : K.wet && (!K.dry || wet(grid, c.x, c.y)) ? 'wet' : 'dry', [s, v0] = K[here], v = v0 * k * (c.sk ?? 1), dx = x - c.x, dy = y - c.y, d = Math.hypot(dx, dy);
   if (d < 0.02) return true;
   const q = Math.min(1, v / d), ok = (a, b) => { const i = tile(grid, a, b); if (i < 0) return false; if (K.air) return true; return wetAt(grid, i) ? !!K.wet : !!K.dry && grid.terrainPassable(Math.floor(a), Math.floor(b)); };

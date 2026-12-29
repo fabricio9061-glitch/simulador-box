@@ -22,8 +22,8 @@
 // ranas, cangrejos y peces.
 import { halfOf } from '../world/bodies-apart.js';
 import { FEET } from '../world/solid.js';
-import { fighter, pickMove, spareFor, tuskers, shoulder, bout } from './fight-moves.js?v=589';
-import { phaseOf, YEAR } from '../core/calendar.js?v=589';
+import { fighter, pickMove, spareFor, tuskers, shoulder, bout } from './fight-moves.js?v=590';
+import { phaseOf, YEAR } from '../core/calendar.js?v=590';
 import { SPECIES } from '../data/species.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -43,7 +43,7 @@ import { remember1v1, view } from './rank.js';
 import { findPath } from './pathfinding.js';
 import { defenseOf } from '../world/military.js';
 import { guardHit } from '../world/shield.js';
-import { engage, jolt } from '../world/melee.js?v=589';
+import { engage, jolt } from '../world/melee.js?v=590';
 import { count } from './ethology.js';
 import { madOf, calmOf, anyMad } from '../world/mad.js';
 
@@ -352,6 +352,7 @@ export const chasedMe = (w, person, animal, tick) => (w.get(person, 'Brain')?.ra
 
 // ¿Le tiene miedo a ese que anda fuera de sí? Lo compara con él, como siempre; el valiente lo aguanta más. Entre vecinos se asustan los chicos, los nerviosos y los lastimados.
 export function dreads(w, e, o, tick) {
+  if (w.get(o, 'Brain')?.mad?.z) return youngX(w, e) || hpX(w, e) < 0.5 || fearFor(w, e, o, tick, 0) + 0.3 > 0.3 * mindOf(w, e).bold + (w.has(e, 'Soldier') ? 0.6 : 0.1);   // un zombie asusta a casi todos
   if (w.has(e, 'Person') && w.has(o, 'Person')) return youngX(w, e) || mindOf(w, e).nervous > 0.62 || hpX(w, e) < 0.5;
   return youngX(w, e) || fearFor(w, e, o, tick, 0) > 0.18 + 0.25 * mindOf(w, e).bold;
 }
@@ -411,12 +412,13 @@ export function nightClock(ctx, e, o, n) {
 }
 
 // ---- pegar ----
+export const hurtMax = (w, x) => (isE(x) ? w.get(x, 'Health').max : BODY[x.k] ?? 10);
 export function strike(w, grid, rng, tick, x, foe, I) {
   const id = idOf(w, x), fid = idOf(w, foe), D = DEFENSE[id] ?? { hit: (HEFT[id] ?? (BODY[id] ?? 2) * 0.4) * 0.12, did: 'me pegó' }, male = sexX(w, x) === 'M', duel = I.why === 'rival', q = at(w, foe), p = at(w, x), H = holder(w, x);
   // Entre machos se pegan en la paleta, donde tienen el cuero grueso como un escudo: duele, pero casi nunca mata.
-  const dmg = (male && D.male ? D.male : id === 'boar' && male ? D.hit * 1.25 : D.hit) * sizeX(w, x) * (0.6 + 0.7 * rng()) * (duel ? 0.34 : 1);
-  const max = isE(foe) ? w.get(foe, 'Health').max : BODY[foe.k] ?? 10, frac = dmg / max, fem = !male, own = isE(x) && SPECIES[id]?.names?.[fem ? 'F' : 'M'], who = own && !/ (hembra|macho)$/.test(own) ? `${fem ? 'una' : 'un'} ${own.toLowerCase()}` : aName(id);
-  const dead = hurtF(w, foe, isP(w, foe) && w.has(foe, 'Soldier') ? guardHit(w, foe, at(w, x), dmg * (1 - defenseOf(w.get(foe, 'Soldier'))), tick, rng) : dmg, isP(w, foe) || duel ? (duel ? 'una pelea entre machos' : FOODWEB[id]?.name?.toLowerCase() ?? id) : `${who}${I.kid != null ? ' que defendía a su cría' : I.why === 'locura' ? ' fuera de sí' : ''}`);
+  const dmg = I.dmg ?? (male && D.male ? D.male : id === 'boar' && male ? D.hit * 1.25 : D.hit) * sizeX(w, x) * (0.6 + 0.7 * rng()) * (duel ? 0.34 : 1);
+  const max = hurtMax(w, foe), frac = dmg / max, fem = !male, own = isE(x) && SPECIES[id]?.names?.[fem ? 'F' : 'M'], who = own && !/ (hembra|macho)$/.test(own) ? `${fem ? 'una' : 'un'} ${own.toLowerCase()}` : aName(id);
+  const dead = hurtF(w, foe, isP(w, foe) && w.has(foe, 'Soldier') ? guardHit(w, foe, at(w, x), dmg * (1 - defenseOf(w.get(foe, 'Soldier'))), tick, rng) : dmg, I.cause ?? (isP(w, foe) || duel ? (duel ? 'una pelea entre machos' : FOODWEB[id]?.name?.toLowerCase() ?? id) : `${who}${I.kid != null ? ' que defendía a su cría' : I.why === 'locura' ? ' fuera de sí' : ''}`));
   burst(q.x, q.y - 0.3, 'dust'); floatText(q.x, q.y - 0.9, '¡Zas!', '#ffb070');
   count(grid, `${duel ? 'duelo' : 'embiste'}:${id}>${fid}`); if (dead) count(grid, `mata:${id}>${fid}`);
   if (!isE(x)) x.hitAt = tick; else if (H.job) H.job.hitAt = tick;
