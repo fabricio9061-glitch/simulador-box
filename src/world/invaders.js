@@ -15,6 +15,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { floatText, burst } from '../core/fx.js';
 import { blowNow, engage, jolt } from './melee.js?v=603';
 import { mindOf } from '../ai/mind.js';
+import { fearFor } from '../ai/temper.js';
 import { armedOf } from './armed.js';
 import { attackOf, giveUp, yielded, hostilesNear } from './military.js';
 import { nameOf } from './family.js';
@@ -100,6 +101,16 @@ function alarm(ctx, e, L) {
 // ---- el guardia ----
 // Dormido no se entera de nada: lo despierta el grito del que está de guardia (o de cualquiera que los vea), un golpe, o que le pasen al lado.
 const roused = (ctx, e, b, L) => (b.alertUntil ?? 0) > ctx.tick || hitNow(b, ctx.tick) || L.concat(hostilesNear(ctx.w, ctx.village, ctx.tick, ctx.grid)).some(x => far(at(ctx.w, e), at(ctx.w, x)) < (b.inside ? 3 : 5));
+// ¿Sale contra el animal que anda por el pueblo? Lo piensa él: lo fuerte que lo ve comparado con él y con los que tiene al lado, contra lo
+// valiente que es y lo que sabe pelear. Uno solo no va a molestar a un león echado: lo mira de lejos. Entre varios, sí. Si el animal ya
+// está atacando a alguien, eso lo decide ai/stand.js.
+function daresBeast(ctx, e, b) {
+  const { w, tick, grid } = ctx, p = at(w, e); let x = null, bd = 1e9;
+  for (const o of hostilesNear(w, ctx.village, tick, grid)) { const d = far(p, at(w, o)); if (d < bd) { bd = d; x = o; } }
+  if (x == null) return false;
+  const going = b.job?.type === 'Defend', yes = fearFor(w, e, x, tick, 0) < 0.45 + 0.6 * mindOf(w, e).bold + (w.get(e, 'Soldier')?.xp ?? 0) / 400 + (going ? 0.15 : 0);
+  if (!yes) tally(grid, 'guardiaNoSale'); return yes;
+}
 // Cuántas ganas tiene de salir a defender (tarea Defend). beasts: hay lobos u osos rondando.
 export function guardScore(ctx, e, beasts) {
   const { w, grid, tick, village } = ctx, h = w.get(e, 'Health'), b = w.get(e, 'Brain'), L = invaders(w, grid, village, tick);
@@ -107,7 +118,7 @@ export function guardScore(ctx, e, beasts) {
   if (!L.length) {                                                       // por un lobo no vuelve el que está lejos, marchando a la guerra
     if (b.job?.type === 'Watch' && (b.alertUntil ?? 0) < tick && !hostilesNear(w, village, tick, grid).some(x => spotted(village, x, tick))) return 0;   // está de ronda: si la ve, primero la espanta (watch.js)
     const p = at(w, e), c = village?.center;
-    return beasts && c && Math.hypot(p.x - c[0], p.y - c[1]) < 28 && !yielded(w, e, tick) ? 1.7 : 0;
+    return beasts && c && Math.hypot(p.x - c[0], p.y - c[1]) < 28 && !yielded(w, e, tick) && daresBeast(ctx, e, b) ? 1.7 : 0;
   }
   alarm(ctx, e, L);
   if (yielded(w, e, tick)) {

@@ -129,8 +129,9 @@ function options(ctx, e) {
     if (sol) {                                                   // soldado: primero la defensa, después entrenar y patrullar
       const job = w.get(e, 'Brain').job?.type, hp = w.get(e, 'Health');
       const threat = hostilesNear(w, ctx.village, ctx.tick, ctx.grid).length > 0, b = ctx.village?.barracks;
-      o.Flee = hp.hp < hp.max * 0.3 ? o.Flee : 0;                 // no huye salvo muy herido
-      o.Defend = threat ? guardScore(ctx, e, true) : 0;       // lobos, osos o gente de otro reino que vino a atacar (world/invaders.js)
+      o.Defend = threat ? guardScore(ctx, e, true) : 0;
+      if (o.Defend > 0 && hp.hp >= hp.max * 0.3) o.Flee = 0;     // al que se anima a salir no lo corre el miedo; el que ve que solo no puede se aparta como cualquiera
+      // lobos, osos o gente de otro reino que vino a atacar (world/invaders.js)
       o.Succor = o.Defend > 0 ? 0 : succorScore(ctx, e);         // humo en un pueblo hermano (world/succor.js)
       for (const k of WORK) if (o[k]) o[k] *= (ctx.village?.lowFood === 2 && FOOD_JOBS.has(k)) || (k === 'Farm' && ctx.village?.toReap >= 4) ? 1 : k === 'Build' && ctx.village?.fortify ? 0.8 : 0.3;   // con el almacén vacío también salen a juntar (eran los primeros en morir de hambre) y en la cosecha hacen falta todos los brazos; y la muralla la levanta la guarnición
       o.ArmUp = job === 'ArmUp' || nextArm(w, e, ctx.village) ? 0.4 : 0;
