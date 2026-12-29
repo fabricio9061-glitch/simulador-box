@@ -87,7 +87,7 @@ function crown(w, v, e, tick, text) {
 }
 function chiefs(w, v, rng, tick, people) {
   const D = v.duel, hour = hourOf(tick);
-  if (D) { if (tick > D.until || (hour > 19 && !D.will) || [D.a, D.b].some(e => !w.has(e, 'Health') || w.has(e, 'Carcass'))) v.duel = null; return; }
+  if (D) { if (tick > D.until || (hour > 19 && [D.a, D.b].some(e => w.get(e, 'Brain')?.job?.phase !== 'fight')) || [D.a, D.b].some(e => !w.has(e, 'Health') || w.has(e, 'Carcass'))) v.duel = null; return; }
   const adults = people.filter(e => grown(w, e)); if (!adults.length || v.move) return;
   const now = chiefOf(w, v), best = [...adults].sort((a, b) => might(w, v, b) - might(w, v, a));
   if (now == null) {                                                       // sin jefe: los dos más fuertes se miden; si no hay contra quién, queda el que está
