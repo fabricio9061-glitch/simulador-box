@@ -2067,12 +2067,14 @@ function wayToHill(grid, o, a) {
 }
 // Con hambre y sin olor a hormigas: camina derecho hacia donde todavía no estuvo, no da vueltas en el mismo lugar.
 function newGround(grid, rng, o) {
+  const rivals = onesOf(grid, 'anteater').filter(q => q.k === 'anteater' && q !== o && !q.gone && !q.young && Math.hypot(q.x - o.x, q.y - o.y) < 14);   // vive solo: al que huele cerca, le deja la zona
   const N = o.nests ?? [], to = o.bent ??= rng() * 6.283, all = [];       // o.bent: el rumbo que lleva
   for (let k = 0; k < 14; k++) {
     const a = rng() * 6.283, r = 7 + rng() * 15, x = Math.floor(o.x + Math.cos(a) * r), y = Math.floor(o.y + Math.sin(a) * r);
     if (!grid.inside(x, y) || !grid.terrainPassable(x, y)) continue;
     let s = rng() * 3 - (dislike(grid, 'anteater', o.x, o.y, x, y, o.likes) ? 6 : 0) + Math.cos(a - to) * 5 + r * 0.15;
     for (let i = 0; i < N.length; i += 4) s -= Math.max(0, 10 - Math.hypot(N[i] - x, N[i + 1] - y)) * 0.5;
+    for (const q of rivals) s += (Math.min(16, Math.hypot(q.x - x, q.y - y)) - Math.min(16, Math.hypot(q.x - o.x, q.y - o.y))) * 0.35;   // donde ya anda otro, los nidos están lamidos
     all.push([s, x + 0.5, y + 0.6]);
   }
   for (const [, x, y] of all.sort((p, q) => q[0] - p[0]).slice(0, 4)) {
@@ -2146,7 +2148,7 @@ function anteaterStep(grid, rng, o, tick, env) {
   if (!o.hill && (goingHome(o) || tick % 50 === 7)) {                     // en un bioma que no es el suyo: se va (habitat.js)
     if (!goingHome(o) || Math.hypot(o.tx - o.x, o.ty - o.y) < 0.4 || (tick % 50 === 7)) { const p = homeward(grid, o, mindOfC(o), tick, (x, y) => lineDry(grid, o.x, o.y, x, y)); if (p) { [o.tx, o.ty] = p; o.via = null; o.t = 0; } }
   }
-  const v = o.hill || goingHome(o) ? 0.022 : 0.012;
+  const v = o.hill || goingHome(o) ? 0.022 : 0.012 + 0.009 * Math.min(1, Math.max(0, 0.65 - (o.vf ?? 1)) * 4);   // el que pasea va despacio; el que busca con hambre, a paso de viaje, con la nariz al piso
   if (o.hill?.dead) { o.hill = null; o.via = null; o.t = 0; o.tx = o.x; o.ty = o.y; }
   const gx = o.via?.length ? o.via[0][0] : o.tx, gy = o.via?.length ? o.via[0][1] : o.ty;   // el camino que rodea el agua, de punto en punto
   const dd = Math.hypot(gx - o.x, gy - o.y) || 1, len = Math.min(0.5, dd), nx = o.x + (gx - o.x) / dd * len, ny = o.y + (gy - o.y) / dd * len;   // mira medio paso adelante
