@@ -317,7 +317,8 @@ function lands(ctx, f, p, foes) {
   }
 }
 // Cuánto pasa el cuero: la piña casi nada contra uno enorme, los dientes según lo grande que sea el que muerde, y el arma casi todo.
-const hide = (f, o) => { const own = f.kind === 'human' ? HANDS : f.max * 1.2; return o.max <= own ? 1 : (own / o.max) ** (f.arm === 'fists' ? 1.6 : f.arm || f.bow ? 0.4 : TOUGH.has(o.kind) ? 1.5 : 1); };
+// La fuerza de cada animal (ai/fight.js: DEFENSE) ya está medida contra una persona: hasta HANDS de vida pega entero. Hasta la v591 al chico se le descontaba dos veces y diez pulpos no le hacían nada a un guerrero.
+const hide = (f, o) => { const own = f.kind === 'human' ? HANDS : TOUGH.has(o.kind) ? f.max * 1.2 : Math.max(HANDS, f.max * 1.2); return o.max <= own ? 1 : (own / o.max) ** (f.arm === 'fists' ? 1.6 : f.arm || f.bow ? 0.4 : TOUGH.has(o.kind) ? 1.5 : 1); };
 function strike(ctx, f, o, dmg, push, far = false) {
   const { w, rng, tick, A } = ctx, p = at(w, f), q = at(w, o); if (!q || o.dead) return;
   const s = !o.c && w.get(o.e, 'Soldier');

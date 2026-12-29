@@ -75,3 +75,22 @@ export function critterSink(grid, c, size, ms) {
   if (!want && !c._wade?.sink) return 0;
   return Math.round(ease(c._wade ??= {}, want, ms));
 }
+
+// ---- pelear nadando ---- Hasta la v586 el que pegaba en el agua se veía nadar y nada más (lo señaló el dueño el 28 dic). El que nada no tiene dónde
+// hacer pie: para pegar patalea, saca el pecho del agua, se tira encima del otro y vuelve a caer. u: en ticks, 0 cuando el golpe llega.
+const soft = v => (v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v));
+export const lift = u => (u < -4 || u > 7 ? 0 : u < 0 ? soft((u + 4) / 3.4) : 1 - soft(u / 7));                    // cuánto asoma de más, 0 a 1
+export const dart = u => (u < -7 || u > 7 ? 0 : u < -3 ? -0.45 * soft((u + 7) / 3) : u < 0 ? -0.45 + 1.45 * soft((u + 3) / 2.6) : 1 - soft(u / 7));   // toma envión para atrás y sale
+// La salpicadura del golpe: agua que salta entre los dos y la espuma que se abre al caer. (x, y): la superficie, adelante del que pega; dir: hacia dónde; k: su tamaño.
+export function strikeWash(ctx, x, y, dir, P, u, seed, k = 1) {
+  if (u < -1.5 || u > 8) return;
+  const a = (u + 1.5) / 9.5, n = Math.round(9 + 5 * Math.min(2, k)), dot = Math.max(1, Math.round(P)), rnd = i => { const v = Math.sin((i + 1) * 12.9898 + seed * 78.233) * 43758.5453; return v - Math.floor(v); };
+  for (let i = 0; i < n; i++) {
+    const side = rnd(i) - 0.42, vx = side * 15 * k, up = (4 + rnd(i + 40) * 9) * Math.sqrt(k), h = up * 4 * a * (1 - a) * (0.7 + 0.3 * rnd(i + 80)), s = a < 0.6 && i % 4 === 0 ? 2 : 1;
+    if (h < 0.4 && a > 0.5) continue;
+    ctx.fillStyle = i % 3 ? `rgba(196,232,246,${0.95 - a * 0.4})` : `rgba(246,253,255,${1 - a * 0.35})`;
+    ctx.fillRect(Math.round(x + dir * (side * 11 * k + vx * a) * P), Math.round(y - h * P), s * dot, s * dot);
+  }
+  const w = (3 + a * 9) * k; ctx.fillStyle = `rgba(236,249,255,${0.85 * (1 - a)})`;
+  for (const [f, dy, len] of [[-1, 0, 3], [0.55, 0, 3.4], [-0.45, 1.5, 4.4], [0.1, -1, 2.4]]) ctx.fillRect(Math.round(x + f * w * P), Math.round(y + dy * P), Math.round(len * P), dot);
+}

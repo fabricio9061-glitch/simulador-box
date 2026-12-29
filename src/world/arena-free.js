@@ -34,7 +34,7 @@ export function setWay(f, sea) {
   const S = SWIM[f.kind], F = FLY[f.kind];
   if (F || (sea && S)) {
     f.how = F ? 'fly' : 'swim'; f.K = F ?? S; f.run = f.K.run; f.pace = f.K.every; f.mode = 'in'; f.turn = f.luck % 2 ? 1 : -1; f.stun = 0; f.b = f.a * 0.62;
-  } else if (sea) { f.how = 'float'; f.run = Math.max(0.012, f.run * (f.kind === 'otter' ? 1 : f.kind === 'polar' ? 0.55 : 0.36)); if (f.kind !== 'otter') f.hit *= f.arm === 'thrust' ? 0.7 : 0.5; f.bow = false; }
+  } else if (sea) { f.how = 'float'; f.run = Math.max(0.012, f.run * (f.kind === 'otter' ? 1 : f.kind === 'polar' ? 0.55 : 0.36)); if (f.kind !== 'otter' && f.kind !== 'crab') f.hit *= f.arm === 'thrust' ? 0.7 : 0.5; f.bow = false; }
   else if (ASHORE[f.kind]) { f.how = STUCK.has(f.kind) ? 'stuck' : null; f.run = ASHORE[f.kind]; if (f.how) { f.hit *= 0.15; f.pace *= 2; } }
   f.wide = f.how === 'swim' ? 1 : f.wide;
 }

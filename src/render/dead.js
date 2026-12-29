@@ -25,7 +25,8 @@ import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 
 const { R, px, line, oval, bake, origin } = KIT, { mix, shade } = BODY;
-const W = 72, H = 34, GX = 36, GY = 34;                                    // el lienzo y dónde se apoya el cuerpo
+let W = 72, H = 34, GX = 36, GY = 34;                                      // el lienzo y dónde se apoya el cuerpo
+const room = big => { [W, H, GX, GY] = big ? [150, 74, 75, 74] : [72, 34, 36, 34]; };   // el dragón no entra en el de los demás
 const MEAT = '#a03a30', MEATD = '#6e221e', BONE = '#e6dcc2', BONED = '#b8ab8c';
 
 const CACHE = new Map();
@@ -48,7 +49,7 @@ export function deadFrame(o) {
   let f = CACHE.get(key);
   if (f) return f;
   if (CACHE.size > 260) CACHE.clear();
-  const body = bodyFor(o, st, rot, bloody(car));
+  room(o.k === 'dragon'); const body = bodyFor(o, st, rot, bloody(car));
   const img = bake({ pick: o.pick, t: 0 }, key, W, H, () => {
     const under = car.how === 'buried' && hid > 0.6;                       // bajo tierra
     if (!under) body.paint();
@@ -188,7 +189,7 @@ function fish(o, st, rot) {
 // ('back': la especie ya sabe dibujarse patas para arriba, como las tortugas.)
 // Los que tienen el cuerpo dibujado de otra manera (aves, tortuga, cangrejo, murciélago): el mismo cuerpo, patas para arriba
 // o tumbado de costado, sin su contorno (el borde se vuelve a pintar con todo junto).
-const POSE = { octopus: ['flat', 'dead', 0], seaotter: ['back', 'sleep', 0], orca: ['flip', 'dead', 0], seal: ['flip', 'rest', 0], penguin: ['side', 'stand', 0], turtle: ['back', 'flip', 0], tortoise: ['back', 'flip', 0], scorpion: ['flip', 'home', 0], chameleon: ['flip', 'still', 0], hedgehog: ['flip', 'walk', 0], mole: ['flip', 'walk', 0], crab: ['flip', 'home', 0], heron: ['side', 'stand', 0], eagle: ['side', 'nest', 0], vulture: ['side', 'wait', 0], owl: ['side', 'perch', 0], parrot: ['side', 'perch', 0], toucan: ['side', 'perch', 0], sloth: ['flip', 'lost', 0], swallow: ['flip', 'roost', 0], bat: ['flip', 'fly', 0.5] };
+const POSE = { dragon: ['lay', 'sleep', 0], octopus: ['flat', 'dead', 0], seaotter: ['back', 'sleep', 0], orca: ['flip', 'dead', 0], seal: ['flip', 'rest', 0], penguin: ['side', 'stand', 0], turtle: ['back', 'flip', 0], tortoise: ['back', 'flip', 0], scorpion: ['flip', 'home', 0], chameleon: ['flip', 'still', 0], hedgehog: ['flip', 'walk', 0], mole: ['flip', 'walk', 0], crab: ['flip', 'home', 0], heron: ['side', 'stand', 0], eagle: ['side', 'nest', 0], vulture: ['side', 'wait', 0], owl: ['side', 'perch', 0], parrot: ['side', 'perch', 0], toucan: ['side', 'perch', 0], sloth: ['flip', 'lost', 0], swallow: ['flip', 'roost', 0], bat: ['flip', 'fly', 0.5] };
 function flipped(id, o, st, rot, blood) {
   const [how, s, z] = POSE[id] ?? ['flip', 'walk', 0];
   const c = { k: id, s, x: 5, y: 5, z, ph: o.seed, face: 1, dead: true, sex: o.sex, young: !!o.young, vf: 1, sz: o.sz ?? 1, t: 0, sp: o.sp };
@@ -200,7 +201,7 @@ function flipped(id, o, st, rot, blood) {
     const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : d[y * w + x] >>> 24 > 120 ? d[y * w + x] : 0);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const v = at(x, y); if (!v || !at(x - 1, y) || !at(x + 1, y) || !at(x, y - 1) || !at(x, y + 1)) continue;
-      const X = how === 'side' ? -y : x, Y = how === 'back' ? y : how === 'flat' ? Math.round(y * 0.55) : how === 'flip' ? -y : Math.round(x * 0.62);     // patas para arriba, o caído hacia atrás sobre el lomo
+      const X = how === 'side' ? -y : x, Y = how === 'back' || how === 'lay' ? y : how === 'flat' ? Math.round(y * 0.55) : how === 'flip' ? -y : Math.round(x * 0.62);     // patas para arriba, o caído hacia atrás sobre el lomo
       pts.push([X, Y, '#' + ((1 << 24) | ((v & 255) << 16) | (v >>> 8 & 255) << 8 | (v >>> 16 & 255)).toString(16).slice(1)]);
       x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y);
     }
@@ -304,6 +305,6 @@ const HEAPS = new Map();
 export function heapFrame(how, hid, w, h, seed) {
   const k = Math.round(hid * 6) / 6, key = `${how}|${k}|${Math.round(w)}|${Math.floor(seed * 997)}`;
   let f = HEAPS.get(key);
-  if (!f) { if (HEAPS.size > 60) HEAPS.clear(); HEAPS.set(key, f = { ax: GX, ay: GY, img: bake({ t: 0 }, key, W, H, () => { origin(GX, GY); heap(how, k, w, h, lcg(seed * 31 + 7)); origin(0, 0); }) }); }
+  if (!f) { room(false); if (HEAPS.size > 60) HEAPS.clear(); HEAPS.set(key, f = { ax: GX, ay: GY, img: bake({ t: 0 }, key, W, H, () => { origin(GX, GY); heap(how, k, w, h, lcg(seed * 31 + 7)); origin(0, 0); }) }); }
   return f;
 }

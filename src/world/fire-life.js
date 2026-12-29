@@ -24,7 +24,7 @@ const flying = c => (c.z ?? 0) > 1.2 && !c.perch && !/tree|perch|roost|nest|broo
 
 // Devuelve true si la criatura está escapando del fuego (y entonces no hace lo de siempre en este paso).
 export function fireRun(grid, c, tick) {
-  if (!grid.fireList?.length || SWIMMERS.has(c.k) || c.k === 'bat' || c.deep || flying(c)) return false;
+  if (!grid.fireList?.length || SWIMMERS.has(c.k) || c.k === 'bat' || c.k === 'dragon' || c.deep || flying(c)) return false;   // (al dragón el fuego no le hace nada)
   if (wet(grid, c.x, c.y)) return false;                                 // ya está en el agua: a salvo
   const [f, d] = nearestFlame(grid, c.x, c.y, c.fireRun > tick ? 6.5 : 4);
   if (f < 0) return false;
@@ -57,7 +57,7 @@ export function burnCritters(grid, burning, tick) {
     return 0;
   };
   for (const c of grid.critters ?? []) {
-    if (c.gone || c.away || c.aloft || (c.k === 'tortoise' && c.s === 'hib') || SWIMMERS.has(c.k) || flying(c) || wet(grid, c.x, c.y)) continue;   // la tortuga enterrada pasa el fuego bajo tierra
+    if (c.gone || c.away || c.aloft || c.k === 'dragon' || (c.k === 'tortoise' && c.s === 'hib') || SWIMMERS.has(c.k) || flying(c) || wet(grid, c.x, c.y)) continue;   // la tortuga enterrada pasa el fuego bajo tierra
     let dmg = hit(c.x, c.y);
     if (c.eggs && burning.has(Math.floor(c.ny ?? c.y) * grid.w + Math.floor(c.nx ?? c.x))) {   // el nido con huevos se quema
       if (c.k === 'duck' && c.nx != null) c.lost = { at: tick, x: Math.round(c.nx * 10) / 10, y: Math.round(c.ny * 10) / 10, stage: c.hatch > c.laid ? Math.round(Math.min(1, (tick - c.laid) / (c.hatch - c.laid)) * 100) / 100 : 0, by: 'fuego' };   // la pata pone de nuevo en otro lado
