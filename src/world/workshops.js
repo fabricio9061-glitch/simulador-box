@@ -222,7 +222,8 @@ export function workshopSystem(w, grid, village, tick) {
   const store = w.get(village.storage, 'Inventory');
   let adults = 0; for (const e of w.query('Person', 'Health')) if (lifeStage(w, e) !== 'young') adults++;
   const pending = k => grid.planList.some(i => grid.plan[i] === k && grid.planOwner[i] === (village.id ?? 0));
-  const rack = !pending(BUILD.RACK) && (village.rooted || village.huts.length >= 3 || !pending(BUILD.HUT)) && wantsRack(w, village, store, adults);
+  let own = 0; for (const e of w.query('Person', 'Home')) if ((w.get(e, 'Home').village ?? 0) === (village.id ?? 0) && lifeStage(w, e) !== 'young') own++;   // los de este pueblo: con los de toda la isla nunca parecía sobrar nada
+  const rack = !pending(BUILD.RACK) && (village.rooted || village.huts.length >= 3 || !pending(BUILD.HUT)) && wantsRack(w, village, store, own);
   if (!village.rooted && !rack) return;                              // primero, casas y campo (housing.js). El secadero no espera al campo, pero tampoco le saca madera a las tres primeras casas
   if (!rack && !has(w, village.dock) && !pending(BUILD.DOCK) && village.huts.length >= 3) {      // muelle para pescar
     const s = dockSite(grid, village.center);
@@ -233,7 +234,7 @@ export function workshopSystem(w, grid, village, tick) {
     if (!s) village.noPort = true;                                    // tierra adentro: no hay costa cerca
     else if (placePlan(grid, s[0], s[1], BUILD.DOCK, village.id ?? 0)) { (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: 'El líder ordenó construir un puerto en la costa' }); return; }
   }
-  if (bridgePlan(w, grid, village, tick, store)) return;
+  if (!rack && bridgePlan(w, grid, village, tick, store)) return;   // el puente se lleva la misma madera, y puede esperar a que cuelguen la pesca
   const tower = !has(w, village.lookout) && !pending(BUILD.LOOKOUT) && wantsTower(village, tick) && countOf(store, 'wood') >= 10;   // con el susto fresco va antes que nada; si no, cuando no hay otra cosa que hacer
   const want = tower && village.threatUntil > tick ? BUILD.LOOKOUT : rack ? BUILD.RACK : !has(w, village.mill) && !pending(BUILD.MILL) && village.huts.length >= 3 && countOf(store, 'wheat') >= 20 ? BUILD.MILL
     : !has(w, village.smithy) && !pending(BUILD.SMITHY) && adults >= 8 && countOf(store, 'stone') >= 15 ? BUILD.SMITHY
