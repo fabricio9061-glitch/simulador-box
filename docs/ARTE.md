@@ -422,7 +422,6 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 
 ![Menú antes y desde la v415](img/menu-antes-y-ahora.png)
 
-
 - **La crecida entre dos lagos** (v453, `brook` en `render/diggings.js`): es parte del suelo, no un objeto. Cinco tonos (`P.brook` en `ground.js`) sacados del agua de la orilla: el borde claro, el medio un poco más hondo y algún brillo; alrededor, barro mojado que se pierde en el pasto.
 - **Las termitas** (v414, `termiteBody` en `render/termites.js`): la obrera pálida, de panza gorda y cabeza ámbar; el soldado más largo, con la cabeza grande color óxido y las mandíbulas afuera; las que fundan, marrones, con alas mientras vuelan. Se ve lo que llevan: una brizna o una bolita de barro. En la pared se dibujan de espaldas.
 - **Las arañas y sus telas** (v420, `render/spiders.js`; cuadros en `bug-frames.js`): vista de atrás, cabeza abajo, panza redonda con la cruz clara y patas con anillos, en cuatro colores (naranja, marrón, amarilla, rosada); el macho, flaco y de patas largas; la recién nacida, un puntito amarillo. La tela se dibuja sola con `q.ties`, siempre atada a un tronco o a una mata, nunca al aire: hilos claros y transparentes, espiral pareja, agujeros donde se rompió y rocío al amanecer. Las presas, bultitos de seda blanca; los huevos, una bolsita amarilla contra el tronco.
@@ -567,4 +566,6 @@ Cómo se agrega un sprite y qué puede hacer la placa de video: "Cómo llega un 
 ## La nave nodriza (v598)
 
 La madre mide 180x92 puntos de arte (11 casillas) y cada platillo 48x32. Metal azulado `#8d97b4`, panza `#4b5476`, cúpula `#5fc4c4`, y una franja con el color de cada piloto. La luz es un cono claro verdoso con anillos que suben, o bajan cuando deja a alguien.
+
+Golpeada (v619): el casco se va llenando de quemaduras y agujeros oscuros a medida que pierde vida, y echa humo. Al caer se inclina. Los restos quedan clavados con un borde de tierra levantada, y se van hundiendo hasta deshacerse (14 días la madre, 7 el platillo). Los aliens que saltan bajan despacio soltando chispas.
 - **El secadero** (`render/rack.js`): dos caballetes de troncos con dos varas largas, doce lugares (seis en cada vara). La armazón es un dibujo y cada pieza otro, encima, para que se vea cuánto hay: el pescado abierto y atado de la cola, la carne en tiras. Tres pasos de color al secarse: plateado o rojo, intermedio y marrón. El viento les corre la punta.

@@ -10,7 +10,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage, spawnAnimal, displayName } from '../entities/spawn.js';
 import { SPECIES } from '../data/species.js';
-import { isAlien } from '../data/races.js?v=618';
+import { isAlien } from '../data/races.js?v=619';
 import { mindOf } from '../ai/mind.js';
 import { inherit } from '../systems/genetics.js';
 import { burst } from '../core/fx.js';
@@ -19,6 +19,7 @@ import { feel } from './feelings.js';
 import { canHut, rehome } from './housing.js';
 import { assignHome } from './village.js';
 import { scared } from './critter-mind.js';
+import { stranded } from './ship-crew.js?v=619';
 
 export const PARTS = { pod: 10, dome: 8, antenna: 9, cradle: 6 };         // en cuántas veces se levanta cada cosa
 export const DONE = {
@@ -226,6 +227,7 @@ export function alienThought(w, e, tick) {
     if (t === 'GazeAlien') return S.st === 'run' ? '¡Esos ojos! Yo me voy a casa.' : S.st === 'greet' ? 'No entiende lo que digo, pero le brillan las antenas. Creo que me saludó.' : 'Tiene luces en la cabeza. ¿Qué estará anotando?';
     return Math.floor(tick / 500 + e) % 4 ? '' : S.st === 'run' ? 'Anda por ahí uno que no es de acá. De noche cierro bien.' : S.st === 'nada' ? 'Son raros, pero no molestan a nadie.' : '¿De qué estrella habrán venido?';
   }
+  const sad = stranded(w, e, tick); if (sad) return sad;
   if (t === 'Meld') return 'La tierra se acuerda de la forma que le doy.';
   if (t === 'TendDome') return j.phase === 'pick' || j.phase === 'store' ? 'Ya brillan del todo: están para comer.' : 'Los hongos tienen sed. En mi mundo el agua no caía del cielo.';
   if (t === 'Observe') return j.note ? `${j.note.name}: «${j.note.did}». Lo anoto.` : 'Despacio. Si me ve, deja de ser verdad lo que hace.';

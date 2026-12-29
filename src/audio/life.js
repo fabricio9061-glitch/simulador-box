@@ -10,14 +10,14 @@ import { Engine } from './engine.js';
 import { Player } from './player.js';
 import { callOf } from './voices.js';
 import * as fx from '../core/fx.js';                                    // entero: si el navegador todavía guarda el fx.js viejo, sin heard, el juego abre igual
-import { settings } from '../core/settings.js?v=618';
+import { settings } from '../core/settings.js?v=619';
 import { B, FIRST_LAND, isWood } from '../world/biomes.js';
 import { SPECIES } from '../data/species.js';
 import { roar, surgeNow } from '../world/wave.js';
 import { icyTile } from '../world/ice-sea.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dozing } from '../world/critter-mind.js';
-import { phaseOf } from '../core/calendar.js?v=618';
+import { phaseOf } from '../core/calendar.js?v=619';
 import { windAt } from '../world/scent.js';
 import { hash } from '../core/rng.js';
 
@@ -307,6 +307,7 @@ export function createSound(tilePx) {
       for (const o of s.grid.pours ?? []) if (!o.heard && !S.quiet && s.clock.tick >= (o.k === 'fire' ? o.born : o.from)) { o.heard = true; if (o.k !== 'water') foley('sizzle', o.x, o.y, V.h * 1.5, { gain: 0.8, wait: 0 }); }
       { const q = s.grid.wave, n = q ? surgeNow((s.grid.tickNow ?? 0) - q.born) : -1; if (n >= 0 && q.heard !== n && !S.quiet) { q.heard = n; foley('bigsplash', q.x, q.y, V.h * 3, { gain: n === 1 ? 1 : 0.7, wait: 0 }); foley('wave', q.x, q.y, V.h * 3, { gain: 1, rate: 0.6, wait: 0 }); } }   // cada entrada de la gran ola rompe
       for (const C of s.grid.nave?.crafts ?? []) if (C.s === 'lift' && C.heard !== C.who && !S.quiet) { C.heard = C.who; foley('beam', C.x, C.y, V.h * 1.6, { gain: 0.55, wait: 0 }); }
+      for (const C of s.grid.nave?.crafts ?? []) if (C.s === 'fall' && !C.wail && C.t >= 0 && !S.quiet) { C.wail = true; foley('whistle', C.x, C.y, V.h * 1.8, { gain: C.kind === 'madre' ? 0.9 : 0.6, rate: C.kind === 'madre' ? 0.55 : 0.9, wait: 0 }); }   // se viene abajo
       for (const q of s.grid.quakes ?? []) if (!q.heard && !S.quiet) { q.heard = true; const p = clamp((q.x - V.x) / V.hw, -1, 1) * 0.5; eng.play({ t: 'foley', id: 'blast', v: 2 }, { gain: 0.75, rate: 0.7, pan: p, bus: 'nature', must: true, late: 2 }); }
       if (!S.quiet) { strikes(performance.now() / 1000); steps(); if (t - scanAt > 0.35) { scan(Math.min(1, t - scanAt)); scanAt = t; } }
       if (t - bedAt > 0.4) { bedAt = t; beds(t); }

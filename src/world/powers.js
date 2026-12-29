@@ -10,7 +10,7 @@
 // La lista grid.aloft no se guarda; al abrir una partida se arma de nuevo con los que quedaron en el aire, y caen.
 import { onesOf } from './kinds.js';
 import { SPECIES } from '../data/species.js';
-import { cada } from '../data/snake-kinds.js?v=618';
+import { cada } from '../data/snake-kinds.js?v=619';
 import { FIRST_LAND } from './biomes.js';
 import { lifeStage } from '../entities/spawn.js';
 import { landedOn, tileAt, wetAt } from './anywhere.js';
@@ -24,7 +24,7 @@ import { letGo as offTrunk } from './cat-climb.js';
 import { structures, fuelAt, ignite } from './fire.js';
 import { singe } from './sear.js';
 import { CORE, force } from './tornado.js';
-import { onItsFeet, tipOver } from './turtle-hand.js?v=618';
+import { onItsFeet, tipOver } from './turtle-hand.js?v=619';
 import { burst, floatText } from '../core/fx.js';
 
 export const HAND_Z = 0.95;                                             // a qué altura lo tiene la mano
@@ -161,6 +161,7 @@ export function airTick(w, grid, rng, tick, held = null) {
         const v = 0.09 + rng() * 0.14; A.by = null; A.vx = -Math.sin(A.ang) * v; A.vy = Math.cos(A.ang) * v * 0.6; A.vz = 0.05 + rng() * 0.12;
       }
     } else {
+      if (A.glow && tick % 4 === 0) burst(p.x, p.y - A.z + 0.2, 'spark', rng);   // los que saltaron de la nave nodriza (ship-crew.js)
       A.by = null; A.vz -= G; if (A.soft) A.vz = Math.max(A.vz, -0.14); A.z += A.vz;
       p.x = clamp(p.x + A.vx, 0.5, grid.w - 0.5); p.y = clamp(p.y + A.vy, 0.5, grid.h - 0.5);
       if (A.z <= 0) { A.z = 0; touchDown(w, grid, o, rng, tick); continue; }
