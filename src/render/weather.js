@@ -47,7 +47,7 @@ export function drawNightLights(ctx, w, cam, tilePx, vw, vh, dark, t, tick = 0, 
   if (dark < 0.15) return;
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const e of w.query('Structure', 'Position')) {
-    const st = w.get(e, 'Structure'), k = st.hall ? 1.8 : st.igloo ? (st.lit ? 0.55 : 0) : st.kind === 'plaza' ? (st.lit ? 2 : 0) : (GLOW[st.kind] ?? 0) * (lampLit(st, tick) ? 1.55 : 1);   // el fogón, solo prendido
+    const st = w.get(e, 'Structure'), k = st.alien ? 0 : st.hall ? 1.8 : st.igloo ? (st.lit ? 0.55 : 0) : st.kind === 'plaza' ? (st.lit ? 2 : 0) : (GLOW[st.kind] ?? 0) * (lampLit(st, tick) ? 1.55 : 1);   // el fogón, solo prendido
     if (!k) continue;
     const p = w.get(e, 'Position'), x = cam.x + p.x * tilePx * cam.z, y = cam.y + (p.y - 0.2) * tilePx * cam.z;
     const r = tilePx * cam.z * 2.6 * k * (1 + Math.sin(t / 300 + e) * 0.04);                 // titila un poco
@@ -62,9 +62,9 @@ export function drawNightLights(ctx, w, cam, tilePx, vw, vh, dark, t, tick = 0, 
     g.addColorStop(0, `rgba(255,170,70,${0.34 * dark})`); g.addColorStop(0.5, `rgba(255,130,45,${0.12 * dark})`); g.addColorStop(1, 'rgba(255,120,40,0)');
     ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
   }
-  for (const [X, Y, R, k] of extra) {                                      // la nave nodriza (render/mothership.js)
+  for (const [X, Y, R, k, c] of extra) {                                      // la nave nodriza (render/mothership.js)
     const x = cam.x + X * tilePx * cam.z, y = cam.y + Y * tilePx * cam.z, r = tilePx * cam.z * R; if (x < -r || y < -r || x > vw + r || y > vh + r) continue;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(150,240,225,${0.4 * k * dark})`); g.addColorStop(1, 'rgba(120,220,210,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r); const q = c ? c.map(n => Math.round(n * 255)).join() : '150,240,225'; g.addColorStop(0, `rgba(${q},${0.4 * k * dark})`); g.addColorStop(1, `rgba(${q},0)`); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
   }
   ctx.restore();
 }

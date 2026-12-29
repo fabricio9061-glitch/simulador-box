@@ -123,7 +123,13 @@ function drop(b, tick, n) { b.s = 'drop'; b.until = tick + n; b.go = null; }   /
 function webMap(grid, tick) {
   if (grid._webAt?.tick === tick) return grid._webAt.map;
   const map = new Map();
-  for (const q of grid.webs ?? []) if (!q.gone && q.built > 0.8) for (const x of new Set([Math.floor(q.x - q.r), Math.floor(q.x), Math.floor(q.x + q.r)])) for (const y of new Set([Math.floor(q.y - 0.25), Math.floor(q.y + 0.25)])) { const k = y * grid.w + x, l = map.get(k); l ? l.push(q) : map.set(k, [q]); }
+  const put = (q, x, y) => { const k = y * grid.w + x, l = map.get(k); if (l) l.push(q); else map.set(k, [q]); };
+  for (const q of grid.webs ?? []) if (!q.gone && q.built > 0.8) {
+    const a = Math.floor(q.x - q.r), b = Math.floor(q.x), c = Math.floor(q.x + q.r), t = Math.floor(q.y - 0.25), u = Math.floor(q.y + 0.25);
+    put(q, a, t); if (u !== t) put(q, a, u);
+    if (b !== a) { put(q, b, t); if (u !== t) put(q, b, u); }
+    if (c !== a && c !== b) { put(q, c, t); if (u !== t) put(q, c, u); }
+  }
   Object.defineProperty(grid, '_webAt', { value: { tick, map }, writable: true, configurable: true, enumerable: false });
   return map;
 }

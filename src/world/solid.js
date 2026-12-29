@@ -72,6 +72,7 @@ function bigShapes(grid, w) {
     const st = w.get(e, 'Structure'), p = w.get(e, 'Position');
     if (st.kind === 'ruin') { if (grid.blocked[Math.floor(p.y) * grid.w + Math.floor(p.x)]) add(st.was === 'well' ? ell('well', p.x, p.y + 0.05, 0.55, 0.42) : st.was === 'hall' ? box('house', p.x - 2.8, p.y - 1.2, p.x + 2.8, p.y + 1.15, e) : box('house', p.x - 1.62, p.y - 1.05, p.x + 1.62, p.y + 0.82, e)); }   // los escombros se pisan
     else if (st.hall) add(box('house', p.x - 2.8, p.y - 1.2, p.x + 2.8, p.y + 1.15, e));
+    else if (st.alien) { const k = st.kind === 'melt' ? st.of : st.pod ? 'pod' : st.kind; add(k === 'pod' ? ell('igloo', p.x, p.y + 0.35, 1.05, 0.62) : k === 'dome' ? ell('igloo', p.x, p.y + 0.35, 1.25, 0.74) : ell('pile', p.x, p.y + 0.35, 0.45, 0.3)); }   // lo de los aliens
     else if (st.kind === 'pile' || st.kind === 'stash') add(ell('pile', p.x, p.y + 0.1, 0.42, 0.34));
     else if (st.kind === 'well') add(ell('well', p.x, p.y + 0.05, 0.55, 0.42));
     else if (st.igloo || st.kind === 'igloo') add(ell('igloo', p.x, p.y + 0.3, 1.25, 0.72));
@@ -139,8 +140,18 @@ function edge(s, x, y, r) {
 const idOf = s => Math.round(s.x * 8) * 100003 + Math.round(s.y * 8);
 
 // ¿Está libre ese lugar para pararse? (pies en x, y)
-export function freeAt(grid, w, x, y, r = 0.15) { for (const s of around(grid, w, x, y)) if (within(s, x, y, r)) return false; return true; }
-export function touching(grid, w, x, y, r = 0) { for (const s of around(grid, w, x, y)) if (within(s, x, y, r)) return s; return null; }
+// La primera huella que toca, o null. Es lo que más se pregunta (cada ser, en cada paso, y casi siempre no toca nada): mira solo las casillas vecinas desde
+// las que una huella puede llegar hasta ahí. Lo que ocupa una casilla (tileShape) se sale de ella, como mucho, 0,38 hacia los costados y 0,16 hacia abajo, y
+// por arriba empieza en 0,2. Una huella nueva que se salga más tiene que agrandar estos números.
+export function touching(grid, w, x, y, r = 0) {
+  const tx = Math.floor(x), ty = Math.floor(y), fx = x - tx, fy = y - ty, b = Math.min(r * 0.6, 0.16);
+  const x0 = fx - r < 0.4 ? -1 : 0, x1 = fx + r > 0.6 ? 1 : 0, y0 = fy - b < 0.2 ? -1 : 0, y1 = fy + b > 1.15 ? 1 : 0;
+  for (let dy = y0; dy <= y1; dy++) for (let dx = x0; dx <= x1; dx++) { const s = tileShape(grid, tx + dx, ty + dy); if (s && within(s, x, y, r)) return s; }
+  const big = bigShapes(grid, w).map.get(ty * grid.w + tx);
+  if (big) for (const s of big) if (within(s, x, y, r)) return s;
+  return null;
+}
+export const freeAt = (grid, w, x, y, r = 0.15) => !touching(grid, w, x, y, r);
 
 const out = { x: 0, y: 0, hit: null };
 // Un paso de (x0, y0) a (x1, y1), con los pies ya sumados: devuelve dónde queda de verdad. st: lo que recuerda el cuerpo (de qué
@@ -148,8 +159,9 @@ const out = { x: 0, y: 0, hit: null };
 export function slide(grid, w, st, x0, y0, x1, y1, r, tick, skip = null, hold = 60) {
   out.x = x1; out.y = y1; out.hit = null;
   const step = Math.hypot(x1 - x0, y1 - y0), g = st.sol;
+  if (!touching(grid, w, x1, y1, r)) { if (g?.ghost) st.sol = null; return out; }   // no toca nada: lo de casi siempre
   let inGhost = false;
-  for (let pass = 0; pass < 2 && (!pass || out.hit); pass++) for (const s of around(grid, w, out.x, out.y).slice()) {
+  for (let pass = 0; pass < 2 && (!pass || out.hit); pass++) for (const s of around(grid, w, out.x, out.y)) {
     if (!within(s, out.x, out.y, r) || skip?.(s)) continue;
     const id = idOf(s);
     if (step > 0 && (g?.ghost || tick < (st.freeTill ?? 0))) { inGhost = true; continue; }

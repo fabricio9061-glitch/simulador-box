@@ -71,7 +71,7 @@ export function needSystem(w, grid, root, rng, tick) {
   if (!root || !grid.claim || tick % TPD !== TPD / 8) return null;
   let news = null;
   for (const v of allVillages(root)) { if (v.order && v.order.until < tick) v.order = null; if (v.wish && v.wish.until < tick) v.wish = null; }
-  for (const cap of capitalsOf(root)) news = review(w, grid, root, cap, rng, tick) ?? news;
+  for (const cap of capitalsOf(root).filter(v => !v.race)) news = review(w, grid, root, cap, rng, tick) ?? news;
   return news;
 }
 
@@ -168,7 +168,7 @@ const sacked = towns => towns.reduce((n, t) => n + (t.sacked ?? 0), 0);
 
 // Se firmó la paz de una guerra por un recurso: si ganó quien la empezó, el otro lo deja sacar en su tierra por un tiempo.
 export function settleWars(w, root, tick) {
-  const caps = capitalsOf(root);
+  const caps = capitalsOf(root).filter(v => !v.race);                     // los aliens no tratan con reyes
   for (const a of caps) for (const [id, r] of Object.entries(a.relations ?? {})) {
     if (!r.cause || r.state === 'war' || r.cause.by !== (a.id ?? 0)) continue;
     const c = r.cause, b = caps.find(t => (t.id ?? 0) === +id); r.cause = null;
