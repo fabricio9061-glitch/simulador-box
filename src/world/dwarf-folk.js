@@ -85,7 +85,7 @@ export function layStone(w, grid, v, e, who, tick) {
   const of = st.of, first = !(v.firsts ??= {})[of]; v.firsts[of] = 1; v.workAt = null;
   Object.assign(st, DONE[of]); st.of = st.parts = st.have = undefined;
   if (of === 'home') { v.huts.push(e); rehome(w, v); }
-  if (of === 'cellar') { st.logs = 1; st.caps = Array.from({ length: LOGS }, (_, i) => 0.2 + (i % 4) * 0.12); }   // el tronco ya sembrado que trajeron de abajo
+  if (of === 'cellar') { st.logs = 1; st.caps = Array.from({ length: LOGS }, (_, i) => 0.2 + (i % 4) * 0.12); }   // el tronco, sembrado con las setas que trajeron en el bolsillo
   grid.buildVersion++;
   if (first) say(v, tick, FIRSTS[of](nameOf(w, who)), of !== 'cellar');
   return true;
@@ -145,7 +145,7 @@ function roll(w, world, v, tick, people) {
 // ---- cada pueblo ----
 export function dwarfTownSystem(w, world, grid, v, rng, tick) {
   const st = w.get(v.storage, 'Structure'); if (!st) return;
-  if (!st.gate) { Object.assign(st, { gate: true, folk: 'dwarf', name: 'Boca del túnel', depth: 1, vein: newVein(1) }); grid.buildVersion++; }
+  if (!st.gate) return;                                                    // todavía la están cavando (world/race-start.js)
   if (tick % 20) return;
   const people = folkOf(w, v); grudges(w, world, v, tick, people);
   if (tick % 100 === 0) { plan(w, grid, v, tick, people); roll(w, world, v, tick, people); const owed = openGrudges(v).length; for (const e of people) w.get(e, 'Brain').owed = owed || undefined; }

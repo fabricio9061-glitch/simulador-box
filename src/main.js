@@ -22,9 +22,11 @@ import { trimIcon } from './ui/trim-icon.js?v=624';
 import { cap, points, head, row, rows, split, chips, facts, pole, nerves, gene, ageBar, wantBars, planSteps, foodMenu, recallIcon, recalls, few, thingIcon, foodIcon, foodName } from './ui/card-bits.js?v=624';
 import { alienTownSystem, domesOf, firstSights, alienLights, lampText, PARTS as MELTS, PLANTS as DOME_PLANTS, WATER_MAX, ripeIn } from './world/alien-folk.js?v=624';
 import { RACES, isAlien, isDwarf, isElf, isOrc } from './data/races.js?v=624';
-import { HERBS, eldest, elfLights, elfTownSystem, heartUp, treeLives, wantsHands } from './world/elf-folk.js?v=624';
-import { chiefOf, costOf as orcParts, honor, orcLights, orcTownSystem, totemUp } from './world/orc-folk.js?v=624';
-import { COST as STONES, dwarfLights, dwarfTownSystem, FINE, gateOpen, leftIn, LOGS, LOG_MAX, openGrudges, PIECES, ripeCaps } from './world/dwarf-folk.js?v=624';
+import { HERBS, eldest, elfLights, elfTownSystem, treeLives, wantsHands } from './world/elf-folk.js?v=624';
+import { giveKit, kitSystem } from './world/arrival-kit.js?v=624';
+import { FIRST as FIRST_WORK, FOOD as FIRST_FOOD, doneOf as firstDone, starting } from './world/race-start.js?v=624';
+import { chiefOf, costOf as orcParts, honor, orcLights, orcTownSystem } from './world/orc-folk.js?v=624';
+import { COST as STONES, dwarfLights, dwarfTownSystem, FINE, leftIn, LOGS, LOG_MAX, openGrudges, PIECES, ripeCaps } from './world/dwarf-folk.js?v=624';
 import { drawFlashes } from './render/alien-camp.js?v=624';
 import { iceTown, iceTownSystem, driftSystem, castaways, iceKnowText, BLOCKS } from './world/ice-folk.js?v=624';
 import { whalingSystem, tripText, held as heldIn } from './world/whaling.js?v=624';
@@ -1077,6 +1079,7 @@ function raceTown(sw, v, towns, tick) {
   else if (v.race === 'dwarf') dwarfTownSystem(sw, world, grid, v, rng, tick);
   else if (v.race === 'orc') { orcTownSystem(sw, world, grid, v, rng, tick); if (v.resettled) { v.resettled = undefined; territorySystem(grid, village, tick, true); clearRoofs(grid, world); noOverlap(grid, world, tick); } }   // clavaron el tótem en otro lado
   else alienTownSystem(sw, grid, v, rng, tick, stats);
+  if (v.raised) { v.raised = undefined; clearRoofs(grid, world); noOverlap(grid, world, tick); }   // terminaron su primera obra (world/race-start.js)
   familySystem(sw, tick);
   const note = text => { if (text) (v.log ??= []).push({ day: clock.day, text }); };
   note(spoilSystem(sw, v, tick)); note(evacSystem(sw, grid, v, tick)); hearthSystem(sw, grid, v, tick);
@@ -1173,14 +1176,14 @@ function revolts(news, tick) {
 // Modo Dios: cuando el lugar de reunión junta 8 de madera y hay un adulto al lado, arman el campamento con fogata.
 function campfire(tick, v = village) {
   if (v?.storage == null || !world.has(v.storage, 'Structure')) return;
-  const st = world.get(v.storage, 'Structure');
+  kitSystem(world, v, tick); const st = world.get(v.storage, 'Structure');
   if (st?.kind !== 'stash' || v.race || iceTown(grid, v)) return;
   const inv = world.get(v.storage, 'Inventory'), [cx, cy] = v.center;
   if (countOf(inv, 'wood') < 8) return;
   let near = false;
   for (const e of world.query('Person', 'Position')) { const p = world.get(e, 'Position'); if (Math.hypot(p.x - cx - 0.5, p.y - cy - 0.5) < 2.5 && lifeStage(world, e) !== 'young') near = true; }
   if (!near) return;
-  inv.items.wood -= 8; st.kind = 'camp'; st.name = 'Campamento';
+  inv.items.wood -= 8; st.pack = undefined; st.kind = 'camp'; st.name = 'Campamento';
   clearRoofs(grid, world);                                                  // si se instalaron sobre un campo viejo, lo levantan
   noOverlap(grid, world, tick);                                             // y las plantas, piedras y árboles que tapaba la carpa
   burst(cx + 0.5, cy + 0.3, 'spark'); burst(cx + 0.5, cy, 'smoke');
@@ -1661,6 +1664,17 @@ function elfCard(el, e, st) {
       body: '<p>Lo trajeron de semilla. En el hueco del tronco guardan lo que juntan, y alrededor crece todo lo demás.</p>' });
   }
 }
+// La primera obra de una raza que recién llega, a medio hacer (world/race-start.js).
+const FIRST_NOTE = {
+  orc: 'Llegaron a pie, con su carga. Con madera tallan el tótem: cuando esté parado, empieza el campamento.', dwarf: 'Llegaron con sus picos y sus setas. Cavan con las manos y después sostienen la boca del túnel con puntales de madera.',
+  human: 'Acá dejaron su carga y acá se juntan. Con 8 de madera arman el campamento y encienden la primera fogata.',
+  elf: 'Llegaron con una semilla y un poco de agua. La plantan y la riegan hasta que prenda: de ahí sale el árbol madre.', alien: 'Llegaron con hongos de luz y una esfera de agua. Derriten la tierra con luz y le dan forma de a poco, hasta cerrar la cápsula.',
+};
+function startCard(el, e, st, v) {
+  const r = v.race ?? 'human', n = v.race ? firstDone(st) : Math.min(8, countOf(world.get(e, 'Inventory'), 'wood')), all = v.race ? FIRST_WORK[r].parts : 8, who = (st.rise?.by ?? []).filter(o => world.has(o, 'Person')), inv = world.get(e, 'Inventory'), have = k => countOf(inv, k), items = Object.keys(inv.items).filter(have);
+  setPanel(el, { img: townIcon(st.rise ? 'start_' + r : 'pack_' + r), title: st.name, act: v.kit ? 'La carga todavía viene en camino' : !v.race ? `${n} de ${all} de madera para el campamento` : st.rise ? `${n} de ${all} partes hechas` : 'Todavía no empezaron', tiles: [res('build', 'Obra', n / all, '#c9a06a', null, 'cuánto falta para terminarla.')],
+    secs: [who.length ? sec('hacen', 'La hacen', who.map(o => nameOf(world, o)).join(', '), `<div class="gen">${who.map(o => kin(o)).join('')}</div>`) : null, items.length ? sec('guarda', 'Guarda', few(items.map(k => `${have(k)} ${ITEM_NAMES[k]}`)), thingChips(items, have)) : null], body: `<p>${FIRST_NOTE[r]}</p>` });
+}
 // Lo que arman los orcos (world/orc-folk.js).
 const orcCamp = e => villageById(village, world.get(e, 'Home')?.village ?? 0), orcWon = e => (orcCamp(e)?.trophies ?? []).filter(t => t.who === e);
 function orcCard(el, e, st) {
@@ -1729,7 +1743,7 @@ function dwarfCard(el, e, st) {
     setPanel(el, { img: townIcon('dwarfGate'), title: st.name, sub: `Comen de acá ${people} ${people === 1 ? 'persona' : 'personas'}`, act: left > 0 ? `Trabajan en la galería ${st.depth ?? 1}` : 'La galería se agotó: hace falta madera para abrir otra',
       tiles: [res('food', 'Comida', food / Math.max(8, (people || 1) * 8), '#f2c94c', Math.round(food), 'lo que hay para comer. La barra se llena cuando alcanza para varios días de todo el pueblo.'), res('stone', 'Queda en la roca', left / size, '#9aa2ae', left, 'la piedra, el hierro, el carbón y el oro que todavía no sacaron de esta galería.')],
       secs: [down.length ? sec('abajo', 'Están abajo', down.map(o => nameOf(world, o)).join(', '), `<div class="gen">${down.map(o => kin(o)).join('')}</div>`) : null, all.length ? sec('guarda', 'Guarda', few(all.map(k => `${have(k)} ${ITEM_NAMES[k]}`)), thingChips(all, have)) : null],
-      body: '<p>Por acá salieron de abajo de la tierra. Es la entrada de la mina y también la despensa: ahí adentro está fresco todo el año.</p>' });
+      body: '<p>La cavaron con sus manos. Es la entrada de la mina y también la despensa: ahí adentro está fresco todo el año.</p>' });
   }
 }
 // Lo que levantan los aliens (world/alien-folk.js).
@@ -1775,7 +1789,7 @@ function alienCard(el, e, st) {
   setPanel(el, { img: townIcon('capsule'), title: st.name, sub: `Comen de acá ${people} ${people === 1 ? 'persona' : 'personas'}`,
     tiles: [res('food', 'Comida', food / Math.max(8, (people || 1) * 8), '#f2c94c', Math.round(food), 'lo que hay para comer. La barra se llena cuando alcanza para varios días de todo el pueblo.')],
     secs: [all.length ? sec('guarda', 'Guarda', few(all.map(k => `${have(k)} ${ITEM_NAMES[k]}`)), thingChips(all, have)) : null],
-    body: '<p>En esto llegaron. Ya no vuela: les quedó de despensa.</p>' });
+    body: '<p>La hicieron con tierra derretida y luz, igual a las de su mundo. Acá guardan la comida.</p>' });
 }
 // El iglú, a medio hacer o terminado (world/ice-folk.js).
 function iglooCard(el, e, st) {
@@ -2024,6 +2038,7 @@ function showPanel() {
   }
   if (st) {
     const img = townIcon(st.hall ? 'hall' : st.kind === 'hut' && st.level > 1 ? 'hut' + houseLook(st) : st.kind, st.hall || st.kind === 'barracks' ? st.color ?? grid.terrColors?.[st.village ?? 0] : undefined);
+    const newborn = st.kind === 'stash' ? villageById(village, st.village ?? 0) : null; if (newborn && !iceTown(grid, newborn) && (!newborn.race || starting(world, newborn))) { startCard(el, selected, st, newborn); return; }
     if (st.folk === 'elf') { elfCard(el, selected, st); return; }
     if (st.folk === 'orc') { orcCard(el, selected, st); return; }
     if (st.folk === 'dwarf') { dwarfCard(el, selected, st); return; }
@@ -2651,7 +2666,7 @@ function fellOn(on, who) {
   if (on) toast({ lava: `¡${who} en la lava! Corre a salir, si llega`, water: `${who} en el agua: nada hacia la orilla. Si está muy lejos, se ahoga`, out: `${who}: busca por dónde bajar a tierra firme` }[on]);
 }
 // Invocar un aldeano: aparece con una nubecita de polvo (sin rayos de luz). El primero funda el lugar de reunión.
-// Llega con 3 bayas en la mano y nada más: el lugar donde aparece es solo un punto de reunión en el suelo.
+// Cada uno llega con 3 bayas en la mano, y el primero con la carga del pueblo (world/arrival-kit.js): el lugar donde aparece es solo un punto de reunión en el suelo.
 // Con 8 de madera juntada, los aldeanos arman ahí el campamento con su fogata. Se alternan hombre y mujer.
 // Aldeas que puso el jugador lejos de las que ya hay: cada una con su nombre y su propio reino: no conocen al rey de las otras.
 const FAR_FROM_TOWN = 26;                                             // más lejos que esto de toda aldea: el aldeano funda otra
@@ -2685,31 +2700,10 @@ function newTown(tx, ty, race = null) {
   village.rivals.push(v);
   foundRealm(village, v, clock.tick);
   territorySystem(grid, village, clock.tick, true);
-  if (race) { const text = race === 'elf' ? `Una semilla brotó de golpe en medio del monte: empieza ${v.faction.name}, un bosque de elfos` : race === 'orc' ? `Clavaron un tótem lejos de todos: empieza ${v.faction.name}, un campamento de orcos` : race === 'dwarf' ? `Se abrió un túnel en el suelo: empieza ${v.faction.name}, un pueblo de enanos` : `Una cápsula cayó del cielo: empieza ${v.faction.name}, un pueblo de ${RACES[race].plural}`; (v.log ??= []).push({ day: clock.day, text, w: 1 }); (village.log ??= []).push({ day: clock.day, text, w: 1 }); seenLog = village.log.at(-1); return v; }
+  if (race) { const text = race === 'elf' ? `Lejos de todos, un elfo eligió dónde plantar su semilla: empieza ${v.faction.name}, un bosque de elfos` : race === 'orc' ? `Lejos de todos, un orco eligió dónde parar: empieza ${v.faction.name}, un campamento de orcos` : race === 'dwarf' ? `Lejos de todos, un enano eligió dónde cavar: empieza ${v.faction.name}, un pueblo de enanos` : `Lejos de todos se instaló alguien de otro mundo: empieza ${v.faction.name}, un pueblo de ${RACES[race].plural}`; (v.log ??= []).push({ day: clock.day, text, w: 1 }); (village.log ??= []).push({ day: clock.day, text, w: 1 }); seenLog = village.log.at(-1); return v; }
   (v.log ??= []).push({ day: clock.day, text: `Nace el ${realmName(v)}` });
   (village.log ??= []).push({ day: clock.day, text: `Lejos de acá nace otro reino: el ${realmName(v)}`, w: 1 }); seenLog = village.log.at(-1);
   return v;
-}
-// Los aliens bajan en una cápsula, que queda de despensa: trae hongos de luz para los primeros días.
-function landed(town, fresh) {
-  const st = world.get(town.storage, 'Structure'), inv = world.get(town.storage, 'Inventory'), [x, y] = town.center;
-  if (town.race === 'elf') {                                           // traen una semilla que brota en el momento, y fruta para los primeros días
-    put(inv, 'walnut', fresh ? 14 : 3); if (!fresh) return;
-    for (const [k, n] of [['apple', 6], ['berries', 8]]) put(inv, k, n);
-    heartUp(st, grid); burst(x + 0.5, y + 0.3, 'leaf'); burst(x + 0.5, y, 'spark'); clearRoofs(grid, world); noOverlap(grid, world, clock.tick); return;
-  }
-  if (town.race === 'orc') {                                           // llegan a pie, con carne seca, cueros para el primer toldo y el tótem al hombro
-    put(inv, 'dmeat', fresh ? 14 : 4); if (!fresh) return;
-    for (const [k, n] of [['hide', 6], ['wood', 10], ['spear', 2], ['bones', 2]]) put(inv, k, n);
-    totemUp(st, grid); burst(x + 0.5, y + 0.3, 'dust'); clearRoofs(grid, world); noOverlap(grid, world, clock.tick); return;
-  }
-  if (town.race === 'dwarf') {                                         // salen por un túnel, con setas secas y herramientas para empezar
-    put(inv, 'shroom', fresh ? 16 : 5); if (!fresh) return;
-    for (const [k, n] of [['pick', 2], ['axe', 1], ['stone', 6], ['wood', 4]]) put(inv, k, n);
-    gateOpen(st, grid, x, y, rng); clearRoofs(grid, world); noOverlap(grid, world, clock.tick); return;
-  }
-  put(inv, 'glow', fresh ? 14 : 4);
-  if (fresh) { Object.assign(st, { capsule: true, alien: true, name: 'Cápsula' }); grid.buildVersion++; burst(x + 0.5, y + 0.3, 'dust'); burst(x + 0.5, y, 'spark'); burst(x + 0.5, y + 0.3, 'smoke'); clearRoofs(grid, world); noOverlap(grid, world, clock.tick); }
 }
 const aloud = (...a) => toast(...a);
 function summonVillager(px, py, race = null, fell = false) {              // fell: salta de una nave que se cae (world/ship-crew.js): sin carteles
@@ -2739,11 +2733,12 @@ function summonVillager(px, py, race = null, fell = false) {              // fel
   const spot = odd ? [px, py] : first || founded ? (grid.nearbyTile(rng, tx, ty, 2) ?? [tx, ty]) : [tx, ty];
   const e = spawnAnimal(world, rng, 'human', spot[0], spot[1], { ageFrac: 0.2, sex: men <= women ? 'M' : 'F', race });
   assignHome(world, town, e);
-  if (race) landed(town, first || founded); else put(world.get(e, 'Inventory'), 'berries', 3);
+  put(world.get(e, 'Inventory'), ...(race ? FIRST_FOOD[race] : ['berries', 3]));   // tres bocados cada uno
+  if (first || founded) giveKit(world, town, e, clock.tick);                // y el primero, la carga de todos al hombro (world/arrival-kit.js)
   paintFactions(world, village);
   burst(spot[0] + 0.5, spot[1] + 0.3, 'dust');
   if (!fell) sound.chime(first); feats.did(race ?? 'persona'); if (first || founded) deedFounded(stats); lookFeats();
-  if (race && (first || founded)) { toast(race === 'elf' ? `Plantó una semilla: ${nameOf(world, e)} empieza ${factionOf(town).name}. Poné más elfos cerca para que crezca` : race === 'orc' ? `Clavó su tótem: ${nameOf(world, e)} empieza ${factionOf(town).name}. Poné más orcos cerca para que crezca` : race === 'dwarf' ? `Se abrió un túnel: ${nameOf(world, e)} empieza ${factionOf(town).name}. Poné más enanos cerca para que crezca` : `Una cápsula bajó del cielo: ${nameOf(world, e)} empieza ${factionOf(town).name}. Poné más aliens cerca para que crezca`, 4500); if (first) { tools.refresh(); (village.log ??= []).push({ day: clock.day, text: race === 'elf' ? `Un elfo llegó a la isla con una semilla en la mano: ${nameOf(world, e)}` : race === 'orc' ? `Un orco llegó a la isla con el tótem al hombro: ${nameOf(world, e)}` : race === 'dwarf' ? `Un enano salió de abajo de la tierra: ${nameOf(world, e)}` : `Alguien de otro mundo llegó a la isla: ${nameOf(world, e)}`, w: 1 }); seenLog = village.log.at(-1); } }
+  if (race && (first || founded)) { toast(race === 'elf' ? `${nameOf(world, e)} empieza ${factionOf(town).name}: va a plantar su semilla y a traerle agua. Poné más elfos cerca para que crezca` : race === 'orc' ? `${nameOf(world, e)} empieza ${factionOf(town).name}: necesita madera para tallar su tótem. Poné más orcos cerca para que crezca` : race === 'dwarf' ? `${nameOf(world, e)} empieza ${factionOf(town).name}: va a cavar la boca de su túnel. Poné más enanos cerca para que crezca` : `${nameOf(world, e)} empieza ${factionOf(town).name}: va a levantar su cápsula con tierra y luz. Poné más aliens cerca para que crezca`, 4500); if (first) { tools.refresh(); (village.log ??= []).push({ day: clock.day, text: race === 'elf' ? `Un elfo llegó a la isla con una semilla en la mano: ${nameOf(world, e)}` : race === 'orc' ? `Un orco llegó a la isla: ${nameOf(world, e)}` : race === 'dwarf' ? `Un enano llegó a la isla: ${nameOf(world, e)}` : `Alguien de otro mundo llegó a la isla: ${nameOf(world, e)}`, w: 1 }); seenLog = village.log.at(-1); } }
   else if (founded) toast(`Lejos de todo pueblo, este aldeano funda el ${realmName(town)}, con su propia corona. Poné más aldeanos cerca para que crezca`, 4500);
   if (first && !race) { toast('Llegó tu primer aldeano: necesita comida y juntar madera para armar el campamento', 4500); tools.refresh(); (village.log ??= []).push({ day: clock.day, text: `La vida humana llegó al mundo: ${nameOf(world, e)}` }); seenLog = village.log.at(-1); }
   if (odd && !fell) dropped(e, px, py, nameOf(world, e));

@@ -109,7 +109,7 @@ export function meltPart(w, grid, v, e, who, tick) {
   const of = st.of, first = !(v.firsts ??= {})[of]; v.firsts[of] = 1; v.meltAt = null;
   Object.assign(st, DONE[of]); st.of = st.parts = undefined;
   if (of === 'pod') { v.huts.push(e); rehome(w, v); }
-  if (of === 'dome') { st.water = 0; st.plants = Array.from({ length: PLANTS }, (_, i) => 0.25 + (i % 3) * 0.1); }   // las esporas vinieron en la cápsula
+  if (of === 'dome') { st.water = v.sphere ? TRIP : 0; v.sphere = undefined; st.plants = Array.from({ length: PLANTS }, (_, i) => 0.25 + (i % 3) * 0.1); }   // las esporas las trajeron encima
   grid.buildVersion++;
   if (first) say(v, tick, FIRSTS[of](nameOf(w, who)), of === 'pod' || of === 'antenna');
   return true;
@@ -153,10 +153,12 @@ function growCradle(ctx, v, e, ticks) {
   st.baby = null; burst(p.x, p.y - 0.6, 'spark', rng); say(v, tick, `${nameOf(w, kid)} salió de la cuna: ya camina solo`, true);
 }
 
+export function newCapsule(st, grid) { Object.assign(st, { capsule: true, alien: true, name: 'Cápsula' }); grid.buildVersion++; }
+
 // ---- cada pueblo ----
 export function alienTownSystem(w, grid, v, rng, tick, stats) {
   const st = w.get(v.storage, 'Structure'); if (!st) return;
-  if (!st.capsule) { Object.assign(st, { capsule: true, alien: true, name: 'Cápsula' }); grid.buildVersion++; }
+  if (!st.capsule) return;                                                 // todavía la están haciendo (world/race-start.js)
   if (tick % 20) return;
   if (tick % 100 === 0) planMelt(w, grid, v, tick, folkOf(w, v));
   if (tick % 300 === 0) rehome(w, v);
@@ -201,7 +203,7 @@ export function flash(w, grid, e, tick) {
 // ---- la gente que ve por primera vez a alguien de otra raza ----
 // Cada uno según cómo es: el nervioso se va para su casa, el curioso se arrima, el sociable saluda, y al resto le da igual. b.sawStar guarda la última
 // raza que vio, y b.sawRaces las que ya conoce (las partidas de antes de los enanos solo tienen sawStar, y era un alien).
-const MET = { alien: ['conoció a alguien de otro mundo', 'vio a alguien que no es de este mundo', 'a alguien de otro mundo'], dwarf: ['conoció a un enano', 'vio salir a un enano de abajo de la tierra', 'a un enano'], orc: ['conoció a un orco', 'vio llegar a un orco con el tótem al hombro', 'a un orco'], elf: ['conoció a un elfo', 'vio a un elfo entre los árboles', 'a un elfo'] };
+const MET = { alien: ['conoció a alguien de otro mundo', 'vio a alguien que no es de este mundo', 'a alguien de otro mundo'], dwarf: ['conoció a un enano', 'vio salir a un enano de abajo de la tierra', 'a un enano'], orc: ['conoció a un orco', 'vio llegar a un orco', 'a un orco'], elf: ['conoció a un elfo', 'vio a un elfo entre los árboles', 'a un elfo'] };
 const knows = (b, r) => !!b.sawRaces?.[r] || (r === 'alien' && !!b.sawStar && !b.sawStar.race);
 export function firstSights(w, grid, towns, tick) {
   if (tick % 10) return;

@@ -165,7 +165,7 @@ function beasts(w, v, tick, people) {
 
 // ---- cada campamento ----
 export function orcTownSystem(w, world, grid, v, rng, tick) {
-  const st = w.get(v.storage, 'Structure'); if (!st) return; if (!st.totem) totemUp(st, grid);
+  const st = w.get(v.storage, 'Structure'); if (!st?.totem) return;                       // todavía lo están tallando (world/race-start.js)
   if (tick % 20) return;
   const people = folkOf(w, v); moving(w, grid, v, tick);
   if (tick % 100 === 0) for (const e of people) { const b = w.get(e, 'Brain'); b.lean = v.leanAt != null || undefined; b.boss = v.chief === e || undefined; }
