@@ -14,7 +14,7 @@ import { cartSpot, fireSpot } from './camp-fire.js';
 import { ROT_TICKS, treeAt } from './trees.js';
 import { bedsOf } from './beds.js';
 import { FARM } from './farm.js';
-import { burntStage } from './cactus-fire.js?v=600';
+import { burntStage } from './cactus-fire.js?v=601';
 
 export const FEET = 0.35;                                                       // los pies de los animales grandes se dibujan un poco más abajo que su Position
 export const CACTUS = new Set(PLANTS.map(p => (p?.id === 'nopal' || p?.id === 'barrel' ? p.herb : 0)).filter(Boolean));   // las espinas no se atraviesan
