@@ -3,10 +3,11 @@
 import { readPixels } from '../render/read-pixels.js';
 import { vnoise } from '../render/noise.js';
 import { hash } from '../core/rng.js';
-import { half, treeFrame, termiteFrame } from '../render/plants.js?v=652';
-import { houseFrame } from '../render/houses.js?v=652';
-import { GOD_ART } from './icons-god.js?v=652';
-import { NATURE_ART } from './icons-nature.js?v=652';
+import { half, treeFrame, termiteFrame } from '../render/plants.js?v=653';
+import { houseFrame } from '../render/houses.js?v=653';
+import { GOD_ART } from './icons-god.js?v=653';
+import { NATURE } from '../data/nature-kinds.js?v=653';
+import { NATURE_ART } from './icons-nature.js?v=653';
 
 const N = 40, hx = s => s.split(' ').map(c => '#' + c);
 const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');
@@ -308,6 +309,33 @@ const ART = {
     const d = readPixels(p.x).data, on = (x, y) => x >= 0 && y >= 0 && x < N && y < N && d[(y * N + x) * 4 + 3];
     p.each((x, y) => (!on(x, y) && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) ? [EDGE, 0] : null));   // un filo azulado: se ve también sobre el botón amarillo
   },
+};
+// ---- quitar y poner (data/nature-kinds.js) ----
+const VEIN = { 2: hx('5a3028 7e4030 a85a3c c87a50 dc9868'), 3: hx('8a5626 c08a2c ecbb42 f8d766 fff0a8'), 5: hx('17161c 201f28 2c2b36 3c3b48 565564') };
+function stone(p, k, cx, foot, r) {                                         // una roca con su veta por adentro; la obsidiana, astillas de vidrio
+  if (k === 4) {
+    const O = hx('16131f 251f38 3a3158 5a4c86 8f80c0 d8d0f4');
+    for (const [dx, w, h] of [[-0.55, 0.4, 0.95], [0.55, 0.42, 1.1], [0, 0.5, 1.75]]) p.each((x, y) => { const u = (x + 0.5 - cx - dx * r) / (w * r), v = (foot - y) / (h * r); return v < 0 || v > 1 || Math.abs(u) > (v < 0.65 ? 1 : (1 - v) / 0.35) ? null : [O, u < -0.15 ? 3.4 + v : u < 0.2 ? 5 - (1 - v) * 2 : 1.4 + v * 0.8]; });
+    return;
+  }
+  p.each((x, y) => {
+    const u = (x + 0.5 - cx) / r, v = (foot - y - 0.5) / (r * 1.05), rim = Math.abs(u) ** 2.4 + Math.max(0, v) ** 2.2 + (vnoise(x / 3, y / 3, 24) - 0.5) * 0.22; if (rim > 1 || v < -0.16 * Math.sqrt(Math.max(0, 1 - u * u))) return null;
+    const face = vnoise(x / 4.2, y / 3.2, 27), d = v - 0.42 - u * 0.4 + (vnoise(x / 3, y / 3, 28) - 0.5) * 0.34;
+    const V = VEIN[k], wide = k === 3 ? 0.1 : k === 5 ? 0.19 : 0.12;
+    if (V && rim < 0.93 && (Math.abs(d) < wide || (k !== 3 && Math.abs(d + 0.46) < wide * 0.6) || (k === 3 && u > 0 && Math.abs(d + u * 0.8) < 0.08))) return [V, 2.4 - u * 0.8 + (hash(x, y, 29) - 0.5) * 1.6];
+    return [ROCK, 3 - u * 1.5 + v * 1.7 + (face - 0.5) * 3 - (v < 0.08 ? 1.2 : 0)];
+  });
+}
+function cross(p) {                                                         // una cruz roja en la esquina: esto se saca
+  const R = hx('4e1418 8a2424 c43a30 e8604a ffa88a');
+  p.each((x, y) => { const a = x + 0.5 - 30, b = y + 0.5 - 30, m = Math.max(Math.abs(a + b), Math.abs(a - b)) / 1.42, n = Math.min(Math.abs(a + b), Math.abs(a - b)) / 1.42; return m > 9.2 || n > 3.2 ? null : [R, m > 8 || n > 2.1 ? 0 : 3.2 - (a + b) * 0.1]; });
+}
+for (const n of NATURE) ART[n.id] = p => {
+  clod(p);
+  if (n.look) { const t = tree(...n.look); p.put(t, 20 - t.width / 2, 31 - t.height); return; }
+  if (n.nature === 'ore') { stone(p, n.put, 20, 30, 12.5); return; }
+  if (n.what === 'tree') { p.put(tree('pine', 'pine', 1), 0, 0); p.put(tree('oak', 'green0', 0), 11, 2); } else stone(p, n.what, 17, 28, 12);
+  cross(p);
 };
 const tree = (s, l, v) => half(treeFrame(s, l, v));
 function crater(p) { p.each((x, y) => { const d = Math.hypot((x + 0.5 - 20) / 5.6, (y + 0.5 - 13.5) / 2.2); return d < 0.72 ? [LAVA, 2.6 - (y - 13) * 0.6] : d < 1.15 ? [ROCK, y < 13 ? 2 : 5] : null; }); }
