@@ -8,6 +8,7 @@ import { MOLTS, coatColor } from '../world/winter-coat.js';
 import { B } from '../world/biomes.js';
 import { drawAlien } from './alien-camp.js?v=621';
 import { drawOrc } from './orc-camp.js?v=621';
+import { drawElf } from './elf-grove.js?v=621';
 import { drawDwarf } from './dwarf-camp.js?v=621';
 import { drawIgloo, drawCache, drawTow, drawUmiak, drawOar } from './ice-camp.js?v=621';
 import { iceSeen } from './ice-isle.js?v=621';
@@ -190,7 +191,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   if (grid?.terr) drawBorders(ctx, grid, cam, vw, vh);
   if (grid?.farmList) drawFields(ctx, grid, cam, vw, vh, cam.z >= HD_Z, timeMs);
   for (const e of w.query('Position', 'Structure')) if (w.get(e, 'Structure').kind === 'plaza') { owns('e', e, true); drawPlaza(ctx, cam, w.get(e, 'Position'), e === selected, vw, vh); }   // plazas: empedrado al ras del suelo
-  for (const e of w.query('Position', 'Structure')) { const st = w.get(e, 'Structure'), p = w.get(e, 'Position'); if (st.folk === 'orc' && !st.loose && (st.kind === 'ring' || st.of === 'ring')) { owns('e', e, true); drawOrc(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, null, e === selected, timeMs, null, p); } }   // el círculo de los orcos: adentro se pelea
+  for (const e of w.query('Position', 'Structure')) { const st = w.get(e, 'Structure'), p = w.get(e, 'Position'); if (st.folk === 'orc' && !st.loose && (st.kind === 'ring' || st.of === 'ring')) { owns('e', e, true); drawOrc(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, null, e === selected, timeMs, null, p); } else if (st.folk === 'elf' && (st.kind === 'glade' || st.of === 'glade')) { owns('e', e, true); drawElf(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, null, e === selected, timeMs); } }   // el círculo de los orcos: adentro se pelea
   for (const e of w.query('Position', 'Structure')) { const st = w.get(e, 'Structure'); owns('e', e, true); if (st.kind === 'ruin' && st.was === 'plaza') drawPlaza(ctx, cam, w.get(e, 'Position'), e === selected, vw, vh, ruinPlaza(st.wear)); else if (st.kind === 'ruin' && st.was === 'dock') drawPier(ctx, cam, grid, w.get(e, 'Position'), e === selected, vw, vh, st); }
   owns(null);
   if (grid?.stubs?.length) drawStubs(ctx, cam, grid, vw, vh);
@@ -309,6 +310,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     if (boat?.kind === 'umiak') { const t = TILE * cam.z; drawUmiak(ctx, cam.x + p.x * t, cam.y + p.y * t, t, boat, p.face ?? 1, timeMs, e === selected); continue; }
     if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected, grid?.terrColors?.[boat.village ?? 0] ?? '#d23a4a'); if (boat.trip && grid) drawRope(ctx, grid, cam, p, boat, e); if (boat.trip?.fire > (grid?.tickNow ?? 0) - 60) drawHeat(ctx, cam.x + (p.x - 0.55 * p.face) * TILE * cam.z, cam.y + (p.y - 1.1) * TILE * cam.z, TILE * cam.z / 16, timeMs); continue; }
     if (st?.folk === 'orc') { if (st.loose || (st.kind !== 'ring' && st.of !== 'ring')) drawOrc(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs, st.drag != null ? w.get(st.drag, 'Position') : null, p); continue; }
+    if (st?.folk === 'elf') { if (st.kind !== 'glade' && st.of !== 'glade') drawElf(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs); continue; }
     if (st?.folk === 'dwarf') { drawDwarf(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs, grid?.tickNow ?? 0, st.shown ?? 0); continue; }
     if (st?.alien) { drawAlien(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs, grid?.tickNow ?? 0); continue; }
     if (st?.igloo || st?.kind === 'igloo') { drawIgloo(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, e === selected); continue; }
@@ -890,7 +892,7 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
 // Lo que tiene en la mano de verdad: sin hacha ni pico golpea con una piedra, y al arar se ve su azada.
 const toolAct = (w, e, act) => { const k = w.get(e, 'Tool')?.kind; return act === 'chop' ? (k === 'axe' ? 'chop' : 'rock') : k === 'pick' ? 'pick' : 'rock'; };
 const CLAY_ACT = { rawpot: 'mold', rawbrick: 'moldbrick', pot: 'kiln', brick: 'kiln' };   // barro cocido (world/pottery.js)
-const ORC_ACTS = new Set(['Pitch', 'Whittle', 'Roast', 'WarDrum', 'Duel', 'WatchDuel', 'Decamp']);
+const ORC_ACTS = new Set(['GuideBranch', 'Nurture', 'HealBeast', 'Resprout', 'OwnTree', 'MoonDance', 'Pitch', 'Whittle', 'Roast', 'WarDrum', 'Duel', 'WatchDuel', 'Decamp']);
 function workAct(w, e, job) {
   if (job.type === 'Craft' && job.recipe === 'basket') return 'weave';
   if (job.type === 'Craft' && CLAY_ACT[job.recipe]) return CLAY_ACT[job.recipe];

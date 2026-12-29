@@ -4,6 +4,7 @@ import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=621'
 import { tombFrame } from '../render/tombs.js?v=621';
 import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=621';
 import { alienIcon } from '../render/alien-camp.js?v=621';
+import { elfIcon } from '../render/elf-grove.js?v=621';
 import { orcIcon } from '../render/orc-camp.js?v=621';
 import { dwarfIcon } from '../render/dwarf-camp.js?v=621';
 import { iglooArt, cacheArt } from '../render/ice-camp.js?v=621';
@@ -38,6 +39,7 @@ const small = c => half(framed(c));
 const ART = {
   hut: () => small(houseFrame(1)), hut2: () => small(houseFrame(2)), hut3: () => small(houseFrame(3)), hut3b: () => small(houseFrame('3b')),
   hall: color => small(hallFrame(color)), camp: () => small(campFrame(0)), well: () => small(wellFrame()), memorial: () => framed(tombFrame({ rite: 'bury', seed: 1 })),
+  elfHome: () => elfIcon('home'), elfHalf: () => elfIcon('half'), elfHeart: () => elfIcon('heart'), elfHerbs: () => elfIcon('herbs'), elfGlade: () => elfIcon('glade'),
   orcTent: () => orcIcon('tent'), orcHalf: () => orcIcon('half'), orcTotem: () => orcIcon('totem'), orcPit: () => orcIcon('pit'), orcRing: () => orcIcon('ring'), orcLoad: () => orcIcon('load'),
   dwarfHome: () => dwarfIcon('home'), dwarfHalf: () => dwarfIcon('half'), dwarfGate: () => dwarfIcon('gate'), cellar: () => dwarfIcon('cellar'), forge: () => dwarfIcon('forge'), stele: () => dwarfIcon('stele'),
   pod: () => alienIcon('pod'), podHalf: () => alienIcon('half'), dome: () => alienIcon('dome'), antenna: () => alienIcon('antenna'), cradle: () => alienIcon('cradle'), capsule: () => alienIcon('capsule'),

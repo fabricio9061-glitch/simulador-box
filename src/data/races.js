@@ -21,9 +21,16 @@ export const RACES = {
     towns: ['Colmillo Rojo', 'Tambor Hondo', 'Lanza Rota', 'Hueso Viejo', 'Pie de Trueno', 'Garra Negra', 'Cuero Duro', 'Humo Alto', 'Cráneo de Oso', 'Viento Bravo', 'Tierra Pisada', 'Puño Cerrado'],
     a: ['Ur', 'Gra', 'Mok', 'Shu', 'Kro', 'Bul', 'Dra', 'Zor', 'Nag', 'Ugh', 'Tar', 'Rok', 'Gha', 'Yaz', 'Vur'], b: ['gash', 'mak', 'dug', 'bak', 'ruk', 'zul', 'nok', 'ghal', 'tush', 'gor', 'shak', 'rag'], c: ['', '', '', '', 'a', 'u'],
   },
+  elf: {
+    name: 'Elfo', kid: 'Cría de elfo', plural: 'elfos', man: 'Elfo', woman: 'Elfa',
+    skins: ['#f0d3b8', '#dcb291', '#c08d66', '#96664a', '#efdccb'],         // de claro a oscuro: queda en Person.tone y se hereda
+    towns: ['Rama Alta', 'Hoja de Plata', 'Raíz Honda', 'Claro de Luna', 'Musgo Viejo', 'Flor de Sombra', 'Brote Nuevo', 'Tronco Hueco', 'Lluvia Mansa', 'Rocío', 'Savia Clara', 'Nido del Viento'],
+    a: ['Eli', 'Nae', 'Sil', 'Lae', 'Ari', 'Fae', 'Ivi', 'Thae', 'Mir', 'Olo', 'Sae', 'Fin', 'Ela', 'Bre', 'Cael'], b: ['riel', 'las', 'wen', 'dir', 'lin', 'nor', 'thil', 'ven', 'mae', 'ros', 'rien', 'sul'], c: ['', '', '', '', 'e', 'a'],
+  },
 };
 export const raceOf = (w, e) => w.get(e, 'Person')?.race ?? null;
 export const isOrc = (w, e) => w.get(e, 'Person')?.race === 'orc';
+export const isElf = (w, e) => w.get(e, 'Person')?.race === 'elf';
 export const isDwarf = (w, e) => w.get(e, 'Person')?.race === 'dwarf';
 export const isAlien = (w, e) => w.get(e, 'Person')?.race === 'alien';
 // Un nombre de sílabas que nadie use todavía.

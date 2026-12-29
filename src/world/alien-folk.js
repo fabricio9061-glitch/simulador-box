@@ -201,7 +201,7 @@ export function flash(w, grid, e, tick) {
 // ---- la gente que ve por primera vez a alguien de otra raza ----
 // Cada uno según cómo es: el nervioso se va para su casa, el curioso se arrima, el sociable saluda, y al resto le da igual. b.sawStar guarda la última
 // raza que vio, y b.sawRaces las que ya conoce (las partidas de antes de los enanos solo tienen sawStar, y era un alien).
-const MET = { alien: ['conoció a alguien de otro mundo', 'vio a alguien que no es de este mundo', 'a alguien de otro mundo'], dwarf: ['conoció a un enano', 'vio salir a un enano de abajo de la tierra', 'a un enano'], orc: ['conoció a un orco', 'vio llegar a un orco con el tótem al hombro', 'a un orco'] };
+const MET = { alien: ['conoció a alguien de otro mundo', 'vio a alguien que no es de este mundo', 'a alguien de otro mundo'], dwarf: ['conoció a un enano', 'vio salir a un enano de abajo de la tierra', 'a un enano'], orc: ['conoció a un orco', 'vio llegar a un orco con el tótem al hombro', 'a un orco'], elf: ['conoció a un elfo', 'vio a un elfo entre los árboles', 'a un elfo'] };
 const knows = (b, r) => !!b.sawRaces?.[r] || (r === 'alien' && !!b.sawStar && !b.sawStar.race);
 export function firstSights(w, grid, towns, tick) {
   if (tick % 10) return;

@@ -63,6 +63,7 @@ export const TOOLS = [
   { id: 'human', label: 'Aldeano',  color: '#c0504d', cat: 'life', role: 'tame', spawn: 'human' },
   { id: 'alien', label: 'Alien', color: '#8fcf9c', cat: 'life', role: 'tame', spawn: 'human', race: 'alien' },
   { id: 'orc', label: 'Orco', color: '#8a9a5e', cat: 'life', role: 'tame', spawn: 'human', race: 'orc' },
+  { id: 'elf', label: 'Elfo', color: '#7fae5a', cat: 'life', role: 'tame', spawn: 'human', race: 'elf' },
   { id: 'dwarf', label: 'Enano', color: '#c98a54', cat: 'life', role: 'tame', spawn: 'human', race: 'dwarf' },
   { id: 'cow',   label: 'Vaca',     color: '#f4f1ea', cat: 'life', role: 'tame', spawn: 'cow' },
   { id: 'sheep',  label: 'Oveja',   color: '#eeeae0', cat: 'life', role: 'tame', spawn: 'sheep' },

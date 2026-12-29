@@ -69,6 +69,7 @@ export const LIST = [
   { id: 'firma', group: 'power', tier: 2, name: 'Bajen las armas', text: 'Firmá la paz con un reino que estaba en guerra con el tuyo', test: f => f.did.firma > 0 },
 
   { id: 'orc', group: 'world', tier: 1, name: 'Suena el tambor', text: 'Poné un orco en el mundo', test: f => f.did.orc > 0 },
+  { id: 'elf', group: 'world', tier: 1, name: 'Raíces', text: 'Poné un elfo en el mundo', test: f => f.did.elf > 0 },
   { id: 'dwarf', group: 'world', tier: 1, name: 'Manos a la roca', text: 'Poné un enano en el mundo', test: f => f.did.dwarf > 0 },
   { id: 'alien', group: 'world', tier: 1, name: 'Vienen en paz', text: 'Poné un alien en el mundo', test: f => f.did.alien > 0 },
   { id: 'persona', group: 'world', tier: 1, name: 'El primero', text: 'Poné un aldeano en el mundo', test: f => f.did.persona > 0 },
