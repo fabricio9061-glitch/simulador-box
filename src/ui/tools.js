@@ -173,12 +173,12 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=594';
-import { iconURL } from './icons.js?v=594';
-import { townIcon } from './icons-town.js?v=594';
-import { landIcon } from './icons-land.js?v=594';
-import { iconHD } from './icons-hd.js?v=594';
-import { lifeIcon } from './icons-life.js?v=594';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=593';
+import { iconURL } from './icons.js?v=593';
+import { townIcon } from './icons-town.js?v=593';
+import { landIcon } from './icons-land.js?v=593';
+import { iconHD } from './icons-hd.js?v=593';
+import { lifeIcon } from './icons-life.js?v=593';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
