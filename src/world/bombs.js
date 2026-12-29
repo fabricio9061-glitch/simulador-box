@@ -7,12 +7,13 @@
 // · en el agua levanta una columna y mata peces, sin cráter. El hielo se raja, se parte o se hace añicos (ice-break.js).
 // El meteorito trae hierro: queda una veta en el medio, y de ahí lo pueden picar.
 // La bomba gigante, además, deja la tierra radiactiva (radiation.js).
+// La nave nodriza y los platillos que se caen también chocan acá ('madre' y 'plato', ship-harm.js), y dejan sus restos.
 // El dibujo está en render/blasts.js (lo que cae y la explosión) y render/diggings.js (el cráter). grid.blasts es solo para eso y el sonido.
 import { mineFall } from './mine-fall.js';
-import { blastIce, breakIsle } from './ice-break.js?v=619';
+import { blastIce, breakIsle } from './ice-break.js?v=620';
 import { isleAt } from './ice-isle.js';
 import { leaveNest } from './fish-ways.js';
-import { leaveRuin, stub } from './ruins.js?v=619';
+import { leaveRuin, stub } from './ruins.js?v=620';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
@@ -27,9 +28,10 @@ import { remember } from '../ai/mind.js';
 import { GOOD_NAMES } from '../data/harvest.js';
 import { onRock, onCave } from './ground.js';
 import { tileAt, wetAt } from './anywhere.js';
-import { fling } from './powers.js?v=619';
-import { irradiate, giveDose } from './radiation.js?v=619';
-import { wreckOctoDens } from './octopus.js?v=619';
+import { fling } from './powers.js?v=620';
+import { irradiate, giveDose } from './radiation.js?v=620';
+import { leaveWreck } from './ship-harm.js?v=620';
+import { wreckOctoDens } from './octopus.js?v=620';
 
 // r: hasta dónde llega el golpe; hole: radio del cráter; fall: ticks que tarda en llegar; fire: cuánto prende en el borde.
 export const BOMBS = {
@@ -38,6 +40,8 @@ export const BOMBS = {
   nuke: { r: 17, hole: 5.2, fall: 46, fire: 0.22, cause: 'explosión', the: 'La bomba gigante', hear: 34, rad: 15 },
   meteor: { r: 4.8, hole: 2.1, fall: 24, fire: 0.45, cause: 'meteorito', the: 'El meteorito', hear: 16, iron: true },
   shard: { r: 2.6, hole: 1.05, fall: 22, fire: 0.35, cause: 'meteorito', the: 'La lluvia de meteoritos', hear: 9 },
+  plato: { r: 2.6, hole: 1.25, fall: 1, fire: 0.3, cause: 'explosión', the: 'El platillo', hear: 11, wreck: true },
+  madre: { r: 5.8, hole: 3.1, fall: 1, fire: 0.4, cause: 'explosión', the: 'La nave nodriza', hear: 22, wreck: true },
 };
 const WOODEN = new Set([BUILD.FENCE, BUILD.GATE, BUILD.PALISADE]), KEEP = new Set(['storage', 'stash', 'camp']);
 const REBUILD = { hut: BUILD.HUT, mill: BUILD.MILL, healer: BUILD.HEALER, granary: BUILD.GRANARY, barracks: BUILD.BARRACKS, apiary: BUILD.APIARY, tavern: BUILD.TAVERN, press: BUILD.PRESS, lookout: BUILD.LOOKOUT, rack: BUILD.RACK, market: BUILD.MARKET, smithy: BUILD.SMITHY };
@@ -61,7 +65,7 @@ export function bombsTick(w, grid, rng, tick) {
   if (!now.length) return null;
   grid.falling = list.filter(f => tick < f.hit);
   const res = { news: [], destroyed: false, land: false };
-  for (const f of now) explode(w, grid, rng, tick, f.x, f.y, f.k, res);
+  for (const f of now) { explode(w, grid, rng, tick, f.x, f.y, f.k, res); if (BOMBS[f.k].wreck) leaveWreck(grid, f, tick); }
   return res;
 }
 
@@ -72,6 +76,7 @@ export function explode(w, grid, rng, tick, x, y, kind, res = { news: [], destro
   const wet = wetAt(grid, i), count = { dead: 0, people: 0 };
   (grid.blasts ??= []).push({ k: kind, x, y, r: S.r, wet, t: null, seed: Math.floor(rng() * 9999) });   // lo dibuja render/blasts.js y suena en audio/life.js
   if (grid.blasts.length > 24) grid.blasts.shift();
+  if (grid.nave && !S.wreck) (grid.nave.blows ??= []).push({ k: kind, x, y });                            // si la nave nodriza está cerca, le llega (ship-harm.js)
   grid.boom = { x, y, until: tick + (kind === 'nuke' ? 160 : 60), r: S.hear, k: S.cause };               // los que lo oyeron salen corriendo (tornado.js)
   hurtAll(w, grid, rng, tick, x, y, S, kind, count);
   wreck(w, grid, rng, tick, x, y, S, kind, wet, res);
@@ -145,7 +150,7 @@ function wreck(w, grid, rng, tick, x, y, S, kind, wet, res) {
       burst(tx + 0.5, ty, 'leaf'); burst(tx + 0.5, ty, 'wood');
     }
     if (WOODEN.has(grid.built[i]) || (grid.built[i] === BUILD.WALL && k > 0.5)) {
-      if (rng() < 0.3 + k) { const b = grid.built[i]; grid.built[i] = BUILD.NONE; grid.buildVersion++; burst(tx + 0.5, ty + 0.4, 'wood'); stub(grid, i, b, 'blast', grid.tickNow ?? 0); if (!big && !(grid.terr?.[i] < 0)) placePlan(grid, tx, ty, b, Math.max(0, grid.terr?.[i] ?? 0)); }
+      if (rng() < 0.3 + k) { const b = grid.built[i]; grid.built[i] = BUILD.NONE; grid.buildVersion++; burst(tx + 0.5, ty + 0.4, 'wood'); stub(grid, i, b, 'blast', grid.tickNow ?? 0); if (!big && !S.wreck && !(grid.terr?.[i] < 0)) placePlan(grid, tx, ty, b, Math.max(0, grid.terr?.[i] ?? 0)); }
     }
     if (grid.farm[i] >= FARM.SOWN && rng() < 0.35 + k) { grid.farm[i] = FARM.ZONED; grid.growth[i] = 0; }
     if (grid.bush?.[i] && rng() < 0.4 + k) grid.berries[i] = 0;
@@ -204,6 +209,7 @@ export function scour(grid, i) {
   if (grid.bush?.[i]) { grid.berries[i] = 0; zero(grid, 'bushList', grid.bush, i); }
   if (grid.ore?.[i]) { zero(grid, 'oreList', grid.ore, i); grid.oreVersion++; }
   if (grid.road?.[i]) { grid.road[i] = 0; grid.wear[i] = 0; }
+  if (grid.wrecks?.length) grid.wrecks = grid.wrecks.filter(o => Math.floor(o.y) * grid.w + Math.floor(o.x) !== i);
 }
 function rob(w, s, tick, q, S, res) {
   if (tick - (s.st.scorched ?? -1e9) < 200 || q < 0.25) return;
@@ -219,7 +225,7 @@ export function topple(w, grid, s, S, big, res, how = 'blast') {
   for (let k = 0; k < 4; k++) { burst(ax + Math.random(), ay - k * 0.5, 'wood'); burst(ax + Math.random(), ay - k * 0.4, 'dust'); }
   leaveRuin(w, grid, s.e, how, grid.tickNow ?? 0); w.destroy(s.e); grid.blocked[i] = 0; grid.buildVersion++; res.destroyed = true;
   res.homes = (res.homes ?? 0) + (st.kind === 'hut' ? 1 : 0); res.fell = (res.fell ?? 0) + 1; res.roofless = (res.roofless ?? 0) + who;
-  if (!big && REBUILD[st.kind] != null) placePlan(grid, ax, ay, REBUILD[st.kind], st.village ?? Math.max(0, grid.terr?.[i] ?? 0));   // la aldea la vuelve a levantar
+  if (!big && !S.wreck && REBUILD[st.kind] != null) placePlan(grid, ax, ay, REBUILD[st.kind], st.village ?? Math.max(0, grid.terr?.[i] ?? 0));   // la aldea la vuelve a levantar
 }
 function iron(grid, i) {
   if (!grid.ore || grid.ore[i] || grid.blocked[i] || onCave(grid, i % grid.w, (i / grid.w) | 0)) return;
