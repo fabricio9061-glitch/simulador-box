@@ -8,6 +8,7 @@ import { lurch } from '../world/zombie.js';
 import { warmth } from '../ai/ethology.js';
 import { asWalker, asAnyone, grade, onWall, openWay, who } from '../world/height.js';
 import { FEET, nestOk, slide, solidCost, spotBeside } from '../world/solid.js';
+import { Cells } from '../core/cells.js';
 
 // Locomoción. Cada ser tiene rumbo y velocidad propios (Mover.vx, vy): no salta de centro en centro de casilla, sino que
 // dobla de a poco, acelera y frena, corta las esquinas del camino cuando puede, se abre de los que tiene al lado y camina
@@ -41,13 +42,14 @@ function collide(w, grid, e, m, p, x0, y0, sp, gates, tick) {
   return q.hit;
 }
 
+const CELLS = new Cells();
 export function movementSystem(w, grid, tick = 0) {
   // quiénes andan en cada casilla (para abrirse de los vecinos)
   let riders = null;
-  const cells = new Map(), solid = solidCost(grid);
+  const cells = CELLS, solid = solidCost(grid); cells.clear(grid.w * grid.h);
   for (const e of w.query('Mover', 'Position')) {
     const p = w.get(e, 'Position'), k = Math.floor(p.y) * grid.w + Math.floor(p.x);
-    let c = cells.get(k); if (!c) cells.set(k, c = []); c.push(e);
+    cells.add(k, e);
   }
   for (const e of w.query('Mover', 'Position')) {
     const m = w.get(e, 'Mover'), p = w.get(e, 'Position');

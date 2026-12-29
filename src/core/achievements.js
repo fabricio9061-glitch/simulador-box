@@ -54,6 +54,7 @@ export const LIST = [
   { id: 'platocae', group: 'power', tier: 2, name: 'Objeto volador derribado', text: 'Que caiga un platillo de la nave nodriza', test: f => f.did.platocae > 0 },
   { id: 'naveflecha', group: 'power', tier: 3, name: 'De este mundo no se llevan a nadie', text: 'Que tus aldeanos volteen a flechazos un platillo o la nave nodriza', test: f => f.did.naveflecha > 0 },
   { id: 'navecae', group: 'power', tier: 3, name: 'La caída del cielo', text: 'Que caiga la nave nodriza', test: f => f.did.navecae > 0 },
+  { id: 'mercadomano', group: 'power', tier: 2, name: 'Envío a domicilio', text: 'Levantá con la mano a alguien que va a comerciar y dejalo junto al puesto de mercado del otro pueblo', test: f => f.did.mercadomano > 0 },
   { id: 'vaca', group: 'power', tier: 1, name: 'Vaca voladora', text: 'Que un tornado tuyo levante una vaca', test: f => f.did.vaca > 0 },
   { id: 'calesita', group: 'power', tier: 2, name: 'La calesita', text: 'Levantá a 10 seres con un mismo tornado', goal: 10, test: f => f.did.vuelo ?? 0 },
   { id: 'rayocaza', group: 'power', tier: 3, name: 'Justicia divina', text: 'Con un rayo, salvá a un animal del que lo venía cazando', test: f => f.did.rayocaza > 0 },
