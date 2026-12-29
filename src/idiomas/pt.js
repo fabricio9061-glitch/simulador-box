@@ -10364,4 +10364,12 @@ export default {
   'comida para menos de un día': 'comida para menos de um dia',
   'Comida {0} d': 'Comida {0} d',
   'un zombie': 'um zumbi',
+  // Las rutas de comercio en el mapa
+  'Rutas': 'Rotas',
+  'Los caminos por donde comercian los pueblos, por tierra y por mar. Cuanto más anchos, más cambios hicieron; en gris, los que están en guerra. El saco marca a quien va de viaje': 'Os caminhos por onde as vilas comerciam, por terra e por mar. Quanto mais largos, mais trocas fizeram; em cinza, as que estão em guerra. O saco marca quem está viajando',
+  'Rutas de comercio escondidas': 'Rotas de comércio escondidas',
+  'Rutas de comercio a la vista': 'Rotas de comércio à vista',
+  'Todavía ningún pueblo comerció con otro: cuando alguien salga de viaje, se va a ver su camino': 'Nenhuma vila comerciou com outra ainda: quando alguém sair em viagem, o caminho vai aparecer',
+  '{0} persona de viaje': '{0} pessoa em viagem',
+  '{0} personas de viaje': '{0} pessoas em viagem',
 };

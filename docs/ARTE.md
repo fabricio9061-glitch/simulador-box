@@ -200,7 +200,8 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 ![Nenúfares con una rana, v308](img/nenufares.jpg)
 
 - **Fuego** (`fire.js`): lenguas finas, seis tonos, lo de afuera rojo y transparente, y el pie desparejo. La luz naranja sobre el pasto da verde flúo: por eso lleva poco verde.
-- **Íconos de Terreno y Ver** (`ui/icons-land.js`): 40x40, un terrón cortado de la isla con los tonos del suelo, y los árboles y la casa de verdad a la mitad. El de «Oficios» (v586) es un hacha y un pico cruzados sobre el mismo terrón.
+- **Íconos de Terreno y Ver** (`ui/icons-land.js`): 40x40, un terrón cortado de la isla con los tonos del suelo, y los árboles y la casa de verdad a la mitad. El de «Oficios» (v586) es un hacha y un pico cruzados sobre el mismo terrón, y el de «Rutas» (v593) un saco con el camino de pasos.
+- **Rutas de comercio** (`render/trade-routes.js`, v593): pasos sueltos con borde oscuro, alternando el color de los dos pueblos; de 2,5 a 4,5 píxeles de arte de ancho según cuántos cambios hicieron (nunca menos de 3 de pantalla), más largos en el mar, grises en guerra y apagados si hace 20 días que nadie va. Quien viaja lleva un saco arriba, sin texto.
 
 - **Íconos chicos** (`ui/icons.js`, v270): 16x16 (engranaje, pantalla y dado, 20x20), luz de arriba a la izquierda y sin contorno negro. Un edificio en su ficha es su propio dibujo a la mitad (`townIcon`), nunca un ícono aparte.
 
@@ -321,7 +322,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - **Cerdolí** (v338): entre el jabalí y el cerdo en todo. Cuerpo panzón con crin corta solo en la cruz, oreja caída chica, jeta rosada apagada, pezuña oscura, colmillo chico el macho. Pelo `#7a5d4c`, `#66503f`, `#8c6c5a` o `#58463c`; algo más de la mitad tiene manchas `#c8a08c` mezcladas con su color.
 - **De lejos y en los íconos,** el mismo cuerpo: `beastFrame` y `portrait`, a la mitad (`half`). No dibujar aparte un ícono de una especie que ya tiene cuerpo.
 - **En el agua** (`render/wade.js`, v567; el dueño: "pasan flotando el agua ???"): el cuerpo baja tantos puntos como se hunde, de la superficie para abajo se ve apagado (`fadeRows`, `putSunk`), sin sombra, y alrededor van ondas cortadas (`ripples`), nunca un anillo entero. Vadeando, hasta 8 puntos según la distancia a la orilla (`wadeRows`); si el agua le llega a la cadera ya no hace pie y nada: afuera quedan la cabeza, el cuello y la línea del lomo (`swimCut`; en los chicos, `FLOAT`). Entra y sale de a poco (`ease`).
-- **Pegar nadando** (`render/wade.js`, v@A): `lift(u)` dice cuánto asoma de más el que pega y `dart(u)` cuánto se tira para adelante (u: ticks, 0 cuando el golpe llega). La gente sube hasta 5 puntos y avanza 4. En `beasts.js`, con un golpe en curso (`WET_HIT`) la postura es la de pelea con el anca al 66 %; las amenazas se quedan en la de nadar, con la boca abierta. `strikeWash` dibuja la salpicadura al ras del agua: si las gotas arrancan juntas o muy arriba, tapan la cara.
+- **Pegar nadando** (`render/wade.js`, v594): `lift(u)` dice cuánto asoma de más el que pega y `dart(u)` cuánto se tira para adelante (u: ticks, 0 cuando el golpe llega). La gente sube hasta 5 puntos y avanza 4. En `beasts.js`, con un golpe en curso (`WET_HIT`) la postura es la de pelea con el anca al 66 %; las amenazas se quedan en la de nadar, con la boca abierta. `strikeWash` dibuja la salpicadura al ras del agua: si las gotas arrancan juntas o muy arriba, tapan la cara.
 
 ![Cruzando la crecida, antes y desde la v567; abajo, nadando](img/cruzar-el-agua.jpg)
 
