@@ -13,19 +13,19 @@
 //   sobre todo las primeras noches, cuando todavía se huelen.
 import { being } from './being.js';
 import { hatch } from './hatching.js';
-import { tipOver } from './turtle-hand.js?v=592';
+import { tipOver } from './turtle-hand.js?v=598';
 import { homeward, goingHome, dislike, rate, WORTH } from './habitat.js';
-import { SNAKES, isSnake } from '../data/snake-kinds.js?v=592';
+import { SNAKES, isSnake } from '../data/snake-kinds.js?v=598';
 import { restless, setOff, settle, leg, tallyMove } from '../ai/moving.js';
 import { smellsNest } from '../ai/jobs/dig-nest.js';
 import { pounceOn } from './bite.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=592';
+import { YEAR } from '../core/calendar.js?v=598';
 import { floatText, burst } from '../core/fx.js';
 import { B, isWood } from './biomes.js';
 import { fed } from './vitals.js';
 import { coldAt } from './frost.js';
-import { freezing, heatSay, isCold, offSnow, pace } from './cold-blood.js?v=592';
+import { freezing, heatSay, isCold, offSnow, pace } from './cold-blood.js?v=598';
 import { clamp, hunterName, nearestLand } from './critters.js';
 import { scared, attacked, die, notices, fleeScale, mindOfC } from './critter-mind.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
