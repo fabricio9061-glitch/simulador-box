@@ -11,7 +11,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { hash } from '../core/rng.js';
-import { isPet } from '../data/pets.js?v=615';
+import { isPet } from '../data/pets.js?v=616';
 import { findPath } from './pathfinding.js';
 import { tileOf } from './senses.js';
 import { mindOf, remember } from './mind.js';
