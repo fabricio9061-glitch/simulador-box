@@ -3,9 +3,9 @@
 // número y palabra (tocar uno lo explica) y las secciones plegables: dibujo, nombre y resumen entero, sin cortar. Lo de adentro se arma con ui/card-bits.js. main.js solo dice qué va en cada parte:
 //   { img, title, sub, top, tags, act, tiles, secs }   (top: una fila propia debajo del nombre, como las banderas de los reinos)
 //     (body: texto suelto, que pasa a ser la sección «Qué es»)
-import { iconURL } from './icons.js?v=620';
-import { cardIcon } from './icons-card.js?v=620';
-import { points } from './card-bits.js?v=620';
+import { iconURL } from './icons.js?v=621';
+import { cardIcon } from './icons-card.js?v=621';
+import { points } from './card-bits.js?v=621';
 
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const pct = v => `${Math.round(v * 100)}%`, unit = v => Math.max(0, Math.min(1, v || 0));
@@ -84,7 +84,7 @@ const starts = k => OPEN.has(k) || k.startsWith('of-');                // of-: l
 const isOpen = k => starts(k) ? !secsOpen.has('-' + k) : secsOpen.has(k);
 // El dibujo de cada sección: con él se la encuentra sin leer.
 const SEC_ICON = { animo: 'calm', piensa: 'think', familia: 'heart', grupo: 'pals', come: 'berry', como: 'self', sabe: 'book', soldado: 'sword', sentidos: 'watch', casa: 'home', vida: 'life', que: 'info', es: 'info',
-  viven: 'home', historia: 'scroll', despensa: 'chest', quejas: 'alarm', lealtad: 'crown', comida: 'bread', guarda: 'chest', utiles: 'axe', caza: 'meat', comercio: 'sack' };
+  viven: 'home', historia: 'scroll', despensa: 'chest', quejas: 'alarm', lealtad: 'crown', comida: 'bread', guarda: 'chest', utiles: 'axe', caza: 'meat', comercio: 'sack', manda: 'star', duelos: 'sword', trofeos: 'skull', cuentan: 'scroll', hacen: 'pals', agravios: 'danger', caidos: 'skull', obras: 'star' };
 function section([k, name, sum, html, icon]) {
   const open = isOpen(k), short = plain(sum), twice = open && plain(html).includes(short.slice(0, 30));   // abierta no repite lo que ya se lee abajo
   return `<div class="nsec${open ? ' open' : ''}"><button data-sec="${k}" aria-expanded="${open}"><span class="ni"><img class="pix" src="${icon?.startsWith('data:') ? icon : cardIcon(icon ?? SEC_ICON[k] ?? 'info') ?? cardIcon('info')}" alt=""></span><span class="nt"><span class="nn">${name}</span>${twice || !short ? '' : `<span class="ns">${short}</span>`}</span><span class="na" aria-hidden="true"></span></button>${open ? `<div class="nb">${html}</div>` : ''}</div>`;

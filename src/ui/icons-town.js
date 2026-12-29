@@ -1,16 +1,17 @@
 // Íconos de lo que se construye: el mismo dibujo que se ve en el mapa, a la mitad, para la ficha de cada edificio y para la pestaña
 // Construir. Si un edificio se redibuja, su ícono cambia solo.
-import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=620';
-import { tombFrame } from '../render/tombs.js?v=620';
-import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=620';
-import { alienIcon } from '../render/alien-camp.js?v=620';
-import { dwarfIcon } from '../render/dwarf-camp.js?v=620';
-import { iglooArt, cacheArt } from '../render/ice-camp.js?v=620';
-import { bridgeFrame } from '../render/bridge.js?v=620';
-import { wallArt } from '../render/walls.js?v=620';
-import { framed } from '../render/build-kit.js?v=620';
-import { half } from '../render/plants.js?v=620';
-import { fitIcon } from './icons-hd.js?v=620';
+import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=621';
+import { tombFrame } from '../render/tombs.js?v=621';
+import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=621';
+import { alienIcon } from '../render/alien-camp.js?v=621';
+import { orcIcon } from '../render/orc-camp.js?v=621';
+import { dwarfIcon } from '../render/dwarf-camp.js?v=621';
+import { iglooArt, cacheArt } from '../render/ice-camp.js?v=621';
+import { bridgeFrame } from '../render/bridge.js?v=621';
+import { wallArt } from '../render/walls.js?v=621';
+import { framed } from '../render/build-kit.js?v=621';
+import { half } from '../render/plants.js?v=621';
+import { fitIcon } from './icons-hd.js?v=621';
 
 function stack(w, h, ...parts) {                                            // varios dibujos en un mismo lienzo
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -37,6 +38,7 @@ const small = c => half(framed(c));
 const ART = {
   hut: () => small(houseFrame(1)), hut2: () => small(houseFrame(2)), hut3: () => small(houseFrame(3)), hut3b: () => small(houseFrame('3b')),
   hall: color => small(hallFrame(color)), camp: () => small(campFrame(0)), well: () => small(wellFrame()), memorial: () => framed(tombFrame({ rite: 'bury', seed: 1 })),
+  orcTent: () => orcIcon('tent'), orcHalf: () => orcIcon('half'), orcTotem: () => orcIcon('totem'), orcPit: () => orcIcon('pit'), orcRing: () => orcIcon('ring'), orcLoad: () => orcIcon('load'),
   dwarfHome: () => dwarfIcon('home'), dwarfHalf: () => dwarfIcon('half'), dwarfGate: () => dwarfIcon('gate'), cellar: () => dwarfIcon('cellar'), forge: () => dwarfIcon('forge'), stele: () => dwarfIcon('stele'),
   pod: () => alienIcon('pod'), podHalf: () => alienIcon('half'), dome: () => alienIcon('dome'), antenna: () => alienIcon('antenna'), cradle: () => alienIcon('cradle'), capsule: () => alienIcon('capsule'),
   igloo: () => iglooArt(1, false), iglooHalf: () => iglooArt(0.5, false), cache: () => framed(cacheArt(() => 8)), pile: () => framed(pileFrame(2, 2, 1)), stash: () => ART.pile(),

@@ -10,7 +10,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage, spawnAnimal, displayName } from '../entities/spawn.js';
 import { SPECIES } from '../data/species.js';
-import { isAlien } from '../data/races.js?v=620';
+import { isAlien } from '../data/races.js?v=621';
 import { mindOf } from '../ai/mind.js';
 import { inherit } from '../systems/genetics.js';
 import { burst } from '../core/fx.js';
@@ -19,7 +19,7 @@ import { feel } from './feelings.js';
 import { canHut, rehome } from './housing.js';
 import { assignHome } from './village.js';
 import { scared } from './critter-mind.js';
-import { stranded } from './ship-crew.js?v=620';
+import { stranded } from './ship-crew.js?v=621';
 
 export const PARTS = { pod: 10, dome: 8, antenna: 9, cradle: 6 };         // en cuántas veces se levanta cada cosa
 export const DONE = {
@@ -201,7 +201,7 @@ export function flash(w, grid, e, tick) {
 // ---- la gente que ve por primera vez a alguien de otra raza ----
 // Cada uno según cómo es: el nervioso se va para su casa, el curioso se arrima, el sociable saluda, y al resto le da igual. b.sawStar guarda la última
 // raza que vio, y b.sawRaces las que ya conoce (las partidas de antes de los enanos solo tienen sawStar, y era un alien).
-const MET = { alien: ['conoció a alguien de otro mundo', 'vio a alguien que no es de este mundo', 'a alguien de otro mundo'], dwarf: ['conoció a un enano', 'vio salir a un enano de abajo de la tierra', 'a un enano'] };
+const MET = { alien: ['conoció a alguien de otro mundo', 'vio a alguien que no es de este mundo', 'a alguien de otro mundo'], dwarf: ['conoció a un enano', 'vio salir a un enano de abajo de la tierra', 'a un enano'], orc: ['conoció a un orco', 'vio llegar a un orco con el tótem al hombro', 'a un orco'] };
 const knows = (b, r) => !!b.sawRaces?.[r] || (r === 'alien' && !!b.sawStar && !b.sawStar.race);
 export function firstSights(w, grid, towns, tick) {
   if (tick % 10) return;
@@ -209,7 +209,7 @@ export function firstSights(w, grid, towns, tick) {
   for (const e of w.query('Person', 'Position', 'Brain', 'Health')) {
     const b = w.get(e, 'Brain'), own = w.get(e, 'Person').race; if (own === 'alien' || b.asleep || b.inside || b.mad?.z || (b.sawStar && !b.sawStar.over && tick - b.sawStar.at < 420)) continue;
     const p = w.get(e, 'Position'), O = A.find(([a, r]) => { const q = w.get(a, 'Position'); return r !== own && !knows(b, r) && Math.hypot(q.x - p.x, q.y - p.y) < 6; }); if (O == null) continue;
-    const [o, race] = O, m = mindOf(w, e), kid = lifeStage(w, e) === 'young', shy = race === 'alien' ? 0.62 : 0.74, st = m.nervous > shy + 0.25 * (m.bold - 0.5) ? 'run' : m.curious > 0.55 || kid ? 'look' : m.social > 0.55 ? 'greet' : 'nada';
+    const [o, race] = O, m = mindOf(w, e), kid = lifeStage(w, e) === 'young', shy = race === 'alien' ? 0.62 : race === 'orc' ? 0.55 : 0.74, st = m.nervous > shy + 0.25 * (m.bold - 0.5) ? 'run' : m.curious > 0.55 || kid ? 'look' : m.social > 0.55 ? 'greet' : 'nada';
     if (b.sawStar && !b.sawStar.race) (b.sawRaces ??= {}).alien = 1;
     (b.sawRaces ??= {})[race] = 1; b.sawStar = { at: tick, st, race, e: o, x: w.get(o, 'Position').x, y: w.get(o, 'Position').y }; b.nextThink = tick;
     feel(w, e, st === 'run' ? 'miedo' : st === 'nada' ? 'curioso' : st === 'greet' ? 'alegria' : 'curioso', MET[race][st === 'greet' ? 0 : 1], tick, 300);

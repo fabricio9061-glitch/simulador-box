@@ -15,8 +15,15 @@ export const RACES = {
     a: ['Bor', 'Kar', 'Hul', 'Gar', 'Tok', 'Bruk', 'Mag', 'Hod', 'Grum', 'Rag', 'Vok', 'Dol', 'Yor', 'Tur', 'Gun'], b: ['dak', 'run', 'mir', 'gan', 'bek', 'rok', 'hild', 'nar', 'vig', 'mund', 'tor', 'grim'], c: ['', '', '', '', 'a', 'o'],
     works: [['Ar', 'Bra', 'Dur', 'Fel', 'Ket', 'Lum', 'Mor', 'Ost', 'Sar', 'Ul'], ['dahl', 'gond', 'kaz', 'lun', 'mak', 'nesh', 'thar', 'vorn', 'zad']],   // las obras se llaman distinto que la gente
   },
+  orc: {
+    name: 'Orco', kid: 'Cría de orco', plural: 'orcos', man: 'Orco', woman: 'Orco mujer', bold: 0.28,
+    skins: ['#8a9a5e', '#7c8f66', '#9a9468', '#6f8472', '#a08a68'],         // oliva, ceniza y cuero: queda en Person.tone y se hereda
+    towns: ['Colmillo Rojo', 'Tambor Hondo', 'Lanza Rota', 'Hueso Viejo', 'Pie de Trueno', 'Garra Negra', 'Cuero Duro', 'Humo Alto', 'Cráneo de Oso', 'Viento Bravo', 'Tierra Pisada', 'Puño Cerrado'],
+    a: ['Ur', 'Gra', 'Mok', 'Shu', 'Kro', 'Bul', 'Dra', 'Zor', 'Nag', 'Ugh', 'Tar', 'Rok', 'Gha', 'Yaz', 'Vur'], b: ['gash', 'mak', 'dug', 'bak', 'ruk', 'zul', 'nok', 'ghal', 'tush', 'gor', 'shak', 'rag'], c: ['', '', '', '', 'a', 'u'],
+  },
 };
 export const raceOf = (w, e) => w.get(e, 'Person')?.race ?? null;
+export const isOrc = (w, e) => w.get(e, 'Person')?.race === 'orc';
 export const isDwarf = (w, e) => w.get(e, 'Person')?.race === 'dwarf';
 export const isAlien = (w, e) => w.get(e, 'Person')?.race === 'alien';
 // Un nombre de sílabas que nadie use todavía.
