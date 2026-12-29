@@ -158,7 +158,7 @@ function agree(w, grid, v, C, here, tick) {
     const join = q.S[what] + (m.social - 0.5) * 0.4 + soft(w, q.e) * 0.5 > rest;
     (join ? yes : no).push(q.e);
     const best = bestYield(w.get(q.e, 'Brain'))?.k;
-    H.met = { at: tick, what, join }; H.vow = join ? { what, until: tick + 2 * TPD, task: what === 'lena' ? 'logger' : what === 'comida' ? FOOD_TASK[best] ?? 'gatherer' : 'builder', or: what === 'casa' ? 'logger' : null } : null;
+    H.met = { at: tick, what, join }; H.vow = join ? { what, until: tick + 2 * TPD, task: what === 'lena' ? 'logger' : what === 'comida' ? FOOD_TASK[best] ?? 'gatherer' : 'builder', or: what === 'casa' ? 'logger' : null } : H.vow?.voice && tick < H.vow.until ? H.vow : null;
     const M = w.get(q.e, 'Mood'); if (M) M.stress = Math.max(0, M.stress - 0.05);      // hablarlo alivia, gane o no
   }
   tally(grid, 'reunion'); for (let k = no.length; k--;) tally(grid, 'noSeSuma');

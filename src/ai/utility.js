@@ -87,6 +87,7 @@ import { luckScores } from '../world/bless.js';
 import { risenScores } from '../world/risen.js';
 import { waveFlee, waveScores } from '../world/wave-mind.js';
 import { shipFlee, shipScores } from '../world/mothership-mind.js?v=598';
+import { pledged } from '../world/plea.js?v=598';
 
 const WORK = ['Honey', 'Uproot', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'PickFruit', 'PlantOrchard', 'Farm', 'Build', 'Chop', 'Mine', 'MineIron', 'MineGold', 'MineObsidian', 'MineCoal', 'DigClay', 'Tame', 'Feed', 'Fodder', 'Milk', 'Butcher', 'Haul', 'Flense', 'UnloadShip', 'Iglu', 'SkinBoat', 'SealHunt', 'Driftwood', 'TendLamp'];
 // Cuántos pescan desde la orilla ahora (se cuenta una vez por tick): no más de 1 de cada 4 aldeanos.
@@ -553,7 +554,8 @@ function villagerOptions(ctx, e, sp, n, restTime) {
   const adult = lifeStage(w, e) !== 'young';
   const supper = ctx.clock.hour >= 17 && ctx.clock.hour < 21.5 && stored > people * 2 && n.hunger < 0.8;   // cenan antes de dormir, si alcanza: el que se acostaba a medio comer amanecía con hambre y sin ganas de nada
   const hungry = n.hunger < (job === 'EatStored' ? 0.95 : supper ? 0.8 : 0.55);
-  const lowStock = stored < people * 12 || (ctx.village?.plan?.urgency ?? 0) > 0.3;   // reserva: 12 comidas por aldeano (la primera cosecha tarda más de una semana), y lo que pide la cuenta del líder
+  const vow = adult ? pledged(w.get(e, 'Brain'), ctx.tick) : null;   // lo que le prometió a la voz que se lo pidió al pueblo (world/plea.js)
+  const lowStock = stored < people * 12 || vow === 'comida' || (ctx.village?.plan?.urgency ?? 0) > 0.3;   // reserva: 12 comidas por aldeano (la primera cosecha tarda más de una semana), y lo que pide la cuenta del líder
   const p = w.get(e, 'Position');
   const vid = ctx.village?.id ?? 0, tile = adult && carriedAll < (inv?.cap ?? 8) && job !== 'Farm' ? findFarmWork(ctx, e, Math.floor(p.x), Math.floor(p.y), countOf(store, 'seeds') + countOf(inv, 'seeds') > 0) : -1;
   const ripe = adult && ((tile >= 0 && ctx.grid.farm[tile] === FARM.RIPE) || ctx.grid.farmList.some(i => ctx.grid.farm[i] === FARM.RIPE && Math.max(0, ctx.grid.terr?.[i] ?? 0) === vid));   // lo maduro del vecino no cuenta, salvo que se anime a ir por eso
@@ -564,8 +566,8 @@ function villagerOptions(ctx, e, sp, n, restTime) {
   const rich = ctx.village?.huts?.length >= 4;
   const plan = ctx.village?.plan, gt = goalTask(ctx.village), reserve = { wood: 10 + (plan?.woodNeed ?? 0) + (gt === 'logger' ? 6 : 0), stone: stoneStock(ctx.village) + (gt === 'miner' ? 10 : 0), iron: ironStock(ctx.village), gold: rich ? 10 : 0, obsidian: 6 };
   if (ctx.village?.wantWhaler) for (const k in WHALER_COST) if (reserve[k] != null) reserve[k] = Math.max(reserve[k], WHALER_COST[k] + 4);   // juntan para el barco ballenero
-  const order = ctx.village?.order; if (order && reserve[order.item] != null && order.until > ctx.tick) reserve[order.item] += 9;   // un encargo: otro pueblo lo pidió (world/royal-needs.js)   // obsidiana para tallar hachas y picos   // hierro para la herrería, oro como tesoro
-  const urged = item => (order?.item === item && order.until > ctx.tick) || (ctx.village?.urge?.item === item && ctx.village.urge.until > ctx.tick);
+  const order = ctx.village?.order; if (order && reserve[order.item] != null && order.until > ctx.tick) reserve[order.item] += 9; if (vow === 'lena') reserve.wood += 14; else if (vow === 'piedra') reserve.stone += 12;   // un encargo: otro pueblo lo pidió (world/royal-needs.js)   // obsidiana para tallar hachas y picos   // hierro para la herrería, oro como tesoro
+  const urged = item => (item === 'wood' && vow === 'lena') || (item === 'stone' && vow === 'piedra') || (order?.item === item && order.until > ctx.tick) || (ctx.village?.urge?.item === item && ctx.village.urge.until > ctx.tick);
   const camping = !ctx.village?.ice && home?.storage != null && w.get(home.storage, 'Structure')?.kind === 'stash' && countOf(store, 'wood') + countOf(inv, 'wood') < 8;   // sin campamento no hay casas: esa madera es lo primero
   const roofless = home?.hut == null && home?.storage != null && countOf(store, 'wood') + countOf(inv, 'wood') < 6 && ctx.grid.planList.some(i => ctx.grid.plan[i] === 4 && ctx.grid.planOwner[i] === vid);   // la casa marcada y ni un tronco para levantarla
   const gatherScore = (item, me) => !adult || (room < 3 && job !== me) || (job !== me && noneLeft(ctx.village, item, ctx.tick)) ? 0

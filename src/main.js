@@ -166,6 +166,7 @@ import { treeSystem, plantTrees, treeAt, SAPLING_TICKS, ROT_TICKS } from './worl
 import { housingSystem, canHut, LEVELS } from './world/housing.js';
 import { NAMES as PEOPLE, familySystem, childrenOf, nameOf } from './world/family.js';
 import { ordersSystem } from './world/orders.js?v=598';
+import { agreed, askTown, pleaStatus, pleaSystem, PLEAS } from './world/plea.js?v=598';
 import { giveUpSystem, worksText } from './world/give-up.js?v=598';
 import { councilSystem } from './world/together.js?v=598';
 import { basketText } from './world/basket.js?v=598';
@@ -204,7 +205,7 @@ import { tradeSystem } from './world/trade.js?v=598';
 import { ago, dealText, realmTies } from './world/ties.js?v=598';
 import { watchName } from './world/watch.js?v=598';
 import { realmCard } from './ui/realm-card.js?v=598';
-import { jobsCard, townCard, townsCard } from './ui/town-card.js?v=598';
+import { asksCard, jobsCard, townCard, townsCard } from './ui/town-card.js?v=598';
 import { routesNow, travelers } from './world/routes.js?v=598';
 import { drawRoutes, drawTravelers } from './render/trade-routes.js?v=598';
 import { lookoutAt } from './world/lookout.js?v=598';
@@ -612,7 +613,7 @@ function toggleRealms() {
 }
 // Las fichas «Pueblos» y «Oficios»: la lista, un pueblo y quién hace qué (ui/town-card.js). Con un solo pueblo se abre ese directamente.
 const noTowns = () => { if (village) return false; toast('Todavía no hay ninguna aldea: soltá aldeanos desde Vida y van a fundar la primera', 3500); return true; };
-const townHere = () => { const at = selected != null ? world.get(selected, 'Home')?.village ?? world.get(selected, 'Structure')?.village : thing?.k === 'town' || thing?.k === 'jobs' ? thing.id : null; return at ?? null; };
+const townHere = () => { const at = selected != null ? world.get(selected, 'Home')?.village ?? world.get(selected, 'Structure')?.village : thing?.k === 'town' || thing?.k === 'jobs' || thing?.k === 'asks' ? thing.id : null; return at ?? null; };
 function openTown(t) { selected = null; thing = t; forgetTip(); showPanel(); $('panel').scrollTop = 0; }
 function toggleTowns() {
   if (thing?.k === 'towns' || thing?.k === 'town') { thing = null; showPanel(); return; }
@@ -624,13 +625,32 @@ function toggleJobs() {
   if (noTowns()) return;
   closeSides(); openTown({ k: 'jobs', id: townHere() });
 }
+function toggleAsks() {
+  if (thing?.k === 'asks') { thing = null; showPanel(); return; }
+  if (noTowns()) return;
+  closeSides(); openTown({ k: 'asks', id: townHere() });
+}
+// Los pedidos a un pueblo (world/plea.js): cada uno lo piensa y contesta; al final se cuenta quién cumplió.
+function ask(id, what) {
+  const r = askTown(world, grid, villageById(village, id), what, clock.tick); if (r.ok) godAt = clock.tick;
+  if (r.text) toast(r.text, 3500); else if (!clock.speed) toast('Te escucharon, pero con el juego en pausa no pueden pensarlo');
+  $('panel')._html = null; showPanel();
+}
+function pleaNews(a) {
+  (a.v.log ??= []).push({ day: clock.day, text: a.text }); if (a.v === village) seenLog = a.v.log.at(-1);
+  toast(`${factionOf(a.v).name}: ${a.text}`, 4500);
+  if (!a.done && a.all >= 5 && a.yes === a.all) feats.did('pedidotodos'); if (a.done && a.kept) feats.did('pedidocumplido');
+  if (!a.done && agreed(a.v, 'siembra') && a.v.auto !== false && !startField(grid, a.v, clock.tick)) expandFarms(grid, a.v, allTowns(world, grid, village).find(t => t.v === a.v)?.n ?? 0);   // la mayoría quiere sembrar: marcan más campo ya, sin esperar al mediodía
+  lookFeats();
+}
 function townThing(t) {
   const all = allTowns(world, grid, village); if (!all.length) return null;
   if (t.k === 'towns') return townsCard(all, { img: townIcon('hut'), crowned: isCapital });
   const T = all.find(q => q.id === t.id) ?? all[0], v = T.v, jobs = jobsOf(world, T.people), L = v.leader != null && world.has(v.leader, 'Leader') ? v.leader : null; t.id = T.id;   // si ese pueblo se quedó sin gente, el más grande
+  if (t.k === 'asks') return asksCard(T, all, { img: townIcon('hut'), kinds: Object.entries(PLEAS).map(([k, p]) => [k, p.say]), S: pleaStatus(v), P: v.plea, past: (v.pleas ?? []).slice(v.plea?.over ? 0 : -6, v.plea?.over ? -1 : undefined).reverse().map(p => [dayText(Math.floor(p.at / TICKS_PER_DAY) + 1), PLEAS[p.what]?.say ?? '', p]), kin });
   if (t.k === 'jobs') return jobsCard(T, all, { img: townIcon('hut'), jobs, kin, name: e => nameOf(world, e), doing: e => world.get(e, 'Brain').label ?? '' });
   const inv = storeOfTown(world, v), have = Object.keys(inv?.items ?? {}).filter(k => countOf(inv, k) > 0 && ITEM_NAMES[k]).sort((a, b) => countOf(inv, b) - countOf(inv, a));
-  return townCard(T, all, { img: L != null ? portraitOf(L) : townIcon('hut'), face: L != null, happy: v.approval ?? 0.6, jobs, trade: tradeSec(v),
+  return townCard(T, all, { img: L != null ? portraitOf(L) : townIcon('hut'), face: L != null, happy: v.approval ?? 0.6, jobs, plea: pleaStatus(v), trade: tradeSec(v),
     sub: [isCapital(v) ? `Capital del ${realmName(v)}` : `Pueblo del ${realmName(capitalsOf(village).find(c => (c.id ?? 0) === realmId(v)) ?? v)}`, L != null ? `${cap(rankLabel(world, L))} ${nameOf(world, L)}` : ''].filter(Boolean).join(' · '),
     store: have.length ? sec('guarda', 'Qué tienen guardado', few(have.map(k => `${countOf(inv, k)} ${ITEM_NAMES[k]}`)), thingChips(have, k => countOf(inv, k))) : null });
 }
@@ -638,6 +658,9 @@ function orders(el) {                                           // órdenes de d
   const W = el?.closest('[data-town]'), J = el?.closest('[data-jobs]');
   if (W) { const v = villageById(village, +W.dataset.town); openTown({ k: 'town', id: +W.dataset.town }); if (v.center) { unfollow(); focusVillage(v, true); } return; }
   if (J) { openTown({ k: 'jobs', id: +J.dataset.jobs }); return; }
+  const K = el?.closest('[data-asks]'), A = el?.closest('[data-ask]');
+  if (K) { openTown({ k: 'asks', id: +K.dataset.asks }); return; }
+  if (A) { ask(+A.dataset.town2, A.dataset.ask); return; }
   const R = el?.closest('[data-realm]'), G = el?.closest('[data-goto]');
   if (R) { openRealm(+R.dataset.realm); return; }
   if (G) { focusVillage(villageById(village, +G.dataset.goto)); return; }
@@ -1052,6 +1075,7 @@ function villageSystems(tick, towns) {
   tradeSystem(world, village, rng, tick, grid);
   mineUpkeep(world, grid, tick);
   settled(settlerSystem(world, grid, village, rng, tick), tick);   // el que quiere se va con otros a fundar su pueblo
+  for (const a of pleaSystem(world, grid, village, tick)) pleaNews(a);   // lo que quien juega les pidió a los pueblos (world/plea.js)
   ordersSystem(world, grid, village, rng, tick);                   // condenas, miedo y los que echan del pueblo (world/orders.js)
   for (const v of towns) {                                       // cada aldea con su gente
     const sw = scoped(world, v.id ?? 0);
@@ -2860,7 +2884,7 @@ function thingCard(t) {
     const three = parts.length > 2, rest = parts.slice(three ? 2 : 1);   // dónde está (debajo del nombre), qué hace y, en el detalle, qué es
     return { img, title: m[1], sub: three ? parts[0] : null, act: three ? parts[1] : parts[0], body: rest.length ? `<p>${rest.join(' · ')}</p>` : null };
   };
-  if (t.k === 'towns' || t.k === 'town' || t.k === 'jobs') return village && townThing(t);
+  if (t.k === 'towns' || t.k === 'town' || t.k === 'jobs' || t.k === 'asks') return village && townThing(t);
   if (t.k === 'realm') {                                            // cómo se lleva un reino con los demás
     const d = village && realmTies(world, grid, village, t.id, clock.tick); if (!d) return null;
     t.id = d.cap.id ?? 0;                                             // si ese reino ya no existe, muestra el de la primera capital
@@ -3119,6 +3143,7 @@ const tools = buildPanel($('toolbar'), {
     { id: 'min', label: 'Sin menús', icon: 'minimal', tip: 'Esconde toda la interfaz (H)', onClick: () => toggleMinimal() },
     { id: 'home', label: 'Pueblos', cat: 'civ', icon: 'home', tip: 'Todos los pueblos: su gente, su comida y lo que les falta. Tocá uno para ir a verlo. Con la tecla V la cámara va pasando de uno a otro', on: () => thing?.k === 'towns' || thing?.k === 'town', onClick: () => toggleTowns() },
     { id: 'jobs', label: 'Oficios', cat: 'civ', icon: 'jobs', tip: 'Quién trabaja de qué en cada pueblo, y qué está haciendo ahora', on: () => thing?.k === 'jobs', onClick: () => toggleJobs() },
+    { id: 'asks', label: 'Pedidos', cat: 'civ', icon: 'asks', tip: 'Pedile algo a un pueblo: que junten comida, que siembren, que levanten casas. Cada uno decide si cumple', on: () => thing?.k === 'asks', onClick: () => toggleAsks() },
     { id: 'realms', label: 'Reinos', cat: 'civ', icon: 'realms', tip: 'Cómo se lleva cada reino con los demás: guerras, aliados y tratos (R)', on: () => thing?.k === 'realm', onClick: () => toggleRealms() },
     { id: 'routes', label: 'Rutas', cat: 'civ', icon: 'routes', tip: 'Los caminos por donde comercian los pueblos, por tierra y por mar. Cuanto más anchos, más cambios hicieron; en gris, los que están en guerra. El saco marca a quien va de viaje', on: () => settings.routes, onClick: () => toggleRoutes() },
     { id: 'plans', label: 'Planos', cat: 'civ', icon: 'plans', tip: 'Muestra o esconde los planos: obras sin terminar y campos sin arar. Los aldeanos siguen construyendo igual (P)', on: () => settings.plans, onClick: () => togglePlans() }],
