@@ -15,7 +15,7 @@ import { mindOfC, scared } from './critter-mind.js';
 import { nameOf } from './family.js';
 import { bond, foesOf, opinion } from './social.js';
 import { villageById, vidOf } from './kingdoms.js';
-import { capitalOf, kinWord, rankLabel } from './realm.js?v=599';
+import { capitalOf, kinWord, rankLabel } from './realm.js?v=600';
 import { asAnyone, asWalker } from './height.js';
 import { arrivals } from './carried.js';
 import { calmOf, FED, madAbout, madOf } from './mad.js';
