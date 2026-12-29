@@ -4,6 +4,11 @@
 
 ## Pedidos del dueño sin hacer
 
+- **Secadero de pescado y carne: a medio hacer, sin abrir nunca el juego con él.** Rama `claude/project-thread-cq9qxa` (el último commit; sale de la v592 y no está unida a `main`). Aprobado por el dueño el 28 dic: hoy se pierde mucha comida por día.
+  - **Ya está escrito:** `src/world/drying.js` (cuándo lo piden, secado con sol, lluvia que lo frena y lo pudre, tarea `Dry` para colgar y descolgar), `src/render/rack.js` (dibujo y piezas que cuelgan), la comida nueva `dfish` y `dmeat` en `src/data/harvest.js`, la obra `BUILD.RACK` = 20 (18 y 19 quedan para el puente y el mercado), botón, ficha, ícono y las listas de fuego, tornado, bombas y ruinas. Los archivos pasan `node --check`; nada más se probó.
+  - **Falta, en orden:** 1) unir `main` y numerar como dice `AGENTS.md`; 2) correr `node herramientas/revisar.mjs` y mirar de cerca el dibujo, las piezas, el gesto de colgar, la ficha y el botón; 3) ver que el pueblo lo construya, cuelgue, descuelgue y coma lo seco; 4) traducir los textos nuevos (`node herramientas/idiomas.mjs --faltan en`, y también `pt` y `zh`: no hay ninguno hecho); 5) `herramientas/formas.mjs` y `herramientas/partidas-viejas.mjs`; 6) medir 6 días en la isla 11 y comparar la comida perdida con y sin secadero; 7) `README.md`, `docs/ARTE.md` y `docs/ARQUITECTURA.md`, y publicar.
+- **Los pueblos que se quedan a defenderse aguantan poco (v592).** En una prueba, un grupo que se quedó perdió 3 de 10 con los leones en dos días. Ver `holdOn` en `src/world/safe-place.js` y `FIRM` en `src/ai/stand.js`.
+
 **Empezá por acá, en este orden** (28 dic 2026, con la v536 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
 
 **Antes de tocar nada, mirá las ramas `claude/` sin unir más recientes y los pull requests abiertos** (`git fetch origin` y `git branch -r --no-merged origin/main --sort=-committerdate`). Lo que dice «a medias» está ahí, no en `main`, y cada rama lleva sus notas en su propio `docs/PENDIENTES.md`. No lo empieces de cero. Si algo ya figura en el README, está publicado: borralo de acá.
