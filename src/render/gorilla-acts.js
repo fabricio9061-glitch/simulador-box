@@ -13,7 +13,7 @@ function blowAt(j, T) {
   const arena = j.type === 'Arena', u = T - (j.hitAt ?? -99), v = T - (j.next ?? 1e12) - (arena ? 3 : 0);   // en el simulador de peleas la mano sale un poco antes de llegar (world/arena.js)
   if (arena && u < 0 && u > -6) return [LAST.get(j) ?? 'swing', u];
   if (u >= 0 && u < POST) return [LAST.get(j) ?? 'swing', u];
-  if (v > -PRE && v < 4) { const m = pick(j.next); LAST.set(j, m); return [m, Math.min(0, v)]; }
+  if (v > -PRE && v < 4) { const m = j.smash ? 'slam' : pick(j.next); LAST.set(j, m); return [m, Math.min(0, v)]; }
   return null;
 }
 const fighting = j => blowAt(j, tickNow())?.[0] ?? 'guard';
@@ -90,6 +90,11 @@ export function gorillaAct(j, moving, silver, brain = null) {
     case 'ApeCalm': return moving ? null : j.show ? 'hoot' : 'strut';
     case 'ApeDuel': return moving && j.stage !== 'show' ? null : j.stage === 'go' ? 'strut' : j.stage === 'fight' ? fighting(j) : j.act;
     case 'Arena': return j.act === 'beat' ? 'beat' : moving ? null : blowAt(j, T)?.[0] ?? (T - (j.hitAt ?? -99) < 50 ? 'guard' : null);
+    case 'Morph': return j.act;
+    case 'Rampage': return moving && !(blowAt(j, T)) ? null : j.act ?? fighting(j);
+    case 'GiantFeed': return moving && !j.near ? null : j.sat ? 'munch' : j.pull ? fighting(j) : 'idle';
+    case 'GiantRest': return moving ? null : 'gsit';
+    case 'GiantRoar': return j.act;
     case 'Charge': case 'Frenzy': case 'Zombie': case 'Protect': return moving ? null : fighting(j);
     case 'Retreat': return moving ? null : 'guard';
     case 'Threaten': { if (moving) return null; const k = (j.t ?? 0) % 120; return silver !== false ? (k < 30 ? 'hoot' : k < 74 ? 'beat' : k < 104 ? 'strut' : 'pound') : k < 60 ? 'strut' : 'hoot'; }

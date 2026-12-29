@@ -1,3 +1,4 @@
+import { stature } from '../world/mutagen.js?v=652';
 import { woundOf } from '../world/bite-wound.js';
 import { crossing } from '../ai/doorway.js?v=652';
 import { drawDoor } from './doorways.js?v=652';
@@ -429,11 +430,11 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     const hd = (species === 'human' || hasAnimalHD(species)) && cam.z >= HD_Z;   // de cerca: aldeano 32x32, animales 32x24
     // Un píxel del sprite mide siempre lo mismo: medio píxel del arte de los edificios (así un aldeano tiene el alto de una puerta
     // y una vaca el largo de un cuarto de casa). Crías y especies chicas se achican en el dibujo, no en el píxel.
-    const shrink = (!young ? 1 : kid ?? kidSize(species, w.get(e, 'Age').ticks)) * (SPECIES[species].scale ?? 1) * (sex === 'F' && !young ? SPECIES[species].fem ?? 1 : 1), scale = PIXEL * cam.z * (hd ? 0.5 * BODY : BODY_FAR);
+    const shrink = (!young ? 1 : kid ?? kidSize(species, w.get(e, 'Age').ticks)) * (SPECIES[species].scale ?? 1) * (sex === 'F' && !young ? SPECIES[species].fem ?? 1 : 1) * stature(brain, grid?.tickNow ?? 0), scale = PIXEL * cam.z * (hd ? 0.5 * BODY : BODY_FAR);
     const phase = (e * 977) % 3000;                                           // cada animal con su propio ritmo
     const air = mover?.aloft, high = air ? (air.lz + (air.z - air.lz) * Math.min(1, alpha)) * TILE * cam.z : brain?.held != null ? 0.2 * TILE * cam.z : 0;   // un cachorro cuelga de la boca de la madre (world/fox-move.js); a otros lo levantaron (world/powers.js): su sombra queda en el suelo
     const up = riding.get(e), cx = cam.x + p.x * TILE * cam.z + (up?.it.lean?.(up.row()) ?? 0), floor = cam.y + p.y * TILE * cam.z + 0.35 * TILE * cam.z; let by = floor - high;
-    if (cx < -100 || cx > cssW + 100 || by < -60 || by > cssH + 160) continue;   // fuera de la pantalla: no se dibuja (ni se anima)
+    if (cx < -100 || cx > cssW + 100 || by < -60 || by > cssH + (SPECIES[species].mutant ? 420 : 160)) continue;   // fuera de la pantalla: no se dibuja (ni se anima)
     const bo = born.get(e);
     if (bo?.arms) {
       const mb = w.get(bo.mom, 'Brain'), mp = w.get(bo.mom, 'Position'), L = dressed(w, e, g ?? { color: '#999999' }, grid);

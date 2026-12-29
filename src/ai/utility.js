@@ -77,6 +77,7 @@ import { bedtime, sleepy } from './bedtime.js';
 import { alienScores } from './jobs/alien-jobs.js?v=652';
 import { startScores } from './jobs/start-jobs.js?v=652';
 import { orcScores } from './jobs/orc-jobs.js?v=652';
+import { colosoScores } from './coloso.js?v=652';
 import { elfScores } from './jobs/elf-jobs.js?v=652';
 import { townScores } from './jobs/town-jobs.js?v=652';
 import { dwarfScores } from './jobs/dwarf-jobs.js?v=652';
@@ -256,6 +257,7 @@ function options(ctx, e) {
     }
   }
   sickScores(ctx, e, o);                                          // con la peste: lo que deja de hacer cada uno (world/sick-ways.js)
+  if (w.get(e, 'Species').id === 'coloso') colosoScores(ctx, e, o);       // el gorila que mutó (ai/coloso.js)
   return o;
 }
 

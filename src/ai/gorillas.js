@@ -42,7 +42,8 @@ const mates = (w, e, r = 1e9) => { const p = at(w, e), out = []; for (const o of
 const nearestOf = (w, e, list) => { const p = at(w, e); let best = null, bd = 1e9; for (const o of list) { const d = dist(at(w, o), p); if (d < bd) { bd = d; best = o; } } return best; };
 const away = (w, e, tick) => tick < (w.get(e, 'Brain').retreat?.until ?? 0);
 // El que manda: el macho más grande de edad de la familia.
-export function bossOf(w, id) { let best = null; for (const o of apes(w)) if (prideOf(w, o) === id && male(w, o) && grown(w, o) && (best == null || days(w, o) > days(w, best))) best = o; return best; }
+export function bossOf(w, id) { let best = null; for (const o of apes(w)) if (prideOf(w, o) === id && male(w, o) && grown(w, o) && (best == null || days(w, o) > days(w, best))) best = o; return hugeBoss(w, id) ?? best; }
+const hugeBoss = (w, id) => { for (const o of w.query('Species', 'Health', 'Brain')) if (w.get(o, 'Species').id === 'coloso' && !w.has(o, 'Carcass') && male(w, o) && prideOf(w, o) === id) return o; return null; };   // el suyo, que mutó (ai/coloso.js): los demás lo siguen igual
 const females = (w, id) => [...apes(w)].filter(o => prideOf(w, o) === id && !male(w, o) && grown(w, o));
 const might = (w, e) => rankOf(w, e) * (silver(w, e) ? 1.25 : 1) * (0.7 + 0.6 * mindOf(w, e).bold);
 const upFor = (w, o) => { const b = w.get(o, 'Brain'); return !b.asleep && !b.job?.near; };
@@ -179,7 +180,7 @@ function quarrel(w, e, near, tick) {
 const rideable = (w, e) => days(w, e) < RIDE && !w.get(e, 'Mover')?.aloft;
 function ride(ctx, e, o) {
   const { w, tick } = ctx, mom = w.get(e, 'Family')?.mother, b = w.get(e, 'Brain'), on = b.job?.type === 'RideMother';
-  if (!rideable(w, e) || mom == null || !w.has(mom, 'Health') || w.has(mom, 'Carcass')) return false;
+  if (!rideable(w, e) || mom == null || !w.has(mom, 'Health') || !isGorilla(w, mom) || w.has(mom, 'Carcass')) return false;
   const mb = w.get(mom, 'Brain'), mv = w.get(mom, 'Mover'), d = dist(at(w, mom), at(w, e)), go = mv.path.length > 0 && !mb.asleep && !mv.aloft && !mv.swim;
   if (go) memo(w, e).momGo = tick;
   if (d < (on ? 9 : 1.5) && !mv.aloft && (go || on && tick - (memo(w, e).momGo ?? -99) < 50)) { for (const k in o) if (k !== 'Nurse') o[k] = 0; o.RideMother = 3.6; return true; }

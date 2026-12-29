@@ -35,7 +35,7 @@ const by = (ctx, e, o, r = 2.8) => gap(ctx.w.get(e, 'Position'), ctx.w.get(o, 'P
 const mother = ctx => ctx.village.storage;
 const thirsty = (w, v) => mineOf(w, v).filter(s => wantsWater(w.get(s, 'Structure')));
 const mid = (grid, i) => ({ x: i % grid.w + 0.5, y: ((i / grid.w) | 0) + 0.5 });
-const WILD = new Set(['wolf', 'bear', 'lion', 'boar', 'gorilla', 'elephant', 'ratel']);
+const WILD = new Set(['coloso', 'wolf', 'bear', 'lion', 'boar', 'gorilla', 'elephant', 'ratel']);
 
 const STILL = new Set([...SAME, 'PlantOrchard', 'Honey']);
 export function elfScores(ctx, e, S) {

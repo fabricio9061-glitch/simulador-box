@@ -47,7 +47,7 @@ export function degreesAt(grid, x, y, hour) {
 // ---- el cuerpo ----
 // Entre qué grados está a gusto cada especie. Una especie nueva de sangre caliente va acá.
 const EASE = {
-  lion: [9, 37], gorilla: [10, 34], moose: [-40, 8], wolf: [-35, 25], fox: [-30, 28], rabbit: [-25, 30], bear: [-20, 25], deer: [-15, 27], mouse: [2, 34], cow: [-5, 31], sheep: [-12, 27], goat: [-10, 30], chicken: [6, 33],
+  lion: [9, 37], coloso: [2, 36], gorilla: [10, 34], moose: [-40, 8], wolf: [-35, 25], fox: [-30, 28], rabbit: [-25, 30], bear: [-20, 25], deer: [-15, 27], mouse: [2, 34], cow: [-5, 31], sheep: [-12, 27], goat: [-10, 30], chicken: [6, 33],
   pig: [3, 30], boar: [-5, 30], cerdoli: [-2, 30], otter: [-5, 31], aardvark: [9, 34], meerkat: [10, 38], ratel: [5, 38], elephant: [10, 35],
   monkey: [12, 33], jaguar: [10, 33], sloth: [19, 33], parrot: [13, 34], toucan: [13, 34], anteater: [11, 34], hedgehog: [10, 36], mole: [-16, 26], owl: [-10, 32], eagle: [-15, 32], heron: [2, 34],
 };

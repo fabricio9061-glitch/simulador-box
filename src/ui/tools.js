@@ -33,6 +33,7 @@ export const TOOLS = [
   { id: 'revive', label: 'Revivir', color: '#ffe48a', cat: 'god', god: 'revive' },
   { id: 'plague', label: 'Peste', color: '#8a9440', cat: 'god', god: 'plague' },
   { id: 'zombie', label: 'Zombie', color: '#6f9a4a', cat: 'god', god: 'zombie' },
+  { id: 'mutagen', label: 'Mutágeno', color: '#c04a9a', cat: 'god', god: 'mutagen' },
   { id: 'immune', label: 'Inmunidad', color: '#5fb8a8', cat: 'god', god: 'immune' },
   { id: 'dynamite', label: 'Dinamita', color: '#c0483a', cat: 'god', god: 'dynamite' },
   { id: 'bomb', label: 'Bomba', color: '#4a5266', cat: 'god', god: 'bomb' },
@@ -174,7 +175,7 @@ const PACKS = {
   build: [['Campos y caminos', 'farm pile road bridge erase'], ['Muros', 'fence palisade wall gate'], ['Casas', 'hut barracks lookout healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press rack market'], ...RACE_ORDER.map(r => [RACES[r].plural[0].toUpperCase() + RACES[r].plural.slice(1), RACE_WORKS.filter(q => q.race === r).map(q => q.id).join(' ')])],
   civ: [['Pueblos', 'home jobs asks'], ['Reinos', 'realms'], ['Familias', 'kin'], ['En el mapa', 'routes plans']],
   view: [['Cámara', 'fit follow'], ['El mundo', 'sum annals'], ['En el mapa', 'smell heat signs names shaders through'], ['Pantalla', 'min']],
-  god: [['Criaturas', 'hand whisper bless curse revive plague zombie immune balance'], ['Cielo', 'rain sun bolt tornado ship'], ['Elementos', 'water wave fire lava volcano erupt quake'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
+  god: [['Criaturas', 'hand whisper bless curse revive plague zombie immune mutagen balance'], ['Cielo', 'rain sun bolt tornado ship'], ['Elementos', 'water wave fire lava volcano erupt quake'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
 };
 export const CATS = [
   { id: 'terrain', label: 'Terreno', brush: true },
@@ -212,6 +213,7 @@ const TIPS = {
   curse: 'Marcás a uno y todo le sale mal: se enferma, se cura lento y los golpes le duelen más. Los demás se dan cuenta y lo evitan. Con Bendición se le saca',
   whisper: 'Tocá a una persona, un animal o un insecto y metele una idea en la cabeza. Siempre te hace caso, cada uno a su manera',
   zombie: 'Infectás a uno, grande o chico, y al rato se convierte en zombie: camina lento, muerde y contagia a los demás. La Bendición lo cura',
+  mutagen: 'Un químico que hace mutar a algunas criaturas. Tocá a un gorila y se convierte en un gigante. Sigue siendo el mismo por dentro: si nadie lo lastima, no busca pelea. Tocalo de nuevo y vuelve a ser como antes',
   immune: 'Tocá a uno y el virus zombie no le hace nada: ni se contagia ni se convierte. Igual lo pueden morder, lastimar y matar. Tocalo de nuevo para sacársela',
   plague: 'Enfermás a uno y se contagia de verdad, por cercanía: las pulgas la pasan de un animal a otro y a la gente. Algunos se curan y no se la agarran nunca más',
   dynamite: 'Dinamita con la mecha prendida: explota a los pocos segundos y deja un pozo', bomb: 'Una bomba que cae del cielo: voltea árboles y casas, y deja un cráter',

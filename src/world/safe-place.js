@@ -20,7 +20,7 @@ import { lavaNear } from './volcano.js';
 const TPD = TICKS_PER_DAY, LOOK = 20, SEE = 14, REACH = 22, FADE = 1.5 * TPD, KEEP = 14;
 // Cuánto asusta cada cosa cerca de casa, y cómo se la nombra: [cuánto, uno, varios].
 const DREAD = { dragon: [0.5, 'un dragón', 'dragones'],
-  wolf: [0.38, 'un lobo', 'lobos'], lion: [0.5, 'un león', 'leones'], gorilla: [0.1, 'un gorila', 'gorilas'], bear: [0.45, 'un oso', 'osos'], polar: [0.45, 'un oso polar', 'osos polares'], jaguar: [0.45, 'un jaguar', 'jaguares'], caiman: [0.35, 'un cocodrilo', 'cocodrilos'], boar: [0.12, 'un jabalí', 'jabalíes'],
+  wolf: [0.38, 'un lobo', 'lobos'], lion: [0.5, 'un león', 'leones'], gorilla: [0.1, 'un gorila', 'gorilas'], coloso: [0.6, 'un coloso', 'colosos'], bear: [0.45, 'un oso', 'osos'], polar: [0.45, 'un oso polar', 'osos polares'], jaguar: [0.45, 'un jaguar', 'jaguares'], caiman: [0.35, 'un cocodrilo', 'cocodrilos'], boar: [0.12, 'un jabalí', 'jabalíes'],
   den: [0.35, 'una osera', 'oseras'], volcano: [1.2, 'un volcán', 'volcanes'], lava: [1.2, 'lava', 'lava'], hurt: [0.45, 'un ataque', 'ataques'],
 };
 const FIXED = new Set(['den', 'volcano', 'lava']);                       // no caminan: no se le olvidan tan rápido

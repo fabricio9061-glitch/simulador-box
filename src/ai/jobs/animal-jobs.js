@@ -136,7 +136,7 @@ function spotted(ctx, e, t, job) {
   return true;
 }
 // El llamado de contacto del que se quedó solo (para que le contesten los suyos).
-const CONTACT_CALL = { gorilla: 'Mmmh...', chicken: 'Coc, coc... ¿coc?', sheep: 'Beee...', goat: 'Meee...', cow: 'Muuu...', elephant: 'Rrrmm...', deer: 'Iii...', pig: 'Oinc...', cerdoli: 'Oinc...', boar: 'Oinc...' };
+const CONTACT_CALL = { coloso: 'Mmmmh...', gorilla: 'Mmmh...', chicken: 'Coc, coc... ¿coc?', sheep: 'Beee...', goat: 'Meee...', cow: 'Muuu...', elephant: 'Rrrmm...', deer: 'Iii...', pig: 'Oinc...', cerdoli: 'Oinc...', boar: 'Oinc...' };
 // Lo que le ve hacer al cazador que vigila (ai/senses.js: intentOf), para el cartel.
 const INTENT_LABEL = { viene: 'que viene para acá ', carga: 'que viene corriendo ', acecha: 'al acecho ', pasa: 'que pasa ', ocupado: 'que no caza ', come: 'que come ', quieto: 'que mira ' };
 const goTo = (ctx, e, tx, ty, opts) => {

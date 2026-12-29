@@ -50,6 +50,7 @@ const SP = {
   elephant: { walk: [WALK, 5, 1], run: [WALK, 7, 1], breath: 3.4, nerv: 0.4, tail: 'flag', ears: true },
   cerdoli: { walk: [TROT, 4, 1], run: [GALLOP, 6, 2], breath: 2.7, nerv: 0.6, tail: 'chain', a0: Math.PI, wiggle: true },
   lion: { walk: [WALK, 5, 1], run: [GALLOP, 9, 2], breath: 3, nerv: 0.25, tail: 'chain', a0: 2.6 },
+  coloso: { walk: [WALK, 15, 3], run: [GALLOP, 24, 6], breath: 4.6, nerv: 0.15 },
   gorilla: { walk: [WALK, 5, 1], run: [GALLOP, 8, 2], breath: 3.2, nerv: 0.25 },
   bear: { walk: [AMBLE, 5, 1], run: [GALLOP, 7, 2], breath: 3.6, nerv: 0.2 },
   meerkat: { walk: [TROT, 4, 1], run: [GALLOP, 6, 2], breath: 1.1, nerv: 1, tail: 'chain', a0: 2.6 },
@@ -163,7 +164,7 @@ export function activity(species, brain, mover, sex) {
   if (brain.air && !moving && AIR_OK.has(ty ?? 'Wander')) return 'air';  // le llegó un olor: el hocico en alto, oliendo el viento
   if (ty === 'Track') return moving ? 'track' : 'sniff';                // siguiendo un rastro: la nariz al suelo
   if (ty === 'Flee' || ty === 'FleeFire' || ty === 'Retreat') return moving ? 'flee' : 'alert';
-  if (species === 'gorilla') { const a = gorillaAct(job, moving, brain.eth?.silver, brain); if (a !== undefined) return a ?? (moving ? (mover.run ? 'run' : 'walk') : 'idle'); }   // (gorilla-acts.js)
+  if (species === 'gorilla' || species === 'coloso') { const a = gorillaAct(job, moving, brain.eth?.silver, brain); if (a !== undefined) return a ?? (moving ? (mover.run ? 'run' : 'walk') : 'idle'); }   // (gorilla-acts.js)
   if (FIGHTS.has(species)) { const a = fightAct(species, job, moving, brain, sex); if (a) return a; }   // peleando o prendido de su presa (fight-acts.js)
   const own = OWN[ty]?.(species, job, moving, brain);                  // lo propio de cada especie (ai/ethology.js)
   if (own) return own;

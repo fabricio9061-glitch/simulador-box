@@ -14,9 +14,12 @@ export function drawSides(ctx, w, grid, cam, vw, vh, alpha) {
     if (f.dead) continue;
     const c = f.c, q = c ? [c.rx ?? c.x, c.ry ?? c.y] : bodyNow(w, f.e, alpha); if (!q || (c ? c.aloft : w.get(f.e, 'Mover')?.aloft)) continue;
     const x = cam.x + q[0] * t, y = cam.y + (q[1] + (c ? 0 : FEET)) * t; if (x < -60 || y < -60 || x > vw + 60 || y > vh + 60) continue;
-    owns(c ? 'critter' : 'e', c ?? f.e);
-    const swim = f.how === 'swim', rx = Math.max(0.2, f.a * (swim ? 0.8 : 0.95)) * t, ry = Math.max(0.09, swim ? f.a * 0.62 : f.b * 0.8) * t; ctx.fillStyle = SIDES[f.side].color;   // el que nada apunta para cualquier lado: el redondel lo encierra
-    ctx.globalAlpha = f.flee ? 0.12 : swim ? 0.16 : 0.32; pxOval(ctx, x, y, rx, ry, P); ctx.globalAlpha = f.flee ? 0.35 : 0.95; pxOval(ctx, x, y, rx, ry, P, false);
+    owns(f.bug ? 'bug' : c ? 'critter' : 'e', c ?? f.e);
+    if (f.ride) continue;                                                // está subida a otro
+    const swim = f.how === 'swim', rx = Math.max(f.bug ? 0.1 : 0.2, f.a * (swim ? 0.8 : 0.95)) * t, ry = Math.max(f.bug ? 0.05 : 0.09, swim ? f.a * 0.62 : f.b * 0.8) * t; ctx.fillStyle = SIDES[f.side].color;   // el que nada apunta para cualquier lado: el redondel lo encierra
+    const dot = f.bug || c?.k === 'pfish';   // a los chiquitos el redondel lleno los tapaba
+    ctx.globalAlpha = f.flee || dot ? 0.12 : swim ? 0.16 : 0.32; pxOval(ctx, x, y, rx, ry, P); ctx.globalAlpha = f.flee ? 0.35 : dot ? 0.55 : 0.95; pxOval(ctx, x, y, rx, ry, P, false);
+    if (f.bug && cam.z < HD_Z * 0.8) { ctx.fillStyle = '#241a14'; ctx.fillRect(Math.round(x - P / 2), Math.round(y - P / 2 - (c.z ?? 0) * t), P, P); }   // de lejos el insecto no se dibuja: un puntito
   }
   owns(null); ctx.globalAlpha = 1;
 }

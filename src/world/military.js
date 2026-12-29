@@ -43,7 +43,7 @@ export function hostilesNear(w, village, tick = 0, grid = null) {
   const [cx, cy] = village.center, list = [];
   for (const e of w.query('Species', 'Health', 'Position')) {
     const b = w.get(e, 'Brain');
-    if (!(HOSTILE.includes(w.get(e, 'Species').id) || b?.mad?.z) || b?.asleep || (b?.retreat && tick < b.retreat.until)) continue;   // el que ya se va no hace falta correrlo
+    if (!(HOSTILE.includes(w.get(e, 'Species').id) || b?.eth?.rage > 0.3 || b?.mad?.z) || b?.asleep || (b?.retreat && tick < b.retreat.until)) continue;   // el que ya se va no hace falta correrlo
     const p = w.get(e, 'Position');
     if (Math.hypot(p.x - cx, p.y - cy) < GUARD_RADIUS || (spotted(village, e, tick) && inTown(grid, village, p, 4))) list.push(e);   // o el que vio un guardia en la frontera y no se quiso ir (watch.js)
   }

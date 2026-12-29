@@ -25,7 +25,6 @@ import { ITEM_NAMES } from '../../world/build.js';
 import { bundle, count } from '../../world/market.js';
 import { frontOf, inBooth, keeperOf, onCounter, slipIn, stallOf, toBooth } from '../../world/stall.js?v=652';
 import { agree, atWarWith, closeDeal, HOLD, loadFor, log, poor, storeOf } from '../../world/trade.js?v=652';
-
 import { arrive } from '../../world/refuge.js?v=652';
 
 export const MEALS = { fish: 0.35, meat: 0.45, bread: 0.4, wheat: 0.12, berries: 0.1, egg: 0.2, milk: 0.2, honey: 0.25, fat: 0.25, ...GOOD_FOODS };

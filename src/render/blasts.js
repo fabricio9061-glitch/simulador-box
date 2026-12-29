@@ -167,6 +167,10 @@ export function quake(grid, cam, tile, vw, vh, now) {
     const t = tile * cam.z, off = Math.max(0, Math.abs(cam.x + b.x * t - vw / 2) - vw / 2, Math.abs(cam.y + b.y * t - vh / 2) - vh / 2) / t, k = (big ? 7 : 4) * (1 - age / long) ** 2 / (1 + off / (big ? 30 : 6));
     x += Math.sin(age / 21) * k; y += Math.cos(age / 17) * k;
   }
+  for (const b of grid.thuds ?? []) {                                       // el puño o la pisada de un gigante (ai/coloso.js)
+    const age = now - (b.t ??= now); if (age > 300) continue; const t = tile * cam.z, off = Math.max(0, Math.abs(cam.x + b.x * t - vw / 2) - vw / 2, Math.abs(cam.y + b.y * t - vh / 2) - vh / 2) / t, k = b.r * (1 - age / 300) ** 2 / (1 + off / 4);
+    y += Math.cos(age / 15) * k;
+  }
   return [Math.round(x), Math.round(y)];
 }
 
