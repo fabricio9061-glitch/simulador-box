@@ -7,7 +7,7 @@ export { clamp } from '../core/math.js';
 
 // Crea un animal con todos sus componentes.
 // opts: ageFrac (edad inicial como fracción de su vida), genes (heredados), mother (id), sex.
-export function spawnAnimal(w, rng, speciesId, x, y, { ageFrac = 0.3, genes = null, mother = null, sex = null } = {}) {
+export function spawnAnimal(w, rng, speciesId, x, y, { ageFrac = 0.3, genes = null, mother = null, sex = null, race = null, tone = null } = {}) {
   const sp = SPECIES[speciesId], e = w.create();
   w.add(e, 'Position', { x: x + 0.5, y: y + 0.5, face: rng() < 0.5 ? 1 : -1 });
   w.add(e, 'Species', { id: speciesId });
@@ -23,7 +23,7 @@ export function spawnAnimal(w, rng, speciesId, x, y, { ageFrac = 0.3, genes = nu
   w.add(e, 'Mover', newMover({ path: [], run: false }));
   w.add(e, 'Brain', newBrain({ job: null, nextThink: Math.floor(rng() * 10), asleep: false, label: 'Pensando', ...(speciesId !== 'human' ? { home: [x, y] } : {}) }));   // su querencia: donde nació
   w.add(e, 'Family', { mother, generation: mother != null ? (w.get(mother, 'Family')?.generation ?? 0) + 1 : 0, children: 0 });
-  if (speciesId === 'human') giveName(w, e, rng);                        // los aldeanos tienen nombre propio
+  if (speciesId === 'human') giveName(w, e, rng, race ?? w.get(mother, 'Person')?.race, tone);                        // los aldeanos tienen nombre propio
   return e;
 }
 

@@ -11,6 +11,6 @@ for (const f of fs.readdirSync(src, { recursive: true }).map(f => f.split(path.s
   const i = f.lastIndexOf('/'); (de[f.slice(0, i + 1)] ??= []).push(f.slice(i + 1, -3));
 }
 const lista = Object.entries(de).map(([d, l]) => `  '${d}': '${l.join(' ')}',`).join('\n');
-const html = fs.readFileSync(index, 'utf8'), nuevo = html.replace(/(const MODULOS = \{\n)[\s\S]*?(\n\};)/, (_, a, z) => a + lista + z);
+const html = fs.readFileSync(index, 'utf8').replace(/\r\n/g, '\n'), nuevo = html.replace(/(const MODULOS = \{\n)[\s\S]*?(\n\};)/, (_, a, z) => a + lista + z);
 if (!html.includes('const MODULOS = {')) throw new Error('index.html ya no tiene la lista MODULOS');
 fs.writeFileSync(index, nuevo); console.log(Object.values(de).flat().length, 'módulos', nuevo === html ? '(sin cambios)' : '(lista rehecha)');

@@ -62,6 +62,7 @@ export const LIST = [
   { id: 'envos', group: 'power', tier: 3, name: 'Volvé en vos', text: 'Con un susurro de paz, calmá a alguien que estaba fuera de sí', test: f => f.did.envos > 0 },
   { id: 'firma', group: 'power', tier: 2, name: 'Bajen las armas', text: 'Firmá la paz con un reino que estaba en guerra con el tuyo', test: f => f.did.firma > 0 },
 
+  { id: 'alien', group: 'world', tier: 1, name: 'Vienen en paz', text: 'Poné un alien en el mundo', test: f => f.did.alien > 0 },
   { id: 'persona', group: 'world', tier: 1, name: 'El primero', text: 'Poné un aldeano en el mundo', test: f => f.did.persona > 0 },
   { id: 'islita', group: 'world', tier: 1, name: 'Islita propia', text: 'Levantá una isla nueva en medio del agua', test: f => f.did.islita > 0 },
   { id: 'tierra', group: 'world', tier: 1, name: 'Tierra nueva', text: 'Sacá del agua 300 casillas de tierra', goal: 300, test: f => f.did.tierra ?? 0 },
