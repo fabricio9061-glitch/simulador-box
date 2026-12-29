@@ -2,9 +2,9 @@
 // El cuerpo es una cadena que pasa por donde pasó la cabeza: las curvas quedan quietas contra el suelo y el cuerpo se desliza por ellas,
 // también cuando dobla, sube o baja. La víbora cornuda anda de costado, levantando el cuerpo en lazos; la boa va casi derecha y despacio.
 // Acá se arma la postura (los puntos del cuerpo) y se pinta: escamas, dibujo del lomo de cada una, cabeza con sus ojos, lengua y capuchón.
-import { px, put, bake, clamp } from './rig-kit.js?v=593';
-import { mix, shade } from './body.js?v=593';
-import { tones, dimOf } from './pixel-light.js?v=593';
+import { px, put, peek, bake, clamp } from './rig-kit.js?v=594';
+import { mix, shade } from './body.js?v=594';
+import { tones, dimOf } from './pixel-light.js?v=594';
 import { SPECIES } from '../data/species.js';
 
 export const K = 2;                                                       // puntos finos por píxel de los demás animales
@@ -12,7 +12,7 @@ const TILE = 32 * K;                                                      // una
 // len: largo de la adulta; r: medio grosor; amp, wave: alto y largo de las curvas; neck: el cuello; tail: qué parte es la cola en punta
 const FORM = {
   snake: { len: 52, r: 2, amp: 3.8, wave: 21, neck: 0.8, tail: 0.3 },
-  viper: { len: 36, r: 2.8, amp: 5.1, wave: 19, neck: 0.6, tail: 0.18 },
+  viper: { len: 54, r: 2.45, amp: 4.7, wave: 17.5, neck: 0.5, tail: 0.24 },
   cobra: { len: 74, r: 2.5, amp: 4.9, wave: 30, neck: 0.9, tail: 0.28 },
   boa: { len: 118, r: 4.3, amp: 6.2, wave: 47, neck: 0.6, tail: 0.22 },
 };
@@ -26,7 +26,7 @@ function palette(sp, c) {
   const key = sp + c; let P = PAL.get(key); if (P) return P;
   const t = tones;
   if (sp === 'snake') P = { base: t(c), back: t(shade(c, 0.86)), side: t(mix(c, '#e6e0a8', 0.35)), belly: t('#dcd8a6'), dark: t('#23281a'), mark: t('#f0d050'), eye: '#e8b83a' };
-  else if (sp === 'viper') P = { base: t(c), back: t(mix(c, '#e8d2a4', 0.25)), side: t(mix(c, '#f0dfba', 0.4)), belly: t('#f0e4c8'), dark: t(mix(c, '#6a4424', 0.62)), mark: t(mix(c, '#4a2e1a', 0.75)), eye: '#e0a030' };
+  else if (sp === 'viper') P = { base: t(c), back: t(mix(c, '#ecd8ae', 0.3)), side: t(mix(c, '#f4e6c6', 0.5)), belly: t('#f0e4c8'), dark: t(mix(c, '#7a4a28', 0.66)), mark: t(mix(c, '#4a2c1a', 0.78)), horn: t('#f6ead0'), eye: '#f0a828' };
   else if (sp === 'cobra') P = { base: t(c), back: t(shade(c, 0.82)), side: t(mix(c, '#d8b878', 0.4)), belly: t('#dcc48c'), dark: t(mix(c, '#241810', 0.62)), mark: t(mix(c, '#e2c890', 0.6)), eye: '#d8902c' };
   else P = { base: t(c), back: t(mix(c, '#d8bc90', 0.4)), side: t(mix(c, '#e6d4b0', 0.35)), belly: t('#e4d6b4'), dark: t('#4a2c1c'), mark: t('#8e3322'), cream: t('#ecd6a4'), eye: '#c8b48c' };
   PAL.set(key, P); return P;
@@ -43,12 +43,11 @@ function skin(sp, P, u, f, v) {
     return a > 0.72 ? P.side : a < 0.34 ? P.back : P.base;
   }
   if (sp === 'viper') {                                                   // arena, con manchas cuadradas pardas en el lomo, puntos a los costados y la punta de la cola negra
-    if (f > 0.93) return P.mark;
-    if (u < 3) return u > 1.1 && a > 0.62 ? P.dark : P.back;              // la raya que le sale del ojo
-    const [n, q] = per(2.3), [, z] = per(2.3, 1.15);
-    if (a < 0.56 && Math.abs(q) < 0.27 + hash(n) * 0.05) return a < 0.36 && Math.abs(q) < 0.17 ? P.dark : P.mark;
-    if (a > 0.66 && a < 0.96 && Math.abs(z) < 0.14) return P.dark;
-    return a > 0.66 ? P.side : (Math.floor(u * 2.4) + Math.floor((v + 1) * 2.6)) & 1 ? P.base : P.back;   // las escamas con quilla: áspera
+    if (f > 0.95) return P.mark;
+    const [n, q] = per(2.7), [, z] = per(2.7, 1.35), d = Math.abs(q);     // sillas parejas y separadas, más oscuras en el borde; en la cola se vuelven anillos
+    if (a < (f > 0.84 ? 1 : 0.62) && d < 0.25 + hash(n) * 0.04) return a > 0.4 || d > 0.17 ? P.mark : P.dark;
+    if (a > 0.7 && Math.abs(z) < 0.13) return P.dark;
+    return a > 0.62 ? P.side : P.back;
   }
   if (sp === 'cobra') {                                                   // parda y lustrosa, con anillos más claros y una banda oscura en el cuello
     if (u < 2.6) return P.back;
@@ -93,7 +92,7 @@ function paintChain(S, w, h, sp, P, { flip = false, plain = null, from = 0 } = {
     const A = S[OWN[q] - 1], u = UU[q], v = VV[q], r = RR[q], low = flip || (A[4] && v * A[4] > 0.02);
     let T = plain ?? (low ? (sp === 'cobra' && A[4] && u / r0 > 6.2 && u / r0 < 7.6 ? P.dark : P.belly) : skin(sp, P, u / r0, u / all, v)), lit = LIT[q];
     if (low) { if (Math.floor(u / 2) & 1) lit -= 0.4; }                  // los escudos anchos de la panza
-    else if (!plain && Math.abs(v) < 0.8 && (Math.floor(u / 1.6 + 60) + Math.floor(v * r + 60)) % 3 === 0) lit += sp === 'viper' ? 0.2 : 0.3;   // el brillo de las escamas
+    else if (!plain && Math.abs(v) < 0.8 && (Math.floor(u / 1.6 + 60) + Math.floor(v * r + 60)) % 3 === 0) lit += sp === 'viper' ? 0.12 : 0.3;   // el brillo de las escamas
     let lv = lit > 1.02 ? 5 : lit > 0.62 ? 4 : lit > -0.06 ? 3 : lit > -0.5 ? 2 : 1;
     let c = T[lv];
     for (const [a, b] of [[0, -1], [1, 0], [-1, 0], [0, 1]]) {            // donde un tramo pasa por arriba de otro: su sombra en el de abajo
@@ -107,7 +106,7 @@ function paintChain(S, w, h, sp, P, { flip = false, plain = null, from = 0 } = {
 // Tiene su propia forma, no es el final del cuerpo: medio ancho (1: la parte más ancha) de la punta del hocico (0) a la nuca (1).
 const HEAD = {
   snake: { long: 3.1, w: 1.22, at: [[0, 0.5], [0.12, 0.74], [0.35, 0.92], [0.62, 1], [0.84, 0.94], [1, 0.72]], eye: 0.4 },
-  viper: { long: 3, w: 1.42, at: [[0, 0.42], [0.1, 0.58], [0.34, 0.7], [0.66, 1], [0.82, 0.95], [1, 0.45]], eye: 0.36, horns: true },   // punta de flecha: quijadas anchas y cuello fino
+  viper: { long: 2.6, w: 1.56, at: [[0, 0.44], [0.1, 0.6], [0.34, 0.74], [0.7, 1], [0.86, 0.9], [1, 0.42]], eye: 0.4, horns: true },   // punta de flecha: quijadas anchas y cuello fino
   cobra: { long: 2.9, w: 1.25, at: [[0, 0.46], [0.08, 0.7], [0.2, 0.86], [0.4, 0.95], [0.66, 1], [0.86, 0.95], [1, 0.8]], eye: 0.34 },               // ancha, chata y de hocico redondo
   boa: { long: 3.3, w: 1.08, at: [[0, 0.5], [0.08, 0.68], [0.3, 0.76], [0.64, 1], [0.84, 0.95], [1, 0.6]], eye: 0.3 },
 };
@@ -116,7 +115,7 @@ const levelOf = lit => (lit > 1.02 ? 5 : lit > 0.62 ? 4 : lit > -0.06 ? 3 : lit 
 // El dibujo de arriba de la cabeza: q del hocico a la nuca, v de -1 a 1 a lo ancho.
 function crown(sp, P, q, v) {
   const a = Math.abs(v);
-  if (sp === 'viper') return q > 0.42 && a > 0.55 && a < 0.92 ? P.mark : a > 0.8 ? P.side : P.back;   // la raya del ojo a la quijada
+  if (sp === 'viper') return q > 0.44 && a > 0.5 && a < 0.85 ? P.dark : a > 0.8 ? P.side : P.back;   // la raya del ojo a la quijada
   if (sp === 'snake') return a > 0.72 ? P.side : P.back;
   if (sp === 'cobra') return a > 0.8 ? P.side : a < 0.3 && q > 0.3 ? P.back : P.base;
   return a < 0.16 || (a > 0.6 && a < 0.9 && q > 0.22) ? P.dark : a > 0.88 ? P.side : P.back;
@@ -134,19 +133,28 @@ function headOn(S, w, h, sp, P, o) {
     const T = o.flip ? P.belly : crown(sp, P, q, v), lit = -ca * v * 0.72 + sa * v * 0.18 + Math.sqrt(1 - v * v) * 0.6 + (0.5 - Math.abs(q - 0.5)) * 0.3 - 0.12;
     put(i, j, T[levelOf(lit)]);
   }
+  if (H.horns) {                                                           // apoyada sobre su cuerpo del mismo color no se distinguía: su sombra la recorta
+    const out = (i, j) => { const X = i + 0.5 - x, Y = j + 0.5 - y, q = -(X * ca + Y * sa) / L; return q < 0 || q > 0.9 || Math.abs(-X * sa + Y * ca) > wide(H, q) * W; };
+    for (let j = Math.floor(y - R); j <= y + R; j++) for (let i = Math.floor(x - R); i <= x + R; i++) if (peek(i, j) && out(i, j) && -((i + 0.5 - x) * ca + (j + 0.5 - y) * sa) < L * 0.85 && (!out(i - 1, j) || !out(i + 1, j) || !out(i, j - 1) || !out(i, j + 1))) put(i, j, P.mark[1]);
+  }
   const de = -L * H.eye, se = W * wide(H, H.eye);
   for (const side of [-1, 1]) {                                           // los ojos, uno a cada lado; el que queda detrás de la cabeza asoma apenas
     const [ex, ey] = at(de, side * se * 0.72), back = side * ca < -0.55, fx = Math.abs(ca) > 0.5 ? Math.sign(ca) : 0, fy = fx ? 0 : Math.sign(sa);
     if (o.flip) { if (!back) { px(ex, ey, '#4a4030'); px(ex - 1, ey, '#efe6c8'); } continue; }
-    if (o.shut) { px(ex, ey, '#2a2018'); px(ex - fx, ey - fy, '#2a2018'); continue; }
-    px(ex - fx, ey - fy, P.eye); px(ex, ey, '#120e0a');
-    if (H.horns) {                                                         // los cuernitos, justo arriba del ojo: el de atrás asoma por el borde y el de adelante hace sombra
-      const [cx, cy] = at(de - 1, side * se * (back ? 0.95 : 0.5));
-      if (back) { put(cx, cy - 1, P.belly[2]); put(cx - fx, cy - 2, P.belly[3]); } else { put(cx, cy, P.mark[2]); put(cx - fx, cy - 1, P.belly[4]); put(cx - fx * 2, cy, P.mark[3]); }
-    }
+    if (o.shut) { px(ex, ey, '#2a2018'); px(ex - fx, ey - fy, '#2a2018'); if (!H.horns) continue; }
+    else { px(ex - fx, ey - fy, P.eye); px(ex, ey, '#120e0a'); }
+    if (H.horns) horn(ex, ey, fx ? -fx : Math.sign(ex - x) || side, L > 8 ? 3 : 2, P);
   }
   if (!o.flip && L > 8) for (const s of [-1, 1]) { const [nx, ny] = at(-L * 0.09, s * W * 0.26); put(nx, ny, P.dark[1]); }   // la nariz
   if (o.tongue) lick(at, 0.4);
+}
+// El cuerno de la víbora: una escama en punta parada arriba del ojo. Siempre apunta al cielo, un poco para atrás, y lleva al lado su sombra para que se lea contra la cabeza.
+function horn(ex, ey, back, tall, P) {
+  for (let i = 1; i <= tall; i++) {
+    const x = ex + (i > 1 ? back : 0);
+    put(x, ey - i, P.horn[i === 1 ? 2 : i === tall ? 5 : 4]);
+    if (peek(x - back, ey - i)) put(x - back, ey - i, P.mark[2]);
+  }
 }
 function lick(at, from) {
   for (let i = 0; i < 4; i++) { const [tx, ty] = at(from + i, 0); px(tx, ty, RED); }
@@ -185,7 +193,7 @@ function size(S, sp, r) { S.hw = r * HEAD[sp].w; S.hl = S.hw * HEAD[sp].long; }
 // s: lo que recuerda (de motion, en rig-kit); act: qué hace (activity, en rig.js). Devuelve el lienzo. Con .k (puntos finos por píxel) y .drop (cuántos puntos sobresale por debajo de los pies).
 export function snakeCanvas(s, act, o) {
   const t = o.t / 1000, sp = o.species, F = FORM[sp], k = (o.shrink ?? 1) / (SPECIES[sp].scale ?? 1), len = Math.min(132, F.len * k), r = F.r * Math.pow(k, 0.7), face = o.face ?? 1;
-  const asleep = act === 'sleep' || act === 'lie', coil = act === 'coil', squeeze = act === 'squeeze', rolled = asleep || coil || squeeze || act === 'pose', hoodUp = F === FORM.cobra && (act === 'hood' || act === 'pose'), belly = act === 'belly', climb = act === 'climb';
+  const asleep = act === 'sleep' || act === 'lie', coil = act === 'coil', squeeze = act === 'squeeze', horned = sp === 'viper', nest = horned && (act === 'wriggle' || act === 'buried'), rasp = horned && (act === 'snarl' || act === 'hes' || act === 'bite'), rolled = asleep || coil || squeeze || nest || rasp || act === 'pose', hoodUp = F === FORM.cobra && (act === 'hood' || act === 'pose'), belly = act === 'belly', climb = act === 'climb';
   const c = o.color ?? SPECIES[sp].colors[0], P = palette(sp, c), hl = Math.min(0.2, r * 3.4 / len), seg = len / (N - 1);
   // cuánto levanta el cuello, el mordisco y la lengua
   const want = hoodUp ? 2 : act === 'pose' ? 1 : act === 'stalk' || act === 'bite' || act === 'snarl' || act === 'alert' || act === 'stare' || act === 'hes' || act === 'air' ? 1 : 0, ease = s.fresh === false ? Math.min(1, s.dt * 6) : 1;
@@ -195,7 +203,7 @@ export function snakeCanvas(s, act, o) {
   if (t >= (s.tongueAt ?? 0)) { s.tongueU = t + 0.3 + Math.random() * 0.3; s.tongueAt = t + (1 + Math.random() * 3) / (want ? 3 : 1); }
   const tongue = belly || act === 'pose' || (!asleep && !bite && t < s.tongueU && Math.sin(t * 45) > -0.3);
 
-  if (act === 'buried') return buried(s, t, sp, P, c, tongue);
+  const sunk = act === 'buried' ? 1 : nest ? clamp((o.brain?.job?.dug ?? 0) / 40, 0, 0.98) : 0, shut = asleep || (act === 'buried' && Math.sin(t * 0.9 + s.q * 7) > 0.97);   // cuánto se hundió en la arena
 
   // Por dónde pasó: el camino de la cabeza, en puntos finos del mundo. La cabeza va adelante del lugar donde está el animal, media serpiente.
   const X = o.x * TILE, Y = o.y * TILE, lead = len * 0.46;
@@ -208,7 +216,15 @@ export function snakeCanvas(s, act, o) {
   const rest = go < 0.02; s.still = (s.still ?? 0) + ((rest ? 1 : 0) - (s.still ?? 0)) * Math.min(1, s.dt * 1.5);
 
   const pts = [], side = sp === 'viper' && !rolled && !belly, ang = s.dir, ca = Math.cos(ang), sa = Math.sin(ang), up = s.rs, wig = act === 'wriggle' ? t * 9 : 0;
-  if (rolled) {                                                           // enroscada: una espiral en el suelo, la cabeza al medio y arriba. Apretando: las vueltas una sobre otra
+  if (rolled && horned && !squeeze && !coil) {                            // la víbora, enroscada chata: vueltas parejas, pegadas una a la otra, y la cabeza apoyada encima mirando para afuera
+    const p = r * 1.8, in2 = p * p * 0.1, R2 = in2 + len * p / 3.1416, breath = asleep || nest ? Math.sin(t * 1.1) * 0.15 : 0, end = Math.sqrt(R2) * 6.283 / p, R1 = Math.sqrt(R2);
+    for (let i = 0; i < N; i++) {
+      const f = i / (N - 1), R0 = Math.sqrt(in2 + (R2 - in2) * f), turn = R0 * 6.283 / p, rub = rasp ? Math.sin(t * 7 + Math.floor((end - turn) / 6.283) * 3.14) * 0.16 : nest && act === 'wriggle' ? Math.sin(t * 9) * 0.12 : 0, a = turn - end + 4.3 + rub;   // al raspar, cada vuelta se frota contra la de al lado
+      let x = Math.cos(a) * (R0 + breath) * 1.12 * face, y = Math.sin(a) * (R0 + breath) * 0.76, z = (1 - f) * r * 0.9;
+      if (f < 0.2) { const q = 1 - f / 0.2, e1 = q * q * (3 - 2 * q); x += ((R1 * (nest ? 1.12 : asleep ? 0.85 : 0.8) + s.lg * r * 6) * face - x) * e1; y += (R1 * (nest ? 0.34 : asleep ? 0.04 : -0.05) - y) * e1; z += q * r * (nest ? 0.6 : asleep ? 2 : 2.4); }
+      pts.push([x, y - r * 0.6, z, 0]);
+    }
+  } else if (rolled) {                                                           // enroscada: una espiral en el suelo, la cabeza al medio y arriba. Apretando: las vueltas una sobre otra
     const base = Math.max(r * 2.3, len / (squeeze ? 17 : 13)), turns = squeeze ? 2.6 : Math.min(2.9, len / (base * 4.6)), beat = squeeze ? Math.sin(t * 3) * 0.7 : Math.sin(t * 1.1) * 0.25, fx = face;
     for (let i = 0; i < N; i++) {
       const f = i / (N - 1), R1 = squeeze ? base * 1.02 + beat : base * (0.3 + 1.05 * Math.sqrt(f)) + beat * 0.5, a = -0.35 + f * turns * 6.283, lift = squeeze ? (1 - f) * r * 5.4 : (1 - f) * r * 1.5;
@@ -223,7 +239,7 @@ export function snakeCanvas(s, act, o) {
     let j = 0, acc = 0; const W = s.way, sway = 1 - s.still * 0.12;
     const wave = a => { const q = (s.arc - a + wig * 4) / F.wave * 6.283; return Math.sin(q) + 0.18 * Math.sin(q * 0.43 + 1); };
     for (let i = 0; i < N; i++) {
-      const d = i * seg * (side ? 0.8 : 0.88);
+      const d = i * seg * (side ? 0.62 : 0.88);
       while (j < W.length - 2 && acc + Math.hypot(W[j + 1][0] - W[j][0], W[j + 1][1] - W[j][1]) < d) { acc += Math.hypot(W[j + 1][0] - W[j][0], W[j + 1][1] - W[j][1]); j++; }
       const A = W[j], B = W[j + 1] ?? A, l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, q = (d - acc) / l, tx = (A[0] - B[0]) / l, ty = (A[1] - B[1]) / l, f = i / (N - 1);
       let x = A[0] + (B[0] - A[0]) * q - X, y = A[1] + (B[1] - A[1]) * q - Y, z = 0;
@@ -234,8 +250,11 @@ export function snakeCanvas(s, act, o) {
       } else { const w = wave(d) * amp; x += -ty * w; y += tx * w; }
       pts.push([x, y, z, 0]);
     }
+    if (side) for (let i = Math.round(N * 0.2); i > 0; i--) {              // el cuerpo va cruzado, pero la cabeza mira para donde va
+      const A = pts[i + 1], B = pts[i], C = pts[i - 1], q = clamp(1.3 - i / (N * 0.2), 0, 1), l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1; let x = (B[0] - A[0]) / l * (1 - q) + ca * q, y = (B[1] - A[1]) / l * (1 - q) + sa * q; const m = Math.hypot(x, y) || 1; C[0] = B[0] + x / m * seg; C[1] = B[1] + y / m * seg;
+    }
   }
-  if (up > 0.02 && !squeeze && !coil && !asleep && !(act === 'pose' && !hoodUp)) {                        // el cuello en alto: en S para tirar el mordisco, o parada como la cobra
+  if (up > 0.02 && !squeeze && !coil && !asleep && !nest && !rasp && !(act === 'pose' && !hoodUp)) {                        // el cuello en alto: en S para tirar el mordisco, o parada como la cobra
     const high = hoodUp || up > 1.05, m = Math.round(N * (high ? 0.34 : 0.26)), B = pts[m], e2 = Math.min(1, up), H = high ? len * 0.24 * (up / 2) : r * (side ? 1.3 : 2.4), dx = act === 'pose' ? face : ca, dy = act === 'pose' ? 0.25 : sa, sw = high ? Math.sin(t * 1.3) * 1.2 : 0;
     for (let i = 0; i < m; i++) {
       const f = 1 - i / m, s2 = high ? Math.min(1, f * 1.18) : f, kink = high ? 0 : Math.sin(f * 6.283) * r * (side ? 1.2 : 1.9), fwd = (high ? Math.max(0, f - 0.8) * 5 * r * 2 + Math.sin(f * 2.6) * r * 0.9 : f * r * 3.4) + s.lg * f * r * 5;
@@ -244,7 +263,7 @@ export function snakeCanvas(s, act, o) {
     }
   }
   // de una postura a la otra se acomoda, no salta
-  const mode = rolled ? act : climb ? 'climb' : 'path';
+  const mode = nest ? 'nest' : rasp ? 'rasp' : rolled ? act : climb ? 'climb' : 'path';
   if (s.mode !== mode) { s.easeAt = s.mode && s.fresh === false ? t : -9; s.mode = mode; }
   const e = t - s.easeAt; if (s.cur && e < 1.1) { const q = Math.min(1, s.dt * (3 + e * 14)); pts.forEach((p, i) => { const O = s.cur[i]; for (let n = 0; n < 3; n++) p[n] = O[n] + (p[n] - O[n]) * q; }); }
   s.cur = pts; s.fresh = false;
@@ -256,30 +275,41 @@ export function snakeCanvas(s, act, o) {
   });
   let x1 = 0, y0 = 0, y1 = 0; for (const p of S) { x1 = Math.max(x1, Math.abs(p[0]) + p[2]); y0 = Math.min(y0, p[1] - p[2]); y1 = Math.max(y1, p[1] + p[2]); }
   const w = Math.min(152, Math.ceil((x1 + 6) / 8) * 16), drop = Math.ceil((y1 + (coil ? 5 : 3)) / 6) * 6, h = Math.min(152, drop + Math.ceil((8 - y0) / 6) * 6);
-  const key = [sp, c, act === 'pose' || coil || belly ? act : '', w, h, drop, tongue ? 1 : 0, asleep ? 1 : 0, bite ? 1 : 0, S.map(p => Math.round(p[0] * 1.5) + ',' + Math.round(p[1] * 1.5)).join(';')].join('|');
+  const key = [sunk ? Math.round(sunk * 24) + (shut ? 'o' : '') : '', sp, c, act === 'pose' || coil || belly ? act : '', w, h, drop, tongue ? 1 : 0, asleep ? 1 : 0, bite ? 1 : 0, S.map(p => Math.round(p[0] * 1.5) + ',' + Math.round(p[1] * 1.5)).join(';')].join('|');
   const q = S.map(p => Object.assign([p[0] + w / 2, p[1] + h - drop, p[2], p[3], p[4]], { step: seg })); q.r0 = r; size(q, sp, r);
-  const img = bake(s, key, w, h, () => {
-    s.shadow = { pts: q, w, h };
+  let drawn = false; const img = bake(s, key, w, h, () => {
+    drawn = true; s.shadow = { pts: q, w, h };
     const nape = q.nape = Math.max(1, Math.round(q.hl * 0.8 / seg)), reared = hood > 0.25;
-    paintChain(q, w, h, sp, P, { flip: belly, from: nape });
+    paintChain(sunk ? Object.assign(q.slice(0, Math.max(nape + 2, Math.round(N * (1 - sunk)))), { r0: r }) : q, w, h, sp, P, { flip: belly, from: nape });   // se hunde de la cola para adelante
     if (reared) { headSide(q[nape][0], q[nape][1], q.hw, 1, P, { gape: bite, tongue }); return; }
-    headOn(q, w, h, sp, P, { shut: asleep, flip: belly, gape: bite || belly, tongue });
+    headOn(q, w, h, sp, P, { shut, flip: belly, gape: bite || belly, tongue });
   });
+  if (sunk) { const e = inSand(s, img, q, sunk, w, h, drawn); e.k = K; e.drop = drop; e.shade = null; return e; }
   img.k = K; img.drop = drop; img.shade = coil ? null : s.shadow;   // la rama la dibuja su árbol (in-trees.js)
   return img;
 }
-// Hundida en la arena, esperando: se ven los ojos, los cuernitos y la nariz.
-function buried(s, t, sp, P, c, tongue) {
-  const shut = Math.sin(t * 0.9 + s.q * 7) > 0.97, w = 64, h = 32, X = 34, Y = 18, sand = tones('#c9974f');
-  const img = bake(s, `bajo|${c}|${shut}|${tongue}`, w, h, () => {
-    const pts = []; for (let i = 0; i < 8; i++) pts.push([X + 8 - i * 3.4, Y, 3, 0, 0]);
-    pts.nape = 4; size(pts, sp, 3.4); headOn(pts, w, h, sp, P, { shut, tongue });
-    for (let i = -8; i < 9; i++) {                                         // la arena le tapa la nuca y los costados
-      const y = Y + 3 + (hash(i + 9) > 0.5 ? 1 : 0), c = hash(i + 30); put(X + i, y, sand[3]); put(X + i, y + 1, sand[c > 0.7 ? 4 : 3]); if (c > 0.6) put(X + i, y - 1, sand[4]);
-      if (i < -3) for (let n = -3; n < 4; n++) if (n > -3 - (i + 8) * 0.3 || hash(i * 7 + n) > 0.5) put(X + i, Y + n, sand[hash(i * 5 + n) > 0.7 ? 4 : 3]);
-    }
-  });
-  img.k = K; img.drop = 10; img.shade = null; return img;
+// Hundida en la arena: no se pinta arena de un color fijo (sobre tierra oscura quedaba un ladrillo), sino luces y sombras transparentes sobre el
+// suelo que haya. Se ve el relieve de la rosca tapada, y afuera quedan los ojos, los cuernitos y el hocico; la nuca se pierde en la arena.
+const LIFT = [255, 240, 206], DIP = [52, 32, 34];
+function inSand(s, img, q, sunk, w, h, drawn) {
+  const e = s.sand ??= { c: document.createElement('canvas') };
+  if (!drawn && e.of === img && e.c.width === img.width && e.c.height === img.height) return e.c;
+  const W = img.width, H = img.height, pic = new ImageData(W, H), D = pic.data, nape = q.nape, first = Math.max(nape, Math.round(N * (1 - sunk)));
+  e.of = img; e.c.width = W; e.c.height = H;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    let best = 9, bx = 0, by = 0;
+    for (let n = first; n < N; n++) { const A = q[n], R = A[2] + 1, dx = (i - 0.5 - A[0]) / R, dy = (j - 0.5 - A[1]) / R, d = dx * dx + dy * dy; if (d < best) { best = d; bx = dx; by = dy; } }
+    if (best > 1) continue;
+    const grain = hash(i * 13.7 + j * 71.3), lit = -by * 0.8 - bx * 0.45 + (grain - 0.5) * 0.5; if (Math.abs(lit) < 0.3 || (best > 0.7 && grain > 0.72)) continue;
+    const T = lit > 0 ? LIFT : DIP, o = (j * W + i) * 4; D[o] = T[0]; D[o + 1] = T[1]; D[o + 2] = T[2]; D[o + 3] = Math.min(1, Math.abs(lit)) * (lit > 0 ? 88 : 96);
+  }
+  const g = e.c.getContext('2d'), A = q[0], B = q[nape]; g.putImageData(pic, 0, 0);
+  const top = s.top ??= document.createElement('canvas'); top.width = W; top.height = H; const k = top.getContext('2d'); k.drawImage(img, 0, 0);
+  if (sunk >= 1) {                                                         // la arena le tapa la nuca, con el borde desparejo
+    const l = Math.hypot(A[0] - B[0], A[1] - B[1]) || 1, dx = (A[0] - B[0]) / l, dy = (A[1] - B[1]) / l; k.globalCompositeOperation = 'destination-out';
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if ((i - 0.5 - B[0]) * dx + (j - 0.5 - B[1]) * dy < l * 0.14 + hash(i * 5.1 + j * 17.3) * 2.2 && j > B[1] - 5 - q.hw) k.fillRect(i, j, 1, 1);
+  }
+  g.drawImage(top, 0, 0); return e.c;
 }
 // La sombra: el mismo cuerpo contra el suelo, corrido hacia el sureste. Lo que va por el aire la tiene separada.
 const SH = new WeakMap();
@@ -298,7 +328,7 @@ export function snakeDead(sp, color, k0, seed, w, h, gx, gy, bare = false) {   /
   const wide = Math.min(w - 24, len * (sp === 'viper' ? 0.86 : 0.74)), amp = Math.min(h / 2 - r - 3, Math.sqrt(Math.max(0, len * len - wide * wide)) / 8.5);
   for (let i = 0; i < n; i++) { const f = i / (n - 1), q = f * 10.5 + seed * 2; S.push(Object.assign([gx + wide / 2 - 3 - f * wide + Math.cos(q * 2) * 1.8, gy - h / 2 + 1 + Math.sin(q) * amp * (0.55 + 0.45 * Math.sin(f * 3)), Math.max(0.55, r * girth(F, f, hl)), 0, 0], { step: len / (n - 1) })); }
   const low = Math.max(...S.map(q => q[1] + q[2])); for (const q of S) q[1] += gy - 1 - low;   // apoyada: lo más bajo del cuerpo toca el suelo
-  S.r0 = r; size(S, sp, r); if (sp === 'viper') { S.hw *= 0.88; S.hl *= 0.8; }
+  S.r0 = r; size(S, sp, r); if (sp === 'viper') S.hl *= 0.9;
   if (bare) return { S, wide, len };
   S.nape = 3; paintChain(S, w, h, sp, P, { from: 3 });
   const mid = S.slice(17, 28); mid.r0 = r; paintChain(mid, w, h, sp, P, { flip: true });
