@@ -4,9 +4,9 @@
 // · cerrado es una bola: púas para todos lados y, un rato antes de abrirse, asoma la nariz;
 // · con un sabor nuevo dobla la cabeza hacia el lomo y se deja la espuma en las púas.
 // El colchón de hojas donde duerme va aparte (drawBeds), debajo de todos.
-import { voval } from './flesh.js?v=609';
-import { bake, clamp, frac, line, px, R, stepOn } from './rig-kit.js?v=609';
-import { TILE } from './terrain-render.js?v=609';
+import { voval } from './flesh.js?v=610';
+import { bake, clamp, frac, line, px, R, stepOn } from './rig-kit.js?v=610';
+import { TILE } from './terrain-render.js?v=610';
 import { hash } from '../core/rng.js';
 import { hedgeBeds } from '../world/hedgehog.js';
 
@@ -79,6 +79,7 @@ export function hedgehogBody(c, s, t, o) {
 }
 
 // El refugio: un hueco con hojas secas. Se dibuja aunque haya salido, así se ve dónde duerme.
+const NEST = 0.5;                                                         // apenas más ancho que el erizo hecho una bola
 const BEDS = new Map(), LEAF = ['#5a3f28', '#7a5632', '#9a7040', '#b98c50', '#8a5a34'];
 function bed(v, full) {
   const key = v * 2 + full; let c = BEDS.get(key); if (c) return c;
@@ -88,7 +89,7 @@ function bed(v, full) {
   BEDS.set(key, c); return c;
 }
 export function drawBeds(ctx, grid, cam, vw, vh) {
-  const t = TILE * cam.z, p = t / 32 * 0.8;
+  const t = TILE * cam.z, p = t / 32 * NEST;
   for (const [X, Y, full] of hedgeBeds(grid)) { const x = cam.x + X * t, y = cam.y + Y * t; if (x < -t || y < -t || x > vw + t || y > vh + t) continue; const c = bed(Math.floor(hash(X * 2, Y * 2, 3) * 5), full); ctx.drawImage(c, Math.round(x - 20 * p), Math.round(y - 15 * p), Math.round(c.width * p), Math.round(c.height * p)); }
 }
 // El borde amarillo del refugio elegido.
@@ -99,5 +100,5 @@ export function drawBedPick(ctx, cam, X, Y) {
     edge = document.createElement('canvas'); edge.width = w + 2; edge.height = h + 2; const g = edge.getContext('2d'); g.fillStyle = '#f2c94c';
     for (let y = -1; y <= h; y++) { const xs = []; for (let x = 0; x < w; x++) if (on(x, y) || on(x, y - 1) || on(x, y + 1)) xs.push(x); if (!xs.length) continue; const l = Math.min(...xs), r = Math.max(...xs), solid = xs.filter(x => on(x, y)).length; if (solid < 3) g.fillRect(l + 1, y + 1, r - l + 1, 1); else { g.fillRect(l, y + 1, 1, 1); g.fillRect(r + 2, y + 1, 1, 1); } }
   }
-  const t = TILE * cam.z, p = t / 32 * 0.8; ctx.drawImage(edge, Math.round(cam.x + X * t - 21 * p), Math.round(cam.y + Y * t - 16 * p), Math.round(edge.width * p), Math.round(edge.height * p));
+  const t = TILE * cam.z, p = t / 32 * NEST; ctx.drawImage(edge, Math.round(cam.x + X * t - 21 * p), Math.round(cam.y + Y * t - 16 * p), Math.round(edge.width * p), Math.round(edge.height * p));
 }
