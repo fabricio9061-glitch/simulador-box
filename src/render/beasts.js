@@ -2,20 +2,20 @@
 // cerdo y oso. Cada uno con sus medidas, su andar, sus posturas, su cabeza y su color (el de sus genes), y lo que hace en
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
-import { birthPose } from './birth-art.js?v=592';
+import { birthPose } from './birth-art.js?v=593';
 import { tickNow } from '../ai/mind.js';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=592';
-import { isSnake } from '../data/snake-kinds.js?v=592';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=592';
-import { motion, recall, bake, now, blink, clamp } from './rig-kit.js?v=592';
-import { holdPose, posed } from './pose.js?v=592';
-import { babyScaled, chickPal } from './young.js?v=592';
-import { activity } from './rig.js?v=592';
-import { snakeCanvas } from './snake-body.js?v=592';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=593';
+import { isSnake } from '../data/snake-kinds.js?v=593';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=593';
+import { motion, recall, bake, now, blink, clamp } from './rig-kit.js?v=593';
+import { holdPose, posed } from './pose.js?v=593';
+import { babyScaled, chickPal } from './young.js?v=593';
+import { activity } from './rig.js?v=593';
+import { snakeCanvas } from './snake-body.js?v=593';
 import { SPECIES } from '../data/species.js';
-import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=592';
-import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=592';
-import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=592';
+import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=593';
+import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=593';
+import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=593';
 
 const CREAM = '#f1ead8';
 const pal = (base, o = {}) => ({ base, back: shade(base, 0.76), belly: mix(base, CREAM, 0.45), far: shade(base, 0.74), near: mix(base, CREAM, 0.12),
@@ -699,6 +699,7 @@ export function beastBody(e, o) {
     const T = trunkAt(act, mode, t, s, false, L), f = Math.min(1, s.dt * (mode === 'run' || act === 'snarl' ? 9 : 4.5));
     Bd.tk = Bd.tk ? Bd.tk.map((v, i) => v + (T[i] - v) * f) : T;
   }
+  if (o.brain?.mad?.z && mode !== 'sleep') { look[1] = (look[1] ?? 0) + 2.6; look[0] = (look[0] ?? 0) + Math.sin(t * 1.7 + s.q * 6) * 0.8; look[2] = (look[2] ?? 0) + 0.3; gape = Math.max(gape, 0.35); }   // zombie: la cabeza colgando y la boca abierta
   Bd.shut = !!BP?.shut || mode === 'sleep' || mode === 'doze' || blink(s, t, 2, 6) || (ill?.k === 'mixo' && sick > 0.4 && Math.sin(t * 0.7 + s.q * 6) > -0.3) || (ill?.k === 'peste' && sick > 0.2 && !o.mover?.path.length && Math.sin(t * 0.7 + s.q * 6) > 0.6 - sick);   // los ojos hinchados, casi cerrados; con la peste se le caen
   Bd.earF = !(sick > 0.4) && now(s, 'ear', t, 2, 7, 0.25) >= 0;
   Bd.food = (sp === 'mouse' || sp === 'rabbit') && o.brain?.carry?.n > 0 && mode !== 'sleep' ? o.brain.carry.k : sp === 'bear' && o.brain?.litter > 0 ? 'litter' : act === 'lap' ? 'tongue' : null;   // lo que lleva a la despensa

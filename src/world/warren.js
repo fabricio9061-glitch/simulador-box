@@ -15,7 +15,7 @@
 //   salen con la costumbre de la madre. Si se la asaltaron, puede mudarse a otra parte.
 import { dislike } from './habitat.js';
 import { icy } from './ice-isle.js';
-import { isSnake } from '../data/snake-kinds.js?v=592';
+import { isSnake } from '../data/snake-kinds.js?v=593';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
@@ -32,7 +32,7 @@ import { floatText, burst } from '../core/fx.js';
 import { clamp } from '../core/math.js';
 import { denCard } from './fox-den.js';
 import { ateCrop, troubleText } from './den-trouble.js';
-import { unwelcome, lodgerLine, lodgerGrid } from '../ai/lodgers.js?v=592';
+import { unwelcome, lodgerLine, lodgerGrid } from '../ai/lodgers.js?v=593';
 import { NEST_ZONE, nestTaken, marksNear, firstBreeder } from '../ai/territory.js';
 
 // Cómo cava, guarda y cría cada especie. days: días de trabajo para terminar el túnel. carry: bocados que lleva en la
@@ -205,11 +205,12 @@ const evictedFrom = (b, tick) => (b.evicted && tick - b.evicted.at < 6 * TPD ? b
 const reopens = (w, e) => w.get(e, 'Species').id === 'rabbit' && !w.get(e, 'Brain').stubborn && mindOf(w, e).bold > 0.62;
 const evictGap = (w, e) => (reopens(w, e) ? 0 : w.get(e, 'Species').id === 'mouse' ? 8 - 3 * mindOf(w, e).bold : 15 - 6 * mindOf(w, e).bold);
 const farmNear = (grid, x, y) => { for (let dy = -6; dy <= 6; dy += 2) for (let dx = -6; dx <= 6; dx += 2) if (grid.inside(x + dx, y + dy) && grid.farm?.[(y + dy) * grid.w + x + dx]) return true; return false; };
+const cropBy = (grid, x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (grid.farm?.[(y + dy) * grid.w + x + dx]) return true; return false; };   // ahí ya aran: la tierra se mueve todos los días y no vuelve a abrirla
 function pickSite(ctx, e, sp) {
   const { w, grid, rng } = ctx, p = w.get(e, 'Position'), b = w.get(e, 'Brain');
   const away = b.moveOut ? burrowById(grid, b.moveOut) : null;           // se muda: lejos de la que asaltaron
   const ev = evictedFrom(b, ctx.tick), gap = ev ? evictGap(w, e) : 0;     // la gente le tapó la suya: bien lejos de ahí y de los campos
-  if (ev && !gap) for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) if (siteScore(grid, w, e, ev.x + dx, ev.y + dy, sp, ctx.tick) >= 0) return [ev.x + dx, ev.y + dy];
+  if (ev && !gap) for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) if (!cropBy(grid, ev.x + dx, ev.y + dy) && siteScore(grid, w, e, ev.x + dx, ev.y + dy, sp, ctx.tick) >= 0) return [ev.x + dx, ev.y + dy];
   const [cx, cy] = away || ev ? [p.x, p.y] : b.home ?? [p.x, p.y];
   let best = null, bs = 0.2;
   for (let k = 0; k < (ev ? 90 : 40); k++) {

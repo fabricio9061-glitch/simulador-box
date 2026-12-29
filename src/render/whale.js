@@ -11,13 +11,14 @@
 //   oscuro (sin negro de dibujo).
 //   Nadando se la ve desde arriba (from-above.js), como a los peces y al tiburón; este dibujo de costado es el del salto, la
 //   asomada, la varada y el ícono. Para volver a verla siempre de costado: ABOVE en false (y sacar el caso de la ballena de bodyDist, en world/critters.js, que es dónde se la toca).
-import { owns } from './pointed.js?v=592';
-import { TILE } from './terrain-render.js?v=592';
+import { illLook } from '../world/mad.js';
+import { owns } from './pointed.js?v=593';
+import { TILE } from './terrain-render.js?v=593';
 import { planktonAt, seaOf, CELL } from '../world/plankton.js';
 import { hash } from '../core/rng.js';
-import { tuft } from './flesh.js?v=592';
-import { whaleAbove } from './from-above.js?v=592';
-import { markOf, marked } from './marks.js?v=592';
+import { tuft } from './flesh.js?v=593';
+import { whaleAbove } from './from-above.js?v=593';
+import { markOf, marked } from './marks.js?v=593';
 
 const ABOVE = true;
 
@@ -116,7 +117,7 @@ function paint(m, wave, amp, open, tint, pick, roll) {
 }
 
 // De costado (varada, asomada o en el salto) lleva las mismas manchas de la peste que los de tierra. Cada cuadro guarda las suyas.
-const spotted = (c, cv) => { const k = c.vt?.ill ? markOf('whale', null, 0, c.vt.ill) : null; return k ? marked(cv, k, cv, c.ph ?? 0) : cv; };
+const spotted = (c, cv) => { const ill = illLook(c, c.vt?.ill), k = ill ? markOf('whale', null, 0, ill) : null; return k ? marked(cv, k, cv, c.ph ?? 0) : cv; };
 // La ballena en pantalla. x, y: dónde está (píxeles de pantalla); S: tamaño del píxel del dibujo.
 export function drawWhale(ctx, c, x, y, S, timeMs, picked, dark) {
   if (c.k === 'stranded' && c.bones) return drawBones(ctx, c, x, y, S * (c.sz ?? 1), picked);

@@ -10,39 +10,40 @@
 // Todo queda en b.hum (con la partida).
 import { tellLuck } from '../world/bless.js';
 import { tellRisen } from '../world/risen.js';
-import { passDoubt } from '../world/whisper.js?v=592';
-import { HOUR } from '../core/calendar.js?v=592';
+import { passDoubt } from '../world/whisper.js?v=593';
+import { HOUR } from '../core/calendar.js?v=593';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { biterName } from '../data/snake-kinds.js?v=592';
+import { biterName } from '../data/snake-kinds.js?v=593';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { floatText } from '../core/fx.js';
 import { opinion, bond, FRIEND } from '../world/social.js';
+import { zombieThought } from '../world/zombie.js';
 import { SHY, dread, plagued, plagueThought } from '../world/plague.js';
 import { SKILLS, practice, skill } from '../world/skills.js';
 import { nameOf } from '../world/family.js';
 import { remember, mindOf } from './mind.js';
 import { GOOD_FOODS } from '../data/harvest.js';
-import { basketThought } from '../world/basket.js?v=592';
-import { expelScore } from '../world/claims.js?v=592';
-import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=592';
-import { shelterScore, shelterThought } from '../world/shelter.js?v=592';
-import { mendWish, toMend } from '../world/ruins.js?v=592';
-import { orderScores, ordersThought, ordersText } from '../world/orders.js?v=592';
-import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=592';
-import { bowScores, bowThought } from './jobs/bow-jobs.js?v=592';
+import { basketThought } from '../world/basket.js?v=593';
+import { expelScore } from '../world/claims.js?v=593';
+import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=593';
+import { shelterScore, shelterThought } from '../world/shelter.js?v=593';
+import { mendWish, toMend } from '../world/ruins.js?v=593';
+import { orderScores, ordersThought, ordersText } from '../world/orders.js?v=593';
+import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=593';
+import { bowScores, bowThought } from './jobs/bow-jobs.js?v=593';
 import { settleScore } from './jobs/settle-jobs.js';
-import { botherThought } from '../world/in-the-way.js?v=592';
+import { botherThought } from '../world/in-the-way.js?v=593';
 import { fillThought, fillText } from './jobs/fill-jobs.js';
 import { farewellThought } from '../world/farewell.js';
-import { quitThought } from '../world/give-up.js?v=592';
-import { placeThought } from '../world/safe-place.js?v=592';
+import { quitThought } from '../world/give-up.js?v=593';
+import { placeThought } from '../world/safe-place.js?v=593';
 import { coalThought } from './jobs/coal-jobs.js';
-import { toolThought } from './jobs/tool-trip.js?v=592';
-import { iceThought } from '../world/ice-folk.js?v=592';
-import { whaleThought } from './jobs/whale-jobs.js?v=592';
-import { petPersonThought } from './jobs/pet-jobs.js?v=592';
-import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=592';
+import { toolThought } from './jobs/tool-trip.js?v=593';
+import { iceThought } from '../world/ice-folk.js?v=593';
+import { whaleThought } from './jobs/whale-jobs.js?v=593';
+import { petPersonThought } from './jobs/pet-jobs.js?v=593';
+import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=593';
 
 const TPD = TICKS_PER_DAY;
 const VALUE = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // cuánto llena cada cosa (como FOODS)
@@ -205,6 +206,7 @@ export function humanThought(w, e, tick, fem) {
     case 'Watch': return `Miro cómo trabaja ${who(j.to)}: cuando sea grande quiero hacerlo igual.`;
   }
   const hp = w.get(e, 'Health'); if (hp?.venom > 0.5) return `¡Ay, cómo duele! Me picó ${hp.venomBy === 'escorpión' ? 'un escorpión: tengo que mirar dónde piso' : biterName(hp.venomBy)}.`;
+  const zt = zombieThought(w, e, tick); if (zt) return zt;                // lo mordieron, o vio a uno (world/zombie.js)
   const pl = plagueThought(w, e, tick); if (pl) return pl;
   const ds = farewellThought(w, e, tick) || brawlThought(w, e, tick) || bowThought(w, e) || basketThought(w, e); if (ds) return ds;
   const pet = petPersonThought(w, e, tick); if (pet) return pet;

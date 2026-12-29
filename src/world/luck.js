@@ -10,7 +10,7 @@ export const times = (v, up, down) => (v > 0 ? up : v < 0 ? down : 1);    // cu�
 
 // Salvarse de milagro: al bendecido, una vez por día, lo que lo iba a matar lo deja herido. De la vejez, el hambre y la sed no se salva nadie, ni
 // de quedarse sin nido o fuera del agua: ahí no hay suerte que alcance.
-const NEVER = new Set(['vejez', 'hambre', 'sed', 'balanza', 'peste', 'huérfano', 'viaje al sur', 'vuelo nupcial', 'sin nido', 'sin colmena', 'sin hormiguero', 'sin termitero', 'sin agua', 'sequía', 'fuera del agua', 'agua dulce', 'agua salada', 'varada', 'ahogado', 'ahogada', 'intemperie']);
+const NEVER = new Set(['vejez', 'hambre', 'sed', 'balanza', 'peste', 'zombie', 'huérfano', 'viaje al sur', 'vuelo nupcial', 'sin nido', 'sin colmena', 'sin hormiguero', 'sin termitero', 'sin agua', 'sequía', 'fuera del agua', 'agua dulce', 'agua salada', 'varada', 'ahogado', 'ahogada', 'intemperie']);
 const clock = { now: 0, day: 3600 };
 export const luckTime = (tick, day) => { clock.now = tick; clock.day = day; };   // la hora, una vez por paso (bless.js)
 // h: el Brain o la criatura. Devuelve si esta vez se salva.

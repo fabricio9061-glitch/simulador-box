@@ -42,6 +42,7 @@ export function emotionOf(w, e, tick) {
   const b = w.get(e, 'Brain'), m = mindOf(w, e), j = b.job?.type, person = w.has(e, 'Person'), out = [];
   if (b.asleep) return null;
   const add = (k, s, why) => { if (s > 0.2) out.push({ k, s, why }); };
+  if (b.mad?.z) return null;                                              // un zombie no siente nada
   if (madOf(b, tick)) return { k: 'enojo', s: 2, why: 'está fuera de sí' };   // lo que le dijo una voz (world/whisper.js)
   if (calmOf(b, tick)) add('alegria', 0.7, 'está en paz con todos');
   if (b.mad?.over != null && tick - b.mad.over < TPD / 4) add('tristeza', 0.65, person && b.mad.n ? 'le pesa lo que hizo' : 'no entiende qué le pasó');
@@ -133,8 +134,10 @@ const WANTING = { Hide: SCARE, Court: COURT, Nurse: CARE, Play: PLAY }, POSED = 
 const day = c => { const f = c.vf ?? 1, t = c.vw ?? 1, r = c.ve ?? 1, low = Math.min(f, t, r), ner = mindOfC(c)?.nervous ?? 0.5; return low < 0.2 ? ['tristeza', low === f ? 'pasa hambre' : low === t ? 'tiene mucha sed' : 'está sin fuerzas'] : low > 0.5 && f + r - ner * 0.7 > 1.25 ? ['alegria', f > 0.75 ? 'comió bien' : 'no le falta nada'] : null; };
 export function critterFelt(c, fem, tick) {
   const say = (k, why) => ({ word: FEELS[k][fem ? 1 : 0], why, color: FEELS[k][2], k });
+  if (c.mad?.z) return null;
   if (madOf(c, tick)) return say('enojo', 'está fuera de sí');
   if (c.s === 'sleep' || c.s === 'hib' || c.k === 'coral') return null;
+  if (c.mad?.zed) return say('alegria', 'volvió a ser quien era');
   if (c.mad?.over != null && tick - c.mad.over < TPD / 4) return say('tristeza', 'no entiende qué le pasó');
   if (calmOf(c, tick)) return say('alegria', 'está en paz con todos');
   const t = temperFelt(null, c); if (t) return { word: FEELS[t.k][fem ? 1 : 0], why: t.why, color: FEELS[t.k][2], k: t.k };

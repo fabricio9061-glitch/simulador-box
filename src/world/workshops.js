@@ -5,11 +5,12 @@ import { hutSite } from './housing.js';
 import { countOf, put, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dockSite, fishes } from './fishing.js';
-import { iceRecipe } from './ice-folk.js?v=592';
+import { iceRecipe } from './ice-folk.js?v=593';
 import { wantedHoe } from './hoe.js';
-import { wantsBasket } from './basket.js?v=592';
-import { wantedGear, wantedRod } from './bow.js?v=592';
+import { wantsBasket } from './basket.js?v=593';
+import { wantedGear, wantedRod } from './bow.js?v=593';
 import { wantedPottery, potsKeep, breakPots } from './pottery.js';
+import { wantsTower } from './lookout.js?v=593';
 import { commonsWant, tavernOf, drinksIn } from './commons.js';
 
 // Talleres: el molino hace pan con trigo; la prensa, aceite con aceitunas o semillas de girasol; la herrería hace hachas, picos y espadas.
@@ -18,6 +19,7 @@ export const WORKSHOPS = {
   [BUILD.SMITHY]: { kind: 'smithy', name: 'Herrería', key: 'smithy' },
   [BUILD.HEALER]: { kind: 'healer', name: 'Casa de sanación', key: 'healer', list: 'healers' },
   [BUILD.PRESS]: { kind: 'press', name: 'Prensa de aceite', key: 'press' },
+  [BUILD.LOOKOUT]: { kind: 'lookout', name: 'Torre de vigía', key: 'lookout' },
   [BUILD.GRANARY]: { kind: 'granary', name: 'Granero', key: 'granary' },
   // Lugares comunes (los arma commons.js; acá están para contar como "un taller a la vez").
   [BUILD.APIARY]: { kind: 'apiary', name: 'Colmenar', key: 'apiary', commons: true },
@@ -226,11 +228,12 @@ export function workshopSystem(w, grid, village, tick) {
     if (!s) village.noPort = true;                                    // tierra adentro: no hay costa cerca
     else if (placePlan(grid, s[0], s[1], BUILD.DOCK, village.id ?? 0)) { (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: 'El líder ordenó construir un puerto en la costa' }); return; }
   }
-  const want = !has(w, village.mill) && !pending(BUILD.MILL) && village.huts.length >= 3 && countOf(store, 'wheat') >= 20 ? BUILD.MILL
+  const tower = !has(w, village.lookout) && !pending(BUILD.LOOKOUT) && wantsTower(village, tick) && countOf(store, 'wood') >= 10;   // con el susto fresco va antes que nada; si no, cuando no hay otra cosa que hacer
+  const want = tower && village.threatUntil > tick ? BUILD.LOOKOUT : !has(w, village.mill) && !pending(BUILD.MILL) && village.huts.length >= 3 && countOf(store, 'wheat') >= 20 ? BUILD.MILL
     : !has(w, village.smithy) && !pending(BUILD.SMITHY) && adults >= 8 && countOf(store, 'stone') >= 15 ? BUILD.SMITHY
     : !has(w, village.healer) && !pending(BUILD.HEALER) && (village.huts.length >= 4 || (village.huts.length >= 2 && [...w.query('Sick')].length > 0)) ? BUILD.HEALER
     : !has(w, village.granary) && !pending(BUILD.GRANARY) && village.huts.length >= 5 && (village.spoiled ?? 0) >= 10 ? BUILD.GRANARY
-    : !has(w, village.press) && !pending(BUILD.PRESS) && village.huts.length >= 3 && countOf(store, 'olive') + countOf(store, 'sunseed') >= 6 && countOf(store, 'stone') >= 6 ? BUILD.PRESS : 0;   // granero cuando ya se perdió comida
+    : !has(w, village.press) && !pending(BUILD.PRESS) && village.huts.length >= 3 && countOf(store, 'olive') + countOf(store, 'sunseed') >= 6 && countOf(store, 'stone') >= 6 ? BUILD.PRESS : tower ? BUILD.LOOKOUT : 0;   // granero cuando ya se perdió comida
   if (grid.planList.some(i => WORKSHOPS[grid.plan[i]] && grid.planOwner[i] === (village.id ?? 0))) return;   // un taller a la vez (las chozas pendientes no lo frenan)
   const common = want ? null : commonsWant(w, grid, village, store, adults, pending);   // plaza con fogón, colmenar y taberna
   const site = common ? common[1] : want ? hutSite(grid, village, WORKSHOPS[want].kind) : null, kind = common ? common[0] : want;

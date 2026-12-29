@@ -62,7 +62,7 @@ export function fightAct(sp, j, moving, brain, sex) {
     case 'Contest': return moving ? null : j.stage === 'fight' ? blow() : sp === 'bear' && j.up ? 'rear' : menaceOf(sp);
     case 'Threaten': return moving ? null : sp === 'bear' && (j.t ?? 0) % 110 > 70 ? 'rear' : menaceOf(sp);
     case 'Arena': return moving ? null : blowAt(sp, j, T, sex)?.[0] ?? (T - (j.hitAt ?? -99) < 50 ? menaceOf(sp) : null);
-    case 'Charge': case 'Frenzy': if (!moving && T - (j.grip ?? -99) < 4) return blowAt(sp, j, T, sex)?.[0] ?? 'lock'; return blow();   // los jabalíes, trabados paleta con paleta entre tajo y tajo
+    case 'Charge': case 'Frenzy': case 'Zombie': if (!moving && T - (j.grip ?? -99) < 4) return blowAt(sp, j, T, sex)?.[0] ?? 'lock'; return blow();   // los jabalíes, trabados paleta con paleta entre tajo y tajo
     case 'Protect': return blow();
     case 'StandGround': return j.kick > 26 || (j.close && j.kick < 7) ? 'stomp' : 'square';
   }

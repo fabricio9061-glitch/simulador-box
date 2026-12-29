@@ -82,7 +82,7 @@ export const ILLS = {
 // El jaguar también se agarra la sarna (como los felinos de verdad, aunque menos que el zorro).
 ILLS.sarna.sp.push('jaguar', 'seal'); ILLS.sarna.sev.jaguar = 0.8; ILLS.sarna.sev.seal = 0.7;
 // Lo que no deja una pata lastimada (lo demás —mordidas, cornadas, garras, lanzas— sí).
-const NO_WOUND = new Set(['hambre', 'sed', 'serpiente', 'culebra', 'víbora cornuda', 'cobra', 'boa', 'escorpión', 'fuego', 'vejez', 'picaduras', 'frío', 'agotamiento', 'tos y fiebre', 'sarna', 'mixomatosis', 'infección', 'peste', 'radiación', 'explosión']);
+const NO_WOUND = new Set(['hambre', 'sed', 'serpiente', 'culebra', 'víbora cornuda', 'cobra', 'boa', 'escorpión', 'fuego', 'vejez', 'picaduras', 'frío', 'agotamiento', 'tos y fiebre', 'sarna', 'mixomatosis', 'infección', 'peste', 'zombie', 'radiación', 'explosión']);
 const LEGS = ['trasera lejana', 'trasera', 'delantera lejana', 'delantera'];
 // La parte lastimada, en palabras: la pata (los de cuatro patas), el ala (las aves y los murciélagos) o una aleta.
 const limbOf = j => j.limb === 'ala' ? `el ala ${j.leg % 2 ? 'derecha' : 'izquierda'}` : j.limb === 'aleta' ? 'una aleta' : `la pata ${LEGS[j.leg]}`;
@@ -90,7 +90,7 @@ const limbOf = j => j.limb === 'ala' ? `el ala ${j.leg % 2 ? 'derecha' : 'izquie
 const byWho = c => !c ? '' : /^(un|una|el|la|los|las) /.test(c) ? c : c === 'cazado' ? 'un cazador' : c === 'soldados' ? 'los soldados' : `${/a$/.test(c) && c !== 'puma' ? 'una' : 'un'} ${c}`;
 
 export const vitalOf = (w, e) => w.get(e, 'Vital');
-const wild = (w, e) => w.has(e, 'Brain') && !w.has(e, 'Person') && !w.has(e, 'Critter');
+const wild = (w, e) => w.has(e, 'Brain') && !w.has(e, 'Person') && !w.has(e, 'Critter') && !w.get(e, 'Brain').mad?.z;
 // Macho o hembra (los animales con Sex; las demás criaturas lo llevan en su ficha).
 const femE = (w, e) => (w.get(e, 'Sex')?.sex ?? w.get(e, 'Critter')?.sex) === 'F';
 

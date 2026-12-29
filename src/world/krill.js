@@ -17,9 +17,10 @@
 //   bocanada), la sardina y la caballa los gramos de un bocado (pocos krill grandes o cientos de larvas). Cuando a un
 //   individuo no le queda ninguno de sus n, se murió. También se mueren de a poco por otros bichos del mar, de hambre
 //   y de viejos.
+import { frenzyStep } from './frenzy.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=592';
+import { PD, YEAR } from '../core/calendar.js?v=593';
 import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
 import { ate } from '../ai/diet.js';
@@ -213,7 +214,7 @@ function swarmTick(grid, rng, list, tick, env) {                        // (list
 }
 export function krillTick(grid, rng, list, tick, env) {
   const by = swarmTick(grid, rng, list, tick, env);
-  for (const c of list) if (!c.gone) krillStep(grid, rng, c, tick, env, by);
+  for (const c of list) if (!c.gone && !(c.mad?.z && grid._w && frenzyStep(grid._w, grid, rng, c, tick))) krillStep(grid, rng, c, tick, env, by);
 }
 
 // ---------------------------------------------------------------- los que se los comen
