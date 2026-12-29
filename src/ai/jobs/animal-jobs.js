@@ -2,11 +2,11 @@
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
 import { good, luckOf } from '../../world/luck.js';
 import { GOOD_NAMES } from '../../data/harvest.js';
-import { isSnake } from '../../data/snake-kinds.js?v=614';
+import { isSnake } from '../../data/snake-kinds.js?v=615';
 import { fruitFor, pickings, biteFruit, fruitName, juicy } from '../forage.js';
 import { openWay } from '../../world/height.js';
 import { nearestBurrow } from '../../world/burrows.js';
-import { unwelcome, notToSleep } from '../lodgers.js?v=614';
+import { unwelcome, notToSleep } from '../lodgers.js?v=615';
 import { WARREN_JOBS, burrowById, hideable, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
 // Las tareas de la madriguera viven en world/warren.js; acá se enganchan (se buscan al usarlas, no al cargar).
 const WJ = (k, label) => ({ label, start: (...a) => WARREN_JOBS[k].start?.(...a), step: (...a) => WARREN_JOBS[k].step(...a), end: (...a) => WARREN_JOBS[k].end?.(...a) });
@@ -18,16 +18,16 @@ import { ateCrop, attacked } from '../../world/den-trouble.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
-import { squeeze } from '../snakes.js?v=614';
-import { apeBed } from '../gorillas.js?v=614';
-import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=614';
-import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=614';
+import { squeeze } from '../snakes.js?v=615';
+import { apeBed } from '../gorillas.js?v=615';
+import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=615';
+import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=615';
 import { canBreed, conceive, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
 import { waveFlee, waveWay } from '../../world/wave-mind.js';
-import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=614';
+import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=615';
 import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lava o erupción
 import { gale } from '../../world/tornado.js';
 import { noteDanger } from '../../world/danger.js';
@@ -64,7 +64,7 @@ import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, b
 import { HASTY, thirstDare } from '../dare.js';
 import { crossable, kindred } from '../../data/cerdoli.js';
 import { alonePlace, soloWish, LONER } from '../temper.js';
-import { engage, jolt } from '../../world/melee.js?v=614';
+import { engage, jolt } from '../../world/melee.js?v=615';
 // Lo que comen los del norte donde casi no hay pasto: el reno escarba con la mano para llegar al liquen, la liebre roe ramitas.
 const SNOW_FARE = { moose: 'Escarba la nieve y come ramitas tapadas', rabbit: 'Roe ramitas y brotes entre la nieve' };
 
@@ -442,6 +442,10 @@ export const JOBS = {
         if (ok(bw) && (air || Math.hypot(bw.x - q.x, bw.y - q.y) > Math.hypot(bw.x - p.x, bw.y - p.y) * 0.8) && goTo(ctx, e, bw.x, bw.y, { maxNodes: 400 })) {
           job.ok = true; job.burrow = bw.id; job.label = (bw === mine ? 'Corriendo a su madriguera' : 'Corriendo a una madriguera') + (al?.saw ? `: ${sawText(al)}` : ''); return;
         }
+      }
+      if (t && w.get(e, 'Species').id === 'fox') {                      // el zorro que tiene cueva se mete ahí: por la boca no entra un lobo ni un oso
+        const own = burrowById(ctx.grid, b.warren);
+        if (own && hideable(own) && Math.hypot(own.x - p.x, own.y - p.y) < 14 && Math.hypot(own.x - q.x, own.y - q.y) > Math.hypot(own.x - p.x, own.y - p.y) && goTo(ctx, e, own.x, own.y, { maxNodes: 500 })) { job.ok = true; job.burrow = own.id; job.label = 'Corriendo a su madriguera'; return; }
       }
       // Los que viven en grupo corren hacia el medio de los suyos (como las ovejas de verdad: con el perro o el lobo cerca,
       // cada una se mete entre las otras). Lejos del cazador, pero hacia donde están los demás.
