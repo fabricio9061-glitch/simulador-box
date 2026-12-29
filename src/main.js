@@ -363,8 +363,11 @@ function regenerate() {
   if (params.arena) { clearField(grid, params.arena.place); startArena(world, grid, rng, params.arena, clock.tick); }
   if (grid.lifeless) params.moose = params.lion = params.gorilla = 1; else populate();
   offWalls(grid, world, (grid.critters ?? []).filter(onFoot));
-  showStats(); fitView();
+  firstStep(); showStats(); fitView();
 }
+// Los animales chicos, los peces, los corales y los témpanos nacen en el primer paso del mundo. Se da acá, detrás de «Preparando el mundo»: si no, el
+// primer cuadro sale sin ellos ni la isla de hielo, y aparecen de golpe después.
+function firstStep() { if (grid.critterState || grid.arena) return; clock.step(); simming = true; simulate(); simming = false; }
 function welcome() {
   if (params.lifeless) setTimeout(() => toast('Un mundo sin vida: solo terreno, agua y plantas. En Vida elegís a quién soltar, y nadie más llega por su cuenta', 7000), 600);
   else if (params.start === 'god') setTimeout(() => toast(`Un mundo salvaje, sin humanos. En Vida → Aldeano, ${matchMedia('(pointer:coarse)').matches ? 'tocá' : 'hacé clic en'} el mapa para crear al primero`, 7000), 600);
@@ -3663,6 +3666,7 @@ function loadGame(data, quiet = false) {
     noOverlap(grid, world, clock.tick);                                       // lo que había quedado encimado, de antes de la v324
     clearHoles(grid, rng);                                                    // y los huecos de loros y tucanes con otra copa encima, de antes de la v638
     if (village) territorySystem(grid, village, clock.tick, true);            // si algo se corrió de lugar, la frontera va con él
+    firstStep();                                                              // una guardada apenas creada, de antes de la v647, todavía no lo dio
     if (!quiet) toast(`Partida cargada · ${dateText(clock.tick)}${moved ? '. Lo que estaba sobre cuevas, montaña o agua se movió a otro lugar' : ''}`);
     return true;
   } catch (err) { toast('No se pudo cargar: ' + err.message, 4000); return false; }
