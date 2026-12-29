@@ -1,6 +1,7 @@
 // La costa fría: la orilla del mar pegada a la tierra nevada. Ahí viven las focas (seals.js), los pingüinos (penguins.js) y los osos
 // polares (polar-bears.js), que van y vienen del agua a la tierra. Acá está lo que comparten: dónde queda esa costa, cómo vuelven a ella por
 // el mar sin cruzar por arriba de la tierra, cómo se mueven en los dos lados y cómo encuentran un pez o el krill.
+import { swimBlow, swimAim } from './swim-blows.js';
 import { onesOf } from './kinds.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
@@ -11,7 +12,7 @@ import { ate, mealFrac, taste } from '../ai/diet.js';
 import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
 import { burst } from '../core/fx.js';
-import { bergAt, bergsOf, bergById, firm, spotOn, radius } from './icebergs.js?v=639';
+import { bergAt, bergsOf, bergById, firm, spotOn, radius } from './icebergs.js?v=640';
 import { findPath } from '../ai/pathfinding.js';
 import { icyTile } from './ice-sea.js';
 import { isleTile } from './ice-isle.js';
@@ -243,8 +244,8 @@ export function chaseFish(grid, rng, o, { v, reach, odds, cause, kg }, tick) {
   const f = o.fish;
   if (!f || f.gone || --o.t <= 0 || !seaUnder(grid, o.x, o.y)) { o.fish = null; return 'lost'; }
   glideTo(o, f.x, f.y, v, 0.14, (x, y) => seaUnder(grid, x, y)); if (bergAt(grid, o.x, o.y)) o.under = 1;
-  if (Math.hypot(f.x - o.x, f.y - o.y) > reach) return null;
-  o.fish = null;
+  if (Math.hypot(f.x - o.x, f.y - o.y) > reach) { if (Math.hypot(f.x - o.x, f.y - o.y) < reach + 0.5) swimAim(o, f, f, tick, 'bite'); return null; }
+  o.fish = null; swimBlow(o, f, f, tick, 'bite');
   if (f.k === 'krill') {                                                 // bocados de un enjambre
     if (rng() < 0.2) { scatter(f, o, rng); return 'lost'; }
     const got = biteOf(f, kg * 0.45, cause); if (!(got > 0)) return 'lost';

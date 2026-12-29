@@ -9,6 +9,7 @@
 // Fuera de su lugar cada uno la pasa mal: el tiburón, la orca y la ballena en tierra quedan varados; al de tierra en el agua le cuesta moverse y pegar.
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
+import { swimBlow, swimAim } from './swim-blows.js';
 
 // a: medio largo · run: casillas por paso a toda velocidad · turn: cuánto dobla por paso (radianes) · every: cada cuánto ataca
 const SWIM = {
@@ -79,26 +80,27 @@ function swimStep(ctx, f, t, p, q, foes, T) {
     if (tick >= f.next && (d > R + 0.7 || tick > f.next + 30)) f.mode = 'in';
     else { circle(f, p, q, R + 1.1 + f.a, tick < f.next - f.pace * 0.6); return; }
   }
-  const [x, y] = lead(f, p, q, t); go(f, x, y, d < 7);
+  const [x, y] = lead(f, p, q, t); go(f, x, y, d < 7); if (d < R + 0.9 && facing(f, p, q) > 0.2) swimAim(f.c, t.c ?? t.e, q, tick);
   if (d > R) return;
   if (facing(f, p, q) < 0.35) { f.mode = 'off'; f.next = Math.max(f.next, tick + 14); return; }   // le quedó atrás: toma distancia y vuelve
   if (tick < f.next) return;
   const nimble = t.a < f.a * 0.5 ? 0.12 : 0; f.next = rest(ctx, f); f.tired = Math.min(1, f.tired + 0.02); f.mode = 'off'; f.bit = tick;
   if (f.kind === 'orca' && t.a < 0.45 && rng() < 0.4) { tail(ctx, f, p, foes, T, f.a + 0.5, 3); return; }   // a los chicos, de a varios, con la cola
+  swimBlow(f.c, t.c ?? t.e, q, tick);                                      // se lo ve tirarse aunque no llegue a pegarle
   if (rng() > 0.9 - nimble - f.tired * 0.15) return;
   const dmg = force(ctx, f, t, T) * (tick < t.stun ? 1.8 : f.kind === 'shark' && f.sp > f.run * 0.75 ? 1.6 : 1);   // panza arriba no se puede cubrir; el tiburón que llega a toda velocidad muerde más hondo
-  if (CLINGS.has(f.kind) && t.a < f.a * 2.6 && rng() < 0.65) f.grip = { until: tick + 22 + Math.floor(rng() * 20) };
+  if (CLINGS.has(f.kind) && t.a < f.a * 2.6 && rng() < 0.65) { f.grip = { until: tick + 22 + Math.floor(rng() * 20) }; if (f.kind === 'caiman') swimBlow(f.c, t.c ?? t.e, q, tick, 'grab'); }
   T.strike(ctx, f, t, dmg, f.kind === 'orca' ? 0.45 : t.a < f.a ? 0.2 : 0.05); burst(q.x, q.y + FEET, 'splash', rng);
   if (t.dead) return;
   if (f.kind === 'shark') { t.dose = Math.min(60, t.dose + dmg * 0.3); t.poisoner = f; }   // la herida sigue sangrando
   if (f.kind === 'orca' && t.kind === 'shark' && t.how === 'swim' && rng() < 0.4) t.stun = tick + 45 + Math.floor(rng() * 40);
 }
-// El coletazo: les da a varios de los que tiene cerca y los deja mareados.
+// El coletazo: les da a varios de los que tiene cerca y los deja mareados. La ballena, al que tiene justo adelante, lo aparta con la cabeza (render/swim-gestures.js).
 function tail(ctx, f, p, foes, T, reach, most) {
-  const { w, tick, rng } = ctx; let n = 0; f.slap = tick + 14; f.next = rest(ctx, f); f.mode = 'off'; f.tired = Math.min(1, f.tired + 0.02);
+  const { w, tick, rng } = ctx; let n = 0, hot = null; if (f.kind !== 'whale' || !f.foe || facing(f, p, T.at(w, f.foe)) < 0.32) f.slap = tick + 14; f.next = rest(ctx, f); f.mode = 'off'; f.tired = Math.min(1, f.tired + 0.02);
   for (const o of foes) {
     if (n >= most) break; if (o.dead || highUp(o)) continue;
-    const q = T.at(w, o); if (flat(p, q) > reach + o.a * 0.6) continue; n++;
+    const q = T.at(w, o); if (flat(p, q) > reach + o.a * 0.6) continue; n++; if (!hot || o === f.foe) swimBlow(f.c, (hot = o).c ?? o.e, q, tick, f.kind === 'whale' ? null : 'tail');
     burst(q.x, q.y + FEET, 'splash', rng); if (rng() > 0.78) continue;
     T.strike(ctx, f, o, force(ctx, f, o, T) * 0.7, 0.4); if (!o.dead) { o.next = Math.max(o.next, tick + 18); if (o.how === 'swim' && o.a < f.a * 0.8) o.stun = Math.max(o.stun, tick + 12); }
   }
@@ -107,7 +109,11 @@ function tail(ctx, f, p, foes, T, reach, most) {
 function clinging(ctx, f, t, p, q, R, T) {
   const { tick, rng } = ctx, G = f.grip; G.hp ??= f.hp;
   if (tick >= G.until || G.hp - f.hp > f.max * 0.25 || flat(p, q) > R + 0.5) { f.grip = null; f.mode = 'off'; f.next = rest(ctx, f); return; }
-  go(f, q.x - p.x, q.y - p.y, true); f.held = true;
+  if (f.kind === 'caiman') {                                                // lo tiene en la punta de las fauces, no debajo de la panza
+    const d = flat(p, q) || 1, dx = (q.x - p.x) / d, dy = (q.y - p.y) / d, off = d - f.a * 0.95 - t.a * 0.35; f.hold = Math.max(0, off); go(f, dx, dy, true);
+    if (off < 0) { f.kx += dx * Math.max(-0.05, off * 0.25); f.ky += dy * Math.max(-0.05, off * 0.25); }
+  } else go(f, q.x - p.x, q.y - p.y, true);
+  f.held = true; if (f.kind === 'caiman' && (G.until - tick) % 13 === 0) swimBlow(f.c, t.c ?? t.e, q, tick, 'grab');   // prendido, vuelve a girar
   if ((tick - G.until) % 6 === 0) { T.strike(ctx, f, t, force(ctx, f, t, T) * 0.4, 0.02); if (!t.dead && t.max < f.max * 1.3) t.next = Math.max(t.next, tick + 5); }   // al chico, apretado, casi no lo deja pegar
 }
 
@@ -152,7 +158,7 @@ export function freeMove(ctx, f, p, sx, sy) {
   const hard = Math.abs(da) > 1.2 ? 0.55 : 1, slow = (1 - f.tired * 0.3) * (tick < f.limp ? 0.7 : 1);
   let v = out || (sat && !want) ? 0 : f.run * slow * hard * (dash ? 1 : want ? 0.6 : f.how === 'fly' ? 0.5 : 0.22);
   if (f.how === 'fly' && c.z < 0.1 && (f.up ?? 0) < 0.1) v = 0;             // posado
-  if (f.held) v = Math.min(v, wl * 0.5); f.held = false;
+  if (f.held) v = Math.min(v, (f.hold ?? wl) * 0.5); f.held = false; f.hold = null;
   f.sp = (f.sp ?? 0) + (v - (f.sp ?? 0)) * 0.25; f.vx = c.hx * f.sp; f.vy = c.hy * f.sp;
   const k = f.how === 'swim' ? 0.22 : 0.1;
   p.x = Math.max(EDGE, Math.min(grid.w - EDGE, p.x + f.vx + f.kx + sx * k)); p.y = Math.max(EDGE, Math.min(grid.h - EDGE, p.y + f.vy + f.ky + sy * k)); f.kx *= 0.7; f.ky *= 0.7;

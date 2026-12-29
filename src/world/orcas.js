@@ -7,10 +7,11 @@
 //   nadan juntas y rápido hacia el hielo. La ola que levantan lo sacude y lo barre. Hacen falta unas cuatro olas para que salga bien, y muchas
 //   veces la foca se vuelve a trepar y la dejan.
 // La ola: cs.wash = { bg (iceberg), c (la foca), who (las que están), st, at, n (olas), dx, dy, wave }. No se guarda: al cargar, la piensan de nuevo.
+import { swimBlow, swimAim } from './swim-blows.js';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=639';
+import { YEAR } from '../core/calendar.js?v=640';
 import { burst } from '../core/fx.js';
 import { FISH_ID } from '../data/foodweb.js';
 import { fed } from './vitals.js';
@@ -25,13 +26,13 @@ import { seaOf, farAt } from './plankton.js';
 import { seaWetAt, openSpot, edgeOf, tileI } from './sea.js';
 import { seaWay } from './whales.js';
 import { coldShore, seaAt } from './cold-shore.js';
-import { bergAt, bergById, radius, rim, hitBerg, depthIn, ICE_KINDS } from './icebergs.js?v=639';
+import { bergAt, bergById, radius, rim, hitBerg, depthIn, ICE_KINDS } from './icebergs.js?v=640';
 import { sealScare, isPup } from './seals.js';
 import { seaOtterScare } from './sea-otters.js';
 import { penguinScare } from './penguins.js';
 import { frenzyStep } from './frenzy.js';
-import { heedStep } from './heed-small.js?v=639';
-import { arrivedAt } from './whisper.js?v=639';
+import { heedStep } from './heed-small.js?v=640';
+import { arrivedAt } from './whisper.js?v=640';
 import { calmOf, FED } from './mad.js';
 
 const DAY = TICKS_PER_DAY, CARRY = 1.4 * YEAR, GROWN = 5 * YEAR;
@@ -187,9 +188,10 @@ function hunt(w, grid, rng, o, lead, pod, tick, env) {
   const d = gap(c, o);
   if (!fish && tick % 40 === 0) for (const m of pod) if (m !== o && !m.young && m.s === 'swim' && (m.vf ?? 1) < 0.92 && gap(m, o) < 12 && rng() < 0.6) chase(m, { c, id }, o.t);   // la ayudan
   go(grid, o, c.x + (c.hx ?? 0) * Math.min(1.5, d * 0.3), c.y + (c.hy ?? 0) * Math.min(1.5, d * 0.3), (d < 9 ? CHASE : 0.05) * (fish ? 0.85 : 1), tick);
+  if (d < 2 * Math.max(0.6, o.sz) && !fish && tick >= (o.cool ?? 0) - 6) swimAim(o, c, c, tick);
   if (d > 1.05 * Math.max(0.6, o.sz) || tick < (o.cool ?? 0)) return;
-  if (fish) { shoal(grid, rng, o, c, tick); quit(o); return; }
-  const help = pod.filter(m => m !== o && m.prey?.c === c && gap(m, c) < 3).length, odds = ODDS[id] * (0.65 + huntSkill(o, id, 0.4) * 0.8) + help * 0.07;
+  if (fish) { swimBlow(o, c, c, tick, 'tail'); shoal(grid, rng, o, c, tick); quit(o); return; }
+  swimBlow(o, c, c, tick, null); const help = pod.filter(m => m !== o && m.prey?.c === c && gap(m, c) < 3).length, odds = ODDS[id] * (0.65 + huntSkill(o, id, 0.4) * 0.8) + help * 0.07;
   o.cool = tick + 32; env.splash?.(c.x, c.y, true); burst(c.x, c.y, 'splash');
   if (rng() < odds) { feast(grid, o, c, id, pod, tick); return; }
   attacked(c, o.x, o.y, tick, 'orca');

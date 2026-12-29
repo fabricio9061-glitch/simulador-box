@@ -10,12 +10,12 @@
 // · la cola es una cadena con física de resorte: se queda atrás al arrancar, se balancea con el paso y espanta las moscas.
 // Cada animal tiene sus propios tiempos al azar, así que nunca hay dos que se muevan igual ni uno que repita lo mismo.
 import { paintRig, restPose, HEAD_DOWN, RIG_W, RIG_H, RIG_OX, RIG_OY, SHUT, GLINT } from './hd-animals.js';
-import { isSnake } from '../data/snake-kinds.js?v=639';
+import { isSnake } from '../data/snake-kinds.js?v=640';
 import { paintSmall, hasSmall } from './small-animals.js';
 import { tickNow } from '../ai/mind.js';
-import { lionAct } from './lion-acts.js?v=639';
-import { gorillaAct } from './gorilla-acts.js?v=639';
-import { FIGHTS, fightAct } from './fight-acts.js?v=639';
+import { lionAct } from './lion-acts.js?v=640';
+import { gorillaAct } from './gorilla-acts.js?v=640';
+import { FIGHTS, fightAct } from './fight-acts.js?v=640';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

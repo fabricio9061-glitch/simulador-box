@@ -6,6 +6,7 @@
 // queda echado en la orilla con la boca abierta (así se refresca) y al menor peligro se tira al agua. Una vez por año la hembra hace un nido de pasto en la
 // orilla, lo cuida y a los días nacen los cocodrilitos, que se quedan cerca de ella. Cada uno decide con su propia cabeza
 // (el mismo cerebro de utilidad que el resto): con hambre caza, lleno toma sol o flota tranquilo.
+import { swimBlow, swimAim } from './swim-blows.js';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatch, lastDry } from './hatching.js';
@@ -25,10 +26,10 @@ import { taste, ate, mealFrac } from '../ai/diet.js';
 import { armedOf, strikeBack } from './armed.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=639';
+import { PD, YEAR } from '../core/calendar.js?v=640';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
-import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=639';
+import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=640';
 import { FIRST_LAND } from './biomes.js';
 import { die, mindOfC } from './critter-mind.js';
 import { hidden, guarded } from '../ai/senses.js';
@@ -254,12 +255,14 @@ export function caimanStep(w, grid, rng, o, tick, env) {
       }
       // el ataque: sale de golpe del agua
       if (d > 0.62) {                                                    // hasta que las fauces llegan
+        swimAim(o, p.c ?? p.e, { x: pos[0], y: pos[1] }, tick, 'bite');
         move(o, pos[0], pos[1], Math.min(0.11, d - 0.55));
         if (--o.t > 0) return;
         warnVictim(w, p, o.x, o.y, tick, env.scare); learnHunt(o, p.id, false); o.prey = null; o.s = 'float'; o.t = 120;   // se le escapó: mordió el aire
         burst(o.x, o.y, 'splash'); return;
       }
       burst(o.x, o.y, 'splash'); env.splash?.(o.x, o.y, true);
+      swimBlow(o, p.c ?? p.e, { x: pos[0], y: pos[1] }, tick, p.id === 'frog' || p.id === 'pfish' || p.id === 'duck' ? 'bite' : 'grab');   // lo chico se lo traga; a lo grande lo prende y gira
       o.prey = null;
       if (p.c && defend(p.c, o, tick, rng)) {                          // la madre sale a defenderla: se le tira encima
         const m = p.c.mom; burst(m.x, m.y, 'splash'); learnHunt(o, p.id, false);
