@@ -34,9 +34,26 @@
 - **Para medir:** `node herramientas/encimado/servidor.cjs . 2026 9001`, y en otra consola `python3 herramientas/encimado/pedir.py 9001 "$PWD/herramientas/encimado/contar.js"`. También acepta código suelto (`__sb.simulate(300)`) o `shot archivo.png x y zoom`.
 - **Casas cavadas (v568), lo que no se probó:** un celular de verdad, una partida larga con un pueblo grande, y los hormigueros con un árbol justo al costado. Medido dos días sin aldeanos en 2026, 11 y 777: nada encimado (en la 11 con la v566, 21 cosas) y la misma cantidad de madrigueras.
 
-**Lo que harían los pueblos solos** (28 dic: "Me gusta"). Faltan el puente (`BUILD` 18) y el puesto de mercado (19), en ese orden.
+**Lo que harían los pueblos solos** (28 dic: "Me gusta"). La torre ya está (v591). Faltan, en este orden:
+
+- **Puente para cruzar agua angosta: a medias en la rama `claude/project-thread-qwqx8p`** (hecha sobre la v591, sin número de versión nuevo; no está unida a `main`).
+  - *Hecho:* `src/world/bridge.js` (dónde conviene, se construye de a un tramo, se repara solo si se rompe, cuenta quién cruza), `src/render/bridge.js` (el dibujo), `BUILD.BRIDGE` = 18, el paso por `Grid.cost`, los barcos no pasan por abajo (`waterNav`), herramienta en Construir, ícono, ficha y guardado (`grid.bridges`). El pueblo lo pide desde `workshopSystem` (`bridgePlan`).
+  - *Probado una sola vez, en la isla 11:* carga sin errores y dos personas cruzan caminando un puente de 5 casillas y uno de 3, sin nadar; el camino baja de 9 a 6 pasos y de 6 a 4.
+  - *Falta:* mirar las capturas de cerca (el dibujo todavía no lo miró nadie: que los pies caigan sobre las tablas, a lo ancho y de norte a sur, y a medio hacer); probar la herramienta en Modo Dios y en los otros modos, borrar, guardar y abrir, una bomba con gente encima; ver que un pueblo lo haga solo; traducciones en, pt y zh; `revisar.mjs`; medir 6 días en una isla; README, ARTE y ARQUITECTURA.
+  - *Para seguir:* `node herramientas/puente/puente.mjs 11` (arma dos puentes, hace cruzar gente y saca capturas en la carpeta actual) y `node herramientas/puente/lugares.mjs 11` (dónde hay agua angosta que obliga a dar una vuelta larga: una o dos por isla en la 11, la 2026 y la 777).
+- **Puesto de mercado para los comerciantes (`BUILD` 19): sin empezar.** La idea: un puesto al que va el que viene a comerciar (hoy va al almacén, `go()` en `src/ai/jobs/trade-jobs.js`), donde apoya lo que trae (`job.spread`) y lo atiende alguien del pueblo. Los lugares que toca un edificio nuevo se ven en los cambios de la v591 (la torre). **Antes de medirlo:** en la v591 nadie atiende a los comerciantes, porque hay dos tareas con el mismo nombre, `Attend` (la del parto, en `birth-jobs.js`, tapa a la de comercio, en `trade-jobs.js`). El hilo de las rutas de comercio avisó que la va a renombrar `Haggle`: mirá primero si ya está en `main`.
 
 - **Torre de vigía (v591), lo que no se probó:** un celular de verdad y una guerra entre dos pueblos con torre. En 6 días en la isla 11, un pueblo de 10 la planea solo al quinto día, pero con hambre tarda en juntar los 10 de madera. Con la torre puesta suben de día y de noche; un león puesto a 19 pasos fue visto y avisado, el guardia salió a pelear y los demás quedaron alertas.
+
+**Para seguir desde otra cuenta (29 dic).** Lo que se habló con el dueño y no estaba escrito:
+
+- **Cómo quiere que se trabaje:** medir 6 días en una sola isla (reemplaza los 16 días y las tres islas que se nombran más abajo), publicar cada versión probada sin preguntarle, buscar cómo se comporta de verdad cada animal antes de tocarlo, y que nada sea solo un adorno: todo ser tiene vida y mente propias.
+- **Susurros:** el dueño quiere que siempre le obedezcan. Con la v592 cada uno todavía puede decir que no (`src/world/whisper.js`), y `docs/REGLAS.md` dice eso mismo: al hacerlo, cambiá también esa regla. Los pedidos a los pueblos, en cambio, los deciden ellos.
+- **Pueblos, ideas ya aprobadas:** arranque y torre de vigía (hechos), secadero, puente, mercado, rutas de comercio y pedidos. Fijate en el README cuáles ya salieron.
+- **Velocidad:** falta que el dueño mida su PC y su iPhone, y seguir hasta 60 FPS y un x10 real (ver «x10 de verdad», abajo).
+- **Razas nuevas** (orcos, elfos, aliens y enanos, cada una con su cultura): idea del dueño, **sin decidir, no la empieces**. Se le propuso ir de a una, enanos primero, cuando los pueblos anden bien.
+- **Sin confirmar:** el hambre de los aldeanos entre los días 8 y 15.
+- **Después de lo de arriba, en este orden:** partidas largas con pueblos grandes, Steam, mediciones viejas de especies («Para revisar») y la revisión de los idiomas.
 
 **Falta que el dueño conteste o mida:**
 
