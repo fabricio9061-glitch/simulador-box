@@ -10,6 +10,7 @@ import { wantedHoe } from './hoe.js';
 import { wantsBasket } from './basket.js?v=601';
 import { wantedGear, wantedRod } from './bow.js?v=601';
 import { wantedPottery, potsKeep, breakPots } from './pottery.js';
+import { bridgePlan } from './bridge.js?v=601';
 import { wantsTower } from './lookout.js?v=601';
 import { commonsWant, tavernOf, drinksIn } from './commons.js';
 
@@ -228,6 +229,7 @@ export function workshopSystem(w, grid, village, tick) {
     if (!s) village.noPort = true;                                    // tierra adentro: no hay costa cerca
     else if (placePlan(grid, s[0], s[1], BUILD.DOCK, village.id ?? 0)) { (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: 'El líder ordenó construir un puerto en la costa' }); return; }
   }
+  if (bridgePlan(w, grid, village, tick, store)) return;
   const tower = !has(w, village.lookout) && !pending(BUILD.LOOKOUT) && wantsTower(village, tick) && countOf(store, 'wood') >= 10;   // con el susto fresco va antes que nada; si no, cuando no hay otra cosa que hacer
   const want = tower && village.threatUntil > tick ? BUILD.LOOKOUT : !has(w, village.mill) && !pending(BUILD.MILL) && village.huts.length >= 3 && countOf(store, 'wheat') >= 20 ? BUILD.MILL
     : !has(w, village.smithy) && !pending(BUILD.SMITHY) && adults >= 8 && countOf(store, 'stone') >= 15 ? BUILD.SMITHY

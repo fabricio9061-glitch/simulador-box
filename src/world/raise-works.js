@@ -75,7 +75,7 @@ export function buildNow(w, grid, village, i, tick) {
   finishPlan(grid, i);
   if (!village && grid.maker) grid.maker[i] = 0;
   if (big) raiseWorks(w, grid, village);
-  if (kind !== BUILD.ROAD && kind !== BUILD.GATE) stepAside(w.real ?? w, grid, i);
+  if (kind !== BUILD.ROAD && kind !== BUILD.GATE && kind !== BUILD.BRIDGE) stepAside(w.real ?? w, grid, i);
   if (big) { noOverlap(grid, w.real ?? w, tick); burst(x + 0.5, y + 0.6, 'dust'); burst(x + 0.5, y + 0.2, 'dust'); }
   else burst(x + 0.5, y + 0.8, 'dust');
   return true;

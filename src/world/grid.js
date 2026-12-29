@@ -1,7 +1,7 @@
 import { B } from './biomes.js';
 import { hash } from '../core/rng.js';
 import { initFarms } from './farm.js';
-import { initBuild, blocks } from './build.js';
+import { initBuild, blocks, BUILD } from './build.js';
 import { plantTrees } from './trees.js';
 import { initRoads, ROAD_MUL } from './roads.js';
 import { who } from './height.js';
@@ -45,7 +45,7 @@ export class Grid {
   craters; cropHurt; cropLost; deserted; dried; falling; fauna; fieldsLost; filled; fireKills; fireMax; fireSince; fireTaken; fireTop; floodedAt;
   ghosts; jagKills; landLost; lastTown; lavaCrops; lavaRock; lavaSunk; lavaWas; midStep; moult; nave; naveLog; nextUpgradeAt; noWay; nuts; oreVersion; plague;
   polarKills; pours; quakes; quarry; raised; seaMask; snag; sowNests; spears; speed; storm; stubs; sun; surge; swarmId; swarmNews; termiteNews;
-  tickAlpha; torn; tornados; volcVersion; wave; webSeq;
+  tickAlpha; torn; tornados; bridges; volcVersion; wave; webSeq;
   constructor(map) {
     for (const k of HIDDEN) Object.defineProperty(this, k, { value: undefined, writable: true, configurable: true, enumerable: false });
     this.map = map; this.w = map.W; this.h = map.H;
@@ -79,6 +79,7 @@ export class Grid {
     if (this.cone?.[i] === 1 || this.map.peak?.[i]) return Infinity;                        // el cono del volcán: se lo rodea
     if (this.height?.cliff[i] && !who.climb) return Infinity;          // paredón, o una repisa sin cuesta (height.js)
     const c = COST[this.map.bio[i]];
+    if (c === Infinity && this.built[i] === BUILD.BRIDGE) return who.heavy ? Infinity : 0.7;       // por el puente se camina (bridge.js); para lo demás sigue siendo agua
     if (c === Infinity && this.lakeWet && this.lakeId[i] >= 0 && !this.lakeWet[i]) return 2;   // lecho de lago seco: barro
     return c * (this.street?.[i] === 2 ? Math.min(0.6, ROAD_MUL[this.road[i]]) : ROAD_MUL[this.road[i]]);   // por un camino se va más rápido
   }
@@ -94,7 +95,7 @@ export class Grid {
   randomTile(rng, biomes = null, tries = 4000) {
     for (let k = 0; k < tries; k++) {
       const x = Math.floor(rng() * this.w), y = Math.floor(rng() * this.h);
-      if (!this.passable(x, y) || isleTile(this.map, y * this.w + x)) continue;   // en la isla de hielo no nace nadie de tierra: no hay qué comer
+      if (!this.passable(x, y) || this.built[y * this.w + x] === BUILD.BRIDGE || isleTile(this.map, y * this.w + x)) continue;   // en la isla de hielo no nace nadie de tierra: no hay qué comer
       if (biomes && !biomes.includes(this.map.bio[y * this.w + x])) continue;
       return [x, y];
     }

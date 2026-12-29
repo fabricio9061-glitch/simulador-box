@@ -22,6 +22,7 @@ import { drawBearDen } from './bear-den.js?v=601';
 import { fruitLevel } from '../world/harvest.js';
 import { settings } from '../core/settings.js?v=601';
 import { drawBorders } from './borders.js?v=601';
+import { drawBridges } from './bridge.js?v=601';
 import { drawWallPiece, GROUND } from './walls.js?v=601';
 import { drawFields, cropItems, drawCrop } from './farms.js?v=601';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -265,7 +266,9 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     const row = j.hv ? Math.floor(j.hv.y) : ((j.type === 'Forage' ? j.bush : j.tile) / grid.w) | 0; front.set(e, row + 0.87);
   }
   const yOf = e => (typeof e === 'object' ? e.y : born.has(e) ? yOf(born.get(e).mom) + (born.get(e).arms ? 0.001 : -0.001) : riding.has(e) ? riding.get(e).y : Math.max(front.get(e) ?? 0, posOf(e).y + (w.has(e, 'Species') ? w.get(e, 'Mover')?.aloft ? 3 : FOOT : 0)));   // en el aire: delante de todo lo que tiene al lado
-  const row = new Map(); for (const e of list) row.set(e, yOf(e));
+  let decks = !!grid?.bridges?.length;                                         // los puentes: después del que nada por abajo y antes que todo lo demás
+  const under = e => { if (typeof e === 'object' || !w.get(e, 'Mover')?.swim || w.get(e, 'Mover').aloft) return false; const q = w.get(e, 'Position'); return grid.built[Math.floor(q.y) * grid.w + Math.floor(q.x)] === 18; };
+  const row = new Map(); for (const e of list) row.set(e, decks && under(e) ? -1 : yOf(e));
   list.sort((a, b) => row.get(a) - row.get(b));                               // los de abajo tapan a los de arriba
   // Quién está detrás de una copa, de una mata o de una piedra: se vuelve medio transparente para que se lo vea (no lo "pisa").
   // Solo por animales y aldeanos: una mata detrás de la copa no cuenta, si no el árbol queda transparente para siempre.
@@ -286,6 +289,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   for (let a = 0, b = 0; a < moving || b < fixed.length;) {                    // las dos listas ya están ordenadas: se van tomando de una o de la otra
     if (((a + b) & 3) === 0) yield;
     const e = b >= fixed.length || (a < moving && row.get(list[a]) <= fixed[b].y) ? list[a++] : fixed[b++];
+    if (decks && row.get(e) !== -1) { decks = false; owns(null); drawBridges(ctx, cam, grid, picked?.k === 'puente' ? picked.o : null, vw, vh); }
     if (typeof e !== 'object' && !w.has(e, 'Position')) continue;              // dejó de estar mientras se armaba el dibujo
     if (typeof e !== 'object') owns('e', e); else if (e.dead && e.e != null) owns('e', e.e); else if (e.plant) owns(COVER); else if (e.termite) owns('anthill', e.termite); else owns(e.dead || e.host || e.web || e.critter ? null : COVER);   // de quién es lo que sigue (pointed.js)
     if (e.plant) { drawTree(ctx, cam, e, timeMs, grid, vw, vh); continue; }      // lo que más hay: primero, sin preguntar todo lo demás
@@ -541,6 +545,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       ctx.fillStyle = '#f2c94c'; ctx.fillRect(bx - scale * 0.7, byy - scale * 0.2, scale * 1.4, scale * 1.4);
     }
   }
+  if (decks) drawBridges(ctx, cam, grid, picked?.k === 'puente' ? picked.o : null, vw, vh);
   owns(null);
 }
 

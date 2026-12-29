@@ -203,6 +203,7 @@ import { drawMarksFar } from './render/landmarks.js?v=601';
 import { bundle, count as amount } from './world/market.js';
 import { tradeSystem } from './world/trade.js?v=601';
 import { ago, dealText, realmTies } from './world/ties.js?v=601';
+import { bridgeAt, bridgeSystem, doneOf, layBridge, spanThrough, spansOf } from './world/bridge.js?v=601';
 import { watchName } from './world/watch.js?v=601';
 import { realmCard } from './ui/realm-card.js?v=601';
 import { asksCard, jobsCard, townCard, townsCard } from './ui/town-card.js?v=601';
@@ -853,6 +854,7 @@ function* worldStep() {
   yield;
   fishSystem(grid, tick);
   buildSystem(grid, tick);
+  bridgeSystem(world, grid, village, tick);
   yield;
   if (village) villageSystems(tick, towns);
   yield;
@@ -2374,6 +2376,16 @@ function buildAt(sx, sy) {
     else toast(`${KINDS[tool.build].name}: la obra queda en manos de ${factionOf(v).name}${Math.hypot(v.center[0] - hx, v.center[1] - hy) > FAR_WORK ? '. Les queda lejos: puede que nadie quiera ir' : ''}`, 3000);
     return;
   }
+  if (tool.build === BUILD.BRIDGE) {                                  // un puente por toque: se toca el agua, y busca las dos orillas
+    if (lastTile) return;
+    const [bx, by] = lastTile = tileAt(sx, sy), town = townToBuild(); if (!town && !instant()) return;
+    const old = bridgeAt(grid, bx, by), s = old ?? spanThrough(grid, bx, by);
+    if (!s || (old && !(instant() && doneOf(grid, old) < old.n))) { if (!old) toast('El puente va sobre agua angosta: tocá el agua entre dos orillas libres, a 8 casillas como mucho'); return; }
+    const b = old ?? layBridge(grid, s, town?.id ?? 0, clock.tick);
+    if (instant()) { for (const [x, y] of spansOf(b)) { const i = y * grid.w + x; if (grid.built[i] === BUILD.BRIDGE) continue; if (!grid.plan[i]) placePlan(grid, x, y, BUILD.BRIDGE, b.v); buildNow(town ? scoped(world, town.id ?? 0) : world, grid, town, i, clock.tick); } b.done = clock.tick; showPanel(); }
+    else toast(`Puente: la obra queda en manos de ${factionOf(town).name}`, 3000);
+    return;
+  }
   const [tx, ty] = tileAt(sx, sy), [fx, fy] = lastTile ?? [tx, ty];
   if (tool.erase && !lastTile && instant() && grid.inside(tx, ty)) {   // en Modo Dios, un toque sobre un edificio lo saca. Solo al apoyar: arrastrando se borran cercas y caminos sin llevarse la casa de al lado
     const i = ty * grid.w + tx, d = grid.farm[i] || grid.plan[i] || grid.road[i] === 3 || (grid.built[i] && grid.built[i] !== BUILD.PLAZA) ? null : buildingAt(world, grid, tx, ty);
@@ -2699,6 +2711,7 @@ function groundAt(sx, sy) {
   const v = coneAt(grid, wx, wy); if (v) return { k: 'volcano', o: v };     // solo donde se ve el volcán, no todo lo que tiene cerca
   if (!grid.inside(fx, fy)) return null;
   if (grid.farm?.[i]) return { k: 'farm', i };
+  const br = grid.bridges?.length ? bridgeAt(grid, wx, wy) ?? bridgeAt(grid, wx, wy - 0.4) : null; if (br) return { k: 'puente', o: br };
   if (grid.cone?.[i]) { const v = nearestVolcano(grid, wx, wy, CONE_R * 2); if (v) return { k: 'volcano', o: v }; }   // la ladera
   return cam.z >= 1.2 && isSierra(grid, i) ? { k: 'sierra', i } : null;    // la montaña misma
 }
@@ -2981,6 +2994,13 @@ function thingCard(t) {
     if (!grid.bearDens?.includes(o)) return null;
     const c = bearDenCard(world, grid, o, clock.tick, e => displayName(world, e));
     return { img: icons.bear, ...denParts(c, bearFolk(world, grid, o), ['oso', 'osos']) };
+  }
+  if (t.k === 'puente') {
+    if (!grid.bridges?.includes(o)) return null;
+    const v = villageById(village, o.v), n = spansOf(o).filter(([x, y]) => grid.built[y * grid.w + x] === BUILD.BRIDGE).length, whole = n >= o.n;
+    return withTiles({ img: townIcon('bridge'), title: 'Puente', act: whole ? (v ? `Lo hizo la gente de ${factionOf(v).name}` : 'Se puede cruzar') : o.done != null ? 'Se rompió un tramo: falta arreglarlo' : 'En obra: lo hacen de a un tramo',
+      body: `${!o.why ? '' : o.why === 'far' ? '<p>Lo pusieron acá porque del otro lado hay tierra a la que no llegaban.</p>' : '<p>Lo pusieron acá para no dar toda la vuelta al agua.</p>'}<p>Se cruza caminando, sin nadar. También lo usan los animales. Los peces pasan por abajo; los barcos no.</p>` },
+    [res('build', 'Tramos', n / o.n, '#f2c94c', `${n} de ${o.n}`, 'los que ya están clavados. Cada uno lleva 2 de madera.'), res('human', 'Cruces', null, '#8fd45f', o.folk ?? 0, 'cuántas veces lo cruzó la gente.'), res('pals', 'Animales', null, '#c89a5a', o.wild ?? 0, 'cuántas veces lo cruzó un animal.')]);
   }
   if (t.k === 'mina') {
     if (!grid.coalMines?.includes(o)) return null;

@@ -31,6 +31,7 @@ export function brookDepth(grid, x, y) {
 // Los puntos que se hunde quien pisa ahí con los pies en (x, y). i: su casilla. En una casilla de agua, el que no nada está parado sobre algo (un muelle,
 // un bote, el hielo).
 export function wadeRows(grid, x, y, i, lake = true) {
+  if (grid.built?.[i] === 18) return 0;                                      // sobre un puente va en seco (world/bridge.js)
   const b = rowsOf(brookDepth(grid, x, y)); if (!lake || b >= DEEP) return b;
   const wet = grid.lakeWet; if (!wet || wet[i] || isleTile(grid.map, i)) return b;
   return Math.max(b, rowsOf(depthAt(x, y)));

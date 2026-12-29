@@ -60,7 +60,7 @@ export function terrainChanged(grid, world, tick = grid.tickNow ?? 0) {
   // los animales grandes (vacas, lobos, aldeanos...) que estaban en tierra y quedaron en el agua empiezan a nadar
   if (world && oldId) for (const e of [...world.query('Mover', 'Position')]) {
     const p = world.get(e, 'Position'), i = Math.floor(p.y) * w + Math.floor(p.x), m = world.get(e, 'Mover');
-    if (wet(i) && oldId[i] === -1 && !m.swim) m.swim = 1;
+    if (wet(i) && oldId[i] === -1 && !m.swim && grid.built[i] !== 18) m.swim = 1;
   }
   grid.floodedAt = tick;
 }
@@ -91,6 +91,7 @@ function shoreDir(grid, x, y) {
 export function critterSwim(grid, c, tick) {
   if (!LAND.has(c.k) || (c.z ?? 0) > 0.3 || c.mom || c.stroke || c.whisp?.k === 'go' && c.whisp.yes && !c.whisp.done && canGo(c)) return false;
   const i = Math.floor(c.y) * grid.w + Math.floor(c.x);
+  if (!c.swim && grid.built[i] === 18) return false;                       // va por el puente
   if (!inWater(grid, i)) { if (c.swim) { c.swim = 0; burst(c.x, c.y, 'splash'); } return false; }
   if (c.k === 'crab' && c.s === 'dip') return false;                      // se metió solo (shore-life.js)
   if (!c.swim) c.swim = 1;

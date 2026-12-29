@@ -30,7 +30,7 @@ export function heedStep(grid, rng, c, tick, arrived) {
     if (stuck(c)) return false;                                           // recién nacido, o adentro de algo de donde no puede salir: apenas pueda
     begin(c, {}, rng); c.mv = null; T = { v: GO[c.k].dry[1] * (c.k === 'jaguar' ? 0.45 : 0.6), look: 0, s: null }; trips.set(c, T); route(grid, c, T);
   }
-  const wet = wetAt(grid, c.x, c.y);
+  const wet = wetAt(grid, c.x, c.y) && !grid.passable(Math.floor(c.x), Math.floor(c.y), false);   // (sobre un puente va caminando)
   if (!wet && !T.s && T.way.length > 3 && rests(v, Math.min(c.vf ?? 1, c.vw ?? 1), 1, tick)) { trips.delete(c); return false; }   // desfallece: primero come o toma, y después sigue
   c.s = GO[c.k].dry[0]; c.t = Math.max(c.t ?? 0, 5);
   if ((c.z ?? 0) > 0.05) { c.z = Math.max(0, c.z - 0.06); return true; }   // baja del árbol

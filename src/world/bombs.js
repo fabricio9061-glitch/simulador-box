@@ -135,6 +135,7 @@ function wreck(w, grid, rng, tick, x, y, S, kind, wet, res) {
       const near = Math.hypot(s.ax + 0.5 - x, s.ay - y), q = 1 - near / R, tough = s.st.hall || KEEP.has(s.st.kind) ? 9 : s.stone ? 0.6 : 0.35;
       if (q > 0) { hit.add(s.e); if (tough > 1) rob(w, s, tick, q, S, res); else if (near < S.hole * 1.3 || q > tough * (0.7 + rng() * 0.6)) topple(w, grid, s, S, big, res); }
     }
+    if (grid.built[i] === BUILD.BRIDGE && rng() < 0.3 + k) { grid.built[i] = BUILD.NONE; grid.buildVersion++; burst(tx + 0.5, ty + 0.4, 'wood'); }   // (bridge.js lo vuelve a marcar)
     if (wetAt(grid, i)) continue;
     if (inside) { scour(grid, i); continue; }
     if (k < 0.12 && !big) continue;

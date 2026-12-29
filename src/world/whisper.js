@@ -18,6 +18,7 @@ import { nameOf } from './family.js';
 import { bond, foesOf, opinion } from './social.js';
 import { villageById, vidOf } from './kingdoms.js';
 import { capitalOf, kinWord, rankLabel } from './realm.js?v=601';
+import { asAnyone, asWalker } from './height.js';
 import { arrivals } from './carried.js';
 import { calmOf, FED, madAbout, madOf } from './mad.js';
 import { at, canRage, comeRound, goMad, stuck } from './frenzy.js';

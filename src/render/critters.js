@@ -196,7 +196,12 @@ const shellSlope = tl => Math.tan(Math.max(-0.1, Math.min(0.1, tl)));
 // pick: lo que eligió el jugador (la criatura, o el pez que nada bajo el agua), que se dibuja con el borde amarillo.
 // De lejos se dibujan igual que de cerca (el mismo cuerpo animado), un poco agrandadas como los animales grandes de lejos,
 // así todas las criaturas se ven, se pueden tocar y se resaltan con cualquier zoom.
-const onCrop = (grid, c) => (grid.farm?.[Math.floor(c.y) * grid.w + Math.floor(c.x)] ?? 0) >= 2;
+// Sobre un puente (world/bridge.js): el que camina va por las tablas, y se dibuja después de él; el que nada pasa por abajo, y se dibuja antes.
+const onDeck = (grid, c) => grid.built?.[Math.floor(c.y) * grid.w + Math.floor(c.x)] === 18;
+const AFLOAT = new Set(['duck', 'frog', 'octopus', 'seaotter', 'seal', 'penguin', 'turtle', 'crab', 'caiman']);
+const underDeck = (grid, c) => (c.swim || AFLOAT.has(c.k)) && onDeck(grid, c);
+const inCrop = (grid, c) => (grid.farm?.[Math.floor(c.y) * grid.w + Math.floor(c.x)] ?? 0) >= 2;
+const onCrop = (grid, c) => inCrop(grid, c) || (onDeck(grid, c) && !underDeck(grid, c));
 const frogWet = (grid, c) => { if (c.aloft) return false; const i = Math.floor(c.y) * grid.w + Math.floor(c.x); return c.s === 'hib' || ((grid.lakeId?.[i] ?? -1) >= 0 && !!grid.lakeWet?.[i]); };   // bajo el agua solo si hay agua
 export function drawCritters(...a) { if (a[9]) drawOne(...a); else for (const it = critterParts(...a); !it.next().done;); }
 function drawOne(ctx, grid, cam, vw, vh, timeMs, dark, layer, pick, one) { up = layer === 'air'; drawEach(ctx, grid, cam, vw, vh, timeMs, pace.dark, layer, [one], pace.k); up = false; }   // le toca en el orden de dibujo (entity-render.js)
@@ -252,8 +257,8 @@ export function sortedNear(grid, c, cam, vw, vh) {                         // la
   if (!inSight(cam, TILE * cam.z, vw, vh, c.x, c.y, c.z ?? 0)) { c.rx = null; return false; }
   return sortedCritter(grid, c);
 }
-export const sortedCritter = (grid, c) => !c.gone && (!(c.z > 0.12) || c.k === 'chameleon') && c.cp == null && !c.climb && SORTED.has(c.k) && !(c.k === 'owl' && c.s === 'roost') && !(c.young && c.mom && c.k !== 'jaguar' && c.k !== 'polar' && c.k !== 'seal' && c.k !== 'seaotter') && !(c.nb && arriving(c, grid.tickNow ?? 0)) && !onCrop(grid, c)
-  && grid.passable(Math.floor(c.x), Math.floor(c.y));
+export const sortedCritter = (grid, c) => !c.gone && (!(c.z > 0.12) || c.k === 'chameleon') && c.cp == null && !c.climb && SORTED.has(c.k) && !(c.k === 'owl' && c.s === 'roost') && !(c.young && c.mom && c.k !== 'jaguar' && c.k !== 'polar' && c.k !== 'seal' && c.k !== 'seaotter') && !(c.nb && arriving(c, grid.tickNow ?? 0)) && !inCrop(grid, c)
+  && !underDeck(grid, c) && grid.passable(Math.floor(c.x), Math.floor(c.y));
 const SORTED = new Set(['dragon', 'octopus', 'seaotter', 'seal', 'penguin', 'polar', 'sloth', 'duck', 'frog', 'heron', 'tortoise', 'turtle', 'anteater', 'crab', 'scorpion', 'mole', 'hedgehog', 'chameleon', 'monkey', 'jaguar', 'caiman', 'owl', 'eagle', 'vulture']);
 // La cría prendida del lomo de la madre (mono, oso hormiguero): se mueve, se gira y se acomoda con ella, porque se dibuja en
 // el lugar del lomo que la madre dejó en c.carry, no por su cuenta. S: tamaño de la madre; bs: el de la cría.

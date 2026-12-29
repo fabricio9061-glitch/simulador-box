@@ -62,6 +62,7 @@ function ravage(w, grid, rng, tick, T, sAt, res) {
     if (grid.flower?.[i] && rng() < 0.3) { grid.flower[i] = 0; if (grid.nectar) grid.nectar[i] = 0; }
     if (grid.grass?.[i]) grid.grass[i] *= 0.93;
     if ((grid.farm[i] === FARM.SOWN || grid.farm[i] === FARM.RIPE) && rng() < 0.4) { grid.farm[i] = FARM.ZONED; grid.growth[i] = 0; burst(x + 0.5, y + 0.4, 'grass'); }
+    if (grid.built[i] === BUILD.BRIDGE && rng() < 0.2) { grid.built[i] = BUILD.NONE; grid.buildVersion++; burst(x + 0.5, y + 0.4, 'wood'); }
     if (WOODEN.has(grid.built[i]) && rng() < 0.3) {
       const k = grid.built[i];
       grid.built[i] = BUILD.NONE; grid.buildVersion++; stub(grid, i, k, 'wind', grid.tickNow ?? 0); if (!(grid.terr?.[i] < 0)) placePlan(grid, x, y, k, Math.max(0, grid.terr?.[i] ?? 0)); burst(x + 0.5, y + 0.4, 'wood');
