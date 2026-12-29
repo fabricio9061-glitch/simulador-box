@@ -218,6 +218,8 @@ import { needSystem, needText, settleWars } from './world/royal-needs.js?v=648';
 import { drawMarksFar } from './render/landmarks.js?v=648';
 import { bundle, count as amount } from './world/market.js';
 import { tradeSystem } from './world/trade.js?v=648';
+import { envoySystem } from './world/envoy.js?v=648';
+import { rulerText } from './world/peoples.js?v=648';
 import { ago, dealText, realmTies } from './world/ties.js?v=648';
 import { dryingSystem, hungOn, stageOf, RACK_ROOM } from './world/drying.js?v=648';
 import { BRIDGE, CIVIC, LOADS, raceOf } from './data/race-town.js?v=648';
@@ -362,8 +364,11 @@ function regenerate() {
   if (params.arena) { clearField(grid, params.arena.place); startArena(world, grid, rng, params.arena, clock.tick); }
   if (grid.lifeless) params.moose = params.lion = params.gorilla = 1; else populate();
   offWalls(grid, world, (grid.critters ?? []).filter(onFoot));
-  showStats(); fitView();
+  firstStep(); showStats(); fitView();
 }
+// Los animales chicos, los peces, los corales y los témpanos nacen en el primer paso del mundo. Se da acá, detrás de «Preparando el mundo»: si no, el
+// primer cuadro sale sin ellos ni la isla de hielo, y aparecen de golpe después.
+function firstStep() { if (grid.critterState || grid.arena) return; clock.step(); simming = true; simulate(); simming = false; }
 function welcome() {
   if (params.lifeless) setTimeout(() => toast('Un mundo sin vida: solo terreno, agua y plantas. En Vida elegís a quién soltar, y nadie más llega por su cuenta', 7000), 600);
   else if (params.start === 'god') setTimeout(() => toast(`Un mundo salvaje, sin humanos. En Vida → Aldeano, ${matchMedia('(pointer:coarse)').matches ? 'tocá' : 'hacé clic en'} el mapa para crear al primero`, 7000), 600);
@@ -595,7 +600,7 @@ function kingdomsText() {                                       // cada reino co
   const caps = village ? capitalsOf(village) : [], pop = v => popByVillage[v.id ?? 0] ?? 0;
   if (!caps.length || (caps.length === 1 && townsOf(village, realmId(caps[0])).length === 1)) return '';
   return caps.map(c => {
-    const towns = townsOf(village, realmId(c)), L = c.leader != null && world.has(c.leader, 'Leader') ? c.leader : null, mine = c === village;
+    const towns = townsOf(village, realmId(c)), L = c.leader != null && world.has(c.leader, 'Leader') ? c.leader : null, mine = c === village, boss = c.race ? rulerText(world, c) : L != null ? `${rankLabel(world, L)} ${nameOf(world, L)}` : '';
     let dip = '';
     if (!mine) {                                                   // relación con tu reino y órdenes
       const r = relation(village, c.id), op = Math.round((r.opinion + 1) * 50);
@@ -609,7 +614,7 @@ function kingdomsText() {                                       // cada reino co
       return `<li><b>${factionOf(v).name}</b>${v === c ? ' (capital)' : ''} · ${pop(v)} hab. · ${v.huts.length} ${v.huts.length === 1 ? 'casa' : 'casas'} · ${wall}${g}${v === c ? '' : loyaltyRow(v)}</li>`;
     }).join('');
     const need = needText(world, village, c); if (need) dip += `<br><small>${need}</small>`;
-    return `<dt class="kd"><span class="swatch" style="background:${factionOf(c).color}"></span>${realmName(c)}</dt><dd class="kd">${L != null ? `${cap(rankLabel(world, L))} ${nameOf(world, L)} · ` : ''}${towns.reduce((a, v) => a + pop(v), 0)} hab. en ${towns.length} ${towns.length === 1 ? 'pueblo' : 'pueblos'}${dip}<ul class="chron">${rows}</ul></dd>`;
+    return `<dt class="kd"><span class="swatch" style="background:${factionOf(c).color}"></span>${realmName(c)}</dt><dd class="kd">${boss ? `${cap(boss)} · ` : ''}${towns.reduce((a, v) => a + pop(v), 0)} hab. en ${towns.length} ${towns.length === 1 ? 'pueblo' : 'pueblos'}${dip}<ul class="chron">${rows}</ul></dd>`;
   }).join('');
 }
 // Lo que se sacaron uno al otro.
@@ -1117,6 +1122,8 @@ function villageSystems(tick, towns) {
   if (tick % 300 === 0) settleWars(world, village, tick);
   resourceWar(needSystem(world, grid, village, rng, tick));        // qué le falta a cada reino y qué decide su rey
   tradeSystem(world, village, rng, tick, grid);
+  envoySystem(world, grid, village, rng, tick);                    // los enviados entre razas (world/envoy.js)
+  if (village.headline) { epic(village.headline.title, village.headline.text); village.headline = undefined; sound.chime(true); }
   mineUpkeep(world, grid, tick);
   settled(settlerSystem(world, grid, village, rng, tick), tick);   // el que quiere se va con otros a fundar su pueblo
   for (const a of pleaSystem(world, grid, village, tick)) pleaNews(a);   // lo que quien juega les pidió a los pueblos (world/plea.js)
@@ -3241,7 +3248,7 @@ function thingCard(t) {
   if (t.k === 'realm') {                                            // cómo se lleva un reino con los demás
     const d = village && realmTies(world, grid, village, t.id, clock.tick); if (!d) return null;
     t.id = d.cap.id ?? 0;                                             // si ese reino ya no existe, muestra el de la primera capital
-    return realmCard(d, { img: d.king != null ? portraitOf(d.king) : townIcon('camp'), ruler: d.king != null ? `${cap(rankLabel(world, d.king))} ${nameOf(world, d.king)}` : '', need: needText(world, village, d.cap) });
+    return realmCard(d, { img: d.king != null ? portraitOf(d.king) : townIcon('camp'), ruler: d.king == null ? '' : d.cap.race ? cap(rulerText(world, d.cap, d.king).replace(/^(el|la) /, '')) : `${cap(rankLabel(world, d.king))} ${nameOf(world, d.king)}`, need: needText(world, village, d.cap) });
   }
   const o = t.o;
   // Sexo y edad, como en la ficha de los animales grandes (las abejas y hormigas que salen son obreras: todas hembras).
@@ -3660,6 +3667,7 @@ function loadGame(data, quiet = false) {
     noOverlap(grid, world, clock.tick);                                       // lo que había quedado encimado, de antes de la v324
     clearHoles(grid, rng);                                                    // y los huecos de loros y tucanes con otra copa encima, de antes de la v638
     if (village) territorySystem(grid, village, clock.tick, true);            // si algo se corrió de lugar, la frontera va con él
+    firstStep();                                                              // una guardada apenas creada, de antes de la v647, todavía no lo dio
     if (!quiet) toast(`Partida cargada · ${dateText(clock.tick)}${moved ? '. Lo que estaba sobre cuevas, montaña o agua se movió a otro lugar' : ''}`);
     return true;
   } catch (err) { toast('No se pudo cargar: ' + err.message, 4000); return false; }

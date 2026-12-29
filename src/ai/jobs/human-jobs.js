@@ -1,4 +1,5 @@
 // Tareas de las necesidades de los aldeanos: tomar agua, lavarse o bañarse, divertirse y calentarse.
+import { goFront } from '../doorway.js?v=648';
 import { coldFor } from '../../world/frost.js';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
@@ -31,12 +32,19 @@ function waterSource(ctx, e, lakeFirst = false) {
   const wp = well != null ? tileOf(w.get(well, 'Position')) : null;
   const dW = wp ? dist(p, ...wp) : Infinity, dL = lake ? dist(p, ...lake) : Infinity;
   if (lake && (dL + 4 < dW || (lakeFirst && dL < 12))) return { kind: 'lake', at: lake };
-  return wp ? { kind: 'well', at: wp } : lake ? { kind: 'lake', at: lake } : null;
+  return wp ? { kind: 'well', at: wp, e: well } : lake ? { kind: 'lake', at: lake } : null;
 }
 function goToWater(ctx, e, job, src) {
   job.src = src;
   if (!src) return false;
-  return src.kind === 'well' ? goTo(ctx, e, src.at[0], src.at[1], { adjacent: true, maxNodes: 6000 }) : goTo(ctx, e, src.at[0], src.at[1], { maxNodes: 6000 });
+  return src.kind === 'well' ? goFront(ctx, e, src.e) : goTo(ctx, e, src.at[0], src.at[1], { maxNodes: 6000 });
+}
+// En el pozo se ve lo que hace: primero sube el balde tirando de la soga, después toma o se lava. En el lago junta el agua con las manos.
+function atWell(ctx, e, job, act) {
+  const p = ctx.w.get(e, 'Position'), well = job.src.kind === 'well'; job.up = (job.up ?? 0) + 1; p.dir = 'side';
+  if (well) p.face = Math.sign(job.src.at[0] + 0.5 - p.x) || p.face;
+  else { const [x, y] = tileOf(p), wet = [1, -1, 2, -2].find(d => ctx.grid.inside(x + d, y) && !ctx.grid.passable(x + d, y)); if (wet) p.face = Math.sign(wet); }
+  job.act = well && job.up < 14 ? 'draw' : !well && act === 'wash' ? null : act;
 }
 // Llegó al agua: el lago de esa orilla (si sigue habiendo agua), o el pozo.
 function atWater(ctx, e, job) {
@@ -60,7 +68,7 @@ export const HUMAN_JOBS = {
       if (!arrived(ctx, e)) return ++job.t > 2000 ? 'FAIL' : 'RUNNING';
       const where = atWater(ctx, e, job), n = ctx.w.get(e, 'Needs');
       if (!where) return 'FAIL';
-      job.label = `Tomando agua en ${where}`;
+      job.label = `Tomando agua en ${where}`; atWell(ctx, e, job, 'sip');
       n.thirst = Math.min(1, (n.thirst ?? 1) + 0.02);
       return n.thirst >= 0.98 ? 'DONE' : 'RUNNING';
     },
@@ -87,7 +95,7 @@ export const HUMAN_JOBS = {
       else {
         const where = atWater(ctx, e, job);
         if (!where) return 'FAIL';
-        job.label = job.src.kind === 'lake' ? `Bañándose en ${where}` : 'Lavándose en el pozo';
+        job.label = job.src.kind === 'lake' ? `Bañándose en ${where}` : 'Lavándose en el pozo'; atWell(ctx, e, job, 'wash');
         if (rng() < 0.08) burst(p.x, p.y - 0.3, 'splash');
       }
       n.clean = Math.min(1, (n.clean ?? 1) + 0.025);

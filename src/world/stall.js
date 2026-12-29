@@ -85,7 +85,7 @@ function comer(w, v, t) {
 export function tendScore(ctx, e) {
   const { w, grid, tick, village: v } = ctx, t = stallOf(w, v); if (t == null || !storeOf(w, v)) return 0;
   const b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), on = b.job?.type === 'Tend', st = w.get(t, 'Structure'), busy = keeperOf(w, t);
-  if ((busy != null && busy !== e) || b.host || b.trade || lifeStage(w, e) === 'young' || w.has(e, 'Sick') || w.has(e, 'Soldier') || st.char > 0.3) return 0;
+  if ((busy != null && busy !== e) || b.host || b.trade || b.envoy || b.guest || lifeStage(w, e) === 'young' || w.has(e, 'Sick') || w.has(e, 'Soldier') || st.char > 0.3) return 0;
   if (on && job1(b.job)) return 1;                                         // con las cosas encima, termina de llevarlas
   if (!on && (n.hunger < 0.45 || (n.thirst ?? 1) < 0.45 || n.energy < 0.35 || (n.warm ?? 1) < 0.4)) return 0;
   const left = count(onCounter(w, t)), m = mindOf(w, e), like = 0.16 * m.social + 0.08 * m.curious + 0.25 * skill(w, e, 'trade') - 0.08 * m.active;

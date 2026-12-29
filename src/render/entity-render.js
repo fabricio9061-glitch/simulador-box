@@ -1,5 +1,7 @@
 import { woundOf } from '../world/bite-wound.js';
-import { crossed } from '../ai/doorway.js?v=648';
+import { crossing } from '../ai/doorway.js?v=648';
+import { drawDoor } from './doorways.js?v=648';
+import { RECIPES } from '../world/workshops.js?v=648';
 import { zombieLook } from '../world/mad.js';
 import { halfX } from '../world/frenzy.js';
 import { pickFolk } from './gestures.js?v=648';
@@ -99,6 +101,7 @@ import { RACK_AT, pieceFrame } from './rack.js?v=648';
 import { boothed, keeperIn, onCounter } from '../world/stall.js?v=648';
 import { lookoutAt } from '../world/lookout.js?v=648';
 import { hasTorch, drawTorch, towerLit } from './torch.js?v=648';
+import { drawBanner } from './banner.js';
 import { treeGuests, drawGuests } from './in-trees.js?v=648';
 import { spriteFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
@@ -261,9 +264,8 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     const pull = !m && alpha < 1 ? w.get(e, 'Carcass')?.pull : null;         // un cuerpo que alguien arrastra (croc-haul.js): parejo, como el que lo lleva
     if (pull && pull.at === grid?.tickNow) { if (grid.midStep) { x = pull.x; y = pull.y; } else { x = pull.x + (q.x - pull.x) * alpha; y = pull.y + (q.y - pull.y) * alpha; } }
     const [du, dv] = settle(e, shifted.get(e), timeMs);
-    const sill = crossed(w.get(e, 'Brain'), (grid?.tickNow ?? 0) + (alpha < 1 ? alpha : 0));   // el que cruza una puerta se mete en el dibujo de la casa
-    const door = sill && w.get(e, 'Brain').sill.x;
-    drawPos.set(e, { ...q, x: x + du + (door ? (door - x - du) * Math.min(1, sill * 2.5) : 0), y: y + dv - sill * 0.42, rx: x, ry: y, ...(sill && { sill }) });   // (los de afuera de la pantalla no llegan hasta acá)
+    const door = crossing(w, w.get(e, 'Brain'), (grid?.tickNow ?? 0) + (alpha < 1 ? alpha : 0), x + du, y + dv);   // el que cruza una puerta se mete en el dibujo de la casa
+    drawPos.set(e, { ...q, x: door?.x ?? x + du, y: door?.y ?? y + dv, rx: x, ry: y, ...(door && { sill: door.u, seen: door.a }) });   // (los de afuera de la pantalla no llegan hasta acá)
   }
   const posOf = e => drawPos.get(e) ?? w.get(e, 'Position'), born = new Map(), nowF = (grid?.tickNow ?? 0) + (alpha < 1 ? alpha : 0);
   for (const [e, q] of drawPos) {                                             // las que están naciendo salen de atrás de su madre, y el bebé va en sus brazos (birth-art.js)
@@ -289,6 +291,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   let decks = !!grid?.bridges?.length;                                         // los puentes: después del que nada por abajo y antes que todo lo demás
   const under = e => { if (typeof e === 'object' || !w.get(e, 'Mover')?.swim || w.get(e, 'Mover').aloft) return false; const q = w.get(e, 'Position'); return grid.built[Math.floor(q.y) * grid.w + Math.floor(q.x)] === 18; };
   const row = new Map(); for (const e of list) row.set(e, decks && under(e) ? -1 : yOf(e));
+  for (const e of list) if (drawPos.get(e)?.sill) { const h = w.get(e, 'Brain').sill.h; if (row.has(h)) row.set(e, Math.max(row.get(e), row.get(h) + 0.01)); }   // el que cruza la puerta (o sube la escalera del árbol) va siempre delante de la casa
   list.sort((a, b) => row.get(a) - row.get(b));                               // los de abajo tapan a los de arriba
   // Quién está detrás de una copa, de una mata o de una piedra: se vuelve medio transparente para que se lo vea (no lo "pisa").
   // Solo por animales y aldeanos: una mata detrás de la copa no cuenta, si no el árbol queda transparente para siempre.
@@ -322,7 +325,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     if ((st?.folk || st?.alien) && !st.loose && isCivic(st)) { drawTown(ctx, w, e, st, grid, cam, p, timeMs, selected); continue; }
     if (st?.folk === 'orc') { if (st.loose || (st.kind !== 'ring' && st.of !== 'ring')) drawOrc(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs, st.drag != null ? w.get(st.drag, 'Position') : null, p); continue; }
     if (st?.folk === 'elf') { if (st.kind !== 'glade' && st.of !== 'glade') drawElf(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs); continue; }
-    if (st?.folk === 'dwarf') { drawDwarf(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs, grid?.tickNow ?? 0, st.shown ?? 0); continue; }
+    if (st?.folk === 'dwarf') { drawDwarf(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs, grid?.tickNow ?? 0, st.shown ?? 0); drawDoor(ctx, w, e, grid, cam); continue; }
     if (st?.alien) { drawAlien(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs, grid?.tickNow ?? 0); continue; }
     if (st?.igloo || st?.kind === 'igloo') { drawIgloo(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, e === selected); continue; }
     if (st?.kind === 'stash' && iceSeen(grid.map, Math.floor(p.x), Math.floor(p.y))) { drawCache(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, w.get(e, 'Inventory'), e === selected); continue; }
@@ -352,7 +355,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       const S = TILE * cam.z / 16, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 1.2) * TILE * cam.z;   // misma escala de píxel que todo
       ctx.fillStyle = 'rgba(0,0,0,0.22)';
       ctx.beginPath(); ctx.moveTo(cx - 44 * S, by - 6 * S); ctx.lineTo(cx + 46 * S, by - 6 * S); ctx.lineTo(cx + 56 * S, by + 5 * S); ctx.lineTo(cx - 34 * S, by + 5 * S); ctx.fill();
-      ctx.drawImage(build(hallFrame(st.color, snowy), cam.z, e === selected), cx - 48 * S, by - 92 * S, 96 * S, 96 * S);
+      ctx.drawImage(build(hallFrame(st.color, snowy), cam.z, e === selected), cx - 48 * S, by - 92 * S, 96 * S, 96 * S); drawDoor(ctx, w, e, grid, cam);
       { const x0 = cx - 48 * S, y0 = by - 92 * S, tt = timeMs / 1000;           // las banderas flamean
         drawFlag(ctx, x0 + 53 * S, y0 + 2 * S, S, st.color ?? '#e0843a', tt, 9, 6, e % 7);
         for (const [tx, k] of [[14, 1], [82, 2]]) drawFlag(ctx, x0 + (tx + 2) * S, y0 + 16 * S, S, st.color ?? '#e0843a', tt, 5, 3, e % 7 + k, null); }
@@ -379,6 +382,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       ctx.fillStyle = 'rgba(0,0,0,0.22)';
       ctx.beginPath(); ctx.moveTo(cx - 26 * S, by - 4 * S); ctx.lineTo(cx + 28 * S, by - 4 * S); ctx.lineTo(cx + 36 * S, by + 4 * S); ctx.lineTo(cx - 18 * S, by + 4 * S); ctx.fill();
       ctx.drawImage(build(st.char > 0.03 ? sootedFrame(st, st.char, ablaze(w, grid, st), null, snowy) : houseFrame(houseLook(st), snowy), cam.z, e === selected), cx - 33 * S, by - 62 * S, 66 * S, 66 * S);
+      drawDoor(ctx, w, e, grid, cam);
       const ch = CHIMNEY[houseLook(st)], hour = hourOf(grid?.tickNow ?? 0);
       if (ch && st.owners?.length && (st.lit || (hour >= 6 && hour < 7.5) || (hour >= 18 && hour < 21)) && timeMs - (fireAt.get(e) ?? 0) > 450) {   // humo: hogar prendido o cocinando
         fireAt.set(e, timeMs);
@@ -393,6 +397,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       const spin = st.kind === 'mill' ? Math.floor(timeMs / 180) % 4 : 0;   // las aspas del molino giran con el viento
       const dye = st.color ?? grid?.terrColors?.[st.village ?? 0] ?? '#d23a4a';
       ctx.drawImage(build(st.char > 0.03 ? sootedFrame(st, st.char, ablaze(w, grid, st), dye, snowy) : buildingFrame(st.kind, dye, spin, snowy), cam.z, e === selected), cx - 33 * S, by - 62 * S, 66 * S, 66 * S);
+      drawDoor(ctx, w, e, grid, cam);
       if (st.kind === 'rack') drawHung(ctx, st, cx, by, S, timeMs);
       if (st.kind === 'market' && !(st.char > 0.3)) drawStall(ctx, w, e, grid, cam, cx, by, S, timeMs, selected);
       if (st.kind === 'lookout') drawLookout(ctx, w, e, grid, cam, cx, by, S, timeMs, selected);
@@ -513,7 +518,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     else if (isSnake(species) && !carcass && hd) { if (shade) { ctx.save(); ctx.translate(cx, floor + drop * sc); if (p.face < 0) ctx.scale(-1, 1); ctx.globalAlpha = 0.25; ctx.drawImage(shade, -iw / 2 - sc, -ih - sc, iw + 2 * sc, ih + 2 * sc); ctx.restore(); } }   // la suya, con su misma forma
     else if (!brain?.buried && !(brain?.perched != null)) pxOval(ctx, cx + scale, floor + scale * 0.6, dw * 0.38 * far, dh * 0.1 * far, scale);
     const home = species === 'human' && !carcass && w.get(e, 'Home');
-    if (home && !air && !sunk && !p0.sill && brain?.canoe == null && grid?.terrColors && cam.z > 0.9) {                          // anillo con el color de su reino a los pies
+    if (home && !air && !sunk && !p.sill && brain?.canoe == null && grid?.terrColors && cam.z > 0.9) {                          // anillo con el color de su reino a los pies
       ctx.fillStyle = grid.terrColors[home.village ?? 0]; ctx.globalAlpha = 0.9;
       pxOval(ctx, cx, by + scale * 0.3, dw * 0.3, dh * 0.08, hd ? scale * 2 : scale, false); ctx.globalAlpha = 1;
     }
@@ -544,7 +549,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     if (blow != null) ctx.translate(Math.round(dart(blow) * (species === 'human' ? 4 : 2.5 * shrink)) * scale, 0);   // se le tira encima
     if (bo?.tip) { ctx.translate(0, ih * 0.7); ctx.rotate(bo.tip); ctx.translate(0, -ih * 0.7); }   // la de la elefanta sale de punta para abajo
     if (air) { const a = air.by === 'mano' ? Math.sin(timeMs / 230 + e) * 0.07 : air.by ? Math.sin(air.ang * 1.3) * 0.6 : 0; ctx.translate(0, ih * 0.4); ctx.rotate(a); ctx.translate(0, -ih * 0.4); }   // se hamaca en la mano y da vueltas en el tornado
-    ctx.globalAlpha = carcass ? (carcass.how === 'water' && carcass.hid ? 0.45 : carcass.how === 'buried' && (carcass.hid ?? 0) > 0.6 ? 0 : 1) : p0.sill > 0.55 ? Math.max(0, 1 - (p0.sill - 0.55) / 0.45) : 1;   // enterrado no se ve; en el agua, apenas
+    ctx.globalAlpha = carcass ? (carcass.how === 'water' && carcass.hid ? 0.45 : carcass.how === 'buried' && (carcass.hid ?? 0) > 0.6 ? 0 : 1) : p.seen ?? 1;   // enterrado no se ve; en el agua, apenas
     if (sunk) {                                                             // hasta la superficie se lo ve entero; de ahí para abajo, apagado
       const row = Math.max(1, img.height - drop - Math.max(1, Math.round(sunk * (hd ? 1 : 0.5) * scale / sc)) - 1);
       ctx.drawImage(img, 0, 0, img.width, row, -iw / 2 - sc, -sc, img.width * sc, row * sc); fadeRows(ctx, img, row, -iw / 2 - sc, -sc, sc);
@@ -555,6 +560,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     if (sunk && blow != null && hd) { const k = species === 'human' ? 0.8 : Math.max(0.6, Math.min(1.8, dw / scale / 30)); strikeWash(ctx, cx + p.face * dw * (species === 'human' ? 0.24 : 0.4), floor, p.face, scale, blow, (e * 7 + (brain?.job?.next ?? 0)) % 97, k); }
     if (eg != null) openShell(ctx, nb.egg, eg, cx, by, eS, e * 0.618);
     if ((species === 'otter' || species === 'bear') && !carcass) otterCatch(ctx, brain, cx, by, p.face, dw, scale);   // el pescado que está comiendo
+    if (species === 'human' && !carcass && !air && !sunk && brain?.envoy && brain.envoy.phase !== 'load' && !brain.asleep && !brain.inside) drawBanner(ctx, e, { face: p.face, dir: mover?.path.length || hd ? p0.dir : 'down' }, cx, by, scale, hd ? 1 : 0.5, timeMs, grid?.terrColors?.[home?.village ?? 0] ?? '#d23a4a', !!mover?.path.length);
     if (species === 'human' && !carcass && !air && w.has(e, 'Soldier') && hasTorch(w, e, grid?.tickNow ?? 0)) drawTorch(ctx, e, { x: rx, y: ry, face: p.face, dir: mover?.path.length || hd ? p0.dir : 'down' }, cx, by, scale, hd ? 1 : 0.5, timeMs, brain?.job?.act === 'shake');
     if (lit) flamesFront(ctx, cx, by, fw, fh, scale, timeMs, e % 97);
     if (carcass?.hid > 0.05 && carcass.how !== 'water') {                 // tapado con tierra, ramas u hojas (ai/larder.js): el montón, por el medio del cuerpo
@@ -787,7 +793,7 @@ function drawTree(ctx, cam, it, timeMs, grid, vw = 1e9, vh = 1e9) {
 // Lo que lleva puesto o cargado, dibujado con su cuerpo (rig-human.js).
 function outfit(w, e, brain) {
   const sol = w.get(e, 'Soldier'), job = brain?.job, inv = w.get(e, 'Inventory')?.items;
-  const lain = job?.type === 'Bury' && job.arms ? w.get(job.dead, 'Carcass') : null, load = lain ? 'dead' : brain?.loaded ? 'pack' : job?.slab || (inv?.stone > 0 && !brain?.inside && ['Mine', 'Haul', 'Mason'].includes(job?.type) && w.get(e, 'Person')?.race === 'dwarf' && w.get(e, 'Mover')?.path.length) ? 'slab' : job?.orb ? 'orb' : job?.clay > 0 ? 'melt' : job?.type === 'Caravan' && job.phase !== 'load' && !job.spread ? 'pack' : job?.type === 'Fodder' && job.phase === 'carry' ? 'grass' : (job?.type === 'Haul' || (job?.type === 'Farm' && w.get(e, 'Mover')?.path.length)) && inv?.wheat >= 10 ? 'sheaf' : job?.type === 'Iglu' && (job.phase === 'carry' || job.phase === 'lay') ? 'snow' : (job?.type === 'HuntGame' || job?.type === 'Flense' || job?.type === 'UnloadShip') && job.phase === 'home' ? 'game' : null;
+  const lain = job?.type === 'Bury' && job.arms ? w.get(job.dead, 'Carcass') : null, load = lain ? 'dead' : brain?.loaded ? 'pack' : job?.slab || (inv?.stone > 0 && !brain?.inside && ['Mine', 'Haul', 'Mason'].includes(job?.type) && w.get(e, 'Person')?.race === 'dwarf' && w.get(e, 'Mover')?.path.length) ? 'slab' : job?.orb ? 'orb' : job?.clay > 0 ? 'melt' : (job?.type === 'Caravan' && job.phase !== 'load' && !job.spread) || (job?.type === 'Envoy' && brain.envoy && Object.keys(brain.envoy.gift).length) ? 'pack' : job?.type === 'Fodder' && job.phase === 'carry' ? 'grass' : (job?.type === 'Haul' || (job?.type === 'Farm' && w.get(e, 'Mover')?.path.length)) && inv?.wheat >= 10 ? 'sheaf' : job?.type === 'Iglu' && (job.phase === 'carry' || job.phase === 'lay') ? 'snow' : (job?.type === 'HuntGame' || job?.type === 'Flense' || job?.type === 'UnloadShip') && job.phase === 'home' ? 'game' : null;
   return { bag: load ? null : bagOf(job, inv, w.has(e, 'Basket')), helm: !!sol, crown: w.has(e, 'Leader') ? (w.get(e, 'Leader').rank === 'gov' ? 2 : 1) : brain?.head ? 2 : 0, sword: !!sol?.weapon && sol.weapon !== 'lanza', lance: sol?.weapon === 'lanza', shield: sol?.shield > 0 ? (sol.shield > SHIELD.lasts * 0.35 ? 1 : 2) : brain?.gear?.k === 'escudo' && !brain.asleep ? (brain.gear.left > 38 ? 1 : 2) : 0, load, bones: load === 'game' && (inv?.bones ?? 0) > 0, feather: load === 'game' && (inv?.feather ?? 0) > 0, shroud: lain ? [heads(lain.who) ? grid?.terrColors?.[lain.town ?? 0] ?? '#d23a4a' : '#a68a5c', lain.who.young ? 1 : 0] : null };
 }
 // La bolsa de juntar: se ve mientras cosecha y mientras lleve fruta, bayas u hojas encima, llena según cuánto tenga.
@@ -898,7 +904,7 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
     if (Math.abs(dx) > 0.02 || Math.abs(dy) > 0.02) { p.dir = Math.abs(dy) > Math.abs(dx) * 1.2 ? (dy > 0 ? 'down' : 'up') : 'side'; if (Math.abs(dx) > 0.02) p.face = dx > 0 ? 1 : -1; }
   }
   const job = brain?.job, W = grid?.w;
-  const act = job?.type === 'HuntGame' ? job.act ?? null : job?.type === 'Fodder' ? (job.phase === 'cut' ? toolAct(w, e, 'chop') : null) : !next && job ? workAct(w, e, job) : null;   // cazando: lanzazo o cuchillo
+  const act = brain?.visit ? (next ? null : brain.visit.act ?? null) : job?.type === 'HuntGame' ? job.act ?? null : job?.type === 'Fodder' ? (job.phase === 'cut' ? toolAct(w, e, 'chop') : null) : !next && job ? workAct(w, e, job) : null;   // cazando: lanzazo o cuchillo
   let hold = null, doing = act, workAt = null;                                       // workAt: en qué punto del gesto va, cuando lo marca la simulación y no el reloj
   const tk = (grid?.tickNow ?? 0) + (grid?.tickAlpha ?? 0), sw = brain?.swing, B = w.get(e, 'Bruise');
   if (sw != null && tk >= sw && tk - sw < SWING) { doing = 'punch'; workAt = (tk - sw) / SWING;
@@ -916,7 +922,7 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
     if (job.per && picks !== 'hack' && (grid?.speed ?? 1) <= 3) workAt = Math.min(0.999, Math.max(0, 1 - (job.next - tk) / job.per));
   }
   const spear = !job?.lance && (wear.lance || (w.get(e, 'Spear')?.uses ?? 0) > 0 || (job?.type === 'HuntGame' && w.has(e, 'Soldier')));
-  if (act && job.tile >= 0 && W && job.type !== 'Brawl') p.face = Math.sign((job.tile % W) + 0.5 - p.x) || p.face;   // trabajando: de costado, mirando a la obra
+  if (act && job?.tile >= 0 && W && job.type !== 'Brawl') p.face = Math.sign((job.tile % W) + 0.5 - p.x) || p.face;   // trabajando: de costado, mirando a la obra
   const face = p.face ?? 1, a = brain?.aware, tick = grid?.tickNow ?? 0;
   let lookAt = null;
   if (a && tick < a.until) lookAt = { dx: (a.x - rx) * face, dy: a.y - ry };                // lo que le llamó la atención
@@ -936,14 +942,16 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
 // Aldeano 32x32: mira hacia donde camina (4 direcciones) y anima el trabajo (talar, picar, martillar).
 // Lo que tiene en la mano de verdad: sin hacha ni pico golpea con una piedra, y al arar se ve su azada.
 const toolAct = (w, e, act) => { const k = w.get(e, 'Tool')?.kind; return act === 'chop' ? (k === 'axe' ? 'chop' : 'rock') : k === 'pick' ? 'pick' : 'rock'; };
+const AT = ['mill', 'press', 'tavern'], CARVED = /knife|spear|rod|lamp|oaxe|opick|arrow|bow|hoe/;   // lo que se talla, se hace con el cuchillo
 const CLAY_ACT = { rawpot: 'mold', rawbrick: 'moldbrick', pot: 'kiln', brick: 'kiln' };   // barro cocido (world/pottery.js)
 const ORC_ACTS = new Set(['FirstWork', 'Unpack', 'GuideBranch', 'Nurture', 'HealBeast', 'Resprout', 'OwnTree', 'MoonDance', 'Pitch', 'Whittle', 'Roast', 'SmokeMeat', 'WarDrum', 'Duel', 'WatchDuel', 'Decamp']);
 function workAct(w, e, job) {
   if (job.type === 'Craft' && job.recipe === 'basket') return 'weave';
   if (job.type === 'Craft' && CLAY_ACT[job.recipe]) return CLAY_ACT[job.recipe];
   if (job.type === 'DigClay') return job.phase !== 'dig' ? null : w.has(e, 'Hoe') ? 'hoe-' + w.get(e, 'Hoe').kind : 'pat';
-  if (job.type === 'Craft' && job.recipe === 'whaleoil') return 'stir';
-  if (job.type === 'Flense' || job.type === 'WhaleHunt' || job.type === 'Meld' || job.type === 'Scan' || job.type === 'TendDome' || job.type === 'Ring' || job.type === 'CradleCare' || job.type === 'GazeAlien' || ORC_ACTS.has(job.type) || job.type === 'TeachLore' || job.type === 'Mason' || job.type === 'Cellar' || job.type === 'Smith' || job.type === 'Forgesong' || job.type === 'Carve' || job.type === 'Iglu' || job.type === 'SealHunt' || job.type === 'Driftwood' || job.type === 'SkinBoat' || job.type === 'Umiak' || job.type === 'FishBoat') return job.act ?? null;
+  if (job.type === 'Craft') return job.phase === 'fetch' ? null : job.recipe === 'whaleoil' || (AT.includes(RECIPES[job.recipe]?.at)) ? RECIPES[job.recipe].at === 'mill' ? 'sift' : 'stir' : /cord|net|coat/.test(job.recipe) ? 'twine' : CARVED.test(job.recipe) ? 'knife' : 'hammer';
+  if (job.type === 'Train' || job.type === 'ArmUp' || job.type === 'TreatPatient' || job.type === 'Honey' || job.type === 'DrinkWater' || job.type === 'Bathe') return job.act ?? null;
+  if (job.type === 'Flense' || job.type === 'WhaleHunt' || job.type === 'Meld' || job.type === 'Scan' || job.type === 'TendDome' || job.type === 'Ring' || job.type === 'CradleCare' || job.type === 'GazeAlien' || ORC_ACTS.has(job.type) || job.type === 'TeachLore' || job.type === 'Caravan' || job.type === 'Envoy' || job.type === 'Receive' || job.type === 'Mason' || job.type === 'Cellar' || job.type === 'Smith' || job.type === 'Forgesong' || job.type === 'Carve' || job.type === 'Iglu' || job.type === 'SealHunt' || job.type === 'Driftwood' || job.type === 'SkinBoat' || job.type === 'Umiak' || job.type === 'FishBoat') return job.act ?? null;
   if (job.type === 'Farm') return job.work === 'till' && job.phase !== 'fetch' && w.has(e, 'Hoe') ? 'hoe-' + w.get(e, 'Hoe').kind : null;
   if (job.type === 'PetPat' || job.type === 'PetAdopt' || job.type === 'PetFeed') return job.pat || job.food ? 'pat' : null;   // con un perro o un gato (ai/jobs/pet-jobs.js)
   if (job.type === 'PetShoo') return job.wave ? 'shake' : null;

@@ -1,4 +1,8 @@
 import { think } from '../ai/utility.js';
+import { ENTERS, doorTile, startVisit, stepIn, stepOut, visitStep } from '../ai/doorway.js?v=648';
+import { roofOver } from '../world/indoors.js';
+import { beside } from '../ai/bedtime.js';
+import { total } from '../entities/inventory.js';
 import { JOBS as ANIMAL_JOBS } from '../ai/jobs/animal-jobs.js';
 import { VILLAGER_JOBS } from '../ai/jobs/villager-jobs.js';
 import { HUMAN_JOBS } from '../ai/jobs/human-jobs.js';
@@ -45,6 +49,7 @@ import { FRENZY_JOBS } from '../ai/jobs/frenzy-jobs.js';
 import { ZOMBIE_JOBS } from '../ai/jobs/zombie-jobs.js';
 import { BOW_JOBS } from '../ai/jobs/bow-jobs.js?v=648';
 import { TRADE_JOBS } from '../ai/jobs/trade-jobs.js';
+import { ENVOY_JOBS } from '../ai/jobs/envoy-jobs.js';
 import { ICE_BOAT_JOBS } from '../ai/jobs/ice-boat-jobs.js?v=648';
 import { PLAGUE_JOBS } from '../ai/jobs/plague-jobs.js';
 import { LUCK_JOBS } from '../ai/jobs/luck-jobs.js';
@@ -67,7 +72,8 @@ import { LOOKOUT_JOBS } from '../world/lookout.js?v=648';
 import { temperTick, TEMPER_JOBS } from '../ai/temper.js';
 import { headingDry, leaveWetBed } from '../ai/dry-bed.js';
 
-export const JOBS = { ...ANIMAL_JOBS, ...WAVE_JOBS, ...SHIP_JOBS, ...HEED_JOBS, ...FRENZY_JOBS, ...ZOMBIE_JOBS, ...ICE_BOAT_JOBS, ...VILLAGER_JOBS, ...TRADE_JOBS, ...STALL_JOBS, ...CLAY_JOBS, ...SUCCOR_JOBS(VILLAGER_JOBS.Defend), ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...BIRTH_JOBS, ...ELEPHANT_JOBS, ...MEERKAT_JOBS, ...LODGER_JOBS, ...RATEL_JOBS, ...AARDVARK_JOBS, ...OTTER_JOBS, ...FARE_JOBS, ...PET_JOBS, ...PET_PEOPLE_JOBS, ...MOOSE_JOBS, ...LION_JOBS, ...GORILLA_JOBS, ...ICE_EXIT_JOBS, ...SNAKE_JOBS, ...MIND_JOBS, ...WATCH_JOBS, ...LOOKOUT_JOBS, ...DRY_JOBS, ...SETTLE_JOBS, ...CLAIM_JOBS, ...FILL_JOBS, ...COAL_JOBS, ...WHALE_JOBS, ...ICE_JOBS, ...ALIEN_JOBS, ...START_JOBS, ...DWARF_JOBS, ...TOWN_JOBS, ...LORE_JOBS, ...ORC_JOBS, ...ELF_JOBS, ...FAREWELL_JOBS, ...BRAWL_JOBS, ...BOW_JOBS, ...TOGETHER_JOBS, ...RUIN_JOBS, ...ORDER_JOBS, ...TEMPER_JOBS, ...STAND_JOBS, ...REPEL_JOBS, ...PLAGUE_JOBS, ...LUCK_JOBS, ...RISEN_JOBS };
+const nearTo = (w, e, h) => { const p = w.get(e, 'Position'), q = w.get(h, 'Position'); return Math.abs(p.x - q.x) < 3.4 && Math.abs(p.y - q.y) < 2.6; };
+export const JOBS = { ...ANIMAL_JOBS, ...WAVE_JOBS, ...SHIP_JOBS, ...HEED_JOBS, ...FRENZY_JOBS, ...ZOMBIE_JOBS, ...ICE_BOAT_JOBS, ...VILLAGER_JOBS, ...TRADE_JOBS, ...ENVOY_JOBS, ...STALL_JOBS, ...CLAY_JOBS, ...SUCCOR_JOBS(VILLAGER_JOBS.Defend), ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...BIRTH_JOBS, ...ELEPHANT_JOBS, ...MEERKAT_JOBS, ...LODGER_JOBS, ...RATEL_JOBS, ...AARDVARK_JOBS, ...OTTER_JOBS, ...FARE_JOBS, ...PET_JOBS, ...PET_PEOPLE_JOBS, ...MOOSE_JOBS, ...LION_JOBS, ...GORILLA_JOBS, ...ICE_EXIT_JOBS, ...SNAKE_JOBS, ...MIND_JOBS, ...WATCH_JOBS, ...LOOKOUT_JOBS, ...DRY_JOBS, ...SETTLE_JOBS, ...CLAIM_JOBS, ...FILL_JOBS, ...COAL_JOBS, ...WHALE_JOBS, ...ICE_JOBS, ...ALIEN_JOBS, ...START_JOBS, ...DWARF_JOBS, ...TOWN_JOBS, ...LORE_JOBS, ...ORC_JOBS, ...ELF_JOBS, ...FAREWELL_JOBS, ...BRAWL_JOBS, ...BOW_JOBS, ...TOGETHER_JOBS, ...RUIN_JOBS, ...ORDER_JOBS, ...TEMPER_JOBS, ...STAND_JOBS, ...REPEL_JOBS, ...PLAGUE_JOBS, ...LUCK_JOBS, ...RISEN_JOBS };
 
 // Lo que alguien apartó para trabajarlo (un plano, una casilla, una mata, un tocón) se libera si ya no está en eso. El que se moría en medio de la
 // tarea lo dejaba apartado para siempre: un solo tocón así tuvo una casa diez días marcada y sin hacer.
@@ -112,31 +118,43 @@ aiSystem.parts = function* (ctx) {
         p.x = x; p.y = y; M.path.length = 0;
       }
       M.dropped = 0;
-      if (M.aloft) { brain.asleep = brain.inside = false; brain.inDen = !!M.aloft.in; brain.nextThink = tick; brain.label = M.aloft.by === 'mano' ? '¡Algo lo levantó por el aire!' : M.aloft.by === 'nave' ? M.aloft.in ? 'Adentro de la nave nodriza' : '¡Sube por la luz!' : M.aloft.by === 'dragon' ? '¡Se lo lleva un dragón!' : M.aloft.by ? '¡Se lo lleva el tornado!' : '¡Cae!'; continue; }
+      if (M.aloft) { brain.visit = brain.sill = undefined; brain.asleep = brain.inside = false; brain.inDen = !!M.aloft.in; brain.nextThink = tick; brain.label = M.aloft.by === 'mano' ? '¡Algo lo levantó por el aire!' : M.aloft.by === 'nave' ? M.aloft.in ? 'Adentro de la nave nodriza' : '¡Sube por la luz!' : M.aloft.by === 'dragon' ? '¡Se lo lleva un dragón!' : M.aloft.by ? '¡Se lo lleva el tornado!' : '¡Cae!'; continue; }
     }
     if (M?.washed && ctx.grid.wave) continue;                     // lo lleva la gran ola (world/wave-hits.js)
     if (brain.over) {                                             // lo tiró del bote un tiburón: hasta subirse no piensa en otra cosa (world/shark-boat.js)
       if (brain.job) { JOBS[brain.job.type].end?.(ctx, e, brain.job); jobEnded(ctx, e, brain.job, 'RUNNING'); brain.job = null; }
       continue;
     }
-    if (tick >= brain.nextThink) {
+    let mid = false;
+    if (brain.visit) { const v = visitStep(ctx, e); if (v === true) continue; mid = v === 'mid'; }   // está entrando a un depósito a dejar o buscar algo (ai/doorway.js)
+    let was = brain.inside && ENTERS.has(brain.job?.type) ? roofOver(w, e) : null;
+    if (!mid && tick >= brain.nextThink) {
       brain.nextThink = tick + 10 + Math.floor(rng() * 10);
       const choice = think(ctx, e);
       if (choice !== brain.job?.type) {
         if (brain.job) { JOBS[brain.job.type].end?.(ctx, e, brain.job); jobEnded(ctx, e, brain.job, 'RUNNING'); }
         brain.job = { type: choice }; jobStarted(ctx, e, brain.job);
         JOBS[choice].start?.(ctx, e, brain.job);
+        if (was != null && !brain.inside) stepOut(w, e, was, tick);
       }
     }
     if (!brain.job) continue;
     const job = brain.job, def = JOBS[job.type], mv = w.get(e, 'Mover');
     const cut = mv?.fire; if (cut) mv.fire = false;                // las llamas le cortaron el paso: no llegó (no es que haya terminado)
     if (!cut && headingDry(w, e, brain, job)) continue;            // se levantó porque se mojaba: primero, a lo seco
+    if (job.enter && !cut) {                                      // camina hasta la puerta y la cruza; recién ahí queda adentro
+      const N = job.enter, ok = w.has(N.h, 'Structure'); if (ok && !stepIn(ctx, e, job, N.h)) { brain.label = N.run ? 'Metiéndose adentro' : 'Entrando'; if (N.run && mv.path.length) mv.run = true; continue; }
+      if (N.run) mv.run = false; job.enter = undefined; if (ok) { brain.inside = true; brain.asleep = N.asleep; was = N.h; }
+    }
+    const store = brain.visit || job.shown || mv?.path.length || !w.has(e, 'Person') ? null : w.get(e, 'Home')?.storage, near = store != null && w.has(store, 'Inventory') && nearTo(w, e, store) ? w.get(store, 'Inventory') : null, had = near ? total(near) : 0, out = !brain.inside;
     const r = cut ? 'FAIL' : def.step(ctx, e, job);
     brain.label = job.label ?? def.label;
+    if (near && total(near) !== had && !mv.path.length && !brain.inside) { job.shown = 1; startVisit(ctx, e, store); }   // dejó o agarró algo del depósito: que se vea
+    if (r === 'RUNNING' && out && brain.inside && ENTERS.has(job.type) && !job.sill) { const h = roofOver(w, e); if (h != null && doorTile(w, h) && beside(w, e, h)) { job.enter = { h, asleep: brain.asleep, run: job.type === 'TakeCover' }; brain.inside = brain.asleep = false; } }
     if (r === 'RUNNING' && leaveWetBed(ctx, e, brain, job)) brain.label = 'Se corre de la orilla: se estaba mojando';
     if (r !== 'RUNNING') { def.end?.(ctx, e, job); jobEnded(ctx, e, job, r);
       if (r === 'FAIL' && job.type !== 'FleeFire') (brain.cooldown ??= {})[job.type] = tick + 60;   // no reintentar enseguida (escapar del fuego, siempre)
+      if (was != null && !brain.inside) stepOut(w, e, was, tick);
       brain.job = null; brain.nextThink = tick;
     }
   }
