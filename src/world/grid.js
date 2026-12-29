@@ -79,7 +79,7 @@ export class Grid {
     if (this.cone?.[i] === 1 || this.map.peak?.[i]) return Infinity;                        // el cono del volcán: se lo rodea
     if (this.height?.cliff[i] && !who.climb) return Infinity;          // paredón, o una repisa sin cuesta (height.js)
     const c = COST[this.map.bio[i]];
-    if (c === Infinity && this.built[i] === BUILD.BRIDGE) return 0.7;       // por el puente se camina (bridge.js); para lo demás sigue siendo agua
+    if (c === Infinity && this.built[i] === BUILD.BRIDGE) return who.heavy ? Infinity : 0.7;       // por el puente se camina (bridge.js); para lo demás sigue siendo agua
     if (c === Infinity && this.lakeWet && this.lakeId[i] >= 0 && !this.lakeWet[i]) return 2;   // lecho de lago seco: barro
     return c * (this.street?.[i] === 2 ? Math.min(0.6, ROAD_MUL[this.road[i]]) : ROAD_MUL[this.road[i]]);   // por un camino se va más rápido
   }
@@ -95,7 +95,7 @@ export class Grid {
   randomTile(rng, biomes = null, tries = 4000) {
     for (let k = 0; k < tries; k++) {
       const x = Math.floor(rng() * this.w), y = Math.floor(rng() * this.h);
-      if (!this.passable(x, y) || isleTile(this.map, y * this.w + x)) continue;   // en la isla de hielo no nace nadie de tierra: no hay qué comer
+      if (!this.passable(x, y) || this.built[y * this.w + x] === BUILD.BRIDGE || isleTile(this.map, y * this.w + x)) continue;   // en la isla de hielo no nace nadie de tierra: no hay qué comer
       if (biomes && !biomes.includes(this.map.bio[y * this.w + x])) continue;
       return [x, y];
     }
