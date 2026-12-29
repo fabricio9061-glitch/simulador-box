@@ -15,3 +15,24 @@ export function fireSpot(grid, p) {
   }
   return [p.x - 4.4, p.y + 0.9];
 }
+
+// Dónde para la carreta del mercader: [borde izquierdo del dibujo, su línea de abajo]. Al costado del almacén, el campamento o el castillo; si ahí hay
+// un árbol, una piedra, agua o un edificio, en el lugar más despejado de alrededor. Se elige al llegar y queda en st.cart (lo usan el dibujo y world/solid.js).
+export const cartSide = (st, p) => [p.x + (st.hall ? 44 : st.kind === 'camp' ? 30 : 34) / 16, p.y + (st.hall ? 1.2 : 0.9)];
+export function cartSpot(grid, st, p) {
+  if (st.cart) return st.cart;
+  const [X, Y] = cartSide(st, p), L = 2 * p.x - X - 2.5; let best = [X, Y], low = Infinity;
+  for (const [dy, far] of [[0, 0], [1, 0.3], [2, 0.6], [-1, 0.6], [3, 0.9]]) for (const [x, side] of [[X, 0], [L, 0.1], [X + 1, 0.4], [L - 1, 0.5], ...(dy > 1 ? [[p.x - 1.2, 0.2]] : [])]) {
+    const y = Y + dy; let bad = far + side;
+    for (let ty = Math.floor(y - 0.9); ty <= Math.floor(y - 0.08) + 2; ty++) for (let tx = Math.floor(x + 0.2); tx <= Math.floor(x + 2.4); tx++) {
+      if (!grid.inside(tx, ty)) { bad += 9; continue; }
+      const i = ty * grid.w + tx;
+      if (ty > y - 0.08) { if (grid.tree[i]) bad += 1.5; continue; }        // la copa de uno de adelante la taparía
+      if (!grid.terrainPassable(tx, ty) || grid.lakeWet?.[i] === 1 || grid.tree[i] || grid.ore?.[i] || grid.blocked[i] || grid.built[i] || grid.bush[i]) bad += 4;
+      if (grid.farm[i]) bad += 2;
+    }
+    if (roofed(grid, x + 1.2, y)) bad += 4;
+    if (bad < low) { low = bad; best = [x, y]; }
+  }
+  return st.cart = best;
+}

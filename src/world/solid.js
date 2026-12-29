@@ -10,7 +10,7 @@ import { hash } from '../core/rng.js';
 import { PLANTS } from '../data/harvest.js';
 import { grade, onWall, openWay } from './height.js';
 import { groundVia } from './ground-path.js';
-import { fireSpot } from './camp-fire.js';
+import { cartSpot, fireSpot } from './camp-fire.js';
 import { ROT_TICKS, treeAt } from './trees.js';
 import { bedsOf } from './beds.js';
 import { FARM } from './farm.js';
@@ -78,7 +78,7 @@ function bigShapes(grid, w) {
     else if (st.kind === 'plaza') add(ell('fire', p.x, p.y + 0.3, 0.7, 0.35));
     else if (st.kind !== 'dock') add(box('house', p.x - 1.62, p.y - 1.05, p.x + 1.62, p.y + 0.82, e));
     if (st.merchantUntil > now && (st.hall || st.kind === 'camp' || st.kind === 'storage')) {   // la carreta del mercader, al costado (render/entity-render.js)
-      const X = p.x + (st.hall ? 44 : st.kind === 'camp' ? 30 : 34) / 16, Y = p.y + (st.hall ? 1.2 : 0.9); add(box('cart', X + 0.3, Y - 0.5, X + 2.3, Y - 0.08, e));
+      const [X, Y] = cartSpot(grid, st, p); add(box('cart', X + 0.3, Y - 0.5, X + 2.3, Y - 0.08, e));
     }
     if ((st.kind === 'camp' && !st.hall) || st.kind === 'storage') { const W = potsWide(w.get(e, 'Inventory')?.items); if (W) { const X = p.x + (st.kind === 'camp' ? 0.25 : -1.56); add(box('pots', X, p.y + 0.8, X + W, p.y + 1.1, e)); } }
     if (st.hall && st.kind === 'camp') { const [fx, fy] = fireSpot(grid, p); add(ell('fire', fx, fy - 0.2, 0.55, 0.25)); }
