@@ -4,6 +4,12 @@
 
 ## Pedidos del dueño sin hacer
 
+- **Las razas, en este orden (29 dic; el dueño sigue desde otra cuenta).** Una versión por punto:
+  1. **Orcos: a medias, en la rama `claude/project-thread-8x13iy`, sin publicar.** Están los dibujos, los seis saberes, las cinco etapas hasta la ciudad que camina, Construir y las fichas. Falta terminar de probar la mudanza y los bordes, y publicarla. Cómo seguir: `git show origin/claude/project-thread-8x13iy:docs/PENDIENTES.md`.
+  2. **Aliens:** etapas, saberes nuevos, mejores construcciones y quien los guíe, como los enanos (v626) y los elfos (v629). El motor es `src/world/race-lore.js`; se prueba con `herramientas/etapas.mjs`, `borde.mjs` y `razas-construir.mjs`.
+  3. **Las mismas estructuras para todas las razas,** cada una a su manera: casas que mejoran, defensa, torre, taller, comida, depósito, mercado, puente y centro grande. Vale también para enanos y elfos.
+  4. **Comercio, alianzas y guerras entre razas,** decididos por quien guía a cada una (`diplomacySystem` hoy saltea a los pueblos con `v.race`).
+
 - **Pedidos a los pueblos (v603), publicado; lo que falta mirar.** Un celular de verdad, y que el dueño diga si los pesos (`weigh`) y lo que cuenta como cumplir (`KEPT`) le parecen bien. La siembra y la piedra se midieron en un pueblo tranquilo y con casas (isla 11, sin leones, lobos ni osos, `medir-pedidos.mjs preparar 11 3 10 base.json tranquilo`): a cada pedido dijeron que sí 4 de 9; cumplieron 3 con la siembra y los 4 con la piedra (14 piedras en medio día; sin pedir, ninguna). Lo de antes era por los leones. Con todo el campo ya sembrado, pedir que siembren casi no cambia nada.
 
 - **Cada pueblo empieza de cero y trae su carga (v628), lo que no se probó:** un celular de verdad, y fundar un segundo pueblo lejos con la carga. Un elfo solo tarda más de medio día en hacer prender la semilla, porque va y viene con el agua. Que el dueño diga si las cantidades de la carga (`KIT`) le gustan.
