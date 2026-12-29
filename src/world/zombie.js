@@ -36,7 +36,7 @@ const isP = (w, x) => isE(x) && w.has(x, 'Person');
 export const zombieOf = b => (b?.mad?.z ? b.mad : null);
 export const infectedOf = b => b?.zv ?? null;
 export const zombieB = (w, x) => zombieOf(holder(w, x));
-const hearty = x => !isE(x) && isBug(x) ? [0.5, 0.4] : !isE(x) ? [1, 0.8] : [1.3, 1];   // cuánto dura entero: al menos, y cuánto más
+const hearty = x => !isE(x) && isBug(x) ? [0.4, 0.3] : !isE(x) ? [0.8, 0.6] : [1, 0.8];   // cuánto dura entero: al menos, y cuánto más
 // A los chicos de la gente no los toca. El que está por nacer o el pez que salta (un dibujo) tampoco.
 export const canTurn = (w, x) => (isE(x) ? !(isP(w, x) && lifeStage(w, x) === 'young') && w.has(x, 'Health') && !w.has(x, 'Carcass') : !!x && !x.gone && hasMind(x) && x.k !== 'stranded');
 const books = (grid, tick) => (grid.zombies ??= { at: tick, got: 0, turned: 0, cured: 0, dead: 0, people: 0, top: 0, said: 0 });
@@ -47,7 +47,7 @@ export function infectZ(w, grid, x, tick, sure = false) {
   const b = holder(w, x); if (!b || !canTurn(w, x)) return isP(w, x) ? 'chico' : 'nada';
   if (b.mad?.z) return 'zombie'; if (b.zv) return 'ya'; if (b.zimm) return 'inmune';
   const k = keyOf(x), luck = isE(x) ? luckOf(w, x) : x.luck ?? 0;
-  if (!sure && hash(k, 5, 931) < 0.1 + 0.15 * luck) { b.zimm = 1; return 'inmune'; }
+  if (!sure && hash(k, 5, 931) < 0.25 + 0.15 * luck) { b.zimm = 1; return 'inmune'; }
   const len = (sure ? 0.08 + 0.04 * hash(k, tick, 932) : 0.12 + 0.18 * hash(k, tick, 932)) * (!isE(x) && isBug(x) ? 0.6 : 1);
   b.zv = { at: tick, end: tick + Math.round(len * TPD), sev: sure ? 0.3 : 0.05, from: sure ? 0.3 : 0.05, cared: 0 };
   if (isP(w, x) && !w.has(x, 'Sick')) w.add(x, 'Sick', { kind: 'zombie', severity: b.zv.sev, since: tick, treatedUntil: 0, doctor: null });
@@ -133,20 +133,20 @@ export function bite(w, grid, rng, tick, x, F) {
   const M = holder(w, x).mad, q = at(w, F), bugX = !isE(x) && isBug(x), bugF = !isE(F) && isBug(F), k = clamp(halfX(w, x) / Math.max(0.03, halfX(w, F)), 0.05, 2);
   M.hits++; if (!isE(x)) x.hitAt = tick;
   let caught = false;
-  if (bugF) { burst(q.x, q.y - (q.z ?? 0), 'dust'); caught = rng() < 0.55 && infectZ(w, grid, F, tick) === 'ok'; if (!caught && !F.zimm && rng() < 0.2) die(F, 'zombie'); }
+  if (bugF) { burst(q.x, q.y - (q.z ?? 0), 'dust'); caught = rng() < 0.4 && infectZ(w, grid, F, tick) === 'ok'; if (!caught && !F.zimm && rng() < 0.2) die(F, 'zombie'); }
   else {
     const H = isE(F) ? w.get(F, 'Health') : null, max = hurtMax(w, F), hp = H ? H.hp : (F.vh ?? 1) * max, dmg = Math.max(0, Math.min(max * clamp(0.12 * k, 0.003, 0.3) * (0.7 + 0.6 * rng()), hp - max * 0.06));
     if (bugX) hurtF(w, F, dmg, 'zombie'); else strike(w, grid, rng, tick, x, F, { ...CROSS, dmg });
     if (!alive(w, F)) { drop(M, tick); return; }
     const b = holder(w, F), left = (H ? H.hp : (F.vh ?? 1) * max) / max;
-    caught = rng() < (bugX ? 0.04 : 0.5 * clamp(k * 1.5, 0.15, 1)) && infectZ(w, grid, F, tick) === 'ok';
+    caught = rng() < (bugX ? 0.03 : 0.35 * clamp(k * 1.5, 0.15, 1)) && infectZ(w, grid, F, tick) === 'ok';
     if (left < 0.14 && !b.mad?.z && canTurn(w, F)) {                         // ya no tiene fuerzas: cae ahí mismo
       if (b.zimm) hurtF(w, F, max, 'zombie'); else { if (!b.zv) infectZ(w, grid, F, tick, true); if (b.zv) { b.zv.end = tick; b.zv.fell = 1; caught = true; } }
     }
     if (isP(w, F)) remember(b, 'danger', Math.floor(q.x), Math.floor(q.y), tick, 1, idOf(w, x));
     if (!isE(F) && alive(w, F) && !b.zv?.fell && !F.wrath && !bugX) hooks.flee?.(F, { x: at(w, x).x, y: at(w, x).y, k: idOf(w, x) }, tick);
   }
-  if (caught) { M.n++; drop(M, tick); M.next = tick + Math.round((0.05 + 0.1 * rng()) * TPD); burst(q.x, q.y - 0.3 - (q.z ?? 0), 'rot'); }   // se queda ahí un rato, sin buscar a otro
+  if (caught) { M.n++; drop(M, tick); M.next = tick + Math.round((0.1 + 0.15 * rng()) * TPD); burst(q.x, q.y - 0.3 - (q.z ?? 0), 'rot'); }   // se queda ahí un rato, sin buscar a otro
   else if (M.hits >= 4) { drop(M, tick); M.next = tick + 30 + Math.floor(rng() * 40); }
 }
 
@@ -224,7 +224,7 @@ function course(w, grid, x, b, tick) {
   if (S && S.treatedUntil > tick) V.cared = 1;
   V.sev = Math.min(1, V.from + (1 - V.from) * (tick - V.at) / Math.max(1, V.end - V.at)); if (mine) S.severity = Math.min(1, V.sev);
   if (tick < V.end) return false;
-  if (V.won == null) V.won = !V.fell && hash(keyOf(x), V.at, 934) < clamp(0.08 + (V.cared ? 0.55 : 0) + 0.3 * (isE(x) ? luckOf(w, x) : x.luck ?? 0), 0, 0.95) ? 1 : 0;
+  if (V.won == null) V.won = !V.fell && hash(keyOf(x), V.at, 934) < clamp(0.15 + (V.cared ? 0.55 : 0) + 0.3 * (isE(x) ? luckOf(w, x) : x.luck ?? 0), 0, 0.95) ? 1 : 0;
   if (V.won) { b.zv = undefined; b.zimm = 1; if (mine) w.remove(x, 'Sick'); grid.zombies.cured++; return false; }
   return turn(w, grid, x, tick);                                            // (si está en un bote o en el aire, espera)
 }
@@ -247,8 +247,7 @@ const spell = t => (t > TPD * 1.5 ? `${Math.round(t / TPD)} días` : t > TPD * 0
 export function zombieRows(w, x, tick, fem) {
   const b = holder(w, x), M = zombieOf(b), V = b?.zv, ga = (m, f) => (fem ? f : m); if (!M && !V) return null;
   if (V) return { sum: 'Se puede convertir en zombie', bar: ['Infección', V.sev], rows: [['danger', V.cared ? 'lo está tratando un sanador: tiene más chances de salvarse' : isP(w, x) ? 'si un sanador lo trata a tiempo, puede salvarse' : 'pocos se salvan solos', 'Ahora:'], ['star', 'la cura al instante', 'La Bendición:']] };
-  return { sum: tick < M.rise ? 'Se está por levantar' : `Contagió a ${M.n}`, bar: ['Cuerpo', clamp((M.end - tick) / Math.max(1, M.end - M.at), 0, 1)], rows: [
-    M.was?.who ? ['self', `era ${M.was.who.name}`, 'Antes:'] : null,
+  return { sum: tick < M.rise ? 'Se está por levantar' : M.n ? `Contagió a ${M.n}` : 'Todavía no contagió a nadie', bar: ['Cuerpo', clamp((M.end - tick) / Math.max(1, M.end - M.at), 0, 1)], rows: [
     ['blood', M.n ? `ya contagió a ${M.n}` : 'todavía no contagió a nadie', 'Mordidas:'],
     ['info', `el cuerpo se le deshace en ${spell(M.end - tick)}`, 'Le queda:'],
     ['calm', 'no tiene miedo, hambre ni sueño. No reconoce a los suyos', 'Su mente:'],

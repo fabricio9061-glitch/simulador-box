@@ -10264,4 +10264,8 @@ export default {
   'no tiene miedo, hambre ni sueño. No reconoce a los suyos': 'não tem medo, fome nem sono. Não reconhece os seus',
   'todavía no contagió a nadie': 'ainda não contagiou ninguém',
   'ya contagió a {0}': 'já contagiou {0}',
+  'Todavía no contagió a nadie': 'Ainda não contagiou ninguém',
+  'cuánto le falta para caer. A un zombie no se le cura ninguna herida': 'quanto falta para cair. As feridas de um zumbi não saram',
+  'Busca a quién morder': 'Procura alguém para morder',
+  'morder al que tenga cerca': 'morder quem estiver perto',
 };

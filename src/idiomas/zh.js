@@ -10264,4 +10264,8 @@ export default {
   'no tiene miedo, hambre ni sueño. No reconoce a los suyos': '没有恐惧、饥饿和睡意，也认不出亲人',
   'todavía no contagió a nadie': '还没有传染过谁',
   'ya contagió a {0}': '已经传染了{0}个',
+  'Todavía no contagió a nadie': '还没有传染过谁',
+  'cuánto le falta para caer. A un zombie no se le cura ninguna herida': '离倒下还有多远。僵尸的伤口不会愈合',
+  'Busca a quién morder': '在找人咬',
+  'morder al que tenga cerca': '咬身边的任何人',
 };
