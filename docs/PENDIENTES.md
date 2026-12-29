@@ -6,9 +6,6 @@
 
 - **Pedidos a los pueblos (v603), publicado; lo que falta mirar.** Un celular de verdad, y que el dueño diga si los pesos (`weigh`) y lo que cuenta como cumplir (`KEPT`) le parecen bien. La siembra y la piedra se midieron en un pueblo tranquilo y con casas (isla 11, sin leones, lobos ni osos, `medir-pedidos.mjs preparar 11 3 10 base.json tranquilo`): a cada pedido dijeron que sí 4 de 9; cumplieron 3 con la siembra y los 4 con la piedra (14 piedras en medio día; sin pedir, ninguna). Lo de antes era por los leones. Con todo el campo ya sembrado, pedir que siembren casi no cambia nada.
 
-- **Secadero de pescado y carne: a medio hacer, sin abrir nunca el juego con él.** Rama `claude/project-thread-cq9qxa` (el último commit; sale de la v592 y no está unida a `main`). Aprobado por el dueño el 28 dic: hoy se pierde mucha comida por día.
-  - **Ya está escrito:** `src/world/drying.js` (cuándo lo piden, secado con sol, lluvia que lo frena y lo pudre, tarea `Dry` para colgar y descolgar), `src/render/rack.js` (dibujo y piezas que cuelgan), la comida nueva `dfish` y `dmeat` en `src/data/harvest.js`, la obra `BUILD.RACK` = 20 (18 y 19 quedan para el puente y el mercado), botón, ficha, ícono y las listas de fuego, tornado, bombas y ruinas. Los archivos pasan `node --check`; nada más se probó.
-  - **Falta, en orden:** 1) unir `main` y numerar como dice `AGENTS.md`; 2) correr `node herramientas/revisar.mjs` y mirar de cerca el dibujo, las piezas, el gesto de colgar, la ficha y el botón; 3) ver que el pueblo lo construya, cuelgue, descuelgue y coma lo seco; 4) traducir los textos nuevos (`node herramientas/idiomas.mjs --faltan en`, y también `pt` y `zh`: no hay ninguno hecho); 5) `herramientas/formas.mjs` y `herramientas/partidas-viejas.mjs`; 6) medir 6 días en la isla 11 y comparar la comida perdida con y sin secadero; 7) `README.md`, `docs/ARTE.md` y `docs/ARQUITECTURA.md`, y publicar.
 - **Pueblos que se defienden (v604), lo que no se probó:** un celular de verdad, y un ataque decidido de una manada con hambre: en la prueba (isla 11, 2 días, 10 personas obligadas a quedarse, `herramientas/medir-defensa.mjs`) nadie murió con 7 leones, 3 osos ni 4 lobos, pero los animales tampoco los buscaban todo el tiempo. Ojo con la otra punta: los vecinos huyen más rato que antes (unas 1.600 anotaciones contra 1.200), así que trabajan un poco menos mientras hay fieras cerca.
 
 **Empezá por acá, en este orden** (28 dic 2026, con la v536 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
@@ -49,7 +46,7 @@
 - **Regla del dueño.** **El dragón, la nave nodriza y las razas nuevas (enanos, orcos, elfos, aliens) nunca aparecen solos en el juego: solo cuando quien juega los pone desde el menú** (29 dic: "el dragon y nave nodriza no aparecen de forma natural en el juego solo desde el menu al igual que las nuevas razas").
 
 - **Cómo quiere que se trabaje:** medir 2 o 3 días en una sola isla (reemplaza los 6 y los 16 días y las tres islas que se nombran más abajo), publicar cada versión probada sin preguntarle, buscar cómo se comporta de verdad cada animal antes de tocarlo, y que nada sea solo un adorno: todo ser tiene vida y mente propias.
-- **Pueblos, ideas ya aprobadas:** arranque y torre de vigía (hechos), secadero, puente, mercado, rutas de comercio y pedidos (hechos los dos últimos). Fijate en el README cuáles ya salieron.
+- **Pueblos, ideas ya aprobadas:** arranque, torre de vigía y secadero (hechos), puente, mercado, rutas de comercio y pedidos (hechos los dos últimos). Fijate en el README cuáles ya salieron.
 - **Velocidad:** falta que el dueño mida su PC y su iPhone, y seguir hasta 60 FPS y un x10 real (ver «x10 de verdad», abajo).
 - **Razas nuevas**, de a una y cada una con su civilización, estructuras y cultura. **Orden que eligió el dueño (29 dic): aliens, enanos, orcos, elfos.** La siguiente empieza recién cuando la anterior esté publicada.
 - **Aliens (v606), publicados; lo que no se probó:** un celular de verdad; un pueblo de más de 10; que nazca una cría sin apurar la cuna; una guerra o la gran ola con ellos cerca. `node herramientas/aliens.mjs [semilla] [días] [aliens] [personas]` arma un pueblo, apura un nacimiento, guarda y abre, y saca capturas. El diseño lo pensamos nosotros; el dueño puede cambiar lo que quiera (que no peleen, que no tengan rey, que no se mezclen con la gente, que no acepten pedidos).
@@ -57,6 +54,8 @@
 - **Sigue: los enanos.** Usan lo mismo que los aliens (`src/data/races.js` y `v.race`); falta diseñarlos.
 - **Sin confirmar:** el hambre de los aldeanos entre los días 8 y 15.
 - **Después de lo de arriba, en este orden:** partidas largas con pueblos grandes, Steam, mediciones viejas de especies («Para revisar») y la revisión de los idiomas.
+
+- **Secadero (v613), publicado; lo que falta mirar:** un celular de verdad, el fuego y el tornado sobre uno cargado, y un pueblo con fieras cerca que llegue a usarlo: en la isla 11 con leones, osos y lobos, dos pueblos de 10 y 7 vivieron al día seis días, no les sobró pesca y no lo pidieron (es lo esperado). Sin fieras (`SIN_FIERAS=1 node herramientas/secadero/solos.mjs . 11 3 14 salida.json`) un pueblo de 14 lo pidió el día 2, lo terminó en unas horas y colgó diez piezas. Un pueblo chico puede tardar hasta dos días en despejar el lugar: tiene pocas manos.
 
 **Falta que el dueño conteste o mida:**
 

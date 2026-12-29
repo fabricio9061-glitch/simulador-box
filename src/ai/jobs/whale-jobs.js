@@ -5,12 +5,12 @@ import { burst } from '../../core/fx.js';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { practice, pace } from '../../world/skills.js';
-import { hasKnife, wearKnife } from '../../world/bow.js?v=612';
+import { hasKnife, wearKnife } from '../../world/bow.js?v=613';
 import { dropPoint } from '../../world/stockpile.js';
 import { rescueStranded } from '../../world/fishing.js';
 import { nameOf } from '../../world/family.js';
-import { goAbroad, tookAbroad } from '../../world/claims.js?v=612';
-import { bodyFor, bodyById, stock, wantsMeat, shipToUnload, tripText, held } from '../../world/whaling.js?v=612';
+import { goAbroad, tookAbroad } from '../../world/claims.js?v=613';
+import { bodyFor, bodyById, stock, wantsMeat, shipToUnload, tripText, held } from '../../world/whaling.js?v=613';
 import { FOODS } from './villager-jobs.js';
 
 const CUT = 120, EXTRA = 8;                                              // cuánto tarda en cortar una carga; cuánto más lleva al hombro
@@ -109,7 +109,7 @@ export const WHALE_JOBS = {
         if (job.phase === 'food') {
           const store = w.get(storeOf(ctx, e), 'Inventory');
           for (const k of Object.keys(inv.items)) put(store, k, take(inv, k, countOf(inv, k)));
-          for (const k of ['bread', 'fish', 'meat', 'wheat', 'berries', 'walnut', 'apple', 'oil']) { const room = 4 - total(inv); if (room > 0) put(inv, k, take(store, k, room)); }
+          for (const k of ['dfish', 'dmeat', 'bread', 'fish', 'meat', 'wheat', 'berries', 'walnut', 'apple', 'oil']) { const room = 4 - total(inv); if (room > 0) put(inv, k, take(store, k, room)); }
           job.phase = 'dock'; job.label = 'Yendo al barco ballenero';
           return goTo(ctx, e, ...tileOf(w.get(bt.dock, 'Position')), { maxNodes: 12000 }) ? 'RUNNING' : 'FAIL';
         }

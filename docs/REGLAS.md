@@ -135,7 +135,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - **Pueden refugiarse en sus casas** (26 dic). Es una decisión de cada uno, no una orden.
 - **Las aldeas destruidas se pueden recuperar y las construcciones, arreglar** (26 dic: "Los aldeanos pueden recuperar aldeas destruidas?", "O arreglar estructuras?"). Lo deciden ellos.
 - **Decirle que no al líder tiene consecuencias** (26 dic: "incluso un dictador o tirano podría mandar a matar a alguien desobediente o sacarlo de su pueblo"). Depende del carácter del líder, y el otro siempre puede decir que no.
-- **Los pueblos hacen más cosas solos** (28 dic, de una lista que le propusimos: "Me gusta"): arrancar siempre, secadero de pescado y carne, torre de vigía que avisa de leones, osos o enemigos, puente para cruzar agua angosta y puesto de mercado para los comerciantes. Que a la torre suba el que quiere, por turnos, y de noche solo un guardia, lo decidimos nosotros (v591).
+- **Los pueblos hacen más cosas solos** (28 dic, de una lista que le propusimos: "Me gusta"): arrancar siempre, secadero de pescado y carne, torre de vigía que avisa de leones, osos o enemigos, puente para cruzar agua angosta y puesto de mercado para los comerciantes. Que a la torre suba el que quiere, por turnos, y de noche solo un guardia, lo decidimos nosotros (v591). En el secadero (v600) decidimos nosotros que vaya el que quiere y de a uno, que cuelguen solo lo que sobra y que la lluvia larga lo pudra.
 
 ## Los animales
 
