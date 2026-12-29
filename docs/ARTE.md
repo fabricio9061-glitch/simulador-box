@@ -458,7 +458,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 
 - **El espantapájaros** (`render/scarecrow.js`) usa el grano de la gente, medio punto de los edificios.
 
-## Zombies (v629, `src/render/zombie-acts.js`)
+## Zombies (v630, `src/render/zombie-acts.js`)
 
 - La mordida tiene cinco tiempos: envión hacia atrás, caída encima, agarre con sacudón, tirón y masticar con un pedazo en la boca. La boca toca a la víctima; sin eso parece que no hace nada.
 - La gente zombie camina torcida, con los brazos adelante y la ropa rota. Cada raza conserva lo suyo, arruinado: alien gris con antenas caídas y luz verdosa, orco pálido con un colmillo roto, enano con la barba rala y sucia, elfo con la vincha marchita y hongos en la piel.

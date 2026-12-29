@@ -8,35 +8,35 @@
 // · la cabeza mira alrededor, parpadean, respiran, se rascan, se acicalan, y cada una con sus propios tiempos al azar:
 //   nunca hay dos que hagan lo mismo a la vez.
 // critterRig(c, x, y, z, ms) da el cuadro de la criatura (un lienzo con su borde) y dónde apoyarlo; putRig lo dibuja.
-import { wetCoat } from './birth-art.js?v=629';
-import { motion, recall } from './rig-kit.js?v=629';
-import { holdPose, posed } from './pose.js?v=629';
-import { charred } from './burning.js?v=629';
-import { marked } from './marks.js?v=629';
-import { bigCat, biteOfC, ownBite } from './zombie-acts.js?v=629';
-import { monkeyBody } from './primate.js?v=629';
-import { monkeyBaby } from './monkey-baby.js?v=629';
-import { anteaterBaby } from './anteater-baby.js?v=629';
-import { nestling } from './young.js?v=629';
-import { anteaterDraw } from './rig-beasts.js?v=629';
-import { frogBody, crabBody } from './shore-bodies.js?v=629';
-import { scorpionBody } from './scorpion-body.js?v=629';
-import { chameleonBody } from './chameleon-body.js?v=629';
-import { hedgehogBody } from './hedgehog-body.js?v=629';
-import { moleBody } from './mole-body.js?v=629';
-import { turtleBody } from './sea-turtle.js?v=629';
-import { tortoiseBody } from './tortoise-body.js?v=629';
-import { fishDraw, sharkDraw, orcaDraw, chickDraw, babyDraw } from './rig-water.js?v=629';
-import { jaguarBody, caimanBody, anteaterBody } from './bodies.js?v=629';
-import { heronDraw } from './rig-heron.js?v=629';
-import { parrotBody, toucanBody } from './jungle-birds-body.js?v=629';
-import { slothBody } from './sloth-body.js?v=629';
-import { coralBody } from './coral-body.js?v=629';
-import { seaOtterBody, urchinBody, clamBody } from './sea-otter-body.js?v=629';
-import { octopusBody } from './octopus-body.js?v=629';
-import { dragonBody } from './dragon-body.js?v=629';
-import { sealBody, penguinBody, polarBody } from './cold-bodies.js?v=629';
-import { duckBody, raptorBody, owlFly, owlPerch, swallowBody, batBody } from './avian.js?v=629';
+import { wetCoat } from './birth-art.js?v=630';
+import { motion, recall } from './rig-kit.js?v=630';
+import { holdPose, posed } from './pose.js?v=630';
+import { charred } from './burning.js?v=630';
+import { marked } from './marks.js?v=630';
+import { bigCat, biteOfC, ownBite } from './zombie-acts.js?v=630';
+import { monkeyBody } from './primate.js?v=630';
+import { monkeyBaby } from './monkey-baby.js?v=630';
+import { anteaterBaby } from './anteater-baby.js?v=630';
+import { nestling } from './young.js?v=630';
+import { anteaterDraw } from './rig-beasts.js?v=630';
+import { frogBody, crabBody } from './shore-bodies.js?v=630';
+import { scorpionBody } from './scorpion-body.js?v=630';
+import { chameleonBody } from './chameleon-body.js?v=630';
+import { hedgehogBody } from './hedgehog-body.js?v=630';
+import { moleBody } from './mole-body.js?v=630';
+import { turtleBody } from './sea-turtle.js?v=630';
+import { tortoiseBody } from './tortoise-body.js?v=630';
+import { fishDraw, sharkDraw, orcaDraw, chickDraw, babyDraw } from './rig-water.js?v=630';
+import { jaguarBody, caimanBody, anteaterBody } from './bodies.js?v=630';
+import { heronDraw } from './rig-heron.js?v=630';
+import { parrotBody, toucanBody } from './jungle-birds-body.js?v=630';
+import { slothBody } from './sloth-body.js?v=630';
+import { coralBody } from './coral-body.js?v=630';
+import { seaOtterBody, urchinBody, clamBody } from './sea-otter-body.js?v=630';
+import { octopusBody } from './octopus-body.js?v=630';
+import { dragonBody } from './dragon-body.js?v=630';
+import { sealBody, penguinBody, polarBody } from './cold-bodies.js?v=630';
+import { duckBody, raptorBody, owlFly, owlPerch, swallowBody, batBody } from './avian.js?v=630';
 
 const DRAW = { dragon: dragonBody, octopus: octopusBody, seaotter: seaOtterBody, urchin: urchinBody, coral: coralBody, clam: clamBody, seal: sealBody, penguin: penguinBody, polar: polarBody, parrot: parrotBody, toucan: toucanBody, sloth: slothBody, monkey: (c, s, t, o) => (c.young && c.mom ? monkeyBaby : monkeyBody)(c, s, t, o), duck: duckBody, owl: (c, s, t, o) => c.young && c.nest ? nestling(c, s, t) : (c.s === 'perch' || c.s === 'eat' || c.s === 'roost' ? owlPerch(c, s, t, o) : owlFly(c, s, t)), eagle: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), vulture: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), heron: (c, s, t, o) => (c.young && c.nest ? nestling : heronDraw)(c, s, t, o),
   swallow: (c, s, t, o) => (c.young && c.inNest && c.s === 'roost' ? nestling : swallowBody)(c, s, t, o), fish: fishDraw, shark: sharkDraw, orca: orcaDraw, bat: batBody, jaguar: jaguarBody, anteater: (c, s, t, o) => (c.young && c.mom && c.mom.carry ? anteaterBaby : anteaterBody)(c, s, t, o), frog: frogBody, crab: crabBody, scorpion: scorpionBody, mole: moleBody, hedgehog: hedgehogBody, chameleon: chameleonBody, turtle: turtleBody, tortoise: tortoiseBody, caiman: caimanBody };
