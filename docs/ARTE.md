@@ -44,6 +44,7 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, u
 | Arbusto de bayas | unos 20x13 (lienzo de 32x24), 3 formas: poco más de una casilla | `render/plants.js` |
 | Piedras y minerales | 8 puntos por casilla, unos 14 de ancho, 3 estados de gastado | `cropOf` en `render/diggings.js` |
 | Hormiguero / madriguera / osera | 4 / 5 / 11 puntos de alto (el hormiguero, unos 7 de ancho: menos de una casilla) | `gather` en `render/diggings.js` |
+| Cuevas de los chicos | la boca, apenas más ancha que el cuerpo: escorpión 0,6 del dibujo; ratón 0,42 de la del conejo (la misma medida va en `world/on-den.js`); nido del erizo 0,5 y montoncito del topo 0,58 | `render/nests.js`, `diggings.js`, `hedgehog-body.js`, `mole-body.js` |
 
 - Todos los píxeles del mismo tamaño en pantalla: no agrandar un dibujo chico para que combine.
 ![La fila de todos los animales, antes y ahora, v574](img/tamanos-antes-y-ahora.png)

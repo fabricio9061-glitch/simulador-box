@@ -1,8 +1,8 @@
 // Las piezas con que se arman las secciones de la ficha (v342): lo que antes era un párrafo acá es un dibujo, un dato corto o una barra.
 // Todas devuelven HTML; ninguna mira el mundo. Cómo se pliegan las secciones: ui/card.js. Los dibujos: ui/icons-card.js.
-import { cardIcon } from './icons-card.js?v=611';
-import { lifeIcon } from './icons-life.js?v=611';
-import { iconHD } from './icons-hd.js?v=611';
+import { cardIcon } from './icons-card.js?v=612';
+import { lifeIcon } from './icons-life.js?v=612';
+import { iconHD } from './icons-hd.js?v=612';
 import { FOODWEB, PRODUCERS } from '../data/foodweb.js';
 import { ONLY_YOUNG, preyLabel } from '../data/prey-age.js';
 import { GOODS } from '../data/harvest.js';
