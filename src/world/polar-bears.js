@@ -4,6 +4,7 @@
 // · Nadan muy bien, y usan los icebergs como otra orilla: se suben a esperar o a descansar (los del sureste de Groenlandia viven así casi todo el año).
 //   También comen pájaros, huevos y animales muertos; una ballena en la playa los alimenta por mucho tiempo.
 // · La hembra tiene uno o dos cachorros, que la siguen dos años y aprenden mirándola. Los adultos se evitan.
+import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { tagAlong } from '../ai/tag-along.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -82,7 +83,7 @@ export function polarStep(w, grid, rng, o, tick, env) {
     if (goTo(grid, o, f.x, f.y, WALK * 1.4, SWIM) === 'lost') { o.s = 'walk'; o.meal = null; } return;
   }
   if (o.s === 'wait') {                                                  // quieto al borde del agua, mirando
-    if (tick % 5 === 0) for (const c of grid.critters) if (c.k === 'seal' && !c.gone && !c.fish && gap(c, o) < 1.9 && (seaAt(grid, c.x, c.y) || sealAshore(c))) { o.prey = { c, kind: seaAt(grid, c.x, c.y) ? 'surface' : 'seal' }; o.s = 'pounce'; o.t = 26; return; }
+    if (tick % 5 === 0) for (const c of onesOf(grid, 'seal')) if (c.k === 'seal' && !c.gone && !c.fish && gap(c, o) < 1.9 && (seaAt(grid, c.x, c.y) || sealAshore(c))) { o.prey = { c, kind: seaAt(grid, c.x, c.y) ? 'surface' : 'seal' }; o.s = 'pounce'; o.t = 26; return; }
     if (--o.t > 0) return;
     o.s = 'walk'; o.t = 0; learnHunt(o, 'surface', false); return;
   }
@@ -101,7 +102,7 @@ function think(w, grid, rng, o, tick, env, idle) {
     if (p) { o.prey = p; o.s = 'stalk'; o.t = 1100; return; }
     if (o.go === 'edge' && !idle) return;
     const near = land.map(i => ({ x: i % grid.w + 0.5, y: ((i / grid.w) | 0) + 0.55 })).map(q => ({ ...q, d: gap(q, o) + rng() * 9 })).sort((a, b) => a.d - b.d)[0];   // a esperar en el borde
-    const berg = rng() < (ice.length ? 0.7 : 0.45) ? iceNear(grid, rng, o, 16, (b, x, y) => grid.critters.some(c => c.k === 'seal' && !c.gone && Math.hypot(c.x - x, c.y - y) < 5) ? 6 : 0) : null;
+    const berg = rng() < (ice.length ? 0.7 : 0.45) ? iceNear(grid, rng, o, 16, (b, x, y) => onesOf(grid, 'seal').some(c => c.k === 'seal' && !c.gone && Math.hypot(c.x - x, c.y - y) < 5) ? 6 : 0) : null;
     if (berg) { o.go = 'edge'; o.tx = berg.x; o.ty = berg.y; o.t = 1500; return; }              // o arriba de un iceberg: es otro borde donde esperar
     if (near) { o.go = 'edge'; o.tx = near.x; o.ty = near.y; o.t = 1500; return; }
   }
@@ -109,7 +110,7 @@ function think(w, grid, rng, o, tick, env, idle) {
   o.go = null;
   if (want !== 'Rest' && want !== 'Sleep' && !grid.critters.some(c => c.mom === o && !c.gone && tick - (c.born ?? 0) < YEAR * 0.5) && setOut(grid, rng, o, tick, 0.03 + mindOfC(o).curious * 0.1)) return;   // a nado hasta la otra costa; con cachorros chicos, no: no aguantan tanto en el agua
   if ((want === 'Rest' || want === 'Sleep') && !seaAt(grid, o.x, o.y)) { o.s = 'rest'; o.t = 800 + Math.floor(rng() * 1400); return; }
-  const other = grid.critters.find(c => c !== o && c.k === 'polar' && !c.gone && !c.young && c.mom !== o && gap(c, o) < 9);   // los grandes se evitan
+  const other = onesOf(grid, 'polar').find(c => c !== o && c.k === 'polar' && !c.gone && !c.young && c.mom !== o && gap(c, o) < 9);   // los grandes se evitan
   const floe = ice.length && rng() < (land.length ? 0.5 : 1) ? iceNear(grid, rng, o, land.length ? 14 : 40, b => rng() * 9 - Math.max(0, 14 - (other ? gap(b, other) : 14))) : null;
   if (floe) { o.tx = floe.x; o.ty = floe.y; o.t = 1500; return; }        // de placa en placa, por el mar helado
   const from = land.length ? land : null; let best = null, bs = 1e9;
@@ -191,7 +192,7 @@ export function initPolars(grid, rng, list, tick) {
   for (let k = 0; k < Math.min(2, polarRoom(grid)); k++) { const i = land[Math.floor((k + 0.3 + rng() * 0.4) / 2 * land.length)]; list.push(newPolar(k ? 'M' : 'F', i % grid.w + 0.5, ((i / grid.w) | 0) + 0.55, rng, { born: tick - Math.floor((2 + rng() * 4) * YEAR), vf: 0.85 })); }
 }
 export function releasePolar(grid, x, y, rng, tick) {
-  const near = grid.critters.filter(c => c.k === 'polar' && !c.gone && !c.young), sex = near.filter(c => c.sex === 'F').length <= near.filter(c => c.sex === 'M').length ? 'F' : 'M';
+  const near = onesOf(grid, 'polar').filter(c => c.k === 'polar' && !c.gone && !c.young), sex = near.filter(c => c.sex === 'F').length <= near.filter(c => c.sex === 'M').length ? 'F' : 'M';
   grid.critters.push(newPolar(sex, x + 0.5, y + 0.55, rng, { vf: 0.75, born: tick - Math.floor(3 * YEAR) }));
   return coldShore(grid).size < ENOUGH ? 'Un oso polar: caza focas en la costa nevada y en el mar helado, y en esta isla no hay. Va a comer lo que encuentre muerto' : `${sex === 'F' ? 'Una osa' : 'Un oso'} polar: espera quieto al borde del agua a que se asome una foca`.replace('osa polar: espera quieto', 'osa polar: espera quieta');
 }

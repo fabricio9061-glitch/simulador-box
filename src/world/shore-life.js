@@ -10,6 +10,7 @@
 //   tortuguitas, de noche, y corren hacia el agua: los cangrejos, los zorros y las águilas se comen algunas. Las que llegan
 //   al mar pasan años afuera y casi todas mueren; las pocas que sobreviven vuelven a la misma playa ya grandes. El calor de
 //   la arena decide si salen machos o hembras. Los zorros, los jabalíes y las serpientes desentierran nidos.
+import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { fromSea, cloud } from './tiny-birth.js';
 import { hatch } from './hatching.js';
@@ -115,9 +116,9 @@ const crabActive = env => (env.hour >= 17.5 || env.hour < 8.5 || env.wet);
 // Cada cangrejo grande quiere su pedazo de playa: con otro viviendo pegado se miden las pinzas, y el más flojo se tiene que ir a cavar a otra parte.
 const ELBOW = 1.9;                                                        // a cuántas casillas de su cueva no banca a otro
 const homeDist = (grid, i, j) => Math.hypot(i % grid.w - j % grid.w, ((i / grid.w) | 0) - ((j / grid.w) | 0));
-const crabHomes = (grid, o) => grid.critters.filter(c => c !== o && c.k === 'crab' && !c.gone && !c.young).map(c => c.site ?? c.home).filter(i => i != null);
+const crabHomes = (grid, o) => onesOf(grid, 'crab').filter(c => c !== o && c.k === 'crab' && !c.gone && !c.young).map(c => c.site ?? c.home).filter(i => i != null);
 function crabElbow(grid, rng, o, tick) {
-  const c = grid.critters.find(c => c !== o && c.k === 'crab' && !c.gone && !c.young && c.home != null && homeDist(grid, c.home, o.home) < ELBOW);
+  const c = onesOf(grid, 'crab').find(c => c !== o && c.k === 'crab' && !c.gone && !c.young && c.home != null && homeDist(grid, c.home, o.home) < ELBOW);
   if (!c || rng() > 0.5) return;
   const [win, lose] = might(o) + rng() * 0.3 >= might(c) + rng() * 0.3 ? [o, c] : [c, o];
   win.duels = (win.duels ?? 0) + 1; scared(lose, win.x, win.y, tick, 'crab', 0.4); lose.vh = Math.max(0.05, (lose.vh ?? 1) - 0.08); tallyMove(grid, 'cangrejoEcha');
@@ -126,7 +127,7 @@ function crabElbow(grid, rng, o, tick) {
 // Un cangrejito afuera de su cueva: los grandes se lo comen, y si los ve venir sale corriendo.
 function crablet(grid, o) {
   if (o.young || (o.vf ?? 0.7) > 0.92) return null; let best = null, bd = 4;
-  for (const c of grid.critters) if (c.k === 'crab' && c.young && !c.gone && crabOut(c)) { const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < bd) { bd = d; best = c; } }
+  for (const c of onesOf(grid, 'crab')) if (c.k === 'crab' && c.young && !c.gone && crabOut(c)) { const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < bd) { bd = d; best = c; } }
   return best;
 }
 export const crabOut = c => c.s !== 'hole' && c.s !== 'hib';
@@ -177,7 +178,7 @@ export function crabStep(w, grid, rng, o, tick, env) {
   if (tick % 100 === 41 && !o.young) {                                    // muchos días con hambre: cava su cueva en otra parte de la playa (ai/moving.js)
     if (o.mv) { if ((o.vf ?? 1) > 0.65) settle(o, tick); else if (tick - o.mv.at > 3 * DAY) o.mv = null; }
     else if (restless(o, 100) && crabActive(env)) {
-      const taken = new Set(grid.critters.filter(c => c.k === 'crab' && c !== o && !c.gone).map(c => c.site ?? c.home));
+      const taken = new Set(onesOf(grid, 'crab').filter(c => c.k === 'crab' && c !== o && !c.gone).map(c => c.site ?? c.home));
       for (let k = 0; k < 150 && b.tiles.length; k++) {
         const i = b.tiles[Math.floor(rng() * b.tiles.length)], [x, y] = tileXY(grid, i), d = Math.hypot(x - o.x, y - o.y);
         if (d < 7 || d > 26 || taken.has(i) || !lineDry(grid, o.x, o.y, x + 0.5, y + 0.6)) continue;
@@ -268,7 +269,7 @@ function dipStep(grid, rng, o, tick, b) {
 // muerto, escarbar la arena mojada, ir a ver otra parte de la playa o volver a la cueva. opp: solo si aparece algo mejor.
 function crabThink(grid, rng, o, tick, env, opp = false) {
   let hatch = null, hd = 3.5, meal = null, md = 99, mx = 0, my = 0;
-  for (const c of grid.critters) if (c.k === 'turtle' && c.s === 'run' && !c.gone) { const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < hd) { hd = d; hatch = c; } }
+  for (const c of onesOf(grid, 'turtle')) if (c.k === 'turtle' && c.s === 'run' && !c.gone) { const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < hd) { hd = d; hatch = c; } }
   if (!hatch) { const c = crablet(grid, o); if (c) { hatch = c; hd = Math.hypot(c.x - o.x, c.y - o.y); } }
   const w2 = env.w;
   if (w2) for (const e of w2.query('Carcass', 'Position')) {
@@ -337,7 +338,7 @@ export function turtleStep(w, grid, rng, o, tick, env) {
     case 'swim': {
       // De noche, en su época, la hembra sale a poner (no todos los años: cada dos o tres)
       if (o.sex === 'F' && env.phase === 1 && turtleNight(env) && tick % 50 === 0 && o.nestYear !== env.year && env.year - (o.lastNest ?? -9) >= 2
-        && (grid.critters ?? []).some(c => c.k === 'turtle' && c.sex === 'M' && !c.young && !c.gone) && rng() < 0.12) {
+        && onesOf(grid, 'turtle').some(c => c.k === 'turtle' && c.sex === 'M' && !c.young && !c.gone) && rng() < 0.12) {
         let i = -1, bd = 30;                                               // la playa seca más cercana (arriba de donde moja el agua)
         for (const j of b.tiles) { if (b.wet.has(j)) continue; const d = Math.hypot(j % grid.w + 0.5 - o.x, ((j / grid.w) | 0) + 0.5 - o.y) + rng() * 4; if (d < bd) { bd = d; i = j; } }
         if (i >= 0) {
@@ -375,7 +376,7 @@ export function turtleStep(w, grid, rng, o, tick, env) {
       }
       if (paddle(grid, o, o.tx, o.ty, o.want === 'Graze' ? 0.006 : o.want === 'Hunt' ? 0.016 : 0.01) || --o.t <= 0) {   // qué hace ahora: el mismo cerebro que todos
         let fish = null, fd = 3;                                          // un pez chico al alcance
-        if ((o.vf ?? 1) < 0.75) for (const c of grid.critters) if (c.k === 'pfish' && !c.gone && c.L === sea.id && (c.sp === 2 || c.sp === 4)) { const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < fd) { fd = d; fish = c; } }
+        if ((o.vf ?? 1) < 0.75) for (const c of onesOf(grid, 'pfish')) if (c.k === 'pfish' && !c.gone && c.L === sea.id && (c.sp === 2 || c.sp === 4)) { const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < fd) { fd = d; fish = c; } }
         const want = decide(o, tick, rng, { can: ['Graze', 'Rest', 'Explore', ...(fish ? ['Hunt'] : [])], food: algaeOf(grid, sea) > 0.05 ? 1 : 0, prey: fish ? 1 - fd / 3 : 0, huntBelow: 0.75 });   // algas de la costa y algún pez
         if (want === 'Hunt' && fish) { o.fish = fish; o.tx = fish.x; o.ty = fish.y; o.t = 200; return; }
         const p = waterNear(grid, sea, o.x, o.y, want === 'Explore' ? 10 : want === 'Graze' ? 2 : 0.5, rng);

@@ -5,6 +5,7 @@
 // · No le escapa a nadie. Al que se le arrima le hace frente: eriza el lomo, para la cola, gruñe, amaga y larga un olor horrible. La piel
 //   le queda floja, así que aunque lo agarren se da vuelta y muerde. Hasta el jaguar suele dejarlo en paz.
 // · La madre cría una sola, y la cambia de madriguera cada pocos días.
+import { onesOf } from '../world/kinds.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -22,7 +23,7 @@ function bully(w, grid, e, r) {
     if (!BULLIES.has(w.get(o, 'Species').id) || w.get(o, 'Brain').asleep || w.get(o, 'Brain').inDen || w.get(o, 'Livestock')?.penned) continue;
     const q = w.get(o, 'Position'), d = dist(p, q); if (d < bd) { bd = d; best = { e: o, at: q }; }
   }
-  for (const c of grid.critters ?? []) if (c.k === 'jaguar' && !c.gone && c.s !== 'sleep') { const d = dist(p, c); if (d < bd) { bd = d; best = { c, at: c }; } }
+  for (const c of onesOf(grid, 'jaguar')) if (c.k === 'jaguar' && !c.gone && c.s !== 'sleep') { const d = dist(p, c); if (d < bd) { bd = d; best = { c, at: c }; } }
   return best;
 }
 const there = (w, F) => F && (F.e != null ? w.has(F.e, 'Health') : !F.c.gone);

@@ -5,6 +5,7 @@
 // hojas y el pasto, o los que flotan en el agua. Se mojan, y vuelven al nido a secarse. Una vez por año, si comieron bien, nacen de 2 a 4 pichones que asoman el pico pidiendo comida y los padres
 // les llevan bichos; a los dos días ya vuelan. (En partidas viejas pueden quedar algunas de viaje: vuelven las que aguantaron el
 // viaje (más los pichones de ese año): no aparecen de la nada.
+import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatch } from './hatching.js';
 import { PD, YEAR } from '../core/calendar.js?v=602';
@@ -229,7 +230,7 @@ export function swallowStep(grid, rng, o, env, cs) {
   if (mobStep(grid, rng, o, n, env.tick, fly3)) return;   // un águila cerca de los nidos: entre todas la corren
   if (o.prey && (o.prey.gone || o.prey.net != null || (!env.wet && o.prey.s === 'sit' && o.prey.k !== 'butterfly'))) o.prey = null;
   if (o.bug) {                                                           // con el bicho en el pico, derecho al nido
-    const kids = grid.critters.filter(c => c.k === 'swallow' && c.young && c.inNest && c.nest === o.nest && !c.gone);
+    const kids = onesOf(grid, 'swallow').filter(c => c.k === 'swallow' && c.young && c.inNest && c.nest === o.nest && !c.gone);
     if (!kids.length) { o.bug = false; return; }
     if (!fly3(o, n.x, n.y, n.z ?? 1, 0.19)) return;
     fed(kids.reduce((a, c) => ((c.vf ?? 1) < (a.vf ?? 1) ? c : a)), 0.3); o.feedAt = env.tick; o.bug = false; o.t = 0;
@@ -240,7 +241,7 @@ export function swallowStep(grid, rng, o, env, cs) {
     if (fly3(o, p.x, p.y, Math.max(0.15, p.z ?? 0.3), 0.19)) {
       if (rng() < (env.wet ? 0.4 : 0.55)) {                              // con lluvia se le escapan más
         die(p, 'golondrina'); fed(o, 0.3); o.ate = (o.ate ?? 0) + 1;
-        const chick = grid.critters.find(c => c.k === 'swallow' && c.young && c.inNest && c.nest === o.nest && !c.gone && (c.vf ?? 1) < 0.9);
+        const chick = onesOf(grid, 'swallow').find(c => c.k === 'swallow' && c.young && c.inNest && c.nest === o.nest && !c.gone && (c.vf ?? 1) < 0.9);
         if (chick) o.bug = true;                                          // le lleva el bicho al pichón
       }
       o.prey = null; o.t = 25 + Math.floor(rng() * 40);
@@ -252,7 +253,7 @@ export function swallowStep(grid, rng, o, env, cs) {
     o.tx = o.x + (rng() - 0.5) * 9; o.ty = o.y + (rng() - 0.5) * 7; o.tz = env.wet ? 0.3 + rng() * 0.4 : 0.6 + rng() * 1.8; o.t = 30 + Math.floor(rng() * 40);
     if (Math.hypot(o.tx - n.x, o.ty - n.y) > 14) { o.tx = n.x + (rng() - 0.5) * 10; o.ty = n.y + 1 + (rng() - 0.5) * 8; }
     if (!grid.inside(Math.floor(o.tx), Math.floor(o.ty))) { o.tx = n.x; o.ty = n.y + 1; }
-    const chick = grid.critters.some(c => c.k === 'swallow' && c.young && c.inNest && c.nest === o.nest && !c.gone);
+    const chick = onesOf(grid, 'swallow').some(c => c.k === 'swallow' && c.young && c.inNest && c.nest === o.nest && !c.gone);
     const want = decide(o, env.tick, rng, { can: ['Hunt', 'Explore'], prey: 1, huntBelow: 0.95, extra: chick ? { Hunt: 1.3 } : {} });   // lleno y sin pichones: vuela por gusto
     let bd = want === 'Hunt' ? 6 : 0;
     for (const b of grid.bugs ?? []) {

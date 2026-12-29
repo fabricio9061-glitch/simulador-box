@@ -3,6 +3,7 @@
 // suelo, o dormidos en los árboles, porque trepa), ciervos, jabalíes, conejos y tortugas que salen a la playa. Lo que deja
 // lo aprovechan los buitres. Los monos lo ven y dan la alarma. La hembra tiene una o dos crías por año, si
 // comió bien y hay un macho en la isla; las crías la siguen casi un año.
+import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { tagAlong } from '../ai/tag-along.js';
 import { homeward, dislike } from './habitat.js';
@@ -119,7 +120,7 @@ function goRound(grid, o, p, x, y) {
 const FAMILY = new Set(['elephant', 'gorilla']);
 const parched = o => (o.vw ?? 1) < 0.3;
 // ¿Alguno de sus cachorros tiene hambre? Entonces caza aunque ella no la tenga, y no deja la presa hasta que coman.
-const cubsHungry = (grid, o, below) => o.sex === 'F' && !o.young && grid.critters.some(c => c.k === 'jaguar' && c.mom === o && !c.gone && (c.vf ?? 1) < below);
+const cubsHungry = (grid, o, below) => o.sex === 'F' && !o.young && onesOf(grid, 'jaguar').some(c => c.k === 'jaguar' && c.mom === o && !c.gone && (c.vf ?? 1) < below);
 // ¿Qué hay para cazar cerca? (lo más cercano, entre monos, tortugas en la playa y animales del monte)
 function findPrey(w, grid, o, tick, env) {
   let best = null, bd = (o.vf ?? 1) < 0.4 ? 30 : 16;                  // con mucha hambre busca más lejos
@@ -229,7 +230,7 @@ function cubStep(grid, rng, o, m, tick) {
   }
   if (m.z > 0.3 || (climbing(m) && m.cp !== 'go')) {                    // la madre en el árbol: sube uno a la rama de abajo, del otro lado; el resto la espera al pie
     o.goal = null;
-    const taken = grid.critters.some(c => c !== o && c.k === 'jaguar' && c.mom === m && !c.gone && c.ct === m.ct && c.ct != null);
+    const taken = onesOf(grid, 'jaguar').some(c => c !== o && c.k === 'jaguar' && c.mom === m && !c.gone && c.ct === m.ct && c.ct != null);
     if (up && !taken && o.cool === 0 && d < 5 && o.z < 0.05) { if (startClimb(grid, o, m.ct, LIMB_Z * 0.62, -(m.cf ?? 1))) return; o.cool = 300; }
     if (o.z < 0.05) { if (go(m.x - 0.7 * side, m.y + 0.25, 0, 0.022)) o.s = up ? 'rest' : 'play'; else o.s = 'walk'; return; }
   }

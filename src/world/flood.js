@@ -3,6 +3,7 @@
 // panales se inundan. Los animales de tierra que quedan en el agua nadan hasta la orilla (y si está lejos, se ahogan);
 // los del agua siguen en su agua (cada uno pasa a ser del lago o del mar donde quedó); el tiburón que queda en tierra
 // queda varado y coletea buscando el mar.
+import { onesOf } from './kinds.js';
 import { FIRST_LAND } from './biomes.js';
 import { initLakes } from './lakes.js';
 import { floatText, burst } from '../core/fx.js';
@@ -56,7 +57,7 @@ export function terrainChanged(grid, world, tick = grid.tickNow ?? 0) {
     else c.L = here >= 0 ? here : (grid.lakes.length ? nearestLake(grid, c.x, c.y) : -1);
   }
   // el cuerpo de un pez o tiburón muerto que queda bajo el agua se lo lleva el agua
-  for (const c of grid.critters ?? []) if (!c.gone && c.k === 'stranded' && c.dead && wet(Math.floor(c.y) * w + Math.floor(c.x))) c.gone = true;
+  for (const c of onesOf(grid, 'stranded')) if (!c.gone && c.k === 'stranded' && c.dead && wet(Math.floor(c.y) * w + Math.floor(c.x))) c.gone = true;
   // los animales grandes (vacas, lobos, aldeanos...) que estaban en tierra y quedaron en el agua empiezan a nadar
   if (world && oldId) for (const e of [...world.query('Mover', 'Position')]) {
     const p = world.get(e, 'Position'), i = Math.floor(p.y) * w + Math.floor(p.x), m = world.get(e, 'Mover');

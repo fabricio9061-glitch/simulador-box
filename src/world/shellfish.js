@@ -7,6 +7,7 @@
 //   temblar la arena cierra las valvas y se entierra más hondo. De chica todavía se corre; de grande casi no se mueve.
 // · Los dos largan huevos en el agua y las crías viajan con la corriente unos días hasta que se asientan en el fondo. Casi todas se pierden.
 // Un erizo o una almeja fuera del mar se reseca: vuelve arrastrándose, si llega.
+import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatchTiny } from './tiny-birth.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -31,7 +32,7 @@ export const newShell = (k, x, y, rng, extra = {}) => being({ k, x, y, z: 0, s: 
 const homeOf = (b, k) => (k === 'clam' ? b.sandy : b.near ??= b.tiles.filter(i => b.far[i] <= 3));
 export function shellRoom(grid, k) { const b = seaBed(grid); return b ? Math.min(80, Math.round(homeOf(b, k).length / (k === 'clam' ? 3 : 5))) : 0; }
 const suits = (grid, b, k, x, y) => { const i = Math.floor(y) * grid.w + Math.floor(x); return k === 'clam' ? b.sand.has(i) : b.far[i] >= 1 && b.far[i] <= 3 && seaAt(grid, x, y); };
-const taken = (grid, o, k, x, y, r = 0.45) => grid.critters.some(c => c !== o && c.k === k && !c.gone && Math.abs(c.x - x) < r && Math.abs(c.y - y) < r);
+const taken = (grid, o, k, x, y, r = 0.45) => onesOf(grid, k).some(c => c !== o && c.k === k && !c.gone && Math.abs(c.x - x) < r && Math.abs(c.y - y) < r);
 
 // Un lugar cerca que le sirva. want: cuánto le gusta ese punto.
 function spotNear(grid, rng, o, r, want) {

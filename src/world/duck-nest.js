@@ -3,6 +3,7 @@
 // tupido, en tierra alta y seca, a veces a más de un kilómetro del agua (Ducks Unlimited; North Dakota Game and Fish). Acá la pata
 // recorre con la cabeza los lugares a los que puede ir caminando y les pone puntaje: qué tan tapada quedaría, si el suelo está seco,
 // cuánto tendrían que caminar los patitos, qué peligros recuerda y su carácter. No hay una distancia fija.
+import { onesOf } from './kinds.js';
 import { B, FIRST_LAND } from './biomes.js';
 import { icy } from './ice-isle.js';
 import { shelterAt } from './animal-life.js';
@@ -47,7 +48,7 @@ function roomFor(grid, m, x, y) {
   if (!dryBody(grid, x, y, HALF)) return false;
   const near = (o, r) => Math.abs(o.x - tx) <= r && Math.abs(o.y - ty) <= r;
   if ((grid.anthills ?? []).some(a => !a.dead && near(a, 1)) || (grid.burrows ?? []).some(b => near(b, 1))) return false;
-  return !grid.critters.some(c => c !== m && c.k === 'duck' && c.eggs > 0 && !c.gone && Math.hypot(c.nx - x, c.ny - y) < 1.5);
+  return !onesOf(grid, 'duck').some(c => c !== m && c.k === 'duck' && c.eggs > 0 && !c.gone && Math.hypot(c.nx - x, c.ny - y) < 1.5);
 }
 // El lugar que más le gusta, o null. avoid: donde perdió otro nido. L: su lago (o el mar).
 export function nestSpot(grid, rng, m, L, tick, avoid) {

@@ -86,9 +86,9 @@ aiSystem.parts = function* (ctx) {
   if (tick % 600 === 300) freeReserved(w, ctx.grid);
   if (tick % 40 === 0) rallyTick(ctx);                            // los de manada se llaman para juntarse
   if (tick % 300 === 150) driftTick(ctx);                         // el carácter cambia de a poco con la vida (ai/inner.js)
-  let turn = 0;
+  let turn = 0; const some = ctx.grid.speed > 3 ? 15 : 3;         // a x10, pedazos más grandes
   for (const e of [...w.query('Brain')]) {
-    if (!(++turn & 3)) { asAnyone(); yield; }                     // en el medio se puede dibujar: que nadie quede como el que camina
+    if (!(++turn & some)) { asAnyone(); yield; }                     // en el medio se puede dibujar: que nadie quede como el que camina
     const brain = w.get(e, 'Brain');
     asWalker(w, e);                                               // por dónde puede ir depende de quién es y cómo está
     if (ctx.byId) {                                               // cada aldeano piensa con su propia aldea

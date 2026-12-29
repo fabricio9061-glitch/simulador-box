@@ -4,6 +4,7 @@
 // · Bajan del árbol más o menos una vez por semana, a hacer caca al pie del tronco. En el suelo apenas se arrastran: es cuando
 //   más los cazan el jaguar y los demás.
 // · Nadan bien, mejor de lo que caminan. Andan solos. La hembra tiene una cría, que viaja abrazada a su panza casi un año.
+import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { farFrom, rateAt, trail } from './habitat.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -23,7 +24,7 @@ const DAY = TICKS_PER_DAY;
 const ARMS = 0.009, CRAWL = 0.006, NEXT = 1.9;                           // por las ramas, por el suelo, y hasta qué árbol llega estirando los brazos
 export const newSloth = (sex, x, y, rng, extra = {}) => (being({ k: 'sloth', x, y, z: 0, s: 'hang', t: 60 + Math.floor(rng() * 200), face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, tree: -1, ...extra }));
 const slothTree = (grid, i) => i >= grid.w * 3 && monkeyTree(grid, i) && treeAt(grid, i)?.[0] !== 'banana';   // el bananero es una hierba: no lo aguanta
-const taken = (grid, i, o) => (grid.critters ?? []).some(c => c !== o && c.k === 'sloth' && !c.gone && !c.mom && (c.tree === i || c.goal === i));
+const taken = (grid, i, o) => onesOf(grid, 'sloth').some(c => c !== o && c.k === 'sloth' && !c.gone && !c.mom && (c.tree === i || c.goal === i));
 
 // El árbol para mudarse: el más cercano con hojas para hoy, sin otro perezoso y sin malos recuerdos.
 function nextTree(grid, rng, o, r, tick) {
@@ -160,7 +161,7 @@ export function initSloths(grid, rng, list, tick) {
   for (const sex of ['F', 'M', 'F', 'M']) putIn(grid, rng, list, tick, sex, wood);
 }
 export function releaseSloth(grid, x, y, rng, tick) {
-  const near = grid.critters.filter(c => c.k === 'sloth' && !c.gone && !c.young), sex = near.filter(c => c.sex === 'F').length < near.filter(c => c.sex === 'M').length ? 'F' : 'M';
+  const near = onesOf(grid, 'sloth').filter(c => c.k === 'sloth' && !c.gone && !c.young), sex = near.filter(c => c.sex === 'F').length < near.filter(c => c.sex === 'M').length ? 'F' : 'M';
   grid.critters.push(newSloth(sex, x + 0.5, y + 0.5, rng, { s: 'lost', t: 20, vf: 0.75, born: tick - Math.floor(3 * YEAR) }));
   return `Soltaste ${sex === 'F' ? 'una perezosa' : 'un perezoso'}: va, muy despacio, hacia el árbol más cercano`;
 }

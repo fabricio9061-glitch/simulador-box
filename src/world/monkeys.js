@@ -5,6 +5,7 @@
 // sube a los árboles; a las crías y a los que están en el suelo los caza el águila. Cada hembra bien comida tiene una cría
 // por año, que viaja colgada del lomo de la madre hasta el año siguiente. Si hay poca comida,
 // los flacos pasan hambre. Si la tropa crece mucho, algunos jóvenes se van a formar otra en otro bosque.
+import { onesOf } from './kinds.js';
 import { being, plain } from './being.js';
 import { rateAt, outOfPlace, goalOf, goingHome } from './habitat.js';
 import { SNAKES } from '../data/snake-kinds.js?v=602';
@@ -238,7 +239,7 @@ const troopOf = (cs, id) => (cs.troops ??= []).find(t => t.id === id);
 
 // La tropa: un punto que se mueve por el bosque (los monos lo siguen) y el árbol donde duermen.
 export function troopsTick(grid, rng, tick, env) {
-  grid._monkeys = (grid.critters ?? []).filter(c => c.k === 'monkey' && !c.gone);
+  grid._monkeys = onesOf(grid, 'monkey').filter(c => c.k === 'monkey' && !c.gone);
   for (const T of grid.critterState.troops ?? []) troopStep(grid, rng, T, tick, env);
 }
 // ---- quién manda y a quién siguen (sale de lo que cada mono recuerda: ai/rank.js) ----
@@ -281,7 +282,7 @@ function squabble(grid, o, tick) {
 // Para la ficha: su lugar en la tropa y a quién sigue.
 export function troopText(grid, c, tick) {
   if (c.k !== 'monkey' || c.young) return '';
-  const troop = (grid.critters ?? []).filter(o => o.k === 'monkey' && !o.gone && o.troop === c.troop && o !== c && !o.young);
+  const troop = onesOf(grid, 'monkey').filter(o => o.k === 'monkey' && !o.gone && o.troop === c.troop && o !== c && !o.young);
   if (!troop.length) return '';
   const s = standing(c, troop.map(o => o.uid).filter(Boolean), tick), fem = c.sex === 'F';
   const T = (grid.critterState?.troops ?? []).find(t => t.id === c.troop), f = followOf(c, troop.concat([c]), tick);
@@ -582,7 +583,7 @@ export function monkeyDoing(c) {
   return MONKEY_DOING[c.s] ?? 'en los árboles';
 }
 export function monkeyInfo(grid, c) {
-  const T = troopOf(grid.critterState ?? {}, c.troop), n = (grid.critters ?? []).filter(m => m.k === 'monkey' && !m.gone && m.troop === c.troop).length;
+  const T = troopOf(grid.critterState ?? {}, c.troop), n = onesOf(grid, 'monkey').filter(m => m.k === 'monkey' && !m.gone && m.troop === c.troop).length;
   const name = c.young ? 'Monito' : c.sex === 'F' ? 'Mona' : 'Mono';
   return `<strong>${name}</strong>${T ? `Tropa ${T.name} · ${n} monos` : 'En el bosque'} · ${monkeyDoing(c)} · Viven en tropa en el bosque: comen bananas, manzanas, cerezas, naranjas, brotes y bayas, y en el suelo grillos, saltamontes y orugas. Si ven un zorro, un lobo, una serpiente o un oso, gritan y suben todos a los árboles. Las águilas cazan a los chicos. Cada mona tiene una cría por año, que lleva en el lomo`;
 }

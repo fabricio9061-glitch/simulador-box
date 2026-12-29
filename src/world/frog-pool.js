@@ -2,6 +2,7 @@
 // Cuando una laguna se seca, todas sus ranas terminaban en la última casilla de agua. Las de verdad se juntan donde queda agua,
 // pero cada una necesita su lugar: la que lo encuentra lleno sale de noche o con lluvia a buscar otra laguna, y se orienta por
 // el olor del agua y por el canto de otras ranas. Acá lo decide cada una por lo que ve alrededor y por su carácter.
+import { onesOf } from './kinds.js';
 import { rateLake } from './habitat.js';
 import { landAt } from './waterline.js';
 import { mindOfC } from './critter-mind.js';
@@ -54,7 +55,7 @@ export function divePoint(grid, rng, f) {
     if (grid.lakeWet?.[i] && grid.lakeId[i] >= 0 && !grid.lakes[grid.lakeId[i]].sea) spots.push([tx + a, ty + b]);
   }
   if (!spots.length) return null;
-  const down = grid.critters.filter(o => o !== f && o.k === 'frog' && !o.gone && (o.s === 'under' || o.s === 'dive') && Math.abs(o.x - f.x) < 4 && Math.abs(o.y - f.y) < 4).map(o => o.s === 'dive' ? [o.tx, o.ty] : [o.x, o.y]);
+  const down = onesOf(grid, 'frog').filter(o => o !== f && o.k === 'frog' && !o.gone && (o.s === 'under' || o.s === 'dive') && Math.abs(o.x - f.x) < 4 && Math.abs(o.y - f.y) < 4).map(o => o.s === 'dive' ? [o.tx, o.ty] : [o.x, o.y]);
   for (let k = 0; k < 24; k++) {
     const [cx, cy] = spots[Math.floor(rng() * spots.length)], x = cx + rng(), y = cy + rng();
     if ([[0, 0], [-0.45, 0], [0.45, 0], [0, -0.55]].some(([a, b]) => landAt(grid, x + a * BODY, y + b * BODY) > 0.47)) continue;   // el cuerpo entero en el agua

@@ -1,3 +1,4 @@
+import { onesOf } from '../world/kinds.js';
 import { birthJob } from './jobs/birth-jobs.js';
 import { phaseOf } from '../core/calendar.js?v=602';
 import { fareScores } from './small-fare.js?v=602';
@@ -721,7 +722,7 @@ export function rootNear(ctx, e, full = false) {
   const egg = eggNear(w, e, r); if (egg && egg.d < bd) { bd = egg.d; best = { kind: 'egg', e: egg.e }; }
   // El nido de una pata: solo el que sabe dónde está. Lo olió (el olor del nido le llega con el viento: ai/smell.js) o lo ve
   // de cerca; con la pata echada encima, entre el pasto alto o las matas, casi no se ve.
-  for (const d of grid.critters ?? []) if (d.k === 'duck' && d.eggs > 0 && d.nx != null && !d.gone) {
+  for (const d of onesOf(grid, 'duck')) if (d.k === 'duck' && d.eggs > 0 && d.nx != null && !d.gone) {
     const dist = Math.hypot(d.nx - p.x, d.ny - p.y);
     if (dist > r) continue;
     const smelt = b.mem?.smell?.some(m => m.k === 'huevos' && ctx.tick - m.at < TICKS_PER_DAY && Math.abs(m.x - d.nx) <= 3 && Math.abs(m.y - d.ny) <= 3);

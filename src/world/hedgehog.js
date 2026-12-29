@@ -10,6 +10,7 @@
 // · Las crías nacen con las púas tapadas por la piel. Maman unas cinco semanas; después salen detrás de la madre y al final se van.
 // · Con mucho frío o en la seca, si está gordo, se queda durmiendo varios días.
 // Decisiones del juego: un mes son dos días (el año tiene 24). Tienen cría una vez por año, en primavera o verano.
+import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
@@ -52,7 +53,7 @@ const doorOf = (grid, i) => [i % grid.w + 0.5, ((i / grid.w) | 0) + 0.7];
 const soil = (grid, i) => i >= 0 && grid.passable(i % grid.w, (i / grid.w) | 0, false) && !grid.built[i] && !grid.tree[i] && !grid.blocked?.[i] && !grid.farm?.[i] && !grid.road?.[i] && !grid.lakeWet?.[i] && !grid.brook?.[i];
 const ME = [0.24, 0.32, 0.03];
 const roomy = (grid, i) => soil(grid, i) && !icy(grid, i) && openSpot(grid, ...doorOf(grid, i), ME);
-const others = (grid, o) => (grid.critters ?? []).filter(c => c !== o && c.k === 'hedgehog' && !c.gone);
+const others = (grid, o) => onesOf(grid, 'hedgehog').filter(c => c !== o && c.k === 'hedgehog' && !c.gone);
 const outside = env => (env.hour >= 18.6 || env.hour < 6) && !(env.wet && env.hour > 5);
 // ¿Se queda durmiendo varios días? Con frío (invierno) y algo de reservas; el hambre lo despierta.
 // También el joven que ya vive solo, y el que viene flaco: si espera a estar gordo para dormirse, en un invierno sin bichos se muere buscándolos.
@@ -112,7 +113,7 @@ function sniff(grid, o, tick) {
   const iso = smellIsoca(grid, o.x, o.y, Math.min(bd, 2.4), tick);         // las que están a poca profundidad las huele y las desentierra
   if (iso && lineDry(grid, o.x, o.y, iso.x, iso.y)) { best = iso; bd = Math.hypot(iso.x - o.x, iso.y - o.y); }
   const worm = smellWorm(grid, o.x, o.y, Math.min(bd, r), tick); if (worm && lineDry(grid, o.x, o.y, worm.x, worm.y)) { best = worm; bd = Math.hypot(worm.x - o.x, worm.y - o.y); }   // la que asomó a buscar hojas
-  for (const c of grid.critters ?? []) if (c.k === 'scorpion' && !c.gone && !tucked(c) && !o.young) { const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < bd && lineDry(grid, o.x, o.y, c.x, c.y)) { bd = d; best = c; } }
+  for (const c of onesOf(grid, 'scorpion')) if (c.k === 'scorpion' && !c.gone && !tucked(c) && !o.young) { const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < bd && lineDry(grid, o.x, o.y, c.x, c.y)) { bd = d; best = c; } }
   return best;
 }
 // Sin bichos a mano y con hambre: la fruta caída o una mata con bayas que tenga cerca.
@@ -335,7 +336,7 @@ export function releaseHedgehog(grid, x, y, rng, tick, swam = '') {
   return `Soltaste ${sex === 'F' ? 'una hembra' : 'un macho'} de erizo africano: de día duerme hecho una bola y de noche sale a buscar bichos${swam}`;
 }
 // Los colchones de hojas donde duermen, para dibujarlos: [x, y, ¿con crías?].
-export const hedgeBeds = grid => (grid.critters ?? []).filter(c => c.k === 'hedgehog' && !c.gone && !c.mom && c.home != null).map(c => [...doorOf(grid, c.home), c.kids ? 1 : 0]);
+export const hedgeBeds = grid => onesOf(grid, 'hedgehog').filter(c => c.k === 'hedgehog' && !c.gone && !c.mom && c.home != null).map(c => [...doorOf(grid, c.home), c.kids ? 1 : 0]);
 
 // ---- la ficha ----
 export function hedgehogDoing(o) {

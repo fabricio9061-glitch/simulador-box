@@ -1,5 +1,6 @@
 // Lo que hace el que tiene un arco, además de salir a cazar (HuntGame, villager-jobs.js): tirarle de lejos al lobo o al enemigo que se mete
 // en el pueblo, cazar un pato en la orilla y volver a buscar las flechas que erró. El tiro en sí está en world/bow.js.
+import { onesOf } from '../../world/kinds.js';
 import { findPath } from '../pathfinding.js';
 import { tileOf, threatNear } from '../senses.js';
 import { floatText } from '../../core/fx.js';
@@ -54,7 +55,7 @@ function bankBy(grid, x, y) {
 // Plumas para las flechas: las que los patos pierden en la orilla. Cada lago da pocas por día.
 function moulted(ctx, e) {
   const { grid, tick, w } = ctx, p = at(w, e); let best = null, bd = 26;
-  for (const c of grid.critters ?? []) {
+  for (const c of onesOf(grid, 'duck')) {
     if (c.k !== 'duck' || c.gone || c.away || c.flock || c.young || c.s === 'fly' || tick < (grid.moult?.[c.L] ?? 0)) continue;
     const d = far(p, c); if (d >= bd) continue;
     const b = bankBy(grid, c.x, c.y); if (b) { bd = d; best = { b, L: c.L }; }
@@ -143,7 +144,7 @@ export const BOW_JOBS = {
         if (job.shot) {
           const hit = shotLands(ctx, e, job, c.x, c.y); if (hit == null) return 'RUNNING';
           job.cd = tick + 14;
-          for (const o of grid.critters) if (o.k === 'duck' && o !== c && !o.gone && far(o, c) < 5) scared(o, p.x, p.y, tick, 'human', 0.6);   // los demás se asustan y se acuerdan
+          for (const o of onesOf(grid, 'duck')) if (o.k === 'duck' && o !== c && !o.gone && far(o, c) < 5) scared(o, p.x, p.y, tick, 'human', 0.6);   // los demás se asustan y se acuerdan
           if (!hit) { scared(c, p.x, p.y, tick, 'human', 0.8); practice(ctx, e, 'hunt', 0.01); return ++job.miss > 2 ? 'FAIL' : 'RUNNING'; }
           job.x = c.x; job.y = c.y; die(c, 'cazado'); practice(ctx, e, 'hunt', 0.04); tally(grid, 'patoCazado'); tookAbroad(ctx, e, job); if (ctx.village) ctx.village.duckAt = tick + TICKS_PER_DAY;
           floatText(c.x, c.y - 0.6, '¡Cazó un pato!'); job.phase = 'fetch'; job.label = 'Va a buscar el pato'; job.wait = 0;

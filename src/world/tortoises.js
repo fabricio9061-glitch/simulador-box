@@ -11,6 +11,7 @@
 // · Después la hembra busca tierra pelada al sol, cava un pozo, entierra de 3 a 6 huevos y no vuelve. El
 //   calor de la tierra decide si nacen hembras o machos. Los zorros, los jabalíes y las serpientes desentierran nidos,
 //   sobre todo las primeras noches, cuando todavía se huelen.
+import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatch } from './hatching.js';
 import { tipOver } from './turtle-hand.js?v=602';
@@ -180,7 +181,7 @@ function think(grid, rng, o, tick, env) {
     const d = Math.hypot(dx, dy); if (d < bd) { bd = d; bush = j; }
   }
   let mate = null, md = 12;
-  if (o.sex === 'M' && !o.young && phase === 0 && (o.vf ?? 1) > 0.35 && tick > (o.courtAt ?? 0)) for (const f of grid.critters) if (f.k === 'tortoise' && female(f) && awake(f) && f.s !== 'flip' && f.mated !== env.year) { const d = gap(f, o); if (d < md) { md = d; mate = f; } }
+  if (o.sex === 'M' && !o.young && phase === 0 && (o.vf ?? 1) > 0.35 && tick > (o.courtAt ?? 0)) for (const f of onesOf(grid, 'tortoise')) if (f.k === 'tortoise' && female(f) && awake(f) && f.s !== 'flip' && f.mated !== env.year) { const d = gap(f, o); if (d < md) { md = d; mate = f; } }
   const grass = grid.grass[i] ?? 0, full = (o.vf ?? 1) > 0.95;
   const want = decide(o, tick, rng, { can: [...(full ? [] : ['Graze', ...(bush >= 0 ? ['Eat'] : [])]), 'Explore', 'Rest', ...(mate ? ['Court'] : [])], food: grass > 0.3 ? 1 : 0.4, share: { Graze: 0.9 }, night: false, extra: mate ? { Court: 0.55 } : {} });
   if (want === 'Court') { o.s = 'court'; o.mt = mate; o.t = 900; return; }

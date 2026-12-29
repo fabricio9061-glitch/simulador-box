@@ -6,6 +6,7 @@
 // queda echado en la orilla con la boca abierta (así se refresca) y al menor peligro se tira al agua. Una vez por año la hembra hace un nido de pasto en la
 // orilla, lo cuida y a los días nacen los cocodrilitos, que se quedan cerca de ella. Cada uno decide con su propia cabeza
 // (el mismo cerebro de utilidad que el resto): con hambre caza, lleno toma sol o flota tranquilo.
+import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatch, lastDry } from './hatching.js';
 import { rateLake, lakesFor } from './habitat.js';
@@ -173,7 +174,7 @@ export function caimanStep(w, grid, rng, o, tick, env) {
       const same = to.id === o.L; settle(o, tick); o.via = null; o.rest = false;
       if (same) o.settled2 = null;
       o.L = to.id; o.s = 'float'; o.t = 60; o.out = 0; o.tx = o.x; o.ty = o.y;
-      for (const c of grid.critters) if (c.k === 'caiman' && c.young && c.mom === o && !c.gone) c.L = to.id;
+      for (const c of onesOf(grid, 'caiman')) if (c.k === 'caiman' && c.young && c.mom === o && !c.gone) c.L = to.id;
       burst(o.x, o.y, 'splash'); env.splash?.(o.x, o.y, true); tally(grid, 'cocodriloLlega');
       grid.moveNews ??= same ? `Un cocodrilo no encontró otra laguna y volvió al ${to.name}` : `Un cocodrilo llegó caminando al ${to.name}: se queda a vivir ahí`;
     }

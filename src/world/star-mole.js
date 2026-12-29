@@ -9,6 +9,7 @@
 //   buscar su propio lugar, y ahí, caminando por arriba, es cuando más las cazan búhos, zorros y gatos.
 // Decisiones del juego: un mes son dos días. La que viene mal comida no entra en celo, y la que comió justo tiene menos crías: así no nacen
 // más topos que los que la tierra puede llenar.
+import { onesOf } from './kinds.js';
 import { being, plain } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
@@ -47,7 +48,7 @@ const doorOf = (grid, i) => [i % grid.w + 0.5, ((i / grid.w) | 0) + 0.6];
 const earthy = (grid, x, y) => { const i = tileOf(grid, x, y); return i >= 0 && grid.terrainPassable(Math.floor(x), Math.floor(y)) && !grid.lakeWet?.[i] && !grid.brook?.[i] && !grid.built[i] && !grid.ore?.[i] && !grid.rocky?.[i]; };
 const wetAt = (grid, x, y) => { const i = tileOf(grid, x, y); return i >= 0 && !!grid.lakeWet?.[i] && (grid.lakeId?.[i] ?? -1) >= 0 && !grid.lakes[grid.lakeId[i]].sea; };
 const ME = [0.35, 0.3, 0.1];
-const others = (grid, o) => (grid.critters ?? []).filter(c => c !== o && c.k === 'mole' && !c.gone);
+const others = (grid, o) => onesOf(grid, 'mole').filter(c => c !== o && c.k === 'mole' && !c.gone);
 const straight = (grid, x0, y0, x1, y1) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.3); for (let k = 1; k <= n; k++) if (!earthy(grid, x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n)) return false; return true; };
 export const inEarth = c => !!c.deep;                                      // bajo tierra: no se lo ve ni se lo caza
 
@@ -349,7 +350,7 @@ export function releaseMole(grid, x, y, rng, tick, swam = '') {
 // Dónde hay tierra removida, para dibujarla: [x, y, cuándo, ¿es el nido?] de cada montoncito.
 export function moleHills(grid) {
   const out = [];
-  for (const c of grid.critters ?? []) if (c.k === 'mole' && !c.gone && c.hills) for (let k = 0; k < c.hills.length; k += 3) out.push([c.hills[k], c.hills[k + 1], c.hills[k + 2]]);
+  for (const c of onesOf(grid, 'mole')) if (c.k === 'mole' && !c.gone && c.hills) for (let k = 0; k < c.hills.length; k += 3) out.push([c.hills[k], c.hills[k + 1], c.hills[k + 2]]);
   return out;
 }
 

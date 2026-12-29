@@ -3,6 +3,7 @@
 // se pone amarilla, se pudre y sale otra de la raíz. Si el lago baja, las hojas de la orilla se secan; si
 // vuelve el agua, rebrotan. A un lago sin nenúfares llegan solos cuando un pato trae la semilla pegada en las patas.
 // Las hojas son lugares donde una rana se puede parar (critters.js, `pad`): por eso cada una tiene su número, siempre el mismo.
+import { onesOf } from './kinds.js';
 import { hash, makeRng } from '../core/rng.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { landAt } from './waterline.js';
@@ -72,7 +73,7 @@ export function padsNear(grid, x, y, reach, tick) {
   const { list } = padsOf(grid), out = [];
   for (const o of list) { const d = Math.hypot(o.x - x, o.y - y); if (d < reach && d > 0.15 && holds(o, tick)) out.push([d, o]); }
   if (!out.length) return out;
-  const taken = new Set(); for (const c of grid.critters) if (c.k === 'frog' && !c.gone) { if (c.pad != null) taken.add(c.pad); if (c.toPad != null) taken.add(c.toPad); }
+  const taken = new Set(); for (const c of onesOf(grid, 'frog')) if (c.k === 'frog' && !c.gone) { if (c.pad != null) taken.add(c.pad); if (c.toPad != null) taken.add(c.toPad); }
   return out.filter(([, o]) => !taken.has(o.id)).sort((a, b) => a[0] - b[0]).map(e => e[1]);
 }
 
@@ -115,5 +116,5 @@ export function lilyDay(grid, rng, list, env, cs) {
 export function lilyInfo(grid, c, tick) {
   const l = padsOf(grid).list.filter(o => o.c === c && padGrown(o, tick) > 0.1);
   return { leaves: l.length, flowers: l.filter(o => padBloom(o, tick)).length, open: l.some(o => padBloom(o, tick) === 2), faded: l.some(o => padFaded(o, tick) > 0.5),
-    frogs: (grid.critters ?? []).filter(f => f.k === 'frog' && !f.gone && f.pad != null && padBy(f.pad)?.c === c).length, lake: grid.lakes[grid.lakeId[c.i]]?.name };
+    frogs: onesOf(grid, 'frog').filter(f => f.k === 'frog' && !f.gone && f.pad != null && padBy(f.pad)?.c === c).length, lake: grid.lakes[grid.lakeId[c.i]]?.name };
 }

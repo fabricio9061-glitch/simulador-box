@@ -5,6 +5,7 @@
 // oso hormiguero carga la suya en el lomo, las golondrinas crían en los aleros y cada cueva tiene su colonia de
 // murciélagos, que cría una vez por año y pasa hambre si faltan insectos. También mueren de viejos.
 // Este módulo también guarda y carga las criaturas con la partida (packCritters / unpackCritters).
+import { onesOf } from './kinds.js';
 import { being, filled, plain } from './being.js';
 import { hatch } from './hatching.js';
 import { mapArea } from './area.js';
@@ -44,7 +45,7 @@ export const batsOf = (c, k) => (c.bats ??= colony(c, k));
 export const BAT_MAX = 30;
 // Los pichones y las crías comen de lo que cazan los padres.
 export function feedYoung(grid, p, n) {
-  for (const c of grid.critters ?? []) if (c.young && !c.gone && c.k === p.k && (c.mom === p || (c.nest && c.home === p.home))) fed(c, n);
+  for (const c of onesOf(grid, p.k)) if (c.young && !c.gone && c.k === p.k && (c.mom === p || (c.nest && c.home === p.home))) fed(c, n);
 }
 // El pichón más hambriento del nido, o la madre que empolla (o null): a él le lleva la presa el padre (una presa alimenta a uno, no a todos).
 export function hungriestChick(grid, p, below = 0.85) {
@@ -60,7 +61,7 @@ const homeDist = (grid, a, b) => Math.hypot(a % grid.w - b % grid.w, ((a / grid.
 // Distancia mínima entre nidos de la misma especie: el búho y el águila defienden su zona; los buitres anidan en colonia.
 const SPACE = { owl: 15, eagle: 42, vulture: 2 };   // el águila necesita un territorio grande (superpredador)
 export function freeHome(grid, rng, kind, near = null) {
-  const homes = (grid.critters ?? []).filter(c => c.k === kind && !c.gone && !c.floater && !c.young && c.home != null).map(c => c.home);
+  const homes = onesOf(grid, kind).filter(c => c.k === kind && !c.gone && !c.floater && !c.young && c.home != null).map(c => c.home);
   for (let k = 0; k < 24; k++) {
     let i;
     if (kind === 'owl') i = near && k < 16 ? owlHome(grid, rng, near[0], near[1], 26) : owlHome(grid, rng, grid.w / 2, grid.h / 2, Math.max(grid.w, grid.h) / 2);
@@ -89,13 +90,13 @@ function miceAround(w, grid, i, R = 16) {
 const OWL_MICE = 8;
 function owlSpot(grid, rng, near, me = null) {
   // Donde ningún otro búho ulula en toda la isla, le alcanza con oír unos pocos ratones: no los reparte con nadie.
-  const alone = !(grid.critters ?? []).some(c => c !== me && c.k === 'owl' && !c.gone && !c.young);
+  const alone = !onesOf(grid, 'owl').some(c => c !== me && c.k === 'owl' && !c.gone && !c.young);
   let best = -1, bs = (alone ? 2 : OWL_MICE) - 0.01;
   for (let k = 0; k < (alone ? 18 : 6); k++) {
     const h = freeHome(grid, rng, 'owl', near && k < 4 ? near : null);
     if (h < 0) continue;
     let owls = 1;
-    for (const c of grid.critters ?? []) if (c !== me && c.k === 'owl' && !c.gone && !c.young && !c.floater && c.home != null && homeDist(grid, c.home, h) < OWL_RANGE) owls++;
+    for (const c of onesOf(grid, 'owl')) if (c !== me && c.k === 'owl' && !c.gone && !c.young && !c.floater && c.home != null && homeDist(grid, c.home, h) < OWL_RANGE) owls++;
     const s = miceAround(grid._w, grid, h) / owls;
     if (s > bs) { bs = s; best = h; }
   }
@@ -453,7 +454,7 @@ export function batDay(grid, rng, env, cs) {
   if (!caves.length) return null;
   const { phase, sd } = env;
   let news = null;
-  const bats = (grid.critters ?? []).filter(b => b.k === 'bat' && !b.gone);
+  const bats = onesOf(grid, 'bat').filter(b => b.k === 'bat' && !b.gone);
   for (const b of bats) if (b.young && phase >= 2) { b.young = false; b.mom = null; }   // la cría ya vuela sola
   caves.forEach((c, k) => {
     const here = bats.filter(b => b.cave === k);

@@ -16,6 +16,7 @@
 //
 // o.mv (o Brain.mv): el viaje { a: rumbo, at: cuándo salió, x, y: de dónde, turn: hasta cuándo sostiene el rumbo, dry }.
 // o.lean: días que lleva pasándola mal acá. o.settled2: cuándo encontró lugar nuevo.
+import { onesOf } from '../world/kinds.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SPECIES } from '../data/species.js';
 import { mindOf, bestMemory } from './mind.js';
@@ -121,7 +122,7 @@ export function crocLeaves(grid, rng, o, L, tick, env) {
   const go = restless(o, 100, dry) || cold;
   if (!gone) {
     if (!go || !['float', 'bask'].includes(o.s) || o.prey || o.nest && !o.nest.done) return false;
-    if (grid.critters.some(c => c.k === 'caiman' && c.young && c.mom === o && !c.gone && tick - (c.born ?? 0) < 2 * DAY)) return false;   // las crías recién nacidas no aguantan el viaje
+    if (onesOf(grid, 'caiman').some(c => c.k === 'caiman' && c.young && c.mom === o && !c.gone && tick - (c.born ?? 0) < 2 * DAY)) return false;   // las crías recién nacidas no aguantan el viaje
     if (!cold && !(env.wet || env.hour >= 18 || env.hour < 5)) return false;       // espera a que baje el sol
   }
   const at = [L.tiles[0] % grid.w, (L.tiles[0] / grid.w) | 0];

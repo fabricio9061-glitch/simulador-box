@@ -12,6 +12,7 @@
 // · El macho la toca con un brazo estirado, sin arrimarse. Ella cuelga los huevos del techo de su cueva, los limpia y les tira agua limpia, no
 //   come más y se muere poco después de que nacen. Las crías viajan con la corriente y casi todas se pierden.
 // · Aguanta un rato fuera del agua: camina con los brazos hasta el mar. Vive uno o dos años.
+import { onesOf } from './kinds.js';
 import { being, plain } from './being.js';
 import { hatchTiny, cloud } from './tiny-birth.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -46,13 +47,13 @@ export const octoActive = env => env.hour >= 18.5 || env.hour < 6.5;      // sus
 export const newOctopus = (sex, x, y, rng, extra = {}) => (being({ k: 'octopus', x, y, z: 0, s: 'still', t: Math.floor(rng() * 120), face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, sex, ph: rng() * 6, tx: x, ty: y, sz: 1, ink: 1, ...extra }));
 const warm = grid => { const b = seaBed(grid); return b ? (b.warmFor === grid._cold && b.warm) || (b.warmFor = grid._cold, b.warm = b.tiles.filter(i => b.far[i] <= 3 && !icy(grid, i % grid.w, (i / grid.w) | 0))) : []; };
 export const octoRoom = grid => { const n = warm(grid).length; return n < 25 ? 0 : Math.max(4, Math.min(12, Math.round(n / 45))); };
-const others = (grid, o) => grid.critters.filter(c => c !== o && c.k === 'octopus' && !c.gone);
+const others = (grid, o) => onesOf(grid, 'octopus').filter(c => c !== o && c.k === 'octopus' && !c.gone);
 
 // ---- la cueva ----
 // { id, x, y, dig (0 a 1: cuánto cavó), st (piedras en la puerta), want (cuántas le gustan a quien la hizo), mid (restos de lo que comió: [qué, x, y]), eggs, at (cuándo puso), par }
 export const densOf = grid => grid.critterState?.octoDens ?? [];
 export const denOf = (grid, o) => (o.den != null ? densOf(grid).find(d => d.id === o.den) ?? null : null);
-export const ownerOfDen = (grid, d) => grid.critters.find(c => c.k === 'octopus' && c.den === d.id && !c.gone) ?? null;
+export const ownerOfDen = (grid, d) => onesOf(grid, 'octopus').find(c => c.k === 'octopus' && c.den === d.id && !c.gone) ?? null;
 export const inDen = c => c.s === 'den' || c.s === 'brood';
 // Adentro de la cueva está quieto en el medio del hueco: el envión con el que llegó a chorro no lo saca por el otro lado.
 const tuck = (o, d) => { o.x = d.x; o.y = d.y; o.sv = 0; };
@@ -61,7 +62,7 @@ const clearOfAll = (grid, x, y, self) => densOf(grid).every(d => d === self || M
 function pickDen(grid, rng, o, r = 10) {
   const free = densOf(grid).filter(d => !ownerOfDen(grid, d) && !(d.eggs > 0) && Math.hypot(d.x - o.x, d.y - o.y) < r).sort((a, b) => gap(a, o) - gap(b, o))[0];
   if (free && rng() < 0.7) return free;                                    // una que quedó vacía: la arregla y listo
-  const food = grid.critters.filter(c => c.k === 'clam' && !c.gone && Math.abs(c.x - o.x) < r + 6 && Math.abs(c.y - o.y) < r + 6);
+  const food = onesOf(grid, 'clam').filter(c => c.k === 'clam' && !c.gone && Math.abs(c.x - o.x) < r + 6 && Math.abs(c.y - o.y) < r + 6);
   const p = placeNear(grid, rng, o, r, (i, x, y, b) => (fits(grid, x, y) && clearOfAll(grid, x, y) ? (b.far[i] === 2 ? 1 : 0) + (weedAt(grid, x, y) ? -1 : 0) + Math.min(2, food.filter(c => Math.hypot(c.x - x, c.y - y) < 6).length * 0.4) : -99));
   if (!p || !fits(grid, p[0], p[1]) || !clearOfAll(grid, p[0], p[1])) return null;
   const cs = grid.critterState, m = mindOfC(o), d = { id: cs.octoDenId = (cs.octoDenId ?? 0) + 1, x: p[0], y: p[1], dig: 0, st: 0, want: 4 + Math.round(m.nervous * 4 + (1 - m.active) * 3), mid: [], eggs: 0 };
@@ -392,7 +393,7 @@ function putIn(grid, rng, list, tick, n, sex, settled) {
 export function initOctopus(grid, rng, list, tick) { const r = octoRoom(grid); if (r) putIn(grid, rng, list, tick, startFew(grid, Math.max(4, Math.round(r * 0.6))), null, true); }
 export function releaseOctopus(grid, x, y, rng, tick) {
   if (!grid.lakes?.some(L => L.sea)) return 'Los pulpos viven en el mar: en este mapa no hay mar';
-  const near = grid.critters.filter(c => c.k === 'octopus' && !c.gone && !c.young), sex = near.filter(c => c.sex === 'F').length <= near.filter(c => c.sex === 'M').length ? 'F' : 'M';
+  const near = onesOf(grid, 'octopus').filter(c => c.k === 'octopus' && !c.gone && !c.young), sex = near.filter(c => c.sex === 'F').length <= near.filter(c => c.sex === 'M').length ? 'F' : 'M';
   const o = newOctopus(sex, x + 0.5, y + 0.5, rng, { vf: 0.7, t: 40, born: tick - Math.floor((0.5 + rng() * 0.4) * YEAR), out: 1 }), in1 = seaAt(grid, o.x, o.y); if (!in1) { o.s = 'land'; o.t = 0; } grid.critters.push(o);
   return in1 ? 'Un pulpo: va a cavar su cueva en el fondo y sale de noche a cazar cangrejos y almejas' : 'Un pulpo fuera del agua: camina con los brazos a buscar el mar';
 }

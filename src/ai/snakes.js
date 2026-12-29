@@ -7,6 +7,7 @@
 //   abre el capuchón y sopla para que el otro se vaya. De noche se mete en una madriguera vacía.
 // · Boa (selva): pasa el día enroscada en una rama y de noche espera quieta, ahí o al pie. No pica: agarra, se enrosca y aprieta. Después
 //   tarda días en digerir. Es la única que pare las crías vivas; las otras ponen huevos escondidos en un lugar tibio y se van.
+import { onesOf } from '../world/kinds.js';
 import { openSpot } from '../world/open-spot.js';
 import { boaBough, strong } from '../world/boughs.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
@@ -61,7 +62,7 @@ function emptyBurrow(ctx, e) {
 // Una rana sentada en la orilla, para la culebra.
 function frogNear(grid, p, r) {
   let best = null, bd = r;
-  for (const f of grid.critters ?? []) if (f.k === 'frog' && !f.gone && f.s === 'sit') { const d = dist(f, p); if (d < bd) { bd = d; best = f; } }
+  for (const f of onesOf(grid, 'frog')) if (f.k === 'frog' && !f.gone && f.s === 'sit') { const d = dist(f, p); if (d < bd) { bd = d; best = f; } }
   return best;
 }
 // La otra orilla: en línea recta por el agua, a no más de diez casillas.
@@ -163,7 +164,7 @@ export const SNAKE_JOBS = {
       job.label = night ? 'Enterrada: espera que pase una presa' : 'Enterrada en la arena, con los ojos afuera';
       lurk(ctx, e, job, 1.5);
       if ((tick + e) % 10 === 0 && n.hunger < 0.9) {                       // lo chico que le pasa por delante de la boca
-        for (const c of grid.critters ?? []) if (c.k === 'scorpion' && !c.gone && !(c.z > 0.1) && c.s !== 'home' && dist(c, p) < 0.9 && rng() < 0.25) { die(c, 'víbora cornuda'); feed(n, 0.12); count(grid, 'viboraAtrapa'); break; }
+        for (const c of onesOf(grid, 'scorpion')) if (c.k === 'scorpion' && !c.gone && !(c.z > 0.1) && c.s !== 'home' && dist(c, p) < 0.9 && rng() < 0.25) { die(c, 'víbora cornuda'); feed(n, 0.12); count(grid, 'viboraAtrapa'); break; }
         for (const g of grid.bugs ?? []) if ((g.k === 'cricket' || g.k === 'hopper') && !g.gone && dist(g, p) < 0.8 && rng() < 0.25) { die(g, 'víbora cornuda'); feed(n, 0.05); count(grid, 'viboraAtrapa'); break; }
       }
       const f = (tick + e) % 10 === 0 && tick > (job.rasp ?? 0) ? crowding(w, e, 1.7) : null;
