@@ -10,6 +10,14 @@
 
 **Lo pedido el 28 dic que quedó sin terminar (el dueño sigue desde otra cuenta). Empezá por acá.** Cada rama lleva sus notas en su propio `docs/PENDIENTES.md`: leelas con `git show origin/RAMA:docs/PENDIENTES.md`. Las que dicen v562 o v563 eligieron el número a la vez: hay que renumerarlas al unir (AGENTS.md, paso 3). Si una ya figura en el README, borrala de acá.
 
+**Civilizaciones: faltan los pedidos** (28 dic, el dueño aprobó la lista entera: "Me gusta"). Hechos: lista de pueblos y oficios (v586) y rutas de comercio (v593). **Sin empezar, no hay rama ni código:** que quien juega le pida algo a un pueblo («Junten comida», «Siembren», «Junten leña», «Levanten casas», «Piquen piedra») y **cada uno decida si cumple**. Cómo seguir:
+
+- **Dónde se pide:** una sección con botones en la ficha del pueblo (`src/ui/town-card.js`; los toques, en `orders(el)` de `main.js`, como `data-town`) y, si entra bien, un botón «Pedidos» en `PACKS.civ` (`src/ui/tools.js`).
+- **Cómo deciden** (módulo nuevo, por ejemplo `src/world/plea.js`): cada adulto lo oye y lo piensa un rato (el dormido, al despertar). Pesan su carácter (`mindOf`), cuánto cree en la voz (`faithOf` y `heeds`, `src/world/whisper.js`), hambre y cansancio, si hace falta de verdad (`townLook` y `lacks`, `src/world/census.js`), cuántas veces se lo pidieron y qué contestaron sus amigos. `answer` y `ASKS`, en `src/world/orders.js`, son el modelo del pedido del líder.
+- **El que acepta** se compromete por un día con `b.hum.vow = { what, until, task, or, by }`, que ya lee `tasksSystem` (`src/world/tasks.js`; solo si la tarea hace falta: `need > 0.2`). Tareas: gatherer, farmer, logger, builder, miner.
+- **Mostrar** en la ficha quién dijo que sí, quién que no y por qué; anotarlo en el registro del pueblo; que después crean más o menos en la voz según cómo salió. Un logro con su medalla (por ejemplo, que un pueblo de cinco o más diga todo que sí). Los textos, en los cuatro idiomas.
+- **Probar:** guardar y abrir con un pedido en marcha, y 6 días en una sola isla (`herramientas/medir-aldeas.mjs`) mirando que no contesten todos lo mismo y que el pedido se note.
+
 *Con lo averiguado en su rama:*
 
 - **Moscas (v577), lo que no se probó:** un celular de verdad y más de una semana. A los 6 días, sin aldeanos: de 117 a 204 en la 2026, dos corridas (antes 25), 74 en la 11 (antes 17) y 133 en la 777 (antes 54). Si sobran en una partida larga, mirar `flyLife` (`src/world/flies.js`).
