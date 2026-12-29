@@ -96,7 +96,7 @@ const near = (list, x, y) => list.reduce((d, b) => Math.min(d, Math.hypot(b[0] -
 const WHY = {
   hut: v => (v.row ? 'en fila con las otras casas' : 'cerca del centro'), mill: () => 'al lado del campo, para no cargar el trigo de lejos', smithy: () => 'apartada de los techos de paja, por las chispas de la fragua',
   lookout: v => (v.high ? 'en un alto, desde donde se ve venir a cualquiera' : 'en el borde del pueblo, del lado por donde vino el peligro'),
-  market: v => (v.guests ? 'a un paso del almacén, del lado por donde llegan los comerciantes' : 'a un paso del almacén'),
+  market: v => (v.far ? (v.guests ? 'en el claro libre más cerca del almacén, del lado por donde llegan los comerciantes' : 'en el claro libre más cerca del almacén') : v.guests ? 'a un paso del almacén, del lado por donde llegan los comerciantes' : 'a un paso del almacén'),
   barracks: () => 'en el borde del pueblo, para salir rápido', healer: v => (v.wet ? 'en un lugar tranquilo cerca del agua' : 'en un lugar tranquilo'), granary: () => 'entre el campo y el almacén', tavern: () => 'frente a la plaza', press: v => (v.grove ? 'cerca de los olivos, para no cargar tanto' : 'cerca del almacén'),
 };
 // ¿Una casa puesta ahí taparía el castillo? El campamento del centro va a ser castillo, que es más grande y saca la fogata al costado: su
@@ -136,7 +136,7 @@ export function chooseSite(grid, village, kind, { fits, extra = [], land = null,
     if (kind === 'smithy') s += Math.max(0, 8 - near(huts, x, y)) * 2.5;
     if (kind === 'barracks') s = s * 0.5 + Math.abs(d - edge) * 0.8;
     if (kind === 'lookout') s = s * 0.5 + Math.abs(d - edge) * 0.8 - (bio === B.hills ? 5 : 0) + (scare ? Math.min(14, Math.hypot(scare.x - x, scare.y - y) * 0.35) : 0);   // hacia donde lastimaron a alguien, y mejor en una loma
-    if (kind === 'market') s = s * 0.5 + Math.abs(Math.hypot(x - cx, y - cy) - 6) * 1.2 + (guests.length ? Math.min(8, (near(guests, x, y) - near(guests, cx, cy) + 7) * 0.5) : 0);   // cerca del almacén, que de ahí se trae todo
+    if (kind === 'market') s = s * 0.5 + Math.abs(Math.hypot(x - cx, y - cy) - 6) * 2 + (bio === B.frost ? 8 : 0) + (guests.length ? Math.min(8, (near(guests, x, y) - near(guests, cx, cy) + 7) * 0.5) : 0);   // cerca del almacén, que de ahí se trae todo
     if (kind === 'healer') s += Math.min(8, wall[i]) * 0.8 + Math.max(0, 8 - d) * 0.8;
     if (kind === 'granary') s = s * 0.6 + Math.min(20, near(mills, x, y)) * 0.6;
     if (kind === 'tavern' && plaza.length) s = s * 0.3 + near(plaza, x, y) * 1.6;
@@ -153,7 +153,7 @@ export function chooseSite(grid, village, kind, { fits, extra = [], land = null,
     return next;
   }
   const [, x, y, row, wet, high] = out[0], at = [x, y];
-  at.why = WHY[kind]?.({ row, wet, high, guests: guests.length > 0, grove: !!village.orchard?.length }) ?? null;
+  at.why = WHY[kind]?.({ row, wet, high, guests: guests.length > 0, far: Math.hypot(x - cx, y - cy) > 9, grove: !!village.orchard?.length }) ?? null;
   return at;
 }
 

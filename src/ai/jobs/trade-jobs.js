@@ -193,17 +193,19 @@ export const TRADE_JOBS = {
         const away = () => { job.host = null; return this.next(ctx, e, job, T.sea ? 'return' : 'back'); };
         if (!u || atWarWith(root, v, u) || (T.wait = (T.wait ?? 0) + 1) > 2600) { if (u) log(v, tick, `${nameOf(w, e)} volvió de ${factionOf(u).name} con lo que había llevado: nadie salió a comerciar`); return away(); }
         if (job.stall !== stallOf(w, u)) { job.ok = this.go(ctx, e, job); return job.ok ? 'RUNNING' : this.stuck(ctx, e); }   // lo levantaron o se vino abajo mientras esperaba
-        const S = job.stall; job.spread = true; if (S != null) p.dir = 'up';
-                                                      // tiende la manta con lo que trajo (render/yard.js)
+        const S = job.stall; job.spread = true; if (S != null) p.dir = 'up';   // tiende la manta con lo que trajo (render/yard.js), o lo apoya en el mostrador
         let h = job.host; const near = h != null && w.has(h, 'Brain') && gap(p, w.get(h, 'Position')) < 2.4, called = h != null && w.get(h, 'Brain')?.host?.e === e;
         if (called && w.get(h, 'Brain').job?.type !== 'Haggle' && tick - (job.askedAt ?? tick) > 50) { (job.busy ??= {})[h] = tick + 400; w.get(h, 'Brain').host = null; job.host = null; h = null; }   // lo llamó y sigue en lo suyo: le pide a otro
+        const K = T.pact; if (h == null && K) {                          // ya había acordado y se fue un rato (el frío, la sed): si el otro sigue en eso, retoma
+          const b = w.has(K.h, 'Brain') && w.get(K.h, 'Brain'); if (b && K.S === S && b.host?.e === e && b.job?.type === 'Haggle') { job.host = K.h; job.pact = K.d; job.askedAt = tick; return 'RUNNING'; } T.pact = null;
+        }
         if (h == null || !w.has(h, 'Brain') || !called) {
-          job.host = null; job.talk = null; if (tick % 40) return 'RUNNING';
+          job.host = null; job.pact = T.pact = null; job.talk = null; if (tick % 40) return 'RUNNING';
           h = findHost(ctx, e, u, job.busy); if (h == null) { job.label = ctx.clock.isNight ? `Esperando que se despierte alguien en ${factionOf(u).name}` : `Esperando que alguien de ${factionOf(u).name} pueda atender`; return 'RUNNING'; }
           job.host = h; job.askedAt = tick; w.get(h, 'Brain').host = { e, until: tick + 900 }; w.get(h, 'Brain').nextThink = tick; return 'RUNNING';
         }
         const deal = d => {
-          closeDeal(w, root, v, u, T, T.sea ? HOLD : w.get(e, 'Inventory').cap, e, h, tick, 1, d, S); job.act = null; job.pact = null;
+          closeDeal(w, root, v, u, T, T.sea ? HOLD : w.get(e, 'Inventory').cap, e, h, tick, 1, d, S); job.act = null; job.pact = T.pact = null;
           if (count(d.give) + count(d.get)) { fxText(p.x, p.y - 1, '¡Trato hecho!', '#f2c94c', 'people'); practice(ctx, e, 'trade', 0.08); practice({ ...ctx, village: u }, h, 'trade', 0.04); bond(w, e, h, 0.06, false); bond(w, h, e, 0.06, false); }
           else log(v, tick, poor(w, u) ? `${nameOf(w, e)} volvió de ${factionOf(u).name} con lo que había llevado: allá no les sobraba nada` : `${nameOf(w, e)} no llegó a un trato en ${factionOf(u).name}`);
           T.want = null; if (w.has(h, 'Brain')) w.get(h, 'Brain').host = null;
@@ -219,7 +221,7 @@ export const TRADE_JOBS = {
         const d = agree(w, root, v, u, T, T.sea ? HOLD : w.get(e, 'Inventory').cap, 1 + pull(w, e) - pull(w, h)); job.act = null;
         if (S != null) {                                                   // en el puesto está solo una parte: el resto hay que ir a buscarlo
           const has = onCounter(w, S), miss = {}; for (const k in d.get) if ((has[k] ?? 0) < d.get[k]) miss[k] = d.get[k] - (has[k] ?? 0);
-          if (count(miss)) { if (!inBooth(w, h, S)) { job.talk = 20; return 'RUNNING'; } job.pact = d; Object.assign(w.get(h, 'Brain').host, { fetch: miss, until: tick + 1800 }); return 'RUNNING'; }
+          if (count(miss)) { if (!inBooth(w, h, S)) { job.talk = 20; return 'RUNNING'; } job.pact = d; T.pact = { d, h, S }; Object.assign(w.get(h, 'Brain').host, { fetch: miss, until: tick + 1800 }); return 'RUNNING'; }
         }
         return deal(d);
       }
@@ -250,19 +252,26 @@ export const TRADE_JOBS = {
       const { w } = ctx, b = w.get(e, 'Brain'), H = b.host, S = job.booth ?? null; if (!job.ok) return 'FAIL'; if (!H || !w.has(job.to, 'Position')) return 'DONE';
       const p = w.get(e, 'Position'), q = w.get(job.to, 'Position'), store = storeOf(w, ctx.village);
       if (S != null) {
-        if (!w.has(S, 'Structure') || keeperOf(w, S) !== e) return 'FAIL';
+        if (stallOf(w, ctx.village) !== S || keeperOf(w, S) !== e) return 'FAIL';
         if (H.fetch && !H.ready) {                                         // va al almacén a buscar lo que falta, y vuelve
           if (!job.trip) { job.trip = 1; job.seat = null; job.label = `Yendo al almacén a buscar ${bundle(H.fetch)}`; if (!store || !goTo(ctx, e, tileOf(w.get(ctx.village.storage, 'Position')))) return 'FAIL'; return 'RUNNING'; }
           if (job.trip === 1) {
             if (!arrived(ctx, e)) return 'RUNNING';
             if (gap(p, w.get(ctx.village.storage, 'Position')) > 4.2) return 'FAIL';
-            for (const k in H.fetch) put(w.get(e, 'Inventory'), k, take(store, k, H.fetch[k]));
-            job.trip = 2; job.label = `Llevando al puesto ${bundle(H.fetch)}`; return toBooth(ctx, e, job, S) ? 'RUNNING' : 'FAIL';
+            const inv = w.get(e, 'Inventory'); job.hold = {};
+            for (const k of Object.keys(inv.items)) put(store, k, take(inv, k, countOf(inv, k)));   // deja lo suyo, para que entre
+            for (const k in H.fetch) { const q = put(inv, k, Math.min(H.fetch[k], countOf(store, k))); if (q) { take(store, k, q); job.hold[k] = q; } }
+            job.trip = 2; job.label = `Llevando al puesto ${bundle(job.hold)}`; return toBooth(ctx, e, job, S) ? 'RUNNING' : 'FAIL';
           }
-          const into = slipIn(ctx, e, job, S); if (into) H.ready = true; return into === null ? 'FAIL' : 'RUNNING';
+          const into = slipIn(ctx, e, job, S); if (into === null) return 'FAIL'; if (!into) return 'RUNNING';
+          const box = w.get(S, 'Inventory'), inv = w.get(e, 'Inventory'); let more = false;
+          for (const k in job.hold) { const q = put(box, k, Math.min(job.hold[k], countOf(inv, k))); take(inv, k, q); H.fetch[k] -= q; }   // lo apoya en el mostrador
+          for (const k in H.fetch) { if (!(H.fetch[k] > 0)) delete H.fetch[k]; else if (countOf(store, k) > 0) more = true; }
+          if (more && count(job.hold)) { job.trip = 0; H.until = ctx.tick + 1800; } else H.ready = true;   // no le entró todo: otra vuelta
+          return 'RUNNING';
         }
         const into = slipIn(ctx, e, job, S); if (into === null) return 'FAIL'; if (!into) return 'RUNNING';
-        p.dir = 'down'; job.label = `Regateando con ${nameOf(w, job.to)}`; return gap(p, q) > 3 ? 'FAIL' : 'RUNNING';
+        p.dir = 'down'; job.label = `Regateando con ${nameOf(w, job.to)}`; return gap(p, q) > 3 && !H.ready ? 'FAIL' : 'RUNNING';   // con todo listo, lo espera aunque se haya ido a calentar
       }
       if (!arrived(ctx, e)) return 'RUNNING';
       if (gap(p, q) > 2.4) return 'FAIL';

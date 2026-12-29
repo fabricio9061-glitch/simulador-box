@@ -8,7 +8,7 @@ import { vnoise } from './noise.js';
 export const CHIMNEY = { 2: [36, 9], 3: [35, 7], '3b': [35, 7] };                        // boca de cada chimenea en el dibujo (para el humo)
 export const SMITHY_CHIMNEY = [38, 11], TAVERN_CHIMNEY = [37, 10];
 export const LOOKOUT_AT = { x: 29, foot: 28, rail: 21, base: 61 };                       // en el dibujo de la torre: por dónde sube, el piso, el borde de la baranda y el pie de la escalera
-export const STALL_AT = { x: 29, foot: 51, rail: 45 };                                      // en el dibujo del puesto de mercado: dónde se para el que atiende y el borde de atrás del mostrador
+export const STALL_AT = { x: 29, foot: 48, rail: 45 };                                      // en el dibujo del puesto de mercado: dónde se para el que atiende y el borde de atrás del mostrador
 const PINK = dye('#e06a94'), LILAC = dye('#a878cc'), RED = dye('#d2404a'), YELLOW = M.gold, GREEN = dye('#5c8450'), BLUE = dye('#4a7494'), HONEY = dye('#e0a030');
 const wood = shakes(4, 5, 2), slate = shakes(3, 5, 6), board = planks(4, 5), block = ashlar(5, 8), bricks = ashlar(3, 5, 23);
 const log = (a, x, y, u, v, k) => logs(a, x, y, u, v, k), lime = (a, x, y, u, v, k) => plaster(a, x, y, u, v, k);

@@ -51,6 +51,7 @@ export const LIST = [
   { id: 'nave', group: 'power', tier: 1, name: 'No estamos solos', text: 'Llamá a la nave nodriza', test: f => f.did.nave > 0 },
   { id: 'navesuelta', group: 'power', tier: 2, name: 'Fuera de mi isla', text: 'Con un rayo, hacé que la nave nodriza suelte a alguien', test: f => f.did.navesuelta > 0 },
   { id: 'navemano', group: 'power', tier: 3, name: 'Ese es mío', text: 'Sacale a alguien de la luz de la nave nodriza con la mano', test: f => f.did.navemano > 0 },
+  { id: 'mercadomano', group: 'power', tier: 2, name: 'Envío a domicilio', text: 'Levantá con la mano a alguien que va a comerciar y dejalo junto al puesto de mercado del otro pueblo', test: f => f.did.mercadomano > 0 },
   { id: 'vaca', group: 'power', tier: 1, name: 'Vaca voladora', text: 'Que un tornado tuyo levante una vaca', test: f => f.did.vaca > 0 },
   { id: 'calesita', group: 'power', tier: 2, name: 'La calesita', text: 'Levantá a 10 seres con un mismo tornado', goal: 10, test: f => f.did.vuelo ?? 0 },
   { id: 'rayocaza', group: 'power', tier: 3, name: 'Justicia divina', text: 'Con un rayo, salvá a un animal del que lo venía cazando', test: f => f.did.rayocaza > 0 },

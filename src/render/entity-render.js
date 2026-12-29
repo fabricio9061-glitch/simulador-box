@@ -388,7 +388,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       ctx.drawImage(build(img, cam.z, e === selected), cx - n / 2 * S, by - (king ? 38 : 24) * S, n * S, n * S);
       continue;
     }
-    if (indoors(w, grid, e)) continue;                                       // adentro de un edificio o de la mina: no se lo ve, tampoco si está elegido
+    if (indoors(w, grid, e) || (w.get(e, 'Brain')?.job?.booth != null && boothed(w, e))) continue;                                       // adentro de un edificio o de la mina: no se lo ve, tampoco si está elegido
     const species = w.get(e, 'Species').id, sex = w.get(e, 'Sex')?.sex ?? 'F';
     const g = w.get(e, 'Genes'), carcass = w.get(e, 'Carcass'), brain = w.get(e, 'Brain'), mover = w.get(e, 'Mover');
     const kid = carcass?.small, young = kid > 0 || (w.has(e, 'Age') && lifeStage(w, e) === 'young');   // (small: el cuerpo de una cría, del tamaño que tenía)

@@ -47,7 +47,7 @@ export function keeperOf(w, t) {
 export const inBooth = (w, e, t) => { const p = at(w, e), q = at(w, t); return !!p && !!q && Math.abs(p.x - q.x) < 0.04 && Math.abs(p.y - q.y - BEHIND) < 0.04; };
 export const keeperIn = (w, t) => { const e = keeperOf(w, t); return e != null && inBooth(w, e, t) ? e : null; };   // ya está en su lugar
 // ¿Se lo dibuja con el puesto? (entity-render.js)
-export const boothed = (w, e) => { const t = w.get(e, 'Brain')?.job?.booth; return t != null && w.has(t, 'Structure') && keeperIn(w, t) === e; };
+export const boothed = (w, e) => { const t = w.get(e, 'Brain')?.job?.booth; return t != null && w.has(t, 'Structure') && !(w.get(t, 'Structure').char > 0.3) && keeperIn(w, t) === e; };
 export function walk(ctx, e, [x, y], opts) {
   const p = at(ctx.w, e), path = findPath(ctx.grid, ...tile(p), x, y, { maxNodes: 8000, ...opts }); ctx.w.get(e, 'Mover').path = path ?? []; return path != null;
 }
@@ -91,7 +91,7 @@ export function tendScore(ctx, e) {
   const left = count(onCounter(w, t)), m = mindOf(w, e), like = 0.16 * m.social + 0.08 * m.curious + 0.25 * skill(w, e, 'trade') - 0.08 * m.active;
   if (left && (st.due || v.lowFood || !isOpen(tick) || grid.storm)) return ctx.clock.isNight && !v.lowFood ? 0.3 : 0.5 + like * 0.5;   // hay que guardar
   if (v.lowFood || !isOpen(tick) || grid.storm || (!left && offers(w, v, tick) < 3)) return 0;
-  return (comer(w, v, t) != null ? 0.5 : 0.17) + like;
+  return (comer(w, v, t) != null ? 0.5 : 0.28) + like;
 }
 const job1 = j => j.phase === 'bring' || j.phase === 'store';
 
@@ -109,7 +109,7 @@ export const STALL_JOBS = {
     toStore(ctx, e, job) { job.seat = null; job.slip = null; return walk(ctx, e, tile(at(ctx.w, ctx.village.storage)), { adjacent: true }); },
     step(ctx, e, job) {
       const { w, grid, tick, village: v } = ctx, t = job.booth, m = w.get(e, 'Mover'), n = w.get(e, 'Needs'), inv = w.get(e, 'Inventory'), store = storeOf(w, v);
-      if (!job.ok || !store || !w.has(t, 'Structure') || keeperOf(w, t) !== e) return 'FAIL';
+      if (!job.ok || !store || stallOf(w, v) !== t || keeperOf(w, t) !== e) return 'FAIL';   // (también si cambió de pueblo mientras atendía)
       const p = at(w, e), st = w.get(t, 'Structure'), box = w.get(t, 'Inventory');
       if (job.phase === 'load') {                                          // elige lo que sobra: de lo que el pueblo necesita no se lleva nada
         if (m.path.length) return 'RUNNING';
@@ -123,7 +123,7 @@ export const STALL_JOBS = {
       if (job.phase === 'store') {                                         // de vuelta en el almacén, con todo
         if (m.path.length) return 'RUNNING';
         if (gap(p, at(w, v.storage)) > 4.2) return 'FAIL';
-        for (const k in job.bag) put(store, k, take(inv, k, Math.min(job.bag[k], countOf(inv, k)))); job.bag = null; job.took = false; seen.delete(v); return 'DONE';
+        for (const k of Object.keys(job.full ? inv.items : job.bag)) put(store, k, take(inv, k, job.full ? countOf(inv, k) : job.bag[k])); job.bag = null; job.took = false; seen.delete(v); return 'DONE';
       }
       const into = slipIn(ctx, e, job, t); if (into === null) return 'FAIL'; if (!into) return 'RUNNING';
       p.dir = 'down';
@@ -143,9 +143,10 @@ export const STALL_JOBS = {
       }
       if (job.phase === 'pack') {                                          // cierra: junta todo y lo lleva al almacén
         if ((job.t = (job.t ?? 0) + 1) < 30) { job.act = 'pat'; return 'RUNNING'; }
-        job.act = null; job.bag = { ...box.items }; for (const k in job.bag) put(inv, k, job.bag[k]); box.items = {}; st.due = false;
-        if (!count(job.bag)) return 'DONE';
-        job.took = true; job.phase = 'store'; job.label = `Llevando al almacén ${bundle(job.bag)}`; return this.toStore(ctx, e, job) ? 'RUNNING' : 'FAIL';
+        job.act = null; job.bag = {}; for (const k in box.items) { const q = put(inv, k, box.items[k]); box.items[k] -= q; if (q) job.bag[k] = q; if (!box.items[k]) delete box.items[k]; }
+        st.due = count(box.items) > 0; job.full = st.due && !count(job.bag);   // lo que no le entra queda para otro viaje; si no le entra nada, primero deja lo suyo
+        if (!count(job.bag) && !job.full) return 'DONE';
+        job.took = true; job.phase = 'store'; job.label = job.full ? 'Yendo al almacén a hacer lugar en la bolsa' : `Llevando al almacén ${bundle(job.bag)}`; return this.toStore(ctx, e, job) ? 'RUNNING' : 'FAIL';
       }
       return 'FAIL';
     },

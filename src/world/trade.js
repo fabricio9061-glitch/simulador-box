@@ -182,7 +182,7 @@ export function closeDeal(w, root, v, u, T, room, e, host, tick, tilt, d = agree
   const mine = storeOf(w, v), here = stall != null ? w.get(stall, 'Inventory') : storeOf(w, u), hands = w.get(host, 'Inventory'), want = wantOf(w, u, T);
   for (const [k, n] of Object.entries(d.give)) { T.bag[k] -= n; if (T.bag[k] <= 0) delete T.bag[k]; here.items[k] = (here.items[k] ?? 0) + n; }
   for (const [k, n] of Object.entries(d.get)) {
-    let q = Math.min(n, countOf(here, k)); here.items[k] -= q; if (stall != null && q < n) q += take(hands, k, Math.min(n - q, countOf(hands, k)));
+    let q = take(here, k, n); if (stall != null && q < n) q += take(hands, k, Math.min(n - q, countOf(hands, k)));
     d.get[k] = q; T.got[k] = (T.got[k] ?? 0) + q;
   }
   if (stall != null) { const st = w.get(stall, 'Structure'); if (count(d.give) + count(d.get)) st.deals = (st.deals ?? 0) + 1; if (count(d.give)) st.due = true; }   // due: hay algo que llevar al almacén
