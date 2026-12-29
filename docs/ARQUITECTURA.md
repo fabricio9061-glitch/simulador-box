@@ -671,6 +671,9 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - Los bichos que se mueven con el dibujo entero solo se tiran hacia el otro (`smallLunge`, `smallAim`).
 - Para probar: `node herramientas/gestos.mjs carpeta` (con `QUE=fox,cat`, solo esos). Hace láminas de cada cuerpo contra uno alto, uno parecido y uno bajito, con un animal y una raza inventados, y falla si alguno no llega al otro.
 
+**Los que nadan (v638):** `world/swim-blows.js` anota a quién le pega el que nada (`swimBlow` al llegar, `swimAim` mientras se acerca) en un `WeakMap` que no se guarda; `render/swim-gestures.js` lo lee y dobla la columna (`swimPose`, dentro de cada `…Above` de `from-above.js`). `setAct` se pone antes de dibujar a cada criatura y se borra al terminar. Un cazador del agua nuevo: sus medidas en `SWIMMERS` y las dos llamadas donde caza.
+**Trampa:** en el simulador de peleas no corre el paso de las criaturas, así que `grid._w` quedaba vacío y el dibujo no sabía a quién le pegaban el cocodrilo, el oso hormiguero y los demás; ahora lo pone `arenaSystem`.
+
 ### El simulador de peleas (`world/arena.js`, v526)
 
 - Se abre desde Mundo nuevo (`ui/arena-menu.js`). `params.arena` guarda lo elegido y `grid.arena` la pelea; con eso puesto, `worldStep` en `main.js` corre `arenaStep` en vez del mundo entero: nadie nace, come ni envejece, no se guarda y los logros quedan apagados (`off` en `core/achievements.js`).
