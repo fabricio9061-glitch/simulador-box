@@ -40,7 +40,15 @@ const tocar = async (x, y) => { await mirar(x + 0.5, y + 0.5, 5); await pag.wait
 // Busca dónde entra, preguntándole al juego, y toca ahí.
 const sitio = q => pag.evaluate(async q => { const M = await import(`/src/world/race-works.js?v=${q.v}`), D = await import(`/src/data/race-works.js?v=${q.v}`); const v = R.town(q.race), k = D.RACE_WORKS.find(z => z.id === q.id), [cx, cy] = v.center; let best = null, bd = 99; for (let y = cy - 14; y <= cy + 14; y++) for (let x = cx - 14; x <= cx + 14; x++) { const d = Math.hypot(x - cx, y - cy); if (d > 3 && d < bd && M.raceFits(__sb.world, __sb.grid, k, x, y)) { bd = d; best = [x, y]; } } return best; }, { ...q, v: V });
 const elegir = async id => { await abrir('build'); const b = pag.locator(`[data-t=${id}]`); await b.scrollIntoViewIfNeeded(); await b.click(); };
+// El puente va sobre agua: se busca el paso angosto más cercano. Si la isla no tiene ninguno, se dice.
+const puente = async q => {
+  const at = await pag.evaluate(async ([v, r]) => { const M = await import(`/src/world/bridge.js?v=${v}`), g = __sb.grid ?? __sb.map, [cx, cy] = R.town(r).center; let best = null, bd = 1e9; for (let y = 4; y < g.h - 4; y++) for (let x = 4; x < g.w - 4; x++) { const d = Math.hypot(x - cx, y - cy); if (d < bd && !M.bridgeAt(g, x, y) && M.spanThrough(g, x, y)) { bd = d; best = [x, y]; } } return best; }, [V, q.race]);
+  if (!at) { console.log('      ', q.id, 'no hay agua angosta en esta isla'); return; }
+  await elegir(q.id); await tocar(...at); const b = await pag.evaluate(async ([v, x, y]) => { const M = await import(`/src/world/bridge.js?v=${v}`), g = __sb.grid ?? __sb.map, b = M.bridgeAt(g, x, y); return b && { race: b.race, n: b.n, hechos: M.doneOf(g, b) }; }, [V, ...at]);
+  ver(b?.race === q.race && b.hechos === b.n, `${q.id} aparece hecho`, JSON.stringify(b)); await foto(q.id);
+};
 for (const q of RAZAS) {
+  if (q.of === 'bridge') { await puente(q); continue; }
   await elegir(q.id); const at = await sitio(q); if (!at) { ver(false, `hay lugar para ${q.id}`); continue; }
   const antes = await pag.evaluate(r => R.all(r).length, q.race); await tocar(...at);
   const L = await pag.evaluate(r => R.all(r), q.race), n = L.find(s => s.x === at[0] && s.y === at[1]);

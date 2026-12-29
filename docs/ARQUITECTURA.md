@@ -438,6 +438,13 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `askRace` (los demás modos) deja el pedido en `v.asks`, y `startAsked` lo empieza antes de que el pueblo elija lo suyo.
 - `townToBuild` elige solo entre los pueblos de la raza de la herramienta (`tool.folk`); `buildFor` recuerda uno por raza.
 
+### Torre, defensa, taller, mercado y puente de cada raza (`data/race-town.js`, `world/race-town.js`, `ai/jobs/town-jobs.js`, `render/race-town.js`, v641)
+
+- El `kind` terminado es `lookout`, `guard`, `shop` o `market` en las cuatro razas; `isCivic(st)` dice si es una de estas, también a medio hacer, y `raceOf(st)` de quién. Nombres, costos, saber que piden y textos: solo en la tabla.
+- Se levantan con el trabajo de siempre de cada raza. `civicWish` suma las ganas a la lista de quien guía (el quinto dato dice cuál de los dos motivos se cuenta), `civicSite` busca el lugar y `civicDone` la deja andando. La torre y el mercado usan `Lookout` y `Tend`, los de la gente.
+- `front` (en `town-jobs.js`) pone al que trabaja adelante y a un costado: si se usa solo «al lado», a veces queda atrás del dibujo y no se ve qué hace.
+- El puente es el de la gente con `b.race`; lo hace `Span`.
+
 ### Los enanos (`world/dwarf-folk.js`, `ai/jobs/dwarf-jobs.js`, `render/dwarf-camp.js`, v617)
 
 - Mismo esquema que los aliens, con `v.race === 'dwarf'`. Lo que levantan lleva `st.folk = 'dwarf'` (y no una marca por raza): `st.gate` es la boca (almacén y mina), `hut`, `cellar`, `forge`, `stele` y `work` (a medio hacer, con `of`, `parts` y `have`). **Una raza nueva usa `st.folk`** y se suma en `drawn-room.js`, `solid.js`, `entity-render.js`, `raceTown` y las fichas de `main.js`; el resto (fuego, ruinas, golondrinas, frío, luces) ya pregunta por `st.folk`.

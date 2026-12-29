@@ -9,18 +9,19 @@ import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst } from '../../core/fx.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { isDwarf } from '../../data/races.js?v=640';
+import { isDwarf } from '../../data/races.js?v=641';
 import { feel } from '../../world/feelings.js';
 import { armedOf } from '../../world/armed.js';
-import { blowNow, engage, jolt } from '../../world/melee.js?v=640';
+import { blowNow, engage, jolt } from '../../world/melee.js?v=641';
 import { pace, practice } from '../../world/skills.js';
-import { takeTool, toolSpeed, wearTool } from '../../world/workshops.js?v=640';
-import { SAME } from './alien-jobs.js?v=640';
-import { folkOf, storeOf } from '../../world/alien-folk.js?v=640';
-import { noneLeft } from '../../world/quarry.js?v=640';
-import { heart, tryLore, townKnows, uncarved } from '../../world/race-lore.js?v=640';
-import { loreScores } from './lore-jobs.js?v=640';
-import { propsOf, jobAt, GROW, cellarsOf, COST, CROP, deepen, dwarfTown, forgeOf, hew, hewTime, layStone, leftIn, LOG_MAX, nextSmith, openGrudges, pieceDone, ripeCaps, songOf, steleOf, workOf } from '../../world/dwarf-folk.js?v=640';
+import { takeTool, toolSpeed, wearTool } from '../../world/workshops.js?v=641';
+import { SAME } from './alien-jobs.js?v=641';
+import { folkOf, storeOf } from '../../world/alien-folk.js?v=641';
+import { noneLeft } from '../../world/quarry.js?v=641';
+import { heart, tryLore, townKnows, uncarved } from '../../world/race-lore.js?v=641';
+import { TOWN_LABEL } from '../../data/race-town.js?v=641';
+import { loreScores } from './lore-jobs.js?v=641';
+import { propsOf, jobAt, GROW, cellarsOf, COST, CROP, deepen, dwarfTown, forgeOf, hew, hewTime, layStone, leftIn, LOG_MAX, nextSmith, openGrudges, pieceDone, ripeCaps, songOf, steleOf, workOf } from '../../world/dwarf-folk.js?v=641';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const to = (ctx, e, o, n = 5000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });
@@ -119,7 +120,7 @@ export const DWARF_JOBS = {
       if (gap(p, q) > 2.8) return 'FAIL'; facing(p, q.x);
       const has = countOf(inv, 'stone'); if (has) st.have += take(inv, 'stone', Math.min(has, COST[st.of] - st.have)) || 0;
       if (st.have <= st.parts) return 'DONE';                              // hay que traer más
-      job.act = 'hammer'; job.label = { home: 'Levantando una casa de piedra', cellar: 'Cavando el sótano de las setas', forge: 'Levantando la fragua', stele: 'Tallando la piedra de los agravios', deep1: 'Cavando el patio hondo' }[st.of] ?? GROW[st.of].label;
+      job.act = 'hammer'; job.label = { home: 'Levantando una casa de piedra', cellar: 'Cavando el sótano de las setas', forge: 'Levantando la fragua', stele: 'Tallando la piedra de los agravios', deep1: 'Cavando el patio hondo', ...TOWN_LABEL.dwarf }[st.of] ?? GROW[st.of].label;
       job.left ??= Math.round(130 * pace(w, e, 'build')); if (job.left % 26 === 0) burst(q.x + (rng() - 0.5), q.y + 0.2, 'stone', rng); if (--job.left > 0) return 'RUNNING';
       job.left = null; practice(ctx, e, 'build', 0.02); tryLore(ctx, e, 'Mason'); if (layStone(w, grid, v, job.on, e, tick)) { feel(w, e, 'orgullo', 'terminó algo con sus manos', tick, 300); return 'DONE'; }
       return 'RUNNING';

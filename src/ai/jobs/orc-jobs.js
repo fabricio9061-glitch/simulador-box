@@ -9,20 +9,21 @@ import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst, floatText } from '../../core/fx.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { isOrc } from '../../data/races.js?v=640';
+import { isOrc } from '../../data/races.js?v=641';
 import { feel } from '../../world/feelings.js';
 import { armedOf } from '../../world/armed.js';
-import { NEAR, blowNow, engage, jolt, squareUp } from '../../world/melee.js?v=640';
-import { SWING, blow, swing } from '../../world/brawl.js?v=640';
+import { NEAR, blowNow, engage, jolt, squareUp } from '../../world/melee.js?v=641';
+import { SWING, blow, swing } from '../../world/brawl.js?v=641';
 import { hasSpear, gameAround, leftOn } from '../../world/hunting.js';
 import { canHut } from '../../world/housing.js';
 import { nameOf } from '../../world/family.js';
 import { pace, practice } from '../../world/skills.js';
-import { SAME } from './alien-jobs.js?v=640';
-import { clearing, storeOf } from '../../world/alien-folk.js?v=640';
-import { loreScores } from './lore-jobs.js?v=640';
-import { headOf, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=640';
-import { boastOf, chiefOf, isWide, jobAt, smokerOf, SMOKE_ROOM, WIDE, COST, duelOver, foodOf, lacks, lookout, might, mineOf, orcTown, pack, pitOf, plant, ringOf, roomFor, tiePart, trophy, waiting, wantScout, workOf } from '../../world/orc-folk.js?v=640';
+import { SAME } from './alien-jobs.js?v=641';
+import { clearing, storeOf } from '../../world/alien-folk.js?v=641';
+import { TOWN_LABEL } from '../../data/race-town.js?v=641';
+import { loreScores } from './lore-jobs.js?v=641';
+import { headOf, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=641';
+import { boastOf, chiefOf, isWide, jobAt, smokerOf, SMOKE_ROOM, WIDE, COST, duelOver, foodOf, lacks, lookout, might, mineOf, orcTown, pack, pitOf, plant, ringOf, roomFor, tiePart, trophy, waiting, wantScout, workOf } from '../../world/orc-folk.js?v=641';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const to = (ctx, e, o, n = 6000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });
@@ -102,7 +103,7 @@ export const ORC_JOBS = {
       if (gap(p, q) > near) return 'FAIL'; facing(p, q.x);
       for (const [k, n] of lacks(st)) { const a = take(inv, k, Math.min(countOf(inv, k), n - (U.got[k] ?? 0))); if (a) U.got[k] = (U.got[k] ?? 0) + a; }
       if (waiting(st) <= 0) return 'DONE';
-      job.act = 'hammer'; job.label = { tent: 'Armando un toldo de cueros', pit: 'Armando el asador', ring: 'Clavando las estacas del círculo', smoker: 'Armando el ahumadero', tent2: 'Atando costillas al toldo', bigtent: 'Armando un toldo grande', horde1: 'Levantando el gran toldo', horde2: 'Armando el carro', horde3: 'Levantando las torres del carro', horde: 'Levantando la ciudad' }[U.of];
+      job.act = 'hammer'; job.label = { tent: 'Armando un toldo de cueros', pit: 'Armando el asador', ring: 'Clavando las estacas del círculo', smoker: 'Armando el ahumadero', tent2: 'Atando costillas al toldo', bigtent: 'Armando un toldo grande', horde1: 'Levantando el gran toldo', horde2: 'Armando el carro', horde3: 'Levantando las torres del carro', horde: 'Levantando la ciudad', ...TOWN_LABEL.orc }[U.of];
       job.left ??= Math.round(85 * pace(w, e, 'build')); if (job.left % 28 === 0) burst(q.x + (rng() - 0.5), q.y + 0.3, 'dust', rng); if (--job.left > 0) return 'RUNNING';
       job.left = null; practice(ctx, e, 'build', 0.02); tryLore(ctx, e, 'Pitch'); if (tiePart(w, grid, v, job.on, e, tick)) { feel(w, e, 'orgullo', 'terminó algo con sus manos', tick, 300); return 'DONE'; } return 'RUNNING';
     },

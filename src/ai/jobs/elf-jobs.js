@@ -9,19 +9,20 @@ import { burst, floatText } from '../../core/fx.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { GOOD_FOODS } from '../../data/harvest.js';
-import { isElf } from '../../data/races.js?v=640';
+import { isElf } from '../../data/races.js?v=641';
 import { nearestWater } from '../../world/lakes.js';
 import { feel } from '../../world/feelings.js';
 import { bond } from '../../world/social.js';
 import { boaBough, strong } from '../../world/boughs.js';
 import { plantSpot, plantTree } from '../../world/trees.js';
-import { headOf, heart, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=640';
-import { loreScores } from './lore-jobs.js?v=640';
+import { headOf, heart, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=641';
+import { TOWN_LABEL, TOWN_PLANT } from '../../data/race-town.js?v=641';
+import { loreScores } from './lore-jobs.js?v=641';
 import { nameOf } from '../../world/family.js';
 import { pace, practice } from '../../world/skills.js';
-import { SAME } from './alien-jobs.js?v=640';
-import { storeOf } from '../../world/alien-folk.js?v=640';
-import { deed, DRINK, elfTown, FARE, feastNow, foodOf, gladeOf, healed, herbsOf, hurtOf, growAt, knot, springOf, mineOf, resprout, seedIn, SOAK, songOf, sproutOf, treeLives, wantsHands, wantsWater } from '../../world/elf-folk.js?v=640';
+import { SAME } from './alien-jobs.js?v=641';
+import { storeOf } from '../../world/alien-folk.js?v=641';
+import { deed, DRINK, elfTown, FARE, feastNow, foodOf, gladeOf, healed, herbsOf, hurtOf, growAt, knot, springOf, mineOf, resprout, seedIn, SOAK, songOf, sproutOf, treeLives, wantsHands, wantsWater } from '../../world/elf-folk.js?v=641';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const to = (ctx, e, o, n = 6000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });
@@ -87,8 +88,8 @@ export const ELF_JOBS = {
       const st = growAt(w.get(job.on, 'Structure')), p = w.get(e, 'Position'), q = w.get(job.on, 'Position'); if (!st || !wantsHands(w.get(job.on, 'Structure'))) return 'DONE';
       if (job.phase === 'seed') { if (!by(ctx, e, mother(ctx))) return 'FAIL'; const s = storeOf(w, v), k = seedIn(s); if (!k || !take(s, k, 1)) { rest(ctx, e, 'GuideBranch', 400); return 'FAIL'; } job.seed = k; job.phase = 'plant'; job.label = 'Llevando una semilla'; return to(ctx, e, job.on) ? 'RUNNING' : 'FAIL'; }
       if (gap(p, q) > 2.8) return 'FAIL'; facing(p, q.x);
-      if (job.phase === 'plant') { job.act = 'pat'; job.label = { home: 'Plantando una casa', herbs: 'Plantando el huerto de hierbas', glade: 'Plantando el claro de la danza', spring: 'Plantando el manantial', grove1: 'Plantando el árbol grande', sacred: 'Plantando el bosque' }[st.of] ?? 'Plantando una casa'; job.left ??= 90; if (job.left % 30 === 0) burst(q.x, q.y + 0.2, 'soil', rng); if (--job.left > 0) return 'RUNNING'; st.seed = job.seed; job.seed = null; if (!st.by.includes(e)) st.by.push(e); st.wet = 0.02; return 'DONE'; }
-      job.act = 'twine'; job.label = { home: 'Guiando las ramas de la casa', herbs: 'Acomodando las hierbas del huerto', glade: 'Guiando las raíces del claro', spring: 'Tendiendo la red del rocío', grove1: 'Guiando la escalera del árbol', grove2: 'Cruzando las raíces del puente', grove3: 'Guiando la savia que alumbra' }[st.of] ?? 'Guiando las ramas de la casa'; job.left ??= Math.round(150 * pace(w, e, 'build')); if (job.left % 40 === 0) burst(q.x + rng() - 0.5, q.y - 0.4, 'leaf', rng); if (--job.left > 0) return 'RUNNING';
+      if (job.phase === 'plant') { job.act = 'pat'; job.label = { home: 'Plantando una casa', herbs: 'Plantando el huerto de hierbas', glade: 'Plantando el claro de la danza', spring: 'Plantando el manantial', grove1: 'Plantando el árbol grande', sacred: 'Plantando el bosque', ...TOWN_PLANT }[st.of] ?? 'Plantando una casa'; job.left ??= 90; if (job.left % 30 === 0) burst(q.x, q.y + 0.2, 'soil', rng); if (--job.left > 0) return 'RUNNING'; st.seed = job.seed; job.seed = null; if (!st.by.includes(e)) st.by.push(e); st.wet = 0.02; return 'DONE'; }
+      job.act = 'twine'; job.label = { home: 'Guiando las ramas de la casa', herbs: 'Acomodando las hierbas del huerto', glade: 'Guiando las raíces del claro', spring: 'Tendiendo la red del rocío', grove1: 'Guiando la escalera del árbol', grove2: 'Cruzando las raíces del puente', grove3: 'Guiando la savia que alumbra', ...TOWN_LABEL.elf }[st.of] ?? 'Guiando las ramas de la casa'; job.left ??= Math.round(150 * pace(w, e, 'build')); if (job.left % 40 === 0) burst(q.x + rng() - 0.5, q.y - 0.4, 'leaf', rng); if (--job.left > 0) return 'RUNNING';
       job.left = null; practice(ctx, e, 'build', 0.03); tryLore(ctx, e, 'GuideBranch'); if (knot(w, grid, v, job.on, e, tick)) feel(w, e, 'orgullo', 'terminó algo con sus manos', tick, 300); return 'DONE';
     },
     end(ctx, e, job) { job.act = null; if (job.seed) { const s = storeOf(ctx.w, ctx.village); if (s) put(s, job.seed, 1); job.seed = null; } },

@@ -13,7 +13,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage, spawnAnimal, displayName } from '../entities/spawn.js';
 import { SPECIES } from '../data/species.js';
-import { isAlien } from '../data/races.js?v=640';
+import { isAlien } from '../data/races.js?v=641';
 import { mindOf } from '../ai/mind.js';
 import { inherit } from '../systems/genetics.js';
 import { burst } from '../core/fx.js';
@@ -24,14 +24,17 @@ import { guestsOf } from './indoors.js';
 import { assignHome } from './village.js';
 import { scared } from './critter-mind.js';
 import { drawings } from './drawn-room.js';
-import { stranded } from './ship-crew.js?v=640';
-import { headOf, headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=640';
+import { stranded } from './ship-crew.js?v=641';
+import { headOf, headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=641';
+import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=641';
+import { civicDone, civicSite, civicSystem, civicWish } from './race-town.js?v=641';
 
-export const PARTS = { pod: 10, dome: 8, antenna: 9, cradle: 6, scope: 10, pod2: 8, spire1: 16, spire2: 16, spire3: 20, bigpod: 18, skycity: 52 };   // en cuántas veces se levanta cada cosa. Las dos últimas son las ya agrandadas, puestas de una desde Construir
+export const PARTS = { pod: 10, dome: 8, antenna: 9, cradle: 6, scope: 10, pod2: 8, spire1: 16, spire2: 16, spire3: 20, bigpod: 18, skycity: 52, ...TOWN_COST.alien };   // en cuántas veces se levanta cada cosa. Las dos últimas son las ya agrandadas, puestas de una desde Construir
 export const DONE = {
   pod: { kind: 'hut', name: 'Vaina', pod: true, beds: 2, level: 1 }, dome: { kind: 'dome', name: 'Cúpula de hongos', beds: 0 },
   antenna: { kind: 'antenna', name: 'Antena', beds: 0 }, cradle: { kind: 'cradle', name: 'Cuna', beds: 0 },
   scope: { kind: 'scope', name: 'Observatorio', beds: 0 }, bigpod: { kind: 'hut', name: 'Vaina grande', pod: true, beds: 4, level: 2 },
+  ...townDone('alien'),
   spire1: { kind: 'hut', name: 'Torre de luz', pod: true, spire: 1, beds: 4, level: 1 }, skycity: { kind: 'hut', name: 'Ciudad de estrellas', pod: true, spire: 3, beds: 14, level: 1 },
 };
 // Lo que se agranda donde ya está: qué queda y qué hay que saber. Lo que falta va en Structure.up, igual que en una obra nueva.
@@ -44,8 +47,8 @@ export const jobAt = st => (st?.kind === 'melt' ? st : st?.up ?? null);     // l
 export const WIDE = [-4, 4, -4, 1], isWide = st => !!st.spire || st.of === 'spire1' || st.of === 'skycity';   // el lugar que ocupa la torre, con una casilla libre alrededor
 // Dónde pararse para trabajar en un jardín (side: 0 el de la izquierda, 1 el de la derecha): al costado, mirándolo.
 export function bedSpot(w, grid, e, side) { const q = w.get(e, 'Position'), x = Math.floor(q.x), y = Math.floor(q.y), s = side ? 1 : -1; return [[x + s * 4, y], [x + s * 4, y + 1], [x + s * 3, y + 1], [x + s * 2, y + 1]].find(([a, b]) => grid.inside(a, b) && grid.passable(a, b)) ?? null; }
-export const heavy = of => !['pod', 'dome', 'antenna', 'cradle'].includes(of);   // para esto no alcanza la tierra del lugar: hay que traer más
-export const HALF = { pod: 'Vaina a medio formar', dome: 'Cúpula a medio formar', antenna: 'Antena a medio formar', cradle: 'Cuna a medio formar', scope: 'Observatorio a medio formar', bigpod: 'Vaina grande a medio formar', spire1: 'Torre a medio alzar', skycity: 'Ciudad a medio alzar' };
+export const heavy = of => !['pod', 'dome', 'antenna', 'cradle', 'guard', 'market'].includes(of);   // para esto no alcanza la tierra del lugar: hay que traer más
+export const HALF = { pod: 'Vaina a medio formar', dome: 'Cúpula a medio formar', antenna: 'Antena a medio formar', cradle: 'Cuna a medio formar', scope: 'Observatorio a medio formar', bigpod: 'Vaina grande a medio formar', spire1: 'Torre a medio alzar', skycity: 'Ciudad a medio alzar', ...townHalf('alien') };
 export const PLANTS = 6, YIELD = 3, WATER_MAX = 6, TRIP = 3;              // hongos por cúpula, cuánto da cada uno, cuánta agua entra y cuánta trae un viaje
 export const TURN = 130;                                                  // lo que habla cada uno en la ronda, en tics
 export const GROWN = 3;                                                   // días de luz que lleva una cría en la cuna
@@ -82,7 +85,7 @@ export const lampText = (w, e) => { const c = lampOf(w, e); return LAMP_WORD[Obj
 
 // ---- lo que levantan ----
 // Dónde: cerca de la cápsula (no detrás: ahí va el cartel con el nombre), sin tocar un árbol ni una planta: buscan el claro.
-const siteFor = (w, grid, v, of) => of === 'spire1' ? clearing(w, grid, v, 6, false, WIDE) : clearing(w, grid, v, of === 'antenna' || of === 'cradle' ? 3 : 4, of === 'antenna');
+const siteFor = (w, grid, v, of) => isCivic({ kind: of }) ? civicSite(w, grid, v, of) : of === 'spire1' ? clearing(w, grid, v, 6, false, WIDE) : clearing(w, grid, v, of === 'antenna' || of === 'cradle' ? 3 : 4, of === 'antenna');
 export function clearing(w, grid, v, tight, middle = false, room = [-2, 2, -2, 1]) {       // tight: a cuánto de lo que ya hay; middle: bien al medio
   const [cx, cy] = v.center, S = [];
   for (const e of w.query('Structure', 'Position')) { const p = w.get(e, 'Position'); const x = Math.floor(p.x), y = Math.floor(p.y), st = w.get(e, 'Structure'); S.push([x, y]); if (st.deep || st.grove || isWide(st) || (st.horde && !st.loose) || ['deep1', 'grove1', 'sacred', 'horde1', 'horde'].includes(st.of)) S.push([x - 2, y - 1], [x + 2, y - 1], [x - 2, y - 3], [x + 2, y - 3]); }   // la ciudad de los enanos es ancha, y el bosque de los elfos también
@@ -114,15 +117,16 @@ function nextNeed(w, v, people) {
   return pair && beds < people.length + 2 && food >= people.length * 3 ? 'pod' : null;   // con comida de sobra, hacen lugar para uno más
 }
 // Con lo primero en pie, quien guía elige qué sigue, según cómo es (v.aim guarda qué pidió y por qué).
-const WHY = { spire: ['quiere que se los vea desde lejos', 'quiere algo que no se haya hecho nunca'], pod2: ['quiere que los suyos duerman más cerca unos de otros', 'le gusta que haya lugar para todos'], scope: ['quiere mirar sin asustar a nadie', 'no aguanta las ganas de saber qué hay más lejos'] };
-const ORDER = { spire1: 'alzar una torre de luz', spire2: 'hacerle jardines a la torre', spire3: 'hacer una ciudad con la forma de su cielo', pod2: 'agrandar una vaina con burbujas de vidrio', scope: 'levantar un observatorio' };
+const WHY = { spire: ['quiere que se los vea desde lejos', 'quiere algo que no se haya hecho nunca'], pod2: ['quiere que los suyos duerman más cerca unos de otros', 'le gusta que haya lugar para todos'], scope: ['quiere mirar sin asustar a nadie', 'no aguanta las ganas de saber qué hay más lejos'], ...TOWN_WHY.alien };
+const ORDER = { spire1: 'alzar una torre de luz', spire2: 'hacerle jardines a la torre', spire3: 'hacer una ciudad con la forma de su cielo', pod2: 'agrandar una vaina con burbujas de vidrio', scope: 'levantar un observatorio', ...TOWN_ORDER.alien };
 export const orderText = v => `${v.aim.who} pidió ${ORDER[v.aim.of]}: ${v.aim.why}`;
 function wish(w, v, adults) {
   const e = headOf(w, v); if (e == null || adults.length < 3) return null; const m = mindOf(w, e), S = [], k = q => townKnows(v, q), T = spireOf(w, v), t = T != null ? w.get(T, 'Structure').spire : 0;
   if (!t && k('hum')) S.push(['spire1', 0.6 + m.bold * 0.5, 'spire']); else if (t && t < 3 && k(GROW[`spire${t + 1}`].needs)) S.push([`spire${t + 1}`, 0.55 + m.bold * 0.5, 'spire', T]);
   if (k('glass')) { const h = podsOf(w, v).find(o => { const s = w.get(o, 'Structure'); return !s.spire && (s.level ?? 1) < 2; }); if (h != null) S.push(['pod2', 0.3 + m.social * 0.6, 'pod2', h]); }
   if (k('lens') && scopeOf(w, v) == null) S.push(['scope', 0.5 + m.curious * 0.6, 'scope']);
-  if (!S.length) return null; const [of, s, why, on] = S.sort((a, b) => b[1] - a[1])[0]; v.aim = { of, who: nameOf(w, e), why: WHY[why][s > 0.9 ? 1 : 0], on }; return of;
+  civicWish(w, v, m, S);
+  if (!S.length) return null; const [of, s, why, on, alt] = S.sort((a, b) => b[1] - a[1])[0]; v.aim = { of, who: nameOf(w, e), why: WHY[why][alt ?? (s > 0.9 ? 1 : 0)], on }; return of;
 }
 const begin = of => ({ of, parts: 0, by: [] });
 // Desde Construir, sobre la torre que ya tienen. now la deja hecha; si no, la agrandan ellos. Devuelve false si no hay qué agrandar.
@@ -147,6 +151,7 @@ const FIRSTS = {
   antenna: n => `${n} levantó la antena: de noche se juntan alrededor a contarse el día`, cradle: n => `${n} hizo una cuna: ya hay dónde criar`,
   scope: n => `${n} pulió el ojo del observatorio: ahora miran lejos sin moverse`, pod2: n => `${n} sopló la última burbuja de la primera vaina grande`, spire1: n => `${n} prendió la torre: se ve desde toda la isla`,
   spire2: n => `${n} terminó los jardines de la torre: ya no hay que ir lejos a cosechar`, spire3: n => `${n} prendió en el piso la última estrella: es el cielo de su mundo`,
+  ...TOWN_FIRST.alien,
 };
 // Una parte más. Devuelve true si quedó terminada.
 export function meltPart(w, grid, v, e, who, tick) {
@@ -159,6 +164,7 @@ export function meltPart(w, grid, v, e, who, tick) {
   const of = st.of, first = !(v.firsts ??= {})[of]; v.firsts[of] = 1; v.meltAt = null; v.aim = null;
   Object.assign(st, DONE[of]); st.of = st.parts = undefined;
   if (st.kind === 'hut') { v.huts.push(e); garden(st); rehome(w, v); }
+  civicDone(w, v, e);
   if (of === 'dome') { st.water = v.sphere ? TRIP : 0; v.sphere = undefined; st.plants = Array.from({ length: PLANTS }, (_, i) => 0.25 + (i % 3) * 0.1); }   // las esporas las trajeron encima
   grid.buildVersion++;
   if (first && FIRSTS[of]) say(v, tick, FIRSTS[of](nameOf(w, who)), of !== 'dome' && of !== 'cradle');
@@ -206,10 +212,10 @@ function growCradle(ctx, v, e, ticks) {
 export function newCapsule(st, grid) { Object.assign(st, { capsule: true, alien: true, name: 'Cápsula' }); grid.buildVersion++; }
 
 // ---- cada pueblo ----
-export function alienTownSystem(w, grid, v, rng, tick, stats) {
+export function alienTownSystem(w, world, grid, v, rng, tick, stats) {
   const st = w.get(v.storage, 'Structure'); if (!st) return;
   if (!st.capsule) return;                                                 // todavía la están haciendo (world/race-start.js)
-  if (tick % 20) return;
+  if (tick % 20) return; civicSystem(w, world, grid, v, rng, tick);
   if (tick % 100 === 0) {
     const people = folkOf(w, v); planMelt(w, grid, v, tick, people); v.slab = antennaOf(w, v);
     loreSystem(w, v, tick, people, standing(w, v)); if (v.stageNews) { say(v, tick, `${v.faction?.name ?? 'El pueblo'} ${stageOf(v)?.said ?? ''}`, true); v.stageNews = 0; }

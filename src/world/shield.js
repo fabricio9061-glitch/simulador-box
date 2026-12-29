@@ -11,6 +11,7 @@ export const blockOdds = s => Math.min(0.75, 0.4 + s.xp / 350);
 
 // Le tiran un golpe o una flecha a t desde donde está `from`. Devuelve cuánto daño le llega de verdad.
 export function guardHit(w, t, from, dmg, tick, rng = Math.random) {
+  const g = typeof t === 'number' && !w.has(t, 'Soldier') ? w.get(t, 'Brain')?.gear : null; if (g?.k === 'escudo' && dmg > 0) return hideShield(w, t, from, dmg, tick, rng, g);
   const s = typeof t === 'number' && w.get(t, 'Soldier'), b = s && w.get(t, 'Brain');
   if (!(s?.shield > 0) || !(dmg > 0) || !b || b.asleep || b.inside || b.job?.type === 'Flee') return dmg;
   const p = w.get(t, 'Position'), dx = from.x - p.x;
@@ -19,6 +20,12 @@ export function guardHit(w, t, from, dmg, tick, rng = Math.random) {
   s.shield -= dmg * (1 - THROUGH); b.guard = tick; burst(p.x + Math.sign(dx) * 0.3, p.y - 0.3, 'wood');
   if (s.shield <= 0) { s.shield = 0; s.broke = tick; }
   return dmg * THROUGH;
+}
+
+// El de cuero que se hacen los orcos en su taller (ai/jobs/town-jobs.js): para la mitad de los golpes que ven venir, y dura menos.
+function hideShield(w, t, from, dmg, tick, rng, g) {
+  const b = w.get(t, 'Brain'), p = w.get(t, 'Position'), dx = from.x - p.x; if (b.asleep || b.inside || b.job?.type === 'Flee' || (Math.abs(dx) > 0.25 && Math.sign(dx) !== (p.face ?? 1)) || rng() >= 0.5) return dmg;
+  g.left -= dmg * (1 - THROUGH); b.guard = tick; burst(p.x + Math.sign(dx) * 0.3, p.y - 0.3, 'dust'); if (g.left <= 0) b.gear = undefined; return dmg * THROUGH;
 }
 
 // Lo próximo que le falta a un soldado y que hoy se puede hacer con lo del almacén: { what, cost, at } o null.
