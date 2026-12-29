@@ -218,6 +218,7 @@ import { bundle, count as amount } from './world/market.js';
 import { tradeSystem } from './world/trade.js?v=634';
 import { ago, dealText, realmTies } from './world/ties.js?v=634';
 import { dryingSystem, hungOn, stageOf, RACK_ROOM } from './world/drying.js?v=634';
+import { BRIDGE, CIVIC, LOADS, raceOf } from './data/race-town.js?v=634';
 import { bridgeAt, bridgeSystem, doneOf, layBridge, spanThrough, spansOf } from './world/bridge.js?v=634';
 import { watchName } from './world/watch.js?v=634';
 import { realmCard } from './ui/realm-card.js?v=634';
@@ -1090,7 +1091,7 @@ function raceTown(sw, v, towns, tick) {
   if (v.race === 'elf') elfTownSystem(sw, world, grid, v, rng, tick);
   else if (v.race === 'dwarf') dwarfTownSystem(sw, world, grid, v, rng, tick);
   else if (v.race === 'orc') { orcTownSystem(sw, world, grid, v, rng, tick); if (v.resettled) { v.resettled = undefined; territorySystem(grid, village, tick, true); clearRoofs(grid, world); noOverlap(grid, world, tick); } }   // clavaron el tótem en otro lado
-  else alienTownSystem(sw, grid, v, rng, tick, stats);
+  else alienTownSystem(sw, world, grid, v, rng, tick, stats);
   if (v.raised) { v.raised = undefined; clearRoofs(grid, world); noOverlap(grid, world, tick); }   // terminaron su primera obra (world/race-start.js)
   familySystem(sw, tick);
   const note = text => { if (text) (v.log ??= []).push({ day: clock.day, text }); };
@@ -1642,7 +1643,7 @@ function personPanel(el, e) {
   const bonds = bondsText(world, e, nameOf), skills = skillsText(world, e), known = [humanMindText(world, e, tick), petPersonText(world, e), iceKnowText(world, e)].filter(Boolean).join(' '), drift = driftText(brain, !male), dream = dreamText(world, e), days = t => Math.floor(t / TICKS_PER_DAY);
   humanTasteText(brain);                                               // le arma los gustos la primera vez
   const foods = foodMenu([], brain?.taste, {}, k => cap(ITEM_NAMES[k] ?? k), k => !!ITEM_NAMES[k]);
-  const gear = [world.has(e, 'Coat') ? 'Lleva un abrigo hecho con cuero, plumas o lana de los animales' : '', world.has(e, 'Spear') ? `Tiene una lanza de caza (${world.get(e, 'Spear').uses} usos)` : '', basketText(world, e), ...gearText(world, e), hoeText(world, e), toolText(world, e)].filter(Boolean).join('. ');
+  const gear = [world.has(e, 'Coat') ? 'Lleva un abrigo hecho con cuero, plumas o lana de los animales' : '', world.has(e, 'Spear') ? `Tiene una lanza de caza (${world.get(e, 'Spear').uses} usos)` : '', basketText(world, e), ...gearText(world, e), hoeText(world, e), toolText(world, e), brain.gear?.k === 'escudo' ? 'Lleva un escudo de cuero que se hizo en el taller' : brain.gear?.k === 'esfera' ? `Tiene una esfera grande de vidrio: trae el doble de agua (${brain.gear.left} ${brain.gear.left === 1 ? 'viaje' : 'viajes'} más)` : ''].filter(Boolean).join('. ');
   setPanel(el, {
     face: true, top: voiceTop({ e }), img: portraitOf(e), title: `<span data-nolang>${displayName(world, e)}</span>`, pen: 'Cambiarle el nombre', sub: `${who} · ${days(a.ticks)} días · generación ${fam.generation}`, tags,
     act: `${taskName(world, e) ? `<b>${taskName(world, e)}</b> · ` : ''}${brain.label}`,
@@ -1674,6 +1675,22 @@ function personPanel(el, e) {
 }
 // Lo que hacen crecer los elfos (world/elf-folk.js).
 const CANOPY = [['Las casas de arriba', 'se sube por una escalera de ramas que gira alrededor del tronco'], ['Los puentes vivos', 'raíces cruzadas de un árbol al otro: cada año aguantan más'], ['La savia que alumbra', 'de noche el bosque tiene su propia luz']];
+// La torre, la defensa, el taller y el mercado de las otras razas (world/race-town.js).
+const BRIDGE_NOTE = { dwarf: 'Bloques trabados entre sí. Un arco de piedra se sostiene por su propio peso: hay puentes romanos que llevan 2.000 años en pie.', orc: 'Troncos atados con soga, sin un solo clavo. Si se afloja, se vuelve a atar.', elf: 'Está vivo. En Meghalaya, en la India, la gente guía raíces de una orilla a la otra, y cada año aguantan más.', alien: 'Arena de la orilla, derretida con luz. Es vidrio, pero no resbala.' };
+const TOWN_NOTE = {
+  lookout: { dwarf: 'Una torre de piedra con almenas.', orc: 'Cuatro palos, una plataforma y un techo de cueros.', elf: 'Un árbol vivo con un nido trenzado arriba.', alien: 'Una columna de tierra derretida con un ojo de vidrio.' },
+  guard: { dwarf: 'Un muro bajo lleno de rocas, con una compuerta. Cuando se arrima una fiera, se sueltan y salen rodando.', orc: 'Palos con la punta quemada, mirando para afuera. La fiera que se arrima se pincha y se va.', elf: 'Una maraña de ramas con espinas. Casi no lastima: frena.', alien: 'Dos postes con una cortina de luz. Encandila a la fiera, y no la lastima.' },
+  shop: { orc: 'Acá estiran los cueros y cada uno se hace su escudo. Para la mitad de los golpes que ve venir, hasta que se rompe.', elf: 'Un telar que crece solo: da hebras nuevas cada día. Cada uno se teje ahí una cesta, y con ella carga el doble.', alien: 'Un horno donde soplan vidrio. Cada uno se hace una esfera grande, y con ella trae el doble de agua por viaje.' },
+  market: { dwarf: 'Una losa pulida sobre un muro.', orc: 'Un mostrador de troncos forrado en cueros, entre dos costillas enormes.', elf: 'Una rodaja viva, con las raíces todavía en la tierra.', alien: 'Un disco de tierra derretida con el borde de luz.' },
+};
+const FILL_WITH = { dwarf: 'con piedra', orc: 'con madera', elf: 'guiándole las ramas', alien: 'con su luz' };
+function raceTownCard(el, e, st) {
+  const r = raceOf(st), v = villageById(village, st.village ?? 0), img = townIcon(r + { lookout: 'Tower', guard: 'Guard', shop: 'Shop', market: 'Market' }[st.kind]), faces = L => `<div class="gen">${L.map(o => kin(o)).join('')}</div>`, by = (st.by ?? []).filter(o => world.has(o, 'Person')), hands = by.length ? sec('hacen', r === 'elf' ? 'Lo hicieron crecer' : 'Lo hicieron', by.map(o => nameOf(world, o)).join(', '), faces(by)) : null, note = `<p>${TOWN_NOTE[st.kind][r]}</p>`;
+  if (st.kind === 'lookout') { const up = lookoutAt(world, e), top = up != null && world.get(up, 'Brain').job.up >= 1; setPanel(el, { img, title: st.name, act: up == null ? 'No hay nadie arriba' : top ? `Mira desde arriba ${nameOf(world, up)}` : `Está subiendo o bajando ${nameOf(world, up)}`, tiles: [res('human', 'Arriba', top ? 1 : 0, '#8fd45f', top ? 'Sí' : 'No', 'si hay alguien mirando desde la torre ahora.'), res('danger', 'Avisos', (st.cries ?? 0) / 10, '#f2a65a', st.cries ?? 0, 'cuántas veces dieron la voz desde acá.')], secs: [up != null ? sec('mira', 'Quién mira', nameOf(world, up), faces([up])) : null, hands], body: `${note}<p>Sube el que quiere, por turnos. Desde arriba se ve el doble de lejos: si se acerca una fiera o un zombie, avisa, y cada uno decide qué hace.</p>` }); }
+  else if (st.kind === 'guard') { const n = Math.floor(st.n ?? 0), who = [...world.query('Person', 'Brain')].filter(o => { const j = world.get(o, 'Brain').job; return j?.type === 'Ward' && j.on === e; }); setPanel(el, { img, title: st.name, act: who.length ? `La está arreglando ${nameOf(world, who[0])}` : n >= LOADS ? 'Lista' : n ? 'Le falta una mano' : 'Gastada: así no frena a nadie', tiles: [res('shield', 'Cargas', n / LOADS, '#8fd45f', `${n} de ${LOADS}`, `cuántas veces puede espantar a una fiera antes de que haya que arreglarla ${FILL_WITH[r]}.`), res('danger', 'Frenó', (st.stops ?? 0) / 10, '#f2a65a', st.stops ?? 0, 'a cuántas fieras y zombies paró desde que está.')], secs: [who.length ? sec('arregla', 'La arregla', nameOf(world, who[0]), faces(who)) : null, hands], body: `${note}<p>No mata a nadie. A un zombie no lo espanta, pero lo deja parado un rato.</p>` }); }
+  else if (st.kind === 'shop') { const who = [...world.query('Person', 'Brain')].filter(o => { const j = world.get(o, 'Brain').job; return j?.type === 'Workbench' && j.on === e && j.act; }); setPanel(el, { img, title: st.name, act: who.length ? `Trabaja ${nameOf(world, who[0])}` : 'No hay nadie trabajando', tiles: [res('star', 'Hechos', (st.made ?? 0) / 10, '#f2c94c', st.made ?? 0, 'cuántas cosas salieron de este taller.'), r === 'elf' ? res('life', 'Hebras', (st.n ?? 0) / 4, '#8fd45f', Math.floor(st.n ?? 0), 'las que ya crecieron. Cada cesta gasta una.') : null].filter(Boolean), secs: [who.length ? sec('trabaja', 'Trabaja', nameOf(world, who[0]), faces(who)) : null, hands], body: note }); }
+  else { const items = onCounter(world, e), L = Object.keys(items).filter(k => items[k] > 0).sort((a, b) => items[b] - items[a]), n = L.reduce((a, k) => a + items[k], 0), who = keeperIn(world, e); setPanel(el, { img, title: st.name, act: who != null ? `Atiende ${nameOf(world, who)}` : 'No hay nadie atendiendo', tiles: [res('human', 'Atiende', who != null ? 1 : 0, '#8fd45f', who != null ? 'Sí' : 'No', 'si hay alguien detrás del mostrador ahora.'), res('sack', 'Ofrece', n / 12, '#e0b452', n, 'cuántas cosas hay sobre el mostrador. Son de verdad: salen de la despensa y vuelven ahí al cerrar.'), res('star', 'Se llevaron', (st.deals ?? 0) / 10, '#f2a65a', st.deals ?? 0, 'cuántas veces alguien se llevó algo de acá.')], secs: [who != null ? sec('atiende', 'Atiende', nameOf(world, who), faces([who])) : null, L.length ? sec('mostrador', 'Sobre el mostrador', few(L.map(k => `${items[k]} ${ITEM_NAMES[k]}`)), thingChips(L, k => items[k])) : null, hands], body: `${note}<p>De día uno trae lo que sobra y lo ofrece. Los demás pasan a charlar, y si hay algo rico se lo comen ahí mismo.</p>` }); }
+}
 function elfCard(el, e, st) {
   const v = villageById(village, st.village ?? 0), people = popByVillage[st.village ?? 0] ?? villagers, U = st.up, old = v ? headOf(world, v) : null, faces = L => `<div class="gen">${L.map(o => kin(o)).join('')}</div>`, who = (st.by ?? []).filter(o => world.has(o, 'Person'));
   const hands = who.length ? sec('hacen', 'Lo cuidaron', who.map(o => nameOf(world, o)).join(', '), faces(who)) : null, wet = x => res('drop', 'Agua', Math.min(1, (x ?? 0) / 0.42), '#5fb4e8', null, 'la que le queda a la tierra. Sin agua no crece.');
@@ -2088,6 +2105,7 @@ function showPanel() {
   if (st) {
     const img = townIcon(st.hall ? 'hall' : st.kind === 'hut' && st.level > 1 ? 'hut' + houseLook(st) : st.kind, st.hall || st.kind === 'barracks' ? st.color ?? grid.terrColors?.[st.village ?? 0] : undefined);
     const newborn = st.kind === 'stash' ? villageById(village, st.village ?? 0) : null; if (newborn && !iceTown(grid, newborn) && (!newborn.race || starting(world, newborn))) { startCard(el, selected, st, newborn); return; }
+    if ((st.folk || st.alien) && CIVIC.has(st.kind) && !st.loose) { raceTownCard(el, selected, st); return; }
     if (st.folk === 'elf') { elfCard(el, selected, st); return; }
     if (st.folk === 'orc') { orcCard(el, selected, st); return; }
     if (st.folk === 'dwarf') { dwarfCard(el, selected, st); return; }
@@ -2619,9 +2637,19 @@ function placeWork(x, y) {
   if (instant()) buildNow(v ? scoped(world, v.id ?? 0) : world, grid, v, i, clock.tick);
   return v ?? true;
 }
+// Un puente: se toca el agua, y busca las dos orillas. race: el de esa raza (data/race-town.js), que lo hace con lo suyo.
+function bridgeTap(bx, by, race) {
+  const town = townToBuild(); if (!town && (race || !instant())) return;
+  const old = bridgeAt(grid, bx, by), s = old ?? spanThrough(grid, bx, by);
+  if (!s || (old && !(instant() && doneOf(grid, old) < old.n))) { if (!old) toast('El puente va sobre agua angosta: tocá el agua entre dos orillas libres, a 8 casillas como mucho'); return; }
+  const b = old ?? layBridge(grid, s, town?.id ?? 0, clock.tick); if (race && !old) b.race = race;
+  if (instant()) { for (const [x, y] of spansOf(b)) { const i = y * grid.w + x; if (grid.built[i] === BUILD.BRIDGE) continue; if (!grid.plan[i]) placePlan(grid, x, y, BUILD.BRIDGE, b.v); buildNow(town ? scoped(world, town.id ?? 0) : world, grid, town, i, clock.tick); } b.done = clock.tick; showPanel(); }
+  else toast(`${race ? BRIDGE[race].name : 'Puente'}: la obra queda en manos de ${factionOf(town).name}`, 3000);
+}
 // Lo de cada raza (world/race-works.js): una por toque, para un pueblo suyo.
 function raceWorkAt(sx, sy) {
   const [x, y] = tileAt(sx, sy), work = tool.work, town = townToBuild(); if (!town || !grid.inside(x, y)) return;
+  if (work.of === 'bridge') { bridgeTap(x, y, work.race); return; }
   const sw = scoped(world, town.id ?? 0), name = factionOf(town).name, on = instant() ? sameSite(sw, grid, town, work, x, y) : null;   // tocar la que están levantando la termina
   if (on == null && growRace(sw, grid, town, work, instant())) { toast(instant() ? `${work.label}: la hicieron sobre la que ya tenían en ${name}` : `${work.label}: la van a hacer sobre la que ya tienen en ${name}`, 3500); showPanel(); return; }
   if (on == null && hasOne(world, town, work)) { toast(`${work.label}: en ${name} ya hay, y alcanza para todo el pueblo`, 3500); return; }
@@ -2645,16 +2673,7 @@ function buildAt(sx, sy) {
     else toast(`${KINDS[tool.build].name}: la obra queda en manos de ${factionOf(v).name}${Math.hypot(v.center[0] - hx, v.center[1] - hy) > FAR_WORK ? '. Les queda lejos: puede que nadie quiera ir' : ''}`, 3000);
     return;
   }
-  if (tool.build === BUILD.BRIDGE) {                                  // un puente por toque: se toca el agua, y busca las dos orillas
-    if (lastTile) return;
-    const [bx, by] = lastTile = tileAt(sx, sy), town = townToBuild(); if (!town && !instant()) return;
-    const old = bridgeAt(grid, bx, by), s = old ?? spanThrough(grid, bx, by);
-    if (!s || (old && !(instant() && doneOf(grid, old) < old.n))) { if (!old) toast('El puente va sobre agua angosta: tocá el agua entre dos orillas libres, a 8 casillas como mucho'); return; }
-    const b = old ?? layBridge(grid, s, town?.id ?? 0, clock.tick);
-    if (instant()) { for (const [x, y] of spansOf(b)) { const i = y * grid.w + x; if (grid.built[i] === BUILD.BRIDGE) continue; if (!grid.plan[i]) placePlan(grid, x, y, BUILD.BRIDGE, b.v); buildNow(town ? scoped(world, town.id ?? 0) : world, grid, town, i, clock.tick); } b.done = clock.tick; showPanel(); }
-    else toast(`Puente: la obra queda en manos de ${factionOf(town).name}`, 3000);
-    return;
-  }
+  if (tool.build === BUILD.BRIDGE) { if (!lastTile) bridgeTap(...(lastTile = tileAt(sx, sy)), null); return; }   // uno por toque
   const [tx, ty] = tileAt(sx, sy), [fx, fy] = lastTile ?? [tx, ty];
   if (tool.erase && !lastTile && instant() && grid.inside(tx, ty)) {   // en Modo Dios, un toque sobre un edificio lo saca. Solo al apoyar: arrastrando se borran cercas y caminos sin llevarse la casa de al lado
     const i = ty * grid.w + tx, d = grid.farm[i] || grid.plan[i] || grid.road[i] === 3 || (grid.built[i] && grid.built[i] !== BUILD.PLAZA) ? null : buildingAt(world, grid, tx, ty);
@@ -3302,9 +3321,9 @@ function thingCard(t) {
   if (t.k === 'puente') {
     if (!grid.bridges?.includes(o)) return null;
     const v = villageById(village, o.v), n = spansOf(o).filter(([x, y]) => grid.built[y * grid.w + x] === BUILD.BRIDGE).length, whole = n >= o.n;
-    return withTiles({ img: townIcon('bridge'), title: 'Puente', act: whole ? (v ? `Lo hizo la gente de ${factionOf(v).name}` : 'Se puede cruzar') : o.done != null ? 'Se rompió un tramo: falta arreglarlo' : 'En obra: lo hacen de a un tramo',
-      body: `${!o.why ? '' : o.why === 'far' ? '<p>Lo pusieron acá porque del otro lado hay tierra a la que no llegaban.</p>' : '<p>Lo pusieron acá para no dar toda la vuelta al agua.</p>'}<p>Se cruza caminando, sin nadar. También lo usan los animales. Los peces pasan por abajo; los barcos no.</p>` },
-    [res('build', 'Tramos', n / o.n, '#f2c94c', `${n} de ${o.n}`, 'los que ya están clavados. Cada uno lleva 2 de madera.'), res('human', 'Cruces', null, '#8fd45f', o.folk ?? 0, 'cuántas veces lo cruzó la gente.'), res('pals', 'Animales', null, '#c89a5a', o.wild ?? 0, 'cuántas veces lo cruzó un animal.')]);
+    return withTiles({ img: townIcon(o.race ? `${o.race}Bridge` : 'bridge'), title: o.race ? BRIDGE[o.race].name : 'Puente', act: whole ? (v ? `Lo hizo la gente de ${factionOf(v).name}` : 'Se puede cruzar') : o.done != null ? 'Se rompió un tramo: falta arreglarlo' : 'En obra: lo hacen de a un tramo',
+      body: `${o.race ? `<p>${BRIDGE_NOTE[o.race]}</p>` : ''}${!o.why ? '' : o.why === 'far' ? '<p>Lo pusieron acá porque del otro lado hay tierra a la que no llegaban.</p>' : '<p>Lo pusieron acá para no dar toda la vuelta al agua.</p>'}<p>Se cruza caminando, sin nadar. También lo usan los animales. Los peces pasan por abajo; los barcos no.</p>` },
+    [res('build', 'Tramos', n / o.n, '#f2c94c', `${n} de ${o.n}`, !o.race ? 'los que ya están clavados. Cada uno lleva 2 de madera.' : BRIDGE[o.race].item ? `los que ya están puestos. Cada uno lleva ${BRIDGE[o.race].n} de ${ITEM_NAMES[BRIDGE[o.race].item]}.` : 'los que ya están hechos.'), res('human', 'Cruces', null, '#8fd45f', o.folk ?? 0, 'cuántas veces lo cruzó la gente.'), res('pals', 'Animales', null, '#c89a5a', o.wild ?? 0, 'cuántas veces lo cruzó un animal.')]);
   }
   if (t.k === 'wreck') {
     if (!grid.wrecks?.includes(o)) return null;

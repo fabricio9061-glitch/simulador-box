@@ -23,16 +23,18 @@ import { mindOf } from '../ai/mind.js';
 import { headOf, headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=634';
 import { REGROW_DAYS, SAPLING_TICKS, treeAt } from './trees.js';
 import { clearing, folkOf, storeOf } from './alien-folk.js?v=634';
+import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=634';
+import { civicDone, civicSite, civicSystem, civicWish } from './race-town.js?v=634';
 
-export const DAYS = { home: 0.26, herbs: 0.14, glade: 0.15, home2: 0.3, spring: 0.2, grove1: 0.5, grove2: 0.55, grove3: 0.6, bighome: 0.6, sacred: 1.5 }, KNOTS = 3;    // días con agua que tarda en crecer cada cosa, y cuántas veces hay que guiarle las ramas
+export const DAYS = { home: 0.26, herbs: 0.14, glade: 0.15, home2: 0.3, spring: 0.2, grove1: 0.5, grove2: 0.55, grove3: 0.6, bighome: 0.6, sacred: 1.5, ...TOWN_COST.elf }, KNOTS = 3;    // días con agua que tarda en crecer cada cosa, y cuántas veces hay que guiarle las ramas
 export const DRINK = 0.28, SOAK = 0.56;                                     // lo que le dura un viaje de agua, y lo más que guarda la tierra (en días)
 export const HERBS = 8, HERB_DAYS = 0.14, MOTHER_DAYS = 4;                 // hierbas que entran en el huerto, lo que tarda cada una, y lo que tarda el árbol madre en llegar a su altura
 const DONE = {
   spring: { kind: 'spring', name: 'Manantial del rocío', beds: 0, n: 1 }, grove1: { kind: 'hut', grove: 1, name: 'Casas en la copa', beds: 4, level: 1 },
   bighome: { kind: 'hut', name: 'Casa alta', beds: 4, level: 2 }, sacred: { kind: 'hut', grove: 3, name: 'Bosque sagrado', beds: 14, level: 1 },
-  home: { kind: 'hut', name: 'Casa viva', beds: 3, level: 1 }, herbs: { kind: 'herbs', name: 'Huerto de hierbas', beds: 0, n: 1, wet: 0.2 }, glade: { kind: 'glade', name: 'Claro de la danza', beds: 0 },
+  home: { kind: 'hut', name: 'Casa viva', beds: 3, level: 1 }, herbs: { kind: 'herbs', name: 'Huerto de hierbas', beds: 0, n: 1, wet: 0.2 }, glade: { kind: 'glade', name: 'Claro de la danza', beds: 0 }, ...townDone('elf'),
 };
-export const YOUNG = { home: 'Casa que está creciendo', herbs: 'Huerto recién plantado', glade: 'Claro que está creciendo', spring: 'Manantial que está creciendo', grove1: 'Árbol grande que está creciendo', bighome: 'Casa alta que está creciendo', sacred: 'Bosque que está creciendo' };
+export const YOUNG = { home: 'Casa que está creciendo', herbs: 'Huerto recién plantado', glade: 'Claro que está creciendo', spring: 'Manantial que está creciendo', grove1: 'Árbol grande que está creciendo', bighome: 'Casa alta que está creciendo', sacred: 'Bosque que está creciendo', ...townHalf('elf') };
 // Lo que sigue creciendo donde ya está: qué queda y qué hay que saber. Lo que falta va en Structure.up, igual que en una planta nueva.
 export const GROW = {
   home2: { needs: 'graft', set: { level: 2, beds: 4, name: 'Casa alta' }, label: 'Le está creciendo otro piso' },
@@ -70,14 +72,15 @@ function nextWork(w, v, people) {
   return pair && beds < people.length + 2 && foodOf(s) >= people.length * 3 ? 'home' : null;
 }
 // Con lo primero hecho, quien guía elige qué crece después, según cómo es (v.aim guarda qué pidió y por qué).
-const WHY = { grove: ['sueña con vivir entre las hojas', 'no le tiene miedo a la altura'], home2: ['quiere que todos duerman más cómodos', 'le gustan las casas con lugar para muchos'], spring: ['no quiere que nadie camine tanto por el agua', 'le puede la curiosidad por el rocío'] };
-const ORDER = { grove1: 'hacer crecer un árbol para vivir arriba', grove2: 'unir los árboles con puentes vivos', grove3: 'llevar la savia que alumbra a todo el bosque', home2: 'darle otro piso a una casa', spring: 'juntar el rocío en un manantial' };
+const WHY = { grove: ['sueña con vivir entre las hojas', 'no le tiene miedo a la altura'], home2: ['quiere que todos duerman más cómodos', 'le gustan las casas con lugar para muchos'], spring: ['no quiere que nadie camine tanto por el agua', 'le puede la curiosidad por el rocío'], ...TOWN_WHY.elf };
+const ORDER = { grove1: 'hacer crecer un árbol para vivir arriba', grove2: 'unir los árboles con puentes vivos', grove3: 'llevar la savia que alumbra a todo el bosque', home2: 'darle otro piso a una casa', spring: 'juntar el rocío en un manantial', ...TOWN_ORDER.elf };
 export const orderText = v => `${v.aim.who} pidió ${ORDER[v.aim.of]}: ${v.aim.why}`;
 function wish(w, v, L, adults) {
   const e = headOf(w, v); if (e == null || adults.length < 3) return null; const m = mindOf(w, e), S = [], k = q => townKnows(v, q), G = groveOf(w, v), g = G != null ? w.get(G, 'Structure').grove : 0;
   if (!g && k('graft')) S.push(['grove1', 0.65 + m.bold * 0.5, 'grove']); else if (g && g < 3 && k(GROW[`grove${g + 1}`].needs)) S.push([`grove${g + 1}`, 0.6 + m.bold * 0.5, 'grove', G]);
   if (k('graft')) { const h = mineOf(w, v).find(o => { const s = w.get(o, 'Structure'); return s.kind === 'hut' && !s.grove && (s.level ?? 1) < 2; }); if (h != null) S.push(['home2', 0.3 + m.social * 0.6, 'home2', h]); }
   if (k('fog') && !L.some(q => q.kind === 'spring')) S.push(['spring', 0.5 + m.curious * 0.6, 'spring']);
+  civicWish(w, v, m, S);
   if (!S.length) return null; const [of, s, why, on] = S.sort((a, b) => b[1] - a[1])[0]; v.aim = { of, who: nameOf(w, e), why: WHY[why][s > 0.95 ? 1 : 0], on }; return of;
 }
 const begin = of => ({ of, seed: 1, g: 0, wet: 0.02, knots: 0, by: [] });
@@ -86,7 +89,7 @@ function plan(w, grid, v, tick, people) {
   v.aim = null; const of = nextWork(w, v, people); if (!of) return;
   if (GROW[of]) { w.get(v.aim.on, 'Structure').up = begin(of); v.workAt = v.aim.on; say(v, tick, orderText(v)); return; }
   if (!seedIn(storeOf(w, v))) { v.noWork = tick + 200; return; }            // sin una semilla no hay casa: primero, a juntar
-  const at = of === 'grove1' ? clearing(w, grid, v, 6, false, [-4, 4, -4, 1]) : clearing(w, grid, v, of === 'glade' ? 5 : 4, of === 'glade'); if (!at) { v.noWork = tick + TPD / 4; return; }
+  const at = isCivic({ kind: of }) ? civicSite(w, grid, v, of) : of === 'grove1' ? clearing(w, grid, v, 6, false, [-4, 4, -4, 1]) : clearing(w, grid, v, of === 'glade' ? 5 : 4, of === 'glade'); if (!at) { v.noWork = tick + TPD / 4; return; }
   const e = w.create(); w.add(e, 'Position', { x: at[0] + 0.5, y: at[1] + 0.5, face: 1 });
   w.add(e, 'Structure', { kind: 'work', of, name: YOUNG[of], folk: 'elf', g: 0, wet: 0, knots: 0, by: [], owners: [], beds: 0, village: v.id ?? 0 });
   grid.blocked[at[1] * grid.w + at[0]] = 1; grid.buildVersion++; v.workAt = e; if (v.aim) say(v, tick, orderText(v));
@@ -103,6 +106,7 @@ const FIRSTS = {
   home: n => `${n} ató la última rama de la primera casa viva`, herbs: n => `${n} plantó el huerto: ya hay con qué curar`, glade: n => `${n} abrió el claro de la danza: esta noche se baila`,
   spring: n => `${n} tendió la última hebra del manantial: el rocío ya cae solo`, grove1: n => `${n} subió la escalera viva: ya hay casas arriba del árbol`, home2: n => `${n} ató el segundo piso de la primera casa alta`,
   grove2: n => `${n} cruzó el primer puente vivo sin tocar el suelo`, grove3: n => `${n} ató la última rama, y el bosque entero se encendió`,
+  ...TOWN_FIRST.elf,
 };
 export function knot(w, grid, v, e, who, tick) {
   const st = w.get(e, 'Structure'), U = growAt(st); if (!wantsHands(st)) return false; if (!U.by.includes(who)) U.by.push(who);
@@ -114,7 +118,7 @@ export function knot(w, grid, v, e, who, tick) {
   }
   const of = st.of, first = !(v.firsts ??= {})[of]; v.firsts[of] = 1; v.workAt = null; v.aim = null; Object.assign(st, DONE[of]); st.of = st.g = st.knots = undefined; if (of !== 'herbs') st.wet = undefined;
   if (st.kind === 'hut') { v.huts.push(e); rehome(w, v); }
-  grid.buildVersion++; if (first && FIRSTS[of]) say(v, tick, FIRSTS[of](nameOf(w, who)), true); return true;
+  civicDone(w, v, e); grid.buildVersion++; if (first && FIRSTS[of]) say(v, tick, FIRSTS[of](nameOf(w, who)), true); return true;
 }
 function growAll(w, grid, v, dt) {
   const rain = grid.weather === 'rain';
@@ -185,7 +189,7 @@ export function healed(w, v, e, o, tick) {
 export function elfTownSystem(w, world, grid, v, rng, tick) {
   const st = w.get(v.storage, 'Structure'); if (!st?.heart) return;                       // la semilla todavía no prendió (world/race-start.js)
   if (tick % 20) return;
-  growAll(w, grid, v, 20 / TPD); if (st.g >= 1 && !v.tall) { v.tall = 1; say(v, tick, 'El árbol madre llegó a su altura y se llenó de flores', true); }
+  civicSystem(w, world, grid, v, rng, tick); growAll(w, grid, v, 20 / TPD); if (st.g >= 1 && !v.tall) { v.tall = 1; say(v, tick, 'El árbol madre llegó a su altura y se llenó de flores', true); }
   if (tick % 100 === 0) {
     const people = folkOf(w, v); plan(w, grid, v, tick, people);
     if (tick % 200 === 0) { ownTrees(w, grid, v, tick, people); v.hurt = someoneHurt(world, v, tick); }

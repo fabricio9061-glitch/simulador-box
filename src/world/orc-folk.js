@@ -25,16 +25,18 @@ import { force } from './claims.js?v=634';
 import { GAME, gameAround } from './hunting.js';
 import { clearing, folkOf, storeOf } from './alien-folk.js?v=634';
 import { loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=634';
+import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=634';
+import { civicDone, civicPack, civicSite, civicSystem, civicWish } from './race-town.js?v=634';
 
 export const COST = {
   tent: { wood: 4, hide: 3 }, pit: { wood: 5 }, ring: { wood: 7 }, smoker: { wood: 5, hide: 2 }, tent2: { wood: 2, hide: 3, bones: 3 }, bigtent: { wood: 6, hide: 6, bones: 3 },
-  horde1: { wood: 8, hide: 6, bones: 6 }, horde2: { wood: 16, hide: 2, bones: 3 }, horde3: { wood: 14, hide: 6, bones: 6 }, horde: { wood: 38, hide: 14, bones: 15 },
+  horde1: { wood: 8, hide: 6, bones: 6 }, horde2: { wood: 16, hide: 2, bones: 3 }, horde3: { wood: 14, hide: 6, bones: 6 }, horde: { wood: 38, hide: 14, bones: 15 }, ...TOWN_COST.orc,
 };   // lo que lleva cada cosa
 export const costOf = of => Object.values(COST[of]).reduce((a, b) => a + b, 0);
 const DONE = {
   smoker: { kind: 'smoker', name: 'Ahumadero', beds: 0, hung: 0, ready: 0 }, bigtent: { kind: 'hut', name: 'Toldo grande', beds: 4, level: 2 },
   horde1: { kind: 'hut', horde: 1, name: 'Gran toldo', beds: 4, level: 1 }, horde: { kind: 'hut', horde: 3, name: 'Ciudad que camina', beds: 14, level: 1 },
-  tent: { kind: 'hut', name: 'Toldo de cueros', beds: 3, level: 1 }, pit: { kind: 'pit', name: 'Asador', beds: 0, meat: 0 }, ring: { kind: 'ring', name: 'Círculo de lucha', beds: 0 },
+  tent: { kind: 'hut', name: 'Toldo de cueros', beds: 3, level: 1 }, pit: { kind: 'pit', name: 'Asador', beds: 0, meat: 0 }, ring: { kind: 'ring', name: 'Círculo de lucha', beds: 0 }, ...townDone('orc'),
 };
 // Lo que se agranda donde ya está: qué queda y qué hay que saber. Lo que falta va en Structure.up, igual que en una obra nueva.
 export const GROW = {
@@ -44,7 +46,7 @@ export const GROW = {
 };
 export const jobAt = st => (st?.kind === 'work' ? st : st?.up ?? null);
 export const WIDE = [-4, 4, -4, 1], isWide = st => !!st.horde || st.of === 'horde1' || st.of === 'horde';   // el lugar que ocupa lo grande, con una casilla libre alrededor
-export const HALF = { smoker: 'Ahumadero a medio armar', bigtent: 'Toldo grande a medio armar', horde1: 'Gran toldo a medio armar', horde: 'Ciudad a medio armar', tent: 'Toldo a medio armar', pit: 'Asador a medio armar', ring: 'Círculo a medio armar' };
+export const HALF = { smoker: 'Ahumadero a medio armar', bigtent: 'Toldo grande a medio armar', horde1: 'Gran toldo a medio armar', horde: 'Ciudad a medio armar', tent: 'Toldo a medio armar', pit: 'Asador a medio armar', ring: 'Círculo a medio armar', ...townHalf('orc') };
 const say = (v, tick, text, big) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text, ...(big && { w: 1 }) }); };
 export const orcTown = v => v?.race === 'orc';
 export const grown = (w, e) => lifeStage(w, e) !== 'young';
@@ -70,14 +72,15 @@ function nextWork(w, v, people) {
   return pair && hide && beds < people.length + 2 && foodOf(s) >= people.length * 3 ? 'tent' : null;   // con carne guardada, un toldo más para los que vengan
 }
 // Con lo primero armado, el jefe elige qué sigue, según cómo es (v.aim guarda qué mandó y por qué).
-const WHY = { horde: ['quiere que se vea de lejos quiénes son', 'nadie le va a decir que es demasiado grande'], tent2: ['duermen todos apretados', 'los suyos primero, dice'], smoker: ['no soporta ver carne tirada', 'ya pasó hambre una vez, y no piensa repetirla'] };
-const ORDER = { horde1: 'levantar un gran toldo con costillas', horde2: 'subir el gran toldo a un carro', horde3: 'ponerle torres y tambores al carro, y que entren todos', tent2: 'agrandar un toldo con huesos', smoker: 'armar un ahumadero' };
+const WHY = { horde: ['quiere que se vea de lejos quiénes son', 'nadie le va a decir que es demasiado grande'], tent2: ['duermen todos apretados', 'los suyos primero, dice'], smoker: ['no soporta ver carne tirada', 'ya pasó hambre una vez, y no piensa repetirla'], ...TOWN_WHY.orc };
+const ORDER = { horde1: 'levantar un gran toldo con costillas', horde2: 'subir el gran toldo a un carro', horde3: 'ponerle torres y tambores al carro, y que entren todos', tent2: 'agrandar un toldo con huesos', smoker: 'armar un ahumadero', ...TOWN_ORDER.orc };
 export const orderText = v => `${v.aim.who} mandó ${ORDER[v.aim.of]}: ${v.aim.why}`;
 function wish(w, v, L, adults) {
   const e = chiefOf(w, v); if (e == null || adults.length < 3) return null; const m = mindOf(w, e), S = [], k = q => townKnows(v, q), H = hordeOf(w, v), h = H != null ? w.get(H, 'Structure').horde : 0;
   if (!h && k('frame')) S.push(['horde1', 0.55 + m.bold * 0.6, 'horde']); else if (h && h < 3 && k(GROW[`horde${h + 1}`].needs)) S.push([`horde${h + 1}`, 0.5 + m.bold * 0.6, 'horde', H]);
   if (k('frame')) { const t = mineOf(w, v).find(o => { const s = w.get(o, 'Structure'); return s.kind === 'hut' && !s.horde && (s.level ?? 1) < 2; }); if (t != null) S.push(['tent2', 0.25 + m.social * 0.6, 'tent2', t]); }
   if (k('smoke') && !L.some(q => q.kind === 'smoker')) S.push(['smoker', 0.55 + m.nervous * 0.5, 'smoker']);
+  civicWish(w, v, m, S);
   if (!S.length) return null; const [of, s, why, on] = S.sort((a, b) => b[1] - a[1])[0]; v.aim = { of, who: nameOf(w, e), why: WHY[why][s > 0.9 ? 1 : 0], on }; return of;
 }
 const begin = of => ({ of, parts: 0, got: {}, by: [] });
@@ -91,7 +94,7 @@ function plan(w, grid, v, tick, people) {
   if (v.move || workOf(w, v) != null || !people.some(e => grown(w, e)) || tick < (v.noWork ?? 0)) return;
   v.aim = null; const of = nextWork(w, v, people); if (!of) return;
   if (GROW[of]) { w.get(v.aim.on, 'Structure').up = begin(of); v.workAt = v.aim.on; say(v, tick, orderText(v)); return; }
-  const at = of === 'horde1' ? clearing(w, grid, v, 6, false, WIDE) : clearing(w, grid, v, 4, of === 'pit'); if (!at) { v.noWork = tick + TPD / 4; return; }
+  const at = isCivic({ kind: of }) ? civicSite(w, grid, v, of) : of === 'horde1' ? clearing(w, grid, v, 6, false, WIDE) : clearing(w, grid, v, 4, of === 'pit'); if (!at) { v.noWork = tick + TPD / 4; return; }
   const e = w.create(); w.add(e, 'Position', { x: at[0] + 0.5, y: at[1] + 0.5, face: 1 });
   w.add(e, 'Structure', { kind: 'work', of, name: HALF[of], folk: 'orc', parts: 0, got: {}, by: [], owners: [], beds: 0, village: v.id ?? 0 });
   grid.blocked[at[1] * grid.w + at[0]] = 1; grid.buildVersion++; v.workAt = e; if (v.aim) say(v, tick, orderText(v));
@@ -102,6 +105,7 @@ const FIRSTS = {
   tent: n => `${n} ató el último cuero del primer toldo`, pit: n => `${n} prendió el asador: esta noche hay tambor`, ring: n => `${n} clavó la última estaca del círculo de lucha: ahí se decide quién manda`,
   smoker: n => `${n} colgó la primera tira en el ahumadero: esa carne no se pierde más`, tent2: n => `${n} ató la última costilla del primer toldo grande`, horde1: n => `${n} subió el último cuero del gran toldo: se ve de lejos`,
   horde2: n => `${n} calzó la última rueda: el gran toldo ya puede andar`, horde3: n => `${n} plantó la última bandera, y sonaron los dos tambores: la ciudad ya camina`,
+  ...TOWN_FIRST.orc,
 };
 export function tiePart(w, grid, v, e, who, tick) {
   const st = w.get(e, 'Structure'), U = jobAt(st); if (waiting(st) <= 0) return false; U.parts++; if (!U.by.includes(who)) U.by.push(who);
@@ -112,7 +116,7 @@ export function tiePart(w, grid, v, e, who, tick) {
   }
   const of = st.of, first = !(v.firsts ??= {})[of]; v.firsts[of] = 1; v.workAt = null; v.aim = null; Object.assign(st, DONE[of]); st.of = st.parts = st.got = undefined;
   if (st.kind === 'hut') { v.huts.push(e); rehome(w, v); }
-  grid.buildVersion++; if (first && FIRSTS[of]) say(v, tick, FIRSTS[of](nameOf(w, who)), of !== 'pit'); return true;
+  civicDone(w, v, e); grid.buildVersion++; if (first && FIRSTS[of]) say(v, tick, FIRSTS[of](nameOf(w, who)), of !== 'pit'); return true;
 }
 
 // ---- los trofeos ----
@@ -182,6 +186,7 @@ export function campSpot(grid, x, y) { let best = null, bd = 1e9; for (let dy = 
 // Se desarma: deja de ocupar lugar, y desde ahí va atrás del que lo arrastra.
 export function pack(w, grid, v, e) {
   const st = w.get(e, 'Structure'), p = w.get(e, 'Position'); grid.blocked[Math.floor(p.y) * grid.w + Math.floor(p.x)] = 0; st.loose = true; st.cart = townKnows(v, 'wheel') || undefined; st.lit = false; if (st.kind === 'pit') st.meat = 0; if (st.kind === 'smoker') { put(storeOf(w, v), 'dmeat', st.ready ?? 0); put(storeOf(w, v), 'meat', st.hung ?? 0); st.hung = st.ready = 0; }
+  civicPack(w, v, e);
   if (st.kind === 'hut') { for (const o of st.owners) if (w.has(o, 'Home')) w.get(o, 'Home').hut = null; st.owners = []; v.huts = v.huts.filter(h => h !== e); } grid.buildVersion++;
 }
 // ¿Entra acá sin tocar el dibujo de nada de lo que ya está armado?
@@ -191,7 +196,7 @@ export function roomFor(w, grid, e, [x, y]) {
 export function plant(w, grid, v, e, x, y, tick) {
   const st = w.get(e, 'Structure'), p = w.get(e, 'Position'); p.x = x + 0.5; p.y = y + 0.5; st.loose = false; st.cart = undefined; st.drag = null; st.camp = v.move?.since ?? 0; if (!st.totem) grid.blocked[y * grid.w + x] = 1;
   if (st.totem) { Object.assign(v, { center: [x, y], streets: null, noStreet: null, moved: tick, resettled: true, leanAt: null }); if (v.move) v.move.planted = tick; }
-  if (st.kind === 'hut') { v.huts.push(e); rehome(w, v); } grid.buildVersion++;
+  if (st.kind === 'hut') { v.huts.push(e); rehome(w, v); } civicDone(w, v, e); grid.buildVersion++;
 }
 function moving(w, grid, v, tick) {
   const M = v.move; if (!M) return; const late = tick - M.since > TPD * 1.5;
@@ -229,7 +234,7 @@ function followers(w, v, people) { const c = chiefOf(w, v); v.head = c ?? undefi
 export function orcTownSystem(w, world, grid, v, rng, tick) {
   const st = w.get(v.storage, 'Structure'); if (!st?.totem) return;                       // todavía lo están tallando (world/race-start.js)
   if (tick % 20) return; smoking(w, v);
-  const people = folkOf(w, v); moving(w, grid, v, tick);
+  const people = folkOf(w, v); civicSystem(w, world, grid, v, rng, tick); moving(w, grid, v, tick);
   if (tick % 100 === 0) for (const e of people) { const b = w.get(e, 'Brain'); b.lean = v.leanAt != null || undefined; b.boss = v.chief === e || undefined; }
   st.hung = (v.trophies ?? []).slice(-8).map(t => t.id);
   if (tick % 100 === 0) { plan(w, grid, v, tick, people); chiefs(w, v, rng, tick, people); lean(w, v, tick, people); decide(w, grid, v, tick); beasts(world, v, tick, people);

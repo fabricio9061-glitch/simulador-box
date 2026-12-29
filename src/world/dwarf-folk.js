@@ -25,8 +25,10 @@ import { toolsIn } from './workshops.js?v=634';
 import { clearing, folkOf, storeOf } from './alien-folk.js?v=634';
 import { headOf, headSystem, headTitle, LORE, loreSystem, loreThought, lessonAll, stageOf, townKnows, uncarved } from './race-lore.js?v=634';
 import { guestsOf } from './indoors.js';
+import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=634';
+import { civicDone, civicSite, civicSystem, civicWish } from './race-town.js?v=634';
 
-export const COST = { home: 10, cellar: 8, forge: 12, stele: 5, deep1: 16, home2: 8, forge2: 10, deep2: 14, deep3: 18, deep4: 20, bighome: 18, bigforge: 22, city: 68 };   // cuántas piedras lleva cada cosa: una por parte. Las tres últimas son las ya agrandadas, puestas de una desde Construir
+export const COST = { home: 10, cellar: 8, forge: 12, stele: 5, deep1: 16, home2: 8, forge2: 10, deep2: 14, deep3: 18, deep4: 20, bighome: 18, bigforge: 22, city: 68, ...TOWN_COST.dwarf };   // cuántas piedras lleva cada cosa: una por parte. Las tres últimas son las ya agrandadas, puestas de una desde Construir
 // Lo que se agranda sin levantarlo de nuevo: qué queda, y qué hay que saber (race-lore.js). La obra va en Structure.up; las demás, en una construcción «work».
 export const GROW = {
   home2: { needs: 'arch', set: { level: 2, beds: 4, name: 'Casa labrada' }, label: 'Agrandando la casa con arcos' },
@@ -42,8 +44,9 @@ const DONE = {
   forge: { kind: 'forge', name: 'Fragua', beds: 0 }, stele: { kind: 'stele', name: 'Piedra de los agravios', beds: 0 },
   deep1: { kind: 'hut', deep: 1, name: 'Patio hondo', beds: 4, level: 1 },
   bighome: { kind: 'hut', name: 'Casa labrada', stone: true, beds: 4, level: 2 }, bigforge: { kind: 'forge', name: 'Gran fragua', beds: 0, level: 2 }, city: { kind: 'hut', deep: 4, name: 'Ciudad que alumbra', beds: 16, level: 1 },
+  ...townDone('dwarf'),
 };
-export const HALF = { home: 'Casa de piedra a medio hacer', cellar: 'Sótano a medio cavar', forge: 'Fragua a medio hacer', stele: 'Piedra a medio tallar', deep1: 'Patio a medio cavar', bighome: 'Casa labrada a medio hacer', bigforge: 'Gran fragua a medio hacer', city: 'Ciudad a medio cavar' };
+export const HALF = { home: 'Casa de piedra a medio hacer', cellar: 'Sótano a medio cavar', forge: 'Fragua a medio hacer', stele: 'Piedra a medio tallar', deep1: 'Patio a medio cavar', bighome: 'Casa labrada a medio hacer', bigforge: 'Gran fragua a medio hacer', city: 'Ciudad a medio cavar', ...townHalf('dwarf') };
 export const LOGS = 8, CROP = 3, LOG_MAX = 6, PROPS = 4;                  // setas por sótano, cuánto da cada una, cuántos troncos entran, y los puntales de una galería
 const say = (v, tick, text, big) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text, ...(big && { w: 1 }) }); };
 export const dwarfTown = v => v?.race === 'dwarf';
@@ -87,19 +90,20 @@ function nextWork(w, v, people) {
   const pair = ['M', 'F'].every(s => adults.some(e => w.get(e, 'Sex').sex === s));
   return pair && beds < people.length + 2 && food >= people.length * 3 ? 'home' : null;
 }
-const WHY = { deep: ['quiere que vivan abajo, como los de antes', 'no se conforma con lo que ya tienen'], home2: ['quiere que todos duerman más cómodos', 'prefiere casas que duren'], forge2: ['quiere obras más finas', 'le puede la curiosidad por ese fuego'] };
+const WHY = { deep: ['quiere que vivan abajo, como los de antes', 'no se conforma con lo que ya tienen'], home2: ['quiere que todos duerman más cómodos', 'prefiere casas que duren'], forge2: ['quiere obras más finas', 'le puede la curiosidad por ese fuego'], ...TOWN_WHY.dwarf };
 function wish(w, v, homes, adults) {
   const e = headOf(w, v); if (e == null || adults.length < 3) return null; const m = mindOf(w, e), L = [], D = deepOf(w, v), d = D != null ? w.get(D, 'Structure').deep : 0, f = forgeOf(w, v), k = q => townKnows(v, q);
   if (!d && k('arch') && k('stair')) L.push(['deep1', 0.7 + m.bold * 0.5, 'deep']); else if (d && d < 4 && k(GROW[`deep${d + 1}`].needs)) L.push([`deep${d + 1}`, 0.6 + m.bold * 0.5, 'deep', D]);
   const h = homes.find(o => { const s = w.get(o, 'Structure'); return !s.deep && (s.level ?? 1) < 2; }); if (h != null && k('arch')) L.push(['home2', 0.3 + m.social * 0.6, 'home2', h]);
   if (f != null && (w.get(f, 'Structure').level ?? 1) < 2 && k('bellows')) L.push(['forge2', 0.35 + m.curious * 0.6, 'forge2', f]);
+  civicWish(w, v, m, L);
   if (!L.length) return null; const [of, s, why, on] = L.sort((a, b) => b[1] - a[1])[0]; v.aim = { of, who: nameOf(w, e), why: WHY[why][s > 0.95 ? 1 : 0], on }; return of;
 }
 function plan(w, grid, v, tick, people) {
   if (workOf(w, v) != null || !people.some(e => grown(w, e)) || tick < (v.noWork ?? 0)) return;
   v.aim = null; const of = nextWork(w, v, people); if (!of) return;
   if (GROW[of]) { const st = w.get(v.aim.on, 'Structure'); st.up = { of, parts: 0, have: 0, by: [] }; v.workAt = v.aim.on; say(v, tick, orderText(v)); return; }
-  const at = of === 'deep1' ? clearing(w, grid, v, 6, false, [-4, 4, -5, 1]) : clearing(w, grid, v, of === 'stele' ? 3 : 4, of === 'forge'); if (!at) { v.noWork = tick + TPD / 4; return; }
+  const at = isCivic({ kind: of }) ? civicSite(w, grid, v, of) : of === 'deep1' ? clearing(w, grid, v, 6, false, [-4, 4, -5, 1]) : clearing(w, grid, v, of === 'stele' ? 3 : 4, of === 'forge'); if (!at) { v.noWork = tick + TPD / 4; return; }
   const e = w.create(); w.add(e, 'Position', { x: at[0] + 0.5, y: at[1] + 0.5, face: 1 });
   w.add(e, 'Structure', { kind: 'work', of, name: HALF[of], folk: 'dwarf', parts: 0, have: 0, by: [], owners: [], beds: 0, village: v.id ?? 0 });
   grid.blocked[at[1] * grid.w + at[0]] = 1; grid.buildVersion++; v.workAt = e; if (v.aim) say(v, tick, orderText(v));
@@ -110,13 +114,14 @@ export function growWork(w, grid, v, of, now) {
   const key = deep ? `deep${st.deep + 1}` : 'forge2'; if (now) { if (st.up) { st.up = undefined; if (v.workAt === e) v.workAt = null; } Object.assign(st, GROW[deep ? 'deep4' : key].set); rehome(w, v); grid.buildVersion++; return true; }
   if (st.up || workOf(w, v) != null) return !!st.up; st.up = { of: key, parts: 0, have: 0, by: [] }; v.workAt = e; v.aim = null; return true;
 }
-const ORDER = { deep1: 'abrir un patio hondo', home2: 'agrandar una casa con arcos', forge2: 'armar el fuelle doble en la fragua', deep2: 'bajar otro piso y llevar el agua', deep3: 'cerrar la gran bóveda', deep4: 'tallar las runas de la ciudad' };
+const ORDER = { deep1: 'abrir un patio hondo', home2: 'agrandar una casa con arcos', forge2: 'armar el fuelle doble en la fragua', deep2: 'bajar otro piso y llevar el agua', deep3: 'cerrar la gran bóveda', deep4: 'tallar las runas de la ciudad', ...TOWN_ORDER.dwarf };
 export const orderText = v => `${v.aim.who} mandó ${ORDER[v.aim.of]}: ${v.aim.why}`;
 const FIRSTS = {
   home: n => `${n} puso la última piedra de la primera casa`, cellar: n => `${n} terminó el sótano: abajo, a oscuras, van a crecer setas`,
   forge: n => `${n} prendió la fragua: ahora sí es un pueblo de enanos`, stele: n => `${n} plantó la piedra de los agravios: lo que quede ahí no se olvida`,
   deep1: n => `${n} terminó el patio hondo: ya hay casas en las paredes de la tierra`, home2: n => `${n} cerró el primer arco: la casa ahora es de dos pisos`, forge2: n => `${n} probó el fuelle doble: la fragua ruge`,
   deep2: n => `${n} abrió la última compuerta: el agua corre por la ciudad de abajo`, deep3: n => `${n} puso la piedra que cierra la gran bóveda`, deep4: n => `${n} talló la última runa, y toda la ciudad se encendió`,
+  ...TOWN_FIRST.dwarf,
 };
 // Una piedra más. Devuelve true si quedó terminada.
 export function layStone(w, grid, v, e, who, tick) {
@@ -128,7 +133,7 @@ export function layStone(w, grid, v, e, who, tick) {
   }
   const of = st.of, first = !(v.firsts ??= {})[of]; v.firsts[of] = 1; v.workAt = null;
   Object.assign(st, DONE[of]); st.of = st.parts = st.have = undefined;
-  if (st.kind === 'hut') { v.huts.push(e); rehome(w, v); } v.aim = null;
+  if (st.kind === 'hut') { v.huts.push(e); rehome(w, v); } v.aim = null; civicDone(w, v, e);
   if (of === 'cellar') { st.logs = 1; st.caps = Array.from({ length: LOGS }, (_, i) => 0.2 + (i % 4) * 0.12); }   // el tronco, sembrado con las setas que trajeron en el bolsillo
   grid.buildVersion++;
   if (first && FIRSTS[of]) say(v, tick, FIRSTS[of](nameOf(w, who)), of !== 'cellar');
@@ -191,7 +196,7 @@ export function dwarfTownSystem(w, world, grid, v, rng, tick) {
   const st = w.get(v.storage, 'Structure'); if (!st) return;
   if (!st.gate) return;                                                    // todavía la están cavando (world/race-start.js)
   if (tick % 20) return;
-  const people = folkOf(w, v); grudges(w, world, v, tick, people);
+  const people = folkOf(w, v); civicSystem(w, world, grid, v, rng, tick); grudges(w, world, v, tick, people);
   if (tick % 100 === 0) {
     loreSystem(w, v, tick, people, standing(w, v)); if (v.stageNews) { say(v, tick, `${v.faction?.name ?? 'El pueblo'} ${stageOf(v)?.said ?? ''}`, true); v.stageNews = 0; }
     headSystem(w, v, tick, people, e => (v.hoard ?? []).reduce((n, q) => n + (q.who === e ? 0.3 + q.fine * 0.2 : 0), 0) + ((w.get(e, 'Skills')?.build ?? 0) + (w.get(e, 'Skills')?.mine ?? 0)) * 1.2); v.slab = steleOf(w, v);

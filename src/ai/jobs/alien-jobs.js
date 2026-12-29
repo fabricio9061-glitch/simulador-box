@@ -12,6 +12,7 @@ import { nearestWater } from '../../world/lakes.js';
 import { feel } from '../../world/feelings.js';
 import { nameOf } from '../../world/family.js';
 import { headOf, heart, lessonAll, loreOf, townKnows, tryLore, uncarved } from '../../world/race-lore.js?v=634';
+import { TOWN_LABEL } from '../../data/race-town.js?v=634';
 import { loreScores } from './lore-jobs.js?v=634';
 import { TURN, alienTown, antennaOf, babyNeeds, canFlash, count, cradlesOf, domesOf, flash, freshNote, heavy, isWide, jobAt, scopeOf, meltPart, podsOf, ripeIn, siteOf, storeOf, takeNote, tell, TRIP, WATER_MAX, YIELD } from '../../world/alien-folk.js?v=634';
 
@@ -68,7 +69,7 @@ export const ALIEN_JOBS = {
         job.left = null; job.act = null; job.dig = null; job.clay = 2; job.label = 'Llevando tierra derretida por el aire'; return to(ctx, e, job.on, 8000) ? 'RUNNING' : 'FAIL';
       }
       if (gap(p, q) > reach(st)) return 'FAIL';
-      facing(p, q.x); job.act = 'beam'; job.label = `Dándole forma a ${{ pod: 'una vaina', dome: 'una cúpula', antenna: 'la antena', cradle: 'una cuna', scope: 'el observatorio', bigpod: 'una vaina grande', pod2: 'una vaina grande', spire1: 'la torre', spire2: 'los jardines de la torre', spire3: 'la ciudad', skycity: 'la ciudad' }[U.of]} con luz`;
+      facing(p, q.x); job.act = 'beam'; job.label = `Dándole forma a ${{ pod: 'una vaina', dome: 'una cúpula', antenna: 'la antena', cradle: 'una cuna', scope: 'el observatorio', bigpod: 'una vaina grande', pod2: 'una vaina grande', spire1: 'la torre', spire2: 'los jardines de la torre', spire3: 'la ciudad', skycity: 'la ciudad', ...TOWN_LABEL.alien }[U.of]} con luz`;
       job.left ??= Math.round((110 + rng() * 40) * (light ? 0.5 : 1)); if (job.left % 18 === 0) burst(q.x + (rng() - 0.5) * 1.6, q.y - 0.2, 'spark', rng);
       if (--job.left > 0) return 'RUNNING';
       job.left = null; job.act = null; count(w, e, 'made'); tryLore(ctx, e, 'Meld'); if (meltPart(w, grid, ctx.village, job.on, e, tick)) { feel(w, e, 'orgullo', 'terminó algo con sus manos', tick, 300); return 'DONE'; }
@@ -101,7 +102,8 @@ export const ALIEN_JOBS = {
       }
       if (job.phase === 'pour') {
         if (gap(p, q) > reach(st)) return 'FAIL'; facing(p, q.x); job.orb = false; job.act = 'beam'; job.label = 'Regando los hongos de luz'; job.left ??= 40; if (--job.left > 0) return 'RUNNING';
-        st.water = Math.min(WATER_MAX, (st.water ?? 0) + job.lot); burst(q.x, q.y - 0.3, 'splash', rng); tryLore(ctx, e, 'TendDome'); return 'DONE';
+        { const B = w.get(e, 'Brain'), big = B.gear?.k === 'esfera'; st.water = Math.min(WATER_MAX, (st.water ?? 0) + job.lot * (big ? 2 : 1)); if (big && --B.gear.left <= 0) B.gear = undefined; }   // con la esfera grande trae el doble, hasta que se raja
+         burst(q.x, q.y - 0.3, 'splash', rng); tryLore(ctx, e, 'TendDome'); return 'DONE';
       }
       if (job.phase === 'pick') {
         if (gap(p, q) > reach(st)) return 'FAIL'; const lot = YIELD + (townKnows(ctx.village, 'spores') ? 1 : 0); facing(p, q.x); job.act = 'beam'; job.label = 'Cosechando hongos de luz'; job.left ??= 26; if (--job.left > 0) return 'RUNNING';

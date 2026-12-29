@@ -4,6 +4,7 @@ import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=634'
 import { tombFrame } from '../render/tombs.js?v=634';
 import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=634';
 import { packIcon, riseIcon } from '../render/race-start.js?v=634';
+import { townPic } from '../render/race-town.js?v=634';
 import { alienIcon } from '../render/alien-camp.js?v=634';
 import { elfIcon } from '../render/elf-grove.js?v=634';
 import { orcIcon } from '../render/orc-camp.js?v=634';
@@ -37,9 +38,14 @@ function brook(w, h) {
   return c;
 }
 const small = c => half(framed(c));
+const bridgePic = race => { const p = bridgeFrame(true, 2, race), W = p.c.width, H = p.c.height + 4; return stack(W, H, [brook(W, H), 0, 0], [p.u, 0, 0], [p.c, 0, 0]); };
 const ART = {
   hut: () => small(houseFrame(1)), hut2: () => small(houseFrame(2)), hut3: () => small(houseFrame(3)), hut3b: () => small(houseFrame('3b')),
   hall: color => small(hallFrame(color)), camp: () => small(campFrame(0)), well: () => small(wellFrame()), memorial: () => framed(tombFrame({ rite: 'bury', seed: 1 })),
+  dwarfTower: () => townPic('dwarf', 'lookout'), dwarfGuard: () => townPic('dwarf', 'guard'), dwarfMarket: () => townPic('dwarf', 'market'), dwarfBridge: () => bridgePic('dwarf'),
+  orcTower: () => townPic('orc', 'lookout'), orcGuard: () => townPic('orc', 'guard'), orcShop: () => townPic('orc', 'shop'), orcMarket: () => townPic('orc', 'market'), orcBridge: () => bridgePic('orc'),
+  elfTower: () => townPic('elf', 'lookout'), elfGuard: () => townPic('elf', 'guard'), elfShop: () => townPic('elf', 'shop'), elfMarket: () => townPic('elf', 'market'), elfBridge: () => bridgePic('elf'),
+  alienTower: () => townPic('alien', 'lookout'), alienGuard: () => townPic('alien', 'guard'), alienShop: () => townPic('alien', 'shop'), alienMarket: () => townPic('alien', 'market'), alienBridge: () => bridgePic('alien'),
   elfHome: () => elfIcon('home'), elfHalf: () => elfIcon('half'), elfHeart: () => elfIcon('heart'), elfHerbs: () => elfIcon('herbs'), elfGlade: () => elfIcon('glade'), elfHigh: () => elfIcon('bighome'), elfSpring: () => elfIcon('spring'), elfCanopy: () => elfIcon('grove1'), elfSacred: () => elfIcon('sacred'),
   pack_human: () => packIcon('human'), pack_orc: () => packIcon('orc'), pack_dwarf: () => packIcon('dwarf'), pack_elf: () => packIcon('elf'), pack_alien: () => packIcon('alien'),
   start_orc: () => riseIcon('orc'), start_dwarf: () => riseIcon('dwarf'), start_elf: () => riseIcon('elf'), start_alien: () => riseIcon('alien'),
@@ -50,7 +56,7 @@ const ART = {
   igloo: () => iglooArt(1, false), iglooHalf: () => iglooArt(0.5, false), cache: () => framed(cacheArt(() => 8)), pile: () => framed(pileFrame(2, 2, 1)), stash: () => ART.pile(),
   plaza: () => half(stack(80, 80, [plazaFrame(), 0, 0], [firePitFrame(true, 0), 24, 18])),
   dock: () => { const p = pierFrame('E', 1); return stack(p.c.width, p.c.height, [p.u, 0, 0], [p.c, 0, 0]); },
-  bridge: () => { const p = bridgeFrame(true, 2), W = p.c.width, H = p.c.height + 4; return stack(W, H, [brook(W, H), 0, 0], [p.u, 0, 0], [p.c, 0, 0]); },
+  bridge: () => bridgePic('human'),
   fence: () => row(1), palisade: () => row(11), wall: () => row(2), gate: () => row(3, 1),
 };
 for (const k of ['storage', 'granary', 'barracks', 'mill', 'smithy', 'healer', 'apiary', 'tavern', 'press', 'lookout', 'market']) ART[k] = color => small(buildingFrame(k, color));

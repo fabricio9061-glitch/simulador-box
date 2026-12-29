@@ -11,6 +11,8 @@ import { B } from '../world/biomes.js';
 import { drawAlien } from './alien-camp.js?v=634';
 import { drawPack, drawRise } from './race-start.js?v=634';
 import { drawOrc } from './orc-camp.js?v=634';
+import { DESK, FLOOR, RAIL, STAND, drawTownArt } from './race-town.js?v=634';
+import { isCivic } from '../data/race-town.js?v=634';
 import { drawElf } from './elf-grove.js?v=634';
 import { drawDwarf } from './dwarf-camp.js?v=634';
 import { drawIgloo, drawCache, drawTow, drawUmiak, drawOar } from './ice-camp.js?v=634';
@@ -312,6 +314,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     const p = posOf(e), st = w.get(e, 'Structure'), boat = w.get(e, 'Boat'); snowy = st && grid && coldAt(grid, p.x, p.y) ? 1 : 0;
     if (boat?.kind === 'umiak') { const t = TILE * cam.z; drawUmiak(ctx, cam.x + p.x * t, cam.y + p.y * t, t, boat, p.face ?? 1, timeMs, e === selected); continue; }
     if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected, grid?.terrColors?.[boat.village ?? 0] ?? '#d23a4a'); if (boat.trip && grid) drawRope(ctx, grid, cam, p, boat, e); if (boat.trip?.fire > (grid?.tickNow ?? 0) - 60) drawHeat(ctx, cam.x + (p.x - 0.55 * p.face) * TILE * cam.z, cam.y + (p.y - 1.1) * TILE * cam.z, TILE * cam.z / 16, timeMs); continue; }
+    if ((st?.folk || st?.alien) && !st.loose && isCivic(st)) { drawTown(ctx, w, e, st, grid, cam, p, timeMs, selected); continue; }
     if (st?.folk === 'orc') { if (st.loose || (st.kind !== 'ring' && st.of !== 'ring')) drawOrc(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs, st.drag != null ? w.get(st.drag, 'Position') : null, p); continue; }
     if (st?.folk === 'elf') { if (st.kind !== 'glade' && st.of !== 'glade') drawElf(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs); continue; }
     if (st?.folk === 'dwarf') { drawDwarf(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs, grid?.tickNow ?? 0, st.shown ?? 0); continue; }
@@ -776,7 +779,7 @@ function drawTree(ctx, cam, it, timeMs, grid, vw = 1e9, vh = 1e9) {
 function outfit(w, e, brain) {
   const sol = w.get(e, 'Soldier'), job = brain?.job, inv = w.get(e, 'Inventory')?.items;
   const lain = job?.type === 'Bury' && job.arms ? w.get(job.dead, 'Carcass') : null, load = lain ? 'dead' : brain?.loaded ? 'pack' : job?.slab || (inv?.stone > 0 && !brain?.inside && ['Mine', 'Haul', 'Mason'].includes(job?.type) && w.get(e, 'Person')?.race === 'dwarf' && w.get(e, 'Mover')?.path.length) ? 'slab' : job?.orb ? 'orb' : job?.clay > 0 ? 'melt' : job?.type === 'Caravan' && job.phase !== 'load' && !job.spread ? 'pack' : job?.type === 'Fodder' && job.phase === 'carry' ? 'grass' : (job?.type === 'Haul' || (job?.type === 'Farm' && w.get(e, 'Mover')?.path.length)) && inv?.wheat >= 10 ? 'sheaf' : job?.type === 'Iglu' && (job.phase === 'carry' || job.phase === 'lay') ? 'snow' : (job?.type === 'HuntGame' || job?.type === 'Flense' || job?.type === 'UnloadShip') && job.phase === 'home' ? 'game' : null;
-  return { bag: load ? null : bagOf(job, inv, w.has(e, 'Basket')), helm: !!sol, crown: w.has(e, 'Leader') ? (w.get(e, 'Leader').rank === 'gov' ? 2 : 1) : brain?.head ? 2 : 0, sword: !!sol?.weapon && sol.weapon !== 'lanza', lance: sol?.weapon === 'lanza', shield: sol?.shield > 0 ? (sol.shield > SHIELD.lasts * 0.35 ? 1 : 2) : 0, load, bones: load === 'game' && (inv?.bones ?? 0) > 0, feather: load === 'game' && (inv?.feather ?? 0) > 0, shroud: lain ? [heads(lain.who) ? grid?.terrColors?.[lain.town ?? 0] ?? '#d23a4a' : '#a68a5c', lain.who.young ? 1 : 0] : null };
+  return { bag: load ? null : bagOf(job, inv, w.has(e, 'Basket')), helm: !!sol, crown: w.has(e, 'Leader') ? (w.get(e, 'Leader').rank === 'gov' ? 2 : 1) : brain?.head ? 2 : 0, sword: !!sol?.weapon && sol.weapon !== 'lanza', lance: sol?.weapon === 'lanza', shield: sol?.shield > 0 ? (sol.shield > SHIELD.lasts * 0.35 ? 1 : 2) : brain?.gear?.k === 'escudo' && !brain.asleep ? (brain.gear.left > 38 ? 1 : 2) : 0, load, bones: load === 'game' && (inv?.bones ?? 0) > 0, feather: load === 'game' && (inv?.feather ?? 0) > 0, shroud: lain ? [heads(lain.who) ? grid?.terrColors?.[lain.town ?? 0] ?? '#d23a4a' : '#a68a5c', lain.who.young ? 1 : 0] : null };
 }
 // La bolsa de juntar: se ve mientras cosecha y mientras lleve fruta, bayas u hojas encima, llena según cuánto tenga.
 const GATHERED = ['berries', ...Object.keys(GOOD_COLOR).filter(k => k !== 'oil')];
@@ -832,6 +835,18 @@ function drawStall(ctx, w, t, grid, cam, cx, by, S, ms, selected) {
   let guest = null; const h = e != null ? w.get(e, 'Brain').host?.e : null, T = h != null && w.get(h, 'Brain')?.job?.spread ? w.get(h, 'Brain').trade : null; if (T) guest = has(T.bag)[0] ?? null;
   const L1 = has(onCounter(w, t)), kinds = [L1[0] ?? null, L1[1] ?? null, guest ?? L1[2] ?? null, guest ? L1[2] ?? null : L1[3] ?? null];
   if (kinds.some(Boolean)) ctx.drawImage(build(stallWares(kinds), cam.z), cx - 33 * S, Y, 66 * S, 66 * S);
+}
+// La torre, la defensa, el taller y el mercado de las otras razas (race-town.js), con quien los esté usando: el que sube o mira, el que atiende y lo que ofrece.
+function drawTown(ctx, w, t, st, grid, cam, p, ms, selected) {
+  const T = TILE * cam.z, S = T / 16, [x, y0, u] = drawTownArt(ctx, cam.x + p.x * T, cam.y + p.y * T, T, st, t === selected, ms, grid?.tickNow ?? 0);
+  if (st.kind === 'lookout') {
+    const e = lookoutAt(w, t), b = e != null && w.get(e, 'Brain'), j = b?.job; if (!j || !b.inside) return;
+    const up = j.up >= 1, foot = y0 + (10 - (10 + FLOOR) * j.up) * u; drawBehind(ctx, w, e, grid, cam, x, foot, up ? y0 - RAIL * u : null, p.x, p.y - j.up * 2, S, ms, selected);
+    if (up && towerLit(grid?.tickNow ?? 0)) drawTorch(ctx, e, { dir: 'down', face: 1, x: p.x, y: p.y - 2 }, x + 5 * S, foot, S * (cam.z >= HD_Z ? BODY : BODY * 2), 1, ms, false);
+  } else if (st.kind === 'market') {
+    const e = keeperIn(w, t), items = onCounter(w, t), L = Object.keys(items).filter(k => items[k] > 0); if (e != null) drawBehind(ctx, w, e, grid, cam, x, y0 - STAND * u, y0 - DESK * u, p.x, p.y, S, ms, selected);
+    if (L.length) ctx.drawImage(build(stallWares([L[0], L[1] ?? null, L[2] ?? null, L[3] ?? null]), cam.z), x - 27 * S, cam.y + (p.y + 0.9) * T - 62 * S, 66 * S, 66 * S);
+  }
 }
 // Alguien parado atrás de algo que lo tapa de la cintura para abajo: una baranda, un mostrador. X, foot: dónde apoya los pies; rail: hasta dónde se lo ve (null: entero).
 function drawBehind(ctx, w, e, grid, cam, X, foot, rail, rx, ry, S, ms, selected) {

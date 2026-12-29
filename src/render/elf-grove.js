@@ -4,25 +4,25 @@
 import { Art, M, dye, framed, nz } from './build-kit.js?v=634';
 import { HERBS, SPRING, knotsOf } from '../world/elf-folk.js?v=634';
 
-const PI = Math.PI, W = 176, H = 176, CX = 87, CY = 136, PALE = dye('#b9a184'), DEEP = dye('#4a7a4c'), FRESH = dye('#7fb35a'), PETAL = dye('#f2e2a8'), PINK = dye('#e6a2c0'), CAP = dye('#d8a47c'), WHITE = dye('#efe8d8'), GLOW = M.glass;
+const PI = Math.PI, W = 176, H = 176, CX = 87, CY = 136; export const PALE = dye('#b9a184'), DEEP = dye('#4a7a4c'), FRESH = dye('#7fb35a'), PETAL = dye('#f2e2a8'), PINK = dye('#e6a2c0'), CAP = dye('#d8a47c'), WHITE = dye('#efe8d8'), GLOW = M.glass;
 const cache = new Map(), keep = (k, mk) => { let c = cache.get(k); if (!c) { if (cache.size > 120) cache.clear(); cache.set(k, c = mk()); } return c; };
 // Una vara viva: se afina hacia la punta, con la luz a la izquierda y vetas a lo largo.
-function limb(A, pts, w0, w1, r = PALE) {
+export function limb(A, pts, w0, w1, r = PALE) {
   let len = 0; const seg = pts.slice(1).map((p, i) => { const d = Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]); len += d; return d; }); let s = 0;
   seg.forEach((d, i) => { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], n = Math.max(1, Math.ceil(d)); for (let k = 0; k <= n; k++) { const u = (s + d * k / n) / len, w = Math.max(1, Math.round(w0 + (w1 - w0) * u)), x = x0 + (x1 - x0) * k / n, y = Math.round(y0 + (y1 - y0) * k / n), a = Math.round(x - w / 2); for (let j = 0; j < w; j++) A.put(a + j, y, r, 4.3 - (j + 0.5) / w * 2.6 + (nz(a + j, y >> 2, 5) - 0.5) * 0.7); } s += d; });
 }
-const curve = (x0, y0, x1, y1, bx, n = 8) => Array.from({ length: n + 1 }, (_, i) => { const u = i / n; return [x0 + (x1 - x0) * u + Math.sin(u * PI) * bx, y0 + (y1 - y0) * u]; });
+export const curve = (x0, y0, x1, y1, bx, n = 8) => Array.from({ length: n + 1 }, (_, i) => { const u = i / n; return [x0 + (x1 - x0) * u + Math.sin(u * PI) * bx, y0 + (y1 - y0) * u]; });
 // Una mata de hojas redonda: arriba a la izquierda le da la luz, abajo queda honda, y el borde sale deshilachado.
-function clump(A, cx, cy, rx, ry, r, seed, bloom = null, much = 0) {
+export function clump(A, cx, cy, rx, ry, r, seed, bloom = null, much = 0) {
   for (let y = -ry - 1; y <= ry + 1; y++) for (let x = -rx - 1; x <= rx + 1; x++) {
     const e = Math.hypot(x / rx, y / ry), n = nz((cx + x) >> 1, (cy + y) >> 1, seed); if (e > 0.88 + n * 0.2) continue;
     const l = 3.4 - x / rx * 0.8 - y / ry * 1.35 + (n - 0.5) * 1.5 + (nz(cx + x, cy + y, seed + 3) - 0.5) * 0.6 - (e > 0.8 && y > 0 ? 0.6 : 0); A.roof(Math.round(cx + x), Math.round(cy + y), r, l);
   }
   if (bloom) for (let k = 0; k < much; k++) { const a = nz(k, seed, 11) * PI * 2, q = Math.sqrt(nz(k, seed, 12)) * 0.86, x = Math.round(cx + Math.cos(a) * rx * q), y = Math.round(cy + Math.sin(a) * ry * q); A.box(x, y, 2, 2, bloom, 4.6); A.put(x, y, bloom, 5); A.put(x + 1, y + 1, bloom, 3); }
 }
-const tuft = (A, x, y, h = 4, r = FRESH) => { for (const k of [-2, 0, 2]) A.line(x + (k >> 1), y, x + k, y - h + Math.abs(k) / 2, r, 3.6 + k * 0.2); };
-const root = (A, x, y, x1, y1, w = 5) => limb(A, [[x, y], [(x + x1) / 2, (y + y1) / 2 - 2], [x1, y1]], w, 1);
-const lamp = (A, x, y, l = 5) => { A.line(x, y - l, x, y, M.moss, 3); A.box(x - 1, y, 4, 3, GLOW, 4); A.box(x, y + 1, 2, 1, GLOW, 5); A.box(x, y + 3, 2, 1, PETAL, 3); };   // una flor que alumbra, colgada
+export const tuft = (A, x, y, h = 4, r = FRESH) => { for (const k of [-2, 0, 2]) A.line(x + (k >> 1), y, x + k, y - h + Math.abs(k) / 2, r, 3.6 + k * 0.2); };
+export const root = (A, x, y, x1, y1, w = 5) => limb(A, [[x, y], [(x + x1) / 2, (y + y1) / 2 - 2], [x1, y1]], w, 1);
+export const lamp = (A, x, y, l = 5) => { A.line(x, y - l, x, y, M.moss, 3); A.box(x - 1, y, 4, 3, GLOW, 4); A.box(x, y + 1, 2, 1, GLOW, 5); A.box(x, y + 3, 2, 1, PETAL, 3); };   // una flor que alumbra, colgada
 
 // El árbol madre: tronco ancho de varias varas juntas, un hueco con la comida y una copa de tres pisos. g: cuánto creció.
 function heartArt(g, food) {

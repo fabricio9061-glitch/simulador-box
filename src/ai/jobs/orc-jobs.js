@@ -20,6 +20,7 @@ import { nameOf } from '../../world/family.js';
 import { pace, practice } from '../../world/skills.js';
 import { SAME } from './alien-jobs.js?v=634';
 import { clearing, storeOf } from '../../world/alien-folk.js?v=634';
+import { TOWN_LABEL } from '../../data/race-town.js?v=634';
 import { loreScores } from './lore-jobs.js?v=634';
 import { headOf, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=634';
 import { boastOf, chiefOf, isWide, jobAt, smokerOf, SMOKE_ROOM, WIDE, COST, duelOver, foodOf, lacks, lookout, might, mineOf, orcTown, pack, pitOf, plant, ringOf, roomFor, tiePart, trophy, waiting, wantScout, workOf } from '../../world/orc-folk.js?v=634';
@@ -102,7 +103,7 @@ export const ORC_JOBS = {
       if (gap(p, q) > near) return 'FAIL'; facing(p, q.x);
       for (const [k, n] of lacks(st)) { const a = take(inv, k, Math.min(countOf(inv, k), n - (U.got[k] ?? 0))); if (a) U.got[k] = (U.got[k] ?? 0) + a; }
       if (waiting(st) <= 0) return 'DONE';
-      job.act = 'hammer'; job.label = { tent: 'Armando un toldo de cueros', pit: 'Armando el asador', ring: 'Clavando las estacas del círculo', smoker: 'Armando el ahumadero', tent2: 'Atando costillas al toldo', bigtent: 'Armando un toldo grande', horde1: 'Levantando el gran toldo', horde2: 'Armando el carro', horde3: 'Levantando las torres del carro', horde: 'Levantando la ciudad' }[U.of];
+      job.act = 'hammer'; job.label = { tent: 'Armando un toldo de cueros', pit: 'Armando el asador', ring: 'Clavando las estacas del círculo', smoker: 'Armando el ahumadero', tent2: 'Atando costillas al toldo', bigtent: 'Armando un toldo grande', horde1: 'Levantando el gran toldo', horde2: 'Armando el carro', horde3: 'Levantando las torres del carro', horde: 'Levantando la ciudad', ...TOWN_LABEL.orc }[U.of];
       job.left ??= Math.round(85 * pace(w, e, 'build')); if (job.left % 28 === 0) burst(q.x + (rng() - 0.5), q.y + 0.3, 'dust', rng); if (--job.left > 0) return 'RUNNING';
       job.left = null; practice(ctx, e, 'build', 0.02); tryLore(ctx, e, 'Pitch'); if (tiePart(w, grid, v, job.on, e, tick)) { feel(w, e, 'orgullo', 'terminó algo con sus manos', tick, 300); return 'DONE'; } return 'RUNNING';
     },

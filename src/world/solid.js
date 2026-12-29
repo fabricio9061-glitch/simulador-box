@@ -5,6 +5,7 @@
 // · Al andar, el cuerpo se desliza por el borde de la huella hacia el lado que le conviene (slide).
 // · grid.passable no cambia: ninguna huella encierra a nadie ni deja a un animal sin camino. Si alguien queda trabado un rato
 //   contra algo, lo cruza (st.ghost), y el que aparece adentro (lo soltaron ahí, creció un árbol) sale caminando.
+import { civicOf, isCivic } from '../data/race-town.js?v=634';
 import { onesOf } from './kinds.js';
 import { isTermite } from './savanna.js';
 import { hash } from '../core/rng.js';
@@ -73,6 +74,7 @@ function bigShapes(grid, w) {
     if (st.loose) continue;                                                // va a la rastra (orc-folk.js)
     if (st.kind === 'ruin') { if (grid.blocked[Math.floor(p.y) * grid.w + Math.floor(p.x)]) add(st.was === 'well' ? ell('well', p.x, p.y + 0.05, 0.55, 0.42) : st.was === 'hall' ? box('house', p.x - 2.8, p.y - 1.2, p.x + 2.8, p.y + 1.15, e) : box('house', p.x - 1.62, p.y - 1.05, p.x + 1.62, p.y + 0.82, e)); }   // los escombros se pisan
     else if (st.hall) add(box('house', p.x - 2.8, p.y - 1.2, p.x + 2.8, p.y + 1.15, e));
+    else if ((st.folk || st.alien) && isCivic(st)) { const k = civicOf(st); add(k === 'market' ? box('house', p.x - 1.3, p.y + 0.5, p.x + 1.3, p.y + 0.8, e) : k === 'lookout' ? box('house', p.x - 0.85, p.y - 0.3, p.x + 0.85, p.y + 0.6, e) : k === 'guard' ? ell('pile', p.x, p.y + 0.3, 1.15, 0.36) : box('house', p.x - 1.2, p.y - 0.4, p.x + 1.2, p.y + 0.55, e)); }   // torre, defensa, taller y mercado de cada raza; del mercado, solo el mostrador
     else if (st.folk === 'elf') { const k = st.kind === 'work' ? st.of : st.heart ? 'heart' : st.kind; if (k !== 'glade') add(k === 'heart' ? ell('pile', p.x, p.y + 0.35, 0.85, 0.36) : k === 'herbs' || k === 'spring' ? ell('pile', p.x, p.y + 0.3, 1.05, 0.4) : ell('igloo', p.x, p.y + 0.3, 1.15, 0.5)); if (st.grove > 1) for (const s of [-1, 1]) add(ell('pile', p.x + s * 2.45, p.y + 0.2, 0.5, 0.25)); }   // lo de los elfos: al claro se entra
     else if (st.folk === 'orc') { const k = st.kind === 'work' ? st.of : st.totem ? 'totem' : st.kind; if (k !== 'ring') add(k === 'totem' ? ell('pile', p.x, p.y + 0.4, 0.4, 0.2) : k === 'pit' ? ell('fire', p.x, p.y + 0.3, 0.7, 0.35) : k === 'smoker' ? ell('pile', p.x, p.y + 0.35, 0.8, 0.3) : st.horde || k === 'horde1' || k === 'horde' ? box('house', p.x - (st.horde > 1 || k === 'horde' ? (st.horde > 2 || k === 'horde' ? 3.4 : 2.6) : 1.85), p.y - 0.5, p.x + (st.horde > 1 || k === 'horde' ? (st.horde > 2 || k === 'horde' ? 3.4 : 2.6) : 1.85), p.y + 0.72, e) : box('house', p.x - 1.05, p.y - 0.3, p.x + 1.05, p.y + 0.6, e)); }   // lo de los orcos: al círculo se entra
     else if (st.deep || st.of === 'deep1' || st.of === 'city') add(box('house', p.x - 3.05, p.y - 3.3, p.x + 3.05, p.y + 0.55, e));   // la ciudad de los enanos: se entra por adelante
