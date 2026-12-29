@@ -572,8 +572,8 @@ function villagerOptions(ctx, e, sp, n, restTime) {
   const roofless = home?.hut == null && home?.storage != null && countOf(store, 'wood') + countOf(inv, 'wood') < 6 && ctx.grid.planList.some(i => ctx.grid.plan[i] === 4 && ctx.grid.planOwner[i] === vid);   // la casa marcada y ni un tronco para levantarla
   const gatherScore = (item, me) => !adult || (room < 3 && job !== me) || (job !== me && noneLeft(ctx.village, item, ctx.tick)) ? 0
     : (camping || roofless) && item === 'wood' ? 0.5 : want(item) > 0 || (item === 'stone' && ctx.village?.wantStone && countOf(store, item) < reserve[item]) || (urged(item) && countOf(store, item) < reserve[item]) ? 0.31 : countOf(store, item) < reserve[item] ? (TOOL_FOR[item] === 'pick' && (hasTool(w, e, 'pick') || toolsIn(store, 'pick') > 0) ? 0.2 : item === 'iron' || item === 'obsidian' ? 0.15 : 0.1) : 0;   // con un pico a mano dan más ganas
-  const buildJob = adult && (job === 'Build' || (ctx.grid.planList.length > 0
-    && findPlan(ctx, e, Math.floor(p.x), Math.floor(p.y), inv, store) >= 0));
+  const planAt = adult && job !== 'Build' && ctx.grid.planList.length > 0 ? findPlan(ctx, e, Math.floor(p.x), Math.floor(p.y), inv, store) : -1, buildJob = adult && (job === 'Build' || planAt >= 0);
+  const rackNow = job === 'Build' ? w.get(e, 'Brain').job.kind === 20 : planAt >= 0 && ctx.grid.plan[planAt] === 20;   // el secadero con lugar y madera: se levanta en un rato, así que va antes que despejar para otras obras
   // Ganadería: domar si hay lugar en un corral, dar de comer, ordeñar y carnear.
   const r = ctx.grid.ranch, free = list => list.some(c => !ctx.grid.cowReserved?.has(c));
   const tamers = ctx.grid.tamers ?? 0;
@@ -596,7 +596,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     CollectEgg: job === 'CollectEgg' || (free(r.eggs ?? []) && room >= 1) ? 0.3 : 0,   // también los niños juntan huevos
     Butcher: adult && (job === 'Butcher' || (free(r.cull) && room >= 7)) ? 0.3 : 0,
     Chop: gatherScore('wood', 'Chop'),
-    Uproot: adult && room >= 1 ? uprootScore(ctx, e, job) : 0,   // despejar: lo que frena una obra o un campo va primero; lo que estorba, según cada uno
+    Uproot: adult && room >= 1 ? uprootScore(ctx, e, job) * (rackNow ? 0.5 : 1) : 0,   // despejar: lo que frena una obra o un campo va primero; lo que estorba, según cada uno
     Mine: gatherScore('stone', 'Mine'),
     MineIron: gatherScore('iron', 'MineIron') * (ctx.grid.oreList?.length ? 1.2 : 0),
     MineGold: gatherScore('gold', 'MineGold') * (ctx.grid.oreList?.length ? 0.9 : 0),
@@ -606,7 +606,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     Flense: adult && inv ? flenseScore(ctx, e, { job, store, room, people, lowStock }) : 0,   // la ballena que dejó el mar (world/whaling.js)
     WhaleHunt: adult && inv ? crewScore(ctx, e, { job, n }) : 0,
     UnloadShip: adult && inv ? unloadScore(ctx, e, { job, room }) : 0,
-    Build: !buildJob ? 0 : home && (home.hut == null || !w.has(home.hut, 'Structure')) && ctx.grid.planList.some(i => ctx.grid.plan[i] === 4) ? 0.6 : ctx.grid.planList.some(i => ctx.grid.plan[i] === 4 && ctx.grid.planOwner[i] === vid) ? 0.5 : ctx.village?.fortify === 2 ? 0.44 : 0.33,   // sin techo: primero levantar la casa
+    Build: !buildJob ? 0 : rackNow ? 0.6 : home && (home.hut == null || !w.has(home.hut, 'Structure')) && ctx.grid.planList.some(i => ctx.grid.plan[i] === 4) ? 0.6 : ctx.grid.planList.some(i => ctx.grid.plan[i] === 4 && ctx.grid.planOwner[i] === vid) ? 0.5 : ctx.village?.fortify === 2 ? 0.44 : 0.33,   // sin techo: primero levantar la casa
     Upgrade: adult && (job === 'Upgrade' || (ctx.village?.upgrading != null && (ctx.village?.upgradeBy == null || ctx.village?.upgradeBy === e)
       && Object.entries(ctx.village?.upgradeNeed ?? {}).every(([k, n]) => countOf(store, k) + countOf(inv, k) >= n))) ? 0.32 : 0,
     EatStored: hungry && (carried > 0 || stored > 0) ? Math.max(need(n.hunger) * 1.6 + 0.25, supper ? 0.65 : 0) : 0,
