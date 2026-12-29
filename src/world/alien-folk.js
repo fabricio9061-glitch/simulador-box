@@ -10,7 +10,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage, spawnAnimal, displayName } from '../entities/spawn.js';
 import { SPECIES } from '../data/species.js';
-import { isAlien } from '../data/races.js?v=625';
+import { isAlien } from '../data/races.js?v=626';
 import { mindOf } from '../ai/mind.js';
 import { inherit } from '../systems/genetics.js';
 import { burst } from '../core/fx.js';
@@ -19,7 +19,7 @@ import { feel } from './feelings.js';
 import { canHut, rehome } from './housing.js';
 import { assignHome } from './village.js';
 import { scared } from './critter-mind.js';
-import { stranded } from './ship-crew.js?v=625';
+import { stranded } from './ship-crew.js?v=626';
 
 export const PARTS = { pod: 10, dome: 8, antenna: 9, cradle: 6 };         // en cuántas veces se levanta cada cosa
 export const DONE = {
@@ -61,16 +61,16 @@ export const lampText = (w, e) => { const c = lampOf(w, e); return LAMP_WORD[Obj
 // ---- lo que levantan ----
 // Dónde: cerca de la cápsula (no detrás: ahí va el cartel con el nombre), sin tocar un árbol ni una planta: buscan el claro.
 const siteFor = (w, grid, v, of) => clearing(w, grid, v, of === 'antenna' || of === 'cradle' ? 3 : 4, of === 'antenna');
-export function clearing(w, grid, v, tight, middle = false) {       // tight: a cuánto de lo que ya hay; middle: bien al medio
+export function clearing(w, grid, v, tight, middle = false, room = [-2, 2, -2, 1]) {       // tight: a cuánto de lo que ya hay; middle: bien al medio
   const [cx, cy] = v.center, S = [];
-  for (const e of w.query('Structure', 'Position')) { const p = w.get(e, 'Position'); S.push([Math.floor(p.x), Math.floor(p.y)]); }
+  for (const e of w.query('Structure', 'Position')) { const p = w.get(e, 'Position'); const x = Math.floor(p.x), y = Math.floor(p.y), st = w.get(e, 'Structure'); S.push([x, y]); if (st.deep || st.of === 'deep1') S.push([x - 2, y - 1], [x + 2, y - 1], [x - 2, y - 3], [x + 2, y - 3]); }   // la ciudad de los enanos es ancha
   for (const R of [12, 22, 34]) {
     let best = null, bs = Infinity;
     for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) {
       const d = Math.hypot(x - cx, (y - cy) * 1.2); if (d < 3 || d > R || (Math.abs(x - cx) < 4 && y < cy && y > cy - 5) || S.some(([a, b]) => Math.abs(a - x) < tight && Math.abs(b - y) < tight)) continue;
       const s = d + (middle ? 0 : 2.5) + ((x * 7 + y * 13) % 5) * 0.4 + (middle && y > cy ? -1.5 : 0); if (s >= bs) continue;
       let ok = true, extra = 0;
-      for (let dy = -2; dy <= 1 && ok; dy++) for (let dx = -2; dx <= 2 && ok; dx++) { const i = (y + dy) * grid.w + x + dx; if (!grid.inside(x + dx, y + dy) || !grid.terrainPassable(x + dx, y + dy) || grid.blocked[i] || grid.ore?.[i]) ok = false; else extra += grid.tree[i] ? 1.3 : grid.bush[i] ? 0.8 : 0; }   // mejor un claro, pero antes un árbol fundido con la tierra que un pueblo desparramado
+      for (let dy = room[2]; dy <= room[3] && ok; dy++) for (let dx = room[0]; dx <= room[1] && ok; dx++) { const i = (y + dy) * grid.w + x + dx; if (!grid.inside(x + dx, y + dy) || !grid.terrainPassable(x + dx, y + dy) || grid.blocked[i] || grid.ore?.[i]) ok = false; else extra += grid.tree[i] ? 1.3 : grid.bush[i] ? 0.8 : 0; }   // mejor un claro, pero antes un árbol fundido con la tierra que un pueblo desparramado
       if (ok && s + extra < bs && canHut(grid, x, y)) { bs = s + extra; best = [x, y]; }
     }
     if (best) return best;
