@@ -67,9 +67,9 @@ function siteFor(w, grid, v, of) {
     for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) {
       const d = Math.hypot(x - cx, (y - cy) * 1.2); if (d < 3 || d > R || S.some(([a, b]) => Math.abs(a - x) < tight && Math.abs(b - y) < tight)) continue;
       const s = d + (of === 'antenna' ? 0 : 2.5) + ((x * 7 + y * 13) % 5) * 0.4 + (of === 'antenna' && y > cy ? -1.5 : 0); if (s >= bs) continue;
-      let ok = true;
-      for (let dy = -2; dy <= 1 && ok; dy++) for (let dx = -2; dx <= 2 && ok; dx++) { const i = (y + dy) * grid.w + x + dx; if (!grid.inside(x + dx, y + dy) || !grid.passable(x + dx, y + dy) || grid.tree[i] || grid.bush[i] || grid.ore?.[i]) ok = false; }
-      if (ok && canHut(grid, x, y)) { bs = s; best = [x, y]; }
+      let ok = true, extra = 0;
+      for (let dy = -2; dy <= 1 && ok; dy++) for (let dx = -2; dx <= 2 && ok; dx++) { const i = (y + dy) * grid.w + x + dx; if (!grid.inside(x + dx, y + dy) || !grid.terrainPassable(x + dx, y + dy) || grid.blocked[i] || grid.ore?.[i]) ok = false; else extra += grid.tree[i] ? 1.3 : grid.bush[i] ? 0.8 : 0; }   // mejor un claro, pero antes un árbol fundido con la tierra que un pueblo desparramado
+      if (ok && s + extra < bs && canHut(grid, x, y)) { bs = s + extra; best = [x, y]; }
     }
     if (best) return best;
   }
