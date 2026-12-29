@@ -4,7 +4,7 @@
 // y voltea lo que es de madera; la piedra aguanta. La aldea vuelve a trazar lo que perdió.
 // gale: el tornado (o el lugar donde acaba de caer un rayo) más cercano; galeRun: las criaturas chicas se alejan de él. Los
 // animales grandes y la gente usan su tarea de siempre para huir del fuego (hazardNear, en volcano.js).
-import { RUBBLE, leaveRuin, stub } from './ruins.js?v=600';
+import { RUBBLE, leaveRuin, stub } from './ruins.js?v=601';
 import { BUILD, placePlan } from './build.js';
 import { FARM } from './farm.js';
 import { cutTree, isCactus } from './trees.js';
@@ -62,6 +62,7 @@ function ravage(w, grid, rng, tick, T, sAt, res) {
     if (grid.flower?.[i] && rng() < 0.3) { grid.flower[i] = 0; if (grid.nectar) grid.nectar[i] = 0; }
     if (grid.grass?.[i]) grid.grass[i] *= 0.93;
     if ((grid.farm[i] === FARM.SOWN || grid.farm[i] === FARM.RIPE) && rng() < 0.4) { grid.farm[i] = FARM.ZONED; grid.growth[i] = 0; burst(x + 0.5, y + 0.4, 'grass'); }
+    if (grid.built[i] === BUILD.BRIDGE && rng() < 0.2) { grid.built[i] = BUILD.NONE; grid.buildVersion++; burst(x + 0.5, y + 0.4, 'wood'); }
     if (WOODEN.has(grid.built[i]) && rng() < 0.3) {
       const k = grid.built[i];
       grid.built[i] = BUILD.NONE; grid.buildVersion++; stub(grid, i, k, 'wind', grid.tickNow ?? 0); if (!(grid.terr?.[i] < 0)) placePlan(grid, x, y, k, Math.max(0, grid.terr?.[i] ?? 0)); burst(x + 0.5, y + 0.4, 'wood');

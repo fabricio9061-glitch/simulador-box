@@ -67,7 +67,7 @@ export function takeFish(grid, i, k, opt) {
   return n;
 }
 
-const isWater = (grid, x, y, kinds) => grid.inside(x, y) && kinds.includes(grid.map.bio[y * grid.w + x]);
+const isWater = (grid, x, y, kinds) => grid.inside(x, y) && grid.built[y * grid.w + x] !== 18 && kinds.includes(grid.map.bio[y * grid.w + x]);   // (18: debajo de un puente no pasa un barco)
 // Navegación por agua para el A*: misma interfaz que la cuadrícula (w, h, cost, passable).
 export function waterNav(grid, kinds) {
   const cost = (x, y) => (isWater(grid, x, y, kinds) ? 1 : Infinity);
@@ -269,7 +269,7 @@ export function rescueStranded(w, grid) {
   for (const e of w.query('Mover', 'Position')) {
     const p = w.get(e, 'Position'), x0 = Math.floor(p.x), y0 = Math.floor(p.y), m = w.get(e, 'Mover');
     const v = w.get(e, 'Brain')?.whisp, going = v?.k === 'go' && v.yes && !v.done;   // (el que cruza nadando adonde le dijo una voz sigue desde donde estaba: voyage.js)
-    if (going || m.swim || m.out || w.get(e, 'Brain')?.crossing || w.get(e, 'Brain')?.canoe != null || w.get(e, 'Brain')?.over || grid.terrainPassable(x0, y0)) continue;       // (el que ya nada o está saliendo llega solo: anywhere.js)
+    if (going || m.swim || m.out || w.get(e, 'Brain')?.crossing || w.get(e, 'Brain')?.canoe != null || w.get(e, 'Brain')?.over || grid.terrainPassable(x0, y0) || grid.built[y0 * grid.w + x0] === 18) continue;       // (el que ya nada o está saliendo llega solo: anywhere.js)
     let done = false;
     for (let r = 1; r < 30 && !done; r++) for (let dy = -r; dy <= r && !done; dy++) for (let dx = -r; dx <= r && !done; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || !grid.passable(x0 + dx, y0 + dy)) continue;

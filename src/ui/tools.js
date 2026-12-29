@@ -49,6 +49,7 @@ export const TOOLS = [
   { id: 'mill',  label: 'Molino',   color: '#ece6d6', cat: 'build', build: 6 },
   { id: 'smithy', label: 'Herrería', color: '#4a4e57', cat: 'build', build: 7 },
   { id: 'healer', label: 'Sanación', color: '#f4f1ea', cat: 'build', build: 9 },
+  { id: 'bridge', label: 'Puente', color: '#9a6e46', cat: 'build', build: 18 },
   { id: 'dock', label: 'Muelle', color: '#7a5230', cat: 'build', build: 8 },
   { id: 'plaza', label: 'Plaza', color: '#b4ab9c', cat: 'build', build: 14 },
   { id: 'apiary', label: 'Colmenar', color: '#e0b452', cat: 'build', build: 13 },
@@ -159,7 +160,7 @@ export const ROLES = [
 // Grupos de las otras pestañas. Una herramienta nueva que no esté acá cae en el último.
 const PACKS = {
   terrain: [['Relieve', 'raise lower'], ['Verdes', 'wet cherry jungle savanna'], ['Secos', 'dry desert waste'], ['Hielo', 'frost icesea iceisle']],
-  build: [['Campos y caminos', 'farm pile road erase'], ['Muros', 'fence palisade wall gate'], ['Casas', 'hut barracks lookout healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press']],
+  build: [['Campos y caminos', 'farm pile road bridge erase'], ['Muros', 'fence palisade wall gate'], ['Casas', 'hut barracks lookout healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press']],
   civ: [['Pueblos', 'home jobs'], ['Reinos', 'realms'], ['En el mapa', 'routes plans']],
   view: [['Cámara', 'fit follow'], ['El mundo', 'sum annals'], ['En el mapa', 'smell heat signs names shaders'], ['Pantalla', 'min']],
   god: [['Criaturas', 'hand whisper bless curse revive plague zombie balance'], ['Cielo', 'rain sun bolt tornado ship'], ['Elementos', 'water wave fire lava volcano erupt quake'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
@@ -175,12 +176,12 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=600';
-import { iconURL } from './icons.js?v=600';
-import { townIcon } from './icons-town.js?v=600';
-import { landIcon } from './icons-land.js?v=600';
-import { iconHD } from './icons-hd.js?v=600';
-import { lifeIcon } from './icons-life.js?v=600';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=601';
+import { iconURL } from './icons.js?v=601';
+import { townIcon } from './icons-town.js?v=601';
+import { landIcon } from './icons-land.js?v=601';
+import { iconHD } from './icons-hd.js?v=601';
+import { lifeIcon } from './icons-life.js?v=601';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -218,6 +219,7 @@ const TIPS = {
   palisade: 'Empalizada: troncos con punta (1 de madera). Frena a los lobos antes de tener piedra',
   road: 'Camino de piedra: 1 de piedra por casilla. Por los caminos se camina más rápido',
   healer: 'Casa de sanación: un sanador trata la gripe y las mordidas infectadas',
+  bridge: 'Puente (2 de madera por casilla): tocá el agua entre dos orillas, a 8 casillas como mucho',
   dock: 'Muelle en la orilla: arma balsas y botes de pesca',
   plaza: 'Plaza con fogón (8 de piedra, claro de 5x5): al atardecer se juntan a charlar, cantar y bailar',
   apiary: 'Colmenar (6 de madera): colmenas de paja con abejas que hacen miel con las flores de alrededor',

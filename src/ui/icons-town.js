@@ -1,13 +1,14 @@
 // Íconos de lo que se construye: el mismo dibujo que se ve en el mapa, a la mitad, para la ficha de cada edificio y para la pestaña
 // Construir. Si un edificio se redibuja, su ícono cambia solo.
-import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=600';
-import { tombFrame } from '../render/tombs.js?v=600';
-import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=600';
-import { iglooArt, cacheArt } from '../render/ice-camp.js?v=600';
-import { wallArt } from '../render/walls.js?v=600';
-import { framed } from '../render/build-kit.js?v=600';
-import { half } from '../render/plants.js?v=600';
-import { fitIcon } from './icons-hd.js?v=600';
+import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=601';
+import { tombFrame } from '../render/tombs.js?v=601';
+import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=601';
+import { iglooArt, cacheArt } from '../render/ice-camp.js?v=601';
+import { bridgeFrame } from '../render/bridge.js?v=601';
+import { wallArt } from '../render/walls.js?v=601';
+import { framed } from '../render/build-kit.js?v=601';
+import { half } from '../render/plants.js?v=601';
+import { fitIcon } from './icons-hd.js?v=601';
 
 function stack(w, h, ...parts) {                                            // varios dibujos en un mismo lienzo
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -20,6 +21,16 @@ function row(kind, side = kind) {
   grid.built.set([side, kind, side], 6);
   return stack(54, 46, ...[side, kind, side].map((k, i) => [wallArt(grid, 6 + i, k), i * 16, 0]));
 }
+// Un pedazo de agua entre dos orillas de pasto: sin esto, el puente de costado parece una cerca.
+function brook(w, h) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), px = (col, X, Y, W, H = 1) => { x.fillStyle = col; x.fillRect(X, Y, W, H); };
+  for (let y = 1; y < h - 1; y++) {
+    const e = 6 + Math.round(Math.sin(y * 0.55) * 1.5), a = Math.max(0, 3 - y, y - h + 4);
+    px('#6f9f45', a, y, w - a * 2); px('#dcc48a', e - 1, y, w - e * 2 + 2); px('#3d86b8', e, y, w - e * 2);
+  }
+  for (const [X, Y, L] of [[11, 3, 6], [24, 6, 5], [15, h - 4, 7], [27, h - 6, 4]]) px('#8cc7e4', X, Y, L);
+  return c;
+}
 const small = c => half(framed(c));
 const ART = {
   hut: () => small(houseFrame(1)), hut2: () => small(houseFrame(2)), hut3: () => small(houseFrame(3)), hut3b: () => small(houseFrame('3b')),
@@ -27,6 +38,7 @@ const ART = {
   igloo: () => iglooArt(1, false), iglooHalf: () => iglooArt(0.5, false), cache: () => framed(cacheArt(() => 8)), pile: () => framed(pileFrame(2, 2, 1)), stash: () => ART.pile(),
   plaza: () => half(stack(80, 80, [plazaFrame(), 0, 0], [firePitFrame(true, 0), 24, 18])),
   dock: () => { const p = pierFrame('E', 1); return stack(p.c.width, p.c.height, [p.u, 0, 0], [p.c, 0, 0]); },
+  bridge: () => { const p = bridgeFrame(true, 2), W = p.c.width, H = p.c.height + 4; return stack(W, H, [brook(W, H), 0, 0], [p.u, 0, 0], [p.c, 0, 0]); },
   fence: () => row(1), palisade: () => row(11), wall: () => row(2), gate: () => row(3, 1),
 };
 for (const k of ['storage', 'granary', 'barracks', 'mill', 'smithy', 'healer', 'apiary', 'tavern', 'press', 'lookout']) ART[k] = color => small(buildingFrame(k, color));
