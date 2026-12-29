@@ -21,7 +21,7 @@ import { memoOf, count } from '../ethology.js';
 import { goTo, pick } from './ethology-jobs.js';
 
 const ARMS = 1.6 * TICKS_PER_DAY, NEAR_HOME = 40;                         // cuánto anda el bebé en brazos; de qué distancia vienen a la puerta
-const HEAVY = ['Chop', 'Uproot', 'MineCoal', 'Mine', 'HuntGame', 'Raid', 'Defend', 'Repel', 'FishBoat', 'WhaleHunt', 'SealHunt', 'Umiak', 'Caravan', 'Envoy', 'Train', 'FillDen', 'Extinguish'];
+const HEAVY = ['Chop', 'Uproot', 'MineCoal', 'Mine', 'HuntGame', 'Raid', 'March', 'Defend', 'Repel', 'FishBoat', 'WhaleHunt', 'SealHunt', 'Umiak', 'Caravan', 'Envoy', 'Train', 'FillDen', 'Extinguish'];
 const walking = (w, e) => w.get(e, 'Mover').path.length > 0, halt = (w, e) => { const m = w.get(e, 'Mover'); m.path.length = 0; m.run = false; };
 const human = (w, e) => w.has(e, 'Person');
 const gap = (w, a, b) => { const p = w.get(a, 'Position'), q = w.get(b, 'Position'); return Math.hypot(p.x - q.x, p.y - q.y); };

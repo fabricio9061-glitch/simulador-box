@@ -6,16 +6,16 @@
 // Desde arriba ve el doble que el que está en el suelo, y de noche o con lluvia, menos. No por ver un animal pega el grito: el que anda lejos en lo
 // suyo solo se vigila. Avisa si entra en su tierra, o si está cerca de alguno de los suyos que está afuera (cry). El que oye decide: el chico corre a
 // casa, el nervioso se encierra, el guardia sale, y todos recuerdan por dónde anda. Está arriba de verdad: una fiera no lo alcanza.
-import { HOUR } from '../core/calendar.js?v=649';
+import { HOUR } from '../core/calendar.js?v=650';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { floatText } from '../core/fx.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf, aName, remember } from '../ai/mind.js';
 import { idOf, aliveX, keyOf } from '../ai/temper.js';
-import { inTown, warWith } from './invaders.js?v=649';
-import { markSpotted, nightWatch, offHours } from './watch.js?v=649';
-import { homeUnsafe } from './shelter.js?v=649';
+import { inTown, warWith } from './invaders.js?v=650';
+import { markSpotted, nightWatch, offHours } from './watch.js?v=650';
+import { homeUnsafe } from './shelter.js?v=650';
 import { nameOf } from './family.js';
 
 export const SEES = 24, HEARD = 34;                    // hasta dónde ve de día, y hasta dónde se lo oye
@@ -53,7 +53,7 @@ function inSight(ctx, e, t) {
     const person = w.has(o, 'Person'), ob = w.get(o, 'Brain'), z = ob.mad?.z; if (!person && !z && !BEASTS.has(idOf(w, o))) continue;
     if (ob.asleep || ob.inside || ob.inDen || !aliveX(w, o) || (ob.retreat && tick < ob.retreat.until)) continue;
     if (z) { add(o, at(w, o)); continue; }   // un zombie, sea quien haya sido
-    if (person ? !warWith(v, townOf(w, o)) || !(w.has(o, 'Soldier') || ob.job?.type === 'Raid') : lifeStage(w, o) === 'young') continue;
+    if (person ? !warWith(v, townOf(w, o)) || !(w.has(o, 'Soldier') || ob.job?.type === 'Raid' || ob.march?.what === 'raid') : lifeStage(w, o) === 'young') continue;
     add(o, at(w, o));
   }
   for (const o of w.query('Critter')) { const c = w.get(o, 'Critter'); if (c && PROWL.has(c.k) && !c.young && !c.under && c.s !== 'sleep' && c.s !== 'swim' && aliveX(w, c)) add(c, c); }

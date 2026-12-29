@@ -458,6 +458,15 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - **`mixedStep`** (`diplomacy.js`) mueve la opinión entre razas día a día.
 - **Pruebas:** `LLENO=1 node herramientas/razas-tratos.mjs [semilla] [días] persona,orc,dwarf,elf 6 CARPETA` deja pasar los días; `node herramientas/razas-recados.mjs greet|ally|no|aid|plead|mend raza1 raza2 CARPETA` prepara un recado y lo mira hasta la respuesta.
 
+### Guerras entre razas (`world/race-war.js`, `ai/jobs/war-jobs.js`, v650)
+
+- **`raceWarSystem`** (desde `main.js`): una vez por día, poco después de las 10, `warCouncil` hace pensar a quien guía. `anger` contra `WAR` decide si declara la guerra; `weary` arriba de 0,5 es que ya quiere la paz (recado `truce`, en `envoy.js`). `attacks(v)`: elfos y aliens nunca.
+- **`village.band`** es la marcha llamada (a quién, cuándo salió). Cada uno decide una vez si va (`goes`) y lo suyo queda en **`Brain.march`** (`arm`, `muster`, `go`, `loot`, `guard`, `back`), que se guarda. Las razas no usan `Soldier` ni `Raid`; la gente, sí, también contra una raza.
+- **Ayuda:** `village.smoke` se prende si hay atacantes y un aliado; `helps` es lo que piensa cada vecino del aliado. Pelear al lado de otro deja `foughtAt` en los dos (lo valora `regard`).
+- **Defensa:** las tablas de cada raza ponen en cero lo que no es suyo, así que `Repel` se devuelve después, en `warScores`. Si agregás un trabajo que una raza tiene que poder hacer en la guerra, va ahí.
+- **Quién es atacante:** entre razas, solo quien va armado para eso (`armedForWar`, en `invaders.js`). Con la regla de la gente, al que juntaba bayas cerca de la frontera lo corrían entre todos.
+- **Prueba:** `node herramientas/razas-guerra.mjs nace|guerra|paz raza1 raza2 [raza3 aliada de la 2, o no] CARPETA`.
+
 ### Los enanos (`world/dwarf-folk.js`, `ai/jobs/dwarf-jobs.js`, `render/dwarf-camp.js`, v617)
 
 - Mismo esquema que los aliens, con `v.race === 'dwarf'`. Lo que levantan lleva `st.folk = 'dwarf'` (y no una marca por raza): `st.gate` es la boca (almacén y mina), `hut`, `cellar`, `forge`, `stele` y `work` (a medio hacer, con `of`, `parts` y `have`). **Una raza nueva usa `st.folk`** y se suma en `drawn-room.js`, `solid.js`, `entity-render.js`, `raceTown` y las fichas de `main.js`; el resto (fuego, ruinas, golondrinas, frío, luces) ya pregunta por `st.folk`.
