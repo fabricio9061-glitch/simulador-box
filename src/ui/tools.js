@@ -1,5 +1,5 @@
-import { RACES } from '../data/races.js?v=641';
-import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=641';
+import { RACES } from '../data/races.js?v=642';
+import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=642';
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -185,12 +185,12 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=641';
-import { iconURL } from './icons.js?v=641';
-import { townIcon } from './icons-town.js?v=641';
-import { landIcon } from './icons-land.js?v=641';
-import { iconHD } from './icons-hd.js?v=641';
-import { lifeIcon } from './icons-life.js?v=641';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=642';
+import { iconURL } from './icons.js?v=642';
+import { townIcon } from './icons-town.js?v=642';
+import { landIcon } from './icons-land.js?v=642';
+import { iconHD } from './icons-hd.js?v=642';
+import { lifeIcon } from './icons-life.js?v=642';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
