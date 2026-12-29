@@ -1,0 +1,201 @@
+// Lo que hacen los aliens (world/alien-folk.js): dar forma a la tierra con luz, cuidar la cúpula de hongos, mirar a los demás seres, contarse el día alrededor de la
+// antena, criar y espantar con un destello. Y lo que hace la gente la primera vez que ve a uno (GazeAlien).
+import { findPath } from '../pathfinding.js';
+import { tileOf, threatNear } from '../senses.js';
+import { mindOf } from '../mind.js';
+import { TICKS_PER_DAY } from '../../core/time.js';
+import { burst } from '../../core/fx.js';
+import { countOf, put, take, total } from '../../entities/inventory.js';
+import { lifeStage } from '../../entities/spawn.js';
+import { isAlien } from '../../data/races.js?v=608';
+import { nearestWater } from '../../world/lakes.js';
+import { feel } from '../../world/feelings.js';
+import { nameOf } from '../../world/family.js';
+import { alienTown, antennaOf, babyNeeds, canFlash, cradlesOf, domesOf, flash, freshNote, meltPart, podsOf, ripeIn, siteOf, storeOf, takeNote, tell, TRIP, WATER_MAX, YIELD } from '../../world/alien-folk.js?v=608';
+
+const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
+const to = (ctx, e, o, n = 4000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });
+const arrived = (ctx, e) => !ctx.w.get(e, 'Mover').path.length;
+const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const rest = (ctx, e, k, t) => { (ctx.w.get(e, 'Brain').cooldown ??= {})['no' + k] = ctx.tick + t; };
+const facing = (p, x) => { p.dir = 'side'; p.face = Math.sign(x - p.x) || p.face; };
+const busy = (w, type, not, on) => { let n = 0; for (const o of w.query('Person', 'Brain')) { const j = w.get(o, 'Brain').job; if (o !== not && j?.type === type && (on == null || j.on === on)) n++; } return n; };
+
+// Lo que siguen haciendo igual que cualquiera. Todo lo demás (talar, cazar, domar, pelear, comerciar) no es de ellos.
+const SAME = new Set(['EatStored', 'Forage', 'PickFruit', 'Haul', 'Rest', 'Sleep', 'DrinkWater', 'Bathe', 'Leisure', 'WarmUp', 'Flee', 'FleeFire', 'Hide', 'Evacuate', 'Rescue', 'Retreat', 'Wander', 'Follow', 'Mate', 'SickBed',
+  'TreatPatient', 'Breakdown', 'Mourn', 'Bury', 'Farewell', 'SeeDead', 'SeekKin', 'MeetRisen', 'GazeRisen', 'Comfort', 'BringFood', 'MakeUp', 'Dazed', 'ShipDazed', 'WatchShip', 'PetPat', 'Extinguish', 'FollowLuck', 'Heed', 'Carried']);
+export function alienScores(ctx, e, S) {
+  const { w, grid, tick, village: v } = ctx, b = w.get(e, 'Brain'), job = b.job?.type;
+  if (!isAlien(w, e)) {
+    const s = b.sawStar; if (s && s.st !== 'nada' && !s.over && tick - s.at < 420 && !(S.Flee > 0 || S.FleeFire > 0)) S.GazeAlien = s.st === 'run' ? 1.6 : 1.25;
+    return;
+  }
+  for (const k in S) if (S[k] && !SAME.has(k)) S[k] = 0;
+  if (!alienTown(v)) return;
+  const n = w.get(e, 'Needs'), kid = lifeStage(w, e) === 'young', store = storeOf(w, v), food = countOf(store, 'glow'), hungry = n.hunger < 0.35, hour = ctx.clock.hour, cd = b.cooldown ?? {}, can = k => job === k || (tick >= (cd[k] ?? 0) && tick >= (cd['no' + k] ?? 0));
+  if (S.WarmUp > 0) S.WarmUp = 0;                                          // en su vaina no hace frío: se calienta durmiendo
+  const people = ctx.villagers ?? 2, domes = domesOf(w, v);
+  if (food > 0 || domes.length) { if (S.Forage > 0) S.Forage = food < people ? (hungry && !food ? S.Forage : 0.3) : 0; if (S.PickFruit > 0 && food >= people) S.PickFruit = 0; }   // mientras la cúpula no dé, prueban las bayas de este mundo
+  const t = !b.asleep && canFlash(b, tick) ? threatNear(w, e) : null, d = t ? t.d ?? gap(w.get(t.e ?? t, 'Position') ?? { x: 1e9, y: 0 }, w.get(e, 'Position')) : 99;
+  if (d < 4.5 || job === 'Flash') { S.Flash = 3.4; return; }
+  const night = hour >= 19.3 && hour < 22, ant = antennaOf(w, v);
+  if (ant != null && night && can('Ring') && n.hunger > 0.15) S.Ring = 0.85;
+  if (kid) { if (can('Observe')) S.Observe = 0.3; return; }
+  const cr = cradlesOf(w, v).find(c => babyNeeds(w.get(c, 'Structure')) && !busy(w, 'CradleCare', e, c)); if (job === 'CradleCare') S.CradleCare = 0.9; else if (cr != null && can('CradleCare')) { const B = w.get(cr, 'Structure').baby; S.CradleCare = B.mother === e || B.father === e ? 0.88 : 0.55; }
+  if (siteOf(w, v) != null && can('Meld')) S.Meld = hungry ? 0.3 : w.get(e, 'Home')?.hut == null ? 0.9 : job === 'Meld' || busy(w, 'Meld', e) < 2 ? 0.5 : 0.22;   // con techo para todos alcanza con dos: los demás salen a mirar
+  if (domes.length && can('TendDome')) {
+    const ripe = domes.some(h => ripeIn(w.get(h, 'Structure')) > 0 && !busy(w, 'TendDome', e, h)), dry = domes.some(h => (w.get(h, 'Structure').water ?? 0) < 1.5 && !busy(w, 'TendDome', e, h));
+    if (job === 'TendDome') S.TendDome = 0.75; else if (ripe) S.TendDome = food < people * 2 ? 0.8 : food < people * 10 ? 0.5 : 0.2; else if (dry) S.TendDome = 0.7;
+  }
+  if (can('Observe')) S.Observe = 0.24 + 0.16 * mindOf(w, e).curious;     // cuando no hace falta otra cosa, miran: para eso vinieron
+}
+
+export const ALIEN_JOBS = {
+  Meld: {
+    label: 'Dándole forma a la tierra con luz',
+    start(ctx, e, job) { const { w } = ctx; job.on = siteOf(w, ctx.village); job.ok = job.on != null && to(ctx, e, job.on); job.t = 0; if (!job.ok) rest(ctx, e, 'Meld', 300); },
+    step(ctx, e, job) {
+      const { w, grid, tick, rng } = ctx; if (!job.ok || !w.has(job.on, 'Structure') || ++job.t > 3000) return 'FAIL';
+      const st = w.get(job.on, 'Structure'); if (st.kind !== 'melt') return 'DONE'; if (!arrived(ctx, e)) return 'RUNNING';
+      const p = w.get(e, 'Position'), q = w.get(job.on, 'Position'); if (gap(p, q) > 2.6) return 'FAIL';
+      facing(p, q.x); job.act = 'beam'; job.label = `Dándole forma a ${{ pod: 'una vaina', dome: 'una cúpula', antenna: 'la antena', cradle: 'una cuna' }[st.of]} con luz`;
+      job.left ??= 110 + Math.floor(rng() * 40); if (job.left % 18 === 0) burst(q.x + (rng() - 0.5) * 1.6, q.y - 0.2, 'spark', rng);
+      if (--job.left > 0) return 'RUNNING';
+      job.left = null; job.act = null; if (meltPart(w, grid, ctx.village, job.on, e, tick)) { feel(w, e, 'orgullo', 'terminó algo con sus manos', tick, 300); return 'DONE'; }
+      return 'RUNNING';
+    },
+    end(ctx, e, job) { job.act = null; },
+  },
+
+  TendDome: {
+    label: 'Cuidando los hongos de luz',
+    start(ctx, e, job) {
+      const { w, grid } = ctx, v = ctx.village, L = domesOf(w, v).filter(h => !busy(w, 'TendDome', e, h)), S = h => w.get(h, 'Structure'); job.t = 0;
+      const ripe = L.filter(h => ripeIn(S(h)) > 0).sort((a, b) => ripeIn(S(b)) - ripeIn(S(a)))[0], dry = L.filter(h => (S(h).water ?? 0) < WATER_MAX - TRIP).sort((a, b) => S(a).water - S(b).water)[0];
+      const thirsty = dry != null && S(dry).water < 0.4 && countOf(storeOf(w, v), 'glow') > 0;
+      if (ripe != null && !thirsty) { job.on = ripe; job.phase = 'pick'; job.label = 'Yendo a cosechar hongos de luz'; job.ok = to(ctx, e, ripe); }
+      else if (dry != null) {
+        job.on = dry; job.phase = 'fetch'; const p = w.get(e, 'Position'), q = nearestWater(grid, Math.floor(p.x), Math.floor(p.y), 60);
+        job.ok = q != null && gap({ x: q[0], y: q[1] }, w.get(dry, 'Position')) < 26 && goTo(ctx, e, q[0], q[1], { maxNodes: 8000 }); job.label = 'Yendo a buscar agua para los hongos'; job.lot = TRIP;
+        if (!job.ok) { const pod = podsOf(w, v)[0]; job.lot = 1.5; job.dew = true; job.label = 'Yendo a juntar el rocío de la vaina'; job.ok = pod != null && to(ctx, e, pod); }   // sin lago cerca: la vaina condensa el agua del aire
+      } else job.ok = false;
+      if (!job.ok) rest(ctx, e, 'TendDome', 300);
+    },
+    step(ctx, e, job) {
+      const { w, rng } = ctx; if (!job.ok || !w.has(job.on, 'Structure') || ++job.t > 4000) return 'FAIL'; if (!arrived(ctx, e)) return 'RUNNING';
+      const st = w.get(job.on, 'Structure'), q = w.get(job.on, 'Position'), p = w.get(e, 'Position'), store = storeOf(w, ctx.village);
+      if (job.phase === 'fetch') {
+        job.label = job.dew ? 'Juntando el rocío de la vaina' : 'Juntando agua en una esfera'; job.act = 'beam'; p.dir = 'side'; job.left ??= 60; if (--job.left > 0) return 'RUNNING';
+        job.left = null; job.act = null; job.orb = true; job.phase = 'pour'; job.label = 'Llevando una esfera de agua a la cúpula'; return to(ctx, e, job.on, 8000) ? 'RUNNING' : 'FAIL';
+      }
+      if (job.phase === 'pour') {
+        if (gap(p, q) > 2.6) return 'FAIL'; facing(p, q.x); job.orb = false; job.act = 'beam'; job.label = 'Regando los hongos de luz'; job.left ??= 40; if (--job.left > 0) return 'RUNNING';
+        st.water = Math.min(WATER_MAX, (st.water ?? 0) + job.lot); burst(q.x, q.y - 0.3, 'splash', rng); return 'DONE';
+      }
+      if (job.phase === 'pick') {
+        if (gap(p, q) > 2.6) return 'FAIL'; facing(p, q.x); job.act = 'beam'; job.label = 'Cosechando hongos de luz'; job.left ??= 26; if (--job.left > 0) return 'RUNNING';
+        job.left = null; const inv = w.get(e, 'Inventory'), i = st.plants.findIndex(g => g >= 1);
+        if (i >= 0 && total(inv) + YIELD <= inv.cap) { put(inv, 'glow', YIELD); st.plants[i] = 0.05; if (ripeIn(st) > 0 && total(inv) + YIELD <= inv.cap) return 'RUNNING'; }   // queda el pie, y vuelve a crecer
+        job.act = null; if (!countOf(inv, 'glow')) return 'FAIL'; job.phase = 'store'; job.label = 'Llevando hongos de luz a la cápsula'; return to(ctx, e, w.get(e, 'Home').storage) ? 'RUNNING' : 'FAIL';
+      }
+      const inv = w.get(e, 'Inventory'); put(store, 'glow', take(inv, 'glow', countOf(inv, 'glow'))); return 'DONE';
+    },
+    end(ctx, e, job) { job.act = null; job.orb = false; },
+  },
+
+  // Sigue a un animal o a una persona a unos pasos, sin que la molesten sus luces, y anota lo que estaba haciendo.
+  Observe: {
+    label: 'Mirando este mundo',
+    start(ctx, e, job) {
+      const { w, rng } = ctx, p = w.get(e, 'Position'), b = w.get(e, 'Brain'), c = ctx.village?.center, last = new Set((b.notes ?? []).slice(-4).map(n => n.id)), kid = lifeStage(w, e) === 'young'; let best = null, bs = 0; job.t = 0;
+      for (const o of w.query('Species', 'Brain', 'Position', 'Health')) {
+        if (o === e || isAlien(w, o)) continue; const q = w.get(o, 'Position'), B = w.get(o, 'Brain'), d = gap(p, q); if (d > (kid ? 9 : 26) || B.inside || B.inDen || B.mad?.z || (c && Math.hypot(q.x - c[0], q.y - c[1]) > 40)) continue;
+        const id = w.get(o, 'Species').id, wild = ['wolf', 'bear', 'lion'].includes(id), s = (last.has(id) ? 0.35 : 1) * (wild ? 0.25 + 0.5 * mindOf(w, e).bold : 1) * (0.5 + rng()) / (6 + d); if (s > bs) { bs = s; best = o; }
+      }
+      if (best == null) { rest(ctx, e, 'Observe', 500); job.ok = false; return; }
+      job.ok = true; job.who = best; job.far = ['wolf', 'bear', 'lion'].includes(w.get(best, 'Species').id) ? 6 : 3.4; job.watch = 0; near(ctx, e, job);
+    },
+    step(ctx, e, job) {
+      const { w, tick } = ctx; if (!job.ok || !w.has(job.who, 'Health') || ++job.t > 1500) return job.note ? 'DONE' : 'FAIL';
+      const p = w.get(e, 'Position'), q = w.get(job.who, 'Position'), d = gap(p, q), name = job.name ??= w.has(job.who, 'Person') ? nameOf(w, job.who) : null, B = w.get(job.who, 'Brain'); if (B.inside || B.inDen) return job.note ? 'DONE' : 'FAIL';
+      if (!arrived(ctx, e) && d > job.far) { if (tick % 60 === 0) near(ctx, e, job); return 'RUNNING'; }
+      if (d > job.far + 2.5) { if (tick % 20 === 0 && !near(ctx, e, job)) return 'FAIL'; return 'RUNNING'; }
+      w.get(e, 'Mover').path.length = 0; p.dir = 'side'; if (Math.abs(q.x - p.x) > 0.1) p.face = q.x > p.x ? 1 : -1;
+      job.label = name ? `Mirando qué hace ${name}` : 'Mirando a un animal y anotando';
+      if (++job.watch === 90) { job.note = takeNote(w, e, job.who, tick); const n = w.get(e, 'Needs'); n.fun = Math.min(1, (n.fun ?? 1) + 0.12); if (!job.note) return 'FAIL'; feel(w, e, 'curioso', 'aprendió algo de este mundo', tick, 200); }
+      return job.watch > 190 ? (rest(ctx, e, 'Observe', 200 + Math.floor(ctx.rng() * 300)), 'DONE') : 'RUNNING';
+    },
+    end() {},
+  },
+
+  // De noche, en ronda. Habla uno por vez: sus antenas pasan por los colores de lo que vio, y los demás contestan con los suyos.
+  Ring: {
+    label: 'Yendo a la antena',
+    start(ctx, e, job) {
+      const { w, grid } = ctx, a = antennaOf(w, ctx.village); job.on = a; job.t = 0; job.ok = false; if (a == null) return;
+      const q = w.get(a, 'Position'), taken = new Set(); for (const o of w.query('Person', 'Brain')) { const j = w.get(o, 'Brain').job; if (o !== e && j?.type === 'Ring' && j.seat != null) taken.add(j.seat); }
+      for (let k = 0; k < 16; k++) { const s = (k * 5 + e) % 16, x = Math.floor(q.x + Math.cos(s / 16 * 2 * Math.PI) * 3), y = Math.floor(q.y + 0.4 + Math.sin(s / 16 * 2 * Math.PI) * 2.3), id = y * grid.w + x; if (taken.has(id) || !grid.passable(x, y) || !goTo(ctx, e, x, y, { maxNodes: 4000 })) continue; job.seat = id; job.ok = true; break; }
+      if (!job.ok) rest(ctx, e, 'Ring', 400);
+    },
+    step(ctx, e, job) {
+      const { w, tick, clock } = ctx; if (!job.ok || !w.has(job.on, 'Structure')) return 'FAIL'; if (!arrived(ctx, e)) return ++job.t > 2500 ? 'FAIL' : 'RUNNING';
+      if (clock.hour >= 22 || clock.hour < 19) return 'DONE';
+      const p = w.get(e, 'Position'), q = w.get(job.on, 'Position'), n = w.get(e, 'Needs'); facing(p, q.x); n.fun = Math.min(1, (n.fun ?? 1) + 0.0012); job.label = job.lead ? 'Contando con luces lo que vio' : 'Mirando las luces de los suyos alrededor de la antena';
+      const st = w.get(job.on, 'Structure');
+      if (st.by === e && tick < st.until && tick >= st.until - 200) { job.lead = true; job.act = 'speak'; return 'RUNNING'; }
+      job.lead = false; job.act = null;
+      if (!(tick < st.until && tick >= st.until - 200) && freshNote(w.get(e, 'Brain'))) {   // nadie habla: le toca
+        const ears = []; for (const o of w.query('Person', 'Brain')) { const j = w.get(o, 'Brain').job; if (o !== e && j?.type === 'Ring' && j.on === job.on && !w.get(o, 'Mover').path.length) ears.push(o); }
+        st.by = e; st.until = tick + 200; tell(w, ctx.village, e, ears, tick);
+      }
+      return 'RUNNING';
+    },
+    end(ctx, e, job) { job.act = null; job.lead = false; },
+  },
+
+  CradleCare: {
+    label: 'Yendo a la cuna',
+    start(ctx, e, job) { const { w } = ctx; job.on = cradlesOf(w, ctx.village).find(c => babyNeeds(w.get(c, 'Structure')) && !busy(w, 'CradleCare', e, c)); job.t = 0; job.ok = job.on != null && to(ctx, e, job.on); if (!job.ok) rest(ctx, e, 'CradleCare', 300); },
+    step(ctx, e, job) {
+      const { w, tick } = ctx; if (!job.ok || !w.has(job.on, 'Structure') || ++job.t > 3000) return 'FAIL'; if (!arrived(ctx, e)) return 'RUNNING';
+      const B = w.get(job.on, 'Structure').baby, p = w.get(e, 'Position'), q = w.get(job.on, 'Position'); if (!B) return 'DONE'; if (gap(p, q) > 2.6) return 'FAIL';
+      facing(p, q.x); job.act = 'beam'; job.label = 'Dándole luz a la cría de la cuna'; B.glow = Math.min(1, B.glow + 0.006); if (B.glow < 1) return 'RUNNING';
+      feel(w, e, 'amor', 'le dio de su luz a la cría', tick, 300); return 'DONE';
+    },
+    end(ctx, e, job) { job.act = null; },
+  },
+
+  Flash: {
+    label: '¡Suelta un destello para espantarlo!',
+    start(ctx, e, job) { ctx.w.get(e, 'Mover').path.length = 0; job.left = 16; },
+    step(ctx, e, job) {
+      if (--job.left === 10) { flash(ctx.w, ctx.grid, e, ctx.tick); feel(ctx.w, e, 'miedo', 'algo se le vino encima', ctx.tick, 200); }
+      return job.left > 0 ? 'RUNNING' : 'DONE';
+    },
+    end() {},
+  },
+
+  // La gente, la primera vez que ve a uno.
+  GazeAlien: {
+    label: 'Mirando a alguien de otro mundo',
+    start(ctx, e, job) {
+      const { w } = ctx, s = w.get(e, 'Brain').sawStar, hut = w.get(e, 'Home')?.hut ?? w.get(e, 'Home')?.storage; job.t = 0; job.run = s.st === 'run';
+      if (job.run) { job.ok = hut != null && w.has(hut, 'Position') && to(ctx, e, hut); w.get(e, 'Mover').run = job.ok; job.label = 'Vuelve a su casa: vio a alguien de otro mundo'; }
+      else job.ok = w.has(s.e, 'Position') && (gap(w.get(e, 'Position'), w.get(s.e, 'Position')) < 3 || to(ctx, e, s.e, 1500));
+    },
+    step(ctx, e, job) {
+      const { w } = ctx, s = w.get(e, 'Brain').sawStar; if (!s) return 'DONE'; if (!job.ok) { s.over = 1; return 'DONE'; }
+      if (job.run) { if (!arrived(ctx, e) && ++job.t < 900) return 'RUNNING'; s.over = 1; return 'DONE'; }
+      if (!w.has(s.e, 'Position') || !w.has(s.e, 'Health')) { s.over = 1; return 'DONE'; }
+      const p = w.get(e, 'Position'), q = w.get(s.e, 'Position'); if (gap(p, q) > 2.6 && !arrived(ctx, e) && ++job.t < 400) return 'RUNNING';
+      w.get(e, 'Mover').path.length = 0; facing(p, q.x); job.act = s.st === 'greet' ? 'speak' : null; job.label = s.st === 'greet' ? 'Saludando a alguien de otro mundo' : 'Mirando a alguien de otro mundo';
+      if ((job.look = (job.look ?? 0) + 1) < 160) return 'RUNNING'; s.over = 1; return 'DONE';
+    },
+    end(ctx, e, job) { job.act = null; if (job.run) ctx.w.get(e, 'Mover').run = false; },
+  },
+};
+// Hasta unos pasos de donde está el otro, por el lado por el que ya viene.
+function near(ctx, e, job) {
+  const { w, grid, rng } = ctx, p = w.get(e, 'Position'), q = w.get(job.who, 'Position'), d = gap(p, q); if (d <= job.far) return true;
+  const k = job.far * 0.85 / d, at = grid.nearbyTile(rng, Math.floor(q.x + (p.x - q.x) * k), Math.floor(q.y + (p.y - q.y) * k), 2); return !!at && goTo(ctx, e, at[0], at[1], { maxNodes: 2500 });
+}

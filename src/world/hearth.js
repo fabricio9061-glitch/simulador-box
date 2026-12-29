@@ -4,7 +4,7 @@ import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { FARM } from './farm.js';
 import { lifeStage } from '../entities/spawn.js';
 import { coldFor } from './frost.js';
-import { iceTown, burnLamp } from './ice-folk.js?v=605';
+import { iceTown, burnLamp } from './ice-folk.js?v=608';
 
 // Lo que se guarda y el fuego de las casas. El líder hace la cuenta todos los días: comida para tres días (unas 2 comidas por persona) y,
 // si hay casas en la tierra nevada, leña para seis. Ahí cada casa habitada quema 1 de leña por día: sin leña, la familia pasa frío (salud
@@ -45,6 +45,7 @@ export function hearthSystem(w, grid, v, tick) {
     if (!w.has(h, 'Structure')) continue;
     const st = w.get(h, 'Structure');
     if (!st.owners?.length || !coldFor(w, grid, h)) { st.lit = false; continue; }
+    if (st.pod) { st.lit = true; continue; }                      // la vaina guarda el calor de los suyos
     if (st.igloo) { burnLamp(st); continue; }                    // la nieve corta el viento: sin lámpara no se está bien, pero no hace daño
     if (burn(v, store)) { st.lit = true; continue; }
     st.lit = false;

@@ -1,8 +1,8 @@
 import { PARTNERS } from './market.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { temperOf } from './society.js?v=605';
-import { capitalsOf, tieRealms, realmId } from './realm.js?v=605';
+import { temperOf } from './society.js?v=608';
+import { capitalsOf, tieRealms, realmId } from './realm.js?v=608';
 
 // Diplomacia entre reinos. Cada aldea guarda su relación con las demás: opinión de -1 a 1 y estado
 // (aliado, neutral o guerra). La opinión baja cuando los territorios se tocan y con líderes tiranos,
@@ -57,7 +57,7 @@ function contact(grid, aId, bId) {
 
 export function diplomacySystem(w, grid, root, rng, tick) {
   if (!root || tick % STEP) return;
-  const all = allVillages(root), towns = capitalsOf(root), pop = {}, of = Object.fromEntries(all.map(v => [v.id ?? 0, realmId(v)]));   // los tratos son entre reyes
+  const all = allVillages(root), towns = capitalsOf(root).filter(v => !v.race), pop = {}, of = Object.fromEntries(all.map(v => [v.id ?? 0, realmId(v)]));   // los tratos son entre reyes
   const beaten = {};                                                       // cuántos volvieron rendidos y lastimados de una guerra
   for (const e of w.query('Person', 'Home')) {
     const id = of[w.get(e, 'Home').village ?? 0] ?? 0; pop[id] = (pop[id] ?? 0) + 1;

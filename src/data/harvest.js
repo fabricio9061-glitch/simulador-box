@@ -16,6 +16,7 @@ export const GOODS = {
   pitaya: { name: 'pitayas', one: 'pitaya', food: 0.12, spoil: 0.12, value: 0.9, color: '#d8324e' },
   tuna: { name: 'tunas', one: 'tuna', food: 0.1, spoil: 0.07, value: 0.7, color: '#d8447a' },
   biznaga: { name: 'frutos de biznaga', one: 'fruto de biznaga', food: 0.06, spoil: 0.03, value: 0.6, color: '#eccb4a' },
+  glow: { name: 'hongos de luz', one: 'hongo de luz', food: 0.2, spoil: 0.004, value: 1.5, color: '#66e0c0' },   // de la cúpula de los aliens (world/alien-folk.js)
   date: { name: 'dátiles', one: 'dátil', food: 0.16, spoil: 0.005, value: 1.3, color: '#c07a34' },
   baobab: { name: 'frutos de baobab', one: 'fruto de baobab', food: 0.2, spoil: 0, value: 1.3, color: '#a89a5c' },   // la pulpa ya viene seca adentro de la cáscara: no se echa a perder
   oil: { name: 'aceite', one: 'aceite', food: 0.3, spoil: 0, value: 2.4, color: '#d8c23c' },
