@@ -3,7 +3,7 @@
 // Lo que nace o se planta después ya pregunta antes (herbClash, bushClash, flowerClash, antSoil y covered, en drawn-room.js).
 import { drawings, treeBehind, eachTile, inFront, refreshCovered, covered, nestCovered } from './drawn-room.js';
 import { BUILD, KINDS, bigKind, demolish } from './build.js';
-import { plannedBox } from './build-room.js?v=655';
+import { plannedBox } from './build-room.js?v=656';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { onCave, onRock } from './ground.js';
@@ -79,13 +79,15 @@ const inRills = grid => new Set((grid.rills ?? []).flatMap(r => r.path.slice(1, 
 // Una roca es más ancha y más alta que su casilla: tampoco puede estar pegada al costado de un edificio ni justo adelante, que lo tapa.
 const oreHides = (grid, i) => grid.ore[i] !== ORE.COAL && grid.ore[i] !== ORE.OBSIDIAN && nearWall(grid, i);
 const nearWall = (grid, i) => [-1, 1, -grid.w - 1, -grid.w, -grid.w + 1].some(d => covered(grid, i + d));
+// ¿Entra una piedra entera acá sin pisar ni tapar nada? Lo que ocupa la casilla misma lo mira quien pregunta (herbFree, o oreRoom en nature-tools.js).
+export const oreClear = (grid, k, rills = inRills(grid)) => !covered(grid, k) && !nearWall(grid, k) && !oreOnDen(grid, k) && !onCave(grid, k % grid.w, (k / grid.w) | 0, 1) && !overWater(grid, k) && !rills.has(k) && ![-1, 1, grid.w, -grid.w].some(d => grid.ore[k + d] || grid.tree[k + d] || grid.bush[k + d] || grid.farm[k + d]);
 function moveOres(grid) {
   const rills = inRills(grid); let n = 0;
   for (const i of [...(grid.oreList ?? [])]) {
     const kind = grid.ore[i], hid = kind && (covered(grid, i) || oreHides(grid, i) || oreOnDen(grid, i));
     if (!kind || (!hid && (kind === ORE.OBSIDIAN || kind === ORE.COAL || !(overWater(grid, i) || rills.has(i))))) continue;   // la obsidiana queda donde se enfrió la lava, y el carbón, al alcance de su mina
     const left = grid.oreLeft[i], bio = grid.map.bio, rocky = !hid && onRock(grid, i % grid.w, (i / grid.w) | 0);   // una veta de la sierra se queda en la sierra
-    const room = same => nearest(grid, i, 12, k => { const x = k % grid.w, y = (k / grid.w) | 0; return (!same || bio[k] === bio[i]) && herbFree(grid, k) && !grid.herb?.[k] && !covered(grid, k) && !nearWall(grid, k) && !oreOnDen(grid, k) && !onCave(grid, x, y, 1) && onRock(grid, x, y) === rocky && !overWater(grid, k) && !rills.has(k) && ![-1, 1, grid.w, -grid.w].some(d => grid.ore[k + d] || grid.tree[k + d] || grid.bush[k + d] || grid.farm[k + d]); });
+    const room = same => nearest(grid, i, 12, k => { const x = k % grid.w, y = (k / grid.w) | 0; return (!same || bio[k] === bio[i]) && herbFree(grid, k) && !grid.herb?.[k] && onRock(grid, x, y) === rocky && oreClear(grid, k, rills); });
     let j = room(true); if (j < 0 && (hid || rills.has(i))) j = room(false);           // en un bosque cerrado, al claro más cercano aunque sea de otro bioma
     if (j < 0) continue;
     grid.ore[i] = 0; grid.oreLeft[i] = 0; grid.ore[j] = kind; grid.oreLeft[j] = left; grid.oreList[grid.oreList.indexOf(i)] = j; n++;
@@ -129,7 +131,7 @@ function moveNests(grid) {
   }
 }
 
-// Una obra marcada que quedó donde ya hay otra cosa (partidas de antes de la v655): se desmarca, y la madera o la piedra que le habían llevado vuelve al depósito de su pueblo.
+// Una obra marcada que quedó donde ya hay otra cosa (partidas de antes de la v656): se desmarca, y la madera o la piedra que le habían llevado vuelve al depósito de su pueblo.
 function dropPlans(grid, w, list) {
   const D = list.filter(d => d.st.kind !== 'ruin'), hit = (x, y, b, d) => x + b[0] <= d.x + d.box[1] && d.x + d.box[0] <= x + b[1] && y + b[2] <= d.y + d.box[3] && d.y + d.box[2] <= y + b[3];
   for (const i of [...grid.planList]) {
