@@ -1,15 +1,15 @@
 // Íconos de lo que se construye: el mismo dibujo que se ve en el mapa, a la mitad, para la ficha de cada edificio y para la pestaña
 // Construir. Si un edificio se redibuja, su ícono cambia solo.
-import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=608';
-import { tombFrame } from '../render/tombs.js?v=608';
-import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=608';
-import { alienIcon } from '../render/alien-camp.js?v=608';
-import { iglooArt, cacheArt } from '../render/ice-camp.js?v=608';
-import { bridgeFrame } from '../render/bridge.js?v=608';
-import { wallArt } from '../render/walls.js?v=608';
-import { framed } from '../render/build-kit.js?v=608';
-import { half } from '../render/plants.js?v=608';
-import { fitIcon } from './icons-hd.js?v=608';
+import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=609';
+import { tombFrame } from '../render/tombs.js?v=609';
+import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=609';
+import { alienIcon } from '../render/alien-camp.js?v=609';
+import { iglooArt, cacheArt } from '../render/ice-camp.js?v=609';
+import { bridgeFrame } from '../render/bridge.js?v=609';
+import { wallArt } from '../render/walls.js?v=609';
+import { framed } from '../render/build-kit.js?v=609';
+import { half } from '../render/plants.js?v=609';
+import { fitIcon } from './icons-hd.js?v=609';
 
 function stack(w, h, ...parts) {                                            // varios dibujos en un mismo lienzo
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -43,7 +43,7 @@ const ART = {
   bridge: () => { const p = bridgeFrame(true, 2), W = p.c.width, H = p.c.height + 4; return stack(W, H, [brook(W, H), 0, 0], [p.u, 0, 0], [p.c, 0, 0]); },
   fence: () => row(1), palisade: () => row(11), wall: () => row(2), gate: () => row(3, 1),
 };
-for (const k of ['storage', 'granary', 'barracks', 'mill', 'smithy', 'healer', 'apiary', 'tavern', 'press', 'lookout']) ART[k] = color => small(buildingFrame(k, color));
+for (const k of ['storage', 'granary', 'barracks', 'mill', 'smithy', 'healer', 'apiary', 'tavern', 'press', 'lookout', 'market']) ART[k] = color => small(buildingFrame(k, color));
 
 export const townCanvas = (id, color) => ART[id](color);
 const urls = new Map();

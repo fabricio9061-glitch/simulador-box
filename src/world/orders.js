@@ -13,11 +13,11 @@ import { mindOf } from '../ai/mind.js';
 import { opinion, bond } from './social.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
-import { rankLabel } from './realm.js?v=608';
+import { rankLabel } from './realm.js?v=609';
 import { allVillages } from './kingdoms.js';
-import { fit, gap, humOf, kin, tally } from './brawl.js?v=608';
-import { temperOf } from './society.js?v=608';
-import { banish } from './settlers.js?v=608';
+import { fit, gap, humOf, kin, tally } from './brawl.js?v=609';
+import { temperOf } from './society.js?v=609';
+import { banish } from './settlers.js?v=609';
 
 const TPD = TICKS_PER_DAY, FORGET = 8 * TPD, MIN_KILL = 10, MIN_EXILE = 4;
 const first = (w, e) => nameOf(w, e).split(' ')[0], fem = (w, e) => w.get(e, 'Sex')?.sex === 'F';
@@ -168,11 +168,11 @@ export function ordersSystem(w, grid, root, rng, tick) {
 }
 
 // ---- las ganas ---- (desde ai/human-mind.js)
-export function orderScores(ctx, e, o, job) {
+export function orderScores(ctx, e, o, job) {                                 // (si está cerrando un trato con uno de afuera, no lo deja plantado para ir a mandar)
   const { w, village: v } = ctx, S = v?.sentence;
   if (S?.doer === e && w.has(S.who, 'Health')) { o.Punish = 1.98; return; }
   if (job === 'Command') { o.Command = 1.95; return; }
-  if (v?.leader === e && toCommand(ctx, e)) { humOf(w.get(e, 'Brain')).cmdAt = 0; o.Command = 1.95; }
+  if (v?.leader === e && !w.get(e, 'Brain').host && toCommand(ctx, e)) { humOf(w.get(e, 'Brain')).cmdAt = 0; o.Command = 1.95; }
 }
 
 // ---- en palabras ----

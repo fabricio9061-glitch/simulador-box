@@ -1,7 +1,7 @@
 // Lo que la aldea pone al aire libre: campamento, fogones, carreta, pozo, plaza, muelles y barcos. Materiales y piezas, en
 // build-kit.js. Medidas que usan otros archivos y no cambian: campamento 64x48, carreta 40x32, plaza 80x80, fogón 32x32
 // (centro en 16, 24), pozo 20x26, y el punto de apoyo de muelles y barcos.
-import { Art, M, dye, made, nz, rubble, crate, barrel, sack, boulder, timber, blaze, ring, roundLight, tiles } from './build-kit.js?v=608';
+import { Art, M, dye, made, nz, rubble, crate, barrel, sack, boulder, timber, blaze, ring, roundLight, tiles } from './build-kit.js?v=609';
 import { vnoise } from './noise.js';
 
 const pit = (a, cx, cy, rx, ry, n, w, lit, f, W, H) => {
@@ -62,6 +62,13 @@ export const wareFrame = (kinds, color) => made(`WARE|${kinds.join()}|${color}`,
   a.poly([[4, 4], [38, 4], [36, 17], [2, 17]], (x, y) => { const v = y - 4, band = v === 1 || v === 11, end = x < 5 - v * 0.16 || x > 36.4 - v * 0.16; a.put(x, y, band || end ? M.cloth : R, (band || end ? 3 : 2.3) + (vnoise(x / 3, y / 2, 21) - 0.5) * 0.9 + (v === 0 ? 0.6 : v === 12 ? -1 : 0)); });
   for (let x = 2; x < 36; x += 2) a.put(x, 17, M.rope, 3);                  // los flecos
   kinds.slice(0, 3).forEach((k, i) => { a.ox = (kinds.length === 1 ? 16 : kinds.length === 2 ? 9 + i * 14 : 5 + i * 11); a.oy = 5; for (let x = 1; x < 9; x++) { const n = a.i(x, 9); if (n >= 0 && a.r[n]) a.t[n] -= 1.2; } HEAP[shape(k)](a, DISH[k] ? dye(DISH[k][1]) : null); }); a.ox = a.oy = 0;
+  return a.done();
+});
+
+// Lo que hay sobre el mostrador del puesto de mercado (houses.js: market): hasta cuatro montones, dos a cada lado del que atiende. Mismo lienzo que el puesto.
+export const stallWares = kinds => made(`STALL|${kinds.join()}`, () => {
+  const a = new Art(64, 64);
+  kinds.forEach((k, i) => { if (!k) return; a.ox = [10, 18, 34, 26][i]; a.oy = [39, 39, 39, 41][i]; HEAP[shape(k)](a, DISH[k] ? dye(DISH[k][1]) : null); }); a.ox = a.oy = 0;
   return a.done();
 });
 

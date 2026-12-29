@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-29, con la v607 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-29, con la v609 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -37,10 +37,10 @@
 - **Para medir:** `node herramientas/encimado/servidor.cjs . 2026 9001`, y en otra consola `python3 herramientas/encimado/pedir.py 9001 "$PWD/herramientas/encimado/contar.js"`. También acepta código suelto (`__sb.simulate(300)`) o `shot archivo.png x y zoom`.
 - **Casas cavadas (v568), lo que no se probó:** un celular de verdad, una partida larga con un pueblo grande, y los hormigueros con un árbol justo al costado. Medido dos días sin aldeanos en 2026, 11 y 777: nada encimado (en la 11 con la v566, 21 cosas) y la misma cantidad de madrigueras.
 
-**Lo que harían los pueblos solos** (28 dic: "Me gusta"). La torre ya está (v591). Faltan, en este orden:
+**Lo que harían los pueblos solos** (28 dic: "Me gusta"). Ya están los tres: la torre (v591), el puente (v601) y el puesto de mercado (v609).
 
+- **Puesto de mercado (v609), lo que no se probó:** un celular de verdad, un pueblo que junte por su cuenta los dos viajes de comercio y las tres casas (se le dieron la madera y las visitas; el lugar, la obra y el uso salieron solos), un trato que venga por mar, y cómo se ve quemado y en ruinas. Visto con `node herramientas/comercio/puesto.mjs 11 CARPETA` (y en la 2026), con la gente sin hambre ni frío y sin animales: tres tratos cerrados en el puesto y lo recibido guardado en el almacén. Con `nadie` al final, el comerciante espera toda la noche, a los 700 pasos de día va al almacén y cierra ahí. Medido 3 días en la isla 11 con y sin puestos: sin errores, y la gente (15 y 13 de 18) y el hambre (0,61 y 0,54) quedan parecidas; las muertes son por leones y osos. En esos 3 días nadie llegó a cerrar en el puesto: las fieras, el frío y la noche cortan el viaje, y el trato que hubo fue en el almacén. Si pasa seguido en partidas largas, mirar `boothFor` y `T.direct` en `src/ai/jobs/trade-jobs.js`.
 - **Puente (v601), lo que no se probó:** un celular de verdad, dos pueblos rivales con el puente en el medio, y un elefante frente a uno (no lo pisa: tiene que nadar o dar la vuelta). En la isla 11, con madera y comida puestas a mano, un pueblo de 8 lo pidió solo el segundo día, lo terminó el quinto, lo cruzaron personas y animales, y enseguida pidió otro para el canal ancho. Tardan porque primero van las casas. No tiene logro propio. Para mirar uno: `node herramientas/puente/probar.mjs 11 CARPETA`.
-- **Puesto de mercado para los comerciantes (`BUILD` 19): sin empezar.** La idea: un puesto al que va el que viene a comerciar (hoy va al almacén, `go()` en `src/ai/jobs/trade-jobs.js`), donde apoya lo que trae (`job.spread`) y lo atiende alguien del pueblo. Los lugares que toca un edificio nuevo se ven en los cambios de la v591 (la torre). **Antes de medirlo:** en la v591 nadie atiende a los comerciantes, porque hay dos tareas con el mismo nombre, `Attend` (la del parto, en `birth-jobs.js`, tapa a la de comercio, en `trade-jobs.js`). El hilo de las rutas de comercio avisó que la va a renombrar `Haggle`: mirá primero si ya está en `main`.
 
 - **Torre de vigía (v591), lo que no se probó:** un celular de verdad y una guerra entre dos pueblos con torre. En 6 días en la isla 11, un pueblo de 10 la planea solo al quinto día, pero con hambre tarda en juntar los 10 de madera. Con la torre puesta suben de día y de noche; un león puesto a 19 pasos fue visto y avisado, el guardia salió a pelear y los demás quedaron alertas.
 
