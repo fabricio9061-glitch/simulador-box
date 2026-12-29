@@ -91,7 +91,7 @@ import { myBother } from '../world/in-the-way.js?v=643';
 import { buryScore, farewellScore } from '../world/farewell.js';
 import { kindred } from '../data/cerdoli.js';
 import { cutOff } from '../world/safe-place.js?v=643';
-import { calmOf, FED, madOf } from '../world/mad.js';
+import { anyMad, calmOf, FED, madOf } from '../world/mad.js';
 import { luckScores } from '../world/bless.js';
 import { risenScores } from '../world/risen.js';
 import { waveFlee, waveScores } from '../world/wave-mind.js';
@@ -487,10 +487,12 @@ function common(ctx, e, sp) {
   // manada que estaban al lado, los hace huir sin haber visto nada.
   let flee = 0, alert = 0;
   const person = w.has(e, 'Person');
-  if (!((sp.prey && !hurt) || w.get(e, 'Livestock')?.penned || safeInside(ctx.grid, w.get(e, 'Brain'), ctx.tick))) {     // un lobo herido huye de los soldados; bajo tierra, a salvo
+  const tough = sp.prey && !hurt;                                        // un cazador sano no le escapa a nadie, salvo a uno fuera de sí que puede más que él
+  if (!((tough && !anyMad(ctx.tick)) || w.get(e, 'Livestock')?.penned || safeInside(ctx.grid, w.get(e, 'Brain'), ctx.tick))) {     // un lobo herido huye de los soldados; bajo tierra, a salvo
     // Muerto de hambre o de sed se arriesga, cada uno según su carácter (ai/dare.js): deja que el cazador se arrime más y no
     // pierde el rato vigilando. Con el cazador encima, corre siempre.
-    const t = threatNear(w, e), dare = person ? 0 : dareOf(w, e);
+    let t = threatNear(w, e); if (tough && t && !madOf(w.get(t.e, 'Brain'), ctx.tick)) t = null;
+    const dare = person ? 0 : dareOf(w, e);
     // La clueca no se mueve: echada sobre el nido, chata y callada, confía en que no la vean (levantarse la delataría a
     // ella y a los huevos). Sale disparada recién cuando el cazador la tiene encima o se le viene derecho.
     const sit = !person && sitting(w, e);
@@ -502,7 +504,7 @@ function common(ctx, e, sp) {
       if (r === 'flee') flee = dare > 0 && t.seen && t.d < 2.5 ? 3.2 : 2;   // lo tiene encima: ni la sed más grande lo deja ahí parado
       else if (r === 'alert' && dare < 0.6) alert = 1.3 * (1 - dare);
     }
-    else if (sit) { /* oye la alarma de los demás y se aplasta más contra el nido */ }
+    else if (tough || sit) { /* oye la alarma de los demás y se aplasta más contra el nido */ }
     else {
       const b = w.get(e, 'Brain'), al = alarmNow(w, e, b, ctx.tick), p = w.get(e, 'Position');
       if (al && !al.checked && (al.panic || dare < 0.45) && Math.hypot(al.x - p.x, al.y - p.y) < 12) {   // (si ya miró bien y no vio nada, sigue con lo suyo)
