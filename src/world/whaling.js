@@ -7,7 +7,8 @@
 //   arrastra el barco hasta cansarse y puede cortar la soga o golpear el barco. Al costado sacan la grasa y la derriten a bordo.
 // · Cuidan que no se acaben: cuentan las que vieron estos días. No tocan crías, madres con cría ni preñadas, y tienen que quedar dos parejas.
 // Lo que hace la ballena está en whales.js; los gestos de la gente, en ai/jobs/whale-jobs.js.
-import { hourOf } from '../core/calendar.js?v=603';
+import { onesOf } from './kinds.js';
+import { hourOf } from '../core/calendar.js?v=604';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst } from '../core/fx.js';
 import { countOf, put } from '../entities/inventory.js';
@@ -20,7 +21,7 @@ import { openSpot, seaWetAt } from './sea.js';
 import { shipScare } from './whales.js';
 import { die } from './critter-mind.js';
 import { skill } from './skills.js';
-import { respect } from './claims.js?v=603';
+import { respect } from './claims.js?v=604';
 
 const BLUB = 45, BONES = 10, FRESH = 3 * TPD;                             // grasa y huesos de una ballena adulta; hasta cuándo sirve la carne para la gente
 const SEEN = 12 * TPD, EYES = 16, LOOKOUT = 21;                          // cuánto se acuerdan de una ballena; desde dónde la ven en tierra y desde el palo del barco
@@ -99,7 +100,7 @@ function spare(v, sex, tick) {
   return n[m] > 2 && n[1 - m] >= 2;
 }
 function fair(grid, v, o, tick) {                                         // las que se pueden cazar
-  return o.k === 'whale' && !o.gone && !o.away && !o.young && !o.preg && o.s !== 'beached' && !grid.critters.some(c => c.k === 'whale' && c.young && c.mom === o && !c.gone) && spare(v, o.sex, tick);
+  return o.k === 'whale' && !o.gone && !o.away && !o.young && !o.preg && o.s !== 'beached' && !onesOf(grid, 'whale').some(c => c.k === 'whale' && c.young && c.mom === o && !c.gone) && spare(v, o.sex, tick);
 }
 function plan(w, grid, v, tick) {
   for (const [k, q] of Object.entries(v.seenWhales ?? {})) if (tick - q[0] > SEEN) delete v.seenWhales[k];
@@ -154,7 +155,7 @@ export function unloadScore(ctx, e, { job, room }) {
 // ---- la salida ----
 const at = p => [Math.floor(p.x), Math.floor(p.y)];
 function sailTo(grid, bt, p, x, y) { bt.path = seaRoute(grid, at(p), [Math.floor(x), Math.floor(y)], 'whaler') ?? []; return bt.path.length > 0; }
-const whaleBy = (grid, uid) => grid.critters.find(o => o.k === 'whale' && !o.gone && o.uid === uid) ?? null;
+const whaleBy = (grid, uid) => onesOf(grid, 'whale').find(o => o.k === 'whale' && !o.gone && o.uid === uid) ?? null;
 const DOING = { sail: 'Buscando ballenas desde el barco', chase: 'Persiguiendo una ballena', tow: 'Aguantando: la ballena arrastra el barco', flense: 'Sacando la grasa y derritiéndola a bordo', home: 'Volviendo al puerto' };
 export const tripText = T => DOING[T?.ph] ?? 'Esperando para zarpar';
 function hurtHand(w, grid, v, bt, rng, tick) {
@@ -175,12 +176,12 @@ function voyage(w, grid, v, ship, bt, rng, tick) {
   const T = bt.trip, p = w.get(ship, 'Position'), harp = bt.hands[0], bow = [p.x + 1.8 * (p.face ?? 1), p.y];
   if (T.act && tick > T.act) T.act = 0;
   if (bt.hands.length < 2 && T.ph !== 'home') { free(grid, T); goHome(grid, bt, p, 'quedaron muy pocos a bordo'); }
-  if (tick % 20 === 0) for (const o of grid.critters) if (o.k === 'whale' && !o.gone && !o.away && showing(o, tick) && Math.hypot(o.x - p.x, o.y - p.y) < LOOKOUT) note(v, o, tick);   // el que mira desde el palo
+  if (tick % 20 === 0) for (const o of onesOf(grid, 'whale')) if (o.k === 'whale' && !o.gone && !o.away && showing(o, tick) && Math.hypot(o.x - p.x, o.y - p.y) < LOOKOUT) note(v, o, tick);   // el que mira desde el palo
   if (T.ph === 'sail' || T.ph === 'chase') {
     if (tick > T.until) { goHome(grid, bt, p, 'no pudieron con ninguna'); return; }
     if (tick % 20 === 0) {
       let best = null, bd = LOOKOUT;
-      for (const o of grid.critters) { if (o.k !== 'whale' || !showing(o, tick)) continue; const d = Math.hypot(o.x - p.x, o.y - p.y) - (o.uid === T.tgt ? 5 : 0); if (d < bd && fair(grid, v, o, tick)) { bd = d; best = o; } }
+      for (const o of onesOf(grid, 'whale')) { if (o.k !== 'whale' || !showing(o, tick)) continue; const d = Math.hypot(o.x - p.x, o.y - p.y) - (o.uid === T.tgt ? 5 : 0); if (d < bd && fair(grid, v, o, tick)) { bd = d; best = o; } }
       if (best) { if (T.ph === 'sail') tally(grid, 'avistanBallena'); T.ph = 'chase'; T.tgt = uidOf(best); T.lx = best.x; T.ly = best.y; T.saw = tick; }
       else if (T.ph === 'chase' && tick - T.saw > 700) { T.ph = 'sail'; T.tgt = null; bt.path = []; }
     }

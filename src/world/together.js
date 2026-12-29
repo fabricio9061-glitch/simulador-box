@@ -9,10 +9,10 @@
 // · Hacer las paces (sorryFor, MakeUp): después de una pelea, el que lo siente va a buscar al otro. El otro perdona o no.
 // De dónde sale: los «bees» de los colonos (Canadian Encyclopedia), la charla junto al fuego de los ju/'hoansi (Wiessner 2014), los cuentos y la
 // cooperación entre los agta (Smith 2017) y cómo aflojan las tensiones los pueblos que crecen (Dunbar 2022).
-import { peaceWith } from './whisper.js?v=603';
-import { hourOf } from '../core/calendar.js?v=603';
+import { peaceWith } from './whisper.js?v=604';
+import { hourOf } from '../core/calendar.js?v=604';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { SNAKES } from '../data/snake-kinds.js?v=603';
+import { SNAKES } from '../data/snake-kinds.js?v=604';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { SPECIES } from '../data/species.js';
@@ -24,8 +24,8 @@ import { SKILLS, skill, practice } from './skills.js';
 import { fireOf } from './human-needs.js';
 import { bigKind, KINDS } from './build.js';
 import { feel } from './feelings.js';
-import { humOf, kin, gap, fit, tally } from './brawl.js?v=603';
-import { temperOf } from './society.js?v=603';
+import { humOf, kin, gap, fit, tally } from './brawl.js?v=604';
+import { temperOf } from './society.js?v=604';
 
 const TPD = TICKS_PER_DAY;
 const grown = (w, e) => lifeStage(w, e) !== 'young';
@@ -158,7 +158,7 @@ function agree(w, grid, v, C, here, tick) {
     const join = q.S[what] + (m.social - 0.5) * 0.4 + soft(w, q.e) * 0.5 > rest;
     (join ? yes : no).push(q.e);
     const best = bestYield(w.get(q.e, 'Brain'))?.k;
-    H.met = { at: tick, what, join }; H.vow = join ? { what, until: tick + 2 * TPD, task: what === 'lena' ? 'logger' : what === 'comida' ? FOOD_TASK[best] ?? 'gatherer' : 'builder', or: what === 'casa' ? 'logger' : null } : null;
+    H.met = { at: tick, what, join }; H.vow = join ? { what, until: tick + 2 * TPD, task: what === 'lena' ? 'logger' : what === 'comida' ? FOOD_TASK[best] ?? 'gatherer' : 'builder', or: what === 'casa' ? 'logger' : null } : H.vow?.voice && tick < H.vow.until ? H.vow : null;
     const M = w.get(q.e, 'Mood'); if (M) M.stress = Math.max(0, M.stress - 0.05);      // hablarlo alivia, gane o no
   }
   tally(grid, 'reunion'); for (let k = no.length; k--;) tally(grid, 'noSeSuma');

@@ -9,6 +9,7 @@
 // · Si la asustan, se tira al agua y sale lejos.
 // · Pesca también en el mar, pero la sal se le queda en el pelo, que así abriga menos. Las de la costa van a lagunas y charcos dulces a enjuagarse
 //   (MarLIN; «Factors influencing use of freshwater pools by otters», Universidad de Aberdeen). memoOf(b).salt: cuánta lleva, de 0 a 1.
+import { onesOf } from '../world/kinds.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { FISH_ID } from '../data/foodweb.js';
@@ -18,7 +19,7 @@ import { suckling } from '../world/animal-life.js';
 import { die } from '../world/critter-mind.js';
 import { dislike } from '../world/habitat.js';
 import { burrowById, kitDen } from '../world/warren.js';
-import { shores, waterWay, clearWater, wetAt, dipIn, dipOut, paddle, along, cross } from '../world/otter-swim.js?v=603';
+import { shores, waterWay, clearWater, wetAt, dipIn, dipOut, paddle, along, cross } from '../world/otter-swim.js?v=604';
 import { isleAt } from '../world/ice-isle.js';
 import { threatNear } from './senses.js';
 import { mindOf, dangerAt, remember } from './mind.js';
@@ -58,7 +59,7 @@ function pickShore(ctx, e, { away = null, near = null, r = 40, pesca = false, fr
   const { w, grid, tick } = ctx, p = near ?? w.get(e, 'Position'), b = w.get(e, 'Brain'), M = memoOf(b), gut = pesca ? Math.max(0, 0.45 - w.get(e, 'Needs').hunger) / 0.45 : 0; let best = null, bs = -1e9;   // gut: cuánto le aprieta el hambre
   const jaws = s => M.jaws && tick < M.jaws.until && Math.hypot(s.x - M.jaws.x, s.y - M.jaws.y) < 10;   // ahí casi la agarran: por más pesca que haya, prueba en otra orilla o en otra agua
   const nest = nursery(ctx, e);                                            // con crías, no se va lejos: tiene que volver a darles de mamar
-  const fish = pesca ? (grid.critters ?? []).filter(c => c.k === 'pfish' && !c.gone && EATS.has(FISH_ID[c.sp ?? 0]) && Math.abs(c.x - p.x) < 16 && Math.abs(c.y - p.y) < 16) : [];   // los que alcanza a ver u oír saltar
+  const fish = pesca ? onesOf(grid, 'pfish').filter(c => c.k === 'pfish' && !c.gone && EATS.has(FISH_ID[c.sp ?? 0]) && Math.abs(c.x - p.x) < 16 && Math.abs(c.y - p.y) < 16) : [];   // los que alcanza a ver u oír saltar
   const salty = away || near ? 0 : (6 + 14 * (M.salt ?? 0)) * (1 - gut);   // prefiere lo dulce, y más si ya le pica; con mucha hambre le da lo mismo
   for (const s of shores(grid)) {
     const d = Math.hypot(s.x + 0.5 - p.x, s.y + 0.5 - p.y); if (d > r || fresh && isSea(grid, s.lake) || tick < (M.noWay?.[`${s.x},${s.y}`] ?? 0)) continue;

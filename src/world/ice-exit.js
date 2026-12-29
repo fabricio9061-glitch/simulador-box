@@ -5,12 +5,13 @@
 // flota bien pero se cansa (a-z-animals.com). Todos con la cabeza afuera, y el que está agotado flota y avanza menos.
 // Nadie los manda: cada uno junta ganas (hambre, frío, el rato que lleva ahí, ver irse a otro) contra el miedo que le da el agua (su carácter, y cuánto
 // falta contra lo bien que nada su especie). Se para en el borde, duda, y se tira. Cansado, se sube a un hielo flotante a recuperar fuerzas.
+import { onesOf } from './kinds.js';
 import { B, FIRST_LAND } from './biomes.js';
 import { MinHeap } from '../core/heap.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { burst } from '../core/fx.js';
 import { isleTile } from './ice-isle.js';
-import { bergAt } from './icebergs.js?v=603';
+import { bergAt } from './icebergs.js?v=604';
 import { mindOf } from '../ai/mind.js';
 import { mindOfC, die } from './critter-mind.js';
 import { goTo, walking } from '../ai/meerkats.js';
@@ -190,7 +191,7 @@ export function iceExitStep(grid, rng, o, tick) {
     else if ((tick + Math.floor((o.ph ?? 0) * 10)) % 20 || o.eggs) return false;
     const D = wayBack(grid); if (!D || !(D[i] < Infinity)) return false;
     if (!o.mom && (o.ve ?? 1) < breath(o.k, D[i]) - 0.15) return false;
-    if (!o.mom && !dares(o, o.k, mindOfC(o), o.vf ?? 0.7, D[i], tick, grid.critters.some(c => c !== o && c.k === o.k && c.cross && Math.hypot(c.x - o.x, c.y - o.y) < 14) ? 1 : 0)) return false;
+    if (!o.mom && !dares(o, o.k, mindOfC(o), o.vf ?? 0.7, D[i], tick, onesOf(grid, o.k).some(c => c !== o && c.k === o.k && c.cross && Math.hypot(c.x - o.x, c.y - o.y) < 14) ? 1 : 0)) return false;
     if (o.k === 'mole') { o.deep = false; o.s = 'up'; o.home = o.site = null; o.next = null; }
     if (o.k === 'monkey' || o.k === 'sloth') { o.climb = false; }
     o.z = 0; o.mv = null; o.cross = { ph: 'go', s: {} }; return true;

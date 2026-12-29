@@ -10,10 +10,11 @@
 //   grasa de la madre (ella casi no come esos días) y la sigue pegada a un costado. Los tiburones, con mucha
 //   hambre, pueden atacar a una ballenita: la madre la defiende a coletazos. Fuera del mar (en tierra o en agua dulce)
 //   una ballena queda varada: es la misma ballena, se muere aplastada por su peso si no vuelve al agua.
+import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=603';
+import { PD, YEAR } from '../core/calendar.js?v=604';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { onBirth, labor, laborStep, bornStep } from './critter-birth.js';
@@ -179,7 +180,7 @@ function hooked(grid, rng, o, tick) {
 }
 // Las que están cerca de una arponeada se asustan y aprenden a tenerles miedo a los barcos.
 export function shipScare(grid, o, tick, r = 16) {
-  for (const c of grid.critters) if (c.k === 'whale' && !c.gone && !c.away && Math.hypot(c.x - o.x, c.y - o.y) < r) { c.shipFear = tick; if (c !== o) tally(grid, 'ballenaAprendeBarcos'); }
+  for (const c of onesOf(grid, 'whale')) if (c.k === 'whale' && !c.gone && !c.away && Math.hypot(c.x - o.x, c.y - o.y) < r) { c.shipFear = tick; if (c !== o) tally(grid, 'ballenaAprendeBarcos'); }
 }
 const WANT_EXTRA = ['Breathe', 'Court', 'Nurse', 'Migrate', 'Calve', 'Call', 'Hide'];
 
@@ -238,9 +239,9 @@ export function whaleStep(grid, rng, o, tick, env) {
 function think(grid, rng, o, tick, env) {
   const adult = !o.young, sw = swarmFor(grid, env, o, tick);
   const due = env.phase === 3 || (env.phase === 2 && env.sd >= PD[4]);     // le falta poco para parir
-  const mother = grid.critters.some(c => c.k === 'whale' && c.young && c.mom === o && !c.gone);
-  const calfHungry = mother && grid.critters.some(c => c.k === 'whale' && c.young && c.mom === o && !c.gone && (c.vf ?? 1) < 0.75);
-  const kin = grid.critters.filter(c => c.k === 'whale' && c !== o && !c.gone && !c.away);
+  const mother = onesOf(grid, 'whale').some(c => c.k === 'whale' && c.young && c.mom === o && !c.gone);
+  const calfHungry = mother && onesOf(grid, 'whale').some(c => c.k === 'whale' && c.young && c.mom === o && !c.gone && (c.vf ?? 1) < 0.75);
+  const kin = onesOf(grid, 'whale').filter(c => c.k === 'whale' && c !== o && !c.gone && !c.away);
   const near = kin.reduce((m, c) => Math.min(m, Math.hypot(c.x - o.x, c.y - o.y)), 99);
   // La madre con cría evita a los machos que andan cortejando (la cría se cansa y la pueden separar): agua baja y tranquila.
   const wary = mother && kin.some(c => !c.young && c.sex === 'M' && c.court && Math.hypot(c.x - o.x, c.y - o.y) < 12);
@@ -396,7 +397,7 @@ function courtship(grid, rng, o, f, tick, env) {
   if (f.preg || breedBlockC(f)) return;
   // Ella elige (Kraus & Hatch; ballena franca austral): varios machos la rodean a la vez, sin pelear entre ellos.
   // Ella mira a los que tiene al lado y se queda con el que ve más gordo y sano; a los otros los esquiva rodando.
-  const suit = grid.critters.filter(c => c.k === 'whale' && !c.gone && !c.young && c.sex === 'M' && c.court === f && Math.hypot(c.x - f.x, c.y - f.y) < 3.5);
+  const suit = onesOf(grid, 'whale').filter(c => c.k === 'whale' && !c.gone && !c.young && c.sex === 'M' && c.court === f && Math.hypot(c.x - f.x, c.y - f.y) < 3.5);
   f.suitors = suit.length; f.suitAt = tick;
   const worth = c => (c.fat ?? 0.5) * (c.vh ?? 1) * (1 - 0.4 * (c.vt?.injury?.sev ?? 0)) + (f.likes?.[c.uid] ?? 0);
   const best = suit.reduce((b, c) => !b || worth(c) > worth(b) ? c : b, null);
@@ -448,7 +449,7 @@ function ashore(grid, o) {
 // De vez en cuando la corriente trae una que murió mar afuera (de vieja o enferma). Entra por el borde del mapa y va flotando hasta la playa.
 const ADRIFT = 1 / 20;                                                   // más o menos una por año
 function driftIn(grid, rng) {
-  if (grid.lifeless || rng() > ADRIFT || grid.critters.some(c => c.k === 'stranded' && c.what === 'whale')) return false;
+  if (grid.lifeless || rng() > ADRIFT || onesOf(grid, 'stranded').some(c => c.k === 'stranded' && c.what === 'whale')) return false;
   const e = edgeOf(grid, rng() * grid.w, rng() * grid.h); if (!e) return false;
   leaveBody(grid, { x: e[0], y: e[1], sz: r2(0.8 + rng() * 0.2), sex: rng() < 0.5 ? 'M' : 'F', face: rng() < 0.5 ? -1 : 1, hx: rng() < 0.5 ? -1 : 1, ph: rng() * 6, _H: { cause: 'vejez' } }, true);
   tally(grid, 'ballenaALaDeriva');
@@ -611,7 +612,7 @@ export const whaleBars = c => c.k === 'whale' ? [['Aire', c.air ?? 1, '#9fd8f0']
 export function whaleText(grid, o, tick) {
   if (o.k !== 'whale') return '';
   if (o.young) return '';
-  const calf = (grid.critters ?? []).some(c => c.k === 'whale' && c.young && c.mom === o && !c.gone);
+  const calf = onesOf(grid, 'whale').some(c => c.k === 'whale' && c.young && c.mom === o && !c.gone);
   if (calf) return o.wary ? 'Anda sola con su ballenita y se aparta de los machos que cortejan, buscando agua tranquila' : 'Anda sola con su ballenita, pegada a ella';
   if (o.sex === 'F' && o.suitAt && tick - o.suitAt < 600 && o.suitors > 0) return o.suitors > 1 ? `${o.suitors} machos la rodean; ella elige al que ve más gordo y sano` : 'Un macho la corteja; ella decide';
   if (o.sex === 'M' && o.court && !o.court.gone) return 'Corteja a una hembra junto a otros machos, sin pelearse: ella elige';

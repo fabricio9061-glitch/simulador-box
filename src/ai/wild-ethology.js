@@ -13,17 +13,18 @@
 // · Peces: cuando uno se asusta, los de su especie que están cerca lo notan: unos se quedan duros, otros salen disparados, y se juntan.
 // · Ballena: la madre descansa panza arriba para que la cría no mame un rato; y cada tanto asoma la cabeza, parada, a mirar.
 // Lo que aprende cada uno queda en él, con la partida.
-import { coralThought } from '../world/corals.js?v=603';
-import { YEAR } from '../core/calendar.js?v=603';
+import { onesOf } from '../world/kinds.js';
+import { coralThought } from '../world/corals.js?v=604';
+import { YEAR } from '../core/calendar.js?v=604';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
 import { seaOtterThought } from '../world/sea-otters.js';
-import { octopusThought } from '../world/octopus.js?v=603';
+import { octopusThought } from '../world/octopus.js?v=604';
 import { tortoiseThought, tortoiseText } from '../world/tortoises.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { chameleonThought } from '../world/chameleons.js';
-import { freezing } from '../world/cold-blood.js?v=603';
+import { freezing } from '../world/cold-blood.js?v=604';
 import { hedgehogThought } from '../world/hedgehog.js';
 import { moleThought } from '../world/star-mole.js';
 import { scorpionThought } from '../world/scorpions.js';
@@ -111,7 +112,7 @@ export function trickStep(grid, rng, o, tick) {
     }
   }
   if (o.s === 'stir') { if (tick % 24 === 0) burst(o.x + (o.face ?? 1) * 0.15, o.y + 0.05, 'dust'); }
-  else if (tick % 60 === 0) for (const q of grid.critters) {             // las que miran de cerca lo van aprendiendo
+  else if (tick % 60 === 0) for (const q of onesOf(grid, 'heron')) {             // las que miran de cerca lo van aprendiendo
     if (q.k !== 'heron' || q === o || q.gone || q.bait || q.nest || gap(q, o) > 8 || q.s === 'roost') continue;
     q.baitSeen = (q.baitSeen ?? 0) + (q.young ? 0.09 : 0.04) * (0.6 + mindOfC(q).curious);
     if (q.baitSeen >= 1) { q.bait = 0.2; q.baitBy = 'otra'; q.baitSeen = undefined; tally(grid, 'garzaAprende'); floatText(q.x, q.y - 1.1, '¡Ajá!', '#e8f0ff'); }
@@ -121,7 +122,7 @@ export function trickStep(grid, rng, o, tick) {
 // La que ya estaba echa a otra de su sexo que se le mete a pescar al lado. Devuelve la que se tiene que ir.
 export function heronRival(grid, o, tick) {
   if (o.young || tick < (o.chaseAt ?? 0)) return null;
-  for (const c of grid.critters) {
+  for (const c of onesOf(grid, 'heron')) {
     if (c.k !== 'heron' || c === o || c.gone || c.young || c.sex !== o.sex || c.L !== o.L || gap(c, o) > 6 || (c.s !== 'wade' && c.s !== 'walk')) continue;
     const mine = (o.lakeAt ?? 0) < (c.lakeAt ?? 0) ? 0.25 : -0.25, win = (o.vh ?? 1) * 0.4 + mindOfC(o).bold * 0.5 + mine >= (c.vh ?? 1) * 0.4 + mindOfC(c).bold * 0.5;
     const lose = win ? c : o, by = win ? o : c;
@@ -138,7 +139,7 @@ export function sharkBoss(grid, o, body) {
   if ((o.vf ?? 1) < 0.12) return null;
   const me = sharkSize(o);
   let boss = null;
-  for (const c of grid.critters) if (c.k === 'shark' && c !== o && !c.gone && c.s === 'scav' && c._body === body && !c.waits && c._at && gap(c, { x: c._at[0], y: c._at[1] }) < 1.5 && sharkSize(c) > me && (!boss || sharkSize(c) > sharkSize(boss))) boss = c;
+  for (const c of onesOf(grid, 'shark')) if (c.k === 'shark' && c !== o && !c.gone && c.s === 'scav' && c._body === body && !c.waits && c._at && gap(c, { x: c._at[0], y: c._at[1] }) < 1.5 && sharkSize(c) > me && (!boss || sharkSize(c) > sharkSize(boss))) boss = c;
   return boss;
 }
 
@@ -168,12 +169,12 @@ export function chorus(grid, rng, list, tick, say) {
   }
 }
 // El canto se contagia: con otro cantando en la laguna dan más ganas.
-export const chorusPull = (grid, f) => grid.critters.some(q => q !== f && q.k === 'frog' && q.sing && !q.gone && q.L === f.L) ? 0.4 : 0;
+export const chorusPull = (grid, f) => onesOf(grid, 'frog').some(q => q !== f && q.k === 'frog' && q.sing && !q.gone && q.L === f.L) ? 0.4 : 0;
 // La hembra, en su época de cría: escucha y va hacia el que mejor canta. Devuelve el macho (o null).
 export function frogSuitor(grid, f, tick, env) {
   if (f.sex !== 'F' || f.young || !env.frogSing || f.chose != null || tick - (f.laidAt ?? -1e9) < YEAR / 3 || (f.vf ?? 1) < 0.45 || f.trip) return null;
   let best = null, bs = 0;
-  for (const m of grid.critters) {
+  for (const m of onesOf(grid, 'frog')) {
     if (m.k !== 'frog' || m.gone || m.young || !m.sing || m.L !== f.L || m.sex !== 'M') continue;
     const s = (m.charm ?? 1) / (1 + gap(m, f) * 0.06);
     if (s > bs) { bs = s; best = m; }
@@ -192,7 +193,7 @@ export function frogSuitor(grid, f, tick, env) {
 // Oye que otro está atrapando bichos (el zumbido que hacen al cazar) y va para ahí.
 export function hearBuzz(grid, b, tick) {
   let best = null, bd = 14;
-  for (const q of grid.critters) {
+  for (const q of onesOf(grid, 'bat')) {
     if (q.k !== 'bat' || q === b || q.gone || q.s !== 'out' || tick - (q.buzz ?? -1e9) > 90) continue;
     const d = gap(q, b); if (d > 3 && d < bd) { bd = d; best = q; }
   }
