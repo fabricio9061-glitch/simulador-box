@@ -2,22 +2,22 @@
 // cerdo y oso. Cada uno con sus medidas, su andar, sus posturas, su cabeza y su color (el de sus genes), y lo que hace en
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
-import { birthPose } from './birth-art.js?v=635';
+import { birthPose } from './birth-art.js?v=636';
 import { tickNow } from '../ai/mind.js';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=635';
-import { isSnake } from '../data/snake-kinds.js?v=635';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=635';
-import { motion, recall, bake, now, blink, clamp, origin } from './rig-kit.js?v=635';
-import { beastBite, biteOf, bitePhase, fed, gore } from './zombie-acts.js?v=635';
-import { anatomyOf, beastGesture, fitBlow, pickWay, strikeClock } from './gestures.js?v=635';
-import { holdPose, posed } from './pose.js?v=635';
-import { babyScaled, chickPal } from './young.js?v=635';
-import { activity } from './rig.js?v=635';
-import { snakeCanvas } from './snake-body.js?v=635';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=636';
+import { isSnake } from '../data/snake-kinds.js?v=636';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=636';
+import { motion, recall, bake, now, blink, clamp, origin } from './rig-kit.js?v=636';
+import { beastBite, biteOf, bitePhase, fed, gore } from './zombie-acts.js?v=636';
+import { anatomyOf, beastGesture, fitBlow, pickWay, strikeClock } from './gestures.js?v=636';
+import { holdPose, posed } from './pose.js?v=636';
+import { babyScaled, chickPal } from './young.js?v=636';
+import { activity } from './rig.js?v=636';
+import { snakeCanvas } from './snake-body.js?v=636';
 import { SPECIES } from '../data/species.js';
-import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=635';
-import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=635';
-import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=635';
+import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=636';
+import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=636';
+import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=636';
 
 const CREAM = '#f1ead8';
 const pal = (base, o = {}) => ({ base, back: shade(base, 0.76), belly: mix(base, CREAM, 0.45), far: shade(base, 0.74), near: mix(base, CREAM, 0.12),
@@ -521,6 +521,7 @@ B.aardvark = { W: 56, H: 38, hipX: -6.6, shX: 6.2, hipH: 9.4, shH: 7.8, r: [4.9,
     extra: (B, P, x, y, a, tip) => { if (B.food !== 'tongue') return; const u = 0.5 + 0.5 * Math.sin(B.br * 9), [dx, dy] = rot(a, 1.4 + u * 2.6, 0.4); line(tip[0], tip[1], tip[0] + dx, tip[1] + dy, '#e08a92', 1); } }),   // la lengua entra y sale
   neckCol: { bellyAt: 0.4 },
   pal: (c, spot) => pal(c, { back: shade(c, 0.86), belly: mix(c, '#e8c8b4', 0.45), muzzle: mix(c, '#e0b8a8', 0.5), cheek: mix(c, '#e8d0bc', 0.4), near: mix(c, spot, 0.3), limb: mix(c, spot, 0.25), limb2: mix(c, spot, 0.6), far: mix(shade(c, 0.72), spot, 0.35), sock: mix(c, spot, 0.7), farSock: mix(shade(c, 0.7), spot, 0.7), paw: '#d8c8b0', farPaw: '#a09080', ear: mix(c, '#c08a7c', 0.35), inEar: '#d8a294', earFar: shade(c, 0.7), tip: mix(c, '#efe6d8', 0.6) }) };
+B.aardvark.head.tube = true;                                              // sin dientes adelante: pelea con las uñas (gestures.js)
 
 // nutria: larga y baja, la cabeza ancha y chata, orejas chiquitas, bigotes y una cola gruesa que se va afinando. En tierra anda agachada y a los saltos.
 const N_TAIL = { rest: [2.6, 2.65, 2.75, 2.85, 2.95, 3.05, 3.1], run: [2.8, 2.8, 2.85, 2.9, 2.95, 3, 3], up: [2.5, 2.6, 2.8, 3, 3.1, 3.15, 3.2], lie: [2.8, 3, 3.15, 3.2, 3.3, 3.4, 3.5], curl: [2.3, 1.5, 0.7, 0.25, 0.05, 0, 0] };
@@ -615,6 +616,9 @@ function general(s, act, P, o, going, t) {
 }
 // Para las pruebas (herramientas/gestos.mjs): los cuerpos, cómo se arma una cabeza, qué gesto hacer y cómo quedó uno.
 let FORCED = null; export const forceWay = w => { FORCED = w; }, BEASTS = B, makeHead = head, bodyState = e => { const s = recall(HOLD.get(e)); return { ...s.body, P: s.Pc }; };
+for (const id of ['sheep', 'deer', 'boar']) B[id].hoof = true;              // de pezuña: no agarran con las manos (gestures.js); los demás lo dicen con su color
+// El alto de verdad de uno de esta especie, hasta la coronilla, en puntos del mundo.
+export const heightOf = (sp, k = 1) => anatomyOf(B[sp]).tall * k;
 export const hasBody = sp => !!B[sp] || isSnake(sp);
 
 // El cuadro del animal (con su borde: un tono oscuro de su color, o amarillo si está elegido), centrado en el animal y con

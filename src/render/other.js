@@ -1,0 +1,16 @@
+// El otro: qué tan alto es aquel a quien uno le pega, lo empuja o lo agarra. Lo usan los gestos (gestures.js) para apuntarle al cuerpo.
+import { isSnake } from '../data/snake-kinds.js?v=636';
+import { SPECIES } from '../data/species.js';
+import { hasBody, heightOf } from './beasts.js?v=636';
+import { lifeStage } from '../entities/spawn.js';
+
+// El alto de cada criatura, en casillas.
+export const TALL = { dragon: 1.4, octopus: 0.5, seaotter: 0.28, seal: 0.29, penguin: 0.5, polar: 0.6, parrot: 0.5, toucan: 0.33, sloth: 0.46, heron: 0.51, monkey: 0.42, owl: 0.3, eagle: 0.42, vulture: 0.42, duck: 0.28, frog: 0.19, swallow: 0.15, scorpion: 0.15, chameleon: 0.22, hedgehog: 0.2, mole: 0.16, crab: 0.22, turtle: 0.26, tortoise: 0.2, jaguar: 0.57, anteater: 0.42, stranded: 0.2, bat: 0.17, caiman: 0.36 };
+// En puntos del mundo (32 por casilla). id: el número de cualquiera, grande, chico o persona · half: su medio largo, en los mismos puntos.
+export function tallOf(w, id, half) {
+  const c = w.get(id, 'Critter'); if (c) return (TALL[c.k] ? TALL[c.k] * 29 * (c.young ? 0.6 : 1) : half * 0.9) + (c.z ?? 0) * 32;
+  const sp = w.get(id, 'Species')?.id;
+  if (sp === 'human') { const r = w.get(id, 'Person')?.race; return (r === 'dwarf' ? 19 : r === 'orc' || r === 'elf' ? 24 : 21) * (lifeStage(w, id) === 'young' ? 0.72 : 1); }
+  if (isSnake(sp)) return 2.5;
+  return hasBody(sp) ? heightOf(sp, (SPECIES[sp].scale ?? 1) * (lifeStage(w, id) === 'young' ? 0.65 : w.get(id, 'Sex')?.sex === 'F' ? SPECIES[sp].fem ?? 1 : 1)) : half * 1.25;
+}

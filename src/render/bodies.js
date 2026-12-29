@@ -2,10 +2,11 @@
 // animal (su tarea, su estado, lo que le llamó la atención) en lo que el cuerpo intenta hacer.
 // Sin borde negro: el contorno es un tono oscuro del propio pelaje; sin rayas: el jaguar lleva rosetas sueltas, al azar,
 // distintas en cada uno.
-import { jaguarAct, jaguarMotion, jaguarPoses, foePoints, nowTick } from './jaguar-acts.js?v=635';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=635';
-import { motion, bake, now, blink, clamp } from './rig-kit.js?v=635';
-import { babyScaled } from './young.js?v=635';
+import { critterGesture, fitBlow } from './gestures.js?v=636';
+import { jaguarAct, jaguarMotion, jaguarPoses, foePoints, nowTick } from './jaguar-acts.js?v=636';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=636';
+import { motion, bake, now, blink, clamp } from './rig-kit.js?v=636';
+import { babyScaled } from './young.js?v=636';
 
 const DOWN = Math.PI / 2;
 // ---------------------------------------------------------------- lobo
@@ -164,12 +165,12 @@ export function jaguarBody(c, s, t, o) {
   else if (moving) mode = s.v > 2.2 ? 'run' : 'walk';
   const T = nowTick(o), spo = up || cp ? null : c.spo;                                   // por la comida (ai/spoils.js): se planta y gruñe, tira zarpazos, o espera echado
   if (spo?.st === 'wait') mode = 'lie';
-  const act = up || cp || c.young ? null : jaguarAct(c, s.v, T), L = act && jaguarMotion(act[0], act[1], P, k, foePoints(spo, o), t, s.q, spo?.reel === spo?.hitAt);
+  const act = up || cp || c.young ? null : jaguarAct(c, s.v, T); let L = act && jaguarMotion(act[0], act[1], P, k, foePoints(spo, o), t, s.q, spo?.reel === spo?.hitAt);
   if (s.mood === 'freeze' || s.mood === 'hes' || (s.att && mode === 'stand')) mode = mode === 'stand' || mode === 'walk' ? 'alert' : mode;
   if (s.mood === 'sniff' && mode === 'stand') mode = 'eat';
   if (s.mood === 'air' && (mode === 'stand' || mode === 'walk')) mode = 'alert';   // oliendo el viento: la cabeza en alto
   if (c.trk && mode === 'walk' && P.pose.track) mode = 'track';
-  if (L) mode = act[0];
+  if (L) { mode = act[0]; const u = act[1]; if (o?.foe?.tall && u != null) L = fitBlow(L, act[0], P, u, o.foe, P.pose[mode], Math.round(T - u), t); }   // contra uno más bajo o más alto, el golpe va a donde está
   const face = c.face ?? 1;
   if (s.face !== face) { s.face = face; B.legs.forEach((L, i) => { L.plant = B.trk + P.legs[i].x; L.air = false; }); }
   s.tl2 = (s.tl2 ?? 0) + (want - (s.tl2 ?? 0)) * Math.min(1, s.dt * (cp === 'jump' || cp === 'leap' ? 13 : 8));   // el cuerpo gira de a poco, no de golpe
@@ -223,6 +224,7 @@ function caimanHead(B, P, x, y, a) {
   if (B.shut) px(Math.round(x + 0.3), Math.round(y - 2), c.scute);
   else { px(Math.round(x + 0.2), Math.round(y - 2), c.eye); px(Math.round(x + 1.2), Math.round(y - 2), '#1a160e'); }
 }
+caimanHead.snout = [0.8, 0, 7.4]; jagHead.snout = [0.4, 0.4, 3.8];         // hasta dónde llega la boca (gestures.js)
 const CAI = {
   hipX: -9, shX: 5, hipH: 4.4, shH: 4.4, fur: { n: 0.3, s: 1.3 }, r: [3, 3.4, 3.4, 2.9], neck: [2.4, -0.4], neckR: 2.2, headR: 1.8,
   legs: [{ x: -8, front: false, near: false, dx: 0.5, dy: 0.5, a: 2.4, b: 2.4, c: 1.2, w: 2, w2: 2 }, { x: -8.5, front: false, near: true, dx: -0.5, dy: 0.5, a: 2.4, b: 2.4, c: 1.2, w: 2, w2: 2 },
@@ -273,10 +275,11 @@ export function caimanBody(c, s, t, o) {
   else if (st === 'drag') gape = 0.3;                                    // con la presa apretada entre los dientes
   else if (st === 'bask') gape = Math.sin(t * 0.18 + s.q * 6) > 0.1 ? 0.8 : 0;   // al sol, con la boca abierta (así se refresca)
   else if (st === 'eat') { gape = Math.sin(t * 5 + s.q * 3) > 0.2 ? 0.8 : 0.1; tear = Math.sin(t * 5 + s.q * 3); }
+  const L = wet || c.young ? null : critterGesture(s, P, o, t); if (L) { mode = moving ? mode : 'stand'; gape = L.gape; }   // en tierra tira el tarascón o se prende y tironea
   const look = mode === 'eat' ? [0, 0, tear * 0.25] : [0, 0, 0];         // comiendo: sacude la cabeza
-  stepBody(B, P, { mode, step: s.step, v: s.v * 32, run: mode === 'run', slope: wet ? 0 : o?.slope ?? 0, look, gape, wet }, s.dt);
-  B.shut = blink(s, t, 3, 10); B.wet = wet;
-  const W = 64, H = 17, ox = 34, oy = 15;
+  stepBody(B, P, { mode, step: s.step, v: s.v * 32, run: mode === 'run', slope: wet ? 0 : o?.slope ?? 0, look, gape, wet, reach: L?.reach, pose: L?.pose }, s.dt);
+  B.shut = blink(s, t, 3, 10); B.wet = wet; if (L) s.bigU = t + 0.6;
+  const big = (s.bigU ?? 0) > t, W = big ? 84 : 64, H = big ? 30 : 17, ox = 34, oy = H - 2;
   const key = bodyKey(B) + (B.shut ? 1 : 0) + (wet ? 'w' : '');
   const img = bake(s, key, W, H, () => paintBody(B, P, ox, oy, { over: () => scutes(B, P) }), C_COL.rim);
   const tip = B.head[0] + Math.cos(B.ha) * 8;
@@ -299,6 +302,7 @@ function antHead(B, P, x, y, a) {
   if (B.tongue) line(tip[0], tip[1] + 0.5, tip[0] + Math.cos(a) * 2.5, tip[1] + 0.5 + Math.sin(a) * 2.5, '#d86a7a', 1);
   if (B.shut) px(Math.round(x + 0.3), Math.round(y - 0.4), c.back); else px(Math.round(x + 0.3), Math.round(y - 0.4), '#1a1410');
 }
+antHead.snout = [1, 0.2, 6.8]; antHead.tube = true;                       // sin dientes: pelea con las uñas (gestures.js)
 const ANT = {
   hipX: -7, shX: 6, hipH: 8.2, shH: 8.7, r: [3.4, 3.2, 3.4, 3.5], bk: [0, 0, 0.05, 0.1], neck: [2, -1], neckR: 2.3, fur: { n: 0.32, e: 0.45, s: 1.8 }, headR: 1.9,
   legs: [{ x: -7, front: false, near: false, dx: 0.5, dy: 1.5, a: 3.2, b: 3.2, c: 1.8, w: 2, w2: 2 }, { x: -7.5, front: false, near: true, dx: -0.5, dy: 1.5, a: 3.2, b: 3.2, c: 1.8, w: 2, w2: 2 },
@@ -325,19 +329,21 @@ export function anteaterBody(c, s, t, o) {
   const P = c.young ? babyScaled(ANT, 0.8, 'ant') : ANT, B = s.body ??= newBody(P), moving = s.v > 0.03;   // la cría: hocico corto, cabeza grande
   s.P ??= { ...P, col: A_COL };
   let mode = c.s === 'sleep' || (c.young && c.mom) ? 'sleep' : c.s === 'dig' ? 'dig' : moving ? (s.v > 1.2 ? 'run' : 'walk') : 'stand';
-  if ((s.mood === 'freeze' || s.att) && mode === 'stand') mode = 'stand';
+  let L = c.young ? null : critterGesture(s, s.P, o, t);
+  if (!L && !c.young && !moving && (c.spo && c.spo.st !== 'wait' || c.wrath)) { const w = Math.sin(t * 2.4 + s.q * 6); mode = 'stand'; L = { strike: 3, pose: { h: 0.98, f: 1.95, dx: [3, -7.5], fx: [5, 0], head: [2.4, -1.6], snout: 0.25, fast: true }, reach: B => { const [x, y] = B.spine[3]; return [null, null, [x + 6.4, y - 3.4 + w, -0.5], [x + 6, y + 2 - w, 0.3]]; } }; }   // avisa: parado en las patas y la cola, con los brazos abiertos
   const face = c.face ?? 1;
   if (s.face !== face) { s.face = face; B.legs.forEach((L, i) => { L.plant = B.trk + P.legs[i].x; L.air = false; }); }
   B.tongue = mode === 'dig' && Math.sin(t * 14 + s.q * 5) > 0;
   const tear = mode === 'dig' ? Math.max(0, Math.sin(t * 5 + s.q * 3)) * 0.6 : 0;
-  stepBody(B, s.P, { mode, step: s.step, v: s.v * 32, run: mode === 'run', slope: o?.slope ?? 0, look: [0, 0, 0], tear }, s.dt);
+  stepBody(B, s.P, { mode, step: s.step, v: s.v * 32, run: mode === 'run', slope: o?.slope ?? 0, look: [0, 0, 0], tear, reach: L?.reach, pose: L?.pose }, s.dt);
+  B.strike = L?.strike ?? null; if (L) { mode = 'stand'; s.bigU = t + 0.6; }
   if (mode === 'dig') { const L = B.legs[3], u = (t * 3 + s.q) % 1; L.fx += 1 + (u < 0.5 ? u * 4 : (1 - u) * 4); L.fy -= u < 0.5 ? 2 * u * 2 : 2 * (1 - u) * 2; }   // rasca con la mano
   B.shut = mode === 'sleep' || blink(s, t, 2, 7);
   if (!c.young) {                                                         // dónde va la cría: sobre el lomo, más cerca del anca, para que se vea la cruz de ella
     const [a0, a1] = [B.spine[1], B.spine[2]], dx = a1[0] - a0[0], dy = a1[1] - a0[1], L = Math.hypot(dx, dy) || 1, r = P.r[1] - 0.6;
     c.carry = { x: a0[0] + dy / L * r, y: a0[1] - dx / L * r, a: Math.atan2(dy, dx), sleep: mode === 'sleep', walk: mode === 'walk' || mode === 'run', ph: B.ph };
   }
-  const W = 54, H = 24, ox = 27, oy = 23;
+  const big = (s.bigU ?? 0) > t, W = big ? 74 : 54, H = big ? 42 : 24, ox = big ? 32 : 27, oy = H - 1;
   const key = bodyKey(B) + (B.shut ? 1 : 0) + (B.tongue ? 1 : 0) + mode;
   const img = bake(s, key, W, H, () => paintBody(B, s.P, ox, oy, { over: () => antStripe(B, s.P) }), A_COL.rim);
   return { img, ax: ox, ay: oy };
