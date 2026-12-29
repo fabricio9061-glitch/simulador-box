@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-29, con la v616 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-29, con la v617 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -16,7 +16,7 @@
 
 *Con lo averiguado en su rama:*
 
-- **Nave nodriza (v598) y dragón (v597, v599), publicados; lo que falta probar:** (1) un celular de verdad; (2) los sonidos de la nave (`hum` y `beam`) de oído; (3) los círculos en el pasto y las medallas de cerca; (4) el dragón en el simulador de peleas. El dragón no tiene cría: se dejó así porque en las leyendas vive solo; lo decidimos nosotros y el dueño puede cambiarlo. Los alienígenas como pueblo van aparte: `grid.nave.crew` queda vacío para ese día.
+- **Nave nodriza (v598) y dragón (v597, v599), publicados; lo que falta probar:** (1) un celular de verdad; (2) los sonidos de la nave (`hum` y `beam`) de oído; (3) los círculos en el pasto y las medallas de cerca. **El dragón en el simulador de peleas** está hecho (v616): le gana a un elefante, a 10 osos, a 20 lanceros y a 30 arqueros, y pierde con dos elefantes y con 40 lanceros. Pelea en el suelo, no vuela, y en el Mar no sopla fuego: lo decidimos nosotros (los números, en `BLOW` y `hide`, `src/world/arena.js`). El dragón no tiene cría: se dejó así porque en las leyendas vive solo; lo decidimos nosotros y el dueño puede cambiarlo. Los alienígenas como pueblo van aparte: `grid.nave.crew` queda vacío para ese día.
   - *Se probó en la v599:* `herramientas/dragon-y-nave.mjs` (guardar con la presa, la mano con el ratón, el rencor, los dos a la vez, el que se acerca al dragón dormido y dos dragones juntos), una partida de la v596 (`partidas-viejas.mjs`), `revisar.mjs` y 3 días en la isla 11, con y sin ellos (`herramientas/medir-dragon.mjs 11 3 ambos|nada`): sin errores y con cantidades parecidas de animales.
 - **Susurros que se obedecen (v600), lo que no se probó:** un celular de verdad y una partida larga con muchos susurros. «Fundá otro pueblo» le da todas las ganas de irse, pero sigue necesitando que otros lo quieran acompañar, porque ellos deciden por su cuenta. Desde la v607 lo tienen también las aves, los animales del agua y los insectos (probado en 2026, 11 y 777 con uno de casi cada especie, y guardando y abriendo en pleno viaje); faltan el krill y el dragón. Los zombies no oyen, a propósito. El que llega a la isla de hielo puede morirse de frío (le pasó a una culebra) o volverse nadando.
 
@@ -51,7 +51,7 @@
 - **Razas nuevas**, de a una y cada una con su civilización, estructuras y cultura. **Orden que eligió el dueño (29 dic): aliens, enanos, orcos, elfos.** La siguiente empieza recién cuando la anterior esté publicada.
 - **Aliens (v606), publicados; lo que no se probó:** un celular de verdad; un pueblo de más de 10; que nazca una cría sin apurar la cuna; una guerra o la gran ola con ellos cerca. `node herramientas/aliens.mjs [semilla] [días] [aliens] [personas]` arma un pueblo, apura un nacimiento, guarda y abre, y saca capturas. El diseño lo pensamos nosotros; el dueño puede cambiar lo que quiera (que no peleen, que no tengan rey, que no se mezclen con la gente, que no acepten pedidos).
   - *Lo que viene pegado:* el dueño pidió que al destruir la nave nodriza o sus platillos caigan los aliens (29 dic). Lo hace el hilo de la nave, con `summonVillager(x, y, 'alien')` de `src/main.js`.
-- **Enanos (v616), publicados; lo que no se probó:** un celular de verdad; un pueblo de más de 10; un nacimiento (usan el embarazo de siempre, con cama libre); una guerra cerca. Los agravios son solo contra animales: si los lastima gente, no se anota. `node herramientas/enanos.mjs [semilla] [días] [enanos] [personas]` arma un pueblo, le suelta un lobo, guarda y abre, y saca capturas. El diseño lo pensamos nosotros y el dueño puede cambiarlo.
+- **Enanos (v617), publicados; lo que no se probó:** un celular de verdad; un pueblo de más de 10; un nacimiento (usan el embarazo de siempre, con cama libre); una guerra cerca. Los agravios son solo contra animales: si los lastima gente, no se anota. `node herramientas/enanos.mjs [semilla] [días] [enanos] [personas]` arma un pueblo, le suelta un lobo, guarda y abre, y saca capturas. El diseño lo pensamos nosotros y el dueño puede cambiarlo.
 - **Siguen: los orcos y después los elfos.** Usan lo mismo (`src/data/races.js`, `v.race` y `st.folk`); falta diseñarlos.
 - **Sin confirmar:** el hambre de los aldeanos entre los días 8 y 15.
 - **Después de lo de arriba, en este orden:** partidas largas con pueblos grandes, Steam, mediciones viejas de especies («Para revisar») y la revisión de los idiomas.
