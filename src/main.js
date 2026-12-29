@@ -207,6 +207,7 @@ import { realmCard } from './ui/realm-card.js?v=591';
 import { jobsCard, townCard, townsCard } from './ui/town-card.js?v=591';
 import { routesNow, travelers } from './world/routes.js?v=591';
 import { drawRoutes, drawTravelers } from './render/trade-routes.js?v=591';
+import { lookoutAt } from './world/lookout.js?v=591';
 import { allTowns, jobsOf, storeOfTown } from './world/census.js?v=591';
 import { diplomacySystem, playerOrder, relation, STATES } from './world/diplomacy.js';
 import { foundRivals, allVillages, scoped, territorySystem, territoryRadius, paintFactions, FACTIONS, factionOf, villageById } from './world/kingdoms.js';
@@ -537,7 +538,7 @@ function showPopulation() {
   $('store').innerHTML = items.map(([k, n]) => `<dt>${ITEM_NAMES[k] ?? k}</dt><dd>${n}</dd>`).join('') || '<dt>Vacío</dt><dd></dd>';
   const fields = grid.farmList.length, ripe = grid.farmList.filter(i => grid.farm[i] === FARM.RIPE).length;
   const pens = grid.pens ?? [], cows = pens.reduce((a, p) => a + p.cows, 0), cap = pens.reduce((a, p) => a + p.cap, 0);
-  const SHOP = { mill: 'molino', smithy: 'herrería', apiary: 'colmenar', tavern: 'taberna', press: 'prensa de aceite', plaza: 'plaza con fogón' }, shops = Object.keys(SHOP).filter(k => village[k] != null && world.has(village[k], 'Structure')).map(k => SHOP[k]);
+  const SHOP = { mill: 'molino', smithy: 'herrería', apiary: 'colmenar', tavern: 'taberna', press: 'prensa de aceite', plaza: 'plaza con fogón', lookout: 'torre de vigía' }, shops = Object.keys(SHOP).filter(k => village[k] != null && world.has(village[k], 'Structure')).map(k => SHOP[k]);
   $('villageInfo').innerHTML = kingdomsText() + `<dt>Talleres y lugares</dt><dd>${shops.length ? shops.join(', ').replace(/, ([^,]*)$/, ' y $1') : 'ninguno'}</dd>${(village.docks ?? []).some(d => world.has(d, 'Structure')) ? `<dt>Pesca</dt><dd>${boatsText()}</dd>` : ''}<dt>Salud</dt><dd>${healthText()}</dd><dt>Ánimo</dt><dd>${moodText()}</dd><dt>Huevos</dt><dd>${eggCount()}</dd><dt>Aldeanos</dt><dd>${villagers} · ${couples()} parejas</dd>${leaderText()}<dt>Campos de cultivo</dt><dd>${fields}${ripe ? ` · ${ripe} maduros` : ''}</dd>`
     + `<dt>Corrales</dt><dd>${pens.length ? `${pens.length} · ${cows} de ${cap} vacas` : 'ninguno'}</dd><dt>Obras pendientes</dt><dd>${grid.planList.length}</dd>`;
 }
@@ -1852,7 +1853,8 @@ function showPanel() {
     else if (st.kind === 'plaza') { const v = villageById(village, st.village ?? 0), wood = v?.storage != null ? countOf(world.get(v.storage, 'Inventory'), 'wood') : 0; setPanel(el, withTiles(plazaCard(selected, st, img), [res('fire', 'Fogón', st.lit ? 1 : 0, '#f2803a', st.lit ? 'Sí' : 'No', 'si el fogón está prendido ahora.', st.lit ? 'Prendido' : 'Apagado'), res('wood', 'Leña', wood / 20, '#b07a45', wood, 'la madera del almacén, de donde sale la leña del fogón.')])); }
     else if (st.kind === 'tavern') { const inv = world.get(selected, 'Inventory'); setPanel(el, withTiles(tavernCard(selected, st, img), [res('honey', 'Hidromiel', countOf(inv, 'mead') / 16, '#f2b632', countOf(inv, 'mead'), 'se hace con miel del colmenar.'), res('cup', 'Cerveza', countOf(inv, 'beer') / 16, '#e8c070', countOf(inv, 'beer'), 'se hace con trigo del almacén.')])); }
     else if (st.kind !== 'hut') {                                 // cuartel, molino, herrería
-      const what = { barracks: 'Los soldados entrenan aquí y se hacen sus lanzas.', mill: 'Muele 3 de trigo y hace 2 panes: la comida que más llena.',
+      const what = { lookout: 'Desde arriba se ve el doble de lejos. Sube el que quiere, por turnos: vigila a los animales que andan lejos y avisa cuando un león, un lobo, un oso, un jaguar, un zombie o gente enemiga se acerca al pueblo o a alguien que está afuera. El que oye decide: los chicos corren a casa y los guardias salen. De noche sube un guardia.',
+        barracks: 'Los soldados entrenan aquí y se hacen sus lanzas.', mill: 'Muele 3 de trigo y hace 2 panes: la comida que más llena.',
         smithy: 'Forja hachas y picos (talar y picar casi el doble de rápido), azadas de hierro para arar más rápido y las espadas de los soldados. Con carbón de una mina, del mismo hierro salen dos herramientas.',
         press: 'Prensa 4 aceitunas o 5 semillas de girasol y saca 2 de aceite. Llena tanto como el pan y no se echa a perder: sirve para cuando falta comida, y de noche para las lámparas de las casas.',
         healer: `Los sanadores tratan aquí a los enfermos de gripe y a los mordidos con infección; los enfermos vienen a guardar cama. Con el remedio justo curan mejor: manzanilla o menta para la gripe, aloe o vendas de algodón para las heridas.${village?.cured ? ` Ya curaron así ${village.cured} ${village.cured === 1 ? 'vez' : 'veces'}.` : ''} ${healthText()}`,
@@ -1860,7 +1862,7 @@ function showPanel() {
         pile: 'Los aldeanos dejan aquí lo que juntan si les queda más cerca que el almacén. Cuenta como parte del almacén. Se quita con Borrar.',
         well: 'El pozo de la aldea: aquí vienen a tomar agua y a lavarse. Si hay un lago cerca, prefieren bañarse ahí.',
         dock: `Aquí se arman balsas (6 de madera) y botes de pesca (12 de madera y 2 de lana). ${boatsText()}` }[st.kind] ?? '';
-      setPanel(el, { img, title: st.name, act: st.why ? `Lo pusieron acá: ${st.why}` : null, secs: [insideSec(selected)], body: `<p>${what}</p>` });
+      setPanel(el, { img, title: st.name, act: !st.why ? null : st.kind === 'lookout' ? `La pusieron acá: ${st.why}` : `Lo pusieron acá: ${st.why}`, tiles: st.kind === 'lookout' ? [res('human', 'Arriba', lookoutAt(world, selected) != null ? 1 : 0, '#8fd45f', lookoutAt(world, selected) != null ? 'Sí' : 'No', 'si hay alguien mirando desde la torre ahora.'), res('danger', 'Avisos', (st.cries ?? 0) / 10, '#f2a65a', st.cries ?? 0, 'cuántas veces dieron la voz desde acá.')] : undefined, secs: [insideSec(selected)], body: `<p>${what}</p>` });
     }
     else {
       const up = st.upgrade, lv = upgradeOf(st), level = st.level ?? 1, n = st.owners.length;

@@ -32,10 +32,10 @@ const WOODEN = new Set([BUILD.FENCE, BUILD.GATE, BUILD.PALISADE]);
 // El almacén y el campamento se queman pero no se pierden: arde parte de lo guardado.
 const FIREPROOF = new Set(['memorial', 'stash', 'pile', 'well', 'plaza']);
 const STONE = new Set(['smithy', 'press']), STORE = new Set(['storage', 'camp']);
-const CHARS = new Set(['hut', 'mill', 'healer', 'granary', 'barracks', 'apiary', 'tavern', 'press', 'smithy', 'storage', 'camp']);   // los que se ven tiznados mientras arden, y hasta que alguien los arregla
+const CHARS = new Set(['hut', 'mill', 'healer', 'granary', 'barracks', 'apiary', 'tavern', 'press', 'smithy', 'lookout', 'storage', 'camp']);   // los que se ven tiznados mientras arden, y hasta que alguien los arregla
 const SMALL = new Set(['dock', 'pile', 'stash', 'memorial', 'well', 'plaza']);
-const REBUILD = { hut: BUILD.HUT, mill: BUILD.MILL, healer: BUILD.HEALER, granary: BUILD.GRANARY, barracks: BUILD.BARRACKS, apiary: BUILD.APIARY, tavern: BUILD.TAVERN, press: BUILD.PRESS };
-const ART = { hut: 'la choza', mill: 'el molino', healer: 'la casa de sanación', granary: 'el granero', barracks: 'el cuartel', dock: 'el muelle', apiary: 'el colmenar', tavern: 'la taberna', press: 'la prensa de aceite' };
+const REBUILD = { hut: BUILD.HUT, mill: BUILD.MILL, healer: BUILD.HEALER, granary: BUILD.GRANARY, barracks: BUILD.BARRACKS, apiary: BUILD.APIARY, tavern: BUILD.TAVERN, press: BUILD.PRESS, lookout: BUILD.LOOKOUT };
+const ART = { hut: 'la choza', mill: 'el molino', healer: 'la casa de sanación', granary: 'el granero', barracks: 'el cuartel', dock: 'el muelle', apiary: 'el colmenar', tavern: 'la taberna', press: 'la prensa de aceite', lookout: 'la torre de vigía' };
 
 // Casilla → edificio (solo se arma mientras hay fuego). Los edificios grandes ocupan en el dibujo unas 3 casillas de ancho
 // y 3 de alto sobre su casilla: el fuego que llega a cualquiera de ellas los prende.

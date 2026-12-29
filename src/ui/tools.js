@@ -53,6 +53,7 @@ export const TOOLS = [
   { id: 'apiary', label: 'Colmenar', color: '#e0b452', cat: 'build', build: 13 },
   { id: 'tavern', label: 'Taberna', color: '#b8562e', cat: 'build', build: 15 },
   { id: 'press', label: 'Prensa', color: '#9aa04a', cat: 'build', build: 16 },
+  { id: 'lookout', label: 'Torre de vigía', color: '#9a6e46', cat: 'build', build: 17 },
   { id: 'pile', label: 'Acopio', color: '#a0703c', cat: 'build', zone: 'pile' },
   { id: 'erase', label: 'Derribar', color: '#ff6b6b', cat: 'build', erase: true },
   { id: 'human', label: 'Aldeano',  color: '#c0504d', cat: 'life', role: 'tame', spawn: 'human' },
@@ -156,8 +157,13 @@ export const ROLES = [
 // Grupos de las otras pestañas. Una herramienta nueva que no esté acá cae en el último.
 const PACKS = {
   terrain: [['Relieve', 'raise lower'], ['Verdes', 'wet cherry jungle savanna'], ['Secos', 'dry desert waste'], ['Hielo', 'frost icesea iceisle']],
+<<<<<<< HEAD
   build: [['Campos y caminos', 'farm pile road erase'], ['Muros', 'fence palisade wall gate'], ['Casas', 'hut barracks healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press']],
   civ: [['Pueblos', 'home jobs'], ['Reinos', 'realms'], ['En el mapa', 'routes plans']],
+=======
+  build: [['Campos y caminos', 'farm pile road erase'], ['Muros', 'fence palisade wall gate'], ['Casas', 'hut barracks lookout healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press']],
+  civ: [['Pueblos', 'home jobs'], ['Reinos', 'realms'], ['En el mapa', 'plans']],
+>>>>>>> origin/main
   view: [['Cámara', 'fit follow'], ['El mundo', 'sum annals'], ['En el mapa', 'smell heat signs names shaders'], ['Pantalla', 'min']],
   god: [['Criaturas', 'hand whisper bless curse revive plague zombie balance'], ['Cielo', 'rain sun bolt tornado'], ['Elementos', 'water wave fire lava volcano erupt quake'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
 };
@@ -218,6 +224,7 @@ const TIPS = {
   plaza: 'Plaza con fogón (8 de piedra, claro de 5x5): al atardecer se juntan a charlar, cantar y bailar',
   apiary: 'Colmenar (6 de madera): colmenas de paja con abejas que hacen miel con las flores de alrededor',
   press: 'Prensa de aceite (10 de piedra): 4 aceitunas o 5 semillas de girasol dan 2 de aceite, que llena mucho y no se echa a perder',
+  lookout: 'Torre de vigía (10 de madera): alguien sube a mirar y avisa si se acercan leones, lobos, osos o enemigos',
   tavern: 'Taberna (14 de madera): de noche se toma hidromiel y cerveza, con música; adentro hace calor', pile: 'Zona de acopio: dejan ahí la carga si les queda más cerca', erase: 'Borra obras, campos y zonas de acopio. En Modo Dios, con un toque también saca una casa o un taller',
   cow: 'Vacas y toros: se doman, dan leche', wolf: 'Lobos: cazan vacas, ovejas y conejos', sheep: 'Ovejas: dan lana', chicken: 'Gallinas: ponen huevos',
   rabbit: 'Conejos: se reproducen rápido; los cazan zorros, lobos, osos, serpientes y búhos', fox: 'Zorros: buenos cazadores de gallinas, patos, conejos y ratones',

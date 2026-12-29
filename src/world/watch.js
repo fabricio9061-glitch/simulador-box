@@ -102,9 +102,9 @@ function aroundHomes(ctx, e, job) {
 
 // ---- lo que ve ----
 export const spotted = (village, x, tick) => (village?._spotted?.get(x) ?? -1) > tick;
+export const markSpotted = (village, X, tick) => { if (!village._spotted) hidden(village, '_spotted', new Map()); village._spotted.set(keyOf(X), tick + 300); hidden(village, '_hostiles', null); hidden(village, '_invaders', null); };   // lo usa también la torre (lookout.js)
 function report(ctx, e, X, name) {                                        // ¡Alerta!: se despiertan los que lo oyen, y los guardias salen
-  const { w, tick, village } = ctx, p = at(w, e), q = typeof X === 'number' ? at(w, X) : X; if (!village._spotted) hidden(village, '_spotted', new Map());
-  const again = spotted(village, keyOf(X), tick); village._spotted.set(keyOf(X), tick + 300); hidden(village, '_hostiles', null); hidden(village, '_invaders', null);
+  const { w, tick, village } = ctx, p = at(w, e), q = typeof X === 'number' ? at(w, X) : X; again = spotted(village, keyOf(X), tick); markSpotted(village, X, tick);
   village.threatUntil = Math.max(village.threatUntil ?? 0, tick + 2 * TICKS_PER_DAY);
   if (again || tick < (village._alertAt ?? 0)) return;
   hidden(village, '_alertAt', tick + 200); floatText(p.x, p.y - 1.2, '¡Alerta!', '#ff8a7a', 'human'); tally(ctx.grid, 'guardiaAvisa');

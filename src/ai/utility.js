@@ -75,6 +75,7 @@ import { humanMindScores } from './human-mind.js';
 import { bedtime, sleepy } from './bedtime.js';
 import { iceScores } from './jobs/ice-jobs.js?v=591';
 import { aboard, tradeScores } from './jobs/trade-jobs.js';
+import { lookoutScore } from '../world/lookout.js?v=591';
 import { offHours, watchScore } from '../world/watch.js?v=591';
 import { fillScore } from '../world/den-trouble.js';
 import { myBother } from '../world/in-the-way.js?v=591';
@@ -154,6 +155,7 @@ function options(ctx, e) {
     { const s = w.get(e, 'Brain').saw, j = w.get(e, 'Brain').job?.type;   // los muertos (world/farewell.js)
       o.SeeDead = o.Flee > 0 || o.FleeFire > 0 || o.Hide > 0 || o.Defend > 0 ? 0 : j === 'SeeDead' ? 1.5 : s && !s.done && ctx.tick - s.at < 200 && !(urgent && n.hunger < 0.1) ? 1.45 : 0;
       o.Bury = buryScore(ctx, e, o); o.Farewell = farewellScore(ctx, e, o); }
+    o.Lookout = o.Flee > 0 || o.FleeFire > 0 || o.Defend > 0 ? 0 : lookoutScore(ctx, e);   // subir a mirar a la torre de vigía (world/lookout.js)
     petPeopleScores(ctx, e, o);                                    // los perros y gatos del pueblo (ai/jobs/pet-jobs.js)
     o.FillDen = fillScore(ctx, e, o);                              // tapar la madriguera que les come el campo (world/den-trouble.js)
     o.Stand = standScore(ctx, e, o);                               // un animal embiste a alguien: se planta, ayuda o escapa (ai/stand.js)
@@ -678,7 +680,11 @@ export function think(ctx, e) {
   planScores(ctx, e, scores);                                     // su plan de varios pasos (ai/inner.js)
   if (brain.whisp?.yes && !brain.whisp.done) heedScores(ctx, e, scores);   // le hizo caso a un susurro (world/whisper.js)
   const current = brain.job?.type;
+<<<<<<< HEAD
   const INERTIA = { Attend: 0.3, Haggle: 0.3, ApeNest: 0.6, ApeDuel: 0.5, Stand: 0.3, Repel: 0.3, Fodder: 0.3, Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Larder: 0.3, Scraps: 0.25, Iglu: 0.3, SealHunt: 0.35, SkinBoat: 0.3, Umiak: 0.4, Driftwood: 0.3, TendLamp: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, PickFruit: 0.3, PlantOrchard: 0.4, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, MineCoal: 0.35, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, Flense: 0.35, WhaleHunt: 0.6, UnloadShip: 0.35, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Track: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Dig: 0.25, DenDig: 0.25, DenTend: 0.35, DenFood: 0.4, DenEat: 0.3, DenHide: 0.4, Hoard: 0.3, EatLarder: 0.4, Nest: 1, VisitKits: 0.4, RaidBurrow: 0.4, StayIn: 1, Convalesce: 0.4, Wallow: 0.3, HoleUp: 0.2, Watch: 0.15, Defend: 0.5, Train: 0.2, ArmUp: 0.3, Nurse: 0.3, Regroup: 0.2, Alert: 0.2, Loaf: 0.25, Investigate: 0.2, Protect: 0.5, Threaten: 0.25, Charge: 0.5, LeadAway: 0.3, Rut: 0.3, Retreat: 0.5, DrinkWater: 0.4, Bathe: 0.3, Leisure: 0.2, WarmUp: 0.4, BringFood: 0.4, Comfort: 0.25, FillDen: 0.4, LendHand: 0.35, Council: 0.35, MakeUp: 0.35, PrideRest: 0.2, LionBack: 0.3, LionRoam: 0.3, Roar: 0.4, HeadRub: 0.4, LionLair: 0.4, NurseAunt: 0.4, TailPlay: 0.3, LionDuel: 0.5, OustCub: 0.4 };           // no abandonar una persecución a medias
+=======
+  const INERTIA = { Attend: 0.3, Lookout: 0.35, ApeNest: 0.6, ApeDuel: 0.5, Stand: 0.3, Repel: 0.3, Fodder: 0.3, Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Larder: 0.3, Scraps: 0.25, Iglu: 0.3, SealHunt: 0.35, SkinBoat: 0.3, Umiak: 0.4, Driftwood: 0.3, TendLamp: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, PickFruit: 0.3, PlantOrchard: 0.4, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, MineCoal: 0.35, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, Flense: 0.35, WhaleHunt: 0.6, UnloadShip: 0.35, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Track: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Dig: 0.25, DenDig: 0.25, DenTend: 0.35, DenFood: 0.4, DenEat: 0.3, DenHide: 0.4, Hoard: 0.3, EatLarder: 0.4, Nest: 1, VisitKits: 0.4, RaidBurrow: 0.4, StayIn: 1, Convalesce: 0.4, Wallow: 0.3, HoleUp: 0.2, Watch: 0.15, Defend: 0.5, Train: 0.2, ArmUp: 0.3, Nurse: 0.3, Regroup: 0.2, Alert: 0.2, Loaf: 0.25, Investigate: 0.2, Protect: 0.5, Threaten: 0.25, Charge: 0.5, LeadAway: 0.3, Rut: 0.3, Retreat: 0.5, DrinkWater: 0.4, Bathe: 0.3, Leisure: 0.2, WarmUp: 0.4, BringFood: 0.4, Comfort: 0.25, FillDen: 0.4, LendHand: 0.35, Council: 0.35, MakeUp: 0.35, PrideRest: 0.2, LionBack: 0.3, LionRoam: 0.3, Roar: 0.4, HeadRub: 0.4, LionLair: 0.4, NurseAunt: 0.4, TailPlay: 0.3, LionDuel: 0.5, OustCub: 0.4 };           // no abandonar una persecución a medias
+>>>>>>> origin/main
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;
   // Con hambre y sed a la vez, primero termina una cosa. Las dos ganas pesan parecido y se turnaban a cada paso: no llegaba ni al agua ni a la comida.
   if (scores[current] > 0 && VITAL.has(current) && !ctx.w.has(e, 'Person')) { const n = ctx.w.get(e, 'Needs'); if (Math.min(n.hunger, n.thirst ?? 1) < 0.35) scores[current] += 0.3; }
