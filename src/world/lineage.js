@@ -5,7 +5,7 @@
 //   p      { número de la persona: su renglón }
 //     n nombre · f 1 si es mujer · m, d madre y padre · w parejas que tuvo · b, x paso en que nació y murió · c de qué murió · v su último pueblo
 //     r el cargo más alto que tuvo (rey, gobernador, líder) · race, tone, l cómo se la ve · st 'young' u 'old' · o 1 si volvió de la muerte
-//     u 1 si solo se sabe que existió (partidas de antes de la v625: murió y no quedó ni la tumba)
+//     u 1 si solo se sabe que existió (partidas de antes de la v626: murió y no quedó ni la tumba)
 //   towns  { número del pueblo: [nombre, color] }, porque un pueblo puede desaparecer
 import { lifeStage } from '../entities/spawn.js';
 import { allVillages, factionOf } from './kingdoms.js';

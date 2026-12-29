@@ -10,7 +10,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hourOf } from '../core/calendar.js';
 import { countOf, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
-import { isDwarf, RACES } from '../data/races.js?v=625';
+import { isDwarf, RACES } from '../data/races.js?v=626';
 import { aName, mindOf } from '../ai/mind.js';
 import { attackers } from '../ai/stand.js';
 import { aliveX, byKey, idOf } from '../ai/temper.js';
@@ -18,15 +18,15 @@ import { burst } from '../core/fx.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { rehome } from './housing.js';
-import { toolsIn } from './workshops.js?v=625';
-import { clearing, folkOf, storeOf } from './alien-folk.js?v=625';
+import { toolsIn } from './workshops.js?v=626';
+import { clearing, folkOf, storeOf } from './alien-folk.js?v=626';
 
 export const COST = { home: 10, cellar: 8, forge: 12, stele: 5 };        // cuántas piedras lleva cada cosa: una por parte
 const DONE = {
   home: { kind: 'hut', name: 'Casa de piedra', stone: true, beds: 3, level: 1 }, cellar: { kind: 'cellar', name: 'Sótano de setas', beds: 0 },
   forge: { kind: 'forge', name: 'Fragua', beds: 0 }, stele: { kind: 'stele', name: 'Piedra de los agravios', beds: 0 },
 };
-const HALF = { home: 'Casa de piedra a medio hacer', cellar: 'Sótano a medio cavar', forge: 'Fragua a medio hacer', stele: 'Piedra a medio tallar' };
+export const HALF = { home: 'Casa de piedra a medio hacer', cellar: 'Sótano a medio cavar', forge: 'Fragua a medio hacer', stele: 'Piedra a medio tallar' };
 export const LOGS = 8, CROP = 3, LOG_MAX = 6, PROPS = 4;                  // setas por sótano, cuánto da cada una, cuántos troncos entran, y los puntales de una galería
 const say = (v, tick, text, big) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text, ...(big && { w: 1 }) }); };
 export const dwarfTown = v => v?.race === 'dwarf';

@@ -1,57 +1,57 @@
-import { phaseOf, hourOf, YEAR, dateText, yearDay, hourText, dayText, ageText } from './core/calendar.js?v=625';
-import { livesYears } from './core/year-change.js?v=625';
+import { phaseOf, hourOf, YEAR, dateText, yearDay, hourText, dayText, ageText } from './core/calendar.js?v=626';
+import { livesYears } from './core/year-change.js?v=626';
 import { bloodText } from './data/cerdoli.js';                      // primero: suma el cerdolí a las tablas que leen los demás
-import { SNAKES, biterName, isSnake } from './data/snake-kinds.js?v=625';
+import { SNAKES, biterName, isSnake } from './data/snake-kinds.js?v=626';
 import './data/diggers.js';
 import './data/snakes.js';
-import './data/otters.js?v=625';
-import './data/moose.js?v=625';
-import './data/lion.js?v=625';
-import './data/gorilla.js?v=625';
-import { PET_NAMES } from './data/pets.js?v=625';
-import { petSystem, petText } from './ai/pets.js?v=625';
-import { petPersonText } from './ai/jobs/pet-jobs.js?v=625';
+import './data/otters.js?v=626';
+import './data/moose.js?v=626';
+import './data/lion.js?v=626';
+import './data/gorilla.js?v=626';
+import { PET_NAMES } from './data/pets.js?v=626';
+import { petSystem, petText } from './ai/pets.js?v=626';
+import { petPersonText } from './ai/jobs/pet-jobs.js?v=626';
 import { killText, carcassText } from './ai/larder.js';
 import { critName } from './world/remains.js';
-import { kinOf, lastOfLine, lineageSystem, openLineage } from './world/lineage.js?v=625';
-import { buildKinTree } from './ui/kin-tree.js?v=625';
-import { annalsOf, countSpecies, historySystem, noteDown, openHistory, takeAlert } from './world/history.js?v=625';
-import { buildAnnals } from './ui/annals.js?v=625';
-import { drawClouds } from './render/clouds.js?v=625';
-import { setPanel, setChase, cardTap, forgetTip, firstLine, bar, stat, ico, tag, sec, res, tileOf } from './ui/card.js?v=625';
-import { foodGroups, foodNote } from './ui/diet-groups.js?v=625';
-import { trimIcon } from './ui/trim-icon.js?v=625';
-import { cap, points, head, row, rows, split, chips, facts, pole, nerves, gene, ageBar, wantBars, planSteps, foodMenu, recallIcon, recalls, few, thingIcon, foodIcon, foodName } from './ui/card-bits.js?v=625';
-import { alienTownSystem, domesOf, firstSights, alienLights, lampText, PARTS as MELTS, PLANTS as DOME_PLANTS, WATER_MAX, ripeIn } from './world/alien-folk.js?v=625';
-import { RACES, isAlien, isDwarf, isElf, isOrc } from './data/races.js?v=625';
-import { HERBS, eldest, elfLights, elfTownSystem, heartUp, treeLives, wantsHands } from './world/elf-folk.js?v=625';
-import { chiefOf, costOf as orcParts, honor, orcLights, orcTownSystem, totemUp } from './world/orc-folk.js?v=625';
-import { COST as STONES, dwarfLights, dwarfTownSystem, FINE, gateOpen, leftIn, LOGS, LOG_MAX, openGrudges, PIECES, ripeCaps } from './world/dwarf-folk.js?v=625';
-import { drawFlashes } from './render/alien-camp.js?v=625';
-import { iceTown, iceTownSystem, driftSystem, castaways, iceKnowText, BLOCKS } from './world/ice-folk.js?v=625';
-import { whalingSystem, tripText, held as heldIn } from './world/whaling.js?v=625';
-import { lampSystem, lampLit } from './world/lamps.js?v=625';
-import { boatArt } from './render/yard.js?v=625';
-import { cardIcon } from './ui/icons-card.js?v=625';
+import { kinOf, lastOfLine, lineageSystem, openLineage } from './world/lineage.js?v=626';
+import { buildKinTree } from './ui/kin-tree.js?v=626';
+import { annalsOf, countSpecies, historySystem, noteDown, openHistory, takeAlert } from './world/history.js?v=626';
+import { buildAnnals } from './ui/annals.js?v=626';
+import { drawClouds } from './render/clouds.js?v=626';
+import { setPanel, setChase, cardTap, forgetTip, firstLine, bar, stat, ico, tag, sec, res, tileOf } from './ui/card.js?v=626';
+import { foodGroups, foodNote } from './ui/diet-groups.js?v=626';
+import { trimIcon } from './ui/trim-icon.js?v=626';
+import { cap, points, head, row, rows, split, chips, facts, pole, nerves, gene, ageBar, wantBars, planSteps, foodMenu, recallIcon, recalls, few, thingIcon, foodIcon, foodName } from './ui/card-bits.js?v=626';
+import { alienTownSystem, domesOf, firstSights, alienLights, lampText, PARTS as MELTS, PLANTS as DOME_PLANTS, WATER_MAX, ripeIn } from './world/alien-folk.js?v=626';
+import { RACES, isAlien, isDwarf, isElf, isOrc } from './data/races.js?v=626';
+import { HERBS, eldest, elfLights, elfTownSystem, heartUp, treeLives, wantsHands } from './world/elf-folk.js?v=626';
+import { chiefOf, costOf as orcParts, honor, orcLights, orcTownSystem, totemUp } from './world/orc-folk.js?v=626';
+import { COST as STONES, dwarfLights, dwarfTownSystem, FINE, gateOpen, leftIn, LOGS, LOG_MAX, openGrudges, PIECES, ripeCaps } from './world/dwarf-folk.js?v=626';
+import { drawFlashes } from './render/alien-camp.js?v=626';
+import { iceTown, iceTownSystem, driftSystem, castaways, iceKnowText, BLOCKS } from './world/ice-folk.js?v=626';
+import { whalingSystem, tripText, held as heldIn } from './world/whaling.js?v=626';
+import { lampSystem, lampLit } from './world/lamps.js?v=626';
+import { boatArt } from './render/yard.js?v=626';
+import { cardIcon } from './ui/icons-card.js?v=626';
 import { tornState, tornBy, lyingAt, isDry, idOf as tornId, tornSystem } from './world/torn.js';
-import { treePic, tornPic, bushPic, plantPic, cavePic, markPic } from './ui/card-pics.js?v=625';
-import { iconURL, iconCanvas } from './ui/icons.js?v=625';
-import { landIcon, landCanvas } from './ui/icons-land.js?v=625';
-import { townIcon } from './ui/icons-town.js?v=625';
-import { ruinPic } from './render/ruins.js?v=625';
-import { umiakPic } from './render/ice-camp.js?v=625';
-import { seaworthy, partsText, riderOf, PARTS } from './world/umiak.js?v=625';
+import { treePic, tornPic, bushPic, plantPic, cavePic, markPic } from './ui/card-pics.js?v=626';
+import { iconURL, iconCanvas } from './ui/icons.js?v=626';
+import { landIcon, landCanvas } from './ui/icons-land.js?v=626';
+import { townIcon } from './ui/icons-town.js?v=626';
+import { ruinPic } from './render/ruins.js?v=626';
+import { umiakPic } from './render/ice-camp.js?v=626';
+import { seaworthy, partsText, riderOf, PARTS } from './world/umiak.js?v=626';
 import { lessonsText } from './ai/learning.js';
 import { relationsText } from './ai/relations.js';
 import { humanMindText } from './ai/human-mind.js';
 import { critterEthText } from './ai/critter-ethology.js';
 import { bodyText } from './ai/body.js';
-import { bergAt, bergInfo, bergsOf, isBerg, freezeSea } from './world/icebergs.js?v=625';
+import { bergAt, bergInfo, bergsOf, isBerg, freezeSea } from './world/icebergs.js?v=626';
 import { startPairs, startFew } from './world/start-count.js';
 import { icyTile } from './world/ice-sea.js';
 import { isleTile } from './world/ice-isle.js';
-import { iconHD, fitIcon } from './ui/icons-hd.js?v=625';
-import { lifeIcon } from './ui/icons-life.js?v=625';
+import { iconHD, fitIcon } from './ui/icons-hd.js?v=626';
+import { lifeIcon } from './ui/icons-life.js?v=626';
 import { dreamSystem, dreamText } from './world/dreams.js';
 import { merchantSystem } from './world/merchant.js';
 import { goalSystem, goalText } from './world/goals.js';
@@ -64,32 +64,32 @@ import { weatherSystem, growMul } from './world/climate.js';
 import { coldAt, coldFor, frostTile, freeze } from './world/frost.js';
 import { MOLTS, whiten, coatColor, coatText } from './world/winter-coat.js';
 import { drawWeather, drawStorm, drawNightLights } from './render/weather.js';
-import { drawPetals } from './render/petals.js?v=625';
-import { drawBurnt, drawFires } from './render/fire.js?v=625';
+import { drawPetals } from './render/petals.js?v=626';
+import { drawBurnt, drawFires } from './render/fire.js?v=626';
 import { fireSystem } from './world/fire.js';
-import { burntStage, plantBurn, driedOut, CACTUS_BACK } from './world/cactus-fire.js?v=625';
-import { clearRuinAt, nextTownId, reviveGhost, ruinSystem, ruinText } from './world/ruins.js?v=625';
+import { burntStage, plantBurn, driedOut, CACTUS_BACK } from './world/cactus-fire.js?v=626';
+import { clearRuinAt, nextTownId, reviveGhost, ruinSystem, ruinText } from './world/ruins.js?v=626';
 import { clearCone, clearConeOfBeings, volcanoSystem, ashSystem, evacSystem, addVolcano, nearestVolcano, triggerEruption, lavaAt, CONE_R } from './world/volcano.js';
-import { drawVolcanoes, drawCraters, coneAt } from './render/volcano.js?v=625';
-import { drawLava } from './render/lava.js?v=625';
+import { drawVolcanoes, drawCraters, coneAt } from './render/volcano.js?v=626';
+import { drawLava } from './render/lava.js?v=626';
 import { initOres, ORE, ORE_NAME, ORE_ITEM, ORE_HITS } from './world/ores.js';
-import { isSierra as canDig, quarryLeft, QUARRY_LOADS } from './world/quarry.js?v=625';
+import { isSierra as canDig, quarryLeft, QUARRY_LOADS } from './world/quarry.js?v=626';
 import { onRock, onCave } from './world/ground.js';
 import { initCaves, caveAt } from './world/caves.js';
 import { layCoal, mineSystem, mineUpkeep, mineCard } from './world/coal-mine.js';
-import { minePic } from './render/mine.js?v=625';
+import { minePic } from './render/mine.js?v=626';
 import { indoors, guestsOf } from './world/indoors.js';
 import { tidyGround } from './world/spacing.js';
 import { insectSystem, canFlower, initFlowers, initHives, initAnthills, plantFlowers, placeHive, placeAnthill, placeMound, releaseBugs, hiveAt, hiveText, hiveSeen, anthillAt, anthillText, HONEY_MAX, BEES_MAX, ANTS_MAX, KEPT_MAX, flowerText, bugInfo, bugCounts } from './world/insects.js';
 import { animalLifeSystem, lifeText, social } from './world/animal-life.js';
 import { humanNeedsSystem, wellSystem, needsText } from './world/human-needs.js';
 import { commonsSystem, canPlaza } from './world/commons.js';
-import { drawHerbs, herbSeen } from './render/herbs.js?v=625';
+import { drawHerbs, herbSeen } from './render/herbs.js?v=626';
 import { initHarvest, growCacti, harvestSystem, plantOf, fruitLevel } from './world/harvest.js';
 import { eatersText } from './ai/forage.js';
 import { PLANTS, CROPS, GOODS, GOOD_NAMES, GOOD_ONE, GOOD_FOOD_LIST, FRUIT_SHAPES } from './data/harvest.js';
-import { drawFlowers, flowerSeen } from './render/flowers.js?v=625';
-import { drawHivesFar, drawBugs, bugNow } from './render/insects.js?v=625';
+import { drawFlowers, flowerSeen } from './render/flowers.js?v=626';
+import { drawHivesFar, drawBugs, bugNow } from './render/insects.js?v=626';
 import { burrowAt } from './world/burrows.js';
 import { warrenSystem, warrenText, burrowCard, homeFits, foundWarren } from './world/warren.js';
 import { denText } from './world/fox-den.js';
@@ -104,39 +104,39 @@ import { NEST, nests } from './world/fish-ways.js';
 import { duckText } from './world/critters.js';
 import { critterSystem, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter, releaseFish, releasePiranhas, nearestLand } from './world/critters.js';
 import { webNear, webInfo } from './world/spiders.js';
-import { releaseBats, releaseSmall } from './world/release-more.js?v=625';
-import { drawCritters, critterParts, drawCritterGlow } from './render/critters.js?v=625';
+import { releaseBats, releaseSmall } from './world/release-more.js?v=626';
+import { drawCritters, critterParts, drawCritterGlow } from './render/critters.js?v=626';
 import { planktonMean } from './world/plankton.js';
-import { drawAlgae } from './render/algae.js?v=625';
-import { lilyAt, lilyPic } from './render/lilies.js?v=625';
+import { drawAlgae } from './render/algae.js?v=626';
+import { lilyAt, lilyPic } from './render/lilies.js?v=626';
 import { lilyInfo } from './world/lilies.js';
 import { brainWants, critterWants, feelings } from './ai/wants.js';
 import { thoughtE, thoughtP, thoughtC, planText, mapText, driftText } from './ai/inner.js';
 import { vitalsSystem, vitalsOf } from './world/vitals.js';
-import { bodyHeatSystem, heatTagOf, warmBlooded, degreesAt } from './world/body-heat.js?v=625';
-import { CORAL_MEANS, coralSelf, coralTiles } from './world/corals.js?v=625';
-import { HEAT_MEANS, coldBlooded, coldBloodSystem, freezing, heatTag, heatTile } from './world/cold-blood.js?v=625';
+import { bodyHeatSystem, heatTagOf, warmBlooded, degreesAt } from './world/body-heat.js?v=626';
+import { CORAL_MEANS, coralSelf, coralTiles } from './world/corals.js?v=626';
+import { HEAT_MEANS, coldBlooded, coldBloodSystem, freezing, heatTag, heatTile } from './world/cold-blood.js?v=626';
 import { foodIn } from './ai/jobs/villager-jobs.js';
 import { lakeSystem, lakeAt, lakeState, fishCap, wateredLand } from './world/lakes.js';
 import { tasksSystem, taskName } from './world/tasks.js';
-import { planPens } from './world/ranch.js?v=625';
+import { planPens } from './world/ranch.js?v=626';
 import { roundPens } from './world/pen-shape.js';
-import { drawMind, drawCritterMind, drawMindPins, setWind } from './render/mind-overlay.js?v=625';
+import { drawMind, drawCritterMind, drawMindPins, setWind } from './render/mind-overlay.js?v=626';
 import { castawayDay } from './world/castaways.js';
-import { nestsRot } from './ai/gorillas.js?v=625';
+import { nestsRot } from './ai/gorillas.js?v=626';
 import { feelingsSystem, feltText, critterFelt } from './world/feelings.js';
-import { statesOf, stateURL } from './render/status-icons.js?v=625';
+import { statesOf, stateURL } from './render/status-icons.js?v=626';
 import { smellSystem, smellText, NOSE, noseWord } from './ai/smell.js';
 import { drawScentLayer, drawWindBadge } from './render/scent-layer.js';
-import { drawHeatLayer, drawHeatBadge } from './render/heat-layer.js?v=625';
+import { drawHeatLayer, drawHeatBadge } from './render/heat-layer.js?v=626';
 import { windAt, windText } from './world/scent.js';
 import { mindOfC, sightC, hearC, sensesOf, lifeStats, dozing } from './world/critter-mind.js';
 import { mindOf, traitWords, memorySummary, sightOf, hearRange, hunter } from './ai/mind.js';
 import { TICKS_PER_DAY } from './core/time.js';
-import { Pace, PACES, MAX_SPEED } from './core/pace.js?v=625';
-import { startFrame, endFrame, effort } from './core/budget.js?v=625';
-import { startPoses, poseLoad } from './render/pose.js?v=625';
-import { Slices, SliceClock, LAST } from './core/slices.js?v=625';
+import { Pace, PACES, MAX_SPEED } from './core/pace.js?v=626';
+import { startFrame, endFrame, effort } from './core/budget.js?v=626';
+import { startPoses, poseLoad } from './render/pose.js?v=626';
+import { Slices, SliceClock, LAST } from './core/slices.js?v=626';
 import { makeRng, hash } from './core/rng.js';
 import { generateTerrain, classify, brush, RAD_PAINTED } from './world/terrain.js';
 import { BIOMES, B, FIRST_LAND } from './world/biomes.js';
@@ -145,18 +145,18 @@ import { isTermite } from './world/savanna.js';
 import { releaseSwarm } from './world/swarms.js';
 import { releaseTermites } from './world/termites.js';
 import { bedNear, bedNow, BED_DAYS } from './world/beds.js';
-import { drawBedPick } from './render/hedgehog-body.js?v=625';
+import { drawBedPick } from './render/hedgehog-body.js?v=626';
 import { hiveFolk, antFolk, termiteFolk, burrowFolk, bearFolk, caveFolk, nestFolk, nestsInTree, webFolk, clutchFolk, octoFolk, pileFolk, lairFolk, DIGGER, many } from './world/dwellers.js';
-import { nestSeen, drawNestPick } from './render/nest-pick.js?v=625';
+import { nestSeen, drawNestPick } from './render/nest-pick.js?v=626';
 import { termiteLook } from './render/termites.js';
-import { termiteFrame } from './render/plants.js?v=625';
+import { termiteFrame } from './render/plants.js?v=626';
 import { plain } from './world/being.js';
-import { Grid, BERRY_MAX } from './world/grid.js?v=625';
+import { Grid, BERRY_MAX } from './world/grid.js?v=626';
 import { findPath } from './ai/pathfinding.js';
 import { SPECIES } from './data/species.js';
 import { spawnAnimal, displayName, lifeStage } from './entities/spawn.js';
 import { reproductionSystem, hatchSystem } from './systems/reproduction.js';
-import { drawChart, chartIndex, GROUPS } from './render/chart.js?v=625';
+import { drawChart, chartIndex, GROUPS } from './render/chart.js?v=626';
 import { FOODWEB, CAUSE, FISH_ID } from './data/foodweb.js';
 import { foodWord, waterWord, restWord } from './ai/need-words.js';
 import { needsSystem } from './systems/needs.js';
@@ -173,18 +173,18 @@ import { farmSystem, zoneFarm, fieldOwner, FARM, expandFarms, GROW_DAYS, ROT_DAY
 import { treeSystem, plantTrees, treeAt, SAPLING_TICKS, ROT_TICKS } from './world/trees.js';
 import { housingSystem, canHut, LEVELS } from './world/housing.js';
 import { NAMES as PEOPLE, familySystem, childrenOf, nameOf } from './world/family.js';
-import { ordersSystem } from './world/orders.js?v=625';
-import { agreed, askTown, pleaStatus, pleaSystem, PLEAS } from './world/plea.js?v=625';
-import { giveUpSystem, worksText } from './world/give-up.js?v=625';
-import { councilSystem } from './world/together.js?v=625';
-import { basketText } from './world/basket.js?v=625';
-import { arrowSystem, gearText } from './world/bow.js?v=625';
-import { drawArrows } from './render/arrows.js?v=625';
-import { bruiseSystem } from './world/brawl.js?v=625';
-import { societySystem, temperLabel } from './world/society.js?v=625';
-import { revoltSystem, incite, wantsOut, loyaltyWord } from './world/revolt.js?v=625';
-import { TOWN_NAMES, setRealms, freeStrangers, foundRealm, townsOf, capitalsOf, isCapital, realmId, realmName, RANK, rankLabel, crownSystem, moveTo } from './world/realm.js?v=625';
-import { toolText, workshopSystem, spoilSystem } from './world/workshops.js?v=625';
+import { ordersSystem } from './world/orders.js?v=626';
+import { agreed, askTown, pleaStatus, pleaSystem, PLEAS } from './world/plea.js?v=626';
+import { giveUpSystem, worksText } from './world/give-up.js?v=626';
+import { councilSystem } from './world/together.js?v=626';
+import { basketText } from './world/basket.js?v=626';
+import { arrowSystem, gearText } from './world/bow.js?v=626';
+import { drawArrows } from './render/arrows.js?v=626';
+import { bruiseSystem } from './world/brawl.js?v=626';
+import { societySystem, temperLabel } from './world/society.js?v=626';
+import { revoltSystem, incite, wantsOut, loyaltyWord } from './world/revolt.js?v=626';
+import { TOWN_NAMES, setRealms, freeStrangers, foundRealm, townsOf, capitalsOf, isCapital, realmId, realmName, RANK, rankLabel, crownSystem, moveTo } from './world/realm.js?v=626';
+import { toolText, workshopSystem, spoilSystem } from './world/workshops.js?v=626';
 import { canPile, makePile, removePileAt } from './world/stockpile.js';
 import { farewellSystem, tombText, howText, relText } from './world/farewell.js';
 import { diseaseSystem, healerSystem, sickLabel } from './world/disease.js';
@@ -200,124 +200,125 @@ import { roadSystem, roadCounts } from './world/roads.js';
 import { townSystem } from './world/town.js';
 import { streetSystem } from './world/townplan.js';
 import { troubleSystem } from './world/den-trouble.js';
-import { settlerSystem, leaveText } from './world/settlers.js?v=625';
-import { encroachSystem, startField } from './world/encroach.js?v=625';
-import { buildNow, crowded, lineFits, plowNow, raiseWorks } from './world/raise-works.js?v=625';
-import { markHand } from './world/by-hand.js?v=625';
-import { buildingAt, takeDown } from './world/take-down.js?v=625';
-import { claimSystem, claimText, grudgeText, THE } from './world/claims.js?v=625';
-import { needSystem, needText, settleWars } from './world/royal-needs.js?v=625';
-import { drawMarksFar } from './render/landmarks.js?v=625';
+import { settlerSystem, leaveText } from './world/settlers.js?v=626';
+import { encroachSystem, startField } from './world/encroach.js?v=626';
+import { askRace, hasOne, raceFits, raiseRace, sameSite, startAsked } from './world/race-works.js?v=626';
+import { buildNow, crowded, lineFits, plowNow, raiseWorks } from './world/raise-works.js?v=626';
+import { markHand } from './world/by-hand.js?v=626';
+import { buildingAt, takeDown } from './world/take-down.js?v=626';
+import { claimSystem, claimText, grudgeText, THE } from './world/claims.js?v=626';
+import { needSystem, needText, settleWars } from './world/royal-needs.js?v=626';
+import { drawMarksFar } from './render/landmarks.js?v=626';
 import { bundle, count as amount } from './world/market.js';
-import { tradeSystem } from './world/trade.js?v=625';
-import { ago, dealText, realmTies } from './world/ties.js?v=625';
-import { dryingSystem, hungOn, stageOf, RACK_ROOM } from './world/drying.js?v=625';
-import { bridgeAt, bridgeSystem, doneOf, layBridge, spanThrough, spansOf } from './world/bridge.js?v=625';
-import { watchName } from './world/watch.js?v=625';
-import { realmCard } from './ui/realm-card.js?v=625';
-import { asksCard, jobsCard, townCard, townsCard } from './ui/town-card.js?v=625';
-import { routesNow, travelers } from './world/routes.js?v=625';
-import { drawRoutes, drawTravelers } from './render/trade-routes.js?v=625';
-import { keeperIn, onCounter } from './world/stall.js?v=625';
-import { lookoutAt } from './world/lookout.js?v=625';
-import { allTowns, jobsOf, storeOfTown } from './world/census.js?v=625';
+import { tradeSystem } from './world/trade.js?v=626';
+import { ago, dealText, realmTies } from './world/ties.js?v=626';
+import { dryingSystem, hungOn, stageOf, RACK_ROOM } from './world/drying.js?v=626';
+import { bridgeAt, bridgeSystem, doneOf, layBridge, spanThrough, spansOf } from './world/bridge.js?v=626';
+import { watchName } from './world/watch.js?v=626';
+import { realmCard } from './ui/realm-card.js?v=626';
+import { asksCard, jobsCard, townCard, townsCard } from './ui/town-card.js?v=626';
+import { routesNow, travelers } from './world/routes.js?v=626';
+import { drawRoutes, drawTravelers } from './render/trade-routes.js?v=626';
+import { keeperIn, onCounter } from './world/stall.js?v=626';
+import { lookoutAt } from './world/lookout.js?v=626';
+import { allTowns, jobsOf, storeOfTown } from './world/census.js?v=626';
 import { diplomacySystem, playerOrder, relation, STATES } from './world/diplomacy.js';
 import { foundRivals, allVillages, scoped, territorySystem, territoryRadius, paintFactions, FACTIONS, factionOf, villageById } from './world/kingdoms.js';
-import { ranchSystem, penOf } from './world/ranch.js?v=625';
+import { ranchSystem, penOf } from './world/ranch.js?v=626';
 import { countOf, put } from './entities/inventory.js';
 import { aiSystem } from './systems/ai.js';
 import { fightGrid } from './ai/fight.js';
-import { otterHomes } from './world/otter-swim.js?v=625';
+import { otterHomes } from './world/otter-swim.js?v=626';
 import { movementSystem } from './systems/movement.js';
 import { keepApart } from './world/bodies-apart.js';
 import { dietText, dietOf, idOf } from './ai/diet.js';
 import { socialTick, humanTasteText } from './ai/social.js';
-import { overboard } from './world/shark-boat.js?v=625';
+import { overboard } from './world/shark-boat.js?v=626';
 import { terrainChanged, ecsSwim } from './world/flood.js';
-import { giveHand, onItsFeet } from './world/turtle-hand.js?v=625';
+import { giveHand, onItsFeet } from './world/turtle-hand.js?v=626';
 import { ecsOut, landedOn } from './world/anywhere.js';
-import { grabbable, lift, carry, letGo, airTick, strike, toggleRain } from './world/powers.js?v=625';
+import { grabbable, lift, carry, letGo, airTick, strike, toggleRain } from './world/powers.js?v=626';
 import { newTornado, tornadoTick } from './world/tornado.js';
 import { tipBalance, balanceTick, balancing, endBalance } from './world/balance.js';
-import { safePlaceSystem } from './world/safe-place.js?v=625';
-import { drop, bombsTick } from './world/bombs.js?v=625';
-import { drawWasteLife } from './render/waste-life.js?v=625';
-import { wasteLife, WILD_NAME } from './world/waste-life.js?v=625';
-import { radText } from './world/mutants.js?v=625';
-import { markOf, marked } from './render/marks.js?v=625';
-import { radiationSystem, witherPainted, exodus } from './world/radiation.js?v=625';
-import { pour, poursTick } from './world/elements.js?v=625';
-import { toggleSun } from './world/sun.js?v=625';
-import { drawSun } from './render/sun.js?v=625';
+import { safePlaceSystem } from './world/safe-place.js?v=626';
+import { drop, bombsTick } from './world/bombs.js?v=626';
+import { drawWasteLife } from './render/waste-life.js?v=626';
+import { wasteLife, WILD_NAME } from './world/waste-life.js?v=626';
+import { radText } from './world/mutants.js?v=626';
+import { markOf, marked } from './render/marks.js?v=626';
+import { radiationSystem, witherPainted, exodus } from './world/radiation.js?v=626';
+import { pour, poursTick } from './world/elements.js?v=626';
+import { toggleSun } from './world/sun.js?v=626';
+import { drawSun } from './render/sun.js?v=626';
 import { startWave } from './world/wave.js';
 import { waveTick } from './world/wave-hits.js';
 import { waveMinds, waveThought } from './world/wave-mind.js';
-import { callShip, shipAt, shipHit, shipInfo, shipTick } from './world/mothership.js?v=625';
-import { jump } from './world/ship-crew.js?v=625';
-import { WRECK_DAYS, rot as rotWrecks, wreckAge, wreckAt } from './world/ship-harm.js?v=625';
-import { shipThought } from './world/mothership-mind.js?v=625';
-import { drawShips, shipLights, shipPic, wreckPic } from './render/mothership.js?v=625';
+import { callShip, shipAt, shipHit, shipInfo, shipTick } from './world/mothership.js?v=626';
+import { jump } from './world/ship-crew.js?v=626';
+import { WRECK_DAYS, rot as rotWrecks, wreckAge, wreckAt } from './world/ship-harm.js?v=626';
+import { shipThought } from './world/mothership-mind.js?v=626';
+import { drawShips, shipLights, shipPic, wreckPic } from './render/mothership.js?v=626';
 import { drawWave } from './render/wave.js';
-import { startQuake, quakeTick, strength } from './world/quake.js?v=625';
-import { canHear, ideasFor, voiceStatus, voiceText, voiceThought, whisper, whisperSystem } from './world/whisper.js?v=625';
+import { startQuake, quakeTick, strength } from './world/quake.js?v=626';
+import { canHear, ideasFor, voiceStatus, voiceText, voiceThought, whisper, whisperSystem } from './world/whisper.js?v=626';
 import { calmOf, madOf } from './world/mad.js';
-import { drawWhispers } from './render/whisper.js?v=625';
+import { drawWhispers } from './render/whisper.js?v=626';
 import { plagueSystem, sicken, pestProof } from './world/plague.js';
 import { cureZ, zombieB, zombieRows, zombieSystem, zombify } from './world/zombie.js';
 import { deadAt, revive } from './world/revive.js';
 import { backOf, risenRows, risenSystem, risenThought } from './world/risen.js';
 import { bless, luckOf, luckRows, luckSystem, luckThought } from './world/bless.js';
-import { drawPours, drawWetGround, tremor } from './render/pours.js?v=625';
-import { drawFalling, drawBlasts, drawGlow, quake } from './render/blasts.js?v=625';
-import { drawTornadoes, drawBolt, drawHand, drawBalance } from './render/powers.js?v=625';
+import { drawPours, drawWetGround, tremor } from './render/pours.js?v=626';
+import { drawFalling, drawBlasts, drawGlow, quake } from './render/blasts.js?v=626';
+import { drawTornadoes, drawBolt, drawHand, drawBalance } from './render/powers.js?v=626';
 import { bareRock } from './world/bare-rock.js';
 import { spaceBushes } from './world/plant-room.js';
 import { spaceFlowers } from './world/flower-room.js';
 import { noOverlap, overlaps } from './world/no-overlap.js';
 import { sowSunflowers } from './world/sunflowers.js';
-import { deathSystem } from './systems/death.js?v=625';
-import { SIDES, startArena, arenaSystem, arenaTerrain, clearField, fighterOf } from './world/arena.js?v=625';
-import { buildArenaHud, fighterCard } from './ui/arena-hud.js?v=625';
-import { drawSides, drawNames, namesNow } from './render/arena.js?v=625';
-import { TILE } from './render/terrain-render.js?v=625';
-import { farTrees, farTodo, bushSum } from './render/plants-far.js?v=625';
-import { pointed, tellOwner, COVER } from './render/pointed.js?v=625';
-import { drawEntities, entityParts, bodyNow, drawParticles, drawBeams, setPicked } from './render/entity-render.js?v=625';
-import { drawOres } from './render/ores.js?v=625';
+import { deathSystem } from './systems/death.js?v=626';
+import { SIDES, startArena, arenaSystem, arenaTerrain, clearField, fighterOf } from './world/arena.js?v=626';
+import { buildArenaHud, fighterCard } from './ui/arena-hud.js?v=626';
+import { drawSides, drawNames, namesNow } from './render/arena.js?v=626';
+import { TILE } from './render/terrain-render.js?v=626';
+import { farTrees, farTodo, bushSum } from './render/plants-far.js?v=626';
+import { pointed, tellOwner, COVER } from './render/pointed.js?v=626';
+import { drawEntities, entityParts, bodyNow, drawParticles, drawBeams, setPicked } from './render/entity-render.js?v=626';
+import { drawOres } from './render/ores.js?v=626';
 import { raiseHeights, offWalls } from './world/height.js';
 import { onFoot } from './world/solid.js';
-import { groundView, syncGround, syncFields, syncDigs, digOf, rockSprite, groundCanvas, snowCanvas } from './render/ground.js?v=625';
-import { drawNests } from './render/nests.js?v=625';
-import { drawDigPick, rockPatch, fieldPatch } from './render/diggings.js?v=625';
-import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=625';
-import { drawGrass } from './render/grass.js?v=625';
+import { groundView, syncGround, syncFields, syncDigs, digOf, rockSprite, groundCanvas, snowCanvas } from './render/ground.js?v=626';
+import { drawNests } from './render/nests.js?v=626';
+import { drawDigPick, rockPatch, fieldPatch } from './render/diggings.js?v=626';
+import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=626';
+import { drawGrass } from './render/grass.js?v=626';
 import { beam, burst, floatText } from './core/fx.js';
 import { HD_Z } from './render/hd.js';
-import { humanFrame } from './render/rig-human.js?v=625';
-import { dressed } from './render/realm-cloth.js?v=625';
-import { beastFrame } from './render/beasts.js?v=625';
+import { humanFrame } from './render/rig-human.js?v=626';
+import { dressed } from './render/realm-cloth.js?v=626';
+import { beastFrame } from './render/beasts.js?v=626';
 import { Camera } from './render/camera.js';
-import { Follow } from './render/follow.js?v=625';
-import { Shaders } from './render/shaders.js?v=625';
-import { GpuPainter } from './render/gpu.js?v=625';
-import { Relay, Eye } from './render/relay.js?v=625';
-import { glided, worldTime } from './render/from-above.js?v=625';
-import { TOOLS, art as toolArt, buildPanel, buildRadial } from './ui/tools.js?v=625';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
-import { serialize, deserialize, toText } from './core/save.js?v=625';
-import * as worlds from './core/worlds.js?v=625';
-import { NAME, renamePerson, ownNames } from './world/own-name.js?v=625';
-import { settings, setSetting } from './core/settings.js?v=625';
-import { buildMeter } from './ui/meter.js?v=625';
-import { setLang, tr, properNames, givenNames } from './core/lang.js?v=625';
-import { createSound } from './audio/life.js?v=625';
-import { buildMenu } from './ui/menu.js?v=625';
-import { check as checkFeats } from './world/feats.js?v=625';
-import * as feats from './core/achievements.js?v=625';
-import { boltAim, boltFell, deedsTick, dropped as deedDone, forget as forgetDeeds, founded as deedFounded, lifted, shaped, strokeStart } from './world/deeds.js?v=625';
-import { medal } from './ui/medals.js?v=625';
+import { Follow } from './render/follow.js?v=626';
+import { Shaders } from './render/shaders.js?v=626';
+import { GpuPainter } from './render/gpu.js?v=626';
+import { Relay, Eye } from './render/relay.js?v=626';
+import { glided, worldTime } from './render/from-above.js?v=626';
+import { TOOLS, art as toolArt, buildPanel, buildRadial } from './ui/tools.js?v=626';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
+import { serialize, deserialize, toText } from './core/save.js?v=626';
+import * as worlds from './core/worlds.js?v=626';
+import { NAME, renamePerson, ownNames } from './world/own-name.js?v=626';
+import { settings, setSetting } from './core/settings.js?v=626';
+import { buildMeter } from './ui/meter.js?v=626';
+import { setLang, tr, properNames, givenNames } from './core/lang.js?v=626';
+import { createSound } from './audio/life.js?v=626';
+import { buildMenu } from './ui/menu.js?v=626';
+import { check as checkFeats } from './world/feats.js?v=626';
+import * as feats from './core/achievements.js?v=626';
+import { boltAim, boltFell, deedsTick, dropped as deedDone, forget as forgetDeeds, founded as deedFounded, lifted, shaped, strokeStart } from './world/deeds.js?v=626';
+import { medal } from './ui/medals.js?v=626';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 625;
+export const VERSION = 626;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d'); let topV = -1, topIdle = 0;   // shaders, y encima lo que se lee siempre igual (carteles)
@@ -329,7 +330,7 @@ let treeLayer = null;                                    // los árboles vistos 
 const cam = new Camera(), chase = new Follow();
 const sound = createSound(TILE);                                         // música, ambiente y voces (src/audio)
 let map = null, world = null, grid = null, rng = null, stats = null, village = null, villagers = 0, popByVillage = [];
-let buildFor = null;                                                   // { id, picked }: para qué pueblo se construye (townToBuild)
+let buildFor = {};                                                     // raza ('' es la gente) → { id, picked }: para qué pueblo se construye (townToBuild)
 let treesDrawn = -1, bushesDrawn = 0, treesAt = -1e9;
 let maxRes = 2;                                                         // píxeles de dibujo por píxel de la página, como mucho (baja sola si el juego anda lento)
 let heightsDue = false, heightsAt = -1e9;
@@ -341,7 +342,7 @@ function regenerate() {
   treesDrawn = -1;
   if (params.arena) classify(map = arenaTerrain({ ...params, place: params.arena.place }), params.sea); else map = generateTerrain(params);
   world = new World(); grid = new Grid(map); grid.lifeless = !!params.lifeless; grid.fauna = params.fauna ?? 1; initFish(grid); initOres(grid); for (const v of grid.volcanoes) clearCone(grid, v.x, v.y); initCaves(grid); tidyGround(grid, world); plantTrees(grid, false); spaceBushes(grid); raiseHeights(grid, params.sea); layCoal(grid); syncGround(map, params.sea, grid); initFlowers(grid); bareRock(grid); initHarvest(grid); spaceFlowers(grid, canFlower); sowSunflowers(grid); if (grid.lifeless) { grid.hives = []; grid.anthills = []; } else { initHives(grid); initAnthills(grid); } rng = makeRng(params.seed * 7919 + 1);
-  stats = { deaths: {}, births: {}, history: [] }; selected = null; buildFor = null;
+  stats = { deaths: {}, births: {}, history: [] }; selected = null; buildFor = {};
   village = params.start === 'god' ? null : foundVillage(world, grid, rng, params.start !== 'village');   // modo Dios: nadie, hasta que invoques
   if (village) { foundRivals(world, grid, rng, village, 2); territorySystem(grid, village, 0, true); paintFactions(world, village); }
   if (village) clearRoofs(grid, world);                              // los primeros campos no pisan casas ni hogueras
@@ -1077,6 +1078,7 @@ function emptied(d, tick) {
 }
 // Un pueblo de aliens, de enanos o de orcos (world/alien-folk.js, world/dwarf-folk.js, world/orc-folk.js): sin rey, sin soldados, sin talleres ni corrales.
 function raceTown(sw, v, towns, tick) {
+  if (v.asks && tick % 20 === 0) startAsked(sw, grid, v);           // lo que pidió quien juega va primero
   if (v.race === 'elf') elfTownSystem(sw, world, grid, v, rng, tick);
   else if (v.race === 'dwarf') dwarfTownSystem(sw, world, grid, v, rng, tick);
   else if (v.race === 'orc') { orcTownSystem(sw, world, grid, v, rng, tick); if (v.resettled) { v.resettled = undefined; territorySystem(grid, village, tick, true); clearRoofs(grid, world); noOverlap(grid, world, tick); } }   // clavaron el tótem en otro lado
@@ -2282,6 +2284,7 @@ function strokeAt(x, y, first) {
   slices.finish();
   if (tool.brush) { if (first && playing) strokeStart(map); paintAt(x, y); }
   else if (tool.zone) zoneAt(x, y);
+  else if (tool.work) { if (first) raceWorkAt(x, y); }
   else if (tool.build || tool.erase) { if (first) lastTile = null; buildAt(x, y); }
   else if (tool.bug) bugTool(x, y, first);
 }
@@ -2548,13 +2551,14 @@ function zoneAt(sx, sy) {
 // Para qué pueblo es lo que se construye: el que se eligió en el cajón de Construir; si no se eligió ninguno, el más cercano a lo que se está
 // mirando. En Modo Dios (y en el mundo sin vida) la obra aparece terminada; en los demás queda marcada y la levanta la gente de ese pueblo.
 const instant = () => params.start === 'god';
-const buildTowns = () => allVillages(village).filter(v => v.center);
-function townToBuild(again = false) {                                  // again: volver a mirar cuál está más cerca
-  const towns = buildTowns(), has = buildFor && towns.find(v => (v.id ?? 0) === buildFor.id);
-  if (has && (buildFor.picked || !again)) return has;
+const FIRST_OF = { dwarf: 'tu primer enano', orc: 'tu primer orco', elf: 'tu primer elfo', alien: 'tu primer alien' };
+const buildTowns = (folk = tool.folk) => (village ? allVillages(village).filter(v => v.center && (v.race ?? null) === (folk ?? null)) : []);   // lo de los enanos, para un pueblo de enanos
+function townToBuild(again = false, folk = tool.folk) {               // again: volver a mirar cuál está más cerca
+  const towns = buildTowns(folk), was = buildFor[folk ?? ''], has = was && towns.find(v => (v.id ?? 0) === was.id);
+  if (has && (was.picked || !again)) return has;
   const [x, y] = worldAt(viewW / 2, viewH / 2), far = v => Math.hypot(v.center[0] - x, v.center[1] - y);
   const near = towns.reduce((a, v) => (!a || far(v) < far(a) ? v : a), null);
-  buildFor = near && { id: near.id ?? 0, picked: false };
+  buildFor[folk ?? ''] = near && { id: near.id ?? 0, picked: false };
   return near;
 }
 const FAR_WORK = 40;                                                   // casillas desde el centro del pueblo: más lejos les cuesta animarse (give-up.js)
@@ -2566,6 +2570,16 @@ function placeWork(x, y) {
   markHand(grid, i);
   if (instant()) buildNow(v ? scoped(world, v.id ?? 0) : world, grid, v, i, clock.tick);
   return v ?? true;
+}
+// Lo de cada raza (world/race-works.js): una por toque, para un pueblo suyo.
+function raceWorkAt(sx, sy) {
+  const [x, y] = tileAt(sx, sy), work = tool.work, town = townToBuild(); if (!town || !grid.inside(x, y)) return;
+  const sw = scoped(world, town.id ?? 0), name = factionOf(town).name, on = instant() ? sameSite(sw, grid, town, work, x, y) : null;   // tocar la que están levantando la termina
+  if (on == null && hasOne(world, town, work)) { toast(`${work.label}: en ${name} ya hay, y alcanza para todo el pueblo`, 3500); return; }
+  if (on == null && !raceFits(world, grid, work, x, y)) { toast('No entra ahí: hace falta un claro sin agua, roca, casas, cercas ni cultivos'); return; }
+  if (instant()) { raiseRace(sw, grid, town, work, x, y, clock.tick, on); clearRoofs(grid, world); territorySystem(grid, village, clock.tick, true); showPanel(); return; }
+  askRace(sw, grid, town, work, x, y);
+  toast(`${work.label}: la obra queda en manos de ${name}${Math.hypot(town.center[0] - x, town.center[1] - y) > FAR_WORK ? '. Les queda lejos: puede que nadie quiera ir' : ''}`, 3000);
 }
 // Cercas, muros y puertas se trazan en línea casilla por casilla (sin saltos al arrastrar rápido).
 function buildAt(sx, sy) {
@@ -3395,9 +3409,9 @@ const icons = { cow: icon('cow', 'F', { color: '#c98b5a' }), wolf: icon('wolf', 
   mouse: icon('mouse', 'M', { color: '#8a7460' }), snake: icon('snake', 'F', { color: '#6f7a45' }), viper: icon('viper', 'F', { color: '#c9a468' }), cobra: icon('cobra', 'F', { color: '#8a6a34' }), boa: icon('boa', 'F', { color: '#b08a5c' }) };
 const tools = buildPanel($('toolbar'), {
   icons, onPick: t => { tool = t; release(); handCursor(); },
-  lockOf: id => { const t = TOOLS.find(q => q.id === id); if (t?.cat !== 'build') return null; return !village ? (instant() && (t.erase || (t.build && !bigKind(t.build))) ? null : 'tu primer aldeano') : isUnlocked(townToBuild(), id) ? null : TECH[id].need; },   // sin pueblo, en Modo Dios, solo lo que no es de nadie: cercas, muros y caminos
+  lockOf: id => { const t = TOOLS.find(q => q.id === id); if (t?.cat !== 'build') return null; const mine = townToBuild(false, t.folk ?? null); return t.folk ? (mine ? null : FIRST_OF[t.folk]) : !mine ? (instant() && (t.erase || (t.build && !bigKind(t.build))) ? null : 'tu primer aldeano') : isUnlocked(mine, id) ? null : TECH[id].need; },   // sin pueblo, en Modo Dios, solo lo que no es de nadie: cercas, muros y caminos
   towns: again => { const v = village && townToBuild(again); return { now: v ? v.id ?? 0 : null, list: buildTowns().map(t => ({ id: t.id ?? 0, name: factionOf(t).name, color: factionOf(t).color })) }; },
-  onTown: id => { buildFor = { id, picked: true }; }, instant: () => instant(),
+  onTown: id => { buildFor[tool.folk ?? ''] = { id, picked: true }; }, instant: () => instant(),
   onLocked: (t, need) => toast(`${t.label}: se desbloquea con ${need}`), brushValue: () => brushSize, onBrush: v => { brushSize = v; },
   speeds: PACES, speed: clock.speed, onSpeed: s => { const was = clock.speed; clock.speed = s; pace.reset(); if (playing) annals.speed(was, s, stopFor); }, speedEl: $('speed'), infoEl: $('info'), sideEl: $('side'), onAbout: html => { $('info').innerHTML = html; flashInfo(); }, onOpen: () => { if (PHONE.matches) closeSides(); },
   // Los de cat 'civ' salen en Civilizaciones; los demás, en Ver.
@@ -3554,7 +3568,7 @@ function loadGame(data, quiet = false) {
     countFolk();
     params.start = !village || village.godStart != null ? 'god' : village.auto === false ? 'zero' : 'village';
     openHistory(stats, world, grid, village, clock.tick); openLineage(stats, world, village, clock.tick);
-    seenLog = village?.log?.at(-1) ?? null; buildFor = null; tools.refresh(); tools.hideCats([]);
+    seenLog = village?.log?.at(-1) ?? null; buildFor = {}; tools.refresh(); tools.hideCats([]);
     showStats(); fitView(); showPanel();
     const moved = clearDens(world, grid, village ? [village, ...(village.rivals ?? [])] : []);   // campos, cercas y casas que tapaban una cueva
     clearRoofs(grid, world);

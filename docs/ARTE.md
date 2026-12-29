@@ -555,7 +555,7 @@ Tablas atravesadas sobre pilotes, con postes y una soga floja de cada lado, dibu
 
 <img src="img/isla-celular.jpg" width="300" alt="La isla en el celular, v230">
 
-**Árbol genealógico (v625).** Ventana entera con fondo liso (`#111e1a`), para que el mapa no se lea detrás. Cada uno es su retrato en un cuadro con el nombre debajo; muertos en gris y con †, elegido y su camino en dorado, parejas unidas en rosa, borde de puntos para el que llegó de otra familia. La corona del retrato alcanza: no se le suma otra. Los botones de acercar tienen su franja abajo: ningún retrato queda detrás al ver la familia entera.
+**Árbol genealógico (v626).** Ventana entera con fondo liso (`#111e1a`), para que el mapa no se lea detrás. Cada uno es su retrato en un cuadro con el nombre debajo; muertos en gris y con †, elegido y su camino en dorado, parejas unidas en rosa, borde de puntos para el que llegó de otra familia. La corona del retrato alcanza: no se le suma otra. Los botones de acercar tienen su franja abajo: ningún retrato queda detrás al ver la familia entera.
 
 ## Antes de dar un dibujo por listo
 
