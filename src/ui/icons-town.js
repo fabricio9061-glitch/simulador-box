@@ -1,18 +1,18 @@
 // Íconos de lo que se construye: el mismo dibujo que se ve en el mapa, a la mitad, para la ficha de cada edificio y para la pestaña
 // Construir. Si un edificio se redibuja, su ícono cambia solo.
-import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=621';
-import { tombFrame } from '../render/tombs.js?v=621';
-import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=621';
-import { alienIcon } from '../render/alien-camp.js?v=621';
-import { elfIcon } from '../render/elf-grove.js?v=621';
-import { orcIcon } from '../render/orc-camp.js?v=621';
-import { dwarfIcon } from '../render/dwarf-camp.js?v=621';
-import { iglooArt, cacheArt } from '../render/ice-camp.js?v=621';
-import { bridgeFrame } from '../render/bridge.js?v=621';
-import { wallArt } from '../render/walls.js?v=621';
-import { framed } from '../render/build-kit.js?v=621';
-import { half } from '../render/plants.js?v=621';
-import { fitIcon } from './icons-hd.js?v=621';
+import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=622';
+import { tombFrame } from '../render/tombs.js?v=622';
+import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=622';
+import { alienIcon } from '../render/alien-camp.js?v=622';
+import { elfIcon } from '../render/elf-grove.js?v=622';
+import { orcIcon } from '../render/orc-camp.js?v=622';
+import { dwarfIcon } from '../render/dwarf-camp.js?v=622';
+import { iglooArt, cacheArt } from '../render/ice-camp.js?v=622';
+import { bridgeFrame } from '../render/bridge.js?v=622';
+import { wallArt } from '../render/walls.js?v=622';
+import { framed } from '../render/build-kit.js?v=622';
+import { half } from '../render/plants.js?v=622';
+import { fitIcon } from './icons-hd.js?v=622';
 
 function stack(w, h, ...parts) {                                            // varios dibujos en un mismo lienzo
   const c = document.createElement('canvas'); c.width = w; c.height = h;
