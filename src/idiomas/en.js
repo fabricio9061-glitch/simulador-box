@@ -10468,4 +10468,12 @@ export default {
   'Le late muy rápido. ¿Tendrá miedo?': 'Its heart beats very fast. Is it afraid?',
   'Qué bien armado está por dentro': 'How well put together it is inside',
   'un zombie': 'a zombie',
+  // Las rutas de comercio en el mapa
+  'Rutas': 'Routes',
+  'Los caminos por donde comercian los pueblos, por tierra y por mar. Cuanto más anchos, más cambios hicieron; en gris, los que están en guerra. El saco marca a quien va de viaje': 'The paths the villages trade along, by land and by sea. The wider they are, the more trades they made; in grey, those at war. The sack marks whoever is travelling',
+  'Rutas de comercio escondidas': 'Trade routes hidden',
+  'Rutas de comercio a la vista': 'Trade routes shown',
+  'Todavía ningún pueblo comerció con otro: cuando alguien salga de viaje, se va a ver su camino': 'No village has traded with another yet: when someone sets out, their path will show',
+  '{0} persona de viaje': '{0} person travelling',
+  '{0} personas de viaje': '{0} people travelling',
 };

@@ -202,10 +202,12 @@ import { drawMarksFar } from './render/landmarks.js?v=594';
 import { bundle, count as amount } from './world/market.js';
 import { tradeSystem } from './world/trade.js?v=594';
 import { ago, dealText, realmTies } from './world/ties.js?v=594';
-import { lookoutAt } from './world/lookout.js?v=594';
 import { watchName } from './world/watch.js?v=594';
 import { realmCard } from './ui/realm-card.js?v=594';
 import { jobsCard, townCard, townsCard } from './ui/town-card.js?v=594';
+import { routesNow, travelers } from './world/routes.js?v=594';
+import { drawRoutes, drawTravelers } from './render/trade-routes.js?v=594';
+import { lookoutAt } from './world/lookout.js?v=594';
 import { allTowns, jobsOf, storeOfTown } from './world/census.js?v=594';
 import { diplomacySystem, playerOrder, relation, STATES } from './world/diplomacy.js';
 import { foundRivals, allVillages, scoped, territorySystem, territoryRadius, paintFactions, FACTIONS, factionOf, villageById } from './world/kingdoms.js';
@@ -1294,11 +1296,15 @@ function* worldParts(ctx, cam, vw, vh, now) {
   }
   if (treeLayer && cam.z < HD_Z) ctx.drawImage(treeLayer, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
   drawHivesFar(ctx, grid, cam);
+  const roads = settings.routes && village ? routesNow(world, grid, village, clock.tick) : [], above = TILE * cam.z < 36;   // las rutas: de cerca, en el suelo; de lejos, por encima de los árboles, que las taparían
+  if (!above) drawRoutes(ctx, roads, cam, vw, vh);
   if (showScent) drawScentLayer(ctx, cam, map.W, map.H, clock.tick, grid.wind ?? windAt(grid, clock.tick), now);   // la bruma de olores (debajo de los animales)
   if (showHeat) drawHeatLayer(ctx, cam, grid, clock.hour, now);           // el mapa por temperatura (debajo de los animales)
   setPicked(thing);
   drawArrows(ctx, grid, cam, vw, vh, clock.now, false);      // las que quedaron clavadas en el suelo
   meter.part('otros'); yield* entityParts(ctx, world, cam, selected, now, grid, clock.alpha); meter.part('grandes, árboles y casas');
+  if (above) drawRoutes(ctx, roads, cam, vw, vh);
+  if (settings.routes && village) drawTravelers(ctx, world, travelers(world, village), cam, vw, vh, clock.alpha);
   drawArrows(ctx, grid, cam, vw, vh, clock.now, true);       // las que van volando
   drawMarksFar(ctx, grid, cam, vw, vh);                          // de lejos, un punto de color en cada veta marcada
   if (thing?.k === 'farm' && grid.farm[thing.i]) {                     // el borde del campo elegido, por encima de las plantas
@@ -3113,6 +3119,7 @@ const tools = buildPanel($('toolbar'), {
     { id: 'home', label: 'Pueblos', cat: 'civ', icon: 'home', tip: 'Todos los pueblos: su gente, su comida y lo que les falta. Tocá uno para ir a verlo. Con la tecla V la cámara va pasando de uno a otro', on: () => thing?.k === 'towns' || thing?.k === 'town', onClick: () => toggleTowns() },
     { id: 'jobs', label: 'Oficios', cat: 'civ', icon: 'jobs', tip: 'Quién trabaja de qué en cada pueblo, y qué está haciendo ahora', on: () => thing?.k === 'jobs', onClick: () => toggleJobs() },
     { id: 'realms', label: 'Reinos', cat: 'civ', icon: 'realms', tip: 'Cómo se lleva cada reino con los demás: guerras, aliados y tratos (R)', on: () => thing?.k === 'realm', onClick: () => toggleRealms() },
+    { id: 'routes', label: 'Rutas', cat: 'civ', icon: 'routes', tip: 'Los caminos por donde comercian los pueblos, por tierra y por mar. Cuanto más anchos, más cambios hicieron; en gris, los que están en guerra. El saco marca a quien va de viaje', on: () => settings.routes, onClick: () => toggleRoutes() },
     { id: 'plans', label: 'Planos', cat: 'civ', icon: 'plans', tip: 'Muestra o esconde los planos: obras sin terminar y campos sin arar. Los aldeanos siguen construyendo igual (P)', on: () => settings.plans, onClick: () => togglePlans() }],
 });
 // Iconos pixel de los botones (en vez de emojis) y el candado de las fichas bloqueadas.
@@ -3395,6 +3402,14 @@ function togglePlans() {
   setSetting('plans', !settings.plans);
   document.querySelector('[data-v="plans"]')?.setAttribute('aria-pressed', settings.plans);
   toast(settings.plans ? 'Planos a la vista' : 'Planos escondidos: los aldeanos siguen construyendo');
+}
+// Rutas de comercio: solo cambia el dibujo, los comerciantes siguen viajando.
+function toggleRoutes() {
+  setSetting('routes', !settings.routes);
+  document.querySelector('[data-v="routes"]')?.setAttribute('aria-pressed', settings.routes);
+  if (!settings.routes) { toast('Rutas de comercio escondidas'); return; }
+  const go = village ? travelers(world, village).length : 0, some = go > 0 || (village && allVillages(village).some(v => v.deals?.length));
+  toast(!some ? 'Todavía ningún pueblo comerció con otro: cuando alguien salga de viaje, se va a ver su camino' : `Rutas de comercio a la vista${go ? ` · ${many(go, 'persona de viaje', 'personas de viaje')}` : ''}`, 3500);
 }
 // Carteles de la mente del animal elegido (render/mind-overlay.js), con sus líneas y círculos: se prenden y apagan todos
 // juntos desde Ver (tecla C). Solo cambia el dibujo: el animal sigue viendo, oyendo y recordando.

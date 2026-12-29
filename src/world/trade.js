@@ -60,7 +60,7 @@ function landing(w, grid, u, kind, from) {
   return null;
 }
 // De qué lado del mar sale v: el muelle o el lugar donde guardan el bote.
-function harbor(w, grid, v) {
+export function harbor(w, grid, v) {
   if (v.ice) { const b = boatOf(w, v); return b != null && seaworthy(w.get(b, 'Boat')) ? { kind: 'umiak', from: w.get(b, 'Boat').home } : null; }
   if (v.port == null || !w.has(v.port, 'Structure')) return null;
   const [x, y] = tileOf(w, v.port), from = berthAt(grid, x, y, 'cargo') ?? dockWater(grid, x, y); return from ? { kind: 'cargo', from } : null;

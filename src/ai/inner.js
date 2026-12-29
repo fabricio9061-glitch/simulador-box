@@ -596,7 +596,7 @@ export function thoughtP(w, e, tick) {
     case 'Repel': return repelThought(w, e);
     case 'Stand': return standThought(w, e) ?? '¡Acá no pasa!';
     case 'Mourn': return 'Extraño a quien se fue...';
-    case 'Attend': return 'Vino alguien de otro pueblo a comerciar: a ver qué trajo.';
+    case 'Haggle': return 'Vino alguien de otro pueblo a comerciar: a ver qué trajo.';
     case 'Caravan': return { load: 'Quiero ir a ver qué tienen en el otro pueblo. Llevo lo que acá nos sobra.', deal: 'A ver cuánto me dan por esto.', back: 'Ya casi llego a casa con todo.', return: 'Listo, me vuelvo.', sailback: 'De vuelta a casa.' }[b.trade?.phase] ?? 'Ojalá allá tengan lo que nos falta.';
   }
   const label = b.label ? lc(b.label) : '';
