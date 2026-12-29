@@ -1,14 +1,16 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-29, con la v654. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-29, con la v655. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
 - **El que se va, viaja (v653), publicado; lo que no se probó:** un celular de verdad; que alguien se mude en un barco de carga desde un pueblo de tierra a la isla de hielo; que el que rema muera en medio del mar con otros a bordo (está programado: sigue remando otro); y que el que espera más de 8 días sin bote se haga a la idea. Se repite con `node herramientas/echado.mjs`.
 
+- **Reman de verdad (v654), publicado; lo que no se probó:** un celular de verdad; y ver en una partida, sin armarlo a mano, el bote chico del ballenero, la balsa y los golpes de remo contra un tiburón (se miraron en una escena puesta con `node herramientas/botes.mjs`; el bote de cuero sí se vio salir solo).
+
 - **Herramientas para quitar y poner árboles, minerales y piedras (29 dic, sin empezar).** El dueño, 29 dic: "Herramientas para quitar arboles y diferentes minerales y piedra y luego otras herramientas para poner arboles y minerales y piedras". Primero las de quitar (árboles, cada mineral, piedras) y después las de poner. Lo que se ponga cumple «nada encimado»: `herbFree`, `covered` y `hidesHome` dicen dónde entra, y `strip` (`src/world/raise-works.js`) saca lo que crece en una casilla.
 
-- **Una sola cuenta dice dónde entra una construcción (v654), publicado; lo que no se probó:** un celular de verdad; un pueblo de más de 10; el iglú que levantan ellos con sus manos (se vio usar uno puesto a mano); una partida de antes que ya tuviera dos casas encimadas (al abrirla, una se muda: el código está, no se vio andar). Una flor recién nacida pegada a un tronco o a otra planta puede verse hasta 10 tics antes de correrse, como siempre. Para repetir: `node herramientas/encimado/dias.mjs 2026 3` y `node herramientas/usos.mjs iglu|granero|almacen|colmenar`. El almacén rojo ya no aparece en los mundos nuevos de Modo Dios (ahí el campamento pasa a castillo): solo en partidas que empiezan con una aldea hecha.
+- **Una sola cuenta dice dónde entra una construcción (v655), publicado; lo que no se probó:** un celular de verdad; un pueblo de más de 10; el iglú que levantan ellos con sus manos (se vio usar uno puesto a mano); una partida de antes que ya tuviera dos casas encimadas (al abrirla, una se muda: el código está, no se vio andar). Una flor recién nacida pegada a un tronco o a otra planta puede verse hasta 10 tics antes de correrse, como siempre. Para repetir: `node herramientas/encimado/dias.mjs 2026 3` y `node herramientas/usos.mjs iglu|granero|almacen|colmenar`. El almacén rojo ya no aparece en los mundos nuevos de Modo Dios (ahí el campamento pasa a castillo): solo en partidas que empiezan con una aldea hecha.
 
 - **Las razas, en este orden (29 dic; el dueño sigue desde otra cuenta).** Una versión por punto:
   1. **Comercio, alianzas y guerras entre razas: hecho** (v646 y v650). Queda esto:

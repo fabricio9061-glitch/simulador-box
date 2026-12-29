@@ -62,7 +62,7 @@ export function clearDens(w, grid, villages) {
     const st = w.get(e, 'Structure'), q = w.get(e, 'Position'), x = Math.floor(q.x), y = Math.floor(q.y);
     if (e !== v.storage && MOVABLE.has(st.kind) && (st.village ?? 0) === (v.id ?? 0) && onCastle(x - v.center[0], y - v.center[1]) && moveHome(grid, w, v, e, x, y)) n++;
   }
-  // Hasta la v652 una casa podía quedar encimada con otra construcción (build-room.js): se muda, una de cada par.
+  // Hasta la v654 una casa podía quedar encimada con otra construcción (build-room.js): se muda, una de cada par.
   const D = drawings(grid, w).filter(d => d.st.kind !== 'ruin' && !d.fire), meet = (a, b) => a.x + a.box[0] <= b.x + b.box[1] && b.x + b.box[0] <= a.x + a.box[1] && a.y + a.box[2] <= b.y + b.box[3] && b.y + b.box[2] <= a.y + a.box[3], went = new Set();
   for (const a of D) if (MOVABLE.has(a.st.kind) && !a.st.folk && !a.st.alien && !a.st.igloo && D.some(b => b !== a && !went.has(b) && meet(a, b))) {
     const v = villages.find(q => (q.id ?? 0) === (a.st.village ?? 0)); if (v && !v.race && !v.ice && moveHome(grid, w, v, a.e, a.x, a.y)) { went.add(a); n++; }

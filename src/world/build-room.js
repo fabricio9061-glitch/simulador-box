@@ -1,7 +1,7 @@
 // ¿Entra una construcción nueva sin encimarse con nada? Es la única cuenta que lo dice, y por acá pasan todos: la gente (canHut, housing.js), las razas (clearing,
 // alien-folk.js), los iglús, la plaza y quien juega (crowded, raise-works.js). Mira el dibujo entero, no el pie, contra tres cosas:
 // · lo que ya está en pie o a medio hacer, de cualquier pueblo; · las obras que alguien marcó y todavía no empezó; · las casas cavadas y los nidos de los animales.
-// Hasta la v652 cada uno miraba lo suyo: las razas no veían las obras marcadas de la gente, y una casa podía caer sobre el patio hondo de los enanos.
+// hasta la v654 cada uno miraba lo suyo: las razas no veían las obras marcadas de la gente, y una casa podía caer sobre el patio hondo de los enanos.
 import { BUILD, bigKind } from './build.js';
 import { drawings, drawnBox, eachTile } from './drawn-room.js';
 import { onDen } from './on-den.js';

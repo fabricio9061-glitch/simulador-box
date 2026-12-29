@@ -3,7 +3,7 @@
 // Lo que nace o se planta después ya pregunta antes (herbClash, bushClash, flowerClash, antSoil y covered, en drawn-room.js).
 import { drawings, treeBehind, eachTile, inFront, refreshCovered, covered, nestCovered } from './drawn-room.js';
 import { BUILD, KINDS, bigKind, demolish } from './build.js';
-import { plannedBox } from './build-room.js?v=654';
+import { plannedBox } from './build-room.js?v=655';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { onCave, onRock } from './ground.js';
@@ -129,7 +129,7 @@ function moveNests(grid) {
   }
 }
 
-// Una obra marcada que quedó donde ya hay otra cosa (partidas de antes de la v653): se desmarca, y la madera o la piedra que le habían llevado vuelve al depósito de su pueblo.
+// Una obra marcada que quedó donde ya hay otra cosa (partidas de antes de la v655): se desmarca, y la madera o la piedra que le habían llevado vuelve al depósito de su pueblo.
 function dropPlans(grid, w, list) {
   const D = list.filter(d => d.st.kind !== 'ruin'), hit = (x, y, b, d) => x + b[0] <= d.x + d.box[1] && d.x + d.box[0] <= x + b[1] && y + b[2] <= d.y + d.box[3] && d.y + d.box[2] <= y + b[3];
   for (const i of [...grid.planList]) {
