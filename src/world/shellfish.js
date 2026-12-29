@@ -7,6 +7,7 @@
 //   temblar la arena cierra las valvas y se entierra más hondo. De chica todavía se corre; de grande casi no se mueve.
 // · Los dos largan huevos en el agua y las crías viajan con la corriente unos días hasta que se asientan en el fondo. Casi todas se pierden.
 // Un erizo o una almeja fuera del mar se reseca: vuelve arrastrándose, si llega.
+import { being } from './being.js';
 import { hatchTiny } from './tiny-birth.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { YEAR } from '../core/calendar.js?v=585';
@@ -25,7 +26,7 @@ import { startFew } from './start-count.js';
 const DAY = TICKS_PER_DAY, GROWN = 0.35 * YEAR, DRIFT = YEAR / 12, BATCH = YEAR / 8;
 const CREEP = { urchin: 0.0035, clam: 0.0016 };
 export const isShell = c => c.k === 'urchin' || c.k === 'clam';
-export const newShell = (k, x, y, rng, extra = {}) => ({ k, x, y, z: 0, s: k === 'clam' ? 'feed' : 'graze', t: Math.floor(rng() * 200), face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, sex: rng() < 0.5 ? 'M' : 'F', tx: x, ty: y, sz: 1, ...extra });
+export const newShell = (k, x, y, rng, extra = {}) => being({ k, x, y, z: 0, s: k === 'clam' ? 'feed' : 'graze', t: Math.floor(rng() * 200), face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, sex: rng() < 0.5 ? 'M' : 'F', tx: x, ty: y, sz: 1, ...extra });
 // Cuántos entran en la costa: el erizo donde llega la luz, la almeja donde hay arena.
 const homeOf = (b, k) => (k === 'clam' ? b.sandy : b.near ??= b.tiles.filter(i => b.far[i] <= 3));
 export function shellRoom(grid, k) { const b = seaBed(grid); return b ? Math.min(80, Math.round(homeOf(b, k).length / (k === 'clam' ? 3 : 5))) : 0; }

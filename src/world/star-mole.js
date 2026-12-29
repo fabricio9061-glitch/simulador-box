@@ -9,6 +9,7 @@
 //   buscar su propio lugar, y ahí, caminando por arriba, es cuando más las cazan búhos, zorros y gatos.
 // Decisiones del juego: un mes son dos días. La que viene mal comida no entra en celo, y la que comió justo tiene menos crías: así no nacen
 // más topos que los que la tierra puede llenar.
+import { being, plain } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
@@ -38,7 +39,7 @@ const CARRY = 3 * DAY, NURSE = 2.2 * DAY, HILLS = 7, HILL_LIFE = 3 * DAY;   // l
 const BITE = { maggot: 0.12, cricket: 0.22, beetle: 0.25, spider: 0.15, caterpillar: 0.2, ant: 0.04, termite: 0.06, nymph: 0.22 };
 const NAME = { worm: 'una lombriz', isoca: 'una isoca', torito: 'un bicho torito', maggot: 'una larva', cricket: 'un grillo', beetle: 'un escarabajo', spider: 'una araña', caterpillar: 'una oruga', ant: 'una hormiga', termite: 'una termita', nymph: 'una cría de libélula', pfish: 'un pececito', tadpole: 'un renacuajo' };
 
-export const newMole = (sex, x, y, rng, extra = {}) => ({ k: 'mole', x, y, z: 0, s: 'under', deep: true, t: 0, face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, sz: 0.9 + rng() * 0.2, home: null, hills: [], tx: x, ty: y, ...extra });
+export const newMole = (sex, x, y, rng, extra = {}) => (being({ k: 'mole', x, y, z: 0, s: 'under', deep: true, t: 0, face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, sz: 0.9 + rng() * 0.2, home: null, hills: [], tx: x, ty: y, ...extra }));
 const r1 = v => Math.round(v * 10) / 10;
 const tileOf = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) ? Y * grid.w + X : -1; };
 const doorOf = (grid, i) => [i % grid.w + 0.5, ((i / grid.w) | 0) + 0.6];
@@ -184,7 +185,7 @@ const spring = tick => phaseOf(tick) === 0;
 const ready = (o, env) => !o.young && o.bredYear !== env.year && (o.vf ?? 0) > 0.45 && (o.cond ?? o.vf ?? 0) > 0.55 && !breedBlockC(o);
 const willing = (f, env, tick) => f.sex === 'F' && ready(f, env) && f.preg == null && !f.kids && (!f.mate || f.mate.gone) && tick > (f.noT ?? 0);
 function findBride(grid, o, env, tick) {
-  if (!spring(tick)) return null; if (o.mate && !o.mate.gone) return willing({ ...o.mate, mate: null }, env, tick) ? o.mate : null;
+  if (!spring(tick)) return null; if (o.mate && !o.mate.gone) return willing({ ...plain(o.mate), mate: null }, env, tick) ? o.mate : null;
   let best = null, bd = 34;
   for (const f of others(grid, o)) if (willing(f, env, tick) && f.s !== 'paddle' && o.no !== f.e) { const d = Math.hypot(f.x - o.x, f.y - o.y); if (d < bd) { bd = d; best = f; } }
   return best;

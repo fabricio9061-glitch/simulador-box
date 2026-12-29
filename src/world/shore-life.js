@@ -10,6 +10,7 @@
 //   tortuguitas, de noche, y corren hacia el agua: los cangrejos, los zorros y las águilas se comen algunas. Las que llegan
 //   al mar pasan años afuera y casi todas mueren; las pocas que sobreviven vuelven a la misma playa ya grandes. El calor de
 //   la arena decide si salen machos o hembras. Los zorros, los jabalíes y las serpientes desentierran nidos.
+import { being } from './being.js';
 import { fromSea, cloud } from './tiny-birth.js';
 import { hatch } from './hatching.js';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
@@ -108,7 +109,7 @@ function beachNear(grid, rng, x, y, r, wetFirst = false) {
 export const crabRoom = grid => clamp(Math.round(beachOf(grid).tiles.length / 5), 6, 50);
 export function newCrab(grid, i, rng, extra = {}) {
   const [x, y] = tileXY(grid, i);
-  return { k: 'crab', x: x + 0.5, y: y + 0.6, z: 0, s: 'hole', home: i, t: Math.floor(rng() * 300), face: 1, ph: rng() * 6, sex: rng() < 0.5 ? 'M' : 'F', tx: x + 0.5, ty: y + 0.6, ...extra };
+  return being({ k: 'crab', x: x + 0.5, y: y + 0.6, z: 0, s: 'hole', home: i, t: Math.floor(rng() * 300), face: 1, ph: rng() * 6, sex: rng() < 0.5 ? 'M' : 'F', tx: x + 0.5, ty: y + 0.6, ...extra });
 }
 const crabActive = env => (env.hour >= 17.5 || env.hour < 8.5 || env.wet);
 // Cada cangrejo grande quiere su pedazo de playa: con otro viviendo pegado se miden las pinzas, y el más flojo se tiene que ir a cavar a otra parte.
@@ -302,7 +303,7 @@ function crabThink(grid, rng, o, tick, env, opp = false) {
 export const turtleRoom = grid => clamp(Math.round(beachOf(grid).tiles.length / 60), 2, 8);
 export function newTurtle(grid, x, y, sex, rng, extra = {}) {
   const sea = beachOf(grid).sea;
-  return { k: 'turtle', L: sea?.id ?? 0, x, y, z: 0, s: 'swim', t: 0, face: 1, ph: rng() * 6, tx: x, ty: y, hx: 1, hy: 0, sex, ...extra };
+  return being({ k: 'turtle', L: sea?.id ?? 0, x, y, z: 0, s: 'swim', t: 0, face: 1, ph: rng() * 6, tx: x, ty: y, hx: 1, hy: 0, sex, ...extra });
 }
 // El agua de mar sin hielo más cercana.
 function warmSea(grid, sea, x, y) {

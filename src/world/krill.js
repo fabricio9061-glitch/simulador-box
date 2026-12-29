@@ -17,6 +17,7 @@
 //   bocanada), la sardina y la caballa los gramos de un bocado (pocos krill grandes o cientos de larvas). Cuando a un
 //   individuo no le queda ninguno de sus n, se murió. También se mueren de a poco por otros bichos del mar, de hambre
 //   y de viejos.
+import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { PD, YEAR } from '../core/calendar.js?v=585';
 import { fed } from './vitals.js';
@@ -65,7 +66,7 @@ export const kgText = kg => kg >= 1000 ? `${String(Math.round(kg / 100) / 10).re
 export const krillKg = grid => { let t = 0; for (const c of grid.critters ?? []) if (c.k === 'krill' && !c.gone) t += kgOf(c); return t; };
 
 // ---------------------------------------------------------------- nacer
-export const newKrill = (sw, x, y, rng, extra = {}) => ({ k: 'krill', sw, x, y, z: 0, d: 0.5, s: 'swim', t: 0, n: 1, mm: 40, sex: rng() < 0.5 ? 'F' : 'M', face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, ph: rng() * 6, ox: 0, oy: 0, ...extra });
+export const newKrill = (sw, x, y, rng, extra = {}) => (being({ k: 'krill', sw, x, y, z: 0, d: 0.5, s: 'swim', t: 0, n: 1, mm: 40, sex: rng() < 0.5 ? 'F' : 'M', face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, ph: rng() * 6, ox: 0, oy: 0, ...extra }));
 function swarms(cs) { cs.krill ??= { next: 1, sw: [] }; return cs.krill; }
 function newSwarm(cs, x, y) { const K = swarms(cs), s = { id: K.next++, x, y, tx: x, ty: y, t: 0 }; K.sw.push(s); return s; }
 // El largo a cada edad (años), si comió bien: 1,5 cm al año, 3,5 a los dos o tres, 5 y pico de viejo.
@@ -88,7 +89,7 @@ export function seedSwarm(grid, rng, list, cs, x, y, m, tick, extra = {}) {
 function fromCloud(c, rng, tick) {
   const kg = c.kg ?? (c.young ? 8 : 60);
   c.mm = c.young ? 12 : 38 + rng() * 14; c.n = Math.max(1, Math.round(kg * 1000 / wOf(c.mm)));
-  c.sex ??= rng() < 0.5 ? 'F' : 'M'; c.mt = tick + Math.floor(rng() * 16 * RDAY); delete c.kg;
+  c.sex ??= rng() < 0.5 ? 'F' : 'M'; c.mt = tick + Math.floor(rng() * 16 * RDAY); c.kg = undefined;
 }
 
 // ---------------------------------------------------------------- vivir (cada tick)

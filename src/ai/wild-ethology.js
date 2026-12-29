@@ -114,7 +114,7 @@ export function trickStep(grid, rng, o, tick) {
   else if (tick % 60 === 0) for (const q of grid.critters) {             // las que miran de cerca lo van aprendiendo
     if (q.k !== 'heron' || q === o || q.gone || q.bait || q.nest || gap(q, o) > 8 || q.s === 'roost') continue;
     q.baitSeen = (q.baitSeen ?? 0) + (q.young ? 0.09 : 0.04) * (0.6 + mindOfC(q).curious);
-    if (q.baitSeen >= 1) { q.bait = 0.2; q.baitBy = 'otra'; delete q.baitSeen; tally(grid, 'garzaAprende'); floatText(q.x, q.y - 1.1, '¡Ajá!', '#e8f0ff'); }
+    if (q.baitSeen >= 1) { q.bait = 0.2; q.baitBy = 'otra'; q.baitSeen = undefined; tally(grid, 'garzaAprende'); floatText(q.x, q.y - 1.1, '¡Ajá!', '#e8f0ff'); }
   }
   return --o.t <= 0;
 }

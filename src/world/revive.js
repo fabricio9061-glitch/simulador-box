@@ -2,6 +2,7 @@
 // Se lo puede tocar en su cuerpo (una persona, un animal grande, una criatura) o en su tumba. Lo que hace falta quedó guardado al morir
 // (world/soul.js). Del que se comieron entero, del que se pudrió y de los insectos no queda cuerpo: ahí no hay a quién traer.
 // Vuelve débil, curado de lo que lo mató, y sabiendo dónde y cómo murió. Cómo lo toman los demás: world/risen.js.
+import { being, newBrain, newMover } from './being.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst, beam } from '../core/fx.js';
 import { remember } from '../ai/mind.js';
@@ -46,8 +47,8 @@ export function revive(w, grid, root, d, tick) {
 function bigBack(w, grid, root, s, p, back, tick) {
   const e = s.e, H = { ...s.has.Health }, dead = back.gone;
   w.remove(e, 'Carcass');
-  for (const [k, v] of Object.entries(s.has)) if (!w.has(e, k)) w.add(e, k, v);
-  w.add(e, 'Position', { x: p.x, y: p.y, face: p.face ?? 1 }); w.add(e, 'Mover', { path: [], run: false });
+  for (const [k, v] of Object.entries(s.has)) if (!w.has(e, k)) w.add(e, k, k === 'Brain' ? newBrain(v) : v);
+  w.add(e, 'Position', { x: p.x, y: p.y, face: p.face ?? 1 }); w.add(e, 'Mover', newMover({ path: [], run: false }));
   const b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), a = w.get(e, 'Age'), V = w.get(e, 'Vital');
   for (const k of ['cause', 'venom', 'venomBy', 'aflame', 'by']) delete H[k];
   H.hp = H.max * VIGOR; w.add(e, 'Health', H);
@@ -79,13 +80,13 @@ function kinBack(w, grid, root, e) {
     h.hut = [theirs, h.hut].find(room) ?? null; if (h.hut != null) { const O = w.get(h.hut, 'Structure').owners; if (!O.includes(e)) O.push(e); }
   }
   if (L && (root ? villageById(root, h?.village ?? 0) : null)?.leader !== e) w.remove(e, 'Leader');   // ya manda otro
-  for (const o of w.query('Person', 'Brain')) { const b = w.get(o, 'Brain'); if (b.loss) { b.loss = b.loss.filter(x => x.e !== e); if (!b.loss.length) delete b.loss; } }   // el que no se había enterado no se entera nunca
+  for (const o of w.query('Person', 'Brain')) { const b = w.get(o, 'Brain'); if (b.loss) { b.loss = b.loss.filter(x => x.e !== e); if (!b.loss.length) b.loss = undefined; } }   // el que no se había enterado no se entera nunca
 }
 
 // Las criaturas chicas: la misma, con sus recuerdos. Los que quería, si siguen vivos.
 function critBack(w, grid, d, s, p, back, tick) {
   if (d.e != null) w.destroy(d.e); else { d.c.gone = true; if (d.c.ce != null) w.destroy(d.c.ce); }
-  const c = { ...JSON.parse(JSON.stringify(s.c)), x: p.x, y: p.y, z: 0, face: p.face ?? 1, vh: VIGOR, reborn: back };
+  const c = being({ ...JSON.parse(JSON.stringify(s.c)), x: p.x, y: p.y, z: 0, face: p.face ?? 1, vh: VIGOR, reborn: back });
   for (const [k, e] of Object.entries(s.refs ?? {})) {
     const o = w.get(e, 'Critter'); if (!o || o.gone) continue;
     if ((k === 'mate' || k === 'bride') && o[k] && o[k] !== c) continue;     // rehízo su vida
@@ -94,7 +95,7 @@ function critBack(w, grid, d, s, p, back, tick) {
   for (const k of ['vf', 've', 'vw']) c[k] = Math.max(0.5, c[k] ?? 0.5);
   if (AGED.has(back.cause)) c.agemax = Math.max(c.agemax ?? 0, Math.round((c.age ?? 0) / MORE));
   if (c.vt) { c.vt.injury = null; c.vt.hpSeen = VIGOR; if (c.vt.ill) { (c.vt.imm ??= {})[c.vt.ill.k] = tick + 30 * TPD; c.vt.ill = null; } if (back.cause === 'peste') (c.vt.imm ??= {}).peste = tick + 400 * TPD; }
-  delete c.luckHp; c.t = 20;
+  c.luckHp = undefined; c.t = 20;
   if (c.k === 'whale' || c.k === 'orca') { c.air = 1; }
   if (c.mi) { remember(c, 'danger', s.x, s.y, tick, 0.8, KILLER[back.cause]); if (KILLER[back.cause]) learnFear(c, KILLER[back.cause], 0.5, tick); driftC(c, 'nervous', AGED.has(back.cause) ? -0.06 : 0.07, 'murió y volvió', tick); }
   grid.critters.push(c);

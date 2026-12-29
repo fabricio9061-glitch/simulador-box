@@ -14,6 +14,7 @@
 //   de su especie cerca. En el coral estrella cada colonia es macho o hembra. De ahí salen crías que nadan (s 'drift'), tantean el fondo y
 //   se pegan a algo duro, tibio y sin algas, mejor si hay otros corales. Pegadas, no se mueven más.
 // · Cuando muere queda el esqueleto de piedra, que se cubre de algas y el mar gasta. Ahí puede pegarse una cría.
+import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { YEAR, PD, phaseOf, yearOf, hourOf, PHASE_DAYS } from '../core/calendar.js?v=585';
 import { hash } from '../core/rng.js';
@@ -43,7 +44,7 @@ export const coralR = c => CORAL[c.f].r * (c.sz ?? 1);
 const ADULT = 0.4, TINY = 0.3, count = (grid, k, n = 1) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + n; };
 const r3 = v => Math.round(v * 1000) / 1000;
 export function newCoral(f, x, y, rng, extra = {}) {
-  return { k: 'coral', f, x, y, z: 0, s: 'sun', t: Math.floor(rng() * 200), face: 1, ph: rng() * 6, sex: f === ESTRELLA ? (rng() < 0.5 ? 'M' : 'F') : 'H', sz: 0.8, alg: 0.95, weed: 0, heat: 0, sore: 0, arm: 0, tint: Math.floor(rng() * 3), cl: 1 + Math.floor(rng() * 1e8), tol: r3(0.8 + rng() * 0.4), ...extra };
+  return being({ k: 'coral', f, x, y, z: 0, s: 'sun', t: Math.floor(rng() * 200), face: 1, ph: rng() * 6, sex: f === ESTRELLA ? (rng() < 0.5 ? 'M' : 'F') : 'H', sz: 0.8, alg: 0.95, weed: 0, heat: 0, sore: 0, arm: 0, tint: Math.floor(rng() * 3), cl: 1 + Math.floor(rng() * 1e8), tol: r3(0.8 + rng() * 0.4), ...extra });
 }
 
 // ---- dónde están: los usan los peces, los erizos y los mismos corales ----

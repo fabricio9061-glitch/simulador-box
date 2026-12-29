@@ -1,5 +1,6 @@
 // La pantalla de «Pelea» (Mundo nuevo): los bandos (de dos a seis), a quién sumar, dónde y cómo pelean. Dibuja y guarda lo elegido; la pelea la arma main.js.
 import { SIDES, PLACES, PEOPLE, MOST, ALL, canFight } from '../world/arena.js?v=585';
+import { SEAGOING } from '../world/arena-free.js?v=585';
 import { TOOLS, ROLES } from './tools.js?v=585';
 import { unitName, ownName } from './arena-hud.js?v=585';
 import { PEN } from './card.js?v=585';
@@ -9,7 +10,9 @@ const KEEP = 'simuladorbox.pelea', HAS = new Set([...PEOPLE.map(p => p.id), ...T
 const STAR = HAS.has('gorilla') ? ['100 hombres contra un gorila', [['man', 100]], [['gorilla', 1]]] : ['100 hombres contra un oso', [['man', 100]], [['bear', 1]]];
 // Las de un toque: [texto, bando rojo, bando azul, …].
 const READY = [STAR, ['12 lobos contra un oso', [['wolf', 12]], [['bear', 1]]], ['León contra jaguar', [['lion', 1]], [['jaguar', 1]]], ['Un elefante contra 30 lanceros', [['elephant', 1]], [['spear', 30]]], ['Dos ejércitos', [['sword', 30], ['spear', 40], ['bow', 20]], [['sword', 30], ['spear', 40], ['bow', 20]]],
-  ['Cuatro ejércitos', ...Array(4).fill([['sword', 15], ['spear', 20], ['bow', 10]])], ['León, oso, jaguar y lobos', [['lion', 1]], [['bear', 1]], [['jaguar', 1]], [['wolf', 4]]]];
+  ['Cuatro ejércitos', ...Array(4).fill([['sword', 15], ['spear', 20], ['bow', 10]])], ['León, oso, jaguar y lobos', [['lion', 1]], [['bear', 1]], [['jaguar', 1]], [['wolf', 4]]],
+  ['Una orca contra 5 tiburones', [['orca', 1]], [['shark', 5]]], ['Un tiburón contra 10 focas', [['shark', 1]], [['seal', 10]]], ['Un águila contra un zorro', [['eagle', 1]], [['fox', 1]]]];
+const wet = sides => sides.some(L => L?.some(q => SEAGOING.has(q[0])));      // hay alguien que solo vale algo en el agua
 const units = () => [{ role: 'people', label: 'Gente', ids: PEOPLE.map(p => p.id) }, ...ROLES.filter(r => r.id !== 'all').map(r => ({ role: r.id, label: r.id === 'tame' ? 'Ganado' : r.label, ids: TOOLS.filter(t => t.role === r.id && canFight(t)).map(t => t.spawn ?? t.bug) }))].filter(g => g.ids.length);
 const isFolk = id => PEOPLE.some(p => p.id === id), total = L => L.reduce((s, [, n]) => s + n, 0);
 const clean = L => (Array.isArray(L) ? L : []).filter(q => HAS.has(q?.[0]) && q[1] > 0).map(([id, n, own]) => { const names = tidyNames(own); return [id, Math.min(MOST, Math.round(n)), ...(names.length ? [names] : [])]; });
@@ -36,7 +39,7 @@ export function arenaScreen(ui, bits) {
   const sum = s => total(S.sides[s]) === 1 ? '1 en total' : `${total(S.sides[s])} en total`;
   const side = s => `<section class="aside${to === s ? ' on' : ''}" style="--c:${SIDES[s].color};--k:${SIDES[s].ink}" data-side="${s}"><header><h3>${SIDES[s].name}</h3><small data-sum="${s}">${sum(s)}</small>${on().length > 2 ? `<button class="mx" data-ar="out" data-s="${s}" aria-label="Sacar este bando" title="Sacar este bando">×</button>` : ''}</header>${S.sides[s].length ? `<ul>${S.sides[s].map((u, i) => row(s, u, i)).join('')}</ul>` : '<p class="mempty">Todavía no hay nadie</p>'}<button class="mb pickme" data-ar="to" data-s="${s}" aria-pressed="${to === s}">${to === s ? 'Sumando acá' : 'Sumar acá'}</button></section>`;
   const ready = () => S.sides.filter(L => L && total(L) > 0).length > 1;   // un bando vacío no juega
-  const add = id => { const L = S.sides[to], had = L.find(q => q[0] === id), n = Math.min(isFolk(id) ? 10 : 1, ALL - all()); if (n < 1) return; if (had) had[1] = Math.min(MOST, had[1] + n); else L.push([id, n]); };
+  const add = id => { const L = S.sides[to], first = !wet(S.sides), had = L.find(q => q[0] === id), n = Math.min(isFolk(id) ? 10 : 1, ALL - all()); if (n < 1) return; if (had) had[1] = Math.min(MOST, had[1] + n); else L.push([id, n]); if (first && SEAGOING.has(id)) S.place = 'sea'; };   // el primero del mar se lleva la pelea al mar; después se puede cambiar
   return {
     get setup() { return S; }, set setup(v) { S = v; to = 0; naming = null; },
     html() {
@@ -44,7 +47,7 @@ export function arenaScreen(ui, bits) {
         <div class="aready">${READY.map(([l], i) => `<button data-ar="ready" data-i="${i}">${l}</button>`).join('')}<button data-ar="luck">Al azar</button></div>
         <div class="asides${on().length > 2 ? ' many' : ''}">${on().map(side).join('')}${on().length < SIDES.length ? '<button class="anew" data-ar="new"><b>+</b> Agregar otro bando</button>' : ''}</div>
         ${all() >= ALL ? `<p class="mnote">Ya son ${ALL} entre todos, lo máximo. Para sumar más, sacá de otro bando</p>` : ''}
-        <div class="aset"><div class="mfield"><span>Dónde</span>${bits.seg('ar.place', S.place, PLACES)}</div>
+        <div class="aset"><div class="mfield"><span>Dónde</span><div class="aplaces" role="group" aria-label="Dónde">${PLACES.map(([v, l, c]) => `<button data-set="ar.place" data-val="${v}" aria-pressed="${v === S.place}"><i style="background:${c}"></i>${l}</button>`).join('')}</div>${S.place === 'sea' ? '<small class="anote">Mar hondo: los de tierra nadan como pueden, pegan más flojo y el arco no sirve</small>' : wet(S.sides) ? '<small class="anote">En tierra, la orca, el tiburón y la ballena quedan varados y casi no se pueden mover</small>' : ''}</div>
         <div class="mfield"><span>Hasta cuándo</span>${bits.seg('ar.mode', S.mode, [['end', 'Hasta el final'], ['own', 'Cada uno decide']])}<small class="anote">${S.mode === 'own' ? 'El que se asusta puede escaparse, descansar y volver, y cada rival decide si lo busca. Sigue mientras queden vivos dos bandos' : 'Nadie se escapa ni se rinde: pelean hasta que quede un solo bando vivo'}</small></div></div>
         <div class="aroster" style="--c:${SIDES[to].color}"><div class="aim"><p>Tocá a quién sumar al bando</p>${on().map(s => `<button data-ar="aim" data-s="${s}" aria-pressed="${to === s}" style="--c:${SIDES[s].color};--k:${SIDES[s].ink}">${SIDES[s].name}</button>`).join('')}</div>${units().map(g => `<div><h4>${g.label}</h4><div class="aunits">${g.ids.map(id => `<button data-unit="${id}"><img src="${ui.img(id, to)}" alt=""><span>${unitName(id)}</span></button>`).join('')}</div></div>`).join('')}</div></div>`,
       `<button class="mbtn main" data-go="fight"${ready() ? '' : ' disabled'}><b>¡A pelear!</b></button>`, 'new arena');
@@ -57,8 +60,8 @@ export function arenaScreen(ui, bits) {
       else if (ar === 'to' || ar === 'aim') to = +s;
       else if (ar === 'new') { to = SIDES.findIndex((_, k) => !S.sides[k]); S.sides[to] = []; }
       else if (ar === 'out') { if (on().length > 2) S.sides[s] = null; S.sides = tidy(S.sides); }
-      else if (ar === 'ready') S.sides = READY[i].slice(1).map(L => L.map(q => [...q]));
-      else if (ar === 'luck') { const all = units().filter(g => g.role !== 'small').flatMap(g => g.ids), fit = Math.min(60, Math.floor(ALL / on().length) - 5), one = () => { const id = all[Math.floor(Math.random() * all.length)]; return [id, isFolk(id) ? 5 + Math.floor(Math.random() * fit) : 1 + Math.floor(Math.random() ** 2 * 20)]; }; const got = []; while (got.length < on().length) { const c = one(); if (!got.some(q => q[0] === c[0])) got.push(c); } S.sides = S.sides.map(L => L && [got.pop()]); }
+      else if (ar === 'ready') { S.sides = READY[i].slice(1).map(L => L.map(q => [...q])); if (wet(S.sides)) S.place = 'sea'; else if (S.place === 'sea') S.place = 'meadow'; }
+      else if (ar === 'luck') { const sea = S.place === 'sea', all = units().filter(g => g.role !== 'small' && (!sea || g.role === 'water')).flatMap(g => g.ids).filter(id => sea || !SEAGOING.has(id)), fit = Math.min(60, Math.floor(ALL / on().length) - 5), one = () => { const id = all[Math.floor(Math.random() * all.length)]; return [id, isFolk(id) ? 5 + Math.floor(Math.random() * fit) : 1 + Math.floor(Math.random() ** 2 * 20)]; }; const got = []; while (got.length < on().length) { const c = one(); if (!got.some(q => q[0] === c[0])) got.push(c); } S.sides = S.sides.map(L => L && [got.pop()]); }
       else if (ar === 'names') naming = naming === `${s}:${i}` ? null : `${s}:${i}`;
       else if (ar === 'drop') S.sides[s].splice(i, 1);
       else if (ar === 'less' || ar === 'more') { const q = S.sides[s][i], n = q[1], k = n >= 20 + (ar === 'less') ? 10 : n >= 10 + (ar === 'less') ? 5 : 1; q[1] = Math.max(1, Math.min(MOST, n + (ar === 'more' ? Math.min(k, ALL - all()) : -k))); }

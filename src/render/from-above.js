@@ -191,21 +191,22 @@ export function fishAbove(c, x, y, ms, { sp = 0, L, U, fast, pick, night, tint =
 }
 const mixHex = (a, b, k) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16), f = q => Math.round(((A >> q) & 255) * (1 - k) + ((B >> q) & 255) * k); return '#' + ((1 << 24) | (f(16) << 16) | (f(8) << 8) | f(0)).toString(16).slice(1); };
 
-const SHARK = { back: '#56728a', side: '#86a2b4', fin: '#4e6980', dark: '#2c3e50' }, SL = 45, SD = 67;
+const SHARK = { back: '#56728a', side: '#86a2b4', fin: '#4e6980', dark: '#2c3e50' }, SHARK_UP = { back: '#e4ebee', side: '#9fb6c4', fin: '#c3d0d8', dark: '#6d8191' }, SL = 45, SD = 67;
 const SW = u => u < 0.3 ? 1.5 + 5.3 * Math.sin(u / 0.3 * Math.PI / 2) ** 0.9 : Math.max(1, 6.8 * Math.cos((u - 0.3) / 0.7 * Math.PI / 2) ** 0.85);
 // El tiburón: hocico en punta redondeada, pectorales anchas como alas, la aleta del lomo de canto y la cola en medialuna.
+// c.belly: una orca lo dio vuelta (world/arena-free.js) y queda quieto, con la panza blanca para arriba.
 export function sharkAbove(c, x, y, ms, { U, pick, fps = 30 }) {
-  const was = ST.get(c); if (was && holdPose(was, ms / 1000, fps, `${pick}`)) return was.held;
-  const fast = c.s === 'hunt' || !!c._fish, s = spine(c, x, y, ms, U, SL, 12, fast, { turn: fast ? 4 : 1.6, wave: 0.85, trail: 1.5, base: 0.22 }), P = s.P, mid = SD / 2;
+  const was = ST.get(c); if (was && holdPose(was, ms / 1000, fps, `${pick}${c.belly ? 'b' : ''}`)) return was.held;
+  const C = c.belly ? SHARK_UP : SHARK, fast = c.s === 'hunt' || !!c._fish, s = spine(c, x, y, ms, U, SL, 12, fast, { turn: fast ? 4 : 1.6, wave: 0.85, trail: 1.5, base: 0.22 }), P = s.P, mid = SD / 2;
   s.soft = 'deep'; s.pick = pick; s.t = ms / 1000; s.fps = fps;
-  const img = bake(s, P.map(p => `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`).join() + fast, SD, SD, () => {
+  const img = bake(s, P.map(p => `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`).join() + fast + (c.belly ? 'b' : ''), SD, SD, () => {
     origin(mid, mid);
-    const back = wet(SHARK.back, 0.42, 0.84), side = wet(SHARK.side, 0.46, 0.6), T = wet(SHARK.fin, 0.46, 0.5), dark = wet(SHARK.dark, 0.4, 0.84);
+    const back = wet(C.back, c.belly ? 0.2 : 0.42, 0.84), side = wet(C.side, 0.46, 0.6), T = wet(C.fin, 0.46, 0.5), dark = wet(C.dark, 0.4, 0.84);
     tail(P, 7, 5.5, T);
     for (const sd of [-1, 1]) { fin(P, 0.3, 0.45, SW(0.34) * 0.8, sd, fast ? 8 : 9.5, fast ? 12 : 10, T); fin(P, 0.68, 0.75, SW(0.7) * 0.8, sd, 3.5, 3, T); }
     hull(P, SL, SW, (u, v) => Math.abs(v) + tuft(u * 14, v * 3 + 5) * 0.16 > 0.66 && u > 0.05 ? side : back);
     for (const sd of [-1, 1]) for (let g = 0; g < 4; g++) { const [gx, gy, ax, ay] = at(P, 0.23 + g * 0.028), w = SW(0.25); for (let k = 0.6; k <= 0.85; k += 0.12) put(gx - ay * sd * w * k, gy + ax * sd * w * k, dark[g & 1 ? 3 : 4]); }   // las branquias
-    for (const [u0, u1, h] of [[0.4, 0.55, 1.2], [0.76, 0.81, 0.5]]) for (let u = u0; u <= u1; u += 0.008) { const [px, py, ax, ay] = at(P, u), w = h * (1 - Math.abs((u - u0) / (u1 - u0) - 0.35) * 1.3); for (let k = -w; k <= w; k += 0.5) put(px - ay * k, py + ax * k, k * ax < 0 ? back[4] : dark[3]); }   // las del lomo, de canto: un lado con luz y el otro en sombra
+    if (!c.belly) for (const [u0, u1, h] of [[0.4, 0.55, 1.2], [0.76, 0.81, 0.5]]) for (let u = u0; u <= u1; u += 0.008) { const [px, py, ax, ay] = at(P, u), w = h * (1 - Math.abs((u - u0) / (u1 - u0) - 0.35) * 1.3); for (let k = -w; k <= w; k += 0.5) put(px - ay * k, py + ax * k, k * ax < 0 ? back[4] : dark[3]); }   // las del lomo, de canto: un lado con luz y el otro en sombra
     const e = at(P, 0.12), w = SW(0.12) * 0.86;
     for (const sd of [-1, 1]) { put(e[0] - e[3] * sd * w, e[1] + e[2] * sd * w, wet('#0e1218', 0.3)[3]); }
     origin(0, 0);
