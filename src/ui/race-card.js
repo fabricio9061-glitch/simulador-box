@@ -3,7 +3,7 @@
 import { sec } from './card.js?v=634';
 import { cap, head, row } from './card-bits.js?v=634';
 import { nameOf } from '../world/family.js';
-import { headOf, headTitle, LEAD, loreOf, STAGES, stageOf } from '../world/race-lore.js?v=634';
+import { headOf, headTitle, keptIn, LEAD, loreOf, STAGES, stageOf } from '../world/race-lore.js?v=634';
 
 const pct = x => `${Math.min(99, Math.round(x * 100))}%`;
 export function headSec(w, v, people, kin, order = '') {
@@ -22,8 +22,8 @@ export function stageSec(v) {
 export function loreSec(v, people) {
   const T = loreOf(v), ks = Object.keys(T); if (!ks.length) return null; const L = v.lore ?? {}, live = ks.filter(k => L[k]?.n > 0), lost = ks.filter(k => L[k] && !L[k].n && L[k].by), left = ks.length - live.length - lost.length;
   return sec('saberes', 'Saberes', live.map(k => T[k].name).join(', ') || 'Todavía ninguno',
-    live.map(k => row('book', `${cap(T[k].does)}. Lo descubrió ${L[k].by} el día ${L[k].day}. Lo ${L[k].n === 1 ? 'sabe' : 'saben'} ${L[k].n} de ${people}${L[k].carved ? ', y está tallado' : ''}`, `${cap(T[k].name)}:`)).join('')
-    + lost.map(k => row('skull', L[k].carved ? 'se perdió, pero quedó tallado: alguien puede leerlo' : 'se perdió con quien lo sabía', `${cap(T[k].name)}:`)).join('')
+    live.map(k => row('book', `${cap(T[k].does)}. Lo descubrió ${L[k].by} el día ${L[k].day}. Lo ${L[k].n === 1 ? 'sabe' : 'saben'} ${L[k].n} de ${people}${L[k].carved ? `, y está ${keptIn(v.race).is}` : ''}`, `${cap(T[k].name)}:`)).join('')
+    + lost.map(k => row('skull', L[k].carved ? `se perdió, pero quedó ${keptIn(v.race).is}: alguien puede ${keptIn(v.race).go}` : 'se perdió con quien lo sabía', `${cap(T[k].name)}:`)).join('')
     + (left ? row('think', left === 1 ? 'Queda 1 por descubrir. Se le ocurre a quien más lo practica' : `Quedan ${left} por descubrir. Se le ocurren a quien más practica`) : ''), 'book');
 }
 // Lo que sabe uno, lo que está aprendiendo y a quién sigue.

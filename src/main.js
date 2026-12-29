@@ -22,7 +22,7 @@ import { setPanel, setChase, cardTap, forgetTip, firstLine, bar, stat, ico, tag,
 import { foodGroups, foodNote } from './ui/diet-groups.js?v=634';
 import { trimIcon } from './ui/trim-icon.js?v=634';
 import { cap, points, head, row, rows, split, chips, facts, pole, nerves, gene, ageBar, wantBars, planSteps, foodMenu, recallIcon, recalls, few, thingIcon, foodIcon, foodName } from './ui/card-bits.js?v=634';
-import { alienTownSystem, domesOf, firstSights, alienLights, lampText, PARTS as MELTS, PLANTS as DOME_PLANTS, WATER_MAX, ripeIn } from './world/alien-folk.js?v=634';
+import { alienTownSystem, domesOf, firstSights, GROW as ALIEN_GROW, orderText as alienOrder, alienLights, lampText, PARTS as MELTS, PLANTS as DOME_PLANTS, WATER_MAX, ripeIn } from './world/alien-folk.js?v=634';
 import { RACES, isAlien, isDwarf, isElf, isOrc } from './data/races.js?v=634';
 import { GROW as SPROUTS, HERBS, SPRING, growAt, orderText as elfOrder, elfLights, elfTownSystem, treeLives, wantsHands } from './world/elf-folk.js?v=634';
 import { chiefOf, costOf as orcParts, GROW as ORC_GROW, honor, orcLights, orcTownSystem, orderText as orcOrder, SMOKE_ROOM } from './world/orc-folk.js?v=634';
@@ -670,11 +670,11 @@ function townThing(t) {
   if (t.k === 'jobs') return jobsCard(T, all, { img: townIcon('hut'), jobs, kin, name: e => nameOf(world, e), doing: e => world.get(e, 'Brain').label ?? '' });
   const inv = storeOfTown(world, v), have = Object.keys(inv?.items ?? {}).filter(k => countOf(inv, k) > 0 && ITEM_NAMES[k]).sort((a, b) => countOf(inv, b) - countOf(inv, a));
   return townCard(T, all, { img: L != null ? portraitOf(L) : townIcon('hut'), face: L != null, race: raceSecs(v, T.people), happy: v.approval ?? 0.6, jobs, plea: pleaStatus(v), trade: tradeSec(v),
-    sub: [v.race === 'orc' ? (chiefOf(world, v) != null ? `Manda ${nameOf(world, chiefOf(world, v))}, que ganó en el círculo` : 'Sin jefe: se decide en el círculo') : v.race === 'dwarf' || v.race === 'elf' ? (headOf(world, v) != null ? `Los guía ${nameOf(world, headOf(world, v))}` : 'Todavía no eligieron quién los guíe') : v.race ? 'No tienen rey: se cuentan todo en la ronda' : isCapital(v) ? `Capital del ${realmName(v)}` : `Pueblo del ${realmName(capitalsOf(village).find(c => (c.id ?? 0) === realmId(v)) ?? v)}`, L != null ? `${cap(rankLabel(world, L))} ${nameOf(world, L)}` : ''].filter(Boolean).join(' · '),
+    sub: [v.race === 'orc' ? (chiefOf(world, v) != null ? `Manda ${nameOf(world, chiefOf(world, v))}, que ganó en el círculo` : 'Sin jefe: se decide en el círculo') : v.race === 'dwarf' || v.race === 'elf' || v.race === 'alien' ? (headOf(world, v) != null ? `Los guía ${nameOf(world, headOf(world, v))}` : 'Todavía no eligieron quién los guíe') : v.race ? 'No tienen rey: se cuentan todo en la ronda' : isCapital(v) ? `Capital del ${realmName(v)}` : `Pueblo del ${realmName(capitalsOf(village).find(c => (c.id ?? 0) === realmId(v)) ?? v)}`, L != null ? `${cap(rankLabel(world, L))} ${nameOf(world, L)}` : ''].filter(Boolean).join(' · '),
     store: have.length ? sec('guarda', 'Qué tienen guardado', few(have.map(k => `${countOf(inv, k)} ${ITEM_NAMES[k]}`)), thingChips(have, k => countOf(inv, k))) : null });
 }
 // Quién guía a esa raza, en qué etapa está y qué sabe (ui/race-card.js).
-const raceSecs = (v, people) => (v?.race && people?.length ? [headSec(world, v, people, kin, v.aim ? (v.race === 'elf' ? elfOrder : v.race === 'orc' ? orcOrder : orderText)(v) : ''), stageSec(v), loreSec(v, people.length)] : []);
+const raceSecs = (v, people) => (v?.race && people?.length ? [headSec(world, v, people, kin, v.aim ? (v.race === 'elf' ? elfOrder : v.race === 'alien' ? alienOrder : v.race === 'orc' ? orcOrder : orderText)(v) : ''), stageSec(v), loreSec(v, people.length)] : []);
 const peopleOf = id => [...world.query('Person', 'Health')].filter(e => !world.has(e, 'Carcass') && (world.get(e, 'Home')?.village ?? 0) === (id ?? 0));
 function orders(el) {                                           // órdenes de diplomacia
   const W = el?.closest('[data-town]'), J = el?.closest('[data-jobs]');
@@ -1786,20 +1786,23 @@ function dwarfCard(el, e, st) {
   }
 }
 // Lo que levantan los aliens (world/alien-folk.js).
+const ALOFT = [['La torre', 'tres raíces de tierra derretida que suben juntas, con vainas arriba'], ['Los jardines', 'dos discos que flotan a los costados, con hongos de luz'], ['La ciudad suelta', 'ya no toca el suelo: abajo quedó solo su luz']];
 function alienCard(el, e, st) {
   if (st.kind === 'melt') {
     const who = (st.by ?? []).filter(o => world.has(o, 'Person'));
-    setPanel(el, { img: townIcon('podHalf'), title: st.name, act: `${st.parts} de ${MELTS[st.of]} partes levantadas`, tiles: [res('build', 'Obra', st.parts / MELTS[st.of], '#66e0c0', null, 'cuánto falta para terminarla.')],
+    setPanel(el, { img: townIcon({ scope: 'scope', bigpod: 'podBig', spire1: 'alienSpire', skycity: 'alienCity' }[st.of] ?? 'podHalf'), title: st.name, act: `${st.parts} de ${MELTS[st.of]} partes levantadas`, tiles: [res('build', 'Obra', st.parts / MELTS[st.of], '#66e0c0', null, 'cuánto falta para terminarla.')],
       secs: [who.length ? sec('hacen', 'Le dan forma', who.map(o => nameOf(world, o)).join(', '), `<div class="gen">${who.map(o => kin(o)).join('')}</div>`) : null],
       body: '<p>Derriten la tierra con luz y la van subiendo de a poco. No talan ni pican piedra: todo sale del mismo suelo.</p>' });
     return;
   }
   if (st.pod) {
-    const n = st.owners.length;
-    setPanel(el, { img: townIcon('pod'), title: st.name, sub: `${n} ${n === 1 ? 'habitante' : 'habitantes'} · ${st.beds} camas de adulto`,
-      tiles: [res('pals', 'Ocupada', n / Math.max(1, st.beds), '#8fd45f', n, `cuántos viven acá. Hay ${st.beds} camas de adulto y lugar para los hijos.`, n === 1 ? 'Habitante' : 'Habitantes')],
-      secs: [sec('viven', 'Viven', st.owners.map(o => nameOf(world, o)).join(', ') || 'Vacía', n ? `<div class="gen">${st.owners.map(o => kin(o)).join('')}</div>` : row('home', 'Todavía no vive nadie')), insideSec(e, st.owners)],
-      body: '<p>Es de tierra derretida, lisa por dentro. Guarda el calor de los que duermen y junta el rocío del aire: al lado siempre hay agua para tomar.</p>' });
+    const n = st.owners.length, U = st.up, ripe = ripeIn(st), hands = (U?.by ?? []).filter(o => world.has(o, 'Person'));
+    setPanel(el, { img: townIcon(st.spire > 2 ? 'alienCity' : st.spire ? 'alienSpire' : (st.level ?? 1) > 1 ? 'podBig' : 'pod'), title: st.name, act: U ? ALIEN_GROW[U.of].label : '', sub: `${n} ${n === 1 ? 'habitante' : 'habitantes'} · ${st.beds} camas de adulto`,
+      tiles: [res('pals', 'Ocupada', n / Math.max(1, st.beds), '#8fd45f', n, `cuántos viven acá. Hay ${st.beds} camas de adulto y lugar para los hijos.`, n === 1 ? 'Habitante' : 'Habitantes'),
+        ...(U ? [res('build', 'Agrandando', U.parts / MELTS[U.of], '#66e0c0', null, `cuánto falta. Van ${U.parts} de ${MELTS[U.of]} partes.`)] : []),
+        ...(st.plants ? [res('food', 'Hongos listos', ripe / DOME_PLANTS, '#66e0c0', ripe, 'los de los jardines que ya se pueden cosechar.'), res('water', 'Agua', (st.water ?? 0) / WATER_MAX, '#5fb4e8', null, 'el agua que queda en los jardines. Sin agua no crecen.')] : [])],
+      secs: [hands.length ? sec('hacen', 'La agrandan', hands.map(o => nameOf(world, o)).join(', '), `<div class="gen">${hands.map(o => kin(o)).join('')}</div>`) : null, sec('viven', 'Viven', st.owners.map(o => nameOf(world, o)).join(', ') || 'Vacía', n ? `<div class="gen">${st.owners.map(o => kin(o)).join('')}</div>` : row('home', 'Todavía no vive nadie')), insideSec(e, st.owners), st.spire ? sec('arriba', 'Qué tiene', ALOFT.slice(0, st.spire).map(t => t[0]).join(', '), ALOFT.slice(0, st.spire).map(([t, x]) => row('home', x, `${t}:`)).join('')) : null],
+      body: st.spire ? '<p>Con sonido se puede levantar una gota de agua en el aire, y eso se hace de verdad. Ellos aprendieron a hacerlo con una torre. La NASA también pensó en ciudades que flotan, para Venus.</p>' : (st.level ?? 1) > 1 ? '<p>Una vaina con burbujas de vidrio alrededor. El vidrio es tierra que se derritió: donde cae un rayo en la arena pasa lo mismo.</p>' : '<p>Es de tierra derretida, lisa por dentro. Guarda el calor de los que duermen y junta el rocío del aire: al lado siempre hay agua para tomar.</p>' });
     return;
   }
   if (st.kind === 'dome') {
@@ -1809,11 +1812,18 @@ function alienCard(el, e, st) {
       body: '<p>Los hongos de luz crecen encerrados, con humedad. El agua la traen del lago en una esfera, y la cosecha va a la cápsula.</p>' });
     return;
   }
+  if (st.kind === 'scope') {
+    setPanel(el, { img: townIcon('scope'), title: st.name, act: clock.tick - (st.eye ?? -1e9) < 60 ? 'Alguien está mirando' : 'Nadie mira ahora',
+      body: '<p>Un ojo de vidrio enorme. De día siguen de lejos a los animales y a la gente, sin que se enteren, y lo anotan. De noche buscan en el cielo el lugar de donde vinieron.</p>' });
+    return;
+  }
   if (st.kind === 'antenna') {
+    const saved = Object.entries(villageById(village, st.village ?? 0)?.lore ?? {}).filter(([, L]) => L.carved), T = loreOf(villageById(village, st.village ?? 0));
     const seen = Object.entries(villageById(village, st.village ?? 0)?.seen ?? {}).sort((a, b) => b[1] - a[1]).map(([k, n]) => [k === 'human' ? 'Gente' : SPECIES[k]?.name ?? k, n]);
-    setPanel(el, { img: townIcon('antenna'), title: st.name, act: st.by != null && clock.tick < (st.until ?? 0) ? `${nameOf(world, st.by)} está contando lo que vio` : 'De noche se juntan alrededor',
-      secs: [sec('saben', 'Lo que ya contaron', few(seen.map(q => q[0])) || 'Todavía nada', seen.map(([k, n]) => row('book', n === 1 ? 'una vez' : `${n} veces`, `${k}:`)).join('') || row('book', 'Todavía no contaron nada'))],
-      body: '<p>Es el centro del pueblo. No tienen rey: cada noche hacen una ronda y cada uno cuenta con luces lo que vio ese día.</p>' });
+    setPanel(el, { img: townIcon('antenna'), title: st.name, act: st.speaker != null && clock.tick < (st.until ?? 0) ? `${nameOf(world, st.speaker)} está contando ${st.about ?? 'lo que vio'}` : 'De noche se juntan alrededor',
+      secs: [sec('saben', 'Lo que ya contaron', few(seen.map(q => q[0])) || 'Todavía nada', seen.map(([k, n]) => row('book', n === 1 ? 'una vez' : `${n} veces`, `${k}:`)).join('') || row('book', 'Todavía no contaron nada')),
+        saved.length ? sec('guardado', 'Saberes que guarda', few(saved.map(([k]) => T[k].name)), saved.map(([k, L]) => row('book', L.n ? `lo descubrió ${L.by}` : `lo descubrió ${L.by}. Hoy nadie lo sabe: espera a quien lo escuche`, `${cap(T[k].name)}:`)).join('')) : null],
+      body: '<p>Es el centro del pueblo. Cada noche hacen una ronda: uno cuenta con luces lo que vio o enseña algo, y ahí eligen a quién seguir.</p>' });
     return;
   }
   if (st.kind === 'cradle') {
@@ -1827,7 +1837,7 @@ function alienCard(el, e, st) {
   const inv = world.get(e, 'Inventory'), have = k => countOf(inv, k), all = Object.keys(inv.items).filter(have), food = foodIn(inv), people = popByVillage[st.village ?? 0] ?? villagers;
   setPanel(el, { img: townIcon('capsule'), title: st.name, sub: `Comen de acá ${people} ${people === 1 ? 'persona' : 'personas'}`,
     tiles: [res('food', 'Comida', food / Math.max(8, (people || 1) * 8), '#f2c94c', Math.round(food), 'lo que hay para comer. La barra se llena cuando alcanza para varios días de todo el pueblo.')],
-    secs: [all.length ? sec('guarda', 'Guarda', few(all.map(k => `${have(k)} ${ITEM_NAMES[k]}`)), thingChips(all, have)) : null],
+    secs: [...raceSecs(villageById(village, st.village ?? 0), peopleOf(st.village)), all.length ? sec('guarda', 'Guarda', few(all.map(k => `${have(k)} ${ITEM_NAMES[k]}`)), thingChips(all, have)) : null],
     body: '<p>La hicieron con tierra derretida y luz, igual a las de su mundo. Acá guardan la comida.</p>' });
 }
 // El iglú, a medio hacer o terminado (world/ice-folk.js).

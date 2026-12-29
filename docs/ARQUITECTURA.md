@@ -454,6 +454,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - Los saberes están en la cabeza de cada uno (`Brain.lore`; `tried` es cuánto practicó y `studying` cuánto lleva aprendido). `v.lore[k].n` son los vivos que lo saben: si llega a 0 se pierde, salvo que esté tallado (`carved`), y entonces `ReadLore` lo recupera.
 - `v.head` es quien guía (no `v.leader`, que es de los pueblos de la gente y trae impuestos y guerras). **Trampa:** `Brain.learn` ya era del miedo aprendido (`ai/learning.js`). `Brain.follows` es a quién sigue cada uno, `heart` son las ganas de más que le pone a lo que mandó, y `v.aim` qué mandó y por qué.
 - **Los elfos** (v629) usan lo mismo con lo que crece: `growAt(st)` da lo que está creciendo, sea planta nueva (`work`) o algo que se agranda (`st.up`: { of, g, wet, knots, by }); el árbol con casas arriba es una sola construcción (`st.grove`, de 1 a 3). `knotsOf` dice cuántas veces hay que guiarle las ramas.
+- **Los aliens** (v634): `jobAt(st)` da lo que se está haciendo, sea obra nueva (`melt`) o algo que se agranda (`st.up`: { of, parts, by }). La torre es una sola construcción (`st.spire`, de 1 a 3) y también lleva `pod: true`: **mirá `spire` antes que `pod`**. Desde el nivel 2 tiene `plants` y `water`, y `domesOf` la cuenta como una cúpula más. `heavy(of)` son las obras para las que traen tierra (`goClay`; `job.clay` es lo que llevan). `keptIn(raza)` dice dónde queda guardado un saber y con qué palabras: la piedra en los enanos, la antena en los aliens. `Brain.star` lleva `told`, `made` y `fed`, que cuentan para que los sigan.
 - **Lo ancho** (`st.deep`, `st.grove`) lleva en `drawn-room.js` una casilla más por lado que su dibujo, y `clearing` compara el dibujo entero con los que ya hay. Una roca mide casi dos casillas: `nearWall` (`no-overlap.js`) la aleja de cualquier edificio. Prueba: `node herramientas/borde.mjs`.
 - Prueba: `node herramientas/etapas.mjs dwarf` (con `TODOS=1` llega a la última etapa en pocos días).
 
@@ -656,7 +657,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - Trampa: quien mata una criatura y se la lleva entera tiene que tener su causa en `WHOLE` (`world/remains.js`); si no, el cuerpo queda en el mapa.
 - `world/bow.js`: cuchillo, cuerda, arco, flechas, caña y red; qué falta fabricar (`wantedGear`, que usa `workshops.js`) y el vuelo de la flecha (`grid.arrows`). `ai/jobs/bow-jobs.js`: defender, cazar patos, juntar plumas y flechas. Se dibujan en `render/arrows.js`.
 
-### Los gestos generales (`render/gestures.js`, v634)
+### Los gestos generales (`render/gestures.js`, v635)
 
 - `anatomyOf(P)` lee las medidas de un animal (hocico, cuello, clase de pata, trompa, largo, alto) y `beastGesture(way, P, u, foe, t)` arma la postura para `bite`, `shove` o `grab`. En la gente es `folkGesture`, con las medidas de `build()`. `u` son pasos: negativo toma envión, 0 llega, después sostiene y vuelve. Es solo dibujo: no cambia daños ni alcances.
 - `foe` es dónde está el otro, en puntos del dibujo: distancia, medio ancho y alto. Lo arma `otherOf` en `entity-render.js` para animales, gente y criaturas.

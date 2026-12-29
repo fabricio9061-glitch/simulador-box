@@ -59,7 +59,7 @@ const dryLake = (grid, i) => (grid.lakeId?.[i] ?? -1) >= 0;                 // e
 // Lo que tapa el dibujo de cada construcción, en casillas alrededor de su pie: [x0, x1, y0, y1].
 // El centro del pueblo cuenta como castillo aunque sea carpa todavía, con el lugar de su hoguera al costado.
 const CENTER = new Set(['storage', 'camp', 'stash']), TINY = new Set(['pile', 'memorial', 'dock']);
-const boxOf = st => st.deep || st.of === 'deep1' || st.of === 'city' || st.grove || st.of === 'grove1' || st.of === 'sacred' || (st.horde && !st.loose) || st.of === 'horde1' || st.of === 'horde' ? [-4, 4, -4, 1] : CENTER.has(st.kind) || st.hall ? [-5, 5, -6, 4] : st.kind === 'plaza' ? [-3, 3, -3, 3] : st.kind === 'well' ? [-1, 1, -2, 1] : TINY.has(st.kind) ? [0, 0, 0, 0] : [-2, 2, -3, 1];
+const boxOf = st => st.deep || st.of === 'deep1' || st.of === 'city' || st.grove || st.of === 'grove1' || st.of === 'sacred' || st.spire || st.of === 'spire1' || st.of === 'skycity' || (st.horde && !st.loose) || st.of === 'horde1' || st.of === 'horde' ? [-4, 4, -4, 1] : CENTER.has(st.kind) || st.hall ? [-5, 5, -6, 4] : st.kind === 'plaza' ? [-3, 3, -3, 3] : st.kind === 'well' ? [-1, 1, -2, 1] : TINY.has(st.kind) ? [0, 0, 0, 0] : [-2, 2, -3, 1];
 const paint = (grid, set, x, y, [x0, x1, y0, y1], air) => { for (let ty = y + y0 - air; ty <= y + y1 + air; ty++) for (let tx = x + x0 - air; tx <= x + x1 + air; tx++) if (grid.inside(tx, ty)) set.add(ty * grid.w + tx); };
 export function buildingTiles(grid, air = 0, w = grid._cw) {
   const set = new Set();                                                     // w: el mundo, para saber dónde están los edificios
