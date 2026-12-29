@@ -3768,7 +3768,7 @@ ro.observe(stage);
 window.claude?.hot?.snapshot?.(() => ({ ...params }));
 async function start(saved) {
   Object.assign(params, saved || {});
-  properNames([PEOPLE, ...Object.values(PET_NAMES)].flatMap(l => [...l.M, ...l.F]).concat(Object.values(RACES).flatMap(r => r.towns)));
+  properNames([PEOPLE, ...Object.values(PET_NAMES)].flatMap(l => [...l.M, ...l.F]).concat(Object.values(RACES).filter(r => r !== RACES.orc).flatMap(r => r.towns)));
   await setLang(settings.lang);
   resize();
   const direct = saved?.seed != null || new URLSearchParams(location.search).has('jugar');   // ?jugar (o recarga en caliente): sin pasar por el menú
