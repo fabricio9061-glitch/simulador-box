@@ -9,10 +9,10 @@ import { floatText } from '../../core/fx.js';
 import { hash } from '../../core/rng.js';
 import { feel } from '../../world/feelings.js';
 import { nameOf } from '../../world/family.js';
-import { PET_NAMES, COLLARS } from '../../data/pets.js?v=635';
+import { PET_NAMES, COLLARS } from '../../data/pets.js?v=637';
 import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
-import { around, goTo, learnPerson, nearTo, outNow, petMem, stop, trust } from '../pets.js?v=635';
+import { around, goTo, learnPerson, nearTo, outNow, petMem, stop, trust } from '../pets.js?v=637';
 
 const at = (w, e) => w.get(e, 'Position'), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), round = v => Math.round(v * 1000) / 1000;
 const count = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };
