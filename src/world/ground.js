@@ -2,7 +2,7 @@
 // construir, los aldeanos miran qué hay: nadie ara encima de la cueva de un oso ni levanta la casa al lado de su puerta.
 import { B } from './biomes.js';
 import { CASTLE, CASTLE_AIR, HOUSE, waterIn } from './dry-land.js';
-import { nearRock, rockMass } from '../render/mountain.js?v=603';   // la forma de la sierra (cuentas, no dibujo)
+import { nearRock, rockMass } from '../render/mountain.js?v=606';   // la forma de la sierra (cuentas, no dibujo)
 import { findPath } from '../ai/pathfinding.js';
 
 // El dibujo de la cueva ocupa 5 casillas de ancho y 3 de alto (de c.y - 2 a c.y), con la boca hacia abajo.
@@ -36,14 +36,15 @@ export const rockIn = (grid, x, y, [x0, x1, y0, y1]) => {
 };
 export const HOUSE_BOX = [-3, 3, -4, 2];                                    // el dibujo de una casa o un taller y una casilla de aire
 
-// Los hormigueros, madrigueras, panales y nidos con huevos, como casillas. Se rearma cada tanto (y si cambia la cantidad).
+// Los hormigueros, madrigueras, panales, nidos con huevos y restos de naves, como casillas. Se rearma cada tanto (y si cambia la cantidad).
 function homes(grid) {
-  const now = grid.tickNow ?? 0, n = (grid.anthills?.length ?? 0) * 1e6 + (grid.burrows?.length ?? 0) * 1e3 + (grid.hives?.length ?? 0), C = grid.homesAt;
+  const now = grid.tickNow ?? 0, n = (grid.anthills?.length ?? 0) * 1e6 + (grid.burrows?.length ?? 0) * 1e3 + (grid.hives?.length ?? 0) + (grid.wrecks?.length ?? 0) * 1e9, C = grid.homesAt;
   if (C && C.n === n && now >= C.at && now - C.at < 100) return C.set;
   const set = new Set(), add = (x, y) => set.add(Math.floor(y) * grid.w + Math.floor(x));
   for (const a of grid.anthills ?? []) if (!a.dead) add(a.x, a.y);
   for (const b of grid.burrows ?? []) if (!b.gone) { add(b.x, b.y); if (b.sp !== 'mouse') { add(b.x - 1, b.y); add(b.x + 1, b.y); } }   // el lomo es más ancho que la boca (on-den.js)
   for (const h of grid.hives ?? []) if (!h.dead && !h.kept) add(h.x, h.y);
+  for (const o of grid.wrecks ?? []) { const [a, b] = o.k === 'madre' ? [4, 3] : [2, 1]; for (let v = -b; v <= 1; v++) for (let u = -a; u <= a; u++) add(o.x + u, o.y + v); }   // los restos de la nave nodriza
   for (const s of grid.swallowNests ?? []) if (s.on === 'rock') add(s.x, s.y);
   for (const c of grid.critters ?? []) {
     if (c.gone) continue;

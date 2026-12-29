@@ -45,7 +45,7 @@ export class Grid {
   craters; cropHurt; cropLost; deserted; dried; falling; fauna; fieldsLost; filled; fireKills; fireMax; fireSince; fireTaken; fireTop; floodedAt;
   ghosts; jagKills; landLost; lastTown; lavaCrops; lavaRock; lavaSunk; lavaWas; midStep; moult; nave; naveLog; nextUpgradeAt; noWay; nuts; oreVersion; plague;
   polarKills; pours; quakes; quarry; raised; seaMask; snag; sowNests; spears; speed; storm; stubs; sun; surge; swarmId; swarmNews; termiteNews;
-  tickAlpha; torn; tornados; bridges; volcVersion; wave; webSeq;
+  tickAlpha; torn; tornados; bridges; volcVersion; wave; webSeq; wrecks;
   constructor(map) {
     for (const k of HIDDEN) Object.defineProperty(this, k, { value: undefined, writable: true, configurable: true, enumerable: false });
     this.map = map; this.w = map.W; this.h = map.H;

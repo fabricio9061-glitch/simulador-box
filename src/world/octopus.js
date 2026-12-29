@@ -16,7 +16,7 @@ import { onesOf } from './kinds.js';
 import { being, plain } from './being.js';
 import { hatchTiny, cloud } from './tiny-birth.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=603';
+import { YEAR } from '../core/calendar.js?v=606';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { scared, attacked, notices, fleeScale, mindOfC, die } from './critter-mind.js';

@@ -11,14 +11,16 @@ import { floatText } from '../core/fx.js';
 import { mindOfC, scared } from './critter-mind.js';
 import { feel } from './feelings.js';
 import { nameOf } from './family.js';
+import { bowReady, canShoot } from './bow.js?v=606';
 
 const JUMPY = { cow: 0.35, sheep: 0.75, goat: 0.6, chicken: 0.8, deer: 0.85, rabbit: 0.85, mouse: 0.8, dog: 0.45, cat: 0.7, elephant: 0.35, bear: 0.3, lion: 0.35, gorilla: 0.4 };
 const FAR = 7;                                                          // hasta dónde le tiene miedo el que corre
 const h = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 // La nave que tiene más cerca (la que está guardada adentro de la madre no cuenta).
-export function nearShip(grid, x, y) {
+// up: solo las que siguen volando, para tirarles.
+export function nearShip(grid, x, y, up = false) {
   let best = null, bd = Infinity;
-  for (const C of grid.nave?.crafts ?? []) { if (C.s === 'dock' || C.z > 12) continue; const d = Math.max(0, Math.hypot(C.x - x, C.y - y) - (C.kind === 'madre' ? 3 : 0)); if (d < bd) { bd = d; best = C; } }
+  for (const C of grid.nave?.crafts ?? []) { if (C.s === 'dock' || C.z > 12 || (C.s === 'fall' && (up || C.t < 0)) || (up && C.s === 'leave' && C.z > 8)) continue; const d = Math.max(0, Math.hypot(C.x - x, C.y - y) - (C.kind === 'madre' ? 3 : 0)); if (d < bd) { bd = d; best = C; } }
   return best && { C: best, d: bd };
 }
 
@@ -52,9 +54,22 @@ export function shipFlee(grid, e, p) { if (!spooked(grid, e)) return false; cons
 export const shipWay = (grid, x, y, gates) => escapePath(grid, x, y, (X, Y) => { const S = nearShip(grid, X + 0.5, Y + 0.5); return S ? Math.min(FAR + 1, S.d) : FAR + 1; }, { gates, maxNodes: 900, want: FAR });
 export function shipScores(ctx, e, o) {
   const b = ctx.w.get(e, 'Brain'), u = b.ufo;
+  if (ctx.grid.nave && ctx.w.has(e, 'Person')) o.ShootShip = fightScore(ctx, e, o);
   if (u && ctx.tick - u.at < 90 && ctx.tick >= u.at && !(o.FleeFire > 0 || o.Flee > 0)) { o.ShipDazed = 4; return; }
   const k = ctx.grid.nave?.know.get(e); if (k?.st !== 'look' || o.FleeFire > 0 || o.Flee > 0 || o.Defend > 0 || o.Rescue > 0 || b.asleep || b.inside) return;
   o.WatchShip = 1.35;
+}
+
+// El que se planta a tirarle flechas: lo decide cada uno. Tiran las ganas (el coraje, que se hayan llevado a alguien, y más si es de los suyos, o a
+// él mismo otra vez, y ver a otros tirando) contra los nervios. El guardia siente que le toca. Hace falta un arco: el suyo, o uno que haya en el almacén.
+function fightScore(ctx, e, o) {
+  const { w, grid, tick } = ctx, b = w.get(e, 'Brain'), N = grid.nave, h = w.get(e, 'Health'), on = b.job?.type === 'ShootShip';
+  if (o.FleeFire > 0 || o.Flee > 0 || b.asleep || b.inside || b.inDen || b.mad || lifeStage(w, e) === 'young' || h.hp < h.max * 0.5 || (w.get(e, 'Sick')?.severity ?? 0) > 0.3 || tick < (b.noShip ?? 0)) return 0;
+  const p = w.get(e, 'Position'), S = nearShip(grid, p.x, p.y, true); if (!S || S.d > (on ? 17 : 13)) return 0;
+  if (!bowReady(w, e)) { const st = w.get(e, 'Home')?.storage, box = st != null ? w.get(st, 'Inventory') : null, q = st != null ? w.get(st, 'Position') : null; if (!box || !q || !canShoot(w, e, box) || Math.hypot(q.x - p.x, q.y - p.y) > 22) return 0; }
+  const m = mindOf(w, e), k = N.know.get(e), took = b.ufo && b.ufo.at !== tick, others = N.shooters?.at > tick - 60 ? 0.12 : 0;
+  const want = 0.75 * m.bold - 0.3 * m.nervous + (w.has(e, 'Soldier') ? 0.3 : 0) + (k?.kin != null ? 0.45 : 0) + (N.took.people ? 0.2 : 0) + (took ? (m.bold > 0.45 ? 0.3 : -0.3) : 0) + others - 0.08 * m.curious + (on ? 0.12 : 0);
+  return want > 0.42 ? 2.2 + 0.3 * Math.min(1, want) : 0;
 }
 
 // Lo agarró la luz. Los suyos que lo ven gritan; a los demás que miraban se les va la curiosidad.
@@ -101,7 +116,8 @@ export function shipThought(w, grid, e, tick, fem) {
   const b = w.get(e, 'Brain'), A = w.get(e, 'Mover')?.aloft, k = grid.nave?.know.get(e), u = b.ufo, j = b.job?.type, man = w.has(e, 'Person');
   if (A?.by === 'nave') return !man ? (A.in ? '¿Dónde está el pasto? Todo brilla.' : '¡No toco el suelo!') : A.in ? 'Hay una luz blanca. No puedo moverme.' : 'No me puedo mover… y no toco el suelo.';
   if (j === 'ShipDazed') return man ? (u.far ? '¿Cómo llegué hasta acá?' : u.freed ? '¡Me soltó! ¿Qué era eso?' : '¿Qué hora es? Recién era otra.') : '¿Qué pasó? No entiendo nada.';
-  if (k?.st === 'run' && j === 'FleeFire') return !man ? '¡Eso no es un pájaro! ¡Corro!' : k.why === 'ya' ? '¡Otra vez esa luz! ¡No, no, no!' : k.why === 'vio' ? '¡Se lo llevó! ¡Yo no me quedo!' : '¡Hay algo enorme en el cielo! ¡Corro!';
+  if (k?.st === 'run' && j === 'FleeFire') return !man ? '¡Eso no es un pájaro! ¡Corro!' : k.why === 'cae' ? '¡Se viene abajo! ¡Corran!' : k.why === 'ya' ? '¡Otra vez esa luz! ¡No, no, no!' : k.why === 'vio' ? '¡Se lo llevó! ¡Yo no me quedo!' : '¡Hay algo enorme en el cielo! ¡Corro!';
+  if (j === 'ShootShip') return b.job.phase === 'arm' ? 'Con las manos no la alcanzo. ¡El arco!' : k?.kin != null ? `¡Suelten a ${nameOf(w, k.kin)}!` : u ? 'A mí ya me llevaron una vez. ¡Nunca más!' : mindOf(w, e).bold > 0.7 ? '¡Bajen, si se animan!' : 'Si le damos entre todos, se va.';
   if (j === 'WatchShip') return !man ? '¿Qué es eso que brilla?' : k?.kin != null ? `¡Devuélvanme a ${nameOf(w, k.kin)}!` : '¿Qué es eso? No hace ningún ruido.';
   if (!u || !man || tick - u.at > TPD * 2 || Math.floor(tick / 400 + e) % 3) return '';   // de a ratos, durante dos días
   const m = mindOf(w, e);

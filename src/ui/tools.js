@@ -176,12 +176,12 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=603';
-import { iconURL } from './icons.js?v=603';
-import { townIcon } from './icons-town.js?v=603';
-import { landIcon } from './icons-land.js?v=603';
-import { iconHD } from './icons-hd.js?v=603';
-import { lifeIcon } from './icons-life.js?v=603';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=606';
+import { iconURL } from './icons.js?v=606';
+import { townIcon } from './icons-town.js?v=606';
+import { landIcon } from './icons-land.js?v=606';
+import { iconHD } from './icons-hd.js?v=606';
+import { lifeIcon } from './icons-life.js?v=606';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -190,7 +190,7 @@ const TIPS = {
   move: 'Mover la cámara y elegir aldeanos, animales o edificios', raise: 'Levanta el terreno: del agua a la playa y de la llanura a la colina',
   lower: 'Hunde el terreno para hacer lagos y mar', wet: 'Más humedad: crecen pasto y bosque', dry: 'Seca el suelo: el bosque pasa a pradera y a sabana',
   hand: 'Agarrá a cualquier criatura, llevala por el aire y soltala donde quieras', bolt: 'Cae un rayo donde toques: quema, prende fuego y espanta a todos los de alrededor',
-  ship: 'Baja una nave con tres platillos. Se lleva por la luz a personas y animales, los estudia un rato y los devuelve. Tocá otro lugar para que vaya',
+  ship: 'Baja una nave con tres platillos. Se lleva por la luz a personas y animales, los estudia un rato y los devuelve. Tocá otro lugar para que vaya. Con rayos y bombas se cae',
   tornado: 'Un tornado que deambula: levanta criaturas por el aire, arranca árboles y voltea lo que es de madera', rain: 'Hace llover en todo el mundo (en la tierra nevada, nevar). Usala de nuevo para despejar',
   sun: 'Lo contrario de la lluvia: despeja y trae un día de sol fuerte en todo el mundo. Bajan las lagunas, el pasto crece menos y el fuego corre más. Usalo de nuevo para que afloje',
   water: 'Un chaparrón donde toques: apaga incendios, enfría la lava, riega los campos y llena las lagunas', fire: 'Una bola de fuego: prende lo que toque y se propaga si hay con qué. Se apaga con Agua o con lluvia',
