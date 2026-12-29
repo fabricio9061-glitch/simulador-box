@@ -1,0 +1,20 @@
+// Lo que levanta cada raza y que también se puede poner desde Construir. Para sumar una construcción alcanza con una línea acá, su dibujo en
+// ui/icons-town.js (con el mismo id) y que la raza la sepa terminar (world/race-works.js). El orden es el de las fichas del menú.
+//   of: cómo la llama su raza en world/*-folk.js; one: cada pueblo usa una sola; tip: la ayuda.
+export const RACE_WORKS = [
+  { id: 'dwarfHome', race: 'dwarf', of: 'home', label: 'Casa de piedra', color: '#9aa2ae', tip: 'Casa de los enanos: 3 camas, paredes gordas y techo de losas. No se quema' },
+  { id: 'cellar', race: 'dwarf', of: 'cellar', label: 'Sótano de setas', color: '#d8b48a', tip: 'Sótano de los enanos: ahí crecen las setas que comen, a oscuras y sobre troncos' },
+  { id: 'forge', race: 'dwarf', of: 'forge', one: true, label: 'Fragua', color: '#e07a3a', tip: 'Fragua de los enanos: hacen picos, hachas y obras con nombre propio, y de noche cantan alrededor' },
+  { id: 'stele', race: 'dwarf', of: 'stele', one: true, label: 'Piedra de los agravios', color: '#7f8894', tip: 'Piedra de los enanos: tallan quién les hizo daño y a quién perdieron' },
+  { id: 'orcTent', race: 'orc', of: 'tent', label: 'Toldo de cueros', color: '#a8764a', tip: 'Toldo de los orcos: 3 camas. Se desarma y se va con ellos cuando se mudan' },
+  { id: 'orcPit', race: 'orc', of: 'pit', one: true, label: 'Asador', color: '#d8743a', tip: 'Asador de los orcos: asan lo que cazan, y de noche tocan el tambor y cuentan sus cazas' },
+  { id: 'orcRing', race: 'orc', of: 'ring', one: true, label: 'Círculo de lucha', color: '#c9a06a', tip: 'Círculo de los orcos: pelean a mano limpia para decidir quién manda. Nadie muere ahí' },
+  { id: 'elfHome', race: 'elf', of: 'home', label: 'Casa viva', color: '#6fa850', tip: 'Casa de los elfos: un árbol vivo con 3 camas adentro' },
+  { id: 'elfHerbs', race: 'elf', of: 'herbs', one: true, label: 'Huerto de hierbas', color: '#8fd45f', tip: 'Huerto de los elfos: con esas hierbas curan a la gente y a los animales. Necesita agua' },
+  { id: 'elfGlade', race: 'elf', of: 'glade', one: true, label: 'Claro de la danza', color: '#b8d890', tip: 'Claro de los elfos: un círculo de hongos donde bailan y cantan de noche' },
+  { id: 'pod', race: 'alien', of: 'pod', label: 'Vaina', color: '#66e0c0', tip: 'Vaina de los aliens: 2 camas, de tierra derretida. Junta el rocío del aire' },
+  { id: 'dome', race: 'alien', of: 'dome', label: 'Cúpula de hongos', color: '#7ff0e0', tip: 'Cúpula de los aliens: ahí crecen los hongos de luz que comen. Necesita agua' },
+  { id: 'antenna', race: 'alien', of: 'antenna', one: true, label: 'Antena', color: '#d09bff', tip: 'Antena de los aliens: de noche se juntan alrededor y cuentan con luces lo que vieron' },
+  { id: 'cradle', race: 'alien', of: 'cradle', label: 'Cuna', color: '#c8ff7a', tip: 'Cuna de los aliens: ahí crecen sus crías, con la luz que les dan los suyos' },
+];
+export const RACE_ORDER = [...new Set(RACE_WORKS.map(q => q.race))];
