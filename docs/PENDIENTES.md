@@ -1,7 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-29, con la v603 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
-Última revisión: 2026-12-29, con la v603 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-29, con la v605 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -10,7 +9,7 @@
 - **Secadero de pescado y carne: a medio hacer, sin abrir nunca el juego con él.** Rama `claude/project-thread-cq9qxa` (el último commit; sale de la v592 y no está unida a `main`). Aprobado por el dueño el 28 dic: hoy se pierde mucha comida por día.
   - **Ya está escrito:** `src/world/drying.js` (cuándo lo piden, secado con sol, lluvia que lo frena y lo pudre, tarea `Dry` para colgar y descolgar), `src/render/rack.js` (dibujo y piezas que cuelgan), la comida nueva `dfish` y `dmeat` en `src/data/harvest.js`, la obra `BUILD.RACK` = 20 (18 y 19 quedan para el puente y el mercado), botón, ficha, ícono y las listas de fuego, tornado, bombas y ruinas. Los archivos pasan `node --check`; nada más se probó.
   - **Falta, en orden:** 1) unir `main` y numerar como dice `AGENTS.md`; 2) correr `node herramientas/revisar.mjs` y mirar de cerca el dibujo, las piezas, el gesto de colgar, la ficha y el botón; 3) ver que el pueblo lo construya, cuelgue, descuelgue y coma lo seco; 4) traducir los textos nuevos (`node herramientas/idiomas.mjs --faltan en`, y también `pt` y `zh`: no hay ninguno hecho); 5) `herramientas/formas.mjs` y `herramientas/partidas-viejas.mjs`; 6) medir 6 días en la isla 11 y comparar la comida perdida con y sin secadero; 7) `README.md`, `docs/ARTE.md` y `docs/ARQUITECTURA.md`, y publicar.
-- **Los pueblos que se quedan a defenderse aguantan poco (v592).** En una prueba, un grupo que se quedó perdió 3 de 10 con los leones en dos días. Ver `holdOn` en `src/world/safe-place.js` y `FIRM` en `src/ai/stand.js`.
+- **Pueblos que se defienden (v604), lo que no se probó:** un celular de verdad, y un ataque decidido de una manada con hambre: en la prueba (isla 11, 2 días, 10 personas obligadas a quedarse, `herramientas/medir-defensa.mjs`) nadie murió con 7 leones, 3 osos ni 4 lobos, pero los animales tampoco los buscaban todo el tiempo. Ojo con la otra punta: los vecinos huyen más rato que antes (unas 1.600 anotaciones contra 1.200), así que trabajan un poco menos mientras hay fieras cerca.
 
 **Empezá por acá, en este orden** (28 dic 2026, con la v536 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
 
@@ -53,7 +52,7 @@
 - **Pueblos, ideas ya aprobadas:** arranque y torre de vigía (hechos), secadero, puente, mercado, rutas de comercio y pedidos (hechos los dos últimos). Fijate en el README cuáles ya salieron.
 - **Velocidad:** falta que el dueño mida su PC y su iPhone, y seguir hasta 60 FPS y un x10 real (ver «x10 de verdad», abajo).
 - **Razas nuevas**, de a una y cada una con su civilización, estructuras y cultura. **Orden que eligió el dueño (29 dic): aliens, enanos, orcos, elfos.** La siguiente empieza recién cuando la anterior esté publicada.
-- **Aliens (v604), publicados; lo que no se probó:** un celular de verdad; un pueblo de más de 10; que nazca una cría sin apurar la cuna; una guerra o la gran ola con ellos cerca. `node herramientas/aliens.mjs [semilla] [días] [aliens] [personas]` arma un pueblo, apura un nacimiento, guarda y abre, y saca capturas. El diseño lo pensamos nosotros; el dueño puede cambiar lo que quiera (que no peleen, que no tengan rey, que no se mezclen con la gente, que no acepten pedidos).
+- **Aliens (v605), publicados; lo que no se probó:** un celular de verdad; un pueblo de más de 10; que nazca una cría sin apurar la cuna; una guerra o la gran ola con ellos cerca. `node herramientas/aliens.mjs [semilla] [días] [aliens] [personas]` arma un pueblo, apura un nacimiento, guarda y abre, y saca capturas. El diseño lo pensamos nosotros; el dueño puede cambiar lo que quiera (que no peleen, que no tengan rey, que no se mezclen con la gente, que no acepten pedidos).
   - *Lo que viene pegado:* el dueño pidió que al destruir la nave nodriza o sus platillos caigan los aliens (29 dic). Lo hace el hilo de la nave, con `summonVillager(x, y, 'alien')` de `src/main.js`.
 - **Sigue: los enanos.** Usan lo mismo que los aliens (`src/data/races.js` y `v.race`); falta diseñarlos.
 - **Sin confirmar:** el hambre de los aldeanos entre los días 8 y 15.

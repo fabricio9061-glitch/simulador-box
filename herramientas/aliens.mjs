@@ -1,4 +1,5 @@
 // Prueba el pueblo de los aliens: node herramientas/aliens.mjs [semilla] [días] [aliens] [personas al lado] [carpeta de las capturas]
+// Con IDIOMA=en (o pt, zh) lo abre en ese idioma y dice qué quedó sin traducir.
 // Los pone, deja pasar los días, y mira: qué levantaron, si pasan hambre, la noche, la cuna y el nacimiento (apurados), guardar y abrir, y uno que muere.
 import http from 'node:http'; import path from 'node:path'; import { readFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), [semilla, dias, cuantos, gente] = [2026, 3, 6, 0].map((d, i) => +(process.argv[2 + i] ?? d)), salida = process.argv[6] ?? '/tmp/aliens', idioma = process.env.IDIOMA;
@@ -6,9 +7,9 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.png': 'image/png' };
 const srv = http.createServer(async (q, r) => { const f = path.join(RAIZ, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html')); try { const d = await readFile(f); r.writeHead(200, { 'content-type': T[path.extname(f)] ?? 'application/octet-stream' }).end(d); } catch { r.writeHead(404).end(); } });
 await new Promise(o => srv.listen(0, '127.0.0.1', o)); await mkdir(salida, { recursive: true });
-const nav = await chromium.launch(), pag = await nav.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 }), malo = [];
+const nav = await chromium.launch(), pag = await nav.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, locale: idioma ?? 'es' }), malo = [];
 pag.on('pageerror', e => malo.push(e.stack ?? String(e))); pag.on('console', m => m.type() === 'error' && !/favicon/.test(m.location().url) && malo.push(m.text()));
-await pag.addInitScript(([seed, L]) => { localStorage.setItem('simuladorbox.shaders', '1'); if (L) localStorage.setItem('simuladorbox.lang', L); window.claude = { hot: { data: { seed } } }; }, [semilla, idioma]);
+await pag.addInitScript(([seed]) => { localStorage.setItem('simuladorbox.shaders', '1'); window.claude = { hot: { data: { seed } } }; }, [semilla]);
 await pag.goto(`http://127.0.0.1:${srv.address().port}/?jugar&sprites=2d${idioma ? '&faltan' : ''}`); await pag.waitForFunction(() => window.__sb?.playing, null, { timeout: 120000 });
 const ver = (bien, que, dato = '') => { console.log(bien ? 'bien ' : 'MAL  ', que, dato); if (!bien) malo.push(`${que} ${dato}`); };
 await pag.evaluate(([n, gente]) => {

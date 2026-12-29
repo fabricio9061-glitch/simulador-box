@@ -414,7 +414,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 
 - **Los insectos** (`world/bug-exit.js`, v512): `bugExit` corre justo antes de `bugChill`. `b.cross` es adonde va, y se guarda. Una especie nueva con alas va en `WING` y `FLYS`. Volando sienten un tercio del frío (`WARMTH`): sin eso se entumecen antes de llegar. **Trampa:** sus propios pasos (`flyStep`, `butterflyStep`…) no corren mientras cruza, así que lo que guarden de su lugar viejo (`home`, `perch`, `mate`) hay que soltarlo al salir.
 
-### Las razas y los aliens (`data/races.js`, `world/alien-folk.js`, `ai/jobs/alien-jobs.js`, `render/alien-camp.js`, v604)
+### Las razas y los aliens (`data/races.js`, `world/alien-folk.js`, `ai/jobs/alien-jobs.js`, `render/alien-camp.js`, v605)
 
 - Uno de otra raza es gente (`Person`, especie `human`) con `Person.race` y `Person.tone` (el color de piel), y su pueblo lleva `v.race`. `iceTown` da falso para un pueblo con raza. No pasan por `societySystem` (elige rey), calles, soldados, corrales ni consejos: cada pueblo con raza corre su propio sistema (`alienTownSystem`), y diplomacia y necesidades del reino lo saltean.
 - Solo salen de `summonVillager(x, y, raza)` (menú Vida). `townFor` busca un pueblo de la misma raza; si no hay, `newTown` hace uno. En la consola: `__sb.summon(x, y, 'alien')`.
