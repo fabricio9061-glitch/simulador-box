@@ -1,20 +1,20 @@
 // Íconos de lo que se construye: el mismo dibujo que se ve en el mapa, a la mitad, para la ficha de cada edificio y para la pestaña
 // Construir. Si un edificio se redibuja, su ícono cambia solo.
-import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=641';
-import { tombFrame } from '../render/tombs.js?v=641';
-import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=641';
-import { packIcon, riseIcon } from '../render/race-start.js?v=641';
-import { townPic } from '../render/race-town.js?v=641';
-import { alienIcon } from '../render/alien-camp.js?v=641';
-import { elfIcon } from '../render/elf-grove.js?v=641';
-import { orcIcon } from '../render/orc-camp.js?v=641';
-import { dwarfIcon } from '../render/dwarf-camp.js?v=641';
-import { iglooArt, cacheArt } from '../render/ice-camp.js?v=641';
-import { bridgeFrame } from '../render/bridge.js?v=641';
-import { wallArt } from '../render/walls.js?v=641';
-import { framed } from '../render/build-kit.js?v=641';
-import { half } from '../render/plants.js?v=641';
-import { fitIcon } from './icons-hd.js?v=641';
+import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=644';
+import { tombFrame } from '../render/tombs.js?v=644';
+import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=644';
+import { packIcon, riseIcon } from '../render/race-start.js?v=644';
+import { townPic } from '../render/race-town.js?v=644';
+import { alienIcon } from '../render/alien-camp.js?v=644';
+import { elfIcon } from '../render/elf-grove.js?v=644';
+import { orcIcon } from '../render/orc-camp.js?v=644';
+import { dwarfIcon } from '../render/dwarf-camp.js?v=644';
+import { iglooArt, cacheArt } from '../render/ice-camp.js?v=644';
+import { bridgeFrame } from '../render/bridge.js?v=644';
+import { wallArt } from '../render/walls.js?v=644';
+import { framed } from '../render/build-kit.js?v=644';
+import { half } from '../render/plants.js?v=644';
+import { fitIcon } from './icons-hd.js?v=644';
 
 function stack(w, h, ...parts) {                                            // varios dibujos en un mismo lienzo
   const c = document.createElement('canvas'); c.width = w; c.height = h;
