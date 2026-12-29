@@ -1,4 +1,6 @@
 import { zombieLook } from '../world/mad.js';
+import { halfX } from '../world/frenzy.js';
+import { biteOf, fed } from './zombie-acts.js?v=625';
 import { PIP } from '../world/hatching.js';
 import { sinkIn, openShell, drawHatch } from './hatch-art.js?v=625';
 import { emerging, wetCoat, wetness, wetGround, drawSwaddled } from './birth-art.js?v=625';
@@ -473,7 +475,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     } else if (rigged) {
       const fine = FINE[species] ?? 1;                                      // el ratón, tan chico, se pinta con el punto más fino: con el de todos era un manchón
       img = hasBody(species)                                               // cuerpo físico (body.js, beasts.js): pies que pisan, cola con inercia
-        ? beastBody(e, { species, color: look.color, sex, young, shrink: shrink * fine, x: rx * fine, y: ry * fine, run: !!mover?.run, wet: swims, brain, mover, mind: g?.mind, t: timeMs, pick: e === selected, face: p0.face ?? 1, vital: weather(w, e, grid, brain), fps: cam.z >= 5 ? 24 : 15, alpha, foe: species === 'lion' || species === 'gorilla' || BRAWLERS.has(species) ? foeOf(e, brain?.job, rx) : null })
+        ? beastBody(e, { species, color: look.color, sex, young, shrink: shrink * fine, x: rx * fine, y: ry * fine, run: !!mover?.run, wet: swims, brain, mover, mind: g?.mind, t: timeMs, pick: e === selected, face: p0.face ?? 1, vital: weather(w, e, grid, brain), fps: cam.z >= 5 ? 24 : 15, alpha, foe: species === 'lion' || species === 'gorilla' || BRAWLERS.has(species) ? foeOf(e, brain?.job, rx) : null, prey: brain?.mad?.z ? preyOf(w, brain, rx) : null })
         : animalRig(e, { species, sex, look, young, shrink, x: rx, y: ry, run: !!mover?.run, brain, mover, mind: g?.mind, t: timeMs, ink: e === selected ? PICK : INK });
       dw = Math.round(ANIMAL_W * shrink) * scale; dh = Math.round(ANIMAL_H * shrink) * scale;
       if (fine > 1) sc = scale / fine; else if (img.k) { sc = scale / img.k; drop = img.drop; if (!brain?.buried && !(brain?.perched != null)) shade = snakeShadow(img); }
@@ -513,7 +515,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     }
     const lying = pose === 'lie' || pose === 'dead', fw = species === 'human' ? (lying ? 22 : 11) * (young ? 0.7 : 1) : dw / scale * 0.72, fh = species === 'human' ? (lying ? 8 : 21) * (young ? 0.7 : 1) : dh / scale * 0.62;
     const rot = carcass ? null : zombieLook(brain);                          // infectado o zombie (world/zombie.js)
-    if (rot) { const mk = markOf(species, g?.mut, H?.scar, rot); if (mk) img = marked(img, mk, H, (e * 0.6180339) % 1); }
+    if (rot && !look.z) { const mk = markOf(species, g?.mut, H?.scar, rot); if (mk) img = marked(img, mk, H, (e * 0.6180339) % 1); }
     else if (!carcass && species === 'human' && w.get(e, 'Sick')?.kind === 'peste') { const mk = markOf(species, null, 0, { k: 'peste', sev: w.get(e, 'Sick').severity }); if (mk) img = marked(img, mk, H, (e * 0.6180339) % 1); }
     if (!rot && !carcass && species !== 'human' && (g?.mut || H?.scar || H?.dose > 0 || w.get(e, 'Vital')?.ill?.k === 'peste')) { const mk = markOf(species, g?.mut, H?.scar, w.get(e, 'Vital')?.ill); if (mk) img = marked(img, mk, H, (e * 0.6180339) % 1); }   // secuelas de la radiación
     if (damp > 0) img = wetCoat(img, damp);
@@ -847,6 +849,16 @@ function blowTime(brain, species, T) {
   let best = null; for (const u of us) if (u > -7 && u < 8 && (best == null || Math.abs(u) < Math.abs(best))) best = u;
   return best;
 }
+// A quién muerde el zombie (o a quién acaba de morder): a cuántos puntos del dibujo está, su medio largo y su alto.
+function preyOf(w, brain, x) {
+  const M = brain.mad, id = M.foe ?? M.last; if (id == null) return null;
+  const c = w.get(id, 'Critter'), q = c ?? w.get(id, 'Position'); if (!q) return null; const half = halfX(w, c ?? id) * 32, man = w.get(id, 'Species')?.id === 'human';
+  return { d: Math.abs(q.x - x) * 32, half, kin: false, tall: man ? 21 : half * (c ? 0.9 : 1.25) + (q.z ?? 0) * 32 };
+}
+function undeadOf(w, brain, x, T, going) {
+  const M = brain.mad, F = preyOf(w, brain, x);
+  return { u: biteOf(brain, T, going), foe: M.foe != null && (F?.d ?? 99) < 80, gap: F ? F.d - F.half : 12, low: F ? Math.max(0, Math.min(1, 1 - F.tall / 18)) : 0, ate: fed(M), rise: (T - M.rise) / 14 };
+}
 function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, grid, picked, wear) {
   const next = mover?.path[0];
   if (next) {
@@ -886,7 +898,7 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
     slope = (at(rx + 0.6) - at(rx - 0.6)) / 1.2 * 5.5 * face;
   }
   return humanRig(p, { x: rx, y: ry, t: timeMs / 1000, look, sex, dir: mover?.aloft ? 'down' : p.dir ?? 'down', held: !!mover?.aloft, act: mover?.aloft ? null : doing, workAt, bruise: !!B, woven: doing === 'weave' ? Math.max(0, Math.min(3, Math.floor((1 - job.left / 150) * 4))) : doing === 'mold' || doing === 'moldbrick' ? Math.max(0, Math.min(1, 1 - job.left / 160)) : null, reel: (!!B && tk >= B.at && tk - B.at < 6) || (brain?.reel != null && tk >= brain.reel && tk - brain.reel < 5), pluck: picks ? { item: job.item ?? (job.hv ? 'honey' : 'berries'), got: job.got > 0, ate: !!job.ate } : null, bow: w.has(e, 'Bow'), block: brain?.guard != null && tk >= brain.guard && tk - brain.guard < 8, run: !!mover?.run, young, old: lifeStage(w, e) === 'old',
-    tired, tense: mood?.stress ?? 0, lookAt, slope, pick: picked, seed: (e * 0.6180339) % 1, fps: 30, spear: spear && !wear.load, sneak: !!mover?.sneak && !mover?.run, zombie: !!brain?.mad?.z, crawl: mover?.crawl && !brain?.job?.act ? (brain?.job?.peek ? 'peek' : 'go') : null, ...wear });
+    tired, tense: mood?.stress ?? 0, lookAt, slope, pick: picked, seed: (e * 0.6180339) % 1, fps: 30, spear: spear && !wear.load, sneak: !!mover?.sneak && !mover?.run, zombie: brain?.mad?.z ? undeadOf(w, brain, rx, tk, !!next) : null, crawl: mover?.crawl && !brain?.job?.act ? (brain?.job?.peek ? 'peek' : 'go') : null, ...wear });
 }
 // Aldeano 32x32: mira hacia donde camina (4 direcciones) y anima el trabajo (talar, picar, martillar).
 // Lo que tiene en la mano de verdad: sin hacha ni pico golpea con una piedra, y al arar se ve su azada.

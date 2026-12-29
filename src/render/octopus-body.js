@@ -11,6 +11,7 @@ import { tones } from './pixel-light.js?v=625';
 import { critterRig, putRig, sear } from './critter-rig.js?v=625';
 import { glide, wet } from './from-above.js?v=625';
 import { markOf } from './marks.js?v=625';
+import { biteOfC, smallBite } from './zombie-acts.js?v=625';
 import { pestOf } from './blight.js?v=625';
 import { seaAt } from '../world/cold-shore.js';
 import { weedAt, bedAt } from '../world/sea-bed.js';
@@ -135,7 +136,8 @@ export function drawOctopuses(ctx, grid, cam, vw, vh, picked, denPick, timeMs, R
     if (inDen(c) && !far) { let s = PEEK.get(c); if (!s) PEEK.set(c, s = { t: sec }); s.dt = clamp(sec - s.t, 0, 0.1); s.t = sec; drawPeek(ctx, c, x, y, P, s, sec, floor); continue; }
     if (inDen(c)) continue;
     const s2 = body * sizeOf(c); sear.mark = c.vt?.ill || c.zv || c.mad?.z ? markOf('octopus', null, 0, illLook(c, c.vt?.ill)) : null; sear.who = c; RIG.wet = true; RIG.floor = floor;
-    putRig(ctx, critterRig(c, c.rx, c.ry, 0, timeMs, RIG), x + ex, y + ey, s2, 1); sear.mark = sear.who = null; RIG.wet = false; ctx.globalAlpha = 1;
+    const zu = c.mad?.z ? biteOfC(c, (grid.tickNow ?? 0) + (grid.tickAlpha ?? 0)) : null, zb = zu != null ? smallBite('octopus', zu) : null;   // el zombie se le echa encima (zombie-acts.js)
+    if (zb) sear.droop = zb.tilt; putRig(ctx, critterRig(c, c.rx, c.ry, 0, timeMs, RIG), x + ex + (zb ? zb.dx * s2 * (c.hx ?? 1) : 0), y + ey + (zb ? zb.dx * s2 * (c.hy ?? 0) : 0), s2, 1); if (zb) sear.droop = 0; sear.mark = sear.who = null; RIG.wet = false; ctx.globalAlpha = 1;
     if ((c.s === 'dig' || c.s === 'pull' || c.s === 'poke') && !far) for (let i = 0; i < 6; i++) { const u = (sec * 0.9 + i / 6) % 1, a = i * 1.05 + 0.4; ctx.fillStyle = `rgba(206,186,140,${((c.s === 'poke' ? 0.3 : 0.6) * (1 - u)).toFixed(2)})`; ctx.fillRect(Math.round(x + Math.cos(a) * (4 + u * 9) * P), Math.round(y + Math.sin(a) * (3 + u * 6) * P), 2 * P, P); }   // la arena que levanta
   }
   owns(null);

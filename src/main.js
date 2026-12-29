@@ -1463,7 +1463,6 @@ function portraitOf(e) {
     const c = document.createElement('canvas'); c.width = 48; c.height = 48;
     const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
     x.drawImage(humanFrame(g, sex, { young, old, crown, helm, seed: (e * 0.6180339) % 1 }), 9, g.race === 'elf' ? (young ? 11 : 3) : g.race === 'orc' ? (young ? 8 : 1) : g.race === 'dwarf' ? (young ? 14 : 9) : g.race ? (young ? 9 : 1) : young ? 12 : old ? 6 : 4, 16, 16, 0, 0, 48, 48);
-    if (rot) { x.globalCompositeOperation = 'source-atop'; x.globalAlpha = 0.6; x.fillStyle = '#6f8f4a'; x.fillRect(0, 0, 48, 48); }   // zombie: la cara verde
     url = c.toDataURL(); portraits.set(key + rot, url);
   }
   return url;
@@ -1573,7 +1572,7 @@ function plagueSec(e, fem) {
 }
 // La infección zombie, o el que ya se convirtió (world/zombie.js).
 function zombieSec(x, fem) {
-  const L = zombieRows(world, x, clock.tick, fem); return L ? sec('zombie', 'Enfermedad zombie', L.sum, stat(L.bar[0], L.bar[1], '#7a9a4a') + L.rows.map(([ic, t, lab]) => row(ic, t, lab)).join(''), stateURL('zombie')) : null;
+  const L = zombieRows(world, x, clock.tick, fem); return L ? sec('zombie', 'Enfermedad zombie', L.sum, (L.bar ? stat(L.bar[0], L.bar[1], '#7a9a4a') : '') + L.rows.map(([ic, t, lab]) => row(ic, t, lab)).join(''), stateURL('zombie')) : null;
 }
 // El que volvió de la muerte: qué le pasó y quién se alegra, le teme o desconfía (world/risen.js).
 function backSec(x, fem) {

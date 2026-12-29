@@ -199,6 +199,7 @@ export function snakeCanvas(s, act, o) {
   const want = hoodUp ? 2 : act === 'pose' ? 1 : act === 'stalk' || act === 'bite' || act === 'snarl' || act === 'alert' || act === 'stare' || act === 'hes' || act === 'air' ? 1 : 0, ease = s.fresh === false ? Math.min(1, s.dt * 6) : 1;
   s.rs = (s.rs ?? 0) + (want - (s.rs ?? 0)) * ease;
   if (act === 'bite' && t >= (s.lungeAt ?? 0)) { s.lungeU = t + 0.15; s.lungeAt = t + 0.4 + Math.random() * 0.8; }
+  if (o.zu != null) { s.lungeAt = t + 1; s.lungeU = o.zu > -2 && o.zu < 9 ? t + 0.1 : 0; }   // el zombie muerde cuando le toca (zombie-acts.js)
   const bite = t < (s.lungeU ?? 0); s.lg = (s.lg ?? 0) + ((bite ? 1 : 0) - (s.lg ?? 0)) * Math.min(1, s.dt * 26);
   if (t >= (s.tongueAt ?? 0)) { s.tongueU = t + 0.3 + Math.random() * 0.3; s.tongueAt = t + (1 + Math.random() * 3) / (want ? 3 : 1); }
   const tongue = belly || act === 'pose' || (!asleep && !bite && t < s.tongueU && Math.sin(t * 45) > -0.3);

@@ -13,6 +13,7 @@ import { motion, recall } from './rig-kit.js?v=625';
 import { holdPose, posed } from './pose.js?v=625';
 import { charred } from './burning.js?v=625';
 import { marked } from './marks.js?v=625';
+import { bigCat, biteOfC, ownBite } from './zombie-acts.js?v=625';
 import { monkeyBody } from './primate.js?v=625';
 import { monkeyBaby } from './monkey-baby.js?v=625';
 import { anteaterBaby } from './anteater-baby.js?v=625';
@@ -61,7 +62,11 @@ export function critterRig(c, x, y, z, timeMs, o) {
   // lo que muestra el cuerpo (ai/body.js): dudando, duro de miedo u olfateando
   s.mood = c.pose && (tick == null || tick < c.pose.until) ? c.pose.k : null;
   if (s.mood === 'freeze') s.att = { behind: false };                     // de frente a lo que lo asusta
-  return posed(s, f(c, s, t, o));
+  if (!c.mad?.z) return posed(s, f(c, s, t, o));
+  // zombie (zombie-acts.js): mientras muerde, el cuerpo hace su propio gesto de pegar o de comer
+  const T = (tick ?? 0) + (o?.alpha ?? 0), zu = biteOfC(c, T), own = ownBite(c, zu), was0 = c.s, spo = c.spo, cat = (c.k === 'jaguar' || c.k === 'polar') && !c.young;
+  if (own) c.s = own; if (cat) c.spo = bigCat(c, T, o?.preyOf?.(c)); s.zu = zu;
+  try { return posed(s, f(c, s, t, o)); } finally { c.s = was0; c.spo = spo; }
 }
 
 // Lo de abajo del agua: las últimas `cut` filas del cuadro, apagadas, y más cuanto más hondo.

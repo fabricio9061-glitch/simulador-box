@@ -2,6 +2,7 @@
 // Los insectos se ven solo de cerca.
 import { zombieLook } from '../world/mad.js';
 import { marked } from './marks.js?v=625';
+import { biteOfC, smallBite } from './zombie-acts.js?v=625';
 import { drawBugBirth } from './tiny-art.js?v=625';
 import { tinyStage } from '../world/tiny-birth.js';
 import { isTall } from '../world/flower-room.js';
@@ -78,13 +79,15 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
   if ((!bugs?.length && !grid.drift?.length) || cam.z < HD_Z * 0.8) { lastMs[layer] = timeMs; return; }
   const dt = Math.min(200, timeMs - lastMs[layer]); lastMs[layer] = timeMs;
   const k = 1 - Math.exp(-dt / 70), t = TILE * cam.z, S = t / 32, u = Math.max(1, Math.round(S));   // el mismo tamaño de píxel que los demás animales
+  let zx = 0, zy = 0, za = 0;                                              // el zombie que muerde: cuánto se tira encima y se inclina (zombie-acts.js)
+  const lunge = b => { const u = b.mad?.z ? biteOfC(b, (grid.tickNow ?? 0) + (grid.tickAlpha ?? 0)) : null, z = u != null ? smallBite(b.k, u, 0.7) : null; zx = z ? z.dx * S * (b.face ?? (b.dir < 0 ? -1 : 1)) : 0; zy = z ? z.dy * S : 0; za = z ? z.tilt : 0; };
   let rot = 0, rotWho = null;                                            // el que está infectado o es zombie (world/zombie.js)
   let over = null, ox = 0, oy = 0;                                       // over: todo de un color (el borde amarillo), corrido ox, oy
-  const R = (a, b, w, h, col) => { ctx.fillStyle = over ?? (rot ? moldy(col, rot) : col); ctx.fillRect(Math.round(a + ox), Math.round(b + oy), Math.ceil(w), Math.ceil(h)); };
+  const R = (a, b, w, h, col) => { ctx.fillStyle = over ?? (rot ? moldy(col, rot) : col); ctx.fillRect(Math.round(a + ox + zx), Math.round(b + oy + zy), Math.ceil(w), Math.ceil(h)); };
   // un insecto en su lienzo (bug-frames.js): apoyado en (x, y), dado vuelta si mira a la izquierda, inclinado al saltar; elegido, con el borde amarillo
   const show = (img0, x, y, f = 1, s = S, a = 0) => {
     const img = over ? outlined(img0, PICK) : rot ? marked(img0, { rot }, rotWho, 0.3) : img0, m = over ? 1 : 0;
-    ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (f < 0) ctx.scale(-1, 1); if (a) ctx.rotate(a);
+    ctx.save(); ctx.translate(Math.round(x + zx), Math.round(y + zy)); if (f < 0) ctx.scale(-1, 1); if (a || za) ctx.rotate(a + za);
     ctx.drawImage(img, Math.round(-(img0.width / 2 + m) * s), Math.round(-(img0.height + m) * s), Math.ceil(img.width * s), Math.ceil(img.height * s));
     ctx.restore();
   };
@@ -98,7 +101,7 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
       if (b.rx == null || Math.abs(b.rx - b.x) > 3 || Math.abs(b.ry - b.y) > 3) { b.rx = b.x; b.ry = b.y; b.rz = b.z; }
       else { b.rx += (b.x - b.rx) * k; b.ry += (b.y - b.ry) * k; b.rz += (b.z - b.rz) * k; }
     }
-    gait(b, dt); owns('bug', b); rot = b.zv || b.mad?.z ? zombieLook(b).sev : 0; rotWho = b;
+    gait(b, dt); owns('bug', b); rot = b.zv || b.mad?.z ? zombieLook(b).sev : 0; rotWho = b; lunge(b);
     if (b.k === 'spider') { strand(b); continue; }
     if (b === pick) {                                                     // elegido: primero la silueta en amarillo, corrida un píxel a cada lado
       over = PICK;
