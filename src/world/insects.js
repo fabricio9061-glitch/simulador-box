@@ -7,7 +7,7 @@
 // guardan con la partida, igual que flores, panales y hormigueros.
 import { being } from './being.js';
 import { hatchTiny, tinyStep, tinyText } from './tiny-birth.js';
-import { hourOf } from '../core/calendar.js?v=636';
+import { hourOf } from '../core/calendar.js?v=637';
 import { maggotStep, maggotLife, maggotText, inWaterBug, antTakes, looseGrub } from './maggots.js';
 import { beetleStep, beetleLife, beetleText, beetleScare, buriedBeetle, beetleAloft } from './beetles.js';
 import { webCatch, spiderStep, spiderSense, spiderLife, tearWebs, spiderInfo, inOpen } from './spiders.js';
@@ -27,8 +27,8 @@ import { lineDry } from './ground-path.js';
 import { cropBite, nibbleCrop } from './farm.js';
 import { bugOut } from './anywhere.js';
 import { frenzyStep } from './frenzy.js';
-import { heedDoing, heedStep } from './heed-small.js?v=636';
-import { arrivedAt } from './whisper.js?v=636';
+import { heedDoing, heedStep } from './heed-small.js?v=637';
+import { arrivedAt } from './whisper.js?v=637';
 import { calmOf, madOf } from './mad.js';
 import { B, FIRST_LAND } from './biomes.js';
 import { hash } from '../core/rng.js';
@@ -39,7 +39,7 @@ import { atRock } from './bare-rock.js';
 import { FARM } from './farm.js';
 import { floatText } from '../core/fx.js';
 import { bugLifeStep, newBugLife } from './insect-life.js';
-import { hushBugs } from './lifeless.js?v=636';
+import { hushBugs } from './lifeless.js?v=637';
 import { flyStep, flyLife } from './flies.js';
 import { tiredRest } from './tired.js';
 import { bugChill, isNumb, coldTile, coldBug } from './bug-cold.js';

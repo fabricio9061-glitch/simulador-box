@@ -1,6 +1,6 @@
 // El secadero (world/drying.js): dos caballetes de troncos con tres varas atravesadas, y lo que cuelga de ellas. La armazón se dibuja una vez;
 // cada pescado o tira de carne va aparte, encima, así se ve cuánto hay, cómo se va secando (de plateado o rojo a marrón) y cómo lo mueve el viento.
-import { Art, M, dye, framed, made, nz } from './build-kit.js?v=636';
+import { Art, M, dye, framed, made, nz } from './build-kit.js?v=637';
 
 // Dónde cuelga cada pieza en el lienzo de 64x64: [x, y]. Las seis primeras, en la vara de atrás; las otras, en la de adelante.
 export const RACK_AT = [...Array.from({ length: 6 }, (_, i) => [14 + i * 7, 25]), ...Array.from({ length: 6 }, (_, i) => [10 + i * 7, 36])];
