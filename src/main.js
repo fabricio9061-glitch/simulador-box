@@ -202,19 +202,12 @@ import { drawMarksFar } from './render/landmarks.js?v=594';
 import { bundle, count as amount } from './world/market.js';
 import { tradeSystem } from './world/trade.js?v=594';
 import { ago, dealText, realmTies } from './world/ties.js?v=594';
-<<<<<<< HEAD
-import { lookoutAt } from './world/lookout.js?v=594';
-import { watchName } from './world/watch.js?v=594';
-import { realmCard } from './ui/realm-card.js?v=594';
-import { jobsCard, townCard, townsCard } from './ui/town-card.js?v=594';
-=======
 import { watchName } from './world/watch.js?v=594';
 import { realmCard } from './ui/realm-card.js?v=594';
 import { jobsCard, townCard, townsCard } from './ui/town-card.js?v=594';
 import { routesNow, travelers } from './world/routes.js?v=594';
 import { drawRoutes, drawTravelers } from './render/trade-routes.js?v=594';
 import { lookoutAt } from './world/lookout.js?v=594';
->>>>>>> origin/main
 import { allTowns, jobsOf, storeOfTown } from './world/census.js?v=594';
 import { diplomacySystem, playerOrder, relation, STATES } from './world/diplomacy.js';
 import { foundRivals, allVillages, scoped, territorySystem, territoryRadius, paintFactions, FACTIONS, factionOf, villageById } from './world/kingdoms.js';

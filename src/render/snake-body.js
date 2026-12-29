@@ -2,11 +2,7 @@
 // El cuerpo es una cadena que pasa por donde pasó la cabeza: las curvas quedan quietas contra el suelo y el cuerpo se desliza por ellas,
 // también cuando dobla, sube o baja. La víbora cornuda anda de costado, levantando el cuerpo en lazos; la boa va casi derecha y despacio.
 // Acá se arma la postura (los puntos del cuerpo) y se pinta: escamas, dibujo del lomo de cada una, cabeza con sus ojos, lengua y capuchón.
-<<<<<<< HEAD
 import { px, put, peek, bake, clamp } from './rig-kit.js?v=594';
-=======
-import { px, put, bake, clamp } from './rig-kit.js?v=594';
->>>>>>> origin/main
 import { mix, shade } from './body.js?v=594';
 import { tones, dimOf } from './pixel-light.js?v=594';
 import { SPECIES } from '../data/species.js';
