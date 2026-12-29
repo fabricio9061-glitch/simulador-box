@@ -9,16 +9,16 @@ import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { allVillages, factionOf, territoryRadius } from './kingdoms.js';
-import { capitalsOf, realmId, realmName, rankLabel, tieRealms, townsOf } from './realm.js?v=605';
-import { temperOf } from './society.js?v=605';
+import { capitalsOf, realmId, realmName, rankLabel, tieRealms, townsOf } from './realm.js?v=606';
+import { temperOf } from './society.js?v=606';
 import { relation, setState, enemiesOf } from './diplomacy.js';
 import { PARTNERS } from './market.js';
 import { nameOf } from './family.js';
 import { demand } from './build.js';
 import { GAME, knownGame } from './hunting.js';
-import { canQuarry } from './quarry.js?v=605';
-import { callSettlers } from './settlers.js?v=605';
-import { SOME, THE, claimAt, log, tell } from './claims.js?v=605';
+import { canQuarry } from './quarry.js?v=606';
+import { callSettlers } from './settlers.js?v=606';
+import { SOME, THE, claimAt, log, tell } from './claims.js?v=606';
 
 const TPD = TICKS_PER_DAY, HOST = 8, KIND = { stone: 1, iron: 2, gold: 3, obsidian: 4 }, FOODS = ['bread', 'wheat', 'berries', 'fish', 'meat', ...GOOD_FOOD_LIST];
 const inv = (w, v) => (v.storage != null ? w.get(v.storage, 'Inventory') : null);
@@ -71,7 +71,7 @@ export function needSystem(w, grid, root, rng, tick) {
   if (!root || !grid.claim || tick % TPD !== TPD / 8) return null;
   let news = null;
   for (const v of allVillages(root)) { if (v.order && v.order.until < tick) v.order = null; if (v.wish && v.wish.until < tick) v.wish = null; }
-  for (const cap of capitalsOf(root)) news = review(w, grid, root, cap, rng, tick) ?? news;
+  for (const cap of capitalsOf(root).filter(v => !v.race)) news = review(w, grid, root, cap, rng, tick) ?? news;
   return news;
 }
 
@@ -168,7 +168,7 @@ const sacked = towns => towns.reduce((n, t) => n + (t.sacked ?? 0), 0);
 
 // Se firmó la paz de una guerra por un recurso: si ganó quien la empezó, el otro lo deja sacar en su tierra por un tiempo.
 export function settleWars(w, root, tick) {
-  const caps = capitalsOf(root);
+  const caps = capitalsOf(root).filter(v => !v.race);                     // los aliens no tratan con reyes
   for (const a of caps) for (const [id, r] of Object.entries(a.relations ?? {})) {
     if (!r.cause || r.state === 'war' || r.cause.by !== (a.id ?? 0)) continue;
     const c = r.cause, b = caps.find(t => (t.id ?? 0) === +id); r.cause = null;

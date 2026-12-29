@@ -6,9 +6,9 @@ import { canSettle } from './ground.js';
 import { chooseSite } from './townplan.js';
 import { lifeStage } from '../entities/spawn.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { landSite, startGrab } from './encroach.js?v=605';
-import { raiseWorks } from './raise-works.js?v=605';
-import { agreed } from './plea.js?v=605';
+import { landSite, startGrab } from './encroach.js?v=606';
+import { raiseWorks } from './raise-works.js?v=606';
+import { agreed } from './plea.js?v=606';
 
 // Viviendas: cuando faltan camas, la aldea traza el plano de una choza nueva y los aldeanos la levantan.
 export const BEDS_PER_HUT = 2;
@@ -135,7 +135,7 @@ function planUpgrade(w, grid, village, tick) {
   let best = null, score = -1;
   for (const h of village.huts) {
     const st = w.get(h, 'Structure'), lv = st.level ?? 1;
-    if (st.igloo || lv >= 3 || st.owners.length <= st.beds || (lv === 2 && adults < 8)) continue;
+    if (st.igloo || st.pod || lv >= 3 || st.owners.length <= st.beds || (lv === 2 && adults < 8)) continue;
     const s = (3 - lv) * 10 + st.owners.length;
     if (s > score) { score = s; best = h; }
   }

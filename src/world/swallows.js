@@ -8,7 +8,7 @@
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatch } from './hatching.js';
-import { PD, YEAR } from '../core/calendar.js?v=605';
+import { PD, YEAR } from '../core/calendar.js?v=606';
 import { mapArea } from './area.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -48,7 +48,7 @@ function nestSpot(grid, w, rng, at = null) {
   const spots = [];
   if (w) for (const e of w.query('Position', 'Structure')) {
     const st = w.get(e, 'Structure');
-    if (st.kind !== 'hut' || st.igloo) continue;
+    if (st.kind !== 'hut' || st.igloo || st.pod) continue;
     const p = w.get(e, 'Position');
     for (const side of [-1, 1]) spots.push({ x: p.x + side * 1.15, y: p.y + 0.9, z: 1.45, on: 'eave' });   // bajo el alero, a los costados
   }

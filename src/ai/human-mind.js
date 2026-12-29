@@ -10,10 +10,10 @@
 // Todo queda en b.hum (con la partida).
 import { tellLuck } from '../world/bless.js';
 import { tellRisen } from '../world/risen.js';
-import { passDoubt } from '../world/whisper.js?v=605';
-import { HOUR } from '../core/calendar.js?v=605';
+import { passDoubt } from '../world/whisper.js?v=606';
+import { HOUR } from '../core/calendar.js?v=606';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { biterName } from '../data/snake-kinds.js?v=605';
+import { biterName } from '../data/snake-kinds.js?v=606';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { floatText } from '../core/fx.js';
@@ -24,27 +24,28 @@ import { SKILLS, practice, skill } from '../world/skills.js';
 import { nameOf } from '../world/family.js';
 import { remember, mindOf } from './mind.js';
 import { GOOD_FOODS } from '../data/harvest.js';
-import { basketThought } from '../world/basket.js?v=605';
-import { expelScore } from '../world/claims.js?v=605';
-import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=605';
-import { shelterScore, shelterThought } from '../world/shelter.js?v=605';
-import { mendWish, toMend } from '../world/ruins.js?v=605';
-import { orderScores, ordersThought, ordersText } from '../world/orders.js?v=605';
-import { pleaText, pleaThought } from '../world/plea.js?v=605';
-import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=605';
-import { bowScores, bowThought } from './jobs/bow-jobs.js?v=605';
+import { basketThought } from '../world/basket.js?v=606';
+import { expelScore } from '../world/claims.js?v=606';
+import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=606';
+import { shelterScore, shelterThought } from '../world/shelter.js?v=606';
+import { mendWish, toMend } from '../world/ruins.js?v=606';
+import { orderScores, ordersThought, ordersText } from '../world/orders.js?v=606';
+import { pleaText, pleaThought } from '../world/plea.js?v=606';
+import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=606';
+import { bowScores, bowThought } from './jobs/bow-jobs.js?v=606';
 import { settleScore } from './jobs/settle-jobs.js';
-import { botherThought } from '../world/in-the-way.js?v=605';
+import { botherThought } from '../world/in-the-way.js?v=606';
 import { fillThought, fillText } from './jobs/fill-jobs.js';
 import { farewellThought } from '../world/farewell.js';
-import { quitThought } from '../world/give-up.js?v=605';
-import { placeThought } from '../world/safe-place.js?v=605';
+import { quitThought } from '../world/give-up.js?v=606';
+import { placeThought } from '../world/safe-place.js?v=606';
 import { coalThought } from './jobs/coal-jobs.js';
-import { toolThought } from './jobs/tool-trip.js?v=605';
-import { iceThought } from '../world/ice-folk.js?v=605';
-import { whaleThought } from './jobs/whale-jobs.js?v=605';
-import { petPersonThought } from './jobs/pet-jobs.js?v=605';
-import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=605';
+import { toolThought } from './jobs/tool-trip.js?v=606';
+import { alienThought } from '../world/alien-folk.js?v=606';
+import { iceThought } from '../world/ice-folk.js?v=606';
+import { whaleThought } from './jobs/whale-jobs.js?v=606';
+import { petPersonThought } from './jobs/pet-jobs.js?v=606';
+import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=606';
 
 const TPD = TICKS_PER_DAY;
 const VALUE = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // cuánto llena cada cosa (como FOODS)
@@ -218,7 +219,7 @@ export function humanThought(w, e, tick, fem) {
   const tg = togetherThought(w, e, tick); if (tg) return tg;
   const y = b.yielded;
   if (y && tick - y.at < 1200) return y.to != null && w.has(y.to, 'Person') ? `Bajé las armas y ${who(y.to)} me dejó ir. Quiero volver a casa.` : 'Bajé las armas: no quiero morir acá.';
-  const ft = fillThought(w, e, tick) || botherThought(w, e, tick) || toolThought(w, e) || coalThought(w, e) || whaleThought(w, e) || iceThought(w, e) || fishThought(w, e, tick); if (ft) return ft;
+  const ft = fillThought(w, e, tick) || botherThought(w, e, tick) || toolThought(w, e) || coalThought(w, e) || whaleThought(w, e) || alienThought(w, e, tick) || iceThought(w, e) || fishThought(w, e, tick); if (ft) return ft;
   if (H?.comfortedBy != null && tick - (H.comfortedAt ?? -1e9) < 200) return `${who(H.comfortedBy)} se quedó conmigo: me siento menos sol${fem ? 'a' : 'o'}.`;
   if (j && FOOD_JOBS[j.type]) {
     const best = bestYield(b);

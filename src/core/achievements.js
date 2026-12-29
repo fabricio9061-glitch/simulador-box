@@ -64,6 +64,7 @@ export const LIST = [
   { id: 'todosuna', group: 'power', tier: 3, name: 'Todos a una', text: 'Pedile algo a un pueblo de cinco o más y que todos digan que sí', test: f => f.did.pedidotodos > 0 },
   { id: 'firma', group: 'power', tier: 2, name: 'Bajen las armas', text: 'Firmá la paz con un reino que estaba en guerra con el tuyo', test: f => f.did.firma > 0 },
 
+  { id: 'alien', group: 'world', tier: 1, name: 'Vienen en paz', text: 'Poné un alien en el mundo', test: f => f.did.alien > 0 },
   { id: 'persona', group: 'world', tier: 1, name: 'El primero', text: 'Poné un aldeano en el mundo', test: f => f.did.persona > 0 },
   { id: 'islita', group: 'world', tier: 1, name: 'Islita propia', text: 'Levantá una isla nueva en medio del agua', test: f => f.did.islita > 0 },
   { id: 'tierra', group: 'world', tier: 1, name: 'Tierra nueva', text: 'Sacá del agua 300 casillas de tierra', goal: 300, test: f => f.did.tierra ?? 0 },

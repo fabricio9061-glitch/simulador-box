@@ -1,7 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-29, con la v604 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
-Última revisión: 2026-12-29, con la v604 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-29, con la v606 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -52,7 +51,10 @@
 - **Cómo quiere que se trabaje:** medir 2 o 3 días en una sola isla (reemplaza los 6 y los 16 días y las tres islas que se nombran más abajo), publicar cada versión probada sin preguntarle, buscar cómo se comporta de verdad cada animal antes de tocarlo, y que nada sea solo un adorno: todo ser tiene vida y mente propias.
 - **Pueblos, ideas ya aprobadas:** arranque y torre de vigía (hechos), secadero, puente, mercado, rutas de comercio y pedidos (hechos los dos últimos). Fijate en el README cuáles ya salieron.
 - **Velocidad:** falta que el dueño mida su PC y su iPhone, y seguir hasta 60 FPS y un x10 real (ver «x10 de verdad», abajo).
-- **Razas nuevas** (orcos, elfos, aliens y enanos, cada una con su cultura): idea del dueño, **sin decidir, no la empieces**. Se le propuso ir de a una, enanos primero, cuando los pueblos anden bien.
+- **Razas nuevas**, de a una y cada una con su civilización, estructuras y cultura. **Orden que eligió el dueño (29 dic): aliens, enanos, orcos, elfos.** La siguiente empieza recién cuando la anterior esté publicada.
+- **Aliens (v606), publicados; lo que no se probó:** un celular de verdad; un pueblo de más de 10; que nazca una cría sin apurar la cuna; una guerra o la gran ola con ellos cerca. `node herramientas/aliens.mjs [semilla] [días] [aliens] [personas]` arma un pueblo, apura un nacimiento, guarda y abre, y saca capturas. El diseño lo pensamos nosotros; el dueño puede cambiar lo que quiera (que no peleen, que no tengan rey, que no se mezclen con la gente, que no acepten pedidos).
+  - *Lo que viene pegado:* el dueño pidió que al destruir la nave nodriza o sus platillos caigan los aliens (29 dic). Lo hace el hilo de la nave, con `summonVillager(x, y, 'alien')` de `src/main.js`.
+- **Sigue: los enanos.** Usan lo mismo que los aliens (`src/data/races.js` y `v.race`); falta diseñarlos.
 - **Sin confirmar:** el hambre de los aldeanos entre los días 8 y 15.
 - **Después de lo de arriba, en este orden:** partidas largas con pueblos grandes, Steam, mediciones viejas de especies («Para revisar») y la revisión de los idiomas.
 

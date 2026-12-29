@@ -13,19 +13,20 @@ import { mindOf } from '../ai/mind.js';
 import { bestYield } from '../ai/human-mind.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { demand } from './build.js';
-import { stoneStock } from './quarry.js?v=605';
+import { stoneStock } from './quarry.js?v=606';
 import { likedTask } from './dreams.js';
 import { opinion } from './social.js';
 import { nameOf } from './family.js';
 import { allVillages } from './kingdoms.js';
-import { adultsOf } from './orders.js?v=605';
-import { humOf, tally } from './brawl.js?v=605';
-import { temperOf } from './society.js?v=605';
+import { adultsOf } from './orders.js?v=606';
+import { humOf, tally } from './brawl.js?v=606';
+import { temperOf } from './society.js?v=606';
 import { madOf } from './mad.js';
-import { faithOf } from './whisper.js?v=605';
+import { faithOf } from './whisper.js?v=606';
 
 const TPD = TICKS_PER_DAY, DECIDE = 0.7 * TPD, TIRED = 2 * TPD, KEPT = 200;   // KEPT: cuánto tiene que trabajar en eso para que cuente como cumplido (un par de viajes)
 // say: el botón; to: en una frase; task: la tarea que toma; or: la otra, si en esa no hay nada; jobs: lo que cuenta como cumplir
+export const OWN_WAY = 'Los aliens no siembran, no talan ni pican piedra: deciden entre ellos en la ronda, no por pedidos';
 export const PLEAS = {
   comida: { say: 'Junten comida', to: 'juntar comida', task: 'gatherer', or: 'fisher', jobs: ['Forage', 'PickFruit', 'HuntGame', 'FishShore', 'FishBoat', 'Farm', 'Honey', 'CollectEgg', 'Milk', 'Haul'] },
   siembra: { say: 'Siembren', to: 'sembrar', task: 'farmer', or: null, jobs: ['Farm', 'PlantOrchard'] },
@@ -50,6 +51,7 @@ export function pleaNeed(w, grid, v, what) {
 // ---- pedirlo ----
 export function askTown(w, grid, v, what, tick) {
   if (!PLEAS[what] || !v) return { ok: false, text: '' };
+  if (v.race) return { ok: false, text: OWN_WAY };
   if (!v.center) return { ok: false, text: 'Todavía no armaron su campamento: primero dejalos instalarse' };
   if (v.plea && !v.plea.over) { if (v.plea.what === what && !v.plea.told) return { ok: false, text: 'Ya se lo pediste: lo están pensando' }; close(w, grid, v, tick, false); }
   const recent = (v.pleas ?? []).filter(p => tick - p.at < TIRED).length;
