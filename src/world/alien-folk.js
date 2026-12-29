@@ -10,7 +10,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage, spawnAnimal, displayName } from '../entities/spawn.js';
 import { SPECIES } from '../data/species.js';
-import { isAlien } from '../data/races.js?v=632';
+import { isAlien } from '../data/races.js?v=633';
 import { mindOf } from '../ai/mind.js';
 import { inherit } from '../systems/genetics.js';
 import { burst } from '../core/fx.js';
@@ -20,7 +20,7 @@ import { canHut, rehome } from './housing.js';
 import { assignHome } from './village.js';
 import { scared } from './critter-mind.js';
 import { drawings } from './drawn-room.js';
-import { stranded } from './ship-crew.js?v=632';
+import { stranded } from './ship-crew.js?v=633';
 
 export const PARTS = { pod: 10, dome: 8, antenna: 9, cradle: 6 };         // en cuántas veces se levanta cada cosa
 export const DONE = {
@@ -64,7 +64,7 @@ export const lampText = (w, e) => { const c = lampOf(w, e); return LAMP_WORD[Obj
 const siteFor = (w, grid, v, of) => clearing(w, grid, v, of === 'antenna' || of === 'cradle' ? 3 : 4, of === 'antenna');
 export function clearing(w, grid, v, tight, middle = false, room = [-2, 2, -2, 1]) {       // tight: a cuánto de lo que ya hay; middle: bien al medio
   const [cx, cy] = v.center, S = [];
-  for (const e of w.query('Structure', 'Position')) { const p = w.get(e, 'Position'); const x = Math.floor(p.x), y = Math.floor(p.y), st = w.get(e, 'Structure'); S.push([x, y]); if (st.deep || st.grove || ['deep1', 'grove1', 'sacred'].includes(st.of)) S.push([x - 2, y - 1], [x + 2, y - 1], [x - 2, y - 3], [x + 2, y - 3]); }   // la ciudad de los enanos es ancha, y el bosque de los elfos también
+  for (const e of w.query('Structure', 'Position')) { const p = w.get(e, 'Position'); const x = Math.floor(p.x), y = Math.floor(p.y), st = w.get(e, 'Structure'); S.push([x, y]); if (st.deep || st.grove || (st.horde && !st.loose) || ['deep1', 'grove1', 'sacred', 'horde1', 'horde'].includes(st.of)) S.push([x - 2, y - 1], [x + 2, y - 1], [x - 2, y - 3], [x + 2, y - 3]); }   // la ciudad de los enanos es ancha, y el bosque de los elfos también
   const D = drawings(grid, w).filter(d => d.st.kind !== 'ruin').map(d => [d.x + d.box[0], d.x + d.box[1], d.y + d.box[2], d.y + d.box[3]]), meets = (x, y) => D.some(([a, b, c, d]) => x + room[0] <= b && a <= x + room[1] && y + room[2] <= d && c <= y + room[3]);   // el dibujo entero, no solo el pie
   for (const R of [12, 22, 34]) {
     let best = null, bs = Infinity;
