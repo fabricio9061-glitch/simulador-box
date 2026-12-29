@@ -4,6 +4,7 @@
 // · La rana: sentada con las ancas plegadas en Z. Para saltar, las patas de atrás se quedan pisando y el cuerpo se
 //   levanta: las patas se estiran solas (eso es el empujón); en el aire va estirada, las manos adelante; al caer apoya
 //   las manos primero y recoge las patas de golpe. Respira con la garganta y al croar infla el buche.
+import { eyeInk } from './hurt-now.js?v=645';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { newBody, stepBody, paintBody, bodyKey, mix, shade, px, R, line, voval, flesh, limb } from './body.js?v=645';
 import { tones } from './pixel-light.js?v=645';
@@ -21,7 +22,7 @@ function frogHead(B, P, x, y, a) {
   line(Math.round(x - 1), Math.round(y + 0.7), Math.round(x + 2.4), Math.round(y + 0.4), '#2f6426');   // la boca, de oreja a oreja
   const ex = Math.round(x), ey = Math.round(y - 2.3 + (B.shut ? 1 : 0));   // el ojo saltón, arriba (se hunde al parpadear)
   voval(ex + 0.5, ey + 1, 1.7, 1.5, c.base, { bias: 0.2 });
-  if (!B.shut) { px(ex, ey, '#f6d65e'); px(ex + 1, ey, '#141018'); px(ex, ey + 1, '#d89a34'); } else R(ex, ey + 1, 2, 1, c.back);
+  if (!B.shut) { px(ex, ey, eyeInk('#f6d65e')); px(ex + 1, ey, eyeInk('#141018')); px(ex, ey + 1, '#d89a34'); } else R(ex, ey + 1, 2, 1, c.back);
 }
 const FROG = {
   hipX: -2.2, shX: 1.6, hipH: 1.8, shH: 3.4, r: [2.6, 2.7, 2.4, 2], neck: [0.8, -0.6], neckR: 1.7, headR: 1.8,

@@ -11,6 +11,8 @@
 // · La cabeza: va con un resorte hacia donde mira la mente (adelante, arriba si algo la alarmó, abajo a comer o tomar
 //   agua) y el cuello se estira entre los hombros y la cabeza.
 // Todo en píxeles del dibujo, mirando a la derecha (x adelante, y abajo, el suelo en y = 0 bajo el centro del cuerpo).
+import { hurt, badLeg } from './hurt-now.js?v=645';
+import { flank, over as wounds, face, BONE, MEAT } from './zombie-hurt.js?v=645';
 import { R, px, line, oval, origin, clamp, frac, PI } from './rig-kit.js?v=645';
 import { hueShadeHex } from './pixel-light.js?v=645';
 import { flesh, limb, voval } from './flesh.js?v=645';
@@ -48,7 +50,7 @@ export function stepBody(B, P, D, dt) {
   const g = x => x * (D.slope ?? 0), old = D.old ?? 0;
   if (D.scratch) pose = { ...pose, h: 0.5, f: 1, head: [1, 1], snout: 0.7, legs: null, fx: [0, 0] };   // sentado sobre el anca
   else if (old > 0.05 && pose.legs !== 'fold' && pose.legs !== 'paddle') pose = { ...pose, h: pose.h * (1 - 0.05 * old), sag: (pose.sag ?? 0) + 0.9 * old, head: [pose.head[0], pose.head[1] + Math.round(old * 1.5)] };
-  const bad = D.limp ? D.limp.leg % B.legs.length : -1, lame = D.limp?.sev ?? 0;
+  const zed = hurt(), bad = zed ? badLeg(P) : D.limp ? D.limp.leg % B.legs.length : -1, lame = zed ? 0.8 : D.limp?.sev ?? 0;   // el zombie arrastra una pata (zombie-hurt.js)
   B.mode = D.mode;
   const walking = D.v > 2.5 && pose.legs !== 'tuck' && pose.legs !== 'paddle' && !D.wet;
   const gait = D.run ? P.gaits.run : (D.mode === 'stalk' || D.mode === 'climb' || D.mode === 'back') && P.gaits[D.mode] || P.gaits.walk;
@@ -130,7 +132,7 @@ export function stepBody(B, P, D, dt) {
   B.head[0] += B.hv[0] * dt; B.head[1] += B.hv[1] * dt;
   B.nb = nb;
   B.ha = clamp((pose.snout ?? 0) + (look[2] ?? 0), -0.9, 3.2);           // hacia dónde apunta el hocico (0 adelante, + abajo)
-  B.gape += ((D.gape ?? 0) - B.gape) * Math.min(1, dt * 14);
+  B.gape += (Math.max(D.gape ?? 0, zed?.jaw ?? 0) - B.gape) * Math.min(1, dt * 14);
   // ---- cola (cadena con física) ----
   const root = [hipX + P.tail.root[0], hipY + P.tail.root[1]], n = P.tail.n, len = P.tail.len;
   const rest = pose.tail ?? P.tail.rest;
@@ -174,6 +176,7 @@ export function stepBody(B, P, D, dt) {
     if (D.scratch && i === 1 && !P.legs[i].front) { fx = shX - 1.5 + Math.sin(B.br * 9) * 0.9; fy = shY + 2 + Math.cos(B.br * 9) * 0.6; }   // se rasca: la pata de atrás al cuello, a sacudones
     const rc = reach?.[i]; L.hand = rc?.[2] ?? null;                      // con un tercer número, la palma apunta hacia ese ángulo (un zarpazo)
     if (rc) { fx = rc[0]; fy = rc[1]; }                                  // la mano va a algo (la boca, la cabeza, el suelo adelante)
+    if (zed && i === bad && !pose.legs && !rc && !D.wet) { fx = Math.min(fx, top[0] - (J.front ? 0.2 : 0.55) * J.a) - (walking ? J.a * 0.35 : 0); fy = g(fx); }   // la pata muerta queda atrás, raspando el suelo
     L.fx = fx; L.fy = fy; L.top = top;
   });
 }
@@ -205,7 +208,7 @@ function pillar(P, L, J, near) {
   const n = Math.round(J.w2 + 1), x0 = Math.round(fx - n / 2), y = Math.round(fy) - 1;
   R(x0, y, n, 1, near ? soft : shade(base, 0.86)); for (let k = n - 1; k >= n / 2 - 0.5; k -= 2) px(x0 + k, y, near ? C.paw : C.farPaw);   // las uñas, adelante
 }
-function legPaint(B, P, L, J, near) {
+function legPaint(B, P, L, J, near, bare = false) {
   if (J.pillar) return pillar(P, L, J, near);
   const [hx, hy] = L.top, fx = L.fx, fy = L.fy, c = J.c, sw = L.air || L.lift > 0.2, C = P.col, col = near ? C.near ?? C.base : C.far;
   let wx, wy;                                                             // corvejón (atrás) o muñeca (adelante)
@@ -218,7 +221,8 @@ function legPaint(B, P, L, J, near) {
   if (L.hand != null && near && C.rim && w > 2) { const a = Math.cos(L.hand) * c, b = Math.sin(L.hand) * c; limb(kx, ky, ex, ey, w + 2, w2 + 2, C.rim, 0, false); limb(ex, ey, ex + a, ey + b, w2 + 2, w2 + 2, C.rim, 0, false); R(Math.round(ex + a - 2), Math.round(ey + b - 2), 5, 5, C.rim); }   // el brazo pasa por delante de la melena: su borde lo despega
   // el muslo (o la paleta) ancho arriba, que nace del cuerpo; se afina hasta la rodilla; la caña y el pie, finos
   limb(hx, hy, kx, ky, m, (m + w * 2) / 3, near ? C.limb ?? col : col, dim, near, near ? hy + 0.6 : -99);
-  limb(kx, ky, ex, ey, w, w2, near ? C.limb2 ?? col : col, dim, near);
+  limb(kx, ky, ex, ey, bare ? Math.max(1, w - 1) : w, bare ? Math.max(1, w2 - 1) : w2, bare ? BONE : near ? C.limb2 ?? col : col, bare ? 0 : dim, near);   // bare: la caña pelada hasta el hueso
+  if (bare) R(Math.round(kx - w / 2), Math.round(ky - 0.5), Math.max(1, Math.round(w)), 1, MEAT);
   limb(ex, ey, fx + dfx, fy + dfy - 1, w2, w2, sock, dim, false);
   if (L.hand != null) {                                                    // la mano abierta, con las uñas afuera
     const x = Math.round(ex + Math.cos(L.hand) * c - 1), y = Math.round(ey + Math.sin(L.hand) * c - 1), p = near ? C.paw ?? col : C.farPaw ?? col;
@@ -233,7 +237,7 @@ function legPaint(B, P, L, J, near) {
 // El cuerpo entero. ox, oy: dónde cae el punto de apoyo en el lienzo. head(B, P, x, y, a): dibuja la cabeza.
 export function paintBody(B, P, ox, oy, extra) {
   origin(ox, oy);
-  const near = [], far = [];
+  const near = [], far = [], zed = hurt();
   B.legs.forEach((L, i) => (P.legs[i].near ? near : far).push(i));
   for (const i of far) legPaint(B, P, B.legs[i], P.legs[i], false);
   // la cola
@@ -245,10 +249,13 @@ export function paintBody(B, P, ox, oy, extra) {
   const H = B.head;
   flesh(S, P.col, { spots: P.spots, fur: P.fur });
   flesh([[B.spine[3][0] - 1, B.spine[3][1], P.r[3] * 0.85], [B.nb[0], B.nb[1], P.neckR], [H[0], H[1], P.neckR * 0.9]], P.neckCol ? { ...P.col, ...P.neckCol, ...(P.neckCol.hackle && P.sex === 'M' ? { base: P.col.hackleC ?? P.col.base } : null) } : P.col, { fur: P.fur, u: 31 });
-  for (const i of near) if (i !== B.strike) legPaint(B, P, B.legs[i], P.legs[i], true);
+  if (zed) flank(B, P, S);
+  for (const i of near) if (i !== B.strike) legPaint(B, P, B.legs[i], P.legs[i], true, zed?.bone && i === badLeg(P));
   if (front) tail(B, P);                                                  // durmiendo: la cola enroscada por delante
   extra?.over?.();
+  if (zed) wounds(B, P);
   P.head(B, P, H[0], H[1], B.ha);
+  if (zed) face(B, P, H[0], H[1], B.ha);
   if (B.strike != null) legPaint(B, P, B.legs[B.strike], P.legs[B.strike], true);   // la mano que pega va por delante de la cara
   origin(0, 0);
 }

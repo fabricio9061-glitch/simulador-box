@@ -13,6 +13,7 @@ import { motion, recall } from './rig-kit.js?v=645';
 import { holdPose, posed } from './pose.js?v=645';
 import { charred } from './burning.js?v=645';
 import { marked } from './marks.js?v=645';
+import { hurting, hurtOf } from './hurt-now.js?v=645';
 import { bigCat, biteOfC, ownBite } from './zombie-acts.js?v=645';
 import { monkeyBody } from './primate.js?v=645';
 import { monkeyBaby } from './monkey-baby.js?v=645';
@@ -65,8 +66,9 @@ export function critterRig(c, x, y, z, timeMs, o) {
   if (!c.mad?.z) return posed(s, f(c, s, t, o));
   // zombie (zombie-acts.js): mientras muerde, el cuerpo hace su propio gesto de pegar o de comer
   const T = (tick ?? 0) + (o?.alpha ?? 0), zu = biteOfC(c, T), own = ownBite(c, zu), was0 = c.s, spo = c.spo, cat = (c.k === 'jaguar' || c.k === 'polar') && !c.young;
+  hurting(hurtOf(c.ph ?? s.q, c.k));                                       // sus daños (zombie-hurt.js)
   if (own) c.s = own; if (cat) c.spo = bigCat(c, T, o?.preyOf?.(c)); s.zu = zu;
-  try { return posed(s, f(c, s, t, o)); } finally { c.s = was0; c.spo = spo; }
+  try { return posed(s, f(c, s, t, o)); } finally { c.s = was0; c.spo = spo; hurting(null); }
 }
 
 // Lo de abajo del agua: las últimas `cut` filas del cuadro, apagadas, y más cuanto más hondo.

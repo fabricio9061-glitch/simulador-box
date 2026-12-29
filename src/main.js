@@ -269,7 +269,7 @@ import { drawShips, shipLights, shipPic, wreckPic } from './render/mothership.js
 import { drawWave } from './render/wave.js';
 import { startQuake, quakeTick, strength } from './world/quake.js?v=645';
 import { canHear, ideasFor, voiceStatus, voiceText, voiceThought, whisper, whisperSystem } from './world/whisper.js?v=645';
-import { calmOf, madOf } from './world/mad.js';
+import { calmOf, madOf, zombieLook } from './world/mad.js';
 import { drawWhispers } from './render/whisper.js?v=645';
 import { plagueSystem, sicken, pestProof } from './world/plague.js';
 import { woundOf } from './world/bite-wound.js';
@@ -1620,7 +1620,7 @@ const nervesWhy = ga => `<div class="updown">${row('up', 'sustos, hambre, sed, d
 // Retrato chico de un animal (su propio arte, recortado), por especie, sexo y color.
 const animalPics = new Map();
 function animalPic(e) {
-  const id = world.get(e, 'Species').id, sex = world.get(e, 'Sex')?.sex ?? 'F', g0 = world.get(e, 'Genes') ?? {}, g = MOLTS.has(id) ? { ...g0, color: coatColor(world, e, g0.color) } : g0, young = lifeStage(world, e) === 'young', q = (e * 0.6180339) % 1, mark = markOf(id, g.mut, world.get(e, 'Health')?.scar, null), key = `${mark ? `${mark.m}${mark.tuft}${e}` : ''}${id}|${sex}|${g.color}|${young}|${Math.floor(q * 64)}`;
+  const id = world.get(e, 'Species').id, sex = world.get(e, 'Sex')?.sex ?? 'F', g0 = world.get(e, 'Genes') ?? {}, g = MOLTS.has(id) ? { ...g0, color: coatColor(world, e, g0.color) } : g0, young = lifeStage(world, e) === 'young', q = (e * 0.6180339) % 1, mark = markOf(id, g.mut, world.get(e, 'Health')?.scar, zombieLook(world.get(e, 'Brain'))), key = `${mark ? `${mark.m}${mark.tuft}${mark.rot}${e}` : ''}${id}|${sex}|${g.color}|${young}|${Math.floor(q * 64)}`;
   if (!animalPics.has(key)) { try { animalPics.set(key, icon(id, sex, { color: g.color ?? SPECIES[id].colors?.[0] ?? '#a08060' }, young, q, mark)); } catch { animalPics.set(key, icons[id] ?? null); } }
   return animalPics.get(key);
 }
@@ -3482,8 +3482,8 @@ window.addEventListener('blur', () => panKeys.clear());
 // ---- controles ----
 // Iconos de las criaturas a partir de sus propios sprites.
 // Iconos de las criaturas con su arte de cerca (32x24 o 32x32), recortado al dibujo y centrado en un cuadrado.
-function icon(sp, sex, look, young = false, q = 0.37, mark = null) {
-  const draw = zoom => { const src = sp === 'human' ? humanFrame(look, sex, { young }) : beastFrame(sp, { sex, color: look.color, young, q, zoom, pose: isSnake(sp) ? 'pose' : 'stand', shrink: (young ? 0.65 : sex === 'F' ? SPECIES[sp].fem ?? 1 : 1) * (SPECIES[sp].heft ?? SPECIES[sp].scale ?? 1) }); return mark ? marked(src, mark, {}, q) : src; };
+function icon(sp, sex, look, young = false, q = 0.37, mark = null) {   // mark.rot === 1: un zombie, con sus daños
+  const draw = zoom => { const src = sp === 'human' ? humanFrame(look, sex, { young }) : beastFrame(sp, { sex, color: look.color, young, q, zoom, zed: mark?.rot === 1, pose: isSnake(sp) ? 'pose' : 'stand', shrink: (young ? 0.65 : sex === 'F' ? SPECIES[sp].fem ?? 1 : 1) * (SPECIES[sp].heft ?? SPECIES[sp].scale ?? 1) }); return mark ? marked(src, mark, {}, q) : src; };
   return fitIcon(draw(1), 20, sp === 'human' || isSnake(sp) ? null : sp === 'otter' ? () => draw(3) : draw);                                            // misma escala y encuadre que el resto de los íconos
 }
 const icons = { cow: icon('cow', 'F', { color: '#c98b5a' }), wolf: icon('wolf', 'M', { color: '#8d9299' }),

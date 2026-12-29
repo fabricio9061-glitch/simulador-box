@@ -6,6 +6,7 @@
 // · el águila, el buitre, el búho, la golondrina y el murciélago, en vuelo, vistos de frente: cada ala es un brazo con
 //   hombro, muñeca y punta; la mano va atrasada respecto del brazo (un resorte), así al aletear el ala se curva como una
 //   de verdad, al planear las puntas se flexionan con el aire, al girar se ladean y en picada se pliegan.
+import { eyeInk } from './hurt-now.js?v=645';
 import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, voval } from './body.js?v=645';
 import { wingFold, wingOpen, wingSkin, tailFan } from './feathers.js?v=645';
 import { flesh } from './flesh.js?v=645';
@@ -25,7 +26,7 @@ export function birdHead(o) {
     voval(x, y, o.r, o.r * 0.95, { base: c.head, back: c.crown ?? c.head, belly: c.cheek ?? c.head, backAt: -0.25, bellyAt: 0.35 }, { seam: true });
     if (o.cere) { const [cx, cy] = rot(a, o.r * 0.9, 0); px(Math.round(x + cx), Math.round(y + cy), o.cere); }
     const [ix, iy] = rot(a * 0.5, o.eye[0], o.eye[1]), X = Math.round(x + ix), Y = Math.round(y + iy);
-    if (B.shut) px(X, Y, c.headD ?? c.back); else { if (o.iris) px(X - 1, Y, o.iris); px(X, Y, o.eyeC ?? '#141018'); }
+    if (B.shut) px(X, Y, c.headD ?? c.back); else { if (o.iris) px(X - 1, Y, eyeInk(o.iris)); px(X, Y, eyeInk(o.eyeC ?? '#141018')); }
     o.extra?.(B, P, x, y, a);
   };
 }
