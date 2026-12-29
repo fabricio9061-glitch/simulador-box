@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-29, con la v598 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-29, con la v602 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -43,8 +43,9 @@
 - **Para medir:** `node herramientas/encimado/servidor.cjs . 2026 9001`, y en otra consola `python3 herramientas/encimado/pedir.py 9001 "$PWD/herramientas/encimado/contar.js"`. También acepta código suelto (`__sb.simulate(300)`) o `shot archivo.png x y zoom`.
 - **Casas cavadas (v568), lo que no se probó:** un celular de verdad, una partida larga con un pueblo grande, y los hormigueros con un árbol justo al costado. Medido dos días sin aldeanos en 2026, 11 y 777: nada encimado (en la 11 con la v566, 21 cosas) y la misma cantidad de madrigueras.
 
-**Lo que harían los pueblos solos** (28 dic: "Me gusta"). La torre ya está (v591). Faltan, en este orden:
+**Lo que harían los pueblos solos** (28 dic: "Me gusta"). Ya están los tres: la torre (v591), el puente (v601) y el puesto de mercado (v602).
 
+- **Puesto de mercado: sin publicar, en la rama `claude/project-thread-45rapc`** (unida a la v601 y numerada v602; si `main` avanzó, volvé a numerar). *Falta, en este orden:* (1) probar el último cambio de `src/ai/jobs/trade-jobs.js` (`T.idle`): el comerciante deja el puesto y va al almacén solo si pasan 700 ticks de día sin que nadie se le acerque; de noche no cuenta. Está escrito y no se corrió nunca. (2) `partidas-viejas.mjs` contra la v598 hasta el final: abrió la partida sin que cambiara ninguna especie, pero el navegador de prueba se cerró antes de terminar. (3) `revisar.mjs` en pantalla de computadora: se cerró igual, sin las capturas. En pantalla de celular simulada salió sin errores, antes de unir la v601. (4) Publicar.
 - **Puesto de mercado (v602), lo que no se probó:** un celular de verdad, un pueblo que junte por su cuenta los dos viajes de comercio y las tres casas (se le dieron la madera y las visitas; el lugar, la obra y el uso salieron solos), un trato que venga por mar, y cómo se ve quemado y en ruinas. Medido 3 días en la isla 11 con un puesto en cada pueblo (las chozas y las visitas todavía no alcanzaban para que lo pidieran solos): los dos mandaron a alguien a comerciar por su cuenta, atender ocupa entre 0 y 4 de cada 100 horas de trabajo, y la gente y el hambre quedaron parecidas a la misma isla sin puestos. El segundo trato no se llegó a ver cerrado: osos, frío y noche de por medio. Si el almacén queda lejos o el puesto cae en la nieve, el que atiende se enfría y corta el trato: por eso el lugar evita la nieve (`chooseSite`, `market`) y, cortado una vez, el comerciante va derecho al almacén (`T.direct`).
 - **Puente (v601), lo que no se probó:** un celular de verdad, dos pueblos rivales con el puente en el medio, y un elefante frente a uno (no lo pisa: tiene que nadar o dar la vuelta). En la isla 11, con madera y comida puestas a mano, un pueblo de 8 lo pidió solo el segundo día, lo terminó el quinto, lo cruzaron personas y animales, y enseguida pidió otro para el canal ancho. Tardan porque primero van las casas. No tiene logro propio. Para mirar uno: `node herramientas/puente/probar.mjs 11 CARPETA`.
 

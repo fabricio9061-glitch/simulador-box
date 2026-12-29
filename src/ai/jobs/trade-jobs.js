@@ -193,9 +193,9 @@ export const TRADE_JOBS = {
       }
       if (T.phase === 'deal') {
         if (!arrived(ctx, e)) return 'RUNNING';
-        const away = () => { job.host = null; return this.next(ctx, e, job, T.sea ? 'return' : 'back'); };
-        if (!u || atWarWith(root, v, u) || (T.wait = (T.wait ?? 0) + (T.pact || job.talk != null ? 0 : 1)) > 2600) { if (u) log(v, tick, `${nameOf(w, e)} volvió de ${factionOf(u).name} con lo que había llevado: nadie salió a comerciar`); return away(); }
-        if (T.wait === 1200) T.direct = true;   // la espera corre solo mientras nadie lo atiende: ir y venir del almacén lleva su rato
+        const away = () => { job.host = null; return this.next(ctx, e, job, T.sea ? 'return' : 'back'); }, alone = !T.pact && job.talk == null;   // la espera corre solo mientras nadie lo atiende: ir y venir del almacén lleva su rato
+        if (!u || atWarWith(root, v, u) || (T.wait = (T.wait ?? 0) + (alone ? 1 : 0)) > 2600) { if (u) log(v, tick, `${nameOf(w, e)} volvió de ${factionOf(u).name} con lo que había llevado: nadie salió a comerciar`); return away(); }
+        if (alone && !ctx.clock.isNight && (T.idle = (T.idle ?? 0) + 1) > 700) T.direct = true;   // de día y nadie se acerca al puesto. De noche duermen: espera a que abran
         if (job.stall !== boothFor(w, u, T)) { job.ok = this.go(ctx, e, job); return job.ok ? 'RUNNING' : this.stuck(ctx, e); }   // lo levantaron o se vino abajo mientras esperaba
         const S = job.stall; job.spread = true; if (S != null) p.dir = 'up';   // tiende la manta con lo que trajo (render/yard.js), o lo apoya en el mostrador
         let h = job.host; const near = h != null && w.has(h, 'Brain') && gap(p, w.get(h, 'Position')) < 2.4, called = h != null && w.get(h, 'Brain')?.host?.e === e;
