@@ -1,22 +1,22 @@
 // Las medallas de los logros: un aro de bronce, plata u oro con una escena adentro, hecha con los dibujos del juego (el mismo animal, la misma
 // casa). Si una especie o un edificio se redibuja, su medalla cambia sola. Sin ganar, la misma medalla en gris; las secretas, con un candado.
 import { readPixels } from '../render/read-pixels.js';
-import { beastFrame } from '../render/beasts.js?v=598';
-import { humanFrame } from '../render/rig-human.js?v=598';
-import { portrait } from '../render/portrait.js?v=598';
-import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=598';
-import { boatArt } from '../render/yard.js?v=598';
+import { beastFrame } from '../render/beasts.js?v=600';
+import { humanFrame } from '../render/rig-human.js?v=600';
+import { portrait } from '../render/portrait.js?v=600';
+import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=600';
+import { boatArt } from '../render/yard.js?v=600';
 import { SPECIES } from '../data/species.js';
-import { potsFrame } from '../render/pots.js?v=598';
+import { potsFrame } from '../render/pots.js?v=600';
 import { hash } from '../core/rng.js';
-import { shipPic } from '../render/mothership.js?v=598';
-import { iconCanvas } from './icons.js?v=598';
-import { tombFrame } from '../render/tombs.js?v=598';
-import { mineCanvas } from '../render/mine.js?v=598';
-import { ruinFrame } from '../render/ruins.js?v=598';
-import { lifeCanvas } from './icons-life.js?v=598';
-import { landCanvas } from './icons-land.js?v=598';
-import { townCanvas } from './icons-town.js?v=598';
+import { shipPic } from '../render/mothership.js?v=600';
+import { iconCanvas } from './icons.js?v=600';
+import { tombFrame } from '../render/tombs.js?v=600';
+import { mineCanvas } from '../render/mine.js?v=600';
+import { ruinFrame } from '../render/ruins.js?v=600';
+import { lifeCanvas } from './icons-life.js?v=600';
+import { landCanvas } from './icons-land.js?v=600';
+import { townCanvas } from './icons-town.js?v=600';
 
 export const SIZE = 48;
 const hx = s => s.split(' ').map(c => '#' + c), { hypot, max, min, round } = Math;
