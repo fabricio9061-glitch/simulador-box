@@ -1,10 +1,10 @@
 // Íconos 32x24 de las especies que no tienen el arte grande de hd-animals.js (mono, cocodrilo, aves, bichos...),
 // dibujados con el mismo estilo que la vaca, el zorro o el ciervo: de costado mirando a la derecha, colores planos con una
 // sombra (las patas de atrás más oscuras), sin contorno, ojo de 2x2 con brillo y apoyados abajo (fila 22-23).
-import { fitIcon } from './icons-hd.js?v=621';
-import { landIcon } from './icons-land.js?v=621';
-import { NATURE_ART } from './icons-nature.js?v=621';
-import { portrait } from '../render/portrait.js?v=621';
+import { fitIcon } from './icons-hd.js?v=622';
+import { landIcon } from './icons-land.js?v=622';
+import { NATURE_ART } from './icons-nature.js?v=622';
+import { portrait } from '../render/portrait.js?v=622';
 
 const K = '#1c1612', WHITE = '#f4f1ea';
 const eye = (R, x, y) => { R(x, y, 2, 2, K); R(x, y, 1, 1, '#ffffff'); };

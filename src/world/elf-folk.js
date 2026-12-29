@@ -11,13 +11,13 @@ import { hourOf, phaseOf } from '../core/calendar.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage, displayName } from '../entities/spawn.js';
 import { GOOD_FOOD_LIST } from '../data/harvest.js';
-import { isElf } from '../data/races.js?v=621';
+import { isElf } from '../data/races.js?v=622';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { rehome } from './housing.js';
 import { orchardPlan } from './harvest.js';
 import { REGROW_DAYS, SAPLING_TICKS, treeAt } from './trees.js';
-import { clearing, folkOf, storeOf } from './alien-folk.js?v=621';
+import { clearing, folkOf, storeOf } from './alien-folk.js?v=622';
 
 export const DAYS = { home: 0.38, herbs: 0.2, glade: 0.22 }, KNOTS = 3;    // días con agua que tarda en crecer cada cosa, y cuántas veces hay que guiarle las ramas
 export const DRINK = 0.28, SOAK = 0.56;                                     // lo que le dura un viaje de agua, y lo más que guarda la tierra (en días)
