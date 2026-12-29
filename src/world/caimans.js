@@ -25,10 +25,10 @@ import { taste, ate, mealFrac } from '../ai/diet.js';
 import { armedOf, strikeBack } from './armed.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=627';
+import { PD, YEAR } from '../core/calendar.js?v=628';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
-import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=627';
+import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=628';
 import { FIRST_LAND } from './biomes.js';
 import { die, mindOfC } from './critter-mind.js';
 import { hidden, guarded } from '../ai/senses.js';
@@ -403,6 +403,7 @@ export function caimanDay(grid, rng, list, tick, env, cs) {
     f.bredYear = env.year; f.nest = { x: b.x, y: b.y, eggs: 3 + Math.floor(rng() * 4), hatch: tick + 4 * DAY };
     f.s = 'nest'; news ??= 'Una hembra de cocodrilo armó su nido de pasto en la orilla: lo va a cuidar hasta que nazcan';
   }
+  for (const f of all) if (f.nest?.done && tick > f.nest.hatch + DAY && !(f.nest.open > tick)) f.nest = null;   // el nido viejo se deshace, esté la madre donde esté (antes quedaba para siempre, y ella no volvía a criar)
   for (const f of all) if (f.nest && tick >= f.nest.hatch && !f.nest.done) {
     f.nest.done = true;
     const L = grid.lakes[f.L]; if (!L) continue;
