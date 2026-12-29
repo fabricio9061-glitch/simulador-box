@@ -21,7 +21,7 @@ class Being {
   v; hz; dur; nib; rel; up; next; strayAt; hesAt; on; airAt; then; land; first; vb; foe; wx; wy; kid; set; ws; wsAt; dom; hitAt; bredYear; hop; nada;
   _foot; site; stone; spawned; sown; fish; z0; _now; tight; sx; sy; survAt; broods; go; scent; bx; layAt; foeAt; wt; sid; fr; warm; safe; dive; brood;
   bz; by0; out1; dirx; dirz; nid; slide; squawk; goal; coc; trip; calm; hv; extra; froze; wayTo; nabAt; shore; web; hatch; moms; nap; easyK; easyU;
-  _blink; con;
+  _blink; con; zv; zimm;
   toJSON() { let p = copies?.get(this); if (!p) { p = plain(this); copies?.set(this, p); } return p; }   // si queda adentro de algo que se guarda
   constructor() { for (const f of HIDDEN) Object.defineProperty(this, f, { value: undefined, writable: true, configurable: true, enumerable: false }); }
 }
@@ -59,6 +59,7 @@ class Brain {
   caveNo; settled2; evicted; clutch; nest; recessAt; recess; mudUntil; raidAt; trade; host; attend; caves; lastCave; turnedDown; rejected; digNest;
   left; survAt; flinch; struck; ranFrom; tradeAt; mad; ease; bless; luck; sway; whisp; loss; doubt; fur; dare; grief; mate; over; wt; watch; risen;
   reborn; washed; whims; peri;
+  zv; zimm; sawZ;
   expel; repel; noCarc; gored; toLay; fruitless; bother; ice;
 }
 class Mover {

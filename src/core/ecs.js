@@ -23,6 +23,11 @@ export class World {
     if (n === 1) { yield* a.keys(); return; }
     let b = S.get(names[1]), c = n > 2 ? S.get(names[2]) : null;
     if (!b || (n > 2 && !c)) return;
+    if (n === 4) {
+      const d = S.get(names[3]); if (!d) return;
+      for (const id of a.keys()) if (b.has(id) && c.has(id) && d.has(id)) yield id;
+      return;
+    }
     if (n > 3) { const rest = names.slice(1).map(k => S.get(k)); if (rest.some(m => !m)) return; for (const id of a.keys()) if (rest.every(m => m.has(id))) yield id; return; }
     if (b.size < a.size) [a, b] = [b, a];
     if (c && c.size < a.size) [a, c] = [c, a];

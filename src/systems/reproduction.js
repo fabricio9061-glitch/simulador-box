@@ -125,7 +125,7 @@ export function eggsOf(w, mom) {
 export function broody(w, e) {
   const b = w.get(e, 'Brain');
   if (b?.clutch || b?.nest) return true;
-  for (const o of w.query('Family')) {
+  for (const o of w.query('Species', 'Family')) {                          // (sus pollitos: los miles de bichos tienen madre pero no Species)
     if (w.get(o, 'Family').mother !== e || !w.has(o, 'Health')) continue;
     if ((w.get(o, 'Age')?.ticks ?? 1e9) < CHICK_DAYS * TICKS_PER_DAY) return true;
   }

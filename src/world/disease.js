@@ -9,6 +9,7 @@ export const DISEASES = {
   gripe: { name: 'gripe', grow: 0.12, rest: 0.45, damage: 0.45, contagious: true },
   infeccion: { name: 'infección', grow: 0.25, rest: 0.32, damage: 0.6, contagious: false },
   peste: { name: 'peste', grow: 0, rest: 0, damage: 0, contagious: true },   // la manda quien juega: cómo se contagia y cómo sigue está en plague.js
+  zombie: { name: 'infección zombie', grow: 0, rest: 0, damage: 0, contagious: false },   // también la manda quien juega: zombie.js
   radiacion: { name: 'radiación', grow: -0.06, rest: 0.2, damage: 0.5, contagious: false },   // empeora solo mientras sigue ahí: de la tierra que deja la bomba gigante (radiation.js)
 };
 const BITES = ['lobo', 'oso', 'zorro'], STEP = 20, DT = STEP / TICKS_PER_DAY;
@@ -30,7 +31,7 @@ export function diseaseSystem(w, village, rng, tick) {
     if (h.seenHp != null && h.hp < h.seenHp - 1 && BITES.includes(h.cause) && rng() < bad(luckOf(w, e), 0.15)) infect(w, e, 'infeccion', tick, village, 0.25);   // mordida
     h.seenHp = h.hp;
     const s = w.get(e, 'Sick');
-    if (!s || s.kind === 'peste') continue;
+    if (!s || s.kind === 'peste' || s.kind === 'zombie') continue;
     const d = DISEASES[s.kind], n = w.get(e, 'Needs'), resting = w.get(e, 'Brain')?.asleep;
     if (tick < s.treatedUntil) s.severity -= 0.7 * times(luckOf(w, e), 1.4, 0.7) * DT;                                     // tratado: mejora rápido
     else s.severity += (d.grow * times(luckOf(w, e), 0.4, 1.5) + (n.hunger < 0.2 ? 0.2 : 0) - (resting && n.hunger > 0.25 ? d.rest : 0)) * DT;
@@ -77,7 +78,7 @@ export function patientFor(w, healer, tick) {
   for (const e of w.query('Sick', 'Health')) {
     const s = w.get(e, 'Sick');
     if (e === healer || s.treatedUntil > tick || (s.doctor != null && s.doctor !== healer && w.has(s.doctor, 'Healer'))) continue;
-    const urgency = s.severity + (s.kind === 'infeccion' || s.kind === 'peste' ? 0.3 : 0);
+    const urgency = s.severity + (s.kind === 'infeccion' || s.kind === 'peste' ? 0.3 : s.kind === 'zombie' ? 0.6 : 0);
     if (urgency > bs) { bs = urgency; best = e; }
   }
   return best;
