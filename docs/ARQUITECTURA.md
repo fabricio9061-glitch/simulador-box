@@ -438,7 +438,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `askRace` (los demás modos) deja el pedido en `v.asks`, y `startAsked` lo empieza antes de que el pueblo elija lo suyo.
 - `townToBuild` elige solo entre los pueblos de la raza de la herramienta (`tool.folk`); `buildFor` recuerda uno por raza.
 
-### Torre, defensa, taller, mercado y puente de cada raza (`data/race-town.js`, `world/race-town.js`, `ai/jobs/town-jobs.js`, `render/race-town.js`, v640)
+### Torre, defensa, taller, mercado y puente de cada raza (`data/race-town.js`, `world/race-town.js`, `ai/jobs/town-jobs.js`, `render/race-town.js`, v641)
 
 - El `kind` terminado es `lookout`, `guard`, `shop` o `market` en las cuatro razas; `isCivic(st)` dice si es una de estas, también a medio hacer, y `raceOf(st)` de quién. Nombres, costos, saber que piden y textos: solo en la tabla.
 - Se levantan con el trabajo de siempre de cada raza. `civicWish` suma las ganas a la lista de quien guía (el quinto dato dice cuál de los dos motivos se cuenta), `civicSite` busca el lugar y `civicDone` la deja andando. La torre y el mercado usan `Lookout` y `Tend`, los de la gente.
@@ -680,6 +680,9 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - **Animal nuevo:** alcanza con su fila en `B` (`beasts.js`) y su cabeza. **Raza nueva:** sus medidas van en `BUILDS` (`rig-human.js`).
 - Los bichos que se mueven con el dibujo entero solo se tiran hacia el otro (`smallLunge`, `smallAim`).
 - Para probar: `node herramientas/gestos.mjs carpeta` (con `QUE=fox,cat`, solo esos). Hace láminas de cada cuerpo contra uno alto, uno parecido y uno bajito, con un animal y una raza inventados, y falla si alguno no llega al otro.
+
+**Los que nadan (v640):** `world/swim-blows.js` anota a quién le pega el que nada (`swimBlow` al llegar, `swimAim` mientras se acerca) en un `WeakMap` que no se guarda; `render/swim-gestures.js` lo lee y dobla la columna (`swimPose`, dentro de cada `…Above` de `from-above.js`). `setAct` se pone antes de dibujar a cada criatura y se borra al terminar. Un cazador del agua nuevo: sus medidas en `SWIMMERS` y las dos llamadas donde caza.
+**Trampa:** en el simulador de peleas no corre el paso de las criaturas, así que `grid._w` quedaba vacío y el dibujo no sabía a quién le pegaban el cocodrilo, el oso hormiguero y los demás; ahora lo pone `arenaSystem`.
 
 ### El simulador de peleas (`world/arena.js`, v526)
 

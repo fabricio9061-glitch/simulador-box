@@ -1,15 +1,15 @@
 // Los de la costa helada (world/seals.js, penguins.js y polar-bears.js), fuera del agua. Nadando, la foca y el pingüino se ven desde arriba
 // (from-above.js) y el oso asoma el lomo y la cabeza.
-import { newBody, stepBody, paintBody, bodyKey } from './body.js?v=640';
-import { babyScaled } from './young.js?v=640';
-import { deadDef } from './beasts.js?v=640';
-import { lookOf } from './bodies.js?v=640';
+import { newBody, stepBody, paintBody, bodyKey } from './body.js?v=641';
+import { babyScaled } from './young.js?v=641';
+import { deadDef } from './beasts.js?v=641';
+import { lookOf } from './bodies.js?v=641';
 import { isPup } from '../world/seals.js';
-import { fightMotion, boutAt, STANDS_UP } from './fight-acts.js?v=640';
-import { fitBlow } from './gestures.js?v=640';
-import { foePoints, nowTick } from './jaguar-acts.js?v=640';
-import { flesh, limb, voval } from './flesh.js?v=640';
-import { bake, now, blink, px, R, line } from './rig-kit.js?v=640';
+import { fightMotion, boutAt, STANDS_UP } from './fight-acts.js?v=641';
+import { fitBlow, clamp, mix, ease, PRE } from './gestures.js?v=641';
+import { foePoints, nowTick } from './jaguar-acts.js?v=641';
+import { flesh, limb, voval } from './flesh.js?v=641';
+import { bake, now, blink, px, R, line } from './rig-kit.js?v=641';
 
 // ---------------------------------------------------------------- oso polar
 const plans = new Map();
@@ -55,6 +55,19 @@ const S_COL = { base: '#aab2b8', back: '#949da5', belly: '#d3d7d6', head: '#4c50
 const S_KID = { base: '#b4bbc0', back: '#9ba4ab', belly: '#dcdfdd', head: '#a5adb4', flip: '#737b84', far: '#596069', nose: '#16181d', whisk: '#eef0f0', rim: '#343a42' };
 const S_PUP = { base: '#f6f4ec', back: '#ffffff', belly: '#dfe0dc', head: '#fbfaf5', flip: '#d4d4ce', far: '#b9bcba', nose: '#16181d', whisk: '#c4c6c4', rim: '#66717b' };
 const SPOTS = [[10, -6], [14, -8.4], [17, -5.6], [21, -9], [13, -3.6], [24, -6], [19, -3.4], [27, -7.6]];
+// En tierra pelea con el pecho y el cuello (así lo hacen las focas de verdad): se levanta, echa la cabeza atrás y la descarga con la boca abierta (bite), choca
+// pecho contra pecho (shove) o lo prende del cuero y tironea (grab). → hasta dónde van la cabeza y el pecho, en puntos de su dibujo. null: no está pegando.
+const SEAL_END = { bite: 6, shove: 7, grab: 9 };
+function sealBlow(s, o, G) {
+  const u = o?.blow, f = o?.foe; if (u == null || !f) { s.way = null; return null; }
+  if (!s.way || (u < 0 && s.wayU >= 0)) { const r = (Math.sin((o.tick ?? 0) * 12.9 + s.q * 78) * 43758.5) % 1, q = Math.abs(r); s.way = f.tall < 7 ? (q < 0.6 ? 'bite' : 'grab') : q < 0.4 ? 'shove' : q < 0.8 ? 'bite' : 'grab'; }
+  s.wayU = u; const way = o.way ?? s.way, end = SEAL_END[way]; if (u >= end) return null;
+  const held = end * 0.6, wind = u < -2.5 ? ease((u + PRE) / 4) : u < 0 ? 1 - ease((u + 2.5) / 2.5) : 0, go = u < -2.5 ? 0 : u < 0 ? ease((u + 2.5) / 2.5) : u < held ? 1 : 1 - ease((u - held) / (end - held)), on = u >= 0 && u < held;
+  const edge = 21 + f.d - f.half, sh = on && way !== 'shove' ? Math.sin(u * 2.6) : 0, tug = on && way === 'grab' ? Math.max(0, Math.sin(u * 1.5)) : 0, y = G - clamp(f.tall * 0.7, 3.4, 16);
+  const chest = way === 'shove' ? clamp(edge - 34, -1, 7) * go : clamp(edge - 39, -1, 5) * go, up = (way === 'shove' ? 5.5 : clamp((G - y - 6) * 0.45, 0, 5)) * go + 3 * wind;   // cuánto adelanta y levanta el pecho
+  const hx = way === 'shove' ? 32 + chest * 0.9 - 2 * wind : mix(31 - 1.5 * wind, clamp(edge - 1, 33, 45), go) - tug * 2.5, hy = way === 'shove' ? G - 12 - up * 0.9 - 1.5 * wind : mix(G - 11 - 3.5 * wind, y, go) + sh * 1.3;
+  return { hx, hy, chest: chest - tug * 1.5 - wind * 1.5, up, g: way === 'shove' ? (go > 0.3 ? 0.5 : 0) : u < 0 ? Math.max(wind * 0.7, go) : on ? 0.35 : 0.6 };
+}
 export function sealBody(c, s, t, o) {
   const pup = isPup(c, o?.tick ?? 0), col = pup ? S_PUP : c.young ? S_KID : S_COL, F = c.sex === 'F', moving = s.v > 0.02;
   const up = moving || s.att || s.mood === 'freeze' || c.s === 'flee' || (pup ? now(s, 'call', t, 4, 10, 2.4) >= 0 : now(s, 'up', t, 7, 18, 4) >= 0), sleep = !up && (c.nap > 0 || c.s === 'rest' || c.s === 'pup' || c.s === 'nurse') && !(now(s, 'awake', t, 9, 20, 5) >= 0);
@@ -62,24 +75,26 @@ export function sealBody(c, s, t, o) {
   const banana = !moving && !pup && now(s, 'ban', t, 14, 34, 5) >= 0; s.bn = (s.bn ?? 0) + ((banana ? 1 : 0) - (s.bn ?? 0)) * Math.min(1, s.dt * 3);   // cabeza y cola arriba, como una banana
   const p = s.dist * 32 / 7, w = moving ? Math.sin(p * Math.PI * 2) : 0, br = Math.round(Math.sin(t * 1.5 + s.q * 6)) * 0.3, shut = sleep || blink(s, t, 2, 6), call = pup && up && Math.sin(t * 5) > 0.2;
   const scratch = !moving && !sleep && now(s, 'scr', t, 8, 20, 1.6) >= 0 ? Math.round(Math.sin(t * 14)) : 0;
-  const n = Math.round(Math.max(s.nk, s.bn * 0.8) * 6) / 6, b = Math.round(s.bn * 5) / 5, h = Math.round(w * 3) / 3, W = 46, H = 26, G = 23;
-  const img = bake(s, [n, b, h, br, shut ? 1 : 0, call ? 1 : 0, scratch, pup ? 1 : 0, c.young ? 1 : 0].join(), W, H, () => {
+  const Z = pup ? null : sealBlow(s, o, 35); if (Z) s.bigU = t + 0.6; const big = (s.bigU ?? 0) > t;
+  const n = Math.round(Math.max(s.nk, s.bn * 0.8, Z ? 1 : 0) * 6) / 6, b = Math.round(s.bn * 5) / 5, h = Math.round(w * 3) / 3, W = big ? 58 : 46, H = big ? 38 : 26, G = H - 3;
+  const img = bake(s, [n, b, h, br, shut ? 1 : 0, call ? 1 : 0, scratch, pup ? 1 : 0, c.young ? 1 : 0, big ? 1 : 0, ...(Z ? [Z.hx, Z.hy, Z.chest, Z.up, Z.g].map(v => Math.round(v * 2)) : [])].join(), W, H, () => {
     const fur = pup ? { n: 0.3, e: 0.7, s: 1.6 } : { n: 0.16, e: 0.1, s: 2.4 }, tl = b * 4, hu = Math.max(0, h) * 2;
     const tx = 6 + Math.max(0, h) * 1.6, ty = G - 2 - tl;
+    const cx = Z?.chest ?? 0, cu = Z?.up ?? 0;
     for (const d of [1, 0]) { limb(tx + 1, ty - d * 0.6, tx - 3.6, ty - 1 - d * 1.4 - tl * 0.4, 2, 3, d ? col.far : col.flip); }     // las aletas de atrás, juntas
-    limb(26, G - 4, 28.5 + h, G - 0.6, 2, 3, col.far);                    // la aleta del otro lado
-    const hx = 35 - n * 1.6, hy = G - 3.6 - n * 7.4, r = pup ? 3.3 : 2.9;
-    const S = [[tx, ty, 1.7], [11, G - 3.4 - tl * 0.35 - hu * 0.6, 3.2], [17.5, G - 5 - hu - br, 4.7], [24.5, G - 5.2 - n * 0.5 - br, 4.9], [30.5 - n, G - 4.4 - n * 3, 3.6], [hx - 1, hy + 0.4, 2.6]];
+    limb(26 + cx * 0.6, G - 4 - cu * 0.5, 28.5 + h + cx, G - 0.6, 2, 3, col.far);                    // la aleta del otro lado
+    const hx = Z ? Z.hx : 35 - n * 1.6, hy = Z ? Z.hy : G - 3.6 - n * 7.4, r = pup ? 3.3 : 2.9;
+    const S = [[tx, ty, 1.7], [11, G - 3.4 - tl * 0.35 - hu * 0.6, 3.2], [17.5, G - 5 - hu - br, 4.7], [24.5 + cx * 0.6, G - 5.2 - n * 0.5 - br - cu * 0.45, 4.9], [Z ? mix(30 + cx, hx, 0.25) : 30.5 - n, Z ? mix(G - 7.4 - cu, hy, 0.3) : G - 4.4 - n * 3, 3.6], [hx - 1, hy + 0.4, 2.6]];
     flesh(S, { base: col.base, back: col.back, belly: col.belly, bellyAt: 0.4 }, { fur });
     if (!pup && !c.young) { const q = F ? col.harpF : col.harp; for (let x = 12; x <= 25; x++) { const u = (x - 12) / 13, y = G - 6.8 - hu - Math.sin(u * Math.PI) * 1.6 + (u < 0.3 ? (0.3 - u) * 6 : 0); R(x, Math.round(y), 1, u > 0.15 && u < 0.9 ? 2 : 1, q); } R(24, Math.round(G - 7.6), 2, 3, q); }   // el arpa oscura del lomo
     else if (!pup) for (const [x, y] of SPOTS) R(x, Math.round(G + y - hu), 1 + (x & 1), 1, '#6d757e');
     voval(hx, hy, r, r * 0.88, { base: pup || c.young ? col.head : F ? col.headF : col.head, back: pup ? '#ffffff' : c.young ? col.back : F ? col.harpF : '#3f434b' }, { seam: true });
     const X = Math.round(hx), Y = Math.round(hy);
     voval(hx + r * 0.75, hy + 0.7, 1.7, 1.3, pup ? '#efeee8' : c.young ? '#c4cacc' : F ? '#9aa1a8' : '#666b74');       // el hocico, corto
-    R(X + Math.round(r * 0.75) + 1, Y, 1, 1, col.nose); if (call) R(X + 3, Y + 2, 1, 1, '#a8505a');
+    R(X + Math.round(r * 0.75) + 1, Y, 1, 1, col.nose); if (call) R(X + 3, Y + 2, 1, 1, '#a8505a'); if (Z?.g > 0.2) { const m = Z.g > 0.6 ? 2 : 1; R(X + 2, Y + 2, 3, m, '#8c2f3a'); R(X + 4, Y + 2, 1, 1, '#fbf6ec'); R(X + 1, Y + 2 + m, 3, 1, col.head); }
     px(X + 2, Y + 2, col.whisk); px(X + 4, Y + 2, col.whisk);
     if (shut) R(X, Y, 2, 1, pup ? '#8a8f94' : '#22252b'); else { R(X, Y - 1, 2, 2, '#0f1116'); px(X, Y - 1, '#ffffff'); }  // ojos enormes y brillantes
-    const fx = 24.5, fy = G - 3.2; limb(fx, fy, fx - 2.5 + (moving ? h * 2 : 0) + (scratch ? 1 : 0), scratch ? fy - 2.6 + scratch : G - 0.7, 3, 2, col.flip);
+    const fx = 24.5, fy = G - 3.2; limb(fx + cx * 0.6, fy - cu * 0.4, fx + cx * 0.8 - 2.5 + (moving ? h * 2 : 0) + (scratch ? 1 : 0), scratch ? fy - 2.6 + scratch : G - 0.7, 3, 2, col.flip);
   }, col.rim);
   return { img, ax: 21, ay: G };
 }

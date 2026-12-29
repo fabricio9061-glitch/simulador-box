@@ -3,10 +3,10 @@
 //
 // buildKinTree(ui): ui = { data(), img(id, renglón), how(renglón), rank(renglón), was(id, renglón): mandó y ya no, go(id), onOpen() }
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { yearDay } from '../core/calendar.js?v=640';
-import { cap } from './card-bits.js?v=640';
-import { cardIcon } from './icons-card.js?v=640';
-import { familiesOf, kidsOf, matesOf } from '../world/lineage.js?v=640';
+import { yearDay } from '../core/calendar.js?v=641';
+import { cap } from './card-bits.js?v=641';
+import { cardIcon } from './icons-card.js?v=641';
+import { familiesOf, kidsOf, matesOf } from '../world/lineage.js?v=641';
 
 const $ = id => document.getElementById(id), W = 70, H = 128, BOX = 78, GAP = 26, FOOT = 46;   // ancho de cada uno, alto de una generación, alto de su cuadro, aire entre dos ramas que no son hermanas, lugar de los botones de abajo
 const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
