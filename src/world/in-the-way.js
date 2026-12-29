@@ -7,7 +7,7 @@
 // · Las madrigueras van por den-trouble.js, que suma lo que estorban (nag) a lo que se comen.
 import { fieldOwner } from './farm.js';
 import { treeAt, inOrchard } from './trees.js';
-import { structBox } from './clearing.js?v=590';
+import { structBox } from './clearing.js?v=591';
 import { nestsInTree } from './dwellers.js';
 import { isFruit } from '../data/harvest.js';
 import { bushClash } from './plant-room.js';
@@ -35,6 +35,8 @@ function nearTiles(w, grid, v, tick) {
   for (const i of v.streets ?? []) street.add(i);
   const N = { at: tick, house, street }; kept.set(v, N); return N;
 }
+// Una madriguera con su lomo de tierra ocupa más que su casilla: también estorba la que está en el borde, pisando dos o más casillas del campo.
+const denInField = (grid, i, vid) => { let n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const j = i + dy * grid.w + dx; if (grid.farm[j] > 1 && fieldOwner(grid, j) === vid && ++n > 1) return true; } return false; };
 export function wayOf(w, grid, v, i, tick) {
   if (inField(grid, i, v.id ?? 0)) return 'field';
   const N = nearTiles(w, grid, v, tick);
@@ -114,10 +116,10 @@ export function plantBush(grid, i) {
 }
 
 // ---- madrigueras que estorban (las usa den-trouble.js) ----
-// Lo que estorba una, de 0 a 2,5: desde 1 ya la miran mal. En medio del campo llega en un día de verla; contra una casa o en un sendero, en dos.
-const NAG = { field: 100 / TPD, house: 50 / TPD, street: 50 / TPD };
+// Lo que estorba una, de 0 a 2,5: desde 1 ya la miran mal. En el campo llega en medio día de verla; contra una casa o en un sendero, en dos.
+const NAG = { field: 200 / TPD, house: 50 / TPD, street: 50 / TPD };
 export function nag(w, grid, v, o, tick, seen) {
-  const vid = v.id ?? 0, way = wayOf(w, grid, v, o.y * grid.w + o.x, tick), N = o.nag;
+  const vid = v.id ?? 0, i = o.y * grid.w + o.x, way = denInField(grid, i, vid) ? 'field' : wayOf(w, grid, v, i, tick), N = o.nag;
   if (!way) { if (N?.v === vid) delete o.nag; return; }                       // corrieron el campo o el sendero: ya no estorba
   if (!seen) return;
   if (N?.v !== vid) o.nag = { v: vid, n: NAG[way], way }; else { N.way = way; N.n = Math.min(2.5, N.n + NAG[way]); }
