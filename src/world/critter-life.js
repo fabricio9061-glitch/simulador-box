@@ -534,6 +534,8 @@ export function packCritters(grid) {
     if (c.eggs?.n) o.eggs = { ...c.eggs };                               // los del búho, el águila, el buitre y la garza
     if (c.lost) o.lost = plain(c.lost);                                  // la pata a la que le comieron el nido (va a poner de nuevo)
     if (c.taste) o.taste = JSON.parse(JSON.stringify(c.taste));         // sus gustos (y lo que copió de la madre y de los demás)         // lo que aprendió viviendo                // lo que recuerda (peligros, comida, agua)
+    if (c.grudge) o.grudge = { ...c.grudge };                            // el dragón: qué pueblo lo lastimó (dragon.js)
+    if (c.aim) o.aim = { ...c.aim };                                     // y adónde echaba fuego
     if (c.reborn) o.reborn = { ...c.reborn };                            // volvió de la muerte (risen.js)
     if (c.soul) o.soul = c.soul;                                         // la ballena muerta: quién era (soul.js)
     packCarried(c, o);                                                   // la suerte y lo que le susurraron

@@ -106,8 +106,8 @@ export function movementSystem(w, grid, tick = 0) {
     }
     // apunta un poco hacia la casilla siguiente (curva suave en vez de quiebre)
     if (!tight && !last && m.path.length > 1) {
-      const [ax, ay] = m.path[1], k = Math.max(0, Math.min(0.45, 0.9 - d));
-      dx += (ax + 0.5 - tx) * k; dy += (ay + 0.5 - ty) * k;
+      const [ax, ay] = m.path[1], ux = ax + 0.5 - tx, uy = ay + 0.5 - ty, k = dx * ux + dy * uy < 0 ? 0 : Math.max(0, Math.min(0.45, 0.9 - d));   // si la que sigue queda para atrás, no: los dos tirones se anulan y se queda clavado a media casilla
+      dx += ux * k; dy += uy * k;
     }
     let dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
     // vaivén propio al caminar (no al correr ni en el último tramo)

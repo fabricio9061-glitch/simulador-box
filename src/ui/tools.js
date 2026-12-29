@@ -199,7 +199,7 @@ const TIPS = {
   bless: 'Marcás a uno y vive más sano y con más suerte: se cura rápido, acierta más y a veces se salva de milagro. Los demás se dan cuenta y lo siguen',
   revive: 'Tocá un cuerpo o una tumba y el que murió vuelve a ser quien era, con sus recuerdos. Unos corren a abrazarlo, otros le tienen miedo. Del que se comieron entero o ya se pudrió no queda a quién traer',
   curse: 'Marcás a uno y todo le sale mal: se enferma, se cura lento y los golpes le duelen más. Los demás se dan cuenta y lo evitan. Con Bendición se le saca',
-  whisper: 'Tocá a una persona, un animal o un insecto y metele una idea en la cabeza. Cada uno decide si te hace caso, según su carácter y cómo le fue antes',
+  whisper: 'Tocá a una persona, un animal o un insecto y metele una idea en la cabeza. Siempre te hace caso, cada uno a su manera',
   zombie: 'Infectás a uno, grande o chico, y al rato se convierte en zombie: camina lento, muerde y contagia a los demás. La Bendición lo cura',
   plague: 'Enfermás a uno y se contagia de verdad, por cercanía: las pulgas la pasan de un animal a otro y a la gente. Algunos se curan y no se la agarran nunca más',
   dynamite: 'Dinamita con la mecha prendida: explota a los pocos segundos y deja un pozo', bomb: 'Una bomba que cae del cielo: voltea árboles y casas, y deja un cráter',

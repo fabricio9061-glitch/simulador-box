@@ -143,6 +143,7 @@ export function dragonStep(w, grid, rng, o, tick, env) {
     const A = w.get(o.hold, 'Mover')?.aloft;
     if (A?.by === 'mano') { did('sueltapresa'); o.hold = null; o.prey = null; say(o, tick); leave(o, 'home'); }   // se la sacó la mano
     else if (A?.by !== 'dragon') { o.hold = null; o.prey = null; if (o.s === 'grip' || o.s === 'haul') leave(o, 'home'); }
+    else if (o.s !== 'grip' && o.s !== 'haul') { o.s = 'haul'; o.t = 6000; }   // algo lo distrajo (la lava de abajo) y la tiene igual: sigue viaje con ella
   }
   burnAhead(w, grid, rng, o, tick);
   const [dx, dy] = denOf(grid, o);
