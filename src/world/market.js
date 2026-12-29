@@ -10,19 +10,31 @@ import { ITEM_NAMES } from './build.js';
 export const VALUE = { honey: 2.2, wood: 1, stone: 1.2, berries: 0.6, wheat: 0.8, bread: 1.6, fish: 1, meat: 1.5, wool: 2, milk: 1, egg: 0.8, hide: 2, fat: 1.2, feather: 0.4, bones: 0.5, coat: 7, knife: 3, cord: 1.2, bow: 6, arrow: 0.6, net: 5, rod: 2.5, basket: 3.5, pot: 2.5, brick: 1, iron: 4, gold: 6, obsidian: 3.5, coal: 1.8, axe: 9, pick: 9, ihoe: 9, hoe: 3, bhoe: 2.5, whoe: 1.5, saxe: 3, spick: 3, seeds: 0.5, spear: 3, ...GOOD_VALUE };
 export const FOOD = ['bread', 'wheat', 'berries', 'fish', 'meat', 'milk', 'egg', 'honey', 'fat', ...GOOD_FOOD_LIST];
 const IS_FOOD = new Set(FOOD), GOODS = Object.keys(VALUE);
+// Lo que cada raza no acepta ni regalado, y lo que quiere tener guardado además de comida. Lo que no está en su lista le sobra. (Decidido por nosotros.)
+const FLESH = ['meat', 'dmeat', 'fish', 'dfish', 'fat', 'blubber', 'hide', 'bones', 'coat'];
+const NEVER = { elf: new Set([...FLESH, 'axe', 'saxe', 'coal']), alien: new Set([...FLESH, 'axe', 'saxe', 'spear', 'bow', 'arrow']) };   // los elfos no usan nada de un animal muerto ni un hacha; los aliens no matan ni cargan armas
+export const refuses = (T, k) => !!NEVER[T.race]?.has(k);
+const KEEP = {
+  orc: (one, T) => ({ wood: 14, hide: 12, bones: 8, spear: one, iron: 4, stone: 4, knife: one, saxe: 1, axe: one, pot: 3, cord: 2, coat: 2, basket: 2, chamomile: 3, aloe: 2 }),   // toldos, lanzas y con qué curarse
+  dwarf: (one, T) => ({ stone: 24, wood: 24, iron: 10, coal: 10, gold: 6, obsidian: 2, pick: one, spick: 1, axe: 1, hide: 3, wool: 4, pot: 3, basket: 2, chamomile: 2, oil: 4 }),   // la madera de los puntales y la comida de arriba es lo que les falta
+  elf: (one, T) => ({ chamomile: 8, mint: 8, aloe: 6, seeds: 10, cotton: 8, wool: 4, pot: 3, basket: 3, gold: 1, feather: 2 }),
+  alien: (one, T) => ({ obsidian: 4, gold: 4, iron: 2, pot: 2, basket: 2, wool: 2, cotton: 3, chamomile: 2, mint: 2, seeds: 4, feather: 3, rod: 1, net: 1 }),   // de todo un poco: lo quieren para estudiarlo
+};
 export const PARTNERS = 3;                                                 // con cuántos cambios dos reinos son socios (trade.js)
 const has = (w, e) => e != null && w.has(e, 'Structure');
 const n = (T, k) => T.items[k] ?? 0;
-export const foodOf = T => FOOD.reduce((a, k) => a + n(T, k), 0);
+export const foodOf = T => FOOD.reduce((a, k) => a + (refuses(T, k) ? 0 : n(T, k)), 0);
 
 // Un pueblo visto por el que comercia: qué tiene, cuánta gente come de ahí y qué sabe usar. items es una copia: probar un trato no toca el almacén.
 export function townView(w, v, people, items = w.get(v.storage, 'Inventory')?.items ?? {}) {
-  return { items: { ...items }, people: Math.max(1, people), ice: !!v.ice, smithy: has(w, v.smithy), mill: has(w, v.mill), press: has(w, v.press), homes: v.huts?.length ?? 0 };
+  return { items: { ...items }, people: Math.max(1, people), ice: !!v.ice, race: v.race ?? null, smithy: has(w, v.smithy), mill: has(w, v.mill), press: has(w, v.press), homes: v.huts?.length ?? 0 };
 }
 // Cuánto quiere tener guardado de cada cosa. Es lo que no se entrega, y la medida de si falta o sobra.
 export function wish(T, k) {
   const p = T.people, one = Math.max(1, Math.ceil(p / 5));
+  if (refuses(T, k)) return 0;
   if (IS_FOOD.has(k)) return p * 4;
+  if (T.race) return KEEP[T.race]?.(one, T)[k] ?? 0;
   if (T.ice) return { wood: 14, stone: 5, hide: 4, bones: 4, blubber: 4 + T.homes * 5, coat: 2, cord: 2, knife: one, spear: one, basket: 2, axe: 1, saxe: 1, rod: 1, chamomile: 3, mint: 3, aloe: 2, cotton: 2, wool: 2, feather: 2 }[k] ?? 0;   // allá no hay qué arar, ni vetas, ni herrería
   return { wood: 24, stone: 20, iron: T.smithy ? 8 : 3, gold: T.homes >= 4 ? 4 : 1, obsidian: 3, coal: T.smithy ? 6 : 2, hide: 6, bones: 5, feather: 5, wool: 5, cotton: 5, coat: Math.ceil(p / 3), cord: 3, pot: 4, brick: 6, axe: one, pick: one, saxe: 1, spick: 1, knife: one,
     spear: one, basket: 2, bow: 2, arrow: 6, net: 1, rod: 2, ihoe: 1, hoe: 1, seeds: 12, oil: 6, blubber: 6, olive: T.press ? 8 : 2, sunseed: T.press ? 9 : 3, chamomile: 4, mint: 4, aloe: 3 }[k] ?? 0;
@@ -30,12 +42,13 @@ export function wish(T, k) {
 const LEAST = 0.3;                                                         // por mucho que sobre, algo vale: costó juntarlo
 // Lo que vale una más de esa cosa en este pueblo, ahora.
 export function worth(T, k) {
+  if (refuses(T, k)) return 0;
   const want = wish(T, k); if (!want) return VALUE[k] * 0.15;
   if (IS_FOOD.has(k)) return VALUE[k] * Math.max(LEAST, 2.5 / (1 + 1.5 * foodOf(T) / want)) * (n(T, k) ? 1 : 1.15);   // lo que nunca hay se paga un poco más: cansa comer siempre lo mismo
   return VALUE[k] * Math.max(LEAST, 2.5 / (1 + 1.5 * n(T, k) / want));
 }
 // Cuánto se puede dar sin quedarse corto. tight: el otro vino a buscar justo eso, y lo ayudan con parte de la reserva.
-export const spare = (T, k, tight = 1) => Math.max(0, Math.floor(IS_FOOD.has(k) ? Math.min(n(T, k), foodOf(T) - wish(T, k) * tight) : n(T, k) - wish(T, k) * tight));
+export const spare = (T, k, tight = 1) => Math.max(0, Math.floor(IS_FOOD.has(k) && !refuses(T, k) ? Math.min(n(T, k), foodOf(T) - wish(T, k) * tight) : n(T, k) - wish(T, k) * tight));
 
 const best = (list, f) => { let b = null, s = 0; for (const k of list) { const q = f(k); if (q > s) { s = q; b = k; } } return b; };
 const MARGIN = 1.12;                                                       // con menos diferencia que esta no vale la pena cambiarlo

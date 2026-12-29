@@ -1,9 +1,9 @@
 // El retrato de los bichos para el menú, la ficha y los contadores. En el mapa miden de 5 a 12 puntos (bug-frames.js) y
 // agrandados se veían como cuadrados enormes al lado de los demás; acá están vistos de cerca, con el mismo punto, los
 // mismos seis tonos y el mismo borde que el escorpión o la vaca. Los colores son los que tienen en el mapa.
-import { voval, flesh, limb } from './flesh.js?v=646';
-import { bake, line, px, put } from './rig-kit.js?v=646';
-import { tones } from './pixel-light.js?v=646';
+import { voval, flesh, limb } from './flesh.js?v=647';
+import { bake, line, px, put } from './rig-kit.js?v=647';
+import { tones } from './pixel-light.js?v=647';
 import { BUTTERFLIES } from '../world/insects.js';
 
 // Pata de insecto: fémur que sube hasta la rodilla y tibia que baja al piso.

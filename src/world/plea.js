@@ -13,16 +13,16 @@ import { mindOf } from '../ai/mind.js';
 import { bestYield } from '../ai/human-mind.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { demand } from './build.js';
-import { stoneStock } from './quarry.js?v=646';
+import { stoneStock } from './quarry.js?v=647';
 import { likedTask } from './dreams.js';
 import { opinion } from './social.js';
 import { nameOf } from './family.js';
 import { allVillages } from './kingdoms.js';
-import { adultsOf } from './orders.js?v=646';
-import { humOf, tally } from './brawl.js?v=646';
-import { temperOf } from './society.js?v=646';
+import { adultsOf } from './orders.js?v=647';
+import { humOf, tally } from './brawl.js?v=647';
+import { temperOf } from './society.js?v=647';
 import { madOf } from './mad.js';
-import { faithOf } from './whisper.js?v=646';
+import { faithOf } from './whisper.js?v=647';
 
 const TPD = TICKS_PER_DAY, DECIDE = 0.7 * TPD, TIRED = 2 * TPD, KEPT = 200;   // KEPT: cuánto tiene que trabajar en eso para que cuente como cumplido (un par de viajes)
 // say: el botón; to: en una frase; task: la tarea que toma; or: la otra, si en esa no hay nada; jobs: lo que cuenta como cumplir
@@ -62,7 +62,7 @@ export function askTown(w, grid, v, what, tick) {
   return { ok: true, text: '' };
 }
 function hear(w, P, v, e, tick) {
-  const b = w.get(e, 'Brain'), h = w.get(e, 'Health'), out = w.has(e, 'Soldier') ? 'cuida al pueblo' : w.has(e, 'Healer') ? 'cura a los enfermos' : b.trade || v.caravan?.trader === e ? 'está de viaje' : null;
+  const b = w.get(e, 'Brain'), h = w.get(e, 'Health'), out = w.has(e, 'Soldier') ? 'cuida al pueblo' : w.has(e, 'Healer') ? 'cura a los enfermos' : b.trade || b.envoy || v.caravan?.trader === e ? 'está de viaje' : null;
   if (out) { P.who[e] = { out }; return; }
   // el decidido contesta enseguida; el que duda espera a ver qué hacen los demás
   P.who[e] = { yes: null, think: tick + 60 + Math.floor((hash(e, tick, 921) * 0.5 + (1 - mindOf(w, e).bold) * 0.5) * 440), did: 0, hp: Math.round(h.hp / h.max * 100) / 100 };

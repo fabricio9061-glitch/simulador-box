@@ -45,7 +45,7 @@ const GROUPS = [['leader', 'crown', 'Quien manda'], ['trader', 'sack', 'De viaje
 function jobOf(w, e) {
   const b = w.get(e, 'Brain');
   if (lifeStage(w, e) === 'young') return 'kid';
-  return w.has(e, 'Leader') ? 'leader' : b?.trade ? 'trader' : w.has(e, 'Healer') ? 'healer' : w.has(e, 'Soldier') ? 'soldier' : TASKS[b?.task] ? b.task : 'none';
+  return w.has(e, 'Leader') ? 'leader' : b?.trade || b?.envoy ? 'trader' : w.has(e, 'Healer') ? 'healer' : w.has(e, 'Soldier') ? 'soldier' : TASKS[b?.task] ? b.task : 'none';
 }
 export function jobsOf(w, people) {
   const by = {}; for (const e of people) (by[jobOf(w, e)] ??= []).push(e);

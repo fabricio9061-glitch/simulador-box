@@ -41,7 +41,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - **El agua que se mueve va en un hilo aparte** (`render/water-worker.js`, v499): `water.js` le manda el mapa cuando cambia la orilla y le pide un cuadro de olas por vez; la cuenta está en `water-motion.js`, que no puede tocar nada de la página. Sin hilo se hace en el juego, de a pedazos.
 - **Las capas de lejos se retocan, no se rehacen** (v535): `farLayer` (`grass.js`) recorre el mapa de a pedazos de 8x8 casillas, todo en 2,5 segundos, y repinta el pedazo donde `farSeen` cambió. `farTrees` (`plants-far.js`) mira el mapa de a 12 filas, compara con lo pintado y retoca alrededor de cada cambio; mientras `farTodo()` diga que falta, hay que seguir llamándola con `more`. Los retoques van con `putImageData` para que a la placa se copie solo ese pedazo: con `drawImage` se copia el mapa entero. Algo nuevo que se vea en esas capas tiene que cambiar el número de `farSeen` o la imagen del árbol, o no se va a actualizar.
 - **Trampa: lo que se guarda para volver a usar tiene que poder achicarse** (v561): la imagen de las olas (`begin`, `render/water-motion.js`) solo crecía, y después de ver el mapa entero mandaba 5,6 MB por vez a la placa. El procesador casi no lo nota: hay que contar los bytes de `texSubImage2D`.
-- **Trampa: el primer cuadro** (v646): las criaturas chicas, los témpanos, los corales y el plancton nacen en el primer paso del mundo (`critterSystem`), no en `populate()`. `firstStep()` (`main.js`) lo da antes de sacar «Preparando el mundo». Lo que se siembre en un paso más tarde se va a ver aparecer. Y lo que no es un ser vivo (el hielo) no puede dibujarse solo si hay criaturas: en un mundo sin vida la lista está vacía.
+- **Trampa: el primer cuadro** (v647): las criaturas chicas, los témpanos, los corales y el plancton nacen en el primer paso del mundo (`critterSystem`), no en `populate()`. `firstStep()` (`main.js`) lo da antes de sacar «Preparando el mundo». Lo que se siembre en un paso más tarde se va a ver aparecer. Y lo que no es un ser vivo (el hielo) no puede dibujarse solo si hay criaturas: en un mundo sin vida la lista está vacía.
 - **Trampa: la basura por punto** (v561): en lo que corre para cada punto de un dibujo (`put`, `hull`) no crees listas ni funciones; `put` (`render/rig-kit.js`) va corta para que el navegador la meta adentro de quien la llama.
 - **Lo plantado no se ordena en cada cuadro** (`plantedNear` en `render/entity-render.js`, v495): árboles, arbustos, muros, cultivos y demás cosas quietas se juntan y ordenan cada 200 ms o al mover la vista, y se intercalan con lo que se mueve.
 - **ECS** (`core/ecs.js`): la entidad es un número y los componentes son datos (`Position`, `Needs`, `Health`, `Species`...). Cada lista de componentes es un `Store` (v605): un `Map` que además guarda el dato en una fila por número de entidad, para leerlo más rápido; se cambia siempre con `add`, `set` y `delete`. `query` se recorre una sola vez.
@@ -445,6 +445,16 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - Se levantan con el trabajo de siempre de cada raza. `civicWish` suma las ganas a la lista de quien guía (el quinto dato dice cuál de los dos motivos se cuenta), `civicSite` busca el lugar y `civicDone` la deja andando. La torre y el mercado usan `Lookout` y `Tend`, los de la gente.
 - `front` (en `town-jobs.js`) pone al que trabaja adelante y a un costado: si se usa solo «al lado», a veces queda atrás del dibujo y no se ve qué hace.
 - El puente es el de la gente con `b.race`; lo hace `Span`.
+
+### Tratos entre razas (`world/peoples.js`, `world/envoy.js`, `ai/jobs/envoy-jobs.js`, `render/banner.js`, v646)
+
+- **Solo cuando hay una raza de por medio** (`mixed(a, b)`). Entre pueblos de la gente siguen las reglas de `diplomacy.js`.
+- **`regard(w, grid, a, b, tick)`** dice cómo ve `a` a `b`: `k` de -1 a 1 y `why`, los motivos con su peso (salen en la ficha «Reinos» y en lo que contesta). Cada raza pesa cosas distintas. `rulerOf` es quien decide, `mightOf` la fuerza que se le ve.
+- **`council`** (a las 9 y a las 14): quien guía piensa un recado (`ERRANDS`: greet, ally, aid, plead, mend). Si a esa hora duerme o no hay nadie que pueda ir, ese día no sale nadie. **`answer`** es lo que contesta el otro; `TRUST` es lo que tiene que pesar a favor para aliarse.
+- **El recado va en la cabeza del enviado** (`Brain.envoy`) y se guarda con la partida; `village.envoy` es solo el aviso de que hay uno afuera. Trabajos `Envoy` y `Receive`.
+- **Comercio:** `trade.js` deja comerciar a una raza cuando terminó su primera obra (`settled`). En `market.js`, `KEEP` es lo que cada una guarda para sí y `NEVER` lo que no acepta.
+- **`mixedStep`** (`diplomacy.js`) mueve la opinión entre razas día a día.
+- **Pruebas:** `LLENO=1 node herramientas/razas-tratos.mjs [semilla] [días] persona,orc,dwarf,elf 6 CARPETA` deja pasar los días; `node herramientas/razas-recados.mjs greet|ally|no|aid|plead|mend raza1 raza2 CARPETA` prepara un recado y lo mira hasta la respuesta.
 
 ### Los enanos (`world/dwarf-folk.js`, `ai/jobs/dwarf-jobs.js`, `render/dwarf-camp.js`, v617)
 

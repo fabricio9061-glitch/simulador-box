@@ -12,13 +12,14 @@ import { countOf, take } from '../entities/inventory.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalOf, sameRealm } from './realm.js?v=646';
+import { capitalOf, sameRealm } from './realm.js?v=647';
 import { relation } from './diplomacy.js';
 import { nameOf } from './family.js';
 import { skill } from './skills.js';
 import { BOATS, berthAt, dockWater, seaMask, seaRoute } from './fishing.js';
-import { boatOf, seaworthy, riderOf } from './umiak.js?v=646';
-import { stallOf, stockOf } from './stall.js?v=646';
+import { boatOf, seaworthy, riderOf } from './umiak.js?v=647';
+import { stallOf, stockOf } from './stall.js?v=647';
+import { starting } from './race-start.js?v=647';
 import { bargain, bundle, count, pack, PARTNERS, spare, townView, VALUE } from './market.js';
 
 export const LOAD = 8, HOLD = 16;                                                    // lo que entra en el barco (lo que se lleva a pie es lo que carga cada uno: 8, o 16 con cesta)
@@ -27,9 +28,10 @@ const id = v => v.id ?? 0;
 export const storeOf = (w, v) => (v?.storage != null ? w.get(v.storage, 'Inventory') : null);
 export const log = (v, tick, text, big) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text, ...(big && { w: 1 }) }); if (v.log.length > 30) v.log.shift(); };
 const tileOf = (w, e) => { const p = w.get(e, 'Position'); return [Math.floor(p.x), Math.floor(p.y)]; };
-const folk = (w, v) => [...w.query('Person', 'Health', 'Home')].filter(e => (w.get(e, 'Home').village ?? 0) === id(v) && !w.has(e, 'Carcass'));
+export const folk = (w, v) => [...w.query('Person', 'Health', 'Home')].filter(e => (w.get(e, 'Home').village ?? 0) === id(v) && !w.has(e, 'Carcass'));
 // ¿Ya es un pueblo con quien comerciar? El que recién llega, con sus cosas en el suelo, todavía no (en la isla de hielo viven así).
-const settled = (w, v) => !!v.center && !!storeOf(w, v) && (w.get(v.storage, 'Structure')?.kind !== 'stash' || !!v.ice) && !v.evac;
+// El de otra raza, cuando terminó su primera obra (world/race-start.js).
+export const settled = (w, v) => !!v.center && !!storeOf(w, v) && (v.race ? !starting(w, v) : w.get(v.storage, 'Structure')?.kind !== 'stash' || !!v.ice) && !v.evac;
 
 // ---- cómo se llevan (los tratos son entre reinos) ----
 export const tieOf = (root, v, u) => (sameRealm(v, u) ? null : relation(capitalOf(root, v), id(capitalOf(root, u))));
@@ -67,7 +69,7 @@ export function harbor(w, grid, v) {
   const [x, y] = tileOf(w, v.port), from = berthAt(grid, x, y, 'cargo') ?? dockWater(grid, x, y); return from ? { kind: 'cargo', from } : null;
 }
 // Cómo se va de v a u: a pie, por mar, o de las dos formas. Buscar el camino cuesta, así que se recuerda dos días y se pregunta uno nuevo por vez.
-function waysTo(w, grid, v, u, tick, budget) {
+export function waysTo(w, grid, v, u, tick, budget) {
   const H = harbor(w, grid, v), key = `${H?.kind}|${H?.from}|${v.center}|${u.center}|${u.port}`, memo = (v.ways ??= {}), W = memo[id(u)];
   if (W && W.key === key && tick - W.at < 2 * TPD) return W;
   if (budget.n-- <= 0) return W?.key === key ? W : null;
@@ -90,11 +92,11 @@ export function learn(w, v, u, tick) {                                     // al
 export const viewOf = (w, v) => townView(w, v, folk(w, v).length, stockOf(w, v));
 
 // ---- quién va ----
-function volunteer(w, v, people, sea, rng, tick) {
+export function volunteer(w, v, people, sea, rng, tick) {
   let who = null, bw = 0.5;
   for (const e of people) {
     const b = w.get(e, 'Brain'), n = w.get(e, 'Needs');
-    if (lifeStage(w, e) !== 'adult' || ['Soldier', 'Leader', 'Sick', 'Pregnancy', 'Healer', 'Grief'].some(k => w.has(e, k)) || b.trade || b.canoe != null || b.trip || b.leave?.go || w.get(e, 'Mood')?.break || w.get(e, 'Mover')?.swim || w.get(e, 'Mover')?.aloft
+    if (lifeStage(w, e) !== 'adult' || ['Soldier', 'Leader', 'Sick', 'Pregnancy', 'Healer', 'Grief'].some(k => w.has(e, k)) || v.head === e || b.trade || b.envoy || b.canoe != null || b.trip || b.leave?.go || w.get(e, 'Mood')?.break || w.get(e, 'Mover')?.swim || w.get(e, 'Mover')?.aloft
       || n.energy < 0.4 || n.hunger < 0.3 || (n.warm ?? 1) < 0.35 || w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.7 || (v.trek?.members ?? []).includes(e) || (sea && v.ice && !b.ice?.bote)) continue;   // nadie sale de viaje cansado, herido ni de duelo
     const m = mindOf(w, e), s = 0.35 * m.curious + 0.25 * m.social + 0.2 * m.bold + 0.15 * m.active + 0.5 * skill(w, e, 'trade') - (b.tradeAt && tick - b.tradeAt < 2 * TPD ? 0.2 : 0) + rng() * 0.25;   // el que acaba de volver prefiere quedarse
     if (s > bw) { bw = s; who = e; }
@@ -193,7 +195,7 @@ export function closeDeal(w, root, v, u, T, room, e, host, tick, tilt, d = agree
   const a = capitalOf(root, v), b = capitalOf(root, u);
   if (a !== b) {
     const r1 = relation(a, id(b)), r2 = relation(b, id(a));
-    r1.opinion = r2.opinion = r1.opinion + 0.08 * (1 - Math.max(0, r1.opinion)); r1.trades = r2.trades = Math.max(r1.trades ?? 0, r2.trades ?? 0) + 1;
+    r1.opinion = r2.opinion = r1.opinion + 0.08 * (1 - Math.max(0, r1.opinion)); r1.met ??= tick; r2.met ??= tick; r1.trades = r2.trades = Math.max(r1.trades ?? 0, r2.trades ?? 0) + 1;
     for (const r of [r1, r2]) r.tradeAt = tick;
     if (r1.trades === 1) for (const t of [v, u]) log(t, tick, `${factionOf(v).name} y ${factionOf(u).name} comerciaron por primera vez`, true);
     if (r1.trades === PARTNERS) for (const t of [v, u]) log(t, tick, `${factionOf(a).name} y ${factionOf(b).name} ya son socios: van y vienen a comerciar`, true);
