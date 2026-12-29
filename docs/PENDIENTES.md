@@ -5,13 +5,6 @@
 
 ## Pedidos del dueño sin hacer
 
-- **Secadero de pescado y carne: a medio hacer, en pausa el 29 dic (al dueño le queda poco límite).** Rama `claude/project-thread-vj7gcs` (reemplaza a `claude/project-thread-cq9qxa`): ya tiene unida la v598 y lleva ese número; no está en `main`.
-  - **Ya está escrito:** `src/world/drying.js` (cuándo lo piden, secado, lluvia, tarea `Dry`), `src/render/rack.js` (dibujo y piezas), la comida `dfish` y `dmeat` en `src/data/harvest.js`, la obra `BUILD.RACK` = 20, botón, ficha, ícono y las listas de fuego, tornado, bombas y ruinas.
-  - **Probado:** `revisar.mjs --aldeanos 8` con la v598 unida: «Sin errores» (medio día, sin ningún secadero hecho). En 6 días en la isla 11, dos pueblos (10 y 6): los dos lo pidieron solos, uno lo terminó, sin errores.
-  - **Falla, empezar por acá: nadie llega a colgar nada.** Con un secadero puesto a mano en un pueblo de 4 casas, con 14 de pescado y 12 de carne en el almacén y sin lluvia, en unos 3400 pasos nadie estaba en `Dry` en ninguna de las miradas (una cada 40 pasos) y el secadero siguió vacío. En otra prueba, uno empezó («Buscando pescado y carne para secar») y lo dejó antes de sacar nada. No se averiguó por qué: mirar qué da `dryScore` (0,36 a 0,52) contra lo que gana en ese momento, y qué lo corta (`think`, en `ai/utility.js`).
-  - **Medición de 6 días, isla 11, una corrida de cada una:** no sirve para comparar, porque nunca se colgó nada. Comida perdida: 8 y 6 con esta rama, 13 y 10 con la v598. Casas al final: 2 y 1 contra 5 y 3, y comida guardada 0 y 0 contra 9 y 29. Puede ser azar o que pedir el secadero antes de que el pueblo esté armado (`rooted`, en `workshopSystem`) le quite madera a las casas: repetirla mirando eso antes de publicar.
-  - **Para probar:** `node herramientas/secadero/cerca.mjs PARTIDA CARPETA` (desde la raíz; la partida es un `.snapN` de `medir-aldeas.mjs`). Lo que escribe sirve, pero la cámara de sus capturas apunta al mar: arreglar `look` antes de usarlas.
-  - **Falta después:** mirar de cerca el dibujo, las piezas colgadas, el gesto, la ficha y el botón; ver que cuelguen, descuelguen y coman lo seco; traducir (`node herramientas/idiomas.mjs --faltan en`, `pt` y `zh`: ninguno hecho); `formas.mjs` y `partidas-viejas.mjs`; volver a medir 6 días; `README.md`, `docs/ARTE.md` y `docs/ARQUITECTURA.md`; tomar el número siguiente al de `main` y publicar.
 - **Los pueblos que se quedan a defenderse aguantan poco (v592).** En una prueba, un grupo que se quedó perdió 3 de 10 con los leones en dos días. Ver `holdOn` en `src/world/safe-place.js` y `FIRM` en `src/ai/stand.js`.
 
 **Empezá por acá, en este orden** (28 dic 2026, con la v536 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
@@ -75,7 +68,7 @@
 
 - **Cómo quiere que se trabaje:** medir 6 días en una sola isla (reemplaza los 16 días y las tres islas que se nombran más abajo), publicar cada versión probada sin preguntarle, buscar cómo se comporta de verdad cada animal antes de tocarlo, y que nada sea solo un adorno: todo ser tiene vida y mente propias.
 - **Susurros:** el dueño quiere que siempre le obedezcan. Con la v592 cada uno todavía puede decir que no (`src/world/whisper.js`), y `docs/REGLAS.md` dice eso mismo: al hacerlo, cambiá también esa regla. Los pedidos a los pueblos, en cambio, los deciden ellos.
-- **Pueblos, ideas ya aprobadas:** arranque y torre de vigía (hechos), secadero, puente, mercado, rutas de comercio y pedidos. Fijate en el README cuáles ya salieron.
+- **Pueblos, ideas ya aprobadas:** arranque, torre de vigía y secadero (hechos), puente, mercado, rutas de comercio y pedidos. Fijate en el README cuáles ya salieron.
 - **Velocidad:** falta que el dueño mida su PC y su iPhone, y seguir hasta 60 FPS y un x10 real (ver «x10 de verdad», abajo).
 - **Razas nuevas** (orcos, elfos, aliens y enanos, cada una con su cultura): idea del dueño, **sin decidir, no la empieces**. Se le propuso ir de a una, enanos primero, cuando los pueblos anden bien.
 - **Sin confirmar:** el hambre de los aldeanos entre los días 8 y 15.

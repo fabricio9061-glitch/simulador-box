@@ -5,13 +5,13 @@ import { hutSite } from './housing.js';
 import { countOf, put, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dockSite, fishes } from './fishing.js';
-import { iceRecipe } from './ice-folk.js?v=598';
+import { iceRecipe } from './ice-folk.js?v=599';
 import { wantedHoe } from './hoe.js';
-import { wantsBasket } from './basket.js?v=598';
-import { wantedGear, wantedRod } from './bow.js?v=598';
+import { wantsBasket } from './basket.js?v=599';
+import { wantedGear, wantedRod } from './bow.js?v=599';
 import { wantedPottery, potsKeep, breakPots } from './pottery.js';
-import { wantsRack } from './drying.js?v=598';
-import { wantsTower } from './lookout.js?v=598';
+import { wantsRack } from './drying.js?v=599';
+import { wantsTower } from './lookout.js?v=599';
 import { commonsWant, tavernOf, drinksIn } from './commons.js';
 
 // Talleres: el molino hace pan con trigo; la prensa, aceite con aceitunas o semillas de girasol; la herrería hace hachas, picos y espadas.
@@ -221,8 +221,8 @@ export function workshopSystem(w, grid, village, tick) {
   const store = w.get(village.storage, 'Inventory');
   let adults = 0; for (const e of w.query('Person', 'Health')) if (lifeStage(w, e) !== 'young') adults++;
   const pending = k => grid.planList.some(i => grid.plan[i] === k && grid.planOwner[i] === (village.id ?? 0));
-  const rack = !pending(BUILD.RACK) && wantsRack(w, village, store, adults);
-  if (!village.rooted && !rack) return;                              // primero, casas y campo (housing.js). El secadero no espera: es poca madera y salva comida
+  const rack = !pending(BUILD.RACK) && (village.rooted || !pending(BUILD.HUT)) && wantsRack(w, village, store, adults);
+  if (!village.rooted && !rack) return;                              // primero, casas y campo (housing.js). El secadero no espera al campo, pero tampoco le saca madera a una casa marcada
   if (!rack && !has(w, village.dock) && !pending(BUILD.DOCK) && village.huts.length >= 3) {      // muelle para pescar
     const s = dockSite(grid, village.center);
     if (s && placePlan(grid, s[0], s[1], BUILD.DOCK, village.id ?? 0)) { (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: 'El líder ordenó construir un muelle' }); return; }

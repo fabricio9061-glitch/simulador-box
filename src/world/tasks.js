@@ -13,11 +13,11 @@ import { orchardPlan } from './harvest.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { coreRadius } from './trees.js';
 import { hoesIn } from './hoe.js';
-import { vowOf } from './together.js?v=598';
-import { stoneStock, ironStock, noneLeft } from './quarry.js?v=598';
-import { clutterIn } from './clearing.js?v=598';
-import { bothersIn } from './in-the-way.js?v=598';
-import { pensOf } from './ranch.js?v=598';
+import { vowOf } from './together.js?v=599';
+import { stoneStock, ironStock, noneLeft } from './quarry.js?v=599';
+import { clutterIn } from './clearing.js?v=599';
+import { bothersIn } from './in-the-way.js?v=599';
+import { pensOf } from './ranch.js?v=599';
 
 export const TASKS = {
   farmer: { name: 'Granjero', nameF: 'Granjera', jobs: ['Farm', 'Craft', 'PlantOrchard'] },
@@ -27,8 +27,8 @@ export const TASKS = {
   miner: { name: 'Minero', nameF: 'Minera', jobs: ['Mine', 'MineIron', 'MineGold', 'MineObsidian', 'MineCoal'] },
   fisher: { name: 'Pescador', nameF: 'Pescadora', jobs: ['FishShore', 'FishBoat'] },
   gatherer: { name: 'Recolector', nameF: 'Recolectora', jobs: ['Forage', 'PickFruit', 'PlantOrchard', 'Honey'] },
-  hunter: { name: 'Cazador', nameF: 'Cazadora', jobs: ['HuntGame', 'Craft', 'Dry'] },   // el cazador talla sus lanzas
-  crafter: { name: 'Artesano', nameF: 'Artesana', jobs: ['Craft', 'DigClay', 'Dry'] },
+  hunter: { name: 'Cazador', nameF: 'Cazadora', jobs: ['HuntGame', 'Craft'] },   // el cazador talla sus lanzas
+  crafter: { name: 'Artesano', nameF: 'Artesana', jobs: ['Craft', 'DigClay'] },
 };
 export const taskName = (w, e) => { const t = TASKS[w.get(e, 'Brain')?.task]; return t ? (w.get(e, 'Sex').sex === 'F' ? t.nameF : t.name) : null; };
 

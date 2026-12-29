@@ -8,10 +8,10 @@
 // Nunca aparece solo: lo suelta quien juega. No tiene cría (todavía).
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=598';
+import { YEAR } from '../core/calendar.js?v=599';
 import { SPECIES } from '../data/species.js';
 import { burst, floatText } from '../core/fx.js';
-import { did } from '../core/achievements.js?v=598';
+import { did } from '../core/achievements.js?v=599';
 import { lifeStage } from '../entities/spawn.js';
 import { clamp, fly3 } from './critters.js';
 import { cliffHome } from './vultures.js';
@@ -22,7 +22,7 @@ import { fightBack } from '../ai/fight.js';
 import { spook } from '../ai/temper.js';
 import { taste, ate } from '../ai/diet.js';
 import { claim, myKill, biteC, killText } from '../ai/larder.js';
-import { seize, unhand } from './powers.js?v=598';
+import { seize, unhand } from './powers.js?v=599';
 import { structures, fuelAt, ignite } from './fire.js';
 import { singe } from './sear.js';
 import { noteDanger } from './danger.js';

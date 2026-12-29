@@ -135,7 +135,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - **Pueden refugiarse en sus casas** (26 dic). Es una decisión de cada uno, no una orden.
 - **Las aldeas destruidas se pueden recuperar y las construcciones, arreglar** (26 dic: "Los aldeanos pueden recuperar aldeas destruidas?", "O arreglar estructuras?"). Lo deciden ellos.
 - **Decirle que no al líder tiene consecuencias** (26 dic: "incluso un dictador o tirano podría mandar a matar a alguien desobediente o sacarlo de su pueblo"). Depende del carácter del líder, y el otro siempre puede decir que no.
-- **Los pueblos hacen más cosas solos** (28 dic, de una lista que le propusimos: "Me gusta"): arrancar siempre, secadero de pescado y carne, torre de vigía que avisa de leones, osos o enemigos, puente para cruzar agua angosta y puesto de mercado para los comerciantes. Que a la torre suba el que quiere, por turnos, y de noche solo un guardia, lo decidimos nosotros (v591).
+- **Los pueblos hacen más cosas solos** (28 dic, de una lista que le propusimos: "Me gusta"): arrancar siempre, secadero de pescado y carne, torre de vigía que avisa de leones, osos o enemigos, puente para cruzar agua angosta y puesto de mercado para los comerciantes. Que a la torre suba el que quiere, por turnos, y de noche solo un guardia, lo decidimos nosotros (v591). En el secadero (v599) decidimos nosotros que vaya el que quiere y de a uno, que cuelguen solo lo que sobra y que la lluvia larga lo pudra.
 
 ## Los animales
 
@@ -260,7 +260,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 
 - "Me encantó lo que hiciste con la lava" (2026-12-24, v232): ese es el nivel de dibujo que quiere para el resto del juego.
 - **Los nidos y refugios se pueden tocar, y nada queda encima** (28 dic: "super posicion", "Creo que son nidos de gorila", "pero no puedo seleccionarlos", "no puedo seleccionar los nidos de cangrejo tampoco y si les entra mucha agua se pueden romper", "Los nidos ademas son muy grandes"). Todo nido nuevo lleva su ficha. Los de cangrejo, más chicos y que el agua los rompe, en la v571. Que cada cangrejo decida si tapa la boca, la arregla o se muda más arriba lo decidimos nosotros.
-- **Para medir a los animales alcanza con 6 días en una sola isla** (28 dic: "Medir todo 6 Dias en una sola isla para evitar tantas demoras"; antes había dicho 16). No los hagas más largos: lo hacen esperar.
+- **Para medir a los animales alcanza con 2 o 3 días en una sola isla** (29 dic: "no vamos a simular muchos dias 2 o 3"; antes había dicho 6, y antes 16). No los hagas más largos: lo hacen esperar.
 - "Siempre subilo": cada versión terminada se fusiona sin preguntar, y se sigue con lo próximo (lo confirmó el 25 dic).
 - Mira de cerca y encuentra lo que los números no muestran (tocones en el pueblo, campos sobre la hoguera, un árbol tapando un pato). Revisá con capturas de cerca, en tierra y en agua, antes de dar algo por listo.
 - Antes de decir "todas las especies", revisalas una por una.

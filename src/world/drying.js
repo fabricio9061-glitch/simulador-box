@@ -13,10 +13,12 @@ import { lifeStage } from '../entities/spawn.js';
 import { floatText } from '../core/fx.js';
 import { findPath } from '../ai/pathfinding.js';
 import { tileOf } from '../ai/senses.js';
+import { mindOf } from '../ai/mind.js';
+import { offHours } from './watch.js?v=599';
 
 export const RACK_ROOM = 12, DRY_OF = { fish: 'dfish', meat: 'dmeat' };
 const DAYS = 0.8, ROTS = 0.9, KEEP = 1, STEP = 100;                       // días de sol que tarda (de noche va más lento), y días de lluvia que aguanta
-const FRESH = ['fish', 'meat'], MANY = 4;                                  // MANY: con cuántas piezas vale la pena el viaje
+const FRESH = ['fish', 'meat'], MANY = 3;                                  // MANY: con cuántas piezas vale la pena el viaje
 const tally = (grid, k, n = 1) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + n; };
 const log = (v, tick, text) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text }); if (v.log.length > 30) v.log.shift(); };
 
@@ -43,16 +45,22 @@ export function dryingSystem(w, grid, v, tick, night) {
   if (st.hang.length < n) { tally(grid, 'secaPudre', n - st.hang.length); log(v, tick, 'La lluvia les pudrió lo que tenían colgado en el secadero'); }
 }
 
-// ---- las ganas de ir (desde ai/utility.js) ----
-export function dryScore(ctx, e, { job, store, inv }) {
-  const { w, grid, village: v } = ctx, b = w.get(e, 'Brain');
-  if (job === 'Dry') return 0.5;
-  const r = rackOf(w, v); if (r == null || !store || !inv || (b.cooldown?.noDry ?? 0) > ctx.tick) return 0;
-  const st = w.get(r, 'Structure'), ready = readyOn(st), free = RACK_ROOM - hungOn(st).length, room = (inv.cap ?? 8) - total(inv), extra = spare(store, ctx.villagers ?? 4);
-  const take = ready >= MANY || (ready && ready === hungOn(st).length), hang = grid.weather !== 'rain' && free >= 3 && extra >= 3;
-  if (room < 3 || (!take && !hang)) return 0;
+// ---- las ganas de ir (desde ai/utility.js, después del reparto de tareas: como con la torre, va el que quiere, sea cual sea su tarea) ----
+// Lo que alcanza para colgar: lo que sobra en el almacén más lo que ya trae encima.
+const hangable = (st, store, inv, people) => Math.min(RACK_ROOM - hungOn(st).length, spare(store, people) + fresh(inv));
+const HANDY = new Set(['fisher', 'hunter', 'gatherer', 'crafter']);        // los que andan con pescado, carne o cuchillo
+export function dryScore(ctx, e) {
+  const { w, grid, tick, village: v } = ctx, b = w.get(e, 'Brain'), r = rackOf(w, v); if (r == null || (b.cooldown?.noDry ?? 0) > tick) return 0;
+  const inv = w.get(e, 'Inventory'), sid = w.get(e, 'Home')?.storage, store = sid != null ? w.get(sid, 'Inventory') : null, n = w.get(e, 'Needs'), h = w.get(e, 'Health'), on = b.job?.type === 'Dry', stage = lifeStage(w, e);
+  if (!store || !inv || stage === 'young' || w.has(e, 'Soldier') || (w.get(e, 'Sick')?.severity ?? 0) > 0.3 || h.hp < h.max * 0.4 || n.hunger < 0.3 || (n.thirst ?? 1) < 0.25 || n.energy < 0.15) return 0;
+  if (on) return 0.75;
+  if (offHours(w, e, ctx.clock)) return 0;
+  const st = w.get(r, 'Structure'), ready = readyOn(st), room = (inv.cap ?? 8) - total(inv), rain = grid.weather === 'rain', some = rain ? 0 : hangable(st, store, inv, ctx.villagers ?? 4);
+  const take = room >= 3 && (ready >= MANY || (ready && (v.lowFood || ready === hungOn(st).length))), hang = some >= 3 && room + fresh(inv) >= 3;
+  if (!take && !hang) return 0;
   for (const o of w.query('Person', 'Brain')) if (o !== e && w.get(o, 'Brain').job?.type === 'Dry' && (w.get(o, 'Home')?.village ?? 0) === (v.id ?? 0)) return 0;   // va uno solo por vez
-  return take ? 0.4 + (grid.weather === 'rain' ? 0.12 : 0) : 0.36 + Math.min(0.16, extra * 0.01);
+  const own = 0.14 * mindOf(w, e).active + (HANDY.has(b.task) ? 0.1 : 0) + (stage === 'old' ? 0.1 : 0);   // el activo, el que sabe del tema y el viejo, que ya no hace lo pesado
+  return (Math.max(take ? 0.62 + Math.min(0.15, ready * 0.03) + (rain ? 0.14 : 0) + (v.lowFood ? 0.12 : 0) : 0, hang ? 0.55 + Math.min(0.3, some * 0.03) : 0) + own) * (w.has(e, 'Grief') ? 0.6 : 1);
 }
 
 function walk(ctx, e, x, y) {
@@ -68,9 +76,10 @@ export const DRY_JOBS = {
       const { w, village: v } = ctx, r = rackOf(w, v), sid = w.get(e, 'Home')?.storage; job.ok = false; if (r == null || sid == null) return;
       const st = w.get(r, 'Structure'), store = w.get(sid, 'Inventory'), inv = w.get(e, 'Inventory');
       job.rack = r; job.item = 'dfish';
-      const free = RACK_ROOM - hungOn(st).length, extra = spare(store, ctx.villagers ?? 4);
-      if (free >= 3 && extra >= 3 && ctx.grid.weather !== 'rain') {
-        job.phase = 'fetch'; job.want = Math.min(free, extra, (inv.cap ?? 8) - total(inv), 6); job.st = sid;
+      const some = ctx.grid.weather === 'rain' ? 0 : hangable(st, store, inv, ctx.villagers ?? 4), has = fresh(inv);
+      if (some >= 3 && has >= 3) { job.phase = 'go'; job.label = 'Llevando pescado y carne al secadero'; job.ok = walk(ctx, e, ...spotOf(w, r)); }   // ya lo trae encima
+      else if (some >= 3) {
+        job.phase = 'fetch'; job.want = Math.min(some - has, (inv.cap ?? 8) - total(inv), 6); job.st = sid;
         job.label = 'Buscando pescado y carne para secar'; job.ok = job.want > 0 && walk(ctx, e, ...spotOf(w, sid));
       } else { job.phase = 'go'; job.label = 'Yendo a descolgar lo que ya se secó'; job.ok = walk(ctx, e, ...spotOf(w, r)); }
       if (!job.ok) (w.get(e, 'Brain').cooldown ??= {}).noDry = ctx.tick + 900;   // no «Dry»: ai.js lo pisa con 60
