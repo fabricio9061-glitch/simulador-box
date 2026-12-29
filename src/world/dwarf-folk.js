@@ -13,7 +13,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hourOf } from '../core/calendar.js';
 import { countOf, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
-import { isDwarf, RACES } from '../data/races.js?v=625';
+import { isDwarf, RACES } from '../data/races.js?v=626';
 import { aName, mindOf } from '../ai/mind.js';
 import { attackers } from '../ai/stand.js';
 import { aliveX, byKey, idOf } from '../ai/temper.js';
@@ -21,9 +21,9 @@ import { burst } from '../core/fx.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { rehome } from './housing.js';
-import { toolsIn } from './workshops.js?v=625';
-import { clearing, folkOf, storeOf } from './alien-folk.js?v=625';
-import { headOf, headSystem, headTitle, LORE, loreSystem, loreThought, lessonAll, stageOf, townKnows, uncarved } from './race-lore.js?v=625';
+import { toolsIn } from './workshops.js?v=626';
+import { clearing, folkOf, storeOf } from './alien-folk.js?v=626';
+import { headOf, headSystem, headTitle, LORE, loreSystem, loreThought, lessonAll, stageOf, townKnows, uncarved } from './race-lore.js?v=626';
 import { guestsOf } from './indoors.js';
 
 export const COST = { home: 10, cellar: 8, forge: 12, stele: 5, deep1: 16, home2: 8, forge2: 10, deep2: 14, deep3: 18, deep4: 20, bighome: 18, bigforge: 22, city: 68 };   // cuántas piedras lleva cada cosa: una por parte. Las tres últimas son las ya agrandadas, puestas de una desde Construir
@@ -103,6 +103,12 @@ function plan(w, grid, v, tick, people) {
   const e = w.create(); w.add(e, 'Position', { x: at[0] + 0.5, y: at[1] + 0.5, face: 1 });
   w.add(e, 'Structure', { kind: 'work', of, name: HALF[of], folk: 'dwarf', parts: 0, have: 0, by: [], owners: [], beds: 0, village: v.id ?? 0 });
   grid.blocked[at[1] * grid.w + at[0]] = 1; grid.buildVersion++; v.workAt = e; if (v.aim) say(v, tick, orderText(v));
+}
+// Desde Construir, sobre lo que ya tienen (la Gran fragua, la Ciudad): now la deja hecha ahí mismo; si no, empiezan a agrandarla ellos. Devuelve false si no hay qué agrandar.
+export function growWork(w, grid, v, of, now) {
+  const deep = of === 'city', e = deep ? deepOf(w, v) : of === 'bigforge' ? forgeOf(w, v) : null, st = e != null ? w.get(e, 'Structure') : null; if (!st || (deep ? st.deep >= 4 : (st.level ?? 1) > 1)) return false;
+  const key = deep ? `deep${st.deep + 1}` : 'forge2'; if (now) { if (st.up) { st.up = undefined; if (v.workAt === e) v.workAt = null; } Object.assign(st, GROW[deep ? 'deep4' : key].set); rehome(w, v); grid.buildVersion++; return true; }
+  if (st.up || workOf(w, v) != null) return !!st.up; st.up = { of: key, parts: 0, have: 0, by: [] }; v.workAt = e; v.aim = null; return true;
 }
 const ORDER = { deep1: 'abrir un patio hondo', home2: 'agrandar una casa con arcos', forge2: 'armar el fuelle doble en la fragua', deep2: 'bajar otro piso y llevar el agua', deep3: 'cerrar la gran bóveda', deep4: 'tallar las runas de la ciudad' };
 export const orderText = v => `${v.aim.who} mandó ${ORDER[v.aim.of]}: ${v.aim.why}`;

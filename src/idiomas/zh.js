@@ -11521,4 +11521,7 @@ export default {
   'Casa labrada a medio hacer': '建了一半的雕琢石屋',
   'Gran fragua a medio hacer': '建了一半的大锻炉',
   'Ciudad a medio cavar': '挖了一半的城市',
+  '{0}: la hicieron sobre la que ya tenían en {1}': '{0}：在{1}已有的基础上建成',
+  '{0}: la van a hacer sobre la que ya tienen en {1}': '{0}：将在{1}已有的基础上建造',
+  'La gran bóveda': '大拱顶',
 };

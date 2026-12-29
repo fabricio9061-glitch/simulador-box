@@ -6,9 +6,9 @@ import { canSettle } from './ground.js';
 import { chooseSite } from './townplan.js';
 import { lifeStage } from '../entities/spawn.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { landSite, startGrab } from './encroach.js?v=625';
-import { raiseWorks } from './raise-works.js?v=625';
-import { agreed } from './plea.js?v=625';
+import { landSite, startGrab } from './encroach.js?v=626';
+import { raiseWorks } from './raise-works.js?v=626';
+import { agreed } from './plea.js?v=626';
 
 // Viviendas: cuando faltan camas, la aldea traza el plano de una choza nueva y los aldeanos la levantan.
 export const BEDS_PER_HUT = 2;

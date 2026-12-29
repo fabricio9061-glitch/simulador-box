@@ -11521,4 +11521,7 @@ export default {
   'Casa labrada a medio hacer': 'Casa lavrada pela metade',
   'Gran fragua a medio hacer': 'Grande forja pela metade',
   'Ciudad a medio cavar': 'Cidade cavada pela metade',
+  '{0}: la hicieron sobre la que ya tenían en {1}': '{0}: feita sobre a que {1} já tinha',
+  '{0}: la van a hacer sobre la que ya tienen en {1}': '{0}: vão fazer sobre a que {1} já tem',
+  'La gran bóveda': 'A grande abóbada',
 };

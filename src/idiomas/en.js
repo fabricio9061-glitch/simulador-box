@@ -11521,4 +11521,7 @@ export default {
   'Casa labrada a medio hacer': 'Half-built carved house',
   'Gran fragua a medio hacer': 'Half-built great forge',
   'Ciudad a medio cavar': 'Half-dug city',
+  '{0}: la hicieron sobre la que ya tenían en {1}': '{0}: built over the one {1} already had',
+  '{0}: la van a hacer sobre la que ya tienen en {1}': '{0}: they will build it over the one {1} already has',
+  'La gran bóveda': 'The great vault',
 };
