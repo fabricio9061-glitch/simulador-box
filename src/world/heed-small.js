@@ -1,8 +1,8 @@
 // «Andá a un lugar» para los animales de tierra más chicos que se mueven con su propio paso (el jaguar, el mono, la tortuga...). Los grandes y la gente: ai/jobs/heed-jobs.js.
 // Camina y nada por el mismo camino que ellos (voyage.js), mira alrededor y se queda a vivir por ahí: ese pasa a ser su lugar.
 import { begin, GO, stuck } from './frenzy.js';
-import { wetAt } from './otter-swim.js?v=605';
-import { ashore, swimSpeed, swimStep, voyage, wetTile } from './voyage.js?v=605';
+import { wetAt } from './otter-swim.js?v=606';
+import { ashore, swimSpeed, swimStep, voyage, wetTile } from './voyage.js?v=606';
 import { burst } from '../core/fx.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 

@@ -119,7 +119,8 @@ export function movementSystem(w, grid, tick = 0) {
     let sx = 0, sy = 0;
     const cx = Math.floor(p.x), cy = Math.floor(p.y);
     for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
-      for (const o of cells.get((cy + oy) * grid.w + cx + ox) ?? []) {
+      const cell = cells.get((cy + oy) * grid.w + cx + ox);
+      if (cell) for (const o of cell) {
         if (o === e) continue;
         const q = w.get(o, 'Position'), rx = p.x - q.x, ry = p.y - q.y, rd = Math.hypot(rx, ry);
         if (rd > 0.0001 && rd < 0.42) { const f = (0.42 - rd) / 0.42; sx += rx / rd * f; sy += ry / rd * f; }
