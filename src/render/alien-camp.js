@@ -1,8 +1,8 @@
 // Lo que levantan los aliens (world/alien-folk.js): la vaina donde duermen, la cúpula de hongos de luz, la antena, la cuna y la cápsula en que llegaron.
 // A 32 puntos por casilla. Los cuerpos redondos se calculan como el iglú (ice-camp.js): cada punto sabe dónde cae sobre un elipsoide de verdad mirado desde
 // arriba y adelante, así que a medio hacer se ve el borde al rojo de luz y la pared de adentro. Son de tierra derretida: arriba lisas, abajo se pegan al suelo.
-import { Art, M, dye, framed, nz } from './build-kit.js?v=632';
-import { PARTS, ripeIn } from '../world/alien-folk.js?v=632';
+import { Art, M, dye, framed, nz } from './build-kit.js?v=633';
+import { PARTS, ripeIn } from '../world/alien-folk.js?v=633';
 
 const EL = 0.62, SE = Math.sin(EL), CE = Math.cos(EL), L = [-0.52, -0.34, 0.78], PI = Math.PI;
 const SHELL = dye('#a89bb0'), EARTH = dye('#8d6f58'), GLOW = dye('#5fd8c6'), HULL = dye('#94a6b6'), CAP = dye('#66e0c0'), STEM = dye('#cfe6d8'), FLESH = dye('#8fcfa8');
