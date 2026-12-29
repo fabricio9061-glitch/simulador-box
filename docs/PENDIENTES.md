@@ -1,7 +1,7 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-29, con la v603 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
-Última revisión: 2026-12-29, con la v603 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-29, con la v604 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-29, con la v604 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -10,12 +10,7 @@
 - **Secadero de pescado y carne: a medio hacer, sin abrir nunca el juego con él.** Rama `claude/project-thread-cq9qxa` (el último commit; sale de la v592 y no está unida a `main`). Aprobado por el dueño el 28 dic: hoy se pierde mucha comida por día.
   - **Ya está escrito:** `src/world/drying.js` (cuándo lo piden, secado con sol, lluvia que lo frena y lo pudre, tarea `Dry` para colgar y descolgar), `src/render/rack.js` (dibujo y piezas que cuelgan), la comida nueva `dfish` y `dmeat` en `src/data/harvest.js`, la obra `BUILD.RACK` = 20 (18 y 19 quedan para el puente y el mercado), botón, ficha, ícono y las listas de fuego, tornado, bombas y ruinas. Los archivos pasan `node --check`; nada más se probó.
   - **Falta, en orden:** 1) unir `main` y numerar como dice `AGENTS.md`; 2) correr `node herramientas/revisar.mjs` y mirar de cerca el dibujo, las piezas, el gesto de colgar, la ficha y el botón; 3) ver que el pueblo lo construya, cuelgue, descuelgue y coma lo seco; 4) traducir los textos nuevos (`node herramientas/idiomas.mjs --faltan en`, y también `pt` y `zh`: no hay ninguno hecho); 5) `herramientas/formas.mjs` y `herramientas/partidas-viejas.mjs`; 6) medir 6 días en la isla 11 y comparar la comida perdida con y sin secadero; 7) `README.md`, `docs/ARTE.md` y `docs/ARQUITECTURA.md`, y publicar.
-- **Los pueblos que se quedan a defenderse aguantan poco (v592). A MEDIAS, sin publicar: rama `claude/project-thread-defensa-pueblos`, sobre la v601** (reemplaza a `claude/project-thread-hkd88q`).
-  - Causa: casi siempre moría primero el guardia, que salía solo y de día contra leones que no atacaban a nadie, porque tenía prohibido huir. Después caía el siguiente guardia.
-  - Hecho: el guardia compara su miedo con su valentía antes de salir (`daresBeast` en `src/world/invaders.js`; `o.Flee` del soldado en `src/ai/utility.js`); «nos quedamos» solo pesa con alguien al lado (`src/ai/stand.js`); el que huye corre hacia los suyos (`ownPeople` en `src/ai/jobs/animal-jobs.js`). «Corriendo hacia los suyos» ya está en los cuatro idiomas.
-  - Medido en la rama anterior, 10 personas obligadas a quedarse junto a los leones: antes murieron 6 de 30 en 2 días (islas 11, 2026 y 777) y 13 de 40 en 3 días (5, 42, 99 y 314); con el cambio, 0 de 70.
-  - Medido sobre la v601, isla 11, 2 días, 3 leones: 0 muertes en las dos versiones, así que esa prueba no las distingue. Los guardias siguen saliendo con el cambio (`defiende` 149 contra 81).
-  - Falta: medir con 4 lobos, 7 leones y 3 osos, antes y después (se cortó al apagar la PC): `node herramientas/medir-defensa.mjs CARPETA 11 2 wolf 4`, con CARPETA = `.` o una copia de `main`. Después, `herramientas/revisar.mjs`, mirar capturas, número de versión, README y publicar.
+- **Pueblos que se defienden (v604), lo que no se probó:** un celular de verdad, y un ataque decidido de una manada con hambre: en la prueba (isla 11, 2 días, 10 personas obligadas a quedarse, `herramientas/medir-defensa.mjs`) nadie murió con 7 leones, 3 osos ni 4 lobos, pero los animales tampoco los buscaban todo el tiempo. Ojo con la otra punta: los vecinos huyen más rato que antes (unas 1.600 anotaciones contra 1.200), así que trabajan un poco menos mientras hay fieras cerca.
 
 **Empezá por acá, en este orden** (28 dic 2026, con la v536 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
 
