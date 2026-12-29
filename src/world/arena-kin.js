@@ -1,0 +1,153 @@
+// El simulador de peleas: los que no pelean como los demás. Una ficha por especie o raza, y nada más: ES ACÁ DONDE SE SUMA UNA NUEVA.
+//
+// Una especie nueva entra sola a la lista si tiene su herramienta en Vida (ui/tools.js) y una de estas dos cosas: su golpe en DEFENSE (ai/fight.js), o su ficha acá.
+//   life  la vida (una persona: 100) · hit  lo que saca su golpe a una persona · a  medio largo, en casillas · run  casillas por paso · every  cada cuánto pega
+//   k     con qué cuerpo se dibuja, si no es el mismo nombre · bug  es un insecto (vive en grid.bugs) · make(k)  lo que lleva puesto; k: el número de cada uno en su bando
+//   fly   { a, run, turn, every, high, puff } pelea volando · swim { a, run, turn, every } pelea nadando (arena-free.js) · sea  solo vale algo en el agua · dry  los pasos que aguanta afuera
+//   ashore  si es del agua, cuánto pega en tierra
+//   s     cómo se lo ve: [andando, peleando] y, si vuela, [posado, en picada, subiendo, dando vueltas]
+//   nimble cuánto le erran · clings  se prende y no suelta · pack  van varios contra el mismo · many  se suman de a diez · hop  avanza a los saltos
+//   act(ctx, f, foes, p, T)  lo suyo, antes que lo de todos: true si ya se ocupó de este paso
+//   on(ctx, f, t, dmg, T)    le acaba de pegar a t (que sigue vivo) · guard(ctx, f, by, dmg, far)  le están pegando: devuelve cuánto le entra
+// T son las herramientas de arena.js (KIT). Cómo pelea cada uno sale de cómo es de verdad:
+// · Abeja: pica una sola vez a un animal de piel gruesa y se muere, porque el aguijón queda clavado; el olor llama a las demás. Una persona aguanta cerca de mil (discoverwildlife.com).
+// · Hormiga: las chicas agarran de las patas y sujetan entre varias; ganan por cantidad (scientificamerican.com/article/ants-and-the-art-of-war). A uno grande se le suben.
+// · Bicho torito: mete el cuerno abajo del otro, lo levanta y lo tira (nationalgeographic.com, rhino beetle weapons). · Grillo: se traban con las mandíbulas y el que gana canta.
+// · Tortuga de tierra: choca con el caparazón y busca meterse abajo para dar vuelta al otro (enviroliteracy.org). · Libélula: caza en el aire y sujeta con las patas.
+import { burst, floatText } from '../core/fx.js';
+import { rise } from './powers.js?v=651';
+import { RANGE } from './bow.js?v=651';
+
+const roll = (ctx, p) => ctx.rng() < p;
+const later = (o, t) => { if (!o.dead) o.next = Math.max(o.next, t); };
+// Tirarlo por el aire de verdad: vuela y cae (powers.js). El que nada o vuela no se levanta.
+export function toss(ctx, f, o, up, way, T) {
+  if (o.dead || o.how === 'swim' || o.how === 'fly' || o.how === 'stuck') return false;
+  const p = T.at(ctx.w, f), q = T.at(ctx.w, o), d = Math.hypot(q.x - p.x, q.y - p.y) || 1, b = o.bug;
+  o.land = -1; o.spot = null; o.shot = false; o.ride = null; o.stun = ctx.tick + 24;
+  rise(ctx.w, ctx.grid, b ? { b: o.c } : o.c ? { c: o.c } : { e: o.e }, { by: null, vz: up, vx: (q.x - p.x) / d * way, vy: (q.y - p.y) / d * way * 0.6 }); return true;
+}
+const flat = (T, ctx, a, b) => T.gap(T.at(ctx.w, a), T.at(ctx.w, b));
+const nearest = (T, ctx, p, foes) => { let t = null, bd = Infinity; for (const o of foes) if (!o.dead) { const d = T.gap(p, T.at(ctx.w, o)); if (d < bd) { bd = d; t = o; } } return [t, bd]; };
+
+// ---- subírsele encima ---- Hormigas y termitas: a uno mucho más grande le trepan y lo muerden desde ahí, repartidas por el cuerpo.
+function climb(ctx, f, foes, p, T) {
+  const { tick, w } = ctx, c = f.c;
+  if (!f.foe || f.foe.dead || tick >= f.think) { const was = f.foe; T.choose(ctx, f, p, foes, new Map()); if (f.foe !== was) f.ride = null; }
+  const t = f.foe; if (!t || t.a < f.a * 2.2 || t.how === 'fly' || t.how === 'swim') { f.ride = null; c.z = 0; return false; }   // de su tamaño: pelea en el suelo, como todos
+  const q = T.at(w, t), u = (f.luck % 97) / 97, v = (f.luck % 53) / 53; T.pose(ctx, f, null, !!f.ride);
+  if (!f.ride) {
+    f.wx = q.x - p.x; f.wy = q.y - p.y; if (Math.abs(f.wx) > t.a + 0.05 || Math.abs(f.wy) > t.b + 0.12) return true;
+    f.ride = t; f.up = 0; f.next = Math.max(f.next, tick + 6);
+  }
+  f.up = Math.min(1, f.up + 0.03);                                          // sube de a poco
+  const tall = t.arm ? 0.95 : Math.min(1, t.a * 1.1), wide = t.arm ? 0.13 : t.a * 0.7, walk = Math.sin(tick * 0.05 + f.luck) * 0.05;
+  f.wx = f.wy = 0; p.x = q.x + (u - 0.5) * 2 * wide + walk; p.y = q.y + 0.03; c.z = f.up * (0.08 + v * tall); c.face = Math.cos(tick * 0.05 + f.luck) > 0 ? 1 : -1;
+  if (tick < f.next) return true;
+  f.next = tick + Math.round(f.pace * (0.8 + ctx.rng() * 0.5)); c.hitAt = tick; if (roll(ctx, 0.85)) T.strike(ctx, f, t, f.hit * T.hide(f, t) * (0.65 + 0.7 * ctx.rng()), 0);
+  return true;
+}
+// ---- a los saltos ----
+function hop(ctx, f, far, high) {                                           // c.z sigue el salto mientras avanza
+  const c = f.c, go = Math.hypot(f.vx, f.vy) > 0.006; f.ph = go || f.ph > 0 ? (f.ph ?? 0) + 1 / far : 0; if (f.ph >= 1) f.ph = go ? 0 : 0;
+  c.p = f.ph; c.z = Math.sin(f.ph * Math.PI) * high; return f.ph > 0;
+}
+// ---- el topo, por abajo ---- Va bajo tierra, donde nadie le pega, y sale al lado del otro.
+function burrow(ctx, f, foes, p, T) {
+  if (ctx.A.sea) return false;
+  const { tick } = ctx, c = f.c; if (!f.foe || f.foe.dead || tick >= f.think) T.choose(ctx, f, p, foes, new Map());
+  const t = f.foe; if (!t) { c.deep = undefined; return false; }
+  const q = T.at(ctx.w, t), d = T.gap(p, q);
+  if (tick < (f.outTo ?? 0)) { c.deep = undefined; f.under = false; return false; }   // salió: pelea arriba un rato, como todos
+  if (f.under && d < t.a + f.a + 0.3) { c.deep = undefined; f.under = false; f.outTo = tick + 45; f.next = tick + 2; burst(p.x, p.y + 0.35, 'dust', ctx.rng); return false; }
+  c.deep = 1; c.s = 'walk'; f.under = true; f.spot = null; f.land = -1; const L = t.a * 0.85 + f.reach; f.wx = q.x + (p.x < q.x ? -L : L) - p.x; f.wy = q.y - p.y; return true;
+}
+// ---- la rana ---- A lo que le entra en la boca le tira la lengua y se lo traga. A los demás, saltos y empujones.
+function tongue(ctx, f, foes, p, T) {
+  const { tick, w } = ctx; if (tick < (f.lickAt ?? 0)) return false;
+  for (const o of foes) {
+    if (o.dead || !o.bug || o.max > 1.3) continue; const q = T.at(w, o), d = T.gap(p, q); if (d > 0.95) continue;
+    f.lickAt = tick + 26 + Math.floor(ctx.rng() * 16); f.c.face = q.x >= p.x ? 1 : -1; f.c.lick = { x: o.c.x, y: o.c.y - (o.c.z ?? 0), until: tick + 4 };
+    if (roll(ctx, o.max > 0.8 ? 0.45 : 0.75)) T.strike(ctx, f, o, 9, 0); return true;
+  }
+  return false;
+}
+// ---- el elfo ---- Tira y se corre: nunca deja que se le arrimen mientras le queden flechas y tenga para dónde ir.
+function kite(ctx, f, foes, p, T) {
+  if (f.shot || !(ctx.w.get(f.e, 'Bow')?.arrows > 0) || f.tired > 0.8) return false;
+  const [t, d] = nearest(T, ctx, p, foes); if (!t || d > (f.away ? 3.6 : 2.3) + t.a) { f.away = false; return false; }
+  const q = T.at(ctx.w, t); let best = null, bs = 0.3;
+  for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2, x = Math.cos(a), y = Math.sin(a); if (!T.can(ctx, f, p.x + x * 1.2, p.y + y * 1.2) || !T.can(ctx, f, p.x + x * 2.6, p.y + y * 2.6)) continue; let m = Infinity; for (const o of foes) if (!o.dead) m = Math.min(m, T.gap({ x: p.x + x * 1.5, y: p.y + y * 1.5 }, T.at(ctx.w, o))); if (m - d > bs) { bs = m - d; best = [x, y]; } }
+  if (!best) { f.away = false; return false; }                             // acorralado: a pelear
+  f.away = true; f.spot = null; f.land = -1; f.wx = best[0]; f.wy = best[1]; f.dash = true; f.foe = t; T.pose(ctx, f, ctx.w.get(f.e, 'Brain').job, false); return true;
+}
+// ---- el alien ---- No lleva armas: canta parejo y el aire levanta lo que tiene adelante (lo mismo que usan para levantar sus vainas, race-lore.js). A uno liviano
+// lo revolea; al pesado no lo mueve, pero el zumbido lo aturde. Cada canto lo cansa, y si se le arriman pelea a mano, flojo.
+const HUM = { far: 4.6, rest: 62 };
+function hum(ctx, f, foes, p, T) {
+  const { w, tick, rng } = ctx, job = w.get(f.e, 'Brain').job;
+  if (f.song) {
+    const t = f.song.t, q = !t.dead && T.at(w, t); if (!q || t.gone || T.gap(p, q) > HUM.far + 1.5) { f.song = null; job.act = null; return true; }
+    T.look(f, p, q); job.act = 'shake'; if (tick % 3 === 0) burst(q.x, q.y + 0.2 - rng() * 0.4, 'spark', rng); if (tick < f.song.at) return true;
+    f.song = null; job.act = null; f.next = tick + 8; const lift = Math.min(1, 105 / t.max);
+    if (t.max < 230 && toss(ctx, f, t, 0.2 + 0.24 * lift, 0.07 + rng() * 0.06, T)) T.strike(ctx, f, t, 15 * (0.7 + 0.6 * rng()), 0, true);
+    else { T.strike(ctx, f, t, 7 * (0.7 + 0.6 * rng()), 0.02, true); if (!t.dead) { later(t, tick + 26); t.limp = tick + 40; } }
+    return true;
+  }
+  if (tick < (f.humAt ??= tick + 10 + f.luck % 40)) return false;
+  const [near, d] = nearest(T, ctx, p, foes); if (!near || d > HUM.far) return false;
+  const t = near; if (t.stun > tick) return false;                         // a ese ya lo revoleó otro
+  f.song = { t, at: tick + 12 }; f.spot = null; f.land = -1; f.humAt = tick + HUM.rest + Math.floor(rng() * 30); f.tired = Math.min(1, f.tired + 0.05); return true;
+}
+
+const shell = k => (ctx, f, by, dmg, far) => { f.shut = ctx.tick + 14; return far || by.max > f.max * 5 ? dmg * Math.min(1, k * 1.8) : dmg * k; };   // a uno enorme el caparazón lo frena menos
+const INSECT = { bug: 1, many: 1 };
+export const KIN = {
+  // ---- las otras razas ---- (la vida, sobre 100 de una persona)
+  alien: { life: 80, hit: 4, act: hum },
+  orc: { life: 135, hit: 13, run: 0.95, bold: 0.28, on(ctx, f, t, dmg, T) { if (t.max < 260 && t.a < 0.62 && roll(ctx, 0.3) && toss(ctx, f, t, 0.2, 0.1, T)) { T.strike(ctx, f, t, 5, 0); if (roll(ctx, 0.3)) floatText(T.at(ctx.w, f).x, T.at(ctx.w, f).y - 1, '¡Grraaa!'); } } },   // como en su círculo de lucha: lo agarra y lo tira
+  elf: { life: 85, hit: 6, aim: 0.95, run: 1.22, act: kite, guard: (ctx, f, by, dmg, far) => (roll(ctx, far ? 0.15 : 0.3) ? 0 : dmg) },   // esquiva
+  dwarf: { life: 115, hit: 21, run: 0.8, bold: 0.2, steady: 0.3, guard: (ctx, f, by, dmg) => dmg * 0.7 },   // bajo y macizo: no se lo voltea fácil
+  // ---- criaturas ----
+  mole: { life: 1.6, hit: 0.9, a: 0.13, run: 0.05, every: 9, act: burrow, s: ['walk', 'up'], nimble: 0.1 },   // muerde rapidísimo: come en un cuarto de segundo
+  frog: { life: 1.5, hit: 0.4, a: 0.1, run: 0.06, every: 22, act: tongue, hop: [9, 0.22], s: ['walk', 'walk'], nimble: 0.2, swim: { a: 0.12, run: 0.06, turn: 0.3, every: 22 } },
+  duck: { life: 6, hit: 2.2, a: 0.15, run: 0.06, every: 16, make: () => ({ land: true }), wet: { land: false }, s: ['walk', 'walk'], swim: { a: 0.18, run: 0.055, turn: 0.2, every: 18 },
+    on(ctx, f, t) { if (t.max < f.max * 6) { later(t, ctx.tick + 5); if (roll(ctx, 0.3)) burst(f.c.x, f.c.y - 0.3, 'feather', ctx.rng); } } },   // agarra del cogote y pega con el ala
+  tortoise: { life: 40, hit: 3, a: 0.24, run: 0.016, every: 34, s: ['walk', 'ram'], guard: shell(0.3), steady: 0.3, down: 'flip',
+    on(ctx, f, t, dmg, T) { if (t.unit === 'tortoise' && roll(ctx, 0.22)) { t.stun = ctx.tick + 160; t.c.flipAt = ctx.tick; } else if (!t.arm && t.a < 0.3 && t.max < 60) { t.kx += (T.at(ctx.w, t).x > T.at(ctx.w, f).x ? 1 : -1) * 0.12; } } },
+  turtle: { life: 90, hit: 9, ashore: 0.4, a: 0.3, run: 0.012, every: 30, s: ['crawl', 'crawl'], guard: shell(0.45), steady: 0.4, swim: { a: 0.36, run: 0.075, turn: 0.14, every: 30 } },
+  bat: { life: 0.7, hit: 0.7, nimble: 0.25, clings: 1, s: ['fly', 'fly', 'fly', 'fly'], fly: { a: 0.11, run: 0.12, turn: 0.36, every: 26, high: 1.3, puff: 0.035 } },
+  swallow: { life: 0.7, hit: 0.45, nimble: 0.3, s: ['walk', 'swoop', 'fly', 'fly'], fly: { a: 0.1, run: 0.17, turn: 0.26, every: 30, high: 1.5, puff: 0.025 } },
+  // ---- peces ---- El grande embiste y muerde; la piraña arranca un pedacito, se corre y vuelve: con sangre en el agua van todas al mismo.
+  fish: { k: 'pfish', life: 2.5, hit: 0.7, a: 0.16, many: 1, sea: 1, dry: 900, make: k => ({ sp: [3, 9, 8, 3][k % 4], sz: 0.95, hx: 1, hy: 0 }), swim: { a: 0.17, run: 0.1, turn: 0.26, every: 24 } },
+  piranha: { k: 'pfish', life: 1.2, hit: 1.8, a: 0.14, many: 1, sea: 1, dry: 700, pack: 1, make: () => ({ sp: 5, sz: 0.85, hx: 1, hy: 0 }), swim: { a: 0.14, run: 0.1, turn: 0.32, every: 15 },
+    on(ctx, f, t, dmg, T) { T.hurt(ctx, t, dmg * Math.min(1.2, (1 - (t.hp ?? t.max) / t.max) * 1.6), f); } },
+  // ---- insectos y arañas ----
+  bee: { ...INSECT, life: 0.3, hit: 0.35, pack: 1, nimble: 0.35, make: () => ({ role: 'worker' }), s: ['sit', 'fly', 'fly', 'fly'], fly: { a: 0.045, run: 0.095, turn: 0.4, every: 24, high: 0.95, puff: 0.012 },
+    on(ctx, f, t, dmg, T) { if (t.bug) return; t.dose = Math.min(60, t.dose + 0.09); t.poisoner = f; f.by = null; T.hurt(ctx, f, 9, t); } },   // en piel gruesa el aguijón queda clavado, y ella muere
+  ant: { ...INSECT, life: 0.15, hit: 0.06, a: 0.05, run: 0.042, every: 16, act: climb, make: () => ({ role: 'worker', dir: 1, p: 1 }), s: ['walk', 'walk'], on: hold },
+  termite: { ...INSECT, life: 0.15, hit: 0.05, a: 0.05, run: 0.032, every: 18, act: climb, make: k => ({ role: k % 3 ? 'worker' : 'soldier' }), s: ['walk', 'swarm'], tune(f) { if (f.c.role === 'soldier') { f.hit = 0.16; f.max = 0.24; } }, on: hold },   // una de cada tres, soldado: cabeza grande y tijeras
+  torito: { ...INSECT, life: 1.6, hit: 0.22, a: 0.085, run: 0.026, every: 30, s: ['walk', 'push'], guard: (ctx, f, by, dmg) => (by.bug ? dmg * 0.35 : dmg), steady: 0.4,
+    on(ctx, f, t, dmg, T) { if (f.c.sex === 'M' && t.bug && roll(ctx, 0.6)) toss(ctx, f, t, 0.1, 0.05, T) && (t.stun = ctx.tick + 40); } },
+  isoca: { ...INSECT, life: 0.7, hit: 0.14, a: 0.08, run: 0.01, every: 34, make: () => ({ g: 1 }), s: ['walk', 'walk'] },
+  beetle: { ...INSECT, life: 1, hit: 0.28, a: 0.075, run: 0.036, every: 22, s: ['walk', 'hunt'], guard: (ctx, f, by, dmg) => (by.bug ? dmg * 0.45 : dmg) },
+  caterpillar: { ...INSECT, life: 0.4, hit: 0.05, a: 0.08, run: 0.012, every: 30, make: k => ({ c: k % 4 }), s: ['crawl', 'crawl'], guard(ctx, f, by, dmg) { if (by.bug && roll(ctx, 0.4)) { later(by, ctx.tick + 26); by.limp = ctx.tick + 40; } return dmg; } },   // se sacude y escupe verde: el que la mordió tiene que limpiarse
+  dragonfly: { ...INSECT, life: 0.6, hit: 0.4, nimble: 0.4, clings: 1, make: () => ({ sz: 1.1, ripe: 0 }), s: ['sit', 'fly', 'fly', 'fly'], fly: { a: 0.075, run: 0.15, turn: 0.42, every: 18, high: 1, puff: 0.012 } },
+  nymph: { ...INSECT, life: 0.5, hit: 0.34, a: 0.075, run: 0.014, every: 26, make: () => ({ g: 1, wet: false }), s: ['creep', 'strike'], arm: 1.9 },   // dispara la mandíbula de abajo: llega el doble de lejos
+  hopper: { ...INSECT, life: 0.7, hit: 0.16, a: 0.075, run: 0.05, every: 28, hop: [8, 0.3], nimble: 0.25, make: () => ({ young: false }), s: ['sit', 'sit'],
+    on(ctx, f, t, dmg, T) { const s = T.at(ctx.w, f).x > T.at(ctx.w, t).x ? 1 : -1; f.kx += s * 0.22; if (t.bug) t.kx -= s * 0.1; f.spot = null; } },   // patada con las espinas, y salta para atrás
+  cricket: { ...INSECT, life: 0.6, hit: 0.18, a: 0.07, run: 0.04, every: 20, hop: [8, 0.18], nimble: 0.2, make: () => ({ young: false }), s: ['sit', 'sit'], win(ctx, f) { if (f.c.sex === 'M') f.c.sing = ctx.tick + 20; } },
+  spider: { ...INSECT, life: 0.5, hit: 0.12, a: 0.07, run: 0.05, every: 30, nimble: 0.2, make: k => ({ g: 1, web: null, young: false, c: k % 4, sz: 1 }), s: ['walk', 'walk'],
+    on(ctx, f, t, dmg, T) { if (t.max < 3) { t.dose = Math.min(4, t.dose + 0.4); t.poisoner = f; later(t, ctx.tick + 24); t.limp = ctx.tick + 80; } else t.dose = Math.min(60, t.dose + 0.02); } },   // el veneno afloja al insecto; a una persona casi no le hace nada
+};
+function hold(ctx, f, t) { if (t.bug || t.max < 3) { later(t, ctx.tick + 4); t.limp = ctx.tick + 12; } }   // la agarran de una pata: casi no se puede mover
+// Quiénes quedan afuera, y por qué: no tienen con qué pegar o no se mueven del lugar.
+export const PEACEFUL = new Set(['coral', 'clam', 'urchin', 'krill', 'worm', 'maggot', 'butterfly', 'fly']);
+export const kinOf = f => KIN[f.unit] ?? null;
+export const tiny = f => !!f.bug;
+// Los de a saltos, el que tiene el caparazón cerrado o está patas para arriba: lo que se ve, después de moverse.
+export function shape(ctx, f) {
+  const K = kinOf(f); if (!K || !f.c || f.c.gone || f.c.aloft) return;
+  if (K.hop && f.how !== 'swim') { const up = hop(ctx, f, ...K.hop); if (f.c.k === 'frog') f.c.s = up ? 'hop' : 'walk'; }
+  if (f.unit === 'tortoise') { if (ctx.tick < f.stun) { f.c.s = 'flip'; f.c.tip = 0; } else if (ctx.tick < f.shut && f.land < 0) { f.c.s = 'shell'; f.c.t = 60; } }
+}
