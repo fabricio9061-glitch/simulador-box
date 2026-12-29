@@ -4,14 +4,14 @@ import { BUILD, KINDS, bigKind, finishPlan } from './build.js';
 import { FARM } from './farm.js';
 import { makeHut, rehome } from './housing.js';
 import { makeBarracks } from './military.js';
-import { makeMarket } from './stall.js?v=650';
-import { makeWorkshop } from './workshops.js?v=650';
+import { makeMarket } from './stall.js?v=652';
+import { makeWorkshop } from './workshops.js?v=652';
 import { makeDock } from './fishing.js';
 import { makeApiary, makePlaza, makeTavern } from './commons.js';
 import { cutTree, uprootStump } from './trees.js';
 import { covered, drawings, drawnBox, eachTile } from './drawn-room.js';
 import { noOverlap } from './no-overlap.js';
-import { clearRuinAt } from './ruins.js?v=650';
+import { clearRuinAt } from './ruins.js?v=652';
 import { burst } from '../core/fx.js';
 
 const MAKE = { [BUILD.HUT]: makeHut, [BUILD.BARRACKS]: makeBarracks, [BUILD.DOCK]: makeDock, [BUILD.APIARY]: makeApiary, [BUILD.PLAZA]: makePlaza, [BUILD.TAVERN]: makeTavern, [BUILD.MARKET]: makeMarket };
