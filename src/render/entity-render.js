@@ -1,3 +1,4 @@
+import { zombieLook } from '../world/mad.js';
 import { PIP } from '../world/hatching.js';
 import { sinkIn, openShell, drawHatch } from './hatch-art.js?v=589';
 import { emerging, wetCoat, wetness, wetGround, drawSwaddled } from './birth-art.js?v=589';
@@ -488,8 +489,10 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       if (kinds.length) ctx.drawImage(build(wareFrame(kinds.slice(0, 3), grid?.terrColors?.[home?.village ?? 0] ?? '#a8463c'), cam.z), Math.round(cx - 20 * S), Math.round(by + S), 40 * S, 18 * S);
     }
     const lying = pose === 'lie' || pose === 'dead', fw = species === 'human' ? (lying ? 22 : 11) * (young ? 0.7 : 1) : dw / scale * 0.72, fh = species === 'human' ? (lying ? 8 : 21) * (young ? 0.7 : 1) : dh / scale * 0.62;
-    if (!carcass && species === 'human' && w.get(e, 'Sick')?.kind === 'peste') { const mk = markOf(species, null, 0, { k: 'peste', sev: w.get(e, 'Sick').severity }); if (mk) img = marked(img, mk, H, (e * 0.6180339) % 1); }
-    if (!carcass && species !== 'human' && (g?.mut || H?.scar || H?.dose > 0 || w.get(e, 'Vital')?.ill?.k === 'peste')) { const mk = markOf(species, g?.mut, H?.scar, w.get(e, 'Vital')?.ill); if (mk) img = marked(img, mk, H, (e * 0.6180339) % 1); }   // secuelas de la radiación
+    const rot = carcass ? null : zombieLook(brain);                          // infectado o zombie (world/zombie.js)
+    if (rot) { const mk = markOf(species, g?.mut, H?.scar, rot); if (mk) img = marked(img, mk, H, (e * 0.6180339) % 1); }
+    else if (!carcass && species === 'human' && w.get(e, 'Sick')?.kind === 'peste') { const mk = markOf(species, null, 0, { k: 'peste', sev: w.get(e, 'Sick').severity }); if (mk) img = marked(img, mk, H, (e * 0.6180339) % 1); }
+    if (!rot && !carcass && species !== 'human' && (g?.mut || H?.scar || H?.dose > 0 || w.get(e, 'Vital')?.ill?.k === 'peste')) { const mk = markOf(species, g?.mut, H?.scar, w.get(e, 'Vital')?.ill); if (mk) img = marked(img, mk, H, (e * 0.6180339) % 1); }   // secuelas de la radiación
     if (damp > 0) img = wetCoat(img, damp);
     if (burnt) img = charred(img, burnt, (e * 0.6180339) % 1);
     if (lit) { flamesBehind(ctx, cx, by, fw, fh, scale, timeMs, e % 97); burnSmoke(H ?? carcass, p.x, p.y, fw * scale / (TILE * cam.z), timeMs); }
@@ -815,7 +818,7 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
     slope = (at(rx + 0.6) - at(rx - 0.6)) / 1.2 * 5.5 * face;
   }
   return humanRig(p, { x: rx, y: ry, t: timeMs / 1000, look, sex, dir: mover?.aloft ? 'down' : p.dir ?? 'down', held: !!mover?.aloft, act: mover?.aloft ? null : doing, workAt, bruise: !!B, woven: doing === 'weave' ? Math.max(0, Math.min(3, Math.floor((1 - job.left / 150) * 4))) : doing === 'mold' || doing === 'moldbrick' ? Math.max(0, Math.min(1, 1 - job.left / 160)) : null, reel: (!!B && tk >= B.at && tk - B.at < 6) || (brain?.reel != null && tk >= brain.reel && tk - brain.reel < 5), pluck: picks ? { item: job.item ?? (job.hv ? 'honey' : 'berries'), got: job.got > 0, ate: !!job.ate } : null, bow: w.has(e, 'Bow'), block: brain?.guard != null && tk >= brain.guard && tk - brain.guard < 8, run: !!mover?.run, young, old: lifeStage(w, e) === 'old',
-    tired, tense: mood?.stress ?? 0, lookAt, slope, pick: picked, seed: (e * 0.6180339) % 1, fps: 30, spear: spear && !wear.load, sneak: !!mover?.sneak && !mover?.run, crawl: mover?.crawl && !brain?.job?.act ? (brain?.job?.peek ? 'peek' : 'go') : null, ...wear });
+    tired, tense: mood?.stress ?? 0, lookAt, slope, pick: picked, seed: (e * 0.6180339) % 1, fps: 30, spear: spear && !wear.load, sneak: !!mover?.sneak && !mover?.run, zombie: !!brain?.mad?.z, crawl: mover?.crawl && !brain?.job?.act ? (brain?.job?.peek ? 'peek' : 'go') : null, ...wear });
 }
 // Aldeano 32x32: mira hacia donde camina (4 direcciones) y anima el trabajo (talar, picar, martillar).
 // Lo que tiene en la mano de verdad: sin hacha ni pico golpea con una piedra, y al arar se ve su azada.

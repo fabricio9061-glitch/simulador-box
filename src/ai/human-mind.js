@@ -18,6 +18,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { floatText } from '../core/fx.js';
 import { opinion, bond, FRIEND } from '../world/social.js';
+import { zombieThought } from '../world/zombie.js';
 import { SHY, dread, plagued, plagueThought } from '../world/plague.js';
 import { SKILLS, practice, skill } from '../world/skills.js';
 import { nameOf } from '../world/family.js';
@@ -205,6 +206,7 @@ export function humanThought(w, e, tick, fem) {
     case 'Watch': return `Miro cómo trabaja ${who(j.to)}: cuando sea grande quiero hacerlo igual.`;
   }
   const hp = w.get(e, 'Health'); if (hp?.venom > 0.5) return `¡Ay, cómo duele! Me picó ${hp.venomBy === 'escorpión' ? 'un escorpión: tengo que mirar dónde piso' : biterName(hp.venomBy)}.`;
+  const zt = zombieThought(w, e, tick); if (zt) return zt;                // lo mordieron, o vio a uno (world/zombie.js)
   const pl = plagueThought(w, e, tick); if (pl) return pl;
   const ds = farewellThought(w, e, tick) || brawlThought(w, e, tick) || bowThought(w, e) || basketThought(w, e); if (ds) return ds;
   const pet = petPersonThought(w, e, tick); if (pet) return pet;

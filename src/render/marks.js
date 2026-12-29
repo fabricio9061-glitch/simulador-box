@@ -16,8 +16,9 @@ function sheet(col, cut, s) {
 // Qué se le ve: con qué nació, lo que le quedó y, si está muy enfermo ahora, el pelo que se le cae. null: nada.
 export function markOf(kind, mut, scar, ill) {
   const pest = ill?.k === 'peste' && ill.sev > 0.18 ? Math.min(1, Math.ceil((ill.sev - 0.1) * 8) / 4) : 0;   // de a poco: cuanto más grave, más se le ve
+  const rot = ill?.k === 'zombie' && ill.sev > 0.12 ? Math.min(1, Math.ceil(ill.sev * 8) / 8) : 0;   // la infección zombie
   const bald = ill?.k === 'radiacion' && ill.sev > 0.45 && HAIR.has(kind), m = mut && mut.k !== 'small' ? mut.k : null;
-  return m || bald || pest || scar > 0 ? { m, bald, pest, tuft: scar > 0 && !bald } : null;
+  return m || bald || pest || rot || scar > 0 ? { m, bald, pest, rot, tuft: scar > 0 && !bald } : null;
 }
 const skins = new WeakMap();
 // owner: de quién es el lienzo (cada animal el suyo). seed: 0 a 1, dónde le tocan las manchas.
@@ -35,6 +36,10 @@ export function marked(img, k, owner, seed = 0) {
   if (k.m === 'white') pale(q => q); else if (k.m === 'dark') all('multiply', '#6a6272'); else if (k.m === 'spots') pale(q => sheet(q, 0.52, v));
   if (k.bald) { all('color', sheet('#d09a8c', 0.5, v + 5)); all('color-dodge', sheet('#4a3e3c', 0.5, v + 5)); } else if (k.tuft) pale(q => sheet(q, 0.62, v + 10));
   if (k.pest) { x.globalAlpha = k.pest; x.globalAlpha = 0.55 * k.pest; all('saturation', '#8a8a8a'); all('color-dodge', '#4c4c3c'); x.globalAlpha = k.pest; all('multiply', '#dce2c0'); all('multiply', sheet('#a070a8', 0.62 - 0.08 * k.pest, v + 20)); x.globalAlpha = 1; }   // pálido, con las manchas moradas de la peste
+  if (k.rot) {                                                            // zombie: la piel verde grisácea, manchas podridas y sangre vieja
+    x.globalAlpha = 0.8 * k.rot; all('saturation', '#7c7c7c'); x.globalAlpha = 0.6 * k.rot; all('color', '#86a052'); x.globalAlpha = k.rot; all('screen', '#2c3a1a');
+    all('multiply', sheet('#93a062', 0.62, v + 30)); if (k.rot > 0.4) all('multiply', sheet('#b04a48', 0.72, v + 40)); x.globalAlpha = 1;
+  }
   x.globalCompositeOperation = 'destination-in'; x.drawImage(img, 0, 0);   // lo pintado afuera del cuerpo se va
   x.globalCompositeOperation = 'source-over';
   return c;

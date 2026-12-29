@@ -95,7 +95,7 @@ const SLOW = { frog: frogThrift, hedgehog: o => (o.slow ? 0.15 : o.s === 'den' ?
 
 function step(o, tick, grid) {
   const mode = MODES[o.k];
-  if (!mode) return;
+  if (!mode || o.mad?.z) return;                                          // un zombie no come ni se cura (zombie.js)
   if (o.vf == null) o.vf = 0.65 + ((o.ph ?? 0.5) % 1) * 0.3;
   if (o.vh == null) { o.ve ??= 0.8; o.vh = 1; o.vb ??= tick; }               // las crías nacen con el hambre puesta pero sin lo demás
   if (o.away) { o.vf = Math.max(o.vf ?? 1, 0.8); o.vw = 1; return; }   // migró: come y toma en el sur

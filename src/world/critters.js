@@ -298,6 +298,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
     if (!(++turn & 7)) yield;
     if (c.gone || c.away || c.k === 'krill' || c.k === 'whale' || c.k === 'orca') continue;   // (los que migraron están lejos, en el sur; los del mar abierto: seaTick)
     if (c.aloft) continue;                                              // en la mano del jugador o en un tornado (powers.js)
+    if (c.mad?.z && isCoral(c) && frenzyStep(w, grid, rng, c, tick)) continue;
     if (isCoral(c)) { coralStep(w, grid, rng, c, tick, env); continue; }  // pegado al fondo: no huye, no toma agua ni se muda
     if (iceExitStep(grid, rng, c, tick)) continue;                      // se va nadando de la isla de hielo (ice-exit.js)
     if (grid.wave && (c.washed || waveRun(grid, c, tick))) continue;    // la gran ola: la lleva el agua, o corre tierra adentro (wave-hits.js, wave-mind.js)
@@ -1928,7 +1929,7 @@ export function critterNear(grid, x, y, r = 0.8) {
   return best;
 }
 export function critterInfo(grid, best) {
-  const html = infoText(grid, best), now = html && (madOf(best, grid.tickNow ?? 0) ? 'fuera de sí: se le tira a todo lo que ve' : best.mad?.o ? 'se le pasó: vuelve adonde estaba, sin entender qué pasó' : null) || html && (laborText(best, grid.tickNow ?? 0) ?? hatchText(best, grid.tickNow ?? 0) ?? tinyText(best, grid.tickNow ?? 0) ?? iceExitDoing(best) ?? spoilsDoing(best) ?? temperDoing(best));     // peleando por la comida o esperando las sobras: eso va primero
+  const html = infoText(grid, best), now = html && (madOf(best, grid.tickNow ?? 0) ? best.mad.z ? 'es un zombie: camina lento y muerde al que alcanza' : 'fuera de sí: se le tira a todo lo que ve' : best.mad?.o ? 'se le pasó: vuelve adonde estaba, sin entender qué pasó' : null) || html && (laborText(best, grid.tickNow ?? 0) ?? hatchText(best, grid.tickNow ?? 0) ?? tinyText(best, grid.tickNow ?? 0) ?? iceExitDoing(best) ?? spoilsDoing(best) ?? temperDoing(best));     // peleando por la comida o esperando las sobras: eso va primero
   return now ? html.replace(/(<\/strong>)[^·]*/, `$1${now} `) : html;
 }
 function infoText(grid, best) {

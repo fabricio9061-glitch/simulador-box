@@ -77,7 +77,7 @@ function tileGrid(T) {
 }
 
 // ---- las secciones ----
-const OPEN = new Set(['que', 'peste', 'lesfalta']);                                       // las que arrancan abiertas; '-que' recuerda que se cerró
+const OPEN = new Set(['que', 'peste', 'zombie', 'lesfalta']);                                       // las que arrancan abiertas; '-que' recuerda que se cerró
 let secsOpen = new Set(['piensa']);
 try { const o = JSON.parse(localStorage.getItem('simuladorbox.secs') ?? 'null'); if (Array.isArray(o)) secsOpen = new Set(o); } catch {}
 const starts = k => OPEN.has(k) || k.startsWith('of-');                // of-: los grupos de la ficha «Oficios»
