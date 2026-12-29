@@ -72,7 +72,7 @@ export function emotionOf(w, e, tick) {
   if (F?.end === 'lost' && tick - F.at < TPD / 2) add('tristeza', 0.5, 'perdió una pelea');
   if (j === 'PartFight') add('miedo', 0.4, 'teme que se lastimen');
   if (j === 'Expel') add('enojo', 0.8, 'alguien vino a sacar lo que es de su pueblo');
-  if ((j === 'Defend' || j === 'Repel' || j === 'Raid' || (j === 'Succor' && b.job.act)) && b.job.next > tick - 60) add('enojo', 0.8, 'está peleando');
+  if ((j === 'Defend' || j === 'Repel' || j === 'Raid' || (j === 'March' && b.job.act === 'fight') || (j === 'Succor' && b.job.act)) && b.job.next > tick - 60) add('enojo', 0.8, 'está peleando');
   if (j === 'Stand') add('enojo', 0.9, b.job.who === e ? 'un animal lo atacó' : 'un animal atacó a uno de los suyos');
   if (j === 'FillDen') add('enojo', 0.35 + 0.2 * m.bold, 'esos animales le traen problemas al pueblo');
   if (mood?.break?.kind === 'furia') add('enojo', 0.9, 'no aguanta más');

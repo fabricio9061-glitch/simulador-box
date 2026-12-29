@@ -11,9 +11,9 @@ import { countOf } from '../entities/inventory.js';
 import { mindOf, tickNow } from '../ai/mind.js';
 import { opinion, bond, foesOf, FRIEND } from './social.js';
 import { nameOf } from './family.js';
-import { temperOf } from './society.js?v=650';
-import { force } from './claims.js?v=650';
-import { struckBy } from './invaders.js?v=650';
+import { temperOf } from './society.js?v=651';
+import { force } from './claims.js?v=651';
+import { struckBy } from './invaders.js?v=651';
 import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { calmOf, madOf } from './mad.js';
 
@@ -31,7 +31,7 @@ export const kin = (w, a, b) => {
 export function fit(w, o) {
   const h = w.get(o, 'Health'), b = w.get(o, 'Brain');
   return !!h && w.has(o, 'Person') && !w.has(o, 'Carcass') && awake(b) && lifeStage(w, o) !== 'young' && !w.has(o, 'Pregnancy') && !(w.get(o, 'Sick')?.severity > 0.2)
-    && h.hp > h.max * 0.55 && !w.get(o, 'Mover')?.aloft && !w.get(o, 'Mood')?.break && !madOf(b, tickNow()) && !['FishBoat', 'WhaleHunt', 'Umiak', 'Flee', 'FleeFire', 'Evacuate', 'Rescue', 'Raid', 'Defend', 'Succor', 'Repel', 'Caravan'].includes(b.job?.type);
+    && h.hp > h.max * 0.55 && !w.get(o, 'Mover')?.aloft && !w.get(o, 'Mood')?.break && !madOf(b, tickNow()) && !['FishBoat', 'WhaleHunt', 'Umiak', 'Flee', 'FleeFire', 'Evacuate', 'Rescue', 'Raid', 'March', 'Defend', 'Succor', 'Repel', 'Caravan'].includes(b.job?.type);
 }
 
 // Dos caracteres que chocan: dos mandones, uno de mecha corta, uno que no para con otro que se toma todo con calma. Se conocen en el trato: cada rato

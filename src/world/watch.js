@@ -8,14 +8,14 @@
 // Lo que ve (look): a un lobo, un oso, un jaguar o un oso polar que entra en su tierra le sale al paso, le grita y, de noche, le muestra el fuego.
 // El animal decide: compara el miedo con las ganas que tiene de entrar (shy). Casi todos se van; al que no, el guardia da la voz y salen a pelearlo
 // (tarea Defend). Lo mismo si ve venir a un soldado enemigo, aunque todavía no haya pisado el pueblo.
-import { HOUR } from '../core/calendar.js?v=650';
+import { HOUR } from '../core/calendar.js?v=651';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { floatText } from '../core/fx.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf, aName, perceives, remember } from '../ai/mind.js';
 import { fearFor, idOf, aliveX, keyOf, byKey } from '../ai/temper.js';
-import { inTown, warWith } from './invaders.js?v=650';
+import { inTown, warWith } from './invaders.js?v=651';
 import { nameOf } from './family.js';
 
 const REACH = 5, SIGHT = 11, STEPS = 28;     // REACH: hasta cuántas casillas afuera de la frontera le importa lo que se acerca; STEPS: en cuántos tramos se parte la vuelta
@@ -121,7 +121,7 @@ function look(ctx, e) {
     const person = w.has(o, 'Person'); if (!person && !BEASTS.has(idOf(w, o))) continue;
     const q = at(w, o), d = near(q); if (d == null) continue;
     const ob = w.get(o, 'Brain'); if (ob.asleep || ob.inside || !aliveX(w, o) || (ob.retreat && tick < ob.retreat.until) || (b.let?.x === o && tick < b.let.until)) continue;
-    if (person ? !warWith(village, townOf(w, o)) || !(w.has(o, 'Soldier') || ob.job?.type === 'Raid') : lifeStage(w, o) === 'young') continue;
+    if (person ? !warWith(village, townOf(w, o)) || !(w.has(o, 'Soldier') || ob.job?.type === 'Raid' || ob.march?.what === 'raid') : lifeStage(w, o) === 'young') continue;
     if (perceives(w, e, o, lit ? d * 0.8 : d, q)) { bd = d; best = o; }
   }
   for (const o of w.query('Critter')) {
