@@ -5,13 +5,14 @@
 // quedó mejor. Lo que tarda en verse (que tome agua, que quede preñada, que una familia lo adopte) queda en una lista corta de esperas, que se
 // mira cada tanto y se vence; la que puede llevar días se guarda con la partida. Acá solo se mira el mundo: nada cambia.
 import { TICKS_PER_DAY } from '../core/time.js';
-import { did, has, most } from '../core/achievements.js?v=609';
+import { did, has, most } from '../core/achievements.js?v=610';
 import { CAUSE, eats } from '../data/foodweb.js';
-import { isSnake } from '../data/snake-kinds.js?v=609';
+import { isSnake } from '../data/snake-kinds.js?v=610';
 import { lifeStage } from '../entities/spawn.js';
 import { B, FIRST_LAND } from './biomes.js';
 import { tileAt, wetAt } from './anywhere.js';
 import { drinkableNear, lakeAt } from './lakes.js';
+import { stallOf } from './stall.js?v=610';
 import { freezing } from './cold-blood.js';
 import { coldAt } from './frost.js';
 import { icyAt } from './ice-sea.js';
@@ -98,6 +99,8 @@ export function dropped(G, o) {
   if (s.foe != null && w.has(s.foe, 'Health') && gap(w.get(s.foe, 'Position'), p) >= 6) done('pelea', 'foe');
   if (s.town && ownerAt(grid, i) < 0 && towns.every(v => Math.hypot(v.center[0] - p.x, v.center[1] - p.y) >= 25)) done('lejos', 'town');
   if (s.parched != null && !wet && drinkableNear(grid, Math.floor(p.x), Math.floor(p.y))) wait('sed', 900, () => alive(w, o) && w.get(o.e, 'Needs').thirst > s.parched + 0.25);
+  const T = id === 'human' ? w.get(o.e, 'Brain')?.trade : null, to = T && T.phase === 'visit' ? towns.find(v => (v.id ?? 0) === T.to) : null, stall = to ? stallOf(w, to) : null;
+  if (stall != null && gap(w.get(stall, 'Position'), p) < 4 && Math.hypot(p.x - s.x, p.y - s.y) > 10) did('mercadomano');
   // travesuras
   if (id === 'penguin' && !wet && grid.map.bio[i] === B.desert) did('calor');
   if (id === 'elephant' && isleAt(grid, p.x, p.y)) did('elefhielo');

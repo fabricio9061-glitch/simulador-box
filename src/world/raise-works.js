@@ -4,16 +4,17 @@ import { BUILD, KINDS, bigKind, finishPlan } from './build.js';
 import { FARM } from './farm.js';
 import { makeHut, rehome } from './housing.js';
 import { makeBarracks } from './military.js';
-import { makeWorkshop } from './workshops.js?v=609';
+import { makeMarket } from './stall.js?v=610';
+import { makeWorkshop } from './workshops.js?v=610';
 import { makeDock } from './fishing.js';
 import { makeApiary, makePlaza, makeTavern } from './commons.js';
 import { cutTree, uprootStump } from './trees.js';
 import { covered, drawings, drawnBox, eachTile } from './drawn-room.js';
 import { noOverlap } from './no-overlap.js';
-import { clearRuinAt } from './ruins.js?v=609';
+import { clearRuinAt } from './ruins.js?v=610';
 import { burst } from '../core/fx.js';
 
-const MAKE = { [BUILD.HUT]: makeHut, [BUILD.BARRACKS]: makeBarracks, [BUILD.DOCK]: makeDock, [BUILD.APIARY]: makeApiary, [BUILD.PLAZA]: makePlaza, [BUILD.TAVERN]: makeTavern };
+const MAKE = { [BUILD.HUT]: makeHut, [BUILD.BARRACKS]: makeBarracks, [BUILD.DOCK]: makeDock, [BUILD.APIARY]: makeApiary, [BUILD.PLAZA]: makePlaza, [BUILD.TAVERN]: makeTavern, [BUILD.MARKET]: makeMarket };
 // w: el mundo visto por la gente de ese pueblo (scoped).
 export function raiseWorks(w, grid, village) {
   const id = village.id ?? 0;

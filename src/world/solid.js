@@ -15,7 +15,7 @@ import { cartSpot, fireSpot } from './camp-fire.js';
 import { ROT_TICKS, treeAt } from './trees.js';
 import { bedsOf } from './beds.js';
 import { FARM } from './farm.js';
-import { burntStage } from './cactus-fire.js?v=609';
+import { burntStage } from './cactus-fire.js?v=610';
 
 export const FEET = 0.35;                                                       // los pies de los animales grandes se dibujan un poco más abajo que su Position
 export const CACTUS = new Set(PLANTS.map(p => (p?.id === 'nopal' || p?.id === 'barrel' ? p.herb : 0)).filter(Boolean));   // las espinas no se atraviesan
@@ -78,8 +78,9 @@ function bigShapes(grid, w) {
     else if (st.igloo || st.kind === 'igloo') add(ell('igloo', p.x, p.y + 0.3, 1.25, 0.72));
     else if (st.kind === 'memorial') add(ell('memorial', p.x, p.y + 0.4, st.rank && st.rank !== 'gov' ? 0.45 : 0.25, 0.14));
     else if (st.kind === 'plaza') add(ell('fire', p.x, p.y + 0.3, 0.7, 0.35));
+    else if (st.kind === 'market') add(box('house', p.x - 1.35, p.y + 0.58, p.x + 1.35, p.y + 0.84, e));   // solo el mostrador: atrás se para el que atiende
     else if (st.kind !== 'dock') add(box('house', p.x - 1.62, p.y - 1.05, p.x + 1.62, p.y + 0.82, e));
-    if (st.merchantUntil > now && (st.hall || st.kind === 'camp' || st.kind === 'storage')) {   // la carreta del mercader, al costado (render/entity-render.js)
+    if (st.merchantUntil > now && (st.hall || st.kind === 'camp' || st.kind === 'storage' || st.kind === 'market')) {   // la carreta del mercader, al costado (render/entity-render.js)
       const [X, Y] = cartSpot(grid, st, p); add(box('cart', X + 0.3, Y - 0.5, X + 2.3, Y - 0.08, e));
     }
     if ((st.kind === 'camp' && !st.hall) || st.kind === 'storage') { const W = potsWide(w.get(e, 'Inventory')?.items); if (W) { const X = p.x + (st.kind === 'camp' ? 0.25 : -1.56); add(box('pots', X, p.y + 0.8, X + W, p.y + 1.1, e)); } }

@@ -4,8 +4,8 @@
 // respirar (elephantvoices.org), y dos leones cruzaron de noche un canal de un kilómetro y medio (Ecology and Evolution, 2024). El gorila no: los grandes
 // monos se hunden, y por eso los zoológicos los rodean con un foso. Ése llega hasta la orilla.
 import { findPath } from '../ai/pathfinding.js';
-import { SWIM, V } from './ice-exit.js?v=609';
-import { clearWater, wetAt } from './otter-swim.js?v=609';
+import { SWIM, V } from './ice-exit.js?v=610';
+import { clearWater, wetAt } from './otter-swim.js?v=610';
 import { glideTo } from './steer.js';
 
 const SINKS = new Set(['gorilla']);
@@ -23,13 +23,21 @@ function seaOf(grid, price) {
   }
   s.S.price = price; return s.view;
 }
+// Para los que viven en el agua: 'agua' (solo por el agua), 'hondo' (sin arrimarse a la costa: ahí se varan) y 'dulce' (tierra y agua, menos el mar).
+function onlyWet(grid, mode, ratio) {
+  const wet = (x, y) => wetAt(grid, x, y), sea = (x, y) => !!grid.lakes?.[grid.lakeId[y * grid.w + x]]?.sea, price = Math.max(0.5, Math.min(8, ratio));
+  const cost = mode === 'dulce' ? (x, y, gates = true) => (wet(x, y) ? sea(x, y) ? Infinity : price : grid.cost(x, y, gates))
+    : mode === 'hondo' ? (x, y) => { for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (!wet(x + a, y + b)) return wet(x, y) ? 6 : Infinity; return 1; }   // de la costa puede salir, pero no elige ir pegado a ella
+      : (x, y) => (wet(x, y) ? 1 : Infinity);
+  return Object.create(grid, { cost: { value: cost } });
+}
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];   // en el mismo orden que height.js
 // De todo lo que puede alcanzar desde (fx, fy), la casilla que queda más cerca de (tx, ty).
-function nearest(g, fx, fy, tx, ty, gates) {
+function nearest(g, fx, fy, tx, ty, gates, ok = null) {
   const { w, h, height: H } = g, seen = new Uint8Array(w * h), q = [fy * w + fx]; seen[q[0]] = 1;
   let best = q[0], bd = Math.hypot(fx - tx, fy - ty);
   for (let n = 0; n < q.length; n++) {
-    const i = q[n], x = i % w, y = (i / w) | 0, d = Math.hypot(x - tx, y - ty); if (d < bd) { bd = d; best = i; }
+    const i = q[n], x = i % w, y = (i / w) | 0, d = Math.hypot(x - tx, y - ty); if (d < bd && (!ok || ok(x, y))) { bd = d; best = i; }
     for (let k = 0; k < 8; k++) {
       const [a, b] = DIRS[k], X = x + a, Y = y + b, j = Y * w + X; if (!g.inside(X, Y) || seen[j] || !g.passable(X, Y, gates)) continue;
       if (H?.near[i] && !(H.edge[i] >> k & 1) && !H.cliff[i]) continue;
@@ -40,10 +48,11 @@ function nearest(g, fx, fy, tx, ty, gates) {
   return [best % w, (best / w) | 0];
 }
 // El camino hasta (tx, ty) o, si no hay forma, hasta lo más cerca que pueda llegar (short). walk: a qué paso camina.
-export function voyage(grid, fx, fy, tx, ty, { id, walk = 0.04, gates = false }) {
-  const g = canSwim(id) ? seaOf(grid, Math.max(1.2, Math.min(8, walk / swimSpeed(id) * 1.25))) : grid, opt = { maxNodes: grid.w * grid.h * 6, gates };
-  let path = findPath(g, fx, fy, tx, ty, opt); if (path) return { path, to: [tx, ty], short: false };
-  const to = nearest(g, fx, fy, tx, ty, gates); path = to[0] === fx && to[1] === fy ? [] : findPath(g, fx, fy, to[0], to[1], opt) ?? [];
+export function voyage(grid, fx, fy, tx, ty, { id, walk = 0.04, gates = false, swim = swimSpeed(id), mode = null }) {
+  const g = mode === 'tierra' ? grid : mode ? onlyWet(grid, mode, walk / swim) : canSwim(id) ? seaOf(grid, Math.max(1.2, Math.min(8, walk / swim * 1.25))) : grid, opt = { maxNodes: grid.w * grid.h * 6, gates };
+  const roomy = mode === 'hondo' ? (x, y) => g.cost(x, y) === 1 : null;
+  let path = roomy && !roomy(tx, ty) ? null : findPath(g, fx, fy, tx, ty, opt); if (path) return { path, to: [tx, ty], short: false };
+  const to = nearest(g, fx, fy, tx, ty, gates, roomy); path = to[0] === fx && to[1] === fy ? [] : findPath(g, fx, fy, to[0], to[1], opt) ?? [];
   return { path, to: path.length ? to : [fx, fy], short: true };
 }
 // Desde el agua, la casilla de tierra a la que se llega nadando menos. null: no hay ninguna.
@@ -58,13 +67,13 @@ export function ashore(grid, x, y) {
 export const wetTile = (grid, t) => !!t && wetAt(grid, t[0], t[1]) && !grid.passable(t[0], t[1], false);
 
 // Un paso por el agua (o entrando y saliendo). s: el cuerpo que nada, { x, y, hx, hy, sv }. Devuelve 'swim', 'land' (ya pisa tierra) o 'there' (era el último punto).
-export function swimStep(grid, s, path, v) {
+export function swimStep(grid, s, path, v, turn = 0.13) {
   if (!path.length) return 'there';
   const here = wetAt(grid, s.x, s.y);
   if (here) while (path.length > 1 && wetTile(grid, path[1]) && (Math.hypot(path[0][0] + 0.5 - s.x, path[0][1] + 0.5 - s.y) < 0.8 || clearWater(grid, s.x, s.y, path[1][0] + 0.5, path[1][1] + 0.5))) path.shift();
   const X = path[0][0] + 0.5, Y = path[0][1] + 0.5, d = Math.hypot(X - s.x, Y - s.y), goal = wetTile(grid, path[0]);
   if (here && goal) {
-    if (glideTo(s, X, Y, v, 0.13, (a, b) => wetAt(grid, a, b)) || d < 0.3) path.shift();
+    if (glideTo(s, X, Y, v, turn, (a, b) => wetAt(grid, a, b)) || d < 0.3) path.shift();
     return path.length ? 'swim' : 'there';
   }
   const k = Math.min(d, v); if (d > 1e-4) { s.hx = (X - s.x) / d; s.hy = (Y - s.y) / d; s.x += s.hx * k; s.y += s.hy * k; }   // el tramo entre la tierra y el agua, derecho
