@@ -824,6 +824,15 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `src/world/ship-crew.js`: los aliens que saltan. `bail` elige dónde baja cada uno, lejos de los choques; `crewDown` (main.js) los crea con `summonVillager(x, y, 'alien', true)` y `jump` los pone en el aire. El primero lleva el carácter del piloto, y en la próxima visita ese piloto es otro.
 - La tarea del aldeano que le tira es `ShootShip` (`fightScore` decide quién se anima).
 
+### El Mutágeno (`world/mutagen.js`, v649)
+
+- `mutate()` cambia `Species.id` del mismo ser: conserva memoria, familia y miedos. `brain.mutant` guarda qué era y `brain.morph` el cambio en curso; `stature()` dice de qué tamaño se lo ve.
+- **Otra mutación:** su especie en `src/data` (con `mutant: 'la de antes'`, como `coloso.js`), una línea en `MUTATIONS`, su cuerpo en `render` y su mente en `ai`. Las tablas por especie se encuentran buscando `coloso` en `src`.
+- La mente (`ai/coloso.js`): furia que sube si lo hieren a él o a los suyos, `Rampage` contra el pueblo culpable, `GiantFeed` arranca árboles de verdad. `grid.thuds` son sus pisadas (`render/blasts.js` hace temblar la vista) y `grid.colosoNews` sus avisos.
+- Los mutantes no crían (`systems/reproduction.js`). Al cambiarle la vida a alguien hay que ajustar `Vital.hpSeen`, si no cree que lo hirieron y queda rengo.
+- El lienzo de `render/rig-kit.js` crece solo para los gigantes; con el tamaño fijo se repetía el dibujo.
+- Probar: `PARTE=mutar|vida|furia|guardar|vuelve node herramientas/mutageno.mjs [semilla] [días] [carpeta]`.
+
 ### La enfermedad zombie (v589)
 - `src/world/zombie.js`: la infección, la conversión, la mordida, la cura, la ficha y lo que piensa la gente. El infectado lleva `zv` y el inmune `zimm` (en el `Brain` o en la criatura). El zombie es el mismo ser, con `mad.z`: va por el camino de los que están fuera de sí (`mad.js`, `frenzy.js`), así que todo lo que ya sabía no tratar con un loco sirve también para un zombie. `madOf` da los dos: el que solo valga para uno mira `mad.z`.
 - La persona que se convierte pierde `Person`, `Home`, `Mood` y los demás componentes de gente, que quedan en `mad.was.has`. `cureZ` se los devuelve, y `soul.js` y `death.js` guardan a la persona de antes, así `revive` la trae sana. **Trampa:** una entidad con especie `human` puede no tener `Person`: quien cuente o liste gente tiene que pedir `Person`, no mirar la especie.
