@@ -10,14 +10,14 @@
 // La pintura es la misma que la de los animales (flesh.js): seis tonos planos por tela, sombra fría y luz tibia de arriba.
 // La cabeza se diseña en píxeles finales (FACE). El peinado, la barba y la ropa salen de la semilla de cada uno (styleOf):
 // son siempre los mismos, de cerca, de lejos, dormido y en la ficha.
-import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=647';
-import { limb as taper } from './flesh.js?v=647';
-import { hueShadeHex } from './pixel-light.js?v=647';
-import { half } from './plants.js?v=647';
+import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=648';
+import { limb as taper } from './flesh.js?v=648';
+import { hueShadeHex } from './pixel-light.js?v=648';
+import { half } from './plants.js?v=648';
 import { hexMix } from './hd.js';
 import { GOOD_COLOR } from '../data/harvest.js';
-import { folkBite, folkGrope, RIP } from './zombie-acts.js?v=647';
-import { folkBody, folkGesture } from './gestures.js?v=647';
+import { folkBite, folkGrope, RIP } from './zombie-acts.js?v=648';
+import { folkBody, folkGesture } from './gestures.js?v=648';
 
 // ---- telas y colores ----
 const STEPS = [0.46, 0.62, 0.81, 1, 1.15, 1.32], RAMP = new Map();
@@ -576,6 +576,7 @@ function sideView(P, B, st, o, q) {
   else if (act === 'mold' || act === 'moldbrick') molding(P, B, shX, shY, work, o.woven ?? 0.5, act === 'moldbrick');
   else if (act === 'kiln') kiln(P, B, shX, shY, work);
   else if (act === 'stir') stir(P, B, shX, shY, work);
+  else if (act === 'sip' || act === 'wash' || act === 'draw' || act === 'sift') atDoor(P, B, shX, shY, hx, hy, work, act);
   else if (act === 'twine') twine(P, B, shX, shY, work);
   else if (act) tool(P, B, shX, shY, work, act);
   else if (o.load === 'dead') { const n = o.shroud?.[1] ? 12 : 17; fallen(shX + 6 - n / 2 | 0, shY + 5, n, o.shroud); armTo(P, B, shX, shY + 1, shX + 6, shY + 8); }
@@ -620,7 +621,7 @@ function bun(P, x, y) { const C = P.face; R(x - 1, y, 2, 3, C.h); R(x, y - 1, 1,
 const bunTop = (P, cx, y) => { R(cx - 2, y - 2, 4, 2, P.face.h); R(cx - 1, y - 2, 2, 1, P.face.H); };   // el rodete, visto de frente
 // Sin herramienta: arrodillado con la cara entre las manos (tiembla al llorar), parado con las manos juntas, o tapándose la nariz.
 const HARVEST = new Set(['reach', 'pluck', 'stoop', 'pole', 'hack', 'smoke']), KNEEL = new Set(['repose', 'pat', 'knife', 'grieve', 'stoop', 'weave', 'mold', 'moldbrick']), LOOKUP = new Set(['reach', 'pole', 'smoke']);
-const STILL = new Set(['beam', 'flute', 'repose', 'pat', 'grieve', 'head', 'cover', 'guard', 'shake', 'speak', 'bow', 'weave', 'mold', 'moldbrick', 'kiln', ...HARVEST].filter(a => a !== 'hack')), SORROW = new Set(['grieve', 'head', 'cover']);
+const STILL = new Set(['sip', 'wash', 'draw', 'sift', 'beam', 'flute', 'repose', 'pat', 'grieve', 'head', 'cover', 'guard', 'shake', 'speak', 'bow', 'weave', 'mold', 'moldbrick', 'kiln', ...HARVEST].filter(a => a !== 'hack')), SORROW = new Set(['grieve', 'head', 'cover']);
 function sorrow(P, B, shX, shY, hx, hy, act, work, back) {
   const sob = act === 'grieve' && work > 0.5 ? 1 : 0, face = act === 'grieve' ? [hx + 7, hy + 6 + sob] : [hx + 8, hy + 6];
   if (act === 'head') armTo(P, B, shX, shY + 1, shX + 3, shY + B.arm - 1, back ? -1 : 0);
@@ -860,6 +861,15 @@ function stir(P, B, shX, shY, work) {
   armTo(P, B, shX, shY + 1, hx, hy + 2, -1);
   line(hx, hy - 3, shX + 9 + Math.cos(a) * 1.5, B.ank - 4, '#94704c', 1);
   armTo(P, B, shX, shY + 1, hx, hy);
+}
+// En el pozo y en el molino. 'draw': tira de la soga del balde, una mano y la otra; 'sip': se lleva el jarro a la boca; 'wash': se echa agua en la cara; 'sift': cierne la harina.
+function atDoor(P, B, shX, shY, hx, hy, work, act) {
+  const s = Math.sin(work * 2 * PI);
+  if (act === 'draw') { const a = shY + 3 + s * 4, b = shY + 3 - s * 4, x = shX + 6; line(x, shY - 6, x, shY + B.arm + 5, '#c9a66b', 1); armTo(P, B, shX, shY + 1, x, a, -1); armTo(P, B, shX, shY + 1, x, b); return; }
+  if (act === 'sip') { const up = Math.max(0, s), x = shX + 6 - up * 2, y = shY + 5 - up * 7; armTo(P, B, shX, shY + 1, shX + 1, shY + B.arm, -1); armTo(P, B, shX, shY + 1, x, y); R(x, y - 2, 3, 3, '#a8643c', 1); R(x, y - 2, 3, 1, '#8fd0ee', 1); return; }
+  if (act === 'wash') { const up = Math.max(0, s), y = shY + 5 - up * 7, x = shX + 5 - up; armTo(P, B, shX, shY + 1, x, y + 1, -1); armTo(P, B, shX, shY + 1, x, y); if (s > -0.2) for (let i = 0; i < 3; i++) R(x + i - 1, y + 2 + ((work * 24 + i * 3) % 7), 1, 1, '#a9def5', 1); return; }
+  const k = Math.round(s * 1.6), y = shY + 5; armTo(P, B, shX, shY + 1, shX + 4 + k, y, -1); R(shX + 3 + k, y - 1, 9, 2, '#b98a52', 1); R(shX + 4 + k, y - 2, 7, 1, '#f3ead2', 1); armTo(P, B, shX, shY + 1, shX + 5 + k, y);
+  for (let i = 0; i < 4; i++) R(shX + 5 + k + i * 1.6, y + 2 + ((work * 20 + i * 5) % 9), 1, 1, '#f6efdc', 1);
 }
 function knife(P, B, shX, shY, work) {
   const k = Math.sin(work * 2 * PI) * 2, hx = shX + 4, hy = shY + B.arm + 1 + k;
