@@ -22,7 +22,7 @@ import { FEET } from './solid.js';
 import { die, hasMind } from './critter-mind.js';
 import { alive, around, at, begin, GO, halfX, hooks, isBug, keyOf, move, stuck, within } from './frenzy.js';
 import { madAbout } from './mad.js';
-import { dragonYield } from './dragon.js?v=628';
+import { dragonYield } from './dragon.js?v=629';
 import { restBrain } from './soul.js';
 import { wetAt } from './anywhere.js';
 import { tell, whoWas } from './farewell.js';
@@ -169,7 +169,7 @@ export function undeadStep(w, grid, rng, c, tick) {
   if (F == null && tick >= (M.next ?? 0)) { M.next = tick + (K ? 16 : 40); F = pickLiving(w, grid, c, tick, far, K ?? { dry: 1, wet: 1 }); }
   if (F == null) { if (K && tick >= (M.next ?? 0) - 40) drift(w, grid, rng, c, K, M, tick, far); return true; }
   const p = at(w, F), q = { x: p.x, y: p.y + (isE(F) && !K?.air ? FEET : 0), z: isE(F) ? 0.4 : p.z ?? 0 }, L = halfX(w, c) + halfX(w, F) + 0.08, side = c.x < q.x ? -1 : 1;
-  const sided = drake || K && !K.air && !isBug(c) && L > 0.45, gx = drake ? q.x + side * (1.12 + halfX(w, F)) : sided ? q.x + side * L * 0.9 : q.x, close = sided ? Math.hypot(gx - c.x, q.y - c.y) < 0.25 : Math.hypot(q.x - c.x, q.y - c.y) < Math.max(0.16, L * 0.8);
+  const sided = drake || K && !K.air && !isBug(c) && L > 0.45, gx = drake ? q.x + side * (1.12 + halfX(w, F)) : sided ? q.x + side * L * 0.9 : q.x, close = sided ? Math.hypot(gx - c.x, q.y - c.y) < (drake ? (M.blow != null ? 1 : 0.5) : 0.25) : Math.hypot(q.x - c.x, q.y - c.y) < Math.max(0.16, L * 0.8);
   if (drake) { const land = Math.hypot(gx - c.x, q.y - c.y) < 2.5 && !isWet(grid, c.x, c.y); c.z = Math.max(0, (c.z ?? 0) + clamp((land ? 0 : 1.7 + Math.sin(tick * 0.11) * 0.3) - (c.z ?? 0), -0.07, 0.06)); }
   else if (K?.air) c.z = (c.z ?? 0) + clamp(Math.max(isBug(c) ? 0.15 : 0.35, q.z + 0.15) - (c.z ?? 0), -0.06, 0.06);
   if (!close) {

@@ -9,7 +9,7 @@ import { burst, floatText } from '../../core/fx.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { GOOD_FOODS } from '../../data/harvest.js';
-import { isElf } from '../../data/races.js?v=628';
+import { isElf } from '../../data/races.js?v=629';
 import { nearestWater } from '../../world/lakes.js';
 import { feel } from '../../world/feelings.js';
 import { bond } from '../../world/social.js';
@@ -17,9 +17,9 @@ import { boaBough, strong } from '../../world/boughs.js';
 import { plantSpot, plantTree } from '../../world/trees.js';
 import { nameOf } from '../../world/family.js';
 import { pace, practice } from '../../world/skills.js';
-import { SAME } from './alien-jobs.js?v=628';
-import { storeOf } from '../../world/alien-folk.js?v=628';
-import { deed, DRINK, eldest, elfTown, FARE, feastNow, foodOf, gladeOf, healed, herbsOf, hurtOf, KNOTS, knot, mineOf, resprout, seedIn, SOAK, songOf, sproutOf, treeLives, wantsHands, wantsWater } from '../../world/elf-folk.js?v=628';
+import { SAME } from './alien-jobs.js?v=629';
+import { storeOf } from '../../world/alien-folk.js?v=629';
+import { deed, DRINK, eldest, elfTown, FARE, feastNow, foodOf, gladeOf, healed, herbsOf, hurtOf, KNOTS, knot, mineOf, resprout, seedIn, SOAK, songOf, sproutOf, treeLives, wantsHands, wantsWater } from '../../world/elf-folk.js?v=629';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const to = (ctx, e, o, n = 6000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });
@@ -40,7 +40,7 @@ export function elfScores(ctx, e, S) {
   const b = w.get(e, 'Brain'), job = b.job?.type, stand = S.Stand ?? 0;
   for (const k in S) if (S[k] && !STILL.has(k) && k !== 'GazeAlien') S[k] = 0;
   if (!elfTown(v) || w.get(e, 'Mood')?.break) { S.Stand = stand; return; }
-  const n = w.get(e, 'Needs'), hp = w.get(e, 'Health'), m = mindOf(w, e), kid = lifeStage(w, e) === 'young', store = storeOf(w, v), st = w.get(v.storage, 'Structure'), hour = ctx.clock.hour, people = ctx.villagers ?? 2; if (!store || !st?.heart) return;
+  const n = w.get(e, 'Needs'), hp = w.get(e, 'Health'), m = mindOf(w, e), kid = lifeStage(w, e) === 'young', store = storeOf(w, v), st = w.get(v.storage, 'Structure'), hour = ctx.clock.hour, people = ctx.villagers ?? 2; if (!store || !st) return;
   const cd = b.cooldown ?? {}, can = k => job === k || (tick >= (cd[k] ?? 0) && tick >= (cd['no' + k] ?? 0)), hungry = n.hunger < 0.35, food = foodOf(store);
   // algo peligroso cerca: al árbol más próximo, y ahí se queda quieto. Si no hay árbol, se planta como cualquiera.
   const t = b.asleep || S.FleeFire > 0 ? null : job === 'TreeHide' ? 1 : (S.Flee > 0 || can('TreeHide')) && !grid.wave ? threatNear(w, e) : null;
@@ -48,6 +48,7 @@ export function elfScores(ctx, e, S) {
   if (stand > 0) { S.Stand = stand; return; }
   if (food < people * 6 && !kid) for (const k of ['Forage', 'PickFruit']) if (S[k] > 0) S[k] = Math.max(S[k], food < people * 2 ? 0.6 : 0.42);
   if (food > people * 6 && !hungry) for (const k of ['Forage', 'PickFruit', 'Honey']) if (S[k] > 0 && job !== k) S[k] *= 0.55;   // con el tronco lleno no arrancan más: el resto es del monte
+  if (!st.heart) return;                                                   // todavía están plantando el árbol madre (ai/jobs/start-jobs.js)
   const g = gladeOf(w, v); if (g != null && can('MoonDance') && hour >= 19 && hour < 22 && n.hunger > 0.15 && n.energy > 0.12) S.MoonDance = 0.9;
   if (can('OwnTree') && hour > 6 && hour < 19) S.OwnTree = job === 'OwnTree' ? 0.55 : b.myTree == null ? (seedIn(store) ? 0.5 : 0) : tick - (b.treeAt ?? -1e9) > TPD * 0.7 ? 0.3 + m.social * 0.05 + (w.get(e, 'Mood')?.stress ?? 0) * 0.3 : 0;
   if (kid) return;
