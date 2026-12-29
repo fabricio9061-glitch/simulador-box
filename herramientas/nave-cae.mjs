@@ -59,7 +59,7 @@ if (PARTES.includes('adentro')) {
     const S = __sb, w = S.world; for (let i = 0; i < 6; i++) S.summon(x + i * 2 - 6, y + i % 2 * 3); llama(x, y);
     const alla = () => [...w.query('Mover')].filter(e => w.get(e, 'Mover').aloft?.by === 'nave').map(e => ({ e })).concat(S.grid.critters.filter(c => c.aloft?.by === 'nave').map(c => ({ c })));
     if (hasta(() => alla().length >= 2, 2500) < 0) return null; const L = alla(), t = S.clock.tick; H.harm(w, S.grid, madre(), 1000, t); S.simulate(260);
-    return { llevaba: L.length, vivos: L.filter(o => (o.e != null ? w.get(o.e, 'Health')?.hp > 0 && !w.has(o.e, 'Carcass') : !o.c.gone)).length, aire: alla().length, escondidos: L.filter(o => (o.e != null ? w.get(o.e, 'Brain')?.inDen : o.c.away)).length, nave: !!N(), restos: S.grid.wrecks?.length };
+    return { llevaba: L.length, vivos: L.filter(o => (o.e != null ? w.get(o.e, 'Health')?.hp > 0 && !w.has(o.e, 'Carcass') : !o.c.gone)).length, aire: alla().length, escondidos: L.filter(o => (o.e != null ? w.get(o.e, 'Brain')?.inDen : o.c.away)).length, nave: !!N(), restos: S.grid.wrecks?.length, muertos: L.filter(o => (o.e != null ? !(w.get(o.e, 'Health')?.hp > 0) || w.has(o.e, 'Carcass') : o.c.gone)).map(o => (o.e != null ? [w.get(o.e, 'Species')?.id, w.get(o.e, 'Carcass')?.cause] : o.c.k)) };
   }, [lx, ly]);
   ver(r && r.vivos === r.llevaba && !r.aire && !r.escondidos && !r.nave, 'los que tenía bajan sanos', r);
 }
