@@ -443,6 +443,10 @@ export const JOBS = {
           job.ok = true; job.burrow = bw.id; job.label = (bw === mine ? 'Corriendo a su madriguera' : 'Corriendo a una madriguera') + (al?.saw ? `: ${sawText(al)}` : ''); return;
         }
       }
+      if (t && w.get(e, 'Species').id === 'fox') {                      // el zorro que tiene cueva se mete ahí: por la boca no entra un lobo ni un oso
+        const own = burrowById(ctx.grid, b.warren);
+        if (own && hideable(own) && Math.hypot(own.x - p.x, own.y - p.y) < 14 && Math.hypot(own.x - q.x, own.y - q.y) > Math.hypot(own.x - p.x, own.y - p.y) && goTo(ctx, e, own.x, own.y, { maxNodes: 500 })) { job.ok = true; job.burrow = own.id; job.label = 'Corriendo a su madriguera'; return; }
+      }
       // Los que viven en grupo corren hacia el medio de los suyos (como las ovejas de verdad: con el perro o el lobo cerca,
       // cada una se mete entre las otras). Lejos del cazador, pero hacia donde están los demás.
       let vx = ux, vy = uy;

@@ -566,5 +566,5 @@ Cómo se agrega un sprite y qué puede hacer la placa de video: "Cómo llega un 
 
 La madre mide 180x92 puntos de arte (11 casillas) y cada platillo 48x32. Metal azulado `#8d97b4`, panza `#4b5476`, cúpula `#5fc4c4`, y una franja con el color de cada piloto. La luz es un cono claro verdoso con anillos que suben, o bajan cuando deja a alguien.
 
-Golpeada (v615): el casco se va llenando de quemaduras y agujeros oscuros a medida que pierde vida, y echa humo. Al caer se inclina. Los restos quedan clavados con un borde de tierra levantada, y se van hundiendo hasta deshacerse (14 días la madre, 7 el platillo). Los aliens que saltan bajan despacio soltando chispas.
+Golpeada (v616): el casco se va llenando de quemaduras y agujeros oscuros a medida que pierde vida, y echa humo. Al caer se inclina. Los restos quedan clavados con un borde de tierra levantada, y se van hundiendo hasta deshacerse (14 días la madre, 7 el platillo). Los aliens que saltan bajan despacio soltando chispas.
 - **El secadero** (`render/rack.js`): dos caballetes de troncos con dos varas largas, doce lugares (seis en cada vara). La armazón es un dibujo y cada pieza otro, encima, para que se vea cuánto hay: el pescado abierto y atado de la cola, la carne en tiras. Tres pasos de color al secarse: plateado o rojo, intermedio y marrón. El viento les corre la punta.
