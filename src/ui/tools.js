@@ -157,13 +157,8 @@ export const ROLES = [
 // Grupos de las otras pestañas. Una herramienta nueva que no esté acá cae en el último.
 const PACKS = {
   terrain: [['Relieve', 'raise lower'], ['Verdes', 'wet cherry jungle savanna'], ['Secos', 'dry desert waste'], ['Hielo', 'frost icesea iceisle']],
-<<<<<<< HEAD
-  build: [['Campos y caminos', 'farm pile road erase'], ['Muros', 'fence palisade wall gate'], ['Casas', 'hut barracks healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press']],
-  civ: [['Pueblos', 'home jobs'], ['Reinos', 'realms'], ['En el mapa', 'routes plans']],
-=======
   build: [['Campos y caminos', 'farm pile road erase'], ['Muros', 'fence palisade wall gate'], ['Casas', 'hut barracks lookout healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press']],
-  civ: [['Pueblos', 'home jobs'], ['Reinos', 'realms'], ['En el mapa', 'plans']],
->>>>>>> origin/main
+  civ: [['Pueblos', 'home jobs'], ['Reinos', 'realms'], ['En el mapa', 'routes plans']],
   view: [['Cámara', 'fit follow'], ['El mundo', 'sum annals'], ['En el mapa', 'smell heat signs names shaders'], ['Pantalla', 'min']],
   god: [['Criaturas', 'hand whisper bless curse revive plague zombie balance'], ['Cielo', 'rain sun bolt tornado'], ['Elementos', 'water wave fire lava volcano erupt quake'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
 };
@@ -178,12 +173,12 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=591';
-import { iconURL } from './icons.js?v=591';
-import { townIcon } from './icons-town.js?v=591';
-import { landIcon } from './icons-land.js?v=591';
-import { iconHD } from './icons-hd.js?v=591';
-import { lifeIcon } from './icons-life.js?v=591';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=592';
+import { iconURL } from './icons.js?v=592';
+import { townIcon } from './icons-town.js?v=592';
+import { landIcon } from './icons-land.js?v=592';
+import { iconHD } from './icons-hd.js?v=592';
+import { lifeIcon } from './icons-life.js?v=592';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
