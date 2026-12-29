@@ -10,7 +10,7 @@
 // La lista grid.aloft no se guarda; al abrir una partida se arma de nuevo con los que quedaron en el aire, y caen.
 import { onesOf } from './kinds.js';
 import { SPECIES } from '../data/species.js';
-import { cada } from '../data/snake-kinds.js?v=633';
+import { cada } from '../data/snake-kinds.js?v=634';
 import { FIRST_LAND } from './biomes.js';
 import { lifeStage } from '../entities/spawn.js';
 import { landedOn, tileAt, wetAt } from './anywhere.js';
@@ -24,7 +24,7 @@ import { letGo as offTrunk } from './cat-climb.js';
 import { structures, fuelAt, ignite } from './fire.js';
 import { singe } from './sear.js';
 import { CORE, force } from './tornado.js';
-import { onItsFeet, tipOver } from './turtle-hand.js?v=633';
+import { onItsFeet, tipOver } from './turtle-hand.js?v=634';
 import { burst, floatText } from '../core/fx.js';
 
 export const HAND_Z = 0.95;                                             // a qué altura lo tiene la mano
