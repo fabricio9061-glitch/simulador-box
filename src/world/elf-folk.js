@@ -25,7 +25,7 @@ export const HERBS = 8, HERB_DAYS = 0.14, MOTHER_DAYS = 4;                 // hi
 const DONE = {
   home: { kind: 'hut', name: 'Casa viva', beds: 3, level: 1 }, herbs: { kind: 'herbs', name: 'Huerto de hierbas', beds: 0, n: 1, wet: 0.2 }, glade: { kind: 'glade', name: 'Claro de la danza', beds: 0 },
 };
-const YOUNG = { home: 'Casa que está creciendo', herbs: 'Huerto recién plantado', glade: 'Claro que está creciendo' };
+export const YOUNG = { home: 'Casa que está creciendo', herbs: 'Huerto recién plantado', glade: 'Claro que está creciendo' };
 const SEEDS = ['walnut', 'apple', 'cherry', 'orange', 'date', 'berries'];
 const say = (v, tick, text, big) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text, ...(big && { w: 1 }) }); };
 export const elfTown = v => v?.race === 'elf';

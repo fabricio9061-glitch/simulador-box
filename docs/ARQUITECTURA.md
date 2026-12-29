@@ -107,7 +107,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Tema | Archivo |
 |---|---|
 | Suelo, arena, sierra, paredones de cuevas, ladera del volcán, tierra arada y manto de nieve | `ground.js` (`syncGround` rehace solo lo que cambió; `snowAll` pinta la nieve entera al abrir la isla y `snowCanvas`, de a franjas, lo que cambia después; `syncFields` mira en cada cuadro qué campos cambiaron y repinta esas casillas) |
-| Árboles, matas, brotes, tocones y quemados | `plants.js` (de lejos, la misma lámina a la mitad: `plants-far.js`) |
+| Árboles, matas, brotes, tocones y quemados | `plants.js`, tocones en `stumps.js` (de lejos, la misma lámina a la mitad: `plants-far.js`) |
 | Hormigueros, madrigueras, oseras, nidos, caminos, piedras y minerales | `diggings.js` (la forma de cada uno; `gather` los junta), `ground.js` (los pinta; `syncDigs` mira qué cambió), `nests.js` (las briznas de los nidos de pasto) |
 | Los que se queman | `burning.js` (llamas, humo, chamuscado); cuánto y hasta cuándo, `world/sear.js` (`singe`: `sear` y `aflame` en `Health`, en la criatura o en el cadáver). Un peligro nuevo que queme llama a `singe` |
 | Huevos de búho, águila y buitre: quién empolla y a quién le llevan comida | `world/brood.js` (`o.eggs`, `o.sit`); los pone y los hace nacer `raptorDay` en `critter-life.js` |
@@ -427,6 +427,13 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - En vez de embarazo, `conceive` llama a `cradleConceive`: la cría está en `Structure.baby` y crece solo mientras tenga luz (`glow`).
 - La raza, la piel y la luz de las antenas están en las claves de caché de `rig-human.js`: un color nuevo que no entre ahí se ve en otro.
 - **Trampa en Windows:** `herramientas/modulos.mjs` no reemplazaba nada si `index.html` tenía fin de línea CRLF, y decía «sin cambios». Corregido.
+
+### Las construcciones de las razas en Construir (`data/race-works.js`, `world/race-works.js`, v625)
+
+- **Para sumar una:** una línea en `RACE_WORKS`, su dibujo en `ART` de `ui/icons-town.js` con el mismo id y sus textos en los idiomas. El menú, los grupos y las ayudas salen de ahí.
+- `raiseRace` (Modo Dios) crea la obra a un paso de terminar y llama a la función de su raza (`layStone`, `tiePart`, `knot`, `meltPart`) con `who` en null: todo lo que pase al terminar una obra va en esas funciones, y vale para las dos formas de levantarla.
+- `askRace` (los demás modos) deja el pedido en `v.asks`, y `startAsked` lo empieza antes de que el pueblo elija lo suyo.
+- `townToBuild` elige solo entre los pueblos de la raza de la herramienta (`tool.folk`); `buildFor` recuerda uno por raza.
 
 ### Los enanos (`world/dwarf-folk.js`, `ai/jobs/dwarf-jobs.js`, `render/dwarf-camp.js`, v617)
 

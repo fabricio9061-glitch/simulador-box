@@ -202,6 +202,7 @@ import { streetSystem } from './world/townplan.js';
 import { troubleSystem } from './world/den-trouble.js';
 import { settlerSystem, leaveText } from './world/settlers.js?v=625';
 import { encroachSystem, startField } from './world/encroach.js?v=625';
+import { askRace, hasOne, raceFits, raiseRace, sameSite, startAsked } from './world/race-works.js?v=625';
 import { buildNow, crowded, lineFits, plowNow, raiseWorks } from './world/raise-works.js?v=625';
 import { markHand } from './world/by-hand.js?v=625';
 import { buildingAt, takeDown } from './world/take-down.js?v=625';
@@ -329,7 +330,7 @@ let treeLayer = null;                                    // los árboles vistos 
 const cam = new Camera(), chase = new Follow();
 const sound = createSound(TILE);                                         // música, ambiente y voces (src/audio)
 let map = null, world = null, grid = null, rng = null, stats = null, village = null, villagers = 0, popByVillage = [];
-let buildFor = null;                                                   // { id, picked }: para qué pueblo se construye (townToBuild)
+let buildFor = {};                                                     // raza ('' es la gente) → { id, picked }: para qué pueblo se construye (townToBuild)
 let treesDrawn = -1, bushesDrawn = 0, treesAt = -1e9;
 let maxRes = 2;                                                         // píxeles de dibujo por píxel de la página, como mucho (baja sola si el juego anda lento)
 let heightsDue = false, heightsAt = -1e9;
@@ -341,7 +342,7 @@ function regenerate() {
   treesDrawn = -1;
   if (params.arena) classify(map = arenaTerrain({ ...params, place: params.arena.place }), params.sea); else map = generateTerrain(params);
   world = new World(); grid = new Grid(map); grid.lifeless = !!params.lifeless; grid.fauna = params.fauna ?? 1; initFish(grid); initOres(grid); for (const v of grid.volcanoes) clearCone(grid, v.x, v.y); initCaves(grid); tidyGround(grid, world); plantTrees(grid, false); spaceBushes(grid); raiseHeights(grid, params.sea); layCoal(grid); syncGround(map, params.sea, grid); initFlowers(grid); bareRock(grid); initHarvest(grid); spaceFlowers(grid, canFlower); sowSunflowers(grid); if (grid.lifeless) { grid.hives = []; grid.anthills = []; } else { initHives(grid); initAnthills(grid); } rng = makeRng(params.seed * 7919 + 1);
-  stats = { deaths: {}, births: {}, history: [] }; selected = null; buildFor = null;
+  stats = { deaths: {}, births: {}, history: [] }; selected = null; buildFor = {};
   village = params.start === 'god' ? null : foundVillage(world, grid, rng, params.start !== 'village');   // modo Dios: nadie, hasta que invoques
   if (village) { foundRivals(world, grid, rng, village, 2); territorySystem(grid, village, 0, true); paintFactions(world, village); }
   if (village) clearRoofs(grid, world);                              // los primeros campos no pisan casas ni hogueras
@@ -1078,6 +1079,7 @@ function emptied(d, tick) {
 }
 // Un pueblo de aliens, de enanos o de orcos (world/alien-folk.js, world/dwarf-folk.js, world/orc-folk.js): sin soldados, sin talleres ni corrales.
 function raceTown(sw, v, towns, tick) {
+  if (v.asks && tick % 20 === 0) startAsked(sw, grid, v);           // lo que pidió quien juega va primero
   if (v.race === 'elf') elfTownSystem(sw, world, grid, v, rng, tick);
   else if (v.race === 'dwarf') dwarfTownSystem(sw, world, grid, v, rng, tick);
   else if (v.race === 'orc') { orcTownSystem(sw, world, grid, v, rng, tick); if (v.resettled) { v.resettled = undefined; territorySystem(grid, village, tick, true); clearRoofs(grid, world); noOverlap(grid, world, tick); } }   // clavaron el tótem en otro lado
@@ -1707,12 +1709,12 @@ function dwarfCard(el, e, st) {
   const more = U ? [res('build', 'Agrandando', U.parts / STONES[U.of], '#c9b28a', null, `cuánto falta. Van ${U.parts} de ${STONES[U.of]} piedras.`)] : [], hands = U?.by.filter(o => world.has(o, 'Person')) ?? [], doing = hands.length ? sec('hacen', 'La agrandan', hands.map(o => nameOf(world, o)).join(', '), faces(hands)) : null;
   if (st.kind === 'work') {
     const who = (st.by ?? []).filter(o => world.has(o, 'Person'));
-    setPanel(el, { img: townIcon(st.of === 'deep1' ? 'dwarfDeep' : 'dwarfHalf'), title: st.name, act: `${st.parts} de ${STONES[st.of]} piedras puestas`, tiles: [res('build', 'Obra', st.parts / STONES[st.of], '#c9b28a', null, 'cuánto falta para terminarla.')],
+    setPanel(el, { img: townIcon(st.of === 'city' ? 'dwarfCity' : st.of === 'deep1' ? 'dwarfDeep' : 'dwarfHalf'), title: st.name, act: `${st.parts} de ${STONES[st.of]} piedras puestas`, tiles: [res('build', 'Obra', st.parts / STONES[st.of], '#c9b28a', null, 'cuánto falta para terminarla.')],
       secs: [who.length ? sec('hacen', 'La levantan', who.map(o => nameOf(world, o)).join(', '), `<div class="gen">${who.map(o => kin(o)).join('')}</div>`) : null],
       body: '<p>Cada piedra salió de la galería y la trajeron en brazos. No la pegan con nada: la eligen para que calce.</p>' });
   } else if (st.kind === 'hut') {
     const n = st.owners.length, D = st.deep ?? 0;
-    setPanel(el, { img: townIcon(D ? 'dwarfDeep' : 'dwarfHome'), title: st.name, act: U ? GROW[U.of].label : '', sub: `${n} ${n === 1 ? 'habitante' : 'habitantes'} · ${st.beds} camas de adulto`,
+    setPanel(el, { img: townIcon(D > 1 ? 'dwarfCity' : D ? 'dwarfDeep' : (st.level ?? 1) > 1 ? 'dwarfCarved' : 'dwarfHome'), title: st.name, act: U ? GROW[U.of].label : '', sub: `${n} ${n === 1 ? 'habitante' : 'habitantes'} · ${st.beds} camas de adulto`,
       tiles: [res('pals', 'Ocupada', n / Math.max(1, st.beds), '#8fd45f', n, `cuántos viven acá. Hay ${st.beds} camas de adulto y lugar para los hijos.`, n === 1 ? 'Habitante' : 'Habitantes'), ...more],
       secs: [doing, sec('viven', 'Viven', st.owners.map(o => nameOf(world, o)).join(', ') || 'Vacía', n ? `<div class="gen">${st.owners.map(o => kin(o)).join('')}</div>` : row('home', 'Todavía no vive nadie')), insideSec(e, st.owners), D ? sec('abajo', 'Qué hay abajo', DEEP.slice(0, D).map(t => t[0]).join(', '), DEEP.slice(0, D).map(([t, x]) => row('home', x, `${t}:`)).join('')) : null],
       body: D ? '<p>Un patio cavado en la tierra, con las casas en las paredes. Abajo no hace ni frío ni calor. En Túnez y en Turquía hubo gente que vivió así de verdad.</p>' : (st.level ?? 1) > 1 ? '<p>Dos pisos sostenidos por arcos: las piedras se aprietan unas contra otras y no necesitan nada que las pegue.</p>' : '<p>Paredes de piedra gorda y techo de losas: guarda el calor y no se quema.</p>' });
@@ -1723,7 +1725,7 @@ function dwarfCard(el, e, st) {
       body: '<p>Las setas crecen a oscuras, comiéndose la madera de los troncos. Por eso los enanos también hachan árboles.</p>' });
   } else if (st.kind === 'forge') {
     const L = hoardOf(st.village), busy = st.by != null && clock.tick < (st.until ?? 0);
-    setPanel(el, { img: townIcon('forge'), title: st.name, act: busy ? `${nameOf(world, st.by)} está cantando` : (st.hot ?? 0) > 0.3 ? 'Prendida' : 'En brasas', tiles: more,
+    setPanel(el, { img: townIcon((st.level ?? 1) > 1 ? 'dwarfForge2' : 'forge'), title: st.name, act: busy ? `${nameOf(world, st.by)} está cantando` : (st.hot ?? 0) > 0.3 ? 'Prendida' : 'En brasas', tiles: more,
       secs: [doing, sec('obras', 'Obras con nombre', few(L.slice(-4).reverse().map(q => `«${q.name}»`)) || 'Todavía ninguna', L.slice(-10).reverse().map(q => row('star', `${FINE[q.fine]} · ${q.by}`, `${PIECES[q.what]} «${q.name}»:`)).join('') || row('star', 'Con hierro de sobra van a forjar la primera'))],
       body: '<p>Es el centro del pueblo: de acá salen los picos, las hachas y las obras con nombre propio. De noche se juntan alrededor a cantar, y ahí eligen a quién seguir.</p>' });
   } else if (st.kind === 'stele') {
@@ -2277,6 +2279,7 @@ function strokeAt(x, y, first) {
   slices.finish();
   if (tool.brush) { if (first && playing) strokeStart(map); paintAt(x, y); }
   else if (tool.zone) zoneAt(x, y);
+  else if (tool.work) { if (first) raceWorkAt(x, y); }
   else if (tool.build || tool.erase) { if (first) lastTile = null; buildAt(x, y); }
   else if (tool.bug) bugTool(x, y, first);
 }
@@ -2542,13 +2545,14 @@ function zoneAt(sx, sy) {
 // Para qué pueblo es lo que se construye: el que se eligió en el cajón de Construir; si no se eligió ninguno, el más cercano a lo que se está
 // mirando. En Modo Dios (y en el mundo sin vida) la obra aparece terminada; en los demás queda marcada y la levanta la gente de ese pueblo.
 const instant = () => params.start === 'god';
-const buildTowns = () => allVillages(village).filter(v => v.center);
-function townToBuild(again = false) {                                  // again: volver a mirar cuál está más cerca
-  const towns = buildTowns(), has = buildFor && towns.find(v => (v.id ?? 0) === buildFor.id);
-  if (has && (buildFor.picked || !again)) return has;
+const FIRST_OF = { dwarf: 'tu primer enano', orc: 'tu primer orco', elf: 'tu primer elfo', alien: 'tu primer alien' };
+const buildTowns = (folk = tool.folk) => (village ? allVillages(village).filter(v => v.center && (v.race ?? null) === (folk ?? null)) : []);   // lo de los enanos, para un pueblo de enanos
+function townToBuild(again = false, folk = tool.folk) {               // again: volver a mirar cuál está más cerca
+  const towns = buildTowns(folk), was = buildFor[folk ?? ''], has = was && towns.find(v => (v.id ?? 0) === was.id);
+  if (has && (was.picked || !again)) return has;
   const [x, y] = worldAt(viewW / 2, viewH / 2), far = v => Math.hypot(v.center[0] - x, v.center[1] - y);
   const near = towns.reduce((a, v) => (!a || far(v) < far(a) ? v : a), null);
-  buildFor = near && { id: near.id ?? 0, picked: false };
+  buildFor[folk ?? ''] = near && { id: near.id ?? 0, picked: false };
   return near;
 }
 const FAR_WORK = 40;                                                   // casillas desde el centro del pueblo: más lejos les cuesta animarse (give-up.js)
@@ -2560,6 +2564,16 @@ function placeWork(x, y) {
   markHand(grid, i);
   if (instant()) buildNow(v ? scoped(world, v.id ?? 0) : world, grid, v, i, clock.tick);
   return v ?? true;
+}
+// Lo de cada raza (world/race-works.js): una por toque, para un pueblo suyo.
+function raceWorkAt(sx, sy) {
+  const [x, y] = tileAt(sx, sy), work = tool.work, town = townToBuild(); if (!town || !grid.inside(x, y)) return;
+  const sw = scoped(world, town.id ?? 0), name = factionOf(town).name, on = instant() ? sameSite(sw, grid, town, work, x, y) : null;   // tocar la que están levantando la termina
+  if (on == null && hasOne(world, town, work)) { toast(`${work.label}: en ${name} ya hay, y alcanza para todo el pueblo`, 3500); return; }
+  if (on == null && !raceFits(world, grid, work, x, y)) { toast('No entra ahí: hace falta un claro sin agua, roca, casas, cercas ni cultivos'); return; }
+  if (instant()) { raiseRace(sw, grid, town, work, x, y, clock.tick, on); clearRoofs(grid, world); territorySystem(grid, village, clock.tick, true); showPanel(); return; }
+  askRace(sw, grid, town, work, x, y);
+  toast(`${work.label}: la obra queda en manos de ${name}${Math.hypot(town.center[0] - x, town.center[1] - y) > FAR_WORK ? '. Les queda lejos: puede que nadie quiera ir' : ''}`, 3000);
 }
 // Cercas, muros y puertas se trazan en línea casilla por casilla (sin saltos al arrastrar rápido).
 function buildAt(sx, sy) {
@@ -3388,9 +3402,9 @@ const icons = { cow: icon('cow', 'F', { color: '#c98b5a' }), wolf: icon('wolf', 
   mouse: icon('mouse', 'M', { color: '#8a7460' }), snake: icon('snake', 'F', { color: '#6f7a45' }), viper: icon('viper', 'F', { color: '#c9a468' }), cobra: icon('cobra', 'F', { color: '#8a6a34' }), boa: icon('boa', 'F', { color: '#b08a5c' }) };
 const tools = buildPanel($('toolbar'), {
   icons, onPick: t => { tool = t; release(); handCursor(); },
-  lockOf: id => { const t = TOOLS.find(q => q.id === id); if (t?.cat !== 'build') return null; return !village ? (instant() && (t.erase || (t.build && !bigKind(t.build))) ? null : 'tu primer aldeano') : isUnlocked(townToBuild(), id) ? null : TECH[id].need; },   // sin pueblo, en Modo Dios, solo lo que no es de nadie: cercas, muros y caminos
+  lockOf: id => { const t = TOOLS.find(q => q.id === id); if (t?.cat !== 'build') return null; const mine = townToBuild(false, t.folk ?? null); return t.folk ? (mine ? null : FIRST_OF[t.folk]) : !mine ? (instant() && (t.erase || (t.build && !bigKind(t.build))) ? null : 'tu primer aldeano') : isUnlocked(mine, id) ? null : TECH[id].need; },   // sin pueblo, en Modo Dios, solo lo que no es de nadie: cercas, muros y caminos
   towns: again => { const v = village && townToBuild(again); return { now: v ? v.id ?? 0 : null, list: buildTowns().map(t => ({ id: t.id ?? 0, name: factionOf(t).name, color: factionOf(t).color })) }; },
-  onTown: id => { buildFor = { id, picked: true }; }, instant: () => instant(),
+  onTown: id => { buildFor[tool.folk ?? ''] = { id, picked: true }; }, instant: () => instant(),
   onLocked: (t, need) => toast(`${t.label}: se desbloquea con ${need}`), brushValue: () => brushSize, onBrush: v => { brushSize = v; },
   speeds: PACES, speed: clock.speed, onSpeed: s => { const was = clock.speed; clock.speed = s; pace.reset(); if (playing) annals.speed(was, s, stopFor); }, speedEl: $('speed'), infoEl: $('info'), sideEl: $('side'), onAbout: html => { $('info').innerHTML = html; flashInfo(); }, onOpen: () => { if (PHONE.matches) closeSides(); },
   // Los de cat 'civ' salen en Civilizaciones; los demás, en Ver.
@@ -3537,7 +3551,7 @@ function loadGame(data, quiet = false) {
     countFolk();
     params.start = !village || village.godStart != null ? 'god' : village.auto === false ? 'zero' : 'village';
     openHistory(stats, world, grid, village, clock.tick);
-    seenLog = village?.log?.at(-1) ?? null; buildFor = null; tools.refresh(); tools.hideCats([]);
+    seenLog = village?.log?.at(-1) ?? null; buildFor = {}; tools.refresh(); tools.hideCats([]);
     showStats(); fitView(); showPanel();
     const moved = clearDens(world, grid, village ? [village, ...(village.rivals ?? [])] : []);   // campos, cercas y casas que tapaban una cueva
     clearRoofs(grid, world);

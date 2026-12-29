@@ -56,8 +56,8 @@ function castleAshore(w, grid, v) {
 export function clearDens(w, grid, villages) {
   const W = grid.w, fence = [];
   let n = 0;
-  for (const v of villages) if (castleAshore(w, grid, v)) n++;
-  for (const v of villages) if (v.center) for (const e of [...w.query('Structure', 'Position')]) {   // antes de la v346, una casa podía quedar encimada con el castillo
+  for (const v of villages) if (!v.race && castleAshore(w, grid, v)) n++;   // las razas no hacen castillo: sus casas pueden ir cerca del centro
+  for (const v of villages) if (v.center && !v.race) for (const e of [...w.query('Structure', 'Position')]) {   // antes de la v346, una casa podía quedar encimada con el castillo
     const st = w.get(e, 'Structure'), q = w.get(e, 'Position'), x = Math.floor(q.x), y = Math.floor(q.y);
     if (e !== v.storage && MOVABLE.has(st.kind) && (st.village ?? 0) === (v.id ?? 0) && onCastle(x - v.center[0], y - v.center[1]) && moveHome(grid, w, v, e, x, y)) n++;
   }

@@ -26,7 +26,7 @@ export const DONE = {
   pod: { kind: 'hut', name: 'Vaina', pod: true, beds: 2, level: 1 }, dome: { kind: 'dome', name: 'Cúpula de hongos', beds: 0 },
   antenna: { kind: 'antenna', name: 'Antena', beds: 0 }, cradle: { kind: 'cradle', name: 'Cuna', beds: 0 },
 };
-const HALF = { pod: 'Vaina a medio formar', dome: 'Cúpula a medio formar', antenna: 'Antena a medio formar', cradle: 'Cuna a medio formar' };
+export const HALF = { pod: 'Vaina a medio formar', dome: 'Cúpula a medio formar', antenna: 'Antena a medio formar', cradle: 'Cuna a medio formar' };
 export const PLANTS = 6, YIELD = 3, WATER_MAX = 6, TRIP = 3;              // hongos por cúpula, cuánto da cada uno, cuánta agua entra y cuánta trae un viaje
 export const GROWN = 3;                                                   // días de luz que lleva una cría en la cuna
 export const FLASH_REST = Math.round(TPD * 0.12), NOTES = 12;             // lo que tarda en juntar luz, y cuántas cosas recuerda de lo que miró

@@ -26,7 +26,7 @@ import { clearing, folkOf, storeOf } from './alien-folk.js?v=625';
 import { headOf, headSystem, headTitle, LORE, loreSystem, loreThought, lessonAll, stageOf, townKnows, uncarved } from './race-lore.js?v=625';
 import { guestsOf } from './indoors.js';
 
-export const COST = { home: 10, cellar: 8, forge: 12, stele: 5, deep1: 16, home2: 8, forge2: 10, deep2: 14, deep3: 18, deep4: 20 };        // cuántas piedras lleva cada cosa: una por parte
+export const COST = { home: 10, cellar: 8, forge: 12, stele: 5, deep1: 16, home2: 8, forge2: 10, deep2: 14, deep3: 18, deep4: 20, bighome: 18, bigforge: 22, city: 68 };   // cuántas piedras lleva cada cosa: una por parte. Las tres últimas son las ya agrandadas, puestas de una desde Construir
 // Lo que se agranda sin levantarlo de nuevo: qué queda, y qué hay que saber (race-lore.js). La obra va en Structure.up; las demás, en una construcción «work».
 export const GROW = {
   home2: { needs: 'arch', set: { level: 2, beds: 4, name: 'Casa labrada' }, label: 'Agrandando la casa con arcos' },
@@ -41,8 +41,9 @@ const DONE = {
   home: { kind: 'hut', name: 'Casa de piedra', stone: true, beds: 3, level: 1 }, cellar: { kind: 'cellar', name: 'Sótano de setas', beds: 0 },
   forge: { kind: 'forge', name: 'Fragua', beds: 0 }, stele: { kind: 'stele', name: 'Piedra de los agravios', beds: 0 },
   deep1: { kind: 'hut', deep: 1, name: 'Patio hondo', beds: 4, level: 1 },
+  bighome: { kind: 'hut', name: 'Casa labrada', stone: true, beds: 4, level: 2 }, bigforge: { kind: 'forge', name: 'Gran fragua', beds: 0, level: 2 }, city: { kind: 'hut', deep: 4, name: 'Ciudad que alumbra', beds: 16, level: 1 },
 };
-const HALF = { home: 'Casa de piedra a medio hacer', cellar: 'Sótano a medio cavar', forge: 'Fragua a medio hacer', stele: 'Piedra a medio tallar', deep1: 'Patio a medio cavar' };
+export const HALF = { home: 'Casa de piedra a medio hacer', cellar: 'Sótano a medio cavar', forge: 'Fragua a medio hacer', stele: 'Piedra a medio tallar', deep1: 'Patio a medio cavar', bighome: 'Casa labrada a medio hacer', bigforge: 'Gran fragua a medio hacer', city: 'Ciudad a medio cavar' };
 export const LOGS = 8, CROP = 3, LOG_MAX = 6, PROPS = 4;                  // setas por sótano, cuánto da cada una, cuántos troncos entran, y los puntales de una galería
 const say = (v, tick, text, big) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text, ...(big && { w: 1 }) }); };
 export const dwarfTown = v => v?.race === 'dwarf';
@@ -121,10 +122,10 @@ export function layStone(w, grid, v, e, who, tick) {
   }
   const of = st.of, first = !(v.firsts ??= {})[of]; v.firsts[of] = 1; v.workAt = null;
   Object.assign(st, DONE[of]); st.of = st.parts = st.have = undefined;
-  if (of === 'home' || of === 'deep1') { v.huts.push(e); rehome(w, v); } v.aim = null;
+  if (st.kind === 'hut') { v.huts.push(e); rehome(w, v); } v.aim = null;
   if (of === 'cellar') { st.logs = 1; st.caps = Array.from({ length: LOGS }, (_, i) => 0.2 + (i % 4) * 0.12); }   // el tronco ya sembrado que trajeron de abajo
   grid.buildVersion++;
-  if (first) say(v, tick, FIRSTS[of](nameOf(w, who)), of !== 'cellar');
+  if (first && FIRSTS[of]) say(v, tick, FIRSTS[of](nameOf(w, who)), of !== 'cellar');
   return true;
 }
 

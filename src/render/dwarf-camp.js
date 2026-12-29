@@ -135,17 +135,18 @@ function deepArt(n, lit, done) {
   return A.done(0);
 }
 const lv = g => (g >= 1 ? 1 : g < 0.2 ? 0.1 : g < 0.65 ? 0.5 : 0.8);
-const kindOf = st => (st.deep || st.of === 'deep1' ? 'deep' : st.kind === 'work' ? st.of : st.gate ? 'gate' : st.kind === 'hut' ? 'home' : st.kind);
+const BIG = { bighome: 'home', bigforge: 'forge' };
+const kindOf = st => (st.deep || st.of === 'deep1' || st.of === 'city' ? 'deep' : st.kind === 'work' ? BIG[st.of] ?? st.of : st.gate ? 'gate' : st.kind === 'hut' ? 'home' : st.kind);
 export function dwarfArt(st, inv = null, extra = {}) {
   const half = st.kind === 'work', k = kindOf(st), done = half ? Math.max(0.12, st.parts / COST[st.of] * 0.95) : 1, d = done.toFixed(2);
-  if (k === 'deep') { const n = st.deep ?? 1, l = Math.min(6, st.lit ?? 0); return keep('d' + d + n + '.' + l, () => deepArt(n, l, done)); }
-  const big = (st.level ?? 1) > 1; if (k === 'home') return keep('h' + d + big, () => homeArt(done, big));
+  if (k === 'deep') { const n = st.deep ?? (st.of === 'city' ? 4 : 1), l = Math.min(6, st.lit ?? 0); return keep('d' + d + n + '.' + l, () => deepArt(n, l, done)); }
+  const big = (st.level ?? 1) > 1 || !!BIG[st.of]; if (k === 'home') return keep('h' + d + big, () => homeArt(done, big));
   if (k === 'cellar') { const C = half ? [] : (st.caps ?? []).map(lv), L = Math.ceil(st.logs ?? 0); return keep('c' + d + C.join() + L, () => cellarArt(C, L, done)); }
   if (k === 'forge') { const hot = (st.hot ?? 0) > 0.3 ? 1 : 0, n = Math.min(6, extra.hoard ?? 0); return keep('f' + d + hot + n + big, () => forgeArt(hot, n, done, big)); }
   if (k === 'stele') { const c = Math.min(12, (st.cut ?? 0) + (st.wise ?? 0)); return keep('s' + d + c, () => steleArt(c, done)); }
   const p = Math.min(5, Math.ceil((inv?.items?.stone ?? 0) / 8)), f = Math.min(4, Math.ceil((inv?.items?.shroom ?? 0) / 5)), g = st.depth ?? 1; return keep(`g${p}.${f}.${g}`, () => gateArt(p, f, g));
 }
-export const dwarfIcon = k => k === 'deep' ? framed(dwarfArt({ kind: 'hut', deep: 3, lit: 4 })) : framed(dwarfArt(k === 'half' ? { kind: 'work', of: 'home', parts: 5 } : k === 'cellar' ? { kind: 'cellar', caps: [1, 1, 0.7, 1, 1, 1, 0.7, 1], logs: 6 } : k === 'gate' ? { gate: true, depth: 2 } : k === 'home' ? { kind: 'hut' } : { kind: k, hot: 1, cut: 9 }, { items: { shroom: 12, stone: 20 } }, { hoard: 5 }));
+export const dwarfIcon = k => k === 'deep' ? framed(dwarfArt({ kind: 'hut', deep: 3, lit: 4 })) : k === 'yard' ? framed(dwarfArt({ kind: 'hut', deep: 1, lit: 2 })) : k === 'city' ? framed(dwarfArt({ kind: 'hut', deep: 4, lit: 4 })) : k === 'bighome' ? framed(dwarfArt({ kind: 'hut', level: 2 })) : k === 'bigforge' ? framed(dwarfArt({ kind: 'forge', level: 2, hot: 1 }, null, { hoard: 4 })) : framed(dwarfArt(k === 'half' ? { kind: 'work', of: 'home', parts: 5 } : k === 'cellar' ? { kind: 'cellar', caps: [1, 1, 0.7, 1, 1, 1, 0.7, 1], logs: 6 } : k === 'gate' ? { gate: true, depth: 2 } : k === 'home' ? { kind: 'hut' } : { kind: k, hot: 1, cut: 9 }, { items: { shroom: 12, stone: 20 } }, { hoard: 5 }));
 
 // Andamio y piedras al pie de lo que están agrandando.
 function scaffold(up) { const n = Math.min(6, 1 + up.have - up.parts), h = Math.round(20 + up.parts / COST[up.of] * 34); return keep(`up${n}.${h}`, () => { const A = new Art(W, H), foot = CY + 13; for (const x of [CX - 46, CX - 34]) { A.box(x, foot - h, 2, h, M.log, 3.4); A.box(x + 1, foot - h, 1, h, M.log, 2); } for (let y = foot - h + 3; y < foot - 4; y += 15) A.box(CX - 50, y, 22, 2, M.wood, 4); A.line(CX - 45, foot - 3, CX - 34, foot - 17, M.log, 2.6, 2, 1); stones(A, CX - 40, foot + 4, Math.max(1, n)); return A.done(0); }); }

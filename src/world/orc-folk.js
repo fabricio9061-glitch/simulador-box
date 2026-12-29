@@ -25,7 +25,7 @@ export const costOf = of => Object.values(COST[of]).reduce((a, b) => a + b, 0);
 const DONE = {
   tent: { kind: 'hut', name: 'Toldo de cueros', beds: 3, level: 1 }, pit: { kind: 'pit', name: 'Asador', beds: 0, meat: 0 }, ring: { kind: 'ring', name: 'Círculo de lucha', beds: 0 },
 };
-const HALF = { tent: 'Toldo a medio armar', pit: 'Asador a medio armar', ring: 'Círculo a medio armar' };
+export const HALF = { tent: 'Toldo a medio armar', pit: 'Asador a medio armar', ring: 'Círculo a medio armar' };
 const say = (v, tick, text, big) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text, ...(big && { w: 1 }) }); };
 export const orcTown = v => v?.race === 'orc';
 export const grown = (w, e) => lifeStage(w, e) !== 'young';

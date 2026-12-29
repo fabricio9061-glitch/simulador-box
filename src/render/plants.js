@@ -14,6 +14,7 @@ import { hueShade } from './pixel-light.js?v=625';
 import { outlined } from './sprites.js';
 import { HIVE_AT } from '../world/insects.js';
 import { termiteHoles } from '../world/termite-tower.js';
+import { stumpArt } from './stumps.js?v=625';
 
 const PICK = '#f2c94c';
 const P = s => s.split(' ').map(h => { const n = parseInt(h, 16); return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; });   // 'rrggbb' a píxel de 32 bits
@@ -41,6 +42,8 @@ const BARK = {
   acacia: P('382a2e 57423a 7a6048 9c805e bea27c'), mesquite: P('2c2428 463634 62483c 80624c a28466'), date: P('46303a 6a4a40 90684c b48c60 d6b482'), palm: P('4a3432 6c4e3c 927050 b6946a d4b88c'),
   mahogany: P('30222a 4e302e 704638 8e6048 ae8060'), ceiba: P('4a4648 6c6862 8e8a7c b0ab98 d0cbb4'), fern: P('241c22 3a2a28 543c32 70543e 8c7050'), baobab: P('4c3a40 6e5854 94786c b49a86 d2bca2'), twig: P('3c303c 594650 79636a 9a8486 b9a6a2'), char: P('1a1417 271f1f 382d2a 4e413c 6b5d56'),
 };
+// la corteza del pie, donde el árbol entero la comparte con otro
+const STUMP_BARK = { apple: P('3a3034 5c4c48 7e6c60 a08c78 c0ae96'), orange: P('38382e 58583e 7c7a54 a09c70 c4c094'), walnut: P('2e2a2e 4c4646 6c6460 8e847c b0a698'), banana: P('4a4a2c 6e7238 98a050 bcc474 dce49c'), bush: P('3a2a2c 5c4238 7e5e4a a07e62 c0a080') };
 const SNOW = P('8e9ec2 b0bfdd cfdaed e6edf7 f6f9fd'), INKY = P('2e2a32')[0];
 const barkOf = (shape, leaves) => BARK[leaves === 'char' ? 'char' : shape] ?? BARK.oak;
 
@@ -609,29 +612,8 @@ function brokenCactus(v, dry) {
   if (!dry) for (const [x, y] of [[25, 17], [24, 18], [15, 18], [28, 18]]) at(x, y, PULP[1]);   // pedacitos de pulpa
   return p;
 }
-// Lo que queda de un árbol cortado o quebrado. La palmera, el helecho y el bananero no son de madera con anillos: por dentro son fibra o vainas.
-const FIBER = P('6a4c34 8e6c48 b08e60 ccae7c'), SHEATH = P('6e8a4a 9cb06a ccd49a eceac4');
-export const stumpFrame = (shape = 'oak', snow = false, pick = false, v = 0) => frame(`K|${shape}|${snow}|${v}`, pick, () => {
-  if (shape === 'saguaro') return brokenCactus(v & 1, v > 1);
-  const soft = shape === 'palm' || shape === 'date' || shape === 'fern', stalk = shape === 'banana';
-  const p = pic(32, 20), bark = barkOf(shape), thin = shape === 'birch' || shape === 'palm' || shape === 'acacia' || shape === 'banana' || shape === 'date' || shape === 'fern', rx = thin ? 4.2 : 5.6, cy = 9;
-  spill(p, 16.5, 17, rx + 5, 2, DIRT);
-  if (!soft && !stalk) for (const [a, b, d, e] of [[-1, 14, -6, 17], [1, 14, 6, 17], [-0.4, 15, -2.6, 18], [0.5, 15, 2.6, 18]]) for (let t = 0; t <= 1; t += 0.14) { const x = 16.5 + (a * rx * (1 - t) + d * t), y = b + (e - b) * t; p.put(Math.round(x), Math.round(y) - 1, bark[a < 0 ? 3 : 2]); p.put(Math.round(x), Math.round(y), bark[1]); }
-  for (let y = cy; y <= 16; y++) for (let x = Math.round(16.5 - rx); x < 16.5 + rx; x++) {
-    const u = (x + 0.5 - 16.5) / rx; if (y > 16 - u * u * 2) continue;
-    p.put(x, y, soft && y % 3 === 0 ? bark[u < 0 ? 2 : 1] : shape === 'birch' && nz(x >> 1, y, 8) < 0.2 ? INKY : bark[Math.max(0, Math.min(4, Math.round(2.5 - u * 1.5 - (nz(x, 1, 21) < 0.4 ? 1 : 0))))]);
-  }
-  for (let y = 5; y <= 13; y++) for (let x = 9; x <= 24; x++) {               // el corte: anillos, con luz a la izquierda
-    const d = Math.hypot((x + 0.5 - 16.5) / rx, (y + 0.5 - cy) / 2.8); if (d > 1) continue;
-    const ring = Math.floor(d * (thin ? 4 : 5) + 0.3) % 2;
-    p.put(x, y, d > 0.84 ? bark[x < 17 ? 4 : 2] : soft ? FIBER[Math.max(0, Math.min(3, (nz(x, y, 31) < 0.35 ? 0 : 2) + (x < 15 ? 1 : 0)))] : stalk ? SHEATH[ring ? 0 : x < 16 ? 3 : 2] : CUT[Math.max(0, Math.min(3, 2 - ring + (x < 15 ? 1 : 0) - (d < 0.18 ? 1 : 0)))]);
-  }
-  if (!soft && !stalk) for (let q = 0; q < 3; q++) p.put(17 + q, cy - (q >> 1), CUT[0]);             // la rajadura del secado
-  if (snow) { for (let y = 5; y <= 12; y++) for (let x = 9; x <= 24; x++) { const d = Math.hypot((x + 0.5 - 16.3) / (rx + 0.4), (y + 0.5 - cy + 0.8) / 2.7); if (d < 1) p.put(x, y, SNOW[d > 0.7 && x > 17 ? 2 : y < 8 ? 4 : 3]); } return p; }
-  const moss = LEAF.green1; for (const [x, y, t] of [[20, 14, 2], [19, 15, 3], [20, 15, 2], [21, 15, 1], [18, 16, 3], [20, 16, 1]]) if (!thin) p.put(x, y, moss[t]);
-  for (const [a, b, w] of [[5, 16, 2], [26, 15, 2], [24, 18, 1], [8, 18, 1]]) for (let q = 0; q < w; q++) { p.put(a + q, b, (soft ? FIBER : stalk ? SHEATH : CUT)[2]); }   // astillas del hachazo
-  return p;
-});
+// Lo que queda de un árbol cortado o quebrado: cada especie con su corteza y su corte (stumps.js).
+export const stumpFrame = (shape = 'oak', snow = false, pick = false, v = 0) => frame(`K|${shape}|${snow}|${v}`, pick, () => (shape === 'saguaro' ? brokenCactus(v & 1, v > 1) : stumpArt({ pic, spill, DIRT, bark: STUMP_BARK[shape] ?? barkOf(shape), SNOW }, shape, snow)));
 // Árbol quemado en pie: ramas partidas y carbonizadas sobre su ceniza. hot: brasas en las grietas.
 const EMBER = P('a8401a f08a30 ffd070');
 export const snagFrame = (conifer, v = 0, hot = false, pick = false) => frame(`Q|${conifer ? 1 : 0}|${v}|${hot ? 1 : 0}`, pick, () => {

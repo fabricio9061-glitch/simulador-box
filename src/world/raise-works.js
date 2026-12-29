@@ -34,12 +34,12 @@ export function raiseWorks(w, grid, village) {
 
 // ---- dónde entra lo que se pone a mano ----
 const plannedBox = kind => drawnBox({ kind: kind === BUILD.PLAZA ? 'plaza' : 'hut' });
-const siteBox = d => (d.st.kind === 'stash' || d.st.kind === 'camp' ? drawnBox({ hall: true }) : d.box);   // el campamento crece: se le deja el lugar del castillo
+const siteBox = d => ((d.st.kind === 'stash' && !d.st.folk && !d.st.alien) || d.st.kind === 'camp' ? drawnBox({ hall: true }) : d.box);   // el campamento crece: se le deja el lugar del castillo
 const cross = (ax, ay, a, bx, by, b) => ax + a[0] <= bx + b[1] && bx + b[0] <= ax + a[1] && ay + a[2] <= by + b[3] && by + b[2] <= ay + a[3];
 // ¿El dibujo de un edificio nuevo quedaría encimado con otro, con una obra marcada o con una cerca? El muelle va sobre el agua: no cuenta.
-export function crowded(w, grid, x, y, kind) {
-  if (kind === BUILD.DOCK) return false;
-  const box = plannedBox(kind); let hit = false;
+export const crowded = (w, grid, x, y, kind) => kind !== BUILD.DOCK && crowdedBox(w, grid, x, y, plannedBox(kind));
+export function crowdedBox(w, grid, x, y, box) {                      // box: las casillas que tapa el dibujo (drawn-room.js)
+  let hit = false;
   for (const d of drawings(grid, w)) if (d.st.kind !== 'ruin' && cross(x, y, box, d.x, d.y, siteBox(d))) return true;
   eachTile(grid, { x, y, box }, i => { if (grid.farm[i] || (grid.built[i] && !bigKind(grid.built[i])) || (grid.plan[i] && grid.plan[i] !== BUILD.ROAD && !bigKind(grid.plan[i]))) hit = true; });
   for (const i of grid.planList) if (bigKind(grid.plan[i]) && grid.plan[i] !== BUILD.DOCK && cross(x, y, box, i % grid.w, (i / grid.w) | 0, plannedBox(grid.plan[i]))) hit = true;
@@ -50,7 +50,7 @@ export const lineFits = (grid, i, kind) => !grid.ore?.[i] && (kind === BUILD.ROA
 
 // ---- al instante ----
 // Saca de una casilla lo que crece ahí, con raíz y todo.
-function strip(grid, i, tick) {
+export function strip(grid, i, tick) {
   if (grid.tree[i] || grid.treeCutUntil[i]) { cutTree(grid, i, tick); uprootStump(grid, i); }
   if (grid.bush?.[i]) { grid.bush[i] = 0; grid.berries[i] = 0; const k = grid.bushList.indexOf(i); if (k >= 0) grid.bushList.splice(k, 1); grid.treeVersion++; }
   if (grid.flower?.[i]) { grid.flower[i] = 0; if (grid.nectar) grid.nectar[i] = 0; grid.flowerCount = Math.max(0, (grid.flowerCount ?? 1) - 1); }
@@ -58,7 +58,7 @@ function strip(grid, i, tick) {
 }
 const ROUND = [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1], [0, 2], [2, 0], [0, -2], [-2, 0]];
 // Quien estaba parado justo ahí queda al lado.
-function stepAside(w, grid, i) {
+export function stepAside(w, grid, i) {
   const tx = i % grid.w, ty = (i / grid.w) | 0, on = p => Math.floor(p.x) === tx && Math.floor(p.y) === ty;
   const to = ROUND.find(([dx, dy]) => grid.passable(tx + dx, ty + dy, false) && !grid.blocked[(ty + dy) * grid.w + tx + dx]);
   if (!to) return;
