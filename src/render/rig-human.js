@@ -136,7 +136,7 @@ function face(P, st, o, view, x, y, q = {}) {
 function elfFace(P, st, o, view, x, y, q) {
   if (q.turn) return; const X = (a, w = 1) => x + (q.flip ? 9 - a - w : a), K = P.skin, y0 = y + (o.young ? 3 : 4);
   if (view === 'side') { for (const [a, b, h, k] of [[3, 0, 2, 4], [2, 0, 2, 4], [1, 0, 2, 4], [0, -1, 2, 5], [-1, -1, 1, 5], [-2, -2, 1, 5]]) R(X(a), y0 + b, 1, h, K[k]); for (const [a, b] of [[3, 2], [2, 2], [1, 2], [0, 1], [-1, 0]]) R(X(a), y0 + b, 1, 1, K[1]); R(X(2), y0 + 1, 1, 1, K[2]); }
-  else for (const s of [-1, 1]) { const a = s < 0 ? x - 1 : x + 8; R(a, y0, 1, 2, K[3]); R(a + s, y0 - 1, 1, 2, K[4]); R(a + s * 2, y0 - 2, 1, 1, K[5]); }
+  else for (const s of [-1, 1]) { const a = s < 0 ? x - 1 : x + 8; R(a, y0, 1, 2, K[3]); R(a + s, y0, 1, 1, K[4]); R(a + s * 2, y0 - 1, 1, 1, K[5]); }
   if (o.helm || o.crown || !st.wreath) return; const w = view === 'side' ? 7 : 8, T = st.wreath === 1 ? LEAFY : st.wreath === 2 ? BLOOM : IRON; for (let i = 0; i < w; i++) R(X(i), y + 2, 1, 1, st.wreath === 3 ? T[4] : i % 2 ? T[3] : T[4]);
   if (st.wreath < 3) for (let i = 1; i < w; i += st.wreath === 2 ? 2 : 3) R(X(i), y + 1, 1, 1, st.wreath === 2 ? T[5] : LEAFY[5]); else if (view !== 'up') R(X(view === 'side' ? 5 : 4), y + 2, 1, 1, '#8fe0c0');
 }

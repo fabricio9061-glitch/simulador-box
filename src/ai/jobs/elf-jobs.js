@@ -55,7 +55,7 @@ export function elfScores(ctx, e, S) {
   if (job === 'HealBeast') S.HealBeast = 0.95;
   else if (H != null && herbs != null && w.has(H, 'Health') && H !== e && can('HealBeast') && (w.get(herbs, 'Structure').n ?? 0) >= 1 && !hungry && hp.hp > hp.max * 0.6 && !doing(w, 'HealBeast', e, H) && (!WILD.has(w.get(H, 'Species').id) || m.bold > 0.45)) S.HealBeast = 0.62 + hurtOf(w, H) * 0.35;
   const site = sproutOf(w, v); if (site != null && can('GuideBranch') && (job === 'GuideBranch' || (wantsHands(w.get(site, 'Structure')) && doing(w, 'GuideBranch', e) < 2))) S.GuideBranch = hungry ? 0.3 : 0.78;
-  if (can('Nurture') && (job === 'Nurture' || thirsty(w, v).some(s => !doing(w, 'Nurture', e, s)))) S.Nurture = hungry ? 0.3 : 0.66;
+  if (can('Nurture') && (job === 'Nurture' || thirsty(w, v).some(s => doing(w, 'Nurture', e, s) < 2))) S.Nurture = hungry ? 0.3 : 0.66;
   if (can('Resprout') && hour > 6 && hour < 19 && (job === 'Resprout' || (v.sprouting?.length && doing(w, 'Resprout', e) < Math.ceil(people / 3)))) S.Resprout = hungry ? 0.1 : 0.4;
 }
 // Conocen el monte: un lobo que duerme, que come o que pasa de largo no los asusta. Se suben cuando viene por alguien, cuando tiene hambre y está cerca, o si lo tienen encima.
@@ -94,7 +94,7 @@ export const ELF_JOBS = {
   Nurture: {
     label: 'Yendo a buscar agua para lo que crece',
     start(ctx, e, job) {
-      const { w, grid, village: v } = ctx; job.on = thirsty(w, v).find(s => !doing(w, 'Nurture', e, s)); job.t = 0; job.ok = false; if (job.on == null) return;
+      const { w, grid, village: v } = ctx; job.on = thirsty(w, v).find(s => doing(w, 'Nurture', e, s) < 2); job.t = 0; job.ok = false; if (job.on == null) return;
       const p = w.get(e, 'Position'), q = nearestWater(grid, Math.floor(p.x), Math.floor(p.y), 60); job.lot = DRINK; job.phase = 'fetch';
       job.ok = q != null && gap({ x: q[0], y: q[1] }, w.get(job.on, 'Position')) < 28 && goTo(ctx, e, q[0], q[1], { maxNodes: 9000 });
       if (!job.ok) { job.lot = DRINK / 2; job.dew = true; job.label = 'Yendo a juntar el rocío del árbol madre'; job.ok = to(ctx, e, mother(ctx)); } if (!job.ok) rest(ctx, e, 'Nurture', 300);
