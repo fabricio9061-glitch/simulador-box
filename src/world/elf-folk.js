@@ -11,13 +11,13 @@ import { hourOf, phaseOf } from '../core/calendar.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage, displayName } from '../entities/spawn.js';
 import { GOOD_FOOD_LIST } from '../data/harvest.js';
-import { isElf } from '../data/races.js?v=624';
+import { isElf } from '../data/races.js?v=625';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { rehome } from './housing.js';
 import { orchardPlan } from './harvest.js';
 import { REGROW_DAYS, SAPLING_TICKS, treeAt } from './trees.js';
-import { clearing, folkOf, storeOf } from './alien-folk.js?v=624';
+import { clearing, folkOf, storeOf } from './alien-folk.js?v=625';
 
 export const DAYS = { home: 0.38, herbs: 0.2, glade: 0.22 }, KNOTS = 3;    // días con agua que tarda en crecer cada cosa, y cuántas veces hay que guiarle las ramas
 export const DRINK = 0.28, SOAK = 0.56;                                     // lo que le dura un viaje de agua, y lo más que guarda la tierra (en días)
@@ -25,7 +25,7 @@ export const HERBS = 8, HERB_DAYS = 0.14, MOTHER_DAYS = 4;                 // hi
 const DONE = {
   home: { kind: 'hut', name: 'Casa viva', beds: 3, level: 1 }, herbs: { kind: 'herbs', name: 'Huerto de hierbas', beds: 0, n: 1, wet: 0.2 }, glade: { kind: 'glade', name: 'Claro de la danza', beds: 0 },
 };
-const YOUNG = { home: 'Casa que está creciendo', herbs: 'Huerto recién plantado', glade: 'Claro que está creciendo' };
+export const YOUNG = { home: 'Casa que está creciendo', herbs: 'Huerto recién plantado', glade: 'Claro que está creciendo' };
 const SEEDS = ['walnut', 'apple', 'cherry', 'orange', 'date', 'berries'];
 const say = (v, tick, text, big) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text, ...(big && { w: 1 }) }); };
 export const elfTown = v => v?.race === 'elf';

@@ -9,23 +9,23 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hourOf } from '../core/calendar.js';
 import { countOf, put } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
-import { isOrc } from '../data/races.js?v=624';
+import { isOrc } from '../data/races.js?v=625';
 import { aName, mindOf } from '../ai/mind.js';
 import { floatText } from '../core/fx.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { canHut, rehome } from './housing.js';
 import { bond } from './social.js';
-import { force } from './claims.js?v=624';
+import { force } from './claims.js?v=625';
 import { GAME, gameAround } from './hunting.js';
-import { clearing, folkOf, storeOf } from './alien-folk.js?v=624';
+import { clearing, folkOf, storeOf } from './alien-folk.js?v=625';
 
 export const COST = { tent: { wood: 4, hide: 3 }, pit: { wood: 5 }, ring: { wood: 7 } };   // lo que lleva cada cosa
 export const costOf = of => Object.values(COST[of]).reduce((a, b) => a + b, 0);
 const DONE = {
   tent: { kind: 'hut', name: 'Toldo de cueros', beds: 3, level: 1 }, pit: { kind: 'pit', name: 'Asador', beds: 0, meat: 0 }, ring: { kind: 'ring', name: 'Círculo de lucha', beds: 0 },
 };
-const HALF = { tent: 'Toldo a medio armar', pit: 'Asador a medio armar', ring: 'Círculo a medio armar' };
+export const HALF = { tent: 'Toldo a medio armar', pit: 'Asador a medio armar', ring: 'Círculo a medio armar' };
 const say = (v, tick, text, big) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text, ...(big && { w: 1 }) }); };
 export const orcTown = v => v?.race === 'orc';
 export const grown = (w, e) => lifeStage(w, e) !== 'young';

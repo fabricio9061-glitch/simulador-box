@@ -428,6 +428,13 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - La raza, la piel y la luz de las antenas están en las claves de caché de `rig-human.js`: un color nuevo que no entre ahí se ve en otro.
 - **Trampa en Windows:** `herramientas/modulos.mjs` no reemplazaba nada si `index.html` tenía fin de línea CRLF, y decía «sin cambios». Corregido.
 
+### Las construcciones de las razas en Construir (`data/race-works.js`, `world/race-works.js`, v625)
+
+- **Para sumar una:** una línea en `RACE_WORKS`, su dibujo en `ART` de `ui/icons-town.js` con el mismo id y sus textos en los idiomas. El menú, los grupos y las ayudas salen de ahí.
+- `raiseRace` (Modo Dios) crea la obra a un paso de terminar y llama a la función de su raza (`layStone`, `tiePart`, `knot`, `meltPart`) con `who` en null: todo lo que pase al terminar una obra va en esas funciones, y vale para las dos formas de levantarla.
+- `askRace` (los demás modos) deja el pedido en `v.asks`, y `startAsked` lo empieza antes de que el pueblo elija lo suyo.
+- `townToBuild` elige solo entre los pueblos de la raza de la herramienta (`tool.folk`); `buildFor` recuerda uno por raza.
+
 ### Los enanos (`world/dwarf-folk.js`, `ai/jobs/dwarf-jobs.js`, `render/dwarf-camp.js`, v617)
 
 - Mismo esquema que los aliens, con `v.race === 'dwarf'`. Lo que levantan lleva `st.folk = 'dwarf'` (y no una marca por raza): `st.gate` es la boca (almacén y mina), `hut`, `cellar`, `forge`, `stele` y `work` (a medio hacer, con `of`, `parts` y `have`). **Una raza nueva usa `st.folk`** y se suma en `drawn-room.js`, `solid.js`, `entity-render.js`, `raceTown` y las fichas de `main.js`; el resto (fuego, ruinas, golondrinas, frío, luces) ya pregunta por `st.folk`.
