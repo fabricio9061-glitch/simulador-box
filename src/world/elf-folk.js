@@ -1,7 +1,7 @@
 // Los elfos: gente del bosque que no tala, no caza y no clava nada. Solo llega desde el menú Vida.
 // · Sus casas no se construyen: se plantan. La semilla crece mientras tenga agua, y tres veces hay que guiarle las ramas a mano para que se abra una puerta y se cierre
 //   un techo. Así hacen los khasi de Meghalaya sus puentes de raíces vivas: los guían y los atan de a poco, entre todos, y cada año aguantan más
-//   (en.wikipedia.org/wiki/Living_root_bridge). Acá tarda medio día y no quince años.
+//   (en.wikipedia.org/wiki/Living_root_bridge). Acá tarda un día y no quince años.
 // · En los cuentos del norte, los elfos bailaban de noche en el pasto, y donde bailaban quedaba un círculo de hongos (los älvringar suecos); vivían en los bosques, y a
 //   veces adentro de un árbol grande (en.wikipedia.org/wiki/Elf). De ahí el claro de la danza y que se escondan entre las hojas.
 // · Curan: tienen un huerto de hierbas y salen a buscar al que está lastimado, sea persona, ciervo o lobo. El animal se acuerda.
@@ -46,8 +46,8 @@ function nextWork(w, v, people) {
   const L = mineOf(w, v).map(e => w.get(e, 'Structure')), homes = L.filter(q => q.kind === 'hut').length, adults = people.filter(e => grown(w, e)), s = storeOf(w, v);
   if (!homes) return 'home';
   if (!L.some(q => q.kind === 'herbs')) return 'herbs';
-  if (homes * 3 < adults.length) return 'home';
   if (adults.length >= 2 && !L.some(q => q.kind === 'glade')) return 'glade';
+  if (homes * 3 < adults.length) return 'home';
   const pair = ['M', 'F'].every(x => adults.some(e => w.get(e, 'Sex').sex === x));
   return pair && homes * 3 < people.length + 2 && foodOf(s) >= people.length * 3 ? 'home' : null;
 }

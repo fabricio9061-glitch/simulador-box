@@ -111,6 +111,7 @@ function beamOut(P, B, shX, shY, work, lamp) {
 }
 const slab = (x, y) => { R(x - 4, y - 3, 8, 6, IRON[2]); R(x - 4, y - 3, 8, 1, IRON[5]); R(x - 4, y - 2, 7, 3, IRON[3]); R(x + 3, y - 2, 1, 5, IRON[1]); R(x - 4, y + 2, 8, 1, IRON[1]); };   // una piedra cortada
 const orb = (x, y, w = 0) => { R(x - 2, y - 3, 4, 6, '#5fb4e8'); R(x - 3, y - 2, 6, 4, '#5fb4e8'); R(x - 2, y - 2, 2, 1, '#e8f8ff'); R(x - 1, y + 2, 3, 1, '#3a86c0'); };   // el agua que llevan flotando
+const dew = (x, y) => { R(x - 4, y, 9, 2, '#6fa04a'); R(x - 5, y - 1, 2, 2, '#8cc05c'); R(x + 4, y - 1, 2, 2, '#5a8a3c'); R(x - 3, y + 2, 7, 1, '#466e34'); R(x - 3, y - 1, 7, 1, '#7cc4ec'); R(x - 2, y - 1, 2, 1, '#e8f8ff'); };   // el agua de los elfos: en una hoja grande doblada
 // Una cabeza entera en (x, y): cara, barba y lo que lleva puesto (casco, corona).
 function face(P, st, o, view, x, y, q = {}) {
   if (o.look?.race === 'alien') { alienFace(P, o, view, x, y, q); return; }
@@ -134,7 +135,7 @@ function face(P, st, o, view, x, y, q = {}) {
 // Los elfos: las orejas largas y en punta, que salen del pelo, y una vincha.
 function elfFace(P, st, o, view, x, y, q) {
   if (q.turn) return; const X = (a, w = 1) => x + (q.flip ? 9 - a - w : a), K = P.skin, y0 = y + (o.young ? 3 : 4);
-  if (view === 'side') { R(X(3), y0, 1, 2, K[4]); R(X(2), y0 - 1, 1, 2, K[4]); R(X(1), y0 - 2, 1, 2, K[4]); R(X(0), y0 - 3, 1, 2, K[5]); R(X(2), y0 + 1, 1, 1, K[2]); R(X(1), y0, 1, 1, K[2]); }
+  if (view === 'side') { for (const [a, b, h, k] of [[3, 0, 2, 4], [2, 0, 2, 4], [1, 0, 2, 4], [0, -1, 2, 5], [-1, -1, 1, 5], [-2, -2, 1, 5]]) R(X(a), y0 + b, 1, h, K[k]); for (const [a, b] of [[3, 2], [2, 2], [1, 2], [0, 1], [-1, 0]]) R(X(a), y0 + b, 1, 1, K[1]); R(X(2), y0 + 1, 1, 1, K[2]); }
   else for (const s of [-1, 1]) { const a = s < 0 ? x - 1 : x + 8; R(a, y0, 1, 2, K[3]); R(a + s, y0 - 1, 1, 2, K[4]); R(a + s * 2, y0 - 2, 1, 1, K[5]); }
   if (o.helm || o.crown || !st.wreath) return; const w = view === 'side' ? 7 : 8, T = st.wreath === 1 ? LEAFY : st.wreath === 2 ? BLOOM : IRON; for (let i = 0; i < w; i++) R(X(i), y + 2, 1, 1, st.wreath === 3 ? T[4] : i % 2 ? T[3] : T[4]);
   if (st.wreath < 3) for (let i = 1; i < w; i += st.wreath === 2 ? 2 : 3) R(X(i), y + 1, 1, 1, st.wreath === 2 ? T[5] : LEAFY[5]); else if (view !== 'up') R(X(view === 'side' ? 5 : 4), y + 2, 1, 1, '#8fe0c0');
@@ -469,6 +470,7 @@ function sideView(P, B, st, o, q) {
   else if (act === 'punch' || act === 'guard' || act === 'shake') fists(P, B, shX, shY, act, work);
   else if (act === 'pat') { armTo(P, B, shX, shY + 1, shX + 2, shY + B.arm, -1); const u = Math.sin(work * 2 * PI) * 1.6; armTo(P, B, shX, shY + 1, shX + B.arm * 0.75 + u, shY + B.arm * 0.7 - Math.abs(u) * 0.3); }   // en cuclillas, le pasa la mano por el lomo (ai/jobs/pet-jobs.js)
   else if (act === 'beam') beamOut(P, B, shX, shY, work, o.look.lamp);
+  else if (act === 'repose') armTo(P, B, shX, shY + 1, shX + 4, shY + B.arm);
   else if (act === 'flute') flute(P, B, shX, shY, hx, hy, work);
   else if (act === 'speak') speaking(P, B, shX, shY, work);
   else if (act === 'bow') drawnBow(P, B, shX, shY, work);
@@ -482,7 +484,7 @@ function sideView(P, B, st, o, q) {
   else if (act === 'twine') twine(P, B, shX, shY, work);
   else if (act) tool(P, B, shX, shY, work, act);
   else if (o.load === 'slab') { slab(shX + 8, shY + 4); armTo(P, B, shX, shY + 1, shX + 6, shY + 6); }
-  else if (o.load === 'orb') { orb(shX + 8, shY + 3); armTo(P, B, shX, shY + 1, shX + 5, shY + 5); }
+  else if (o.load === 'orb') { (o.look?.race === 'elf' ? dew : orb)(shX + 8, shY + 3); armTo(P, B, shX, shY + 1, shX + 5, shY + 5); }
   else if (o.load === 'snow') { snowBlock(shX + 6, shY + 2); armTo(P, B, shX, shY + 1, shX + 4, shY + 6); }
   else if (o.load === 'sheaf') { sheaf(shX + 4, shY + 4); armTo(P, B, shX, shY + 1, shX + 5, shY + 4); }
   else if (o.load === 'grass') { grass(shX + 4, shY + 5); armTo(P, B, shX, shY + 1, shX + 5, shY + 5); }
@@ -514,8 +516,8 @@ function hairChain(P, st, H, crouch) {                                      // e
 function bun(P, x, y) { const C = P.face; R(x - 1, y, 2, 3, C.h); R(x, y - 1, 1, 5, C.h); R(x - 1, y, 2, 1, C.H); R(x - 1, y + 2, 2, 1, C.g); }
 const bunTop = (P, cx, y) => { R(cx - 2, y - 2, 4, 2, P.face.h); R(cx - 1, y - 2, 2, 1, P.face.H); };   // el rodete, visto de frente
 // Sin herramienta: arrodillado con la cara entre las manos (tiembla al llorar), parado con las manos juntas, o tapándose la nariz.
-const HARVEST = new Set(['reach', 'pluck', 'stoop', 'pole', 'hack', 'smoke']), KNEEL = new Set(['pat', 'knife', 'grieve', 'stoop', 'weave', 'mold', 'moldbrick']), LOOKUP = new Set(['reach', 'pole', 'smoke']);
-const STILL = new Set(['beam', 'flute', 'pat', 'grieve', 'head', 'cover', 'guard', 'shake', 'speak', 'bow', 'weave', 'mold', 'moldbrick', 'kiln', ...HARVEST].filter(a => a !== 'hack')), SORROW = new Set(['grieve', 'head', 'cover']);
+const HARVEST = new Set(['reach', 'pluck', 'stoop', 'pole', 'hack', 'smoke']), KNEEL = new Set(['repose', 'pat', 'knife', 'grieve', 'stoop', 'weave', 'mold', 'moldbrick']), LOOKUP = new Set(['reach', 'pole', 'smoke']);
+const STILL = new Set(['beam', 'flute', 'repose', 'pat', 'grieve', 'head', 'cover', 'guard', 'shake', 'speak', 'bow', 'weave', 'mold', 'moldbrick', 'kiln', ...HARVEST].filter(a => a !== 'hack')), SORROW = new Set(['grieve', 'head', 'cover']);
 function sorrow(P, B, shX, shY, hx, hy, act, work, back) {
   const sob = act === 'grieve' && work > 0.5 ? 1 : 0, face = act === 'grieve' ? [hx + 7, hy + 6 + sob] : [hx + 8, hy + 6];
   if (act === 'head') armTo(P, B, shX, shY + 1, shX + 3, shY + B.arm - 1, back ? -1 : 0);
@@ -837,7 +839,7 @@ function frontView(P, B, st, o, back, q) {
     R(x, y, aw, sl + 1, S[3]); R(x, y, aw, 1, S[4]); R(i ? x + aw - 1 : x, y + 1, 1, sl, S[2]);
     R(x, y + sl + 1, aw, aH - sl, P.skin[3]); R(i ? x + aw - 1 : x, y + sl + 1, 1, aH - sl, P.skin[2]); R(x, y + aH, aw, 1, P.skin[4]);
   }
-  if (carry) { o.load === 'slab' ? slab(cx, top + 5) : o.load === 'orb' ? orb(cx, top + 4) : o.load === 'snow' ? snowBlock(cx, top + 2) : o.load === 'sheaf' ? sheaf(cx, top + 6) : grass(cx, top + 6, 10); R(cx - 4, top + 6, 3, 2, P.skin[3]); R(cx + 1, top + 6, 3, 2, P.skin[3]); }
+  if (carry) { o.load === 'slab' ? slab(cx, top + 5) : o.load === 'orb' ? (o.look?.race === 'elf' ? dew : orb)(cx, top + 4) : o.load === 'snow' ? snowBlock(cx, top + 2) : o.load === 'sheaf' ? sheaf(cx, top + 6) : grass(cx, top + 6, 10); R(cx - 4, top + 6, 3, 2, P.skin[3]); R(cx + 1, top + 6, 3, 2, P.skin[3]); }
   if (st.orc && !kid) { fur(cx - tw / 2 - 2, top - 1, tw + 4, st.id); if (!back && !F) { R(cx - 1, top + 2, 1, 1, '#efe6cc'); R(cx + 1, top + 2, 1, 1, '#efe6cc'); } }
   if (o.shield && back && !o.load) shieldFace(cx, top + 6, o.shield);
   if (o.bow && back && !o.load) {                                           // de espaldas: el arco cruzado, de un hombro a la cadera, y el carcaj

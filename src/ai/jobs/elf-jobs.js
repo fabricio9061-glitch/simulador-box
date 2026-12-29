@@ -158,7 +158,7 @@ export const ELF_JOBS = {
         const i = job.tile; if (grid.tree[i] || grid.blocked[i] || grid.treeCutUntil[i]) return 'FAIL'; job.act = 'pat'; job.label = 'Plantando su árbol'; job.left ??= 120; if (job.left % 30 === 0) burst(q.x, q.y + 0.2, 'soil', rng); if (--job.left > 0) return 'RUNNING';
         plantTree(grid, i, tick, rng); b.myTree = i; b.treeDay = Math.floor(tick / TPD) + 1; b.treeAt = tick; b.lostTree = undefined; job.seed = null; feel(w, e, 'alegria', 'plantó su árbol', tick, TPD / 6); v.planted = (v.planted ?? 0) + 1; deed(v, tick, 'tree', nameOf(w, e)); if (v.planted === 1) (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text: `${nameOf(w, e)} plantó su árbol: ese es suyo para toda la vida` }); return 'DONE';
       }
-      if (b.myTree == null || !treeLives(grid, b.myTree, tick)) return 'FAIL'; job.act = null; job.label = 'Sentado al lado de su árbol'; job.sit = true; n.fun = Math.min(1, (n.fun ?? 1) + 0.0015); n.energy = Math.min(1, n.energy + 0.0002); const M = w.get(e, 'Mood'); if (M?.stress > 0) M.stress = Math.max(0, M.stress - 0.0012);
+      if (b.myTree == null || !treeLives(grid, b.myTree, tick)) return 'FAIL'; job.act = 'repose'; job.label = 'Sentado al lado de su árbol'; job.sit = true; n.fun = Math.min(1, (n.fun ?? 1) + 0.0015); n.energy = Math.min(1, n.energy + 0.0002); const M = w.get(e, 'Mood'); if (M?.stress > 0) M.stress = Math.max(0, M.stress - 0.0012);
       job.left ??= 260; if (--job.left > 0) return 'RUNNING'; b.treeAt = tick; feel(w, e, 'alegria', 'estuvo un rato con su árbol', tick, 200); return 'DONE';
     },
     end(ctx, e, job) { job.act = null; job.sit = false; if (job.seed) { const s = storeOf(ctx.w, ctx.village); if (s) put(s, job.seed, 1); job.seed = null; } },
