@@ -25,6 +25,10 @@
 - **Para medir:** `node herramientas/encimado/servidor.cjs . 2026 9001`, y en otra consola `python3 herramientas/encimado/pedir.py 9001 "$PWD/herramientas/encimado/contar.js"`. También acepta código suelto (`__sb.simulate(300)`) o `shot archivo.png x y zoom`.
 - **Casas cavadas (v568), lo que no se probó:** un celular de verdad, una partida larga con un pueblo grande, y los hormigueros con un árbol justo al costado. Medido dos días sin aldeanos en 2026, 11 y 777: nada encimado (en la 11 con la v566, 21 cosas) y la misma cantidad de madrigueras.
 
+**Lo que harían los pueblos solos** (28 dic: "Me gusta"). Faltan el puente (`BUILD` 18) y el puesto de mercado (19), en ese orden.
+
+- **Torre de vigía (vNUEVA), lo que no se probó:** un celular de verdad y una guerra entre dos pueblos con torre. En 6 días en la isla 11, un pueblo de 10 la planea solo al quinto día, pero con hambre tarda en juntar los 10 de madera. Con la torre puesta suben de día y de noche; un león puesto a 19 pasos fue visto y avisado en 12 segundos.
+
 **Falta que el dueño conteste o mida:**
 
 - **Rendimiento:** su medición de la v561 con Opciones → Gráficos en la PC y en el iPhone (punto 1).
