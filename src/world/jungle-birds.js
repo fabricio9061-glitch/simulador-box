@@ -6,13 +6,14 @@
 //   pichones de otros nidos cuando los padres no están.
 // · Ninguno de los dos arma nido: usan un hueco en el tronco de un árbol grande. Ahí la hembra empolla y el macho le trae comida.
 // Cada uno es un individuo: su carácter, su memoria (dónde comió, dónde lo asustaron) y lo que decide (ai/critter-brain.js).
+import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatch } from './hatching.js';
 import { rateAt, dislike, outOfPlace, nearestHome } from './habitat.js';
-import { SNAKES } from '../data/snake-kinds.js?v=598';
+import { SNAKES } from '../data/snake-kinds.js?v=599';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=598';
+import { PD, YEAR } from '../core/calendar.js?v=599';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';
@@ -142,7 +143,7 @@ function openNest(grid, o, tick) {                                       // huev
   }
   return best;
 }
-const watched = (grid, c, at) => grid.critters.some(p => !p.gone && !p.young && p.k === c.k && (p.home === c.home || p === c) && Math.hypot(p.x - at[0], p.y - at[1]) < 2.2);
+const watched = (grid, c, at) => onesOf(grid, c.k).some(p => !p.gone && !p.young && p.k === c.k && (p.home === c.home || p === c) && Math.hypot(p.x - at[0], p.y - at[1]) < 2.2);
 function raid(grid, o, tick) {
   const R = o.raid; o.raid = null;
   if (!R || R.c.gone || (R.kid ? !R.c.nest : !eggsHere(R.c))) return false;
@@ -384,7 +385,7 @@ export function initJungleBirds(grid, rng, list, tick) {
   cacheAt = -1;
 }
 export function releaseJungleBird(grid, k, x, y, rng, tick) {
-  const near = grid.critters.filter(c => c.k === k && !c.gone && !c.young), sex = near.filter(c => c.sex === 'F').length < near.filter(c => c.sex === 'M').length ? 'F' : 'M';
+  const near = onesOf(grid, k).filter(c => c.k === k && !c.gone && !c.young), sex = near.filter(c => c.sex === 'F').length < near.filter(c => c.sex === 'M').length ? 'F' : 'M';
   const o = newJungleBird(k, sex, x + 0.5, y + 0.5, rng, { born: tick - Math.floor(2.5 * YEAR), vf: 0.75, on: null, s: 'fly', z: 0.1 });
   grid.critters.push(o); cacheAt = -1;
   const t = treeFar(grid, rng, x, y); if (t >= 0) flyTo(grid, o, t);

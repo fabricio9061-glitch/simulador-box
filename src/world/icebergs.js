@@ -8,6 +8,7 @@
 // que tiene encima. Las placas del mar helado (ice-sea.js) son lo mismo pero chatas (b.flat): no salen de él, y ahí se vuelven a congelar.
 // Las bombas los rompen: ice-break.js. Lo que queda suelto son esquirlas (b.bit), y donde estalló el agua tarda en volver a helarse (cs.thaw).
 // b: { id, x, y, r (radio, en casillas, el día que nació), m (cuánto queda, 0 a 1), q (qué tan chato), sd (su forma), vx, vy, rock }.
+import { onesOf } from './kinds.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { burst } from '../core/fx.js';
 import { hash } from '../core/rng.js';
@@ -143,7 +144,8 @@ export function hitBerg(grid, b, rng, tick, much) {
 export function bergTick(w, grid, rng, tick, cs) {
   if (tick % 120 === 7 && coldShore(grid).ice.length) freezeSea(grid, rng, tick, cs);
   const L = cs.bergs; if (!L?.length) return;
-  const riders = grid.critters.filter(c => ICE_KINDS.has(c.k) && !c.gone && !c.under && !c.aloft && !c.away), C = coldShore(grid), cold = i => Math.min(C.far[i] ?? 255, C.chill[i] ?? 255);
+  const riders = []; for (const k of ICE_KINDS) for (const c of onesOf(grid, k)) if (!c.gone && !c.under && !c.aloft && !c.away) riders.push(c);
+  const C = coldShore(grid), cold = i => Math.min(C.far[i] ?? 255, C.chill[i] ?? 255);
   const wd = grid.wind ?? windAt(grid, tick), u = tick / (3 * DAY), seed = (grid.map?.seed ?? 0) % 97, ca = (hash(seed, 3, 9) + Math.sin(u) * 0.35) * Math.PI * 2;
   let gone = false;
   for (const b of L) {

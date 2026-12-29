@@ -10,13 +10,14 @@
 // · Renacuajos: de cada puesta de ranas salen renacuajos (uno por uno, que se pueden tocar), que comen la lama del fondo,
 //   escapan de los peces y los patos, echan patas y, si sobreviven, salen del agua convertidos en ranitas.
 // · Si el lago se seca, mueren los peces y los renacuajos; si se congela un lago bajito, muere una parte.
+import { newKind, onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatchTiny, tinyStep, frogEggAt, roeAt } from './tiny-birth.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fishCap } from './lakes.js';
 import { coldShore, ENOUGH } from './cold-shore.js';
-import { PD, YEAR, PHASE_DAYS } from '../core/calendar.js?v=598';
+import { PD, YEAR, PHASE_DAYS } from '../core/calendar.js?v=599';
 import { floatText } from '../core/fx.js';
 import { hash } from '../core/rng.js';
 import { frogEggs } from './frog-eggs.js';
@@ -26,7 +27,7 @@ import { burst } from '../core/fx.js';
 import { decide } from '../ai/critter-brain.js';
 import { eats, FISH_ID } from '../data/foodweb.js';
 import { alarmCue } from '../ai/wild-ethology.js';
-import { reefBite, reefHides } from './corals.js?v=598';
+import { reefBite, reefHides } from './corals.js?v=599';
 import { algaeOf, eatAlgae, algaeDay } from './algae.js';
 import { planktonAt, eatPlankton } from './plankton.js';
 import { fishEatsKrill } from './krill.js';
@@ -313,7 +314,7 @@ function metamorph(grid, rng, c, L, env) {
   }
   if (!best) { c.t = 30; return; }
   const full = env.frogs(L) >= env.room(L);
-  c.k = 'frog'; c.x = best[0]; c.y = best[1]; c.z = 0; c.young = true; c.s = 'sit'; c.t = full ? 40 : 60 + Math.floor(rng() * 100);
+  c.k = 'frog'; newKind(); c.x = best[0]; c.y = best[1]; c.z = 0; c.young = true; c.s = 'sit'; c.t = full ? 40 : 60 + Math.floor(rng() * 100);
   if (full) c.leave = true;                                              // la orilla ya está llena: se va a buscar otra laguna
   c.voice = c.sex === 'M'; c.face = c.tx >= c.x ? -1 : 1;
   c.agemax = Math.round((3 + hash(c.e ?? 0, 5, 77) * 1.5) * YEAR);      // ahora vive lo que vive una rana
@@ -553,7 +554,7 @@ export function initPond(grid, rng, list, cs) {
 // Pescar (aldeanos): se lleva a uno de los peces de verdad, el que anda más cerca del anzuelo (a igual distancia, el más grande).
 // reach: desde dónde viene un pez a morder. spare(c): true si lo devuelve al agua (se va, asustado).
 export function takePondFish(grid, L, x, y, cause, n = 1, { reach = Infinity, spare = null } = {}) {
-  const fish = (grid.critters ?? []).filter(c => c.k === 'pfish' && !c.gone && c.L === L.id && (c.sz ?? 1) >= 0.5 && Math.hypot(c.x - x, c.y - y) < (L.sea ? Math.min(6, reach) : reach));   // en el mar: de los que andan cerca
+  const fish = onesOf(grid, 'pfish').filter(c => c.k === 'pfish' && !c.gone && c.L === L.id && (c.sz ?? 1) >= 0.5 && Math.hypot(c.x - x, c.y - y) < (L.sea ? Math.min(6, reach) : reach));   // en el mar: de los que andan cerca
   const bite = c => Math.hypot(c.x - x, c.y - y) - (c.sz ?? 1);
   fish.sort((a, b) => bite(a) - bite(b));
   let k = 0, tries = 0;
@@ -566,7 +567,7 @@ export function takePondFish(grid, L, x, y, cause, n = 1, { reach = Infinity, sp
   if (k) burst(x, y, 'splash');
   return k;
 }
-export const pondFishOf = (grid, L) => (grid.critters ?? []).filter(c => c.k === 'pfish' && !c.gone && c.L === L.id);
+export const pondFishOf = (grid, L) => onesOf(grid, 'pfish').filter(c => c.k === 'pfish' && !c.gone && c.L === L.id);
 // Soltar peces (herramienta de Vida): carpas adultas (o pirañas), que desovan una vez por año.
 export function addPondFish(grid, L, x, y, n, rng, sp = 0, list = grid.critters) {
   for (let k = 0; k < n; k++) {
@@ -579,7 +580,7 @@ export function addPondFish(grid, L, x, y, n, rng, sp = 0, list = grid.critters)
 // Cuántos hay en ese lago (o en el mar): grandes, alevines y huevos, en total y de cada especie.
 export function fishTally(grid, L) {
   const by = {}, all = { big: 0, kid: 0, egg: 0 }, of = sp => (by[sp] ??= { big: 0, kid: 0, egg: 0 });
-  for (const c of grid.critters ?? []) if (c.k === 'pfish' && !c.gone && c.L === L.id) { const k = c.young ? 'kid' : 'big'; of(c.sp ?? 0)[k]++; all[k]++; }
+  for (const c of onesOf(grid, 'pfish')) if (c.k === 'pfish' && !c.gone && c.L === L.id) { const k = c.young ? 'kid' : 'big'; of(c.sp ?? 0)[k]++; all[k]++; }
   for (const r of grid.critterState?.roe?.[L.id] ?? []) if (r.n > 0) { of(r.sp ?? 0).egg += r.n; all.egg += r.n; }
   return { ...all, by };
 }
@@ -613,7 +614,7 @@ export function pondInfo(grid, c) {
 // Para la ficha: cómo va en su cardumen (nadie lo manda: va adelante el que tiene hambre y sabe dónde comer).
 export function shoalText(grid, c, tick) {
   if (c.k !== 'pfish' || c.sp == null || FISH_SP[c.sp]?.pred || c.sp === GLOBO || c.sp === BAGRE) return '';
-  const near = (grid.critters ?? []).filter(o => o.k === 'pfish' && o !== c && !o.gone && o.sp === c.sp && Math.hypot(o.x - c.x, o.y - c.y) < 4);
+  const near = onesOf(grid, 'pfish').filter(o => o.k === 'pfish' && o !== c && !o.gone && o.sp === c.sp && Math.hypot(o.x - c.x, o.y - c.y) < 4);
   if (!near.length) return '';
   if (c.leadAt && tick - c.leadAt < 900) return `Va adelante del cardumen (${near.length + 1}): tiene hambre y ${c.fAt && tick - c.fAt < 3 * TICKS_PER_DAY ? 'tira para donde comió' : 'sale a buscar comida'}, y los demás lo siguen`;
   const lead = near.filter(o => o.leadAt && tick - o.leadAt < 900).length;

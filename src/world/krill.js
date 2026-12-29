@@ -17,10 +17,11 @@
 //   bocanada), la sardina y la caballa los gramos de un bocado (pocos krill grandes o cientos de larvas). Cuando a un
 //   individuo no le queda ninguno de sus n, se murió. También se mueren de a poco por otros bichos del mar, de hambre
 //   y de viejos.
+import { onesOf } from './kinds.js';
 import { frenzyStep } from './frenzy.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=598';
+import { PD, YEAR } from '../core/calendar.js?v=599';
 import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
 import { ate } from '../ai/diet.js';
@@ -64,7 +65,7 @@ export function howMany(n) {
 }
 export const kgText = kg => kg >= 1000 ? `${String(Math.round(kg / 100) / 10).replace('.', ',')} toneladas` : kg >= 1 ? `${Math.round(kg)} kg` : `${Math.max(1, Math.round(kg * 1000))} gramos`;
 // Toda la carne de krill del mar (en kilos).
-export const krillKg = grid => { let t = 0; for (const c of grid.critters ?? []) if (c.k === 'krill' && !c.gone) t += kgOf(c); return t; };
+export const krillKg = grid => { let t = 0; for (const c of onesOf(grid, 'krill')) if (c.k === 'krill' && !c.gone) t += kgOf(c); return t; };
 
 // ---------------------------------------------------------------- nacer
 export const newKrill = (sw, x, y, rng, extra = {}) => (being({ k: 'krill', sw, x, y, z: 0, d: 0.5, s: 'swim', t: 0, n: 1, mm: 40, sex: rng() < 0.5 ? 'F' : 'M', face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, ph: rng() * 6, ox: 0, oy: 0, ...extra }));
@@ -222,7 +223,7 @@ export function krillTick(grid, rng, list, tick, env) {
 // yema no cuentan: andan sueltos en lo hondo.)
 export function krillNear(grid, x, y, r, maxD = 1) {
   const out = [], tick = grid.tickNow ?? 0;
-  for (const c of grid.critters ?? []) if (c.k === 'krill' && !c.gone && (c.d ?? 0.5) <= maxD && Math.abs(c.x - x) < r && Math.abs(c.y - y) < r && eats(c, tick) && Math.hypot(c.x - x, c.y - y) < r) out.push(c);
+  for (const c of onesOf(grid, 'krill')) if (c.k === 'krill' && !c.gone && (c.d ?? 0.5) <= maxD && Math.abs(c.x - x) < r && Math.abs(c.y - y) < r && eats(c, tick) && Math.hypot(c.x - x, c.y - y) < r) out.push(c);
   return out;
 }
 // Se comen krill de un individuo: los kilos del bocado, contados en krill (los grandes pesan más: entran menos). Si no le

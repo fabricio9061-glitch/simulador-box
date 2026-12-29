@@ -2,6 +2,7 @@
 // Cada función devuelve { n, inn, out, eggs, rows, who, guests }: cuántos viven, cuántos están adentro y cuántos afuera ahora, los huevos,
 // here (si se dice «acá» en vez de «adentro»), los renglones para la ficha ([dibujo, quién, qué hace]) y, si se los puede elegir, cada uno (el número de un animal grande o la criatura).
 // Solo lee. La sección la arma livesSec, en main.js: un nido nuevo se suma acá y sale igual que los demás.
+import { onesOf } from './kinds.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { residents } from './warren.js';
@@ -10,7 +11,7 @@ import { caveDen } from './bear-cave.js';
 import { folkOf, moundFolk } from './termites.js';
 import { ownerOf } from './spiders.js';
 import { makerOf, inBed } from './beds.js';
-import { ownerOfDen, inDen } from './octopus.js?v=598';
+import { ownerOfDen, inDen } from './octopus.js?v=599';
 
 export const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
 const live = (w, e) => e != null && w.has(e, 'Health') && w.has(e, 'Species');
@@ -54,7 +55,7 @@ export function bearFolk(w, grid, o) {
 }
 // La cueva: los murciélagos del techo y, si la eligió uno, el oso con sus crías.
 export function caveFolk(w, grid, k) {
-  const bats = (grid.critters ?? []).filter(c => c.k === 'bat' && !c.gone && c.cave === k), up = bats.filter(c => c.s === 'roost' || c.s === 'hib').length, B = bearFolk(w, grid, caveDen(grid, k));
+  const bats = onesOf(grid, 'bat').filter(c => c.k === 'bat' && !c.gone && c.cave === k), up = bats.filter(c => c.s === 'roost' || c.s === 'hib').length, B = bearFolk(w, grid, caveDen(grid, k));
   const t = [up ? `${up} ${up === 1 ? 'colgado' : 'colgados'} del techo` : '', bats.length - up ? `${bats.length - up} afuera` : ''].filter(Boolean).join(' y ');
   return { ...B, n: B.n + bats.length, inn: B.inn + up, out: B.out + bats.length - up, bears: B.n, bats: bats.length, rows: [...B.rows, ...(bats.length ? [['wind', many(bats.length, 'murciélago', 'murciélagos'), t]] : [])] };
 }
@@ -104,6 +105,6 @@ export function pileFolk(w, b) {
 // La cueva o el refugio de uno solo: el dueño y, si tiene, las crías que duermen con él.
 const IN_LAIR = { crab: c => c.s === 'hole' || c.s === 'hib', scorpion: c => c.s === 'hole', hedgehog: c => c.s === 'den' || c.s === 'pup' };
 export function lairFolk(grid, b) {
-  const o = b.o, inn = IN_LAIR[b.kind], f = o.sex === 'F', kids = (grid.critters ?? []).filter(c => c.k === o.k && !c.gone && c.mom === o), kin = kids.filter(inn).length;
+  const o = b.o, inn = IN_LAIR[b.kind], f = o.sex === 'F', kids = onesOf(grid, o.k).filter(c => c.k === o.k && !c.gone && c.mom === o), kin = kids.filter(inn).length;
   return pack([o, ...kids], (inn(o) ? 1 : 0) + kin, [['crown', f ? 'La dueña' : 'El dueño', inn(o) ? 'Está adentro' : 'Salió, y vuelve a dormir acá'], kids.length ? ['heart', many(kids.length, 'cría', 'crías'), kin ? 'Duermen adentro' : 'Afuera, con la madre'] : null], { who: [o, ...kids] });
 }

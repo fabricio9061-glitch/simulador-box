@@ -5,9 +5,10 @@
 //   que muda el pelo, se pone gris y aprende a pescar. Ese tiempo en la orilla es el más peligroso de su vida.
 // · Las cazan los osos polares, cuando salen a respirar o a descansar, y, en el agua, las orcas y los tiburones: ahí se
 //   salvan trepándose a un iceberg o a la orilla, y no se tiran mientras las orcas sigan dando vueltas.
+import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=598';
+import { PD, YEAR } from '../core/calendar.js?v=599';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
@@ -99,11 +100,11 @@ export function sealStep(w, grid, rng, o, tick, env) {
   const p = swimSpot(grid, rng, o, hungry ? 9 : 6, hungry ? 'out' : null);
   if (p) { [o.tx, o.ty] = p; o.t = 260; if (rng() < 0.3) o.up = tick + 60; } else { const q = seaBy(grid, o.x, o.y, 3); if (q) [o.tx, o.ty] = q; o.t = 60; }
 }
-const nursling = (grid, o) => o.sex === 'F' ? grid.critters.find(c => c.k === 'seal' && c.mom === o && !c.gone) ?? null : null;
+const nursling = (grid, o) => o.sex === 'F' ? onesOf(grid, 'seal').find(c => c.k === 'seal' && c.mom === o && !c.gone) ?? null : null;
 function hunt(grid, o, r) { const f = catchNear(grid, o, r); if (!f) return false; o.fish = f.c; o.t = 260; return true; }
 function haulOut(grid, rng, o, kid, tick) {
   if (kid && Math.hypot(kid.x - o.x, kid.y - o.y) < 14) { const p = seaBy(grid, kid.x, kid.y, 4); if (p) { Object.assign(o, { s: 'out', tx: kid.x + (rng() < 0.5 ? -0.75 : 0.75), ty: kid.y + 0.05, t: 1500, fedKid: tick }); return true; } }
-  const mates = grid.critters.filter(c => c !== o && c.k === 'seal' && !c.gone && sealAshore(c));
+  const mates = onesOf(grid, 'seal').filter(c => c !== o && c.k === 'seal' && !c.gone && sealAshore(c));
   const like = (i, x, y) => {
     let s = -dangerAt(o, x, y, tick) * 5;
     for (const m of mates) { const d = Math.hypot(m.x - x, m.y - y); s += d < 0.9 ? -7 : d < 3.5 ? 2.2 : 0; }   // cerca de las otras, pero no encima
@@ -131,7 +132,7 @@ export function sealScare(grid, rng, o, from, tick) {
     const up = from.k === 'shark' || from.k === 'orca' ? refuge(grid, rng, o, from) : null;
     if (up) { o.s = 'flee'; o.tx = up.x; o.ty = up.y; o.t = 420; o.safe = true; return; }      // a treparse a un iceberg, o a la orilla
     const p = swimSpot(grid, rng, o, 8, from.k === 'shark' ? 'home' : 'out'); if (p) { o.s = 'flee'; [o.tx, o.ty] = p; o.t = 160; o.out2 = true; }
-  } else { toSea(grid, o, 'flee'); o.t = 400; for (const c of grid.critters) if (c.k === 'seal' && c !== o && !c.gone && (c.s === 'rest' || c.s === 'nurse') && Math.hypot(c.x - o.x, c.y - o.y) < 3.5) c.t = Math.min(c.t, 5 + Math.floor(rng() * 30)); }   // las de al lado levantan la cabeza
+  } else { toSea(grid, o, 'flee'); o.t = 400; for (const c of onesOf(grid, 'seal')) if (c.k === 'seal' && c !== o && !c.gone && (c.s === 'rest' || c.s === 'nurse') && Math.hypot(c.x - o.x, c.y - o.y) < 3.5) c.t = Math.min(c.t, 5 + Math.floor(rng() * 30)); }   // las de al lado levantan la cabeza
 }
 
 // ---- una vez por día ----
@@ -170,7 +171,7 @@ export function initSeals(grid, rng, list, tick) {
   if (coldShore(grid).size >= ENOUGH) putIn(grid, rng, list, tick, startFew(grid, Math.round(sealRoom(grid) * 0.8), 8), null, true);
 }
 export function releaseSeal(grid, x, y, rng, tick) {
-  const near = grid.critters.filter(c => c.k === 'seal' && !c.gone && !c.young), sex = near.filter(c => c.sex === 'F').length <= near.filter(c => c.sex === 'M').length ? 'F' : 'M';
+  const near = onesOf(grid, 'seal').filter(c => c.k === 'seal' && !c.gone && !c.young), sex = near.filter(c => c.sex === 'F').length <= near.filter(c => c.sex === 'M').length ? 'F' : 'M';
   if (!grid.lakes?.some(L => L.sea)) return 'Las focas viven en el mar: en este mapa no hay mar';
   const o = newSeal(sex, x + 0.5, y + 0.5, rng, { vf: 0.8, born: tick - Math.floor(3 * YEAR) }), wet = seaAt(grid, o.x, o.y);
   if (!wet) { o.s = 'rest'; o.t = 40; } grid.critters.push(o);

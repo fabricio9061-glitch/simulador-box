@@ -8,8 +8,9 @@
 // saltean ai.js, movement.js, flood.js, anywhere.js, bodies-apart.js, critters.js, whales.js e insects.js. Al tocar el suelo
 // sigue su vida desde ahí, sea donde sea: del agua sale nadando, de la lava corriendo, los peces coletean.
 // La lista grid.aloft no se guarda; al abrir una partida se arma de nuevo con los que quedaron en el aire, y caen.
+import { onesOf } from './kinds.js';
 import { SPECIES } from '../data/species.js';
-import { cada } from '../data/snake-kinds.js?v=598';
+import { cada } from '../data/snake-kinds.js?v=599';
 import { FIRST_LAND } from './biomes.js';
 import { lifeStage } from '../entities/spawn.js';
 import { landedOn, tileAt, wetAt } from './anywhere.js';
@@ -22,7 +23,7 @@ import { letGo as offTrunk } from './cat-climb.js';
 import { structures, fuelAt, ignite } from './fire.js';
 import { singe } from './sear.js';
 import { CORE, force } from './tornado.js';
-import { onItsFeet, tipOver } from './turtle-hand.js?v=598';
+import { onItsFeet, tipOver } from './turtle-hand.js?v=599';
 import { burst, floatText } from '../core/fx.js';
 
 export const HAND_Z = 0.95;                                             // a qué altura lo tiene la mano
@@ -63,7 +64,7 @@ export function seize(w, grid, e) {
   rise(w, grid, o, { by: 'dragon' }); yelp(w, o, placeOf(w, o)); return true;
 }
 export function unhand(w, grid, e) { const A = w.get(e, 'Mover')?.aloft; if (A?.by === 'dragon') { A.by = null; A.vx = A.vy = A.vz = 0; } }
-const clawsOf = (grid, e) => (grid.critters ?? []).find(c => c.k === 'dragon' && c.hold === e && !c.gone && !c.aloft);
+const clawsOf = (grid, e) => onesOf(grid, 'dragon').find(c => c.k === 'dragon' && c.hold === e && !c.gone && !c.aloft);
 
 // ---- la mano ----
 // A quién se agarra al tocar a t: la cría que va a cuestas (o en la boca) viene con su madre. null: no se lo puede agarrar.

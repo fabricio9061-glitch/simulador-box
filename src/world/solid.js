@@ -5,6 +5,7 @@
 // · Al andar, el cuerpo se desliza por el borde de la huella hacia el lado que le conviene (slide).
 // · grid.passable no cambia: ninguna huella encierra a nadie ni deja a un animal sin camino. Si alguien queda trabado un rato
 //   contra algo, lo cruza (st.ghost), y el que aparece adentro (lo soltaron ahí, creció un árbol) sale caminando.
+import { onesOf } from './kinds.js';
 import { isTermite } from './savanna.js';
 import { hash } from '../core/rng.js';
 import { PLANTS } from '../data/harvest.js';
@@ -14,7 +15,7 @@ import { cartSpot, fireSpot } from './camp-fire.js';
 import { ROT_TICKS, treeAt } from './trees.js';
 import { bedsOf } from './beds.js';
 import { FARM } from './farm.js';
-import { burntStage } from './cactus-fire.js?v=598';
+import { burntStage } from './cactus-fire.js?v=599';
 
 export const FEET = 0.35;                                                       // los pies de los animales grandes se dibujan un poco más abajo que su Position
 export const CACTUS = new Set(PLANTS.map(p => (p?.id === 'nopal' || p?.id === 'barrel' ? p.herb : 0)).filter(Boolean));   // las espinas no se atraviesan
@@ -91,7 +92,7 @@ function bigShapes(grid, w) {
   // Los nidos del suelo: el dueño y el que va a buscar algo ahí entran (soft); los demás les dan la vuelta.
   for (const b of bedsOf(grid, now)) if (b.kind === 'ape' || b.kind === 'sow') add({ ...ell('nest', b.x, b.y, 0.55, 0.22), soft: b.kind === 'ape' ? ['gorilla'] : ['boar', 'pig'] });
   if (w) for (const e of w.query('Egg', 'Position')) { const p = w.get(e, 'Position'); add({ ...ell('nest', p.x, p.y - 0.04, 0.2, 0.09), soft: [w.get(e, 'Egg').species] }); }
-  for (const c of grid.critters ?? []) if (!c.gone && c.k === 'duck' && c.eggs > 0 && c.nx != null) add({ ...ell('nest', c.nx, c.ny, 0.22, 0.1), soft: ['duck'] });
+  for (const c of onesOf(grid, 'duck')) if (!c.gone && c.k === 'duck' && c.eggs > 0 && c.nx != null) add({ ...ell('nest', c.nx, c.ny, 0.22, 0.1), soft: ['duck'] });
   for (const n of grid.swallowNests ?? []) if (n.on === 'rock' && !n.gone) add(ell('crag', n.x, n.y - 0.12, 0.55, 0.22));
   for (const a of grid.anthills ?? []) if (!a.dead) add(isTermite(grid, a) ? ell('anthill', a.x + 0.5, a.y + 0.7, 0.42, 0.2) : ell('anthill', a.x + 0.56, a.y + 0.72, 0.3, 0.15));
   Object.defineProperty(grid, '_solid', { value: { w, n, at: now, map: at, cost }, writable: true, configurable: true, enumerable: false });

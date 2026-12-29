@@ -2,6 +2,7 @@
 // lentos buscando cadáveres (o siguen a otro buitre que bajó) y se los comen hasta dejar los huesos, así no se pudren
 // ni se llenan de moscas. Si otro más fuerte está comiendo, esperan a un costado (ai/spoils.js). Al atardecer vuelven al
 // risco. Crían un solo pichón por año y pueden pasar varios días sin comer, pero sin cadáveres se mueren de hambre.
+import { onesOf } from './kinds.js';
 import { mouthTo, meatAt, toNest, bringStep } from './bite.js';
 import { B } from './biomes.js';
 import { fed } from './vitals.js';
@@ -138,8 +139,8 @@ function findCarcass(w, grid, o) {
     if (s < bs) { bs = s; best = e; }
   }
   if (best != null) return best;
-  for (const v of grid.critters) if (v.k === 'vulture' && v !== o && (v.s === 'eat' || v.s === 'down' || v.s === 'wait') && v.carc != null && Math.hypot(v.x - o.x, v.y - o.y) < 70) return v.carc;
-  for (const v of grid.critters) if (v.k === 'eagle' && !v.gone && v.s === 'eat' && v.meal != null && (w.get(v.meal, 'Carcass')?.meat ?? 0) > 1.5 && Math.hypot(v.x - o.x, v.y - o.y) < 70) return v.meal;   // también miran a las águilas: donde una bajó a comer, hay carne
+  for (const v of onesOf(grid, 'vulture')) if (v.k === 'vulture' && v !== o && (v.s === 'eat' || v.s === 'down' || v.s === 'wait') && v.carc != null && Math.hypot(v.x - o.x, v.y - o.y) < 70) return v.carc;
+  for (const v of onesOf(grid, 'eagle')) if (v.k === 'eagle' && !v.gone && v.s === 'eat' && v.meal != null && (w.get(v.meal, 'Carcass')?.meat ?? 0) > 1.5 && Math.hypot(v.x - o.x, v.y - o.y) < 70) return v.meal;   // también miran a las águilas: donde una bajó a comer, hay carne
   return null;
 }
 export const VULTURE_DOING = {

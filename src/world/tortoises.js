@@ -11,21 +11,22 @@
 // · Después la hembra busca tierra pelada al sol, cava un pozo, entierra de 3 a 6 huevos y no vuelve. El
 //   calor de la tierra decide si nacen hembras o machos. Los zorros, los jabalíes y las serpientes desentierran nidos,
 //   sobre todo las primeras noches, cuando todavía se huelen.
+import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatch } from './hatching.js';
-import { tipOver } from './turtle-hand.js?v=598';
+import { tipOver } from './turtle-hand.js?v=599';
 import { homeward, goingHome, dislike, rate, WORTH } from './habitat.js';
-import { SNAKES, isSnake } from '../data/snake-kinds.js?v=598';
+import { SNAKES, isSnake } from '../data/snake-kinds.js?v=599';
 import { restless, setOff, settle, leg, tallyMove } from '../ai/moving.js';
 import { smellsNest } from '../ai/jobs/dig-nest.js';
 import { pounceOn } from './bite.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=598';
+import { YEAR } from '../core/calendar.js?v=599';
 import { floatText, burst } from '../core/fx.js';
 import { B, isWood } from './biomes.js';
 import { fed } from './vitals.js';
 import { coldAt } from './frost.js';
-import { freezing, heatSay, isCold, offSnow, pace } from './cold-blood.js?v=598';
+import { freezing, heatSay, isCold, offSnow, pace } from './cold-blood.js?v=599';
 import { clamp, hunterName, nearestLand } from './critters.js';
 import { scared, attacked, die, notices, fleeScale, mindOfC } from './critter-mind.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
@@ -180,7 +181,7 @@ function think(grid, rng, o, tick, env) {
     const d = Math.hypot(dx, dy); if (d < bd) { bd = d; bush = j; }
   }
   let mate = null, md = 12;
-  if (o.sex === 'M' && !o.young && phase === 0 && (o.vf ?? 1) > 0.35 && tick > (o.courtAt ?? 0)) for (const f of grid.critters) if (f.k === 'tortoise' && female(f) && awake(f) && f.s !== 'flip' && f.mated !== env.year) { const d = gap(f, o); if (d < md) { md = d; mate = f; } }
+  if (o.sex === 'M' && !o.young && phase === 0 && (o.vf ?? 1) > 0.35 && tick > (o.courtAt ?? 0)) for (const f of onesOf(grid, 'tortoise')) if (f.k === 'tortoise' && female(f) && awake(f) && f.s !== 'flip' && f.mated !== env.year) { const d = gap(f, o); if (d < md) { md = d; mate = f; } }
   const grass = grid.grass[i] ?? 0, full = (o.vf ?? 1) > 0.95;
   const want = decide(o, tick, rng, { can: [...(full ? [] : ['Graze', ...(bush >= 0 ? ['Eat'] : [])]), 'Explore', 'Rest', ...(mate ? ['Court'] : [])], food: grass > 0.3 ? 1 : 0.4, share: { Graze: 0.9 }, night: false, extra: mate ? { Court: 0.55 } : {} });
   if (want === 'Court') { o.s = 'court'; o.mt = mate; o.t = 900; return; }

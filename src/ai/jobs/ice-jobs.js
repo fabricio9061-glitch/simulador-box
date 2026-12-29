@@ -1,5 +1,6 @@
 // Lo que hace la gente de la isla de hielo (world/ice-folk.js): levantar el iglú bloque por bloque, cazar focas arrastrándose o esperándolas en el
 // borde, juntar los troncos que trae el mar y cuidar la lámpara de grasa.
+import { onesOf } from '../../world/kinds.js';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { TICKS_PER_DAY } from '../../core/time.js';
@@ -8,17 +9,17 @@ import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { practice, pace, skill } from '../../world/skills.js';
 import { hasSpear, SPEAR_USES, THROW } from '../../world/hunting.js';
-import { hasKnife, hasTackle, gearUp, wearKnife } from '../../world/bow.js?v=598';
-import { toss, tossLands, pickUp } from '../../world/spear.js?v=598';
+import { hasKnife, hasTackle, gearUp, wearKnife } from '../../world/bow.js?v=599';
+import { toss, tossLands, pickUp } from '../../world/spear.js?v=599';
 import { nameOf } from '../../world/family.js';
 import { die, mindOfC } from '../../world/critter-mind.js';
 import { isleAt, isleTile } from '../../world/ice-isle.js';
 import { dangerAt } from '../mind.js';
 import { seaAt, seaBy } from '../../world/cold-shore.js';
 import { sealScare, sealAshore } from '../../world/seals.js';
-import { iceTown, knows, openIgloo, igloosOf, storeOf, layBlock, iglooDone, sealFor, edgeBy, logsAshore, sealsToSpare, LAMP_FULL } from '../../world/ice-folk.js?v=598';
+import { iceTown, knows, openIgloo, igloosOf, storeOf, layBlock, iglooDone, sealFor, edgeBy, logsAshore, sealsToSpare, LAMP_FULL } from '../../world/ice-folk.js?v=599';
 
-import { ashoreScores, boatScores } from './ice-boat-jobs.js?v=598';
+import { ashoreScores, boatScores } from './ice-boat-jobs.js?v=599';
 
 const REACH = THROW.spear + 1.6;                                         // el arpón va liviano, atado y con un palo que alarga el brazo: llega bastante más que la lanza de caza
 const floatText = (x, y, text, color) => fxText(x, y, text, color, 'people');
@@ -248,7 +249,7 @@ function reach(ctx, e, job) {
 // que persigue un pez, ni la que está de viaje, ni la que ya pasó un susto ahí.
 function lure(grid, rng, p, tick) {
   const at = seaBy(grid, p.x, p.y, 3); if (!at) return;
-  for (const c of grid.critters) {
+  for (const c of onesOf(grid, 'seal')) {
     if (c.k !== 'seal' || c.gone || c.s !== 'swim' || c.fish || c.trip || (c.nap ?? 0) > tick || gap(c, p) > 13 || dangerAt(c, at[0], at[1], tick) > 0.15) continue;
     if (rng() < 0.25 + mindOfC(c).curious * 0.4) { c.tx = at[0] + (rng() - 0.5) * 1.6; c.ty = at[1] + (rng() - 0.5) * 1.6; c.t = 420; c.up = tick + 30; }
   }
@@ -260,7 +261,7 @@ function struck(ctx, e, job, hit) {
   if (c.gone) return 'FAIL';
   if (!hit) { floatText(c.x, c.y - 0.6, 'Erró', '#cfd6dc'); sealScare(grid, rng, c, { x: p.x, y: p.y, k: 'human' }, tick); practice(ctx, e, 'hunt', 0.03); if (!hasSpear(w, e)) { pickUp(grid, e, job); return 'FAIL'; } return 'RUNNING'; }
   pickUp(grid, e, job); job.at = { x: c.x, y: c.y, tick }; job.seek = 0; job.phase = 'fetch'; job.label = 'Yendo a buscar la foca que cazó'; die(c, 'cazado');
-  for (const o of grid.critters) if (o.k === 'seal' && o !== c && !o.gone && gap(o, c) < 6) sealScare(grid, rng, o, { x: p.x, y: p.y, k: 'human' }, tick);   // las demás la vieron caer
+  for (const o of onesOf(grid, 'seal')) if (o.k === 'seal' && o !== c && !o.gone && gap(o, c) < 6) sealScare(grid, rng, o, { x: p.x, y: p.y, k: 'human' }, tick);   // las demás la vieron caer
   const m = w.get(e, 'Mover'); m.sneak = m.crawl = false; return 'RUNNING';
 }
 // Una foca muerta en el hielo que nadie está llevando (la dejó un cazador rendido, un oso que no terminó, o murió sola).
