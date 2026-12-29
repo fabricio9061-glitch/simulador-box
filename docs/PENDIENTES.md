@@ -5,10 +5,7 @@
 
 ## Pedidos del dueño sin hacer
 
-- **Pedidos a los pueblos: escrito y sin terminar de probar.** Rama `claude/project-thread-gdhxrd` (sale de la v598, sin número de versión nuevo; no está unida a `main`). Reemplaza al «sin empezar» de «Civilizaciones: faltan los pedidos», más abajo.
-  - **Ya está escrito:** `src/world/plea.js` (cómo lo piensa y contesta cada uno, el compromiso por un día, quién cumplió y cuánto cree después en la voz), la ficha «Pedidos» y su botón en Civilizaciones (`src/ui/town-card.js`, `toggleAsks`, `ask` y `pleaNews` en `src/main.js`), el ícono `asks`, dos logros con medalla (`cumplido`, `todosuna`) y lo que cambia en el trabajo (`tasks.js`, `utility.js`, `housing.js`, `together.js`).
-  - **Probado:** solo `node herramientas/revisar.mjs --aldeanos 8` (medio día, «Sin errores»). En esa prueba no se le pidió nada a nadie y las capturas no se miraron.
-  - **Falta, en orden:** 1) pedir de verdad: `node herramientas/medir-pedidos.mjs preparar 11 1.5 10,7 base.json` y después `medir base.json comida 1.5 fotos` (la herramienta es nueva y tampoco se probó entera); 2) ver que no contesten todos lo mismo y comparar con `nada` para saber si se nota; los pesos están en `weigh` y lo que cuenta como cumplir, en `KEPT`, puestos a ojo; 3) mirar de cerca la ficha en la compu y en el celular, el ícono y las dos medallas; 4) `medir base.json todo 4`, que guarda y abre con un pedido en marcha, y 6 días en una sola isla; 5) `herramientas/partidas-viejas.mjs`; 6) traducir los textos nuevos a en, pt y zh (no hay ninguno hecho; cambió también el texto de la pestaña Civilizaciones); 7) README, ARQUITECTURA y REGLAS, unir `main`, numerar y publicar.
+- **Pedidos a los pueblos (v600), publicado; lo que falta mirar.** Medido en la isla 11 con pueblos de 10 y 7, desde el día 1,5: cada pedido 1,3 días contra la misma partida sin pedir, y 3 días con un pedido distinto por día, guardando y abriendo en el medio. Comida, leña y casas se notan. Falta: sembrar y picar piedra en un pueblo tranquilo y con casas (en la prueba los leones no los dejaban trabajar: cumplió uno de cuatro con la siembra y nadie con la piedra); un celular de verdad; y que el dueño diga si los pesos (`weigh`) y lo que cuenta como cumplir (`KEPT`) le parecen bien.
 
 - **Secadero de pescado y carne: a medio hacer, sin abrir nunca el juego con él.** Rama `claude/project-thread-cq9qxa` (el último commit; sale de la v592 y no está unida a `main`). Aprobado por el dueño el 28 dic: hoy se pierde mucha comida por día.
   - **Ya está escrito:** `src/world/drying.js` (cuándo lo piden, secado con sol, lluvia que lo frena y lo pudre, tarea `Dry` para colgar y descolgar), `src/render/rack.js` (dibujo y piezas que cuelgan), la comida nueva `dfish` y `dmeat` en `src/data/harvest.js`, la obra `BUILD.RACK` = 20 (18 y 19 quedan para el puente y el mercado), botón, ficha, ícono y las listas de fuego, tornado, bombas y ruinas. Los archivos pasan `node --check`; nada más se probó.
@@ -20,14 +17,6 @@
 **Antes de tocar nada, mirá las ramas `claude/` sin unir más recientes y los pull requests abiertos** (`git fetch origin` y `git branch -r --no-merged origin/main --sort=-committerdate`). Lo que dice «a medias» está ahí, no en `main`, y cada rama lleva sus notas en su propio `docs/PENDIENTES.md`. No lo empieces de cero. Si algo ya figura en el README, está publicado: borralo de acá.
 
 **Lo pedido el 28 dic que quedó sin terminar (el dueño sigue desde otra cuenta). Empezá por acá.** Cada rama lleva sus notas en su propio `docs/PENDIENTES.md`: leelas con `git show origin/RAMA:docs/PENDIENTES.md`. Las que dicen v562 o v563 eligieron el número a la vez: hay que renumerarlas al unir (AGENTS.md, paso 3). Si una ya figura en el README, borrala de acá.
-
-**Civilizaciones: faltan los pedidos** (28 dic, el dueño aprobó la lista entera: "Me gusta"). Hechos: lista de pueblos y oficios (v586) y rutas de comercio (v593). **Sin empezar, no hay rama ni código:** que quien juega le pida algo a un pueblo («Junten comida», «Siembren», «Junten leña», «Levanten casas», «Piquen piedra») y **cada uno decida si cumple**. Cómo seguir:
-
-- **Dónde se pide:** una sección con botones en la ficha del pueblo (`src/ui/town-card.js`; los toques, en `orders(el)` de `main.js`, como `data-town`) y, si entra bien, un botón «Pedidos» en `PACKS.civ` (`src/ui/tools.js`).
-- **Cómo deciden** (módulo nuevo, por ejemplo `src/world/plea.js`): cada adulto lo oye y lo piensa un rato (el dormido, al despertar). Pesan su carácter (`mindOf`), cuánto cree en la voz (`faithOf` y `heeds`, `src/world/whisper.js`), hambre y cansancio, si hace falta de verdad (`townLook` y `lacks`, `src/world/census.js`), cuántas veces se lo pidieron y qué contestaron sus amigos. `answer` y `ASKS`, en `src/world/orders.js`, son el modelo del pedido del líder.
-- **El que acepta** se compromete por un día con `b.hum.vow = { what, until, task, or, by }`, que ya lee `tasksSystem` (`src/world/tasks.js`; solo si la tarea hace falta: `need > 0.2`). Tareas: gatherer, farmer, logger, builder, miner.
-- **Mostrar** en la ficha quién dijo que sí, quién que no y por qué; anotarlo en el registro del pueblo; que después crean más o menos en la voz según cómo salió. Un logro con su medalla (por ejemplo, que un pueblo de cinco o más diga todo que sí). Los textos, en los cuatro idiomas.
-- **Probar:** guardar y abrir con un pedido en marcha, y 6 días en una sola isla (`herramientas/medir-aldeas.mjs`) mirando que no contesten todos lo mismo y que el pedido se note.
 
 *Con lo averiguado en su rama:*
 
@@ -71,7 +60,7 @@
 
 - **Cómo quiere que se trabaje:** medir 2 o 3 días en una sola isla (reemplaza los 6 y los 16 días y las tres islas que se nombran más abajo), publicar cada versión probada sin preguntarle, buscar cómo se comporta de verdad cada animal antes de tocarlo, y que nada sea solo un adorno: todo ser tiene vida y mente propias.
 - **Susurros:** el dueño quiere que siempre le obedezcan. Con la v592 cada uno todavía puede decir que no (`src/world/whisper.js`), y `docs/REGLAS.md` dice eso mismo: al hacerlo, cambiá también esa regla. Los pedidos a los pueblos, en cambio, los deciden ellos.
-- **Pueblos, ideas ya aprobadas:** arranque y torre de vigía (hechos), secadero, puente, mercado, rutas de comercio y pedidos. Fijate en el README cuáles ya salieron.
+- **Pueblos, ideas ya aprobadas:** arranque y torre de vigía (hechos), secadero, puente, mercado, rutas de comercio y pedidos (hechos los dos últimos). Fijate en el README cuáles ya salieron.
 - **Velocidad:** falta que el dueño mida su PC y su iPhone, y seguir hasta 60 FPS y un x10 real (ver «x10 de verdad», abajo).
 - **Razas nuevas** (orcos, elfos, aliens y enanos, cada una con su cultura): idea del dueño, **sin decidir, no la empieces**. Se le propuso ir de a una, enanos primero, cuando los pueblos anden bien.
 - **Sin confirmar:** el hambre de los aldeanos entre los días 8 y 15.
