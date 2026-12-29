@@ -111,8 +111,11 @@ function hit(w, grid, rng, tick, e, X, job) {
   driftE(w, e, 'bold', 0.02, `${dead ? 'venció' : 'corrió'} a ${aName(id)}`, tick);
 }
 // A cuál de los que atacan se le puede tirar con el arco: a cualquiera que esté en la tierra (ai/jobs/bow-jobs.js).
-export const shootable = (w, tick) => attackers(w, tick).filter(a => typeof a.x === 'number').map(a => a.x);
-export function arrowed(w, grid, rng, e, x, dmg, tick) { return handled(w, grid, rng, x, e, dmg / w.get(x, 'Health').max, tick); }
+export const shootable = (w, tick) => attackers(w, tick).filter(a => typeof byKey(w, a.x) === 'number' || w.get(a.x, 'Critter')?.k === 'dragon').map(a => a.x);   // (y al dragón, mientras tenga a su presa cerca del suelo)
+export function arrowed(w, grid, rng, e, x, dmg, tick) {
+  const c = w.get(x, 'Critter'); if (c) return !hurtF(w, c, dmg, 'cazado') && handled(w, grid, rng, c, e, dmg / (BODY[c.k] ?? 10), tick);
+  return handled(w, grid, rng, x, e, dmg / w.get(x, 'Health').max, tick);
+}
 export function standThought(w, e) {
   const j = w.get(e, 'Brain')?.job, X = j?.foe != null ? byKey(w, j.foe) : null; if (j?.type !== 'Stand' || !aliveX(w, X)) return null;
   const it = aName(idOf(w, X)).replace(/^una? /, '');

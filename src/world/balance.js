@@ -14,7 +14,7 @@ import { kill } from './colony-members.js';
 const CAUSE = 'balanza', SECONDS = 5, TICKS = 10;                        // lo que tarda la onda en cruzar el mapa, a cualquier velocidad
 const NOT_ALIVE = new Set(['ring', 'stranded', 'fish']);                // ondas del agua y peces de adorno de partidas viejas
 const BUGS = new Set(['bee', 'ant', 'termite', 'fly', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'maggot', 'beetle', 'spider', 'dragonfly', 'nymph', 'isoca', 'torito', 'worm']);
-const SIZE = { orca: 2.2, polar: 1.3, seal: 0.9, seaotter: 0.6, octopus: 0.4, urchin: 0.2, coral: 0.5, clam: 0.18, penguin: 0.45, whale: 3.2, shark: 1.5, caiman: 1.3, jaguar: 1, anteater: 0.9, turtle: 0.8, monkey: 0.6, heron: 0.7, parrot: 0.5, toucan: 0.45, sloth: 0.6, eagle: 0.6, vulture: 0.6, duck: 0.45, owl: 0.45, tortoise: 0.45, pfish: 0.4, krill: 0.12, tadpole: 0.12 };
+const SIZE = { dragon: 2.6, orca: 2.2, polar: 1.3, seal: 0.9, seaotter: 0.6, octopus: 0.4, urchin: 0.2, coral: 0.5, clam: 0.18, penguin: 0.45, whale: 3.2, shark: 1.5, caiman: 1.3, jaguar: 1, anteater: 0.9, turtle: 0.8, monkey: 0.6, heron: 0.7, parrot: 0.5, toucan: 0.45, sloth: 0.6, eagle: 0.6, vulture: 0.6, duck: 0.45, owl: 0.45, tortoise: 0.45, pfish: 0.4, krill: 0.12, tadpole: 0.12 };
 
 // Todos los que viven, por especie: [{ k, x, y, d, e | c | b, home }].
 function everyone(w, grid) {

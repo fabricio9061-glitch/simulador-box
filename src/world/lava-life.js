@@ -15,7 +15,7 @@ import { cliffPerch } from './vultures.js';
 
 const WATER_OK = new Set(['duck', 'frog', 'caiman', 'turtle', 'heron', 'crab', 'seaotter', 'octopus']);
 const SWIMMERS = new Set(['pfish', 'tadpole', 'fish', 'shark', 'ring', 'stranded', 'krill', 'whale', 'orca', 'urchin', 'clam', 'coral']);   // no caminan: fuera del agua solo coletean
-const BIRDS = new Set(['parrot', 'toucan', 'owl', 'eagle', 'vulture', 'heron', 'swallow']);
+const BIRDS = new Set(['dragon', 'parrot', 'toucan', 'owl', 'eagle', 'vulture', 'heron', 'swallow']);
 const SPD = { polar: 0.1, seal: 0.025, seaotter: 0.035, octopus: 0.012, urchin: 0.005, clam: 0.003, penguin: 0.03, duck: 0.08, heron: 0.08, jaguar: 0.13, monkey: 0.11, sloth: 0.02, parrot: 0.09, toucan: 0.08, anteater: 0.07, frog: 0.08, scorpion: 0.05, chameleon: 0.03, hedgehog: 0.06, mole: 0.05, crab: 0.05, turtle: 0.03, tortoise: 0.022, caiman: 0.06 };
 const N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
 const HOT = 0.02, REACH = 260;
@@ -95,7 +95,7 @@ function start(c) {
 }
 function calm(grid, c) {
   c.lavaRun = 0; c.lavaWay = null;
-  if (BIRDS.has(c.k) && (c.z ?? 0) > 0.5 && c.home >= 0) { [c.tx, c.ty, c.tz] = (c.k === 'vulture' ? cliffPerch : perchOf)(grid, c.home, c.sex === 'F'); c.s = 'home'; }   // el ave vuelve a su nido (si el árbol se perdió, busca otro)
+  if (BIRDS.has(c.k) && (c.z ?? 0) > 0.5 && c.home >= 0) { [c.tx, c.ty, c.tz] = (c.k === 'vulture' || c.k === 'dragon' ? cliffPerch : perchOf)(grid, c.home, c.sex === 'F'); c.s = 'home'; }   // el ave vuelve a su nido (si el árbol se perdió, busca otro)
   else if (c.k === 'swallow') c.s = 'home';
 }
 // Las aves: arriba y lejos de la lava.

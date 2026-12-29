@@ -100,7 +100,7 @@ aiSystem.parts = function* (ctx) {
         p.x = x; p.y = y; M.path.length = 0;
       }
       M.dropped = 0;
-      if (M.aloft) { brain.asleep = brain.inDen = brain.inside = false; brain.nextThink = tick; brain.label = M.aloft.by === 'mano' ? '¡Algo lo levantó por el aire!' : M.aloft.by ? '¡Se lo lleva el tornado!' : '¡Cae!'; continue; }
+      if (M.aloft) { brain.asleep = brain.inDen = brain.inside = false; brain.nextThink = tick; brain.label = M.aloft.by === 'mano' ? '¡Algo lo levantó por el aire!' : M.aloft.by === 'dragon' ? '¡Se lo lleva un dragón!' : M.aloft.by ? '¡Se lo lleva el tornado!' : '¡Cae!'; continue; }
     }
     if (M?.washed && ctx.grid.wave) continue;                     // lo lleva la gran ola (world/wave-hits.js)
     if (brain.over) {                                             // lo tiró del bote un tiburón: hasta subirse no piensa en otra cosa (world/shark-boat.js)

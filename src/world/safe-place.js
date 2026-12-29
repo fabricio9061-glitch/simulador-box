@@ -18,7 +18,7 @@ import { lavaNear } from './volcano.js';
 
 const TPD = TICKS_PER_DAY, LOOK = 20, SEE = 14, REACH = 22, FADE = 1.5 * TPD, KEEP = 14;
 // Cuánto asusta cada cosa cerca de casa, y cómo se la nombra: [cuánto, uno, varios].
-const DREAD = {
+const DREAD = { dragon: [0.5, 'un dragón', 'dragones'],
   wolf: [0.38, 'un lobo', 'lobos'], lion: [0.5, 'un león', 'leones'], gorilla: [0.1, 'un gorila', 'gorilas'], bear: [0.45, 'un oso', 'osos'], polar: [0.45, 'un oso polar', 'osos polares'], jaguar: [0.45, 'un jaguar', 'jaguares'], caiman: [0.35, 'un cocodrilo', 'cocodrilos'], boar: [0.12, 'un jabalí', 'jabalíes'],
   den: [0.35, 'una osera', 'oseras'], volcano: [1.2, 'un volcán', 'volcanes'], lava: [1.2, 'lava', 'lava'], hurt: [0.45, 'un ataque', 'ataques'],
 };
@@ -37,7 +37,7 @@ function dangers(w, grid, [cx, cy]) {
     if (!(k in DREAD) || w.has(e, 'Critter') || w.has(e, 'Livestock') || w.get(e, 'Brain')?.inDen || !grown(w, e)) continue;
     const p = w.get(e, 'Position'); out.push({ key: `e${e}`, k, x: p.x, y: p.y });
   }
-  for (const c of grid.critters ?? []) if ((c.k === 'jaguar' || c.k === 'polar' || c.k === 'caiman') && !c.gone && !c.away && !c.young) out.push({ key: `c${c.e}`, k: c.k, x: c.x, y: c.y });
+  for (const c of grid.critters ?? []) if ((c.k === 'dragon' || c.k === 'jaguar' || c.k === 'polar' || c.k === 'caiman') && !c.gone && !c.away && !c.young) out.push({ key: `c${c.e}`, k: c.k, x: c.x, y: c.y });
   for (const o of grid.bearDens ?? []) if (o.prog >= 0.5) out.push({ key: `d${o.id}`, k: 'den', x: o.x, y: o.y });
   for (const v of grid.volcanoes ?? []) out.push({ key: `v${v.x},${v.y}`, k: 'volcano', x: v.x, y: v.y, far: 30 });       // se ve de lejos
   const l = grid.lavaList?.length ? lavaNear(grid, cx + 0.5, cy + 0.5, 12) : -1; if (l >= 0) out.push({ key: 'lava', k: 'lava', x: l % grid.w, y: (l / grid.w) | 0 });

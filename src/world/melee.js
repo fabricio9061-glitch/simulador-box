@@ -16,7 +16,7 @@ import { openWay } from './height.js';
 export const STRIKE = 10;
 const LANDS = { thrust: 6, chop: 7, fists: 4 };
 const ARM = { fists: 0.5, chop: 0.42, thrust: 0.68 };                     // hasta dónde llega desde el medio del cuerpo, en casillas (medido en los dibujos)
-const SMALL = { polar: 0.46, seal: 0.36, seaotter: 0.3, jaguar: 0.42, anteater: 0.4, caiman: 0.55, sloth: 0.2, turtle: 0.28 };
+const SMALL = { dragon: 0.8, polar: 0.46, seal: 0.36, seaotter: 0.3, jaguar: 0.42, anteater: 0.4, caiman: 0.55, sloth: 0.2, turtle: 0.28 };
 const ROWS = [0, 0.48, -0.48];
 const isE = x => typeof x === 'number';
 const at = (w, x) => isE(x) ? w.get(x, 'Position') : x;

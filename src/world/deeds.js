@@ -19,7 +19,7 @@ import { isleAt } from './ice-isle.js';
 import { ownerAt, allVillages } from './kingdoms.js';
 
 const FIERCE = new Set(['lion', 'bear', 'caiman', 'shark', 'orca']);      // los cinco que hay que animarse a agarrar
-const PROWL = new Set([...FIERCE, 'wolf', 'jaguar', 'polar']);            // los que asustan a un pueblo
+const PROWL = new Set([...FIERCE, 'dragon', 'wolf', 'jaguar', 'polar']);            // los que asustan a un pueblo
 const MEMORY = TICKS_PER_DAY;                                             // cuánto se acuerda de lo que le pasaba a alguien que se sigue moviendo con la mano
 
 let waits = [], before = new Map(), lifts = new Map(), gusts = new WeakSet(), chart = null, made = null;
