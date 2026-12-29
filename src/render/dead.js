@@ -72,6 +72,7 @@ function bodyFor(o, st, rot, blood) {
   if (isSnake(id)) return snake(id, o, st, rot, blood);
   if (id === 'pfish') return fish(o, st, rot);
   const D = BEASTS.deadDef?.(id, o) ?? critDef(id, o);
+  if (id === 'bigfoot' && D) return fallen(D, o, st, rot, blood);
   return D ? lying(D, o, st, rot, blood) : flipped(id, o, st, rot, blood);
 }
 function critDef(id, o) {
@@ -120,6 +121,14 @@ function lying(P0, o, st, rot, blood) {
     BODY.paintBody(B, P, GX, GY, { under: () => { B.legs = own; P.legs = P0.legs; legs(false); B.legs = []; P.legs = []; }, over: () => { if (LIE_OVER.has(id)) P0.over?.(B, P); B.legs = own; P.legs = P0.legs; legs(true); wounds(B, P, st, blood, y0, rm, hx, sx); } });
     origin(0, 0);
   } };
+}
+// El que anda en dos patas (Pie Grande): caído de costado, con un brazo adelante y las piernas flojas, como cuando duerme pero más chato.
+function fallen(P0, o, st, rot, blood) {
+  const P = { ...P0, col: fade(P0.col, rot), over: null }, B = BODY.newBody(P), rm = Math.max(...P.r);
+  for (let i = 0; i < 60; i++) BODY.stepBody(B, P, { mode: 'sleep', step: 0, v: 0, look: [0, 0.6, 0.1], pose: { h: 0.27, f: 0.19, hand: [8.4, 4], fx: [-3.4, 0] } }, 1 / 30);
+  B.shut = true; B.breathe = 0; B.gape = st >= 3 ? 0.3 : 0;
+  const [hx] = B.spine[0], [sx, sy] = B.spine[3];
+  return { w: sx - hx + rm * 2, h: rm * 2, paint: () => { BODY.paintBody(B, P, GX, GY, { over: () => wounds(B, P, st, blood, sy, rm, hx, sx) }); origin(0, 0); } };
 }
 // Lo que le comieron: la mordida en el cuello, la panza abierta, las costillas a la vista.
 function wounds(B, P, st, blood, y0, rm, hx, sx) {
