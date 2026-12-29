@@ -1,13 +1,14 @@
 // Los campos: estacas y cordel en los recién marcados, el espantapájaros, y en qué orden se dibuja el trigo (que se pinta en
 // wheat.js). De cerca, cada casilla de trigo se ordena con los aldeanos y animales, así quien camina por el campo queda metido
 // entre las espigas. La tierra arada la pinta ground.js.
-import { settings } from '../core/settings.js?v=588';
-import { drawRow } from './herbs.js?v=588';
-import { syncWheat, wheatFrame, drawWheat } from './wheat.js?v=588';
-import { scarecrowFrame, SCARE_W, SCARE_H } from './scarecrow.js?v=588';
+import { settings } from '../core/settings.js?v=589';
+import { drawRow } from './herbs.js?v=589';
+import { syncWheat, wheatFrame, drawWheat } from './wheat.js?v=589';
+import { scarecrowAt } from '../world/solid.js';
+import { scarecrowFrame, SCARE_W, SCARE_H } from './scarecrow.js?v=589';
 import { FARM } from '../world/farm.js';
 import { hash } from '../core/rng.js';
-import { TILE } from './terrain-render.js?v=588';
+import { TILE } from './terrain-render.js?v=589';
 
 const tilled = (grid, x, y) => grid.inside(x, y) && grid.farm[y * grid.w + x] >= FARM.TILLED;
 const zoned = (grid, x, y) => grid.inside(x, y) && grid.farm[y * grid.w + x] >= FARM.ZONED;
@@ -54,7 +55,7 @@ export function cropItems(grid, cam, vw, vh, list) {
     const tx = i % W, ty = (i / W) | 0, x = cam.x + tx * t, y = cam.y + ty * t;
     if (x < -t || y < -t || x > vw || y > vh + 2 * t) continue;
     list.push({ crop: i, row: 0, x: tx, y: ty + 0.48 }, { crop: i, row: 1, x: tx, y: ty + 0.97 });   // dos franjas: quien pisa el medio de la casilla queda entre las dos
-    if (hash(tx, ty, 71) < 0.05 && tilled(grid, tx - 1, ty) && tilled(grid, tx + 1, ty) && tilled(grid, tx, ty - 1) && tilled(grid, tx, ty + 1)) list.push({ scare: i, x: tx, y: ty + 0.98 });   // delante del trigo de su casilla, detrás del de la de abajo
+    if (scarecrowAt(grid, tx, ty)) list.push({ scare: i, x: tx, y: ty + 0.98 });   // delante del trigo de su casilla, detrás del de la de abajo
   }
 }
 export function drawCrop(ctx, cam, grid, it, timeMs) {

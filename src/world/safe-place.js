@@ -5,14 +5,14 @@
 // varias casas ya no se muda el pueblo entero (lo defienden), pero el que tiene miedo lo suma a sus ganas de irse (settlers.js).
 // Si no hay adónde ir, o si salieron y no pudieron llegar, cambian de idea: se quedan y se defienden unos a otros (v.stay; lo pesa standScore, en ai/stand.js).
 // El viaje y la mudanza son los de la radiación (Evacuate en villager-jobs.js y settleAt en radiation.js).
-import { hourOf } from '../core/calendar.js?v=588';
+import { hourOf } from '../core/calendar.js?v=589';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf } from '../ai/mind.js';
 import { nameOf } from './family.js';
-import { chooseSite } from './settlers.js?v=588';
-import { settleAt } from './radiation.js?v=588';
+import { chooseSite } from './settlers.js?v=589';
+import { settleAt } from './radiation.js?v=589';
 import { allVillages, territoryRadius } from './kingdoms.js';
 import { campNear } from './ground.js';
 import { lavaNear } from './volcano.js';
@@ -27,7 +27,7 @@ const FIXED = new Set(['den', 'volcano', 'lava']);                       // no c
 const BEAST = k => !['volcano', 'lava'].includes(k);                     // de esto se pueden defender si son muchos
 const MAX_HUTS = 3, MAX_MOVES = 1;                                       // con más casas que estas se quedan y se defienden
 
-const STAY = 2.5 * TPD, ROUTE = 40000, FAR = 60;                                    // cuánto dura haber decidido quedarse, y hasta dónde se busca un camino para el viaje
+const STAY = 2.5 * TPD, ROUTE = 40000, FAR = 80;                                    // cuánto dura haber decidido quedarse, y hasta dónde se busca un camino para el viaje
 export const staying = (v, tick) => v?.stay != null && tick - v.stay < STAY;
 // El que no encuentra camino desde donde está sigue con su vida (ai/utility.js): si no, quedaba dando vueltas sin comer ni juntar nada.
 export const cutOff = (w, e, ev) => w.get(e, 'Brain').noWay === `${ev.since},${ev.to}`;
