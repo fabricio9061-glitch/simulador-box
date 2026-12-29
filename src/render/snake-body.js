@@ -2,9 +2,11 @@
 // El cuerpo es una cadena que pasa por donde pasó la cabeza: las curvas quedan quietas contra el suelo y el cuerpo se desliza por ellas,
 // también cuando dobla, sube o baja. La víbora cornuda anda de costado, levantando el cuerpo en lazos; la boa va casi derecha y despacio.
 // Acá se arma la postura (los puntos del cuerpo) y se pinta: escamas, dibujo del lomo de cada una, cabeza con sus ojos, lengua y capuchón.
-import { px, put, peek, bake, clamp } from './rig-kit.js?v=644';
-import { mix, shade } from './body.js?v=644';
-import { tones, dimOf } from './pixel-light.js?v=644';
+import { eyeInk } from './hurt-now.js?v=645';
+import { spineBare } from './zombie-hurt.js?v=645';
+import { px, put, peek, bake, clamp } from './rig-kit.js?v=645';
+import { mix, shade } from './body.js?v=645';
+import { tones, dimOf } from './pixel-light.js?v=645';
 import { SPECIES } from '../data/species.js';
 
 export const K = 2;                                                       // puntos finos por píxel de los demás animales
@@ -23,12 +25,12 @@ const hash = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.
 // ---- los colores ----
 const PAL = new Map();
 function palette(sp, c) {
-  const key = sp + c; let P = PAL.get(key); if (P) return P;
+  const key = sp + c + eyeInk(''); let P = PAL.get(key); if (P) return P;   // el ojo del zombie es otro
   const t = tones;
-  if (sp === 'snake') P = { base: t(c), back: t(shade(c, 0.86)), side: t(mix(c, '#e6e0a8', 0.35)), belly: t('#dcd8a6'), dark: t('#23281a'), mark: t('#f0d050'), eye: '#e8b83a' };
-  else if (sp === 'viper') P = { base: t(c), back: t(mix(c, '#ecd8ae', 0.3)), side: t(mix(c, '#f4e6c6', 0.5)), belly: t('#f0e4c8'), dark: t(mix(c, '#7a4a28', 0.66)), mark: t(mix(c, '#4a2c1a', 0.78)), horn: t('#f6ead0'), eye: '#f0a828' };
-  else if (sp === 'cobra') P = { base: t(c), back: t(shade(c, 0.82)), side: t(mix(c, '#d8b878', 0.4)), belly: t('#dcc48c'), dark: t(mix(c, '#241810', 0.62)), mark: t(mix(c, '#e2c890', 0.6)), eye: '#d8902c' };
-  else P = { base: t(c), back: t(mix(c, '#d8bc90', 0.4)), side: t(mix(c, '#e6d4b0', 0.35)), belly: t('#e4d6b4'), dark: t('#4a2c1c'), mark: t('#8e3322'), cream: t('#ecd6a4'), eye: '#c8b48c' };
+  if (sp === 'snake') P = { base: t(c), back: t(shade(c, 0.86)), side: t(mix(c, '#e6e0a8', 0.35)), belly: t('#dcd8a6'), dark: t('#23281a'), mark: t('#f0d050'), eye: eyeInk('#e8b83a') };
+  else if (sp === 'viper') P = { base: t(c), back: t(mix(c, '#ecd8ae', 0.3)), side: t(mix(c, '#f4e6c6', 0.5)), belly: t('#f0e4c8'), dark: t(mix(c, '#7a4a28', 0.66)), mark: t(mix(c, '#4a2c1a', 0.78)), horn: t('#f6ead0'), eye: eyeInk('#f0a828') };
+  else if (sp === 'cobra') P = { base: t(c), back: t(shade(c, 0.82)), side: t(mix(c, '#d8b878', 0.4)), belly: t('#dcc48c'), dark: t(mix(c, '#241810', 0.62)), mark: t(mix(c, '#e2c890', 0.6)), eye: eyeInk('#d8902c') };
+  else P = { base: t(c), back: t(mix(c, '#d8bc90', 0.4)), side: t(mix(c, '#e6d4b0', 0.35)), belly: t('#e4d6b4'), dark: t('#4a2c1c'), mark: t('#8e3322'), cream: t('#ecd6a4'), eye: eyeInk('#c8b48c') };
   PAL.set(key, P); return P;
 }
 // Qué color va en el lomo: u de la nariz a la cola en grosores del cuerpo (así el dibujo crece con ella), f lo mismo de 0 a 1, v de -1 a 1 a lo ancho.
@@ -281,7 +283,7 @@ export function snakeCanvas(s, act, o) {
   let drawn = false; const img = bake(s, key, w, h, () => {
     drawn = true; s.shadow = { pts: q, w, h };
     const nape = q.nape = Math.max(1, Math.round(q.hl * 0.8 / seg)), reared = hood > 0.25;
-    paintChain(sunk ? Object.assign(q.slice(0, Math.max(nape + 2, Math.round(N * (1 - sunk)))), { r0: r }) : q, w, h, sp, P, { flip: belly, from: nape });   // se hunde de la cola para adelante
+    paintChain(sunk ? Object.assign(q.slice(0, Math.max(nape + 2, Math.round(N * (1 - sunk)))), { r0: r }) : q, w, h, sp, P, { flip: belly, from: nape }); if (!sunk) spineBare(q);   // se hunde de la cola para adelante
     if (reared) { headSide(q[nape][0], q[nape][1], q.hw, 1, P, { gape: bite, tongue }); return; }
     headOn(q, w, h, sp, P, { shut, flip: belly, gape: bite || belly, tongue });
   });

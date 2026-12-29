@@ -2,22 +2,24 @@
 // cerdo y oso. Cada uno con sus medidas, su andar, sus posturas, su cabeza y su color (el de sus genes), y lo que hace en
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
-import { birthPose } from './birth-art.js?v=644';
+import { hurt, hurting, hurtOf, eyeInk } from './hurt-now.js?v=645';
+import { MEAT, RAW } from './zombie-hurt.js?v=645';
+import { birthPose } from './birth-art.js?v=645';
 import { tickNow } from '../ai/mind.js';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=644';
-import { isSnake } from '../data/snake-kinds.js?v=644';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=644';
-import { motion, recall, bake, now, blink, clamp, origin } from './rig-kit.js?v=644';
-import { beastBite, biteOf, bitePhase, fed, gore } from './zombie-acts.js?v=644';
-import { anatomyOf, beastGesture, fitBlow, pickWay, strikeClock } from './gestures.js?v=644';
-import { holdPose, posed } from './pose.js?v=644';
-import { babyScaled, chickPal } from './young.js?v=644';
-import { activity } from './rig.js?v=644';
-import { snakeCanvas } from './snake-body.js?v=644';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=645';
+import { isSnake } from '../data/snake-kinds.js?v=645';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=645';
+import { motion, recall, bake, now, blink, clamp, origin } from './rig-kit.js?v=645';
+import { beastBite, biteOf, bitePhase, fed, gore } from './zombie-acts.js?v=645';
+import { anatomyOf, beastGesture, fitBlow, pickWay, strikeClock } from './gestures.js?v=645';
+import { holdPose, posed } from './pose.js?v=645';
+import { babyScaled, chickPal } from './young.js?v=645';
+import { activity } from './rig.js?v=645';
+import { snakeCanvas } from './snake-body.js?v=645';
 import { SPECIES } from '../data/species.js';
-import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=644';
-import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=644';
-import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=644';
+import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=645';
+import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=645';
+import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=645';
 
 const CREAM = '#f1ead8';
 const pal = (base, o = {}) => ({ base, back: shade(base, 0.76), belly: mix(base, CREAM, 0.45), far: shade(base, 0.74), near: mix(base, CREAM, 0.12),
@@ -45,18 +47,20 @@ function head(h) {
     const [ex, ey] = rot(a * 0.4, h.earAt?.[0] ?? -1, h.earAt?.[1] ?? -h.sk[1] + 0.3), X = x + ex, Y = y + ey;
     const ear = far => {
       if (!kind) return;
-      const col = far ? c.earFar ?? c.far : c.ear ?? c.back;
+      const col = far ? c.earFar ?? c.far : c.ear ?? c.back, Z = hurt(), cut = !!Z && Z.ear !== far;   // cut: la oreja rota del zombie
+      if (cut && (kind === 'round' || kind === 'big')) { voval(X + (far ? 1.8 : -0.4), Y + 0.5, eL * 0.7, eL * 0.45, col); px(Math.round(X + (far ? 1.6 : -0.4)), Math.round(Y - 0.2), MEAT); return; }
       if (kind === 'round' && B.flat) { voval(X - 0.9 + (far ? 2 : 0), Y + 0.7, eL * 1.1, eL * 0.55, col); return; }   // aplastadas contra la nuca: enojado o al acecho
       if (kind === 'round') { voval(X + (far ? 2.2 : 0), Y - (far ? 0.4 : 0), eL, eL, col); if (!far) px(Math.round(X - 0.3), Math.round(Y), c.inEar ?? c.dark); return; }
       if (kind === 'big') { voval(X + (far ? 1.6 : -0.3), Y - (far ? 1.2 : 0.8), eL, eL, col); if (!far) voval(X - 0.1, Y - 0.6, eL * 0.55, eL * 0.55, c.inEar ?? c.belly); return; }
       let ea = EAR[kind][run ? 1 : 0] + (kind === 'droop' || kind === 'flop' ? -flick : flick) * (far ? 0.6 : 1) + (far ? (kind === 'long' ? 0.3 : 0.35) : 0) + (kind === 'long' && B.mode === 'alert' ? 0.15 : 0) + (kind === 'flop' ? a * 0.6 : 0);
-      const x0 = X + (far ? 1.4 : 0), y0 = Y + (far ? 0.2 : 0), x1 = x0 + Math.cos(ea) * eL, y1 = y0 + Math.sin(ea) * eL;
-      limb(x0, y0, x1, y1, eW, 1, col, far ? -1 : 0);
+      const x0 = X + (far ? 1.4 : 0), y0 = Y + (far ? 0.2 : 0), x1 = x0 + Math.cos(ea) * eL * (cut ? 0.5 : 1), y1 = y0 + Math.sin(ea) * eL * (cut ? 0.5 : 1);
+      limb(x0, y0, x1, y1, eW, cut ? eW : 1, col, far ? -1 : 0);
+      if (cut) { px(Math.round(x1 - 0.5), Math.round(y1 - 0.5), MEAT); px(Math.round(x1 + 0.5), Math.round(y1 - 0.5), RAW); return; }
       if (!far && c.inEar && eW > 1) line(x0 + 0.6, y0 - 0.3, x0 + 0.6 + (x1 - x0) * 0.6, y0 + (y1 - y0) * 0.6, c.inEar, 1);
     };
     if (kind !== 'side' && kind !== 'droop' && kind !== 'flop') ear(true);
     h.behind?.(B, P, x, y, a);
-    if (g > 0.15) { snout(x + sx - 0.5, y + sy + 1, a + g * 0.7, len * 0.85, w1, w1 * 0.8, c.jaw ?? c.muzzle, -0.5); }
+    if (g > 0.15) { snout(x + sx - 0.5, y + sy + 1 + (hurt() ? 0.6 : 0), a + g * (hurt() ? 1.05 : 0.7), len * 0.85, w1, w1 * 0.8, c.jaw ?? c.muzzle, -0.5); }
     if (B.mode === 'sleep') voval(x - 0.9, y - 0.3, h.sk[0] + 0.5, h.sk[1] + 0.4, shade(skin, 0.74));   // la sombra que despega la cabeza del lomo: dormido, los dos son del mismo color
     voval(x, y, h.sk[0], h.sk[1], { base: skin, back: c.crown ?? skin, belly: c.cheek ?? skin, backAt: -0.45, bellyAt: 0.35 }, { seam: true });   // el cráneo
     // el hocico: nace del cráneo con su color y la punta es de otro (rosada, blanca, negra)
@@ -71,7 +75,7 @@ function head(h) {
     if (kind === 'big') ear(false);                                       // (el ratón: la oreja no le tapa el ojo)
     const [ix, iy] = rot(a * 0.5, h.eye[0], h.eye[1]), IX = Math.round(x + ix - 0.5), IY = Math.round(y + iy - 0.5);
     if (B.shut) R(IX - 1, IY, 2, 1, B.mode === 'sleep' ? shade(skin, 0.42) : c.lid ?? c.back);
-    else { if (h.iris) px(IX - 1, IY, h.iris); px(IX, IY, h.eyeC ?? '#1d1712'); if (h.tall) { px(IX, IY + 1, h.eyeC ?? '#1d1712'); px(IX - 1, IY, h.glint ?? '#ffffff'); } }
+    else { if (h.iris || hurt() && h.sk[0] > 2.3) px(IX - 1, IY, eyeInk(h.iris)); px(IX, IY, eyeInk(h.eyeC ?? '#1d1712')); if (h.tall) { px(IX, IY + 1, h.eyeC ?? '#1d1712'); px(IX - 1, IY, h.glint ?? '#ffffff'); } }
     if (kind !== 'big') ear(false);
     h.extra?.(B, P, x, y, a, tip);
   };
@@ -462,7 +466,7 @@ function elephantHead(B, P, x, y) {
   for (let i = 1; i < n - 1; i++) { const [X, Y, r] = S[i], [X2, Y2] = S[i + 1], d = Math.hypot(X2 - X, Y2 - Y) || 1, ax = -(Y2 - Y) / d, ay = (X2 - X) / d; if (q > 0.6) line(X + ax * r * 0.2, Y + ay * r * 0.2, X + ax * r * 0.9, Y + ay * r * 0.9, shade(c.base, 0.8), 1); }
   tusk(false);
   const IX = Math.round(x + 2.6 * q), IY = Math.round(y - 0.6 * q);
-  if (B.shut) R(IX - 1, IY, 2, 1, c.dark); else { R(IX - 1, IY - 1, 3, 1, shade(c.base, 0.78)); px(IX, IY, '#1a1412'); if (q > 0.6) px(IX + 1, IY, '#c89a5a'); }
+  if (B.shut) R(IX - 1, IY, 2, 1, c.dark); else { R(IX - 1, IY - 1, 3, 1, shade(c.base, 0.78)); px(IX, IY, eyeInk('#1a1412')); if (q > 0.6) px(IX + 1, IY, eyeInk('#c89a5a')); }
   // la oreja, grande como un abanico: cuelga sobre el hombro; abierta, se ve entera
   flesh([[ex + erx * 0.3, ey - ery * 0.45, erx * 0.8], [ex, ey, erx], [ex + erx * 0.2, ey + ery * 0.55, erx * 0.55]], { base: c.ear, back: shade(c.ear, 1.08), belly: shade(c.ear, 0.86), backAt: -0.5, bellyAt: 0.5 }, { seam: true });
   if (q > 0.6) { line(ex + erx * 0.5, ey - ery * 0.3, ex - erx * 0.3, ey + ery * 0.1, c.inEar, 1); line(ex + erx * 0.5, ey - ery * 0.1, ex, ey + ery * 0.45, c.inEar, 1); }
@@ -723,6 +727,7 @@ export function beastBody(e, o) {
   if (zed && !L && mode !== 'swim') { const near = o.brain.mad.foe != null && (o.prey?.d ?? 99) < 90; look[0] = (look[0] ?? 0) * 0.3 + Math.sin(t * 1.7 + s.q * 6) * 0.8 + (near ? 1 : 0); look[1] = (look[1] ?? 0) * 0.3 + (near ? 1 : 2.6) + Math.sin(t * 1.1 + s.q * 4) * 0.5; look[2] = near ? 0 : 0.3; gape = near ? (Math.sin(t * 9 + s.q * 6) > 0 ? 0.8 : 0.2) : 0.35; }   // la cabeza colgando y la boca abierta; con alguien cerca, tira tarascones al aire
   if (mode === 'sink') gape = Math.sin(t * 4 + s.q * 6) > -0.4 ? 0.8 : 0.2;   // muge
   const paws = mode === 'wash' && Bd.head ? P.legs.map((J, i) => (J.front ? [Bd.head[0] + (1.6 + Math.sin(t * 13) * 0.9) * k, Bd.head[1] + (0.6 + (i % 2 ? 0.5 : 0) + Math.cos(t * 13) * 1.5) * k] : null)) : null;   // las manos por la cara
+  hurting(o.brain?.mad?.z ? hurtOf(s.q, sp) : null);                      // sus daños de zombie (zombie-hurt.js)
   stepBody(Bd, P, { mode, step: L?.back ? -s.step : s.step, v: s.v * 32 / k, run: !!o.run || mode === 'run' || mode === 'flee', slope: o.slope ?? 0, look: look.map(v => v * k), gape, tear, wet: mode === 'swim' || hits,
     limp: V?.limp ?? null, old: V?.old ?? 0, shiver, scratch, pant: !!V?.pant, roll, rub: act === 'rub' || act === 'scrape', reach: paws ?? L?.reach, pose: BP?.pose ?? L?.pose ?? wetPose, z: act === 'rub' ? (1 + Math.sin(t * 5)) * 0.9 : 0 }, s.dt);
   if (sp === 'elephant') {                                               // la trompa va de a poco adonde tiene que ir
@@ -749,7 +754,8 @@ export function beastBody(e, o) {
   }
   const Pc = s.Pc;
   const over = D0.over || mange ? { over: () => { D0.over?.(Bd, Pc); if (mange) bald(Bd, Pc, mange, s.q); } } : null;
-  return posed(s, bake(s, key, W, H, () => { paintBody(Bd, Pc, W / 2, H, over); if (gored && sp !== 'elephant') { origin(W / 2, H); gore(R, Bd.head[0], Bd.head[1], Bd.ha, anatomyOf(P).tip * 0.8, k, chunk, zu ?? 99); origin(0, 0); } }, Pc.col.rim));
+  const img = bake(s, key, W, H, () => { paintBody(Bd, Pc, W / 2, H, over); if (gored && sp !== 'elephant') { origin(W / 2, H); gore(R, Bd.head[0], Bd.head[1], Bd.ha, anatomyOf(P).tip * 0.8, k, chunk, zu ?? 99); origin(0, 0); } }, Pc.col.rim);
+  hurting(null); return posed(s, img);
 }
 // La sarna: se le cae el pelo a manchas (la piel gris rosada, con costras), primero en el lomo y la cola, después en todo
 // el cuerpo. Cada animal con sus manchas en su lugar.
@@ -774,7 +780,9 @@ function snakeBody(e, o) {
   const s = motion(h, o.x, o.y, 0, t);
   s.pick = !!o.pick; s.fps = o.fps ?? 30;
   const zed = o.brain?.mad?.z && !o.brain.asleep, going = o.mover?.path.length > 0, zu = zed ? biteOf(o.brain, tickNow() + (o.alpha ?? 0), going) : null;
-  return posed(s, snakeCanvas(s, o.act ?? (zu != null ? 'bite' : zed ? (going ? 'walk' : 'stare') : activity(sp, o.brain, o.mover)), { ...o, species: sp, zu }));
+  if (zed) hurting(hurtOf(s.q ?? 0.37, sp));
+  const img = snakeCanvas(s, o.act ?? (zu != null ? 'bite' : zed ? (going ? 'walk' : 'stare') : activity(sp, o.brain, o.mover)), { ...o, species: sp, zu });
+  if (zed) hurting(null); return posed(s, img);
 }
 
 // El mismo cuerpo, para cuando se muere (dead.js): sus medidas y sus colores.
@@ -797,11 +805,12 @@ export const hipOf = (sp, k = 1) => (isSnake(sp) ? 0 : (B[sp].hipH ?? 8) * k);
 const TALL = new Set(['beat', 'swing', 'slam', 'guard', 'reel']);          // el gorila parado (gorilla-acts.js)
 const STILLS = new Map(), SPOTTED = new Set(['cow', 'deer', 'boar', 'cerdoli', 'dog', 'cat', 'lion']);
 export function beastFrame(sp, o = {}) {
-  const k = o.shrink ?? 1, pose = o.pose ?? 'stand', q = SPOTTED.has(sp) ? Math.floor((o.q ?? 0.37) * 64) / 64 : 0, key = [sp, o.color, o.sex, o.young ? 1 : 0, k, pose, q, o.pick ? 1 : 0, o.zoom ?? 1].join('|');
+  const k = o.shrink ?? 1, pose = o.pose ?? 'stand', q = SPOTTED.has(sp) ? Math.floor((o.q ?? 0.37) * 64) / 64 : 0, key = [sp, o.color, o.sex, o.young ? 1 : 0, k, pose, q, o.pick ? 1 : 0, o.zoom ?? 1, o.zed ? 'z' + Math.floor((o.q ?? 0.37) * 997) : ''].join('|');
   let c = STILLS.get(key);
   if (c) return c;
   if (STILLS.size > 700) STILLS.clear();
-  if (isSnake(sp)) {
+  if (o.zed) hurting(hurtOf(o.q ?? 0.37, sp));                             // de lejos y en la ficha, los mismos daños que de cerca
+  try { if (isSnake(sp)) {
     c = snakeBody({}, { species: sp, color: o.color, shrink: k, x: 0, y: 0, t: 0, pick: o.pick, act: pose === 'lie' ? 'sleep' : pose === 'pose' ? 'pose' : 'stand' });
   } else {
     const D = deadDef(sp, { color: o.color, sex: o.sex, young: o.young, shrink: k, seed: q }), D0 = B[sp], P = { ...D, src: D }, Bd = newBody(P), step = pose === 'stepA' ? 0.1 : pose === 'stepB' ? 0.6 : 0, mode = pose === 'lie' ? 'lie' : step ? 'walk' : 'stand';
@@ -809,7 +818,7 @@ export function beastFrame(sp, o = {}) {
     for (let i = 0; i < 90; i++) { stepBody(Bd, P, { mode, step: step ? 0.4 : 0, v: step ? 12 : 0, look: [0, 0, 0] }, 1 / 30); if (step && i > 30 && Math.abs(((Bd.ph - step) % 1 + 1) % 1) < 0.08) break; }
     const W = Math.ceil(D0.W * Math.max(k, 0.5) / 2) * 2, H = Math.ceil(D0.H * Math.max(k, 0.5));
     c = bake({ pick: o.pick, t: 0, zoom: o.zoom }, key, W, H, () => paintBody(Bd, P, W / 2, H, P.over ? { over: () => P.over(Bd, P) } : null));
-  }
+  } } finally { hurting(null); }
   STILLS.set(key, c);
   return c;
 }

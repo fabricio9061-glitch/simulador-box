@@ -9,9 +9,10 @@
 //   por vez, según lo que sube;
 // · de rama en rama vuela estirado, las manos adelante para agarrarse y la cola atrás;
 // · duerme hecho un bollo con la cabeza en las rodillas; toma agua agachado.
-import { newBody, stepBody, paintBody, bodyKey, px, R, voval, line } from './body.js?v=644';
-import { bake, now, blink, frac } from './rig-kit.js?v=644';
-import { lookOf } from './bodies.js?v=644';
+import { eyeInk } from './hurt-now.js?v=645';
+import { newBody, stepBody, paintBody, bodyKey, px, R, voval, line } from './body.js?v=645';
+import { bake, now, blink, frac } from './rig-kit.js?v=645';
+import { lookOf } from './bodies.js?v=645';
 import { GOOD_COLOR } from '../data/harvest.js';
 
 const M_COL = { base: '#7a5234', back: '#5c3c2a', belly: '#b08a5e', far: '#4a3226', near: '#7a5234', limb2: '#6a4630', tail: '#6a4630', paw: '#c49a72', farPaw: '#7a5a44',
@@ -25,7 +26,7 @@ function monkeyHead(B, P, x, y, a) {
   voval(x - 1.8, y + 0.2, 1.2, 1.3, c.face); px(Math.round(x - 2.2), Math.round(y), c.faceD);   // la oreja
   if (B.gape > 0.3) px(Math.round(fx + 1), Math.round(fy + 1.5), '#6a2a2a');   // mastica
   if (B.shut) R(Math.round(fx), Math.round(fy - 0.6), 2, 1, c.faceD);
-  else px(Math.round(fx + 0.4), Math.round(fy - 0.6), '#141018');
+  else px(Math.round(fx + 0.4), Math.round(fy - 0.6), eyeInk('#141018'));
 }
 const Q_TAIL = { rest: [-2.5, -2.2, -1.9, -1.5, -1.0, -0.4, 0.3, 1.0], run: [2.9, 3.0, 3.1, 3.15, 3.2, 3.2, 3.2, 3.2],
   hang: [1.75, 1.65, 1.6, 1.55, 1.55, 1.55, 1.6, 1.8], floor: [2.9, 3.0, 3.1, 3.1, 3.0, -2.6, -2.0, -1.4], curl: [2.6, 2.0, 1.2, 0.4, -0.4, -1.2, -2.0, -2.6] };
