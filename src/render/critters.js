@@ -282,7 +282,7 @@ function pickShown(grid, list, cam, vw, vh) {
   const t = TILE * cam.z; shown = [];
   for (const c of list) {
     const k = c.k;
-    if (c.gone || k === 'krill' || k === 'ring' || k === 'tadpole' || (!c.aloft && (k === 'pfish' || ((k === 'urchin' || k === 'clam' || k === 'coral') && seaAt(grid, c.x, c.y))))) continue;
+    if (c.gone || c.aloft?.in || k === 'krill' || k === 'ring' || k === 'tadpole' || (!c.aloft && (k === 'pfish' || ((k === 'urchin' || k === 'clam' || k === 'coral') && seaAt(grid, c.x, c.y))))) continue;
     if (!c.aloft && !inSight(cam, t, vw, vh, c.x, c.y, c.z ?? 0)) { c.rx = null; continue; }
     shown.push(c);
   }

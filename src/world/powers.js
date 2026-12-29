@@ -1,8 +1,9 @@
 // Los poderes del jugador sobre los seres (pestaña Divinidad): la mano que los levanta, el rayo y la lluvia. El tornado está en
 // tornado.js, pero a quien levanta lo hace volar este archivo.
 // Estar en el aire es un estado, «aloft», que va en Mover (los animales grandes y la gente) o en la criatura misma:
-//   { by, z, lz, vx, vy, vz, r, ang, top, back }
-// by: 'mano' (lo tiene el jugador), el id de un tornado, 'nido' (un pichón que vuelve aleteando) o null (cae).
+//   { by, z, lz, vx, vy, vz, r, ang, top, back, in, soft }
+// by: 'mano' (lo tiene el jugador), el id de un tornado, 'nido' (un pichón que vuelve aleteando), 'nave' (la nave nodriza: lo sube
+// y lo baja mothership.js; in: está adentro y no se lo ve; soft: si lo suelta, baja despacio) o null (cae).
 // x, y siguen siendo su lugar en el suelo, justo debajo; z es la altura en casillas. Mientras dura, no piensa ni camina: lo
 // saltean ai.js, movement.js, flood.js, anywhere.js, bodies-apart.js, critters.js, whales.js e insects.js. Al tocar el suelo
 // sigue su vida desde ahí, sea donde sea: del agua sale nadando, de la lava corriendo, los peces coletean.
@@ -33,9 +34,9 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ---- quién está en el aire ----
 // Un ser cualquiera como { e } (animal grande o persona), { c } (criatura) o { b } (insecto).
-const holder = (w, o) => (o.e != null ? w.get(o.e, 'Mover') : o.c ?? o.b);
-const placeOf = (w, o) => (o.e != null ? w.get(o.e, 'Position') : o.c ?? o.b);
-const alive = (w, o) => (o.e != null ? w.has(o.e, 'Mover') && w.has(o.e, 'Health') : !(o.c ?? o.b).gone);
+export const holder = (w, o) => (o.e != null ? w.get(o.e, 'Mover') : o.c ?? o.b);
+export const placeOf = (w, o) => (o.e != null ? w.get(o.e, 'Position') : o.c ?? o.b);
+export const alive = (w, o) => (o.e != null ? w.has(o.e, 'Mover') && w.has(o.e, 'Health') : !(o.c ?? o.b).gone);
 function flying(w, grid) {
   if (grid.aloft) return grid.aloft;
   const l = grid.aloft = [];
@@ -46,7 +47,7 @@ function flying(w, grid) {
 }
 // Una explosión lo tira para un costado (bombs.js).
 export function fling(w, grid, o, vx, vy, vz) { const h = holder(w, o); if (h && h.aloft?.by !== 'mano') rise(w, grid, o, { by: null, vx, vy, vz }); }
-function rise(w, grid, o, air) {
+export function rise(w, grid, o, air) {
   const h = holder(w, o), list = flying(w, grid);
   if (!h.aloft) list.push(o);
   const c = o.c, z = h.aloft?.z ?? (c ?? o.b)?.z ?? 0;
@@ -80,7 +81,7 @@ export function lift(w, grid, o) {
 // Lo que dice al sentirse en el aire (se oye, no se escribe).
 const CRY = { lion: '¡Rroaar!', gorilla: '¡Uogh!', dog: '¡Guau!', cat: '¡Miau!', meerkat: '¡Uac, uac!', ratel: '¡Jrrrrak!', otter: '¡Fiii!', aardvark: '¡Mmmrrr!', cow: '¡Muu!', elephant: '¡Pruuuh!', sheep: '¡Bee!', goat: '¡Bee!', pig: '¡Oinc!', cerdoli: '¡Oinc!', boar: '¡Oinc!', deer: '¡Fff!', moose: '¡Bruuf!', chicken: '¡Coo!', rabbit: '¡Iii!', mouse: '¡Ii!', wolf: '¡Grrr!', fox: '¡Grrr!', bear: '¡GRA!', ...cada('¡Sss!'), snake: '¡Sss!', human: '¡Ay!',
   seaotter: '¡Uiii!', seal: '¡Arf!', penguin: '¡Jaaa!', polar: '¡GRAAA!', duck: '¡Cuac!', frog: 'croac', scorpion: '¡Tsss!', chameleon: '¡Jjjj!', hedgehog: '¡Fff!', mole: '¡Iic!', monkey: '¡Kek!', parrot: '¡Raaac!', toucan: '¡Croc!', sloth: '¡Iii!', jaguar: '¡Rrraa!', caiman: '¡Jjjss!', heron: '¡Craaa!', vulture: '¡Craaa!', eagle: '¡Kiii!', owl: '¡Uh-uuh!', bat: '¡Tsii!', swallow: '¡Tsii!', whale: '¡Uuuup!', orca: '¡Iiii!' };
-function yelp(w, o, p) { const t = CRY[o.e != null ? w.get(o.e, 'Species').id : (o.c ?? o.b).k]; if (t) floatText(p.x, p.y - (o.e != null ? 1 : 0.7), t); }
+export function yelp(w, o, p) { const t = CRY[o.e != null ? w.get(o.e, 'Species').id : (o.c ?? o.b).k]; if (t) floatText(p.x, p.y - (o.e != null ? 1 : 0.7), t); }
 
 // La mano está en (x, y) del mapa: el ser cuelga de ella. Va por cuadro de pantalla, no por tick: también con el juego en pausa.
 // Queda más abajo cuanto más alto es (LOW): los dedos lo toman del lomo o de la cabeza, sin taparlo.
@@ -112,7 +113,7 @@ export function letGo(w, grid, o, paused = false) {
 }
 
 // ---- volar y caer ----
-const massOf = (w, o) => (o.e != null ? (SPECIES[w.get(o.e, 'Species').id].scale ?? 1) * (w.has(o.e, 'Age') && lifeStage(w, o.e) === 'young' ? 0.5 : 1) : o.b ? 0.02 : ({ orca: 3, polar: 1.2, seal: 0.7, seaotter: 0.4, octopus: 0.15, urchin: 0.05, clam: 0.05, jaguar: 0.9, caiman: 0.9, shark: 1.2, turtle: 0.8, anteater: 0.6 }[o.c.k] ?? 0.25) * (o.c.young ? 0.4 : 1));
+export const massOf = (w, o) => (o.e != null ? (SPECIES[w.get(o.e, 'Species').id].scale ?? 1) * (w.has(o.e, 'Age') && lifeStage(w, o.e) === 'young' ? 0.5 : 1) : o.b ? 0.02 : ({ orca: 3, polar: 1.2, seal: 0.7, seaotter: 0.4, octopus: 0.15, urchin: 0.05, clam: 0.05, jaguar: 0.9, caiman: 0.9, shark: 1.2, turtle: 0.8, anteater: 0.6 }[o.c.k] ?? 0.25) * (o.c.young ? 0.4 : 1));
 
 // Un paso de todos los que están en el aire. held: a quién tiene la mano ahora (si el estado dice 'mano' y no es ese, cae).
 export function airTick(w, grid, rng, tick, held = null) {
@@ -126,6 +127,10 @@ export function airTick(w, grid, rng, tick, held = null) {
     A.lz = A.z;
     if (A.by === 'mano') { if (held && holder(w, held) === h) continue; A.by = null; }
     if (o.e != null) { h.lx = p.x; h.ly = p.y; }
+    if (A.by === 'nave') {                                               // en la luz de la nave, o adentro
+      if (grid.nave) { if (o.e == null) p.z = A.in ? 0 : A.z; continue; }
+      A.by = null; if (A.in) { A.in = false; A.z = A.lz = 0.9; if (o.e != null) w.get(o.e, 'Brain').inDen = false; else o.c.away = undefined; }   // la nave ya no está: aparece en su lugar
+    }
     if (A.by === 'nido') {
       A.t = Math.min(1, A.t + 1 / 45);
       p.x = A.sx + (A.back.x - A.sx) * A.t; p.y = A.sy + (A.back.y - A.sy) * A.t; A.z = A.back.z * A.t + Math.sin(A.t * Math.PI) * 0.5; p.z = A.z;
@@ -141,7 +146,7 @@ export function airTick(w, grid, rng, tick, held = null) {
         const v = 0.09 + rng() * 0.14; A.by = null; A.vx = -Math.sin(A.ang) * v; A.vy = Math.cos(A.ang) * v * 0.6; A.vz = 0.05 + rng() * 0.12;
       }
     } else {
-      A.by = null; A.vz -= G; A.z += A.vz;
+      A.by = null; A.vz -= G; if (A.soft) A.vz = Math.max(A.vz, -0.14); A.z += A.vz;
       p.x = clamp(p.x + A.vx, 0.5, grid.w - 0.5); p.y = clamp(p.y + A.vy, 0.5, grid.h - 0.5);
       if (A.z <= 0) { A.z = 0; touchDown(w, grid, o, rng, tick); continue; }
     }

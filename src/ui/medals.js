@@ -9,6 +9,7 @@ import { boatArt } from '../render/yard.js?v=590';
 import { SPECIES } from '../data/species.js';
 import { potsFrame } from '../render/pots.js?v=590';
 import { hash } from '../core/rng.js';
+import { shipPic } from '../render/mothership.js?v=590';
 import { iconCanvas } from './icons.js?v=590';
 import { tombFrame } from '../render/tombs.js?v=590';
 import { mineCanvas } from '../render/mine.js?v=590';
@@ -115,6 +116,7 @@ const ART = {
   // tus poderes
   choque: () => [[half(landCanvas('lava')), 24, 43], [drops(), 24, 22]], vaca: () => [[twister(), 27, 43, 0, 1], [half(beast('cow', 'F')), 17, 26]], calesita: () => [[twister(), 24, 43, 0, 1], [half(beast('sheep', 'F')), 12, 20], [half(beast('fox')), 36, 28, 1], [portrait('frog'), 14, 37]],
   rayocaza: () => [[beast('wolf'), 17, 41], [bolt(), 17, 28], [half(beast('rabbit')), 36, 40]], rebelion: () => [[who(RED, 'M', { crown: 1 }), 24, 33], [who(GREEN, 'F'), 12, 42], [who(OCHRE), 36, 42], [iconCanvas('sword'), 24, 44]],
+  nave: () => [[half(landCanvas('ship')), 24, 30]], navesuelta: () => [[ufo(), 24, 20], [bolt(), 14, 26], [half(beast('cow', 'F')), 28, 41]], navemano: () => [[ufo(), 24, 17], [half(beast('sheep', 'F')), 17, 34], [hand(), 32, 36]],
   ola: () => [[half(landCanvas('wave')), 24, 30]], avisaola: () => [[who(BLUE), 15, 41], [half(landCanvas('wave')), 31, 34]],
   revive: () => [[tombFrame({ rite: 'bury', seed: 1 }), 24, 42], [iconCanvas('star'), 24, 20]], reencuentro: () => [[who(BLUE), 17, 41], [who(OCHRE, 'F'), 31, 41], [iconCanvas('heart'), 24, 17]],
   milagro: () => [[bolt(), 12, 27], [who(OCHRE, 'F'), 24, 38], [iconCanvas('star'), 36, 14]], seguidores: () => [[iconCanvas('star'), 24, 13], [who(RED), 9, 41], [who(BLUE), 39, 41], [who(OCHRE, 'F'), 24, 42]],
@@ -155,6 +157,7 @@ const pond = () => shapes(20, 8, [['#e8f4fa', [[0, 4], [4, 0], [15, 0], [20, 4],
 const ring = () => { const [c, g] = make(14, 14); for (let y = 0; y < 14; y++) for (let x = 0; x < 14; x++) { const u = x - 6.5, v = y - 6.5, d = hypot(u, v); if (d > 7 || d < 3) continue; g.fillStyle = Math.abs(u) < 1.6 || Math.abs(v) < 1.6 ? (u + v > 3 ? '#b03a3e' : '#e05a54') : u + v > 3 ? '#b0bac8' : '#fbfdff'; g.fillRect(x, y, 1, 1); } return c; };   // el salvavidas
 const flame = () => shapes(12, 16, [['#c8402c', [[0, 11], [3, 4], [4, 7], [7, 0], [9, 6], [11, 4], [12, 11], [9, 16], [3, 16]]], ['#f08a34', [[2, 11], [4, 8], [7, 3], [9, 9], [10, 11], [8, 15], [4, 15]]], ['#f8d766', [[4, 12], [6, 8], [8, 12], [7, 15], [5, 15]]]]);
 const drops = () => { const [c, g] = make(22, 14); for (const [x, y] of [[1, 2], [6, 7], [11, 1], [15, 8], [20, 3], [2, 10], [10, 10]]) { g.fillStyle = '#3a86c8'; g.fillRect(x, y, 2, 4); g.fillStyle = '#c8ecf8'; g.fillRect(x, y, 1, 2); } return c; };
+const ufo = () => half(shipPic('madre', 0));
 const twister = () => { const [c, g] = make(34, 32); for (let y = 0; y < 32; y++) { const k = y / 31, R = 16 * (1 - k) ** 1.2 + 2, m = 17 + Math.sin(y / 5) * 2.2 * (1 - k * 0.4); for (let x = 0; x < 34; x++) { const u = (x + 0.5 - m) / R; if (Math.abs(u) > 1) continue; const b = (y + u * 2.4) % 5; g.fillStyle = b < 1.4 ? '#e4e8ec' : u < -0.3 ? '#b8c0c8' : u < 0.5 ? '#949ca8' : '#6c7480'; g.fillRect(x, y, 1, 1); } } return c; };   // el embudo del tornado
 const scroll = () => shapes(18, 16, [['#8a6236', [[0, 1], [3, 0], [18, 0], [18, 3], [15, 15], [12, 16], [0, 16], [0, 13]]], ['#f4e6c8', [[2, 2], [16, 1], [14, 14], [1, 14]]], ['#a08868', [[5, 4], [13, 4], [13, 5], [5, 5]]], ['#a08868', [[5, 7], [13, 7], [13, 8], [5, 8]]], ['#c0504d', [[9, 10], [12, 10], [12, 13], [9, 13]]]]);
 const isle = burnt => shapes(24, 11, [['#e8f4fa', [[0, 7], [5, 1], [18, 1], [24, 7], [19, 11], [5, 11]]], [burnt ? '#2c2430' : '#e2d3ae', [[2, 7], [6, 2], [17, 2], [22, 7], [18, 10], [6, 10]]], [burnt ? '#4c4048' : '#6fb04a', [[5, 6], [8, 1], [16, 1], [19, 6], [15, 8], [8, 8]]], [burnt ? '#e8703c' : '#98cc64', [[7, 4], [9, 1], [15, 1], [13, 4]]]]);

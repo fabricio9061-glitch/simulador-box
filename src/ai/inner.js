@@ -26,6 +26,7 @@ import { clamp } from '../core/math.js';
 import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dareOf, dareSay } from './dare.js';
+import { critterShipThought } from '../world/mothership-mind.js?v=590';
 import { strength, dangerAt, bestMemory, alarmFresh, mindOf, aName, alertAnimals } from './mind.js';
 // (un búho que vio u oyó por su cuenta: al.saw, ver sensedRaptor en ai/mind.js)
 const SAW_FLEE = { loom: k => `¡Una sombra se me viene encima: ${aName(k)}! ¡A la cueva!`, land: k => `Vi ${aName(k)} posarse cerca. Me voy a la cueva.`, pass: k => `Vi ${aName(k)} pasar volando bajo. Me voy a la cueva.`, hoot: k => `Oí ulular ${aName(k)}. Me voy a la cueva.` };
@@ -463,7 +464,7 @@ export function thoughtE(w, e, tick) {
     if (b.job?.label === 'Huyendo al medio de la manada') return `¡Vi ${al?.k ? aName(al.k) : 'a un cazador'} muy cerca! Corro al medio de los míos, entre ${g(fem, 'los otros', 'las otras')}.`;
     return `¡Vi ${al?.k ? aName(al.k) : 'a un cazador'} muy cerca! ¡Corro!`;
   }
-  if (cur === 'FleeFire') { const l = b.job?.label ?? ''; return /tierra adentro/.test(l) ? '¡Viene el mar! ¡Lejos de la orilla!' : /tornado/.test(l) ? '¡Un tornado! Corro para el otro lado.' : /cae del cielo/.test(l) ? '¡Algo cae del cielo! ¡Corro!' : /Tiembla/.test(l) ? '¡Se mueve el suelo! ¡Lejos de las paredes!' : /rayo|explosión|meteorito/.test(l) ? '¡Qué estruendo! Me voy de acá.' : '¡Fuego! Me alejo de las llamas.'; }
+  if (cur === 'FleeFire') { const l = b.job?.label ?? ''; return /tierra adentro/.test(l) ? '¡Viene el mar! ¡Lejos de la orilla!' : /luz del cielo/.test(l) ? '¡Eso no es un pájaro! ¡Corro!' : /tornado/.test(l) ? '¡Un tornado! Corro para el otro lado.' : /cae del cielo/.test(l) ? '¡Algo cae del cielo! ¡Corro!' : /Tiembla/.test(l) ? '¡Se mueve el suelo! ¡Lejos de las paredes!' : /rayo|explosión|meteorito/.test(l) ? '¡Qué estruendo! Me voy de acá.' : '¡Fuego! Me alejo de las llamas.'; }
   if (cur === 'Protect') return '¡Nadie toca a mi cría!';
   if (cur === 'Retreat') return 'Perdí. Mejor me voy.';
   if (b.waitWhy && tick - b.waitWhy.at < 120 && cur !== 'Drink') return `${(n.thirst ?? 1) >= FULL ? 'Iba a tomar agua' : thirstSay(n.thirst ?? 1)}, pero vi ${b.waitWhy.k ? aName(b.waitWhy.k) : 'peligro'} en el agua y espero.`;
@@ -614,6 +615,7 @@ const CW = {
 };
 export function thoughtC(c, tick, top) {
   const fem = c.sex === 'F';
+  if (c.aloft || c.ufo) { const s = critterShipThought(c, tick); if (s) return s; }   // la nave nodriza
   if (c.aloft) return inAir(c.aloft);
   if (c.tired) return `Estoy ${g(fem, 'rendido', 'rendida')}: me poso en el suelo hasta recuperarme.`;
   const lb = c.lab || c.nb ? laborThought(c, tick) : null;               // pariendo o naciendo (world/critter-birth.js)

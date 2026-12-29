@@ -84,6 +84,7 @@ import { calmOf, FED, madOf } from '../world/mad.js';
 import { luckScores } from '../world/bless.js';
 import { risenScores } from '../world/risen.js';
 import { waveFlee, waveScores } from '../world/wave-mind.js';
+import { shipFlee, shipScores } from '../world/mothership-mind.js?v=590';
 
 const WORK = ['Honey', 'Uproot', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'PickFruit', 'PlantOrchard', 'Farm', 'Build', 'Chop', 'Mine', 'MineIron', 'MineGold', 'MineObsidian', 'MineCoal', 'DigClay', 'Tame', 'Feed', 'Fodder', 'Milk', 'Butcher', 'Haul', 'Flense', 'UnloadShip', 'Iglu', 'SkinBoat', 'SealHunt', 'Driftwood', 'TendLamp'];
 // Cuántos pescan desde la orilla ahora (se cuenta una vez por tick): no más de 1 de cada 4 aldeanos.
@@ -160,6 +161,7 @@ function options(ctx, e) {
     o.Repel = repelScore(ctx, e, o);                               // vinieron de otro reino a atacar: los vecinos que se animan ayudan a los guardias
     luckScores(ctx, e, o);                                         // sigue al que le va bien o se aparta del que trae mala suerte (world/bless.js)
     waveScores(ctx, e, o);                                         // el mar se retiró: baja a mirar (world/wave-mind.js)
+    shipScores(ctx, e, o);                                         // la nave nodriza: el curioso mira, el que volvió no entiende nada (world/mothership-mind.js)
     risenScores(ctx, e, o);                                        // ve a uno que había muerto (world/risen.js)
     o.ShunSick = shunScore(ctx, e, o);                              // ve a alguien con peste y no se anima a estar cerca (world/plague.js)
     if (ctx.village?.evac) evacuating(ctx, e, o, n);                // volcán: todos al refugio
@@ -223,6 +225,7 @@ function options(ctx, e) {
   if (w.get(e, 'Species').id === 'aardvark') aardvarkScores(ctx, e, o);   // termiteros, madrigueras y enterrarse (ai/aardvarks.js)
   iceExitScores(ctx, e, o);                                      // en la isla de hielo no hay qué comer: se va nadando (world/ice-exit.js)
   luckScores(ctx, e, o);                                          // uno de los suyos con mucha suerte, o con ninguna (world/bless.js)
+  shipScores(ctx, e, o);                                          // la nave nodriza (world/mothership-mind.js)
   risenScores(ctx, e, o);                                         // uno de los suyos que había muerto (world/risen.js)
   snakeScores(ctx, e, o);                                        // cada serpiente a su manera (ai/snakes.js)
   if (sp.roosts && !w.has(e, 'Livestock')) {
@@ -406,6 +409,7 @@ const herdAsleep = (w, e) => { const id = w.get(e, 'Species').id; return !!neare
 // o heridos (los que lo están apagando aguantan más, pero se retiran si se queman mucho).
 function fleeFire(ctx, e, stage, hp) {
   if (ctx.grid.wave && waveFlee(ctx.grid, e, ctx.w.get(e, 'Position'))) return 3.2;   // viene la gran ola (world/wave-mind.js)
+  if (ctx.grid.nave && shipFlee(ctx.grid, e, ctx.w.get(e, 'Position'))) return 2.6;   // se asustó de la nave nodriza (world/mothership-mind.js)
   if (!ctx.grid.fireList?.length && !volcanoActive(ctx.grid) && !ctx.grid.tornados?.length && !ctx.grid.boom && !ctx.grid.falling?.length) return 0;
   const p = ctx.w.get(e, 'Position'), job = ctx.w.get(e, 'Brain').job?.type;
   if (job === 'FleeFire') return 3.2;

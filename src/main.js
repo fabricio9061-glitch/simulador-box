@@ -237,6 +237,9 @@ import { drawSun } from './render/sun.js?v=590';
 import { startWave } from './world/wave.js';
 import { waveTick } from './world/wave-hits.js';
 import { waveMinds, waveThought } from './world/wave-mind.js';
+import { callShip, shipAt, shipHit, shipInfo, shipTick } from './world/mothership.js?v=590';
+import { shipThought } from './world/mothership-mind.js?v=590';
+import { drawShips, shipLights, shipPic } from './render/mothership.js?v=590';
 import { drawWave } from './render/wave.js';
 import { startQuake, quakeTick, strength } from './world/quake.js?v=590';
 import { canHear, ideasFor, voiceStatus, voiceText, voiceThought, whisper, whisperSystem } from './world/whisper.js?v=590';
@@ -856,7 +859,8 @@ function* worldStep() {
   yield* parts(aiSystem, sim);
   yield LAST;
   movementSystem(world, grid, tick); keepApart(world, grid, tick); overboard(world, grid, tick); ecsSwim(world, grid, tick); ecsOut(world, grid, tick);
-  airTick(world, grid, rng, tick, held?.up ? held.o : null);     // los que están en el aire: en la mano, en un tornado o cayendo
+  if (grid.nave) { const n = shipTick(world, grid, rng, tick); for (const t of n?.news ?? []) note(t); }   // la nave nodriza (world/mothership.js)
+  airTick(world, grid, rng, tick, held?.up ? held.o : null);     // los que están en el aire: en la mano, en un tornado, en la luz de la nave o cayendo
   whalingSystem(world, grid, village, rng, tick);                // las ballenas varadas y el barco ballenero (world/whaling.js)
   driftSystem(grid, rng, tick);                                  // los troncos que trae el mar a la isla de hielo (world/ice-folk.js)
   boatSystem(world, grid);
@@ -1320,6 +1324,7 @@ function paintOver(ctx, vw, vh, now, fx, done) {
   drawPetals(ctx, grid, cam, vw, vh, now, grid.wind ?? windAt(grid, clock.tick));
   drawParticles(ctx, cam, now); meter.part('otros');
   drawTornadoes(ctx, grid, cam, TILE, vw, vh, now, clock.tick, clock.alpha);
+  drawShips(ctx, grid, cam, TILE, vw, vh, now, clock.tick, clock.alpha, thing?.k === 'nave' ? thing.o : null);
   if (!grid.arena) drawVoices(ctx, vw, vh, now);
   drawFalling(ctx, grid, cam, TILE, vw, vh, now, clock.now); drawBlasts(ctx, grid, cam, TILE, vw, vh, now); drawPours(ctx, grid, cam, TILE, vw, vh, clock.now);
   drawBeams(ctx, cam, now, vh);
@@ -1335,7 +1340,7 @@ function paintOver(ctx, vw, vh, now, fx, done) {
     if (whole) clearTop();
   } else {
     if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${dark * 0.45})`; ctx.fillRect(0, 0, vw, vh); }
-    drawNightLights(ctx, world, cam, TILE, vw, vh, dark, now, clock.tick);
+    drawNightLights(ctx, world, cam, TILE, vw, vh, dark, now, clock.tick, shipLights(grid));
     if (dark > 0.1) drawLava(ctx, grid, cam, now, vw, vh, dark);     // la lava brilla en la oscuridad
     if (gpuOn) { drawFires(ctx, grid, cam, TILE, vw, vh, now, dark, world); gpu.end(); if (whole) clearTop(); }
   }
@@ -1543,7 +1548,7 @@ function personPanel(el, e) {
     ...stateTags(e, ga, { asleep: brain.asleep, felt })];
   const inv = world.get(e, 'Inventory'), hut = world.get(e, 'Home')?.hut, home = hut != null && world.has(hut, 'Structure') ? world.get(hut, 'Structure').name : village && world.get(village.storage, 'Structure')?.kind === 'stash' ? 'la intemperie' : 'el campamento';
   const stress = mood?.stress ?? 0, calm = stress < 0.25 ? ga('Tranquilo', 'Tranquila') : stress < 0.5 ? ga('Algo nervioso', 'Algo nerviosa') : stress < 0.75 ? ga('Nervioso', 'Nerviosa') : ga('Muy nervioso', 'Muy nerviosa'), because = stressText(mood), lack = needsText(n, !male);
-  const say = voiceThought(world, { e }, tick) || waveThought(world, grid, e, tick, !male) || risenThought(world, e, tick, !male) || luckThought(world, e, tick, !male) || thoughtP(world, e, tick), plan = planText(brain, tick), wants = brainWants(brain), leave = leaveText(world, e, tick), crown = kingView(e), learnt = lessonsText(brain, tick), mem = memorySummary(brain, tick), smell = smellText(brain, world.get(e, 'Position').x, world.get(e, 'Position').y, tick), sight = Math.round(sightOf(world, e));
+  const say = voiceThought(world, { e }, tick) || waveThought(world, grid, e, tick, !male) || shipThought(world, grid, e, tick, !male) || risenThought(world, e, tick, !male) || luckThought(world, e, tick, !male) || thoughtP(world, e, tick), plan = planText(brain, tick), wants = brainWants(brain), leave = leaveText(world, e, tick), crown = kingView(e), learnt = lessonsText(brain, tick), mem = memorySummary(brain, tick), smell = smellText(brain, world.get(e, 'Position').x, world.get(e, 'Position').y, tick), sight = Math.round(sightOf(world, e));
   const bonds = bondsText(world, e, nameOf), skills = skillsText(world, e), known = [humanMindText(world, e, tick), petPersonText(world, e), iceKnowText(world, e)].filter(Boolean).join(' '), drift = driftText(brain, !male), dream = dreamText(world, e), days = t => Math.floor(t / TICKS_PER_DAY);
   humanTasteText(brain);                                               // le arma los gustos la primera vez
   const foods = foodMenu([], brain?.taste, {}, k => cap(ITEM_NAMES[k] ?? k), k => !!ITEM_NAMES[k]);
@@ -1893,7 +1898,7 @@ function showPanel() {
     social(sp) ? ['pals', 'Compañía', n.social ?? 1, (n.social ?? 1) < 0.45 ? '#e08a5d' : '#7ac08a', v => v >= 0.7 ? ga('Acompañado', 'Acompañada') : v >= 0.45 ? ga('Medio solo', 'Medio sola') : ga('Solo', 'Sola')] : null, LIFE.fat(n.fat ?? 0, ga), coldBlooded(spId) ? heatTile(brain, ga) : null],
   { ...MEANS, warm: HEAT_MEANS, nrg: `lo descansado que está. Debajo del ${Math.round((sp.napAt ?? 0.3) * 100)}% busca dónde echarse a dormir.` });
   // Las secciones: una línea de resumen siempre a la vista; se abren al tocarlas (y se recuerda cuáles quedaron abiertas).
-  const say = voiceThought(world, { e }, clock.tick) || waveThought(world, grid, e, clock.tick) || risenThought(world, e, clock.tick, female) || luckThought(world, e, clock.tick, female) || thoughtE(world, e, clock.tick), plan = planText(brain, clock.tick), wants = brainWants(brain), social2 = petText(world, e) || socialText(world, e, clock.tick), warren = warrenText(world, e, clock.tick) || denText(world, grid, e, clock.tick) || bearDenText(world, grid, e), own = killText(world, brain, world.get(e, 'Position').x, world.get(e, 'Position').y, clock.tick, female);
+  const say = voiceThought(world, { e }, clock.tick) || waveThought(world, grid, e, clock.tick) || shipThought(world, grid, e, clock.tick, female) || risenThought(world, e, clock.tick, female) || luckThought(world, e, clock.tick, female) || thoughtE(world, e, clock.tick), plan = planText(brain, clock.tick), wants = brainWants(brain), social2 = petText(world, e) || socialText(world, e, clock.tick), warren = warrenText(world, e, clock.tick) || denText(world, grid, e, clock.tick) || bearDenText(world, grid, e), own = killText(world, brain, world.get(e, 'Position').x, world.get(e, 'Position').y, clock.tick, female);
   const cue = brain.hes && !brain.hes.cower && clock.tick < brain.hes.until ? 'duda entre dos cosas' : brain.air ? 'levanta el hocico y huele el viento' : brain.job?.type === 'Track' ? 'va con la nariz al suelo, siguiendo el rastro' : '';
   const sight = Math.round(sightOf(world, e, mind));
   const secs = [
@@ -2058,7 +2063,7 @@ function holdStep(ms) {
   held.t += ms;
   if (!held.up) {
     if (moved < 5 && held.t < 260) return;
-    held.up = true; handCursor(); if (playing) lifted(deedWorld(), o); lift(world, grid, o); turnTurtle(o.c); lookFeats();
+    held.up = true; handCursor(); if (playing && (o.e != null ? world.get(o.e, 'Mover') : o.c ?? o.b)?.aloft?.by === 'nave') feats.did('navemano'); if (playing) lifted(deedWorld(), o); lift(world, grid, o); turnTurtle(o.c); lookFeats();
     selected = null; thing = null; chase.stop(); showPanel();          // sin ficha ni carteles encima mientras lo lleva
   }
   const edge = 46, v = ms * 0.45, px = held.x < edge ? v : held.x > viewW - edge ? -v : 0, py = held.y < edge ? v : held.y > viewH - edge ? -v : 0;
@@ -2112,6 +2117,16 @@ function useGod(sx, sy, touch) {
   if (tool.god === 'revive') { reviveAt(sx, sy, touch); return; }
   if (!grid.inside(tx, ty)) return;
   if (POUR_TOOLS.has(tool.god) || tool.god === 'quake') { feats.did('echa_' + tool.god); lookFeats(); }
+  if (tool.god === 'ship') {
+    if (grid.arena) { toast('En una pelea la nave nodriza no baja: probala en tu mundo'); return; }
+    slices.finish(); const r = callShip(grid, wx, wy, clock.tick, rng); if (r === 'come') { feats.did('nave'); lookFeats(); }
+    toast(!clock.speed ? 'Sacá la pausa para que la nave nodriza se mueva' : { come: 'Baja una nave nodriza: viene a mirar, y a llevarse a alguien por un rato', called: 'La nave nodriza va para ahí', going: 'La nave nodriza se está yendo: esperá un momento' }[r], 3500); return;
+  }
+  const hit = tool.god === 'bolt' ? shipAt(grid, wx, wy) : null;
+  if (hit) {                                                             // el rayo le pega a la nave: suelta a los que tiene
+    slices.finish(); const n = shipHit(world, grid, hit, clock.tick); grid.bolt = { i: Math.min(grid.h - 1, Math.max(0, Math.floor(hit.y - hit.z))) * grid.w + Math.floor(hit.x), x: hit.x, y: hit.y - hit.z, t: null, wet: false };
+    if (n) { feats.did('navesuelta'); lookFeats(); } return;
+  }
   if (tool.god === 'bolt') {
     const aim = boltAim(deedWorld(), wx, wy), hit = strike(world, grid, rng, clock.tick, wx, wy);
     if (hit?.kind === 'tree') feats.did('rayo');
@@ -2168,6 +2183,7 @@ function touched(sx, sy, touch) {
   const t = beingAt(sx, sy, touch, t => (t.k ? t.k === 'critter' || t.k === 'bug' : world.has(t.e, 'Mover') && world.has(t.e, 'Health')) && !!take(t));
   return (t && take(t)) || null;
 }
+const shipImgs = {}, shipImg = o => shipImgs[o.n] ??= shipPic(o.kind, o.n).toDataURL();   // la nave, para su ficha
 const touchedName = o => (o.e != null ? displayName(world, o.e) : cap(SPECIES_NAMES.find(([k]) => k === (o.c ?? o.b).k)?.[1] ?? 'ese animal'));
 // La enfermedad zombie: vale para todos, también los insectos. De ahí en más pasa de mordida en mordida.
 function zombieAt(sx, sy, touch) {
@@ -2489,6 +2505,7 @@ const slack = touch => (touch ? { tip: 9, r: 26 } : { tip: 3, r: 12 });   // en 
 let paintedAt = 0;
 const aim = (sx, sy) => pointed(sx, sy, viewW, viewH, ctx => paintBeings(ctx, viewW, viewH, paintedAt));
 function pickAt(sx, sy, touch) {
+  const ship = grid.nave && shipAt(grid, ...worldAt(sx, sy)); if (ship) return { k: 'nave', o: ship };   // vuela por encima de todo
   const see = aim(sx, sy), { tip, r } = slack(touch), on = see.exact?.k === 'cover' ? null : see.exact;
   if (on?.e != null && !on.k && cam.z >= HD_Z && world.has(on.e, 'Structure')) { const n = nestSeen(grid, ...worldAt(sx, sy), 0.3); if (n) return n; }   // el nido de golondrina bajo el alero de una casa
   const flat = on ?? see.near(tip) ? null : thingAt(sx, sy, 0), clear = !see.exact && (flat?.k === 'tree' || flat?.k === 'bush' || flat?.k === 'herb');   // clear: la copa que se aclaró para dejar ver al de atrás no se lo roba
@@ -2956,6 +2973,17 @@ function thingCard(t) {
       body: `<p>Tiene la raíz en el barro del fondo, donde el agua es baja, y las hojas flotan. Las ranas se suben a descansar, a cantar y a cazar lo que vuela sobre el agua.</p><p>Crece todo el año. Los patos llevan las semillas de un lago a otro.</p>` };
   }
   if (t.k === 'bush') { const n = Math.floor(grid.berries[t.i] ?? 0); return withTiles({ img: bushPic(grid, t.i), title: 'Arbusto de bayas', act: tornState(grid, t.i) ? (tornState(grid, t.i) === 'mend' ? 'Rebrotando de la raíz' : 'La quebró la gran ola') : n ? `${n} ${n === 1 ? 'racimo maduro' : 'racimos maduros'}` : 'Sin bayas ahora: vuelven a madurar', body: '<p>Las bayas las comen los aldeanos, los monos, los osos, los zorros, los elefantes, los ciervos, los alces, los jabalíes, los animales de granja, los conejos, los ratones, las tortugas de tierra, las hormigas y, con hambre, hasta los lobos. Maduran de a poco. Las hojas las ramonean las cabras, los ciervos, las vacas, las ovejas y los conejos.</p>' }, [res('fruit', 'Bayas', (grid.berries[t.i] ?? 0) / BERRY_MAX, '#d8485a', n, `los racimos maduros. Lleno tiene ${BERRY_MAX}.`)]); }
+  if (t.k === 'nave') {
+    const I = shipInfo(world, grid, o); if (!I) return null;
+    const m = I.m, who = q => (q.e != null ? displayName(world, q.e) : touchedName(q)), L = I.log, names = Object.entries(L.seen).sort((a, b) => b[1] - a[1]);
+    return { img: shipImg(o), title: I.big ? 'Nave nodriza' : `Platillo ${o.n}`, act: I.does,
+      tiles: [res('pals', 'Adentro', null, '#8fd0ee', I.aboard.length, 'a cuántos tiene en este momento.'), res('watch', 'Conoce', null, '#f2c94c', names.reduce((n, q) => n + q[1], 0), 'a cuántos estudió desde que viene a este mundo.')],
+      secs: [sec('piensa', 'Qué piensa', `«${I.say}»`, `<p class="say">«${I.say}»</p>`),
+        sec('adentro', 'A quién tiene', I.aboard.length ? I.aboard.map(who).join(', ') : 'A nadie por ahora', I.aboard.map(q => row('self', who(q))).join('') || row('info', 'A nadie por ahora')),
+        sec('caracter', I.big ? 'Cómo es quien la maneja' : 'Cómo es su piloto', m.careful < 0.4 ? 'Se distrae: a veces los deja en otro lado' : 'Los devuelve donde estaban', pole('Miedoso', 'Valiente', m.bold, '#e8a45a') + pole('Apurado', 'Curioso', m.curious, '#8fd45f') + pole('Distraído', 'Cuidadoso', m.careful, '#7ac0d0')),
+        sec('historia', 'Historia', L.visits === 1 ? 'Es la primera vez que viene' : `Vino ${L.visits} veces`, names.length ? names.slice(0, 8).map(([k, n]) => row('scroll', `${cap(SPECIES_NAMES.find(q => q[0] === k)?.[1] ?? 'animal')}: ${n}`)).join('') : row('scroll', 'Todavía no estudió a nadie'))],
+      body: '<p>Baja solo cuando la llamás. Busca a los que andan solos, los sube por la luz, los estudia un rato y los devuelve. No lastima a nadie.</p><p>Son siempre los mismos cuatro pilotos, y se acuerdan de lo que ya vieron. Si le tirás un rayo, suelta a los que tiene.</p>' };
+  }
   if (t.k === 'volcano') {
     const st = { dormant: 'Dormido', rumbling: 'Retumba: se viene una erupción', erupting: '¡En erupción!' }[o.state] ?? '';
     return { img: pic('volcano') ?? landIcon('volcano'), tiles: [res('fire', 'Erupciones', null, '#f2803a', o.eruptions ?? 0, 'las que hizo desde que está en el mundo.')], title: o.name, act: st,
@@ -3490,7 +3518,7 @@ async function start(saved) {
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 // Para pruebas automáticas: acceso al estado y un atajo para simular rápido.
-window.__sb = { wave: (x, y) => (slices.finish(), startWave(grid, x, y, clock.tick, rng)), revive: t => (slices.finish(), revive(world, grid, village, deadAt(world, t), clock.tick)), bless: (o, v) => bless(world, grid, o, v, clock.tick), whisper: (o, k, at) => (slices.finish(), sayTo(o, k, at)), voice: o => voiceStatus(world, o), ideas: o => ideasFor(world, village, o), fight: setup => fight(setup), relay: v => (v === undefined || (relay.full = v), { on: relaying, full: relay.full, light: relay.light, most: relay.most, cuts: relay.cuts }), poses: poseLoad, pick: (x, y, touch) => pickAt(x, y, touch), snapshot: () => toText(snapshot()), load: s => loadGame(JSON.parse(s), true), overlaps: () => overlaps(grid, world), god: (id, x, y) => (slices.finish(), id === 'sun' ? toggleSun(grid, clock.tick) : id === 'rain' ? toggleRain(grid) : id === 'balance' ? tipBalance(world, grid, rng, x, y, clock.speed) : id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : POUR_TOOLS.has(id) ? pour(grid, id, x, y, clock.tick, rng) : id === 'plague' ? sicken(world, grid, x, clock.tick) : id === 'zombie' ? zombify(world, grid, x, clock.tick) : id === 'cure' ? cureZ(world, grid, village, x, clock.tick) : id === 'quake' ? startQuake(world, grid, x, y, clock.tick, rng) : BOMB_TOOLS.has(id) ? drop(grid, id, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => { startFrame(); draw(); }, get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { slices.finish(); for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => { slices.finish(); return summonVillager(x, y); }, params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind, params.sea); terrainDirty = true; } };
+window.__sb = { ship: (x, y) => (slices.finish(), callShip(grid, x, y, clock.tick, rng)), wave: (x, y) => (slices.finish(), startWave(grid, x, y, clock.tick, rng)), revive: t => (slices.finish(), revive(world, grid, village, deadAt(world, t), clock.tick)), bless: (o, v) => bless(world, grid, o, v, clock.tick), whisper: (o, k, at) => (slices.finish(), sayTo(o, k, at)), voice: o => voiceStatus(world, o), ideas: o => ideasFor(world, village, o), fight: setup => fight(setup), relay: v => (v === undefined || (relay.full = v), { on: relaying, full: relay.full, light: relay.light, most: relay.most, cuts: relay.cuts }), poses: poseLoad, pick: (x, y, touch) => pickAt(x, y, touch), snapshot: () => toText(snapshot()), load: s => loadGame(JSON.parse(s), true), overlaps: () => overlaps(grid, world), god: (id, x, y) => (slices.finish(), id === 'sun' ? toggleSun(grid, clock.tick) : id === 'rain' ? toggleRain(grid) : id === 'balance' ? tipBalance(world, grid, rng, x, y, clock.speed) : id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : POUR_TOOLS.has(id) ? pour(grid, id, x, y, clock.tick, rng) : id === 'plague' ? sicken(world, grid, x, clock.tick) : id === 'zombie' ? zombify(world, grid, x, clock.tick) : id === 'cure' ? cureZ(world, grid, village, x, clock.tick) : id === 'quake' ? startQuake(world, grid, x, y, clock.tick, rng) : BOMB_TOOLS.has(id) ? drop(grid, id, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => { startFrame(); draw(); }, get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { slices.finish(); for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => { slices.finish(); return summonVillager(x, y); }, params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind, params.sea); terrainDirty = true; } };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics

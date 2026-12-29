@@ -35,7 +35,7 @@ export function feel(w, e, k, why, tick, lasts = 300) { const b = w.get(e, 'Brai
 function fearIn(b, tick) {
   const a = b.alarm, j = b.job?.type;
   const who = BEAST[a?.k] ?? BEAST[b.aware?.k];
-  if (SCARED.has(j)) return { s: 1, why: j === 'FleeFire' ? (/tierra adentro/.test(b.job?.label ?? '') ? 'escapa de la gran ola' : 'escapa del fuego') : who ? `escapa de ${who}` : 'escapa de un peligro' };
+  if (SCARED.has(j)) return { s: 1, why: j === 'FleeFire' ? (/tierra adentro/.test(b.job?.label ?? '') ? 'escapa de la gran ola' : /luz del cielo/.test(b.job?.label ?? '') ? 'escapa de la nave nodriza' : 'escapa del fuego') : who ? `escapa de ${who}` : 'escapa de un peligro' };
   return a && tick - a.at < 60 && a.panic ? { s: 0.75, why: who ? `se asustó por ${who}` : 'se asustó' } : null;
 }
 export function emotionOf(w, e, tick) {

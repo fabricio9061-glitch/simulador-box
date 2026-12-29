@@ -15,6 +15,7 @@ import { being } from './being.js';
 import { tinyStep, tinyText } from './tiny-birth.js';
 import { hatch, hatchStep, tendStep, onTended, lastDry, hatchText } from './hatching.js';
 import { waveRun } from './wave-mind.js';
+import { shipRun } from './mothership-mind.js?v=590';
 import { strandedWhaleText } from './whaling.js?v=590';
 import { isSnake } from '../data/snake-kinds.js?v=590';
 import { mouthTo, meatAt, pounceOn, toNest, bringStep } from './bite.js';
@@ -297,7 +298,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
   for (const c of list) {
     if (!(++turn & 7)) yield;
     if (c.gone || c.away || c.k === 'krill' || c.k === 'whale' || c.k === 'orca') continue;   // (los que migraron están lejos, en el sur; los del mar abierto: seaTick)
-    if (c.aloft) continue;                                              // en la mano del jugador o en un tornado (powers.js)
+    if (c.aloft) continue;                                              // en la mano del jugador, en un tornado o en la nave (powers.js)
     if (c.mad?.z && isCoral(c) && frenzyStep(w, grid, rng, c, tick)) continue;
     if (isCoral(c)) { coralStep(w, grid, rng, c, tick, env); continue; }  // pegado al fondo: no huye, no toma agua ni se muda
     if (iceExitStep(grid, rng, c, tick)) continue;                      // se va nadando de la isla de hielo (ice-exit.js)
@@ -307,6 +308,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
     if (lavaRun(grid, c, tick)) continue;                               // ¡lava!, o quedó parado sobre el cono del volcán: se va
     if (fireRun(grid, c, tick)) continue;                               // ¡fuego! deja todo y se aleja de las llamas
     if (galeRun(grid, c, tick)) continue;                               // un tornado, o el rayo que cayó al lado (tornado.js)
+    if ((grid.nave || c.ufo) && !c.mad && shipRun(grid, c, tick)) continue;   // se asustó de la nave nodriza, o recién la devolvieron (mothership-mind.js)
     if (c.mad && frenzyStep(w, grid, rng, c, tick)) continue;            // fuera de sí: se le tira a todo (frenzy.js)
     if (spoilStep(w, grid, rng, c, tick)) continue;                     // frente a otro por la comida, o esperando las sobras (ai/spoils.js)
     if (temperStep(w, grid, rng, c, tick)) continue;                    // le hace frente a uno que se arrimó a su cría (ai/temper.js)
