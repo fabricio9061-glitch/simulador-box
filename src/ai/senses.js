@@ -49,6 +49,7 @@ function eats(hunter, prey) {
   return v;
 }
 export const isPredatorOf = (w, hunter, prey) => {
+  if (w.get(hunter, 'Brain')?.owes?.includes(prey)) return false;             // lo curó: a ese no lo caza (world/elf-folk.js)
   const how = eats(w.get(hunter, 'Species').id, w.get(prey, 'Species').id);
   if (!how) return false;
   if (how & 1 || (how & 2 && lifeStage(w, prey) === 'young')) return true;   // 2: de esa especie, solo los chicos (la víbora: pollitos)
@@ -61,6 +62,7 @@ const learned = (b, id, now) => { for (const k in b.learn?.fear) if (SPECIES[k] 
 export function fears(w, e, o) {
   const id = w.get(e, 'Species').id, folk = w.has(o, 'Person'), oB = w.get(o, 'Brain'), now = tickNow();
   if (anyMad(now) && madOf(oB, now)) return dreads(w, e, o, now);          // anda fuera de sí: se le tira a cualquiera, sea lo que sea
+  if (folk && w.get(o, 'Person').race === 'elf' && !w.has(e, 'Person') && !(faceOf(w.get(e, 'Brain'), o) <= -0.5) && !(oB.struck && now - oB.struck.at < 200)) return false;   // un elfo no caza ni corre a nadie: no le tienen miedo
   if (calmOf(oB, now) && (w.get(o, 'Needs')?.hunger ?? 1) >= FED && oB.job?.type !== 'Hunt') return false;   // está en paz, y se le nota
   if ((w.has(e, 'Person') && menacing(w, o, e)) || (folk && faceOf(w.get(e, 'Brain'), o) <= -0.5) || isPredatorOf(w, o, e)) return true;
   if (folk && GAME.has(id) && !w.has(e, 'Livestock') && huntingNow(w, o)) return true;

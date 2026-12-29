@@ -8,8 +8,9 @@ import { penYard } from './pen-yard.js';
 const HOUSE = [-2, 2, -3, 1], TINY = [0, 0, -1, 0], MINE = [-2, 2, -1, 1];
 const BOX = { camp: [-2, 2, -2, 1], plaza: [-2, 2, -2, 2], well: TINY, pile: TINY, stash: TINY, memorial: TINY, igloo: [-1, 1, -2, 0], dome: [-1, 1, -1, 1], antenna: [0, 0, -2, 0], capsule: [0, 0, -1, 0], cradle: [-1, 0, -1, 0] }, TOMB = [-1, 1, -1, 0];
 const DWARF = { home: [-2, 1, -2, 0], forge: [-1, 1, -2, 0], cellar: [-2, 1, -1, 1], stele: [0, 0, -1, 0], gate: [-2, 1, -1, 1] };
+const ELF = { home: [-1, 1, -2, 0], herbs: [-1, 1, -1, 0], glade: [-2, 2, -1, 1], heart: [-1, 1, -3, 0] };
 const ORC = { tent: [-1, 1, -2, 0], pit: [-1, 1, -1, 0], ring: [-2, 2, -1, 1], totem: [-1, 1, -2, 0] };
-export const drawnBox = st => st.folk === 'orc' ? ORC[st.kind === 'work' ? st.of : st.totem ? 'totem' : st.kind === 'hut' ? 'tent' : st.kind] : st.folk === 'dwarf' ? DWARF[st.kind === 'work' ? st.of : st.gate ? 'gate' : st.kind === 'hut' ? 'home' : st.kind] : st.kind === 'melt' ? drawnBox({ kind: st.of, igloo: st.of === 'pod' }) : st.pod ? BOX.igloo : st.capsule ? BOX.capsule : st.kind === 'ruin' ? drawnBox({ kind: st.was, hall: st.was === 'hall' }) : st.hall ? [-3, 3, -4, 1] : st.kind === 'memorial' && st.rank && st.rank !== 'gov' ? TOMB : st.igloo ? BOX.igloo : BOX[st.kind] ?? HOUSE;
+export const drawnBox = st => st.folk === 'elf' ? ELF[st.kind === 'work' ? st.of : st.heart ? 'heart' : st.kind === 'hut' ? 'home' : st.kind] : st.folk === 'orc' ? ORC[st.kind === 'work' ? st.of : st.totem ? 'totem' : st.kind === 'hut' ? 'tent' : st.kind] : st.folk === 'dwarf' ? DWARF[st.kind === 'work' ? st.of : st.gate ? 'gate' : st.kind === 'hut' ? 'home' : st.kind] : st.kind === 'melt' ? drawnBox({ kind: st.of, igloo: st.of === 'pod' }) : st.pod ? BOX.igloo : st.capsule ? BOX.capsule : st.kind === 'ruin' ? drawnBox({ kind: st.was, hall: st.was === 'hall' }) : st.hall ? [-3, 3, -4, 1] : st.kind === 'memorial' && st.rank && st.rank !== 'gov' ? TOMB : st.igloo ? BOX.igloo : BOX[st.kind] ?? HOUSE;
 
 // Cada dibujo que hay en pie: { e, st, x, y, box }. La fogata del castillo va aparte, con su propio lugar.
 export function drawings(grid, w) {
@@ -28,7 +29,7 @@ export const eachTile = (grid, d, f) => { for (let y = d.y + d.box[2]; y <= d.y 
 export const inFront = d => ({ ...d, box: [d.box[0], d.box[1], d.box[3] + 1, d.box[3] + 2] });
 export function refreshCovered(grid, list) {
   const set = new Set(), front = new Set();
-  for (const d of list) { eachTile(grid, d, i => set.add(i)); if (d.st.kind !== 'stash' || d.st.capsule || d.st.gate || d.st.totem) eachTile(grid, inFront(d), i => front.add(i)); }
+  for (const d of list) { eachTile(grid, d, i => set.add(i)); if (d.st.kind !== 'stash' || d.st.capsule || d.st.gate || d.st.totem || d.st.heart) eachTile(grid, inFront(d), i => front.add(i)); }
   grid.roofs = list.filter(d => !d.fire && !(d.st.hall && d.st.kind === 'camp')).map(d => [d.x + d.box[0], d.x + d.box[1], d.y + d.box[2], d.y + d.box[3]]);   // para la fogata del castillo (camp-fire.js)
   grid.drawnOver = set; grid.drawnFront = front;
 }

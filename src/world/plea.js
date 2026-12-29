@@ -27,7 +27,7 @@ import { faithOf } from './whisper.js?v=621';
 const TPD = TICKS_PER_DAY, DECIDE = 0.7 * TPD, TIRED = 2 * TPD, KEPT = 200;   // KEPT: cuánto tiene que trabajar en eso para que cuente como cumplido (un par de viajes)
 // say: el botón; to: en una frase; task: la tarea que toma; or: la otra, si en esa no hay nada; jobs: lo que cuenta como cumplir
 export const OWN_WAY = 'Los aliens no siembran, no talan ni pican piedra: deciden entre ellos en la ronda, no por pedidos';
-export const ownWay = v => v.race === 'orc' ? 'Los orcos no toman pedidos: siguen a quien gana en el círculo, y a la caza' : v.race === 'dwarf' ? 'Los enanos no toman pedidos de nadie: cada uno sabe qué piedra le toca' : OWN_WAY;
+export const ownWay = v => v.race === 'elf' ? 'Los elfos no toman pedidos: hacen lo que el bosque necesita, cuando lo necesita' : v.race === 'orc' ? 'Los orcos no toman pedidos: siguen a quien gana en el círculo, y a la caza' : v.race === 'dwarf' ? 'Los enanos no toman pedidos de nadie: cada uno sabe qué piedra le toca' : OWN_WAY;
 export const PLEAS = {
   comida: { say: 'Junten comida', to: 'juntar comida', task: 'gatherer', or: 'fisher', jobs: ['Forage', 'PickFruit', 'HuntGame', 'FishShore', 'FishBoat', 'Farm', 'Honey', 'CollectEgg', 'Milk', 'Haul'] },
   siembra: { say: 'Siembren', to: 'sembrar', task: 'farmer', or: null, jobs: ['Farm', 'PlantOrchard'] },

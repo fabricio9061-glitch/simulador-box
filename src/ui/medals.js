@@ -55,6 +55,7 @@ const ART = {
   anio: () => [[half(treeFrame('oak', 'green0', 1)), 24, 39]], cinco: () => [[half(treeFrame('oak', 'orange', 0)), 15, 36], [half(treeFrame('oak', 'green0', 2)), 33, 36], [half(treeFrame('pine', 'pine', 0)), 24, 41]],
   todas: () => [[portrait('owl'), 13, 31], [portrait('duck'), 35, 33, 1], [beast('fox'), 22, 41]],
   orc: () => [[humanFrame({ color: '#8a4636', hair: '#2e2620', skin: '#8a9a5e', race: 'orc' }, 'M', { seed: 0.05 }), 24, 40]],
+  elf: () => [[humanFrame({ color: '#5f8a4a', hair: '#e2c878', skin: '#f0d3b8', race: 'elf' }, 'F', { seed: 0.05 }), 24, 40]],
   dwarf: () => [[humanFrame({ color: '#a8483a', hair: '#b8562a', skin: '#d99a78', race: 'dwarf' }, 'M', { seed: 0.05 }), 24, 40]],
   alien: () => [[humanFrame({ color: '#5a6ab0', skin: '#8fcf9c', race: 'alien', lamp: '#7ff0e0' }, 'M', {}), 24, 40]],
   persona: () => [[who(RED), 24, 40]], fogata: () => [[townCanvas('camp'), 24, 40]], techo: () => [[townCanvas('hut'), 24, 40]],
