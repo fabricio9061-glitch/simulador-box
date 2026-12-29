@@ -4,6 +4,8 @@
 
 ## Pedidos del dueño sin hacer
 
+- **Un aldeano cambia de pueblo sin moverse de la isla de hielo (29 dic, buscando la causa; rama `claude/project-thread-4u86q4`).** El dueño, 29 dic, con captura: "se peleo y cambio de pueblo pero esta en el artico el es un bug". Se ve uno de ropa azul entre tres de rojo, al lado de los iglús. Lo esperable: que lo decida con su mente, que viaje de verdad (tienen bote de cuero) y recién sea del otro pueblo al llegar; si no puede llegar, que no cambie. Mirar también los que ya quedaron así en partidas guardadas, y si pasa entre islas en general.
+
 - **Herramientas para quitar y poner árboles, minerales y piedras (29 dic, sin empezar).** El dueño, 29 dic: "Herramientas para quitar arboles y diferentes minerales y piedra y luego otras herramientas para poner arboles y minerales y piedras". Primero las de quitar (árboles, cada mineral, piedras) y después las de poner. Lo que se ponga cumple «nada encimado»: `herbFree`, `covered` y `hidesHome` dicen dónde entra, y `strip` (`src/world/raise-works.js`) saca lo que crece en una casilla.
 
 - **Cosas encimadas que aparecieron al probar la v648, sin corregir (hay que buscar la causa general, no arreglar solo estos casos).** No hay código a medias. Salieron con `node herramientas/puertas.mjs`, que pone las construcciones a mano; `__sb.overlaps()` las cuenta.
