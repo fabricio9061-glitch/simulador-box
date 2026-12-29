@@ -1,7 +1,7 @@
 // El otro: qué tan alto es aquel a quien uno le pega, lo empuja o lo agarra. Lo usan los gestos (gestures.js) para apuntarle al cuerpo.
-import { isSnake } from '../data/snake-kinds.js?v=643';
+import { isSnake } from '../data/snake-kinds.js?v=644';
 import { SPECIES } from '../data/species.js';
-import { hasBody, heightOf } from './beasts.js?v=643';
+import { hasBody, heightOf } from './beasts.js?v=644';
 import { lifeStage } from '../entities/spawn.js';
 
 // El alto de cada criatura, en casillas.
