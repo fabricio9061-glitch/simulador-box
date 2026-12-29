@@ -11,11 +11,11 @@
 // · La cabeza: va con un resorte hacia donde mira la mente (adelante, arriba si algo la alarmó, abajo a comer o tomar
 //   agua) y el cuello se estira entre los hombros y la cabeza.
 // Todo en píxeles del dibujo, mirando a la derecha (x adelante, y abajo, el suelo en y = 0 bajo el centro del cuerpo).
-import { hurt, badLeg } from './hurt-now.js?v=651';
-import { flank, over as wounds, face, BONE, MEAT } from './zombie-hurt.js?v=651';
-import { R, px, line, oval, origin, clamp, frac, PI } from './rig-kit.js?v=651';
-import { hueShadeHex } from './pixel-light.js?v=651';
-import { flesh, limb, voval } from './flesh.js?v=651';
+import { hurt, badLeg } from './hurt-now.js?v=652';
+import { flank, over as wounds, face, BONE, MEAT } from './zombie-hurt.js?v=652';
+import { R, px, line, oval, origin, clamp, frac, PI } from './rig-kit.js?v=652';
+import { hueShadeHex } from './pixel-light.js?v=652';
+import { flesh, limb, voval } from './flesh.js?v=652';
 
 // ---- colores ----
 const hex2 = c => { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -208,6 +208,14 @@ function pillar(P, L, J, near) {
   const n = Math.round(J.w2 + 1), x0 = Math.round(fx - n / 2), y = Math.round(fy) - 1;
   R(x0, y, n, 1, near ? soft : shade(base, 0.86)); for (let k = n - 1; k >= n / 2 - 0.5; k -= 2) px(x0 + k, y, near ? C.paw : C.farPaw);   // las uñas, adelante
 }
+// El brazo o la pata de un gigante (coloso-body.js): tramos redondos de carne y pelo, y el puño (o el pie) entero al final.
+function bulk(P, L, J, near, hx, hy, kx, ky, ex, ey, fx, fy) {
+  const C = P.col, b = near ? 0 : -0.55, c1 = near ? (J.front ? C.limb : C.base) : C.far, c2 = near ? (J.front ? C.limb2 : C.sock) : C.farSock, r = J.w2 * J.fist, up = L.hand != null, hand = up ? [fx, fy] : [fx + r * 0.22, fy - r * 0.74], fur = P.fur;
+  flesh([[hx, hy, J.m * 0.5], [kx, ky, J.w * 0.56]], { base: c1, back: c1, belly: c1 }, { bias: b, fur, u: 7 });
+  flesh([[kx, ky, J.w * 0.55], [(kx + hand[0]) / 2, (ky + hand[1]) / 2, J.w * 0.6], [hand[0] - (up ? 0 : r * 0.2), hand[1] - (up ? 0 : r * 0.4), J.w2 * 0.46]], { base: c2, back: c2, belly: c2 }, { bias: b, fur, u: 19, seam: near });
+  voval(hand[0], hand[1], r, r * (up ? 0.92 : 0.78), near ? C.paw : C.farPaw, { seam: near });
+  if (near) for (let i = 0; i < 3; i++) voval(hand[0] + r * (0.18 + i * 0.3), hand[1] + r * (up ? -0.42 + i * 0.4 : 0.34 - i * 0.04), r * 0.26, r * 0.24, C.muzzle);   // los nudillos, o los dedos del pie
+}
 function legPaint(B, P, L, J, near, bare = false) {
   if (J.pillar) return pillar(P, L, J, near);
   const [hx, hy] = L.top, fx = L.fx, fy = L.fy, c = J.c, sw = L.air || L.lift > 0.2, C = P.col, col = near ? C.near ?? C.base : C.far;
@@ -217,6 +225,7 @@ function legPaint(B, P, L, J, near, bare = false) {
   else { const k = sw ? 0.9 : 0.4; wx = fx - c * 0.45 * (0.6 + k * 0.5); wy = fy - c * 0.9; }
   const [kx, ky, ex, ey] = ik(hx, hy, wx, wy, J.a, J.b, J.front ? -1 : 1);
   const dfx = ex - wx, dfy = ey - wy;                                     // si no llegaba, la pata queda estirada
+  if (J.fist && !bare) { bulk(P, L, J, near, hx, hy, kx, ky, ex, ey, fx + dfx, fy + dfy); return; }
   const w = J.w ?? 2, w2 = J.w2 ?? 1, m = J.m ?? (J.front ? w * 1.35 : w * 1.75), sock = near ? C.sock ?? C.near ?? C.base : C.farSock ?? C.sock ?? C.far, dim = near ? 0 : -1;
   if (L.hand != null && near && C.rim && w > 2) { const a = Math.cos(L.hand) * c, b = Math.sin(L.hand) * c; limb(kx, ky, ex, ey, w + 2, w2 + 2, C.rim, 0, false); limb(ex, ey, ex + a, ey + b, w2 + 2, w2 + 2, C.rim, 0, false); R(Math.round(ex + a - 2), Math.round(ey + b - 2), 5, 5, C.rim); }   // el brazo pasa por delante de la melena: su borde lo despega
   // el muslo (o la paleta) ancho arriba, que nace del cuerpo; se afina hasta la rodilla; la caña y el pie, finos
@@ -249,10 +258,12 @@ export function paintBody(B, P, ox, oy, extra) {
   const H = B.head;
   flesh(S, P.col, { spots: P.spots, fur: P.fur });
   flesh([[B.spine[3][0] - 1, B.spine[3][1], P.r[3] * 0.85], [B.nb[0], B.nb[1], P.neckR], [H[0], H[1], P.neckR * 0.9]], P.neckCol ? { ...P.col, ...P.neckCol, ...(P.neckCol.hackle && P.sex === 'M' ? { base: P.col.hackleC ?? P.col.base } : null) } : P.col, { fur: P.fur, u: 31 });
+  const arms = P.giant ? near.filter(i => P.legs[i].front && i !== B.strike) : null;   // el brazo de un gigante sale por encima de la melena (coloso-body.js)
   if (zed) flank(B, P, S);
-  for (const i of near) if (i !== B.strike) legPaint(B, P, B.legs[i], P.legs[i], true, zed?.bone && i === badLeg(P));
+  for (const i of near) if (i !== B.strike && !arms?.includes(i)) legPaint(B, P, B.legs[i], P.legs[i], true, zed?.bone && i === badLeg(P));
   if (front) tail(B, P);                                                  // durmiendo: la cola enroscada por delante
   extra?.over?.();
+  if (arms) for (const i of arms) legPaint(B, P, B.legs[i], P.legs[i], true);
   if (zed) wounds(B, P);
   P.head(B, P, H[0], H[1], B.ha);
   if (zed) face(B, P, H[0], H[1], B.ha);

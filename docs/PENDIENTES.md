@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-29, con la v647 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-29, con la v652. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -25,6 +25,11 @@
      - **De la v646, lo que no se probó o falta:** un celular de verdad; que una alianza se dé sola (en tres islas, 3 días cada una, hubo una pedida y rechazada porque no se conocían lo suficiente; las alianzas firmadas se vieron con `razas-recados.mjs`, que prepara la situación); y que los enviados vayan en barco: por ahora solo van por tierra.
      - **De la v650 (guerras), lo que no se probó o falta:** un celular de verdad; una guerra con pueblos de más de 10; marchas por mar; que quien juega le declare la guerra a una raza desde Civilizaciones. Los números de cuándo se enoja cada uno (`anger`, `WAR`) y cuándo se cansa (`weary`) son nuestros: que el dueño diga si hay demasiadas o pocas guerras. Tampoco se vio una guerra que nazca sola en una partida sin preparar: en dos islas, 3 días cada una, las razas recién se estaban conociendo.
      - **Para seguir:** `node herramientas/razas-tratos.mjs` con pueblos que ya se conozcan de antes, y mirar cuántas alianzas y guerras salen solas; después, enviados en barco (`waysTo` en `trade.js` ya da el camino por mar, y `Caravan` ya sabe usar el barco: a `Envoy` le falta).
+
+- **Mutágeno: lo que sigue** (29 dic; el dueño sigue desde otra cuenta). Rama `claude/project-thread-8jkqth`; si la v652 ya figura en el README de `main`, está unida. El gorila mutado (Coloso) está hecho.
+  1. **La lagartija** (ya está en `main`: especie `lizard`, `src/world/lizards.js` y `src/render/lizard-body.js`): muta en un reptil gigante con **aliento atómico**, no fuego común ("y largatijas algo como godzilla?", "aliento atomico"). Dibujo y nombre propios. Cómo se agrega: docs/ARQUITECTURA.md, «El Mutágeno». Ojo: es una criatura chica (Critter), no una entidad como el gorila, así que `mutate()` no la alcanza todavía; la gigante no debe usar su grieta (`c.home`) ni perder la cola al cazarla (`catchLizard`). Todavía no hay código.
+  2. **Otras criaturas: propuesta nuestra, SIN confirmar; preguntarle antes.** Él preguntó "Pero ojo que animales puede mutar ?". Se le propuso: cocodrilo monstruo de río que sale a tierra; araña del tamaño de una vaca, con telas; pulpo gigante que hunde barcos; lobo más grande, en dos patas, que guía la manada; murciélago enorme; persona gigante y deforme, a la que su pueblo cuida o teme. A los demás, nada por ahora.
+  3. **Lo que no se probó del Coloso:** un celular de verdad; el Coloso zombie en una partida (su dibujo se miró en una hoja aparte: la herida del costado sale con demasiadas rayas y pisa los bultos violetas, hay que agrandar las costillas para él en `zombie-hurt.js`); que lo cacen con armas hasta matarlo; mutar a una hembra o a varios a la vez; de oído, el rugido. Sí se probó: el botón real, crecer, dormir de noche, comer árboles, romper las casas de un pueblo que lo lastimó, guardar y abrir, y volver a gorila.
 
 - **Pedidos a los pueblos (v603), publicado; lo que falta mirar.** Un celular de verdad, y que el dueño diga si los pesos (`weigh`) y lo que cuenta como cumplir (`KEPT`) le parecen bien. La siembra y la piedra se midieron en un pueblo tranquilo y con casas (isla 11, sin leones, lobos ni osos, `medir-pedidos.mjs preparar 11 3 10 base.json tranquilo`): a cada pedido dijeron que sí 4 de 9; cumplieron 3 con la siembra y los 4 con la piedra (14 piedras en medio día; sin pedir, ninguna). Lo de antes era por los leones. Con todo el campo ya sembrado, pedir que siembren casi no cambia nada.
 

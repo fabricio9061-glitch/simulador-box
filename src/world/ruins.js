@@ -10,7 +10,7 @@ import { BUILD, KINDS, bigKind, demolish } from './build.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { realmId, joinRealm } from './realm.js?v=651';
+import { realmId, joinRealm } from './realm.js?v=652';
 import { LEVELS } from './housing.js';
 import { burst } from '../core/fx.js';
 
@@ -18,7 +18,7 @@ const TPD = TICKS_PER_DAY, STEP = 100;
 export const RUBBLE = 0.72;                                              // desde acá son escombros: se camina por encima
 const LASTS = { hut: 11, hall: 34, smithy: 20, press: 20, storage: 14, camp: 5, rack: 4, plaza: 26, well: 24, dock: 9 };   // días que tarda en deshacerse sola, sin contar la lluvia
 const STUB = { [BUILD.WALL]: 24, [BUILD.PALISADE]: 9, [BUILD.FENCE]: 5, [BUILD.GATE]: 6 };
-const START = { old: 0, fire: 0.5, blast: 0.62, wind: 0.6 };             // cuánto falta de la construcción apenas pasó
+const START = { old: 0, fire: 0.5, blast: 0.62, wind: 0.6, beast: 0.6 };             // cuánto falta de la construcción apenas pasó
 const lasts = st => (LASTS[st.was] ?? 13) * (st.was === 'hut' ? [1, 1, 1.25, 1.9][st.level ?? 1] : 1);
 const FLAT = new Set(['dock', 'plaza']), THINGS = new Set(['memorial', 'pile', 'stash']);                   // las tumbas quedan como están; lo apilado se pierde
 
@@ -229,7 +229,7 @@ const WAS = { hut: ['', 'Choza', 'Casa de madera', 'Casa de piedra'], hall: 'Cas
 export function ruinText(st, tick) {
   const name = st.brick ? BRICK_HOUSE.name : st.was === 'hut' ? WAS.hut[st.level ?? 1] : WAS[st.was] ?? st.name, F = /^(Choza|Casa|Herrería|Taberna|Prensa|Plaza)/.test(name), d = Math.floor((tick - st.since) / TPD);
   const state = st.wear >= RUBBLE ? 'en ruinas' : st.how === 'fire' ? (F ? 'quemada' : 'quemado') : st.how !== 'old' ? (F ? 'destruida' : 'destruido') : F ? 'abandonada' : 'abandonado';
-  const act = { fire: 'Se incendió', blast: 'La destruyó una explosión', wind: 'La volteó el viento', old: st.town ? `Era de ${st.town}, que se quedó sin gente` : 'Ya no vive nadie' }[st.how];
+  const act = { fire: 'Se incendió', blast: 'La destruyó una explosión', wind: 'La volteó el viento', beast: 'La rompió a golpes un coloso', old: st.town ? `Era de ${st.town}, que se quedó sin gente` : 'Ya no vive nadie' }[st.how];
   const left = Math.max(1, Math.ceil((1 - st.wear) * lasts(st)));
   return { title: `${name} ${state}`, act, body: `<p>${d < 1 ? 'Pasó hoy.' : `Hace ${d} ${d === 1 ? 'día' : 'días'}.`} ${savable(st) ? (st.was === 'hut' ? 'Todavía se salva: alguien sin techo la puede arreglar y quedarse a vivir. ' : `Todavía se salva: si a un pueblo cercano le hace falta, ${F ? 'la' : 'lo'} puede arreglar. `) : ''}Sin nadie que la cuide se va cayendo; la lluvia la apura. En unos ${left} ${left === 1 ? 'día' : 'días'} no va a quedar nada.</p>`, wear: st.wear };
 }

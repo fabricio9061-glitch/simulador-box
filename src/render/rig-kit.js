@@ -3,9 +3,9 @@
 // trozos de sprite), el borde oscuro, los relojes al azar de cada criatura y el seguimiento de cuánto se movió.
 // Todo mira a la derecha; al dibujar se da vuelta si mira a la izquierda. Una casilla son 32 píxeles del dibujo.
 import { HDPAL } from './critter-art.js';
-import { rgba } from './rig.js?v=651';
-import { hurt } from './hurt-now.js?v=651';
-import { lightAndOutline } from './pixel-light.js?v=651';
+import { rgba } from './rig.js?v=652';
+import { hurt } from './hurt-now.js?v=652';
+import { lightAndOutline } from './pixel-light.js?v=652';
 
 export const C = HDPAL;
 export const TAU = Math.PI * 2, PI = Math.PI;
@@ -15,7 +15,7 @@ export const rnd = (a, b) => a + Math.random() * (b - a);
 export const q = (v, n = 10) => Math.round(v * n) / n;                  // redondeado (para que los cuadros se repitan)
 
 // ---- el lienzo ----
-const BW = 152, BH = 152, buf = new Uint32Array(BW * BH);
+let BW = 152, BH = 152, buf = new Uint32Array(BW * BH);                    // se agranda solo la primera vez que hay que pintar un gigante (bake)
 let FW = 0, FH = 0, shear = 0, sx0 = 0, OX = 0, OY = 0, Z = 1;
 // Retrato con lupa (s.zoom en bake): el mismo cuerpo, pintado al doble con el punto fino. Las formas (flesh, voval, limb, line, oval)
 // se calculan de nuevo a ese tamaño, así no quedan cuadrados grandes; lo suelto (un ojo, una pluma) va en bloquecitos.
@@ -144,6 +144,7 @@ export function bake(s, key, w, h, paint, rim = null) {
   if (s.out && s.ink === ink && (s.key === key || s.t - s.bt < 0.9 / (s.fps ?? 30))) return s.out;   // los turnos los reparte pose.js
   s.key = key; s.bt = s.t; s.ink = ink;
   const zoom = s.zoom ?? 1; w *= zoom; h *= zoom;
+  if (w > BW || h > BH) { BW = Math.max(BW, w); BH = Math.max(BH, h); buf = new Uint32Array(BW * BH); }
   FW = w; FH = h; shear = 0; OX = OY = 0; Z = zoom;
   for (let r = 0; r < h; r++) buf.fill(0, r * BW, r * BW + w);
   try { paint(); if (Zm && !Zm.done && HURTS.blob) blankEyes(w, h, Zm), HURTS.blob(buf, BW, w, h); } finally { Z = 1; }
