@@ -7,20 +7,20 @@
 // patas. Tierra, pasto y ramas (el oso), hojas del monte (el jaguar); lo que enterró el zorro no se ve: queda la tierra removida.
 // El cuadro se pinta una sola vez y se guarda: un muerto no se mueve.
 import { readPixels } from './read-pixels.js';
-import { isSnake } from '../data/snake-kinds.js?v=592';
-import * as KIT from './rig-kit.js?v=592';
-import * as BODY from './body.js?v=592';
-import * as BEASTS from './beasts.js?v=592';
-import * as BIG from './bodies.js?v=592';
-import * as PRI from './primate.js?v=592';
+import { isSnake } from '../data/snake-kinds.js?v=594';
+import * as KIT from './rig-kit.js?v=594';
+import * as BODY from './body.js?v=594';
+import * as BEASTS from './beasts.js?v=594';
+import * as BIG from './bodies.js?v=594';
+import * as PRI from './primate.js?v=594';
 import { FISH_SP } from '../world/pond-life.js';
-import { paintFish } from './fish.js?v=592';
-import * as AVI from './avian.js?v=592';
-import * as SHORE from './shore-bodies.js?v=592';
-import { critterRig } from './critter-rig.js?v=592';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=592';
-import { snakeDead } from './snake-body.js?v=592';
-import { flesh, limb, voval, tuft } from './flesh.js?v=592';
+import { paintFish } from './fish.js?v=594';
+import * as AVI from './avian.js?v=594';
+import * as SHORE from './shore-bodies.js?v=594';
+import { critterRig } from './critter-rig.js?v=594';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=594';
+import { snakeDead } from './snake-body.js?v=594';
+import { flesh, limb, voval, tuft } from './flesh.js?v=594';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 

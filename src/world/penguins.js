@@ -9,7 +9,7 @@
 import { being } from './being.js';
 import { hatch } from './hatching.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=592';
+import { PD, YEAR } from '../core/calendar.js?v=594';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { frostTile } from './frost.js';
