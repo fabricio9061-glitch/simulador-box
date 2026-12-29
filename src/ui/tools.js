@@ -1,5 +1,5 @@
-import { RACES } from '../data/races.js?v=637';
-import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=637';
+import { RACES } from '../data/races.js?v=638';
+import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=638';
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -171,7 +171,7 @@ const PACKS = {
   terrain: [['Relieve', 'raise lower'], ['Verdes', 'wet cherry jungle savanna'], ['Secos', 'dry desert waste'], ['Hielo', 'frost icesea iceisle']],
   build: [['Campos y caminos', 'farm pile road bridge erase'], ['Muros', 'fence palisade wall gate'], ['Casas', 'hut barracks lookout healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press rack market'], ...RACE_ORDER.map(r => [RACES[r].plural[0].toUpperCase() + RACES[r].plural.slice(1), RACE_WORKS.filter(q => q.race === r).map(q => q.id).join(' ')])],
   civ: [['Pueblos', 'home jobs asks'], ['Reinos', 'realms'], ['Familias', 'kin'], ['En el mapa', 'routes plans']],
-  view: [['Cámara', 'fit follow'], ['El mundo', 'sum annals'], ['En el mapa', 'smell heat signs names shaders'], ['Pantalla', 'min']],
+  view: [['Cámara', 'fit follow'], ['El mundo', 'sum annals'], ['En el mapa', 'smell heat signs names shaders through'], ['Pantalla', 'min']],
   god: [['Criaturas', 'hand whisper bless curse revive plague zombie balance'], ['Cielo', 'rain sun bolt tornado ship'], ['Elementos', 'water wave fire lava volcano erupt quake'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
 };
 export const CATS = [
@@ -185,12 +185,12 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=637';
-import { iconURL } from './icons.js?v=637';
-import { townIcon } from './icons-town.js?v=637';
-import { landIcon } from './icons-land.js?v=637';
-import { iconHD } from './icons-hd.js?v=637';
-import { lifeIcon } from './icons-life.js?v=637';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=638';
+import { iconURL } from './icons.js?v=638';
+import { townIcon } from './icons-town.js?v=638';
+import { landIcon } from './icons-land.js?v=638';
+import { iconHD } from './icons-hd.js?v=638';
+import { lifeIcon } from './icons-life.js?v=638';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);

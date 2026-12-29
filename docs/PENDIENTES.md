@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-29, con la v637 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-29, con la v638 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -48,7 +48,7 @@
 
 - **Colisión con todos los objetos (v588), lo medido y lo que no se probó:** se midió quién pisa qué (`herramientas/encimado/pisadas.js`) en un pueblo de 5 días: ningún animal salvaje adentro de las casas (antes jabalíes y gorilas dormían ahí), y la carreta, los nidos, los troncos caídos y los cuerpos muertos casi no se pisan. 6 días en la 2026 con 14 aldeanos: sin errores, 12 vivos y 7 casas. Sin probar: un celular de verdad y un pueblo muy grande. Qué queda sin colisión a propósito y por qué: en `docs/ARQUITECTURA.md`. Los bichos chicos no rodean los cuerpos muertos.
 - **Golondrinas y cuerpos, lo medido y lo que no se probó:** 6 días en la 2026 sin aldeanos: nada encimado, y cada nido con una sola pareja y sus pichones. En otra corrida de 12 días, 18 golondrinas en 11 nidos (antes, 18 en 3). Los peces que se cruzan bajaron más o menos a la mitad en 2026, 11 y 777. Con 30 golondrinas puestas a propósito ninguna puso huevos (el tope es una cada cuatro moscas o mariposas, mínimo seis). Falta: varios años seguidos, un pueblo con muchos aleros, y un celular de verdad. Las nutrias marinas con la cría en la panza y los escorpiones con las crías en el lomo se tocan a propósito. No cambiar cómo nadan los peces: le encanta así.
-- **Huecos de loros y tucanes (v637), lo que no se probó:** se midió 3 días en la isla 2026, con una partida de antes incluida. En una selva tan cerrada que no haya ningún tronco despejado cerca, la pareja se queda en uno tapado y sus hojas la cubren (no se dio en la prueba). Falta un celular de verdad.
+- **Huecos de loros y tucanes (v638), lo que no se probó:** se midió 3 días en la isla 2026, con una partida de antes incluida. En una selva tan cerrada que no haya ningún tronco despejado cerca, la pareja se queda en uno tapado y sus hojas la cubren (no se dio en la prueba). Falta un celular de verdad.
 
 - **Aves en su árbol, lo medido y lo que no se probó:** se paró un búho, una garza y un tucán en los 14 tipos de árbol de la 2026 y se miró cada uno: el único que fallaba era la mata alta (`bush`). La captura del búho con la rama a la altura de los ojos no se pudo repetir; puede ser ese caso o el borde de atrás de su nido, que se ve entre los dos cuando duermen. Falta: árboles pelados en invierno y un celular de verdad.
 - **Para medir:** `node herramientas/encimado/servidor.cjs . 2026 9001`, y en otra consola `python3 herramientas/encimado/pedir.py 9001 "$PWD/herramientas/encimado/contar.js"`. También acepta código suelto (`__sb.simulate(300)`) o `shot archivo.png x y zoom`.
