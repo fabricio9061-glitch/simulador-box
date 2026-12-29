@@ -1,8 +1,8 @@
 // Fichitas apretadas y sin huecos (v524): se reparten en los renglones justos para que todos queden casi igual de llenos, y el resto lo rellenan
 // ensanchándose apenas. Así el borde derecho queda parejo sin gastar lugar. Cada una: [dibujo, nombre, (libre), si va destacada].
 // lead: un título que va adentro del primer renglón, delante de la primera.
-import { pix } from './card-bits.js?v=629';
-import { tr } from '../core/lang.js?v=629';
+import { pix } from './card-bits.js?v=630';
+import { tr } from '../core/lang.js?v=630';
 
 const GAP = 4, SIDE = 34, FONT = '500 12.5px Inter,sans-serif', TITLE = '600 11.5px Inter,sans-serif';   // SIDE: bordes, dibujo y su espacio (index.html, .crow)
 let pen = null; const seen = new Map();
