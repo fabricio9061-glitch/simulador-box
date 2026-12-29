@@ -11,13 +11,13 @@
 //   oscuro (sin negro de dibujo).
 //   Nadando se la ve desde arriba (from-above.js), como a los peces y al tiburón; este dibujo de costado es el del salto, la
 //   asomada, la varada y el ícono. Para volver a verla siempre de costado: ABOVE en false (y sacar el caso de la ballena de bodyDist, en world/critters.js, que es dónde se la toca).
-import { owns } from './pointed.js?v=586';
-import { TILE } from './terrain-render.js?v=586';
+import { owns } from './pointed.js?v=587';
+import { TILE } from './terrain-render.js?v=587';
 import { planktonAt, seaOf, CELL } from '../world/plankton.js';
 import { hash } from '../core/rng.js';
-import { tuft } from './flesh.js?v=586';
-import { whaleAbove } from './from-above.js?v=586';
-import { markOf, marked } from './marks.js?v=586';
+import { tuft } from './flesh.js?v=587';
+import { whaleAbove } from './from-above.js?v=587';
+import { markOf, marked } from './marks.js?v=587';
 
 const ABOVE = true;
 

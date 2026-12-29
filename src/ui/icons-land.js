@@ -3,10 +3,10 @@
 import { readPixels } from '../render/read-pixels.js';
 import { vnoise } from '../render/noise.js';
 import { hash } from '../core/rng.js';
-import { half, treeFrame, termiteFrame } from '../render/plants.js?v=586';
-import { houseFrame } from '../render/houses.js?v=586';
-import { GOD_ART } from './icons-god.js?v=586';
-import { NATURE_ART } from './icons-nature.js?v=586';
+import { half, treeFrame, termiteFrame } from '../render/plants.js?v=587';
+import { houseFrame } from '../render/houses.js?v=587';
+import { GOD_ART } from './icons-god.js?v=587';
+import { NATURE_ART } from './icons-nature.js?v=587';
 
 const N = 40, hx = s => s.split(' ').map(c => '#' + c);
 const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');
@@ -158,6 +158,16 @@ const ART = {
   plans(p) {                                                                // una choza trazada, transparente, como se ve en el mapa
     clod(p); p.x.globalAlpha = 0.6; p.put(half(houseFrame(1)), 4, 3); p.x.globalAlpha = 1;
     for (let i = 0; i < 30; i++) if (i % 5 < 3) for (const [x, y] of [[5 + i, 5], [5 + i, 34], [5, 5 + i], [34, 5 + i]]) for (const k of [0, 1]) p.dot(x + (x === 5 || x === 34 ? k * (x === 5 ? 1 : -1) : 0), y + (y === 5 || y === 34 ? k * (y === 5 ? 1 : -1) : 0), GOLD, 4 - k);
+  },
+  jobs(p) {                                                                 // un hacha y un pico cruzados sobre el pasto
+    clod(p);
+    const IRON = hx('4e5870 6c778e 929db0 c2cad4 eef2f4'), seg = (x, y, x0, y0, x1, y1) => { const dx = x1 - x0, dy = y1 - y0, k = clamp(((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy), 0, 1); return Math.hypot(x - x0 - dx * k, y - y0 - dy * k); };
+    for (const s of [1, -1]) p.each((x, y) => {
+      const u = (x + 0.5 - 20) * s, v = y + 0.5, h = seg(u, v, -10, 31, 9, 6);
+      if (s > 0) { const a = Math.hypot(u - 13, v - 12), b = Math.hypot(u - 4.5, v - 4.5); if (a < 7.4 && b > 5.2 && u + (v - 9) * 0.4 > 7) return [IRON, 3.4 - a * 0.12 - (v - 9) * 0.14 + (a > 6.2 ? 1.2 : 0)]; }
+      else { const a = Math.hypot(u - 2, v - 17); if (a > 11.2 && a < 14.4 && u > -3 && v < 21 && u > v - 18) return [IRON, 3.6 - (a - 11) * 0.7 - (u - 6) * 0.08]; }
+      return h < 1.7 ? [WOOD, 3 - (u + v - 21) * 0.15 + (h > 1 ? -1 : 0.4)] : null;
+    });
   },
   signs(p) {                                                                // dos carteles como los del mapa, clavados en el pasto
     clod(p);
