@@ -22,8 +22,8 @@
 // ranas, cangrejos y peces.
 import { halfOf } from '../world/bodies-apart.js';
 import { FEET } from '../world/solid.js';
-import { fighter, pickMove, spareFor, tuskers, shoulder, bout } from './fight-moves.js?v=596';
-import { phaseOf, YEAR } from '../core/calendar.js?v=596';
+import { fighter, pickMove, spareFor, tuskers, shoulder, bout } from './fight-moves.js?v=597';
+import { phaseOf, YEAR } from '../core/calendar.js?v=597';
 import { SPECIES } from '../data/species.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -43,9 +43,9 @@ import { remember1v1, view } from './rank.js';
 import { findPath } from './pathfinding.js';
 import { defenseOf } from '../world/military.js';
 import { guardHit } from '../world/shield.js';
-import { engage, jolt } from '../world/melee.js?v=596';
+import { engage, jolt } from '../world/melee.js?v=597';
 import { count } from './ethology.js';
-import { dragonStruck, dragonYield } from '../world/dragon.js?v=596';
+import { dragonStruck, dragonYield } from '../world/dragon.js?v=597';
 import { madOf, calmOf, anyMad } from '../world/mad.js';
 
 // Cómo viene de fábrica cada especie (después, cada uno con su carácter). care: cuánto le importa la cría; dad: lo que
