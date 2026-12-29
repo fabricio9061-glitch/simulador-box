@@ -445,7 +445,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `front` (en `town-jobs.js`) pone al que trabaja adelante y a un costado: si se usa solo «al lado», a veces queda atrás del dibujo y no se ve qué hace.
 - El puente es el de la gente con `b.race`; lo hace `Span`.
 
-### Tratos entre razas (`world/peoples.js`, `world/envoy.js`, `ai/jobs/envoy-jobs.js`, `render/banner.js`, v645)
+### Tratos entre razas (`world/peoples.js`, `world/envoy.js`, `ai/jobs/envoy-jobs.js`, `render/banner.js`, v646)
 
 - **Solo cuando hay una raza de por medio** (`mixed(a, b)`). Entre pueblos de la gente siguen las reglas de `diplomacy.js`.
 - **`regard(w, grid, a, b, tick)`** dice cómo ve `a` a `b`: `k` de -1 a 1 y `why`, los motivos con su peso (salen en la ficha «Reinos» y en lo que contesta). Cada raza pesa cosas distintas. `rulerOf` es quien decide, `mightOf` la fuerza que se le ve.

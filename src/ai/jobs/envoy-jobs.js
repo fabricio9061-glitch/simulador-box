@@ -16,9 +16,9 @@ import { bond } from '../../world/social.js';
 import { practice } from '../../world/skills.js';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
 import { bundle, count } from '../../world/market.js';
-import { atWarWith, storeOf } from '../../world/trade.js?v=645';
-import { answer, ERRANDS, giftFor, log } from '../../world/envoy.js?v=645';
-import { rulerOf, rulerText } from '../../world/peoples.js?v=645';
+import { atWarWith, storeOf } from '../../world/trade.js?v=646';
+import { answer, ERRANDS, giftFor, log } from '../../world/envoy.js?v=646';
+import { rulerOf, rulerText } from '../../world/peoples.js?v=646';
 import { KEEPS, MEALS, ROAD } from './trade-jobs.js';
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), arrived = (ctx, e) => !ctx.w.get(e, 'Mover').path.length;
