@@ -32,7 +32,7 @@ export const ERRANDS = {
 // Lo que piensa quien guía. grid.terr y los caminos salen de trade.js.
 export function council(w, grid, root, v, tick, rng) {
   const R = rulerOf(w, v); if (R == null || v.envoy || !settled(w, v) || !isCapital(v)) return null;
-  const people = folk(w, v), adults = people.filter(e => lifeStage(w, e) !== 'young'); if (adults.length < 3) return null;   // si son dos, no se puede ir ninguno
+  const people = folk(w, v), adults = people.filter(e => lifeStage(w, e) !== 'young'); if (adults.length < (v.caravan ? 6 : 3)) return null;   // si son dos, no se puede ir ninguno. Con uno afuera comerciando y pocos en casa, que espere: la obra se frena
   const m = mindOf(w, R), mine = viewOf(w, v), budget = { n: 2 }, L = []; v.views = {};
   for (const u of capitalsOf(root)) {
     if (u === v || !mixed(v, u) || !settled(w, u)) continue;
@@ -44,7 +44,7 @@ export function council(w, grid, root, v, tick, rng) {
     if (r.state === 'neutral') { const k = op * 0.6 + G.k * 0.6 + (foes ? 0.2 : 0); if (k > 0.3) add('ally', 0.45 + k); }
     if (poor && (r.state === 'ally' || op > 0.2) && foodOf(mine) > people.length * 4 + 6) add('aid', 0.4 + 0.5 * m.social + (r.state === 'ally' ? 0.3 : 0));
     if (v.race === 'elf' && (r.stumps ?? 0) >= 8 && !(u.sparing?.until > tick)) add('plead', 0.5 + Math.min(0.4, r.stumps * 0.015));
-    if (r.state === 'neutral' && op < -0.12 && op > -0.6 && G.k > -0.45) add('mend', 0.3 + 0.5 * m.social - 0.3 * m.bold);
+    if (r.state === 'neutral' && op < -0.12 && op > -0.6 && G.k > -0.45) add('mend', 0.4 + 0.5 * m.social - 0.3 * m.bold + Math.max(0, G.k) * 0.5);
   }
   const best = L.sort((a, b) => b.s - a.s)[0]; if (!best || best.s < 0.5) return null;
   const { u, what } = best, h = w.get(R, 'Health'), n = w.get(R, 'Needs'), self = v.race === 'orc' && what === 'ally' && h.hp > h.max * 0.7 && n.hunger > 0.3 && n.energy > 0.4 && !w.has(R, 'Pregnancy') && !w.has(R, 'Sick') && !w.get(R, 'Brain').trade;   // a los orcos se les habla de jefe a jefe
@@ -62,19 +62,20 @@ export function giftFor(w, v, u, T, cap) {
 // La respuesta de quien guía a u. e es el enviado; host, quien lo recibió. Mueve lo que cambia entre los dos pueblos.
 export function answer(w, grid, root, v, u, T, e, host, tick, rng) {
   const ra = relation(v, id(u)), rb = relation(u, id(v)), G = regard(w, grid, u, v, tick), chief = host === rulerOf(w, u), warm = d => { ra.opinion = rb.opinion = clamp(ra.opinion + d, -1, 1); };
-  const n = count(T.given ?? {}), charm = skill(w, e, 'trade') * 0.15 + (mindOf(w, e).social - 0.5) * 0.15, who = nameOf(w, e), from = rulerText(w, u, host), here = name(u), there = name(v), gift = n ? `, y les dejó ${bundle(T.given)}` : ''; let yes = true, say = '';
+  const n = count(T.given ?? {}), charm = skill(w, e, 'trade') * 0.15 + (mindOf(w, e).social - 0.5) * 0.15, who = nameOf(w, e), from = cap(rulerText(w, u, host)), here = name(u), there = name(v), gift = n ? `, que les dejó ${bundle(T.given)}` : ''; let yes = true, say = '';
   ra.met ??= tick; rb.met ??= tick; if (n) { ra.gifts = (ra.gifts ?? 0) + 1; warm(0.02 + Math.min(0.08, n * 0.015)); }
   learn(w, v, u, tick); learn(w, u, v, tick);                              // charlando se enteran de cómo anda el otro
   if (!chief) { log(v, tick, `${who} llegó a ${here}, pero no había quien decidiera: dejó dicho el recado`); return { yes: null, say: 'Se lo voy a decir' }; }
   const no = (what, days) => { ra.askAt = { ...ra.askAt, [what]: tick + days * TPD }; yes = false; };
   if (T.what === 'greet') {
     yes = G.k > -0.4; warm(yes ? 0.08 + 0.12 * Math.max(0, G.k) : -0.04); say = yes ? (G.k > 0.2 ? '¡Qué bueno que vinieron!' : 'Bienvenidos') : '¿Qué buscan acá?';
-    for (const t of [v, u]) log(t, tick, yes ? `${there} y ${here} se conocieron: ${from} recibió a ${who}${gift}` : `${from} recibió de mala gana a ${who}, de ${there}`, true);
+    for (const t of [v, u]) log(t, tick, yes ? `${there} y ${here} se conocieron: ${low(from)} recibió a ${who}${gift}` : `${from} recibió de mala gana a ${who}, de ${there}`, true);
   } else if (T.what === 'ally') {
     const foe = Object.entries(v.relations ?? {}).some(([k, q]) => q.state === 'war' && u.relations?.[k]?.state === 'ally'), ours = Object.values(u.relations ?? {}).some(q => q.state === 'war');
     const k = ra.opinion * 0.6 + G.k * 0.6 + charm + Math.min(0.08, n * 0.015) + (ours ? 0.15 : 0) - (foe ? 0.5 : 0) + (rng() - 0.5) * 0.08; ra.lastAsk = +k.toFixed(2);
-    if (k > TRUST) { warm(0.15); setState(root, v, u, 'ally', tick); say = '¡Trato hecho!'; if (host != null) feel(w, host, 'orgullo', `hizo una alianza con ${there}`, tick, 300); feel(w, e, 'orgullo', `consiguió una alianza con ${here}`, tick, 400);
-      headline(root, `${there} y ${here}, aliados`, `${cap(from)} le dijo que sí a ${who}: se van a ayudar, y cada uno puede juntar cosas en la tierra del otro.`); }
+    if (ra.state === 'ally') { warm(0.03); say = '¡Ya somos aliados!'; }     // los dos tuvieron la misma idea el mismo día y se cruzaron por el camino
+    else if (k > TRUST) { warm(0.15); setState(root, v, u, 'ally', tick); say = '¡Trato hecho!'; if (host != null) feel(w, host, 'orgullo', `hizo una alianza con ${there}`, tick, 300); feel(w, e, 'orgullo', `consiguió una alianza con ${here}`, tick, 400);
+      headline(root, `${there} y ${here}, aliados`, `${from} le dijo que sí a ${who}: se van a ayudar, y cada uno puede juntar cosas en la tierra del otro.`); }
     else { no('ally', 3); warm(-0.02); const w0 = foe ? `son amigos de un enemigo de ${there}` : worstOf(G) ?? 'todavía no se conocen lo suficiente'; say = 'Todavía no'; for (const t of [v, u]) log(t, tick, `${from} no quiso aliarse con ${there}: ${w0}`); }
   } else if (T.what === 'aid') {
     warm(0.15); rb.aidAt = tick; say = '¡Gracias! No nos vamos a olvidar'; for (const t of [v, u]) log(t, tick, `${who} llevó ${bundle(T.given)} de ${there} a ${here}, que pasaba hambre`, true);
@@ -88,7 +89,7 @@ export function answer(w, grid, root, v, u, T, e, host, tick, rng) {
   }
   return { yes, say };
 }
-const cap = s => s[0].toUpperCase() + s.slice(1);
+const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : s), low = s => (s ? s[0].toLowerCase() + s.slice(1) : s);
 export const headline = (root, title, text) => { root.headline = { title, text }; };   // main.js lo muestra en grande
 
 // Cada paso (desde main.js).
