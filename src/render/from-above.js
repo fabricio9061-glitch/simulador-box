@@ -2,13 +2,13 @@
 // cola que ondula, y el cuerpo entero gira hacia donde nada. Cómo nada cada uno: spine().
 // Fuera del agua (saltando, varados, muertos, en los íconos) los mismos animales se ven de costado: fish.js y rig-water.js.
 import { illLook } from '../world/mad.js';
-import { holdPose, posed } from './pose.js?v=649';
-import { put, bake, origin, clamp } from './rig-kit.js?v=649';
-import { tones } from './pixel-light.js?v=649';
-import { tuft } from './flesh.js?v=649';
-import { SEA_COL } from './sea-turtle.js?v=649';
-import { blight, pestOf } from './blight.js?v=649';
-import { swimPose, act } from './swim-gestures.js?v=649';
+import { holdPose, posed } from './pose.js?v=650';
+import { put, bake, origin, clamp } from './rig-kit.js?v=650';
+import { tones } from './pixel-light.js?v=650';
+import { tuft } from './flesh.js?v=650';
+import { SEA_COL } from './sea-turtle.js?v=650';
+import { blight, pestOf } from './blight.js?v=650';
+import { swimPose, act } from './swim-gestures.js?v=650';
 
 const ST = new WeakMap(), GL = new WeakMap(), TAU = Math.PI * 2;
 const turnTo = d => d - Math.round(d / TAU) * TAU;

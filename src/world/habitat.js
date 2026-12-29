@@ -13,8 +13,8 @@ import { B, FIRST_LAND } from './biomes.js';
 import { MinHeap } from '../core/heap.js';
 import { isleTile } from './ice-isle.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=649';
-import { feltOf, longing, suits, worseThere, easeText } from './body-heat.js?v=649';
+import { hourOf } from '../core/calendar.js?v=650';
+import { feltOf, longing, suits, worseThere, easeText } from './body-heat.js?v=650';
 
 const W = names => names.split(' ').map(n => B[n]);
 // [los suyos, del que más le gusta al que menos] · [donde también vive bien]
@@ -30,7 +30,7 @@ const LIVES = {
   snake: ['meadow forest cherry', 'hills jungle'], viper: ['desert', 'savanna'], cobra: ['savanna', 'meadow hills desert'], boa: ['jungle', 'forest cherry'],
   // criaturas chicas
   frog: ['forest meadow jungle', 'savanna cherry hills'], caiman: ['jungle savanna', 'meadow forest cherry hills'], heron: ['meadow savanna forest jungle', 'cherry hills'],
-  scorpion: ['desert', 'savanna'], chameleon: ['jungle savanna meadow', 'forest cherry hills'], hedgehog: ['savanna', 'meadow desert hills'], mole: ['meadow forest cherry', 'jungle hills savanna frost'],   // el topo de verdad vive hasta en Canadá: en invierno cava bajo la nieve
+  scorpion: ['desert', 'savanna'], chameleon: ['jungle savanna meadow', 'forest cherry hills'], lizard: ['hills savanna meadow desert', 'forest cherry beach mountain jungle'], hedgehog: ['savanna', 'meadow desert hills'], mole: ['meadow forest cherry', 'jungle hills savanna frost'],   // el topo de verdad vive hasta en Canadá: en invierno cava bajo la nieve
   spider: ['forest cherry meadow', 'jungle hills savanna'],
   tortoise: ['savanna meadow', 'forest cherry hills jungle desert'], anteater: ['savanna meadow', 'forest cherry hills jungle'],
   monkey: ['jungle', 'forest cherry'], jaguar: ['jungle forest', 'cherry savanna'], sloth: ['jungle', ''], parrot: ['jungle', 'forest'], toucan: ['jungle', 'forest'],

@@ -4,10 +4,19 @@
 
 ## Pedidos del dueño sin hacer
 
+- **Herramientas para quitar y poner árboles, minerales y piedras (29 dic, sin empezar).** El dueño, 29 dic: "Herramientas para quitar arboles y diferentes minerales y piedra y luego otras herramientas para poner arboles y minerales y piedras". Primero las de quitar (árboles, cada mineral, piedras) y después las de poner. Lo que se ponga cumple «nada encimado»: `herbFree`, `covered` y `hidesHome` dicen dónde entra, y `strip` (`src/world/raise-works.js`) saca lo que crece en una casilla.
+
+- **Cosas encimadas que aparecieron al probar la v648, sin corregir (hay que buscar la causa general, no arreglar solo estos casos).** No hay código a medias. Salieron con `node herramientas/puertas.mjs`, que pone las construcciones a mano; `__sb.overlaps()` las cuenta.
+  - *Una choza que levantó la gente contra la casa de sanación* (aldeanos, isla 2026, casillas 115,66 a 115,68): aparece cerca del tic 2850 y queda para siempre. Sin confirmar: `crowdedBox` (`raise-works.js`) compara el dibujo entero de cada edificio, y hay que ver si pasa por ahí la choza que eligen ellos (`chooseSite`, en `townplan.js`, y su `fits`).
+  - *Un árbol, una mata o una flor sobre una obra recién empezada de los enanos* (isla 777): se ve en una sola de las miradas, que son cada 10 tics, y después no está. Parece que es lo que tarda `noOverlap` en acomodar, porque mira cada 5 tics; habría que limpiar el lugar al empezar la obra.
+  - *Un nido contra un edificio* (isla 777, casilla 114,76): aparece cerca del tic 8290 y ahí seguía al terminar la prueba, 420 tics después.
+
+- **Construcciones que no se vieron en uso (v648):** el iglú, el granero, el almacén rojo y el colmenar. Las tres primeras tienen su puerta en `doorOf` (`src/ai/doorway.js`); en el colmenar el gesto está programado. Falta verlo en el juego y mirar la captura.
+
 - **Las razas, en este orden (29 dic; el dueño sigue desde otra cuenta).** Una versión por punto:
-  1. **Comercio, alianzas y guerras entre razas: hecho** (v646 y v649). Queda esto:
+  1. **Comercio, alianzas y guerras entre razas: hecho** (v646 y v650). Queda esto:
      - **De la v646, lo que no se probó o falta:** un celular de verdad; que una alianza se dé sola (en tres islas, 3 días cada una, hubo una pedida y rechazada porque no se conocían lo suficiente; las alianzas firmadas se vieron con `razas-recados.mjs`, que prepara la situación); y que los enviados vayan en barco: por ahora solo van por tierra.
-     - **De la v649 (guerras), lo que no se probó o falta:** un celular de verdad; una guerra con pueblos de más de 10; marchas por mar; que quien juega le declare la guerra a una raza desde Civilizaciones. Los números de cuándo se enoja cada uno (`anger`, `WAR`) y cuándo se cansa (`weary`) son nuestros: que el dueño diga si hay demasiadas o pocas guerras. Tampoco se vio una guerra que nazca sola en una partida sin preparar: en dos islas, 3 días cada una, las razas recién se estaban conociendo.
+     - **De la v650 (guerras), lo que no se probó o falta:** un celular de verdad; una guerra con pueblos de más de 10; marchas por mar; que quien juega le declare la guerra a una raza desde Civilizaciones. Los números de cuándo se enoja cada uno (`anger`, `WAR`) y cuándo se cansa (`weary`) son nuestros: que el dueño diga si hay demasiadas o pocas guerras. Tampoco se vio una guerra que nazca sola en una partida sin preparar: en dos islas, 3 días cada una, las razas recién se estaban conociendo.
      - **Para seguir:** `node herramientas/razas-tratos.mjs` con pueblos que ya se conozcan de antes, y mirar cuántas alianzas y guerras salen solas; después, enviados en barco (`waysTo` en `trade.js` ya da el camino por mar, y `Caravan` ya sabe usar el barco: a `Envoy` le falta).
 
 - **Pedidos a los pueblos (v603), publicado; lo que falta mirar.** Un celular de verdad, y que el dueño diga si los pesos (`weigh`) y lo que cuenta como cumplir (`KEPT`) le parecen bien. La siembra y la piedra se midieron en un pueblo tranquilo y con casas (isla 11, sin leones, lobos ni osos, `medir-pedidos.mjs preparar 11 3 10 base.json tranquilo`): a cada pedido dijeron que sí 4 de 9; cumplieron 3 con la siembra y los 4 con la piedra (14 piedras en medio día; sin pedir, ninguna). Lo de antes era por los leones. Con todo el campo ya sembrado, pedir que siembren casi no cambia nada.
@@ -17,6 +26,8 @@
 - **Nidos que se tocan (v631), lo que no se probó:** un celular de verdad, y varios años seguidos para ver si, ahora que la cocodrila vuelve a criar, sobran cocodrilos (el tope de siempre sigue: no anida nadie si ya hay 3 o más en la isla).
 
 - **Pueblos que se defienden (v604), lo que no se probó:** un celular de verdad, y un ataque decidido de una manada con hambre: en la prueba (isla 11, 2 días, 10 personas obligadas a quedarse, `herramientas/medir-defensa.mjs`) nadie murió con 7 leones, 3 osos ni 4 lobos, pero los animales tampoco los buscaban todo el tiempo. Ojo con la otra punta: los vecinos huyen más rato que antes (unas 1.600 anotaciones contra 1.200), así que trabajan un poco menos mientras hay fieras cerca.
+
+- **Lagartijas (v649), publicadas; lo que falta:** (1) la mutación gigante, "algo como godzilla", NO está hecha: va con el poder divino de radiación, que es otro trabajo; la especie es `lizard`. (2) No se miró: un celular de verdad, un duelo, una puesta y una cría de cerca, una lagartija zombie ni una en el simulador de peleas. (3) Se midieron 3 días en la isla 2026: de 8 quedaron 7, con 31 capturas de bichos, 3 parejas y una puesta; no se sabe si a la larga sobran o faltan. No se vio a un zorro ni a un águila atraparla, aunque pueden. (4) Soltada en el mar abierto puede ahogarse. (5) Que el dueño diga si le gustan el tamaño y los tres colores.
 
 **Empezá por acá, en este orden** (28 dic 2026, con la v536 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
 
@@ -269,7 +280,7 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 ## Preguntas abiertas para el dueño
 
-- ¿Quiere camellos y lagartijas en el desierto? (25 dic, preguntado, sin respuesta; los escorpiones, que pidió el 26, ya están)
+- ¿Quiere camellos en el desierto? (25 dic, preguntado, sin respuesta; los escorpiones y las lagartijas, que pidió después, ya están)
 - Tutorial corto para Steam: propuesto, sin respuesta.
 - Logros y guardado en la nube de Steam, y pasar el repositorio a privado: propuestos, sin respuesta.
 - El programa de Windows: falta que diga si abre bien y conserva los mundos.
