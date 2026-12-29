@@ -4,7 +4,7 @@ import { res, sec } from './card.js?v=606';
 import { cap, row } from './card-bits.js?v=606';
 import { cardIcon } from './icons-card.js?v=606';
 import { daysText, idleJobs } from '../world/census.js?v=606';
-import { OWN_WAY } from '../world/plea.js?v=606';
+import { ownWay } from '../world/plea.js?v=606';
 
 const flag = c => cardIcon('flag', c), folk = n => `${n} ${n === 1 ? 'persona' : 'personas'}`;
 // Las banderas para pasar de un pueblo a otro sin volver a la lista. what: 'town' o 'jobs'.
@@ -32,7 +32,7 @@ export function townCard(t, all, { img, face, sub, happy, trade, store, jobs, pl
 const said = S => `<p class="voice ${S.tone}"><b>«${S.say}»</b> <span>${S.text}</span></p>`;
 // Los pedidos: qué se les puede pedir y, del último, quién dijo que sí, quién que no y por qué. P: v.plea; S: pleaStatus (world/plea.js).
 export function asksCard(t, all, { img, kinds, S, P, past, kin }) {
-  if (t.v?.race) return { img, full: true, title: 'Pedidos', sub: `${t.name} · ${folk(t.n)}`, top: flags(all, t, 'asks'), act: OWN_WAY, secs: [] };
+  if (t.v?.race) return { img, full: true, title: 'Pedidos', sub: `${t.name} · ${folk(t.n)}`, top: flags(all, t, 'asks'), act: ownWay(t.v), secs: [] };
   const L = Object.entries(P?.who ?? {}).map(([e, q]) => [+e, q]), group = f => L.filter(([, q]) => f(q)), line = ([e, q], text) => `<div class="does">${kin(e)}<span>${cap(text)}</span></div>`;
   const yes = group(q => q.yes), no = group(q => q.yes === false), wait = group(q => q.out == null && q.yes == null), out = group(q => q.out != null);
   const how = q => (P.over ? `${q.kept ? 'cumplió' : 'no llegó a cumplir'}${q.end ? `: ${q.end}` : ''}` : q.why);

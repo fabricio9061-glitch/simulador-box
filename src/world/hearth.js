@@ -45,7 +45,7 @@ export function hearthSystem(w, grid, v, tick) {
     if (!w.has(h, 'Structure')) continue;
     const st = w.get(h, 'Structure');
     if (!st.owners?.length || !coldFor(w, grid, h)) { st.lit = false; continue; }
-    if (st.pod) { st.lit = true; continue; }                      // la vaina guarda el calor de los suyos
+    if (st.pod || st.folk) { st.lit = true; continue; }           // la vaina y la piedra guardan el calor de los suyos
     if (st.igloo) { burnLamp(st); continue; }                    // la nieve corta el viento: sin lámpara no se está bien, pero no hace daño
     if (burn(v, store)) { st.lit = true; continue; }
     st.lit = false;

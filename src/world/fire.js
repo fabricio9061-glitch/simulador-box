@@ -44,7 +44,7 @@ export function structures(w, grid) {
   if (!w) return m;
   for (const e of w.query('Structure', 'Position')) {
     const st = w.get(e, 'Structure'), p = w.get(e, 'Position'), ax = Math.floor(p.x), ay = Math.floor(p.y);
-    const fireproof = FIREPROOF.has(st.kind) || st.alien || st.igloo || st.kind === 'igloo' || !!st.hall || (st.kind === 'ruin' && (st.how !== 'old' || st.wear > RUBBLE || FIREPROOF.has(st.was) || st.was === 'hall')), stone = STONE.has(st.was ?? st.kind) || ((st.was ?? st.kind) === 'hut' && (st.level ?? 1) >= 3);
+    const fireproof = FIREPROOF.has(st.kind) || st.alien || st.folk || st.igloo || st.kind === 'igloo' || !!st.hall || (st.kind === 'ruin' && (st.how !== 'old' || st.wear > RUBBLE || FIREPROOF.has(st.was) || st.was === 'hall')), stone = STONE.has(st.was ?? st.kind) || ((st.was ?? st.kind) === 'hut' && (st.level ?? 1) >= 3);
     const s = { e, st, fireproof, stone, store: STORE.has(st.kind), ax, ay };
     const r = SMALL.has(st.kind) ? 0 : 1;
     for (let dy = -2 * r; dy <= 0; dy++) for (let dx = -r; dx <= r; dx++) if (grid.inside(ax + dx, ay + dy)) { const j = (ay + dy) * grid.w + ax + dx; if (!m.has(j) || (!dx && !dy)) m.set(j, s); }

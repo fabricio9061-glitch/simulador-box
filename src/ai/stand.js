@@ -106,7 +106,7 @@ export const STAND_JOBS = {
     end(ctx, e) { const b = ctx.w.get(e, 'Brain'); ctx.w.get(e, 'Mover').run = false; b.stand = null; b.swing = null; },
   },
 };
-function hit(w, grid, rng, tick, e, X, job) {
+export function hit(w, grid, rng, tick, e, X, job) {
   // A uno chico (pato, gallina) lo espanta, no lo mata de un golpe.
   const id = idOf(w, X), max = typeof X === 'number' ? w.get(X, 'Health').max : BODY[id] ?? 10, q = at(w, X), sol = w.get(e, 'Soldier');
   const blow = (sol ? attackOf(sol) : 4 + 9 * Math.min(1.4, job.a)) * (0.7 + 0.6 * rng()) * (w.get(e, 'Genes')?.size ?? 1), dmg = max < 15 ? Math.min(blow, max * 0.3) : blow, dead = hurtF(w, X, dmg, sol ? 'soldados' : 'los aldeanos');
