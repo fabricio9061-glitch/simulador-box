@@ -10,7 +10,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage, spawnAnimal, displayName } from '../entities/spawn.js';
 import { SPECIES } from '../data/species.js';
-import { isAlien } from '../data/races.js?v=618';
+import { isAlien } from '../data/races.js?v=619';
 import { mindOf } from '../ai/mind.js';
 import { inherit } from '../systems/genetics.js';
 import { burst } from '../core/fx.js';
@@ -19,7 +19,7 @@ import { feel } from './feelings.js';
 import { canHut, rehome } from './housing.js';
 import { assignHome } from './village.js';
 import { scared } from './critter-mind.js';
-import { stranded } from './ship-crew.js?v=618';
+import { stranded } from './ship-crew.js?v=619';
 
 export const PARTS = { pod: 10, dome: 8, antenna: 9, cradle: 6 };         // en cuántas veces se levanta cada cosa
 export const DONE = {
