@@ -447,6 +447,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 
 - `st.folk = 'elf'`: `st.heart` es el árbol madre (almacén; `g` es cuánto creció), y hay `hut` (casa viva), `herbs` (huerto: `n` hierbas, `wet` agua), `glade` (claro, al ras del suelo) y `work` (lo que está creciendo: `of`, `g`, `wet`, `knots`, `seed`). Crece solo en `elfTownSystem` mientras haya agua, y se frena en cada tercio hasta que alguien le guía las ramas (`knot`).
 - `v.hurt` es el lastimado que buscan y `healed` lo cura; el animal guarda en `Brain.owes` quién lo curó y `senses.js` hace que no lo cace. `v.deeds` son las cosas que pasaron, y de ahí sale la canción de la noche (`songOf`).
+- **Trampa:** las razas comparten `spawn: 'human'` en `tools.js`; el ícono del menú se busca por `race` y recién después por `spawn` (`art`). Si se busca solo por `spawn`, todas salen con la cara del aldeano (pasó hasta la v622).
 - `Brain.myTree` es la casilla de su árbol. `v.sprouting` son los tocones de alrededor (**trampa:** `v.stumps` ya era de `tasks.js`).
 - **Trampa:** con el miedo de siempre se pasaban el día arriba de los árboles, porque ven lejos y en el monte siempre hay algún lobo. `hunting`, en `elf-jobs.js`, mira si de verdad viene por alguien; si no, siguen con lo suyo.
 

@@ -182,15 +182,15 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=622';
-import { iconURL } from './icons.js?v=622';
-import { townIcon } from './icons-town.js?v=622';
-import { landIcon } from './icons-land.js?v=622';
-import { iconHD } from './icons-hd.js?v=622';
-import { lifeIcon } from './icons-life.js?v=622';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=623';
+import { iconURL } from './icons.js?v=623';
+import { townIcon } from './icons-town.js?v=623';
+import { landIcon } from './icons-land.js?v=623';
+import { iconHD } from './icons-hd.js?v=623';
+import { lifeIcon } from './icons-life.js?v=623';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
-export const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
+export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
 // Ayuda que aparece al pasar el ratón por cada ficha.
 const TIPS = {
   move: 'Mover la cámara y elegir aldeanos, animales o edificios', raise: 'Levanta el terreno: del agua a la playa y de la llanura a la colina',
