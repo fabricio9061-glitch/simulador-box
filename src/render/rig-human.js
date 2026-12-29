@@ -10,10 +10,10 @@
 // La pintura es la misma que la de los animales (flesh.js): seis tonos planos por tela, sombra fría y luz tibia de arriba.
 // La cabeza se diseña en píxeles finales (FACE). El peinado, la barba y la ropa salen de la semilla de cada uno (styleOf):
 // son siempre los mismos, de cerca, de lejos, dormido y en la ficha.
-import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=602';
-import { limb as taper } from './flesh.js?v=602';
-import { hueShadeHex } from './pixel-light.js?v=602';
-import { half } from './plants.js?v=602';
+import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=603';
+import { limb as taper } from './flesh.js?v=603';
+import { hueShadeHex } from './pixel-light.js?v=603';
+import { half } from './plants.js?v=603';
 import { hexMix } from './hd.js';
 import { GOOD_COLOR } from '../data/harvest.js';
 
