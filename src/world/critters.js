@@ -117,6 +117,7 @@ import { rateLake, rateAt, dislike, homeward, goingHome, trail, startHome, endHo
 import { lineDry, groundVia } from './ground-path.js';
 import { initLilies, lilyDay, padsNear, padStands } from './lilies.js';
 import { crowdedOut, hasRoom, scentOfWater, divePoint } from './frog-pool.js';
+import { Cells } from '../core/cells.js';
 const DRINK_NAME = { parrot: 'Loro', toucan: 'Tucán', monkey: 'Mono', tortoise: 'Tortuga de tierra', jaguar: 'Jaguar', anteater: 'Oso hormiguero', owl: 'Búho', eagle: 'Águila', vulture: 'Buitre', swallow: 'Golondrina', bat: 'Murciélago' };
 
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1695,9 +1696,10 @@ function fishStep(grid, f) {
 }
 
 // ---- reacciones: se espantan de la gente y de los cazadores; las ranas cazan insectos; los zorros, patos dormidos ----
+const NEAR = new Cells();                                                  // quién anda en cada casilla
 function reactions(w, grid, rng, list, tick, env) {
-  const near = new Map();
-  const add = o => { const k = Math.floor(o.y) * grid.w + Math.floor(o.x); const l = near.get(k); if (l) l.push(o); else near.set(k, [o]); };
+  const near = NEAR; near.clear(grid.w * grid.h);
+  const add = o => near.add(Math.floor(o.y) * grid.w + Math.floor(o.x), o);
   for (const e of w.query('Position', 'Species')) {
     if (w.has(e, 'Carcass')) continue;
     const b = w.get(e, 'Brain');
@@ -1711,7 +1713,8 @@ function reactions(w, grid, rng, list, tick, env) {
     let best = null, bd = r;
     const R = Math.ceil(r);
     for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
-      for (const o of near.get((Math.floor(y) + dy) * grid.w + Math.floor(x) + dx) ?? []) {
+      const cell = near.get((Math.floor(y) + dy) * grid.w + Math.floor(x) + dx);
+      if (cell) for (const o of cell) {
         if (!ok(o)) continue;
         const d = Math.hypot(o.x - x, o.y - y);
         if (d < bd) { bd = d; best = o; }
