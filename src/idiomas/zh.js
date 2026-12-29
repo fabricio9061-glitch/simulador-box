@@ -10355,4 +10355,5 @@ export default {
   'comida para {0}': '食物够吃{0}',
   'comida para menos de un día': '食物不够一天',
   'Comida {0} d': '食物 {0} 天',
+  'un zombie': '僵尸',
 };
