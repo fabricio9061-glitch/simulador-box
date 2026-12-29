@@ -435,6 +435,14 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `v.hoard` son las obras, `v.grudges` los agravios (`foe` es ese animal, no la especie; se saldan cuando muere), `v.fallen` los muertos. Salen de `attackers` (`ai/stand.js`), que solo ve animales.
 - `firstSights` (en `alien-folk.js`) sirve para todas las razas: `brain.sawRaces` dice cuáles ya vio cada uno y la tabla `MET` tiene los textos.
 - **Trampa:** los trabajos van todos juntos en `JOBS`: si repetís un nombre (`Settle` ya era de los que se van a fundar un pueblo), el nuevo pisa al viejo sin avisar.
+### Los orcos (`world/orc-folk.js`, `ai/jobs/orc-jobs.js`, `render/orc-camp.js`, v618)
+
+- `st.folk = 'orc'`: `st.totem` es el almacén, y hay `hut` (toldo), `pit` (asador y tambor), `ring` (círculo) y `work`. Cazan con el `HuntGame` de la gente; cada presa grande llama a `trophy`.
+- **La mudanza:** `lean` anota que falta caza (`v.leanAt`), uno hace `Scout` y deja `v.spotted`, y `decide` abre `v.move`. Con eso cada uno hace `Decamp`: `pack` deja la cosa suelta (`st.loose`, no ocupa lugar ni se dibuja como casa), va atrás del que la arrastra (`st.drag`) y `plant` la vuelve a armar. Al clavar el tótem cambia `v.center` y `v.resettled` avisa a `raceTown` que rehaga el territorio.
+- `v.duel` es la pelea en curso y `v.chief` quien manda. Los golpes son los de `brawl.js`, con el daño bajo, y afloja quien junta más del que aguanta (`D.will`).
+- `v.beast` es la fiera que buscan y `band` los que ya la pelearon. **Trampa:** el miedo de siempre (`Flee`) los hacía escapar de la misma fiera que iban a buscar; con `TrophyHunt` en marcha se apaga, salvo que estén lastimados.
+- El círculo se dibuja con las plazas, al ras del suelo, porque adentro se pelea.
+
 ### La gente de la isla de hielo (`world/ice-folk.js`, `ai/jobs/ice-jobs.js`, v496)
 
 - `iceTown(grid, v)` dice si el pueblo está en la isla; `iceTownSystem` lo marca con `v.ice`, y con eso no hay campos, corrales, calles, fogón ni metas de pueblo. Lo que sabe cada uno está en `Brain.ice` (`iglu`, `foca`, `lampara`) y quién lo inventó en `v.lore`: se le ocurre a uno (`ideas`) y los demás lo aprenden mirando.

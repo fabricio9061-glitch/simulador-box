@@ -8,7 +8,7 @@ import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { canShoot } from './bow.js?v=617';
+import { canShoot } from './bow.js?v=618';
 
 export const GAME = new Set(['rabbit', 'chicken', 'sheep', 'cow', 'deer', 'moose', 'boar', 'goat', 'pig', 'cerdoli']);
 export const SMALL_GAME = new Set(['rabbit', 'chicken']);           // se cazan sin lanza (a pedradas o con lazo)
@@ -134,6 +134,7 @@ export const YIELD = {
   goat: { hide: 1, bones: 1, fat: 1, horn: 1 },
   rabbit: { hide: 1, bones: 1 },
   chicken: { feather: 4, bones: 1 },
+  bear: { hide: 3, bones: 3, fat: 3 }, lion: { hide: 2, bones: 2 }, wolf: { hide: 1, bones: 1 },   // los que vencen los orcos por un trofeo (world/orc-folk.js)
 };
 // Subproductos de un animal (los cuernos y astas, solo los machos, van como huesos).
 export function partsOf(w, c) {
