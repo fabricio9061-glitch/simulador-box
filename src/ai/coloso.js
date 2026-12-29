@@ -72,6 +72,7 @@ export function colosoScores(ctx, e, o) {
   if (M.roar && !fire) { for (const k in o) o[k] = 0; o.GiantRoar = 40; return; }
   o.Flee = 0; o.Retreat = 0; b.retreat = null; if (o.Alert > 0.6) o.Alert = 0.6;   // no le escapa a nadie
   o.Mate = 0; b.heat = null; if (n.hunger > 0.25) o.Graze = 0;            // no tiene con quién criar, y con pasto no se llena
+  o.Shelter = 0; if (clock.isNight && n.hunger > 0.12) o.Sleep = Math.max(o.Sleep ?? 0, 1.15); else if (n.energy > 0.3 && !b.asleep) o.Sleep = 0;   // la lluvia no le hace nada, y duerme de noche
   if (fire) return;
   if (job === 'Rampage' || (M.rage ?? 0) > FURY && M.town != null && tick >= (M.wreckAt ?? 0)) {
     const t = job === 'Rampage' ? true : prey(ctx, e, M), f = b.ire?.foe, close = typeof f === 'number' && w.has(f, 'Position') && dist(at(w, f), at(w, e)) < 3;
