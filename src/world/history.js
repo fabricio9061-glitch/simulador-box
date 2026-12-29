@@ -8,7 +8,7 @@
 // De dónde sale: de las noticias que ya da cada sistema (note, en main.js, y el diario de cada pueblo), y de lo que se ve al mirar el mundo
 // cada tanto: quién nació, quién murió y de qué, qué especies faltan o volvieron, y cuánta gente hay.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { YEAR, yearOf } from '../core/calendar.js?v=626';
+import { YEAR, yearOf } from '../core/calendar.js?v=627';
 import { allVillages, factionOf } from './kingdoms.js';
 import { heads, howText, titleOf } from './farewell.js';
 import { nameOf } from './family.js';
@@ -81,7 +81,8 @@ function readLogs(A, root, grid, tick, quiet) {
 }
 
 // Quién nació y quién murió desde la última vez que se miró.
-function watchPeople(A, w, tick) {
+function watchPeople(A, w, tick, kin) {
+  const named = o => { const n = nameOf(w, o); return n === '?' ? kin?.[o]?.n ?? n : n; };   // el que murió antes de que naciera su hijo: su nombre quedó en el árbol genealógico
   const known = people.get(w), now = new Set(w.query('Person', 'Health'));
   if (!known) { people.set(w, now); return; }
   const at = e => { const p = w.get(e, 'Position'); return p ? { x: Math.floor(p.x), y: Math.floor(p.y) } : null; };
@@ -89,7 +90,7 @@ function watchPeople(A, w, tick) {
     if (known.has(e)) continue;
     const f = w.get(e, 'Family'), F = w.get(e, 'Sex')?.sex === 'F';
     if (f?.mother == null) continue;                                      // no nació: lo trajo quien juega
-    const mom = nameOf(w, f.mother), dad = f.father != null ? nameOf(w, f.father) : '?', name = nameOf(w, e), kin = dad !== '?' ? `${mom} y ${dad}` : mom, first = !A.born; A.born++;
+    const mom = named(f.mother), dad = f.father != null ? named(f.father) : '?', name = nameOf(w, e), kin = dad !== '?' ? `${mom} y ${dad}` : mom, first = !A.born; A.born++;
     add(A, { t: tick, k: 'gente', text: first ? (F ? `Nació el primer bebé del mundo: ${name}, hija de ${kin}` : `Nació el primer bebé del mundo: ${name}, hijo de ${kin}`) : F ? `Nació ${name}, hija de ${kin}` : `Nació ${name}, hijo de ${kin}`, ...(first ? { big: 1 } : {}), ...at(e), ic: 'heart' });
   }
   const gone = [...known].filter(e => !now.has(e));
@@ -109,7 +110,7 @@ export function historySystem(stats, w, grid, root, tick) {
   if (tick % SCAN) return;
   const A = annalsOf(stats);
   if (root) readLogs(A, root, grid, tick, false);
-  watchPeople(A, w, tick);
+  watchPeople(A, w, tick, stats.kin?.p);
 }
 
 // Cada cuarto de día, con el recuento de todos los seres (row, el mismo del gráfico). names: [id, nombre en plural]; tiny: los insectos y otros

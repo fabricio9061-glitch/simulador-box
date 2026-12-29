@@ -2,6 +2,7 @@ import { noteEcsDeath } from '../ai/social.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { whoWas } from '../world/farewell.js';
+import { lineageDeath } from '../world/lineage.js?v=627';
 import { soulOf, LOSES } from '../world/soul.js';
 import { burntBody } from '../world/sear.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -20,6 +21,7 @@ export function deathSystem(w, tick, stats) {
     noteEcsDeath(w, e, h.cause);                                        // los suyos que estaban cerca lo vieron
     const Z = w.get(e, 'Brain')?.mad?.was;                               // era un zombie: el cuerpo es de quien era antes (world/zombie.js)
     const who = w.has(e, 'Person') ? whoWas(w, e, tick) : Z?.who ?? null;           // quién era y quién lo quería: su familia se entera cuando lo ve o se lo cuentan
+    if (w.has(e, 'Person')) lineageDeath(stats, e, h.cause, tick);          // y en el árbol de su familia
     const home = w.get(e, 'Home') ?? Z?.has.Home;
     if (home?.hut != null && w.has(home.hut, 'Structure')) {                  // libera su cama
       const s = w.get(home.hut, 'Structure'); s.owners = s.owners.filter(o => o !== e);
