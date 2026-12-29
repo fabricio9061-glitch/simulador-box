@@ -10,12 +10,13 @@
 // La pintura es la misma que la de los animales (flesh.js): seis tonos planos por tela, sombra fría y luz tibia de arriba.
 // La cabeza se diseña en píxeles finales (FACE). El peinado, la barba y la ropa salen de la semilla de cada uno (styleOf):
 // son siempre los mismos, de cerca, de lejos, dormido y en la ficha.
-import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=631';
-import { limb as taper } from './flesh.js?v=631';
-import { hueShadeHex } from './pixel-light.js?v=631';
-import { half } from './plants.js?v=631';
+import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=632';
+import { limb as taper } from './flesh.js?v=632';
+import { hueShadeHex } from './pixel-light.js?v=632';
+import { half } from './plants.js?v=632';
 import { hexMix } from './hd.js';
 import { GOOD_COLOR } from '../data/harvest.js';
+import { folkBite, folkGrope, RIP } from './zombie-acts.js?v=632';
 
 // ---- telas y colores ----
 const STEPS = [0.46, 0.62, 0.81, 1, 1.15, 1.32], RAMP = new Map();
@@ -33,15 +34,19 @@ function styleOf(o) {
     pants: PANTS[pick(7, PANTS.length)], apron: F && !o.young && pick(11, 3) === 0, id: n };
 }
 const pals = new Map();
+// Los zombies: la piel que le queda a cada raza (hacia qué color va y cuánto), con el pelo y la ropa sucios.
+const DEADSKIN = { alien: ['#868d94', 0.8], orc: ['#c9c7a8', 0.74], dwarf: ['#8d8668', 0.62], elf: ['#a5b387', 0.64], human: ['#8fa268', 0.66] };
+const deadSkin = l => hexMix(l.skin ?? '#e9b48a', ...(DEADSKIN[l.race] ?? DEADSKIN.human));
 function pal(look, o, dead) {
-  const st = styleOf(o), k = [look.color, look.skin, look.hair, st.pants, o.old ? 1 : 0, dead ? 1 : 0].join('|');
+  const st = styleOf(o), k = [look.color, look.skin, look.hair, st.pants, o.old ? 1 : 0, dead ? 1 : 0, look.z ? 'z' + (look.race ?? '') : ''].join('|');
   let P = pals.get(k);
   if (P) return P;
   if (pals.size > 400) pals.clear();
   const skin = dead ? hexMix(look.skin ?? '#e9b48a', '#a4aeb4', 0.45) : look.skin ?? '#e9b48a', hair0 = look.hair ?? '#5a3620', hair = o.old ? hexMix(hair0, '#d6d2cc', 0.78) : hair0;
-  P = { skin: ramp(skin), hair: ramp(hair), shirt: ramp(look.color ?? '#4f8a3c'), pants: ramp(st.pants), boot: ramp(BOOT), belt: ramp(BELT), linen: ramp(LINEN), skinC: skin, shirtC: look.color ?? '#4f8a3c', pantsC: st.pants };
-  const H = P.hair, K = P.skin, dark = parseInt(hair.slice(1, 3), 16) < 60;   // el pelo casi negro necesita un brillo más claro para tener forma
-  P.face = { H: dark ? hexMix(hair, '#8a7f96', 0.42) : H[5], h: dark ? hexMix(hair, '#6a5f78', 0.16) : H[3], g: H[2], G: H[1], S: K[4], s: K[3], d: K[2], D: K[1], n: K[3], e: '#2a2230', m: hexMix(skin, '#8e2f34', 0.5), b: hexMix(skin, '#e0605a', 0.24), l: '#f7efe2' };
+  if (look.z) { const sk = deadSkin(look), hr = hexMix(hair, '#5d584c', 0.5), sh = hexMix(look.color ?? '#4f8a3c', '#57523f', 0.42), pt = hexMix(st.pants, '#4a463a', 0.4); P = { skin: ramp(sk), hair: ramp(hr), shirt: ramp(sh), pants: ramp(pt), boot: ramp('#483428'), belt: ramp('#5e442e'), linen: ramp('#a89f86'), skinC: sk, shirtC: sh, pantsC: pt }; }
+  else P = { skin: ramp(skin), hair: ramp(hair), shirt: ramp(look.color ?? '#4f8a3c'), pants: ramp(st.pants), boot: ramp(BOOT), belt: ramp(BELT), linen: ramp(LINEN), skinC: skin, shirtC: look.color ?? '#4f8a3c', pantsC: st.pants };
+  const H = P.hair, K = P.skin, dark = !look.z && parseInt(hair.slice(1, 3), 16) < 60;   // el pelo casi negro necesita un brillo más claro para tener forma
+  P.face = { H: dark ? hexMix(hair, '#8a7f96', 0.42) : H[5], h: dark ? hexMix(hair, '#6a5f78', 0.16) : H[3], g: H[2], G: H[1], S: K[4], s: K[3], d: K[2], D: K[1], n: K[3], e: '#2a2230', m: look.z ? '#4a1a1c' : hexMix(skin, '#8e2f34', 0.5), b: look.z ? K[2] : hexMix(skin, '#e0605a', 0.24), l: '#f7efe2' };
   pals.set(k, P);
   return P;
 }
@@ -94,6 +99,7 @@ const STAR = {
   kid: { side: ['..SSss..', '.SSSsss.', 'dSSsssee', 'dssssels', 'ddssseed', '.ddssm..', '..ddd...'], down: ['..SSss..', '.SSSsss.', 'SSSsssss', 'eesssseE', 'dleesled', '.dsmmsd.', '..dddd..'], up: ['..SSss..', '.SSSsss.', 'SSSsssss', 'ssssssss', 'dssssssd', '.dssssd.', '..dddd..'] },
 };
 function alienFace(P, o, view, x, y, q) {
+  if (o.look.z) { alienDead(P, o, view, x, y, q); return; }
   const kid = o.young, rows = (kid ? STAR.kid : STAR)[view], W = rows[0].length, X = x + (kid ? 0 : -1), Y = y + (kid ? 0 : -1), up = q.up > 0 && !q.bl ? 1 : 0;
   const C = { ...P.face, e: q.bl ? P.face.d : '#17131f', E: q.bl ? P.face.d : '#17131f', l: q.bl ? P.face.s : '#8fa0c8', m: P.skin[1] }, T = ramp(o.look.lamp ?? '#7ff0e0'), sk = P.skin;
   map(rows, X, Y, C, q.flip, q.turn);
@@ -123,6 +129,7 @@ const dew = (x, y) => { R(x - 4, y, 9, 2, '#6fa04a'); R(x - 5, y - 1, 2, 2, '#8c
 // Una cabeza entera en (x, y): cara, barba y lo que lleva puesto (casco, corona).
 function face(P, st, o, view, x, y, q = {}) {
   if (o.look?.race === 'alien') { alienFace(P, o, view, x, y, q); return; }
+  const Z = o.look?.z ? 1 : 0, J = Z && !q.turn ? q.jaw ?? 1 : 0; if (Z && !q.turn) q = { ...q, bl: false, up: 0, lookX: 0 };
   const F = o.sex === 'F', kid = o.young, set = FACE[view], rows = (kid ? set.kid : view === 'up' ? (st.hair === 'bald' ? set.bald : F || st.hair === 'nape' ? set.long : set.short) : F ? set.fem : set[st.hair]).slice();
   const C = { ...P.face, E: P.face.d }, W = rows[0].length, eyes = kid ? 4 : 4;
   if (q.bl) { rows[eyes] = rows[eyes].replace(/e/g, 's'); rows[eyes + 1] = rows[eyes + 1].replace(/e/g, 'D'); }   // párpados bajos
@@ -134,7 +141,8 @@ function face(P, st, o, view, x, y, q = {}) {
   }
   if (q.lookX && view === 'down' && !q.bl) for (const i of [2, 5]) { R(x + i, y + eyes, 1, 2, C.s); R(x + i + q.lookX, y + eyes, 1, 2, C.e); }
   if (st.beard && view !== 'up') map(BEARD[view][st.beard - 1], x, y + 5, C, q.flip, q.turn);
-  if (st.long && view !== 'up') map(LONGBEARD[view][st.long - 1], x, y + 6, { ...C, r: GOLD[4] }, q.flip, q.turn);
+  if (st.long && view !== 'up') map(Z ? mangy(LONGBEARD[view][st.long - 1], st.id) : LONGBEARD[view][st.long - 1], x, y + 6 + J, { ...C, r: GOLD[4], q: '#4a3622', Q: '#7d6a3a' }, q.flip, q.turn);
+  if (Z && view !== 'up' && !q.turn) deadFace(P, st, o, view, x, y, q, J, rows);
   if (st.cap && !o.helm && !o.crown && !q.turn) (st.cap === 1 ? hood : skullcap)(P, x, y, W, view, q.flip);
   if (st.elf) elfFace(P, st, o, view, x, y, q);
   if (st.orc) orcFace(P, st, o, view, x, y, C, q);
@@ -143,8 +151,14 @@ function face(P, st, o, view, x, y, q = {}) {
 // Los elfos: las orejas largas y en punta, que salen del pelo, y una vincha.
 function elfFace(P, st, o, view, x, y, q) {
   if (q.turn) return; const X = (a, w = 1) => x + (q.flip ? 9 - a - w : a), K = P.skin, y0 = y + (o.young ? 3 : 4);
-  if (view === 'side') { for (const [a, b, h, k] of [[3, 0, 2, 4], [2, 0, 2, 4], [1, 0, 2, 4], [0, -1, 2, 5], [-1, -1, 1, 5], [-2, -2, 1, 5]]) R(X(a), y0 + b, 1, h, K[k]); for (const [a, b] of [[3, 2], [2, 2], [1, 2], [0, 1], [-1, 0]]) R(X(a), y0 + b, 1, 1, K[1]); R(X(2), y0 + 1, 1, 1, K[2]); }
+  if (o.look.z && view === 'side') { for (const [a, b, h, k] of [[3, 0, 2, 4], [2, 1, 2, 4], [1, 2, 2, 3], [0, 3, 1, 4], [-1, 4, 1, 4]]) R(X(a), y0 + b, 1, h, K[k]); R(X(2), y0 + 2, 1, 1, K[1]); }   // la oreja, caída
+  else if (view === 'side') { for (const [a, b, h, k] of [[3, 0, 2, 4], [2, 0, 2, 4], [1, 0, 2, 4], [0, -1, 2, 5], [-1, -1, 1, 5], [-2, -2, 1, 5]]) R(X(a), y0 + b, 1, h, K[k]); for (const [a, b] of [[3, 2], [2, 2], [1, 2], [0, 1], [-1, 0]]) R(X(a), y0 + b, 1, 1, K[1]); R(X(2), y0 + 1, 1, 1, K[2]); }
   else for (const s of [-1, 1]) { const a = s < 0 ? x - 1 : x + 8; R(a, y0, 1, 2, K[3]); R(a + s, y0, 1, 1, K[4]); R(a + s * 2, y0 - 1, 1, 1, K[5]); }
+  if (o.look.z) {                                                          // la vincha marchita, con una hoja colgando, y hongos que le crecen en la piel
+    if (st.wreath) { const n = view === 'side' ? 7 : 8, D = st.wreath === 3 ? ramp('#6a675c') : WITHER; for (let i = 0; i < n; i++) if ((i * 5 + st.id) % 4) R(X(i), y + 2, 1, 1, D[2 + i % 2]); if (st.wreath < 3) { R(X(2), y + 1, 1, 1, D[4]); R(X(1), y + 3, 1, 2, D[3]); R(X(0), y + 5, 1, 1, D[2]); R(X(5), y + 1, 1, 1, D[2]); } }
+    if (!o.young) { shroom(X(view === 'side' ? 1 : 0, 3), y - 1, 0); if (view === 'side') shroom(X(3, 2), y + 7, 1); else if (view === 'down') shroom(x + 6, y + 7, 1); else shroom(x + 4, y + 4, 0); }
+    return;
+  }
   if (o.helm || o.crown || !st.wreath) return; const w = view === 'side' ? 7 : 8, T = st.wreath === 1 ? LEAFY : st.wreath === 2 ? BLOOM : IRON; for (let i = 0; i < w; i++) R(X(i), y + 2, 1, 1, st.wreath === 3 ? T[4] : i % 2 ? T[3] : T[4]);
   if (st.wreath < 3) for (let i = 1; i < w; i += st.wreath === 2 ? 2 : 3) R(X(i), y + 1, 1, 1, st.wreath === 2 ? T[5] : LEAFY[5]); else if (view !== 'up') R(X(view === 'side' ? 5 : 4), y + 2, 1, 1, '#8fe0c0');
 }
@@ -158,6 +172,7 @@ const WOODC_L = ramp('#c89a5c');
 const TUSK = { side: ['.......', '......t', '......t'], down: ['........', '.t....t.', '.t....t.'], kid: ['.....', '.....t'] };
 function orcFace(P, st, o, view, x, y, C, q) {
   const kid = o.young, X = (a, w = 1) => x + (q.flip ? 9 - a - w : a);
+  if (o.look.z && !q.turn) { orcDead(P, st, o, view, x, y, X, q.jaw ?? 1); return; }
   if (view !== 'up') map(kid && view === 'side' ? TUSK.kid : TUSK[view], x + (view === 'side' ? 1 : 0), y + (kid ? 4 : 5), { t: '#f4ecd2' }, q.flip, q.turn);
   if (q.turn) return;
   if (st.paint && view === 'side') { const c = P.shirt[st.paint === 1 ? 3 : 4]; if (st.paint === 1) R(X(4, 3), y + 6, 3, 1, c); else { R(X(5), y + 2, 1, 2, c); R(X(4), y + 6, 1, 2, c); } }
@@ -169,6 +184,62 @@ function orcFace(P, st, o, view, x, y, C, q) {
   else if (st.crest === 2) { const a = view === 'side' ? X(1, 3) : x + 3; R(a, y - 2, 3, 2, H[3]); R(a, y - 2, 2, 1, H[5]); R(a, y, 3, 1, '#c9ae7a'); if (view !== 'down') { const b = view === 'side' ? X(-1, 2) : x + 3; R(b, y - 1, 2, 5, H[2]); R(b, y - 1, 1, 4, H[4]); } }
 }
 const FUR = ramp('#7d5f45');
+// ---- las caras de los zombies ----
+const WITHER = ramp('#8a6b3a'), ROTTEN = '#2b1a16', TOOTH = '#e6dfc2', GORE = '#8c1f22', GORE2 = '#5e1418', PUS = '#dfe59a';
+const shroom = (x, y, small) => { if (small) { R(x, y - 1, 2, 1, '#b9573a'); R(x, y, 1, 1, '#e6dabc'); return; } R(x, y - 2, 3, 1, '#c8643f'); R(x - 1, y - 1, 5, 1, '#a84a32'); R(x, y - 2, 1, 1, '#f2dcc0'); R(x + 1, y, 1, 2, '#e6dabc'); };   // un hongo de sombrero rojizo
+const mangy = (rows, id) => rows.map((r, j) => [...r].map((c, i) => (c === '.' ? c : (i * 7 + j * 5 + id) % 4 === 0 ? '.' : (i * 3 + j * 11 + id) % 6 === 0 ? 'q' : (i * 5 + j * 3 + id) % 13 === 0 ? 'Q' : c)).join(''));   // la barba rala, con tierra y pasto seco pegados
+// La boca abierta (J: cuánto), con los dientes, el ojo hundido y opaco, la herida del cachete y los mechones que se le cayeron.
+function maw(P, x, y, w, J, side, flip, wet, o) {
+  const X = (a, n = 1) => (flip ? x + w - a - n : x + a), K = P.skin;
+  if (J) { R(X(0, w), y, w, J, ROTTEN); for (let i = side ? 0 : 0; i < w; i += 2) R(X(i), y, 1, 1, TOOTH); if (J > 2) R(X(1), y + J - 1, 1, 1, TOOTH); R(X(side ? -1 : 0, side ? w : w), y + J, w, 1, K[2]); if (side) { R(X(-1), y, 1, J, K[1]); R(X(-1, w - 1), y + J + 1, w - 1, 1, K[1]); } }
+  if (wet) { R(X(w - 2, 2), y + J, 2, 1, GORE); R(X(w - 1), y + J + 1, 1, 1, GORE); R(X(0), y + J + 1, 1, 2, GORE2); if (!side) R(X(1), y + J + 2, 1, 1, GORE); }
+}
+function deadFace(P, st, o, view, x, y, q, J, rows) {
+  const K = P.skin, kid = o.young, ey = 4, W = rows[0].length, X = (a, n = 1) => (q.flip ? x + W - a - n : x + a), eyes = [...rows[ey]].map((c, i) => (c === 'e' || c === 'E' ? i : -1)).filter(i => i >= 0);
+  eyes.forEach((i, k) => {
+    R(X(i), y + ey, 1, 1, '#241d1c'); R(X(i), y + ey + 1, 1, 1, view === 'down' && k && !st.orc ? '#241d1c' : PUS);   // de frente, un ojo le falta
+    const b = view === 'side' ? -1 : k ? 1 : -1; R(X(i + b), y + ey, 1, 2, K[1]); if (view === 'side') R(X(i), y + ey + 2, 1, 1, K[1]);
+  });
+  if (view === 'side') {
+    if (!st.long && !st.beard) { R(X(4, 1), y + 6, 1, 2, GORE2); R(X(3), y + 6, 1, 1, GORE); }
+    if (st.hair !== 'bald' && !st.elf) { R(X(2, 2), y + 1, 2, 1, K[3]); R(X(1), y + 2, 2, 1, K[2]); }
+    maw(P, x + (q.flip ? W - 8 : 5), y + 7 - (kid ? 1 : 0), 3, J, true, q.flip, o.ate, o);
+    if (q.chunk) { const m = q.flip ? x + W - 11 : x + 7, c = q.chunk; R(m, y + 6 + J, c + 1, 2, '#a32c2c'); R(m, y + 6 + J, c, 1, '#d25a4c'); if (c > 1) { R(m + c, y + 8 + J, 1, 1, '#a32c2c'); R(m + c + 1, y + 7 + J, 1, 1, '#eadfc6'); } if (c > 2) { R(m + 1, y + 8 + J, 1, 2, GORE); } }
+  } else {
+    if (!st.long && !st.beard) { R(x + 1, y + 6, 1, 1, GORE); R(x + 1, y + 7, 1, 1, GORE2); }
+    if (st.hair !== 'bald' && !st.elf) { R(x + 5, y + 1, 2, 1, K[3]); R(x + 5, y + 2, 1, 1, K[2]); }
+    maw(P, x + 2, y + 7 - (kid ? 1 : 0), 4, Math.min(2, J), false, false, o.ate, o);
+  }
+}
+// El orco: un colmillo entero y el otro partido, la pintura corrida y la cresta pelada a manchones.
+function orcDead(P, st, o, view, x, y, X, J) {
+  const kid = o.young, dy = y + (kid ? 6 : 7) + J, c = P.shirt[4], c2 = P.shirt[2], K = P.skin, H = P.hair;
+  if (view === 'side') {
+    R(X(8), dy - 3, 1, 3, '#f4ecd2'); R(X(6), dy - 1, 1, 1, '#c9b98e'); R(X(5), dy - 1, 1, 1, '#8f7f5a');   // atrás asoma el sano; el de este lado, un muñón
+    R(X(3), y + 4, 1, 1, K[4]); R(X(2), y + 4, 1, 1, K[1]);                // la oreja, mordida
+    if (st.paint) { R(X(4, 3), y + 3, 3, 1, c); R(X(5), y + 6, 2, 1, c); R(X(4), y + 7, 1, 2, c2); R(X(3), y + 8, 1, 1, c2); }
+  } else if (view === 'down') {
+    R(x + 6, dy - 3, 1, 3, '#f4ecd2'); R(x + 1, dy - 1, 1, 1, '#c9b98e'); for (const a of [-1, 8]) R(x + a, y + 4, 1, 2, K[3]);
+    if (st.paint) { R(x + 1, y + 3, 6, 1, c); R(x + 1, y + 6, 1, 2, c); R(x + 5, y + 6, 2, 1, c2); R(x + 6, y + 7, 1, 1, c); }
+  } else for (const a of [-1, 8]) R(x + a, y + 4, 1, 2, K[3]);
+  if (o.helm || o.crown || !st.crest) return;
+  if (view === 'side') { R(X(1, 2), y - 1, 2, 2, H[3]); R(X(0), y + 1, 1, 3, H[2]); R(X(5, 2), y - 1, 2, 1, H[4]); R(X(2), y - 2, 1, 1, H[4]); } else { R(x + 3, y - 1, 1, 3, H[3]); R(x + 4, y - 2, 1, 2, H[4]); R(x + 5, y, 1, 2, H[2]); }
+}
+// El alien: gris, los ojos opacos, las antenas colgando para adelante y la luz de las puntas que se prende y se apaga. Al morder se le paran, encendidas.
+function alienDead(P, o, view, x, y, q) {
+  const kid = o.young, rows = (kid ? STAR.kid : STAR)[view], W = rows[0].length, X0 = x + (kid ? 0 : -1), Y = y + (kid ? 0 : -1), sk = P.skin, f = q.glow ? 3 : q.flick ?? 2, J = q.turn ? 0 : q.jaw ?? 1;
+  const L = o.look.lamp ?? '#c4ea62', T = ramp(f === 0 ? '#3d423c' : f === 1 ? hexMix(L, '#3d423c', 0.6) : L), X = (a, n = 1) => (q.flip ? X0 + W - a - n : X0 + a);
+  map(rows, X0, Y, { ...P.face, e: q.turn ? P.face.d : '#33383a', E: q.turn ? P.face.d : '#33383a', l: q.turn ? P.face.s : '#c6cf9e', m: P.skin[1] }, q.flip, q.turn);
+  if (q.turn) { R(X0 - 2, Y - 2, 2, 1, sk[2]); R(X0 - 3, Y - 1, 2, 2, T[2]); return; }
+  if (view === 'side') { R(X(4, 1), Y + 1, 2, 1, sk[1]); R(X(3), Y + 2, 1, 2, sk[1]); R(X(2, 2), Y + 5, 2, 1, sk[1]); if (!kid) R(X(4), Y + 6, 1, 1, GORE2); } else { R(X(2, 2), Y + 1, 2, 1, sk[1]); R(X(6), Y + 2, 1, 2, sk[1]); }   // las venas oscuras
+  const ant = q.glow ? [[0, 0], [0, -1], [0, -2], [1, -3]] : [[0, 0], [1, -1], [2, -1], [3, 0], [3, 1]];
+  const tip = (x1, y1) => { R(x1, y1, 2, 2, T[3]); R(x1, y1, 1, 1, T[5]); if (q.glow) { R(x1 - 1, y1, 1, 1, T[2]); R(x1 + 2, y1 + 1, 1, 1, T[2]); R(x1, y1 - 1, 2, 1, T[4]); } };
+  for (const [i0, s] of view === 'side' ? [[3, 1], [6, 1]] : kid ? [[2, -1], [5, 1]] : [[2, -1], [7, 1]]) {
+    const d = view === 'side' ? (q.flip ? -1 : 1) : s, x0 = view === 'side' ? X(i0) : X0 + i0; for (const [a, b] of ant) R(x0 + a * d, Y + b, 1, 1, sk[2]); const [a, b] = ant[ant.length - 1]; tip(x0 + a * d + (d < 0 ? -1 : 0), Y + b + (q.glow ? -2 : 1));
+  }
+  if (view === 'side') { maw(P, q.flip ? X0 + W - 9 : X0 + 5, Y + 7 - (kid ? 1 : 0), 4, J, true, q.flip, o.ate, o); if (q.chunk) { const m = q.flip ? X0 + W - 11 : X0 + 8; R(m, Y + 6 + J, q.chunk + 1, 2, '#a32c2c'); R(m, Y + 6 + J, q.chunk, 1, '#d25a4c'); } }
+  else if (view === 'down') maw(P, X0 + 3, Y + 8 - (kid ? 1 : 0), 4, Math.min(2, J), false, false, o.ate, o);
+}
 function fur(x, y, w, id) { x = Math.round(x); for (let i = 0; i < w; i++) { const h = 2 + ((i * 5 + id) % 3 > 0 ? 1 : 0) + (i === 0 || i === w - 1 ? 1 : 0); R(x + i, y + (i === 0 || i === w - 1 ? 1 : 0), 1, h, FUR[i % 3 ? 3 : 2]); R(x + i, y + (i === 0 || i === w - 1 ? 1 : 0), 1, 1, FUR[i % 4 ? 4 : 5]); } }
 const IRON = ramp('#9aa2ae'), GOLD = ramp('#e2ae3c');
 function helm(x, y, W, view, flip) {                                       // casco de hierro con nasal y remaches
@@ -227,8 +298,8 @@ export function humanRig(key, o) {
   if (o.look?.race === 'alien') o = { ...o, sex: 'M', old: false, helm: null, crown: 0 };   // hombre o mujer, el cuerpo de un alien es el mismo
   const s = motion(key, o.x, o.y, 0, o.t);
   s.pick = o.pick; s.fps = o.fps ?? 30;
-  const st = styleOf(o), P = pal(o.look, o, o.lie === 'dead'), B = build(o.young, o.old, o.sex === 'F' || o.look?.race === 'alien', o.look?.race), long = o.sex === 'F' && st.hair !== 'bun', side = o.dir === 'side' || !!o.act || !!o.zombie; if (o.zombie) o.act = null;
-  const who = [o.young ? 1 : 0, o.old ? 1 : 0, o.look.color, o.look.hair, o.look.skin, o.sex, st.id].join('|'), gear = [o.helm ? 1 : 0, +(o.crown ?? 0), o.sword ? 1 : 0, (o.load ?? '') + (o.shroud ?? ''), o.feather ? 1 : 0, o.bones ? 1 : 0, o.bruise ? 1 : 0, o.reel ? 1 : 0, o.bow ? 1 : 0, +(o.shield ?? 0), o.shield && o.block ? 1 : 0, bagKey(o), o.pluck ? o.pluck.item + (o.pluck.got ? 1 : 0) + (o.pluck.ate ? 1 : 0) : ''].join('|');
+  const st = styleOf(o), P = pal(o.look, o, o.lie === 'dead'), B = build(o.young, o.old, o.sex === 'F' || o.look?.race === 'alien', o.look?.race), long = o.sex === 'F' && st.hair !== 'bun', side = o.dir === 'side' || !!o.act || !!o.zombie; if (o.zombie) o = { ...o, act: null, lookAt: null, sneak: false, ate: o.zombie.ate };
+  const who = [o.young ? 1 : 0, o.old ? 1 : 0, o.look.color, o.look.hair, o.look.skin, o.sex, st.id, o.look.z ? 1 : 0].join('|'), gear = [o.helm ? 1 : 0, +(o.crown ?? 0), o.sword ? 1 : 0, (o.load ?? '') + (o.shroud ?? ''), o.feather ? 1 : 0, o.bones ? 1 : 0, o.bruise ? 1 : 0, o.reel ? 1 : 0, o.bow ? 1 : 0, +(o.shield ?? 0), o.shield && o.block ? 1 : 0, bagKey(o), o.pluck ? o.pluck.item + (o.pluck.got ? 1 : 0) + (o.pluck.ate ? 1 : 0) : ''].join('|');
   if (o.crawl && side) {                                              // cuerpo a tierra: se arrastra sobre los codos hacia la foca (ai/jobs/ice-jobs.js)
     const f = Math.floor(stepOn(s, 9, 1.4) * 4) % 4, up = o.crawl === 'peek' ? 0 : 1, bl = blinkOf(s, o.t, 2.5, 6);
     return bake(s, ['crawl', f, up, bl ? 1 : 0, o.spear ? 1 : 0, who].join('|'), 48, 32, () => { origin(8, 0); proneView(P, B, st, o, f, up, bl); });
@@ -249,17 +320,18 @@ export function humanRig(key, o) {
   const lk = o.lookAt, behind = glance(s, o.t, side && !o.act && !!lk && lk.dx < -0.4, moving), lookUp = lk ? clamp(-lk.dy, -1, 1) : 0;
   const ph2 = side ? physics(s, B, o, { moving, run, act: o.act, sneak: o.sneak && !o.act, long, tired: o.tired ?? 0, slope }) : null;
   const k2 = ph2 ? ph2.key : '';
-  const k = [side ? 's' : o.dir, Math.round(frac(ph) * 16), moving ? (run ? 2 : 1) : 0, breathe, bl ? 1 : 0, o.act ?? '', Math.round(work * 24), Math.round((o.tired ?? 0) * 3), behind ? 1 : 0, Math.round(lookUp * 2), o.zombie ? `z${Math.round(Math.sin(o.t * 2.1 + (o.seed ?? 0) * 9) * 2)}` : '',
+  const zp = o.zombie ? undeadPose(B, o) : null, zkey = zp ? 'z' + [zp.step, zp.lean, zp.crouch, zp.lift, zp.hx, zp.hy, zp.jaw, zp.chunk, zp.glow, zp.flick, o.ate ? 1 : 0, ...zp.far.map(Math.round), ...zp.near.map(Math.round)].join() : '';
+  const k = [side ? 's' : o.dir, Math.round(frac(ph) * 16), moving ? (run ? 2 : 1) : 0, breathe, bl ? 1 : 0, o.act ?? '', Math.round(work * 24), Math.round((o.tired ?? 0) * 3), behind ? 1 : 0, Math.round(lookUp * 2), zkey,
     lk && !side ? Math.sign(Math.round(lk.dx * 2)) : 0, Math.round(slope * 10), o.spear ? 1 : 0, o.sneak ? 1 : 0, held, who, gear].join('|') + k2;
-  const big = !!o.spear || o.act === 'thrust' || o.act === 'slash' || !!o.act?.startsWith('hoe');                       // con lanza: lienzo más grande (la lanza es más larga que la persona)
+  const big = !!zp || !!o.spear || o.act === 'thrust' || o.act === 'slash' || !!o.act?.startsWith('hoe');                       // con lanza: lienzo más grande (la lanza es más larga que la persona)
   const [ox, oy] = o.act === 'pole' ? [8, 40] : big || HARVEST.has(o.act) ? [8, 8] : [0, 0];       // la vara llega hasta la copa de una palmera
-  return bake(s, k, 32 + ox * 2, 32 + oy, () => (ox && origin(ox, oy), side) ? sideView(P, B, st, o, { ph, moving, run, breathe, bl, work, act: o.act, tired: o.tired ?? 0, tense: o.tense ?? 0, behind, lookUp, slope, spear: o.spear, sneak: o.sneak && !o.act, phys: ph2 })
+  return bake(s, k, 32 + ox * 2, 32 + oy, () => (ox && origin(ox, oy), side) ? sideView(P, B, st, o, { ph, moving, run, breathe, bl, work, act: o.act, tired: o.tired ?? 0, tense: o.tense ?? 0, behind, lookUp, slope, spear: o.spear, sneak: o.sneak && !o.act, phys: ph2, zp })
     : frontView(P, B, st, o, o.dir === 'up', { ph, moving, run, breathe, bl, held, tired: o.tired ?? 0, lookX: lk ? Math.sign(Math.round(lk.dx * 2)) : 0, lookUp, spear: o.spear }));
 }
 // El mismo cuerpo, quieto: para los íconos, la ficha y el mapa de lejos (a la mitad, humanFar). pose: stand | stepA | stepB | lie | dead.
 const STILLS = new Map();
 export function humanFrame(look, sex, o = {}) {
-  const key = [look.color, look.hair, look.skin, sex, look.race ? look.race + look.lamp : '', o.dir ?? 'down', o.pose ?? 'stand', o.young ? 1 : 0, o.old ? 1 : 0, (o.seed ?? 0.37).toFixed(4), o.pick ? 1 : 0, o.helm ? 1 : 0, +(o.crown ?? 0), o.sword ? 1 : 0, +(o.shield ?? 0), (o.load ?? '') + (o.shroud ?? ''), bagKey(o)].join('|');
+  const key = [look.color, look.hair, look.skin, sex, look.race ? look.race + look.lamp : '', look.z ? 1 : 0, o.dir ?? 'down', o.pose ?? 'stand', o.young ? 1 : 0, o.old ? 1 : 0, (o.seed ?? 0.37).toFixed(4), o.pick ? 1 : 0, o.helm ? 1 : 0, +(o.crown ?? 0), o.sword ? 1 : 0, +(o.shield ?? 0), (o.load ?? '') + (o.shroud ?? ''), bagKey(o)].join('|');
   let c = STILLS.get(key);
   if (c) return c;
   if (STILLS.size > 900) STILLS.clear();
@@ -428,6 +500,16 @@ function proneView(P, B, st, o, f, up, bl) {
   taper(x0 + 18, G - 5, x0 + 21 + sw, G - 1.5, 2, 2, P.shirtC); taper(x0 + 21 + sw, G - 1.5, x0 + 26 + sw, G - 2, 2, 2, P.skinC); hand(P, x0 + 27 + sw, G - 2);
 }
 
+// En qué anda el zombie: mordiendo (zombie-acts.js), manoteando o levantándose del suelo. o.zombie: { u, foe, gap, low, ate, rise }
+function undeadPose(B, o) {
+  const z = o.zombie, A = B.arm, q = o.seed ?? 0, race = o.look.race, p = z.u != null ? folkBite(race, z.u, A, z.gap ?? 12, z.low ?? 0) : folkGrope(race, o.t, q, A, z.foe);
+  if (z.u == null && z.rise < 1) { const k = 1 - z.rise; p.crouch += Math.round(7 * k); p.lean += Math.round(5 * k); p.hy += Math.round(3 * k); p.far = [3, A * (0.4 + 0.5 * k)]; p.near = [2, A * (0.5 + 0.4 * k)]; }
+  const n = Math.sin(o.t * 9 + q * 20) + Math.sin(o.t * 3.7 + q * 40); p.flick = race === 'alien' ? (n > 0.5 ? 2 : n > -0.5 ? 1 : 0) : 0;
+  return p;
+}
+// Los dedos: garras cortas; las del elfo, largas. Con sangre si ya mordió.
+function claws(P, o, x, y, long, dim) { const c = o.ate ? GORE : P.skin[dim ? 1 : 2], n = long ? 3 : 1; x = Math.round(x); y = Math.round(y); R(x + 1, y - 1, n, 1, c); R(x + 1, y + (long ? 1 : 0), n, 1, c); if (long) R(x + 1, y, n - 1, 1, P.skin[dim ? 2 : 4]); }
+
 // ---- de costado ----
 function sideView(P, B, st, o, q) {
   const { run, work, act } = q, F = o.sex === 'F';
@@ -435,35 +517,34 @@ function sideView(P, B, st, o, q) {
   // inclinación del cuerpo: al correr, al subir una cuesta, al golpear; cansado se dobla un poco; el viejo, encorvado
   const sneak = q.sneak ? 1 : 0, kneel = KNEEL.has(act) ? 1 : 0;           // acechando: agachado; carneando: en cuclillas
   const Ph = q.phys;
-  const lean = Math.round(Ph.lean) + strike + B.stoop + (o.zombie ? 1 : 0);
-  const bob = Ph.bob - (act === 'reach' && work > 0.6 ? 1 : 0);                                                       // sube en el medio del paso
-  const crouch = (act && strike ? 1 : 0) + sneak * 3 + kneel * 5;          // flexiona las rodillas al pegar, al acechar y al carnear
-  const hipX = 16, hipY = B.hip + bob + crouch;
+  const zp = q.zp, lean = Math.round(Ph.lean) + strike + B.stoop + (zp?.lean ?? 0);
+  const bob = Ph.bob - (zp?.lift ?? 0) - (act === 'reach' && work > 0.6 ? 1 : 0);                                                       // sube en el medio del paso
+  const crouch = (act && strike ? 1 : 0) + sneak * 3 + kneel * 5 + (zp?.crouch ?? 0);          // flexiona las rodillas al pegar, al acechar y al carnear
+  const hipX = 16 + (zp?.step ?? 0), hipY = B.hip + bob + crouch;
   const shY = B.sh + bob + crouch + (q.tired > 0.66 ? 1 : 0), shX = hipX + lean;
   // cada pie donde quedó clavado (o en el aire, pisando adelante); en la cuesta, el pie de arriba apoya más alto
-  const legs = Ph.feet.map(([fx, fy]) => [hipX + fx, B.ank - fy - Math.round(fx * q.slope)]);
+  const legs = zp ? Ph.feet.map(([fx, fy], i) => [16 + fx + zp.step * (zp.lift ? 1 : i ? 1.3 : 0.5), B.ank - fy - zp.lift - Math.round(fx * q.slope)]) : Ph.feet.map(([fx, fy]) => [hipX + fx, B.ank - fy - Math.round(fx * q.slope)]);
   const arm = (far) => {                                                    // brazos (péndulos) que se balancean al revés que las piernas
     const sw = (far ? -1 : 1) * Ph.sw;
     return [shX + 0.5 + sw + (run ? 1 : 0), shY + B.arm - (run ? 2 : 0) - Math.abs(sw) * 0.25];
   };
-  const nod = o.zombie ? 1 : act === 'head' ? 1 : act === 'grieve' ? 2 : 0;
-  const hx = shX - 4 + (nod ? 1 : 0) + (B.kid ? 1 : 0) + (q.tired > 0.66 ? 1 : 0) + Math.min(1, B.stoop) + Math.round(Ph.lag[0]) - (o.reel ? 2 : 0), hy = B.headY + nod + bob + crouch + (q.tired > 0.66 ? 1 : 0) + (B.stoop ? 1 : 0) + Math.round(Ph.lag[1]);
+  const nod = act === 'head' ? 1 : act === 'grieve' ? 2 : 0;
+  const hx = shX - 4 + (nod ? 1 : 0) + (B.kid ? 1 : 0) + (q.tired > 0.66 ? 1 : 0) + Math.min(1, B.stoop) + Math.round(Ph.lag[0]) - (o.reel ? 2 : 0) + (zp?.hx ?? 0), hy = B.headY + (zp?.hy ?? 0) + nod + bob + crouch + (q.tired > 0.66 ? 1 : 0) + (B.stoop ? 1 : 0) + Math.round(Ph.lag[1]);
   if (o.load === 'pack') pack(shX - 4, shY);                                // el fardo del comerciante, a la espalda
   const up = o.shield && (o.block || SHIELDED.has(act));                    // peleando, el escudo va adelante; si no, colgado a la espalda
   if (o.shield && !up && !o.load) shieldEdge(shX - 4, shY + 5, -1, o.shield);
   if (o.bow && act !== 'bow' && !o.load) bowBack(shX - 3, shY + 3);         // el arco, a la espalda
   if (SORROW.has(act)) sorrow(P, B, shX, shY, hx, hy, act, work, true);
-  const zs = o.zombie ? Math.round(Math.sin(o.t * 2.1 + (o.seed ?? 0) * 9) * 2) : 0;   // zombie: los brazos estirados adelante, uno más caído que el otro
-  if (o.zombie) armTo(P, B, shX, shY + 1, shX + B.arm * 1.15, shY + 1 - zs * 0.6, -1);
+  if (zp) { armTo(P, B, shX, shY + 1, shX + zp.far[0], shY + zp.far[1], -1); claws(P, o, shX + zp.far[0], shY + zp.far[1], zp.claw, 1); }
   else if (!act) { const [ax, ay] = arm(true); armTo(P, B, shX, shY + 1, ax, ay, -1); }
   const [fl, nl] = legs;
   if (HARVEST.has(act)) harvestFar(P, B, shX, shY, act, work);
   legTo(P, B, hipX - 0.5, hipY, fl[0], fl[1], -1);
   legTo(P, B, hipX + 0.5, hipY, nl[0], nl[1]);
-  torso(P, B, st, F, hipX, hipY, shX, shY, q, legs);
-  if (Ph.hair) hairChain(P, st, Ph.hair, crouch);
+  torso(P, B, st, F, hipX, hipY, shX, shY, q, legs); if (zp) rags(P, B, st, o, hipX, hipY, shX, shY);
+  if (Ph.hair) hairChain(P, st, zp ? Ph.hair.map(([a, b]) => [a + zp.step + zp.lean + zp.hx, b + zp.hy - zp.lift]) : Ph.hair, crouch);
   R(shX - 1, shY - 2, 3, 2, P.skin[2]); if (st.hair === 'bun' && F) q.behind ? bunTop(P, hx + 4, hy) : bun(P, hx - 1, hy + 2);
-  face(P, st, o, q.behind ? 'down' : 'side', hx, hy, { bl: q.bl || o.reel, up: q.lookUp > 0.5 || LOOKUP.has(act) ? 1 : 0 });
+  face(P, st, o, q.behind ? 'down' : 'side', hx, hy, { bl: q.bl || o.reel, up: q.lookUp > 0.5 || LOOKUP.has(act) ? 1 : 0, jaw: zp?.jaw, chunk: zp?.chunk, glow: zp?.glow, flick: zp?.flick });
   if (o.bag && !o.load) {
     if (o.bag.bunch) bunch(shX - 4, shY - 3);
     if (o.bag.basket) act && !HARVEST.has(act) ? basket(o.bag, hipX - 9, B.ank - 3) : basket(o.bag, hipX - 3, hipY, shX + 1, shY);
@@ -472,7 +553,7 @@ function sideView(P, B, st, o, q) {
   if (o.sword && !act) sword(hipX - 1, hipY - 1);
   if (up) { const k = o.block ? 1 : 0, x = shX + 5 + k, y = shY + 4 - k * 3; armTo(P, B, shX, shY + 1, x - 1, y, -1); shieldEdge(x + 1, y, 1, o.shield); }
   if (o.load === 'game') game(shX - 5, shY - 2, o);
-  if (o.zombie) armTo(P, B, shX, shY + 1, shX + B.arm * 1.15, shY + 3 + zs * 0.6);
+  if (zp) { armTo(P, B, shX, shY + 1, shX + zp.near[0], shY + zp.near[1]); claws(P, o, shX + zp.near[0], shY + zp.near[1], zp.claw, 0); }
   else if (SORROW.has(act)) sorrow(P, B, shX, shY, hx, hy, act, work, false);
   else if (HARVEST.has(act)) harvest(P, B, shX, shY, hipX, hipY, hx, hy, act, work, o.pluck);
   else if (act === 'punch' || act === 'guard' || act === 'shake') fists(P, B, shX, shY, act, work);
@@ -513,6 +594,12 @@ function torso(P, B, st, F, hipX, hipY, shX, shY, q, legs) {
   R(Math.round(hipX - (w - 1) / 2), waist, w - 1, 1, P.belt[3]); R(Math.round(hipX - (w - 1) / 2), waist, 1, 1, P.belt[2]); R(Math.round(hipX + w / 2) - 2, waist, 1, 1, GOLD[4]);
   if (st.orc && !B.kid) fur(shX - w / 2, top - 1, w, st.id);
   R(shX + 1, top, 2, 1, P.linen[3]);                                        // el cuello de la camisa
+}
+// La ropa rota, con la piel a la vista, y la sangre en el pecho del que ya mordió. Al elfo le crece un hongo en el hombro.
+function rags(P, B, st, o, hipX, hipY, shX, shY) {
+  const K = P.skin, x = Math.round(shX - B.torsoW / 2); R(x + 1, shY + 2, 2, 2, K[3]); R(x + 1, shY + 4, 1, 1, K[2]); R(x + B.torsoW - 3, hipY - 4, 2, 1, K[2]); R(hipX - 1, hipY, 1, 2, P.pants[1]);
+  if (o.ate) { R(shX, shY, 3, 2, GORE); R(shX + 1, shY + 2, 1, 3, GORE); R(shX + 2, shY + 2, 1, 1, GORE2); }
+  if (st.elf && !B.kid) shroom(x, shY - 1, 0);
 }
 function hairChain(P, st, H, crouch) {                                      // el pelo largo, detrás: suelto, o en una trenza atada
   const C = P.face, braid = st.hair === 'braid', n = H.length - 1;

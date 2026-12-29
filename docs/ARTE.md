@@ -458,6 +458,12 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 
 - **El espantapájaros** (`render/scarecrow.js`) usa el grano de la gente, medio punto de los edificios.
 
+## Zombies (v632, `src/render/zombie-acts.js`)
+
+- La mordida tiene cinco tiempos: envión hacia atrás, caída encima, agarre con sacudón, tirón y masticar con un pedazo en la boca. La boca toca a la víctima; sin eso parece que no hace nada.
+- La gente zombie camina torcida, con los brazos adelante y la ropa rota. Cada raza conserva lo suyo, arruinado: alien gris con antenas caídas y luz verdosa, orco pálido con un colmillo roto, enano con la barba rala y sucia, elfo con la vincha marchita y hongos en la piel.
+- Los animales usan la mezcla verde sobre su propio cuerpo, con sangre en el hocico. El dragón no: tiene escamas apagadas, costillas a la vista, un ojo blanco y las alas rotas.
+
 ## Muertos, fuego y noche
 
 - El muerto se dibuja con su propio cuerpo, tumbado y con las patas tiesas hacia arriba (con las patas abajo parecía echado). Sangre solo si lo mataron o lo comieron. Después costillas y huesos (`render/dead.js`). La cría muerta va con su tamaño de cría (`Carcass.small`; en los chicos, `deadFrame.size` y `deadFrame.shrink`), nunca con el del adulto (v519).

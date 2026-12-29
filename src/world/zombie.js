@@ -5,7 +5,7 @@
 //   1. Infectado (zv): sigue siendo él y todavía se puede salvar. Alguno le gana solo, y a la gente la ayuda mucho un sanador.
 //   2. Se desploma y se levanta zombie (mad.z): es el mismo cuerpo, sin miedo, sin hambre ni sueño. Camina lento hacia el que tenga más cerca y lo muerde.
 //      Al que deja sin fuerzas no lo mata: se levanta zombie. Después de contagiar a uno se queda un rato quieto.
-//   3. El cuerpo se le deshace: dura un día y pico, o dos. También lo pueden matar.
+//   3. No se pudre: anda hasta que lo matan, lo queman o lo cura la Bendición. Un brote puede terminar con toda la isla, y está bien (29 dic: «esa es la gracia»).
 // La persona que se convierte deja de ser del pueblo: su nombre, su casa y sus cosas quedan guardados en mad.was, y vuelven si la curan (la Bendición) o
 // la reviven después de muerta. El que se salva queda inmune (zimm).
 // zv y mad viven en el Brain de los grandes y en la misma criatura si es chica. grid.zombies lleva la cuenta del brote y se guarda.
@@ -22,12 +22,16 @@ import { FEET } from './solid.js';
 import { die, hasMind } from './critter-mind.js';
 import { alive, around, at, begin, GO, halfX, hooks, isBug, keyOf, move, stuck, within } from './frenzy.js';
 import { madAbout } from './mad.js';
+import { dragonYield } from './dragon.js?v=632';
 import { restBrain } from './soul.js';
+import { wetAt } from './anywhere.js';
 import { tell, whoWas } from './farewell.js';
 import { kinBack } from './revive.js';
 import { nameOf } from './family.js';
 import { luckOf } from './luck.js';
 
+// Cómo anda cada uno. El dragón zombie no caza ni vuelve a su guarida: vuela bajo y a los tumbos hasta el vivo más cerca, se le planta al lado y lo muerde.
+const DRAKE = { air: ['home', 0.11] }, wayOf = k => k === 'dragon' ? DRAKE : GO[k];
 const STEP = 20, NEVER = 1e12, DOWN = 60;                                  // DOWN: cuánto queda tirado antes de levantarse
 const isE = x => typeof x === 'number';
 const holder = (w, x) => (isE(x) ? w.get(x, 'Brain') : x);
@@ -36,7 +40,6 @@ const isP = (w, x) => isE(x) && w.has(x, 'Person');
 export const zombieOf = b => (b?.mad?.z ? b.mad : null);
 export const infectedOf = b => b?.zv ?? null;
 export const zombieB = (w, x) => zombieOf(holder(w, x));
-const hearty = x => !isE(x) && isBug(x) ? [0.4, 0.3] : !isE(x) ? [0.8, 0.6] : [1, 0.8];   // cuánto dura entero: al menos, y cuánto más
 // A los chicos de la gente no los toca. El que está por nacer o el pez que salta (un dibujo) tampoco.
 export const canTurn = (w, x) => (isE(x) ? !(isP(w, x) && lifeStage(w, x) === 'young') && w.has(x, 'Health') && !w.has(x, 'Carcass') : !!x && !x.gone && hasMind(x) && x.k !== 'stranded');
 const books = (grid, tick) => (grid.zombies ??= { at: tick, got: 0, turned: 0, cured: 0, dead: 0, people: 0, top: 0, said: 0 });
@@ -66,8 +69,8 @@ export function zombify(w, grid, o, tick) {
 const STAYS = new Set(['Position', 'Species', 'Sex', 'Genes', 'Health', 'Needs', 'Brain', 'Age', 'Mover', 'Family', 'Critter', 'Vital']);
 const busy = (w, e, b) => b.canoe != null || b.over || b.nb || b.job?.aboard || w.get(e, 'Mover')?.aloft || w.get(e, 'Mover')?.washed;
 export function turn(w, grid, x, tick) {
-  const b = holder(w, x), k = keyOf(x), [a, more] = hearty(x), end = tick + Math.round((a + more * hash(k, tick, 933)) * TPD);
-  const M = { at: tick, until: NEVER, style: 'zombie', z: 1, rise: tick + DOWN, end, n: 0, hits: 0, foe: null, last: null, next: tick + DOWN + 20, chase: 0, over: null };
+  const b = holder(w, x), k = keyOf(x);
+  const M = { at: tick, until: NEVER, style: 'zombie', z: 1, rise: tick + DOWN, n: 0, hits: 0, foe: null, last: null, next: tick + DOWN + 20, chase: 0, over: null };
   if (isE(x)) {
     if (busy(w, x, b)) return false;
     const H = w.get(x, 'Health'), m = w.get(x, 'Mover'), p = w.get(x, 'Position'), human = w.has(x, 'Person'), has = {};
@@ -82,7 +85,8 @@ export function turn(w, grid, x, tick) {
   } else {
     if (stuck(x) || x.aloft || x.washed || x.away) return false;
     x.mad = M; x.zv = undefined; x.ease = undefined; x.whisp = null; x.vh = Math.max(x.vh ?? 1, 0.7); if (x.layAt !== undefined || isBug(x)) x.layAt = NEVER;
-    if (GO[x.k]) begin(x, M);
+    if (x.k === 'dragon') { dragonYield(w, grid, x); x.flameAt = x.meal = x.grudge = null; }   // abre las garras
+    if (wayOf(x.k)) begin(x, M);
   }
   const q = at(w, x); burst(q.x, q.y - 0.2 - (q.z ?? 0), 'rot');
   books(grid, tick).turned++; madAbout(tick);
@@ -94,7 +98,7 @@ export function cureZ(w, grid, root, o, tick) {
   const x = o?.e ?? o?.c ?? o?.b, b = x != null && holder(w, x), M = zombieOf(b); if (!b || !(M || b.zv)) return false;
   const Z = books(grid, tick); Z.cured++; b.zimm = 1;
   if (b.zv) { b.zv = undefined; if (isE(x) && w.get(x, 'Sick')?.kind === 'zombie') w.remove(x, 'Sick'); if (!M) return true; }
-  if (!isE(x)) { M.z = 0; M.zed = 1; M.over = M.until = tick; M.foe = null; if (x.layAt === NEVER) x.layAt = tick + TPD; for (const k of ['vf', 've', 'vw']) x[k] = Math.max(0.6, x[k] ?? 0.6); return true; }   // y vuelve adonde estaba (comeHome, en frenzy.js)
+  if (!isE(x)) { M.z = 0; M.zed = 1; M.over = M.until = tick; M.foe = null; if (x.k === 'dragon') { M.o = null; x.s = 'home'; x.t = 0; } if (x.layAt === NEVER) x.layAt = tick + TPD; for (const k of ['vf', 've', 'vw']) x[k] = Math.max(0.6, x[k] ?? 0.6); return true; }   // y vuelve adonde estaba (comeHome, en frenzy.js)
   const H = w.get(x, 'Health'), n = w.get(x, 'Needs'), m = w.get(x, 'Mover'); b.mad = undefined; b.job = null; b.asleep = false; b.nextThink = tick; m.gates = undefined; m.path.length = 0;
   for (const [k, v] of Object.entries(M.was?.has ?? {})) if (!w.has(x, k)) w.add(x, k, v);
   H.hp = Math.max(H.hp, H.max * 0.5); for (const k in n) if (typeof n[k] === 'number' && n[k] < 0.6) n[k] = 0.6;
@@ -131,7 +135,7 @@ export const dropFoe = drop;
 const CROSS = { v: 1, fear: 0, why: 'zombie', cause: 'zombie' };
 export function bite(w, grid, rng, tick, x, F) {
   const M = holder(w, x).mad, q = at(w, F), bugX = !isE(x) && isBug(x), bugF = !isE(F) && isBug(F), k = clamp(halfX(w, x) / Math.max(0.03, halfX(w, F)), 0.05, 2);
-  M.hits++; if (!isE(x)) x.hitAt = tick;
+  M.hits++; if (!isE(x)) x.hitAt = tick; if (!bugX && !bugF) burst(q.x - clamp(q.x - at(w, x).x, -0.3, 0.3), q.y - 0.35 - (q.z ?? 0), 'blood');
   let caught = false;
   if (bugF) { burst(q.x, q.y - (q.z ?? 0), 'dust'); caught = rng() < 0.4 && infectZ(w, grid, F, tick) === 'ok'; if (!caught && !F.zimm && rng() < 0.2) die(F, 'zombie'); }
   else {
@@ -152,20 +156,22 @@ export function bite(w, grid, rng, tick, x, F) {
 
 // ---- el cuerpo de los chicos y los insectos ---- true: este tick fue de zombie.
 const PACE = 0.5, REST = { dry: ['', 0] };                                 // REST: el que vive pegado o enterrado no va a ningún lado: muerde al que se le arrima
+const isWet = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return !grid.inside(X, Y) || wetAt(grid, Y * grid.w + X); };
 hooks.undead = undeadStep;
 export function undeadStep(w, grid, rng, c, tick) {
-  const M = c.mad, K = GO[c.k];
+  const M = c.mad, K = wayOf(c.k), drake = c.k === 'dragon';
   if (tick < M.rise) { if (!M.o || (c.z ?? 0) > 0.05 && K) c.z = Math.max(0, (c.z ?? 0) - 0.06); return true; }
   if (K && !M.o) begin(c, M);
-  const far = !K ? 0.8 : isBug(c) ? 5 : (c.k === 'whale' || c.k === 'orca' || c.k === 'shark') ? 22 : K.air ? 14 : Math.min(12, Math.max(3, (K.dry ?? K.wet)[1] * 260));
+  const far = !K ? 0.8 : drake ? 30 : isBug(c) ? 5 : (c.k === 'whale' || c.k === 'orca' || c.k === 'shark') ? 22 : K.air ? 14 : Math.min(12, Math.max(3, (K.dry ?? K.wet)[1] * 260));
   if (K && !K.air && !K.hop && (c.z ?? 0) > 0.05) { c.z = Math.max(0, c.z - 0.06); return true; }
   let F = M.foe == null ? null : w.has(M.foe, 'Critter') ? w.get(M.foe, 'Critter') : M.foe;
   if (F != null && (!alive(w, F) || zombieB(w, F) || holder(w, F)?.zv || !within(grid, K ?? { dry: 1, wet: 1 }, { id: isE(F) ? '' : F.k, p: at(w, F) }) || Math.hypot(at(w, F).x - c.x, at(w, F).y - c.y) > far * 1.5)) { drop(M, tick); F = null; }
   if (F == null && tick >= (M.next ?? 0)) { M.next = tick + (K ? 16 : 40); F = pickLiving(w, grid, c, tick, far, K ?? { dry: 1, wet: 1 }); }
   if (F == null) { if (K && tick >= (M.next ?? 0) - 40) drift(w, grid, rng, c, K, M, tick, far); return true; }
   const p = at(w, F), q = { x: p.x, y: p.y + (isE(F) && !K?.air ? FEET : 0), z: isE(F) ? 0.4 : p.z ?? 0 }, L = halfX(w, c) + halfX(w, F) + 0.08, side = c.x < q.x ? -1 : 1;
-  const sided = K && !K.air && !isBug(c) && L > 0.45, gx = sided ? q.x + side * L * 0.9 : q.x, close = sided ? Math.hypot(gx - c.x, q.y - c.y) < 0.25 : Math.hypot(q.x - c.x, q.y - c.y) < Math.max(0.16, L * 0.8);
-  if (K?.air) c.z = (c.z ?? 0) + clamp(Math.max(isBug(c) ? 0.15 : 0.35, q.z + 0.15) - (c.z ?? 0), -0.06, 0.06);
+  const sided = drake || K && !K.air && !isBug(c) && L > 0.45, gx = drake ? q.x + side * (1.12 + halfX(w, F)) : sided ? q.x + side * L * 0.9 : q.x, close = sided ? Math.hypot(gx - c.x, q.y - c.y) < (drake ? (M.blow != null ? 1 : 0.5) : 0.25) : Math.hypot(q.x - c.x, q.y - c.y) < Math.max(0.16, L * 0.8);
+  if (drake) { const land = Math.hypot(gx - c.x, q.y - c.y) < 2.5 && !isWet(grid, c.x, c.y); c.z = Math.max(0, (c.z ?? 0) + clamp((land ? 0 : 1.7 + Math.sin(tick * 0.11) * 0.3) - (c.z ?? 0), -0.07, 0.06)); }
+  else if (K?.air) c.z = (c.z ?? 0) + clamp(Math.max(isBug(c) ? 0.15 : 0.35, q.z + 0.15) - (c.z ?? 0), -0.06, 0.06);
   if (!close) {
     if (!K) { drop(M, tick); return true; }
     if (!move(grid, c, K, gx, q.y, PACE * lurch(c, tick), M)) M.stuck = (M.stuck ?? 0) + 1; else M.stuck = 0;
@@ -187,7 +193,7 @@ function drift(w, grid, rng, c, K, M, tick, far) {
     const h = !K.air && !isBug(c) ? hordeNear(w, c, 14, tick) : null, a = rng() * 6.283, r = Math.min(4, 1 + far * 0.3);
     M.gx = h ? h[0] : c.x + Math.cos(a) * r; M.gy = h ? h[1] : c.y + Math.sin(a) * r * 0.7; M.turn = tick + 60 + Math.floor(rng() * 160);
   }
-  if (K.air) c.z = (c.z ?? 0) + clamp(0.5 - (c.z ?? 0), -0.04, 0.04);
+  if (K.air) c.z = (c.z ?? 0) + clamp((c.k === 'dragon' ? 1.6 : 0.5) - (c.z ?? 0), -0.04, 0.04);
   if (!move(grid, c, K, M.gx, M.gy, PACE * 0.7 * lurch(c, tick), M)) M.gx = null;
 }
 
@@ -224,32 +230,30 @@ function course(w, grid, x, b, tick) {
   if (S && S.treatedUntil > tick) V.cared = 1;
   V.sev = Math.min(1, V.from + (1 - V.from) * (tick - V.at) / Math.max(1, V.end - V.at)); if (mine) S.severity = Math.min(1, V.sev);
   if (tick < V.end) return false;
-  if (V.won == null) V.won = !V.fell && hash(keyOf(x), V.at, 934) < clamp(0.15 + (V.cared ? 0.55 : 0) + 0.3 * (isE(x) ? luckOf(w, x) : x.luck ?? 0), 0, 0.95) ? 1 : 0;
+  // al que lo infectó quien juega (from 0.3) no se le pasa solo: únicamente si alguien lo cuida
+  if (V.won == null) V.won = !V.fell && (V.cared || V.from < 0.2) && hash(keyOf(x), V.at, 934) < clamp(0.15 + (V.cared ? 0.55 : 0) + 0.3 * (isE(x) ? luckOf(w, x) : x.luck ?? 0), 0, 0.95) ? 1 : 0;
   if (V.won) { b.zv = undefined; b.zimm = 1; if (mine) w.remove(x, 'Sick'); grid.zombies.cured++; return false; }
   return turn(w, grid, x, tick);                                            // (si está en un bote o en el aire, espera)
 }
-// Un zombie no come, no duerme ni envejece, pero el cuerpo no le dura.
+// Un zombie no come, no duerme, no envejece ni se pudre.
 function undead(w, x, b, M, tick) {
   if (isE(x)) {
-    const n = w.get(x, 'Needs'), a = w.get(x, 'Age'), V = w.get(x, 'Vital'), H = w.get(x, 'Health');
+    const n = w.get(x, 'Needs'), a = w.get(x, 'Age'), V = w.get(x, 'Vital');
     n.hunger = 0.35; n.energy = 0.5; if (n.thirst != null) n.thirst = 0.5; if (a) a.ticks -= STEP; if (V) V.stress = 0;
     if (tick >= M.rise && b.asleep) b.asleep = false;
-    if (tick >= M.end) { H.hp = 0; H.cause = 'zombie'; }
   } else {
     x.vf = 0.35; x.ve = 0.5; x.vw = 0.5; if (x.age != null) x.age = Math.max(0, x.age - STEP); if (x.dies != null) x.dies += STEP; x.wrath = null;
-    if (tick >= M.end) die(x, 'zombie');
   }
 }
 
 // ---- para la ficha y el dibujo ----
 export const wasName = b => b?.mad?.z ? b.mad.was?.has?.Person?.name ?? null : null;
-const spell = t => (t > TPD * 1.5 ? `${Math.round(t / TPD)} días` : t > TPD * 0.75 ? 'un día' : t > TPD * 0.3 ? 'medio día' : 'unas horas');
 export function zombieRows(w, x, tick, fem) {
   const b = holder(w, x), M = zombieOf(b), V = b?.zv, ga = (m, f) => (fem ? f : m); if (!M && !V) return null;
   if (V) return { sum: 'Se puede convertir en zombie', bar: ['Infección', V.sev], rows: [['danger', V.cared ? 'lo está tratando un sanador: tiene más chances de salvarse' : isP(w, x) ? 'si un sanador lo trata a tiempo, puede salvarse' : 'pocos se salvan solos', 'Ahora:'], ['star', 'la cura al instante', 'La Bendición:']] };
-  return { sum: tick < M.rise ? 'Se está por levantar' : M.n ? `Contagió a ${M.n}` : 'Todavía no contagió a nadie', bar: ['Cuerpo', clamp((M.end - tick) / Math.max(1, M.end - M.at), 0, 1)], rows: [
+  return { sum: tick < M.rise ? 'Se está por levantar' : M.n ? `Contagió a ${M.n}` : 'Todavía no contagió a nadie', rows: [
     ['blood', M.n ? `ya contagió a ${M.n}` : 'todavía no contagió a nadie', 'Mordidas:'],
-    ['info', `el cuerpo se le deshace en ${spell(M.end - tick)}`, 'Le queda:'],
+    ['info', 'no se pudre: anda hasta que alguien lo frena', 'Su cuerpo:'],
     ['calm', 'no tiene miedo, hambre ni sueño. No reconoce a los suyos', 'Su mente:'],
     ['star', M.was?.human ? 'lo vuelve a ser quien era, con sus recuerdos' : ga('lo vuelve a la normalidad', 'la vuelve a la normalidad'), 'La Bendición:'],
   ].filter(Boolean) };

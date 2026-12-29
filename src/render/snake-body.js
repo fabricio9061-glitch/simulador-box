@@ -2,9 +2,9 @@
 // El cuerpo es una cadena que pasa por donde pasó la cabeza: las curvas quedan quietas contra el suelo y el cuerpo se desliza por ellas,
 // también cuando dobla, sube o baja. La víbora cornuda anda de costado, levantando el cuerpo en lazos; la boa va casi derecha y despacio.
 // Acá se arma la postura (los puntos del cuerpo) y se pinta: escamas, dibujo del lomo de cada una, cabeza con sus ojos, lengua y capuchón.
-import { px, put, peek, bake, clamp } from './rig-kit.js?v=631';
-import { mix, shade } from './body.js?v=631';
-import { tones, dimOf } from './pixel-light.js?v=631';
+import { px, put, peek, bake, clamp } from './rig-kit.js?v=632';
+import { mix, shade } from './body.js?v=632';
+import { tones, dimOf } from './pixel-light.js?v=632';
 import { SPECIES } from '../data/species.js';
 
 export const K = 2;                                                       // puntos finos por píxel de los demás animales
@@ -199,6 +199,7 @@ export function snakeCanvas(s, act, o) {
   const want = hoodUp ? 2 : act === 'pose' ? 1 : act === 'stalk' || act === 'bite' || act === 'snarl' || act === 'alert' || act === 'stare' || act === 'hes' || act === 'air' ? 1 : 0, ease = s.fresh === false ? Math.min(1, s.dt * 6) : 1;
   s.rs = (s.rs ?? 0) + (want - (s.rs ?? 0)) * ease;
   if (act === 'bite' && t >= (s.lungeAt ?? 0)) { s.lungeU = t + 0.15; s.lungeAt = t + 0.4 + Math.random() * 0.8; }
+  if (o.zu != null) { s.lungeAt = t + 1; s.lungeU = o.zu > -2 && o.zu < 9 ? t + 0.1 : 0; }   // el zombie muerde cuando le toca (zombie-acts.js)
   const bite = t < (s.lungeU ?? 0); s.lg = (s.lg ?? 0) + ((bite ? 1 : 0) - (s.lg ?? 0)) * Math.min(1, s.dt * 26);
   if (t >= (s.tongueAt ?? 0)) { s.tongueU = t + 0.3 + Math.random() * 0.3; s.tongueAt = t + (1 + Math.random() * 3) / (want ? 3 : 1); }
   const tongue = belly || act === 'pose' || (!asleep && !bite && t < s.tongueU && Math.sin(t * 45) > -0.3);

@@ -788,6 +788,9 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - La persona que se convierte pierde `Person`, `Home`, `Mood` y los demás componentes de gente, que quedan en `mad.was.has`. `cureZ` se los devuelve, y `soul.js` y `death.js` guardan a la persona de antes, así `revive` la trae sana. **Trampa:** una entidad con especie `human` puede no tener `Person`: quien cuente o liste gente tiene que pedir `Person`, no mirar la especie.
 - `undeadStep` mueve a los chicos y a los insectos; `ai/jobs/zombie-jobs.js`, a los grandes y a la gente. `zombieSystem` corre cada 20 pasos y solo si existe `grid.zombies`.
 - `hooks` vive en `mad.js` y no en `frenzy.js` porque los dos se importan entre sí: al arrancar, `zombie.js` lo usaba antes de que existiera.
+- La mordida se dibuja con `src/render/zombie-acts.js` (v632). `biteOf` y `biteOfC` dan en qué momento va, en pasos: negativo toma envión, 0 prende, hasta 9 sacude, hasta 12,5 arranca y hasta 21 mastica. De ahí sale la pose de cada cuerpo (`rig-human`, `beasts`, `critter-rig`, `critters`, `insects`, `dragon-body`).
+- El dragón no está en `GO` (no se vuelve loco), así que su forma de andar de zombie es `DRAKE`, en `zombie.js`. **Trampa:** no armes una tabla con `...GO` al cargar `zombie.js`: se importan en círculo y `GO` todavía no existe.
+- `herramientas/zombies.mjs` saca una tira de la mordida por especie (`PARTE=fotos QUE=bear,crab`) e infecta a uno de cada una (`PARTE=todos`).
 - Una especie nueva entra sola. Si vive pegada o enterrada, mirá `GO` en `frenzy.js`. El dibujo es una mezcla sobre el cuadro terminado (`marks.js`, `blight.js`), y `insects.js` cambia los colores de los que se dibujan a mano.
 
 ### La peste (v529)

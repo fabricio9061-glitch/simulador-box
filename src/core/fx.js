@@ -27,6 +27,7 @@ const KINDS = {
   heal: { colors: ['#8fd45f', '#c8f5a8', '#ffffff'], n: 3, up: 0.8, life: 900, g: -0.3, size: 1.5 },
   miasma: { colors: ['rgba(120,132,58,0.75)', 'rgba(86,96,52,0.7)', 'rgba(150,120,150,0.55)'], n: 3, up: 0.6, life: 1700, g: -0.25, size: 2, drift: true },   // el aire malo de la peste
   rot: { colors: ['rgba(110,150,60,0.8)', 'rgba(74,104,48,0.75)', 'rgba(120,40,52,0.7)'], n: 4, up: 0.7, life: 1300, g: -0.12, size: 1.6, drift: true },   // la infección zombie: verde podrido y sangre vieja
+  blood: { colors: ['#8c1f22', '#a62a2a', '#6e181c'], n: 4, up: 1.3, life: 520, size: 1 },   // la mordida de un zombie
   grace: { colors: ['#fff6d6', '#f8d766', '#ffe9a0'], n: 3, up: 0.5, life: 1300, g: -0.3, size: 1.2 },   // la bendición: chispas de oro que suben
   gloom: { colors: ['rgba(92,74,122,0.8)', 'rgba(58,48,86,0.8)', 'rgba(134,108,150,0.7)'], n: 3, up: 0.35, life: 1500, g: 0.05, size: 1.7, drift: true },   // la maldición: hilachas oscuras
   heart: { colors: ['#e86a8a', '#f4a8bc'], n: 3, up: 0.9, life: 1100, g: -0.3, size: 1.6 },
