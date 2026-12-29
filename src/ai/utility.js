@@ -17,7 +17,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { patientFor } from '../world/disease.js';
 import { shunScore } from '../world/plague.js';
 import { threatNear, carcassNear, preyNear, mateNear, nearest, eggNear, isPredatorOf, sitting, reactTo } from './senses.js';
-import { heedScores } from '../world/whisper.js?v=600';
+import { heeding, heedScores } from '../world/whisper.js?v=600';
 import { mindOf, fleeDistance, charging, alarmFresh, alarmNow, applyWhims, tidyMemory, hunter, RUMINANT, bestMemory, forget, dangerAt } from './mind.js';
 import { canBreed, eggsOf } from '../systems/reproduction.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -671,6 +671,7 @@ export function think(ctx, e) {
   const brain = ctx.w.get(e, 'Brain'); if (brain.job?.type === 'WhaleHunt' && brain.job.aboard) return 'WhaleHunt';   // en alta mar no se baja nadie: decide de nuevo al volver
   if (brain.canoe != null) return aboard(ctx.w, e) ? 'Caravan' : 'Umiak';   // ni del bote de cuero o del barco de carga
   if (brain.mad?.z) { brain.why = [['Zombie', 3]]; return 'Zombie'; }   // ya no decide nada (world/zombie.js)
+  if (heeding(ctx, e)) { brain.why = [['Heed', 3]]; return 'Heed'; }   // un dios le dijo que vaya: va (world/whisper.js)
   const scores = options(ctx, e);
   const birth = birthJob(ctx, e, scores);                           // pariendo, recién nacida o ayudando en un parto (ai/jobs/birth-jobs.js)
   if (birth) { brain.why = [[birth, 3]]; return birth; }

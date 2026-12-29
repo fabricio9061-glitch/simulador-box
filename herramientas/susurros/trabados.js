@@ -1,0 +1,9 @@
+(async()=>{const S=await import('/src/world/solid.js'),w=__sb.world,grid=__sb.grid,Q={},cnt={},t0=performance.now();
+const land=[];for(let i=0;i<4000;i++){const x=Math.random()*grid.w|0,y=Math.random()*grid.h|0;if(grid.passable(x,y,false))land.push([x,y])}
+for(const e of w.query('Species','Position','Mover','Brain')){const id=w.get(e,'Species').id;if((cnt[id]??0)>=6)continue;const p=w.get(e,'Position');cnt[id]=(cnt[id]??0)+1;const t=land[(e*7)%land.length];
+ __sb.whisper({e},'go',t);Q[e]={id,t,x:p.x,y:p.y,n:0,st:[]}}
+const n0=__sb.clock.tick;let done=0;
+while(performance.now()-t0<40000){__sb.simulate(50);for(const e in Q){const q=Q[e],b=w.get(+e,'Brain'),p=w.get(+e,'Position'),M=w.get(+e,'Mover');if(!b||!p){q.end??='murió';continue}const v=b.whisp;if(v?.done||!v){q.end??=v?.end??'?';continue}
+ if(b.job?.type==='Heed'&&v.yes&&!v.pause&&Math.hypot(p.x-q.x,p.y-q.y)<0.4){q.n++;if(q.n===4){const s=S.touching(grid,w,p.x,p.y+.35,.3);q.st.push([__sb.clock.tick-n0,p.x.toFixed(2),p.y.toFixed(2),'swim'+(M.swim|0),'run'+M.run,'path'+JSON.stringify(M.path.slice(0,3)),'way'+b.job.way.length+JSON.stringify(b.job.way.slice(0,2)),'leg'+b.job.leg,'tries'+b.job.tries,'hes'+JSON.stringify(b.hes??0),'freeze'+(b.freeze??0),'inDen'+b.inDen,'v'+(M.vx||0).toFixed(3)+','+(M.vy||0).toFixed(3),JSON.stringify(s&&{k:s.k,x:s.x,y:s.y,rx:s.rx,ry:s.ry}),'sol'+JSON.stringify(M.sol??0),M.freeTill,'en '+w.get(+e,'Needs').energy.toFixed(2),'near'+grid.height?.near[(p.y+.35|0)*grid.w+(p.x|0)],'cost'+grid.cost(p.x|0,p.y|0,false),b.label??''].join(' '))}}else{if(q.n>=4)q.st.push('  salió tras '+q.n*50);q.n=0}q.x=p.x;q.y=p.y}}
+const ends={};for(const e in Q){const q=Q[e];ends[q.end??'en camino']=(ends[q.end??'en camino']??0)+1}
+return [`ticks ${__sb.clock.tick-n0}`,JSON.stringify(ends),...Object.entries(Q).filter(([e,q])=>q.st.length).map(([e,q])=>q.id+' '+e+' a '+q.t+' => '+q.end+': '+q.st.join(' || ')).slice(0,40)]})()
