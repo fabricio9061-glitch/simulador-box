@@ -59,7 +59,7 @@ class Brain {
   caveNo; settled2; evicted; clutch; nest; recessAt; recess; mudUntil; raidAt; trade; host; attend; caves; lastCave; turnedDown; rejected; digNest;
   left; survAt; flinch; struck; ranFrom; tradeAt; mad; ease; bless; luck; sway; whisp; loss; doubt; fur; dare; grief; mate; over; wt; watch; risen;
   reborn; washed; whims; peri;
-  expel; repel; noCarc; gored; toLay; fruitless; bother; ice;
+  expel; repel; noCarc; gored; toLay; fruitless; bother; ice; noWay; confused;
 }
 class Mover {
   path; run; lx; ly; vx; vy; from; hd; tile; sol; stroke; swim; sneak; freeTill; dropped; aloft; washed; fire; out; gates;
