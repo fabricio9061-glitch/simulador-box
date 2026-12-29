@@ -1,19 +1,19 @@
 // Dibujo de panales e insectos (las flores, en flowers.js; los hormigueros son parte del suelo, en diggings.js), a la misma escala de píxel que el resto del arte (16 píxeles por casilla).
 // Los insectos se ven solo de cerca.
 import { zombieLook } from '../world/mad.js';
-import { marked } from './marks.js?v=651';
-import { biteOfC, smallBite } from './zombie-acts.js?v=651';
-import { drawBugBirth } from './tiny-art.js?v=651';
+import { marked } from './marks.js?v=652';
+import { biteOfC, smallBite } from './zombie-acts.js?v=652';
+import { drawBugBirth } from './tiny-art.js?v=652';
 import { tinyStage } from '../world/tiny-birth.js';
 import { isTall } from '../world/flower-room.js';
-import { owns } from './pointed.js?v=651';
-import { TILE } from './terrain-render.js?v=651';
+import { owns } from './pointed.js?v=652';
+import { TILE } from './terrain-render.js?v=652';
 import { HD_Z } from './hd.js';
 import { outlined } from './sprites.js';
 import { mound, buried } from '../world/toritos.js';
 import { wormIn, casts } from '../world/worms.js';
-import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, sunkFrame, wetBeeFrame, wetCaterpillarFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame, dragonFrame, nymphFrame, isocaFrame, toritoFrame } from './bug-frames.js?v=651';
-import { withWeb, spiderBody } from './spiders.js?v=651';
+import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, sunkFrame, wetBeeFrame, wetCaterpillarFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame, dragonFrame, nymphFrame, isocaFrame, toritoFrame } from './bug-frames.js?v=652';
+import { withWeb, spiderBody } from './spiders.js?v=652';
 import { termiteBody } from './termites.js';
 import { onWall } from '../world/termites.js';
 import { FLOWERS, BUTTERFLIES, HIVE_AT, bloomOf } from '../world/insects.js';
@@ -80,6 +80,7 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
   const dt = Math.min(200, timeMs - lastMs[layer]); lastMs[layer] = timeMs;
   const k = 1 - Math.exp(-dt / 70), t = TILE * cam.z, S = t / 32, u = Math.max(1, Math.round(S));   // el mismo tamaño de píxel que los demás animales
   let zx = 0, zy = 0, za = 0;                                              // el zombie que muerde: cuánto se tira encima y se inclina (zombie-acts.js)
+  const jab = b => { const v = grid.arena && b.hitAt != null ? (grid.tickNow ?? 0) + (grid.tickAlpha ?? 0) - b.hitAt : 99; if (v > -3 && v < 4) zx = Math.cos(v / 4 * Math.PI / 2) * 3 * S * (b.face ?? 1); };   // peleando (world/arena.js): el envión
   const lunge = b => { const u = b.mad?.z ? biteOfC(b, (grid.tickNow ?? 0) + (grid.tickAlpha ?? 0)) : null, z = u != null ? smallBite(b.k, u, 0.7) : null; zx = z ? z.dx * S * (b.face ?? (b.dir < 0 ? -1 : 1)) : 0; zy = z ? z.dy * S : 0; za = z ? z.tilt : 0; };
   let rot = 0, rotWho = null;                                            // el que está infectado o es zombie (world/zombie.js)
   let over = null, ox = 0, oy = 0;                                       // over: todo de un color (el borde amarillo), corrido ox, oy
@@ -94,14 +95,14 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
   for (const b of bugs) {
     if (b.k === 'bee' && b.s === 'in') { b.rx = null; continue; }
     if (b.wrap || (withWeb(b) && cam.z >= HD_Z)) continue;                 // la araña en su tela y lo que ya envolvió: con la tela (spiders.js)
-    if (onGround(b, grid) !== (layer === 'ground')) continue;
+    if ((onGround(b, grid) && !(grid.arena && b.z > 0.02)) !== (layer === 'ground')) continue;   // en una pelea, la que se le subió a otro va encima de él
     if (b.k === 'termite' && onWall(b)) { b.rx = null; gait(b, dt); continue; }   // la que trepa la torre se dibuja con la torre (termites.js)
     { const x = cam.x + b.x * t, y = cam.y + b.y * t; if (b !== pick && (x < -6 * t || y < -6 * t || x > vw + 6 * t || y > vh + 6 * t + (b.z ?? 0) * t)) { b.rx = b._px = null; continue; } }   // lejos de la vista no se calcula nada
     if (!(b.k === 'ant' && b.s !== 'wing')) {
       if (b.rx == null || Math.abs(b.rx - b.x) > 3 || Math.abs(b.ry - b.y) > 3) { b.rx = b.x; b.ry = b.y; b.rz = b.z; }
       else { b.rx += (b.x - b.rx) * k; b.ry += (b.y - b.ry) * k; b.rz += (b.z - b.rz) * k; }
     }
-    gait(b, dt); owns('bug', b); rot = b.zv || b.mad?.z ? zombieLook(b).sev : 0; rotWho = b; lunge(b);
+    gait(b, dt); owns('bug', b); rot = b.zv || b.mad?.z ? zombieLook(b).sev : 0; rotWho = b; lunge(b); jab(b);
     if (b.k === 'spider') { strand(b); continue; }
     if (b === pick) {                                                     // elegido: primero la silueta en amarillo, corrida un píxel a cada lado
       over = PICK;
@@ -220,7 +221,7 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
       if (st) { if (x > -40 && x < vw + 40 && y > -40 && y < vh + 40) drawBugBirth(ctx, b, st, x, y, S * 0.8, timeMs, over, () => one(b, 1), () => one({ k: 'caterpillar', s: 'pupa', c: b.c, x: b.x, y: b.y, rx: b.rx, ry: b.ry, rz: 0, ph: b.ph, face: b.face }, 1)); return; }
     }
     if (b.k === 'ant' && b.s !== 'wing') {                                // hormiga: dos puntitos oscuros (sin sombra ni suavizado: van pegadas al suelo)
-      const x = cam.x + b.x * t, y = cam.y + b.y * t, s = S * (b.role === 'queen' ? 1.35 : 0.9);
+      const x = cam.x + b.x * t + zx, y = cam.y + (b.y - (grid.arena ? b.z ?? 0 : 0)) * t, s = S * (b.role === 'queen' ? 1.35 : 0.9);
       if (x < -10 || x > vw + 10 || y < -10 || y > vh + 10) return;
       // seis patas de a tres (trípode): unas pisan y quedan quietas mientras las otras se adelantan, según lo que caminó
       const f = b.dir > 0 ? 1 : -1, st = frac(b._d / 0.09), A = st < 0.5;
