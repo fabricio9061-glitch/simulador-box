@@ -33,6 +33,10 @@ const sitios = await pag.evaluate(([gs, sep, old]) => {
     for (const e of w.query('Person', 'Health')) {
       now.add(e); const h = w.get(e, 'Health'), b = w.get(e, 'Brain');
       if (!M.known.has(e) && w.get(e, 'Family')?.mother != null && w.get(e, 'Age').ticks < 3600) M.born++;
+      if (w.get(e, 'Needs').hunger < 0.35) {                             // el que pasa hambre: qué hace, qué hay en su almacén y qué lleva (herramientas/comercio/hambre.mjs lo lee)
+        const v = towns().find(t => (t.id ?? 0) === (w.get(e, 'Home')?.village ?? 0)), have = it => Object.entries(it ?? {}).filter(([, n]) => n >= 1).map(([k, n]) => `${k} ${Math.round(n)}`).join(', '), p = w.get(e, 'Position'), q = v && w.has(v.storage, 'Position') ? w.get(v.storage, 'Position') : null;
+        ((M.hungry ??= {})[e] ??= []).push([day(), w.get(e, 'Person').name, v?.id ?? 0, +w.get(e, 'Needs').hunger.toFixed(2), b?.job?.label ?? b?.label ?? '', have(v && w.get(v.storage, 'Inventory')?.items), have(w.get(e, 'Inventory')?.items), q ? Math.round(Math.hypot(p.x - q.x, p.y - q.y)) : -1, w.has(e, 'Sick') ? 1 : 0, w.get(e, 'Mood')?.break ? 1 : 0, b?.trade ? 1 : 0]);
+      }
       M.known.set(e, { v: w.get(e, 'Home')?.village ?? 0, a: Math.round(w.get(e, 'Age').ticks / 3600), h: +w.get(e, 'Needs').hunger.toFixed(2), c: h.cause, j: b?.job?.type, s: w.has(e, 'Soldier') ? 1 : 0, n: w.get(e, 'Person').name });
     }
     for (const [e, o] of M.known) if (!now.has(e)) { M.known.delete(e); M.dead.push([day(), o.v, o.n, w.get(e, 'Carcass')?.cause ?? o.c, o.j, o.h, o.s, o.a]); }
@@ -98,7 +102,7 @@ for (let d = 0; d < +dias; d++) {
   await pag.evaluate(() => { for (let i = 0; i < 72; i++) { __sb.simulate(50); __m.sample(); if (i % 12 === 11) __m.check(__B, __rock); } });
   const r = await pag.evaluate(() => __m.day(__B)); D.push(r);
   console.log(`${semilla} d${r.day} ${(Date.now() - t0) / 1000 | 0}s`, r.v.map(v => `${v.name}[${v.realm}]:${v.p}(${v.k}n ${v.s}s) ham${v.hun}${v.wall ? ` muro ${v.wall.pal}+${v.wall.stone}/${v.wall.ring}` : ''}${v.loy != null ? ` leal${v.loy}` : ''} ${JSON.stringify(v.rel)}`).join(' | '), 'ruinas', r.ruins, 'minas', r.mines.join(';'));
-  const fin = await pag.evaluate(() => ({ log: __m.log, muertos: __m.dead, nacidos: __m.born, raro: __m.odd }));
+  const fin = await pag.evaluate(() => ({ log: __m.log, muertos: __m.dead, nacidos: __m.born, raro: __m.odd, hambre: __m.hungry }));
   fs.writeFileSync(sal, JSON.stringify({ semilla, sitios, D, ...fin, errs }));
   if (d % 4 === 3) fs.writeFileSync(`${sal}.dia${Math.round(r.day)}`, await pag.evaluate(() => __sb.snapshot()));
 }
