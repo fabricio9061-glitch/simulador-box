@@ -80,14 +80,16 @@ export function keepApart(w, grid, tick) {
 const FLAT = { pfish: 0.17, shark: 0.6 }, HIDDEN = new Set(['hole', 'hib', 'den', 'under', 'deep', 'dig', 'brood']);
 const CLOSE = new Set(['belly', 'nurse', 'pup', 'court', 'mate', 'ride', 'chase', 'hunt', 'eat', 'pull', 'poke', 'nest', 'sit', 'jump', 'flop', 'ford', 'flee', 'fight', 'duel', 'spawn', 'birth', 'climb', 'tree', 'roost', 'dive', 'dry']);   // lo que se hace pegado a otro, o apurado
 const was = new WeakMap();
-const named = (F, B) => { for (const k in F) if (F[k] === B && k !== 'mate' && k !== 'dad') return true; return false; };
-const tied = (A, B) => A.mom === B ? !!A.nurse : named(A, B) || (!!A._x && named(A._x, B));   // _x: los campos de pocas especies, que no salen al recorrerla (being.js)
+// A quiénes nombra (su cría, su rival, su presa…). Se busca una sola vez por paso, y solo si tiene a alguien encima: recorrer todos los campos por cada par era lo más caro de esto.
+const EMPTY = [], gather = (F, L) => { for (const k in F) { const v = F[k]; if (v !== null && typeof v === 'object' && v.k && k !== 'mate' && k !== 'dad') (L === EMPTY ? L = [] : L).push(v); } return L; };
+const named = b => b.names ??= b.c._x ? gather(b.c._x, gather(b.c, EMPTY)) : gather(b.c, EMPTY);   // _x: los campos de pocas especies, que no salen al recorrerla (being.js)
+const tied = (A, B) => A.c.mom === B.c ? !!A.c.nurse : named(A).includes(B.c);
 export function smallApart(grid, list) {
   const cells = new Map(), all = [], W = grid.w;
   for (const c of list) {
     const fish = c.k === 'pfish', a0 = FLAT[c.k] ?? SMALL[c.k];
     if (!a0 || c.gone || c.away || c.aloft || c.deep || (c.z ?? 0) > 0.12 || c.em || c.egg || HIDDEN.has(c.s) || c.cam || c.cp != null) continue;
-    const a = a0 * (fish ? c.sz ?? 1 : c.young ? 0.6 : 1), l = was.get(c), b = { c, a, b: fish ? a * 0.5 : deep(a), x: c.x, y: c.y, v: l ? Math.hypot(c.x - l[0], c.y - l[1]) : 0 };
+    const a = a0 * (fish ? c.sz ?? 1 : c.young ? 0.6 : 1), l = was.get(c), b = { c, a, b: fish ? a * 0.5 : deep(a), x: c.x, y: c.y, v: l ? Math.hypot(c.x - l[0], c.y - l[1]) : 0, names: null };
     if (l) { l[0] = c.x; l[1] = c.y; } else was.set(c, [c.x, c.y]);
     all.push(b); const k = Math.floor(c.y) * W + Math.floor(c.x), q = cells.get(k); if (q) q.push(b); else cells.set(k, [b]);
   }
@@ -97,7 +99,7 @@ export function smallApart(grid, list) {
     for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) { const cell = cells.get((cy + oy) * W + cx + ox); if (cell) for (const B of cell) {
       if (B === A || (B.v > 1e-4 && CLOSE.has(B.c.s))) continue;
       const rx = A.a + B.a, ry = A.b + B.b, dx = A.x - B.x, dy = A.y - B.y, d = Math.hypot(dx / rx, dy / ry);
-      if (d >= 1 || tied(A.c, B.c) || tied(B.c, A.c)) continue;
+      if (d >= 1 || tied(A, B) || tied(B, A)) continue;
       const up = Math.abs(dy) > 0.01 ? Math.sign(dy) : (A.c.ph ?? 0) > (B.c.ph ?? 0) ? 1 : -1;
       sx += Math.sign(dx) * (1 - d) * 0.3; sy += up * (1 - d);
     } }
