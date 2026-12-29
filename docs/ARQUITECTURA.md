@@ -442,6 +442,17 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `v.hoard` son las obras, `v.grudges` los agravios (`foe` es ese animal, no la especie; se saldan cuando muere), `v.fallen` los muertos. Salen de `attackers` (`ai/stand.js`), que solo ve animales.
 - `firstSights` (en `alien-folk.js`) sirve para todas las razas: `brain.sawRaces` dice cuáles ya vio cada uno y la tabla `MET` tiene los textos.
 - **Trampa:** los trabajos van todos juntos en `JOBS`: si repetís un nombre (`Settle` ya era de los que se van a fundar un pueblo), el nuevo pisa al viejo sin avisar.
+- **Lo que se agranda** (v626) no es una construcción nueva: va en `st.up` ({ of, parts, have, by }), con la tabla `GROW`; las nuevas siguen siendo `work`. `jobAt(st)` da una u otra. La ciudad de abajo es una sola construcción (`st.deep`, de 1 a 4) y cuenta como casa.
+- **La piedra:** primero la que está a la vista (el `Mine` de la gente), y abajo lo que arriba no hay. Al salir de la galería la fase `dump` la lleva al montón de la boca; con piedra encima, `outfit` les dibuja la piedra al hombro.
+- Los agravios: una salida por día (`g.outs`), y a las dos sin suerte solo salen si el animal se arrima a 14 casillas. Antes se pasaban días enteros buscando y no levantaban nada.
+
+### Saberes, etapas y líder de las razas (`world/race-lore.js`, `ai/jobs/lore-jobs.js`, `ui/race-card.js`, v626)
+
+- Vale para las cuatro. Una raza se suma con una entrada en `LORE` (sus saberes), `STAGES` (sus etapas, que salen de lo que hay en pie) y `LEAD` (título y cómo lo eligen), y llamando desde su sistema a `loreSystem` y `headSystem` cada 100 pasos, desde sus trabajos a `tryLore(ctx, e, 'Trabajo')` al terminar cada vuelta, y desde sus puntajes a `loreScores`.
+- Los saberes están en la cabeza de cada uno (`Brain.lore`; `tried` es cuánto practicó y `studying` cuánto lleva aprendido). `v.lore[k].n` son los vivos que lo saben: si llega a 0 se pierde, salvo que esté tallado (`carved`), y entonces `ReadLore` lo recupera.
+- `v.head` es quien guía (no `v.leader`, que es de los pueblos de la gente y trae impuestos y guerras). **Trampa:** `Brain.learn` ya era del miedo aprendido (`ai/learning.js`). `Brain.follows` es a quién sigue cada uno, `heart` son las ganas de más que le pone a lo que mandó, y `v.aim` qué mandó y por qué.
+- Prueba: `node herramientas/etapas.mjs dwarf` (con `TODOS=1` llega a la última etapa en pocos días).
+
 ### Los orcos (`world/orc-folk.js`, `ai/jobs/orc-jobs.js`, `render/orc-camp.js`, v621)
 
 - `st.folk = 'orc'`: `st.totem` es el almacén, y hay `hut` (toldo), `pit` (asador y tambor), `ring` (círculo) y `work`. Cazan con el `HuntGame` de la gente; cada presa grande llama a `trophy`.
@@ -880,6 +891,12 @@ La pantalla de carga está escrita en `index.html` (no espera a ningún módulo)
 - Mirando el mundo saca lo que nadie anuncia: nacimientos y muertes de personas, especies que se pierden (dos recuentos seguidos sin ninguno) y el cierre de cada año.
 - `takeAlert()` da el último suceso grande; `heed()` en `main.js` decide si frena, dentro del mismo cuadro. `godAt` guarda cuándo tocó algo quien juega: lo que pasa en las dos horas siguientes no frena el mundo.
 - `ui/annals.js` dibuja la lista y el cartel «Mientras tanto». `ui/news-icon.js` busca en el texto de qué especie habla, para el dibujo.
+
+## El árbol genealógico (v627)
+
+`world/lineage.js` anota en `stats.kin` (se guarda con la partida) a cada persona que vivió: padres, parejas, nacimiento, muerte y causa, último pueblo, el cargo más alto y cómo se la ve. Solo mira, cada 10 pasos; la muerte la anota `systems/death.js` en el momento. Al enterrar a alguien se borra todo lo demás de esa persona, así que quien quiera saber algo de un muerto lo pregunta ahí. Al abrir una partida anterior, `openLineage` rescata lo que queda en cuerpos y tumbas; de los demás solo se sabe que existieron (`u: 1`).
+
+`ui/kin-tree.js` lo dibuja: `layout` reparte los lugares (cada pareja con sus hijos debajo; quien se casó dos veces va en el medio) y `familiesOf` decide cuáles son las familias. Una que está entera dentro de otra no se muestra aparte. Se prueba con `herramientas/arbol.mjs` (`GRANDE=1`, `CELULAR=1`, `IDIOMA=en`).
 
 ## Los logros
 
