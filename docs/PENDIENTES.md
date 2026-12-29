@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-29, con la v633 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-29, con la v634 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -130,6 +130,7 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 - **La espuma pegada a la orilla (v533), lo que no se probó:** una compu con placa de verdad y un celular de verdad. El error del video del dueño se repitió igual en la nube, arrastrando el mapa, y con el arreglo ya no sale en 2026, 11 y 777. Para repetirlo: `MOVER=arrastrar node herramientas/relevos.cjs . 1.6 1 777 /tmp/relevos costa`.
 - **Construir (v532), lo que no se probó:** un celular de verdad (se miró con pantallas de 360 y 390 de ancho), una partida con muchos pueblos en la fila de nombres, y una obra mandada a un pueblo en tierra de otro. **Derribar casas en Modo Dios (v538)** no salió de un pedido del dueño: se lo propusimos y falta que diga si le gusta. No se probó con enfermos o mascotas adentro ni con iglús.
 - **Enfermedad zombie (v589), lo que no se probó:** un celular de verdad, un pueblo grande con murallas y sanador, y partidas de muchos días con el brote andando. Se infectó y se miró convertido a uno de casi cada especie (2026), y se probó curar, guardar y abrir, morir y revivir, y a un rey (11). El dueño pidió no medir ni equilibrar el brote.
+- **Gestos generales (v634), lo que no se probó o falta:** un celular de verdad y cuántos cuadros cuesta en una pelea grande (el dueño dijo que los FPS se ven después). Los bichos chicos mueven el dibujo entero, no la boca por separado. La trompa del elefante al agarrar casi no se nota. Faltan otros gestos (patear, tirar de algo, lamer, abrazar).
 - **Mordidas y zombies de cada raza (v632), lo que no se probó:** un celular de verdad, y mirar morder en el agua a la ballena, la orca, el tiburón y el pulpo (se ve que muerden y contagian, no se miraron de cerca). Tampoco se miró de cerca a los insectos mordiendo. Se miraron cuadro por cuadro 51 clases de zombie en tierra y se infectó a uno de cada especie en las islas 2026 y 777: todos se convierten. Falta que el dueño diga si le gustan los dibujos.
 - **La peste en los animales (v563):** medido 4 días en 2026, 11 y 777 con dos de cada especie: se cura el 64 % y todos pierden salud (el que se salva baja a un 37 % en promedio). Falta: no se probó en un celular de verdad.
 - **La peste bajo el agua (v569), lo que no se probó:** un celular de verdad, el renacuajo (no había ninguno en las islas de prueba), y de cerca el pez saltando o en la orilla y la ballena o la orca varadas. Se miraron de cerca, sanos y enfermos, los demás en 2026, 11 y 777, de día, de noche y elegidos.

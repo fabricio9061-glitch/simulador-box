@@ -458,6 +458,13 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 
 - **El espantapájaros** (`render/scarecrow.js`) usa el grano de la gente, medio punto de los edificios.
 
+## Gestos generales (v634, `src/render/gestures.js`)
+
+- Morder, empujar y agarrar tienen los mismos tres tiempos en todos: junta fuerza hacia atrás, llega a quien tiene enfrente, y afloja.
+- La boca o las manos **van a donde está el otro**, no a un punto fijo: contra uno alto el cuerpo se levanta, contra uno bajo se agacha.
+- Quien tiene patas finas se puede parar en dos; la pata de columna (elefante) casi no se dobla: baja la cabeza y empuja con el peso.
+- En la gente, las manos van a la altura del pecho del otro. Un vivo no lleva garras ni harapos: eso es solo del zombie.
+
 ## Zombies (v632, `src/render/zombie-acts.js`)
 
 - La mordida tiene cinco tiempos: envión hacia atrás, caída encima, agarre con sacudón, tirón y masticar con un pedazo en la boca. La boca toca a la víctima; sin eso parece que no hace nada.

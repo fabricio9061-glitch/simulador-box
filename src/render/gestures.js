@@ -1,4 +1,4 @@
-// Gestos generales (v633): morder, empujar y agarrar. Se escriben una sola vez y cada cuerpo los hace a su manera.
+// Gestos generales (v634): morder, empujar y agarrar. Se escriben una sola vez y cada cuerpo los hace a su manera.
 // Nadie le dice a cada especie cómo se hace: sale de sus medidas (dónde le termina la boca, si tiene manos, pezuñas, trompa o alas, cuánto
 // estira el brazo, qué tan alto es) y del otro (a qué distancia está, qué tan alto y qué tan largo es, si es de los suyos).
 //   · anatomyOf(P)      lee el cuerpo de un animal (beasts.js) · folkBody(B) lee el de una persona de cualquier raza (rig-human.js, build)
