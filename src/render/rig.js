@@ -76,6 +76,7 @@ const OWN = {
   Threaten: (sp, j, mv) => mv ? null : j.paw && HOOVED.has(sp) ? 'scrape' : 'snarl',   // el aviso (ai/temper.js): muestra los dientes y rasca el suelo
   Charge: (sp, j, mv) => mv ? null : blowPose(sp, j),
   Frenzy: (sp, j, mv) => mv ? null : j.foe == null ? 'snarl' : blowPose(sp, j),   // fuera de sí (world/frenzy.js)
+  Zombie: (sp, j, mv) => mv || j.foe == null ? null : blowPose(sp, j),   // world/zombie.js
   Arena: (sp, j, mv) => mv ? null : blowPose(sp, j),                     // el simulador de peleas (world/arena.js)
   Protect: (sp, j, mv) => mv ? null : blowPose(sp, j),
   Scraps: (sp, j, mv) => mv ? (j.close ? 'stalk' : null) : j.lie ? 'lie' : 'alert',   // espera las sobras a unos pasos, sin sacarle los ojos de encima

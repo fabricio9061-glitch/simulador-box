@@ -45,6 +45,8 @@ const ART = {
     ['..........', '..I.J.H...', '..JJJIIH..', '.JJIIIIHH.', '.IIKIIKHG.', '.IIIIIHHG.', '..IHKKHG..', '..HHHGG...', '..H.G.G...', '..........']],
   peste: [560, ['..ttuuut..', '.tuuuuuut.', 'tuuuuuuuts', 'tuKKuKKuts', 'tuKKuKKuts', '.tuuKuuts.', '..tuuuts..', '..uKuKus..', '..tststs..'],
     ['..ttuuut..', '.tuuuuuut.', 'tuuuuuuuts', 'tuKKuKKuts', 'tuKIuIKuts', '.tuuKuuts.', '..tuuuts..', '..uKuKus..', '..tststs..']],
+  zombie: [620, ['..HHHHH..', '.HIIIIIH.', 'HIJIIIIIG', 'HIKKIKKIG', 'HIKvIvKIG', 'HIIIIIIHG', '.HuKuKuG.', '.GIIPPHG.', '..GGPGG..'],
+    ['..HHHHH..', '.HIIIIIH.', 'HIJIIIIIG', 'HIKKIKKIG', 'HIvKIKvIG', 'HIIIIIIHG', '.HKKKKKG.', '.GuIPuHG.', '..GGPGG..']],
   radiacion: [520, ['.....CCC.....', '...CCCCBBB...', '..CDCCBBBDB..', '.CDDDBBBDDDB.', '.DDDDBBBDDDD.', 'CDDDDBDBDDDDA', 'CDDDDDDDDDDDA', 'CBBBBBDBBAAAA', '.BBBBDDDAAAA.', '.BBBBDDDAAAA.', '..BBDDDDDAA..', '...BDDDDDA...', '.....AAA.....'],
     ['.....www.....', '...wwwwCCC...', '..wDwwCCCDC..', '.wDDDCCCDDDC.', '.DDDDCCCDDDD.', 'wDDDDCDCDDDDB', 'wDDDDDDDDDDDB', 'wCCCCCDCCBBBB', '.CCCCDDDBBBB.', '.CCCCDDDBBBB.', '..CCDDDDDBB..', '...CDDDDDB...', '.....BBB.....']],
   tratado: [600, ['...uuuu...', '.uuuJJutt.', '.uuuJIttt.', 'uuuuJItttt', 'uJJJIIIHHt', 'uIIIIHHGGs', 'uuttIHttts', '.uttHGtts.', '.tttHGtss.', '...ssss...']],

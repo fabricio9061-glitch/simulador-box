@@ -38,6 +38,7 @@ export function lifeStage(w, e) {
 export function displayName(w, e) {
   const person = w.get(e, 'Person');
   if (person) return person.name;
+  const was = w.get(e, 'Brain')?.mad?.was?.who; if (was) return was.name;   // el que se volvió zombie (world/zombie.js)
   const pet = w.get(e, 'Pet'); if (pet) return pet.name;                // el perro o el gato de una familia lleva el nombre que le pusieron
   const sp = SPECIES[w.get(e, 'Species').id], sex = w.get(e, 'Sex')?.sex ?? 'F';
   return lifeStage(w, e) === 'young' ? sp.names['young' + sex] : sp.names[sex];

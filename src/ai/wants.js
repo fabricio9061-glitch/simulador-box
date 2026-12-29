@@ -38,6 +38,7 @@ export function feelings(c, tick, night) {
   return Object.entries(out).filter(([, s]) => s > 0.02).sort((a, b) => b[1] - a[1]).slice(0, 3);
 }
 export function critterWants(c, tick, night) {
+  if (c.mad?.z) return 'morder al que tenga cerca 100%';
   if (madOf(c, tick)) return 'tirarse encima de todo lo que ve 100%';
   if (c.wrath && c.wrath.st !== 'back') return c.wrath.st === 'charge' ? 'correr al que se le arrimó 100%' : 'hacerle frente al que se le arrimó 100%';
   const list = Array.isArray(c.why) && c.why.length ? c.why : feelings(c, tick, night);

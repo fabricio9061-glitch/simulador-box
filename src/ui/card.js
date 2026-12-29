@@ -77,7 +77,7 @@ function tileGrid(T) {
 }
 
 // ---- las secciones ----
-const OPEN = new Set(['que', 'peste']);                                         // las que arrancan abiertas; '-que' recuerda que se cerró
+const OPEN = new Set(['que', 'peste', 'zombie']);                                         // las que arrancan abiertas; '-que' recuerda que se cerró
 let secsOpen = new Set(['piensa']);
 try { const o = JSON.parse(localStorage.getItem('simuladorbox.secs') ?? 'null'); if (Array.isArray(o)) secsOpen = new Set(o); } catch {}
 const isOpen = k => OPEN.has(k) ? !secsOpen.has('-' + k) : secsOpen.has(k);

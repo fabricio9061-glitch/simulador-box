@@ -67,7 +67,7 @@ function bigBack(w, grid, root, s, p, back, tick) {
   return e;
 }
 // Su casa, su pareja, su lugar en el pueblo: lo que siga ahí.
-function kinBack(w, grid, root, e) {
+export function kinBack(w, grid, root, e) {
   const f = w.get(e, 'Family'), h = w.get(e, 'Home'), L = w.get(e, 'Leader'), mate = f?.partner;
   if (mate != null) {
     const g = w.has(mate, 'Health') ? w.get(mate, 'Family') : null;
@@ -96,6 +96,7 @@ function critBack(w, grid, d, s, p, back, tick) {
   if (c.vt) { c.vt.injury = null; c.vt.hpSeen = VIGOR; if (c.vt.ill) { (c.vt.imm ??= {})[c.vt.ill.k] = tick + 30 * TPD; c.vt.ill = null; } if (back.cause === 'peste') (c.vt.imm ??= {}).peste = tick + 400 * TPD; }
   delete c.luckHp; c.t = 20;
   if (c.k === 'whale' || c.k === 'orca') { c.air = 1; }
+  if (back.cause === 'zombie') c.zimm = 1;
   if (c.mi) { remember(c, 'danger', s.x, s.y, tick, 0.8, KILLER[back.cause]); if (KILLER[back.cause]) learnFear(c, KILLER[back.cause], 0.5, tick); driftC(c, 'nervous', AGED.has(back.cause) ? -0.06 : 0.07, 'murió y volvió', tick); }
   grid.critters.push(c);
   return c;
