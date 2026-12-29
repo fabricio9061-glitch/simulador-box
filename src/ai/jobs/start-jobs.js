@@ -7,9 +7,9 @@ import { lifeStage } from '../../entities/spawn.js';
 import { nearestWater } from '../../world/lakes.js';
 import { feel } from '../../world/feelings.js';
 import { pace, practice } from '../../world/skills.js';
-import { storeOf } from '../../world/alien-folk.js?v=625';
-import { dropKit } from '../../world/arrival-kit.js?v=625';
-import { FIRST, doneOf, newRise, nextNeed, riseOne, seedOf, starting, woodShort } from '../../world/race-start.js?v=625';
+import { storeOf } from '../../world/alien-folk.js?v=626';
+import { dropKit } from '../../world/arrival-kit.js?v=626';
+import { FIRST, doneOf, newRise, nextNeed, riseOne, seedOf, starting, woodShort } from '../../world/race-start.js?v=626';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const back = (ctx, e) => goTo(ctx, e, ...tileOf(ctx.w.get(ctx.village.storage, 'Position')), { adjacent: true, maxNodes: 8000 });
@@ -19,7 +19,7 @@ const doing = (w, type, not) => { let n = 0; for (const o of w.query('Person', '
 // chop: las ganas de hachar que tenía antes de que la raza dejara solo lo suyo.
 export function startScores(ctx, e, S, chop) {
   if (ctx.village?.kit?.who === e) { S.Unpack = 2; return; }                // recién llega, cargado: primero, dejar la carga
-  const { w, tick, village: v } = ctx, race = w.get(e, 'Person').race; if (!race || v?.race !== race || S.Stand > 0 || lifeStage(w, e) === 'young') return;
+  const { w, tick, village: v } = ctx, race = w.get(e, 'Person').race; if (!race || v?.race !== race || v.evac || S.Stand > 0 || lifeStage(w, e) === 'young') return;
   const st = starting(w, v); if (!st) return; const b = w.get(e, 'Brain'), job = b.job?.type, hungry = w.get(e, 'Needs').hunger < 0.35, need = nextNeed(v, st), short = woodShort(w, v, st), ok = job === 'FirstWork' || tick >= (b.cooldown?.noFirstWork ?? 0);
   if (short > 0 && tick >= (b.cooldown?.noChop ?? 0)) S.Chop = Math.max(chop, hungry ? 0.3 : job === 'Chop' || doing(w, 'Chop', e) < 3 ? 0.72 : 0.2);
   if (ok && (job === 'FirstWork' || st.rise?.left > 0 || need == null || need === 'water' || (need === 'seed' ? seedOf(w, v, e) : countOf(storeOf(w, v), 'wood') > 0)) && (job === 'FirstWork' || doing(w, 'FirstWork', e) < (need === 'seed' ? 1 : 2))) S.FirstWork = hungry ? 0.3 : 0.8;

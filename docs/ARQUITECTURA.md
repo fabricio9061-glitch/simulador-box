@@ -422,11 +422,20 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - Solo salen de `summonVillager(x, y, raza)` (menú Vida). `townFor` busca un pueblo de la misma raza; si no hay, `newTown` hace uno. En la consola: `__sb.summon(x, y, 'alien')`.
 - `alienScores` deja solo los trabajos de `SAME` y suma los suyos: `Meld` (dar forma), `TendDome`, `Observe`, `Ring` (la ronda), `CradleCare` y `Flash`. `GazeAlien` es de la gente. **Trampa:** un trabajo nuevo de la gente que también valga para ellos va en `SAME`, o no lo hacen nunca.
 - Una obra es una construcción `melt` con `of` (qué va a ser) y `parts`; terminada pasa a ser `hut` con `pod: true`, `dome`, `antenna` o `cradle`. La cápsula es el depósito (`stash`) con `capsule: true`. Hay una sola obra por vez.
+- **Cómo empieza un pueblo de otra raza** (v626, `world/race-start.js`, `ai/jobs/start-jobs.js`, `render/race-start.js`): al fundarlo hay solo un `stash`. `FirstWork` le va sumando partes a `st.rise` (`n` hechas, `left` lo que falta de la que sigue: se guarda en la obra, no en el trabajo, porque los interrumpen seguido) y al completar pone `capsule`, `gate`, `totem` o `heart` y avisa con `v.raised`. Mientras `starting(w, v)` sea cierto, el sistema de ese pueblo no corre.
+- **La carga** (`world/arrival-kit.js`): `giveKit` al fundar, `Unpack` la deja, `dropKit` la mete en el depósito y marca `st.pack` para dibujar el bulto hasta que esté hecho el centro. Si al que la traía le pasa algo o tarda más de 700 tics, queda igual en el depósito.
 - La cúpula crece solo con agua (`water`). Si el lago queda a más de 26 casillas juntan el rocío de la vaina.
 - Lo que miran queda en `Brain.notes` (hasta 12) y lo que cuentan en la ronda va a la crónica del pueblo. `Brain.star` y `sawStar` son lo que recuerda la gente del primer encuentro.
 - En vez de embarazo, `conceive` llama a `cradleConceive`: la cría está en `Structure.baby` y crece solo mientras tenga luz (`glow`).
 - La raza, la piel y la luz de las antenas están en las claves de caché de `rig-human.js`: un color nuevo que no entre ahí se ve en otro.
 - **Trampa en Windows:** `herramientas/modulos.mjs` no reemplazaba nada si `index.html` tenía fin de línea CRLF, y decía «sin cambios». Corregido.
+
+### Las construcciones de las razas en Construir (`data/race-works.js`, `world/race-works.js`, v625)
+
+- **Para sumar una:** una línea en `RACE_WORKS`, su dibujo en `ART` de `ui/icons-town.js` con el mismo id y sus textos en los idiomas. El menú, los grupos y las ayudas salen de ahí.
+- `raiseRace` (Modo Dios) crea la obra a un paso de terminar y llama a la función de su raza (`layStone`, `tiePart`, `knot`, `meltPart`) con `who` en null: todo lo que pase al terminar una obra va en esas funciones, y vale para las dos formas de levantarla.
+- `askRace` (los demás modos) deja el pedido en `v.asks`, y `startAsked` lo empieza antes de que el pueblo elija lo suyo.
+- `townToBuild` elige solo entre los pueblos de la raza de la herramienta (`tool.folk`); `buildFor` recuerda uno por raza.
 
 ### Los enanos (`world/dwarf-folk.js`, `ai/jobs/dwarf-jobs.js`, `render/dwarf-camp.js`, v617)
 
