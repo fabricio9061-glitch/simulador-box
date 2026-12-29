@@ -1,14 +1,14 @@
 // Íconos de lo que se construye: el mismo dibujo que se ve en el mapa, a la mitad, para la ficha de cada edificio y para la pestaña
 // Construir. Si un edificio se redibuja, su ícono cambia solo.
-import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=601';
-import { tombFrame } from '../render/tombs.js?v=601';
-import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=601';
-import { iglooArt, cacheArt } from '../render/ice-camp.js?v=601';
-import { bridgeFrame } from '../render/bridge.js?v=601';
-import { wallArt } from '../render/walls.js?v=601';
-import { framed } from '../render/build-kit.js?v=601';
-import { half } from '../render/plants.js?v=601';
-import { fitIcon } from './icons-hd.js?v=601';
+import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=602';
+import { tombFrame } from '../render/tombs.js?v=602';
+import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=602';
+import { iglooArt, cacheArt } from '../render/ice-camp.js?v=602';
+import { bridgeFrame } from '../render/bridge.js?v=602';
+import { wallArt } from '../render/walls.js?v=602';
+import { framed } from '../render/build-kit.js?v=602';
+import { half } from '../render/plants.js?v=602';
+import { fitIcon } from './icons-hd.js?v=602';
 
 function stack(w, h, ...parts) {                                            // varios dibujos en un mismo lienzo
   const c = document.createElement('canvas'); c.width = w; c.height = h;
