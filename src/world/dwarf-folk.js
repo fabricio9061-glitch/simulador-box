@@ -13,7 +13,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hourOf } from '../core/calendar.js';
 import { countOf, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
-import { isDwarf, RACES } from '../data/races.js?v=627';
+import { isDwarf, RACES } from '../data/races.js?v=628';
 import { aName, mindOf } from '../ai/mind.js';
 import { attackers } from '../ai/stand.js';
 import { aliveX, byKey, idOf } from '../ai/temper.js';
@@ -21,9 +21,9 @@ import { burst } from '../core/fx.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { rehome } from './housing.js';
-import { toolsIn } from './workshops.js?v=627';
-import { clearing, folkOf, storeOf } from './alien-folk.js?v=627';
-import { headOf, headSystem, headTitle, LORE, loreSystem, loreThought, lessonAll, stageOf, townKnows, uncarved } from './race-lore.js?v=627';
+import { toolsIn } from './workshops.js?v=628';
+import { clearing, folkOf, storeOf } from './alien-folk.js?v=628';
+import { headOf, headSystem, headTitle, LORE, loreSystem, loreThought, lessonAll, stageOf, townKnows, uncarved } from './race-lore.js?v=628';
 import { guestsOf } from './indoors.js';
 
 export const COST = { home: 10, cellar: 8, forge: 12, stele: 5, deep1: 16, home2: 8, forge2: 10, deep2: 14, deep3: 18, deep4: 20, bighome: 18, bigforge: 22, city: 68 };   // cuántas piedras lleva cada cosa: una por parte. Las tres últimas son las ya agrandadas, puestas de una desde Construir
@@ -129,7 +129,7 @@ export function layStone(w, grid, v, e, who, tick) {
   const of = st.of, first = !(v.firsts ??= {})[of]; v.firsts[of] = 1; v.workAt = null;
   Object.assign(st, DONE[of]); st.of = st.parts = st.have = undefined;
   if (st.kind === 'hut') { v.huts.push(e); rehome(w, v); } v.aim = null;
-  if (of === 'cellar') { st.logs = 1; st.caps = Array.from({ length: LOGS }, (_, i) => 0.2 + (i % 4) * 0.12); }   // el tronco ya sembrado que trajeron de abajo
+  if (of === 'cellar') { st.logs = 1; st.caps = Array.from({ length: LOGS }, (_, i) => 0.2 + (i % 4) * 0.12); }   // el tronco, sembrado con las setas que trajeron en el bolsillo
   grid.buildVersion++;
   if (first && FIRSTS[of]) say(v, tick, FIRSTS[of](nameOf(w, who)), of !== 'cellar');
   return true;
@@ -189,7 +189,7 @@ function roll(w, world, v, tick, people) {
 // ---- cada pueblo ----
 export function dwarfTownSystem(w, world, grid, v, rng, tick) {
   const st = w.get(v.storage, 'Structure'); if (!st) return;
-  if (!st.gate) { Object.assign(st, { gate: true, folk: 'dwarf', name: 'Boca del túnel', depth: 1, vein: newVein(1) }); grid.buildVersion++; }
+  if (!st.gate) return;                                                    // todavía la están cavando (world/race-start.js)
   if (tick % 20) return;
   const people = folkOf(w, v); grudges(w, world, v, tick, people);
   if (tick % 100 === 0) {

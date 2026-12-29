@@ -9,16 +9,16 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hourOf } from '../core/calendar.js';
 import { countOf, put } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
-import { isOrc } from '../data/races.js?v=627';
+import { isOrc } from '../data/races.js?v=628';
 import { aName, mindOf } from '../ai/mind.js';
 import { floatText } from '../core/fx.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { canHut, rehome } from './housing.js';
 import { bond } from './social.js';
-import { force } from './claims.js?v=627';
+import { force } from './claims.js?v=628';
 import { GAME, gameAround } from './hunting.js';
-import { clearing, folkOf, storeOf } from './alien-folk.js?v=627';
+import { clearing, folkOf, storeOf } from './alien-folk.js?v=628';
 
 export const COST = { tent: { wood: 4, hide: 3 }, pit: { wood: 5 }, ring: { wood: 7 } };   // lo que lleva cada cosa
 export const costOf = of => Object.values(COST[of]).reduce((a, b) => a + b, 0);
@@ -165,7 +165,7 @@ function beasts(w, v, tick, people) {
 
 // ---- cada campamento ----
 export function orcTownSystem(w, world, grid, v, rng, tick) {
-  const st = w.get(v.storage, 'Structure'); if (!st) return; if (!st.totem) totemUp(st, grid);
+  const st = w.get(v.storage, 'Structure'); if (!st?.totem) return;                       // todavía lo están tallando (world/race-start.js)
   if (tick % 20) return;
   const people = folkOf(w, v); moving(w, grid, v, tick);
   if (tick % 100 === 0) for (const e of people) { const b = w.get(e, 'Brain'); b.lean = v.leanAt != null || undefined; b.boss = v.chief === e || undefined; }
