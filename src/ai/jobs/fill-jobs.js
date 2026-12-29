@@ -126,7 +126,7 @@ function finish(ctx, e, P, o) {
   if (k >= 0) list.splice(k, 1);
   (grid.filled ??= []).push({ x: o.x, y: o.y, at: tick, k: P.k });
   if (wheat) put(w.get(e, 'Inventory'), 'wheat', wheat);                  // el trigo que le habían guardado
-  P.done = true; v.holeAt = tick + 0.25 * TPD; count(grid, 'tapa_' + P.k);
+  P.done = true; P.crop = way === 'field'; v.holeAt = tick + (way === 'field' ? 0.02 : 0.25) * TPD; count(grid, 'tapa_' + P.k);
   if (way === 'field' && zoneFarm(grid, o.x, o.y, v.id ?? 0)) count(grid, 'tapaCampo');   // ese pedazo pasa a ser campo
   if (way) count(grid, 'tapaEstorbo');
   say(ctx, `${who}${others ? ` y ${others === 1 ? 'otro' : `otros ${others}`}` : ''} ${others ? 'taparon' : 'tapó'} ${NAME[P.k]}${way ? `: estorbaba ${placeText(way)}` : P.k === 'bear' ? ': el oso andaba demasiado cerca' : P.k === 'fox' ? ': rondaban a las gallinas' : ': se comían el trigo'}${P.kits ? '; a las crías las dejaron entre el pasto' : ''}${wheat ? ` (había ${wheat} de trigo guardado)` : ''}`);
@@ -200,7 +200,7 @@ export const FILL_JOBS = {
           o.heardKits = tick; w.get(e, 'Brain').hole = null;
           const s = viewOf(ctx, e, P, o, tick);
           if (!s.go) {
-            s.until = tick + 1.5 * TPD; count(grid, 'tapaPerdona'); P.done = true; v.holeAt = tick + 0.3 * TPD;
+            s.until = tick + 1.5 * TPD; count(grid, 'tapaPerdona'); P.done = true; P.crop = nagOf(o) >= 1 && o.nag.way === 'field'; v.holeAt = tick + (P.crop ? 0.05 : 0.3) * TPD;   // a otro capaz que no le da tanta pena
             note(o, tick, `${nameOf(w, e)} oyó crías adentro y la dejó en paz`); say(ctx, `${nameOf(w, e)} iba a tapar ${name}, oyó crías adentro y la dejó en paz`);
             return 'DONE';
           }
