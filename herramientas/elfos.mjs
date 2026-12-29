@@ -31,7 +31,10 @@ await pag.evaluate(([n, gente]) => {
 }, [cuantos, gente]);
 const foto = async (n, x, y, z = 5) => { await pag.evaluate(([x, y, z]) => { const s = document.querySelector('.stage'), c = __sb.cam; c.z = z; c.x = s.clientWidth / 2 - x * 6 * z; c.y = s.clientHeight / 2 - y * 6 * z; }, [x, y, z]); await pag.waitForTimeout(1500); await pag.screenshot({ path: path.join(salida, `${n}.png`) }); };
 const lugar = e => pag.evaluate(e => { const p = __sb.world.get(e, 'Position'); return [p.x, p.y]; }, e);
-const sim = n => pag.evaluate(n => __sb.simulate(n), n), estado = () => pag.evaluate(() => A.state()), centro = () => pag.evaluate(() => A.town().center);
+const sim = n => pag.evaluate(n => { if (!A.diary) return __sb.simulate(n); for (let k = 0; k < n; k += 5) { __sb.simulate(5); A.diary(); } }, n), estado = () => pag.evaluate(() => A.state()), centro = () => pag.evaluate(() => A.town().center);
+if (process.env.DIARIO) await pag.evaluate(() => {                            // con DIARIO=1 cuenta en qué se les va el día y dónde se cortan sus trabajos
+  const w = __sb.world, last = new Map(), D = window.DIARY = {}; A.diary = () => { for (const e of A.folk()) { const b = w.get(e, 'Brain'), j = b.job, L = last.get(e); if (L && L.j === j) { L.n += 5; L.at = b.label; continue; } if (L?.j) { const r = D[L.j.type] ??= { veces: 0, ticks: 0, fin: {} }; r.veces++; r.ticks += L.n; const k = `${L.at} > ${j?.type ?? '-'}`; r.fin[k] = (r.fin[k] ?? 0) + 1; } last.set(e, { j, n: 0, at: b.label }); } };
+});
 const parte = q => !process.env.PARTE || process.env.PARTE === q;
 const visto = {};
 async function mirar() {                                                    // si justo está pasando algo que cuesta ver, lo fotografía
@@ -39,6 +42,7 @@ async function mirar() {                                                    // s
   for (const [k, p] of Object.entries(q)) if ((visto[k] = (visto[k] ?? 0) + 1) === 1) await foto(k, p.x, p.y, 6);
 }
 for (let f = Math.round(dias * 3600), k = 0; f > 0; f -= 150) { await sim(Math.min(150, f)); await mirar(); if (++k % 6 === 0) console.log(JSON.stringify(await estado())); }
+if (process.env.DIARIO) for (const [k, r] of Object.entries(await pag.evaluate(() => DIARY)).sort((a, b) => b[1].ticks - a[1].ticks)) console.log(k, r.veces, r.ticks, JSON.stringify(Object.entries(r.fin).sort((a, b) => b[1] - a[1]).slice(0, 5)));
 ver(await pag.evaluate(n => A.folk().length >= n, cuantos), 'siguen vivos todos');
 await sim(10); const enc = await pag.evaluate(() => __sb.overlaps()); ver(!Object.keys(enc).length, 'nada encimado', JSON.stringify(enc));
 let c = await centro();

@@ -60,10 +60,10 @@ export function spaceHerbs(grid, reach = 10) {
 // atrás no cuenta: ahí el árbol asoma por detrás del techo.
 function fellUnder(grid, w, d) {
   let n = 0;
-  if (d.st.kind === 'stash' && !d.st.capsule && !d.st.gate && !d.st.totem) return;                                         // recién llegados, un montoncito en el suelo: todavía no talan
+  if (d.st.kind === 'stash' && !d.st.capsule && !d.st.gate && !d.st.totem && !d.st.heart) return;                                         // recién llegados, un montoncito en el suelo: todavía no talan
   const fell = (i, row) => {
     if ((!row && !d.fire && d.box[3] - d.box[2] > 3) || !(grid.tree[i] || grid.treeCutUntil[i])) return;
-    if (grid.tree[i] && !d.st.alien) { const inv = w.get(d.e, 'Inventory'); if (inv) inv.items.wood = (inv.items.wood ?? 0) + 2; }
+    if (grid.tree[i] && !d.st.alien && d.st.folk !== 'elf') { const inv = w.get(d.e, 'Inventory'); if (inv) inv.items.wood = (inv.items.wood ?? 0) + 2; }
     grid.tree[i] = 0; grid.treeCutUntil[i] = 0; grid.cleared[i] = 1; grid.planted[i] = 0; if (grid.snag) grid.snag[i] = 0; n++;
   };
   eachTile(grid, d, fell); eachTile(grid, inFront(d), i => fell(i, 1));
@@ -80,7 +80,7 @@ function moveOres(grid) {
     if (!kind || (!hid && (kind === ORE.OBSIDIAN || kind === ORE.COAL || !(overWater(grid, i) || rills.has(i))))) continue;   // la obsidiana queda donde se enfrió la lava, y el carbón, al alcance de su mina
     const left = grid.oreLeft[i], bio = grid.map.bio, rocky = !hid && onRock(grid, i % grid.w, (i / grid.w) | 0);   // una veta de la sierra se queda en la sierra
     const room = same => nearest(grid, i, 12, k => { const x = k % grid.w, y = (k / grid.w) | 0; return (!same || bio[k] === bio[i]) && herbFree(grid, k) && !grid.herb?.[k] && !covered(grid, k) && !oreOnDen(grid, k) && !onCave(grid, x, y, 1) && onRock(grid, x, y) === rocky && !overWater(grid, k) && !rills.has(k) && ![-1, 1, grid.w, -grid.w].some(d => grid.ore[k + d] || grid.tree[k + d] || grid.bush[k + d] || grid.farm[k + d]); });
-    let j = room(true); if (j < 0 && rills.has(i)) j = room(false);           // en un bosque cerrado, al claro más cercano aunque sea de otro bioma
+    let j = room(true); if (j < 0 && (hid || rills.has(i))) j = room(false);           // en un bosque cerrado, al claro más cercano aunque sea de otro bioma
     if (j < 0) continue;
     grid.ore[i] = 0; grid.oreLeft[i] = 0; grid.ore[j] = kind; grid.oreLeft[j] = left; grid.oreList[grid.oreList.indexOf(i)] = j; n++;
     if (grid.flower?.[j]) { grid.flower[j] = 0; grid.nectar[j] = 0; grid.flowerCount = Math.max(0, (grid.flowerCount ?? 1) - 1); }   // la piedra cayó sobre una flor

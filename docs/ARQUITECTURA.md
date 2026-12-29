@@ -443,6 +443,13 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `v.beast` es la fiera que buscan y `band` los que ya la pelearon. **Trampa:** el miedo de siempre (`Flee`) los hacía escapar de la misma fiera que iban a buscar; con `TrophyHunt` en marcha se apaga, salvo que estén lastimados.
 - El círculo se dibuja con las plazas, al ras del suelo, porque adentro se pelea.
 
+### Los elfos (`world/elf-folk.js`, `ai/jobs/elf-jobs.js`, `render/elf-grove.js`, v622)
+
+- `st.folk = 'elf'`: `st.heart` es el árbol madre (almacén; `g` es cuánto creció), y hay `hut` (casa viva), `herbs` (huerto: `n` hierbas, `wet` agua), `glade` (claro, al ras del suelo) y `work` (lo que está creciendo: `of`, `g`, `wet`, `knots`, `seed`). Crece solo en `elfTownSystem` mientras haya agua, y se frena en cada tercio hasta que alguien le guía las ramas (`knot`).
+- `v.hurt` es el lastimado que buscan y `healed` lo cura; el animal guarda en `Brain.owes` quién lo curó y `senses.js` hace que no lo cace. `v.deeds` son las cosas que pasaron, y de ahí sale la canción de la noche (`songOf`).
+- `Brain.myTree` es la casilla de su árbol. `v.sprouting` son los tocones de alrededor (**trampa:** `v.stumps` ya era de `tasks.js`).
+- **Trampa:** con el miedo de siempre se pasaban el día arriba de los árboles, porque ven lejos y en el monte siempre hay algún lobo. `hunting`, en `elf-jobs.js`, mira si de verdad viene por alguien; si no, siguen con lo suyo.
+
 ### La gente de la isla de hielo (`world/ice-folk.js`, `ai/jobs/ice-jobs.js`, v496)
 
 - `iceTown(grid, v)` dice si el pueblo está en la isla; `iceTownSystem` lo marca con `v.ice`, y con eso no hay campos, corrales, calles, fogón ni metas de pueblo. Lo que sabe cada uno está en `Brain.ice` (`iglu`, `foca`, `lampara`) y quién lo inventó en `v.lore`: se le ocurre a uno (`ideas`) y los demás lo aprenden mirando.

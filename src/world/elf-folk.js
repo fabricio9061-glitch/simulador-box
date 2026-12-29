@@ -19,7 +19,7 @@ import { orchardPlan } from './harvest.js';
 import { REGROW_DAYS, SAPLING_TICKS, treeAt } from './trees.js';
 import { clearing, folkOf, storeOf } from './alien-folk.js?v=621';
 
-export const DAYS = { home: 0.5, herbs: 0.26, glade: 0.3 }, KNOTS = 3;    // días con agua que tarda en crecer cada cosa, y cuántas veces hay que guiarle las ramas
+export const DAYS = { home: 0.38, herbs: 0.2, glade: 0.22 }, KNOTS = 3;    // días con agua que tarda en crecer cada cosa, y cuántas veces hay que guiarle las ramas
 export const DRINK = 0.2, SOAK = 0.42;                                     // lo que le dura un viaje de agua, y lo más que guarda la tierra (en días)
 export const HERBS = 8, HERB_DAYS = 0.14, MOTHER_DAYS = 4;                 // hierbas que entran en el huerto, lo que tarda cada una, y lo que tarda el árbol madre en llegar a su altura
 const DONE = {
@@ -61,7 +61,7 @@ function plan(w, grid, v, tick, people) {
   grid.blocked[at[1] * grid.w + at[0]] = 1; grid.buildVersion++; v.workAt = e;
 }
 export const wantsHands = st => st.kind === 'work' && (!st.seed || (st.knots < KNOTS && st.g >= (st.knots + 1) / KNOTS - 1e-6));   // hay que plantar la semilla, o ya creció hasta donde llega sola
-export const wantsWater = st => (st.kind === 'work' ? !!st.seed && !wantsHands(st) && st.wet < 0.05 : st.kind === 'herbs' && (st.n ?? 0) < HERBS && st.wet < 0.05);
+export const wantsWater = st => (st.kind === 'work' ? !!st.seed && !wantsHands(st) && st.wet < 0.16 : st.kind === 'herbs' && (st.n ?? 0) < HERBS && st.wet < 0.05);
 const FIRSTS = {
   home: n => `${n} ató la última rama de la primera casa viva`, herbs: n => `${n} plantó el huerto: ya hay con qué curar`, glade: n => `${n} abrió el claro de la danza: esta noche se baila`,
 };

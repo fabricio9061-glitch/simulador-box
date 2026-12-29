@@ -43,19 +43,26 @@ export function elfScores(ctx, e, S) {
   const n = w.get(e, 'Needs'), hp = w.get(e, 'Health'), m = mindOf(w, e), kid = lifeStage(w, e) === 'young', store = storeOf(w, v), st = w.get(v.storage, 'Structure'), hour = ctx.clock.hour, people = ctx.villagers ?? 2; if (!store || !st?.heart) return;
   const cd = b.cooldown ?? {}, can = k => job === k || (tick >= (cd[k] ?? 0) && tick >= (cd['no' + k] ?? 0)), hungry = n.hunger < 0.35, food = foodOf(store);
   // algo peligroso cerca: al árbol más próximo, y ahí se queda quieto. Si no hay árbol, se planta como cualquiera.
-  const t = b.asleep || S.FleeFire > 0 ? null : job === 'TreeHide' ? 1 : can('TreeHide') && !grid.wave ? threatNear(w, e) : null;
-  if (t) { if (job === 'TreeHide') { S.TreeHide = 3.6; return; } const q = w.get(t.e ?? t, 'Position'), d = t.d ?? (q ? gap(q, w.get(e, 'Position')) : 9); if (d < 6.5 && treeBy(ctx, e) >= 0) { S.TreeHide = 3.6; return; } }
+  const t = b.asleep || S.FleeFire > 0 ? null : job === 'TreeHide' ? 1 : (S.Flee > 0 || can('TreeHide')) && !grid.wave ? threatNear(w, e) : null;
+  if (t) { if (job === 'TreeHide') { S.TreeHide = 3.6; return; } const q = w.get(t.e ?? t, 'Position'), d = t.d ?? (q ? gap(q, w.get(e, 'Position')) : 9); if (!hunting(w, e, t.e ?? t, d)) { if (hp.hp > hp.max * 0.5) S.Flee = 0; } else if (can('TreeHide') && treeBy(ctx, e) >= 0) { S.TreeHide = 3.6; return; } }
   if (stand > 0) { S.Stand = stand; return; }
   if (food < people * 6 && !kid) for (const k of ['Forage', 'PickFruit']) if (S[k] > 0) S[k] = Math.max(S[k], food < people * 2 ? 0.6 : 0.42);
+  if (food > people * 6 && !hungry) for (const k of ['Forage', 'PickFruit', 'Honey']) if (S[k] > 0 && job !== k) S[k] *= 0.55;   // con el tronco lleno no arrancan más: el resto es del monte
   const g = gladeOf(w, v); if (g != null && can('MoonDance') && hour >= 19 && hour < 22 && n.hunger > 0.15 && n.energy > 0.12) S.MoonDance = 0.9;
   if (can('OwnTree') && hour > 6 && hour < 19) S.OwnTree = job === 'OwnTree' ? 0.55 : b.myTree == null ? (seedIn(store) ? 0.5 : 0) : tick - (b.treeAt ?? -1e9) > TPD * 0.7 ? 0.3 + m.social * 0.05 + (w.get(e, 'Mood')?.stress ?? 0) * 0.3 : 0;
   if (kid) return;
   const herbs = herbsOf(w, v), H = v.hurt;
   if (job === 'HealBeast') S.HealBeast = 0.95;
   else if (H != null && herbs != null && w.has(H, 'Health') && H !== e && can('HealBeast') && (w.get(herbs, 'Structure').n ?? 0) >= 1 && !hungry && hp.hp > hp.max * 0.6 && !doing(w, 'HealBeast', e, H) && (!WILD.has(w.get(H, 'Species').id) || m.bold > 0.45)) S.HealBeast = 0.62 + hurtOf(w, H) * 0.35;
-  const site = sproutOf(w, v); if (site != null && can('GuideBranch') && (job === 'GuideBranch' || (wantsHands(w.get(site, 'Structure')) && doing(w, 'GuideBranch', e) < 1))) S.GuideBranch = hungry ? 0.3 : 0.78;
+  const site = sproutOf(w, v); if (site != null && can('GuideBranch') && (job === 'GuideBranch' || (wantsHands(w.get(site, 'Structure')) && doing(w, 'GuideBranch', e) < 2))) S.GuideBranch = hungry ? 0.3 : 0.78;
   if (can('Nurture') && (job === 'Nurture' || thirsty(w, v).some(s => !doing(w, 'Nurture', e, s)))) S.Nurture = hungry ? 0.3 : 0.66;
   if (can('Resprout') && hour > 6 && hour < 19 && (job === 'Resprout' || (v.sprouting?.length && doing(w, 'Resprout', e) < Math.ceil(people / 3)))) S.Resprout = hungry ? 0.1 : 0.4;
+}
+// Conocen el monte: un lobo que duerme, que come o que pasa de largo no los asusta. Se suben cuando viene por alguien, cuando tiene hambre y está cerca, o si lo tienen encima.
+const AFTER = new Set(['Hunt', 'Charge', 'Raid', 'Defend', 'Threaten', 'Frenzy']);
+function hunting(w, e, o, d) {
+  const B = o != null && w.has(o, 'Brain') ? w.get(o, 'Brain') : null; if (!B) return d < 4; if (B.asleep || B.owes?.includes(e)) return false; const j = B.job, prey = j?.target ?? j?.prey;
+  return (AFTER.has(j?.type) && (prey === e || (prey != null && w.has(prey, 'Person'))) && d < 9) || ((w.get(o, 'Needs')?.hunger ?? 1) < 0.45 && d < 5) || d < 2.2;
 }
 function treeBy(ctx, e) {
   const { w, grid } = ctx, p = w.get(e, 'Position'), X = Math.floor(p.x), Y = Math.floor(p.y); let best = -1, bd = 5.5;
@@ -164,7 +171,7 @@ export const ELF_JOBS = {
     step(ctx, e, job) {
       const { w, grid, tick, rng } = ctx, p = w.get(e, 'Position'), b = w.get(e, 'Brain'), i = job.tree; if (!job.ok || !strong(grid, i)) return 'FAIL'; if (!job.up && !arrived(ctx, e)) return ++job.t > 300 ? 'FAIL' : 'RUNNING';
       if (job.up < 22) { job.from ??= { x: p.x, y: p.y }; const u = ++job.up / 22, [bx, by, bz] = boaBough(grid, i); job.pz = Math.max(0.01, u * bz); p.x = job.from.x + (bx - job.from.x) * u; p.y = job.from.y + (by - job.from.y) * u; w.get(e, 'Mover').run = false; p.dir = 'up'; job.label = 'Trepando al árbol'; if (job.up === 22) burst(p.x, p.y - job.pz, 'leaf', rng); return 'RUNNING'; }
-      b.inside = true; p.dir = 'down'; job.label = 'Escondido entre las hojas'; if (tick % 10 === 0) { const t = threatNear(w, e), q = t && w.get(t.e ?? t, 'Position'); job.safe = q && gap(q, p) < 9 ? 0 : job.safe + 10; } return job.safe > 120 || ++job.t > 1800 ? 'DONE' : 'RUNNING';
+      b.inside = true; p.dir = 'down'; job.label = 'Escondido entre las hojas'; if (tick % 10 === 0) { const t = threatNear(w, e), q = t && w.get(t.e ?? t, 'Position'); job.safe = q && hunting(w, e, t.e ?? t, gap(q, p) * 0.75) ? 0 : job.safe + 10; } return job.safe > 60 || ++job.t > 900 ? 'DONE' : 'RUNNING';
     },
     end(ctx, e, job) {
       const { w, grid } = ctx, b = w.get(e, 'Brain'), p = w.get(e, 'Position'); w.get(e, 'Mover').run = false; b.inside = false; if (job.pz) { const x = job.tree % grid.w, y = ((job.tree / grid.w) | 0) + 1; p.x = x + 0.5; p.y = grid.passable(x, y) ? y + 0.4 : job.from.y; job.pz = 0; } job.up = 0;
