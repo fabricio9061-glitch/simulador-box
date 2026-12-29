@@ -1,5 +1,6 @@
 // El bote de cuero (world/umiak.js): armarlo pieza por pieza, y los viajes. El que va a bordo lleva Brain.canoe, que se guarda con la partida: así,
 // al abrirla en medio del mar, sigue remando a casa. El que bajó en la costa de enfrente lleva Brain.trip y ahí hace lo que haría cualquiera.
+import { onesOf } from '../../world/kinds.js';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
@@ -8,19 +9,19 @@ import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { practice, pace, skill } from '../../world/skills.js';
 import { hasSpear } from '../../world/hunting.js';
-import { hasTackle, castNet } from '../../world/bow.js?v=602';
-import { toss, tossLands, pickUp } from '../../world/spear.js?v=602';
+import { hasTackle, castNet } from '../../world/bow.js?v=603';
+import { toss, tossLands, pickUp } from '../../world/spear.js?v=603';
 import { seaSpot, takeFish } from '../../world/fishing.js';
 import { nameOf } from '../../world/family.js';
 import { die } from '../../world/critter-mind.js';
 import { lakeAt } from '../../world/lakes.js';
-import { REACH as LINE, willFish, catchPlan, noBite } from '../fisher-mind.js?v=602';
+import { REACH as LINE, willFish, catchPlan, noBite } from '../fisher-mind.js?v=603';
 import { isleAt } from '../../world/ice-isle.js';
 import { seaAt } from '../../world/cold-shore.js';
 import { sealScare, sealAshore, isPup } from '../../world/seals.js';
-import { iceTown, knows, storeOf, igloosOf, sealsToSpare } from '../../world/ice-folk.js?v=602';
-import { boatOf, seaworthy, settle, farShore, route, umiakDone, FRAME, PARTS } from '../../world/umiak.js?v=602';
-import { riding, fallIn } from '../../world/shark-boat.js?v=602';
+import { iceTown, knows, storeOf, igloosOf, sealsToSpare } from '../../world/ice-folk.js?v=603';
+import { boatOf, seaworthy, settle, farShore, route, umiakDone, FRAME, PARTS } from '../../world/umiak.js?v=603';
+import { riding, fallIn } from '../../world/shark-boat.js?v=603';
 
 const floatText = (x, y, text, color) => fxText(x, y, text, color, 'people');
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
@@ -33,7 +34,7 @@ const SPEAR = 4.2, LANDED = ['Chop', 'Forage', 'Mine'];
 const nextPart = (bt, store) => ((bt.built ?? 0) < FRAME ? (countOf(store, 'wood') ? 'wood' : countOf(store, 'bones') ? 'bones' : null) : countOf(store, 'hide') ? 'hide' : null);
 function wetSeal(grid, p, r) {                                           // una que se pueda cazar desde el bote
   const spare = sealsToSpare(grid); if (!spare) return null; let best = null, bd = r;
-  for (const c of grid.critters) { if (c.k !== 'seal' || c.gone || c.under || c.s === 'flee' || isPup(c, grid.tickNow ?? 0) || (c.young ? (c.sz ?? 1) < 0.72 : !spare[c.sex]) || !seaAt(grid, c.x, c.y)) continue; const d = gap(c, p); if (d < bd) { bd = d; best = c; } }
+  for (const c of onesOf(grid, 'seal')) { if (c.k !== 'seal' || c.gone || c.under || c.s === 'flee' || isPup(c, grid.tickNow ?? 0) || (c.young ? (c.sz ?? 1) < 0.72 : !spare[c.sex]) || !seaAt(grid, c.x, c.y)) continue; const d = gap(c, p); if (d < bd) { bd = d; best = c; } }
   return best;
 }
 // Para qué sale: lo que más falta hace, de lo que esa persona puede hacer.
@@ -199,5 +200,5 @@ export const ICE_BOAT_JOBS = {
   },
 };
 const tow = (w, job, q) => { if (!w.has(job.body, 'Position')) { job.body = null; return; } const z = w.get(job.body, 'Position'), d = gap(z, q); if (d > 1.1) { const k = (d - 1.1) / d; z.x += (q.x - z.x) * k; z.y += (q.y - z.y) * k; } };
-const bearBy = (grid, [x, y]) => grid.critters.some(c => c.k === 'polar' && !c.gone && c.s !== 'sleep' && Math.hypot(c.x - x - 0.5, c.y - y - 0.5) < 5);
+const bearBy = (grid, [x, y]) => onesOf(grid, 'polar').some(c => c.k === 'polar' && !c.gone && c.s !== 'sleep' && Math.hypot(c.x - x - 0.5, c.y - y - 0.5) < 5);
 const stand = (grid, [x, y], [wx, wy]) => { const dx = Math.sign(x - wx), dy = Math.sign(y - wy); for (const [a, b] of [[dx, dy], [dy, dx], [-dy, -dx], [0, 0]]) if (grid.passable(x + a, y + b)) return [x + a, y + b]; return [x, y]; };

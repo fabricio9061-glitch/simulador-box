@@ -1,6 +1,7 @@
 // La costa fría: la orilla del mar pegada a la tierra nevada. Ahí viven las focas (seals.js), los pingüinos (penguins.js) y los osos
 // polares (polar-bears.js), que van y vienen del agua a la tierra. Acá está lo que comparten: dónde queda esa costa, cómo vuelven a ella por
 // el mar sin cruzar por arriba de la tierra, cómo se mueven en los dos lados y cómo encuentran un pez o el krill.
+import { onesOf } from './kinds.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
 import { glideTo } from './steer.js';
@@ -10,7 +11,7 @@ import { ate, mealFrac, taste } from '../ai/diet.js';
 import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
 import { burst } from '../core/fx.js';
-import { bergAt, bergsOf, bergById, firm, spotOn, radius } from './icebergs.js?v=602';
+import { bergAt, bergsOf, bergById, firm, spotOn, radius } from './icebergs.js?v=603';
 import { findPath } from '../ai/pathfinding.js';
 import { icyTile } from './ice-sea.js';
 import { isleTile } from './ice-isle.js';
@@ -207,7 +208,7 @@ export function surfacing(grid, o, v) {
 export function catchNear(grid, o, r, skip = -1) {
   const { sea } = coldShore(grid); let best = null, bd = r;
   if (!sea) return null;
-  for (const c of grid.critters) {
+  for (const c of onesOf(grid, 'pfish')) {
     if (c.k !== 'pfish' || c.gone || c.L !== sea.id || c.sp === skip || Math.abs(c.x - o.x) > r || Math.abs(c.y - o.y) > r) continue;
     const id = FISH_ID[c.sp ?? 0], d = Math.hypot(c.x - o.x, c.y - o.y) / Math.max(0.2, taste(o, id));
     if (d < bd && diveLine(grid, o.x, o.y, c.x, c.y)) { bd = d; best = { c, id, d }; }
@@ -225,7 +226,7 @@ export function searchSpot(grid, rng, o, kind, tick, dive = false) {   // dive: 
   if (o.wx != null && (Math.hypot(o.wx - o.x, o.wy - o.y) < 4 || tick - o.wt > 5400)) o.wx = o.wy = o.wt = null;   // ya llegó y no hay nada, o hace mucho
   if (o.wx == null && tick - (o.askT ?? -9e9) > 600) {                    // sigue a uno que anduvo con suerte
     o.askT = tick; let best = null;
-    for (const c of grid.critters) if (c !== o && c.k === kind && !c.gone && c.wx != null && Math.hypot(c.x - o.x, c.y - o.y) < 12 && Math.hypot(c.wx - o.x, c.wy - o.y) > 5 && (!best || c.wt > best.wt)) best = c;
+    for (const c of onesOf(grid, kind)) if (c !== o && c.k === kind && !c.gone && c.wx != null && Math.hypot(c.x - o.x, c.y - o.y) < 12 && Math.hypot(c.wx - o.x, c.wy - o.y) > 5 && (!best || c.wt > best.wt)) best = c;
     if (best) { o.wx = best.wx; o.wy = best.wy; o.wt = best.wt; }
   }
   let best = null, top = -1e9;

@@ -8,8 +8,9 @@
 //   les da lo que encuentra: a las más chicas el escorpión muerto, después vivo y sin aguijón, y a las grandes entero. Así aprenden.
 // · A la serpiente no le escapan: la rodean con la cola parada y le bufan hasta que se va.
 // · A la mañana salen a la puerta y se paran a tomar sol de frente, con la panza oscura al calor.
+import { onesOf } from '../world/kinds.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { isSnake } from '../data/snake-kinds.js?v=602';
+import { isSnake } from '../data/snake-kinds.js?v=603';
 import { floatText, burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { hash } from '../core/rng.js';
@@ -19,7 +20,7 @@ import { isTermite } from '../world/savanna.js';
 import { burrowById, residents, hideable } from '../world/warren.js';
 import { bugToPeck } from '../world/insects.js';
 import { pounceOn } from '../world/bite.js';
-import { bugMenu } from '../data/bug-menu.js?v=602';
+import { bugMenu } from '../data/bug-menu.js?v=603';
 import { smellIsoca, isocaMeal } from '../world/toritos.js';
 import { smellWorm, wormMeal } from '../world/worms.js';
 import { onwardSpot } from './moving.js';
@@ -28,7 +29,7 @@ import { findPath } from './pathfinding.js';
 import { tileOf, threatNear } from './senses.js';
 import { mindOf, dangerAt, remember, bestMemory } from './mind.js';
 import { memoOf, count } from './ethology.js';
-import { lodgerScores, lodgingIn } from './lodgers.js?v=602';
+import { lodgerScores, lodgingIn } from './lodgers.js?v=603';
 
 export const isMeerkat = (w, e) => w.get(e, 'Species')?.id === 'meerkat';
 const grown = (w, e) => lifeStage(w, e) !== 'young';
@@ -76,7 +77,7 @@ const DEEP = 3;
 // cueva casi no sale. Si los huelen a todos por igual, en una semana no queda ninguno.
 function smellScorpion(grid, x, y, r) {
   let best = null, bd = r;
-  for (const c of grid.critters ?? []) if (c.k === 'scorpion' && !c.gone && c.s !== 'ride') { const d = Math.hypot(c.x - x, c.y - y) * (c.s === 'hole' ? DEEP : 1); if (d < bd) { bd = d; best = c; } }
+  for (const c of onesOf(grid, 'scorpion')) if (c.k === 'scorpion' && !c.gone && c.s !== 'ride') { const d = Math.hypot(c.x - x, c.y - y) * (c.s === 'hole' ? DEEP : 1); if (d < bd) { bd = d; best = c; } }
   return best;
 }
 // Qué sale del pozo. Nada aparece de la nada: es una isoca o un bicho torito que vivía ahí abajo (world/toritos.js), o un escorpión del lugar.

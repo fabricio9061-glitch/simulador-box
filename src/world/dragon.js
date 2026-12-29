@@ -6,12 +6,13 @@
 // cerdos; si no hay, animales del monte; gente, solo muerto de hambre. Baja en picada, lo agarra con las garras, lo levanta y se lo lleva a comer
 // a la guarida. Lo que sobra lo guarda y vuelve a comer de ahí. Si le pegan, suelta la presa, larga fuego y se acuerda del pueblo.
 // Nunca aparece solo: lo suelta quien juega. No tiene cría (todavía).
+import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=602';
+import { YEAR } from '../core/calendar.js?v=603';
 import { SPECIES } from '../data/species.js';
 import { burst, floatText } from '../core/fx.js';
-import { did } from '../core/achievements.js?v=602';
+import { did } from '../core/achievements.js?v=603';
 import { lifeStage } from '../entities/spawn.js';
 import { clamp, fly3 } from './critters.js';
 import { cliffHome } from './vultures.js';
@@ -22,7 +23,7 @@ import { fightBack } from '../ai/fight.js';
 import { spook } from '../ai/temper.js';
 import { taste, ate } from '../ai/diet.js';
 import { claim, myKill, biteC, killText } from '../ai/larder.js';
-import { seize, unhand } from './powers.js?v=602';
+import { seize, unhand } from './powers.js?v=603';
 import { structures, fuelAt, ignite } from './fire.js';
 import { singe } from './sear.js';
 import { noteDanger } from './danger.js';
@@ -43,7 +44,7 @@ function findDen(grid, rng, x, y, me = null) {
   let best = -1, bs = Infinity;
   for (let k = 0; k < 8; k++) {
     const h = cliffHome(grid, rng, [x, y]); if (h < 0) break;
-    const q = { x: h % grid.w, y: (h / grid.w) | 0 }, other = (grid.critters ?? []).some(c => c.k === 'dragon' && c !== me && !c.gone && Math.hypot(c.home % grid.w - q.x, ((c.home / grid.w) | 0) - q.y) < 14);
+    const q = { x: h % grid.w, y: (h / grid.w) | 0 }, other = onesOf(grid, 'dragon').some(c => c.k === 'dragon' && c !== me && !c.gone && Math.hypot(c.home % grid.w - q.x, ((c.home / grid.w) | 0) - q.y) < 14);
     const s = Math.hypot(q.x - x, q.y - y) + (other ? 60 : 0); if (s < bs) { bs = s; best = h; }
   }
   if (best >= 0) return best;
@@ -274,7 +275,7 @@ function raid(w, grid, rng, o, tick) {
 export function dragonScare(o, from, tick) { if (o.s === 'sleep') { o.s = 'lie'; o.t = 60; } if (from) o.look = { x: from.x, y: from.y, until: tick + 90 }; }
 
 export function releaseDragon(grid, x, y, rng, tick) {
-  const near = grid.critters.filter(c => c.k === 'dragon' && !c.gone), sex = near.filter(c => c.sex === 'F').length < near.filter(c => c.sex === 'M').length ? 'F' : rng() < 0.5 ? 'M' : 'F', home = findDen(grid, rng, x + 0.5, y + 0.5);
+  const near = onesOf(grid, 'dragon').filter(c => c.k === 'dragon' && !c.gone), sex = near.filter(c => c.sex === 'F').length < near.filter(c => c.sex === 'M').length ? 'F' : rng() < 0.5 ? 'M' : 'F', home = findDen(grid, rng, x + 0.5, y + 0.5);
   const tint = [0, 1, 2, 3].sort((a, b) => near.filter(c => c.tint === a).length - near.filter(c => c.tint === b).length || rng() - 0.5)[0], rock = home >= 0 && grid.map.bio[home] !== undefined && Math.hypot(home % grid.w - x, ((home / grid.w) | 0) - y);
   grid.critters.push(being({ k: 'dragon', home: home < 0 ? y * grid.w + x : home, sex, tint, x: x + 0.5, y: y + 0.6, z: 1.4, s: 'home', t: 0, face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, vf: 0.55, born: tick - Math.floor((8 + rng() * 30) * YEAR) }));
   tally(grid, 'dragonSuelto');

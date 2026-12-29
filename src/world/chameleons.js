@@ -12,15 +12,16 @@
 // · Trepan despacio y sin saltar: cada pinza se cierra apenas apoya, tiran del cuerpo doblando las patas, van pegados a la corteza y la cola
 //   enroscada hace de ancla (Higham y Jayne 2004, biomechanics.ucr.edu; biorxiv 10.1101/2020.08.21.260596). Que bajen de cabeza lo elegimos nosotros.
 // Decisiones del juego: un mes son dos días (el año tiene 24). De cada puesta se siguen solo las pocas crías que pasan los primeros días.
+import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatch } from './hatching.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { BIOMES, FIRST_LAND } from './biomes.js';
 import { coldAt } from './frost.js';
-import { COLD, canopy, freezing, heatSay, pace, warmOf } from './cold-blood.js?v=602';
+import { COLD, canopy, freezing, heatSay, pace, warmOf } from './cold-blood.js?v=603';
 import { burst } from '../core/fx.js';
-import { YEAR, phaseOf } from '../core/calendar.js?v=602';
+import { YEAR, phaseOf } from '../core/calendar.js?v=603';
 import { fed } from './vitals.js';
 import { groundVia, lineDry } from './ground-path.js';
 import { goingHome, homeward, rateAt } from './habitat.js';
@@ -46,7 +47,7 @@ const NAME = { fly: 'una mosca', cricket: 'un grillo', hopper: 'un saltamontes',
 
 export const newChameleon = (sex, x, y, rng, extra = {}) => (being({ k: 'chameleon', x, y, z: 0, s: 'still', t: 20, face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, sz: 0.9 + rng() * 0.2, at: -1, tone: 'calm', tx: x, ty: y, ...extra }));
 const tileOf = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) ? Y * grid.w + X : -1; };
-const others = (grid, o) => (grid.critters ?? []).filter(c => c !== o && c.k === 'chameleon' && !c.gone);
+const others = (grid, o) => onesOf(grid, 'chameleon').filter(c => c !== o && c.k === 'chameleon' && !c.gone);
 const sunny = env => env.hour >= 6.6 && env.hour < 19;
 const free = (grid, x, y) => grid.passable(Math.floor(x), Math.floor(y), false);
 

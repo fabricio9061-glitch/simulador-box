@@ -7,11 +7,12 @@
 // · Abeja: la que encontró flores baila en el panal y las que la siguen salen derecho para allá.
 // · Hormigas: unas pocas exploran; la que encuentra comida deja rastro y cada una que vuelve cargada lo refuerza.
 // Lo que aprende cada una queda en ella (c.nut, c.pals, c.told...), con la partida.
+import { onesOf } from '../world/kinds.js';
 import { inEgg } from '../world/hatching.js';
 import { afraid, kidThought } from '../world/croc-kids.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { SNAKES } from '../data/snake-kinds.js?v=602';
-import { freezing, heatSay, isCold } from '../world/cold-blood.js?v=602';
+import { SNAKES } from '../data/snake-kinds.js?v=603';
+import { freezing, heatSay, isCold } from '../world/cold-blood.js?v=603';
 import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
 import { fed } from '../world/vitals.js';
@@ -74,7 +75,7 @@ const LURES = new Set(['lion', 'fox', ...SNAKES, 'wolf']);
 export function canDecoy(w, grid, c, o, d, night, tick) {
   if (c.s === 'decoy' || c.sex === 'M' || c.young || c.flock || night || !LURES.has(o.id) || d < 0.8 || (c.decoyAt ?? -1e9) > tick - 500) return false;
   const nest = c.eggs && c.nx != null && Math.hypot(c.nx - o.x, c.ny - o.y) < 6;
-  const kids = grid.critters.some(k => k.k === 'duck' && k.young && k.mom === c && !k.gone && gap(k, o) < 6);
+  const kids = onesOf(grid, 'duck').some(k => k.k === 'duck' && k.young && k.mom === c && !k.gone && gap(k, o) < 6);
   return !!(nest || kids);
 }
 export function startDecoy(w, grid, c, o, tick) {
@@ -118,7 +119,7 @@ export function mobStep(grid, rng, o, n, tick, fly3) {
     if (tick % 10 || tick < (o.mobAt ?? 0)) return false;
     for (const r of grid.critters) {
       if (!RAPTOR.has(r.k) || r.gone || r.young || r.away || r.s === 'nest' || r.s === 'roost' || Math.hypot(r.x - n.x, r.y - n.y) > 8) continue;
-      const others = grid.critters.filter(q => q.k === 'swallow' && MOB.get(q)?.r === r).length;
+      const others = onesOf(grid, 'swallow').filter(q => q.k === 'swallow' && MOB.get(q)?.r === r).length;
       if (rng() > 0.25 + mindOfC(o).bold * 0.35 + others * 0.25) { o.mobAt = tick + 60; break; }   // la primera es la más valiente; con otras se anima más
       m = { r, until: tick + 150 }; MOB.set(o, m); o.prey = null; o.mobs = (o.mobs ?? 0) + 1;
       if (!others) { tally(grid, 'golondrinasContra'); floatText(o.x, o.y - o.z - 0.3, '¡Tsiii!', '#d8e8ff'); }
@@ -206,7 +207,7 @@ export function crackStep(grid, rng, o, tick) {                 // en el suelo, 
 export function ferryStep(grid, o, tick, wet, waterAt) {
   if (o.s === 'eat' || o.s === 'lunge' || o.s === 'stalk') return false;
   const kids = (grid._cayoung ??= { at: -1, l: [] });
-  if (kids.at !== tick) { kids.at = tick; kids.l = grid.critters.filter(c => c.k === 'caiman' && c.young && c.mom && !c.gone && !inEgg(c, tick)); }
+  if (kids.at !== tick) { kids.at = tick; kids.l = onesOf(grid, 'caiman').filter(c => c.k === 'caiman' && c.young && c.mom && !c.gone && !inEgg(c, tick)); }
   const mine = kids.l.filter(c => c.mom === o);
   if (!mine.length) { o.ferry = null; return false; }
   let k = mine.find(c => c.inMouth);

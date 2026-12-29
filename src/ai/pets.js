@@ -6,11 +6,12 @@
 // · El gato duerme más de la mitad del día, caza ratones por su cuenta y al perro que no conoce le bufa.
 // · Si una familia lo adoptó (componente Pet) vuelve a dormir a su casa: adentro si lo dejan entrar, o en la puerta.
 // La gente decide por su lado: ai/jobs/pet-jobs.js.
+import { onesOf } from '../world/kinds.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { hash } from '../core/rng.js';
-import { isPet } from '../data/pets.js?v=602';
+import { isPet } from '../data/pets.js?v=603';
 import { findPath } from './pathfinding.js';
 import { tileOf } from './senses.js';
 import { mindOf, remember } from './mind.js';
@@ -104,7 +105,7 @@ function alertAt(ctx, e) {
     const d = dist(p, at(w, o)); if (d < bd) { bd = d; best = o; }
   }
   if (best != null) return best;
-  for (const c of grid.critters ?? []) if (c.k === 'jaguar' && !c.gone && dist(p, c) < 9) return { c };
+  for (const c of onesOf(grid, 'jaguar')) if (c.k === 'jaguar' && !c.gone && dist(p, c) < 9) return { c };
   const pet = w.get(e, 'Pet'), mine = pet?.by != null && w.has(pet.by, 'Person') ? townOf(w, pet.by) : null;
   if (mine != null) for (const o of around(w, tick).people) {
     if (!w.has(o, 'Health') || !upAndOut(w.get(o, 'Brain')) || townOf(w, o) === mine || (W[o]?.v ?? 0) > 0.12 || dist(p, at(w, o)) > 6) continue;

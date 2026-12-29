@@ -4,8 +4,9 @@
 //   el prudente y el que piensa en los demás aflojan antes; el atrevido, más tarde; con hambre de verdad, casi todos pescan.
 // · El recuerdo envejece: a los días supone que ya hay más, vuelve a mirar y ahí decide de nuevo.
 // · Al chico lo devuelve al agua, para que crezca y ponga huevos. Y se lo cuenta a los demás (charla, human-mind.js).
+import { onesOf } from '../world/kinds.js';
 import { luckOf } from '../world/luck.js';
-import { phaseOf } from '../core/calendar.js?v=602';
+import { phaseOf } from '../core/calendar.js?v=603';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lakeAt } from '../world/lakes.js';
 import { skill } from '../world/skills.js';
@@ -31,7 +32,7 @@ export function lookAtLake(grid, b, L, x, y, tick) {
     const i = ty * grid.w + tx; if (grid.lakeId[i] === L.id && grid.lakeWet[i]) water++;
   }
   if (water < 3) return null;
-  for (const c of grid.critters ?? []) if (c.k === 'pfish' && c.L === L.id && !c.gone && (c.sz ?? 1) >= 0.4 && Math.hypot(c.x - x, c.y - y) <= SEE) n++;
+  for (const c of onesOf(grid, 'pfish')) if (c.k === 'pfish' && c.L === L.id && !c.gone && (c.sz ?? 1) >= 0.4 && Math.hypot(c.x - x, c.y - y) <= SEE) n++;
   const M = lakes(b), d = n / water, m = (M[keyOf(L)] ??= { d, top: d, n: L.name });
   m.d = Math.round((m.d + (d - m.d) * (tick - (m.at ?? tick) > TPD ? 0.8 : 0.45)) * 1000) / 1000;   // el cardumen se mueve: una mirada sola no alcanza
   m.top = Math.max(m.top, m.d); m.at = tick; delete m.by;

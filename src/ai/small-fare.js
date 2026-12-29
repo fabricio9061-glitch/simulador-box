@@ -4,6 +4,7 @@
 // · Oso: es omnívoro y casi todo lo que come son plantas y bichos. Pasta como una vaca, rompe hormigueros y pesca truchas en lo bajito (National Park
 //   Service, Yellowstone). Cazar animales grandes es lo menos frecuente.
 // Cada bocado sale de algo que está ahí y se gasta: el bicho muere, el hormiguero pierde hormigas, el pasto queda corto y al lago le falta un pez.
+import { onesOf } from '../world/kinds.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst } from '../core/fx.js';
 import { FISH_ID } from '../data/foodweb.js';
@@ -11,7 +12,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { bugToPeck, antEaten } from '../world/insects.js';
 import { isTermite } from '../world/savanna.js';
 import { frostTile } from '../world/frost.js';
-import { shores, wetAt } from '../world/otter-swim.js?v=602';
+import { shores, wetAt } from '../world/otter-swim.js?v=603';
 import { pounceOn } from '../world/bite.js';
 import { die } from '../world/critter-mind.js';
 import { carcassNear } from './senses.js';
@@ -49,7 +50,7 @@ const CATCH = new Set(['trucha', 'carpa', 'bagre']);
 const catchable = (grid, c) => c.k === 'pfish' && !c.gone && !c.hide && (c.sz ?? 1) >= 0.45 && CATCH.has(FISH_ID[c.sp ?? 0]) && !grid.lakes?.[c.L]?.sea && grid.lakeRank[Math.floor(c.y) * grid.w + Math.floor(c.x)] <= 2;
 // La orilla con más peces a mano.
 function fishingSpot(ctx, e, M) {
-  const { w, grid, tick } = ctx, p = w.get(e, 'Position'), b = w.get(e, 'Brain'), fish = (grid.critters ?? []).filter(c => c.k === 'pfish' && Math.abs(c.x - p.x) < 24 && Math.abs(c.y - p.y) < 24 && catchable(grid, c));
+  const { w, grid, tick } = ctx, p = w.get(e, 'Position'), b = w.get(e, 'Brain'), fish = onesOf(grid, 'pfish').filter(c => c.k === 'pfish' && Math.abs(c.x - p.x) < 24 && Math.abs(c.y - p.y) < 24 && catchable(grid, c));
   if (!fish.length) return null;
   let best = null, bs = 0;
   for (const s of shores(grid)) {
@@ -187,7 +188,7 @@ export const FARE_JOBS = {
       if (s.wx !== s.x) p.face = s.wx > s.x ? 1 : -1;
       job.label = 'Espera quieto a que pase un pez';
       if (tick >= job.hitAt + 40 && tick % 4 === 0) {
-        let f = null, bd = LUNGE; for (const c of grid.critters ?? []) if (c.k === 'pfish' && Math.abs(c.x - p.x) < LUNGE && catchable(grid, c)) { const d = Math.hypot(c.x - p.x, c.y - p.y - FEET); if (d < bd) { bd = d; f = c; } }
+        let f = null, bd = LUNGE; for (const c of onesOf(grid, 'pfish')) if (c.k === 'pfish' && Math.abs(c.x - p.x) < LUNGE && catchable(grid, c)) { const d = Math.hypot(c.x - p.x, c.y - p.y - FEET); if (d < bd) { bd = d; f = c; } }
         if (f) { job.prey = f; job.phase = 'dash'; job.t = 0; return 'RUNNING'; }
       }
       if (++job.t < job.long && job.miss < 5) return 'RUNNING';

@@ -6,10 +6,11 @@
 // · Pescan de día, cerca de la costa: peces chicos y krill. De noche duermen juntos. En la nieve, para ir más rápido, se tiran de panza.
 // · En el agua los cazan las orcas y los tiburones: toman velocidad y saltan arriba de un iceberg. Antes de volver a tirarse miran un buen rato.
 // Los de verdad y los osos polares viven en polos opuestos y nunca se ven; en esta isla sí.
+import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatch } from './hatching.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=602';
+import { PD, YEAR } from '../core/calendar.js?v=603';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { frostTile } from './frost.js';
@@ -48,7 +49,7 @@ function spotIn(grid, rng, C, r, ok = () => true) {
   return null;
 }
 const mateHome = (o, N) => o.mate && !o.mate.gone && o.mate.nid === o.nid && !!N && gap(o.mate, N) < 1 && (o.mate.s === 'sit' || o.mate.s === 'stand' || o.mate.s === 'sleep');
-const kidsOf = (grid, N) => grid.critters.filter(c => c.k === 'penguin' && c.young && !c.gone && c.nid === N.id);
+const kidsOf = (grid, N) => onesOf(grid, 'penguin').filter(c => c.k === 'penguin' && c.young && !c.gone && c.nid === N.id);
 
 export function penguinStep(w, grid, rng, o, tick, env) {
   hopStep(grid, o, 0.55); if (surfacing(grid, o, CRUISE)) return;
@@ -99,7 +100,7 @@ function think(grid, rng, o, N, tick, env, cs) {
   if (want === 'Forage') { gather(grid, rng, o, N, cs, C); return; }
   if (want === 'Sleep') { o.s = 'sleep'; o.t = 500 + Math.floor(rng() * 500); return; }
   if (N && gap(o, N) > 0.8 && (N.eggs > 0 || env.night)) { walk(o, N.x + (o.sex === 'F' ? -0.42 : 0.42), N.y + 0.05, 'home'); return; }
-  if (C && (gap(o, C) > 4 || (want === 'Social' && rng() < 0.6))) { const p = spotIn(grid, rng, C, 2.8, (x, y) => !grid.critters.some(c => c !== o && c.k === 'penguin' && !c.gone && Math.hypot(c.x - x, c.y - y) < 0.4)); if (p) { walk(o, p[0], p[1], 'home'); return; } }
+  if (C && (gap(o, C) > 4 || (want === 'Social' && rng() < 0.6))) { const p = spotIn(grid, rng, C, 2.8, (x, y) => !onesOf(grid, 'penguin').some(c => c !== o && c.k === 'penguin' && !c.gone && Math.hypot(c.x - x, c.y - y) < 0.4)); if (p) { walk(o, p[0], p[1], 'home'); return; } }
   o.s = 'stand'; o.t = 90 + Math.floor(rng() * 260); if (rng() < 0.3) o.face = -(o.face ?? 1);
 }
 // La piedrita: del suelo de alrededor o, si es de los que se animan, del nido de un vecino distraído.
@@ -115,7 +116,7 @@ function arrive(grid, rng, o, N, tick, cs) {
   if (go === 'sea') { if (seaAt(grid, o.x, o.y)) { o.s = 'swim'; o.t = 0; o.since = tick; burst(o.x, o.y, 'splash'); } else toSea(grid, rng, o); return; }
   if (go === 'pick' && N) { o.stone = true; walk(o, N.x + (o.sex === 'F' ? -0.42 : 0.42), N.y + 0.05, 'put'); return; }
   if (go === 'steal' && N) {
-    const v = nests(cs).find(n => n.id === o.from), seen = grid.critters.find(c => c.k === 'penguin' && c !== o && !c.gone && c.nid === o.from && c.s !== 'sleep' && v && gap(c, v) < 1);
+    const v = nests(cs).find(n => n.id === o.from), seen = onesOf(grid, 'penguin').find(c => c.k === 'penguin' && c !== o && !c.gone && c.nid === o.from && c.s !== 'sleep' && v && gap(c, v) < 1);
     if (seen) { scared(o, seen.x, seen.y, tick, 'penguin', 0.2); seen.face = o.x >= seen.x ? 1 : -1; seen.squawk = tick + 60; const C = cs.penguinHome, p = C && spotIn(grid, rng, C, 3); if (p) walk(o, p[0], p[1], 'home'); return; }   // el dueño lo corre a los gritos
     if (v?.st > 1) { v.st--; o.stone = true; (grid.eth ??= {}).pinguinoRoba = (grid.eth.pinguinoRoba ?? 0) + 1; }
     walk(o, N.x + (o.sex === 'F' ? -0.42 : 0.42), N.y + 0.05, 'put'); return;
@@ -172,9 +173,9 @@ function chickStep(grid, rng, o, N, tick, env, cs) {
   if (age < GUARD && N) { if (gap(o, N) > 0.45) goTo(grid, o, N.x + ((o.e ?? 0) % 2 ? 0.22 : -0.22), N.y + 0.12, WALK, WALK); o.s = 'nest'; return; }
   if (o.s === 'walk') { const r = goTo(grid, o, o.tx, o.ty, 0.016, WALK); if (r || --o.t <= 0) { o.s = 'stand'; o.t = 120 + Math.floor(rng() * 200); } return; }
   if (o.s === 'nest') o.s = 'stand';
-  if (tick % 40 === 0 && (o.vf ?? 1) < 0.7) { const p = grid.critters.find(c => c.k === 'penguin' && !c.young && !c.gone && c.nid === o.nid && c.nid != null && c.s !== 'swim' && gap(c, o) < 4 && (c.vf ?? 0) > 0.4); if (p) { o.s = 'walk'; o.tx = p.x + 0.3; o.ty = p.y + 0.05; o.t = 300; return; } }
+  if (tick % 40 === 0 && (o.vf ?? 1) < 0.7) { const p = onesOf(grid, 'penguin').find(c => c.k === 'penguin' && !c.young && !c.gone && c.nid === o.nid && c.nid != null && c.s !== 'swim' && gap(c, o) < 4 && (c.vf ?? 0) > 0.4); if (p) { o.s = 'walk'; o.tx = p.x + 0.3; o.ty = p.y + 0.05; o.t = 300; return; } }
   if (--o.t > 0) return;
-  const pals = grid.critters.filter(c => c !== o && c.k === 'penguin' && c.young && !c.sea && !c.gone && tick - (c.born ?? 0) > GUARD), q = pals.length ? { x: pals.reduce((s, c) => s + c.x, 0) / pals.length, y: pals.reduce((s, c) => s + c.y, 0) / pals.length } : N ?? cs.penguinHome;
+  const pals = onesOf(grid, 'penguin').filter(c => c !== o && c.k === 'penguin' && c.young && !c.sea && !c.gone && tick - (c.born ?? 0) > GUARD), q = pals.length ? { x: pals.reduce((s, c) => s + c.x, 0) / pals.length, y: pals.reduce((s, c) => s + c.y, 0) / pals.length } : N ?? cs.penguinHome;
   const p = q && spotIn(grid, rng, q, 0.9 + pals.length * 0.12, (x, y) => !pals.some(c => Math.hypot(c.x - x, c.y - y) < 0.3)); o.t = 200 + Math.floor(rng() * 300);
   if (p && (gap(o, q) > 1.2 || rng() < 0.4)) { o.s = 'walk'; [o.tx, o.ty] = p; } else o.s = env.night ? 'sleep' : 'stand';
 }
