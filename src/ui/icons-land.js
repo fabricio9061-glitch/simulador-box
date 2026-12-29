@@ -287,7 +287,7 @@ const ART = {
       return lit ? [GOLD, 5 - (y - 20) * 0.1] : [WATER, 4.4 - (y - 20) * 0.22 + (w > 0.68 ? 1.2 : 0)];
     });
   },
-  through(p) {                                                              // un árbol y una roca medio transparentes, con un zorro que se ve por detrás
+  through(p) {                                                              // un árbol medio transparente, con un zorro que se ve por detrás, y otro entero
     clod(p);
     const F = hx('6e2c1c a8481f d9702c f09a4c fbe6c8'), S = ['...........0..0.', '..........020020', '..........222222', '44.......2220202', '.4322222222222.0', '..32222222224...', '...222222222....', '...22.2..22.2...', '...1..1..1..1...', '...0..0..0..0...'];
     S.forEach((r, j) => [...r].forEach((c, i) => c !== '.' && p.dot(3 + i, 19 + j, F, +c)));
