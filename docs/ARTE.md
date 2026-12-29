@@ -489,7 +489,7 @@ El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redo
 
 Cuatro patas con riostras, piso con baranda y techo de paja, en el lienzo de 64x64 de las casas. `LOOKOUT_AT` dice dónde va la gente: `x` el centro de la escalera, `foot` el piso, `rail` la baranda (todo lo que queda debajo no se dibuja, así asoma de la cintura para arriba) y `base` el pie. El paño colgado lleva el color del pueblo. De noche solo hay luz si hay alguien arriba.
 
-### Puente (vNNN, `src/render/bridge.js`)
+### Puente (v601, `src/render/bridge.js`)
 
 Tablas atravesadas sobre pilotes, con postes y una soga floja de cada lado, dibujado entero una sola vez por largo y dirección. Pisa seis puntos de cada orilla para que no quede un hueco. El piso va corrido hacia el sur porque los pies caen más abajo que el lugar de la persona. Adelante lleva solo un tope bajo, para no tapar al que cruza. Lo que falta hacer se ve transparente. Orden: primero el que nada (pasa por abajo), después el puente, después el que camina. El ícono lleva agua y dos orillas atrás (`brook` en `src/ui/icons-town.js`): sin eso, de costado parecía una cerca.
 
